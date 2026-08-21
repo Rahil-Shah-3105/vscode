@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -11,6 +12,7 @@ export function ensureCodeWindow(targetWindow: Window, fallbackWindowId: number)
 	const codeWindow = targetWindow as Partial<CodeWindow>;
 
 	if (typeof codeWindow.vscodeWindowId !== 'number') {
+		consoleObservableLogger.debug(`>>> Entering ensureCodeWindow(targetWindow=${targetWindow},fallbackWindowId=${fallbackWindowId})`);
 		Object.defineProperty(codeWindow, 'vscodeWindowId', {
 			get: () => fallbackWindowId
 		});
@@ -22,6 +24,8 @@ export const mainWindow = window as CodeWindow;
 
 export function isAuxiliaryWindow(obj: Window): obj is CodeWindow {
 	if (obj === mainWindow) {
+		consoleObservableLogger.debug(`>>> Entering isAuxiliaryWindow(obj=${obj})`);
+		consoleObservableLogger.debug(`<<< Exiting isAuxiliaryWindow(obj=${obj})`);
 		return false;
 	}
 

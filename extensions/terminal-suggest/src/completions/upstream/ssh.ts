@@ -1,3 +1,4 @@
+import logger from "../../utils/logger.js";
 const knownHostRegex = /(?:[a-zA-Z0-9-]+\.)+[a-zA-Z0-9]+/; // will match numerical IPs as well as domains/subdomains
 
 const resolveAbsolutePath = (
@@ -5,6 +6,7 @@ const resolveAbsolutePath = (
 	basePath: string,
 	home: string
 ): string => {
+	logger.debug(`>>> Entering resolveAbsolutePath(path=${path},basePath=${basePath},home=${home})`);
 	if (path.startsWith("/") || path.startsWith("~/") || path === "~") {
 		return path.replace("~", home);
 	}
@@ -19,6 +21,7 @@ const resolveAbsolutePath = (
 			path
 		);
 	}
+	logger.debug(`<<< Exiting resolveAbsolutePath(path=${path},basePath=${basePath},home=${home})`);
 	return basePath + (basePath.endsWith("/") ? "" : "/") + path;
 };
 
@@ -28,6 +31,7 @@ const getConfigLines = async (
 	home: string,
 	basePath: string
 ) => {
+	logger.debug(`>>> Entering getConfigLines(file=${file},executeShellCommand=${executeShellCommand},home=${home},basePath=${basePath})`);
 	const absolutePath = resolveAbsolutePath(file, basePath, home);
 
 	const { stdout } = await executeShellCommand({
@@ -36,6 +40,8 @@ const getConfigLines = async (
 		args: [absolutePath],
 	});
 	const configLines = stdout.split("\n").map((line) => line.trim());
+	logger.debug(`getConfigLines(file=${file},executeShellCommand=${executeShellCommand},home=${home},basePath=${basePath}): absolutePath → ${absolutePath}`);
+	logger.debug(`getConfigLines(file=${file},executeShellCommand=${executeShellCommand},home=${home},basePath=${basePath}): configLines → ${configLines}`);
 
 	// Get list of includes in the config file
 	const includes = configLines
@@ -50,6 +56,7 @@ const getConfigLines = async (
 	);
 
 	// Combine config lines with includes config lines
+	logger.debug(`<<< Exiting getConfigLines(file=${file},executeShellCommand=${executeShellCommand},home=${home},basePath=${basePath})`);
 	return [...configLines, ...includeLines.flat()];
 };
 

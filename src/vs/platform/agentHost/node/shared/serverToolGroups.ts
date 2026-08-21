@@ -6,6 +6,7 @@
 import { feedbackServerToolGroup } from './agentFeedbackServerTools.js';
 import { createSessionServerToolGroup, type ISessionServerToolAccessor } from './sessionServerTools.js';
 import type { IServerToolDisplay, IServerToolDisplayResult, IServerToolGroup } from './agentServerToolHost.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { createAgentMergeServerToolGroup, type IAgentMergeToolAccessor } from './agentMergeServerTools.js';
 
 /**
@@ -25,6 +26,8 @@ import { createAgentMergeServerToolGroup, type IAgentMergeToolAccessor } from '.
  * but its definitions and display remain available.
  */
 export function buildServerToolGroups(sessionAccessor?: ISessionServerToolAccessor, agentMergeAccessor?: IAgentMergeToolAccessor): readonly IServerToolGroup[] {
+	consoleObservableLogger.debug(`>>> Entering buildServerToolGroups(sessionAccessor=${sessionAccessor},agentMergeAccessor=${agentMergeAccessor})`);
+	consoleObservableLogger.debug(`<<< Exiting buildServerToolGroups(sessionAccessor=${sessionAccessor},agentMergeAccessor=${agentMergeAccessor})`);
 	return [
 		feedbackServerToolGroup,
 		createSessionServerToolGroup(sessionAccessor),
@@ -45,6 +48,8 @@ const serverToolGroupsForDisplay: readonly IServerToolGroup[] = buildServerToolG
  * suffix), mirroring the convention in `agentFeedbackAnnotations.ts`.
  */
 function matchesServerToolName(toolName: string, bareName: string): boolean {
+	consoleObservableLogger.debug(`>>> Entering matchesServerToolName(toolName=${toolName},bareName=${bareName})`);
+	consoleObservableLogger.debug(`<<< Exiting matchesServerToolName(toolName=${toolName},bareName=${bareName})`);
 	return toolName === bareName || toolName.endsWith(`__${bareName}`);
 }
 
@@ -64,6 +69,7 @@ function matchesServerToolName(toolName: string, bareName: string): boolean {
  */
 export function getServerToolDisplay(toolName: string, args: unknown, result?: IServerToolDisplayResult): IServerToolDisplay | undefined {
 	for (const group of serverToolGroupsForDisplay) {
+		consoleObservableLogger.debug(`>>> Entering getServerToolDisplay(toolName=${toolName},args=${args},result=${result})`);
 		if (!group.getDisplay) {
 			continue;
 		}
@@ -71,6 +77,7 @@ export function getServerToolDisplay(toolName: string, args: unknown, result?: I
 			if (matchesServerToolName(toolName, def.name)) {
 				return group.getDisplay(def.name, args, result);
 			}
+		consoleObservableLogger.debug(`<<< Exiting getServerToolDisplay(toolName=${toolName},args=${args},result=${result})`);
 		}
 	}
 	return undefined;

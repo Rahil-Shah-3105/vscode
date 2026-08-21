@@ -5,6 +5,7 @@
 
 import * as nls from '../../../../nls.js';
 import * as path from '../../../../base/common/path.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { Disposable } from '../../../../base/common/lifecycle.js';
 import { ICodeEditor } from '../../../../editor/browser/editorBrowser.js';
 import { EditorContributionInstantiation, registerEditorContribution } from '../../../../editor/browser/editorExtensions.js';
@@ -32,6 +33,8 @@ export class LargeFileOptimizationsWarner extends Disposable implements IEditorC
 
 	private _update(): void {
 		const model = this._editor.getModel();
+		consoleObservableLogger.debug(`_update(): model → ${model}`);
+		consoleObservableLogger.debug('>>> Entering _update()');
 		if (!model) {
 			return;
 		}
@@ -61,6 +64,7 @@ export class LargeFileOptimizationsWarner extends Disposable implements IEditorC
 				}
 			], { neverShowAgain: { id: 'editor.contrib.largeFileOptimizationsWarner' } });
 		}
+		consoleObservableLogger.debug('<<< Exiting _update()');
 	}
 }
 

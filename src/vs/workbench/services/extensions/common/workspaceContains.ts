@@ -7,6 +7,7 @@ import * as resources from '../../../../base/common/resources.js';
 import { URI, UriComponents } from '../../../../base/common/uri.js';
 import { CancellationTokenSource, CancellationToken } from '../../../../base/common/cancellation.js';
 import * as errors from '../../../../base/common/errors.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { ExtensionIdentifier, IExtensionDescription } from '../../../../platform/extensions/common/extensions.js';
 import { IInstantiationService, ServicesAccessor } from '../../../../platform/instantiation/common/instantiation.js';
 import { QueryBuilder } from '../../search/common/queryBuilder.js';
@@ -33,6 +34,7 @@ export interface IExtensionActivationResult {
 export function checkActivateWorkspaceContainsExtension(host: IExtensionActivationHost, desc: IExtensionDescription): Promise<IExtensionActivationResult | undefined> {
 	const activationEvents = desc.activationEvents;
 	if (!activationEvents) {
+		consoleObservableLogger.debug(`>>> Entering checkActivateWorkspaceContainsExtension(host=${host},desc=${desc})`);
 		return Promise.resolve(undefined);
 	}
 
@@ -42,6 +44,7 @@ export function checkActivateWorkspaceContainsExtension(host: IExtensionActivati
 	for (const activationEvent of activationEvents) {
 		if (/^workspaceContains:/.test(activationEvent)) {
 			const fileNameOrGlob = activationEvent.substr('workspaceContains:'.length);
+			consoleObservableLogger.debug(`checkActivateWorkspaceContainsExtension(host=${host},desc=${desc}): fileNameOrGlob → ${fileNameOrGlob}`);
 			if (fileNameOrGlob.indexOf('*') >= 0 || fileNameOrGlob.indexOf('?') >= 0 || host.forceUsingSearch) {
 				globPatterns.push(fileNameOrGlob);
 			} else {
@@ -58,7 +61,9 @@ export function checkActivateWorkspaceContainsExtension(host: IExtensionActivati
 	const activate = (activationEvent: string) => resolve({ activationEvent });
 
 	const fileNamePromise = Promise.all(fileNames.map((fileName) => _activateIfFileName(host, fileName, activate))).then(() => { });
+	consoleObservableLogger.debug(`checkActivateWorkspaceContainsExtension(host=${host},desc=${desc}): fileNamePromise → ${fileNamePromise}`);
 	const globPatternPromise = _activateIfGlobPatterns(host, desc.identifier, globPatterns, activate);
+	consoleObservableLogger.debug(`checkActivateWorkspaceContainsExtension(host=${host},desc=${desc}): globPatternPromise → ${globPatternPromise}`);
 
 	Promise.all([fileNamePromise, globPatternPromise]).then(() => {
 		// when all are done, resolve with undefined (relevant only if it was not activated so far)
@@ -86,16 +91,19 @@ async function _activateIfGlobPatterns(host: IExtensionActivationHost, extension
 
 	const tokenSource = new CancellationTokenSource();
 	const searchP = host.checkExists(host.folders, globPatterns, tokenSource.token);
+	consoleObservableLogger.debug(`_activateIfGlobPatterns(host=${host},extensionId=${extensionId},globPatterns=${globPatterns},activate=${activate}): searchP → ${searchP}`);
 
 	const timer = setTimeout(async () => {
 		tokenSource.cancel();
 		host.logService.info(`Not activating extension '${extensionId.value}': Timed out while searching for 'workspaceContains' pattern ${globPatterns.join(',')}`);
 	}, WORKSPACE_CONTAINS_TIMEOUT);
 
+	consoleObservableLogger.debug(`_activateIfGlobPatterns(host=${host},extensionId=${extensionId},globPatterns=${globPatterns},activate=${activate}): timer → ${timer}`);
 	let exists: boolean = false;
 	try {
 		exists = await searchP;
 	} catch (err) {
+		consoleObservableLogger.error(`Exception in _activateIfGlobPatterns(host=${host},extensionId=${extensionId},globPatterns=${globPatterns},activate=${activate}): ${(err as Error).message}`, err);
 		if (!errors.isCancellationError(err)) {
 			errors.onUnexpectedError(err);
 		}

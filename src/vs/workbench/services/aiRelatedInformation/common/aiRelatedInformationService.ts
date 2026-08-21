@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -21,6 +22,8 @@ export class AiRelatedInformationService implements IAiRelatedInformationService
 	constructor(@ILogService private readonly logService: ILogService) { }
 
 	isEnabled(): boolean {
+		consoleObservableLogger.debug('>>> Entering isEnabled()');
+		consoleObservableLogger.debug('<<< Exiting isEnabled()');
 		return this._providers.size > 0;
 	}
 
@@ -32,13 +35,16 @@ export class AiRelatedInformationService implements IAiRelatedInformationService
 
 		return {
 			dispose: () => {
+				consoleObservableLogger.debug(`>>> Entering registerAiRelatedInformationProvider(type=${type},provider=${provider})`);
 				const providers = this._providers.get(type) ?? [];
 				const index = providers.indexOf(provider);
+				consoleObservableLogger.debug(`registerAiRelatedInformationProvider(type=${type},provider=${provider}): providers → ${providers}`);
 				if (index !== -1) {
 					providers.splice(index, 1);
 				}
 				if (providers.length === 0) {
 					this._providers.delete(type);
+				consoleObservableLogger.debug(`<<< Exiting registerAiRelatedInformationProvider(type=${type},provider=${provider})`);
 				}
 			}
 		};

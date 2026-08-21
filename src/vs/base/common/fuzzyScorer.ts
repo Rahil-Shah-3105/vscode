@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -24,6 +25,8 @@ const NO_SCORE: FuzzyScore = [NO_MATCH, []];
 
 export function scoreFuzzy(target: string, query: string, queryLower: string, allowNonContiguousMatches: boolean): FuzzyScore {
 	if (!target || !query) {
+		consoleObservableLogger.debug(`>>> Entering scoreFuzzy(target=${target},query=${query},queryLower=${queryLower},allowNonContiguousMatches=${allowNonContiguousMatches})`);
+		consoleObservableLogger.debug(`<<< Exiting scoreFuzzy(target=${target},query=${query},queryLower=${queryLower},allowNonContiguousMatches=${allowNonContiguousMatches})`);
 		return NO_SCORE; // return early if target or query are undefined
 	}
 
@@ -39,7 +42,9 @@ export function scoreFuzzy(target: string, query: string, queryLower: string, al
 	// }
 
 	const targetLower = target.toLowerCase();
+	consoleObservableLogger.debug(`scoreFuzzy(target=${target},query=${query},queryLower=${queryLower},allowNonContiguousMatches=${allowNonContiguousMatches}): targetLower → ${targetLower}`);
 	const res = doScoreFuzzy(query, queryLower, queryLength, target, targetLower, targetLength, allowNonContiguousMatches);
+	consoleObservableLogger.debug(`scoreFuzzy(target=${target},query=${query},queryLower=${queryLower},allowNonContiguousMatches=${allowNonContiguousMatches}): res → ${res}`);
 
 	// if (DEBUG) {
 	// 	console.log(`%cFinal Score: ${res[0]}`, 'font-weight: bold');
@@ -69,6 +74,7 @@ function doScoreFuzzy(query: string, queryLower: string, queryLength: number, ta
 	//  y
 	//
 	for (let queryIndex = 0; queryIndex < queryLength; queryIndex++) {
+		consoleObservableLogger.debug(`>>> Entering doScoreFuzzy(query=${query},queryLower=${queryLower},queryLength=${queryLength},target=${target},targetLower=${targetLower},targetLength=${targetLength},allowNonContiguousMatches=${allowNonContiguousMatches})`);
 		const queryIndexOffset = queryIndex * targetLength;
 		const queryIndexPreviousOffset = queryIndexOffset - targetLength;
 
@@ -126,6 +132,7 @@ function doScoreFuzzy(query: string, queryLower: string, queryLength: number, ta
 				matches[currentIndex] = NO_MATCH;
 				scores[currentIndex] = leftScore;
 			}
+		consoleObservableLogger.debug(`<<< Exiting doScoreFuzzy(query=${query},queryLower=${queryLower},queryLength=${queryLength},target=${target},targetLower=${targetLower},targetLength=${targetLength},allowNonContiguousMatches=${allowNonContiguousMatches})`);
 		}
 	}
 
@@ -156,6 +163,7 @@ function doScoreFuzzy(query: string, queryLower: string, queryLength: number, ta
 }
 
 function computeCharScore(queryCharAtIndex: string, queryLowerCharAtIndex: string, target: string, targetLower: string, targetIndex: number, matchesSequenceLength: number): number {
+	consoleObservableLogger.debug(`>>> Entering computeCharScore(queryCharAtIndex=${queryCharAtIndex},queryLowerCharAtIndex=${queryLowerCharAtIndex},target=${target},targetLower=${targetLower},targetIndex=${targetIndex},matchesSequenceLength=${matchesSequenceLength})`);
 	let score = 0;
 
 	if (!considerAsEqual(queryLowerCharAtIndex, targetLower[targetIndex])) {
@@ -232,11 +240,14 @@ function computeCharScore(queryCharAtIndex: string, queryLowerCharAtIndex: strin
 	// 	console.groupEnd();
 	// }
 
+	consoleObservableLogger.debug(`<<< Exiting computeCharScore(queryCharAtIndex=${queryCharAtIndex},queryLowerCharAtIndex=${queryLowerCharAtIndex},target=${target},targetLower=${targetLower},targetIndex=${targetIndex},matchesSequenceLength=${matchesSequenceLength})`);
 	return score;
 }
 
 function considerAsEqual(a: string, b: string): boolean {
 	if (a === b) {
+		consoleObservableLogger.debug(`>>> Entering considerAsEqual(a=${a},b=${b})`);
+		consoleObservableLogger.debug(`<<< Exiting considerAsEqual(a=${a},b=${b})`);
 		return true;
 	}
 
@@ -262,6 +273,7 @@ function scoreSeparatorAtPos(charCode: number): number {
 		case CharCode.Colon:
 			return 4; // ...over other separators
 		default:
+			consoleObservableLogger.debug(`<<< Exiting scoreSeparatorAtPos(charCode=${charCode})`);
 			return 0;
 	}
 }
@@ -269,6 +281,7 @@ function scoreSeparatorAtPos(charCode: number): number {
 // function printMatrix(query: string, target: string, matches: number[], scores: number[]): void {
 // 	console.log('\t' + target.split('').join('\t'));
 // 	for (let queryIndex = 0; queryIndex < query.length; queryIndex++) {
+consoleObservableLogger.debug(`>>> Entering printMatrix(query=${query},target=${target},matches=${matches},scores=${scores})`);
 // 		let line = query[queryIndex] + '\t';
 // 		for (let targetIndex = 0; targetIndex < target.length; targetIndex++) {
 // 			const currentIndex = queryIndex * target.length + targetIndex;
@@ -293,6 +306,7 @@ export function scoreFuzzy2(target: string, query: IPreparedQuery | IPreparedQue
 	// Score: multiple inputs
 	const preparedQuery = query as IPreparedQuery;
 	if (preparedQuery.values && preparedQuery.values.length > 1) {
+		consoleObservableLogger.debug(`>>> Entering scoreFuzzy2(target=${target},query=${query},patternStart=${patternStart},wordStart=${wordStart})`);
 		return doScoreFuzzy2Multiple(target, preparedQuery.values, patternStart, wordStart);
 	}
 
@@ -305,6 +319,7 @@ function doScoreFuzzy2Multiple(target: string, query: IPreparedQueryPiece[], pat
 	const totalMatches: IMatch[] = [];
 
 	for (const queryPiece of query) {
+		consoleObservableLogger.debug(`>>> Entering doScoreFuzzy2Multiple(target=${target},query=${query},patternStart=${patternStart},wordStart=${wordStart})`);
 		const [score, matches] = doScoreFuzzy2Single(target, queryPiece, patternStart, wordStart);
 		if (typeof score !== 'number') {
 			// if a single query value does not match, return with
@@ -313,6 +328,7 @@ function doScoreFuzzy2Multiple(target: string, query: IPreparedQueryPiece[], pat
 		}
 
 		totalScore += score;
+		consoleObservableLogger.debug(`<<< Exiting doScoreFuzzy2Multiple(target=${target},query=${query},patternStart=${patternStart},wordStart=${wordStart})`);
 		totalMatches.push(...matches);
 	}
 
@@ -323,7 +339,10 @@ function doScoreFuzzy2Multiple(target: string, query: IPreparedQueryPiece[], pat
 
 function doScoreFuzzy2Single(target: string, query: IPreparedQueryPiece, patternStart: number, wordStart: number): FuzzyScore2 {
 	const score = fuzzyScore(query.normalized, query.normalizedLowercase, patternStart, target, target.toLowerCase(), wordStart, { firstMatchCanBeWeak: true, boostFullMatch: true });
+	consoleObservableLogger.debug(`doScoreFuzzy2Single(target=${target},query=${query},patternStart=${patternStart},wordStart=${wordStart}): score → ${score}`);
 	if (!score) {
+		consoleObservableLogger.debug(`>>> Entering doScoreFuzzy2Single(target=${target},query=${query},patternStart=${patternStart},wordStart=${wordStart})`);
+	consoleObservableLogger.debug(`<<< Exiting doScoreFuzzy2Single(target=${target},query=${query},patternStart=${patternStart},wordStart=${wordStart})`);
 		return NO_SCORE2;
 	}
 
@@ -381,6 +400,7 @@ const LABEL_PREFIX_SCORE_THRESHOLD = 1 << 17;
 const LABEL_SCORE_THRESHOLD = 1 << 16;
 
 function getCacheHash(label: string, description: string | undefined, allowNonContiguousMatches: boolean, query: IPreparedQuery) {
+	consoleObservableLogger.debug(`>>> Entering getCacheHash(label=${label},description=${description},allowNonContiguousMatches=${allowNonContiguousMatches},query=${query})`);
 	const values = query.values ? query.values : [query];
 	const cacheHash = hash({
 		[query.normalized]: {
@@ -390,6 +410,7 @@ function getCacheHash(label: string, description: string | undefined, allowNonCo
 			allowNonContiguousMatches
 		}
 	});
+	consoleObservableLogger.debug(`<<< Exiting getCacheHash(label=${label},description=${description},allowNonContiguousMatches=${allowNonContiguousMatches},query=${query})`);
 	return cacheHash;
 }
 
@@ -427,6 +448,8 @@ function doScoreItemFuzzy(label: string, description: string | undefined, path: 
 
 	// Treat identity matches on full path highest
 	if (path && (isLinux ? query.pathNormalized === path : equalsIgnoreCase(query.pathNormalized, path))) {
+		consoleObservableLogger.debug(`>>> Entering doScoreItemFuzzy(label=${label},description=${description},path=${path},query=${query},allowNonContiguousMatches=${allowNonContiguousMatches})`);
+		consoleObservableLogger.debug(`<<< Exiting doScoreItemFuzzy(label=${label},description=${description},path=${path},query=${query},allowNonContiguousMatches=${allowNonContiguousMatches})`);
 		return { score: PATH_IDENTITY_SCORE, labelMatch: [{ start: 0, end: label.length }], descriptionMatch: description ? [{ start: 0, end: description.length }] : undefined };
 	}
 
@@ -445,6 +468,7 @@ function doScoreItemFuzzyMultiple(label: string, description: string | undefined
 	const totalDescriptionMatches: IMatch[] = [];
 
 	for (const queryPiece of query) {
+		consoleObservableLogger.debug(`>>> Entering doScoreItemFuzzyMultiple(label=${label},description=${description},path=${path},query=${query},preferLabelMatches=${preferLabelMatches},allowNonContiguousMatches=${allowNonContiguousMatches})`);
 		const { score, labelMatch, descriptionMatch } = doScoreItemFuzzySingle(label, description, path, queryPiece, preferLabelMatches, allowNonContiguousMatches);
 		if (score === NO_MATCH) {
 			// if a single query value does not match, return with
@@ -459,6 +483,7 @@ function doScoreItemFuzzyMultiple(label: string, description: string | undefined
 
 		if (descriptionMatch) {
 			totalDescriptionMatches.push(...descriptionMatch);
+		consoleObservableLogger.debug(`<<< Exiting doScoreItemFuzzyMultiple(label=${label},description=${description},path=${path},query=${query},preferLabelMatches=${preferLabelMatches},allowNonContiguousMatches=${allowNonContiguousMatches})`);
 		}
 	}
 
@@ -475,6 +500,7 @@ function doScoreItemFuzzySingle(label: string, description: string | undefined, 
 
 	// Prefer label matches if told so or we have no description
 	if (preferLabelMatches || !description) {
+		consoleObservableLogger.debug(`>>> Entering doScoreItemFuzzySingle(label=${label},description=${description},path=${path},query=${query},preferLabelMatches=${preferLabelMatches},allowNonContiguousMatches=${allowNonContiguousMatches})`);
 		const [labelScore, labelPositions] = scoreFuzzy(
 			label,
 			query.normalized,
@@ -488,6 +514,7 @@ function doScoreItemFuzzySingle(label: string, description: string | undefined, 
 			// that are present somewhere in the label, but not the
 			// beginning.
 			const labelPrefixMatch = matchesPrefix(query.normalized, label);
+			consoleObservableLogger.debug(`doScoreItemFuzzySingle(label=${label},description=${description},path=${path},query=${query},preferLabelMatches=${preferLabelMatches},allowNonContiguousMatches=${allowNonContiguousMatches}): labelPrefixMatch → ${labelPrefixMatch}`);
 			let baseScore: number;
 			if (labelPrefixMatch) {
 				baseScore = LABEL_PREFIX_SCORE_THRESHOLD;
@@ -498,18 +525,21 @@ function doScoreItemFuzzySingle(label: string, description: string | undefined, 
 				// As such we compute the percentage the query has within the
 				// label and add that to the baseScore.
 				const prefixLengthBoost = Math.round((query.normalized.length / label.length) * 100);
+				consoleObservableLogger.debug(`doScoreItemFuzzySingle(label=${label},description=${description},path=${path},query=${query},preferLabelMatches=${preferLabelMatches},allowNonContiguousMatches=${allowNonContiguousMatches}): prefixLengthBoost → ${prefixLengthBoost}`);
 				baseScore += prefixLengthBoost;
 			} else {
 				baseScore = LABEL_SCORE_THRESHOLD;
 			}
 
 			return { score: baseScore + labelScore, labelMatch: labelPrefixMatch || createMatches(labelPositions) };
+		consoleObservableLogger.debug(`<<< Exiting doScoreItemFuzzySingle(label=${label},description=${description},path=${path},query=${query},preferLabelMatches=${preferLabelMatches},allowNonContiguousMatches=${allowNonContiguousMatches})`);
 		}
 	}
 
 	// Finally compute description + label scores if we have a description
 	if (description) {
 		let descriptionPrefix = description;
+		consoleObservableLogger.debug(`doScoreItemFuzzySingle(label=${label},description=${description},path=${path},query=${query},preferLabelMatches=${preferLabelMatches},allowNonContiguousMatches=${allowNonContiguousMatches}): descriptionPrefix → ${descriptionPrefix}`);
 		if (!!path) {
 			descriptionPrefix = `${description}${sep}`; // assume this is a file path
 		}
@@ -524,6 +554,7 @@ function doScoreItemFuzzySingle(label: string, description: string | undefined, 
 			allowNonContiguousMatches && !query.expectContiguousMatch);
 		if (labelDescriptionScore) {
 			const labelDescriptionMatches = createMatches(labelDescriptionPositions);
+			consoleObservableLogger.debug(`doScoreItemFuzzySingle(label=${label},description=${description},path=${path},query=${query},preferLabelMatches=${preferLabelMatches},allowNonContiguousMatches=${allowNonContiguousMatches}): labelDescriptionMatches → ${labelDescriptionMatches}`);
 			const labelMatch: IMatch[] = [];
 			const descriptionMatch: IMatch[] = [];
 
@@ -557,6 +588,8 @@ function doScoreItemFuzzySingle(label: string, description: string | undefined, 
 function createMatches(offsets: number[] | undefined): IMatch[] {
 	const ret: IMatch[] = [];
 	if (!offsets) {
+		consoleObservableLogger.debug(`>>> Entering createMatches(offsets=${offsets})`);
+		consoleObservableLogger.debug(`<<< Exiting createMatches(offsets=${offsets})`);
 		return ret;
 	}
 
@@ -577,6 +610,8 @@ function normalizeMatches(matches: IMatch[]): IMatch[] {
 
 	// sort matches by start to be able to normalize
 	const sortedMatches = matches.sort((matchA, matchB) => {
+		consoleObservableLogger.debug(`>>> Entering normalizeMatches(matches=${matches})`);
+		consoleObservableLogger.debug(`<<< Exiting normalizeMatches(matches=${matches})`);
 		return matchA.start - matchB.start;
 	});
 
@@ -605,6 +640,8 @@ function normalizeMatches(matches: IMatch[]): IMatch[] {
 
 function matchOverlaps(matchA: IMatch, matchB: IMatch): boolean {
 	if (matchA.end < matchB.start) {
+		consoleObservableLogger.debug(`>>> Entering matchOverlaps(matchA=${matchA},matchB=${matchB})`);
+		consoleObservableLogger.debug(`<<< Exiting matchOverlaps(matchA=${matchA},matchB=${matchB})`);
 		return false;	// A ends before B starts
 	}
 
@@ -719,6 +756,8 @@ function computeLabelAndDescriptionMatchDistance<T>(item: T, score: IItemScore, 
 
 function compareByMatchLength(matchesA?: IMatch[], matchesB?: IMatch[]): number {
 	if ((!matchesA && !matchesB) || ((!matchesA?.length) && (!matchesB?.length))) {
+		consoleObservableLogger.debug(`>>> Entering compareByMatchLength(matchesA=${matchesA},matchesB=${matchesB})`);
+		consoleObservableLogger.debug(`<<< Exiting compareByMatchLength(matchesA=${matchesA},matchesB=${matchesB})`);
 		return 0; // make sure to not cause bad comparing when matches are not provided
 	}
 
@@ -842,6 +881,8 @@ export interface IPreparedQuery extends IPreparedQueryPiece {
  * use fuzzy search for this query.
  */
 function queryExpectsExactMatch(query: string) {
+	consoleObservableLogger.debug(`>>> Entering queryExpectsExactMatch(query=${query})`);
+	consoleObservableLogger.debug(`<<< Exiting queryExpectsExactMatch(query=${query})`);
 	return query.startsWith('"') && query.endsWith('"');
 }
 
@@ -852,20 +893,28 @@ function queryExpectsExactMatch(query: string) {
 const MULTIPLE_QUERY_VALUES_SEPARATOR = ' ';
 export function prepareQuery(original: string): IPreparedQuery {
 	if (typeof original !== 'string') {
+		consoleObservableLogger.debug(`>>> Entering prepareQuery(original=${original})`);
+		consoleObservableLogger.debug(`<<< Exiting prepareQuery(original=${original})`);
 		original = '';
 	}
 
+	consoleObservableLogger.debug(`prepareQuery(original=${original}): original → ${original}`);
 	const originalLowercase = original.toLowerCase();
+	consoleObservableLogger.debug(`prepareQuery(original=${original}): originalLowercase → ${originalLowercase}`);
 	const { pathNormalized, normalized, normalizedLowercase } = normalizeQuery(original);
 	const containsPathSeparator = pathNormalized.indexOf(sep) >= 0;
+	consoleObservableLogger.debug(`prepareQuery(original=${original}): containsPathSeparator → ${containsPathSeparator}`);
 	const expectExactMatch = queryExpectsExactMatch(original);
+	consoleObservableLogger.debug(`prepareQuery(original=${original}): expectExactMatch → ${expectExactMatch}`);
 
 	let values: IPreparedQueryPiece[] | undefined = undefined;
 
 	const originalSplit = original.split(MULTIPLE_QUERY_VALUES_SEPARATOR);
+	consoleObservableLogger.debug(`prepareQuery(original=${original}): originalSplit → ${originalSplit}`);
 	if (originalSplit.length > 1) {
 		for (const originalPiece of originalSplit) {
 			const expectExactMatchPiece = queryExpectsExactMatch(originalPiece);
+			consoleObservableLogger.debug(`prepareQuery(original=${original}): expectExactMatchPiece → ${expectExactMatchPiece}`);
 			const {
 				pathNormalized: pathNormalizedPiece,
 				normalized: normalizedPiece,
@@ -895,6 +944,7 @@ export function prepareQuery(original: string): IPreparedQuery {
 function normalizeQuery(original: string): { pathNormalized: string; normalized: string; normalizedLowercase: string } {
 	let pathNormalized: string;
 	if (isWindows) {
+		consoleObservableLogger.debug(`>>> Entering normalizeQuery(original=${original})`);
 		pathNormalized = original.replace(/\//g, sep); // Help Windows users to search for paths when using slash
 	} else {
 		pathNormalized = original.replace(/\\/g, sep); // Help macOS/Linux users to search for paths when using backslash
@@ -919,6 +969,8 @@ export function pieceToQuery(piece: IPreparedQueryPiece): IPreparedQuery;
 export function pieceToQuery(pieces: IPreparedQueryPiece[]): IPreparedQuery;
 export function pieceToQuery(arg1: IPreparedQueryPiece | IPreparedQueryPiece[]): IPreparedQuery {
 	if (Array.isArray(arg1)) {
+		consoleObservableLogger.debug(`>>> Entering pieceToQuery(arg1=${arg1})`);
+	consoleObservableLogger.debug(`<<< Exiting pieceToQuery(arg1=${arg1})`);
 		return prepareQuery(arg1.map(piece => piece.original).join(MULTIPLE_QUERY_VALUES_SEPARATOR));
 	}
 

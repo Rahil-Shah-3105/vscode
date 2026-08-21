@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -22,6 +23,8 @@ export interface ISerializableChatRequestOrigin {
 }
 
 export function serializeChatRequestOrigin(origin: IChatRequestOrigin): ISerializableChatRequestOrigin {
+	consoleObservableLogger.debug(`>>> Entering serializeChatRequestOrigin(origin=${origin})`);
+	consoleObservableLogger.debug(`<<< Exiting serializeChatRequestOrigin(origin=${origin})`);
 	return {
 		kind: origin.kind,
 		sourceSessionResource: origin.sourceSessionResource.toJSON(),
@@ -30,9 +33,11 @@ export function serializeChatRequestOrigin(origin: IChatRequestOrigin): ISeriali
 
 export function reviveChatRequestOrigin(origin: ISerializableChatRequestOrigin | undefined): IChatRequestOrigin | undefined {
 	if (origin?.kind !== ChatRequestOriginKind.Delegation) {
+		consoleObservableLogger.debug(`>>> Entering reviveChatRequestOrigin(origin=${origin})`);
 		return undefined;
 	}
 	const sourceSessionResource = URI.revive(origin.sourceSessionResource);
+	consoleObservableLogger.debug(`reviveChatRequestOrigin(origin=${origin}): sourceSessionResource → ${sourceSessionResource}`);
 	return sourceSessionResource ? { kind: origin.kind, sourceSessionResource } : undefined;
 }
 
@@ -55,14 +60,18 @@ export class ChatRequestOriginService extends Disposable implements IChatRequest
 	private readonly _openers = new Set<IChatRequestOriginOpener>();
 
 	registerOpener(opener: IChatRequestOriginOpener): IDisposable {
+		consoleObservableLogger.debug(`>>> Entering registerOpener(opener=${opener})`);
 		this._openers.add(opener);
+		consoleObservableLogger.debug(`<<< Exiting registerOpener(opener=${opener})`);
 		return toDisposable(() => this._openers.delete(opener));
 	}
 
 	async open(origin: IChatRequestOrigin): Promise<boolean> {
 		for (const opener of this._openers) {
+			consoleObservableLogger.debug(`>>> Entering open(origin=${origin})`);
 			if (await opener.open(origin)) {
 				return true;
+			consoleObservableLogger.debug(`<<< Exiting open(origin=${origin})`);
 			}
 		}
 		return false;

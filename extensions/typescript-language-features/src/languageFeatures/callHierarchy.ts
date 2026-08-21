@@ -11,6 +11,7 @@ import { parseKindModifier } from '../tsServer/protocol/modifiers';
 import type * as Proto from '../tsServer/protocol/protocol';
 import * as PConst from '../tsServer/protocol/protocol.const';
 import * as typeConverters from '../typeConverters';
+const logger = new Logger();
 import { ClientCapability, ITypeScriptServiceClient } from '../typescriptService';
 import { conditionalRegistration, requireMinVersion, requireSomeCapability } from './util/dependentRegistration';
 
@@ -74,12 +75,16 @@ class TypeScriptCallHierarchySupport implements vscode.CallHierarchyProvider {
 }
 
 function isSourceFileItem(item: Proto.CallHierarchyItem) {
+	logger.debug(`>>> Entering isSourceFileItem(item=${item})`);
+	logger.debug(`<<< Exiting isSourceFileItem(item=${item})`);
 	return item.kind === PConst.Kind.script || item.kind === PConst.Kind.module && item.selectionSpan.start.line === 1 && item.selectionSpan.start.offset === 1;
 }
 
 function fromProtocolCallHierarchyItem(item: Proto.CallHierarchyItem): vscode.CallHierarchyItem {
 	const useFileName = isSourceFileItem(item);
+	logger.debug(`fromProtocolCallHierarchyItem(item=${item}): useFileName → ${useFileName}`);
 	const name = useFileName ? path.basename(item.file) : item.name;
+	logger.debug(`fromProtocolCallHierarchyItem(item=${item}): name → ${name}`);
 	const detail = useFileName ? vscode.workspace.asRelativePath(path.dirname(item.file)) : item.containerName ?? '';
 	const result = new vscode.CallHierarchyItem(
 		typeConverters.SymbolKind.fromProtocolScriptElementKind(item.kind),
@@ -90,14 +95,19 @@ function fromProtocolCallHierarchyItem(item: Proto.CallHierarchyItem): vscode.Ca
 		typeConverters.Range.fromTextSpan(item.selectionSpan)
 	);
 
+	logger.debug(`fromProtocolCallHierarchyItem(item=${item}): detail → ${detail}`);
+	logger.debug(`fromProtocolCallHierarchyItem(item=${item}): result → ${result}`);
 	const kindModifiers = item.kindModifiers ? parseKindModifier(item.kindModifiers) : undefined;
 	if (kindModifiers?.has(PConst.KindModifiers.deprecated)) {
+		logger.debug(`>>> Entering fromProtocolCallHierarchyItem(item=${item})`);
 		result.tags = [vscode.SymbolTag.Deprecated];
 	}
 	return result;
 }
 
 function fromProtocolCallHierarchyIncomingCall(item: Proto.CallHierarchyIncomingCall): vscode.CallHierarchyIncomingCall {
+	logger.debug(`>>> Entering fromProtocolCallHierarchyIncomingCall(item=${item})`);
+	logger.debug(`<<< Exiting fromProtocolCallHierarchyIncomingCall(item=${item})`);
 	return new vscode.CallHierarchyIncomingCall(
 		fromProtocolCallHierarchyItem(item.from),
 		item.fromSpans.map(typeConverters.Range.fromTextSpan)
@@ -105,6 +115,8 @@ function fromProtocolCallHierarchyIncomingCall(item: Proto.CallHierarchyIncoming
 }
 
 function fromProtocolCallHierarchyOutgoingCall(item: Proto.CallHierarchyOutgoingCall): vscode.CallHierarchyOutgoingCall {
+	logger.debug(`>>> Entering fromProtocolCallHierarchyOutgoingCall(item=${item})`);
+	logger.debug(`<<< Exiting fromProtocolCallHierarchyOutgoingCall(item=${item})`);
 	return new vscode.CallHierarchyOutgoingCall(
 		fromProtocolCallHierarchyItem(item.to),
 		item.fromSpans.map(typeConverters.Range.fromTextSpan)

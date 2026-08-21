@@ -7,12 +7,14 @@ import { ExtensionIdentifierMap, IExtensionDescription } from '../../../../platf
 import { localize } from '../../../../nls.js';
 import { ILogService } from '../../../../platform/log/common/log.js';
 import * as semver from '../../../../base/common/semver/semver.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { Mutable } from '../../../../base/common/types.js';
 
 // TODO: @sandy081 merge this with deduping in extensionsScannerService.ts
 export function dedupExtensions(system: IExtensionDescription[], user: IExtensionDescription[], workspace: IExtensionDescription[], development: IExtensionDescription[], logService: ILogService): IExtensionDescription[] {
 	const result = new ExtensionIdentifierMap<IExtensionDescription>();
 	system.forEach((systemExtension) => {
+		consoleObservableLogger.debug(`>>> Entering dedupExtensions(system=${system},user=${user},workspace=${workspace},development=${development},logService=${logService})`);
 		const extension = result.get(systemExtension.identifier);
 		if (extension) {
 			logService.warn(localize('overwritingExtension', "Overwriting extension {0} with {1}.", extension.extensionLocation.fsPath, systemExtension.extensionLocation.fsPath));
@@ -48,6 +50,7 @@ export function dedupExtensions(system: IExtensionDescription[], user: IExtensio
 	development.forEach(developedExtension => {
 		logService.info(localize('extensionUnderDevelopment', "Loading development extension at {0}", developedExtension.extensionLocation.fsPath));
 		const extension = result.get(developedExtension.identifier);
+		consoleObservableLogger.debug(`dedupExtensions(system=${system},user=${user},workspace=${workspace},development=${development},logService=${logService}): extension → ${extension}`);
 		if (extension) {
 			if (extension.isBuiltin) {
 				// Overwriting a builtin extension inherits the `isBuiltin` property

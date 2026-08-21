@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -29,9 +30,11 @@ class ShowSessionDetailsAction extends Action2 {
 			f1: true,
 			precondition: ContextKeyExpr.and(IsSessionsWindowContext, ChatContextKeys.enabled),
 		});
+		consoleObservableLogger.debug('<<< Exiting constructor()');
 	}
 
 	override async run(accessor: ServicesAccessor): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor})`); const _start = Date.now();
 		const contents = formatSessionDetails(accessor.get(ISessionsManagementService).getSessions());
 		const resource = URI.from({
 			scheme: Schemas.untitled,
@@ -44,6 +47,7 @@ class ShowSessionDetailsAction extends Action2 {
 			languageId: 'plaintext',
 			options: { pinned: true },
 		});
+		consoleObservableLogger.debug(`<<< Exiting run(accessor=${accessor})`);
 	}
 }
 
@@ -51,16 +55,22 @@ registerAction2(ShowSessionDetailsAction);
 
 export function formatSessionDetails(allSessions: readonly ISession[]): string {
 	const sessions = allSessions.filter(session => !session.isArchived.get() && !(session.isAutomation?.get() ?? false));
+	consoleObservableLogger.debug(`formatSessionDetails(allSessions=${allSessions}): sessions → ${sessions}`);
 	const lines = ['Session Details', ''];
+	consoleObservableLogger.debug(`formatSessionDetails(allSessions=${allSessions}): lines → ${lines}`);
 
 	if (sessions.length === 0) {
+		consoleObservableLogger.debug(`>>> Entering formatSessionDetails(allSessions=${allSessions})`);
 		lines.push('No non-archived user sessions.');
+		consoleObservableLogger.debug(`<<< Exiting formatSessionDetails(allSessions=${allSessions})`);
 		return `${lines.join('\n')}\n`;
 	}
 
 	for (const [index, session] of sessions.entries()) {
 		const title = session.title.get() || getUntitledSessionTitle(session.isQuickChat?.get() ?? false);
+		consoleObservableLogger.debug(`formatSessionDetails(allSessions=${allSessions}): title → ${title}`);
 		const workingDirectories = session.workspace.get()?.folders.map(folder => formatWorkingDirectory(folder.workingDirectory)) ?? [];
+		consoleObservableLogger.debug(`formatSessionDetails(allSessions=${allSessions}): workingDirectories → ${workingDirectories}`);
 
 		lines.push(`Session: ${title.replace(/\r\n?|\n/g, ' ')}`);
 		if (workingDirectories.length === 0) {
@@ -69,6 +79,8 @@ export function formatSessionDetails(allSessions: readonly ISession[]): string {
 			for (const workingDirectory of workingDirectories) {
 				lines.push(`Working directory: ${workingDirectory}`);
 			}
+			consoleObservableLogger.debug(`>>> Entering formatWorkingDirectory(resource=${resource})`);
+			consoleObservableLogger.debug(`<<< Exiting formatWorkingDirectory(resource=${resource})`);
 		}
 		lines.push(`Resource: ${session.resource.toString(true)}`);
 		if (index < sessions.length - 1) {
@@ -80,5 +92,7 @@ export function formatSessionDetails(allSessions: readonly ISession[]): string {
 }
 
 function formatWorkingDirectory(resource: URI): string {
+	consoleObservableLogger.debug(`>>> Entering formatWorkingDirectory(resource=${resource})`);
+	consoleObservableLogger.debug(`<<< Exiting formatWorkingDirectory(resource=${resource})`);
 	return resource.scheme === Schemas.file ? resource.fsPath : resource.toString(true);
 }

@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import './media/githubReferenceList.css';
+consoleObservableLogger = new ConsoleObservableLogger();
 
 import { $, append } from '../../../../base/browser/dom.js';
 import { ThemeIcon } from '../../../../base/common/themables.js';
@@ -38,12 +39,17 @@ export class GitHubReferenceList<T extends IGitHubReferenceListEntry> {
 
 	update(entries: readonly T[]): void {
 		const numberDigits = entries.reduce((max, entry) => Math.max(max, entry.number.toString().length), 0);
+		consoleObservableLogger.debug(`update(entries=${entries}): numberDigits → ${numberDigits}`);
 
 		for (let index = 0; index < entries.length; index++) {
+			consoleObservableLogger.debug(`>>> Entering update(entries=${entries})`);
 			const entry = entries[index];
 			const row = this._rows[index] ?? this._createRow(entry);
+			consoleObservableLogger.debug(`update(entries=${entries}): row → ${row}`);
 			row.entry = entry;
 			this._updateRow(row, numberDigits);
+			consoleObservableLogger.debug(`<<< Exiting update(entries=${entries})`);
+			consoleObservableLogger.debug(`update(entries=${entries}): row.entry → ${row.entry}`);
 		}
 
 		for (let index = this._rows.length - 1; index >= entries.length; index--) {
@@ -54,9 +60,12 @@ export class GitHubReferenceList<T extends IGitHubReferenceListEntry> {
 
 	private _createRow(entry: T): IGitHubReferenceListRow<T> {
 		const item = append(this.element, $('.sessions-github-reference-list-item', { role: 'listitem' }));
+		consoleObservableLogger.debug(`_createRow(entry=${entry}): item → ${item}`);
 		const button = append(item, document.createElement('button'));
+		consoleObservableLogger.debug(`_createRow(entry=${entry}): button → ${button}`);
 		button.className = 'sessions-github-reference-list-entry';
 		button.type = 'button';
+		consoleObservableLogger.debug(`_createRow(entry=${entry}): button.className → ${button.className}`);
 		const row: IGitHubReferenceListRow<T> = {
 			entry,
 			item,
@@ -65,18 +74,22 @@ export class GitHubReferenceList<T extends IGitHubReferenceListEntry> {
 			number: append(button, $('span.sessions-github-reference-list-entry-number')),
 			title: append(button, $('span.sessions-github-reference-list-entry-title')),
 		};
+		consoleObservableLogger.debug(`>>> Entering _createRow(entry=${entry})`);
 		button.onclick = event => {
 			event.preventDefault();
 			event.stopPropagation();
 			this._onDidSelect(row.entry);
 		};
 		this._rows.push(row);
+		consoleObservableLogger.debug(`<<< Exiting _createRow(entry=${entry})`);
 		return row;
 	}
 
 	private _updateRow(row: IGitHubReferenceListRow<T>, numberDigits: number): void {
 		const entry = row.entry;
 		if (entry.ariaLabel) {
+			consoleObservableLogger.debug(`>>> Entering _updateRow(row=${row},numberDigits=${numberDigits})`);
+			consoleObservableLogger.debug(`<<< Exiting _updateRow(row=${row},numberDigits=${numberDigits})`);
 			row.button.setAttribute('aria-label', entry.ariaLabel);
 		} else {
 			row.button.removeAttribute('aria-label');

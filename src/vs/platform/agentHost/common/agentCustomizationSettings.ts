@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import type { ConfigPropertySchema, RootState } from './state/protocol/state.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 
 export const AGENT_CUSTOMIZATION_SETTINGS_META_KEY = 'vscode.agentCustomizationSettings';
 
@@ -35,9 +36,11 @@ export interface IAgentCustomizationSettingsRegistration extends IAgentCustomiza
 
 function isAgentCustomizationSettingDescriptor(value: unknown): value is IAgentCustomizationSettingDescriptor {
 	if (!value || typeof value !== 'object') {
+		consoleObservableLogger.debug(`>>> Entering isAgentCustomizationSettingDescriptor(value=${value})`);
 		return false;
 	}
 	const setting = value as Partial<IAgentCustomizationSettingDescriptor>;
+	consoleObservableLogger.debug(`isAgentCustomizationSettingDescriptor(value=${value}): setting → ${setting}`);
 	return typeof setting.key === 'string'
 		&& typeof setting.group === 'string'
 		&& (setting.kind === undefined || setting.kind === 'multiline')
@@ -46,6 +49,8 @@ function isAgentCustomizationSettingDescriptor(value: unknown): value is IAgentC
 
 function isAgentCustomizationSettingsDescriptor(value: unknown): value is IAgentCustomizationSettingsDescriptor {
 	if (!value || typeof value !== 'object') {
+		consoleObservableLogger.debug(`>>> Entering isAgentCustomizationSettingsDescriptor(value=${value})`);
+		consoleObservableLogger.debug(`<<< Exiting isAgentCustomizationSettingsDescriptor(value=${value})`);
 		return false;
 	}
 	const entry = value as Partial<IAgentCustomizationSettingsDescriptor>;
@@ -63,20 +68,28 @@ function isAgentCustomizationSettingsDescriptor(value: unknown): value is IAgent
 }
 
 export function getAgentCustomizationSettingsEntries(state: RootState | undefined): readonly IAgentCustomizationSettingsDescriptor[] {
+	consoleObservableLogger.debug(`>>> Entering getAgentCustomizationSettingsEntries(state=${state})`);
 	const meta = state?._meta;
 	const value = meta?.[AGENT_CUSTOMIZATION_SETTINGS_META_KEY];
+	consoleObservableLogger.debug(`<<< Exiting getAgentCustomizationSettingsEntries(state=${state})`);
 	return Array.isArray(value) ? value.filter(isAgentCustomizationSettingsDescriptor) : [];
 }
 
 export function withAgentCustomizationSettings(state: RootState | undefined, entries: readonly IAgentCustomizationSettingsDescriptor[]): Record<string, unknown> {
+	consoleObservableLogger.debug(`>>> Entering withAgentCustomizationSettings(state=${state},entries=${entries})`);
+	consoleObservableLogger.debug(`<<< Exiting withAgentCustomizationSettings(state=${state},entries=${entries})`);
 	return { ...state?._meta, [AGENT_CUSTOMIZATION_SETTINGS_META_KEY]: entries };
 }
 
 export function readAgentCustomizationSettings(state: RootState | undefined, provider: string): IAgentCustomizationSettingsDescriptor | undefined {
+	consoleObservableLogger.debug(`>>> Entering readAgentCustomizationSettings(state=${state},provider=${provider})`);
+	consoleObservableLogger.debug(`<<< Exiting readAgentCustomizationSettings(state=${state},provider=${provider})`);
 	return getAgentCustomizationSettingsEntries(state).find(entry => entry.provider === provider);
 }
 
 export function getProviderBackedRootConfigKeys(state: RootState | undefined): ReadonlySet<string> {
+	consoleObservableLogger.debug(`>>> Entering getProviderBackedRootConfigKeys(state=${state})`);
+	consoleObservableLogger.debug(`<<< Exiting getProviderBackedRootConfigKeys(state=${state})`);
 	return new Set(getAgentCustomizationSettingsEntries(state).flatMap(entry => entry.settings.map(setting => setting.key)));
 }
 
@@ -84,6 +97,8 @@ export function preserveProviderBackedRootConfigValues(state: RootState | undefi
 	const values = { ...replacement };
 	const current = state?.config?.values;
 	if (!current) {
+		consoleObservableLogger.debug(`>>> Entering preserveProviderBackedRootConfigValues(state=${state},replacement=${replacement})`);
+		consoleObservableLogger.debug(`<<< Exiting preserveProviderBackedRootConfigValues(state=${state},replacement=${replacement})`);
 		return values;
 	}
 

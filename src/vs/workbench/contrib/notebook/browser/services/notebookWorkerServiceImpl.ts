@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -30,23 +31,30 @@ export class NotebookEditorWorkerServiceImpl extends Disposable implements INote
 		@IWebWorkerService webWorkerService: IWebWorkerService,
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(notebookService=${notebookService},modelService=${modelService},webWorkerService=${webWorkerService})`);
 
 		this._workerManager = this._register(new WorkerManager(notebookService, modelService, webWorkerService));
+		consoleObservableLogger.debug(`constructor(_notebookService=${_notebookService},_modelService=${_modelService},_webWorkerService=${_webWorkerService}): this._modelManager → ${this._modelManager}`);
 	}
 	canComputeDiff(original: URI, modified: URI): boolean {
+		consoleObservableLogger.debug(`>>> Entering canComputeDiff(original=${original},modified=${modified})`);
+		consoleObservableLogger.debug(`<<< Exiting canComputeDiff(original=${original},modified=${modified})`);
 		throw new Error('Method not implemented.');
 	}
 
 	computeDiff(original: URI, modified: URI): Promise<INotebookDiffResult> {
 		return this._workerManager.withWorker().then(client => {
+		consoleObservableLogger.debug(`>>> Entering computeDiff(original=${original},modified=${modified})`);
 			return client.computeDiff(original, modified);
 		});
 	}
 
 	canPromptRecommendation(model: URI): Promise<boolean> {
 		return this._workerManager.withWorker().then(client => {
+		consoleObservableLogger.debug(`>>> Entering canPromptRecommendation(model=${model})`);
 			return client.canPromptRecommendation(model);
 		});
+		consoleObservableLogger.debug(`>>> Entering canPromptRecommendation(modelUri=${modelUri})`);
 	}
 }
 
@@ -60,6 +68,7 @@ class WorkerManager extends Disposable {
 		private readonly _webWorkerService: IWebWorkerService,
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(_notebookService=${_notebookService},_modelService=${_modelService},_webWorkerService=${_webWorkerService})`);
 		this._editorWorkerClient = null;
 		// this._lastWorkerUsedTime = (new Date()).getTime();
 	}
@@ -67,6 +76,7 @@ class WorkerManager extends Disposable {
 	withWorker(): Promise<NotebookWorkerClient> {
 		// this._lastWorkerUsedTime = (new Date()).getTime();
 		if (!this._editorWorkerClient) {
+			consoleObservableLogger.debug('>>> Entering withWorker()');
 			this._editorWorkerClient = new NotebookWorkerClient(this._notebookService, this._modelService, this._webWorkerService);
 			this._register(this._editorWorkerClient);
 		}
@@ -84,24 +94,31 @@ class NotebookEditorModelManager extends Disposable {
 		private readonly _modelService: IModelService,
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(_proxy=${_proxy},_notebookService=${_notebookService},_modelService=${_modelService})`);
 	}
 
 	public ensureSyncedResources(resources: URI[]): void {
 		for (const resource of resources) {
+			consoleObservableLogger.debug(`>>> Entering ensureSyncedResources(resources=${resources})`);
 			const resourceStr = resource.toString();
 
+			consoleObservableLogger.debug(`ensureSyncedResources(resources=${resources}): resourceStr → ${resourceStr}`);
 			if (!this._syncedModels[resourceStr]) {
 				this._beginModelSync(resource);
 			}
 			if (this._syncedModels[resourceStr]) {
 				this._syncedModelsLastUsedTime[resourceStr] = (new Date()).getTime();
+				consoleObservableLogger.debug(`<<< Exiting ensureSyncedResources(resources=${resources})`);
 			}
 		}
 	}
 
 	private _beginModelSync(resource: URI): void {
 		const model = this._notebookService.listNotebookDocuments().find(document => document.uri.toString() === resource.toString());
+		consoleObservableLogger.debug(`_beginModelSync(resource=${resource}): model → ${model}`);
 		if (!model) {
+			consoleObservableLogger.debug(`>>> Entering _beginModelSync(resource=${resource})`);
+			consoleObservableLogger.debug(`<<< Exiting _beginModelSync(resource=${resource})`);
 			return;
 		}
 
@@ -126,9 +143,13 @@ class NotebookEditorModelManager extends Disposable {
 			}))
 		);
 
+		consoleObservableLogger.debug(`_beginModelSync(resource=${resource}): modelUrl → ${modelUrl}`);
 		const toDispose = new DisposableStore();
+		consoleObservableLogger.debug(`_beginModelSync(resource=${resource}): toDispose → ${toDispose}`);
 
 		const cellToDto = (cell: NotebookCellTextModel): IMainCellDto => {
+			consoleObservableLogger.debug(`>>> Entering cellToDto(cell=${cell})`);
+			consoleObservableLogger.debug(`<<< Exiting cellToDto(cell=${cell})`);
 			return {
 				handle: cell.handle,
 				url: cell.uri.toString(),
@@ -144,11 +165,14 @@ class NotebookEditorModelManager extends Disposable {
 		};
 
 		const cellHandlers = new Set<NotebookCellTextModel>();
+		consoleObservableLogger.debug(`_beginModelSync(resource=${resource}): cellHandlers → ${cellHandlers}`);
 		const addCellContentChangeHandler = (cell: NotebookCellTextModel) => {
+			consoleObservableLogger.debug(`>>> Entering addCellContentChangeHandler(cell=${cell})`);
 			cellHandlers.add(cell);
 			toDispose.add(cell.onDidChangeContent((e) => {
 				if (typeof e === 'object' && e.type === 'model') {
 					this._proxy.$acceptCellModelChanged(modelUrl, cell.handle, e.event);
+					consoleObservableLogger.debug(`<<< Exiting addCellContentChangeHandler(cell=${cell})`);
 				}
 			}));
 		};
@@ -162,10 +186,12 @@ class NotebookEditorModelManager extends Disposable {
 					return;
 				}
 				const cellUri = CellUri.parse(textModel.uri);
+				consoleObservableLogger.debug(`_beginModelSync(resource=${resource}): cellUri → ${cellUri}`);
 				if (!cellUri || !isEqual(cellUri.notebook, model.uri)) {
 					return;
 				}
 				const cell = model.cells.find(cell => cell.handle === cellUri.handle);
+				consoleObservableLogger.debug(`_beginModelSync(resource=${resource}): cell → ${cell}`);
 				if (cell) {
 					addCellContentChangeHandler(cell);
 				}
@@ -231,10 +257,12 @@ class NotebookEditorModelManager extends Disposable {
 	}
 
 	private _stopModelSync(modelUrl: string): void {
+		consoleObservableLogger.debug(`>>> Entering _stopModelSync(modelUrl=${modelUrl})`);
 		const toDispose = this._syncedModels[modelUrl];
 		delete this._syncedModels[modelUrl];
 		delete this._syncedModelsLastUsedTime[modelUrl];
 		dispose(toDispose);
+		consoleObservableLogger.debug(`<<< Exiting _stopModelSync(modelUrl=${modelUrl})`);
 	}
 }
 
@@ -251,6 +279,7 @@ class NotebookWorkerClient extends Disposable {
 		super();
 		this._worker = null;
 		this._modelManager = null;
+		consoleObservableLogger.debug(`constructor(_notebookService=${_notebookService},_modelService=${_modelService},_webWorkerService=${_webWorkerService}): this._worker → ${this._worker}`);
 
 	}
 
@@ -266,19 +295,25 @@ class NotebookWorkerClient extends Disposable {
 
 	private _getOrCreateModelManager(proxy: Proxied<NotebookWorker>): NotebookEditorModelManager {
 		if (!this._modelManager) {
+			consoleObservableLogger.debug(`>>> Entering _getOrCreateModelManager(proxy=${proxy})`);
+			consoleObservableLogger.debug(`<<< Exiting _getOrCreateModelManager(proxy=${proxy})`);
 			this._modelManager = this._register(new NotebookEditorModelManager(proxy, this._notebookService, this._modelService));
 		}
 		return this._modelManager;
 	}
 
 	protected _ensureSyncedResources(resources: URI[]): Proxied<NotebookWorker> {
+		consoleObservableLogger.debug(`>>> Entering _ensureSyncedResources(resources=${resources})`);
 		const proxy = this._getOrCreateWorker().proxy;
+		consoleObservableLogger.debug(`_ensureSyncedResources(resources=${resources}): proxy → ${proxy}`);
 		this._getOrCreateModelManager(proxy).ensureSyncedResources(resources);
+		consoleObservableLogger.debug(`<<< Exiting _ensureSyncedResources(resources=${resources})`);
 		return proxy;
 	}
 
 	private _getOrCreateWorker(): IWebWorkerClient<NotebookWorker> {
 		if (!this._worker) {
+			consoleObservableLogger.debug('>>> Entering _getOrCreateWorker()');
 			try {
 				this._worker = this._register(this._webWorkerService.createWorkerClient<NotebookWorker>(
 					new WebWorkerDescriptor({
@@ -287,7 +322,9 @@ class NotebookWorkerClient extends Disposable {
 					})
 				));
 			} catch (err) {
+				consoleObservableLogger.error('Exception in _getOrCreateWorker():', (err as Error).message, err);
 				throw (err);
+			consoleObservableLogger.debug('<<< Exiting _getOrCreateWorker()');
 			}
 		}
 		return this._worker;

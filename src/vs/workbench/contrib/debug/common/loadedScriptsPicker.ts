@@ -3,6 +3,7 @@
  *  Licensed under the MIT License. See License.txt in the project root for license information.
  *--------------------------------------------------------------------------------------------*/
 import * as nls from '../../../../nls.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { matchesFuzzy } from '../../../../base/common/filters.js';
 import { Source } from './debugSource.js';
 import { IQuickInputService, IQuickPickItem, IQuickPickSeparator } from '../../../../platform/quickinput/common/quickInput.js';
@@ -26,18 +27,29 @@ export interface IPickerDebugItem extends IQuickPickItem {
  * e.g. when some picks are filtered out, the ones that are visible still have its header.
  */
 export async function showLoadedScriptMenu(accessor: ServicesAccessor) {
+	consoleObservableLogger.debug(`>>> Entering showLoadedScriptMenu(accessor=${accessor})`);
 	const quickInputService = accessor.get(IQuickInputService);
 	const debugService = accessor.get(IDebugService);
+	consoleObservableLogger.debug(`showLoadedScriptMenu(accessor=${accessor}): quickInputService → ${quickInputService}`);
+	consoleObservableLogger.debug(`showLoadedScriptMenu(accessor=${accessor}): debugService → ${debugService}`);
 	const editorService = accessor.get(IEditorService);
 	const sessions = debugService.getModel().getSessions(false);
+	consoleObservableLogger.debug(`showLoadedScriptMenu(accessor=${accessor}): editorService → ${editorService}`);
+	consoleObservableLogger.debug(`showLoadedScriptMenu(accessor=${accessor}): sessions → ${sessions}`);
 	const modelService = accessor.get(IModelService);
 	const languageService = accessor.get(ILanguageService);
+	consoleObservableLogger.debug(`showLoadedScriptMenu(accessor=${accessor}): modelService → ${modelService}`);
+	consoleObservableLogger.debug(`showLoadedScriptMenu(accessor=${accessor}): languageService → ${languageService}`);
 	const labelService = accessor.get(ILabelService);
 
+	consoleObservableLogger.debug(`showLoadedScriptMenu(accessor=${accessor}): labelService → ${labelService}`);
 	const localDisposableStore = new DisposableStore();
+	consoleObservableLogger.debug(`showLoadedScriptMenu(accessor=${accessor}): localDisposableStore → ${localDisposableStore}`);
 	const quickPick = quickInputService.createQuickPick<IPickerDebugItem>({ useSeparators: true });
+	consoleObservableLogger.debug(`showLoadedScriptMenu(accessor=${accessor}): quickPick → ${quickPick}`);
 	localDisposableStore.add(quickPick);
 	quickPick.matchOnLabel = quickPick.matchOnDescription = quickPick.matchOnDetail = quickPick.sortByLabel = false;
+	consoleObservableLogger.debug(`showLoadedScriptMenu(accessor=${accessor}): quickPick.matchOnLabel → ${quickPick.matchOnLabel}`);
 	quickPick.placeholder = nls.localize('moveFocusedView.selectView', "Search loaded scripts by name");
 	quickPick.items = await _getPicks(quickPick.value, sessions, editorService, modelService, languageService, labelService);
 
@@ -51,17 +63,24 @@ export async function showLoadedScriptMenu(accessor: ServicesAccessor) {
 	}));
 	localDisposableStore.add(quickPick.onDidHide(() => localDisposableStore.dispose()));
 	quickPick.show();
+	consoleObservableLogger.debug(`<<< Exiting showLoadedScriptMenu(accessor=${accessor})`);
+	consoleObservableLogger.debug(`>>> Entering _getPicks(filter=${filter},sessions=${sessions},editorService=${editorService},modelService=${modelService},languageService=${languageService},labelService=${labelService})`);
+	consoleObservableLogger.debug(`<<< Exiting _getPicks(filter=${filter},sessions=${sessions},editorService=${editorService},modelService=${modelService},languageService=${languageService},labelService=${labelService})`);
 }
 
 async function _getPicksFromSession(session: IDebugSession, filter: string, editorService: IEditorService, modelService: IModelService, languageService: ILanguageService, labelService: ILabelService): Promise<Array<IPickerDebugItem | IQuickPickSeparator>> {
 	const items: Array<IPickerDebugItem | IQuickPickSeparator> = [];
 	items.push({ type: 'separator', label: session.name });
 	const sources = await session.getLoadedSources();
+	consoleObservableLogger.debug(`_getPicksFromSession(session=${session},filter=${filter},editorService=${editorService},modelService=${modelService},languageService=${languageService},labelService=${labelService}): sources → ${sources}`);
 
 	sources.forEach((element: Source) => {
+		consoleObservableLogger.debug(`>>> Entering _getPicksFromSession(session=${session},filter=${filter},editorService=${editorService},modelService=${modelService},languageService=${languageService},labelService=${labelService})`);
 		const pick = _createPick(element, filter, editorService, modelService, languageService, labelService);
 		if (pick) {
+			consoleObservableLogger.debug(`_getPicksFromSession(session=${session},filter=${filter},editorService=${editorService},modelService=${modelService},languageService=${languageService},labelService=${labelService}): pick → ${pick}`);
 			items.push(pick);
+		consoleObservableLogger.debug(`<<< Exiting _getPicksFromSession(session=${session},filter=${filter},editorService=${editorService},modelService=${modelService},languageService=${languageService},labelService=${labelService})`);
 		}
 
 	});
@@ -76,6 +95,7 @@ async function _getPicks(filter: string, sessions: IDebugSession[], editorServic
 	);
 
 	for (const row of picks) {
+		consoleObservableLogger.debug(`>>> Entering _getPicks(filter=${filter},sessions=${sessions},editorService=${editorService},modelService=${modelService},languageService=${languageService},labelService=${labelService})`);
 		for (const elem of row) {
 			loadedScriptPicks.push(elem);
 		}
@@ -86,12 +106,16 @@ async function _getPicks(filter: string, sessions: IDebugSession[], editorServic
 function _createPick(source: Source, filter: string, editorService: IEditorService, modelService: IModelService, languageService: ILanguageService, labelService: ILabelService): IPickerDebugItem | undefined {
 
 	const label = labelService.getUriBasenameLabel(source.uri);
+	consoleObservableLogger.debug(`_createPick(source=${source},filter=${filter},editorService=${editorService},modelService=${modelService},languageService=${languageService},labelService=${labelService}): label → ${label}`);
 	const desc = labelService.getUriLabel(dirname(source.uri));
+	consoleObservableLogger.debug(`_createPick(source=${source},filter=${filter},editorService=${editorService},modelService=${modelService},languageService=${languageService},labelService=${labelService}): desc → ${desc}`);
 
 	// manually filter so that headers don't get filtered out
 	const labelHighlights = matchesFuzzy(filter, label, true);
+	consoleObservableLogger.debug(`_createPick(source=${source},filter=${filter},editorService=${editorService},modelService=${modelService},languageService=${languageService},labelService=${labelService}): labelHighlights → ${labelHighlights}`);
 	const descHighlights = matchesFuzzy(filter, desc, true);
 	if (labelHighlights || descHighlights) {
+		consoleObservableLogger.debug(`>>> Entering _createPick(source=${source},filter=${filter},editorService=${editorService},modelService=${modelService},languageService=${languageService},labelService=${labelService})`);
 		return {
 			label,
 			description: desc === '.' ? undefined : desc,

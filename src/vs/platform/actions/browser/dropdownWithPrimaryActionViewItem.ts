@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import * as DOM from '../../../base/browser/dom.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { StandardKeyboardEvent } from '../../../base/browser/keyboardEvent.js';
 import { ActionViewItem, BaseActionViewItem } from '../../../base/browser/ui/actionbar/actionViewItems.js';
 import { DropdownMenuActionViewItem } from '../../../base/browser/ui/dropdown/dropdownActionViewItem.js';
@@ -76,10 +77,13 @@ export class DropdownWithPrimaryActionViewItem extends BaseActionViewItem {
 	}
 
 	override set actionRunner(actionRunner: IActionRunner) {
+		consoleObservableLogger.debug(`>>> Entering actionRunner(actionRunner=${actionRunner})`);
 		super.actionRunner = actionRunner;
 
+		consoleObservableLogger.debug(`actionRunner(actionRunner=${actionRunner}): super.actionRunner → ${super.actionRunner}`);
 		this._primaryAction.actionRunner = actionRunner;
 		this._dropdown.actionRunner = actionRunner;
+		consoleObservableLogger.debug(`<<< Exiting actionRunner(actionRunner=${actionRunner})`);
 	}
 
 	override get actionRunner(): IActionRunner {
@@ -87,22 +91,28 @@ export class DropdownWithPrimaryActionViewItem extends BaseActionViewItem {
 	}
 
 	override setActionContext(newContext: unknown): void {
+		consoleObservableLogger.debug(`>>> Entering setActionContext(newContext=${newContext})`);
 		super.setActionContext(newContext);
 		this._primaryAction.setActionContext(newContext);
 		this._dropdown.setActionContext(newContext);
+		consoleObservableLogger.debug(`<<< Exiting setActionContext(newContext=${newContext})`);
 	}
 
 	override render(container: HTMLElement): void {
 		this._container = container;
 		super.render(this._container);
 		this._container.classList.add('monaco-dropdown-with-primary');
+		consoleObservableLogger.debug(`render(container=${container}): this._container → ${this._container}`);
 		const primaryContainer = DOM.$('.action-container');
+		consoleObservableLogger.debug(`render(container=${container}): primaryContainer → ${primaryContainer}`);
 		primaryContainer.role = 'button';
 		primaryContainer.ariaDisabled = String(!this.action.enabled);
+		consoleObservableLogger.debug(`render(container=${container}): primaryContainer.role → ${primaryContainer.role}`);
 		this._primaryAction.render(DOM.append(this._container, primaryContainer));
 		this._dropdownContainer = DOM.$('.dropdown-action-container');
 		this._dropdown.render(DOM.append(this._container, this._dropdownContainer));
 		this._register(DOM.addDisposableListener(primaryContainer, DOM.EventType.KEY_DOWN, (e: KeyboardEvent) => {
+			consoleObservableLogger.debug(`>>> Entering render(container=${container})`);
 			if (!this.action.enabled) {
 				return;
 			}
@@ -111,6 +121,7 @@ export class DropdownWithPrimaryActionViewItem extends BaseActionViewItem {
 				this._primaryAction.element!.tabIndex = -1;
 				this._dropdown.focus();
 				event.stopPropagation();
+			consoleObservableLogger.debug(`<<< Exiting render(container=${container})`);
 			}
 		}));
 		this._register(DOM.addDisposableListener(this._dropdownContainer, DOM.EventType.KEY_DOWN, (e: KeyboardEvent) => {
@@ -118,6 +129,7 @@ export class DropdownWithPrimaryActionViewItem extends BaseActionViewItem {
 				return;
 			}
 			const event = new StandardKeyboardEvent(e);
+			consoleObservableLogger.debug(`render(container=${container}): event → ${event}`);
 			if (event.equals(KeyCode.LeftArrow)) {
 				this._primaryAction.element!.tabIndex = 0;
 				this._dropdown.setFocusable(false);
@@ -131,6 +143,8 @@ export class DropdownWithPrimaryActionViewItem extends BaseActionViewItem {
 
 	override focus(fromRight?: boolean): void {
 		if (fromRight) {
+			consoleObservableLogger.debug(`>>> Entering focus(fromRight=${fromRight})`);
+			consoleObservableLogger.debug(`<<< Exiting focus(fromRight=${fromRight})`);
 			this._dropdown.focus();
 		} else {
 			this._primaryAction.element!.tabIndex = 0;
@@ -139,13 +153,17 @@ export class DropdownWithPrimaryActionViewItem extends BaseActionViewItem {
 	}
 
 	override blur(): void {
+		consoleObservableLogger.debug('>>> Entering blur()');
 		this._primaryAction.element!.tabIndex = -1;
 		this._dropdown.blur();
 		this._container!.blur();
+		consoleObservableLogger.debug('<<< Exiting blur()');
 	}
 
 	override setFocusable(focusable: boolean): void {
 		if (focusable) {
+			consoleObservableLogger.debug(`>>> Entering setFocusable(focusable=${focusable})`);
+			consoleObservableLogger.debug(`<<< Exiting setFocusable(focusable=${focusable})`);
 			this._primaryAction.element!.tabIndex = 0;
 		} else {
 			this._primaryAction.element!.tabIndex = -1;
@@ -154,8 +172,10 @@ export class DropdownWithPrimaryActionViewItem extends BaseActionViewItem {
 	}
 
 	protected override updateEnabled(): void {
+		consoleObservableLogger.debug('>>> Entering updateEnabled()');
 		const disabled = !this.action.enabled;
 		this.element?.classList.toggle('disabled', disabled);
+		consoleObservableLogger.debug('<<< Exiting updateEnabled()');
 	}
 
 	update(dropdownAction: IAction, dropdownMenuActions: IAction[], dropdownIcon?: string): void {
@@ -171,17 +191,23 @@ export class DropdownWithPrimaryActionViewItem extends BaseActionViewItem {
 			keybindingProvider: this._options?.getKeyBinding
 		});
 		if (this._dropdownContainer) {
+			consoleObservableLogger.debug(`>>> Entering update(dropdownAction=${dropdownAction},dropdownMenuActions=${dropdownMenuActions},dropdownIcon=${dropdownIcon})`);
 			this._dropdown.render(this._dropdownContainer);
+			consoleObservableLogger.debug(`<<< Exiting update(dropdownAction=${dropdownAction},dropdownMenuActions=${dropdownMenuActions},dropdownIcon=${dropdownIcon})`);
 		}
 	}
 
 	showDropdown(): void {
+		consoleObservableLogger.debug('>>> Entering showDropdown()');
 		this._dropdown.show();
+		consoleObservableLogger.debug('<<< Exiting showDropdown()');
 	}
 
 	override dispose() {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		this._primaryAction.dispose();
 		this._dropdown.dispose();
 		super.dispose();
+		consoleObservableLogger.debug('<<< Exiting dispose()');
 	}
 }

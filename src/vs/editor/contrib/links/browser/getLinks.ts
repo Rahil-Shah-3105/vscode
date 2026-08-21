@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -23,11 +24,15 @@ export class Link implements ILink {
 	private readonly _provider: LinkProvider;
 
 	constructor(link: ILink, provider: LinkProvider) {
+		consoleObservableLogger.debug(`>>> Entering constructor(link=${link},provider=${provider})`);
 		this._link = link;
 		this._provider = provider;
+		consoleObservableLogger.debug(`constructor(link=${link},provider=${provider}): this._link → ${this._link}`);
 	}
 
 	toJSON(): ILink {
+		consoleObservableLogger.debug('>>> Entering toJSON()');
+		consoleObservableLogger.debug('<<< Exiting toJSON()');
 		return {
 			range: this.range,
 			url: this.url,
@@ -77,11 +82,13 @@ export class LinksList {
 	private readonly _disposables: DisposableStore | undefined = new DisposableStore();
 
 	constructor(tuples: [ILinksList, LinkProvider][]) {
+	consoleObservableLogger.debug(`>>> Entering constructor(tuples=${tuples})`);
 
 		let links: Link[] = [];
 		for (const [list, provider] of tuples) {
 			// merge all links
 			const newLinks = list.links.map(link => new Link(link, provider));
+			consoleObservableLogger.debug(`constructor(tuples=${tuples}): newLinks → ${newLinks}`);
 			links = LinksList._union(links, newLinks);
 			// register disposables
 			if (isDisposable(list)) {
@@ -90,11 +97,14 @@ export class LinksList {
 			}
 		}
 		this.links = links;
+		consoleObservableLogger.debug(`constructor(tuples=${tuples}): this.links → ${this.links}`);
 	}
 
 	dispose(): void {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		this._disposables?.dispose();
 		this.links.length = 0;
+		consoleObservableLogger.debug('<<< Exiting dispose()');
 	}
 
 	private static _union(oldLinks: Link[], newLinks: Link[]): Link[] {
@@ -106,6 +116,7 @@ export class LinksList {
 		let newLen: number;
 
 		for (oldIndex = 0, newIndex = 0, oldLen = oldLinks.length, newLen = newLinks.length; oldIndex < oldLen && newIndex < newLen;) {
+			consoleObservableLogger.debug(`>>> Entering _union(oldLinks=${oldLinks},newLinks=${newLinks})`);
 			const oldLink = oldLinks[oldIndex];
 			const newLink = newLinks[newIndex];
 
@@ -116,6 +127,7 @@ export class LinksList {
 			}
 
 			const comparisonResult = Range.compareRangesUsingStarts(oldLink.range, newLink.range);
+			consoleObservableLogger.debug(`_union(oldLinks=${oldLinks},newLinks=${newLinks}): comparisonResult → ${comparisonResult}`);
 
 			if (comparisonResult < 0) {
 				// oldLink is before
@@ -125,6 +137,7 @@ export class LinksList {
 				// newLink is before
 				result.push(newLink);
 				newIndex++;
+			consoleObservableLogger.debug(`<<< Exiting _union(oldLinks=${oldLinks},newLinks=${newLinks})`);
 			}
 		}
 

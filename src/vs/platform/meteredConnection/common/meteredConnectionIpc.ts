@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -35,10 +36,12 @@ export class MeteredConnectionChannelClient extends Disposable implements IMeter
 
 	constructor(channel: IChannel) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(channel=${channel})`);
 
 		channel.call<boolean>(MeteredConnectionCommand.IsConnectionMetered).then(value => {
 			this._isConnectionMetered = value;
 			if (value) {
+				consoleObservableLogger.debug(`constructor(channel=${channel}): this._isConnectionMetered → ${this._isConnectionMetered}`);
 				this._onDidChangeIsConnectionMetered.fire(value);
 			}
 		});

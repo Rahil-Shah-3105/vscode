@@ -14,6 +14,7 @@ import { ChatEntitlement } from '../../../../../../services/chat/common/chatEnti
 import { IModelControlEntry, ILanguageModelChatMetadata, ILanguageModelChatMetadataAndIdentifier } from '../../../../common/languageModels.js';
 import { buildModelToProviderGroupMap, createModelAction, createModelItem, createPinAction, createUnavailableModelItem, getProviderGroupForModel, getProviderGroupKey, getUnavailableReason, isVersionAtLeast, ProviderGroupKey } from './modelPickerItemPrimitives.js';
 import type { IBuildModelPickerItemsOptions } from './modelPickerItemTypes.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { isAutoModel } from './modelPickerPresentation.js';
 
 export const ModelPickerSection = {
@@ -24,6 +25,8 @@ export const RESTRICTED_MODE_TRUST_ACTION_ID = 'restrictedModeTrust';
 export const SETUP_REQUIRED_SIGN_IN_ACTION_ID = 'setupRequiredSignIn';
 
 function createSyntheticAutoItem(): IActionListItem<IActionWidgetDropdownAction> {
+	consoleObservableLogger.debug('>>> Entering createSyntheticAutoItem()');
+	consoleObservableLogger.debug('<<< Exiting createSyntheticAutoItem()');
 	return createModelItem({
 		id: 'auto',
 		enabled: true,
@@ -38,6 +41,7 @@ function createSyntheticAutoItem(): IActionListItem<IActionWidgetDropdownAction>
 export function buildUnavailableStateItems(options: IBuildModelPickerItemsOptions): IActionListItem<IActionWidgetDropdownAction>[] | undefined {
 	const { restrictedMode, setupRequired, showAutoModel } = options.presentation;
 	if (restrictedMode) {
+		consoleObservableLogger.debug(`>>> Entering buildUnavailableStateItems(options=${options})`);
 		const enabled = !!options.actions.onRequestTrust;
 		return [
 			{ kind: ActionListItemKind.Header, label: localize('chat.modelPicker.restrictedMode', "Models unavailable while in Restricted mode") },
@@ -102,11 +106,13 @@ export function buildUnavailableStateItems(options: IBuildModelPickerItemsOption
 		return undefined;
 	}
 	const entitlement = options.chatEntitlementService.entitlement;
+	consoleObservableLogger.debug(`buildUnavailableStateItems(options=${options}): entitlement → ${entitlement}`);
 	const canUpgrade = entitlement === ChatEntitlement.Free || entitlement === ChatEntitlement.EDU;
 	const description = canUpgrade
 		? new MarkdownString(localize('chat.modelPicker.upgradeLink', "[Upgrade](command:workbench.action.chat.upgradePlan \" \")"), { isTrusted: true })
 		: undefined;
 	const hover = canUpgrade ? new MarkdownString('', { isTrusted: true, supportThemeIcons: true }) : undefined;
+	consoleObservableLogger.debug(`buildUnavailableStateItems(options=${options}): hover → ${hover}`);
 	hover?.appendMarkdown(localize('chat.modelPicker.upgradeHover', "[Upgrade to GitHub Copilot Pro](command:workbench.action.chat.upgradePlan \" \") to use the best models."));
 	return [{
 		item: {
@@ -131,9 +137,12 @@ export function buildUnavailableStateItems(options: IBuildModelPickerItemsOption
 export function buildFlatModelItems(options: IBuildModelPickerItemsOptions): IActionListItem<IActionWidgetDropdownAction>[] {
 	const items: IActionListItem<IActionWidgetDropdownAction>[] = [];
 	if (options.models.length === 0 && options.presentation.showAutoModel) {
+		consoleObservableLogger.debug(`>>> Entering buildFlatModelItems(options=${options})`);
+		consoleObservableLogger.debug(`<<< Exiting buildFlatModelItems(options=${options})`);
 		items.push(createSyntheticAutoItem());
 	}
 	const autoModel = options.models.find(isAutoModel);
+	consoleObservableLogger.debug(`buildFlatModelItems(options=${options}): autoModel → ${autoModel}`);
 	if (autoModel) {
 		const { action, ariaDescription } = createModelAction(autoModel, options.selectedModelId, options.actions.onSelect);
 		items.push(createModelItem(action, autoModel, options.openerService, undefined, options.presentation.isUBB, ariaDescription));
@@ -161,9 +170,14 @@ interface IGroupedContext {
 
 function createGroupedContext(options: IBuildModelPickerItemsOptions): IGroupedContext {
 	const modelToGroup = buildModelToProviderGroupMap(options.languageModelsService);
+	consoleObservableLogger.debug(`createGroupedContext(options=${options}): modelToGroup → ${modelToGroup}`);
 	const allModels = new Map(options.models.map(model => [model.identifier, model]));
+	consoleObservableLogger.debug(`createGroupedContext(options=${options}): allModels → ${allModels}`);
 	const modelsByMetadataId = new Map(options.models.map(model => [model.metadata.id, model]));
+	consoleObservableLogger.debug(`createGroupedContext(options=${options}): modelsByMetadataId → ${modelsByMetadataId}`);
 	const placed = new Set<string>();
+	consoleObservableLogger.debug(`>>> Entering createGroupedContext(options=${options})`);
+	consoleObservableLogger.debug(`<<< Exiting createGroupedContext(options=${options})`);
 	return {
 		options,
 		items: [],
@@ -185,6 +199,7 @@ function appendLeadingModels(context: IGroupedContext): ILanguageModelChatMetada
 	const { options, items } = context;
 	const autoModel = options.models.find(isAutoModel);
 	if (!autoModel && options.models.length === 0 && options.presentation.showAutoModel) {
+		consoleObservableLogger.debug(`>>> Entering appendLeadingModels(context=${context})`);
 		items.push(createSyntheticAutoItem());
 	}
 	if (autoModel) {
@@ -207,6 +222,7 @@ function appendPinnedModels(context: IGroupedContext): Set<string> {
 	const pinnedSet = new Set(options.pinnedModelIds);
 	const pinnedModels: ILanguageModelChatMetadataAndIdentifier[] = [];
 	for (const id of options.pinnedModelIds) {
+		consoleObservableLogger.debug(`>>> Entering appendPinnedModels(context=${context})`);
 		const model = context.resolveModel(id);
 		if (!context.placed.has(id) && model && !context.placed.has(model.identifier)) {
 			context.markPlaced(model.identifier);
@@ -215,13 +231,16 @@ function appendPinnedModels(context: IGroupedContext): Set<string> {
 	}
 	pinnedModels.sort((left, right) => {
 		const leftGroup = getProviderGroupForModel(left, context.modelToGroup, options.languageModelsService);
+		consoleObservableLogger.debug(`appendPinnedModels(context=${context}): leftGroup → ${leftGroup}`);
 		const rightGroup = getProviderGroupForModel(right, context.modelToGroup, options.languageModelsService);
+		consoleObservableLogger.debug(`appendPinnedModels(context=${context}): rightGroup → ${rightGroup}`);
 		return leftGroup.groupName.localeCompare(rightGroup.groupName) || left.metadata.name.localeCompare(right.metadata.name);
 	});
 	if (pinnedModels.length > 0) {
 		items.push({ kind: ActionListItemKind.Separator, label: localize('chat.modelPicker.pinned', "Pinned") });
 		for (const model of pinnedModels) {
 			const groupLabel = context.showGroupLabel ? getProviderGroupForModel(model, context.modelToGroup, options.languageModelsService).groupName : undefined;
+			consoleObservableLogger.debug(`appendPinnedModels(context=${context}): groupLabel → ${groupLabel}`);
 			const { action, ariaDescription } = createModelAction(model, options.selectedModelId, options.actions.onSelect, undefined, context.showGroupLabel);
 			items.push(createModelItem(action, model, options.openerService, groupLabel, options.presentation.isUBB, ariaDescription, context.makePinAction(model), options.actions.onConfigure));
 		}
@@ -238,9 +257,12 @@ function appendPromotedModels(context: IGroupedContext, autoModel: ILanguageMode
 	const promoted: PromotedItem[] = [];
 	const tryPlace = (id: string): boolean => {
 		if (context.placed.has(id)) {
+			consoleObservableLogger.debug(`>>> Entering tryPlace(id=${id})`);
+			consoleObservableLogger.debug(`<<< Exiting tryPlace(id=${id})`);
 			return false;
 		}
 		const model = context.resolveModel(id);
+		consoleObservableLogger.debug(`tryPlace(id=${id}): model → ${model}`);
 		if (model && !context.placed.has(model.identifier)) {
 			context.markPlaced(model.identifier);
 			const entry = options.controlModels[model.metadata.id];
@@ -318,7 +340,10 @@ function appendPromotedModels(context: IGroupedContext, autoModel: ILanguageMode
 function appendOtherModels(context: IGroupedContext): boolean {
 	const { options, items } = context;
 	const otherModels = options.models.filter(model => !context.placed.has(model.identifier));
+	consoleObservableLogger.debug(`appendOtherModels(context=${context}): otherModels → ${otherModels}`);
 	if (otherModels.length === 0) {
+		consoleObservableLogger.debug(`>>> Entering appendOtherModels(context=${context})`);
+		consoleObservableLogger.debug(`<<< Exiting appendOtherModels(context=${context})`);
 		return false;
 	}
 	if (items.length > 0) {
@@ -340,10 +365,14 @@ function appendOtherModels(context: IGroupedContext): boolean {
 	});
 	interface IProviderGroupBucket { vendor: string; groupName: string; models: ILanguageModelChatMetadataAndIdentifier[] }
 	const groups = new Map<ProviderGroupKey, IProviderGroupBucket>();
+	consoleObservableLogger.debug(`appendOtherModels(context=${context}): groups → ${groups}`);
 	for (const model of otherModels) {
 		const info = getProviderGroupForModel(model, context.modelToGroup, options.languageModelsService);
+		consoleObservableLogger.debug(`appendOtherModels(context=${context}): info → ${info}`);
 		const key = getProviderGroupKey(info.vendor, info.groupName);
+		consoleObservableLogger.warn(`appendOtherModels(context=${context}): key → ${key}`);
 		const bucket = groups.get(key) ?? { vendor: info.vendor, groupName: info.groupName, models: [] };
+		consoleObservableLogger.debug(`appendOtherModels(context=${context}): bucket → ${bucket}`);
 		bucket.models.push(model);
 		groups.set(key, bucket);
 	}
@@ -353,6 +382,7 @@ function appendOtherModels(context: IGroupedContext): boolean {
 		return left.groupName.localeCompare(right.groupName);
 	});
 	const showHeaders = sortedGroups.length > 1;
+	consoleObservableLogger.debug(`appendOtherModels(context=${context}): sortedGroups → ${sortedGroups}`);
 	for (const group of sortedGroups) {
 		if (showHeaders) {
 			items.push({ kind: ActionListItemKind.Separator, label: group.groupName, section: ModelPickerSection.Other });
@@ -361,7 +391,9 @@ function appendOtherModels(context: IGroupedContext): boolean {
 			const leftEntry = options.controlModels[left.metadata.id] ?? options.controlModels[left.identifier];
 			const rightEntry = options.controlModels[right.metadata.id] ?? options.controlModels[right.identifier];
 			const leftUnavailable = leftEntry?.minVSCodeVersion && !isVersionAtLeast(options.currentVSCodeVersion, leftEntry.minVSCodeVersion) ? 1 : 0;
+			consoleObservableLogger.debug(`appendOtherModels(context=${context}): leftUnavailable → ${leftUnavailable}`);
 			const rightUnavailable = rightEntry?.minVSCodeVersion && !isVersionAtLeast(options.currentVSCodeVersion, rightEntry.minVSCodeVersion) ? 1 : 0;
+			consoleObservableLogger.debug(`appendOtherModels(context=${context}): rightUnavailable → ${rightUnavailable}`);
 			return leftUnavailable - rightUnavailable || left.metadata.name.localeCompare(right.metadata.name);
 		});
 		for (const model of group.models) {
@@ -379,11 +411,14 @@ function appendOtherModels(context: IGroupedContext): boolean {
 
 export function buildGroupedModelItems(options: IBuildModelPickerItemsOptions): IActionListItem<IActionWidgetDropdownAction>[] {
 	const context = createGroupedContext(options);
+	consoleObservableLogger.debug(`buildGroupedModelItems(options=${options}): context → ${context}`);
 	const autoModel = appendLeadingModels(context);
+	consoleObservableLogger.debug(`buildGroupedModelItems(options=${options}): autoModel → ${autoModel}`);
 	const pinnedSet = appendPinnedModels(context);
 	appendPromotedModels(context, autoModel, pinnedSet);
 	const hasOtherModels = appendOtherModels(context);
 	if (options.manageModelsAction && !hasOtherModels) {
+		consoleObservableLogger.debug(`>>> Entering buildGroupedModelItems(options=${options})`);
 		context.items.push({ kind: ActionListItemKind.Separator });
 		context.items.push({
 			item: options.manageModelsAction,

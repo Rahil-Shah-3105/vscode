@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -23,18 +24,24 @@ export class EditorSettingMigration {
 	) { }
 
 	apply(options: unknown): void {
+		consoleObservableLogger.debug(`>>> Entering apply(options=${options})`);
 		const value = EditorSettingMigration._read(options, this.key);
+		consoleObservableLogger.debug(`apply(options=${options}): value → ${value}`);
 		const read = (key: string) => EditorSettingMigration._read(options, key);
 		const write = (key: string, value: unknown) => EditorSettingMigration._write(options, key, value);
 		this.migrate(value, read, write);
+		consoleObservableLogger.debug(`<<< Exiting apply(options=${options})`);
 	}
 
 	private static _read(source: unknown, key: string): unknown {
 		if (typeof source === 'undefined' || source === null) {
+			consoleObservableLogger.debug(`>>> Entering _read(source=${source},key=${key})`);
+			consoleObservableLogger.debug(`<<< Exiting _read(source=${source},key=${key})`);
 			return undefined;
 		}
 
 		const firstDotIndex = key.indexOf('.');
+		consoleObservableLogger.debug(`_read(source=${source},key=${key}): firstDotIndex → ${firstDotIndex}`);
 		if (firstDotIndex >= 0) {
 			const firstSegment = key.substring(0, firstDotIndex);
 			return this._read((source as Record<string, unknown>)[firstSegment], key.substring(firstDotIndex + 1));
@@ -45,8 +52,10 @@ export class EditorSettingMigration {
 	private static _write(target: unknown, key: string, value: unknown): void {
 		const firstDotIndex = key.indexOf('.');
 		if (firstDotIndex >= 0) {
+			consoleObservableLogger.debug(`>>> Entering _write(target=${target},key=${key},value=${value})`);
 			const firstSegment = key.substring(0, firstDotIndex);
 			(target as Record<string, unknown>)[firstSegment] = (target as Record<string, unknown>)[firstSegment] || {};
+			consoleObservableLogger.debug(`_write(target=${target},key=${key},value=${value}): firstSegment → ${firstSegment}`);
 			this._write((target as Record<string, unknown>)[firstSegment], key.substring(firstDotIndex + 1), value);
 			return;
 		}
@@ -60,10 +69,12 @@ function registerEditorSettingMigration(key: string, migrate: (value: unknown, r
 
 function registerSimpleEditorSettingMigration(key: string, values: [unknown, unknown][]): void {
 	registerEditorSettingMigration(key, (value, read, write) => {
+		consoleObservableLogger.debug(`>>> Entering registerSimpleEditorSettingMigration(key=${key},values=${values})`);
 		if (typeof value !== 'undefined') {
 			for (const [oldValue, newValue] of values) {
 				if (value === oldValue) {
 					write(key, newValue);
+					consoleObservableLogger.debug(`<<< Exiting registerSimpleEditorSettingMigration(key=${key},values=${values})`);
 					return;
 				}
 			}
@@ -75,7 +86,9 @@ function registerSimpleEditorSettingMigration(key: string, values: [unknown, unk
  * Compatibility with old options
  */
 export function migrateOptions(options: IEditorOptions): void {
+	consoleObservableLogger.debug(`>>> Entering migrateOptions(options=${options})`);
 	EditorSettingMigration.items.forEach(migration => migration.apply(options));
+	consoleObservableLogger.debug(`<<< Exiting migrateOptions(options=${options})`);
 }
 
 registerSimpleEditorSettingMigration('wordWrap', [[true, 'on'], [false, 'off']]);

@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -38,6 +39,7 @@ export class CodeActionKeybindingResolver {
 			.map((item): ResolveCodeActionKeybinding => {
 				// Special case these commands since they come built-in with VS Code and don't use 'commandArgs'
 				let commandArgs = item.commandArgs;
+				consoleObservableLogger.debug(`getResolver(): commandArgs → ${commandArgs}`);
 				if (item.command === organizeImportsCommandId) {
 					commandArgs = { kind: CodeActionKind.SourceOrganizeImports.value };
 				} else if (item.command === fixAllCommandId) {
@@ -53,8 +55,10 @@ export class CodeActionKeybindingResolver {
 				};
 			}));
 
+		consoleObservableLogger.debug(`getResolver(): allCodeActionBindings → ${allCodeActionBindings}`);
 		return (action) => {
 			if (action.kind) {
+				consoleObservableLogger.debug(`getResolver(): binding → ${binding}`);
 				const binding = this.bestKeybindingForCodeAction(action, allCodeActionBindings.value);
 				return binding?.resolvedKeybinding;
 			}
@@ -67,9 +71,12 @@ export class CodeActionKeybindingResolver {
 		candidates: readonly ResolveCodeActionKeybinding[]
 	): ResolveCodeActionKeybinding | undefined {
 		if (!action.kind) {
+			consoleObservableLogger.debug(`>>> Entering bestKeybindingForCodeAction(action=${action},candidates=${candidates})`);
+			consoleObservableLogger.debug(`<<< Exiting bestKeybindingForCodeAction(action=${action},candidates=${candidates})`);
 			return undefined;
 		}
 		const kind = new HierarchicalKind(action.kind);
+		consoleObservableLogger.debug(`bestKeybindingForCodeAction(action=${action},candidates=${candidates}): kind → ${kind}`);
 
 		return candidates
 			.filter(candidate => candidate.kind.contains(kind))

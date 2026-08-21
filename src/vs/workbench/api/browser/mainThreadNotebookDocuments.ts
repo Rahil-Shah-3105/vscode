@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -44,16 +45,20 @@ export class MainThreadNotebookDocuments implements MainThreadNotebookDocumentsS
 	}
 
 	dispose(): void {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		this._disposables.dispose();
 		this._modelReferenceCollection.dispose();
 		dispose(this._documentEventListenersMapping.values());
+		consoleObservableLogger.debug('<<< Exiting dispose()');
 	}
 
 	handleNotebooksAdded(notebooks: readonly NotebookTextModel[]): void {
 
 		for (const textModel of notebooks) {
+			consoleObservableLogger.debug(`>>> Entering handleNotebooksAdded(notebooks=${notebooks})`);
 			const disposableStore = new DisposableStore();
 			disposableStore.add(textModel.onDidChangeContent(event => {
+			consoleObservableLogger.debug(`handleNotebooksAdded(notebooks=${notebooks}): disposableStore → ${disposableStore}`);
 
 				const eventDto: NotebookCellsChangedEventDto = {
 					versionId: event.versionId,
@@ -103,6 +108,7 @@ export class MainThreadNotebookDocuments implements MainThreadNotebookDocumentsS
 				}
 
 				const hasDocumentMetadataChangeEvent = event.rawEvents.find(e => e.kind === NotebookCellsChangeType.ChangeDocumentMetadata);
+				consoleObservableLogger.debug(`handleNotebooksAdded(notebooks=${notebooks}): hasDocumentMetadataChangeEvent → ${hasDocumentMetadataChangeEvent}`);
 
 				// using the model resolver service to know if the model is dirty or not.
 				// assuming this is the first listener it can mean that at first the model
@@ -116,18 +122,22 @@ export class MainThreadNotebookDocuments implements MainThreadNotebookDocumentsS
 			}));
 
 			this._documentEventListenersMapping.set(textModel.uri, disposableStore);
+			consoleObservableLogger.debug(`<<< Exiting handleNotebooksAdded(notebooks=${notebooks})`);
 		}
 	}
 
 	handleNotebooksRemoved(uris: URI[]): void {
 		for (const uri of uris) {
+			consoleObservableLogger.debug(`>>> Entering handleNotebooksRemoved(uris=${uris})`);
 			this._documentEventListenersMapping.get(uri)?.dispose();
 			this._documentEventListenersMapping.delete(uri);
+			consoleObservableLogger.debug(`<<< Exiting handleNotebooksRemoved(uris=${uris})`);
 		}
 	}
 
 	async $tryCreateNotebook(options: { viewType: string; content?: NotebookDataDto }): Promise<UriComponents> {
 		if (options.content) {
+			consoleObservableLogger.debug(`>>> Entering $tryCreateNotebook(options=${options})`);
 			const ref = await this._notebookEditorModelResolverService.resolve({ untitledResource: undefined }, options.viewType);
 
 			// untitled notebooks are disposed when they get saved. we should not hold a reference
@@ -142,26 +152,32 @@ export class MainThreadNotebookDocuments implements MainThreadNotebookDocumentsS
 			// apply content changes... slightly HACKY -> this triggers a change event
 			if (options.content) {
 				const data = NotebookDto.fromNotebookDataDto(options.content);
+				consoleObservableLogger.debug(`$tryCreateNotebook(options=${options}): data → ${data}`);
 				ref.object.notebook.reset(data.cells, data.metadata, ref.object.notebook.transientOptions);
 			}
+			consoleObservableLogger.debug(`<<< Exiting $tryCreateNotebook(options=${options})`);
 			return ref.object.notebook.uri;
 		} else {
 			// If we aren't adding content, we don't need to resolve the full editor model yet.
 			// This will allow us to adjust settings when the editor is opened, e.g. scratchpad
 			const notebook = await this._notebookEditorModelResolverService.createUntitledNotebookTextModel(options.viewType);
+			consoleObservableLogger.debug(`$tryCreateNotebook(options=${options}): notebook → ${notebook}`);
 			return notebook.uri;
 		}
 	}
 
 	async $tryOpenNotebook(uriComponents: UriComponents): Promise<URI> {
 		const uri = URI.revive(uriComponents);
+		consoleObservableLogger.debug(`$tryOpenNotebook(uriComponents=${uriComponents}): uri → ${uri}`);
 		const ref = await this._notebookEditorModelResolverService.resolve(uri, undefined);
 
 		if (uriComponents.scheme === 'untitled') {
+			consoleObservableLogger.debug(`>>> Entering $tryOpenNotebook(uriComponents=${uriComponents})`);
 			// untitled notebooks are disposed when they get saved. we should not hold a reference
 			// to such a disposed notebook and therefore dispose the reference as well
 			ref.object.notebook.onWillDispose(() => {
 				ref.dispose();
+			consoleObservableLogger.debug(`<<< Exiting $tryOpenNotebook(uriComponents=${uriComponents})`);
 			});
 		}
 
@@ -170,11 +186,15 @@ export class MainThreadNotebookDocuments implements MainThreadNotebookDocumentsS
 	}
 
 	async $trySaveNotebook(uriComponents: UriComponents) {
+		consoleObservableLogger.debug(`>>> Entering trySaveNotebook(uriComponents=${uriComponents})`);
 		const uri = URI.revive(uriComponents);
 
+		consoleObservableLogger.debug(`trySaveNotebook(uriComponents=${uriComponents}): uri → ${uri}`);
 		const ref = await this._notebookEditorModelResolverService.resolve(uri);
 		const saveResult = await ref.object.save();
+		consoleObservableLogger.debug(`trySaveNotebook(uriComponents=${uriComponents}): saveResult → ${saveResult}`);
 		ref.dispose();
+		consoleObservableLogger.debug(`<<< Exiting trySaveNotebook(uriComponents=${uriComponents})`);
 		return saveResult;
 	}
 }

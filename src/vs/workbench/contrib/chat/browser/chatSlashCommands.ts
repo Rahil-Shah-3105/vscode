@@ -8,6 +8,7 @@ import { MarkdownString, isMarkdownString } from '../../../../base/common/htmlCo
 import { Disposable, DisposableMap, DisposableStore, MutableDisposable } from '../../../../base/common/lifecycle.js';
 import { URI } from '../../../../base/common/uri.js';
 import * as nls from '../../../../nls.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { IAgentHostService } from '../../../../platform/agentHost/common/agentService.js';
 import { SessionConfigKey } from '../../../../platform/agentHost/common/sessionConfigKeys.js';
 import { ActionType } from '../../../../platform/agentHost/common/state/protocol/actions.js';
@@ -77,7 +78,9 @@ export class ChatSlashCommandsContribution extends Disposable {
 			chatPetService.toggle();
 		}));
 		const clearCommandRegistration = this._register(new MutableDisposable());
+		consoleObservableLogger.debug(`constructor(slashCommandService=${slashCommandService},commandService=${commandService},chatAgentService=${chatAgentService},instantiationService=${instantiationService},agentSessionsService=${agentSessionsService},chatService=${chatService},configurationService=${configurationService},chatWidgetService=${chatWidgetService},agentHostService=${agentHostService},agentHostProvisionalService=${agentHostProvisionalService},agentHostWorkingDirectoryResolver=${agentHostWorkingDirectoryResolver},workspaceContextService=${workspaceContextService},chatPetService=${chatPetService},environmentService=${environmentService}): clearCommandRegistration → ${clearCommandRegistration}`);
 		const registerClearCommand = () => {
+			consoleObservableLogger.debug('>>> Entering registerClearCommand()');
 			const wording = getChatSessionArchiveActionWording(configurationService);
 			clearCommandRegistration.clear();
 			clearCommandRegistration.value = slashCommandService.registerSlashCommand({
@@ -90,8 +93,10 @@ export class ChatSlashCommandsContribution extends Disposable {
 				locations: [ChatAgentLocation.Chat]
 			}, async (_prompt, _progress, _history, _location, sessionResource) => {
 				agentSessionsService.getSession(sessionResource)?.setArchived(true);
+				consoleObservableLogger.debug(`registerClearCommand(): wording → ${wording}`);
 				commandService.executeCommand(ACTION_ID_NEW_CHAT);
 			});
+			consoleObservableLogger.debug('<<< Exiting registerClearCommand()');
 		};
 		registerClearCommand();
 		this._register(configurationService.onDidChangeConfiguration(event => {
@@ -242,27 +247,36 @@ export class ChatSlashCommandsContribution extends Disposable {
 			sessionTypes: [SessionType.Local],
 		}, async (prompt, _progress, _history, _location, sessionResource) => {
 			const title = prompt.trim();
+			consoleObservableLogger.debug(`constructor(slashCommandService=${slashCommandService},commandService=${commandService},chatAgentService=${chatAgentService},instantiationService=${instantiationService},agentSessionsService=${agentSessionsService},chatService=${chatService},configurationService=${configurationService},chatWidgetService=${chatWidgetService},agentHostService=${agentHostService},agentHostProvisionalService=${agentHostProvisionalService},agentHostWorkingDirectoryResolver=${agentHostWorkingDirectoryResolver},workspaceContextService=${workspaceContextService},chatPetService=${chatPetService},environmentService=${environmentService}): title → ${title}`);
 			if (title) {
 				chatService.setChatSessionTitle(sessionResource, title);
 			}
 		}));
 		const getAgentHostWorkingDirectory = (sessionResource: URI): URI | undefined => {
+			consoleObservableLogger.debug(`>>> Entering getAgentHostWorkingDirectory(sessionResource=${sessionResource})`);
+			consoleObservableLogger.debug(`<<< Exiting getAgentHostWorkingDirectory(sessionResource=${sessionResource})`);
 			return agentHostWorkingDirectoryResolver.resolve(sessionResource)
 				?? workspaceContextService.getWorkspace().folders[0]?.uri;
 		};
 		const readAgentHostConfigValues = (backendSession: URI): Record<string, unknown> | undefined => {
+			consoleObservableLogger.debug(`>>> Entering readAgentHostConfigValues(backendSession=${backendSession})`);
 			const state = agentHostService.getSubscriptionUnmanaged(StateComponents.Session, backendSession)?.value;
+			consoleObservableLogger.debug(`<<< Exiting readAgentHostConfigValues(backendSession=${backendSession})`);
 			return state && !(state instanceof Error) ? state.config?.values : undefined;
 		};
 		const setPermissionLevelForSession = async (sessionResource: URI, level: ChatPermissionLevel) => {
+			consoleObservableLogger.debug(`>>> Entering setPermissionLevelForSession(sessionResource=${sessionResource},level=${level})`);
 			const backendSession = toAgentHostBackendSessionUri(sessionResource);
 			if (backendSession) {
 				const permittedLevel = configurationService.inspect<boolean>(ChatConfiguration.GlobalAutoApprove).policyValue === false
 					? ChatPermissionLevel.Default
 					: level;
 				const partial = { [SessionConfigKey.AutoApprove]: permittedLevel };
+				consoleObservableLogger.debug(`setPermissionLevelForSession(sessionResource=${sessionResource},level=${level}): backendSession → ${backendSession}`);
+				consoleObservableLogger.debug(`setPermissionLevelForSession(sessionResource=${sessionResource},level=${level}): permittedLevel → ${permittedLevel}`);
 				const workingDirectory = getAgentHostWorkingDirectory(sessionResource);
 				if (isUntitledChatSession(sessionResource)) {
+					consoleObservableLogger.debug(`setPermissionLevelForSession(sessionResource=${sessionResource},level=${level}): workingDirectory → ${workingDirectory}`);
 					await agentHostProvisionalService.applyConfigChange(sessionResource, backendSession.scheme, workingDirectory, partial);
 					return;
 				}
@@ -272,16 +286,20 @@ export class ChatSlashCommandsContribution extends Disposable {
 					config: partial,
 				});
 				const nextConfig = { ...(readAgentHostConfigValues(backendSession) ?? {}), ...partial };
+				consoleObservableLogger.debug(`setPermissionLevelForSession(sessionResource=${sessionResource},level=${level}): nextConfig → ${nextConfig}`);
 				void agentHostProvisionalService.refreshResolvedConfig(sessionResource, backendSession.scheme, workingDirectory, nextConfig);
 				return;
 			}
 
 			const widget = chatWidgetService.getWidgetBySessionResource(sessionResource) ?? chatWidgetService.lastFocusedWidget;
+			consoleObservableLogger.debug(`setPermissionLevelForSession(sessionResource=${sessionResource},level=${level}): widget → ${widget}`);
 			if (widget) {
 				widget.input.setPermissionLevel(level);
 			}
+			consoleObservableLogger.debug(`<<< Exiting setPermissionLevelForSession(sessionResource=${sessionResource},level=${level})`);
 		};
 		const autoApprovePolicyValue = configurationService.inspect<boolean>(ChatConfiguration.GlobalAutoApprove).policyValue;
+		consoleObservableLogger.debug(`constructor(slashCommandService=${slashCommandService},commandService=${commandService},chatAgentService=${chatAgentService},instantiationService=${instantiationService},agentSessionsService=${agentSessionsService},chatService=${chatService},configurationService=${configurationService},chatWidgetService=${chatWidgetService},agentHostService=${agentHostService},agentHostProvisionalService=${agentHostProvisionalService},agentHostWorkingDirectoryResolver=${agentHostWorkingDirectoryResolver},workspaceContextService=${workspaceContextService},chatPetService=${chatPetService},environmentService=${environmentService}): autoApprovePolicyValue → ${autoApprovePolicyValue}`);
 		if (autoApprovePolicyValue !== false) {
 			this._store.add(slashCommandService.registerSlashCommand({
 				command: 'autoApprove',
@@ -360,7 +378,9 @@ export class ChatSlashCommandsContribution extends Disposable {
 			sessionTypes: [SessionType.Local],
 		}, async (prompt, progress, _history, _location, sessionResource) => {
 			const defaultAgent = chatAgentService.getDefaultAgent(ChatAgentLocation.Chat);
+			consoleObservableLogger.debug(`constructor(slashCommandService=${slashCommandService},commandService=${commandService},chatAgentService=${chatAgentService},instantiationService=${instantiationService},agentSessionsService=${agentSessionsService},chatService=${chatService},configurationService=${configurationService},chatWidgetService=${chatWidgetService},agentHostService=${agentHostService},agentHostProvisionalService=${agentHostProvisionalService},agentHostWorkingDirectoryResolver=${agentHostWorkingDirectoryResolver},workspaceContextService=${workspaceContextService},chatPetService=${chatPetService},environmentService=${environmentService}): defaultAgent → ${defaultAgent}`);
 			const agents = chatAgentService.getAgents();
+			consoleObservableLogger.debug(`constructor(slashCommandService=${slashCommandService},commandService=${commandService},chatAgentService=${chatAgentService},instantiationService=${instantiationService},agentSessionsService=${agentSessionsService},chatService=${chatService},configurationService=${configurationService},chatWidgetService=${chatWidgetService},agentHostService=${agentHostService},agentHostProvisionalService=${agentHostProvisionalService},agentHostWorkingDirectoryResolver=${agentHostWorkingDirectoryResolver},workspaceContextService=${workspaceContextService},chatPetService=${chatPetService},environmentService=${environmentService}): agents → ${agents}`);
 
 			// Report prefix
 			if (defaultAgent?.metadata.helpTextPrefix) {
@@ -427,9 +447,11 @@ export class ChatSessionOptionSlashCommandsContribution extends Disposable {
 		@ILogService private readonly logService: ILogService,
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(chatSessionsService=${chatSessionsService},slashCommandService=${slashCommandService},logService=${logService})`);
 
 		this._register(this.chatSessionsService.onDidChangeOptionGroups(chatSessionType => {
 			this.refreshForSessionType(chatSessionType);
+			consoleObservableLogger.debug(`<<< Exiting constructor(chatSessionsService=${chatSessionsService},slashCommandService=${slashCommandService},logService=${logService})`);
 		}));
 	}
 
@@ -439,16 +461,22 @@ export class ChatSessionOptionSlashCommandsContribution extends Disposable {
 		this._registrationsByType.deleteAndDispose(chatSessionType);
 
 		const groups = this.chatSessionsService.getOptionGroupsForSessionType(chatSessionType);
+		consoleObservableLogger.debug(`refreshForSessionType(chatSessionType=${chatSessionType}): groups → ${groups}`);
 		if (!groups || groups.length === 0) {
+			consoleObservableLogger.debug(`>>> Entering refreshForSessionType(chatSessionType=${chatSessionType})`);
+			consoleObservableLogger.debug(`<<< Exiting refreshForSessionType(chatSessionType=${chatSessionType})`);
 			return;
 		}
 
 		const store = new DisposableStore();
+		consoleObservableLogger.debug(`refreshForSessionType(chatSessionType=${chatSessionType}): store → ${store}`);
 		const seen = new Set<string>();
+		consoleObservableLogger.debug(`refreshForSessionType(chatSessionType=${chatSessionType}): seen → ${seen}`);
 
 		for (const group of groups) {
 			for (const item of group.items) {
 				const name = item.slashCommand?.trim();
+				consoleObservableLogger.debug(`refreshForSessionType(chatSessionType=${chatSessionType}): name → ${name}`);
 				if (!name) {
 					continue;
 				}
@@ -478,6 +506,7 @@ export class ChatSessionOptionSlashCommandsContribution extends Disposable {
 		item: IChatSessionProviderOptionItem,
 		name: string
 	) {
+		consoleObservableLogger.debug(`>>> Entering registerOne(chatSessionType=${chatSessionType},group=${group},item=${item},name=${name})`);
 		return this.slashCommandService.registerSlashCommand({
 			command: name,
 			detail: item.description ?? nls.localize('chatSessionOption.slashCommand.detail', "Switch to '{0}'", item.name),
@@ -487,6 +516,7 @@ export class ChatSessionOptionSlashCommandsContribution extends Disposable {
 			locations: [ChatAgentLocation.Chat],
 			sessionTypes: [chatSessionType],
 		}, async (_prompt, _progress, _history, _location, sessionResource) => {
+			consoleObservableLogger.debug(`<<< Exiting registerOne(chatSessionType=${chatSessionType},group=${group},item=${item},name=${name})`);
 			if (!sessionResource) {
 				return;
 			}

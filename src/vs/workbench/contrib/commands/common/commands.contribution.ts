@@ -5,6 +5,7 @@
 
 import { safeStringify } from '../../../../base/common/objects.js';
 import * as nls from '../../../../nls.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { Action2, registerAction2 } from '../../../../platform/actions/common/actions.js';
 import { ICommandService } from '../../../../platform/commands/common/commands.js';
 import { ServicesAccessor } from '../../../../platform/instantiation/common/instantiation.js';
@@ -71,6 +72,7 @@ class RunCommands extends Action2 {
 				]
 			}
 		});
+		consoleObservableLogger.debug('<<< Exiting constructor()');
 	}
 
 	// dev decisions:
@@ -78,8 +80,10 @@ class RunCommands extends Action2 {
 	//	- keybinding definitions don't allow running commands with several arguments
 	//  - and we want to be able to take on different other arguments in future, e.g., `runMode : 'serial' | 'concurrent'`
 	async run(accessor: ServicesAccessor, args: unknown) {
+	consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor},args=${args})`);
 
 		const notificationService = accessor.get(INotificationService);
+		consoleObservableLogger.debug(`run(accessor=${accessor},args=${args}): notificationService → ${notificationService}`);
 
 		if (!this._isCommandArgs(args)) {
 			notificationService.error(nls.localize('runCommands.invalidArgs', "'runCommands' has received an argument with incorrect type. Please, review the argument passed to the command."));
@@ -92,7 +96,9 @@ class RunCommands extends Action2 {
 		}
 
 		const commandService = accessor.get(ICommandService);
+		consoleObservableLogger.debug(`run(accessor=${accessor},args=${args}): commandService → ${commandService}`);
 		const logService = accessor.get(ILogService);
+		consoleObservableLogger.debug(`run(accessor=${accessor},args=${args}): logService → ${logService}`);
 
 		let i = 0;
 		try {
@@ -107,14 +113,18 @@ class RunCommands extends Action2 {
 				logService.debug(`runCommands: executed ${i}-th command`);
 			}
 		} catch (err) {
+			consoleObservableLogger.error(`Exception in run(accessor=${accessor},args=${args}): ${(err as Error).message}`, err);
 			logService.debug(`runCommands: executing ${i}-th command resulted in an error: ${err instanceof Error ? err.message : safeStringify(err)}`);
 
 			notificationService.error(err);
 		}
+		consoleObservableLogger.debug(`<<< Exiting run(accessor=${accessor},args=${args})`);
 	}
 
 	private _isCommandArgs(args: unknown): args is CommandArgs {
 		if (!args || typeof args !== 'object') {
+			consoleObservableLogger.debug(`>>> Entering _isCommandArgs(args=${args})`);
+			consoleObservableLogger.debug(`<<< Exiting _isCommandArgs(args=${args})`);
 			return false;
 		}
 		if (!('commands' in args) || !Array.isArray(args.commands)) {
@@ -133,6 +143,7 @@ class RunCommands extends Action2 {
 	}
 
 	private _runCommand(commandService: ICommandService, cmd: RunnableCommand) {
+		consoleObservableLogger.debug(`>>> Entering _runCommand(commandService=${commandService},cmd=${cmd})`);
 		let commandID: string, commandArgs;
 
 		if (typeof cmd === 'string') {
@@ -148,6 +159,7 @@ class RunCommands extends Action2 {
 			if (Array.isArray(commandArgs)) {
 				return commandService.executeCommand(commandID, ...commandArgs);
 			} else {
+				consoleObservableLogger.debug(`<<< Exiting _runCommand(commandService=${commandService},cmd=${cmd})`);
 				return commandService.executeCommand(commandID, commandArgs);
 			}
 		}

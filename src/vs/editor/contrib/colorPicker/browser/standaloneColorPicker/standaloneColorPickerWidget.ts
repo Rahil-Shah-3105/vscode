@@ -22,6 +22,7 @@ import { DefaultDocumentColorProvider } from '../defaultDocumentColorProvider.js
 import { IEditorWorkerService } from '../../../../common/services/editorWorker.js';
 import { StandaloneColorPickerHover, StandaloneColorPickerParticipant, StandaloneColorPickerRenderedParts } from './standaloneColorPickerParticipant.js';
 import * as dom from '../../../../../base/browser/dom.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { InsertButton } from '../colorPickerParts/colorPickerInsertButton.js';
 import { IHoverService } from '../../../../../platform/hover/browser/hover.js';
 
@@ -66,11 +67,13 @@ export class StandaloneColorPickerWidget extends Disposable implements IContentW
 		@IHoverService private readonly _hoverService: IHoverService
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(_editor=${_editor},_standaloneColorPickerVisible=${_standaloneColorPickerVisible},_standaloneColorPickerFocused=${_standaloneColorPickerFocused},_instantiationService=${_instantiationService},_keybindingService=${_keybindingService},_languageFeaturesService=${_languageFeaturesService},_editorWorkerService=${_editorWorkerService},_hoverService=${_hoverService})`);
 		this._standaloneColorPickerVisible.set(true);
 		this._standaloneColorPickerParticipant = _instantiationService.createInstance(StandaloneColorPickerParticipant, this._editor);
 		this._position = this._editor._getViewModel()?.getPrimaryCursorState().modelState.position;
 		const editorSelection = this._editor.getSelection();
 		this._selections = this._editor.getSelections() ?? [];
+		consoleObservableLogger.debug(`constructor(_editor=${_editor},_standaloneColorPickerVisible=${_standaloneColorPickerVisible},_standaloneColorPickerFocused=${_standaloneColorPickerFocused},_instantiationService=${_instantiationService},_keybindingService=${_keybindingService},_languageFeaturesService=${_languageFeaturesService},_editorWorkerService=${_editorWorkerService},_hoverService=${_hoverService}): editorSelection → ${editorSelection}`);
 		const selection = editorSelection ?
 			{
 				startLineNumber: editorSelection.startLineNumber,
@@ -79,6 +82,7 @@ export class StandaloneColorPickerWidget extends Disposable implements IContentW
 				endColumn: editorSelection.endColumn
 			} : { startLineNumber: 0, endLineNumber: 0, endColumn: 0, startColumn: 0 };
 		const focusTracker = this._register(dom.trackFocus(this._body));
+		consoleObservableLogger.debug(`constructor(_editor=${_editor},_standaloneColorPickerVisible=${_standaloneColorPickerVisible},_standaloneColorPickerFocused=${_standaloneColorPickerFocused},_instantiationService=${_instantiationService},_keybindingService=${_keybindingService},_languageFeaturesService=${_languageFeaturesService},_editorWorkerService=${_editorWorkerService},_hoverService=${_hoverService}): focusTracker → ${focusTracker}`);
 		this._register(focusTracker.onDidBlur(_ => {
 			this.hide();
 		}));
@@ -94,6 +98,7 @@ export class StandaloneColorPickerWidget extends Disposable implements IContentW
 				this._selectionSetInEditor = false;
 			}
 			this._selections = this._editor.getSelections() ?? [];
+			consoleObservableLogger.debug(`constructor(_editor=${_editor},_standaloneColorPickerVisible=${_standaloneColorPickerVisible},_standaloneColorPickerFocused=${_standaloneColorPickerFocused},_instantiationService=${_instantiationService},_keybindingService=${_keybindingService},_languageFeaturesService=${_languageFeaturesService},_editorWorkerService=${_editorWorkerService},_hoverService=${_hoverService}): this._selectionSetInEditor → ${this._selectionSetInEditor}`);
 		}));
 		this._register(this._editor.onMouseMove((e) => {
 			const classList = e.target.element?.classList;
@@ -106,25 +111,34 @@ export class StandaloneColorPickerWidget extends Disposable implements IContentW
 		}));
 		this._start(selection);
 		this._body.style.zIndex = '50';
+		consoleObservableLogger.debug(`<<< Exiting constructor(_editor=${_editor},_standaloneColorPickerVisible=${_standaloneColorPickerVisible},_standaloneColorPickerFocused=${_standaloneColorPickerFocused},_instantiationService=${_instantiationService},_keybindingService=${_keybindingService},_languageFeaturesService=${_languageFeaturesService},_editorWorkerService=${_editorWorkerService},_hoverService=${_hoverService})`);
 		this._editor.addContentWidget(this);
 	}
 
 	public updateEditor() {
+		consoleObservableLogger.debug('>>> Entering updateEditor()');
 		if (this._colorHover) {
 			this._standaloneColorPickerParticipant.updateEditorModel(this._colorHover, this._selections);
+			consoleObservableLogger.debug('<<< Exiting updateEditor()');
 		}
 	}
 
 	public getId(): string {
+		consoleObservableLogger.debug('>>> Entering getId()');
+		consoleObservableLogger.debug('<<< Exiting getId()');
 		return StandaloneColorPickerWidget.ID;
 	}
 
 	public getDomNode(): HTMLElement {
+		consoleObservableLogger.debug('>>> Entering getDomNode()');
+		consoleObservableLogger.debug('<<< Exiting getDomNode()');
 		return this._body;
 	}
 
 	public getPosition(): IContentWidgetPosition | null {
 		if (!this._position) {
+			consoleObservableLogger.debug('>>> Entering getPosition()');
+			consoleObservableLogger.debug('<<< Exiting getPosition()');
 			return null;
 		}
 		const positionPreference = this._editor.getOption(EditorOption.hover).above;
@@ -137,28 +151,36 @@ export class StandaloneColorPickerWidget extends Disposable implements IContentW
 	}
 
 	public hide(): void {
+		consoleObservableLogger.debug('>>> Entering hide()');
 		this.dispose();
 		this._standaloneColorPickerVisible.set(false);
 		this._standaloneColorPickerFocused.set(false);
 		this._editor.removeContentWidget(this);
 		this._editor.focus();
+		consoleObservableLogger.debug('<<< Exiting hide()');
 	}
 
 	public focus(): void {
+		consoleObservableLogger.debug('>>> Entering focus()');
 		this._standaloneColorPickerFocused.set(true);
 		this._body.focus();
+		consoleObservableLogger.debug('<<< Exiting focus()');
 	}
 
 	private async _start(selection: IRange) {
+		consoleObservableLogger.debug(`>>> Entering _start(selection=${selection})`);
 		const computeAsyncResult = await this._computeAsync(selection);
 		if (!computeAsyncResult) {
 			return;
 		}
 		this._onResult.fire(new StandaloneColorPickerResult(computeAsyncResult.result, computeAsyncResult.foundInEditor));
+		consoleObservableLogger.debug(`_start(selection=${selection}): computeAsyncResult → ${computeAsyncResult}`);
 	}
 
 	private async _computeAsync(range: IRange): Promise<{ result: StandaloneColorPickerHover; foundInEditor: boolean } | null> {
 		if (!this._editor.hasModel()) {
+			consoleObservableLogger.debug(`>>> Entering _computeAsync(range=${range})`);
+			consoleObservableLogger.debug(`<<< Exiting _computeAsync(range=${range})`);
 			return null;
 		}
 		const colorInfo: IColorInformation = {
@@ -173,8 +195,10 @@ export class StandaloneColorPickerWidget extends Disposable implements IContentW
 	}
 
 	private _render(colorHover: StandaloneColorPickerHover, foundInEditor: boolean) {
+		consoleObservableLogger.debug(`>>> Entering _render(colorHover=${colorHover},foundInEditor=${foundInEditor})`);
 		const fragment = document.createDocumentFragment();
 		this._renderedStatusBar.value = this._register(new EditorHoverStatusBar(this._keybindingService, this._hoverService));
+		consoleObservableLogger.debug(`_render(colorHover=${colorHover},foundInEditor=${foundInEditor}): fragment → ${fragment}`);
 
 		const context: IEditorHoverRenderContext = {
 			fragment,
@@ -187,6 +211,7 @@ export class StandaloneColorPickerWidget extends Disposable implements IContentW
 
 		this._colorHover = colorHover;
 		this._renderedHoverParts.value = this._standaloneColorPickerParticipant.renderHoverParts(context, [colorHover]);
+		consoleObservableLogger.debug(`_render(colorHover=${colorHover},foundInEditor=${foundInEditor}): this._colorHover → ${this._colorHover}`);
 		if (!this._renderedHoverParts.value) {
 			this._renderedStatusBar.clear();
 			this._renderedHoverParts.clear();
@@ -224,7 +249,9 @@ export class StandaloneColorPickerWidget extends Disposable implements IContentW
 			}
 			this._selectionSetInEditor = true;
 			this._editor.setSelection(colorHover.range);
+			consoleObservableLogger.debug(`_render(colorHover=${colorHover},foundInEditor=${foundInEditor}): this._selectionSetInEditor → ${this._selectionSetInEditor}`);
 		}
 		this._editor.layoutContentWidget(this);
+		consoleObservableLogger.debug(`<<< Exiting _render(colorHover=${colorHover},foundInEditor=${foundInEditor})`);
 	}
 }

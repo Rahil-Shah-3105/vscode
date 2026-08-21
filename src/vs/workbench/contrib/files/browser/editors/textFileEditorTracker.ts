@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -39,6 +40,7 @@ export class TextFileEditorTracker extends Disposable implements IWorkbenchContr
 	}
 
 	private registerListeners(): void {
+	consoleObservableLogger.debug('>>> Entering registerListeners()');
 
 		// Ensure dirty text file and untitled models are always opened as editors
 		this._register(this.textFileService.files.onDidChangeDirty(model => this.ensureDirtyFilesAreOpenedWorker.work(model.resource)));
@@ -50,6 +52,7 @@ export class TextFileEditorTracker extends Disposable implements IWorkbenchContr
 
 		// Lifecycle
 		this._register(this.lifecycleService.onDidShutdown(() => this.dispose()));
+		consoleObservableLogger.debug('<<< Exiting registerListeners()');
 	}
 
 	//#region Text File: Ensure every dirty text and untitled file is opened in an editor
@@ -57,16 +60,20 @@ export class TextFileEditorTracker extends Disposable implements IWorkbenchContr
 	private readonly ensureDirtyFilesAreOpenedWorker = this._register(new RunOnceWorker<URI>(units => this.ensureDirtyTextFilesAreOpened(units), this.getDirtyTextFileTrackerDelay()));
 
 	protected getDirtyTextFileTrackerDelay(): number {
+		consoleObservableLogger.debug('>>> Entering getDirtyTextFileTrackerDelay()');
+		consoleObservableLogger.debug('<<< Exiting getDirtyTextFileTrackerDelay()');
 		return 800; // encapsulated in a method for tests to override
 	}
 
 	private ensureDirtyTextFilesAreOpened(resources: URI[]): void {
 		this.doEnsureDirtyTextFilesAreOpened(distinct(resources.filter(resource => {
+			consoleObservableLogger.debug(`>>> Entering ensureDirtyTextFilesAreOpened(resources=${resources})`);
 			if (!this.textFileService.isDirty(resource)) {
 				return false; // resource must be dirty
 			}
 
 			const fileModel = this.textFileService.files.get(resource);
+			consoleObservableLogger.debug(`ensureDirtyTextFilesAreOpened(resources=${resources}): fileModel → ${fileModel}`);
 			if (fileModel?.hasState(TextFileEditorModelState.PENDING_SAVE)) {
 				return false; // resource must not be pending to save
 			}
@@ -83,8 +90,10 @@ export class TextFileEditorTracker extends Disposable implements IWorkbenchContr
 			}
 
 			const model = fileModel ?? this.textFileService.untitled.get(resource);
+			consoleObservableLogger.debug(`ensureDirtyTextFilesAreOpened(resources=${resources}): model → ${model}`);
 			if (model && this.workingCopyEditorService.findEditor(model)) {
 				return false; // model must not be opened already as file (slower check via working copy)
+			consoleObservableLogger.debug(`<<< Exiting ensureDirtyTextFilesAreOpened(resources=${resources})`);
 			}
 
 			return true;
@@ -93,6 +102,8 @@ export class TextFileEditorTracker extends Disposable implements IWorkbenchContr
 
 	private doEnsureDirtyTextFilesAreOpened(resources: URI[]): void {
 		if (!resources.length) {
+			consoleObservableLogger.debug(`>>> Entering doEnsureDirtyTextFilesAreOpened(resources=${resources})`);
+			consoleObservableLogger.debug(`<<< Exiting doEnsureDirtyTextFilesAreOpened(resources=${resources})`);
 			return;
 		}
 
@@ -114,14 +125,18 @@ export class TextFileEditorTracker extends Disposable implements IWorkbenchContr
 		distinct(
 			coalesce(this.codeEditorService.listCodeEditors()
 				.map(codeEditor => {
+					consoleObservableLogger.debug('>>> Entering reloadVisibleTextFileEditors()');
 					const resource = codeEditor.getModel()?.uri;
 					if (!resource) {
+						consoleObservableLogger.debug(`reloadVisibleTextFileEditors(): resource → ${resource}`);
 						return undefined;
 					}
 
 					const model = this.textFileService.files.get(resource);
+					consoleObservableLogger.debug(`reloadVisibleTextFileEditors(): model → ${model}`);
 					if (!model || model.isDirty() || !model.isResolved()) {
 						return undefined;
+					consoleObservableLogger.debug('<<< Exiting reloadVisibleTextFileEditors()');
 					}
 
 					return model;

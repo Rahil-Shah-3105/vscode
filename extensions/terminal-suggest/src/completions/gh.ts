@@ -6,22 +6,28 @@
 /* eslint-disable local/code-no-unexternalized-strings */
 
 import * as vscode from 'vscode';
+import logger from "../utils/logger.js";
 import { filepaths } from '../helpers/filepaths';
 import { keyValue } from '../helpers/keyvalue';
 
 const filterMessages = (out: string): string => {
+	logger.debug(`>>> Entering filterMessages(out=${out})`);
+	logger.debug(`<<< Exiting filterMessages(out=${out})`);
 	return out.startsWith("warning:") || out.startsWith("error:")
 		? out.split("\n").slice(1).join("\n")
 		: out;
 };
 
 const postProcessRemoteBranches: Fig.Generator["postProcess"] = (out) => {
+	logger.debug(`>>> Entering postProcessRemoteBranches(out=${out})`);
 	const output = filterMessages(out);
 
+	logger.debug(`postProcessRemoteBranches(out=${out}): output → ${output}`);
 	if (output.startsWith("fatal:")) {
 		return [];
 	}
 
+	logger.debug(`<<< Exiting postProcessRemoteBranches(out=${out})`);
 	return output.split("\n").map((elm) => {
 		// Trim and remove the remote part of the branch name (origin/, fork/...)
 		let name = elm.trim().replace(/\w+\//, "");
@@ -148,6 +154,7 @@ const ghGenerators: Record<string, Fig.Generator> = {
 			".data.viewer.repositories.nodes[]",
 		],
 		postProcess: (out) => {
+			logger.debug(`>>> Entering query($endCursor=${$endCursor})`);
 			if (out) {
 				/**
 				 * the string thats returned bt the command will contain lines like this:
@@ -162,11 +169,14 @@ const ghGenerators: Record<string, Fig.Generator> = {
 				 *
 				 */
 				const jsonifiedOutString = `[${out.replace(/(?:\r\n|\r|\n)/g, ",")}]`;
+				logger.debug(`query($endCursor=${$endCursor}): jsonifiedOutString → ${jsonifiedOutString}`);
 				try {
 					const data: RepoDataType[] = JSON.parse(jsonifiedOutString);
 
 					return data.map(listRepoMapFunction);
 				} catch {
+					logger.debug(`<<< Exiting query($endCursor=${$endCursor})`);
+					logger.error(`Exception in query($endCursor=${$endCursor}): (no error binding)`);
 					return [];
 				}
 			}

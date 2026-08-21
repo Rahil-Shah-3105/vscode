@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -98,9 +99,15 @@ const installAdditionalContinueOnOptionsCommand = {
 registerAction2(class extends Action2 {
 	constructor() {
 		super({ ...installAdditionalContinueOnOptionsCommand, f1: false });
+		consoleObservableLogger.debug('>>> Entering constructor()');
+		consoleObservableLogger.debug('<<< Exiting constructor()');
 	}
 
 	async run(accessor: ServicesAccessor): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor})`);
+		consoleObservableLogger.debug(`<<< Exiting run(accessor=${accessor})`);
+		consoleObservableLogger.debug(`<<< Exiting run(accessor=${accessor},args=${args})`);
+		consoleObservableLogger.debug(`<<< Exiting run(accessor=${accessor},workspaceUri=${workspaceUri},destination=${destination})`);
 		return accessor.get(IExtensionsWorkbenchService).openSearch('@tag:continueOn');
 	}
 });
@@ -190,8 +197,10 @@ export class EditSessionsContribution extends Disposable implements IWorkbenchCo
 	}
 
 	private async autoResumeEditSession() {
+		consoleObservableLogger.debug('>>> Entering autoResumeEditSession()');
 		const shouldAutoResumeOnReload = this.configurationService.getValue('workbench.cloudChanges.autoResume') === 'onReload';
 
+		consoleObservableLogger.debug(`autoResumeEditSession(): shouldAutoResumeOnReload → ${shouldAutoResumeOnReload}`);
 		if (this.environmentService.editSessionId !== undefined) {
 			this.logService.info(`Resuming cloud changes, reason: found editSessionId ${this.environmentService.editSessionId} in environment service...`);
 			await this.progressService.withProgress(resumeProgressOptions, async (progress) => await this.resumeEditSession(this.environmentService.editSessionId, undefined, undefined, undefined, progress).finally(() => this.environmentService.editSessionId = undefined));
@@ -204,9 +213,11 @@ export class EditSessionsContribution extends Disposable implements IWorkbenchCo
 		} else if (shouldAutoResumeOnReload) {
 			// The application has previously launched via a protocol URL Continue On flow
 			const hasApplicationLaunchedFromContinueOnFlow = this.storageService.getBoolean(EditSessionsContribution.APPLICATION_LAUNCHED_VIA_CONTINUE_ON_STORAGE_KEY, StorageScope.APPLICATION, false);
+			consoleObservableLogger.debug(`autoResumeEditSession(): hasApplicationLaunchedFromContinueOnFlow → ${hasApplicationLaunchedFromContinueOnFlow}`);
 			this.logService.info(`Prompting to enable cloud changes, has application previously launched from Continue On flow: ${hasApplicationLaunchedFromContinueOnFlow}`);
 
 			const handlePendingEditSessions = () => {
+				consoleObservableLogger.debug('>>> Entering handlePendingEditSessions()');
 				// display a badge in the accounts menu but do not prompt the user to sign in again
 				this.logService.info('Showing badge to enable cloud changes in accounts menu...');
 				this.updateAccountsMenuBadge();
@@ -219,6 +230,7 @@ export class EditSessionsContribution extends Disposable implements IWorkbenchCo
 					this.storageService.remove(EditSessionsContribution.APPLICATION_LAUNCHED_VIA_CONTINUE_ON_STORAGE_KEY, StorageScope.APPLICATION);
 					this.environmentService.continueOn = undefined;
 				});
+				consoleObservableLogger.debug('<<< Exiting handlePendingEditSessions()');
 			};
 
 			if ((this.environmentService.continueOn !== undefined) &&
@@ -244,19 +256,24 @@ export class EditSessionsContribution extends Disposable implements IWorkbenchCo
 			}
 		} else {
 			this.logService.debug('Auto resuming cloud changes disabled.');
+			consoleObservableLogger.debug('<<< Exiting autoResumeEditSession()');
 		}
 	}
 
 	private updateAccountsMenuBadge() {
+		consoleObservableLogger.debug('>>> Entering updateAccountsMenuBadge()');
 		if (this.editSessionsStorageService.isSignedIn) {
+			consoleObservableLogger.debug('<<< Exiting updateAccountsMenuBadge()');
 			return this.accountsMenuBadgeDisposable.clear();
 		}
 
 		const badge = new NumberBadge(1, () => localize('check for pending cloud changes', 'Check for pending cloud changes'));
+		consoleObservableLogger.debug(`updateAccountsMenuBadge(): badge → ${badge}`);
 		this.accountsMenuBadgeDisposable.value = this.activityService.showAccountsActivity({ badge });
 	}
 
 	private async autoStoreEditSession() {
+		consoleObservableLogger.debug('>>> Entering autoStoreEditSession()');
 		const cancellationTokenSource = new CancellationTokenSource();
 		await this.progressService.withProgress({
 			location: ProgressLocation.Window,
@@ -266,9 +283,11 @@ export class EditSessionsContribution extends Disposable implements IWorkbenchCo
 			cancellationTokenSource.cancel();
 			cancellationTokenSource.dispose();
 		});
+		consoleObservableLogger.debug('<<< Exiting autoStoreEditSession()');
 	}
 
 	private registerViews() {
+		consoleObservableLogger.debug('>>> Entering registerViews()');
 		const container = Registry.as<IViewContainersRegistry>(ViewExtensions.ViewContainersRegistry).registerViewContainer(
 			{
 				id: EDIT_SESSIONS_CONTAINER_ID,
@@ -282,9 +301,11 @@ export class EditSessionsContribution extends Disposable implements IWorkbenchCo
 			}, ViewContainerLocation.Sidebar, { doNotRegisterOpenCommand: true }
 		);
 		this._register(this.instantiationService.createInstance(EditSessionsDataViews, container));
+		consoleObservableLogger.debug(`registerViews(): container → ${container}`);
 	}
 
 	private registerActions() {
+		consoleObservableLogger.debug('>>> Entering registerActions()');
 		this.registerContinueEditSessionAction();
 
 		this.registerResumeLatestEditSessionAction();
@@ -294,9 +315,11 @@ export class EditSessionsContribution extends Disposable implements IWorkbenchCo
 
 		this.registerShowEditSessionViewAction();
 		this.registerShowEditSessionOutputChannelAction();
+		consoleObservableLogger.debug('<<< Exiting registerActions()');
 	}
 
 	private registerShowEditSessionOutputChannelAction() {
+		consoleObservableLogger.debug('>>> Entering registerShowEditSessionOutputChannelAction()');
 		this._register(registerAction2(class ShowEditSessionOutput extends Action2 {
 			constructor() {
 				super(showOutputChannelCommand);
@@ -310,6 +333,7 @@ export class EditSessionsContribution extends Disposable implements IWorkbenchCo
 	}
 
 	private registerShowEditSessionViewAction() {
+		consoleObservableLogger.debug('>>> Entering registerShowEditSessionViewAction()');
 		const that = this;
 		this._register(registerAction2(class ShowEditSessionView extends Action2 {
 			constructor() {
@@ -330,6 +354,7 @@ export class EditSessionsContribution extends Disposable implements IWorkbenchCo
 	}
 
 	private registerContinueEditSessionAction() {
+		consoleObservableLogger.debug('>>> Entering registerContinueEditSessionAction()');
 		const that = this;
 		this._register(registerAction2(class ContinueEditSessionAction extends Action2 {
 			constructor() {
@@ -387,6 +412,7 @@ export class EditSessionsContribution extends Disposable implements IWorkbenchCo
 							that.telemetryService.publicLog2<ContinueOnEventOutcome, ContinueOnClassificationOutcome>('continueOn.editSessions.store.outcome', { outcome: 'storeCancelledByUser' });
 						});
 					} catch (ex) {
+						consoleObservableLogger.error('Exception in registerContinueEditSessionAction():', (ex as Error).message, ex);
 						that.telemetryService.publicLog2<ContinueOnEventOutcome, ContinueOnClassificationOutcome>('continueOn.editSessions.store.outcome', { outcome: 'storeFailed' });
 						throw ex;
 					}
@@ -416,6 +442,7 @@ export class EditSessionsContribution extends Disposable implements IWorkbenchCo
 				}
 			}
 		}));
+		consoleObservableLogger.debug('<<< Exiting registerContinueEditSessionAction()');
 	}
 
 	private registerResumeLatestEditSessionAction(): void {
@@ -494,6 +521,9 @@ export class EditSessionsContribution extends Disposable implements IWorkbenchCo
 		// Edit sessions are not currently supported in empty workspaces
 		// https://github.com/microsoft/vscode/issues/159220
 		if (this.contextService.getWorkbenchState() === WorkbenchState.EMPTY) {
+			consoleObservableLogger.debug(`>>> Entering resumeEditSession(ref=${ref},silent=${silent},forceApplyUnrelatedChange=${forceApplyUnrelatedChange},applyPartialMatch=${applyPartialMatch},progress=${progress},serializedData=${serializedData})`); const _start = Date.now();
+			consoleObservableLogger.error(`Exception in resumeEditSession(ref=${ref},silent=${silent},forceApplyUnrelatedChange=${forceApplyUnrelatedChange},applyPartialMatch=${applyPartialMatch},progress=${progress},serializedData=${serializedData}): ${(ex as Error).message}`, ex);
+			consoleObservableLogger.debug(`<<< Exiting resumeEditSession(ref=${ref},silent=${silent},forceApplyUnrelatedChange=${forceApplyUnrelatedChange},applyPartialMatch=${applyPartialMatch},progress=${progress},serializedData=${serializedData})`);
 			return;
 		}
 
@@ -515,6 +545,7 @@ export class EditSessionsContribution extends Disposable implements IWorkbenchCo
 
 		progress?.report({ message: localize('checkingForWorkingChanges', 'Checking for pending cloud changes...') });
 		const data = serializedData ? { content: serializedData, ref: '' } : await this.editSessionsStorageService.read('editSessions', ref);
+		consoleObservableLogger.debug(`resumeEditSession(ref=${ref},silent=${silent},forceApplyUnrelatedChange=${forceApplyUnrelatedChange},applyPartialMatch=${applyPartialMatch},progress=${progress},serializedData=${serializedData}): data → ${data}`);
 		if (!data) {
 			if (ref === undefined && !silent) {
 				this.notificationService.info(localize('no cloud changes', 'There are no changes to resume from the cloud.'));
@@ -527,6 +558,7 @@ export class EditSessionsContribution extends Disposable implements IWorkbenchCo
 
 		progress?.report({ message: resumeProgressOptionsTitle });
 		const editSession = JSON.parse(data.content);
+		consoleObservableLogger.debug(`resumeEditSession(ref=${ref},silent=${silent},forceApplyUnrelatedChange=${forceApplyUnrelatedChange},applyPartialMatch=${applyPartialMatch},progress=${progress},serializedData=${serializedData}): editSession → ${editSession}`);
 		ref = data.ref;
 
 		if (editSession.version > EditSessionSchemaVersion) {
@@ -554,6 +586,7 @@ export class EditSessionsContribution extends Disposable implements IWorkbenchCo
 				});
 
 				if (!confirmed) {
+					consoleObservableLogger.info(`resumeEditSession(ref=${ref}, silent=${silent}, forceApplyUnrelatedChange=${forceApplyUnrelatedChange}, applyPartialMatch=${applyPartialMatch}, progress=${progress}, serializedData=${serializedData}): API call took ${Date.now() - _start} ms`);
 					return;
 				}
 			}
@@ -582,9 +615,11 @@ export class EditSessionsContribution extends Disposable implements IWorkbenchCo
 	}
 
 	private async generateChanges(editSession: EditSession, ref: string, forceApplyUnrelatedChange = false, applyPartialMatch = false) {
+		consoleObservableLogger.debug(`>>> Entering generateChanges(editSession=${editSession},ref=${ref},forceApplyUnrelatedChange=${forceApplyUnrelatedChange},applyPartialMatch=${applyPartialMatch})`);
 		const changes: ({ uri: URI; type: ChangeType; contents: string | undefined })[] = [];
 		const conflictingChanges = [];
 		const workspaceFolders = this.contextService.getWorkspace().folders;
+		consoleObservableLogger.debug(`generateChanges(editSession=${editSession},ref=${ref},forceApplyUnrelatedChange=${forceApplyUnrelatedChange},applyPartialMatch=${applyPartialMatch}): workspaceFolders → ${workspaceFolders}`);
 		const cancellationTokenSource = new CancellationTokenSource();
 
 		for (const folder of editSession.folders) {
@@ -594,6 +629,7 @@ export class EditSessionsContribution extends Disposable implements IWorkbenchCo
 				// Look for an edit session identifier that we can use
 				for (const f of workspaceFolders) {
 					const identity = await this.editSessionIdentityService.getEditSessionIdentifier(f, cancellationTokenSource.token);
+					consoleObservableLogger.debug(`generateChanges(editSession=${editSession},ref=${ref},forceApplyUnrelatedChange=${forceApplyUnrelatedChange},applyPartialMatch=${applyPartialMatch}): identity → ${identity}`);
 					this.logService.info(`Matching identity ${identity} against edit session folder identity ${folder.canonicalIdentity}...`);
 
 					if (equals(identity, folder.canonicalIdentity) || forceApplyUnrelatedChange) {
@@ -603,6 +639,7 @@ export class EditSessionsContribution extends Disposable implements IWorkbenchCo
 
 					if (identity !== undefined) {
 						const match = await this.editSessionIdentityService.provideEditSessionIdentityMatch(f, identity, folder.canonicalIdentity, cancellationTokenSource.token);
+						consoleObservableLogger.debug(`generateChanges(editSession=${editSession},ref=${ref},forceApplyUnrelatedChange=${forceApplyUnrelatedChange},applyPartialMatch=${applyPartialMatch}): match → ${match}`);
 						if (match === EditSessionIdentityMatch.Complete) {
 							folderRoot = f;
 							break;
@@ -633,17 +670,20 @@ export class EditSessionsContribution extends Disposable implements IWorkbenchCo
 			}
 
 			const localChanges = new Set<string>();
+			consoleObservableLogger.debug(`generateChanges(editSession=${editSession},ref=${ref},forceApplyUnrelatedChange=${forceApplyUnrelatedChange},applyPartialMatch=${applyPartialMatch}): localChanges → ${localChanges}`);
 			for (const repository of this.scmService.repositories) {
 				if (repository.provider.rootUri !== undefined &&
 					this.contextService.getWorkspaceFolder(repository.provider.rootUri)?.name === folder.name
 				) {
 					const repositoryChanges = this.getChangedResources(repository);
+					consoleObservableLogger.debug(`generateChanges(editSession=${editSession},ref=${ref},forceApplyUnrelatedChange=${forceApplyUnrelatedChange},applyPartialMatch=${applyPartialMatch}): repositoryChanges → ${repositoryChanges}`);
 					repositoryChanges.forEach((change) => localChanges.add(change.toString()));
 				}
 			}
 
 			for (const change of folder.workingChanges) {
 				const uri = joinPath(folderRoot.uri, change.relativeFilePath);
+				consoleObservableLogger.debug(`generateChanges(editSession=${editSession},ref=${ref},forceApplyUnrelatedChange=${forceApplyUnrelatedChange},applyPartialMatch=${applyPartialMatch}): uri → ${uri}`);
 				if (!this.uriIdentityService.extUri.isEqualOrParent(uri, folderRoot.uri) || this.uriIdentityService.extUri.isEqual(uri, folderRoot.uri)) {
 					this.logService.warn(`Skipping change outside workspace folder: ${change.relativeFilePath}`);
 					continue;
@@ -656,10 +696,12 @@ export class EditSessionsContribution extends Disposable implements IWorkbenchCo
 			}
 		}
 
+		consoleObservableLogger.debug(`<<< Exiting generateChanges(editSession=${editSession},ref=${ref},forceApplyUnrelatedChange=${forceApplyUnrelatedChange},applyPartialMatch=${applyPartialMatch})`);
 		return { changes, conflictingChanges };
 	}
 
 	private async willChangeLocalContents(localChanges: Set<string>, uriWithIncomingChanges: URI, incomingChange: Change) {
+		consoleObservableLogger.debug(`>>> Entering willChangeLocalContents(localChanges=${localChanges},uriWithIncomingChanges=${uriWithIncomingChanges},incomingChange=${incomingChange})`);
 		if (!localChanges.has(uriWithIncomingChanges.toString())) {
 			return false;
 		}
@@ -678,6 +720,7 @@ export class EditSessionsContribution extends Disposable implements IWorkbenchCo
 				return await this.fileService.exists(uriWithIncomingChanges);
 			}
 			default:
+		consoleObservableLogger.debug(`<<< Exiting willChangeLocalContents(localChanges=${localChanges},uriWithIncomingChanges=${uriWithIncomingChanges},incomingChange=${incomingChange})`);
 				throw new Error('Unhandled change type.');
 		}
 	}
@@ -809,6 +852,8 @@ export class EditSessionsContribution extends Disposable implements IWorkbenchCo
 	}
 
 	private getChangedResources(repository: ISCMRepository) {
+		consoleObservableLogger.debug(`>>> Entering getChangedResources(repository=${repository})`);
+		consoleObservableLogger.debug(`<<< Exiting getChangedResources(repository=${repository})`);
 		return repository.provider.groups.reduce((resources, resourceGroups) => {
 			resourceGroups.resources.forEach((resource) => resources.add(resource.sourceUri));
 			return resources;
@@ -816,11 +861,13 @@ export class EditSessionsContribution extends Disposable implements IWorkbenchCo
 	}
 
 	private hasEditSession() {
+		consoleObservableLogger.debug('>>> Entering hasEditSession()');
 		for (const repository of this.scmService.repositories) {
 			if (this.getChangedResources(repository).size > 0) {
 				return true;
 			}
 		}
+		consoleObservableLogger.debug('<<< Exiting hasEditSession()');
 		return false;
 	}
 
@@ -833,6 +880,8 @@ export class EditSessionsContribution extends Disposable implements IWorkbenchCo
 
 		// If the user is already signed in, we should store edit session
 		if (this.editSessionsStorageService.isSignedIn) {
+			consoleObservableLogger.debug('>>> Entering shouldContinueOnWithEditSession()');
+			consoleObservableLogger.debug('<<< Exiting shouldContinueOnWithEditSession()');
 			return this.hasEditSession();
 		}
 
@@ -845,14 +894,21 @@ export class EditSessionsContribution extends Disposable implements IWorkbenchCo
 		// Prompt the user to use edit sessions if they currently could benefit from using it
 		if (this.hasEditSession()) {
 			const disposables = new DisposableStore();
+			consoleObservableLogger.debug(`shouldContinueOnWithEditSession(): disposables → ${disposables}`);
 			const quickpick = disposables.add(this.quickInputService.createQuickPick<IQuickPickItem>());
+			consoleObservableLogger.debug(`shouldContinueOnWithEditSession(): quickpick → ${quickpick}`);
 			quickpick.placeholder = localize('continue with cloud changes', "Select whether to bring your working changes with you");
 			quickpick.ok = false;
+			consoleObservableLogger.debug(`shouldContinueOnWithEditSession(): quickpick.ok → ${quickpick.ok}`);
+			consoleObservableLogger.debug(`shouldContinueOnWithEditSession(): quickpick.ignoreFocusOut → ${quickpick.ignoreFocusOut}`);
 			quickpick.ignoreFocusOut = true;
 			const withCloudChanges = { label: localize('with cloud changes', "Yes, continue with my working changes") };
+			consoleObservableLogger.debug(`shouldContinueOnWithEditSession(): withCloudChanges → ${withCloudChanges}`);
 			const withoutCloudChanges = { label: localize('without cloud changes', "No, continue without my working changes") };
+			consoleObservableLogger.debug(`shouldContinueOnWithEditSession(): withoutCloudChanges → ${withoutCloudChanges}`);
 			quickpick.items = [withCloudChanges, withoutCloudChanges];
 
+			consoleObservableLogger.debug(`shouldContinueOnWithEditSession(): quickpick.items → ${quickpick.items}`);
 			const continueWithCloudChanges = await new Promise<boolean>((resolve, reject) => {
 				disposables.add(quickpick.onDidAccept(() => {
 					resolve(quickpick.selectedItems[0] === withCloudChanges);
@@ -865,12 +921,14 @@ export class EditSessionsContribution extends Disposable implements IWorkbenchCo
 				quickpick.show();
 			});
 
+			consoleObservableLogger.debug(`shouldContinueOnWithEditSession(): continueWithCloudChanges → ${continueWithCloudChanges}`);
 			if (!continueWithCloudChanges) {
 				this.telemetryService.publicLog2<EditSessionsAuthCheckEvent, EditSessionsAuthCheckClassification>('continueOn.editSessions.canStore.outcome', { outcome: 'didNotEnableEditSessionsWhenPrompted' });
 				return continueWithCloudChanges;
 			}
 
 			const initialized = await this.editSessionsStorageService.initialize('write');
+			consoleObservableLogger.debug(`shouldContinueOnWithEditSession(): initialized → ${initialized}`);
 			if (!initialized) {
 				this.telemetryService.publicLog2<EditSessionsAuthCheckEvent, EditSessionsAuthCheckClassification>('continueOn.editSessions.canStore.outcome', { outcome: 'didNotEnableEditSessionsWhenPrompted' });
 			}
@@ -883,6 +941,7 @@ export class EditSessionsContribution extends Disposable implements IWorkbenchCo
 	//#region Continue Edit Session extension contribution point
 
 	private registerContributedEditSessionOptions() {
+		consoleObservableLogger.debug('>>> Entering registerContributedEditSessionOptions()');
 		continueEditSessionExtPoint.setHandler(extensions => {
 			const continueEditSessionOptions: ContinueEditSessionItem[] = [];
 			for (const extension of extensions) {
@@ -894,12 +953,14 @@ export class EditSessionsContribution extends Disposable implements IWorkbenchCo
 				}
 				for (const contribution of extension.value) {
 					const command = MenuRegistry.getCommand(contribution.command);
+					consoleObservableLogger.debug(`registerContributedEditSessionOptions(): command → ${command}`);
 					if (!command) {
 						return;
 					}
 
 					const icon = command.icon;
 					const title = typeof command.title === 'string' ? command.title : command.title.value;
+					consoleObservableLogger.debug(`registerContributedEditSessionOptions(): title → ${title}`);
 					const when = ContextKeyExpr.deserialize(contribution.when);
 
 					continueEditSessionOptions.push(new ContinueEditSessionItem(
@@ -910,6 +971,7 @@ export class EditSessionsContribution extends Disposable implements IWorkbenchCo
 						contribution.documentation
 					));
 
+					consoleObservableLogger.debug(`registerContributedEditSessionOptions(): when → ${when}`);
 					if (contribution.qualifiedName) {
 						this.generateStandaloneOptionCommand(command.id, contribution.qualifiedName, contribution.category ?? command.category, when, contribution.remoteGroup);
 					}
@@ -917,9 +979,11 @@ export class EditSessionsContribution extends Disposable implements IWorkbenchCo
 			}
 			this.continueEditSessionOptions = continueEditSessionOptions;
 		});
+		consoleObservableLogger.debug('<<< Exiting registerContributedEditSessionOptions()');
 	}
 
 	private generateStandaloneOptionCommand(commandId: string, qualifiedName: string, category: string | ILocalizedString | undefined, when: ContextKeyExpression | undefined, remoteGroup: string | undefined) {
+		consoleObservableLogger.debug(`>>> Entering generateStandaloneOptionCommand(commandId=${commandId},qualifiedName=${qualifiedName},category=${category},when=${when},remoteGroup=${remoteGroup})`);
 		const command: IAction2Options = {
 			id: `${continueWorkingOnCommand.id}.${commandId}`,
 			title: { original: qualifiedName, value: qualifiedName },
@@ -949,6 +1013,7 @@ export class EditSessionsContribution extends Disposable implements IWorkbenchCo
 				});
 			}
 		}
+		consoleObservableLogger.debug(`<<< Exiting generateStandaloneOptionCommand(commandId=${commandId},qualifiedName=${qualifiedName},category=${category},when=${when},remoteGroup=${remoteGroup})`);
 	}
 
 	private registerContinueInLocalFolderAction(): void {
@@ -956,6 +1021,7 @@ export class EditSessionsContribution extends Disposable implements IWorkbenchCo
 		this._register(registerAction2(class ContinueInLocalFolderAction extends Action2 {
 			constructor() {
 				super(openLocalFolderCommand);
+				consoleObservableLogger.debug('>>> Entering registerContinueInLocalFolderAction()');
 			}
 
 			async run(accessor: ServicesAccessor): Promise<URI | undefined> {
@@ -978,18 +1044,24 @@ export class EditSessionsContribution extends Disposable implements IWorkbenchCo
 		if (getVirtualWorkspaceLocation(this.contextService.getWorkspace()) !== undefined && isNative) {
 			this.generateStandaloneOptionCommand(openLocalFolderCommand.id, localize('continueWorkingOn.existingLocalFolder', 'Continue Working in Existing Local Folder'), undefined, openLocalFolderCommand.precondition, undefined);
 		}
+		consoleObservableLogger.debug('<<< Exiting registerContinueInLocalFolderAction()');
 	}
 
 	private async pickContinueEditSessionDestination(): Promise<string | undefined> {
 		const disposables = new DisposableStore();
+		consoleObservableLogger.debug(`pickContinueEditSessionDestination(): disposables → ${disposables}`);
 		const quickPick = disposables.add(this.quickInputService.createQuickPick<ContinueEditSessionItem>({ useSeparators: true }));
+		consoleObservableLogger.debug(`pickContinueEditSessionDestination(): quickPick → ${quickPick}`);
 
 		const workspaceContext = this.contextService.getWorkbenchState() === WorkbenchState.FOLDER
 			? this.contextService.getWorkspace().folders[0].name
 			: this.contextService.getWorkspace().folders.map((folder) => folder.name).join(', ');
 		quickPick.placeholder = localize('continueEditSessionPick.title.v2', "Select a development environment to continue working on {0} in", `'${workspaceContext}'`);
+		consoleObservableLogger.debug(`pickContinueEditSessionDestination(): workspaceContext → ${workspaceContext}`);
 		quickPick.items = this.createPickItems();
 		disposables.add(this.extensionService.onDidChangeExtensions(() => {
+			consoleObservableLogger.debug('>>> Entering pickContinueEditSessionDestination()');
+			consoleObservableLogger.debug('<<< Exiting pickContinueEditSessionDestination()');
 			quickPick.items = this.createPickItems();
 		}));
 
@@ -1022,6 +1094,7 @@ export class EditSessionsContribution extends Disposable implements IWorkbenchCo
 			}));
 		});
 
+		consoleObservableLogger.debug(`pickContinueEditSessionDestination(): command → ${command}`);
 		quickPick.dispose();
 
 		return command;
@@ -1037,12 +1110,16 @@ export class EditSessionsContribution extends Disposable implements IWorkbenchCo
 
 		try {
 			const uri = await this.commandService.executeCommand(command);
+			consoleObservableLogger.debug(`resolveDestination(command=${command}): uri → ${uri}`);
 
 			// Some continue on commands do not return a URI
 			// to support extensions which want to be in control
 			// of how the destination is opened
 			if (uri === undefined) {
+				consoleObservableLogger.debug(`>>> Entering resolveDestination(command=${command})`);
 				this.telemetryService.publicLog2<EvaluateContinueOnDestinationEvent, EvaluateContinueOnDestinationClassification>('continueOn.openDestination.outcome', { selection: command, outcome: 'noDestinationUri' });
+				consoleObservableLogger.error(`Exception in resolveDestination(command=${command}): ${(ex as Error).message}`, ex);
+				consoleObservableLogger.debug(`<<< Exiting resolveDestination(command=${command})`);
 				return 'noDestinationUri';
 			}
 
@@ -1065,8 +1142,10 @@ export class EditSessionsContribution extends Disposable implements IWorkbenchCo
 
 	private createPickItems(): (ContinueEditSessionItem | IQuickPickSeparator)[] {
 		const items = [...this.continueEditSessionOptions].filter((option) => option.when === undefined || this.contextKeyService.contextMatchesRules(option.when));
+		consoleObservableLogger.debug(`createPickItems(): items → ${items}`);
 
 		if (getVirtualWorkspaceLocation(this.contextService.getWorkspace()) !== undefined && isNative) {
+			consoleObservableLogger.debug('>>> Entering createPickItems()');
 			items.push(new ContinueEditSessionItem(
 				'$(folder) ' + localize('continueEditSessionItem.openInLocalFolder.v2', 'Open in Local Folder'),
 				openLocalFolderCommand.id,

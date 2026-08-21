@@ -17,6 +17,7 @@ import { isHighContrast } from '../../../../platform/theme/common/theme.js';
 import { EditorFontLigatures } from '../../../common/config/editorOptions.js';
 import { DomReadingContext } from './domReadingContext.js';
 import type { ViewLineOptions } from './viewLineOptions.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { ViewGpuContext } from '../../gpu/viewGpuContext.js';
 import { OffsetRange } from '../../../common/core/ranges/offsetRange.js';
 import { InlineDecorationType } from '../../../common/viewModel/inlineDecorations.js';
@@ -57,9 +58,11 @@ export class ViewLine implements IVisibleLine {
 	private _renderedViewLine: IRenderedViewLine | null;
 
 	constructor(private readonly _viewGpuContext: ViewGpuContext | undefined, options: ViewLineOptions) {
+		consoleObservableLogger.debug(`>>> Entering constructor(undefined=${undefined},options=${options})`);
 		this._options = options;
 		this._isMaybeInvalid = true;
 		this._renderedViewLine = null;
+		consoleObservableLogger.debug(`constructor(undefined=${undefined},options=${options}): this._renderedViewLine → ${this._renderedViewLine}`);
 	}
 
 	// --- begin IVisibleLineData

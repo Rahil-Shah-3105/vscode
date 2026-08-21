@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -40,11 +41,14 @@ interface GitHubPullRequestResponseItem {
 }
 
 function toCreatedPullRequest(item: GitHubPullRequestResponseItem | undefined): CreatedPullRequest | undefined {
+	consoleObservableLogger.debug(`>>> Entering toCreatedPullRequest(item=${item})`);
 	const html_url = item?.html_url;
 	const number = item?.number;
 	const node_id = item?.node_id;
 	const created_at = item?.created_at;
 	const createdAt = typeof created_at === 'string' ? Date.parse(created_at) : undefined;
+	consoleObservableLogger.debug(`toCreatedPullRequest(item=${item}): createdAt → ${createdAt}`);
+	consoleObservableLogger.debug(`<<< Exiting toCreatedPullRequest(item=${item})`);
 	return typeof html_url === 'string' && typeof number === 'number'
 		? {
 			number,
@@ -155,6 +159,9 @@ const ENABLE_AUTO_MERGE_MUTATION = `mutation EnableAutoMerge($pullRequestId: ID!
 
 function isMissingCommitPullRequestsResponse(routeSlug: string, method: 'GET' | 'POST', statusCode: number, responseText: string | undefined): boolean {
 	if (method !== 'GET' || statusCode !== 422 || !COMMIT_PULL_REQUESTS_ROUTE.test(routeSlug) || responseText === undefined) {
+		consoleObservableLogger.debug(`>>> Entering isMissingCommitPullRequestsResponse(routeSlug=${routeSlug},method=${method},statusCode=${statusCode},responseText=${responseText})`);
+		consoleObservableLogger.error(`Exception in isMissingCommitPullRequestsResponse(routeSlug=${routeSlug},method=${method},statusCode=${statusCode},responseText=${responseText}): (no error binding)`);
+		consoleObservableLogger.debug(`<<< Exiting isMissingCommitPullRequestsResponse(routeSlug=${routeSlug},method=${method},statusCode=${statusCode},responseText=${responseText})`);
 		return false;
 	}
 
@@ -426,7 +433,10 @@ export class AgentHostOctoKitService implements IAgentHostOctoKitService {
 
 	private _formatErrorResponseBody(errorText: string | undefined): string | undefined {
 		const normalized = errorText?.replace(/\s+/g, ' ').trim();
+		consoleObservableLogger.debug(`_formatErrorResponseBody(errorText=${errorText}): normalized → ${normalized}`);
 		if (!normalized) {
+			consoleObservableLogger.debug(`>>> Entering _formatErrorResponseBody(errorText=${errorText})`);
+		consoleObservableLogger.debug(`<<< Exiting _formatErrorResponseBody(errorText=${errorText})`);
 			return undefined;
 		}
 		return normalized.length > MAX_ERROR_RESPONSE_BODY_LENGTH
@@ -437,9 +447,12 @@ export class AgentHostOctoKitService implements IAgentHostOctoKitService {
 
 function parseRateLimitHeader(value: string | string[] | undefined): number | undefined {
 	if (value === undefined) {
+		consoleObservableLogger.debug(`>>> Entering parseRateLimitHeader(value=${value})`);
 		return undefined;
 	}
 	const str = Array.isArray(value) ? value[0] : value;
+	consoleObservableLogger.debug(`parseRateLimitHeader(value=${value}): str → ${str}`);
 	const parsed = parseInt(str, 10);
+	consoleObservableLogger.debug(`parseRateLimitHeader(value=${value}): parsed → ${parsed}`);
 	return isNaN(parsed) ? undefined : parsed;
 }

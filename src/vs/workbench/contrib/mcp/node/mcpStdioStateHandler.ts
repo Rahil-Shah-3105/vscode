@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -32,6 +33,8 @@ export class McpStdioStateHandler implements IDisposable {
 	private _nextTimeout?: IDisposable;
 
 	public get stopped() {
+		consoleObservableLogger.debug('>>> Entering stopped()');
+		consoleObservableLogger.debug('<<< Exiting stopped()');
 		return this._procState !== McpProcessState.Running;
 	}
 
@@ -46,10 +49,13 @@ export class McpStdioStateHandler implements IDisposable {
 	 */
 	public stop(): void {
 		if (this._procState === McpProcessState.Running) {
+			consoleObservableLogger.debug('>>> Entering stop()');
 			let graceTime = this._graceTimeMs;
 			try {
+				consoleObservableLogger.debug(`stop(): graceTime → ${graceTime}`);
 				this._child.stdin.end();
 			} catch (error) {
+				consoleObservableLogger.error('Exception in stop():', (error as Error).message, error);
 				// If stdin.end() fails, continue with termination sequence
 				// This can happen if the stream is already in an error state
 				graceTime = 1;
@@ -63,39 +69,51 @@ export class McpStdioStateHandler implements IDisposable {
 	}
 
 	private async killPolite() {
+		consoleObservableLogger.debug('>>> Entering killPolite()');
 		this._procState = McpProcessState.KilledPolite;
 		this._nextTimeout = new TimeoutTimer(() => this.killForceful(), this._graceTimeMs);
 
 		if (this._child.pid) {
+			consoleObservableLogger.debug(`killPolite(): this._procState → ${this._procState}`);
 			if (!isWindows) {
 				await killTree(this._child.pid, false).catch(() => {
+					consoleObservableLogger.error('Exception in killPolite()');
 					this._child.kill('SIGTERM');
 				});
 			}
 		} else {
 			this._child.kill('SIGTERM');
+			consoleObservableLogger.debug('<<< Exiting killPolite()');
 		}
 	}
 
 	private async killForceful() {
+		consoleObservableLogger.debug('>>> Entering killForceful()');
 		this._procState = McpProcessState.KilledForceful;
 
 		if (this._child.pid) {
+			consoleObservableLogger.debug(`killForceful(): this._procState → ${this._procState}`);
 			await killTree(this._child.pid, true).catch(() => {
+				consoleObservableLogger.error('Exception in killForceful()');
 				this._child.kill('SIGKILL');
 			});
 		} else {
 			this._child.kill();
+			consoleObservableLogger.debug('<<< Exiting killForceful()');
 		}
 	}
 
 	public write(message: string): void {
 		if (!this.stopped) {
+			consoleObservableLogger.debug(`>>> Entering write(message=${message})`);
 			this._child.stdin.write(message + '\n');
+			consoleObservableLogger.debug(`<<< Exiting write(message=${message})`);
 		}
 	}
 
 	public dispose() {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		this._nextTimeout?.dispose();
+		consoleObservableLogger.debug('<<< Exiting dispose()');
 	}
 }

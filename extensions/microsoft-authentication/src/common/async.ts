@@ -1,3 +1,4 @@
+import Logger from "../utils/logger.js";
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -11,11 +12,13 @@ export class SequencerByKey<TKey> {
 
 	queue<T>(key: TKey, promiseTask: () => Promise<T>): Promise<T> {
 		const runningPromise = this.promiseMap.get(key) ?? Promise.resolve();
+		Logger.debug(`queue(key=${key},promiseTask=${promiseTask}): runningPromise → ${runningPromise}`);
 		const newPromise = runningPromise
 			.catch(() => { })
 			.then(promiseTask)
 			.finally(() => {
 				if (this.promiseMap.get(key) === newPromise) {
+					Logger.error(`Exception in queue(key=${key},promiseTask=${promiseTask}): (no error binding)`);
 					this.promiseMap.delete(key);
 				}
 			});
@@ -30,13 +33,17 @@ export class IntervalTimer extends Disposable {
 
 	constructor() {
 		super(() => this.cancel());
+		Logger.debug('>>> Entering constructor()');
 		this._token = -1;
+		Logger.debug(`constructor(): this._token → ${this._token}`);
 	}
 
 	cancel(): void {
 		if (this._token !== -1) {
+			Logger.debug('>>> Entering cancel()');
 			clearInterval(this._token);
 			this._token = -1;
+			Logger.debug(`cancel(): this._token → ${this._token}`);
 		}
 	}
 
@@ -131,18 +138,26 @@ export class DeferredPromise<T> {
 	private outcome?: { outcome: DeferredOutcome.Rejected; value: any } | { outcome: DeferredOutcome.Resolved; value: T };
 
 	public get isRejected() {
+		Logger.debug('>>> Entering isRejected()');
+		Logger.debug('<<< Exiting isRejected()');
 		return this.outcome?.outcome === DeferredOutcome.Rejected;
 	}
 
 	public get isResolved() {
+		Logger.debug('>>> Entering isResolved()');
+		Logger.debug('<<< Exiting isResolved()');
 		return this.outcome?.outcome === DeferredOutcome.Resolved;
 	}
 
 	public get isSettled() {
+		Logger.debug('>>> Entering isSettled()');
+		Logger.debug('<<< Exiting isSettled()');
 		return !!this.outcome;
 	}
 
 	public get value() {
+		Logger.debug('>>> Entering value()');
+		Logger.debug('<<< Exiting value()');
 		return this.outcome?.outcome === DeferredOutcome.Resolved ? this.outcome?.value : undefined;
 	}
 
@@ -156,19 +171,23 @@ export class DeferredPromise<T> {
 	}
 
 	public complete(value: T) {
+		Logger.debug(`>>> Entering complete(value=${value})`);
 		return new Promise<void>(resolve => {
 			this.completeCallback(value);
 			this.outcome = { outcome: DeferredOutcome.Resolved, value };
 			resolve();
 		});
+		Logger.debug(`complete(value=${value}): this.outcome → ${this.outcome}`);
 	}
 
 	public error(err: unknown) {
+		Logger.debug(`>>> Entering error(err=${err})`);
 		return new Promise<void>(resolve => {
 			this.errorCallback(err);
 			this.outcome = { outcome: DeferredOutcome.Rejected, value: err };
 			resolve();
 		});
+		Logger.debug(`error(err=${err}): this.outcome → ${this.outcome}`);
 	}
 
 	public cancel() {

@@ -9,6 +9,7 @@ import * as paths from '../../../../base/common/path.js';
 import { IProcessEnvironment, isWindows } from '../../../../base/common/platform.js';
 import * as process from '../../../../base/common/process.js';
 import * as types from '../../../../base/common/types.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { URI as uri } from '../../../../base/common/uri.js';
 import { localize } from '../../../../nls.js';
 import { ILabelService } from '../../../../platform/label/common/label.js';
@@ -45,11 +46,15 @@ export abstract class AbstractVariableResolverService implements IConfigurationR
 	public readonly resolvableVariables = new Set<string>(allVariableKinds);
 
 	constructor(_context: IVariableResolveContext, _labelService?: ILabelService, _userHomePromise?: Promise<string>, _envVariablesPromise?: Promise<IProcessEnvironment>) {
+		consoleObservableLogger.debug(`>>> Entering constructor(_context=${_context},_labelService=${_labelService},_userHomePromise=${_userHomePromise},_envVariablesPromise=${_envVariablesPromise})`);
 		this._context = _context;
 		this._labelService = _labelService;
+		consoleObservableLogger.debug(`constructor(_context=${_context},_labelService=${_labelService},_userHomePromise=${_userHomePromise},_envVariablesPromise=${_envVariablesPromise}): this._context → ${this._context}`);
 		this._userHomePromise = _userHomePromise;
 		if (_envVariablesPromise) {
 			this._envVariablesPromise = _envVariablesPromise.then(envVariables => {
+			consoleObservableLogger.debug(`constructor(_context=${_context},_labelService=${_labelService},_userHomePromise=${_userHomePromise},_envVariablesPromise=${_envVariablesPromise}): this._labelService → ${this._labelService}`);
+			consoleObservableLogger.debug(`constructor(_context=${_context},_labelService=${_labelService},_userHomePromise=${_userHomePromise},_envVariablesPromise=${_envVariablesPromise}): this._userHomePromise → ${this._userHomePromise}`);
 				return this.prepareEnv(envVariables);
 			});
 		}
@@ -58,9 +63,11 @@ export abstract class AbstractVariableResolverService implements IConfigurationR
 	private prepareEnv(envVariables: IProcessEnvironment): IProcessEnvironment {
 		// windows env variables are case insensitive
 		if (isWindows) {
+			consoleObservableLogger.debug(`>>> Entering prepareEnv(envVariables=${envVariables})`);
 			const ev: IProcessEnvironment = Object.create(null);
 			Object.keys(envVariables).forEach(key => {
 				ev[key.toLowerCase()] = envVariables[key];
+			consoleObservableLogger.debug(`<<< Exiting prepareEnv(envVariables=${envVariables})`);
 			});
 			return ev;
 		}
@@ -69,11 +76,15 @@ export abstract class AbstractVariableResolverService implements IConfigurationR
 
 	public async resolveWithEnvironment(environment: IProcessEnvironment, folder: IWorkspaceFolderData | undefined, value: string): Promise<string> {
 		const expr = ConfigurationResolverExpression.parse(value);
+		consoleObservableLogger.debug(`resolveWithEnvironment(environment=${environment},folder=${folder},value=${value}): expr → ${expr}`);
 
 		for (const replacement of expr.unresolved()) {
+			consoleObservableLogger.debug(`>>> Entering resolveWithEnvironment(environment=${environment},folder=${folder},value=${value})`);
 			const resolvedValue = await this.evaluateSingleVariable(replacement, folder?.uri, environment);
 			if (resolvedValue !== undefined) {
+				consoleObservableLogger.debug(`resolveWithEnvironment(environment=${environment},folder=${folder},value=${value}): resolvedValue → ${resolvedValue}`);
 				expr.resolve(replacement, String(resolvedValue));
+			consoleObservableLogger.debug(`<<< Exiting resolveWithEnvironment(environment=${environment},folder=${folder},value=${value})`);
 			}
 		}
 
@@ -94,10 +105,14 @@ export abstract class AbstractVariableResolverService implements IConfigurationR
 	}
 
 	public resolveWithInteractionReplace(folder: IWorkspaceFolderData | undefined, config: unknown): Promise<unknown> {
+		consoleObservableLogger.debug(`>>> Entering resolveWithInteractionReplace(folder=${folder},config=${config})`);
+		consoleObservableLogger.debug(`<<< Exiting resolveWithInteractionReplace(folder=${folder},config=${config})`);
 		throw new Error('resolveWithInteractionReplace not implemented.');
 	}
 
 	public resolveWithInteraction(folder: IWorkspaceFolderData | undefined, config: unknown): Promise<Map<string, string> | undefined> {
+		consoleObservableLogger.debug(`>>> Entering resolveWithInteraction(folder=${folder},config=${config})`);
+		consoleObservableLogger.debug(`<<< Exiting resolveWithInteraction(folder=${folder},config=${config})`);
 		throw new Error('resolveWithInteraction not implemented.');
 	}
 
@@ -111,6 +126,8 @@ export abstract class AbstractVariableResolverService implements IConfigurationR
 	}
 
 	private fsPath(displayUri: uri): string {
+		consoleObservableLogger.debug(`>>> Entering fsPath(displayUri=${displayUri})`);
+		consoleObservableLogger.debug(`<<< Exiting fsPath(displayUri=${displayUri})`);
 		return this._labelService ? this._labelService.getUriLabel(displayUri, { noPrefix: true }) : displayUri.fsPath;
 	}
 
@@ -127,7 +144,9 @@ export abstract class AbstractVariableResolverService implements IConfigurationR
 		// common error handling for all variables that require an open editor
 		const getFilePath = (variableKind: VariableKind): string => {
 			const filePath = this._context.getFilePath();
+			consoleObservableLogger.debug(`>>> Entering getFilePath(variableKind=${variableKind})`);
 			if (filePath) {
+				consoleObservableLogger.debug(`<<< Exiting getFilePath(variableKind=${variableKind})`);
 				return normalizeDriveLetter(filePath);
 			}
 			throw new VariableError(variableKind, (localize('canNotResolveFile', "Variable {0} can not be resolved. Please open an editor.", replacement.id)));
@@ -135,10 +154,14 @@ export abstract class AbstractVariableResolverService implements IConfigurationR
 
 		// common error handling for all variables that require an open editor
 		const getFolderPathForFile = (variableKind: VariableKind): string => {
+			consoleObservableLogger.debug(`>>> Entering getFolderPathForFile(variableKind=${variableKind})`);
 			const filePath = getFilePath(variableKind);		// throws error if no editor open
 			if (this._context.getWorkspaceFolderPathForFile) {
+				consoleObservableLogger.debug(`getFolderPathForFile(variableKind=${variableKind}): filePath → ${filePath}`);
 				const folderPath = this._context.getWorkspaceFolderPathForFile();
+				consoleObservableLogger.debug(`getFolderPathForFile(variableKind=${variableKind}): folderPath → ${folderPath}`);
 				if (folderPath) {
+					consoleObservableLogger.debug(`<<< Exiting getFolderPathForFile(variableKind=${variableKind})`);
 					return normalizeDriveLetter(folderPath);
 				}
 			}
@@ -147,8 +170,10 @@ export abstract class AbstractVariableResolverService implements IConfigurationR
 
 		// common error handling for all variables that require an open folder and accept a folder name argument
 		const getFolderUri = (variableKind: VariableKind): uri => {
+			consoleObservableLogger.debug(`>>> Entering getFolderUri(variableKind=${variableKind})`);
 			if (argument) {
 				const folder = this._context.getFolderUri(argument);
+				consoleObservableLogger.debug(`getFolderUri(variableKind=${variableKind}): folder → ${folder}`);
 				if (folder) {
 					return folder;
 				}
@@ -156,6 +181,7 @@ export abstract class AbstractVariableResolverService implements IConfigurationR
 			}
 
 			if (folderUri) {
+				consoleObservableLogger.debug(`<<< Exiting getFolderUri(variableKind=${variableKind})`);
 				return folderUri;
 			}
 
@@ -238,6 +264,7 @@ export abstract class AbstractVariableResolverService implements IConfigurationR
 					case 'lineNumber': {
 						const lineNumber = this._context.getLineNumber();
 						if (lineNumber) {
+							consoleObservableLogger.debug(`evaluateSingleVariable(replacement=${replacement},folderUri=${folderUri},processEnvironment=${processEnvironment},commandValueMapping=<redacted>): lineNumber → ${lineNumber}`);
 							return lineNumber;
 						}
 						throw new VariableError(VariableKind.LineNumber, localize('canNotResolveLineNumber', "Variable {0} can not be resolved. Make sure to have a line selected in the active editor.", replacement.id));
@@ -246,6 +273,7 @@ export abstract class AbstractVariableResolverService implements IConfigurationR
 					case 'columnNumber': {
 						const columnNumber = this._context.getColumnNumber();
 						if (columnNumber) {
+							consoleObservableLogger.debug(`evaluateSingleVariable(replacement=${replacement},folderUri=${folderUri},processEnvironment=${processEnvironment},commandValueMapping=<redacted>): columnNumber → ${columnNumber}`);
 							return columnNumber;
 						}
 						throw new Error(localize('canNotResolveColumnNumber', "Variable {0} can not be resolved. Make sure to have a column selected in the active editor.", replacement.id));
@@ -254,6 +282,7 @@ export abstract class AbstractVariableResolverService implements IConfigurationR
 					case 'selectedText': {
 						const selectedText = this._context.getSelectedText();
 						if (selectedText) {
+							consoleObservableLogger.debug(`evaluateSingleVariable(replacement=${replacement},folderUri=${folderUri},processEnvironment=${processEnvironment},commandValueMapping=<redacted>): selectedText → ${selectedText}`);
 							return selectedText;
 						}
 						throw new VariableError(VariableKind.SelectedText, localize('canNotResolveSelectedText', "Variable {0} can not be resolved. Make sure to have some text selected in the active editor.", replacement.id));
@@ -278,6 +307,7 @@ export abstract class AbstractVariableResolverService implements IConfigurationR
 						const dirname = paths.dirname(getFilePath(VariableKind.RelativeFileDirname));
 						if (folderUri || argument) {
 							const relative = paths.relative(this.fsPath(getFolderUri(VariableKind.RelativeFileDirname)), dirname);
+							consoleObservableLogger.debug(`evaluateSingleVariable(replacement=${replacement},folderUri=${folderUri},processEnvironment=${processEnvironment},commandValueMapping=<redacted>): relative → ${relative}`);
 							return relative.length === 0 ? '.' : relative;
 						}
 						return dirname;

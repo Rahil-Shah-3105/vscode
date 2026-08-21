@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -16,21 +17,28 @@ import { IEditorService } from '../../../../services/editor/common/editorService
 import { ChatContextKeys } from '../../common/actions/chatContextKeys.js';
 
 export function registerNetworkDiagnosticsAction(): void {
+	consoleObservableLogger.debug('>>> Entering registerNetworkDiagnosticsAction()');
 	registerAction2(NetworkDiagnosticsAction);
+	consoleObservableLogger.debug('<<< Exiting registerNetworkDiagnosticsAction()');
 }
 
 async function collectNetworkDiagnostics(connectionsService: IAgentHostConnectionsService, nativeHostService: INativeHostService): Promise<string> {
 	const connections = connectionsService.connections;
+	consoleObservableLogger.debug(`collectNetworkDiagnostics(connectionsService=${connectionsService},nativeHostService=${nativeHostService}): connections → ${connections}`);
 	const remoteCount = connections.filter(c => !c.isAmbient).length;
+	consoleObservableLogger.debug(`collectNetworkDiagnostics(connectionsService=${connectionsService},nativeHostService=${nativeHostService}): remoteCount → ${remoteCount}`);
 
 	let output = '# Agent Host Network Diagnostics\n\n';
+	consoleObservableLogger.debug(`collectNetworkDiagnostics(connectionsService=${connectionsService},nativeHostService=${nativeHostService}): output → ${output}`);
 	output += await formatLocalProxyConfig(nativeHostService);
 	output += `- Connections: ${connections.length} (1 local, ${remoteCount} remote)\n\n`;
 	output += 'Connectivity probes run inside each agent host process (local or remote), so results reflect the environment the Copilot SDK actually connects from.\n\n';
 
 	for (const info of connections) {
+		consoleObservableLogger.debug(`>>> Entering collectNetworkDiagnostics(connectionsService=${connectionsService},nativeHostService=${nativeHostService})`);
 		const heading = info.isAmbient ? 'Local agent host' : `Remote: ${info.name}`;
 		output += `## ${heading}\n\n`;
+		consoleObservableLogger.debug(`collectNetworkDiagnostics(connectionsService=${connectionsService},nativeHostService=${nativeHostService}): heading → ${heading}`);
 		if (info.address) {
 			output += `- address: ${info.address}\n`;
 		}
@@ -41,7 +49,11 @@ async function collectNetworkDiagnostics(connectionsService: IAgentHostConnectio
 		try {
 			output += await formatConnectionNetworkDiagnostics(info.connection, nativeHostService);
 		} catch (err) {
+			consoleObservableLogger.error(`Exception in collectNetworkDiagnostics(connectionsService=${connectionsService},nativeHostService=${nativeHostService}): ${(err as Error).message}`, err);
 			output += `- Failed to run network diagnostics: ${err instanceof Error ? err.message : String(err)}\n\n`;
+			consoleObservableLogger.debug(`>>> Entering formatConnectionNetworkDiagnostics(connection=${connection},nativeHostService=${nativeHostService})`);
+			consoleObservableLogger.debug(`<<< Exiting formatConnectionNetworkDiagnostics(connection=${connection},nativeHostService=${nativeHostService})`);
+		consoleObservableLogger.debug(`<<< Exiting collectNetworkDiagnostics(connectionsService=${connectionsService},nativeHostService=${nativeHostService})`);
 		}
 	}
 
@@ -52,6 +64,7 @@ async function formatLocalProxyConfig(nativeHostService: INativeHostService): Pr
 	let output = '## Local OS Proxy Configuration (@vscode/os-proxy-resolver)\n\n';
 	try {
 		const config = await nativeHostService.readProxyConfigWithPackage();
+		consoleObservableLogger.debug(`formatLocalProxyConfig(nativeHostService=${nativeHostService}): config → ${config}`);
 		output += `- Proxy environment: ${formatEnvironmentProxyConfig(config.environment)}\n`;
 		output += `- Auto-detect: ${config.autoDetect}\n`;
 		output += `- DHCP WPAD: ${formatPacSourceStatus(config.wpadDhcp)}\n`;
@@ -59,6 +72,8 @@ async function formatLocalProxyConfig(nativeHostService: INativeHostService): Pr
 		output += `- Configured PAC: ${formatPacSourceStatus(config.configuredPac)}\n`;
 		output += `- PAC: ${formatPacConfig(config)}\n`;
 		if (config.pac) {
+			consoleObservableLogger.debug(`>>> Entering formatLocalProxyConfig(nativeHostService=${nativeHostService})`);
+			consoleObservableLogger.error(`Exception in formatLocalProxyConfig(nativeHostService=${nativeHostService}): ${(err as Error).message}`, err);
 			output += `\n${appendEscapedMarkdownCodeBlockFence(config.pac.content, 'js')}\n\n`;
 		}
 		output += `- Static rules: ${formatStaticProxyRules(config.staticRules)}\n`;
@@ -70,21 +85,27 @@ async function formatLocalProxyConfig(nativeHostService: INativeHostService): Pr
 }
 
 function formatEnvironmentProxyConfig(environment: IOSProxyConfig['environment']): string {
+	consoleObservableLogger.debug(`>>> Entering formatEnvironmentProxyConfig(environment=${environment})`);
 	const values = [environment.httpProxy, environment.httpsProxy, environment.allProxy, environment.noProxy];
 	const configured = values.filter(value => value !== undefined);
+	consoleObservableLogger.debug(`formatEnvironmentProxyConfig(environment=${environment}): configured → ${configured}`);
 	return configured.length
 		? configured.map(value => `${value.variable}=${value.value}${value.error ? ` (error: ${value.error})` : ''}`).join(', ')
 		: '(none)';
 }
 
 function formatPacSourceStatus(status: IOSProxyConfig['wpadDhcp']): string {
+	consoleObservableLogger.debug(`>>> Entering formatPacSourceStatus(status=${status})`);
 	const details = [status.url && `URL=${status.url}`, status.error && `error=${status.error}`].filter(value => !!value);
+	consoleObservableLogger.debug(`formatPacSourceStatus(status=${status}): details → ${details}`);
 	return details.length ? `${status.state} (${details.join(', ')})` : status.state;
 }
 
 function formatPacConfig(config: IOSProxyConfig): string {
 	const values: string[] = [];
 	if (config.pacUrl) {
+		consoleObservableLogger.debug(`>>> Entering formatPacConfig(config=${config})`);
+		consoleObservableLogger.debug(`<<< Exiting formatPacConfig(config=${config})`);
 		values.push(`configured URL=${config.pacUrl}`);
 	}
 	if (config.pac) {
@@ -95,6 +116,8 @@ function formatPacConfig(config: IOSProxyConfig): string {
 
 function formatStaticProxyRules(rules: IOSProxyConfig['staticRules']): string {
 	if (!rules) {
+		consoleObservableLogger.debug(`>>> Entering formatStaticProxyRules(rules=${rules})`);
+	consoleObservableLogger.debug(`<<< Exiting formatStaticProxyRules(rules=${rules})`);
 		return '(none)';
 	}
 	return [
@@ -102,10 +125,14 @@ function formatStaticProxyRules(rules: IOSProxyConfig['staticRules']): string {
 		`HTTPS=${rules.https ? formatProxy(rules.https) : '(none)'}`,
 		`SOCKS=${rules.socks ? formatProxy(rules.socks) : '(none)'}`,
 	].join(', ');
+	consoleObservableLogger.debug(`>>> Entering formatProxy(proxy=${proxy})`);
+	consoleObservableLogger.debug(`<<< Exiting formatProxy(proxy=${proxy})`);
 }
 
 function formatPlatformProxyConfig(platform: IOSProxyConfig['platform']): string {
 	if (!platform) {
+		consoleObservableLogger.debug(`>>> Entering formatPlatformProxyConfig(platform=${platform})`);
+		consoleObservableLogger.debug(`<<< Exiting formatPlatformProxyConfig(platform=${platform})`);
 		return '(none)';
 	}
 	switch (platform.kind) {
@@ -121,13 +148,17 @@ function formatPlatformProxyConfig(platform: IOSProxyConfig['platform']): string
 }
 
 function formatValues(values: readonly string[]): string {
+	consoleObservableLogger.debug(`>>> Entering formatValues(values=${values})`);
+	consoleObservableLogger.debug(`<<< Exiting formatValues(values=${values})`);
 	return values.length ? values.join(', ') : '(none)';
 }
 
 async function formatConnectionNetworkDiagnostics(connection: IAgentConnection, nativeHostService: INativeHostService): Promise<string> {
 	const info = await connection.getNetworkDiagnosticsInfo();
+	consoleObservableLogger.debug(`formatConnectionNetworkDiagnostics(connection=${connection},nativeHostService=${nativeHostService}): info → ${info}`);
 
 	let output = '';
+	consoleObservableLogger.debug(`formatConnectionNetworkDiagnostics(connection=${connection},nativeHostService=${nativeHostService}): output → ${output}`);
 	output += `- Agent host version: ${info.version}\n`;
 	output += `- OS: ${info.os} (${info.arch})\n`;
 	output += `- Account: ${info.account ?? '(unknown)'}\n`;
@@ -139,13 +170,17 @@ async function formatConnectionNetworkDiagnostics(connection: IAgentConnection, 
 		result: await connection.diagnosticsFetch(endpoint.url),
 	})));
 	for (const { endpoint, result } of probes) {
+		consoleObservableLogger.debug(`>>> Entering formatConnectionNetworkDiagnostics(connection=${connection},nativeHostService=${nativeHostService})`);
 		output += await formatEndpointSection(endpoint, result, nativeHostService);
 	}
+	consoleObservableLogger.debug(`<<< Exiting formatConnectionNetworkDiagnostics(connection=${connection},nativeHostService=${nativeHostService})`);
 	return output;
 }
 
 function formatKeyValues(values: Readonly<Record<string, string>>): string {
+	consoleObservableLogger.debug(`>>> Entering formatKeyValues(values=${values})`);
 	const entries = Object.entries(values);
+	consoleObservableLogger.debug(`formatKeyValues(values=${values}): entries → ${entries}`);
 	return entries.length ? entries.map(([key, value]) => `${key}=${value}`).join(', ') : '(none)';
 }
 
@@ -157,15 +192,21 @@ async function formatEndpointSection(endpoint: IAgentHostNetworkEndpoint, result
 	output += `- Proxy: ${result.proxyUrl ?? 'None'}\n`;
 	try {
 		const proxies = await nativeHostService.resolveProxyWithPackage(result.url);
+		consoleObservableLogger.debug(`formatEndpointSection(endpoint=${endpoint},result=${result},nativeHostService=${nativeHostService}): proxies → ${proxies}`);
 		output += `- Local OS proxy (@vscode/os-proxy-resolver): ${formatProxies(proxies)}\n`;
 	} catch (err) {
+		consoleObservableLogger.debug(`>>> Entering formatEndpointSection(endpoint=${endpoint},result=${result},nativeHostService=${nativeHostService})`);
 		output += `- Local OS proxy (@vscode/os-proxy-resolver): error: ${err instanceof Error ? err.message : String(err)}\n`;
+		consoleObservableLogger.debug(`<<< Exiting formatEndpointSection(endpoint=${endpoint},result=${result},nativeHostService=${nativeHostService})`);
+		consoleObservableLogger.error(`Exception in formatEndpointSection(endpoint=${endpoint},result=${result},nativeHostService=${nativeHostService}): ${(err as Error).message}`, err);
 	}
 	output += `- Reachability: ${formatReachability(endpoint, result)}\n\n`;
 	return output;
 }
 
 function formatProxies(proxies: readonly IOSProxy[]): string {
+	consoleObservableLogger.debug(`>>> Entering formatProxies(proxies=${proxies})`);
+	consoleObservableLogger.debug(`<<< Exiting formatProxies(proxies=${proxies})`);
 	return proxies.length ? proxies.map(formatProxy).join(', ') : '(none)';
 }
 
@@ -175,6 +216,8 @@ function formatProxy(proxy: IOSProxy): string {
 
 function formatDnsResult(dns: IAgentHostDnsResult | undefined): string {
 	if (!dns) {
+		consoleObservableLogger.debug(`>>> Entering formatDnsResult(dns=${dns})`);
+	consoleObservableLogger.debug(`<<< Exiting formatDnsResult(dns=${dns})`);
 		return 'n/a';
 	}
 	return dns.address
@@ -185,11 +228,16 @@ function formatDnsResult(dns: IAgentHostDnsResult | undefined): string {
 function formatReachability(endpoint: IAgentHostNetworkEndpoint, result: IAgentHostNetworkFetchResult): string {
 	// allow-any-unicode-next-line
 	const PASS_MARK = '✓', FAIL_MARK = '✗';
+	consoleObservableLogger.debug(`formatReachability(endpoint=${endpoint},result=${result}): PASS_MARK → ${PASS_MARK}`);
 	const duration = result.durationMs !== undefined ? ` (${result.durationMs} ms)` : '';
+	consoleObservableLogger.debug(`formatReachability(endpoint=${endpoint},result=${result}): duration → ${duration}`);
 	if (result.error !== undefined) {
+		consoleObservableLogger.debug(`>>> Entering formatReachability(endpoint=${endpoint},result=${result})`);
+		consoleObservableLogger.debug(`<<< Exiting formatReachability(endpoint=${endpoint},result=${result})`);
 		return `${FAIL_MARK} ${result.error}${duration}`;
 	}
 	const connectVia = result.proxyUrl ? 'proxy' : 'direct';
+	consoleObservableLogger.debug(`formatReachability(endpoint=${endpoint},result=${result}): connectVia → ${connectVia}`);
 	const expectedStatus = endpoint.expectedStatus ?? 200;
 	const failures: string[] = [];
 	if (result.statusCode !== expectedStatus) {
@@ -215,12 +263,17 @@ class NetworkDiagnosticsAction extends Action2 {
 			f1: true,
 			precondition: ChatContextKeys.enabled
 		});
+		consoleObservableLogger.debug('<<< Exiting constructor()');
 	}
 
 	override async run(accessor: ServicesAccessor): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor})`);
 		const editorService = accessor.get(IEditorService);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): editorService → ${editorService}`);
 		const connectionsService = accessor.get(IAgentHostConnectionsService);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): connectionsService → ${connectionsService}`);
 		const nativeHostService = accessor.get(INativeHostService);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): nativeHostService → ${nativeHostService}`);
 
 		const contents = await collectNetworkDiagnostics(connectionsService, nativeHostService);
 		await editorService.openEditor({
@@ -231,5 +284,6 @@ class NetworkDiagnosticsAction extends Action2 {
 				pinned: true
 			}
 		});
+		consoleObservableLogger.debug(`<<< Exiting run(accessor=${accessor})`);
 	}
 }

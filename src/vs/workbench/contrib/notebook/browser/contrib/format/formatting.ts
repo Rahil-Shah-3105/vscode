@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -56,18 +57,27 @@ registerAction2(class extends Action2 {
 				order: 1.3
 			}
 		});
+		consoleObservableLogger.debug('<<< Exiting constructor()');
 	}
 
 	async run(accessor: ServicesAccessor): Promise<void> {
 		const editorService = accessor.get(IEditorService);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): editorService → ${editorService}`);
 		const textModelService = accessor.get(ITextModelService);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): textModelService → ${textModelService}`);
 		const editorWorkerService = accessor.get(IEditorWorkerService);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): editorWorkerService → ${editorWorkerService}`);
 		const languageFeaturesService = accessor.get(ILanguageFeaturesService);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): languageFeaturesService → ${languageFeaturesService}`);
 		const bulkEditService = accessor.get(IBulkEditService);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): bulkEditService → ${bulkEditService}`);
 		const instantiationService = accessor.get(IInstantiationService);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): instantiationService → ${instantiationService}`);
 
 		const editor = getNotebookEditorFromEditorPane(editorService.activeEditorPane);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): editor → ${editor}`);
 		if (!editor || !editor.hasModel()) {
+			consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor})`);
 			return;
 		}
 
@@ -76,6 +86,7 @@ registerAction2(class extends Action2 {
 		const formatApplied: boolean = await instantiationService.invokeFunction(CodeActionParticipantUtils.checkAndRunFormatCodeAction, notebook, Progress.None, CancellationToken.None);
 
 		const disposable = new DisposableStore();
+		consoleObservableLogger.debug(`run(accessor=${accessor}): disposable → ${disposable}`);
 		try {
 			if (!formatApplied) {
 				const allCellEdits = await Promise.all(notebook.cells.map(async cell => {
@@ -110,6 +121,8 @@ registerAction2(class extends Action2 {
 		} finally {
 			disposable.dispose();
 		}
+		consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor},editor=${editor})`);
+		consoleObservableLogger.debug(`<<< Exiting run(accessor=${accessor})`);
 	}
 });
 
@@ -137,6 +150,7 @@ registerEditorAction(class FormatCellAction extends EditorAction {
 		if (editor.hasModel()) {
 			const instaService = accessor.get(IInstantiationService);
 			await instaService.invokeFunction(formatDocumentWithSelectedProvider, editor, FormattingMode.Explicit, Progress.None, CancellationToken.None, true);
+			consoleObservableLogger.debug(`run(accessor=${accessor},editor=${editor}): instaService → ${instaService}`);
 		}
 	}
 });
@@ -155,21 +169,27 @@ class FormatOnCellExecutionParticipant implements ICellExecutionParticipant {
 	async onWillExecuteCell(executions: INotebookCellExecution[]): Promise<void> {
 
 		const enabled = this.configurationService.getValue<boolean>(NotebookSetting.formatOnCellExecution);
+		consoleObservableLogger.debug(`onWillExecuteCell(executions=${executions}): enabled → ${enabled}`);
 		if (!enabled) {
+			consoleObservableLogger.debug(`>>> Entering onWillExecuteCell(executions=${executions})`);
+			consoleObservableLogger.debug(`<<< Exiting onWillExecuteCell(executions=${executions})`);
 			return;
 		}
 
 		const disposable = new DisposableStore();
+		consoleObservableLogger.debug(`onWillExecuteCell(executions=${executions}): disposable → ${disposable}`);
 		try {
 			const allCellEdits = await Promise.all(executions.map(async cellExecution => {
 				const nbModel = this._notebookService.getNotebookTextModel(cellExecution.notebook);
 				if (!nbModel) {
+					consoleObservableLogger.debug(`onWillExecuteCell(executions=${executions}): nbModel → ${nbModel}`);
 					return [];
 				}
 				let activeCell;
 				for (const cell of nbModel.cells) {
 					if (cell.handle === cellExecution.cellHandle) {
 						activeCell = cell;
+						consoleObservableLogger.debug(`onWillExecuteCell(executions=${executions}): activeCell → ${activeCell}`);
 						break;
 					}
 				}
@@ -218,7 +238,9 @@ export class CellExecutionParticipantsContribution extends Disposable implements
 	}
 
 	private registerKernelExecutionParticipants(): void {
+		consoleObservableLogger.debug('>>> Entering registerKernelExecutionParticipants()');
 		this._register(this.notebookExecutionService.registerExecutionParticipant(this.instantiationService.createInstance(FormatOnCellExecutionParticipant)));
+		consoleObservableLogger.debug('<<< Exiting registerKernelExecutionParticipants()');
 	}
 }
 

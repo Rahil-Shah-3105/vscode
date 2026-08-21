@@ -35,6 +35,7 @@ import { ISingleEditOperation } from '../../../common/core/editOperation.js';
 import { IFeatureDebounceInformation, ILanguageFeatureDebounceService } from '../../../common/services/languageFeatureDebounce.js';
 import { StopWatch } from '../../../../base/common/stopwatch.js';
 import './linkedEditing.css';
+consoleObservableLogger = new ConsoleObservableLogger();
 
 export const CONTEXT_ONTYPE_RENAME_INPUT_VISIBLE = new RawContextKey<boolean>('LinkedEditingInputVisible', false);
 
@@ -51,6 +52,8 @@ export class LinkedEditingContribution extends Disposable implements IEditorCont
 	});
 
 	static get(editor: ICodeEditor): LinkedEditingContribution | null {
+		consoleObservableLogger.debug(`>>> Entering get(editor=${editor})`);
+		consoleObservableLogger.debug(`<<< Exiting get(editor=${editor})`);
 		return editor.getContribution<LinkedEditingContribution>(LinkedEditingContribution.ID);
 	}
 
@@ -87,47 +90,63 @@ export class LinkedEditingContribution extends Disposable implements IEditorCont
 		@ILanguageFeatureDebounceService languageFeatureDebounceService: ILanguageFeatureDebounceService
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(editor=${editor},contextKeyService=${contextKeyService},languageFeaturesService=${languageFeaturesService},languageConfigurationService=${languageConfigurationService},languageFeatureDebounceService=${languageFeatureDebounceService})`);
 		this._editor = editor;
 		this._providers = languageFeaturesService.linkedEditingRangeProvider;
+		consoleObservableLogger.debug(`constructor(editor=${editor},contextKeyService=${contextKeyService},languageFeaturesService=${languageFeaturesService},languageConfigurationService=${languageConfigurationService},languageFeatureDebounceService=${languageFeatureDebounceService}): this._editor → ${this._editor}`);
 		this._enabled = false;
 		this._visibleContextKey = CONTEXT_ONTYPE_RENAME_INPUT_VISIBLE.bindTo(contextKeyService);
 		this._debounceInformation = languageFeatureDebounceService.for(this._providers, 'Linked Editing', { max: 200 });
 
 		this._currentDecorations = this._editor.createDecorationsCollection();
+		consoleObservableLogger.debug(`constructor(editor=${editor},contextKeyService=${contextKeyService},languageFeaturesService=${languageFeaturesService},languageConfigurationService=${languageConfigurationService},languageFeatureDebounceService=${languageFeatureDebounceService}): this._providers → ${this._providers}`);
 		this._languageWordPattern = null;
 		this._currentWordPattern = null;
 		this._ignoreChangeEvent = false;
+		consoleObservableLogger.debug(`constructor(editor=${editor},contextKeyService=${contextKeyService},languageFeaturesService=${languageFeaturesService},languageConfigurationService=${languageConfigurationService},languageFeatureDebounceService=${languageFeatureDebounceService}): this._enabled → ${this._enabled}`);
 		this._localToDispose = this._register(new DisposableStore());
 
 		this._rangeUpdateTriggerPromise = null;
 		this._rangeSyncTriggerPromise = null;
 
 		this._currentRequestCts = null;
+		consoleObservableLogger.debug(`constructor(editor=${editor},contextKeyService=${contextKeyService},languageFeaturesService=${languageFeaturesService},languageConfigurationService=${languageConfigurationService},languageFeatureDebounceService=${languageFeatureDebounceService}): this._languageWordPattern → ${this._languageWordPattern}`);
 		this._currentRequestPosition = null;
 		this._currentRequestModelVersion = null;
+		consoleObservableLogger.debug(`constructor(editor=${editor},contextKeyService=${contextKeyService},languageFeaturesService=${languageFeaturesService},languageConfigurationService=${languageConfigurationService},languageFeatureDebounceService=${languageFeatureDebounceService}): this._currentWordPattern → ${this._currentWordPattern}`);
 
 		this._register(this._editor.onDidChangeModel(() => this.reinitialize(true)));
+		consoleObservableLogger.debug(`constructor(editor=${editor},contextKeyService=${contextKeyService},languageFeaturesService=${languageFeaturesService},languageConfigurationService=${languageConfigurationService},languageFeatureDebounceService=${languageFeatureDebounceService}): this._ignoreChangeEvent → ${this._ignoreChangeEvent}`);
 
 		this._register(this._editor.onDidChangeConfiguration(e => {
 			if (e.hasChanged(EditorOption.linkedEditing) || e.hasChanged(EditorOption.renameOnType)) {
+				consoleObservableLogger.debug(`constructor(editor=${editor},contextKeyService=${contextKeyService},languageFeaturesService=${languageFeaturesService},languageConfigurationService=${languageConfigurationService},languageFeatureDebounceService=${languageFeatureDebounceService}): this._rangeUpdateTriggerPromise → ${this._rangeUpdateTriggerPromise}`);
 				this.reinitialize(false);
 			}
 		}));
 		this._register(this._providers.onDidChange(() => this.reinitialize(false)));
+		consoleObservableLogger.debug(`constructor(editor=${editor},contextKeyService=${contextKeyService},languageFeaturesService=${languageFeaturesService},languageConfigurationService=${languageConfigurationService},languageFeatureDebounceService=${languageFeatureDebounceService}): this._rangeSyncTriggerPromise → ${this._rangeSyncTriggerPromise}`);
+		consoleObservableLogger.debug(`constructor(editor=${editor},contextKeyService=${contextKeyService},languageFeaturesService=${languageFeaturesService},languageConfigurationService=${languageConfigurationService},languageFeatureDebounceService=${languageFeatureDebounceService}): this._currentRequestCts → ${this._currentRequestCts}`);
+		consoleObservableLogger.debug(`constructor(editor=${editor},contextKeyService=${contextKeyService},languageFeaturesService=${languageFeaturesService},languageConfigurationService=${languageConfigurationService},languageFeatureDebounceService=${languageFeatureDebounceService}): this._currentRequestPosition → ${this._currentRequestPosition}`);
+		consoleObservableLogger.debug(`constructor(editor=${editor},contextKeyService=${contextKeyService},languageFeaturesService=${languageFeaturesService},languageConfigurationService=${languageConfigurationService},languageFeatureDebounceService=${languageFeatureDebounceService}): this._currentRequestModelVersion → ${this._currentRequestModelVersion}`);
 		this._register(this._editor.onDidChangeModelLanguage(() => this.reinitialize(true)));
 
 		this.reinitialize(true);
 	}
 
 	private reinitialize(forceRefresh: boolean) {
+		consoleObservableLogger.debug(`>>> Entering reinitialize(forceRefresh=${forceRefresh})`);
 		const model = this._editor.getModel();
 		const isEnabled = model !== null && (this._editor.getOption(EditorOption.linkedEditing) || this._editor.getOption(EditorOption.renameOnType)) && this._providers.has(model);
+		consoleObservableLogger.debug(`reinitialize(forceRefresh=${forceRefresh}): model → ${model}`);
 		if (isEnabled === this._enabled && !forceRefresh) {
+			consoleObservableLogger.debug(`reinitialize(forceRefresh=${forceRefresh}): isEnabled → ${isEnabled}`);
 			return;
 		}
 
 		this._enabled = isEnabled;
 
+		consoleObservableLogger.debug(`reinitialize(forceRefresh=${forceRefresh}): this._enabled → ${this._enabled}`);
 		this.clearRanges();
 		this._localToDispose.clear();
 
@@ -145,8 +164,11 @@ export class LinkedEditingContribution extends Disposable implements IEditorCont
 		);
 
 		const rangeUpdateScheduler = new Delayer(this._debounceInformation.get(model));
+		consoleObservableLogger.debug(`reinitialize(forceRefresh=${forceRefresh}): rangeUpdateScheduler → ${rangeUpdateScheduler}`);
 		const triggerRangeUpdate = () => {
+			consoleObservableLogger.debug('>>> Entering triggerRangeUpdate()');
 			this._rangeUpdateTriggerPromise = rangeUpdateScheduler.trigger(() => this.updateRanges(), this._debounceDuration ?? this._debounceInformation.get(model));
+			consoleObservableLogger.debug('<<< Exiting triggerRangeUpdate()');
 		};
 		const rangeSyncScheduler = new Delayer(0);
 		const triggerRangeSync = (token: number) => {
@@ -159,6 +181,7 @@ export class LinkedEditingContribution extends Disposable implements IEditorCont
 			if (!this._ignoreChangeEvent) {
 				if (this._currentDecorations.length > 0) {
 					const referenceRange = this._currentDecorations.getRange(0);
+					consoleObservableLogger.debug(`reinitialize(forceRefresh=${forceRefresh}): referenceRange → ${referenceRange}`);
 					if (referenceRange && e.changes.every(c => referenceRange.intersectRanges(c.range))) {
 						triggerRangeSync(this._syncRangesToken);
 						return;
@@ -171,9 +194,12 @@ export class LinkedEditingContribution extends Disposable implements IEditorCont
 			dispose: () => {
 				rangeUpdateScheduler.dispose();
 				rangeSyncScheduler.dispose();
+				consoleObservableLogger.debug('>>> Entering dispose()');
+				consoleObservableLogger.debug('<<< Exiting dispose()');
 			}
 		});
 		this.updateRanges();
+		consoleObservableLogger.debug(`reinitialize(forceRefresh=${forceRefresh}): rangeSyncScheduler → ${rangeSyncScheduler}`);
 	}
 
 	private _syncRanges(token: number): void {
@@ -251,17 +277,21 @@ export class LinkedEditingContribution extends Disposable implements IEditorCont
 	}
 
 	public override dispose(): void {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		this.clearRanges();
 		super.dispose();
+		consoleObservableLogger.debug('<<< Exiting dispose()');
 	}
 
 	public clearRanges(): void {
 		this._visibleContextKey.set(false);
 		this._currentDecorations.clear();
 		if (this._currentRequestCts) {
+			consoleObservableLogger.debug('>>> Entering clearRanges()');
 			this._currentRequestCts.cancel();
 			this._currentRequestCts = null;
 			this._currentRequestPosition = null;
+			consoleObservableLogger.debug(`clearRanges(): this._currentRequestCts → ${this._currentRequestCts}`);
 		}
 	}
 
@@ -275,11 +305,14 @@ export class LinkedEditingContribution extends Disposable implements IEditorCont
 
 	public async updateRanges(force = false): Promise<void> {
 		if (!this._editor.hasModel()) {
+			consoleObservableLogger.debug(`>>> Entering updateRanges(force=${force})`);
 			this.clearRanges();
+			consoleObservableLogger.error(`Exception in updateRanges(force=${force}): ${(err as Error).message}`, err);
 			return;
 		}
 
 		const position = this._editor.getPosition();
+		consoleObservableLogger.debug(`updateRanges(force=${force}): position → ${position}`);
 		if (!this._enabled && !force || this._editor.getSelections().length > 1) {
 			// disabled or multicursor
 			this.clearRanges();
@@ -287,13 +320,16 @@ export class LinkedEditingContribution extends Disposable implements IEditorCont
 		}
 
 		const model = this._editor.getModel();
+		consoleObservableLogger.debug(`updateRanges(force=${force}): model → ${model}`);
 		const modelVersionId = model.getVersionId();
+		consoleObservableLogger.debug(`updateRanges(force=${force}): modelVersionId → ${modelVersionId}`);
 		if (this._currentRequestPosition && this._currentRequestModelVersion === modelVersionId) {
 			if (position.equals(this._currentRequestPosition)) {
 				return; // same position
 			}
 			if (this._currentDecorations.length > 0) {
 				const range = this._currentDecorations.getRange(0);
+				consoleObservableLogger.debug(`updateRanges(force=${force}): range → ${range}`);
 				if (range && range.containsPosition(position)) {
 					return; // just moving inside the existing primary range
 				}
@@ -303,6 +339,7 @@ export class LinkedEditingContribution extends Disposable implements IEditorCont
 		if (!this._currentRequestPosition?.equals(position)) {
 			// Get the current range of the first decoration (reference range)
 			const currentRange = this._currentDecorations.getRange(0);
+			consoleObservableLogger.debug(`updateRanges(force=${force}): currentRange → ${currentRange}`);
 			// If there is no current range or the current range does not contain the new position, clear the ranges
 			if (!currentRange?.containsPosition(position)) {
 				// Clear existing decorations while we compute new ones
@@ -312,17 +349,25 @@ export class LinkedEditingContribution extends Disposable implements IEditorCont
 
 		this._currentRequestPosition = position;
 		this._currentRequestModelVersion = modelVersionId;
+		consoleObservableLogger.debug(`updateRanges(force=${force}): this._currentRequestPosition → ${this._currentRequestPosition}`);
 
 		const currentRequestCts = this._currentRequestCts = new CancellationTokenSource();
+		consoleObservableLogger.debug(`updateRanges(force=${force}): this._currentRequestModelVersion → ${this._currentRequestModelVersion}`);
 		try {
 			const sw = new StopWatch(false);
+			consoleObservableLogger.debug(`updateRanges(force=${force}): sw → ${sw}`);
 			const response = await getLinkedEditingRanges(this._providers, model, position, currentRequestCts.token);
+			consoleObservableLogger.debug(`updateRanges(force=${force}): response → ${response}`);
 			this._debounceInformation.update(model, sw.elapsed());
 			if (currentRequestCts !== this._currentRequestCts) {
+				consoleObservableLogger.debug(`>>> Entering getLinkedEditingRanges(providers=${providers},model=${model},position=${position},token=<redacted>)`);
+				consoleObservableLogger.debug(`<<< Exiting getLinkedEditingRanges(providers=${providers},model=${model},position=${position},token=<redacted>)`);
+				consoleObservableLogger.error(`Exception in getLinkedEditingRanges(providers=${providers},model=${model},position=${position},token=<redacted>): ${(e as Error).message}`, e);
 				return;
 			}
 			this._currentRequestCts = null;
 			if (modelVersionId !== model.getVersionId()) {
+				consoleObservableLogger.debug(`updateRanges(force=${force}): this._currentRequestCts → ${this._currentRequestCts}`);
 				return;
 			}
 
@@ -333,7 +378,9 @@ export class LinkedEditingContribution extends Disposable implements IEditorCont
 
 			this._currentWordPattern = response?.wordPattern || this._languageWordPattern;
 
+			consoleObservableLogger.debug(`updateRanges(force=${force}): this._currentWordPattern → ${this._currentWordPattern}`);
 			let foundReferenceRange = false;
+			consoleObservableLogger.debug(`updateRanges(force=${force}): foundReferenceRange → ${foundReferenceRange}`);
 			for (let i = 0, len = ranges.length; i < len; i++) {
 				if (Range.containsPosition(ranges[i], position)) {
 					foundReferenceRange = true;
@@ -366,10 +413,13 @@ export class LinkedEditingContribution extends Disposable implements IEditorCont
 			}
 		}
 
+	consoleObservableLogger.debug(`updateRanges(force=${force}): currentRequestCts → ${currentRequestCts}`);
 	}
 
 	// for testing
 	public setDebounceDuration(timeInMS: number) {
+		consoleObservableLogger.debug(`>>> Entering setDebounceDuration(timeInMS=${timeInMS})`);
+		consoleObservableLogger.debug(`setDebounceDuration(timeInMS=${timeInMS}): this._debounceDuration → ${this._debounceDuration}`);
 		this._debounceDuration = timeInMS;
 	}
 
@@ -411,9 +461,11 @@ export class LinkedEditingAction extends EditorAction {
 
 	override runCommand(accessor: ServicesAccessor, args: [URI, IPosition]): void | Promise<void> {
 		const editorService = accessor.get(ICodeEditorService);
+		consoleObservableLogger.debug(`runCommand(accessor=${accessor},args=${args}): editorService → ${editorService}`);
 		const [uri, pos] = Array.isArray(args) && args || [undefined, undefined];
 
 		if (URI.isUri(uri) && Position.isIPosition(pos)) {
+			consoleObservableLogger.debug(`>>> Entering runCommand(accessor=${accessor},args=${args})`);
 			return editorService.openCodeEditor({ resource: uri }, editorService.getActiveCodeEditor()).then(editor => {
 				if (!editor) {
 					return;
@@ -423,6 +475,7 @@ export class LinkedEditingAction extends EditorAction {
 					this.reportTelemetry(accessor, editor);
 					return this.run(accessor, editor);
 				});
+			consoleObservableLogger.debug(`<<< Exiting runCommand(accessor=${accessor},args=${args})`);
 			}, onUnexpectedError);
 		}
 
@@ -432,6 +485,7 @@ export class LinkedEditingAction extends EditorAction {
 	run(_accessor: ServicesAccessor, editor: ICodeEditor): Promise<void> {
 		const controller = LinkedEditingContribution.get(editor);
 		if (controller) {
+			consoleObservableLogger.debug(`>>> Entering run(_accessor=${_accessor},editor=${editor})`);
 			return Promise.resolve(controller.updateRanges(true));
 		}
 		return Promise.resolve();

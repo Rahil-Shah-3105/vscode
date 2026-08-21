@@ -8,6 +8,7 @@ import { MarkdownString } from '../../../../base/common/htmlContent.js';
 import { KeyChord, KeyCode, KeyMod } from '../../../../base/common/keyCodes.js';
 import { IDisposable } from '../../../../base/common/lifecycle.js';
 import './anchorSelect.css';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { ICodeEditor } from '../../../browser/editorBrowser.js';
 import { EditorAction, EditorContributionInstantiation, registerEditorAction, registerEditorContribution, ServicesAccessor } from '../../../browser/editorExtensions.js';
 import { Selection } from '../../../common/core/selection.js';
@@ -25,6 +26,8 @@ class SelectionAnchorController implements IEditorContribution {
 	public static readonly ID = 'editor.contrib.selectionAnchorController';
 
 	static get(editor: ICodeEditor): SelectionAnchorController | null {
+		consoleObservableLogger.debug(`>>> Entering get(editor=${editor})`);
+		consoleObservableLogger.debug(`<<< Exiting get(editor=${editor})`);
 		return editor.getContribution<SelectionAnchorController>(SelectionAnchorController.ID);
 	}
 
@@ -36,14 +39,17 @@ class SelectionAnchorController implements IEditorContribution {
 		private editor: ICodeEditor,
 		@IContextKeyService contextKeyService: IContextKeyService
 	) {
+		consoleObservableLogger.debug(`>>> Entering constructor(editor=${editor},contextKeyService=${contextKeyService})`);
 		this.selectionAnchorSetContextKey = SelectionAnchorSet.bindTo(contextKeyService);
 		this.modelChangeListener = editor.onDidChangeModel(() => this.selectionAnchorSetContextKey.reset());
 	}
 
 	setSelectionAnchor(): void {
 		if (this.editor.hasModel()) {
+			consoleObservableLogger.debug('>>> Entering setSelectionAnchor()');
 			const position = this.editor.getPosition();
 			this.editor.changeDecorations((accessor) => {
+				consoleObservableLogger.debug(`setSelectionAnchor(): position → ${position}`);
 				if (this.decorationId) {
 					accessor.removeDecoration(this.decorationId);
 				}
@@ -59,43 +65,55 @@ class SelectionAnchorController implements IEditorContribution {
 			});
 			this.selectionAnchorSetContextKey.set(!!this.decorationId);
 			alert(localize('anchorSet', "Anchor set at {0}:{1}", position.lineNumber, position.column));
+			consoleObservableLogger.debug('<<< Exiting setSelectionAnchor()');
 		}
 	}
 
 	goToSelectionAnchor(): void {
 		if (this.editor.hasModel() && this.decorationId) {
+			consoleObservableLogger.debug('>>> Entering goToSelectionAnchor()');
 			const anchorPosition = this.editor.getModel().getDecorationRange(this.decorationId);
 			if (anchorPosition) {
+				consoleObservableLogger.debug(`goToSelectionAnchor(): anchorPosition → ${anchorPosition}`);
 				this.editor.setPosition(anchorPosition.getStartPosition());
+				consoleObservableLogger.debug('<<< Exiting goToSelectionAnchor()');
 			}
 		}
 	}
 
 	selectFromAnchorToCursor(): void {
 		if (this.editor.hasModel() && this.decorationId) {
+			consoleObservableLogger.debug('>>> Entering selectFromAnchorToCursor()');
 			const start = this.editor.getModel().getDecorationRange(this.decorationId);
 			if (start) {
 				const end = this.editor.getPosition();
+				consoleObservableLogger.debug(`selectFromAnchorToCursor(): end → ${end}`);
 				this.editor.setSelection(Selection.fromPositions(start.getStartPosition(), end));
 				this.cancelSelectionAnchor();
+				consoleObservableLogger.debug('<<< Exiting selectFromAnchorToCursor()');
 			}
 		}
 	}
 
 	cancelSelectionAnchor(): void {
 		if (this.decorationId) {
+			consoleObservableLogger.debug('>>> Entering cancelSelectionAnchor()');
 			const decorationId = this.decorationId;
 			this.editor.changeDecorations((accessor) => {
 				accessor.removeDecoration(decorationId);
 				this.decorationId = undefined;
 			});
 			this.selectionAnchorSetContextKey.set(false);
+			consoleObservableLogger.debug(`cancelSelectionAnchor(): decorationId → ${decorationId}`);
+			consoleObservableLogger.debug(`cancelSelectionAnchor(): this.decorationId → ${this.decorationId}`);
 		}
 	}
 
 	dispose(): void {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		this.cancelSelectionAnchor();
 		this.modelChangeListener.dispose();
+		consoleObservableLogger.debug('<<< Exiting dispose()');
 	}
 }
 
@@ -111,10 +129,13 @@ class SetSelectionAnchor extends EditorAction {
 				weight: KeybindingWeight.EditorContrib
 			}
 		});
+		consoleObservableLogger.debug('<<< Exiting constructor()');
 	}
 
 	async run(_accessor: ServicesAccessor, editor: ICodeEditor): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering run(_accessor=${_accessor},editor=${editor})`);
 		SelectionAnchorController.get(editor)?.setSelectionAnchor();
+		consoleObservableLogger.debug(`<<< Exiting run(_accessor=${_accessor},editor=${editor})`);
 	}
 }
 
@@ -125,6 +146,7 @@ class GoToSelectionAnchor extends EditorAction {
 			label: localize2('goToSelectionAnchor', "Go to Selection Anchor"),
 			precondition: SelectionAnchorSet,
 		});
+		const startTime: number = Date.now();
 	}
 
 	async run(_accessor: ServicesAccessor, editor: ICodeEditor): Promise<void> {

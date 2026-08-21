@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -80,17 +81,23 @@ export class AgentNetworkFilterService extends Disposable implements IAgentNetwo
 	}
 
 	private readConfiguration(): void {
+		consoleObservableLogger.debug('>>> Entering readConfiguration()');
 		const networkFilterEnabled = this.configurationService.getValue<boolean>(AgentNetworkDomainSettingId.NetworkFilter) ?? false;
+		consoleObservableLogger.debug(`readConfiguration(): networkFilterEnabled → ${networkFilterEnabled}`);
 
 		this.networkFilterEnabled = networkFilterEnabled;
 		this.allowedPatterns = this.configurationService.getValue<string[]>(AgentNetworkDomainSettingId.AllowedNetworkDomains) ?? [];
+		consoleObservableLogger.debug(`readConfiguration(): this.networkFilterEnabled → ${this.networkFilterEnabled}`);
 		this.deniedPatterns = this.configurationService.getValue<string[]>(AgentNetworkDomainSettingId.DeniedNetworkDomains) ?? [];
 		this.domainCache.clear();
+		consoleObservableLogger.debug('<<< Exiting readConfiguration()');
 	}
 
 	isUriAllowed(uri: URI): boolean {
 		// When domain filtering is inactive, allow all requests.
 		if (!this.shouldFilter()) {
+			consoleObservableLogger.debug(`>>> Entering isUriAllowed(uri=${uri})`);
+			consoleObservableLogger.debug(`<<< Exiting isUriAllowed(uri=${uri})`);
 			return true;
 		}
 
@@ -100,11 +107,13 @@ export class AgentNetworkFilterService extends Disposable implements IAgentNetwo
 		}
 
 		const domain = extractDomainFromUri(uri);
+		consoleObservableLogger.debug(`isUriAllowed(uri=${uri}): domain → ${domain}`);
 		if (!domain) {
 			return !matchesScheme(uri, Schemas.http) && !matchesScheme(uri, Schemas.https);
 		}
 
 		let result = this.domainCache.get(domain);
+		consoleObservableLogger.debug(`isUriAllowed(uri=${uri}): result → ${result}`);
 		if (result === undefined) {
 			result = isDomainAllowed(domain, this.allowedPatterns, this.deniedPatterns);
 			this.domainCache.set(domain, result);
@@ -115,11 +124,16 @@ export class AgentNetworkFilterService extends Disposable implements IAgentNetwo
 	// Determines whether network filtering should be applied for a given request
 	// based on the global network filter setting.
 	private shouldFilter(): boolean {
+		consoleObservableLogger.debug('>>> Entering shouldFilter()');
+		consoleObservableLogger.debug('<<< Exiting shouldFilter()');
 		return this.networkFilterEnabled;
 	}
 
 	formatError(uri: URI): string {
+		consoleObservableLogger.debug(`>>> Entering formatError(uri=${uri})`);
 		const domain = extractDomainFromUri(uri);
+		consoleObservableLogger.debug(`formatError(uri=${uri}): domain → ${domain}`);
+		consoleObservableLogger.debug(`<<< Exiting formatError(uri=${uri})`);
 		return localize(
 			'networkFilter.blockedByPolicy',
 			'Access to {0} is blocked by network domain policy (see `{1}` and `{2}` settings).',

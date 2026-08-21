@@ -79,6 +79,7 @@ mod tests {
 
 	#[test]
 	fn endpoints_document_serializes_with_camel_case_and_full_metadata() {
+		log::debug!(">>> Entering endpoints_document_serializes_with_camel_case_and_full_metadata()");
 		let entry = AgentHostEndpointMetadata::new_standalone(
 			42,
 			"instance-a".to_string(),
@@ -105,11 +106,13 @@ mod tests {
 		assert!(
 			json.contains(r#""connectionToken":"super-secret-token""#),
 			"{json}"
+		log::debug!("<<< Exiting endpoints_document_serializes_with_camel_case_and_full_metadata()");
 		);
 	}
 
 	#[tokio::test]
 	async fn agent_endpoints_uses_user_data_dir_override_to_find_registry() {
+		log::debug!(">>> Entering agent_endpoints_uses_user_data_dir_override_to_find_registry()");
 		let dir = tempfile::tempdir().unwrap();
 		let user_data_path = dir.path().join("custom-user-data");
 		let listener = TcpListener::bind(("127.0.0.1", 0)).await.unwrap();
@@ -141,6 +144,7 @@ mod tests {
 		let endpoints =
 			agent_host_registry::list_live_endpoints(&log::Logger::test(), &resolved).await;
 		assert_eq!(endpoints.len(), 1);
+		log::debug!("<<< Exiting agent_endpoints_uses_user_data_dir_override_to_find_registry()");
 		assert_eq!(endpoints[0].instance_id, "instance-b");
 	}
 }

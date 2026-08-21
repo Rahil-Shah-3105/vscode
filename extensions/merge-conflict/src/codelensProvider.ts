@@ -5,6 +5,7 @@
 
 import * as vscode from 'vscode';
 import * as interfaces from './interfaces';
+import logger from "./utils/logger.js";
 
 export default class MergeConflictCodeLensProvider implements vscode.CodeLensProvider, vscode.Disposable {
 	private codeLensRegistrationHandle?: vscode.Disposable | null;
@@ -12,22 +13,29 @@ export default class MergeConflictCodeLensProvider implements vscode.CodeLensPro
 	private tracker: interfaces.IDocumentMergeConflictTracker;
 
 	constructor(trackerService: interfaces.IDocumentMergeConflictTrackerService) {
+		logger.debug(`>>> Entering constructor(trackerService=${trackerService})`);
 		this.tracker = trackerService.createTracker('codelens');
+		logger.debug(`<<< Exiting constructor(trackerService=${trackerService})`);
 	}
 
 	begin(config: interfaces.IExtensionConfiguration) {
+		logger.debug(`>>> Entering begin(config=${config})`);
 		this.config = config;
 
+		logger.debug(`begin(config=${config}): this.config → ${this.config}`);
 		if (this.config.enableCodeLens) {
 			this.registerCodeLensProvider();
+			logger.debug(`<<< Exiting begin(config=${config})`);
 		}
 	}
 
 	configurationUpdated(updatedConfig: interfaces.IExtensionConfiguration) {
+	logger.debug(`>>> Entering configurationUpdated(updatedConfig=${updatedConfig})`);
 
 		if (updatedConfig.enableCodeLens === false && this.codeLensRegistrationHandle) {
 			this.codeLensRegistrationHandle.dispose();
 			this.codeLensRegistrationHandle = null;
+			logger.debug(`configurationUpdated(updatedConfig=${updatedConfig}): this.codeLensRegistrationHandle → ${this.codeLensRegistrationHandle}`);
 		}
 		else if (updatedConfig.enableCodeLens === true && !this.codeLensRegistrationHandle) {
 			this.registerCodeLensProvider();
@@ -38,9 +46,11 @@ export default class MergeConflictCodeLensProvider implements vscode.CodeLensPro
 
 
 	dispose() {
+		logger.debug('>>> Entering dispose()');
 		if (this.codeLensRegistrationHandle) {
 			this.codeLensRegistrationHandle.dispose();
 			this.codeLensRegistrationHandle = null;
+			logger.debug(`dispose(): this.codeLensRegistrationHandle → ${this.codeLensRegistrationHandle}`);
 		}
 	}
 
@@ -98,11 +108,13 @@ export default class MergeConflictCodeLensProvider implements vscode.CodeLensPro
 	}
 
 	private registerCodeLensProvider() {
+		logger.debug('>>> Entering registerCodeLensProvider()');
 		this.codeLensRegistrationHandle = vscode.languages.registerCodeLensProvider([
 			{ scheme: 'file' },
 			{ scheme: 'vscode-vfs' },
 			{ scheme: 'untitled' },
 			{ scheme: 'vscode-userdata' },
 		], this);
+		logger.debug('<<< Exiting registerCodeLensProvider()');
 	}
 }

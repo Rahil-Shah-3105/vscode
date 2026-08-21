@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -110,6 +111,7 @@ export function splitGlobAware(pattern: string, splitChar: string): string[] {
 }
 
 function parseRegExp(pattern: string): string {
+	consoleObservableLogger.debug(`>>> Entering parseRegExp(pattern=${pattern})`);
 	if (!pattern) {
 		return '';
 	}
@@ -253,6 +255,7 @@ function parseRegExp(pattern: string): string {
 		});
 	}
 
+	consoleObservableLogger.debug(`<<< Exiting parseRegExp(pattern=${pattern})`);
 	return regEx;
 }
 
@@ -309,6 +312,8 @@ interface ParsedExpressionPattern {
 const CACHE = new LRUCache<string, ParsedStringPattern>(10000); // bounded to 10000 elements
 
 const FALSE = function () {
+	consoleObservableLogger.debug('>>> Entering function()');
+	consoleObservableLogger.debug('<<< Exiting function()');
 	return false;
 };
 

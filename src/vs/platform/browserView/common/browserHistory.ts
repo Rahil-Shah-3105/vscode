@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -90,7 +91,9 @@ export class BrowserHistoryEntriesStore extends Disposable {
 
 	constructor(maxEntries: number = DEFAULT_MAX_ENTRIES) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(maxEntries=${maxEntries})`);
 		this._maxEntries = maxEntries;
+		consoleObservableLogger.debug(`constructor(maxEntries=${maxEntries}): this._maxEntries → ${this._maxEntries}`);
 	}
 
 	get items(): readonly IBrowserHistoryEntry[] {
@@ -103,10 +106,13 @@ export class BrowserHistoryEntriesStore extends Disposable {
 
 	setMaxEntries(max: number): void {
 		if (max < 0 || max === this._maxEntries) {
+			consoleObservableLogger.debug(`>>> Entering setMaxEntries(max=${max})`);
+			consoleObservableLogger.debug(`<<< Exiting setMaxEntries(max=${max})`);
 			return;
 		}
 		this._maxEntries = max;
 		if (this._evictIfNeeded()) {
+			consoleObservableLogger.debug(`setMaxEntries(max=${max}): this._maxEntries → ${this._maxEntries}`);
 			this._onDidChange.fire();
 		}
 	}
@@ -118,12 +124,16 @@ export class BrowserHistoryEntriesStore extends Disposable {
 		this._items.push(entry);
 		this._evictIfNeeded();
 		this._onDidChange.fire();
+		consoleObservableLogger.debug(`<<< Exiting add(url=${url},title=${title},favicon=${favicon},userInitiated=${userInitiated})`);
 		return entry;
 	}
 
 	update(id: number, patch: { url?: string; title?: string; faviconHash?: string | null }): boolean {
 		const idx = this._indexOf(id);
+		consoleObservableLogger.debug(`update(id=${id},patch=${patch}): idx → ${idx}`);
 		if (idx === -1) {
+			consoleObservableLogger.debug(`>>> Entering update(id=${id},patch=${patch})`);
+			consoleObservableLogger.debug(`<<< Exiting update(id=${id},patch=${patch})`);
 			return false;
 		}
 		const existing = this._items[idx];
@@ -135,6 +145,7 @@ export class BrowserHistoryEntriesStore extends Disposable {
 			: (patch.faviconHash ?? undefined);
 		// Update the time if the URL has been updated.
 		const nextTime = patch.url ? Date.now() : existing.time;
+		consoleObservableLogger.debug(`update(id=${id},patch=${patch}): nextTime → ${nextTime}`);
 		if (nextUrl === existing.url && nextTitle === existing.title && nextFaviconHash === existing.icon && nextTime === existing.time) {
 			return false;
 		}
@@ -145,24 +156,32 @@ export class BrowserHistoryEntriesStore extends Disposable {
 
 	delete(id: number): boolean {
 		const idx = this._indexOf(id);
+		consoleObservableLogger.debug(`delete(id=${id}): idx → ${idx}`);
 		if (idx === -1) {
+			consoleObservableLogger.debug(`>>> Entering delete(id=${id})`);
 			return false;
 		}
 		this._items.splice(idx, 1);
 		this._onDidChange.fire();
+		consoleObservableLogger.debug(`<<< Exiting delete(id=${id})`);
 		return true;
 	}
 
 	clear(): void {
 		if (this._items.length === 0 && this._nextId === 1) {
+			consoleObservableLogger.debug('>>> Entering clear()');
 			return;
 		}
 		this._items = [];
 		this._nextId = 1;
+		consoleObservableLogger.debug(`clear(): this._items → ${this._items}`);
+		consoleObservableLogger.debug(`clear(): this._nextId → ${this._nextId}`);
 		this._onDidChange.fire();
 	}
 
 	serialize(): ISerializedBrowserHistoryEntriesSnapshot {
+		consoleObservableLogger.debug('>>> Entering serialize()');
+		consoleObservableLogger.debug('<<< Exiting serialize()');
 		return { items: this._items.slice() };
 	}
 
@@ -170,6 +189,9 @@ export class BrowserHistoryEntriesStore extends Disposable {
 		this._items = [];
 		this._nextId = 1;
 		if (snapshot && Array.isArray(snapshot.items)) {
+			consoleObservableLogger.debug(`>>> Entering hydrate(snapshot=${snapshot})`);
+			consoleObservableLogger.debug(`hydrate(snapshot=${snapshot}): this._items → ${this._items}`);
+			consoleObservableLogger.debug(`hydrate(snapshot=${snapshot}): this._nextId → ${this._nextId}`);
 			for (const e of snapshot.items) {
 				if (isValidEntry(e)) {
 					this._items.push(e);
@@ -181,6 +203,7 @@ export class BrowserHistoryEntriesStore extends Disposable {
 					this._nextId = e.id + 1;
 				}
 			}
+			consoleObservableLogger.debug(`<<< Exiting hydrate(snapshot=${snapshot})`);
 			this._evictIfNeeded();
 		}
 		this._onDidChange.fire();
@@ -189,8 +212,10 @@ export class BrowserHistoryEntriesStore extends Disposable {
 	private _indexOf(id: number): number {
 		// Walk newest-first; mutations target the just-added entry in the common case.
 		for (let i = this._items.length - 1; i >= 0; i--) {
+			consoleObservableLogger.debug(`>>> Entering _indexOf(id=${id})`);
 			if (this._items[i].id === id) {
 				return i;
+			consoleObservableLogger.debug(`<<< Exiting _indexOf(id=${id})`);
 			}
 		}
 		return -1;
@@ -198,6 +223,8 @@ export class BrowserHistoryEntriesStore extends Disposable {
 
 	private _evictIfNeeded(): boolean {
 		if (this._items.length > this._maxEntries) {
+			consoleObservableLogger.debug('>>> Entering _evictIfNeeded()');
+			consoleObservableLogger.debug('<<< Exiting _evictIfNeeded()');
 			this._items.splice(0, this._items.length - this._maxEntries);
 			return true;
 		}
@@ -223,10 +250,13 @@ export class BrowserFaviconsStore extends Disposable {
 
 	register(dataUri: string): string {
 		const sha = new StringSHA1();
+		consoleObservableLogger.debug(`register(dataUri=${dataUri}): sha → ${sha}`);
 		sha.update(dataUri);
 		const hash = sha.digest();
 		if (!this._byHash.has(hash)) {
+			consoleObservableLogger.debug(`>>> Entering register(dataUri=${dataUri})`);
 			this._byHash.set(hash, dataUri);
+			consoleObservableLogger.debug(`<<< Exiting register(dataUri=${dataUri})`);
 			this._onDidChange.fire();
 		}
 		return hash;
@@ -234,9 +264,12 @@ export class BrowserFaviconsStore extends Disposable {
 
 	gc(referenced: ReadonlySet<string>): void {
 		if (this._byHash.size === 0) {
+			consoleObservableLogger.debug(`>>> Entering gc(referenced=${referenced})`);
+			consoleObservableLogger.debug(`<<< Exiting gc(referenced=${referenced})`);
 			return;
 		}
 		let changed = false;
+		consoleObservableLogger.debug(`gc(referenced=${referenced}): changed → ${changed}`);
 		for (const hash of this._byHash.keys()) {
 			if (!referenced.has(hash)) {
 				this._byHash.delete(hash);
@@ -317,15 +350,18 @@ export class BrowserHistoryStore extends Disposable {
 	}
 
 	private _handleFor(id: number): IBrowserHistoryItemHandle {
+		consoleObservableLogger.debug(`>>> Entering _handleFor(id=${id})`);
 		return {
 			id,
 			update: patch => {
 				const next: { url?: string; title?: string; faviconHash?: string | null } = {};
 				if (patch.url !== undefined) {
+					consoleObservableLogger.debug(`_handleFor(id=${id}): next.url → ${next.url}`);
 					next.url = patch.url;
 				}
 				if (patch.title !== undefined) {
 					next.title = patch.title;
+					consoleObservableLogger.debug(`_handleFor(id=${id}): next.title → ${next.title}`);
 				}
 				if (patch.favicon !== undefined) {
 					// null is the explicit-clear sentinel; a data URI registers and references it.
@@ -337,11 +373,13 @@ export class BrowserHistoryStore extends Disposable {
 				this.entries.delete(id);
 			},
 		};
+		consoleObservableLogger.debug(`<<< Exiting _handleFor(id=${id})`);
 	}
 
 	private _gcFavicons(): void {
 		const referenced = new Set<string>();
 		for (const e of this.entries.items) {
+			consoleObservableLogger.debug('>>> Entering _gcFavicons()');
 			if (e.icon) {
 				referenced.add(e.icon);
 			}

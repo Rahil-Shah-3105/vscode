@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import * as dom from '../../../../../base/browser/dom.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { localize } from '../../../../../nls.js';
 import { Disposable } from '../../../../../base/common/lifecycle.js';
 import { disposableTimeout } from '../../../../../base/common/async.js';
@@ -26,55 +27,71 @@ export interface FeedbackDialogComponent {
 }
 
 export function createFeedbackDialog(): FeedbackDialogComponent {
+	consoleObservableLogger.debug('>>> Entering createFeedbackDialog()');
 	const container = dom.$('div');
+	consoleObservableLogger.debug(`createFeedbackDialog(): container → ${container}`);
 	container.style.cssText = 'display:flex;flex-direction:column;gap:8px;padding:4px 0;';
 
 	// Success view
 	const successView = dom.$('div');
+	consoleObservableLogger.debug(`createFeedbackDialog(): successView → ${successView}`);
 	successView.style.cssText = 'display:flex;flex-direction:column;align-items:center;justify-content:center;padding:12px 14px;gap:8px;flex:1;';
 	const successIcon = dom.$('span.codicon.codicon-check');
+	consoleObservableLogger.debug(`createFeedbackDialog(): successIcon → ${successIcon}`);
 	successIcon.style.cssText = 'font-size:20px;color:var(--vscode-charts-green);';
 	const successText = dom.$('span');
+	consoleObservableLogger.debug(`createFeedbackDialog(): successText → ${successText}`);
 	successText.style.cssText = `font-size:${FONT_SIZE.body};color:var(--vscode-foreground);font-weight:500;text-align:center;`;
 	successText.textContent = localize('agentsVoice.feedbackThanks', "Thank you for your feedback!");
 	successView.append(successIcon, successText);
 
 	// Form view
 	const formView = dom.$('div');
+	consoleObservableLogger.debug(`createFeedbackDialog(): formView → ${formView}`);
 	formView.style.cssText = 'display:flex;flex-direction:column;gap:8px;padding:4px 0;';
 
 	const headerRow = dom.$('div');
+	consoleObservableLogger.debug(`createFeedbackDialog(): headerRow → ${headerRow}`);
 	headerRow.style.cssText = 'display:flex;align-items:center;gap:6px;';
 	const headerIcon = dom.$('span.codicon.codicon-feedback');
+	consoleObservableLogger.debug(`createFeedbackDialog(): headerIcon → ${headerIcon}`);
 	headerIcon.style.fontSize = FONT_SIZE.iconSm;
 	headerIcon.style.color = 'var(--vscode-foreground)';
 	const headerText = dom.$('span');
+	consoleObservableLogger.debug(`createFeedbackDialog(): headerText → ${headerText}`);
 	headerText.style.cssText = `font-size:${FONT_SIZE.body};font-weight:600;color:var(--vscode-foreground);`;
 	headerText.textContent = localize('agentsVoice.sendFeedback', "Send Feedback");
 	headerRow.append(headerIcon, headerText);
 
 	const textarea = document.createElement('textarea');
+	consoleObservableLogger.debug(`createFeedbackDialog(): textarea → ${textarea}`);
 	textarea.rows = 3;
 	textarea.placeholder = localize('agentsVoice.feedbackPlaceholder', "What could we improve?");
+	consoleObservableLogger.debug(`createFeedbackDialog(): textarea.rows → ${textarea.rows}`);
 	textarea.style.cssText = `width:100%;box-sizing:border-box;background:var(--vscode-input-background);color:var(--vscode-input-foreground);border:1px solid var(--vscode-input-border, var(--vscode-editorWidget-border));border-radius:4px;padding:6px 8px;font-family:inherit;font-size:${FONT_SIZE.body};resize:vertical;min-height:48px;max-height:120px;outline:none;-webkit-app-region:no-drag;`;
 	textarea.addEventListener('focus', () => { textarea.style.borderColor = 'var(--vscode-focusBorder)'; });
 	textarea.addEventListener('blur', () => { textarea.style.borderColor = 'var(--vscode-input-border, var(--vscode-editorWidget-border))'; });
 
 	const consent = dom.$('span');
+	consoleObservableLogger.debug(`createFeedbackDialog(): consent → ${consent}`);
 	consent.style.cssText = `font-size:${FONT_SIZE.micro};color:var(--vscode-descriptionForeground);line-height:1.3;`;
 	consent.textContent = localize('agentsVoice.feedbackConsent', "By submitting, you agree that your session logs and transcript history will be included with your feedback.");
 
 	const errorEl = dom.$('span');
+	consoleObservableLogger.debug(`createFeedbackDialog(): errorEl → ${errorEl}`);
 	errorEl.style.cssText = `font-size:${FONT_SIZE.micro};color:var(--vscode-errorForeground);`;
 
 	const buttonRow = dom.$('div');
+	consoleObservableLogger.debug(`createFeedbackDialog(): buttonRow → ${buttonRow}`);
 	buttonRow.style.cssText = 'display:flex;gap:6px;justify-content:flex-end;';
 
 	const cancelBtn = document.createElement('button');
+	consoleObservableLogger.debug(`createFeedbackDialog(): cancelBtn → ${cancelBtn}`);
 	cancelBtn.style.cssText = `-webkit-app-region:no-drag;background:transparent;border:1px solid var(--vscode-button-secondaryBackground, var(--vscode-editorWidget-border));color:var(--vscode-foreground);font-size:${FONT_SIZE.body};padding:3px 10px;border-radius:3px;cursor:pointer;`;
 	cancelBtn.textContent = localize('agentsVoice.cancel', "Cancel");
 
 	const submitBtn = document.createElement('button');
+	consoleObservableLogger.debug(`createFeedbackDialog(): submitBtn → ${submitBtn}`);
 	submitBtn.style.cssText = `-webkit-app-region:no-drag;background:var(--vscode-button-background);border:none;color:var(--vscode-button-foreground);font-size:${FONT_SIZE.body};padding:3px 10px;border-radius:3px;cursor:pointer;font-weight:500;`;
 	submitBtn.addEventListener('mouseenter', () => { if (!submitBtn.disabled) { submitBtn.style.background = 'var(--vscode-button-hoverBackground)'; } });
 	submitBtn.addEventListener('mouseleave', () => { submitBtn.style.background = 'var(--vscode-button-background)'; });
@@ -87,6 +104,7 @@ export function createFeedbackDialog(): FeedbackDialogComponent {
 	return {
 		element: container,
 		update(props: FeedbackDialogProps, state: FeedbackDialogState) {
+			consoleObservableLogger.debug(`>>> Entering update(props=${props},state=${state})`);
 			if (state.submitted) {
 				successView.style.display = 'flex';
 				formView.style.display = 'none';
@@ -106,6 +124,7 @@ export function createFeedbackDialog(): FeedbackDialogComponent {
 				: localize('agentsVoice.submit', "Submit");
 			submitBtn.onclick = () => {
 				const text = textarea.value.trim();
+				consoleObservableLogger.debug(`update(props=${props},state=${state}): text → ${text}`);
 				if (text) { props.onSubmit(text); }
 			};
 
@@ -115,6 +134,7 @@ export function createFeedbackDialog(): FeedbackDialogComponent {
 			} else {
 				errorEl.style.display = 'none';
 			}
+			consoleObservableLogger.debug(`<<< Exiting update(props=${props},state=${state})`);
 		}
 	};
 }
@@ -139,10 +159,12 @@ export class FeedbackDialogController extends Disposable {
 	}
 
 	private _render(): void {
+		consoleObservableLogger.debug('>>> Entering _render()');
 		this._dialog.update({
 			onSubmit: (text) => this._handleSubmit(text),
 			onCancel: () => this._onClose(),
 		}, this._state);
+		consoleObservableLogger.debug('<<< Exiting _render()');
 	}
 
 	private async _handleSubmit(text: string): Promise<void> {
@@ -150,7 +172,10 @@ export class FeedbackDialogController extends Disposable {
 		this._render();
 
 		const result = await this._onSubmit(text);
+		consoleObservableLogger.debug(`_handleSubmit(text=${text}): result → ${result}`);
+		consoleObservableLogger.debug(`_handleSubmit(text=${text}): this._state → ${this._state}`);
 		if (result.ok) {
+			consoleObservableLogger.debug(`>>> Entering _handleSubmit(text=${text})`);
 			this._state = { isSubmitting: false, submitted: true };
 			this._render();
 			this._register(disposableTimeout(() => this._onClose(), 3000));
@@ -161,7 +186,9 @@ export class FeedbackDialogController extends Disposable {
 	}
 
 	override dispose(): void {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		dom.clearNode(this._container);
 		super.dispose();
+		consoleObservableLogger.debug('<<< Exiting dispose()');
 	}
 }

@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -126,7 +127,9 @@ export class RunTaskTool implements IToolImpl {
 	}
 
 	private async _isTaskActive(task: Task): Promise<boolean> {
+		consoleObservableLogger.debug(`>>> Entering _isTaskActive(task=${task})`);
 		const busyTasks = await this._tasksService.getBusyTasks();
+		consoleObservableLogger.debug(`_isTaskActive(task=${task}): busyTasks → ${busyTasks}`);
 		return busyTasks?.some(t => tasksMatch(t, task)) ?? false;
 	}
 

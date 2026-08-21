@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -97,6 +98,7 @@ export class AgentHostTerminalContribution extends Disposable implements IWorkbe
 				key: AgentHostConfigKey.GithubEnterpriseUri,
 				computeValue: () => {
 					const provider = this._defaultAccountService.getDefaultAccountAuthenticationProvider();
+					consoleObservableLogger.debug(`constructor(_agentHostService=${_agentHostService},_agentHostTerminalService=${_agentHostTerminalService},_configurationService=${_configurationService},_terminalProfileService=${_terminalProfileService},_terminalProfileResolverService=${_terminalProfileResolverService},_defaultAccountService=${_defaultAccountService},_agentHostEnablementService=${_agentHostEnablementService},environmentService=${environmentService}): provider → ${provider}`);
 					// `resolveGitHubUrl('')` yields the GitHub Enterprise base (e.g.
 					// `https://acme.ghe.com/`) when signed in via a GHE provider.
 					return provider.enterprise ? this._defaultAccountService.resolveGitHubUrl('').replace(/\/+$/, '') : '';
@@ -113,14 +115,17 @@ export class AgentHostTerminalContribution extends Disposable implements IWorkbe
 
 	private _updateEnabled(enabled: boolean): void {
 		if (enabled) {
+			consoleObservableLogger.debug(`>>> Entering _updateEnabled(enabled=${enabled})`);
 			if (!this._conditionalListeners.value) {
 				const store = new DisposableStore();
+				consoleObservableLogger.debug(`_updateEnabled(enabled=${enabled}): store → ${store}`);
 				// The forwarder registers its own agent-host-start listener to re-push
 				// keys; this one keeps the terminal dropdown entry alive across restarts.
 				store.add(this._agentHostService.onAgentHostStart(() => this._registerLocalEntry()));
 				this._conditionalListeners.value = store;
 				this._registerLocalEntry();
 				this._forwarder.start();
+			consoleObservableLogger.debug(`<<< Exiting _updateEnabled(enabled=${enabled})`);
 			}
 		} else {
 			this._conditionalListeners.value = undefined;
@@ -131,11 +136,13 @@ export class AgentHostTerminalContribution extends Disposable implements IWorkbe
 
 	private _registerLocalEntry(): void {
 		if (!this._localEntry.value) {
+			consoleObservableLogger.debug('>>> Entering _registerLocalEntry()');
 			this._localEntry.value = this._agentHostTerminalService.registerEntry({
 				name: localize('agentHostTerminal.local', "Local"),
 				address: '__local__',
 				getConnection: () => this._agentHostService,
 			});
+				consoleObservableLogger.debug('<<< Exiting _registerLocalEntry()');
 		}
 	}
 
@@ -145,6 +152,7 @@ export class AgentHostTerminalContribution extends Disposable implements IWorkbe
 	 * binary. Returns `undefined` when no usable path can be resolved.
 	 */
 	private async _resolveDefaultShell(): Promise<string | undefined> {
+		consoleObservableLogger.debug('>>> Entering _resolveDefaultShell()');
 		let profile;
 		try {
 			profile = await this._terminalProfileResolverService.getDefaultProfile({
@@ -153,8 +161,10 @@ export class AgentHostTerminalContribution extends Disposable implements IWorkbe
 				allowAgentHostShell: true,
 			});
 		} catch {
+			consoleObservableLogger.error('Exception in _resolveDefaultShell()');
 			return undefined;
 		}
+		consoleObservableLogger.debug('<<< Exiting _resolveDefaultShell()');
 		return profile.path || undefined;
 	}
 }

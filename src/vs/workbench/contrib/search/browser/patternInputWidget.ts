@@ -13,6 +13,7 @@ import { Codicon } from '../../../../base/common/codicons.js';
 import { Emitter, Event as CommonEvent } from '../../../../base/common/event.js';
 import { KeyCode } from '../../../../base/common/keyCodes.js';
 import * as nls from '../../../../nls.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { ContextScopedHistoryInputBox } from '../../../../platform/history/browser/contextScopedHistoryWidget.js';
 import { showHistoryKeybindingHint } from '../../../../platform/history/browser/historyWidgetKeybindingHint.js';
 import { IConfigurationService } from '../../../../platform/configuration/common/configuration.js';
@@ -67,17 +68,23 @@ export class PatternInputWidget extends Widget {
 	}
 
 	override dispose(): void {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		super.dispose();
 		this.inputFocusTracker?.dispose();
+		consoleObservableLogger.debug('<<< Exiting dispose()');
 	}
 
 	setWidth(newWidth: number): void {
+		consoleObservableLogger.debug(`>>> Entering setWidth(newWidth=${newWidth})`);
 		this.width = newWidth;
 		this.contextViewProvider.layout();
 		this.setInputWidth();
+		consoleObservableLogger.debug(`<<< Exiting setWidth(newWidth=${newWidth})`);
 	}
 
 	getValue(): string {
+		consoleObservableLogger.debug('>>> Entering getValue()');
+		consoleObservableLogger.debug('<<< Exiting getValue()');
 		return this.inputBox.value;
 	}
 
@@ -89,54 +96,79 @@ export class PatternInputWidget extends Widget {
 
 
 	select(): void {
+		consoleObservableLogger.debug('>>> Entering select()');
 		this.inputBox.select();
+		consoleObservableLogger.debug('<<< Exiting select()');
 	}
 
 	focus(): void {
+		consoleObservableLogger.debug('>>> Entering focus()');
 		this.inputBox.focus();
+		consoleObservableLogger.debug('<<< Exiting focus()');
 	}
 
 	inputHasFocus(): boolean {
+		consoleObservableLogger.debug('>>> Entering inputHasFocus()');
+		consoleObservableLogger.debug('<<< Exiting inputHasFocus()');
 		return this.inputBox.hasFocus();
 	}
 
 	private setInputWidth(): void {
+		consoleObservableLogger.debug('>>> Entering setInputWidth()');
 		this.inputBox.width = this.width - this.getSubcontrolsWidth() - 2; // 2 for input box border
+		consoleObservableLogger.debug('<<< Exiting setInputWidth()');
 	}
 
 	protected getSubcontrolsWidth(): number {
+		consoleObservableLogger.debug('>>> Entering getSubcontrolsWidth()');
+		consoleObservableLogger.debug('<<< Exiting getSubcontrolsWidth()');
 		return 0;
 	}
 
 	getHistory(): string[] {
+		consoleObservableLogger.debug('>>> Entering getHistory()');
+		consoleObservableLogger.debug('<<< Exiting getHistory()');
 		return this.inputBox.getHistory();
 	}
 
 	clearHistory(): void {
+		consoleObservableLogger.debug('>>> Entering clearHistory()');
 		this.inputBox.clearHistory();
+		consoleObservableLogger.debug('<<< Exiting clearHistory()');
 	}
 
 	prependHistory(history: string[]): void {
+		consoleObservableLogger.debug(`>>> Entering prependHistory(history=${history})`);
 		this.inputBox.prependHistory(history);
+		consoleObservableLogger.debug(`<<< Exiting prependHistory(history=${history})`);
 	}
 
 	clear(): void {
+		consoleObservableLogger.debug('>>> Entering clear()');
 		this.setValue('');
+		consoleObservableLogger.debug('<<< Exiting clear()');
 	}
 
 	onSearchSubmit(): void {
+		consoleObservableLogger.debug('>>> Entering onSearchSubmit()');
 		this.inputBox.addToHistory();
+		consoleObservableLogger.debug('<<< Exiting onSearchSubmit()');
 	}
 
 	showNextTerm() {
+		consoleObservableLogger.debug('>>> Entering showNextTerm()');
 		this.inputBox.showNextValue();
+		consoleObservableLogger.debug('<<< Exiting showNextTerm()');
 	}
 
 	showPreviousTerm() {
+		consoleObservableLogger.debug('>>> Entering showPreviousTerm()');
 		this.inputBox.showPreviousValue();
+		consoleObservableLogger.debug('<<< Exiting showPreviousTerm()');
 	}
 
 	private render(options: IOptions): void {
+		consoleObservableLogger.debug(`>>> Entering render(options=${options})`);
 		this.domNode = document.createElement('div');
 		this.domNode.classList.add('monaco-findInput');
 		const history = options.history || [];
@@ -164,12 +196,17 @@ export class PatternInputWidget extends Widget {
 
 		this.domNode.appendChild(controls);
 		this.setInputWidth();
+		consoleObservableLogger.debug(`<<< Exiting render(options=${options})`);
 	}
 
 	protected renderSubcontrols(_controlsDiv: HTMLDivElement): void {
+	consoleObservableLogger.debug(`>>> Entering renderSubcontrols(_controlsDiv=${_controlsDiv})`);
+	consoleObservableLogger.debug(`>>> Entering renderSubcontrols(controlsDiv=${controlsDiv})`);
+	consoleObservableLogger.debug(`<<< Exiting renderSubcontrols(controlsDiv=${controlsDiv})`);
 	}
 
 	private onInputKeyUp(keyboardEvent: IKeyboardEvent) {
+		consoleObservableLogger.debug(`>>> Entering onInputKeyUp(keyboardEvent=${keyboardEvent})`);
 		switch (keyboardEvent.keyCode) {
 			case KeyCode.Enter:
 				this.onSearchSubmit();
@@ -177,6 +214,7 @@ export class PatternInputWidget extends Widget {
 				return;
 			case KeyCode.Escape:
 				this._onCancel.fire();
+				consoleObservableLogger.debug(`<<< Exiting onInputKeyUp(keyboardEvent=${keyboardEvent})`);
 				return;
 		}
 	}
@@ -208,29 +246,39 @@ export class IncludePatternInputWidget extends PatternInputWidget {
 	}
 
 	onlySearchInOpenEditors(): boolean {
+		consoleObservableLogger.debug('>>> Entering onlySearchInOpenEditors()');
+		consoleObservableLogger.debug('<<< Exiting onlySearchInOpenEditors()');
 		return this.useSearchInEditorsBox.checked;
 	}
 
 	setOnlySearchInOpenEditors(value: boolean) {
+		consoleObservableLogger.debug(`>>> Entering setOnlySearchInOpenEditors(value=${value})`);
 		this.useSearchInEditorsBox.checked = value;
 		this._onChangeSearchInEditorsBoxEmitter.fire();
+		consoleObservableLogger.debug(`<<< Exiting setOnlySearchInOpenEditors(value=${value})`);
 	}
 
 	onlySearchInChangedFiles(): boolean {
+		consoleObservableLogger.debug('>>> Entering onlySearchInChangedFiles()');
+		consoleObservableLogger.debug('<<< Exiting onlySearchInChangedFiles()');
 		return this.useSearchInChangedFilesBox.checked;
 	}
 
 	setOnlySearchInChangedFiles(value: boolean) {
+		consoleObservableLogger.debug(`>>> Entering setOnlySearchInChangedFiles(value=${value})`);
 		this.useSearchInChangedFilesBox.checked = value;
 		this._onChangeSearchInChangedFilesBoxEmitter.fire();
+		consoleObservableLogger.debug(`<<< Exiting setOnlySearchInChangedFiles(value=${value})`);
 	}
 
 	setOnlySearchInChangedFilesEnabled(enabled: boolean) {
+		consoleObservableLogger.debug(`>>> Entering setOnlySearchInChangedFilesEnabled(enabled=${enabled})`);
 		if (enabled) {
 			this.useSearchInChangedFilesBox.enable();
 		} else {
 			this.useSearchInChangedFilesBox.checked = false;
 			this.useSearchInChangedFilesBox.disable();
+			consoleObservableLogger.debug(`<<< Exiting setOnlySearchInChangedFilesEnabled(enabled=${enabled})`);
 		}
 	}
 
@@ -247,6 +295,7 @@ export class IncludePatternInputWidget extends PatternInputWidget {
 		}));
 		this.useSearchInChangedFilesBox.disable();
 		this._register(this.useSearchInChangedFilesBox.onChange(viaKeyboard => {
+			consoleObservableLogger.debug(`>>> Entering renderSubcontrols(controlsDiv=${controlsDiv})`);
 			if (this.useSearchInChangedFilesBox.checked) {
 				this.useSearchInEditorsBox.checked = false;
 			}
@@ -275,6 +324,7 @@ export class IncludePatternInputWidget extends PatternInputWidget {
 		controlsDiv.appendChild(this.useSearchInChangedFilesBox.domNode);
 		controlsDiv.appendChild(this.useSearchInEditorsBox.domNode);
 		super.renderSubcontrols(controlsDiv);
+		consoleObservableLogger.debug(`<<< Exiting renderSubcontrols(controlsDiv=${controlsDiv})`);
 	}
 }
 
@@ -299,12 +349,16 @@ export class ExcludePatternInputWidget extends PatternInputWidget {
 	}
 
 	useExcludesAndIgnoreFiles(): boolean {
+		consoleObservableLogger.debug('>>> Entering useExcludesAndIgnoreFiles()');
+		consoleObservableLogger.debug('<<< Exiting useExcludesAndIgnoreFiles()');
 		return this.useExcludesAndIgnoreFilesBox.checked;
 	}
 
 	setUseExcludesAndIgnoreFiles(value: boolean) {
+		consoleObservableLogger.debug(`>>> Entering setUseExcludesAndIgnoreFiles(value=${value})`);
 		this.useExcludesAndIgnoreFilesBox.checked = value;
 		this._onChangeIgnoreBoxEmitter.fire();
+		consoleObservableLogger.debug(`<<< Exiting setUseExcludesAndIgnoreFiles(value=${value})`);
 	}
 
 	protected override getSubcontrolsWidth(): number {

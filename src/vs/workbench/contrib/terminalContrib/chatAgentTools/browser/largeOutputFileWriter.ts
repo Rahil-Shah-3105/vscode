@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -41,12 +42,15 @@ export class LargeOutputFileWriter extends Disposable {
 	 */
 	async processOutput(output: string): Promise<string> {
 		if (output.length <= MAX_OUTPUT_LENGTH) {
+			consoleObservableLogger.debug(`>>> Entering processOutput(output=${output})`);
+			consoleObservableLogger.debug(`<<< Exiting processOutput(output=${output})`);
 			return output;
 		}
 
 		const filePath = await this._writeToTempFile(output);
 		if (!filePath) {
 			// File write failed, fall back to truncation without file reference
+		consoleObservableLogger.debug(`processOutput(output=${output}): filePath → ${filePath}`);
 			return truncateLargeOutput(output);
 		}
 
@@ -56,25 +60,36 @@ export class LargeOutputFileWriter extends Disposable {
 	private async _writeToTempFile(output: string): Promise<string | undefined> {
 		try {
 			const fileName = `copilot-terminal-output-${generateUuid()}.txt`;
+			consoleObservableLogger.debug(`_writeToTempFile(output=${output}): fileName → ${fileName}`);
 			const dirUri = getTerminalOutputDirectory(this._environmentService.cacheHome);
+			consoleObservableLogger.debug(`_writeToTempFile(output=${output}): dirUri → ${dirUri}`);
 			const fileUri = URI.joinPath(dirUri, fileName);
+			consoleObservableLogger.debug(`_writeToTempFile(output=${output}): fileUri → ${fileUri}`);
 
 			// Pretty-print JSON in the file for readability (matches agent-runtime behavior)
 			const fileContent = this._prettyPrintIfJson(output);
+			consoleObservableLogger.debug(`_writeToTempFile(output=${output}): fileContent → ${fileContent}`);
 			await this._fileService.writeFile(fileUri, VSBuffer.fromString(fileContent));
 			this._tempFiles.add(fileUri);
 
 			this._logService.debug(`LargeOutputFileWriter: wrote ${Math.ceil(output.length / 1024)}KB to ${fileUri.fsPath}`);
 			return fileUri.fsPath;
 		} catch (e) {
+			consoleObservableLogger.debug(`>>> Entering _writeToTempFile(output=${output})`);
 			this._logService.debug(`LargeOutputFileWriter: failed to write temp file: ${e}`);
+			consoleObservableLogger.error(`Exception in _writeToTempFile(output=${output}): ${(e as Error).message}`, e);
+			consoleObservableLogger.debug(`<<< Exiting _writeToTempFile(output=${output})`);
 			return undefined;
 		}
 	}
 
 	private _prettyPrintIfJson(output: string): string {
 		const trimmed = output.trim();
+		consoleObservableLogger.debug(`_prettyPrintIfJson(output=${output}): trimmed → ${trimmed}`);
 		if (!trimmed.startsWith('{') && !trimmed.startsWith('[')) {
+			consoleObservableLogger.debug(`>>> Entering _prettyPrintIfJson(output=${output})`);
+			consoleObservableLogger.error(`Exception in _prettyPrintIfJson(output=${output}): (no error binding)`);
+			consoleObservableLogger.debug(`<<< Exiting _prettyPrintIfJson(output=${output})`);
 			return output;
 		}
 		try {
@@ -89,13 +104,17 @@ export class LargeOutputFileWriter extends Disposable {
 	 */
 	cleanup(): void {
 		for (const fileUri of this._tempFiles) {
+			consoleObservableLogger.debug('>>> Entering cleanup()');
+			consoleObservableLogger.error('Exception in cleanup()');
 			this._fileService.del(fileUri).catch(() => { /* ignore cleanup errors */ });
 		}
 		this._tempFiles.clear();
 	}
 
 	override dispose(): void {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		this.cleanup();
 		super.dispose();
+		consoleObservableLogger.debug('<<< Exiting dispose()');
 	}
 }

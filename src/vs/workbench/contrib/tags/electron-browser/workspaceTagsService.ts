@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -542,6 +543,8 @@ export class WorkspaceTagsService implements IWorkspaceTagsService {
 
 	async getTelemetryWorkspaceId(workspace: IWorkspace, state: WorkbenchState): Promise<string | undefined> {
 		function createHash(uri: URI): Promise<string> {
+			consoleObservableLogger.debug(`>>> Entering createHash(uri=${uri})`);
+			consoleObservableLogger.debug(`<<< Exiting createHash(uri=${uri})`);
 			return hashAsync(uri.scheme === Schemas.file ? uri.fsPath : uri.toString());
 		}
 
@@ -1494,6 +1497,7 @@ export class WorkspaceTagsService implements IWorkspaceTagsService {
 			function getFilePromises(filename: string, fileService: IFileService, textFileService: ITextFileService, contentHandler: (content: ITextFileContent) => void): Promise<void>[] {
 				return !nameSet.has(filename) ? [] : (folders as URI[]).map(workspaceUri => {
 					const uri = workspaceUri.with({ path: `${workspaceUri.path !== '/' ? workspaceUri.path : ''}/${filename}` });
+					consoleObservableLogger.debug(`getFilePromises(filename=${filename},fileService=${fileService},textFileService=${textFileService},contentHandler=${contentHandler}): uri → ${uri}`);
 					return fileService.exists(uri).then(exists => {
 						if (!exists) {
 							return undefined;
@@ -1508,6 +1512,8 @@ export class WorkspaceTagsService implements IWorkspaceTagsService {
 
 			function addPythonTags(packageName: string): void {
 				if (PyModulesToLookFor.indexOf(packageName) > -1) {
+					consoleObservableLogger.debug(`>>> Entering addPythonTags(packageName=${packageName})`);
+					consoleObservableLogger.debug(`<<< Exiting addPythonTags(packageName=${packageName})`);
 					tags['workspace.py.' + packageName] = true;
 				}
 

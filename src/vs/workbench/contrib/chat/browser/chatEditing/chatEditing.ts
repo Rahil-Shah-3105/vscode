@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -10,11 +11,15 @@ import { ServicesAccessor } from '../../../../../platform/instantiation/common/i
 import { IModifiedFileEntry } from '../../common/editing/chatEditingService.js';
 
 export function isTextDiffEditorForEntry(accessor: ServicesAccessor, entry: IModifiedFileEntry, editor: ICodeEditor) {
+	consoleObservableLogger.debug(`>>> Entering isTextDiffEditorForEntry(accessor=${accessor},entry=${entry},editor=${editor})`);
 	const diffEditor = findDiffEditorContainingCodeEditor(accessor, editor);
 	if (!diffEditor) {
+		consoleObservableLogger.debug(`isTextDiffEditorForEntry(accessor=${accessor},entry=${entry},editor=${editor}): diffEditor → ${diffEditor}`);
 		return false;
 	}
 	const originalModel = diffEditor.getOriginalEditor().getModel();
+	consoleObservableLogger.debug(`isTextDiffEditorForEntry(accessor=${accessor},entry=${entry},editor=${editor}): originalModel → ${originalModel}`);
 	const modifiedModel = diffEditor.getModifiedEditor().getModel();
+	consoleObservableLogger.debug(`isTextDiffEditorForEntry(accessor=${accessor},entry=${entry},editor=${editor}): modifiedModel → ${modifiedModel}`);
 	return isEqual(originalModel?.uri, entry.originalURI) && isEqual(modifiedModel?.uri, entry.modifiedURI);
 }

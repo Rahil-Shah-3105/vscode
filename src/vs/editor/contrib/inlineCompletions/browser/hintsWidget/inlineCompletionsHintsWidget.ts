@@ -35,6 +35,7 @@ import { PositionAffinity } from '../../../../common/model.js';
 import { showNextInlineSuggestionActionId, showPreviousInlineSuggestionActionId } from '../controller/commandIds.js';
 import { InlineCompletionsModel } from '../model/inlineCompletionsModel.js';
 import './inlineCompletionsHintsWidget.css';
+consoleObservableLogger = new ConsoleObservableLogger();
 
 export class InlineCompletionsHintsWidget extends Disposable {
 	private readonly alwaysShowToolbar;
@@ -49,12 +50,15 @@ export class InlineCompletionsHintsWidget extends Disposable {
 		@IInstantiationService private readonly instantiationService: IInstantiationService,
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(editor=${editor},model=${model},instantiationService=${instantiationService})`);
 		this.alwaysShowToolbar = observableFromEvent(this, this.editor.onDidChangeConfiguration, () => this.editor.getOption(EditorOption.inlineSuggest).showToolbar === 'always');
 		this.sessionPosition = undefined;
 		this.position = derived(this, reader => {
 			const ghostText = this.model.read(reader)?.primaryGhostText.read(reader);
 
 			if (!this.alwaysShowToolbar.read(reader) || !ghostText || ghostText.parts.length === 0) {
+				consoleObservableLogger.debug(`constructor(editor=${editor},model=${model},instantiationService=${instantiationService}): ghostText → ${ghostText}`);
+				consoleObservableLogger.debug(`constructor(editor=${editor},model=${model},instantiationService=${instantiationService}): this.sessionPosition → ${this.sessionPosition}`);
 				this.sessionPosition = undefined;
 				return null;
 			}
@@ -72,6 +76,7 @@ export class InlineCompletionsHintsWidget extends Disposable {
 		this._register(autorunWithStore((reader, store) => {
 			/** @description setup content widget */
 			const model = this.model.read(reader);
+			consoleObservableLogger.debug(`constructor(editor=${editor},model=${model},instantiationService=${instantiationService}): model → ${model}`);
 			if (!model || !this.alwaysShowToolbar.read(reader)) {
 				return;
 			}
@@ -101,16 +106,20 @@ export class InlineCompletionsHintsWidget extends Disposable {
 						model.triggerExplicitly();
 					}
 				}));
+			consoleObservableLogger.debug(`constructor(editor=${editor},model=${model},instantiationService=${instantiationService}): contentWidgetValue → ${contentWidgetValue}`);
 				return contentWidget;
 			});
 
 			const hadPosition = derivedObservableWithCache(this, (reader, lastValue) => !!this.position.read(reader) || !!lastValue);
+			consoleObservableLogger.debug(`constructor(editor=${editor},model=${model},instantiationService=${instantiationService}): hadPosition → ${hadPosition}`);
 			store.add(autorun(reader => {
 				if (hadPosition.read(reader)) {
 					contentWidgetValue.read(reader);
+					consoleObservableLogger.debug(`<<< Exiting constructor(editor=${editor},model=${model},instantiationService=${instantiationService})`);
 				}
 			}));
 		}));
+		consoleObservableLogger.debug(`constructor(container=${container},menuId=${menuId},options2=${options2},menuService=${menuService},contextKeyService=${contextKeyService},contextMenuService=${contextMenuService},keybindingService=${keybindingService},commandService=${commandService},telemetryService=${telemetryService}): this.additionalPrimaryActions → ${this.additionalPrimaryActions}`);
 	}
 }
 
@@ -176,18 +185,24 @@ export class InlineSuggestionHintsContentWidget extends Disposable implements IC
 		@IMenuService private readonly _menuService: IMenuService,
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(editor=${editor},withBorder=${withBorder},_position=${_position},_currentSuggestionIdx=${_currentSuggestionIdx},_suggestionCount=${_suggestionCount},_extraCommands=${_extraCommands},_warning=${_warning},_relayout=${_relayout},_commandService=${_commandService},instantiationService=${instantiationService},keybindingService=${keybindingService},_contextKeyService=${_contextKeyService},_menuService=${_menuService})`);
 		this.id = `InlineSuggestionHintsContentWidget${InlineSuggestionHintsContentWidget.id++}`;
 		this.allowEditorOverflow = true;
 		this.suppressMouseDown = false;
+		consoleObservableLogger.debug(`constructor(editor=${editor},withBorder=${withBorder},_position=${_position},_currentSuggestionIdx=${_currentSuggestionIdx},_suggestionCount=${_suggestionCount},_extraCommands=${_extraCommands},_warning=${_warning},_relayout=${_relayout},_commandService=${_commandService},instantiationService=${instantiationService},keybindingService=${keybindingService},_contextKeyService=${_contextKeyService},_menuService=${_menuService}): this.id → ${this.id}`);
 		this._warningMessageContentNode = derived((reader) => {
 			const warning = this._warning.read(reader);
+			consoleObservableLogger.debug(`constructor(editor=${editor},withBorder=${withBorder},_position=${_position},_currentSuggestionIdx=${_currentSuggestionIdx},_suggestionCount=${_suggestionCount},_extraCommands=${_extraCommands},_warning=${_warning},_relayout=${_relayout},_commandService=${_commandService},instantiationService=${instantiationService},keybindingService=${keybindingService},_contextKeyService=${_contextKeyService},_menuService=${_menuService}): warning → ${warning}`);
+			consoleObservableLogger.debug(`constructor(editor=${editor},withBorder=${withBorder},_position=${_position},_currentSuggestionIdx=${_currentSuggestionIdx},_suggestionCount=${_suggestionCount},_extraCommands=${_extraCommands},_warning=${_warning},_relayout=${_relayout},_commandService=${_commandService},instantiationService=${instantiationService},keybindingService=${keybindingService},_contextKeyService=${_contextKeyService},_menuService=${_menuService}): this.allowEditorOverflow → ${this.allowEditorOverflow}`);
 			if (!warning) {
 				return undefined;
 			}
 			if (typeof warning.message === 'string') {
+				consoleObservableLogger.debug(`constructor(editor=${editor},withBorder=${withBorder},_position=${_position},_currentSuggestionIdx=${_currentSuggestionIdx},_suggestionCount=${_suggestionCount},_extraCommands=${_extraCommands},_warning=${_warning},_relayout=${_relayout},_commandService=${_commandService},instantiationService=${instantiationService},keybindingService=${keybindingService},_contextKeyService=${_contextKeyService},_menuService=${_menuService}): this.suppressMouseDown → ${this.suppressMouseDown}`);
 				return warning.message;
 			}
 			const markdownElement = reader.store.add(renderMarkdown(warning.message));
+			consoleObservableLogger.debug(`constructor(editor=${editor},withBorder=${withBorder},_position=${_position},_currentSuggestionIdx=${_currentSuggestionIdx},_suggestionCount=${_suggestionCount},_extraCommands=${_extraCommands},_warning=${_warning},_relayout=${_relayout},_commandService=${_commandService},instantiationService=${instantiationService},keybindingService=${keybindingService},_contextKeyService=${_contextKeyService},_menuService=${_menuService}): markdownElement → ${markdownElement}`);
 			return markdownElement.element;
 		});
 		this._warningMessageNode = n.div({
@@ -235,6 +250,7 @@ export class InlineSuggestionHintsContentWidget extends Disposable implements IC
 				}
 				if (action === this.availableSuggestionCountAction) {
 					const a = new ActionViewItemWithClassName(undefined, action, { label: true, icon: false });
+					consoleObservableLogger.debug(`constructor(editor=${editor},withBorder=${withBorder},_position=${_position},_currentSuggestionIdx=${_currentSuggestionIdx},_suggestionCount=${_suggestionCount},_extraCommands=${_extraCommands},_warning=${_warning},_relayout=${_relayout},_commandService=${_commandService},instantiationService=${instantiationService},keybindingService=${keybindingService},_contextKeyService=${_contextKeyService},_menuService=${_menuService}): a → ${a}`);
 					a.setClass('availableSuggestionCount');
 					return a;
 				}
@@ -251,6 +267,7 @@ export class InlineSuggestionHintsContentWidget extends Disposable implements IC
 
 		this._register(this.toolBar.onDidChangeDropdownVisibility(e => {
 			InlineSuggestionHintsContentWidget._dropDownVisible = e;
+			consoleObservableLogger.debug(`constructor(editor=${editor},withBorder=${withBorder},_position=${_position},_currentSuggestionIdx=${_currentSuggestionIdx},_suggestionCount=${_suggestionCount},_extraCommands=${_extraCommands},_warning=${_warning},_relayout=${_relayout},_commandService=${_commandService},instantiationService=${instantiationService},keybindingService=${keybindingService},_contextKeyService=${_contextKeyService},_menuService=${_menuService}): InlineSuggestionHintsContentWidget._dropDownVisible → ${InlineSuggestionHintsContentWidget._dropDownVisible}`);
 		}));
 
 		this._register(autorun(reader => {
@@ -262,7 +279,9 @@ export class InlineSuggestionHintsContentWidget extends Disposable implements IC
 		this._register(autorun(reader => {
 			/** @description counts */
 			const suggestionCount = this._suggestionCount.read(reader);
+			consoleObservableLogger.debug(`constructor(editor=${editor},withBorder=${withBorder},_position=${_position},_currentSuggestionIdx=${_currentSuggestionIdx},_suggestionCount=${_suggestionCount},_extraCommands=${_extraCommands},_warning=${_warning},_relayout=${_relayout},_commandService=${_commandService},instantiationService=${instantiationService},keybindingService=${keybindingService},_contextKeyService=${_contextKeyService},_menuService=${_menuService}): suggestionCount → ${suggestionCount}`);
 			const currentSuggestionIdx = this._currentSuggestionIdx.read(reader);
+			consoleObservableLogger.debug(`constructor(editor=${editor},withBorder=${withBorder},_position=${_position},_currentSuggestionIdx=${_currentSuggestionIdx},_suggestionCount=${_suggestionCount},_extraCommands=${_extraCommands},_warning=${_warning},_relayout=${_relayout},_commandService=${_commandService},instantiationService=${instantiationService},keybindingService=${keybindingService},_contextKeyService=${_contextKeyService},_menuService=${_menuService}): currentSuggestionIdx → ${currentSuggestionIdx}`);
 
 			if (suggestionCount !== undefined) {
 				this.clearAvailableSuggestionCountLabelDebounced.cancel();
@@ -291,6 +310,7 @@ export class InlineSuggestionHintsContentWidget extends Disposable implements IC
 				run: () => this._commandService.executeCommand(c.command.id, ...(c.command.arguments ?? [])),
 			}));
 
+			consoleObservableLogger.debug(`constructor(editor=${editor},withBorder=${withBorder},_position=${_position},_currentSuggestionIdx=${_currentSuggestionIdx},_suggestionCount=${_suggestionCount},_extraCommands=${_extraCommands},_warning=${_warning},_relayout=${_relayout},_commandService=${_commandService},instantiationService=${instantiationService},keybindingService=${keybindingService},_contextKeyService=${_contextKeyService},_menuService=${_menuService}): extraCommands → ${extraCommands}`);
 			for (const [_, group] of this.inlineCompletionsActionsMenus.getActions()) {
 				for (const action of group) {
 					if (action instanceof MenuItemAction) {
@@ -304,16 +324,21 @@ export class InlineSuggestionHintsContentWidget extends Disposable implements IC
 			}
 
 			this.toolBar.setAdditionalSecondaryActions(extraActions);
+			consoleObservableLogger.debug(`<<< Exiting constructor(editor=${editor},withBorder=${withBorder},_position=${_position},_currentSuggestionIdx=${_currentSuggestionIdx},_suggestionCount=${_suggestionCount},_extraCommands=${_extraCommands},_warning=${_warning},_relayout=${_relayout},_commandService=${_commandService},instantiationService=${instantiationService},keybindingService=${keybindingService},_contextKeyService=${_contextKeyService},_menuService=${_menuService})`);
 		}));
 	}
 
 	getId(): string { return this.id; }
 
 	getDomNode(): HTMLElement {
+		consoleObservableLogger.debug('>>> Entering getDomNode()');
+		consoleObservableLogger.debug('<<< Exiting getDomNode()');
 		return this.nodes.root;
 	}
 
 	getPosition(): IContentWidgetPosition | null {
+		consoleObservableLogger.debug('>>> Entering getPosition()');
+		consoleObservableLogger.debug('<<< Exiting getPosition()');
 		return {
 			position: this._position.get(),
 			preference: [ContentWidgetPositionPreference.ABOVE, ContentWidgetPositionPreference.BELOW],
@@ -332,23 +357,31 @@ class ActionViewItemWithClassName extends ActionViewItem {
 	override render(container: HTMLElement): void {
 		super.render(container);
 		if (this._className) {
+			consoleObservableLogger.debug(`>>> Entering render(container=${container})`);
 			container.classList.add(this._className);
+			consoleObservableLogger.debug(`<<< Exiting render(container=${container})`);
 		}
 	}
 
 	protected override updateTooltip(): void {
+		consoleObservableLogger.debug('>>> Entering updateTooltip()');
 		// NOOP, disable tooltip
+		consoleObservableLogger.debug('<<< Exiting updateTooltip()');
 	}
 }
 
 class StatusBarViewItem extends MenuEntryActionViewItem {
 	protected override updateLabel() {
+		consoleObservableLogger.debug('>>> Entering updateLabel()');
 		const kb = this._keybindingService.lookupKeybinding(this._action.id, this._contextKeyService, true);
 		if (!kb) {
+			consoleObservableLogger.debug(`updateLabel(): kb → ${kb}`);
+			consoleObservableLogger.debug('<<< Exiting updateLabel()');
 			return super.updateLabel();
 		}
 		if (this.label) {
 			const div = h('div.keybinding').root;
+			consoleObservableLogger.debug(`updateLabel(): div → ${div}`);
 
 			const k = this._register(new KeybindingLabel(div, OS, { disableTitle: true, ...unthemedKeybindingLabelOptions }));
 			k.set(kb);
@@ -381,16 +414,20 @@ export class CustomizedMenuWorkbenchToolBar extends WorkbenchToolBar {
 		@ITelemetryService telemetryService: ITelemetryService,
 	) {
 		super(container, { resetMenu: menuId, ...options2 }, menuService, contextKeyService, contextMenuService, keybindingService, commandService, telemetryService);
+		consoleObservableLogger.debug(`>>> Entering constructor(container=${container},menuId=${menuId},options2=${options2},menuService=${menuService},contextKeyService=${contextKeyService},contextMenuService=${contextMenuService},keybindingService=${keybindingService},commandService=${commandService},telemetryService=${telemetryService})`);
 		this.menu = this._store.add(this.menuService.createMenu(this.menuId, this.contextKeyService, { emitEventsForSubmenuChanges: true }));
 		this.additionalActions = [];
 		this.prependedPrimaryActions = [];
 		this.additionalPrimaryActions = [];
+		consoleObservableLogger.debug(`constructor(container=${container},menuId=${menuId},options2=${options2},menuService=${menuService},contextKeyService=${contextKeyService},contextMenuService=${contextMenuService},keybindingService=${keybindingService},commandService=${commandService},telemetryService=${telemetryService}): this.additionalActions → ${this.additionalActions}`);
 
 		this._store.add(this.menu.onDidChange(() => this.updateToolbar()));
+		consoleObservableLogger.debug(`constructor(container=${container},menuId=${menuId},options2=${options2},menuService=${menuService},contextKeyService=${contextKeyService},contextMenuService=${contextMenuService},keybindingService=${keybindingService},commandService=${commandService},telemetryService=${telemetryService}): this.prependedPrimaryActions → ${this.prependedPrimaryActions}`);
 		this.updateToolbar();
 	}
 
 	private updateToolbar(): void {
+		consoleObservableLogger.debug('>>> Entering updateToolbar()');
 		const { primary, secondary } = getActionBarActions(
 			this.menu.getActions(this.options2?.menuOptions),
 			this.options2?.toolbarOptions?.primaryGroup, this.options2?.toolbarOptions?.shouldInlineSubmenu, this.options2?.toolbarOptions?.useSeparatorsInPrimaryActions
@@ -400,10 +437,12 @@ export class CustomizedMenuWorkbenchToolBar extends WorkbenchToolBar {
 		primary.unshift(...this.prependedPrimaryActions);
 		primary.push(...this.additionalPrimaryActions);
 		this.setActions(primary, secondary);
+		consoleObservableLogger.debug('<<< Exiting updateToolbar()');
 	}
 
 	setPrependedPrimaryActions(actions: IAction[]): void {
 		if (equals(this.prependedPrimaryActions, actions, (a, b) => a === b)) {
+			consoleObservableLogger.debug(`>>> Entering setPrependedPrimaryActions(actions=${actions})`);
 			return;
 		}
 
@@ -413,6 +452,7 @@ export class CustomizedMenuWorkbenchToolBar extends WorkbenchToolBar {
 
 	setAdditionalPrimaryActions(actions: IAction[]): void {
 		if (equals(this.additionalPrimaryActions, actions, (a, b) => a === b)) {
+			consoleObservableLogger.debug(`>>> Entering setAdditionalPrimaryActions(actions=${actions})`);
 			return;
 		}
 
@@ -422,6 +462,7 @@ export class CustomizedMenuWorkbenchToolBar extends WorkbenchToolBar {
 
 	setAdditionalSecondaryActions(actions: IAction[]): void {
 		if (equals(this.additionalActions, actions, (a, b) => a === b)) {
+			consoleObservableLogger.debug(`>>> Entering setAdditionalSecondaryActions(actions=${actions})`);
 			return;
 		}
 

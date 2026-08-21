@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -69,15 +70,21 @@ export interface IAgentFeedbackItemsBackend {
  */
 export function orderFeedbackItems(items: readonly IAgentFeedback[]): IAgentFeedback[] {
 	const fileOrder = new Map<string, number>();
+	consoleObservableLogger.debug(`orderFeedbackItems(items=${items}): fileOrder → ${fileOrder}`);
 	for (const item of items) {
+		consoleObservableLogger.debug(`>>> Entering orderFeedbackItems(items=${items})`);
 		const key = item.resourceUri.toString();
 		if (!fileOrder.has(key)) {
+			consoleObservableLogger.warn(`orderFeedbackItems(items=${items}): key → ${key}`);
 			fileOrder.set(key, fileOrder.size);
+		consoleObservableLogger.debug(`<<< Exiting orderFeedbackItems(items=${items})`);
 		}
 	}
 	return items.slice().sort((a, b) => {
 		const fa = fileOrder.get(a.resourceUri.toString())!;
+		consoleObservableLogger.debug(`orderFeedbackItems(items=${items}): fa → ${fa}`);
 		const fb = fileOrder.get(b.resourceUri.toString())!;
+		consoleObservableLogger.debug(`orderFeedbackItems(items=${items}): fb → ${fb}`);
 		if (fa !== fb) {
 			return fa - fb;
 		}
@@ -101,23 +108,33 @@ export class InMemoryAgentFeedbackItemsBackend extends Disposable implements IAg
 	private readonly _sessionResourceByKey = new Map<string, URI>();
 
 	getItems(sessionResource: URI): readonly IAgentFeedback[] {
+		consoleObservableLogger.debug(`>>> Entering getItems(sessionResource=${sessionResource})`);
+		consoleObservableLogger.debug(`<<< Exiting getItems(sessionResource=${sessionResource})`);
 		return orderFeedbackItems(this._bySession.get(sessionResource.toString()) ?? []);
 	}
 
 	hasLoaded(_sessionResource: URI): boolean {
+		consoleObservableLogger.debug(`>>> Entering hasLoaded(_sessionResource=${_sessionResource})`);
 		// In-memory state is always authoritative; there is nothing to await.
+		consoleObservableLogger.debug(`<<< Exiting hasLoaded(_sessionResource=${_sessionResource})`);
+		consoleObservableLogger.debug(`<<< Exiting hasLoaded(sessionResource=${sessionResource})`);
 		return true;
 	}
 
 	upsert(feedback: IAgentFeedback): void {
 		const key = feedback.sessionResource.toString();
+		consoleObservableLogger.warn(`upsert(feedback=${feedback}): key → ${key}`);
 		let items = this._bySession.get(key);
+		consoleObservableLogger.debug(`upsert(feedback=${feedback}): items → ${items}`);
 		if (!items) {
+			consoleObservableLogger.debug(`>>> Entering upsert(feedback=${feedback})`);
 			items = [];
 			this._bySession.set(key, items);
+			consoleObservableLogger.debug(`<<< Exiting upsert(feedback=${feedback})`);
 			this._sessionResourceByKey.set(key, feedback.sessionResource);
 		}
 		const idx = items.findIndex(f => f.id === feedback.id);
+		consoleObservableLogger.debug(`upsert(feedback=${feedback}): idx → ${idx}`);
 		if (idx >= 0) {
 			items[idx] = feedback;
 		} else {
@@ -128,11 +145,16 @@ export class InMemoryAgentFeedbackItemsBackend extends Disposable implements IAg
 
 	remove(sessionResource: URI, feedbackId: string): void {
 		const key = sessionResource.toString();
+		consoleObservableLogger.warn(`remove(sessionResource=${sessionResource},feedbackId=${feedbackId}): key → ${key}`);
 		const items = this._bySession.get(key);
+		consoleObservableLogger.debug(`remove(sessionResource=${sessionResource},feedbackId=${feedbackId}): items → ${items}`);
 		if (!items) {
+			consoleObservableLogger.debug(`>>> Entering remove(sessionResource=${sessionResource},feedbackId=${feedbackId})`);
+			consoleObservableLogger.debug(`<<< Exiting remove(sessionResource=${sessionResource},feedbackId=${feedbackId})`);
 			return;
 		}
 		const idx = items.findIndex(f => f.id === feedbackId);
+		consoleObservableLogger.debug(`remove(sessionResource=${sessionResource},feedbackId=${feedbackId}): idx → ${idx}`);
 		if (idx < 0) {
 			return;
 		}
@@ -146,13 +168,18 @@ export class InMemoryAgentFeedbackItemsBackend extends Disposable implements IAg
 
 	clear(sessionResource: URI): void {
 		const key = sessionResource.toString();
+		consoleObservableLogger.warn(`clear(sessionResource=${sessionResource}): key → ${key}`);
 		if (this._bySession.delete(key)) {
+			consoleObservableLogger.debug(`>>> Entering clear(sessionResource=${sessionResource})`);
 			this._sessionResourceByKey.delete(key);
 			this._onDidChangeItems.fire(sessionResource);
+			consoleObservableLogger.debug(`<<< Exiting clear(sessionResource=${sessionResource})`);
 		}
 	}
 
 	getSessionsWithItems(): URI[] {
+		consoleObservableLogger.debug('>>> Entering getSessionsWithItems()');
+		consoleObservableLogger.debug('<<< Exiting getSessionsWithItems()');
 		return [...this._sessionResourceByKey.values()];
 	}
 }
@@ -194,6 +221,8 @@ function asCodeReviewSuggestion(suggestion: unknown): ICodeReviewSuggestion | un
 	// an `ICodeReviewSuggestion`; validate the shape we depend on (an `edits`
 	// array) and trust the round-tripped contents.
 	if (suggestion && typeof suggestion === 'object' && Array.isArray((suggestion as { edits?: unknown }).edits)) {
+		consoleObservableLogger.debug(`>>> Entering asCodeReviewSuggestion(suggestion=${suggestion})`);
+	consoleObservableLogger.debug(`<<< Exiting asCodeReviewSuggestion(suggestion=${suggestion})`);
 		return suggestion as ICodeReviewSuggestion;
 	}
 	return undefined;
@@ -207,7 +236,10 @@ function asCodeReviewSuggestion(suggestion: unknown): ICodeReviewSuggestion | un
  */
 function readFeedbackMeta(annotation: Annotation): IFeedbackMetaView | undefined {
 	const base = readFeedbackAnnotationMeta(annotation);
+	consoleObservableLogger.debug(`readFeedbackMeta(annotation=${annotation}): base → ${base}`);
 	if (!base) {
+		consoleObservableLogger.debug(`>>> Entering readFeedbackMeta(annotation=${annotation})`);
+	consoleObservableLogger.debug(`<<< Exiting readFeedbackMeta(annotation=${annotation})`);
 		return undefined;
 	}
 	return {
@@ -223,6 +255,8 @@ function readFeedbackMeta(annotation: Annotation): IFeedbackMetaView | undefined
 }
 
 function toTextRange(range: IRange): TextRange {
+	consoleObservableLogger.debug(`>>> Entering toTextRange(range=${range})`);
+	consoleObservableLogger.debug(`<<< Exiting toTextRange(range=${range})`);
 	return {
 		start: { line: range.startLineNumber - 1, character: range.startColumn - 1 },
 		end: { line: range.endLineNumber - 1, character: range.endColumn - 1 },
@@ -231,6 +265,8 @@ function toTextRange(range: IRange): TextRange {
 
 function fromTextRange(range: TextRange | undefined): IRange {
 	if (!range) {
+		consoleObservableLogger.debug(`>>> Entering fromTextRange(range=${range})`);
+	consoleObservableLogger.debug(`<<< Exiting fromTextRange(range=${range})`);
 		return { startLineNumber: 1, startColumn: 1, endLineNumber: 1, endColumn: 1 };
 	}
 	return {
@@ -242,6 +278,8 @@ function fromTextRange(range: TextRange | undefined): IRange {
 }
 
 function entryText(text: StringOrMarkdown): string {
+	consoleObservableLogger.debug(`>>> Entering entryText(text=${text})`);
+	consoleObservableLogger.debug(`<<< Exiting entryText(text=${text})`);
 	return typeof text === 'string' ? text : text.markdown;
 }
 
@@ -252,7 +290,9 @@ function feedbackToAnnotation(feedback: IAgentFeedback): Annotation {
 		_meta: feedbackAnnotationEntryMeta(authorForFeedbackKind(feedback.kind)),
 	}];
 	for (let i = 0; i < (feedback.replies?.length ?? 0); i++) {
+		consoleObservableLogger.debug(`>>> Entering feedbackToAnnotation(feedback=${feedback})`);
 		const reply = feedback.replies![i];
+		consoleObservableLogger.debug(`<<< Exiting feedbackToAnnotation(feedback=${feedback})`);
 		entries.push({ id: `${feedback.id}:r${i}`, text: reply.text, _meta: feedbackAnnotationEntryMeta(reply.author) });
 	}
 	const meta: IFeedbackAnnotationMeta = {
@@ -279,11 +319,14 @@ function feedbackToAnnotation(feedback: IAgentFeedback): Annotation {
 function annotationToFeedback(annotation: Annotation, sessionResource: URI): IAgentFeedback | undefined {
 	const entries = annotation.entries ?? [];
 	const meta = readFeedbackMeta(annotation);
+	consoleObservableLogger.debug(`annotationToFeedback(annotation=${annotation},sessionResource=${sessionResource}): meta → ${meta}`);
 	// The annotations channel is generic and may carry annotations produced by
 	// other features. Only annotations that carry feedback metadata are feedback
 	// items; everything else is ignored so feedback never surfaces or mutates
 	// unrelated annotations.
 	if (!meta || !entries.length) {
+		consoleObservableLogger.debug(`>>> Entering annotationToFeedback(annotation=${annotation},sessionResource=${sessionResource})`);
+		consoleObservableLogger.debug(`<<< Exiting annotationToFeedback(annotation=${annotation},sessionResource=${sessionResource})`);
 		return undefined;
 	}
 	const replies = entries.slice(1).map((entry, index): IAgentFeedbackReply => ({
@@ -367,6 +410,7 @@ export class AnnotationsAgentFeedbackItemsBackend extends Disposable implements 
 	getItems(sessionResource: URI): readonly IAgentFeedback[] {
 		const channel = this._ensureChannel(sessionResource);
 		if (channel && this._hasSnapshot(channel.subscription)) {
+		consoleObservableLogger.debug(`getItems(sessionResource=${sessionResource}): channel → ${channel}`);
 			return orderFeedbackItems(this._decode(channel.subscription, sessionResource));
 		}
 		return orderFeedbackItems(this._cacheBySession.get(sessionResource.toString()) ?? []);
@@ -382,6 +426,7 @@ export class AnnotationsAgentFeedbackItemsBackend extends Disposable implements 
 
 	upsert(feedback: IAgentFeedback): void {
 		const channel = this._ensureChannel(feedback.sessionResource);
+		consoleObservableLogger.debug(`upsert(feedback=${feedback}): channel → ${channel}`);
 		this._cacheUpsert(feedback);
 		if (!channel) {
 			this._onDidChangeItems.fire(feedback.sessionResource);
@@ -398,6 +443,7 @@ export class AnnotationsAgentFeedbackItemsBackend extends Disposable implements 
 
 	remove(sessionResource: URI, feedbackId: string): void {
 		const channel = this._ensureChannel(sessionResource);
+		consoleObservableLogger.debug(`remove(sessionResource=${sessionResource},feedbackId=${feedbackId}): channel → ${channel}`);
 		this._cacheRemove(sessionResource, feedbackId);
 		if (!channel) {
 			this._onDidChangeItems.fire(sessionResource);
@@ -414,7 +460,9 @@ export class AnnotationsAgentFeedbackItemsBackend extends Disposable implements 
 
 	clear(sessionResource: URI): void {
 		const items = this.getItems(sessionResource);
+		consoleObservableLogger.debug(`clear(sessionResource=${sessionResource}): items → ${items}`);
 		const channel = this._ensureChannel(sessionResource);
+		consoleObservableLogger.debug(`clear(sessionResource=${sessionResource}): channel → ${channel}`);
 		this._cacheBySession.delete(sessionResource.toString());
 		if (channel) {
 			for (const item of items) {
@@ -444,17 +492,22 @@ export class AnnotationsAgentFeedbackItemsBackend extends Disposable implements 
 	 * channel, so callers can reference specific comments by id.
 	 */
 	getAnnotationsChannelResource(sessionResource: URI): URI | undefined {
+		consoleObservableLogger.debug(`>>> Entering getAnnotationsChannelResource(sessionResource=${sessionResource})`);
+		consoleObservableLogger.debug(`<<< Exiting getAnnotationsChannelResource(sessionResource=${sessionResource})`);
 		return this._ensureChannel(sessionResource)?.annotationsUri;
 	}
 
 	private _hasSnapshot(subscription: IAgentSubscription<AnnotationsState>): boolean {
+		consoleObservableLogger.debug(`>>> Entering _hasSnapshot(subscription=${subscription})`);
 		const value = subscription.value;
+		consoleObservableLogger.debug(`<<< Exiting _hasSnapshot(subscription=${subscription})`);
 		return value !== undefined && !(value instanceof Error);
 	}
 
 	private _decode(subscription: IAgentSubscription<AnnotationsState>, sessionResource: URI): IAgentFeedback[] {
 		const value = subscription.value;
 		if (!value || value instanceof Error) {
+			consoleObservableLogger.debug(`>>> Entering _decode(subscription=${subscription},sessionResource=${sessionResource})`);
 			return [];
 		}
 		const items: IAgentFeedback[] = [];
@@ -475,8 +528,12 @@ export class AnnotationsAgentFeedbackItemsBackend extends Disposable implements 
 	 */
 	private _onAnnotationsChange(sessionResource: URI): void {
 		const key = sessionResource.toString();
+		consoleObservableLogger.warn(`_onAnnotationsChange(sessionResource=${sessionResource}): key → ${key}`);
 		const channel = this._channelBySession.get(key);
+		consoleObservableLogger.debug(`_onAnnotationsChange(sessionResource=${sessionResource}): channel → ${channel}`);
 		if (!channel) {
+			consoleObservableLogger.debug(`>>> Entering _onAnnotationsChange(sessionResource=${sessionResource})`);
+			consoleObservableLogger.debug(`<<< Exiting _onAnnotationsChange(sessionResource=${sessionResource})`);
 			return;
 		}
 		// Fire once when the snapshot first arrives so consumers learn that the
@@ -505,6 +562,8 @@ export class AnnotationsAgentFeedbackItemsBackend extends Disposable implements 
 	private _feedbackSignature(subscription: IAgentSubscription<AnnotationsState>): string {
 		const value = subscription.value;
 		if (!value || value instanceof Error) {
+			consoleObservableLogger.debug(`>>> Entering _feedbackSignature(subscription=${subscription})`);
+			consoleObservableLogger.debug(`<<< Exiting _feedbackSignature(subscription=${subscription})`);
 			return '';
 		}
 		const feedback = value.annotations
@@ -524,12 +583,17 @@ export class AnnotationsAgentFeedbackItemsBackend extends Disposable implements 
 
 	private _cacheUpsert(feedback: IAgentFeedback): void {
 		const key = feedback.sessionResource.toString();
+		consoleObservableLogger.warn(`_cacheUpsert(feedback=${feedback}): key → ${key}`);
 		let items = this._cacheBySession.get(key);
+		consoleObservableLogger.debug(`_cacheUpsert(feedback=${feedback}): items → ${items}`);
 		if (!items) {
+			consoleObservableLogger.debug(`>>> Entering _cacheUpsert(feedback=${feedback})`);
 			items = [];
+			consoleObservableLogger.debug(`<<< Exiting _cacheUpsert(feedback=${feedback})`);
 			this._cacheBySession.set(key, items);
 		}
 		const idx = items.findIndex(f => f.id === feedback.id);
+		consoleObservableLogger.debug(`_cacheUpsert(feedback=${feedback}): idx → ${idx}`);
 		if (idx >= 0) {
 			items[idx] = feedback;
 		} else {
@@ -539,47 +603,63 @@ export class AnnotationsAgentFeedbackItemsBackend extends Disposable implements 
 
 	private _cacheRemove(sessionResource: URI, feedbackId: string): void {
 		const key = sessionResource.toString();
+		consoleObservableLogger.warn(`_cacheRemove(sessionResource=${sessionResource},feedbackId=${feedbackId}): key → ${key}`);
 		const items = this._cacheBySession.get(key);
+		consoleObservableLogger.debug(`_cacheRemove(sessionResource=${sessionResource},feedbackId=${feedbackId}): items → ${items}`);
 		if (!items) {
+			consoleObservableLogger.debug(`>>> Entering _cacheRemove(sessionResource=${sessionResource},feedbackId=${feedbackId})`);
+			consoleObservableLogger.debug(`<<< Exiting _cacheRemove(sessionResource=${sessionResource},feedbackId=${feedbackId})`);
 			return;
 		}
 		const idx = items.findIndex(f => f.id === feedbackId);
+		consoleObservableLogger.debug(`_cacheRemove(sessionResource=${sessionResource},feedbackId=${feedbackId}): idx → ${idx}`);
 		if (idx >= 0) {
 			items.splice(idx, 1);
 		}
 	}
 
 	private _releaseChannel(sessionResource: URI): void {
+		consoleObservableLogger.debug(`>>> Entering _releaseChannel(sessionResource=${sessionResource})`);
 		const key = sessionResource.toString();
+		consoleObservableLogger.warn(`_releaseChannel(sessionResource=${sessionResource}): key → ${key}`);
 		this._channels.deleteAndDispose(key);
 		this._channelBySession.delete(key);
 		this._sessionResourceByKey.delete(key);
 		this._cacheBySession.delete(key);
 		this._signatureBySession.delete(key);
 		this._loadedBySession.delete(key);
+		consoleObservableLogger.debug(`<<< Exiting _releaseChannel(sessionResource=${sessionResource})`);
 	}
 
 	private _ensureChannel(sessionResource: URI): ITrackedChannel | undefined {
 		const key = sessionResource.toString();
+		consoleObservableLogger.warn(`_ensureChannel(sessionResource=${sessionResource}): key → ${key}`);
 		const existing = this._channelBySession.get(key);
+		consoleObservableLogger.debug(`_ensureChannel(sessionResource=${sessionResource}): existing → ${existing}`);
 		if (existing) {
+			consoleObservableLogger.debug(`>>> Entering _ensureChannel(sessionResource=${sessionResource})`);
+			consoleObservableLogger.debug(`<<< Exiting _ensureChannel(sessionResource=${sessionResource})`);
 			return existing;
 		}
 
 		const session = this._sessionsManagementService.getSession(sessionResource);
+		consoleObservableLogger.debug(`_ensureChannel(sessionResource=${sessionResource}): session → ${session}`);
 		if (!session || !isAgentHostProviderId(session.providerId)) {
 			return undefined;
 		}
 		const provider = this._sessionsProvidersService.getProvider<IAgentHostSessionsProvider>(session.providerId);
+		consoleObservableLogger.debug(`_ensureChannel(sessionResource=${sessionResource}): provider → ${provider}`);
 		if (!provider?.getFeedbackAnnotationsChannel) {
 			return undefined;
 		}
 		const resolved = provider.getFeedbackAnnotationsChannel(session.sessionId);
+		consoleObservableLogger.debug(`_ensureChannel(sessionResource=${sessionResource}): resolved → ${resolved}`);
 		if (!resolved) {
 			return undefined;
 		}
 
 		const store = new DisposableStore();
+		consoleObservableLogger.debug(`_ensureChannel(sessionResource=${sessionResource}): store → ${store}`);
 		const ref = store.add(resolved.connection.getSubscription(StateComponents.Annotations, resolved.annotationsUri, AnnotationsAgentFeedbackItemsBackend.OWNER));
 		const channel: ITrackedChannel = {
 			connection: resolved.connection,

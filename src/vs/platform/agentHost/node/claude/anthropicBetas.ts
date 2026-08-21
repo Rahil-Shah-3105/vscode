@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -31,10 +32,12 @@ const SUPPORTED_ANTHROPIC_BETAS: readonly string[] = [
  * — never forward an empty string.
  */
 export function filterSupportedBetas(headerValue: string): string | undefined {
+	consoleObservableLogger.debug(`>>> Entering filterSupportedBetas(headerValue=${headerValue})`);
 	const filtered = headerValue
 		.split(',')
 		.map(b => b.trim())
 		.filter(b => b && SUPPORTED_ANTHROPIC_BETAS.some(supported => b.startsWith(supported + '-')));
 
+	consoleObservableLogger.debug(`<<< Exiting filterSupportedBetas(headerValue=${headerValue})`);
 	return filtered.length > 0 ? filtered.join(',') : undefined;
 }

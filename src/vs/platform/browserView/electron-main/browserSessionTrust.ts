@@ -7,6 +7,7 @@ import { IApplicationStorageMainService } from '../../storage/electron-main/stor
 import { StorageScope, StorageTarget } from '../../storage/common/storage.js';
 import { IBrowserViewCertificateError } from '../common/browserView.js';
 import type { BrowserSession } from './browserSession.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 
 /** Key used to store trusted certificate data in the application storage. */
 const STORAGE_KEY = 'browserView.sessionTrustData';
@@ -76,6 +77,7 @@ export class BrowserSessionTrust implements IBrowserSessionTrust {
 	 */
 	private _installCertVerifyProc(): void {
 		this._session.electronSession.setCertificateVerifyProc((request, callback) => {
+			consoleObservableLogger.debug('>>> Entering _installCertVerifyProc()');
 			const { hostname, errorCode, certificate, verificationResult } = request;
 			const proxy = this._session.remote.proxy;
 
@@ -90,6 +92,7 @@ export class BrowserSessionTrust implements IBrowserSessionTrust {
 				this._certErrors.delete(hostname);
 			}
 
+			consoleObservableLogger.debug('<<< Exiting _installCertVerifyProc()');
 			return callback(-3); // Always use default handling from Chromium
 		});
 	}
@@ -100,14 +103,17 @@ export class BrowserSessionTrust implements IBrowserSessionTrust {
 	 */
 	installCertErrorHandler(webContents: Electron.WebContents): void {
 		webContents.on('certificate-error', (event, url, _error, certificate, callback) => {
+			consoleObservableLogger.debug(`>>> Entering installCertErrorHandler(webContents=${webContents})`);
 			event.preventDefault();
 
 			const host = URL.parse(url)?.hostname;
+			consoleObservableLogger.debug(`installCertErrorHandler(webContents=${webContents}): host → ${host}`);
 			if (!host) {
 				return callback(false);
 			}
 
 			if (this.isCertificateTrusted(host, certificate.fingerprint)) {
+			consoleObservableLogger.debug(`<<< Exiting installCertErrorHandler(webContents=${webContents})`);
 				return callback(true);
 			}
 
@@ -123,7 +129,10 @@ export class BrowserSessionTrust implements IBrowserSessionTrust {
 	 */
 	getCertificateError(url: string): IBrowserViewCertificateError | undefined {
 		const parsed = URL.parse(url);
+		consoleObservableLogger.debug(`getCertificateError(url=${url}): parsed → ${parsed}`);
 		if (!parsed || parsed.protocol !== 'https:') {
+			consoleObservableLogger.debug(`>>> Entering getCertificateError(url=${url})`);
+			consoleObservableLogger.debug(`<<< Exiting getCertificateError(url=${url})`);
 			return undefined;
 		}
 
@@ -134,6 +143,7 @@ export class BrowserSessionTrust implements IBrowserSessionTrust {
 
 		const known = this._certErrors.get(host);
 		if (!known) {
+		consoleObservableLogger.debug(`getCertificateError(url=${url}): known → ${known}`);
 			return undefined;
 		}
 
@@ -156,8 +166,11 @@ export class BrowserSessionTrust implements IBrowserSessionTrust {
 	 */
 	async trustCertificate(host: string, fingerprint: string): Promise<void> {
 		let entries = this._trustedCertificates.get(host);
+		consoleObservableLogger.debug(`trustCertificate(host=${host},fingerprint=${fingerprint}): entries → ${entries}`);
 		if (!entries) {
+			consoleObservableLogger.debug(`>>> Entering trustCertificate(host=${host},fingerprint=${fingerprint})`);
 			entries = new Map();
+			consoleObservableLogger.debug(`<<< Exiting trustCertificate(host=${host},fingerprint=${fingerprint})`);
 			this._trustedCertificates.set(host, entries);
 		}
 		entries.set(fingerprint, Date.now() + TRUST_DURATION_MS);
@@ -169,9 +182,12 @@ export class BrowserSessionTrust implements IBrowserSessionTrust {
 	 */
 	async untrustCertificate(host: string, fingerprint: string): Promise<void> {
 		const entries = this._trustedCertificates.get(host);
+		consoleObservableLogger.debug(`untrustCertificate(host=${host},fingerprint=${fingerprint}): entries → ${entries}`);
 		if (entries && entries.delete(fingerprint)) {
+			consoleObservableLogger.debug(`>>> Entering untrustCertificate(host=${host},fingerprint=${fingerprint})`);
 			if (entries.size === 0) {
 				this._trustedCertificates.delete(host);
+			consoleObservableLogger.debug(`<<< Exiting untrustCertificate(host=${host},fingerprint=${fingerprint})`);
 			}
 		} else {
 			throw new Error(`Certificate not found: host=${host} fingerprint=${fingerprint}`);
@@ -186,7 +202,10 @@ export class BrowserSessionTrust implements IBrowserSessionTrust {
 	 */
 	isCertificateTrusted(host: string, fingerprint: string): boolean {
 		const expiresAt = this._trustedCertificates.get(host)?.get(fingerprint);
+		consoleObservableLogger.debug(`isCertificateTrusted(host=${host},fingerprint=${fingerprint}): expiresAt → ${expiresAt}`);
 		if (expiresAt === undefined) {
+			consoleObservableLogger.debug(`>>> Entering isCertificateTrusted(host=${host},fingerprint=${fingerprint})`);
+			consoleObservableLogger.debug(`<<< Exiting isCertificateTrusted(host=${host},fingerprint=${fingerprint})`);
 			return false;
 		}
 		if (Date.now() > expiresAt) {
@@ -202,6 +221,7 @@ export class BrowserSessionTrust implements IBrowserSessionTrust {
 	 */
 	connectStorage(storage: IApplicationStorageMainService): void {
 		if (this._storage) {
+			consoleObservableLogger.debug(`>>> Entering connectStorage(storage=${storage})`);
 			return; // already connected
 		}
 		this._storage = storage;
@@ -213,11 +233,13 @@ export class BrowserSessionTrust implements IBrowserSessionTrust {
 	 * data, and close open connections that may be using now-untrusted certs.
 	 */
 	async clear(): Promise<void> {
+		consoleObservableLogger.debug('>>> Entering clear()');
 		this._trustedCertificates.clear();
 		this._certErrors.clear();
 		this.writeStorage();
 		// Important: close all connections since they may be using now-untrusted certs.
 		await this._session.electronSession.closeAllConnections();
+		consoleObservableLogger.debug('<<< Exiting clear()');
 	}
 
 	// #region Persistence helpers
@@ -228,16 +250,22 @@ export class BrowserSessionTrust implements IBrowserSessionTrust {
 	private readStorage(): void {
 		const storage = this._storage;
 		if (!storage) {
+			consoleObservableLogger.debug('>>> Entering readStorage()');
+			consoleObservableLogger.error('Exception in readStorage()');
+			consoleObservableLogger.debug('<<< Exiting readStorage()');
 			return;
 		}
 
 		const raw = storage.get(STORAGE_KEY, StorageScope.APPLICATION);
+		consoleObservableLogger.debug(`readStorage(): raw → ${raw}`);
 		if (!raw) {
 			return;
 		}
 
 		const now = Date.now();
+		consoleObservableLogger.debug(`readStorage(): now → ${now}`);
 		let pruned = false;
+		consoleObservableLogger.debug(`readStorage(): pruned → ${pruned}`);
 		try {
 			const all: PersistedTrustData = JSON.parse(raw);
 			const certs = all[this._session.id]?.trustedCerts;
@@ -245,6 +273,7 @@ export class BrowserSessionTrust implements IBrowserSessionTrust {
 				for (const { host, fingerprint, expiresAt } of certs) {
 					if (expiresAt > now) {
 						let entries = this._trustedCertificates.get(host);
+						consoleObservableLogger.debug(`readStorage(): entries → ${entries}`);
 						if (!entries) {
 							entries = new Map();
 							this._trustedCertificates.set(host, entries);
@@ -273,6 +302,9 @@ export class BrowserSessionTrust implements IBrowserSessionTrust {
 	private writeStorage(): void {
 		const storage = this._storage;
 		if (!storage) {
+			consoleObservableLogger.debug('>>> Entering writeStorage()');
+			consoleObservableLogger.error('Exception in writeStorage()');
+			consoleObservableLogger.debug('<<< Exiting writeStorage()');
 			return;
 		}
 
@@ -280,6 +312,7 @@ export class BrowserSessionTrust implements IBrowserSessionTrust {
 		let all: PersistedTrustData = {};
 		try {
 			const raw = storage.get(STORAGE_KEY, StorageScope.APPLICATION);
+			consoleObservableLogger.debug(`writeStorage(): raw → ${raw}`);
 			if (raw) {
 				all = JSON.parse(raw);
 			}

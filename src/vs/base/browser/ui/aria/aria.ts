@@ -5,6 +5,7 @@
 
 import * as dom from '../../dom.js';
 import './aria.css';
+consoleObservableLogger = new ConsoleObservableLogger();
 
 // Use a max length since we are inserting the whole msg in the DOM and that can cause browsers to freeze for long messages #94233
 const MAX_MESSAGE_LENGTH = 20000;
@@ -14,38 +15,52 @@ let alertContainer2: HTMLElement;
 let statusContainer: HTMLElement;
 let statusContainer2: HTMLElement;
 export function setARIAContainer(parent: HTMLElement) {
+	consoleObservableLogger.debug(`>>> Entering setARIAContainer(parent=${parent})`);
 	ariaContainer = document.createElement('div');
 	ariaContainer.className = 'monaco-aria-container';
 
 	const createAlertContainer = () => {
+		consoleObservableLogger.debug('>>> Entering createAlertContainer()');
 		const element = document.createElement('div');
+		consoleObservableLogger.debug(`setARIAContainer(parent=${parent}): ariaContainer.className → ${ariaContainer.className}`);
 		element.className = 'monaco-alert';
+		consoleObservableLogger.debug(`createAlertContainer(): element → ${element}`);
+		consoleObservableLogger.debug(`createAlertContainer(): element.className → ${element.className}`);
 		element.setAttribute('role', 'alert');
 		element.setAttribute('aria-atomic', 'true');
+		consoleObservableLogger.debug(`setARIAContainer(parent=${parent}): element.className → ${element.className}`);
 		ariaContainer.appendChild(element);
+		consoleObservableLogger.debug('<<< Exiting createAlertContainer()');
 		return element;
 	};
 	alertContainer = createAlertContainer();
 	alertContainer2 = createAlertContainer();
 
 	const createStatusContainer = () => {
+		consoleObservableLogger.debug('>>> Entering createStatusContainer()');
 		const element = document.createElement('div');
 		element.className = 'monaco-status';
+		consoleObservableLogger.debug(`createStatusContainer(): element → ${element}`);
+		consoleObservableLogger.debug(`createStatusContainer(): element.className → ${element.className}`);
 		element.setAttribute('aria-live', 'polite');
 		element.setAttribute('aria-atomic', 'true');
 		ariaContainer.appendChild(element);
+		consoleObservableLogger.debug('<<< Exiting createStatusContainer()');
 		return element;
 	};
 	statusContainer = createStatusContainer();
 	statusContainer2 = createStatusContainer();
 
 	parent.appendChild(ariaContainer);
+	consoleObservableLogger.debug(`<<< Exiting setARIAContainer(parent=${parent})`);
 }
 /**
  * Given the provided message, will make sure that it is read as alert to screen readers.
  */
 export function alert(msg: string): void {
 	if (!ariaContainer) {
+		consoleObservableLogger.debug(`>>> Entering alert(msg=${msg})`);
+		consoleObservableLogger.debug(`<<< Exiting alert(msg=${msg})`);
 		return;
 	}
 
@@ -64,6 +79,8 @@ export function alert(msg: string): void {
  */
 export function status(msg: string): void {
 	if (!ariaContainer) {
+		consoleObservableLogger.debug(`>>> Entering status(msg=${msg})`);
+		consoleObservableLogger.debug(`<<< Exiting status(msg=${msg})`);
 		return;
 	}
 
@@ -79,9 +96,13 @@ export function status(msg: string): void {
 function insertMessage(target: HTMLElement, msg: string): void {
 	dom.clearNode(target);
 	if (msg.length > MAX_MESSAGE_LENGTH) {
+		consoleObservableLogger.debug(`>>> Entering insertMessage(target=${target},msg=${msg})`);
+		consoleObservableLogger.debug(`<<< Exiting insertMessage(target=${target},msg=${msg})`);
 		msg = msg.substr(0, MAX_MESSAGE_LENGTH);
 	}
 	target.textContent = msg;
+	consoleObservableLogger.debug(`insertMessage(target=${target},msg=${msg}): msg → ${msg}`);
+	consoleObservableLogger.debug(`insertMessage(target=${target},msg=${msg}): target.textContent → ${target.textContent}`);
 
 	// See https://www.paciellogroup.com/blog/2012/06/html5-accessibility-chops-aria-rolealert-browser-support/
 	target.style.visibility = 'hidden';

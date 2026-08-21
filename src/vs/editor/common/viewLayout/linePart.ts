@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -27,10 +28,14 @@ export class LinePart {
 	) { }
 
 	public isWhitespace(): boolean {
+		consoleObservableLogger.debug('>>> Entering isWhitespace()');
+		consoleObservableLogger.debug('<<< Exiting isWhitespace()');
 		return (this.metadata & LinePartMetadata.IS_WHITESPACE_MASK ? true : false);
 	}
 
 	public isPseudoAfter(): boolean {
+		consoleObservableLogger.debug('>>> Entering isPseudoAfter()');
+		consoleObservableLogger.debug('<<< Exiting isPseudoAfter()');
 		return (this.metadata & LinePartMetadata.PSEUDO_AFTER_MASK ? true : false);
 	}
 }

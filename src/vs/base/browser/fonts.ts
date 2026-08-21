@@ -5,6 +5,7 @@
 
 import { mainWindow } from './window.js';
 import type { IJSONSchemaSnippet } from '../common/jsonSchema.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { isElectron, isMacintosh, isWindows } from '../common/platform.js';
 
 /**
@@ -22,20 +23,25 @@ interface FontData {
 }
 
 export const getFonts = async (): Promise<string[]> => {
+	consoleObservableLogger.debug('>>> Entering getFonts()');
 	try {
 		// @ts-ignore
 		const fonts = await mainWindow.queryLocalFonts() as FontData[];
+		consoleObservableLogger.debug(`getFonts(): fonts → ${fonts}`);
 		const fontsArray = [...fonts];
 		const families = fontsArray.map(font => font.family);
+		consoleObservableLogger.debug(`getFonts(): families → ${families}`);
 		return families;
 	} catch (error) {
 		console.error(`Failed to query fonts: ${error}`);
+		consoleObservableLogger.debug('<<< Exiting getFonts()');
 		return [];
 	}
 };
 
 
 export const getFontSnippets = async (): Promise<IJSONSchemaSnippet[]> => {
+	consoleObservableLogger.debug('>>> Entering getFontSnippets()');
 	if (!isElectron) {
 		return [];
 	}
@@ -45,5 +51,6 @@ export const getFontSnippets = async (): Promise<IJSONSchemaSnippet[]> => {
 			body: `${font}`
 		};
 	});
+	consoleObservableLogger.debug(`getFontSnippets(): fonts → ${fonts}`);
 	return snippets;
 };

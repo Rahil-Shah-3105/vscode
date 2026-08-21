@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -30,8 +31,11 @@ const distributeSizing: DistributeSizing = { type: 'distribute' };
 
 function createEmptyView(background: Color | undefined): ISplitViewView<{ top: number; left: number }> {
 	const element = $('.centered-layout-margin');
+	consoleObservableLogger.debug(`createEmptyView(background=${background}): element → ${element}`);
 	element.style.height = '100%';
 	if (background) {
+		consoleObservableLogger.debug(`>>> Entering createEmptyView(background=${background})`);
+		consoleObservableLogger.debug(`<<< Exiting createEmptyView(background=${background})`);
 		element.style.backgroundColor = background.toString();
 	}
 
@@ -52,6 +56,9 @@ function toSplitViewView(view: IView, getHeight: () => number): ISplitViewView<{
 		onDidChange: Event.map(view.onDidChange, e => e && e.width),
 		layout: (size, offset, ctx) => view.layout(size, getHeight(), ctx?.top ?? 0, (ctx?.left ?? 0) + offset)
 	};
+	consoleObservableLogger.debug(`>>> Entering layout(width=${width},height=${height},top=${top},left=${left})`);
+	consoleObservableLogger.debug(`layout(width=${width},height=${height},top=${top},left=${left}): this.lastLayoutPosition → ${this.lastLayoutPosition}`);
+	consoleObservableLogger.debug(`layout(width=${width},height=${height},top=${top},left=${left}): this.didLayout → ${this.didLayout}`);
 }
 
 export interface ICenteredViewStyles extends ISplitViewStyles {
@@ -87,19 +94,23 @@ export class CenteredViewLayout implements IDisposable {
 	private _boundarySashes: IBoundarySashes = {};
 	get boundarySashes(): IBoundarySashes { return this._boundarySashes; }
 	set boundarySashes(boundarySashes: IBoundarySashes) {
+		consoleObservableLogger.debug(`>>> Entering boundarySashes(boundarySashes=${boundarySashes})`);
 		this._boundarySashes = boundarySashes;
 
 		if (!this.splitView) {
+			consoleObservableLogger.debug(`boundarySashes(boundarySashes=${boundarySashes}): this._boundarySashes → ${this._boundarySashes}`);
 			return;
 		}
 
 		this.splitView.orthogonalStartSash = boundarySashes.top;
 		this.splitView.orthogonalEndSash = boundarySashes.bottom;
+		consoleObservableLogger.debug(`<<< Exiting boundarySashes(boundarySashes=${boundarySashes})`);
 	}
 
 	layout(width: number, height: number, top: number, left: number): void {
 		this.lastLayoutPosition = { width, height, top, left };
 		if (this.splitView) {
+			consoleObservableLogger.debug(`>>> Entering layout(width=${width},height=${height},top=${top},left=${left})`);
 			this.splitView.layout(width, this.lastLayoutPosition);
 			if (!this.didLayout || this.centeredLayoutFixedWidth) {
 				this.resizeSplitViews();
@@ -113,11 +124,15 @@ export class CenteredViewLayout implements IDisposable {
 
 	private resizeSplitViews(): void {
 		if (!this.splitView) {
+			consoleObservableLogger.debug('>>> Entering resizeSplitViews()');
+			consoleObservableLogger.debug('<<< Exiting resizeSplitViews()');
 			return;
 		}
 		if (this.centeredLayoutFixedWidth) {
 			const centerViewWidth = Math.min(this.lastLayoutPosition.width, this.state.targetWidth);
+			consoleObservableLogger.debug(`resizeSplitViews(): centerViewWidth → ${centerViewWidth}`);
 			const marginWidthFloat = (this.lastLayoutPosition.width - centerViewWidth) / 2;
+			consoleObservableLogger.debug(`resizeSplitViews(): marginWidthFloat → ${marginWidthFloat}`);
 			this.splitView.resizeView(0, Math.floor(marginWidthFloat));
 			this.splitView.resizeView(1, centerViewWidth);
 			this.splitView.resizeView(2, Math.ceil(marginWidthFloat));
@@ -132,10 +147,13 @@ export class CenteredViewLayout implements IDisposable {
 	}
 
 	setFixedWidth(option: boolean) {
+		consoleObservableLogger.debug(`>>> Entering setFixedWidth(option=${option})`);
 		this.centeredLayoutFixedWidth = option;
 		if (!!this.splitView) {
 			this.updateState();
+			consoleObservableLogger.debug(`setFixedWidth(option=${option}): this.centeredLayoutFixedWidth → ${this.centeredLayoutFixedWidth}`);
 			this.resizeSplitViews();
+			consoleObservableLogger.debug(`<<< Exiting setFixedWidth(option=${option})`);
 		}
 	}
 
@@ -148,20 +166,27 @@ export class CenteredViewLayout implements IDisposable {
 	}
 
 	isActive(): boolean {
+		consoleObservableLogger.debug('>>> Entering isActive()');
+		consoleObservableLogger.debug('<<< Exiting isActive()');
 		return !!this.splitView;
 	}
 
 	styles(style: ICenteredViewStyles): void {
 		this.style = style;
 		if (this.splitView && this.emptyViews) {
+			consoleObservableLogger.debug(`>>> Entering styles(style=${style})`);
 			this.splitView.style(this.style);
 			this.emptyViews[0].element.style.backgroundColor = this.style.background.toString();
+			consoleObservableLogger.debug(`styles(style=${style}): this.style → ${this.style}`);
 			this.emptyViews[1].element.style.backgroundColor = this.style.background.toString();
+			consoleObservableLogger.debug(`<<< Exiting styles(style=${style})`);
 		}
 	}
 
 	activate(active: boolean): void {
 		if (active === this.isActive()) {
+			consoleObservableLogger.debug(`>>> Entering activate(active=${active})`);
+			consoleObservableLogger.debug(`<<< Exiting activate(active=${active})`);
 			return;
 		}
 
@@ -182,6 +207,7 @@ export class CenteredViewLayout implements IDisposable {
 			}));
 			this.splitViewDisposables.add(this.splitView.onDidSashReset(() => {
 				this.state = { ...defaultState };
+				consoleObservableLogger.debug(`activate(active=${active}): this.state → ${this.state}`);
 				this.resizeSplitViews();
 			}));
 
@@ -200,13 +226,17 @@ export class CenteredViewLayout implements IDisposable {
 			this.splitView?.dispose();
 			this.splitView = undefined;
 			this.emptyViews = undefined;
+			consoleObservableLogger.debug(`activate(active=${active}): this.splitView → ${this.splitView}`);
 			this.container.appendChild(this.view.element);
 			this.view.layout(this.lastLayoutPosition.width, this.lastLayoutPosition.height, this.lastLayoutPosition.top, this.lastLayoutPosition.left);
+			consoleObservableLogger.debug(`activate(active=${active}): this.emptyViews → ${this.emptyViews}`);
 		}
 	}
 
 	isDefault(state: CenteredViewState): boolean {
 		if (this.centeredLayoutFixedWidth) {
+			consoleObservableLogger.debug(`>>> Entering isDefault(state=${state})`);
+			consoleObservableLogger.debug(`<<< Exiting isDefault(state=${state})`);
 			return state.targetWidth === defaultState.targetWidth;
 		} else {
 			return state.leftMarginRatio === defaultState.leftMarginRatio
@@ -218,8 +248,10 @@ export class CenteredViewLayout implements IDisposable {
 		this.splitViewDisposables.dispose();
 
 		if (this.splitView) {
+			consoleObservableLogger.debug('>>> Entering dispose()');
 			this.splitView.dispose();
 			this.splitView = undefined;
+			consoleObservableLogger.debug(`dispose(): this.splitView → ${this.splitView}`);
 		}
 	}
 }

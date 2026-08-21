@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -186,28 +187,39 @@ export class SessionsLifecycleTracker extends Disposable {
 
 	constructor(private readonly _storageService: IStorageService) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(IStorageService=${IStorageService})`);
 
 		const previousAppLaunches = this._storageService.getNumber(APP_LAUNCH_COUNT_KEY, StorageScope.APPLICATION, 0);
+		consoleObservableLogger.debug(`constructor(IStorageService=${IStorageService}): previousAppLaunches → ${previousAppLaunches}`);
 		this._appLaunchCount = previousAppLaunches + 1;
 		this._storageService.store(APP_LAUNCH_COUNT_KEY, this._appLaunchCount, StorageScope.APPLICATION, StorageTarget.MACHINE);
 
+		consoleObservableLogger.debug(`constructor(IStorageService=${IStorageService}): this._appLaunchCount → ${this._appLaunchCount}`);
 		this._stats = this._load();
+		consoleObservableLogger.debug(`<<< Exiting constructor(IStorageService=${IStorageService})`);
 	}
 
 	/** Record a request that creates a new chat for the given session. Bumps both `requestsSent` and `chatCount`. */
 	recordNewChatRequestSent(session: ISession): void {
+		consoleObservableLogger.debug(`>>> Entering recordNewChatRequestSent(session=${session})`);
 		this._recordRequestSent(session, /* isNewChat */ true);
+		consoleObservableLogger.debug(`<<< Exiting recordNewChatRequestSent(session=${session})`);
 	}
 
 	/** Record a follow-up request within an existing chat. Bumps `requestsSent` but not `chatCount`. */
 	recordRequestSent(session: ISession): void {
+		consoleObservableLogger.debug(`>>> Entering recordRequestSent(session=${session})`);
 		this._recordRequestSent(session, /* isNewChat */ false);
+		consoleObservableLogger.debug(`<<< Exiting recordRequestSent(session=${session})`);
 	}
 
 	private _recordRequestSent(session: ISession, isNewChat: boolean): void {
 		const entry = this._ensure(session);
+		consoleObservableLogger.debug(`_recordRequestSent(session=${session},isNewChat=${isNewChat}): entry → ${entry}`);
 		entry.requestsSent++;
 		if (isNewChat) {
+			consoleObservableLogger.debug(`>>> Entering _recordRequestSent(session=${session},isNewChat=${isNewChat})`);
+			consoleObservableLogger.debug(`<<< Exiting _recordRequestSent(session=${session},isNewChat=${isNewChat})`);
 			entry.chatCount++;
 		}
 		if (entry.firstRequestSentAt === 0) {
@@ -225,7 +237,10 @@ export class SessionsLifecycleTracker extends Disposable {
 	 */
 	recordFirstRequestTaskInfo(session: ISession, info: { readonly hasWorktreeCreatedTask: boolean; readonly configuredTasksCount: number }): void {
 		const entry = this._stats.get(session.sessionId);
+		consoleObservableLogger.debug(`recordFirstRequestTaskInfo(session=${session},info=${info}): entry → ${entry}`);
 		if (!entry || entry.hasWorktreeCreatedTask !== undefined) {
+			consoleObservableLogger.debug(`>>> Entering recordFirstRequestTaskInfo(session=${session},info=${info})`);
+			consoleObservableLogger.debug(`<<< Exiting recordFirstRequestTaskInfo(session=${session},info=${info})`);
 			return;
 		}
 		entry.hasWorktreeCreatedTask = info.hasWorktreeCreatedTask;
@@ -235,16 +250,22 @@ export class SessionsLifecycleTracker extends Disposable {
 
 	/** Increment a named counter. Creates a tracking entry if the session is not yet tracked. */
 	bumpCounter(session: ISession, key: SessionLifecycleCounterKey): void {
+		consoleObservableLogger.debug(`>>> Entering bumpCounter(session=${session},key=${key})`);
 		const entry = this._ensure(session);
+		consoleObservableLogger.debug(`bumpCounter(session=${session},key=${key}): entry → ${entry}`);
 		entry[key]++;
 		this._updateChangesSummary(entry, session);
 		this._save();
+		consoleObservableLogger.debug(`<<< Exiting bumpCounter(session=${session},key=${key})`);
 	}
 
 	/** Refresh observed change summary for a tracked session. No-op when not tracked. */
 	updateSessionState(session: ISession): void {
 		const entry = this._stats.get(session.sessionId);
+		consoleObservableLogger.debug(`updateSessionState(session=${session}): entry → ${entry}`);
 		if (!entry) {
+			consoleObservableLogger.debug(`>>> Entering updateSessionState(session=${session})`);
+			consoleObservableLogger.debug(`<<< Exiting updateSessionState(session=${session})`);
 			return;
 		}
 		this._updateChangesSummary(entry, session);
@@ -258,21 +279,30 @@ export class SessionsLifecycleTracker extends Disposable {
 	 */
 	incrementAndGetUserRequestCounters(session: ISession): IUserRequestCounters {
 		const providerId = getSessionsTelemetryProviderId(session.providerId);
+		consoleObservableLogger.debug(`incrementAndGetUserRequestCounters(session=${session}): providerId → ${providerId}`);
 		const workspaceUri = session.workspace.get()?.uri.toString();
+		consoleObservableLogger.debug(`incrementAndGetUserRequestCounters(session=${session}): workspaceUri → ${workspaceUri}`);
 
 		const userSessionsTotal = this._storageService.getNumber(TOTAL_SESSIONS_KEY, StorageScope.APPLICATION, 0) + 1;
+		consoleObservableLogger.debug(`incrementAndGetUserRequestCounters(session=${session}): userSessionsTotal → ${userSessionsTotal}`);
 		this._storageService.store(TOTAL_SESSIONS_KEY, userSessionsTotal, StorageScope.APPLICATION, StorageTarget.MACHINE);
 
 		const providerCounts = this._readProviderCounterMap();
+		consoleObservableLogger.debug(`incrementAndGetUserRequestCounters(session=${session}): providerCounts → ${providerCounts}`);
 		const userSessionsForProvider = (providerCounts[providerId] ?? 0) + 1;
+		consoleObservableLogger.debug(`incrementAndGetUserRequestCounters(session=${session}): userSessionsForProvider → ${userSessionsForProvider}`);
 		providerCounts[providerId] = userSessionsForProvider;
 		this._storageService.store(PROVIDER_SESSIONS_KEY, JSON.stringify(providerCounts), StorageScope.APPLICATION, StorageTarget.MACHINE);
 
 		let userSessionsInWorkspace = 0;
+		consoleObservableLogger.debug(`incrementAndGetUserRequestCounters(session=${session}): userSessionsInWorkspace → ${userSessionsInWorkspace}`);
 		if (workspaceUri) {
+			consoleObservableLogger.debug(`>>> Entering incrementAndGetUserRequestCounters(session=${session})`);
 			const workspaceCounts = this._readCounterMap(WORKSPACE_SESSIONS_KEY);
 			userSessionsInWorkspace = (workspaceCounts[workspaceUri] ?? 0) + 1;
+			consoleObservableLogger.debug(`incrementAndGetUserRequestCounters(session=${session}): workspaceCounts → ${workspaceCounts}`);
 			workspaceCounts[workspaceUri] = userSessionsInWorkspace;
+			consoleObservableLogger.debug(`<<< Exiting incrementAndGetUserRequestCounters(session=${session})`);
 			this._storageService.store(WORKSPACE_SESSIONS_KEY, JSON.stringify(workspaceCounts), StorageScope.APPLICATION, StorageTarget.MACHINE);
 		}
 
@@ -281,6 +311,8 @@ export class SessionsLifecycleTracker extends Disposable {
 
 	/** Reads the persisted user-request counters without incrementing them. */
 	getUserRequestCounters(session: ISession): IUserRequestCounters {
+		consoleObservableLogger.debug(`>>> Entering getUserRequestCounters(session=${session})`);
+		consoleObservableLogger.debug(`<<< Exiting getUserRequestCounters(session=${session})`);
 		return this._readUserRequestCounters(session.providerId, session.workspace.get()?.uri.toString());
 	}
 
@@ -291,6 +323,8 @@ export class SessionsLifecycleTracker extends Disposable {
 
 	/** Snapshot of tracked session ids. */
 	getTrackedIds(): string[] {
+		consoleObservableLogger.debug('>>> Entering getTrackedIds()');
+		consoleObservableLogger.debug('<<< Exiting getTrackedIds()');
 		return [...this._stats.keys()];
 	}
 
@@ -298,6 +332,8 @@ export class SessionsLifecycleTracker extends Disposable {
 	getTrackedEntries(): readonly { readonly sessionId: string; readonly providerId: string }[] {
 		const result: { sessionId: string; providerId: string }[] = [];
 		for (const [sessionId, entry] of this._stats) {
+			consoleObservableLogger.debug('>>> Entering getTrackedEntries()');
+			consoleObservableLogger.debug('<<< Exiting getTrackedEntries()');
 			result.push({ sessionId, providerId: entry.providerId });
 		}
 		return result;
@@ -324,66 +360,91 @@ export class SessionsLifecycleTracker extends Disposable {
 	// -- internals -------------------------------------------------------------
 
 	private _readUserRequestCountersForSummary(entry: IStoredSessionStats): IUserRequestCounters {
+		consoleObservableLogger.debug(`>>> Entering _readUserRequestCountersForSummary(entry=${entry})`);
+		consoleObservableLogger.debug(`<<< Exiting _readUserRequestCountersForSummary(entry=${entry})`);
 		return this._readUserRequestCounters(entry.providerId, entry.workspaceUriString || undefined);
 	}
 
 	private _readUserRequestCounters(providerId: string, workspaceUri: string | undefined): IUserRequestCounters {
 		const userSessionsTotal = this._storageService.getNumber(TOTAL_SESSIONS_KEY, StorageScope.APPLICATION, 0);
+		consoleObservableLogger.debug(`_readUserRequestCounters(providerId=${providerId},workspaceUri=${workspaceUri}): userSessionsTotal → ${userSessionsTotal}`);
 		const providerCounts = this._readProviderCounterMap();
+		consoleObservableLogger.debug(`_readUserRequestCounters(providerId=${providerId},workspaceUri=${workspaceUri}): providerCounts → ${providerCounts}`);
 		const userSessionsForProvider = providerCounts[getSessionsTelemetryProviderId(providerId)] ?? 0;
+		consoleObservableLogger.debug(`_readUserRequestCounters(providerId=${providerId},workspaceUri=${workspaceUri}): userSessionsForProvider → ${userSessionsForProvider}`);
 		let userSessionsInWorkspace = 0;
+		consoleObservableLogger.debug(`_readUserRequestCounters(providerId=${providerId},workspaceUri=${workspaceUri}): userSessionsInWorkspace → ${userSessionsInWorkspace}`);
 		if (workspaceUri) {
+			consoleObservableLogger.debug(`>>> Entering _readUserRequestCounters(providerId=${providerId},workspaceUri=${workspaceUri})`);
 			const workspaceCounts = this._readCounterMap(WORKSPACE_SESSIONS_KEY);
 			userSessionsInWorkspace = workspaceCounts[workspaceUri] ?? 0;
+			consoleObservableLogger.debug(`_readUserRequestCounters(providerId=${providerId},workspaceUri=${workspaceUri}): workspaceCounts → ${workspaceCounts}`);
 		}
 		return { userSessionsTotal, userSessionsInWorkspace, userSessionsForProvider };
 	}
 
 	private _readProviderCounterMap(): Record<string, number> {
 		const storedCounts = this._readCounterMap(PROVIDER_SESSIONS_KEY);
+		consoleObservableLogger.debug(`_readProviderCounterMap(): storedCounts → ${storedCounts}`);
 		const providerCounts: Record<string, number> = {};
 		for (const [providerId, count] of Object.entries(storedCounts)) {
+			consoleObservableLogger.debug('>>> Entering _readProviderCounterMap()');
 			const telemetryProviderId = getSessionsTelemetryProviderId(providerId);
 			providerCounts[telemetryProviderId] = (providerCounts[telemetryProviderId] ?? 0) + count;
+			consoleObservableLogger.debug(`_readProviderCounterMap(): telemetryProviderId → ${telemetryProviderId}`);
 		}
 		return providerCounts;
 	}
 
 	private _readCounterMap(key: string): Record<string, number> {
 		const raw = this._storageService.get(key, StorageScope.APPLICATION);
+		consoleObservableLogger.debug(`_readCounterMap(key=${key}): raw → ${raw}`);
 		if (!raw) {
+			consoleObservableLogger.debug(`>>> Entering _readCounterMap(key=${key})`); const _start = Date.now();
+			consoleObservableLogger.debug(`<<< Exiting _readCounterMap(key=${key})`);
 			return {};
 		}
 		try {
 			const parsed = JSON.parse(raw);
+			consoleObservableLogger.debug(`_readCounterMap(key=${key}): parsed → ${parsed}`);
 			return (parsed && typeof parsed === 'object') ? parsed as Record<string, number> : {};
 		} catch {
+			consoleObservableLogger.info(`_readCounterMap(key=${key}): API call took ${Date.now() - _start} ms`);
 			return {};
 		}
 	}
 
 	private _ensure(session: ISession): IStoredSessionStats {
 		const id = session.sessionId;
+		consoleObservableLogger.debug(`_ensure(session=${session}): id → ${id}`);
 		let entry = this._stats.get(id);
 		if (!entry) {
+			consoleObservableLogger.debug(`>>> Entering _ensure(session=${session})`);
 			if (this._stats.size >= MAX_TRACKED_SESSIONS) {
 				this._evictOldest();
 			}
 			entry = createEntry(session, this._appLaunchCount);
 			this._stats.set(id, entry);
+			consoleObservableLogger.debug(`_ensure(session=${session}): entry → ${entry}`);
 		}
 		return entry;
 	}
 
 	private _updateChangesSummary(entry: IStoredSessionStats, session: ISession): void {
 		const summary = session.changesSummary?.get();
+		consoleObservableLogger.debug(`_updateChangesSummary(entry=${entry},session=${session}): summary → ${summary}`);
 		if (summary) {
+			consoleObservableLogger.debug(`>>> Entering _updateChangesSummary(entry=${entry},session=${session})`);
 			entry.filesChanged = summary.files;
 			entry.linesAdded = summary.additions;
+			consoleObservableLogger.debug(`_updateChangesSummary(entry=${entry},session=${session}): entry.filesChanged → ${entry.filesChanged}`);
+			consoleObservableLogger.debug(`_updateChangesSummary(entry=${entry},session=${session}): entry.linesAdded → ${entry.linesAdded}`);
 			entry.linesDeleted = summary.deletions;
+			consoleObservableLogger.debug(`<<< Exiting _updateChangesSummary(entry=${entry},session=${session})`);
 			return;
 		}
 		let files = 0;
+		consoleObservableLogger.debug(`_updateChangesSummary(entry=${entry},session=${session}): entry.linesDeleted → ${entry.linesDeleted}`);
 		let additions = 0;
 		let deletions = 0;
 		for (const change of session.changes.get()) {
@@ -399,6 +460,8 @@ export class SessionsLifecycleTracker extends Disposable {
 	private _evictOldest(): void {
 		let oldestId: string | undefined;
 		let oldestTime = Number.POSITIVE_INFINITY;
+		consoleObservableLogger.debug(`_evictOldest(): oldestTime → ${oldestTime}`);
+		consoleObservableLogger.debug('>>> Entering _evictOldest()');
 		for (const [id, entry] of this._stats) {
 			if (entry.firstObservedAt < oldestTime) {
 				oldestTime = entry.firstObservedAt;
@@ -407,17 +470,22 @@ export class SessionsLifecycleTracker extends Disposable {
 		}
 		if (oldestId !== undefined) {
 			this._stats.delete(oldestId);
+			consoleObservableLogger.debug('<<< Exiting _evictOldest()');
 		}
 	}
 
 	private _load(): Map<string, IStoredSessionStats> {
 		const raw = this._storageService.get(SESSIONS_KEY, StorageScope.APPLICATION);
+		consoleObservableLogger.debug(`_load(): raw → ${raw}`);
 		const map = new Map<string, IStoredSessionStats>();
 		if (!raw) {
+			consoleObservableLogger.debug('>>> Entering _load()'); const _start = Date.now();
+			consoleObservableLogger.error('Exception in _load()');
 			return map;
 		}
 		try {
 			const parsed = JSON.parse(raw);
+			consoleObservableLogger.debug(`_load(): parsed → ${parsed}`);
 			if (parsed && typeof parsed === 'object') {
 				for (const [id, value] of Object.entries(parsed as Record<string, unknown>)) {
 					if (value && typeof value === 'object') {
@@ -433,7 +501,9 @@ export class SessionsLifecycleTracker extends Disposable {
 
 	private _save(): void {
 		if (this._stats.size === 0) {
+			consoleObservableLogger.debug('>>> Entering _save()');
 			this._storageService.remove(SESSIONS_KEY, StorageScope.APPLICATION);
+			consoleObservableLogger.debug('<<< Exiting _save()');
 			return;
 		}
 		const obj: Record<string, IStoredSessionStats> = {};
@@ -445,13 +515,19 @@ export class SessionsLifecycleTracker extends Disposable {
 }
 
 function createEntry(session: ISession, appLaunchCount: number): IStoredSessionStats {
+	consoleObservableLogger.debug(`>>> Entering createEntry(session=${session},appLaunchCount=${appLaunchCount})`);
 	const workspace = session.workspace.get();
+	consoleObservableLogger.debug(`createEntry(session=${session},appLaunchCount=${appLaunchCount}): workspace → ${workspace}`);
 	const workspaceUriString = workspace?.uri.toString() ?? '';
+	consoleObservableLogger.debug(`createEntry(session=${session},appLaunchCount=${appLaunchCount}): workspaceUriString → ${workspaceUriString}`);
 	const hasWorktree = workspace?.folders.some(folder => folder.gitRepository?.workTreeUri !== undefined) ?? false;
+	consoleObservableLogger.debug(`createEntry(session=${session},appLaunchCount=${appLaunchCount}): hasWorktree → ${hasWorktree}`);
 	const hasGit = workspace?.folders.some(folder => folder.gitRepository !== undefined) ?? false;
+	consoleObservableLogger.debug(`createEntry(session=${session},appLaunchCount=${appLaunchCount}): hasGit → ${hasGit}`);
 	const isVirtual = workspace ? workspace.uri.scheme !== Schemas.file : false;
 	const folders = workspace?.folders ?? [];
 	const topology = classifySessionWorkspaceTopology(folders.length, folders.filter(folder => folder.gitRepository !== undefined).length);
+	consoleObservableLogger.debug(`<<< Exiting createEntry(session=${session},appLaunchCount=${appLaunchCount})`);
 	return {
 		providerId: session.providerId,
 		providerType: session.sessionType,

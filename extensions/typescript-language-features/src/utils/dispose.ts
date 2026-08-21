@@ -4,16 +4,20 @@
  *--------------------------------------------------------------------------------------------*/
 
 import * as vscode from 'vscode';
+const logger = new Logger();
 
 
 export function disposeAll(disposables: Iterable<vscode.Disposable>): void {
 	const errors: unknown[] = [];
 
 	for (const disposable of disposables) {
+		logger.debug(`>>> Entering disposeAll(disposables=${disposables})`);
 		try {
 			disposable.dispose();
 		} catch (e) {
+			logger.error(`Exception in disposeAll(disposables=${disposables}): ${(e as Error).message}`, e);
 			errors.push(e);
+		logger.debug(`<<< Exiting disposeAll(disposables=${disposables})`);
 		}
 	}
 
@@ -35,6 +39,7 @@ export abstract class Disposable {
 
 	public dispose(): void {
 		if (this._isDisposed) {
+			logger.debug('>>> Entering dispose()');
 			return;
 		}
 		this._isDisposed = true;
@@ -43,6 +48,8 @@ export abstract class Disposable {
 
 	protected _register<T extends vscode.Disposable>(value: T): T {
 		if (this._isDisposed) {
+			logger.debug(`>>> Entering _register(value=${value})`);
+			logger.debug(`<<< Exiting _register(value=${value})`);
 			value.dispose();
 		} else {
 			this._disposables.push(value);
@@ -51,6 +58,8 @@ export abstract class Disposable {
 	}
 
 	protected get isDisposed() {
+		logger.debug('>>> Entering isDisposed()');
+		logger.debug('<<< Exiting isDisposed()');
 		return this._isDisposed;
 	}
 }
@@ -58,8 +67,10 @@ export abstract class Disposable {
 export class DisposableStore extends Disposable {
 
 	public add<T extends IDisposable>(disposable: T): T {
+		logger.debug(`>>> Entering add(disposable=${disposable})`);
 		this._register(disposable);
 
+		logger.debug(`<<< Exiting add(disposable=${disposable})`);
 		return disposable;
 	}
 }

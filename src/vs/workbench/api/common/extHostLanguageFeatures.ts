@@ -36,6 +36,7 @@ import { ExtHostDiagnostics } from './extHostDiagnostics.js';
 import { ExtHostDocuments } from './extHostDocuments.js';
 import { ExtHostTelemetry, IExtHostTelemetry } from './extHostTelemetry.js';
 import * as typeConvert from './extHostTypeConverters.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { CodeAction, CodeActionKind, CompletionList, DataTransfer, Disposable, DocumentDropOrPasteEditKind, DocumentSymbol, InlineCompletionsDisposeReasonKind, InlineCompletionTriggerKind, InternalDataTransferItem, Location, NewSymbolNameTriggerKind, Range, SemanticTokens, SemanticTokensEdit, SemanticTokensEdits, SnippetString, SymbolInformation, SyntaxTokenType } from './extHostTypes.js';
 import { Emitter } from '../../../base/common/event.js';
 import { IInlineCompletionsUnificationState } from '../../services/inlineCompletions/common/inlineCompletionsUnification.js';
@@ -1445,7 +1446,9 @@ class InlineCompletionAdapter {
 		let disposableStore: DisposableStore | undefined = undefined;
 		const pid = this._references.createReferenceId({
 			dispose() {
+				consoleObservableLogger.debug('>>> Entering dispose()');
 				disposableStore?.dispose();
+				consoleObservableLogger.debug('<<< Exiting dispose()');
 			},
 			items: resultItems,
 			list,
@@ -1512,8 +1515,10 @@ class InlineCompletionAdapter {
 	}
 
 	disposeCompletions(pid: number, reason: languages.InlineCompletionsDisposeReason) {
+		consoleObservableLogger.debug(`>>> Entering disposeCompletions(pid=${pid},reason=${reason})`);
 		const completionList = this._references.get(pid);
 		if (this._provider.handleListEndOfLifetime && this._isAdditionsProposedApiEnabled && completionList?.list) {
+			consoleObservableLogger.debug(`disposeCompletions(pid=${pid},reason=${reason}): completionList → ${completionList}`);
 			function translateReason(reason: languages.InlineCompletionsDisposeReason): vscode.InlineCompletionsDisposeReason {
 				switch (reason.kind) {
 					case 'lostRace':
@@ -1527,6 +1532,7 @@ class InlineCompletionAdapter {
 					case 'notTaken':
 						return { kind: InlineCompletionsDisposeReasonKind.NotTaken };
 					default:
+						consoleObservableLogger.debug(`<<< Exiting translateReason(reason=${reason})`);
 						return { kind: InlineCompletionsDisposeReasonKind.Other };
 				}
 			}
@@ -1536,6 +1542,7 @@ class InlineCompletionAdapter {
 
 		const data = this._references.disposeReferenceId(pid);
 		data?.dispose();
+		consoleObservableLogger.debug(`disposeCompletions(pid=${pid},reason=${reason}): data → ${data}`);
 	}
 
 	handleDidShowCompletionItem(pid: number, idx: number, updatedInsertText: string): void {
@@ -2903,8 +2910,10 @@ export class ExtHostLanguageFeatures extends CoreDisposable implements extHostPr
 	// --- Document on drop
 
 	registerDocumentOnDropEditProvider(extension: IExtensionDescription, selector: vscode.DocumentSelector, provider: vscode.DocumentDropEditProvider, metadata?: vscode.DocumentDropEditProviderMetadata) {
+		consoleObservableLogger.debug(`>>> Entering registerDocumentOnDropEditProvider(extension=${extension},selector=${selector},provider=${provider},metadata=${metadata})`);
 		const handle = this._nextHandle();
 		this._adapter.set(handle, new AdapterData(new DocumentDropEditAdapter(this._proxy, this._documents, provider, handle, extension), extension));
+		consoleObservableLogger.debug(`registerDocumentOnDropEditProvider(extension=${extension},selector=${selector},provider=${provider},metadata=${metadata}): handle → ${handle}`);
 
 		this._proxy.$registerDocumentOnDropEditProvider(handle, this._transformDocumentSelector(selector, extension), metadata ? {
 			supportsResolve: !!provider.resolveDocumentDropEdit,
@@ -2912,6 +2921,7 @@ export class ExtHostLanguageFeatures extends CoreDisposable implements extHostPr
 			providedDropKinds: metadata.providedDropEditKinds?.map(x => x.value),
 		} : undefined);
 
+		consoleObservableLogger.debug(`<<< Exiting registerDocumentOnDropEditProvider(extension=${extension},selector=${selector},provider=${provider},metadata=${metadata})`);
 		return this._createDisposable(handle);
 	}
 

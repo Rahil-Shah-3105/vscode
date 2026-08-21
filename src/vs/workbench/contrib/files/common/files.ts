@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -160,42 +161,54 @@ export class TextFileContentProvider extends Disposable implements ITextModelCon
 		@IModelService private readonly modelService: IModelService
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(textFileService=${textFileService},fileService=${fileService},languageService=${languageService},modelService=${modelService})`);
 	}
 
 	static async open(resource: URI, scheme: string, label: string, editorService: IEditorService, options?: ITextEditorOptions): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering open(resource=${resource},scheme=${scheme},label=${label},editorService=${editorService},options=${options})`);
 		await editorService.openEditor({
 			original: { resource: TextFileContentProvider.resourceToTextFile(scheme, resource) },
 			modified: { resource },
 			label,
 			options
 		});
+		consoleObservableLogger.debug(`<<< Exiting open(resource=${resource},scheme=${scheme},label=${label},editorService=${editorService},options=${options})`);
 	}
 
 	private static resourceToTextFile(scheme: string, resource: URI): URI {
+		consoleObservableLogger.debug(`>>> Entering resourceToTextFile(scheme=${scheme},resource=${resource})`);
+		consoleObservableLogger.debug(`<<< Exiting resourceToTextFile(scheme=${scheme},resource=${resource})`);
 		return resource.with({ scheme, query: JSON.stringify({ scheme: resource.scheme, query: resource.query }) });
 	}
 
 	private static textFileToResource(resource: URI): URI {
+		consoleObservableLogger.debug(`>>> Entering textFileToResource(resource=${resource})`);
 		const { scheme, query } = JSON.parse(resource.query);
 
+		consoleObservableLogger.debug(`<<< Exiting textFileToResource(resource=${resource})`);
 		return resource.with({ scheme, query });
 	}
 
 	async provideTextContent(resource: URI): Promise<ITextModel | null> {
 		if (!resource.query) {
+			consoleObservableLogger.debug(`>>> Entering provideTextContent(resource=${resource})`);
 			// We require the URI to use the `query` to transport the original scheme and query
 			// as done by `resourceToTextFile`
+			consoleObservableLogger.debug(`<<< Exiting provideTextContent(resource=${resource})`);
 			return null;
 		}
 
 		const savedFileResource = TextFileContentProvider.textFileToResource(resource);
+		consoleObservableLogger.debug(`provideTextContent(resource=${resource}): savedFileResource → ${savedFileResource}`);
 
 		// Make sure our text file is resolved up to date
 		const codeEditorModel = await this.resolveEditorModel(resource);
+		consoleObservableLogger.debug(`provideTextContent(resource=${resource}): codeEditorModel → ${codeEditorModel}`);
 
 		// Make sure to keep contents up to date when it changes
 		if (!this.fileWatcherDisposable.value) {
 			const disposables = new DisposableStore();
+			consoleObservableLogger.debug(`provideTextContent(resource=${resource}): disposables → ${disposables}`);
 			this.fileWatcherDisposable.value = disposables;
 			disposables.add(this.fileService.onDidFilesChange(changes => {
 				if (changes.contains(savedFileResource, FileChangeType.UPDATED)) {
@@ -215,14 +228,20 @@ export class TextFileContentProvider extends Disposable implements ITextModelCon
 	private resolveEditorModel(resource: URI, createAsNeeded?: boolean): Promise<ITextModel | null>;
 	private async resolveEditorModel(resource: URI, createAsNeeded: boolean = true): Promise<ITextModel | null> {
 		const savedFileResource = TextFileContentProvider.textFileToResource(resource);
+		consoleObservableLogger.debug(`resolveEditorModel(resource=${resource},createAsNeeded=${createAsNeeded}): savedFileResource → ${savedFileResource}`);
 
 		const content = await this.textFileService.readStream(savedFileResource);
+		consoleObservableLogger.debug(`resolveEditorModel(resource=${resource},createAsNeeded=${createAsNeeded}): content → ${content}`);
 
 		let codeEditorModel = this.modelService.getModel(resource);
+		consoleObservableLogger.debug(`resolveEditorModel(resource=${resource},createAsNeeded=${createAsNeeded}): codeEditorModel → ${codeEditorModel}`);
 		if (codeEditorModel) {
+			consoleObservableLogger.debug(`>>> Entering resolveEditorModel(resource=${resource},createAsNeeded=${createAsNeeded})`);
+			consoleObservableLogger.debug(`<<< Exiting resolveEditorModel(resource=${resource},createAsNeeded=${createAsNeeded})`);
 			this.modelService.updateModel(codeEditorModel, content.value);
 		} else if (createAsNeeded) {
 			const textFileModel = this.modelService.getModel(savedFileResource);
+			consoleObservableLogger.debug(`resolveEditorModel(resource=${resource},createAsNeeded=${createAsNeeded}): textFileModel → ${textFileModel}`);
 
 			let languageSelector: ILanguageSelection;
 			if (textFileModel) {
@@ -244,34 +263,50 @@ export class OpenEditor implements IEditorIdentifier {
 	private static COUNTER = 0;
 
 	constructor(private _editor: EditorInput, private _group: IEditorGroup) {
+		consoleObservableLogger.debug(`>>> Entering constructor(EditorInput=${EditorInput},IEditorGroup=${IEditorGroup})`);
 		this.id = OpenEditor.COUNTER++;
+		consoleObservableLogger.debug(`<<< Exiting constructor(EditorInput=${EditorInput},IEditorGroup=${IEditorGroup})`);
 	}
 
 	get editor() {
+		consoleObservableLogger.debug('>>> Entering editor()');
+		consoleObservableLogger.debug('<<< Exiting editor()');
 		return this._editor;
 	}
 
 	get group() {
+		consoleObservableLogger.debug('>>> Entering group()');
+		consoleObservableLogger.debug('<<< Exiting group()');
 		return this._group;
 	}
 
 	get groupId() {
+		consoleObservableLogger.debug('>>> Entering groupId()');
+		consoleObservableLogger.debug('<<< Exiting groupId()');
 		return this._group.id;
 	}
 
 	getId(): string {
+		consoleObservableLogger.debug('>>> Entering getId()');
+		consoleObservableLogger.debug('<<< Exiting getId()');
 		return `openeditor:${this.groupId}:${this.id}`;
 	}
 
 	isPreview(): boolean {
+		consoleObservableLogger.debug('>>> Entering isPreview()');
+		consoleObservableLogger.debug('<<< Exiting isPreview()');
 		return !this._group.isPinned(this.editor);
 	}
 
 	isSticky(): boolean {
+		consoleObservableLogger.debug('>>> Entering isSticky()');
+		consoleObservableLogger.debug('<<< Exiting isSticky()');
 		return this._group.isSticky(this.editor);
 	}
 
 	getResource(): URI | undefined {
+		consoleObservableLogger.debug('>>> Entering getResource()');
+		consoleObservableLogger.debug('<<< Exiting getResource()');
 		return EditorResourceAccessor.getOriginalUri(this.editor, { supportSideBySide: SideBySideEditor.PRIMARY });
 	}
 }

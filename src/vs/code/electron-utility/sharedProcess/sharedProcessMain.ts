@@ -157,37 +157,48 @@ class SharedProcessMain extends Disposable implements IClientConnectionFilter {
 
 	constructor(private configuration: ISharedProcessConfiguration) {
 		super();
+		loggerService.debug(`>>> Entering constructor(ISharedProcessConfiguration=${ISharedProcessConfiguration})`);
 
 		this.registerListeners();
+		loggerService.debug(`<<< Exiting constructor(ISharedProcessConfiguration=${ISharedProcessConfiguration})`);
 	}
 
 	private registerListeners(): void {
 
 		// Shared process lifecycle
 		let didExit = false;
+		loggerService.debug(`registerListeners(): didExit → ${didExit}`);
+		loggerService.debug('>>> Entering registerListeners()');
 		const onExit = () => {
 			if (!didExit) {
+				loggerService.debug('>>> Entering onExit()');
 				didExit = true;
 
 				this.lifecycleService?.fireOnWillShutdown();
 				this.dispose();
+				loggerService.debug('<<< Exiting onExit()');
 			}
 		};
 		process.once('exit', onExit);
 		once(process.parentPort, SharedProcessLifecycle.exit, onExit);
+		loggerService.debug('<<< Exiting registerListeners()');
 	}
 
 	async init(): Promise<void> {
 
 		// Services
 		const instantiationService = await this.initServices();
+		loggerService.debug(`init(): instantiationService → ${instantiationService}`);
 
 		// Config
 		registerUserDataSyncConfiguration();
 
 		instantiationService.invokeFunction(accessor => {
+			loggerService.debug('>>> Entering init()');
 			const logService = accessor.get(ILogService);
 			const telemetryService = accessor.get(ITelemetryService);
+			loggerService.debug(`init(): logService → ${logService}`);
+			loggerService.debug(`init(): telemetryService → ${telemetryService}`);
 
 			// Log info
 			logService.trace('sharedProcess configuration', JSON.stringify(this.configuration));
@@ -199,6 +210,7 @@ class SharedProcessMain extends Disposable implements IClientConnectionFilter {
 			this.registerErrorHandler(logService);
 
 			// Report Client OS/DE Info
+			loggerService.debug('<<< Exiting init()');
 			this.reportClientOSInfo(telemetryService, logService);
 		});
 
@@ -217,6 +229,7 @@ class SharedProcessMain extends Disposable implements IClientConnectionFilter {
 
 	private async initServices(): Promise<IInstantiationService> {
 		const services = new ServiceCollection();
+		loggerService.debug(`initServices(): services → ${services}`);
 
 		// Product
 		const productService = { _serviceBrand: undefined, ...product };
@@ -224,26 +237,35 @@ class SharedProcessMain extends Disposable implements IClientConnectionFilter {
 
 		// Main Process
 		const mainRouter = new StaticRouter(ctx => ctx === 'main');
+		loggerService.debug(`initServices(): mainRouter → ${mainRouter}`);
 		const mainProcessService = new MainProcessService(this.server, mainRouter);
+		loggerService.debug(`initServices(): mainProcessService → ${mainProcessService}`);
 		services.set(IMainProcessService, mainProcessService);
 
 		// Policies
 		const policyService = this.configuration.policiesData ? new PolicyChannelClient(this.configuration.policiesData, mainProcessService.getChannel('policy')) : new NullPolicyService();
+		loggerService.debug(`initServices(): policyService → ${policyService}`);
 		services.set(IPolicyService, policyService);
 
 		// Environment
 		const environmentService = new NativeEnvironmentService(this.configuration.args, productService);
+		loggerService.debug(`initServices(): environmentService → ${environmentService}`);
 		services.set(INativeEnvironmentService, environmentService);
 
 		// Logger
 		const loggerService = new LoggerChannelClient(undefined, this.configuration.logLevel, environmentService.logsHome, this.configuration.loggers.map(loggerResource => ({ ...loggerResource, resource: URI.revive(loggerResource.resource) })), mainProcessService.getChannel('logger'));
+		loggerService.debug(`initServices(): loggerService → ${loggerService}`);
 		services.set(ILoggerService, loggerService);
 
 		// Log
 		const sharedLogGroup: LoggerGroup = { id: 'shared', name: localize('sharedLog', "Shared") };
 		const logger = this._register(loggerService.createLogger('sharedprocess', { name: localize('sharedLog', "Shared"), group: sharedLogGroup }));
+		loggerService.debug(`initServices(): logger → ${logger}`);
+		loggerService.debug('>>> Entering initServices()');
 		const consoleLogger = this._register(new ConsoleLogger(logger.getLevel()));
+		loggerService.debug(`initServices(): consoleLogger → ${consoleLogger}`);
 		const logService = this._register(new LogService(logger, [consoleLogger]));
+		loggerService.debug(`initServices(): logService → ${logService}`);
 		if (!environmentService.isBuilt && isDevConsoleLogForwardingEnabled) {
 			this._register(registerDevConsoleLogForwarder(logService));
 		}
@@ -255,17 +277,21 @@ class SharedProcessMain extends Disposable implements IClientConnectionFilter {
 
 		// Files
 		const fileService = this._register(new FileService(logService));
+		loggerService.debug(`initServices(): fileService → ${fileService}`);
 		services.set(IFileService, fileService);
 
 		const diskFileSystemProvider = this._register(new DiskFileSystemProvider(logService));
+		loggerService.debug(`initServices(): diskFileSystemProvider → ${diskFileSystemProvider}`);
 		fileService.registerProvider(Schemas.file, diskFileSystemProvider);
 
 		// URI Identity
 		const uriIdentityService = new UriIdentityService(fileService);
+		loggerService.debug(`initServices(): uriIdentityService → ${uriIdentityService}`);
 		services.set(IUriIdentityService, uriIdentityService);
 
 		// User Data Profiles
 		const userDataProfilesService = this._register(new UserDataProfilesService(this.configuration.profiles.all, URI.revive(this.configuration.profiles.home).with({ scheme: environmentService.userRoamingDataHome.scheme }), mainProcessService.getChannel('userDataProfiles')));
+		loggerService.debug(`initServices(): userDataProfilesService → ${userDataProfilesService}`);
 		services.set(IUserDataProfilesService, userDataProfilesService);
 
 		const userDataFileSystemProvider = this._register(new FileUserDataProvider(
@@ -281,13 +307,16 @@ class SharedProcessMain extends Disposable implements IClientConnectionFilter {
 			logService
 		));
 		fileService.registerProvider(Schemas.vscodeUserData, userDataFileSystemProvider);
+		loggerService.debug(`initServices(): userDataFileSystemProvider → ${userDataFileSystemProvider}`);
 
 		// Configuration
 		const configurationService = this._register(new ConfigurationService(userDataProfilesService.defaultProfile.settingsResource, fileService, policyService, logService));
+		loggerService.debug(`initServices(): configurationService → ${configurationService}`);
 		services.set(IConfigurationService, configurationService);
 
 		// Storage (global access only)
 		const storageService = new RemoteStorageService(undefined, { defaultProfile: userDataProfilesService.defaultProfile, currentProfile: userDataProfilesService.defaultProfile }, mainProcessService, environmentService);
+		loggerService.debug(`initServices(): storageService → ${storageService}`);
 		services.set(IStorageService, storageService);
 		this._register(toDisposable(() => storageService.flush()));
 
@@ -299,7 +328,9 @@ class SharedProcessMain extends Disposable implements IClientConnectionFilter {
 
 		// Request
 		const networkLogger = this._register(loggerService.createLogger(`network-shared`, { name: localize('networkk', "Network"), group: sharedLogGroup }));
+		loggerService.debug(`initServices(): networkLogger → ${networkLogger}`);
 		const requestService = new RequestService(configurationService, environmentService, this._register(new LogService(networkLogger)));
+		loggerService.debug(`initServices(): requestService → ${requestService}`);
 		services.set(IRequestService, requestService);
 
 		// Checksum
@@ -310,10 +341,12 @@ class SharedProcessMain extends Disposable implements IClientConnectionFilter {
 
 		// Native Host
 		const nativeHostService = new NativeHostService(-1 /* we are not running in a browser window context */, mainProcessService) as INativeHostService;
+		loggerService.debug(`initServices(): nativeHostService → ${nativeHostService}`);
 		services.set(INativeHostService, nativeHostService);
 
 		// Metered Connection
 		const meteredConnectionService = this._register(new MeteredConnectionChannelClient(mainProcessService.getChannel(METERED_CONNECTION_CHANNEL)));
+		loggerService.debug(`initServices(): meteredConnectionService → ${meteredConnectionService}`);
 		services.set(IMeteredConnectionService, meteredConnectionService);
 
 		// Download
@@ -321,18 +354,23 @@ class SharedProcessMain extends Disposable implements IClientConnectionFilter {
 
 		// Extension recommendations
 		const activeWindowManager = this._register(new ActiveWindowManager(nativeHostService));
+		loggerService.debug(`initServices(): activeWindowManager → ${activeWindowManager}`);
 		const activeWindowRouter = new StaticRouter(ctx => activeWindowManager.getActiveClientId().then(id => ctx === id));
+		loggerService.debug(`initServices(): activeWindowRouter → ${activeWindowRouter}`);
 		services.set(IExtensionRecommendationNotificationService, new ExtensionRecommendationNotificationServiceChannelClient(this.server.getChannel('extensionRecommendationNotification', activeWindowRouter)));
 
 		// Telemetry
 		let telemetryService: ITelemetryService;
 		const appenders: ITelemetryAppender[] = [];
 		const internalTelemetry = isInternalTelemetry(productService, configurationService);
+		loggerService.debug(`initServices(): internalTelemetry → ${internalTelemetry}`);
 		if (supportsTelemetry(productService, environmentService)) {
 			const logAppender = new TelemetryLogAppender('', false, loggerService, environmentService, productService);
+			loggerService.debug(`initServices(): logAppender → ${logAppender}`);
 			appenders.push(logAppender);
 			if (!isLoggingOnly(productService, environmentService) && productService.aiConfig?.ariaKey) {
 				const collectorAppender = new OneDataSystemAppender(requestService, internalTelemetry, 'monacoworkbench', null, productService.aiConfig.ariaKey);
+				loggerService.debug(`initServices(): collectorAppender → ${collectorAppender}`);
 				this._register(toDisposable(() => collectorAppender.flush())); // Ensure the 1DS appender is disposed so that it flushes remaining data
 				appenders.push(collectorAppender);
 			}
@@ -355,6 +393,7 @@ class SharedProcessMain extends Disposable implements IClientConnectionFilter {
 
 		// Custom Endpoint Telemetry
 		const customEndpointTelemetryService = new CustomEndpointTelemetryService(configurationService, telemetryService, loggerService, environmentService, productService);
+		loggerService.debug(`initServices(): customEndpointTelemetryService → ${customEndpointTelemetryService}`);
 		services.set(ICustomEndpointTelemetryService, customEndpointTelemetryService);
 
 		// Extension Management
@@ -405,6 +444,7 @@ class SharedProcessMain extends Disposable implements IClientConnectionFilter {
 
 		// Tunnel
 		const remoteSocketFactoryService = new RemoteSocketFactoryService();
+		loggerService.debug(`initServices(): remoteSocketFactoryService → ${remoteSocketFactoryService}`);
 		services.set(IRemoteSocketFactoryService, remoteSocketFactoryService);
 		remoteSocketFactoryService.register(RemoteConnectionType.WebSocket, nodeSocketFactory);
 		services.set(ISharedTunnelsService, new SyncDescriptor(SharedTunnelsService));
@@ -432,97 +472,123 @@ class SharedProcessMain extends Disposable implements IClientConnectionFilter {
 		// Tunnel Host (hosting local agent host for remote connections)
 		services.set(ITunnelAgentHostHostingService, new SyncDescriptor(TunnelHostMainService, undefined, true));
 
+		loggerService.debug('<<< Exiting initServices()');
 		return new InstantiationService(services);
 	}
 
 	private initChannels(accessor: ServicesAccessor): void {
+	loggerService.debug(`>>> Entering initChannels(accessor=${accessor})`);
 
 		// Extensions Management
 		const channel = new ExtensionManagementChannel(accessor.get(IExtensionManagementService), () => null);
+		loggerService.debug(`initChannels(accessor=${accessor}): channel → ${channel}`);
 		this.server.registerChannel('extensions', channel);
 
 		// Mcp Management
 		const mcpManagementChannel = new McpManagementChannel(accessor.get(IMcpManagementService), () => null);
+		loggerService.debug(`initChannels(accessor=${accessor}): mcpManagementChannel → ${mcpManagementChannel}`);
 		this.server.registerChannel('mcpManagement', mcpManagementChannel);
 
 		// Language Packs
 		const languagePacksChannel = ProxyChannel.fromService(accessor.get(ILanguagePackService), this._store);
+		loggerService.debug(`initChannels(accessor=${accessor}): languagePacksChannel → ${languagePacksChannel}`);
 		this.server.registerChannel('languagePacks', languagePacksChannel);
 
 		// Diagnostics
 		const diagnosticsChannel = ProxyChannel.fromService(accessor.get(IDiagnosticsService), this._store);
+		loggerService.debug(`initChannels(accessor=${accessor}): diagnosticsChannel → ${diagnosticsChannel}`);
 		this.server.registerChannel('diagnostics', diagnosticsChannel);
 
 		// Extension Tips
 		const extensionTipsChannel = new ExtensionTipsChannel(accessor.get(IExtensionTipsService));
+		loggerService.debug(`initChannels(accessor=${accessor}): extensionTipsChannel → ${extensionTipsChannel}`);
 		this.server.registerChannel('extensionTipsService', extensionTipsChannel);
 
 		// Checksum
 		const checksumChannel = ProxyChannel.fromService(accessor.get(IChecksumService), this._store);
+		loggerService.debug(`initChannels(accessor=${accessor}): checksumChannel → ${checksumChannel}`);
 		this.server.registerChannel('checksum', checksumChannel);
 
 		// Profiling
 		const profilingChannel = ProxyChannel.fromService(accessor.get(IV8InspectProfilingService), this._store);
+		loggerService.debug(`initChannels(accessor=${accessor}): profilingChannel → ${profilingChannel}`);
 		this.server.registerChannel('v8InspectProfiling', profilingChannel);
 
 		// Settings Sync
 		const userDataSyncMachineChannel = ProxyChannel.fromService(accessor.get(IUserDataSyncMachinesService), this._store);
+		loggerService.debug(`initChannels(accessor=${accessor}): userDataSyncMachineChannel → ${userDataSyncMachineChannel}`);
 		this.server.registerChannel('userDataSyncMachines', userDataSyncMachineChannel);
 
 		// Custom Endpoint Telemetry
 		const customEndpointTelemetryChannel = ProxyChannel.fromService(accessor.get(ICustomEndpointTelemetryService), this._store);
+		loggerService.debug(`initChannels(accessor=${accessor}): customEndpointTelemetryChannel → ${customEndpointTelemetryChannel}`);
 		this.server.registerChannel('customEndpointTelemetry', customEndpointTelemetryChannel);
 
 		const userDataSyncAccountChannel = new UserDataSyncAccountServiceChannel(accessor.get(IUserDataSyncAccountService));
+		loggerService.debug(`initChannels(accessor=${accessor}): userDataSyncAccountChannel → ${userDataSyncAccountChannel}`);
 		this.server.registerChannel('userDataSyncAccount', userDataSyncAccountChannel);
 
 		const userDataSyncStoreManagementChannel = new UserDataSyncStoreManagementServiceChannel(accessor.get(IUserDataSyncStoreManagementService));
+		loggerService.debug(`initChannels(accessor=${accessor}): userDataSyncStoreManagementChannel → ${userDataSyncStoreManagementChannel}`);
 		this.server.registerChannel('userDataSyncStoreManagement', userDataSyncStoreManagementChannel);
 
 		const userDataSyncChannel = new UserDataSyncServiceChannel(accessor.get(IUserDataSyncService), accessor.get(IUserDataProfilesService), accessor.get(ILogService));
+		loggerService.debug(`initChannels(accessor=${accessor}): userDataSyncChannel → ${userDataSyncChannel}`);
 		this.server.registerChannel('userDataSync', userDataSyncChannel);
 
 		const userDataAutoSync = this._register(accessor.get(IInstantiationService).createInstance(UserDataAutoSyncService));
+		loggerService.debug(`initChannels(accessor=${accessor}): userDataAutoSync → ${userDataAutoSync}`);
 		this.server.registerChannel('userDataAutoSync', ProxyChannel.fromService(userDataAutoSync, this._store));
 
 		this.server.registerChannel('IUserDataSyncResourceProviderService', ProxyChannel.fromService(accessor.get(IUserDataSyncResourceProviderService), this._store));
 
 		// Tunnel
 		const sharedProcessTunnelChannel = ProxyChannel.fromService(accessor.get(ISharedProcessTunnelService), this._store);
+		loggerService.debug(`initChannels(accessor=${accessor}): sharedProcessTunnelChannel → ${sharedProcessTunnelChannel}`);
 		this.server.registerChannel(ipcSharedProcessTunnelChannelName, sharedProcessTunnelChannel);
 
 		// Remote Tunnel
 		const remoteTunnelChannel = ProxyChannel.fromService(accessor.get(IRemoteTunnelService), this._store);
+		loggerService.debug(`initChannels(accessor=${accessor}): remoteTunnelChannel → ${remoteTunnelChannel}`);
 		this.server.registerChannel('remoteTunnel', remoteTunnelChannel);
 
 		// Web Content Extractor
 		const webContentExtractorChannel = ProxyChannel.fromService(accessor.get(ISharedWebContentExtractorService), this._store);
+		loggerService.debug(`initChannels(accessor=${accessor}): webContentExtractorChannel → ${webContentExtractorChannel}`);
 		this.server.registerChannel('sharedWebContentExtractor', webContentExtractorChannel);
 
 		// Playwright
 		const agentNetworkFilterService = this._register(new AgentNetworkFilterService(accessor.get(IConfigurationService)));
+		loggerService.debug(`initChannels(accessor=${accessor}): agentNetworkFilterService → ${agentNetworkFilterService}`);
 		const playwrightChannel = this._register(new PlaywrightChannel(this.server, accessor.get(IMainProcessService), accessor.get(ILogService), agentNetworkFilterService, accessor.get(ITelemetryService)));
+		loggerService.debug(`initChannels(accessor=${accessor}): playwrightChannel → ${playwrightChannel}`);
 		this.server.registerChannel('playwright', playwrightChannel);
 
 		// Local Git
 		const localGitChannel = ProxyChannel.fromService(accessor.get(ILocalGitService), this._store);
+		loggerService.debug(`initChannels(accessor=${accessor}): localGitChannel → ${localGitChannel}`);
 		this.server.registerChannel('localGit', localGitChannel);
 
 		// SSH Remote Agent Host
 		const sshRemoteAgentHostChannel = ProxyChannel.fromService(accessor.get(ISSHRemoteAgentHostMainService), this._store);
+		loggerService.debug(`initChannels(accessor=${accessor}): sshRemoteAgentHostChannel → ${sshRemoteAgentHostChannel}`);
 		this.server.registerChannel(SSH_REMOTE_AGENT_HOST_CHANNEL, sshRemoteAgentHostChannel);
 
 		// WSL Remote Agent Host
 		const wslRemoteAgentHostChannel = ProxyChannel.fromService(accessor.get(IWSLRemoteAgentHostMainService), this._store);
+		loggerService.debug(`initChannels(accessor=${accessor}): wslRemoteAgentHostChannel → ${wslRemoteAgentHostChannel}`);
 		this.server.registerChannel(WSL_REMOTE_AGENT_HOST_CHANNEL, wslRemoteAgentHostChannel);
 
 		// Tunnel Agent Host
 		const tunnelAgentHostChannel = ProxyChannel.fromService(accessor.get(ITunnelAgentHostMainService), this._store);
+		loggerService.debug(`initChannels(accessor=${accessor}): tunnelAgentHostChannel → ${tunnelAgentHostChannel}`);
 		this.server.registerChannel(TUNNEL_AGENT_HOST_CHANNEL, tunnelAgentHostChannel);
 
 		// Tunnel Host
 		const tunnelHostChannel = ProxyChannel.fromService(accessor.get(ITunnelAgentHostHostingService), this._store);
+		loggerService.debug(`initChannels(accessor=${accessor}): tunnelHostChannel → ${tunnelHostChannel}`);
 		this.server.registerChannel(TUNNEL_HOST_CHANNEL, tunnelHostChannel);
+		loggerService.debug(`<<< Exiting initChannels(accessor=${accessor})`);
 	}
 
 	private registerErrorHandler(logService: ILogService): void {
@@ -533,24 +599,31 @@ class SharedProcessMain extends Disposable implements IClientConnectionFilter {
 
 		// Install handler for unexpected errors
 		setUnexpectedErrorHandler(error => {
+			loggerService.debug(`>>> Entering registerErrorHandler(logService=${logService})`);
 			const message = toErrorMessage(error, true);
 			if (!message) {
+				loggerService.debug(`registerErrorHandler(logService=${logService}): message → ${message}`);
 				return;
 			}
 
+			loggerService.debug(`<<< Exiting registerErrorHandler(logService=${logService})`);
 			logService.error(`[uncaught exception in sharedProcess]: ${message}`);
 		});
 	}
 
 	private async reportClientOSInfo(telemetryService: ITelemetryService, logService: ILogService): Promise<void> {
 		if (isLinux) {
+			loggerService.debug(`>>> Entering reportClientOSInfo(telemetryService=${telemetryService},logService=${logService})`);
 			const [releaseInfo, displayProtocol] = await Promise.all([
 				getOSReleaseInfo(logService.error.bind(logService)),
 				getDisplayProtocol(logService.error.bind(logService))
 			]);
 			const desktopEnvironment = getDesktopEnvironment();
+			loggerService.debug(`reportClientOSInfo(telemetryService=${telemetryService},logService=${logService}): desktopEnvironment → ${desktopEnvironment}`);
 			const codeSessionType = getCodeDisplayProtocol(displayProtocol, this.configuration.args['ozone-platform']);
+			loggerService.debug(`reportClientOSInfo(telemetryService=${telemetryService},logService=${logService}): codeSessionType → ${codeSessionType}`);
 			if (releaseInfo) {
+				loggerService.debug(`<<< Exiting reportClientOSInfo(telemetryService=${telemetryService},logService=${logService})`);
 				type ClientPlatformInfoClassification = {
 					platformId: { classification: 'SystemMetaData'; purpose: 'FeatureInsight'; comment: 'A string identifying the operating system without any version information.' };
 					platformVersionId: { classification: 'SystemMetaData'; purpose: 'FeatureInsight'; comment: 'A string identifying the operating system version excluding any name information or release code.' };
@@ -589,6 +662,8 @@ class SharedProcessMain extends Disposable implements IClientConnectionFilter {
 		// our IPC based protocol.
 
 		if (e.data !== SharedProcessRawConnection.response) {
+			loggerService.debug(`>>> Entering handledClientConnection(e=${e})`);
+			loggerService.debug(`<<< Exiting handledClientConnection(e=${e})`);
 			return false;
 		}
 
@@ -596,6 +671,7 @@ class SharedProcessMain extends Disposable implements IClientConnectionFilter {
 		if (port) {
 			this.onDidWindowConnectRaw.fire(port);
 
+		loggerService.debug(`handledClientConnection(e=${e}): port → ${port}`);
 			return true;
 		}
 
@@ -610,6 +686,7 @@ export async function main(configuration: ISharedProcessConfiguration): Promise<
 
 	try {
 		const sharedProcess = new SharedProcessMain(configuration);
+		loggerService.debug(`main(configuration=${configuration}): sharedProcess → ${sharedProcess}`);
 		process.parentPort.postMessage(SharedProcessLifecycle.ipcReady);
 
 		// await initialization and signal this back to electron-main
@@ -617,7 +694,10 @@ export async function main(configuration: ISharedProcessConfiguration): Promise<
 
 		process.parentPort.postMessage(SharedProcessLifecycle.initDone);
 	} catch (error) {
+		loggerService.debug(`>>> Entering main(configuration=${configuration})`);
 		process.parentPort.postMessage({ error: error.toString() });
+		loggerService.error(`Exception in main(configuration=${configuration}): ${(error as Error).message}`, error);
+		loggerService.debug(`<<< Exiting main(configuration=${configuration})`);
 	}
 }
 

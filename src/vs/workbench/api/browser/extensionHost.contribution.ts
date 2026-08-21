@@ -106,6 +106,7 @@ import './mainThreadDataChannels.js';
 import './mainThreadMeteredConnection.js';
 import './mainThreadGitExtensionService.js';
 import './mainThreadBrowsers.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 
 export class ExtensionPoints implements IWorkbenchContribution {
 

@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -28,6 +29,7 @@ export class McpGalleryManifestIPCService extends Disposable implements IMcpGall
 
 	constructor(server: IChannelServer<unknown>) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(server=${server})`);
 		server.registerChannel('mcpGalleryManifest', {
 			listen: () => Event.None,
 			call: async <T>(context: unknown, command: string, args?: unknown): Promise<T> => {
@@ -37,21 +39,27 @@ export class McpGalleryManifestIPCService extends Disposable implements IMcpGall
 						return Promise.resolve(this.setMcpGalleryManifest(manifest)) as T;
 					}
 				}
+				consoleObservableLogger.debug(`<<< Exiting constructor(server=${server})`);
 				throw new Error('Invalid call');
 			}
 		});
 	}
 
 	async getMcpGalleryManifest(): Promise<IMcpGalleryManifest | null> {
+		consoleObservableLogger.debug('>>> Entering getMcpGalleryManifest()');
 		await this.barrier.wait();
+		consoleObservableLogger.debug('<<< Exiting getMcpGalleryManifest()');
 		return this._mcpGalleryManifest ?? null;
 	}
 
 	private setMcpGalleryManifest(manifest: IMcpGalleryManifest | null): void {
+		consoleObservableLogger.debug(`>>> Entering setMcpGalleryManifest(manifest=${manifest})`);
 		this._mcpGalleryManifest = manifest;
 		this._onDidChangeMcpGalleryManifest.fire(manifest);
 		this._onDidChangeMcpGalleryManifestStatus.fire(this.mcpGalleryManifestStatus);
+		consoleObservableLogger.debug(`setMcpGalleryManifest(manifest=${manifest}): this._mcpGalleryManifest → ${this._mcpGalleryManifest}`);
 		this.barrier.open();
+		consoleObservableLogger.debug(`<<< Exiting setMcpGalleryManifest(manifest=${manifest})`);
 	}
 
 }

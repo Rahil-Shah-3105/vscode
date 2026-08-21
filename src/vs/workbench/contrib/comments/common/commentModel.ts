@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -30,6 +31,7 @@ export class CommentNode {
 		public readonly resource: URI,
 		public readonly comment: Comment,
 		public readonly thread: CommentThread) {
+		consoleObservableLogger.debug(`>>> Entering constructor(uniqueOwner=${uniqueOwner},owner=${owner},resource=${resource},comment=${comment},thread=${thread})`);
 		this.threadId = thread.threadId;
 		this.range = thread.range;
 		this.threadState = thread.state;
@@ -40,6 +42,8 @@ export class CommentNode {
 	}
 
 	hasReply(): boolean {
+		consoleObservableLogger.debug('>>> Entering hasReply()');
+		consoleObservableLogger.debug('<<< Exiting hasReply()');
 		return this.replies && this.replies.length !== 0;
 	}
 
@@ -70,8 +74,10 @@ export class ResourceWithCommentThreads {
 	resource: URI;
 
 	constructor(uniqueOwner: string, owner: string, resource: URI, commentThreads: CommentThread[]) {
+		consoleObservableLogger.debug(`>>> Entering constructor(uniqueOwner=${uniqueOwner},owner=${owner},resource=${resource},commentThreads=${commentThreads})`);
 		this.uniqueOwner = uniqueOwner;
 		this.owner = owner;
+		consoleObservableLogger.debug(`constructor(uniqueOwner=${uniqueOwner},owner=${owner},resource=${resource},commentThreads=${commentThreads}): this.uniqueOwner → ${this.uniqueOwner}`);
 		this.id = resource.toString();
 		this.resource = resource;
 		this.commentThreads = commentThreads.filter(thread => thread.comments && thread.comments.length).map(thread => ResourceWithCommentThreads.createCommentNode(uniqueOwner, owner, resource, thread));
@@ -81,6 +87,8 @@ export class ResourceWithCommentThreads {
 		const { comments } = commentThread;
 		const commentNodes: CommentNode[] = comments!.map(comment => new CommentNode(uniqueOwner, owner, resource, comment, commentThread));
 		if (commentNodes.length > 1) {
+			consoleObservableLogger.debug(`>>> Entering createCommentNode(uniqueOwner=${uniqueOwner},owner=${owner},resource=${resource},commentThread=${commentThread})`);
+			consoleObservableLogger.debug(`<<< Exiting createCommentNode(uniqueOwner=${uniqueOwner},owner=${owner},resource=${resource},commentThread=${commentThread})`);
 			commentNodes[0].replies = commentNodes.slice(1, commentNodes.length);
 		}
 

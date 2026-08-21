@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -37,11 +38,15 @@ export class CustomViewGridParts extends Disposable implements ICustomViewGridPa
 	}
 
 	setView(descriptor: ICustomViewDescriptor | undefined): void {
+		consoleObservableLogger.debug(`>>> Entering setView(descriptor=${descriptor})`);
 		this._mainPart.setView(descriptor);
+		consoleObservableLogger.debug(`<<< Exiting setView(descriptor=${descriptor})`);
 	}
 
 	focusActiveView(): void {
+		consoleObservableLogger.debug('>>> Entering focusActiveView()');
 		this._mainPart.focus();
+		consoleObservableLogger.debug('<<< Exiting focusActiveView()');
 	}
 }
 

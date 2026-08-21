@@ -9,6 +9,7 @@ import { isMacintosh } from '../../../../base/common/platform.js';
 import { StringBuilder } from '../../../common/core/stringBuilder.js';
 import { ColorId, FontStyle, TokenMetadata } from '../../../common/encodedTokenAttributes.js';
 import type { DecorationStyleCache } from '../css/decorationStyleCache.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { ensureNonNullable } from '../gpuUtils.js';
 import { type IBoundingBox, type IGlyphRasterizer, type IRasterizedGlyph } from './raster.js';
 
@@ -56,6 +57,7 @@ export class GlyphRasterizer extends Disposable implements IGlyphRasterizer {
 		super();
 
 		const devicePixelFontSize = Math.ceil(this.fontSize * devicePixelRatio);
+		consoleObservableLogger.debug(`constructor(fontSize=${fontSize},fontFamily=${fontFamily},devicePixelRatio=${devicePixelRatio},_decorationStyleCache=${_decorationStyleCache}): devicePixelFontSize → ${devicePixelFontSize}`);
 		this._canvas = new OffscreenCanvas(devicePixelFontSize * 3, devicePixelFontSize * 3);
 		this._ctx = ensureNonNullable(this._canvas.getContext('2d', {
 			willReadFrequently: true,
@@ -256,30 +258,36 @@ export class GlyphRasterizer extends Disposable implements IGlyphRasterizer {
 
 
 
+		consoleObservableLogger.debug(`<<< Exiting _rasterizeGlyph(chars=${chars},tokenMetadata=<redacted>,decorationStyleSetId=${decorationStyleSetId},colorMap=${colorMap})`);
 		return this._workGlyph;
 	}
 
 	private _clearColor(imageData: ImageData, r: number, g: number, b: number) {
+		consoleObservableLogger.debug(`>>> Entering _clearColor(imageData=${imageData},r=${r},g=${g},b=${b})`);
 		for (let offset = 0; offset < imageData.data.length; offset += 4) {
 			// Check exact match
 			if (imageData.data[offset] === r &&
 				imageData.data[offset + 1] === g &&
 				imageData.data[offset + 2] === b) {
 				imageData.data[offset + 3] = 0;
+				consoleObservableLogger.debug(`<<< Exiting _clearColor(imageData=${imageData},r=${r},g=${g},b=${b})`);
 			}
 		}
 	}
 
 	// TODO: Does this even need to happen when measure text is used?
 	private _findGlyphBoundingBox(imageData: ImageData, outBoundingBox: IBoundingBox) {
+		consoleObservableLogger.debug(`>>> Entering _findGlyphBoundingBox(imageData=${imageData},outBoundingBox=${outBoundingBox})`);
 		const height = this._canvas.height;
 		const width = this._canvas.width;
 		let found = false;
+		consoleObservableLogger.debug(`_findGlyphBoundingBox(imageData=${imageData},outBoundingBox=${outBoundingBox}): found → ${found}`);
 		for (let y = 0; y < height; y++) {
 			for (let x = 0; x < width; x++) {
 				const alphaOffset = y * width * 4 + x * 4 + 3;
 				if (imageData.data[alphaOffset] !== 0) {
 					outBoundingBox.top = y;
+					consoleObservableLogger.debug(`_findGlyphBoundingBox(imageData=${imageData},outBoundingBox=${outBoundingBox}): outBoundingBox.top → ${outBoundingBox.top}`);
 					found = true;
 					break;
 				}
@@ -289,6 +297,7 @@ export class GlyphRasterizer extends Disposable implements IGlyphRasterizer {
 			}
 		}
 		outBoundingBox.left = 0;
+		consoleObservableLogger.debug(`_findGlyphBoundingBox(imageData=${imageData},outBoundingBox=${outBoundingBox}): outBoundingBox.left → ${outBoundingBox.left}`);
 		found = false;
 		for (let x = 0; x < width; x++) {
 			for (let y = 0; y < height; y++) {
@@ -304,6 +313,7 @@ export class GlyphRasterizer extends Disposable implements IGlyphRasterizer {
 			}
 		}
 		outBoundingBox.right = width;
+		consoleObservableLogger.debug(`_findGlyphBoundingBox(imageData=${imageData},outBoundingBox=${outBoundingBox}): outBoundingBox.right → ${outBoundingBox.right}`);
 		found = false;
 		for (let x = width - 1; x >= outBoundingBox.left; x--) {
 			for (let y = 0; y < height; y++) {
@@ -319,6 +329,7 @@ export class GlyphRasterizer extends Disposable implements IGlyphRasterizer {
 			}
 		}
 		outBoundingBox.bottom = outBoundingBox.top;
+		consoleObservableLogger.debug(`_findGlyphBoundingBox(imageData=${imageData},outBoundingBox=${outBoundingBox}): outBoundingBox.bottom → ${outBoundingBox.bottom}`);
 		found = false;
 		for (let y = height - 1; y >= 0; y--) {
 			for (let x = 0; x < width; x++) {
@@ -330,12 +341,15 @@ export class GlyphRasterizer extends Disposable implements IGlyphRasterizer {
 				}
 			}
 			if (found) {
+				consoleObservableLogger.debug(`<<< Exiting _findGlyphBoundingBox(imageData=${imageData},outBoundingBox=${outBoundingBox})`);
 				break;
 			}
 		}
 	}
 
 	public getTextMetrics(text: string): TextMetrics {
+		consoleObservableLogger.debug(`>>> Entering getTextMetrics(text=${text})`);
+		consoleObservableLogger.debug(`<<< Exiting getTextMetrics(text=${text})`);
 		return this._ctx.measureText(text);
 	}
 }

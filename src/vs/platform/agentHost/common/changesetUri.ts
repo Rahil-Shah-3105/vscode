@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -92,6 +93,8 @@ export function formatBranchChangesetDescription(gitState: ISessionGitState): st
 
 	// Use branch name
 	if (baseBranchName && branchName) {
+		consoleObservableLogger.debug(`>>> Entering formatBranchChangesetDescription(gitState=${gitState})`);
+		consoleObservableLogger.debug(`<<< Exiting formatBranchChangesetDescription(gitState=${gitState})`);
 		return `${branchName} → ${baseBranchName}`;
 	}
 
@@ -118,16 +121,22 @@ export const enum ChangesetKind {
 }
 
 export function buildBranchChangesetUri(sessionUri: URI): URI {
+	consoleObservableLogger.debug(`>>> Entering buildBranchChangesetUri(sessionUri=${sessionUri})`);
+	consoleObservableLogger.debug(`<<< Exiting buildBranchChangesetUri(sessionUri=${sessionUri})`);
 	return `${sessionUri}${CHANGESET_PATH_SEGMENT}${BRANCH_CHANGESET_ID}`;
 }
 
 /** Returns the subscribable URI for the session-wide changeset. */
 export function buildSessionChangesetUri(sessionUri: URI): URI {
+	consoleObservableLogger.debug(`>>> Entering buildSessionChangesetUri(sessionUri=${sessionUri})`);
+	consoleObservableLogger.debug(`<<< Exiting buildSessionChangesetUri(sessionUri=${sessionUri})`);
 	return `${sessionUri}${CHANGESET_PATH_SEGMENT}${SESSION_CHANGESET_ID}`;
 }
 
 /** Returns the subscribable URI for the uncommitted-changes changeset. */
 export function buildUncommittedChangesetUri(sessionUri: URI): URI {
+	consoleObservableLogger.debug(`>>> Entering buildUncommittedChangesetUri(sessionUri=${sessionUri})`);
+	consoleObservableLogger.debug(`<<< Exiting buildUncommittedChangesetUri(sessionUri=${sessionUri})`);
 	return `${sessionUri}${CHANGESET_PATH_SEGMENT}${UNCOMMITTED_CHANGESET_ID}`;
 }
 
@@ -137,12 +146,16 @@ export function buildUncommittedChangesetUri(sessionUri: URI): URI {
  * subscribable URI via {@link buildTurnChangesetUri}.
  */
 export function buildTurnChangesetUriTemplate(sessionUri: URI): URI {
+	consoleObservableLogger.debug(`>>> Entering buildTurnChangesetUriTemplate(sessionUri=${sessionUri})`);
+	consoleObservableLogger.debug(`<<< Exiting buildTurnChangesetUriTemplate(sessionUri=${sessionUri})`);
 	return `${sessionUri}${CHANGESET_PATH_SEGMENT}${TURN_CHANGESET_PREFIX}${TURN_TEMPLATE_VARIABLE}`;
 }
 
 /** Returns the subscribable URI for the per-turn changeset of `turnId`. */
 export function buildTurnChangesetUri(sessionUri: URI, turnId: string): URI {
 	if (!turnId || turnId.includes('/')) {
+		consoleObservableLogger.debug(`>>> Entering buildTurnChangesetUri(sessionUri=${sessionUri},turnId=${turnId})`);
+	consoleObservableLogger.debug(`<<< Exiting buildTurnChangesetUri(sessionUri=${sessionUri},turnId=${turnId})`);
 		throw new Error(`buildTurnChangesetUri: turnId must be non-empty and not contain '/' (got ${JSON.stringify(turnId)})`);
 	}
 	return `${sessionUri}${CHANGESET_PATH_SEGMENT}${TURN_CHANGESET_PREFIX}${turnId}`;
@@ -155,6 +168,8 @@ export function buildTurnChangesetUri(sessionUri: URI, turnId: string): URI {
  * {@link buildCompareTurnsChangesetUri}.
  */
 export function buildCompareTurnsChangesetUriTemplate(sessionUri: URI): URI {
+	consoleObservableLogger.debug(`>>> Entering buildCompareTurnsChangesetUriTemplate(sessionUri=${sessionUri})`);
+	consoleObservableLogger.debug(`<<< Exiting buildCompareTurnsChangesetUriTemplate(sessionUri=${sessionUri})`);
 	return `${sessionUri}${CHANGESET_PATH_SEGMENT}${COMPARE_CHANGESET_PREFIX}${COMPARE_ORIGINAL_TEMPLATE_VARIABLE}/${COMPARE_MODIFIED_TEMPLATE_VARIABLE}`;
 }
 
@@ -165,6 +180,8 @@ export function buildCompareTurnsChangesetUriTemplate(sessionUri: URI): URI {
  */
 export function buildCompareTurnsChangesetUri(sessionUri: URI, originalTurnId: string, modifiedTurnId: string): URI {
 	if (!originalTurnId || originalTurnId.includes('/')) {
+		consoleObservableLogger.debug(`>>> Entering buildCompareTurnsChangesetUri(sessionUri=${sessionUri},originalTurnId=${originalTurnId},modifiedTurnId=${modifiedTurnId})`);
+		consoleObservableLogger.debug(`<<< Exiting buildCompareTurnsChangesetUri(sessionUri=${sessionUri},originalTurnId=${originalTurnId},modifiedTurnId=${modifiedTurnId})`);
 		throw new Error(`buildCompareTurnsChangesetUri: originalTurnId must be non-empty and not contain '/' (got ${JSON.stringify(originalTurnId)})`);
 	}
 	if (!modifiedTurnId || modifiedTurnId.includes('/')) {
@@ -180,6 +197,8 @@ export function buildCompareTurnsChangesetUri(sessionUri: URI, originalTurnId: s
  */
 export function buildChangesetUri(sessionUri: URI, changesetId: string): URI {
 	if (!changesetId) {
+		consoleObservableLogger.debug(`>>> Entering buildChangesetUri(sessionUri=${sessionUri},changesetId=${changesetId})`);
+		consoleObservableLogger.debug(`<<< Exiting buildChangesetUri(sessionUri=${sessionUri},changesetId=${changesetId})`);
 		throw new Error('buildChangesetUri: changesetId must be non-empty');
 	}
 	if (changesetId.includes('/')) {
@@ -194,10 +213,13 @@ export function buildChangesetUri(sessionUri: URI, changesetId: string): URI {
  */
 export function parseChangesetUri(uri: URI): { sessionUri: URI; changesetId: string; kind: ChangesetKind; turnId?: string; originalTurnId?: string; modifiedTurnId?: string } | undefined {
 	const idx = uri.lastIndexOf(CHANGESET_PATH_SEGMENT);
+	consoleObservableLogger.debug(`parseChangesetUri(uri=${uri}): idx → ${idx}`);
 	if (idx < 0) {
+		consoleObservableLogger.debug(`>>> Entering parseChangesetUri(uri=${uri})`);
 		return undefined;
 	}
 	const changesetId = uri.slice(idx + CHANGESET_PATH_SEGMENT.length);
+	consoleObservableLogger.debug(`parseChangesetUri(uri=${uri}): changesetId → ${changesetId}`);
 	if (!changesetId) {
 		return undefined;
 	}
@@ -213,6 +235,7 @@ export function parseChangesetUri(uri: URI): { sessionUri: URI; changesetId: str
 	}
 	if (changesetId.startsWith(TURN_CHANGESET_PREFIX)) {
 		const turnId = changesetId.slice(TURN_CHANGESET_PREFIX.length);
+		consoleObservableLogger.debug(`parseChangesetUri(uri=${uri}): turnId → ${turnId}`);
 		// Reject the unexpanded template and any tail with extra segments.
 		if (!turnId || turnId.includes('/') || turnId === TURN_TEMPLATE_VARIABLE) {
 			return undefined;
@@ -221,7 +244,9 @@ export function parseChangesetUri(uri: URI): { sessionUri: URI; changesetId: str
 	}
 	if (changesetId.startsWith(COMPARE_CHANGESET_PREFIX)) {
 		const tail = changesetId.slice(COMPARE_CHANGESET_PREFIX.length);
+		consoleObservableLogger.debug(`parseChangesetUri(uri=${uri}): tail → ${tail}`);
 		const parts = tail.split('/');
+		consoleObservableLogger.debug(`parseChangesetUri(uri=${uri}): parts → ${parts}`);
 		// Reject anything that isn't exactly `<originalTurnId>/<modifiedTurnId>`,
 		// and reject unexpanded template variables on either side.
 		if (parts.length !== 2) {
@@ -236,6 +261,7 @@ export function parseChangesetUri(uri: URI): { sessionUri: URI; changesetId: str
 		return { sessionUri, changesetId, kind: ChangesetKind.Compare, originalTurnId, modifiedTurnId };
 	}
 	if (changesetId.includes('/')) {
+	consoleObservableLogger.debug(`parseChangesetUri(uri=${uri}): sessionUri → ${sessionUri}`);
 		return undefined;
 	}
 	return { sessionUri, changesetId, kind: ChangesetKind.Unknown };
@@ -243,16 +269,22 @@ export function parseChangesetUri(uri: URI): { sessionUri: URI; changesetId: str
 
 /** Returns `true` iff `uri` looks like a changeset URI we recognise. */
 export function isChangesetUri(uri: URI): boolean {
+	consoleObservableLogger.debug(`>>> Entering isChangesetUri(uri=${uri})`);
+	consoleObservableLogger.debug(`<<< Exiting isChangesetUri(uri=${uri})`);
 	return parseChangesetUri(uri) !== undefined;
 }
 
 /** Returns `true` iff `uri` is the session-wide changeset URI. */
 export function isSessionChangesetUri(uri: URI): boolean {
+	consoleObservableLogger.debug(`>>> Entering isSessionChangesetUri(uri=${uri})`);
+	consoleObservableLogger.debug(`<<< Exiting isSessionChangesetUri(uri=${uri})`);
 	return parseChangesetUri(uri)?.kind === ChangesetKind.Session;
 }
 
 /** Returns `true` iff `uri` is the uncommitted-changes changeset URI. */
 export function isUncommittedChangesetUri(uri: URI): boolean {
+	consoleObservableLogger.debug(`>>> Entering isUncommittedChangesetUri(uri=${uri})`);
+	consoleObservableLogger.debug(`<<< Exiting isUncommittedChangesetUri(uri=${uri})`);
 	return parseChangesetUri(uri)?.kind === ChangesetKind.Uncommitted;
 }
 
@@ -260,6 +292,7 @@ export function isUncommittedChangesetUri(uri: URI): boolean {
 export function parseTurnChangesetUri(uri: URI): { sessionUri: URI; turnId: string } | undefined {
 	const parsed = parseChangesetUri(uri);
 	if (parsed?.kind !== ChangesetKind.Turn || parsed.turnId === undefined) {
+		consoleObservableLogger.debug(`>>> Entering parseTurnChangesetUri(uri=${uri})`);
 		return undefined;
 	}
 	return { sessionUri: parsed.sessionUri, turnId: parsed.turnId };
@@ -269,6 +302,7 @@ export function parseTurnChangesetUri(uri: URI): { sessionUri: URI; turnId: stri
 export function parseCompareTurnsChangesetUri(uri: URI): { sessionUri: URI; originalTurnId: string; modifiedTurnId: string } | undefined {
 	const parsed = parseChangesetUri(uri);
 	if (parsed?.kind !== ChangesetKind.Compare || parsed.originalTurnId === undefined || parsed.modifiedTurnId === undefined) {
+		consoleObservableLogger.debug(`>>> Entering parseCompareTurnsChangesetUri(uri=${uri})`);
 		return undefined;
 	}
 	return { sessionUri: parsed.sessionUri, originalTurnId: parsed.originalTurnId, modifiedTurnId: parsed.modifiedTurnId };
@@ -295,6 +329,8 @@ export function parseCompareTurnsChangesetUri(uri: URI): { sessionUri: URI; orig
 export function buildDefaultChangesetCatalog(sessionUri: URI, state?: ISessionWithDefaultChat): Changeset[] {
 	// Session that failed to create
 	if (!state || state.lifecycle === SessionLifecycle.CreationFailed) {
+		consoleObservableLogger.debug(`>>> Entering buildDefaultChangesetCatalog(sessionUri=${sessionUri},state=${state})`);
+		consoleObservableLogger.debug(`<<< Exiting buildDefaultChangesetCatalog(sessionUri=${sessionUri},state=${state})`);
 		return [];
 	}
 
@@ -315,6 +351,7 @@ export function buildDefaultChangesetCatalog(sessionUri: URI, state?: ISessionWi
 	}
 
 	const gitState = readSessionGitState(state._meta);
+	consoleObservableLogger.debug(`buildDefaultChangesetCatalog(sessionUri=${sessionUri},state=${state}): gitState → ${gitState}`);
 
 	if (!gitState) {
 		// No git repository

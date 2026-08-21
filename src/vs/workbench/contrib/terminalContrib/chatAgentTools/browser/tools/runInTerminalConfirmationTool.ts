@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -74,6 +75,8 @@ export const ConfirmTerminalCommandToolData: IToolData = {
 
 export class ConfirmTerminalCommandTool extends RunInTerminalTool {
 	protected override get _enableCommandLineSandboxRewriting() {
+		consoleObservableLogger.debug('>>> Entering _enableCommandLineSandboxRewriting()');
+		consoleObservableLogger.debug('<<< Exiting _enableCommandLineSandboxRewriting()');
 		return false;
 	}
 

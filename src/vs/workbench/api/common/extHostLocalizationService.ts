@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -35,14 +36,18 @@ export class ExtHostLocalizationService implements ExtHostLocalizationShape {
 	getMessage(extensionId: string, details: IStringDetails): string {
 		const { message, args, comment } = details;
 		if (this.isDefaultLanguage) {
+			consoleObservableLogger.debug(`>>> Entering getMessage(extensionId=${extensionId},details=${details})`);
+			consoleObservableLogger.debug(`<<< Exiting getMessage(extensionId=${extensionId},details=${details})`);
 			return format2(message, (args ?? {}));
 		}
 
 		let key = message;
+		consoleObservableLogger.warn(`getMessage(extensionId=${extensionId},details=${details}): key → ${key}`);
 		if (comment && comment.length > 0) {
 			key += `/${Array.isArray(comment) ? comment.join('') : comment}`;
 		}
 		const str = this.bundleCache.get(extensionId)?.contents[key];
+		consoleObservableLogger.debug(`getMessage(extensionId=${extensionId},details=${details}): str → ${str}`);
 		if (!str) {
 			this.logService.warn(`Using default string since no string found in i18n bundle that has the key: ${key}`);
 		}
@@ -50,10 +55,14 @@ export class ExtHostLocalizationService implements ExtHostLocalizationShape {
 	}
 
 	getBundle(extensionId: string): { [key: string]: string } | undefined {
+		consoleObservableLogger.debug(`>>> Entering getBundle(extensionId=${extensionId})`);
+		consoleObservableLogger.debug(`<<< Exiting getBundle(extensionId=${extensionId})`);
 		return this.bundleCache.get(extensionId)?.contents;
 	}
 
 	getBundleUri(extensionId: string): URI | undefined {
+		consoleObservableLogger.debug(`>>> Entering getBundleUri(extensionId=${extensionId})`);
+		consoleObservableLogger.debug(`<<< Exiting getBundleUri(extensionId=${extensionId})`);
 		return this.bundleCache.get(extensionId)?.uri;
 	}
 
@@ -61,6 +70,9 @@ export class ExtHostLocalizationService implements ExtHostLocalizationShape {
 		if (this.isDefaultLanguage
 			|| (!extension.l10n && !extension.isBuiltin)
 		) {
+			consoleObservableLogger.debug(`>>> Entering initializeLocalizedMessages(extension=${extension})`);
+			consoleObservableLogger.error(`Exception in initializeLocalizedMessages(extension=${extension}): ${(e as Error).message}`, e);
+			consoleObservableLogger.debug(`<<< Exiting initializeLocalizedMessages(extension=${extension})`);
 			return;
 		}
 
@@ -70,6 +82,7 @@ export class ExtHostLocalizationService implements ExtHostLocalizationShape {
 
 		let contents: { [key: string]: string } | undefined;
 		const bundleUri = await this.getBundleLocation(extension);
+		consoleObservableLogger.debug(`initializeLocalizedMessages(extension=${extension}): bundleUri → ${bundleUri}`);
 		if (!bundleUri) {
 			this.logService.error(`No bundle location found for extension ${extension.identifier.value}`);
 			return;
@@ -77,7 +90,9 @@ export class ExtHostLocalizationService implements ExtHostLocalizationShape {
 
 		try {
 			const response = await this._proxy.$fetchBundleContents(bundleUri);
+			consoleObservableLogger.debug(`initializeLocalizedMessages(extension=${extension}): response → ${response}`);
 			const result = JSON.parse(response);
+			consoleObservableLogger.debug(`initializeLocalizedMessages(extension=${extension}): result → ${result}`);
 			// 'contents.bundle' is a well-known key in the language pack json file that contains the _code_ translations for the extension
 			contents = extension.isBuiltin ? result.contents?.bundle : result;
 		} catch (e) {
@@ -95,7 +110,10 @@ export class ExtHostLocalizationService implements ExtHostLocalizationShape {
 
 	private async getBundleLocation(extension: IExtensionDescription): Promise<URI | undefined> {
 		if (extension.isBuiltin) {
+			consoleObservableLogger.debug(`>>> Entering getBundleLocation(extension=${extension})`);
 			const uri = await this._proxy.$fetchBuiltInBundleUri(extension.identifier.value, this.currentLanguage);
+			consoleObservableLogger.debug(`<<< Exiting getBundleLocation(extension=${extension})`);
+			consoleObservableLogger.debug(`getBundleLocation(extension=${extension}): uri → ${uri}`);
 			return URI.revive(uri);
 		}
 

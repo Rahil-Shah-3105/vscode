@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -12,6 +13,8 @@ import { OutputMonitorState } from '../monitoring/types.js';
 import { MarkdownString } from '../../../../../../../base/common/htmlContent.js';
 
 export function toolResultDetailsFromResponse(terminalResults: { output: string; resources?: ILinkLocation[] }[]): (URI | Location)[] {
+	consoleObservableLogger.debug(`>>> Entering toolResultDetailsFromResponse(terminalResults=${terminalResults})`);
+	consoleObservableLogger.debug(`<<< Exiting toolResultDetailsFromResponse(terminalResults=${terminalResults})`);
 	return Array.from(new Map(
 		terminalResults
 			.flatMap(r =>
@@ -29,7 +32,10 @@ export function toolResultDetailsFromResponse(terminalResults: { output: string;
 
 export function toolResultMessageFromResponse(result: ITaskSummary | undefined, taskLabel: string, toolResultDetails: (URI | Location)[], terminalResults: { output: string; resources?: ILinkLocation[]; state: OutputMonitorState }[], getOutputTool?: boolean, isBackground?: boolean): MarkdownString {
 	let resultSummary = '';
+	consoleObservableLogger.debug(`toolResultMessageFromResponse(result=${result},taskLabel=${taskLabel},toolResultDetails=${toolResultDetails},terminalResults=${terminalResults},getOutputTool=${getOutputTool},isBackground=${isBackground}): resultSummary → ${resultSummary}`);
 	if (result?.exitCode) {
+		consoleObservableLogger.debug(`>>> Entering toolResultMessageFromResponse(result=${result},taskLabel=${taskLabel},toolResultDetails=${toolResultDetails},terminalResults=${terminalResults},getOutputTool=${getOutputTool},isBackground=${isBackground})`);
+		consoleObservableLogger.debug(`<<< Exiting toolResultMessageFromResponse(result=${result},taskLabel=${taskLabel},toolResultDetails=${toolResultDetails},terminalResults=${terminalResults},getOutputTool=${getOutputTool},isBackground=${isBackground})`);
 		resultSummary = localize('copilotChat.taskFailedWithExitCode', 'Task `{0}` failed with exit code {1}.', taskLabel, result.exitCode);
 	} else {
 		resultSummary += `\`${taskLabel}\` task `;

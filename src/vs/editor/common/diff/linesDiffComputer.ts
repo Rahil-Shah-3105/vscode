@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -32,6 +33,7 @@ export class LinesDiff {
 		 */
 		readonly hitTimeout: boolean,
 	) {
+	consoleObservableLogger.debug(`>>> Entering constructor(changes=${changes},moves=${moves},hitTimeout=${hitTimeout})`);
 	}
 }
 
@@ -54,6 +56,8 @@ export class MovedText {
 	}
 
 	public flip(): MovedText {
+		consoleObservableLogger.debug('>>> Entering flip()');
+		consoleObservableLogger.debug('<<< Exiting flip()');
 		return new MovedText(this.lineRangeMapping.flip(), this.changes.map(c => c.flip()));
 	}
 }

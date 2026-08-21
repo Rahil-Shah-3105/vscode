@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -29,6 +30,7 @@ export const TitleBarLeadingActionsGroup = '0_leading';
 export class ToggleTitleBarConfigAction extends Action2 {
 
 	constructor(private readonly section: string, title: string, description: string | ILocalizedString | undefined, order: number, when?: ContextKeyExpression) {
+	consoleObservableLogger.debug(`>>> Entering constructor(string=${string},title=${title},description=${description},order=${order},when=${when})`);
 
 		super({
 			id: `toggle.${section}`,
@@ -50,12 +52,18 @@ export class ToggleTitleBarConfigAction extends Action2 {
 				}
 			]
 		});
+		consoleObservableLogger.debug(`<<< Exiting constructor(string=${string},title=${title},description=${description},order=${order},when=${when})`);
+		consoleObservableLogger.debug('>>> Entering constructor()');
 	}
 
 	run(accessor: ServicesAccessor, ...args: unknown[]): void {
+		consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor},args=${args})`);
 		const configService = accessor.get(IConfigurationService);
+		consoleObservableLogger.debug(`run(accessor=${accessor},args=${args}): configService → ${configService}`);
 		const value = configService.getValue(this.section);
+		consoleObservableLogger.debug(`run(accessor=${accessor},args=${args}): value → ${value}`);
 		configService.updateValue(this.section, !value);
+		consoleObservableLogger.debug(`<<< Exiting run(accessor=${accessor},args=${args})`);
 	}
 }
 
@@ -152,10 +160,12 @@ class ToggleCustomTitleBar extends Action2 {
 	run(accessor: ServicesAccessor, ...args: unknown[]): void {
 		const configService = accessor.get(IConfigurationService);
 		const contextKeyService = accessor.get(IContextKeyService);
+		consoleObservableLogger.debug(`run(accessor=${accessor},args=${args}): contextKeyService → ${contextKeyService}`);
 		const titleBarVisibility = configService.getValue<CustomTitleBarVisibility>(TitleBarSetting.CUSTOM_TITLE_BAR_VISIBILITY);
 		switch (titleBarVisibility) {
 			case CustomTitleBarVisibility.NEVER:
 				configService.updateValue(TitleBarSetting.CUSTOM_TITLE_BAR_VISIBILITY, CustomTitleBarVisibility.AUTO);
+				consoleObservableLogger.debug(`run(accessor=${accessor},args=${args}): titleBarVisibility → ${titleBarVisibility}`);
 				break;
 			case CustomTitleBarVisibility.WINDOWED: {
 				const isFullScreen = IsMainWindowFullscreenContext.evaluate(contextKeyService.getContext(null));
@@ -246,11 +256,13 @@ registerAction2(class ToggleEditorActions extends Action2 {
 	run(accessor: ServicesAccessor, ...args: unknown[]): void {
 		const configService = accessor.get(IConfigurationService);
 		const storageService = accessor.get(IStorageService);
+		consoleObservableLogger.debug(`run(accessor=${accessor},args=${args}): storageService → ${storageService}`);
 
 		const location = configService.getValue<string>(ToggleEditorActions.settingsID);
 		if (location === 'hidden') {
 			const showTabs = configService.getValue<string>(LayoutSettings.EDITOR_TABS_MODE);
 
+			consoleObservableLogger.debug(`run(accessor=${accessor},args=${args}): showTabs → ${showTabs}`);
 			// If tabs are visible, then set the editor actions to be in the title bar
 			if (showTabs !== 'none') {
 				configService.updateValue(ToggleEditorActions.settingsID, 'titleBar');
@@ -259,6 +271,7 @@ registerAction2(class ToggleEditorActions extends Action2 {
 			// If tabs are not visible, then set the editor actions to the last location the were before being hidden
 			else {
 				const storedValue = storageService.get(ToggleEditorActions.settingsID, StorageScope.PROFILE);
+				consoleObservableLogger.debug(`run(accessor=${accessor},args=${args}): storedValue → ${storedValue}`);
 				configService.updateValue(ToggleEditorActions.settingsID, storedValue ?? 'default');
 			}
 

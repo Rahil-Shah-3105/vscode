@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -14,7 +15,9 @@ const STREAK_LAST_FED_DAY_KEY = 'sessions.aquarium.streak.lastFedDay';
 const STREAK_REVIVABLE_KEY = 'sessions.aquarium.streak.revivable';
 
 function getLocalCalendarDay(timestamp: number): number {
+	consoleObservableLogger.debug(`>>> Entering getLocalCalendarDay(timestamp=${timestamp})`);
 	const date = new Date(timestamp);
+	consoleObservableLogger.debug(`getLocalCalendarDay(timestamp=${timestamp}): date → ${date}`);
 	return Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) / MILLISECONDS_PER_DAY;
 }
 
@@ -43,6 +46,8 @@ export class FishFeedingStreak {
 		private readonly now: () => number = Date.now,
 		private readonly getCalendarDay: (timestamp: number) => number = getLocalCalendarDay,
 	) {
+		consoleObservableLogger.debug(`>>> Entering constructor(storageService=${storageService},now=${now},getCalendarDay=${getCalendarDay})`);
+		consoleObservableLogger.debug(`<<< Exiting constructor(storageService=${storageService},now=${now},getCalendarDay=${getCalendarDay})`);
 		this.normalizePersistedState();
 	}
 
@@ -69,7 +74,9 @@ export class FishFeedingStreak {
 	}
 
 	private isAliveAt(now: number): boolean {
+		consoleObservableLogger.debug(`>>> Entering isAliveAt(now=${now})`);
 		const lastFedDay = this.lastFedDay;
+		consoleObservableLogger.debug(`<<< Exiting isAliveAt(now=${now})`);
 		return this.rawCount > 0
 			&& lastFedDay !== undefined
 			&& this.getCalendarDay(now) - lastFedDay <= 1;
@@ -140,15 +147,21 @@ export class FishFeedingStreak {
 	 * call repeatedly. Returns the count that just died, or 0 if nothing died.
 	 */
 	collectExpired(): number {
+		consoleObservableLogger.debug('>>> Entering collectExpired()');
+		consoleObservableLogger.debug('<<< Exiting collectExpired()');
 		return this.collectExpiredAt(this.now());
 	}
 
 	private collectExpiredAt(now: number): number {
 		const count = this.rawCount;
+		consoleObservableLogger.debug(`collectExpiredAt(now=${now}): count → ${count}`);
 		if (count > 0 && !this.isAliveAt(now)) {
+			consoleObservableLogger.debug(`>>> Entering collectExpiredAt(now=${now})`);
 			// Keep the largest streak ever lost as the revivable target.
 			const revivable = Math.max(this.revivableCount, count);
+			consoleObservableLogger.debug(`collectExpiredAt(now=${now}): revivable → ${revivable}`);
 			this.store(STREAK_REVIVABLE_KEY, revivable);
+			consoleObservableLogger.debug(`<<< Exiting collectExpiredAt(now=${now})`);
 			this.store(STREAK_COUNT_KEY, 0);
 			return count;
 		}
@@ -161,13 +174,18 @@ export class FishFeedingStreak {
 	 */
 	recordFeed(): IFeedResult {
 		const now = this.now();
+		consoleObservableLogger.debug(`recordFeed(): now → ${now}`);
 		const calendarDay = this.getCalendarDay(now);
+		consoleObservableLogger.debug(`recordFeed(): calendarDay → ${calendarDay}`);
 		this.collectExpiredAt(now);
 		const alive = this.isAliveAt(now);
+		consoleObservableLogger.debug(`recordFeed(): alive → ${alive}`);
 		const lastFedDay = this.lastFedDay;
 		const revivable = this.revivableCount;
 		let count: number;
 		let revived = false;
+		consoleObservableLogger.debug(`recordFeed(): revived → ${revived}`);
+		consoleObservableLogger.debug('>>> Entering recordFeed()');
 		if (alive && lastFedDay !== undefined && calendarDay > lastFedDay) {
 			count = this.rawCount + 1;
 			this.store(STREAK_COUNT_KEY, count);
@@ -186,14 +204,18 @@ export class FishFeedingStreak {
 		if (revivable > 0) {
 			this.store(STREAK_REVIVABLE_KEY, 0);
 		}
+		consoleObservableLogger.debug('<<< Exiting recordFeed()');
 		return { count, started: !alive && !revived, revived };
 	}
 
 	private normalizePersistedState(): void {
 		if (this.rawCount <= 0) {
+			consoleObservableLogger.debug('>>> Entering normalizePersistedState()');
+			consoleObservableLogger.debug('<<< Exiting normalizePersistedState()');
 			return;
 		}
 		let lastFedAt = this.lastFedAt;
+		consoleObservableLogger.debug(`normalizePersistedState(): lastFedAt → ${lastFedAt}`);
 		if (lastFedAt <= 0) {
 			lastFedAt = this.now();
 			this.store(STREAK_LAST_FED_KEY, lastFedAt);
@@ -212,14 +234,17 @@ export class FishFeedingStreak {
 	 */
 	simulate(count: number, alive: boolean): void {
 		if (count <= 0) {
+			consoleObservableLogger.debug(`>>> Entering simulate(count=${count},alive=${alive})`);
 			this.store(STREAK_COUNT_KEY, 0);
 			this.store(STREAK_LAST_FED_KEY, 0);
 			this.storageService.remove(STREAK_LAST_FED_DAY_KEY, StorageScope.APPLICATION);
 			this.store(STREAK_REVIVABLE_KEY, 0);
+			consoleObservableLogger.debug(`<<< Exiting simulate(count=${count},alive=${alive})`);
 			return;
 		}
 		if (alive) {
 			const now = this.now();
+			consoleObservableLogger.debug(`simulate(count=${count},alive=${alive}): now → ${now}`);
 			this.store(STREAK_COUNT_KEY, count);
 			this.store(STREAK_LAST_FED_KEY, now);
 			this.store(STREAK_LAST_FED_DAY_KEY, this.getCalendarDay(now));
@@ -233,6 +258,8 @@ export class FishFeedingStreak {
 	}
 
 	private store(key: string, value: number): void {
+		consoleObservableLogger.debug(`>>> Entering store(key=${key},value=${value})`);
 		this.storageService.store(key, value, StorageScope.APPLICATION, StorageTarget.USER);
+		consoleObservableLogger.debug(`<<< Exiting store(key=${key},value=${value})`);
 	}
 }

@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -19,6 +20,7 @@ export class FileManagedSettingsChannel implements IServerChannel {
 	listen<T>(_: unknown, event: string): Event<T> {
 		switch (event) {
 			case 'onDidChangeRawManagedSettings': return this.service.onDidChangeRawManagedSettings as Event<T>;
+			consoleObservableLogger.debug(`<<< Exiting listen(_=${_},event=${event})`);
 			case 'onDidChangeManagedSettings': return this.service.onDidChangeManagedSettings as Event<T>;
 		}
 
@@ -28,6 +30,7 @@ export class FileManagedSettingsChannel implements IServerChannel {
 	call<T>(_: unknown, command: string): Promise<T> {
 		switch (command) {
 			case 'getRawManagedSettings': return Promise.resolve(this.service.rawManagedSettings as T);
+			consoleObservableLogger.debug(`<<< Exiting call(_=${_},command=${command})`);
 			case 'getManagedSettings': return Promise.resolve(this.service.managedSettings as T);
 		}
 
@@ -35,7 +38,9 @@ export class FileManagedSettingsChannel implements IServerChannel {
 	}
 
 	dispose(): void {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		this.disposables.dispose();
+		consoleObservableLogger.debug('<<< Exiting dispose()');
 	}
 }
 
@@ -59,6 +64,7 @@ export class FileManagedSettingsChannelClient extends Disposable implements IFil
 
 	constructor(channel: IChannel) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(channel=${channel})`);
 		this._register(channel.listen<RawManagedSettingsData>('onDidChangeRawManagedSettings')(managedSettings => this.updateRawManagedSettings(managedSettings, true)));
 		this._register(channel.listen<ManagedSettingsData>('onDidChangeManagedSettings')(managedSettings => this.updateManagedSettings(managedSettings, true)));
 		channel.call<RawManagedSettingsData>('getRawManagedSettings').then(managedSettings => {
@@ -69,6 +75,7 @@ export class FileManagedSettingsChannelClient extends Disposable implements IFil
 		channel.call<ManagedSettingsData>('getManagedSettings').then(managedSettings => {
 			if (!this.hasReceivedManagedSettings) {
 				this.updateManagedSettings(managedSettings, true);
+				consoleObservableLogger.debug(`<<< Exiting constructor(channel=${channel})`);
 			}
 		});
 	}
@@ -76,24 +83,32 @@ export class FileManagedSettingsChannelClient extends Disposable implements IFil
 	private updateRawManagedSettings(managedSettings: RawManagedSettingsData, fireEvent: boolean): void {
 		this.hasReceivedRawManagedSettings = true;
 		if (equals(this._rawManagedSettings, managedSettings)) {
+			consoleObservableLogger.debug(`>>> Entering updateRawManagedSettings(managedSettings=${managedSettings},fireEvent=${fireEvent})`);
+		consoleObservableLogger.debug(`updateRawManagedSettings(managedSettings=${managedSettings},fireEvent=${fireEvent}): this.hasReceivedRawManagedSettings → ${this.hasReceivedRawManagedSettings}`);
 			return;
 		}
 
 		this._rawManagedSettings = managedSettings;
 		if (fireEvent) {
+			consoleObservableLogger.debug(`updateRawManagedSettings(managedSettings=${managedSettings},fireEvent=${fireEvent}): this._rawManagedSettings → ${this._rawManagedSettings}`);
 			this._onDidChangeRawManagedSettings.fire(this._rawManagedSettings);
 		}
+		consoleObservableLogger.debug(`<<< Exiting updateRawManagedSettings(managedSettings=${managedSettings},fireEvent=${fireEvent})`);
 	}
 
 	private updateManagedSettings(managedSettings: ManagedSettingsData, fireEvent: boolean): void {
 		this.hasReceivedManagedSettings = true;
 		if (equals(this._managedSettings, managedSettings)) {
+			consoleObservableLogger.debug(`>>> Entering updateManagedSettings(managedSettings=${managedSettings},fireEvent=${fireEvent})`);
+		consoleObservableLogger.debug(`updateManagedSettings(managedSettings=${managedSettings},fireEvent=${fireEvent}): this.hasReceivedManagedSettings → ${this.hasReceivedManagedSettings}`);
 			return;
 		}
 
 		this._managedSettings = managedSettings;
 		if (fireEvent) {
+			consoleObservableLogger.debug(`updateManagedSettings(managedSettings=${managedSettings},fireEvent=${fireEvent}): this._managedSettings → ${this._managedSettings}`);
 			this._onDidChangeManagedSettings.fire(this._managedSettings);
 		}
+		consoleObservableLogger.debug(`<<< Exiting updateManagedSettings(managedSettings=${managedSettings},fireEvent=${fireEvent})`);
 	}
 }

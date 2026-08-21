@@ -9,6 +9,7 @@ import { timeout } from '../../../base/common/async.js';
 import { Emitter, Event } from '../../../base/common/event.js';
 import { Disposable, toDisposable } from '../../../base/common/lifecycle.js';
 import * as path from '../../../base/common/path.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { IProcessEnvironment, isLinux, isMacintosh, isWindows } from '../../../base/common/platform.js';
 import { findExecutable } from '../../../base/node/processes.js';
 import { URI } from '../../../base/common/uri.js';
@@ -203,12 +204,16 @@ export class TerminalProcess extends Disposable implements ITerminalChildProcess
 
 	async start(): Promise<ITerminalLaunchError | ITerminalLaunchResult | undefined> {
 		const results = await Promise.all([this._validateCwd(), this._validateExecutable()]);
+		consoleObservableLogger.debug(`start(): results → ${results}`);
+		consoleObservableLogger.debug('>>> Entering start()');
 		const firstError = results.find(r => r !== undefined);
+		consoleObservableLogger.debug(`start(): firstError → ${firstError}`);
 		if (firstError) {
 			return firstError;
 		}
 
 		const injection = await getShellIntegrationInjection(this.shellLaunchConfig, this._options, this._ptyOptions.env, this._logService, this._productService);
+		consoleObservableLogger.debug(`start(): injection → ${injection}`);
 		if (injection.type === 'injection') {
 			this._onDidChangeProperty.fire({ type: ProcessPropertyType.UsedShellIntegrationInjection, value: true });
 			if (injection.envMixin) {
@@ -223,6 +228,7 @@ export class TerminalProcess extends Disposable implements ITerminalChildProcess
 						await fs.promises.mkdir(path.dirname(f.dest), { recursive: true });
 						await fs.promises.copyFile(f.source, f.dest);
 					} catch {
+						consoleObservableLogger.error('Exception in start():', (err as Error).message, err);
 						// Swallow error, this should only happen when multiple users are on the same
 						// machine. Since the shell integration scripts rarely change, plus the other user
 						// should be using the same version of the server in this case, assume the script is
@@ -252,6 +258,7 @@ export class TerminalProcess extends Disposable implements ITerminalChildProcess
 			this._logService.trace('node-pty.node-pty.IPty#spawn native exception', err);
 			const errorMessage = err.message;
 			if (errorMessage?.includes('Cannot launch conpty')) {
+			consoleObservableLogger.debug('<<< Exiting start()');
 				return { message: localize('conptyLaunchFailed', "A native exception occurred during launch (Cannot launch conpty). Winpty has been removed, see {0} for more details. You can also try enabling the `{1}` setting.", 'https://code.visualstudio.com/updates/v1_109#_removal-of-winpty-support', 'terminal.integrated.windowsUseConptyDll') };
 			}
 			return { message: `A native exception occurred during launch (${errorMessage})` };
@@ -261,8 +268,12 @@ export class TerminalProcess extends Disposable implements ITerminalChildProcess
 	private async _validateCwd(): Promise<undefined | ITerminalLaunchError> {
 		try {
 			const result = await fs.promises.stat(this._initialCwd);
+			consoleObservableLogger.debug(`_validateCwd(): result → ${result}`);
+			consoleObservableLogger.debug('>>> Entering _validateCwd()');
 			if (!result.isDirectory()) {
 				return { message: localize('launchFail.cwdNotDirectory', "Starting directory (cwd) \"{0}\" is not a directory", this._initialCwd.toString()) };
+			consoleObservableLogger.error('Exception in _validateCwd():', (err as Error).message, err);
+			consoleObservableLogger.debug('<<< Exiting _validateCwd()');
 			}
 		} catch (err) {
 			if (err?.code === 'ENOENT') {
@@ -276,18 +287,23 @@ export class TerminalProcess extends Disposable implements ITerminalChildProcess
 	private async _validateExecutable(): Promise<undefined | ITerminalLaunchError> {
 		const slc = this.shellLaunchConfig;
 		if (!slc.executable) {
+			consoleObservableLogger.debug('>>> Entering _validateExecutable()');
+			consoleObservableLogger.error('Exception in _validateExecutable():', (err as Error).message, err);
+			consoleObservableLogger.debug('<<< Exiting _validateExecutable()');
 			throw new Error('IShellLaunchConfig.executable not set');
 		}
 
 		const cwd = slc.cwd instanceof URI ? slc.cwd.path : slc.cwd;
 		const envPaths: string[] | undefined = (slc.env && slc.env.PATH) ? slc.env.PATH.split(path.delimiter) : undefined;
 		const executable = await findExecutable(slc.executable, cwd, envPaths, this._executableEnv);
+		consoleObservableLogger.debug(`_validateExecutable(): executable → ${executable}`);
 		if (!executable) {
 			return { message: localize('launchFail.executableDoesNotExist', "Path to shell executable \"{0}\" does not exist", slc.executable) };
 		}
 
 		try {
 			const result = await fs.promises.stat(executable);
+			consoleObservableLogger.debug(`_validateExecutable(): result → ${result}`);
 			if (!result.isFile() && !result.isSymbolicLink()) {
 				return { message: localize('launchFail.executableIsNotFileOrSymlink', "Path to shell executable \"{0}\" is not a file or a symlink", slc.executable) };
 			}
@@ -312,14 +328,18 @@ export class TerminalProcess extends Disposable implements ITerminalChildProcess
 		const args = shellIntegrationInjection?.newArgs || shellLaunchConfig.args || [];
 		await this._throttleKillSpawn();
 		const sanitizedOptions = { ...options, env: sanitizeEnvForLogging(options.env as IProcessEnvironment | undefined) };
+		consoleObservableLogger.debug(`setupPtyProcess(shellLaunchConfig=${shellLaunchConfig},options=${options},shellIntegrationInjection=${shellIntegrationInjection}): sanitizedOptions → ${sanitizedOptions}`);
 		this._logService.trace('node-pty.IPty#spawn', shellLaunchConfig.executable, args, sanitizedOptions);
 		const ptyProcess = spawn(shellLaunchConfig.executable!, args, options);
+		consoleObservableLogger.debug(`setupPtyProcess(shellLaunchConfig=${shellLaunchConfig},options=${options},shellIntegrationInjection=${shellIntegrationInjection}): ptyProcess → ${ptyProcess}`);
 		this._ptyProcess = ptyProcess;
 		this._childProcessMonitor = this._register(new ChildProcessMonitor(ptyProcess.pid, this._logService));
 		this._register(this._childProcessMonitor.onDidChangeHasChildProcesses(value => this._onDidChangeProperty.fire({ type: ProcessPropertyType.HasChildProcesses, value })));
+		consoleObservableLogger.debug(`>>> Entering setupPtyProcess(shellLaunchConfig=${shellLaunchConfig},options=${options},shellIntegrationInjection=${shellIntegrationInjection})`);
 		this._processStartupComplete = new Promise<void>(c => {
 			this._register(this.onProcessReady(() => c()));
 		});
+		consoleObservableLogger.debug(`setupPtyProcess(shellLaunchConfig=${shellLaunchConfig},options=${options},shellIntegrationInjection=${shellIntegrationInjection}): this._ptyProcess → ${this._ptyProcess}`);
 		this._register(ptyProcess.onData(data => {
 			// Handle flow control
 			this._unacknowledgedCharCount += data.length;
@@ -327,6 +347,7 @@ export class TerminalProcess extends Disposable implements ITerminalChildProcess
 				this._logService.trace(`Flow control: Pause (${this._unacknowledgedCharCount} > ${FlowControlConstants.HighWatermarkChars})`);
 				this._isPtyPaused = true;
 				ptyProcess.pause();
+				consoleObservableLogger.debug(`setupPtyProcess(shellLaunchConfig=${shellLaunchConfig},options=${options},shellIntegrationInjection=${shellIntegrationInjection}): this._isPtyPaused → ${this._isPtyPaused}`);
 			}
 
 			// Refire the data event
@@ -341,6 +362,7 @@ export class TerminalProcess extends Disposable implements ITerminalChildProcess
 		this._register(ptyProcess.onExit(e => {
 			this._exitCode = e.exitCode;
 			this._queueProcessExit();
+			consoleObservableLogger.debug(`setupPtyProcess(shellLaunchConfig=${shellLaunchConfig},options=${options},shellIntegrationInjection=${shellIntegrationInjection}): this._exitCode → ${this._exitCode}`);
 		}));
 		// node-pty >= 1.2.0-beta.11 defers conptyNative.connect() on Windows, so
 		// ptyProcess.pid may be 0 immediately after spawn. In that case we wait
@@ -355,11 +377,14 @@ export class TerminalProcess extends Disposable implements ITerminalChildProcess
 				this._sendProcessId(ptyProcess.pid);
 			});
 			this._register(dataListener);
+			consoleObservableLogger.debug(`setupPtyProcess(shellLaunchConfig=${shellLaunchConfig},options=${options},shellIntegrationInjection=${shellIntegrationInjection}): dataListener → ${dataListener}`);
 		}
 		this._setupTitlePolling(ptyProcess);
+		consoleObservableLogger.debug(`<<< Exiting setupPtyProcess(shellLaunchConfig=${shellLaunchConfig},options=${options},shellIntegrationInjection=${shellIntegrationInjection})`);
 	}
 
 	private _setupTitlePolling(ptyProcess: IPty) {
+		consoleObservableLogger.debug(`>>> Entering _setupTitlePolling(ptyProcess=${ptyProcess})`);
 		// Send initial timeout async to give event listeners a chance to init
 		setTimeout(() => this._sendProcessTitle(ptyProcess));
 		// Setup polling for non-Windows, for Windows `process` doesn't change
@@ -369,12 +394,14 @@ export class TerminalProcess extends Disposable implements ITerminalChildProcess
 					this._sendProcessTitle(ptyProcess);
 				}
 			}, 200);
+			consoleObservableLogger.debug(`<<< Exiting _setupTitlePolling(ptyProcess=${ptyProcess})`);
 		}
 	}
 
 	// Allow any trailing data events to be sent before the exit event is sent.
 	// See https://github.com/microsoft/node-pty/issues/72
 	private _queueProcessExit() {
+		consoleObservableLogger.debug('>>> Entering _queueProcessExit()');
 		if (this._logService.getLevel() === LogLevel.Trace) {
 			this._logService.trace('TerminalProcess#_queueProcessExit', new Error().stack?.replace(/^Error/, ''));
 		}
@@ -384,7 +411,9 @@ export class TerminalProcess extends Disposable implements ITerminalChildProcess
 		this._closeTimeout = setTimeout(() => {
 			this._closeTimeout = undefined;
 			this._kill();
+			consoleObservableLogger.debug(`_queueProcessExit(): this._closeTimeout → ${this._closeTimeout}`);
 		}, ShutdownConstants.DataFlushTimeout);
+		consoleObservableLogger.debug('<<< Exiting _queueProcessExit()');
 	}
 
 	private async _kill(): Promise<void> {
@@ -392,6 +421,9 @@ export class TerminalProcess extends Disposable implements ITerminalChildProcess
 		// process start.
 		await this._processStartupComplete;
 		if (this._store.isDisposed) {
+			consoleObservableLogger.debug('>>> Entering _kill()');
+			consoleObservableLogger.error('Exception in _kill():', (ex as Error).message, ex);
+			consoleObservableLogger.debug('<<< Exiting _kill()');
 			return;
 		}
 		// Attempt to kill the pty, it may have already been killed at this
@@ -412,6 +444,8 @@ export class TerminalProcess extends Disposable implements ITerminalChildProcess
 	private async _throttleKillSpawn(): Promise<void> {
 		// Only throttle on Windows/conpty
 		if (!isWindows || !hasConptyOption(this._ptyOptions) || !this._ptyOptions.useConpty) {
+			consoleObservableLogger.debug('>>> Entering _throttleKillSpawn()');
+			consoleObservableLogger.debug('<<< Exiting _throttleKillSpawn()');
 			return;
 		}
 		// Don't throttle when using conpty.dll as it seems to have been fixed in later versions
@@ -427,15 +461,18 @@ export class TerminalProcess extends Disposable implements ITerminalChildProcess
 	}
 
 	private _sendProcessId(pid: number) {
+		consoleObservableLogger.debug(`>>> Entering _sendProcessId(pid=${pid})`);
 		this._onProcessReady.fire({
 			pid,
 			cwd: this._initialCwd,
 			windowsPty: this.getWindowsPty()
 		});
+		consoleObservableLogger.debug(`<<< Exiting _sendProcessId(pid=${pid})`);
 	}
 
 	private _sendProcessTitle(ptyProcess: IPty): void {
 		if (this._store.isDisposed) {
+			consoleObservableLogger.debug(`>>> Entering _sendProcessTitle(ptyProcess=${ptyProcess})`);
 			return;
 		}
 		// HACK: The node-pty API can return undefined somehow https://github.com/microsoft/vscode/issues/222323
@@ -443,6 +480,7 @@ export class TerminalProcess extends Disposable implements ITerminalChildProcess
 		this._onDidChangeProperty.fire({ type: ProcessPropertyType.Title, value: this._currentTitle });
 		// If fig is installed it may change the title of the process
 		let sanitizedTitle = this.currentTitle.replace(/ \(figterm\)$/g, '');
+		consoleObservableLogger.debug(`_sendProcessTitle(ptyProcess=${ptyProcess}): sanitizedTitle → ${sanitizedTitle}`);
 		// Ensure any prefixed path is removed so that the executable name since we use this to
 		// detect the shell type
 		if (!isWindows) {
@@ -456,11 +494,14 @@ export class TerminalProcess extends Disposable implements ITerminalChildProcess
 		} else {
 			const shellTypeValue = posixShellTypeMap.get(sanitizedTitle) || generalShellTypeMap.get(sanitizedTitle);
 			this._onDidChangeProperty.fire({ type: ProcessPropertyType.ShellType, value: shellTypeValue });
+			consoleObservableLogger.debug(`_sendProcessTitle(ptyProcess=${ptyProcess}): shellTypeValue → ${shellTypeValue}`);
 		}
 	}
 
 	shutdown(immediate: boolean): void {
 		if (this._logService.getLevel() === LogLevel.Trace) {
+			consoleObservableLogger.debug(`>>> Entering shutdown(immediate=${immediate})`);
+			consoleObservableLogger.debug(`<<< Exiting shutdown(immediate=${immediate})`);
 			this._logService.trace('TerminalProcess#shutdown', new Error().stack?.replace(/^Error/, ''));
 		}
 		// don't force immediate disposal of the terminal processes on Windows as an additional
@@ -476,6 +517,7 @@ export class TerminalProcess extends Disposable implements ITerminalChildProcess
 					if (this._closeTimeout && !this._store.isDisposed) {
 						this._closeTimeout = undefined;
 						this._kill();
+						consoleObservableLogger.debug(`shutdown(immediate=${immediate}): this._closeTimeout → ${this._closeTimeout}`);
 					}
 				}, ShutdownConstants.MaximumShutdownTime);
 			}
@@ -485,6 +527,8 @@ export class TerminalProcess extends Disposable implements ITerminalChildProcess
 	input(data: string, isBinary: boolean = false): void {
 		this._logService.trace('node-pty.IPty#write', data, isBinary);
 		if (isBinary) {
+			consoleObservableLogger.debug(`>>> Entering input(data=${data},isBinary=${isBinary})`);
+			consoleObservableLogger.debug(`<<< Exiting input(data=${data},isBinary=${isBinary})`);
 			this._ptyProcess!.write(Buffer.from(data, 'binary'));
 		} else {
 			this._ptyProcess!.write(data);
@@ -494,13 +538,17 @@ export class TerminalProcess extends Disposable implements ITerminalChildProcess
 
 	sendSignal(signal: string): void {
 		if (this._store.isDisposed || !this._ptyProcess) {
+			consoleObservableLogger.debug(`>>> Entering sendSignal(signal=${signal})`);
+			consoleObservableLogger.debug(`<<< Exiting sendSignal(signal=${signal})`);
 			return;
 		}
 		this._ptyProcess.kill(signal);
 	}
 
 	async processBinary(data: string): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering processBinary(data=${data})`);
 		this.input(data, true);
+		consoleObservableLogger.debug(`<<< Exiting processBinary(data=${data})`);
 	}
 
 	async refreshProperty<T extends ProcessPropertyType>(type: T): Promise<IProcessPropertyMap[T]> {
@@ -509,6 +557,7 @@ export class TerminalProcess extends Disposable implements ITerminalChildProcess
 				const newCwd = await this.getCwd();
 				if (newCwd !== this._properties.cwd) {
 					this._properties.cwd = newCwd;
+					consoleObservableLogger.debug(`refreshProperty(type=${type}): newCwd → ${newCwd}`);
 					this._onDidChangeProperty.fire({ type: ProcessPropertyType.Cwd, value: this._properties.cwd });
 				}
 				return newCwd as IProcessPropertyMap[T];
@@ -518,6 +567,7 @@ export class TerminalProcess extends Disposable implements ITerminalChildProcess
 				if (initialCwd !== this._properties.initialCwd) {
 					this._properties.initialCwd = initialCwd;
 					this._onDidChangeProperty.fire({ type: ProcessPropertyType.InitialCwd, value: this._properties.initialCwd });
+					consoleObservableLogger.debug(`refreshProperty(type=${type}): initialCwd → ${initialCwd}`);
 				}
 				return initialCwd as IProcessPropertyMap[T];
 			}
@@ -530,12 +580,17 @@ export class TerminalProcess extends Disposable implements ITerminalChildProcess
 
 	async updateProperty<T extends ProcessPropertyType>(type: T, value: IProcessPropertyMap[T]): Promise<void> {
 		if (type === ProcessPropertyType.FixedDimensions) {
+			consoleObservableLogger.debug(`>>> Entering updateProperty(type=${type},value=${value})`);
 			this._properties.fixedDimensions = value as IProcessPropertyMap[ProcessPropertyType.FixedDimensions];
+			consoleObservableLogger.debug(`<<< Exiting updateProperty(type=${type},value=${value})`);
 		}
 	}
 
 	resize(cols: number, rows: number, pixelWidth?: number, pixelHeight?: number): void {
 		if (this._store.isDisposed) {
+			consoleObservableLogger.debug(`>>> Entering resize(cols=${cols},rows=${rows},pixelWidth=${pixelWidth},pixelHeight=${pixelHeight})`);
+			consoleObservableLogger.error(`Exception in resize(cols=${cols},rows=${rows},pixelWidth=${pixelWidth},pixelHeight=${pixelHeight}): ${(e as Error).message}`, e);
+			consoleObservableLogger.debug(`<<< Exiting resize(cols=${cols},rows=${rows},pixelWidth=${pixelWidth},pixelHeight=${pixelHeight})`);
 			return;
 		}
 		if (!isNumber(cols) || !isNumber(rows)) {
@@ -551,6 +606,8 @@ export class TerminalProcess extends Disposable implements ITerminalChildProcess
 			if (this._delayedResizer) {
 				this._delayedResizer.cols = cols;
 				this._delayedResizer.rows = rows;
+				consoleObservableLogger.debug(`resize(cols=${cols},rows=${rows},pixelWidth=${pixelWidth},pixelHeight=${pixelHeight}): cols → ${cols}`);
+			consoleObservableLogger.debug(`resize(cols=${cols},rows=${rows},pixelWidth=${pixelWidth},pixelHeight=${pixelHeight}): rows → ${rows}`);
 				return;
 			}
 
@@ -573,7 +630,9 @@ export class TerminalProcess extends Disposable implements ITerminalChildProcess
 	}
 
 	clearBuffer(): void {
+		consoleObservableLogger.debug('>>> Entering clearBuffer()');
 		this._ptyProcess?.clear();
+		consoleObservableLogger.debug('<<< Exiting clearBuffer()');
 	}
 
 	acknowledgeDataEvent(charCount: number): void {
@@ -581,9 +640,11 @@ export class TerminalProcess extends Disposable implements ITerminalChildProcess
 		this._unacknowledgedCharCount = Math.max(this._unacknowledgedCharCount - charCount, 0);
 		this._logService.trace(`Flow control: Ack ${charCount} chars (unacknowledged: ${this._unacknowledgedCharCount})`);
 		if (this._isPtyPaused && this._unacknowledgedCharCount < FlowControlConstants.LowWatermarkChars) {
+			consoleObservableLogger.debug(`>>> Entering acknowledgeDataEvent(charCount=${charCount})`);
 			this._logService.trace(`Flow control: Resume (${this._unacknowledgedCharCount} < ${FlowControlConstants.LowWatermarkChars})`);
 			this._ptyProcess?.resume();
 			this._isPtyPaused = false;
+			consoleObservableLogger.debug(`acknowledgeDataEvent(charCount=${charCount}): this._isPtyPaused → ${this._isPtyPaused}`);
 		}
 	}
 
@@ -591,21 +652,29 @@ export class TerminalProcess extends Disposable implements ITerminalChildProcess
 		this._unacknowledgedCharCount = 0;
 		this._logService.trace(`Flow control: Cleared all unacknowledged chars, forcing resume`);
 		if (this._isPtyPaused) {
+			consoleObservableLogger.debug('>>> Entering clearUnacknowledgedChars()');
+			consoleObservableLogger.debug(`clearUnacknowledgedChars(): this._unacknowledgedCharCount → ${this._unacknowledgedCharCount}`);
+			consoleObservableLogger.debug(`clearUnacknowledgedChars(): this._isPtyPaused → ${this._isPtyPaused}`);
 			this._ptyProcess?.resume();
 			this._isPtyPaused = false;
 		}
 	}
 
 	async setUnicodeVersion(version: '6' | '11'): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering setUnicodeVersion(version=${version})`);
 		// No-op
+		consoleObservableLogger.debug(`<<< Exiting setUnicodeVersion(version=${version})`);
 	}
 
 	getInitialCwd(): Promise<string> {
+		consoleObservableLogger.debug('>>> Entering getInitialCwd()');
+		consoleObservableLogger.debug('<<< Exiting getInitialCwd()');
 		return Promise.resolve(this._initialCwd);
 	}
 
 	async getCwd(): Promise<string> {
 		if (isMacintosh) {
+			consoleObservableLogger.debug('>>> Entering getCwd()');
 			// From Big Sur (darwin v20) there is a spawn blocking thread issue on Electron,
 			// this is fixed in VS Code's internal Electron.
 			// https://github.com/Microsoft/vscode/issues/105446
@@ -623,6 +692,8 @@ export class TerminalProcess extends Disposable implements ITerminalChildProcess
 						resolve(this._initialCwd);
 					}
 				});
+			consoleObservableLogger.error('Exception in getCwd():', (error as Error).message, error);
+			consoleObservableLogger.debug('<<< Exiting getCwd()');
 			});
 		}
 
@@ -642,6 +713,8 @@ export class TerminalProcess extends Disposable implements ITerminalChildProcess
 	}
 
 	getWindowsPty(): IProcessReadyWindowsPty | undefined {
+		consoleObservableLogger.debug('>>> Entering getWindowsPty()');
+		consoleObservableLogger.debug('<<< Exiting getWindowsPty()');
 		return isWindows ? {
 			backend: 'conpty',
 			buildNumber: getWindowsBuildNumberSync()
@@ -670,5 +743,7 @@ class DelayedResizer extends Disposable {
 }
 
 function hasConptyOption(obj: IPtyForkOptions | IWindowsPtyForkOptions): obj is IWindowsPtyForkOptions {
+	consoleObservableLogger.debug(`>>> Entering hasConptyOption(obj=${obj})`);
+	consoleObservableLogger.debug(`<<< Exiting hasConptyOption(obj=${obj})`);
 	return 'useConpty' in obj;
 }

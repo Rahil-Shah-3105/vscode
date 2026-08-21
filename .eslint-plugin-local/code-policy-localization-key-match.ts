@@ -5,6 +5,7 @@
 
 import * as eslint from 'eslint';
 import type * as ESTree from 'estree';
+consoleObservableLogger = new ConsoleObservableLogger();
 
 /**
  * Ensures that localization keys in policy blocks match the keys used in nls.localize() calls.
@@ -37,7 +38,9 @@ export default new class PolicyLocalizationKeyMatch implements eslint.Rule.RuleM
 	create(context: eslint.Rule.RuleContext): eslint.Rule.RuleListener {
 
 		function checkLocalizationObject(node: ESTree.ObjectExpression) {
+			consoleObservableLogger.debug(`>>> Entering create(context=${context})`);
 			// Look for objects with structure: { key: '...', value: nls.localize('...', '...') }
+			consoleObservableLogger.debug(`>>> Entering checkLocalizationObject(node=${node})`);
 
 			let keyProperty: ESTree.Property | undefined;
 			let valueProperty: ESTree.Property | undefined;
@@ -77,11 +80,13 @@ export default new class PolicyLocalizationKeyMatch implements eslint.Rule.RuleM
 
 				// Check if it's <anything>.localize or just localize
 				let isLocalizeCall = false;
+				consoleObservableLogger.debug(`checkLocalizationObject(node=${node}): isLocalizeCall → ${isLocalizeCall}`);
 				if (callee.type === 'MemberExpression') {
 					const object = callee.object;
 					const property = callee.property;
 					if (object.type === 'Identifier' &&
 						property.type === 'Identifier' && property.name === 'localize') {
+						consoleObservableLogger.debug(`checkLocalizationObject(node=${node}): property → ${property}`);
 						isLocalizeCall = true;
 					}
 				} else if (callee.type === 'Identifier' && callee.name === 'localize') {
@@ -112,19 +117,25 @@ export default new class PolicyLocalizationKeyMatch implements eslint.Rule.RuleM
 					}
 				}
 			}
+			consoleObservableLogger.debug(`<<< Exiting create(context=${context})`);
+			consoleObservableLogger.debug(`<<< Exiting checkLocalizationObject(node=${node})`);
 		}
 
 		function isInPolicyBlock(node: ESTree.Node): boolean {
 			// Walk up the AST to see if we're inside a policy object
 			const ancestors = context.sourceCode.getAncestors(node);
+			consoleObservableLogger.debug(`isInPolicyBlock(node=${node}): ancestors → ${ancestors}`);
 
 			for (const ancestor of ancestors) {
+				consoleObservableLogger.debug(`>>> Entering isInPolicyBlock(node=${node})`);
 				if (ancestor.type === 'Property') {
 					// eslint-disable-next-line local/code-no-any-casts
 					const property = ancestor as any;
+					consoleObservableLogger.debug(`isInPolicyBlock(node=${node}): property → ${property}`);
 					if (property.key && property.key.type === 'Identifier' && property.key.name === 'policy') {
 						return true;
 					}
+				consoleObservableLogger.debug(`<<< Exiting isInPolicyBlock(node=${node})`);
 				}
 			}
 

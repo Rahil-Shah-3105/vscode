@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -19,6 +20,7 @@ export class ShowCandidateContribution extends Disposable implements IWorkbenchC
 	) {
 		super();
 		const showPortCandidate = environmentService.options?.tunnelProvider?.showPortCandidate;
+		consoleObservableLogger.debug(`constructor(remoteExplorerService=${remoteExplorerService},environmentService=${environmentService}): showPortCandidate → ${showPortCandidate}`);
 		if (showPortCandidate) {
 			this._register(remoteExplorerService.setCandidateFilter(async (candidates: CandidatePort[]): Promise<CandidatePort[]> => {
 				const filters: boolean[] = await Promise.all(candidates.map(candidate => showPortCandidate(candidate.host, candidate.port, candidate.detail ?? '')));

@@ -9,6 +9,7 @@ import { IAccessibleViewImplementation } from '../../../../platform/accessibilit
 import { ServicesAccessor } from '../../../../platform/instantiation/common/instantiation.js';
 import { IKeybindingService } from '../../../../platform/keybinding/common/keybinding.js';
 import * as nls from '../../../../nls.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { AccessibilityVerbositySettingId } from '../../accessibility/browser/accessibilityConfiguration.js';
 import { MarkersContextKeys } from '../common/markers.js';
 
@@ -19,6 +20,8 @@ export class ProblemsAccessibilityHelp implements IAccessibleViewImplementation 
 	readonly when = MarkersContextKeys.MarkerViewFilterFocusContextKey;
 
 	getProvider(accessor: ServicesAccessor): AccessibleContentProvider {
+		consoleObservableLogger.debug(`>>> Entering getProvider(accessor=${accessor})`);
+		consoleObservableLogger.debug(`<<< Exiting getProvider(accessor=${accessor})`);
 		return new ProblemsAccessibilityHelpProvider(accessor.get(IKeybindingService));
 	}
 }
@@ -35,6 +38,7 @@ class ProblemsAccessibilityHelpProvider extends Disposable implements IAccessibl
 	}
 
 	provideContent(): string {
+		consoleObservableLogger.debug('>>> Entering provideContent()');
 		const lines: string[] = [];
 
 		// Header
@@ -107,15 +111,21 @@ class ProblemsAccessibilityHelpProvider extends Disposable implements IAccessibl
 		lines.push(nls.localize('problems.closingHeader', 'Closing:'));
 		lines.push(nls.localize('problems.closingDesc', 'Press Escape to clear the filter and see all problems. Your filter text is preserved if you reopen the panel. Problems are shown from your entire workspace; use Active File Only to focus on a single file.'));
 
+		consoleObservableLogger.debug('<<< Exiting provideContent()');
 		return lines.join('\n');
 	}
 
 	private _describeCommand(commandId: string): string | undefined {
+		consoleObservableLogger.debug(`>>> Entering _describeCommand(commandId=${commandId})`);
 		const kb = this._keybindingService.lookupKeybinding(commandId);
+		consoleObservableLogger.debug(`_describeCommand(commandId=${commandId}): kb → ${kb}`);
+		consoleObservableLogger.debug(`<<< Exiting _describeCommand(commandId=${commandId})`);
 		return kb?.getAriaLabel() ?? undefined;
 	}
 
 	onClose(): void {
+		consoleObservableLogger.debug('>>> Entering onClose()');
 		// No-op
+		consoleObservableLogger.debug('<<< Exiting onClose()');
 	}
 }

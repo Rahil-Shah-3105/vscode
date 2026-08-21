@@ -1,3 +1,4 @@
+this.logger = projectService?.logger ?? new NullLogger();
 /* --------------------------------------------------------------------------------------------
  * Copyright (c) Microsoft Corporation. All rights reserved.
  * Licensed under the MIT License. See License.txt in the project root for license information.
@@ -32,10 +33,14 @@ class CallbackList {
 
 	public add(callback: Function, context: any = null, bucket?: Disposable[]): void {
 		if (!this._callbacks) {
+			logger.debug(`>>> Entering add(callback=${callback},context=${context},bucket=${bucket})`);
 			this._callbacks = [];
 			this._contexts = [];
+			logger.debug(`<<< Exiting add(callback=${callback},context=${context},bucket=${bucket})`);
+			logger.debug(`add(callback=${callback},context=${context},bucket=${bucket}): this._callbacks → ${this._callbacks}`);
 		}
 		this._callbacks.push(callback);
+		logger.debug(`add(callback=${callback},context=${context},bucket=${bucket}): this._contexts → ${this._contexts}`);
 		this._contexts!.push(context);
 
 		if (Array.isArray(bucket)) {
@@ -45,10 +50,15 @@ class CallbackList {
 
 	public remove(callback: Function, context: any = null): void {
 		if (!this._callbacks) {
+			logger.debug(`>>> Entering remove(callback=${callback},context=${context})`);
+			logger.debug('>>> Entering dispose()');
+			logger.debug(`dispose(): this._contexts → ${this._contexts}`);
+			logger.debug(`<<< Exiting remove(callback=${callback},context=${context})`);
 			return;
 		}
 
 		let foundCallbackWithDifferentContext = false;
+		logger.debug(`remove(callback=${callback},context=${context}): foundCallbackWithDifferentContext → ${foundCallbackWithDifferentContext}`);
 		for (let i = 0, len = this._callbacks.length; i < len; i++) {
 			if (this._callbacks[i] === callback) {
 				if (this._contexts![i] === context) {
@@ -69,6 +79,8 @@ class CallbackList {
 
 	public invoke(...args: any[]): any[] {
 		if (!this._callbacks) {
+			logger.debug(`>>> Entering invoke(args=${args})`);
+			logger.debug(`<<< Exiting invoke(args=${args})`);
 			return [];
 		}
 
@@ -88,10 +100,13 @@ class CallbackList {
 	}
 
 	public isEmpty(): boolean {
+		logger.debug('>>> Entering isEmpty()');
+		logger.debug('<<< Exiting isEmpty()');
 		return !this._callbacks || this._callbacks.length === 0;
 	}
 
 	public dispose(): void {
+		logger.debug('>>> Entering dispose()');
 		this._callbacks = undefined;
 		this._contexts = undefined;
 	}
@@ -110,6 +125,7 @@ export class Emitter<T> {
 	private _callbacks: CallbackList | undefined;
 
 	constructor(private _options?: EmitterOptions) {
+	logger.debug(`>>> Entering constructor(EmitterOptions=${EmitterOptions})`);
 	}
 
 	/**
@@ -157,7 +173,9 @@ export class Emitter<T> {
 	 */
 	fire(event: T): any {
 		if (this._callbacks) {
+			logger.debug(`>>> Entering fire(event=${event})`);
 			this._callbacks.invoke.call(this._callbacks, event);
+			logger.debug(`<<< Exiting fire(event=${event})`);
 		}
 	}
 

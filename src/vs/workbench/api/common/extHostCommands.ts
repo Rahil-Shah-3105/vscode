@@ -12,6 +12,7 @@ import { MainContext, MainThreadCommandsShape, ExtHostCommandsShape, ICommandDto
 import { isNonEmptyArray } from '../../../base/common/arrays.js';
 import * as languages from '../../../editor/common/languages.js';
 import type * as vscode from 'vscode';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { ILogService } from '../../../platform/log/common/log.js';
 import { revive } from '../../../base/common/marshalling.js';
 import { IRange, Range } from '../../../editor/common/core/range.js';
@@ -83,13 +84,16 @@ export class ExtHostCommands implements ExtHostCommandsShape {
 		this._argumentProcessors = [
 			{
 				processArgument(a) {
+					consoleObservableLogger.debug(`>>> Entering processArgument(a=${a})`);
 					// URI, Regex
+					consoleObservableLogger.debug(`>>> Entering processArgument(arg=${arg})`);
 					return revive(a);
 				}
 			},
 			{
 				processArgument(arg) {
 					return cloneAndChange(arg, function (obj) {
+					consoleObservableLogger.debug(`>>> Entering cloneAndChange(arg=${arg})`);
 						// Reverse of https://github.com/microsoft/vscode/blob/1f28c5fc681f4c01226460b6d1c7e91b8acb4a5b/src/vs/workbench/api/node/extHostCommands.ts#L112-L127
 						if (Range.isIRange(obj)) {
 							return extHostTypeConverter.Range.to(obj);
@@ -108,28 +112,34 @@ export class ExtHostCommands implements ExtHostCommandsShape {
 							return obj;
 						}
 					});
+					consoleObservableLogger.debug(`<<< Exiting processArgument(a=${a})`);
 				}
 			}
 		];
 	}
 
 	registerArgumentProcessor(processor: ArgumentProcessor): void {
+		consoleObservableLogger.debug(`>>> Entering registerArgumentProcessor(processor=${processor})`);
 		this._argumentProcessors.push(processor);
+		consoleObservableLogger.debug(`<<< Exiting registerArgumentProcessor(processor=${processor})`);
 	}
 
 	registerApiCommand(apiCommand: ApiCommand): extHostTypes.Disposable {
 
 
 		const registration = this.registerCommand(false, apiCommand.id, async (...apiArgs) => {
+		consoleObservableLogger.debug(`>>> Entering registerApiCommand(apiCommand=${apiCommand})`);
 
 			const internalArgs = apiCommand.args.map((arg, i) => {
 				if (!arg.validate(apiArgs[i])) {
 					throw new Error(`Invalid argument '${arg.name}' when running '${apiCommand.id}', received: ${typeof apiArgs[i] === 'object' ? JSON.stringify(apiArgs[i], null, '\t') : apiArgs[i]} `);
 				}
+			consoleObservableLogger.debug(`registerApiCommand(apiCommand=${apiCommand}): internalArgs → ${internalArgs}`);
 				return arg.convert(apiArgs[i]);
 			});
 
 			const internalResult = await this.executeCommand(apiCommand.internalId, ...internalArgs);
+			consoleObservableLogger.debug(`registerApiCommand(apiCommand=${apiCommand}): internalResult → ${internalResult}`);
 			return apiCommand.result.convert(internalResult, apiArgs, this.converter);
 		}, undefined, {
 			description: apiCommand.description,
@@ -143,6 +153,7 @@ export class ExtHostCommands implements ExtHostCommandsShape {
 			registration.dispose();
 			this._apiCommands.delete(apiCommand.id);
 		});
+		consoleObservableLogger.debug(`<<< Exiting registerApiCommand(apiCommand=${apiCommand})`);
 	}
 
 	registerCommand(global: boolean, id: string, callback: <T>(...args: any[]) => T | Thenable<T>, thisArg?: any, metadata?: ICommandMetadata, extension?: IExtensionDescription): extHostTypes.Disposable {

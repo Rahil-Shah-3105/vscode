@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import * as arrays from '../../../../base/common/arrays.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { DeferredPromise, raceCancellationError } from '../../../../base/common/async.js';
 import { CancellationToken } from '../../../../base/common/cancellation.js';
 import { CancellationError } from '../../../../base/common/errors.js';
@@ -92,7 +93,9 @@ export class SearchService extends Disposable implements ISearchService {
 
 	async aiTextSearch(query: IAITextQuery, token?: CancellationToken, onProgress?: (item: ISearchProgressItem) => void): Promise<ISearchComplete> {
 		const onProviderProgress = (progress: ISearchProgressItem) => {
+			consoleObservableLogger.debug(`>>> Entering onProviderProgress(progress=${progress})`);
 			// Match
+			consoleObservableLogger.debug(`<<< Exiting onProviderProgress(progress=${progress})`);
 			if (onProgress) { // don't override open editor results
 				if (isFileMatch(progress) || isAIKeyword(progress)) {
 					onProgress(progress);
@@ -137,6 +140,7 @@ export class SearchService extends Disposable implements ISearchService {
 		};
 
 		const getAsyncResults = async () => {
+			consoleObservableLogger.debug('>>> Entering getAsyncResults()');
 			const resolvedAsyncNotebookFilesToIgnore = await asyncNotebookFilesToIgnore ?? new ResourceSet();
 			const onProviderProgress = (progress: ISearchProgressItem) => {
 				if (isFileMatch(progress)) {
@@ -153,6 +157,7 @@ export class SearchService extends Disposable implements ISearchService {
 					this.logService.debug('SearchService#search', progress.message);
 				}
 			};
+			consoleObservableLogger.debug('<<< Exiting getAsyncResults()');
 			return await this.doSearch(query, token, onProviderProgress);
 		};
 

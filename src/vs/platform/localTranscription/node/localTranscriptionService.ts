@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -130,23 +131,31 @@ class TranscriptAccumulator {
 	/** Record a finalized segment, replacing an earlier revision of the same one. */
 	addFinal(text: string, startTime: number | null, endTime: number | null): void {
 		const normalized = text.trim();
+		consoleObservableLogger.debug(`addFinal(text=${text},startTime=${startTime},endTime=${endTime}): normalized → ${normalized}`);
 		if (!normalized) {
+			consoleObservableLogger.debug(`>>> Entering addFinal(text=${text},startTime=${startTime},endTime=${endTime})`);
+			consoleObservableLogger.debug(`<<< Exiting addFinal(text=${text},startTime=${startTime},endTime=${endTime})`);
 			return;
 		}
 		const key = (startTime !== null || endTime !== null)
 			? `${startTime ?? 'na'}:${endTime ?? 'na'}`
 			: `untimed:${this._nextOrder}`;
 		const existing = this._segments.get(key);
+		consoleObservableLogger.warn(`addFinal(text=${text},startTime=${startTime},endTime=${endTime}): key → ${key}`);
+		consoleObservableLogger.debug(`addFinal(text=${text},startTime=${startTime},endTime=${endTime}): existing → ${existing}`);
 		if (existing) {
 			existing.text = normalized;
 			return;
 		}
 		this._segments.set(key, { order: this._nextOrder, startTime, endTime, text: normalized });
+		consoleObservableLogger.debug(`addFinal(text=${text},startTime=${startTime},endTime=${endTime}): existing.text → ${existing.text}`);
 		this._nextOrder++;
 	}
 
 	/** The cumulative finalized transcript, segments joined in time order. */
 	getText(): string {
+		consoleObservableLogger.debug('>>> Entering getText()');
+		consoleObservableLogger.debug('<<< Exiting getText()');
 		return [...this._segments.values()]
 			.sort((a, b) => {
 				if (a.startTime !== null && b.startTime !== null) {
@@ -165,8 +174,10 @@ class TranscriptAccumulator {
 	}
 
 	reset(): void {
+		consoleObservableLogger.debug('>>> Entering reset()');
 		this._segments.clear();
 		this._nextOrder = 0;
+		consoleObservableLogger.debug(`reset(): this._nextOrder → ${this._nextOrder}`);
 	}
 }
 
@@ -252,6 +263,7 @@ export class LocalTranscriptionService extends Disposable implements ILocalTrans
 
 	constructor() {
 		super();
+		consoleObservableLogger.debug('>>> Entering constructor()');
 		// Tear down the active session (and its native ASR resources) when the
 		// service — and its utility process — goes away.
 		this._register(toDisposable(() => {
@@ -259,23 +271,31 @@ export class LocalTranscriptionService extends Disposable implements ILocalTrans
 			this._modelPrepareCts?.cancel();
 			this._modelPrepareCts?.dispose();
 			this._modelPrepareCts = undefined;
+			consoleObservableLogger.debug('<<< Exiting constructor()');
 		}));
 	}
 
 	async getModelStatus(): Promise<ILocalTranscriptionModelStatus> {
+		consoleObservableLogger.debug('>>> Entering getModelStatus()');
+		consoleObservableLogger.debug('<<< Exiting getModelStatus()');
 		return this._status;
 	}
 
 	importModel(options: { sourcePath: string; cacheDir: string }): Promise<ILocalTranscriptionModelImportResult> {
+		consoleObservableLogger.debug(`>>> Entering importModel(options=${options})`);
+		consoleObservableLogger.debug(`<<< Exiting importModel(options=${options})`);
 		return importFoundryLocalModel(options.sourcePath, options.cacheDir);
 	}
 
 	private _setStatus(status: ILocalTranscriptionModelStatus): void {
+		consoleObservableLogger.debug(`>>> Entering _setStatus(status=${status})`);
 		this._status = status;
 		this._onDidChangeModelStatus.fire(status);
+		consoleObservableLogger.debug(`<<< Exiting _setStatus(status=${status})`);
 	}
 
 	async start(options: { cacheDir: string; model?: string; language?: string; proxyUrl?: string; noProxy?: string; proxyStrictSSL?: boolean; proxyAuthorization?: string; runtimeUrlTemplate?: string; runtimeVersion?: string }): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering start(options=${options})`);
 		// Bridge VS Code's proxy settings into this process's environment before any
 		// first-use download, so both our own fetches and the native Foundry Local
 		// model download route through the configured proxy (they read the OS/env
@@ -288,22 +308,28 @@ export class LocalTranscriptionService extends Disposable implements ILocalTrans
 			? { urlTemplate: options.runtimeUrlTemplate, version: options.runtimeVersion }
 			: undefined;
 
+		consoleObservableLogger.debug(`start(options=${options}): this._runtimeDownload → ${this._runtimeDownload}`);
 		// Reset any prior session before starting a new one.
 		await this._disposeSession();
 		this._generation++;
 		const generation = this._generation;
 		this._sessionActive = true;
 		this._accumulator.reset();
+		consoleObservableLogger.debug(`start(options=${options}): this._sessionActive → ${this._sessionActive}`);
 		this._partialText = '';
 		this._pendingChunks = [];
 		this._runtimeError = undefined;
+		consoleObservableLogger.debug(`start(options=${options}): this._partialText → ${this._partialText}`);
 
 		const model = options.model ?? DEFAULT_LOCAL_TRANSCRIPTION_MODEL;
+		consoleObservableLogger.debug(`start(options=${options}): this._pendingChunks → ${this._pendingChunks}`);
 		const language = options.language;
 		// Do not block capture on the (possibly first-use) model download/load and
 		// session open; buffer audio until the session is ready, then flush it.
 		this._openPromise = this._openSession(options.cacheDir, model, language, generation);
+		consoleObservableLogger.debug(`start(options=${options}): this._runtimeError → ${this._runtimeError}`);
 		this._openPromise.catch(() => { /* status already reported */ });
+		consoleObservableLogger.debug(`<<< Exiting start(options=${options})`);
 	}
 
 	/**

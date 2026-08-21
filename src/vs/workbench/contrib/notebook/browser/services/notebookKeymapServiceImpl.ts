@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -21,6 +22,7 @@ import { distinct } from '../../../../../base/common/arrays.js';
 
 function onExtensionChanged(accessor: ServicesAccessor): Event<IExtensionIdentifier[]> {
 	const extensionService = accessor.get(IExtensionManagementService);
+	consoleObservableLogger.debug(`onExtensionChanged(accessor=${accessor}): extensionService → ${extensionService}`);
 	const extensionEnablementService = accessor.get(IWorkbenchExtensionEnablementService);
 	const onDidInstallExtensions = Event.chain(extensionService.onDidInstallExtensions, $ =>
 		$.filter(e => e.some(({ operation }) => operation === InstallOperation.Install))
@@ -30,11 +32,13 @@ function onExtensionChanged(accessor: ServicesAccessor): Event<IExtensionIdentif
 		Event.any(onDidInstallExtensions, Event.map(extensionService.onDidUninstallExtension, e => [e.identifier])),
 		Event.map(extensionEnablementService.onEnablementChanged, extensions => extensions.map(e => e.identifier))
 	), (result: IExtensionIdentifier[] | undefined, identifiers: IExtensionIdentifier[]) => {
+		consoleObservableLogger.debug(`>>> Entering onExtensionChanged(accessor=${accessor})`);
 		result = result || (identifiers.length ? [identifiers[0]] : []);
 		for (const identifier of identifiers) {
 			if (result.some(l => !areSameExtensions(l, identifier))) {
 				result.push(identifier);
 			}
+		consoleObservableLogger.debug(`<<< Exiting onExtensionChanged(accessor=${accessor})`);
 		}
 
 		return result;
@@ -61,6 +65,7 @@ export class NotebookKeymapService extends Disposable implements INotebookKeymap
 		@ILifecycleService lifecycleService: ILifecycleService,
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(instantiationService=${instantiationService},extensionEnablementService=${extensionEnablementService},notificationService=${notificationService},storageService=${storageService},lifecycleService=${lifecycleService})`);
 
 		this.notebookKeymapMemento = new Memento('notebookKeymap', storageService);
 		this.notebookKeymap = this.notebookKeymapMemento.getMemento(StorageScope.PROFILE, StorageTarget.USER);
@@ -69,21 +74,29 @@ export class NotebookKeymapService extends Disposable implements INotebookKeymap
 		this._register(this.instantiationService.invokeFunction(onExtensionChanged)((identifiers => {
 			Promise.all(identifiers.map(identifier => this.checkForOtherKeymaps(identifier)))
 				.then(undefined, onUnexpectedError);
+		consoleObservableLogger.debug(`<<< Exiting constructor(instantiationService=${instantiationService},extensionEnablementService=${extensionEnablementService},notificationService=${notificationService},storageService=${storageService},lifecycleService=${lifecycleService})`);
 		})));
 	}
 
 	private checkForOtherKeymaps(extensionIdentifier: IExtensionIdentifier): Promise<void> {
 		return this.instantiationService.invokeFunction(getInstalledExtensions).then(extensions => {
+		consoleObservableLogger.debug(`>>> Entering checkForOtherKeymaps(extensionIdentifier=${extensionIdentifier})`);
 			const keymaps = extensions.filter(extension => isNotebookKeymapExtension(extension));
 			const extension = keymaps.find(extension => areSameExtensions(extension.identifier, extensionIdentifier));
+			consoleObservableLogger.debug(`checkForOtherKeymaps(extensionIdentifier=${extensionIdentifier}): keymaps → ${keymaps}`);
+			consoleObservableLogger.debug(`checkForOtherKeymaps(extensionIdentifier=${extensionIdentifier}): extension → ${extension}`);
 			if (extension && extension.globallyEnabled) {
 				// there is already a keymap extension
 				this.notebookKeymap[hasRecommendedKeymapKey] = true;
 				this.notebookKeymapMemento.saveMemento();
 				const otherKeymaps = keymaps.filter(extension => !areSameExtensions(extension.identifier, extensionIdentifier) && extension.globallyEnabled);
+				consoleObservableLogger.debug(`checkForOtherKeymaps(extensionIdentifier=${extensionIdentifier}): otherKeymaps → ${otherKeymaps}`);
 				if (otherKeymaps.length) {
+					consoleObservableLogger.debug(`<<< Exiting checkForOtherKeymaps(extensionIdentifier=${extensionIdentifier})`);
 					return this.promptForDisablingOtherKeymaps(extension, otherKeymaps);
 				}
+				consoleObservableLogger.debug(`>>> Entering isNotebookKeymapExtension(extension=${extension})`);
+				consoleObservableLogger.debug(`<<< Exiting isNotebookKeymapExtension(extension=${extension})`);
 			}
 			return undefined;
 		});
@@ -91,8 +104,12 @@ export class NotebookKeymapService extends Disposable implements INotebookKeymap
 
 	private promptForDisablingOtherKeymaps(newKeymap: IExtensionStatus, oldKeymaps: IExtensionStatus[]): void {
 		const onPrompt = (confirmed: boolean) => {
+			consoleObservableLogger.debug(`>>> Entering promptForDisablingOtherKeymaps(newKeymap=${newKeymap},oldKeymaps=${oldKeymaps})`);
 			if (confirmed) {
+				consoleObservableLogger.debug(`>>> Entering onPrompt(confirmed=${confirmed})`);
 				this.extensionEnablementService.setEnablement(oldKeymaps.map(keymap => keymap.local), EnablementState.DisabledGlobally);
+				consoleObservableLogger.debug(`<<< Exiting onPrompt(confirmed=${confirmed})`);
+			consoleObservableLogger.debug(`<<< Exiting promptForDisablingOtherKeymaps(newKeymap=${newKeymap},oldKeymaps=${oldKeymaps})`);
 			}
 		};
 
@@ -110,11 +127,13 @@ export class NotebookKeymapService extends Disposable implements INotebookKeymap
 
 export function isNotebookKeymapExtension(extension: IExtensionStatus): boolean {
 	if (extension.local.manifest.extensionPack) {
+		consoleObservableLogger.debug(`>>> Entering isNotebookKeymapExtension(extension=${extension})`);
 		return false;
 	}
 
 	const keywords = extension.local.manifest.keywords;
 	if (!keywords) {
+	consoleObservableLogger.debug(`<<< Exiting isNotebookKeymapExtension(extension=${extension})`);
 		return false;
 	}
 

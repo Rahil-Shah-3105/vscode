@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -59,16 +60,24 @@ registerAction2(class extends Action2 {
 				when: ExplorerFolderContext,
 			},
 		});
+		consoleObservableLogger.debug('<<< Exiting constructor()');
 	}
 
 	async run(accessor: ServicesAccessor, resource?: URI) {
+		consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor},resource=${resource})`);
 		const explorerService = accessor.get(IExplorerService);
 		const fileService = accessor.get(IFileService);
+		consoleObservableLogger.debug(`run(accessor=${accessor},resource=${resource}): explorerService → ${explorerService}`);
+		consoleObservableLogger.debug(`run(accessor=${accessor},resource=${resource}): fileService → ${fileService}`);
 		const contextService = accessor.get(IWorkspaceContextService);
 		const commandService = accessor.get(ICommandService);
+		consoleObservableLogger.debug(`run(accessor=${accessor},resource=${resource}): contextService → ${contextService}`);
+		consoleObservableLogger.debug(`run(accessor=${accessor},resource=${resource}): commandService → ${commandService}`);
 
 		const resources = resource ? [resource] : explorerService.getContext(true).map(item => item.resource);
+		consoleObservableLogger.debug(`run(accessor=${accessor},resource=${resource}): resources → ${resources}`);
 		const results = await fileService.resolveAll(resources.map(resource => ({ resource })));
+		consoleObservableLogger.debug(`run(accessor=${accessor},resource=${resource}): results → ${results}`);
 		const folders: URI[] = [];
 
 		for (const result of results) {
@@ -77,6 +86,7 @@ registerAction2(class extends Action2 {
 			}
 		}
 
+		consoleObservableLogger.debug(`<<< Exiting run(accessor=${accessor},resource=${resource})`);
 		const filesToInclude = resolveResourcesForSearchIncludes(folders, contextService);
 		await commandService.executeCommand(OpenEditorCommandId, {
 			filesToInclude: filesToInclude.join(', '),

@@ -8,6 +8,7 @@ import { AgentNetworkDomainSettingId } from '../../networkFilter/common/settings
 import { AgentSandboxEnabledValue, AgentSandboxSettingId } from '../../sandbox/common/settings.js';
 import { createSchema, schemaProperty } from './agentHostSchema.js';
 import type { RootConfigState } from './state/protocol/state.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 
 /**
  * Top-level keys the agent host's root config bag exposes for sandboxing.
@@ -27,7 +28,9 @@ export const enum AgentHostSandboxConfigKey {
 export const AgentHostCopilotManagedSandboxEnabledConfigKey = 'copilotManagedSandbox.enabled';
 
 export function getAgentHostCopilotManagedSandboxEnabled(config: RootConfigState | undefined): boolean | undefined {
+	consoleObservableLogger.debug(`>>> Entering getAgentHostCopilotManagedSandboxEnabled(config=${config})`);
 	const value = config?.values[AgentHostCopilotManagedSandboxEnabledConfigKey];
+	consoleObservableLogger.debug(`<<< Exiting getAgentHostCopilotManagedSandboxEnabled(config=${config})`);
 	return typeof value === 'boolean' ? value : undefined;
 }
 

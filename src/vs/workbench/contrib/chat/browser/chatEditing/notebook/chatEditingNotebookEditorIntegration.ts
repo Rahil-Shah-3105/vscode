@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -46,17 +47,20 @@ export class ChatEditingNotebookEditorIntegration extends Disposable implements 
 		@IInstantiationService private readonly instantiationService: IInstantiationService,
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(_entry=${_entry},editor=${editor},notebookModel=${notebookModel},originalModel=${originalModel},cellChanges=${cellChanges},instantiationService=${instantiationService})`);
 
 		const notebookEditor = getNotebookEditorFromEditorPane(editor);
 		assertType(notebookEditor);
 		this.notebookEditor = notebookEditor;
 		this.integration = this.instantiationService.createInstance(ChatEditingNotebookEditorWidgetIntegration, _entry, notebookEditor, notebookModel, originalModel, cellChanges);
+		consoleObservableLogger.debug(`constructor(_entry=${_entry},editor=${editor},notebookModel=${notebookModel},originalModel=${originalModel},cellChanges=${cellChanges},instantiationService=${instantiationService}): this.notebookEditor → ${this.notebookEditor}`);
 		this._register(editor.onDidChangeControl(() => {
 			const notebookEditor = getNotebookEditorFromEditorPane(editor);
 			if (notebookEditor && notebookEditor !== this.notebookEditor) {
 				this.notebookEditor = notebookEditor;
 				this.integration.dispose();
 				this.integration = this.instantiationService.createInstance(ChatEditingNotebookEditorWidgetIntegration, _entry, notebookEditor, notebookModel, originalModel, cellChanges);
+				consoleObservableLogger.debug(`<<< Exiting constructor(_entry=${_entry},editor=${editor},notebookModel=${notebookModel},originalModel=${originalModel},cellChanges=${cellChanges},instantiationService=${instantiationService})`);
 			}
 		}));
 	}
@@ -64,30 +68,52 @@ export class ChatEditingNotebookEditorIntegration extends Disposable implements 
 		return this.integration.currentIndex;
 	}
 	reveal(firstOrLast: boolean): void {
+		consoleObservableLogger.debug(`>>> Entering reveal(firstOrLast=${firstOrLast})`);
+		consoleObservableLogger.debug(`<<< Exiting reveal(firstOrLast=${firstOrLast})`);
 		return this.integration.reveal(firstOrLast);
 	}
 	next(wrap: boolean): boolean {
+		consoleObservableLogger.debug(`>>> Entering next(wrap=${wrap})`);
+		consoleObservableLogger.debug(`<<< Exiting next(wrap=${wrap})`);
 		return this.integration.next(wrap);
 	}
 	previous(wrap: boolean): boolean {
+		consoleObservableLogger.debug(`>>> Entering previous(wrap=${wrap})`);
+		consoleObservableLogger.debug(`<<< Exiting previous(wrap=${wrap})`);
 		return this.integration.previous(wrap);
 	}
 	enableAccessibleDiffView(): void {
+		consoleObservableLogger.debug('>>> Entering enableAccessibleDiffView()');
 		this.integration.enableAccessibleDiffView();
+		consoleObservableLogger.debug('<<< Exiting enableAccessibleDiffView()');
 	}
 	acceptNearestChange(change: IModifiedFileEntryChangeHunk | undefined): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering acceptNearestChange(change=${change})`);
+		consoleObservableLogger.debug(`>>> Entering acceptNearestChange(hunk=${hunk})`);
+		consoleObservableLogger.debug(`<<< Exiting acceptNearestChange(change=${change})`);
+		consoleObservableLogger.debug(`<<< Exiting acceptNearestChange(hunk=${hunk})`);
 		return this.integration.acceptNearestChange(change);
 	}
 	rejectNearestChange(change: IModifiedFileEntryChangeHunk | undefined): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering rejectNearestChange(change=${change})`);
+		consoleObservableLogger.debug(`>>> Entering rejectNearestChange(hunk=${hunk})`);
+		consoleObservableLogger.debug(`<<< Exiting rejectNearestChange(change=${change})`);
+		consoleObservableLogger.debug(`<<< Exiting rejectNearestChange(hunk=${hunk})`);
 		return this.integration.rejectNearestChange(change);
 	}
 	toggleDiff(change: IModifiedFileEntryChangeHunk | undefined, show?: boolean): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering toggleDiff(change=${change},show=${show})`);
+		consoleObservableLogger.debug(`>>> Entering toggleDiff(_change=${_change},_show=${_show})`);
+		consoleObservableLogger.debug(`<<< Exiting toggleDiff(change=${change},show=${show})`);
+		consoleObservableLogger.debug(`<<< Exiting toggleDiff(_change=${_change},_show=${_show})`);
 		return this.integration.toggleDiff(change, show);
 	}
 
 	public override dispose(): void {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		this.integration.dispose();
 		super.dispose();
+		consoleObservableLogger.debug('<<< Exiting dispose()');
 	}
 }
 
@@ -313,23 +339,32 @@ class ChatEditingNotebookEditorWidgetIntegration extends Disposable implements I
 	}
 
 	private getCurrentChange() {
+		consoleObservableLogger.debug('>>> Entering getCurrentChange()');
 		const currentIndex = Math.min(this._currentIndex.get(), this.changeIndexComputer.getTotalSum() - 1);
 		const index = this.changeIndexComputer.getIndexOf(currentIndex);
+		consoleObservableLogger.debug(`getCurrentChange(): currentIndex → ${currentIndex}`);
 		const change = this.sortedCellChanges[index.index];
 
+		consoleObservableLogger.debug('<<< Exiting getCurrentChange()');
 		return change ? { change, index: index.remainder } : undefined;
 	}
 
 	private updateCurrentIndex(change: ICellDiffInfo, indexInCell: number = 0) {
+		consoleObservableLogger.debug(`>>> Entering updateCurrentIndex(change=${change},indexInCell=${indexInCell})`);
 		const index = this.sortedCellChanges.indexOf(change);
 		const changeIndex = this.changeIndexComputer.getPrefixSum(index - 1);
+		consoleObservableLogger.debug(`updateCurrentIndex(change=${change},indexInCell=${indexInCell}): changeIndex → ${changeIndex}`);
 		const currentIndex = Math.min(changeIndex + indexInCell, this.changeIndexComputer.getTotalSum() - 1);
 		this._currentIndex.set(currentIndex, undefined);
+		consoleObservableLogger.debug(`updateCurrentIndex(change=${change},indexInCell=${indexInCell}): currentIndex → ${currentIndex}`);
 	}
 
 	private createDecorators() {
+		consoleObservableLogger.debug('>>> Entering createDecorators()');
 		const cellChanges = this.cellChanges.get();
 		const accessibilitySignalService = this.accessibilitySignalService;
+		consoleObservableLogger.debug(`createDecorators(): cellChanges → ${cellChanges}`);
+		consoleObservableLogger.debug(`createDecorators(): accessibilitySignalService → ${accessibilitySignalService}`);
 
 		this.insertedCellDecorator ??= this._register(this.instantiationService.createInstance(NotebookInsertedCellDecorator, this.notebookEditor));
 		this.modifiedCellDecorator ??= this._register(this.instantiationService.createInstance(NotebookModifiedCellDecorator, this.notebookEditor));
@@ -345,9 +380,11 @@ class ChatEditingNotebookEditorWidgetIntegration extends Disposable implements I
 			menuId: MenuId.ChatEditingEditorHunk,
 			actionViewItemProvider: (action, options) => {
 				if (!action.class) {
+					consoleObservableLogger.debug('<<< Exiting createDecorators()');
 					return new class extends ActionViewItem {
 						constructor() {
 							super(undefined, action, { ...options, keybindingNotRenderedWithLabel: true /* hide keybinding for actions without icon */, icon: false, label: true });
+							consoleObservableLogger.debug('>>> Entering constructor()');
 						}
 					};
 				}
@@ -356,19 +393,25 @@ class ChatEditingNotebookEditorWidgetIntegration extends Disposable implements I
 			argFactory: (deletedCellIndex: number) => {
 				return {
 					accept() {
+						consoleObservableLogger.debug('>>> Entering accept()');
 						const entry = cellChanges.find(c => c.type === 'delete' && c.originalCellIndex === deletedCellIndex);
 						if (entry) {
+							consoleObservableLogger.debug(`accept(): entry → ${entry}`);
 							return entry.keep(entry.diff.get().changes[0]);
 						}
 						accessibilitySignalService.playSignal(AccessibilitySignal.editsKept, { allowManyInParallel: true });
+						consoleObservableLogger.debug('<<< Exiting accept()');
 						return Promise.resolve(true);
 					},
 					reject() {
+						consoleObservableLogger.debug('>>> Entering reject()');
 						const entry = cellChanges.find(c => c.type === 'delete' && c.originalCellIndex === deletedCellIndex);
 						if (entry) {
+							consoleObservableLogger.debug(`reject(): entry → ${entry}`);
 							return entry.undo(entry.diff.get().changes[0]);
 						}
 						accessibilitySignalService.playSignal(AccessibilitySignal.editsUndone, { allowManyInParallel: true });
+						consoleObservableLogger.debug('<<< Exiting reject()');
 						return Promise.resolve(true);
 					},
 				} satisfies IModifiedFileEntryChangeHunk;
@@ -377,8 +420,10 @@ class ChatEditingNotebookEditorWidgetIntegration extends Disposable implements I
 	}
 
 	getCell(modifiedCellIndex: number) {
+		consoleObservableLogger.debug(`>>> Entering getCell(modifiedCellIndex=${modifiedCellIndex})`);
 		const cell = this.notebookModel.cells[modifiedCellIndex];
 		const integration = this.cellEditorIntegrations.get(cell)?.integration;
+		consoleObservableLogger.debug(`getCell(modifiedCellIndex=${modifiedCellIndex}): integration → ${integration}`);
 		return integration;
 	}
 
@@ -389,9 +434,11 @@ class ChatEditingNotebookEditorWidgetIntegration extends Disposable implements I
 		}
 		const change = firstOrLast ? changes[0] : changes[changes.length - 1];
 		this._revealFirstOrLast(change, firstOrLast);
+		consoleObservableLogger.debug(`reveal(firstOrLast=${firstOrLast}): changes → ${changes}`);
 	}
 
 	private _revealFirstOrLast(change: ICellDiffInfo, firstOrLast: boolean = true) {
+		consoleObservableLogger.debug(`>>> Entering _revealFirstOrLast(change=${change},firstOrLast=${firstOrLast})`);
 		switch (change.type) {
 			case 'insert':
 			case 'modified':
@@ -410,10 +457,12 @@ class ChatEditingNotebookEditorWidgetIntegration extends Disposable implements I
 				break;
 		}
 
+		consoleObservableLogger.debug(`<<< Exiting _revealFirstOrLast(change=${change},firstOrLast=${firstOrLast})`);
 		return false;
 	}
 
 	private _revealChange(change: ICellDiffInfo, indexInCell: number) {
+		consoleObservableLogger.debug(`>>> Entering _revealChange(change=${change},indexInCell=${indexInCell})`);
 		switch (change.type) {
 			case 'insert':
 			case 'modified':
@@ -421,9 +470,12 @@ class ChatEditingNotebookEditorWidgetIntegration extends Disposable implements I
 					const textChange = change.diff.get().changes[indexInCell];
 					const cellViewModel = this.getCellViewModel(change);
 					if (cellViewModel) {
+						consoleObservableLogger.debug(`_revealChange(change=${change},indexInCell=${indexInCell}): cellViewModel → ${cellViewModel}`);
+						consoleObservableLogger.debug(`_revealChange(change=${change},indexInCell=${indexInCell}): textChange → ${textChange}`);
 						this.updateCurrentIndex(change, indexInCell);
 						this.revealChangeInView(cellViewModel, textChange?.modified, change)
 							.catch(err => { this.logService.warn(`Error revealing change in view: ${err}`); });
+						consoleObservableLogger.error(`Exception in _revealChange(change=${change},indexInCell=${indexInCell}): (no error binding)`);
 						return true;
 					}
 					break;
@@ -437,47 +489,60 @@ class ChatEditingNotebookEditorWidgetIntegration extends Disposable implements I
 				break;
 		}
 
+		consoleObservableLogger.debug(`<<< Exiting _revealChange(change=${change},indexInCell=${indexInCell})`);
 		return false;
 	}
 
 	private getCellViewModel(change: ICellDiffInfo) {
+		consoleObservableLogger.debug(`>>> Entering getCellViewModel(change=${change})`);
 		if (change.type === 'delete' || change.modifiedCellIndex === undefined || change.modifiedCellIndex >= this.notebookModel.cells.length) {
 			return undefined;
 		}
 		const cell = this.notebookModel.cells[change.modifiedCellIndex];
 		const cellViewModel = this.notebookEditor.getViewModel()?.viewCells.find(c => c.handle === cell.handle);
+		consoleObservableLogger.debug(`getCellViewModel(change=${change}): cellViewModel → ${cellViewModel}`);
 		return cellViewModel;
 	}
 
 	private async revealChangeInView(cell: ICellViewModel, lines: LineRange | undefined, change: ICellDiffInfo): Promise<void> {
 		const targetLines = lines ?? new LineRange(0, 0);
+		consoleObservableLogger.debug(`revealChangeInView(cell=${cell},lines=${lines},change=${change}): targetLines → ${targetLines}`);
 		if (change.type === 'modified' && cell.cellKind === CellKind.Markup && cell.getEditState() === CellEditState.Preview) {
+			consoleObservableLogger.debug(`>>> Entering revealChangeInView(cell=${cell},lines=${lines},change=${change})`);
+			consoleObservableLogger.debug(`<<< Exiting revealChangeInView(cell=${cell},lines=${lines},change=${change})`);
 			cell.updateEditState(CellEditState.Editing, 'chatEditNavigation');
 		}
 
 		const focusTarget = cell.cellKind === CellKind.Code || change.type === 'modified' ? 'editor' : 'container';
+		consoleObservableLogger.debug(`revealChangeInView(cell=${cell},lines=${lines},change=${change}): focusTarget → ${focusTarget}`);
 		await this.notebookEditor.focusNotebookCell(cell, focusTarget, { focusEditorLine: targetLines.startLineNumber });
 		await this.notebookEditor.revealRangeInCenterAsync(cell, new Range(targetLines.startLineNumber, 0, targetLines.endLineNumberExclusive, 0));
 	}
 
 	private revertMarkupCellState() {
+		consoleObservableLogger.debug('>>> Entering revertMarkupCellState()');
 		for (const change of this.sortedCellChanges) {
 			const cellViewModel = this.getCellViewModel(change);
 			if (cellViewModel?.cellKind === CellKind.Markup && cellViewModel.getEditState() === CellEditState.Editing &&
 				(cellViewModel.editStateSource === 'chatEditNavigation' || cellViewModel.editStateSource === 'chatEdit')) {
+				consoleObservableLogger.debug(`revertMarkupCellState(): cellViewModel → ${cellViewModel}`);
 				cellViewModel.updateEditState(CellEditState.Preview, 'chatEdit');
+				consoleObservableLogger.debug('<<< Exiting revertMarkupCellState()');
 			}
 		}
 	}
 
 	private blur(change: ICellDiffInfo | undefined) {
+		consoleObservableLogger.debug(`>>> Entering blur(change=${change})`);
 		if (!change) {
 			return;
 		}
 		const cellViewModel = this.getCellViewModel(change);
+		consoleObservableLogger.debug(`blur(change=${change}): cellViewModel → ${cellViewModel}`);
 		if (cellViewModel?.cellKind === CellKind.Markup && cellViewModel.getEditState() === CellEditState.Editing && cellViewModel.editStateSource === 'chatEditNavigation') {
 			cellViewModel.updateEditState(CellEditState.Preview, 'chatEditNavigation');
 		}
+		consoleObservableLogger.debug(`<<< Exiting blur(change=${change})`);
 	}
 
 	next(wrap: boolean): boolean {
@@ -578,6 +643,8 @@ class ChatEditingNotebookEditorWidgetIntegration extends Disposable implements I
 						const index = isFirstChangeInCell ? lastChangeIndex(change) : currentChange.index - 1;
 						if (isFirstChangeInCell) {
 							this.blur(currentChange.change);
+							consoleObservableLogger.debug(`>>> Entering lastChangeIndex(change=${change})`);
+							consoleObservableLogger.debug(`<<< Exiting lastChangeIndex(change=${change})`);
 						}
 						if (this._revealChange(change, index)) {
 							return true;
@@ -612,6 +679,7 @@ class ChatEditingNotebookEditorWidgetIntegration extends Disposable implements I
 
 	enableAccessibleDiffView(): void {
 		const cell = this.notebookEditor.getActiveCell()?.model;
+		consoleObservableLogger.debug(`enableAccessibleDiffView(): cell → ${cell}`);
 		if (cell) {
 			const integration = this.cellEditorIntegrations.get(cell)?.integration;
 			integration?.enableAccessibleDiffView();
@@ -621,6 +689,7 @@ class ChatEditingNotebookEditorWidgetIntegration extends Disposable implements I
 	private getfocusedIntegration(): ChatEditingCodeEditorIntegration | undefined {
 		const first = this.notebookEditor.getSelectionViewModels()[0];
 		if (first) {
+			consoleObservableLogger.debug('>>> Entering getfocusedIntegration()');
 			return this.cellEditorIntegrations.get(first.model)?.integration;
 		}
 		return undefined;
@@ -716,6 +785,7 @@ export class ChatEditingNotebookDiffEditorIntegration extends Disposable impleme
 			return false;
 		}
 		this.notebookDiffEditor.nextChange();
+		consoleObservableLogger.debug(`next(wrap=${wrap}): changes → ${changes}`);
 		return true;
 	}
 
@@ -725,6 +795,7 @@ export class ChatEditingNotebookDiffEditorIntegration extends Disposable impleme
 			return false;
 		}
 		this.notebookDiffEditor.nextChange();
+		consoleObservableLogger.debug(`previous(wrap=${wrap}): changes → ${changes}`);
 		return true;
 	}
 
@@ -746,6 +817,8 @@ export class ChatEditingNotebookDiffEditorIntegration extends Disposable impleme
 
 function areDocumentDiff2Equal(diff1: IDocumentDiff2, diff2: IDocumentDiff2): boolean {
 	if (diff1.changes !== diff2.changes) {
+		consoleObservableLogger.debug(`>>> Entering areDocumentDiff2Equal(diff1=${diff1},diff2=${diff2})`);
+		consoleObservableLogger.debug(`<<< Exiting areDocumentDiff2Equal(diff1=${diff1},diff2=${diff2})`);
 		return false;
 	}
 	if (diff1.identical !== diff2.identical) {
@@ -774,6 +847,8 @@ function areDocumentDiff2Equal(diff1: IDocumentDiff2, diff2: IDocumentDiff2): bo
 
 function lastChangeIndex(change: ICellDiffInfo): number {
 	if (change.type === 'modified') {
+		consoleObservableLogger.debug(`>>> Entering lastChangeIndex(change=${change})`);
+	consoleObservableLogger.debug(`<<< Exiting lastChangeIndex(change=${change})`);
 		return change.diff.get().changes.length - 1;
 	}
 	return 0;

@@ -5,6 +5,7 @@
 
 import { KeyCode, KeyMod } from '../../../../base/common/keyCodes.js';
 import * as nls from '../../../../nls.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { CONTEXT_ACCESSIBILITY_MODE_ENABLED } from '../../../../platform/accessibility/common/accessibility.js';
 import { ContextKeyExpr } from '../../../../platform/contextkey/common/contextkey.js';
 import { IsWindowsContext } from '../../../../platform/contextkey/common/contextkeys.js';
@@ -37,12 +38,18 @@ export abstract class MoveWordCommand extends EditorCommand {
 
 	constructor(opts: MoveWordOptions) {
 		super(opts);
+		consoleObservableLogger.debug(`>>> Entering constructor(opts=${opts})`);
 		this._inSelectionMode = opts.inSelectionMode;
 		this._wordNavigationType = opts.wordNavigationType;
+		consoleObservableLogger.debug(`constructor(opts=${opts}): this._whitespaceHeuristics → ${this._whitespaceHeuristics}`);
+		consoleObservableLogger.debug('>>> Entering constructor()');
+		consoleObservableLogger.debug('<<< Exiting constructor()');
 	}
 
 	public runEditorCommand(accessor: ServicesAccessor, editor: ICodeEditor, args: unknown): void {
 		if (!editor.hasModel()) {
+			consoleObservableLogger.debug(`>>> Entering runEditorCommand(accessor=${accessor},editor=${editor},args=${args})`);
+			consoleObservableLogger.debug(`<<< Exiting runEditorCommand(accessor=${accessor},editor=${editor},args=${args})`);
 			return;
 		}
 		const wordSeparators = getMapForWordSeparators(editor.getOption(EditorOption.wordSeparators), editor.getOption(EditorOption.wordSegmenterLocales));
@@ -51,7 +58,10 @@ export abstract class MoveWordCommand extends EditorCommand {
 		const hasMulticursor = selections.length > 1;
 		const result = selections.map((sel) => {
 			const inPosition = new Position(sel.positionLineNumber, sel.positionColumn);
+			consoleObservableLogger.debug(`runEditorCommand(accessor=${accessor},editor=${editor},args=${args}): inPosition → ${inPosition}`);
 			const outPosition = this._move(wordSeparators, model, inPosition, this._wordNavigationType, hasMulticursor);
+			consoleObservableLogger.debug(`runEditorCommand(accessor=${accessor},editor=${editor},args=${args}): outPosition → ${outPosition}`);
+		consoleObservableLogger.debug(`runEditorCommand(accessor=${accessor},editor=${editor},args=${args}): result → ${result}`);
 			return this._moveTo(sel, outPosition, this._inSelectionMode);
 		});
 
@@ -59,12 +69,17 @@ export abstract class MoveWordCommand extends EditorCommand {
 		editor._getViewModel().setCursorStates('moveWordCommand', CursorChangeReason.Explicit, result.map(r => CursorState.fromModelSelection(r)));
 		if (result.length === 1) {
 			const pos = new Position(result[0].positionLineNumber, result[0].positionColumn);
+			consoleObservableLogger.debug(`runEditorCommand(accessor=${accessor},editor=${editor},args=${args}): pos → ${pos}`);
 			editor.revealPosition(pos, ScrollType.Smooth);
 		}
+		consoleObservableLogger.debug(`runEditorCommand(accessor=${accessor},editor=${editor},args=${args}): wordSeparators → ${wordSeparators}`);
+		consoleObservableLogger.debug(`runEditorCommand(accessor=${accessor},editor=${editor},args=${args}): model → ${model}`);
+		consoleObservableLogger.debug(`runEditorCommand(accessor=${accessor},editor=${editor},args=${args}): selections → ${selections}`);
 	}
 
 	private _moveTo(from: Selection, to: Position, inSelectionMode: boolean): Selection {
 		if (inSelectionMode) {
+			consoleObservableLogger.debug(`>>> Entering _moveTo(from=${from},to=${to},inSelectionMode=${inSelectionMode})`);
 			// move just position
 			return new Selection(
 				from.selectionStartLineNumber,
@@ -88,6 +103,9 @@ export abstract class MoveWordCommand extends EditorCommand {
 
 export class WordLeftCommand extends MoveWordCommand {
 	protected _move(wordSeparators: WordCharacterClassifier, model: ITextModel, position: Position, wordNavigationType: WordNavigationType, hasMulticursor: boolean): Position {
+		consoleObservableLogger.debug(`>>> Entering _move(wordSeparators=${wordSeparators},model=${model},position=${position},wordNavigationType=${wordNavigationType},hasMulticursor=${hasMulticursor})`);
+		consoleObservableLogger.debug(`<<< Exiting _move(wordSeparators=${wordSeparators},model=${model},position=${position},wordNavigationType=${wordNavigationType},hasMulticursor=${hasMulticursor})`);
+		consoleObservableLogger.debug(`<<< Exiting _move(wordCharacterClassifier=${wordCharacterClassifier},model=${model},position=${position},wordNavigationType=${wordNavigationType},hasMulticursor=${hasMulticursor})`);
 		return WordOperations.moveWordLeft(wordSeparators, model, position, wordNavigationType, hasMulticursor);
 	}
 }
@@ -332,6 +350,7 @@ export abstract class DeleteWordCommand extends EditorCommand {
 
 	public runEditorCommand(accessor: ServicesAccessor, editor: ICodeEditor, args: unknown): void {
 		const languageConfigurationService = accessor?.get(ILanguageConfigurationService);
+		consoleObservableLogger.debug(`runEditorCommand(accessor=${accessor},editor=${editor},args=${args}): languageConfigurationService → ${languageConfigurationService}`);
 
 		if (!editor.hasModel() || !languageConfigurationService) {
 			return;
@@ -340,9 +359,13 @@ export abstract class DeleteWordCommand extends EditorCommand {
 		const model = editor.getModel();
 		const selections = editor.getSelections();
 		const autoClosingBrackets = editor.getOption(EditorOption.autoClosingBrackets);
+		consoleObservableLogger.debug(`runEditorCommand(accessor=${accessor},editor=${editor},args=${args}): autoClosingBrackets → ${autoClosingBrackets}`);
 		const autoClosingQuotes = editor.getOption(EditorOption.autoClosingQuotes);
+		consoleObservableLogger.debug(`runEditorCommand(accessor=${accessor},editor=${editor},args=${args}): autoClosingQuotes → ${autoClosingQuotes}`);
 		const autoClosingPairs = languageConfigurationService.getLanguageConfiguration(model.getLanguageId()).getAutoClosingPairs();
+		consoleObservableLogger.debug(`runEditorCommand(accessor=${accessor},editor=${editor},args=${args}): autoClosingPairs → ${autoClosingPairs}`);
 		const viewModel = editor._getViewModel();
+		consoleObservableLogger.debug(`runEditorCommand(accessor=${accessor},editor=${editor},args=${args}): viewModel → ${viewModel}`);
 
 		const commands = selections.map((sel) => {
 			const deleteRange = this._delete({
@@ -356,6 +379,7 @@ export abstract class DeleteWordCommand extends EditorCommand {
 				autoClosingPairs,
 				autoClosedCharacters: viewModel.getCursorAutoClosedCharacters(),
 			}, this._wordNavigationType);
+		consoleObservableLogger.debug(`runEditorCommand(accessor=${accessor},editor=${editor},args=${args}): commands → ${commands}`);
 			return new ReplaceCommand(deleteRange, '');
 		});
 
@@ -371,6 +395,8 @@ export class DeleteWordLeftCommand extends DeleteWordCommand {
 	protected _delete(ctx: DeleteWordContext, wordNavigationType: WordNavigationType): Range {
 		const r = WordOperations.deleteWordLeft(ctx, wordNavigationType);
 		if (r) {
+			consoleObservableLogger.debug(`>>> Entering _delete(ctx=${ctx},wordNavigationType=${wordNavigationType})`);
+			consoleObservableLogger.debug(`<<< Exiting _delete(ctx=${ctx},wordNavigationType=${wordNavigationType})`);
 			return r;
 		}
 		return new Range(1, 1, 1, 1);
@@ -380,11 +406,14 @@ export class DeleteWordLeftCommand extends DeleteWordCommand {
 export class DeleteWordRightCommand extends DeleteWordCommand {
 	protected _delete(ctx: DeleteWordContext, wordNavigationType: WordNavigationType): Range {
 		const r = WordOperations.deleteWordRight(ctx, wordNavigationType);
+		consoleObservableLogger.debug(`_delete(ctx=${ctx},wordNavigationType=${wordNavigationType}): r → ${r}`);
 		if (r) {
 			return r;
 		}
 		const lineCount = ctx.model.getLineCount();
 		const maxColumn = ctx.model.getLineMaxColumn(lineCount);
+		consoleObservableLogger.debug(`_delete(ctx=${ctx},wordNavigationType=${wordNavigationType}): lineCount → ${lineCount}`);
+		consoleObservableLogger.debug(`_delete(ctx=${ctx},wordNavigationType=${wordNavigationType}): maxColumn → ${maxColumn}`);
 		return new Range(lineCount, maxColumn, lineCount, maxColumn);
 	}
 }
@@ -495,17 +524,24 @@ export class DeleteInsideWord extends EditorAction {
 
 	public run(accessor: ServicesAccessor, editor: ICodeEditor, args: unknown): void {
 		if (!editor.hasModel()) {
+			consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor},editor=${editor},args=${args})`);
 			return;
 		}
 
 		type DeleteInsideWordArgs = { readonly onlyWord?: boolean };
 		const onlyWord = !!(args && typeof args === 'object' && (args as DeleteInsideWordArgs).onlyWord);
+		consoleObservableLogger.debug(`run(accessor=${accessor},editor=${editor},args=${args}): onlyWord → ${onlyWord}`);
 		const wordSeparators = getMapForWordSeparators(editor.getOption(EditorOption.wordSeparators), editor.getOption(EditorOption.wordSegmenterLocales));
+		consoleObservableLogger.debug(`run(accessor=${accessor},editor=${editor},args=${args}): wordSeparators → ${wordSeparators}`);
 		const model = editor.getModel();
+		consoleObservableLogger.debug(`run(accessor=${accessor},editor=${editor},args=${args}): model → ${model}`);
 		const selections = editor.getSelections();
+		consoleObservableLogger.debug(`run(accessor=${accessor},editor=${editor},args=${args}): selections → ${selections}`);
 
 		const commands = selections.map((sel) => {
 			const deleteRange = WordOperations.deleteInsideWord(wordSeparators, model, sel, onlyWord);
+			consoleObservableLogger.debug(`run(accessor=${accessor},editor=${editor},args=${args}): deleteRange → ${deleteRange}`);
+		consoleObservableLogger.debug(`run(accessor=${accessor},editor=${editor},args=${args}): commands → ${commands}`);
 			return new ReplaceCommand(deleteRange, '');
 		});
 

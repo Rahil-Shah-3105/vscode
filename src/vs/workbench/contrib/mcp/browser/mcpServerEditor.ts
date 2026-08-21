@@ -10,6 +10,7 @@ import { getDefaultHoverDelegate } from '../../../../base/browser/ui/hover/hover
 import { DomScrollableElement } from '../../../../base/browser/ui/scrollbar/scrollableElement.js';
 import { Action, IAction } from '../../../../base/common/actions.js';
 import * as arrays from '../../../../base/common/arrays.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { Cache, CacheResult } from '../../../../base/common/cache.js';
 import { CancellationToken, CancellationTokenSource } from '../../../../base/common/cancellation.js';
 import { isCancellationError } from '../../../../base/common/errors.js';
@@ -68,9 +69,12 @@ class NavBar extends Disposable {
 
 	constructor(container: HTMLElement) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(container=${container})`);
 		const element = append(container, $('.navbar'));
+		consoleObservableLogger.debug(`constructor(container=${container}): element → ${element}`);
 		this.actions = [];
 		this.actionbar = this._register(new ActionBar(element));
+		consoleObservableLogger.debug(`constructor(container=${container}): actions → ${actions}`);
 	}
 
 	push(id: string, label: string, tooltip: string, index?: number): void {
@@ -298,7 +302,9 @@ export class McpServerEditor extends EditorPane {
 
 		otherContainers.push(mcpServerStatusAction, new class extends McpServerWidget {
 			render() {
+				consoleObservableLogger.debug('>>> Entering render()');
 				actionsAndStatusContainer.classList.toggle('list-layout', this.mcpServer?.installState === McpServerInstallState.Installed);
+				consoleObservableLogger.debug('<<< Exiting render()');
 			}
 		}());
 
@@ -329,8 +335,10 @@ export class McpServerEditor extends EditorPane {
 			actionsAndStatusContainer,
 			actionBar: actionBar,
 			set mcpServer(mcpServer: IWorkbenchMcpServer) {
+				consoleObservableLogger.debug(`>>> Entering mcpServer(mcpServer=${mcpServer})`);
 				mcpServerContainers.mcpServer = mcpServer;
 				let lastNonEmptySubtitleEntryContainer;
+				consoleObservableLogger.debug(`mcpServer(mcpServer=${mcpServer}): mcpServerContainers.mcpServer → ${mcpServerContainers.mcpServer}`);
 				for (const subTitleEntryElement of subTitleEntryContainers) {
 					subTitleEntryElement.classList.remove('last-non-empty');
 					if (subTitleEntryElement.children.length > 0) {
@@ -338,7 +346,9 @@ export class McpServerEditor extends EditorPane {
 					}
 				}
 				if (lastNonEmptySubtitleEntryContainer) {
+					consoleObservableLogger.debug(`mcpServer(mcpServer=${mcpServer}): lastNonEmptySubtitleEntryContainer → ${lastNonEmptySubtitleEntryContainer}`);
 					lastNonEmptySubtitleEntryContainer.classList.add('last-non-empty');
+					consoleObservableLogger.debug(`<<< Exiting mcpServer(mcpServer=${mcpServer})`);
 				}
 			}
 		};

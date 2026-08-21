@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -51,16 +52,22 @@ export class ScreenReaderSupport extends Disposable {
 	}
 
 	public onWillPaste(): void {
+		consoleObservableLogger.debug('>>> Entering onWillPaste()');
 		this._state.value?.onWillPaste();
+		consoleObservableLogger.debug('<<< Exiting onWillPaste()');
 	}
 
 	public onWillCut(): void {
+		consoleObservableLogger.debug('>>> Entering onWillCut()');
 		this._state.value?.onWillCut();
+		consoleObservableLogger.debug('<<< Exiting onWillCut()');
 	}
 
 	public handleFocusChange(newFocusValue: boolean): void {
+		consoleObservableLogger.debug(`>>> Entering handleFocusChange(newFocusValue=${newFocusValue})`);
 		this._state.value?.onFocusChange(newFocusValue);
 		this.writeScreenReaderContent();
+		consoleObservableLogger.debug(`<<< Exiting handleFocusChange(newFocusValue=${newFocusValue})`);
 	}
 
 	public onConfigurationChanged(e: ViewConfigurationChangedEvent): void {
@@ -68,20 +75,27 @@ export class ScreenReaderSupport extends Disposable {
 		this._updateConfigurationSettings();
 		this._updateDomAttributes();
 		if (e.hasChanged(EditorOption.accessibilitySupport)) {
+			consoleObservableLogger.debug(`>>> Entering onConfigurationChanged(e=${e})`);
 			this.writeScreenReaderContent();
+			consoleObservableLogger.debug(`<<< Exiting onConfigurationChanged(e=${e})`);
 		}
 	}
 
 	private _instantiateScreenReaderContent(): void {
 		const renderRichContent = this._context.configuration.options.get(EditorOption.renderRichScreenReaderContent);
+		consoleObservableLogger.debug(`_instantiateScreenReaderContent(): renderRichContent → ${renderRichContent}`);
+		consoleObservableLogger.debug('>>> Entering _instantiateScreenReaderContent()');
 		if (this._renderRichContent !== renderRichContent) {
 			this._renderRichContent = renderRichContent;
 			this._state.value = this._createScreenReaderContent(renderRichContent);
+			consoleObservableLogger.debug(`_instantiateScreenReaderContent(): this._renderRichContent → ${this._renderRichContent}`);
 		}
 	}
 
 	private _createScreenReaderContent(renderRichContent: boolean): IScreenReaderContent {
 		if (renderRichContent) {
+			consoleObservableLogger.debug(`>>> Entering _createScreenReaderContent(renderRichContent=${renderRichContent})`);
+			consoleObservableLogger.debug(`<<< Exiting _createScreenReaderContent(renderRichContent=${renderRichContent})`);
 			return new RichScreenReaderContent(this._domNode, this._context, this._viewController, this._accessibilityService);
 		} else {
 			return new SimpleScreenReaderContent(this._domNode, this._context, this._viewController, this._accessibilityService);
@@ -89,18 +103,24 @@ export class ScreenReaderSupport extends Disposable {
 	}
 
 	private _updateConfigurationSettings(): void {
+		consoleObservableLogger.debug('>>> Entering _updateConfigurationSettings()');
 		const options = this._context.configuration.options;
 		const layoutInfo = options.get(EditorOption.layoutInfo);
+		consoleObservableLogger.debug(`_updateConfigurationSettings(): layoutInfo → ${layoutInfo}`);
 		const wrappingColumn = layoutInfo.wrappingColumn;
 		this._contentLeft = layoutInfo.contentLeft;
 		this._contentWidth = layoutInfo.contentWidth;
+		consoleObservableLogger.debug(`_updateConfigurationSettings(): this._contentLeft → ${this._contentLeft}`);
 		this._contentHeight = layoutInfo.height;
 		this._fontInfo = options.get(EditorOption.fontInfo);
+		consoleObservableLogger.debug(`_updateConfigurationSettings(): this._contentWidth → ${this._contentWidth}`);
 		this._divWidth = Math.round(wrappingColumn * this._fontInfo.typicalHalfwidthCharacterWidth);
 		this._state.value?.onConfigurationChanged(options);
+		consoleObservableLogger.debug(`_updateConfigurationSettings(): this._contentHeight → ${this._contentHeight}`);
 	}
 
 	private _updateDomAttributes(): void {
+		consoleObservableLogger.debug('>>> Entering _updateDomAttributes()');
 		const options = this._context.configuration.options;
 		this._domNode.domNode.setAttribute('role', 'textbox');
 		this._domNode.domNode.setAttribute('aria-required', options.get(EditorOption.ariaRequired) ? 'true' : 'false');
@@ -109,31 +129,44 @@ export class ScreenReaderSupport extends Disposable {
 		this._domNode.domNode.setAttribute('aria-roledescription', localize('editor', "editor"));
 		this._domNode.domNode.setAttribute('aria-label', ariaLabelForScreenReaderContent(options, this._keybindingService));
 		const tabSize = this._context.viewModel.model.getOptions().tabSize;
+		consoleObservableLogger.debug(`_updateDomAttributes(): tabSize → ${tabSize}`);
 		const spaceWidth = options.get(EditorOption.fontInfo).spaceWidth;
+		consoleObservableLogger.debug(`_updateDomAttributes(): spaceWidth → ${spaceWidth}`);
 		this._domNode.domNode.style.tabSize = `${tabSize * spaceWidth}px`;
 		const wordWrapOverride2 = options.get(EditorOption.wordWrapOverride2);
+		consoleObservableLogger.debug(`_updateDomAttributes(): wordWrapOverride2 → ${wordWrapOverride2}`);
 		const wordWrapOverride1 = (wordWrapOverride2 === 'inherit' ? options.get(EditorOption.wordWrapOverride1) : wordWrapOverride2);
+		consoleObservableLogger.debug(`_updateDomAttributes(): wordWrapOverride1 → ${wordWrapOverride1}`);
 		const wordWrap = (wordWrapOverride1 === 'inherit' ? options.get(EditorOption.wordWrap) : wordWrapOverride1);
+		consoleObservableLogger.debug(`_updateDomAttributes(): wordWrap → ${wordWrap}`);
 		this._domNode.domNode.style.textWrap = wordWrap === 'off' ? 'nowrap' : 'wrap';
+		consoleObservableLogger.debug('<<< Exiting _updateDomAttributes()');
 	}
 
 	public onCursorStateChanged(e: ViewCursorStateChangedEvent): void {
+		consoleObservableLogger.debug(`>>> Entering onCursorStateChanged(e=${e})`);
 		this._primarySelection = e.selections[0] ?? new Selection(1, 1, 1, 1);
+		consoleObservableLogger.debug(`<<< Exiting onCursorStateChanged(e=${e})`);
 	}
 
 	public prepareRender(ctx: RenderingContext): void {
+		consoleObservableLogger.debug(`>>> Entering prepareRender(ctx=${ctx})`);
 		this.writeScreenReaderContent();
 		this._primaryCursorVisibleRange = ctx.visibleRangeForPosition(this._primarySelection.getPosition());
+		consoleObservableLogger.debug(`<<< Exiting prepareRender(ctx=${ctx})`);
 	}
 
 	public render(ctx: RestrictedRenderingContext): void {
 		if (!this._primaryCursorVisibleRange) {
+			consoleObservableLogger.debug(`>>> Entering render(ctx=${ctx})`);
 			// The primary cursor is outside the viewport => place textarea to the top left
 			this._renderAtTopLeft();
+			consoleObservableLogger.debug(`<<< Exiting render(ctx=${ctx})`);
 			return;
 		}
 
 		const editorScrollLeft = this._context.viewLayout.getCurrentScrollLeft();
+		consoleObservableLogger.debug(`render(ctx=${ctx}): editorScrollLeft → ${editorScrollLeft}`);
 		const left = this._contentLeft + this._primaryCursorVisibleRange.left - editorScrollLeft;
 		if (left < this._contentLeft || left > this._contentLeft + this._contentWidth) {
 			// cursor is outside the viewport
@@ -142,8 +175,10 @@ export class ScreenReaderSupport extends Disposable {
 		}
 
 		const editorScrollTop = this._context.viewLayout.getCurrentScrollTop();
+		consoleObservableLogger.debug(`render(ctx=${ctx}): editorScrollTop → ${editorScrollTop}`);
 		const positionLineNumber = this._primarySelection.positionLineNumber;
 		const top = this._context.viewLayout.getVerticalOffsetForLineNumber(positionLineNumber) - editorScrollTop;
+		consoleObservableLogger.debug(`render(ctx=${ctx}): top → ${top}`);
 		if (top < 0 || top > this._contentHeight) {
 			// cursor is outside the viewport
 			this._renderAtTopLeft();
@@ -154,15 +189,19 @@ export class ScreenReaderSupport extends Disposable {
 		// all the lines must have the same height. We use the line height of the cursor position as the
 		// line height for all lines.
 		const lineHeight = this._context.viewLayout.getLineHeightForLineNumber(positionLineNumber);
+		consoleObservableLogger.debug(`render(ctx=${ctx}): lineHeight → ${lineHeight}`);
 		this._doRender(top, this._contentLeft, this._divWidth, lineHeight);
 		this._state.value?.updateScrollTop(this._primarySelection);
 	}
 
 	private _renderAtTopLeft(): void {
+		consoleObservableLogger.debug('>>> Entering _renderAtTopLeft()');
 		this._doRender(0, 0, this._contentWidth, 1);
+		consoleObservableLogger.debug('<<< Exiting _renderAtTopLeft()');
 	}
 
 	private _doRender(top: number, left: number, width: number, height: number): void {
+		consoleObservableLogger.debug(`>>> Entering _doRender(top=${top},left=${left},width=${width},height=${height})`);
 		// For correct alignment of the screen reader content, we need to apply the correct font
 		applyFontInfo(this._domNode, this._fontInfo);
 
@@ -171,12 +210,15 @@ export class ScreenReaderSupport extends Disposable {
 		this._domNode.setWidth(width);
 		this._domNode.setHeight(height);
 		this._domNode.setLineHeight(height);
+		consoleObservableLogger.debug(`<<< Exiting _doRender(top=${top},left=${left},width=${width},height=${height})`);
 	}
 
 	public setAriaOptions(options: IEditorAriaOptions): void {
 		if (options.activeDescendant) {
+			consoleObservableLogger.debug(`>>> Entering setAriaOptions(options=${options})`);
 			this._domNode.setAttribute('aria-haspopup', 'true');
 			this._domNode.setAttribute('aria-autocomplete', 'list');
+			consoleObservableLogger.debug(`<<< Exiting setAriaOptions(options=${options})`);
 			this._domNode.setAttribute('aria-activedescendant', options.activeDescendant);
 		} else {
 			this._domNode.setAttribute('aria-haspopup', 'false');
@@ -189,6 +231,8 @@ export class ScreenReaderSupport extends Disposable {
 	}
 
 	public writeScreenReaderContent(): void {
+		consoleObservableLogger.debug('>>> Entering writeScreenReaderContent()');
 		this._state.value?.updateScreenReaderContent(this._primarySelection);
+		consoleObservableLogger.debug('<<< Exiting writeScreenReaderContent()');
 	}
 }

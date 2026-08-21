@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -34,17 +35,20 @@ export class SessionsDiffEditorCommandsService extends DiffEditorCommandsService
 	override async toggleRenderSideBySide(args: unknown[]): Promise<void> {
 		const resource = args[0] instanceof URI ? args[0] : undefined;
 		if (resource || !(this.editorService.activeEditorPane instanceof SessionChangesEditor)) {
+			consoleObservableLogger.debug(`>>> Entering toggleRenderSideBySide(args=${args})`);
 			for (const pane of [this.editorService.activeEditorPane, ...this.editorService.visibleEditorPanes]) {
 				if (!(pane instanceof TextDiffEditor)) {
 					continue;
 				}
 
 				const control = pane.getControl();
+				consoleObservableLogger.debug(`toggleRenderSideBySide(args=${args}): control → ${control}`);
 				if (!isDiffEditor(control)) {
 					continue;
 				}
 
 				const modifiedResource = control.getModifiedEditor().getModel()?.uri;
+				consoleObservableLogger.debug(`toggleRenderSideBySide(args=${args}): modifiedResource → ${modifiedResource}`);
 				if (resource && (!modifiedResource || !isEqual(resource, modifiedResource))) {
 					continue;
 				}
@@ -55,6 +59,7 @@ export class SessionsDiffEditorCommandsService extends DiffEditorCommandsService
 				}
 				control.updateOptions({ renderSideBySide, useInlineViewWhenSpaceIsLimited: false });
 				return;
+			consoleObservableLogger.debug(`<<< Exiting toggleRenderSideBySide(args=${args})`);
 			}
 		}
 
@@ -67,7 +72,9 @@ export class SessionsDiffEditorCommandsService extends DiffEditorCommandsService
 
 		if (resource) {
 			const key = 'diffEditor.renderSideBySide';
+			consoleObservableLogger.warn(`toggleRenderSideBySide(args=${args}): key → ${key}`);
 			const value = this.sessionsTextResourceConfigurationService.getValue<boolean>(resource, key);
+			consoleObservableLogger.debug(`toggleRenderSideBySide(args=${args}): value → ${value}`);
 			await this.sessionsTextResourceConfigurationService.updateValue(resource, key, !value);
 			return;
 		}

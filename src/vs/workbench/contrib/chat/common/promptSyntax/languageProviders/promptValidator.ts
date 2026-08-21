@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -75,6 +76,7 @@ export class PromptValidator {
 		}
 
 		const nameAttribute = promptAST.header.getAttribute(PromptHeaderAttributes.name);
+		consoleObservableLogger.debug(`validateSkillAttributes(promptAST=${promptAST},promptType=${promptType},report=${report}): nameAttribute → ${nameAttribute}`);
 		if (!nameAttribute) {
 			report(toMarker(
 				localize('promptValidator.skillNameMissing', "Skill should provide a name."),
@@ -83,6 +85,7 @@ export class PromptValidator {
 			));
 		} else if (nameAttribute.value.type === 'scalar') {
 			const skillName = nameAttribute.value.value.trim();
+			consoleObservableLogger.debug(`validateSkillAttributes(promptAST=${promptAST},promptType=${promptType},report=${report}): skillName → ${skillName}`);
 			if (skillName.length > 0) {
 				if (!VALID_SKILL_NAME_REGEX.test(skillName)) {
 					report(toMarker(
@@ -94,7 +97,9 @@ export class PromptValidator {
 
 				// Extract folder name from path (e.g., .github/skills/my-skill/SKILL.md -> my-skill)
 				const pathParts = promptAST.uri.path.split('/');
+				consoleObservableLogger.debug(`validateSkillAttributes(promptAST=${promptAST},promptType=${promptType},report=${report}): pathParts → ${pathParts}`);
 				const skillIndex = pathParts.findIndex(part => isSkillFilename(part));
+				consoleObservableLogger.debug(`validateSkillAttributes(promptAST=${promptAST},promptType=${promptType},report=${report}): skillIndex → ${skillIndex}`);
 				if (skillIndex > 0) {
 					const folderName = pathParts[skillIndex - 1];
 					if (folderName && skillName !== folderName) {
@@ -109,6 +114,7 @@ export class PromptValidator {
 		}
 
 		const descriptionAttribute = promptAST.header.getAttribute(PromptHeaderAttributes.description);
+		consoleObservableLogger.debug(`validateSkillAttributes(promptAST=${promptAST},promptType=${promptType},report=${report}): descriptionAttribute → ${descriptionAttribute}`);
 		if (!descriptionAttribute) {
 			report(toMarker(
 				localize('promptValidator.skillDescriptionMissing', "Skill should provide a description."),
@@ -120,6 +126,7 @@ export class PromptValidator {
 			// would be model-only but has no description for the model to decide when to use it.
 			if (promptAST.header.userInvocable === false) {
 				const userInvocableAttr = promptAST.header.getAttribute(PromptHeaderAttributes.userInvocable);
+				consoleObservableLogger.debug(`validateSkillAttributes(promptAST=${promptAST},promptType=${promptType},report=${report}): userInvocableAttr → ${userInvocableAttr}`);
 				if (userInvocableAttr) {
 					report(toMarker(
 						localize('promptValidator.skillUserInvocableRequiresDescription', "A description is required when user-invocable is false, because the model needs a description to decide when to load the skill."),
@@ -133,6 +140,7 @@ export class PromptValidator {
 			// is the default but if explicitly set, report an error that a description is needed.
 			if (promptAST.header.disableModelInvocation === false) {
 				const disableModelInvocationAttr = promptAST.header.getAttribute(PromptHeaderAttributes.disableModelInvocation);
+				consoleObservableLogger.debug(`validateSkillAttributes(promptAST=${promptAST},promptType=${promptType},report=${report}): disableModelInvocationAttr → ${disableModelInvocationAttr}`);
 				if (disableModelInvocationAttr) {
 					report(toMarker(
 						localize('promptValidator.skillModelInvocationRequiresDescription', "A description is required when model invocation is enabled, because the model needs a description to decide when to load the skill."),
@@ -145,8 +153,10 @@ export class PromptValidator {
 
 		// Validate context: fork — requires the skill tool to be enabled
 		const contextAttribute = promptAST.header?.getAttribute(PromptHeaderAttributes.context);
+		consoleObservableLogger.debug(`validateSkillAttributes(promptAST=${promptAST},promptType=${promptType},report=${report}): contextAttribute → ${contextAttribute}`);
 		if (contextAttribute && contextAttribute.value.type === 'scalar' && contextAttribute.value.value.trim() === 'fork') {
 			const skillToolEnabled = this.configurationService.getValue<boolean>('github.copilot.chat.skillTool.enabled');
+			consoleObservableLogger.debug(`validateSkillAttributes(promptAST=${promptAST},promptType=${promptType},report=${report}): skillToolEnabled → ${skillToolEnabled}`);
 			if (!skillToolEnabled) {
 				report(toMarker(
 					localize('promptValidator.contextForkNotSupported', "The 'context: fork' attribute requires the skill tool to be enabled (github.copilot.chat.skillTool.enabled)."),
@@ -227,6 +237,8 @@ export class PromptValidator {
 					}
 				}
 			}
+			consoleObservableLogger.debug(`>>> Entering isVSCodeOrDefaultTarget(target=${target})`);
+			consoleObservableLogger.debug(`<<< Exiting isVSCodeOrDefaultTarget(target=${target})`);
 		}
 
 		await Promise.all(fileReferenceChecks);
@@ -288,11 +300,14 @@ export class PromptValidator {
 
 	private checkForInvalidArguments(attributes: IHeaderAttribute[], promptType: PromptsType, target: Target, report: (markers: IMarkerData) => void): void {
 		const validAttributeNames = getValidAttributeNames(promptType, true, target);
+		consoleObservableLogger.debug(`checkForInvalidArguments(attributes=${attributes},promptType=${promptType},target=${target},report=${report}): validAttributeNames → ${validAttributeNames}`);
 		const validGithubCopilotAttributeNames = new Lazy(() => new Set(getValidAttributeNames(promptType, false, Target.GitHubCopilot)));
+		consoleObservableLogger.debug(`checkForInvalidArguments(attributes=${attributes},promptType=${promptType},target=${target},report=${report}): validGithubCopilotAttributeNames → ${validGithubCopilotAttributeNames}`);
 		for (const attribute of attributes) {
 			if (!validAttributeNames.includes(attribute.key)) {
 				const supportedNames = new Lazy(() => {
 					const names = getValidAttributeNames(promptType, false, target);
+					consoleObservableLogger.debug(`checkForInvalidArguments(attributes=${attributes},promptType=${promptType},target=${target},report=${report}): names → ${names}`);
 					return names.sort().join(', ');
 				});
 				switch (promptType) {
@@ -331,6 +346,7 @@ export class PromptValidator {
 
 	private validateName(attributes: IHeaderAttribute[], report: (markers: IMarkerData) => void): void {
 		const nameAttribute = attributes.find(attr => attr.key === PromptHeaderAttributes.name);
+		consoleObservableLogger.debug(`validateName(attributes=${attributes},report=${report}): nameAttribute → ${nameAttribute}`);
 		if (!nameAttribute) {
 			return;
 		}
@@ -346,6 +362,7 @@ export class PromptValidator {
 
 	private validateDescription(attributes: IHeaderAttribute[], report: (markers: IMarkerData) => void): void {
 		const descriptionAttribute = attributes.find(attr => attr.key === PromptHeaderAttributes.description);
+		consoleObservableLogger.debug(`validateDescription(attributes=${attributes},report=${report}): descriptionAttribute → ${descriptionAttribute}`);
 		if (!descriptionAttribute) {
 			return;
 		}
@@ -361,6 +378,7 @@ export class PromptValidator {
 
 	private validateArgumentHint(attributes: IHeaderAttribute[], report: (markers: IMarkerData) => void): void {
 		const argumentHintAttribute = attributes.find(attr => attr.key === PromptHeaderAttributes.argumentHint);
+		consoleObservableLogger.debug(`validateArgumentHint(attributes=${attributes},report=${report}): argumentHintAttribute → ${argumentHintAttribute}`);
 		if (!argumentHintAttribute) {
 			return;
 		}
@@ -376,6 +394,7 @@ export class PromptValidator {
 
 	private validateModel(attributes: IHeaderAttribute[], agentKind: ChatModeKind, report: (markers: IMarkerData) => void): void {
 		const attribute = attributes.find(attr => attr.key === PromptHeaderAttributes.model);
+		consoleObservableLogger.debug(`validateModel(attributes=${attributes},agentKind=${agentKind},report=${report}): attribute → ${attribute}`);
 		if (!attribute) {
 			return;
 		}
@@ -403,6 +422,7 @@ export class PromptValidator {
 					return;
 				}
 				const modelName = item.value.trim();
+				consoleObservableLogger.debug(`validateModel(attributes=${attributes},agentKind=${agentKind},report=${report}): modelName → ${modelName}`);
 				if (modelName.length === 0) {
 					report(toMarker(localize('promptValidator.modelArrayItemMustBeNonEmpty', "Model names in the array must be non-empty strings."), item.range, MarkerSeverity.Error));
 					return;
@@ -412,6 +432,7 @@ export class PromptValidator {
 		}
 
 		const languageModels = this.languageModelsService.getLanguageModelIds();
+		consoleObservableLogger.debug(`validateModel(attributes=${attributes},agentKind=${agentKind},report=${report}): languageModels → ${languageModels}`);
 		if (languageModels.length === 0) {
 			// likely the service is not initialized yet
 			return;
@@ -419,6 +440,7 @@ export class PromptValidator {
 
 		for (const [modelName, range] of modelNames) {
 			const modelMetadata = this.findModelByName(modelName);
+			consoleObservableLogger.debug(`validateModel(attributes=${attributes},agentKind=${agentKind},report=${report}): modelMetadata → ${modelMetadata}`);
 			if (!modelMetadata) {
 				report(toMarker(localize('promptValidator.modelNotFound', "Unknown model '{0}' will be ignored.", modelName), range, MarkerSeverity.Hint, [MarkerTag.Unnecessary]));
 			} else if (agentKind === ChatModeKind.Agent && !ILanguageModelChatMetadata.suitableForAgentMode(modelMetadata)) {
@@ -434,6 +456,7 @@ export class PromptValidator {
 			const enumValues = claudeAttribute.enums;
 			if (enumValues) {
 				const attribute = attributes.find(attr => attr.key === claudeAttributeName);
+				consoleObservableLogger.debug(`validateClaudeAttributes(attributes=${attributes},report=${report}): attribute → ${attribute}`);
 				if (!attribute) {
 					continue;
 				}
@@ -442,8 +465,10 @@ export class PromptValidator {
 					continue;
 				} else {
 					const modelName = attribute.value.value.trim();
+					consoleObservableLogger.debug(`validateClaudeAttributes(attributes=${attributes},report=${report}): modelName → ${modelName}`);
 					if (enumValues.every(model => model.name !== modelName)) {
 						const validValues = enumValues.map(model => model.name).join(', ');
+						consoleObservableLogger.debug(`validateClaudeAttributes(attributes=${attributes},report=${report}): validValues → ${validValues}`);
 						report(toMarker(localize('promptValidator.claude.attributeNotFound', "Unknown value '{0}', valid: {1}.", modelName, validValues), attribute.value.range, MarkerSeverity.Warning));
 					}
 				}
@@ -453,7 +478,10 @@ export class PromptValidator {
 
 	private findModelByName(modelName: string): ILanguageModelChatMetadata | undefined {
 		const metadataAndId = this.languageModelsService.lookupLanguageModelByQualifiedName(modelName);
+		consoleObservableLogger.debug(`findModelByName(modelName=${modelName}): metadataAndId → ${metadataAndId}`);
 		if (metadataAndId && metadataAndId.metadata.isUserSelectable !== false) {
+			consoleObservableLogger.debug(`>>> Entering findModelByName(modelName=${modelName})`);
+		consoleObservableLogger.debug(`<<< Exiting findModelByName(modelName=${modelName})`);
 			return metadataAndId.metadata;
 		}
 		return undefined;
@@ -461,7 +489,9 @@ export class PromptValidator {
 
 	private async validateAgent(attributes: IHeaderAttribute[], report: (markers: IMarkerData) => void): Promise<IChatMode | undefined> {
 		const agentAttribute = attributes.find(attr => attr.key === PromptHeaderAttributes.agent);
+		consoleObservableLogger.debug(`validateAgent(attributes=${attributes},report=${report}): agentAttribute → ${agentAttribute}`);
 		const modeAttribute = attributes.find(attr => attr.key === PromptHeaderAttributes.mode);
+		consoleObservableLogger.debug(`validateAgent(attributes=${attributes},report=${report}): modeAttribute → ${modeAttribute}`);
 		if (modeAttribute) {
 			if (agentAttribute) {
 				report(toMarker(localize('promptValidator.modeDeprecated', "The 'mode' attribute has been deprecated. The 'agent' attribute is used instead."), modeAttribute.range, MarkerSeverity.Warning, [MarkerTag.Deprecated]));
@@ -471,6 +501,7 @@ export class PromptValidator {
 		}
 
 		const attribute = attributes.find(attr => attr.key === PromptHeaderAttributes.agent) ?? modeAttribute;
+		consoleObservableLogger.debug(`validateAgent(attributes=${attributes},report=${report}): attribute → ${attribute}`);
 		if (!attribute) {
 			return undefined; // default agent for prompts is Agent
 		}
@@ -488,6 +519,7 @@ export class PromptValidator {
 
 	private async validateAgentValue(value: IScalarValue, report: (markers: IMarkerData) => void): Promise<IChatMode | undefined> {
 		const agents = await this.chatModeService.getLocalModes();
+		consoleObservableLogger.debug(`validateAgentValue(value=${value},report=${report}): agents → ${agents}`);
 		const availableAgents = [];
 
 		// Check if agent exists in builtin or custom agents
@@ -499,12 +531,14 @@ export class PromptValidator {
 		}
 
 		const errorMessage = localize('promptValidator.agentNotFound', "Unknown agent '{0}'. Available agents: {1}.", value.value, availableAgents.join(', '));
+		consoleObservableLogger.debug(`validateAgentValue(value=${value},report=${report}): errorMessage → ${errorMessage}`);
 		report(toMarker(errorMessage, value.range, MarkerSeverity.Warning));
 		return undefined;
 	}
 
 	private validateTools(attributes: IHeaderAttribute[], agentKind: ChatModeKind, target: Target, report: (markers: IMarkerData) => void): undefined {
 		const attribute = attributes.find(attr => attr.key === PromptHeaderAttributes.tools);
+		consoleObservableLogger.debug(`validateTools(attributes=${attributes},agentKind=${agentKind},target=${target},report=${report}): attribute → ${attribute}`);
 		if (!attribute) {
 			return;
 		}
@@ -512,6 +546,7 @@ export class PromptValidator {
 			report(toMarker(localize('promptValidator.toolsOnlyInAgent', "The 'tools' attribute is only supported when using agents. Attribute will be ignored."), attribute.range, MarkerSeverity.Warning));
 		}
 		let value = attribute.value;
+		consoleObservableLogger.debug(`validateTools(attributes=${attributes},agentKind=${agentKind},target=${target},report=${report}): value → ${value}`);
 		if (value.type === 'scalar') {
 			value = parseCommaSeparatedList(value);
 		}
@@ -529,27 +564,34 @@ export class PromptValidator {
 	private validateVSCodeTools(valueItem: ISequenceValue, report: (markers: IMarkerData) => void) {
 		if (valueItem.items.length > 0) {
 			const available = new Set<string>(this.languageModelToolsService.getFullReferenceNames());
+			consoleObservableLogger.debug(`validateVSCodeTools(valueItem=${valueItem},report=${report}): available → ${available}`);
 			const deprecatedNames = this.languageModelToolsService.getDeprecatedFullReferenceNames();
+			consoleObservableLogger.debug(`validateVSCodeTools(valueItem=${valueItem},report=${report}): deprecatedNames → ${deprecatedNames}`);
 			for (const item of valueItem.items) {
 				if (item.type !== 'scalar') {
 					report(toMarker(localize('promptValidator.eachToolMustBeString', "Each tool name in the 'tools' attribute must be a string."), item.range, MarkerSeverity.Error));
 				} else if (item.value) {
 					if (!available.has(item.value)) {
 						const currentNames = deprecatedNames.get(item.value);
+						consoleObservableLogger.debug(`validateVSCodeTools(valueItem=${valueItem},report=${report}): currentNames → ${currentNames}`);
 						if (currentNames) {
 							if (currentNames?.size === 1) {
 								const newName = Array.from(currentNames)[0];
+								consoleObservableLogger.debug(`validateVSCodeTools(valueItem=${valueItem},report=${report}): newName → ${newName}`);
 								report(toMarker(localize('promptValidator.toolDeprecated', "Tool or toolset '{0}' has been renamed, use '{1}' instead.", item.value, newName), item.range, MarkerSeverity.Info, [MarkerTag.Deprecated]));
 							} else {
 								const newNames = Array.from(currentNames).sort((a, b) => a.localeCompare(b)).join(', ');
+								consoleObservableLogger.debug(`validateVSCodeTools(valueItem=${valueItem},report=${report}): newNames → ${newNames}`);
 								report(toMarker(localize('promptValidator.toolDeprecatedMultipleNames', "Tool or toolset '{0}' has been renamed, use the following tools instead: {1}", item.value, newNames), item.range, MarkerSeverity.Info, [MarkerTag.Deprecated]));
 							}
 						} else {
 							const missingGithubServerMarker = this.getMissingGithubMcpServerMarker(item.value, item.range);
+							consoleObservableLogger.debug(`validateVSCodeTools(valueItem=${valueItem},report=${report}): missingGithubServerMarker → ${missingGithubServerMarker}`);
 							if (missingGithubServerMarker) {
 								report(missingGithubServerMarker);
 							} else {
 								const missingPlaywrightServerMarker = this.getMissingPlaywrightMcpServerMarker(item.value, item.range);
+								consoleObservableLogger.debug(`validateVSCodeTools(valueItem=${valueItem},report=${report}): missingPlaywrightServerMarker → ${missingPlaywrightServerMarker}`);
 								if (missingPlaywrightServerMarker) {
 									report(missingPlaywrightServerMarker);
 								} else {
@@ -565,9 +607,12 @@ export class PromptValidator {
 
 	private getUnknownToolMarker(toolReferenceName: string, range: Range, isVariableReference: boolean): IMarkerData {
 		const splitBySlash = toolReferenceName.split('/');
+		consoleObservableLogger.debug(`getUnknownToolMarker(toolReferenceName=${toolReferenceName},range=${range},isVariableReference=${isVariableReference}): splitBySlash → ${splitBySlash}`);
 		const slashCount = splitBySlash.length - 1;
 		const hasExtensionLikeName = splitBySlash[0].includes('.');
+		consoleObservableLogger.debug(`getUnknownToolMarker(toolReferenceName=${toolReferenceName},range=${range},isVariableReference=${isVariableReference}): hasExtensionLikeName → ${hasExtensionLikeName}`);
 		if (slashCount >= 2) {
+			consoleObservableLogger.debug(`>>> Entering getUnknownToolMarker(toolReferenceName=${toolReferenceName},range=${range},isVariableReference=${isVariableReference})`);
 			return toMarker(
 				localize(
 					'promptValidator.unknownMcpServerReference',
@@ -622,6 +667,8 @@ export class PromptValidator {
 
 	private getMissingGithubMcpServerMarker(toolReferenceName: string, range: Range): IMarkerData | undefined {
 		if (toolReferenceName !== 'github/*') {
+			consoleObservableLogger.debug(`>>> Entering getMissingGithubMcpServerMarker(toolReferenceName=${toolReferenceName},range=${range})`);
+		consoleObservableLogger.debug(`<<< Exiting getMissingGithubMcpServerMarker(toolReferenceName=${toolReferenceName},range=${range})`);
 			return undefined;
 		}
 		return toMarker(
@@ -639,6 +686,8 @@ export class PromptValidator {
 
 	private getMissingPlaywrightMcpServerMarker(toolReferenceName: string, range: Range): IMarkerData | undefined {
 		if (toolReferenceName !== 'playwright/*') {
+			consoleObservableLogger.debug(`>>> Entering getMissingPlaywrightMcpServerMarker(toolReferenceName=${toolReferenceName},range=${range})`);
+		consoleObservableLogger.debug(`<<< Exiting getMissingPlaywrightMcpServerMarker(toolReferenceName=${toolReferenceName},range=${range})`);
 			return undefined;
 		}
 		return toMarker(
@@ -656,6 +705,7 @@ export class PromptValidator {
 
 	private validateApplyTo(attributes: IHeaderAttribute[], report: (markers: IMarkerData) => void): undefined {
 		const attribute = attributes.find(attr => attr.key === PromptHeaderAttributes.applyTo);
+		consoleObservableLogger.debug(`validateApplyTo(attributes=${attributes},report=${report}): attribute → ${attribute}`);
 		if (!attribute) {
 			return;
 		}
@@ -666,12 +716,14 @@ export class PromptValidator {
 		const pattern = attribute.value.value;
 		try {
 			const patterns = splitGlobAware(pattern, ',');
+			consoleObservableLogger.debug(`validateApplyTo(attributes=${attributes},report=${report}): patterns → ${patterns}`);
 			if (patterns.length === 0) {
 				report(toMarker(localize('promptValidator.applyToMustBeValidGlob', "The 'applyTo' attribute must be a valid glob pattern."), attribute.value.range, MarkerSeverity.Error));
 				return;
 			}
 			for (const pattern of patterns) {
 				const globPattern = parse(pattern);
+				consoleObservableLogger.debug(`validateApplyTo(attributes=${attributes},report=${report}): globPattern → ${globPattern}`);
 				if (isEmptyPattern(globPattern)) {
 					report(toMarker(localize('promptValidator.applyToMustBeValidGlob', "The 'applyTo' attribute must be a valid glob pattern."), attribute.value.range, MarkerSeverity.Error));
 					return;
@@ -684,6 +736,7 @@ export class PromptValidator {
 
 	private validatePaths(attributes: IHeaderAttribute[], report: (markers: IMarkerData) => void): undefined {
 		const attribute = attributes.find(attr => attr.key === PromptHeaderAttributes.paths);
+		consoleObservableLogger.debug(`validatePaths(attributes=${attributes},report=${report}): attribute → ${attribute}`);
 		if (!attribute) {
 			return;
 		}
@@ -697,16 +750,19 @@ export class PromptValidator {
 				continue;
 			}
 			const pattern = item.value.trim();
+			consoleObservableLogger.debug(`validatePaths(attributes=${attributes},report=${report}): pattern → ${pattern}`);
 			if (pattern.length === 0) {
 				report(toMarker(localize('promptValidator.pathMustBeNonEmpty', "Path entries must be non-empty glob patterns."), item.range, MarkerSeverity.Error));
 				continue;
 			}
 			try {
 				const globPattern = parse(pattern);
+				consoleObservableLogger.debug(`validatePaths(attributes=${attributes},report=${report}): globPattern → ${globPattern}`);
 				if (isEmptyPattern(globPattern)) {
 					report(toMarker(localize('promptValidator.pathMustBeValidGlob', "'{0}' is not a valid glob pattern.", pattern), item.range, MarkerSeverity.Error));
 				}
 			} catch (_error) {
+				consoleObservableLogger.error(`Exception in validatePaths(attributes=${attributes},report=${report}): ${(_error as Error).message}`, _error);
 				report(toMarker(localize('promptValidator.pathMustBeValidGlob', "'{0}' is not a valid glob pattern.", pattern), item.range, MarkerSeverity.Error));
 			}
 		}
@@ -714,6 +770,7 @@ export class PromptValidator {
 
 	private validateExcludeAgent(attributes: IHeaderAttribute[], report: (markers: IMarkerData) => void): undefined {
 		const attribute = attributes.find(attr => attr.key === PromptHeaderAttributes.excludeAgent);
+		consoleObservableLogger.debug(`validateExcludeAgent(attributes=${attributes},report=${report}): attribute → ${attribute}`);
 		if (!attribute) {
 			return;
 		}
@@ -725,6 +782,7 @@ export class PromptValidator {
 
 	private validateHooks(attributes: IHeaderAttribute[], target: Target, report: (markers: IMarkerData) => void): undefined {
 		const attribute = attributes.find(attr => attr.key === PromptHeaderAttributes.hooks);
+		consoleObservableLogger.debug(`validateHooks(attributes=${attributes},target=${target},report=${report}): attribute → ${attribute}`);
 		if (!attribute) {
 			return;
 		}
@@ -733,6 +791,7 @@ export class PromptValidator {
 			return;
 		}
 		const validHookNames = new Set(Object.keys(HOOKS_BY_TARGET[target] ?? HOOKS_BY_TARGET[Target.Undefined]));
+		consoleObservableLogger.debug(`validateHooks(attributes=${attributes},target=${target},report=${report}): validHookNames → ${validHookNames}`);
 		for (const prop of attribute.value.properties) {
 			if (!validHookNames.has(prop.key.value)) {
 				report(toMarker(localize('promptValidator.unknownHookType', "Unknown hook event type '{0}'. Supported: {1}.", prop.key.value, Array.from(validHookNames).join(', ')), prop.key.range, MarkerSeverity.Warning));
@@ -755,6 +814,7 @@ export class PromptValidator {
 
 		// Detect nested matcher format: { matcher?: "...", hooks: [{ type: 'command', command: '...' }] }
 		const hooksProperty = item.properties.find(p => p.key.value === 'hooks');
+		consoleObservableLogger.debug(`validateHookCommand(item=${item},target=${target},report=${report}): hooksProperty → ${hooksProperty}`);
 		if (hooksProperty) {
 			// Validate that only known matcher properties are present
 			for (const prop of item.properties) {
@@ -784,10 +844,13 @@ export class PromptValidator {
 			: new Set(['type', 'command', 'windows', 'linux', 'osx', 'bash', 'powershell', 'cwd', 'env', 'timeout']);
 
 		let hasType = false;
+		consoleObservableLogger.debug(`validateHookCommand(item=${item},target=${target},report=${report}): hasType → ${hasType}`);
 		let hasCommandField = false;
+		consoleObservableLogger.debug(`validateHookCommand(item=${item},target=${target},report=${report}): hasCommandField → ${hasCommandField}`);
 
 		for (const prop of item.properties) {
 			const key = prop.key.value;
+			consoleObservableLogger.warn(`validateHookCommand(item=${item},target=${target},report=${report}): key → ${key}`);
 
 			if (!validProperties.has(key)) {
 				report(toMarker(localize('promptValidator.unknownHookProperty', "Unknown property '{0}' in hook command.", key), prop.key.range, MarkerSeverity.Warning));
@@ -838,6 +901,7 @@ export class PromptValidator {
 
 	private validateHandoffs(attributes: IHeaderAttribute[], report: (markers: IMarkerData) => void): undefined {
 		const attribute = attributes.find(attr => attr.key === PromptHeaderAttributes.handOffs);
+		consoleObservableLogger.debug(`validateHandoffs(attributes=${attributes},report=${report}): attribute → ${attribute}`);
 		if (!attribute) {
 			return;
 		}
@@ -846,12 +910,14 @@ export class PromptValidator {
 			return;
 		}
 		const seenLabels = new Map<string, Range>();
+		consoleObservableLogger.debug(`validateHandoffs(attributes=${attributes},report=${report}): seenLabels → ${seenLabels}`);
 		for (const item of attribute.value.items) {
 			if (item.type !== 'map') {
 				report(toMarker(localize('promptValidator.eachHandoffMustBeObject', "Each handoff in the 'handoffs' attribute must be an object with 'label', 'agent', 'prompt' and optional 'send'."), item.range, MarkerSeverity.Error));
 				continue;
 			}
 			const required = new Set(['label', 'agent', 'prompt']);
+			consoleObservableLogger.debug(`validateHandoffs(attributes=${attributes},report=${report}): required → ${required}`);
 			for (const prop of item.properties) {
 				switch (prop.key.value) {
 					case 'label':
@@ -899,8 +965,10 @@ export class PromptValidator {
 
 			// Detect duplicate labels (case-insensitive, consistent with ExecuteHandoffAction lookup)
 			const labelProp = item.properties.find(p => p.key.value === 'label');
+			consoleObservableLogger.debug(`validateHandoffs(attributes=${attributes},report=${report}): labelProp → ${labelProp}`);
 			if (labelProp?.value.type === 'scalar') {
 				const normalizedLabel = labelProp.value.value.toLowerCase();
+				consoleObservableLogger.debug(`validateHandoffs(attributes=${attributes},report=${report}): normalizedLabel → ${normalizedLabel}`);
 				if (normalizedLabel && seenLabels.has(normalizedLabel)) {
 					report(toMarker(localize('promptValidator.duplicateHandoffLabel', "Duplicate handoff label '{0}'. Each handoff must have a unique label.", labelProp.value.value), labelProp.value.range, MarkerSeverity.Error));
 				} else if (normalizedLabel) {
@@ -912,6 +980,7 @@ export class PromptValidator {
 
 	private validateInfer(attributes: IHeaderAttribute[], report: (markers: IMarkerData) => void): undefined {
 		const attribute = attributes.find(attr => attr.key === PromptHeaderAttributes.infer);
+		consoleObservableLogger.debug(`validateInfer(attributes=${attributes},report=${report}): attribute → ${attribute}`);
 		if (!attribute) {
 			return;
 		}
@@ -920,6 +989,7 @@ export class PromptValidator {
 
 	private validateTarget(attributes: IHeaderAttribute[], report: (markers: IMarkerData) => void): undefined {
 		const attribute = attributes.find(attr => attr.key === PromptHeaderAttributes.target);
+		consoleObservableLogger.debug(`validateTarget(attributes=${attributes},report=${report}): attribute → ${attribute}`);
 		if (!attribute) {
 			return;
 		}
@@ -928,11 +998,13 @@ export class PromptValidator {
 			return;
 		}
 		const targetValue = attribute.value.value.trim();
+		consoleObservableLogger.debug(`validateTarget(attributes=${attributes},report=${report}): targetValue → ${targetValue}`);
 		if (targetValue.length === 0) {
 			report(toMarker(localize('promptValidator.targetMustBeNonEmpty', "The 'target' attribute must be a non-empty string."), attribute.value.range, MarkerSeverity.Error));
 			return;
 		}
 		const validTargets = ['github-copilot', 'vscode'];
+		consoleObservableLogger.debug(`validateTarget(attributes=${attributes},report=${report}): validTargets → ${validTargets}`);
 		if (!validTargets.includes(targetValue)) {
 			report(toMarker(localize('promptValidator.targetInvalidValue', "The 'target' attribute must be one of: {0}.", validTargets.join(', ')), attribute.value.range, MarkerSeverity.Error));
 		}
@@ -940,6 +1012,7 @@ export class PromptValidator {
 
 	private validateUserInvocable(attributes: IHeaderAttribute[], report: (markers: IMarkerData) => void): undefined {
 		const attribute = attributes.find(attr => attr.key === PromptHeaderAttributes.userInvocable);
+		consoleObservableLogger.debug(`validateUserInvocable(attributes=${attributes},report=${report}): attribute → ${attribute}`);
 		if (!attribute) {
 			return;
 		}
@@ -951,6 +1024,7 @@ export class PromptValidator {
 
 	private validateDisableModelInvocation(attributes: IHeaderAttribute[], report: (markers: IMarkerData) => void): undefined {
 		const attribute = attributes.find(attr => attr.key === PromptHeaderAttributes.disableModelInvocation);
+		consoleObservableLogger.debug(`validateDisableModelInvocation(attributes=${attributes},report=${report}): attribute → ${attribute}`);
 		if (!attribute) {
 			return;
 		}
@@ -962,6 +1036,7 @@ export class PromptValidator {
 
 	private async validateAgentsAttribute(attributes: IHeaderAttribute[], header: PromptHeader, report: (markers: IMarkerData) => void): Promise<undefined> {
 		const attribute = attributes.find(attr => attr.key === PromptHeaderAttributes.agents);
+		consoleObservableLogger.debug(`validateAgentsAttribute(attributes=${attributes},header=${header},report=${report}): attribute → ${attribute}`);
 		if (!attribute) {
 			return;
 		}
@@ -972,7 +1047,9 @@ export class PromptValidator {
 
 		// Collect available agent names
 		const agents = (await this.promptsService.getCustomAgents(CancellationToken.None)).filter(a => a.enabled);
+		consoleObservableLogger.debug(`validateAgentsAttribute(attributes=${attributes},header=${header},report=${report}): agents → ${agents}`);
 		const availableAgentNames = new Set<string>(agents.map(agent => agent.name));
+		consoleObservableLogger.debug(`validateAgentsAttribute(attributes=${attributes},header=${header},report=${report}): availableAgentNames → ${availableAgentNames}`);
 		availableAgentNames.add(ChatMode.Agent.name.get()); // include default agent
 
 		// Check each item is a string and agent exists
@@ -999,6 +1076,7 @@ export class PromptValidator {
 
 	private validateGithubPermissions(attributes: IHeaderAttribute[], report: (markers: IMarkerData) => void): void {
 		const attribute = attributes.find(attr => attr.key === GithubPromptHeaderAttributes.github);
+		consoleObservableLogger.debug(`validateGithubPermissions(attributes=${attributes},report=${report}): attribute → ${attribute}`);
 		if (!attribute) {
 			return;
 		}
@@ -1020,6 +1098,7 @@ export class PromptValidator {
 				const scopeInfo = githubPermissionScopes[scope];
 				if (!scopeInfo) {
 					const validScopes = Object.keys(githubPermissionScopes).sort().join(', ');
+					consoleObservableLogger.debug(`validateGithubPermissions(attributes=${attributes},report=${report}): validScopes → ${validScopes}`);
 					report(toMarker(localize('promptValidator.unknownPermissionScope', "Unknown permission scope '{0}'. Valid scopes: {1}.", scope, validScopes), permProp.key.range, MarkerSeverity.Warning));
 					continue;
 				}
@@ -1050,6 +1129,8 @@ export const githubPermissionScopes: Record<string, { allowedValues: string[]; d
 
 function isTrueOrFalse(value: IValue): boolean {
 	if (value.type === 'scalar') {
+		consoleObservableLogger.debug(`>>> Entering isTrueOrFalse(value=${value})`);
+	consoleObservableLogger.debug(`<<< Exiting isTrueOrFalse(value=${value})`);
 		return (value.value === 'true' || value.value === 'false') && value.format === 'none';
 	}
 	return false;
@@ -1073,9 +1154,11 @@ const recommendedAttributeNames: Record<PromptsType, string[]> = {
 
 export function getValidAttributeNames(promptType: PromptsType, includeNonRecommended: boolean, target: Target): string[] {
 	if (target === Target.Claude) {
+		consoleObservableLogger.debug(`>>> Entering getValidAttributeNames(promptType=${promptType},includeNonRecommended=${includeNonRecommended},target=${target})`);
 		if (promptType === PromptsType.instructions) {
 			return Object.keys(claudeRulesAttributes);
 		}
+		consoleObservableLogger.debug(`<<< Exiting getValidAttributeNames(promptType=${promptType},includeNonRecommended=${includeNonRecommended},target=${target})`);
 		return Object.keys(claudeAgentAttributes);
 	} else if (target === Target.GitHubCopilot) {
 		if (promptType === PromptsType.agent) {
@@ -1086,16 +1169,20 @@ export function getValidAttributeNames(promptType: PromptsType, includeNonRecomm
 }
 
 export function isNonRecommendedAttribute(attributeName: string): boolean {
+	consoleObservableLogger.debug(`>>> Entering isNonRecommendedAttribute(attributeName=${attributeName})`);
+	consoleObservableLogger.debug(`<<< Exiting isNonRecommendedAttribute(attributeName=${attributeName})`);
 	return attributeName === PromptHeaderAttributes.advancedOptions || attributeName === PromptHeaderAttributes.excludeAgent || attributeName === PromptHeaderAttributes.mode || attributeName === PromptHeaderAttributes.infer;
 }
 
 export function getAttributeDescription(attributeName: string, promptType: PromptsType, target: Target): string | undefined {
 	if (target === Target.Claude) {
+		consoleObservableLogger.debug(`>>> Entering getAttributeDescription(attributeName=${attributeName},promptType=${promptType},target=${target})`);
 		if (promptType === PromptsType.agent) {
 			return claudeAgentAttributes[attributeName]?.description;
 		}
 		if (promptType === PromptsType.instructions) {
 			return claudeRulesAttributes[attributeName]?.description;
+		consoleObservableLogger.debug(`<<< Exiting getAttributeDescription(attributeName=${attributeName},promptType=${promptType},target=${target})`);
 		}
 	}
 	switch (promptType) {
@@ -1215,6 +1302,7 @@ export const knownClaudeModels = [
 export function mapClaudeModels(claudeModelNames: readonly string[]): readonly string[] {
 	const result = [];
 	for (const name of claudeModelNames) {
+		consoleObservableLogger.debug(`>>> Entering mapClaudeModels(claudeModelNames=${claudeModelNames})`);
 		const claudeModel = knownClaudeModels.find(model => model.name === name);
 		if (claudeModel && claudeModel.modelEquivalent) {
 			result.push(claudeModel.modelEquivalent);
@@ -1229,6 +1317,7 @@ export function mapClaudeModels(claudeModelNames: readonly string[]): readonly s
 export function mapClaudeTools(claudeToolNames: readonly string[]): string[] {
 	const result: string[] = [];
 	for (const name of claudeToolNames) {
+		consoleObservableLogger.debug(`>>> Entering mapClaudeTools(claudeToolNames=${claudeToolNames})`);
 		const claudeTool = knownClaudeTools.find(tool => tool.name === name);
 		if (claudeTool) {
 			result.push(...claudeTool.toolEquivalent);
@@ -1317,14 +1406,18 @@ export const claudeRulesAttributes: Record<string, { type: string; description: 
 };
 
 export function isVSCodeOrDefaultTarget(target: Target): boolean {
+	consoleObservableLogger.debug(`>>> Entering isVSCodeOrDefaultTarget(target=${target})`);
+	consoleObservableLogger.debug(`<<< Exiting isVSCodeOrDefaultTarget(target=${target})`);
 	return target === Target.VSCode || target === Target.Undefined;
 }
 
 export function getTarget(promptType: PromptsType, header: PromptHeader | URI): Target {
 	const uri = header instanceof URI ? header : header.uri;
 	if (promptType === PromptsType.agent) {
+		consoleObservableLogger.debug(`>>> Entering getTarget(promptType=${promptType},header=${header})`);
 		const parentDir = dirname(uri);
 		if (parentDir.path.endsWith(`/${CLAUDE_AGENTS_SOURCE_FOLDER}`)) {
+			consoleObservableLogger.debug(`getTarget(promptType=${promptType},header=${header}): parentDir → ${parentDir}`);
 			return Target.Claude;
 		}
 		if (!(header instanceof URI)) {
@@ -1333,6 +1426,7 @@ export function getTarget(promptType: PromptsType, header: PromptHeader | URI): 
 				return target;
 			}
 		}
+		consoleObservableLogger.debug(`<<< Exiting getTarget(promptType=${promptType},header=${header})`);
 		return Target.Undefined;
 	} else if (promptType === PromptsType.instructions) {
 		if (isInClaudeRulesFolder(uri)) {
@@ -1343,5 +1437,7 @@ export function getTarget(promptType: PromptsType, header: PromptHeader | URI): 
 }
 
 function toMarker(message: string, range: Range, severity = MarkerSeverity.Error, tags?: MarkerTag[], code?: string): IMarkerData {
+	consoleObservableLogger.debug(`>>> Entering toMarker(message=${message},range=${range},severity=${severity},tags=${tags},code=${code})`);
+	consoleObservableLogger.debug(`<<< Exiting toMarker(message=${message},range=${range},severity=${severity},tags=${tags},code=${code})`);
 	return { severity, message, ...(tags ? { tags } : {}), ...(code ? { code } : {}), ...range };
 }

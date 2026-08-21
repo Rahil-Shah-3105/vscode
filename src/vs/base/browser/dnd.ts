@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -26,6 +27,7 @@ export class DelayedDragHandler extends Disposable {
 
 					this.timeout = undefined;
 				}, 800);
+				consoleObservableLogger.debug(`constructor(container=${container},callback=${callback}): this.timeout → ${this.timeout}`);
 			}
 		}));
 
@@ -38,15 +40,19 @@ export class DelayedDragHandler extends Disposable {
 
 	private clearDragTimeout(): void {
 		if (this.timeout) {
+			consoleObservableLogger.debug('>>> Entering clearDragTimeout()');
 			clearTimeout(this.timeout);
 			this.timeout = undefined;
+			consoleObservableLogger.debug(`clearDragTimeout(): this.timeout → ${this.timeout}`);
 		}
 	}
 
 	override dispose(): void {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		super.dispose();
 
 		this.clearDragTimeout();
+		consoleObservableLogger.debug('<<< Exiting dispose()');
 	}
 }
 

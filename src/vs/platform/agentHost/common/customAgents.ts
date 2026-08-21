@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -76,6 +77,8 @@ export function getEffectiveClientAgents(
  * the default for new (untitled) sessions.
  */
 export function agentHostAgentPickerStorageKey(resourceScheme: string): string {
+	consoleObservableLogger.debug(`>>> Entering agentHostAgentPickerStorageKey(resourceScheme=${resourceScheme})`);
+	consoleObservableLogger.debug(`<<< Exiting agentHostAgentPickerStorageKey(resourceScheme=${resourceScheme})`);
 	return `workbench.agentsession.agentHostAgentPicker.${resourceScheme}.selectedAgentUri`;
 }
 

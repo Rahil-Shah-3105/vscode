@@ -12,6 +12,7 @@ import { Range } from '../core/range.js';
 import { Selection } from '../core/selection.js';
 import { Token } from '../languages.js';
 import * as standaloneEnums from '../standalone/standaloneEnums.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 
 export class KeyMod {
 	public static readonly CtrlCmd: number = ConstKeyMod.CtrlCmd;
@@ -20,11 +21,15 @@ export class KeyMod {
 	public static readonly WinCtrl: number = ConstKeyMod.WinCtrl;
 
 	public static chord(firstPart: number, secondPart: number): number {
+		consoleObservableLogger.debug(`>>> Entering chord(firstPart=${firstPart},secondPart=${secondPart})`);
+		consoleObservableLogger.debug(`<<< Exiting chord(firstPart=${firstPart},secondPart=${secondPart})`);
 		return KeyChord(firstPart, secondPart);
 	}
 }
 
 export function createMonacoBaseAPI(): typeof monaco {
+	consoleObservableLogger.debug('>>> Entering createMonacoBaseAPI()');
+	consoleObservableLogger.debug('<<< Exiting createMonacoBaseAPI()');
 	return {
 		editor: undefined!, // undefined override expected here
 		languages: undefined!, // undefined override expected here

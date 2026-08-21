@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -54,6 +55,7 @@ async function parseAndMigrateExtensions(syncData: ISyncData, extensionManagemen
 	if (syncData.version === 1
 		|| syncData.version === 2
 	) {
+		consoleObservableLogger.debug(`>>> Entering parseAndMigrateExtensions(syncData=${syncData},extensionManagementService=${extensionManagementService})`);
 		const builtinExtensions = (await extensionManagementService.getInstalled(ExtensionType.System)).filter(e => e.isBuiltin);
 		for (const extension of extensions) {
 			// #region Migration from v1 (enabled -> disabled)
@@ -78,16 +80,21 @@ async function parseAndMigrateExtensions(syncData: ISyncData, extensionManagemen
 }
 
 export function parseExtensions(syncData: ISyncData): ISyncExtension[] {
+	consoleObservableLogger.debug(`>>> Entering parseExtensions(syncData=${syncData})`);
+	consoleObservableLogger.debug(`<<< Exiting parseExtensions(syncData=${syncData})`);
+	consoleObservableLogger.debug(`<<< Exiting parseExtensions(remoteUserData=${remoteUserData})`);
 	return JSON.parse(syncData.content);
 }
 
 export function stringify(extensions: ISyncExtension[], format: boolean): string {
 	extensions.sort((e1, e2) => {
+		consoleObservableLogger.debug(`>>> Entering stringify(extensions=${extensions},format=${format})`);
 		if (!e1.identifier.uuid && e2.identifier.uuid) {
 			return -1;
 		}
 		if (e1.identifier.uuid && !e2.identifier.uuid) {
 			return 1;
+		consoleObservableLogger.debug(`<<< Exiting stringify(extensions=${extensions},format=${format})`);
 		}
 		return compare(e1.identifier.id, e2.identifier.id);
 	});
@@ -134,6 +141,7 @@ export class ExtensionsSynchroniser extends AbstractSynchroniser implements IUse
 		@IInstantiationService private readonly instantiationService: IInstantiationService,
 	) {
 		super({ syncResource: SyncResource.Extensions, profile }, collection, fileService, environmentService, storageService, userDataSyncStoreService, userDataSyncLocalStoreService, userDataSyncEnablementService, telemetryService, logService, configurationService, uriIdentityService);
+		consoleObservableLogger.debug(`>>> Entering constructor(profile=${profile},collection=${collection},environmentService=${environmentService},fileService=${fileService},storageService=${storageService},userDataSyncStoreService=${userDataSyncStoreService},userDataSyncLocalStoreService=${userDataSyncLocalStoreService},extensionManagementService=${extensionManagementService},ignoredExtensionsManagementService=${ignoredExtensionsManagementService},logService=${logService},configurationService=${configurationService},userDataSyncEnablementService=${userDataSyncEnablementService},telemetryService=${telemetryService},extensionStorageService=${extensionStorageService},uriIdentityService=${uriIdentityService},userDataProfileStorageService=${userDataProfileStorageService},instantiationService=${instantiationService})`);
 		this.localExtensionsProvider = this.instantiationService.createInstance(LocalExtensionsProvider);
 		this._register(
 			Event.any<any>(
@@ -145,13 +153,17 @@ export class ExtensionsSynchroniser extends AbstractSynchroniser implements IUse
 
 	protected async generateSyncPreview(remoteUserData: IRemoteUserData, lastSyncUserData: ILastSyncUserData | null): Promise<IExtensionResourcePreview[]> {
 		const remoteExtensions = remoteUserData.syncData ? await parseAndMigrateExtensions(remoteUserData.syncData, this.extensionManagementService) : null;
+		consoleObservableLogger.debug(`generateSyncPreview(remoteUserData=${remoteUserData},lastSyncUserData=${lastSyncUserData}): remoteExtensions → ${remoteExtensions}`);
 		const skippedExtensions = lastSyncUserData?.skippedExtensions ?? [];
 		const builtinExtensions = lastSyncUserData?.builtinExtensions ?? null;
 		const lastSyncExtensions = lastSyncUserData?.syncData ? await parseAndMigrateExtensions(lastSyncUserData.syncData, this.extensionManagementService) : null;
+		consoleObservableLogger.debug(`generateSyncPreview(remoteUserData=${remoteUserData},lastSyncUserData=${lastSyncUserData}): lastSyncExtensions → ${lastSyncExtensions}`);
 
 		const { localExtensions, ignoredExtensions } = await this.localExtensionsProvider.getLocalExtensions(this.syncResource.profile);
 
 		if (remoteExtensions) {
+			consoleObservableLogger.debug(`>>> Entering generateSyncPreview(remoteUserData=${remoteUserData},lastSyncUserData=${lastSyncUserData})`);
+			consoleObservableLogger.debug(`<<< Exiting generateSyncPreview(remoteUserData=${remoteUserData},lastSyncUserData=${lastSyncUserData})`);
 			this.logService.trace(`${this.syncResourceLogLabel}: Merging remote extensions with local extensions...`);
 		} else {
 			this.logService.trace(`${this.syncResourceLogLabel}: Remote extensions does not exist. Synchronizing extensions for the first time.`);
@@ -186,9 +198,11 @@ export class ExtensionsSynchroniser extends AbstractSynchroniser implements IUse
 	}
 
 	protected async hasRemoteChanged(lastSyncUserData: ILastSyncUserData): Promise<boolean> {
+		consoleObservableLogger.debug(`>>> Entering hasRemoteChanged(lastSyncUserData=${lastSyncUserData})`);
 		const lastSyncExtensions: ISyncExtension[] | null = lastSyncUserData.syncData ? await parseAndMigrateExtensions(lastSyncUserData.syncData, this.extensionManagementService) : null;
 		const { localExtensions, ignoredExtensions } = await this.localExtensionsProvider.getLocalExtensions(this.syncResource.profile);
 		const { remote } = merge(localExtensions, lastSyncExtensions, lastSyncExtensions, lastSyncUserData.skippedExtensions || [], ignoredExtensions, lastSyncUserData.builtinExtensions || []);
+		consoleObservableLogger.debug(`<<< Exiting hasRemoteChanged(lastSyncUserData=${lastSyncUserData})`);
 		return remote !== null;
 	}
 
@@ -197,9 +211,13 @@ export class ExtensionsSynchroniser extends AbstractSynchroniser implements IUse
 
 		const idsOrUUIDs: Set<string> = new Set<string>();
 		const addIdentifier = (identifier: IExtensionIdentifier) => {
+			consoleObservableLogger.debug(`>>> Entering getPreviewContent(localExtensions=${localExtensions},added=${added},updated=${updated},removed=${removed})`);
 			idsOrUUIDs.add(identifier.id.toLowerCase());
+			consoleObservableLogger.debug(`>>> Entering addIdentifier(identifier=${identifier})`);
 			if (identifier.uuid) {
 				idsOrUUIDs.add(identifier.uuid);
+				consoleObservableLogger.debug(`<<< Exiting addIdentifier(identifier=${identifier})`);
+			consoleObservableLogger.debug(`<<< Exiting getPreviewContent(localExtensions=${localExtensions},added=${added},updated=${updated},removed=${removed})`);
 			}
 		};
 		preview.forEach(({ identifier }) => addIdentifier(identifier));
@@ -237,15 +255,22 @@ export class ExtensionsSynchroniser extends AbstractSynchroniser implements IUse
 			return resourcePreview.previewResult;
 		}
 
+		consoleObservableLogger.debug(`<<< Exiting getAcceptResult(resourcePreview=${resourcePreview},resource=${resource},content=${content},token=<redacted>)`);
 		throw new Error(`Invalid Resource: ${resource.toString()}`);
 	}
 
 	private async acceptLocal(resourcePreview: IExtensionResourcePreview): Promise<IExtensionResourceMergeResult> {
+		consoleObservableLogger.debug(`>>> Entering acceptLocal(resourcePreview=${resourcePreview})`);
 		const installedExtensions = await this.extensionManagementService.getInstalled(undefined, this.syncResource.profile.extensionsResource);
+		consoleObservableLogger.debug(`acceptLocal(resourcePreview=${resourcePreview}): installedExtensions → ${installedExtensions}`);
 		const ignoredExtensions = this.ignoredExtensionsManagementService.getIgnoredExtensions(installedExtensions);
+		consoleObservableLogger.debug(`acceptLocal(resourcePreview=${resourcePreview}): ignoredExtensions → ${ignoredExtensions}`);
 		const remoteExtensions = resourcePreview.remoteContent ? JSON.parse(resourcePreview.remoteContent) : null;
+		consoleObservableLogger.debug(`acceptLocal(resourcePreview=${resourcePreview}): remoteExtensions → ${remoteExtensions}`);
 		const mergeResult = merge(resourcePreview.localExtensions, remoteExtensions, remoteExtensions, resourcePreview.skippedExtensions, ignoredExtensions, resourcePreview.builtinExtensions);
+		consoleObservableLogger.debug(`acceptLocal(resourcePreview=${resourcePreview}): mergeResult → ${mergeResult}`);
 		const { local, remote } = mergeResult;
+		consoleObservableLogger.debug(`<<< Exiting acceptLocal(resourcePreview=${resourcePreview})`);
 		return {
 			content: resourcePreview.localContent,
 			local,
@@ -257,9 +282,13 @@ export class ExtensionsSynchroniser extends AbstractSynchroniser implements IUse
 
 	private async acceptRemote(resourcePreview: IExtensionResourcePreview): Promise<IExtensionResourceMergeResult> {
 		const installedExtensions = await this.extensionManagementService.getInstalled(undefined, this.syncResource.profile.extensionsResource);
+		consoleObservableLogger.debug(`acceptRemote(resourcePreview=${resourcePreview}): installedExtensions → ${installedExtensions}`);
 		const ignoredExtensions = this.ignoredExtensionsManagementService.getIgnoredExtensions(installedExtensions);
+		consoleObservableLogger.debug(`acceptRemote(resourcePreview=${resourcePreview}): ignoredExtensions → ${ignoredExtensions}`);
 		const remoteExtensions = resourcePreview.remoteContent ? JSON.parse(resourcePreview.remoteContent) : null;
+		consoleObservableLogger.debug(`acceptRemote(resourcePreview=${resourcePreview}): remoteExtensions → ${remoteExtensions}`);
 		if (remoteExtensions !== null) {
+			consoleObservableLogger.debug(`>>> Entering acceptRemote(resourcePreview=${resourcePreview})`);
 			const mergeResult = merge(resourcePreview.localExtensions, remoteExtensions, resourcePreview.localExtensions, [], ignoredExtensions, resourcePreview.builtinExtensions);
 			const { local, remote } = mergeResult;
 			return {
@@ -285,6 +314,8 @@ export class ExtensionsSynchroniser extends AbstractSynchroniser implements IUse
 		const { local, remote, localChange, remoteChange } = resourcePreviews[0][1];
 
 		if (localChange === Change.None && remoteChange === Change.None) {
+			consoleObservableLogger.debug(`>>> Entering applyResult(remoteUserData=${remoteUserData},lastSyncUserData=${lastSyncUserData},resourcePreviews=${resourcePreviews},force=${force})`);
+			consoleObservableLogger.debug(`<<< Exiting applyResult(remoteUserData=${remoteUserData},lastSyncUserData=${lastSyncUserData},resourcePreviews=${resourcePreviews},force=${force})`);
 			this.logService.info(`${this.syncResourceLogLabel}: No changes found during synchronizing extensions.`);
 		}
 
@@ -297,8 +328,10 @@ export class ExtensionsSynchroniser extends AbstractSynchroniser implements IUse
 			// update remote
 			this.logService.trace(`${this.syncResourceLogLabel}: Updating remote extensions...`);
 			const content = JSON.stringify(remote.all);
+			consoleObservableLogger.debug(`applyResult(remoteUserData=${remoteUserData},lastSyncUserData=${lastSyncUserData},resourcePreviews=${resourcePreviews},force=${force}): content → ${content}`);
 			remoteUserData = await this.updateRemoteUserData(content, force ? null : remoteUserData.ref);
 			this.logService.info(`${this.syncResourceLogLabel}: Updated remote extensions.${remote.added.length ? ` Added: ${JSON.stringify(remote.added.map(e => e.identifier.id))}.` : ''}${remote.updated.length ? ` Updated: ${JSON.stringify(remote.updated.map(e => e.identifier.id))}.` : ''}${remote.removed.length ? ` Removed: ${JSON.stringify(remote.removed.map(e => e.identifier.id))}.` : ''}`);
+			consoleObservableLogger.debug(`applyResult(remoteUserData=${remoteUserData},lastSyncUserData=${lastSyncUserData},resourcePreviews=${resourcePreviews},force=${force}): remoteUserData → ${remoteUserData}`);
 		}
 
 		if (lastSyncUserData?.ref !== remoteUserData.ref) {
@@ -312,11 +345,14 @@ export class ExtensionsSynchroniser extends AbstractSynchroniser implements IUse
 
 	private computeBuiltinExtensions(localExtensions: ILocalSyncExtension[], previousBuiltinExtensions: IExtensionIdentifier[] | null): IExtensionIdentifier[] {
 		const localExtensionsSet = new Set<string>();
+		consoleObservableLogger.debug(`computeBuiltinExtensions(localExtensions=${localExtensions},previousBuiltinExtensions=${previousBuiltinExtensions}): localExtensionsSet → ${localExtensionsSet}`);
 		const builtinExtensions: IExtensionIdentifier[] = [];
 		for (const localExtension of localExtensions) {
+			consoleObservableLogger.debug(`>>> Entering computeBuiltinExtensions(localExtensions=${localExtensions},previousBuiltinExtensions=${previousBuiltinExtensions})`);
 			localExtensionsSet.add(localExtension.identifier.id.toLowerCase());
 			if (!localExtension.installed) {
 				builtinExtensions.push(localExtension.identifier);
+			consoleObservableLogger.debug(`<<< Exiting computeBuiltinExtensions(localExtensions=${localExtensions},previousBuiltinExtensions=${previousBuiltinExtensions})`);
 			}
 		}
 		if (previousBuiltinExtensions) {
@@ -336,7 +372,10 @@ export class ExtensionsSynchroniser extends AbstractSynchroniser implements IUse
 			|| this.extUri.isEqual(this.localResource, uri)
 			|| this.extUri.isEqual(this.acceptedResource, uri)
 		) {
+			consoleObservableLogger.debug(`>>> Entering resolveContent(uri=${uri})`);
 			const content = await this.resolvePreviewContent(uri);
+			consoleObservableLogger.debug(`<<< Exiting resolveContent(uri=${uri})`);
+			consoleObservableLogger.debug(`resolveContent(uri=${uri}): content → ${content}`);
 			return content ? this.stringify(JSON.parse(content), true) : content;
 		}
 		return null;
@@ -350,6 +389,8 @@ export class ExtensionsSynchroniser extends AbstractSynchroniser implements IUse
 		try {
 			const { localExtensions } = await this.localExtensionsProvider.getLocalExtensions(this.syncResource.profile);
 			if (localExtensions.some(e => e.installed || e.disabled)) {
+				consoleObservableLogger.debug('>>> Entering hasLocalData()');
+				consoleObservableLogger.debug('<<< Exiting hasLocalData()');
 				return true;
 			}
 		} catch (error) {
@@ -374,24 +415,31 @@ export class LocalExtensionsProvider {
 
 	async getLocalExtensions(profile: IUserDataProfile): Promise<{ localExtensions: ILocalSyncExtension[]; ignoredExtensions: string[] }> {
 		const installedExtensions = await this.extensionManagementService.getInstalled(undefined, profile.extensionsResource);
+		consoleObservableLogger.debug(`getLocalExtensions(profile=${profile}): installedExtensions → ${installedExtensions}`);
 		const ignoredExtensions = this.ignoredExtensionsManagementService.getIgnoredExtensions(installedExtensions);
+		consoleObservableLogger.debug(`getLocalExtensions(profile=${profile}): ignoredExtensions → ${ignoredExtensions}`);
 		const localExtensions = await this.withProfileScopedServices(profile, async (extensionEnablementService, extensionStorageService) => {
+			consoleObservableLogger.debug(`>>> Entering getLocalExtensions(profile=${profile})`);
 			const disabledExtensions = extensionEnablementService.getDisabledExtensions();
 			return installedExtensions
 				.map(extension => {
 					const { identifier, isBuiltin, manifest, preRelease, pinned, isApplicationScoped } = extension;
+					consoleObservableLogger.debug(`getLocalExtensions(profile=${profile}): disabledExtensions → ${disabledExtensions}`);
 					const syncExtension: ILocalSyncExtension = { identifier, preRelease, version: manifest.version, pinned: !!pinned };
 					if (isApplicationScoped && !isApplicationScopedExtension(manifest)) {
 						syncExtension.isApplicationScoped = isApplicationScoped;
+						consoleObservableLogger.debug(`getLocalExtensions(profile=${profile}): syncExtension.isApplicationScoped → ${syncExtension.isApplicationScoped}`);
 					}
 					if (this.productService.builtInExtensionsEnabledWithAutoUpdates?.some(id => id.toLowerCase() === identifier.id.toLowerCase())) {
 						syncExtension.isApplicationScoped = true;
 					}
 					if (disabledExtensions.some(disabledExtension => areSameExtensions(disabledExtension, identifier))) {
 						syncExtension.disabled = true;
+						consoleObservableLogger.debug(`getLocalExtensions(profile=${profile}): syncExtension.disabled → ${syncExtension.disabled}`);
 					}
 					if (!isBuiltin) {
 						syncExtension.installed = true;
+						consoleObservableLogger.debug(`getLocalExtensions(profile=${profile}): syncExtension.installed → ${syncExtension.installed}`);
 					}
 					try {
 						const keys = extensionStorageService.getKeysForSync({ id: identifier.id, version: manifest.version });
@@ -405,9 +453,11 @@ export class LocalExtensionsProvider {
 							}, {});
 						}
 					} catch (error) {
+						consoleObservableLogger.error(`Exception in getLocalExtensions(profile=${profile}): ${(error as Error).message}`, error);
 						this.logService.info(`${getSyncResourceLogLabel(SyncResource.Extensions, profile)}: Error while parsing extension state`, getErrorMessage(error));
 					}
 					return syncExtension;
+			consoleObservableLogger.debug(`<<< Exiting getLocalExtensions(profile=${profile})`);
 				});
 		});
 		return { localExtensions, ignoredExtensions };
@@ -415,14 +465,18 @@ export class LocalExtensionsProvider {
 
 	async updateLocalExtensions(added: ISyncExtension[], removed: IExtensionIdentifier[], updated: ISyncExtension[], skippedExtensions: ISyncExtension[], profile: IUserDataProfile): Promise<ISyncExtension[]> {
 		const syncResourceLogLabel = getSyncResourceLogLabel(SyncResource.Extensions, profile);
+		consoleObservableLogger.debug(`updateLocalExtensions(added=${added},removed=${removed},updated=${updated},skippedExtensions=${skippedExtensions},profile=${profile}): syncResourceLogLabel → ${syncResourceLogLabel}`);
 		const extensionsToInstall: InstallExtensionInfo[] = [];
 		const syncExtensionsToInstall = new Map<string, ISyncExtension>();
+		consoleObservableLogger.debug(`updateLocalExtensions(added=${added},removed=${removed},updated=${updated},skippedExtensions=${skippedExtensions},profile=${profile}): syncExtensionsToInstall → ${syncExtensionsToInstall}`);
 		const removeFromSkipped: IExtensionIdentifier[] = [];
 		const addToSkipped: ISyncExtension[] = [];
 		const installedExtensions = await this.extensionManagementService.getInstalled(undefined, profile.extensionsResource);
+		consoleObservableLogger.debug(`updateLocalExtensions(added=${added},removed=${removed},updated=${updated},skippedExtensions=${skippedExtensions},profile=${profile}): installedExtensions → ${installedExtensions}`);
 
 		// 1. Sync extensions state first so that the storage is flushed and updated in all opened windows
 		if (added.length || updated.length) {
+			consoleObservableLogger.debug(`>>> Entering updateLocalExtensions(added=${added},removed=${removed},updated=${updated},skippedExtensions=${skippedExtensions},profile=${profile})`);
 			await this.withProfileScopedServices(profile, async (extensionEnablementService, extensionStorageService) => {
 				await Promises.settled([...added, ...updated].map(async e => {
 					const installedExtension = installedExtensions.find(installed => areSameExtensions(installed.identifier, e.identifier));
@@ -504,6 +558,7 @@ export class LocalExtensionsProvider {
 								}
 							}
 						} catch (error) {
+							consoleObservableLogger.error(`Exception in updateLocalExtensions(added=${added},removed=${removed},updated=${updated},skippedExtensions=${skippedExtensions},profile=${profile}): ${(error as Error).message}`, error);
 							addToSkipped.push(e);
 							this.logService.error(error);
 							this.logService.info(`${syncResourceLogLabel}: Skipped synchronizing extension`, extension.displayName || extension.identifier.id);
@@ -513,12 +568,14 @@ export class LocalExtensionsProvider {
 						this.logService.info(`${syncResourceLogLabel}: Skipped synchronizing extension because the extension is not found.`, e.identifier.id);
 					}
 				}));
+			consoleObservableLogger.debug(`<<< Exiting updateLocalExtensions(added=${added},removed=${removed},updated=${updated},skippedExtensions=${skippedExtensions},profile=${profile})`);
 			});
 		}
 
 		// 2. Next uninstall the removed extensions
 		if (removed.length) {
 			const extensionsToRemove = installedExtensions.filter(({ identifier, isBuiltin }) => !isBuiltin && removed.some(r => areSameExtensions(identifier, r)));
+			consoleObservableLogger.debug(`updateLocalExtensions(added=${added},removed=${removed},updated=${updated},skippedExtensions=${skippedExtensions},profile=${profile}): extensionsToRemove → ${extensionsToRemove}`);
 			await Promises.settled(extensionsToRemove.map(async extensionToRemove => {
 				this.logService.trace(`${syncResourceLogLabel}: Uninstalling local extension...`, extensionToRemove.identifier.id);
 				await this.extensionManagementService.uninstall(extensionToRemove, { donotIncludePack: true, donotCheckDependents: true, profileLocation: profile.extensionsResource });
@@ -529,6 +586,7 @@ export class LocalExtensionsProvider {
 
 		// 3. Install extensions at the end
 		const results = await this.extensionManagementService.installGalleryExtensions(extensionsToInstall);
+		consoleObservableLogger.debug(`updateLocalExtensions(added=${added},removed=${removed},updated=${updated},skippedExtensions=${skippedExtensions},profile=${profile}): results → ${results}`);
 		for (const { identifier, local, error, source } of results) {
 			const gallery = source as IGalleryExtension;
 			if (local) {
@@ -536,6 +594,7 @@ export class LocalExtensionsProvider {
 				removeFromSkipped.push(identifier);
 			} else {
 				const e = syncExtensionsToInstall.get(identifier.id.toLowerCase());
+				consoleObservableLogger.debug(`updateLocalExtensions(added=${added},removed=${removed},updated=${updated},skippedExtensions=${skippedExtensions},profile=${profile}): e → ${e}`);
 				if (e) {
 					addToSkipped.push(e);
 					this.logService.info(`${syncResourceLogLabel}: Skipped synchronizing extension`, gallery.displayName || gallery.identifier.id);
@@ -564,8 +623,10 @@ export class LocalExtensionsProvider {
 
 	private updateExtensionState(state: IStringDictionary<any>, extension: ILocalExtension | IGalleryExtension, version: string | undefined, extensionStorageService: IExtensionStorageService): void {
 		const extensionState = extensionStorageService.getExtensionState(extension, true) || {};
+		consoleObservableLogger.debug(`updateExtensionState(state=${state},extension=${extension},version=${version},extensionStorageService=${extensionStorageService}): extensionState → ${extensionState}`);
 		const keys = version ? extensionStorageService.getKeysForSync({ id: extension.identifier.id, version }) : undefined;
 		if (keys) {
+			consoleObservableLogger.debug(`>>> Entering updateExtensionState(state=${state},extension=${extension},version=${version},extensionStorageService=${extensionStorageService})`);
 			keys.forEach(key => { extensionState[key] = state[key]; });
 		} else {
 			Object.keys(state).forEach(key => extensionState[key] = state[key]);
@@ -621,12 +682,14 @@ export abstract class AbstractExtensionsInitializer extends AbstractInitializer 
 		const newExtensions: (IExtensionIdentifier & { preRelease: boolean })[] = [];
 		const disabledExtensions: IExtensionIdentifier[] = [];
 		for (const extension of remoteExtensions) {
+			consoleObservableLogger.debug(`>>> Entering generatePreview(remoteExtensions=${remoteExtensions},localExtensions=${localExtensions})`);
 			if (this.ignoredExtensionsManagementService.hasToNeverSyncExtension(extension.identifier.id)) {
 				// Skip extension ignored to sync
 				continue;
 			}
 
 			const installedExtension = localExtensions.find(i => areSameExtensions(i.identifier, extension.identifier));
+			consoleObservableLogger.debug(`generatePreview(remoteExtensions=${remoteExtensions},localExtensions=${localExtensions}): installedExtension → ${installedExtension}`);
 			if (installedExtension) {
 				installedExtensions.push(installedExtension);
 				if (extension.disabled) {
@@ -637,6 +700,7 @@ export abstract class AbstractExtensionsInitializer extends AbstractInitializer 
 				if (extension.disabled) {
 					disabledExtensions.push(extension.identifier);
 				}
+			consoleObservableLogger.debug(`<<< Exiting generatePreview(remoteExtensions=${remoteExtensions},localExtensions=${localExtensions})`);
 			}
 		}
 		return { installedExtensions, newExtensions, disabledExtensions, remoteExtensions };

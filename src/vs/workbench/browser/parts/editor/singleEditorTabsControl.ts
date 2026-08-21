@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import './media/singleeditortabscontrol.css';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { EditorResourceAccessor, Verbosity, IEditorPartOptions, SideBySideEditor, preventEditorClose, EditorCloseMethod, IToolbarActions, EditorInputCapabilities } from '../../../common/editor.js';
 import { EditorInput } from '../../../common/editor/editorInput.js';
 import { EditorTabsControl } from './editorTabsControl.js';
@@ -38,6 +39,8 @@ export class SingleEditorTabsControl extends EditorTabsControl {
 		super.create(parent);
 
 		const titleContainer = this.titleContainer = parent;
+		consoleObservableLogger.debug(`create(parent=${parent}): titleContainer → ${titleContainer}`);
+		consoleObservableLogger.debug(`create(parent=${parent}): titleContainer.draggable → ${titleContainer.draggable}`);
 		titleContainer.draggable = true;
 
 		// Container listeners
@@ -47,6 +50,7 @@ export class SingleEditorTabsControl extends EditorTabsControl {
 		this._register(Gesture.addTarget(titleContainer));
 
 		const labelContainer = $('.label-container');
+		consoleObservableLogger.debug(`create(parent=${parent}): labelContainer → ${labelContainer}`);
 		titleContainer.appendChild(labelContainer);
 
 		// Editor Label
@@ -54,6 +58,7 @@ export class SingleEditorTabsControl extends EditorTabsControl {
 		this._register(addDisposableListener(this.editorLabel.element, EventType.CLICK, e => this.onTitleLabelClick(e)));
 
 		if (!this.breadcrumbsInHeader) {
+			consoleObservableLogger.debug(`>>> Entering create(parent=${parent})`);
 			this.breadcrumbsControlFactory = this._register(this.instantiationService.createInstance(BreadcrumbsControlFactory, labelContainer, this.groupView, {
 				showFileIcons: false,
 				showSymbolIcons: true,
@@ -62,6 +67,7 @@ export class SingleEditorTabsControl extends EditorTabsControl {
 				showPlaceholder: false,
 				dragEditor: true,
 			}));
+			consoleObservableLogger.debug(`<<< Exiting create(parent=${parent})`);
 			this._register(this.breadcrumbsControlFactory.onDidEnablementChange(() => this.handleBreadcrumbsEnablementChange()));
 		}
 		titleContainer.classList.toggle('breadcrumbs', Boolean(this.breadcrumbsControl));
@@ -99,33 +105,41 @@ export class SingleEditorTabsControl extends EditorTabsControl {
 
 		// Context Menu
 		for (const event of [EventType.CONTEXT_MENU, TouchEventType.Contextmenu]) {
+			consoleObservableLogger.debug(`>>> Entering registerContainerListeners(titleContainer=${titleContainer})`);
 			this._register(addDisposableListener(titleContainer, event, e => {
 				if (this.tabsModel.activeEditor) {
 					this.onTabContextMenu(this.tabsModel.activeEditor, e, titleContainer);
+					consoleObservableLogger.debug(`<<< Exiting registerContainerListeners(titleContainer=${titleContainer})`);
 				}
 			}));
 		}
 	}
 
 	private onTitleLabelClick(e: MouseEvent): void {
+		consoleObservableLogger.debug(`>>> Entering onTitleLabelClick(e=${e})`);
 		EventHelper.stop(e, false);
 
 		// delayed to let the onTitleClick() come first which can cause a focus change which can close quick access
 		setTimeout(() => this.quickInputService.quickAccess.show());
+		consoleObservableLogger.debug(`<<< Exiting onTitleLabelClick(e=${e})`);
 	}
 
 	private onTitleDoubleClick(e: MouseEvent): void {
+		consoleObservableLogger.debug(`>>> Entering onTitleDoubleClick(e=${e})`);
 		EventHelper.stop(e);
 
 		this.groupView.pinEditor();
+		consoleObservableLogger.debug(`<<< Exiting onTitleDoubleClick(e=${e})`);
 	}
 
 	private onTitleAuxClick(e: MouseEvent): void {
 		if (e.button === 1 /* Middle Button */ && this.tabsModel.activeEditor) {
+			consoleObservableLogger.debug(`>>> Entering onTitleAuxClick(e=${e})`);
 			EventHelper.stop(e, true /* for https://github.com/microsoft/vscode/issues/56715 */);
 
 			if (!this.tabsModel.activeEditor.hasCapability(EditorInputCapabilities.CannotClose) && !preventEditorClose(this.tabsModel, this.tabsModel.activeEditor, EditorCloseMethod.MOUSE, this.groupsView.partOptions)) {
 				this.groupView.closeEditor(this.tabsModel.activeEditor);
+				consoleObservableLogger.debug(`<<< Exiting onTitleAuxClick(e=${e})`);
 			}
 		}
 	}
@@ -138,6 +152,8 @@ export class SingleEditorTabsControl extends EditorTabsControl {
 		// (https://github.com/microsoft/vscode/issues/107543)
 		const target = e.initialTarget;
 		if (!(isHTMLElement(target)) || !this.editorLabel || !isAncestor(target, this.editorLabel.element)) {
+			consoleObservableLogger.debug(`>>> Entering onTitleTap(e=${e})`);
+			consoleObservableLogger.debug(`<<< Exiting onTitleTap(e=${e})`);
 			return;
 		}
 
@@ -150,16 +166,22 @@ export class SingleEditorTabsControl extends EditorTabsControl {
 	}
 
 	openEditor(editor: EditorInput): boolean {
+		consoleObservableLogger.debug(`>>> Entering openEditor(editor=${editor})`);
+		consoleObservableLogger.debug(`<<< Exiting openEditor(editor=${editor})`);
 		return this.doHandleOpenEditor();
 	}
 
 	openEditors(editors: EditorInput[]): boolean {
+		consoleObservableLogger.debug(`>>> Entering openEditors(editors=${editors})`);
+		consoleObservableLogger.debug(`<<< Exiting openEditors(editors=${editors})`);
 		return this.doHandleOpenEditor();
 	}
 
 	private doHandleOpenEditor(): boolean {
 		const activeEditorChanged = this.ifActiveEditorChanged(() => this.redraw());
 		if (!activeEditorChanged) {
+			consoleObservableLogger.debug('>>> Entering doHandleOpenEditor()');
+			consoleObservableLogger.debug('<<< Exiting doHandleOpenEditor()');
 			this.ifActiveEditorPropertiesChanged(() => this.redraw());
 		}
 
@@ -167,23 +189,33 @@ export class SingleEditorTabsControl extends EditorTabsControl {
 	}
 
 	beforeCloseEditor(editor: EditorInput): void {
+		consoleObservableLogger.debug(`>>> Entering beforeCloseEditor(editor=${editor})`);
 		// Nothing to do before closing an editor
+		consoleObservableLogger.debug(`<<< Exiting beforeCloseEditor(editor=${editor})`);
 	}
 
 	closeEditor(editor: EditorInput): void {
+		consoleObservableLogger.debug(`>>> Entering closeEditor(editor=${editor})`);
 		this.ifActiveEditorChanged(() => this.redraw());
+		consoleObservableLogger.debug(`<<< Exiting closeEditor(editor=${editor})`);
 	}
 
 	closeEditors(editors: EditorInput[]): void {
+		consoleObservableLogger.debug(`>>> Entering closeEditors(editors=${editors})`);
 		this.ifActiveEditorChanged(() => this.redraw());
+		consoleObservableLogger.debug(`<<< Exiting closeEditors(editors=${editors})`);
 	}
 
 	moveEditor(editor: EditorInput, fromIndex: number, targetIndex: number): void {
+		consoleObservableLogger.debug(`>>> Entering moveEditor(editor=${editor},fromIndex=${fromIndex},targetIndex=${targetIndex})`);
 		this.ifActiveEditorChanged(() => this.redraw());
+		consoleObservableLogger.debug(`<<< Exiting moveEditor(editor=${editor},fromIndex=${fromIndex},targetIndex=${targetIndex})`);
 	}
 
 	pinEditor(editor: EditorInput): void {
+		consoleObservableLogger.debug(`>>> Entering pinEditor(editor=${editor})`);
 		this.ifEditorIsActive(editor, () => this.redraw());
+		consoleObservableLogger.debug(`<<< Exiting pinEditor(editor=${editor})`);
 	}
 
 	stickEditor(editor: EditorInput): void { }
@@ -191,23 +223,31 @@ export class SingleEditorTabsControl extends EditorTabsControl {
 	unstickEditor(editor: EditorInput): void { }
 
 	setActive(isActive: boolean): void {
+		consoleObservableLogger.debug(`>>> Entering setActive(isActive=${isActive})`);
 		this.redraw();
+		consoleObservableLogger.debug(`<<< Exiting setActive(isActive=${isActive})`);
 	}
 
 	updateEditorSelections(): void { }
 
 	updateEditorLabel(editor: EditorInput): void {
+		consoleObservableLogger.debug(`>>> Entering updateEditorLabel(editor=${editor})`);
 		this.ifEditorIsActive(editor, () => this.redraw());
+		consoleObservableLogger.debug(`<<< Exiting updateEditorLabel(editor=${editor})`);
 	}
 
 	updateEditorCapabilities(editor: EditorInput): void {
+		consoleObservableLogger.debug(`>>> Entering updateEditorCapabilities(editor=${editor})`);
 		this.ifEditorIsActive(editor, () => this.redraw());
+		consoleObservableLogger.debug(`<<< Exiting updateEditorCapabilities(editor=${editor})`);
 	}
 
 	updateEditorDirty(editor: EditorInput): void {
 		this.ifEditorIsActive(editor, () => {
+			consoleObservableLogger.debug(`>>> Entering updateEditorDirty(editor=${editor})`);
 			const titleContainer = assertReturnsDefined(this.titleContainer);
 
+			consoleObservableLogger.debug(`updateEditorDirty(editor=${editor}): titleContainer → ${titleContainer}`);
 			// Signal dirty (unless saving)
 			if (editor.isDirty() && !editor.isSaving()) {
 				titleContainer.classList.add('dirty');
@@ -216,6 +256,7 @@ export class SingleEditorTabsControl extends EditorTabsControl {
 			// Otherwise, clear dirty
 			else {
 				titleContainer.classList.remove('dirty');
+				consoleObservableLogger.debug(`<<< Exiting updateEditorDirty(editor=${editor})`);
 			}
 		});
 	}
@@ -224,19 +265,26 @@ export class SingleEditorTabsControl extends EditorTabsControl {
 		super.updateOptions(oldOptions, newOptions);
 
 		if (oldOptions.labelFormat !== newOptions.labelFormat || !equals(oldOptions.decorations, newOptions.decorations)) {
+			consoleObservableLogger.debug(`>>> Entering updateOptions(oldOptions=${oldOptions},newOptions=${newOptions})`);
 			this.redraw();
+			consoleObservableLogger.debug(`<<< Exiting updateOptions(oldOptions=${oldOptions},newOptions=${newOptions})`);
 		}
 	}
 
 	override updateStyles(): void {
+		consoleObservableLogger.debug('>>> Entering updateStyles()');
 		this.redraw();
+		consoleObservableLogger.debug('<<< Exiting updateStyles()');
 	}
 
 	protected handleBreadcrumbsEnablementChange(): void {
+		consoleObservableLogger.debug('>>> Entering handleBreadcrumbsEnablementChange()');
 		const titleContainer = assertReturnsDefined(this.titleContainer);
+		consoleObservableLogger.debug(`handleBreadcrumbsEnablementChange(): titleContainer → ${titleContainer}`);
 		titleContainer.classList.toggle('breadcrumbs', Boolean(this.breadcrumbsControl));
 
 		this.redraw();
+		consoleObservableLogger.debug('<<< Exiting handleBreadcrumbsEnablementChange()');
 	}
 
 	private ifActiveEditorChanged(fn: () => void): boolean {
@@ -278,13 +326,16 @@ export class SingleEditorTabsControl extends EditorTabsControl {
 
 		this.activeLabel = { editor, pinned: isEditorPinned };
 
+		consoleObservableLogger.debug(`redraw(): this.activeLabel → ${this.activeLabel}`);
 		// Update Breadcrumbs
 		if (this.breadcrumbsControl) {
+			consoleObservableLogger.debug('>>> Entering redraw()');
 			if (isGroupActive) {
 				this.breadcrumbsControl.update();
 				this.breadcrumbsControl.domNode.classList.toggle('preview', !isEditorPinned);
 			} else {
 				this.breadcrumbsControl.hide();
+			consoleObservableLogger.debug('<<< Exiting redraw()');
 			}
 		}
 
@@ -348,6 +399,7 @@ export class SingleEditorTabsControl extends EditorTabsControl {
 			case 'short': return Verbosity.SHORT;
 			case 'long': return Verbosity.LONG;
 			default: return Verbosity.MEDIUM;
+			consoleObservableLogger.debug(`<<< Exiting getVerbosity(style=${style})`);
 		}
 	}
 
@@ -356,6 +408,8 @@ export class SingleEditorTabsControl extends EditorTabsControl {
 
 		// Active: allow all actions
 		if (isGroupActive) {
+			consoleObservableLogger.debug(`>>> Entering prepareEditorActions(editorActions=${editorActions})`);
+			consoleObservableLogger.debug(`<<< Exiting prepareEditorActions(editorActions=${editorActions})`);
 			return editorActions;
 		}
 
@@ -369,20 +423,26 @@ export class SingleEditorTabsControl extends EditorTabsControl {
 	}
 
 	protected override prepareEditorLayoutActions(editorActions: IToolbarActions): IToolbarActions {
+		consoleObservableLogger.debug(`>>> Entering prepareEditorLayoutActions(editorActions=${editorActions})`);
 		// Surface the editor layout actions (`MenuId.EditorTitleLayout`) even when tabs are
 		// shown as a single tab. This menu is only populated by the Agents window (e.g. the
 		// Maximize/Restore Editor Area actions), so showing it here has no effect on the
 		// regular workbench where the menu is empty.
+		consoleObservableLogger.debug(`<<< Exiting prepareEditorLayoutActions(editorActions=${editorActions})`);
 		return editorActions;
 	}
 
 	getHeight(): number {
+		consoleObservableLogger.debug('>>> Entering getHeight()');
+		consoleObservableLogger.debug('<<< Exiting getHeight()');
 		return this.tabHeight;
 	}
 
 	layout(dimensions: IEditorTitleControlDimensions): Dimension {
+		consoleObservableLogger.debug(`>>> Entering layout(dimensions=${dimensions})`);
 		this.breadcrumbsControl?.layout(undefined);
 
+		consoleObservableLogger.debug(`<<< Exiting layout(dimensions=${dimensions})`);
 		return new Dimension(dimensions.container.width, this.getHeight());
 	}
 }

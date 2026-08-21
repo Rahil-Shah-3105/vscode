@@ -8,6 +8,7 @@ import * as nls from '../../../../nls.js';
 import * as Paths from '../../../../base/common/path.js';
 import * as resources from '../../../../base/common/resources.js';
 import * as Json from '../../../../base/common/json.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { ExtensionData, IThemeExtensionPoint, IWorkbenchProductIconTheme, ThemeSettingDefaults } from '../common/workbenchThemeService.js';
 import { getParseErrorMessage } from '../../../../base/common/jsonErrorMessages.js';
 import { IStorageService, StorageScope, StorageTarget } from '../../../../platform/storage/common/storage.js';
@@ -36,21 +37,32 @@ export class ProductIconThemeData implements IWorkbenchProductIconTheme {
 	styleSheetContent?: string;
 
 	private constructor(id: string, label: string, settingsId: string) {
+		consoleObservableLogger.debug(`>>> Entering constructor(id=${id},label=${label},settingsId=${settingsId})`);
 		this.id = id;
 		this.label = label;
 		this.settingsId = settingsId;
+		consoleObservableLogger.debug(`constructor(id=${id},label=${label},settingsId=${settingsId}): id → ${id}`);
+		consoleObservableLogger.debug(`constructor(id=${id},label=${label},settingsId=${settingsId}): label → ${label}`);
 		this.isLoaded = false;
 	}
 
 	public getIcon(iconContribution: IconContribution): IconDefinition | undefined {
+		consoleObservableLogger.debug(`>>> Entering getIcon(iconContribution=${iconContribution})`);
+		consoleObservableLogger.debug(`<<< Exiting getIcon(iconContribution=${iconContribution})`);
 		return _resolveIconDefinition(iconContribution, this.iconThemeDocument);
 	}
 
 	public ensureLoaded(fileService: IExtensionResourceLoaderService, logService: ILogService): Promise<string | undefined> {
+		consoleObservableLogger.debug(`>>> Entering ensureLoaded(fileService=${fileService},logService=${logService})`);
+		consoleObservableLogger.debug(`<<< Exiting ensureLoaded(fileService=${fileService},logService=${logService})`);
 		return !this.isLoaded ? this.load(fileService, logService) : Promise.resolve(this.styleSheetContent);
 	}
 
 	public reload(fileService: IExtensionResourceLoaderService, logService: ILogService): Promise<string | undefined> {
+		consoleObservableLogger.debug(`>>> Entering reload(fileService=${fileService},logService=${logService})`);
+		consoleObservableLogger.debug(`>>> Entering load(fileService=${fileService},logService=${logService})`);
+		consoleObservableLogger.debug(`load(fileService=${fileService},logService=${logService}): this.isLoaded → ${this.isLoaded}`);
+		consoleObservableLogger.debug(`<<< Exiting reload(fileService=${fileService},logService=${logService})`);
 		return this.load(fileService, logService);
 	}
 
@@ -69,24 +81,39 @@ export class ProductIconThemeData implements IWorkbenchProductIconTheme {
 	}
 
 	static fromExtensionTheme(iconTheme: IThemeExtensionPoint, iconThemeLocation: URI, extensionData: ExtensionData): ProductIconThemeData {
+		consoleObservableLogger.debug(`>>> Entering fromExtensionTheme(iconTheme=${iconTheme},iconThemeLocation=${iconThemeLocation},extensionData=${extensionData})`);
 		const id = extensionData.extensionId + '-' + iconTheme.id;
+		consoleObservableLogger.debug(`fromExtensionTheme(iconTheme=${iconTheme},iconThemeLocation=${iconThemeLocation},extensionData=${extensionData}): id → ${id}`);
 		const label = iconTheme.label || Paths.basename(iconTheme.path);
+		consoleObservableLogger.debug(`fromExtensionTheme(iconTheme=${iconTheme},iconThemeLocation=${iconThemeLocation},extensionData=${extensionData}): label → ${label}`);
 		const settingsId = iconTheme.id;
 
 		const themeData = new ProductIconThemeData(id, label, settingsId);
+		consoleObservableLogger.debug(`fromExtensionTheme(iconTheme=${iconTheme},iconThemeLocation=${iconThemeLocation},extensionData=${extensionData}): themeData → ${themeData}`);
 
 		themeData.description = iconTheme.description;
+		consoleObservableLogger.debug(`fromExtensionTheme(iconTheme=${iconTheme},iconThemeLocation=${iconThemeLocation},extensionData=${extensionData}): themeData.description → ${themeData.description}`);
+		consoleObservableLogger.debug(`fromExtensionTheme(iconTheme=${iconTheme},iconThemeLocation=${iconThemeLocation},extensionData=${extensionData}): themeData.location → ${themeData.location}`);
+		consoleObservableLogger.debug(`fromExtensionTheme(iconTheme=${iconTheme},iconThemeLocation=${iconThemeLocation},extensionData=${extensionData}): themeData.extensionData → ${themeData.extensionData}`);
+		consoleObservableLogger.debug(`fromExtensionTheme(iconTheme=${iconTheme},iconThemeLocation=${iconThemeLocation},extensionData=${extensionData}): themeData.watch → ${themeData.watch}`);
+		consoleObservableLogger.debug(`fromExtensionTheme(iconTheme=${iconTheme},iconThemeLocation=${iconThemeLocation},extensionData=${extensionData}): themeData.isLoaded → ${themeData.isLoaded}`);
 		themeData.location = iconThemeLocation;
 		themeData.extensionData = extensionData;
 		themeData.watch = iconTheme._watch;
 		themeData.isLoaded = false;
+		consoleObservableLogger.debug(`<<< Exiting fromExtensionTheme(iconTheme=${iconTheme},iconThemeLocation=${iconThemeLocation},extensionData=${extensionData})`);
 		return themeData;
 	}
 
 	static createUnloadedTheme(id: string): ProductIconThemeData {
+		consoleObservableLogger.debug(`>>> Entering createUnloadedTheme(id=${id})`);
 		const themeData = new ProductIconThemeData(id, '', '__' + id);
+		consoleObservableLogger.debug(`createUnloadedTheme(id=${id}): themeData → ${themeData}`);
 		themeData.isLoaded = false;
 		themeData.extensionData = undefined;
+		consoleObservableLogger.debug(`createUnloadedTheme(id=${id}): themeData.isLoaded → ${themeData.isLoaded}`);
+		consoleObservableLogger.debug(`createUnloadedTheme(id=${id}): themeData.extensionData → ${themeData.extensionData}`);
+		consoleObservableLogger.debug(`createUnloadedTheme(id=${id}): themeData.watch → ${themeData.watch}`);
 		themeData.watch = false;
 		return themeData;
 	}
@@ -106,12 +133,17 @@ export class ProductIconThemeData implements IWorkbenchProductIconTheme {
 
 	static fromStorageData(storageService: IStorageService): ProductIconThemeData | undefined {
 		const input = storageService.get(ProductIconThemeData.STORAGE_KEY, StorageScope.PROFILE);
+		consoleObservableLogger.debug(`fromStorageData(storageService=${storageService}): input → ${input}`);
 		if (!input) {
+			consoleObservableLogger.debug(`>>> Entering fromStorageData(storageService=${storageService})`);
+			consoleObservableLogger.debug(`<<< Exiting fromStorageData(storageService=${storageService})`);
 			return undefined;
 		}
 		try {
 			const data = JSON.parse(input);
+			consoleObservableLogger.debug(`fromStorageData(storageService=${storageService}): data → ${data}`);
 			const theme = new ProductIconThemeData('', '', '');
+			consoleObservableLogger.debug(`fromStorageData(storageService=${storageService}): theme → ${theme}`);
 			for (const key in data) {
 				switch (key) {
 					case 'id':
@@ -134,11 +166,13 @@ export class ProductIconThemeData implements IWorkbenchProductIconTheme {
 			const { iconDefinitions, iconFontDefinitions } = data;
 			if (Array.isArray(iconDefinitions) && isObject(iconFontDefinitions)) {
 				const restoredIconDefinitions = new Map<string, IconDefinition>();
+				consoleObservableLogger.debug(`fromStorageData(storageService=${storageService}): restoredIconDefinitions → ${restoredIconDefinitions}`);
 				for (const entry of iconDefinitions) {
 					const { id, fontCharacter, fontId } = entry;
 					if (isString(id) && isString(fontCharacter)) {
 						if (isString(fontId)) {
 							const iconFontDefinition = IconFontDefinition.fromJSONObject(iconFontDefinitions[fontId]);
+							consoleObservableLogger.debug(`fromStorageData(storageService=${storageService}): iconFontDefinition → ${iconFontDefinition}`);
 							if (iconFontDefinition) {
 								restoredIconDefinitions.set(id, { fontCharacter, font: { id: fontId, definition: iconFontDefinition } });
 							}
@@ -148,6 +182,7 @@ export class ProductIconThemeData implements IWorkbenchProductIconTheme {
 					}
 				}
 				theme.iconThemeDocument = { iconDefinitions: restoredIconDefinitions };
+				consoleObservableLogger.debug(`fromStorageData(storageService=${storageService}): theme.iconThemeDocument → ${theme.iconThemeDocument}`);
 			}
 			return theme;
 		} catch (e) {
@@ -156,6 +191,7 @@ export class ProductIconThemeData implements IWorkbenchProductIconTheme {
 	}
 
 	toStorage(storageService: IStorageService) {
+		consoleObservableLogger.debug(`>>> Entering toStorage(storageService=${storageService})`);
 		const iconDefinitions = [];
 		const iconFontDefinitions: { [id: string]: IconFontDefinition } = {};
 		for (const entry of this.iconThemeDocument.iconDefinitions.entries()) {
@@ -177,6 +213,7 @@ export class ProductIconThemeData implements IWorkbenchProductIconTheme {
 			iconFontDefinitions
 		});
 		storageService.store(ProductIconThemeData.STORAGE_KEY, data, StorageScope.PROFILE, StorageTarget.MACHINE);
+		consoleObservableLogger.debug(`toStorage(storageService=${storageService}): data → ${data}`);
 	}
 }
 
@@ -186,8 +223,11 @@ interface ProductIconThemeDocument {
 
 function _loadProductIconThemeDocument(fileService: IExtensionResourceLoaderService, location: URI, warnings: string[]): Promise<ProductIconThemeDocument> {
 	return fileService.readExtensionResource(location).then((content) => {
+	consoleObservableLogger.debug(`>>> Entering _loadProductIconThemeDocument(fileService=${fileService},location=${location},warnings=${warnings})`);
 		const parseErrors: Json.ParseError[] = [];
+		consoleObservableLogger.debug(`<<< Exiting _loadProductIconThemeDocument(fileService=${fileService},location=${location},warnings=${warnings})`);
 		const contentValue = Json.parse(content, parseErrors);
+		consoleObservableLogger.debug(`_loadProductIconThemeDocument(fileService=${fileService},location=${location},warnings=${warnings}): contentValue → ${contentValue}`);
 		if (parseErrors.length > 0) {
 			return Promise.reject(new Error(nls.localize('error.cannotparseicontheme', "Problems parsing product icons file: {0}", parseErrors.map(e => getParseErrorMessage(e.error)).join(', '))));
 		} else if (Json.getNodeType(contentValue) !== 'object') {
@@ -197,6 +237,7 @@ function _loadProductIconThemeDocument(fileService: IExtensionResourceLoaderServ
 		}
 
 		const iconThemeDocumentLocationDirname = resources.dirname(location);
+		consoleObservableLogger.debug(`_loadProductIconThemeDocument(fileService=${fileService},location=${location},warnings=${warnings}): iconThemeDocumentLocationDirname → ${iconThemeDocumentLocationDirname}`);
 
 		const sanitizedFonts: Map<string, IconFontDefinition> = new Map();
 		for (const font of contentValue.fonts) {
@@ -204,6 +245,7 @@ function _loadProductIconThemeDocument(fileService: IExtensionResourceLoaderServ
 			if (isString(fontId) && fontId.match(fontIdRegex)) {
 
 				let fontWeight = undefined;
+				consoleObservableLogger.debug(`_loadProductIconThemeDocument(fileService=${fileService},location=${location},warnings=${warnings}): fontWeight → ${fontWeight}`);
 				if (isString(font.weight) && font.weight.match(fontWeightRegex)) {
 					fontWeight = font.weight;
 				} else {
@@ -211,6 +253,7 @@ function _loadProductIconThemeDocument(fileService: IExtensionResourceLoaderServ
 				}
 
 				let fontStyle = undefined;
+				consoleObservableLogger.debug(`_loadProductIconThemeDocument(fileService=${fileService},location=${location},warnings=${warnings}): fontStyle → ${fontStyle}`);
 				if (isString(font.style) && font.style.match(fontStyleRegex)) {
 					fontStyle = font.style;
 				} else {
@@ -222,6 +265,7 @@ function _loadProductIconThemeDocument(fileService: IExtensionResourceLoaderServ
 					for (const s of font.src) {
 						if (isString(s.path) && isString(s.format) && s.format.match(fontFormatRegex)) {
 							const iconFontLocation = resources.joinPath(iconThemeDocumentLocationDirname, s.path);
+							consoleObservableLogger.debug(`_loadProductIconThemeDocument(fileService=${fileService},location=${location},warnings=${warnings}): iconFontLocation → ${iconFontLocation}`);
 							sanitizedSrc.push({ location: iconFontLocation, format: s.format });
 						} else {
 							warnings.push(nls.localize('error.fontSrc', 'Invalid font source in font \'{0}\'. Ignoring source.', font.id));
@@ -240,6 +284,7 @@ function _loadProductIconThemeDocument(fileService: IExtensionResourceLoaderServ
 
 
 		const iconDefinitions = new Map<string, IconDefinition>();
+		consoleObservableLogger.debug(`_loadProductIconThemeDocument(fileService=${fileService},location=${location},warnings=${warnings}): iconDefinitions → ${iconDefinitions}`);
 
 		const primaryFontId = contentValue.fonts[0].id as string;
 
@@ -248,6 +293,7 @@ function _loadProductIconThemeDocument(fileService: IExtensionResourceLoaderServ
 			if (isString(definition.fontCharacter)) {
 				const fontId = definition.fontId ?? primaryFontId;
 				const fontDefinition = sanitizedFonts.get(fontId);
+				consoleObservableLogger.debug(`_loadProductIconThemeDocument(fileService=${fileService},location=${location},warnings=${warnings}): fontDefinition → ${fontDefinition}`);
 				if (fontDefinition) {
 
 					const font = { id: `pi-${fontId}`, definition: fontDefinition };
@@ -269,7 +315,9 @@ function _resolveIconDefinition(iconContribution: IconContribution, iconThemeDoc
 	const iconDefinitions = iconThemeDocument.iconDefinitions;
 	let definition: IconDefinition | undefined = iconDefinitions.get(iconContribution.id);
 	let defaults = iconContribution.defaults;
+	consoleObservableLogger.debug(`_resolveIconDefinition(iconContribution=${iconContribution},iconThemeDocument=${iconThemeDocument}): defaults → ${defaults}`);
 	while (!definition && ThemeIcon.isThemeIcon(defaults)) {
+		consoleObservableLogger.debug(`>>> Entering _resolveIconDefinition(iconContribution=${iconContribution},iconThemeDocument=${iconThemeDocument})`);
 		// look if an inherited icon has a definition
 		const ic = iconRegistry.getIcon(defaults.id);
 		if (ic) {

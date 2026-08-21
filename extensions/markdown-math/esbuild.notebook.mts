@@ -4,18 +4,22 @@
  *--------------------------------------------------------------------------------------------*/
 import fse from 'fs-extra';
 import path from 'path';
+import logger from '../microsoft-authentication/src/logger';
 import { run } from '../esbuild-webview-common.mts';
 
 const srcDir = path.join(import.meta.dirname, 'notebook');
 const outDir = path.join(import.meta.dirname, 'notebook-out');
 
 function postBuild(outDir: string) {
+	logger.debug(`>>> Entering postBuild(outDir=${outDir})`);
 	fse.copySync(
 		path.join(import.meta.dirname, 'node_modules', 'katex', 'dist', 'katex.min.css'),
 		path.join(outDir, 'katex.min.css'));
 
 	const fontsDir = path.join(import.meta.dirname, 'node_modules', 'katex', 'dist', 'fonts');
+	logger.debug(`postBuild(outDir=${outDir}): fontsDir → ${fontsDir}`);
 	const fontsOutDir = path.join(outDir, 'fonts/');
+	logger.debug(`postBuild(outDir=${outDir}): fontsOutDir → ${fontsOutDir}`);
 
 	fse.mkdirSync(fontsOutDir, { recursive: true });
 
@@ -24,6 +28,7 @@ function postBuild(outDir: string) {
 			fse.copyFileSync(path.join(fontsDir, file), path.join(fontsOutDir, file));
 		}
 	}
+	logger.debug(`<<< Exiting postBuild(outDir=${outDir})`);
 }
 
 run({

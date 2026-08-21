@@ -15,6 +15,7 @@ import * as performance from '../../../base/common/performance.js';
 
 import '../common/extHost.common.services.js';
 import './extHost.worker.services.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { FileAccess } from '../../../base/common/network.js';
 import { URI } from '../../../base/common/uri.js';
 
@@ -53,6 +54,7 @@ function shouldTransformUri(uri: string): boolean {
 const nativeFetch = fetch.bind(self);
 function patchFetching(asBrowserUri: (uri: URI) => Promise<URI>) {
 	self.fetch = async function (input, init) {
+		consoleObservableLogger.debug(`>>> Entering function(input=${input},init=${init})`);
 		if (input instanceof Request) {
 			// Request object - massage not supported
 			return nativeFetch(input, init);
@@ -60,6 +62,7 @@ function patchFetching(asBrowserUri: (uri: URI) => Promise<URI>) {
 		if (shouldTransformUri(String(input))) {
 			input = (await asBrowserUri(URI.parse(String(input)))).toString(true);
 		}
+		consoleObservableLogger.debug(`<<< Exiting function(input=${input},init=${init})`);
 		return nativeFetch(input, init);
 	};
 

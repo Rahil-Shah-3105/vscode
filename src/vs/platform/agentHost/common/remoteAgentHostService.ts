@@ -9,6 +9,7 @@ import { connectionTokenQueryName } from '../../../base/common/network.js';
 import { createDecorator } from '../../instantiation/common/instantiation.js';
 import type { IAgentConnection } from './agentService.js';
 import type { UnsupportedProtocolVersionErrorData } from './state/protocol/errors.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { AHP_UNSUPPORTED_PROTOCOL_VERSION, ProtocolError } from './state/sessionProtocol.js';
 import { readUnsupportedProtocolVersionErrorMeta, type IVscodeUpgradeResult } from './state/protocolUpgrade.js';
 import { TUNNEL_ADDRESS_PREFIX } from './tunnelAgentHost.js';
@@ -462,16 +463,22 @@ export class NullRemoteAgentHostService implements IRemoteAgentHostService {
 	getConnection(): IAgentConnection | undefined { return undefined; }
 	getConnectionByAuthority(): IAgentConnection | undefined { return undefined; }
 	async addRemoteAgentHost(): Promise<IRemoteAgentHostConnectionInfo> {
+		consoleObservableLogger.debug('>>> Entering addRemoteAgentHost()');
+		consoleObservableLogger.debug('<<< Exiting addRemoteAgentHost()');
 		throw new Error('Remote agent host connections are not supported in this environment.');
 	}
 	async removeRemoteAgentHost(_address: string): Promise<void> { }
 	reconnect(_address: string): void { }
 	notifyConnectionClosed(_address: string): void { }
 	async addManagedConnection(): Promise<IRemoteAgentHostConnectionInfo> {
+		consoleObservableLogger.debug('>>> Entering addManagedConnection()');
+		consoleObservableLogger.debug('<<< Exiting addManagedConnection()');
 		throw new Error('Remote agent host connections are not supported in this environment.');
 	}
 	getEntryByAddress(): IRemoteAgentHostEntry | undefined { return undefined; }
 	async triggerServerUpgrade(): Promise<IVscodeUpgradeResult> {
+		consoleObservableLogger.debug('>>> Entering triggerServerUpgrade()');
+		consoleObservableLogger.debug('<<< Exiting triggerServerUpgrade()');
 		throw new Error('Remote agent host connections are not supported in this environment.');
 	}
 }

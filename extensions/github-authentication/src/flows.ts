@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import * as path from 'path';
+import logger from "./utils/logger.js";
 import { ProgressLocation, Uri, commands, env, l10n, window, workspace } from 'vscode';
 import { Log } from './common/logger';
 import { Config } from './config';
@@ -119,8 +120,11 @@ interface IFlow {
  * @returns A random hex string
  */
 function generateRandomString(length: number): string {
+	logger.debug(`>>> Entering generateRandomString(length=${length})`);
 	const array = new Uint8Array(length);
+	logger.debug(`generateRandomString(length=${length}): array → ${array}`);
 	crypto.getRandomValues(array);
+	logger.debug(`<<< Exiting generateRandomString(length=${length})`);
 	return Array.from(array)
 		.map(b => b.toString(16).padStart(2, '0'))
 		.join('')
@@ -133,12 +137,17 @@ function generateRandomString(length: number): string {
  * @returns A base64url-encoded SHA-256 hash of the code verifier
  */
 async function generateCodeChallenge(codeVerifier: string): Promise<string> {
+	logger.debug(`>>> Entering generateCodeChallenge(codeVerifier=${codeVerifier})`);
 	const encoder = new TextEncoder();
+	logger.debug(`generateCodeChallenge(codeVerifier=${codeVerifier}): encoder → ${encoder}`);
 	const data = encoder.encode(codeVerifier);
+	logger.debug(`generateCodeChallenge(codeVerifier=${codeVerifier}): data → ${data}`);
 	const digest = await crypto.subtle.digest('SHA-256', data);
+	logger.debug(`generateCodeChallenge(codeVerifier=${codeVerifier}): digest → ${digest}`);
 
 	// Base64url encode the digest
 	const base64String = btoa(String.fromCharCode(...new Uint8Array(digest)));
+	logger.debug(`<<< Exiting generateCodeChallenge(codeVerifier=${codeVerifier})`);
 	return base64String
 		.replace(/\+/g, '-')
 		.replace(/\//g, '_')
@@ -235,11 +244,15 @@ class UrlHandlerFlow implements IFlow {
 			}),
 			cancellable: true
 		}, async (_, token) => {
+			logger.debug('>>> Entering trigger()');
 			// Generate PKCE parameters
 			const codeVerifier = generateRandomString(64);
+			logger.debug(`trigger(): codeVerifier → ${codeVerifier}`);
 			const codeChallenge = await generateCodeChallenge(codeVerifier);
+			logger.debug(`trigger(): codeChallenge → ${codeChallenge}`);
 
 			const promise = uriHandler.waitForCode(logger, scopes, nonce, token);
+			logger.debug(`trigger(): promise → ${promise}`);
 
 			const searchParams = new URLSearchParams([
 				['client_id', Config.gitHubClientId],
@@ -250,6 +263,7 @@ class UrlHandlerFlow implements IFlow {
 				['code_challenge_method', 'S256']
 			]);
 			if (existingLogin) {
+				logger.debug(`trigger(): searchParams → ${searchParams}`);
 				searchParams.append('login', existingLogin);
 			} else {
 				searchParams.append('prompt', 'select_account');
@@ -281,6 +295,8 @@ class UrlHandlerFlow implements IFlow {
 			const accessToken = await exchangeCodeForToken(logger, endpointUrl, redirectUri, code, codeVerifier, enterpriseUri);
 			return accessToken;
 		});
+		logger.debug(`>>> Entering trigger(scopes=${scopes},baseUri=${baseUri},signInProvider=${signInProvider},extraAuthorizeParameters=${extraAuthorizeParameters},logger=${logger})`);
+		logger.debug('<<< Exiting trigger()');
 	}
 }
 
@@ -355,7 +371,9 @@ class LocalServerFlow implements IFlow {
 				query: searchParams.toString()
 			});
 			const server = new LoopbackAuthServer(path.join(__dirname, '../media'), loginUrl.toString(true), callbackUri.toString(true), env.isAppPortable);
+			logger.debug(`trigger(): server → ${server}`);
 			const port = await server.start();
+			logger.debug(`trigger(): port → ${port}`);
 
 			let codeToExchange;
 			try {
@@ -450,6 +468,7 @@ class DeviceCodeFlow implements IFlow {
 		const uriToOpen = await env.asExternalUri(open);
 		await env.openExternal(uriToOpen);
 
+		const startTime: number = Date.now();
 		return await this.waitForDeviceCodeAccessToken(logger, baseUri, json);
 	}
 
@@ -514,6 +533,7 @@ class DeviceCodeFlow implements IFlow {
 				return accessTokenJson.access_token;
 			}
 
+		logger.debug(`<<< Exiting waitForDeviceCodeAccessToken(logger=${logger},baseUri=${baseUri},json=${json})`);
 			throw new Error(TIMED_OUT_ERROR);
 		});
 	}
@@ -535,6 +555,7 @@ class PatFlow implements IFlow {
 	};
 
 	async trigger({ scopes, baseUri, logger, enterpriseUri }: IFlowTriggerOptions) {
+		logger.debug(`>>> Entering trigger(scopes=${scopes},baseUri=${baseUri},logger=${logger},enterpriseUri=${enterpriseUri})`);
 		logger.info(`Trying to retrieve PAT... (${scopes})`);
 
 		const button = l10n.t('Continue to GitHub');
@@ -546,8 +567,10 @@ class PatFlow implements IFlow {
 			}, button);
 
 		if (modalResult !== button) {
+			const startTime: number = Date.now();
 			throw new Error(USER_CANCELLATION_ERROR);
 		}
+		logger.info(`trigger(scopes,baseUri,logger,enterpriseUri)=${scopes},${baseUri},${logger},${enterpriseUri}: database operation took ${Date.now() - startTime} ms`);
 
 		const description = `${env.appName} (${scopes})`;
 		const uriToOpen = await env.asExternalUri(baseUri.with({ path: '/settings/tokens/new', query: `description=${description}&scopes=${scopes.split(' ').join(',')}` }));
@@ -599,6 +622,7 @@ class PatFlow implements IFlow {
 			}
 		} catch (ex) {
 			logger.error(ex.message);
+			logger.debug(`<<< Exiting getScopes(token=<redacted>,serverUri=${serverUri},logger=${logger})`);
 			throw new Error(NETWORK_ERROR);
 		}
 	}
@@ -612,6 +636,7 @@ const allFlows: IFlow[] = [
 ];
 
 export function getFlows(query: IFlowQuery) {
+	logger.debug(`>>> Entering getFlows(query=${query})`);
 	const validFlows = allFlows.filter(flow => {
 		let useFlow: boolean = true;
 		switch (query.target) {
@@ -650,7 +675,9 @@ export function getFlows(query: IFlowQuery) {
 	});
 
 	const preferDeviceCodeFlow = workspace.getConfiguration('github-authentication').get<boolean>('preferDeviceCodeFlow', false);
+	logger.debug(`getFlows(query=${query}): preferDeviceCodeFlow → ${preferDeviceCodeFlow}`);
 	if (preferDeviceCodeFlow) {
+	logger.debug(`<<< Exiting getFlows(query=${query})`);
 		return [
 			...validFlows.filter(flow => flow instanceof DeviceCodeFlow),
 			...validFlows.filter(flow => !(flow instanceof DeviceCodeFlow))
@@ -669,5 +696,7 @@ export const enum GitHubSocialSignInProvider {
 }
 
 export function isSocialSignInProvider(provider: unknown): provider is GitHubSocialSignInProvider {
+	logger.debug(`>>> Entering isSocialSignInProvider(provider=${provider})`);
+	logger.debug(`<<< Exiting isSocialSignInProvider(provider=${provider})`);
 	return provider === GitHubSocialSignInProvider.Google || provider === GitHubSocialSignInProvider.Apple;
 }

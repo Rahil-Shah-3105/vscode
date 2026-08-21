@@ -20,6 +20,7 @@ import { ILanguageFeaturesService } from '../../../common/services/languageFeatu
 import { EditorOption } from '../../../common/config/editorOptions.js';
 import { localize } from '../../../../nls.js';
 import * as platform from '../../../../base/common/platform.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { asCommandLink } from './inlayHints.js';
 import { isNonEmptyArray } from '../../../../base/common/arrays.js';
 import { IKeybindingService } from '../../../../platform/keybinding/common/keybinding.js';
@@ -36,6 +37,7 @@ class InlayHintsHoverAnchor extends HoverForeignElementAnchor {
 		initialMousePosY: number | undefined
 	) {
 		super(10, owner, part.item.anchor.range, initialMousePosX, initialMousePosY, true);
+		consoleObservableLogger.debug(`>>> Entering constructor(part=${part},owner=${owner},initialMousePosX=${initialMousePosX},initialMousePosY=${initialMousePosY})`);
 	}
 }
 
@@ -54,11 +56,15 @@ export class InlayHintsHover extends MarkdownHoverParticipant implements IEditor
 		@ICommandService commandService: ICommandService,
 	) {
 		super(editor, markdownRendererService, configurationService, languageFeaturesService, keybindingService, hoverService, commandService);
+		consoleObservableLogger.debug(`>>> Entering constructor(editor=${editor},markdownRendererService=${markdownRendererService},keybindingService=${keybindingService},hoverService=${hoverService},configurationService=${configurationService},_resolverService=${_resolverService},languageFeaturesService=${languageFeaturesService},commandService=${commandService})`);
 	}
 
 	suggestHoverAnchor(mouseEvent: IEditorMouseEvent): HoverAnchor | null {
 		const controller = InlayHintsController.get(this._editor);
+		consoleObservableLogger.debug(`suggestHoverAnchor(mouseEvent=${mouseEvent}): controller → ${controller}`);
 		if (!controller) {
+			consoleObservableLogger.debug(`>>> Entering suggestHoverAnchor(mouseEvent=${mouseEvent})`);
+			consoleObservableLogger.debug(`<<< Exiting suggestHoverAnchor(mouseEvent=${mouseEvent})`);
 			return null;
 		}
 		if (mouseEvent.target.type !== MouseTargetType.CONTENT_TEXT) {
@@ -72,6 +78,8 @@ export class InlayHintsHover extends MarkdownHoverParticipant implements IEditor
 	}
 
 	override computeSync(): MarkdownHover[] {
+		consoleObservableLogger.debug('>>> Entering computeSync()');
+		consoleObservableLogger.debug('<<< Exiting computeSync()');
 		return [];
 	}
 
@@ -143,6 +151,7 @@ export class InlayHintsHover extends MarkdownHoverParticipant implements IEditor
 			// (3) Inlay Label Part Location tooltip
 			const iterable = this._resolveInlayHintLabelPartHover(part, token);
 			for await (const item of iterable) {
+				consoleObservableLogger.debug(`>>> Entering await(iterable=${iterable})`);
 				executor.emitOne(item);
 			}
 		});

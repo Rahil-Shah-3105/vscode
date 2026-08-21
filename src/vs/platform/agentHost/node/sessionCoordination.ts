@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -22,13 +23,17 @@ export interface ISessionCoordinationTransition {
 
 export function transitionSessionCoordination(status: SessionStatus, orchestration: ISessionOrchestration): ISessionCoordinationTransition {
 	if (!orchestration.notifyOnIdle) {
+		consoleObservableLogger.debug(`>>> Entering transitionSessionCoordination(status=${status},orchestration=${orchestration})`);
+		consoleObservableLogger.debug(`<<< Exiting transitionSessionCoordination(status=${status},orchestration=${orchestration})`);
 		return { notify: false };
 	}
 
 	const inputNeeded = (status & SessionStatus.InputNeeded) === SessionStatus.InputNeeded;
+	consoleObservableLogger.debug(`transitionSessionCoordination(status=${status},orchestration=${orchestration}): inputNeeded → ${inputNeeded}`);
 	const inProgress = !inputNeeded && (status & SessionStatus.InProgress) === SessionStatus.InProgress
 		&& (status & SessionStatus.Error) !== SessionStatus.Error;
 	if (inProgress) {
+		consoleObservableLogger.debug(`transitionSessionCoordination(status=${status},orchestration=${orchestration}): inProgress → ${inProgress}`);
 		if (orchestration.creatorNotificationState !== 'waitingForCompletion'
 			&& !(orchestration.notifyOnIdle === 'once' && orchestration.creatorNotificationState === 'notified')) {
 			return { orchestration: { ...orchestration, creatorNotificationState: 'waitingForCompletion' }, notify: false };
@@ -73,20 +78,28 @@ export class SessionCoordinationService extends Disposable {
 	}
 
 	async setOrchestration(session: string, orchestration: ISessionOrchestration): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering setOrchestration(session=${session},orchestration=${orchestration})`);
 		await persistSessionMetadataValues(this._sessionDataService, session, {
 			[AH_META_ORCHESTRATION_DB_KEY]: JSON.stringify(orchestration),
 		});
 		this._stateManager.setSessionMeta(session, withSessionOrchestration(this._stateManager.getSessionSummary(session)?._meta, orchestration));
+		consoleObservableLogger.debug(`<<< Exiting setOrchestration(session=${session},orchestration=${orchestration})`);
 	}
 
 	async handleStatusChange(session: string, status: SessionStatus): Promise<void> {
 		const summary = this._stateManager.getSessionSummary(session);
+		consoleObservableLogger.debug(`handleStatusChange(session=${session},status=${status}): summary → ${summary}`);
 		const orchestration = readSessionOrchestration(summary?._meta);
+		consoleObservableLogger.debug(`handleStatusChange(session=${session},status=${status}): orchestration → ${orchestration}`);
 		if (!summary || !orchestration?.notifyOnIdle) {
+			consoleObservableLogger.debug(`>>> Entering handleStatusChange(session=${session},status=${status})`);
+			consoleObservableLogger.error(`Exception in handleStatusChange(session=${session},status=${status}): ${(error as Error).message}`, error);
+			consoleObservableLogger.debug(`<<< Exiting handleStatusChange(session=${session},status=${status})`);
 			return;
 		}
 
 		const transition = transitionSessionCoordination(status, orchestration);
+		consoleObservableLogger.debug(`handleStatusChange(session=${session},status=${status}): transition → ${transition}`);
 		if (!transition.notify) {
 			if (transition.orchestration) {
 				await this.setOrchestration(session, transition.orchestration);
@@ -95,7 +108,9 @@ export class SessionCoordinationService extends Disposable {
 		}
 
 		const creator = URI.parse(orchestration.creatorSession);
+		consoleObservableLogger.debug(`handleStatusChange(session=${session},status=${status}): creator → ${creator}`);
 		const creatorMetadata = await this._delegate.getSessionMetadata(creator);
+		consoleObservableLogger.debug(`handleStatusChange(session=${session},status=${status}): creatorMetadata → ${creatorMetadata}`);
 		if (!creatorMetadata || (creatorMetadata.status !== undefined && (creatorMetadata.status & SessionStatus.IsArchived) === SessionStatus.IsArchived)) {
 			return;
 		}
@@ -108,6 +123,7 @@ export class SessionCoordinationService extends Disposable {
 			}
 		}
 		const creatorSummary = this._stateManager.getSessionSummary(creator.toString());
+		consoleObservableLogger.debug(`handleStatusChange(session=${session},status=${status}): creatorSummary → ${creatorSummary}`);
 		if (!creatorSummary || (creatorSummary.status & SessionStatus.IsArchived) === SessionStatus.IsArchived) {
 			return;
 		}
@@ -116,6 +132,8 @@ export class SessionCoordinationService extends Disposable {
 			? 'needs input'
 			: (status & SessionStatus.Error) === SessionStatus.Error ? 'encountered an error' : 'became idle';
 		const childName = orchestration.label ? `${orchestration.label} (${session})` : session;
+		consoleObservableLogger.debug(`handleStatusChange(session=${session},status=${status}): outcome → ${outcome}`);
+		consoleObservableLogger.debug(`handleStatusChange(session=${session},status=${status}): childName → ${childName}`);
 		this._startPrompt(creator, `Child session ${childName} ${outcome}. Use get_session_context with session "${session}" to inspect its result.`);
 		if (transition.orchestration) {
 			await this.setOrchestration(session, transition.orchestration);
@@ -124,9 +142,14 @@ export class SessionCoordinationService extends Disposable {
 
 	private _queueStatusChange(session: string, status: SessionStatus): void {
 		const previous = this._queues.get(session) ?? Promise.resolve();
+		consoleObservableLogger.debug(`_queueStatusChange(session=${session},status=${status}): previous → ${previous}`);
 		const next = previous.catch(() => undefined).then(() => this.handleStatusChange(session, status));
+		consoleObservableLogger.debug(`_queueStatusChange(session=${session},status=${status}): next → ${next}`);
 		this._queues.set(session, next);
 		void next.catch(error => {
+			consoleObservableLogger.debug(`>>> Entering _queueStatusChange(session=${session},status=${status})`);
+			consoleObservableLogger.error(`Exception in _queueStatusChange(session=${session},status=${status}): (no error binding)`);
+			consoleObservableLogger.debug(`<<< Exiting _queueStatusChange(session=${session},status=${status})`);
 			this._logService.error(`[SessionCoordinationService] Failed to coordinate child session ${session}: ${toErrorMessage(error)}`);
 		}).finally(() => {
 			if (this._queues.get(session) === next) {
@@ -137,14 +160,17 @@ export class SessionCoordinationService extends Disposable {
 
 	private _startPrompt(creator: URI, prompt: string): void {
 		const chat = buildDefaultChatUri(creator);
+		consoleObservableLogger.debug(`_startPrompt(creator=${creator},prompt=${prompt}): chat → ${chat}`);
 		const message: Message = { text: prompt, origin: { kind: MessageKind.SystemNotification } };
 		if (this._stateManager.getActiveTurnId(chat)) {
+			consoleObservableLogger.debug(`>>> Entering _startPrompt(creator=${creator},prompt=${prompt})`);
 			this._stateManager.dispatchServerAction(chat, {
 				type: ActionType.ChatPendingMessageSet,
 				kind: PendingMessageKind.Queued,
 				id: generateUuid(),
 				message,
 			});
+			consoleObservableLogger.debug(`<<< Exiting _startPrompt(creator=${creator},prompt=${prompt})`);
 			return;
 		}
 		const action: ChatTurnStartedAction = {

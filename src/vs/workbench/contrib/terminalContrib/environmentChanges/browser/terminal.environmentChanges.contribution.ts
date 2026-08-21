@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -51,19 +52,25 @@ registerActiveInstanceAction({
 
 function describeEnvironmentChanges(collection: IMergedEnvironmentVariableCollection, scope: EnvironmentVariableScope | undefined): string {
 	let content = `# ${localize('envChanges', 'Terminal Environment Changes')}`;
+	consoleObservableLogger.debug(`describeEnvironmentChanges(collection=${collection},scope=${scope}): content → ${content}`);
 	const globalDescriptions = collection.getDescriptionMap(undefined);
+	consoleObservableLogger.debug(`describeEnvironmentChanges(collection=${collection},scope=${scope}): globalDescriptions → ${globalDescriptions}`);
 	const workspaceDescriptions = collection.getDescriptionMap(scope);
 	for (const [ext, coll] of collection.collections) {
+		consoleObservableLogger.debug(`>>> Entering describeEnvironmentChanges(collection=${collection},scope=${scope})`);
 		content += `\n\n## ${localize('extension', 'Extension: {0}', ext)}`;
 		content += '\n';
 		const globalDescription = globalDescriptions.get(ext);
+		consoleObservableLogger.debug(`describeEnvironmentChanges(collection=${collection},scope=${scope}): globalDescription → ${globalDescription}`);
 		if (globalDescription) {
 			content += `\n${globalDescription}\n`;
 		}
 		const workspaceDescription = workspaceDescriptions.get(ext);
+		consoleObservableLogger.debug(`describeEnvironmentChanges(collection=${collection},scope=${scope}): workspaceDescription → ${workspaceDescription}`);
 		if (workspaceDescription) {
 			// Only show '(workspace)' suffix if there is already a description for the extension.
 			const workspaceSuffix = globalDescription ? ` (${localize('ScopedEnvironmentContributionInfo', 'workspace')})` : '';
+			consoleObservableLogger.debug(`describeEnvironmentChanges(collection=${collection},scope=${scope}): workspaceSuffix → ${workspaceSuffix}`);
 			content += `\n${workspaceDescription}${workspaceSuffix}\n`;
 		}
 
@@ -96,6 +103,7 @@ function mutatorTypeLabel(type: EnvironmentVariableMutatorType, value: string, v
 		case EnvironmentVariableMutatorType.Prepend: return `${variable}=${value}\${env:${variable}}`;
 		case EnvironmentVariableMutatorType.Append: return `${variable}=\${env:${variable}}${value}`;
 		default: return `${variable}=${value}`;
+		consoleObservableLogger.debug(`<<< Exiting mutatorTypeLabel(type=${type},value=${value},variable=${variable})`);
 	}
 }
 
@@ -112,6 +120,8 @@ class EnvironmentCollectionProvider implements ITextModelContentProvider {
 	async provideTextContent(resource: URI): Promise<ITextModel | null> {
 		const existing = this._modelService.getModel(resource);
 		if (existing && !existing.isDisposed()) {
+			consoleObservableLogger.debug(`>>> Entering provideTextContent(resource=${resource})`);
+			consoleObservableLogger.debug(`<<< Exiting provideTextContent(resource=${resource})`);
 			return existing;
 		}
 

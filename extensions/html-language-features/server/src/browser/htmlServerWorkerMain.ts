@@ -4,10 +4,12 @@
  *--------------------------------------------------------------------------------------------*/
 
 import * as l10n from '@vscode/l10n';
+import logger from "../utils/logger.js";
 
 let initialized = false;
 const pendingMessages: any[] = [];
 const messageHandler = async (e: any) => {
+	logger.debug(`>>> Entering messageHandler(e=${e})`);
 	if (!initialized) {
 		const l10nLog: string[] = [];
 		initialized = true;
@@ -26,10 +28,12 @@ const messageHandler = async (e: any) => {
 		if (self.onmessage !== messageHandler) {
 			pendingMessages.forEach(msg => self.onmessage?.(msg));
 			pendingMessages.length = 0;
+			logger.debug(`messageHandler(e=${e}): pendingMessages.length → ${pendingMessages.length}`);
 		}
 		l10nLog.forEach(console.log);
 	} else {
 		pendingMessages.push(e);
+		logger.debug(`<<< Exiting messageHandler(e=${e})`);
 	}
 };
 self.onmessage = messageHandler;

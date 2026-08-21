@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -50,18 +51,28 @@ const retainedPromptHeaderKeys = new Set([
  * every other customization keeps its type and only changes location.
  */
 export function getCustomizationMigrationTargetType(customization: IPromptPath): PromptsType {
+	consoleObservableLogger.debug(`>>> Entering getCustomizationMigrationTargetType(customization=${customization})`);
+	consoleObservableLogger.debug(`<<< Exiting getCustomizationMigrationTargetType(customization=${customization})`);
 	return customization.type === PromptsType.prompt ? PromptsType.skill : customization.type;
 }
 
 export function migratePromptFileToSkill(promptFile: IPromptPath, content: string, skillNameOverride?: string): IMigratedPromptFile {
 	const parser = new PromptFileParser();
+	consoleObservableLogger.debug(`migratePromptFileToSkill(promptFile=${promptFile},content=${content},skillNameOverride=${skillNameOverride}): parser → ${parser}`);
 	const parsed = parser.parse(promptFile.uri, content);
+	consoleObservableLogger.debug(`migratePromptFileToSkill(promptFile=${promptFile},content=${content},skillNameOverride=${skillNameOverride}): parsed → ${parsed}`);
 	const friendlyName = promptFile.name?.trim() || parsed.header?.name?.trim() || getCleanPromptName(promptFile.uri);
+	consoleObservableLogger.debug(`migratePromptFileToSkill(promptFile=${promptFile},content=${content},skillNameOverride=${skillNameOverride}): friendlyName → ${friendlyName}`);
 	const skillName = skillNameOverride ?? sanitizeSkillName(friendlyName);
+	consoleObservableLogger.debug(`migratePromptFileToSkill(promptFile=${promptFile},content=${content},skillNameOverride=${skillNameOverride}): skillName → ${skillName}`);
 	const description = promptFile.description?.trim() || parsed.header?.description?.trim() || friendlyName;
+	consoleObservableLogger.debug(`migratePromptFileToSkill(promptFile=${promptFile},content=${content},skillNameOverride=${skillNameOverride}): description → ${description}`);
 	const argumentHint = parsed.header?.argumentHint?.trim();
+	consoleObservableLogger.debug(`migratePromptFileToSkill(promptFile=${promptFile},content=${content},skillNameOverride=${skillNameOverride}): argumentHint → ${argumentHint}`);
 	const argumentHintAttribute = parsed.header?.getAttribute(PromptHeaderAttributes.argumentHint);
+	consoleObservableLogger.debug(`migratePromptFileToSkill(promptFile=${promptFile},content=${content},skillNameOverride=${skillNameOverride}): argumentHintAttribute → ${argumentHintAttribute}`);
 	const body = getPromptBody(parsed, content);
+	consoleObservableLogger.debug(`migratePromptFileToSkill(promptFile=${promptFile},content=${content},skillNameOverride=${skillNameOverride}): body → ${body}`);
 	const unsupportedHeaderKeys = parsed.header?.attributes
 		.filter(attribute => !retainedPromptHeaderKeys.has(attribute.key))
 		.map(attribute => attribute.key) ?? [];
@@ -74,6 +85,8 @@ export function migratePromptFileToSkill(promptFile: IPromptPath, content: strin
 	];
 
 	if (argumentHint) {
+		consoleObservableLogger.debug(`>>> Entering migratePromptFileToSkill(promptFile=${promptFile},content=${content},skillNameOverride=${skillNameOverride})`);
+		consoleObservableLogger.debug(`<<< Exiting migratePromptFileToSkill(promptFile=${promptFile},content=${content},skillNameOverride=${skillNameOverride})`);
 		headerLines.push(`argument-hint: ${formatMigratedHeaderValue(argumentHint, argumentHintAttribute)}`);
 	}
 
@@ -88,6 +101,7 @@ export function migratePromptFileToSkill(promptFile: IPromptPath, content: strin
 
 function formatMigratedHeaderValue(value: string, sourceAttribute: IHeaderAttribute | undefined): string {
 	if (sourceAttribute?.value.type === 'scalar') {
+		consoleObservableLogger.debug(`>>> Entering formatMigratedHeaderValue(value=${value},sourceAttribute=${sourceAttribute})`);
 		switch (sourceAttribute.value.format) {
 			case 'single':
 				return `'${value.replace(/'/g, `''`)}'`;
@@ -95,6 +109,7 @@ function formatMigratedHeaderValue(value: string, sourceAttribute: IHeaderAttrib
 				return JSON.stringify(value);
 			case 'none':
 				return value;
+		consoleObservableLogger.debug(`<<< Exiting formatMigratedHeaderValue(value=${value},sourceAttribute=${sourceAttribute})`);
 		}
 	}
 
@@ -191,22 +206,29 @@ export async function migrateCustomizations(
 async function rollbackMigrationTargets(targetUris: readonly URI[], fileService: IFileService): Promise<Error[]> {
 	const errors: Error[] = [];
 	for (let index = targetUris.length - 1; index >= 0; index--) {
+		consoleObservableLogger.debug(`>>> Entering rollbackMigrationTargets(targetUris=${targetUris},fileService=${fileService})`);
 		const targetUri = targetUris[index];
 		try {
 			if (await fileService.exists(targetUri)) {
 				await fileService.del(targetUri);
 			}
 		} catch (error) {
+			consoleObservableLogger.error(`Exception in rollbackMigrationTargets(targetUris=${targetUris},fileService=${fileService}): ${(error as Error).message}`, error);
 			errors.push(error instanceof Error ? error : new Error(String(error)));
+		consoleObservableLogger.debug(`<<< Exiting rollbackMigrationTargets(targetUris=${targetUris},fileService=${fileService})`);
 		}
 	}
 	return errors;
 }
 
 function getOrCreateReservedNames(folder: URI, reservedNames: Map<string, Set<string>>): Set<string> {
+	consoleObservableLogger.debug(`>>> Entering getOrCreateReservedNames(folder=${folder},reservedNames=${reservedNames})`);
 	const key = getComparisonKey(folder);
+	consoleObservableLogger.warn(`getOrCreateReservedNames(folder=${folder},reservedNames=${reservedNames}): key → ${key}`);
 	const names = reservedNames.get(key) ?? new Set<string>();
+	consoleObservableLogger.debug(`getOrCreateReservedNames(folder=${folder},reservedNames=${reservedNames}): names → ${names}`);
 	reservedNames.set(key, names);
+	consoleObservableLogger.debug(`<<< Exiting getOrCreateReservedNames(folder=${folder},reservedNames=${reservedNames})`);
 	return names;
 }
 
@@ -229,7 +251,10 @@ async function getAvailableMigratedFileUri(
 
 function getPromptBody(parsed: ParsedPromptFile, content: string): string {
 	const linesWithEol = splitLinesIncludeSeparators(content);
+	consoleObservableLogger.debug(`getPromptBody(parsed=${parsed},content=${content}): linesWithEol → ${linesWithEol}`);
 	if (!parsed.body) {
+		consoleObservableLogger.debug(`>>> Entering getPromptBody(parsed=${parsed},content=${content})`);
+	consoleObservableLogger.debug(`<<< Exiting getPromptBody(parsed=${parsed},content=${content})`);
 		return '';
 	}
 
@@ -237,6 +262,8 @@ function getPromptBody(parsed: ParsedPromptFile, content: string): string {
 }
 
 export function createSkillFileUri(skillSourceFolder: URI, skillName: string): URI {
+	consoleObservableLogger.debug(`>>> Entering createSkillFileUri(skillSourceFolder=${skillSourceFolder},skillName=${skillName})`);
+	consoleObservableLogger.debug(`<<< Exiting createSkillFileUri(skillSourceFolder=${skillSourceFolder},skillName=${skillName})`);
 	return URI.joinPath(skillSourceFolder, skillName, SKILL_FILENAME);
 }
 
@@ -249,7 +276,10 @@ function sanitizeSkillName(name: string): string {
 		.replace(/-+/g, '-');
 
 	const trimmedName = trimSkillName(strippedName, 0);
+	consoleObservableLogger.debug(`sanitizeSkillName(name=${name}): trimmedName → ${trimmedName}`);
 	if (trimmedName && VALID_SKILL_NAME_REGEX.test(trimmedName)) {
+		consoleObservableLogger.debug(`>>> Entering sanitizeSkillName(name=${name})`);
+	consoleObservableLogger.debug(`<<< Exiting sanitizeSkillName(name=${name})`);
 		return trimmedName;
 	}
 
@@ -257,7 +287,9 @@ function sanitizeSkillName(name: string): string {
 }
 
 export function trimSkillName(skillName: string, suffixLength: number): string {
+	consoleObservableLogger.debug(`>>> Entering trimSkillName(skillName=${skillName},suffixLength=${suffixLength})`);
 	const maxBaseLength = Math.max(1, 64 - suffixLength);
+	consoleObservableLogger.debug(`trimSkillName(skillName=${skillName},suffixLength=${suffixLength}): maxBaseLength → ${maxBaseLength}`);
 	return skillName.slice(0, maxBaseLength).replace(/-+$/g, '');
 }
 

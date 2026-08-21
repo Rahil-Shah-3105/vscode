@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -19,7 +20,9 @@ class ExtHostEditSessionIdentityCreateParticipant implements IEditSessionIdentit
 	private readonly timeout = 20000;
 
 	constructor(extHostContext: IExtHostContext) {
+		consoleObservableLogger.debug(`>>> Entering constructor(extHostContext=${extHostContext})`);
 		this._proxy = extHostContext.getProxy(ExtHostContext.ExtHostWorkspace);
+		consoleObservableLogger.debug(`<<< Exiting constructor(extHostContext=${extHostContext})`);
 	}
 
 	async participate(workspaceFolder: WorkspaceFolder, token: CancellationToken): Promise<void> {
@@ -50,6 +53,8 @@ export class EditSessionIdentityCreateParticipant {
 	}
 
 	dispose(): void {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		this._saveParticipantDisposable.dispose();
+		consoleObservableLogger.debug('<<< Exiting dispose()');
 	}
 }

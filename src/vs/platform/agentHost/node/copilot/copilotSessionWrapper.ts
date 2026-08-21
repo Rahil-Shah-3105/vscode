@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import type { CopilotSession, SessionEvent, SessionEventPayload, SessionEventType } from '@github/copilot-sdk';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { DeferredPromise } from '../../../../base/common/async.js';
 import { Emitter, Event } from '../../../../base/common/event.js';
 import { Disposable, toDisposable } from '../../../../base/common/lifecycle.js';
@@ -23,6 +24,7 @@ export class CopilotSessionWrapper extends Disposable {
 
 	constructor(readonly session: CopilotSession) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(CopilotSession=${CopilotSession})`);
 		const unsubscribeAll = session.on(event => {
 			if (event.type === 'session.shutdown') {
 				void this._shutdown.complete();
@@ -34,7 +36,9 @@ export class CopilotSessionWrapper extends Disposable {
 		this._register(toDisposable(unsubscribeAll));
 		this._register(toDisposable(() => {
 			void this.disconnect().catch(() => { /* best-effort */ });
+			consoleObservableLogger.debug(`<<< Exiting constructor(CopilotSession=${CopilotSession})`);
 		}));
+		consoleObservableLogger.error(`Exception in constructor(CopilotSession=${CopilotSession}): (no error binding)`);
 	}
 
 	get sessionId(): string { return this.session.sessionId; }
@@ -42,6 +46,9 @@ export class CopilotSessionWrapper extends Disposable {
 	/** Disconnects once the request completes or the SDK reports session shutdown. */
 	disconnect(): Promise<void> {
 		if (this._shutdown.isSettled) {
+			consoleObservableLogger.debug('>>> Entering disconnect()');
+			consoleObservableLogger.error('Exception in disconnect()');
+			consoleObservableLogger.debug('<<< Exiting disconnect()');
 			return this._shutdown.p;
 		}
 		this._disconnectPromise ??= this.session.disconnect().catch(error => {
@@ -308,12 +315,16 @@ export class CopilotSessionWrapper extends Disposable {
 	}
 
 	private _sdkEvent<K extends SessionEventType>(eventType: K): Event<SessionEventPayload<K>> {
+		consoleObservableLogger.debug(`>>> Entering _sdkEvent(eventType=${eventType})`);
 		const emitter = this._register(new Emitter<SessionEventPayload<K>>({
 			onDidAddFirstListener: () => this._handledEventTypes.add(eventType),
 			onDidRemoveLastListener: () => this._handledEventTypes.delete(eventType),
 		}));
 		const unsubscribe = this.session.on(eventType, (data: SessionEventPayload<K>) => emitter.fire(data));
+		consoleObservableLogger.debug(`_sdkEvent(eventType=${eventType}): emitter → ${emitter}`);
+		consoleObservableLogger.debug(`_sdkEvent(eventType=${eventType}): unsubscribe → ${unsubscribe}`);
 		this._register(toDisposable(unsubscribe));
+		consoleObservableLogger.debug(`<<< Exiting _sdkEvent(eventType=${eventType})`);
 		return emitter.event;
 	}
 }

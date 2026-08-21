@@ -18,6 +18,7 @@ import {
 import { RenderingContext, RestrictedRenderingContext } from '../../view/renderingContext.js';
 import { ViewContext } from '../../../common/viewModel/viewContext.js';
 import * as viewEvents from '../../../common/viewEvents.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { registerThemingParticipant } from '../../../../platform/theme/common/themeService.js';
 import { isHighContrast } from '../../../../platform/theme/common/theme.js';
 import { CursorChangeReason } from '../../../common/cursorEvents.js';
@@ -55,6 +56,7 @@ export class ViewCursors extends ViewPart {
 
 	constructor(context: ViewContext) {
 		super(context);
+		consoleObservableLogger.debug(`>>> Entering constructor(context=${context})`);
 
 		const options = this._context.configuration.options;
 		this._readOnly = options.get(EditorOption.readOnly);
@@ -70,43 +72,56 @@ export class ViewCursors extends ViewPart {
 		this._primaryCursor = new ViewCursor(this._context, CursorPlurality.Single);
 		this._secondaryCursors = [];
 		this._renderData = [];
+		consoleObservableLogger.debug(`constructor(context=${context}): this._selectionIsEmpty → ${this._selectionIsEmpty}`);
 
 		this._domNode = createFastDomNode(document.createElement('div'));
+		consoleObservableLogger.debug(`constructor(context=${context}): this._isComposingInput → ${this._isComposingInput}`);
 		this._domNode.setAttribute('role', 'presentation');
 		this._domNode.setAttribute('aria-hidden', 'true');
 		this._updateDomClassName();
+		consoleObservableLogger.debug(`constructor(context=${context}): this._isVisible → ${this._isVisible}`);
 
 		this._domNode.appendChild(this._primaryCursor.getDomNode());
 
+		consoleObservableLogger.debug(`constructor(context=${context}): this._secondaryCursors → ${this._secondaryCursors}`);
 		this._startCursorBlinkAnimation = new TimeoutTimer();
 		this._cursorFlatBlinkInterval = new WindowIntervalTimer();
 
 		this._blinkingEnabled = false;
+		consoleObservableLogger.debug(`constructor(context=${context}): this._renderData → ${this._renderData}`);
 
 		this._editorHasFocus = false;
 		this._updateBlinking();
 	}
 
 	public override dispose(): void {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		super.dispose();
 		this._startCursorBlinkAnimation.dispose();
 		this._cursorFlatBlinkInterval.dispose();
+		consoleObservableLogger.debug('<<< Exiting dispose()');
 	}
 
 	public getDomNode(): FastDomNode<HTMLElement> {
+		consoleObservableLogger.debug('>>> Entering getDomNode()');
+		consoleObservableLogger.debug('<<< Exiting getDomNode()');
 		return this._domNode;
 	}
 
 	// --- begin event handlers
 
 	public override onCompositionStart(e: viewEvents.ViewCompositionStartEvent): boolean {
+		consoleObservableLogger.debug(`>>> Entering onCompositionStart(e=${e})`);
 		this._isComposingInput = true;
 		this._updateBlinking();
+		consoleObservableLogger.debug(`<<< Exiting onCompositionStart(e=${e})`);
 		return true;
 	}
 	public override onCompositionEnd(e: viewEvents.ViewCompositionEndEvent): boolean {
+		consoleObservableLogger.debug(`>>> Entering onCompositionEnd(e=${e})`);
 		this._isComposingInput = false;
 		this._updateBlinking();
+		consoleObservableLogger.debug(`onCompositionEnd(e=${e}): this._isComposingInput → ${this._isComposingInput}`);
 		return true;
 	}
 	public override onConfigurationChanged(e: viewEvents.ViewConfigurationChangedEvent): boolean {
@@ -123,6 +138,8 @@ export class ViewCursors extends ViewPart {
 
 		this._primaryCursor.onConfigurationChanged(e);
 		for (let i = 0, len = this._secondaryCursors.length; i < len; i++) {
+			consoleObservableLogger.debug(`>>> Entering onConfigurationChanged(e=${e})`);
+			consoleObservableLogger.debug(`<<< Exiting onConfigurationChanged(e=${e})`);
 			this._secondaryCursors[i].onConfigurationChanged(e);
 		}
 		return true;
@@ -137,12 +154,15 @@ export class ViewCursors extends ViewPart {
 		this._updateBlinking();
 
 		if (this._secondaryCursors.length < secondaryPositions.length) {
+			consoleObservableLogger.debug(`>>> Entering _onCursorPositionChanged(position=${position},secondaryPositions=${secondaryPositions},reason=${reason})`);
 			// Create new cursors
 			const addCnt = secondaryPositions.length - this._secondaryCursors.length;
 			for (let i = 0; i < addCnt; i++) {
 				const newCursor = new ViewCursor(this._context, CursorPlurality.MultiSecondary);
+				consoleObservableLogger.debug(`_onCursorPositionChanged(position=${position},secondaryPositions=${secondaryPositions},reason=${reason}): newCursor → ${newCursor}`);
 				this._domNode.domNode.insertBefore(newCursor.getDomNode().domNode, this._primaryCursor.getDomNode().domNode.nextSibling);
 				this._secondaryCursors.push(newCursor);
+			consoleObservableLogger.debug(`<<< Exiting _onCursorPositionChanged(position=${position},secondaryPositions=${secondaryPositions},reason=${reason})`);
 			}
 		} else if (this._secondaryCursors.length > secondaryPositions.length) {
 			// Remove some cursors
@@ -161,6 +181,8 @@ export class ViewCursors extends ViewPart {
 	public override onCursorStateChanged(e: viewEvents.ViewCursorStateChangedEvent): boolean {
 		const positions: Position[] = [];
 		for (let i = 0, len = e.selections.length; i < len; i++) {
+			consoleObservableLogger.debug(`>>> Entering onCursorStateChanged(e=${e})`);
+			consoleObservableLogger.debug(`<<< Exiting onCursorStateChanged(e=${e})`);
 			positions[i] = e.selections[i].getPosition();
 		}
 		this._onCursorPositionChanged(positions[0], positions.slice(1), e.reason);
@@ -169,41 +191,61 @@ export class ViewCursors extends ViewPart {
 		if (this._selectionIsEmpty !== selectionIsEmpty) {
 			this._selectionIsEmpty = selectionIsEmpty;
 			this._updateDomClassName();
+			consoleObservableLogger.debug(`onCursorStateChanged(e=${e}): this._selectionIsEmpty → ${this._selectionIsEmpty}`);
 		}
 
+		consoleObservableLogger.debug(`onCursorStateChanged(e=${e}): selectionIsEmpty → ${selectionIsEmpty}`);
 		return true;
 	}
 	public override onDecorationsChanged(e: viewEvents.ViewDecorationsChangedEvent): boolean {
+		consoleObservableLogger.debug(`>>> Entering onDecorationsChanged(e=${e})`);
 		// true for inline decorations that can end up relayouting text
+		consoleObservableLogger.debug(`<<< Exiting onDecorationsChanged(e=${e})`);
 		return true;
 	}
 	public override onFlushed(e: viewEvents.ViewFlushedEvent): boolean {
+		consoleObservableLogger.debug(`>>> Entering onFlushed(e=${e})`);
+		consoleObservableLogger.debug(`<<< Exiting onFlushed(e=${e})`);
 		return true;
 	}
 	public override onFocusChanged(e: viewEvents.ViewFocusChangedEvent): boolean {
+		consoleObservableLogger.debug(`>>> Entering onFocusChanged(e=${e})`);
 		this._editorHasFocus = e.isFocused;
 		this._updateBlinking();
+		consoleObservableLogger.debug(`<<< Exiting onFocusChanged(e=${e})`);
 		return false;
 	}
 	public override onLinesChanged(e: viewEvents.ViewLinesChangedEvent): boolean {
+		consoleObservableLogger.debug(`>>> Entering onLinesChanged(e=${e})`);
+		consoleObservableLogger.debug(`<<< Exiting onLinesChanged(e=${e})`);
 		return true;
 	}
 	public override onLinesDeleted(e: viewEvents.ViewLinesDeletedEvent): boolean {
+		consoleObservableLogger.debug(`>>> Entering onLinesDeleted(e=${e})`);
+		consoleObservableLogger.debug(`<<< Exiting onLinesDeleted(e=${e})`);
 		return true;
 	}
 	public override onLinesInserted(e: viewEvents.ViewLinesInsertedEvent): boolean {
+		consoleObservableLogger.debug(`>>> Entering onLinesInserted(e=${e})`);
+		consoleObservableLogger.debug(`<<< Exiting onLinesInserted(e=${e})`);
 		return true;
 	}
 	public override onScrollChanged(e: viewEvents.ViewScrollChangedEvent): boolean {
+		consoleObservableLogger.debug(`>>> Entering onScrollChanged(e=${e})`);
+		consoleObservableLogger.debug(`<<< Exiting onScrollChanged(e=${e})`);
 		return true;
 	}
 	public override onTokensChanged(e: viewEvents.ViewTokensChangedEvent): boolean {
 		const shouldRender = (position: Position) => {
+			consoleObservableLogger.debug(`>>> Entering onTokensChanged(e=${e})`);
 			for (let i = 0, len = e.ranges.length; i < len; i++) {
+				consoleObservableLogger.debug(`>>> Entering shouldRender(position=${position})`);
 				if (e.ranges[i].fromLineNumber <= position.lineNumber && position.lineNumber <= e.ranges[i].toLineNumber) {
 					return true;
+				consoleObservableLogger.debug(`<<< Exiting shouldRender(position=${position})`);
 				}
 			}
+			consoleObservableLogger.debug(`<<< Exiting onTokensChanged(e=${e})`);
 			return false;
 		};
 		if (shouldRender(this._primaryCursor.getPosition())) {
@@ -217,6 +259,8 @@ export class ViewCursors extends ViewPart {
 		return false;
 	}
 	public override onZonesChanged(e: viewEvents.ViewZonesChangedEvent): boolean {
+		consoleObservableLogger.debug(`>>> Entering onZonesChanged(e=${e})`);
+		consoleObservableLogger.debug(`<<< Exiting onZonesChanged(e=${e})`);
 		return true;
 	}
 
@@ -227,7 +271,9 @@ export class ViewCursors extends ViewPart {
 	private _getCursorBlinking(): TextEditorCursorBlinkingStyle {
 		// TODO: Remove the following if statement when experimental edit context is made default sole implementation
 		if (this._isComposingInput && !this._editContextEnabled) {
+			consoleObservableLogger.debug('>>> Entering _getCursorBlinking()');
 			// avoid double cursors
+			consoleObservableLogger.debug('<<< Exiting _getCursorBlinking()');
 			return TextEditorCursorBlinkingStyle.Hidden;
 		}
 		if (!this._editorHasFocus) {
@@ -244,12 +290,17 @@ export class ViewCursors extends ViewPart {
 		this._cursorFlatBlinkInterval.cancel();
 
 		const blinkingStyle = this._getCursorBlinking();
+		consoleObservableLogger.debug(`_updateBlinking(): blinkingStyle → ${blinkingStyle}`);
 
 		// hidden and solid are special as they involve no animations
 		const isHidden = (blinkingStyle === TextEditorCursorBlinkingStyle.Hidden);
+		consoleObservableLogger.debug(`_updateBlinking(): isHidden → ${isHidden}`);
 		const isSolid = (blinkingStyle === TextEditorCursorBlinkingStyle.Solid);
+		consoleObservableLogger.debug(`_updateBlinking(): isSolid → ${isSolid}`);
 
 		if (isHidden) {
+			consoleObservableLogger.debug('>>> Entering _updateBlinking()');
+			consoleObservableLogger.debug('<<< Exiting _updateBlinking()');
 			this._hide();
 		} else {
 			this._show();
@@ -257,6 +308,7 @@ export class ViewCursors extends ViewPart {
 
 		this._blinkingEnabled = false;
 		this._updateDomClassName();
+		consoleObservableLogger.debug(`_updateBlinking(): this._blinkingEnabled → ${this._blinkingEnabled}`);
 
 		if (!isHidden && !isSolid) {
 			if (blinkingStyle === TextEditorCursorBlinkingStyle.Blink) {
@@ -280,11 +332,15 @@ export class ViewCursors extends ViewPart {
 	// --- end blinking logic
 
 	private _updateDomClassName(): void {
+		consoleObservableLogger.debug('>>> Entering _updateDomClassName()');
 		this._domNode.setClassName(this._getClassName());
+		consoleObservableLogger.debug('<<< Exiting _updateDomClassName()');
 	}
 
 	private _getClassName(): string {
 		let result = 'cursors-layer';
+		consoleObservableLogger.debug(`_getClassName(): result → ${result}`);
+		consoleObservableLogger.debug('>>> Entering _getClassName()');
 		if (!this._selectionIsEmpty) {
 			result += ' has-selection';
 		}
@@ -336,23 +392,28 @@ export class ViewCursors extends ViewPart {
 		if (this._cursorSmoothCaretAnimation === 'on' || this._cursorSmoothCaretAnimation === 'explicit') {
 			result += ' cursor-smooth-caret-animation';
 		}
+		consoleObservableLogger.debug('<<< Exiting _getClassName()');
 		return result;
 	}
 
 	private _show(): void {
 		this._primaryCursor.show();
 		for (let i = 0, len = this._secondaryCursors.length; i < len; i++) {
+			consoleObservableLogger.debug('>>> Entering _show()');
 			this._secondaryCursors[i].show();
 		}
 		this._isVisible = true;
+		consoleObservableLogger.debug(`_show(): this._isVisible → ${this._isVisible}`);
 	}
 
 	private _hide(): void {
 		this._primaryCursor.hide();
 		for (let i = 0, len = this._secondaryCursors.length; i < len; i++) {
+			consoleObservableLogger.debug('>>> Entering _hide()');
 			this._secondaryCursors[i].hide();
 		}
 		this._isVisible = false;
+		consoleObservableLogger.debug(`_hide(): this._isVisible → ${this._isVisible}`);
 	}
 
 	// ---- IViewPart implementation
@@ -360,7 +421,9 @@ export class ViewCursors extends ViewPart {
 	public prepareRender(ctx: RenderingContext): void {
 		this._primaryCursor.prepareRender(ctx);
 		for (let i = 0, len = this._secondaryCursors.length; i < len; i++) {
+			consoleObservableLogger.debug(`>>> Entering prepareRender(ctx=${ctx})`);
 			this._secondaryCursors[i].prepareRender(ctx);
+			consoleObservableLogger.debug(`<<< Exiting prepareRender(ctx=${ctx})`);
 		}
 	}
 
@@ -369,21 +432,27 @@ export class ViewCursors extends ViewPart {
 		let renderDataLen = 0;
 
 		const primaryRenderData = this._primaryCursor.render(ctx);
+		consoleObservableLogger.debug(`render(ctx=${ctx}): primaryRenderData → ${primaryRenderData}`);
 		if (primaryRenderData) {
+			consoleObservableLogger.debug(`>>> Entering render(ctx=${ctx})`);
 			renderData[renderDataLen++] = primaryRenderData;
 		}
 
 		for (let i = 0, len = this._secondaryCursors.length; i < len; i++) {
 			const secondaryRenderData = this._secondaryCursors[i].render(ctx);
+			consoleObservableLogger.debug(`render(ctx=${ctx}): secondaryRenderData → ${secondaryRenderData}`);
 			if (secondaryRenderData) {
 				renderData[renderDataLen++] = secondaryRenderData;
 			}
 		}
 
 		this._renderData = renderData;
+		consoleObservableLogger.debug(`render(ctx=${ctx}): this._renderData → ${this._renderData}`);
 	}
 
 	public getLastRenderData(): IViewCursorRenderData[] {
+		consoleObservableLogger.debug('>>> Entering getLastRenderData()');
+		consoleObservableLogger.debug('<<< Exiting getLastRenderData()');
 		return this._renderData;
 	}
 }

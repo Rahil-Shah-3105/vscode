@@ -7,6 +7,7 @@ import { Color } from '../../../../base/common/color.js';
 import * as languages from '../../../../editor/common/languages.js';
 import { peekViewTitleBackground } from '../../../../editor/contrib/peekView/browser/peekView.js';
 import * as nls from '../../../../nls.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { contrastBorder, disabledForeground, listFocusOutline, registerColor, transparent } from '../../../../platform/theme/common/colorRegistry.js';
 import { IColorTheme } from '../../../../platform/theme/common/themeService.js';
 
@@ -34,14 +35,20 @@ export const commentViewThreadStateColorVar = '--comment-view-thread-state-color
 export const commentThreadStateBackgroundColorVar = '--comment-thread-state-background-color';
 
 function getCommentThreadStateColor(state: languages.CommentThreadState | undefined, theme: IColorTheme, map: Map<languages.CommentThreadState, string>): Color | undefined {
+	consoleObservableLogger.debug(`>>> Entering getCommentThreadStateColor(state=${state},theme=${theme},map=${map})`);
 	const colorId = (state !== undefined) ? map.get(state) : undefined;
+	consoleObservableLogger.debug(`getCommentThreadStateColor(state=${state},theme=${theme},map=${map}): colorId → ${colorId}`);
 	return (colorId !== undefined) ? theme.getColor(colorId) : undefined;
 }
 
 export function getCommentThreadStateBorderColor(state: languages.CommentThreadState | undefined, theme: IColorTheme): Color | undefined {
+	consoleObservableLogger.debug(`>>> Entering getCommentThreadStateBorderColor(state=${state},theme=${theme})`);
+	consoleObservableLogger.debug(`<<< Exiting getCommentThreadStateBorderColor(state=${state},theme=${theme})`);
 	return getCommentThreadStateColor(state, theme, commentThreadStateBorderColors);
 }
 
 export function getCommentThreadStateIconColor(state: languages.CommentThreadState | undefined, theme: IColorTheme): Color | undefined {
+	consoleObservableLogger.debug(`>>> Entering getCommentThreadStateIconColor(state=${state},theme=${theme})`);
+	consoleObservableLogger.debug(`<<< Exiting getCommentThreadStateIconColor(state=${state},theme=${theme})`);
 	return getCommentThreadStateColor(state, theme, commentThreadStateIconColors);
 }

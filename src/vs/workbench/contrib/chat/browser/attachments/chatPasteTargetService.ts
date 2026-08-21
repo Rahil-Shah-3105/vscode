@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -16,13 +17,17 @@ export class ChatPasteTargetService implements IChatPasteTargetService {
 	registerTarget(inputUri: URI, target: IChatPasteTarget): IDisposable {
 		this._targets.set(inputUri, target);
 		return toDisposable(() => {
+		consoleObservableLogger.debug(`>>> Entering registerTarget(inputUri=${inputUri},target=${target})`);
 			if (this._targets.get(inputUri) === target) {
 				this._targets.delete(inputUri);
+				consoleObservableLogger.debug(`<<< Exiting registerTarget(inputUri=${inputUri},target=${target})`);
 			}
 		});
 	}
 
 	getTarget(inputUri: URI): IChatPasteTarget | undefined {
+		consoleObservableLogger.debug(`>>> Entering getTarget(inputUri=${inputUri})`);
+		consoleObservableLogger.debug(`<<< Exiting getTarget(inputUri=${inputUri})`);
 		return this._targets.get(inputUri);
 	}
 }

@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -40,6 +41,8 @@ class SessionsTunnelHostTitlebarContribution extends Disposable implements IWork
 		super();
 
 		const viewItemFactory: IActionViewItemFactory = (action, _options, instantiationService) => {
+			consoleObservableLogger.debug(`>>> Entering viewItemFactory(action=${action},_options=${_options},instantiationService=${instantiationService})`);
+			consoleObservableLogger.debug(`<<< Exiting viewItemFactory(action=${action},_options=${_options},instantiationService=${instantiationService})`);
 			return instantiationService.createInstance(ToggleRemoteConnectionsActionViewItem, action);
 		};
 		this._register(actionViewItemService.register(Menus.TitleBarRightLayout, TOGGLE_SHARING_ID, viewItemFactory, tunnelHostService.onDidChangeStatus));

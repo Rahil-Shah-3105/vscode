@@ -15,6 +15,7 @@ import { Registry } from '../../registry/common/platform.js';
 import { IPolicy, IPolicyReference, PolicyName } from '../../../base/common/policy.js';
 import { Disposable } from '../../../base/common/lifecycle.js';
 import product from '../../product/common/product.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 
 export enum EditPresentationTypes {
 	Multiline = 'multilineText',
@@ -428,6 +429,7 @@ class ConfigurationRegistry extends Disposable implements IConfigurationRegistry
 
 	constructor() {
 		super();
+		consoleObservableLogger.debug('>>> Entering constructor()');
 		this.configurationDefaultsOverrides = new Map();
 		this.defaultLanguageConfigurationOverridesNode = {
 			id: 'defaultOverrides',
@@ -435,6 +437,7 @@ class ConfigurationRegistry extends Disposable implements IConfigurationRegistry
 			properties: {}
 		};
 		this.configurationContributors = [this.defaultLanguageConfigurationOverridesNode];
+		consoleObservableLogger.debug(`constructor(): this.defaultLanguageConfigurationOverridesNode → ${this.defaultLanguageConfigurationOverridesNode}`);
 		this.resourceLanguageSettingsSchema = {
 			properties: {},
 			patternProperties: {},
@@ -443,6 +446,9 @@ class ConfigurationRegistry extends Disposable implements IConfigurationRegistry
 			allowComments: true
 		};
 		this.configurationProperties = {};
+		consoleObservableLogger.debug(`constructor(): this.configurationContributors → ${this.configurationContributors}`);
+		consoleObservableLogger.debug(`constructor(): this.resourceLanguageSettingsSchema → ${this.resourceLanguageSettingsSchema}`);
+		consoleObservableLogger.debug(`constructor(): this.configurationProperties → ${this.configurationProperties}`);
 		this.policyConfigurations = new Map<PolicyName, string>();
 		this.policyReferenceConfigurations = new Map<PolicyName, Set<string>>();
 		this.agentHostSyncConfigurations = new Map<string, IAgentHostConfigurationSync>();
@@ -450,6 +456,7 @@ class ConfigurationRegistry extends Disposable implements IConfigurationRegistry
 
 		contributionRegistry.registerSchema(resourceLanguageSettingsSchemaId, this.resourceLanguageSettingsSchema);
 		this.registerOverridePropertyPatternKey();
+		consoleObservableLogger.debug('<<< Exiting constructor()');
 	}
 
 	public registerConfiguration(configuration: IConfigurationNode, validate: boolean = true): IConfigurationNode {
@@ -493,6 +500,7 @@ class ConfigurationRegistry extends Disposable implements IConfigurationRegistry
 	}
 
 	private doRegisterDefaultConfigurations(configurationDefaults: IConfigurationDefaults[], bucket: Set<string>) {
+	consoleObservableLogger.debug(`>>> Entering doRegisterDefaultConfigurations(configurationDefaults=${configurationDefaults},bucket=${bucket})`);
 
 		this.registeredConfigurationDefaults.push(...configurationDefaults);
 
@@ -505,6 +513,7 @@ class ConfigurationRegistry extends Disposable implements IConfigurationRegistry
 				const configurationDefaultOverridesForKey = this.configurationDefaultsOverrides.get(key)
 					?? this.configurationDefaultsOverrides.set(key, { configurationDefaultOverrides: [] }).get(key)!;
 
+				consoleObservableLogger.debug(`doRegisterDefaultConfigurations(configurationDefaults=${configurationDefaults},bucket=${bucket}): configurationDefaultOverridesForKey → ${configurationDefaultOverridesForKey}`);
 				const value = overrides[key];
 				configurationDefaultOverridesForKey.configurationDefaultOverrides.push({ value, source });
 
@@ -523,12 +532,14 @@ class ConfigurationRegistry extends Disposable implements IConfigurationRegistry
 				// Configuration defaults for Configuration Properties
 				else {
 					const newDefaultOverride = this.mergeDefaultConfigurationsForConfigurationProperty(key, value, source, configurationDefaultOverridesForKey.configurationDefaultOverrideValue);
+					consoleObservableLogger.debug(`doRegisterDefaultConfigurations(configurationDefaults=${configurationDefaults},bucket=${bucket}): newDefaultOverride → ${newDefaultOverride}`);
 					if (!newDefaultOverride) {
 						continue;
 					}
 
 					configurationDefaultOverridesForKey.configurationDefaultOverrideValue = newDefaultOverride;
 					const property = this.configurationProperties[key];
+					consoleObservableLogger.debug(`doRegisterDefaultConfigurations(configurationDefaults=${configurationDefaults},bucket=${bucket}): property → ${property}`);
 					if (property) {
 						this.updatePropertyDefaultValue(key, property);
 						this.updateSchema(key, property);
@@ -539,6 +550,7 @@ class ConfigurationRegistry extends Disposable implements IConfigurationRegistry
 		}
 
 		this.doRegisterOverrideIdentifiers(overrideIdentifiers);
+		consoleObservableLogger.debug(`<<< Exiting doRegisterDefaultConfigurations(configurationDefaults=${configurationDefaults},bucket=${bucket})`);
 	}
 
 	public deregisterDefaultConfigurations(defaultConfigurations: IConfigurationDefaults[]): void {
@@ -724,7 +736,9 @@ class ConfigurationRegistry extends Disposable implements IConfigurationRegistry
 	}
 
 	public notifyConfigurationSchemaUpdated(...configurations: IConfigurationNode[]) {
+		consoleObservableLogger.debug('>>> Entering notifyConfigurationSchemaUpdated()');
 		this._onDidSchemaChange.fire();
+		consoleObservableLogger.debug('<<< Exiting notifyConfigurationSchemaUpdated()');
 	}
 
 	public registerOverrideIdentifiers(overrideIdentifiers: string[]): void {
@@ -733,10 +747,12 @@ class ConfigurationRegistry extends Disposable implements IConfigurationRegistry
 	}
 
 	private doRegisterOverrideIdentifiers(overrideIdentifiers: string[]) {
+		consoleObservableLogger.debug(`>>> Entering doRegisterOverrideIdentifiers(overrideIdentifiers=${overrideIdentifiers})`);
 		for (const overrideIdentifier of overrideIdentifiers) {
 			this.overrideIdentifiers.add(overrideIdentifier);
 		}
 		this.updateOverridePropertyPatternKey();
+		consoleObservableLogger.debug(`<<< Exiting doRegisterOverrideIdentifiers(overrideIdentifiers=${overrideIdentifiers})`);
 	}
 
 	private doRegisterConfigurations(configurations: IConfigurationNode[], validate: boolean, bucket: Set<string>): void {
@@ -753,6 +769,7 @@ class ConfigurationRegistry extends Disposable implements IConfigurationRegistry
 	private doDeregisterConfigurations(configurations: IConfigurationNode[], bucket: Set<string>): void {
 
 		const deregisterConfiguration = (configuration: IConfigurationNode) => {
+			consoleObservableLogger.debug(`>>> Entering deregisterConfiguration(configuration=${configuration})`);
 			// Properties hidden with `included: false` are stripped from
 			// `configuration.properties` at registration time, so the loop below
 			// cannot see them. Clean their mirroring entries from the side table
@@ -769,12 +786,14 @@ class ConfigurationRegistry extends Disposable implements IConfigurationRegistry
 				for (const key in configuration.properties) {
 					bucket.add(key);
 					const property = this.configurationProperties[key];
+					consoleObservableLogger.debug(`deregisterConfiguration(configuration=${configuration}): property → ${property}`);
 					if (property?.policy?.name) {
 						this.policyConfigurations.delete(property.policy.name);
 					}
 					this.agentHostSyncConfigurations.delete(key);
 					if (property?.policyReference?.name) {
 						const refs = this.policyReferenceConfigurations.get(property.policyReference.name);
+						consoleObservableLogger.debug(`deregisterConfiguration(configuration=${configuration}): refs → ${refs}`);
 						if (refs) {
 							refs.delete(key);
 							if (refs.size === 0) {
@@ -946,7 +965,9 @@ class ConfigurationRegistry extends Disposable implements IConfigurationRegistry
 	}
 
 	private registerJSONConfiguration(configuration: IConfigurationNode) {
+		consoleObservableLogger.debug(`>>> Entering registerJSONConfiguration(configuration=${configuration})`);
 		const register = (configuration: IConfigurationNode) => {
+			consoleObservableLogger.debug(`>>> Entering register(configuration=${configuration})`);
 			const properties = configuration.properties;
 			if (properties) {
 				for (const key in properties) {
@@ -955,8 +976,10 @@ class ConfigurationRegistry extends Disposable implements IConfigurationRegistry
 			}
 			const subNodes = configuration.allOf;
 			subNodes?.forEach(register);
+			consoleObservableLogger.debug(`<<< Exiting register(configuration=${configuration})`);
 		};
 		register(configuration);
+		consoleObservableLogger.debug(`<<< Exiting registerJSONConfiguration(configuration=${configuration})`);
 	}
 
 	private updateSchema(key: string, property: IConfigurationPropertySchema): void {

@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -31,6 +32,8 @@ export const AGENT_HOST_SETTINGS_SCHEME = 'agent-host-settings';
  * URI shape: `agent-host-settings://{providerId}/settings.jsonc`
  */
 export function agentHostSettingsUri(providerId: string): URI {
+	consoleObservableLogger.debug(`>>> Entering agentHostSettingsUri(providerId=${providerId})`);
+	consoleObservableLogger.debug(`<<< Exiting agentHostSettingsUri(providerId=${providerId})`);
 	return URI.from({
 		scheme: AGENT_HOST_SETTINGS_SCHEME,
 		authority: providerId,
@@ -40,6 +43,8 @@ export function agentHostSettingsUri(providerId: string): URI {
 
 function parseHostSettingsUri(uri: URI): IAgentHostSettingsContext | undefined {
 	if (uri.scheme !== AGENT_HOST_SETTINGS_SCHEME) {
+		consoleObservableLogger.debug(`>>> Entering parseHostSettingsUri(uri=${uri})`);
+		consoleObservableLogger.debug(`<<< Exiting parseHostSettingsUri(uri=${uri})`);
 		return undefined;
 	}
 	const providerId = uri.authority;
@@ -64,6 +69,8 @@ const hostSettingsLocale: IAgentHostSettingsLocale = {
  * commented, pretty-printed JSON document.
  */
 export function serializeHostSettings(provider: IAgentHostSessionsProvider): string {
+	consoleObservableLogger.debug(`>>> Entering serializeHostSettings(provider=${provider})`);
+	consoleObservableLogger.debug(`<<< Exiting serializeHostSettings(provider=${provider})`);
 	return serializeAgentHostConfigDocument(provider.getRootConfig(), hostSettingsPropertyFilter, hostSettingsLocale);
 }
 
@@ -71,6 +78,8 @@ export function serializeHostSettings(provider: IAgentHostSessionsProvider): str
  * Build a JSON schema describing the root config of an agent host provider.
  */
 export function buildHostSettingsJsonSchema(config: RootConfigState): IJSONSchema {
+	consoleObservableLogger.debug(`>>> Entering buildHostSettingsJsonSchema(config=${config})`);
+	consoleObservableLogger.debug(`<<< Exiting buildHostSettingsJsonSchema(config=${config})`);
 	return buildAgentHostConfigJsonSchema(config, hostSettingsPropertyFilter);
 }
 
@@ -93,10 +102,14 @@ export class AgentHostSettingsFileSystemProvider extends AbstractSessionsAgentHo
 	}
 
 	protected _parseUri(resource: URI): IAgentHostSettingsContext | undefined {
+		consoleObservableLogger.debug(`>>> Entering _parseUri(resource=${resource})`);
+		consoleObservableLogger.debug(`<<< Exiting _parseUri(resource=${resource})`);
 		return parseHostSettingsUri(resource);
 	}
 
 	protected _serialize(provider: IAgentHostSessionsProvider): string {
+		consoleObservableLogger.debug(`>>> Entering _serialize(provider=${provider})`);
+		consoleObservableLogger.debug(`<<< Exiting _serialize(provider=${provider})`);
 		return serializeHostSettings(provider);
 	}
 
@@ -105,18 +118,26 @@ export class AgentHostSettingsFileSystemProvider extends AbstractSessionsAgentHo
 	}
 
 	protected _ensureSchemaRegistered(provider: IAgentHostSessionsProvider): void {
+		consoleObservableLogger.debug(`>>> Entering _ensureSchemaRegistered(provider=${provider})`);
 		this._schemaRegistrar.ensureRegistered(provider);
+		consoleObservableLogger.debug(`<<< Exiting _ensureSchemaRegistered(provider=${provider})`);
 	}
 
 	protected _hasConfig(provider: IAgentHostSessionsProvider): boolean {
+		consoleObservableLogger.debug(`>>> Entering _hasConfig(provider=${provider})`);
+		consoleObservableLogger.debug(`<<< Exiting _hasConfig(provider=${provider})`);
 		return provider.getRootConfig() !== undefined;
 	}
 
 	protected _replaceConfig(provider: IAgentHostSessionsProvider, _ctx: IAgentHostSettingsContext, values: Record<string, unknown>): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering _replaceConfig(provider=${provider},_ctx=${_ctx},values=${values})`);
+		consoleObservableLogger.debug(`<<< Exiting _replaceConfig(provider=${provider},_ctx=${_ctx},values=${values})`);
 		return provider.replaceRootConfig(values);
 	}
 
 	protected _describeForTrace(ctx: IAgentHostSettingsContext): string {
+		consoleObservableLogger.debug(`>>> Entering _describeForTrace(ctx=${ctx})`);
+		consoleObservableLogger.debug(`<<< Exiting _describeForTrace(ctx=${ctx})`);
 		return `provider ${ctx.providerId}`;
 	}
 }
@@ -128,22 +149,32 @@ export class AgentHostSettingsFileSystemProvider extends AbstractSessionsAgentHo
 export class AgentHostSettingsSchemaRegistrar extends AbstractMultiProviderAgentHostConfigSchemaRegistrar<IAgentHostSessionsProvider> {
 
 	protected _propertyFilter(): AgentHostConfigPropertyFilter {
+		consoleObservableLogger.debug('>>> Entering _propertyFilter()');
+		consoleObservableLogger.debug('<<< Exiting _propertyFilter()');
 		return hostSettingsPropertyFilter;
 	}
 
 	protected _settingsUri(provider: IAgentHostSessionsProvider): string {
+		consoleObservableLogger.debug(`>>> Entering _settingsUri(provider=${provider})`);
+		consoleObservableLogger.debug(`<<< Exiting _settingsUri(provider=${provider})`);
 		return agentHostSettingsUri(provider.id).toString();
 	}
 
 	protected _schemaId(provider: IAgentHostSessionsProvider): string {
+		consoleObservableLogger.debug(`>>> Entering _schemaId(provider=${provider})`);
+		consoleObservableLogger.debug(`<<< Exiting _schemaId(provider=${provider})`);
 		return `vscode://schemas/agent-host-settings/${provider.id}.jsonc`;
 	}
 
 	protected _getConfig(target: IAgentHostSessionsProvider): IAgentHostConfigLike | undefined {
+		consoleObservableLogger.debug(`>>> Entering _getConfig(target=${target})`);
+		consoleObservableLogger.debug(`<<< Exiting _getConfig(target=${target})`);
 		return target.getRootConfig();
 	}
 
 	protected _targetsForProvider(provider: IAgentHostSessionsProvider): readonly IAgentHostSessionsProvider[] {
+		consoleObservableLogger.debug(`>>> Entering _targetsForProvider(provider=${provider})`);
+		consoleObservableLogger.debug(`<<< Exiting _targetsForProvider(provider=${provider})`);
 		return [provider];
 	}
 
@@ -152,6 +183,8 @@ export class AgentHostSettingsSchemaRegistrar extends AbstractMultiProviderAgent
 		onChanged: (target: IAgentHostSessionsProvider) => void,
 		_onRemoved: (target: IAgentHostSessionsProvider) => void,
 	): IDisposable {
+		consoleObservableLogger.debug(`>>> Entering _observeProvider(provider=${provider},onChanged=${onChanged},_onRemoved=${_onRemoved})`);
+		consoleObservableLogger.debug(`<<< Exiting _observeProvider(provider=${provider},onChanged=${onChanged},_onRemoved=${_onRemoved})`);
 		return provider.onDidChangeRootConfig(() => onChanged(provider));
 	}
 }

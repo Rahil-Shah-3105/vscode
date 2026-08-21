@@ -27,6 +27,7 @@ import { ExtensionHostExitCode, IExtHostReadyMessage, IExtHostReduceGraceTimeMes
 import { IDisposable } from '../../../base/common/lifecycle.js';
 import '../common/extHost.common.services.js';
 import './extHost.node.services.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);
 
@@ -54,10 +55,12 @@ if (process.env.VSCODE_DEV) {
 // workaround for https://github.com/microsoft/vscode/issues/85490
 // remove --inspect-port=0 after start so that it doesn't trigger LSP debugging
 (function removeInspectPort() {
+	consoleObservableLogger.debug(`>>> Entering removeInspectPort(i=${i})`);
 	for (let i = 0; i < process.execArgv.length; i++) {
 		if (process.execArgv[i] === '--inspect-port=0') {
 			process.execArgv.splice(i, 1);
 			i--;
+			consoleObservableLogger.debug(`<<< Exiting removeInspectPort(i=${i})`);
 		}
 	}
 })();
@@ -80,6 +83,7 @@ const args = minimist(process.argv.slice(2), {
 // extension by patching the node require() function.
 (function () {
 	const Module = require('module');
+	consoleObservableLogger.debug(`>>> Entering function(request=${request})`);
 	const originalLoad = Module._load;
 
 	Module._load = function (request: string) {
@@ -87,7 +91,9 @@ const args = minimist(process.argv.slice(2), {
 			throw new Error('Either the extension or an NPM dependency is using the [unsupported "natives" node module](https://go.microsoft.com/fwlink/?linkid=871887).');
 		}
 
+		consoleObservableLogger.debug(`<<< Exiting function(request=${request})`);
 		return originalLoad.apply(this, arguments);
+	consoleObservableLogger.debug('<<< Exiting function()');
 	};
 })();
 
@@ -95,11 +101,13 @@ const args = minimist(process.argv.slice(2), {
 const nativeExit: IExitFn = process.exit.bind(process);
 const nativeOn = process.on.bind(process);
 function patchProcess(allowExit: boolean) {
+	consoleObservableLogger.debug(`>>> Entering patchProcess(allowExit=${allowExit})`);
 	process.exit = function (code?: number) {
 		if (allowExit) {
 			nativeExit(code);
 		} else {
 			const err = new Error('An extension called process.exit() and this was prevented.');
+			consoleObservableLogger.debug(`function(code=${code}): err → ${err}`);
 			console.warn(err.stack);
 		}
 	} as (code?: number) => never;
@@ -125,6 +133,7 @@ function patchProcess(allowExit: boolean) {
 				try {
 					return actualListener.apply(undefined, args);
 				} catch {
+					consoleObservableLogger.debug(`<<< Exiting patchProcess(allowExit=${allowExit})`);
 					// DO NOT HANDLE NOR PRINT the error here because this can and will lead to
 					// more errors which will cause error handling to be reentrant and eventually
 					// overflowing the stack. Do not be sad, we do handle and annotate uncaught
@@ -163,7 +172,9 @@ let onTerminate = function (reason: string) {
 function readReconnectionValue(envKey: string, fallback: number): number {
 	const raw = process.env[envKey];
 	if (typeof raw !== 'string' || raw.trim().length === 0) {
+		consoleObservableLogger.debug(`>>> Entering readReconnectionValue(envKey=${envKey},fallback=${fallback})`);
 		console.log(`[reconnection-grace-time] Extension host: env var ${envKey} not set, using default: ${fallback}ms (${Math.floor(fallback / 1000)}s)`);
+		consoleObservableLogger.debug(`<<< Exiting readReconnectionValue(envKey=${envKey},fallback=${fallback})`);
 		return fallback;
 	}
 	const parsed = Number(raw);
@@ -179,18 +190,23 @@ function readReconnectionValue(envKey: string, fallback: number): number {
 
 function _createExtHostProtocol(): Promise<IMessagePassingProtocol> {
 	const extHostConnection = readExtHostConnection(process.env);
+	consoleObservableLogger.debug(`_createExtHostProtocol(): extHostConnection → ${extHostConnection}`);
 
 	if (extHostConnection.type === ExtHostConnectionType.MessagePort) {
+	consoleObservableLogger.debug('>>> Entering _createExtHostProtocol()');
 
 		return new Promise<IMessagePassingProtocol>((resolve, reject) => {
 
 			const withPorts = (ports: MessagePortMain[]) => {
+				consoleObservableLogger.debug(`>>> Entering withPorts(ports=${ports})`);
 				const port = ports[0];
 				const onMessage = new BufferedEmitter<VSBuffer>();
+				consoleObservableLogger.debug(`withPorts(ports=${ports}): onMessage → ${onMessage}`);
 				port.on('message', (e) => onMessage.fire(VSBuffer.wrap(e.data as Uint8Array)));
 				port.on('close', () => {
 					onTerminate('renderer closed the MessagePort');
 				});
+				consoleObservableLogger.debug(`<<< Exiting withPorts(ports=${ports})`);
 				port.start();
 
 				resolve({
@@ -212,10 +228,15 @@ function _createExtHostProtocol(): Promise<IMessagePassingProtocol> {
 				onTerminate('VSCODE_EXTHOST_IPC_SOCKET timeout');
 			}, 60000);
 
+			consoleObservableLogger.debug(`_createExtHostProtocol(): timer → ${timer}`);
 			const reconnectionGraceTime = readReconnectionValue('VSCODE_RECONNECTION_GRACE_TIME', ProtocolConstants.ReconnectionGraceTime);
+			consoleObservableLogger.debug(`_createExtHostProtocol(): reconnectionGraceTime → ${reconnectionGraceTime}`);
 			const reconnectionShortGraceTime = reconnectionGraceTime > 0 ? Math.min(ProtocolConstants.ReconnectionShortGraceTime, reconnectionGraceTime) : 0;
+			consoleObservableLogger.debug(`_createExtHostProtocol(): reconnectionShortGraceTime → ${reconnectionShortGraceTime}`);
 			const disconnectRunner1 = new ProcessTimeRunOnceScheduler(() => onTerminate('renderer disconnected for too long (1)'), reconnectionGraceTime);
+			consoleObservableLogger.debug(`_createExtHostProtocol(): disconnectRunner1 → ${disconnectRunner1}`);
 			const disconnectRunner2 = new ProcessTimeRunOnceScheduler(() => onTerminate('renderer disconnected for too long (2)'), reconnectionShortGraceTime);
+			consoleObservableLogger.debug(`_createExtHostProtocol(): disconnectRunner2 → ${disconnectRunner2}`);
 
 			process.on('message', (msg: IExtHostSocketMessage | IExtHostReduceGraceTimeMessage, handle: net.Socket) => {
 				if (msg && msg.type === 'VSCODE_EXTHOST_IPC_SOCKET') {
@@ -273,6 +294,7 @@ function _createExtHostProtocol(): Promise<IMessagePassingProtocol> {
 
 		const pipeName = extHostConnection.pipeName;
 
+		consoleObservableLogger.debug('<<< Exiting _createExtHostProtocol()');
 		return new Promise<PersistentProtocol>((resolve, reject) => {
 
 			const socket = net.createConnection(pipeName, () => {
@@ -282,17 +304,22 @@ function _createExtHostProtocol(): Promise<IMessagePassingProtocol> {
 				resolve(protocol);
 			});
 			socket.once('error', reject);
+			consoleObservableLogger.debug(`_createExtHostProtocol(): socket → ${socket}`);
 
 			socket.on('close', () => {
 				onTerminate('renderer closed the socket');
 			});
 		});
+		consoleObservableLogger.debug('>>> Entering on()');
+		consoleObservableLogger.debug('<<< Exiting on()');
 	}
 }
 
 async function createExtHostProtocol(): Promise<IMessagePassingProtocol> {
+consoleObservableLogger.debug('>>> Entering createExtHostProtocol()');
 
 	const protocol = await _createExtHostProtocol();
+	consoleObservableLogger.debug(`createExtHostProtocol(): protocol → ${protocol}`);
 
 	return new class implements IMessagePassingProtocol {
 
@@ -303,14 +330,17 @@ async function createExtHostProtocol(): Promise<IMessagePassingProtocol> {
 		private _protocolListener: IDisposable;
 
 		constructor() {
+			consoleObservableLogger.debug('>>> Entering constructor()');
 			this._terminating = false;
 			this._protocolListener = protocol.onMessage((msg) => {
 				if (isMessageOfType(msg, MessageType.Terminate)) {
+					consoleObservableLogger.debug(`constructor(): this._terminating → ${this._terminating}`);
 					this._terminating = true;
 					this._protocolListener.dispose();
 					onTerminate('received terminate message from renderer');
 				} else {
 					this._onMessage.fire(msg);
+					consoleObservableLogger.debug('<<< Exiting constructor()');
 				}
 			});
 		}
@@ -331,6 +361,7 @@ async function createExtHostProtocol(): Promise<IMessagePassingProtocol> {
 
 function connectToRenderer(protocol: IMessagePassingProtocol): Promise<IRendererConnection> {
 	return new Promise<IRendererConnection>((c) => {
+	consoleObservableLogger.debug(`>>> Entering connectToRenderer(protocol=${protocol})`);
 
 		// Listen init data message
 		const first = protocol.onMessage(raw => {
@@ -342,6 +373,7 @@ function connectToRenderer(protocol: IMessagePassingProtocol): Promise<IRenderer
 			const myCommit = product.commit;
 
 			if (rendererCommit && myCommit) {
+				consoleObservableLogger.debug(`connectToRenderer(protocol=${protocol}): initData → ${initData}`);
 				// Running in the built version where commits are defined
 				if (rendererCommit !== myCommit) {
 					nativeExit(ExtensionHostExitCode.VersionMismatch);
@@ -349,6 +381,7 @@ function connectToRenderer(protocol: IMessagePassingProtocol): Promise<IRenderer
 			}
 
 			if (initData.parentPid) {
+				consoleObservableLogger.debug(`<<< Exiting connectToRenderer(protocol=${protocol})`);
 				// Kill oneself if one's parent dies. Much drama.
 				let epermErrors = 0;
 				setInterval(function () {
@@ -356,6 +389,7 @@ function connectToRenderer(protocol: IMessagePassingProtocol): Promise<IRenderer
 						process.kill(initData.parentPid, 0); // throws an exception if the main process doesn't exist anymore.
 						epermErrors = 0;
 					} catch (e) {
+						consoleObservableLogger.error(`Exception in setInterval(epermErrors=${epermErrors}): ${(e as Error).message}`, e);
 						if (e && e.code === 'EPERM') {
 							// Even if the parent process is still alive,
 							// some antivirus software can lead to an EPERM error to be thrown here.
@@ -366,6 +400,7 @@ function connectToRenderer(protocol: IMessagePassingProtocol): Promise<IRenderer
 							}
 						} else {
 							onTerminate(`parent process ${initData.parentPid} does not exist anymore: ${e.message} (code: ${e.code}) (errno: ${e.errno})`);
+							consoleObservableLogger.debug(`<<< Exiting setInterval(epermErrors=${epermErrors})`);
 						}
 					}
 				}, 1000);
@@ -401,6 +436,7 @@ async function startExtensionHostProcess(): Promise<void> {
 	// and https://nodejs.org/api/process.html#process_event_rejectionhandled
 	const unhandledPromises: Promise<any>[] = [];
 	process.on('unhandledRejection', (reason: any, promise: Promise<any>) => {
+		consoleObservableLogger.debug('>>> Entering startExtensionHostProcess()');
 		unhandledPromises.push(promise);
 		setTimeout(() => {
 			const idx = unhandledPromises.indexOf(promise);
@@ -423,6 +459,7 @@ async function startExtensionHostProcess(): Promise<void> {
 
 	process.on('rejectionHandled', (promise: Promise<any>) => {
 		const idx = unhandledPromises.indexOf(promise);
+		consoleObservableLogger.debug(`startExtensionHostProcess(): idx → ${idx}`);
 		if (idx >= 0) {
 			unhandledPromises.splice(idx, 1);
 		}
@@ -437,8 +474,10 @@ async function startExtensionHostProcess(): Promise<void> {
 
 	performance.mark(`code/extHost/willConnectToRenderer`);
 	const protocol = await createExtHostProtocol();
+	consoleObservableLogger.debug(`startExtensionHostProcess(): protocol → ${protocol}`);
 	performance.mark(`code/extHost/didConnectToRenderer`);
 	const renderer = await connectToRenderer(protocol);
+	consoleObservableLogger.debug(`startExtensionHostProcess(): renderer → ${renderer}`);
 	performance.mark(`code/extHost/didWaitForInitData`);
 	const { initData } = renderer;
 	// setup things

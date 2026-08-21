@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -40,6 +41,8 @@ export class MultiDiffEditorViewModel extends Disposable {
 
 	public async waitForDiffOr1s(): Promise<void> {
 		if (this._documents.get() === 'loading') {
+			consoleObservableLogger.debug('>>> Entering waitForDiffOr1s()');
+			consoleObservableLogger.debug('<<< Exiting waitForDiffOr1s()');
 			await waitForState(this._documents, documents => documents !== 'loading');
 		}
 
@@ -48,28 +51,34 @@ export class MultiDiffEditorViewModel extends Disposable {
 
 	public collapseAll(): void {
 		transaction(tx => {
+			consoleObservableLogger.debug('>>> Entering collapseAll()');
 			for (const d of this.items.get()) {
 				d.collapsed.set(true, tx);
+				consoleObservableLogger.debug('<<< Exiting collapseAll()');
 			}
 		});
 	}
 
 	public expandAll(): void {
 		transaction(tx => {
+			consoleObservableLogger.debug('>>> Entering expandAll()');
 			for (const d of this.items.get()) {
 				d.collapsed.set(false, tx);
+				consoleObservableLogger.debug('<<< Exiting expandAll()');
 			}
 		});
 	}
 
 	public collapse(item: DocumentDiffItemViewModel): void {
 		transaction(tx => {
+			consoleObservableLogger.debug(`>>> Entering collapse(item=${item})`);
 			item.collapsed.set(true, tx);
 		});
 	}
 
 	public expand(item: DocumentDiffItemViewModel): void {
 		transaction(tx => {
+			consoleObservableLogger.debug(`>>> Entering expand(item=${item})`);
 			item.collapsed.set(false, tx);
 		});
 	}
@@ -83,6 +92,7 @@ export class MultiDiffEditorViewModel extends Disposable {
 		private readonly _instantiationService: IInstantiationService
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(model=${model},_instantiationService=${_instantiationService})`);
 		this._documents = observableFromValueWithChangeEvent(this.model, this.model.documents);
 
 		const allItems = mapObservableArrayCached(
@@ -95,6 +105,8 @@ export class MultiDiffEditorViewModel extends Disposable {
 			const next = allItems.read(reader);
 			const unresolved = next.filter(i => !i.object.waitForInitialDiffOr1s.promiseResult.read(undefined));
 			if (unresolved.length === 0) {
+				consoleObservableLogger.debug(`constructor(model=${model},_instantiationService=${_instantiationService}): next → ${next}`);
+				consoleObservableLogger.debug(`constructor(model=${model},_instantiationService=${_instantiationService}): unresolved → ${unresolved}`);
 				return ObservablePromise.resolved(next);
 			}
 			return new ObservablePromise(
@@ -103,6 +115,7 @@ export class MultiDiffEditorViewModel extends Disposable {
 		});
 
 		const resolved = new ObservableResolvedPromise(this._waitForNewDiffs, [] as readonly RefCounted<DocumentDiffItemViewModel>[], this._store);
+		consoleObservableLogger.debug(`constructor(model=${model},_instantiationService=${_instantiationService}): resolved → ${resolved}`);
 
 		this.items = derived(this, reader => {
 			const resolvedItems = resolved.lastResolved.read(reader);
@@ -115,6 +128,7 @@ export class MultiDiffEditorViewModel extends Disposable {
 		this.isLoading = derived(this, reader =>
 			this._documents.read(reader) === 'loading' || resolved.isResolving.read(reader)
 		);
+		consoleObservableLogger.error(`Exception in constructor(documentDiffItem=${documentDiffItem},_editorViewModel=${_editorViewModel},_instantiationService=${_instantiationService},_modelService=${_modelService}): ${(rejectIfNotCanceled as Error).message}`, rejectIfNotCanceled);
 	}
 }
 
@@ -143,7 +157,9 @@ export class DocumentDiffItemViewModel extends Disposable {
 	public readonly isFocused = derived(this, reader => this._isFocusedSource.read(reader).read(reader));
 
 	public setIsFocused(source: IObservable<boolean>, tx: ITransaction | undefined): void {
+		consoleObservableLogger.debug(`>>> Entering setIsFocused(source=${source},tx=${tx})`);
 		this._isFocusedSource.set(source, tx);
+		consoleObservableLogger.debug(`<<< Exiting setIsFocused(source=${source},tx=${tx})`);
 	}
 
 	private readonly _documentDiffItemRef: RefCounted<IDocumentDiffItem>;
@@ -160,6 +176,7 @@ export class DocumentDiffItemViewModel extends Disposable {
 		@IModelService private readonly _modelService: IModelService,
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(documentDiffItem=${documentDiffItem},_editorViewModel=${_editorViewModel},_instantiationService=${_instantiationService},_modelService=${_modelService})`);
 
 		this._register(toDisposable(() => {
 			this.isAlive.set(false, undefined);
@@ -168,6 +185,8 @@ export class DocumentDiffItemViewModel extends Disposable {
 		this._documentDiffItemRef = this._register(documentDiffItem.createNewRef(this));
 
 		function updateOptions(options: IDiffEditorOptions): IDiffEditorOptions {
+			consoleObservableLogger.debug(`>>> Entering updateOptions(options=${options})`);
+			consoleObservableLogger.debug(`<<< Exiting updateOptions(options=${options})`);
 			return {
 				...options,
 				hideUnchangedRegions: {
@@ -177,6 +196,7 @@ export class DocumentDiffItemViewModel extends Disposable {
 		}
 
 		const options = this._instantiationService.createInstance(DiffEditorOptions, updateOptions(this.documentDiffItem.options || {}));
+		consoleObservableLogger.debug(`constructor(documentDiffItem=${documentDiffItem},_editorViewModel=${_editorViewModel},_instantiationService=${_instantiationService},_modelService=${_modelService}): options → ${options}`);
 		if (this.documentDiffItem.onOptionsDidChange) {
 			this._register(this.documentDiffItem.onOptionsDidChange(() => {
 				options.updateOptions(updateOptions(this.documentDiffItem.options || {}));
@@ -184,8 +204,10 @@ export class DocumentDiffItemViewModel extends Disposable {
 		}
 
 		const diffEditorViewModelStore = new DisposableStore();
+		consoleObservableLogger.debug(`constructor(documentDiffItem=${documentDiffItem},_editorViewModel=${_editorViewModel},_instantiationService=${_instantiationService},_modelService=${_modelService}): diffEditorViewModelStore → ${diffEditorViewModelStore}`);
 		const originalTextModel = this.documentDiffItem.original ?? diffEditorViewModelStore.add(this._modelService.createModel('', null));
 		const modifiedTextModel = this.documentDiffItem.modified ?? diffEditorViewModelStore.add(this._modelService.createModel('', null));
+		consoleObservableLogger.debug(`constructor(documentDiffItem=${documentDiffItem},_editorViewModel=${_editorViewModel},_instantiationService=${_instantiationService},_modelService=${_modelService}): originalTextModel → ${originalTextModel}`);
 		diffEditorViewModelStore.add(this._documentDiffItemRef.createNewRef(this));
 
 		this.diffEditorViewModelRef = this._register(RefCounted.createWithDisposable(
@@ -206,6 +228,8 @@ export class DocumentDiffItemViewModel extends Disposable {
 	}
 
 	public getKey(): string {
+		consoleObservableLogger.debug('>>> Entering getKey()');
+		consoleObservableLogger.debug('<<< Exiting getKey()');
 		return JSON.stringify([
 			this.originalUri?.toString(),
 			this.modifiedUri?.toString()

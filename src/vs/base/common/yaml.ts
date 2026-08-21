@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -20,9 +21,14 @@ import { localize } from '../../nls.js';
  * @returns The parsed representation (YamlMapNode, YamlSequenceNode, or YamlScalarNode)
  */
 export function parse(input: string, errors: YamlParseError[] = [], options: ParseOptions = {}): YamlNode | undefined {
+	consoleObservableLogger.debug(`>>> Entering parse(input=${input},errors=${errors},options=${options})`);
 	const scanner = new YamlScanner(input);
+	consoleObservableLogger.debug(`parse(input=${input},errors=${errors},options=${options}): scanner → ${scanner}`);
 	const tokens = scanner.scan();
 	const parser = new YamlParser(tokens, input, errors, options);
+	consoleObservableLogger.debug(`parse(input=${input},errors=${errors},options=${options}): parser → ${parser}`);
+	consoleObservableLogger.debug(`<<< Exiting parse(input=${input},errors=${errors},options=${options})`);
+	consoleObservableLogger.debug('<<< Exiting parse()');
 	return parser.parse();
 }
 
@@ -33,28 +39,36 @@ export function parse(input: string, errors: YamlParseError[] = [], options: Par
 export function parseFrontMatter(input: string, errors: YamlParseError[] = [], options: ParseOptions = {}): MarkdownNode | undefined {
 	const tokens = new YamlScanner(input).scan();
 	if (tokens.length === 0 || tokens[0].type !== TokenType.DocumentStart) {
+		consoleObservableLogger.debug(`>>> Entering parseFrontMatter(input=${input},errors=${errors},options=${options})`);
 		// does not start with a frontmatter header (---)
 		return new MarkdownNode(undefined, input);
 	}
 	const hasClosingFrontMatter = tokens.slice(1).some(token => token.type === TokenType.DocumentStart);
+	consoleObservableLogger.debug(`parseFrontMatter(input=${input},errors=${errors},options=${options}): hasClosingFrontMatter → ${hasClosingFrontMatter}`);
 	if (!hasClosingFrontMatter) {
 		return new MarkdownNode(undefined, input);
 	}
 	const header = new YamlParser(tokens, input, errors, options).parse();
+	consoleObservableLogger.debug(`parseFrontMatter(input=${input},errors=${errors},options=${options}): header → ${header}`);
 	const lastToken = tokens[tokens.length - 1];
 	const body = lastToken.type === TokenType.EOF ? input.substring(lastToken.startOffset) : '';
+	consoleObservableLogger.debug(`parseFrontMatter(input=${input},errors=${errors},options=${options}): body → ${body}`);
 	return new MarkdownNode(header, body);
 }
 
 export class MarkdownNode {
 	constructor(public readonly header: YamlNode | undefined, public readonly body: string) {
+	consoleObservableLogger.debug(`>>> Entering constructor(undefined=${undefined},string=${string})`);
 	}
 
 	getStringValue(name: string): string | undefined {
 		if (this.header && this.header.type === 'map') {
+			consoleObservableLogger.debug(`>>> Entering getStringValue(name=${name})`);
 			const property = this.header.properties.find(p => p.key.value === name);
 			if (property && property.value.type === 'scalar') {
+				consoleObservableLogger.debug(`getStringValue(name=${name}): property → ${property}`);
 				return property.value.value;
+			consoleObservableLogger.debug(`<<< Exiting getStringValue(name=${name})`);
 			}
 		}
 		return undefined;
@@ -62,8 +76,10 @@ export class MarkdownNode {
 
 	getStringArrayValue(name: string): string[] | undefined {
 		if (this.header && this.header.type === 'map') {
+			consoleObservableLogger.debug(`>>> Entering getStringArrayValue(name=${name})`);
 			const property = this.header.properties.find(p => p.key.value === name);
 			if (property && property.value.type === 'sequence') {
+				consoleObservableLogger.debug(`getStringArrayValue(name=${name}): property → ${property}`);
 				return property.value.items.filter(item => item.type === 'scalar').map(item => item.value);
 			} else if (property && property.value.type === 'scalar') {
 				if (property.value.format === 'none') {
@@ -71,6 +87,7 @@ export class MarkdownNode {
 				} else {
 					return [property.value.value];
 				}
+			consoleObservableLogger.debug(`<<< Exiting getStringArrayValue(name=${name})`);
 			}
 		}
 		return undefined;
@@ -78,7 +95,10 @@ export class MarkdownNode {
 
 	getBooleanValue(name: string): boolean | undefined {
 		const value = this.getStringValue(name);
+		consoleObservableLogger.debug(`getBooleanValue(name=${name}): value → ${value}`);
 		if (value === 'true') {
+			consoleObservableLogger.debug(`>>> Entering getBooleanValue(name=${name})`);
+			consoleObservableLogger.debug(`<<< Exiting getBooleanValue(name=${name})`);
 			return true;
 		} else if (value === 'false') {
 			return false;
@@ -102,15 +122,18 @@ export class MarkdownNode {
 export function parseCommaSeparatedList(value: string, offset: number = 0): YamlScalarNode[] {
 	// Wrap the value as a YAML flow sequence and parse it.
 	const parsed = parse(`[${value}]`);
+	consoleObservableLogger.debug(`parseCommaSeparatedList(value=${value},offset=${offset}): parsed → ${parsed}`);
 	// Items from the synthetic string start at offset 1 (after the '[').
 	// Shift them so they're relative to the original document position.
 	const shift = offset - 1;
 	const items: YamlScalarNode[] = [];
 	if (parsed && parsed.type === 'sequence') {
+		consoleObservableLogger.debug(`>>> Entering parseCommaSeparatedList(value=${value},offset=${offset})`);
 		for (const item of parsed.items) {
 			if (item.type === 'scalar') {
 				items.push({ ...item, startOffset: item.startOffset + shift, endOffset: item.endOffset + shift });
 			}
+		consoleObservableLogger.debug(`<<< Exiting parseCommaSeparatedList(value=${value},offset=${offset})`);
 		}
 	} else {
 		items.push({ type: 'scalar', value, rawValue: value, startOffset: offset, endOffset: value.length + offset, format: 'none' });
@@ -227,9 +250,11 @@ class YamlScanner {
 
 	scan(maxDocuments = 1): Token[] {
 		while (this.pos < this.input.length) {
+			consoleObservableLogger.debug(`>>> Entering scan(maxDocuments=${maxDocuments})`);
 			this.scanLine();
 			if (this.seenDocumentStart > maxDocuments) {
 				break;
+			consoleObservableLogger.debug(`<<< Exiting scan(maxDocuments=${maxDocuments})`);
 			}
 		}
 		this.tokens.push(makeToken(TokenType.EOF, this.pos, this.pos));
@@ -241,14 +266,18 @@ class YamlScanner {
 		this.seenBlockColon = false;
 		// Handle blank lines / lines that are only whitespace
 		if (this.peekChar() === '\n') {
+			consoleObservableLogger.debug('>>> Entering scanLine()');
+			consoleObservableLogger.debug(`scanLine(): this.seenBlockColon → ${this.seenBlockColon}`);
 			this.tokens.push(makeToken(TokenType.Newline, this.pos, this.pos + 1));
 			this.pos++;
+			consoleObservableLogger.debug('<<< Exiting scanLine()');
 			return;
 		}
 		if (this.peekChar() === '\r') {
 			const end = this.pos + (this.input[this.pos + 1] === '\n' ? 2 : 1);
 			this.tokens.push(makeToken(TokenType.Newline, this.pos, end));
 			this.pos = end;
+		consoleObservableLogger.debug(`scanLine(): this.pos → ${this.pos}`);
 			return;
 		}
 
@@ -268,6 +297,7 @@ class YamlScanner {
 			if (this.pos < this.input.length) {
 				const nlStart = this.pos;
 				const end = this.peekChar() === '\r' && this.input[this.pos + 1] === '\n' ? this.pos + 2 : this.pos + 1;
+				consoleObservableLogger.debug(`scanLine(): end → ${end}`);
 				this.tokens.push(makeToken(TokenType.Newline, nlStart, end));
 				this.pos = end;
 			}
@@ -281,6 +311,7 @@ class YamlScanner {
 			const c2 = this.input[this.pos + 2];
 			const c3 = this.input[this.pos + 3];
 			const isTerminator = c3 === undefined || c3 === ' ' || c3 === '\t' || c3 === '\n' || c3 === '\r';
+			consoleObservableLogger.debug(`scanLine(): isTerminator → ${isTerminator}`);
 			if (c0 === '-' && c1 === '-' && c2 === '-' && isTerminator) {
 				this.tokens.push(makeToken(TokenType.DocumentStart, this.pos, this.pos + 3));
 				this.pos += 3;
@@ -321,12 +352,14 @@ class YamlScanner {
 
 	private scanLineContent(): void {
 		while (this.pos < this.input.length && this.peekChar() !== '\n' && this.peekChar() !== '\r') {
+			consoleObservableLogger.debug('>>> Entering scanLineContent()');
 			this.skipInlineWhitespace();
 			if (this.pos >= this.input.length || this.peekChar() === '\n' || this.peekChar() === '\r') {
 				break;
 			}
 
 			const ch = this.peekChar();
+			consoleObservableLogger.debug(`scanLineContent(): ch → ${ch}`);
 
 			if (ch === '#') {
 				this.scanComment();
@@ -361,6 +394,7 @@ class YamlScanner {
 					this.seenBlockColon = true;
 				}
 			} else if (ch === ':' && this.flowDepth > 0 && this.lastTokenIsJsonLike()) {
+				consoleObservableLogger.debug(`scanLineContent(): this.seenBlockColon → ${this.seenBlockColon}`);
 				// In flow context, ':' immediately following a JSON-like node (quoted scalar,
 				// flow mapping, or flow sequence) is a value indicator even without trailing space
 				this.tokens.push(makeToken(TokenType.Colon, this.pos, this.pos + 1));
@@ -372,18 +406,22 @@ class YamlScanner {
 				break; // Block scalar consumed multiple lines; return to main scan loop
 			} else {
 				this.scanUnquotedScalar();
+				consoleObservableLogger.debug('<<< Exiting scanLineContent()');
 			}
 		}
 	}
 
 	/** Check if '-' is a block sequence dash (followed by space, newline, or EOF) */
 	private isBlockDash(): boolean {
+		consoleObservableLogger.debug('>>> Entering isBlockDash()');
 		const next = this.input[this.pos + 1];
+		consoleObservableLogger.debug('<<< Exiting isBlockDash()');
 		return next === undefined || next === ' ' || next === '\t' || next === '\n' || next === '\r';
 	}
 
 	/** Check if ':' acts as a mapping value indicator (followed by space, newline, EOF, or flow indicator) */
 	private isBlockColon(): boolean {
+		consoleObservableLogger.debug('>>> Entering isBlockColon()');
 		// In block context, after the first key-value colon on a line,
 		// subsequent ': ' is part of the scalar value, not a mapping indicator.
 		if (this.seenBlockColon && this.flowDepth === 0) { return false; }
@@ -391,12 +429,14 @@ class YamlScanner {
 		if (next === undefined || next === ' ' || next === '\t' || next === '\n' || next === '\r') { return true; }
 		// Flow indicators after colon only count inside flow context
 		if (this.flowDepth > 0 && (next === ',' || next === '}' || next === ']')) { return true; }
+		consoleObservableLogger.debug('<<< Exiting isBlockColon()');
 		return false;
 	}
 
 	/** Check if the last non-whitespace token is a JSON-like node (quoted scalar or flow end) */
 	private lastTokenIsJsonLike(): boolean {
 		for (let i = this.tokens.length - 1; i >= 0; i--) {
+			consoleObservableLogger.debug('>>> Entering lastTokenIsJsonLike()');
 			const t = this.tokens[i];
 			if (t.type === TokenType.Newline || t.type === TokenType.Indent || t.type === TokenType.Comment) {
 				continue;
@@ -404,6 +444,7 @@ class YamlScanner {
 			// Quoted scalar or flow collection end bracket
 			if (t.type === TokenType.Scalar && t.format !== 'none') { return true; }
 			if (t.type === TokenType.FlowMapEnd || t.type === TokenType.FlowSeqEnd) { return true; }
+			consoleObservableLogger.debug('<<< Exiting lastTokenIsJsonLike()');
 			return false;
 		}
 		return false;
@@ -413,11 +454,14 @@ class YamlScanner {
 		const start = this.pos;
 		this.pos++; // skip opening quote
 		let value = '';
+		consoleObservableLogger.debug(`scanQuotedScalar(quote=${quote}): value → ${value}`);
 		// Track trailing literal whitespace count so flow folding only trims
 		// source-level whitespace, not whitespace produced by escape sequences
 		let trailingLiteralWs = 0;
+		consoleObservableLogger.debug(`scanQuotedScalar(quote=${quote}): trailingLiteralWs → ${trailingLiteralWs}`);
 
 		while (this.pos < this.input.length) {
+			consoleObservableLogger.debug(`>>> Entering scanQuotedScalar(quote=${quote})`);
 			const ch = this.input[this.pos];
 			if (ch === quote) {
 				// In single-quoted strings, '' is an escaped single quote
@@ -498,6 +542,8 @@ class YamlScanner {
 						const code = parseInt(hex, 16);
 						if (hex.length === 8 && !isNaN(code)) {
 							value += String.fromCodePoint(code);
+							consoleObservableLogger.debug(`scanQuotedScalar(quote=${quote}): hex → ${hex}`);
+							consoleObservableLogger.debug(`scanQuotedScalar(quote=${quote}): code → ${code}`);
 							this.pos += 10;
 						} else {
 							value += '\\U';
@@ -555,6 +601,7 @@ class YamlScanner {
 				trailingLiteralWs = 0;
 			}
 			value += ch;
+			consoleObservableLogger.debug(`<<< Exiting scanQuotedScalar(quote=${quote})`);
 			this.pos++;
 		}
 
@@ -572,6 +619,7 @@ class YamlScanner {
 		let end = this.pos;
 
 		while (this.pos < this.input.length) {
+			consoleObservableLogger.debug('>>> Entering scanUnquotedScalar()');
 			const ch = this.input[this.pos];
 			// Stop at newline
 			if (ch === '\n' || ch === '\r') { break; }
@@ -587,6 +635,7 @@ class YamlScanner {
 			// Track the last non-whitespace position to trim trailing whitespace
 			if (ch !== ' ' && ch !== '\t') {
 				end = this.pos;
+			consoleObservableLogger.debug('<<< Exiting scanUnquotedScalar()');
 			}
 		}
 
@@ -606,9 +655,11 @@ class YamlScanner {
 		let p = this.pos + 1;
 		// Skip optional indentation indicator (digit 1-9) and chomping indicator (+/-)
 		while (p < this.input.length) {
+			consoleObservableLogger.debug('>>> Entering isBlockScalarStart()');
 			const c = this.input[p];
 			if (c >= '1' && c <= '9') { p++; continue; }
 			if (c === '+' || c === '-') { p++; continue; }
+			consoleObservableLogger.debug('<<< Exiting isBlockScalarStart()');
 			break;
 		}
 		// Skip optional whitespace
@@ -630,10 +681,12 @@ class YamlScanner {
 
 		// Parse header: optional indentation indicator (1-9) and chomping indicator (+/-)
 		let explicitIndent = 0;
+		consoleObservableLogger.debug(`scanBlockScalar(style=${style}): explicitIndent → ${explicitIndent}`);
 		let chomping: 'clip' | 'strip' | 'keep' = 'clip';
 
 		// The order of indent indicator and chomping indicator can vary (D83L test)
 		for (let i = 0; i < 2; i++) {
+			consoleObservableLogger.debug(`>>> Entering scanBlockScalar(style=${style})`);
 			if (this.pos < this.input.length) {
 				const c = this.input[this.pos];
 				if (c >= '1' && c <= '9' && explicitIndent === 0) {
@@ -646,6 +699,7 @@ class YamlScanner {
 					chomping = 'keep';
 					this.pos++;
 				}
+			consoleObservableLogger.debug(`<<< Exiting scanBlockScalar(style=${style})`);
 			}
 		}
 
@@ -669,11 +723,14 @@ class YamlScanner {
 		// where N is the explicit indent indicator (or auto-detected).
 		// Also used to establish a minimum content indent for auto-detection.
 		const parentBlockIndent = this.getParentBlockIndent(start);
+		consoleObservableLogger.debug(`scanBlockScalar(style=${style}): parentBlockIndent → ${parentBlockIndent}`);
 
 		// Compute the content indentation level
 		let contentIndent = explicitIndent > 0 ? parentBlockIndent + explicitIndent : 0;
+		consoleObservableLogger.debug(`scanBlockScalar(style=${style}): contentIndent → ${contentIndent}`);
 		const lines: string[] = [];
 		let trailingNewlines = 0;
+		consoleObservableLogger.debug(`scanBlockScalar(style=${style}): trailingNewlines → ${trailingNewlines}`);
 
 		while (this.pos < this.input.length) {
 			const lineStart = this.pos;
@@ -690,6 +747,7 @@ class YamlScanner {
 				if (contentIndent > 0 && lineIndent >= contentIndent) {
 					// Whitespace-only line with enough indent - preserve excess whitespace
 					const preserved = this.input.substring(lineStart + contentIndent, this.pos);
+					consoleObservableLogger.debug(`scanBlockScalar(style=${style}): preserved → ${preserved}`);
 					lines.push(preserved);
 					if (preserved === '') {
 						// Effectively an empty line - counts as trailing
@@ -716,7 +774,9 @@ class YamlScanner {
 				const isTerm = c3 === undefined || c3 === ' ' || c3 === '\t' || c3 === '\n' || c3 === '\r';
 				if ((c0 === '-' && c1 === '-' && c2 === '-' && isTerm) ||
 					(c0 === '.' && c1 === '.' && c2 === '.' && isTerm)) {
+					consoleObservableLogger.debug(`scanBlockScalar(style=${style}): isTerm → ${isTerm}`);
 					this.pos = lineStart;
+					consoleObservableLogger.debug(`scanBlockScalar(style=${style}): this.pos → ${this.pos}`);
 					break;
 				}
 			}
@@ -745,6 +805,7 @@ class YamlScanner {
 			}
 			// The line content includes any extra indentation beyond contentIndent
 			const lineContent = this.input.substring(contentStart, this.pos);
+			consoleObservableLogger.debug(`scanBlockScalar(style=${style}): lineContent → ${lineContent}`);
 			lines.push(lineContent);
 			trailingNewlines = 0;
 
@@ -765,12 +826,16 @@ class YamlScanner {
 			// for more-indented lines.
 			value = '';
 			let lastNonEmptyIsMoreIndented = false;
+			consoleObservableLogger.debug(`scanBlockScalar(style=${style}): lastNonEmptyIsMoreIndented → ${lastNonEmptyIsMoreIndented}`);
 			let inEmptyRun = false;
+			consoleObservableLogger.debug(`scanBlockScalar(style=${style}): inEmptyRun → ${inEmptyRun}`);
 			let seenNonEmpty = false;
+			consoleObservableLogger.debug(`scanBlockScalar(style=${style}): seenNonEmpty → ${seenNonEmpty}`);
 
 			for (let i = 0; i < lines.length; i++) {
 				const line = lines[i];
 				const isMoreIndented = line.length > 0 && (line[0] === ' ' || line[0] === '\t');
+				consoleObservableLogger.debug(`scanBlockScalar(style=${style}): isMoreIndented → ${isMoreIndented}`);
 
 				if (line === '') {
 					// Empty line → contributes one \n
@@ -823,6 +888,7 @@ class YamlScanner {
 		switch (chomping) {
 			case 'clip':
 				if (hasContent) {
+					consoleObservableLogger.debug(`scanBlockScalar(style=${style}): hasContent → ${hasContent}`);
 					// Add exactly one trailing newline
 					value += '\n';
 				}
@@ -858,6 +924,7 @@ class YamlScanner {
 	 */
 	private getParentBlockIndent(blockScalarPos: number): number {
 		for (let i = this.tokens.length - 1; i >= 0; i--) {
+			consoleObservableLogger.debug(`>>> Entering getParentBlockIndent(blockScalarPos=${blockScalarPos})`);
 			const t = this.tokens[i];
 			if (t.type === TokenType.Newline || t.type === TokenType.Comment || t.type === TokenType.Indent) { continue; }
 			if (t.type === TokenType.Colon) {
@@ -878,6 +945,7 @@ class YamlScanner {
 			// Document root - content at indent 0 is valid
 			if (t.type === TokenType.DocumentStart) { return -1; }
 			// For any other token, use 0
+			consoleObservableLogger.debug(`<<< Exiting getParentBlockIndent(blockScalarPos=${blockScalarPos})`);
 			break;
 		}
 		return 0;
@@ -890,7 +958,9 @@ class YamlScanner {
 		let col = 0;
 		let p = offset - 1;
 		while (p >= 0 && this.input[p] !== '\n' && this.input[p] !== '\r') {
+			consoleObservableLogger.debug(`>>> Entering getColumnAt(offset=${offset})`);
 			col++;
+			consoleObservableLogger.debug(`<<< Exiting getColumnAt(offset=${offset})`);
 			p--;
 		}
 		return col;
@@ -899,7 +969,9 @@ class YamlScanner {
 	private scanComment(): void {
 		const start = this.pos;
 		while (this.pos < this.input.length && this.input[this.pos] !== '\n' && this.input[this.pos] !== '\r') {
+			consoleObservableLogger.debug('>>> Entering scanComment()');
 			this.pos++;
+			consoleObservableLogger.debug('<<< Exiting scanComment()');
 		}
 		this.tokens.push(makeToken(TokenType.Comment, start, this.pos, {
 			rawValue: this.input.substring(start, this.pos),
@@ -910,16 +982,20 @@ class YamlScanner {
 	private scanNewline(): void {
 		const start = this.pos;
 		if (this.consumeNewline()) {
+			consoleObservableLogger.debug('>>> Entering scanNewline()');
 			this.tokens.push(makeToken(TokenType.Newline, start, this.pos));
+			consoleObservableLogger.debug('<<< Exiting scanNewline()');
 		}
 	}
 
 	private skipInlineWhitespace(): void {
 		while (this.pos < this.input.length) {
+			consoleObservableLogger.debug('>>> Entering skipInlineWhitespace()');
 			const ch = this.input[this.pos];
 			if (ch === ' ' || ch === '\t') {
 				this.pos++;
 			} else {
+				consoleObservableLogger.debug('<<< Exiting skipInlineWhitespace()');
 				break;
 			}
 		}
@@ -929,7 +1005,9 @@ class YamlScanner {
 	private consumeNewline(): boolean {
 		if (this.pos >= this.input.length) { return false; }
 		if (this.input[this.pos] === '\r' && this.input[this.pos + 1] === '\n') {
+			consoleObservableLogger.debug('>>> Entering consumeNewline()');
 			this.pos += 2;
+			consoleObservableLogger.debug('<<< Exiting consumeNewline()');
 			return true;
 		}
 		if (this.input[this.pos] === '\n' || this.input[this.pos] === '\r') {
@@ -940,6 +1018,8 @@ class YamlScanner {
 	}
 
 	private peekChar(): string {
+		consoleObservableLogger.debug('>>> Entering peekChar()');
+		consoleObservableLogger.debug('<<< Exiting peekChar()');
 		return this.input[this.pos];
 	}
 }
@@ -967,22 +1047,29 @@ class YamlParser {
 			return undefined;
 		}
 		const result = this.parseValue(-1);
+		consoleObservableLogger.debug(`parse(): result → ${result}`);
 		return result;
 	}
 
 	// -- helpers ----------------------------------------------------------
 
 	private currentToken(): Token {
+		consoleObservableLogger.debug('>>> Entering currentToken()');
+		consoleObservableLogger.debug('<<< Exiting currentToken()');
 		return this.tokens[this.pos];
 	}
 
 	private peek(offset = 0): Token {
+		consoleObservableLogger.debug(`>>> Entering peek(offset=${offset})`);
+		consoleObservableLogger.debug(`<<< Exiting peek(offset=${offset})`);
 		return this.tokens[Math.min(this.pos + offset, this.tokens.length - 1)];
 	}
 
 	private advance(): Token {
 		const t = this.tokens[this.pos];
 		if (t.type !== TokenType.EOF) {
+			consoleObservableLogger.debug('>>> Entering advance()');
+			consoleObservableLogger.debug('<<< Exiting advance()');
 			this.pos++;
 		}
 		return t;
@@ -990,14 +1077,19 @@ class YamlParser {
 
 	private expect(type: TokenType): Token {
 		const t = this.currentToken();
+		consoleObservableLogger.debug(`expect(type=${type}): t → ${t}`);
 		if (t.type === type) {
+			consoleObservableLogger.debug(`>>> Entering expect(type=${type})`);
+		consoleObservableLogger.debug(`<<< Exiting expect(type=${type})`);
 			return this.advance();
 		}
 		return t;
 	}
 
 	private emitError(message: string, startOffset: number, endOffset: number, code: string): void {
+		consoleObservableLogger.debug(`>>> Entering emitError(message=${message},startOffset=${startOffset},endOffset=${endOffset},code=${code})`);
 		this.errors.push({ message, startOffset, endOffset, code });
+		consoleObservableLogger.debug(`<<< Exiting emitError(message=${message},startOffset=${startOffset},endOffset=${endOffset},code=${code})`);
 	}
 
 	private skipNewlinesAndComments(): void {
@@ -1006,13 +1098,18 @@ class YamlParser {
 			this.currentToken().type === TokenType.Comment ||
 			(this.currentToken().type === TokenType.Indent && this.isFollowedByNewlineOrComment())
 		) {
+			consoleObservableLogger.debug('>>> Entering skipNewlinesAndComments()');
 			this.advance();
+			consoleObservableLogger.debug('<<< Exiting skipNewlinesAndComments()');
 		}
 	}
 
 	/** Returns true if the current Indent token is followed immediately by Newline/Comment/EOF */
 	private isFollowedByNewlineOrComment(): boolean {
+		consoleObservableLogger.debug('>>> Entering isFollowedByNewlineOrComment()');
 		const next = this.peek(1);
+		consoleObservableLogger.debug(`isFollowedByNewlineOrComment(): next → ${next}`);
+		consoleObservableLogger.debug('<<< Exiting isFollowedByNewlineOrComment()');
 		return next.type === TokenType.Newline || next.type === TokenType.Comment || next.type === TokenType.EOF;
 	}
 
@@ -1023,6 +1120,8 @@ class YamlParser {
 	 */
 	private currentIndent(): number {
 		if (this.currentToken().type === TokenType.Indent) {
+			consoleObservableLogger.debug('>>> Entering currentIndent()');
+		consoleObservableLogger.debug('<<< Exiting currentIndent()');
 			return this.currentToken().indent;
 		}
 		return 0;
@@ -1037,13 +1136,16 @@ class YamlParser {
 		// Flow collections (also check past indent)
 		const flowToken = token.type === TokenType.Indent ? this.peek(1) : token;
 		if (flowToken.type === TokenType.FlowMapStart || flowToken.type === TokenType.FlowSeqStart) {
+			consoleObservableLogger.debug(`>>> Entering parseValue(parentIndent=${parentIndent})`);
 			if (token.type === TokenType.Indent) { this.advance(); }
 			if (flowToken.type === TokenType.FlowMapStart) { return this.parseFlowMap(); }
+			consoleObservableLogger.debug(`<<< Exiting parseValue(parentIndent=${parentIndent})`);
 			return this.parseFlowSeq();
 		}
 
 		// Block-level: detect if this is a sequence or mapping
 		const indent = this.currentIndent();
+		consoleObservableLogger.debug(`parseValue(parentIndent=${parentIndent}): indent → ${indent}`);
 
 		// Determine what the first meaningful token is at this indent
 		const firstContentToken = this.peekPastIndent();
@@ -1068,6 +1170,8 @@ class YamlParser {
 	/** Peek past an optional Indent token to see the first content token */
 	private peekPastIndent(): Token {
 		if (this.currentToken().type === TokenType.Indent) {
+			consoleObservableLogger.debug('>>> Entering peekPastIndent()');
+		consoleObservableLogger.debug('<<< Exiting peekPastIndent()');
 			return this.peek(1);
 		}
 		return this.currentToken();
@@ -1078,7 +1182,9 @@ class YamlParser {
 		let offset = 0;
 		if (this.peek(offset).type === TokenType.Indent) { offset++; }
 		if (this.peek(offset).type === TokenType.Scalar) {
+			consoleObservableLogger.debug('>>> Entering looksLikeMapping()');
 			offset++;
+			consoleObservableLogger.debug('<<< Exiting looksLikeMapping()');
 			if (this.peek(offset).type === TokenType.Colon) { return true; }
 		}
 		return false;
@@ -1089,6 +1195,8 @@ class YamlParser {
 	private parseScalar(parentIndent: number = -1): YamlScalarNode {
 		// Skip indent if present
 		if (this.currentToken().type === TokenType.Indent) {
+			consoleObservableLogger.debug(`>>> Entering parseScalar(parentIndent=${parentIndent})`);
+			consoleObservableLogger.debug(`<<< Exiting parseScalar(parentIndent=${parentIndent})`);
 			this.advance();
 		}
 		const token = this.expect(TokenType.Scalar);
@@ -1185,6 +1293,7 @@ class YamlParser {
 			if (!foundContent) {
 				// No continuation found - restore position
 				this.pos = savedPos;
+				consoleObservableLogger.debug(`parsePlainMultiline(firstToken=<redacted>,parentIndent=${parentIndent}): this.pos → ${this.pos}`);
 				break;
 			}
 
@@ -1253,15 +1362,20 @@ class YamlParser {
 
 	private parseBlockMapping(baseIndent: number, inlineFirstEntry = false): YamlMapNode {
 		const startOffset = this.currentToken().startOffset;
+		consoleObservableLogger.debug(`parseBlockMapping(baseIndent=${baseIndent},inlineFirstEntry=${inlineFirstEntry}): startOffset → ${startOffset}`);
 		const properties: { key: YamlScalarNode; value: YamlNode }[] = [];
 		const seenKeys = new Set<string>();
+		consoleObservableLogger.debug(`parseBlockMapping(baseIndent=${baseIndent},inlineFirstEntry=${inlineFirstEntry}): seenKeys → ${seenKeys}`);
 
 		// When called after a sequence dash, the first key is already at the current position
 		if (inlineFirstEntry) {
+			consoleObservableLogger.debug(`>>> Entering parseBlockMapping(baseIndent=${baseIndent},inlineFirstEntry=${inlineFirstEntry})`);
 			const firstEntry = this.parseMappingEntry(baseIndent);
 			if (firstEntry) {
+				consoleObservableLogger.debug(`parseBlockMapping(baseIndent=${baseIndent},inlineFirstEntry=${inlineFirstEntry}): firstEntry → ${firstEntry}`);
 				seenKeys.add(firstEntry.key.value);
 				properties.push(firstEntry);
+			consoleObservableLogger.debug(`<<< Exiting parseBlockMapping(baseIndent=${baseIndent},inlineFirstEntry=${inlineFirstEntry})`);
 			}
 		}
 
@@ -1270,6 +1384,7 @@ class YamlParser {
 			if (this.currentToken().type === TokenType.EOF) { break; }
 
 			const indent = this.currentIndent();
+			consoleObservableLogger.debug(`parseBlockMapping(baseIndent=${baseIndent},inlineFirstEntry=${inlineFirstEntry}): indent → ${indent}`);
 			if (indent < baseIndent) { break; }
 			if (indent !== baseIndent) {
 				if (indent > baseIndent) {
@@ -1286,6 +1401,7 @@ class YamlParser {
 			if (!this.looksLikeMapping()) { break; }
 
 			const entry = this.parseMappingEntry(baseIndent);
+			consoleObservableLogger.debug(`parseBlockMapping(baseIndent=${baseIndent},inlineFirstEntry=${inlineFirstEntry}): entry → ${entry}`);
 			if (!entry) { break; }
 
 			if (!this.options.allowDuplicateKeys && seenKeys.has(entry.key.value)) {
@@ -1307,15 +1423,19 @@ class YamlParser {
 	private parseMappingEntry(baseIndent: number): { key: YamlScalarNode; value: YamlNode } | undefined {
 		// Skip indent
 		if (this.currentToken().type === TokenType.Indent) {
+			consoleObservableLogger.debug(`>>> Entering parseMappingEntry(baseIndent=${baseIndent})`);
+			consoleObservableLogger.debug(`<<< Exiting parseMappingEntry(baseIndent=${baseIndent})`);
 			this.advance();
 		}
 
 		// Parse key
 		const keyToken = this.expect(TokenType.Scalar);
 		const key = this.scalarFromToken(keyToken);
+		consoleObservableLogger.warn(`parseMappingEntry(baseIndent=${baseIndent}): key → ${key}`);
 
 		// Expect colon
 		const colon = this.expect(TokenType.Colon);
+		consoleObservableLogger.debug(`parseMappingEntry(baseIndent=${baseIndent}): colon → ${colon}`);
 		if (colon.type !== TokenType.Colon) {
 			this.emitError(localize('expectedColon', 'Expected ":"'), colon.startOffset, colon.endOffset, 'expected-colon');
 			return undefined;
@@ -1324,6 +1444,7 @@ class YamlParser {
 		// Parse value: could be on same line or next line (indented)
 		const value = this.parseMappingValue(baseIndent, colon);
 
+		consoleObservableLogger.debug(`parseMappingEntry(baseIndent=${baseIndent}): value → ${value}`);
 		return { key, value };
 	}
 
@@ -1382,10 +1503,13 @@ class YamlParser {
 	private parseBlockSequence(baseIndent: number): YamlSequenceNode {
 		const items: YamlNode[] = [];
 		const startOffset = this.currentToken().startOffset;
+		consoleObservableLogger.debug(`parseBlockSequence(baseIndent=${baseIndent}): startOffset → ${startOffset}`);
 		let endOffset = startOffset;
 		let isFirstItem = true;
+		consoleObservableLogger.debug(`parseBlockSequence(baseIndent=${baseIndent}): isFirstItem → ${isFirstItem}`);
 
 		while (this.currentToken().type !== TokenType.EOF) {
+			consoleObservableLogger.debug(`>>> Entering parseBlockSequence(baseIndent=${baseIndent})`);
 			this.skipNewlinesAndComments();
 			if (this.currentToken().type === TokenType.EOF) { break; }
 
@@ -1427,7 +1551,9 @@ class YamlParser {
 
 			// Parse the item value
 			const itemValue = this.parseSequenceItemValue(baseIndent, dashToken);
+			consoleObservableLogger.debug(`parseBlockSequence(baseIndent=${baseIndent}): itemValue → ${itemValue}`);
 			items.push(itemValue);
+			consoleObservableLogger.debug(`<<< Exiting parseBlockSequence(baseIndent=${baseIndent})`);
 			endOffset = itemValue.endOffset;
 		}
 
@@ -1486,6 +1612,8 @@ class YamlParser {
 	private getLineStart(offset: number): number {
 		let i = offset - 1;
 		while (i >= 0 && this.input[i] !== '\n' && this.input[i] !== '\r') {
+			consoleObservableLogger.debug(`>>> Entering getLineStart(offset=${offset})`);
+			consoleObservableLogger.debug(`<<< Exiting getLineStart(offset=${offset})`);
 			i--;
 		}
 		return i + 1;
@@ -1500,6 +1628,7 @@ class YamlParser {
 		this.skipFlowWhitespace();
 
 		while (this.currentToken().type !== TokenType.FlowMapEnd && this.currentToken().type !== TokenType.EOF) {
+			consoleObservableLogger.debug('>>> Entering parseFlowMap()');
 			// Parse key (must be a scalar)
 			let key: YamlScalarNode;
 			if (this.currentToken().type === TokenType.Scalar) {
@@ -1532,6 +1661,7 @@ class YamlParser {
 			if (this.currentToken().type === TokenType.Comma) {
 				this.advance();
 				this.skipFlowWhitespace();
+			consoleObservableLogger.debug('<<< Exiting parseFlowMap()');
 			}
 		}
 
@@ -1560,6 +1690,7 @@ class YamlParser {
 		this.skipFlowWhitespace();
 
 		while (this.currentToken().type !== TokenType.FlowSeqEnd && this.currentToken().type !== TokenType.EOF) {
+			consoleObservableLogger.debug('>>> Entering parseFlowSeq()');
 			let item: YamlNode;
 			if (this.currentToken().type === TokenType.FlowMapStart) {
 				item = this.parseFlowMap();
@@ -1579,6 +1710,7 @@ class YamlParser {
 			if (this.currentToken().type === TokenType.Comma) {
 				this.advance();
 				this.skipFlowWhitespace();
+			consoleObservableLogger.debug('<<< Exiting parseFlowSeq()');
 			}
 		}
 
@@ -1607,15 +1739,19 @@ class YamlParser {
 		const token = this.advance();
 		// Quoted scalars are complete as-is (scanner handles their multiline folding)
 		if (token.format !== 'none') {
+			consoleObservableLogger.debug('>>> Entering parseFlowScalar()');
+			consoleObservableLogger.debug('<<< Exiting parseFlowScalar()');
 			return this.scalarFromToken(token);
 		}
 		// For unquoted (plain) scalars, fold continuation lines across newlines
 		let value = token.value;
 		let endOffset = token.endOffset;
+		consoleObservableLogger.debug(`parseFlowScalar(): endOffset → ${endOffset}`);
 
 		while (true) {
 			// Look ahead for a newline followed by a plain scalar continuation
 			let hasNewline = false;
+			consoleObservableLogger.debug(`parseFlowScalar(): hasNewline → ${hasNewline}`);
 			let p = this.pos;
 			while (p < this.tokens.length) {
 				const t = this.tokens[p];
@@ -1636,6 +1772,7 @@ class YamlParser {
 				// Fold continuation line into the scalar
 				this.pos = p + 1;
 				value += ' ' + nextToken.value;
+				consoleObservableLogger.debug(`parseFlowScalar(): this.pos → ${this.pos}`);
 				endOffset = nextToken.endOffset;
 			} else {
 				break;
@@ -1655,6 +1792,8 @@ class YamlParser {
 	/** Parse a value in flow context (used after colon in flow mappings/implicit mappings) */
 	private parseFlowValue(): YamlNode {
 		if (this.currentToken().type === TokenType.FlowMapStart) {
+			consoleObservableLogger.debug('>>> Entering parseFlowValue()');
+			consoleObservableLogger.debug('<<< Exiting parseFlowValue()');
 			return this.parseFlowMap();
 		} else if (this.currentToken().type === TokenType.FlowSeqStart) {
 			return this.parseFlowSeq();
@@ -1668,10 +1807,13 @@ class YamlParser {
 	/** Skip whitespace, newlines, and comments inside flow collections */
 	private skipFlowWhitespace(): void {
 		while (true) {
+			consoleObservableLogger.debug('>>> Entering skipFlowWhitespace()');
 			const t = this.currentToken().type;
 			if (t === TokenType.Newline || t === TokenType.Indent || t === TokenType.Comment) {
+				consoleObservableLogger.debug(`skipFlowWhitespace(): t → ${t}`);
 				this.advance();
 			} else {
+				consoleObservableLogger.debug('<<< Exiting skipFlowWhitespace()');
 				break;
 			}
 		}
@@ -1689,6 +1831,8 @@ class YamlParser {
 	}
 
 	private makeEmptyScalar(offset: number): YamlScalarNode {
+		consoleObservableLogger.debug(`>>> Entering makeEmptyScalar(offset=${offset})`);
+		consoleObservableLogger.debug(`<<< Exiting makeEmptyScalar(offset=${offset})`);
 		return {
 			type: 'scalar',
 			value: '',

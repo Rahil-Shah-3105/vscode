@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -29,6 +30,8 @@ export class StandaloneColorPickerHover implements BaseColor {
 	) { }
 
 	public static fromBaseColor(owner: StandaloneColorPickerParticipant, color: BaseColor) {
+		consoleObservableLogger.debug(`>>> Entering fromBaseColor(owner=${owner},color=${color})`);
+		consoleObservableLogger.debug(`<<< Exiting fromBaseColor(owner=${owner},color=${color})`);
 		return new StandaloneColorPickerHover(owner, color.range, color.model, color.provider);
 	}
 }
@@ -41,8 +44,10 @@ export class StandaloneColorPickerRenderedParts extends Disposable {
 
 	constructor(editor: IActiveCodeEditor, context: IEditorHoverRenderContext, colorHover: StandaloneColorPickerHover, themeService: IThemeService) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(editor=${editor},context=${context},colorHover=${colorHover},themeService=${themeService})`);
 		const editorModel = editor.getModel();
 		const colorPickerModel = colorHover.model;
+		consoleObservableLogger.debug(`constructor(editor=${editor},context=${context},colorHover=${colorHover},themeService=${themeService}): editorModel → ${editorModel}`);
 
 		this.color = colorHover.model.color;
 		this.colorPicker = this._register(new ColorPickerWidget(
@@ -53,6 +58,7 @@ export class StandaloneColorPickerRenderedParts extends Disposable {
 			ColorPickerWidgetType.Standalone
 		));
 
+		consoleObservableLogger.debug(`constructor(editor=${editor},context=${context},colorHover=${colorHover},themeService=${themeService}): this.color → ${this.color}`);
 		this._register(colorPickerModel.onColorFlushed((color: Color) => {
 			this.color = color;
 		}));
@@ -60,6 +66,7 @@ export class StandaloneColorPickerRenderedParts extends Disposable {
 			updateColorPresentations(editorModel, colorPickerModel, color, colorHover.range, colorHover);
 		}));
 		let editorUpdatedByColorPicker = false;
+		consoleObservableLogger.debug(`constructor(editor=${editor},context=${context},colorHover=${colorHover},themeService=${themeService}): editorUpdatedByColorPicker → ${editorUpdatedByColorPicker}`);
 		this._register(editor.onDidChangeModelContent((e) => {
 			if (editorUpdatedByColorPicker) {
 				editorUpdatedByColorPicker = false;
@@ -68,6 +75,7 @@ export class StandaloneColorPickerRenderedParts extends Disposable {
 				editor.focus();
 			}
 		}));
+		consoleObservableLogger.debug(`<<< Exiting constructor(editor=${editor},context=${context},colorHover=${colorHover},themeService=${themeService})`);
 		updateColorPresentations(editorModel, colorPickerModel, this.color, colorHover.range, colorHover);
 	}
 }
@@ -84,13 +92,16 @@ export class StandaloneColorPickerParticipant {
 
 	public async createColorHover(defaultColorInfo: IColorInformation, defaultColorProvider: DocumentColorProvider, colorProviderRegistry: LanguageFeatureRegistry<DocumentColorProvider>): Promise<{ colorHover: StandaloneColorPickerHover; foundInEditor: boolean } | null> {
 		if (!this._editor.hasModel()) {
+			consoleObservableLogger.debug(`>>> Entering createColorHover(defaultColorInfo=${defaultColorInfo},defaultColorProvider=${defaultColorProvider},colorProviderRegistry=${colorProviderRegistry})`);
 			return null;
 		}
 		const colorDetector = ColorDetector.get(this._editor);
+		consoleObservableLogger.debug(`createColorHover(defaultColorInfo=${defaultColorInfo},defaultColorProvider=${defaultColorProvider},colorProviderRegistry=${colorProviderRegistry}): colorDetector → ${colorDetector}`);
 		if (!colorDetector) {
 			return null;
 		}
 		const colors = await getColors(colorProviderRegistry, this._editor.getModel(), CancellationToken.None);
+		consoleObservableLogger.debug(`createColorHover(defaultColorInfo=${defaultColorInfo},defaultColorProvider=${defaultColorProvider},colorProviderRegistry=${colorProviderRegistry}): colors → ${colors}`);
 		let foundColorInfo: IColorInformation | null = null;
 		let foundColorProvider: DocumentColorProvider | null = null;
 		for (const colorData of colors) {
@@ -104,15 +115,19 @@ export class StandaloneColorPickerParticipant {
 		const colorProvider = foundColorProvider ?? defaultColorProvider;
 		const foundInEditor = !!foundColorInfo;
 		const colorHover = StandaloneColorPickerHover.fromBaseColor(this, await createColorHover(this._editor.getModel(), colorInfo, colorProvider));
+		consoleObservableLogger.debug(`createColorHover(defaultColorInfo=${defaultColorInfo},defaultColorProvider=${defaultColorProvider},colorProviderRegistry=${colorProviderRegistry}): colorHover → ${colorHover}`);
 		return { colorHover, foundInEditor };
 	}
 
 	public async updateEditorModel(colorHoverData: StandaloneColorPickerHover, insertionRanges?: IRange[]): Promise<void> {
 		if (!this._editor.hasModel()) {
+			consoleObservableLogger.debug(`>>> Entering updateEditorModel(colorHoverData=${colorHoverData},insertionRanges=${insertionRanges})`);
+			consoleObservableLogger.debug(`<<< Exiting updateEditorModel(colorHoverData=${colorHoverData},insertionRanges=${insertionRanges})`);
 			return;
 		}
 		const colorPickerModel = colorHoverData.model;
 		let range = new Range(colorHoverData.range.startLineNumber, colorHoverData.range.startColumn, colorHoverData.range.endLineNumber, colorHoverData.range.endColumn);
+		consoleObservableLogger.debug(`updateEditorModel(colorHoverData=${colorHoverData},insertionRanges=${insertionRanges}): range → ${range}`);
 		if (this._color) {
 			await updateColorPresentations(this._editor.getModel(), colorPickerModel, this._color, range, colorHoverData);
 			range = updateEditorModel(this._editor, range, colorPickerModel, insertionRanges);
@@ -121,6 +136,8 @@ export class StandaloneColorPickerParticipant {
 
 	public renderHoverParts(context: IEditorHoverRenderContext, hoverParts: StandaloneColorPickerHover[]): StandaloneColorPickerRenderedParts | undefined {
 		if (hoverParts.length === 0 || !this._editor.hasModel()) {
+			consoleObservableLogger.debug(`>>> Entering renderHoverParts(context=${context},hoverParts=${hoverParts})`);
+			consoleObservableLogger.debug(`<<< Exiting renderHoverParts(context=${context},hoverParts=${hoverParts})`);
 			return undefined;
 		}
 		this._setMinimumDimensions(context);
@@ -129,8 +146,11 @@ export class StandaloneColorPickerParticipant {
 	}
 
 	private _setMinimumDimensions(context: IEditorHoverRenderContext): void {
+		consoleObservableLogger.debug(`>>> Entering _setMinimumDimensions(context=${context})`);
 		const minimumHeight = this._editor.getOption(EditorOption.lineHeight) + 8;
+		consoleObservableLogger.debug(`_setMinimumDimensions(context=${context}): minimumHeight → ${minimumHeight}`);
 		context.setMinimumDimensions(new Dimension(302, minimumHeight));
+		consoleObservableLogger.debug(`<<< Exiting _setMinimumDimensions(context=${context})`);
 	}
 
 	private get _color(): Color | undefined {

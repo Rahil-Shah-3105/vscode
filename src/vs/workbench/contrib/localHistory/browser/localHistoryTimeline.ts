@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -58,16 +59,20 @@ export class LocalHistoryTimeline extends Disposable implements IWorkbenchContri
 	}
 
 	private registerComponents(): void {
+	consoleObservableLogger.debug('>>> Entering registerComponents()');
 
 		// Timeline (if enabled)
 		this.updateTimelineRegistration();
 
 		// File Service Provider
 		this._register(this.fileService.registerProvider(LocalHistoryFileSystemProvider.SCHEMA, new LocalHistoryFileSystemProvider(this.fileService)));
+		consoleObservableLogger.debug('<<< Exiting registerComponents()');
 	}
 
 	private updateTimelineRegistration(): void {
 		if (this.configurationService.getValue<boolean>(LocalHistoryTimeline.LOCAL_HISTORY_ENABLED_SETTINGS_KEY)) {
+			consoleObservableLogger.debug('>>> Entering updateTimelineRegistration()');
+			consoleObservableLogger.debug('<<< Exiting updateTimelineRegistration()');
 			this.timelineProviderDisposable.value = this.timelineService.registerTimelineProvider(this);
 		} else {
 			this.timelineProviderDisposable.clear();
@@ -86,13 +91,16 @@ export class LocalHistoryTimeline extends Disposable implements IWorkbenchContri
 
 		// Configuration changes
 		this._register(this.configurationService.onDidChangeConfiguration(e => {
+			consoleObservableLogger.debug('>>> Entering registerListeners()');
 			if (e.affectsConfiguration(LocalHistoryTimeline.LOCAL_HISTORY_ENABLED_SETTINGS_KEY)) {
 				this.updateTimelineRegistration();
+				consoleObservableLogger.debug('<<< Exiting registerListeners()');
 			}
 		}));
 	}
 
 	private onDidChangeWorkingCopyHistoryEntry(entry: IWorkingCopyHistoryEntry | undefined): void {
+	consoleObservableLogger.debug(`>>> Entering onDidChangeWorkingCopyHistoryEntry(entry=${entry})`);
 
 		// Re-emit as timeline change event
 		this._onDidChange.fire({
@@ -100,6 +108,7 @@ export class LocalHistoryTimeline extends Disposable implements IWorkbenchContri
 			uri: entry?.workingCopy.resource,
 			reset: true // there is no other way to indicate that items might have been replaced/removed
 		});
+		consoleObservableLogger.debug(`<<< Exiting onDidChangeWorkingCopyHistoryEntry(entry=${entry})`);
 	}
 
 	async provideTimeline(uri: URI, options: TimelineOptions, token: CancellationToken): Promise<Timeline> {
@@ -148,6 +157,8 @@ export class LocalHistoryTimeline extends Disposable implements IWorkbenchContri
 	}
 
 	private toTimelineItem(entry: IWorkingCopyHistoryEntry): TimelineItem {
+		consoleObservableLogger.debug(`>>> Entering toTimelineItem(entry=${entry})`);
+		consoleObservableLogger.debug(`<<< Exiting toTimelineItem(entry=${entry})`);
 		return {
 			handle: entry.id,
 			label: SaveSourceRegistry.getSourceLabel(entry.source),

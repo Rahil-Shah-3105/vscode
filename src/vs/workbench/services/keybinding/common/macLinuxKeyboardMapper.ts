@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -26,34 +27,48 @@ export class NativeResolvedKeybinding extends BaseResolvedKeybinding<ScanCodeCho
 
 	constructor(mapper: MacLinuxKeyboardMapper, os: OperatingSystem, chords: ScanCodeChord[]) {
 		super(os, chords);
+		consoleObservableLogger.debug(`>>> Entering constructor(mapper=${mapper},os=${os},chords=${chords})`);
 		this._mapper = mapper;
+		consoleObservableLogger.debug(`constructor(mapper=${mapper},os=${os},chords=${chords}): this._mapper → ${this._mapper}`);
 	}
 
 	protected _getLabel(chord: ScanCodeChord): string | null {
+		consoleObservableLogger.debug(`>>> Entering _getLabel(chord=${chord})`);
+		consoleObservableLogger.debug(`<<< Exiting _getLabel(chord=${chord})`);
 		return this._mapper.getUILabelForScanCodeChord(chord);
 	}
 
 	protected _getAriaLabel(chord: ScanCodeChord): string | null {
+		consoleObservableLogger.debug(`>>> Entering _getAriaLabel(chord=${chord})`);
+		consoleObservableLogger.debug(`<<< Exiting _getAriaLabel(chord=${chord})`);
 		return this._mapper.getAriaLabelForScanCodeChord(chord);
 	}
 
 	protected _getElectronAccelerator(chord: ScanCodeChord): string | null {
+		consoleObservableLogger.debug(`>>> Entering _getElectronAccelerator(chord=${chord})`);
+		consoleObservableLogger.debug(`<<< Exiting _getElectronAccelerator(chord=${chord})`);
 		return this._mapper.getElectronAcceleratorLabelForScanCodeChord(chord);
 	}
 
 	protected _getUserSettingsLabel(chord: ScanCodeChord): string | null {
+		consoleObservableLogger.debug(`>>> Entering _getUserSettingsLabel(chord=${chord})`);
+		consoleObservableLogger.debug(`<<< Exiting _getUserSettingsLabel(chord=${chord})`);
 		return this._mapper.getUserSettingsLabelForScanCodeChord(chord);
 	}
 
 	protected _isWYSIWYG(binding: ScanCodeChord | null): boolean {
 		if (!binding) {
+			consoleObservableLogger.debug(`>>> Entering _isWYSIWYG(binding=${binding})`);
+			consoleObservableLogger.debug(`<<< Exiting _isWYSIWYG(binding=${binding})`);
 			return true;
 		}
 		if (IMMUTABLE_CODE_TO_KEY_CODE[binding.scanCode] !== KeyCode.DependsOnKbLayout) {
 			return true;
 		}
 		const a = this._mapper.getAriaLabelForScanCodeChord(binding);
+		consoleObservableLogger.debug(`_isWYSIWYG(binding=${binding}): a → ${a}`);
 		const b = this._mapper.getUserSettingsLabelForScanCodeChord(binding);
+		consoleObservableLogger.debug(`_isWYSIWYG(binding=${binding}): b → ${b}`);
 
 		if (!a && !b) {
 			return true;
@@ -65,11 +80,15 @@ export class NativeResolvedKeybinding extends BaseResolvedKeybinding<ScanCodeCho
 	}
 
 	protected _getChordDispatch(chord: ScanCodeChord): string | null {
+		consoleObservableLogger.debug(`>>> Entering _getChordDispatch(chord=${chord})`);
+		consoleObservableLogger.debug(`<<< Exiting _getChordDispatch(chord=${chord})`);
 		return this._mapper.getDispatchStrForScanCodeChord(chord);
 	}
 
 	protected _getSingleModifierChordDispatch(chord: ScanCodeChord): SingleModifierChord | null {
 		if ((chord.scanCode === ScanCode.ControlLeft || chord.scanCode === ScanCode.ControlRight) && !chord.shiftKey && !chord.altKey && !chord.metaKey) {
+			consoleObservableLogger.debug(`>>> Entering _getSingleModifierChordDispatch(chord=${chord})`);
+			consoleObservableLogger.debug(`<<< Exiting _getSingleModifierChordDispatch(chord=${chord})`);
 			return 'ctrl';
 		}
 		if ((chord.scanCode === ScanCode.AltLeft || chord.scanCode === ScanCode.AltRight) && !chord.ctrlKey && !chord.shiftKey && !chord.metaKey) {
@@ -100,17 +119,24 @@ class ScanCodeCombo {
 	public readonly scanCode: ScanCode;
 
 	constructor(ctrlKey: boolean, shiftKey: boolean, altKey: boolean, scanCode: ScanCode) {
+		consoleObservableLogger.debug(`>>> Entering constructor(ctrlKey=${ctrlKey},shiftKey=${shiftKey},altKey=${altKey},scanCode=${scanCode})`);
 		this.ctrlKey = ctrlKey;
 		this.shiftKey = shiftKey;
 		this.altKey = altKey;
+		consoleObservableLogger.debug(`constructor(ctrlKey=${ctrlKey},shiftKey=${shiftKey},altKey=${altKey},scanCode=${scanCode}): this.ctrlKey → ${this.ctrlKey}`);
+		consoleObservableLogger.debug(`constructor(ctrlKey=${ctrlKey},shiftKey=${shiftKey},altKey=${altKey},scanCode=${scanCode}): this.scanCode → ${this.scanCode}`);
 		this.scanCode = scanCode;
 	}
 
 	public toString(): string {
+		consoleObservableLogger.debug('>>> Entering toString()');
+		consoleObservableLogger.debug('<<< Exiting toString()');
 		return `${this.ctrlKey ? 'Ctrl+' : ''}${this.shiftKey ? 'Shift+' : ''}${this.altKey ? 'Alt+' : ''}${ScanCodeUtils.toString(this.scanCode)}`;
 	}
 
 	public equals(other: ScanCodeCombo): boolean {
+		consoleObservableLogger.debug(`>>> Entering equals(other=${other})`);
+		consoleObservableLogger.debug(`<<< Exiting equals(other=${other})`);
 		return (
 			this.ctrlKey === other.ctrlKey
 			&& this.shiftKey === other.shiftKey
@@ -155,10 +181,15 @@ class KeyCodeCombo {
 	public readonly keyCode: KeyCode;
 
 	constructor(ctrlKey: boolean, shiftKey: boolean, altKey: boolean, keyCode: KeyCode) {
+		consoleObservableLogger.debug(`>>> Entering constructor(ctrlKey=${ctrlKey},shiftKey=${shiftKey},altKey=${altKey},keyCode=${keyCode})`);
 		this.ctrlKey = ctrlKey;
 		this.shiftKey = shiftKey;
 		this.altKey = altKey;
+		consoleObservableLogger.debug(`constructor(ctrlKey=${ctrlKey},shiftKey=${shiftKey},altKey=${altKey},keyCode=${keyCode}): this.ctrlKey → ${this.ctrlKey}`);
+		consoleObservableLogger.debug(`constructor(ctrlKey=${ctrlKey},shiftKey=${shiftKey},altKey=${altKey},keyCode=${keyCode}): this.keyCode → ${this.keyCode}`);
 		this.keyCode = keyCode;
+		consoleObservableLogger.debug('>>> Entering constructor()');
+		consoleObservableLogger.debug(`constructor(): this._keyCodeToScanCode → ${this._keyCodeToScanCode}`);
 	}
 
 	public toString(): string {
@@ -186,15 +217,19 @@ class ScanCodeKeyCodeMapper {
 	}
 
 	public registrationComplete(): void {
+		consoleObservableLogger.debug('>>> Entering registrationComplete()');
 		// IntlHash and IntlBackslash are rare keys, so ensure they don't end up being the preferred...
 		this._moveToEnd(ScanCode.IntlHash);
 		this._moveToEnd(ScanCode.IntlBackslash);
+		consoleObservableLogger.debug('<<< Exiting registrationComplete()');
 	}
 
 	private _moveToEnd(scanCode: ScanCode): void {
 		for (let mod = 0; mod < 8; mod++) {
+			consoleObservableLogger.debug(`>>> Entering _moveToEnd(scanCode=${scanCode})`);
 			const encodedKeyCodeCombos = this._scanCodeToKeyCode[(scanCode << 3) + mod];
 			if (!encodedKeyCodeCombos) {
+				consoleObservableLogger.debug(`_moveToEnd(scanCode=${scanCode}): encodedKeyCodeCombos → ${encodedKeyCodeCombos}`);
 				continue;
 			}
 			for (let i = 0, len = encodedKeyCodeCombos.length; i < len; i++) {
@@ -205,12 +240,14 @@ class ScanCodeKeyCodeMapper {
 				for (let j = 0, len = encodedScanCodeCombos.length; j < len; j++) {
 					const entry = encodedScanCodeCombos[j];
 					const entryScanCode = (entry >>> 3);
+					consoleObservableLogger.debug(`_moveToEnd(scanCode=${scanCode}): entryScanCode → ${entryScanCode}`);
 					if (entryScanCode === scanCode) {
 						// Move this entry to the end
 						for (let k = j + 1; k < len; k++) {
 							encodedScanCodeCombos[k - 1] = encodedScanCodeCombos[k];
 						}
 						encodedScanCodeCombos[len - 1] = entry;
+						consoleObservableLogger.debug(`<<< Exiting _moveToEnd(scanCode=${scanCode})`);
 					}
 				}
 			}
@@ -219,13 +256,19 @@ class ScanCodeKeyCodeMapper {
 
 	public registerIfUnknown(scanCodeCombo: ScanCodeCombo, keyCodeCombo: KeyCodeCombo): void {
 		if (keyCodeCombo.keyCode === KeyCode.Unknown) {
+			consoleObservableLogger.debug(`>>> Entering registerIfUnknown(scanCodeCombo=${scanCodeCombo},keyCodeCombo=${keyCodeCombo})`);
+			consoleObservableLogger.debug(`<<< Exiting registerIfUnknown(scanCodeCombo=${scanCodeCombo},keyCodeCombo=${keyCodeCombo})`);
 			return;
 		}
 		const scanCodeComboEncoded = this._encodeScanCodeCombo(scanCodeCombo);
+		consoleObservableLogger.debug(`registerIfUnknown(scanCodeCombo=${scanCodeCombo},keyCodeCombo=${keyCodeCombo}): scanCodeComboEncoded → ${scanCodeComboEncoded}`);
 		const keyCodeComboEncoded = this._encodeKeyCodeCombo(keyCodeCombo);
+		consoleObservableLogger.debug(`registerIfUnknown(scanCodeCombo=${scanCodeCombo},keyCodeCombo=${keyCodeCombo}): keyCodeComboEncoded → ${keyCodeComboEncoded}`);
 
 		const keyCodeIsDigit = (keyCodeCombo.keyCode >= KeyCode.Digit0 && keyCodeCombo.keyCode <= KeyCode.Digit9);
+		consoleObservableLogger.debug(`registerIfUnknown(scanCodeCombo=${scanCodeCombo},keyCodeCombo=${keyCodeCombo}): keyCodeIsDigit → ${keyCodeIsDigit}`);
 		const keyCodeIsLetter = (keyCodeCombo.keyCode >= KeyCode.KeyA && keyCodeCombo.keyCode <= KeyCode.KeyZ);
+		consoleObservableLogger.debug(`registerIfUnknown(scanCodeCombo=${scanCodeCombo},keyCodeCombo=${keyCodeCombo}): keyCodeIsLetter → ${keyCodeIsLetter}`);
 
 		const existingKeyCodeCombos = this._scanCodeToKeyCode[scanCodeComboEncoded];
 
@@ -256,8 +299,11 @@ class ScanCodeKeyCodeMapper {
 
 	public lookupKeyCodeCombo(keyCodeCombo: KeyCodeCombo): ScanCodeCombo[] {
 		const keyCodeComboEncoded = this._encodeKeyCodeCombo(keyCodeCombo);
+		consoleObservableLogger.debug(`lookupKeyCodeCombo(keyCodeCombo=${keyCodeCombo}): keyCodeComboEncoded → ${keyCodeComboEncoded}`);
 		const scanCodeCombosEncoded = this._keyCodeToScanCode[keyCodeComboEncoded];
 		if (!scanCodeCombosEncoded || scanCodeCombosEncoded.length === 0) {
+			consoleObservableLogger.debug(`>>> Entering lookupKeyCodeCombo(keyCodeCombo=${keyCodeCombo})`);
+			consoleObservableLogger.debug(`<<< Exiting lookupKeyCodeCombo(keyCodeCombo=${keyCodeCombo})`);
 			return [];
 		}
 
@@ -266,8 +312,11 @@ class ScanCodeKeyCodeMapper {
 			const scanCodeComboEncoded = scanCodeCombosEncoded[i];
 
 			const ctrlKey = (scanCodeComboEncoded & 0b001) ? true : false;
+			consoleObservableLogger.debug(`lookupKeyCodeCombo(keyCodeCombo=${keyCodeCombo}): ctrlKey → ${ctrlKey}`);
 			const shiftKey = (scanCodeComboEncoded & 0b010) ? true : false;
+			consoleObservableLogger.debug(`lookupKeyCodeCombo(keyCodeCombo=${keyCodeCombo}): shiftKey → ${shiftKey}`);
 			const altKey = (scanCodeComboEncoded & 0b100) ? true : false;
+			consoleObservableLogger.debug(`lookupKeyCodeCombo(keyCodeCombo=${keyCodeCombo}): altKey → ${altKey}`);
 			const scanCode: ScanCode = (scanCodeComboEncoded >>> 3);
 
 			result[i] = new ScanCodeCombo(ctrlKey, shiftKey, altKey, scanCode);
@@ -277,8 +326,11 @@ class ScanCodeKeyCodeMapper {
 
 	public lookupScanCodeCombo(scanCodeCombo: ScanCodeCombo): KeyCodeCombo[] {
 		const scanCodeComboEncoded = this._encodeScanCodeCombo(scanCodeCombo);
+		consoleObservableLogger.debug(`lookupScanCodeCombo(scanCodeCombo=${scanCodeCombo}): scanCodeComboEncoded → ${scanCodeComboEncoded}`);
 		const keyCodeCombosEncoded = this._scanCodeToKeyCode[scanCodeComboEncoded];
 		if (!keyCodeCombosEncoded || keyCodeCombosEncoded.length === 0) {
+			consoleObservableLogger.debug(`>>> Entering lookupScanCodeCombo(scanCodeCombo=${scanCodeCombo})`);
+			consoleObservableLogger.debug(`<<< Exiting lookupScanCodeCombo(scanCodeCombo=${scanCodeCombo})`);
 			return [];
 		}
 
@@ -287,8 +339,11 @@ class ScanCodeKeyCodeMapper {
 			const keyCodeComboEncoded = keyCodeCombosEncoded[i];
 
 			const ctrlKey = (keyCodeComboEncoded & 0b001) ? true : false;
+			consoleObservableLogger.debug(`lookupScanCodeCombo(scanCodeCombo=${scanCodeCombo}): ctrlKey → ${ctrlKey}`);
 			const shiftKey = (keyCodeComboEncoded & 0b010) ? true : false;
+			consoleObservableLogger.debug(`lookupScanCodeCombo(scanCodeCombo=${scanCodeCombo}): shiftKey → ${shiftKey}`);
 			const altKey = (keyCodeComboEncoded & 0b100) ? true : false;
+			consoleObservableLogger.debug(`lookupScanCodeCombo(scanCodeCombo=${scanCodeCombo}): altKey → ${altKey}`);
 			const keyCode: KeyCode = (keyCodeComboEncoded >>> 3);
 
 			result[i] = new KeyCodeCombo(ctrlKey, shiftKey, altKey, keyCode);
@@ -298,6 +353,7 @@ class ScanCodeKeyCodeMapper {
 
 	public guessStableKeyCode(scanCode: ScanCode): KeyCode {
 		if (scanCode >= ScanCode.Digit1 && scanCode <= ScanCode.Digit0) {
+			consoleObservableLogger.debug(`>>> Entering guessStableKeyCode(scanCode=${scanCode})`);
 			// digits are ok
 			switch (scanCode) {
 				case ScanCode.Digit1: return KeyCode.Digit1;
@@ -310,11 +366,13 @@ class ScanCodeKeyCodeMapper {
 				case ScanCode.Digit8: return KeyCode.Digit8;
 				case ScanCode.Digit9: return KeyCode.Digit9;
 				case ScanCode.Digit0: return KeyCode.Digit0;
+			consoleObservableLogger.debug(`<<< Exiting guessStableKeyCode(scanCode=${scanCode})`);
 			}
 		}
 
 		// Lookup the scanCode with and without shift and see if the keyCode is stable
 		const keyCodeCombos1 = this.lookupScanCodeCombo(new ScanCodeCombo(false, false, false, scanCode));
+		consoleObservableLogger.debug(`guessStableKeyCode(scanCode=${scanCode}): keyCodeCombos1 → ${keyCodeCombos1}`);
 		const keyCodeCombos2 = this.lookupScanCodeCombo(new ScanCodeCombo(false, true, false, scanCode));
 		if (keyCodeCombos1.length === 1 && keyCodeCombos2.length === 1) {
 			const shiftKey1 = keyCodeCombos1[0].shiftKey;
@@ -327,18 +385,25 @@ class ScanCodeKeyCodeMapper {
 			}
 		}
 
+		consoleObservableLogger.debug(`guessStableKeyCode(scanCode=${scanCode}): keyCodeCombos2 → ${keyCodeCombos2}`);
 		return KeyCode.DependsOnKbLayout;
 	}
 
 	private _encodeScanCodeCombo(scanCodeCombo: ScanCodeCombo): number {
+		consoleObservableLogger.debug(`>>> Entering _encodeScanCodeCombo(scanCodeCombo=${scanCodeCombo})`);
+		consoleObservableLogger.debug(`<<< Exiting _encodeScanCodeCombo(scanCodeCombo=${scanCodeCombo})`);
 		return this._encode(scanCodeCombo.ctrlKey, scanCodeCombo.shiftKey, scanCodeCombo.altKey, scanCodeCombo.scanCode);
 	}
 
 	private _encodeKeyCodeCombo(keyCodeCombo: KeyCodeCombo): number {
+		consoleObservableLogger.debug(`>>> Entering _encodeKeyCodeCombo(keyCodeCombo=${keyCodeCombo})`);
+		consoleObservableLogger.debug(`<<< Exiting _encodeKeyCodeCombo(keyCodeCombo=${keyCodeCombo})`);
 		return this._encode(keyCodeCombo.ctrlKey, keyCodeCombo.shiftKey, keyCodeCombo.altKey, keyCodeCombo.keyCode);
 	}
 
 	private _encode(ctrlKey: boolean, shiftKey: boolean, altKey: boolean, principal: number): number {
+		consoleObservableLogger.debug(`>>> Entering _encode(ctrlKey=${ctrlKey},shiftKey=${shiftKey},altKey=${altKey},principal=${principal})`);
+		consoleObservableLogger.debug(`<<< Exiting _encode(ctrlKey=${ctrlKey},shiftKey=${shiftKey},altKey=${altKey},principal=${principal})`);
 		return (
 			((ctrlKey ? 1 : 0) << 0)
 			| ((shiftKey ? 1 : 0) << 1)
@@ -386,12 +451,15 @@ export class MacLinuxKeyboardMapper implements IKeyboardMapper {
 				new ScanCodeCombo(hwCtrlKey ? true : false, hwShiftKey ? true : false, hwAltKey ? true : false, scanCode),
 				new KeyCodeCombo(kbCtrlKey ? true : false, kbShiftKey ? true : false, kbAltKey ? true : false, keyCode)
 			);
+			consoleObservableLogger.debug(`<<< Exiting _registerIfUnknown(hwCtrlKey=${hwCtrlKey},hwShiftKey=${hwShiftKey},hwAltKey=${hwAltKey},scanCode=${scanCode},kbCtrlKey=${kbCtrlKey},kbShiftKey=${kbShiftKey},kbAltKey=${kbAltKey},keyCode=${keyCode})`);
 		};
 
 		const _registerAllCombos = (_ctrlKey: 0 | 1, _shiftKey: 0 | 1, _altKey: 0 | 1, scanCode: ScanCode, keyCode: KeyCode): void => {
+			consoleObservableLogger.debug(`>>> Entering _registerAllCombos(_ctrlKey=${_ctrlKey},_shiftKey=${_shiftKey},_altKey=${_altKey},scanCode=${scanCode},keyCode=${keyCode})`);
 			for (let ctrlKey = _ctrlKey; ctrlKey <= 1; ctrlKey++) {
 				for (let shiftKey = _shiftKey; shiftKey <= 1; shiftKey++) {
 					for (let altKey = _altKey; altKey <= 1; altKey++) {
+						consoleObservableLogger.debug(`<<< Exiting _registerAllCombos(_ctrlKey=${_ctrlKey},_shiftKey=${_shiftKey},_altKey=${_altKey},scanCode=${scanCode},keyCode=${keyCode})`);
 						_registerIfUnknown(
 							ctrlKey, shiftKey, altKey, scanCode,
 							ctrlKey, shiftKey, altKey, keyCode
@@ -461,6 +529,7 @@ export class MacLinuxKeyboardMapper implements IKeyboardMapper {
 						withShiftAltGr: ''
 					};
 				}
+				consoleObservableLogger.debug(`<<< Exiting _registerLetterIfMissing(charCode=${charCode},scanCode=${scanCode},value=${value},withShift=${withShift})`);
 			};
 
 			// Ensure letters are mapped
@@ -622,12 +691,14 @@ export class MacLinuxKeyboardMapper implements IKeyboardMapper {
 		for (let i = mappings.length - 1; i >= 0; i--) {
 			const mapping = mappings[i];
 			const scanCode = mapping.scanCode;
+			consoleObservableLogger.debug(`constructor(ctrlKey=${ctrlKey},shiftKey=${shiftKey},altKey=${altKey},scanCode=${scanCode}): scanCode → ${scanCode}`);
 			const kb = MacLinuxKeyboardMapper._charCodeToKb(mapping.value);
 			if (!kb) {
 				continue;
 			}
 			const kbShiftKey = kb.shiftKey;
 			const keyCode = kb.keyCode;
+			consoleObservableLogger.debug(`constructor(ctrlKey=${ctrlKey},shiftKey=${shiftKey},altKey=${altKey},keyCode=${keyCode}): keyCode → ${keyCode}`);
 
 			if (kbShiftKey) {
 				// ScanCode => Shift+KeyCode
@@ -674,6 +745,7 @@ export class MacLinuxKeyboardMapper implements IKeyboardMapper {
 		result.push(`isUSStandard: ${this._isUSStandard}`);
 		result.push(`----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------`);
 		for (let scanCode = ScanCode.None; scanCode < ScanCode.MAX_VALUE; scanCode++) {
+			consoleObservableLogger.debug('>>> Entering dumpDebugInfo()');
 			if (IMMUTABLE_CODE_TO_KEY_CODE[scanCode] !== KeyCode.DependsOnKbLayout) {
 				if (immutableSamples.indexOf(scanCode) === -1) {
 					continue;
@@ -690,8 +762,11 @@ export class MacLinuxKeyboardMapper implements IKeyboardMapper {
 
 			for (let mod = 0; mod < 8; mod++) {
 				const hwCtrlKey = (mod & 0b001) ? true : false;
+				consoleObservableLogger.debug(`dumpDebugInfo(): hwCtrlKey → ${hwCtrlKey}`);
 				const hwShiftKey = (mod & 0b010) ? true : false;
+				consoleObservableLogger.debug(`dumpDebugInfo(): hwShiftKey → ${hwShiftKey}`);
 				const hwAltKey = (mod & 0b100) ? true : false;
+				consoleObservableLogger.debug(`dumpDebugInfo(): hwAltKey → ${hwAltKey}`);
 				const scanCodeCombo = new ScanCodeCombo(hwCtrlKey, hwShiftKey, hwAltKey, scanCode);
 				const resolvedKb = this.resolveKeyboardEvent({
 					_standardKeyboardEventBrand: true,
@@ -704,18 +779,29 @@ export class MacLinuxKeyboardMapper implements IKeyboardMapper {
 					code: ScanCodeUtils.toString(scanCode)
 				});
 
+				consoleObservableLogger.debug(`dumpDebugInfo(): scanCodeCombo → ${scanCodeCombo}`);
 				const outScanCodeCombo = scanCodeCombo.toString();
+				consoleObservableLogger.debug(`dumpDebugInfo(): outScanCodeCombo → ${outScanCodeCombo}`);
 				const outKey = scanCodeCombo.getProducedChar(mapping);
+				consoleObservableLogger.debug(`dumpDebugInfo(): outKey → ${outKey}`);
 				const ariaLabel = resolvedKb.getAriaLabel();
+				consoleObservableLogger.debug(`dumpDebugInfo(): ariaLabel → ${ariaLabel}`);
 				const outUILabel = (ariaLabel ? ariaLabel.replace(/Control\+/, 'Ctrl+') : null);
+				consoleObservableLogger.debug(`dumpDebugInfo(): outUILabel → ${outUILabel}`);
 				const outUserSettings = resolvedKb.getUserSettingsLabel();
+				consoleObservableLogger.debug(`dumpDebugInfo(): outUserSettings → ${outUserSettings}`);
 				const outElectronAccelerator = resolvedKb.getElectronAccelerator();
+				consoleObservableLogger.debug(`dumpDebugInfo(): outElectronAccelerator → ${outElectronAccelerator}`);
 				const outDispatchStr = resolvedKb.getDispatchChords()[0];
+				consoleObservableLogger.debug(`dumpDebugInfo(): outDispatchStr → ${outDispatchStr}`);
 
 				const isWYSIWYG = (resolvedKb ? resolvedKb.isWYSIWYG() : false);
+				consoleObservableLogger.debug(`dumpDebugInfo(): isWYSIWYG → ${isWYSIWYG}`);
 				const outWYSIWYG = (isWYSIWYG ? '       ' : '   NO  ');
+				consoleObservableLogger.debug(`dumpDebugInfo(): outWYSIWYG → ${outWYSIWYG}`);
 
 				const kbCombos = this._scanCodeKeyCodeMapper.lookupScanCodeCombo(scanCodeCombo);
+				consoleObservableLogger.debug(`dumpDebugInfo(): kbCombos → ${kbCombos}`);
 				if (kbCombos.length === 0) {
 					result.push(`| ${this._leftPad(outScanCodeCombo, 30)} | ${outKey} | ${this._leftPad('', 25)} | ${this._leftPad('', 3)} | ${this._leftPad(outUILabel, 25)} | ${this._leftPad(outUserSettings, 30)} | ${this._leftPad(outElectronAccelerator, 25)} | ${this._leftPad(outDispatchStr, 30)} | ${outWYSIWYG} |`);
 				} else {
@@ -725,11 +811,13 @@ export class MacLinuxKeyboardMapper implements IKeyboardMapper {
 						let colPriority: string;
 
 						const scanCodeCombos = this._scanCodeKeyCodeMapper.lookupKeyCodeCombo(kbCombo);
+						consoleObservableLogger.debug(`dumpDebugInfo(): scanCodeCombos → ${scanCodeCombos}`);
 						if (scanCodeCombos.length === 1) {
 							// no need for priority, this key code combo maps to precisely this scan code combo
 							colPriority = '';
 						} else {
 							let priority = -1;
+							consoleObservableLogger.debug(`dumpDebugInfo(): priority → ${priority}`);
 							for (let j = 0; j < scanCodeCombos.length; j++) {
 								if (scanCodeCombos[j].equals(scanCodeCombo)) {
 									priority = j + 1;
@@ -740,6 +828,7 @@ export class MacLinuxKeyboardMapper implements IKeyboardMapper {
 						}
 
 						const outKeybinding = kbCombo.toString();
+						consoleObservableLogger.debug(`dumpDebugInfo(): outKeybinding → ${outKeybinding}`);
 						if (i === 0) {
 							result.push(`| ${this._leftPad(outScanCodeCombo, 30)} | ${outKey} | ${this._leftPad(outKeybinding, 25)} | ${this._leftPad(colPriority, 3)} | ${this._leftPad(outUILabel, 25)} | ${this._leftPad(outUserSettings, 30)} | ${this._leftPad(outElectronAccelerator, 25)} | ${this._leftPad(outDispatchStr, 30)} | ${outWYSIWYG} |`);
 						} else {
@@ -750,6 +839,7 @@ export class MacLinuxKeyboardMapper implements IKeyboardMapper {
 				}
 
 			}
+			consoleObservableLogger.debug('<<< Exiting dumpDebugInfo()');
 			result.push(`----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------`);
 		}
 
@@ -758,17 +848,22 @@ export class MacLinuxKeyboardMapper implements IKeyboardMapper {
 
 	private _leftPad(str: string | null, cnt: number): string {
 		if (str === null) {
+			consoleObservableLogger.debug(`>>> Entering _leftPad(str=${str},cnt=${cnt})`);
+			consoleObservableLogger.debug(`<<< Exiting _leftPad(str=${str},cnt=${cnt})`);
 			str = 'null';
 		}
 		while (str.length < cnt) {
 			str = ' ' + str;
 		}
+		consoleObservableLogger.debug(`_leftPad(str=${str},cnt=${cnt}): str → ${str}`);
 		return str;
 	}
 
 	public keyCodeChordToScanCodeChord(chord: KeyCodeChord): ScanCodeChord[] {
 		// Avoid double Enter bindings (both ScanCode.NumpadEnter and ScanCode.Enter point to KeyCode.Enter)
 		if (chord.keyCode === KeyCode.Enter) {
+			consoleObservableLogger.debug(`>>> Entering keyCodeChordToScanCodeChord(chord=${chord})`);
+			consoleObservableLogger.debug(`<<< Exiting keyCodeChordToScanCodeChord(chord=${chord})`);
 			return [new ScanCodeChord(chord.ctrlKey, chord.shiftKey, chord.altKey, chord.metaKey, ScanCode.Enter)];
 		}
 
@@ -786,6 +881,8 @@ export class MacLinuxKeyboardMapper implements IKeyboardMapper {
 
 	public getUILabelForScanCodeChord(chord: ScanCodeChord | null): string | null {
 		if (!chord) {
+			consoleObservableLogger.debug(`>>> Entering getUILabelForScanCodeChord(chord=${chord})`);
+			consoleObservableLogger.debug(`<<< Exiting getUILabelForScanCodeChord(chord=${chord})`);
 			return null;
 		}
 		if (chord.isDuplicateModifierCase()) {
@@ -808,6 +905,8 @@ export class MacLinuxKeyboardMapper implements IKeyboardMapper {
 
 	public getAriaLabelForScanCodeChord(chord: ScanCodeChord | null): string | null {
 		if (!chord) {
+			consoleObservableLogger.debug(`>>> Entering getAriaLabelForScanCodeChord(chord=${chord})`);
+			consoleObservableLogger.debug(`<<< Exiting getAriaLabelForScanCodeChord(chord=${chord})`);
 			return null;
 		}
 		if (chord.isDuplicateModifierCase()) {
@@ -819,9 +918,12 @@ export class MacLinuxKeyboardMapper implements IKeyboardMapper {
 	public getDispatchStrForScanCodeChord(chord: ScanCodeChord): string | null {
 		const codeDispatch = this._scanCodeToDispatch[chord.scanCode];
 		if (!codeDispatch) {
+			consoleObservableLogger.debug(`>>> Entering getDispatchStrForScanCodeChord(chord=${chord})`);
+			consoleObservableLogger.debug(`<<< Exiting getDispatchStrForScanCodeChord(chord=${chord})`);
 			return null;
 		}
 		let result = '';
+		consoleObservableLogger.debug(`getDispatchStrForScanCodeChord(chord=${chord}): result → ${result}`);
 
 		if (chord.ctrlKey) {
 			result += 'ctrl+';
@@ -842,6 +944,8 @@ export class MacLinuxKeyboardMapper implements IKeyboardMapper {
 
 	public getUserSettingsLabelForScanCodeChord(chord: ScanCodeChord | null): string | null {
 		if (!chord) {
+			consoleObservableLogger.debug(`>>> Entering getUserSettingsLabelForScanCodeChord(chord=${chord})`);
+			consoleObservableLogger.debug(`<<< Exiting getUserSettingsLabelForScanCodeChord(chord=${chord})`);
 			return null;
 		}
 		if (chord.isDuplicateModifierCase()) {
@@ -871,6 +975,8 @@ export class MacLinuxKeyboardMapper implements IKeyboardMapper {
 
 	public getElectronAcceleratorLabelForScanCodeChord(chord: ScanCodeChord | null): string | null {
 		if (!chord) {
+			consoleObservableLogger.debug(`>>> Entering getElectronAcceleratorLabelForScanCodeChord(chord=${chord})`);
+			consoleObservableLogger.debug(`<<< Exiting getElectronAcceleratorLabelForScanCodeChord(chord=${chord})`);
 			return null;
 		}
 
@@ -914,6 +1020,8 @@ export class MacLinuxKeyboardMapper implements IKeyboardMapper {
 
 	private _toResolvedKeybinding(chordParts: ScanCodeChord[][]): NativeResolvedKeybinding[] {
 		if (chordParts.length === 0) {
+			consoleObservableLogger.debug(`>>> Entering _toResolvedKeybinding(chordParts=${chordParts})`);
+			consoleObservableLogger.debug(`<<< Exiting _toResolvedKeybinding(chordParts=${chordParts})`);
 			return [];
 		}
 		const result: NativeResolvedKeybinding[] = [];
@@ -922,6 +1030,7 @@ export class MacLinuxKeyboardMapper implements IKeyboardMapper {
 	}
 
 	private _generateResolvedKeybindings(chordParts: ScanCodeChord[][], currentIndex: number, previousParts: ScanCodeChord[], result: NativeResolvedKeybinding[]) {
+		consoleObservableLogger.debug(`>>> Entering _generateResolvedKeybindings(chordParts=${chordParts},currentIndex=${currentIndex},previousParts=${previousParts},result=${result})`);
 		const chordPart = chordParts[currentIndex];
 		const isFinalIndex = currentIndex === chordParts.length - 1;
 		for (let i = 0, len = chordPart.length; i < len; i++) {
@@ -930,15 +1039,19 @@ export class MacLinuxKeyboardMapper implements IKeyboardMapper {
 				result.push(new NativeResolvedKeybinding(this, this._OS, chords));
 			} else {
 				this._generateResolvedKeybindings(chordParts, currentIndex + 1, chords, result);
+				consoleObservableLogger.debug(`<<< Exiting _generateResolvedKeybindings(chordParts=${chordParts},currentIndex=${currentIndex},previousParts=${previousParts},result=${result})`);
 			}
 		}
 	}
 
 	public resolveKeyboardEvent(keyboardEvent: IKeyboardEvent): NativeResolvedKeybinding {
 		let code = ScanCodeUtils.toEnum(keyboardEvent.code);
+		consoleObservableLogger.debug(`resolveKeyboardEvent(keyboardEvent=${keyboardEvent}): code → ${code}`);
 
 		// Treat NumpadEnter as Enter
 		if (code === ScanCode.NumpadEnter) {
+			consoleObservableLogger.debug(`>>> Entering resolveKeyboardEvent(keyboardEvent=${keyboardEvent})`);
+			consoleObservableLogger.debug(`<<< Exiting resolveKeyboardEvent(keyboardEvent=${keyboardEvent})`);
 			code = ScanCode.Enter;
 		}
 
@@ -990,13 +1103,17 @@ export class MacLinuxKeyboardMapper implements IKeyboardMapper {
 		}
 
 		const ctrlKey = keyboardEvent.ctrlKey || (this._mapAltGrToCtrlAlt && keyboardEvent.altGraphKey);
+		consoleObservableLogger.debug(`resolveKeyboardEvent(keyboardEvent=${keyboardEvent}): ctrlKey → ${ctrlKey}`);
 		const altKey = keyboardEvent.altKey || (this._mapAltGrToCtrlAlt && keyboardEvent.altGraphKey);
 		const chord = new ScanCodeChord(ctrlKey, keyboardEvent.shiftKey, altKey, keyboardEvent.metaKey, code);
+		consoleObservableLogger.debug(`resolveKeyboardEvent(keyboardEvent=${keyboardEvent}): altKey → ${altKey}`);
 		return new NativeResolvedKeybinding(this, this._OS, [chord]);
 	}
 
 	private _resolveChord(chord: Chord | null): ScanCodeChord[] {
 		if (!chord) {
+			consoleObservableLogger.debug(`>>> Entering _resolveChord(chord=${chord})`);
+			consoleObservableLogger.debug(`<<< Exiting _resolveChord(chord=${chord})`);
 			return [];
 		}
 		if (chord instanceof ScanCodeChord) {
@@ -1006,7 +1123,9 @@ export class MacLinuxKeyboardMapper implements IKeyboardMapper {
 	}
 
 	public resolveKeybinding(keybinding: Keybinding): ResolvedKeybinding[] {
+		consoleObservableLogger.debug(`>>> Entering resolveKeybinding(keybinding=${keybinding})`);
 		const chords: ScanCodeChord[][] = keybinding.chords.map(chord => this._resolveChord(chord));
+		consoleObservableLogger.debug(`<<< Exiting resolveKeybinding(keybinding=${keybinding})`);
 		return this._toResolvedKeybinding(chords);
 	}
 
@@ -1021,6 +1140,7 @@ export class MacLinuxKeyboardMapper implements IKeyboardMapper {
 			case CharCode.U_LEFT_BLACK_LENTICULAR_BRACKET: return CharCode.OpenSquareBracket;
 			case CharCode.U_RIGHT_BLACK_LENTICULAR_BRACKET: return CharCode.CloseSquareBracket;
 			case CharCode.U_FULLWIDTH_SEMICOLON: return CharCode.Semicolon;
+			consoleObservableLogger.debug(`<<< Exiting _redirectCharCode(charCode=${charCode})`);
 			case CharCode.U_FULLWIDTH_COMMA: return CharCode.Comma;
 		}
 		return charCode;
@@ -1029,6 +1149,8 @@ export class MacLinuxKeyboardMapper implements IKeyboardMapper {
 	private static _charCodeToKb(charCode: number): { keyCode: KeyCode; shiftKey: boolean } | null {
 		charCode = this._redirectCharCode(charCode);
 		if (charCode < CHAR_CODE_TO_KEY_CODE.length) {
+			consoleObservableLogger.debug(`>>> Entering _charCodeToKb(charCode=${charCode})`);
+		consoleObservableLogger.debug(`_charCodeToKb(charCode=${charCode}): charCode → ${charCode}`);
 			return CHAR_CODE_TO_KEY_CODE[charCode];
 		}
 		return null;
@@ -1041,6 +1163,8 @@ export class MacLinuxKeyboardMapper implements IKeyboardMapper {
 	 */
 	public static getCharCode(char: string): number {
 		if (char.length === 0) {
+			consoleObservableLogger.debug(`>>> Entering getCharCode(char=${char})`);
+			consoleObservableLogger.debug(`<<< Exiting getCharCode(char=${char})`);
 			return 0;
 		}
 		const charCode = char.charCodeAt(0);
@@ -1057,6 +1181,7 @@ export class MacLinuxKeyboardMapper implements IKeyboardMapper {
 			case CharCode.U_Combining_Ring_Above: return CharCode.U_RING_ABOVE;
 			case CharCode.U_Combining_Double_Acute_Accent: return CharCode.U_DOUBLE_ACUTE_ACCENT;
 		}
+		consoleObservableLogger.debug(`getCharCode(char=${char}): charCode → ${charCode}`);
 		return charCode;
 	}
 }
@@ -1064,6 +1189,8 @@ export class MacLinuxKeyboardMapper implements IKeyboardMapper {
 (function () {
 	function define(charCode: number, keyCode: KeyCode, shiftKey: boolean): void {
 		for (let i = CHAR_CODE_TO_KEY_CODE.length; i < charCode; i++) {
+			consoleObservableLogger.debug(`>>> Entering define(charCode=${charCode},keyCode=${keyCode},shiftKey=${shiftKey})`);
+			consoleObservableLogger.debug(`<<< Exiting define(charCode=${charCode},keyCode=${keyCode},shiftKey=${shiftKey})`);
 			CHAR_CODE_TO_KEY_CODE[i] = null;
 		}
 		CHAR_CODE_TO_KEY_CODE[charCode] = { keyCode: keyCode, shiftKey: shiftKey };

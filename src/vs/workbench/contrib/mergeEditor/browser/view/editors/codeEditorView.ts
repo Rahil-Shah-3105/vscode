@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -40,7 +41,9 @@ export abstract class CodeEditorView extends Disposable {
 	public readonly editor;
 
 	public updateOptions(newOptions: Readonly<IEditorOptions>): void {
+		consoleObservableLogger.debug(`>>> Entering updateOptions(newOptions=${newOptions})`);
 		this.editor.updateOptions(newOptions);
+		consoleObservableLogger.debug(`<<< Exiting updateOptions(newOptions=${newOptions})`);
 	}
 
 	public readonly isFocused;
@@ -57,6 +60,7 @@ export abstract class CodeEditorView extends Disposable {
 		private readonly configurationService: IConfigurationService,
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(instantiationService=${instantiationService},viewModel=${viewModel},configurationService=${configurationService})`);
 		this.model = this.viewModel.map(m => /** @description model */ m?.model);
 		this.htmlElements = h('div.code-view', [
 			h('div.header@header', [
@@ -91,6 +95,7 @@ export abstract class CodeEditorView extends Disposable {
 			// snap?: boolean | undefined;
 		};
 		this.checkboxesVisible = observableConfigValue<boolean>('mergeEditor.showCheckboxes', false, this.configurationService);
+		consoleObservableLogger.debug(`constructor(instantiationService=${instantiationService},viewModel=${viewModel},configurationService=${configurationService}): this.view → ${this.view}`);
 		this.showDeletionMarkers = observableConfigValue<boolean>('mergeEditor.showDeletionMarkers', true, this.configurationService);
 		this.useSimplifiedDecorations = observableConfigValue<boolean>('mergeEditor.useSimplifiedDecorations', false, this.configurationService);
 		this.editor = this.instantiationService.createInstance(
@@ -115,9 +120,12 @@ export abstract class CodeEditorView extends Disposable {
 		);
 		this.cursorLineNumber = this.cursorPosition.map(p => /** @description cursorPosition.lineNumber */ p?.lineNumber);
 
+	consoleObservableLogger.debug(`<<< Exiting constructor(instantiationService=${instantiationService},viewModel=${viewModel},configurationService=${configurationService})`);
 	}
 
 	protected getEditorContributions(): IEditorContributionDescription[] {
+		consoleObservableLogger.debug('>>> Entering getEditorContributions()');
+		consoleObservableLogger.debug('<<< Exiting getEditorContributions()');
 		return EditorExtensionsRegistry.getEditorContributions().filter(c => c.id !== FoldingController.ID && c.id !== CodeLensContribution.ID);
 	}
 }
@@ -156,11 +164,13 @@ export class TitleMenu extends Disposable {
 		@IInstantiationService instantiationService: IInstantiationService,
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(menuId=${menuId},targetHtmlElement=${targetHtmlElement},instantiationService=${instantiationService})`);
 
 		const toolbar = instantiationService.createInstance(MenuWorkbenchToolBar, targetHtmlElement, menuId, {
 			menuOptions: { renderShortTitle: true },
 			toolbarOptions: { primaryGroup: (g) => g === 'primary' }
 		});
 		this._store.add(toolbar);
+		consoleObservableLogger.debug(`constructor(menuId=${menuId},targetHtmlElement=${targetHtmlElement},instantiationService=${instantiationService}): toolbar → ${toolbar}`);
 	}
 }

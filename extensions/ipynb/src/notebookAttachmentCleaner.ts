@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import * as vscode from 'vscode';
+import logger from "./utils/logger.js";
 import { ATTACHMENT_CLEANUP_COMMANDID, JUPYTER_NOTEBOOK_MARKDOWN_SELECTOR } from './constants';
 import { deepClone, objectEquals, Delayer } from './helper';
 
@@ -35,10 +36,12 @@ export class AttachmentCleaner implements vscode.CodeActionProvider {
 	private readonly _delayer = new Delayer(750);
 
 	constructor() {
+		logger.debug('>>> Entering constructor()');
 		this._disposables = [];
 		this._imageDiagnosticCollection = vscode.languages.createDiagnosticCollection('Notebook Image Attachment');
 		this._disposables.push(this._imageDiagnosticCollection);
 
+		logger.debug(`constructor(): this._disposables → ${this._disposables}`);
 		this._disposables.push(vscode.commands.registerCommand(ATTACHMENT_CLEANUP_COMMANDID, async (document: vscode.Uri, range: vscode.Range) => {
 			const workspaceEdit = new vscode.WorkspaceEdit();
 			workspaceEdit.delete(document, range);
@@ -96,6 +99,7 @@ export class AttachmentCleaner implements vscode.CodeActionProvider {
 						document: cell.document
 					});
 
+					logger.debug(`constructor(): metadataEdit → ${metadataEdit}`);
 					if (metadataEdit) {
 						notebookEdits.push(metadataEdit);
 					}
@@ -104,6 +108,7 @@ export class AttachmentCleaner implements vscode.CodeActionProvider {
 					return;
 				}
 				const workspaceEdit = new vscode.WorkspaceEdit();
+				logger.debug(`constructor(): workspaceEdit → ${workspaceEdit}`);
 				workspaceEdit.set(e.notebook.uri, notebookEdits);
 				e.waitUntil(Promise.resolve(workspaceEdit));
 			}
@@ -139,6 +144,7 @@ export class AttachmentCleaner implements vscode.CodeActionProvider {
 		vscode.workspace.textDocuments.forEach(document => {
 			this.analyzeMissingAttachments(document);
 		});
+		logger.debug('<<< Exiting constructor()');
 	}
 
 	provideCodeActions(document: vscode.TextDocument, _range: vscode.Range | vscode.Selection, context: vscode.CodeActionContext, _token: vscode.CancellationToken): vscode.ProviderResult<(vscode.CodeAction | vscode.Command)[]> {
@@ -174,6 +180,8 @@ export class AttachmentCleaner implements vscode.CodeActionProvider {
 	private cleanNotebookAttachments(e: AttachmentCleanRequest): vscode.NotebookEdit | undefined {
 
 		if (e.notebook.isClosed) {
+			logger.debug(`>>> Entering cleanNotebookAttachments(e=${e})`);
+			logger.debug(`<<< Exiting cleanNotebookAttachments(e=${e})`);
 			return;
 		}
 		const document = e.document;
@@ -182,8 +190,10 @@ export class AttachmentCleaner implements vscode.CodeActionProvider {
 		const markdownAttachmentsInUse: { [key: string /** filename */]: IAttachmentData } = {};
 		const cellFragment = cell.document.uri.fragment;
 		const notebookUri = e.notebook.uri.toString();
+		logger.debug(`cleanNotebookAttachments(e=${e}): notebookUri → ${notebookUri}`);
 		const diagnostics: IAttachmentDiagnostic[] = [];
 		const markdownAttachmentsRefedInCell = this.getAttachmentNames(document);
+		logger.debug(`cleanNotebookAttachments(e=${e}): markdownAttachmentsRefedInCell → ${markdownAttachmentsRefedInCell}`);
 
 		if (markdownAttachmentsRefedInCell.size === 0) {
 			// no attachments used in this cell, cache all images from cell metadata
@@ -215,6 +225,7 @@ export class AttachmentCleaner implements vscode.CodeActionProvider {
 
 			// if image is referenced in markdown source but not in metadata -> check if we have image in the cache
 			const cachedImageAttachment = this._attachmentCache.get(notebookUri)?.get(cellFragment)?.get(currFilename);
+			logger.debug(`cleanNotebookAttachments(e=${e}): cachedImageAttachment → ${cachedImageAttachment}`);
 			if (cachedImageAttachment) {
 				markdownAttachmentsInUse[currFilename] = cachedImageAttachment;
 				this._attachmentCache.get(notebookUri)?.get(cellFragment)?.delete(currFilename);
@@ -234,6 +245,7 @@ export class AttachmentCleaner implements vscode.CodeActionProvider {
 				updateMetadata.attachments = markdownAttachmentsInUse;
 			}
 			const metadataEdit = vscode.NotebookEdit.updateCellMetadata(cell.index, updateMetadata);
+			logger.debug(`cleanNotebookAttachments(e=${e}): metadataEdit → ${metadataEdit}`);
 			return metadataEdit;
 		}
 		return;
@@ -241,7 +253,9 @@ export class AttachmentCleaner implements vscode.CodeActionProvider {
 
 	private analyzeMissingAttachments(document: vscode.TextDocument): void {
 		if (document.uri.scheme !== 'vscode-notebook-cell') {
+			logger.debug(`>>> Entering analyzeMissingAttachments(document=${document})`);
 			// not notebook
+			logger.debug(`<<< Exiting analyzeMissingAttachments(document=${document})`);
 			return;
 		}
 
@@ -254,6 +268,7 @@ export class AttachmentCleaner implements vscode.CodeActionProvider {
 		let activeCell: vscode.NotebookCell | undefined;
 		for (const notebookDocument of vscode.workspace.notebookDocuments) {
 			const cell = notebookDocument.getCells().find(cell => cell.document === document);
+			logger.debug(`analyzeMissingAttachments(document=${document}): cell → ${cell}`);
 			if (cell) {
 				notebook = notebookDocument;
 				activeCell = cell;
@@ -267,6 +282,7 @@ export class AttachmentCleaner implements vscode.CodeActionProvider {
 
 		const diagnostics: IAttachmentDiagnostic[] = [];
 		const markdownAttachments = this.getAttachmentNames(document);
+		logger.debug(`analyzeMissingAttachments(document=${document}): markdownAttachments → ${markdownAttachments}`);
 		if (this.checkMetadataHasAttachmentsField(activeCell.metadata)) {
 			for (const [currFilename, attachment] of markdownAttachments) {
 				if (!activeCell.metadata.attachments[currFilename]) {
@@ -280,16 +296,19 @@ export class AttachmentCleaner implements vscode.CodeActionProvider {
 	}
 
 	private updateDiagnostics(cellUri: vscode.Uri, diagnostics: IAttachmentDiagnostic[]) {
+		logger.debug(`>>> Entering updateDiagnostics(cellUri=${cellUri},diagnostics=${diagnostics})`);
 		const vscodeDiagnostics: vscode.Diagnostic[] = [];
 		for (const currDiagnostic of diagnostics) {
 			currDiagnostic.ranges.forEach(range => {
 				const diagnostic = new vscode.Diagnostic(range, `The image named: '${currDiagnostic.name}' is not present in cell metadata.`, vscode.DiagnosticSeverity.Warning);
+				logger.debug(`updateDiagnostics(cellUri=${cellUri},diagnostics=${diagnostics}): diagnostic → ${diagnostic}`);
 				diagnostic.code = DiagnosticCode.missing_attachment;
 				vscodeDiagnostics.push(diagnostic);
 			});
 		}
 
 		this._imageDiagnosticCollection.set(cellUri, vscodeDiagnostics);
+		logger.debug(`<<< Exiting updateDiagnostics(cellUri=${cellUri},diagnostics=${diagnostics})`);
 	}
 
 	/**
@@ -302,15 +321,19 @@ export class AttachmentCleaner implements vscode.CodeActionProvider {
 	private saveAttachmentToCache(notebookUri: string, cellFragment: string, currFilename: string, metadata: { [key: string]: any }): void {
 		const documentCache = this._attachmentCache.get(notebookUri);
 		if (!documentCache) {
+			logger.debug(`>>> Entering saveAttachmentToCache(notebookUri=${notebookUri},cellFragment=${cellFragment},currFilename=${currFilename},metadata=${metadata})`);
 			// no cache for this notebook yet
 			const cellCache = new Map<string, IAttachmentData>();
 			cellCache.set(currFilename, this.getMetadataAttachment(metadata, currFilename));
 			const documentCache = new Map();
+			logger.debug(`saveAttachmentToCache(notebookUri=${notebookUri},cellFragment=${cellFragment},currFilename=${currFilename},metadata=${metadata}): documentCache → ${documentCache}`);
 			documentCache.set(cellFragment, cellCache);
+			logger.debug(`<<< Exiting saveAttachmentToCache(notebookUri=${notebookUri},cellFragment=${cellFragment},currFilename=${currFilename},metadata=${metadata})`);
 			this._attachmentCache.set(notebookUri, documentCache);
 		} else if (!documentCache.has(cellFragment)) {
 			// no cache for this cell yet
 			const cellCache = new Map<string, IAttachmentData>();
+			logger.debug(`saveAttachmentToCache(notebookUri=${notebookUri},cellFragment=${cellFragment},currFilename=${currFilename},metadata=${metadata}): cellCache → ${cellCache}`);
 			cellCache.set(currFilename, this.getMetadataAttachment(metadata, currFilename));
 			documentCache.set(cellFragment, cellCache);
 		} else {
@@ -347,13 +370,17 @@ export class AttachmentCleaner implements vscode.CodeActionProvider {
 	 */
 	private saveAllAttachmentsToCache(metadata: { [key: string]: unknown }, notebookUri: string, cellFragment: string): void {
 		const documentCache = this._attachmentCache.get(notebookUri) ?? new Map();
+		logger.debug(`saveAllAttachmentsToCache(metadata=${metadata},notebookUri=${notebookUri},cellFragment=${cellFragment}): documentCache → ${documentCache}`);
 		this._attachmentCache.set(notebookUri, documentCache);
 		const cellCache = documentCache.get(cellFragment) ?? new Map<string, IAttachmentData>();
+		logger.debug(`saveAllAttachmentsToCache(metadata=${metadata},notebookUri=${notebookUri},cellFragment=${cellFragment}): cellCache → ${cellCache}`);
 		documentCache.set(cellFragment, cellCache);
 
 		if (metadata.attachments && typeof metadata.attachments === 'object') {
+			logger.debug(`>>> Entering saveAllAttachmentsToCache(metadata=${metadata},notebookUri=${notebookUri},cellFragment=${cellFragment})`);
 			for (const [currFilename, attachment] of Object.entries(metadata.attachments)) {
 				cellCache.set(currFilename, attachment);
+				logger.debug(`<<< Exiting saveAllAttachmentsToCache(metadata=${metadata},notebookUri=${notebookUri},cellFragment=${cellFragment})`);
 			}
 		}
 	}
@@ -363,8 +390,10 @@ export class AttachmentCleaner implements vscode.CodeActionProvider {
 	 * @param document the text document for the cell, formatted as a string
 	 */
 	private getAttachmentNames(document: vscode.TextDocument) {
+		logger.debug(`>>> Entering getAttachmentNames(document=${document})`);
 		const source = document.getText();
 		const filenames: Map<string, { valid: boolean; ranges: vscode.Range[] }> = new Map();
+		logger.debug(`getAttachmentNames(document=${document}): source → ${source}`);
 		const re = /!\[.*?\]\(<?attachment:(?<filename>.*?)>?\)/gm;
 
 		let match;
@@ -380,6 +409,7 @@ export class AttachmentCleaner implements vscode.CodeActionProvider {
 				filename.ranges.push(range);
 			}
 		}
+		logger.debug(`<<< Exiting getAttachmentNames(document=${document})`);
 		return filenames;
 	}
 

@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import * as strings from './strings.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 
 enum Severity {
 	Ignore = 0,
@@ -26,6 +27,8 @@ namespace Severity {
 	 */
 	export function fromValue(value: string): Severity {
 		if (!value) {
+			consoleObservableLogger.debug(`>>> Entering fromValue(value=${value})`);
+			consoleObservableLogger.debug(`<<< Exiting fromValue(value=${value})`);
 			return Severity.Ignore;
 		}
 
@@ -49,6 +52,7 @@ namespace Severity {
 			case Severity.Warning: return _warning;
 			case Severity.Info: return _info;
 			default: return _ignore;
+			consoleObservableLogger.debug(`<<< Exiting toString(severity=${severity})`);
 		}
 	}
 }

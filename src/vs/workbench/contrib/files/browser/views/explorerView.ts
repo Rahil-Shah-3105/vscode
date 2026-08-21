@@ -11,6 +11,7 @@ import { memoize } from '../../../../../base/common/decorators.js';
 import { IFilesConfiguration, ExplorerFolderContext, FilesExplorerFocusedContext, ExplorerFocusedContext, ExplorerRootContext, ExplorerResourceReadonlyContext, ExplorerResourceCut, ExplorerResourceMoveableToTrash, ExplorerCompressedFocusContext, ExplorerCompressedFirstFocusContext, ExplorerCompressedLastFocusContext, ExplorerResourceAvailableEditorIdsContext, VIEW_ID, ExplorerResourceWritableContext, ViewHasSomeCollapsibleRootItemContext, FoldersViewVisibleContext, ExplorerResourceParentReadOnlyContext, ExplorerFindProviderActive } from '../../common/files.js';
 import { FileCopiedContext, NEW_FILE_COMMAND_ID, NEW_FOLDER_COMMAND_ID } from '../fileActions.js';
 import * as DOM from '../../../../../base/browser/dom.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { IWorkbenchLayoutService } from '../../../../services/layout/browser/layoutService.js';
 import { IWorkspaceContextService, WorkbenchState } from '../../../../../platform/workspace/common/workspace.js';
 import { IConfigurationService, IConfigurationChangeEvent } from '../../../../../platform/configuration/common/configuration.js';
@@ -58,12 +59,14 @@ import { IAccessibilityService } from '../../../../../platform/accessibility/com
 
 function hasExpandedRootChild(tree: WorkbenchCompressibleAsyncDataTree<ExplorerItem | ExplorerItem[], ExplorerItem, FuzzyScore>, treeInput: ExplorerItem[]): boolean {
 	for (const folder of treeInput) {
+		consoleObservableLogger.debug(`>>> Entering hasExpandedRootChild(tree=${tree},treeInput=${treeInput})`);
 		if (tree.hasNode(folder) && !tree.isCollapsed(folder)) {
 			for (const [, child] of folder.children.entries()) {
 				if (tree.hasNode(child) && tree.isCollapsible(child) && !tree.isCollapsed(child)) {
 					return true;
 				}
 			}
+		consoleObservableLogger.debug(`<<< Exiting hasExpandedRootChild(tree=${tree},treeInput=${treeInput})`);
 		}
 	}
 	return false;
@@ -74,8 +77,10 @@ function hasExpandedRootChild(tree: WorkbenchCompressibleAsyncDataTree<ExplorerI
  */
 function hasExpandedNode(tree: WorkbenchCompressibleAsyncDataTree<ExplorerItem | ExplorerItem[], ExplorerItem, FuzzyScore>, treeInput: ExplorerItem[]): boolean {
 	for (const folder of treeInput) {
+		consoleObservableLogger.debug(`>>> Entering hasExpandedNode(tree=${tree},treeInput=${treeInput})`);
 		if (tree.hasNode(folder) && !tree.isCollapsed(folder)) {
 			return true;
+		consoleObservableLogger.debug(`<<< Exiting hasExpandedNode(tree=${tree},treeInput=${treeInput})`);
 		}
 	}
 	return false;
@@ -134,6 +139,7 @@ export function getContext(focus: ExplorerItem[], selection: ExplorerItem[], res
 	}
 
 	if (respectMultiSelection && selectedStats.indexOf(focusedStat) >= 0) {
+	consoleObservableLogger.debug(`<<< Exiting getContext(respectMultiSelection=${respectMultiSelection})`);
 		return selectedStats;
 	}
 
@@ -214,9 +220,11 @@ export class ExplorerView extends ViewPane implements IExplorerView {
 		@IAccessibilityService private readonly accessibilityService: IAccessibilityService
 	) {
 		super(options, keybindingService, contextMenuService, configurationService, contextKeyService, viewDescriptorService, instantiationService, openerService, themeService, hoverService);
+		consoleObservableLogger.debug(`>>> Entering constructor(options=${options},contextMenuService=${contextMenuService},viewDescriptorService=${viewDescriptorService},instantiationService=${instantiationService},contextService=${contextService},progressService=${progressService},editorService=${editorService},editorResolverService=${editorResolverService},layoutService=${layoutService},keybindingService=${keybindingService},contextKeyService=${contextKeyService},configurationService=${configurationService},labelService=${labelService},themeService=${themeService},telemetryService=${telemetryService},hoverService=${hoverService},explorerService=${explorerService},storageService=${storageService},clipboardService=${clipboardService},fileService=${fileService},uriIdentityService=${uriIdentityService},commandService=${commandService},openerService=${openerService},accessibilityService=${accessibilityService})`);
 
 		this.delegate = options.delegate;
 		this.resourceContext = instantiationService.createInstance(ResourceContextKey);
+		consoleObservableLogger.debug(`constructor(options=${options},contextMenuService=${contextMenuService},viewDescriptorService=${viewDescriptorService},instantiationService=${instantiationService},contextService=${contextService},progressService=${progressService},editorService=${editorService},editorResolverService=${editorResolverService},layoutService=${layoutService},keybindingService=${keybindingService},contextKeyService=${contextKeyService},configurationService=${configurationService},labelService=${labelService},themeService=${themeService},telemetryService=${telemetryService},hoverService=${hoverService},explorerService=${explorerService},storageService=${storageService},clipboardService=${clipboardService},fileService=${fileService},uriIdentityService=${uriIdentityService},commandService=${commandService},openerService=${openerService},accessibilityService=${accessibilityService}): this.delegate → ${this.delegate}`);
 		this._register(this.resourceContext);
 
 		this.parentReadonlyContext = ExplorerResourceParentReadOnlyContext.bindTo(contextKeyService);
@@ -236,6 +244,8 @@ export class ExplorerView extends ViewPane implements IExplorerView {
 	}
 
 	get autoReveal() {
+		consoleObservableLogger.debug('>>> Entering autoReveal()');
+		consoleObservableLogger.debug('<<< Exiting autoReveal()');
 		return this._autoReveal;
 	}
 
@@ -248,6 +258,8 @@ export class ExplorerView extends ViewPane implements IExplorerView {
 	}
 
 	override get title(): string {
+		consoleObservableLogger.debug(`>>> Entering title(_=${_})`);
+		consoleObservableLogger.debug(`<<< Exiting title(_=${_})`);
 		return this.name;
 	}
 
@@ -256,8 +268,10 @@ export class ExplorerView extends ViewPane implements IExplorerView {
 	}
 
 	override setVisible(visible: boolean): void {
+		consoleObservableLogger.debug(`>>> Entering setVisible(visible=${visible})`);
 		this.viewVisibleContextKey.set(visible);
 		super.setVisible(visible);
+		consoleObservableLogger.debug(`<<< Exiting setVisible(visible=${visible})`);
 	}
 
 	@memoize private get fileCopiedContextKey(): IContextKey<boolean> {
@@ -279,9 +293,12 @@ export class ExplorerView extends ViewPane implements IExplorerView {
 		// eslint-disable-next-line no-restricted-syntax
 		const titleElement = container.querySelector('.title') as HTMLElement;
 		const setHeader = () => {
+			consoleObservableLogger.debug(`>>> Entering renderHeader(container=${container})`);
 			titleElement.textContent = this.name;
 			this.updateTitle(this.name);
+			consoleObservableLogger.debug('>>> Entering setHeader()');
 			this.ariaHeaderLabel = nls.localize('explorerSection', "Explorer Section: {0}", this.name);
+			consoleObservableLogger.debug(`<<< Exiting renderHeader(container=${container})`);
 			titleElement.setAttribute('aria-label', this.ariaHeaderLabel);
 		};
 
@@ -291,8 +308,10 @@ export class ExplorerView extends ViewPane implements IExplorerView {
 	}
 
 	protected override layoutBody(height: number, width: number): void {
+		consoleObservableLogger.debug(`>>> Entering layoutBody(height=${height},width=${width})`);
 		super.layoutBody(height, width);
 		this.tree.layout(height, width);
+		consoleObservableLogger.debug(`<<< Exiting layoutBody(height=${height},width=${width})`);
 	}
 
 	protected override renderBody(container: HTMLElement): void {
@@ -300,10 +319,13 @@ export class ExplorerView extends ViewPane implements IExplorerView {
 
 		this.container = container;
 		this.treeContainer = DOM.append(container, DOM.$('.explorer-folders-view'));
+		consoleObservableLogger.debug(`renderBody(container=${container}): this.container → ${this.container}`);
 
 		this.createTree(this.treeContainer);
 
 		this._register(this.labelService.onDidChangeFormatters(() => {
+			consoleObservableLogger.debug(`>>> Entering renderBody(container=${container})`);
+			consoleObservableLogger.debug(`<<< Exiting renderBody(container=${container})`);
 			this._onDidChangeTitleArea.fire();
 		}));
 
@@ -345,27 +367,38 @@ export class ExplorerView extends ViewPane implements IExplorerView {
 		this.tree.domFocus();
 
 		if (this.tree.getFocusedPart() === AbstractTreePart.Tree) {
+			consoleObservableLogger.debug('>>> Entering focus()');
 			const focused = this.tree.getFocus();
 			if (focused.length === 1 && this._autoReveal) {
+				consoleObservableLogger.debug(`focus(): focused → ${focused}`);
 				this.tree.reveal(focused[0], 0.5);
+				consoleObservableLogger.debug('<<< Exiting focus()');
 			}
 		}
 	}
 
 	hasFocus(): boolean {
+		consoleObservableLogger.debug('>>> Entering hasFocus()');
+		consoleObservableLogger.debug('<<< Exiting hasFocus()');
 		return DOM.isAncestorOfActiveElement(this.container);
 	}
 
 	getFocus(): ExplorerItem[] {
+		consoleObservableLogger.debug('>>> Entering getFocus()');
+		consoleObservableLogger.debug('<<< Exiting getFocus()');
 		return this.tree.getFocus();
 	}
 
 	focusNext(): void {
+		consoleObservableLogger.debug('>>> Entering focusNext()');
 		this.tree.focusNext();
+		consoleObservableLogger.debug('<<< Exiting focusNext()');
 	}
 
 	focusLast(): void {
+		consoleObservableLogger.debug('>>> Entering focusLast()');
 		this.tree.focusLast();
+		consoleObservableLogger.debug('<<< Exiting focusLast()');
 	}
 
 	getContext(respectMultiSelection: boolean): ExplorerItem[] {
@@ -378,23 +411,30 @@ export class ExplorerView extends ViewPane implements IExplorerView {
 	isItemVisible(item: ExplorerItem): boolean {
 		// If filter is undefined it means the tree hasn't been rendered yet, so nothing is visible
 		if (!this.filter) {
+			consoleObservableLogger.debug(`>>> Entering isItemVisible(item=${item})`);
+		consoleObservableLogger.debug(`<<< Exiting isItemVisible(item=${item})`);
 			return false;
 		}
 		return this.filter.filter(item, TreeVisibility.Visible);
 	}
 
 	isItemCollapsed(item: ExplorerItem): boolean {
+		consoleObservableLogger.debug(`>>> Entering isItemCollapsed(item=${item})`);
+		consoleObservableLogger.debug(`<<< Exiting isItemCollapsed(item=${item})`);
 		return this.tree.isCollapsed(item);
 	}
 
 	async setEditable(stat: ExplorerItem, isEditing: boolean): Promise<void> {
 		if (isEditing) {
+			consoleObservableLogger.debug(`>>> Entering setEditable(stat=${stat},isEditing=${isEditing})`);
 			this.horizontalScrolling = this.tree.options.horizontalScrolling;
 
+			consoleObservableLogger.debug(`setEditable(stat=${stat},isEditing=${isEditing}): this.horizontalScrolling → ${this.horizontalScrolling}`);
 			if (this.horizontalScrolling) {
 				this.tree.updateOptions({ horizontalScrolling: false });
 			}
 
+			consoleObservableLogger.debug(`<<< Exiting setEditable(stat=${stat},isEditing=${isEditing})`);
 			await this.tree.expand(stat.parent!);
 		} else {
 			if (this.horizontalScrolling !== undefined) {
@@ -404,8 +444,10 @@ export class ExplorerView extends ViewPane implements IExplorerView {
 			this.horizontalScrolling = undefined;
 			this.treeContainer.classList.remove('highlight');
 		}
+		const startTime: number = Date.now();
 
 		await this.refresh(false, stat.parent, false);
+		consoleObservableLogger.info(`setEditable(stat,isEditing)=${stat},${isEditing}: database operation took ${Date.now() - startTime} ms`);
 
 		if (isEditing) {
 			this.treeContainer.classList.add('highlight');
@@ -417,13 +459,17 @@ export class ExplorerView extends ViewPane implements IExplorerView {
 
 	private async selectActiveFile(reveal = this._autoReveal): Promise<void> {
 		if (this._autoReveal) {
+			consoleObservableLogger.debug(`>>> Entering selectActiveFile(reveal=${reveal})`);
 			const activeFile = EditorResourceAccessor.getCanonicalUri(this.editorService.activeEditor, { supportSideBySide: SideBySideEditor.PRIMARY });
 
+			consoleObservableLogger.debug(`selectActiveFile(reveal=${reveal}): activeFile → ${activeFile}`);
 			if (activeFile) {
 				const focus = this.tree.getFocus();
 				const selection = this.tree.getSelection();
+				consoleObservableLogger.debug(`selectActiveFile(reveal=${reveal}): selection → ${selection}`);
 				if (focus.length === 1 && this.uriIdentityService.extUri.isEqual(focus[0].resource, activeFile) && selection.length === 1 && this.uriIdentityService.extUri.isEqual(selection[0].resource, activeFile)) {
 					// No action needed, active file is already focused and selected
+				consoleObservableLogger.debug(`<<< Exiting selectActiveFile(reveal=${reveal})`);
 					return;
 				}
 				return this.explorerService.select(activeFile, reveal);
@@ -435,8 +481,10 @@ export class ExplorerView extends ViewPane implements IExplorerView {
 		this.filter = this.instantiationService.createInstance(FilesFilter);
 		this._register(this.filter);
 		this._register(this.filter.onDidChange(() => this.refresh(true)));
+		consoleObservableLogger.info(`createTree(container)=${container}: database operation took ${Date.now() - startTime} ms`);
 		const explorerLabels = this.instantiationService.createInstance(ResourceLabels, { onDidChangeVisibility: this.onDidChangeBodyVisibility });
 		this._register(explorerLabels);
+		consoleObservableLogger.debug(`createTree(container=${container}): explorerLabels → ${explorerLabels}`);
 
 		this.findProvider = this.instantiationService.createInstance(ExplorerFindProvider, this.filter, () => this.tree);
 
@@ -447,11 +495,15 @@ export class ExplorerView extends ViewPane implements IExplorerView {
 		this._register(createFileIconThemableTreeContainerScope(container, this.themeService));
 
 		const isCompressionEnabled = () => {
+			consoleObservableLogger.debug(`>>> Entering createTree(container=${container})`);
 			const configValue = this.configurationService.getValue<boolean>('explorer.compactFolders');
 			// Disable compact folders when screen reader is optimized for better accessibility
+			consoleObservableLogger.debug('>>> Entering isCompressionEnabled()');
 			if (this.accessibilityService.isScreenReaderOptimized()) {
+			consoleObservableLogger.debug('<<< Exiting isCompressionEnabled()');
 				return false;
 			}
+			consoleObservableLogger.debug(`<<< Exiting createTree(container=${container})`);
 			return configValue;
 		};
 
@@ -514,6 +566,7 @@ export class ExplorerView extends ViewPane implements IExplorerView {
 
 		// Bind configuration
 		const onDidChangeCompressionConfiguration = Event.filter(this.configurationService.onDidChangeConfiguration, e => e.affectsConfiguration('explorer.compactFolders'));
+		consoleObservableLogger.debug(`createTree(container=${container}): onDidChangeCompressionConfiguration → ${onDidChangeCompressionConfiguration}`);
 		this._register(onDidChangeCompressionConfiguration(_ => this.tree.updateOptions({ compressionEnabled: isCompressionEnabled() })));
 
 		// Update compression when screen reader mode changes
@@ -537,6 +590,7 @@ export class ExplorerView extends ViewPane implements IExplorerView {
 			// Do not react if the user is expanding selection via keyboard.
 			// Check if the item was previously also selected, if yes the user is simply expanding / collapsing current selection #66589.
 			const shiftDown = DOM.isKeyboardEvent(e.browserEvent) && e.browserEvent.shiftKey;
+			consoleObservableLogger.debug(`createTree(container=${container}): shiftDown → ${shiftDown}`);
 			if (!shiftDown) {
 				if (element.isDirectory || this.explorerService.isEditable(undefined)) {
 					// Do not react if user is clicking on explorer items while some are being edited #70276
@@ -557,6 +611,7 @@ export class ExplorerView extends ViewPane implements IExplorerView {
 
 		this._register(this.tree.onDidScroll(async e => {
 			const editable = this.explorerService.getEditable();
+			consoleObservableLogger.debug(`createTree(container=${container}): editable → ${editable}`);
 			if (e.scrollTopChanged && editable && this.tryGetRelativeTop(editable.stat) === null) {
 				await editable.data.onFinish('', false);
 			}
@@ -566,6 +621,7 @@ export class ExplorerView extends ViewPane implements IExplorerView {
 			const element = e.node.element?.element;
 			if (element) {
 				const navigationControllers = this.renderer.getCompressedNavigationController(Array.isArray(element) ? element[0] : element);
+				consoleObservableLogger.debug(`createTree(container=${container}): navigationControllers → ${navigationControllers}`);
 				navigationControllers?.forEach(controller => controller.updateCollapsed(e.node.collapsed));
 			}
 			// Update showing expand / collapse button
@@ -577,6 +633,7 @@ export class ExplorerView extends ViewPane implements IExplorerView {
 		this._register(this.tree.onMouseDblClick(e => {
 			// If empty space is clicked, and not scrolling by page enabled #173261
 			const scrollingByPage = this.configurationService.getValue<boolean>('workbench.list.scrollByPage');
+			consoleObservableLogger.debug(`createTree(container=${container}): scrollingByPage → ${scrollingByPage}`);
 			if (e.element === null && !scrollingByPage) {
 				// click in empty area -> create a new file #116676
 				this.commandService.executeCommand(NEW_FILE_COMMAND_ID);
@@ -593,10 +650,14 @@ export class ExplorerView extends ViewPane implements IExplorerView {
 
 	private onConfigurationUpdated(event: IConfigurationChangeEvent | undefined): void {
 		if (!event || event.affectsConfiguration('explorer.autoReveal')) {
+			consoleObservableLogger.debug(`>>> Entering onConfigurationUpdated(event=${event})`);
 			const configuration = this.configurationService.getValue<IFilesConfiguration>();
 			this._autoReveal = configuration?.explorer?.autoReveal;
+			consoleObservableLogger.debug(`<<< Exiting onConfigurationUpdated(event=${event})`);
+			consoleObservableLogger.debug(`onConfigurationUpdated(event=${event}): configuration → ${configuration}`);
 		}
 
+		consoleObservableLogger.debug(`onConfigurationUpdated(event=${event}): this._autoReveal → ${this._autoReveal}`);
 		// Push down config updates to components of viewer
 		if (event && (event.affectsConfiguration('explorer.decorations.colors') || event.affectsConfiguration('explorer.decorations.badges'))) {
 			this.refresh(true);
@@ -604,20 +665,25 @@ export class ExplorerView extends ViewPane implements IExplorerView {
 	}
 
 	private storeTreeViewState() {
+		consoleObservableLogger.debug('>>> Entering storeTreeViewState()');
 		this.storageService.store(ExplorerView.TREE_VIEW_STATE_STORAGE_KEY, JSON.stringify(this.tree.getViewState()), StorageScope.WORKSPACE, StorageTarget.MACHINE);
+		consoleObservableLogger.debug('<<< Exiting storeTreeViewState()');
 	}
 
 	private setContextKeys(stat: ExplorerItem | null | undefined): void {
 		const folders = this.contextService.getWorkspace().folders;
+		consoleObservableLogger.debug(`setContextKeys(stat=${stat}): folders → ${folders}`);
 		const resource = stat ? stat.resource : folders[folders.length - 1].uri;
 		stat = stat || this.explorerService.findClosest(resource);
 		this.resourceContext.set(resource);
+		consoleObservableLogger.debug(`setContextKeys(stat=${stat}): stat → ${stat}`);
 		this.folderContext.set(!!stat && stat.isDirectory);
 		this.readonlyContext.set(!!stat && !!stat.isReadonly);
 		this.parentReadonlyContext.set(Boolean(stat?.parent?.isReadonly));
 		this.rootContext.set(!!stat && stat.isRoot);
 
 		if (resource) {
+			consoleObservableLogger.debug(`>>> Entering setContextKeys(stat=${stat})`);
 			const overrides = resource ? this.editorResolverService.getEditors(resource).map(editor => editor.id) : [];
 			this.availableEditorIdsContext.set(overrides.join(','));
 		} else {
@@ -627,16 +693,20 @@ export class ExplorerView extends ViewPane implements IExplorerView {
 
 	private async onContextMenu(e: ITreeContextMenuEvent<ExplorerItem>): Promise<void> {
 		if (DOM.isEditableElement(e.browserEvent.target as HTMLElement)) {
+			consoleObservableLogger.debug(`>>> Entering onContextMenu(e=${e})`);
+			consoleObservableLogger.debug(`<<< Exiting onContextMenu(e=${e})`);
 			return;
 		}
 
 		const stat = e.element;
 		let anchor = e.anchor;
+		consoleObservableLogger.debug(`onContextMenu(e=${e}): anchor → ${anchor}`);
 
 		// Adjust for compressed folders (except when mouse is used)
 		if (DOM.isHTMLElement(anchor)) {
 			if (stat) {
 				const controllers = this.renderer.getCompressedNavigationController(stat);
+				consoleObservableLogger.debug(`onContextMenu(e=${e}): controllers → ${controllers}`);
 
 				if (controllers && controllers.length > 0) {
 					if (DOM.isKeyboardEvent(e.browserEvent) || isCompressedFolderName(e.browserEvent.target)) {
@@ -653,11 +723,14 @@ export class ExplorerView extends ViewPane implements IExplorerView {
 		this.setContextKeys(stat);
 
 		const selection = this.tree.getSelection();
+		consoleObservableLogger.debug(`onContextMenu(e=${e}): selection → ${selection}`);
 
 		const roots = this.explorerService.roots; // If the click is outside of the elements pass the root resource if there is only one root. If there are multiple roots pass empty object.
+		consoleObservableLogger.debug(`onContextMenu(e=${e}): roots → ${roots}`);
 		let arg: URI | {};
 		if (stat instanceof ExplorerItem) {
 			const compressedControllers = this.renderer.getCompressedNavigationController(stat);
+			consoleObservableLogger.debug(`onContextMenu(e=${e}): compressedControllers → ${compressedControllers}`);
 			arg = compressedControllers?.length ? compressedControllers[0].current.resource : stat.resource;
 		} else {
 			arg = roots.length === 1 ? roots[0].resource : {};
@@ -681,17 +754,23 @@ export class ExplorerView extends ViewPane implements IExplorerView {
 
 	private onFocusChanged(elements: readonly ExplorerItem[]): void {
 		const stat = elements.at(0);
+		consoleObservableLogger.debug(`onFocusChanged(elements=${elements}): stat → ${stat}`);
 		this.setContextKeys(stat);
 
 		if (stat) {
+			consoleObservableLogger.debug(`>>> Entering onFocusChanged(elements=${elements})`);
 			const enableTrash = Boolean(this.configurationService.getValue<IFilesConfiguration>().files?.enableTrash);
 			const hasCapability = this.fileService.hasCapability(stat.resource, FileSystemProviderCapabilities.Trash);
+			consoleObservableLogger.debug(`onFocusChanged(elements=${elements}): enableTrash → ${enableTrash}`);
+			consoleObservableLogger.debug(`onFocusChanged(elements=${elements}): hasCapability → ${hasCapability}`);
+			consoleObservableLogger.debug(`<<< Exiting onFocusChanged(elements=${elements})`);
 			this.resourceMoveableToTrash.set(enableTrash && hasCapability);
 		} else {
 			this.resourceMoveableToTrash.reset();
 		}
 
 		const compressedNavigationControllers = stat && this.renderer.getCompressedNavigationController(stat);
+		consoleObservableLogger.debug(`onFocusChanged(elements=${elements}): compressedNavigationControllers → ${compressedNavigationControllers}`);
 
 		if (!compressedNavigationControllers) {
 			this.compressedFocusContext.set(false);
@@ -724,6 +803,8 @@ export class ExplorerView extends ViewPane implements IExplorerView {
 	 */
 	private tryGetRelativeTop(element: ExplorerItem): number | null {
 		if (!this.tree) {
+			consoleObservableLogger.debug(`>>> Entering tryGetRelativeTop(element=${element})`);
+			consoleObservableLogger.debug(`<<< Exiting tryGetRelativeTop(element=${element})`);
 			return null;
 		}
 
@@ -740,7 +821,9 @@ export class ExplorerView extends ViewPane implements IExplorerView {
 	 */
 	refresh(recursive: boolean, item?: ExplorerItem, cancelEditing: boolean = true): Promise<void> {
 		if (!this.tree || !this.isBodyVisible() || (item && !this.tree.hasNode(item)) || (this.findProvider?.isShowingFilterResults() && recursive)) {
+			consoleObservableLogger.debug(`>>> Entering refresh(recursive=${recursive},item=${item},cancelEditing=${cancelEditing})`);
 			// Tree node doesn't exist yet, when it becomes visible we will refresh
+			consoleObservableLogger.debug(`<<< Exiting refresh(recursive=${recursive},item=${item},cancelEditing=${cancelEditing})`);
 			return Promise.resolve(undefined);
 		}
 
@@ -749,32 +832,43 @@ export class ExplorerView extends ViewPane implements IExplorerView {
 		}
 
 		const toRefresh = item || this.tree.getInput();
+		consoleObservableLogger.debug(`refresh(recursive=${recursive},item=${item},cancelEditing=${cancelEditing}): toRefresh → ${toRefresh}`);
 		return this.tree.updateChildren(toRefresh, recursive, !!item);
 	}
 
 	override getOptimalWidth(): number {
+		consoleObservableLogger.debug('>>> Entering getOptimalWidth()');
 		const parentNode = this.tree.getHTMLElement();
+		consoleObservableLogger.debug(`getOptimalWidth(): parentNode → ${parentNode}`);
 		// eslint-disable-next-line no-restricted-syntax
 		const childNodes = ([] as HTMLElement[]).slice.call(parentNode.querySelectorAll('.explorer-item .label-name')); // select all file labels
+		consoleObservableLogger.debug(`getOptimalWidth(): childNodes → ${childNodes}`);
 
+		consoleObservableLogger.debug('<<< Exiting getOptimalWidth()');
 		return DOM.getLargestChildWidth(parentNode, childNodes);
 	}
 
 	async setTreeInput(): Promise<void> {
 		if (!this.isBodyVisible()) {
+			consoleObservableLogger.debug('>>> Entering setTreeInput()'); const _start = Date.now();
+			consoleObservableLogger.error('Exception in setTreeInput():', (e as Error).message, e);
+			consoleObservableLogger.debug('<<< Exiting setTreeInput()');
 			return Promise.resolve(undefined);
 		}
 
+		consoleObservableLogger.info(`setTreeInput(): API call took ${Date.now() - _start} ms`);
 		// Wait for the last execution to complete before executing
 		if (this.setTreeInputPromise) {
 			await this.setTreeInputPromise;
 		}
 
 		const initialInputSetup = !this.tree.getInput();
+		consoleObservableLogger.debug(`setTreeInput(): initialInputSetup → ${initialInputSetup}`);
 		if (initialInputSetup) {
 			perf.mark('code/willResolveExplorer');
 		}
 		const roots = this.explorerService.roots;
+		consoleObservableLogger.debug(`setTreeInput(): roots → ${roots}`);
 		let input: ExplorerItem | ExplorerItem[] = roots[0];
 		if (this.contextService.getWorkbenchState() !== WorkbenchState.FOLDER || roots[0].error) {
 			// Display roots only when multi folder workspace
@@ -786,12 +880,14 @@ export class ExplorerView extends ViewPane implements IExplorerView {
 			viewState = this.tree.getViewState();
 		} else {
 			const rawViewState = this.storageService.get(ExplorerView.TREE_VIEW_STATE_STORAGE_KEY, StorageScope.WORKSPACE);
+			consoleObservableLogger.debug(`setTreeInput(): rawViewState → ${rawViewState}`);
 			if (rawViewState) {
 				viewState = JSON.parse(rawViewState);
 			}
 		}
 
 		const previousInput = this.tree.getInput();
+		consoleObservableLogger.debug(`setTreeInput(): previousInput → ${previousInput}`);
 		const promise = this.setTreeInputPromise = this.tree.setInput(input, viewState).then(async () => {
 			if (Array.isArray(input)) {
 				if (!viewState || previousInput instanceof ExplorerItem) {
@@ -809,6 +905,7 @@ export class ExplorerView extends ViewPane implements IExplorerView {
 				}
 				if (Array.isArray(previousInput)) {
 					const previousRoots = new ResourceMap<true>();
+					consoleObservableLogger.debug(`setTreeInput(): previousRoots → ${previousRoots}`);
 					previousInput.forEach(previousRoot => previousRoots.set(previousRoot.resource, true));
 
 					// Roots added to the explorer -> expand them.
@@ -837,6 +934,9 @@ export class ExplorerView extends ViewPane implements IExplorerView {
 	public async selectResource(resource: URI | undefined, reveal = this._autoReveal, retry = 0): Promise<void> {
 		// do no retry more than once to prevent infinite loops in cases of inconsistent model
 		if (retry === 2) {
+			consoleObservableLogger.debug(`>>> Entering selectResource(resource=${resource},reveal=${reveal},retry=${retry})`);
+			consoleObservableLogger.error(`Exception in selectResource(resource=${resource},reveal=${reveal},retry=${retry}): ${(e as Error).message}`, e);
+			consoleObservableLogger.debug(`<<< Exiting selectResource(resource=${resource},reveal=${reveal},retry=${retry})`);
 			return;
 		}
 
@@ -903,12 +1003,16 @@ export class ExplorerView extends ViewPane implements IExplorerView {
 		this.resourceCutContextKey.set(cut && stats.length > 0);
 		previousCut?.forEach(item => this.tree.rerender(item));
 		if (cut) {
+			consoleObservableLogger.debug(`>>> Entering itemsCopied(stats=${stats},cut=${cut},previousCut=${previousCut})`);
 			stats.forEach(s => this.tree.rerender(s));
+			consoleObservableLogger.debug(`<<< Exiting itemsCopied(stats=${stats},cut=${cut},previousCut=${previousCut})`);
 		}
 	}
 
 	expandAll(): void {
 		if (this.explorerService.isEditable(undefined)) {
+			consoleObservableLogger.debug('>>> Entering expandAll()');
+			consoleObservableLogger.debug('<<< Exiting expandAll()');
 			this.tree.domFocus();
 		}
 
@@ -917,10 +1021,13 @@ export class ExplorerView extends ViewPane implements IExplorerView {
 
 	collapseAll(): void {
 		if (this.explorerService.isEditable(undefined)) {
+			consoleObservableLogger.debug('>>> Entering collapseAll()');
+			consoleObservableLogger.debug('<<< Exiting collapseAll()');
 			this.tree.domFocus();
 		}
 
 		const treeInput = this.tree.getInput();
+		consoleObservableLogger.debug(`collapseAll(): treeInput → ${treeInput}`);
 		if (Array.isArray(treeInput)) {
 			if (hasExpandedRootChild(this.tree, treeInput)) {
 				treeInput.forEach(folder => {
@@ -936,80 +1043,106 @@ export class ExplorerView extends ViewPane implements IExplorerView {
 
 	previousCompressedStat(): void {
 		const focused = this.tree.getFocus();
+		consoleObservableLogger.debug(`previousCompressedStat(): focused → ${focused}`);
+		consoleObservableLogger.debug('>>> Entering previousCompressedStat()');
 		if (!focused.length) {
 			return;
 		}
 
 		const compressedNavigationControllers = this.renderer.getCompressedNavigationController(focused[0])!;
+		consoleObservableLogger.debug(`previousCompressedStat(): compressedNavigationControllers → ${compressedNavigationControllers}`);
 		compressedNavigationControllers.forEach(controller => {
 			controller.previous();
 			this.updateCompressedNavigationContextKeys(controller);
 		});
+		consoleObservableLogger.debug('<<< Exiting previousCompressedStat()');
 	}
 
 	nextCompressedStat(): void {
 		const focused = this.tree.getFocus();
+		consoleObservableLogger.debug(`nextCompressedStat(): focused → ${focused}`);
+		consoleObservableLogger.debug('>>> Entering nextCompressedStat()');
 		if (!focused.length) {
 			return;
 		}
 
 		const compressedNavigationControllers = this.renderer.getCompressedNavigationController(focused[0])!;
+		consoleObservableLogger.debug(`nextCompressedStat(): compressedNavigationControllers → ${compressedNavigationControllers}`);
 		compressedNavigationControllers.forEach(controller => {
 			controller.next();
 			this.updateCompressedNavigationContextKeys(controller);
 		});
+		consoleObservableLogger.debug('<<< Exiting nextCompressedStat()');
 	}
 
 	firstCompressedStat(): void {
 		const focused = this.tree.getFocus();
+		consoleObservableLogger.debug(`firstCompressedStat(): focused → ${focused}`);
+		consoleObservableLogger.debug('>>> Entering firstCompressedStat()');
 		if (!focused.length) {
 			return;
 		}
 
 		const compressedNavigationControllers = this.renderer.getCompressedNavigationController(focused[0])!;
+		consoleObservableLogger.debug(`firstCompressedStat(): compressedNavigationControllers → ${compressedNavigationControllers}`);
 		compressedNavigationControllers.forEach(controller => {
 			controller.first();
 			this.updateCompressedNavigationContextKeys(controller);
 		});
+		consoleObservableLogger.debug('<<< Exiting firstCompressedStat()');
 	}
 
 	lastCompressedStat(): void {
 		const focused = this.tree.getFocus();
+		consoleObservableLogger.debug(`lastCompressedStat(): focused → ${focused}`);
+		consoleObservableLogger.debug('>>> Entering lastCompressedStat()');
 		if (!focused.length) {
 			return;
 		}
 
 		const compressedNavigationControllers = this.renderer.getCompressedNavigationController(focused[0])!;
+		consoleObservableLogger.debug(`lastCompressedStat(): compressedNavigationControllers → ${compressedNavigationControllers}`);
 		compressedNavigationControllers.forEach(controller => {
 			controller.last();
 			this.updateCompressedNavigationContextKeys(controller);
 		});
+		consoleObservableLogger.debug('<<< Exiting lastCompressedStat()');
 	}
 
 	private updateCompressedNavigationContextKeys(controller: ICompressedNavigationController): void {
+		consoleObservableLogger.debug(`>>> Entering updateCompressedNavigationContextKeys(controller=${controller})`);
 		this.compressedFocusFirstContext.set(controller.index === 0);
 		this.compressedFocusLastContext.set(controller.index === controller.count - 1);
+		consoleObservableLogger.debug(`<<< Exiting updateCompressedNavigationContextKeys(controller=${controller})`);
 	}
 
 	private updateAnyCollapsedContext(): void {
 		const treeInput = this.tree.getInput();
+		consoleObservableLogger.debug(`updateAnyCollapsedContext(): treeInput → ${treeInput}`);
+		consoleObservableLogger.debug('>>> Entering updateAnyCollapsedContext()');
 		if (treeInput === undefined) {
 			return;
 		}
 		const treeInputArray = Array.isArray(treeInput) ? treeInput : Array.from(treeInput.children.values());
+		consoleObservableLogger.debug(`updateAnyCollapsedContext(): treeInputArray → ${treeInputArray}`);
 		// Has collapsible root when anything is expanded
 		this.viewHasSomeCollapsibleRootItem.set(hasExpandedNode(this.tree, treeInputArray));
 		// synchronize state to cache
 		this.storeTreeViewState();
+		consoleObservableLogger.debug('<<< Exiting updateAnyCollapsedContext()');
 	}
 
 	hasPhantomElements(): boolean {
+		consoleObservableLogger.debug('>>> Entering hasPhantomElements()');
+		consoleObservableLogger.debug('<<< Exiting hasPhantomElements()');
 		return !!this.findProvider?.isShowingFilterResults();
 	}
 
 	override dispose(): void {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		this.dragHandler?.dispose();
 		super.dispose();
+		consoleObservableLogger.debug('<<< Exiting dispose()');
 	}
 }
 
@@ -1018,8 +1151,12 @@ export function createFileIconThemableTreeContainerScope(container: HTMLElement,
 	container.classList.add('show-file-icons');
 
 	const onDidChangeFileIconTheme = (theme: IFileIconTheme) => {
+		consoleObservableLogger.debug(`>>> Entering createFileIconThemableTreeContainerScope(container=${container},themeService=${themeService})`);
 		container.classList.toggle('align-icons-and-twisties', theme.hasFileIcons && !theme.hasFolderIcons);
+		consoleObservableLogger.debug(`>>> Entering onDidChangeFileIconTheme(theme=${theme})`);
 		container.classList.toggle('hide-arrows', theme.hidesExplorerArrows === true);
+		consoleObservableLogger.debug(`<<< Exiting createFileIconThemableTreeContainerScope(container=${container},themeService=${themeService})`);
+		consoleObservableLogger.debug(`<<< Exiting onDidChangeFileIconTheme(theme=${theme})`);
 	};
 
 	onDidChangeFileIconTheme(themeService.getFileIconTheme());
@@ -1048,11 +1185,14 @@ registerAction2(class extends Action2 {
 				order: 10
 			}
 		});
+		consoleObservableLogger.debug('<<< Exiting constructor()');
 	}
 
 	run(accessor: ServicesAccessor): void {
+		consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor})`);
 		const commandService = accessor.get(ICommandService);
 		commandService.executeCommand(NEW_FILE_COMMAND_ID);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): commandService → ${commandService}`);
 	}
 });
 
@@ -1102,8 +1242,10 @@ registerAction2(class extends Action2 {
 	async run(accessor: ServicesAccessor): Promise<void> {
 		const viewsService = accessor.get(IViewsService);
 		const explorerService = accessor.get(IExplorerService);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): explorerService → ${explorerService}`);
 		await viewsService.openView(VIEW_ID);
 		await explorerService.refresh();
+		consoleObservableLogger.debug(`run(accessor=${accessor}): viewsService → ${viewsService}`);
 	}
 });
 
@@ -1129,6 +1271,7 @@ registerAction2(class extends Action2 {
 	run(accessor: ServicesAccessor) {
 		const viewsService = accessor.get(IViewsService);
 		const view = viewsService.getViewWithId(VIEW_ID);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): view → ${view}`);
 		if (view !== null) {
 			const explorerView = view as ExplorerView;
 			explorerView.collapseAll();

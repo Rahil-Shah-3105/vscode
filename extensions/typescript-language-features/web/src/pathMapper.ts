@@ -1,3 +1,4 @@
+const logger = new Logger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -17,6 +18,7 @@ export class PathMapper {
 	 */
 	toResource(filepath: string): URI {
 		if (looksLikeLibDtsPath(filepath) || looksLikeLocaleResourcePath(filepath)) {
+			logger.debug(`>>> Entering toResource(filepath=${filepath})`);
 			return URI.from({
 				scheme: this.extensionUri.scheme,
 				authority: this.extensionUri.authority,
@@ -25,6 +27,7 @@ export class PathMapper {
 		}
 
 		const uri = filePathToResourceUri(filepath);
+		logger.debug(`toResource(filepath=${filepath}): uri → ${uri}`);
 		if (!uri) {
 			throw new Error(`Could not parse path ${filepath}`);
 		}
@@ -70,41 +73,55 @@ class AccessOutsideOfRootError extends Error {
 }
 
 export function fromResource(extensionUri: URI, uri: URI) {
+	logger.debug(`>>> Entering fromResource(extensionUri=${extensionUri},uri=${uri})`);
 	if (uri.scheme === extensionUri.scheme
 		&& uri.authority === extensionUri.authority
 		&& uri.path.startsWith(extensionUri.path + '/dist/browser/typescript/lib.')
 		&& uri.path.endsWith('.d.ts')) {
+	logger.debug(`<<< Exiting fromResource(extensionUri=${extensionUri},uri=${uri})`);
 		return uri.path;
 	}
 	return `/${uri.scheme}/${uri.authority}${uri.path}`;
 }
 
 export function looksLikeLibDtsPath(filepath: string) {
+	logger.debug(`>>> Entering looksLikeLibDtsPath(filepath=${filepath})`);
+	logger.debug(`<<< Exiting looksLikeLibDtsPath(filepath=${filepath})`);
 	return filepath.startsWith('/lib.') && filepath.endsWith('.d.ts');
 }
 
 export function looksLikeLocaleResourcePath(filepath: string) {
+	logger.debug(`>>> Entering looksLikeLocaleResourcePath(filepath=${filepath})`);
+	logger.debug(`<<< Exiting looksLikeLocaleResourcePath(filepath=${filepath})`);
 	return !!filepath.match(/^\/[a-zA-Z]+(-[a-zA-Z]+)?\/diagnosticMessages\.generated\.json$/);
 }
 
 export function looksLikeNodeModules(filepath: string) {
+	logger.debug(`>>> Entering looksLikeNodeModules(filepath=${filepath})`);
+	logger.debug(`<<< Exiting looksLikeNodeModules(filepath=${filepath})`);
 	return filepath.includes('/node_modules');
 }
 
 function filePathToResourceUri(filepath: string): URI | undefined {
 	const parts = filepath.match(/^\/([^\/]+)\/([^\/]*)(?:\/(.+))?$/);
+	logger.debug(`filePathToResourceUri(filepath=${filepath}): parts → ${parts}`);
 	if (!parts) {
+		logger.debug(`>>> Entering filePathToResourceUri(filepath=${filepath})`);
+		logger.debug(`<<< Exiting filePathToResourceUri(filepath=${filepath})`);
 		return undefined;
 	}
 
 	const scheme = parts[1];
 	const authority = parts[2] === 'ts-nul-authority' ? '' : parts[2];
+	logger.debug(`filePathToResourceUri(filepath=${filepath}): authority → ${authority}`);
 	const path = parts[3];
 	return URI.from({ scheme, authority, path: (path ? '/' + path : path) });
 }
 
 export function mapUri(uri: URI, mappedScheme: string): URI {
 	if (uri.scheme === 'vscode-global-typings') {
+		logger.debug(`>>> Entering mapUri(uri=${uri},mappedScheme=${mappedScheme})`);
+		logger.debug(`<<< Exiting mapUri(uri=${uri},mappedScheme=${mappedScheme})`);
 		throw new Error('can\'t map vscode-global-typings');
 	}
 	if (!uri.authority) {
@@ -112,5 +129,6 @@ export function mapUri(uri: URI, mappedScheme: string): URI {
 	}
 	uri = uri.with({ scheme: mappedScheme, path: `/${uri.scheme}/${uri.authority || 'ts-nul-authority'}${uri.path}` });
 
+	logger.debug(`mapUri(uri=${uri},mappedScheme=${mappedScheme}): uri → ${uri}`);
 	return uri;
 }

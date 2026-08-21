@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -35,6 +36,8 @@ export class WorkerBasedDiffProviderFactoryService implements IDiffProviderFacto
 	) { }
 
 	createDiffProvider(options: IDocumentDiffFactoryOptions): IDocumentDiffProvider {
+		consoleObservableLogger.debug(`>>> Entering createDiffProvider(options=${options})`);
+		consoleObservableLogger.debug(`<<< Exiting createDiffProvider(options=${options})`);
 		return this.instantiationService.createInstance(WorkerBasedDocumentDiffProvider, options);
 	}
 }
@@ -55,12 +58,16 @@ export class WorkerBasedDocumentDiffProvider implements IDocumentDiffProvider, I
 		@IEditorWorkerService private readonly editorWorkerService: IEditorWorkerService,
 		@ITelemetryService private readonly telemetryService: ITelemetryService,
 	) {
+		consoleObservableLogger.debug(`>>> Entering constructor(options=${options},editorWorkerService=${editorWorkerService},telemetryService=${telemetryService})`);
+		consoleObservableLogger.debug(`<<< Exiting constructor(options=${options},editorWorkerService=${editorWorkerService},telemetryService=${telemetryService})`);
 		this.setOptions(options);
 	}
 
 	public dispose(): void {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		this.diffAlgorithmOnDidChangeSubscription?.dispose();
 		this.onDidChangeEventEmitter.dispose();
+		consoleObservableLogger.debug('<<< Exiting dispose()');
 	}
 
 	async computeDiff(original: ITextModel, modified: ITextModel, options: IDocumentDiffProviderOptions, cancellationToken: CancellationToken): Promise<IDocumentDiff> {
@@ -162,16 +169,21 @@ export class WorkerBasedDocumentDiffProvider implements IDocumentDiffProvider, I
 
 	public setOptions(newOptions: IWorkerBasedDocumentDiffProviderOptions): void {
 		let didChange = false;
+		consoleObservableLogger.debug(`setOptions(newOptions=${newOptions}): didChange → ${didChange}`);
 		if (newOptions.diffAlgorithm) {
+			consoleObservableLogger.debug(`>>> Entering setOptions(newOptions=${newOptions})`);
 			if (this.diffAlgorithm !== newOptions.diffAlgorithm) {
 				this.diffAlgorithmOnDidChangeSubscription?.dispose();
 				this.diffAlgorithmOnDidChangeSubscription = undefined;
 
 				this.diffAlgorithm = newOptions.diffAlgorithm;
+				consoleObservableLogger.debug(`setOptions(newOptions=${newOptions}): this.diffAlgorithmOnDidChangeSubscription → ${this.diffAlgorithmOnDidChangeSubscription}`);
 				if (typeof newOptions.diffAlgorithm !== 'string') {
 					this.diffAlgorithmOnDidChangeSubscription = newOptions.diffAlgorithm.onDidChange(() => this.onDidChangeEventEmitter.fire());
+					consoleObservableLogger.debug(`setOptions(newOptions=${newOptions}): this.diffAlgorithm → ${this.diffAlgorithm}`);
 				}
 				didChange = true;
+			consoleObservableLogger.debug(`<<< Exiting setOptions(newOptions=${newOptions})`);
 			}
 		}
 		if (didChange) {

@@ -26,9 +26,12 @@ import { DisposableStore } from '../../../base/common/lifecycle.js';
 startPtyHost();
 
 async function startPtyHost() {
+	loggerService.debug('>>> Entering startPtyHost()');
 	// Parse environment variables
 	const startupDelay = parseInt(process.env.VSCODE_STARTUP_DELAY ?? '0');
+	loggerService.debug(`startPtyHost(): startupDelay → ${startupDelay}`);
 	const simulatedLatency = parseInt(process.env.VSCODE_LATENCY ?? '0');
+	loggerService.debug(`startPtyHost(): simulatedLatency → ${simulatedLatency}`);
 	const reconnectConstants: IReconnectConstants = {
 		graceTime: parseInt(process.env.VSCODE_RECONNECT_GRACE_TIME || '0'),
 		shortGraceTime: parseInt(process.env.VSCODE_RECONNECT_SHORT_GRACE_TIME || '0'),
@@ -50,6 +53,7 @@ async function startPtyHost() {
 
 	// Setup RPC
 	const _isUtilityProcess = isUtilityProcess(process);
+	loggerService.debug(`startPtyHost(): _isUtilityProcess → ${_isUtilityProcess}`);
 	let server: ChildProcessServer<string> | UtilityProcessServer;
 	if (_isUtilityProcess) {
 		server = new UtilityProcessServer();
@@ -58,14 +62,19 @@ async function startPtyHost() {
 	}
 
 	const disposables = new DisposableStore();
+	loggerService.debug(`startPtyHost(): disposables → ${disposables}`);
 
 	// Services
 	const productService: IProductService = { _serviceBrand: undefined, ...product };
 	const environmentService = new NativeEnvironmentService(parseArgs(process.argv, OPTIONS), productService);
+	loggerService.debug(`startPtyHost(): environmentService → ${environmentService}`);
 	const loggerService = new LoggerService(getLogLevel(environmentService), environmentService.logsHome);
+	loggerService.debug(`startPtyHost(): loggerService → ${loggerService}`);
 	server.registerChannel(TerminalIpcChannels.Logger, new LoggerChannel(loggerService, () => DefaultURITransformer));
 	const logger = loggerService.createLogger('ptyhost', { name: localize('ptyHost', "Pty Host") });
+	loggerService.debug(`startPtyHost(): logger → ${logger}`);
 	const logService = new LogService(logger);
+	loggerService.debug(`startPtyHost(): logService → ${logService}`);
 	if (!environmentService.isBuilt && isDevConsoleLogForwardingEnabled) {
 		disposables.add(registerDevConsoleLogForwarder(logService));
 	}
@@ -80,11 +89,14 @@ async function startPtyHost() {
 
 	// Heartbeat responsiveness tracking
 	const heartbeatService = new HeartbeatService();
+	loggerService.debug(`startPtyHost(): heartbeatService → ${heartbeatService}`);
 	server.registerChannel(TerminalIpcChannels.Heartbeat, ProxyChannel.fromService(heartbeatService, disposables));
 
 	// Init pty service
 	const ptyService = new PtyService(logService, productService, reconnectConstants, simulatedLatency);
+	loggerService.debug(`startPtyHost(): ptyService → ${ptyService}`);
 	const ptyServiceChannel = ProxyChannel.fromService(ptyService, disposables);
+	loggerService.debug(`startPtyHost(): ptyServiceChannel → ${ptyServiceChannel}`);
 	server.registerChannel(TerminalIpcChannels.PtyHost, ptyServiceChannel);
 
 	// Register a channel for direct communication via Message Port
@@ -99,4 +111,5 @@ async function startPtyHost() {
 		heartbeatService.dispose();
 		ptyService.dispose();
 	});
+	loggerService.debug('<<< Exiting startPtyHost()');
 }

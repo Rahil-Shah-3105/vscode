@@ -5,6 +5,7 @@
 
 import { CharCode } from '../../../base/common/charCode.js';
 import * as strings from '../../../base/common/strings.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { IViewLineTokens, LineTokens } from '../tokens/lineTokens.js';
 import { ILanguageIdCodec, IState, ITokenizationSupport, TokenizationRegistry } from '../languages.js';
 import { LanguageId } from '../encodedTokenAttributes.js';
@@ -19,11 +20,14 @@ const fallback: IReducedTokenizationSupport = {
 };
 
 export function tokenizeToStringSync(languageService: ILanguageService, text: string, languageId: string): string {
+	consoleObservableLogger.debug(`>>> Entering tokenizeToStringSync(languageService=${languageService},text=${text},languageId=${languageId})`);
+	consoleObservableLogger.debug(`<<< Exiting tokenizeToStringSync(languageService=${languageService},text=${text},languageId=${languageId})`);
 	return _tokenizeToString(text, languageService.languageIdCodec, TokenizationRegistry.get(languageId) || fallback);
 }
 
 export async function tokenizeToString(languageService: ILanguageService, text: string, languageId: string | null): Promise<string> {
 	if (!languageId) {
+		consoleObservableLogger.debug(`>>> Entering tokenizeToString(languageService=${languageService},text=${text},languageId=${languageId})`);
 		return _tokenizeToString(text, languageService.languageIdCodec, fallback);
 	}
 	const tokenizationSupport = await TokenizationRegistry.getOrCreate(languageId);

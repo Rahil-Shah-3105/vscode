@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -53,9 +54,11 @@ registerAction2(class NotebookConfigureLayoutAction extends Action2 {
 				}
 			]
 		});
+		consoleObservableLogger.debug('<<< Exiting constructor()');
 	}
 	run(accessor: ServicesAccessor): void {
 		accessor.get(ICommandService).executeCommand('workbench.action.openWalkthrough', { category: 'notebooks', step: 'notebookProfile' }, true);
+		consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor})`);
 	}
 });
 
@@ -136,6 +139,8 @@ registerAction2(class ToggleLineNumberFromEditorTitle extends Action2 {
 	}
 
 	async run(accessor: ServicesAccessor): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor},args=${args})`);
+		consoleObservableLogger.debug(`<<< Exiting run(accessor=${accessor},args=${args})`);
 		return accessor.get(ICommandService).executeCommand('notebook.toggleLineNumbers');
 	}
 });
@@ -199,13 +204,17 @@ registerAction2(class SaveMimeTypeDisplayOrder extends Action2 {
 	run(accessor: ServicesAccessor) {
 		const service = accessor.get(INotebookService);
 		const disposables = new DisposableStore();
+		consoleObservableLogger.debug(`run(accessor=${accessor}): service → ${service}`);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): disposables → ${disposables}`);
 		const qp = disposables.add(accessor.get(IQuickInputService).createQuickPick<IQuickPickItem & { target: ConfigurationTarget }>());
 		qp.placeholder = localize('notebook.placeholder', 'Settings file to save in');
+		consoleObservableLogger.debug(`run(accessor=${accessor}): qp → ${qp}`);
 		qp.items = [
 			{ target: ConfigurationTarget.USER, label: localize('saveTarget.machine', 'User Settings') },
 			{ target: ConfigurationTarget.WORKSPACE, label: localize('saveTarget.workspace', 'Workspace Settings') },
 		];
 
+		consoleObservableLogger.debug(`run(accessor=${accessor}): qp.items → ${qp.items}`);
 		disposables.add(qp.onDidAccept(() => {
 			const target = qp.selectedItems[0]?.target;
 			if (target !== undefined) {
@@ -231,18 +240,23 @@ registerAction2(class NotebookWebviewResetAction extends Action2 {
 	}
 	run(accessor: ServicesAccessor, args?: UriComponents): void {
 		const editorService = accessor.get(IEditorService);
+		consoleObservableLogger.debug(`run(accessor=${accessor},args=${args}): editorService → ${editorService}`);
 
 		if (args) {
 			const uri = URI.revive(args);
 			const notebookEditorService = accessor.get(INotebookEditorService);
+			consoleObservableLogger.debug(`run(accessor=${accessor},args=${args}): uri → ${uri}`);
+			consoleObservableLogger.debug(`run(accessor=${accessor},args=${args}): notebookEditorService → ${notebookEditorService}`);
 			const widgets = notebookEditorService.listNotebookEditors().filter(widget => widget.hasModel() && widget.textModel.uri.toString() === uri.toString());
 			for (const widget of widgets) {
+				consoleObservableLogger.debug(`run(accessor=${accessor},args=${args}): widgets → ${widgets}`);
 				if (widget.hasModel()) {
 					widget.getInnerWebview()?.reload();
 				}
 			}
 		} else {
 			const editor = getNotebookEditorFromEditorPane(editorService.activeEditorPane);
+			consoleObservableLogger.debug(`run(accessor=${accessor},args=${args}): editor → ${editor}`);
 			if (!editor) {
 				return;
 			}
@@ -277,7 +291,9 @@ registerAction2(class ToggleNotebookStickyScroll extends Action2 {
 
 	override async run(accessor: ServicesAccessor): Promise<void> {
 		const configurationService = accessor.get(IConfigurationService);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): configurationService → ${configurationService}`);
 		const newValue = !configurationService.getValue('notebook.stickyScroll.enabled');
+		consoleObservableLogger.debug(`run(accessor=${accessor}): newValue → ${newValue}`);
 		return configurationService.updateValue('notebook.stickyScroll.enabled', newValue);
 	}
 });

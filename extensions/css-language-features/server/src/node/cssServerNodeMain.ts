@@ -3,10 +3,13 @@
  *  Licensed under the MIT License. See License.txt in the project root for license information.
  *--------------------------------------------------------------------------------------------*/
 import * as l10n from '@vscode/l10n';
+import logger from "../utils/logger.js";
 async function setupMain() {
+	logger.debug('>>> Entering setupMain()');
 	const l10nLog: string[] = [];
 
 	const i10lLocation = process.env['VSCODE_L10N_BUNDLE_LOCATION'];
+	logger.debug(`setupMain(): i10lLocation → ${i10lLocation}`);
 	if (i10lLocation) {
 		try {
 			await l10n.config({ uri: i10lLocation });
@@ -17,5 +20,6 @@ async function setupMain() {
 	}
 	await import('./cssServerMain.js');
 	l10nLog.forEach(console.log);
+	logger.debug('<<< Exiting setupMain()');
 }
 setupMain();

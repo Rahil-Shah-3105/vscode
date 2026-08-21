@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -32,6 +33,7 @@ class ProcessExplorerEditorContribution implements IWorkbenchContribution {
 		@IEditorResolverService editorResolverService: IEditorResolverService,
 		@IInstantiationService instantiationService: IInstantiationService
 	) {
+		consoleObservableLogger.debug(`>>> Entering constructor(editorResolverService=${editorResolverService},instantiationService=${instantiationService})`);
 		editorResolverService.registerEditor(
 			`${ProcessExplorerEditorInput.RESOURCE.scheme}:**/**`,
 			{
@@ -54,6 +56,7 @@ class ProcessExplorerEditorContribution implements IWorkbenchContribution {
 				}
 			}
 		);
+		consoleObservableLogger.debug(`<<< Exiting constructor(editorResolverService=${editorResolverService},instantiationService=${instantiationService})`);
 	}
 }
 
@@ -62,14 +65,20 @@ registerWorkbenchContribution2(ProcessExplorerEditorContribution.ID, ProcessExpl
 class ProcessExplorerEditorInputSerializer implements IEditorSerializer {
 
 	canSerialize(editorInput: EditorInput): boolean {
+		consoleObservableLogger.debug(`>>> Entering canSerialize(editorInput=${editorInput})`);
+		consoleObservableLogger.debug(`<<< Exiting canSerialize(editorInput=${editorInput})`);
 		return true;
 	}
 
 	serialize(editorInput: EditorInput): string {
+		consoleObservableLogger.debug(`>>> Entering serialize(editorInput=${editorInput})`);
+		consoleObservableLogger.debug(`<<< Exiting serialize(editorInput=${editorInput})`);
 		return '';
 	}
 
 	deserialize(instantiationService: IInstantiationService): EditorInput {
+		consoleObservableLogger.debug(`>>> Entering deserialize(instantiationService=${instantiationService})`);
+		consoleObservableLogger.debug(`<<< Exiting deserialize(instantiationService=${instantiationService})`);
 		return ProcessExplorerEditorInput.instance;
 	}
 }
@@ -105,8 +114,11 @@ class OpenProcessExplorer extends Action2 {
 
 	override async run(accessor: ServicesAccessor): Promise<void> {
 		const editorService = accessor.get(IEditorService);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): editorService → ${editorService}`);
 		const editorGroupService = accessor.get(IEditorGroupsService);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): editorGroupService → ${editorGroupService}`);
 		const auxiliaryWindowService = accessor.get(IAuxiliaryWindowService);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): auxiliaryWindowService → ${auxiliaryWindowService}`);
 		const storageService = accessor.get(IStorageService);
 
 		const pane = await editorService.openEditor({
@@ -123,16 +135,21 @@ class OpenProcessExplorer extends Action2 {
 		}, AUX_WINDOW_GROUP);
 
 		if (pane) {
+			consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor})`);
 			const listener = pane.input?.onWillDispose(() => {
 				listener?.dispose();
 				this.saveState(pane.group.id, storageService, editorGroupService, auxiliaryWindowService);
 			});
+			consoleObservableLogger.debug(`<<< Exiting run(accessor=${accessor})`);
 		}
 	}
 
 	private loadState(storageService: IStorageService): IProcessExplorerWindowState {
 		const stateRaw = storageService.get(OpenProcessExplorer.STATE_KEY, StorageScope.APPLICATION);
+		consoleObservableLogger.debug(`loadState(storageService=${storageService}): stateRaw → ${stateRaw}`);
 		if (!stateRaw) {
+			consoleObservableLogger.debug(`>>> Entering loadState(storageService=${storageService})`);
+			consoleObservableLogger.debug(`<<< Exiting loadState(storageService=${storageService})`);
 			return OpenProcessExplorer.DEFAULT_STATE;
 		}
 
@@ -145,11 +162,15 @@ class OpenProcessExplorer extends Action2 {
 
 	private saveState(group: GroupIdentifier, storageService: IStorageService, editorGroupService: IEditorGroupsService, auxiliaryWindowService: IAuxiliaryWindowService): void {
 		const auxiliaryWindow = auxiliaryWindowService.getWindow(editorGroupService.getPart(group).windowId);
+		consoleObservableLogger.debug(`saveState(group=${group},storageService=${storageService},editorGroupService=${editorGroupService},auxiliaryWindowService=${auxiliaryWindowService}): auxiliaryWindow → ${auxiliaryWindow}`);
 		if (!auxiliaryWindow) {
+			consoleObservableLogger.debug(`>>> Entering saveState(group=${group},storageService=${storageService},editorGroupService=${editorGroupService},auxiliaryWindowService=${auxiliaryWindowService})`);
+			consoleObservableLogger.debug(`<<< Exiting saveState(group=${group},storageService=${storageService},editorGroupService=${editorGroupService},auxiliaryWindowService=${auxiliaryWindowService})`);
 			return;
 		}
 
 		const bounds = auxiliaryWindow.createState().bounds;
+		consoleObservableLogger.debug(`saveState(group=${group},storageService=${storageService},editorGroupService=${editorGroupService},auxiliaryWindowService=${auxiliaryWindowService}): bounds → ${bounds}`);
 		if (!bounds) {
 			return;
 		}

@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -26,5 +27,6 @@ export class RegisterDefaultSessionTaskRunnersContribution extends Disposable im
 		super();
 		const runner = instantiationService.createInstance(WorkbenchSessionTaskRunner);
 		this._register(registry.register(runner));
+		consoleObservableLogger.debug(`constructor(instantiationService=${instantiationService},registry=${registry}): runner → ${runner}`);
 	}
 }

@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -50,6 +51,8 @@ export const enum CICheckGroup {
 }
 
 export function isFailedConclusion(conclusion: GitHubCheckConclusion | undefined): boolean {
+	consoleObservableLogger.debug(`>>> Entering isFailedConclusion(conclusion=${conclusion})`);
+	consoleObservableLogger.debug(`<<< Exiting isFailedConclusion(conclusion=${conclusion})`);
 	return conclusion === GitHubCheckConclusion.Failure
 		|| conclusion === GitHubCheckConclusion.TimedOut
 		|| conclusion === GitHubCheckConclusion.ActionRequired;
@@ -62,6 +65,7 @@ export function getCheckGroup(check: IGitHubCICheck): CICheckGroup {
 		case GitHubCheckStatus.Queued:
 			return CICheckGroup.Pending;
 		case GitHubCheckStatus.Completed:
+			consoleObservableLogger.debug(`<<< Exiting getCheckGroup(check=${check})`);
 			return isFailedConclusion(check.conclusion) ? CICheckGroup.Failed : CICheckGroup.Successful;
 	}
 }
@@ -75,21 +79,27 @@ export function getCheckStateLabel(check: IGitHubCICheck): string {
 		case CICheckGroup.Failed:
 			return localize('ci.failedState', "failed");
 		case CICheckGroup.Successful:
+			consoleObservableLogger.debug(`<<< Exiting getCheckStateLabel(check=${check})`);
 			return localize('ci.successfulState', "successful");
 	}
 }
 
 export function getFailedChecks(checks: readonly IGitHubCICheck[]): readonly IGitHubCICheck[] {
+	consoleObservableLogger.debug(`>>> Entering getFailedChecks(checks=${checks})`);
+	consoleObservableLogger.debug(`<<< Exiting getFailedChecks(checks=${checks})`);
 	return checks.filter(check => getCheckGroup(check) === CICheckGroup.Failed);
 }
 
 /** Builds the GitHub pull request URL for a CI model's coordinates. */
 export function getPullRequestUrl(coords: { owner: string; repo: string; prNumber: number }): string {
+	consoleObservableLogger.debug(`>>> Entering getPullRequestUrl(coords=${coords})`);
+	consoleObservableLogger.debug(`<<< Exiting getPullRequestUrl(coords=${coords})`);
 	return `https://github.com/${coords.owner}/${coords.repo}/pull/${coords.prNumber}`;
 }
 
 export function buildFixChecksPrompt(failedChecks: ReadonlyArray<{ check: IGitHubCICheck; annotations: string }>, prUrl?: string): string {
 	const sections = failedChecks.map(({ check, annotations }) => {
+		consoleObservableLogger.debug(`>>> Entering buildFixChecksPrompt(failedChecks=${failedChecks},prUrl=${prUrl})`);
 		const parts = [
 			`Check: ${check.name}`,
 			`Status: ${getCheckStateLabel(check)}`,
@@ -101,6 +111,7 @@ export function buildFixChecksPrompt(failedChecks: ReadonlyArray<{ check: IGitHu
 		}
 
 		parts.push('', 'Annotations and output:', annotations || 'No output available for this check run.');
+		consoleObservableLogger.debug(`<<< Exiting buildFixChecksPrompt(failedChecks=${failedChecks},prUrl=${prUrl})`);
 		return parts.join('\n');
 	});
 
@@ -125,8 +136,12 @@ export function buildFixChecksPrompt(failedChecks: ReadonlyArray<{ check: IGitHu
  */
 export async function buildFixCIPrompt(ciModel: GitHubPullRequestCIModel): Promise<string | undefined> {
 	const checks = ciModel.checks.get();
+	consoleObservableLogger.debug(`buildFixCIPrompt(ciModel=${ciModel}): checks → ${checks}`);
 	const failedChecks = getFailedChecks(checks);
+	consoleObservableLogger.debug(`buildFixCIPrompt(ciModel=${ciModel}): failedChecks → ${failedChecks}`);
 	if (failedChecks.length === 0) {
+		consoleObservableLogger.debug(`>>> Entering buildFixCIPrompt(ciModel=${ciModel})`);
+		consoleObservableLogger.debug(`<<< Exiting buildFixCIPrompt(ciModel=${ciModel})`);
 		return undefined;
 	}
 
@@ -147,11 +162,15 @@ export async function buildFixCIPrompt(ciModel: GitHubPullRequestCIModel): Promi
  */
 export async function submitFixCIChecks(ciModel: GitHubPullRequestCIModel, chatWidget: IChatWidget): Promise<void> {
 	const prompt = await buildFixCIPrompt(ciModel);
+	consoleObservableLogger.debug(`submitFixCIChecks(ciModel=${ciModel},chatWidget=${chatWidget}): prompt → ${prompt}`);
 	if (!prompt) {
+		consoleObservableLogger.debug(`>>> Entering submitFixCIChecks(ciModel=${ciModel},chatWidget=${chatWidget})`);
+		consoleObservableLogger.debug(`<<< Exiting submitFixCIChecks(ciModel=${ciModel},chatWidget=${chatWidget})`);
 		return;
 	}
 
 	const response = await chatWidget.acceptInput(prompt);
+	consoleObservableLogger.debug(`submitFixCIChecks(ciModel=${ciModel},chatWidget=${chatWidget}): response → ${response}`);
 	if (response) {
 		ciModel.markFixRequested();
 	}
@@ -212,22 +231,31 @@ class FixCIChecksAction extends Action2 {
 
 	override async run(accessor: ServicesAccessor): Promise<void> {
 		const sessionsService = accessor.get(ISessionsService);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): sessionsService → ${sessionsService}`);
 		const gitHubService = accessor.get(IGitHubService);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): gitHubService → ${gitHubService}`);
 		const chatWidgetService = accessor.get(IChatWidgetService);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): chatWidgetService → ${chatWidgetService}`);
 		const logService = accessor.get(ILogService);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): logService → ${logService}`);
 
 		const activeSession = sessionsService.activeSession.get();
+		consoleObservableLogger.debug(`run(accessor=${accessor}): activeSession → ${activeSession}`);
 		if (!activeSession) {
+			consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor})`);
+			consoleObservableLogger.debug(`<<< Exiting run(accessor=${accessor})`);
 			return;
 		}
 
 		const ciModel = gitHubService.activeSessionPullRequestCIObs.get();
+		consoleObservableLogger.debug(`run(accessor=${accessor}): ciModel → ${ciModel}`);
 		if (!ciModel) {
 			return;
 		}
 
 		const sessionResource = activeSession.resource;
 		const chatWidget = await whenChatWidgetForSession(chatWidgetService, sessionResource);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): chatWidget → ${chatWidget}`);
 		if (!chatWidget) {
 			logService.error('[FixCIChecks] Cannot fix CI checks: no chat widget found for session', sessionResource.toString());
 			return;

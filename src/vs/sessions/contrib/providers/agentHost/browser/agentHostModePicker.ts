@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import * as dom from '../../../../../base/browser/dom.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { renderIcon } from '../../../../../base/browser/ui/iconLabel/iconLabels.js';
 import { Gesture, EventType as TouchEventType } from '../../../../../base/browser/touch.js';
 import { Disposable, DisposableMap, DisposableStore } from '../../../../../base/common/lifecycle.js';
@@ -76,21 +77,30 @@ export abstract class AgentHostSessionEnumPicker extends Disposable {
 		this._renderDisposables.clear();
 		this._containerElement = container;
 
+		consoleObservableLogger.debug(`render(container=${container}): this._containerElement → ${this._containerElement}`);
 		const slot = dom.append(container, dom.$('.sessions-chat-picker-slot'));
+		consoleObservableLogger.debug(`render(container=${container}): slot → ${slot}`);
 		this._renderDisposables.add({ dispose: () => slot.remove() });
 		this._slotElement = slot;
 
+		consoleObservableLogger.debug(`render(container=${container}): this._slotElement → ${this._slotElement}`);
 		const trigger = dom.append(slot, dom.$('a.action-label'));
+		consoleObservableLogger.debug(`render(container=${container}): trigger → ${trigger}`);
 		trigger.tabIndex = 0;
 		trigger.role = 'button';
+		consoleObservableLogger.debug(`render(container=${container}): trigger.tabIndex → ${trigger.tabIndex}`);
+		consoleObservableLogger.debug(`render(container=${container}): trigger.role → ${trigger.role}`);
 		this._triggerElement = trigger;
 		this._renderDisposables.add(this._hoverService.setupDelayedHover(trigger, () => ({ content: this._getActiveContext()?.tooltip ?? '' })));
 
+		consoleObservableLogger.debug(`render(container=${container}): this._triggerElement → ${this._triggerElement}`);
 		this._renderDisposables.add(Gesture.addTarget(trigger));
 		for (const eventType of [dom.EventType.CLICK, TouchEventType.Tap]) {
+			consoleObservableLogger.debug(`>>> Entering render(container=${container})`);
 			this._renderDisposables.add(dom.addDisposableListener(trigger, eventType, e => {
 				dom.EventHelper.stop(e, true);
 				this._showPicker();
+			consoleObservableLogger.debug(`<<< Exiting render(container=${container})`);
 			}));
 		}
 
@@ -106,10 +116,12 @@ export abstract class AgentHostSessionEnumPicker extends Disposable {
 
 	private _watchProviders(providers: readonly ISessionsProvider[]): void {
 		for (const provider of providers) {
+			consoleObservableLogger.debug(`>>> Entering _watchProviders(providers=${providers})`);
 			if (!isAgentHostProvider(provider) || this._providerListeners.has(provider.id)) {
 				continue;
 			}
 			this._providerListeners.set(provider.id, provider.onDidChangeSessionConfig(() => this._updateTrigger()));
+			consoleObservableLogger.debug(`<<< Exiting _watchProviders(providers=${providers})`);
 		}
 	}
 
@@ -136,11 +148,15 @@ export abstract class AgentHostSessionEnumPicker extends Disposable {
 	 */
 	protected _isCurrentlyResolvingConfig(): boolean {
 		const session = this._session.get();
+		consoleObservableLogger.debug(`_isCurrentlyResolvingConfig(): session → ${session}`);
+		consoleObservableLogger.debug('>>> Entering _isCurrentlyResolvingConfig()');
 		if (!session) {
 			return false;
 		}
 		const provider = this._sessionsProvidersService.getProvider(session.providerId);
+		consoleObservableLogger.debug(`_isCurrentlyResolvingConfig(): provider → ${provider}`);
 		if (!provider || !isAgentHostProvider(provider)) {
+		consoleObservableLogger.debug('<<< Exiting _isCurrentlyResolvingConfig()');
 			return false;
 		}
 		return provider.isSessionConfigResolving(session.sessionId).get();
@@ -152,19 +168,24 @@ export abstract class AgentHostSessionEnumPicker extends Disposable {
 
 	private _getActiveContext(): { provider: IAgentHostSessionsProvider; sessionId: string; currentValue: string; items: readonly IAgentHostSessionEnumPickerItem[]; tooltip: string } | undefined {
 		const session = this._session.get();
+		consoleObservableLogger.debug(`_getActiveContext(): session → ${session}`);
+		consoleObservableLogger.debug('>>> Entering _getActiveContext()');
 		if (!session) {
 			return undefined;
 		}
 		const rawProvider = this._sessionsProvidersService.getProvider(session.providerId);
+		consoleObservableLogger.debug(`_getActiveContext(): rawProvider → ${rawProvider}`);
 		if (!rawProvider || !isAgentHostProvider(rawProvider)) {
 			return undefined;
 		}
 		const config = rawProvider.getSessionConfig(session.sessionId);
+		consoleObservableLogger.debug(`_getActiveContext(): config → ${config}`);
 		const schema = config?.schema.properties[this._property];
 		if (!schema || !this._isWellKnownSchema(schema)) {
 			return undefined;
 		}
 		const enumValues = (schema.enum ?? []).map(value => String(value));
+		consoleObservableLogger.debug(`_getActiveContext(): enumValues → ${enumValues}`);
 		const enumLabels = schema.enumLabels ?? [];
 		const enumDescriptions = schema.enumDescriptions ?? [];
 		const items: IAgentHostSessionEnumPickerItem[] = enumValues.map((value, index) => ({
@@ -174,15 +195,19 @@ export abstract class AgentHostSessionEnumPicker extends Disposable {
 		}));
 		const rawCurrent = config?.values[this._property] ?? schema.default;
 		const currentValue = typeof rawCurrent === 'string' && enumValues.includes(rawCurrent) ? rawCurrent : enumValues[0] ?? '';
+		consoleObservableLogger.debug(`_getActiveContext(): currentValue → ${currentValue}`);
 		return { provider: rawProvider, sessionId: session.sessionId, currentValue, items, tooltip: schema.description ?? schema.title ?? '' };
 	}
 
 	private _updateTrigger(): void {
 		if (!this._triggerElement || !this._slotElement || !this._containerElement) {
+			consoleObservableLogger.debug('>>> Entering _updateTrigger()');
+			consoleObservableLogger.debug('<<< Exiting _updateTrigger()');
 			return;
 		}
 
 		const ctx = this._getActiveContext();
+		consoleObservableLogger.debug(`_updateTrigger(): ctx → ${ctx}`);
 		// Also collapse the wrapping `.action-item` that
 		// `MenuWorkbenchToolBar` created for this picker — hiding only
 		// the inner slot leaves the wrapper occupying its `min-width`
@@ -200,20 +225,25 @@ export abstract class AgentHostSessionEnumPicker extends Disposable {
 		dom.clearNode(this._triggerElement);
 
 		const item = ctx.items.find(i => i.value === ctx.currentValue);
+		consoleObservableLogger.debug(`_updateTrigger(): item → ${item}`);
 		const label = item?.label ?? ctx.currentValue;
 
 		const icon = this._getTriggerIcon(ctx.currentValue);
+		consoleObservableLogger.debug(`_updateTrigger(): icon → ${icon}`);
 		if (icon) {
 			dom.append(this._triggerElement, renderIcon(icon));
 		}
 
 		const labelSpan = dom.append(this._triggerElement, dom.$('span.sessions-chat-dropdown-label'));
+		consoleObservableLogger.debug(`_updateTrigger(): labelSpan → ${labelSpan}`);
 		labelSpan.textContent = label;
 
+		consoleObservableLogger.debug(`_updateTrigger(): labelSpan.textContent → ${labelSpan.textContent}`);
 		this._triggerElement.ariaLabel = this._getTriggerAriaLabel(label);
 
 		// Reflect the resolving state without changing the chip's visual weight.
 		const isResolving = ctx.provider.isSessionConfigResolving(ctx.sessionId).get();
+		consoleObservableLogger.debug(`_updateTrigger(): isResolving → ${isResolving}`);
 		this._slotElement.classList.toggle('resolving', isResolving);
 		this._triggerElement.setAttribute('aria-disabled', isResolving ? 'true' : 'false');
 	}
@@ -223,6 +253,7 @@ export abstract class AgentHostSessionEnumPicker extends Disposable {
 			return false;
 		}
 		const ctx = this._getActiveContext();
+		consoleObservableLogger.debug(`_showPicker(anchor=${anchor},onHide=${onHide}): ctx → ${ctx}`);
 		if (!ctx) {
 			return false;
 		}
@@ -263,6 +294,7 @@ export abstract class AgentHostSessionEnumPicker extends Disposable {
 			},
 			onHide: () => {
 				anchor.focus();
+				consoleObservableLogger.error(`Exception in _showPicker(anchor=${anchor},onHide=${onHide}): (no error binding)`);
 				onHide?.();
 			},
 		};
@@ -296,26 +328,38 @@ export class AgentHostModePicker extends AgentHostSessionEnumPicker {
 	protected readonly _telemetryId = 'NewChatAgentHostModePicker';
 
 	protected override _getListOptions(): IActionListOptions {
+		consoleObservableLogger.debug('>>> Entering _getListOptions()');
+		consoleObservableLogger.debug('<<< Exiting _getListOptions()');
 		return { minWidth: 260 };
 	}
 
 	protected _isWellKnownSchema(schema: SessionConfigPropertySchema): boolean {
+		consoleObservableLogger.debug(`>>> Entering _isWellKnownSchema(schema=${schema})`);
+		consoleObservableLogger.debug(`<<< Exiting _isWellKnownSchema(schema=${schema})`);
 		return isWellKnownModeSchema(schema);
 	}
 
 	protected _getTriggerIcon(value: string | undefined): ThemeIcon | undefined {
+		consoleObservableLogger.debug(`>>> Entering _getTriggerIcon(value=${value})`);
+		consoleObservableLogger.debug(`<<< Exiting _getTriggerIcon(value=${value})`);
 		return getAgentHostModeIcon(value);
 	}
 
 	protected _getActionItemIcon(item: IAgentHostSessionEnumPickerItem): ThemeIcon | undefined {
+		consoleObservableLogger.debug(`>>> Entering _getActionItemIcon(item=${item})`);
+		consoleObservableLogger.debug(`<<< Exiting _getActionItemIcon(item=${item})`);
 		return getAgentHostModeIcon(item.value);
 	}
 
 	protected _getTriggerAriaLabel(label: string): string {
+		consoleObservableLogger.debug(`>>> Entering _getTriggerAriaLabel(label=${label})`);
+		consoleObservableLogger.debug(`<<< Exiting _getTriggerAriaLabel(label=${label})`);
 		return localize('agentHostModePicker.triggerAriaLabel', "Pick Agent Mode, {0}", label);
 	}
 
 	protected _getWidgetAriaLabel(): string {
+		consoleObservableLogger.debug('>>> Entering _getWidgetAriaLabel()');
+		consoleObservableLogger.debug('<<< Exiting _getWidgetAriaLabel()');
 		return localize('agentHostModePicker.ariaLabel', "Agent Mode Picker");
 	}
 }

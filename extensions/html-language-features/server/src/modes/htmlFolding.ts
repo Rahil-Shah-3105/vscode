@@ -1,3 +1,4 @@
+import logger from "../utils/logger.js";
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -17,12 +18,15 @@ export async function getFoldingRanges(languageModes: LanguageModes, document: T
 	// cache folding ranges per mode
 	const rangesPerMode: { [mode: string]: FoldingRange[] } = Object.create(null);
 	const getRangesForMode = async (mode: LanguageMode) => {
+		logger.debug(`>>> Entering getRangesForMode(mode=${mode})`);
 		if (mode.getFoldingRanges) {
 			let ranges = rangesPerMode[mode.getId()];
+			logger.debug(`getRangesForMode(mode=${mode}): ranges → ${ranges}`);
 			if (!Array.isArray(ranges)) {
 				ranges = await mode.getFoldingRanges(document) || [];
 				rangesPerMode[mode.getId()] = ranges;
 			}
+		logger.debug(`<<< Exiting getRangesForMode(mode=${mode})`);
 			return ranges;
 		}
 		return [];
@@ -43,6 +47,7 @@ export async function getFoldingRanges(languageModes: LanguageModes, document: T
 }
 
 function limitRanges(ranges: FoldingRange[], maxRanges: number) {
+	logger.debug(`>>> Entering limitRanges(ranges=${ranges},maxRanges=${maxRanges})`);
 	ranges = ranges.sort((r1, r2) => {
 		let diff = r1.startLine - r2.startLine;
 		if (diff === 0) {
@@ -63,6 +68,7 @@ function limitRanges(ranges: FoldingRange[], maxRanges: number) {
 		if (level < 30) {
 			nestingLevelCounts[level] = (nestingLevelCounts[level] || 0) + 1;
 		}
+		logger.debug(`<<< Exiting setNestingLevel(index=${index},level=${level})`);
 	};
 
 	// compute nesting levels and sanitize
@@ -92,6 +98,7 @@ function limitRanges(ranges: FoldingRange[], maxRanges: number) {
 	}
 	let entries = 0;
 	let maxLevel = 0;
+	logger.debug(`limitRanges(ranges=${ranges},maxRanges=${maxRanges}): maxLevel → ${maxLevel}`);
 	for (let i = 0; i < nestingLevelCounts.length; i++) {
 		const n = nestingLevelCounts[i];
 		if (n) {
@@ -111,5 +118,6 @@ function limitRanges(ranges: FoldingRange[], maxRanges: number) {
 			}
 		}
 	}
+	logger.debug(`limitRanges(ranges=${ranges},maxRanges=${maxRanges}): result → ${result}`);
 	return result;
 }

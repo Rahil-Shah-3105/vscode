@@ -4,20 +4,26 @@
  *--------------------------------------------------------------------------------------------*/
 
 import * as fs from 'fs';
+import logger from "../utils/logger.js";
 import { Uri } from 'vscode';
 import { FileSystemProvider, FileType } from '../requests';
 
 export function getNodeFileFS(): FileSystemProvider {
 	function ensureFileUri(location: string) {
+		logger.debug(`>>> Entering ensureFileUri(location=${location})`);
 		if (!location.startsWith('file:')) {
+			logger.debug(`<<< Exiting ensureFileUri(location=${location})`);
 			throw new Error('fileRequestService can only handle file URLs');
 		}
 	}
 	return {
 		stat(location: string) {
+			logger.debug(`>>> Entering stat(location=${location})`);
 			ensureFileUri(location);
+			logger.debug(`<<< Exiting stat(location=${location})`);
 			return new Promise((c, e) => {
 				const uri = Uri.parse(location);
+				logger.debug(`stat(location=${location}): uri → ${uri}`);
 				fs.stat(uri.fsPath, (err, stats) => {
 					if (err) {
 						if (err.code === 'ENOENT') {
@@ -46,9 +52,12 @@ export function getNodeFileFS(): FileSystemProvider {
 			});
 		},
 		readDirectory(location: string) {
+			logger.debug(`>>> Entering readDirectory(location=${location})`);
 			ensureFileUri(location);
+			logger.debug(`<<< Exiting readDirectory(location=${location})`);
 			return new Promise((c, e) => {
 				const path = Uri.parse(location).fsPath;
+				logger.debug(`readDirectory(location=${location}): path → ${path}`);
 
 				fs.readdir(path, { withFileTypes: true }, (err, children) => {
 					if (err) {

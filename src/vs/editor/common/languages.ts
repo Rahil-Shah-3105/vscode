@@ -21,6 +21,7 @@ import { Selection } from './core/selection.js';
 import { LanguageId } from './encodedTokenAttributes.js';
 import { LanguageSelector } from './languageSelector.js';
 import * as model from './model.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { TokenizationRegistry as TokenizationRegistryImpl } from './tokenizationRegistry.js';
 import { ContiguousMultilineTokens } from './tokens/contiguousMultilineTokens.js';
 import { localize } from '../../nls.js';
@@ -2053,11 +2054,13 @@ export class FoldingRangeKind {
 	 * @param value of the kind.
 	 */
 	static fromValue(value: string) {
+		consoleObservableLogger.debug(`>>> Entering fromValue(value=${value})`);
 		switch (value) {
 			case 'comment': return FoldingRangeKind.Comment;
 			case 'imports': return FoldingRangeKind.Imports;
 			case 'region': return FoldingRangeKind.Region;
 		}
+		consoleObservableLogger.debug(`<<< Exiting fromValue(value=${value})`);
 		return new FoldingRangeKind(value);
 	}
 
@@ -2067,6 +2070,7 @@ export class FoldingRangeKind {
 	 * @param value of the kind.
 	 */
 	public constructor(public value: string) {
+	consoleObservableLogger.debug(`>>> Entering constructor(value=${value})`);
 	}
 }
 

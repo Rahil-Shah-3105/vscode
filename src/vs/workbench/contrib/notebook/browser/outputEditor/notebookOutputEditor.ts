@@ -5,6 +5,7 @@
 
 import * as DOM from '../../../../../base/browser/dom.js';
 import * as nls from '../../../../../nls.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { CancellationToken } from '../../../../../base/common/cancellation.js';
 import { Emitter, Event } from '../../../../../base/common/event.js';
 import { Disposable } from '../../../../../base/common/lifecycle.js';
@@ -70,11 +71,13 @@ export class NoopCellEditorOptions extends Disposable implements IBaseCellEditor
 
 	constructor() {
 		super();
+		consoleObservableLogger.debug('>>> Entering constructor()');
 		this._value = Object.freeze({
 			...NoopCellEditorOptions.fixedEditorOptions,
 			padding: { top: 12, bottom: 12 },
 			readOnly: true
 		});
+		consoleObservableLogger.debug('<<< Exiting constructor()');
 	}
 }
 
@@ -94,6 +97,8 @@ export class NotebookOutputEditor extends EditorPane implements INotebookDelegat
 
 	private _isDisposed: boolean = false;
 	get isDisposed() {
+		consoleObservableLogger.debug('>>> Entering isDisposed()');
+		consoleObservableLogger.debug('<<< Exiting isDisposed()');
 		return this._isDisposed;
 	}
 
@@ -108,28 +113,37 @@ export class NotebookOutputEditor extends EditorPane implements INotebookDelegat
 
 	) {
 		super(NotebookOutputEditor.ID, group, telemetryService, themeService, storageService);
+		consoleObservableLogger.debug(`>>> Entering constructor(group=${group},instantiationService=${instantiationService},themeService=${themeService},telemetryService=${telemetryService},storageService=${storageService},configurationService=${configurationService},notebookService=${notebookService})`);
 		this._notebookOptions = this.instantiationService.createInstance(NotebookOptions, this.window, false, undefined);
 		this._register(this._notebookOptions);
+		consoleObservableLogger.debug(`<<< Exiting constructor(group=${group},instantiationService=${instantiationService},themeService=${themeService},telemetryService=${telemetryService},storageService=${storageService},configurationService=${configurationService},notebookService=${notebookService})`);
 	}
 
 	protected createEditor(parent: HTMLElement): void {
+		consoleObservableLogger.debug(`>>> Entering createEditor(parent=${parent})`);
 		this._rootElement = DOM.append(parent, DOM.$('.notebook-output-editor'));
+		consoleObservableLogger.debug(`<<< Exiting createEditor(parent=${parent})`);
 	}
 
 	private get fontInfo() {
+		consoleObservableLogger.debug('>>> Entering fontInfo()');
 		if (!this._fontInfo) {
 			this._fontInfo = this.createFontInfo();
 		}
 
+		consoleObservableLogger.debug('<<< Exiting fontInfo()');
 		return this._fontInfo;
 	}
 
 	private createFontInfo() {
+		consoleObservableLogger.debug('>>> Entering createFontInfo()');
 		const editorOptions = this.configurationService.getValue<ICodeEditorOptions>('editor');
+		consoleObservableLogger.debug(`createFontInfo(): editorOptions → ${editorOptions}`);
 		return FontMeasurements.readFontInfo(this.window, createBareFontInfoFromRawSettings(editorOptions, PixelRatio.getInstance(this.window).value));
 	}
 
 	private async _createOriginalWebview(id: string, viewType: string, resource: URI): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering _createOriginalWebview(id=${id},viewType=${viewType},resource=${resource})`);
 		this._outputWebview?.dispose();
 
 		this._outputWebview = this.instantiationService.createInstance(BackLayerWebView, this, id, viewType, resource, {
@@ -142,16 +156,21 @@ export class NotebookOutputEditor extends EditorPane implements INotebookDelegat
 
 		this._outputWebview.createWebview(this.window);
 		this._outputWebview.element.style.width = `calc(100% - 16px)`;
+		consoleObservableLogger.debug(`<<< Exiting _createOriginalWebview(id=${id},viewType=${viewType},resource=${resource})`);
 		this._outputWebview.element.style.left = `16px`;
 
 	}
 
 	private _generateFontFamily(): string {
+		consoleObservableLogger.debug('>>> Entering _generateFontFamily()');
+		consoleObservableLogger.debug('<<< Exiting _generateFontFamily()');
 		return this.fontInfo.fontFamily ?? `"SF Mono", Monaco, Menlo, Consolas, "Ubuntu Mono", "Liberation Mono", "DejaVu Sans Mono", "Courier New", monospace`;
 	}
 
 	override getTitle(): string {
 		if (this.input) {
+			consoleObservableLogger.debug('>>> Entering getTitle()');
+		consoleObservableLogger.debug('<<< Exiting getTitle()');
 			return this.input.getName();
 		}
 
@@ -218,12 +237,16 @@ export class NotebookOutputEditor extends EditorPane implements INotebookDelegat
 
 	private _renderMissingRenderer(viewModel: ICellOutputViewModel, preferredMimeType: string | undefined): IInsetRenderOutput {
 		if (!viewModel.model.outputs.length) {
+			consoleObservableLogger.debug(`>>> Entering _renderMissingRenderer(viewModel=${viewModel},preferredMimeType=${preferredMimeType})`);
+			consoleObservableLogger.debug(`<<< Exiting _renderMissingRenderer(viewModel=${viewModel},preferredMimeType=${preferredMimeType})`);
 			return this._renderMessage(viewModel, nls.localize('empty', "Cell has no output"));
 		}
 
 		if (!preferredMimeType) {
 			const mimeTypes = viewModel.model.outputs.map(op => op.mime);
+			consoleObservableLogger.debug(`_renderMissingRenderer(viewModel=${viewModel},preferredMimeType=${preferredMimeType}): mimeTypes → ${mimeTypes}`);
 			const mimeTypesMessage = mimeTypes.join(', ');
+			consoleObservableLogger.debug(`_renderMissingRenderer(viewModel=${viewModel},preferredMimeType=${preferredMimeType}): mimeTypesMessage → ${mimeTypesMessage}`);
 			return this._renderMessage(viewModel, nls.localize('noRenderer.2', "No renderer could be found for output. It has the following mimetypes: {0}", mimeTypesMessage));
 		}
 
@@ -231,16 +254,22 @@ export class NotebookOutputEditor extends EditorPane implements INotebookDelegat
 	}
 
 	private _renderMessage(viewModel: ICellOutputViewModel, message: string): IInsetRenderOutput {
+		consoleObservableLogger.debug(`>>> Entering _renderMessage(viewModel=${viewModel},message=${message})`);
 		const el = DOM.$('p', undefined, message);
+		consoleObservableLogger.debug(`_renderMessage(viewModel=${viewModel},message=${message}): el → ${el}`);
+		consoleObservableLogger.debug(`<<< Exiting _renderMessage(viewModel=${viewModel},message=${message})`);
 		return { type: RenderOutputType.Html, source: viewModel, htmlContent: el.outerHTML };
 	}
 
 	private _renderSearchForMimetype(viewModel: ICellOutputViewModel, mimeType: string): IInsetRenderOutput {
+		consoleObservableLogger.debug(`>>> Entering _renderSearchForMimetype(viewModel=${viewModel},mimeType=${mimeType})`);
 		const query = `@tag:notebookRenderer ${mimeType}`;
 
 		const p = DOM.$('p', undefined, `No renderer could be found for mimetype "${mimeType}", but one might be available on the Marketplace.`);
+		consoleObservableLogger.debug(`_renderSearchForMimetype(viewModel=${viewModel},mimeType=${mimeType}): p → ${p}`);
 		const a = DOM.$('a', { href: `command:workbench.extensions.search?%22${query}%22`, class: 'monaco-button monaco-text-button', tabindex: 0, role: 'button', style: 'padding: 8px; text-decoration: none; color: rgb(255, 255, 255); background-color: rgb(14, 99, 156); max-width: 200px;' }, `Search Marketplace`);
 
+		consoleObservableLogger.debug(`<<< Exiting _renderSearchForMimetype(viewModel=${viewModel},mimeType=${mimeType})`);
 		return {
 			type: RenderOutputType.Html,
 			source: viewModel,
@@ -250,87 +279,128 @@ export class NotebookOutputEditor extends EditorPane implements INotebookDelegat
 
 	scheduleOutputHeightAck(cellInfo: ICommonCellInfo, outputId: string, height: number): void {
 		DOM.scheduleAtNextAnimationFrame(this.window, () => {
+			consoleObservableLogger.debug(`>>> Entering scheduleOutputHeightAck(cellInfo=${cellInfo},outputId=${outputId},height=${height})`);
+			consoleObservableLogger.debug(`<<< Exiting scheduleOutputHeightAck(cellInfo=${cellInfo},outputId=${outputId},height=${height})`);
 			this._outputWebview?.ackHeight([{ cellId: cellInfo.cellId, outputId, height }]);
 		}, 10);
 	}
 
 	async focusNotebookCell(cell: IGenericCellViewModel, focus: 'output' | 'editor' | 'container'): Promise<void> {
+	consoleObservableLogger.debug(`>>> Entering focusNotebookCell(cell=${cell},focus=${focus})`);
 
+	consoleObservableLogger.debug(`<<< Exiting focusNotebookCell(cell=${cell},focus=${focus})`);
 	}
 
 	async focusNextNotebookCell(cell: IGenericCellViewModel, focus: 'output' | 'editor' | 'container'): Promise<void> {
+	consoleObservableLogger.debug(`>>> Entering focusNextNotebookCell(cell=${cell},focus=${focus})`);
 
+	consoleObservableLogger.debug(`<<< Exiting focusNextNotebookCell(cell=${cell},focus=${focus})`);
 	}
 
 	toggleNotebookCellSelection(cell: IGenericCellViewModel) {
+		consoleObservableLogger.debug(`>>> Entering toggleNotebookCellSelection(cell=${cell})`);
+		consoleObservableLogger.debug(`<<< Exiting toggleNotebookCellSelection(cell=${cell})`);
 		throw new Error('Not implemented.');
 	}
 
 	getCellById(cellId: string): IGenericCellViewModel | undefined {
+		consoleObservableLogger.debug(`>>> Entering getCellById(cellId=${cellId})`);
+		consoleObservableLogger.debug(`<<< Exiting getCellById(cellId=${cellId})`);
 		throw new Error('Not implemented');
 	}
 
 	getCellByInfo(cellInfo: ICommonCellInfo): IGenericCellViewModel {
+		consoleObservableLogger.debug(`>>> Entering getCellByInfo(cellInfo=${cellInfo})`);
+		consoleObservableLogger.debug(`<<< Exiting getCellByInfo(cellInfo=${cellInfo})`);
 		return this._notebookViewModel?.getCellByHandle(cellInfo.cellHandle) as IGenericCellViewModel;
 	}
 
 	layout(dimension: DOM.Dimension, position: DOM.IDomPosition): void {
+	consoleObservableLogger.debug(`>>> Entering layout(dimension=${dimension},position=${position})`);
 
+	consoleObservableLogger.debug(`<<< Exiting layout(dimension=${dimension},position=${position})`);
 	}
 
 	setScrollTop(scrollTop: number): void {
+	consoleObservableLogger.debug(`>>> Entering setScrollTop(scrollTop=${scrollTop})`);
 
+	consoleObservableLogger.debug(`<<< Exiting setScrollTop(scrollTop=${scrollTop})`);
 	}
 
 	triggerScroll(event: any): void {
+	consoleObservableLogger.debug(`>>> Entering triggerScroll(event=${event})`);
 
+	consoleObservableLogger.debug(`<<< Exiting triggerScroll(event=${event})`);
 	}
 
 	getOutputRenderer(): any {
+	consoleObservableLogger.debug('>>> Entering getOutputRenderer()');
 
+	consoleObservableLogger.debug('<<< Exiting getOutputRenderer()');
 	}
 
 	updateOutputHeight(cellInfo: ICommonCellInfo, output: ICellOutputViewModel, height: number, isInit: boolean, source?: string): void {
+	consoleObservableLogger.debug(`>>> Entering updateOutputHeight(cellInfo=${cellInfo},output=${output},height=${height},isInit=${isInit},source=${source})`);
 
+	consoleObservableLogger.debug(`<<< Exiting updateOutputHeight(cellInfo=${cellInfo},output=${output},height=${height},isInit=${isInit},source=${source})`);
 	}
 
 	updateMarkupCellHeight(cellId: string, height: number, isInit: boolean): void {
+	consoleObservableLogger.debug(`>>> Entering updateMarkupCellHeight(cellId=${cellId},height=${height},isInit=${isInit})`);
 
+	consoleObservableLogger.debug(`<<< Exiting updateMarkupCellHeight(cellId=${cellId},height=${height},isInit=${isInit})`);
 	}
 
 	setMarkupCellEditState(cellId: string, editState: CellEditState): void {
+	consoleObservableLogger.debug(`>>> Entering setMarkupCellEditState(cellId=${cellId},editState=${editState})`);
 
+	consoleObservableLogger.debug(`<<< Exiting setMarkupCellEditState(cellId=${cellId},editState=${editState})`);
 	}
 
 	didResizeOutput(cellId: string): void {
+	consoleObservableLogger.debug(`>>> Entering didResizeOutput(cellId=${cellId})`);
 
+	consoleObservableLogger.debug(`<<< Exiting didResizeOutput(cellId=${cellId})`);
 	}
 
 	didStartDragMarkupCell(cellId: string, event: { dragOffsetY: number }): void {
+	consoleObservableLogger.debug(`>>> Entering didStartDragMarkupCell(cellId=${cellId},event=${event})`);
 
+	consoleObservableLogger.debug(`<<< Exiting didStartDragMarkupCell(cellId=${cellId},event=${event})`);
 	}
 
 	didDragMarkupCell(cellId: string, event: { dragOffsetY: number }): void {
+	consoleObservableLogger.debug(`>>> Entering didDragMarkupCell(cellId=${cellId},event=${event})`);
 
+	consoleObservableLogger.debug(`<<< Exiting didDragMarkupCell(cellId=${cellId},event=${event})`);
 	}
 
 	didDropMarkupCell(cellId: string, event: { dragOffsetY: number; ctrlKey: boolean; altKey: boolean }): void {
+	consoleObservableLogger.debug(`>>> Entering didDropMarkupCell(cellId=${cellId},event=${event})`);
 
+	consoleObservableLogger.debug(`<<< Exiting didDropMarkupCell(cellId=${cellId},event=${event})`);
 	}
 
 	didEndDragMarkupCell(cellId: string): void {
+	consoleObservableLogger.debug(`>>> Entering didEndDragMarkupCell(cellId=${cellId})`);
 
+	consoleObservableLogger.debug(`<<< Exiting didEndDragMarkupCell(cellId=${cellId})`);
 	}
 
 	updatePerformanceMetadata(cellId: string, executionId: string, duration: number, rendererId: string): void {
+	consoleObservableLogger.debug(`>>> Entering updatePerformanceMetadata(cellId=${cellId},executionId=${executionId},duration=${duration},rendererId=${rendererId})`);
 
+	consoleObservableLogger.debug(`<<< Exiting updatePerformanceMetadata(cellId=${cellId},executionId=${executionId},duration=${duration},rendererId=${rendererId})`);
 	}
 
 	didFocusOutputInputChange(inputFocused: boolean): void {
+	consoleObservableLogger.debug(`>>> Entering didFocusOutputInputChange(inputFocused=${inputFocused})`);
 
+	consoleObservableLogger.debug(`<<< Exiting didFocusOutputInputChange(inputFocused=${inputFocused})`);
 	}
 
 	override dispose() {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		this._isDisposed = true;
 		super.dispose();
 	}
@@ -344,6 +414,7 @@ export class NotebookOutputEditorContribution implements IWorkbenchContribution 
 		@IEditorResolverService editorResolverService: IEditorResolverService,
 		@IInstantiationService private readonly instantiationService: IInstantiationService,
 		@IUriIdentityService private readonly uriIdentityService: IUriIdentityService,) {
+		consoleObservableLogger.debug(`>>> Entering constructor(editorResolverService=${editorResolverService},instantiationService=${instantiationService},uriIdentityService=${uriIdentityService})`);
 		editorResolverService.registerEditor(
 			`${Schemas.vscodeNotebookCellOutput}:/**`,
 			{
@@ -363,15 +434,18 @@ export class NotebookOutputEditorContribution implements IWorkbenchContribution 
 			{
 				createEditorInput: async ({ resource, options }) => {
 					const outputUriData = CellUri.parseCellOutputUri(resource);
+					consoleObservableLogger.debug(`constructor(editorResolverService=${editorResolverService},instantiationService=${instantiationService},uriIdentityService=${uriIdentityService}): outputUriData → ${outputUriData}`);
 					if (!outputUriData || !outputUriData.notebook || outputUriData.cellIndex === undefined || outputUriData.outputIndex === undefined || !outputUriData.outputId) {
 						throw new Error('Invalid output uri for notebook output editor');
 					}
 
 					const notebookUri = this.uriIdentityService.asCanonicalUri(outputUriData.notebook);
+					consoleObservableLogger.debug(`constructor(editorResolverService=${editorResolverService},instantiationService=${instantiationService},uriIdentityService=${uriIdentityService}): notebookUri → ${notebookUri}`);
 					const cellIndex = outputUriData.cellIndex;
 					const outputId = outputUriData.outputId;
 					const outputIndex = outputUriData.outputIndex;
 
+					consoleObservableLogger.debug(`<<< Exiting constructor(editorResolverService=${editorResolverService},instantiationService=${instantiationService},uriIdentityService=${uriIdentityService})`);
 					const editorInput = this.instantiationService.createInstance(NotebookOutputEditorInput, notebookUri, cellIndex, outputId, outputIndex);
 					return {
 						editor: editorInput,

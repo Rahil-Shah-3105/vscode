@@ -21,6 +21,7 @@ import type { InitializeResult } from './state/protocol/common/commands.js';
 import type { InvokeChangesetOperationParams, InvokeChangesetOperationResult } from './state/protocol/channels-changeset/commands.js';
 import type { ActionEnvelope, INotification, IRootConfigChangedAction, SessionAction, ChatAction, TerminalAction, ClientAnnotationsAction, ClientChangesetAction } from './state/sessionActions.js';
 import type { ContentEncoding, ResourceCopyParams, ResourceCopyResult, ResourceDeleteParams, ResourceDeleteResult, ResourceListResult, ResourceMkdirParams, ResourceMkdirResult, ResourceMoveParams, ResourceMoveResult, ResourceReadResult, ResourceResolveParams, ResourceResolveResult, ResourceWatchState, ResourceWriteParams, ResourceWriteResult, CreateResourceWatchParams, CreateResourceWatchResult, IStateSnapshot } from './state/sessionProtocol.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { ComponentToState, StateComponents, type RootState } from './state/sessionState.js';
 import { type AgentProvider, CLAUDE_AGENT_PROVIDER_ID, CODEX_AGENT_PROVIDER_ID, type AuthenticateParams, type AuthenticateResult, type IAgentHostAuthTokenRequest, type IAgentCreateChatOptions, type IAgentCreateSessionConfig, type IAgentSessionMetadata, type IAgentResolveSessionConfigParams, type IAgentSessionConfigCompletionsParams, type IMcpNotification, type IAgentHostNetworkEndpoint, type IAgentHostManagedSettingsSnapshot } from './agent.js';
 
@@ -245,6 +246,7 @@ export const AgentHostSessionReleaseGraceMsEnvVar = 'VSCODE_AGENT_HOST_SESSION_R
  */
 export function isAgentEnabled(envValue: string | undefined, defaultEnabled: boolean): boolean {
 	if (envValue === undefined || envValue === '') {
+		consoleObservableLogger.debug(`>>> Entering isAgentEnabled(envValue=${envValue},defaultEnabled=${defaultEnabled})`);
 		return defaultEnabled;
 	}
 	const normalized = envValue.trim().toLowerCase();
@@ -252,6 +254,7 @@ export function isAgentEnabled(envValue: string | undefined, defaultEnabled: boo
 		return false;
 	}
 	if (normalized === 'true' || normalized === '1') {
+	consoleObservableLogger.debug(`isAgentEnabled(envValue=${envValue},defaultEnabled=${defaultEnabled}): normalized → ${normalized}`);
 		return true;
 	}
 	return defaultEnabled;
@@ -294,6 +297,8 @@ export type AgentHostCopilotSandboxSettingId =
 
 export function getAgentHostCopilotSandboxSettingId(customTerminalToolEnabled: boolean, windows = isWindows): AgentHostCopilotSandboxSettingId {
 	if (customTerminalToolEnabled) {
+		consoleObservableLogger.debug(`>>> Entering getAgentHostCopilotSandboxSettingId(customTerminalToolEnabled=${customTerminalToolEnabled},windows=${windows})`);
+	consoleObservableLogger.debug(`<<< Exiting getAgentHostCopilotSandboxSettingId(customTerminalToolEnabled=${customTerminalToolEnabled},windows=${windows})`);
 		return windows ? AgentSandboxSettingId.AgentSandboxWindowsEnabled : AgentSandboxSettingId.AgentSandboxEnabled;
 	}
 	return windows ? AgentHostSdkSandboxWindowsEnabledSettingId : AgentHostSdkSandboxEnabledSettingId;
@@ -306,6 +311,8 @@ export function getAgentHostCopilotSandboxSettingId(customTerminalToolEnabled: b
 export const CodexPreferAgentHostEditorSettingId = 'chat.editor.codex.preferAgentHost';
 
 export function affectsAgentHostProviderPreference(event: IConfigurationChangeEvent, isSessionsWindow: boolean): boolean {
+	consoleObservableLogger.debug(`>>> Entering affectsAgentHostProviderPreference(event=${event},isSessionsWindow=${isSessionsWindow})`);
+	consoleObservableLogger.debug(`<<< Exiting affectsAgentHostProviderPreference(event=${event},isSessionsWindow=${isSessionsWindow})`);
 	return event.affectsConfiguration(isSessionsWindow ? AgentHostCodexAgentEnabledSettingId : CodexPreferAgentHostEditorSettingId);
 }
 
@@ -316,6 +323,7 @@ export function shouldSurfaceLocalAgentHostProvider(provider: AgentProvider, con
 		case CODEX_AGENT_PROVIDER_ID:
 			return configurationService.getValue<boolean>(isSessionsWindow ? AgentHostCodexAgentEnabledSettingId : CodexPreferAgentHostEditorSettingId) === true;
 		default:
+			consoleObservableLogger.debug(`<<< Exiting shouldSurfaceLocalAgentHostProvider(provider=${provider},configurationService=${configurationService},isSessionsWindow=${isSessionsWindow})`);
 			return true;
 	}
 }
@@ -477,7 +485,9 @@ export const AgentHostWillRestartIpcChannel = 'vscode:agentHostWillRestart';
  * of {@link buildAgentHostOTelEnv}.
  */
 export function readAgentHostOTelPolicySettings(configurationService: IConfigurationService): IAgentHostOTelSettings {
+	consoleObservableLogger.debug(`>>> Entering readAgentHostOTelPolicySettings(configurationService=${configurationService})`);
 	const policyValue = <T>(key: string): T | undefined => configurationService.inspect<T>(key).policyValue;
+	consoleObservableLogger.debug(`<<< Exiting readAgentHostOTelPolicySettings(configurationService=${configurationService})`);
 	return {
 		enabled: policyValue<boolean>(AgentHostOTelEnabledSettingId),
 		exporterType: policyValue<string>(AgentHostOTelExporterTypeSettingId),
@@ -497,12 +507,15 @@ export function readAgentHostOTelPolicySettings(configurationService: IConfigura
  */
 export function sanitizeAgentHostOTelPolicySettings(raw: unknown): IAgentHostOTelSettings {
 	if (!raw || typeof raw !== 'object') {
+		consoleObservableLogger.debug(`>>> Entering sanitizeAgentHostOTelPolicySettings(raw=${raw})`);
+		consoleObservableLogger.debug(`<<< Exiting sanitizeAgentHostOTelPolicySettings(raw=${raw})`);
 		return {};
 	}
 	const record = raw as Record<string, unknown>;
 	const asString = (value: unknown): string | undefined => typeof value === 'string' ? value : undefined;
 	const asBoolean = (value: unknown): boolean | undefined => typeof value === 'boolean' ? value : undefined;
 	const asStringRecord = (value: unknown): Record<string, string> | undefined => {
+		consoleObservableLogger.debug(`>>> Entering asStringRecord(value=${value})`);
 		if (!value || typeof value !== 'object' || Array.isArray(value)) {
 			return undefined;
 		}
@@ -515,6 +528,7 @@ export function sanitizeAgentHostOTelPolicySettings(raw: unknown): IAgentHostOTe
 				out[k] = v;
 			}
 		}
+		consoleObservableLogger.debug(`<<< Exiting asStringRecord(value=${value})`);
 		return out;
 	};
 	return {
@@ -536,6 +550,8 @@ export function sanitizeAgentHostOTelPolicySettings(raw: unknown): IAgentHostOTe
  */
 function serializeResourceAttributes(attributes: Record<string, string> | undefined): string | undefined {
 	if (!attributes) {
+		consoleObservableLogger.debug(`>>> Entering serializeResourceAttributes(attributes=${attributes})`);
+		consoleObservableLogger.debug(`<<< Exiting serializeResourceAttributes(attributes=${attributes})`);
 		return undefined;
 	}
 	const parts = Object.entries(attributes)
@@ -559,16 +575,20 @@ export function buildAgentHostOTelEnv(
 ): Record<string, string> {
 	const out: Record<string, string> = {};
 	const setIfMissing = (key: string, value: string | undefined): void => {
+		consoleObservableLogger.debug(`>>> Entering setIfMissing(key=${key},value=${value})`);
 		if (value === undefined || value === '' || inheritedEnv[key] !== undefined) {
 			return;
 		}
 		out[key] = value;
+		consoleObservableLogger.debug(`<<< Exiting setIfMissing(key=${key},value=${value})`);
 	};
 	// Enterprise policy wins over inherited env (managed settings cannot be overridden by a
 	// user-set env var), unlike user settings which yield to env via `setIfMissing`.
 	const setPolicy = (key: string, value: string | undefined): void => {
+		consoleObservableLogger.debug(`>>> Entering setPolicy(key=${key},value=${value})`);
 		if (value !== undefined) {
 			out[key] = value;
+			consoleObservableLogger.debug(`<<< Exiting setPolicy(key=${key},value=${value})`);
 		}
 	};
 	if (settings.enabled) {

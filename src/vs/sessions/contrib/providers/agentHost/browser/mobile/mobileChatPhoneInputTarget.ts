@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -14,6 +15,8 @@ export interface IChatPhoneInputTarget {
 }
 
 export function createChatPhoneInputSessionContext(session: Pick<IActiveSession, 'providerId' | 'sessionId' | 'sessionType' | 'activeChat' | 'modelId'> | undefined): IChatPhoneInputSessionContext | undefined {
+	consoleObservableLogger.debug(`>>> Entering createChatPhoneInputSessionContext(session=${session})`);
+	consoleObservableLogger.debug(`<<< Exiting createChatPhoneInputSessionContext(session=${session})`);
 	return session ? {
 		providerId: session.providerId,
 		sessionId: session.sessionId,
@@ -24,6 +27,8 @@ export function createChatPhoneInputSessionContext(session: Pick<IActiveSession,
 }
 
 export function createChatPhoneInputTarget(session: IChatPhoneInputSessionContext | undefined, uriIdentityService: Pick<IUriIdentityService, 'extUri'>): IChatPhoneInputTarget | undefined {
+	consoleObservableLogger.debug(`>>> Entering createChatPhoneInputTarget(session=${session},uriIdentityService=${uriIdentityService})`);
+	consoleObservableLogger.debug(`<<< Exiting createChatPhoneInputTarget(session=${session},uriIdentityService=${uriIdentityService})`);
 	return session ? {
 		providerId: session.providerId,
 		sessionId: session.sessionId,

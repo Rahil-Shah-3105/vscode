@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -72,10 +73,13 @@ registerAction2(class PickAgentHostFilterAction extends Action2 {
 				),
 			}],
 		});
+		consoleObservableLogger.debug('<<< Exiting constructor()');
 	}
 
 	override async run(_accessor: ServicesAccessor): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering run(_accessor=${_accessor})`);
 		// Handled by HostFilterActionViewItem
+		consoleObservableLogger.debug(`<<< Exiting run(_accessor=${_accessor})`);
 	}
 });
 
@@ -88,6 +92,7 @@ class AgentHostFilterContribution extends Disposable implements IWorkbenchContri
 		@IActionViewItemService actionViewItemService: IActionViewItemService,
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(filterService=${filterService},actionViewItemService=${actionViewItemService})`);
 
 		// One-shot emitter to nudge any toolbars that materialized BEFORE
 		// this contribution registered. Without this, toolbars that
@@ -98,6 +103,7 @@ class AgentHostFilterContribution extends Disposable implements IWorkbenchContri
 		// discovery starts/finishes; `registered` covers the cold-start
 		// race.
 		const registered = this._register(new Emitter<void>());
+		consoleObservableLogger.debug(`constructor(filterService=${filterService},actionViewItemService=${actionViewItemService}): registered → ${registered}`);
 		const refreshSignal = Event.any(filterService.onDidChange, filterService.onDidChangeDiscovering, registered.event);
 
 		this._register(actionViewItemService.register(
@@ -114,11 +120,13 @@ class AgentHostFilterContribution extends Disposable implements IWorkbenchContri
 			refreshSignal,
 		));
 
+		consoleObservableLogger.debug(`constructor(filterService=${filterService},actionViewItemService=${actionViewItemService}): refreshSignal → ${refreshSignal}`);
 		// Fire the one-shot signal asynchronously so any toolbars that
 		// rendered the action with the default view item before our
 		// registration ran above re-evaluate and pick up our custom
 		// factory on their next tick.
 		queueMicrotask(() => registered.fire());
+		consoleObservableLogger.debug(`<<< Exiting constructor(filterService=${filterService},actionViewItemService=${actionViewItemService})`);
 	}
 }
 

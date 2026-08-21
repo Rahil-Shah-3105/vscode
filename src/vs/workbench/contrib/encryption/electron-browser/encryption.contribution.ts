@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -30,11 +31,15 @@ class EncryptionContribution implements IWorkbenchContribution {
 	 */
 	private async migrateToGnomeLibsecret(): Promise<void> {
 		if (!isLinux || this.storageService.getBoolean('encryption.migratedToGnomeLibsecret', StorageScope.APPLICATION, false)) {
+			consoleObservableLogger.debug('>>> Entering migrateToGnomeLibsecret()');
+			consoleObservableLogger.debug('<<< Exiting migrateToGnomeLibsecret()');
 			return;
 		}
 		try {
 			const content = await this.fileService.readFile(this.environmentService.argvResource);
+			consoleObservableLogger.debug(`migrateToGnomeLibsecret(): content → ${content}`);
 			const argv = parse<{ 'password-store'?: string }>(content.value.toString());
+			consoleObservableLogger.debug(`migrateToGnomeLibsecret(): argv → ${argv}`);
 			if (argv['password-store'] === 'gnome' || argv['password-store'] === 'gnome-keyring') {
 				this.jsonEditingService.write(this.environmentService.argvResource, [{ path: ['password-store'], value: 'gnome-libsecret' }], true);
 			}

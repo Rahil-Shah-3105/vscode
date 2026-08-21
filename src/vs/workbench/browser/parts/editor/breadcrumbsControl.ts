@@ -53,6 +53,7 @@ import { BreadcrumbsFilePicker, BreadcrumbsOutlinePicker } from './breadcrumbsPi
 import { IEditorGroupView } from './editor.js';
 import { createEditorTypeActions, editorTypeDisplayLabel, getAvailableEditorTypes, IAvailableEditorTypes } from './editorTypePicker.js';
 import './media/breadcrumbscontrol.css';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { ScrollbarVisibility } from '../../../../base/common/scrollable.js';
 import { CancellationToken } from '../../../../base/common/cancellation.js';
 
@@ -456,14 +457,17 @@ export class BreadcrumbsControl {
 		this.domNode.classList.toggle('backslash-path', this._labelService.getSeparator(uri.scheme, uri.authority) === '\\');
 
 		const updateBreadcrumbs = () => {
+			consoleObservableLogger.debug('>>> Entering updateBreadcrumbs()');
 			this.domNode.classList.toggle('relative-path', model.isRelative());
 			const showIcons = this._cfShowIcons.getValue();
+			consoleObservableLogger.debug(`updateBreadcrumbs(): showIcons → ${showIcons}`);
 			const options: IBreadcrumbsControlOptions = {
 				...this._options,
 				showFileIcons: this._options.showFileIcons && showIcons,
 				showSymbolIcons: this._options.showSymbolIcons && showIcons
 			};
 			const elements = model.getElements();
+			consoleObservableLogger.debug(`updateBreadcrumbs(): elements → ${elements}`);
 			this._ckBreadcrumbsHasSymbols.set(elements.some(element => !(element instanceof FileElement)));
 			const items = elements.map(element => element instanceof FileElement
 				? this._instantiationService.createInstance(FileItem, model, element, options, this._labels, this._hoverDelegate)
@@ -486,6 +490,7 @@ export class BreadcrumbsControl {
 				this._widget.setItems(items);
 				this._widget.reveal(items[items.length - 1]);
 			}
+			consoleObservableLogger.debug('<<< Exiting updateBreadcrumbs()');
 		};
 		const listener = model.onDidUpdate(updateBreadcrumbs);
 		const configListener = this._cfShowIcons.onDidChange(updateBreadcrumbs);
@@ -497,11 +502,15 @@ export class BreadcrumbsControl {
 		this._breadcrumbsDisposables.add(toDisposable(() => this._widget.setItems([])));
 
 		const updateScrollbarSizing = () => {
+			consoleObservableLogger.debug('>>> Entering updateScrollbarSizing()');
 			const sizing = this._cfTitleScrollbarSizing.getValue() ?? 'default';
 			const visibility = this._cfTitleScrollbarVisibility?.getValue() ?? 'auto';
+			consoleObservableLogger.debug(`updateScrollbarSizing(): sizing → ${sizing}`);
+			consoleObservableLogger.debug(`updateScrollbarSizing(): visibility → ${visibility}`);
 
 			this._widget.setHorizontalScrollbarSize(BreadcrumbsControl.SCROLLBAR_SIZES[sizing]);
 			this._widget.setHorizontalScrollbarVisibility(BreadcrumbsControl.SCROLLBAR_VISIBILITY[visibility]);
+			consoleObservableLogger.debug('<<< Exiting updateScrollbarSizing()');
 		};
 		updateScrollbarSizing();
 		const updateScrollbarSizeListener = this._cfTitleScrollbarSizing.onDidChange(updateScrollbarSizing);
@@ -779,6 +788,7 @@ export class BreadcrumbsControlFactory {
 		const config = this._disposables.add(BreadcrumbsConfig.IsEnabled.bindTo(configurationService));
 		const isEnabled = () => config.getValue() && this._editorGroup.groupsView.partOptions.showBreadcrumbs !== false;
 		const updateControl = () => {
+			consoleObservableLogger.debug('>>> Entering updateControl()');
 			const enabled = isEnabled();
 			if (!enabled && this._control) {
 				this._controlDisposables.clear();
@@ -788,6 +798,7 @@ export class BreadcrumbsControlFactory {
 				this._control = this.createControl();
 				this._control.update();
 				this._onDidEnablementChange.fire();
+				consoleObservableLogger.debug('<<< Exiting updateControl()');
 			}
 		};
 
@@ -932,6 +943,8 @@ KeybindingsRegistry.registerCommandAndKeybindingRule({
 			await timeout(50); // hacky - the widget might not be ready yet...
 		}
 		isEnabled.dispose();
+		consoleObservableLogger.debug(`>>> Entering handler(accessor=${accessor})`);
+		consoleObservableLogger.debug(`<<< Exiting handler(accessor=${accessor})`);
 		return instant.invokeFunction(focusAndSelectHandler, true);
 	}
 });

@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import * as nls from '../../../../nls.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { ExtensionsRegistry, ExtensionMessageCollector } from '../../extensions/common/extensionsRegistry.js';
 import { getTokenClassificationRegistry, ITokenClassificationRegistry, typeAndModifierIdPattern } from '../../../../platform/theme/common/tokenClassificationRegistry.js';
 
@@ -109,6 +110,7 @@ export class TokenClassificationExtensionPoints {
 	constructor() {
 		function validateTypeOrModifier(contribution: ITokenTypeExtensionPoint | ITokenModifierExtensionPoint, extensionPoint: string, collector: ExtensionMessageCollector): boolean {
 			if (typeof contribution.id !== 'string' || contribution.id.length === 0) {
+				consoleObservableLogger.debug(`>>> Entering validateTypeOrModifier(contribution=${contribution},extensionPoint=${extensionPoint},collector=${collector})`);
 				collector.error(nls.localize('invalid.id', "'configuration.{0}.id' must be defined and can not be empty", extensionPoint));
 				return false;
 			}
@@ -123,6 +125,7 @@ export class TokenClassificationExtensionPoints {
 			}
 			if (typeof contribution.description !== 'string' || contribution.id.length === 0) {
 				collector.error(nls.localize('invalid.description', "'configuration.{0}.description' must be defined and can not be empty", extensionPoint));
+			consoleObservableLogger.debug(`validateTypeOrModifier(contribution=${contribution},extensionPoint=${extensionPoint},collector=${collector}): superType → ${superType}`);
 				return false;
 			}
 			return true;

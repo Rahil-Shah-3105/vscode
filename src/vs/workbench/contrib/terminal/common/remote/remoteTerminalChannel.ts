@@ -24,6 +24,7 @@ import { ICompleteTerminalConfiguration } from '../terminal.js';
 import { IPtyHostProcessReplayEvent } from '../../../../../platform/terminal/common/capabilities/capabilities.js';
 import { ISerializableEnvironmentDescriptionMap, ISerializableEnvironmentVariableCollection } from '../../../../../platform/terminal/common/environmentVariable.js';
 import type * as performance from '../../../../../base/common/performance.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { RemoteTerminalChannelEvent, RemoteTerminalChannelRequest } from './terminal.js';
 import { ConfigurationResolverExpression } from '../../../../services/configurationResolver/common/configurationResolverExpression.js';
 
@@ -116,6 +117,8 @@ export class RemoteTerminalChannelClient implements IPtyHostController {
 	) { }
 
 	restartPtyHost(): Promise<void> {
+		consoleObservableLogger.debug('>>> Entering restartPtyHost()');
+		consoleObservableLogger.debug('<<< Exiting restartPtyHost()');
 		return this._channel.call(RemoteTerminalChannelRequest.RestartPtyHost, []);
 	}
 
@@ -135,12 +138,18 @@ export class RemoteTerminalChannelClient implements IPtyHostController {
 		// We will use the resolver service to resolve all the variables in the config / launch config
 		// But then we will keep only some variables, since the rest need to be resolved on the remote side
 		const resolvedVariables = Object.create(null);
+		consoleObservableLogger.debug(`createProcess(shellLaunchConfig=${shellLaunchConfig},configuration=${configuration},activeWorkspaceRootUri=${activeWorkspaceRootUri},options=${options},shouldPersistTerminal=${shouldPersistTerminal},cols=${cols},rows=${rows},unicodeVersion=${unicodeVersion}): resolvedVariables → ${resolvedVariables}`);
 		const lastActiveWorkspace = activeWorkspaceRootUri ? this._workspaceContextService.getWorkspaceFolder(activeWorkspaceRootUri) ?? undefined : undefined;
+		consoleObservableLogger.debug(`createProcess(shellLaunchConfig=${shellLaunchConfig},configuration=${configuration},activeWorkspaceRootUri=${activeWorkspaceRootUri},options=${options},shouldPersistTerminal=${shouldPersistTerminal},cols=${cols},rows=${rows},unicodeVersion=${unicodeVersion}): lastActiveWorkspace → ${lastActiveWorkspace}`);
 		const expr = ConfigurationResolverExpression.parse({ shellLaunchConfig, configuration });
+		consoleObservableLogger.debug(`createProcess(shellLaunchConfig=${shellLaunchConfig},configuration=${configuration},activeWorkspaceRootUri=${activeWorkspaceRootUri},options=${options},shouldPersistTerminal=${shouldPersistTerminal},cols=${cols},rows=${rows},unicodeVersion=${unicodeVersion}): expr → ${expr}`);
 		try {
 			await this._resolverService.resolveAsync(lastActiveWorkspace, expr);
 		} catch (err) {
+			consoleObservableLogger.debug(`>>> Entering createProcess(shellLaunchConfig=${shellLaunchConfig},configuration=${configuration},activeWorkspaceRootUri=${activeWorkspaceRootUri},options=${options},shouldPersistTerminal=${shouldPersistTerminal},cols=${cols},rows=${rows},unicodeVersion=${unicodeVersion})`);
 			this._logService.error(err);
+			consoleObservableLogger.debug(`<<< Exiting createProcess(shellLaunchConfig=${shellLaunchConfig},configuration=${configuration},activeWorkspaceRootUri=${activeWorkspaceRootUri},options=${options},shouldPersistTerminal=${shouldPersistTerminal},cols=${cols},rows=${rows},unicodeVersion=${unicodeVersion})`);
+			consoleObservableLogger.error(`Exception in createProcess(shellLaunchConfig=${shellLaunchConfig},configuration=${configuration},activeWorkspaceRootUri=${activeWorkspaceRootUri},options=${options},shouldPersistTerminal=${shouldPersistTerminal},cols=${cols},rows=${rows},unicodeVersion=${unicodeVersion}): ${(err as Error).message}`, err);
 		}
 		for (const [{ inner }, resolved] of expr.resolved()) {
 			if (/^config:/.test(inner) || inner === 'selectedText' || inner === 'lineNumber') {
@@ -154,6 +163,7 @@ export class RemoteTerminalChannelClient implements IPtyHostController {
 		}
 
 		const resolverResult = await this._remoteAuthorityResolverService.resolveAuthority(this._remoteAuthority);
+		consoleObservableLogger.debug(`createProcess(shellLaunchConfig=${shellLaunchConfig},configuration=${configuration},activeWorkspaceRootUri=${activeWorkspaceRootUri},options=${options},shouldPersistTerminal=${shouldPersistTerminal},cols=${cols},rows=${rows},unicodeVersion=${unicodeVersion}): resolverResult → ${resolverResult}`);
 		const resolverEnv = {
 			/**
 			 * If the extension host was spawned via a launch configuration,
@@ -163,6 +173,7 @@ export class RemoteTerminalChannelClient implements IPtyHostController {
 		};
 
 		const workspace = this._workspaceContextService.getWorkspace();
+		consoleObservableLogger.debug(`createProcess(shellLaunchConfig=${shellLaunchConfig},configuration=${configuration},activeWorkspaceRootUri=${activeWorkspaceRootUri},options=${options},shouldPersistTerminal=${shouldPersistTerminal},cols=${cols},rows=${rows},unicodeVersion=${unicodeVersion}): workspace → ${workspace}`);
 		const workspaceFolders = workspace.folders;
 		const activeWorkspaceFolder = activeWorkspaceRootUri ? this._workspaceContextService.getWorkspaceFolder(activeWorkspaceRootUri) : null;
 
@@ -171,6 +182,7 @@ export class RemoteTerminalChannelClient implements IPtyHostController {
 			filterByScheme: [Schemas.file, Schemas.vscodeUserData, Schemas.vscodeRemote]
 		});
 
+		consoleObservableLogger.debug(`createProcess(shellLaunchConfig=${shellLaunchConfig},configuration=${configuration},activeWorkspaceRootUri=${activeWorkspaceRootUri},options=${options},shouldPersistTerminal=${shouldPersistTerminal},cols=${cols},rows=${rows},unicodeVersion=${unicodeVersion}): activeWorkspaceFolder → ${activeWorkspaceFolder}`);
 		const args: ICreateTerminalProcessArguments = {
 			configuration,
 			resolvedVariables,
@@ -192,144 +204,223 @@ export class RemoteTerminalChannelClient implements IPtyHostController {
 	}
 
 	requestDetachInstance(workspaceId: string, instanceId: number): Promise<IProcessDetails | undefined> {
+		consoleObservableLogger.debug(`>>> Entering requestDetachInstance(workspaceId=${workspaceId},instanceId=${instanceId})`);
+		consoleObservableLogger.debug(`<<< Exiting requestDetachInstance(workspaceId=${workspaceId},instanceId=${instanceId})`);
 		return this._channel.call(RemoteTerminalChannelRequest.RequestDetachInstance, [workspaceId, instanceId]);
 	}
 	acceptDetachInstanceReply(requestId: number, persistentProcessId: number): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering acceptDetachInstanceReply(requestId=${requestId},persistentProcessId=${persistentProcessId})`);
+		consoleObservableLogger.debug(`<<< Exiting acceptDetachInstanceReply(requestId=${requestId},persistentProcessId=${persistentProcessId})`);
 		return this._channel.call(RemoteTerminalChannelRequest.AcceptDetachInstanceReply, [requestId, persistentProcessId]);
 	}
 	attachToProcess(id: number): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering attachToProcess(id=${id})`);
+		consoleObservableLogger.debug(`<<< Exiting attachToProcess(id=${id})`);
 		return this._channel.call(RemoteTerminalChannelRequest.AttachToProcess, [id]);
 	}
 	detachFromProcess(id: number, forcePersist?: boolean): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering detachFromProcess(id=${id},forcePersist=${forcePersist})`);
+		consoleObservableLogger.debug(`<<< Exiting detachFromProcess(id=${id},forcePersist=${forcePersist})`);
 		return this._channel.call(RemoteTerminalChannelRequest.DetachFromProcess, [id, forcePersist]);
 	}
 	listProcesses(): Promise<IProcessDetails[]> {
+		consoleObservableLogger.debug('>>> Entering listProcesses()');
+		consoleObservableLogger.debug('<<< Exiting listProcesses()');
 		return this._channel.call(RemoteTerminalChannelRequest.ListProcesses);
 	}
 	getLatency(): Promise<IPtyHostLatencyMeasurement[]> {
+		consoleObservableLogger.debug('>>> Entering getLatency()');
+		consoleObservableLogger.debug('<<< Exiting getLatency()');
 		return this._channel.call(RemoteTerminalChannelRequest.GetLatency);
 	}
 	getPerformanceMarks(): Promise<performance.PerformanceMark[]> {
+		consoleObservableLogger.debug('>>> Entering getPerformanceMarks()');
+		consoleObservableLogger.debug('<<< Exiting getPerformanceMarks()');
 		return this._channel.call(RemoteTerminalChannelRequest.GetPerformanceMarks);
 	}
 	reduceConnectionGraceTime(): Promise<void> {
+		consoleObservableLogger.debug('>>> Entering reduceConnectionGraceTime()');
+		consoleObservableLogger.debug('<<< Exiting reduceConnectionGraceTime()');
 		return this._channel.call(RemoteTerminalChannelRequest.ReduceConnectionGraceTime);
 	}
 	processBinary(id: number, data: string): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering processBinary(id=${id},data=${data})`);
+		consoleObservableLogger.debug(`<<< Exiting processBinary(id=${id},data=${data})`);
 		return this._channel.call(RemoteTerminalChannelRequest.ProcessBinary, [id, data]);
 	}
 	start(id: number): Promise<ITerminalLaunchError | ITerminalLaunchResult | undefined> {
+		consoleObservableLogger.debug(`>>> Entering start(id=${id})`);
+		consoleObservableLogger.debug(`<<< Exiting start(id=${id})`);
 		return this._channel.call(RemoteTerminalChannelRequest.Start, [id]);
 	}
 	input(id: number, data: string): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering input(id=${id},data=${data})`);
+		consoleObservableLogger.debug(`<<< Exiting input(id=${id},data=${data})`);
 		return this._channel.call(RemoteTerminalChannelRequest.Input, [id, data]);
 	}
 	sendSignal(id: number, signal: string): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering sendSignal(id=${id},signal=${signal})`);
+		consoleObservableLogger.debug(`<<< Exiting sendSignal(id=${id},signal=${signal})`);
 		return this._channel.call(RemoteTerminalChannelRequest.SendSignal, [id, signal]);
 	}
 	acknowledgeDataEvent(id: number, charCount: number): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering acknowledgeDataEvent(id=${id},charCount=${charCount})`);
+		consoleObservableLogger.debug(`<<< Exiting acknowledgeDataEvent(id=${id},charCount=${charCount})`);
 		return this._channel.call(RemoteTerminalChannelRequest.AcknowledgeDataEvent, [id, charCount]);
 	}
 	setUnicodeVersion(id: number, version: '6' | '11'): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering setUnicodeVersion(id=${id},version=${version})`);
+		consoleObservableLogger.debug(`<<< Exiting setUnicodeVersion(id=${id},version=${version})`);
 		return this._channel.call(RemoteTerminalChannelRequest.SetUnicodeVersion, [id, version]);
 	}
 	setNextCommandId(id: number, commandLine: string, commandId: string): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering setNextCommandId(id=${id},commandLine=${commandLine},commandId=${commandId})`);
+		consoleObservableLogger.debug(`<<< Exiting setNextCommandId(id=${id},commandLine=${commandLine},commandId=${commandId})`);
 		return this._channel.call(RemoteTerminalChannelRequest.SetNextCommandId, [id, commandLine, commandId]);
 	}
 	shutdown(id: number, immediate: boolean): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering shutdown(id=${id},immediate=${immediate})`);
+		consoleObservableLogger.debug(`<<< Exiting shutdown(id=${id},immediate=${immediate})`);
 		return this._channel.call(RemoteTerminalChannelRequest.Shutdown, [id, immediate]);
 	}
 	resize(id: number, cols: number, rows: number, pixelWidth?: number, pixelHeight?: number): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering resize(id=${id},cols=${cols},rows=${rows},pixelWidth=${pixelWidth},pixelHeight=${pixelHeight})`);
+		consoleObservableLogger.debug(`<<< Exiting resize(id=${id},cols=${cols},rows=${rows},pixelWidth=${pixelWidth},pixelHeight=${pixelHeight})`);
 		return this._channel.call(RemoteTerminalChannelRequest.Resize, [id, cols, rows, pixelWidth, pixelHeight]);
 	}
 	clearBuffer(id: number): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering clearBuffer(id=${id})`);
+		consoleObservableLogger.debug(`<<< Exiting clearBuffer(id=${id})`);
 		return this._channel.call(RemoteTerminalChannelRequest.ClearBuffer, [id]);
 	}
 	getInitialCwd(id: number): Promise<string> {
+		consoleObservableLogger.debug(`>>> Entering getInitialCwd(id=${id})`);
+		consoleObservableLogger.debug(`<<< Exiting getInitialCwd(id=${id})`);
 		return this._channel.call(RemoteTerminalChannelRequest.GetInitialCwd, [id]);
 	}
 	getCwd(id: number): Promise<string> {
+		consoleObservableLogger.debug(`>>> Entering getCwd(id=${id})`);
+		consoleObservableLogger.debug(`<<< Exiting getCwd(id=${id})`);
 		return this._channel.call(RemoteTerminalChannelRequest.GetCwd, [id]);
 	}
 	orphanQuestionReply(id: number): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering orphanQuestionReply(id=${id})`);
+		consoleObservableLogger.debug(`<<< Exiting orphanQuestionReply(id=${id})`);
 		return this._channel.call(RemoteTerminalChannelRequest.OrphanQuestionReply, [id]);
 	}
 	sendCommandResult(reqId: number, isError: boolean, payload: unknown): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering sendCommandResult(reqId=${reqId},isError=${isError},payload=${payload})`);
+		consoleObservableLogger.debug(`<<< Exiting sendCommandResult(reqId=${reqId},isError=${isError},payload=${payload})`);
 		return this._channel.call(RemoteTerminalChannelRequest.SendCommandResult, [reqId, isError, payload]);
 	}
 	freePortKillProcess(port: string): Promise<{ port: string; processId: string }> {
+		consoleObservableLogger.debug(`>>> Entering freePortKillProcess(port=${port})`);
+		consoleObservableLogger.debug(`<<< Exiting freePortKillProcess(port=${port})`);
 		return this._channel.call(RemoteTerminalChannelRequest.FreePortKillProcess, [port]);
 	}
 	getDefaultSystemShell(osOverride?: OperatingSystem): Promise<string> {
+		consoleObservableLogger.debug(`>>> Entering getDefaultSystemShell(osOverride=${osOverride})`);
+		consoleObservableLogger.debug(`<<< Exiting getDefaultSystemShell(osOverride=${osOverride})`);
 		return this._channel.call(RemoteTerminalChannelRequest.GetDefaultSystemShell, [osOverride]);
 	}
 	getProfiles(profiles: unknown, defaultProfile: unknown, includeDetectedProfiles?: boolean): Promise<ITerminalProfile[]> {
+		consoleObservableLogger.debug(`>>> Entering getProfiles(profiles=${profiles},defaultProfile=${defaultProfile},includeDetectedProfiles=${includeDetectedProfiles})`);
+		consoleObservableLogger.debug(`<<< Exiting getProfiles(profiles=${profiles},defaultProfile=${defaultProfile},includeDetectedProfiles=${includeDetectedProfiles})`);
 		return this._channel.call(RemoteTerminalChannelRequest.GetProfiles, [this._workspaceContextService.getWorkspace().id, profiles, defaultProfile, includeDetectedProfiles]);
 	}
 	acceptPtyHostResolvedVariables(requestId: number, resolved: string[]): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering acceptPtyHostResolvedVariables(requestId=${requestId},resolved=${resolved})`);
+		consoleObservableLogger.debug(`<<< Exiting acceptPtyHostResolvedVariables(requestId=${requestId},resolved=${resolved})`);
 		return this._channel.call(RemoteTerminalChannelRequest.AcceptPtyHostResolvedVariables, [requestId, resolved]);
 	}
 
 	getEnvironment(): Promise<IProcessEnvironment> {
+		consoleObservableLogger.debug('>>> Entering getEnvironment()');
+		consoleObservableLogger.debug('<<< Exiting getEnvironment()');
 		return this._channel.call(RemoteTerminalChannelRequest.GetEnvironment);
 	}
 
 	getWslPath(original: string, direction: 'unix-to-win' | 'win-to-unix'): Promise<string> {
+		consoleObservableLogger.debug(`>>> Entering getWslPath(original=${original},direction=${direction})`);
+		consoleObservableLogger.debug(`<<< Exiting getWslPath(original=${original},direction=${direction})`);
 		return this._channel.call(RemoteTerminalChannelRequest.GetWslPath, [original, direction]);
 	}
 
 	setTerminalLayoutInfo(layout?: ITerminalsLayoutInfoById): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering setTerminalLayoutInfo(layout=${layout})`);
 		const workspace = this._workspaceContextService.getWorkspace();
 		const args: ISetTerminalLayoutInfoArgs = {
 			workspaceId: workspace.id,
 			tabs: layout ? layout.tabs : [],
 			background: layout ? layout.background : null
 		};
+		consoleObservableLogger.debug(`setTerminalLayoutInfo(layout=${layout}): workspace → ${workspace}`);
 		return this._channel.call<void>(RemoteTerminalChannelRequest.SetTerminalLayoutInfo, args);
 	}
 
 	updateTitle(id: number, title: string, titleSource: TitleEventSource): Promise<string> {
+		consoleObservableLogger.debug(`>>> Entering updateTitle(id=${id},title=${title},titleSource=${titleSource})`);
+		consoleObservableLogger.debug(`<<< Exiting updateTitle(id=${id},title=${title},titleSource=${titleSource})`);
 		return this._channel.call(RemoteTerminalChannelRequest.UpdateTitle, [id, title, titleSource]);
 	}
 
 	updateIcon(id: number, userInitiated: boolean, icon: TerminalIcon, color?: string): Promise<string> {
+		consoleObservableLogger.debug(`>>> Entering updateIcon(id=${id},userInitiated=${userInitiated},icon=${icon},color=${color})`);
+		consoleObservableLogger.debug(`<<< Exiting updateIcon(id=${id},userInitiated=${userInitiated},icon=${icon},color=${color})`);
 		return this._channel.call(RemoteTerminalChannelRequest.UpdateIcon, [id, userInitiated, icon, color]);
 	}
 
 	refreshProperty<T extends ProcessPropertyType>(id: number, property: T): Promise<IProcessPropertyMap[T]> {
+		consoleObservableLogger.debug(`>>> Entering refreshProperty(id=${id},property=${property})`);
+		consoleObservableLogger.debug(`<<< Exiting refreshProperty(id=${id},property=${property})`);
 		return this._channel.call(RemoteTerminalChannelRequest.RefreshProperty, [id, property]);
 	}
 
 	updateProperty<T extends ProcessPropertyType>(id: number, property: T, value: IProcessPropertyMap[T]): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering updateProperty(id=${id},property=${property},value=${value})`);
+		consoleObservableLogger.debug(`<<< Exiting updateProperty(id=${id},property=${property},value=${value})`);
 		return this._channel.call(RemoteTerminalChannelRequest.UpdateProperty, [id, property, value]);
 	}
 
 	getTerminalLayoutInfo(): Promise<ITerminalsLayoutInfo | undefined> {
+		consoleObservableLogger.debug('>>> Entering getTerminalLayoutInfo()');
 		const workspace = this._workspaceContextService.getWorkspace();
+		consoleObservableLogger.debug(`getTerminalLayoutInfo(): workspace → ${workspace}`);
 		const args: IGetTerminalLayoutInfoArgs = {
 			workspaceId: workspace.id,
 		};
+		consoleObservableLogger.debug('<<< Exiting getTerminalLayoutInfo()');
 		return this._channel.call<ITerminalsLayoutInfo>(RemoteTerminalChannelRequest.GetTerminalLayoutInfo, args);
 	}
 
 	reviveTerminalProcesses(workspaceId: string, state: ISerializedTerminalState[], dateTimeFormatLocate: string): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering reviveTerminalProcesses(workspaceId=${workspaceId},state=${state},dateTimeFormatLocate=${dateTimeFormatLocate})`);
+		consoleObservableLogger.debug(`<<< Exiting reviveTerminalProcesses(workspaceId=${workspaceId},state=${state},dateTimeFormatLocate=${dateTimeFormatLocate})`);
 		return this._channel.call(RemoteTerminalChannelRequest.ReviveTerminalProcesses, [workspaceId, state, dateTimeFormatLocate]);
 	}
 
 	getRevivedPtyNewId(id: number): Promise<number | undefined> {
+		consoleObservableLogger.debug(`>>> Entering getRevivedPtyNewId(id=${id})`);
+		consoleObservableLogger.debug(`<<< Exiting getRevivedPtyNewId(id=${id})`);
 		return this._channel.call(RemoteTerminalChannelRequest.GetRevivedPtyNewId, [id]);
 	}
 
 	serializeTerminalState(ids: number[]): Promise<string> {
+		consoleObservableLogger.debug(`>>> Entering serializeTerminalState(ids=${ids})`);
+		consoleObservableLogger.debug(`<<< Exiting serializeTerminalState(ids=${ids})`);
 		return this._channel.call(RemoteTerminalChannelRequest.SerializeTerminalState, [ids]);
 	}
 
 	// #region Pty service contribution RPC calls
 
 	installAutoReply(match: string, reply: string): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering installAutoReply(match=${match},reply=${reply})`);
+		consoleObservableLogger.debug(`<<< Exiting installAutoReply(match=${match},reply=${reply})`);
 		return this._channel.call(RemoteTerminalChannelRequest.InstallAutoReply, [match, reply]);
 	}
 	uninstallAllAutoReplies(): Promise<void> {
+		consoleObservableLogger.debug('>>> Entering uninstallAllAutoReplies()');
+		consoleObservableLogger.debug('<<< Exiting uninstallAllAutoReplies()');
 		return this._channel.call(RemoteTerminalChannelRequest.UninstallAllAutoReplies, []);
 	}
 

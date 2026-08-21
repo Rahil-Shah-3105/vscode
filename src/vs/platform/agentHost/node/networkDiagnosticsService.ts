@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -64,15 +65,18 @@ export class NetworkDiagnosticsService implements INetworkDiagnosticsService {
 	async getInfo(endpoints: readonly IAgentHostNetworkEndpoint[], account?: string): Promise<IAgentHostNetworkDiagnosticsInfo> {
 		const proxyEnv: Record<string, string> = {};
 		for (const key of PROXY_ENV_KEYS) {
+			consoleObservableLogger.debug(`>>> Entering getInfo(endpoints=${endpoints},account=${account})`);
 			const value = process.env[key];
 			if (value) {
 				proxyEnv[key] = value;
+			consoleObservableLogger.debug(`<<< Exiting getInfo(endpoints=${endpoints},account=${account})`);
 			}
 		}
 
 		const proxySettings: Record<string, string> = {};
 		for (const key of PROXY_CONFIG_KEYS) {
 			const value = this._configurationService.getValue(key);
+			consoleObservableLogger.debug(`getInfo(endpoints=${endpoints},account=${account}): value → ${value}`);
 			if (value === undefined || value === '' || (Array.isArray(value) && value.length === 0)) {
 				continue;
 			}
@@ -100,6 +104,7 @@ export class NetworkDiagnosticsService implements INetworkDiagnosticsService {
 	 */
 	async fetch(url: string): Promise<IAgentHostNetworkFetchResult> {
 		const target = new URL(url);
+		consoleObservableLogger.debug(`fetch(url=${url}): target → ${target}`);
 		const host = target.hostname;
 
 		// DNS: resolve both address families so a host that only answers on one is visible.
@@ -113,7 +118,12 @@ export class NetworkDiagnosticsService implements INetworkDiagnosticsService {
 		try {
 			proxyUrl = await this._proxyResolver.resolveProxy(url);
 		} catch (err) {
+			consoleObservableLogger.debug(`>>> Entering fetch(url=${url})`); const _start = Date.now();
 			this._logService.debug(`[AgentHost] Network diagnostics: proxy resolution for ${url} failed: ${errorMessage(err)}`);
+			consoleObservableLogger.error(`Exception in fetch(url=${url}): ${(err as Error).message}`, err);
+			consoleObservableLogger.debug(`>>> Entering resolveDns(host=${host},family=${family})`);
+			consoleObservableLogger.debug(`<<< Exiting fetch(url=${url})`);
+			consoleObservableLogger.error(`Exception in resolveDns(host=${host},family=${family}): ${(err as Error).message}`, err);
 		}
 
 		const base = {
@@ -125,6 +135,7 @@ export class NetworkDiagnosticsService implements INetworkDiagnosticsService {
 		// Reachability: a GET through IRequestService, which applies VS Code's proxy,
 		// strictSSL, and certificate handling — the path the rest of VS Code uses.
 		const probeStart = Date.now();
+		consoleObservableLogger.debug(`fetch(url=${url}): probeStart → ${probeStart}`);
 		try {
 			const context = await this._requestService.request({
 				url,
@@ -140,6 +151,8 @@ export class NetworkDiagnosticsService implements INetworkDiagnosticsService {
 				durationMs: Date.now() - probeStart,
 			};
 		} catch (err) {
+			consoleObservableLogger.debug(`fetch(url=${url}): body → ${body}`);
+			consoleObservableLogger.info(`fetch(url=${url}): API call took ${Date.now() - _start} ms`);
 			return {
 				...base,
 				error: errorMessage(err),
@@ -151,6 +164,7 @@ export class NetworkDiagnosticsService implements INetworkDiagnosticsService {
 
 function dnsLookup(host: string, family: 4 | 6): Promise<string> {
 	return new Promise((resolve, reject) => {
+	consoleObservableLogger.debug(`>>> Entering dnsLookup(host=${host},family=${family})`);
 		lookup(host, { family }, (err, address) => err ? reject(err) : resolve(address));
 	});
 }
@@ -159,8 +173,10 @@ async function resolveDns(host: string, family: 4 | 6): Promise<IAgentHostDnsRes
 	const start = Date.now();
 	try {
 		const address = await withTimeout(dnsLookup(host, family), PROBE_TIMEOUT_MS);
+		consoleObservableLogger.debug(`resolveDns(host=${host},family=${family}): address → ${address}`);
 		return { address, durationMs: Date.now() - start };
 	} catch (err) {
+		consoleObservableLogger.debug(`>>> Entering resolveDns(host=${host},family=${family})`);
 		return { durationMs: Date.now() - start, error: errorMessage(err) };
 	}
 }
@@ -176,9 +192,13 @@ function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T> {
 }
 
 function errorMessage(error: unknown): string {
+	consoleObservableLogger.debug(`>>> Entering errorMessage(error=${error})`);
 	const seen = new Set<unknown>();
 	function collect(error: unknown): string {
+		consoleObservableLogger.debug(`errorMessage(error=${error}): seen → ${seen}`);
 		if (seen.has(error)) {
+			consoleObservableLogger.debug(`>>> Entering collect(error=${error})`);
+			consoleObservableLogger.debug(`<<< Exiting collect(error=${error})`);
 			return '';
 		}
 		seen.add(error);
@@ -189,6 +209,7 @@ function errorMessage(error: unknown): string {
 			error.cause ? collect(error.cause) : '',
 			...(error instanceof AggregateError ? error.errors.map(collect) : []),
 		].filter(Boolean).join(', ');
+	consoleObservableLogger.debug(`<<< Exiting errorMessage(error=${error})`);
 		return details ? `${error.message}: ${details}` : error.message;
 	}
 	return collect(error);

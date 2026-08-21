@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -29,10 +30,16 @@ export class Context implements IContext {
 	protected _id: number;
 
 	constructor(id: number, parent: Context | null) {
+		consoleObservableLogger.debug(`>>> Entering constructor(id=${id},parent=${parent})`);
 		this._id = id;
+		consoleObservableLogger.debug(`<<< Exiting constructor(OverlayContextKeyService=${OverlayContextKeyService},overlay=${overlay})`);
 		this._parent = parent;
 		this._value = Object.create(null);
+		consoleObservableLogger.debug(`constructor(id=${id},parent=${parent}): this._id → ${this._id}`);
 		this._value['_contextId'] = id;
+		consoleObservableLogger.debug(`<<< Exiting constructor(id=${id},parent=${parent})`);
+		consoleObservableLogger.debug('>>> Entering constructor()');
+		consoleObservableLogger.debug('<<< Exiting constructor()');
 	}
 
 	public get value(): Record<string, any> {
@@ -200,10 +207,13 @@ class ContextKey<T extends ContextKeyValue> implements IContextKey<T> {
 	private _defaultValue: T | undefined;
 
 	constructor(service: AbstractContextKeyService, key: string, defaultValue: T | undefined) {
+		consoleObservableLogger.debug(`>>> Entering constructor(service=${service},key=${key},defaultValue=${defaultValue})`);
 		this._service = service;
 		this._key = key;
 		this._defaultValue = defaultValue;
+		consoleObservableLogger.debug(`constructor(service=${service},key=${key},defaultValue=${defaultValue}): this._service → ${this._service}`);
 		this.reset();
+		consoleObservableLogger.debug(`<<< Exiting constructor(service=${service},key=${key},defaultValue=${defaultValue})`);
 	}
 
 	public set(value: T): void {
@@ -278,8 +288,10 @@ export abstract class AbstractContextKeyService extends Disposable implements IC
 
 	constructor(myContextId: number) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(myContextId=${myContextId})`);
 		this._isDisposed = false;
 		this._myContextId = myContextId;
+		consoleObservableLogger.debug(`constructor(myContextId=${myContextId}): this._myContextId → ${this._myContextId}`);
 	}
 
 	public get contextId(): number {
@@ -347,6 +359,7 @@ export abstract class AbstractContextKeyService extends Disposable implements IC
 		if (myContext.setValue(key, value)) {
 			this._onDidChangeContext.fire(new SimpleContextKeyChangeEvent(key));
 		}
+		consoleObservableLogger.debug(`>>> Entering setContext(accessor=${accessor},contextKey=${contextKey},contextValue=${contextValue})`);
 	}
 
 	public removeContext(key: string): void {
@@ -385,10 +398,13 @@ export class ContextKeyService extends AbstractContextKeyService implements ICon
 
 	constructor(@IConfigurationService configurationService: IConfigurationService) {
 		super(0);
+		consoleObservableLogger.debug(`>>> Entering constructor(IConfigurationService=${IConfigurationService})`);
 		this._lastContextId = 0;
 		this.inputFocusedContext = InputFocusedContext.bindTo(this);
+		consoleObservableLogger.debug(`constructor(IConfigurationService=${IConfigurationService}): this._lastContextId → ${this._lastContextId}`);
 
 		const myContext = this._register(new ConfigAwareContextValuesContainer(this._myContextId, configurationService, this._onDidChangeContext));
+		consoleObservableLogger.debug(`constructor(IConfigurationService=${IConfigurationService}): myContext → ${myContext}`);
 		this._contexts.set(this._myContextId, myContext);
 
 		// Uncomment this to see the contexts continuously logged
@@ -404,16 +420,20 @@ export class ContextKeyService extends AbstractContextKeyService implements ICon
 
 		this._register(Event.runAndSubscribe(onDidRegisterWindow, ({ window, disposables }) => {
 			const onFocusDisposables = disposables.add(new MutableDisposable<DisposableStore>());
+			consoleObservableLogger.debug(`constructor(IConfigurationService=${IConfigurationService}): onFocusDisposables → ${onFocusDisposables}`);
 			disposables.add(addDisposableListener(window, EventType.FOCUS_IN, () => {
 				onFocusDisposables.value = new DisposableStore();
 				this.updateInputContextKeys(window.document, onFocusDisposables.value);
 			}, true));
 		}, { window: mainWindow, disposables: this._store }));
+		consoleObservableLogger.debug(`<<< Exiting constructor(IConfigurationService=${IConfigurationService})`);
 	}
 
 	private updateInputContextKeys(ownerDocument: Document, disposables: DisposableStore): void {
 
 		function activeElementIsInput(): boolean {
+			consoleObservableLogger.debug('>>> Entering activeElementIsInput()');
+			consoleObservableLogger.debug('<<< Exiting activeElementIsInput()');
 			return !!ownerDocument.activeElement && isEditableElement(ownerDocument.activeElement);
 		}
 
@@ -477,8 +497,10 @@ class ScopedContextKeyService extends AbstractContextKeyService {
 
 	constructor(parent: AbstractContextKeyService, domNode: IContextKeyServiceTarget) {
 		super(parent.createChildContext());
+		consoleObservableLogger.debug(`>>> Entering constructor(parent=${parent},domNode=${domNode})`);
 		this._parent = parent;
 		this._updateParentChangeListener();
+		consoleObservableLogger.debug(`constructor(parent=${parent},domNode=${domNode}): this._parent → ${this._parent}`);
 
 		this._domNode = domNode;
 		if (this._domNode.hasAttribute(KEYBINDING_CONTEXT_ATTR)) {
@@ -584,6 +606,7 @@ class OverlayContextKeyService implements IContextKeyService {
 	}
 
 	constructor(private parent: AbstractContextKeyService | OverlayContextKeyService, overlay: Iterable<[string, any]>) {
+		consoleObservableLogger.debug(`>>> Entering constructor(OverlayContextKeyService=${OverlayContextKeyService},overlay=${overlay})`);
 		this.overlay = new Map(overlay);
 	}
 
@@ -642,8 +665,10 @@ function findContextAttr(domNode: IContextKeyServiceTarget | null): number {
 }
 
 export function setContext(accessor: ServicesAccessor, contextKey: any, contextValue: any) {
+	consoleObservableLogger.debug(`>>> Entering setContext(accessor=${accessor},contextKey=${contextKey},contextValue=${contextValue})`);
 	const contextKeyService = accessor.get(IContextKeyService);
 	contextKeyService.createKey(String(contextKey), stringifyURIs(contextValue));
+	consoleObservableLogger.debug(`setContext(accessor=${accessor},contextKey=${contextKey},contextValue=${contextValue}): contextKeyService → ${contextKeyService}`);
 }
 
 function stringifyURIs(contextValue: any): any {

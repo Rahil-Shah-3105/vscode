@@ -6,6 +6,7 @@
 import * as nls from '../../../../nls.js';
 import * as resources from '../../../../base/common/resources.js';
 import * as objects from '../../../../base/common/objects.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { IFileService, IFileStat, FileKind, IFileStatWithPartialMetadata, FileSystemProviderErrorCode, toFileSystemProviderErrorCode } from '../../../../platform/files/common/files.js';
 import { IQuickInputService, IQuickPickItem, IQuickPick, ItemActivation } from '../../../../platform/quickinput/common/quickInput.js';
 import { URI } from '../../../../base/common/uri.js';
@@ -44,8 +45,10 @@ export namespace OpenLocalFileCommand {
 	export const ID = 'workbench.action.files.openLocalFile';
 	export const LABEL = nls.localize('openLocalFile', "Open Local File...");
 	export function handler(): ICommandHandler {
+		consoleObservableLogger.debug('>>> Entering handler()');
 		return accessor => {
 			const dialogService = accessor.get(IFileDialogService);
+		consoleObservableLogger.debug('<<< Exiting handler()');
 			return dialogService.pickFileAndOpen({ forceNewWindow: false, availableFileSystems: [Schemas.file] });
 		};
 	}
@@ -59,6 +62,8 @@ export namespace SaveLocalFileCommand {
 			const editorService = accessor.get(IEditorService);
 			const activeEditorPane = editorService.activeEditorPane;
 			if (activeEditorPane) {
+				consoleObservableLogger.debug(`handler(): activeEditorPane → ${activeEditorPane}`);
+				consoleObservableLogger.debug(`handler(): editorService → ${editorService}`);
 				return editorService.save({ groupId: activeEditorPane.group.id, editor: activeEditorPane.input }, { saveAs: true, availableFileSystems: [Schemas.file], reason: SaveReason.EXPLICIT });
 			}
 
@@ -179,17 +184,23 @@ export class SimpleFileDialog extends Disposable implements ISimpleFileDialog {
 	}
 
 	private setShowDotFiles(showDotFiles: boolean) {
+		consoleObservableLogger.debug(`>>> Entering setShowDotFiles(showDotFiles=${showDotFiles})`);
 		this.storageService.store('remoteFileDialog.showDotFiles', showDotFiles, StorageScope.WORKSPACE, StorageTarget.USER);
+		consoleObservableLogger.debug(`<<< Exiting setShowDotFiles(showDotFiles=${showDotFiles})`);
 	}
 
 	private getShowDotFiles() {
+		consoleObservableLogger.debug('>>> Entering getShowDotFiles()');
 		this._showDotFiles = this.storageService.getBoolean('remoteFileDialog.showDotFiles', StorageScope.WORKSPACE, true);
+		consoleObservableLogger.debug('<<< Exiting getShowDotFiles()');
 	}
 
 	set busy(busy: boolean) {
+		consoleObservableLogger.debug(`>>> Entering busy(busy=${busy})`);
 		if (this.filePickBox.busy !== busy) {
 			this.filePickBox.busy = busy;
 			this.onBusyChangeEmitter.fire(busy);
+			consoleObservableLogger.debug(`<<< Exiting busy(busy=${busy})`);
 		}
 	}
 
@@ -397,6 +408,7 @@ export class SimpleFileDialog extends Disposable implements ISimpleFileDialog {
 			this.filePickBox.valueSelection = [this.filePickBox.value.length, this.filePickBox.value.length];
 
 			const doResolve = (uriOrUris: URI | URI[] | undefined) => {
+				consoleObservableLogger.debug(`>>> Entering doResolve(uriOrUris=${uriOrUris})`);
 				if (uriOrUris) {
 					if (Array.isArray(uriOrUris)) {
 						uriOrUris = uriOrUris.map(uri => this.normalizeUri(uri));
@@ -405,8 +417,10 @@ export class SimpleFileDialog extends Disposable implements ISimpleFileDialog {
 					}
 				}
 				resolve(uriOrUris);
+				consoleObservableLogger.debug(`doResolve(uriOrUris=${uriOrUris}): uriOrUris → ${uriOrUris}`);
 				this.contextKey.set(false);
 				this.dispose();
+				consoleObservableLogger.debug(`<<< Exiting doResolve(uriOrUris=${uriOrUris})`);
 			};
 
 			this._register(this.filePickBox.onDidCustom(() => {
@@ -433,6 +447,7 @@ export class SimpleFileDialog extends Disposable implements ISimpleFileDialog {
 
 			const busyDisposable = this._register(new MutableDisposable());
 			const handleAccept = () => {
+				consoleObservableLogger.debug('>>> Entering handleAccept()');
 				if (this.busy) {
 					// Save the accept until the file picker is not busy.
 					busyDisposable.value = this.onBusyChangeEmitter.event((busy: boolean) => {
@@ -458,6 +473,7 @@ export class SimpleFileDialog extends Disposable implements ISimpleFileDialog {
 						isAcceptHandled = false;
 					}
 				});
+				consoleObservableLogger.debug('<<< Exiting handleAccept()');
 			};
 
 			this._register(this.filePickBox.onDidAccept(_ => {
@@ -503,6 +519,7 @@ export class SimpleFileDialog extends Disposable implements ISimpleFileDialog {
 
 
 	private async handleValueChange(value: string) {
+		consoleObservableLogger.debug(`>>> Entering handleValueChange(value=${value})`);
 		try {
 			// onDidChangeValue can also be triggered by the auto complete, so if it looks like the auto complete, don't do anything
 			if (this.isValueChangeFromUser()) {
@@ -510,6 +527,7 @@ export class SimpleFileDialog extends Disposable implements ISimpleFileDialog {
 				if (!equalsIgnoreCase(value, this.constructFullUserPath()) && (!this.isBadSubpath(value) || this.canTildaEscapeHatch(value))) {
 					this.filePickBox.validationMessage = undefined;
 					const filePickBoxUri = this.filePickBoxValue();
+					consoleObservableLogger.debug(`handleValueChange(value=${value}): filePickBoxUri → ${filePickBoxUri}`);
 					let updated: UpdateResult = UpdateResult.NotUpdated;
 					if (resources.extUriIgnorePathCase.isEqual(this.currentFolder, resources.dirname(filePickBoxUri))) {
 						this.setActiveItems(value);
@@ -528,17 +546,23 @@ export class SimpleFileDialog extends Disposable implements ISimpleFileDialog {
 		} catch {
 			// Since any text can be entered in the input box, there is potential for error causing input. If this happens, do nothing.
 		}
+		consoleObservableLogger.error(`Exception in handleValueChange(value=${value}): (no error binding)`);
+		consoleObservableLogger.debug(`<<< Exiting handleValueChange(value=${value})`);
 	}
 
 	private setButtons() {
+		consoleObservableLogger.debug('>>> Entering setButtons()');
 		this.filePickBox.buttons = [{
 			iconClass: this._showDotFiles ? ThemeIcon.asClassName(Codicon.eye) : ThemeIcon.asClassName(Codicon.eyeClosed),
 			tooltip: this._showDotFiles ? nls.localize('remoteFileDialog.hideDotFiles', "Hide dot files") : nls.localize('remoteFileDialog.showDotFiles', "Show dot files"),
 			alwaysVisible: true
 		}];
+		consoleObservableLogger.debug('<<< Exiting setButtons()');
 	}
 
 	private isBadSubpath(value: string) {
+		consoleObservableLogger.debug(`>>> Entering isBadSubpath(value=${value})`);
+		consoleObservableLogger.debug(`<<< Exiting isBadSubpath(value=${value})`);
 		return this.badPath && (value.length > this.badPath.length) && equalsIgnoreCase(value.substring(0, this.badPath.length), this.badPath);
 	}
 
@@ -642,12 +666,15 @@ export class SimpleFileDialog extends Disposable implements ISimpleFileDialog {
 	}
 
 	private root(value: URI) {
+		consoleObservableLogger.debug(`>>> Entering root(value=${value})`);
 		let lastDir = value;
 		let dir = resources.dirname(value);
+		consoleObservableLogger.debug(`root(value=${value}): lastDir → ${lastDir}`);
 		while (!resources.isEqual(lastDir, dir)) {
 			lastDir = dir;
 			dir = resources.dirname(dir);
 		}
+		consoleObservableLogger.debug(`root(value=${value}): dir → ${dir}`);
 		return dir;
 	}
 
@@ -721,6 +748,8 @@ export class SimpleFileDialog extends Disposable implements ISimpleFileDialog {
 						if (statWithoutTrailing?.isDirectory) {
 							this.badPath = undefined;
 							inputUriDirname = this.tryAddTrailingSeparatorToDirectory(inputUriDirname, statWithoutTrailing);
+							consoleObservableLogger.debug(`>>> Entering endsWithSlash(s=${s})`);
+							consoleObservableLogger.debug(`<<< Exiting endsWithSlash(s=${s})`);
 							return await this.updateItems(inputUriDirname, false, resources.basename(valueUri)) ? UpdateResult.UpdatedWithTrailing : UpdateResult.Updated;
 						}
 					}
@@ -732,23 +761,33 @@ export class SimpleFileDialog extends Disposable implements ISimpleFileDialog {
 	}
 
 	private tryUpdateTrailing(value: URI) {
+		consoleObservableLogger.debug(`>>> Entering tryUpdateTrailing(value=${value})`);
 		const ext = resources.extname(value);
 		if (this.trailing && ext) {
+			consoleObservableLogger.debug(`tryUpdateTrailing(value=${value}): ext → ${ext}`);
 			this.trailing = resources.basename(value);
+			consoleObservableLogger.debug(`<<< Exiting tryUpdateTrailing(value=${value})`);
 		}
 	}
 
 	private setActiveItems(value: string) {
+		consoleObservableLogger.debug(`>>> Entering setActiveItems(value=${value})`);
 		value = this.pathFromUri(this.tildaReplace(value));
 		const asUri = this.remoteUriFrom(value);
+		consoleObservableLogger.debug(`setActiveItems(value=${value}): value → ${value}`);
+		consoleObservableLogger.debug(`setActiveItems(value=${value}): asUri → ${asUri}`);
 		const inputBasename = resources.basename(asUri);
 		const userPath = this.constructFullUserPath();
+		consoleObservableLogger.debug(`setActiveItems(value=${value}): inputBasename → ${inputBasename}`);
 		// Make sure that the folder whose children we are currently viewing matches the path in the input
 		const pathsEqual = equalsIgnoreCase(userPath, value.substring(0, userPath.length)) ||
 			equalsIgnoreCase(value, userPath.substring(0, value.length));
 		if (pathsEqual) {
+			consoleObservableLogger.debug(`setActiveItems(value=${value}): userPath → ${userPath}`);
+			consoleObservableLogger.debug(`setActiveItems(value=${value}): pathsEqual → ${pathsEqual}`);
 			let hasMatch = false;
 			for (let i = 0; i < this.filePickBox.items.length; i++) {
+				consoleObservableLogger.debug(`setActiveItems(value=${value}): hasMatch → ${hasMatch}`);
 				const item = <FileQuickPickItem>this.filePickBox.items[i];
 				if (this.setAutoComplete(value, inputBasename, item)) {
 					hasMatch = true;
@@ -757,16 +796,20 @@ export class SimpleFileDialog extends Disposable implements ISimpleFileDialog {
 			}
 			if (!hasMatch) {
 				const userBasename = inputBasename.length >= 2 ? userPath.substring(userPath.length - inputBasename.length + 2) : '';
+				consoleObservableLogger.debug(`setActiveItems(value=${value}): userBasename → ${userBasename}`);
 				this.userEnteredPathSegment = (userBasename === inputBasename) ? inputBasename : '';
 				this.autoCompletePathSegment = '';
 				this.filePickBox.activeItems = [];
 				this.tryUpdateTrailing(asUri);
 			}
 		} else {
+			consoleObservableLogger.debug(`setActiveItems(value=${value}): this.autoCompletePathSegment → ${this.autoCompletePathSegment}`);
 			this.userEnteredPathSegment = inputBasename;
 			this.autoCompletePathSegment = '';
+			consoleObservableLogger.debug(`setActiveItems(value=${value}): this.userEnteredPathSegment → ${this.userEnteredPathSegment}`);
 			this.filePickBox.activeItems = [];
 			this.tryUpdateTrailing(asUri);
+			consoleObservableLogger.debug(`<<< Exiting setActiveItems(value=${value})`);
 		}
 	}
 
@@ -821,6 +864,7 @@ export class SimpleFileDialog extends Disposable implements ISimpleFileDialog {
 	}
 
 	private insertText(wholeValue: string, insertText: string) {
+		consoleObservableLogger.debug(`>>> Entering insertText(wholeValue=${wholeValue},insertText=${insertText})`);
 		if (this.filePickBox.inputHasFocus()) {
 			getActiveDocument().execCommand('insertText', false, insertText);
 			if (this.filePickBox.value !== wholeValue) {
@@ -830,6 +874,7 @@ export class SimpleFileDialog extends Disposable implements ISimpleFileDialog {
 		} else {
 			this.filePickBox.value = wholeValue;
 			this.handleValueChange(wholeValue);
+			consoleObservableLogger.debug(`<<< Exiting insertText(wholeValue=${wholeValue},insertText=${insertText})`);
 		}
 	}
 

@@ -83,6 +83,7 @@ export class NesCompletionList extends InlineCompletionList {
 		public readonly telemetryBuilder: NextEditProviderTelemetryBuilder,
 	) {
 		super(item === undefined ? [] : [item]);
+		_logger.debug(`>>> Entering constructor(requestUuid=${requestUuid},item=${item},commands=${commands},telemetryBuilder=${telemetryBuilder})`);
 	}
 }
 
@@ -109,6 +110,8 @@ class DiagnosticsCompletionInfo extends BaseNesCompletionInfo<DiagnosticsNextEdi
 type NesCompletionInfo = LlmCompletionInfo | DiagnosticsCompletionInfo;
 
 function isLlmCompletionInfo(item: NesCompletionInfo): item is LlmCompletionInfo {
+	_logger.debug(`>>> Entering isLlmCompletionInfo(item=${item})`);
+	_logger.debug(`<<< Exiting isLlmCompletionInfo(item=${item})`);
 	return item.source === 'provider';
 }
 
@@ -184,6 +187,7 @@ export class InlineCompletionProviderImpl extends Disposable implements InlineCo
 		this.setCurrentModelId = (modelId: string) => this._modelService.setCurrentModelId(modelId);
 
 		const modelListUpdatedObs = observableFromEvent(this, this._modelService.onModelListUpdated, () => this._modelService.modelInfo);
+		_logger.debug(`constructor(model=${model},logger=${logger},logContextRecorder=${logContextRecorder},inlineEditDebugComponent=${inlineEditDebugComponent},telemetrySender=${telemetrySender},expectedEditCaptureController=${expectedEditCaptureController},_instantiationService=${_instantiationService},_telemetryService=${_telemetryService},_diffService=${_diffService},_configurationService=${_configurationService},_logService=${_logService},_expService=${_expService},_gitExtensionService=${_gitExtensionService},_notebookService=${_notebookService},_workspaceService=${_workspaceService},_requestLogger=${_requestLogger},_modelService=${_modelService}): modelListUpdatedObs → ${modelListUpdatedObs}`);
 
 		this._register(autorun(reader => {
 			this.modelInfo = this._isModelPickerEnabled.read(reader) ? modelListUpdatedObs.read(reader) : undefined;
@@ -192,6 +196,7 @@ export class InlineCompletionProviderImpl extends Disposable implements InlineCo
 
 		// Provider options: eagerness
 		const aggressivenessObs = this._configurationService.getExperimentBasedConfigObservable(ConfigKey.Advanced.InlineEditsAggressiveness, this._expService);
+		_logger.debug(`constructor(model=${model},logger=${logger},logContextRecorder=${logContextRecorder},inlineEditDebugComponent=${inlineEditDebugComponent},telemetrySender=${telemetrySender},expectedEditCaptureController=${expectedEditCaptureController},_instantiationService=${_instantiationService},_telemetryService=${_telemetryService},_diffService=${_diffService},_configurationService=${_configurationService},_logService=${_logService},_expService=${_expService},_gitExtensionService=${_gitExtensionService},_notebookService=${_notebookService},_workspaceService=${_workspaceService},_requestLogger=${_requestLogger},_modelService=${_modelService}): aggressivenessObs → ${aggressivenessObs}`);
 
 		this._register(autorun(reader => {
 			const current = aggressivenessObs.read(reader);
@@ -206,16 +211,23 @@ export class InlineCompletionProviderImpl extends Disposable implements InlineCo
 				],
 				currentValueId: current,
 			}];
+			_logger.debug(`constructor(model=${model},logger=${logger},logContextRecorder=${logContextRecorder},inlineEditDebugComponent=${inlineEditDebugComponent},telemetrySender=${telemetrySender},expectedEditCaptureController=${expectedEditCaptureController},_instantiationService=${_instantiationService},_telemetryService=${_telemetryService},_diffService=${_diffService},_configurationService=${_configurationService},_logService=${_logService},_expService=${_expService},_gitExtensionService=${_gitExtensionService},_notebookService=${_notebookService},_workspaceService=${_workspaceService},_requestLogger=${_requestLogger},_modelService=${_modelService}): current → ${current}`);
+			_logger.debug(`constructor(model=${model},logger=${logger},logContextRecorder=${logContextRecorder},inlineEditDebugComponent=${inlineEditDebugComponent},telemetrySender=${telemetrySender},expectedEditCaptureController=${expectedEditCaptureController},_instantiationService=${_instantiationService},_telemetryService=${_telemetryService},_diffService=${_diffService},_configurationService=${_configurationService},_logService=${_logService},_expService=${_expService},_gitExtensionService=${_gitExtensionService},_notebookService=${_notebookService},_workspaceService=${_workspaceService},_requestLogger=${_requestLogger},_modelService=${_modelService}): this.providerOptions → ${this.providerOptions}`);
 			this._onDidChangeProviderOptions.fire();
 		}));
 
+	_logger.debug(`<<< Exiting constructor(model=${model},logger=${logger},logContextRecorder=${logContextRecorder},inlineEditDebugComponent=${inlineEditDebugComponent},telemetrySender=${telemetrySender},expectedEditCaptureController=${expectedEditCaptureController},_instantiationService=${_instantiationService},_telemetryService=${_telemetryService},_diffService=${_diffService},_configurationService=${_configurationService},_logService=${_logService},_expService=${_expService},_gitExtensionService=${_gitExtensionService},_notebookService=${_notebookService},_workspaceService=${_workspaceService},_requestLogger=${_requestLogger},_modelService=${_modelService})`);
 	}
 
 	// copied from `vscodeWorkspace.ts` `DocumentFilter#_enabledLanguages`
 	private _isCompletionsEnabled(document: TextDocument): boolean {
 		const enabledLanguages = this._configurationService.getConfig(ConfigKey.Enable);
+		_logger.debug(`_isCompletionsEnabled(document=${document}): enabledLanguages → ${enabledLanguages}`);
 		const enabledLanguagesMap = new Map(Object.entries(enabledLanguages));
+		_logger.debug(`_isCompletionsEnabled(document=${document}): enabledLanguagesMap → ${enabledLanguagesMap}`);
 		if (!enabledLanguagesMap.has('*')) {
+			_logger.debug(`>>> Entering _isCompletionsEnabled(document=${document})`);
+			_logger.debug(`<<< Exiting _isCompletionsEnabled(document=${document})`);
 			enabledLanguagesMap.set('*', false);
 		}
 		return enabledLanguagesMap.has(document.languageId) ? enabledLanguagesMap.get(document.languageId)! : enabledLanguagesMap.get('*')!;
@@ -235,6 +247,7 @@ export class InlineCompletionProviderImpl extends Disposable implements InlineCo
 		const changeHint = context.changeHint as NesChangeHint | undefined;
 		const nesContext: NESInlineCompletionContext = { enforceCacheDelay: true, ...context, changeHint };
 
+		_logger.debug(`<<< Exiting provideInlineCompletionItems(document=${document},position=${position},context=${context},token=<redacted>)`);
 		return this._requestLogger.captureInvocation(capturingToken, () => this._provideInlineCompletionItems(document, position, nesContext, token));
 	}
 
@@ -538,9 +551,11 @@ export class InlineCompletionProviderImpl extends Disposable implements InlineCo
 	private createNextEditorEditCompletionItem(requestingPosition: Position,
 		nextEdit: { document: TextDocument; range: Range; insertText: string }
 	): Omit<NesCompletionItem, 'telemetryBuilder' | 'info' | 'showInlineEditMenu' | 'action' | 'wasShown' | 'isInlineEdit'> {
+		_logger.debug(`>>> Entering createNextEditorEditCompletionItem(requestingPosition=${requestingPosition},nextEdit=${nextEdit})`);
 		// Display the next edit in the current document, but with a command to open the next edit in the other document.
 		// & range of this completion item will be the same as the current documents cursor position.
 		const range = new Range(requestingPosition, requestingPosition);
+		_logger.debug(`createNextEditorEditCompletionItem(requestingPosition=${requestingPosition},nextEdit=${nextEdit}): range → ${range}`);
 		const displayLocation: InlineCompletionDisplayLocation = {
 			range,
 			label: GoToNextEdit,
@@ -564,6 +579,7 @@ export class InlineCompletionProviderImpl extends Disposable implements InlineCo
 			displayLocation,
 			isEditInAnotherDocument: true
 		};
+		_logger.debug(`<<< Exiting createNextEditorEditCompletionItem(requestingPosition=${requestingPosition},nextEdit=${nextEdit})`);
 	}
 
 	private createCompletionItem(
@@ -575,10 +591,13 @@ export class InlineCompletionProviderImpl extends Disposable implements InlineCo
 	): Omit<NesCompletionItem, 'telemetryBuilder' | 'info' | 'showInlineEditMenu' | 'action' | 'wasShown' | 'isInlineEdit'> | undefined {
 
 		if (!result.edit) {
+			_logger.debug(`>>> Entering createCompletionItem(doc=${doc},document=${document},range=${range},result=${result},insertTextOverride=${insertTextOverride})`);
+			_logger.debug(`<<< Exiting createCompletionItem(doc=${doc},document=${document},range=${range},result=${result},insertTextOverride=${insertTextOverride})`);
 			return undefined;
 		}
 
 		const displayLocationRange = result.displayLocation && doc.fromRange(document, toExternalRange(result.displayLocation.range));
+		_logger.debug(`createCompletionItem(doc=${doc},document=${document},range=${range},result=${result},insertTextOverride=${insertTextOverride}): displayLocationRange → ${displayLocationRange}`);
 		const displayLocation: InlineCompletionDisplayLocation | undefined = result.displayLocation && displayLocationRange ? {
 			range: displayLocationRange,
 			label: result.displayLocation.label,
@@ -597,11 +616,13 @@ export class InlineCompletionProviderImpl extends Disposable implements InlineCo
 	public handleDidShowCompletionItem(completionItem: NesCompletionItem, _updatedInsertText: string): void {
 		completionItem.wasShown = true;
 		completionItem.telemetryBuilder.setAsShown();
+		_logger.debug(`handleDidShowCompletionItem(completionItem=${completionItem},_updatedInsertText=${_updatedInsertText}): completionItem.wasShown → ${completionItem.wasShown}`);
 
 		const info = completionItem.info;
 		this.logContextRecorder?.handleShown(info.suggestion);
 
 		if (isLlmCompletionInfo(info)) {
+			_logger.debug(`>>> Entering handleDidShowCompletionItem(completionItem=${completionItem},_updatedInsertText=${_updatedInsertText})`);
 			// Mark the underlying cache entry as having been rendered as an inline
 			// (ghost text) suggestion. The "mimic ghost text behavior" gate uses this
 			// flag to suppress re-serving the same suggestion in a non-inline form.
@@ -609,8 +630,10 @@ export class InlineCompletionProviderImpl extends Disposable implements InlineCo
 				const cacheEntry = info.suggestion.result?.cacheEntry;
 				if (cacheEntry) {
 					cacheEntry.wasRenderedAsInlineSuggestion = true;
+					_logger.debug(`handleDidShowCompletionItem(completionItem=${completionItem},_updatedInsertText=${_updatedInsertText}): cacheEntry.wasRenderedAsInlineSuggestion → ${cacheEntry.wasRenderedAsInlineSuggestion}`);
 				}
 			}
+			_logger.debug(`<<< Exiting handleDidShowCompletionItem(completionItem=${completionItem},_updatedInsertText=${_updatedInsertText})`);
 			this.model.nextEditProvider.handleShown(info.suggestion);
 		} else {
 			this.model.diagnosticsBasedProvider?.handleShown(info.suggestion);
@@ -618,6 +641,7 @@ export class InlineCompletionProviderImpl extends Disposable implements InlineCo
 	}
 
 	public handleListEndOfLifetime(list: NesCompletionList, reason: InlineCompletionsDisposeReason): void {
+		_logger.debug(`>>> Entering handleListEndOfLifetime(list=${list},reason=${reason})`);
 		const logger = this._logger.createSubLogger(['handleListEndOfLifetime', shortenOpportunityId(list.requestUuid)]);
 		logger.trace(`List ${list.requestUuid} disposed, reason: ${InlineCompletionsDisposeReasonKind[reason.kind]}`);
 
@@ -628,6 +652,7 @@ export class InlineCompletionProviderImpl extends Disposable implements InlineCo
 		telemetryBuilder.setDisposalReason(disposeReasonStr);
 
 		this.telemetrySender.sendTelemetryForBuilder(telemetryBuilder);
+		_logger.debug(`<<< Exiting handleListEndOfLifetime(list=${list},reason=${reason})`);
 	}
 
 	public handleEndOfLifetime(item: NesCompletionItem, reason: InlineCompletionEndOfLifeReason): void {
@@ -682,10 +707,12 @@ export class InlineCompletionProviderImpl extends Disposable implements InlineCo
 				this._handleDidIgnoreCompletionItem(item, supersededBy);
 				break;
 			}
+			_logger.debug(`<<< Exiting handleEndOfLifetime(item=${item},reason=${reason})`);
 		}
 	}
 
 	private _handleAcceptance(item: NesCompletionItem) {
+		_logger.debug(`>>> Entering _handleAcceptance(item=${item})`);
 		this.logContextRecorder?.handleAcceptance(item.info.suggestion);
 
 		item.telemetryBuilder.setAcceptance('accepted');
@@ -699,27 +726,35 @@ export class InlineCompletionProviderImpl extends Disposable implements InlineCo
 			}
 		} else {
 			this.model.diagnosticsBasedProvider?.handleAcceptance(info.documentId, info.suggestion);
+			_logger.debug(`<<< Exiting _handleAcceptance(item=${item})`);
 		}
 	}
 
 	// TODO: Support tracking Diagnostics NES
 	private async _trackSurvivalRate(item: LlmCompletionInfo) {
+		_logger.debug(`>>> Entering _trackSurvivalRate(item=${item})`);
 		const result = item.suggestion.result;
 		if (!result || !result.edit) {
+			_logger.debug(`_trackSurvivalRate(item=${item}): result → ${result}`);
 			return;
 		}
 
 		const docBeforeEdits = result.documentBeforeEdits.value;
 		const docAfterEdits = result.edit.toEdit().apply(docBeforeEdits);
+		_logger.debug(`_trackSurvivalRate(item=${item}): docAfterEdits → ${docAfterEdits}`);
 
 		const recorder = this._instantiationService.createInstance(DocumentEditRecorder, item.document);
+		_logger.debug(`_trackSurvivalRate(item=${item}): recorder → ${recorder}`);
 
 		// Assumption: The user cannot edit the document while the inline edit is being applied
 		let userEdits = StringEdit.empty;
+		_logger.debug(`_trackSurvivalRate(item=${item}): userEdits → ${userEdits}`);
 		// softAssert(docAfterEdits === userEdits.apply(item.document.getText())); // TODO@hediet
 
 		const diffedNextEdit = await stringEditFromDiff(docBeforeEdits, docAfterEdits, this._diffService);
+		_logger.debug(`_trackSurvivalRate(item=${item}): diffedNextEdit → ${diffedNextEdit}`);
 		const recordedEdits = recorder.getEdits();
+		_logger.debug(`_trackSurvivalRate(item=${item}): recordedEdits → ${recordedEdits}`);
 
 		userEdits = userEdits.compose(recordedEdits);
 
@@ -759,6 +794,7 @@ export class InlineCompletionProviderImpl extends Disposable implements InlineCo
 
 			}
 		);
+		_logger.debug(`<<< Exiting _trackSurvivalRate(item=${item})`);
 	}
 
 	private _handleDidRejectCompletionItem(completionItem: NesCompletionItem): void {
@@ -769,6 +805,8 @@ export class InlineCompletionProviderImpl extends Disposable implements InlineCo
 
 		const info = completionItem.info;
 		if (isLlmCompletionInfo(info)) {
+			_logger.debug(`>>> Entering _handleDidRejectCompletionItem(completionItem=${completionItem})`);
+			_logger.debug(`<<< Exiting _handleDidRejectCompletionItem(completionItem=${completionItem})`);
 			this.model.nextEditProvider.handleRejection(info.documentId, info.suggestion);
 		} else {
 			this.model.diagnosticsBasedProvider?.handleRejection(info.documentId, info.suggestion);
@@ -777,6 +815,8 @@ export class InlineCompletionProviderImpl extends Disposable implements InlineCo
 
 	private _handleDidIgnoreCompletionItem(item: NesCompletionItem, supersededBy?: NesCompletionItem): void {
 		if (supersededBy) {
+			_logger.debug(`>>> Entering _handleDidIgnoreCompletionItem(item=${item},supersededBy=${supersededBy})`);
+			_logger.debug(`<<< Exiting _handleDidIgnoreCompletionItem(item=${item},supersededBy=${supersededBy})`);
 			item.telemetryBuilder.setSupersededBy(supersededBy.info.requestUuid);
 		}
 
@@ -791,12 +831,17 @@ export class InlineCompletionProviderImpl extends Disposable implements InlineCo
 }
 
 function hasNotebookCellMarker(document: TextDocument, newText: string) {
+	_logger.debug(`>>> Entering hasNotebookCellMarker(document=${document},newText=${newText})`);
+	_logger.debug(`<<< Exiting hasNotebookCellMarker(document=${document},newText=${newText})`);
 	return isNotebookCell(document.uri) && newText.includes('%% vscode.cell [id=');
 }
 
 function addNotebookTelemetry(document: TextDocument, position: Position, newText: string, documents: [TextDocument, Range][], telemetryBuilder: NextEditProviderTelemetryBuilder) {
+	_logger.debug(`>>> Entering addNotebookTelemetry(document=${document},position=${position},newText=${newText},documents=${documents},telemetryBuilder=${telemetryBuilder})`);
 	const notebook = isNotebookCell(document.uri) ? findNotebook(document.uri, workspace.notebookDocuments) : undefined;
 	const cell = notebook ? findCell(document.uri, notebook) : undefined;
+	_logger.debug(`addNotebookTelemetry(document=${document},position=${position},newText=${newText},documents=${documents},telemetryBuilder=${telemetryBuilder}): notebook → ${notebook}`);
+	_logger.debug(`addNotebookTelemetry(document=${document},position=${position},newText=${newText},documents=${documents},telemetryBuilder=${telemetryBuilder}): cell → ${cell}`);
 	if (!cell || !notebook || !documents.length) {
 		return;
 	}
@@ -811,7 +856,15 @@ function addNotebookTelemetry(document: TextDocument, position: Position, newTex
 	const lineSuffix = `(${position.line}:${position.character})`;
 	const suggestionLineSuffix = `(->${documents[0][1].start.line}:${documents[0][1].start.character})`;
 	const getCellPrefix = (c: NotebookCell) => {
+		_logger.debug(`>>> Entering getCellPrefix(c=${c})`);
 		if (c === cell) {
+			_logger.debug(`addNotebookTelemetry(document=${document},position=${position},newText=${newText},documents=${documents},telemetryBuilder=${telemetryBuilder}): notebookId → ${notebookId}`);
+			_logger.debug(`addNotebookTelemetry(document=${document},position=${position},newText=${newText},documents=${documents},telemetryBuilder=${telemetryBuilder}): sourceEol → ${sourceEol}`);
+			_logger.debug(`addNotebookTelemetry(document=${document},position=${position},newText=${newText},documents=${documents},telemetryBuilder=${telemetryBuilder}): cellMarkerCount → ${cellMarkerCount}`);
+			_logger.debug(`addNotebookTelemetry(document=${document},position=${position},newText=${newText},documents=${documents},telemetryBuilder=${telemetryBuilder}): lineSuffix → ${lineSuffix}`);
+			_logger.debug(`addNotebookTelemetry(document=${document},position=${position},newText=${newText},documents=${documents},telemetryBuilder=${telemetryBuilder}): suggestionLineSuffix → ${suggestionLineSuffix}`);
+			_logger.debug(`addNotebookTelemetry(document=${document},position=${position},newText=${newText},documents=${documents},telemetryBuilder=${telemetryBuilder}): isMultiline → ${isMultiline}`);
+			_logger.debug(`addNotebookTelemetry(document=${document},position=${position},newText=${newText},documents=${documents},telemetryBuilder=${telemetryBuilder}): targetEol → ${targetEol}`);
 			return `*`;
 		}
 		if (c.document === documents[0][0]) {
@@ -831,4 +884,5 @@ function addNotebookTelemetry(document: TextDocument, position: Position, newTex
 		.setIsNextEditorRangeVisible(!!isNextEditorRangeVisible)
 		.setNotebookCellLines(lineCounts)
 		.setNotebookId(notebookId);
+		_logger.debug(`<<< Exiting addNotebookTelemetry(document=${document},position=${position},newText=${newText},documents=${documents},telemetryBuilder=${telemetryBuilder})`);
 }

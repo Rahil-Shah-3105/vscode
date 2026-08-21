@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -28,17 +29,24 @@ export class EditorAccessibilityHelpContribution extends Disposable {
 	static ID: 'editorAccessibilityHelpContribution';
 	constructor() {
 		super();
+		consoleObservableLogger.debug('>>> Entering constructor()');
 		this._register(AccessibilityHelpAction.addImplementation(90, 'editor', async accessor => {
 			const codeEditorService = accessor.get(ICodeEditorService);
+			consoleObservableLogger.debug(`constructor(): codeEditorService → ${codeEditorService}`);
 			const accessibleViewService = accessor.get(IAccessibleViewService);
+			consoleObservableLogger.debug(`constructor(): accessibleViewService → ${accessibleViewService}`);
 			const instantiationService = accessor.get(IInstantiationService);
+			consoleObservableLogger.debug(`constructor(): instantiationService → ${instantiationService}`);
 			const commandService = accessor.get(ICommandService);
+			consoleObservableLogger.debug(`constructor(): commandService → ${commandService}`);
 			let codeEditor = codeEditorService.getActiveCodeEditor() || codeEditorService.getFocusedCodeEditor();
+			consoleObservableLogger.debug(`constructor(): codeEditor → ${codeEditor}`);
 			if (!codeEditor) {
 				await commandService.executeCommand(NEW_UNTITLED_FILE_COMMAND_ID);
 				codeEditor = codeEditorService.getActiveCodeEditor()!;
 			}
 			accessibleViewService.show(instantiationService.createInstance(EditorAccessibilityHelpProvider, codeEditor));
+			consoleObservableLogger.debug('<<< Exiting constructor()');
 		}));
 	}
 }
@@ -46,7 +54,9 @@ export class EditorAccessibilityHelpContribution extends Disposable {
 class EditorAccessibilityHelpProvider extends Disposable implements IAccessibleViewContentProvider {
 	id = AccessibleViewProviderId.Editor;
 	onClose() {
+		consoleObservableLogger.debug('>>> Entering onClose()');
 		this._editor.focus();
+		consoleObservableLogger.debug('<<< Exiting onClose()');
 	}
 	options: IAccessibleViewOptions = { type: AccessibleViewType.Help, readMoreUrl: 'https://go.microsoft.com/fwlink/?linkid=851010' };
 	verbositySettingKey = AccessibilityVerbositySettingId.Editor;
@@ -58,17 +68,21 @@ class EditorAccessibilityHelpProvider extends Disposable implements IAccessibleV
 		@IConfigurationService private readonly _configurationService: IConfigurationService,
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(_editor=${_editor},_keybindingService=${_keybindingService},_contextKeyService=${_contextKeyService},accessibilityService=${accessibilityService},_configurationService=${_configurationService})`);
 	}
 
 	provideContent(): string {
 		const options = this._editor.getOptions();
+		consoleObservableLogger.debug(`provideContent(): options → ${options}`);
 		const content = [];
 
 		if (options.get(EditorOption.inDiffEditor)) {
+			consoleObservableLogger.debug('>>> Entering provideContent()');
 			if (options.get(EditorOption.readOnly)) {
 				content.push(AccessibilityHelpNLS.readonlyDiffEditor);
 			} else {
 				content.push(AccessibilityHelpNLS.editableDiffEditor);
+			consoleObservableLogger.debug('<<< Exiting provideContent()');
 			}
 		} else {
 			if (options.get(EditorOption.readOnly)) {
@@ -85,6 +99,7 @@ class EditorAccessibilityHelpProvider extends Disposable implements IAccessibleV
 		content.push(AccessibilityHelpNLS.toolbar);
 
 		const chatEditInfo = getChatEditInfo(this._keybindingService, this._contextKeyService, this._editor);
+		consoleObservableLogger.debug(`provideContent(): chatEditInfo → ${chatEditInfo}`);
 		if (chatEditInfo) {
 			content.push(chatEditInfo);
 		}
@@ -96,11 +111,13 @@ class EditorAccessibilityHelpProvider extends Disposable implements IAccessibleV
 
 
 		const chatCommandInfo = getChatCommandInfo(this._keybindingService, this._contextKeyService);
+		consoleObservableLogger.debug(`provideContent(): chatCommandInfo → ${chatCommandInfo}`);
 		if (chatCommandInfo) {
 			content.push(chatCommandInfo);
 		}
 
 		const commentCommandInfo = getCommentCommandInfo(this._keybindingService, this._contextKeyService, this._editor);
+		consoleObservableLogger.debug(`provideContent(): commentCommandInfo → ${commentCommandInfo}`);
 		if (commentCommandInfo) {
 			content.push(commentCommandInfo);
 		}
@@ -111,6 +128,7 @@ class EditorAccessibilityHelpProvider extends Disposable implements IAccessibleV
 
 		if (!options.get(EditorOption.readOnly)) {
 			const dictationInfo = getDictationInfo(this._contextKeyService);
+			consoleObservableLogger.debug(`provideContent(): dictationInfo → ${dictationInfo}`);
 			if (dictationInfo) {
 				content.push(dictationInfo);
 			}
@@ -139,7 +157,10 @@ class EditorAccessibilityHelpProvider extends Disposable implements IAccessibleV
 
 export function getCommentCommandInfo(keybindingService: IKeybindingService, contextKeyService: IContextKeyService, editor: ICodeEditor): string | undefined {
 	const editorContext = contextKeyService.getContext(editor.getDomNode()!);
+	consoleObservableLogger.debug(`getCommentCommandInfo(keybindingService=${keybindingService},contextKeyService=${contextKeyService},editor=${editor}): editorContext → ${editorContext}`);
 	if (editorContext.getValue<boolean>(CommentContextKeys.activeEditorHasCommentingRange.key)) {
+		consoleObservableLogger.debug(`>>> Entering getCommentCommandInfo(keybindingService=${keybindingService},contextKeyService=${contextKeyService},editor=${editor})`);
+	consoleObservableLogger.debug(`<<< Exiting getCommentCommandInfo(keybindingService=${keybindingService},contextKeyService=${contextKeyService},editor=${editor})`);
 		return [CommentAccessibilityHelpNLS.intro, CommentAccessibilityHelpNLS.addComment, CommentAccessibilityHelpNLS.nextCommentThread, CommentAccessibilityHelpNLS.previousCommentThread, CommentAccessibilityHelpNLS.nextRange, CommentAccessibilityHelpNLS.previousRange].join('\n');
 	}
 	return;
@@ -147,6 +168,8 @@ export function getCommentCommandInfo(keybindingService: IKeybindingService, con
 
 export function getChatCommandInfo(keybindingService: IKeybindingService, contextKeyService: IContextKeyService): string | undefined {
 	if (ChatContextKeys.enabled.getValue(contextKeyService)) {
+		consoleObservableLogger.debug(`>>> Entering getChatCommandInfo(keybindingService=${keybindingService},contextKeyService=${contextKeyService})`);
+	consoleObservableLogger.debug(`<<< Exiting getChatCommandInfo(keybindingService=${keybindingService},contextKeyService=${contextKeyService})`);
 		return [AccessibilityHelpNLS.quickChat, AccessibilityHelpNLS.startInlineChat].join('\n');
 	}
 	return;
@@ -154,7 +177,10 @@ export function getChatCommandInfo(keybindingService: IKeybindingService, contex
 
 export function getChatEditInfo(keybindingService: IKeybindingService, contextKeyService: IContextKeyService, editor: ICodeEditor): string | undefined {
 	const editorContext = contextKeyService.getContext(editor.getDomNode()!);
+	consoleObservableLogger.debug(`getChatEditInfo(keybindingService=${keybindingService},contextKeyService=${contextKeyService},editor=${editor}): editorContext → ${editorContext}`);
 	if (editorContext.getValue<boolean>(ctxHasEditorModification.key)) {
+		consoleObservableLogger.debug(`>>> Entering getChatEditInfo(keybindingService=${keybindingService},contextKeyService=${contextKeyService},editor=${editor})`);
+		consoleObservableLogger.debug(`<<< Exiting getChatEditInfo(keybindingService=${keybindingService},contextKeyService=${contextKeyService},editor=${editor})`);
 		return AccessibilityHelpNLS.chatEditorModification + '\n' + AccessibilityHelpNLS.chatEditActions;
 	} else if (editorContext.getValue<boolean>(ctxHasRequestInProgress.key)) {
 		return AccessibilityHelpNLS.chatEditorRequestInProgress;
@@ -165,6 +191,8 @@ export function getChatEditInfo(keybindingService: IKeybindingService, contextKe
 export function getDictationInfo(contextKeyService: IContextKeyService): string | undefined {
 	if (HasSpeechProvider.getValue(contextKeyService) ||
 		(ChatContextKeys.enabled.getValue(contextKeyService) && ChatContextKeys.speechToTextConfigured.getValue(contextKeyService))) {
+		consoleObservableLogger.debug(`>>> Entering getDictationInfo(contextKeyService=${contextKeyService})`);
+	consoleObservableLogger.debug(`<<< Exiting getDictationInfo(contextKeyService=${contextKeyService})`);
 		return AccessibilityHelpNLS.editorDictation;
 	}
 	return;

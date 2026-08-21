@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -12,6 +13,8 @@ export namespace WebFileSystemAccess {
 
 	export function supported(obj: typeof globalThis): boolean {
 		if (typeof (obj as typeof globalThis & { showDirectoryPicker?: unknown })?.showDirectoryPicker === 'function') {
+			consoleObservableLogger.debug(`>>> Entering supported(obj=${obj})`);
+			consoleObservableLogger.debug(`<<< Exiting supported(obj=${obj})`);
 			return true;
 		}
 
@@ -21,6 +24,8 @@ export namespace WebFileSystemAccess {
 	export function isFileSystemHandle(handle: unknown): handle is FileSystemHandle {
 		const candidate = handle as FileSystemHandle | undefined;
 		if (!candidate) {
+			consoleObservableLogger.debug(`>>> Entering isFileSystemHandle(handle=${handle})`);
+		consoleObservableLogger.debug(`<<< Exiting isFileSystemHandle(handle=${handle})`);
 			return false;
 		}
 
@@ -28,10 +33,14 @@ export namespace WebFileSystemAccess {
 	}
 
 	export function isFileSystemFileHandle(handle: FileSystemHandle): handle is FileSystemFileHandle {
+		consoleObservableLogger.debug(`>>> Entering isFileSystemFileHandle(handle=${handle})`);
+		consoleObservableLogger.debug(`<<< Exiting isFileSystemFileHandle(handle=${handle})`);
 		return handle.kind === 'file';
 	}
 
 	export function isFileSystemDirectoryHandle(handle: FileSystemHandle): handle is FileSystemDirectoryHandle {
+		consoleObservableLogger.debug(`>>> Entering isFileSystemDirectoryHandle(handle=${handle})`);
+		consoleObservableLogger.debug(`<<< Exiting isFileSystemDirectoryHandle(handle=${handle})`);
 		return handle.kind === 'directory';
 	}
 }

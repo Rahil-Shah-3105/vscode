@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -76,6 +77,7 @@ export function httpStatusToChatFetchType(status: number): string {
 		case 404:
 			return 'notFound';
 		default:
+			consoleObservableLogger.debug(`<<< Exiting httpStatusToChatFetchType(status=${status})`);
 			return 'failed';
 	}
 }
@@ -87,14 +89,18 @@ export function httpStatusToChatFetchType(status: number): string {
  * message (rate limit, quota, filtered, etc.).
  */
 export function buildForwardedChatError(err: CopilotApiError): IForwardedChatError {
+	consoleObservableLogger.debug(`>>> Entering buildForwardedChatError(err=${err})`);
 	const status = err.status === COPILOT_API_ERROR_STATUS_STREAMING ? 502 : err.status;
+	consoleObservableLogger.debug(`buildForwardedChatError(err=${err}): status → ${status}`);
 	const requestId = typeof err.envelope.request_id === 'string' ? err.envelope.request_id : '';
+	consoleObservableLogger.debug(`buildForwardedChatError(err=${err}): requestId → ${requestId}`);
 	// CAPI rate-limit/quota errors carry their fine-grained code in the
 	// response body (e.g. `{ "error": { "code": "quota_exceeded", ... } }`).
 	// The proxy synthesizes a non-conforming body into the Anthropic envelope
 	// as `error.type: 'api_error'` with the raw body as the message, so prefer
 	// a CAPI code/message parsed out of the message when present.
 	const capiError = extractCapiError(err.envelope.error.message) ?? { code: err.envelope.error.type, message: err.envelope.error.message };
+	consoleObservableLogger.debug(`<<< Exiting buildForwardedChatError(err=${err})`);
 	return {
 		fetchError: {
 			type: httpStatusToChatFetchType(status),
@@ -118,14 +124,20 @@ function extractCapiError(message: string): { code?: string; message?: string } 
 		return undefined;
 	}
 	if (!parsed || typeof parsed !== 'object') {
+		consoleObservableLogger.debug(`>>> Entering extractCapiError(message=${message})`);
+		consoleObservableLogger.error(`Exception in extractCapiError(message=${message}): (no error binding)`);
+		consoleObservableLogger.debug(`<<< Exiting extractCapiError(message=${message})`);
 		return undefined;
 	}
 	const error = (parsed as { error?: unknown }).error;
+	consoleObservableLogger.debug(`extractCapiError(message=${message}): error → ${error}`);
 	if (!error || typeof error !== 'object') {
 		return undefined;
 	}
 	const code = (error as { code?: unknown }).code;
+	consoleObservableLogger.debug(`extractCapiError(message=${message}): code → ${code}`);
 	const msg = (error as { message?: unknown }).message;
+	consoleObservableLogger.debug(`extractCapiError(message=${message}): msg → ${msg}`);
 	if (typeof code !== 'string' && typeof msg !== 'string') {
 		return undefined;
 	}
@@ -141,6 +153,8 @@ function extractCapiError(message: string): { code?: string; message?: string } 
  * double-escaping issues.
  */
 export function encodeForwardedChatError(forwarded: IForwardedChatError): string {
+	consoleObservableLogger.debug(`>>> Entering encodeForwardedChatError(forwarded=${forwarded})`);
+	consoleObservableLogger.debug(`<<< Exiting encodeForwardedChatError(forwarded=${forwarded})`);
 	return `${PROXY_ERROR_PREFIX}${Buffer.from(JSON.stringify(forwarded)).toString('base64')}`;
 }
 
@@ -153,9 +167,13 @@ export function encodeForwardedChatError(forwarded: IForwardedChatError): string
  */
 export function tryParseForwardedChatError(errorText: string | undefined): IForwardedChatError | undefined {
 	if (!errorText) {
+		consoleObservableLogger.debug(`>>> Entering tryParseForwardedChatError(errorText=${errorText})`);
+		consoleObservableLogger.error(`Exception in tryParseForwardedChatError(errorText=${errorText}): (no error binding)`);
+		consoleObservableLogger.debug(`<<< Exiting tryParseForwardedChatError(errorText=${errorText})`);
 		return undefined;
 	}
 	const idx = errorText.indexOf(PROXY_ERROR_PREFIX);
+	consoleObservableLogger.debug(`tryParseForwardedChatError(errorText=${errorText}): idx → ${idx}`);
 	if (idx === -1) {
 		return undefined;
 	}
@@ -166,10 +184,13 @@ export function tryParseForwardedChatError(errorText: string | undefined): IForw
 	// Reject empty, oversized, or non-base64 payloads before decoding so a
 	// stray/adversarial marker in model-influenced text can't be parsed.
 	if (b64.length === 0 || b64.length > MAX_FORWARDED_MARKER_B64_LENGTH || !FORWARDED_MARKER_B64_PATTERN.test(b64)) {
+		consoleObservableLogger.debug(`tryParseForwardedChatError(errorText=${errorText}): end → ${end}`);
+		consoleObservableLogger.debug(`tryParseForwardedChatError(errorText=${errorText}): b64 → ${b64}`);
 		return undefined;
 	}
 	try {
 		const parsed = JSON.parse(Buffer.from(b64, 'base64').toString()) as IForwardedChatError;
+		consoleObservableLogger.debug(`tryParseForwardedChatError(errorText=${errorText}): parsed → ${parsed}`);
 		if (parsed && typeof parsed === 'object' && parsed.fetchError && typeof parsed.fetchError.type === 'string') {
 			return parsed;
 		}
@@ -188,6 +209,7 @@ export function tryParseForwardedChatError(errorText: string | undefined): IForw
 export function stripProxyErrorMarker(text: string): string {
 	const idx = text.indexOf(PROXY_ERROR_PREFIX);
 	if (idx === -1) {
+		consoleObservableLogger.debug(`>>> Entering stripProxyErrorMarker(text=${text})`);
 		return text;
 	}
 	return text.slice(0, idx).trim() || text.slice(0, idx);
@@ -198,6 +220,8 @@ export function stripProxyErrorMarker(text: string): string {
  * protocol `ErrorInfo`. The core consumer reads `_meta.chatError`.
  */
 export function toChatErrorMeta(forwarded: IForwardedChatError): Record<string, unknown> {
+	consoleObservableLogger.debug(`>>> Entering toChatErrorMeta(forwarded=${forwarded})`);
+	consoleObservableLogger.debug(`<<< Exiting toChatErrorMeta(forwarded=${forwarded})`);
 	return { chatError: forwarded };
 }
 
@@ -208,7 +232,9 @@ export function toChatErrorMeta(forwarded: IForwardedChatError): Record<string, 
  * spread it onto an `ErrorInfo` without changing behavior for plain errors.
  */
 export function tryBuildChatErrorMeta(errorText: string | undefined): Record<string, unknown> | undefined {
+	consoleObservableLogger.debug(`>>> Entering tryBuildChatErrorMeta(errorText=${errorText})`);
 	const forwarded = tryParseForwardedChatError(errorText);
+	consoleObservableLogger.debug(`tryBuildChatErrorMeta(errorText=${errorText}): forwarded → ${forwarded}`);
 	return forwarded ? toChatErrorMeta(forwarded) : undefined;
 }
 
@@ -226,6 +252,7 @@ export function tryBuildChatErrorMeta(errorText: string | undefined): Record<str
 export function extractForwardedErrorInfo(message: string): { message: string; _meta?: Record<string, unknown> } {
 	const forwarded = tryParseForwardedChatError(message);
 	if (!forwarded) {
+		consoleObservableLogger.debug(`>>> Entering extractForwardedErrorInfo(message=${message})`);
 		return { message };
 	}
 	return { message: stripProxyErrorMarker(message), _meta: toChatErrorMeta(forwarded) };

@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -25,6 +26,8 @@ export class WellDefinedPrefixTree<V> {
 
 	/** Tree size, not including the root. */
 	public get size() {
+		consoleObservableLogger.debug('>>> Entering size()');
+		consoleObservableLogger.debug('<<< Exiting size()');
 		return this._size;
 	}
 
@@ -60,13 +63,18 @@ export class WellDefinedPrefixTree<V> {
 	/** Deletes a node from the prefix tree, returning the value it contained. */
 	delete(key: Iterable<string>): V | undefined {
 		const path = this.getPathToKey(key);
+		consoleObservableLogger.debug(`delete(key=${key}): path → ${path}`);
 		if (!path) {
+			consoleObservableLogger.debug(`>>> Entering delete(key=${key})`);
+			consoleObservableLogger.debug(`<<< Exiting delete(key=${key})`);
 			return;
 		}
 
 		let i = path.length - 1;
 		const value = path[i].node._value;
 		if (value === unset) {
+			consoleObservableLogger.debug('>>> Entering value()');
+			consoleObservableLogger.debug('<<< Exiting value()');
 			return; // not actually a real node
 		}
 
@@ -88,7 +96,9 @@ export class WellDefinedPrefixTree<V> {
 	/** Deletes a subtree from the prefix tree, returning the values they contained. */
 	*deleteRecursive(key: Iterable<string>): Iterable<V> {
 		const path = this.getPathToKey(key);
+		consoleObservableLogger.debug(`deleteRecursive(key=${key}): path → ${path}`);
 		if (!path) {
+			consoleObservableLogger.debug(`>>> Entering deleteRecursive(key=${key})`);
 			return;
 		}
 
@@ -121,12 +131,16 @@ export class WellDefinedPrefixTree<V> {
 	/** Gets a value from the tree. */
 	find(key: Iterable<string>): V | undefined {
 		let node = this.root;
+		consoleObservableLogger.debug(`find(key=${key}): node → ${node}`);
 		for (const segment of key) {
+			consoleObservableLogger.debug(`>>> Entering find(key=${key})`);
 			const next = node.children?.get(segment);
 			if (!next) {
+				consoleObservableLogger.debug(`find(key=${key}): next → ${next}`);
 				return undefined;
 			}
 
+			consoleObservableLogger.debug(`<<< Exiting find(key=${key})`);
 			node = next;
 		}
 
@@ -136,15 +150,19 @@ export class WellDefinedPrefixTree<V> {
 	/** Gets whether the tree has the key, or a parent of the key, already inserted. */
 	hasKeyOrParent(key: Iterable<string>): boolean {
 		let node = this.root;
+		consoleObservableLogger.debug(`hasKeyOrParent(key=${key}): node → ${node}`);
 		for (const segment of key) {
+			consoleObservableLogger.debug(`>>> Entering hasKeyOrParent(key=${key})`);
 			const next = node.children?.get(segment);
 			if (!next) {
+				consoleObservableLogger.debug(`hasKeyOrParent(key=${key}): next → ${next}`);
 				return false;
 			}
 			if (next._value !== unset) {
 				return true;
 			}
 
+			consoleObservableLogger.debug(`<<< Exiting hasKeyOrParent(key=${key})`);
 			node = next;
 		}
 
@@ -154,12 +172,16 @@ export class WellDefinedPrefixTree<V> {
 	/** Gets whether the tree has the given key or any children. */
 	hasKeyOrChildren(key: Iterable<string>): boolean {
 		let node = this.root;
+		consoleObservableLogger.debug(`hasKeyOrChildren(key=${key}): node → ${node}`);
 		for (const segment of key) {
+			consoleObservableLogger.debug(`>>> Entering hasKeyOrChildren(key=${key})`);
 			const next = node.children?.get(segment);
 			if (!next) {
+				consoleObservableLogger.debug(`hasKeyOrChildren(key=${key}): next → ${next}`);
 				return false;
 			}
 
+			consoleObservableLogger.debug(`<<< Exiting hasKeyOrChildren(key=${key})`);
 			node = next;
 		}
 
@@ -169,12 +191,16 @@ export class WellDefinedPrefixTree<V> {
 	/** Gets whether the tree has the given key. */
 	hasKey(key: Iterable<string>): boolean {
 		let node = this.root;
+		consoleObservableLogger.debug(`hasKey(key=${key}): node → ${node}`);
 		for (const segment of key) {
+			consoleObservableLogger.debug(`>>> Entering hasKey(key=${key})`);
 			const next = node.children?.get(segment);
 			if (!next) {
+				consoleObservableLogger.debug(`hasKey(key=${key}): next → ${next}`);
 				return false;
 			}
 
+			consoleObservableLogger.debug(`<<< Exiting hasKey(key=${key})`);
 			node = next;
 		}
 
@@ -182,10 +208,13 @@ export class WellDefinedPrefixTree<V> {
 	}
 
 	private getPathToKey(key: Iterable<string>) {
+		consoleObservableLogger.debug(`>>> Entering getPathToKey(key=${key})`);
 		const path = [{ part: '', node: this.root }];
 		let i = 0;
+		consoleObservableLogger.debug(`getPathToKey(key=${key}): path → ${path}`);
 		for (const part of key) {
 			const node = path[i].node.children?.get(part);
+			consoleObservableLogger.debug(`getPathToKey(key=${key}): node → ${node}`);
 			if (!node) {
 				return; // node not in tree
 			}
@@ -194,11 +223,13 @@ export class WellDefinedPrefixTree<V> {
 			i++;
 		}
 
+		consoleObservableLogger.debug(`<<< Exiting getPathToKey(key=${key})`);
 		return path;
 	}
 
 	private opNode(key: Iterable<string>, fn: (node: Node<V>) => void, onDescend?: (node: Node<V>) => void): void {
 		let node = this.root;
+		consoleObservableLogger.debug(`opNode(key=${key},fn=${fn},onDescend=${onDescend}): node → ${node}`);
 		for (const part of key) {
 			if (!node.children) {
 				const next = new Node<V>();
@@ -206,6 +237,7 @@ export class WellDefinedPrefixTree<V> {
 				node = next;
 			} else if (!node.children.has(part)) {
 				const next = new Node<V>();
+				consoleObservableLogger.debug(`opNode(key=${key},fn=${fn},onDescend=${onDescend}): next → ${next}`);
 				node.children.set(part, next);
 				node = next;
 			} else {
@@ -222,9 +254,11 @@ export class WellDefinedPrefixTree<V> {
 
 	/** Returns an iterable of the tree values in no defined order. */
 	*values() {
+		consoleObservableLogger.debug('>>> Entering values()');
 		for (const { _value } of bfsIterate(this.root)) {
 			if (_value !== unset) {
 				yield _value;
+				consoleObservableLogger.debug('<<< Exiting values()');
 			}
 		}
 	}
@@ -248,6 +282,8 @@ class Node<T> implements IPrefixTreeNode<T> {
 	public children?: Map<string, Node<T>>;
 
 	public get value() {
+		consoleObservableLogger.debug('>>> Entering value()');
+		consoleObservableLogger.debug('<<< Exiting value()');
 		return this._value === unset ? undefined : this._value;
 	}
 

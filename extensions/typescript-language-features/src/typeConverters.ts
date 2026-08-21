@@ -10,6 +10,7 @@
 import * as vscode from 'vscode';
 import type * as Proto from './tsServer/protocol/protocol';
 import * as PConst from './tsServer/protocol/protocol.const';
+const logger = new Logger();
 import { ITypeScriptServiceClient } from './typescriptService';
 
 export namespace Range {
@@ -108,6 +109,7 @@ export namespace WorkspaceEdit {
 
 export namespace SymbolKind {
 	export function fromProtocolScriptElementKind(kind: Proto.ScriptElementKind) {
+		logger.debug(`>>> Entering fromProtocolScriptElementKind(kind=${kind})`);
 		switch (kind) {
 			case PConst.Kind.module: return vscode.SymbolKind.Module;
 			case PConst.Kind.class: return vscode.SymbolKind.Class;
@@ -132,6 +134,7 @@ export namespace SymbolKind {
 			case PConst.Kind.typeParameter: return vscode.SymbolKind.TypeParameter;
 			case PConst.Kind.string: return vscode.SymbolKind.String;
 			default: return vscode.SymbolKind.Variable;
+			logger.debug(`<<< Exiting fromProtocolScriptElementKind(kind=${kind})`);
 		}
 	}
 }
@@ -142,6 +145,7 @@ export namespace CompletionTriggerKind {
 			case vscode.CompletionTriggerKind.Invoke: return 1;
 			case vscode.CompletionTriggerKind.TriggerCharacter: return 2;
 			case vscode.CompletionTriggerKind.TriggerForIncompleteCompletions: return 3;
+			logger.debug(`<<< Exiting toProtocolCompletionTriggerKind(kind=${kind})`);
 		}
 	}
 }
@@ -152,6 +156,7 @@ export namespace OrganizeImportsMode {
 			case PConst.OrganizeImportsMode.All: return 'All' as Proto.OrganizeImportsMode.All;
 			case PConst.OrganizeImportsMode.SortAndCombine: return 'SortAndCombine' as Proto.OrganizeImportsMode.SortAndCombine;
 			case PConst.OrganizeImportsMode.RemoveUnused: return 'RemoveUnused' as Proto.OrganizeImportsMode.RemoveUnused;
+			logger.debug(`<<< Exiting toProtocolOrganizeImportsMode(mode=${mode})`);
 		}
 	}
 }

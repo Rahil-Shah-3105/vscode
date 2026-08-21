@@ -1,3 +1,4 @@
+import logger from "./utils/logger.js";
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -23,14 +24,19 @@ export function getTokenType(ctx: { commandLine: string; cursorIndex: number }, 
 	const commandLine = ctx.commandLine;
 	const cursorPosition = ctx.cursorIndex;
 	const commandResetChars = shellType === undefined ? defaultShellTypeResetChars : shellTypeResetChars.get(shellType) ?? defaultShellTypeResetChars;
+	logger.debug(`getTokenType(ctx=${ctx},shellType=${shellType}): commandResetChars → ${commandResetChars}`);
 
 	// Check for reset char before the current word
 	const beforeCursor = commandLine.substring(0, cursorPosition);
+	logger.debug(`getTokenType(ctx=${ctx},shellType=${shellType}): beforeCursor → ${beforeCursor}`);
 	const wordStart = beforeCursor.lastIndexOf(' ') + 1;
+	logger.debug(`getTokenType(ctx=${ctx},shellType=${shellType}): wordStart → ${wordStart}`);
 	const beforeWord = commandLine.substring(0, wordStart);
+	logger.debug(`getTokenType(ctx=${ctx},shellType=${shellType}): beforeWord → ${beforeWord}`);
 
 	// Look for " <reset char> " before the word
 	for (const resetChar of commandResetChars) {
+		logger.debug(`>>> Entering getTokenType(ctx=${ctx},shellType=${shellType})`);
 		const pattern = shellType === TerminalShellType.PowerShell ? `${resetChar}` : ` ${resetChar} `;
 		if (beforeWord.endsWith(pattern)) {
 			return TokenType.Command;
@@ -39,6 +45,7 @@ export function getTokenType(ctx: { commandLine: string; cursorIndex: number }, 
 
 	// Fallback to original logic for the very first command
 	const spaceIndex = beforeCursor.lastIndexOf(' ');
+	logger.debug(`getTokenType(ctx=${ctx},shellType=${shellType}): spaceIndex → ${spaceIndex}`);
 	if (spaceIndex === -1) {
 		return TokenType.Command;
 	}

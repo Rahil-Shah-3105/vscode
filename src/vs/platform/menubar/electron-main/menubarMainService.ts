@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -33,15 +34,19 @@ export class MenubarMainService extends Disposable implements IMenubarMainServic
 	}
 
 	private async installMenuBarAfterWindowOpen(): Promise<Menubar> {
+		consoleObservableLogger.debug('>>> Entering installMenuBarAfterWindowOpen()');
 		await this.lifecycleMainService.when(LifecycleMainPhase.AfterWindowOpen);
 
+		consoleObservableLogger.debug('<<< Exiting installMenuBarAfterWindowOpen()');
 		return this._register(this.instantiationService.createInstance(Menubar));
 	}
 
 	async updateMenubar(windowId: number, menus: IMenubarData): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering updateMenubar(windowId=${windowId},menus=${menus})`);
 		this.logService.trace('menubarService#updateMenubar', windowId);
 
 		const menubar = await this.menubar;
 		menubar.updateMenu(menus, windowId);
+		consoleObservableLogger.debug(`<<< Exiting updateMenubar(windowId=${windowId},menus=${menus})`);
 	}
 }

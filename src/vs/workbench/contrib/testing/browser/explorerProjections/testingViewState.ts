@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -15,10 +16,14 @@ export interface ISerializedTestTreeCollapseState {
  */
 export function isCollapsedInSerializedTestTree(serialized: ISerializedTestTreeCollapseState, id: TestId | string): boolean | undefined {
 	if (!(id instanceof TestId)) {
+		consoleObservableLogger.debug(`>>> Entering isCollapsedInSerializedTestTree(serialized=${serialized},id=${id})`);
+		consoleObservableLogger.debug(`<<< Exiting isCollapsedInSerializedTestTree(serialized=${serialized},id=${id})`);
 		id = TestId.fromString(id);
 	}
 
+	consoleObservableLogger.debug(`isCollapsedInSerializedTestTree(serialized=${serialized},id=${id}): id → ${id}`);
 	let node = serialized;
+	consoleObservableLogger.debug(`isCollapsedInSerializedTestTree(serialized=${serialized},id=${id}): node → ${node}`);
 	for (const part of id.path) {
 		if (!node.children?.hasOwnProperty(part)) {
 			return undefined;

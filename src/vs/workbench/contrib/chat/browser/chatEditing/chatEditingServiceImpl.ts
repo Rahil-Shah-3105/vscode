@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -97,9 +98,12 @@ export class ChatEditingService extends Disposable implements IChatEditingServic
 
 		// todo@connor4312: temporary until chatReadonlyPromptReference proposal is finalized
 		const readonlyEnabledContextKey = chatEditingAgentSupportsReadonlyReferencesContextKey.bindTo(contextKeyService);
+		consoleObservableLogger.debug(`constructor(_instantiationService=${_instantiationService},multiDiffSourceResolverService=${multiDiffSourceResolverService},textModelService=${textModelService},contextKeyService=${contextKeyService},_chatService=${_chatService},_editorService=${_editorService},decorationsService=${decorationsService},_fileService=${_fileService},lifecycleService=${lifecycleService},storageService=${storageService},logService=${logService},extensionService=${extensionService},productService=${productService},notebookService=${notebookService},_configurationService=${_configurationService}): readonlyEnabledContextKey → ${readonlyEnabledContextKey}`);
 		const setReadonlyFilesEnabled = () => {
+			consoleObservableLogger.debug('>>> Entering setReadonlyFilesEnabled()');
 			const enabled = productService.quality !== 'stable' && extensionService.extensions.some(e => e.enabledApiProposals?.includes('chatReadonlyPromptReference'));
 			readonlyEnabledContextKey.set(enabled);
+			consoleObservableLogger.debug(`setReadonlyFilesEnabled(): enabled → ${enabled}`);
 		};
 		setReadonlyFilesEnabled();
 		this._register(extensionService.onDidRegisterExtensions(setReadonlyFilesEnabled));
@@ -127,6 +131,7 @@ export class ChatEditingService extends Disposable implements IChatEditingServic
 
 		this._register(this.lifecycleService.onWillShutdown(e => {
 			if (!storageTask) {
+				consoleObservableLogger.debug(`<<< Exiting constructor(_instantiationService=${_instantiationService},multiDiffSourceResolverService=${multiDiffSourceResolverService},textModelService=${textModelService},contextKeyService=${contextKeyService},_chatService=${_chatService},_editorService=${_editorService},decorationsService=${decorationsService},_fileService=${_fileService},lifecycleService=${lifecycleService},storageService=${storageService},logService=${logService},extensionService=${extensionService},productService=${productService},notebookService=${notebookService},_configurationService=${_configurationService})`);
 				return;
 			}
 			e.join(storageTask, {
@@ -137,17 +142,22 @@ export class ChatEditingService extends Disposable implements IChatEditingServic
 	}
 
 	override dispose(): void {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		dispose(this._sessionsObs.get());
 		super.dispose();
+		consoleObservableLogger.debug('<<< Exiting dispose()');
 	}
 
 	startOrContinueGlobalEditingSession(chatModel: ChatModel): IChatEditingSession {
+		consoleObservableLogger.debug(`>>> Entering startOrContinueGlobalEditingSession(chatModel=${chatModel})`);
+		consoleObservableLogger.debug(`<<< Exiting startOrContinueGlobalEditingSession(chatModel=${chatModel})`);
 		return this.getEditingSession(chatModel.sessionResource) || this.createEditingSession(chatModel, true);
 	}
 
 	private _lookupEntry(uri: URI): AbstractChatEditingModifiedFileEntry | undefined {
 
 		for (const item of Iterable.concat(this.editingSessionsObs.get())) {
+			consoleObservableLogger.debug(`>>> Entering _lookupEntry(uri=${uri})`);
 			const candidate = item.getEntry(uri);
 			if (candidate instanceof AbstractChatEditingModifiedFileEntry) {
 				// make sure to ref-count this object
@@ -158,15 +168,21 @@ export class ChatEditingService extends Disposable implements IChatEditingServic
 	}
 
 	getEditingSession(chatSessionResource: URI): IChatEditingSession | undefined {
+		consoleObservableLogger.debug(`>>> Entering getEditingSession(chatSessionResource=${chatSessionResource})`);
+		consoleObservableLogger.debug(`<<< Exiting getEditingSession(chatSessionResource=${chatSessionResource})`);
 		return this.editingSessionsObs.get()
 			.find(candidate => isEqual(candidate.chatSessionResource, chatSessionResource));
 	}
 
 	createEditingSession(chatModel: ChatModel, global: boolean = false): IChatEditingSession {
+		consoleObservableLogger.debug(`>>> Entering createEditingSession(chatModel=${chatModel},global=${global})`);
+		consoleObservableLogger.debug(`<<< Exiting createEditingSession(chatModel=${chatModel},global=${global})`);
 		return this._createEditingSession(chatModel, global, undefined);
 	}
 
 	transferEditingSession(chatModel: ChatModel, session: IChatEditingSession): IChatEditingSession {
+		consoleObservableLogger.debug(`>>> Entering transferEditingSession(chatModel=${chatModel},session=${session})`);
+		consoleObservableLogger.debug(`<<< Exiting transferEditingSession(chatModel=${chatModel},session=${session})`);
 		return this._createEditingSession(chatModel, session.isGlobalEditingSession, session);
 	}
 
@@ -175,17 +191,23 @@ export class ChatEditingService extends Disposable implements IChatEditingServic
 		assertType(this.getEditingSession(chatModel.sessionResource) === undefined, 'CANNOT have more than one editing session per chat session');
 
 		const provider = this._providers.get(getChatSessionType(chatModel.sessionResource));
+		consoleObservableLogger.debug(`_createEditingSession(chatModel=${chatModel},global=${global},initFrom=${initFrom}): provider → ${provider}`);
 		const session = provider
 			? provider.createEditingSession(chatModel.sessionResource)
 			: this._instantiationService.createInstance(ChatEditingSession, chatModel.sessionResource, global, this._lookupEntry.bind(this), initFrom);
 
 		const list = this._sessionsObs.get();
+		consoleObservableLogger.debug(`_createEditingSession(chatModel=${chatModel},global=${global},initFrom=${initFrom}): list → ${list}`);
 		const removeSession = list.unshift(session);
+		consoleObservableLogger.debug(`_createEditingSession(chatModel=${chatModel},global=${global},initFrom=${initFrom}): removeSession → ${removeSession}`);
 
 		const store = new DisposableStore();
+		consoleObservableLogger.debug(`_createEditingSession(chatModel=${chatModel},global=${global},initFrom=${initFrom}): store → ${store}`);
 		this._store.add(store);
 
 		if (!provider && session instanceof ChatEditingSession) {
+			consoleObservableLogger.debug(`>>> Entering _createEditingSession(chatModel=${chatModel},global=${global},initFrom=${initFrom})`);
+			consoleObservableLogger.debug(`<<< Exiting _createEditingSession(chatModel=${chatModel},global=${global},initFrom=${initFrom})`);
 			store.add(this.installAutoApplyObserver(session, chatModel));
 		}
 
@@ -203,18 +225,23 @@ export class ChatEditingService extends Disposable implements IChatEditingServic
 	registerEditingSessionProvider(scheme: string, provider: IChatEditingSessionProvider): IDisposable {
 		this._providers.set(scheme, provider);
 		return toDisposable(() => {
+		consoleObservableLogger.debug(`>>> Entering registerEditingSessionProvider(scheme=${scheme},provider=${provider})`);
 			if (this._providers.get(scheme) === provider) {
 				this._providers.delete(scheme);
+				consoleObservableLogger.debug(`<<< Exiting registerEditingSessionProvider(scheme=${scheme},provider=${provider})`);
 			}
 		});
 	}
 
 	private installAutoApplyObserver(session: ChatEditingSession, chatModel: ChatModel): IDisposable {
 		if (!chatModel) {
+			consoleObservableLogger.debug(`>>> Entering installAutoApplyObserver(session=${session},chatModel=${chatModel})`);
+			consoleObservableLogger.debug(`<<< Exiting installAutoApplyObserver(session=${session},chatModel=${chatModel})`);
 			throw new ErrorNoTelemetry(`Edit session was created for a non-existing chat session: ${session.chatSessionResource}`);
 		}
 
 		const observerDisposables = new DisposableStore();
+		consoleObservableLogger.debug(`installAutoApplyObserver(session=${session},chatModel=${chatModel}): observerDisposables → ${observerDisposables}`);
 
 		observerDisposables.add(chatModel.onDidChange(async e => {
 			if (e.kind !== 'addRequest') {
@@ -231,6 +258,7 @@ export class ChatEditingService extends Disposable implements IChatEditingServic
 	}
 
 	private observerEditsInResponse(requestId: string, responseModel: IChatResponseModel, session: ChatEditingSession, observerDisposables: DisposableStore) {
+		consoleObservableLogger.debug(`>>> Entering observerEditsInResponse(requestId=${requestId},responseModel=${responseModel},session=${session},observerDisposables=${observerDisposables})`);
 		// Sparse array: the indicies are indexes of `responseModel.response.value`
 		// that are edit groups, and then this tracks the edit application for
 		// each of them. Note that text edit groups can be updated
@@ -239,17 +267,24 @@ export class ChatEditingService extends Disposable implements IChatEditingServic
 		const editsSeen: ({ kind: K.Stream; seen: number; stream: IStreamingEdits } | { kind: K.Workspace })[] = [];
 
 		const initialActiveEditor = this._editorService.activeEditorPane?.input;
+		consoleObservableLogger.debug(`observerEditsInResponse(requestId=${requestId},responseModel=${responseModel},session=${session},observerDisposables=${observerDisposables}): initialActiveEditor → ${initialActiveEditor}`);
 		const editorOpenPromises = new ResourceMap<Promise<void>>();
+		consoleObservableLogger.debug(`observerEditsInResponse(requestId=${requestId},responseModel=${responseModel},session=${session},observerDisposables=${observerDisposables}): editorOpenPromises → ${editorOpenPromises}`);
 		const openChatEditedFiles = this._configurationService.getValue('accessibility.openChatEditedFiles');
+		consoleObservableLogger.debug(`observerEditsInResponse(requestId=${requestId},responseModel=${responseModel},session=${session},observerDisposables=${observerDisposables}): openChatEditedFiles → ${openChatEditedFiles}`);
 
 		const ensureEditorOpen = (partUri: URI) => {
+			consoleObservableLogger.debug(`>>> Entering ensureEditorOpen(partUri=${partUri})`);
 			const uri = CellUri.parse(partUri)?.notebook ?? partUri;
 			if (editorOpenPromises.has(uri)) {
+				consoleObservableLogger.debug(`ensureEditorOpen(partUri=${partUri}): uri → ${uri}`);
 				return;
 			}
 			editorOpenPromises.set(uri, (async () => {
 				if (this.notebookService.getNotebookTextModel(uri) || uri.scheme === Schemas.untitled || await this._fileService.exists(uri).catch(() => false)) {
+					consoleObservableLogger.error(`Exception in observerEditsInResponse(requestId=${requestId},responseModel=${responseModel},session=${session},observerDisposables=${observerDisposables}): (no error binding)`);
 					const activeUri = this._editorService.activeEditorPane?.input.resource;
+					consoleObservableLogger.error(`Exception in ensureEditorOpen(partUri=${partUri}): (no error binding)`);
 					const currentActiveEditor = this._editorService.activeEditorPane?.input;
 					const editorDidChange = initialActiveEditor && currentActiveEditor ? !initialActiveEditor.matches(currentActiveEditor) : initialActiveEditor !== currentActiveEditor;
 					const inactive = editorDidChange
@@ -259,9 +294,11 @@ export class ChatEditingService extends Disposable implements IChatEditingServic
 					this._editorService.openEditor({ resource: uri, options: { inactive, preserveFocus: true, pinned: true, isExplicit: false } });
 				}
 			})());
+			consoleObservableLogger.debug(`<<< Exiting ensureEditorOpen(partUri=${partUri})`);
 		};
 
 		const onResponseComplete = () => {
+			consoleObservableLogger.debug('>>> Entering onResponseComplete()');
 			for (const remaining of editsSeen) {
 				if (remaining?.kind === K.Stream) {
 					remaining.stream.complete();
@@ -269,10 +306,13 @@ export class ChatEditingService extends Disposable implements IChatEditingServic
 			}
 
 			editsSeen.length = 0;
+			consoleObservableLogger.debug(`observerEditsInResponse(requestId=${requestId},responseModel=${responseModel},session=${session},observerDisposables=${observerDisposables}): editsSeen.length → ${editsSeen.length}`);
 			editorOpenPromises.clear();
+			consoleObservableLogger.debug(`onResponseComplete(): editsSeen.length → ${editsSeen.length}`);
 		};
 
 		const handleResponseParts = async () => {
+			consoleObservableLogger.debug('>>> Entering handleResponseParts()');
 			if (responseModel.isCanceled) {
 				return;
 			}
@@ -310,6 +350,7 @@ export class ChatEditingService extends Disposable implements IChatEditingServic
 
 				// get new edits and start editing session
 				let entry = editsSeen[i];
+				consoleObservableLogger.debug(`handleResponseParts(): entry → ${entry}`);
 				if (!entry) {
 					entry = { kind: K.Stream, seen: 0, stream: session.startStreamingEdits(CellUri.parse(part.uri)?.notebook ?? part.uri, responseModel, undoStop) };
 					editsSeen[i] = entry;
@@ -321,9 +362,12 @@ export class ChatEditingService extends Disposable implements IChatEditingServic
 
 				const isFirst = entry.seen === 0;
 				const newEdits = part.edits.slice(entry.seen);
+				consoleObservableLogger.debug(`handleResponseParts(): newEdits → ${newEdits}`);
 				entry.seen = part.edits.length;
 
+				consoleObservableLogger.debug(`observerEditsInResponse(requestId=${requestId},responseModel=${responseModel},session=${session},observerDisposables=${observerDisposables}): entry.seen → ${entry.seen}`);
 				if (newEdits.length > 0 || isFirst) {
+					consoleObservableLogger.debug(`handleResponseParts(): entry.seen → ${entry.seen}`);
 					for (let i = 0; i < newEdits.length; i++) {
 						const edit = newEdits[i];
 						const done = part.done ? i === newEdits.length - 1 : false;
@@ -346,6 +390,7 @@ export class ChatEditingService extends Disposable implements IChatEditingServic
 					entry.stream.complete();
 				}
 			}
+			consoleObservableLogger.debug('<<< Exiting handleResponseParts()');
 		};
 
 		if (responseModel.isComplete) {
@@ -361,6 +406,7 @@ export class ChatEditingService extends Disposable implements IChatEditingServic
 						if (responseModel.isComplete) {
 							onResponseComplete();
 							observerDisposables.delete(disposable);
+							consoleObservableLogger.debug(`<<< Exiting observerEditsInResponse(requestId=${requestId},responseModel=${responseModel},session=${session},observerDisposables=${observerDisposables})`);
 						}
 					});
 				}
@@ -417,6 +463,7 @@ class ChatDecorationsProvider extends Disposable implements IDecorationsProvider
 		private readonly _sessions: IObservable<readonly IChatEditingSession[]>
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(_sessions=${_sessions})`);
 		this.onDidChange = Event.any(
 			observeArrayChanges(this._currentlyEditingUris, compareBy(uri => uri.toString(), compare), this._store),
 			observeArrayChanges(this._modifiedUris, compareBy(uri => uri.toString(), compare), this._store),
@@ -453,13 +500,17 @@ export class ChatEditingMultiDiffSourceResolver implements IMultiDiffSourceResol
 	) { }
 
 	canHandleUri(uri: URI): boolean {
+		consoleObservableLogger.debug(`>>> Entering canHandleUri(uri=${uri})`);
+		consoleObservableLogger.debug(`<<< Exiting canHandleUri(uri=${uri})`);
 		return uri.scheme === CHAT_EDITING_MULTI_DIFF_SOURCE_RESOLVER_SCHEME;
 	}
 
 	async resolveDiffSource(uri: URI): Promise<IResolvedMultiDiffSource> {
 
 		const parsed = parseChatMultiDiffUri(uri);
+		consoleObservableLogger.debug(`>>> Entering resolveDiffSource(uri=${uri})`);
 		const thisSession = derived(this, r => {
+		consoleObservableLogger.debug(`<<< Exiting resolveDiffSource(uri=${uri})`);
 			return this._editingSessionsObs.read(r).find(candidate => isEqual(candidate.chatSessionResource, parsed.chatSessionResource));
 		});
 
@@ -516,5 +567,7 @@ class ChatEditingMultiDiffSource implements IResolvedMultiDiffSource {
 }
 
 function isTextEditOperationArray(value: TextEdit[] | ICellTextEditOperation[] | ICellEditOperation[]): value is TextEdit[] {
+	consoleObservableLogger.debug(`>>> Entering isTextEditOperationArray(value=${value})`);
+	consoleObservableLogger.debug(`<<< Exiting isTextEditOperationArray(value=${value})`);
 	return value.some(e => TextEdit.isTextEdit(e));
 }

@@ -6,10 +6,13 @@
 /* eslint-disable local/code-no-unexternalized-strings */
 
 import * as vscode from 'vscode';
+import logger from "../utils/logger.js";
 
 function ai(...args: any[]): undefined { return undefined; }
 
 const filterMessages = (out: string): string => {
+	logger.debug(`>>> Entering filterMessages(out=${out})`);
+	logger.debug(`<<< Exiting filterMessages(out=${out})`);
 	return out.startsWith("warning:") || out.startsWith("error:")
 		? out.split("\n").slice(1).join("\n")
 		: out;
@@ -19,8 +22,10 @@ const postProcessTrackedFiles: Fig.Generator["postProcess"] = (
 	out,
 	context
 ) => {
+	logger.debug(`>>> Entering postProcessTrackedFiles(out=${out},context=${context})`);
 	const output = filterMessages(out);
 
+	logger.debug(`postProcessTrackedFiles(out=${out},context=${context}): output → ${output}`);
 	if (output.startsWith("fatal:")) {
 		return [];
 	}
@@ -28,17 +33,20 @@ const postProcessTrackedFiles: Fig.Generator["postProcess"] = (
 	const files = output.split("\n").map((file) => {
 		const arr = file.trim().split(" ");
 
+	logger.debug(`postProcessTrackedFiles(out=${out},context=${context}): files → ${files}`);
 		return { working: arr[0], file: arr.slice(1).join(" ").trim() };
 	});
 
 	return [
 		...files.map((item) => {
+			logger.debug(`<<< Exiting postProcessTrackedFiles(out=${out},context=${context})`);
 			const file = item.file.replace(/^"|"$/g, "");
 			let ext = "";
 
 			try {
 				ext = file.split(".").slice(-1)[0];
 			} catch (e) { }
+			logger.error(`Exception in postProcessTrackedFiles(out=${out},context=${context}): ${(e as Error).message}`, e);
 
 			if (file.endsWith("/")) {
 				ext = "folder";
@@ -164,18 +172,22 @@ export const gitGenerators = {
 	commits: {
 		script: ["git", "--no-optional-locks", "log", "--oneline", "-n", "1000"],
 		postProcess: function (out) {
+			logger.debug(`>>> Entering postProcess(out=${out})`);
 			const output = filterMessages(out);
 
+			logger.debug(`postProcess(out=${out}): output → ${output}`);
 			if (output.startsWith("fatal:")) {
 				return [];
 			}
 
 			const lines = output.split("\n");
+			logger.debug(`postProcess(out=${out}): lines → ${lines}`);
 			const firstLine = lines.length > 0 ? lines[0] : undefined;
 			const hashLength =
 				firstLine && firstLine.length > 0 ? firstLine.indexOf(" ") : 7;
 			const descriptionStart = hashLength + 1;
 
+			logger.debug(`<<< Exiting postProcess(out=${out})`);
 			return lines.map((line) => {
 				return {
 					name: line.substring(0, hashLength),

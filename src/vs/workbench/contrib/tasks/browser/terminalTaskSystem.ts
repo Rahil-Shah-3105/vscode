@@ -17,6 +17,7 @@ import * as resources from '../../../../base/common/resources.js';
 import Severity from '../../../../base/common/severity.js';
 import * as Types from '../../../../base/common/types.js';
 import * as nls from '../../../../nls.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 
 import { IModelService } from '../../../../editor/common/services/model.js';
 import { IFileService } from '../../../../platform/files/common/files.js';
@@ -87,6 +88,7 @@ const TaskTerminalType = 'Task';
 class VariableResolver {
 	private static _regex = /\$\{(.*?)\}/g;
 	constructor(public workspaceFolder: IWorkspaceFolder | undefined, public taskSystemInfo: ITaskSystemInfo | undefined, public readonly values: Map<string, string>, private _service: IConfigurationResolverService | undefined) {
+	consoleObservableLogger.debug(`>>> Entering constructor(undefined=${undefined},undefined=${undefined},undefined=${undefined})`);
 	}
 	async resolve(value: string): Promise<string> {
 		const replacers: Promise<string>[] = [];

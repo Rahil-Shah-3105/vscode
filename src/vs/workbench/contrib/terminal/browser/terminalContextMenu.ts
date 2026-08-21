@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -22,11 +23,15 @@ export class InstanceContext {
 	readonly instanceId: number;
 
 	constructor(instance: ITerminalInstance) {
+		consoleObservableLogger.debug(`>>> Entering constructor(instance=${instance})`);
 		// Only store the instance to avoid contexts holding on to disposed instances.
 		this.instanceId = instance.instanceId;
+		consoleObservableLogger.debug(`constructor(instance=${instance}): this.instanceId → ${this.instanceId}`);
 	}
 
 	toJSON(): ISerializedTerminalInstanceContext {
+		consoleObservableLogger.debug('>>> Entering toJSON()');
+		consoleObservableLogger.debug('<<< Exiting toJSON()');
 		return {
 			$mid: MarshalledId.TerminalContext,
 			instanceId: this.instanceId
@@ -39,8 +44,10 @@ export class TerminalContextActionRunner extends ActionRunner {
 	// eslint-disable-next-line @typescript-eslint/naming-convention
 	protected override async runAction(action: IAction, context?: SingleOrMany<InstanceContext>): Promise<void> {
 		if (Array.isArray(context) && context.every(e => e instanceof InstanceContext)) {
+			consoleObservableLogger.debug(`>>> Entering runAction(action=${action},context=${context})`);
 			// arg1: The (first) focused instance
 			// arg2: All selected instances
+			consoleObservableLogger.debug(`<<< Exiting runAction(action=${action},context=${context})`);
 			await action.run(context?.[0], context);
 			return;
 		}
@@ -50,10 +57,14 @@ export class TerminalContextActionRunner extends ActionRunner {
 
 export function openContextMenu(targetWindow: Window, event: MouseEvent, contextInstances: SingleOrMany<ITerminalInstance> | undefined, menu: IMenu, contextMenuService: IContextMenuService, extraActions?: IAction[]): void {
 	const standardEvent = new StandardMouseEvent(targetWindow, event);
+	consoleObservableLogger.debug(`openContextMenu(targetWindow=${targetWindow},event=${event},contextInstances=${contextInstances},menu=${menu},contextMenuService=${contextMenuService},extraActions=${extraActions}): standardEvent → ${standardEvent}`);
 
 	const actions = getFlatContextMenuActions(menu.getActions({ shouldForwardArgs: true }));
+	consoleObservableLogger.debug(`openContextMenu(targetWindow=${targetWindow},event=${event},contextInstances=${contextInstances},menu=${menu},contextMenuService=${contextMenuService},extraActions=${extraActions}): actions → ${actions}`);
 
 	if (extraActions) {
+		consoleObservableLogger.debug(`>>> Entering openContextMenu(targetWindow=${targetWindow},event=${event},contextInstances=${contextInstances},menu=${menu},contextMenuService=${contextMenuService},extraActions=${extraActions})`);
+		consoleObservableLogger.debug(`<<< Exiting openContextMenu(targetWindow=${targetWindow},event=${event},contextInstances=${contextInstances},menu=${menu},contextMenuService=${contextMenuService},extraActions=${extraActions})`);
 		actions.push(...extraActions);
 	}
 

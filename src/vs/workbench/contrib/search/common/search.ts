@@ -21,6 +21,7 @@ import { compare } from '../../../../base/common/strings.js';
 import { groupBy } from '../../../../base/common/arrays.js';
 import * as nls from '../../../../nls.js';
 import type { IConfigurationNode } from '../../../../platform/configuration/common/configurationRegistry.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 
 export interface IWorkspaceSymbol {
 	name: string;
@@ -42,16 +43,20 @@ export namespace WorkspaceSymbolProviderRegistry {
 	export function register(provider: IWorkspaceSymbolProvider): IDisposable {
 		let support: IWorkspaceSymbolProvider | undefined = provider;
 		if (support) {
+			consoleObservableLogger.debug(`>>> Entering register(provider=${provider})`);
 			_supports.push(support);
 		}
 
 		return {
 			dispose() {
+				consoleObservableLogger.debug('>>> Entering dispose()');
 				if (support) {
 					const idx = _supports.indexOf(support);
+					consoleObservableLogger.debug(`dispose(): idx → ${idx}`);
 					if (idx >= 0) {
 						_supports.splice(idx, 1);
 						support = undefined;
+						consoleObservableLogger.debug('<<< Exiting dispose()');
 					}
 				}
 			}
@@ -59,6 +64,8 @@ export namespace WorkspaceSymbolProviderRegistry {
 	}
 
 	export function all(): IWorkspaceSymbolProvider[] {
+		consoleObservableLogger.debug('>>> Entering all()');
+		consoleObservableLogger.debug('<<< Exiting all()');
 		return _supports.slice(0);
 	}
 }
@@ -96,6 +103,7 @@ export async function getWorkspaceSymbols(query: string, token: CancellationToke
 	function compareItems(a: WorkspaceSymbolItem, b: WorkspaceSymbolItem): number {
 		let res = compare(a.symbol.name, b.symbol.name);
 		if (res === 0) {
+			consoleObservableLogger.debug(`>>> Entering compareItems(a=${a},b=${b})`);
 			res = a.symbol.kind - b.symbol.kind;
 		}
 		if (res === 0) {
@@ -115,6 +123,7 @@ export async function getWorkspaceSymbols(query: string, token: CancellationToke
 		if (res === 0) {
 			res = compare(a.symbol.containerName ?? '', b.symbol.containerName ?? '');
 		}
+		consoleObservableLogger.debug(`compareItems(a=${a},b=${b}): res → ${res}`);
 		return res;
 	}
 
@@ -139,14 +148,20 @@ export interface IWorkbenchSearchConfiguration extends ISearchConfiguration {
  * Helper to return all opened editors with resources not belonging to the currently opened workspace.
  */
 export function getOutOfWorkspaceEditorResources(accessor: ServicesAccessor): URI[] {
+	consoleObservableLogger.debug(`>>> Entering getOutOfWorkspaceEditorResources(accessor=${accessor})`);
 	const editorService = accessor.get(IEditorService);
+	consoleObservableLogger.debug(`getOutOfWorkspaceEditorResources(accessor=${accessor}): editorService → ${editorService}`);
 	const contextService = accessor.get(IWorkspaceContextService);
+	consoleObservableLogger.debug(`getOutOfWorkspaceEditorResources(accessor=${accessor}): contextService → ${contextService}`);
 	const fileService = accessor.get(IFileService);
+	consoleObservableLogger.debug(`getOutOfWorkspaceEditorResources(accessor=${accessor}): fileService → ${fileService}`);
 
 	const resources = editorService.editors
 		.map(editor => EditorResourceAccessor.getOriginalUri(editor, { supportSideBySide: SideBySideEditor.PRIMARY }))
 		.filter(resource => !!resource && !contextService.isInsideWorkspace(resource) && fileService.hasProvider(resource));
 
+	consoleObservableLogger.debug(`getOutOfWorkspaceEditorResources(accessor=${accessor}): resources → ${resources}`);
+	consoleObservableLogger.debug(`<<< Exiting getOutOfWorkspaceEditorResources(accessor=${accessor})`);
 	return resources as URI[];
 }
 
@@ -161,7 +176,10 @@ export interface IFilterAndRange {
 export function extractRangeFromFilter(filter: string, unless?: string[]): IFilterAndRange | undefined {
 	// Ignore when the unless character not the first character or is before the line colon pattern
 	if (!filter || unless?.some(value => {
+		consoleObservableLogger.debug(`>>> Entering extractRangeFromFilter(filter=${filter},unless=${unless})`);
 		const unlessCharPos = filter.indexOf(value);
+		consoleObservableLogger.debug(`extractRangeFromFilter(filter=${filter},unless=${unless}): unlessCharPos → ${unlessCharPos}`);
+		consoleObservableLogger.debug(`<<< Exiting extractRangeFromFilter(filter=${filter},unless=${unless})`);
 		return unlessCharPos === 0 || unlessCharPos > 0 && !LINE_COLON_PATTERN.test(filter.substring(unlessCharPos + 1));
 	})) {
 		return undefined;
@@ -171,9 +189,11 @@ export function extractRangeFromFilter(filter: string, unless?: string[]): IFilt
 
 	// Find Line/Column number from search value using RegExp
 	const patternMatch = LINE_COLON_PATTERN.exec(filter);
+	consoleObservableLogger.debug(`extractRangeFromFilter(filter=${filter},unless=${unless}): patternMatch → ${patternMatch}`);
 
 	if (patternMatch) {
 		const startLineNumber = parseInt(patternMatch[1] ?? '', 10);
+		consoleObservableLogger.debug(`extractRangeFromFilter(filter=${filter},unless=${unless}): startLineNumber → ${startLineNumber}`);
 
 		// Line Number
 		if (isNumber(startLineNumber)) {
@@ -186,6 +206,7 @@ export function extractRangeFromFilter(filter: string, unless?: string[]): IFilt
 
 			// Column Number
 			const startColumn = parseInt(patternMatch[2] ?? '', 10);
+			consoleObservableLogger.debug(`extractRangeFromFilter(filter=${filter},unless=${unless}): startColumn → ${startColumn}`);
 			if (isNumber(startColumn)) {
 				range = {
 					startLineNumber: range.startLineNumber,
@@ -197,10 +218,12 @@ export function extractRangeFromFilter(filter: string, unless?: string[]): IFilt
 
 			// End Line Number (range selection, e.g. "20-40")
 			const endLineNumber = parseInt(patternMatch[3] ?? '', 10);
+			consoleObservableLogger.debug(`extractRangeFromFilter(filter=${filter},unless=${unless}): endLineNumber → ${endLineNumber}`);
 			if (isNumber(endLineNumber)) {
 
 				// End Column Number (e.g. "20:3-40:5"), defaults to the start of the end line
 				const endColumn = parseInt(patternMatch[4] ?? '', 10);
+				consoleObservableLogger.debug(`extractRangeFromFilter(filter=${filter},unless=${unless}): endColumn → ${endColumn}`);
 				range = {
 					startLineNumber: range.startLineNumber,
 					startColumn: range.startColumn,

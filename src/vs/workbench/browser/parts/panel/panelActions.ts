@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import './media/panelpart.css';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { localize, localize2 } from '../../../../nls.js';
 import { KeyMod, KeyCode } from '../../../../base/common/keyCodes.js';
 import { MenuId, MenuRegistry, registerAction2, Action2, IAction2Options } from '../../../../platform/actions/common/actions.js';
@@ -61,11 +62,14 @@ export class TogglePanelAction extends Action2 {
 				}
 			]
 		});
+		consoleObservableLogger.debug('<<< Exiting constructor()');
 	}
 
 	override async run(accessor: ServicesAccessor): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor})`);
 		const layoutService = accessor.get(IWorkbenchLayoutService);
 		layoutService.setPartHidden(layoutService.isVisible(Parts.PANEL_PART), Parts.PANEL_PART);
+		consoleObservableLogger.debug(`<<< Exiting run(accessor=${accessor})`);
 	}
 }
 
@@ -113,6 +117,7 @@ registerAction2(class extends Action2 {
 	override async run(accessor: ServicesAccessor): Promise<void> {
 		const layoutService = accessor.get(IWorkbenchLayoutService);
 		const paneCompositeService = accessor.get(IPaneCompositePartService);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): paneCompositeService → ${paneCompositeService}`);
 
 		// Show panel
 		if (!layoutService.isVisible(Parts.PANEL_PART)) {
@@ -121,6 +126,7 @@ registerAction2(class extends Action2 {
 
 		// Focus into active panel
 		const panel = paneCompositeService.getActivePaneComposite(ViewContainerLocation.Panel);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): panel → ${panel}`);
 		panel?.focus();
 	}
 });
@@ -158,10 +164,14 @@ function createPanelActionConfig<T>(id: string, title: ICommandActionTitle, shor
 }
 
 function createPositionPanelActionConfig(id: string, title: ICommandActionTitle, shortLabel: string, position: Position): PanelActionConfig<Position> {
+	consoleObservableLogger.debug(`>>> Entering createPositionPanelActionConfig(id=${id},title=${title},shortLabel=${shortLabel},position=${position})`);
+	consoleObservableLogger.debug(`<<< Exiting createPositionPanelActionConfig(id=${id},title=${title},shortLabel=${shortLabel},position=${position})`);
 	return createPanelActionConfig<Position>(id, title, shortLabel, position, PanelPositionContext.notEqualsTo(positionToString(position)));
 }
 
 function createAlignmentPanelActionConfig(id: string, title: ICommandActionTitle, shortLabel: string, alignment: PanelAlignment): PanelActionConfig<PanelAlignment> {
+	consoleObservableLogger.debug(`>>> Entering createAlignmentPanelActionConfig(id=${id},title=${title},shortLabel=${shortLabel},alignment=${alignment})`);
+	consoleObservableLogger.debug(`<<< Exiting createAlignmentPanelActionConfig(id=${id},title=${title},shortLabel=${shortLabel},alignment=${alignment})`);
 	return createPanelActionConfig<PanelAlignment>(id, title, shortLabel, alignment, PanelAlignmentContext.notEqualsTo(alignment));
 }
 
@@ -299,6 +309,7 @@ registerAction2(class extends Action2 {
 	run(accessor: ServicesAccessor) {
 		const layoutService = accessor.get(IWorkbenchLayoutService);
 		const notificationService = accessor.get(INotificationService);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): notificationService → ${notificationService}`);
 		if (layoutService.getPanelAlignment() !== 'center' && isHorizontal(layoutService.getPanelPosition())) {
 			notificationService.warn(localize('panelMaxNotSupported', "Maximizing the panel is only supported when it is center aligned."));
 			return;
@@ -344,24 +355,34 @@ MenuRegistry.appendMenuItems([
 class MoveViewsBetweenPanelsAction extends Action2 {
 	constructor(private readonly source: ViewContainerLocation, private readonly destination: ViewContainerLocation, desc: Readonly<IAction2Options>) {
 		super(desc);
+		consoleObservableLogger.debug(`>>> Entering constructor(ViewContainerLocation=${ViewContainerLocation},ViewContainerLocation=${ViewContainerLocation},desc=${desc})`);
 	}
 
 	run(accessor: ServicesAccessor, ...args: unknown[]): void {
 		const viewDescriptorService = accessor.get(IViewDescriptorService);
+		consoleObservableLogger.debug(`run(accessor=${accessor},args=${args}): viewDescriptorService → ${viewDescriptorService}`);
 		const layoutService = accessor.get(IWorkbenchLayoutService);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): layoutService → ${layoutService}`);
+		consoleObservableLogger.debug(`run(accessor=${accessor},args=${args}): layoutService → ${layoutService}`);
 		const viewsService = accessor.get(IViewsService);
 
+		consoleObservableLogger.debug(`run(accessor=${accessor},args=${args}): viewsService → ${viewsService}`);
 		const srcContainers = viewDescriptorService.getViewContainersByLocation(this.source);
+		consoleObservableLogger.debug(`run(accessor=${accessor},args=${args}): srcContainers → ${srcContainers}`);
 		const destContainers = viewDescriptorService.getViewContainersByLocation(this.destination);
+		consoleObservableLogger.debug(`run(accessor=${accessor},args=${args}): destContainers → ${destContainers}`);
 
 		if (srcContainers.length) {
+			consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor},args=${args})`);
 			const activeViewContainer = viewsService.getVisibleViewContainer(this.source);
 
+			consoleObservableLogger.debug(`run(accessor=${accessor},args=${args}): activeViewContainer → ${activeViewContainer}`);
 			srcContainers.forEach(viewContainer => viewDescriptorService.moveViewContainerToLocation(viewContainer, this.destination, undefined, this.desc.id));
 			layoutService.setPartHidden(false, this.destination === ViewContainerLocation.Panel ? Parts.PANEL_PART : Parts.AUXILIARYBAR_PART);
 
 			if (activeViewContainer && destContainers.length === 0) {
 				viewsService.openViewContainer(activeViewContainer.id, true);
+				consoleObservableLogger.debug(`<<< Exiting run(accessor=${accessor},args=${args})`);
 			}
 		}
 	}

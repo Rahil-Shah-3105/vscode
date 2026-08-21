@@ -1,3 +1,4 @@
+import logger from "../utils/logger.js";
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -364,14 +365,17 @@ export const troubleshootingOptions = (cliName: string): Fig.Option[] => [
 ];
 
 export function createCodeGenerators(cliName: string): Fig.Generator {
+	logger.debug(`>>> Entering createCodeGenerators(cliName=${cliName})`);
 	return {
 		script: [cliName, '--list-extensions', '--show-versions', '--enable-proposed-api'],
 		postProcess: parseInstalledExtensions
 	};
+	logger.debug(`<<< Exiting createCodeGenerators(cliName=${cliName})`);
 }
 
 export function parseInstalledExtensions(out: string): Fig.Suggestion[] | undefined {
 	const extensions = out.split('\n').filter(Boolean).map((line) => {
+		logger.debug(`>>> Entering parseInstalledExtensions(out=${out})`);
 		const [id, version] = line.split('@');
 		return {
 			name: id,

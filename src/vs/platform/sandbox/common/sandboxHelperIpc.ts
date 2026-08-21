@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -23,6 +24,8 @@ export class SandboxHelperChannel implements IServerChannel {
 	constructor(private readonly service: ISandboxHelperService) { }
 
 	listen<T>(_context: unknown, _event: string): Event<T> {
+		consoleObservableLogger.debug(`>>> Entering listen(_context=${_context},_event=${_event})`);
+		consoleObservableLogger.debug(`<<< Exiting listen(_context=${_context},_event=${_event})`);
 		throw new Error('Invalid listen');
 	}
 
@@ -40,6 +43,7 @@ export class SandboxHelperChannel implements IServerChannel {
 			}
 		}
 
+		consoleObservableLogger.debug(`<<< Exiting call(_context=${_context},command=${command},_arg=${_arg},_cancellationToken=<redacted>)`);
 		throw new Error('Invalid call');
 	}
 }
@@ -50,18 +54,26 @@ export class SandboxHelperChannelClient implements ISandboxHelperService {
 	constructor(private readonly channel: IChannel) { }
 
 	checkSandboxDependencies(): Promise<ISandboxDependencyStatus | undefined> {
+		consoleObservableLogger.debug('>>> Entering checkSandboxDependencies()');
+		consoleObservableLogger.debug('<<< Exiting checkSandboxDependencies()');
 		return this.channel.call<ISandboxDependencyStatus | undefined>('checkSandboxDependencies');
 	}
 
 	getWindowsMxcFilesystemPolicy(): Promise<IWindowsMxcFilesystemPolicy | undefined> {
+		consoleObservableLogger.debug('>>> Entering getWindowsMxcFilesystemPolicy()');
+		consoleObservableLogger.debug('<<< Exiting getWindowsMxcFilesystemPolicy()');
 		return this.channel.call<IWindowsMxcFilesystemPolicy | undefined>('getWindowsMxcFilesystemPolicy');
 	}
 
 	getWindowsMxcEnvironment(): Promise<string[] | undefined> {
+		consoleObservableLogger.debug('>>> Entering getWindowsMxcEnvironment()');
+		consoleObservableLogger.debug('<<< Exiting getWindowsMxcEnvironment()');
 		return this.channel.call<string[] | undefined>('getWindowsMxcEnvironment');
 	}
 
 	buildWindowsMxcSandboxPayload(commandLine: string, policy: IWindowsMxcSandboxPolicy, workingDirectory?: string, containerName?: string, containment?: IWindowsMxcPolicyContainment): Promise<IWindowsMxcConfig | undefined> {
+		consoleObservableLogger.debug(`>>> Entering buildWindowsMxcSandboxPayload(commandLine=${commandLine},policy=${policy},workingDirectory=${workingDirectory},containerName=${containerName},containment=${containment})`);
+		consoleObservableLogger.debug(`<<< Exiting buildWindowsMxcSandboxPayload(commandLine=${commandLine},policy=${policy},workingDirectory=${workingDirectory},containerName=${containerName},containment=${containment})`);
 		return this.channel.call<IWindowsMxcConfig | undefined>('buildWindowsMxcSandboxPayload', { commandLine, policy, workingDirectory, containerName, containment } satisfies IBuildWindowsMxcSandboxPayloadArgs);
 	}
 }

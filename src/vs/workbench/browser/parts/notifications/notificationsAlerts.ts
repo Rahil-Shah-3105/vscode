@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -15,6 +16,7 @@ export class NotificationsAlerts extends Disposable {
 
 	constructor(private readonly model: INotificationsModel) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(INotificationsModel=${INotificationsModel})`);
 
 		// Alert initial notifications if any
 		for (const notification of model.notifications) {
@@ -22,14 +24,18 @@ export class NotificationsAlerts extends Disposable {
 		}
 
 		this.registerListeners();
+		consoleObservableLogger.debug(`<<< Exiting constructor(INotificationsModel=${INotificationsModel})`);
 	}
 
 	private registerListeners(): void {
+		consoleObservableLogger.debug('>>> Entering registerListeners()');
 		this._register(this.model.onDidChangeNotification(e => this.onDidChangeNotification(e)));
+		consoleObservableLogger.debug('<<< Exiting registerListeners()');
 	}
 
 	private onDidChangeNotification(e: INotificationChangeEvent): void {
 		if (e.kind === NotificationChangeType.ADD) {
+		consoleObservableLogger.debug(`>>> Entering onDidChangeNotification(e=${e})`);
 
 			// ARIA alert for screen readers
 			this.triggerAriaAlert(e.item);
@@ -40,6 +46,7 @@ export class NotificationsAlerts extends Disposable {
 					console.error(e.item.message.original);
 				} else {
 					console.error(toErrorMessage(e.item.message.linkedText.toString(), true));
+					consoleObservableLogger.debug(`<<< Exiting onDidChangeNotification(e=${e})`);
 				}
 			}
 		}
@@ -47,6 +54,8 @@ export class NotificationsAlerts extends Disposable {
 
 	private triggerAriaAlert(notification: INotificationViewItem): void {
 		if (notification.priority === NotificationPriority.SILENT) {
+			consoleObservableLogger.debug(`>>> Entering triggerAriaAlert(notification=${notification})`);
+			consoleObservableLogger.debug(`<<< Exiting triggerAriaAlert(notification=${notification})`);
 			return;
 		}
 
@@ -65,6 +74,8 @@ export class NotificationsAlerts extends Disposable {
 	private doTriggerAriaAlert(notification: INotificationViewItem): void {
 		let alertText: string;
 		if (notification.severity === Severity.Error) {
+			consoleObservableLogger.debug(`>>> Entering doTriggerAriaAlert(notification=${notification})`);
+			consoleObservableLogger.debug(`<<< Exiting doTriggerAriaAlert(notification=${notification})`);
 			alertText = localize('alertErrorMessage', "Error: {0}", notification.message.linkedText.toString());
 		} else if (notification.severity === Severity.Warning) {
 			alertText = localize('alertWarningMessage', "Warning: {0}", notification.message.linkedText.toString());

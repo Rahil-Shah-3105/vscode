@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import * as dom from '../../../../../../../base/browser/dom.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { Separator } from '../../../../../../../base/common/actions.js';
 import { getExtensionForMimeType } from '../../../../../../../base/common/mime.js';
 import { localize } from '../../../../../../../nls.js';
@@ -53,6 +54,8 @@ export class ChatToolPostExecuteConfirmationPart extends AbstractToolConfirmatio
 
 	protected createContentElement(): HTMLElement {
 		if (this.toolInvocation.kind !== 'toolInvocation') {
+			consoleObservableLogger.debug('>>> Entering createContentElement()');
+			consoleObservableLogger.debug('<<< Exiting createContentElement()');
 			throw new Error('post-approval not supported for serialized data');
 		}
 		const state = this.toolInvocation.state.get();
@@ -64,12 +67,16 @@ export class ChatToolPostExecuteConfirmationPart extends AbstractToolConfirmatio
 	}
 
 	protected getTitle(): string {
+		consoleObservableLogger.debug('>>> Entering getTitle()');
+		consoleObservableLogger.debug('<<< Exiting getTitle()');
 		return localize('approveToolResult', "Approve Tool Result");
 	}
 
 	protected override additionalPrimaryActions() {
+		consoleObservableLogger.debug('>>> Entering additionalPrimaryActions()');
 		const actions = super.additionalPrimaryActions();
 
+		consoleObservableLogger.debug(`additionalPrimaryActions(): actions → ${actions}`);
 		const state = this.toolInvocation.state.get();
 		if (state.type !== IChatToolInvocation.StateKind.WaitingForPostApproval) {
 			return actions;
@@ -82,6 +89,7 @@ export class ChatToolPostExecuteConfirmationPart extends AbstractToolConfirmatio
 			parameters: state.parameters
 		});
 
+		consoleObservableLogger.debug(`additionalPrimaryActions(): confirmActions → ${confirmActions}`);
 		for (const action of confirmActions) {
 			if (action.divider) {
 				actions.push(new Separator());
@@ -92,6 +100,7 @@ export class ChatToolPostExecuteConfirmationPart extends AbstractToolConfirmatio
 				scope: action.scope,
 				data: async () => {
 					const shouldConfirm = await action.select();
+					consoleObservableLogger.debug(`additionalPrimaryActions(): shouldConfirm → ${shouldConfirm}`);
 					if (shouldConfirm) {
 						this.confirmWith(this.toolInvocation, { type: ToolConfirmKind.UserAction });
 					}
@@ -99,14 +108,19 @@ export class ChatToolPostExecuteConfirmationPart extends AbstractToolConfirmatio
 			});
 		}
 
+		consoleObservableLogger.debug('<<< Exiting additionalPrimaryActions()');
 		return actions;
 	}
 
 	private createResultsDisplay(toolInvocation: IChatToolInvocation, contentForModel: (IToolResultPromptTsxPart | IToolResultTextPart | IToolResultDataPart)[]): HTMLElement {
 		const container = dom.$('.tool-postconfirm-display');
+		consoleObservableLogger.debug(`createResultsDisplay(toolInvocation=${toolInvocation},contentForModel=${contentForModel}): container → ${container}`);
 
 		if (!contentForModel || contentForModel.length === 0) {
+			consoleObservableLogger.debug(`>>> Entering createResultsDisplay(toolInvocation=${toolInvocation},contentForModel=${contentForModel})`);
 			container.textContent = localize('noResults', 'No results to display');
+			consoleObservableLogger.error(`Exception in createResultsDisplay(toolInvocation=${toolInvocation},contentForModel=${contentForModel}): (no error binding)`);
+			consoleObservableLogger.debug(`<<< Exiting createResultsDisplay(toolInvocation=${toolInvocation},contentForModel=${contentForModel})`);
 			return container;
 		}
 
@@ -149,18 +163,23 @@ export class ChatToolPostExecuteConfirmationPart extends AbstractToolConfirmatio
 					}
 				});
 			} else if (part.kind === 'data') {
+				consoleObservableLogger.debug(`createResultsDisplay(toolInvocation=${toolInvocation},contentForModel=${contentForModel}): stringified → ${stringified}`);
 				// Display data parts
 				const mimeType = part.value.mimeType;
 				const data = part.value.data;
+				consoleObservableLogger.debug(`createResultsDisplay(toolInvocation=${toolInvocation},contentForModel=${contentForModel}): data → ${data}`);
 
 				// Check if it's an image
 				if (mimeType?.startsWith('image/')) {
 					const permalinkBasename = getExtensionForMimeType(mimeType) ? `image${getExtensionForMimeType(mimeType)}` : 'image.bin';
+					consoleObservableLogger.debug(`createResultsDisplay(toolInvocation=${toolInvocation},contentForModel=${contentForModel}): permalinkBasename → ${permalinkBasename}`);
 					const permalinkUri = ChatResponseResource.createUri(this.context.element.sessionResource, toolInvocation.toolCallId, i, permalinkBasename);
+					consoleObservableLogger.debug(`createResultsDisplay(toolInvocation=${toolInvocation},contentForModel=${contentForModel}): permalinkUri → ${permalinkUri}`);
 					parts.push({ kind: 'data', value: data.buffer, mimeType, uri: permalinkUri, audience: part.audience });
 				} else {
 					// Try to display as UTF-8 text, otherwise base64
 					const decoder = new TextDecoder('utf-8', { fatal: true });
+					consoleObservableLogger.debug(`createResultsDisplay(toolInvocation=${toolInvocation},contentForModel=${contentForModel}): decoder → ${decoder}`);
 					try {
 						const text = decoder.decode(data.buffer);
 
@@ -208,6 +227,7 @@ export class ChatToolPostExecuteConfirmationPart extends AbstractToolConfirmatio
 				parts,
 			));
 
+			consoleObservableLogger.debug(`createResultsDisplay(toolInvocation=${toolInvocation},contentForModel=${contentForModel}): outputSubPart → ${outputSubPart}`);
 			this._codeblocks.push(...outputSubPart.codeblocks);
 			outputSubPart.domNode.classList.add('tool-postconfirm-display');
 			return outputSubPart.domNode;

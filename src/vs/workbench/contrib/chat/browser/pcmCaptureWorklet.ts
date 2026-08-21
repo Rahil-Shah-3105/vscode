@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -37,6 +38,8 @@ const FLUSH_TIMEOUT_MS = 250;
  * can drain the trailing audio before tearing the node down.
  */
 function pcmCaptureWorkletSource(chunkSize: number): string {
+	consoleObservableLogger.debug(`>>> Entering pcmCaptureWorkletSource(chunkSize=${chunkSize})`);
+	consoleObservableLogger.debug(`<<< Exiting pcmCaptureWorkletSource(chunkSize=${chunkSize})`);
 	return `
 class PcmCaptureProcessor extends AudioWorkletProcessor {
 	constructor() {
@@ -98,6 +101,8 @@ export function wirePcmCapturePort(port: IPcmCapturePort, timers: IPcmCaptureTim
 	port.onmessage = e => {
 		const data = e.data;
 		if (data && (data as { type?: string }).type === PCM_FLUSH_ACK) {
+			consoleObservableLogger.debug(`wirePcmCapturePort(port=${port},timers=${timers},onChunk=${onChunk}): data → ${data}`);
+			consoleObservableLogger.debug(`wirePcmCapturePort(port=${port},timers=${timers},onChunk=${onChunk}): port.onmessage → ${port.onmessage}`);
 			onFlushed?.();
 			return;
 		}
@@ -105,8 +110,10 @@ export function wirePcmCapturePort(port: IPcmCapturePort, timers: IPcmCaptureTim
 	};
 
 	const flush = (): Promise<void> => new Promise<void>(resolve => {
+		consoleObservableLogger.debug('>>> Entering flush()');
 		let settled = false;
 		const done = () => {
+			consoleObservableLogger.debug('>>> Entering done()');
 			if (settled) {
 				return;
 			}
@@ -114,6 +121,7 @@ export function wirePcmCapturePort(port: IPcmCapturePort, timers: IPcmCaptureTim
 			onFlushed = undefined;
 			timers.clearTimeout(timer);
 			resolve();
+			consoleObservableLogger.debug('<<< Exiting done()');
 		};
 		onFlushed = done;
 		const timer = timers.setTimeout(done, FLUSH_TIMEOUT_MS);
@@ -154,6 +162,7 @@ export interface IPcmCaptureNode {
  */
 export async function createPcmCaptureNode(window: Window & typeof globalThis, context: AudioContext, chunkSize: number, onChunk: (samples: Float32Array) => void): Promise<IPcmCaptureNode> {
 	const moduleUrl = URL.createObjectURL(new Blob([pcmCaptureWorkletSource(chunkSize)], { type: 'application/javascript' }));
+	consoleObservableLogger.debug(`createPcmCaptureNode(window=${window},context=${context},chunkSize=${chunkSize},onChunk=${onChunk}): moduleUrl → ${moduleUrl}`);
 	try {
 		await context.audioWorklet.addModule(moduleUrl);
 	} finally {
@@ -161,6 +170,7 @@ export async function createPcmCaptureNode(window: Window & typeof globalThis, c
 	}
 
 	const node = new window.AudioWorkletNode(context, PCM_CAPTURE_PROCESSOR, { numberOfInputs: 1, numberOfOutputs: 1, channelCount: 1 });
+	consoleObservableLogger.debug(`createPcmCaptureNode(window=${window},context=${context},chunkSize=${chunkSize},onChunk=${onChunk}): node → ${node}`);
 	const { flush } = wirePcmCapturePort(node.port, window, onChunk);
 	return { node, flush };
 }

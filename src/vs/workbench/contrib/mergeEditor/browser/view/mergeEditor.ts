@@ -49,6 +49,7 @@ import { IEditorGroup, IEditorGroupsService } from '../../../../services/editor/
 import { IEditorResolverService, MergeEditorInputFactoryFunction, RegisteredEditorPriority } from '../../../../services/editor/common/editorResolverService.js';
 import { IEditorService } from '../../../../services/editor/common/editorService.js';
 import './colors.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { InputCodeEditorView } from './editors/inputCodeEditorView.js';
 import { ResultCodeEditorView } from './editors/resultCodeEditorView.js';
 
@@ -143,6 +144,8 @@ export class MergeEditor extends AbstractTextEditor<IMergeEditorViewState> {
 		this._ctxUsesColumnLayout.reset();
 		this._ctxShowNonConflictingChanges.reset();
 		super.dispose();
+		consoleObservableLogger.debug('>>> Entering dispose()');
+		consoleObservableLogger.debug('<<< Exiting dispose()');
 	}
 
 	// #region layout constraints
@@ -151,6 +154,8 @@ export class MergeEditor extends AbstractTextEditor<IMergeEditorViewState> {
 	override readonly onDidChangeSizeConstraints: Event<void>;
 
 	override get minimumWidth() {
+		consoleObservableLogger.debug('>>> Entering minimumWidth()');
+		consoleObservableLogger.debug('<<< Exiting minimumWidth()');
 		return this._layoutMode.value.kind === 'mixed'
 			? this.input1View.view.minimumWidth + this.input2View.view.minimumWidth
 			: this.input1View.view.minimumWidth + this.input2View.view.minimumWidth + this.inputResultView.view.minimumWidth;
@@ -343,15 +348,19 @@ export class MergeEditor extends AbstractTextEditor<IMergeEditorViewState> {
 
 		// word wrap special case - sync transient state from result model to input[1|2] models
 		const mirrorWordWrapTransientState = (candidate: ITextModel) => {
+			consoleObservableLogger.debug(`>>> Entering mirrorWordWrapTransientState(candidate=${candidate})`);
 			const candidateState = readTransientState(candidate, this._codeEditorService);
 
+			consoleObservableLogger.debug(`mirrorWordWrapTransientState(candidate=${candidate}): candidateState → ${candidateState}`);
 			writeTransientState(model.input2.textModel, candidateState, this._codeEditorService);
 			writeTransientState(model.input1.textModel, candidateState, this._codeEditorService);
 			writeTransientState(model.resultTextModel, candidateState, this._codeEditorService);
 
 			const baseTextModel = this.baseView.get()?.editor.getModel();
+			consoleObservableLogger.debug(`mirrorWordWrapTransientState(candidate=${candidate}): baseTextModel → ${baseTextModel}`);
 			if (baseTextModel) {
 				writeTransientState(baseTextModel, candidateState, this._codeEditorService);
+				consoleObservableLogger.debug(`<<< Exiting mirrorWordWrapTransientState(candidate=${candidate})`);
 			}
 		};
 		this._sessionDisposables.add(this._codeEditorService.onDidChangeTransientModelProperty(candidate => {
@@ -368,22 +377,29 @@ export class MergeEditor extends AbstractTextEditor<IMergeEditorViewState> {
 			private readonly _disposable = new DisposableStore();
 
 			constructor() {
+				consoleObservableLogger.debug('>>> Entering constructor()');
 				for (const model of this.baseInput1Input2()) {
 					this._disposable.add(model.onDidChangeContent(() => this._checkBaseInput1Input2AllEmpty()));
+					consoleObservableLogger.debug('<<< Exiting constructor()');
 				}
 			}
 
 			dispose() {
+				consoleObservableLogger.debug('>>> Entering dispose()');
 				this._disposable.dispose();
+				consoleObservableLogger.debug('<<< Exiting dispose()');
 			}
 
 			private *baseInput1Input2() {
+				consoleObservableLogger.debug('>>> Entering baseInput1Input2()');
 				yield model.base;
 				yield model.input1.textModel;
 				yield model.input2.textModel;
+				consoleObservableLogger.debug('<<< Exiting baseInput1Input2()');
 			}
 
 			private _checkBaseInput1Input2AllEmpty() {
+				consoleObservableLogger.debug('>>> Entering _checkBaseInput1Input2AllEmpty()');
 				for (const model of this.baseInput1Input2()) {
 					if (model.getValueLength() > 0) {
 						return;
@@ -394,6 +410,7 @@ export class MergeEditor extends AbstractTextEditor<IMergeEditorViewState> {
 					[{ editor: input, replacement: { resource: input.result, options: { preserveFocus: true } }, forceReplaceDirty: true }],
 					that.group
 				);
+				consoleObservableLogger.debug('<<< Exiting _checkBaseInput1Input2AllEmpty()');
 			}
 		});
 	}
@@ -567,6 +584,7 @@ export class MergeEditor extends AbstractTextEditor<IMergeEditorViewState> {
 	public setLayout(newLayout: IMergeEditorLayout): void {
 		const value = this._layoutMode.value;
 		if (JSON.stringify(value) === JSON.stringify(newLayout)) {
+			consoleObservableLogger.debug('<<< Exiting value()');
 			return;
 		}
 		this.model?.telemetry.reportLayoutChange({
@@ -646,8 +664,11 @@ export class MergeEditor extends AbstractTextEditor<IMergeEditorViewState> {
 	}
 
 	private setGrid(descriptor: GridNodeDescriptor<any>[]) {
+		consoleObservableLogger.debug(`>>> Entering setGrid(descriptor=${descriptor})`);
 		let width = -1;
 		let height = -1;
+		consoleObservableLogger.debug(`setGrid(descriptor=${descriptor}): width → ${width}`);
+		consoleObservableLogger.debug(`setGrid(descriptor=${descriptor}): height → ${height}`);
 		if (this._grid.value) {
 			width = this._grid.value.width;
 			height = this._grid.value.height;
@@ -666,10 +687,12 @@ export class MergeEditor extends AbstractTextEditor<IMergeEditorViewState> {
 		// so that they have a defined size.
 		if (width !== -1) {
 			this._grid.value.layout(width, height);
+			consoleObservableLogger.debug(`<<< Exiting setGrid(descriptor=${descriptor})`);
 		}
 	}
 
 	private _applyViewState(state: IMergeEditorViewState | undefined) {
+		consoleObservableLogger.debug(`>>> Entering _applyViewState(state=${state})`);
 		if (!state) {
 			return;
 		}
@@ -683,6 +706,7 @@ export class MergeEditor extends AbstractTextEditor<IMergeEditorViewState> {
 		if (state.focusIndex >= 0) {
 			[this.input1View.editor, this.input2View.editor, this.inputResultView.editor][state.focusIndex].focus();
 		}
+		consoleObservableLogger.debug(`<<< Exiting _applyViewState(state=${state})`);
 	}
 
 	protected computeEditorViewState(resource: URI): IMergeEditorViewState | undefined {
@@ -726,24 +750,31 @@ class MergeEditorLayoutStore {
 	private _value: IMergeEditorLayout = { kind: 'mixed', showBase: false, showBaseAtTop: true };
 
 	constructor(@IStorageService private _storageService: IStorageService) {
+		consoleObservableLogger.debug(`>>> Entering constructor(IStorageService=${IStorageService})`);
 		const value = _storageService.get(MergeEditorLayoutStore._key, StorageScope.PROFILE, 'mixed');
 
 		if (value === 'mixed' || value === 'columns') {
 			this._value = { kind: value, showBase: false, showBaseAtTop: true };
 		} else if (value) {
 			try {
+				consoleObservableLogger.debug(`constructor(IStorageService=${IStorageService}): this._value → ${this._value}`);
 				this._value = JSON.parse(value);
 			} catch (e) {
+				consoleObservableLogger.error(`Exception in constructor(IStorageService=${IStorageService}): ${(e as Error).message}`, e);
 				onUnexpectedError(e);
+				consoleObservableLogger.debug(`<<< Exiting constructor(IStorageService=${IStorageService})`);
 			}
+			consoleObservableLogger.debug('>>> Entering value()');
 		}
 	}
 
 	get value() {
+		consoleObservableLogger.debug('>>> Entering value()');
 		return this._value;
 	}
 
 	set value(value: IMergeEditorLayout) {
+		consoleObservableLogger.debug(`>>> Entering value(value=${value})`);
 		if (this._value !== value) {
 			this._value = value;
 			this._storageService.store(MergeEditorLayoutStore._key, JSON.stringify(this._value), StorageScope.PROFILE, StorageTarget.USER);
@@ -793,6 +824,7 @@ export class MergeEditorResolverContribution extends Disposable {
 		super();
 
 		const mergeEditorInputFactory: MergeEditorInputFactoryFunction = (mergeEditor: IResourceMergeEditorInput): EditorInputWithOptions => {
+			consoleObservableLogger.debug(`>>> Entering mergeEditorInputFactory(mergeEditor=${mergeEditor})`);
 			return {
 				editor: instantiationService.createInstance(
 					MergeEditorInput,
@@ -812,6 +844,7 @@ export class MergeEditorResolverContribution extends Disposable {
 					mergeEditor.result.resource
 				)
 			};
+			consoleObservableLogger.debug(`<<< Exiting mergeEditorInputFactory(mergeEditor=${mergeEditor})`);
 		};
 
 		this._register(editorResolverService.registerEditor(

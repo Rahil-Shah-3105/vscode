@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -36,15 +37,21 @@ export class HoverAccessibleView implements IAccessibleViewImplementation {
 
 	getProvider(accessor: ServicesAccessor): AccessibleContentProvider | undefined {
 		const codeEditorService = accessor.get(ICodeEditorService);
+		consoleObservableLogger.debug(`getProvider(accessor=${accessor}): codeEditorService → ${codeEditorService}`);
 		const codeEditor = codeEditorService.getActiveCodeEditor() || codeEditorService.getFocusedCodeEditor();
+		consoleObservableLogger.debug(`getProvider(accessor=${accessor}): codeEditor → ${codeEditor}`);
 		if (!codeEditor) {
+			consoleObservableLogger.debug(`>>> Entering getProvider(accessor=${accessor})`);
+			consoleObservableLogger.debug(`<<< Exiting getProvider(accessor=${accessor})`);
 			throw new Error('No active or focused code editor');
 		}
 		const hoverController = ContentHoverController.get(codeEditor);
+		consoleObservableLogger.debug(`getProvider(accessor=${accessor}): hoverController → ${hoverController}`);
 		if (!hoverController) {
 			return;
 		}
 		const keybindingService = accessor.get(IKeybindingService);
+		consoleObservableLogger.debug(`getProvider(accessor=${accessor}): keybindingService → ${keybindingService}`);
 		return accessor.get(IInstantiationService).createInstance(HoverAccessibleViewProvider, keybindingService, codeEditor, hoverController);
 	}
 }
@@ -85,10 +92,14 @@ abstract class BaseHoverAccessibleViewProvider extends Disposable implements IAc
 
 	constructor(protected readonly _hoverController: ContentHoverController) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(ContentHoverController=${ContentHoverController})`);
+		consoleObservableLogger.debug(`<<< Exiting constructor(ContentHoverController=${ContentHoverController})`);
 	}
 
 	public onOpen(): void {
 		if (!this._hoverController) {
+			consoleObservableLogger.debug('>>> Entering onOpen()');
+			consoleObservableLogger.debug('<<< Exiting onOpen()');
 			return;
 		}
 		this._hoverController.shouldKeepOpenOnEditorMouseMoveOrLeave = true;
@@ -100,6 +111,7 @@ abstract class BaseHoverAccessibleViewProvider extends Disposable implements IAc
 
 	public onClose(): void {
 		if (!this._hoverController) {
+			consoleObservableLogger.debug('>>> Entering onClose()');
 			return;
 		}
 		if (this._focusedHoverPartIndex === -1) {
@@ -113,6 +125,7 @@ abstract class BaseHoverAccessibleViewProvider extends Disposable implements IAc
 
 	provideContentAtIndex(focusedHoverIndex: number, includeVerbosityActions: boolean): string {
 		if (focusedHoverIndex !== -1) {
+			consoleObservableLogger.debug(`>>> Entering provideContentAtIndex(focusedHoverIndex=${focusedHoverIndex},includeVerbosityActions=${includeVerbosityActions})`);
 			const accessibleContent = this._hoverController.getAccessibleWidgetContentAtIndex(focusedHoverIndex);
 			if (accessibleContent === undefined) {
 				return '';
@@ -122,9 +135,11 @@ abstract class BaseHoverAccessibleViewProvider extends Disposable implements IAc
 				contents.push(...this._descriptionsOfVerbosityActionsForIndex(focusedHoverIndex));
 			}
 			contents.push(accessibleContent);
+			consoleObservableLogger.debug(`<<< Exiting provideContentAtIndex(focusedHoverIndex=${focusedHoverIndex},includeVerbosityActions=${includeVerbosityActions})`);
 			return contents.join('\n');
 		} else {
 			const accessibleContent = this._hoverController.getAccessibleWidgetContent();
+			consoleObservableLogger.debug(`provideContentAtIndex(focusedHoverIndex=${focusedHoverIndex},includeVerbosityActions=${includeVerbosityActions}): accessibleContent → ${accessibleContent}`);
 			if (accessibleContent === undefined) {
 				return '';
 			}
@@ -137,19 +152,25 @@ abstract class BaseHoverAccessibleViewProvider extends Disposable implements IAc
 	private _descriptionsOfVerbosityActionsForIndex(index: number): string[] {
 		const content: string[] = [];
 		const descriptionForIncreaseAction = this._descriptionOfVerbosityActionForIndex(HoverVerbosityAction.Increase, index);
+		consoleObservableLogger.debug(`_descriptionsOfVerbosityActionsForIndex(index=${index}): descriptionForIncreaseAction → ${descriptionForIncreaseAction}`);
 		if (descriptionForIncreaseAction !== undefined) {
+			consoleObservableLogger.debug(`>>> Entering _descriptionsOfVerbosityActionsForIndex(index=${index})`);
 			content.push(descriptionForIncreaseAction);
 		}
 		const descriptionForDecreaseAction = this._descriptionOfVerbosityActionForIndex(HoverVerbosityAction.Decrease, index);
 		if (descriptionForDecreaseAction !== undefined) {
 			content.push(descriptionForDecreaseAction);
 		}
+		consoleObservableLogger.debug(`_descriptionsOfVerbosityActionsForIndex(index=${index}): descriptionForDecreaseAction → ${descriptionForDecreaseAction}`);
 		return content;
 	}
 
 	private _descriptionOfVerbosityActionForIndex(action: HoverVerbosityAction, index: number): string | undefined {
 		const isActionSupported = this._hoverController.doesHoverAtIndexSupportVerbosityAction(index, action);
+		consoleObservableLogger.debug(`_descriptionOfVerbosityActionForIndex(action=${action},index=${index}): isActionSupported → ${isActionSupported}`);
 		if (!isActionSupported) {
+			consoleObservableLogger.debug(`>>> Entering _descriptionOfVerbosityActionForIndex(action=${action},index=${index})`);
+			consoleObservableLogger.debug(`<<< Exiting _descriptionOfVerbosityActionForIndex(action=${action},index=${index})`);
 			return;
 		}
 		switch (action) {
@@ -167,9 +188,12 @@ export class HoverAccessibilityHelpProvider extends BaseHoverAccessibleViewProvi
 
 	constructor(hoverController: ContentHoverController) {
 		super(hoverController);
+		consoleObservableLogger.debug(`>>> Entering constructor(hoverController=${hoverController})`);
 	}
 
 	provideContent(): string {
+		consoleObservableLogger.debug('>>> Entering provideContent()');
+		consoleObservableLogger.debug('<<< Exiting provideContent()');
 		return this.provideContentAtIndex(this._focusedHoverPartIndex, true);
 	}
 }
@@ -184,7 +208,9 @@ export class HoverAccessibleViewProvider extends BaseHoverAccessibleViewProvider
 		hoverController: ContentHoverController,
 	) {
 		super(hoverController);
+		consoleObservableLogger.debug(`>>> Entering constructor(_keybindingService=${_keybindingService},_editor=${_editor},hoverController=${hoverController})`);
 		this._initializeOptions(this._editor, hoverController);
+		consoleObservableLogger.debug(`<<< Exiting constructor(_keybindingService=${_keybindingService},_editor=${_editor},hoverController=${hoverController})`);
 	}
 
 	public provideContent(): string {
@@ -212,19 +238,25 @@ export class HoverAccessibleViewProvider extends BaseHoverAccessibleViewProvider
 				actionId = DECREASE_HOVER_VERBOSITY_ACTION_ID;
 				accessibleActionId = DECREASE_HOVER_VERBOSITY_ACCESSIBLE_ACTION_ID;
 				actionCodicon = Codicon.remove;
+			consoleObservableLogger.debug(`<<< Exiting _getActionFor(editor=${editor},action=${action})`);
 				break;
 		}
 		const actionLabel = labelForHoverVerbosityAction(this._keybindingService, action);
+		consoleObservableLogger.debug(`_getActionFor(editor=${editor},action=${action}): actionLabel → ${actionLabel}`);
 		const actionEnabled = this._hoverController.doesHoverAtIndexSupportVerbosityAction(this._focusedHoverPartIndex, action);
+		consoleObservableLogger.debug(`_getActionFor(editor=${editor},action=${action}): actionEnabled → ${actionEnabled}`);
 		return new Action(accessibleActionId, actionLabel, ThemeIcon.asClassName(actionCodicon), actionEnabled, () => {
 			editor.getAction(actionId)?.run({ index: this._focusedHoverPartIndex, focus: false });
 		});
 	}
 
 	private _initializeOptions(editor: ICodeEditor, hoverController: ContentHoverController): void {
+		consoleObservableLogger.debug(`>>> Entering _initializeOptions(editor=${editor},hoverController=${hoverController})`);
 		const helpProvider = this._register(new HoverAccessibilityHelpProvider(hoverController));
+		consoleObservableLogger.debug(`_initializeOptions(editor=${editor},hoverController=${hoverController}): helpProvider → ${helpProvider}`);
 		this.options.language = editor.getModel()?.getLanguageId();
 		this.options.customHelp = () => { return helpProvider.provideContentAtIndex(this._focusedHoverPartIndex, true); };
+		consoleObservableLogger.debug(`<<< Exiting _initializeOptions(editor=${editor},hoverController=${hoverController})`);
 	}
 }
 

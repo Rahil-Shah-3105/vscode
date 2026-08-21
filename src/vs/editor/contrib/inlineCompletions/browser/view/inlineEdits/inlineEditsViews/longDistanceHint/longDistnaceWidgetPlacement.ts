@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -52,6 +53,7 @@ export class WidgetPlacementContext {
 		this.availableSpaceSizes = _lineRangeInfo.sizes.map((s, idx) => {
 			const lineNumber = _lineRangeInfo.lineRange.startLineNumber + idx;
 			const linePaddingLeft = endOfLinePadding(lineNumber);
+			consoleObservableLogger.debug(`constructor(_lineRangeInfo=${_lineRangeInfo},editorTrueContentWidth=${editorTrueContentWidth},endOfLinePadding=${endOfLinePadding}): linePaddingLeft → ${linePaddingLeft}`);
 			return new Size2D(Math.max(0, editorTrueContentWidth - s.width - linePaddingLeft), s.height);
 		});
 
@@ -67,11 +69,15 @@ export class WidgetPlacementContext {
 		previewEditorHeight: number,
 		layoutConstants: WidgetLayoutConstants
 	): OffsetRange {
+		consoleObservableLogger.debug(`>>> Entering getWidgetVerticalOutline(lineNumber=${lineNumber},previewEditorHeight=${previewEditorHeight},layoutConstants=${layoutConstants})`);
 		const sizeIdx = lineNumber - this._lineRangeInfo.lineRange.startLineNumber;
 		const top = this._lineRangeInfo.top + this.availableSpaceHeightPrefixSums[sizeIdx];
 		const editorRange = OffsetRange.ofStartAndLength(top, previewEditorHeight);
+		consoleObservableLogger.debug(`getWidgetVerticalOutline(lineNumber=${lineNumber},previewEditorHeight=${previewEditorHeight},layoutConstants=${layoutConstants}): editorRange → ${editorRange}`);
 		const { previewEditorMargin, widgetPadding, widgetBorder, lowerBarHeight } = layoutConstants;
 		const verticalWidgetRange = editorRange.withMargin(previewEditorMargin + widgetPadding + widgetBorder).withMargin(0, lowerBarHeight);
+		consoleObservableLogger.debug(`getWidgetVerticalOutline(lineNumber=${lineNumber},previewEditorHeight=${previewEditorHeight},layoutConstants=${layoutConstants}): verticalWidgetRange → ${verticalWidgetRange}`);
+		consoleObservableLogger.debug(`<<< Exiting getWidgetVerticalOutline(lineNumber=${lineNumber},previewEditorHeight=${previewEditorHeight},layoutConstants=${layoutConstants})`);
 		return verticalWidgetRange;
 	}
 
@@ -85,6 +91,8 @@ export class WidgetPlacementContext {
 		layoutConstants: WidgetLayoutConstants
 	): WidgetOutline | undefined {
 		if (this._lineRangeInfo.lineRange.length < 3) {
+			consoleObservableLogger.debug(`>>> Entering tryFindWidgetOutline(targetLineNumber=${targetLineNumber},previewEditorHeight=${previewEditorHeight},editorTrueContentRight=${editorTrueContentRight},layoutConstants=${layoutConstants})`);
+			consoleObservableLogger.debug(`<<< Exiting tryFindWidgetOutline(targetLineNumber=${targetLineNumber},previewEditorHeight=${previewEditorHeight},editorTrueContentRight=${editorTrueContentRight},layoutConstants=${layoutConstants})`);
 			return undefined;
 		}
 		return findFirstMinimzeDistance(

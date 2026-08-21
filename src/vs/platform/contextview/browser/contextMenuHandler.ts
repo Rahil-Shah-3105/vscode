@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -36,12 +37,16 @@ export class ContextMenuHandler {
 	) { }
 
 	configure(options: IContextMenuHandlerOptions): void {
+		consoleObservableLogger.debug(`>>> Entering configure(options=${options})`);
 		this.options = options;
 	}
 
 	showContextMenu(delegate: IContextMenuDelegate): void {
 		const actions = delegate.getActions();
+		consoleObservableLogger.debug(`showContextMenu(delegate=${delegate}): actions → ${actions}`);
 		if (!actions.length) {
+			consoleObservableLogger.debug(`>>> Entering showContextMenu(delegate=${delegate})`);
+			consoleObservableLogger.debug(`<<< Exiting showContextMenu(delegate=${delegate})`);
 			return; // Don't render an empty context menu
 		}
 
@@ -59,6 +64,8 @@ export class ContextMenuHandler {
 			layer: delegate.layer,
 			render: (container) => {
 				this.lastContainer = container;
+				consoleObservableLogger.debug(`showContextMenu(delegate=${delegate}): shadowRootElement → ${shadowRootElement}`);
+				consoleObservableLogger.debug(`showContextMenu(delegate=${delegate}): this.lastContainer → ${this.lastContainer}`);
 				const className = delegate.getMenuClassName ? delegate.getMenuClassName() : '';
 
 				if (className) {
@@ -81,8 +88,10 @@ export class ContextMenuHandler {
 				}
 
 				const menuDisposables = new DisposableStore();
+				consoleObservableLogger.debug(`showContextMenu(delegate=${delegate}): menuDisposables → ${menuDisposables}`);
 
 				const actionRunner = delegate.actionRunner || menuDisposables.add(new ActionRunner());
+				consoleObservableLogger.debug(`showContextMenu(delegate=${delegate}): actionRunner → ${actionRunner}`);
 				actionRunner.onWillRun(evt => this.onActionRun(evt, !delegate.skipTelemetry), this, menuDisposables);
 				actionRunner.onDidRun(this.onDidActionRun, this, menuDisposables);
 				menu = new Menu(container, actions, {
@@ -97,6 +106,7 @@ export class ContextMenuHandler {
 				menu.onDidCancel(() => this.contextViewService.hideContextView(true), null, menuDisposables);
 				menu.onDidBlur(() => this.contextViewService.hideContextView(true), null, menuDisposables);
 				const targetWindow = getWindow(container);
+				consoleObservableLogger.debug(`showContextMenu(delegate=${delegate}): targetWindow → ${targetWindow}`);
 				menuDisposables.add(addDisposableListener(targetWindow, EventType.BLUR, () => this.contextViewService.hideContextView(true)));
 				menuDisposables.add(addDisposableListener(targetWindow, EventType.MOUSE_DOWN, (e: MouseEvent) => {
 					if (e.defaultPrevented) {
@@ -137,9 +147,11 @@ export class ContextMenuHandler {
 					this.block = null;
 				}
 
+				consoleObservableLogger.debug(`showContextMenu(delegate=${delegate}): this.block → ${this.block}`);
 				this.blockDisposable?.dispose();
 				this.blockDisposable = null;
 
+				consoleObservableLogger.debug(`showContextMenu(delegate=${delegate}): this.blockDisposable → ${this.blockDisposable}`);
 				if (!!this.lastContainer && (getActiveElement() === this.lastContainer || isAncestor(getActiveElement(), this.lastContainer))) {
 					this.focusToReturn?.focus();
 				}
@@ -151,6 +163,8 @@ export class ContextMenuHandler {
 
 	private onActionRun(e: IRunEvent, logTelemetry: boolean): void {
 		if (logTelemetry) {
+			consoleObservableLogger.debug(`>>> Entering onActionRun(e=${e},logTelemetry=${logTelemetry})`);
+			consoleObservableLogger.debug(`<<< Exiting onActionRun(e=${e},logTelemetry=${logTelemetry})`);
 			this.telemetryService.publicLog2<WorkbenchActionExecutedEvent, WorkbenchActionExecutedClassification>('workbenchActionExecuted', { id: e.action.id, from: 'contextMenu' });
 		}
 
@@ -159,7 +173,9 @@ export class ContextMenuHandler {
 
 	private onDidActionRun(e: IRunEvent): void {
 		if (e.error && !isCancellationError(e.error)) {
+			consoleObservableLogger.debug(`>>> Entering onDidActionRun(e=${e})`);
 			this.notificationService.error(e.error);
+			consoleObservableLogger.debug(`<<< Exiting onDidActionRun(e=${e})`);
 		}
 	}
 }

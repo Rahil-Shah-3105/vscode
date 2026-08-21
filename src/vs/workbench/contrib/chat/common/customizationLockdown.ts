@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -8,6 +9,8 @@ import { PromptsType } from './promptSyntax/promptTypes.js';
 export type StrictPluginOnlyCustomization = boolean | null | undefined;
 
 export function isStrictPluginOnlyCustomizationEnabled(value: StrictPluginOnlyCustomization): boolean {
+	consoleObservableLogger.debug(`>>> Entering isStrictPluginOnlyCustomizationEnabled(value=${value})`);
+	consoleObservableLogger.debug(`<<< Exiting isStrictPluginOnlyCustomizationEnabled(value=${value})`);
 	return value === true;
 }
 
@@ -19,6 +22,7 @@ export function isPromptTypeBlocked(value: StrictPluginOnlyCustomization, type: 
 		case PromptsType.instructions:
 			return isStrictPluginOnlyCustomizationEnabled(value);
 		default:
+			consoleObservableLogger.debug(`<<< Exiting isPromptTypeBlocked(value=${value},type=${type})`);
 			return false;
 	}
 }

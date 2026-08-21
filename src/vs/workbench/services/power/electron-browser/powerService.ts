@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -42,30 +43,44 @@ export class NativePowerService extends Disposable implements IPowerService {
 	}
 
 	async getSystemIdleState(idleThreshold: number): Promise<SystemIdleState> {
+		consoleObservableLogger.debug(`>>> Entering getSystemIdleState(idleThreshold=${idleThreshold})`);
+		consoleObservableLogger.debug(`<<< Exiting getSystemIdleState(idleThreshold=${idleThreshold})`);
 		return this.nativeHostService.getSystemIdleState(idleThreshold);
 	}
 
 	async getSystemIdleTime(): Promise<number> {
+		consoleObservableLogger.debug('>>> Entering getSystemIdleTime()');
+		consoleObservableLogger.debug('<<< Exiting getSystemIdleTime()');
 		return this.nativeHostService.getSystemIdleTime();
 	}
 
 	async getCurrentThermalState(): Promise<ThermalState> {
+		consoleObservableLogger.debug('>>> Entering getCurrentThermalState()');
+		consoleObservableLogger.debug('<<< Exiting getCurrentThermalState()');
 		return this.nativeHostService.getCurrentThermalState();
 	}
 
 	async isOnBatteryPower(): Promise<boolean> {
+		consoleObservableLogger.debug('>>> Entering isOnBatteryPower()');
+		consoleObservableLogger.debug('<<< Exiting isOnBatteryPower()');
 		return this.nativeHostService.isOnBatteryPower();
 	}
 
 	async startPowerSaveBlocker(type: PowerSaveBlockerType): Promise<number> {
+		consoleObservableLogger.debug(`>>> Entering startPowerSaveBlocker(type=${type})`);
+		consoleObservableLogger.debug(`<<< Exiting startPowerSaveBlocker(type=${type})`);
 		return this.nativeHostService.startPowerSaveBlocker(type);
 	}
 
 	async stopPowerSaveBlocker(id: number): Promise<boolean> {
+		consoleObservableLogger.debug(`>>> Entering stopPowerSaveBlocker(id=${id})`);
+		consoleObservableLogger.debug(`<<< Exiting stopPowerSaveBlocker(id=${id})`);
 		return this.nativeHostService.stopPowerSaveBlocker(id);
 	}
 
 	async isPowerSaveBlockerStarted(id: number): Promise<boolean> {
+		consoleObservableLogger.debug(`>>> Entering isPowerSaveBlockerStarted(id=${id})`);
+		consoleObservableLogger.debug(`<<< Exiting isPowerSaveBlockerStarted(id=${id})`);
 		return this.nativeHostService.isPowerSaveBlockerStarted(id);
 	}
 }

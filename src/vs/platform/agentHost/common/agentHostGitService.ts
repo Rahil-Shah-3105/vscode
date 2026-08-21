@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -30,6 +31,7 @@ export const META_DIFF_BASE_BRANCH = 'agentHost.diffBaseBranch';
 export function resolveDiffBaseBranchName(persistedBaseBranch: string | undefined, sessionGitStateBaseBranch: string | undefined): string | undefined {
 	const branchName = persistedBaseBranch ?? sessionGitStateBaseBranch;
 	if (!branchName) {
+		consoleObservableLogger.debug(`>>> Entering resolveDiffBaseBranchName(persistedBaseBranch=${persistedBaseBranch},sessionGitStateBaseBranch=${sessionGitStateBaseBranch})`);
 		return undefined;
 	}
 	return branchName
@@ -111,16 +113,21 @@ class PrimaryWorktreeRootResolver {
 
 	async resolve(checkoutRoot: URI): Promise<URI | undefined> {
 		const key = checkoutRoot.toString();
+		consoleObservableLogger.warn(`resolve(checkoutRoot=${checkoutRoot}): key → ${key}`);
 		const cached = this._roots.get(key);
 		if (cached) {
+			consoleObservableLogger.debug(`>>> Entering resolve(checkoutRoot=${checkoutRoot})`);
+			consoleObservableLogger.debug(`<<< Exiting resolve(checkoutRoot=${checkoutRoot})`);
 			return cached;
 		}
 		return this._sequencer.queue(async () => {
 			const cached = this._roots.get(key);
+			consoleObservableLogger.debug(`resolve(checkoutRoot=${checkoutRoot}): cached → ${cached}`);
 			if (cached) {
 				return cached;
 			}
 			const roots = await this._gitService.getWorktreeRoots(checkoutRoot);
+			consoleObservableLogger.debug(`resolve(checkoutRoot=${checkoutRoot}): roots → ${roots}`);
 			const primaryRoot = roots[0];
 			if (!primaryRoot) {
 				return undefined;
@@ -140,8 +147,11 @@ const primaryWorktreeRootResolvers = new WeakMap<IAgentHostGitService, PrimaryWo
 /** Resolves the primary worktree root when Git reports a worktree listing. */
 export function tryResolvePrimaryWorktreeRoot(gitService: IAgentHostGitService, checkoutRoot: URI): Promise<URI | undefined> {
 	let resolver = primaryWorktreeRootResolvers.get(gitService);
+	consoleObservableLogger.debug(`tryResolvePrimaryWorktreeRoot(gitService=${gitService},checkoutRoot=${checkoutRoot}): resolver → ${resolver}`);
 	if (!resolver) {
+		consoleObservableLogger.debug(`>>> Entering tryResolvePrimaryWorktreeRoot(gitService=${gitService},checkoutRoot=${checkoutRoot})`);
 		resolver = new PrimaryWorktreeRootResolver(gitService);
+		consoleObservableLogger.debug(`<<< Exiting tryResolvePrimaryWorktreeRoot(gitService=${gitService},checkoutRoot=${checkoutRoot})`);
 		primaryWorktreeRootResolvers.set(gitService, resolver);
 	}
 	return resolver.resolve(checkoutRoot);
@@ -433,6 +443,8 @@ export interface IAgentHostGitService {
 
 function getBranchPriority(branch: string, currentBranch: string | undefined, defaultBranch: string | undefined): number {
 	if (branch === currentBranch) {
+		consoleObservableLogger.debug(`>>> Entering getBranchPriority(branch=${branch},currentBranch=${currentBranch},defaultBranch=${defaultBranch})`);
+		consoleObservableLogger.debug(`<<< Exiting getBranchPriority(branch=${branch},currentBranch=${currentBranch},defaultBranch=${defaultBranch})`);
 		return 0;
 	}
 	if (branch === defaultBranch) {
@@ -448,7 +460,10 @@ function getBranchPriority(branch: string, currentBranch: string | undefined, de
  */
 export function parseUpstreamBranchName(upstreamBranchName: string | undefined): { remote: string; branch: string } | undefined {
 	const separatorIndex = upstreamBranchName?.indexOf('/') ?? -1;
+	consoleObservableLogger.debug(`parseUpstreamBranchName(upstreamBranchName=${upstreamBranchName}): separatorIndex → ${separatorIndex}`);
 	if (!upstreamBranchName || separatorIndex <= 0 || separatorIndex === upstreamBranchName.length - 1) {
+		consoleObservableLogger.debug(`>>> Entering parseUpstreamBranchName(upstreamBranchName=${upstreamBranchName})`);
+	consoleObservableLogger.debug(`<<< Exiting parseUpstreamBranchName(upstreamBranchName=${upstreamBranchName})`);
 		return undefined;
 	}
 	return {
@@ -458,11 +473,14 @@ export function parseUpstreamBranchName(upstreamBranchName: string | undefined):
 }
 
 export function getBranchCompletions(branches: readonly string[], options?: { readonly currentBranch?: string; readonly defaultBranch?: string; readonly query?: string; readonly limit?: number }): string[] {
+	consoleObservableLogger.debug(`>>> Entering getBranchCompletions(branches=${branches},options=${options})`);
 	const normalizedQuery = options?.query?.toLowerCase();
+	consoleObservableLogger.debug(`getBranchCompletions(branches=${branches},options=${options}): normalizedQuery → ${normalizedQuery}`);
 	const filtered = normalizedQuery
 		? branches.filter(branch => branch.toLowerCase().includes(normalizedQuery))
 		: [...branches];
 
 	filtered.sort((a, b) => getBranchPriority(a, options?.currentBranch, options?.defaultBranch) - getBranchPriority(b, options?.currentBranch, options?.defaultBranch));
+	consoleObservableLogger.debug(`<<< Exiting getBranchCompletions(branches=${branches},options=${options})`);
 	return options?.limit ? filtered.slice(0, options.limit) : filtered;
 }

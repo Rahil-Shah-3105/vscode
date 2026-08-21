@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import * as dom from '../../../../../../../base/browser/dom.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { renderAsPlaintext } from '../../../../../../../base/browser/markdownRenderer.js';
 import { status } from '../../../../../../../base/browser/ui/aria/aria.js';
 import { IMarkdownString, MarkdownString } from '../../../../../../../base/common/htmlContent.js';
@@ -40,8 +41,10 @@ export class ChatToolProgressSubPart extends BaseChatToolInvocationSubPart {
 
 	private createProgressPart(): HTMLElement {
 		const isComplete = IChatToolInvocation.isComplete(this.toolInvocation);
+		consoleObservableLogger.debug(`createProgressPart(): isComplete → ${isComplete}`);
 
 		if (isComplete && this.toolIsConfirmed && (this.toolInvocation.pastTenseMessage || this.toolInvocation.invocationMessage)) {
+			consoleObservableLogger.debug('>>> Entering createProgressPart()');
 			const key = this.getAnnouncementKey('complete');
 			const completionContent = this.toolInvocation.pastTenseMessage ?? this.toolInvocation.invocationMessage;
 			// Don't render anything if there's no meaningful content
@@ -54,9 +57,11 @@ export class ChatToolProgressSubPart extends BaseChatToolInvocationSubPart {
 			return part.domNode;
 		} else {
 			const container = document.createElement('div');
+			consoleObservableLogger.debug(`createProgressPart(): container → ${container}`);
 			this._register(autorun(reader => {
 				let progressContent: IMarkdownString | string | undefined;
 				const key = this.getAnnouncementKey('progress');
+				consoleObservableLogger.warn(`createProgressPart(): key → ${key}`);
 
 				if (this.toolInvocation.kind === 'toolInvocation') {
 					const state = this.toolInvocation.state.read(reader);
@@ -66,6 +71,7 @@ export class ChatToolProgressSubPart extends BaseChatToolInvocationSubPart {
 						progressContent = state.reasonMessage;
 					} else if (state.type === IChatToolInvocation.StateKind.Executing) {
 						const progressMessage = state.progress.read(reader)?.message;
+						consoleObservableLogger.debug(`createProgressPart(): progressMessage → ${progressMessage}`);
 						progressContent = this.hasMeaningfulContent(progressMessage) ? progressMessage : this.toolInvocation.invocationMessage;
 					} else {
 						progressContent = this.toolInvocation.invocationMessage;
@@ -80,23 +86,29 @@ export class ChatToolProgressSubPart extends BaseChatToolInvocationSubPart {
 					return;
 				}
 				const shouldAnnounce = this.toolInvocation.kind === 'toolInvocation' && this.hasMeaningfulContent(progressContent) ? this.computeShouldAnnounce(key) : false;
+				consoleObservableLogger.debug(`createProgressPart(): shouldAnnounce → ${shouldAnnounce}`);
 				const part = reader.store.add(this.renderProgressContent(progressContent!, shouldAnnounce));
 				dom.reset(container, part.domNode);
+				consoleObservableLogger.debug(`createProgressPart(): part → ${part}`);
 			}));
 			return container;
 		}
 	}
 
 	private get toolIsConfirmed() {
+		consoleObservableLogger.debug('>>> Entering toolIsConfirmed()');
 		const c = IChatToolInvocation.executionConfirmedOrDenied(this.toolInvocation);
+		consoleObservableLogger.debug(`toolIsConfirmed(): c → ${c}`);
 		return !!c && c.type !== ToolConfirmKind.Denied;
 	}
 
 	private renderProgressContent(content: IMarkdownString | string, shouldAnnounce: boolean) {
+		consoleObservableLogger.debug(`>>> Entering renderProgressContent(content=${content},shouldAnnounce=${shouldAnnounce})`);
 		if (typeof content === 'string') {
 			content = new MarkdownString().appendText(content);
 		}
 
+		consoleObservableLogger.debug(`renderProgressContent(content=${content},shouldAnnounce=${shouldAnnounce}): content → ${content}`);
 		const progressMessage: IChatProgressMessage = {
 			kind: 'progressMessage',
 			content
@@ -107,15 +119,20 @@ export class ChatToolProgressSubPart extends BaseChatToolInvocationSubPart {
 		}
 
 		const shouldShimmer = shouldShimmerForTool(this.toolInvocation, content);
+		consoleObservableLogger.debug(`renderProgressContent(content=${content},shouldAnnounce=${shouldAnnounce}): shouldShimmer → ${shouldShimmer}`);
 		return this.instantiationService.createInstance(ChatProgressContentPart, progressMessage, this.renderer, this.context, shouldShimmer ? true : undefined, true, this.getProgressIcon(), this.toolInvocation, shouldShimmer);
 	}
 
 	private getAnnouncementKey(kind: 'progress' | 'complete'): string {
+		consoleObservableLogger.debug(`>>> Entering getAnnouncementKey(kind=${kind})`);
+		consoleObservableLogger.debug(`<<< Exiting getAnnouncementKey(kind=${kind})`);
 		return `${kind}:${this.toolInvocation.toolCallId}`;
 	}
 
 	private computeShouldAnnounce(key: string): boolean {
 		if (!this.announcedToolProgressKeys) {
+			consoleObservableLogger.debug(`>>> Entering computeShouldAnnounce(key=${key})`);
+			consoleObservableLogger.debug(`<<< Exiting computeShouldAnnounce(key=${key})`);
 			return false;
 		}
 		if (!this.configurationService.getValue(AccessibilityWorkbenchSettingId.VerboseChatProgressUpdates)) {
@@ -129,16 +146,22 @@ export class ChatToolProgressSubPart extends BaseChatToolInvocationSubPart {
 	}
 
 	private provideScreenReaderStatus(content: IMarkdownString | string): void {
+		consoleObservableLogger.debug(`>>> Entering provideScreenReaderStatus(content=${content})`);
 		const message = typeof content === 'string' ? content : stripIcons(renderAsPlaintext(content, { useLinkFormatter: true }));
+		consoleObservableLogger.debug(`provideScreenReaderStatus(content=${content}): message → ${message}`);
 		status(message);
+		consoleObservableLogger.debug(`<<< Exiting provideScreenReaderStatus(content=${content})`);
 	}
 
 	private hasMeaningfulContent(content: IMarkdownString | string | undefined): boolean {
 		if (!content) {
+			consoleObservableLogger.debug(`>>> Entering hasMeaningfulContent(content=${content})`);
+			consoleObservableLogger.debug(`<<< Exiting hasMeaningfulContent(content=${content})`);
 			return false;
 		}
 
 		const text = typeof content === 'string' ? content : content.value;
+		consoleObservableLogger.debug(`hasMeaningfulContent(content=${content}): text → ${text}`);
 		return text.trim().length > 0;
 	}
 }

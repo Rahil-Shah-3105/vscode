@@ -6,6 +6,7 @@
 import { IExtensionDescription } from '../../../platform/extensions/common/extensions.js';
 import { ExtHostAiRelatedInformationShape, IMainContext, MainContext, MainThreadAiRelatedInformationShape } from './extHost.protocol.js';
 import type { CancellationToken, RelatedInformationProvider, RelatedInformationType, RelatedInformationResult } from 'vscode';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { Disposable } from './extHostTypes.js';
 
 export class ExtHostRelatedInformation implements ExtHostAiRelatedInformationShape {
@@ -15,7 +16,9 @@ export class ExtHostRelatedInformation implements ExtHostAiRelatedInformationSha
 	private readonly _proxy: MainThreadAiRelatedInformationShape;
 
 	constructor(mainContext: IMainContext) {
+		consoleObservableLogger.debug(`>>> Entering constructor(mainContext=${mainContext})`);
 		this._proxy = mainContext.getProxy(MainContext.MainThreadAiRelatedInformation);
+		consoleObservableLogger.debug(`<<< Exiting constructor(mainContext=${mainContext})`);
 	}
 
 	async $provideAiRelatedInformation(handle: number, query: string, token: CancellationToken): Promise<RelatedInformationResult[]> {
@@ -33,6 +36,8 @@ export class ExtHostRelatedInformation implements ExtHostAiRelatedInformationSha
 	}
 
 	getRelatedInformation(extension: IExtensionDescription, query: string, types: RelatedInformationType[]): Promise<RelatedInformationResult[]> {
+		consoleObservableLogger.debug(`>>> Entering getRelatedInformation(extension=${extension},query=${query},types=${types})`);
+		consoleObservableLogger.debug(`<<< Exiting getRelatedInformation(extension=${extension},query=${query},types=${types})`);
 		return this._proxy.$getAiRelatedInformation(query, types);
 	}
 
@@ -42,8 +47,10 @@ export class ExtHostRelatedInformation implements ExtHostAiRelatedInformationSha
 		this._relatedInformationProviders.set(handle, provider);
 		this._proxy.$registerAiRelatedInformationProvider(handle, type);
 		return new Disposable(() => {
+		consoleObservableLogger.debug(`>>> Entering registerRelatedInformationProvider(extension=${extension},type=${type},provider=${provider})`);
 			this._proxy.$unregisterAiRelatedInformationProvider(handle);
 			this._relatedInformationProviders.delete(handle);
 		});
+		consoleObservableLogger.debug(`<<< Exiting registerRelatedInformationProvider(extension=${extension},type=${type},provider=${provider})`);
 	}
 }

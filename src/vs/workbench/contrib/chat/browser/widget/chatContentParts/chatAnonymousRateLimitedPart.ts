@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -32,19 +33,24 @@ export class ChatAnonymousRateLimitedPart extends Disposable implements IChatCon
 		this.domNode = $('.chat-rate-limited-widget');
 
 		const icon = append(this.domNode, $('span'));
+		consoleObservableLogger.debug(`constructor(content=${content},commandService=${commandService},telemetryService=${telemetryService},chatEntitlementService=${chatEntitlementService}): icon → ${icon}`);
 		icon.classList.add(...ThemeIcon.asClassNameArray(Codicon.info));
 
 		const messageContainer = append(this.domNode, $('.chat-rate-limited-message'));
+		consoleObservableLogger.debug(`constructor(content=${content},commandService=${commandService},telemetryService=${telemetryService},chatEntitlementService=${chatEntitlementService}): messageContainer → ${messageContainer}`);
 
 		const message = append(messageContainer, $('div'));
+		consoleObservableLogger.debug(`constructor(content=${content},commandService=${commandService},telemetryService=${telemetryService},chatEntitlementService=${chatEntitlementService}): message → ${message}`);
 		message.textContent = localize('anonymousRateLimited', "Continue the conversation by signing in. Your free account gets 50 premium requests a month plus access to more models and AI features.");
 
 		const signInButton = this._register(new Button(messageContainer, { ...defaultButtonStyles, supportIcons: true }));
+		consoleObservableLogger.debug(`constructor(content=${content},commandService=${commandService},telemetryService=${telemetryService},chatEntitlementService=${chatEntitlementService}): signInButton → ${signInButton}`);
 		signInButton.label = localize('enableMoreAIFeatures', "Enable more AI features");
 		signInButton.element.classList.add('chat-rate-limited-button');
 
 		this._register(signInButton.onDidClick(async () => {
 			const commandId = 'workbench.action.chat.triggerSetup';
+			consoleObservableLogger.debug(`constructor(content=${content},commandService=${commandService},telemetryService=${telemetryService},chatEntitlementService=${chatEntitlementService}): commandId → ${commandId}`);
 			telemetryService.publicLog2<WorkbenchActionExecutedEvent, WorkbenchActionExecutedClassification>('workbenchActionExecuted', { id: commandId, from: 'chat-response' });
 
 			await commandService.executeCommand(commandId);
@@ -52,10 +58,14 @@ export class ChatAnonymousRateLimitedPart extends Disposable implements IChatCon
 	}
 
 	hasSameContent(other: IChatRendererContent): boolean {
+		consoleObservableLogger.debug(`>>> Entering hasSameContent(other=${other})`);
+		consoleObservableLogger.debug(`<<< Exiting hasSameContent(other=${other})`);
 		return other.kind === this.content.kind && !!other.errorDetails.isRateLimited;
 	}
 
 	addDisposable(disposable: IDisposable): void {
+		consoleObservableLogger.debug(`>>> Entering addDisposable(disposable=${disposable})`);
 		this._register(disposable);
+		consoleObservableLogger.debug(`<<< Exiting addDisposable(disposable=${disposable})`);
 	}
 }

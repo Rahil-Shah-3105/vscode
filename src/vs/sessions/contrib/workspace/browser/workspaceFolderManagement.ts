@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -33,6 +34,7 @@ export class WorkspaceFolderManagementContribution extends Disposable implements
 		super();
 		this._register(autorun(reader => {
 			const activeSession = this.sessionsService.activeSession.read(reader);
+			consoleObservableLogger.debug(`constructor(sessionsService=${sessionsService},uriIdentityService=${uriIdentityService},workspaceContextService=${workspaceContextService},workspaceEditingService=${workspaceEditingService},workspaceTrustManagementService=${workspaceTrustManagementService},workspaceFolderLabelService=${workspaceFolderLabelService}): activeSession → ${activeSession}`);
 			activeSession?.workspace.read(reader);
 			this.queue.queue(() => this.updateWorkspaceFoldersForSession(activeSession));
 		}));
@@ -41,12 +43,16 @@ export class WorkspaceFolderManagementContribution extends Disposable implements
 	private async updateWorkspaceFoldersForSession(session: ISession | undefined): Promise<void> {
 		await this.manageTrustWorkspaceForSession(session);
 		const activeSessionFolderData = this.getActiveSessionFolderData(session);
+		consoleObservableLogger.debug(`updateWorkspaceFoldersForSession(session=${session}): activeSessionFolderData → ${activeSessionFolderData}`);
 		const currentRepo = this.workspaceContextService.getWorkspace().folders[0]?.uri;
+		consoleObservableLogger.debug(`updateWorkspaceFoldersForSession(session=${session}): currentRepo → ${currentRepo}`);
 
 		if (!activeSessionFolderData) {
+			consoleObservableLogger.debug(`>>> Entering updateWorkspaceFoldersForSession(session=${session})`);
 			if (currentRepo) {
 				await this.workspaceEditingService.removeFolders([currentRepo], true);
 			}
+			consoleObservableLogger.debug(`<<< Exiting updateWorkspaceFoldersForSession(session=${session})`);
 			return;
 		}
 
@@ -64,10 +70,13 @@ export class WorkspaceFolderManagementContribution extends Disposable implements
 
 	private getActiveSessionFolderData(session: ISession | undefined): IWorkspaceFolderCreationData | undefined {
 		if (!session) {
+			consoleObservableLogger.debug(`>>> Entering getActiveSessionFolderData(session=${session})`);
+			consoleObservableLogger.debug(`<<< Exiting getActiveSessionFolderData(session=${session})`);
 			return undefined;
 		}
 
 		const workspace = session.workspace.get();
+		consoleObservableLogger.debug(`getActiveSessionFolderData(session=${session}): workspace → ${workspace}`);
 		const folder = workspace?.folders[0];
 
 		if (!folder) {
@@ -85,7 +94,10 @@ export class WorkspaceFolderManagementContribution extends Disposable implements
 
 	private async manageTrustWorkspaceForSession(session: ISession | undefined): Promise<void> {
 		const workspace = session?.workspace.get();
+		consoleObservableLogger.debug(`manageTrustWorkspaceForSession(session=${session}): workspace → ${workspace}`);
 		if (!workspace?.requiresWorkspaceTrust) {
+			consoleObservableLogger.debug(`>>> Entering manageTrustWorkspaceForSession(session=${session})`);
+			consoleObservableLogger.debug(`<<< Exiting manageTrustWorkspaceForSession(session=${session})`);
 			return;
 		}
 
@@ -100,6 +112,8 @@ export class WorkspaceFolderManagementContribution extends Disposable implements
 	}
 
 	private isUriTrusted(uri: URI): boolean {
+		consoleObservableLogger.debug(`>>> Entering isUriTrusted(uri=${uri})`);
+		consoleObservableLogger.debug(`<<< Exiting isUriTrusted(uri=${uri})`);
 		return this.workspaceTrustManagementService.getTrustedUris().some(trustedUri => this.uriIdentityService.extUri.isEqual(trustedUri, uri));
 	}
 }

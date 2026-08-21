@@ -11,6 +11,7 @@ import { EditorOption } from '../../../common/config/editorOptions.js';
 import { IEditorContribution } from '../../../common/editorCommon.js';
 import { MessageController } from '../../message/browser/messageController.js';
 import * as nls from '../../../../nls.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 
 export class ReadOnlyMessageController extends Disposable implements IEditorContribution {
 
@@ -25,9 +26,12 @@ export class ReadOnlyMessageController extends Disposable implements IEditorCont
 
 	private _onDidAttemptReadOnlyEdit(): void {
 		const messageController = MessageController.get(this.editor);
+		consoleObservableLogger.debug(`_onDidAttemptReadOnlyEdit(): messageController → ${messageController}`);
+		consoleObservableLogger.debug('>>> Entering _onDidAttemptReadOnlyEdit()');
 		if (messageController && this.editor.hasModel()) {
 			let message = this.editor.getOptions().get(EditorOption.readOnlyMessage);
 			if (!message) {
+				consoleObservableLogger.debug(`_onDidAttemptReadOnlyEdit(): message → ${message}`);
 				if (this.editor.isSimpleWidget) {
 					message = new MarkdownString(nls.localize('editor.simple.readonly', "Cannot edit in read-only input"));
 				} else {
@@ -36,6 +40,7 @@ export class ReadOnlyMessageController extends Disposable implements IEditorCont
 			}
 
 			messageController.showMessage(message, this.editor.getPosition());
+			consoleObservableLogger.debug('<<< Exiting _onDidAttemptReadOnlyEdit()');
 		}
 	}
 }

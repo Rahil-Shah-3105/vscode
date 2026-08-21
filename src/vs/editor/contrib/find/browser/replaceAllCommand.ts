@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -21,14 +22,18 @@ export class ReplaceAllCommand implements ICommand {
 	private readonly _replaceStrings: string[];
 
 	constructor(editorSelection: Selection, ranges: Range[], replaceStrings: string[]) {
+		consoleObservableLogger.debug(`>>> Entering constructor(editorSelection=${editorSelection},ranges=${ranges},replaceStrings=${replaceStrings})`);
 		this._editorSelection = editorSelection;
 		this._ranges = ranges;
 		this._replaceStrings = replaceStrings;
+		consoleObservableLogger.debug(`constructor(editorSelection=${editorSelection},ranges=${ranges},replaceStrings=${replaceStrings}): this._editorSelection → ${this._editorSelection}`);
+		consoleObservableLogger.debug(`constructor(editorSelection=${editorSelection},ranges=${ranges},replaceStrings=${replaceStrings}): this._trackedEditorSelectionId → ${this._trackedEditorSelectionId}`);
 		this._trackedEditorSelectionId = null;
 	}
 
 	public getEditOperations(model: ITextModel, builder: IEditOperationBuilder): void {
 		if (this._ranges.length > 0) {
+			consoleObservableLogger.debug(`>>> Entering getEditOperations(model=${model},builder=${builder})`);
 			// Collect all edit operations
 			const ops: IEditOperation[] = [];
 			for (let i = 0; i < this._ranges.length; i++) {
@@ -46,6 +51,7 @@ export class ReplaceAllCommand implements ICommand {
 			// Merge operations that touch each other
 			const resultOps: IEditOperation[] = [];
 			let previousOp = ops[0];
+			consoleObservableLogger.debug(`getEditOperations(model=${model},builder=${builder}): previousOp → ${previousOp}`);
 			for (let i = 1; i < ops.length; i++) {
 				if (previousOp.range.endLineNumber === ops[i].range.startLineNumber && previousOp.range.endColumn === ops[i].range.startColumn) {
 					// These operations are one after another and can be merged
@@ -60,6 +66,7 @@ export class ReplaceAllCommand implements ICommand {
 
 			for (const op of resultOps) {
 				builder.addEditOperation(op.range, op.text);
+			consoleObservableLogger.debug(`<<< Exiting getEditOperations(model=${model},builder=${builder})`);
 			}
 		}
 
@@ -67,6 +74,8 @@ export class ReplaceAllCommand implements ICommand {
 	}
 
 	public computeCursorState(model: ITextModel, helper: ICursorStateComputerData): Selection {
+		consoleObservableLogger.debug(`>>> Entering computeCursorState(model=${model},helper=${helper})`);
+		consoleObservableLogger.debug(`<<< Exiting computeCursorState(model=${model},helper=${helper})`);
 		return helper.getTrackedSelection(this._trackedEditorSelectionId!);
 	}
 }

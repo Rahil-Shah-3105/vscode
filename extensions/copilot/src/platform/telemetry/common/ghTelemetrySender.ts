@@ -65,25 +65,34 @@ export class BaseGHTelemetrySender implements ITelemetrySender {
 	}
 
 	sendTelemetryEvent(eventName: string, properties?: TelemetryEventProperties | undefined, measurements?: TelemetryEventMeasurements | undefined): void {
+		_standardTelemetryLogger.debug(`>>> Entering sendTelemetryEvent(eventName=${eventName},properties=${properties},measurements=${measurements})`);
 		this._standardTelemetryLogger.logUsage(eventName, this.markAsIssuedAndMakeReadyForSending(properties, measurements));
+		_standardTelemetryLogger.debug(`<<< Exiting sendTelemetryEvent(eventName=${eventName},properties=${properties},measurements=${measurements})`);
 	}
 	sendTelemetryErrorEvent(eventName: string, properties?: TelemetryEventProperties | undefined, measurements?: TelemetryEventMeasurements | undefined): void {
+		_standardTelemetryLogger.debug(`>>> Entering sendTelemetryErrorEvent(eventName=${eventName},properties=${properties},measurements=${measurements})`);
 		this._standardTelemetryLogger.logError(eventName, this.markAsIssuedAndMakeReadyForSending(properties, measurements));
+		_standardTelemetryLogger.debug(`<<< Exiting sendTelemetryErrorEvent(eventName=${eventName},properties=${properties},measurements=${measurements})`);
 	}
 
 	sendEnhancedTelemetryEvent(eventName: string, properties?: TelemetryEventProperties, measurements?: TelemetryEventMeasurements): void {
 		if (this._enhancedTelemetryLogger) {
+			_standardTelemetryLogger.debug(`>>> Entering sendEnhancedTelemetryEvent(eventName=${eventName},properties=${properties},measurements=${measurements})`);
 			this._enhancedTelemetryLogger?.logUsage(eventName, this.markAsIssuedAndMakeReadyForSending(properties, measurements));
+			_standardTelemetryLogger.debug(`<<< Exiting sendEnhancedTelemetryEvent(eventName=${eventName},properties=${properties},measurements=${measurements})`);
 		}
 	}
 
 	sendEnhancedTelemetryErrorEvent(eventName: string, properties?: TelemetryEventProperties, measurements?: TelemetryEventMeasurements): void {
 		if (this._enhancedTelemetryLogger) {
+			_standardTelemetryLogger.debug(`>>> Entering sendEnhancedTelemetryErrorEvent(eventName=${eventName},properties=${properties},measurements=${measurements})`);
 			this._enhancedTelemetryLogger?.logError(eventName, this.markAsIssuedAndMakeReadyForSending(properties, measurements));
+			_standardTelemetryLogger.debug(`<<< Exiting sendEnhancedTelemetryErrorEvent(eventName=${eventName},properties=${properties},measurements=${measurements})`);
 		}
 	}
 
 	sendExceptionTelemetry(maybeError: unknown, origin: string) {
+		_standardTelemetryLogger.debug(`>>> Entering sendExceptionTelemetry(maybeError=${maybeError},origin=${origin})`);
 		const error = maybeError instanceof Error ? maybeError : new Error('Non-error thrown: ' + maybeError);
 
 
@@ -92,6 +101,7 @@ export class BaseGHTelemetrySender implements ITelemetrySender {
 			reason: this._enhancedTelemetryLogger ? 'Exception logged to enhanced telemetry' : 'Exception, not logged due to opt-out',
 		});
 
+		_standardTelemetryLogger.debug(`sendExceptionTelemetry(maybeError=${maybeError},origin=${origin}): error → ${error}`);
 		definedTelemetryDataStub.makeReadyForSending(this._configService, this._envService, this._telemetryConfig);
 
 		// send a placeholder to standard ("insecure") telemetry
@@ -103,18 +113,23 @@ export class BaseGHTelemetrySender implements ITelemetrySender {
 
 
 		const definedTelemetryDataSecure = TelemetryData.createAndMarkAsIssued({ origin });
+		_standardTelemetryLogger.debug(`sendExceptionTelemetry(maybeError=${maybeError},origin=${origin}): definedTelemetryDataSecure → ${definedTelemetryDataSecure}`);
 		definedTelemetryDataSecure.makeReadyForSending(this._configService, this._envService, this._telemetryConfig);
 
 		// and the real error, which might contain arbitrary data, to enhanced telemetry.
 		this._enhancedTelemetryLogger.logError(error, definedTelemetryDataSecure);
+		_standardTelemetryLogger.debug(`<<< Exiting sendExceptionTelemetry(maybeError=${maybeError},origin=${origin})`);
 	}
 
 	private markAsIssuedAndMakeReadyForSending(properties?: TelemetryEventProperties, measurements?: TelemetryEventMeasurements): { properties: TelemetryEventProperties; measurements: TelemetryEventMeasurements } {
 		const telemetryData = TelemetryData.createAndMarkAsIssued(eventPropertiesToSimpleObject(properties), measurements);
+		_standardTelemetryLogger.debug(`markAsIssuedAndMakeReadyForSending(properties=${properties},measurements=${measurements}): telemetryData → ${telemetryData}`);
 		telemetryData.makeReadyForSending(this._configService, this._envService, this._telemetryConfig);
 		const newPropeties: Mutable<TelemetryEventProperties> = {};
 		// This disables VS Code's default sanitization
 		for (const key in telemetryData.properties) {
+			_standardTelemetryLogger.debug(`>>> Entering markAsIssuedAndMakeReadyForSending(properties=${properties},measurements=${measurements})`);
+			_standardTelemetryLogger.debug(`<<< Exiting markAsIssuedAndMakeReadyForSending(properties=${properties},measurements=${measurements})`);
 			newPropeties[key] = new TelemetryTrustedValue(telemetryData.properties[key]);
 		}
 
@@ -129,7 +144,9 @@ export class BaseGHTelemetrySender implements ITelemetrySender {
 		this._standardTelemetryLogger.dispose();
 		this._disposables.dispose();
 		if (this._enhancedTelemetryLogger) {
+			_standardTelemetryLogger.debug('>>> Entering dispose()');
 			this._enhancedTelemetryLogger.dispose();
+			_standardTelemetryLogger.debug('<<< Exiting dispose()');
 		}
 	}
 

@@ -13,10 +13,13 @@ import { OperationKind, OperationResult } from './operation';
 import { truncate } from './util';
 import { provideSourceControlHistoryItemAvatar, provideSourceControlHistoryItemHoverCommands, provideSourceControlHistoryItemMessageLinks } from './historyItemDetailsProvider';
 import type { AvatarQuery, AvatarQueryCommit } from './api/git';
+import logger from "./utils/logger.js";
 import { getCommitHover, getHoverCommitHashCommands, processHoverRemoteCommands } from './hover';
 
 export class GitTimelineItem extends TimelineItem {
 	static is(item: TimelineItem): item is GitTimelineItem {
+		logger.debug(`>>> Entering is(item=${item})`);
+		logger.debug(`<<< Exiting is(item=${item})`);
 		return item instanceof GitTimelineItem;
 	}
 
@@ -40,20 +43,27 @@ export class GitTimelineItem extends TimelineItem {
 		this.ref = ref;
 		this.previousRef = previousRef;
 		this.message = message;
+		logger.debug(`constructor(ref=${ref},previousRef=${previousRef},message=${message},timestamp=${timestamp},id=${id},contextValue=${contextValue}): this.previousRef → ${this.previousRef}`);
 		this.id = id;
 		this.contextValue = contextValue;
 	}
 
 	get shortRef() {
+		logger.debug('>>> Entering shortRef()');
+		logger.debug('<<< Exiting shortRef()');
 		return this.shortenRef(this.ref);
 	}
 
 	get shortPreviousRef() {
+		logger.debug('>>> Entering shortPreviousRef()');
+		logger.debug('<<< Exiting shortPreviousRef()');
 		return this.shortenRef(this.previousRef);
 	}
 
 	private shortenRef(ref: string): string {
 		if (ref === '' || ref === '~' || ref === 'HEAD') {
+			logger.debug(`>>> Entering shortenRef(ref=${ref})`);
+		logger.debug(`<<< Exiting shortenRef(ref=${ref})`);
 			return ref;
 		}
 		return ref.endsWith('^') ? `${ref.substr(0, 8)}^` : ref.substr(0, 8);
@@ -88,8 +98,10 @@ export class GitTimelineProvider implements TimelineProvider {
 	}
 
 	dispose() {
+		logger.debug('>>> Entering dispose()');
 		this.providerDisposable?.dispose();
 		this.disposable.dispose();
+		logger.debug('<<< Exiting dispose()');
 	}
 
 	async provideTimeline(uri: Uri, options: TimelineOptions, token: CancellationToken): Promise<Timeline> {
@@ -101,6 +113,7 @@ export class GitTimelineProvider implements TimelineProvider {
 			this.repoOperationDate = undefined;
 			this.repo = undefined;
 
+			logger.debug(`provideTimeline(uri=${uri},options=${options},token=<redacted>): this.repo → ${this.repo}`);
 			return { items: [] };
 		}
 
@@ -272,44 +285,57 @@ export class GitTimelineProvider implements TimelineProvider {
 	}
 
 	private ensureProviderRegistration() {
+		logger.debug('>>> Entering ensureProviderRegistration()');
 		if (this.providerDisposable === undefined) {
 			this.providerDisposable = workspace.registerTimelineProvider(['file', 'git', 'vscode-remote', 'vscode-local-history'], this);
+			logger.debug('<<< Exiting ensureProviderRegistration()');
 		}
 	}
 
 	private onConfigurationChanged(e: ConfigurationChangeEvent) {
+		logger.debug(`>>> Entering onConfigurationChanged(e=${e})`);
 		if (e.affectsConfiguration('git.timeline.date') || e.affectsConfiguration('git.timeline.showAuthor') || e.affectsConfiguration('git.timeline.showUncommitted')) {
 			this.fireChanged();
+			logger.debug(`<<< Exiting onConfigurationChanged(e=${e})`);
 		}
 	}
 
 	private onRepositoriesChanged(_repo: Repository) {
+		logger.debug(`>>> Entering onRepositoriesChanged(_repo=${_repo})`);
 		// console.log(`GitTimelineProvider.onRepositoriesChanged`);
 
 		this.ensureProviderRegistration();
 
 		// TODO@eamodio: Being naive for now and just always refreshing each time there is a new repository
 		this.fireChanged();
+		logger.debug(`<<< Exiting onRepositoriesChanged(_repo=${_repo})`);
 	}
 
 	private onRepositoryChanged(_repo: Repository, _uri: Uri) {
+		logger.debug(`>>> Entering onRepositoryChanged(_repo=${_repo},_uri=${_uri})`);
 		// console.log(`GitTimelineProvider.onRepositoryChanged: uri=${uri.toString(true)}`);
 
 		this.fireChanged();
+		logger.debug(`<<< Exiting onRepositoryChanged(_repo=${_repo},_uri=${_uri})`);
 	}
 
 	private onRepositoryStatusChanged(_repo: Repository) {
+		logger.debug(`>>> Entering onRepositoryStatusChanged(_repo=${_repo})`);
 		// console.log(`GitTimelineProvider.onRepositoryStatusChanged`);
 
 		const config = workspace.getConfiguration('git.timeline');
+		logger.debug(`onRepositoryStatusChanged(_repo=${_repo}): config → ${config}`);
 		const showUncommitted = config.get<boolean>('showUncommitted') === true;
+		logger.debug(`onRepositoryStatusChanged(_repo=${_repo}): showUncommitted → ${showUncommitted}`);
 
 		if (showUncommitted) {
 			this.fireChanged();
+			logger.debug(`<<< Exiting onRepositoryStatusChanged(_repo=${_repo})`);
 		}
 	}
 
 	private onRepositoryOperationRun(_repo: Repository, _result: OperationResult) {
+		logger.debug(`>>> Entering onRepositoryOperationRun(_repo=${_repo},_result=${_result})`);
 		// console.log(`GitTimelineProvider.onRepositoryOperationRun`);
 
 		// Successful operations that are not read-only and not status operations
@@ -319,11 +345,14 @@ export class GitTimelineProvider implements TimelineProvider {
 			this.repoOperationDate = new Date();
 
 			this.fireChanged();
+			logger.debug(`<<< Exiting onRepositoryOperationRun(_repo=${_repo},_result=${_result})`);
 		}
 	}
 
 	@debounce(500)
 	private fireChanged() {
+		logger.debug('>>> Entering fireChanged()');
 		this._onDidChange.fire(undefined);
+		logger.debug('<<< Exiting fireChanged()');
 	}
 }

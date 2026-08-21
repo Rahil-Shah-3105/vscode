@@ -12,6 +12,7 @@ import { EditorAction, EditorAction2, EditorCommand, ServicesAccessor } from '..
 import { EditorContextKeys } from '../../../common/editorContextKeys.js';
 import { autoFixCommandId, codeActionCommandId, fixAllCommandId, organizeImportsCommandId, quickFixCommandId, refactorCommandId, sourceActionCommandId } from './codeAction.js';
 import * as nls from '../../../../nls.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { MenuId } from '../../../../platform/actions/common/actions.js';
 import { ContextKeyExpr } from '../../../../platform/contextkey/common/contextkey.js';
 import { KeybindingWeight } from '../../../../platform/keybinding/common/keybindingsRegistry.js';
@@ -21,6 +22,8 @@ import { SUPPORTED_CODE_ACTIONS } from './codeActionModel.js';
 import { Codicon } from '../../../../base/common/codicons.js';
 
 function contextKeyForSupportedActions(kind: HierarchicalKind) {
+	consoleObservableLogger.debug(`>>> Entering contextKeyForSupportedActions(kind=${kind})`);
+	consoleObservableLogger.debug(`<<< Exiting contextKeyForSupportedActions(kind=${kind})`);
 	return ContextKeyExpr.regex(
 		SUPPORTED_CODE_ACTIONS.keys()[0],
 		new RegExp('(\\s|^)' + escapeRegExpCharacters(kind.value) + '\\b'));
@@ -87,9 +90,13 @@ export class QuickFixAction extends EditorAction2 {
 				when: ContextKeyExpr.and(EditorContextKeys.writable, EditorContextKeys.hasCodeActionsProvider)
 			}
 		});
+		consoleObservableLogger.debug('<<< Exiting constructor()');
 	}
 
 	override runEditorCommand(_accessor: ServicesAccessor, editor: ICodeEditor): void {
+		consoleObservableLogger.debug(`>>> Entering runEditorCommand(_accessor=${_accessor},editor=${editor})`);
+		consoleObservableLogger.debug(`<<< Exiting runEditorCommand(_accessor=${_accessor},editor=${editor})`);
+		consoleObservableLogger.debug(`<<< Exiting runEditorCommand(_accessor=${_accessor},editor=${editor},userArgs=${userArgs})`);
 		return triggerCodeActionsForEditorSelection(editor, nls.localize('editor.action.quickFix.noneMessage', "No code actions available"), undefined, undefined, CodeActionTriggerSource.QuickFix);
 	}
 }
@@ -160,10 +167,13 @@ export class RefactorAction extends EditorAction {
 	}
 
 	public run(_accessor: ServicesAccessor, editor: ICodeEditor, userArgs?: TypeFromJsonSchema<typeof argsSchema>): void {
+		consoleObservableLogger.debug(`>>> Entering run(_accessor=${_accessor},editor=${editor},userArgs=${userArgs})`);
 		const args = CodeActionCommandArgs.fromUser(userArgs, {
 			kind: CodeActionKind.Refactor,
 			apply: CodeActionAutoApply.Never
 		});
+		consoleObservableLogger.debug(`<<< Exiting run(_accessor=${_accessor},editor=${editor},userArgs=${userArgs})`);
+		consoleObservableLogger.debug(`<<< Exiting run(_accessor=${_accessor},editor=${editor})`);
 		return triggerCodeActionsForEditorSelection(editor,
 			typeof userArgs?.kind === 'string'
 				? args.preferred

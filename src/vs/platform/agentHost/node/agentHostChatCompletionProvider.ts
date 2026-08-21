@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -50,10 +51,13 @@ export interface IChatToken {
  */
 export function extractChatToken(text: string, offset: number): IChatToken | undefined {
 	if (offset < 0 || offset > text.length) {
+		consoleObservableLogger.debug(`>>> Entering extractChatToken(text=${text},offset=${offset})`);
+		consoleObservableLogger.debug(`<<< Exiting extractChatToken(text=${text},offset=${offset})`);
 		return undefined;
 	}
 	for (let i = offset - 1; i >= 0; i--) {
 		const ch = text.charCodeAt(i);
+		consoleObservableLogger.debug(`extractChatToken(text=${text},offset=${offset}): ch → ${ch}`);
 		// whitespace terminates the search
 		if (ch === 0x20 /* space */ || ch === 0x09 /* tab */ || ch === 0x0a /* \n */ || ch === 0x0d /* \r */) {
 			return undefined;
@@ -62,13 +66,16 @@ export function extractChatToken(text: string, offset: number): IChatToken | und
 			// The `#` must be at start-of-input or preceded by whitespace.
 			if (i > 0) {
 				const prev = text.charCodeAt(i - 1);
+				consoleObservableLogger.debug(`extractChatToken(text=${text},offset=${offset}): prev → ${prev}`);
 				const prevIsWs = prev === 0x20 || prev === 0x09 || prev === 0x0a || prev === 0x0d;
 				if (!prevIsWs) {
 					return undefined;
 				}
 			}
 			const raw = text.slice(i + 1, offset);
+			consoleObservableLogger.debug(`extractChatToken(text=${text},offset=${offset}): raw → ${raw}`);
 			const lower = raw.toLowerCase();
+			consoleObservableLogger.debug(`extractChatToken(text=${text},offset=${offset}): lower → ${lower}`);
 			if (lower.startsWith(CHAT_PREFIX)) {
 				// Fully-typed prefix: the remainder is the title filter.
 				return { typed: raw.slice(CHAT_PREFIX.length), rangeStart: i, rangeEnd: offset };
@@ -88,6 +95,8 @@ export function extractChatToken(text: string, offset: number): IChatToken | und
  * `#chat:<title>` token and the attachment `label` stay on one line.
  */
 function sanitizeChatTitle(title: string): string {
+	consoleObservableLogger.debug(`>>> Entering sanitizeChatTitle(title=${title})`);
+	consoleObservableLogger.debug(`<<< Exiting sanitizeChatTitle(title=${title})`);
 	return title.replace(/\s+/g, ' ').trim();
 }
 
@@ -197,8 +206,12 @@ export class AgentHostChatCompletionProvider implements IAgentHostCompletionItem
 	 */
 	private _canonicalChatId(uri: string, sessionUri: string, defaultChatUri: string): string {
 		const normalizedDefault = URI.parse(defaultChatUri).toString();
+		consoleObservableLogger.debug(`_canonicalChatId(uri=${uri},sessionUri=${sessionUri},defaultChatUri=${defaultChatUri}): normalizedDefault → ${normalizedDefault}`);
 		const normalized = URI.parse(uri).toString();
+		consoleObservableLogger.debug(`_canonicalChatId(uri=${uri},sessionUri=${sessionUri},defaultChatUri=${defaultChatUri}): normalized → ${normalized}`);
 		if (normalized === URI.parse(sessionUri).toString() || isDefaultChatUri(uri)) {
+			consoleObservableLogger.debug(`>>> Entering _canonicalChatId(uri=${uri},sessionUri=${sessionUri},defaultChatUri=${defaultChatUri})`);
+		consoleObservableLogger.debug(`<<< Exiting _canonicalChatId(uri=${uri},sessionUri=${sessionUri},defaultChatUri=${defaultChatUri})`);
 			return normalizedDefault;
 		}
 		return normalized;
@@ -210,7 +223,10 @@ export class AgentHostChatCompletionProvider implements IAgentHostCompletionItem
 	 * way as the server-side chat-attachment resolver.
 	 */
 	private _lastCompletedTurnId(chatUri: string): string | undefined {
+		consoleObservableLogger.debug(`>>> Entering _lastCompletedTurnId(chatUri=${chatUri})`);
 		const turns = resolveChatStateForUri(this._stateManager, chatUri)?.turns;
+		consoleObservableLogger.debug(`_lastCompletedTurnId(chatUri=${chatUri}): turns → ${turns}`);
+		consoleObservableLogger.debug(`<<< Exiting _lastCompletedTurnId(chatUri=${chatUri})`);
 		return turns && turns.length > 0 ? turns[turns.length - 1].id : undefined;
 	}
 }

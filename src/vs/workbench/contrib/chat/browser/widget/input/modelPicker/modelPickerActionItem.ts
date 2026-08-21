@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -111,29 +112,40 @@ export class ModelPickerActionItem extends BaseActionViewItem {
 	}
 
 	override render(container: HTMLElement): void {
+		consoleObservableLogger.debug(`>>> Entering render(container=${container})`);
 		this._pickerWidget.render(container);
 		this.element = this._pickerWidget.domNode;
 		this._updateTooltip();
+		consoleObservableLogger.debug(`render(container=${container}): this.element → ${this.element}`);
 		container.classList.add('chat-input-picker-item');
+		consoleObservableLogger.debug(`<<< Exiting render(container=${container})`);
 	}
 
 	private _getAnchorElement(): HTMLElement {
 		if (this.element && getActiveWindow().document.contains(this.element)) {
+			consoleObservableLogger.debug('>>> Entering _getAnchorElement()');
+		consoleObservableLogger.debug('<<< Exiting _getAnchorElement()');
 			return this.element;
 		}
 		return this.pickerOptions.getOverflowAnchor?.() ?? this.element!;
 	}
 
 	public openModelPicker(): void {
+		consoleObservableLogger.debug('>>> Entering openModelPicker()');
 		this._showPicker();
+		consoleObservableLogger.debug('<<< Exiting openModelPicker()');
 	}
 
 	public show(): void {
+		consoleObservableLogger.debug('>>> Entering show()');
 		this._showPicker();
+		consoleObservableLogger.debug('<<< Exiting show()');
 	}
 
 	public setEnabled(enabled: boolean): void {
+		consoleObservableLogger.debug(`>>> Entering setEnabled(enabled=${enabled})`);
 		this._pickerWidget.setEnabled(enabled);
+		consoleObservableLogger.debug(`<<< Exiting setEnabled(enabled=${enabled})`);
 	}
 
 	/**
@@ -143,6 +155,8 @@ export class ModelPickerActionItem extends BaseActionViewItem {
 	 * instead of hiding it as an empty/no-model picker.
 	 */
 	public isRestrictedMode(): boolean {
+		consoleObservableLogger.debug('>>> Entering isRestrictedMode()');
+		consoleObservableLogger.debug('<<< Exiting isRestrictedMode()');
 		return this._pickerWidget.isRestrictedMode();
 	}
 
@@ -152,16 +166,22 @@ export class ModelPickerActionItem extends BaseActionViewItem {
 	 * surface the "Models" placeholder and Sign In action.
 	 */
 	public isSetupRequired(): boolean {
+		consoleObservableLogger.debug('>>> Entering isSetupRequired()');
+		consoleObservableLogger.debug('<<< Exiting isSetupRequired()');
 		return this._pickerWidget.isSetupRequired();
 	}
 
 	private _showPicker(): void {
+		consoleObservableLogger.debug('>>> Entering _showPicker()');
 		this._pickerWidget.show(this._getAnchorElement());
+		consoleObservableLogger.debug('<<< Exiting _showPicker()');
 	}
 
 	private _updateTooltip(): void {
 		const target = this._pickerWidget.nameButton;
 		if (!target) {
+			consoleObservableLogger.debug('>>> Entering _updateTooltip()');
+			consoleObservableLogger.debug('<<< Exiting _updateTooltip()');
 			return;
 		}
 		// Use a content factory so the hover reflects the current state each time
@@ -179,8 +199,11 @@ export class ModelPickerActionItem extends BaseActionViewItem {
 		// Keep the hover prefix in sync with the picker's visible "Models" label
 		// (the same localization key) so the hover doesn't read "Pick Model • …".
 		let label = localize('chat.modelPicker.modelsLabel', "Models");
+		consoleObservableLogger.debug(`_getHoverContents(): label → ${label}`);
 		const keybindingLabel = this.keybindingService.lookupKeybinding(this._action.id, this._contextKeyService)?.getLabel();
 		if (keybindingLabel) {
+			consoleObservableLogger.debug('>>> Entering _getHoverContents()');
+			consoleObservableLogger.debug('<<< Exiting _getHoverContents()');
 			label += ` (${keybindingLabel})`;
 		}
 		if (this._pickerWidget.isRestrictedMode()) {

@@ -7,6 +7,7 @@ import { ICodeEditor } from '../../../browser/editorBrowser.js';
 import { EditorAction, registerEditorAction, ServicesAccessor } from '../../../browser/editorExtensions.js';
 import { EditorZoom } from '../../../common/config/editorZoom.js';
 import * as nls from '../../../../nls.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 
 class EditorFontZoomIn extends EditorAction {
 
@@ -16,10 +17,13 @@ class EditorFontZoomIn extends EditorAction {
 			label: nls.localize2('EditorFontZoomIn.label', "Increase Editor Font Size"),
 			precondition: undefined
 		});
+		consoleObservableLogger.debug('<<< Exiting constructor()');
 	}
 
 	public run(accessor: ServicesAccessor, editor: ICodeEditor): void {
+		consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor},editor=${editor})`);
 		EditorZoom.setZoomLevel(EditorZoom.getZoomLevel() + 1);
+		consoleObservableLogger.debug(`<<< Exiting run(accessor=${accessor},editor=${editor})`);
 	}
 }
 

@@ -9,6 +9,7 @@ import { ThemeIcon } from '../../../base/common/themables.js';
 import { IMarkdownString } from '../../../base/common/htmlContent.js';
 import { basename } from '../../../base/common/resources.js';
 import Severity from '../../../base/common/severity.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { URI } from '../../../base/common/uri.js';
 import { localize } from '../../../nls.js';
 import { createDecorator } from '../../instantiation/common/instantiation.js';
@@ -347,14 +348,20 @@ enum DialogKind {
 export abstract class AbstractDialogHandler implements IDialogHandler {
 
 	protected getConfirmationButtons(dialog: IConfirmation): string[] {
+		consoleObservableLogger.debug(`>>> Entering getConfirmationButtons(dialog=${dialog})`);
+		consoleObservableLogger.debug(`<<< Exiting getConfirmationButtons(dialog=${dialog})`);
 		return this.getButtons(dialog, DialogKind.Confirmation);
 	}
 
 	protected getPromptButtons(dialog: IPrompt<unknown>): string[] {
+		consoleObservableLogger.debug(`>>> Entering getPromptButtons(dialog=${dialog})`);
+		consoleObservableLogger.debug(`<<< Exiting getPromptButtons(dialog=${dialog})`);
 		return this.getButtons(dialog, DialogKind.Prompt);
 	}
 
 	protected getInputButtons(dialog: IInput): string[] {
+		consoleObservableLogger.debug(`>>> Entering getInputButtons(dialog=${dialog})`);
+		consoleObservableLogger.debug(`<<< Exiting getInputButtons(dialog=${dialog})`);
 		return this.getButtons(dialog, DialogKind.Input);
 	}
 
@@ -430,6 +437,7 @@ export abstract class AbstractDialogHandler implements IDialogHandler {
 				}
 
 				break;
+			consoleObservableLogger.debug(`<<< Exiting getButtons(dialog=${dialog},kind=${kind})`);
 			}
 		}
 
@@ -438,6 +446,8 @@ export abstract class AbstractDialogHandler implements IDialogHandler {
 
 	protected getDialogType(type: Severity | DialogType | undefined): DialogType | undefined {
 		if (typeof type === 'string') {
+			consoleObservableLogger.debug(`>>> Entering getDialogType(type=${type})`);
+			consoleObservableLogger.debug(`<<< Exiting getDialogType(type=${type})`);
 			return type;
 		}
 
@@ -451,10 +461,13 @@ export abstract class AbstractDialogHandler implements IDialogHandler {
 	protected getPromptResult<T>(prompt: IPrompt<T>, buttonIndex: number, checkboxChecked: boolean | undefined): IAsyncPromptResult<T> {
 		const promptButtons: IPromptBaseButton<T>[] = [...(prompt.buttons ?? [])];
 		if (prompt.cancelButton && typeof prompt.cancelButton !== 'string' && typeof prompt.cancelButton !== 'boolean') {
+			consoleObservableLogger.debug(`>>> Entering getPromptResult(prompt=${prompt},buttonIndex=${buttonIndex},checkboxChecked=${checkboxChecked})`);
+			consoleObservableLogger.debug(`<<< Exiting getPromptResult(prompt=${prompt},buttonIndex=${buttonIndex},checkboxChecked=${checkboxChecked})`);
 			promptButtons.push(prompt.cancelButton);
 		}
 
 		let result = promptButtons[buttonIndex]?.run({ checkboxChecked });
+		consoleObservableLogger.debug(`getPromptResult(prompt=${prompt},buttonIndex=${buttonIndex},checkboxChecked=${checkboxChecked}): result → ${result}`);
 		if (!(result instanceof Promise)) {
 			result = Promise.resolve(result);
 		}
@@ -623,10 +636,12 @@ export function getFileNamesMessage(fileNamesOrResources: readonly (string | URI
 	message.push(...fileNamesOrResources.slice(0, MAX_CONFIRM_FILES).map(fileNameOrResource => typeof fileNameOrResource === 'string' ? fileNameOrResource : basename(fileNameOrResource)));
 
 	if (fileNamesOrResources.length > MAX_CONFIRM_FILES) {
+		consoleObservableLogger.debug(`>>> Entering getFileNamesMessage(fileNamesOrResources=${fileNamesOrResources})`);
 		if (fileNamesOrResources.length - MAX_CONFIRM_FILES === 1) {
 			message.push(localize('moreFile', "...1 additional file not shown"));
 		} else {
 			message.push(localize('moreFiles', "...{0} additional files not shown", fileNamesOrResources.length - MAX_CONFIRM_FILES));
+		consoleObservableLogger.debug(`<<< Exiting getFileNamesMessage(fileNamesOrResources=${fileNamesOrResources})`);
 		}
 	}
 

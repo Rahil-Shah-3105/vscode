@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -33,5 +34,7 @@ export function registerSingleton<T, Services extends BrandedService[]>(id: Serv
 }
 
 export function getSingletonServiceDescriptors(): [ServiceIdentifier<any>, SyncDescriptor<any>][] {
+	consoleObservableLogger.debug('>>> Entering getSingletonServiceDescriptors()');
+	consoleObservableLogger.debug('<<< Exiting getSingletonServiceDescriptors()');
 	return _registry;
 }

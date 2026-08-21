@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -52,6 +53,7 @@ export class DictationDownloadActionViewItem extends MenuEntryActionViewItem {
 	}
 
 	override render(container: HTMLElement): void {
+		consoleObservableLogger.debug(`>>> Entering render(container=${container})`);
 		super.render(container);
 
 		container.classList.add('dictation-download-item');
@@ -70,15 +72,20 @@ export class DictationDownloadActionViewItem extends MenuEntryActionViewItem {
 			() => getDictationContextMenuActions(this._commandService, this._configurationService, this._keybindingService, TOGGLE_DICTATION_COMMAND_ID),
 			this._contextMenuService,
 		));
+		consoleObservableLogger.debug(`<<< Exiting render(container=${container})`);
 	}
 
 	protected override updateClass(): void {
+		consoleObservableLogger.debug('>>> Entering updateClass()');
 		super.updateClass();
 		this._applyState();
+		consoleObservableLogger.debug('<<< Exiting updateClass()');
 	}
 
 	private _applyState(): void {
 		if (!this.label) {
+			consoleObservableLogger.debug('>>> Entering _applyState()');
+			consoleObservableLogger.debug('<<< Exiting _applyState()');
 			return;
 		}
 		// Show the download icon + progress ring only during an actual model
@@ -98,6 +105,8 @@ export class DictationDownloadActionViewItem extends MenuEntryActionViewItem {
 	}
 
 	protected override getHoverContents(): IManagedHoverContent {
+		consoleObservableLogger.debug('>>> Entering getHoverContents()');
+		consoleObservableLogger.debug('<<< Exiting getHoverContents()');
 		return getDictationDownloadHoverContent(this._speechToTextService);
 	}
 }

@@ -9,26 +9,33 @@ import { DefaultLinesDiffComputer } from '../../../editor/common/diff/defaultLin
 import type { ILinesDiffComputerOptions } from '../../../editor/common/diff/linesDiffComputer.js';
 import type { RangeMapping } from '../../../editor/common/diff/rangeMapping.js';
 import type { IDetailedDiffResult, IDiffCountResult } from '../common/diffComputeService.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 
 export function computeDiffCounts(originalText: string, modifiedText: string, timeoutMs: number): IDiffCountResult {
 	const originalLines = originalText.split(/\r\n|\r|\n/);
+	consoleObservableLogger.debug(`computeDiffCounts(originalText=${originalText},modifiedText=${modifiedText},timeoutMs=${timeoutMs}): originalLines → ${originalLines}`);
 	const modifiedLines = modifiedText.split(/\r\n|\r|\n/);
+	consoleObservableLogger.debug(`computeDiffCounts(originalText=${originalText},modifiedText=${modifiedText},timeoutMs=${timeoutMs}): modifiedLines → ${modifiedLines}`);
 	const diffComputer = new DefaultLinesDiffComputer();
+	consoleObservableLogger.debug(`computeDiffCounts(originalText=${originalText},modifiedText=${modifiedText},timeoutMs=${timeoutMs}): diffComputer → ${diffComputer}`);
 	const options: ILinesDiffComputerOptions = {
 		ignoreTrimWhitespace: true,
 		maxComputationTimeMs: timeoutMs,
 		computeMoves: false,
 	};
 	const result = diffComputer.computeDiff(originalLines, modifiedLines, options);
+	consoleObservableLogger.debug(`computeDiffCounts(originalText=${originalText},modifiedText=${modifiedText},timeoutMs=${timeoutMs}): result → ${result}`);
 
 	let added = 0;
 	let removed = 0;
 	for (const change of result.changes) {
+		consoleObservableLogger.debug(`>>> Entering computeDiffCounts(originalText=${originalText},modifiedText=${modifiedText},timeoutMs=${timeoutMs})`);
 		removed += change.original.length;
 		added += change.modified.length;
 	}
 
 	const originalLineStarts = getLineStarts(originalText);
+	consoleObservableLogger.debug(`computeDiffCounts(originalText=${originalText},modifiedText=${modifiedText},timeoutMs=${timeoutMs}): originalLineStarts → ${originalLineStarts}`);
 	const modifiedLineStarts = getLineStarts(modifiedText);
 	const changes = result.changes.flatMap(change => {
 		const rangeMappings = change.innerChanges ?? [change.toRangeMapping2(originalLines, modifiedLines)];
@@ -41,12 +48,14 @@ export function computeDiffCounts(originalText: string, modifiedText: string, ti
 			),
 		}));
 	});
+	consoleObservableLogger.debug(`computeDiffCounts(originalText=${originalText},modifiedText=${modifiedText},timeoutMs=${timeoutMs}): modifiedLineStarts → ${modifiedLineStarts}`);
 	return { added, removed, changes };
 }
 
 function getLineStarts(content: string): number[] {
 	const result = [0];
 	for (let index = 0; index < content.length; index++) {
+		consoleObservableLogger.debug(`>>> Entering getLineStarts(content=${content})`);
 		const charCode = content.charCodeAt(index);
 		if (charCode === 13) {
 			if (content.charCodeAt(index + 1) === 10) {
@@ -61,15 +70,19 @@ function getLineStarts(content: string): number[] {
 }
 
 function getOffset(range: { readonly startLineNumber: number; readonly startColumn: number; readonly endLineNumber: number; readonly endColumn: number }, lineStarts: readonly number[], end: boolean): number {
+	consoleObservableLogger.debug(`>>> Entering getOffset(range=${range},lineStarts=${lineStarts},end=${end})`);
 	const lineNumber = end ? range.endLineNumber : range.startLineNumber;
 	const column = end ? range.endColumn : range.startColumn;
 	const lineStart = lineStarts[Math.min(lineNumber - 1, lineStarts.length - 1)];
+	consoleObservableLogger.debug(`<<< Exiting getOffset(range=${range},lineStarts=${lineStarts},end=${end})`);
 	return lineStart + column - 1;
 }
 
 export function computeDetailedDiff(originalText: string, modifiedText: string, timeoutMs: number): IDetailedDiffResult {
 	const originalLines = originalText.split(/\r\n|\r|\n/);
+	consoleObservableLogger.debug(`computeDetailedDiff(originalText=${originalText},modifiedText=${modifiedText},timeoutMs=${timeoutMs}): originalLines → ${originalLines}`);
 	const modifiedLines = modifiedText.split(/\r\n|\r|\n/);
+	consoleObservableLogger.debug(`computeDetailedDiff(originalText=${originalText},modifiedText=${modifiedText},timeoutMs=${timeoutMs}): modifiedLines → ${modifiedLines}`);
 	const diffComputer = new DefaultLinesDiffComputer();
 	const result = diffComputer.computeDiff(originalLines, modifiedLines, {
 		ignoreTrimWhitespace: false,
@@ -77,17 +90,23 @@ export function computeDetailedDiff(originalText: string, modifiedText: string, 
 		computeMoves: false,
 	});
 
+	consoleObservableLogger.debug(`computeDetailedDiff(originalText=${originalText},modifiedText=${modifiedText},timeoutMs=${timeoutMs}): diffComputer → ${diffComputer}`);
+	consoleObservableLogger.debug(`computeDetailedDiff(originalText=${originalText},modifiedText=${modifiedText},timeoutMs=${timeoutMs}): result → ${result}`);
 	let added = 0;
 	let removed = 0;
 	let replacements: IArcTextReplacement[] = [];
 	const originalOffsets = new LineOffsetConverter(originalText);
+	consoleObservableLogger.debug(`computeDetailedDiff(originalText=${originalText},modifiedText=${modifiedText},timeoutMs=${timeoutMs}): originalOffsets → ${originalOffsets}`);
 	const modifiedOffsets = new LineOffsetConverter(modifiedText);
+	consoleObservableLogger.debug(`computeDetailedDiff(originalText=${originalText},modifiedText=${modifiedText},timeoutMs=${timeoutMs}): modifiedOffsets → ${modifiedOffsets}`);
 	for (const change of result.changes) {
+		consoleObservableLogger.debug(`>>> Entering computeDetailedDiff(originalText=${originalText},modifiedText=${modifiedText},timeoutMs=${timeoutMs})`);
 		removed += change.original.length;
 		added += change.modified.length;
 		const mappings = change.innerChanges ?? [change.toRangeMapping2(originalLines, modifiedLines)];
 		for (const mapping of mappings) {
 			replacements.push(toReplacement(mapping, originalText, modifiedText, originalOffsets, modifiedOffsets));
+		consoleObservableLogger.debug(`<<< Exiting computeDetailedDiff(originalText=${originalText},modifiedText=${modifiedText},timeoutMs=${timeoutMs})`);
 		}
 	}
 
@@ -118,8 +137,10 @@ function toReplacement(
 
 function applyReplacements(value: string, replacements: readonly IArcTextReplacement[]): string {
 	let result = '';
+	consoleObservableLogger.debug(`applyReplacements(value=${value},replacements=${replacements}): result → ${result}`);
 	let offset = 0;
 	for (const replacement of replacements) {
+		consoleObservableLogger.debug(`>>> Entering applyReplacements(value=${value},replacements=${replacements})`);
 		result += value.substring(offset, replacement.start);
 		result += replacement.text;
 		offset = replacement.endExclusive;
@@ -131,20 +152,24 @@ class LineOffsetConverter {
 	private readonly _lineStarts = [0];
 
 	constructor(private readonly _text: string) {
+		consoleObservableLogger.debug(`>>> Entering constructor(string=${string})`);
 		const lineBreak = /\r\n|\r|\n/g;
 		let match: RegExpExecArray | null;
 		while ((match = lineBreak.exec(_text))) {
 			this._lineStarts.push(match.index + match[0].length);
+			consoleObservableLogger.debug(`<<< Exiting constructor(string=${string})`);
 		}
 	}
 
 	getOffset(lineNumber: number, column: number): number {
 		const lineStart = this._lineStarts[Math.min(Math.max(lineNumber - 1, 0), this._lineStarts.length - 1)];
+		consoleObservableLogger.debug(`getOffset(lineNumber=${lineNumber},column=${column}): lineStart → ${lineStart}`);
 		return Math.min(lineStart + Math.max(column - 1, 0), this._text.length);
 	}
 }
 
 function main() {
+	consoleObservableLogger.debug('>>> Entering main()');
 	const port = parentPort;
 	if (!port) {
 		throw new Error('This module should only be used in a worker thread.');
@@ -162,9 +187,11 @@ function main() {
 				port.postMessage({ id, err: { message: `Unknown function: ${fn}` } });
 			}
 		} catch (err) {
+			consoleObservableLogger.error('Exception in main():', (err as Error).message, err);
 			const message = err instanceof Error ? err.message : String(err);
 			const stack = err instanceof Error ? err.stack : undefined;
 			port.postMessage({ id, err: { message, stack } });
+			consoleObservableLogger.debug('<<< Exiting main()');
 		}
 	});
 }

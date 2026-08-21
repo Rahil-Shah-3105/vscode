@@ -7,31 +7,42 @@ import * as assert from 'assert';
 import 'mocha';
 import { TextDecoder, TextEncoder } from 'util';
 import * as vscode from 'vscode';
+import logger from "../utils/logger.js";
 import { asPromise, assertNoRpc, closeAllEditors, createRandomFile, disposeAll, revertAllDirty, saveAllEditors } from '../utils';
 
 async function createRandomNotebookFile() {
+	logger.debug('>>> Entering createRandomNotebookFile()');
+	logger.debug('<<< Exiting createRandomNotebookFile()');
 	return createRandomFile('', undefined, '.vsctestnb');
 }
 
 async function openRandomNotebookDocument() {
+	logger.debug('>>> Entering openRandomNotebookDocument()');
 	const uri = await createRandomNotebookFile();
+	logger.debug(`openRandomNotebookDocument(): uri → ${uri}`);
 	return vscode.workspace.openNotebookDocument(uri);
 }
 
 async function openUntitledNotebookDocument(data?: vscode.NotebookData) {
+	logger.debug(`>>> Entering openUntitledNotebookDocument(data=${data})`);
+	logger.debug(`<<< Exiting openUntitledNotebookDocument(data=${data})`);
 	return vscode.workspace.openNotebookDocument('notebookCoreTest', data);
 }
 
 export async function saveAllFilesAndCloseAll() {
+	logger.debug('>>> Entering saveAllFilesAndCloseAll()');
 	await saveAllEditors();
 	await closeAllEditors();
+	logger.debug('<<< Exiting saveAllFilesAndCloseAll()');
 }
 
 
 function sleep(ms: number): Promise<void> {
+	logger.debug(`>>> Entering sleep(ms=${ms})`);
 	return new Promise(resolve => {
 		setTimeout(resolve, ms);
 	});
+	logger.debug(`<<< Exiting sleep(ms=${ms})`);
 }
 
 const notebookType = 'notebookCoreTest';
@@ -43,6 +54,7 @@ export class Kernel {
 	readonly associatedNotebooks = new Set<string>();
 
 	constructor(id: string, label: string, viewType: string = notebookType) {
+		logger.debug(`>>> Entering constructor(id=${id},label=${label},viewType=${viewType})`);
 		this.controller = vscode.notebooks.createNotebookController(id, viewType, label);
 		this.controller.executeHandler = this._execute.bind(this);
 		this.controller.supportsExecutionOrder = true;
@@ -52,32 +64,41 @@ export class Kernel {
 				this.associatedNotebooks.add(e.notebook.uri.toString());
 			} else {
 				this.associatedNotebooks.delete(e.notebook.uri.toString());
+				logger.debug(`<<< Exiting constructor(id=${id},label=${label},viewType=${viewType})`);
 			}
 		});
 	}
 
 	protected async _execute(cells: vscode.NotebookCell[]): Promise<void> {
 		for (const cell of cells) {
+			logger.debug(`>>> Entering _execute(cells=${cells})`);
 			await this._runCell(cell);
+			logger.debug(`<<< Exiting _execute(cells=${cells})`);
 		}
 	}
 
 	protected async _runCell(cell: vscode.NotebookCell) {
+		logger.debug(`>>> Entering _runCell(cell=${cell})`);
 		// create a single output with exec order 1 and output is plain/text
 		// of either the cell itself or (iff empty) the cell's document's uri
 		const task = this.controller.createNotebookCellExecution(cell);
+		logger.debug(`_runCell(cell=${cell}): task → ${task}`);
 		task.start(Date.now());
 		task.executionOrder = 1;
+		logger.debug(`_runCell(cell=${cell}): task.executionOrder → ${task.executionOrder}`);
 		await sleep(10); // Force to be take some time
 		await task.replaceOutput([new vscode.NotebookCellOutput([
 			vscode.NotebookCellOutputItem.text(cell.document.getText() || cell.document.uri.toString(), 'text/plain')
 		])]);
 		task.end(true);
+		logger.debug(`<<< Exiting _runCell(cell=${cell})`);
 	}
 }
 
 
 function getFocusedCell(editor?: vscode.NotebookEditor) {
+	logger.debug(`>>> Entering getFocusedCell(editor=${editor})`);
+	logger.debug(`<<< Exiting getFocusedCell(editor=${editor})`);
 	return editor ? editor.notebook.cellAt(editor.selections[0].start) : undefined;
 }
 
@@ -120,11 +141,14 @@ const apiTestSerializer: vscode.NotebookSerializer = {
 };
 
 (vscode.env.uiKind === vscode.UIKind.Web ? suite.skip : suite)('Notebook API tests', function () {
+logger.debug('>>> Entering function()');
 
 	const testDisposables: vscode.Disposable[] = [];
 	const suiteDisposables: vscode.Disposable[] = [];
+	logger.debug('<<< Exiting function()');
 
 	suiteTeardown(async function () {
+	logger.debug('>>> Entering suiteTeardown()');
 
 		assertNoRpc();
 
@@ -136,32 +160,43 @@ const apiTestSerializer: vscode.NotebookSerializer = {
 	});
 
 	suiteSetup(function () {
+		logger.debug('>>> Entering suiteSetup()');
 		suiteDisposables.push(vscode.workspace.registerNotebookSerializer(notebookType, apiTestSerializer));
+		logger.debug(`<<< Exiting suiteSetup(value=${value})`);
 	});
 
 	let defaultKernel: Kernel;
 
 	setup(async function () {
+		logger.debug(`>>> Entering setup(defaultKernel=${defaultKernel})`);
 		// there should be ONE default kernel in this suite
 		defaultKernel = new Kernel('mainKernel', 'Notebook Default Kernel');
 		testDisposables.push(defaultKernel.controller);
+		logger.debug(`setup(defaultKernel=${defaultKernel}): defaultKernel → ${defaultKernel}`);
 		await saveAllFilesAndCloseAll();
 	});
 
 	teardown(async function () {
+		logger.debug('>>> Entering teardown()');
 		disposeAll(testDisposables);
 		testDisposables.length = 0;
+		logger.debug(`teardown(): testDisposables.length → ${testDisposables.length}`);
 		await revertAllDirty();
 		await saveAllFilesAndCloseAll();
 	});
 
 	test('notebook open', async function () {
+		logger.debug(`>>> Entering test(notebook=${notebook})`);
 		const notebook = await openRandomNotebookDocument();
+		logger.debug(`<<< Exiting test(notebook=${notebook})`);
 		const editor = await vscode.window.showNotebookDocument(notebook);
+		logger.debug(`>>> Entering test(document=${document})`);
 		assert.strictEqual(getFocusedCell(editor)?.document.getText(), 'test');
 		assert.strictEqual(getFocusedCell(editor)?.document.languageId, 'typescript');
+		logger.debug(`test(notebook=${notebook}): editor → ${editor}`);
 
 		const secondCell = editor.notebook.cellAt(1);
+		logger.debug(`test(notebook=${notebook}): secondCell → ${secondCell}`);
 		assert.strictEqual(secondCell.outputs.length, 1);
 		assert.deepStrictEqual(secondCell.outputs[0].metadata, { testOutputMetadata: true, ['text/plain']: { testOutputItemMetadata: true } });
 		assert.strictEqual(secondCell.outputs[0].items.length, 1);
@@ -174,9 +209,12 @@ const apiTestSerializer: vscode.NotebookSerializer = {
 	test('multiple tabs: different editors with same document', async function () {
 		const notebook = await openRandomNotebookDocument();
 		const firstNotebookEditor = await vscode.window.showNotebookDocument(notebook, { viewColumn: vscode.ViewColumn.One });
+		logger.debug(`test(notebook=${notebook}): firstNotebookEditor → ${firstNotebookEditor}`);
 		const secondNotebookEditor = await vscode.window.showNotebookDocument(notebook, { viewColumn: vscode.ViewColumn.Beside });
+		logger.debug(`test(notebook=${notebook}): secondNotebookEditor → ${secondNotebookEditor}`);
 		assert.notStrictEqual(firstNotebookEditor, secondNotebookEditor);
 		assert.strictEqual(firstNotebookEditor?.notebook, secondNotebookEditor?.notebook, 'split notebook editors share the same document');
+		logger.debug(`test(document=${document}): document → ${document}`);
 	});
 
 	test('#106657. Opening a notebook from markers view is broken ', async function () {
@@ -191,6 +229,7 @@ const apiTestSerializer: vscode.NotebookSerializer = {
 
 		assert.strictEqual(!!vscode.window.activeNotebookEditor, true);
 		assert.strictEqual(vscode.window.activeNotebookEditor!.notebook.uri.toString(), document.uri.toString());
+		logger.debug(`<<< Exiting test(document=${document})`);
 	});
 
 	test('Opening an utitled notebook without content will only open the editor when shown.', async function () {
@@ -208,8 +247,11 @@ const apiTestSerializer: vscode.NotebookSerializer = {
 	test('Opening an untitled notebook with content will open a dirty document.', async function () {
 		const language = 'python';
 		const cell = new vscode.NotebookCellData(vscode.NotebookCellKind.Code, '', language);
+		logger.debug(`test(language=${language}): language → ${language}`);
+		logger.debug(`test(language=${language}): cell → ${cell}`);
 		const data = new vscode.NotebookData([cell]);
 		const doc = await vscode.workspace.openNotebookDocument('jupyter-notebook', data);
+		logger.debug(`test(language=${language}): doc → ${doc}`);
 
 		assert.strictEqual(doc.isDirty, true);
 	});
@@ -228,15 +270,19 @@ const apiTestSerializer: vscode.NotebookSerializer = {
 		await vscode.commands.executeCommand('vscode.open', cell.document.uri);
 
 		assert.strictEqual(vscode.window.activeNotebookEditor!.notebook.uri.toString(), document.uri.toString());
+		logger.debug('>>> Entering test()');
 	});
 
 	test('#97830, #97764. Support switch to other editor types', async function () {
 		const notebook = await openRandomNotebookDocument();
 		const editor = await vscode.window.showNotebookDocument(notebook);
 		const edit = new vscode.WorkspaceEdit();
+		logger.debug(`test(notebook=${notebook}): edit → ${edit}`);
 		const focusedCell = getFocusedCell(editor);
+		logger.debug(`test(notebook=${notebook}): focusedCell → ${focusedCell}`);
 		assert.ok(focusedCell);
 		edit.replace(focusedCell.document.uri, focusedCell.document.lineAt(0).range, 'var abc = 0;');
+		logger.debug(`test(notebook=${notebook}): abc → ${abc}`);
 		await vscode.workspace.applyEdit(edit);
 
 		assert.strictEqual(getFocusedCell(editor)?.document.getText(), 'var abc = 0;');
@@ -263,11 +309,14 @@ const apiTestSerializer: vscode.NotebookSerializer = {
 
 		// open another text editor
 		const textDocument = await vscode.workspace.openTextDocument({ language: 'javascript', content: 'let abc = 0;' });
+		logger.debug(`test(): textDocument → ${textDocument}`);
 		await vscode.window.showTextDocument(textDocument);
 
 		// insert a new cell to notebook document
 		const edit = new vscode.WorkspaceEdit();
+		logger.debug(`test(): edit → ${edit}`);
 		const notebookEdit = new vscode.NotebookEdit(new vscode.NotebookRange(1, 1), [new vscode.NotebookCellData(vscode.NotebookCellKind.Code, 'print(1)', 'python')]);
+		logger.debug(`test(): notebookEdit → ${notebookEdit}`);
 		edit.set(document.uri, [notebookEdit]);
 		await vscode.workspace.applyEdit(edit);
 
@@ -278,20 +327,26 @@ const apiTestSerializer: vscode.NotebookSerializer = {
 		assert.notStrictEqual(vscode.window.activeNotebookEditor, undefined, 'untitled notebook editor is not undefined');
 
 		await closeAllEditors();
+		logger.debug(`>>> Entering test(Info=${Info})`);
 	});
 
 	// TODO: Skipped due to notebook content provider removal
 	test.skip('#115855 onDidSaveNotebookDocument', async function () {
 		const resource = await createRandomNotebookFile();
 		const notebook = await vscode.workspace.openNotebookDocument(resource);
+		logger.debug(`skip(resource=${resource}): resource → ${resource}`);
+		logger.debug(`skip(resource=${resource}): notebook → ${notebook}`);
 
 		const notebookEdit = new vscode.NotebookEdit(new vscode.NotebookRange(1, 1), [new vscode.NotebookCellData(vscode.NotebookCellKind.Code, 'test 2', 'javascript')]);
+		logger.debug(`skip(resource=${resource}): notebookEdit → ${notebookEdit}`);
 		const edit = new vscode.WorkspaceEdit();
+		logger.debug(`skip(resource=${resource}): edit → ${edit}`);
 		edit.set(notebook.uri, [notebookEdit]);
 		await vscode.workspace.applyEdit(edit);
 		assert.strictEqual(notebook.isDirty, true);
 
 		const saveEvent = asPromise(vscode.workspace.onDidSaveNotebookDocument);
+		logger.debug(`skip(resource=${resource}): saveEvent → ${saveEvent}`);
 		await notebook.save();
 		await saveEvent;
 
@@ -300,9 +355,11 @@ const apiTestSerializer: vscode.NotebookSerializer = {
 });
 
 suite('Notebook & LiveShare', function () {
+logger.debug('>>> Entering suite()');
 
 	const suiteDisposables: vscode.Disposable[] = [];
 	const notebookType = 'vsls-testing';
+	logger.debug(`suite(): notebookType → ${notebookType}`);
 
 	suiteTeardown(() => {
 		vscode.Disposable.from(...suiteDisposables).dispose();
@@ -327,13 +384,16 @@ suite('Notebook & LiveShare', function () {
 	});
 
 	test('command: vscode.resolveNotebookContentProviders', async function () {
+	logger.debug(`>>> Entering test(Info=${Info})`);
 
 		type Info = { viewType: string; displayName: string; filenamePattern: string[] };
 
 		const info = await vscode.commands.executeCommand<Info[]>('vscode.resolveNotebookContentProviders');
+		logger.debug(`test(Info=${Info}): info → ${info}`);
 		assert.strictEqual(Array.isArray(info), true);
 
 		const item = info.find(item => item.viewType === notebookType);
+		logger.debug(`test(Info=${Info}): item → ${item}`);
 		assert.ok(item);
 		assert.strictEqual(item?.viewType, notebookType);
 	});
@@ -345,6 +405,9 @@ suite('Notebook & LiveShare', function () {
 		assert.strictEqual(data.cells.length, 1);
 		assert.strictEqual(data.cells[0].value, value);
 		assert.strictEqual(new TextDecoder().decode(data.cells[0].outputs![0].items[0].data), value);
+		logger.debug(`test(value=${value}): value → ${value}`);
+		logger.debug(`test(notebook=${notebook}): notebook → ${notebook}`);
+		logger.debug(`test(value=${value}): data → ${data}`);
 	});
 
 	test('command: vscode.executeNotebookToData', async function () {

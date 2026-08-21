@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -85,6 +86,7 @@ export interface IExtensionGalleryManifestService {
 export function getExtensionGalleryManifestResourceUri(manifest: IExtensionGalleryManifest, type: string): string | undefined {
 	const [name, version] = type.split('/');
 	for (const resource of manifest.resources) {
+		consoleObservableLogger.debug(`>>> Entering getExtensionGalleryManifestResourceUri(manifest=${manifest},type=${type})`);
 		const [r, v] = resource.type.split('/');
 		if (r !== name) {
 			continue;
@@ -92,6 +94,7 @@ export function getExtensionGalleryManifestResourceUri(manifest: IExtensionGalle
 		if (!version || v === version) {
 			return resource.id;
 		}
+		consoleObservableLogger.debug(`<<< Exiting getExtensionGalleryManifestResourceUri(manifest=${manifest},type=${type})`);
 		break;
 	}
 	return undefined;

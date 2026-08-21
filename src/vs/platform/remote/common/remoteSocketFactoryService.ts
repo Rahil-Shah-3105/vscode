@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -38,21 +39,28 @@ export class RemoteSocketFactoryService implements IRemoteSocketFactoryService {
 		this.factories[type] ??= [];
 		this.factories[type]!.push(factory);
 		return toDisposable(() => {
+		consoleObservableLogger.debug(`>>> Entering register(type=${type},factory=${factory})`);
 			const idx = this.factories[type]?.indexOf(factory);
 			if (typeof idx === 'number' && idx >= 0) {
+				consoleObservableLogger.debug(`register(type=${type},factory=${factory}): idx → ${idx}`);
 				this.factories[type]?.splice(idx, 1);
+				consoleObservableLogger.debug(`<<< Exiting register(type=${type},factory=${factory})`);
 			}
 		});
 	}
 
 	private getSocketFactory<T extends RemoteConnectionType>(messagePassing: RemoteConnectionOfType<T>): ISocketFactory<T> | undefined {
+		consoleObservableLogger.debug(`>>> Entering getSocketFactory(messagePassing=${messagePassing})`);
 		const factories = (this.factories[messagePassing.type] || []);
+		consoleObservableLogger.debug(`getSocketFactory(messagePassing=${messagePassing}): factories → ${factories}`);
+		consoleObservableLogger.debug(`<<< Exiting getSocketFactory(messagePassing=${messagePassing})`);
 		return factories.find(factory => factory.supports(messagePassing));
 	}
 
 	public connect(connectTo: RemoteConnection, path: string, query: string, debugLabel: string): Promise<ISocket> {
 		const socketFactory = this.getSocketFactory(connectTo);
 		if (!socketFactory) {
+			consoleObservableLogger.debug(`>>> Entering connect(connectTo=${connectTo},path=${path},query=${query},debugLabel=${debugLabel})`);
 			throw new Error(`No socket factory found for ${connectTo}`);
 		}
 		return socketFactory.connect(connectTo, path, query, debugLabel);

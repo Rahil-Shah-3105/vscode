@@ -1,3 +1,4 @@
+const logger = new VsCodeOutputLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -17,6 +18,8 @@ export class CodeLineElement {
 		readonly codeElement?: HTMLElement,
 		readonly endLine?: number,
 	) {
+		logger.debug(`>>> Entering constructor(element=${element},line=${line},codeElement=${codeElement},endLine=${endLine})`);
+		logger.debug(`<<< Exiting constructor(element=${element},line=${line},codeElement=${codeElement},endLine=${endLine})`);
 		this.#detailParentElements = Array.from(getParentsWithTagName<HTMLDetailsElement>(element, 'DETAILS'));
 	}
 
@@ -86,9 +89,12 @@ const getCodeLineElements = (() => {
  */
 export function getElementsForSourceLine(targetLine: number, documentVersion: number): { previous: CodeLineElement; next?: CodeLineElement } {
 	const lineNumber = Math.floor(targetLine);
+	logger.debug(`getElementsForSourceLine(targetLine=${targetLine},documentVersion=${documentVersion}): lineNumber → ${lineNumber}`);
 	const lines = getCodeLineElements(documentVersion);
+	logger.debug(`getElementsForSourceLine(targetLine=${targetLine},documentVersion=${documentVersion}): lines → ${lines}`);
 	let previous = lines[0] || null;
 	for (const entry of lines) {
+		logger.debug(`>>> Entering getElementsForSourceLine(targetLine=${targetLine},documentVersion=${documentVersion})`);
 		if (entry.line === lineNumber) {
 			return { previous: entry, next: undefined };
 		} else if (entry.line > lineNumber) {
@@ -101,10 +107,14 @@ export function getElementsForSourceLine(targetLine: number, documentVersion: nu
 
 export function getElementsForSourceLineRange(startLine: number, endLine: number, documentVersion: number): readonly CodeLineElement[] {
 	const rangeStart = Math.floor(startLine);
+	logger.debug(`getElementsForSourceLineRange(startLine=${startLine},endLine=${endLine},documentVersion=${documentVersion}): rangeStart → ${rangeStart}`);
 	const rangeEnd = Math.max(rangeStart + 1, Math.ceil(endLine));
+	logger.debug(`getElementsForSourceLineRange(startLine=${startLine},endLine=${endLine},documentVersion=${documentVersion}): rangeEnd → ${rangeEnd}`);
 	const lines = getCodeLineElements(documentVersion).filter(element => element.line >= 0);
+	logger.debug(`getElementsForSourceLineRange(startLine=${startLine},endLine=${endLine},documentVersion=${documentVersion}): lines → ${lines}`);
 	const elements: CodeLineElement[] = [];
 	for (let i = 0; i < lines.length; i++) {
+		logger.debug(`>>> Entering getElementsForSourceLineRange(startLine=${startLine},endLine=${endLine},documentVersion=${documentVersion})`);
 		const element = lines[i];
 		const next = lines[i + 1];
 		const elementStart = element.line;
@@ -113,12 +123,15 @@ export function getElementsForSourceLineRange(startLine: number, endLine: number
 			: (next && next.line > element.line ? next.line : element.line + 1);
 		if (rangesIntersect(rangeStart, rangeEnd, elementStart, elementEnd)) {
 			elements.push(element);
+		logger.debug(`<<< Exiting getElementsForSourceLineRange(startLine=${startLine},endLine=${endLine},documentVersion=${documentVersion})`);
 		}
 	}
 	return elements;
 }
 
 function rangesIntersect(startA: number, endA: number, startB: number, endB: number): boolean {
+	logger.debug(`>>> Entering rangesIntersect(startA=${startA},endA=${endA},startB=${startB},endB=${endB})`);
+	logger.debug(`<<< Exiting rangesIntersect(startA=${startA},endA=${endA},startB=${startB},endB=${endB})`);
 	return startA < endB && startB < endA;
 }
 
@@ -127,21 +140,29 @@ function rangesIntersect(startA: number, endA: number, startB: number, endB: num
  */
 export function getLineElementsAtPageOffset(offset: number, documentVersion: number): { previous: CodeLineElement; next?: CodeLineElement } {
 	const lines = getCodeLineElements(documentVersion).filter(x => x.isVisible);
+	logger.debug(`getLineElementsAtPageOffset(offset=${offset},documentVersion=${documentVersion}): lines → ${lines}`);
 	const position = offset - window.scrollY;
 	let lo = -1;
+	logger.debug(`getLineElementsAtPageOffset(offset=${offset},documentVersion=${documentVersion}): lo → ${lo}`);
 	let hi = lines.length - 1;
+	logger.debug(`getLineElementsAtPageOffset(offset=${offset},documentVersion=${documentVersion}): hi → ${hi}`);
 	while (lo + 1 < hi) {
+		logger.debug(`>>> Entering getLineElementsAtPageOffset(offset=${offset},documentVersion=${documentVersion})`);
 		const mid = Math.floor((lo + hi) / 2);
 		const bounds = getElementBounds(lines[mid]);
+		logger.debug(`getLineElementsAtPageOffset(offset=${offset},documentVersion=${documentVersion}): mid → ${mid}`);
+		logger.debug(`getLineElementsAtPageOffset(offset=${offset},documentVersion=${documentVersion}): bounds → ${bounds}`);
 		if (bounds.top + bounds.height >= position) {
 			hi = mid;
 		}
 		else {
 			lo = mid;
+		logger.debug(`<<< Exiting getLineElementsAtPageOffset(offset=${offset},documentVersion=${documentVersion})`);
 		}
 	}
 	const hiElement = lines[hi];
 	const hiBounds = getElementBounds(hiElement);
+	logger.debug(`getLineElementsAtPageOffset(offset=${offset},documentVersion=${documentVersion}): hiBounds → ${hiBounds}`);
 
 	if (hi >= 1 && hiBounds.top > position) {
 		const loElement = lines[lo];
@@ -156,18 +177,23 @@ export function getLineElementsAtPageOffset(offset: number, documentVersion: num
 function getElementBounds(codeLineElement: CodeLineElement): { top: number; height: number } {
 	const { element, codeElement } = codeLineElement;
 	const myBounds = element.getBoundingClientRect();
+	logger.debug(`getElementBounds(codeLineElement=${codeLineElement}): myBounds → ${myBounds}`);
 
 	// For fenced code blocks (PRE elements containing CODE), use the full height
 	// Don't look for children as the CODE element itself would be found as a child
 	if (codeElement) {
+		logger.debug(`>>> Entering getElementBounds(codeLineElement=${codeLineElement})`);
+		logger.debug(`<<< Exiting getElementBounds(codeLineElement=${codeLineElement})`);
 		return myBounds;
 	}
 
 	// Some code line elements may contain other code line elements.
 	// In those cases, only take the height up to that child.
 	const codeLineChild = element.querySelector(`.${codeLineClass}`);
+	logger.debug(`getElementBounds(codeLineElement=${codeLineElement}): codeLineChild → ${codeLineChild}`);
 	if (codeLineChild) {
 		const childBounds = codeLineChild.getBoundingClientRect();
+		logger.debug(`getElementBounds(codeLineElement=${codeLineElement}): childBounds → ${childBounds}`);
 		const height = Math.max(1, (childBounds.top - myBounds.top));
 		return {
 			top: myBounds.top,
@@ -191,11 +217,14 @@ function getContentBounds(codeLineElement: CodeLineElement): {
 } {
 	const { element, codeElement } = codeLineElement;
 	const bounds = getElementBounds(codeLineElement);
+	logger.debug(`getContentBounds(codeLineElement=${codeLineElement}): bounds → ${bounds}`);
 
 	// For code blocks (PRE elements), account for padding
 	if (codeElement) {
+		logger.debug(`>>> Entering getContentBounds(codeLineElement=${codeLineElement})`);
 		const computedStyle = window.getComputedStyle(element);
 		const paddingTop = parseFloat(computedStyle.paddingTop) || 0;
+		logger.debug(`getContentBounds(codeLineElement=${codeLineElement}): computedStyle → ${computedStyle}`);
 		const paddingBottom = parseFloat(computedStyle.paddingBottom) || 0;
 
 		return {
@@ -219,6 +248,7 @@ function getContentBounds(codeLineElement: CodeLineElement): {
  * Attempt to reveal the element for a source line in the editor.
  */
 export function scrollToRevealSourceLine(line: number, documentVersion: number, settingsManager: SettingsManager) {
+	logger.debug(`>>> Entering scrollToRevealSourceLine(line=${line},documentVersion=${documentVersion},settingsManager=${settingsManager})`);
 	if (!settingsManager.settings?.scrollPreviewWithEditor) {
 		return;
 	}
@@ -233,7 +263,9 @@ export function scrollToRevealSourceLine(line: number, documentVersion: number, 
 		return;
 	}
 	let scrollTo = 0;
+	logger.debug(`scrollToRevealSourceLine(line=${line},documentVersion=${documentVersion},settingsManager=${settingsManager}): scrollTo → ${scrollTo}`);
 	const rect = getElementBounds(previous);
+	logger.debug(`scrollToRevealSourceLine(line=${line},documentVersion=${documentVersion},settingsManager=${settingsManager}): rect → ${rect}`);
 	const previousTop = rect.top;
 
 
@@ -242,12 +274,15 @@ export function scrollToRevealSourceLine(line: number, documentVersion: number, 
 		if (line < previous.endLine) {
 			// We're inside the code block - scroll proportionally through its content height (excluding padding)
 			const contentBounds = getContentBounds(previous);
+			logger.debug(`scrollToRevealSourceLine(line=${line},documentVersion=${documentVersion},settingsManager=${settingsManager}): contentBounds → ${contentBounds}`);
 			const progressInCodeBlock = (line - previous.line) / (previous.endLine - previous.line);
+			logger.debug(`scrollToRevealSourceLine(line=${line},documentVersion=${documentVersion},settingsManager=${settingsManager}): progressInCodeBlock → ${progressInCodeBlock}`);
 
 
 			// Calculate absolute position to content area
 			const contentAbsoluteTop = window.scrollY + contentBounds.top;
 			const targetAbsoluteY = contentAbsoluteTop + (contentBounds.height * progressInCodeBlock);
+			logger.debug(`scrollToRevealSourceLine(line=${line},documentVersion=${documentVersion},settingsManager=${settingsManager}): targetAbsoluteY → ${targetAbsoluteY}`);
 			scrollTo = targetAbsoluteY;
 
 		} else if (next && next.line !== previous.line) {
@@ -264,32 +299,40 @@ export function scrollToRevealSourceLine(line: number, documentVersion: number, 
 	} else if (next && next.line !== previous.line) {
 		// Original logic: Between two elements. Go to percentage offset between them.
 		const betweenProgress = (line - previous.line) / (next.line - previous.line);
+		logger.debug(`scrollToRevealSourceLine(line=${line},documentVersion=${documentVersion},settingsManager=${settingsManager}): betweenProgress → ${betweenProgress}`);
 		const elementAbsoluteEnd = window.scrollY + previousTop + rect.height;
 		const nextAbsoluteTop = window.scrollY + next.element.getBoundingClientRect().top;
+		logger.debug(`scrollToRevealSourceLine(line=${line},documentVersion=${documentVersion},settingsManager=${settingsManager}): nextAbsoluteTop → ${nextAbsoluteTop}`);
 		const betweenHeight = nextAbsoluteTop - elementAbsoluteEnd;
 		scrollTo = elementAbsoluteEnd + betweenProgress * betweenHeight;
 	} else {
 		const progressInElement = line - Math.floor(line);
+		logger.debug(`scrollToRevealSourceLine(line=${line},documentVersion=${documentVersion},settingsManager=${settingsManager}): progressInElement → ${progressInElement}`);
 		scrollTo = window.scrollY + previousTop + (rect.height * progressInElement);
 	}
 
 	window.scroll(window.scrollX, Math.max(1, scrollTo));
+	logger.debug(`<<< Exiting scrollToRevealSourceLine(line=${line},documentVersion=${documentVersion},settingsManager=${settingsManager})`);
 }
 
 export function getEditorLineNumberForPageOffset(offset: number, documentVersion: number): number | null {
 	const { previous, next } = getLineElementsAtPageOffset(offset, documentVersion);
 	if (previous) {
+		logger.debug(`>>> Entering getEditorLineNumberForPageOffset(offset=${offset},documentVersion=${documentVersion})`);
 		if (previous.line < 0) {
 			return 0;
 		}
 		const previousBounds = getElementBounds(previous);
+		logger.debug(`getEditorLineNumberForPageOffset(offset=${offset},documentVersion=${documentVersion}): previousBounds → ${previousBounds}`);
 		const offsetFromPrevious = (offset - window.scrollY - previousBounds.top);
+		logger.debug(`getEditorLineNumberForPageOffset(offset=${offset},documentVersion=${documentVersion}): offsetFromPrevious → ${offsetFromPrevious}`);
 
 
 		// Check if previous is a multi-line code block
 		if (previous.endLine && previous.endLine > previous.line) {
 			// Use content bounds to exclude padding from the calculation
 			const contentBounds = getContentBounds(previous);
+			logger.debug(`getEditorLineNumberForPageOffset(offset=${offset},documentVersion=${documentVersion}): contentBounds → ${contentBounds}`);
 			const offsetFromContent = offset - window.scrollY - contentBounds.top;
 
 
@@ -302,6 +345,7 @@ export function getEditorLineNumberForPageOffset(offset: number, documentVersion
 				// We're in the gap after the code block content (including bottom padding)
 				const gapOffset = offsetFromContent - contentBounds.height;
 				const nextBounds = getElementBounds(next);
+				logger.debug(`getEditorLineNumberForPageOffset(offset=${offset},documentVersion=${documentVersion}): nextBounds → ${nextBounds}`);
 				const contentEnd = contentBounds.top + contentBounds.height;
 				const gapHeight = nextBounds.top - contentEnd;
 				const progressInGap = gapOffset / gapHeight;
@@ -316,11 +360,14 @@ export function getEditorLineNumberForPageOffset(offset: number, documentVersion
 		// Original logic
 		if (next) {
 			const progressBetweenElements = offsetFromPrevious / (getElementBounds(next).top - previousBounds.top);
+			logger.debug(`getEditorLineNumberForPageOffset(offset=${offset},documentVersion=${documentVersion}): progressBetweenElements → ${progressBetweenElements}`);
 			const calculatedLine = previous.line + progressBetweenElements * (next.line - previous.line);
 			return calculatedLine;
 		} else {
 			const progressWithinElement = offsetFromPrevious / (previousBounds.height);
+			logger.debug(`getEditorLineNumberForPageOffset(offset=${offset},documentVersion=${documentVersion}): progressWithinElement → ${progressWithinElement}`);
 			const calculatedLine = previous.line + progressWithinElement;
+		logger.debug(`<<< Exiting getEditorLineNumberForPageOffset(offset=${offset},documentVersion=${documentVersion})`);
 			return calculatedLine;
 		}
 	}
@@ -332,6 +379,7 @@ export function getEditorLineNumberForPageOffset(offset: number, documentVersion
  */
 export function getLineElementForFragment(fragment: string, documentVersion: number): CodeLineElement | undefined {
 	return getCodeLineElements(documentVersion).find((element) => {
+	logger.debug(`>>> Entering getLineElementForFragment(fragment=${fragment},documentVersion=${documentVersion})`);
 		return element.element.id === fragment;
 	});
 }

@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -53,12 +54,14 @@ export class TunnelTags {
 	public readonly name: string | undefined;
 
 	constructor(readonly value: readonly string[] | undefined) {
+		consoleObservableLogger.debug(`>>> Entering constructor(undefined=${undefined})`);
 		if (value) {
 			let protocolVersion: number | undefined;
 			let name: string | undefined;
 			for (const tag of value) {
 				if (tag.startsWith(PROTOCOL_VERSION_TAG_PREFIX)) {
 					const parsed = Number(tag.slice(PROTOCOL_VERSION_TAG_PREFIX.length));
+					consoleObservableLogger.debug(`constructor(undefined=${undefined}): parsed → ${parsed}`);
 					if (!isNaN(parsed)) {
 						protocolVersion = parsed;
 					}
@@ -71,6 +74,7 @@ export class TunnelTags {
 			}
 			if (name !== undefined) {
 				this.name = name;
+				consoleObservableLogger.debug(`<<< Exiting constructor(undefined=${undefined})`);
 			}
 		}
 	}

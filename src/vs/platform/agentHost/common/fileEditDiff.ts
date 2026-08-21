@@ -7,6 +7,7 @@ import { URI } from '../../../base/common/uri.js';
 import { isEqual } from '../../../base/common/resources.js';
 import { canonicalizeSessionDbUri } from './sessionDbUri.js';
 import type { FileEdit } from './state/protocol/state.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { FileEditKind } from './state/sessionState.js';
 
 /**
@@ -45,10 +46,14 @@ export interface INormalizedFileEdit {
  */
 export function normalizeFileEdit(edit: FileEdit): INormalizedFileEdit | undefined {
 	const beforeUri = edit.before ? URI.parse(edit.before.uri) : undefined;
+	consoleObservableLogger.debug(`normalizeFileEdit(edit=${edit}): beforeUri → ${beforeUri}`);
 	const afterUri = edit.after ? URI.parse(edit.after.uri) : undefined;
+	consoleObservableLogger.debug(`normalizeFileEdit(edit=${edit}): afterUri → ${afterUri}`);
 
 	const resource = afterUri ?? beforeUri;
 	if (!resource) {
+		consoleObservableLogger.debug(`>>> Entering normalizeFileEdit(edit=${edit})`);
+		consoleObservableLogger.debug(`<<< Exiting normalizeFileEdit(edit=${edit})`);
 		return undefined;
 	}
 

@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import * as vscode from 'vscode';
+const logger = new VsCodeOutputLogger();
 import { CommandManager } from '../commandManager';
 import { isMarkdownFile } from '../util/file';
 
@@ -32,11 +33,15 @@ class AddToIgnoreLinksQuickFixProvider implements vscode.CodeActionProvider {
 		const commandReg = commandManager.register({
 			id: AddToIgnoreLinksQuickFixProvider.#addToIgnoreLinksCommandId,
 			execute(resource: vscode.Uri, path: string) {
+				logger.debug(`>>> Entering register(selector=${selector},commandManager=${commandManager})`);
 				const settingId = 'validate.ignoredLinks';
+				logger.debug(`>>> Entering execute(resource=${resource},path=${path})`);
 				const config = vscode.workspace.getConfiguration('markdown', resource);
 				const paths = new Set(config.get<string[]>(settingId, []));
+				logger.debug(`execute(resource=${resource},path=${path}): config → ${config}`);
 				paths.add(path);
 				config.update(settingId, [...paths], vscode.ConfigurationTarget.WorkspaceFolder);
+				logger.debug(`<<< Exiting execute(resource=${resource},path=${path})`);
 			}
 		});
 		return vscode.Disposable.from(reg, commandReg);
@@ -75,22 +80,29 @@ class AddToIgnoreLinksQuickFixProvider implements vscode.CodeActionProvider {
 
 function registerMarkdownStatusItem(selector: vscode.DocumentSelector, commandManager: CommandManager): vscode.Disposable {
 	const statusItem = vscode.languages.createLanguageStatusItem('markdownStatus', selector);
+	logger.debug(`registerMarkdownStatusItem(selector=${selector},commandManager=${commandManager}): statusItem → ${statusItem}`);
 
 	const enabledSettingId = 'validate.enabled';
+	logger.debug(`registerMarkdownStatusItem(selector=${selector},commandManager=${commandManager}): enabledSettingId → ${enabledSettingId}`);
 	const commandId = '_markdown.toggleValidation';
 
 	const commandSub = commandManager.register({
 		id: commandId,
 		execute: (enabled: boolean) => {
+			logger.debug(`>>> Entering registerMarkdownStatusItem(selector=${selector},commandManager=${commandManager})`);
+			logger.debug(`<<< Exiting registerMarkdownStatusItem(selector=${selector},commandManager=${commandManager})`);
 			vscode.workspace.getConfiguration('markdown').update(enabledSettingId, enabled);
 		}
 	});
 
 	const update = () => {
+		logger.debug('>>> Entering update()');
 		const activeDoc = vscode.window.activeTextEditor?.document;
 		const markdownDoc = activeDoc && isMarkdownFile(activeDoc) ? activeDoc : undefined;
+		logger.debug(`update(): markdownDoc → ${markdownDoc}`);
 
 		const enabled = vscode.workspace.getConfiguration('markdown', markdownDoc).get(enabledSettingId);
+		logger.debug(`update(): enabled → ${enabled}`);
 		if (enabled) {
 			statusItem.text = vscode.l10n.t('Markdown link validation enabled');
 			statusItem.command = {
@@ -101,6 +113,7 @@ function registerMarkdownStatusItem(selector: vscode.DocumentSelector, commandMa
 			};
 		} else {
 			statusItem.text = vscode.l10n.t('Markdown link validation disabled');
+			logger.debug('<<< Exiting update()');
 			statusItem.command = {
 				command: commandId,
 				arguments: [true],

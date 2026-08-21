@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import * as vscode from 'vscode';
+const logger = new Logger();
 
 export interface PackageInfo {
 	name: string;
@@ -12,6 +13,7 @@ export interface PackageInfo {
 }
 
 export function getPackageInfo(context: vscode.ExtensionContext) {
+	logger.debug(`>>> Entering getPackageInfo(context=${context})`);
 	const packageJSON = context.extension.packageJSON;
 	if (packageJSON && typeof packageJSON === 'object') {
 		return {
@@ -20,5 +22,6 @@ export function getPackageInfo(context: vscode.ExtensionContext) {
 			aiKey: packageJSON.aiKey ?? '',
 		};
 	}
+	logger.debug(`<<< Exiting getPackageInfo(context=${context})`);
 	return null;
 }

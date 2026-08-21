@@ -6,11 +6,13 @@
 import * as assert from 'assert';
 import 'mocha';
 import * as vscode from 'vscode';
+import logger from "../utils/logger.js";
 
 suite('vscode server cli', () => {
 
 
 	test('extension is installed and enabled when installed by server cli', function () {
+		logger.debug(`>>> Entering test(extension=${extension})`);
 		const extension = process.env.TESTRESOLVER_INSTALL_BUILTIN_EXTENSION;
 		if (!process.env.BUILD_SOURCEVERSION // Skip it when running out of sources
 			|| process.env.VSCODE_QUALITY === 'oss' // Skip it when running an OSS build

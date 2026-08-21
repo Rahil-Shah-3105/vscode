@@ -10,6 +10,7 @@ import { KeyCode, KeyMod } from '../../../../../../base/common/keyCodes.js';
 import { Lazy } from '../../../../../../base/common/lazy.js';
 import { Disposable } from '../../../../../../base/common/lifecycle.js';
 import * as strings from '../../../../../../base/common/strings.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { Range } from '../../../../../../editor/common/core/range.js';
 import { FindMatch } from '../../../../../../editor/common/model.js';
 import { MATCHES_LIMIT, CONTEXT_FIND_WIDGET_VISIBLE } from '../../../../../../editor/contrib/find/browser/findModel.js';
@@ -57,6 +58,7 @@ export class NotebookFindContrib extends Disposable implements INotebookEditorCo
 		@IInstantiationService private readonly instantiationService: IInstantiationService,
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(notebookEditor=${notebookEditor},instantiationService=${instantiationService})`);
 
 		this._widget = new Lazy(() => this._register(this.instantiationService.createInstance(NotebookFindWidget, this.notebookEditor)));
 	}
@@ -66,30 +68,43 @@ export class NotebookFindContrib extends Disposable implements INotebookEditorCo
 	}
 
 	show(initialInput?: string, options?: IShowNotebookFindWidgetOptions): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering show(initialInput=${initialInput},options=${options})`);
+		consoleObservableLogger.debug(`show(initialInput=${initialInput},options=${options}): this._hideTimeout → ${this._hideTimeout}`);
+		consoleObservableLogger.debug(`show(initialInput=${initialInput},options=${options}): this._showTimeout → ${this._showTimeout}`);
+		consoleObservableLogger.debug(`<<< Exiting show(initialInput=${initialInput},options=${options})`);
 		return this._widget.value.show(initialInput, options);
 	}
 
 	hide() {
+		consoleObservableLogger.debug('>>> Entering hide()');
 		this._widget.rawValue?.hide();
+		consoleObservableLogger.debug('<<< Exiting hide()');
 	}
 
 	replace(searchString: string | undefined) {
+		consoleObservableLogger.debug(`>>> Entering replace(searchString=${searchString})`);
 		return this._widget.value.replace(searchString);
 	}
 
 	isVisible(): boolean {
+		consoleObservableLogger.debug('>>> Entering isVisible()');
+		consoleObservableLogger.debug('<<< Exiting isVisible()');
 		return this._widget.rawValue?.isVisible ?? false;
 	}
 
 	findNext(): void {
 		if (this._widget.rawValue) {
+			consoleObservableLogger.debug('>>> Entering findNext()');
 			this._widget.value.findNext();
+			consoleObservableLogger.debug('<<< Exiting findNext()');
 		}
 	}
 
 	findPrevious(): void {
 		if (this._widget.rawValue) {
+			consoleObservableLogger.debug('>>> Entering findPrevious()');
 			this._widget.value.findPrevious();
+			consoleObservableLogger.debug('<<< Exiting findPrevious()');
 		}
 	}
 }
@@ -113,8 +128,11 @@ class NotebookFindWidget extends SimpleFindReplaceWidget implements INotebookEdi
 		@IInstantiationService instantiationService: IInstantiationService,
 		@IStorageService storageService: IStorageService,
 	) {
+		consoleObservableLogger.debug(`>>> Entering constructor(_notebookEditor=${_notebookEditor},contextViewService=${contextViewService},contextKeyService=${contextKeyService},configurationService=${configurationService},contextMenuService=${contextMenuService},hoverService=${hoverService},instantiationService=${instantiationService},storageService=${storageService})`);
 		const findSearchHistory = FindWidgetSearchHistory.getOrCreate(storageService);
 		const replaceHistory = ReplaceWidgetHistory.getOrCreate(storageService);
+		consoleObservableLogger.debug(`constructor(_notebookEditor=${_notebookEditor},contextViewService=${contextViewService},contextKeyService=${contextKeyService},configurationService=${configurationService},contextMenuService=${contextMenuService},hoverService=${hoverService},instantiationService=${instantiationService},storageService=${storageService}): findSearchHistory → ${findSearchHistory}`);
+		consoleObservableLogger.debug(`constructor(_notebookEditor=${_notebookEditor},contextViewService=${contextViewService},contextKeyService=${contextKeyService},configurationService=${configurationService},contextMenuService=${contextMenuService},hoverService=${hoverService},instantiationService=${instantiationService},storageService=${storageService}): replaceHistory → ${replaceHistory}`);
 
 		super(contextViewService, contextKeyService, configurationService, contextMenuService, instantiationService, hoverService, new FindReplaceState<NotebookFindFilters>(), _notebookEditor, findSearchHistory, replaceHistory);
 		this._findModel = new FindModel(this._notebookEditor, this._state, this._configurationService);
@@ -138,6 +156,7 @@ class NotebookFindWidget extends SimpleFindReplaceWidget implements INotebookEdi
 
 			if (this._findModel.currentMatch >= 0) {
 				const currentMatch = this._findModel.getCurrentMatch();
+				consoleObservableLogger.debug(`constructor(_notebookEditor=${_notebookEditor},contextViewService=${contextViewService},contextKeyService=${contextKeyService},configurationService=${configurationService},contextMenuService=${contextMenuService},hoverService=${hoverService},instantiationService=${instantiationService},storageService=${storageService}): currentMatch → ${currentMatch}`);
 				this._replaceBtn.setEnabled(currentMatch.isModelMatch);
 			}
 
@@ -164,8 +183,10 @@ class NotebookFindWidget extends SimpleFindReplaceWidget implements INotebookEdi
 
 	private _onFindInputKeyDown(e: IKeyboardEvent): void {
 		if (e.equals(KeyCode.Enter)) {
+			consoleObservableLogger.debug(`>>> Entering _onFindInputKeyDown(e=${e})`);
 			this.find(false);
 			e.preventDefault();
+			consoleObservableLogger.debug(`<<< Exiting _onFindInputKeyDown(e=${e})`);
 			return;
 		} else if (e.equals(KeyMod.Shift | KeyCode.Enter)) {
 			this.find(true);
@@ -176,8 +197,10 @@ class NotebookFindWidget extends SimpleFindReplaceWidget implements INotebookEdi
 
 	private _onReplaceInputKeyDown(e: IKeyboardEvent): void {
 		if (e.equals(KeyCode.Enter)) {
+			consoleObservableLogger.debug(`>>> Entering _onReplaceInputKeyDown(e=${e})`);
 			this.replaceOne();
 			e.preventDefault();
+			consoleObservableLogger.debug(`<<< Exiting _onReplaceInputKeyDown(e=${e})`);
 			return;
 		}
 	}
@@ -187,6 +210,8 @@ class NotebookFindWidget extends SimpleFindReplaceWidget implements INotebookEdi
 		// this._findModel.research();
 		const findMatches = this._findModel.findMatches;
 		if (findMatches && findMatches.length) {
+			consoleObservableLogger.debug('>>> Entering onInputChanged()');
+		consoleObservableLogger.debug('<<< Exiting onInputChanged()');
 			return true;
 		}
 
@@ -194,11 +219,15 @@ class NotebookFindWidget extends SimpleFindReplaceWidget implements INotebookEdi
 	}
 
 	private findIndex(index: number): void {
+		consoleObservableLogger.debug(`>>> Entering findIndex(index=${index})`);
 		this._findModel.find({ index });
+		consoleObservableLogger.debug(`<<< Exiting findIndex(index=${index})`);
 	}
 
 	protected find(previous: boolean): void {
+		consoleObservableLogger.debug(`>>> Entering find(previous=${previous})`);
 		this._findModel.find({ previous });
+		consoleObservableLogger.debug(`<<< Exiting find(previous=${previous})`);
 	}
 
 	public findNext(): void {
@@ -210,6 +239,7 @@ class NotebookFindWidget extends SimpleFindReplaceWidget implements INotebookEdi
 	}
 
 	protected replaceOne() {
+		consoleObservableLogger.debug('>>> Entering replaceOne()');
 		if (!this._notebookEditor.hasModel()) {
 			return;
 		}
@@ -225,6 +255,7 @@ class NotebookFindWidget extends SimpleFindReplaceWidget implements INotebookEdi
 		}
 
 		const currentMatch = this._findModel.getCurrentMatch();
+		consoleObservableLogger.debug(`replaceOne(): currentMatch → ${currentMatch}`);
 		const cell = currentMatch.cell;
 		if (currentMatch.isModelMatch) {
 			const match = currentMatch.match as FindMatch;
@@ -233,6 +264,7 @@ class NotebookFindWidget extends SimpleFindReplaceWidget implements INotebookEdi
 
 			const replacePattern = this.replacePattern;
 			const replaceString = replacePattern.buildReplaceString(match.matches, this._state.preserveCase);
+			consoleObservableLogger.debug(`replaceOne(): replaceString → ${replaceString}`);
 
 			const viewModel = this._notebookEditor.getViewModel();
 			viewModel.replaceOne(cell, match.range, replaceString).then(() => {
@@ -242,9 +274,11 @@ class NotebookFindWidget extends SimpleFindReplaceWidget implements INotebookEdi
 			// this should not work
 			console.error('Replace does not work for output match');
 		}
+		consoleObservableLogger.debug('<<< Exiting replaceOne()');
 	}
 
 	protected replaceAll() {
+		consoleObservableLogger.debug('>>> Entering replaceAll()');
 		if (!this._notebookEditor.hasModel()) {
 			return;
 		}
@@ -263,29 +297,39 @@ class NotebookFindWidget extends SimpleFindReplaceWidget implements INotebookEdi
 		});
 
 		const viewModel = this._notebookEditor.getViewModel();
+		consoleObservableLogger.debug(`replaceAll(): viewModel → ${viewModel}`);
 		viewModel.replaceAll(this._findModel.findMatches, replaceStrings).then(() => {
 			this._progressBar.stop();
 		});
+		consoleObservableLogger.debug('<<< Exiting replaceAll()');
 	}
 
 	protected findFirst(): void { }
 
 	protected onFocusTrackerFocus() {
+		consoleObservableLogger.debug('>>> Entering onFocusTrackerFocus()');
 		this._findWidgetFocused.set(true);
 		this._isFocused = true;
+		consoleObservableLogger.debug(`onFocusTrackerFocus(): this._isFocused → ${this._isFocused}`);
 	}
 
 	protected onFocusTrackerBlur() {
+		consoleObservableLogger.debug('>>> Entering onFocusTrackerBlur()');
 		this._previousFocusElement = undefined;
 		this._findWidgetFocused.reset();
 		this._isFocused = false;
+		consoleObservableLogger.debug(`onFocusTrackerBlur(): this._previousFocusElement → ${this._previousFocusElement}`);
 	}
 
 	protected onReplaceInputFocusTrackerFocus(): void {
+		consoleObservableLogger.debug('>>> Entering onReplaceInputFocusTrackerFocus()');
 		// throw new Error('Method not implemented.');
+		consoleObservableLogger.debug('<<< Exiting onReplaceInputFocusTrackerFocus()');
 	}
 	protected onReplaceInputFocusTrackerBlur(): void {
+		consoleObservableLogger.debug('>>> Entering onReplaceInputFocusTrackerBlur()');
 		// throw new Error('Method not implemented.');
+		consoleObservableLogger.debug('<<< Exiting onReplaceInputFocusTrackerBlur()');
 	}
 
 	protected onFindInputFocusTrackerFocus(): void { }
@@ -362,6 +406,7 @@ class NotebookFindWidget extends SimpleFindReplaceWidget implements INotebookEdi
 				DOM.getWindow(this.getDomNode()).clearTimeout(this._showTimeout);
 				this._showTimeout = null;
 				this._notebookEditor.removeClassName(FIND_SHOW_TRANSITION);
+				consoleObservableLogger.debug(`hide(): this._showTimeout → ${this._showTimeout}`);
 			}
 			this._notebookEditor.addClassName(FIND_HIDE_TRANSITION);
 			this._hideTimeout = DOM.getWindow(this.getDomNode()).setTimeout(() => {
@@ -376,9 +421,11 @@ class NotebookFindWidget extends SimpleFindReplaceWidget implements INotebookEdi
 			this._previousFocusElement = undefined;
 		}
 
+		consoleObservableLogger.debug(`hide(): this._previousFocusElement → ${this._previousFocusElement}`);
 		if (this._notebookEditor.hasModel()) {
 			for (let i = 0; i < this._notebookEditor.getLength(); i++) {
 				const cell = this._notebookEditor.cellAt(i);
+				consoleObservableLogger.debug(`hide(): cell → ${cell}`);
 
 				if (cell.getEditState() === CellEditState.Editing && cell.editStateSource === 'find') {
 					cell.updateEditState(CellEditState.Preview, 'closeFind');
@@ -389,6 +436,8 @@ class NotebookFindWidget extends SimpleFindReplaceWidget implements INotebookEdi
 
 	protected override _updateMatchesCount(): void {
 		if (!this._findModel || !this._findModel.findMatches) {
+			consoleObservableLogger.debug('>>> Entering _updateMatchesCount()');
+			consoleObservableLogger.debug('<<< Exiting _updateMatchesCount()');
 			return;
 		}
 
@@ -419,6 +468,7 @@ class NotebookFindWidget extends SimpleFindReplaceWidget implements INotebookEdi
 
 	private _getAriaLabel(label: string, currentMatch: Range | null, searchString: string): string {
 		if (label === NLS_NO_RESULTS) {
+			consoleObservableLogger.debug(`>>> Entering _getAriaLabel(label=${label},currentMatch=${currentMatch},searchString=${searchString})`);
 			return searchString === ''
 				? localize('ariaSearchNoResultEmpty', "{0} found", label)
 				: localize('ariaSearchNoResult', "{0} found for '{1}'", label, searchString);
@@ -428,9 +478,11 @@ class NotebookFindWidget extends SimpleFindReplaceWidget implements INotebookEdi
 		return localize('ariaSearchNoResultWithLineNumNoCurrentMatch', "{0} found for '{1}'", label, searchString);
 	}
 	override dispose() {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		this._notebookEditor?.removeClassName(FIND_SHOW_TRANSITION);
 		this._notebookEditor?.removeClassName(FIND_HIDE_TRANSITION);
 		this._findModel.dispose();
 		super.dispose();
+		consoleObservableLogger.debug('<<< Exiting dispose()');
 	}
 }

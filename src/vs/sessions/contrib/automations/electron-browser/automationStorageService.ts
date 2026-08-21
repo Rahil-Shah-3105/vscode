@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -27,20 +28,24 @@ class NativeAutomationStorageService implements IAutomationStorageService {
 	}
 
 	read(key: string): Promise<string | undefined> {
+		consoleObservableLogger.debug(`>>> Entering read(key=${key})`);
 		const request: ISerializableGetValueRequest = {
 			...baseRequest,
 			key,
 		};
+		consoleObservableLogger.debug(`<<< Exiting read(key=${key})`);
 		return this.channel.call('getValue', request);
 	}
 
 	compareAndSwap(key: string, expectedValue: string | undefined, newValue: string): Promise<IAutomationStorageCompareAndSwapResult> {
+		consoleObservableLogger.debug(`>>> Entering compareAndSwap(key=${key},expectedValue=${expectedValue},newValue=${newValue})`);
 		const request: ISerializableCompareAndSwapRequest = {
 			...baseRequest,
 			key,
 			expectedValue,
 			newValue,
 		};
+		consoleObservableLogger.debug(`<<< Exiting compareAndSwap(key=${key},expectedValue=${expectedValue},newValue=${newValue})`);
 		return this.channel.call<ISerializableCompareAndSwapResult>('compareAndSwap', request);
 	}
 }

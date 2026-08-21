@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -65,6 +66,7 @@ export class GitHubCredentialService extends Disposable implements IGitHubCreden
 	async getCredential(signal: AbortSignal): Promise<GitHubCredential> {
 		const token = await this._tokenProvider.getToken(signal);
 		if (!token) {
+			consoleObservableLogger.debug(`>>> Entering getCredential(signal=${signal})`);
 			this._logService?.debug('[GitHubCredentialService] Token provider returned no credential');
 			throw new GitHubRequestError('GitHub authentication is required', 'authentication');
 		}
@@ -96,8 +98,10 @@ export class GitHubCredentialService extends Disposable implements IGitHubCreden
 	}
 
 	override dispose(): void {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		this._invalidateCurrent('shutdown');
 		super.dispose();
+		consoleObservableLogger.debug('<<< Exiting dispose()');
 	}
 
 	private _resolve(token: string, signal: AbortSignal): Promise<GitHubCredential> {
@@ -176,6 +180,7 @@ export class GitHubCredentialService extends Disposable implements IGitHubCreden
 	private _invalidateCurrent(reason: GitHubCredentialInvalidation['reason']): void {
 		const current = this._current;
 		if (!current) {
+			consoleObservableLogger.debug(`>>> Entering _invalidateCurrent(reason=${reason})`);
 			if (reason === 'replacement' && this._lastCredential) {
 				this._logService?.debug(`[GitHubCredentialService] Invalidating retained credential (${reason})`);
 				this._onDidInvalidate.fire({ credential: this._lastCredential, reason });
@@ -183,11 +188,14 @@ export class GitHubCredentialService extends Disposable implements IGitHubCreden
 			if (reason === 'endpoint' || reason === 'shutdown') {
 				this._lastCredential = undefined;
 			}
+			consoleObservableLogger.debug(`<<< Exiting _invalidateCurrent(reason=${reason})`);
 			return;
 		}
 		this._logService?.debug(`[GitHubCredentialService] Invalidating generation ${current.generation} on ${current.host} (${reason})`);
+		consoleObservableLogger.debug(`_invalidateCurrent(reason=${reason}): this._lastCredential → ${this._lastCredential}`);
 		this._current = undefined;
 		current.controller.abort(new GitHubRequestError('GitHub credential generation was invalidated', 'authentication'));
+		consoleObservableLogger.debug(`_invalidateCurrent(reason=${reason}): this._current → ${this._current}`);
 		if (current.credential) {
 			this._transport.invalidateAccount(current.credential.account);
 		}
@@ -201,18 +209,24 @@ export class GitHubCredentialService extends Disposable implements IGitHubCreden
 
 function credentialErrorKind(error: unknown): string {
 	if (error instanceof GitHubRequestError) {
+		consoleObservableLogger.debug(`>>> Entering credentialErrorKind(error=${error})`);
+	consoleObservableLogger.debug(`<<< Exiting credentialErrorKind(error=${error})`);
 		return `${error.kind}${error.statusCode === undefined ? '' : `:${error.statusCode}`}`;
 	}
 	return error instanceof Error ? error.name : typeof error;
 }
 
 function sameAccount(left: GitHubAccountHandle, right: GitHubAccountHandle): boolean {
+	consoleObservableLogger.debug(`>>> Entering sameAccount(left=${left},right=${right})`);
+	consoleObservableLogger.debug(`<<< Exiting sameAccount(left=${left},right=${right})`);
 	return left.host.toLowerCase() === right.host.toLowerCase() && left.accountId === right.accountId;
 }
 
 function waitForCredential(promise: Promise<GitHubCredential>, signal: AbortSignal): Promise<GitHubCredential> {
 	return new Promise((resolve, reject) => {
+	consoleObservableLogger.debug(`>>> Entering waitForCredential(promise=${promise},signal=${signal})`);
 		const onAbort = () => reject(signal.reason);
+		consoleObservableLogger.debug(`<<< Exiting waitForCredential(promise=${promise},signal=${signal})`);
 		signal.addEventListener('abort', onAbort, { once: true });
 		void promise.then(
 			credential => {

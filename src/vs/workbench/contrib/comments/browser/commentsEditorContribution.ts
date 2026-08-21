@@ -9,6 +9,7 @@ import { IActiveCodeEditor, isCodeEditor, isDiffEditor } from '../../../../edito
 import { EditorContributionInstantiation, registerEditorContribution } from '../../../../editor/browser/editorExtensions.js';
 import { ICodeEditorService } from '../../../../editor/browser/services/codeEditorService.js';
 import * as nls from '../../../../nls.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { ServicesAccessor } from '../../../../platform/instantiation/common/instantiation.js';
 import { KeybindingsRegistry, KeybindingWeight } from '../../../../platform/keybinding/common/keybindingsRegistry.js';
 import { ICommentService } from './commentService.js';
@@ -92,14 +93,20 @@ registerAction2(class extends Action2 {
 				when: CommentContextKeys.activeEditorHasCommentingRange
 			}
 		});
+		consoleObservableLogger.debug('<<< Exiting constructor()');
 	}
 	override run(accessor: ServicesAccessor, ...args: unknown[]): void {
 		const activeEditor = getActiveEditor(accessor);
+		consoleObservableLogger.debug(`run(accessor=${accessor},args=${args}): activeEditor → ${activeEditor}`);
 		if (!activeEditor) {
+			consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor},args=${args})`);
+			consoleObservableLogger.debug(`<<< Exiting run(accessor=${accessor},args=${args})`);
+			consoleObservableLogger.error(`Exception in run(accessor=${accessor},args=${args}): ${(e as Error).message}`, e);
 			return;
 		}
 
 		const controller = CommentController.get(activeEditor);
+		consoleObservableLogger.debug(`run(accessor=${accessor},args=${args}): controller → ${controller}`);
 		if (!controller) {
 			return;
 		}
@@ -241,6 +248,7 @@ registerAction2(class extends Action2 {
 	override run(accessor: ServicesAccessor, ...args: unknown[]): void {
 		const commentService = accessor.get(ICommentService);
 		const enable = commentService.isCommentingEnabled;
+		consoleObservableLogger.debug(`run(accessor=${accessor},args=${args}): enable → ${enable}`);
 		commentService.enableCommenting(!enable);
 	}
 });
@@ -314,9 +322,12 @@ registerAction2(class extends Action2 {
 		}
 		const position = activeEditor.getSelection();
 		const notificationService = accessor.get(INotificationService);
+		consoleObservableLogger.debug(`run(accessor=${accessor},args=${args}): notificationService → ${notificationService}`);
 		let error = false;
+		consoleObservableLogger.debug(`run(accessor=${accessor},args=${args}): error → ${error}`);
 		try {
 			const commentAtLine = controller.getCommentsAtLine(position);
+			consoleObservableLogger.debug(`run(accessor=${accessor},args=${args}): commentAtLine → ${commentAtLine}`);
 			if (commentAtLine.length === 0) {
 				error = true;
 			} else {
@@ -384,6 +395,7 @@ registerAction2(class extends Action2 {
 	override run(accessor: ServicesAccessor, ...args: unknown[]): void {
 		const commentService = accessor.get(ICommentService);
 		changeAllCollapseState(commentService, () => CommentThreadCollapsibleState.Expanded);
+		consoleObservableLogger.debug(`run(accessor=${accessor},args=${args}): commentService → ${commentService}`);
 	}
 });
 
@@ -489,12 +501,15 @@ KeybindingsRegistry.registerCommandAndKeybindingRule({
 
 export function getActiveEditor(accessor: ServicesAccessor): IActiveCodeEditor | null {
 	let activeTextEditorControl = accessor.get(IEditorService).activeTextEditorControl;
+	consoleObservableLogger.debug(`getActiveEditor(accessor=${accessor}): activeTextEditorControl → ${activeTextEditorControl}`);
 
 	if (isDiffEditor(activeTextEditorControl)) {
+		consoleObservableLogger.debug(`>>> Entering getActiveEditor(accessor=${accessor})`);
 		if (activeTextEditorControl.getOriginalEditor().hasTextFocus()) {
 			activeTextEditorControl = activeTextEditorControl.getOriginalEditor();
 		} else {
 			activeTextEditorControl = activeTextEditorControl.getModifiedEditor();
+		consoleObservableLogger.debug(`<<< Exiting getActiveEditor(accessor=${accessor})`);
 		}
 	}
 

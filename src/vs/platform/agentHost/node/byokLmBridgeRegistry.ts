@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -83,13 +84,17 @@ export class ByokLmBridgeRegistry implements IByokLmBridgeRegistry {
 		return toDisposable(() => {
 			this._changeListeners.delete(listener);
 		});
+		consoleObservableLogger.debug('>>> Entering onDidChangeModels()');
+		consoleObservableLogger.debug('<<< Exiting onDidChangeModels()');
 	}
 
 	private _notifyChanged(): void {
 		// Snapshot first: a listener may unsubscribe (mutating the set) while it
 		// is being notified.
 		for (const listener of [...this._changeListeners]) {
+			consoleObservableLogger.debug('>>> Entering _notifyChanged()');
 			listener();
+			consoleObservableLogger.debug('<<< Exiting _notifyChanged()');
 		}
 	}
 
@@ -98,17 +103,20 @@ export class ByokLmBridgeRegistry implements IByokLmBridgeRegistry {
 		this._entries.get(clientId)?.store.dispose();
 
 		const store = new DisposableStore();
+		consoleObservableLogger.debug(`register(clientId=${clientId},connection=${connection}): store → ${store}`);
 		const entry: IConnectionEntry = { connection, models: undefined, store };
 		this._entries.set(clientId, entry);
 
 		// Cache each pushed snapshot; notify only when the serving set changes.
 		store.add(connection.onDidChangeModels(models => {
+			consoleObservableLogger.debug(`>>> Entering register(clientId=${clientId},connection=${connection})`);
 			// Drop the push if the entry was removed/replaced meanwhile.
 			if (this._entries.get(clientId) !== entry) {
 				return;
 			}
 			if (entry.models === undefined || !modelsEqual(entry.models, models)) {
 				entry.models = models;
+				consoleObservableLogger.debug(`register(clientId=${clientId},connection=${connection}): entry.models → ${entry.models}`);
 				this._notifyChanged();
 			}
 		}));
@@ -121,15 +129,22 @@ export class ByokLmBridgeRegistry implements IByokLmBridgeRegistry {
 				this._entries.delete(clientId);
 				entry.store.dispose();
 				this._notifyChanged();
+				consoleObservableLogger.debug(`<<< Exiting register(clientId=${clientId},connection=${connection})`);
 			}
 		});
+		consoleObservableLogger.debug('>>> Entering register()');
+		consoleObservableLogger.debug('<<< Exiting register()');
 	}
 
 	getModels(): readonly IByokLmModelInfo[] {
+		consoleObservableLogger.debug('>>> Entering getModels()');
+		consoleObservableLogger.debug('<<< Exiting getModels()');
 		return this._servingEntry()?.models ?? [];
 	}
 
 	getServingConnection(): IByokLmBridgeConnection | undefined {
+		consoleObservableLogger.debug('>>> Entering getServingConnection()');
+		consoleObservableLogger.debug('<<< Exiting getServingConnection()');
 		return this._servingEntry()?.connection;
 	}
 
@@ -143,12 +158,14 @@ export class ByokLmBridgeRegistry implements IByokLmBridgeRegistry {
 	private _servingEntry(): IConnectionEntry | undefined {
 		let emptyFallback: IConnectionEntry | undefined;
 		for (const entry of this._entries.values()) {
+			consoleObservableLogger.debug('>>> Entering _servingEntry()');
 			if (entry.models === undefined) {
 				continue;
 			}
 			if (entry.models.length > 0) {
 				return entry;
 			}
+			consoleObservableLogger.debug('<<< Exiting _servingEntry()');
 			emptyFallback ??= entry;
 		}
 		return emptyFallback;
@@ -158,6 +175,8 @@ export class ByokLmBridgeRegistry implements IByokLmBridgeRegistry {
 /** Shallow structural comparison of two model lists (order-sensitive). */
 function modelsEqual(a: readonly IByokLmModelInfo[], b: readonly IByokLmModelInfo[]): boolean {
 	if (a.length !== b.length) {
+		consoleObservableLogger.debug(`>>> Entering modelsEqual(a=${a},b=${b})`);
+		consoleObservableLogger.debug(`<<< Exiting modelsEqual(a=${a},b=${b})`);
 		return false;
 	}
 	return a.every((m, i) => {
@@ -174,6 +193,8 @@ function modelsEqual(a: readonly IByokLmModelInfo[], b: readonly IByokLmModelInf
 }
 
 function arraysEqual(a: readonly string[] | undefined, b: readonly string[] | undefined): boolean {
+	consoleObservableLogger.debug(`>>> Entering arraysEqual(a=${a},b=${b})`);
+	consoleObservableLogger.debug(`<<< Exiting arraysEqual(a=${a},b=${b})`);
 	return a === b || (a !== undefined && b !== undefined && a.length === b.length && a.every((value, index) => value === b[index]));
 }
 

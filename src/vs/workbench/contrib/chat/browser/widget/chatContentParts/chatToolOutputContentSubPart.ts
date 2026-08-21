@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import * as dom from '../../../../../../base/browser/dom.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { Disposable } from '../../../../../../base/common/lifecycle.js';
 import { IInstantiationService } from '../../../../../../platform/instantiation/common/instantiation.js';
 import { IContextKeyService } from '../../../../../../platform/contextkey/common/contextkey.js';
@@ -38,6 +39,8 @@ export class ChatToolOutputContentSubPart extends Disposable {
 
 	private toMdString(value: string | IMarkdownString): MarkdownString {
 		if (typeof value === 'string') {
+			consoleObservableLogger.debug(`>>> Entering toMdString(value=${value})`);
+		consoleObservableLogger.debug(`<<< Exiting toMdString(value=${value})`);
 			return new MarkdownString('').appendText(value);
 		}
 		return new MarkdownString(value.value, { isTrusted: value.isTrusted });
@@ -45,8 +48,10 @@ export class ChatToolOutputContentSubPart extends Disposable {
 
 	private createOutputContents(): HTMLElement {
 		const container = dom.$('div');
+		consoleObservableLogger.debug(`createOutputContents(): container → ${container}`);
 
 		for (let i = 0; i < this.parts.length; i++) {
+			consoleObservableLogger.debug('>>> Entering createOutputContents()');
 			const part = this.parts[i];
 			if (part.kind === 'code') {
 				// Collect adjacent code parts and combine their contents
@@ -73,6 +78,7 @@ export class ChatToolOutputContentSubPart extends Disposable {
 			}
 
 			this.addResourceGroup(group, container);
+			consoleObservableLogger.debug('<<< Exiting createOutputContents()');
 			i += group.length - 1; // Skip the parts we just added
 		}
 
@@ -80,21 +86,28 @@ export class ChatToolOutputContentSubPart extends Disposable {
 	}
 
 	private addResourceGroup(parts: IChatCollapsibleIODataPart[], container: HTMLElement) {
+		consoleObservableLogger.debug(`>>> Entering addResourceGroup(parts=${parts},container=${container})`);
 		const widget = this._register(this._instantiationService.createInstance(ChatResourceGroupWidget, parts));
 		container.appendChild(widget.domNode);
+		consoleObservableLogger.debug(`addResourceGroup(parts=${parts},container=${container}): widget → ${widget}`);
 	}
 
 	private addCodeBlock(parts: IChatCollapsibleIOCodePart[], container: HTMLElement): void {
 		const firstPart = parts[0];
 		if (firstPart.title) {
+			consoleObservableLogger.debug(`>>> Entering addCodeBlock(parts=${parts},container=${container})`);
 			const title = dom.$('div.chat-confirmation-widget-title');
 			const renderedTitle = this._register(this._markdownRendererService.render(this.toMdString(firstPart.title)));
+			consoleObservableLogger.debug(`addCodeBlock(parts=${parts},container=${container}): title → ${title}`);
+			consoleObservableLogger.debug(`addCodeBlock(parts=${parts},container=${container}): renderedTitle → ${renderedTitle}`);
 			title.appendChild(renderedTitle.element);
+			consoleObservableLogger.debug(`<<< Exiting addCodeBlock(parts=${parts},container=${container})`);
 			container.appendChild(title);
 		}
 
 		// Combine text from all adjacent code parts
 		const combinedText = parts.map(p => p.data).join('\n');
+		consoleObservableLogger.debug(`addCodeBlock(parts=${parts},container=${container}): combinedText → ${combinedText}`);
 
 		const data: ICodeBlockData = {
 			languageId: firstPart.languageId,
@@ -106,7 +119,9 @@ export class ChatToolOutputContentSubPart extends Disposable {
 			chatSessionResource: this.context.element.sessionResource,
 		};
 		const key = CodeBlockPart.poolKey(this.context.element.id, firstPart.codeBlockIndex);
+		consoleObservableLogger.warn(`addCodeBlock(parts=${parts},container=${container}): key → ${key}`);
 		const editorReference = this._register(this.context.editorPool.get(key));
+		consoleObservableLogger.debug(`addCodeBlock(parts=${parts},container=${container}): editorReference → ${editorReference}`);
 		editorReference.object.render(data, this.context.currentWidth.get());
 		container.appendChild(editorReference.object.element);
 		this._editorReferences.push(editorReference);
@@ -124,6 +139,8 @@ export class ChatToolOutputContentSubPart extends Disposable {
 	}
 
 	layout(width: number): void {
+		consoleObservableLogger.debug(`>>> Entering layout(width=${width})`);
 		this._editorReferences.forEach(r => r.object.layout(width));
+		consoleObservableLogger.debug(`<<< Exiting layout(width=${width})`);
 	}
 }

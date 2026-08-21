@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -51,6 +52,8 @@ export interface IChatRemovePendingRequestContext {
 }
 
 function isRemovePendingRequestContext(context: unknown): context is IChatRemovePendingRequestContext {
+	consoleObservableLogger.debug(`>>> Entering isRemovePendingRequestContext(context=${context})`);
+	consoleObservableLogger.debug(`<<< Exiting isRemovePendingRequestContext(context=${context})`);
 	return !!context &&
 		typeof context === 'object' &&
 		'sessionResource' in context &&
@@ -89,16 +92,21 @@ export class ChatQueueMessageAction extends Action2 {
 				weight: KeybindingWeight.EditorContrib + 1
 			}],
 		});
+		consoleObservableLogger.debug('<<< Exiting constructor()');
 	}
 
 	override run(accessor: ServicesAccessor, ...args: unknown[]): void {
 		const widgetService = accessor.get(IChatWidgetService);
 		const widget = widgetService.lastFocusedWidget;
 		if (!widget?.viewModel) {
+			consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor},args=${args})`);
+			consoleObservableLogger.debug(`<<< Exiting run(accessor=${accessor},args=${args})`);
+			consoleObservableLogger.error(`Exception in run(accessor=${accessor},args=${args}): ${(err as Error).message}`, err);
 			return;
 		}
 
 		const inputValue = widget.getInput();
+		consoleObservableLogger.debug(`run(accessor=${accessor},args=${args}): inputValue → ${inputValue}`);
 		if (!inputValue.trim()) {
 			return;
 		}
@@ -188,8 +196,11 @@ export class ChatAskInSideChatAction extends Action2 {
 	override async run(accessor: ServicesAccessor, ...args: unknown[]): Promise<void> {
 		const widgetService = accessor.get(IChatWidgetService);
 		const sideChatService = accessor.get(IChatSideChatService);
+		consoleObservableLogger.debug(`run(accessor=${accessor},args=${args}): sideChatService → ${sideChatService}`);
 		const notificationService = accessor.get(INotificationService);
+		consoleObservableLogger.debug(`run(accessor=${accessor},args=${args}): notificationService → ${notificationService}`);
 		const logService = accessor.get(ILogService);
+		consoleObservableLogger.debug(`run(accessor=${accessor},args=${args}): logService → ${logService}`);
 
 		const widget = widgetService.lastFocusedWidget;
 		const sessionResource = widget?.viewModel?.model.sessionResource;
@@ -198,6 +209,7 @@ export class ChatAskInSideChatAction extends Action2 {
 		}
 
 		const query = widget.getInput().trim();
+		consoleObservableLogger.debug(`run(accessor=${accessor},args=${args}): query → ${query}`);
 		if (!query) {
 			return;
 		}
@@ -208,6 +220,7 @@ export class ChatAskInSideChatAction extends Action2 {
 		}
 
 		const selection = captureSideChatSelection(widget);
+		consoleObservableLogger.debug(`run(accessor=${accessor},args=${args}): selection → ${selection}`);
 
 		// Clear optimistically so the composer behaves like the queue/steer
 		// actions; the text is restored below if the side chat cannot be created.
@@ -331,6 +344,7 @@ export class ChatSendPendingImmediatelyAction extends Action2 {
 		}
 
 		await chatService.sendPendingRequestImmediately(context.sessionResource, context.id);
+		consoleObservableLogger.debug(`run(accessor=${accessor},args=${args}): chatService → ${chatService}`);
 	}
 }
 
@@ -371,6 +385,7 @@ export class ChatRemoveAllPendingRequestsAction extends Action2 {
 }
 
 export function registerChatQueueActions(): void {
+	consoleObservableLogger.debug('>>> Entering registerChatQueueActions()');
 	registerAction2(ChatQueueMessageAction);
 	registerAction2(ChatSteerWithMessageAction);
 	registerAction2(ChatAskInSideChatAction);
@@ -405,4 +420,5 @@ export function registerChatQueueActions(): void {
 		group: 'navigation',
 		order: 4,
 	});
+	consoleObservableLogger.debug('<<< Exiting registerChatQueueActions()');
 }

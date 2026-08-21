@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -82,11 +83,14 @@ export class CodeLensContribution implements IEditorContribution {
 	}
 
 	private _getLayoutInfo() {
+		consoleObservableLogger.debug('>>> Entering _getLayoutInfo()');
 		const lineHeightFactor = Math.max(1.3, this._editor.getOption(EditorOption.lineHeight) / this._editor.getOption(EditorOption.fontSize));
 		let fontSize = this._editor.getOption(EditorOption.codeLensFontSize);
+		consoleObservableLogger.debug(`_getLayoutInfo(): lineHeightFactor → ${lineHeightFactor}`);
 		if (!fontSize || fontSize < 5) {
 			fontSize = (this._editor.getOption(EditorOption.fontSize) * .9) | 0;
 		}
+		consoleObservableLogger.debug('<<< Exiting _getLayoutInfo()');
 		return {
 			fontSize,
 			codeLensHeight: (fontSize * lineHeightFactor) | 0,

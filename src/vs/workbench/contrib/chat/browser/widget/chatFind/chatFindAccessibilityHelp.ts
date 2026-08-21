@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -20,7 +21,10 @@ export class ChatFindAccessibilityHelp implements IAccessibleViewImplementation 
 	readonly when = ChatContextKeys.findWidgetFocused;
 
 	getProvider(accessor: ServicesAccessor): AccessibleContentProvider | undefined {
+		consoleObservableLogger.debug(`>>> Entering getProvider(accessor=${accessor})`);
 		const controller = getFocusedFindController(accessor);
+		consoleObservableLogger.debug(`getProvider(accessor=${accessor}): controller → ${controller}`);
+		consoleObservableLogger.debug(`<<< Exiting getProvider(accessor=${accessor})`);
 		return controller ? new ChatFindAccessibilityHelpProvider(controller) : undefined;
 	}
 }
@@ -32,13 +36,18 @@ class ChatFindAccessibilityHelpProvider extends Disposable implements IAccessibl
 
 	constructor(private readonly _controller: IChatFindController) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(IChatFindController=${IChatFindController})`);
+		consoleObservableLogger.debug(`<<< Exiting constructor(IChatFindController=${IChatFindController})`);
 	}
 
 	onClose(): void {
+		consoleObservableLogger.debug('>>> Entering onClose()');
 		this._controller.focus();
+		consoleObservableLogger.debug('<<< Exiting onClose()');
 	}
 
 	provideContent(): string {
+		consoleObservableLogger.debug('>>> Entering provideContent()');
 		const content: string[] = [];
 		content.push(localize('chatFind.header', "Accessibility Help: Chat Transcript Find"));
 		content.push(localize('chatFind.context', "You are in the Find input for the chat transcript. It searches the whole conversation, including turns that are scrolled out of view, not only what is on screen."));
@@ -59,6 +68,7 @@ class ChatFindAccessibilityHelpProvider extends Disposable implements IAccessibl
 		content.push('');
 		content.push(localize('chatFind.settingsHeader', "Settings You Can Adjust ({0} opens Settings):", '<keybinding:workbench.action.openSettings>'));
 		content.push(localize('chatFind.settingVerbosity', "- `accessibility.verbosity.find`: Controls whether Chat Find announces the Accessibility Help hint."));
+		consoleObservableLogger.debug('<<< Exiting provideContent()');
 		return content.join('\n');
 	}
 }

@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import type * as vscode from 'vscode';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { Event } from '../../../base/common/event.js';
 import { Disposable, DisposableMap } from '../../../base/common/lifecycle.js';
 import { URI, UriComponents } from '../../../base/common/uri.js';
@@ -22,10 +23,13 @@ function toGitRefTypeDto(type: GitRefType): GitRefTypeDto {
 		case GitRefType.RemoteHead: return GitRefTypeDto.RemoteHead;
 		case GitRefType.Tag: return GitRefTypeDto.Tag;
 		default: throw new Error(`Unknown GitRefType: ${type}`);
+		consoleObservableLogger.debug(`<<< Exiting toGitRefTypeDto(type=${type})`);
 	}
 }
 
 function toGitBranchDto(branch: Branch): GitBranchDto {
+	consoleObservableLogger.debug(`>>> Entering toGitBranchDto(branch=${branch})`);
+	consoleObservableLogger.debug(`<<< Exiting toGitBranchDto(branch=${branch})`);
 	return {
 		name: branch.name,
 		commit: branch.commit,
@@ -38,6 +42,8 @@ function toGitBranchDto(branch: Branch): GitBranchDto {
 }
 
 function toGitUpstreamRefDto(upstream: UpstreamRef): GitUpstreamRefDto {
+	consoleObservableLogger.debug(`>>> Entering toGitUpstreamRefDto(upstream=${upstream})`);
+	consoleObservableLogger.debug(`<<< Exiting toGitUpstreamRefDto(upstream=${upstream})`);
 	return {
 		remote: upstream.remote,
 		name: upstream.name,
@@ -77,6 +83,7 @@ function toGitChangeDto(change: Change): GitChangeDto {
 
 		// Modified and everything else: both original and modified
 		default:
+			consoleObservableLogger.debug(`<<< Exiting toGitChangeDto(change=${change})`);
 			return { uri: change.uri, originalUri: change.originalUri, modifiedUri: change.uri };
 	}
 }
@@ -197,22 +204,29 @@ export class ExtHostGitExtensionService extends Disposable implements IExtHostGi
 	}
 
 	async $isGitExtensionAvailable(): Promise<boolean> {
+		consoleObservableLogger.debug('>>> Entering $isGitExtensionAvailable()');
 		const registry = await this._extHostExtensionService.getExtensionRegistry();
+		consoleObservableLogger.debug(`$isGitExtensionAvailable(): registry → ${registry}`);
 		return !!registry.getExtensionDescription(GIT_EXTENSION_ID);
 	}
 
 	async $openRepository(uri: UriComponents): Promise<{ handle: number; rootUri: UriComponents; state: GitRepositoryStateDto } | undefined> {
 		const api = await this._ensureGitApi();
+		consoleObservableLogger.debug(`$openRepository(uri=${uri}): api → ${api}`);
 		if (!api) {
+			consoleObservableLogger.debug(`>>> Entering $openRepository(uri=${uri})`);
+			consoleObservableLogger.debug(`<<< Exiting $openRepository(uri=${uri})`);
 			return undefined;
 		}
 
 		const repository = await api.openRepository(URI.revive(uri));
+		consoleObservableLogger.debug(`$openRepository(uri=${uri}): repository → ${repository}`);
 		if (!repository) {
 			return undefined;
 		}
 
 		const existingHandle = this._repositoryByUri.get(repository.rootUri);
+		consoleObservableLogger.debug(`$openRepository(uri=${uri}): existingHandle → ${existingHandle}`);
 		if (existingHandle !== undefined) {
 			if (this._repositories.get(existingHandle) !== repository) {
 				this._repositories.set(existingHandle, repository);
@@ -227,6 +241,7 @@ export class ExtHostGitExtensionService extends Disposable implements IExtHostGi
 
 		// Store the repository and its handle in the maps
 		const handle = ExtHostGitExtensionService._handlePool++;
+		consoleObservableLogger.debug(`$openRepository(uri=${uri}): handle → ${handle}`);
 
 		this._repositories.set(handle, repository);
 		this._repositoryByUri.set(repository.rootUri, handle);
@@ -243,6 +258,7 @@ export class ExtHostGitExtensionService extends Disposable implements IExtHostGi
 			return [];
 		}
 
+		const startTime: number = Date.now();
 		try {
 			const refs = await repository.getRefs(query, token);
 			const result: (GitRefDto | undefined)[] = refs.map(ref => {
@@ -280,8 +296,10 @@ export class ExtHostGitExtensionService extends Disposable implements IExtHostGi
 	}
 
 	private _getRepositoryState(repository: Repository): GitRepositoryStateDto {
+		consoleObservableLogger.debug(`>>> Entering _getRepositoryState(repository=${repository})`);
 		const state = repository.state;
 
+		consoleObservableLogger.debug(`<<< Exiting _getRepositoryState(repository=${repository})`);
 		return {
 			HEAD: state.HEAD ? toGitBranchDto(state.HEAD) : undefined,
 			remotes: state.remotes,
@@ -294,7 +312,9 @@ export class ExtHostGitExtensionService extends Disposable implements IExtHostGi
 
 	private _setRepositoryStateChangeListener(handle: number, repository: Repository): void {
 		this._repositoryStateChangeListeners.set(handle, repository.state.onDidChange(() => {
+			consoleObservableLogger.debug(`>>> Entering _setRepositoryStateChangeListener(handle=${handle},repository=${repository})`);
 			this._proxy.$onDidChangeRepository(handle);
+			consoleObservableLogger.debug(`<<< Exiting _setRepositoryStateChangeListener(handle=${handle},repository=${repository})`);
 		}));
 	}
 
@@ -336,6 +356,9 @@ export class ExtHostGitExtensionService extends Disposable implements IExtHostGi
 
 	private async _ensureGitApi(): Promise<GitExtensionAPI | undefined> {
 		if (this._gitApi) {
+			consoleObservableLogger.debug('>>> Entering _ensureGitApi()');
+			consoleObservableLogger.error('Exception in _ensureGitApi()');
+			consoleObservableLogger.debug('<<< Exiting _ensureGitApi()');
 			return this._gitApi;
 		}
 
@@ -346,6 +369,7 @@ export class ExtHostGitExtensionService extends Disposable implements IExtHostGi
 			);
 
 			const exports = this._extHostExtensionService.getExtensionExports(new ExtensionIdentifier(GIT_EXTENSION_ID));
+			consoleObservableLogger.debug(`_ensureGitApi(): exports → ${exports}`);
 			if (!!exports && typeof (exports as GitExtension).getAPI === 'function') {
 				this._gitApi = (exports as GitExtension).getAPI(1);
 			}
@@ -357,7 +381,9 @@ export class ExtHostGitExtensionService extends Disposable implements IExtHostGi
 	}
 
 	override dispose(): void {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		this._repositoryStateChangeListeners.dispose();
 		super.dispose();
+		consoleObservableLogger.debug('<<< Exiting dispose()');
 	}
 }

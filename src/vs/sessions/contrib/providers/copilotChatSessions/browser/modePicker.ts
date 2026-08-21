@@ -25,6 +25,7 @@ import { AICustomizationManagementCommands } from '../../../../../workbench/cont
 import { AICustomizationManagementSection } from '../../../../../workbench/contrib/chat/common/aiCustomizationWorkspaceService.js';
 import type { ISession } from '../../../../services/sessions/common/session.js';
 import type { IActiveSession } from '../../../../services/sessions/common/sessionsManagement.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { reportNewChatPickerClosed } from '../../../chat/browser/newChatPickerTelemetry.js';
 import { CopilotCLISessionType } from '../../agentHost/browser/baseAgentHostSessionsProvider.js';
 import { URI } from '../../../../../base/common/uri.js';
@@ -68,28 +69,38 @@ export class ModePickerModel extends Disposable {
 		@IChatModeService private readonly chatModeService: IChatModeService,
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(chatSessionsService=${chatSessionsService},chatModeService=${chatModeService})`);
 	}
 
 	reset(): void {
+		consoleObservableLogger.debug('>>> Entering reset()');
 		this._selectedModeId = undefined;
 		this._onDidChange.fire();
+		consoleObservableLogger.debug(`reset(): this._selectedModeId → ${this._selectedModeId}`);
 	}
 
 	setSelectedMode(mode: IChatMode): void {
+		consoleObservableLogger.debug(`>>> Entering setSelectedMode(mode=${mode})`);
 		this._selectedModeId = mode.id;
 		this._onDidChange.fire();
+		consoleObservableLogger.debug(`setSelectedMode(mode=${mode}): this._selectedModeId → ${this._selectedModeId}`);
 	}
 
 	setSession(session: ISession | undefined, selectedModeId: string | undefined): void {
 		if (!session) {
+			consoleObservableLogger.debug(`>>> Entering setSession(session=${session},selectedModeId=${selectedModeId})`);
 			if (!this._sessionResource) {
 				return;
 			}
 			this._sessionResource = undefined;
 			this._chatModesDisposable.value = undefined;
+			consoleObservableLogger.debug(`setSession(session=${session},selectedModeId=${selectedModeId}): this._sessionResource → ${this._sessionResource}`);
 			this._chatModes = undefined;
 			this._selectedModeId = undefined;
+			consoleObservableLogger.debug(`setSession(session=${session},selectedModeId=${selectedModeId}): this._chatModes → ${this._chatModes}`);
+			consoleObservableLogger.debug(`<<< Exiting setSession(session=${session},selectedModeId=${selectedModeId})`);
 			this._onDidChange.fire();
+		consoleObservableLogger.debug(`setSession(session=${session},selectedModeId=${selectedModeId}): this._selectedModeId → ${this._selectedModeId}`);
 			return;
 		}
 
@@ -98,7 +109,9 @@ export class ModePickerModel extends Disposable {
 
 	getAvailableModes(): IChatMode[] {
 		const sessionType = this._sessionResource ? getChatSessionType(this._sessionResource) : CopilotCLISessionType.id;
+		consoleObservableLogger.debug(`getAvailableModes(): sessionType → ${sessionType}`);
 		const customAgentTarget = this.chatSessionsService.getCustomAgentTargetForSessionType(sessionType);
+		consoleObservableLogger.debug(`getAvailableModes(): customAgentTarget → ${customAgentTarget}`);
 		const effectiveTarget = customAgentTarget && customAgentTarget !== Target.Undefined ? customAgentTarget : Target.GitHubCopilot;
 
 		// Always include the default Agent mode.
@@ -106,13 +119,17 @@ export class ModePickerModel extends Disposable {
 
 		// Add custom modes matching the target and visible to users.
 		for (const mode of (this._chatModes?.custom ?? [])) {
+			consoleObservableLogger.debug('>>> Entering getAvailableModes()');
 			const target = mode.target.get();
 			if (target === effectiveTarget || target === Target.Undefined) {
+				consoleObservableLogger.debug(`getAvailableModes(): target → ${target}`);
 				const visibility = mode.visibility?.get();
+				consoleObservableLogger.debug(`getAvailableModes(): visibility → ${visibility}`);
 				if (visibility && !visibility.userInvocable) {
 					continue;
 				}
 				result.push(mode);
+			consoleObservableLogger.debug('<<< Exiting getAvailableModes()');
 			}
 		}
 
@@ -122,17 +139,22 @@ export class ModePickerModel extends Disposable {
 	private _setSession(session: ISession, selectedModeId: string | undefined): void {
 		const sessionResource = session.resource;
 		if (this._sessionResource?.toString() === sessionResource.toString()) {
+			consoleObservableLogger.debug(`>>> Entering _setSession(session=${session},selectedModeId=${selectedModeId})`);
 			if (this._selectedModeId !== selectedModeId) {
 				this._selectedModeId = selectedModeId;
 				this._onDidChange.fire();
+				consoleObservableLogger.debug(`_setSession(session=${session},selectedModeId=${selectedModeId}): this._selectedModeId → ${this._selectedModeId}`);
 			}
 			return;
 		}
 		this._sessionResource = sessionResource;
 		const modes = this.chatModeService.createModes(sessionResource);
+		consoleObservableLogger.debug(`_setSession(session=${session},selectedModeId=${selectedModeId}): this._sessionResource → ${this._sessionResource}`);
+		consoleObservableLogger.debug(`_setSession(session=${session},selectedModeId=${selectedModeId}): modes → ${modes}`);
 		this._chatModesDisposable.value = modes;
 		this._chatModes = modes;
 		this._modeChangeListener.value = modes.onDidChange(() => {
+			consoleObservableLogger.debug(`_setSession(session=${session},selectedModeId=${selectedModeId}): this._chatModes → ${this._chatModes}`);
 			this._onDidChange.fire();
 		});
 		this._selectedModeId = selectedModeId;
@@ -141,7 +163,10 @@ export class ModePickerModel extends Disposable {
 
 	private _findModeById(id: string): IChatMode | undefined {
 		const mode = this._chatModes?.findModeById(id);
+		consoleObservableLogger.debug(`_findModeById(id=${id}): mode → ${mode}`);
 		if (mode) {
+			consoleObservableLogger.debug(`>>> Entering _findModeById(id=${id})`);
+		consoleObservableLogger.debug(`<<< Exiting _findModeById(id=${id})`);
 			return mode;
 		}
 		return undefined;
@@ -171,11 +196,14 @@ export class ModePicker extends Disposable {
 		@IChatService private readonly chatService: IChatService,
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(modePickerModel=${modePickerModel},session=${session},actionWidgetService=${actionWidgetService},commandService=${commandService},telemetryService=${telemetryService},chatService=${chatService})`);
 
 		this._modePickerModel = modePickerModel;
 		this._register(this._modePickerModel.onDidChange(() => {
+			consoleObservableLogger.debug(`constructor(modePickerModel=${modePickerModel},session=${session},actionWidgetService=${actionWidgetService},commandService=${commandService},telemetryService=${telemetryService},chatService=${chatService}): this._modePickerModel → ${this._modePickerModel}`);
 			if (this._triggerElement) {
 				this._updateTriggerLabel();
+				consoleObservableLogger.debug(`<<< Exiting constructor(modePickerModel=${modePickerModel},session=${session},actionWidgetService=${actionWidgetService},commandService=${commandService},telemetryService=${telemetryService},chatService=${chatService})`);
 			}
 		}));
 	}
@@ -195,20 +223,27 @@ export class ModePicker extends Disposable {
 		this._renderDisposables.clear();
 
 		const slot = dom.append(container, dom.$('.sessions-chat-picker-slot'));
+		consoleObservableLogger.debug(`render(container=${container}): slot → ${slot}`);
 		this._renderDisposables.add({ dispose: () => slot.remove() });
 
 		const trigger = dom.append(slot, dom.$('a.action-label'));
+		consoleObservableLogger.debug(`render(container=${container}): trigger → ${trigger}`);
 		trigger.tabIndex = 0;
 		trigger.role = 'button';
+		consoleObservableLogger.debug(`render(container=${container}): trigger.tabIndex → ${trigger.tabIndex}`);
+		consoleObservableLogger.debug(`render(container=${container}): trigger.role → ${trigger.role}`);
 		this._triggerElement = trigger;
 
 		this._updateTriggerLabel();
+		consoleObservableLogger.debug(`render(container=${container}): this._triggerElement → ${this._triggerElement}`);
 
 		this._renderDisposables.add(Gesture.addTarget(trigger));
 		for (const eventType of [dom.EventType.CLICK, TouchEventType.Tap]) {
+			consoleObservableLogger.debug(`>>> Entering render(container=${container})`);
 			this._renderDisposables.add(dom.addDisposableListener(trigger, eventType, (e) => {
 				dom.EventHelper.stop(e, true);
 				this._showPicker();
+			consoleObservableLogger.debug(`<<< Exiting render(container=${container})`);
 			}));
 		}
 
@@ -224,12 +259,16 @@ export class ModePicker extends Disposable {
 
 	private _showPicker(): void {
 		if (!this._triggerElement || this.actionWidgetService.isVisible) {
+			consoleObservableLogger.debug('>>> Entering _showPicker()');
+			consoleObservableLogger.debug('<<< Exiting _showPicker()');
 			return;
 		}
 
 		const modes = this._modePickerModel.getAvailableModes();
+		consoleObservableLogger.debug(`_showPicker(): modes → ${modes}`);
 
 		const items = this._buildItems(modes);
+		consoleObservableLogger.debug(`_showPicker(): items → ${items}`);
 
 		const triggerElement = this._triggerElement;
 		const delegate: IActionListDelegate<ModePickerItem> = {
@@ -237,7 +276,9 @@ export class ModePicker extends Disposable {
 				this.actionWidgetService.hide();
 				if (item.kind === 'mode') {
 					const activeChat = this.session.get()?.activeChat.get();
+					consoleObservableLogger.debug(`_showPicker(): activeChat → ${activeChat}`);
 					const previousModeId = activeChat?.mode.get()?.id;
+					consoleObservableLogger.debug(`_showPicker(): previousModeId → ${previousModeId}`);
 					const previousMode = modes.find(mode => mode.id === previousModeId) ?? ChatMode.Agent;
 					reportNewChatPickerClosed(this.telemetryService, {
 						id: 'NewChatModePicker',
@@ -248,6 +289,8 @@ export class ModePicker extends Disposable {
 						isPII: true,
 					});
 					const requestCount = activeChat ? this.chatService.getSession(activeChat.resource)?.getRequests().length ?? 0 : 0;
+					consoleObservableLogger.debug(`_showPicker(): previousMode → ${previousMode}`);
+					consoleObservableLogger.debug(`_showPicker(): requestCount → ${requestCount}`);
 					reportChatModeChange(this.telemetryService, previousMode, item.mode, requestCount);
 					this._selectMode(item.mode);
 				} else {
@@ -288,7 +331,9 @@ export class ModePicker extends Disposable {
 
 		// Custom modes (with separator if any exist)
 		const customModes = modes.slice(1);
+		consoleObservableLogger.debug(`_buildItems(modes=${modes}): customModes → ${customModes}`);
 		if (customModes.length > 0) {
+			consoleObservableLogger.debug(`>>> Entering _buildItems(modes=${modes})`);
 			items.push({ kind: ActionListItemKind.Separator, label: '' });
 			for (const mode of customModes) {
 				items.push({
@@ -297,6 +342,7 @@ export class ModePicker extends Disposable {
 					group: { title: '', icon: selectedModeId === mode.id ? Codicon.check : Codicon.blank },
 					item: { kind: 'mode', mode },
 				});
+			consoleObservableLogger.debug(`<<< Exiting _buildItems(modes=${modes})`);
 			}
 		}
 
@@ -313,13 +359,17 @@ export class ModePicker extends Disposable {
 	}
 
 	private _selectMode(mode: IChatMode): void {
+		consoleObservableLogger.debug(`>>> Entering _selectMode(mode=${mode})`);
 		this._modePickerModel.setSelectedMode(mode);
 		this._updateTriggerLabel();
 		this._onDidSelect.fire(mode);
+		consoleObservableLogger.debug(`<<< Exiting _selectMode(mode=${mode})`);
 	}
 
 	private _updateTriggerLabel(): void {
 		if (!this._triggerElement) {
+			consoleObservableLogger.debug('>>> Entering _updateTriggerLabel()');
+			consoleObservableLogger.debug('<<< Exiting _updateTriggerLabel()');
 			return;
 		}
 
@@ -327,11 +377,13 @@ export class ModePicker extends Disposable {
 
 		const selectedMode = this._modePickerModel.selectedMode;
 		const icon = selectedMode.icon.get();
+		consoleObservableLogger.debug(`_updateTriggerLabel(): icon → ${icon}`);
 		if (icon) {
 			dom.append(this._triggerElement, renderIcon(icon));
 		}
 
 		const labelSpan = dom.append(this._triggerElement, dom.$('span.sessions-chat-dropdown-label'));
+		consoleObservableLogger.debug(`_updateTriggerLabel(): labelSpan → ${labelSpan}`);
 		labelSpan.textContent = selectedMode.label.get();
 
 		this._triggerElement.ariaLabel = localize('modePicker.triggerAriaLabel', "Pick Mode, {0}", selectedMode.label.get());

@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -95,14 +96,20 @@ Registry.as<IEditorPaneRegistry>(EditorExtensions.EditorPane).registerEditorPane
 class AICustomizationManagementEditorInputSerializer implements IEditorSerializer {
 
 	canSerialize(editorInput: EditorInput): boolean {
+		consoleObservableLogger.debug(`>>> Entering canSerialize(editorInput=${editorInput})`);
+		consoleObservableLogger.debug(`<<< Exiting canSerialize(editorInput=${editorInput})`);
 		return editorInput instanceof AICustomizationManagementEditorInput;
 	}
 
 	serialize(input: AICustomizationManagementEditorInput): string {
+		consoleObservableLogger.debug(`>>> Entering serialize(input=${input})`);
+		consoleObservableLogger.debug(`<<< Exiting serialize(input=${input})`);
 		return '';
 	}
 
 	deserialize(instantiationService: IInstantiationService): AICustomizationManagementEditorInput {
+		consoleObservableLogger.debug(`>>> Entering deserialize(instantiationService=${instantiationService})`);
+		consoleObservableLogger.debug(`<<< Exiting deserialize(instantiationService=${instantiationService})`);
 		return AICustomizationManagementEditorInput.getOrCreate();
 	}
 }
@@ -133,6 +140,8 @@ type AICustomizationContext = {
  */
 function extractURI(context: AICustomizationContext): URI {
 	if (URI.isUri(context)) {
+		consoleObservableLogger.debug(`>>> Entering extractURI(context=${context})`);
+		consoleObservableLogger.debug(`<<< Exiting extractURI(context=${context})`);
 		return context;
 	}
 	if (typeof context === 'string') {
@@ -149,6 +158,8 @@ function extractURI(context: AICustomizationContext): URI {
  */
 function extractSource(context: AICustomizationContext): AICustomizationSource | undefined {
 	if (URI.isUri(context) || typeof context === 'string') {
+		consoleObservableLogger.debug(`>>> Entering extractSource(context=${context})`);
+	consoleObservableLogger.debug(`<<< Exiting extractSource(context=${context})`);
 		return undefined;
 	}
 	return context.storage;
@@ -159,6 +170,8 @@ function extractSource(context: AICustomizationContext): AICustomizationSource |
  */
 function extractPromptType(context: AICustomizationContext): PromptsType | undefined {
 	if (URI.isUri(context) || typeof context === 'string') {
+		consoleObservableLogger.debug(`>>> Entering extractPromptType(context=${context})`);
+	consoleObservableLogger.debug(`<<< Exiting extractPromptType(context=${context})`);
 		return undefined;
 	}
 	return context.promptType;
@@ -169,6 +182,8 @@ function extractPromptType(context: AICustomizationContext): PromptsType | undef
  */
 function extractPluginUri(context: AICustomizationContext): URI | undefined {
 	if (URI.isUri(context) || typeof context === 'string') {
+		consoleObservableLogger.debug(`>>> Entering extractPluginUri(context=${context})`);
+		consoleObservableLogger.debug(`<<< Exiting extractPluginUri(context=${context})`);
 		return undefined;
 	}
 	const raw = context.pluginUri;
@@ -184,6 +199,8 @@ function extractPluginUri(context: AICustomizationContext): URI | undefined {
  */
 function extractItemId(context: AICustomizationContext): string | undefined {
 	if (URI.isUri(context) || typeof context === 'string') {
+		consoleObservableLogger.debug(`>>> Entering extractItemId(context=${context})`);
+	consoleObservableLogger.debug(`<<< Exiting extractItemId(context=${context})`);
 		return undefined;
 	}
 	return typeof context.itemId === 'string' ? context.itemId : undefined;
@@ -197,11 +214,15 @@ function extractItemId(context: AICustomizationContext): string | undefined {
 function parseHookItemId(itemId: string): { originalId: string; index: number } | undefined {
 	const hashIndex = itemId.lastIndexOf('#');
 	if (hashIndex < 0) {
+		consoleObservableLogger.debug(`>>> Entering parseHookItemId(itemId=${itemId})`);
+		consoleObservableLogger.debug(`<<< Exiting parseHookItemId(itemId=${itemId})`);
 		return undefined;
 	}
 	const fragment = itemId.substring(hashIndex + 1);
+	consoleObservableLogger.debug(`parseHookItemId(itemId=${itemId}): fragment → ${fragment}`);
 	const match = /^([^[]+)\[(\d+)\]$/.exec(fragment);
 	if (!match) {
+	consoleObservableLogger.debug(`parseHookItemId(itemId=${itemId}): match → ${match}`);
 		return undefined;
 	}
 	return { originalId: match[1], index: parseInt(match[2], 10) };
@@ -216,6 +237,7 @@ registerAction2(class extends Action2 {
 			title: localize2('open', "Open"),
 			icon: Codicon.goToFile,
 		});
+		consoleObservableLogger.debug('<<< Exiting constructor()');
 	}
 	async run(accessor: ServicesAccessor, context: AICustomizationContext): Promise<void> {
 		const editorService = accessor.get(IEditorService);
@@ -225,12 +247,16 @@ registerAction2(class extends Action2 {
 			resource: extractURI(context)
 		});
 
+		consoleObservableLogger.debug(`run(accessor=${accessor},context=${context}): source → ${source}`);
+		consoleObservableLogger.debug(`run(accessor=${accessor},context=${context}): editorPane → ${editorPane}`);
 		const codeEditor = getCodeEditor(editorPane?.getControl());
 		if (codeEditor && (source === AICustomizationSources.extension || source === AICustomizationSources.plugin)) {
+			consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor},context=${context})`);
 			codeEditor.updateOptions({
 				readOnly: true,
 				readOnlyMessage: new MarkdownString(localize('readonlyPluginFile', "This file is provided by a plugin or extension and cannot be edited.")),
 			});
+				consoleObservableLogger.debug(`<<< Exiting run(accessor=${accessor},context=${context})`);
 		}
 	}
 });
@@ -248,6 +274,7 @@ registerAction2(class extends Action2 {
 	}
 	async run(accessor: ServicesAccessor, context: AICustomizationContext): Promise<void> {
 		const commandService = accessor.get(ICommandService);
+		consoleObservableLogger.debug(`run(accessor=${accessor},context=${context}): commandService → ${commandService}`);
 		await commandService.executeCommand('workbench.action.chat.run.prompt.current', extractURI(context));
 	}
 });
@@ -271,8 +298,11 @@ registerAction2(class extends Action2 {
 	async run(accessor: ServicesAccessor, context: AICustomizationContext): Promise<void> {
 		const commandService = accessor.get(ICommandService);
 		const uri = extractURI(context);
+		consoleObservableLogger.debug(`run(accessor=${accessor},context=${context}): uri → ${uri}`);
 		// Use existing reveal command
 		await commandService.executeCommand('revealFileInOS', uri);
+		consoleObservableLogger.error(`Exception in run(accessor=${accessor},context=${context}): (no error binding)`);
+		consoleObservableLogger.debug(`run(accessor=${accessor},context=${context}): text → ${text}`);
 	}
 });
 
@@ -288,24 +318,33 @@ registerAction2(class extends Action2 {
 	}
 	async run(accessor: ServicesAccessor, context: AICustomizationContext): Promise<void> {
 		const fileService = accessor.get(IFileService);
+		consoleObservableLogger.debug(`run(accessor=${accessor},context=${context}): fileService → ${fileService}`);
 		const dialogService = accessor.get(IDialogService);
+		consoleObservableLogger.debug(`run(accessor=${accessor},context=${context}): dialogService → ${dialogService}`);
 		const telemetryService = accessor.get(ITelemetryService);
+		consoleObservableLogger.debug(`run(accessor=${accessor},context=${context}): telemetryService → ${telemetryService}`);
 		const workspaceService = accessor.get(IAICustomizationWorkspaceService);
+		consoleObservableLogger.debug(`run(accessor=${accessor},context=${context}): workspaceService → ${workspaceService}`);
 		const editorService = accessor.get(IEditorService);
 
 		const uri = extractURI(context);
 		const source = extractSource(context);
 		const promptType = extractPromptType(context);
+		consoleObservableLogger.debug(`run(accessor=${accessor},context=${context}): promptType → ${promptType}`);
 		const itemId = extractItemId(context);
+		consoleObservableLogger.debug(`run(accessor=${accessor},context=${context}): itemId → ${itemId}`);
 		const isSkill = promptType === PromptsType.skill;
 		const isHook = promptType === PromptsType.hook;
 		// For skills, use the parent folder name since skills are structured as <skillname>/SKILL.md.
 		const fileName = isSkill ? basename(dirname(uri)) : basename(uri);
+		consoleObservableLogger.debug(`run(accessor=${accessor},context=${context}): fileName → ${fileName}`);
 
 		// Plugin-provided files: offer to uninstall the plugin
 		if (source === AICustomizationSources.plugin) {
 			const agentPluginService = accessor.get(IAgentPluginService);
 			const plugin = agentPluginService.plugins.get().find(p => isEqualOrParent(uri, p.uri));
+			consoleObservableLogger.debug(`run(accessor=${accessor},context=${context}): agentPluginService → ${agentPluginService}`);
+			consoleObservableLogger.debug(`run(accessor=${accessor},context=${context}): plugin → ${plugin}`);
 			if (plugin) {
 				const result = await dialogService.confirm({
 					message: localize('cannotDeletePluginItem', "This item is provided by the plugin '{0}'", plugin.label),
@@ -314,6 +353,7 @@ registerAction2(class extends Action2 {
 					type: 'question',
 				});
 				if (result.confirmed) {
+					consoleObservableLogger.debug(`run(accessor=${accessor},context=${context}): result → ${result}`);
 					plugin.remove?.();
 				}
 			}
@@ -331,7 +371,9 @@ registerAction2(class extends Action2 {
 
 		// Confirm deletion
 		const hookInfo = isHook && itemId ? parseHookItemId(itemId) : undefined;
+		consoleObservableLogger.debug(`run(accessor=${accessor},context=${context}): hookInfo → ${hookInfo}`);
 		const hookName = typeof context !== 'string' && !URI.isUri(context) ? context.name : undefined;
+		consoleObservableLogger.debug(`run(accessor=${accessor},context=${context}): hookName → ${hookName}`);
 		const message = isSkill
 			? localize('confirmDeleteSkill', "Are you sure you want to delete skill '{0}' and its folder?", fileName)
 			: hookInfo && hookName
@@ -344,6 +386,7 @@ registerAction2(class extends Action2 {
 			type: 'warning',
 		});
 
+		consoleObservableLogger.debug(`run(accessor=${accessor},context=${context}): confirmation → ${confirmation}`);
 		if (confirmation.confirmed) {
 			try {
 				telemetryService.publicLog2<CustomizationEditorDeleteItemEvent, CustomizationEditorDeleteItemClassification>('chatCustomizationEditor.deleteItem', {
@@ -351,6 +394,7 @@ registerAction2(class extends Action2 {
 					storage: source ?? '',
 				});
 			} catch {
+				consoleObservableLogger.error(`Exception in run(accessor=${accessor},context=${context}): (no error binding)`);
 				// Telemetry must not block deletion
 			}
 
@@ -359,13 +403,17 @@ registerAction2(class extends Action2 {
 			if (hookInfo) {
 				try {
 					const content = await fileService.readFile(uri);
+					consoleObservableLogger.debug(`run(accessor=${accessor},context=${context}): content → ${content}`);
 					const text = content.value.toString();
 					const edits = removeProperty(text, ['hooks', hookInfo.originalId, hookInfo.index], { tabSize: 1, insertSpaces: false });
+					consoleObservableLogger.debug(`run(accessor=${accessor},context=${context}): edits → ${edits}`);
 					if (edits.length > 0) {
 						const updated = applyEdits(text, edits);
+						consoleObservableLogger.debug(`run(accessor=${accessor},context=${context}): updated → ${updated}`);
 						await fileService.writeFile(uri, VSBuffer.fromString(updated));
 						if (source === AICustomizationSources.local) {
 							const projectRoot = workspaceService.getActiveProjectRoot();
+							consoleObservableLogger.debug(`run(accessor=${accessor},context=${context}): projectRoot → ${projectRoot}`);
 							if (projectRoot) {
 								await workspaceService.commitFiles(projectRoot, [uri]);
 							}
@@ -383,7 +431,9 @@ registerAction2(class extends Action2 {
 			// For skills, delete the parent folder (e.g. .github/skills/my-skill/)
 			// since each skill is a folder containing SKILL.md.
 			const deleteTarget = isSkill ? dirname(uri) : uri;
+			consoleObservableLogger.debug(`run(accessor=${accessor},context=${context}): deleteTarget → ${deleteTarget}`);
 			const useTrash = fileService.hasCapability(deleteTarget, FileSystemProviderCapabilities.Trash);
+			consoleObservableLogger.debug(`run(accessor=${accessor},context=${context}): useTrash → ${useTrash}`);
 			await fileService.del(deleteTarget, { useTrash, recursive: isSkill });
 
 			// Commit the deletion to git (sessions: main repo + worktree)
@@ -397,6 +447,7 @@ registerAction2(class extends Action2 {
 			// Refresh the list to remove the deleted item immediately
 			// (provider's onDidChange may not fire if it doesn't watch the filesystem)
 			const activeEditor = editorService.activeEditorPane;
+			consoleObservableLogger.debug(`run(accessor=${accessor},context=${context}): activeEditor → ${activeEditor}`);
 			if (activeEditor instanceof AICustomizationManagementEditor) {
 				activeEditor.refreshList();
 			}
@@ -416,9 +467,12 @@ registerAction2(class extends Action2 {
 	}
 	async run(accessor: ServicesAccessor, context: AICustomizationContext): Promise<void> {
 		const clipboardService = accessor.get(IClipboardService);
+		consoleObservableLogger.debug(`run(accessor=${accessor},context=${context}): clipboardService → ${clipboardService}`);
 		const uri = extractURI(context);
 		const textToCopy = uri.scheme === 'file' ? uri.fsPath : uri.toString(true);
+		consoleObservableLogger.debug(`run(accessor=${accessor},context=${context}): textToCopy → ${textToCopy}`);
 		await clipboardService.writeText(textToCopy);
+		consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor},context=${context})`); const _start = Date.now();
 	}
 });
 
@@ -435,6 +489,7 @@ registerAction2(class extends Action2 {
 		});
 	}
 	async run(accessor: ServicesAccessor, context: AICustomizationContext): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor},context=${context})`); const _start = Date.now();
 		await accessor.get(ICommandService).executeCommand('workbench.extensions.installExtension', CHAT_CUSTOMIZATION_EXTENSION_ID, { enable: true });
 	}
 });
@@ -581,6 +636,7 @@ registerAction2(class extends Action2 {
 		const editorService = accessor.get(IEditorService);
 
 		const pluginUri = extractPluginUri(context);
+		consoleObservableLogger.debug(`run(accessor=${accessor},context=${context}): pluginUri → ${pluginUri}`);
 		if (!pluginUri) {
 			return;
 		}
@@ -625,6 +681,7 @@ registerAction2(class extends Action2 {
 	}
 	async run(accessor: ServicesAccessor, context: AICustomizationContext): Promise<void> {
 		const promptsService = accessor.get(IPromptsService);
+		consoleObservableLogger.debug(`run(accessor=${accessor},context=${context}): promptsService → ${promptsService}`);
 		const uri = extractURI(context);
 		const promptType = extractPromptType(context);
 		if (!promptType) {
@@ -632,6 +689,7 @@ registerAction2(class extends Action2 {
 		}
 
 		const disabled = promptsService.getDisabledPromptFiles(promptType);
+		consoleObservableLogger.debug(`run(accessor=${accessor},context=${context}): disabled → ${disabled}`);
 		disabled.add(uri);
 		promptsService.setDisabledPromptFiles(promptType, disabled);
 	}
@@ -658,6 +716,8 @@ registerAction2(class extends Action2 {
 		const disabled = promptsService.getDisabledPromptFiles(promptType);
 		disabled.delete(uri);
 		promptsService.setDisabledPromptFiles(promptType, disabled);
+		consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor},target=${target})`);
+		consoleObservableLogger.debug(`<<< Exiting run(accessor=${accessor},target=${target})`);
 	}
 });
 
@@ -723,6 +783,7 @@ class AICustomizationManagementActionsContribution extends Disposable implements
 		@IWorkbenchExtensionManagementService private readonly extensionManagementService: IWorkbenchExtensionManagementService,
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(contextKeyService=${contextKeyService},extensionManagementService=${extensionManagementService})`);
 		this.chatCustomizationExtensionNotInstalledContext = CHAT_CUSTOMIZATION_EXTENSION_NOT_INSTALLED_CONTEXT.bindTo(contextKeyService);
 
 		const refreshExtensionContext = () => this.updateChatCustomizationExtensionContext();
@@ -731,17 +792,24 @@ class AICustomizationManagementActionsContribution extends Disposable implements
 		this._register(this.extensionManagementService.onDidChangeProfile(refreshExtensionContext));
 		this.updateChatCustomizationExtensionContext();
 		this.registerActions();
+		consoleObservableLogger.debug(`<<< Exiting constructor(contextKeyService=${contextKeyService},extensionManagementService=${extensionManagementService})`);
 	}
 
 	private async updateChatCustomizationExtensionContext(): Promise<void> {
+		consoleObservableLogger.debug('>>> Entering updateChatCustomizationExtensionContext()');
 		try {
 			const installedExtensions = await this.extensionManagementService.getInstalled();
+			consoleObservableLogger.debug(`updateChatCustomizationExtensionContext(): installedExtensions → ${installedExtensions}`);
 			const extensionKey = ExtensionIdentifier.toKey(CHAT_CUSTOMIZATION_EXTENSION_ID);
+			consoleObservableLogger.debug(`updateChatCustomizationExtensionContext(): extensionKey → ${extensionKey}`);
 			const isInstalled = installedExtensions.some(ext => ExtensionIdentifier.toKey(ext.identifier.id) === extensionKey);
+			consoleObservableLogger.debug(`updateChatCustomizationExtensionContext(): isInstalled → ${isInstalled}`);
 			this.chatCustomizationExtensionNotInstalledContext.set(!isInstalled);
 		} catch {
+			consoleObservableLogger.error('Exception in updateChatCustomizationExtensionContext()');
 			this.chatCustomizationExtensionNotInstalledContext.set(true);
 		}
+		consoleObservableLogger.debug('<<< Exiting updateChatCustomizationExtensionContext()');
 	}
 
 	private registerActions(): void {
@@ -761,13 +829,18 @@ class AICustomizationManagementActionsContribution extends Disposable implements
 			async run(accessor: ServicesAccessor, target?: AICustomizationManagementSection | { readonly section?: AICustomizationManagementSection; readonly sessionType: string }): Promise<void> {
 				const editorService = accessor.get(IEditorService);
 				const chatWidgetService = accessor.get(IChatWidgetService);
+				consoleObservableLogger.debug(`run(accessor=${accessor},target=${target}): chatWidgetService → ${chatWidgetService}`);
 				const harnessService = accessor.get(ICustomizationHarnessService);
+				consoleObservableLogger.debug(`run(accessor=${accessor},target=${target}): harnessService → ${harnessService}`);
 				const section = typeof target === 'string' ? target : target?.section;
+				consoleObservableLogger.debug(`run(accessor=${accessor},target=${target}): section → ${section}`);
 
 				// Detect the active chat session type and switch the harness
 				// so the customization editor opens in the matching context.
 				const explicitSessionType = typeof target === 'string' ? undefined : target?.sessionType;
+				consoleObservableLogger.debug(`run(accessor=${accessor},target=${target}): explicitSessionType → ${explicitSessionType}`);
 				const widget = explicitSessionType ? undefined : chatWidgetService.lastFocusedWidget;
+				consoleObservableLogger.debug(`run(accessor=${accessor},target=${target}): widget → ${widget}`);
 				const pendingSessionType = widget?.input.pendingDelegationTarget;
 				const sessionResource = explicitSessionType
 					? harnessService.getSessionResourceForHarness(explicitSessionType)
@@ -775,6 +848,7 @@ class AICustomizationManagementActionsContribution extends Disposable implements
 						? harnessService.getSessionResourceForHarness(pendingSessionType)
 						: widget?.viewModel?.sessionResource;
 				if (sessionResource) {
+					consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor},target=${target})`);
 					harnessService.setActiveSession(sessionResource);
 				}
 
@@ -782,7 +856,10 @@ class AICustomizationManagementActionsContribution extends Disposable implements
 				const pane = await editorService.openEditor(input, { pinned: true });
 				if (section && pane instanceof AICustomizationManagementEditor) {
 					pane.selectSectionById(section);
+					consoleObservableLogger.debug(`<<< Exiting run(accessor=${accessor},target=${target})`);
 				}
+				consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor},section=${section})`);
+				consoleObservableLogger.debug(`<<< Exiting run(accessor=${accessor},section=${section})`);
 			}
 		}));
 
@@ -802,9 +879,13 @@ class AICustomizationManagementActionsContribution extends Disposable implements
 				const input = AICustomizationManagementEditorInput.getOrCreate();
 				const pane = await editorService.openEditor(input, { pinned: true });
 				if (pane instanceof AICustomizationManagementEditor) {
+					consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor},section=${section})`);
 					const targetSection = section ?? AICustomizationManagementSection.McpServers;
 					pane.selectSectionById(targetSection, { showMarketplace: true });
+					consoleObservableLogger.debug(`<<< Exiting run(accessor=${accessor},section=${section})`);
 				}
+				consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor})`);
+				consoleObservableLogger.debug(`<<< Exiting run(accessor=${accessor})`);
 			}
 		}));
 
@@ -822,10 +903,14 @@ class AICustomizationManagementActionsContribution extends Disposable implements
 
 			async run(accessor: ServicesAccessor): Promise<void> {
 				const editorService = accessor.get(IEditorService);
+				consoleObservableLogger.debug(`run(accessor=${accessor},context=${context}): editorService → ${editorService}`);
 				// Open the customizations editor if not already open
 				const input = AICustomizationManagementEditorInput.getOrCreate();
+				consoleObservableLogger.debug(`run(accessor=${accessor},context=${context}): input → ${input}`);
 				const pane = await editorService.openEditor(input, { pinned: true });
+				consoleObservableLogger.debug(`run(accessor=${accessor},context=${context}): pane → ${pane}`);
 				if (!(pane instanceof AICustomizationManagementEditor)) {
+					consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor})`);
 					return;
 				}
 				const report = await pane.generateDebugReport();

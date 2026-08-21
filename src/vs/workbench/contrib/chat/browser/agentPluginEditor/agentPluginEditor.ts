@@ -45,6 +45,7 @@ import { IWorkspaceContextService } from '../../../../../platform/workspace/comm
 import { EnablementStatusWidget, pluginEnablementLabels } from '../enablementStatusWidget.js';
 import { InstallPluginAction, createUninstallPluginAction, createEnablePluginDropDown, createDisablePluginDropDown, createPolicyBlockedEnableAction, isPluginPolicyBlocked, EnablementDropDownAction, EnablementDropdownActionViewItem } from '../agentPluginActions.js';
 import './media/agentPluginEditor.css';
+consoleObservableLogger = new ConsoleObservableLogger();
 
 interface IAgentPluginEditorTemplate {
 	name: HTMLElement;
@@ -108,28 +109,40 @@ export class AgentPluginEditor extends EditorPane {
 
 	protected createEditor(parent: HTMLElement): void {
 		const root = append(parent, $('.extension-editor.agent-plugin-editor'));
+		consoleObservableLogger.warn(`createEditor(parent=${parent}): root → ${root}`);
 
 		root.tabIndex = 0;
+		consoleObservableLogger.debug(`createEditor(parent=${parent}): root.tabIndex → ${root.tabIndex}`);
 		root.style.outline = 'none';
 		root.setAttribute('role', 'document');
 		const header = append(root, $('.header'));
+		consoleObservableLogger.debug(`createEditor(parent=${parent}): header → ${header}`);
 
 		const iconContainer = append(header, $('.icon-container'));
+		consoleObservableLogger.debug(`createEditor(parent=${parent}): iconContainer → ${iconContainer}`);
 		const icon = append(iconContainer, $('span.codicon.codicon-extensions'));
+		consoleObservableLogger.debug(`createEditor(parent=${parent}): icon → ${icon}`);
 		icon.style.fontSize = '64px';
 
 		const details = append(header, $('.details'));
+		consoleObservableLogger.debug(`createEditor(parent=${parent}): details → ${details}`);
 		const title = append(details, $('.title'));
+		consoleObservableLogger.debug(`createEditor(parent=${parent}): title → ${title}`);
 		const name = append(title, $('span.name', { role: 'heading', tabIndex: 0 }));
+		consoleObservableLogger.debug(`createEditor(parent=${parent}): name → ${name}`);
 
 		const description = append(details, $('.description'));
+		consoleObservableLogger.debug(`createEditor(parent=${parent}): description → ${description}`);
 
 		const subtitle = append(details, $('.subtitle'));
+		consoleObservableLogger.debug(`createEditor(parent=${parent}): subtitle → ${subtitle}`);
 		const marketplace = append(subtitle, $('span.subtitle-entry'));
+		consoleObservableLogger.debug(`createEditor(parent=${parent}): marketplace → ${marketplace}`);
 
 		const actionsAndStatusContainer = append(details, $('.actions-status-container'));
 		const actionBar = this._register(new ActionBar(actionsAndStatusContainer, {
 			actionViewItemProvider: (action: IAction, options: IActionViewItemOptions) => {
+				consoleObservableLogger.debug(`>>> Entering createEditor(parent=${parent})`);
 				if (action instanceof EnablementDropDownAction) {
 					return new EnablementDropdownActionViewItem(
 						action,
@@ -143,6 +156,7 @@ export class AgentPluginEditor extends EditorPane {
 						this.contextMenuService,
 					);
 				}
+				consoleObservableLogger.debug(`<<< Exiting createEditor(parent=${parent})`);
 				return undefined;
 			},
 			focusOnlyEnabledItems: true
@@ -150,9 +164,12 @@ export class AgentPluginEditor extends EditorPane {
 		actionBar.setFocusable(true);
 
 		const statusContainer = append(actionsAndStatusContainer, $('.status'));
+		consoleObservableLogger.debug(`createEditor(parent=${parent}): statusContainer → ${statusContainer}`);
 
 		const body = append(root, $('.body'));
+		consoleObservableLogger.debug(`createEditor(parent=${parent}): body → ${body}`);
 		const content = append(body, $('.content'));
+		consoleObservableLogger.debug(`createEditor(parent=${parent}): content → ${content}`);
 		content.id = generateUuid();
 
 		this.template = {
@@ -178,18 +195,24 @@ export class AgentPluginEditor extends EditorPane {
 		this.transientDisposables.clear();
 		this.contentDisposables.clear();
 		template.content.innerText = '';
+		consoleObservableLogger.debug(`render(item=${item},template=${template}): this.activeElement → ${this.activeElement}`);
 
 		const cts = new CancellationTokenSource();
+		consoleObservableLogger.debug(`render(item=${item},template=${template}): cts → ${cts}`);
 		this.transientDisposables.add(toDisposable(() => cts.dispose(true)));
 		const token = cts.token;
 
 		const itemId = item.kind === AgentPluginItemKind.Installed ? item.plugin.uri.toString() : `${item.marketplaceReference.canonicalId}/${item.source}`;
+		consoleObservableLogger.debug(`render(item=${item},template=${template}): itemId → ${itemId}`);
 
 		if (this.currentIdentifier !== itemId) {
+			consoleObservableLogger.debug(`>>> Entering render(item=${item},template=${template})`);
 			this.initialScrollProgress.clear();
+			consoleObservableLogger.debug(`<<< Exiting render(item=${item},template=${template})`);
 			this.currentIdentifier = itemId;
 		}
 
+		consoleObservableLogger.debug(`render(item=${item},template=${template}): this.currentIdentifier → ${this.currentIdentifier}`);
 		this.pluginReadme = new Cache(() => this.fetchReadme(item, token));
 
 		template.name.textContent = item.name;
@@ -197,12 +220,14 @@ export class AgentPluginEditor extends EditorPane {
 
 		// Set up marketplace link
 		const marketplaceLabel = item.marketplace ?? '';
+		consoleObservableLogger.debug(`render(item=${item},template=${template}): marketplaceLabel → ${marketplaceLabel}`);
 		const githubRepo = item.kind === AgentPluginItemKind.Marketplace
 			? item.marketplaceReference.githubRepo
 			: item.plugin.fromMarketplace?.marketplaceReference.githubRepo;
 		if (marketplaceLabel && githubRepo) {
 			const url = `https://github.com/${githubRepo}`;
 			const link = $('a.marketplace-link', { href: url }, marketplaceLabel);
+			consoleObservableLogger.debug(`render(item=${item},template=${template}): link → ${link}`);
 			this.transientDisposables.add(addDisposableListener(link, EventType.CLICK, (e) => {
 				e.preventDefault();
 				e.stopPropagation();
@@ -221,6 +246,7 @@ export class AgentPluginEditor extends EditorPane {
 
 			// If this was a marketplace item, check if it got installed
 			if (item.kind === AgentPluginItemKind.Marketplace) {
+				consoleObservableLogger.debug(`render(item=${item},template=${template}): allPlugins → ${allPlugins}`);
 				const expectedUri = this.pluginInstallService.getPluginInstallUri({
 					name: item.name,
 					description: item.description,
@@ -231,13 +257,17 @@ export class AgentPluginEditor extends EditorPane {
 					marketplaceReference: item.marketplaceReference,
 					marketplaceType: item.marketplaceType,
 				});
+					consoleObservableLogger.debug(`render(item=${item},template=${template}): currentItem → ${currentItem}`);
 				const installedPlugin = allPlugins.find(p => p.uri.toString() === expectedUri.toString());
+				consoleObservableLogger.debug(`render(item=${item},template=${template}): expectedUri → ${expectedUri}`);
+				consoleObservableLogger.debug(`render(item=${item},template=${template}): installedPlugin → ${installedPlugin}`);
 				if (installedPlugin) {
 					currentItem = this.installedPluginToItem(installedPlugin);
 				}
 			} else {
 				// If this was an installed item, check if it got uninstalled
 				const stillInstalled = allPlugins.find(p => p.uri.toString() === item.plugin.uri.toString());
+				consoleObservableLogger.debug(`render(item=${item},template=${template}): stillInstalled → ${stillInstalled}`);
 				if (!stillInstalled) {
 					// Plugin was uninstalled — show as marketplace if we have the info
 					if (item.plugin.fromMarketplace) {
@@ -277,13 +307,16 @@ export class AgentPluginEditor extends EditorPane {
 				?? item.plugin.fromMarketplace;
 		});
 
+		consoleObservableLogger.debug(`render(item=${item},template=${template}): storedPlugin → ${storedPlugin}`);
 		// Set up actions reactively
 		const actionDisposables = this.transientDisposables.add(new DisposableStore());
+		consoleObservableLogger.debug(`render(item=${item},template=${template}): actionDisposables → ${actionDisposables}`);
 		this.transientDisposables.add(autorun(reader => {
 			actionDisposables.clear();
 			template.actionBar.clear();
 
 			const current = currentItem.read(reader);
+			consoleObservableLogger.debug(`render(item=${item},template=${template}): current → ${current}`);
 			if (!current) {
 				return;
 			}
@@ -291,6 +324,7 @@ export class AgentPluginEditor extends EditorPane {
 			this.pluginMarketplaceService.lastFetchedPlugins.read(reader);
 
 			const actions = this.getItemActions(current, storedPlugin.read(reader));
+			consoleObservableLogger.debug(`render(item=${item},template=${template}): actions → ${actions}`);
 			if (actions.length > 0) {
 				template.actionBar.push(actions, { icon: true, label: true });
 			}
@@ -315,18 +349,22 @@ export class AgentPluginEditor extends EditorPane {
 
 	private getItemActions(item: IAgentPluginItem, storedPlugin: IMarketplacePlugin | undefined): Action[] {
 		if (item.kind === AgentPluginItemKind.Marketplace) {
+			consoleObservableLogger.debug(`>>> Entering getItemActions(item=${item},storedPlugin=${storedPlugin})`);
 			return [this.instantiationService.createInstance(InstallPluginAction, item)];
 		}
 
 		const workspaceService = this.instantiationService.invokeFunction(a => a.get(IWorkspaceContextService));
+		consoleObservableLogger.debug(`getItemActions(item=${item},storedPlugin=${storedPlugin}): workspaceService → ${workspaceService}`);
 		const actions: Action[] = [];
 
 		if (storedPlugin) {
 			const cachedMarketplace = this.pluginMarketplaceService.lastFetchedPlugins.get();
+			consoleObservableLogger.debug(`getItemActions(item=${item},storedPlugin=${storedPlugin}): cachedMarketplace → ${cachedMarketplace}`);
 			const key = `${storedPlugin.marketplaceReference.canonicalId}::${storedPlugin.name}`;
 			const livePlugin = cachedMarketplace.find(mp =>
 				`${mp.marketplaceReference.canonicalId}::${mp.name}` === key
 			);
+			consoleObservableLogger.warn(`getItemActions(item=${item},storedPlugin=${storedPlugin}): key → ${key}`);
 			if (livePlugin && hasSourceChanged(storedPlugin.sourceDescriptor, livePlugin.sourceDescriptor)) {
 				actions.push(this.instantiationService.createInstance(UpdatePluginEditorAction, item.plugin, livePlugin));
 			}
@@ -334,6 +372,7 @@ export class AgentPluginEditor extends EditorPane {
 
 		if (isPluginPolicyBlocked(item.plugin)) {
 			const notificationService = this.instantiationService.invokeFunction(a => a.get(INotificationService));
+			consoleObservableLogger.debug(`getItemActions(item=${item},storedPlugin=${storedPlugin}): notificationService → ${notificationService}`);
 			actions.push(createPolicyBlockedEnableAction(item.plugin, notificationService));
 		} else {
 			actions.push(createEnablePluginDropDown(item.plugin, this.agentPluginService.enablementModel, workspaceService));
@@ -343,13 +382,18 @@ export class AgentPluginEditor extends EditorPane {
 		if (uninstallAction) {
 			actions.push(uninstallAction);
 		}
+		consoleObservableLogger.debug(`getItemActions(item=${item},storedPlugin=${storedPlugin}): uninstallAction → ${uninstallAction}`);
 		return actions;
 	}
 
 	private installedPluginToItem(plugin: IAgentPlugin): IInstalledPluginItem {
+		consoleObservableLogger.debug(`>>> Entering installedPluginToItem(plugin=${plugin})`);
 		const name = plugin.label;
+		consoleObservableLogger.debug(`installedPluginToItem(plugin=${plugin}): name → ${name}`);
 		const description = plugin.fromMarketplace?.description ?? this.labelService.getUriLabel(dirname(plugin.uri), { relative: true });
+		consoleObservableLogger.debug(`installedPluginToItem(plugin=${plugin}): description → ${description}`);
 		const marketplace = plugin.fromMarketplace?.marketplace;
+		consoleObservableLogger.debug(`<<< Exiting installedPluginToItem(plugin=${plugin})`);
 		return { kind: AgentPluginItemKind.Installed, name, description, marketplace, plugin };
 	}
 

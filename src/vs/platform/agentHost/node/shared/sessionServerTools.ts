@@ -15,6 +15,7 @@ import { SessionServerToolName } from '../../common/serverToolNames.js';
 import { generateUuid } from '../../../../base/common/uuid.js';
 import type { AgentHostStateManager } from '../agentHostStateManager.js';
 import type { IServerToolDisplay, IServerToolDisplayResult, IServerToolGroup } from './agentServerToolHost.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 
 /**
  * Maximum `create_session` recursion depth. A user/top-level session is depth 0;
@@ -36,6 +37,8 @@ const sessionConfirmationToolNames: ReadonlySet<string> = new Set([SessionServer
 
 /** Whether the given session server tool requires user confirmation before it runs. */
 export function sessionToolRequiresConfirmation(toolName: string): boolean {
+	consoleObservableLogger.debug(`>>> Entering sessionToolRequiresConfirmation(toolName=${toolName})`);
+	consoleObservableLogger.debug(`<<< Exiting sessionToolRequiresConfirmation(toolName=${toolName})`);
 	return sessionConfirmationToolNames.has(toolName);
 }
 
@@ -197,7 +200,9 @@ export const sessionServerToolDefinitions: ToolDefinition[] = [
 
 /** Resolves the owning backend session URI for the channel a tool call runs on. */
 export function currentSessionUri(toolCallChannel: ProtocolURI): URI {
+	consoleObservableLogger.debug(`>>> Entering currentSessionUri(toolCallChannel=${toolCallChannel})`);
 	const owning = parseChatUri(toolCallChannel) ?? undefined;
+	consoleObservableLogger.debug(`currentSessionUri(toolCallChannel=${toolCallChannel}): owning → ${owning}`);
 	return URI.parse(owning?.session ?? toolCallChannel);
 }
 
@@ -313,6 +318,8 @@ interface ISerializedSession {
 
 function getRequiredString(value: unknown, field: string, toolName: string): string {
 	if (typeof value !== 'string' || value.length === 0) {
+		consoleObservableLogger.debug(`>>> Entering getRequiredString(value=${value},field=${field},toolName=${toolName})`);
+	consoleObservableLogger.debug(`<<< Exiting getRequiredString(value=${value},field=${field},toolName=${toolName})`);
 		throw new Error(`Invalid ${toolName} input: ${field} must be a non-empty string.`);
 	}
 	return value;
@@ -320,6 +327,8 @@ function getRequiredString(value: unknown, field: string, toolName: string): str
 
 function getOptionalString(value: unknown, field: string, toolName: string): string | undefined {
 	if (value === undefined) {
+		consoleObservableLogger.debug(`>>> Entering getOptionalString(value=${value},field=${field},toolName=${toolName})`);
+		consoleObservableLogger.debug(`<<< Exiting getOptionalString(value=${value},field=${field},toolName=${toolName})`);
 		return undefined;
 	}
 	if (typeof value !== 'string' || value.length === 0) {
@@ -337,23 +346,29 @@ function decodeHtmlEntities(value: string): string {
 		nbsp: '\u00a0',
 		quot: '"',
 	};
+	consoleObservableLogger.debug(`>>> Entering decodeHtmlEntities(value=${value})`);
 	return value.replace(/&(?:#(\d+)|#x([\da-f]+)|([a-z]+));/gi, (match, decimal: string | undefined, hexadecimal: string | undefined, named: string | undefined) => {
 		const numeric = decimal ?? hexadecimal;
 		if (numeric !== undefined) {
 			const codePoint = Number.parseInt(numeric, decimal !== undefined ? 10 : 16);
+			consoleObservableLogger.debug(`decodeHtmlEntities(value=${value}): codePoint → ${codePoint}`);
 			return Number.isSafeInteger(codePoint) && codePoint >= 0 && codePoint <= 0x10FFFF
 				? String.fromCodePoint(codePoint)
 				: match;
 		}
+	consoleObservableLogger.debug(`<<< Exiting decodeHtmlEntities(value=${value})`);
 		return named ? namedEntities[named.toLowerCase()] ?? match : match;
 	});
 }
 
 function normalizeGeneralChatTitle(title: string): string {
+	consoleObservableLogger.debug(`>>> Entering normalizeGeneralChatTitle(title=${title})`);
+	consoleObservableLogger.debug(`<<< Exiting normalizeGeneralChatTitle(title=${title})`);
 	return decodeHtmlEntities(title).trim().replace(/\s+/g, ' ');
 }
 
 function normalizeProjectSessionTitle(title: string): string {
+	consoleObservableLogger.debug(`>>> Entering normalizeProjectSessionTitle(title=${title})`);
 	const trimmed = decodeHtmlEntities(title)
 		.trim()
 		.replace(/^["'`]+|["'`]+$/g, '')
@@ -368,6 +383,8 @@ function normalizeProjectSessionTitle(title: string): string {
 
 export function validateRenameTitle(title: string, toolName: SessionServerToolName.RenameChat): void {
 	if (Array.from(title).length > 200) {
+		consoleObservableLogger.debug(`>>> Entering validateRenameTitle(title=${title},toolName=${toolName})`);
+		consoleObservableLogger.debug(`<<< Exiting validateRenameTitle(title=${title},toolName=${toolName})`);
 		throw new Error(`Invalid ${toolName} input: title must not exceed 200 characters.`);
 	}
 }
@@ -375,10 +392,14 @@ export function validateRenameTitle(title: string, toolName: SessionServerToolNa
 function parseWorkspaceUri(workspace: string): URI | undefined {
 	// Absolute filesystem path (POSIX `/…` or Windows `C:\…` / `\\share`).
 	if (/^(\/|[a-zA-Z]:[\\/]|\\\\)/.test(workspace)) {
+		consoleObservableLogger.debug(`>>> Entering parseWorkspaceUri(workspace=${workspace})`);
+		consoleObservableLogger.error(`Exception in parseWorkspaceUri(workspace=${workspace}): (no error binding)`);
+		consoleObservableLogger.debug(`<<< Exiting parseWorkspaceUri(workspace=${workspace})`);
 		return URI.file(workspace);
 	}
 	try {
 		const parsed = URI.parse(workspace, true);
+		consoleObservableLogger.debug(`parseWorkspaceUri(workspace=${workspace}): parsed → ${parsed}`);
 		return parsed.scheme ? parsed : undefined;
 	} catch {
 		return undefined;
@@ -387,11 +408,14 @@ function parseWorkspaceUri(workspace: string): URI | undefined {
 
 function resolveWorkspace(workspace: string, sessions: readonly IAgentSessionMetadata[]): URI {
 	const parsed = parseWorkspaceUri(workspace);
+	consoleObservableLogger.debug(`resolveWorkspace(workspace=${workspace},sessions=${sessions}): parsed → ${parsed}`);
 	for (const session of sessions) {
+		consoleObservableLogger.debug(`>>> Entering resolveWorkspace(workspace=${workspace},sessions=${sessions})`);
 		for (const candidate of [session.project?.uri, ...(session.workingDirectories ?? [])]) {
 			if (candidate && parsed && isEqual(candidate, parsed)) {
 				return candidate;
 			}
+		consoleObservableLogger.debug(`<<< Exiting resolveWorkspace(workspace=${workspace},sessions=${sessions})`);
 		}
 	}
 
@@ -416,10 +440,12 @@ function resolveWorkspace(workspace: string, sessions: readonly IAgentSessionMet
 
 function resolveModel(modelName: string | undefined, models: readonly IAgentModelInfo[]): IAgentModelInfo | undefined {
 	if (modelName === undefined) {
+		consoleObservableLogger.debug(`>>> Entering resolveModel(modelName=${modelName},models=${models})`);
 		return undefined;
 	}
 	const model = models.find(candidate => candidate.id === modelName || candidate.name === modelName);
 	if (!model) {
+	consoleObservableLogger.debug(`resolveModel(modelName=${modelName},models=${models}): model → ${model}`);
 		throw new Error(`Invalid ${SessionServerToolName.CreateSession} input: model must match an available model id or name.`);
 	}
 	return model;
@@ -428,16 +454,24 @@ function resolveModel(modelName: string | undefined, models: readonly IAgentMode
 /** Validates and resolves create-session arguments against current sessions and models. */
 export function getCreateSessionArgs(rawArgs: unknown, sessions: readonly IAgentSessionMetadata[], models: readonly IAgentModelInfo[]): IResolvedCreateSessionArgs {
 	const args = (rawArgs ?? {}) as ICreateSessionArgs;
+	consoleObservableLogger.debug(`getCreateSessionArgs(rawArgs=${rawArgs},sessions=${sessions},models=${models}): args → ${args}`);
 	const workspace = getRequiredString(args.workspace, 'workspace', SessionServerToolName.CreateSession);
+	consoleObservableLogger.debug(`getCreateSessionArgs(rawArgs=${rawArgs},sessions=${sessions},models=${models}): workspace → ${workspace}`);
 	const prompt = getRequiredString(args.prompt, 'prompt', SessionServerToolName.CreateSession);
+	consoleObservableLogger.debug(`getCreateSessionArgs(rawArgs=${rawArgs},sessions=${sessions},models=${models}): prompt → ${prompt}`);
 	const modelName = getOptionalString(args.model, 'model', SessionServerToolName.CreateSession);
+	consoleObservableLogger.debug(`getCreateSessionArgs(rawArgs=${rawArgs},sessions=${sessions},models=${models}): modelName → ${modelName}`);
 	const coordinateWithCreator = getOptionalBoolean(args.coordinateWithCreator, 'coordinateWithCreator', SessionServerToolName.CreateSession) ?? true;
+	consoleObservableLogger.debug(`getCreateSessionArgs(rawArgs=${rawArgs},sessions=${sessions},models=${models}): coordinateWithCreator → ${coordinateWithCreator}`);
 	const label = getOptionalString(args.label, 'label', SessionServerToolName.CreateSession);
+	consoleObservableLogger.debug(`getCreateSessionArgs(rawArgs=${rawArgs},sessions=${sessions},models=${models}): label → ${label}`);
 	let notifyOnIdle: SessionIdleNotification | undefined;
 	if (args.notifyOnIdle !== undefined) {
+		consoleObservableLogger.debug(`>>> Entering getCreateSessionArgs(rawArgs=${rawArgs},sessions=${sessions},models=${models})`);
 		if (args.notifyOnIdle !== 'once' && args.notifyOnIdle !== 'always') {
 			throw new Error(`Invalid ${SessionServerToolName.CreateSession} input: notifyOnIdle must be once or always.`);
 		}
+		consoleObservableLogger.debug(`<<< Exiting getCreateSessionArgs(rawArgs=${rawArgs},sessions=${sessions},models=${models})`);
 		notifyOnIdle = args.notifyOnIdle;
 	}
 	return {
@@ -456,6 +490,8 @@ function describeSessionStatusBits(status: SessionStatus): string[] {
 	// `InputNeeded` is a superset of the `InProgress` bit, so it must be matched
 	// with an exact-bits check before falling back to plain `InProgress`.
 	if ((status & SessionStatus.InputNeeded) === SessionStatus.InputNeeded) {
+		consoleObservableLogger.debug(`>>> Entering describeSessionStatusBits(status=${status})`);
+		consoleObservableLogger.debug(`<<< Exiting describeSessionStatusBits(status=${status})`);
 		names.push('inputNeeded');
 	} else if (status & SessionStatus.InProgress) {
 		names.push('inProgress');
@@ -476,6 +512,8 @@ function describeSessionStatusBits(status: SessionStatus): string[] {
  * serialization so they agree on which sessions are considered `archived`.
  */
 function describeSessionStatusNames(session: IAgentSessionMetadata): string[] {
+	consoleObservableLogger.debug(`>>> Entering describeSessionStatusNames(session=${session})`);
+	consoleObservableLogger.debug(`<<< Exiting describeSessionStatusNames(session=${session})`);
 	return session.status !== undefined ? describeSessionStatusBits(session.status) : [];
 }
 
@@ -483,6 +521,7 @@ function describeSessionStatusNames(session: IAgentSessionMetadata): string[] {
 function describeSessionStatus(session: IAgentSessionMetadata): string | undefined {
 	const names = describeSessionStatusNames(session);
 	if (names.length > 0) {
+		consoleObservableLogger.debug(`>>> Entering describeSessionStatus(session=${session})`);
 		return names.join(',');
 	}
 	return session.status !== undefined ? 'unknown' : undefined;
@@ -509,6 +548,8 @@ export interface IListSessionsArgs {
 
 function getOptionalBoolean(value: unknown, field: string, toolName: string): boolean | undefined {
 	if (value === undefined) {
+		consoleObservableLogger.debug(`>>> Entering getOptionalBoolean(value=${value},field=${field},toolName=${toolName})`);
+		consoleObservableLogger.debug(`<<< Exiting getOptionalBoolean(value=${value},field=${field},toolName=${toolName})`);
 		return undefined;
 	}
 	if (typeof value !== 'boolean') {
@@ -519,6 +560,7 @@ function getOptionalBoolean(value: unknown, field: string, toolName: string): bo
 
 function getOptionalTimestamp(value: unknown, field: string, toolName: string): number | undefined {
 	if (value === undefined) {
+		consoleObservableLogger.debug(`>>> Entering getOptionalTimestamp(value=${value},field=${field},toolName=${toolName})`);
 		return undefined;
 	}
 	if (typeof value !== 'string') {
@@ -526,6 +568,7 @@ function getOptionalTimestamp(value: unknown, field: string, toolName: string): 
 	}
 	const parsed = Date.parse(value);
 	if (Number.isNaN(parsed)) {
+	consoleObservableLogger.debug(`getOptionalTimestamp(value=${value},field=${field},toolName=${toolName}): parsed → ${parsed}`);
 		throw new Error(`Invalid ${toolName} input: ${field} must be a valid ISO-8601 timestamp (e.g. 2025-01-31T00:00:00Z).`);
 	}
 	return parsed;
@@ -534,16 +577,20 @@ function getOptionalTimestamp(value: unknown, field: string, toolName: string): 
 /** Validates and normalizes the optional `list_sessions` filter arguments. */
 export function getListSessionsArgs(rawArgs: unknown): IListSessionsArgs {
 	const args = (rawArgs ?? {}) as { session?: unknown; status?: unknown; workspace?: unknown; withChanges?: unknown; unread?: unknown; withPullRequest?: unknown; includeArchived?: unknown; createdAfter?: unknown; createdBefore?: unknown; parentSession?: unknown; label?: unknown };
+	consoleObservableLogger.debug(`getListSessionsArgs(rawArgs=${rawArgs}): args → ${args}`);
 
 	let status: Set<string> | undefined;
 	if (args.status !== undefined) {
+		consoleObservableLogger.debug(`>>> Entering getListSessionsArgs(rawArgs=${rawArgs})`);
 		if (!Array.isArray(args.status) || args.status.some(value => typeof value !== 'string')) {
 			throw new Error(`Invalid ${SessionServerToolName.ListSessions} input: status must be an array of status names.`);
 		}
 		const invalid = (args.status as string[]).filter(value => !(listSessionsStatusValues as readonly string[]).includes(value));
+		consoleObservableLogger.debug(`getListSessionsArgs(rawArgs=${rawArgs}): invalid → ${invalid}`);
 		if (invalid.length > 0) {
 			throw new Error(`Invalid ${SessionServerToolName.ListSessions} input: unknown status value(s) ${invalid.join(', ')}. Valid values: ${listSessionsStatusValues.join(', ')}.`);
 		}
+		consoleObservableLogger.debug(`<<< Exiting getListSessionsArgs(rawArgs=${rawArgs})`);
 		status = new Set(args.status as string[]);
 	}
 
@@ -564,11 +611,15 @@ export function getListSessionsArgs(rawArgs: unknown): IListSessionsArgs {
 
 /** Whether a session has any pending worktree changes (insertions, deletions, or changed files). */
 function sessionHasChanges(session: IAgentSessionMetadata): boolean {
+	consoleObservableLogger.debug(`>>> Entering sessionHasChanges(session=${session})`);
 	const changes = session.changes;
+	consoleObservableLogger.debug(`<<< Exiting sessionHasChanges(session=${session})`);
 	return !!changes && ((changes.files ?? 0) > 0 || (changes.additions ?? 0) > 0 || (changes.deletions ?? 0) > 0);
 }
 
 function sessionIsArchived(session: IAgentSessionMetadata): boolean {
+	consoleObservableLogger.debug(`>>> Entering sessionIsArchived(session=${session})`);
+	consoleObservableLogger.debug(`<<< Exiting sessionIsArchived(session=${session})`);
 	return isSessionStatusArchived(session.status);
 }
 
@@ -578,15 +629,19 @@ function sessionIsArchived(session: IAgentSessionMetadata): boolean {
  * as Claude — and must not be reported as unread.
  */
 function sessionIsUnread(session: IAgentSessionMetadata): boolean {
+	consoleObservableLogger.debug(`>>> Entering sessionIsUnread(session=${session})`);
+	consoleObservableLogger.debug(`<<< Exiting sessionIsUnread(session=${session})`);
 	return session.status !== undefined && !isSessionStatusRead(session.status);
 }
 
 /** Whether a session's project or any working directory matches the given workspace selector. */
 function sessionMatchesWorkspace(session: IAgentSessionMetadata, workspace: string): boolean {
 	if (session.project?.displayName.toLowerCase() === workspace.toLowerCase()) {
+		consoleObservableLogger.debug(`>>> Entering sessionMatchesWorkspace(session=${session},workspace=${workspace})`);
 		return true;
 	}
 	const parsed = parseWorkspaceUri(workspace);
+	consoleObservableLogger.debug(`sessionMatchesWorkspace(session=${session},workspace=${workspace}): parsed → ${parsed}`);
 	return parsed !== undefined
 		&& [session.project?.uri, ...(session.workingDirectories ?? [])].some(candidate => candidate !== undefined && isEqual(candidate, parsed));
 }
@@ -596,7 +651,10 @@ export function filterSessions(sessions: readonly IAgentSessionMetadata[], args:
 	// A direct `session` lookup returns just that session, bypassing the other
 	// filters (including the default archived exclusion).
 	if (args.session !== undefined) {
+		consoleObservableLogger.debug(`>>> Entering filterSessions(sessions=${sessions},args=${args},viewerSession=${viewerSession})`);
 		const target = parseOpenSessionLinkUri(args.session)?.toString() ?? args.session;
+		consoleObservableLogger.debug(`filterSessions(sessions=${sessions},args=${args},viewerSession=${viewerSession}): target → ${target}`);
+		consoleObservableLogger.debug(`<<< Exiting filterSessions(sessions=${sessions},args=${args},viewerSession=${viewerSession})`);
 		return sessions.filter(session => session.session.toString() === target);
 	}
 	const requestedParent = args.parentSession !== undefined
@@ -612,6 +670,7 @@ export function filterSessions(sessions: readonly IAgentSessionMetadata[], args:
 	return sessions.filter(session => {
 		const orchestration = readSessionOrchestration(session._meta);
 		if (requestedParent !== undefined) {
+			consoleObservableLogger.debug(`filterSessions(sessions=${sessions},args=${args},viewerSession=${viewerSession}): orchestration → ${orchestration}`);
 			if (!viewerCanSeeRequestedParent || orchestration?.parentSession !== requestedParent) {
 				return false;
 			}
@@ -621,6 +680,7 @@ export function filterSessions(sessions: readonly IAgentSessionMetadata[], args:
 		}
 		if (args.status) {
 			const names = describeSessionStatusNames(session);
+			consoleObservableLogger.debug(`filterSessions(sessions=${sessions},args=${args},viewerSession=${viewerSession}): names → ${names}`);
 			if (!names.some(name => args.status!.has(name))) {
 				return false;
 			}
@@ -654,7 +714,10 @@ export function filterSessions(sessions: readonly IAgentSessionMetadata[], args:
 
 function serializeGitState(session: IAgentSessionMetadata): ISerializedGitState | undefined {
 	const git = readSessionGitState(session._meta);
+	consoleObservableLogger.debug(`serializeGitState(session=${session}): git → ${git}`);
 	if (!git) {
+		consoleObservableLogger.debug(`>>> Entering serializeGitState(session=${session})`);
+		consoleObservableLogger.debug(`<<< Exiting serializeGitState(session=${session})`);
 		return undefined;
 	}
 	const result: Mutable<ISerializedGitState> = {};
@@ -669,7 +732,9 @@ function serializeGitState(session: IAgentSessionMetadata): ISerializedGitState 
 
 function serializeGitHubState(session: IAgentSessionMetadata): ISerializedGitHubState | undefined {
 	const github = readSessionGitHubState(session._meta);
+	consoleObservableLogger.debug(`serializeGitHubState(session=${session}): github → ${github}`);
 	if (!github) {
+		consoleObservableLogger.debug(`>>> Entering serializeGitHubState(session=${session})`);
 		return undefined;
 	}
 	const result: Mutable<ISerializedGitHubState> = {};
@@ -677,20 +742,27 @@ function serializeGitHubState(session: IAgentSessionMetadata): ISerializedGitHub
 	if (github.repo !== undefined) { result.repo = github.repo; }
 	const pullRequestUrl = getSessionRelatedPullRequestUrls(github)[0];
 	if (pullRequestUrl !== undefined) { result.pullRequestUrl = pullRequestUrl; }
+	consoleObservableLogger.debug(`serializeGitHubState(session=${session}): pullRequestUrl → ${pullRequestUrl}`);
 	return Object.keys(result).length > 0 ? result : undefined;
 }
 
 function serializeSession(session: IAgentSessionMetadata, viewerSession?: string): ISerializedSession {
+	consoleObservableLogger.debug(`>>> Entering serializeSession(session=${session},viewerSession=${viewerSession})`);
 	const git = serializeGitState(session);
+	consoleObservableLogger.debug(`serializeSession(session=${session},viewerSession=${viewerSession}): git → ${git}`);
 	const github = serializeGitHubState(session);
+	consoleObservableLogger.debug(`serializeSession(session=${session},viewerSession=${viewerSession}): github → ${github}`);
 	const status = describeSessionStatus(session);
+	consoleObservableLogger.debug(`serializeSession(session=${session},viewerSession=${viewerSession}): status → ${status}`);
 	const orchestration = readSessionOrchestration(session._meta);
+	consoleObservableLogger.debug(`serializeSession(session=${session},viewerSession=${viewerSession}): orchestration → ${orchestration}`);
 	const canSeeParent = orchestration !== undefined && (viewerSession === undefined
 		|| viewerSession === orchestration.parentSession
 		|| (viewerSession === session.session.toString() && orchestration.coordinateWithCreator));
 	const canSeeCreator = orchestration !== undefined && orchestration.coordinateWithCreator && (viewerSession === undefined
 		|| viewerSession === orchestration.creatorSession
 		|| viewerSession === session.session.toString());
+	consoleObservableLogger.debug(`<<< Exiting serializeSession(session=${session},viewerSession=${viewerSession})`);
 	return {
 		session: session.session.toString(),
 		...(session.summary !== undefined ? { title: session.summary } : {}),
@@ -727,6 +799,8 @@ function serializeSession(session: IAgentSessionMetadata, viewerSession?: string
 
 /** Serializes session metadata into the compact tool-result JSON payload. */
 export function serializeSessions(sessions: readonly IAgentSessionMetadata[], viewerSession?: string): string {
+	consoleObservableLogger.debug(`>>> Entering serializeSessions(sessions=${sessions},viewerSession=${viewerSession})`);
+	consoleObservableLogger.debug(`<<< Exiting serializeSessions(sessions=${sessions},viewerSession=${viewerSession})`);
 	return JSON.stringify({ sessions: sessions.map(session => serializeSession(session, viewerSession)) });
 }
 
@@ -745,13 +819,20 @@ export interface ICreateSessionResult {
  */
 export async function applyCreateSessionTool(accessor: ISessionServerToolAccessor, rawArgs: unknown, source?: URI): Promise<ICreateSessionResult> {
 	const currentSession = source ? currentSessionUri(source.toString()) : undefined;
+	consoleObservableLogger.debug(`applyCreateSessionTool(accessor=${accessor},rawArgs=${rawArgs},source=${source}): currentSession → ${currentSession}`);
 	const parentDepth = currentSession ? accessor.getSessionSpawnDepth(currentSession) : 0;
+	consoleObservableLogger.debug(`applyCreateSessionTool(accessor=${accessor},rawArgs=${rawArgs},source=${source}): parentDepth → ${parentDepth}`);
 	if (parentDepth >= maxSessionSpawnDepth) {
+		consoleObservableLogger.debug(`>>> Entering applyCreateSessionTool(accessor=${accessor},rawArgs=${rawArgs},source=${source})`);
+		consoleObservableLogger.debug(`<<< Exiting applyCreateSessionTool(accessor=${accessor},rawArgs=${rawArgs},source=${source})`);
 		throw new Error(`Refusing to create a session: recursion limit reached (max spawn depth ${maxSessionSpawnDepth}). This session was itself created ${parentDepth} level(s) deep.`);
 	}
 	const sessions = await accessor.listSessions();
+	consoleObservableLogger.debug(`applyCreateSessionTool(accessor=${accessor},rawArgs=${rawArgs},source=${source}): sessions → ${sessions}`);
 	const args = getCreateSessionArgs(rawArgs, sessions, accessor.getModels());
+	consoleObservableLogger.debug(`applyCreateSessionTool(accessor=${accessor},rawArgs=${rawArgs},source=${source}): args → ${args}`);
 	const defaults = source ? accessor.getCreationDefaults(source) : undefined;
+	consoleObservableLogger.debug(`applyCreateSessionTool(accessor=${accessor},rawArgs=${rawArgs},source=${source}): defaults → ${defaults}`);
 	const provider = args.model?.provider ?? defaults?.provider;
 	const inheritsSourceProvider = provider !== undefined && provider === defaults?.provider;
 	const config: IAgentCreateSessionConfig = {
@@ -761,6 +842,7 @@ export async function applyCreateSessionTool(accessor: ISessionServerToolAccesso
 		...(inheritsSourceProvider && defaults?.config !== undefined ? { config: defaults.config } : {}),
 	};
 	const session = await accessor.createSession(config);
+	consoleObservableLogger.debug(`applyCreateSessionTool(accessor=${accessor},rawArgs=${rawArgs},source=${source}): session → ${session}`);
 	accessor.setSessionSpawnDepth(session, parentDepth + 1);
 	if (currentSession) {
 		await accessor.setSessionOrchestration(session, {
@@ -772,6 +854,7 @@ export async function applyCreateSessionTool(accessor: ISessionServerToolAccesso
 		});
 	}
 	const chat = URI.parse(buildDefaultChatUri(session));
+	consoleObservableLogger.debug(`applyCreateSessionTool(accessor=${accessor},rawArgs=${rawArgs},source=${source}): chat → ${chat}`);
 	await accessor.startPrompt(session, chat, args.prompt);
 	return { session: session.toString(), chat: chat.toString(), openLink: buildOpenSessionLinkUri(session) };
 }
@@ -783,6 +866,8 @@ export async function applyCreateSessionTool(accessor: ISessionServerToolAccesso
  * URI so the model has nothing ugly to echo, and tells it to reply briefly.
  */
 export function formatCreateSessionResult(result: ICreateSessionResult): string {
+	consoleObservableLogger.debug(`>>> Entering formatCreateSessionResult(result=${result})`);
+	consoleObservableLogger.debug(`<<< Exiting formatCreateSessionResult(result=${result})`);
 	return `Session created (${result.openLink}). Reply with one short sentence confirming the session was created; do not print the URL or mention a button.`;
 }
 
@@ -807,10 +892,14 @@ export interface ICreateChatResult {
  * set of known sessions. Returns `undefined` when it matches no known session.
  */
 function resolveKnownSession(sessionInput: string, sessions: readonly IAgentSessionMetadata[]): URI | undefined {
+	consoleObservableLogger.debug(`>>> Entering resolveKnownSession(sessionInput=${sessionInput},sessions=${sessions})`);
 	// Normalize an open-session link back to its backend session URI.
 	const fromLink = parseOpenSessionLinkUri(sessionInput);
+	consoleObservableLogger.debug(`resolveKnownSession(sessionInput=${sessionInput},sessions=${sessions}): fromLink → ${fromLink}`);
 	const candidate = fromLink?.toString() ?? sessionInput;
+	consoleObservableLogger.debug(`resolveKnownSession(sessionInput=${sessionInput},sessions=${sessions}): candidate → ${candidate}`);
 	const match = sessions.find(s => s.session.toString() === candidate);
+	consoleObservableLogger.debug(`resolveKnownSession(sessionInput=${sessionInput},sessions=${sessions}): match → ${match}`);
 	return match?.session;
 }
 
@@ -818,6 +907,7 @@ function resolveKnownSession(sessionInput: string, sessions: readonly IAgentSess
 function resolveChatSession(sessionInput: string, sessions: readonly IAgentSessionMetadata[]): URI {
 	const session = resolveKnownSession(sessionInput, sessions);
 	if (!session) {
+		consoleObservableLogger.debug(`>>> Entering resolveChatSession(sessionInput=${sessionInput},sessions=${sessions})`);
 		throw new Error(`Invalid ${SessionServerToolName.CreateChat} input: session must match the URI of a known session (see list_sessions).`);
 	}
 	return session;
@@ -826,13 +916,21 @@ function resolveChatSession(sessionInput: string, sessions: readonly IAgentSessi
 /** Validates and resolves create-chat arguments; defaults the session to {@link currentSession} when omitted. */
 export function getCreateChatArgs(rawArgs: unknown, sessions: readonly IAgentSessionMetadata[], models: readonly IAgentModelInfo[], currentSession?: URI): { session: URI; prompt: string; title?: string; model?: IAgentModelInfo } {
 	const args = (rawArgs ?? {}) as ICreateChatArgs;
+	consoleObservableLogger.debug(`getCreateChatArgs(rawArgs=${rawArgs},sessions=${sessions},models=${models},currentSession=${currentSession}): args → ${args}`);
 	const prompt = getRequiredString(args.prompt, 'prompt', SessionServerToolName.CreateChat);
+	consoleObservableLogger.debug(`getCreateChatArgs(rawArgs=${rawArgs},sessions=${sessions},models=${models},currentSession=${currentSession}): prompt → ${prompt}`);
 	const title = getOptionalString(args.title, 'title', SessionServerToolName.CreateChat);
+	consoleObservableLogger.debug(`getCreateChatArgs(rawArgs=${rawArgs},sessions=${sessions},models=${models},currentSession=${currentSession}): title → ${title}`);
 	const modelName = getOptionalString(args.model, 'model', SessionServerToolName.CreateChat);
+	consoleObservableLogger.debug(`getCreateChatArgs(rawArgs=${rawArgs},sessions=${sessions},models=${models},currentSession=${currentSession}): modelName → ${modelName}`);
 	const model = resolveModel(modelName, models);
+	consoleObservableLogger.debug(`getCreateChatArgs(rawArgs=${rawArgs},sessions=${sessions},models=${models},currentSession=${currentSession}): model → ${model}`);
 	const sessionInput = getOptionalString(args.session, 'session', SessionServerToolName.CreateChat);
+	consoleObservableLogger.debug(`getCreateChatArgs(rawArgs=${rawArgs},sessions=${sessions},models=${models},currentSession=${currentSession}): sessionInput → ${sessionInput}`);
 	let session: URI;
 	if (sessionInput !== undefined) {
+		consoleObservableLogger.debug(`>>> Entering getCreateChatArgs(rawArgs=${rawArgs},sessions=${sessions},models=${models},currentSession=${currentSession})`);
+		consoleObservableLogger.debug(`<<< Exiting getCreateChatArgs(rawArgs=${rawArgs},sessions=${sessions},models=${models},currentSession=${currentSession})`);
 		session = resolveChatSession(sessionInput, sessions);
 	} else if (currentSession) {
 		session = currentSession;
@@ -844,8 +942,12 @@ export function getCreateChatArgs(rawArgs: unknown, sessions: readonly IAgentSes
 
 function assertCanCoordinateWithTarget(sessions: readonly IAgentSessionMetadata[], source: URI, target: URI, toolName: SessionServerToolName): void {
 	const sourceMetadata = sessions.find(candidate => candidate.session.toString() === source.toString());
+	consoleObservableLogger.debug(`assertCanCoordinateWithTarget(sessions=${sessions},source=${source},target=${target},toolName=${toolName}): sourceMetadata → ${sourceMetadata}`);
 	const orchestration = readSessionOrchestration(sourceMetadata?._meta);
+	consoleObservableLogger.debug(`assertCanCoordinateWithTarget(sessions=${sessions},source=${source},target=${target},toolName=${toolName}): orchestration → ${orchestration}`);
 	if (orchestration && !orchestration.coordinateWithCreator && orchestration.creatorSession === target.toString()) {
+		consoleObservableLogger.debug(`>>> Entering assertCanCoordinateWithTarget(sessions=${sessions},source=${source},target=${target},toolName=${toolName})`);
+		consoleObservableLogger.debug(`<<< Exiting assertCanCoordinateWithTarget(sessions=${sessions},source=${source},target=${target},toolName=${toolName})`);
 		throw new Error(`Invalid ${toolName} input: this session is not allowed to coordinate with its creator.`);
 	}
 }
@@ -853,16 +955,25 @@ function assertCanCoordinateWithTarget(sessions: readonly IAgentSessionMetadata[
 /** Adds a chat to a session, sends its initial prompt, and returns the created channels. */
 export async function applyCreateChatTool(accessor: ISessionServerToolAccessor, rawArgs: unknown, source?: URI): Promise<ICreateChatResult> {
 	const sessions = await accessor.listSessions();
+	consoleObservableLogger.debug(`applyCreateChatTool(accessor=${accessor},rawArgs=${rawArgs},source=${source}): sessions → ${sessions}`);
 	const currentSession = source ? currentSessionUri(source.toString()) : undefined;
+	consoleObservableLogger.debug(`applyCreateChatTool(accessor=${accessor},rawArgs=${rawArgs},source=${source}): currentSession → ${currentSession}`);
 	const args = getCreateChatArgs(rawArgs, sessions, accessor.getModels(), currentSession);
+	consoleObservableLogger.debug(`applyCreateChatTool(accessor=${accessor},rawArgs=${rawArgs},source=${source}): args → ${args}`);
 	if (currentSession) {
+		consoleObservableLogger.debug(`>>> Entering applyCreateChatTool(accessor=${accessor},rawArgs=${rawArgs},source=${source})`);
+		consoleObservableLogger.debug(`<<< Exiting applyCreateChatTool(accessor=${accessor},rawArgs=${rawArgs},source=${source})`);
 		assertCanCoordinateWithTarget(sessions, currentSession, args.session, SessionServerToolName.CreateChat);
 	}
 	const defaults = source ? accessor.getCreationDefaults(source) : undefined;
+	consoleObservableLogger.debug(`applyCreateChatTool(accessor=${accessor},rawArgs=${rawArgs},source=${source}): defaults → ${defaults}`);
 	const targetProvider = AgentSession.provider(args.session);
+	consoleObservableLogger.debug(`applyCreateChatTool(accessor=${accessor},rawArgs=${rawArgs},source=${source}): targetProvider → ${targetProvider}`);
 	const model = args.model !== undefined ? { id: args.model.id } : targetProvider === defaults?.provider ? defaults?.model : undefined;
 	const chatId = generateUuid();
+	consoleObservableLogger.debug(`applyCreateChatTool(accessor=${accessor},rawArgs=${rawArgs},source=${source}): chatId → ${chatId}`);
 	const chat = URI.parse(buildChatUri(args.session.toString(), chatId));
+	consoleObservableLogger.debug(`applyCreateChatTool(accessor=${accessor},rawArgs=${rawArgs},source=${source}): chat → ${chat}`);
 	await accessor.createChat(args.session, chat, { title: args.title, model });
 	await accessor.startPrompt(args.session, chat, args.prompt);
 	return { session: args.session.toString(), chat: chat.toString(), openLink: buildOpenSessionLinkUri(args.session, chatId) };
@@ -870,6 +981,8 @@ export async function applyCreateChatTool(accessor: ISessionServerToolAccessor, 
 
 /** Builds the model-facing `create_chat` result. */
 export function formatCreateChatResult(result: ICreateChatResult): string {
+	consoleObservableLogger.debug(`>>> Entering formatCreateChatResult(result=${result})`);
+	consoleObservableLogger.debug(`<<< Exiting formatCreateChatResult(result=${result})`);
 	return `Chat created (${result.openLink}). Reply with one short sentence confirming the chat was created; do not print the URL or mention a button.`;
 }
 
@@ -889,10 +1002,12 @@ export interface IResolvedRenameChatArgs {
 
 function currentChatUri(toolCallChannel?: ProtocolURI): URI | undefined {
 	if (!toolCallChannel) {
+		consoleObservableLogger.debug(`>>> Entering currentChatUri(toolCallChannel=${toolCallChannel})`);
 		return undefined;
 	}
 	const parsed = parseChatUri(toolCallChannel);
 	if (!parsed) {
+	consoleObservableLogger.debug(`currentChatUri(toolCallChannel=${toolCallChannel}): parsed → ${parsed}`);
 		return undefined;
 	}
 	return URI.parse(toolCallChannel);
@@ -900,10 +1015,13 @@ function currentChatUri(toolCallChannel?: ProtocolURI): URI | undefined {
 
 function normalizeRenameChatTitle(requestedTitle: string, sessions: readonly IAgentSessionMetadata[], session: URI, chat: URI): string {
 	const metadata = sessions.find(candidate => candidate.session.toString() === session.toString());
+	consoleObservableLogger.debug(`normalizeRenameChatTitle(requestedTitle=${requestedTitle},sessions=${sessions},session=${session},chat=${chat}): metadata → ${metadata}`);
 	const title = isDefaultChatUri(chat) && metadata?.workingDirectories?.length
 		? normalizeProjectSessionTitle(requestedTitle)
 		: normalizeGeneralChatTitle(requestedTitle);
 	if (!title) {
+		consoleObservableLogger.debug(`>>> Entering normalizeRenameChatTitle(requestedTitle=${requestedTitle},sessions=${sessions},session=${session},chat=${chat})`);
+		consoleObservableLogger.debug(`<<< Exiting normalizeRenameChatTitle(requestedTitle=${requestedTitle},sessions=${sessions},session=${session},chat=${chat})`);
 		throw new Error(`Invalid ${SessionServerToolName.RenameChat} input: title must contain non-whitespace characters.`);
 	}
 	validateRenameTitle(title, SessionServerToolName.RenameChat);
@@ -912,13 +1030,19 @@ function normalizeRenameChatTitle(requestedTitle: string, sessions: readonly IAg
 
 export function getRenameChatArgs(rawArgs: unknown, sessions: readonly IAgentSessionMetadata[], currentChannel?: ProtocolURI): IResolvedRenameChatArgs {
 	const args = (rawArgs ?? {}) as IRenameChatArgs;
+	consoleObservableLogger.debug(`getRenameChatArgs(rawArgs=${rawArgs},sessions=${sessions},currentChannel=${currentChannel}): args → ${args}`);
 	const requestedTitle = getRequiredString(args.title, 'title', SessionServerToolName.RenameChat);
+	consoleObservableLogger.debug(`getRenameChatArgs(rawArgs=${rawArgs},sessions=${sessions},currentChannel=${currentChannel}): requestedTitle → ${requestedTitle}`);
 	const sessionInput = getOptionalString(args.session, 'session', SessionServerToolName.RenameChat);
+	consoleObservableLogger.debug(`getRenameChatArgs(rawArgs=${rawArgs},sessions=${sessions},currentChannel=${currentChannel}): sessionInput → ${sessionInput}`);
 	const chatInput = getOptionalString(args.chat, 'chat', SessionServerToolName.RenameChat);
+	consoleObservableLogger.debug(`getRenameChatArgs(rawArgs=${rawArgs},sessions=${sessions},currentChannel=${currentChannel}): chatInput → ${chatInput}`);
 
 	if (chatInput !== undefined) {
+		consoleObservableLogger.debug(`>>> Entering getRenameChatArgs(rawArgs=${rawArgs},sessions=${sessions},currentChannel=${currentChannel})`);
 		const session = resolveKnownSession(chatInput, sessions);
 		const chatId = parseOpenSessionLinkChatId(chatInput);
+		consoleObservableLogger.debug(`getRenameChatArgs(rawArgs=${rawArgs},sessions=${sessions},currentChannel=${currentChannel}): chatId → ${chatId}`);
 		if (!session) {
 			throw new Error(`Invalid ${SessionServerToolName.RenameChat} input: chat must be an agent-host-session:// link targeting a known chat.`);
 		}
@@ -932,6 +1056,7 @@ export function getRenameChatArgs(rawArgs: unknown, sessions: readonly IAgentSes
 			}
 		}
 		const chat = URI.parse(chatId ? buildChatUri(session.toString(), chatId) : buildDefaultChatUri(session.toString()));
+		consoleObservableLogger.debug(`getRenameChatArgs(rawArgs=${rawArgs},sessions=${sessions},currentChannel=${currentChannel}): chat → ${chat}`);
 		const parsed = parseChatUri(chat);
 		if (!parsed) {
 			throw new Error(`Invalid ${SessionServerToolName.RenameChat} input: chat must target a known chat.`);
@@ -941,12 +1066,15 @@ export function getRenameChatArgs(rawArgs: unknown, sessions: readonly IAgentSes
 	}
 
 	const currentChat = currentChatUri(currentChannel);
+	consoleObservableLogger.debug(`getRenameChatArgs(rawArgs=${rawArgs},sessions=${sessions},currentChannel=${currentChannel}): currentChat → ${currentChat}`);
 	if (!currentChat || !currentChannel) {
 		throw new Error(`Invalid ${SessionServerToolName.RenameChat} input: chat must target a known chat, or the tool must run inside that chat.`);
 	}
 	const session = currentSessionUri(currentChannel);
+	consoleObservableLogger.debug(`getRenameChatArgs(rawArgs=${rawArgs},sessions=${sessions},currentChannel=${currentChannel}): session → ${session}`);
 	if (sessionInput !== undefined) {
 		const explicitSession = resolveKnownSession(sessionInput, sessions);
+		consoleObservableLogger.debug(`getRenameChatArgs(rawArgs=${rawArgs},sessions=${sessions},currentChannel=${currentChannel}): explicitSession → ${explicitSession}`);
 		if (!explicitSession) {
 			throw new Error(`Invalid ${SessionServerToolName.RenameChat} input: session must match the URI of a known session (see list_sessions).`);
 		}
@@ -955,19 +1083,24 @@ export function getRenameChatArgs(rawArgs: unknown, sessions: readonly IAgentSes
 		}
 	}
 	const parsed = parseChatUri(currentChat.toString());
+	consoleObservableLogger.debug(`getRenameChatArgs(rawArgs=${rawArgs},sessions=${sessions},currentChannel=${currentChannel}): parsed → ${parsed}`);
 	if (!parsed) {
 		throw new Error(`Invalid ${SessionServerToolName.RenameChat} input: current channel is not a chat.`);
 	}
 	const title = normalizeRenameChatTitle(requestedTitle, sessions, session, currentChat);
+	consoleObservableLogger.debug(`getRenameChatArgs(rawArgs=${rawArgs},sessions=${sessions},currentChannel=${currentChannel}): title → ${title}`);
 	return { session, chat: currentChat, title, chatId: parsed.chatId };
 }
 
 function getRenameChatSession(rawArgs: unknown, currentChannel?: ProtocolURI): URI {
 	const args = (rawArgs ?? {}) as IRenameChatArgs;
+	consoleObservableLogger.debug(`getRenameChatSession(rawArgs=${rawArgs},currentChannel=${currentChannel}): args → ${args}`);
 	const chatInput = getOptionalString(args.chat, 'chat', SessionServerToolName.RenameChat);
 	if (chatInput !== undefined) {
+		consoleObservableLogger.debug(`>>> Entering getRenameChatSession(rawArgs=${rawArgs},currentChannel=${currentChannel})`);
 		const session = parseOpenSessionLinkUri(chatInput);
 		if (!session) {
+			consoleObservableLogger.debug(`getRenameChatSession(rawArgs=${rawArgs},currentChannel=${currentChannel}): session → ${session}`);
 			throw new Error(`Invalid ${SessionServerToolName.RenameChat} input: chat must be an agent-host-session:// link targeting a known chat.`);
 		}
 		return session;
@@ -980,11 +1113,17 @@ function getRenameChatSession(rawArgs: unknown, currentChannel?: ProtocolURI): U
 
 export async function applyRenameChatTool(accessor: ISessionServerToolAccessor, rawArgs: unknown, currentChannel?: ProtocolURI): Promise<string> {
 	const args = (rawArgs ?? {}) as IRenameChatArgs;
+	consoleObservableLogger.debug(`applyRenameChatTool(accessor=${accessor},rawArgs=${rawArgs},currentChannel=${currentChannel}): args → ${args}`);
 	const isAutomaticTitleRename = getOptionalBoolean(args.automatic, 'automatic', SessionServerToolName.RenameChat) === true;
+	consoleObservableLogger.debug(`applyRenameChatTool(accessor=${accessor},rawArgs=${rawArgs},currentChannel=${currentChannel}): isAutomaticTitleRename → ${isAutomaticTitleRename}`);
 	const rename = async (): Promise<IRenameTitleResult> => {
+		consoleObservableLogger.debug(`>>> Entering applyRenameChatTool(accessor=${accessor},rawArgs=${rawArgs},currentChannel=${currentChannel})`);
 		const targetSession = getRenameChatSession(rawArgs, currentChannel);
+		consoleObservableLogger.debug('>>> Entering rename()');
 		const metadata = await accessor.getSession(targetSession);
 		const { session, chat, title } = getRenameChatArgs(rawArgs, metadata ? [metadata] : [], currentChannel);
+		consoleObservableLogger.debug(`rename(): metadata → ${metadata}`);
+		consoleObservableLogger.error(`Exception in applyRenameChatTool(accessor=${accessor},rawArgs=${rawArgs},currentChannel=${currentChannel}): (no error binding)`);
 		return accessor.renameChat(session, chat, title);
 	};
 	if (isAutomaticTitleRename) {
@@ -992,6 +1131,7 @@ export async function applyRenameChatTool(accessor: ISessionServerToolAccessor, 
 		return 'Renaming chat.';
 	}
 	const result = await rename();
+	consoleObservableLogger.debug(`applyRenameChatTool(accessor=${accessor},rawArgs=${rawArgs},currentChannel=${currentChannel}): result → ${result}`);
 	return `Renamed chat to "${result.title}".`;
 }
 
@@ -1017,14 +1157,21 @@ export interface IResolvedSendMessageArgs {
  */
 export function getSendMessageArgs(rawArgs: unknown, sessions: readonly IAgentSessionMetadata[]): IResolvedSendMessageArgs {
 	const args = (rawArgs ?? {}) as ISendMessageArgs;
+	consoleObservableLogger.debug(`getSendMessageArgs(rawArgs=${rawArgs},sessions=${sessions}): args → ${args}`);
 	const message = getRequiredString(args.message, 'message', SessionServerToolName.SendMessage);
+	consoleObservableLogger.debug(`getSendMessageArgs(rawArgs=${rawArgs},sessions=${sessions}): message → ${message}`);
 	const sessionInput = getRequiredString(args.session, 'session', SessionServerToolName.SendMessage);
+	consoleObservableLogger.debug(`getSendMessageArgs(rawArgs=${rawArgs},sessions=${sessions}): sessionInput → ${sessionInput}`);
 	const session = resolveKnownSession(sessionInput, sessions);
+	consoleObservableLogger.debug(`getSendMessageArgs(rawArgs=${rawArgs},sessions=${sessions}): session → ${session}`);
 	if (!session) {
+		consoleObservableLogger.debug(`>>> Entering getSendMessageArgs(rawArgs=${rawArgs},sessions=${sessions})`);
 		throw new Error(`Invalid ${SessionServerToolName.SendMessage} input: session must match the URI of a known session (see list_sessions).`);
 	}
 	const chatId = parseOpenSessionLinkChatId(sessionInput);
+	consoleObservableLogger.debug(`getSendMessageArgs(rawArgs=${rawArgs},sessions=${sessions}): chatId → ${chatId}`);
 	const chat = URI.parse(chatId ? buildChatUri(session.toString(), chatId) : buildDefaultChatUri(session.toString()));
+	consoleObservableLogger.debug(`getSendMessageArgs(rawArgs=${rawArgs},sessions=${sessions}): chat → ${chat}`);
 	return { session, chat, message, ...(chatId !== undefined ? { chatId } : {}) };
 }
 
@@ -1035,10 +1182,14 @@ export function getSendMessageArgs(rawArgs: unknown, sessions: readonly IAgentSe
  */
 export async function applySendMessageTool(accessor: ISessionServerToolAccessor, rawArgs: unknown, currentChannel?: ProtocolURI): Promise<string> {
 	const sessions = await accessor.listSessions();
+	consoleObservableLogger.debug(`applySendMessageTool(accessor=${accessor},rawArgs=${rawArgs},currentChannel=${currentChannel}): sessions → ${sessions}`);
 	const { session, chat, chatId, message } = getSendMessageArgs(rawArgs, sessions);
 	if (currentChannel) {
+		consoleObservableLogger.debug(`>>> Entering applySendMessageTool(accessor=${accessor},rawArgs=${rawArgs},currentChannel=${currentChannel})`);
 		const source = currentSessionUri(currentChannel);
 		assertCanCoordinateWithTarget(sessions, source, session, SessionServerToolName.SendMessage);
+		consoleObservableLogger.debug(`<<< Exiting applySendMessageTool(accessor=${accessor},rawArgs=${rawArgs},currentChannel=${currentChannel})`);
+		consoleObservableLogger.debug(`applySendMessageTool(accessor=${accessor},rawArgs=${rawArgs},currentChannel=${currentChannel}): source → ${source}`);
 	}
 	if (currentChannel && chat.toString() === URI.parse(currentChannel).toString()) {
 		throw new Error(`Invalid ${SessionServerToolName.SendMessage} input: refusing to send a message to the current chat.`);
@@ -1049,6 +1200,8 @@ export async function applySendMessageTool(accessor: ISessionServerToolAccessor,
 
 /** Builds the model-facing `send_message` result. */
 export function formatSendMessageResult(openLink: string): string {
+	consoleObservableLogger.debug(`>>> Entering formatSendMessageResult(openLink=${openLink})`);
+	consoleObservableLogger.debug(`<<< Exiting formatSendMessageResult(openLink=${openLink})`);
 	return `Message sent (${openLink}). Reply with one short sentence confirming the message was sent; do not print the URL or mention a button.`;
 }
 
@@ -1084,9 +1237,13 @@ export interface IResolvedSessionContextArgs {
 /** Validates and resolves get-session-context arguments against the known sessions. */
 export function getSessionContextArgs(rawArgs: unknown, sessions: readonly IAgentSessionMetadata[]): IResolvedSessionContextArgs {
 	const args = (rawArgs ?? {}) as ISessionContextArgs;
+	consoleObservableLogger.debug(`getSessionContextArgs(rawArgs=${rawArgs},sessions=${sessions}): args → ${args}`);
 	const sessionInput = getRequiredString(args.session, 'session', SessionServerToolName.GetSessionContext);
+	consoleObservableLogger.debug(`getSessionContextArgs(rawArgs=${rawArgs},sessions=${sessions}): sessionInput → ${sessionInput}`);
 	const session = resolveKnownSession(sessionInput, sessions);
+	consoleObservableLogger.debug(`getSessionContextArgs(rawArgs=${rawArgs},sessions=${sessions}): session → ${session}`);
 	if (!session) {
+		consoleObservableLogger.debug(`>>> Entering getSessionContextArgs(rawArgs=${rawArgs},sessions=${sessions})`);
 		throw new Error(`Invalid ${SessionServerToolName.GetSessionContext} input: session must match the URI of a known session (see list_sessions).`);
 	}
 	let detail: SessionContextDetail = 'summary';
@@ -1098,12 +1255,14 @@ export function getSessionContextArgs(rawArgs: unknown, sessions: readonly IAgen
 	}
 	let transcriptLimit = defaultTranscriptLimit;
 	if (args.transcriptLimit !== undefined) {
+		consoleObservableLogger.debug(`getSessionContextArgs(rawArgs=${rawArgs},sessions=${sessions}): transcriptLimit → ${transcriptLimit}`);
 		if (typeof args.transcriptLimit !== 'number' || !Number.isFinite(args.transcriptLimit) || args.transcriptLimit < 1) {
 			throw new Error(`Invalid ${SessionServerToolName.GetSessionContext} input: transcriptLimit must be a positive number.`);
 		}
 		transcriptLimit = Math.min(Math.floor(args.transcriptLimit), maxTranscriptLimit);
 	}
 	const chatId = parseOpenSessionLinkChatId(sessionInput);
+	consoleObservableLogger.debug(`getSessionContextArgs(rawArgs=${rawArgs},sessions=${sessions}): chatId → ${chatId}`);
 	return { session, detail, transcriptLimit, ...(chatId !== undefined ? { chatId } : {}) };
 }
 
@@ -1111,6 +1270,7 @@ export function getSessionContextArgs(rawArgs: unknown, sessions: readonly IAgen
 function truncateText(text: string, max: number): { text: string; truncated: boolean } {
 	const trimmed = text.trim();
 	if (trimmed.length <= max) {
+		consoleObservableLogger.debug(`>>> Entering truncateText(text=${text},max=${max})`);
 		return { text: trimmed, truncated: false };
 	}
 	return { text: `${trimmed.slice(0, Math.max(0, max - 1))}…`, truncated: true };
@@ -1118,11 +1278,15 @@ function truncateText(text: string, max: number): { text: string; truncated: boo
 
 /** Reads the tool-call parts of a turn, newest-emitted last. */
 function toolCallsOf(parts: readonly ResponsePart[]): ToolCallState[] {
+	consoleObservableLogger.debug(`>>> Entering toolCallsOf(parts=${parts})`);
+	consoleObservableLogger.debug(`<<< Exiting toolCallsOf(parts=${parts})`);
 	return parts.filter((p): p is Extract<ResponsePart, { kind: ResponsePartKind.ToolCall }> => p.kind === ResponsePartKind.ToolCall).map(p => p.toolCall);
 }
 
 /** Concatenated markdown text of a turn's response, in stream order. */
 function assistantTextOf(parts: readonly ResponsePart[]): string {
+	consoleObservableLogger.debug(`>>> Entering assistantTextOf(parts=${parts})`);
+	consoleObservableLogger.debug(`<<< Exiting assistantTextOf(parts=${parts})`);
 	return parts.filter((p): p is Extract<ResponsePart, { kind: ResponsePartKind.Markdown }> => p.kind === ResponsePartKind.Markdown).map(p => p.content).join('').trim();
 }
 
@@ -1141,6 +1305,7 @@ function describeTurnState(state: TurnState | 'inProgress'): string {
 		case TurnState.Cancelled: return 'cancelled';
 		case TurnState.Error: return 'error';
 		default: return 'inProgress';
+		consoleObservableLogger.debug(`<<< Exiting describeTurnState(state=${state})`);
 	}
 }
 
@@ -1158,11 +1323,16 @@ interface ISerializedSessionContext {
 export function serializeSessionContext(session: URI, chatId: string | undefined, snapshot: IChatContextSnapshot, detail: SessionContextDetail, transcriptLimit: number): string {
 	const caps = contextCaps[detail];
 	let truncated = false;
+	consoleObservableLogger.debug(`serializeSessionContext(session=${session},chatId=${chatId},snapshot=${snapshot},detail=${detail},transcriptLimit=${transcriptLimit}): truncated → ${truncated}`);
 	const trunc = (text: string, max: number): string | undefined => {
+		consoleObservableLogger.debug(`>>> Entering serializeSessionContext(session=${session},chatId=${chatId},snapshot=${snapshot},detail=${detail},transcriptLimit=${transcriptLimit})`);
 		if (max <= 0 || !text) {
+			consoleObservableLogger.debug(`>>> Entering trunc(text=${text},max=${max})`);
+			consoleObservableLogger.debug(`<<< Exiting trunc(text=${text},max=${max})`);
 			return undefined;
 		}
 		const result = truncateText(text, max);
+		consoleObservableLogger.debug(`trunc(text=${text},max=${max}): result → ${result}`);
 		truncated = truncated || result.truncated;
 		return result.text || undefined;
 	};
@@ -1176,12 +1346,17 @@ export function serializeSessionContext(session: URI, chatId: string | undefined
 		truncated = true;
 	}
 	const windowStart = Math.max(0, entries.length - transcriptLimit);
+	consoleObservableLogger.debug(`serializeSessionContext(session=${session},chatId=${chatId},snapshot=${snapshot},detail=${detail},transcriptLimit=${transcriptLimit}): windowStart → ${windowStart}`);
 	const windowed = entries.slice(windowStart);
+	consoleObservableLogger.debug(`serializeSessionContext(session=${session},chatId=${chatId},snapshot=${snapshot},detail=${detail},transcriptLimit=${transcriptLimit}): windowed → ${windowed}`);
 
 	const transcript: ISerializedContextTurn[] = windowed.map((entry, index): ISerializedContextTurn => {
 		const user = trunc(entry.message.text, caps.user);
+		consoleObservableLogger.debug(`serializeSessionContext(session=${session},chatId=${chatId},snapshot=${snapshot},detail=${detail},transcriptLimit=${transcriptLimit}): user → ${user}`);
 		const assistant = trunc(assistantTextOf(entry.parts), caps.assistant);
+		consoleObservableLogger.debug(`serializeSessionContext(session=${session},chatId=${chatId},snapshot=${snapshot},detail=${detail},transcriptLimit=${transcriptLimit}): assistant → ${assistant}`);
 		const toolCalls = toolCallsOf(entry.parts);
+		consoleObservableLogger.debug(`serializeSessionContext(session=${session},chatId=${chatId},snapshot=${snapshot},detail=${detail},transcriptLimit=${transcriptLimit}): toolCalls → ${toolCalls}`);
 		let serializedToolCalls: (string | { name: string; input?: string })[] | undefined;
 		if (detail !== 'summary' && toolCalls.length > 0) {
 			serializedToolCalls = toolCalls.map(tc => {
@@ -1215,9 +1390,11 @@ export function serializeSessionContext(session: URI, chatId: string | undefined
 /** Reads and serializes the context of an existing session/chat. */
 export async function applyGetSessionContextTool(accessor: ISessionServerToolAccessor, rawArgs: unknown): Promise<string> {
 	const sessions = await accessor.listSessions();
+	consoleObservableLogger.debug(`applyGetSessionContextTool(accessor=${accessor},rawArgs=${rawArgs}): sessions → ${sessions}`);
 	const { session, chatId, detail, transcriptLimit } = getSessionContextArgs(rawArgs, sessions);
 	const snapshot = await accessor.getChatContext(session, chatId);
 	if (!snapshot) {
+		consoleObservableLogger.debug(`>>> Entering applyGetSessionContextTool(accessor=${accessor},rawArgs=${rawArgs})`);
 		// No live conversation state (e.g. a cold/unsubscribed session): return the
 		// identity + an empty transcript. Metadata is available via list_sessions.
 		return JSON.stringify({
@@ -1235,7 +1412,9 @@ export async function applyGetSessionContextTool(accessor: ISessionServerToolAcc
 
 /** Serializes the current session's metadata + open link as the `get_current_session` result. */
 export function serializeCurrentSession(currentSession: URI, sessions: readonly IAgentSessionMetadata[]): string {
+	consoleObservableLogger.debug(`>>> Entering serializeCurrentSession(currentSession=${currentSession},sessions=${sessions})`);
 	const meta = sessions.find(s => s.session.toString() === currentSession.toString());
+	consoleObservableLogger.debug(`<<< Exiting serializeCurrentSession(currentSession=${currentSession},sessions=${sessions})`);
 	return JSON.stringify({
 		session: currentSession.toString(),
 		openLink: buildOpenSessionLinkUri(currentSession),
@@ -1254,9 +1433,12 @@ interface IDeleteSessionArgs {
  */
 export function getDeleteSessionArgs(rawArgs: unknown, sessions: readonly IAgentSessionMetadata[], currentSession?: URI): URI {
 	const args = (rawArgs ?? {}) as IDeleteSessionArgs;
+	consoleObservableLogger.debug(`getDeleteSessionArgs(rawArgs=${rawArgs},sessions=${sessions},currentSession=${currentSession}): args → ${args}`);
 	const sessionInput = getRequiredString(args.session, 'session', SessionServerToolName.DeleteSession);
+	consoleObservableLogger.debug(`getDeleteSessionArgs(rawArgs=${rawArgs},sessions=${sessions},currentSession=${currentSession}): sessionInput → ${sessionInput}`);
 	const session = resolveKnownSession(sessionInput, sessions);
 	if (!session) {
+		consoleObservableLogger.debug(`>>> Entering getDeleteSessionArgs(rawArgs=${rawArgs},sessions=${sessions},currentSession=${currentSession})`);
 		throw new Error(`Invalid ${SessionServerToolName.DeleteSession} input: session must match the URI of a known session (see list_sessions).`);
 	}
 	if (currentSession && session.toString() === currentSession.toString()) {
@@ -1267,9 +1449,13 @@ export function getDeleteSessionArgs(rawArgs: unknown, sessions: readonly IAgent
 
 /** Deletes a session and returns the model-facing confirmation. */
 export async function applyDeleteSessionTool(accessor: ISessionServerToolAccessor, rawArgs: unknown, currentSession?: URI): Promise<string> {
+	consoleObservableLogger.debug(`>>> Entering applyDeleteSessionTool(accessor=${accessor},rawArgs=${rawArgs},currentSession=${currentSession})`);
 	const sessions = await accessor.listSessions();
+	consoleObservableLogger.debug(`applyDeleteSessionTool(accessor=${accessor},rawArgs=${rawArgs},currentSession=${currentSession}): sessions → ${sessions}`);
 	const session = getDeleteSessionArgs(rawArgs, sessions, currentSession);
+	consoleObservableLogger.debug(`applyDeleteSessionTool(accessor=${accessor},rawArgs=${rawArgs},currentSession=${currentSession}): session → ${session}`);
 	await accessor.deleteSession(session);
+	consoleObservableLogger.debug(`<<< Exiting applyDeleteSessionTool(accessor=${accessor},rawArgs=${rawArgs},currentSession=${currentSession})`);
 	return `Deleted session ${session.toString()}. Reply with one short sentence confirming the session was deleted.`;
 }
 
@@ -1319,6 +1505,7 @@ function getSessionToolDisplay(toolName: string, _args: unknown, _result?: IServ
 				pastTenseMessage: localize('toolComplete.deleteSession', "Deleted session"),
 			};
 		default:
+			consoleObservableLogger.debug(`<<< Exiting getSessionToolDisplay(toolName=${toolName},_args=${_args},_result=${_result})`);
 			return undefined;
 	}
 }
@@ -1339,24 +1526,34 @@ export function createSessionServerToolGroup(accessor?: ISessionServerToolAccess
 	const group: IServerToolGroup = {
 		definitions: sessionServerToolDefinitions,
 		isEnabled(toolName: string): boolean {
+			consoleObservableLogger.debug(`>>> Entering isEnabled(toolName=${toolName})`);
+			consoleObservableLogger.debug(`<<< Exiting isEnabled(toolName=${toolName})`);
 			return toolName !== SessionServerToolName.RenameChat || accessor?.isActiveAgentTitleGenerationEnabled() !== false;
 		},
 		canRequireConfirmation(toolName: string): boolean {
+			consoleObservableLogger.debug(`>>> Entering canRequireConfirmation(toolName=${toolName})`);
+			consoleObservableLogger.debug(`<<< Exiting canRequireConfirmation(toolName=${toolName})`);
 			return sessionToolRequiresConfirmation(toolName);
 		},
 		getDisplay(toolName: string, args: unknown, result?: IServerToolDisplayResult): IServerToolDisplay | undefined {
+			consoleObservableLogger.debug(`>>> Entering getDisplay(toolName=${toolName},args=${args},result=${result})`);
+			consoleObservableLogger.debug(`<<< Exiting getDisplay(toolName=${toolName},args=${args},result=${result})`);
 			return getSessionToolDisplay(toolName, args, result);
 		},
 		async execute(_stateManager: AgentHostStateManager, context, toolName: string, rawArgs: unknown): Promise<string> {
 			if (!accessor) {
+				consoleObservableLogger.debug(`>>> Entering createSessionServerToolGroup(accessor=${accessor})`);
+				consoleObservableLogger.debug(`<<< Exiting createSessionServerToolGroup(accessor=${accessor})`);
 				throw new Error(`Session server tool "${toolName}" cannot run: the group was built without a session accessor.`);
 			}
 			const currentChannel = context.chatUri;
 			switch (toolName) {
 				case SessionServerToolName.ListSessions:
+					consoleObservableLogger.debug(`>>> Entering execute(_stateManager=${_stateManager},context=${context},toolName=${toolName},rawArgs=${rawArgs})`);
 					{
 						const viewerSession = currentSessionUri(currentChannel).toString();
 						return serializeSessions(filterSessions(await accessor.listSessions(), getListSessionsArgs(rawArgs), viewerSession), viewerSession);
+					consoleObservableLogger.debug(`<<< Exiting execute(_stateManager=${_stateManager},context=${context},toolName=${toolName},rawArgs=${rawArgs})`);
 					}
 				case SessionServerToolName.GetCurrentSession:
 					return serializeCurrentSession(currentSessionUri(currentChannel), await accessor.listSessions());

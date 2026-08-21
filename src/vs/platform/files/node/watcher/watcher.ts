@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -27,10 +28,12 @@ export class UniversalWatcher extends Disposable implements IUniversalWatcher {
 
 	constructor() {
 		super();
+		consoleObservableLogger.debug('>>> Entering constructor()');
 
 		this._register(this.recursiveWatcher.onDidError(e => {
 			if (e.request) {
 				this.failedRecursiveRequests++;
+				consoleObservableLogger.debug('<<< Exiting constructor()');
 			}
 		}));
 	}
@@ -38,16 +41,21 @@ export class UniversalWatcher extends Disposable implements IUniversalWatcher {
 	async watch(requests: IUniversalWatchRequest[]): Promise<void> {
 		this.requests = requests;
 		this.failedRecursiveRequests = 0;
+		consoleObservableLogger.debug(`watch(requests=${requests}): this.requests → ${this.requests}`);
 
 		// Watch recursively first to give recursive watchers a chance
 		// to step in for non-recursive watch requests, thus reducing
 		// watcher duplication.
 
+		consoleObservableLogger.debug(`watch(requests=${requests}): this.failedRecursiveRequests → ${this.failedRecursiveRequests}`);
 		let error: Error | undefined;
 		try {
 			await this.recursiveWatcher.watch(requests.filter(request => isRecursiveWatchRequest(request)));
 		} catch (e) {
+			consoleObservableLogger.debug(`>>> Entering watch(requests=${requests})`);
 			error = e;
+			consoleObservableLogger.debug(`<<< Exiting watch(requests=${requests})`);
+			consoleObservableLogger.error(`Exception in watch(requests=${requests}): ${(e as Error).message}`, e);
 		}
 
 		try {
@@ -67,6 +75,8 @@ export class UniversalWatcher extends Disposable implements IUniversalWatcher {
 
 		// Log stats
 		if (enabled && this.requests.length > 0) {
+			consoleObservableLogger.debug(`>>> Entering setVerboseLogging(enabled=${enabled})`);
+			consoleObservableLogger.debug(`<<< Exiting setVerboseLogging(enabled=${enabled})`);
 			this._onDidLogMessage.fire({ type: 'trace', message: computeStats(this.requests, this.failedRecursiveRequests, this.recursiveWatcher, this.nonRecursiveWatcher) });
 		}
 
@@ -78,9 +88,11 @@ export class UniversalWatcher extends Disposable implements IUniversalWatcher {
 	}
 
 	async stop(): Promise<void> {
+		consoleObservableLogger.debug('>>> Entering stop()');
 		await Promises.settled([
 			this.recursiveWatcher.stop(),
 			this.nonRecursiveWatcher.stop()
 		]);
+		consoleObservableLogger.debug('<<< Exiting stop()');
 	}
 }

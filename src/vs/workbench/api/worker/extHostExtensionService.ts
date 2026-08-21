@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -104,8 +105,10 @@ export class ExtHostExtensionService extends AbstractExtHostExtensionService {
 		const _exports = {};
 		const _module = { exports: _exports };
 		const _require = (request: string) => {
+			consoleObservableLogger.debug(`>>> Entering _require(request=${request})`);
 			const result = this._fakeModules!.getModule(request, module);
 			if (result === undefined) {
+			consoleObservableLogger.debug(`_require(request=${request}): result → ${result}`);
 				throw new Error(`Cannot load module '${request}'`);
 			}
 			return result;

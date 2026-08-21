@@ -36,6 +36,7 @@ import { ExtensionAction } from '../../extensions/browser/extensionsActions.js';
 import { ActionWithDropdownActionViewItem, IActionWithDropdownActionViewItemOptions } from '../../../../base/browser/ui/dropdown/dropdownActionViewItem.js';
 import { IContextMenuProvider } from '../../../../base/browser/contextmenu.js';
 import Severity from '../../../../base/common/severity.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { ContributionEnablementState, isContributionDisabled, isContributionEnabled } from '../../chat/common/enablement.js';
 import { getWorkbenchMenuMotionContextMenuOptions } from '../../../browser/actions/menuMotion.js';
 
@@ -58,6 +59,7 @@ export abstract class McpServerAction extends Action implements IMcpServerContai
 	private _hidden: boolean = false;
 	get hidden(): boolean { return this._hidden; }
 	set hidden(hidden: boolean) {
+		consoleObservableLogger.debug(`>>> Entering hidden(hidden=${hidden})`);
 		if (this._hidden !== hidden) {
 			this._hidden = hidden;
 			this._onDidChange.fire({ hidden });

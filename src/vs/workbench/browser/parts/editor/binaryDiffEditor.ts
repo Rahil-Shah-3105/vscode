@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -39,9 +40,13 @@ export class BinaryResourceDiffEditor extends SideBySideEditor {
 
 	getMetadata(): string | undefined {
 		const primary = this.getPrimaryEditorPane();
+		consoleObservableLogger.debug(`getMetadata(): primary → ${primary}`);
 		const secondary = this.getSecondaryEditorPane();
+		consoleObservableLogger.debug(`getMetadata(): secondary → ${secondary}`);
 
 		if (primary instanceof BaseBinaryResourceEditor && secondary instanceof BaseBinaryResourceEditor) {
+			consoleObservableLogger.debug('>>> Entering getMetadata()');
+		consoleObservableLogger.debug('<<< Exiting getMetadata()');
 			return localize('metadataDiff', "{0} ↔ {1}", secondary.getMetadata(), primary.getMetadata());
 		}
 

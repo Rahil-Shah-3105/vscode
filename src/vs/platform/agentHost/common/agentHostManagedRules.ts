@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -44,6 +45,8 @@ export const enum ManagedRuleFamily {
  * form is a `*.host` subdomain match.
  */
 export function buildManagedFamilyRule(family: ManagedRuleFamily): string {
+	consoleObservableLogger.debug(`>>> Entering buildManagedFamilyRule(family=${family})`);
+	consoleObservableLogger.debug(`<<< Exiting buildManagedFamilyRule(family=${family})`);
 	return family;
 }
 
@@ -59,6 +62,8 @@ export function buildManagedRule(family: ManagedRuleFamily, argument: string): s
 	// significant, so `Shell( *)` is rejected for having no command prefix.
 	// Trimming here would turn that into a valid match-everything rule.
 	if (!argument.trim() || !isValidRuleArgument(argument)) {
+		consoleObservableLogger.debug(`>>> Entering buildManagedRule(family=${family},argument=${argument})`);
+		consoleObservableLogger.debug(`<<< Exiting buildManagedRule(family=${family},argument=${argument})`);
 		return undefined;
 	}
 	switch (family) {
@@ -121,6 +126,8 @@ function isValidPathArgument(argument: string): boolean {
 
 /** The runtime normalizes Windows separators before compiling the glob. */
 function normalizePathSeparators(argument: string): string {
+	consoleObservableLogger.debug(`>>> Entering normalizePathSeparators(argument=${argument})`);
+	consoleObservableLogger.debug(`<<< Exiting normalizePathSeparators(argument=${argument})`);
 	return argument.replace(/\\/g, '/');
 }
 

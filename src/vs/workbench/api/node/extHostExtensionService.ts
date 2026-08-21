@@ -20,6 +20,7 @@ import { realpathSync } from '../../../base/node/pfs.js';
 import { ExtHostConsoleForwarder } from './extHostConsoleForwarder.js';
 import { ExtHostDiskFileSystemProvider } from './extHostDiskFileSystemProvider.js';
 import nodeModule from 'node:module';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { assertType } from '../../../base/common/types.js';
 import { generateUuid } from '../../../base/common/uuid.js';
 import { BidirectionalMap } from '../../../base/common/map.js';
@@ -45,8 +46,10 @@ class NodeModuleRequireInterceptor extends RequireInterceptor {
 		const node_module = require('module');
 		const originalLoad = node_module._load;
 		node_module._load = function load(request: string, parent: { filename: string }, isMain: boolean) {
+			consoleObservableLogger.debug(`>>> Entering load(request=${request},parent=${parent},isMain=${isMain})`);
 			request = applyAlternatives(request);
 			if (!that._factories.has(request)) {
+			consoleObservableLogger.debug(`load(request=${request},parent=${parent},isMain=${isMain}): request → ${request}`);
 				return originalLoad.apply(this, arguments);
 			}
 			return that._factories.get(request)!.load(
@@ -63,6 +66,7 @@ class NodeModuleRequireInterceptor extends RequireInterceptor {
 
 		const originalResolveFilename = node_module._resolveFilename;
 		node_module._resolveFilename = function resolveFilename(request: string, parent: unknown, isMain: boolean, options?: { paths?: string[] }) {
+			consoleObservableLogger.debug(`>>> Entering resolveFilename(request=${request},parent=${parent},isMain=${isMain},options=${options})`);
 			if (request === 'vsda' && Array.isArray(options?.paths) && options.paths.length === 0) {
 				// ESM: ever since we moved to ESM, `require.main` will be `undefined` for extensions
 				// Some extensions have been using `require.resolve('vsda', { paths: require.main.paths })`
@@ -70,10 +74,12 @@ class NodeModuleRequireInterceptor extends RequireInterceptor {
 				// we help by filling in the `paths` array with the node modules paths of the current module.
 				options.paths = node_module._nodeModulePaths(import.meta.dirname);
 			}
+			consoleObservableLogger.debug(`<<< Exiting resolveFilename(request=${request},parent=${parent},isMain=${isMain},options=${options})`);
 			return originalResolveFilename.call(this, request, parent, isMain, options);
 		};
 
 		const applyAlternatives = (request: string) => {
+			consoleObservableLogger.debug(`>>> Entering applyAlternatives(request=${request})`);
 			for (const alternativeModuleName of that._alternatives) {
 				const alternative = alternativeModuleName(request);
 				if (alternative) {
@@ -100,6 +106,7 @@ class NodeModuleRequireInterceptor extends RequireInterceptor {
 		let apiModuleFactory: INodeModuleFactory | undefined;
 
 		const lookup = (url: string): string => {
+			consoleObservableLogger.debug(`>>> Entering lookup(url=${url})`);
 			// Get the vscode-module factory - which is the same logic that's also used by
 			// the CommonJS require interceptor
 			if (!apiModuleFactory) {
@@ -108,11 +115,14 @@ class NodeModuleRequireInterceptor extends RequireInterceptor {
 			}
 
 			const uri = URI.parse(url);
+			consoleObservableLogger.debug(`lookup(url=${url}): uri → ${uri}`);
 
 			// Get or create the API instance. The interface is per extension and extensions are
 			// looked up by the uri (e.data.url) and path containment.
 			const apiInstance = apiModuleFactory.load('_not_used', uri, () => { throw new Error('CANNOT LOAD MODULE from here.'); });
+			consoleObservableLogger.debug(`lookup(url=${url}): apiInstance → ${apiInstance}`);
 			let key = apiInstances.get(apiInstance);
+			consoleObservableLogger.warn(`lookup(url=${url}): key → ${key}`);
 			if (!key) {
 				key = generateUuid();
 				apiInstances.set(apiInstance, key);
@@ -120,11 +130,14 @@ class NodeModuleRequireInterceptor extends RequireInterceptor {
 
 			// Create and cache a data-url which is the import script for the API instance
 			let scriptDataUrlSrc = apiImportDataUrl.get(key);
+			consoleObservableLogger.debug(`lookup(url=${url}): scriptDataUrlSrc → ${scriptDataUrlSrc}`);
 			if (!scriptDataUrlSrc) {
 				const jsCode = `const _vscodeInstance = globalThis.${NodeModuleRequireInterceptor._vscodeImportFnName}('${key}');\n\n${Object.keys(apiInstance).map((name => `export const ${name} = _vscodeInstance['${name}'];`)).join('\n')}`;
+				consoleObservableLogger.debug(`lookup(url=${url}): jsCode → ${jsCode}`);
 				scriptDataUrlSrc = NodeModuleRequireInterceptor._createDataUri(jsCode);
 				apiImportDataUrl.set(key, scriptDataUrlSrc);
 			}
+			consoleObservableLogger.debug(`<<< Exiting lookup(url=${url})`);
 			return scriptDataUrlSrc;
 		};
 		const hooks = nodeModule.registerHooks({

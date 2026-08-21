@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -30,12 +31,14 @@ export const allCharCodes: ReadonlyArray<number> = (() => {
 })();
 
 export const getCharIndex = (chCode: number, fontScale: number) => {
+	consoleObservableLogger.debug(`>>> Entering getCharIndex(chCode=${chCode},fontScale=${fontScale})`);
 	chCode -= Constants.START_CH_CODE;
 	if (chCode < 0 || chCode > Constants.CHAR_COUNT) {
 		if (fontScale <= 2) {
 			// for smaller scales, we can get away with using any ASCII character...
 			return (chCode + Constants.CHAR_COUNT) % Constants.CHAR_COUNT;
 		}
+	consoleObservableLogger.debug(`<<< Exiting getCharIndex(chCode=${chCode},fontScale=${fontScale})`);
 		return Constants.CHAR_COUNT - 1; // unknown symbol
 	}
 

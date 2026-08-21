@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import * as vscode from 'vscode';
+import logger from "../utils/logger.js";
 import { Log } from './logger';
 
 export class Keychain {
@@ -25,9 +26,11 @@ export class Keychain {
 	async getToken(): Promise<string | null | undefined> {
 		try {
 			const secret = await this.context.secrets.get(this.serviceId);
+			logger.debug('>>> Entering getToken()');
 			if (secret && secret !== '[]') {
 				this.Logger.trace('Token acquired from secret storage.');
 			}
+			logger.debug('<<< Exiting getToken()');
 			return secret;
 		} catch (e) {
 			// Ignore
@@ -40,8 +43,10 @@ export class Keychain {
 		try {
 			return await this.context.secrets.delete(this.serviceId);
 		} catch (e) {
+			logger.debug('>>> Entering deleteToken()');
 			// Ignore
 			this.Logger.error(`Deleting token failed: ${e}`);
+			logger.debug('<<< Exiting deleteToken()');
 			return Promise.resolve(undefined);
 		}
 	}

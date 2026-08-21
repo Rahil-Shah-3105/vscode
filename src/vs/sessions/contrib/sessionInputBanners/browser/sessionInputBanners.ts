@@ -23,6 +23,7 @@ import { GitHubCheckStatus, OPEN_PULL_REQUEST_ACTION_ID } from '../../github/com
 import { getFailedChecks, submitFixCIChecks } from '../../changes/browser/checksActions.js';
 import { AgentFeedbackKind, AgentFeedbackState, IAgentFeedbackService } from '../../agentFeedback/browser/agentFeedbackService.js';
 import type { ISessionChatPillsDebugData } from '../../chat/browser/sessionChatInputToolbarDebug.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { ISessionInputBanner, SessionInputBannerWidget } from './sessionInputBannerWidget.js';
 
 /** Persisted set of session ids whose CI banner the user dismissed. */
@@ -194,17 +195,24 @@ export class SessionInputBanners extends Disposable {
 
 	/** Marks whether the owning chat view is the active session. */
 	setActive(active: boolean): void {
+		consoleObservableLogger.debug(`>>> Entering setActive(active=${active})`);
 		this._active.set(active, undefined);
+		consoleObservableLogger.debug(`<<< Exiting setActive(active=${active})`);
 	}
 
 	setDebugData(data: ISessionChatPillsDebugData | undefined): void {
+		consoleObservableLogger.debug(`>>> Entering setDebugData(data=${data})`);
 		this._debugData.set(data, undefined);
+		consoleObservableLogger.debug(`<<< Exiting setDebugData(data=${data})`);
 	}
 
 	private _renderCIBanner(state: ICIBannerState | undefined): void {
 		const store = this._ciContent.value = new DisposableStore();
+		consoleObservableLogger.debug(`_renderCIBanner(state=${state}): store → ${store}`);
 		dom.clearNode(this._ciSlot);
 		if (!state) {
+			consoleObservableLogger.debug(`>>> Entering _renderCIBanner(state=${state})`);
+			consoleObservableLogger.debug(`<<< Exiting _renderCIBanner(state=${state})`);
 			return;
 		}
 
@@ -239,8 +247,12 @@ export class SessionInputBanners extends Disposable {
 
 	private _renderCommentsBanner(state: ICommentsBannerState | undefined): void {
 		const store = this._commentsContent.value = new DisposableStore();
+		consoleObservableLogger.debug(`_renderCommentsBanner(state=${state}): store → ${store}`);
 		dom.clearNode(this._commentsSlot);
 		if (!state) {
+			consoleObservableLogger.debug(`>>> Entering _renderCommentsBanner(state=${state})`);
+			consoleObservableLogger.error(`Exception in _renderCommentsBanner(state=${state}): (no error binding)`);
+			consoleObservableLogger.debug(`<<< Exiting _renderCommentsBanner(state=${state})`);
 			return;
 		}
 
@@ -269,8 +281,11 @@ export class SessionInputBanners extends Disposable {
 	}
 
 	private _renderBanner(container: HTMLElement, store: DisposableStore, banner: ISessionInputBanner): void {
+		consoleObservableLogger.debug(`>>> Entering _renderBanner(container=${container},store=${store},banner=${banner})`);
 		const widget = store.add(this.instantiationService.createInstance(SessionInputBannerWidget, banner));
+		consoleObservableLogger.debug(`_renderBanner(container=${container},store=${store},banner=${banner}): widget → ${widget}`);
 		container.appendChild(widget.domNode);
+		consoleObservableLogger.debug(`<<< Exiting _renderBanner(container=${container},store=${store},banner=${banner})`);
 	}
 
 	private _commentsBannerText(kind: 'pr' | 'agent' | 'mixed', count: number): string {
@@ -284,6 +299,7 @@ export class SessionInputBanners extends Disposable {
 					? localize('comments.agent.one', "1 agent comment")
 					: localize('comments.agent.many', "{0} agent comments", count);
 			case 'mixed':
+				consoleObservableLogger.debug(`<<< Exiting _commentsBannerText(kind=${kind},count=${count})`);
 				return count === 1
 					? localize('comments.one', "1 comment")
 					: localize('comments.many', "{0} comments", count);
@@ -294,14 +310,20 @@ export class SessionInputBanners extends Disposable {
 		try {
 			await this.commandService.executeCommand(commandId);
 		} catch (err) {
+			consoleObservableLogger.debug(`>>> Entering _executeCommand(commandId=${commandId})`);
 			this.logService.error('[SessionInputBanners] command failed', commandId, err);
+			consoleObservableLogger.error(`Exception in _executeCommand(commandId=${commandId}): ${(err as Error).message}`, err);
+			consoleObservableLogger.debug(`<<< Exiting _executeCommand(commandId=${commandId})`);
 		}
 	}
 
 	private async _fixChecks(state: ICIBannerState): Promise<void> {
 		const widget = this.chatWidgetService.getWidgetBySessionResource(state.sessionResource);
+		consoleObservableLogger.debug(`_fixChecks(state=${state}): widget → ${widget}`);
 		if (!widget || !state.ciModel) {
+			consoleObservableLogger.debug(`>>> Entering _fixChecks(state=${state})`);
 			this.logService.error('[SessionInputBanners] Cannot fix CI checks: chat model is not loaded for session', state.sessionResource.toString());
+			consoleObservableLogger.debug(`<<< Exiting _fixChecks(state=${state})`);
 			return;
 		}
 
@@ -310,7 +332,10 @@ export class SessionInputBanners extends Disposable {
 
 	private async _waitForChatModel(sessionResource: URI): Promise<boolean> {
 		const widget = await whenChatWidgetForSession(this.chatWidgetService, sessionResource);
+		consoleObservableLogger.debug(`_waitForChatModel(sessionResource=${sessionResource}): widget → ${widget}`);
 		if (widget) {
+			consoleObservableLogger.debug(`>>> Entering _waitForChatModel(sessionResource=${sessionResource})`);
+			consoleObservableLogger.debug(`<<< Exiting _waitForChatModel(sessionResource=${sessionResource})`);
 			return true;
 		}
 
@@ -327,17 +352,22 @@ export class SessionInputBanners extends Disposable {
 		const created = this.feedbackService.getFeedback(sessionResource)
 			.filter(item => item.state === AgentFeedbackState.Created && REVIEWABLE_KINDS.has(item.kind));
 		for (const item of created) {
+			consoleObservableLogger.debug(`>>> Entering _addressComments(sessionResource=${sessionResource})`);
+			consoleObservableLogger.debug(`<<< Exiting _addressComments(sessionResource=${sessionResource})`);
 			this.feedbackService.acceptFeedback(sessionResource, item.id);
 		}
 
 		const submitted = await this.feedbackService.submitFeedback(sessionResource);
+		consoleObservableLogger.debug(`_addressComments(sessionResource=${sessionResource}): submitted → ${submitted}`);
 		if (!submitted) {
 			this.logService.error('[SessionInputBanners] Failed to submit feedback for session', sessionResource.toString());
 		}
 	}
 
 	private _revealComment(sessionResource: URI, commentId: string): void {
+		consoleObservableLogger.debug(`>>> Entering _revealComment(sessionResource=${sessionResource},commentId=${commentId})`);
 		this.feedbackService.revealFeedback(sessionResource, commentId).catch(err => this.logService.error('[SessionInputBanners] Failed to reveal comment', err));
+		consoleObservableLogger.error(`Exception in _revealComment(sessionResource=${sessionResource},commentId=${commentId}): (no error binding)`);
 	}
 
 	private _dismiss(storageKey: string, observable: ISettableObservable<ReadonlySet<string>>, sessionId: string): void {
@@ -349,13 +379,18 @@ export class SessionInputBanners extends Disposable {
 
 	private _readDismissed(storageKey: string): ReadonlySet<string> {
 		const raw = this.storageService.get(storageKey, StorageScope.PROFILE);
+		consoleObservableLogger.debug(`_readDismissed(storageKey=${storageKey}): raw → ${raw}`);
 		if (!raw) {
+			consoleObservableLogger.debug(`>>> Entering _readDismissed(storageKey=${storageKey})`); const _start = Date.now();
+			consoleObservableLogger.debug(`<<< Exiting _readDismissed(storageKey=${storageKey})`);
 			return new Set();
 		}
 		try {
 			const parsed = JSON.parse(raw);
+			consoleObservableLogger.debug(`_readDismissed(storageKey=${storageKey}): parsed → ${parsed}`);
 			return Array.isArray(parsed) ? new Set(parsed.filter((id): id is string => typeof id === 'string')) : new Set();
 		} catch {
+			consoleObservableLogger.info(`_readDismissed(storageKey=${storageKey}): API call took ${Date.now() - _start} ms`);
 			return new Set();
 		}
 	}

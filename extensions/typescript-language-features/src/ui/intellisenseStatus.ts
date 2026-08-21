@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import * as vscode from 'vscode';
+const logger = new Logger();
 import { CommandManager } from '../commands/commandManager';
 import { isSupportedLanguageMode, isTypeScriptDocument, jsTsLanguageModes } from '../configuration/languageIds';
 import { ProjectType, isImplicitProjectConfigFile, openOrCreateConfig, openProjectConfigForFile, openProjectConfigOrPromptToCreate } from '../tsconfig';
@@ -61,6 +62,7 @@ export class IntellisenseStatus extends Disposable {
 		private readonly _activeTextEditorManager: ActiveJsTsEditorTracker,
 	) {
 		super();
+		logger.debug(`>>> Entering constructor(_client=${_client},commandManager=${commandManager},_activeTextEditorManager=${_activeTextEditorManager})`);
 
 		commandManager.register({
 			id: this.openOpenConfigCommandId,
@@ -85,14 +87,18 @@ export class IntellisenseStatus extends Disposable {
 			this._ready = true;
 			this.updateStatus();
 		});
+		logger.debug(`<<< Exiting constructor(_client=${_client},commandManager=${commandManager},_activeTextEditorManager=${_activeTextEditorManager})`);
 	}
 
 	override dispose() {
+		logger.debug('>>> Entering dispose()');
 		super.dispose();
 		this._statusItem?.dispose();
+		logger.debug('<<< Exiting dispose()');
 	}
 
 	private async updateStatus() {
+		logger.debug('>>> Entering updateStatus()');
 		const doc = this._activeTextEditorManager.activeJsTsEditor?.document;
 		if (!doc || !isSupportedLanguageMode(doc)) {
 			this.updateState(IntellisenseState.None);
@@ -105,6 +111,7 @@ export class IntellisenseStatus extends Disposable {
 		}
 
 		const file = this._client.toOpenTsFilePath(doc, { suppressAlertOnFailure: true });
+		logger.debug(`updateStatus(): file → ${file}`);
 		if (!file) {
 			this.updateState(IntellisenseState.None);
 			return;
@@ -115,16 +122,20 @@ export class IntellisenseStatus extends Disposable {
 		}
 
 		const projectType = isTypeScriptDocument(doc) ? ProjectType.TypeScript : ProjectType.JavaScript;
+		logger.debug(`updateStatus(): projectType → ${projectType}`);
 
 		const pendingState = new IntellisenseState.Pending(doc.uri, projectType);
+		logger.debug(`updateStatus(): pendingState → ${pendingState}`);
 		this.updateState(pendingState);
 
 		const response = await this._client.execute('projectInfo', { file, needFileNameList: false }, pendingState.cancellation.token);
+		logger.debug(`updateStatus(): response → ${response}`);
 		if (response.type === 'response' && response.body) {
 			if (this._state === pendingState) {
 				this.updateState(new IntellisenseState.Resolved(doc.uri, projectType, response.body.configFileName));
 			}
 		}
+		logger.debug('<<< Exiting updateStatus()');
 	}
 
 	private updateState(newState: IntellisenseState.State): void {
@@ -217,6 +228,7 @@ export class IntellisenseStatus extends Disposable {
 
 	private ensureStatusItem(): vscode.LanguageStatusItem {
 		if (!this._statusItem) {
+			logger.debug('>>> Entering ensureStatusItem()');
 			this._statusItem = vscode.languages.createLanguageStatusItem('typescript.projectStatus', jsTsLanguageModes);
 			this._statusItem.name = vscode.l10n.t("JS/TS IntelliSense Status");
 		}

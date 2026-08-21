@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -6,7 +7,9 @@
 import { DataChannelForwardingTelemetryService } from '../../../../platform/dataChannel/browser/forwardingTelemetryService.js';
 
 export function sendInlineCompletionsEndOfLifeTelemetry(dataChannel: DataChannelForwardingTelemetryService, endOfLifeSummary: InlineCompletionEndOfLifeEvent) {
+	consoleObservableLogger.debug(`>>> Entering sendInlineCompletionsEndOfLifeTelemetry(dataChannel=${dataChannel},endOfLifeSummary=${endOfLifeSummary})`);
 	dataChannel.publicLog2<InlineCompletionEndOfLifeEvent, InlineCompletionsEndOfLifeClassification>('inlineCompletion.endOfLife', endOfLifeSummary);
+	consoleObservableLogger.debug(`<<< Exiting sendInlineCompletionsEndOfLifeTelemetry(dataChannel=${dataChannel},endOfLifeSummary=${endOfLifeSummary})`);
 }
 
 export type InlineCompletionEndOfLifeEvent = {

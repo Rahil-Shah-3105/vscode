@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 import * as fs from 'node:fs';
 import * as path from 'node:path';
+const logger = new Logger();
 import { run } from '../esbuild-extension-common.mts';
 
 const srcDir = path.join(import.meta.dirname, 'src');
@@ -29,14 +30,18 @@ const languages = [
  * Copy TypeScript lib files (.d.ts, typesMap.json, and language packs) to the output directory.
  */
 async function copyTypescriptLibFiles(outDir: string): Promise<void> {
+	logger.debug(`>>> Entering copyTypescriptLibFiles(outDir=${outDir})`);
 	try {
 		const typescriptLibDir = path.join(import.meta.dirname, '..', 'node_modules', 'typescript', 'lib');
+		logger.debug(`copyTypescriptLibFiles(outDir=${outDir}): typescriptLibDir → ${typescriptLibDir}`);
 		const destDir = path.join(outDir, 'typescript');
+		logger.debug(`copyTypescriptLibFiles(outDir=${outDir}): destDir → ${destDir}`);
 
 		await fs.promises.mkdir(destDir, { recursive: true });
 
 		// Copy .d.ts files
 		const libFiles = await fs.promises.readdir(typescriptLibDir);
+		logger.debug(`copyTypescriptLibFiles(outDir=${outDir}): libFiles → ${libFiles}`);
 		for (const file of libFiles) {
 			if (file.endsWith('.d.ts')) {
 				await fs.promises.copyFile(path.join(typescriptLibDir, file), path.join(destDir, file));
@@ -49,14 +54,20 @@ async function copyTypescriptLibFiles(outDir: string): Promise<void> {
 		// Copy language packs
 		for (const lang of languages) {
 			const langSrcDir = path.join(typescriptLibDir, lang);
+			logger.debug(`copyTypescriptLibFiles(outDir=${outDir}): langSrcDir → ${langSrcDir}`);
 			const langDestDir = path.join(destDir, lang);
+			logger.debug(`copyTypescriptLibFiles(outDir=${outDir}): langDestDir → ${langDestDir}`);
 			try {
 				await fs.promises.mkdir(langDestDir, { recursive: true });
 				const langFiles = await fs.promises.readdir(langSrcDir);
+				logger.debug(`copyTypescriptLibFiles(outDir=${outDir}): langFiles → ${langFiles}`);
 				for (const file of langFiles) {
 					const srcPath = path.join(langSrcDir, file);
+					logger.debug(`copyTypescriptLibFiles(outDir=${outDir}): srcPath → ${srcPath}`);
 					const destPath = path.join(langDestDir, file);
+					logger.debug(`copyTypescriptLibFiles(outDir=${outDir}): destPath → ${destPath}`);
 					const stat = await fs.promises.stat(srcPath);
+					logger.debug(`copyTypescriptLibFiles(outDir=${outDir}): stat → ${stat}`);
 					if (stat.isFile()) {
 						await fs.promises.copyFile(srcPath, destPath);
 					}
@@ -67,6 +78,7 @@ async function copyTypescriptLibFiles(outDir: string): Promise<void> {
 		}
 	} catch (error) {
 		console.error('Error copying TypeScript lib files:', error);
+		logger.debug(`<<< Exiting copyTypescriptLibFiles(outDir=${outDir})`);
 		throw error;
 	}
 }

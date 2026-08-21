@@ -1,3 +1,4 @@
+import logger from "./utils/logger.js";
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -22,6 +23,7 @@ export function handleANSIOutput(text: string, linkOptions: LinkOptions): HTMLSp
 	let buffer: string = '';
 
 	while (currentPos < textLength) {
+	logger.debug(`>>> Entering handleANSIOutput(text=${text},linkOptions=${linkOptions})`);
 
 		let sequenceFound: boolean = false;
 
@@ -70,6 +72,7 @@ export function handleANSIOutput(text: string, linkOptions: LinkOptions): HTMLSp
 						// Advanced color code - can't be combined with formatting codes like simple colors can
 						// Ignores invalid colors and additional info beyond what is necessary
 						const colorType = (styleCodes[0] === 38) ? 'foreground' : ((styleCodes[0] === 48) ? 'background' : 'underline');
+						logger.debug(`handleANSIOutput(text=${text},linkOptions=${linkOptions}): colorType → ${colorType}`);
 
 						if (styleCodes[1] === 5) {
 							set8BitColor(styleCodes, colorType);
@@ -100,6 +103,7 @@ export function handleANSIOutput(text: string, linkOptions: LinkOptions): HTMLSp
 		appendStylizedStringToContainer(root, buffer, linkOptions, styleNames, customFgColor, customBgColor, customUnderlineColor);
 	}
 
+	logger.debug(`<<< Exiting handleANSIOutput(text=${text},linkOptions=${linkOptions})`);
 	return root;
 
 	/**
@@ -113,6 +117,8 @@ export function handleANSIOutput(text: string, linkOptions: LinkOptions): HTMLSp
 	 */
 	function changeColor(colorType: 'foreground' | 'background' | 'underline', color?: RGBA | string | undefined): void {
 		if (colorType === 'foreground') {
+			logger.debug(`>>> Entering changeColor(colorType=${colorType},color=${color})`);
+			logger.debug(`<<< Exiting changeColor(colorType=${colorType},color=${color})`);
 			customFgColor = color;
 		} else if (colorType === 'background') {
 			customBgColor = color;
@@ -130,9 +136,11 @@ export function handleANSIOutput(text: string, linkOptions: LinkOptions): HTMLSp
 	 * [] flag to make sure it is appropriate to turn ON or OFF (if it is already inverted don't call
 	 */
 	function reverseForegroundAndBackgroundColors(): void {
+		logger.debug('>>> Entering reverseForegroundAndBackgroundColors()');
 		const oldFgColor: RGBA | string | undefined = customFgColor;
 		changeColor('foreground', customBgColor);
 		changeColor('background', oldFgColor);
+		logger.debug('<<< Exiting reverseForegroundAndBackgroundColors()');
 	}
 
 	/**
@@ -150,6 +158,7 @@ export function handleANSIOutput(text: string, linkOptions: LinkOptions): HTMLSp
 	 */
 	function setBasicFormatters(styleCodes: number[]): void {
 		for (const code of styleCodes) {
+			logger.debug(`>>> Entering setBasicFormatters(styleCodes=${styleCodes})`);
 			switch (code) {
 				case 0: {  // reset (everything)
 					styleNames = [];
@@ -288,6 +297,7 @@ export function handleANSIOutput(text: string, linkOptions: LinkOptions): HTMLSp
 					setBasicColor(code);
 					break;
 				}
+			logger.debug(`<<< Exiting setBasicFormatters(styleCodes=${styleCodes})`);
 			}
 		}
 	}
@@ -306,8 +316,10 @@ export function handleANSIOutput(text: string, linkOptions: LinkOptions): HTMLSp
 			styleCodes[2] >= 0 && styleCodes[2] <= 255 &&
 			styleCodes[3] >= 0 && styleCodes[3] <= 255 &&
 			styleCodes[4] >= 0 && styleCodes[4] <= 255) {
+			logger.debug(`>>> Entering set24BitColor(styleCodes=${styleCodes},colorType=${colorType})`);
 			const customColor = new RGBA(styleCodes[2], styleCodes[3], styleCodes[4]);
 			changeColor(colorType, customColor);
+			logger.debug(`set24BitColor(styleCodes=${styleCodes},colorType=${colorType}): customColor → ${customColor}`);
 		}
 	}
 
@@ -323,8 +335,11 @@ export function handleANSIOutput(text: string, linkOptions: LinkOptions): HTMLSp
 	function set8BitColor(styleCodes: number[], colorType: 'foreground' | 'background' | 'underline'): void {
 		let colorNumber = styleCodes[2];
 		const color = calcANSI8bitColor(colorNumber);
+		logger.debug(`set8BitColor(styleCodes=${styleCodes},colorType=${colorType}): color → ${color}`);
 
 		if (color) {
+			logger.debug(`>>> Entering set8BitColor(styleCodes=${styleCodes},colorType=${colorType})`);
+			logger.debug(`<<< Exiting set8BitColor(styleCodes=${styleCodes},colorType=${colorType})`);
 			changeColor(colorType, color);
 		} else if (colorNumber >= 0 && colorNumber <= 15) {
 			if (colorType === 'underline') {
@@ -359,7 +374,9 @@ export function handleANSIOutput(text: string, linkOptions: LinkOptions): HTMLSp
 		let colorIndex: number | undefined;
 
 		if (styleCode >= 30 && styleCode <= 37) {
+			logger.debug(`>>> Entering setBasicColor(styleCode=${styleCode})`);
 			colorIndex = styleCode - 30;
+			logger.debug(`<<< Exiting setBasicColor(styleCode=${styleCode})`);
 			colorType = 'foreground';
 		} else if (styleCode >= 90 && styleCode <= 97) {
 			colorIndex = (styleCode - 90) + 8; // High-intensity (bright)
@@ -421,7 +438,9 @@ function appendStylizedStringToContainer(
  */
 export function calcANSI8bitColor(colorNumber: number): RGBA | undefined {
 	if (colorNumber % 1 !== 0) {
+		logger.debug(`>>> Entering calcANSI8bitColor(colorNumber=${colorNumber})`);
 		// Should be integer
+		logger.debug(`<<< Exiting calcANSI8bitColor(colorNumber=${colorNumber})`);
 		return;
 	} if (colorNumber >= 16 && colorNumber <= 231) {
 		// Converts to one of 216 RGB colors
@@ -432,6 +451,7 @@ export function calcANSI8bitColor(colorNumber: number): RGBA | undefined {
 		let green: number = colorNumber % 6;
 		colorNumber = (colorNumber - green) / 6;
 		let red: number = colorNumber;
+		logger.debug(`calcANSI8bitColor(colorNumber=${colorNumber}): colorNumber → ${colorNumber}`);
 
 		// red, green, blue now range on [0, 5], need to map to [0,255]
 		const convFactor: number = 255 / 5;

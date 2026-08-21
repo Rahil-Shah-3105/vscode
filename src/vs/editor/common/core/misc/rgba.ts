@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -30,6 +31,7 @@ export class RGBA8 {
 	public readonly a: number;
 
 	constructor(r: number, g: number, b: number, a: number) {
+		consoleObservableLogger.debug(`>>> Entering constructor(r=${r},g=${g},b=${b},a=${a})`);
 		this.r = RGBA8._clamp(r);
 		this.g = RGBA8._clamp(g);
 		this.b = RGBA8._clamp(b);
@@ -37,6 +39,8 @@ export class RGBA8 {
 	}
 
 	public equals(other: RGBA8): boolean {
+		consoleObservableLogger.debug(`>>> Entering equals(other=${other})`);
+		consoleObservableLogger.debug(`<<< Exiting equals(other=${other})`);
 		return (
 			this.r === other.r
 			&& this.g === other.g
@@ -47,6 +51,8 @@ export class RGBA8 {
 
 	public static _clamp(c: number): number {
 		if (c < 0) {
+			consoleObservableLogger.debug(`>>> Entering _clamp(c=${c})`);
+			consoleObservableLogger.debug(`<<< Exiting _clamp(c=${c})`);
 			return 0;
 		}
 		if (c > 255) {

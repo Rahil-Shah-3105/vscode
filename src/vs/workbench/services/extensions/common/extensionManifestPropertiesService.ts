@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -82,6 +83,7 @@ export class ExtensionManifestPropertiesService extends Disposable implements IE
 		this._configuredExtensionWorkspaceTrustRequestMap = new ExtensionIdentifierMap<{ supported: ExtensionUntrustedWorkspaceSupportType; version?: string }>();
 		const configuredExtensionWorkspaceTrustRequests = configurationService.inspect<{ [key: string]: { supported: ExtensionUntrustedWorkspaceSupportType; version?: string } }>(WORKSPACE_TRUST_EXTENSION_SUPPORT).userValue || {};
 		for (const id of Object.keys(configuredExtensionWorkspaceTrustRequests)) {
+			consoleObservableLogger.debug(`constructor(productService=${productService},configurationService=${configurationService},workspaceTrustEnablementService=${workspaceTrustEnablementService},logService=${logService}): configuredExtensionWorkspaceTrustRequests → ${configuredExtensionWorkspaceTrustRequests}`);
 			this._configuredExtensionWorkspaceTrustRequestMap.set(id, configuredExtensionWorkspaceTrustRequests[id]);
 		}
 
@@ -96,7 +98,10 @@ export class ExtensionManifestPropertiesService extends Disposable implements IE
 
 	canExecuteOnSessionsWindow(manifest: IExtensionManifest): boolean {
 		const configuredSessionsWindowSupport = this.getConfiguredSessionsWindowSupport(manifest);
+		consoleObservableLogger.debug(`canExecuteOnSessionsWindow(manifest=${manifest}): configuredSessionsWindowSupport → ${configuredSessionsWindowSupport}`);
 		if (configuredSessionsWindowSupport !== undefined) {
+			consoleObservableLogger.debug(`>>> Entering canExecuteOnSessionsWindow(manifest=${manifest})`);
+			consoleObservableLogger.debug(`<<< Exiting canExecuteOnSessionsWindow(manifest=${manifest})`);
 			return configuredSessionsWindowSupport;
 		}
 
@@ -107,44 +112,66 @@ export class ExtensionManifestPropertiesService extends Disposable implements IE
 
 		// Only allow extensions that contribute to themes and other declarative, non-executing contribution points
 		const contributionPoints = Object.keys(manifest.contributes || {}) as Array<keyof IExtensionContributions>;
+		consoleObservableLogger.debug(`canExecuteOnSessionsWindow(manifest=${manifest}): contributionPoints → ${contributionPoints}`);
 		return contributionPoints.every(point => SESSIONS_WINDOW_ALLOWED_CONTRIBUTION_POINTS.has(point));
 	}
 
 	prefersExecuteOnUI(manifest: IExtensionManifest): boolean {
+		consoleObservableLogger.debug(`>>> Entering prefersExecuteOnUI(manifest=${manifest})`);
 		const extensionKind = this.getExtensionKind(manifest);
+		consoleObservableLogger.debug(`prefersExecuteOnUI(manifest=${manifest}): extensionKind → ${extensionKind}`);
+		consoleObservableLogger.debug(`<<< Exiting prefersExecuteOnUI(manifest=${manifest})`);
 		return (extensionKind.length > 0 && extensionKind[0] === 'ui');
 	}
 
 	prefersExecuteOnWorkspace(manifest: IExtensionManifest): boolean {
+		consoleObservableLogger.debug(`>>> Entering prefersExecuteOnWorkspace(manifest=${manifest})`);
 		const extensionKind = this.getExtensionKind(manifest);
+		consoleObservableLogger.debug(`prefersExecuteOnWorkspace(manifest=${manifest}): extensionKind → ${extensionKind}`);
+		consoleObservableLogger.debug(`<<< Exiting prefersExecuteOnWorkspace(manifest=${manifest})`);
 		return (extensionKind.length > 0 && extensionKind[0] === 'workspace');
 	}
 
 	prefersExecuteOnWeb(manifest: IExtensionManifest): boolean {
+		consoleObservableLogger.debug(`>>> Entering prefersExecuteOnWeb(manifest=${manifest})`);
 		const extensionKind = this.getExtensionKind(manifest);
+		consoleObservableLogger.debug(`prefersExecuteOnWeb(manifest=${manifest}): extensionKind → ${extensionKind}`);
+		consoleObservableLogger.debug(`<<< Exiting prefersExecuteOnWeb(manifest=${manifest})`);
 		return (extensionKind.length > 0 && extensionKind[0] === 'web');
 	}
 
 	canExecuteOnUI(manifest: IExtensionManifest): boolean {
+		consoleObservableLogger.debug(`>>> Entering canExecuteOnUI(manifest=${manifest})`);
 		const extensionKind = this.getExtensionKind(manifest);
+		consoleObservableLogger.debug(`canExecuteOnUI(manifest=${manifest}): extensionKind → ${extensionKind}`);
+		consoleObservableLogger.debug(`<<< Exiting canExecuteOnUI(manifest=${manifest})`);
 		return extensionKind.some(kind => kind === 'ui');
 	}
 
 	canExecuteOnWorkspace(manifest: IExtensionManifest): boolean {
+		consoleObservableLogger.debug(`>>> Entering canExecuteOnWorkspace(manifest=${manifest})`);
 		const extensionKind = this.getExtensionKind(manifest);
+		consoleObservableLogger.debug(`canExecuteOnWorkspace(manifest=${manifest}): extensionKind → ${extensionKind}`);
+		consoleObservableLogger.debug(`<<< Exiting canExecuteOnWorkspace(manifest=${manifest})`);
 		return extensionKind.some(kind => kind === 'workspace');
 	}
 
 	canExecuteOnWeb(manifest: IExtensionManifest): boolean {
+		consoleObservableLogger.debug(`>>> Entering canExecuteOnWeb(manifest=${manifest})`);
 		const extensionKind = this.getExtensionKind(manifest);
+		consoleObservableLogger.debug(`canExecuteOnWeb(manifest=${manifest}): extensionKind → ${extensionKind}`);
+		consoleObservableLogger.debug(`<<< Exiting canExecuteOnWeb(manifest=${manifest})`);
 		return extensionKind.some(kind => kind === 'web');
 	}
 
 	getExtensionKind(manifest: IExtensionManifest): ExtensionKind[] {
 		const deducedExtensionKind = this.deduceExtensionKind(manifest);
+		consoleObservableLogger.debug(`getExtensionKind(manifest=${manifest}): deducedExtensionKind → ${deducedExtensionKind}`);
 		const configuredExtensionKind = this.getConfiguredExtensionKind(manifest);
+		consoleObservableLogger.debug(`getExtensionKind(manifest=${manifest}): configuredExtensionKind → ${configuredExtensionKind}`);
 
 		if (configuredExtensionKind && configuredExtensionKind.length > 0) {
+			consoleObservableLogger.debug(`>>> Entering getExtensionKind(manifest=${manifest})`);
 			const result: ExtensionKind[] = [];
 			for (const extensionKind of configuredExtensionKind) {
 				if (extensionKind !== '-web') {
@@ -161,6 +188,7 @@ export class ExtensionManifestPropertiesService extends Disposable implements IE
 			// Add web kind if not opted out from web and can run in web
 			if (isWeb && !configuredExtensionKind.includes('-web') && !configuredExtensionKind.includes('web') && deducedExtensionKind.includes('web')) {
 				result.push('web');
+			consoleObservableLogger.debug(`<<< Exiting getExtensionKind(manifest=${manifest})`);
 			}
 
 			return result;
@@ -171,29 +199,39 @@ export class ExtensionManifestPropertiesService extends Disposable implements IE
 
 	getUserConfiguredExtensionKind(extensionIdentifier: IExtensionIdentifier): ExtensionKind[] | undefined {
 		if (this._configuredExtensionKindsMap === null) {
+			consoleObservableLogger.debug(`>>> Entering getUserConfiguredExtensionKind(extensionIdentifier=${extensionIdentifier})`);
 			const configuredExtensionKindsMap = new ExtensionIdentifierMap<ExtensionKind | ExtensionKind[]>();
 			const configuredExtensionKinds = this.configurationService.getValue<{ [key: string]: ExtensionKind | ExtensionKind[] }>('remote.extensionKind') || {};
+			consoleObservableLogger.debug(`getUserConfiguredExtensionKind(extensionIdentifier=${extensionIdentifier}): configuredExtensionKindsMap → ${configuredExtensionKindsMap}`);
+			consoleObservableLogger.debug(`getUserConfiguredExtensionKind(extensionIdentifier=${extensionIdentifier}): configuredExtensionKinds → ${configuredExtensionKinds}`);
 			for (const id of Object.keys(configuredExtensionKinds)) {
 				configuredExtensionKindsMap.set(id, configuredExtensionKinds[id]);
 			}
+			consoleObservableLogger.debug(`<<< Exiting getUserConfiguredExtensionKind(extensionIdentifier=${extensionIdentifier})`);
 			this._configuredExtensionKindsMap = configuredExtensionKindsMap;
 		}
 
+		consoleObservableLogger.debug(`getUserConfiguredExtensionKind(extensionIdentifier=${extensionIdentifier}): this._configuredExtensionKindsMap → ${this._configuredExtensionKindsMap}`);
 		const userConfiguredExtensionKind = this._configuredExtensionKindsMap.get(extensionIdentifier.id);
+		consoleObservableLogger.debug(`getUserConfiguredExtensionKind(extensionIdentifier=${extensionIdentifier}): userConfiguredExtensionKind → ${userConfiguredExtensionKind}`);
 		return userConfiguredExtensionKind ? this.toArray(userConfiguredExtensionKind) : undefined;
 	}
 
 	getExtensionUntrustedWorkspaceSupportType(manifest: IExtensionManifest): ExtensionUntrustedWorkspaceSupportType {
 		// Workspace trust feature is disabled, or extension has no entry point
 		if (!this.workspaceTrustEnablementService.isWorkspaceTrustEnabled() || !manifest.main) {
+			consoleObservableLogger.debug(`>>> Entering getExtensionUntrustedWorkspaceSupportType(manifest=${manifest})`);
+			consoleObservableLogger.debug(`<<< Exiting getExtensionUntrustedWorkspaceSupportType(manifest=${manifest})`);
 			return true;
 		}
 
 		// Get extension workspace trust requirements from settings.json
 		const configuredWorkspaceTrustRequest = this.getConfiguredExtensionWorkspaceTrustRequest(manifest);
+		consoleObservableLogger.debug(`getExtensionUntrustedWorkspaceSupportType(manifest=${manifest}): configuredWorkspaceTrustRequest → ${configuredWorkspaceTrustRequest}`);
 
 		// Get extension workspace trust requirements from product.json
 		const productWorkspaceTrustRequest = this.getProductExtensionWorkspaceTrustRequest(manifest);
+		consoleObservableLogger.debug(`getExtensionUntrustedWorkspaceSupportType(manifest=${manifest}): productWorkspaceTrustRequest → ${productWorkspaceTrustRequest}`);
 
 		// Use settings.json override value if it exists
 		if (configuredWorkspaceTrustRequest !== undefined) {
@@ -221,11 +259,15 @@ export class ExtensionManifestPropertiesService extends Disposable implements IE
 	getExtensionVirtualWorkspaceSupportType(manifest: IExtensionManifest): ExtensionVirtualWorkspaceSupportType {
 		// check user configured
 		const userConfiguredVirtualWorkspaceSupport = this.getConfiguredVirtualWorkspaceSupport(manifest);
+		consoleObservableLogger.debug(`getExtensionVirtualWorkspaceSupportType(manifest=${manifest}): userConfiguredVirtualWorkspaceSupport → ${userConfiguredVirtualWorkspaceSupport}`);
 		if (userConfiguredVirtualWorkspaceSupport !== undefined) {
+			consoleObservableLogger.debug(`>>> Entering getExtensionVirtualWorkspaceSupportType(manifest=${manifest})`);
+			consoleObservableLogger.debug(`<<< Exiting getExtensionVirtualWorkspaceSupportType(manifest=${manifest})`);
 			return userConfiguredVirtualWorkspaceSupport;
 		}
 
 		const productConfiguredWorkspaceSchemes = this.getProductVirtualWorkspaceSupport(manifest);
+		consoleObservableLogger.debug(`getExtensionVirtualWorkspaceSupportType(manifest=${manifest}): productConfiguredWorkspaceSchemes → ${productConfiguredWorkspaceSchemes}`);
 
 		// check override from product
 		if (productConfiguredWorkspaceSchemes?.override !== undefined) {
@@ -255,9 +297,11 @@ export class ExtensionManifestPropertiesService extends Disposable implements IE
 	private deduceExtensionKind(manifest: IExtensionManifest): ExtensionKind[] {
 		// Not an UI extension if it has main
 		if (manifest.main) {
+			consoleObservableLogger.debug(`>>> Entering deduceExtensionKind(manifest=${manifest})`);
 			if (manifest.browser) {
 				return isWeb ? ['workspace', 'web'] : ['workspace'];
 			}
+			consoleObservableLogger.debug(`<<< Exiting deduceExtensionKind(manifest=${manifest})`);
 			return ['workspace'];
 		}
 
@@ -266,6 +310,7 @@ export class ExtensionManifestPropertiesService extends Disposable implements IE
 		}
 
 		let result = [...ALL_EXTENSION_KINDS];
+		consoleObservableLogger.debug(`deduceExtensionKind(manifest=${manifest}): result → ${result}`);
 
 		if (isNonEmptyArray(manifest.extensionPack) || isNonEmptyArray(manifest.extensionDependencies)) {
 			// Extension pack defaults to [workspace, web] in web and only [workspace] in desktop
@@ -275,6 +320,7 @@ export class ExtensionManifestPropertiesService extends Disposable implements IE
 		if (manifest.contributes) {
 			for (const contribution of Object.keys(manifest.contributes)) {
 				const supportedExtensionKinds = this.getSupportedExtensionKindsForExtensionPoint(contribution);
+				consoleObservableLogger.debug(`deduceExtensionKind(manifest=${manifest}): supportedExtensionKinds → ${supportedExtensionKinds}`);
 				if (supportedExtensionKinds.length) {
 					result = result.filter(extensionKind => supportedExtensionKinds.includes(extensionKind));
 				}
@@ -290,12 +336,17 @@ export class ExtensionManifestPropertiesService extends Disposable implements IE
 
 	private getSupportedExtensionKindsForExtensionPoint(extensionPoint: string): ExtensionKind[] {
 		if (this._extensionPointExtensionKindsMap === null) {
+			consoleObservableLogger.debug(`>>> Entering getSupportedExtensionKindsForExtensionPoint(extensionPoint=${extensionPoint})`);
 			const extensionPointExtensionKindsMap = new Map<string, ExtensionKind[]>();
 			ExtensionsRegistry.getExtensionPoints().forEach(e => extensionPointExtensionKindsMap.set(e.name, e.defaultExtensionKind || [] /* supports all */));
+			consoleObservableLogger.debug(`getSupportedExtensionKindsForExtensionPoint(extensionPoint=${extensionPoint}): extensionPointExtensionKindsMap → ${extensionPointExtensionKindsMap}`);
+			consoleObservableLogger.debug(`<<< Exiting getSupportedExtensionKindsForExtensionPoint(extensionPoint=${extensionPoint})`);
 			this._extensionPointExtensionKindsMap = extensionPointExtensionKindsMap;
 		}
 
+		consoleObservableLogger.debug(`getSupportedExtensionKindsForExtensionPoint(extensionPoint=${extensionPoint}): this._extensionPointExtensionKindsMap → ${this._extensionPointExtensionKindsMap}`);
 		let extensionPointExtensionKind = this._extensionPointExtensionKindsMap.get(extensionPoint);
+		consoleObservableLogger.debug(`getSupportedExtensionKindsForExtensionPoint(extensionPoint=${extensionPoint}): extensionPointExtensionKind → ${extensionPointExtensionKind}`);
 		if (extensionPointExtensionKind) {
 			return extensionPointExtensionKind;
 		}
@@ -311,10 +362,13 @@ export class ExtensionManifestPropertiesService extends Disposable implements IE
 
 	private getConfiguredExtensionKind(manifest: IExtensionManifest): (ExtensionKind | '-web')[] | null {
 		const extensionIdentifier = { id: getGalleryExtensionId(manifest.publisher, manifest.name) };
+		consoleObservableLogger.debug(`getConfiguredExtensionKind(manifest=${manifest}): extensionIdentifier → ${extensionIdentifier}`);
 
 		// check in config
 		let result: ExtensionKind | ExtensionKind[] | undefined = this.getUserConfiguredExtensionKind(extensionIdentifier);
 		if (typeof result !== 'undefined') {
+			consoleObservableLogger.debug(`>>> Entering getConfiguredExtensionKind(manifest=${manifest})`);
+			consoleObservableLogger.debug(`<<< Exiting getConfiguredExtensionKind(manifest=${manifest})`);
 			return this.toArray(result);
 		}
 
@@ -336,71 +390,97 @@ export class ExtensionManifestPropertiesService extends Disposable implements IE
 
 	private getProductExtensionKind(manifest: IExtensionManifest): ExtensionKind[] | undefined {
 		if (this._productExtensionKindsMap === null) {
+			consoleObservableLogger.debug(`>>> Entering getProductExtensionKind(manifest=${manifest})`);
 			const productExtensionKindsMap = new ExtensionIdentifierMap<ExtensionKind[]>();
 			if (this.productService.extensionKind) {
+				consoleObservableLogger.debug(`getProductExtensionKind(manifest=${manifest}): productExtensionKindsMap → ${productExtensionKindsMap}`);
 				for (const id of Object.keys(this.productService.extensionKind)) {
 					productExtensionKindsMap.set(id, this.productService.extensionKind[id]);
 				}
 			}
+			consoleObservableLogger.debug(`<<< Exiting getProductExtensionKind(manifest=${manifest})`);
 			this._productExtensionKindsMap = productExtensionKindsMap;
 		}
 
+		consoleObservableLogger.debug(`getProductExtensionKind(manifest=${manifest}): this._productExtensionKindsMap → ${this._productExtensionKindsMap}`);
 		const extensionId = getGalleryExtensionId(manifest.publisher, manifest.name);
+		consoleObservableLogger.debug(`getProductExtensionKind(manifest=${manifest}): extensionId → ${extensionId}`);
 		return this._productExtensionKindsMap.get(extensionId);
 	}
 
 	private getProductVirtualWorkspaceSupport(manifest: IExtensionManifest): { default?: boolean; override?: boolean } | undefined {
 		if (this._productVirtualWorkspaceSupportMap === null) {
+			consoleObservableLogger.debug(`>>> Entering getProductVirtualWorkspaceSupport(manifest=${manifest})`);
 			const productWorkspaceSchemesMap = new ExtensionIdentifierMap<{ default?: boolean; override?: boolean }>();
 			if (this.productService.extensionVirtualWorkspacesSupport) {
+				consoleObservableLogger.debug(`getProductVirtualWorkspaceSupport(manifest=${manifest}): productWorkspaceSchemesMap → ${productWorkspaceSchemesMap}`);
 				for (const id of Object.keys(this.productService.extensionVirtualWorkspacesSupport)) {
 					productWorkspaceSchemesMap.set(id, this.productService.extensionVirtualWorkspacesSupport[id]);
 				}
 			}
+			consoleObservableLogger.debug(`<<< Exiting getProductVirtualWorkspaceSupport(manifest=${manifest})`);
 			this._productVirtualWorkspaceSupportMap = productWorkspaceSchemesMap;
 		}
 
+		consoleObservableLogger.debug(`getProductVirtualWorkspaceSupport(manifest=${manifest}): this._productVirtualWorkspaceSupportMap → ${this._productVirtualWorkspaceSupportMap}`);
 		const extensionId = getGalleryExtensionId(manifest.publisher, manifest.name);
+		consoleObservableLogger.debug(`getProductVirtualWorkspaceSupport(manifest=${manifest}): extensionId → ${extensionId}`);
 		return this._productVirtualWorkspaceSupportMap.get(extensionId);
 	}
 
 	private getConfiguredVirtualWorkspaceSupport(manifest: IExtensionManifest): boolean | undefined {
 		if (this._configuredVirtualWorkspaceSupportMap === null) {
+			consoleObservableLogger.debug(`>>> Entering getConfiguredVirtualWorkspaceSupport(manifest=${manifest})`);
 			const configuredWorkspaceSchemesMap = new ExtensionIdentifierMap<boolean>();
 			const configuredWorkspaceSchemes = this.configurationService.getValue<{ [key: string]: boolean }>('extensions.supportVirtualWorkspaces') || {};
+			consoleObservableLogger.debug(`getConfiguredVirtualWorkspaceSupport(manifest=${manifest}): configuredWorkspaceSchemesMap → ${configuredWorkspaceSchemesMap}`);
+			consoleObservableLogger.debug(`getConfiguredVirtualWorkspaceSupport(manifest=${manifest}): configuredWorkspaceSchemes → ${configuredWorkspaceSchemes}`);
 			for (const id of Object.keys(configuredWorkspaceSchemes)) {
 				if (configuredWorkspaceSchemes[id] !== undefined) {
 					configuredWorkspaceSchemesMap.set(id, configuredWorkspaceSchemes[id]);
 				}
 			}
+			consoleObservableLogger.debug(`<<< Exiting getConfiguredVirtualWorkspaceSupport(manifest=${manifest})`);
 			this._configuredVirtualWorkspaceSupportMap = configuredWorkspaceSchemesMap;
 		}
 
+		consoleObservableLogger.debug(`getConfiguredVirtualWorkspaceSupport(manifest=${manifest}): this._configuredVirtualWorkspaceSupportMap → ${this._configuredVirtualWorkspaceSupportMap}`);
 		const extensionId = getGalleryExtensionId(manifest.publisher, manifest.name);
+		consoleObservableLogger.debug(`getConfiguredVirtualWorkspaceSupport(manifest=${manifest}): extensionId → ${extensionId}`);
 		return this._configuredVirtualWorkspaceSupportMap.get(extensionId);
 	}
 
 	private getConfiguredSessionsWindowSupport(manifest: IExtensionManifest): boolean | undefined {
 		if (this._configuredSessionsWindowSupportMap === null) {
+			consoleObservableLogger.debug(`>>> Entering getConfiguredSessionsWindowSupport(manifest=${manifest})`);
 			const configuredSessionsWindowSupportMap = new ExtensionIdentifierMap<boolean>();
 			const configuredSessionsWindowSupport = this.configurationService.getValue<{ [key: string]: boolean }>(EXTENSIONS_SUPPORT_AGENTS_WINDOW) || {};
+			consoleObservableLogger.debug(`getConfiguredSessionsWindowSupport(manifest=${manifest}): configuredSessionsWindowSupportMap → ${configuredSessionsWindowSupportMap}`);
+			consoleObservableLogger.debug(`getConfiguredSessionsWindowSupport(manifest=${manifest}): configuredSessionsWindowSupport → ${configuredSessionsWindowSupport}`);
 			for (const id of Object.keys(configuredSessionsWindowSupport)) {
 				if (configuredSessionsWindowSupport[id] !== undefined) {
 					configuredSessionsWindowSupportMap.set(id, configuredSessionsWindowSupport[id]);
 				}
 			}
+			consoleObservableLogger.debug(`<<< Exiting getConfiguredSessionsWindowSupport(manifest=${manifest})`);
 			this._configuredSessionsWindowSupportMap = configuredSessionsWindowSupportMap;
 		}
 
+		consoleObservableLogger.debug(`getConfiguredSessionsWindowSupport(manifest=${manifest}): this._configuredSessionsWindowSupportMap → ${this._configuredSessionsWindowSupportMap}`);
 		const extensionId = getGalleryExtensionId(manifest.publisher, manifest.name);
+		consoleObservableLogger.debug(`getConfiguredSessionsWindowSupport(manifest=${manifest}): extensionId → ${extensionId}`);
 		return this._configuredSessionsWindowSupportMap.get(extensionId);
 	}
 
 	private getConfiguredExtensionWorkspaceTrustRequest(manifest: IExtensionManifest): ExtensionUntrustedWorkspaceSupportType | undefined {
 		const extensionId = getGalleryExtensionId(manifest.publisher, manifest.name);
+		consoleObservableLogger.debug(`getConfiguredExtensionWorkspaceTrustRequest(manifest=${manifest}): extensionId → ${extensionId}`);
 		const extensionWorkspaceTrustRequest = this._configuredExtensionWorkspaceTrustRequestMap.get(extensionId);
+		consoleObservableLogger.debug(`getConfiguredExtensionWorkspaceTrustRequest(manifest=${manifest}): extensionWorkspaceTrustRequest → ${extensionWorkspaceTrustRequest}`);
 
 		if (extensionWorkspaceTrustRequest && (extensionWorkspaceTrustRequest.version === undefined || extensionWorkspaceTrustRequest.version === manifest.version)) {
+			consoleObservableLogger.debug(`>>> Entering getConfiguredExtensionWorkspaceTrustRequest(manifest=${manifest})`);
+		consoleObservableLogger.debug(`<<< Exiting getConfiguredExtensionWorkspaceTrustRequest(manifest=${manifest})`);
 			return extensionWorkspaceTrustRequest.supported;
 		}
 
@@ -408,12 +488,17 @@ export class ExtensionManifestPropertiesService extends Disposable implements IE
 	}
 
 	private getProductExtensionWorkspaceTrustRequest(manifest: IExtensionManifest): ExtensionUntrustedWorkspaceSupport | undefined {
+		consoleObservableLogger.debug(`>>> Entering getProductExtensionWorkspaceTrustRequest(manifest=${manifest})`);
 		const extensionId = getGalleryExtensionId(manifest.publisher, manifest.name);
+		consoleObservableLogger.debug(`getProductExtensionWorkspaceTrustRequest(manifest=${manifest}): extensionId → ${extensionId}`);
+		consoleObservableLogger.debug(`<<< Exiting getProductExtensionWorkspaceTrustRequest(manifest=${manifest})`);
 		return this._productExtensionWorkspaceTrustRequestMap.get(extensionId);
 	}
 
 	private toArray(extensionKind: ExtensionKind | ExtensionKind[]): ExtensionKind[] {
 		if (Array.isArray(extensionKind)) {
+			consoleObservableLogger.debug(`>>> Entering toArray(extensionKind=${extensionKind})`);
+		consoleObservableLogger.debug(`<<< Exiting toArray(extensionKind=${extensionKind})`);
 			return extensionKind;
 		}
 		return extensionKind === 'ui' ? ['ui', 'workspace'] : [extensionKind];

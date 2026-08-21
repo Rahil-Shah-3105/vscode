@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -33,10 +34,13 @@ export class ResultCodeEditorView extends CodeEditorView {
 		@IConfigurationService configurationService: IConfigurationService,
 	) {
 		super(instantiationService, viewModel, configurationService);
+		consoleObservableLogger.debug(`>>> Entering constructor(viewModel=${viewModel},instantiationService=${instantiationService},_labelService=${_labelService},configurationService=${configurationService})`);
 
 		this.editor.invokeWithinContext(accessor => {
 			const contextKeyService = accessor.get(IContextKeyService);
+			consoleObservableLogger.debug(`constructor(viewModel=${viewModel},instantiationService=${instantiationService},_labelService=${_labelService},configurationService=${configurationService}): contextKeyService → ${contextKeyService}`);
 			const isMergeResultEditor = ctxIsMergeResultEditor.bindTo(contextKeyService);
+			consoleObservableLogger.debug(`constructor(viewModel=${viewModel},instantiationService=${instantiationService},_labelService=${_labelService},configurationService=${configurationService}): isMergeResultEditor → ${isMergeResultEditor}`);
 			isMergeResultEditor.set(true);
 			this._register(toDisposable(() => isMergeResultEditor.reset()));
 		});
@@ -69,10 +73,12 @@ export class ResultCodeEditorView extends CodeEditorView {
 
 
 		const remainingConflictsActionBar = this._register(new ActionBar(this.htmlElements.detail));
+		consoleObservableLogger.debug(`constructor(viewModel=${viewModel},instantiationService=${instantiationService},_labelService=${_labelService},configurationService=${configurationService}): remainingConflictsActionBar → ${remainingConflictsActionBar}`);
 
 		this._register(autorun(reader => {
 			/** @description update remainingConflicts label */
 			const vm = this.viewModel.read(reader);
+			consoleObservableLogger.debug(`constructor(viewModel=${viewModel},instantiationService=${instantiationService},_labelService=${_labelService},configurationService=${configurationService}): vm → ${vm}`);
 			if (!vm) {
 				return;
 			}
@@ -82,6 +88,7 @@ export class ResultCodeEditorView extends CodeEditorView {
 				return;
 			}
 			const count = model.unhandledConflictsCount.read(reader);
+			consoleObservableLogger.debug(`constructor(viewModel=${viewModel},instantiationService=${instantiationService},_labelService=${_labelService},configurationService=${configurationService}): count → ${count}`);
 
 			const text = count === 1
 				? localize(
@@ -102,8 +109,10 @@ export class ResultCodeEditorView extends CodeEditorView {
 				id: 'nextConflict',
 				label: text,
 				run() {
+					consoleObservableLogger.debug('>>> Entering run()');
 					vm.model.telemetry.reportConflictCounterClicked();
 					vm.goToNextModifiedBaseRange(m => !model.isHandled(m).read(undefined));
+					consoleObservableLogger.debug('<<< Exiting run()');
 				},
 				tooltip: count > 0
 					? localize('goToNextConflict', 'Go to next conflict')

@@ -11,6 +11,7 @@ export { rootReducer, sessionReducer, chatReducer, changesetReducer, annotations
 
 import { readToolCallMeta, type ToolKind } from '../meta/agentToolCallMeta.js';
 import type { ICompletedToolCall, ToolCallState } from './sessionState.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 
 /**
  * Extracts the VS Code-specific `toolKind` hint from a tool call's `_meta`
@@ -18,5 +19,7 @@ import type { ICompletedToolCall, ToolCallState } from './sessionState.js';
  * (e.g. `copilotEventMapper`).
  */
 export function getToolKind(tc: ToolCallState | ICompletedToolCall): ToolKind | undefined {
+	consoleObservableLogger.debug(`>>> Entering getToolKind(tc=${tc})`);
+	consoleObservableLogger.debug(`<<< Exiting getToolKind(tc=${tc})`);
 	return readToolCallMeta(tc).toolKind;
 }

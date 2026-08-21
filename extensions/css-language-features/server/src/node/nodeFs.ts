@@ -7,19 +7,24 @@ import { RequestService } from '../requests.js';
 import { URI as Uri } from 'vscode-uri';
 
 import * as fs from 'fs';
+import logger from "../utils/logger.js";
 import { FileType } from 'vscode-css-languageservice';
 
 export function getNodeFSRequestService(): RequestService {
 	function ensureFileUri(location: string) {
+		logger.debug(`>>> Entering ensureFileUri(location=${location})`);
 		if (!location.startsWith('file://')) {
+			logger.debug(`<<< Exiting ensureFileUri(location=${location})`);
 			throw new Error('fileRequestService can only handle file URLs');
 		}
 	}
 	return {
 		getContent(location: string, encoding?: BufferEncoding) {
+			logger.debug(`>>> Entering getContent(location=${location},encoding=${encoding})`);
 			ensureFileUri(location);
 			return new Promise((c, e) => {
 				const uri = Uri.parse(location);
+				logger.debug(`getContent(location=${location},encoding=${encoding}): uri → ${uri}`);
 				fs.readFile(uri.fsPath, encoding, (err, buf) => {
 					if (err) {
 						return e(err);
@@ -30,9 +35,12 @@ export function getNodeFSRequestService(): RequestService {
 			});
 		},
 		stat(location: string) {
+			logger.debug(`>>> Entering stat(location=${location})`);
 			ensureFileUri(location);
+			logger.debug(`<<< Exiting stat(location=${location})`);
 			return new Promise((c, e) => {
 				const uri = Uri.parse(location);
+				logger.debug(`stat(location=${location}): uri → ${uri}`);
 				fs.stat(uri.fsPath, (err, stats) => {
 					if (err) {
 						if (err.code === 'ENOENT') {
@@ -61,9 +69,12 @@ export function getNodeFSRequestService(): RequestService {
 			});
 		},
 		readDirectory(location: string) {
+			logger.debug(`>>> Entering readDirectory(location=${location})`);
 			ensureFileUri(location);
+			logger.debug(`<<< Exiting readDirectory(location=${location})`);
 			return new Promise((c, e) => {
 				const path = Uri.parse(location).fsPath;
+				logger.debug(`readDirectory(location=${location}): path → ${path}`);
 
 				fs.readdir(path, { withFileTypes: true }, (err, children) => {
 					if (err) {

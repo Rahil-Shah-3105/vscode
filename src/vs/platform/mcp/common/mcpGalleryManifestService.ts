@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -38,6 +39,8 @@ export class McpGalleryManifestService extends Disposable implements IMcpGallery
 
 	async getMcpGalleryManifest(): Promise<IMcpGalleryManifest | null> {
 		if (!this.productService.mcpGallery) {
+			consoleObservableLogger.debug('>>> Entering getMcpGalleryManifest()');
+		consoleObservableLogger.debug('<<< Exiting getMcpGalleryManifest()');
 			return null;
 		}
 		return this.createMcpGalleryManifest(this.productService.mcpGallery.serviceUrl, SUPPORTED_VERSIONS[0]);
@@ -46,15 +49,20 @@ export class McpGalleryManifestService extends Disposable implements IMcpGallery
 	protected async createMcpGalleryManifest(url: string, version?: string): Promise<IMcpGalleryManifest> {
 		url = url.endsWith('/') ? url.slice(0, -1) : url;
 
+		consoleObservableLogger.debug(`createMcpGalleryManifest(url=${url},version=${version}): url → ${url}`);
 		if (!version) {
+			consoleObservableLogger.debug(`>>> Entering createMcpGalleryManifest(url=${url},version=${version})`);
 			let versionPromise = this.versionByUrl.get(url);
 			if (!versionPromise) {
+				consoleObservableLogger.debug(`createMcpGalleryManifest(url=${url},version=${version}): versionPromise → ${versionPromise}`);
 				this.versionByUrl.set(url, versionPromise = this.getVersion(url));
 			}
+			consoleObservableLogger.debug(`<<< Exiting createMcpGalleryManifest(url=${url},version=${version})`);
 			version = await versionPromise;
 		}
 
 		const isProductGalleryUrl = this.productService.mcpGallery?.serviceUrl === url;
+		consoleObservableLogger.debug(`createMcpGalleryManifest(url=${url},version=${version}): isProductGalleryUrl → ${isProductGalleryUrl}`);
 		const serversUrl = `${url}/${version}/servers`;
 		const resources = [
 			{
@@ -122,8 +130,10 @@ export class McpGalleryManifestService extends Disposable implements IMcpGallery
 
 	private async getVersion(url: string): Promise<string> {
 		for (const version of SUPPORTED_VERSIONS) {
+			consoleObservableLogger.debug(`>>> Entering getVersion(url=${url})`);
 			if (await this.checkVersion(url, version)) {
 				return version;
+			consoleObservableLogger.debug(`<<< Exiting getVersion(url=${url})`);
 			}
 		}
 		return SUPPORTED_VERSIONS[0];
@@ -137,12 +147,16 @@ export class McpGalleryManifestService extends Disposable implements IMcpGallery
 				callSite: 'mcpGalleryManifestService.checkVersion'
 			}, CancellationToken.None);
 			if (isSuccess(context)) {
+				consoleObservableLogger.debug(`>>> Entering checkVersion(url=${url},version=${version})`); const _start = Date.now();
+				consoleObservableLogger.error(`Exception in checkVersion(url=${url},version=${version}): ${(error as Error).message}`, error);
+				consoleObservableLogger.debug(`<<< Exiting checkVersion(url=${url},version=${version})`);
 				return true;
 			}
 			this.logService.info(`The service at ${url} does not support version ${version}. Service returned status ${context.res.statusCode}.`);
 		} catch (error) {
 			this.logService.error(error);
 		}
+		consoleObservableLogger.info(`checkVersion(url=${url}, version=${version}): API call took ${Date.now() - _start} ms`);
 		return false;
 	}
 }

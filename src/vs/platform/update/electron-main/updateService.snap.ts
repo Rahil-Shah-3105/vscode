@@ -8,6 +8,7 @@ import { realpath, watch } from 'fs';
 import { timeout } from '../../../base/common/async.js';
 import { Emitter, Event } from '../../../base/common/event.js';
 import * as path from '../../../base/common/path.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { IEnvironmentMainService } from '../../environment/electron-main/environmentMainService.js';
 import { ILifecycleMainService } from '../../lifecycle/electron-main/lifecycleMainService.js';
 import { ILogService } from '../../log/common/log.js';
@@ -32,10 +33,13 @@ abstract class AbstractUpdateService implements IUpdateService {
 		this._state = state;
 		this._onStateChange.fire(state);
 
+		consoleObservableLogger.debug(`setState(state=${state}): this._state → ${this._state}`);
 		// Clear transient one-time properties from Idle state after delivering the event.
 		// This prevents new windows from seeing stale error/notAvailable messages.
 		if (state.type === StateType.Idle && (state.error || state.notAvailable)) {
+			consoleObservableLogger.debug(`>>> Entering setState(state=${state})`);
 			this._state = State.Idle(state.updateType);
+			consoleObservableLogger.debug(`<<< Exiting setState(state=${state})`);
 		}
 	}
 
@@ -45,6 +49,7 @@ abstract class AbstractUpdateService implements IUpdateService {
 		@ILogService protected logService: ILogService,
 		@IMeteredConnectionService protected readonly meteredConnectionService: IMeteredConnectionService,
 	) {
+		consoleObservableLogger.debug(`>>> Entering constructor(lifecycleMainService=${lifecycleMainService},environmentMainService=${environmentMainService},logService=${logService},meteredConnectionService=${meteredConnectionService})`);
 		if (environmentMainService.disableUpdates) {
 			this.logService.info('update#ctor - updates are disabled');
 			return;
@@ -57,6 +62,8 @@ abstract class AbstractUpdateService implements IUpdateService {
 	}
 
 	private scheduleCheckForUpdates(delay = 60 * 60 * 1000): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering scheduleCheckForUpdates(delay=${delay})`);
+		consoleObservableLogger.debug(`<<< Exiting scheduleCheckForUpdates(delay=${delay})`);
 		return timeout(delay)
 			.then(() => this.checkForUpdates(false))
 			.then(() => {
@@ -69,6 +76,8 @@ abstract class AbstractUpdateService implements IUpdateService {
 		this.logService.trace('update#checkForUpdates, state = ', this.state.type);
 
 		if (this.state.type !== StateType.Idle) {
+			consoleObservableLogger.debug(`>>> Entering checkForUpdates(explicit=${explicit})`);
+			consoleObservableLogger.debug(`<<< Exiting checkForUpdates(explicit=${explicit})`);
 			return;
 		}
 
@@ -79,6 +88,8 @@ abstract class AbstractUpdateService implements IUpdateService {
 		this.logService.trace('update#downloadUpdate, state = ', this.state.type);
 
 		if (this.state.type !== StateType.AvailableForDownload) {
+			consoleObservableLogger.debug(`>>> Entering downloadUpdate(explicit=${explicit})`);
+			consoleObservableLogger.debug(`<<< Exiting downloadUpdate(explicit=${explicit})`);
 			return;
 		}
 
@@ -91,6 +102,8 @@ abstract class AbstractUpdateService implements IUpdateService {
 	}
 
 	protected doDownloadUpdate(state: AvailableForDownload): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering doDownloadUpdate(state=${state})`);
+		consoleObservableLogger.debug(`<<< Exiting doDownloadUpdate(state=${state})`);
 		return Promise.resolve(undefined);
 	}
 
@@ -98,6 +111,8 @@ abstract class AbstractUpdateService implements IUpdateService {
 		this.logService.trace('update#applyUpdate, state = ', this.state.type);
 
 		if (this.state.type !== StateType.Downloaded) {
+			consoleObservableLogger.debug('>>> Entering applyUpdate()');
+			consoleObservableLogger.debug('<<< Exiting applyUpdate()');
 			return;
 		}
 
@@ -105,6 +120,8 @@ abstract class AbstractUpdateService implements IUpdateService {
 	}
 
 	protected doApplyUpdate(): Promise<void> {
+		consoleObservableLogger.debug('>>> Entering doApplyUpdate()');
+		consoleObservableLogger.debug('<<< Exiting doApplyUpdate()');
 		return Promise.resolve(undefined);
 	}
 
@@ -112,6 +129,8 @@ abstract class AbstractUpdateService implements IUpdateService {
 		this.logService.trace('update#quitAndInstall, state = ', this.state.type);
 
 		if (this.state.type !== StateType.Ready) {
+			consoleObservableLogger.debug('>>> Entering quitAndInstall()');
+			consoleObservableLogger.debug('<<< Exiting quitAndInstall()');
 			return Promise.resolve(undefined);
 		}
 
@@ -138,21 +157,30 @@ abstract class AbstractUpdateService implements IUpdateService {
 
 
 	protected getUpdateType(): UpdateType {
+		consoleObservableLogger.debug('>>> Entering getUpdateType()');
+		consoleObservableLogger.debug('<<< Exiting getUpdateType()');
 		return UpdateType.Snap;
 	}
 
 	protected doQuitAndInstall(): void {
+		consoleObservableLogger.debug('>>> Entering doQuitAndInstall()');
 		// noop
+		consoleObservableLogger.debug('<<< Exiting doQuitAndInstall()');
 	}
 
 	async setInternalOrg(_internalOrg: string | undefined): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering setInternalOrg(_internalOrg=${_internalOrg})`);
 		// noop - not applicable for snap
+		consoleObservableLogger.debug(`<<< Exiting setInternalOrg(_internalOrg=${_internalOrg})`);
 	}
 
 	abstract isLatestVersion(): Promise<boolean | undefined>;
 
 	async _applySpecificUpdate(packagePath: string): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering _applySpecificUpdate(packagePath=${packagePath})`);
 		// noop
+		consoleObservableLogger.debug(`<<< Exiting _applySpecificUpdate(packagePath=${packagePath})`);
+		consoleObservableLogger.debug('>>> Entering isLatestVersion()');
 	}
 
 	protected abstract doCheckForUpdates(context: any): void;
@@ -169,26 +197,35 @@ export class SnapUpdateService extends AbstractUpdateService {
 		@IMeteredConnectionService meteredConnectionService: IMeteredConnectionService,
 	) {
 		super(lifecycleMainService, environmentMainService, logService, meteredConnectionService);
+		consoleObservableLogger.debug(`>>> Entering constructor(snap=${snap},snapRevision=${snapRevision},lifecycleMainService=${lifecycleMainService},environmentMainService=${environmentMainService},logService=${logService},meteredConnectionService=${meteredConnectionService})`);
 
 		const watcher = watch(path.dirname(this.snap));
+		consoleObservableLogger.debug(`constructor(snap=${snap},snapRevision=${snapRevision},lifecycleMainService=${lifecycleMainService},environmentMainService=${environmentMainService},logService=${logService},meteredConnectionService=${meteredConnectionService}): watcher → ${watcher}`);
 		const onChange = Event.fromNodeEventEmitter(watcher, 'change', (_, fileName: string) => fileName);
+		consoleObservableLogger.debug(`constructor(snap=${snap},snapRevision=${snapRevision},lifecycleMainService=${lifecycleMainService},environmentMainService=${environmentMainService},logService=${logService},meteredConnectionService=${meteredConnectionService}): onChange → ${onChange}`);
 		const onCurrentChange = Event.filter(onChange, n => n === 'current');
+		consoleObservableLogger.debug(`constructor(snap=${snap},snapRevision=${snapRevision},lifecycleMainService=${lifecycleMainService},environmentMainService=${environmentMainService},logService=${logService},meteredConnectionService=${meteredConnectionService}): onCurrentChange → ${onCurrentChange}`);
 		const onDebouncedCurrentChange = Event.debounce(onCurrentChange, (_, e) => e, 2000);
+		consoleObservableLogger.debug(`constructor(snap=${snap},snapRevision=${snapRevision},lifecycleMainService=${lifecycleMainService},environmentMainService=${environmentMainService},logService=${logService},meteredConnectionService=${meteredConnectionService}): onDebouncedCurrentChange → ${onDebouncedCurrentChange}`);
 		const listener = onDebouncedCurrentChange(() => this.checkForUpdates(false));
+		consoleObservableLogger.debug(`constructor(snap=${snap},snapRevision=${snapRevision},lifecycleMainService=${lifecycleMainService},environmentMainService=${environmentMainService},logService=${logService},meteredConnectionService=${meteredConnectionService}): listener → ${listener}`);
 
 		Event.once(lifecycleMainService.onWillShutdown)(() => {
 			listener.dispose();
 			watcher.close();
 		});
+		consoleObservableLogger.debug(`<<< Exiting constructor(snap=${snap},snapRevision=${snapRevision},lifecycleMainService=${lifecycleMainService},environmentMainService=${environmentMainService},logService=${logService},meteredConnectionService=${meteredConnectionService})`);
 	}
 
 	protected doCheckForUpdates(): void {
 		this.setState(State.CheckingForUpdates(false));
 		this.isUpdateAvailable().then(result => {
+			consoleObservableLogger.debug('>>> Entering doCheckForUpdates()');
 			if (result) {
 				this.setState(State.Ready({ version: 'something' }, false, false));
 			} else {
 				this.setState(State.Idle(UpdateType.Snap, undefined, undefined));
+			consoleObservableLogger.debug('<<< Exiting doCheckForUpdates()');
 			}
 		}, err => {
 			this.logService.error(err);
@@ -208,8 +245,11 @@ export class SnapUpdateService extends AbstractUpdateService {
 	}
 
 	private async isUpdateAvailable(): Promise<boolean> {
+		consoleObservableLogger.debug('>>> Entering isUpdateAvailable()');
 		const resolvedCurrentSnapPath = await new Promise<string>((c, e) => realpath(`${path.dirname(this.snap)}/current`, (err, r) => err ? e(err) : c(r)));
+		consoleObservableLogger.debug(`isUpdateAvailable(): resolvedCurrentSnapPath → ${resolvedCurrentSnapPath}`);
 		const currentRevision = path.basename(resolvedCurrentSnapPath);
+		consoleObservableLogger.debug(`isUpdateAvailable(): currentRevision → ${currentRevision}`);
 		return this.snapRevision !== currentRevision;
 	}
 

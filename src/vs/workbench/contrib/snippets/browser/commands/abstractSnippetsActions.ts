@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -15,6 +16,8 @@ export abstract class SnippetsAction extends Action2 {
 
 	constructor(desc: Readonly<IAction2Options>) {
 		super({ ...defaultOptions, ...desc });
+		consoleObservableLogger.debug(`>>> Entering constructor(desc=${desc})`);
+		consoleObservableLogger.debug(`<<< Exiting constructor(desc=${desc})`);
 	}
 }
 

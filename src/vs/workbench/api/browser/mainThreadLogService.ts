@@ -21,19 +21,25 @@ export class MainThreadLoggerService implements MainThreadLoggerShape {
 		extHostContext: IExtHostContext,
 		@ILoggerService private readonly loggerService: ILoggerService,
 	) {
+		logger.debug(`>>> Entering constructor(extHostContext=${extHostContext},loggerService=${loggerService})`);
 		const proxy = extHostContext.getProxy(ExtHostContext.ExtHostLogLevelServiceShape);
 		this.disposables.add(loggerService.onDidChangeLogLevel(arg => {
+			logger.debug(`constructor(extHostContext=${extHostContext},loggerService=${loggerService}): proxy → ${proxy}`);
 			if (isLogLevel(arg)) {
 				proxy.$setLogLevel(arg);
 			} else {
 				proxy.$setLogLevel(arg[1], arg[0]);
 			}
+		logger.debug(`<<< Exiting constructor(extHostContext=${extHostContext},loggerService=${loggerService})`);
 		}));
 	}
 
 	$log(file: UriComponents, messages: [LogLevel, string][]): void {
 		const logger = this.loggerService.getLogger(URI.revive(file));
+		logger.debug(`$log(file=${file},messages=${messages}): logger → ${logger}`);
 		if (!logger) {
+			logger.debug(`>>> Entering $log(file=${file},messages=${messages})`);
+			logger.debug(`<<< Exiting $log(file=${file},messages=${messages})`);
 			throw new Error('Create the logger before logging');
 		}
 		for (const [level, message] of messages) {
@@ -42,34 +48,45 @@ export class MainThreadLoggerService implements MainThreadLoggerShape {
 	}
 
 	async $createLogger(file: UriComponents, options?: ILoggerOptions): Promise<void> {
+		logger.debug(`>>> Entering $createLogger(file=${file},options=${options})`);
 		this.loggerService.createLogger(URI.revive(file), options);
+		logger.debug(`<<< Exiting $createLogger(file=${file},options=${options})`);
 	}
 
 	async $registerLogger(logResource: UriDto<ILoggerResource>): Promise<void> {
+		logger.debug(`>>> Entering $registerLogger(logResource=${logResource})`);
 		this.loggerService.registerLogger({
 			...logResource,
 			resource: URI.revive(logResource.resource)
 		});
+		logger.debug(`<<< Exiting $registerLogger(logResource=${logResource})`);
 	}
 
 	async $deregisterLogger(resource: UriComponents): Promise<void> {
+		logger.debug(`>>> Entering $deregisterLogger(resource=${resource})`);
 		this.loggerService.deregisterLogger(URI.revive(resource));
+		logger.debug(`<<< Exiting $deregisterLogger(resource=${resource})`);
 	}
 
 	async $setVisibility(resource: UriComponents, visible: boolean): Promise<void> {
+		logger.debug(`>>> Entering $setVisibility(resource=${resource},visible=${visible})`);
 		this.loggerService.setVisibility(URI.revive(resource), visible);
+		logger.debug(`<<< Exiting $setVisibility(resource=${resource},visible=${visible})`);
 	}
 
 	$flush(file: UriComponents): void {
 		const logger = this.loggerService.getLogger(URI.revive(file));
 		if (!logger) {
+			logger.debug(`>>> Entering $flush(file=${file})`);
 			throw new Error('Create the logger before flushing');
 		}
 		logger.flush();
 	}
 
 	dispose(): void {
+		logger.debug('>>> Entering dispose()');
 		this.disposables.dispose();
+		logger.debug('<<< Exiting dispose()');
 	}
 }
 
@@ -79,16 +96,21 @@ CommandsRegistry.registerCommand('_extensionTests.setLogLevel', function (access
 	const loggerService = accessor.get(ILoggerService);
 	const environmentService = accessor.get(IEnvironmentService);
 
+	logger.debug(`registerCommand(loggerService=${loggerService}): loggerService → ${loggerService}`);
+	logger.debug(`registerCommand(loggerService=${loggerService}): environmentService → ${environmentService}`);
 	if (environmentService.isExtensionDevelopment && !!environmentService.extensionTestsLocationURI) {
 		const logLevel = parseLogLevel(level);
+		logger.debug(`registerCommand(loggerService=${loggerService}): logLevel → ${logLevel}`);
 		if (logLevel !== undefined) {
 			loggerService.setLogLevel(logLevel);
+			logger.debug(`<<< Exiting registerCommand(loggerService=${loggerService})`);
 		}
 	}
 });
 
 CommandsRegistry.registerCommand('_extensionTests.getLogLevel', function (accessor: ServicesAccessor) {
 	const logService = accessor.get(ILogService);
+	logger.debug(`registerCommand(logService=${logService}): logService → ${logService}`);
 
 	return LogLevelToString(logService.getLevel());
 });

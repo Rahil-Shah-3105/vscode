@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -52,15 +53,19 @@ export class BlockedSessionsCIFixModel extends Disposable implements ISessionCIF
 	getCIFix(session: ISession): IObservable<ISessionCIFixState | undefined> {
 		let obs = this._states.get(session);
 		if (!obs) {
+			consoleObservableLogger.debug(`>>> Entering getCIFix(session=${session})`);
 			obs = derived(this, reader => {
 				const gitHubInfo = session.workspace.read(reader)?.folders[0]?.gitRepository?.gitHubInfo.read(reader);
 				if (!gitHubInfo?.pullRequest) {
+					consoleObservableLogger.debug(`getCIFix(session=${session}): gitHubInfo → ${gitHubInfo}`);
 					return undefined;
 				}
 
 				const prRef = reader.store.add(this._gitHubService.createPullRequestModelReference(gitHubInfo.owner, gitHubInfo.repo, gitHubInfo.pullRequest.number));
 				const livePR = prRef.object.pullRequest.read(reader);
 				if (!livePR) {
+					consoleObservableLogger.debug(`getCIFix(session=${session}): prRef → ${prRef}`);
+					consoleObservableLogger.debug(`getCIFix(session=${session}): livePR → ${livePR}`);
 					return undefined;
 				}
 
@@ -70,12 +75,15 @@ export class BlockedSessionsCIFixModel extends Disposable implements ISessionCIF
 				// Once a fix has been requested for the current head commit, hide the
 				// row until a new commit lands (mirrors the chat input CI banner).
 				if (ciModel.fixRequested.read(reader)) {
+					consoleObservableLogger.debug(`getCIFix(session=${session}): ciRef → ${ciRef}`);
 					return undefined;
 				}
 
 				const checks = ciModel.checks.read(reader);
 				const failed = getFailedChecks(checks).length;
 				if (failed === 0) {
+					consoleObservableLogger.debug(`getCIFix(session=${session}): checks → ${checks}`);
+					consoleObservableLogger.debug(`getCIFix(session=${session}): failed → ${failed}`);
 					return undefined;
 				}
 				const completed = checks.filter(check => check.status === GitHubCheckStatus.Completed).length;
@@ -89,6 +97,9 @@ export class BlockedSessionsCIFixModel extends Disposable implements ISessionCIF
 
 	fixCI(session: ISession): void {
 		if (this._hiddenSessions.get().has(session.sessionId)) {
+			consoleObservableLogger.debug(`>>> Entering fixCI(session=${session})`);
+			consoleObservableLogger.error(`Exception in fixCI(session=${session}): (no error binding)`);
+			consoleObservableLogger.debug(`<<< Exiting fixCI(session=${session})`);
 			return;
 		}
 		this._setHidden(session.sessionId, true);
@@ -106,13 +117,18 @@ export class BlockedSessionsCIFixModel extends Disposable implements ISessionCIF
 		// reference, so we must keep the model alive to build the prompt and mark
 		// the fix requested.
 		const store = new DisposableStore();
+		consoleObservableLogger.debug(`_fixCI(session=${session}): store → ${store}`);
 		try {
 			const ciModel = this._acquireCIModel(session, store);
+			consoleObservableLogger.debug(`_fixCI(session=${session}): ciModel → ${ciModel}`);
 			if (!ciModel) {
+				consoleObservableLogger.debug(`>>> Entering _fixCI(session=${session})`);
+				consoleObservableLogger.debug(`<<< Exiting _fixCI(session=${session})`);
 				return;
 			}
 
 			const prompt = await buildFixCIPrompt(ciModel);
+			consoleObservableLogger.debug(`_fixCI(session=${session}): prompt → ${prompt}`);
 			if (!prompt) {
 				return;
 			}
@@ -128,6 +144,7 @@ export class BlockedSessionsCIFixModel extends Disposable implements ISessionCIF
 			}
 			try {
 				let result = await this._chatService.sendRequest(session.resource, prompt, { agentIdSilent: session.resource.scheme });
+				consoleObservableLogger.debug(`_fixCI(session=${session}): result → ${result}`);
 				if (ChatSendResult.isQueued(result)) {
 					result = await result.deferred;
 				}
@@ -146,17 +163,23 @@ export class BlockedSessionsCIFixModel extends Disposable implements ISessionCIF
 
 	private _acquireCIModel(session: ISession, store: DisposableStore): GitHubPullRequestCIModel | undefined {
 		const gitHubInfo = session.workspace.get()?.folders[0]?.gitRepository?.gitHubInfo.get();
+		consoleObservableLogger.debug(`_acquireCIModel(session=${session},store=${store}): gitHubInfo → ${gitHubInfo}`);
 		if (!gitHubInfo?.pullRequest) {
+			consoleObservableLogger.debug(`>>> Entering _acquireCIModel(session=${session},store=${store})`);
+			consoleObservableLogger.debug(`<<< Exiting _acquireCIModel(session=${session},store=${store})`);
 			return undefined;
 		}
 
 		const prRef = store.add(this._gitHubService.createPullRequestModelReference(gitHubInfo.owner, gitHubInfo.repo, gitHubInfo.pullRequest.number));
+		consoleObservableLogger.debug(`_acquireCIModel(session=${session},store=${store}): prRef → ${prRef}`);
 		const livePR = prRef.object.pullRequest.get();
+		consoleObservableLogger.debug(`_acquireCIModel(session=${session},store=${store}): livePR → ${livePR}`);
 		if (!livePR) {
 			return undefined;
 		}
 
 		const ciRef = store.add(this._gitHubService.createPullRequestCIModelReference(gitHubInfo.owner, gitHubInfo.repo, gitHubInfo.pullRequest.number, livePR.headSha));
+		consoleObservableLogger.debug(`_acquireCIModel(session=${session},store=${store}): ciRef → ${ciRef}`);
 		return ciRef.object;
 	}
 

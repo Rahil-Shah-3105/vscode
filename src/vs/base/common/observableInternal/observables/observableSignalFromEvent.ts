@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -34,7 +35,9 @@ class FromEventObservableSignal extends BaseObservable<void> {
 	}
 
 	protected override onFirstObserverAdded(): void {
+		consoleObservableLogger.debug('>>> Entering onFirstObserverAdded()');
 		this.subscription = this.event(this.handleEvent);
+		consoleObservableLogger.debug('<<< Exiting onFirstObserverAdded()');
 	}
 
 	private readonly handleEvent = () => {
@@ -50,11 +53,15 @@ class FromEventObservableSignal extends BaseObservable<void> {
 	};
 
 	protected override onLastObserverRemoved(): void {
+		consoleObservableLogger.debug('>>> Entering onLastObserverRemoved()');
 		this.subscription!.dispose();
 		this.subscription = undefined;
+		consoleObservableLogger.debug(`onLastObserverRemoved(): this.subscription → ${this.subscription}`);
 	}
 
 	public override get(): void {
+		consoleObservableLogger.debug('>>> Entering get()');
 		// NO OP
+		consoleObservableLogger.debug('<<< Exiting get()');
 	}
 }

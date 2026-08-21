@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -31,6 +32,8 @@ export class ChatThinkingExternalResourceWidget extends Disposable {
 
 	public setToolInvocationParts(toolCallId: string, parts: IChatCollapsibleIODataPart[]): void {
 		if (parts.length === 0) {
+			consoleObservableLogger.debug(`>>> Entering setToolInvocationParts(toolCallId=${toolCallId},parts=${parts})`);
+			consoleObservableLogger.debug(`<<< Exiting setToolInvocationParts(toolCallId=${toolCallId},parts=${parts})`);
 			return;
 		}
 
@@ -41,6 +44,8 @@ export class ChatThinkingExternalResourceWidget extends Disposable {
 
 	public removeToolInvocation(toolCallId: string): void {
 		if (!this.resourcePartsByToolCallId.delete(toolCallId)) {
+			consoleObservableLogger.debug(`>>> Entering removeToolInvocation(toolCallId=${toolCallId})`);
+			consoleObservableLogger.debug(`<<< Exiting removeToolInvocation(toolCallId=${toolCallId})`);
 			return;
 		}
 
@@ -51,7 +56,10 @@ export class ChatThinkingExternalResourceWidget extends Disposable {
 		this.isCollapsed = collapsed;
 
 		if (!this.resourceGroupWidget.value) {
+			consoleObservableLogger.debug(`>>> Entering setCollapsed(collapsed=${collapsed})`);
+			consoleObservableLogger.debug(`setCollapsed(collapsed=${collapsed}): this.isCollapsed → ${this.isCollapsed}`);
 			hide(this.domNode);
+			consoleObservableLogger.debug(`<<< Exiting setCollapsed(collapsed=${collapsed})`);
 			return;
 		}
 
@@ -65,6 +73,8 @@ export class ChatThinkingExternalResourceWidget extends Disposable {
 	private rebuild(): void {
 		const allParts: IChatCollapsibleIODataPart[] = [];
 		for (const parts of this.resourcePartsByToolCallId.values()) {
+			consoleObservableLogger.debug('>>> Entering rebuild()');
+			consoleObservableLogger.debug('<<< Exiting rebuild()');
 			allParts.push(...parts);
 		}
 
@@ -79,6 +89,7 @@ export class ChatThinkingExternalResourceWidget extends Disposable {
 		}
 
 		const widget = this.instantiationService.createInstance(ChatResourceGroupWidget, allParts);
+		consoleObservableLogger.debug(`rebuild(): widget → ${widget}`);
 		this.resourceGroupWidgetHeightListener.value = widget.onDidChangeHeight(() => this._onDidChangeHeight.fire());
 		this.resourceGroupWidget.value = widget;
 		this.domNode.appendChild(widget.domNode);

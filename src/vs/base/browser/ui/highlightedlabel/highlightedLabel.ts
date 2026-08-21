@@ -11,6 +11,7 @@ import { getDefaultHoverDelegate } from '../hover/hoverDelegateFactory.js';
 import { renderLabelWithIcons } from '../iconLabel/iconLabels.js';
 import { Disposable } from '../../../common/lifecycle.js';
 import * as objects from '../../../common/objects.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 
 /**
  * A range to be highlighted.
@@ -45,8 +46,10 @@ export class HighlightedLabel extends Disposable {
 	 */
 	constructor(container: HTMLElement, private readonly options?: IHighlightedLabelOptions) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(container=${container},IHighlightedLabelOptions=${IHighlightedLabelOptions})`);
 
 		this.domNode = dom.append(container, dom.$('span.monaco-highlighted-label'));
+		consoleObservableLogger.debug(`<<< Exiting constructor(container=${container},IHighlightedLabelOptions=${IHighlightedLabelOptions})`);
 	}
 
 	/**
@@ -66,6 +69,7 @@ export class HighlightedLabel extends Disposable {
 	 * @returns
 	 */
 	set(text: string | undefined, highlights: readonly IHighlight[] = [], title: string = '', escapeNewLines?: boolean, supportIcons?: boolean) {
+		consoleObservableLogger.debug(`>>> Entering set(text=${text},highlights=${highlights},title=${title},escapeNewLines=${escapeNewLines},supportIcons=${supportIcons})`);
 		if (!text) {
 			text = '';
 		}
@@ -81,6 +85,8 @@ export class HighlightedLabel extends Disposable {
 
 		this.text = text;
 		this.title = title;
+		consoleObservableLogger.debug(`set(text=${text},highlights=${highlights},title=${title},escapeNewLines=${escapeNewLines},supportIcons=${supportIcons}): text → ${text}`);
+		consoleObservableLogger.debug(`set(text=${text},highlights=${highlights},title=${title},escapeNewLines=${escapeNewLines},supportIcons=${supportIcons}): this.text → ${this.text}`);
 		this.highlights = highlights;
 		this.render(supportIcons);
 	}
@@ -89,8 +95,10 @@ export class HighlightedLabel extends Disposable {
 
 		const children: Array<HTMLSpanElement | string> = [];
 		let pos = 0;
+		consoleObservableLogger.debug(`render(supportIcons=${supportIcons}): pos → ${pos}`);
 
 		for (const highlight of this.highlights) {
+			consoleObservableLogger.debug(`>>> Entering render(supportIcons=${supportIcons})`);
 			if (highlight.end === highlight.start) {
 				continue;
 			}
@@ -107,6 +115,7 @@ export class HighlightedLabel extends Disposable {
 
 			const substring = this.text.substring(pos, highlight.end);
 			const element = dom.$('span.highlight', undefined, ...supportIcons ? renderLabelWithIcons(substring, true) : [substring]);
+			consoleObservableLogger.debug(`render(supportIcons=${supportIcons}): element → ${element}`);
 
 			if (highlight.extraClasses) {
 				element.classList.add(...highlight.extraClasses);
@@ -118,6 +127,7 @@ export class HighlightedLabel extends Disposable {
 
 		if (pos < this.text.length) {
 			const substring = this.text.substring(pos,);
+			consoleObservableLogger.debug(`render(supportIcons=${supportIcons}): substring → ${substring}`);
 			if (supportIcons) {
 				children.push(...renderLabelWithIcons(substring, true));
 			} else {
@@ -129,19 +139,24 @@ export class HighlightedLabel extends Disposable {
 
 		if (!this.customHover && this.title !== '') {
 			const hoverDelegate = this.options?.hoverDelegate ?? getDefaultHoverDelegate('mouse');
+			consoleObservableLogger.debug(`render(supportIcons=${supportIcons}): hoverDelegate → ${hoverDelegate}`);
 			this.customHover = this._register(getBaseLayerHoverDelegate().setupManagedHover(hoverDelegate, this.domNode, this.title));
 		} else if (this.customHover) {
 			this.customHover.update(this.title);
 		}
 
 		this.didEverRender = true;
+		consoleObservableLogger.debug(`render(supportIcons=${supportIcons}): this.didEverRender → ${this.didEverRender}`);
 	}
 
 	static escapeNewLines(text: string, highlights: readonly IHighlight[]): string {
 		let total = 0;
+		consoleObservableLogger.debug(`escapeNewLines(text=${text},highlights=${highlights}): total → ${total}`);
 		let extra = 0;
+		consoleObservableLogger.debug(`escapeNewLines(text=${text},highlights=${highlights}): extra → ${extra}`);
 
 		return text.replace(/\r\n|\r|\n/g, (match, offset) => {
+		consoleObservableLogger.debug(`>>> Entering escapeNewLines(text=${text},highlights=${highlights})`);
 			extra = match === '\r\n' ? -1 : 0;
 			offset += total;
 
@@ -158,6 +173,7 @@ export class HighlightedLabel extends Disposable {
 			}
 
 			total += extra;
+			consoleObservableLogger.debug(`<<< Exiting escapeNewLines(text=${text},highlights=${highlights})`);
 			return '\u23CE';
 		});
 	}

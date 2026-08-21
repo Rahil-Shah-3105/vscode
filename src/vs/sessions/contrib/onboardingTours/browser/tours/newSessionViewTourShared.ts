@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -12,6 +13,8 @@ import { ChatEntitlementContextKeys } from '../../../../../workbench/services/ch
 import { AgentHostSessionTypesAvailableContext, IsNewChatSessionContext, SessionHasWorkspaceContext, SessionWorkspacePickerVisibleContext } from '../../../../common/contextkeys.js';
 
 export function createNewSessionViewRecentTourWhen(): ContextKeyExpression | undefined {
+	consoleObservableLogger.debug('>>> Entering createNewSessionViewRecentTourWhen()');
+	consoleObservableLogger.debug('<<< Exiting createNewSessionViewRecentTourWhen()');
 	return ContextKeyExpr.and(
 		ChatContextKeys.enabled,
 		IsNewChatSessionContext,
@@ -22,6 +25,8 @@ export function createNewSessionViewRecentTourWhen(): ContextKeyExpression | und
 }
 
 export function createNewSessionViewWorkspaceStep(): ISpotlightStep {
+	consoleObservableLogger.debug('>>> Entering createNewSessionViewWorkspaceStep()');
+	consoleObservableLogger.debug('<<< Exiting createNewSessionViewWorkspaceStep()');
 	return {
 		id: 'workspacePicker',
 		targetId: 'sessions.newSession.workspacePicker',

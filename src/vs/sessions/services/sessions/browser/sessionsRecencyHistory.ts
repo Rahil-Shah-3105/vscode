@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -22,6 +23,8 @@ interface ISerializedRecencyEntry {
 
 /** Identity of an entry, used for de-duplication: a (session, chat) pair. */
 function entryKey(sessionResource: URI, chatResource: URI | undefined): string {
+	consoleObservableLogger.debug(`>>> Entering entryKey(sessionResource=${sessionResource},chatResource=${chatResource})`);
+	consoleObservableLogger.debug(`<<< Exiting entryKey(sessionResource=${sessionResource},chatResource=${chatResource})`);
 	return `${sessionResource.toString()}::${chatResource?.toString() ?? ''}`;
 }
 
@@ -69,9 +72,13 @@ export class SessionsRecencyHistory extends Disposable {
 	 */
 	markOpened(sessionResource: URI, chatResource: URI | undefined): void {
 		const key = entryKey(sessionResource, chatResource);
+		consoleObservableLogger.warn(`markOpened(sessionResource=${sessionResource},chatResource=${chatResource}): key → ${key}`);
 		const existingIndex = this._entries.findIndex(e => entryKey(e.sessionResource, e.chatResource) === key);
+		consoleObservableLogger.debug(`markOpened(sessionResource=${sessionResource},chatResource=${chatResource}): existingIndex → ${existingIndex}`);
 		if (existingIndex === 0) {
+			consoleObservableLogger.debug(`>>> Entering markOpened(sessionResource=${sessionResource},chatResource=${chatResource})`);
 			// Already at the front: nothing to do.
+			consoleObservableLogger.debug(`<<< Exiting markOpened(sessionResource=${sessionResource},chatResource=${chatResource})`);
 			return;
 		}
 
@@ -92,25 +99,32 @@ export class SessionsRecencyHistory extends Disposable {
 	/** Remove every entry matching the given predicate. */
 	remove(predicate: (entry: IRecencyEntry) => boolean): void {
 		const next = this._entries.filter(e => !predicate(e));
+		consoleObservableLogger.debug(`remove(predicate=${predicate}): next → ${next}`);
 		if (next.length === this._entries.length) {
 			return;
 		}
 		this._entries = next;
 		this._save();
+		consoleObservableLogger.debug(`remove(predicate=${predicate}): this._entries → ${this._entries}`);
 		this._bumpVersion();
 	}
 
 	private _bumpVersion(): void {
+		consoleObservableLogger.debug('>>> Entering _bumpVersion()');
 		this._version.set(this._version.get() + 1, undefined);
+		consoleObservableLogger.debug('<<< Exiting _bumpVersion()');
 	}
 
 	private _load(): IRecencyEntry[] {
 		const raw = this._storageService.get(SessionsRecencyHistory.STORAGE_KEY, StorageScope.WORKSPACE);
+		consoleObservableLogger.debug(`_load(): raw → ${raw}`);
+		consoleObservableLogger.debug('>>> Entering _load()'); const _start = Date.now();
 		if (!raw) {
 			return [];
 		}
 		try {
 			const parsed = JSON.parse(raw) as ISerializedRecencyEntry[];
+			consoleObservableLogger.debug(`_load(): parsed → ${parsed}`);
 			if (!Array.isArray(parsed)) {
 				return [];
 			}
@@ -121,14 +135,19 @@ export class SessionsRecencyHistory extends Disposable {
 					chatResource: e.chat ? URI.parse(e.chat) : undefined,
 				}));
 		} catch (error) {
+			consoleObservableLogger.error('Exception in _load():', (error as Error).message, error);
+			consoleObservableLogger.info(`_load(): API call took ${Date.now() - _start} ms`);
 			this._logService.warn('[SessionsRecencyHistory] failed to parse persisted recency history', error);
+			consoleObservableLogger.debug('<<< Exiting _load()');
 			return [];
 		}
 	}
 
 	private _save(): void {
 		if (this._entries.length === 0) {
+			consoleObservableLogger.debug('>>> Entering _save()');
 			this._storageService.remove(SessionsRecencyHistory.STORAGE_KEY, StorageScope.WORKSPACE);
+			consoleObservableLogger.debug('<<< Exiting _save()');
 			return;
 		}
 		const serialized: ISerializedRecencyEntry[] = this._entries.map(e => ({

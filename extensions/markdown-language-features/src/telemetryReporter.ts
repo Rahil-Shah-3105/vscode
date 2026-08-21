@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 import { default as VSCodeTelemetryReporter } from '@vscode/extension-telemetry';
 import * as vscode from 'vscode';
+const logger = new VsCodeOutputLogger();
 
 interface IPackageInfo {
 	name: string;
@@ -29,27 +30,36 @@ class ExtensionReporter implements TelemetryReporter {
 	constructor(
 		packageInfo: IPackageInfo
 	) {
+		logger.debug(`>>> Entering constructor(packageInfo=${packageInfo})`);
+		logger.debug(`<<< Exiting constructor(packageInfo=${packageInfo})`);
 		this.#reporter = new VSCodeTelemetryReporter(packageInfo.aiKey);
 	}
 	sendTelemetryEvent(eventName: string, properties?: {
 		[key: string]: string;
 	}) {
+		logger.debug(`>>> Entering sendTelemetryEvent(eventName=${eventName},properties=${properties})`);
+		logger.debug(`<<< Exiting sendTelemetryEvent(eventName=${eventName},properties=${properties})`);
 		this.#reporter.sendTelemetryEvent(eventName, properties);
 	}
 
 	dispose() {
+		logger.debug('>>> Entering dispose()');
 		this.#reporter.dispose();
+		logger.debug('<<< Exiting dispose()');
 	}
 }
 
 export function loadDefaultTelemetryReporter(): TelemetryReporter {
+	logger.debug('>>> Entering loadDefaultTelemetryReporter()');
 	const packageInfo = getPackageInfo();
+	logger.debug(`loadDefaultTelemetryReporter(): packageInfo → ${packageInfo}`);
 	return packageInfo ? new ExtensionReporter(packageInfo) : nullReporter;
 }
 
 function getPackageInfo(): IPackageInfo | null {
 	const extension = vscode.extensions.getExtension('Microsoft.vscode-markdown');
 	if (extension?.packageJSON) {
+		logger.debug('>>> Entering getPackageInfo()');
 		return {
 			name: extension.packageJSON.name,
 			version: extension.packageJSON.version,

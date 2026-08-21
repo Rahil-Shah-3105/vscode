@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -30,10 +31,14 @@ export interface IObservableSignal<TChange> extends IObservableWithChange<void, 
 
 class ObservableSignal<TChange> extends BaseObservable<void, TChange> implements IObservableSignal<TChange> {
 	public get debugName() {
+		consoleObservableLogger.debug('>>> Entering debugName()');
+		consoleObservableLogger.debug('<<< Exiting debugName()');
 		return new DebugNameData(this._owner, this._debugName, undefined).getDebugName(this) ?? 'Observable Signal';
 	}
 
 	public override toString(): string {
+		consoleObservableLogger.debug('>>> Entering toString()');
+		consoleObservableLogger.debug('<<< Exiting toString()');
 		return this.debugName;
 	}
 
@@ -47,9 +52,11 @@ class ObservableSignal<TChange> extends BaseObservable<void, TChange> implements
 
 	public trigger(tx: ITransaction | undefined, change: TChange): void {
 		if (!tx) {
+			consoleObservableLogger.debug(`>>> Entering trigger(tx=${tx},change=${change})`);
 			transaction(tx => {
 				this.trigger(tx, change);
 			}, () => `Trigger signal ${this.debugName}`);
+			consoleObservableLogger.debug(`<<< Exiting trigger(tx=${tx},change=${change})`);
 			return;
 		}
 
@@ -60,6 +67,8 @@ class ObservableSignal<TChange> extends BaseObservable<void, TChange> implements
 	}
 
 	public override get(): void {
+		consoleObservableLogger.debug('>>> Entering get()');
 		// NO OP
+		consoleObservableLogger.debug('<<< Exiting get()');
 	}
 }

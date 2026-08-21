@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -53,17 +54,24 @@ export class AgentHostSessionTaskRunner implements ISessionTaskRunner {
 	) { }
 
 	canRun(session: ISession): boolean {
+		consoleObservableLogger.debug(`>>> Entering canRun(session=${session})`);
+		consoleObservableLogger.debug(`<<< Exiting canRun(session=${session})`);
 		return this._getAddress(session) !== undefined;
 	}
 
 	async runTask(task: ITaskEntry, session: ISession): Promise<IDisposable | undefined> {
 		const address = this._getAddress(session);
+		consoleObservableLogger.debug(`runTask(task=${task},session=${session}): address → ${address}`);
 		if (!address) {
+			consoleObservableLogger.debug(`>>> Entering runTask(task=${task},session=${session})`);
+			consoleObservableLogger.debug(`<<< Exiting runTask(task=${task},session=${session})`);
 			return undefined;
 		}
 
 		const allTasks = await this._sessionsTasksService.getAllTasks(session);
+		consoleObservableLogger.debug(`runTask(task=${task},session=${session}): allTasks → ${allTasks}`);
 		const byLabel = new Map<string, ITaskEntry>();
+		consoleObservableLogger.debug(`runTask(task=${task},session=${session}): byLabel → ${byLabel}`);
 		for (const entry of allTasks) {
 			byLabel.set(entry.task.label, entry.task);
 		}
@@ -77,6 +85,7 @@ export class AgentHostSessionTaskRunner implements ISessionTaskRunner {
 			resolveVariables: this._createVariableResolver(address, cwd),
 		});
 		if (!command) {
+			consoleObservableLogger.debug(`runTask(task=${task},session=${session}): cwd → ${cwd}`);
 			this._logService.trace(`${LOG_PREFIX} Skipping task '${task.label}' — no command could be resolved.`);
 			return undefined;
 		}
@@ -86,6 +95,7 @@ export class AgentHostSessionTaskRunner implements ISessionTaskRunner {
 			name: localize('agentHostSessionTaskTerminalName', "Task: {0}", task.label),
 		});
 		if (!instance) {
+			consoleObservableLogger.debug(`runTask(task=${task},session=${session}): instance → ${instance}`);
 			this._logService.warn(`${LOG_PREFIX} Failed to create terminal for task '${task.label}' on '${address}'.`);
 			return undefined;
 		}
@@ -101,7 +111,10 @@ export class AgentHostSessionTaskRunner implements ISessionTaskRunner {
 
 	private _getAddress(session: ISession): string | undefined {
 		const provider = this._sessionsProvidersService.getProvider(session.providerId);
+		consoleObservableLogger.debug(`_getAddress(session=${session}): provider → ${provider}`);
 		if (!provider || !isAgentHostProvider(provider)) {
+			consoleObservableLogger.debug(`>>> Entering _getAddress(session=${session})`);
+		consoleObservableLogger.debug(`<<< Exiting _getAddress(session=${session})`);
 			return undefined;
 		}
 		return provider.remoteAddress ?? LOCAL_AGENT_HOST_ADDRESS;
@@ -109,8 +122,11 @@ export class AgentHostSessionTaskRunner implements ISessionTaskRunner {
 
 	private _getCwd(session: ISession): URI | undefined {
 		const folder = session.workspace.get()?.folders[0];
+		consoleObservableLogger.debug(`_getCwd(session=${session}): folder → ${folder}`);
 		const cwd = folder?.workingDirectory ?? folder?.root;
 		if (!cwd) {
+			consoleObservableLogger.debug(`>>> Entering _getCwd(session=${session})`);
+			consoleObservableLogger.debug(`<<< Exiting _getCwd(session=${session})`);
 			return undefined;
 		}
 		// Unwrap vscode-agent-host URIs to a host file path; pass file URIs through; omit unknown schemes.
@@ -148,6 +164,8 @@ export class AgentHostSessionTaskRunner implements ISessionTaskRunner {
 	}
 
 	private _toFolderData(cwd: URI): IWorkspaceFolderData {
+		consoleObservableLogger.debug(`>>> Entering _toFolderData(cwd=${cwd})`);
+		consoleObservableLogger.debug(`<<< Exiting _toFolderData(cwd=${cwd})`);
 		return { uri: cwd, name: basename(cwd), index: 0 };
 	}
 }

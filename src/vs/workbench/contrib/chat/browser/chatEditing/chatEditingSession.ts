@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -89,6 +90,7 @@ class ThrottledSequencer extends Sequencer {
 		private readonly _maxOverallDelay: number
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(_minDuration=${_minDuration},_maxOverallDelay=${_maxOverallDelay})`);
 	}
 
 	override queue<T>(promiseTask: ITask<Promise<T>>): Promise<T> {
@@ -98,8 +100,10 @@ class ThrottledSequencer extends Sequencer {
 		const noDelay = this._size * this._minDuration > this._maxOverallDelay;
 
 		return super.queue(async () => {
+		consoleObservableLogger.debug(`>>> Entering queue(promiseTask=${promiseTask})`);
 			try {
 				const p1 = promiseTask();
+				consoleObservableLogger.debug(`queue(promiseTask=${promiseTask}): p1 → ${p1}`);
 				const p2 = noDelay
 					? Promise.resolve(undefined)
 					: timeout(this._minDuration, CancellationToken.None);
@@ -115,6 +119,8 @@ class ThrottledSequencer extends Sequencer {
 }
 
 function createOpeningEditCodeBlock(uri: URI, isNotebook: boolean, undoStopId: string): IChatProgress[] {
+	consoleObservableLogger.debug(`>>> Entering createOpeningEditCodeBlock(uri=${uri},isNotebook=${isNotebook},undoStopId=${undoStopId})`);
+	consoleObservableLogger.debug(`<<< Exiting createOpeningEditCodeBlock(uri=${uri},isNotebook=${isNotebook},undoStopId=${undoStopId})`);
 	return [
 		{
 			kind: 'markdownContent',
@@ -194,12 +200,16 @@ export class ChatEditingSession extends Disposable implements IChatEditingSessio
 	public readonly canRedo: IObservable<boolean>;
 
 	public get requestDisablement() {
+		consoleObservableLogger.debug('>>> Entering requestDisablement()');
+		consoleObservableLogger.debug('<<< Exiting requestDisablement()');
 		return this._timeline.requestDisablement;
 	}
 
 	private readonly _onDidDispose = new Emitter<void>();
 	get onDidDispose() {
+		consoleObservableLogger.debug('>>> Entering onDidDispose()');
 		this._assertNotDisposed();
+		consoleObservableLogger.debug('<<< Exiting onDidDispose()');
 		return this._onDidDispose.event;
 	}
 
@@ -224,6 +234,7 @@ export class ChatEditingSession extends Disposable implements IChatEditingSessio
 		@ITelemetryService private readonly _telemetryService: ITelemetryService,
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(chatSessionResource=${chatSessionResource},isGlobalEditingSession=${isGlobalEditingSession},_lookupExternalEntry=${_lookupExternalEntry},transferFrom=${transferFrom},_instantiationService=${_instantiationService},_modelService=${_modelService},_languageService=${_languageService},_textModelService=${_textModelService},_bulkEditService=${_bulkEditService},_editorGroupsService=${_editorGroupsService},_editorService=${_editorService},_notebookService=${_notebookService},_accessibilitySignalService=${_accessibilitySignalService},_logService=${_logService},configurationService=${configurationService},_fileService=${_fileService},_explanationModelManager=${_explanationModelManager},_telemetryService=${_telemetryService})`);
 		this._timeline = this._instantiationService.createInstance(
 			ChatEditingCheckpointTimelineImpl,
 			chatSessionResource,
@@ -236,11 +247,13 @@ export class ChatEditingSession extends Disposable implements IChatEditingSessio
 			hasHistory && this._state.read(reader) === ChatEditingSessionState.Idle);
 
 		this._init(transferFrom);
+		consoleObservableLogger.debug(`<<< Exiting constructor(chatSessionResource=${chatSessionResource},isGlobalEditingSession=${isGlobalEditingSession},_lookupExternalEntry=${_lookupExternalEntry},transferFrom=${transferFrom},_instantiationService=${_instantiationService},_modelService=${_modelService},_languageService=${_languageService},_textModelService=${_textModelService},_bulkEditService=${_bulkEditService},_editorGroupsService=${_editorGroupsService},_editorService=${_editorService},_notebookService=${_notebookService},_accessibilitySignalService=${_accessibilitySignalService},_logService=${_logService},configurationService=${configurationService},_fileService=${_fileService},_explanationModelManager=${_explanationModelManager},_telemetryService=${_telemetryService})`);
 	}
 
 	private _getTimelineDelegate(): IChatEditingTimelineFsDelegate {
 		return {
 			createFile: (uri, content) => {
+				consoleObservableLogger.debug('>>> Entering _getTimelineDelegate()');
 				return this._bulkEditService.apply({
 					edits: [{
 						newResource: uri,
@@ -253,6 +266,7 @@ export class ChatEditingSession extends Disposable implements IChatEditingSessio
 			},
 			deleteFile: async (uri) => {
 				const removedEntry = this._entriesObs.get().find(e => isEqual(e.modifiedURI, uri));
+				consoleObservableLogger.debug(`_getTimelineDelegate(): removedEntry → ${removedEntry}`);
 				const entries = this._entriesObs.get().filter(e => !isEqual(e.modifiedURI, uri));
 				this._entriesObs.set(entries, undefined);
 				removedEntry?.dispose();
@@ -260,15 +274,19 @@ export class ChatEditingSession extends Disposable implements IChatEditingSessio
 			},
 			renameFile: async (fromUri, toUri) => {
 				const entries = this._entriesObs.get();
+				consoleObservableLogger.debug(`_getTimelineDelegate(): entries → ${entries}`);
 				const previousEntry = entries.find(e => isEqual(e.modifiedURI, fromUri));
+				consoleObservableLogger.debug(`_getTimelineDelegate(): previousEntry → ${previousEntry}`);
 				if (previousEntry) {
 					const newEntry = await this._getOrCreateModifiedFileEntry(toUri, NotExistBehavior.Create, previousEntry.telemetryInfo, this._getCurrentTextOrNotebookSnapshot(previousEntry));
+					consoleObservableLogger.debug(`_getTimelineDelegate(): newEntry → ${newEntry}`);
 					previousEntry.dispose();
 					this._entriesObs.set(entries.map(e => e === previousEntry ? newEntry : e), undefined);
 				}
 			},
 			setContents: async (uri, content, telemetryInfo) => {
 				const entry = await this._getOrCreateModifiedFileEntry(uri, NotExistBehavior.Create, telemetryInfo);
+				consoleObservableLogger.debug(`_getTimelineDelegate(): entry → ${entry}`);
 
 				// We apply these edits as 'agent edits' which will by default make them get keep
 				// /undo indicators. This is good in the case the edits were never initially accepted,
@@ -289,16 +307,23 @@ export class ChatEditingSession extends Disposable implements IChatEditingSessio
 
 	private async _init(transferFrom?: IChatEditingSession): Promise<void> {
 		const storage = this._instantiationService.createInstance(ChatEditingSessionStorage, this.chatSessionResource);
+		consoleObservableLogger.debug(`_init(transferFrom=${transferFrom}): storage → ${storage}`);
 		let restoredSessionState: StoredSessionState | undefined;
 		if (transferFrom instanceof ChatEditingSession) {
+			consoleObservableLogger.debug(`>>> Entering _init(transferFrom=${transferFrom})`);
+			consoleObservableLogger.error(`Exception in _init(transferFrom=${transferFrom}): (no error binding)`);
+			consoleObservableLogger.debug(`<<< Exiting _init(transferFrom=${transferFrom})`);
 			restoredSessionState = transferFrom._getStoredState(this.chatSessionResource);
 		} else {
 			restoredSessionState = await storage.restoreState().catch(err => {
+				consoleObservableLogger.debug(`_init(transferFrom=${transferFrom}): restoredSessionState → ${restoredSessionState}`);
 				this._logService.error(`Error restoring chat editing session state for ${this.chatSessionResource}`, err);
 				return undefined;
 			});
 
 			if (this._store.isDisposed) {
+				consoleObservableLogger.debug('>>> Entering storeState()');
+				consoleObservableLogger.debug('<<< Exiting storeState()');
 				return; // disposed while restoring
 			}
 		}
@@ -318,7 +343,10 @@ export class ChatEditingSession extends Disposable implements IChatEditingSessio
 	}
 
 	private _getEntry(uri: URI): AbstractChatEditingModifiedFileEntry | undefined {
+		consoleObservableLogger.debug(`>>> Entering _getEntry(uri=${uri})`);
 		uri = CellUri.parse(uri)?.notebook ?? uri;
+		consoleObservableLogger.debug(`>>> Entering getEntry(uri=${uri})`);
+		consoleObservableLogger.debug(`<<< Exiting getEntry(uri=${uri})`);
 		return this._entriesObs.get().find(e => isEqual(e.modifiedURI, uri));
 	}
 
@@ -327,7 +355,9 @@ export class ChatEditingSession extends Disposable implements IChatEditingSessio
 	}
 
 	public readEntry(uri: URI, reader: IReader | undefined): IModifiedFileEntry | undefined {
+		consoleObservableLogger.debug(`>>> Entering readEntry(uri=${uri},reader=${reader})`);
 		uri = CellUri.parse(uri)?.notebook ?? uri;
+		consoleObservableLogger.debug(`readEntry(uri=${uri},reader=${reader}): uri → ${uri}`);
 		return this._entriesObs.read(reader).find(e => isEqual(e.modifiedURI, uri));
 	}
 
@@ -340,7 +370,10 @@ export class ChatEditingSession extends Disposable implements IChatEditingSessio
 
 	private _getStoredState(sessionResource = this.chatSessionResource): StoredSessionState {
 		const entries = new ResourceMap<ISnapshotEntry>();
+		consoleObservableLogger.debug(`_getStoredState(sessionResource=${sessionResource}): entries → ${entries}`);
 		for (const entry of this._entriesObs.get()) {
+			consoleObservableLogger.debug(`>>> Entering _getStoredState(sessionResource=${sessionResource})`);
+			consoleObservableLogger.debug(`<<< Exiting _getStoredState(sessionResource=${sessionResource})`);
 			entries.set(entry.modifiedURI, entry.createSnapshot(sessionResource, undefined, undefined));
 		}
 
@@ -354,36 +387,52 @@ export class ChatEditingSession extends Disposable implements IChatEditingSessio
 	}
 
 	public getEntryDiffBetweenStops(uri: URI, requestId: string | undefined, stopId: string | undefined) {
+		consoleObservableLogger.debug(`>>> Entering getEntryDiffBetweenStops(uri=${uri},requestId=${requestId},stopId=${stopId})`);
+		consoleObservableLogger.debug(`<<< Exiting getEntryDiffBetweenStops(uri=${uri},requestId=${requestId},stopId=${stopId})`);
 		return this._timeline.getEntryDiffBetweenStops(uri, requestId, stopId);
 	}
 
 	public getEntryDiffBetweenRequests(uri: URI, startRequestId: string, stopRequestId: string) {
+		consoleObservableLogger.debug(`>>> Entering getEntryDiffBetweenRequests(uri=${uri},startRequestId=${startRequestId},stopRequestId=${stopRequestId})`);
+		consoleObservableLogger.debug(`<<< Exiting getEntryDiffBetweenRequests(uri=${uri},startRequestId=${startRequestId},stopRequestId=${stopRequestId})`);
 		return this._timeline.getEntryDiffBetweenRequests(uri, startRequestId, stopRequestId);
 	}
 
 	public getDiffsForFilesInSession() {
+		consoleObservableLogger.debug('>>> Entering getDiffsForFilesInSession()');
+		consoleObservableLogger.debug('<<< Exiting getDiffsForFilesInSession()');
 		return this._timeline.getDiffsForFilesInSession();
 	}
 
 	public getDiffForSession() {
+		consoleObservableLogger.debug('>>> Entering getDiffForSession()');
+		consoleObservableLogger.debug('<<< Exiting getDiffForSession()');
 		return this._timeline.getDiffForSession();
 	}
 
 	public getDiffsForFilesInRequest(requestId: string): IObservable<readonly IEditSessionEntryDiff[]> {
+		consoleObservableLogger.debug(`>>> Entering getDiffsForFilesInRequest(requestId=${requestId})`);
+		consoleObservableLogger.debug(`<<< Exiting getDiffsForFilesInRequest(requestId=${requestId})`);
 		return this._timeline.getDiffsForFilesInRequest(requestId);
 	}
 
 	public hasEditsInRequest(requestId: string, reader?: IReader): boolean {
+		consoleObservableLogger.debug(`>>> Entering hasEditsInRequest(requestId=${requestId},reader=${reader})`);
+		consoleObservableLogger.debug(`<<< Exiting hasEditsInRequest(requestId=${requestId},reader=${reader})`);
 		return this._timeline.hasEditsInRequest(requestId, reader);
 	}
 
 	public createSnapshot(requestId: string, undoStop: string | undefined): void {
+		consoleObservableLogger.debug(`>>> Entering createSnapshot(requestId=${requestId},undoStop=${undoStop})`);
 		const label = undoStop ? `Request ${requestId} - Stop ${undoStop}` : `Request ${requestId}`;
 		this._timeline.createCheckpoint(requestId, undoStop, label);
+		consoleObservableLogger.debug(`<<< Exiting createSnapshot(requestId=${requestId},undoStop=${undoStop})`);
 	}
 
 	public async getSnapshotContents(requestId: string, uri: URI, stopId: string | undefined): Promise<VSBuffer | undefined> {
+		consoleObservableLogger.debug(`>>> Entering getSnapshotContents(requestId=${requestId},uri=${uri},stopId=${stopId})`);
 		const content = await this._timeline.getContentAtStop(requestId, uri, stopId);
+		consoleObservableLogger.debug(`getSnapshotContents(requestId=${requestId},uri=${uri},stopId=${stopId}): content → ${content}`);
 		return typeof content === 'string' ? VSBuffer.fromString(content) : content;
 	}
 
@@ -391,14 +440,20 @@ export class ChatEditingSession extends Disposable implements IChatEditingSessio
 		await this._baselineCreationLocks.peek(snapshotUri.path);
 
 		const content = await this._timeline.getContentAtStop(requestId, snapshotUri, undoStop);
+		consoleObservableLogger.debug(`getSnapshotModel(requestId=${requestId},undoStop=${undoStop},snapshotUri=${snapshotUri}): content → ${content}`);
 		if (content === undefined) {
+			consoleObservableLogger.debug(`>>> Entering getSnapshotModel(requestId=${requestId},undoStop=${undoStop},snapshotUri=${snapshotUri})`);
+			consoleObservableLogger.debug(`<<< Exiting getSnapshotModel(requestId=${requestId},undoStop=${undoStop},snapshotUri=${snapshotUri})`);
 			return null;
 		}
 
 		const contentStr = typeof content === 'string' ? content : content.toString();
+		consoleObservableLogger.debug(`getSnapshotModel(requestId=${requestId},undoStop=${undoStop},snapshotUri=${snapshotUri}): contentStr → ${contentStr}`);
 		const model = this._modelService.createModel(contentStr, this._languageService.createByFilepathOrFirstLine(snapshotUri), snapshotUri, false);
+		consoleObservableLogger.debug(`getSnapshotModel(requestId=${requestId},undoStop=${undoStop},snapshotUri=${snapshotUri}): model → ${model}`);
 
 		const store = new DisposableStore();
+		consoleObservableLogger.debug(`getSnapshotModel(requestId=${requestId},undoStop=${undoStop},snapshotUri=${snapshotUri}): store → ${store}`);
 		store.add(model.onWillDispose(() => store.dispose()));
 		store.add(this._timeline.onDidChangeContentsAtStop(requestId, snapshotUri, undoStop, c => model.setValue(c)));
 
@@ -406,24 +461,33 @@ export class ChatEditingSession extends Disposable implements IChatEditingSessio
 	}
 
 	public getSnapshotUri(requestId: string, uri: URI, stopId: string | undefined): URI | undefined {
+		consoleObservableLogger.debug(`>>> Entering getSnapshotUri(requestId=${requestId},uri=${uri},stopId=${stopId})`);
+		consoleObservableLogger.debug(`<<< Exiting getSnapshotUri(requestId=${requestId},uri=${uri},stopId=${stopId})`);
 		return this._timeline.getContentURIAtStop(requestId, uri, stopId);
 	}
 
 	public async restoreSnapshot(requestId: string, stopId: string | undefined): Promise<void> {
 		const checkpointId = this._timeline.getCheckpointIdForRequest(requestId, stopId);
+		consoleObservableLogger.debug(`restoreSnapshot(requestId=${requestId},stopId=${stopId}): checkpointId → ${checkpointId}`);
 		if (checkpointId) {
+			consoleObservableLogger.debug(`>>> Entering restoreSnapshot(requestId=${requestId},stopId=${stopId})`);
 			await this._timeline.navigateToCheckpoint(checkpointId);
+			consoleObservableLogger.debug(`<<< Exiting restoreSnapshot(requestId=${requestId},stopId=${stopId})`);
 		}
 	}
 
 	private _assertNotDisposed(): void {
 		if (this._state.get() === ChatEditingSessionState.Disposed) {
+			consoleObservableLogger.debug('>>> Entering _assertNotDisposed()');
+			consoleObservableLogger.debug('<<< Exiting _assertNotDisposed()');
 			throw new BugIndicatingError(`Cannot access a disposed editing session`);
 		}
 	}
 
 	async accept(...uris: URI[]): Promise<void> {
 		if (await this._operateEntry('accept', uris)) {
+			consoleObservableLogger.debug(`>>> Entering accept(uris=${uris})`);
+			consoleObservableLogger.debug(`<<< Exiting accept(uris=${uris})`);
 			this._accessibilitySignalService.playSignal(AccessibilitySignal.editsKept, { allowManyInParallel: true });
 		}
 
@@ -431,7 +495,9 @@ export class ChatEditingSession extends Disposable implements IChatEditingSessio
 
 	async reject(...uris: URI[]): Promise<void> {
 		if (await this._operateEntry('reject', uris)) {
+			consoleObservableLogger.debug(`>>> Entering reject(uris=${uris})`);
 			this._accessibilitySignalService.playSignal(AccessibilitySignal.editsUndone, { allowManyInParallel: true });
+			consoleObservableLogger.debug(`<<< Exiting reject(uris=${uris})`);
 		}
 	}
 
@@ -443,7 +509,11 @@ export class ChatEditingSession extends Disposable implements IChatEditingSessio
 			.filter(e => !e.isCurrentlyBeingModifiedBy.get())
 			.filter(e => e.state.get() === ModifiedFileEntryState.Modified);
 
+		consoleObservableLogger.debug(`_operateEntry(action=${action},uris=${uris}): applicableEntries → ${applicableEntries}`);
 		if (applicableEntries.length === 0) {
+			consoleObservableLogger.debug(`>>> Entering _operateEntry(action=${action},uris=${uris})`);
+			consoleObservableLogger.error(`Exception in _operateEntry(action=${action},uris=${uris}): (no error binding)`);
+			consoleObservableLogger.debug(`<<< Exiting _operateEntry(action=${action},uris=${uris})`);
 			return 0;
 		}
 
@@ -455,6 +525,7 @@ export class ChatEditingSession extends Disposable implements IChatEditingSessio
 			}))
 		);
 
+		consoleObservableLogger.debug(`_operateEntry(action=${action},uris=${uris}): method → ${method}`);
 		// Execute all state transitions atomically in a single transaction
 		transaction(tx => {
 			transitionCallbacks.forEach(callback => callback?.(tx));
@@ -466,11 +537,13 @@ export class ChatEditingSession extends Disposable implements IChatEditingSessio
 	async show(previousChanges?: boolean): Promise<void> {
 		this._assertNotDisposed();
 		if (this._editorPane) {
+			consoleObservableLogger.debug(`>>> Entering show(previousChanges=${previousChanges})`);
 			if (this._editorPane.isVisible()) {
 				return;
 			} else if (this._editorPane.input) {
 				await this._editorService.openEditor(this._editorPane.input, { pinned: true, activation: EditorActivation.ACTIVATE });
 				return;
+			consoleObservableLogger.debug(`<<< Exiting show(previousChanges=${previousChanges})`);
 			}
 		}
 		const input = MultiDiffEditorInput.fromResourceMultiDiffEditorInput({
@@ -487,7 +560,9 @@ export class ChatEditingSession extends Disposable implements IChatEditingSessio
 		this._stopPromise ??= Promise.allSettled([this._performStop(), this.storeState()]).then(() => { });
 		await this._stopPromise;
 		if (clearState) {
+			consoleObservableLogger.debug(`>>> Entering stop(clearState=${clearState})`);
 			await this._instantiationService.createInstance(ChatEditingSessionStorage, this.chatSessionResource).clearState();
+			consoleObservableLogger.debug(`<<< Exiting stop(clearState=${clearState})`);
 		}
 	}
 
@@ -495,16 +570,19 @@ export class ChatEditingSession extends Disposable implements IChatEditingSessio
 		// Close out all open files
 		const schemes = [AbstractChatEditingModifiedFileEntry.scheme, ChatEditingTextModelContentProvider.scheme];
 		await Promise.allSettled(this._editorGroupsService.groups.flatMap(async (g) => {
+			consoleObservableLogger.debug('>>> Entering _performStop()');
 			return g.editors.map(async (e) => {
 				if ((e instanceof MultiDiffEditorInput && e.initialResources?.some(r => r.originalUri && schemes.indexOf(r.originalUri.scheme) !== -1))
 					|| (e instanceof DiffEditorInput && e.original.resource && schemes.indexOf(e.original.resource.scheme) !== -1)) {
 					await g.closeEditor(e);
+					consoleObservableLogger.debug('<<< Exiting _performStop()');
 				}
 			});
 		}));
 	}
 
 	override dispose() {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		this._assertNotDisposed();
 		this.clearExplanations();
 		dispose(this._entriesObs.get());
@@ -512,20 +590,26 @@ export class ChatEditingSession extends Disposable implements IChatEditingSessio
 		this._state.set(ChatEditingSessionState.Disposed, undefined);
 		this._onDidDispose.fire();
 		this._onDidDispose.dispose();
+		consoleObservableLogger.debug('<<< Exiting dispose()');
 	}
 
 	private get isDisposed() {
+		consoleObservableLogger.debug('>>> Entering isDisposed()');
+		consoleObservableLogger.debug('<<< Exiting isDisposed()');
 		return this._state.get() === ChatEditingSessionState.Disposed;
 	}
 
 	startStreamingEdits(resource: URI, responseModel: IChatResponseModel, inUndoStop: string | undefined): IStreamingEdits {
 		const completePromise = new DeferredPromise<void>();
+		consoleObservableLogger.debug(`startStreamingEdits(resource=${resource},responseModel=${responseModel},inUndoStop=${inUndoStop}): completePromise → ${completePromise}`);
 		const startPromise = new DeferredPromise<void>();
+		consoleObservableLogger.debug(`startStreamingEdits(resource=${resource},responseModel=${responseModel},inUndoStop=${inUndoStop}): startPromise → ${startPromise}`);
 
 		// Sequence all edits made this this resource in this streaming edits instance,
 		// and also sequence the resource overall in the rare (currently invalid?) case
 		// that edits are made in parallel to the same resource,
 		const sequencer = new ThrottledSequencer(15, 1000);
+		consoleObservableLogger.debug(`startStreamingEdits(resource=${resource},responseModel=${responseModel},inUndoStop=${inUndoStop}): sequencer → ${sequencer}`);
 		sequencer.queue(() => startPromise.p);
 
 		// Lock around creating the baseline so we don't fail to resolve models
@@ -533,6 +617,7 @@ export class ChatEditingSession extends Disposable implements IChatEditingSessio
 		this._baselineCreationLocks.queue(resource.path, () => startPromise.p);
 
 		this._streamingEditLocks.queue(resource.toString(), async () => {
+			consoleObservableLogger.debug(`>>> Entering startStreamingEdits(resource=${resource},responseModel=${responseModel},inUndoStop=${inUndoStop})`);
 			await chatEditingSessionIsReady(this);
 
 			if (!this.isDisposed) {
@@ -540,6 +625,7 @@ export class ChatEditingSession extends Disposable implements IChatEditingSessio
 			}
 
 			startPromise.complete();
+			consoleObservableLogger.debug(`<<< Exiting startStreamingEdits(resource=${resource},responseModel=${responseModel},inUndoStop=${inUndoStop})`);
 			return completePromise.p;
 		});
 
@@ -549,6 +635,7 @@ export class ChatEditingSession extends Disposable implements IChatEditingSessio
 		return {
 			pushText: (edits, isLastEdits) => {
 				sequencer.queue(async () => {
+					consoleObservableLogger.debug(`startStreamingEdits(resource=${resource},responseModel=${responseModel},inUndoStop=${inUndoStop}): didComplete → ${didComplete}`);
 					if (!this.isDisposed) {
 						await this._acceptEdits(resource, edits, isLastEdits, responseModel);
 					}
@@ -590,6 +677,7 @@ export class ChatEditingSession extends Disposable implements IChatEditingSessio
 
 		// Queue the deletion operation with proper locking
 		this._streamingEditLocks.queue(resource.toString(), async () => {
+			consoleObservableLogger.debug(`>>> Entering startDeletion(resource=${resource},responseModel=${responseModel},undoStopId=${undoStopId})`);
 			if (this.isDisposed) {
 				return;
 			}
@@ -600,8 +688,10 @@ export class ChatEditingSession extends Disposable implements IChatEditingSessio
 			let fileContent: string;
 			try {
 				const content = await this._fileService.readFile(resource);
+				consoleObservableLogger.debug(`startDeletion(resource=${resource},responseModel=${responseModel},undoStopId=${undoStopId}): content → ${content}`);
 				fileContent = content.value.toString();
 			} catch (e) {
+				consoleObservableLogger.error(`Exception in startDeletion(resource=${resource},responseModel=${responseModel},undoStopId=${undoStopId}): ${(e as Error).message}`, e);
 				// File doesn't exist, nothing to delete
 				this._logService.warn(`Cannot delete file ${resource.toString()}: file does not exist`);
 				return;
@@ -609,6 +699,7 @@ export class ChatEditingSession extends Disposable implements IChatEditingSessio
 
 			// Check if there's already an entry for this file
 			const existingEntry = this._getEntry(resource);
+			consoleObservableLogger.debug(`startDeletion(resource=${resource},responseModel=${responseModel},undoStopId=${undoStopId}): existingEntry → ${existingEntry}`);
 			if (existingEntry) {
 				// If there's already an entry, we need to handle it differently
 				// For now, we'll just collapse it and proceed with deletion
@@ -638,6 +729,7 @@ export class ChatEditingSession extends Disposable implements IChatEditingSessio
 
 			// Create a deleted file entry
 			const telemetryInfo = this._getTelemetryInfoForModel(responseModel);
+			consoleObservableLogger.debug(`startDeletion(resource=${resource},responseModel=${responseModel},undoStopId=${undoStopId}): telemetryInfo → ${telemetryInfo}`);
 			const languageSelection = this._languageService.createByFilepathOrFirstLine(resource);
 			const entry = this._instantiationService.createInstance(
 				ChatEditingDeletedFileEntry,
@@ -648,17 +740,22 @@ export class ChatEditingSession extends Disposable implements IChatEditingSessio
 				languageSelection.languageId
 			);
 
+			consoleObservableLogger.debug(`startDeletion(resource=${resource},responseModel=${responseModel},undoStopId=${undoStopId}): languageSelection → ${languageSelection}`);
 			// Add entry to the entries observable
 			const entries = [...this._entriesObs.get(), entry];
+			consoleObservableLogger.debug(`startDeletion(resource=${resource},responseModel=${responseModel},undoStopId=${undoStopId}): entries → ${entries}`);
+			consoleObservableLogger.debug(`<<< Exiting startDeletion(resource=${resource},responseModel=${responseModel},undoStopId=${undoStopId})`);
 			this._entriesObs.set(entries, undefined);
 		});
 	}
 
 	applyWorkspaceEdit(edit: IChatWorkspaceEdit, responseModel: IChatResponseModel, undoStopId: string): void {
 		for (const fileEdit of edit.edits) {
+			consoleObservableLogger.debug(`>>> Entering applyWorkspaceEdit(edit=${edit},responseModel=${responseModel},undoStopId=${undoStopId})`);
 			if (fileEdit.oldResource && !fileEdit.newResource) {
 				// File deletion
 				this.startDeletion(fileEdit.oldResource, responseModel, undoStopId);
+				consoleObservableLogger.debug(`<<< Exiting applyWorkspaceEdit(edit=${edit},responseModel=${responseModel},undoStopId=${undoStopId})`);
 			}
 			// Future: handle file creations and renames
 		}
@@ -666,21 +763,26 @@ export class ChatEditingSession extends Disposable implements IChatEditingSessio
 
 	async startExternalEdits(responseModel: IChatResponseModel, operationId: number, resources: URI[], undoStopId: string, contentFor?: URI[]): Promise<IChatProgress[]> {
 		const snapshots = new ResourceMap<string | undefined>();
+		consoleObservableLogger.debug(`startExternalEdits(responseModel=${responseModel},operationId=${operationId},resources=${resources},undoStopId=${undoStopId},contentFor=${contentFor}): snapshots → ${snapshots}`);
 		const acquiredLockPromises: DeferredPromise<void>[] = [];
 		const releaseLockPromises: DeferredPromise<void>[] = [];
 		const progress: IChatProgress[] = [];
 		const telemetryInfo = this._getTelemetryInfoForModel(responseModel);
+		consoleObservableLogger.debug(`startExternalEdits(responseModel=${responseModel},operationId=${operationId},resources=${resources},undoStopId=${undoStopId},contentFor=${contentFor}): telemetryInfo → ${telemetryInfo}`);
 
 		await chatEditingSessionIsReady(this);
 
 		// Acquire locks for each resource and take snapshots
 		for (let i = 0; i < resources.length; i++) {
+			consoleObservableLogger.debug(`>>> Entering startExternalEdits(responseModel=${responseModel},operationId=${operationId},resources=${resources},undoStopId=${undoStopId},contentFor=${contentFor})`);
 			const resource = resources[i];
 			const contentSource = contentFor?.[i];
 			const releaseLock = new DeferredPromise<void>();
+			consoleObservableLogger.debug(`startExternalEdits(responseModel=${responseModel},operationId=${operationId},resources=${resources},undoStopId=${undoStopId},contentFor=${contentFor}): releaseLock → ${releaseLock}`);
 			releaseLockPromises.push(releaseLock);
 
 			const acquiredLock = new DeferredPromise<void>();
+			consoleObservableLogger.debug(`startExternalEdits(responseModel=${responseModel},operationId=${operationId},resources=${resources},undoStopId=${undoStopId},contentFor=${contentFor}): acquiredLock → ${acquiredLock}`);
 			acquiredLockPromises.push(acquiredLock);
 
 			this._streamingEditLocks.queue(resource.toString(), async () => {
@@ -694,23 +796,28 @@ export class ChatEditingSession extends Disposable implements IChatEditingSessio
 					// Read the before-content from the provided URI instead of disk
 					try {
 						const data = await this._fileService.readFile(contentSource);
+						consoleObservableLogger.debug(`startExternalEdits(responseModel=${responseModel},operationId=${operationId},resources=${resources},undoStopId=${undoStopId},contentFor=${contentFor}): data → ${data}`);
 						initialContent = data.value.toString();
 					} catch {
+						consoleObservableLogger.error(`Exception in startExternalEdits(responseModel=${responseModel},operationId=${operationId},resources=${resources},undoStopId=${undoStopId},contentFor=${contentFor}): (no error binding)`);
 						initialContent = '';
 					}
 				}
 
 				const entry = await this._getOrCreateModifiedFileEntry(resource, NotExistBehavior.Abort, telemetryInfo, initialContent);
+				consoleObservableLogger.debug(`startExternalEdits(responseModel=${responseModel},operationId=${operationId},resources=${resources},undoStopId=${undoStopId},contentFor=${contentFor}): entry → ${entry}`);
 				if (entry) {
 					await this._acceptStreamingEditsStart(responseModel, undoStopId, resource);
 				}
 
 				const notebookUri = CellUri.parse(resource)?.notebook || resource;
+				consoleObservableLogger.debug(`startExternalEdits(responseModel=${responseModel},operationId=${operationId},resources=${resources},undoStopId=${undoStopId},contentFor=${contentFor}): notebookUri → ${notebookUri}`);
 				progress.push(...createOpeningEditCodeBlock(resource, this._notebookService.hasSupportedNotebooks(notebookUri), undoStopId));
 
 				if (initialContent !== undefined) {
 					if (entry) {
 						entry.initialContent = initialContent;
+						consoleObservableLogger.debug(`startExternalEdits(responseModel=${responseModel},operationId=${operationId},resources=${resources},undoStopId=${undoStopId},contentFor=${contentFor}): entry.initialContent → ${entry.initialContent}`);
 						await entry.resetEditTrackerToInitialContent(); // in case it's reused
 					}
 					snapshots.set(resource, initialContent);
@@ -725,6 +832,7 @@ export class ChatEditingSession extends Disposable implements IChatEditingSessio
 
 				// Wait for the lock to be released by stopExternalEdits
 				return releaseLock.p;
+			consoleObservableLogger.debug(`<<< Exiting startExternalEdits(responseModel=${responseModel},operationId=${operationId},resources=${resources},undoStopId=${undoStopId},contentFor=${contentFor})`);
 			});
 		}
 
@@ -744,8 +852,12 @@ export class ChatEditingSession extends Disposable implements IChatEditingSessio
 
 	async stopExternalEdits(responseModel: IChatResponseModel, operationId: number, contentFor?: URI[]): Promise<IChatProgress[]> {
 		const operation = this._externalEditOperations.get(operationId);
+		consoleObservableLogger.debug(`stopExternalEdits(responseModel=${responseModel},operationId=${operationId},contentFor=${contentFor}): operation → ${operation}`);
 		if (!operation) {
+			consoleObservableLogger.debug(`>>> Entering stopExternalEdits(responseModel=${responseModel},operationId=${operationId},contentFor=${contentFor})`);
 			this._logService.warn(`stopExternalEdits called for unknown operation ${operationId}`);
+			consoleObservableLogger.error(`Exception in stopExternalEdits(responseModel=${responseModel},operationId=${operationId},contentFor=${contentFor}): ${(_e as Error).message}`, _e);
+			consoleObservableLogger.debug(`<<< Exiting stopExternalEdits(responseModel=${responseModel},operationId=${operationId},contentFor=${contentFor})`);
 			return [];
 		}
 
@@ -756,6 +868,7 @@ export class ChatEditingSession extends Disposable implements IChatEditingSessio
 		try {
 			// Build a map of resource -> contentFor URI
 			const contentForMap = new ResourceMap<URI>();
+			consoleObservableLogger.debug(`stopExternalEdits(responseModel=${responseModel},operationId=${operationId},contentFor=${contentFor}): contentForMap → ${contentForMap}`);
 			if (contentFor) {
 				let idx = 0;
 				for (const [resource] of operation.snapshots) {
@@ -769,6 +882,7 @@ export class ChatEditingSession extends Disposable implements IChatEditingSessio
 			// For each resource, compute the diff and create edit parts
 			for (const [resource, beforeSnapshot] of operation.snapshots) {
 				let entry = this._getEntry(resource);
+				consoleObservableLogger.debug(`stopExternalEdits(responseModel=${responseModel},operationId=${operationId},contentFor=${contentFor}): entry → ${entry}`);
 
 				// Files that did not exist on disk before may not exist in our working
 				// set yet. Create those if that's the case.
@@ -786,10 +900,12 @@ export class ChatEditingSession extends Disposable implements IChatEditingSessio
 
 				let afterSnapshot: string;
 				const contentSource = contentForMap.get(resource);
+				consoleObservableLogger.debug(`stopExternalEdits(responseModel=${responseModel},operationId=${operationId},contentFor=${contentFor}): contentSource → ${contentSource}`);
 				if (contentSource) {
 					// Read after-content from the provided URI instead of disk
 					try {
 						const data = await this._fileService.readFile(contentSource);
+						consoleObservableLogger.debug(`stopExternalEdits(responseModel=${responseModel},operationId=${operationId},contentFor=${contentFor}): data → ${data}`);
 						afterSnapshot = data.value.toString();
 					} catch (_e) {
 						afterSnapshot = '';
@@ -846,6 +962,7 @@ export class ChatEditingSession extends Disposable implements IChatEditingSessio
 			operation.releaseLocks();
 
 			const hasOtherTasks = Iterable.some(this._streamingEditLocks.keys(), k => !operation.snapshots.has(URI.parse(k)));
+			consoleObservableLogger.debug(`stopExternalEdits(responseModel=${responseModel},operationId=${operationId},contentFor=${contentFor}): hasOtherTasks → ${hasOtherTasks}`);
 			if (!hasOtherTasks) {
 				this._state.set(ChatEditingSessionState.Idle, undefined);
 			}
@@ -856,11 +973,15 @@ export class ChatEditingSession extends Disposable implements IChatEditingSessio
 	}
 
 	async undoInteraction(): Promise<void> {
+		consoleObservableLogger.debug('>>> Entering undoInteraction()');
 		await this._timeline.undoToLastCheckpoint();
+		consoleObservableLogger.debug('<<< Exiting undoInteraction()');
 	}
 
 	async redoInteraction(): Promise<void> {
+		consoleObservableLogger.debug('>>> Entering redoInteraction()');
 		await this._timeline.redoToNextCheckpoint();
+		consoleObservableLogger.debug('<<< Exiting redoInteraction()');
 	}
 
 	async triggerExplanationGeneration(): Promise<void> {
@@ -868,8 +989,10 @@ export class ChatEditingSession extends Disposable implements IChatEditingSessio
 		this.clearExplanations();
 
 		const entries = this._entriesObs.get();
+		consoleObservableLogger.debug(`triggerExplanationGeneration(): entries → ${entries}`);
 		const diffInfos: IExplanationDiffInfo[] = [];
 		for (const entry of entries) {
+			consoleObservableLogger.debug('>>> Entering triggerExplanationGeneration()');
 			if (entry instanceof ChatEditingModifiedDocumentEntry) {
 				const diff = await entry.getDiffInfo();
 				diffInfos.push({
@@ -889,20 +1012,26 @@ export class ChatEditingSession extends Disposable implements IChatEditingSessio
 
 	clearExplanations(): void {
 		if (this._explanationHandle) {
+			consoleObservableLogger.debug('>>> Entering clearExplanations()');
 			this._explanationHandle.dispose();
 			this._explanationHandle = undefined;
+			consoleObservableLogger.debug(`clearExplanations(): this._explanationHandle → ${this._explanationHandle}`);
 		}
 	}
 
 	hasExplanations(): boolean {
+		consoleObservableLogger.debug('>>> Entering hasExplanations()');
+		consoleObservableLogger.debug('<<< Exiting hasExplanations()');
 		return this._explanationHandle !== undefined;
 	}
 
 	private _recordEditOperations(entry: AbstractChatEditingModifiedFileEntry, resource: URI, edits: (TextEdit | ICellEditOperation)[], responseModel: IChatResponseModel): void {
 		// Determine if these are text edits or notebook edits
 		const isNotebookEdits = edits.length > 0 && hasKey(edits[0], { cells: true });
+		consoleObservableLogger.debug(`_recordEditOperations(entry=${entry},resource=${resource},edits=${edits},responseModel=${responseModel}): isNotebookEdits → ${isNotebookEdits}`);
 
 		if (isNotebookEdits) {
+			consoleObservableLogger.debug(`>>> Entering _recordEditOperations(entry=${entry},resource=${resource},edits=${edits},responseModel=${responseModel})`);
 			// Record notebook edit operation
 			const notebookEdits = edits as ICellEditOperation[];
 			this._timeline.recordFileOperation({
@@ -924,6 +1053,7 @@ export class ChatEditingSession extends Disposable implements IChatEditingSessio
 				}
 			}
 
+			consoleObservableLogger.debug(`_recordEditOperations(entry=${entry},resource=${resource},edits=${edits},responseModel=${responseModel}): cellIndex → ${cellIndex}`);
 			const textEdits = edits as TextEdit[];
 			this._timeline.recordFileOperation({
 				type: FileOperationType.TextEdit,
@@ -938,6 +1068,8 @@ export class ChatEditingSession extends Disposable implements IChatEditingSessio
 
 	private _getCurrentTextOrNotebookSnapshot(entry: AbstractChatEditingModifiedFileEntry): string {
 		if (entry instanceof ChatEditingModifiedNotebookEntry) {
+			consoleObservableLogger.debug(`>>> Entering _getCurrentTextOrNotebookSnapshot(entry=${entry})`);
+			consoleObservableLogger.debug(`<<< Exiting _getCurrentTextOrNotebookSnapshot(entry=${entry})`);
 			return entry.getCurrentSnapshot();
 		} else if (entry instanceof ChatEditingModifiedDocumentEntry) {
 			return entry.getCurrentContents();
@@ -949,8 +1081,10 @@ export class ChatEditingSession extends Disposable implements IChatEditingSessio
 	}
 
 	private async _acceptStreamingEditsStart(responseModel: IChatResponseModel, undoStop: string | undefined, resource: URI) {
+		consoleObservableLogger.debug(`>>> Entering _acceptStreamingEditsStart(responseModel=${responseModel},undoStop=${undoStop},resource=${resource})`);
 		const entry = await this._getOrCreateModifiedFileEntry(resource, NotExistBehavior.Create, this._getTelemetryInfoForModel(responseModel));
 
+		consoleObservableLogger.debug(`_acceptStreamingEditsStart(responseModel=${responseModel},undoStop=${undoStop},resource=${resource}): entry → ${entry}`);
 		// Record file baseline if this is the first edit for this file in this request
 		if (!this._timeline.hasFileBaseline(resource, responseModel.requestId)) {
 			this._timeline.recordFileBaseline({
@@ -969,6 +1103,7 @@ export class ChatEditingSession extends Disposable implements IChatEditingSessio
 			// Note: Individual edit operations will be recorded by the file entries
 		});
 
+		consoleObservableLogger.debug(`<<< Exiting _acceptStreamingEditsStart(responseModel=${responseModel},undoStop=${undoStop},resource=${resource})`);
 		return entry;
 	}
 
@@ -976,10 +1111,13 @@ export class ChatEditingSession extends Disposable implements IChatEditingSessio
 		// Reset all the files which are modified in this session state
 		// but which are not found in the snapshot
 		for (const entry of this._entriesObs.get()) {
+			consoleObservableLogger.debug('>>> Entering _initEntries()');
 			const snapshotEntry = entries.get(entry.modifiedURI);
 			if (!snapshotEntry) {
+				consoleObservableLogger.debug(`_initEntries(): snapshotEntry → ${snapshotEntry}`);
 				await entry.resetToInitialContent();
 				entry.dispose();
+			consoleObservableLogger.debug('<<< Exiting _initEntries()');
 			}
 		}
 
@@ -1018,9 +1156,12 @@ export class ChatEditingSession extends Disposable implements IChatEditingSessio
 
 	private async _acceptEdits(resource: URI, textEdits: (TextEdit | ICellEditOperation)[], isLastEdits: boolean, responseModel: IChatResponseModel): Promise<void> {
 		const entry = await this._getOrCreateModifiedFileEntry(resource, NotExistBehavior.Create, this._getTelemetryInfoForModel(responseModel));
+		consoleObservableLogger.debug(`_acceptEdits(resource=${resource},textEdits=${textEdits},isLastEdits=${isLastEdits},responseModel=${responseModel}): entry → ${entry}`);
 
 		// Record edit operations in the timeline if there are actual edits
 		if (textEdits.length > 0) {
+			consoleObservableLogger.debug(`>>> Entering _acceptEdits(resource=${resource},textEdits=${textEdits},isLastEdits=${isLastEdits},responseModel=${responseModel})`);
+			consoleObservableLogger.debug(`<<< Exiting _acceptEdits(resource=${resource},textEdits=${textEdits},isLastEdits=${isLastEdits},responseModel=${responseModel})`);
 			this._recordEditOperations(entry, resource, textEdits, responseModel);
 		}
 
@@ -1041,6 +1182,8 @@ export class ChatEditingSession extends Disposable implements IChatEditingSessio
 
 			get feature(): 'sideBarChat' | 'inlineChat' | undefined {
 				if (responseModel.session.initialLocation === ChatAgentLocation.Chat) {
+					consoleObservableLogger.debug(`>>> Entering _getTelemetryInfoForModel(responseModel=${responseModel})`);
+					consoleObservableLogger.debug(`<<< Exiting _getTelemetryInfoForModel(responseModel=${responseModel})`);
 					return 'sideBarChat';
 				} else if (responseModel.session.initialLocation === ChatAgentLocation.EditorInline) {
 					return 'inlineChat';
@@ -1054,6 +1197,7 @@ export class ChatEditingSession extends Disposable implements IChatEditingSessio
 		const editSessionId = getKeyForChatSessionResource(this.chatSessionResource);
 		// Select 5% of edit sessions by ID, retaining all store and restore events for selected sessions and none for the rest.
 		if (isStringInSample(editSessionId, 5)) {
+			consoleObservableLogger.debug(`>>> Entering _reportSessionInfo(eventName=${eventName},entries=${entries})`);
 			this._telemetryService.publicLog2<ChatEditingSessionInfoEvent, ChatEditingSessionInfoClassification>(eventName, {
 				editSessionId,
 				...this._countEntryStates(entries),
@@ -1067,6 +1211,7 @@ export class ChatEditingSession extends Disposable implements IChatEditingSessio
 		let acceptedCount = 0;
 		let rejectedCount = 0;
 		for (const entry of entries) {
+			consoleObservableLogger.debug(`>>> Entering _countEntryStates(entries=${entries})`);
 			entryCount += 1;
 			switch (entry.state.get()) {
 				case ModifiedFileEntryState.Modified:
@@ -1078,6 +1223,7 @@ export class ChatEditingSession extends Disposable implements IChatEditingSessio
 				case ModifiedFileEntryState.Rejected:
 					rejectedCount += 1;
 					break;
+			consoleObservableLogger.debug(`<<< Exiting _countEntryStates(entries=${entries})`);
 			}
 		}
 		return { entryCount, modifiedCount, acceptedCount, rejectedCount };
@@ -1085,11 +1231,15 @@ export class ChatEditingSession extends Disposable implements IChatEditingSessio
 
 	private async _resolve(requestId: string, undoStop: string | undefined, resource: URI): Promise<void> {
 		const hasOtherTasks = Iterable.some(this._streamingEditLocks.keys(), k => k !== resource.toString());
+		consoleObservableLogger.debug(`_resolve(requestId=${requestId},undoStop=${undoStop},resource=${resource}): hasOtherTasks → ${hasOtherTasks}`);
 		if (!hasOtherTasks) {
+			consoleObservableLogger.debug(`>>> Entering _resolve(requestId=${requestId},undoStop=${undoStop},resource=${resource})`);
+			consoleObservableLogger.debug(`<<< Exiting _resolve(requestId=${requestId},undoStop=${undoStop},resource=${resource})`);
 			this._state.set(ChatEditingSessionState.Idle, undefined);
 		}
 
 		const entry = this._getEntry(resource);
+		consoleObservableLogger.debug(`_resolve(requestId=${requestId},undoStop=${undoStop},resource=${resource}): entry → ${entry}`);
 		if (!entry) {
 			return;
 		}
@@ -1112,8 +1262,11 @@ export class ChatEditingSession extends Disposable implements IChatEditingSessio
 
 		resource = CellUri.parse(resource)?.notebook ?? resource;
 
+		consoleObservableLogger.debug(`_getOrCreateModifiedFileEntry(resource=${resource},ifNotExists=${ifNotExists},telemetryInfo=${telemetryInfo},_initialContent=${_initialContent}): resource → ${resource}`);
 		const existingEntry = this._entriesObs.get().find(e => isEqual(e.modifiedURI, resource));
+		consoleObservableLogger.debug(`_getOrCreateModifiedFileEntry(resource=${resource},ifNotExists=${ifNotExists},telemetryInfo=${telemetryInfo},_initialContent=${_initialContent}): existingEntry → ${existingEntry}`);
 		if (existingEntry) {
+			consoleObservableLogger.debug(`>>> Entering _getOrCreateModifiedFileEntry(resource=${resource},ifNotExists=${ifNotExists},telemetryInfo=${telemetryInfo},_initialContent=${_initialContent})`);
 			// If the existing entry is a deleted file entry, we need to replace it with a new modified entry
 			// This handles the case where a file was deleted and then recreated
 			if (existingEntry instanceof ChatEditingDeletedFileEntry) {
@@ -1122,9 +1275,11 @@ export class ChatEditingSession extends Disposable implements IChatEditingSessio
 					? existingEntry.initialContent
 					: undefined;
 
+				consoleObservableLogger.debug(`_getOrCreateModifiedFileEntry(resource=${resource},ifNotExists=${ifNotExists},telemetryInfo=${telemetryInfo},_initialContent=${_initialContent}): initialContentFromDeleted → ${initialContentFromDeleted}`);
 				// Remove the deleted entry
 				existingEntry.dispose();
 				const entries = this._entriesObs.get().filter(e => e !== existingEntry);
+				consoleObservableLogger.debug(`_getOrCreateModifiedFileEntry(resource=${resource},ifNotExists=${ifNotExists},telemetryInfo=${telemetryInfo},_initialContent=${_initialContent}): entries → ${entries}`);
 				this._entriesObs.set(entries, undefined);
 
 				// Set the initial content from the deleted entry if it was still in modified state
@@ -1137,11 +1292,13 @@ export class ChatEditingSession extends Disposable implements IChatEditingSessio
 					existingEntry.updateTelemetryInfo(telemetryInfo);
 				}
 				return existingEntry;
+			consoleObservableLogger.debug(`<<< Exiting _getOrCreateModifiedFileEntry(resource=${resource},ifNotExists=${ifNotExists},telemetryInfo=${telemetryInfo},_initialContent=${_initialContent})`);
 			}
 		}
 
 		let entry: AbstractChatEditingModifiedFileEntry;
 		const existingExternalEntry = this._lookupExternalEntry(resource);
+		consoleObservableLogger.debug(`_getOrCreateModifiedFileEntry(resource=${resource},ifNotExists=${ifNotExists},telemetryInfo=${telemetryInfo},_initialContent=${_initialContent}): existingExternalEntry → ${existingExternalEntry}`);
 		if (existingExternalEntry) {
 			entry = existingExternalEntry;
 
@@ -1150,8 +1307,10 @@ export class ChatEditingSession extends Disposable implements IChatEditingSessio
 			}
 		} else {
 			const initialContent = _initialContent ?? this._initialFileContents.get(resource);
+			consoleObservableLogger.debug(`_getOrCreateModifiedFileEntry(resource=${resource},ifNotExists=${ifNotExists},telemetryInfo=${telemetryInfo},_initialContent=${_initialContent}): initialContent → ${initialContent}`);
 			// This gets manually disposed in .dispose() or in .restoreSnapshot()
 			const maybeEntry = await this._createModifiedFileEntry(resource, telemetryInfo, ifNotExists, initialContent);
+			consoleObservableLogger.debug(`_getOrCreateModifiedFileEntry(resource=${resource},ifNotExists=${ifNotExists},telemetryInfo=${telemetryInfo},_initialContent=${_initialContent}): maybeEntry → ${maybeEntry}`);
 			if (!maybeEntry) {
 				return undefined;
 			}
@@ -1166,6 +1325,7 @@ export class ChatEditingSession extends Disposable implements IChatEditingSessio
 		// so that it can be recreated e.g. through retry
 		const listener = entry.onDidDelete(() => {
 			const newEntries = this._entriesObs.get().filter(e => !isEqual(e.modifiedURI, entry.modifiedURI));
+			consoleObservableLogger.debug(`_getOrCreateModifiedFileEntry(resource=${resource},ifNotExists=${ifNotExists},telemetryInfo=${telemetryInfo},_initialContent=${_initialContent}): newEntries → ${newEntries}`);
 			this._entriesObs.set(newEntries, undefined);
 			this._editorService.closeEditors(this._editorService.findEditors(entry.modifiedURI));
 
@@ -1177,8 +1337,10 @@ export class ChatEditingSession extends Disposable implements IChatEditingSessio
 			this._store.delete(listener);
 		});
 		this._store.add(listener);
+		consoleObservableLogger.debug(`_getOrCreateModifiedFileEntry(resource=${resource},ifNotExists=${ifNotExists},telemetryInfo=${telemetryInfo},_initialContent=${_initialContent}): listener → ${listener}`);
 
 		const entriesArr = [...this._entriesObs.get(), entry];
+		consoleObservableLogger.debug(`_getOrCreateModifiedFileEntry(resource=${resource},ifNotExists=${ifNotExists},telemetryInfo=${telemetryInfo},_initialContent=${_initialContent}): entriesArr → ${entriesArr}`);
 		this._entriesObs.set(entriesArr, undefined);
 
 		return entry;
@@ -1191,16 +1353,22 @@ export class ChatEditingSession extends Disposable implements IChatEditingSessio
 		const multiDiffEntryDelegate = {
 			collapse: (transaction: ITransaction | undefined) => this._collapse(resource, transaction),
 			recordOperation: (operation: Mutable<FileOperation>) => {
+				consoleObservableLogger.debug(`>>> Entering _createModifiedFileEntry(resource=${resource},telemetryInfo=${telemetryInfo},ifNotExists=${ifNotExists},initialContent=${initialContent})`);
 				operation.epoch = this._timeline.incrementEpoch();
+				consoleObservableLogger.error(`Exception in _createModifiedFileEntry(resource=${resource},telemetryInfo=${telemetryInfo},ifNotExists=${ifNotExists},initialContent=${initialContent}): ${(err as Error).message}`, err);
+				consoleObservableLogger.debug(`<<< Exiting _createModifiedFileEntry(resource=${resource},telemetryInfo=${telemetryInfo},ifNotExists=${ifNotExists},initialContent=${initialContent})`);
 				this._timeline.recordFileOperation(operation);
 			},
 		};
 		const notebookUri = CellUri.parse(resource)?.notebook || resource;
+		consoleObservableLogger.debug(`_createModifiedFileEntry(resource=${resource},telemetryInfo=${telemetryInfo},ifNotExists=${ifNotExists},initialContent=${initialContent}): notebookUri → ${notebookUri}`);
 		const doCreate = async (chatKind: ChatEditKind) => {
+			consoleObservableLogger.debug(`>>> Entering doCreate(chatKind=${chatKind})`);
 			if (this._notebookService.hasSupportedNotebooks(notebookUri)) {
 				return await ChatEditingModifiedNotebookEntry.create(notebookUri, multiDiffEntryDelegate, telemetryInfo, chatKind, initialContent, this._instantiationService);
 			} else {
 				const ref = await this._textModelService.createModelReference(resource);
+				consoleObservableLogger.debug(`<<< Exiting doCreate(chatKind=${chatKind})`);
 				return this._instantiationService.createInstance(ChatEditingModifiedDocumentEntry, ref, multiDiffEntryDelegate, telemetryInfo, chatKind, initialContent);
 			}
 		};
@@ -1237,12 +1405,14 @@ export class ChatEditingSession extends Disposable implements IChatEditingSessio
 	}
 
 	private _collapse(resource: URI, transaction: ITransaction | undefined) {
+		consoleObservableLogger.debug(`>>> Entering _collapse(resource=${resource},transaction=${transaction})`);
 		const multiDiffItem = this._editorPane?.findDocumentDiffItem(resource);
 		if (multiDiffItem) {
 			this._editorPane?.viewModel?.items.get().find((documentDiffItem) =>
 				isEqual(documentDiffItem.originalUri, multiDiffItem.originalUri) &&
 				isEqual(documentDiffItem.modifiedUri, multiDiffItem.modifiedUri))
 				?.collapsed.set(true, transaction);
+				consoleObservableLogger.debug(`<<< Exiting _collapse(resource=${resource},transaction=${transaction})`);
 		}
 	}
 }

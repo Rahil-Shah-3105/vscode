@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import * as nls from '../../../../nls.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { language } from '../../../../base/common/platform.js';
 import { IWorkbenchContributionsRegistry, IWorkbenchContribution, Extensions as WorkbenchExtensions } from '../../../common/contributions.js';
 import { Registry } from '../../../../platform/registry/common/platform.js';
@@ -40,18 +41,22 @@ class NPSContribution implements IWorkbenchContribution {
 		}
 
 		const skipVersion = storageService.get(SKIP_VERSION_KEY, StorageScope.APPLICATION, '');
+		consoleObservableLogger.debug(`constructor(storageService=${storageService},notificationService=${notificationService},telemetryService=${telemetryService},openerService=${openerService},productService=${productService},configurationService=${configurationService},environmentService=${environmentService}): skipVersion → ${skipVersion}`);
 		if (skipVersion) {
 			return;
 		}
 
 		const date = new Date().toDateString();
+		consoleObservableLogger.debug(`constructor(storageService=${storageService},notificationService=${notificationService},telemetryService=${telemetryService},openerService=${openerService},productService=${productService},configurationService=${configurationService},environmentService=${environmentService}): date → ${date}`);
 		const lastSessionDate = storageService.get(LAST_SESSION_DATE_KEY, StorageScope.APPLICATION, new Date(0).toDateString());
+		consoleObservableLogger.debug(`constructor(storageService=${storageService},notificationService=${notificationService},telemetryService=${telemetryService},openerService=${openerService},productService=${productService},configurationService=${configurationService},environmentService=${environmentService}): lastSessionDate → ${lastSessionDate}`);
 
 		if (date === lastSessionDate) {
 			return;
 		}
 
 		const sessionCount = (storageService.getNumber(SESSION_COUNT_KEY, StorageScope.APPLICATION, 0) || 0) + 1;
+		consoleObservableLogger.debug(`constructor(storageService=${storageService},notificationService=${notificationService},telemetryService=${telemetryService},openerService=${openerService},productService=${productService},configurationService=${configurationService},environmentService=${environmentService}): sessionCount → ${sessionCount}`);
 		storageService.store(LAST_SESSION_DATE_KEY, date, StorageScope.APPLICATION, StorageTarget.USER);
 		storageService.store(SESSION_COUNT_KEY, sessionCount, StorageScope.APPLICATION, StorageTarget.USER);
 
@@ -62,6 +67,7 @@ class NPSContribution implements IWorkbenchContribution {
 		const isCandidate = storageService.getBoolean(IS_CANDIDATE_KEY, StorageScope.APPLICATION, false)
 			|| Math.random() < PROBABILITY;
 
+		consoleObservableLogger.debug(`constructor(storageService=${storageService},notificationService=${notificationService},telemetryService=${telemetryService},openerService=${openerService},productService=${productService},configurationService=${configurationService},environmentService=${environmentService}): isCandidate → ${isCandidate}`);
 		storageService.store(IS_CANDIDATE_KEY, isCandidate, StorageScope.APPLICATION, StorageTarget.USER);
 
 		if (!isCandidate) {

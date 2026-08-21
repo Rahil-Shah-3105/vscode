@@ -23,6 +23,7 @@ import { generateUuid } from '../../../base/common/uuid.js';
 import * as pfs from '../../../base/node/pfs.js';
 import { extract, IFile, zip } from '../../../base/node/zip.js';
 import * as nls from '../../../nls.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { IDownloadService } from '../../download/common/download.js';
 import { IEnvironmentService, INativeEnvironmentService } from '../../environment/common/environment.js';
 import { AbstractExtensionManagementService, AbstractExtensionTask, IInstallExtensionTask, InstallExtensionTaskOptions, IUninstallExtensionTask, toExtensionManagementError, UninstallExtensionTaskOptions } from '../common/abstractExtensionManagementService.js';
@@ -96,11 +97,13 @@ export class ExtensionManagementService extends AbstractExtensionManagementServi
 	) {
 		super(galleryService, telemetryService, uriIdentityService, logService, productService, allowedExtensionsService, userDataProfilesService);
 		const extensionLifecycle = this._register(instantiationService.createInstance(ExtensionsLifecycle));
+		consoleObservableLogger.debug(`constructor(galleryService=${galleryService},telemetryService=${telemetryService},logService=${logService},environmentService=${environmentService},extensionsScannerService=${extensionsScannerService},extensionsProfileScannerService=${extensionsProfileScannerService},downloadService=${downloadService},instantiationService=${instantiationService},fileService=${fileService},configurationService=${configurationService},extensionGalleryManifestService=${extensionGalleryManifestService},productService=${productService},allowedExtensionsService=${allowedExtensionsService},uriIdentityService=${uriIdentityService},userDataProfilesService=${userDataProfilesService}): extensionLifecycle → ${extensionLifecycle}`);
 		this.extensionsScanner = this._register(instantiationService.createInstance(ExtensionsScanner, extension => extensionLifecycle.postUninstall(extension)));
 		this.manifestCache = this._register(new ExtensionsManifestCache(userDataProfilesService, fileService, uriIdentityService, this, this.logService));
 		this.extensionsDownloader = this._register(instantiationService.createInstance(ExtensionsDownloader));
 
 		const extensionsWatcher = this._register(new ExtensionsWatcher(this, this.extensionsScannerService, userDataProfilesService, extensionsProfileScannerService, uriIdentityService, fileService, logService));
+		consoleObservableLogger.debug(`constructor(galleryService=${galleryService},telemetryService=${telemetryService},logService=${logService},environmentService=${environmentService},extensionsScannerService=${extensionsScannerService},extensionsProfileScannerService=${extensionsProfileScannerService},downloadService=${downloadService},instantiationService=${instantiationService},fileService=${fileService},configurationService=${configurationService},extensionGalleryManifestService=${extensionGalleryManifestService},productService=${productService},allowedExtensionsService=${allowedExtensionsService},uriIdentityService=${uriIdentityService},userDataProfilesService=${userDataProfilesService}): extensionsWatcher → ${extensionsWatcher}`);
 		this._register(extensionsWatcher.onDidChangeExtensionsByAnotherSource(e => this.onDidChangeExtensionsFromAnotherSource(e)));
 		this.watchForExtensionsNotInstalledBySystem();
 	}
@@ -108,22 +111,30 @@ export class ExtensionManagementService extends AbstractExtensionManagementServi
 	private _targetPlatformPromise: Promise<TargetPlatform> | undefined;
 	getTargetPlatform(): Promise<TargetPlatform> {
 		if (!this._targetPlatformPromise) {
+			consoleObservableLogger.debug('>>> Entering getTargetPlatform()');
+			consoleObservableLogger.debug('<<< Exiting getTargetPlatform()');
 			this._targetPlatformPromise = computeTargetPlatform(this.fileService, this.logService);
 		}
 		return this._targetPlatformPromise;
 	}
 
 	async zip(extension: ILocalExtension): Promise<URI> {
+		consoleObservableLogger.debug(`>>> Entering zip(extension=${extension})`);
 		this.logService.trace('ExtensionManagementService#zip', extension.identifier.id);
 		const files = await this.collectFiles(extension);
+		consoleObservableLogger.debug(`zip(extension=${extension}): files → ${files}`);
 		const location = await zip(joinPath(this.extensionsDownloader.extensionsDownloadDir, generateUuid()).fsPath, files);
+		consoleObservableLogger.debug(`<<< Exiting zip(extension=${extension})`);
 		return URI.file(location);
 	}
 
 	async getManifest(vsix: URI): Promise<IExtensionManifest> {
+		consoleObservableLogger.debug(`>>> Entering getManifest(vsix=${vsix})`);
 		const { location, cleanup } = await this.downloadVsix(vsix);
 		const zipPath = path.resolve(location.fsPath);
+		consoleObservableLogger.debug(`getManifest(vsix=${vsix}): zipPath → ${zipPath}`);
 		try {
+			consoleObservableLogger.debug(`<<< Exiting getManifest(vsix=${vsix})`);
 			return await getManifest(zipPath);
 		} finally {
 			await cleanup();
@@ -131,14 +142,20 @@ export class ExtensionManagementService extends AbstractExtensionManagementServi
 	}
 
 	getInstalled(type?: ExtensionType, profileLocation: URI = this.userDataProfilesService.defaultProfile.extensionsResource, productVersion: IProductVersion = { version: this.productService.version, date: this.productService.date }, language?: string): Promise<ILocalExtension[]> {
+		consoleObservableLogger.debug(`>>> Entering getInstalled(type=${type},profileLocation=${profileLocation},productVersion=${productVersion},language=${language})`);
+		consoleObservableLogger.debug(`<<< Exiting getInstalled(type=${type},profileLocation=${profileLocation},productVersion=${productVersion},language=${language})`);
 		return this.extensionsScanner.scanExtensions(type ?? null, profileLocation, productVersion, language);
 	}
 
 	scanAllUserInstalledExtensions(): Promise<ILocalExtension[]> {
+		consoleObservableLogger.debug('>>> Entering scanAllUserInstalledExtensions()');
+		consoleObservableLogger.debug('<<< Exiting scanAllUserInstalledExtensions()');
 		return this.extensionsScanner.scanAllUserExtensions();
 	}
 
 	scanInstalledExtensionAtLocation(location: URI): Promise<ILocalExtension | null> {
+		consoleObservableLogger.debug(`>>> Entering scanInstalledExtensionAtLocation(location=${location})`);
+		consoleObservableLogger.debug(`<<< Exiting scanInstalledExtensionAtLocation(location=${location})`);
 		return this.extensionsScanner.scanUserExtensionAtLocation(location);
 	}
 
@@ -149,18 +166,25 @@ export class ExtensionManagementService extends AbstractExtensionManagementServi
 
 		try {
 			const manifest = await getManifest(path.resolve(location.fsPath));
+			consoleObservableLogger.debug(`install(vsix=${vsix},options=${options}): manifest → ${manifest}`);
 			const extensionId = getGalleryExtensionId(manifest.publisher, manifest.name);
+			consoleObservableLogger.debug(`install(vsix=${vsix},options=${options}): extensionId → ${extensionId}`);
 			if (manifest.engines && manifest.engines.vscode && !isEngineValid(manifest.engines.vscode, this.productService.version, this.productService.date)) {
+				consoleObservableLogger.debug(`>>> Entering install(vsix=${vsix},options=${options})`);
+				consoleObservableLogger.debug(`<<< Exiting install(vsix=${vsix},options=${options})`);
 				throw new Error(nls.localize('incompatible', "Unable to install extension '{0}' as it is not compatible with VS Code '{1}'.", extensionId, this.productService.version));
 			}
 
 			const allowedToInstall = this.allowedExtensionsService.isAllowed({ id: extensionId, version: manifest.version, publisherDisplayName: undefined });
+			consoleObservableLogger.debug(`install(vsix=${vsix},options=${options}): allowedToInstall → ${allowedToInstall}`);
 			if (allowedToInstall !== true) {
 				throw new Error(nls.localize('notAllowed', "This extension cannot be installed because {0}", allowedToInstall.value));
 			}
 
 			const results = await this.installExtensions([{ manifest, extension: location, options }]);
+			consoleObservableLogger.debug(`install(vsix=${vsix},options=${options}): results → ${results}`);
 			const result = results.find(({ identifier }) => areSameExtensions(identifier, { id: extensionId }));
+			consoleObservableLogger.debug(`install(vsix=${vsix},options=${options}): result → ${result}`);
 			if (result?.local) {
 				return result.local;
 			}
@@ -176,7 +200,10 @@ export class ExtensionManagementService extends AbstractExtensionManagementServi
 	async installFromLocation(location: URI, profileLocation: URI): Promise<ILocalExtension> {
 		this.logService.trace('ExtensionManagementService#installFromLocation', location.toString());
 		const local = await this.extensionsScanner.scanUserExtensionAtLocation(location);
+		consoleObservableLogger.debug(`installFromLocation(location=${location},profileLocation=${profileLocation}): local → ${local}`);
 		if (!local || !local.manifest.name || !local.manifest.version) {
+			consoleObservableLogger.debug(`>>> Entering installFromLocation(location=${location},profileLocation=${profileLocation})`);
+			consoleObservableLogger.debug(`<<< Exiting installFromLocation(location=${location},profileLocation=${profileLocation})`);
 			throw new Error(`Cannot find a valid extension from the location ${location.toString()}`);
 		}
 		await this.addExtensionsToProfile([[local, { source: 'resource' }]], profileLocation);
@@ -188,8 +215,10 @@ export class ExtensionManagementService extends AbstractExtensionManagementServi
 		this.logService.trace('ExtensionManagementService#installExtensionsFromProfile', extensions, fromProfileLocation.toString(), toProfileLocation.toString());
 		const extensionsToInstall = (await this.getInstalled(ExtensionType.User, fromProfileLocation)).filter(e => extensions.some(id => areSameExtensions(id, e.identifier)));
 		if (extensionsToInstall.length) {
+			consoleObservableLogger.debug(`>>> Entering installExtensionsFromProfile(extensions=${extensions},fromProfileLocation=${fromProfileLocation},toProfileLocation=${toProfileLocation})`);
 			const metadata = await Promise.all(extensionsToInstall.map(e => this.extensionsScanner.scanMetadata(e, fromProfileLocation)));
 			await this.addExtensionsToProfile(extensionsToInstall.map((e, index) => [e, metadata[index]]), toProfileLocation);
+			consoleObservableLogger.debug(`installExtensionsFromProfile(extensions=${extensions},fromProfileLocation=${fromProfileLocation},toProfileLocation=${toProfileLocation}): metadata → ${metadata}`);
 			this.logService.info('Successfully installed extensions', extensionsToInstall.map(e => e.identifier.id), toProfileLocation.toString());
 		}
 		return extensionsToInstall;
@@ -198,46 +227,68 @@ export class ExtensionManagementService extends AbstractExtensionManagementServi
 	async updateMetadata(local: ILocalExtension, metadata: Partial<Metadata>, profileLocation: URI): Promise<ILocalExtension> {
 		this.logService.trace('ExtensionManagementService#updateMetadata', local.identifier.id);
 		if (metadata.isPreReleaseVersion) {
+			consoleObservableLogger.debug(`>>> Entering updateMetadata(local=${local},metadata=${metadata},profileLocation=${profileLocation})`);
 			metadata.preRelease = true;
 			metadata.hasPreReleaseVersion = true;
+			consoleObservableLogger.debug(`<<< Exiting updateMetadata(local=${local},metadata=${metadata},profileLocation=${profileLocation})`);
+			consoleObservableLogger.debug(`updateMetadata(local=${local},metadata=${metadata},profileLocation=${profileLocation}): metadata.preRelease → ${metadata.preRelease}`);
 		}
 		// unset if false
 		if (metadata.isMachineScoped === false) {
+			consoleObservableLogger.debug(`updateMetadata(local=${local},metadata=${metadata},profileLocation=${profileLocation}): metadata.hasPreReleaseVersion → ${metadata.hasPreReleaseVersion}`);
+			consoleObservableLogger.debug(`updateMetadata(local=${local},metadata=${metadata},profileLocation=${profileLocation}): metadata.isMachineScoped → ${metadata.isMachineScoped}`);
 			metadata.isMachineScoped = undefined;
 		}
 		if (metadata.isBuiltin === false) {
 			metadata.isBuiltin = undefined;
+			consoleObservableLogger.debug(`updateMetadata(local=${local},metadata=${metadata},profileLocation=${profileLocation}): metadata.isBuiltin → ${metadata.isBuiltin}`);
 		}
 		if (metadata.pinned === false) {
 			metadata.pinned = undefined;
+			consoleObservableLogger.debug(`updateMetadata(local=${local},metadata=${metadata},profileLocation=${profileLocation}): metadata.pinned → ${metadata.pinned}`);
 		}
 		local = await this.extensionsScanner.updateMetadata(local, metadata, profileLocation);
 		this.manifestCache.invalidate(profileLocation);
+		consoleObservableLogger.debug(`updateMetadata(local=${local},metadata=${metadata},profileLocation=${profileLocation}): local → ${local}`);
 		this._onDidUpdateExtensionMetadata.fire({ local, profileLocation });
 		return local;
 	}
 
 	protected deleteExtension(extension: ILocalExtension): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering deleteExtension(extension=${extension})`);
+		consoleObservableLogger.debug(`<<< Exiting deleteExtension(extension=${extension})`);
+		consoleObservableLogger.debug(`<<< Exiting deleteExtension(extension=${extension},type=${type})`);
 		return this.extensionsScanner.deleteExtension(extension, 'remove');
 	}
 
 	protected copyExtension(extension: ILocalExtension, fromProfileLocation: URI, toProfileLocation: URI, metadata: Partial<Metadata>): Promise<ILocalExtension> {
+		consoleObservableLogger.debug(`>>> Entering copyExtension(extension=${extension},fromProfileLocation=${fromProfileLocation},toProfileLocation=${toProfileLocation},metadata=${metadata})`);
+		consoleObservableLogger.debug(`<<< Exiting copyExtension(extension=${extension},fromProfileLocation=${fromProfileLocation},toProfileLocation=${toProfileLocation},metadata=${metadata})`);
 		return this.extensionsScanner.copyExtension(extension, fromProfileLocation, toProfileLocation, metadata);
 	}
 
 	protected moveExtension(extension: ILocalExtension, fromProfileLocation: URI, toProfileLocation: URI, metadata: Partial<Metadata>): Promise<ILocalExtension> {
+		consoleObservableLogger.debug(`>>> Entering moveExtension(extension=${extension},fromProfileLocation=${fromProfileLocation},toProfileLocation=${toProfileLocation},metadata=${metadata})`);
+		consoleObservableLogger.debug(`<<< Exiting moveExtension(extension=${extension},fromProfileLocation=${fromProfileLocation},toProfileLocation=${toProfileLocation},metadata=${metadata})`);
 		return this.extensionsScanner.moveExtension(extension, fromProfileLocation, toProfileLocation, metadata);
 	}
 
 	protected removeExtension(extension: ILocalExtension, fromProfileLocation: URI): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering removeExtension(extension=${extension},fromProfileLocation=${fromProfileLocation})`);
+		consoleObservableLogger.debug(`<<< Exiting removeExtension(extension=${extension},fromProfileLocation=${fromProfileLocation})`);
+		consoleObservableLogger.debug(`<<< Exiting removeExtension(identifier=${identifier},fromProfileLocation=${fromProfileLocation})`);
 		return this.extensionsScanner.removeExtension(extension.identifier, fromProfileLocation);
 	}
 
 	copyExtensions(fromProfileLocation: URI, toProfileLocation: URI): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering copyExtensions(fromProfileLocation=${fromProfileLocation},toProfileLocation=${toProfileLocation})`);
+		consoleObservableLogger.debug(`<<< Exiting copyExtensions(fromProfileLocation=${fromProfileLocation},toProfileLocation=${toProfileLocation})`);
 		return this.extensionsScanner.copyExtensions(fromProfileLocation, toProfileLocation, { version: this.productService.version, date: this.productService.date });
 	}
 
 	deleteExtensions(...extensions: IExtension[]): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering deleteExtensions(extensions=${extensions})`);
+		consoleObservableLogger.debug(`<<< Exiting deleteExtensions(extensions=${extensions})`);
 		return this.extensionsScanner.setExtensionsForRemoval(...extensions);
 	}
 
@@ -246,7 +297,9 @@ export class ExtensionManagementService extends AbstractExtensionManagementServi
 		try {
 			await this.extensionsScanner.cleanUp();
 		} catch (error) {
+			consoleObservableLogger.debug('>>> Entering cleanUp()');
 			this.logService.error(error);
+			consoleObservableLogger.error('Exception in cleanUp():', (error as Error).message, error);
 		}
 	}
 
@@ -267,6 +320,7 @@ export class ExtensionManagementService extends AbstractExtensionManagementServi
 			try {
 				await this.fileService.del(location);
 			} catch (error) {
+				consoleObservableLogger.error(`Exception in downloadVsix(vsix=${vsix}): ${(error as Error).message}`, error);
 				this.logService.error(error);
 			}
 		};
@@ -274,25 +328,33 @@ export class ExtensionManagementService extends AbstractExtensionManagementServi
 	}
 
 	protected getCurrentExtensionsManifestLocation(): URI {
+		consoleObservableLogger.debug('>>> Entering getCurrentExtensionsManifestLocation()');
+		consoleObservableLogger.debug('<<< Exiting getCurrentExtensionsManifestLocation()');
 		return this.userDataProfilesService.defaultProfile.extensionsResource;
 	}
 
 	protected createInstallExtensionTask(manifest: IExtensionManifest, extension: URI | IGalleryExtension, options: InstallExtensionTaskOptions): IInstallExtensionTask {
 		const extensionKey = extension instanceof URI ? new ExtensionKey({ id: getGalleryExtensionId(manifest.publisher, manifest.name) }, manifest.version) : ExtensionKey.create(extension);
+		consoleObservableLogger.debug(`createInstallExtensionTask(manifest=${manifest},extension=${extension},options=${options}): extensionKey → ${extensionKey}`);
 		return this.instantiationService.createInstance(InstallExtensionInProfileTask, extensionKey, manifest, extension, options, (operation, token) => {
+		consoleObservableLogger.debug(`>>> Entering createInstallExtensionTask(manifest=${manifest},extension=${extension},options=${options})`);
 			if (extension instanceof URI) {
 				return this.extractVSIX(extensionKey, extension, options, token);
 			}
 			let promise = this.extractingGalleryExtensions.get(extensionKey.toString());
+			consoleObservableLogger.debug(`createInstallExtensionTask(manifest=${manifest},extension=${extension},options=${options}): promise → ${promise}`);
 			if (!promise) {
 				this.extractingGalleryExtensions.set(extensionKey.toString(), promise = this.downloadAndExtractGalleryExtension(extensionKey, extension, operation, options, token));
 				promise.finally(() => this.extractingGalleryExtensions.delete(extensionKey.toString()));
 			}
+		consoleObservableLogger.debug(`<<< Exiting createInstallExtensionTask(manifest=${manifest},extension=${extension},options=${options})`);
 			return promise;
 		}, this.extensionsScanner);
 	}
 
 	protected createUninstallExtensionTask(extension: ILocalExtension, options: UninstallExtensionTaskOptions): IUninstallExtensionTask {
+		consoleObservableLogger.debug(`>>> Entering createUninstallExtensionTask(extension=${extension},options=${options})`);
+		consoleObservableLogger.debug(`<<< Exiting createUninstallExtensionTask(extension=${extension},options=${options})`);
 		return new UninstallExtensionInProfileTask(extension, options, this.extensionsProfileScannerService);
 	}
 
@@ -396,9 +458,13 @@ export class ExtensionManagementService extends AbstractExtensionManagementServi
 	private async collectFiles(extension: ILocalExtension): Promise<IFile[]> {
 
 		const collectFilesFromDirectory = async (dir: string): Promise<string[]> => {
+			consoleObservableLogger.debug(`>>> Entering collectFiles(extension=${extension})`);
 			let entries = await pfs.Promises.readdir(dir);
+			consoleObservableLogger.debug(`>>> Entering collectFilesFromDirectory(dir=${dir})`);
 			entries = entries.map(e => path.join(dir, e));
 			const stats = await Promise.all(entries.map(e => fs.promises.stat(e)));
+			consoleObservableLogger.debug(`collectFilesFromDirectory(dir=${dir}): entries → ${entries}`);
+			consoleObservableLogger.debug(`collectFilesFromDirectory(dir=${dir}): stats → ${stats}`);
 			let promise: Promise<string[]> = Promise.resolve([]);
 			stats.forEach((stat, index) => {
 				const entry = entries[index];
@@ -411,26 +477,33 @@ export class ExtensionManagementService extends AbstractExtensionManagementServi
 							.then(files => ([...result, ...files])));
 				}
 			});
+			consoleObservableLogger.debug(`<<< Exiting collectFiles(extension=${extension})`);
 			return promise;
 		};
 
 		const files = await collectFilesFromDirectory(extension.location.fsPath);
+		consoleObservableLogger.debug(`collectFiles(extension=${extension}): files → ${files}`);
 		return files.map(f => ({ path: `extension/${path.relative(extension.location.fsPath, f)}`, localPath: f }));
 	}
 
 	private async onDidChangeExtensionsFromAnotherSource({ added, removed }: DidChangeProfileExtensionsEvent): Promise<void> {
 		if (removed) {
+			consoleObservableLogger.debug('>>> Entering onDidChangeExtensionsFromAnotherSource()');
 			const removedExtensions = added && this.uriIdentityService.extUri.isEqual(removed.profileLocation, added.profileLocation)
 				? removed.extensions.filter(e => added.extensions.every(identifier => !areSameExtensions(identifier, e)))
 				: removed.extensions;
 			for (const identifier of removedExtensions) {
+				consoleObservableLogger.debug(`onDidChangeExtensionsFromAnotherSource(): removedExtensions → ${removedExtensions}`);
 				this.logService.info('Extensions removed from another source', identifier.id, removed.profileLocation.toString());
 				this._onDidUninstallExtension.fire({ identifier, profileLocation: removed.profileLocation });
+			consoleObservableLogger.debug('<<< Exiting onDidChangeExtensionsFromAnotherSource()');
 			}
 		}
 		if (added) {
 			const extensions = await this.getInstalled(ExtensionType.User, added.profileLocation);
+			consoleObservableLogger.debug(`onDidChangeExtensionsFromAnotherSource(): extensions → ${extensions}`);
 			const addedExtensions = extensions.filter(e => added.extensions.some(identifier => areSameExtensions(identifier, e.identifier)));
+			consoleObservableLogger.debug(`onDidChangeExtensionsFromAnotherSource(): addedExtensions → ${addedExtensions}`);
 			this._onDidInstallExtensions.fire(addedExtensions.map(local => {
 				this.logService.info('Extensions added from another source', local.identifier.id, added.profileLocation.toString());
 				return { identifier: local.identifier, local, profileLocation: added.profileLocation, operation: InstallOperation.None };
@@ -442,6 +515,8 @@ export class ExtensionManagementService extends AbstractExtensionManagementServi
 	private async watchForExtensionsNotInstalledBySystem(): Promise<void> {
 		this._register(this.extensionsScanner.onExtract(resource => this.knownDirectories.add(resource)));
 		const stat = await this.fileService.resolve(this.extensionsScannerService.userExtensionsLocation);
+		consoleObservableLogger.debug(`watchForExtensionsNotInstalledBySystem(): stat → ${stat}`);
+		consoleObservableLogger.debug('>>> Entering watchForExtensionsNotInstalledBySystem()');
 		for (const childStat of stat.children ?? []) {
 			if (childStat.isDirectory) {
 				this.knownDirectories.add(childStat.resource);
@@ -449,10 +524,14 @@ export class ExtensionManagementService extends AbstractExtensionManagementServi
 		}
 		this._register(this.fileService.watch(this.extensionsScannerService.userExtensionsLocation));
 		this._register(this.fileService.onDidFilesChange(e => this.onDidFilesChange(e)));
+		consoleObservableLogger.debug('<<< Exiting watchForExtensionsNotInstalledBySystem()');
 	}
 
 	private async onDidFilesChange(e: FileChangesEvent): Promise<void> {
 		if (!e.affects(this.extensionsScannerService.userExtensionsLocation, FileChangeType.ADDED)) {
+			consoleObservableLogger.debug(`>>> Entering onDidFilesChange(e=${e})`);
+			consoleObservableLogger.error(`Exception in onDidFilesChange(e=${e}): ${(error as Error).message}`, error);
+			consoleObservableLogger.debug(`<<< Exiting onDidFilesChange(e=${e})`);
 			return;
 		}
 
@@ -498,6 +577,7 @@ export class ExtensionManagementService extends AbstractExtensionManagementServi
 			// Check if this is an extension added by another source
 			// Extension added by another source will not have installed timestamp
 			const extension = await this.extensionsScanner.scanUserExtensionAtLocation(resource);
+			consoleObservableLogger.debug(`onDidFilesChange(e=${e}): extension → ${extension}`);
 			if (extension && extension.installedTimestamp === undefined) {
 				this.knownDirectories.add(resource);
 				added.push(extension);
@@ -511,10 +591,13 @@ export class ExtensionManagementService extends AbstractExtensionManagementServi
 	}
 
 	private async addExtensionsToProfile(extensions: [ILocalExtension, Metadata | undefined][], profileLocation: URI): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering addExtensionsToProfile(extensions=${extensions},profileLocation=${profileLocation})`);
 		const localExtensions = extensions.map(e => e[0]);
+		consoleObservableLogger.debug(`addExtensionsToProfile(extensions=${extensions},profileLocation=${profileLocation}): localExtensions → ${localExtensions}`);
 		await this.extensionsScanner.unsetExtensionsForRemoval(...localExtensions.map(extension => ExtensionKey.create(extension)));
 		await this.extensionsProfileScannerService.addExtensionsToProfile(extensions, profileLocation);
 		this._onDidInstallExtensions.fire(localExtensions.map(local => ({ local, identifier: local.identifier, operation: InstallOperation.None, profileLocation })));
+		consoleObservableLogger.debug(`<<< Exiting addExtensionsToProfile(extensions=${extensions},profileLocation=${profileLocation})`);
 	}
 }
 
@@ -573,15 +656,19 @@ export class ExtensionsScanner extends Disposable {
 			const userScanOptions: UserExtensionsScanOptions = { includeInvalid: true, profileLocation, productVersion, language };
 			let scannedExtensions: IScannedExtension[] = [];
 			if (type === null || type === ExtensionType.System) {
+				consoleObservableLogger.debug(`>>> Entering scanExtensions(type=${type},profileLocation=${profileLocation},productVersion=${productVersion},language=${language})`);
 				let scanAllExtensionsPromise = this.scanAllExtensionPromise.get(cacheKey);
 				if (!scanAllExtensionsPromise) {
+					consoleObservableLogger.debug(`scanExtensions(type=${type},profileLocation=${profileLocation},productVersion=${productVersion},language=${language}): scanAllExtensionsPromise → ${scanAllExtensionsPromise}`);
 					scanAllExtensionsPromise = this.extensionsScannerService.scanAllExtensions({ language }, userScanOptions)
 						.finally(() => this.scanAllExtensionPromise.delete(cacheKey));
 					this.scanAllExtensionPromise.set(cacheKey, scanAllExtensionsPromise);
 				}
+				consoleObservableLogger.debug(`<<< Exiting scanExtensions(type=${type},profileLocation=${profileLocation},productVersion=${productVersion},language=${language})`);
 				scannedExtensions.push(...await scanAllExtensionsPromise);
 			} else if (type === ExtensionType.User) {
 				let scanUserExtensionsPromise = this.scanUserExtensionsPromise.get(cacheKey);
+				consoleObservableLogger.debug(`scanExtensions(type=${type},profileLocation=${profileLocation},productVersion=${productVersion},language=${language}): scanUserExtensionsPromise → ${scanUserExtensionsPromise}`);
 				if (!scanUserExtensionsPromise) {
 					scanUserExtensionsPromise = this.extensionsScannerService.scanUserExtensions(userScanOptions)
 						.finally(() => this.scanUserExtensionsPromise.delete(cacheKey));
@@ -599,6 +686,9 @@ export class ExtensionsScanner extends Disposable {
 	async scanAllUserExtensions(): Promise<ILocalExtension[]> {
 		try {
 			const scannedExtensions = await this.extensionsScannerService.scanAllUserExtensions();
+			consoleObservableLogger.debug(`scanAllUserExtensions(): scannedExtensions → ${scannedExtensions}`);
+			consoleObservableLogger.debug('>>> Entering scanAllUserExtensions()');
+			consoleObservableLogger.debug('<<< Exiting scanAllUserExtensions()');
 			return await Promise.all(scannedExtensions.map(extension => this.toLocalExtension(extension)));
 		} catch (error) {
 			throw toExtensionManagementError(error, ExtensionManagementErrorCode.Scanning);
@@ -608,7 +698,11 @@ export class ExtensionsScanner extends Disposable {
 	async scanUserExtensionAtLocation(location: URI): Promise<ILocalExtension | null> {
 		try {
 			const scannedExtension = await this.extensionsScannerService.scanExistingExtension(location, ExtensionType.User, { includeInvalid: true });
+			consoleObservableLogger.debug(`scanUserExtensionAtLocation(location=${location}): scannedExtension → ${scannedExtension}`);
 			if (scannedExtension) {
+				consoleObservableLogger.debug(`>>> Entering scanUserExtensionAtLocation(location=${location})`);
+				consoleObservableLogger.error(`Exception in scanUserExtensionAtLocation(location=${location}): ${(error as Error).message}`, error);
+				consoleObservableLogger.debug(`<<< Exiting scanUserExtensionAtLocation(location=${location})`);
 				return await this.toLocalExtension(scannedExtension);
 			}
 		} catch (error) {
@@ -697,12 +791,17 @@ export class ExtensionsScanner extends Disposable {
 	}
 
 	async scanMetadata(local: ILocalExtension, profileLocation: URI): Promise<Metadata | undefined> {
+		consoleObservableLogger.debug(`>>> Entering scanMetadata(local=${local},profileLocation=${profileLocation})`);
 		const extension = await this.getScannedExtension(local, profileLocation);
+		consoleObservableLogger.debug(`scanMetadata(local=${local},profileLocation=${profileLocation}): extension → ${extension}`);
 		return extension?.metadata;
 	}
 
 	private async getScannedExtension(local: ILocalExtension, profileLocation: URI): Promise<IScannedProfileExtension | undefined> {
+		consoleObservableLogger.debug(`>>> Entering getScannedExtension(local=${local},profileLocation=${profileLocation})`);
 		const extensions = await this.extensionsProfileScannerService.scanProfileExtensions(profileLocation);
+		consoleObservableLogger.debug(`getScannedExtension(local=${local},profileLocation=${profileLocation}): extensions → ${extensions}`);
+		consoleObservableLogger.debug(`<<< Exiting getScannedExtension(local=${local},profileLocation=${profileLocation})`);
 		return extensions.find(e => areSameExtensions(e.identifier, local.identifier));
 	}
 
@@ -719,8 +818,10 @@ export class ExtensionsScanner extends Disposable {
 	async setExtensionsForRemoval(...extensions: IExtension[]): Promise<void> {
 		const extensionsToRemove = [];
 		for (const extension of extensions) {
+			consoleObservableLogger.debug(`>>> Entering setExtensionsForRemoval(extensions=${extensions})`);
 			if (await this.fileService.exists(extension.location)) {
 				extensionsToRemove.push(extension);
+			consoleObservableLogger.debug(`<<< Exiting setExtensionsForRemoval(extensions=${extensions})`);
 			}
 		}
 		const extensionKeys: ExtensionKey[] = extensionsToRemove.map(e => ExtensionKey.create(e));
@@ -736,11 +837,13 @@ export class ExtensionsScanner extends Disposable {
 			const results: boolean[] = [];
 			await this.withRemovedExtensions(removedExtensions =>
 				extensionKeys.forEach(extensionKey => {
+					consoleObservableLogger.debug(`>>> Entering unsetExtensionsForRemoval(extensionKeys=${extensionKeys})`);
 					if (removedExtensions[extensionKey.toString()]) {
 						results.push(true);
 						delete removedExtensions[extensionKey.toString()];
 					} else {
 						results.push(false);
+					consoleObservableLogger.debug(`<<< Exiting unsetExtensionsForRemoval(extensionKeys=${extensionKeys})`);
 					}
 				}));
 			return results;
@@ -812,11 +915,14 @@ export class ExtensionsScanner extends Disposable {
 	}
 
 	private async deleteExtensionFromLocation(id: string, location: URI, type: string): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering deleteExtensionFromLocation(id=${id},location=${location},type=${type})`);
 		this.logService.trace(`Deleting ${type} extension from disk`, id, location.fsPath);
 		const renamedLocation = this.uriIdentityService.extUri.joinPath(this.uriIdentityService.extUri.dirname(location), `${this.uriIdentityService.extUri.basename(location)}.${hash(generateUuid()).toString(16)}${DELETED_FOLDER_POSTFIX}`);
+		consoleObservableLogger.debug(`deleteExtensionFromLocation(id=${id},location=${location},type=${type}): renamedLocation → ${renamedLocation}`);
 		await this.rename(location.fsPath, renamedLocation.fsPath);
 		await this.fileService.del(renamedLocation, { recursive: true });
 		this.logService.info(`Deleted ${type} extension from disk`, id, location.fsPath);
+		consoleObservableLogger.debug(`<<< Exiting deleteExtensionFromLocation(id=${id},location=${location},type=${type})`);
 	}
 
 	private withRemovedExtensions(updateFn?: (removed: IStringDictionary<boolean>) => void): Promise<IStringDictionary<boolean>> {
@@ -824,14 +930,17 @@ export class ExtensionsScanner extends Disposable {
 			let raw: string | undefined;
 			try {
 				const content = await this.fileService.readFile(this.obsoletedResource, 'utf8');
+				consoleObservableLogger.debug(`withRemovedExtensions(updateFn=${updateFn}): content → ${content}`);
 				raw = content.value.toString();
 			} catch (error) {
+				consoleObservableLogger.error(`Exception in withRemovedExtensions(updateFn=${updateFn}): ${(error as Error).message}`, error);
 				if (toFileOperationResult(error) !== FileOperationResult.FILE_NOT_FOUND) {
 					throw error;
 				}
 			}
 
 			let removed = {};
+			consoleObservableLogger.debug(`withRemovedExtensions(updateFn=${updateFn}): removed → ${removed}`);
 			if (raw) {
 				try {
 					removed = JSON.parse(raw);
@@ -861,6 +970,9 @@ export class ExtensionsScanner extends Disposable {
 		try {
 			await pfs.Promises.rename(extractPath, renamePath, 2 * 60 * 1000 /* Retry for 2 minutes */);
 		} catch (error) {
+			consoleObservableLogger.debug(`>>> Entering rename(extractPath=${extractPath},renamePath=${renamePath})`);
+			consoleObservableLogger.debug(`<<< Exiting rename(extractPath=${extractPath},renamePath=${renamePath})`);
+			consoleObservableLogger.error(`Exception in rename(extractPath=${extractPath},renamePath=${renamePath}): ${(error as Error).message}`, error);
 			throw toExtensionManagementError(error, ExtensionManagementErrorCode.Rename);
 		}
 	}
@@ -868,13 +980,18 @@ export class ExtensionsScanner extends Disposable {
 	async scanLocalExtension(location: URI, type: ExtensionType, profileLocation?: URI): Promise<ILocalExtension> {
 		try {
 			if (profileLocation) {
+				consoleObservableLogger.debug(`>>> Entering scanLocalExtension(location=${location},type=${type},profileLocation=${profileLocation})`);
 				const scannedExtensions = await this.extensionsScannerService.scanUserExtensions({ profileLocation });
 				const scannedExtension = scannedExtensions.find(e => this.uriIdentityService.extUri.isEqual(e.location, location));
+				consoleObservableLogger.debug(`scanLocalExtension(location=${location},type=${type},profileLocation=${profileLocation}): scannedExtensions → ${scannedExtensions}`);
 				if (scannedExtension) {
 					return await this.toLocalExtension(scannedExtension);
+				consoleObservableLogger.error(`Exception in scanLocalExtension(location=${location},type=${type},profileLocation=${profileLocation}): ${(error as Error).message}`, error);
+				consoleObservableLogger.debug(`<<< Exiting scanLocalExtension(location=${location},type=${type},profileLocation=${profileLocation})`);
 				}
 			} else {
 				const scannedExtension = await this.extensionsScannerService.scanExistingExtension(location, type, { includeInvalid: true });
+				consoleObservableLogger.debug(`scanLocalExtension(location=${location},type=${type},profileLocation=${profileLocation}): scannedExtension → ${scannedExtension}`);
 				if (scannedExtension) {
 					return await this.toLocalExtension(scannedExtension);
 				}
@@ -894,7 +1011,9 @@ export class ExtensionsScanner extends Disposable {
 		let readmeUrl: URI | undefined;
 		let changelogUrl: URI | undefined;
 		if (stat?.children) {
+			consoleObservableLogger.debug(`>>> Entering toLocalExtension(extension=${extension})`);
 			readmeUrl = stat.children.find(({ name }) => /^readme(\.txt|\.md|)$/i.test(name))?.resource;
+			consoleObservableLogger.debug(`<<< Exiting toLocalExtension(extension=${extension})`);
 			changelogUrl = stat.children.find(({ name }) => /^changelog(\.txt|\.md|)$/i.test(name))?.resource;
 		}
 		return {
@@ -928,21 +1047,28 @@ export class ExtensionsScanner extends Disposable {
 
 	private async initializeExtensionSize(): Promise<void> {
 		const extensions = await this.extensionsScannerService.scanAllUserExtensions();
+		consoleObservableLogger.debug(`initializeExtensionSize(): extensions → ${extensions}`);
+		consoleObservableLogger.debug('>>> Entering initializeExtensionSize()');
 		await Promise.all(extensions.map(async extension => {
 			// set size if not set before
 			if (isDefined(extension.metadata?.installedTimestamp) && isUndefined(extension.metadata?.size)) {
 				const size = await computeSize(extension.location, this.fileService);
 				await this.extensionsScannerService.updateManifestMetadata(extension.location, { size });
+				consoleObservableLogger.debug(`initializeExtensionSize(): size → ${size}`);
 			}
 		}));
 	}
 
 	private async removeStaleAutoUpdateBuiltinExtensions(): Promise<void> {
 		if (this.environmentService.extensionTestsLocationURI) {
+			consoleObservableLogger.debug('>>> Entering removeStaleAutoUpdateBuiltinExtensions()');
+			consoleObservableLogger.debug('<<< Exiting removeStaleAutoUpdateBuiltinExtensions()');
 			return;
 		}
 		const builtinExtensions = await this.extensionsScannerService.scanSystemExtensions({});
+		consoleObservableLogger.debug(`removeStaleAutoUpdateBuiltinExtensions(): builtinExtensions → ${builtinExtensions}`);
 		const userExtensions = await this.extensionsScannerService.scanAllUserExtensions();
+		consoleObservableLogger.debug(`removeStaleAutoUpdateBuiltinExtensions(): userExtensions → ${userExtensions}`);
 		const staleExtensions = userExtensions.filter(userExtension => {
 			if (!this.productService.builtInExtensionsEnabledWithAutoUpdates.some(id => id.toLowerCase() === userExtension.identifier.id.toLowerCase())) {
 				return false;
@@ -962,6 +1088,8 @@ export class ExtensionsScanner extends Disposable {
 		try {
 			removed = await this.withRemovedExtensions();
 		} catch (error) {
+			consoleObservableLogger.debug('>>> Entering deleteExtensionsMarkedForRemoval()');
+			consoleObservableLogger.error('Exception in deleteExtensionsMarkedForRemoval():', (error as Error).message, error);
 			throw toExtensionManagementError(error, ExtensionManagementErrorCode.ReadRemoved);
 		}
 
@@ -973,6 +1101,7 @@ export class ExtensionsScanner extends Disposable {
 		this.logService.debug(`Deleting extensions marked as removed:`, Object.keys(removed));
 
 		const extensions = await this.scanAllUserExtensions();
+		consoleObservableLogger.debug(`deleteExtensionsMarkedForRemoval(): extensions → ${extensions}`);
 		const installed: Set<string> = new Set<string>();
 		for (const e of extensions) {
 			if (!removed[ExtensionKey.create(e).toString()]) {
@@ -983,8 +1112,10 @@ export class ExtensionsScanner extends Disposable {
 		try {
 			// running post uninstall tasks for extensions that are not installed anymore
 			const byExtension = groupByExtension(extensions, e => e.identifier);
+			consoleObservableLogger.debug(`deleteExtensionsMarkedForRemoval(): byExtension → ${byExtension}`);
 			await Promises.settled(byExtension.map(async e => {
 				const latest = e.sort((a, b) => semver.rcompare(a.manifest.version, b.manifest.version))[0];
+				consoleObservableLogger.debug(`deleteExtensionsMarkedForRemoval(): latest → ${latest}`);
 				if (!installed.has(latest.identifier.id.toLowerCase())) {
 					await this.beforeRemovingExtension(latest);
 				}
@@ -995,6 +1126,7 @@ export class ExtensionsScanner extends Disposable {
 
 		const toRemove = extensions.filter(e => e.installedTimestamp /* Installed by System */ && removed[ExtensionKey.create(e).toString()]);
 		await Promise.allSettled(toRemove.map(e => this.deleteExtension(e, 'marked for removal')));
+		consoleObservableLogger.debug(`deleteExtensionsMarkedForRemoval(): toRemove → ${toRemove}`);
 	}
 
 	private async removeTemporarilyDeletedFolders(): Promise<void> {
@@ -1004,9 +1136,12 @@ export class ExtensionsScanner extends Disposable {
 		try {
 			stat = await this.fileService.resolve(this.extensionsScannerService.userExtensionsLocation);
 		} catch (error) {
+			consoleObservableLogger.debug('>>> Entering removeTemporarilyDeletedFolders()');
 			if (toFileOperationResult(error) !== FileOperationResult.FILE_NOT_FOUND) {
+				consoleObservableLogger.error('Exception in removeTemporarilyDeletedFolders():', (error as Error).message, error);
 				this.logService.error(error);
 			}
+			consoleObservableLogger.debug('<<< Exiting removeTemporarilyDeletedFolders()');
 			return;
 		}
 
@@ -1184,8 +1319,11 @@ class InstallExtensionInProfileTask extends AbstractExtensionTask<ILocalExtensio
 		// If the same version of extension is marked as removed, remove it from there and return the local.
 		const [removed] = await this.extensionsScanner.unsetExtensionsForRemoval(extensionKey);
 		if (removed) {
+			consoleObservableLogger.debug(`>>> Entering unsetIfRemoved(extensionKey=${extensionKey})`);
 			this.logService.info('Removed the extension from removed list:', extensionKey.id);
 			const userExtensions = await this.extensionsScanner.scanAllUserExtensions();
+			consoleObservableLogger.debug(`<<< Exiting unsetIfRemoved(extensionKey=${extensionKey})`);
+			consoleObservableLogger.debug(`unsetIfRemoved(extensionKey=${extensionKey}): userExtensions → ${userExtensions}`);
 			return userExtensions.find(i => ExtensionKey.create(i).equals(extensionKey));
 		}
 		return undefined;

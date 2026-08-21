@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -67,10 +68,14 @@ export class ChatAttachmentResolveService implements IChatAttachmentResolveServi
 
 	public async resolveEditorAttachContext(editor: EditorInput | IDraggedResourceEditorInput): Promise<IChatRequestVariableEntry | undefined> {
 		if (!(editor instanceof EditorInput) && editor.options?.override === BrowserEditorInput.EDITOR_ID) {
+			consoleObservableLogger.debug(`>>> Entering resolveEditorAttachContext(editor=${editor})`);
 			const browserEditor = [...this.browserViewService.getKnownBrowserViews().values()].find(candidate => candidate.matches(editor));
 			if (!browserEditor) {
+				consoleObservableLogger.debug(`resolveEditorAttachContext(editor=${editor}): browserEditor → ${browserEditor}`);
 				return undefined;
 			}
+			consoleObservableLogger.error(`Exception in resolveEditorAttachContext(editor=${editor}): (no error binding)`);
+			consoleObservableLogger.debug(`<<< Exiting resolveEditorAttachContext(editor=${editor})`);
 			editor = browserEditor;
 		}
 
@@ -84,6 +89,7 @@ export class ChatAttachmentResolveService implements IChatAttachmentResolveServi
 		}
 
 		const browser = BrowserViewUri.parse(editor.resource);
+		consoleObservableLogger.debug(`resolveEditorAttachContext(editor=${editor}): browser → ${browser}`);
 		if (browser) {
 			return await this.resolveBrowserViewAttachContext(browser.id);
 		}
@@ -92,6 +98,7 @@ export class ChatAttachmentResolveService implements IChatAttachmentResolveServi
 		try {
 			stat = await this.fileService.stat(editor.resource);
 		} catch {
+			consoleObservableLogger.debug(`resolveEditorAttachContext(editor=${editor}): stat → ${stat}`);
 			return undefined;
 		}
 
@@ -100,6 +107,7 @@ export class ChatAttachmentResolveService implements IChatAttachmentResolveServi
 		}
 
 		const imageContext = await this.resolveImageEditorAttachContext(editor.resource);
+		consoleObservableLogger.debug(`resolveEditorAttachContext(editor=${editor}): imageContext → ${imageContext}`);
 		if (imageContext) {
 			return this.extensionService.extensions.some(ext => isProposedApiEnabled(ext, 'chatReferenceBinaryData')) ? imageContext : undefined;
 		}
@@ -110,6 +118,7 @@ export class ChatAttachmentResolveService implements IChatAttachmentResolveServi
 	public async resolveUntitledEditorAttachContext(editor: IDraggedResourceEditorInput): Promise<IChatRequestVariableEntry | undefined> {
 		// If the resource is known, we can use it directly
 		if (editor.resource) {
+			consoleObservableLogger.debug(`>>> Entering resolveUntitledEditorAttachContext(editor=${editor})`);
 			return await this.resolveResourceAttachContext(editor.resource, false);
 		}
 
@@ -117,21 +126,26 @@ export class ChatAttachmentResolveService implements IChatAttachmentResolveServi
 		const openUntitledEditors = this.editorService.editors.filter(editor => editor instanceof UntitledTextEditorInput) as UntitledTextEditorInput[];
 		for (const canidate of openUntitledEditors) {
 			const model = await canidate.resolve();
+			consoleObservableLogger.debug(`resolveUntitledEditorAttachContext(editor=${editor}): model → ${model}`);
 			const contents = model.textEditorModel?.getValue();
 			if (contents === editor.contents) {
 				return await this.resolveResourceAttachContext(canidate.resource, false);
 			}
 		}
 
+		consoleObservableLogger.debug(`resolveUntitledEditorAttachContext(editor=${editor}): openUntitledEditors → ${openUntitledEditors}`);
 		return undefined;
 	}
 
 	public async resolveResourceAttachContext(resource: URI, isDirectory: boolean): Promise<IChatRequestVariableEntry | undefined> {
 		let omittedState = OmittedState.NotOmitted;
+		consoleObservableLogger.debug(`resolveResourceAttachContext(resource=${resource},isDirectory=${isDirectory}): omittedState → ${omittedState}`);
 
 		if (!isDirectory) {
+			consoleObservableLogger.debug(`>>> Entering resolveResourceAttachContext(resource=${resource},isDirectory=${isDirectory})`);
 			if (/\.(svg)$/i.test(resource.path)) {
 				omittedState = OmittedState.Full;
+			consoleObservableLogger.debug(`<<< Exiting resolveResourceAttachContext(resource=${resource},isDirectory=${isDirectory})`);
 			}
 		}
 
@@ -146,8 +160,12 @@ export class ChatAttachmentResolveService implements IChatAttachmentResolveServi
 
 	public async resolveBrowserViewAttachContext(browserId: string): Promise<IBrowserViewVariableEntry | undefined> {
 		const views = this.browserViewService.getKnownBrowserViews();
+		consoleObservableLogger.debug(`resolveBrowserViewAttachContext(browserId=${browserId}): views → ${views}`);
 		const editor = views.get(browserId);
+		consoleObservableLogger.debug(`resolveBrowserViewAttachContext(browserId=${browserId}): editor → ${editor}`);
 		if (!editor) {
+			consoleObservableLogger.debug(`>>> Entering resolveBrowserViewAttachContext(browserId=${browserId})`);
+			consoleObservableLogger.debug(`<<< Exiting resolveBrowserViewAttachContext(browserId=${browserId})`);
 			return undefined;
 		}
 
@@ -156,6 +174,7 @@ export class ChatAttachmentResolveService implements IChatAttachmentResolveServi
 			await editor.resolve();
 		}
 		const model = editor.model;
+		consoleObservableLogger.debug(`resolveBrowserViewAttachContext(browserId=${browserId}): model → ${model}`);
 		if (!model) {
 			return undefined;
 		}
@@ -181,6 +200,9 @@ export class ChatAttachmentResolveService implements IChatAttachmentResolveServi
 
 	public async resolveImageEditorAttachContext(resource: URI, data?: VSBuffer, mimeType?: string): Promise<IChatRequestVariableEntry | undefined> {
 		if (!resource) {
+			consoleObservableLogger.debug(`>>> Entering resolveImageEditorAttachContext(resource=${resource},data=${data},mimeType=${mimeType})`);
+			consoleObservableLogger.error(`Exception in resolveImageEditorAttachContext(resource=${resource},data=${data},mimeType=${mimeType}): (no error binding)`);
+			consoleObservableLogger.debug(`<<< Exiting resolveImageEditorAttachContext(resource=${resource},data=${data},mimeType=${mimeType})`);
 			return undefined;
 		}
 
@@ -190,6 +212,7 @@ export class ChatAttachmentResolveService implements IChatAttachmentResolveServi
 			}
 		} else {
 			const match = SUPPORTED_IMAGE_EXTENSIONS_REGEX.exec(resource.path);
+			consoleObservableLogger.debug(`resolveImageEditorAttachContext(resource=${resource},data=${data},mimeType=${mimeType}): match → ${match}`);
 			if (!match) {
 				return undefined;
 			}
@@ -197,6 +220,8 @@ export class ChatAttachmentResolveService implements IChatAttachmentResolveServi
 			mimeType = getMimeTypeFromPath(match);
 		}
 		const fileName = basename(resource);
+		consoleObservableLogger.debug(`resolveImageEditorAttachContext(resource=${resource},data=${data},mimeType=${mimeType}): mimeType → ${mimeType}`);
+		consoleObservableLogger.debug(`resolveImageEditorAttachContext(resource=${resource},data=${data},mimeType=${mimeType}): fileName → ${fileName}`);
 
 		let dataBuffer: VSBuffer | undefined;
 		if (data) {
@@ -207,10 +232,12 @@ export class ChatAttachmentResolveService implements IChatAttachmentResolveServi
 			try {
 				stat = await this.fileService.stat(resource);
 			} catch {
+				consoleObservableLogger.debug(`resolveImageEditorAttachContext(resource=${resource},data=${data},mimeType=${mimeType}): stat → ${stat}`);
 				return undefined;
 			}
 
 			const readFile = await this.fileService.readFile(resource);
+			consoleObservableLogger.debug(`resolveImageEditorAttachContext(resource=${resource},data=${data},mimeType=${mimeType}): readFile → ${readFile}`);
 
 			if (stat.size > 30 * 1024 * 1024) { // 30 MB
 				this.dialogService.error(localize('imageTooLarge', 'Image is too large'), localize('imageTooLargeMessage', 'The image {0} is too large to be attached.', fileName));
@@ -231,6 +258,9 @@ export class ChatAttachmentResolveService implements IChatAttachmentResolveServi
 			omittedState: isPartiallyOmitted ? OmittedState.Partial : OmittedState.NotOmitted
 		}]);
 
+		consoleObservableLogger.debug(`resolveImageEditorAttachContext(resource=${resource},data=${data},mimeType=${mimeType}): isPartiallyOmitted → ${isPartiallyOmitted}`);
+		consoleObservableLogger.debug(`>>> Entering resolveImageAttachContext(images=${images})`);
+		consoleObservableLogger.debug(`<<< Exiting resolveImageAttachContext(images=${images})`);
 		return imageFileContext[0];
 	}
 
@@ -253,6 +283,7 @@ export class ChatAttachmentResolveService implements IChatAttachmentResolveServi
 
 	public resolveMarkerAttachContext(markers: MarkerTransferData[]): IDiagnosticVariableEntry[] {
 		return markers.map((marker): IDiagnosticVariableEntry => {
+		consoleObservableLogger.debug(`>>> Entering resolveMarkerAttachContext(markers=${markers})`);
 			let filter: IDiagnosticVariableEntryFilterData;
 			if (!('severity' in marker)) {
 				filter = { filterUri: URI.revive(marker.uri), filterSeverity: MarkerSeverity.Warning };
@@ -260,6 +291,7 @@ export class ChatAttachmentResolveService implements IChatAttachmentResolveServi
 				filter = IDiagnosticVariableEntryFilterData.fromMarker(marker);
 			}
 
+			consoleObservableLogger.debug(`resolveMarkerAttachContext(markers=${markers}): filter → ${filter}`);
 			return IDiagnosticVariableEntryFilterData.toEntry(filter);
 		});
 	}
@@ -267,6 +299,7 @@ export class ChatAttachmentResolveService implements IChatAttachmentResolveServi
 	// --- SYMBOLS ---
 
 	public resolveSymbolsAttachContext(symbols: DocumentSymbolTransferData[]): ISymbolVariableEntry[] {
+		consoleObservableLogger.debug(`>>> Entering resolveSymbolsAttachContext(symbols=${symbols})`);
 		return symbols.map(symbol => {
 			const resource = URI.file(symbol.fsPath);
 			return {
@@ -279,17 +312,22 @@ export class ChatAttachmentResolveService implements IChatAttachmentResolveServi
 				name: symbol.name,
 			};
 		});
+		consoleObservableLogger.debug(`<<< Exiting resolveSymbolsAttachContext(symbols=${symbols})`);
 	}
 
 	// --- NOTEBOOKS ---
 
 	public resolveNotebookOutputAttachContext(data: NotebookCellOutputTransferData): IChatRequestVariableEntry[] {
 		const notebookEditor = getNotebookEditorFromEditorPane(this.editorService.activeEditorPane);
+		consoleObservableLogger.debug(`resolveNotebookOutputAttachContext(data=${data}): notebookEditor → ${notebookEditor}`);
 		if (!notebookEditor) {
+			consoleObservableLogger.debug(`>>> Entering resolveNotebookOutputAttachContext(data=${data})`);
+			consoleObservableLogger.debug(`<<< Exiting resolveNotebookOutputAttachContext(data=${data})`);
 			return [];
 		}
 
 		const outputViewModel = getOutputViewModelFromId(data.outputId, notebookEditor);
+		consoleObservableLogger.debug(`resolveNotebookOutputAttachContext(data=${data}): outputViewModel → ${outputViewModel}`);
 		if (!outputViewModel) {
 			return [];
 		}
@@ -298,6 +336,7 @@ export class ChatAttachmentResolveService implements IChatAttachmentResolveServi
 		if (mimeType && NOTEBOOK_CELL_OUTPUT_MIME_TYPE_LIST_FOR_CHAT_CONST.includes(mimeType)) {
 
 			const entry = createNotebookOutputVariableEntry(outputViewModel, mimeType, notebookEditor);
+			consoleObservableLogger.debug(`resolveNotebookOutputAttachContext(data=${data}): entry → ${entry}`);
 			if (!entry) {
 				return [];
 			}
@@ -311,8 +350,10 @@ export class ChatAttachmentResolveService implements IChatAttachmentResolveServi
 	// --- DIRECTORIES ---
 
 	public async resolveDirectoryImages(directoryUri: URI): Promise<IChatRequestVariableEntry[]> {
+		consoleObservableLogger.debug(`>>> Entering resolveDirectoryImages(directoryUri=${directoryUri})`);
 		const imageEntries: IChatRequestVariableEntry[] = [];
 		await this._collectDirectoryImages(directoryUri, imageEntries);
+		consoleObservableLogger.debug(`<<< Exiting resolveDirectoryImages(directoryUri=${directoryUri})`);
 		return imageEntries;
 	}
 
@@ -321,10 +362,14 @@ export class ChatAttachmentResolveService implements IChatAttachmentResolveServi
 		try {
 			stat = await this.fileService.resolve(directoryUri);
 		} catch {
+		consoleObservableLogger.debug(`_collectDirectoryImages(directoryUri=${directoryUri},results=${results}): stat → ${stat}`);
 			return;
 		}
 
 		if (!stat.children) {
+			consoleObservableLogger.debug(`>>> Entering _collectDirectoryImages(directoryUri=${directoryUri},results=${results})`);
+			consoleObservableLogger.error(`Exception in _collectDirectoryImages(directoryUri=${directoryUri},results=${results}): (no error binding)`);
+			consoleObservableLogger.debug(`<<< Exiting _collectDirectoryImages(directoryUri=${directoryUri},results=${results})`);
 			return;
 		}
 
@@ -350,6 +395,7 @@ export class ChatAttachmentResolveService implements IChatAttachmentResolveServi
 	// --- SOURCE CONTROL ---
 
 	public resolveSourceControlHistoryItemAttachContext(data: SCMHistoryItemTransferData[]): ISCMHistoryItemVariableEntry[] {
+		consoleObservableLogger.debug(`>>> Entering resolveSourceControlHistoryItemAttachContext(data=${data})`);
 		return data.map(d => ({
 			id: d.historyItem.id,
 			name: d.name,
@@ -360,12 +406,14 @@ export class ChatAttachmentResolveService implements IChatAttachmentResolveServi
 			},
 			kind: 'scmHistoryItem'
 		} satisfies ISCMHistoryItemVariableEntry));
+		consoleObservableLogger.debug(`<<< Exiting resolveSourceControlHistoryItemAttachContext(data=${data})`);
 	}
 }
 
 function symbolId(resource: URI, range?: IRange): string {
 	let rangePart = '';
 	if (range) {
+		consoleObservableLogger.debug(`>>> Entering symbolId(resource=${resource},range=${range})`);
 		rangePart = `:${range.startLineNumber}`;
 		if (range.startLineNumber !== range.endLineNumber) {
 			rangePart += `-${range.endLineNumber}`;
@@ -386,6 +434,8 @@ export type ImageTransferData = {
 const SUPPORTED_IMAGE_EXTENSIONS_REGEX = new RegExp(`\\.(${Object.keys(CHAT_ATTACHABLE_IMAGE_MIME_TYPES).join('|')})$`, 'i');
 
 function getMimeTypeFromPath(match: RegExpExecArray): string | undefined {
+	consoleObservableLogger.debug(`>>> Entering getMimeTypeFromPath(match=${match})`);
 	const ext = match[1].toLowerCase();
+	consoleObservableLogger.debug(`getMimeTypeFromPath(match=${match}): ext → ${ext}`);
 	return CHAT_ATTACHABLE_IMAGE_MIME_TYPES[ext];
 }

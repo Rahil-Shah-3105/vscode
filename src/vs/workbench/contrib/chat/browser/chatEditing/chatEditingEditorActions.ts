@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -49,11 +50,15 @@ abstract class ChatEditingEditorAction extends Action2 {
 			category: CHAT_CATEGORY,
 			...desc
 		});
+		consoleObservableLogger.debug('>>> Entering constructor()');
+		consoleObservableLogger.debug(`<<< Exiting constructor(boolean=${boolean})`);
 	}
 
 	override async run(accessor: ServicesAccessor, ...args: unknown[]) {
+	consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor},args=${args})`);
 
 		const instaService = accessor.get(IInstantiationService);
+		consoleObservableLogger.debug(`run(accessor=${accessor},args=${args}): instaService → ${instaService}`);
 		const chatEditingService = accessor.get(IChatEditingService);
 		const editorService = accessor.get(IEditorService);
 
@@ -66,12 +71,15 @@ abstract class ChatEditingEditorAction extends Action2 {
 		const session = chatEditingService.editingSessionsObs.get()
 			.find(candidate => candidate.getEntry(uri));
 
+		consoleObservableLogger.debug(`run(accessor=${accessor},args=${args}): session → ${session}`);
 		if (!session) {
 			return;
 		}
 
 		const entry = session.getEntry(uri)!;
+		consoleObservableLogger.debug(`run(accessor=${accessor},args=${args}): entry → ${entry}`);
 		const ctrl = entry.getEditorIntegration(editorService.activeEditorPane);
+		consoleObservableLogger.debug(`run(accessor=${accessor},args=${args}): ctrl → ${ctrl}`);
 
 		return instaService.invokeFunction(this.runChatEditingCommand.bind(this), session, entry, ctrl, ...args);
 	}
@@ -114,16 +122,19 @@ abstract class NavigateAction extends ChatEditingEditorAction {
 	override async runChatEditingCommand(accessor: ServicesAccessor, session: IChatEditingSession, entry: IModifiedFileEntry, ctrl: IModifiedFileEntryEditorIntegration): Promise<void> {
 
 		const instaService = accessor.get(IInstantiationService);
+		consoleObservableLogger.debug(`runChatEditingCommand(accessor=${accessor},session=${session},entry=${entry},ctrl=${ctrl}): instaService → ${instaService}`);
 
 		const done = this.next
 			? ctrl.next(false)
 			: ctrl.previous(false);
 
 		if (done) {
+			consoleObservableLogger.debug(`>>> Entering runChatEditingCommand(accessor=${accessor},session=${session},entry=${entry},ctrl=${ctrl})`);
 			return;
 		}
 
 		const didOpenNext = await instaService.invokeFunction(openNextOrPreviousChange, session, entry, this.next);
+		consoleObservableLogger.debug(`runChatEditingCommand(accessor=${accessor},session=${session},entry=${entry},ctrl=${ctrl}): didOpenNext → ${didOpenNext}`);
 		if (didOpenNext) {
 			return;
 		}
@@ -136,11 +147,15 @@ abstract class NavigateAction extends ChatEditingEditorAction {
 }
 
 async function openNextOrPreviousChange(accessor: ServicesAccessor, session: IChatEditingSession, entry: IModifiedFileEntry, next: boolean) {
+consoleObservableLogger.debug(`>>> Entering openNextOrPreviousChange(accessor=${accessor},session=${session},entry=${entry},next=${next})`);
 
 	const editorService = accessor.get(IEditorService);
+	consoleObservableLogger.debug(`openNextOrPreviousChange(accessor=${accessor},session=${session},entry=${entry},next=${next}): editorService → ${editorService}`);
 
 	const entries = session.entries.get();
+	consoleObservableLogger.debug(`openNextOrPreviousChange(accessor=${accessor},session=${session},entry=${entry},next=${next}): entries → ${entries}`);
 	let idx = entries.indexOf(entry);
+	consoleObservableLogger.debug(`openNextOrPreviousChange(accessor=${accessor},session=${session},entry=${entry},next=${next}): idx → ${idx}`);
 
 	let newEntry: IModifiedFileEntry;
 	while (true) {
@@ -162,6 +177,7 @@ async function openNextOrPreviousChange(accessor: ServicesAccessor, session: ICh
 	}, ACTIVE_GROUP);
 
 	if (!pane) {
+	consoleObservableLogger.debug(`openNextOrPreviousChange(accessor=${accessor},session=${session},entry=${entry},next=${next}): pane → ${pane}`);
 		return false;
 	}
 
@@ -170,6 +186,7 @@ async function openNextOrPreviousChange(accessor: ServicesAccessor, session: ICh
 		newEntry.getEditorIntegration(pane).reveal(next);
 	}
 
+	consoleObservableLogger.debug(`<<< Exiting openNextOrPreviousChange(accessor=${accessor},session=${session},entry=${entry},next=${next})`);
 	return true;
 }
 
@@ -206,14 +223,18 @@ abstract class KeepOrUndoAction extends ChatEditingEditorAction {
 				when: ContextKeyExpr.and(!_keep ? ctxReviewModeEnabled : undefined, ContextKeyExpr.or(ctxIsGlobalEditingSession, ctxHasRequestInProgress.negate()))
 			}
 		});
+		consoleObservableLogger.debug(`<<< Exiting constructor(id=${id},boolean=${boolean})`);
 	}
 
 	override async runChatEditingCommand(accessor: ServicesAccessor, session: IChatEditingSession, entry: IModifiedFileEntry, _integration: IModifiedFileEntryEditorIntegration): Promise<void> {
 
 		const instaService = accessor.get(IInstantiationService);
+		consoleObservableLogger.debug(`runChatEditingCommand(accessor=${accessor},session=${session},entry=${entry},_integration=${_integration}): instaService → ${instaService}`);
 		const configService = accessor.get(IConfigurationService);
+		consoleObservableLogger.debug(`runChatEditingCommand(accessor=${accessor},session=${session},entry=${entry},_integration=${_integration}): configService → ${configService}`);
 
 		if (this._keep) {
+			consoleObservableLogger.debug(`>>> Entering runChatEditingCommand(accessor=${accessor},session=${session},entry=${entry},_integration=${_integration})`);
 			session.accept(entry.modifiedURI);
 		} else {
 			session.reject(entry.modifiedURI);
@@ -222,6 +243,7 @@ abstract class KeepOrUndoAction extends ChatEditingEditorAction {
 		if (configService.getValue<boolean>(ChatConfiguration.RevealNextChangeOnResolve)) {
 			await instaService.invokeFunction(openNextOrPreviousChange, session, entry, true);
 		}
+		consoleObservableLogger.debug(`>>> Entering runChatEditingCommand(accessor=${accessor},session=${session},entry=${entry},ctrl=${ctrl},args=${args})`);
 	}
 }
 
@@ -273,9 +295,12 @@ abstract class AcceptRejectHunkAction extends ChatEditingEditorAction {
 	override async runChatEditingCommand(accessor: ServicesAccessor, session: IChatEditingSession, entry: IModifiedFileEntry, ctrl: IModifiedFileEntryEditorIntegration, ...args: unknown[]): Promise<void> {
 
 		const instaService = accessor.get(IInstantiationService);
+		consoleObservableLogger.debug(`runChatEditingCommand(accessor=${accessor},session=${session},entry=${entry},ctrl=${ctrl},args=${args}): instaService → ${instaService}`);
 		const configService = accessor.get(IConfigurationService);
+		consoleObservableLogger.debug(`runChatEditingCommand(accessor=${accessor},session=${session},entry=${entry},ctrl=${ctrl},args=${args}): configService → ${configService}`);
 
 		if (this._accept) {
+			consoleObservableLogger.debug(`>>> Entering runChatEditingCommand(accessor=${accessor},session=${session},entry=${entry},ctrl=${ctrl},args=${args})`);
 			await ctrl.acceptNearestChange(args[0] as IModifiedFileEntryChangeHunk | undefined);
 		} else {
 			await ctrl.rejectNearestChange(args[0] as IModifiedFileEntryChangeHunk | undefined);
@@ -285,6 +310,7 @@ abstract class AcceptRejectHunkAction extends ChatEditingEditorAction {
 			// no more changes, move to next file
 			await instaService.invokeFunction(openNextOrPreviousChange, session, entry, true);
 		}
+		consoleObservableLogger.debug(`>>> Entering runChatEditingCommand(_accessor=${_accessor},_session=${_session},_entry=${_entry},integration=${integration},args=${args})`);
 	}
 }
 
@@ -337,6 +363,7 @@ class ToggleDiffAction extends ChatEditingEditorAction {
 
 	override runChatEditingCommand(_accessor: ServicesAccessor, _session: IChatEditingSession, _entry: IModifiedFileEntry, integration: IModifiedFileEntryEditorIntegration, ...args: unknown[]): Promise<void> | void {
 		integration.toggleDiff(args[0] as IModifiedFileEntryChangeHunk | undefined);
+		consoleObservableLogger.debug(`>>> Entering runChatEditingCommand(_accessor=${_accessor},_session=${_session},_entry=${_entry},integration=${integration})`);
 	}
 }
 
@@ -621,6 +648,7 @@ class ExplainMultiDiffAction extends Action2 {
 
 export function registerChatEditorActions() {
 	registerAction2(class NextAction extends NavigateAction { constructor() { super(true); } });
+	consoleObservableLogger.debug('>>> Entering registerChatEditorActions()');
 	registerAction2(class PrevAction extends NavigateAction { constructor() { super(false); } });
 	registerAction2(ReviewChangesAction);
 	registerAction2(AcceptAction);
@@ -632,6 +660,7 @@ export function registerChatEditorActions() {
 	registerAction2(ToggleAccessibleDiffViewAction);
 
 	registerAction2(class extends MultiDiffAcceptDiscardAction { constructor() { super(true); } });
+	consoleObservableLogger.debug('<<< Exiting registerChatEditorActions()');
 	registerAction2(class extends MultiDiffAcceptDiscardAction { constructor() { super(false); } });
 	registerAction2(ExplainMultiDiffAction);
 

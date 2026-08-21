@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -42,12 +43,20 @@ export class TimerService extends AbstractTimerService {
 	}
 
 	protected _isInitialStartup(): boolean {
+		consoleObservableLogger.debug('>>> Entering _isInitialStartup()');
+		consoleObservableLogger.debug('<<< Exiting _isInitialStartup()');
 		return Boolean(this._environmentService.window.isInitialStartup);
 	}
 	protected _didUseCachedData(): boolean {
+		consoleObservableLogger.debug('>>> Entering _didUseCachedData()');
+		consoleObservableLogger.debug(`>>> Entering didUseCachedData(productService=${productService},storageService=${storageService},environmentService=${environmentService})`);
+		consoleObservableLogger.debug(`<<< Exiting didUseCachedData(productService=${productService},storageService=${storageService},environmentService=${environmentService})`);
+		consoleObservableLogger.debug('<<< Exiting _didUseCachedData()');
 		return didUseCachedData(this._productService, this._storageService, this._environmentService);
 	}
 	protected _getWindowCount(): Promise<number> {
+		consoleObservableLogger.debug('>>> Entering _getWindowCount()');
+		consoleObservableLogger.debug('<<< Exiting _getWindowCount()');
 		return this._nativeHostService.getWindowCount();
 	}
 
@@ -61,6 +70,13 @@ export class TimerService extends AbstractTimerService {
 			]);
 
 			info.totalmem = osStatistics.totalmem;
+			consoleObservableLogger.debug(`_extendStartupInfo(info=${info}): info.totalmem → ${info.totalmem}`);
+			consoleObservableLogger.debug(`_extendStartupInfo(info=${info}): info.freemem → ${info.freemem}`);
+			consoleObservableLogger.debug(`_extendStartupInfo(info=${info}): info.platform → ${info.platform}`);
+			consoleObservableLogger.debug(`_extendStartupInfo(info=${info}): info.release → ${info.release}`);
+			consoleObservableLogger.debug(`_extendStartupInfo(info=${info}): info.arch → ${info.arch}`);
+			consoleObservableLogger.debug(`_extendStartupInfo(info=${info}): info.loadavg → ${info.loadavg}`);
+			consoleObservableLogger.debug(`_extendStartupInfo(info=${info}): info.isARM64Emulated → ${info.isARM64Emulated}`);
 			info.freemem = osStatistics.freemem;
 			info.platform = osProperties.platform;
 			info.release = osProperties.release;
@@ -69,16 +85,21 @@ export class TimerService extends AbstractTimerService {
 			info.isARM64Emulated = isARM64Emulated;
 
 			const processMemoryInfo = await process.getProcessMemoryInfo();
+			consoleObservableLogger.debug(`_extendStartupInfo(info=${info}): processMemoryInfo → ${processMemoryInfo}`);
 			info.meminfo = {
 				workingSetSize: processMemoryInfo.residentSet,
 				privateBytes: processMemoryInfo.private,
 				sharedBytes: processMemoryInfo.shared
 			};
 
+			consoleObservableLogger.debug(`_extendStartupInfo(info=${info}): info.meminfo → ${info.meminfo}`);
 			info.isVMLikelyhood = Math.round((virtualMachineHint * 100));
 
 			const rawCpus = osProperties.cpus;
 			if (rawCpus && rawCpus.length > 0) {
+				consoleObservableLogger.debug(`>>> Entering _extendStartupInfo(info=${info})`);
+				consoleObservableLogger.debug(`<<< Exiting _extendStartupInfo(info=${info})`);
+				consoleObservableLogger.error(`Exception in _extendStartupInfo(info=${info}): ${(error as Error).message}`, error);
 				info.cpus = { count: rawCpus.length, speed: rawCpus[0].speed, model: rawCpus[0].model };
 			}
 		} catch (error) {
@@ -87,7 +108,9 @@ export class TimerService extends AbstractTimerService {
 	}
 
 	protected override _shouldReportPerfMarks(): boolean {
+		consoleObservableLogger.debug('>>> Entering _shouldReportPerfMarks()');
 		// always send when running with the prof-append-timers flag
+		consoleObservableLogger.debug('<<< Exiting _shouldReportPerfMarks()');
 		return super._shouldReportPerfMarks() || Boolean(this._environmentService.args['prof-append-timers']);
 	}
 }

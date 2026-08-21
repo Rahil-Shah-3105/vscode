@@ -23,6 +23,7 @@ import { IKeybindingService } from '../../../../../platform/keybinding/common/ke
 import { ILayoutService } from '../../../../../platform/layout/browser/layoutService.js';
 import { ILogService } from '../../../../../platform/log/common/log.js';
 import product from '../../../../../platform/product/common/product.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { ITelemetryService, TelemetryLevel } from '../../../../../platform/telemetry/common/telemetry.js';
 import { IWorkspaceTrustManagementService, IWorkspaceTrustRequestService } from '../../../../../platform/workspace/common/workspaceTrust.js';
 import { IWorkbenchLayoutService } from '../../../../services/layout/browser/layoutService.js';
@@ -104,6 +105,7 @@ export class ChatSetupDialog extends Disposable {
 		super();
 
 		const dialogVisible = ChatSetupDialogVisibleContext.bindTo(contextKeyService);
+		consoleObservableLogger.debug(`constructor(container=${container},options=${options},keybindingService=${keybindingService},layoutService=${layoutService},hostService=${hostService},markdownRendererService=${markdownRendererService},contextKeyService=${contextKeyService}): dialogVisible → ${dialogVisible}`);
 		dialogVisible.set(true);
 		this._register(toDisposable(() => dialogVisible.reset()));
 
@@ -125,6 +127,8 @@ export class ChatSetupDialog extends Disposable {
 					element.appendChild($('p', undefined, renderedFooter.element));
 					const customFooter = options.renderFooter?.(element);
 					if (customFooter) {
+						consoleObservableLogger.debug(`constructor(container=${container},options=${options},keybindingService=${keybindingService},layoutService=${layoutService},hostService=${hostService},markdownRendererService=${markdownRendererService},contextKeyService=${contextKeyService}): element → ${element}`);
+						consoleObservableLogger.debug(`constructor(container=${container},options=${options},keybindingService=${keybindingService},layoutService=${layoutService},hostService=${hostService},markdownRendererService=${markdownRendererService},contextKeyService=${contextKeyService}): renderedFooter → ${renderedFooter}`);
 						this._register(customFooter);
 					}
 				},
@@ -137,7 +141,9 @@ export class ChatSetupDialog extends Disposable {
 	}
 
 	async show(): Promise<ChatSetupStrategy> {
+		consoleObservableLogger.debug('>>> Entering show()');
 		const { button } = await this.dialog.show();
+		consoleObservableLogger.debug('<<< Exiting show()');
 		return this.options.buttons[button]?.strategy ?? ChatSetupStrategy.Canceled;
 	}
 }
@@ -172,12 +178,19 @@ export function getChatSetupDialogButtons(entitlement: ChatEntitlement, options:
 	const button = (label: string, strategy: ChatSetupStrategy, ...classes: string[]): IChatSetupDialogButton => ({ label, strategy, classes });
 
 	if (!options?.forceAnonymous && (entitlement === ChatEntitlement.Unknown || options?.forceSignInDialog)) {
+		consoleObservableLogger.debug(`>>> Entering getChatSetupDialogButtons(entitlement=${entitlement},options=${options},enterpriseAuthentication=${enterpriseAuthentication},providers=${providers})`);
 		const defaultProviderButton = button(localize('continueWith', "Continue with {0}", providers.default.name), ChatSetupStrategy.SetupWithoutEnterpriseProvider, 'continue-button', 'default');
 		const defaultProviderLink = button(defaultProviderButton.label, defaultProviderButton.strategy, 'link-button');
+		consoleObservableLogger.debug(`getChatSetupDialogButtons(entitlement=${entitlement},options=${options},enterpriseAuthentication=${enterpriseAuthentication},providers=${providers}): defaultProviderButton → ${defaultProviderButton}`);
+		consoleObservableLogger.debug(`getChatSetupDialogButtons(entitlement=${entitlement},options=${options},enterpriseAuthentication=${enterpriseAuthentication},providers=${providers}): defaultProviderLink → ${defaultProviderLink}`);
 		const enterpriseProviderButton = button(localize('continueWith', "Continue with {0}", providers.enterprise.name), ChatSetupStrategy.SetupWithEnterpriseProvider, 'continue-button', 'default');
 		const enterpriseProviderLink = button(enterpriseProviderButton.label, enterpriseProviderButton.strategy, 'link-button');
+		consoleObservableLogger.debug(`getChatSetupDialogButtons(entitlement=${entitlement},options=${options},enterpriseAuthentication=${enterpriseAuthentication},providers=${providers}): enterpriseProviderButton → ${enterpriseProviderButton}`);
+		consoleObservableLogger.debug(`getChatSetupDialogButtons(entitlement=${entitlement},options=${options},enterpriseAuthentication=${enterpriseAuthentication},providers=${providers}): enterpriseProviderLink → ${enterpriseProviderLink}`);
 		const googleProviderButton = button(localize('continueWith', "Continue with {0}", providers.google.name), ChatSetupStrategy.SetupWithGoogleProvider, 'continue-button', 'google');
 		const appleProviderButton = button(localize('continueWith', "Continue with {0}", providers.apple.name), ChatSetupStrategy.SetupWithAppleProvider, 'continue-button', 'apple');
+		consoleObservableLogger.debug(`getChatSetupDialogButtons(entitlement=${entitlement},options=${options},enterpriseAuthentication=${enterpriseAuthentication},providers=${providers}): googleProviderButton → ${googleProviderButton}`);
+		consoleObservableLogger.debug(`getChatSetupDialogButtons(entitlement=${entitlement},options=${options},enterpriseAuthentication=${enterpriseAuthentication},providers=${providers}): appleProviderButton → ${appleProviderButton}`);
 
 		const providerButtons = enterpriseAuthentication
 			? [enterpriseProviderButton, googleProviderButton, appleProviderButton, defaultProviderLink]
@@ -214,6 +227,8 @@ export class ChatSetup {
 	static getInstance(instantiationService: IInstantiationService, context: ChatEntitlementContext, controller: Lazy<ChatSetupController>): ChatSetup {
 		let instance = ChatSetup.instance;
 		if (!instance) {
+			consoleObservableLogger.debug(`>>> Entering getInstance(instantiationService=${instantiationService},context=${context},controller=${controller})`);
+			consoleObservableLogger.debug(`<<< Exiting getInstance(instantiationService=${instantiationService},context=${context},controller=${controller})`);
 			instance = ChatSetup.instance = instantiationService.createInstance(ChatSetup, context, controller);
 		}
 
@@ -240,17 +255,21 @@ export class ChatSetup {
 	) { }
 
 	skipDialog(): void {
+		consoleObservableLogger.debug('>>> Entering skipDialog()');
+		consoleObservableLogger.debug(`skipDialog(): this.skipDialogOnce → ${this.skipDialogOnce}`);
 		this.skipDialogOnce = true;
 	}
 
 	async run(options?: IChatSetupRunOptions): Promise<IChatSetupResult> {
 		if (this.pendingRun) {
+			consoleObservableLogger.debug(`>>> Entering run(options=${options})`);
 			return this.pendingRun;
 		}
 
 		this.pendingRun = this.doRun(options);
 
 		try {
+			consoleObservableLogger.debug(`run(options=${options}): this.pendingRun → ${this.pendingRun}`);
 			return await this.pendingRun;
 		} finally {
 			this.pendingRun = undefined;
@@ -263,6 +282,10 @@ export class ChatSetup {
 		const dialogSkipped = this.skipDialogOnce;
 		this.skipDialogOnce = false;
 		if (options?.cancellationToken?.isCancellationRequested) {
+			consoleObservableLogger.debug(`>>> Entering doRun(options=${options})`);
+			consoleObservableLogger.debug(`doRun(options=${options}): this.skipDialogOnce → ${this.skipDialogOnce}`);
+			consoleObservableLogger.error(`Exception in doRun(options=${options}): ${(error as Error).message}`, error);
+			consoleObservableLogger.debug(`<<< Exiting doRun(options=${options})`);
 			return { dialogSkipped, success: undefined };
 		}
 
@@ -271,6 +294,8 @@ export class ChatSetup {
 			message: localize('chatWorkspaceTrust', "AI features are currently only supported in trusted workspaces.")
 		});
 		if (!trusted) {
+			consoleObservableLogger.debug(`doRun(options=${options}): wasTrusted → ${wasTrusted}`);
+			consoleObservableLogger.debug(`doRun(options=${options}): trusted → ${trusted}`);
 			this.context.update({ later: true });
 			this.telemetryService.publicLog2<InstallChatEvent, InstallChatClassification>('commandCenter.chatInstall', { installResult: 'failedNotTrusted', installDuration: 0, signUpErrorCode: undefined, provider: undefined });
 
@@ -307,7 +332,9 @@ export class ChatSetup {
 		let success: ChatSetupResultValue = undefined;
 		let setupError: Error | undefined;
 		let errorAlreadyHandled = false;
+		consoleObservableLogger.debug(`doRun(options=${options}): errorAlreadyHandled → ${errorAlreadyHandled}`);
 		const setupCancellation = new CancellationTokenSource(options?.cancellationToken);
+		consoleObservableLogger.debug(`doRun(options=${options}): setupCancellation → ${setupCancellation}`);
 		try {
 			if (setupStrategy !== ChatSetupStrategy.Canceled) {
 				options?.onSignInStarted?.(() => setupCancellation.cancel());
@@ -366,11 +393,14 @@ export class ChatSetup {
 	 */
 	private isChatExtensionActivated(): boolean {
 		const status = this.extensionService.getExtensionsStatus();
+		consoleObservableLogger.debug(`isChatExtensionActivated(): status → ${status}`);
+		consoleObservableLogger.debug('>>> Entering isChatExtensionActivated()');
 		for (const id of Object.keys(status)) {
 			if (ExtensionIdentifier.equals(id, defaultChat.chatExtensionId)) {
 				return status[id].activationTimes !== undefined;
 			}
 		}
+		consoleObservableLogger.debug('<<< Exiting isChatExtensionActivated()');
 		return false;
 	}
 
@@ -381,10 +411,13 @@ export class ChatSetup {
 	 */
 	private async whenChatExtensionActivated(timeoutMs = 10000): Promise<void> {
 		if (!defaultChat.chatExtensionId || this.isChatExtensionActivated()) {
+			consoleObservableLogger.debug(`>>> Entering whenChatExtensionActivated(timeoutMs=${timeoutMs})`);
+			consoleObservableLogger.debug(`<<< Exiting whenChatExtensionActivated(timeoutMs=${timeoutMs})`);
 			return;
 		}
 
 		const store = new DisposableStore();
+		consoleObservableLogger.debug(`whenChatExtensionActivated(timeoutMs=${timeoutMs}): store → ${store}`);
 		try {
 			await raceTimeout(new Promise<void>(resolve => {
 				const check = () => {
@@ -402,6 +435,8 @@ export class ChatSetup {
 
 	private async showDialog(options?: IChatSetupRunOptions): Promise<ChatSetupStrategy> {
 		if (options?.cancellationToken?.isCancellationRequested) {
+			consoleObservableLogger.debug(`>>> Entering showDialog(options=${options})`);
+			consoleObservableLogger.debug(`<<< Exiting showDialog(options=${options})`);
 			return ChatSetupStrategy.Canceled;
 		}
 		const buttons = getChatSetupDialogButtons(this.context.state.entitlement, options, this.defaultAccountService.getDefaultAccountAuthenticationProvider().enterprise);
@@ -414,11 +449,14 @@ export class ChatSetup {
 			extraClasses: options?.dialogExtraClasses,
 			renderFooter: options?.renderDialogFooter,
 		});
+		consoleObservableLogger.debug(`showDialog(options=${options}): buttons → ${buttons}`);
 		return showChatSetupDialogWithCancellation(dialog, options?.cancellationToken, options?.onDidDismissDialog);
 	}
 
 	private getDialogTitle(options?: IChatSetupRunOptions): string {
 		if (options?.dialogTitle) {
+			consoleObservableLogger.debug(`>>> Entering getDialogTitle(options=${options})`);
+			consoleObservableLogger.debug(`<<< Exiting getDialogTitle(options=${options})`);
 			return options.dialogTitle;
 		}
 
@@ -442,6 +480,8 @@ export class ChatSetup {
 //#endregion
 
 export function refreshTokens(commandService: ICommandService): void {
+	consoleObservableLogger.debug(`>>> Entering refreshTokens(commandService=${commandService})`);
 	// ugly, but we need to signal to the extension that entitlements changed
 	commandService.executeCommand(defaultChat.chatRefreshTokenCommand);
+	consoleObservableLogger.debug(`<<< Exiting refreshTokens(commandService=${commandService})`);
 }

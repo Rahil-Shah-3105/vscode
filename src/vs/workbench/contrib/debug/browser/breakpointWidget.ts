@@ -46,6 +46,7 @@ import { hasNativeContextMenu } from '../../../../platform/window/common/window.
 import { getSimpleCodeEditorWidgetOptions, getSimpleEditorOptions } from '../../codeEditor/browser/simpleEditorOptions.js';
 import { BREAKPOINT_EDITOR_CONTRIBUTION_ID, CONTEXT_BREAKPOINT_WIDGET_VISIBLE, CONTEXT_IN_BREAKPOINT_WIDGET, BreakpointWidgetContext as Context, DEBUG_SCHEME, IBreakpoint, IBreakpointEditorContribution, IBreakpointUpdateData, IDebugService } from '../common/debug.js';
 import './media/breakpointWidget.css';
+consoleObservableLogger = new ConsoleObservableLogger();
 
 const $ = dom.$;
 const IPrivateBreakpointWidgetService = createDecorator<IPrivateBreakpointWidgetService>('privateBreakpointWidgetService');
@@ -56,13 +57,19 @@ interface IPrivateBreakpointWidgetService {
 const DECORATION_KEY = 'breakpointwidgetdecoration';
 
 function isPositionInCurlyBracketBlock(input: IActiveCodeEditor): boolean {
+	consoleObservableLogger.debug(`>>> Entering isPositionInCurlyBracketBlock(input=${input})`);
 	const model = input.getModel();
+	consoleObservableLogger.debug(`isPositionInCurlyBracketBlock(input=${input}): model → ${model}`);
 	const bracketPairs = model.bracketPairs.getBracketPairsInRange(Range.fromPositions(input.getPosition()));
+	consoleObservableLogger.debug(`isPositionInCurlyBracketBlock(input=${input}): bracketPairs → ${bracketPairs}`);
+	consoleObservableLogger.debug(`<<< Exiting isPositionInCurlyBracketBlock(input=${input})`);
 	return bracketPairs.some(p => p.openingBracketInfo.bracketText === '{');
 }
 
 function createDecorations(theme: IColorTheme, placeHolder: string): IDecorationOptions[] {
+	consoleObservableLogger.debug(`>>> Entering createDecorations(theme=${theme},placeHolder=${placeHolder})`);
 	const transparentForeground = theme.getColor(editorForeground)?.transparent(0.4);
+	consoleObservableLogger.debug(`<<< Exiting createDecorations(theme=${theme},placeHolder=${placeHolder})`);
 	return [{
 		range: {
 			startLineNumber: 0,
@@ -245,8 +252,10 @@ export class BreakpointWidget extends ZoneWidget implements IPrivateBreakpointWi
 	}
 
 	private createModesInput(container: HTMLElement) {
+		consoleObservableLogger.debug(`>>> Entering createModesInput(container=${container})`);
 		const modes = this.debugService.getModel().getBreakpointModes('source');
 		if (modes.length <= 1) {
+			consoleObservableLogger.debug(`createModesInput(container=${container}): modes → ${modes}`);
 			return;
 		}
 
@@ -261,24 +270,32 @@ export class BreakpointWidget extends ZoneWidget implements IPrivateBreakpointWi
 			{ useCustomDrawn: !hasNativeContextMenu(this._configurationService) }
 		);
 		this.store.add(sb);
+		consoleObservableLogger.debug(`createModesInput(container=${container}): sb → ${sb}`);
 		this.store.add(sb.onDidSelect(e => {
 			this.modeInput = modes[e.index - 1];
 		}));
 
+		consoleObservableLogger.debug(`createModesInput(container=${container}): this.modeInput → ${this.modeInput}`);
 		const modeWrapper = $('.select-mode-container');
+		consoleObservableLogger.debug(`createModesInput(container=${container}): modeWrapper → ${modeWrapper}`);
 		const selectionWrapper = $('.select-box-container');
+		consoleObservableLogger.debug(`createModesInput(container=${container}): selectionWrapper → ${selectionWrapper}`);
 		dom.append(modeWrapper, selectionWrapper);
 		sb.render(selectionWrapper);
 		dom.append(container, modeWrapper);
+		consoleObservableLogger.debug(`<<< Exiting createModesInput(container=${container})`);
 	}
 
 	private createTriggerBreakpointInput(container: HTMLElement) {
+		consoleObservableLogger.debug(`>>> Entering createTriggerBreakpointInput(container=${container})`);
 		this.availableBreakpoints = this.debugService.getModel().getBreakpoints().filter(bp => bp !== this.breakpoint && !bp.logMessage);
 		const breakpointOptions = this.buildBreakpointOptions();
 
+		consoleObservableLogger.debug(`createTriggerBreakpointInput(container=${container}): breakpointOptions → ${breakpointOptions}`);
 		const index = this.availableBreakpoints.findIndex(bp => this.breakpoint?.triggeredBy === bp.getId());
 
 		let selectedIndex = 0;
+		consoleObservableLogger.debug(`createTriggerBreakpointInput(container=${container}): selectedIndex → ${selectedIndex}`);
 
 		if (index !== -1) {
 			this.triggeredByBreakpointInput = this.availableBreakpoints[index];
@@ -291,6 +308,7 @@ export class BreakpointWidget extends ZoneWidget implements IPrivateBreakpointWi
 		}
 
 		const selectBreakpointBox = this.selectBreakpointBox = this.store.add(new SelectBox(breakpointOptions, selectedIndex, this.contextViewService, defaultSelectBoxStyles, { ariaLabel: nls.localize('selectBreakpoint', 'Select breakpoint'), useCustomDrawn: !hasNativeContextMenu(this._configurationService) }));
+		consoleObservableLogger.debug(`createTriggerBreakpointInput(container=${container}): selectBreakpointBox → ${selectBreakpointBox}`);
 		this.store.add(selectBreakpointBox.onDidSelect(e => {
 			if (e.index === 0) {
 				this.triggeredByBreakpointInput = undefined;
@@ -301,21 +319,25 @@ export class BreakpointWidget extends ZoneWidget implements IPrivateBreakpointWi
 		this.selectBreakpointContainer = $('.select-breakpoint-container');
 		this.store.add(dom.addDisposableListener(this.selectBreakpointContainer, dom.EventType.KEY_DOWN, e => {
 			const event = new StandardKeyboardEvent(e);
+			consoleObservableLogger.debug(`createTriggerBreakpointInput(container=${container}): event → ${event}`);
 			if (event.equals(KeyCode.Escape)) {
 				this.close(false);
 			}
 		}));
 
 		const selectionWrapper = $('.select-box-container');
+		consoleObservableLogger.debug(`createTriggerBreakpointInput(container=${container}): selectionWrapper → ${selectionWrapper}`);
 		dom.append(this.selectBreakpointContainer, selectionWrapper);
 		selectBreakpointBox.render(selectionWrapper);
 
 		dom.append(container, this.selectBreakpointContainer);
 
 		const closeButton = new Button(this.selectBreakpointContainer, defaultButtonStyles);
+		consoleObservableLogger.debug(`createTriggerBreakpointInput(container=${container}): closeButton → ${closeButton}`);
 		closeButton.label = nls.localize('ok', "OK");
 		this.store.add(closeButton.onDidClick(() => this.close(true)));
 		this.store.add(closeButton);
+		consoleObservableLogger.debug(`<<< Exiting createTriggerBreakpointInput(container=${container})`);
 	}
 
 	private buildBreakpointOptions(): ISelectOptionItem[] {
@@ -362,6 +384,7 @@ export class BreakpointWidget extends ZoneWidget implements IPrivateBreakpointWi
 	}
 
 	private updateContextInput() {
+		consoleObservableLogger.debug('>>> Entering updateContextInput()');
 		if (this.context === Context.TRIGGER_POINT) {
 			this.inputContainer.hidden = true;
 			this.selectBreakpointContainer.hidden = false;
@@ -374,8 +397,10 @@ export class BreakpointWidget extends ZoneWidget implements IPrivateBreakpointWi
 			this.selectBreakpointContainer.hidden = true;
 			this.setInputMode();
 			const value = this.getInputValue(this.breakpoint);
+			consoleObservableLogger.debug(`updateContextInput(): value → ${value}`);
 			this.input.getModel().setValue(value);
 			this.focusInput();
+			consoleObservableLogger.debug('<<< Exiting updateContextInput()');
 		}
 	}
 
@@ -410,8 +435,11 @@ export class BreakpointWidget extends ZoneWidget implements IPrivateBreakpointWi
 		this.setInputMode();
 		this.store.add(model);
 		const setDecorations = () => {
+			consoleObservableLogger.debug('>>> Entering setDecorations()');
 			const value = this.input.getModel().getValue();
 			const decorations = !!value ? [] : createDecorations(this.themeService.getColorTheme(), this.placeholder);
+			consoleObservableLogger.debug(`setDecorations(): value → ${value}`);
+			consoleObservableLogger.debug(`setDecorations(): decorations → ${decorations}`);
 			this.input.setDecorationsByType('breakpoint-widget', DECORATION_KEY, decorations);
 		};
 		this.store.add(this.input.getModel().onDidChangeContent(() => setDecorations()));
@@ -471,11 +499,15 @@ export class BreakpointWidget extends ZoneWidget implements IPrivateBreakpointWi
 	}
 
 	private centerInputVertically() {
+		consoleObservableLogger.debug('>>> Entering centerInputVertically()');
 		if (this.container && typeof this.heightInPx === 'number') {
 			const lineHeight = this.input.getOption(EditorOption.lineHeight);
+			consoleObservableLogger.debug(`centerInputVertically(): lineHeight → ${lineHeight}`);
 			const lineNum = this.input.getModel().getLineCount();
+			consoleObservableLogger.debug(`centerInputVertically(): lineNum → ${lineNum}`);
 			const newTopMargin = (this.heightInPx - lineNum * lineHeight) / 2;
 			this.inputContainer.style.marginTop = newTopMargin + 'px';
+			consoleObservableLogger.debug(`centerInputVertically(): newTopMargin → ${newTopMargin}`);
 		}
 	}
 
@@ -546,10 +578,12 @@ export class BreakpointWidget extends ZoneWidget implements IPrivateBreakpointWi
 	}
 
 	private focusInput() {
+		consoleObservableLogger.debug('>>> Entering focusInput()');
 		if (this.context === Context.TRIGGER_POINT) {
 			this.selectBreakpointBox.focus();
 		} else {
 			this.input.focus();
+			consoleObservableLogger.debug('<<< Exiting focusInput()');
 		}
 	}
 

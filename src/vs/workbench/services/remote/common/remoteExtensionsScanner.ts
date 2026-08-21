@@ -6,6 +6,7 @@
 import { IRemoteAgentService } from './remoteAgentService.js';
 import { IRemoteExtensionsScannerService, RemoteExtensionsScannerChannelName } from '../../../../platform/remote/common/remoteExtensionsScanner.js';
 import * as platform from '../../../../base/common/platform.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { IChannel } from '../../../../base/parts/ipc/common/ipc.js';
 import { IExtensionDescription } from '../../../../platform/extensions/common/extensions.js';
 import { URI } from '../../../../base/common/uri.js';
@@ -34,6 +35,8 @@ class RemoteExtensionsScannerService implements IRemoteExtensionsScannerService 
 	) { }
 
 	whenExtensionsReady(): Promise<InstallExtensionSummary> {
+		consoleObservableLogger.debug('>>> Entering whenExtensionsReady()');
+		consoleObservableLogger.debug('<<< Exiting whenExtensionsReady()');
 		return this.withChannel(
 			channel => channel.call<InstallExtensionSummary>('whenExtensionsReady'),
 			{ failed: [] }
@@ -43,8 +46,10 @@ class RemoteExtensionsScannerService implements IRemoteExtensionsScannerService 
 	async scanExtensions(): Promise<IExtensionDescription[]> {
 		try {
 			const languagePack = await this.activeLanguagePackService.getExtensionIdProvidingCurrentLocale();
+			consoleObservableLogger.debug(`scanExtensions(): languagePack → ${languagePack}`);
 			return await this.withChannel(
 				async (channel) => {
+					consoleObservableLogger.debug('>>> Entering scanExtensions()');
 					const profileLocation = this.userDataProfileService.currentProfile.isDefault ? undefined : (await this.remoteUserDataProfilesService.getRemoteProfile(this.userDataProfileService.currentProfile)).extensionsResource;
 					const scannedExtensions = await channel.call<Mutable<IExtensionDescription>[]>('scanExtensions', [
 						platform.language,
@@ -54,8 +59,11 @@ class RemoteExtensionsScannerService implements IRemoteExtensionsScannerService 
 						languagePack
 					]);
 					scannedExtensions.forEach((extension) => {
+						consoleObservableLogger.debug(`scanExtensions(): profileLocation → ${profileLocation}`);
 						extension.extensionLocation = URI.revive(extension.extensionLocation);
 					});
+					consoleObservableLogger.error('Exception in scanExtensions():', (error as Error).message, error);
+					consoleObservableLogger.debug('<<< Exiting scanExtensions()');
 					return scannedExtensions;
 				},
 				[]

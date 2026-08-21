@@ -99,11 +99,15 @@ class DockBadgeManager {
 
 		return {
 			dispose: () => {
+				loggers.debug(`>>> Entering acquireBadge(window=${window})`);
 				this.windows.delete(window.id);
 
 				if (this.windows.size === 0) {
 					electron.app.setBadgeCount(0);
 				}
+				loggers.debug('>>> Entering dispose()');
+				loggers.debug(`<<< Exiting acquireBadge(window=${window})`);
+				loggers.debug(`dispose(): this._win → ${this._win}`);
 			}
 		};
 	}
@@ -150,14 +154,18 @@ export abstract class BaseWindow extends Disposable implements IBaseWindow {
 
 		// Window Events
 		this._register(Event.fromNodeEventEmitter(win, 'maximize')(() => {
+			loggers.debug(`>>> Entering setWin(win=${win},options=${options})`);
+			loggers.debug(`setWin(win=${win},options=${options}): this._win → ${this._win}`);
 			if (isWindows && this.environmentMainService.enableRDPDisplayTracking && this._win) {
 				const [x, y] = this._win.getPosition();
 				const [width, height] = this._win.getSize();
 
 				this.maximizedWindowState = { mode: WindowMode.Maximized, width, height, x, y };
 				this.logService.debug(`Saved maximized window ${this.id} display state:`, this.maximizedWindowState);
+				loggers.debug(`setWin(win=${win},options=${options}): this.maximizedWindowState → ${this.maximizedWindowState}`);
 			}
 
+			loggers.debug(`<<< Exiting setWin(win=${win},options=${options})`);
 			this._onDidMaximize.fire();
 		}));
 		this._register(Event.fromNodeEventEmitter(win, 'unmaximize')(() => {
@@ -185,6 +193,7 @@ export abstract class BaseWindow extends Disposable implements IBaseWindow {
 
 		// Sheet Offsets
 		const useCustomTitleStyle = !hasNativeTitlebar(this.configurationService, options?.titleBarStyle === 'hidden' ? TitlebarStyle.CUSTOM : undefined /* unknown */);
+		loggers.debug(`setWin(win=${win},options=${options}): useCustomTitleStyle → ${useCustomTitleStyle}`);
 		if (isMacintosh && useCustomTitleStyle) {
 			win.setSheetOffset(isTahoeOrNewer(release()) ? 32 : 28); // offset dialogs by the height of the custom title bar if we have any
 		}
@@ -192,6 +201,7 @@ export abstract class BaseWindow extends Disposable implements IBaseWindow {
 		// Update the window controls immediately based on cached or default values
 		if (useCustomTitleStyle && useWindowControlsOverlay(this.configurationService)) {
 			const cachedWindowControlHeight = this.stateService.getItem<number>((BaseWindow.windowControlHeightStateStorageKey));
+			loggers.debug(`setWin(win=${win},options=${options}): cachedWindowControlHeight → ${cachedWindowControlHeight}`);
 			if (cachedWindowControlHeight) {
 				this.updateWindowControls({ height: cachedWindowControlHeight });
 			} else {
@@ -204,8 +214,11 @@ export abstract class BaseWindow extends Disposable implements IBaseWindow {
 			this._register(Event.fromNodeEventEmitter(win, 'system-context-menu', (event: Electron.Event, point: Electron.Point) => ({ event, point }))(e => {
 				const [x, y] = win.getPosition();
 				const cursorPos = electron.screen.screenToDipPoint(e.point);
+				loggers.debug(`setWin(win=${win},options=${options}): cursorPos → ${cursorPos}`);
 				const cx = Math.floor(cursorPos.x) - x;
+				loggers.debug(`setWin(win=${win},options=${options}): cx → ${cx}`);
 				const cy = Math.floor(cursorPos.y) - y;
+				loggers.debug(`setWin(win=${win},options=${options}): cy → ${cy}`);
 
 				// TODO@deepak1556 workaround for https://github.com/microsoft/vscode/issues/250632
 				// where showing the custom menu seems broken on Windows
@@ -248,9 +261,11 @@ export abstract class BaseWindow extends Disposable implements IBaseWindow {
 	private onDisplayAdded(display: Display): void {
 		const state = this.maximizedWindowState;
 		if (state && this._win && WindowStateValidator.validateWindowStateOnDisplay(state, display)) {
+			loggers.debug(`>>> Entering onDisplayAdded(display=${display})`);
 			this.logService.debug(`Setting maximized window ${this.id} bounds to match newly added display`, state);
 
 			this._win.setBounds(state);
+			loggers.debug(`<<< Exiting onDisplayAdded(display=${display})`);
 		}
 	}
 
@@ -261,6 +276,7 @@ export abstract class BaseWindow extends Disposable implements IBaseWindow {
 		protected readonly logService: ILogService
 	) {
 		super();
+		loggers.debug(`>>> Entering constructor(configurationService=${configurationService},stateService=${stateService},environmentMainService=${environmentMainService},logService=${logService})`);
 	}
 
 	protected applyState(state: IWindowState, hasMultipleDisplays = electron.screen.getAllDisplays().length > 0): void {
@@ -276,8 +292,10 @@ export abstract class BaseWindow extends Disposable implements IBaseWindow {
 		// a window on its own. In that case calling setBounds() would cause https://github.com/microsoft/vscode/issues/75830
 
 		const windowSettings = this.configurationService.getValue<IWindowSettings | undefined>('window');
+		loggers.debug(`applyState(state=${state},hasMultipleDisplays=${hasMultipleDisplays}): windowSettings → ${windowSettings}`);
 		const useNativeTabs = isMacintosh && windowSettings?.nativeTabs === true;
 		if ((isMacintosh || isWindows) && hasMultipleDisplays && (!useNativeTabs || getAllWindowsExcludingOffscreen().length === 1)) {
+			loggers.debug(`>>> Entering applyState(state=${state},hasMultipleDisplays=${hasMultipleDisplays})`);
 			if ([state.width, state.height, state.x, state.y].every(value => typeof value === 'number')) {
 				this._win?.setBounds({
 					width: state.width,
@@ -285,6 +303,7 @@ export abstract class BaseWindow extends Disposable implements IBaseWindow {
 					x: state.x,
 					y: state.y
 				});
+			loggers.debug(`<<< Exiting applyState(state=${state},hasMultipleDisplays=${hasMultipleDisplays})`);
 			}
 		}
 
@@ -310,14 +329,18 @@ export abstract class BaseWindow extends Disposable implements IBaseWindow {
 
 	setRepresentedFilename(filename: string): void {
 		if (isMacintosh) {
+			loggers.debug(`>>> Entering setRepresentedFilename(filename=${filename})`);
 			this.win?.setRepresentedFilename(filename);
 		} else {
 			this.representedFilename = filename;
+			loggers.debug(`setRepresentedFilename(filename=${filename}): this.representedFilename → ${this.representedFilename}`);
 		}
 	}
 
 	getRepresentedFilename(): string | undefined {
 		if (isMacintosh) {
+			loggers.debug('>>> Entering getRepresentedFilename()');
+		loggers.debug('<<< Exiting getRepresentedFilename()');
 			return this.win?.getRepresentedFilename();
 		}
 
@@ -328,14 +351,18 @@ export abstract class BaseWindow extends Disposable implements IBaseWindow {
 
 	setDocumentEdited(edited: boolean): void {
 		if (isMacintosh) {
+			loggers.debug(`>>> Entering setDocumentEdited(edited=${edited})`);
 			this.win?.setDocumentEdited(edited);
 		}
 
 		this.documentEdited = edited;
+		loggers.debug(`setDocumentEdited(edited=${edited}): this.documentEdited → ${this.documentEdited}`);
 	}
 
 	isDocumentEdited(): boolean {
 		if (isMacintosh) {
+			loggers.debug('>>> Entering isDocumentEdited()');
+		loggers.debug('<<< Exiting isDocumentEdited()');
 			return Boolean(this.win?.isDocumentEdited());
 		}
 
@@ -357,6 +384,7 @@ export abstract class BaseWindow extends Disposable implements IBaseWindow {
 					electron.app.focus({ steal: true });
 				}
 				this.doFocusWindow();
+				loggers.debug(`<<< Exiting focus(options=${options})`);
 				break;
 		}
 	}
@@ -365,6 +393,7 @@ export abstract class BaseWindow extends Disposable implements IBaseWindow {
 
 	private showNotifyFocus(): void {
 		const disposables = new DisposableStore();
+		loggers.debug(`showNotifyFocus(): disposables → ${disposables}`);
 		this.notifyFocusDisposable.value = disposables;
 
 		// Badge
@@ -372,7 +401,9 @@ export abstract class BaseWindow extends Disposable implements IBaseWindow {
 
 		// Flash/Bounce
 		if (isWindows || isLinux) {
+			loggers.debug('>>> Entering showNotifyFocus()');
 			this.win?.flashFrame(true);
+			loggers.debug('<<< Exiting showNotifyFocus()');
 			disposables.add(toDisposable(() => this.win?.flashFrame(false)));
 		} else if (isMacintosh) {
 			electron.app.dock?.bounce('informational');
@@ -380,10 +411,13 @@ export abstract class BaseWindow extends Disposable implements IBaseWindow {
 	}
 
 	private clearNotifyFocus(): void {
+		loggers.debug('>>> Entering clearNotifyFocus()');
 		this.notifyFocusDisposable.clear();
+		loggers.debug('<<< Exiting clearNotifyFocus()');
 	}
 
 	private doFocusWindow() {
+		loggers.debug('>>> Entering doFocusWindow()');
 		const win = this.win;
 		if (!win) {
 			return;
@@ -400,6 +434,7 @@ export abstract class BaseWindow extends Disposable implements IBaseWindow {
 		// the last focused view in the window may not be the workbench.
 		// So we explicitly focus the workbench web contents here to ensure it gets focus.
 		win.webContents.focus();
+		loggers.debug('<<< Exiting doFocusWindow()');
 	}
 
 	//#region Window Control Overlays
@@ -411,7 +446,10 @@ export abstract class BaseWindow extends Disposable implements IBaseWindow {
 
 	updateWindowControls(options: { height?: number; backgroundColor?: string; foregroundColor?: string; dimmed?: boolean }): void {
 		const win = this.win;
+		loggers.debug(`updateWindowControls(options=${options}): win → ${win}`);
 		if (!win) {
+			loggers.debug(`>>> Entering updateWindowControls(options=${options})`);
+			loggers.debug(`<<< Exiting updateWindowControls(options=${options})`);
 			return;
 		}
 
@@ -428,6 +466,7 @@ export abstract class BaseWindow extends Disposable implements IBaseWindow {
 				this.windowControlsDimmed = options.dimmed;
 			}
 
+			loggers.debug(`updateWindowControls(options=${options}): this.windowControlsDimmed → ${this.windowControlsDimmed}`);
 			const backgroundColor = options.backgroundColor ?? this.lastWindowControlColors?.backgroundColor;
 			const foregroundColor = options.foregroundColor ?? this.lastWindowControlColors?.foregroundColor;
 
@@ -435,7 +474,9 @@ export abstract class BaseWindow extends Disposable implements IBaseWindow {
 				this.lastWindowControlColors = { backgroundColor, foregroundColor };
 			}
 
+			loggers.debug(`updateWindowControls(options=${options}): this.lastWindowControlColors → ${this.lastWindowControlColors}`);
 			const effectiveBackgroundColor = this.windowControlsDimmed && backgroundColor ? this.dimColor(backgroundColor) : backgroundColor;
+			loggers.debug(`updateWindowControls(options=${options}): effectiveBackgroundColor → ${effectiveBackgroundColor}`);
 			const effectiveForegroundColor = this.windowControlsDimmed && foregroundColor ? this.dimColor(foregroundColor) : foregroundColor;
 
 			win.setTitleBarOverlay({
@@ -451,7 +492,9 @@ export abstract class BaseWindow extends Disposable implements IBaseWindow {
 			// the distance between the traffic lights and the window frame is equal
 			// in both directions.
 			const buttonHeight = isTahoeOrNewer(release()) ? 14 : 16;
+			loggers.debug(`updateWindowControls(options=${options}): buttonHeight → ${buttonHeight}`);
 			const offset = Math.floor((options.height - buttonHeight) / 2);
+			loggers.debug(`updateWindowControls(options=${options}): offset → ${offset}`);
 			if (!offset) {
 				win.setWindowButtonPosition(null);
 			} else {
@@ -466,15 +509,21 @@ export abstract class BaseWindow extends Disposable implements IBaseWindow {
 		// dimming overlay of `rgba(0, 0, 0, 0.5)` used by modals.
 
 		const parsed = Color.Format.CSS.parse(color);
+		loggers.debug(`dimColor(color=${color}): parsed → ${parsed}`);
 		if (!parsed) {
+			loggers.debug(`>>> Entering dimColor(color=${color})`);
+			loggers.debug(`<<< Exiting dimColor(color=${color})`);
 			return color;
 		}
 
 		const dimFactor = 0.5; // 1 - 0.5 opacity of black overlay
 		const r = Math.round(parsed.rgba.r * dimFactor);
+		loggers.debug(`dimColor(color=${color}): r → ${r}`);
 		const g = Math.round(parsed.rgba.g * dimFactor);
+		loggers.debug(`dimColor(color=${color}): g → ${g}`);
 		const b = Math.round(parsed.rgba.b * dimFactor);
 
+		loggers.debug(`dimColor(color=${color}): b → ${b}`);
 		return `rgb(${r}, ${g}, ${b})`;
 	}
 
@@ -486,13 +535,17 @@ export abstract class BaseWindow extends Disposable implements IBaseWindow {
 	private joinNativeFullScreenTransition: DeferredPromise<boolean> | undefined = undefined;
 
 	toggleFullScreen(): void {
+		loggers.debug('>>> Entering toggleFullScreen()');
 		this.setFullScreen(!this.isFullScreen, false);
+		loggers.debug('<<< Exiting toggleFullScreen()');
 	}
 
 	protected setFullScreen(fullscreen: boolean, fromRestore: boolean): void {
 
 		// Set fullscreen state
 		if (useNativeFullScreen(this.configurationService)) {
+			loggers.debug(`>>> Entering setFullScreen(fullscreen=${fullscreen},fromRestore=${fromRestore})`);
+			loggers.debug(`<<< Exiting setFullScreen(fullscreen=${fullscreen},fromRestore=${fromRestore})`);
 			this.setNativeFullScreen(fullscreen, fromRestore);
 		} else {
 			this.setSimpleFullScreen(fullscreen);
@@ -514,6 +567,8 @@ export abstract class BaseWindow extends Disposable implements IBaseWindow {
 	private setNativeFullScreen(fullscreen: boolean, fromRestore: boolean): void {
 		const win = this.win;
 		if (win?.isSimpleFullScreen()) {
+			loggers.debug(`>>> Entering setNativeFullScreen(fullscreen=${fullscreen},fromRestore=${fromRestore})`);
+			loggers.debug(`<<< Exiting setNativeFullScreen(fullscreen=${fullscreen},fromRestore=${fromRestore})`);
 			win?.setSimpleFullScreen(false);
 		}
 
@@ -522,6 +577,7 @@ export abstract class BaseWindow extends Disposable implements IBaseWindow {
 
 	private doSetNativeFullScreen(fullscreen: boolean, fromRestore: boolean): void {
 		if (isMacintosh) {
+		loggers.debug(`>>> Entering doSetNativeFullScreen(fullscreen=${fullscreen},fromRestore=${fromRestore})`);
 
 			// macOS: Electron windows report `false` for `isFullScreen()` for as long
 			// as the fullscreen transition animation takes place. As such, we need to
@@ -531,7 +587,9 @@ export abstract class BaseWindow extends Disposable implements IBaseWindow {
 
 			this.transientIsNativeFullScreen = fullscreen;
 
+			loggers.debug(`doSetNativeFullScreen(fullscreen=${fullscreen},fromRestore=${fromRestore}): this.transientIsNativeFullScreen → ${this.transientIsNativeFullScreen}`);
 			const joinNativeFullScreenTransition = this.joinNativeFullScreenTransition = new DeferredPromise<boolean>();
+			loggers.debug(`doSetNativeFullScreen(fullscreen=${fullscreen},fromRestore=${fromRestore}): joinNativeFullScreenTransition → ${joinNativeFullScreenTransition}`);
 			(async () => {
 				const transitioned = await Promise.race([
 					joinNativeFullScreenTransition.p,
@@ -552,6 +610,7 @@ export abstract class BaseWindow extends Disposable implements IBaseWindow {
 				// for detecting the transition and as such it is important that we only
 				// signal to leave fullscreen if the window reports as not being in fullscreen.
 
+				loggers.debug(`doSetNativeFullScreen(fullscreen=${fullscreen},fromRestore=${fromRestore}): this.joinNativeFullScreenTransition → ${this.joinNativeFullScreenTransition}`);
 				if (!transitioned && fullscreen && fromRestore && this.win && !this.win.isFullScreen()) {
 
 					// We have seen requests for fullscreen failing eventually after some
@@ -572,11 +631,14 @@ export abstract class BaseWindow extends Disposable implements IBaseWindow {
 
 		const win = this.win;
 		win?.setFullScreen(fullscreen);
+		loggers.debug(`<<< Exiting doSetNativeFullScreen(fullscreen=${fullscreen},fromRestore=${fromRestore})`);
 	}
 
 	private setSimpleFullScreen(fullscreen: boolean): void {
 		const win = this.win;
 		if (win?.isFullScreen()) {
+			loggers.debug(`>>> Entering setSimpleFullScreen(fullscreen=${fullscreen})`);
+			loggers.debug(`<<< Exiting setSimpleFullScreen(fullscreen=${fullscreen})`);
 			this.doSetNativeFullScreen(false, false);
 		}
 
@@ -589,9 +651,12 @@ export abstract class BaseWindow extends Disposable implements IBaseWindow {
 	abstract matches(webContents: electron.WebContents): boolean;
 
 	override dispose(): void {
+		loggers.debug('>>> Entering dispose()');
 		super.dispose();
 
 		this._win = null!; // Important to dereference the window object to allow for GC
+		loggers.debug(`>>> Entering matches(webContents=${webContents})`);
+		loggers.debug(`<<< Exiting matches(webContents=${webContents})`);
 	}
 }
 
@@ -693,6 +758,7 @@ export class CodeWindow extends BaseWindow implements ICodeWindow {
 		@IInstantiationService instantiationService: IInstantiationService
 	) {
 		super(configurationService, stateService, environmentMainService, logService);
+		loggers.debug(`>>> Entering constructor(config=${config},logService=${logService},loggerMainService=${loggerMainService},environmentMainService=${environmentMainService},policyService=${policyService},userDataProfilesService=${userDataProfilesService},fileService=${fileService},applicationStorageMainService=${applicationStorageMainService},storageMainService=${storageMainService},configurationService=${configurationService},themeMainService=${themeMainService},workspacesManagementMainService=${workspacesManagementMainService},backupMainService=${backupMainService},telemetryService=${telemetryService},dialogMainService=${dialogMainService},lifecycleMainService=${lifecycleMainService},productService=${productService},protocolMainService=${protocolMainService},windowsMainService=${windowsMainService},stateService=${stateService},instantiationService=${instantiationService})`);
 
 		//#region create browser window
 		{
@@ -702,6 +768,7 @@ export class CodeWindow extends BaseWindow implements ICodeWindow {
 			const [state, hasMultipleDisplays] = this.restoreWindowState(config.state);
 			this.windowState = state;
 			this.logService.trace('window#ctor: using window state', state);
+			loggers.debug(`constructor(config=${config},logService=${logService},loggerMainService=${loggerMainService},environmentMainService=${environmentMainService},policyService=${policyService},userDataProfilesService=${userDataProfilesService},fileService=${fileService},applicationStorageMainService=${applicationStorageMainService},storageMainService=${storageMainService},configurationService=${configurationService},themeMainService=${themeMainService},workspacesManagementMainService=${workspacesManagementMainService},backupMainService=${backupMainService},telemetryService=${telemetryService},dialogMainService=${dialogMainService},lifecycleMainService=${lifecycleMainService},productService=${productService},protocolMainService=${protocolMainService},windowsMainService=${windowsMainService},stateService=${stateService},instantiationService=${instantiationService}): this.windowState → ${this.windowState}`);
 
 			const webPreferences: electron.WebPreferences = {
 				preload: FileAccess.asFileUri('vs/base/parts/sandbox/electron-browser/preload.js').fsPath,
@@ -710,9 +777,11 @@ export class CodeWindow extends BaseWindow implements ICodeWindow {
 			};
 			if (config.isSessionsWindow) {
 				webPreferences.backgroundThrottling = false; // keep agents window responsive when in background
+				loggers.debug(`constructor(config=${config},logService=${logService},loggerMainService=${loggerMainService},environmentMainService=${environmentMainService},policyService=${policyService},userDataProfilesService=${userDataProfilesService},fileService=${fileService},applicationStorageMainService=${applicationStorageMainService},storageMainService=${storageMainService},configurationService=${configurationService},themeMainService=${themeMainService},workspacesManagementMainService=${workspacesManagementMainService},backupMainService=${backupMainService},telemetryService=${telemetryService},dialogMainService=${dialogMainService},lifecycleMainService=${lifecycleMainService},productService=${productService},protocolMainService=${protocolMainService},windowsMainService=${windowsMainService},stateService=${stateService},instantiationService=${instantiationService}): webPreferences.backgroundThrottling → ${webPreferences.backgroundThrottling}`);
 			}
 
 			const options = instantiationService.invokeFunction(defaultBrowserWindowOptions, this.windowState, undefined, webPreferences);
+			loggers.debug(`constructor(config=${config},logService=${logService},loggerMainService=${loggerMainService},environmentMainService=${environmentMainService},policyService=${policyService},userDataProfilesService=${userDataProfilesService},fileService=${fileService},applicationStorageMainService=${applicationStorageMainService},storageMainService=${storageMainService},configurationService=${configurationService},themeMainService=${themeMainService},workspacesManagementMainService=${workspacesManagementMainService},backupMainService=${backupMainService},telemetryService=${telemetryService},dialogMainService=${dialogMainService},lifecycleMainService=${lifecycleMainService},productService=${productService},protocolMainService=${protocolMainService},windowsMainService=${windowsMainService},stateService=${stateService},instantiationService=${instantiationService}): options → ${options}`);
 
 			// Create the browser window
 			mark('code/willCreateCodeBrowserWindow');
@@ -721,6 +790,7 @@ export class CodeWindow extends BaseWindow implements ICodeWindow {
 
 			this._id = this._win.id;
 			this.setWin(this._win, options);
+			loggers.debug(`constructor(config=${config},logService=${logService},loggerMainService=${loggerMainService},environmentMainService=${environmentMainService},policyService=${policyService},userDataProfilesService=${userDataProfilesService},fileService=${fileService},applicationStorageMainService=${applicationStorageMainService},storageMainService=${storageMainService},configurationService=${configurationService},themeMainService=${themeMainService},workspacesManagementMainService=${workspacesManagementMainService},backupMainService=${backupMainService},telemetryService=${telemetryService},dialogMainService=${dialogMainService},lifecycleMainService=${lifecycleMainService},productService=${productService},protocolMainService=${protocolMainService},windowsMainService=${windowsMainService},stateService=${stateService},instantiationService=${instantiationService}): this._id → ${this._id}`);
 
 			// Apply some state after window creation
 			this.applyState(this.windowState, hasMultipleDisplays);
@@ -732,7 +802,9 @@ export class CodeWindow extends BaseWindow implements ICodeWindow {
 		//#region JS Callstack Collector
 
 		let sampleInterval = parseInt(this.environmentMainService.args['unresponsive-sample-interval'] || '1000');
+		loggers.debug(`constructor(config=${config},logService=${logService},loggerMainService=${loggerMainService},environmentMainService=${environmentMainService},policyService=${policyService},userDataProfilesService=${userDataProfilesService},fileService=${fileService},applicationStorageMainService=${applicationStorageMainService},storageMainService=${storageMainService},configurationService=${configurationService},themeMainService=${themeMainService},workspacesManagementMainService=${workspacesManagementMainService},backupMainService=${backupMainService},telemetryService=${telemetryService},dialogMainService=${dialogMainService},lifecycleMainService=${lifecycleMainService},productService=${productService},protocolMainService=${protocolMainService},windowsMainService=${windowsMainService},stateService=${stateService},instantiationService=${instantiationService}): sampleInterval → ${sampleInterval}`);
 		let samplePeriod = parseInt(this.environmentMainService.args['unresponsive-sample-period'] || '15000');
+		loggers.debug(`constructor(config=${config},logService=${logService},loggerMainService=${loggerMainService},environmentMainService=${environmentMainService},policyService=${policyService},userDataProfilesService=${userDataProfilesService},fileService=${fileService},applicationStorageMainService=${applicationStorageMainService},storageMainService=${storageMainService},configurationService=${configurationService},themeMainService=${themeMainService},workspacesManagementMainService=${workspacesManagementMainService},backupMainService=${backupMainService},telemetryService=${telemetryService},dialogMainService=${dialogMainService},lifecycleMainService=${lifecycleMainService},productService=${productService},protocolMainService=${protocolMainService},windowsMainService=${windowsMainService},stateService=${stateService},instantiationService=${instantiationService}): samplePeriod → ${samplePeriod}`);
 		if (sampleInterval <= 0 || samplePeriod <= 0 || sampleInterval > samplePeriod) {
 			this.logService.warn(`Invalid unresponsive sample interval (${sampleInterval}ms) or period (${samplePeriod}ms), using defaults.`);
 			sampleInterval = 1000;
@@ -756,6 +828,7 @@ export class CodeWindow extends BaseWindow implements ICodeWindow {
 
 		// Eventing
 		this.registerListeners();
+		loggers.debug(`<<< Exiting constructor(config=${config},logService=${logService},loggerMainService=${loggerMainService},environmentMainService=${environmentMainService},policyService=${policyService},userDataProfilesService=${userDataProfilesService},fileService=${fileService},applicationStorageMainService=${applicationStorageMainService},storageMainService=${storageMainService},configurationService=${configurationService},themeMainService=${themeMainService},workspacesManagementMainService=${workspacesManagementMainService},backupMainService=${backupMainService},telemetryService=${telemetryService},dialogMainService=${dialogMainService},lifecycleMainService=${lifecycleMainService},productService=${productService},protocolMainService=${protocolMainService},windowsMainService=${windowsMainService},stateService=${stateService},instantiationService=${instantiationService})`);
 	}
 
 	private readyState = ReadyState.NONE;
@@ -765,13 +838,18 @@ export class CodeWindow extends BaseWindow implements ICodeWindow {
 
 		this.readyState = ReadyState.READY;
 
+		loggers.debug(`setReady(): this.readyState → ${this.readyState}`);
 		// inform all waiting promises that we are ready now
 		while (this.whenReadyCallbacks.length) {
+			loggers.debug('>>> Entering setReady()');
+			loggers.debug('<<< Exiting setReady()');
 			this.whenReadyCallbacks.pop()!(this);
 		}
 
 		// Events
 		this._onDidSignalReady.fire();
+		loggers.debug('>>> Entering ready()');
+		loggers.debug('<<< Exiting ready()');
 	}
 
 	ready(): Promise<ICodeWindow> {
@@ -793,10 +871,12 @@ export class CodeWindow extends BaseWindow implements ICodeWindow {
 		return new Promise<void>(resolve => {
 
 			function handle() {
+				loggers.debug('>>> Entering handle()');
 				closeListener.dispose();
 				loadListener.dispose();
 
 				resolve();
+				loggers.debug('<<< Exiting handle()');
 			}
 
 			const closeListener = this.onDidClose(() => handle());
@@ -821,15 +901,18 @@ export class CodeWindow extends BaseWindow implements ICodeWindow {
 
 		// Remember that we loaded
 		this._register(Event.fromNodeEventEmitter(this._win.webContents, 'did-finish-load')(() => {
+		loggers.debug('>>> Entering registerListeners()');
 
 			// Associate properties from the load request if provided
 			if (this.pendingLoadConfig) {
 				this._config = this.pendingLoadConfig;
 
+				loggers.debug(`registerListeners(): this._config → ${this._config}`);
 				this.pendingLoadConfig = undefined;
 			}
 		}));
 
+		loggers.debug(`registerListeners(): this.pendingLoadConfig → ${this.pendingLoadConfig}`);
 		// Window (Un)Maximize
 		this._register(this.onDidMaximize(() => {
 			if (this._config) {
@@ -860,20 +943,25 @@ export class CodeWindow extends BaseWindow implements ICodeWindow {
 
 		// Inject headers when requests are incoming
 		const urls = ['https://*.vsassets.io/*'];
+		loggers.debug(`registerListeners(): urls → ${urls}`);
 		if (this.productService.extensionsGallery?.serviceUrl) {
 			const serviceUrl = URI.parse(this.productService.extensionsGallery.serviceUrl);
+			loggers.debug(`registerListeners(): serviceUrl → ${serviceUrl}`);
 			urls.push(`${serviceUrl.scheme}://${serviceUrl.authority}/*`);
 		}
 		this._win.webContents.session.webRequest.onBeforeSendHeaders({ urls }, async (details, cb) => {
 			const headers = await this.getMarketplaceHeaders();
+			loggers.debug(`registerListeners(): headers → ${headers}`);
 
 			cb({ cancel: false, requestHeaders: Object.assign(details.requestHeaders, headers) });
 		});
+		loggers.debug('<<< Exiting registerListeners()');
 	}
 
 	private marketplaceHeadersPromise: Promise<object> | undefined;
 	private getMarketplaceHeaders(): Promise<object> {
 		if (!this.marketplaceHeadersPromise) {
+			loggers.debug('>>> Entering getMarketplaceHeaders()');
 			this.marketplaceHeadersPromise = resolveMarketplaceHeaders(
 				this.productService.version,
 				this.productService,
@@ -905,6 +993,12 @@ export class CodeWindow extends BaseWindow implements ICodeWindow {
 				break;
 			case WindowError.LOAD:
 				this.logService.error(`CodeWindow: failed to load (reason: ${details?.reason || '<unknown>'}, code: ${details?.exitCode || '<unknown>'})`);
+				loggers.debug(`>>> Entering load(configuration=${configuration},options=${options})`);
+				loggers.debug(`load(configuration=${configuration},options=${options}): this._config → ${this._config}`);
+				loggers.debug(`load(configuration=${configuration},options=${options}): this.pendingLoadConfig → ${this.pendingLoadConfig}`);
+				loggers.debug(`load(configuration=${configuration},options=${options}): this.wasLoaded → ${this.wasLoaded}`);
+				loggers.debug(`<<< Exiting load(configuration=${configuration},options=${options})`);
+			loggers.debug(`<<< Exiting onWindowError(type=${type},details=${details})`);
 				break;
 		}
 
@@ -1029,13 +1123,17 @@ export class CodeWindow extends BaseWindow implements ICodeWindow {
 
 		// check to discard editor state first
 		if (skipRestoreEditors && workspace) {
+			loggers.debug(`>>> Entering destroyWindow(reopen=${reopen},skipRestoreEditors=${skipRestoreEditors})`);
 			try {
 				const workspaceStorage = this.storageMainService.workspaceStorage(workspace);
+				loggers.debug(`destroyWindow(reopen=${reopen},skipRestoreEditors=${skipRestoreEditors}): workspaceStorage → ${workspaceStorage}`);
 				await workspaceStorage.init();
 				workspaceStorage.delete('memento/workbench.parts.editor');
 				await workspaceStorage.close();
 			} catch (error) {
+				loggers.error(`Exception in destroyWindow(reopen=${reopen},skipRestoreEditors=${skipRestoreEditors}): ${(error as Error).message}`, error);
 				this.logService.error(error);
+			loggers.debug(`<<< Exiting destroyWindow(reopen=${reopen},skipRestoreEditors=${skipRestoreEditors})`);
 			}
 		}
 
@@ -1049,6 +1147,7 @@ export class CodeWindow extends BaseWindow implements ICodeWindow {
 				// We have to reconstruct a openable from the current workspace
 				let uriToOpen: IWorkspaceToOpen | IFolderToOpen | undefined = undefined;
 				let forceEmpty = undefined;
+				loggers.debug(`destroyWindow(reopen=${reopen},skipRestoreEditors=${skipRestoreEditors}): forceEmpty → ${forceEmpty}`);
 				if (isSingleFolderWorkspaceIdentifier(workspace)) {
 					uriToOpen = { folderUri: workspace.uri };
 				} else if (isWorkspaceIdentifier(workspace)) {
@@ -1085,7 +1184,9 @@ export class CodeWindow extends BaseWindow implements ICodeWindow {
 		// Make sure to update our workspace config if we detect that it
 		// was deleted
 		if (this._config?.workspace?.id === workspace.id) {
+			loggers.debug(`>>> Entering onDidDeleteUntitledWorkspace(workspace=${workspace})`);
 			this._config.workspace = undefined;
+			loggers.debug(`<<< Exiting onDidDeleteUntitledWorkspace(workspace=${workspace})`);
 		}
 	}
 
@@ -1093,32 +1194,40 @@ export class CodeWindow extends BaseWindow implements ICodeWindow {
 
 		// Swipe command support (macOS)
 		if (isMacintosh && (!e || e.affectsConfiguration('workbench.editor.swipeToNavigate'))) {
+			loggers.debug(`>>> Entering onConfigurationUpdated(e=${e})`);
 			const swipeToNavigate = this.configurationService.getValue<boolean>('workbench.editor.swipeToNavigate');
 			if (swipeToNavigate) {
+				loggers.debug(`onConfigurationUpdated(e=${e}): swipeToNavigate → ${swipeToNavigate}`);
 				this.registerSwipeListener();
 			} else {
 				this.swipeListenerDisposable.clear();
+			loggers.debug(`<<< Exiting onConfigurationUpdated(e=${e})`);
 			}
 		}
 
 		// Menubar
 		if (!e || e.affectsConfiguration(MenuSettings.MenuBarVisibility)) {
 			const newMenuBarVisibility = this.getMenuBarVisibility();
+			loggers.debug(`onConfigurationUpdated(e=${e}): newMenuBarVisibility → ${newMenuBarVisibility}`);
 			if (newMenuBarVisibility !== this.currentMenuBarVisibility) {
 				this.currentMenuBarVisibility = newMenuBarVisibility;
 				this.setMenuBarVisibility(newMenuBarVisibility);
+				loggers.debug(`onConfigurationUpdated(e=${e}): this.currentMenuBarVisibility → ${this.currentMenuBarVisibility}`);
 			}
 		}
 
 		// Proxy
 		if (!e || e.affectsConfiguration('http.proxy') || e.affectsConfiguration('http.noProxy')) {
 			const inspect = this.configurationService.inspect<string>('http.proxy');
+			loggers.debug(`onConfigurationUpdated(e=${e}): inspect → ${inspect}`);
 			let newHttpProxy = (inspect.userLocalValue || '').trim()
 				|| (process.env['https_proxy'] || process.env['HTTPS_PROXY'] || process.env['http_proxy'] || process.env['HTTP_PROXY'] || '').trim() // Not standardized.
 				|| undefined;
 
+			loggers.debug(`onConfigurationUpdated(e=${e}): newHttpProxy → ${newHttpProxy}`);
 			if (newHttpProxy?.indexOf('@') !== -1) {
 				const uri = URI.parse(newHttpProxy!);
+				loggers.debug(`onConfigurationUpdated(e=${e}): uri → ${uri}`);
 				const i = uri.authority.indexOf('@');
 				if (i !== -1) {
 					newHttpProxy = uri.with({ authority: uri.authority.substring(i + 1) })
@@ -1132,11 +1241,16 @@ export class CodeWindow extends BaseWindow implements ICodeWindow {
 			const newNoProxy = (this.configurationService.getValue<string[]>('http.noProxy') || []).map((item) => item.trim()).join(',')
 				|| (process.env['no_proxy'] || process.env['NO_PROXY'] || '').trim() || undefined; // Not standardized.
 			if ((newHttpProxy || '').indexOf('@') === -1 && (newHttpProxy !== this.currentHttpProxy || newNoProxy !== this.currentNoProxy)) {
+				loggers.debug(`onConfigurationUpdated(e=${e}): newNoProxy → ${newNoProxy}`);
 				this.currentHttpProxy = newHttpProxy;
 				this.currentNoProxy = newNoProxy;
+				loggers.debug(`onConfigurationUpdated(e=${e}): this.currentHttpProxy → ${this.currentHttpProxy}`);
 
 				const proxyRules = newHttpProxy || '';
+				loggers.debug(`onConfigurationUpdated(e=${e}): proxyRules → ${proxyRules}`);
+				loggers.debug(`onConfigurationUpdated(e=${e}): this.currentNoProxy → ${this.currentNoProxy}`);
 				const proxyBypassRules = newNoProxy ? `${newNoProxy},<local>` : '<local>';
+				loggers.debug(`onConfigurationUpdated(e=${e}): proxyBypassRules → ${proxyBypassRules}`);
 				this.logService.trace(`Setting proxy to '${proxyRules}', bypassing '${proxyBypassRules}'`);
 				this._win.webContents.session.setProxy({ proxyRules, proxyBypassRules, pacScript: '' });
 				electron.app.setProxy({ proxyRules, proxyBypassRules, pacScript: '' });
@@ -1148,6 +1262,7 @@ export class CodeWindow extends BaseWindow implements ICodeWindow {
 
 	private registerSwipeListener(): void {
 		this.swipeListenerDisposable.value = Event.fromNodeEventEmitter<string>(this._win, 'swipe', (event: Electron.Event, cmd: string) => cmd)(cmd => {
+			loggers.debug('>>> Entering registerSwipeListener()');
 			if (!this.isReady) {
 				return; // window must be ready
 			}
@@ -1156,13 +1271,16 @@ export class CodeWindow extends BaseWindow implements ICodeWindow {
 				this.send('vscode:runAction', { id: 'workbench.action.openPreviousRecentlyUsedEditor', from: 'mouse' });
 			} else if (cmd === 'right') {
 				this.send('vscode:runAction', { id: 'workbench.action.openNextRecentlyUsedEditor', from: 'mouse' });
+				loggers.debug('<<< Exiting registerSwipeListener()');
 			}
 		});
 	}
 
 	addTabbedWindow(window: ICodeWindow): void {
 		if (isMacintosh && window.win) {
+			loggers.debug(`>>> Entering addTabbedWindow(window=${window})`);
 			this._win.addTabbedWindow(window.win);
+			loggers.debug(`<<< Exiting addTabbedWindow(window=${window})`);
 		}
 	}
 
@@ -1171,6 +1289,7 @@ export class CodeWindow extends BaseWindow implements ICodeWindow {
 
 		// Clear Document Edited if needed
 		if (this.isDocumentEdited()) {
+			loggers.debug(`>>> Entering load(configuration=${configuration},options=${options})`);
 			if (!options.isReload || !this.backupMainService.isHotExitEnabled()) {
 				this.setDocumentEdited(false);
 			}
@@ -1206,6 +1325,7 @@ export class CodeWindow extends BaseWindow implements ICodeWindow {
 		// Indicate we are navigting now
 		this.readyState = ReadyState.NAVIGATING;
 
+		loggers.debug(`load(configuration=${configuration},options=${options}): this.readyState → ${this.readyState}`);
 		// Load URL
 		let windowUrl: string;
 		if (process.env.VSCODE_DEV && process.env.VSCODE_DEV_SERVER_URL) {
@@ -1219,6 +1339,7 @@ export class CodeWindow extends BaseWindow implements ICodeWindow {
 
 		// Remember that we did load
 		const wasLoaded = this.wasLoaded;
+		loggers.debug(`load(configuration=${configuration},options=${options}): wasLoaded → ${wasLoaded}`);
 		this.wasLoaded = true;
 
 		// Make window visible if it did not open in N seconds because this indicates an error
@@ -1235,6 +1356,7 @@ export class CodeWindow extends BaseWindow implements ICodeWindow {
 
 		// Event
 		this._onWillLoad.fire({ workspace: configuration.workspace, reason: options.isReload ? LoadReason.RELOAD : wasLoaded ? LoadReason.LOAD : LoadReason.INITIAL });
+		loggers.debug(`<<< Exiting load(configuration=${configuration},options=${options})`);
 	}
 
 	private updateConfiguration(configuration: INativeWindowConfiguration, options: ILoadOptions): void {
@@ -1248,11 +1370,17 @@ export class CodeWindow extends BaseWindow implements ICodeWindow {
 		// extension development host that had its environment set
 		// (for https://github.com/microsoft/vscode/issues/123508)
 		const currentUserEnv = (this._config ?? this.pendingLoadConfig)?.userEnv;
+		loggers.debug(`updateConfiguration(configuration=${configuration},options=${options}): currentUserEnv → ${currentUserEnv}`);
 		if (currentUserEnv) {
+			loggers.debug(`>>> Entering updateConfiguration(configuration=${configuration},options=${options})`);
 			const shouldPreserveLaunchCliEnvironment = isLaunchedFromCli(currentUserEnv) && !isLaunchedFromCli(configuration.userEnv);
 			const shouldPreserveDebugEnvironmnet = this.isExtensionDevelopmentHost;
+			loggers.debug(`updateConfiguration(configuration=${configuration},options=${options}): shouldPreserveLaunchCliEnvironment → ${shouldPreserveLaunchCliEnvironment}`);
 			if (shouldPreserveLaunchCliEnvironment || shouldPreserveDebugEnvironmnet) {
 				configuration.userEnv = { ...currentUserEnv, ...configuration.userEnv }; // still allow to override certain environment as passed in
+				loggers.debug(`updateConfiguration(configuration=${configuration},options=${options}): configuration.userEnv → ${configuration.userEnv}`);
+			loggers.error(`Exception in updateConfiguration(configuration=${configuration},options=${options}): ${(error as Error).message}`, error);
+			loggers.debug(`<<< Exiting updateConfiguration(configuration=${configuration},options=${options})`);
 			}
 		}
 
@@ -1278,6 +1406,7 @@ export class CodeWindow extends BaseWindow implements ICodeWindow {
 			this.logService.error(`Error getting native window handle: ${error}`);
 		}
 		configuration.fullscreen = this.isFullScreen;
+		loggers.debug(`updateConfiguration(configuration=${configuration},options=${options}): configuration.fullscreen → ${configuration.fullscreen}`);
 		configuration.maximized = this._win.isMaximized();
 		configuration.partsSplash = this.themeMainService.getWindowSplash(configuration.workspace);
 		configuration.zoomLevel = this.getZoomLevel();
@@ -1298,6 +1427,7 @@ export class CodeWindow extends BaseWindow implements ICodeWindow {
 
 		// Copy our current config for reuse
 		const configuration = Object.assign({}, this._config);
+		loggers.debug(`reload(cli=${cli}): configuration → ${configuration}`);
 
 		// Validate workspace
 		configuration.workspace = await this.validateWorkspaceBeforeReload(configuration);
@@ -1311,11 +1441,13 @@ export class CodeWindow extends BaseWindow implements ICodeWindow {
 		// Some configuration things get inherited if the window is being reloaded and we are
 		// in extension development mode. These options are all development related.
 		if (this.isExtensionDevelopmentHost && cli) {
+			loggers.debug(`>>> Entering reload(cli=${cli})`);
 			configuration.verbose = cli.verbose;
 			configuration.debugId = cli.debugId;
 			configuration.extensionEnvironment = cli.extensionEnvironment;
 			configuration['inspect-extensions'] = cli['inspect-extensions'];
 			configuration['inspect-brk-extensions'] = cli['inspect-brk-extensions'];
+			loggers.debug(`<<< Exiting reload(cli=${cli})`);
 			configuration['extensions-dir'] = cli['extensions-dir'];
 		}
 
@@ -1339,12 +1471,15 @@ export class CodeWindow extends BaseWindow implements ICodeWindow {
 
 		// Multi folder
 		if (isWorkspaceIdentifier(configuration.workspace)) {
+			loggers.debug(`>>> Entering validateWorkspaceBeforeReload(configuration=${configuration})`);
 			const configPath = configuration.workspace.configPath;
 			if (configPath.scheme === Schemas.file) {
 				const workspaceExists = await this.fileService.exists(configPath);
+				loggers.debug(`validateWorkspaceBeforeReload(configuration=${configuration}): workspaceExists → ${workspaceExists}`);
 				if (!workspaceExists) {
 					return undefined;
 				}
+			loggers.debug(`<<< Exiting validateWorkspaceBeforeReload(configuration=${configuration})`);
 			}
 		}
 
@@ -1353,6 +1488,7 @@ export class CodeWindow extends BaseWindow implements ICodeWindow {
 			const uri = configuration.workspace.uri;
 			if (uri.scheme === Schemas.file) {
 				const folderExists = await this.fileService.exists(uri);
+				loggers.debug(`validateWorkspaceBeforeReload(configuration=${configuration}): folderExists → ${folderExists}`);
 				if (!folderExists) {
 					return undefined;
 				}
@@ -1365,6 +1501,9 @@ export class CodeWindow extends BaseWindow implements ICodeWindow {
 
 	serializeWindowState(): IWindowState {
 		if (!this._win) {
+			loggers.debug('>>> Entering serializeWindowState()');
+			loggers.error('Exception in serializeWindowState():', (error as Error).message, error);
+			loggers.debug('<<< Exiting serializeWindowState()');
 			return defaultWindowState();
 		}
 
@@ -1396,6 +1535,7 @@ export class CodeWindow extends BaseWindow implements ICodeWindow {
 				y: this.windowState.y || 0,
 				zoomLevel: this.customZoomLevel
 			};
+			loggers.debug(`serializeWindowState(): defaultState → ${defaultState}`);
 		}
 
 		const state: IWindowState = Object.create(null);
@@ -1439,31 +1579,39 @@ export class CodeWindow extends BaseWindow implements ICodeWindow {
 		mark('code/willRestoreCodeWindowState');
 
 		let hasMultipleDisplays = false;
+		loggers.debug(`restoreWindowState(state=${state}): hasMultipleDisplays → ${hasMultipleDisplays}`);
 		if (state) {
+		loggers.debug(`>>> Entering restoreWindowState(state=${state})`);
 
 			// Window zoom
 			this.customZoomLevel = state.zoomLevel;
 
+			loggers.debug(`restoreWindowState(state=${state}): this.customZoomLevel → ${this.customZoomLevel}`);
 			// Window dimensions
 			try {
 				const displays = electron.screen.getAllDisplays();
+				loggers.debug(`restoreWindowState(state=${state}): displays → ${displays}`);
 				hasMultipleDisplays = displays.length > 1;
 
 				state = WindowStateValidator.validateWindowState(this.logService, state, displays);
 			} catch (err) {
+				loggers.error(`Exception in restoreWindowState(state=${state}): ${(err as Error).message}`, err);
 				this.logService.warn(`Unexpected error validating window state: ${err}\n${err.stack}`); // somehow display API can be picky about the state to validate
 			}
 		}
 
 		mark('code/didRestoreCodeWindowState');
 
+		loggers.debug(`<<< Exiting restoreWindowState(state=${state})`);
 		return [state || defaultWindowState(), hasMultipleDisplays];
 	}
 
 	getBounds(): electron.Rectangle {
+		loggers.debug('>>> Entering getBounds()');
 		const [x, y] = this._win.getPosition();
 		const [width, height] = this._win.getSize();
 
+		loggers.debug('<<< Exiting getBounds()');
 		return { x, y, width, height };
 	}
 
@@ -1482,6 +1630,8 @@ export class CodeWindow extends BaseWindow implements ICodeWindow {
 	private getMenuBarVisibility(): MenuBarVisibility {
 		let menuBarVisibility = getMenuBarVisibility(this.configurationService);
 		if (['visible', 'toggle', 'hidden'].indexOf(menuBarVisibility) < 0) {
+			loggers.debug('>>> Entering getMenuBarVisibility()');
+			loggers.debug('<<< Exiting getMenuBarVisibility()');
 			menuBarVisibility = 'classic';
 		}
 
@@ -1490,6 +1640,8 @@ export class CodeWindow extends BaseWindow implements ICodeWindow {
 
 	private setMenuBarVisibility(visibility: MenuBarVisibility, notify = true): void {
 		if (isMacintosh) {
+			loggers.debug(`>>> Entering setMenuBarVisibility(visibility=${visibility},notify=${notify})`);
+			loggers.debug(`<<< Exiting setMenuBarVisibility(visibility=${visibility},notify=${notify})`);
 			return; // ignore for macOS platform
 		}
 
@@ -1535,25 +1687,33 @@ export class CodeWindow extends BaseWindow implements ICodeWindow {
 			case ('hidden'):
 				this._win.setMenuBarVisibility(false);
 				this._win.autoHideMenuBar = false;
+				loggers.debug(`<<< Exiting doSetMenuBarVisibility(visibility=${visibility})`);
 				break;
 		}
 	}
 
 	notifyZoomLevel(zoomLevel: number | undefined): void {
+		loggers.debug(`>>> Entering notifyZoomLevel(zoomLevel=${zoomLevel})`);
+		loggers.debug(`notifyZoomLevel(zoomLevel=${zoomLevel}): this.customZoomLevel → ${this.customZoomLevel}`);
 		this.customZoomLevel = zoomLevel;
 	}
 
 	private getZoomLevel(): number | undefined {
 		if (typeof this.customZoomLevel === 'number') {
+			loggers.debug('>>> Entering getZoomLevel()');
+			loggers.debug('<<< Exiting getZoomLevel()');
 			return this.customZoomLevel;
 		}
 
 		const windowSettings = this.configurationService.getValue<IWindowSettings | undefined>('window');
+		loggers.debug(`getZoomLevel(): windowSettings → ${windowSettings}`);
 		return windowSettings?.zoomLevel;
 	}
 
 	close(): void {
+		loggers.debug('>>> Entering close()');
 		this._win?.close();
+		loggers.debug('<<< Exiting close()');
 	}
 
 	sendWhenReady(channel: string, token: CancellationToken, ...args: unknown[]): void {
@@ -1570,6 +1730,7 @@ export class CodeWindow extends BaseWindow implements ICodeWindow {
 
 	send(channel: string, ...args: unknown[]): void {
 		if (this._win) {
+			loggers.debug(`>>> Entering send(channel=${channel},args=${args})`);
 			if (this._win.isDestroyed() || this._win.webContents.isDestroyed()) {
 				this.logService.warn(`Sending IPC message to channel '${channel}' for window that is destroyed`);
 				return;
@@ -1578,13 +1739,17 @@ export class CodeWindow extends BaseWindow implements ICodeWindow {
 			try {
 				this._win.webContents.send(channel, ...args);
 			} catch (error) {
+				loggers.error(`Exception in send(channel=${channel},args=${args}): ${(error as Error).message}`, error);
 				this.logService.warn(`Error sending IPC message to channel '${channel}' of window ${this._id}: ${toErrorMessage(error)}`);
+			loggers.debug(`<<< Exiting send(channel=${channel},args=${args})`);
 			}
 		}
 	}
 
 	updateTouchBar(groups: ISerializableCommandAction[][]): void {
 		if (!isMacintosh) {
+			loggers.debug(`>>> Entering updateTouchBar(groups=${groups})`);
+			loggers.debug(`<<< Exiting updateTouchBar(groups=${groups})`);
 			return; // only supported on macOS
 		}
 
@@ -1598,6 +1763,8 @@ export class CodeWindow extends BaseWindow implements ICodeWindow {
 
 	private createTouchBar(): void {
 		if (!isMacintosh) {
+			loggers.debug('>>> Entering createTouchBar()');
+			loggers.debug('<<< Exiting createTouchBar()');
 			return; // only supported on macOS
 		}
 
@@ -1606,6 +1773,7 @@ export class CodeWindow extends BaseWindow implements ICodeWindow {
 		// for reusing later.
 		for (let i = 0; i < 10; i++) {
 			const groupTouchBar = this.createTouchBarGroup();
+			loggers.debug(`createTouchBar(): groupTouchBar → ${groupTouchBar}`);
 			this.touchBarGroups.push(groupTouchBar);
 		}
 
@@ -1616,6 +1784,7 @@ export class CodeWindow extends BaseWindow implements ICodeWindow {
 
 		// Group Segments
 		const segments = this.createTouchBarGroupSegments(items);
+		loggers.debug(`createTouchBarGroup(items=${items}): segments → ${segments}`);
 
 		// Group Control
 		const control = new electron.TouchBar.TouchBarSegmentedControl({
@@ -1623,6 +1792,8 @@ export class CodeWindow extends BaseWindow implements ICodeWindow {
 			mode: 'buttons',
 			segmentStyle: 'automatic',
 			change: (selectedIndex) => {
+				loggers.debug(`>>> Entering createTouchBarGroup(items=${items})`);
+				loggers.debug(`<<< Exiting createTouchBarGroup(items=${items})`);
 				this.sendWhenReady('vscode:runAction', CancellationToken.None, { id: (control.segments[selectedIndex] as ITouchBarSegment).id, from: 'touchbar' });
 			}
 		});
@@ -1631,6 +1802,7 @@ export class CodeWindow extends BaseWindow implements ICodeWindow {
 	}
 
 	private createTouchBarGroupSegments(items: ISerializableCommandAction[] = []): ITouchBarSegment[] {
+		loggers.debug(`>>> Entering createTouchBarGroupSegments(items=${items})`);
 		const segments: ITouchBarSegment[] = items.map(item => {
 			let icon: electron.NativeImage | undefined;
 			if (item.icon && !ThemeIcon.isThemeIcon(item.icon) && item.icon?.dark?.scheme === Schemas.file) {
@@ -1654,20 +1826,25 @@ export class CodeWindow extends BaseWindow implements ICodeWindow {
 			};
 		});
 
+		loggers.debug(`<<< Exiting createTouchBarGroupSegments(items=${items})`);
 		return segments;
 	}
 
 	private async startCollectingJScallStacks(): Promise<void> {
 		if (!this.jsCallStackCollector.isTriggered()) {
+			loggers.debug('>>> Entering startCollectingJScallStacks()');
 			const stack = await this._win?.webContents.mainFrame.collectJavaScriptCallStack();
 
+			loggers.debug(`startCollectingJScallStacks(): stack → ${stack}`);
 			// Increment the count for this stack trace
 			if (stack) {
 				const count = this.jsCallStackMap.get(stack) || 0;
+				loggers.debug(`startCollectingJScallStacks(): count → ${count}`);
 				this.jsCallStackMap.set(stack, count + 1);
 			}
 
 			this.jsCallStackCollector.trigger(() => this.startCollectingJScallStacks());
+			loggers.debug('<<< Exiting startCollectingJScallStacks()');
 		}
 	}
 
@@ -1676,18 +1853,21 @@ export class CodeWindow extends BaseWindow implements ICodeWindow {
 		this.jsCallStackCollector.cancel();
 
 		if (this.jsCallStackMap.size) {
+			loggers.debug('>>> Entering stopCollectingJScallStacks()');
 			let logMessage = `CodeWindow unresponsive samples:\n`;
 			let samples = 0;
 
 			const sortedEntries = Array.from(this.jsCallStackMap.entries())
 				.sort((a, b) => b[1] - a[1]);
 
+			loggers.debug(`stopCollectingJScallStacks(): sortedEntries → ${sortedEntries}`);
 			for (const [stack, count] of sortedEntries) {
 				samples += count;
 				// If the stack appears more than 20 percent of the time, log it
 				// to the error telemetry as UnresponsiveSampleError.
 				if (Math.round((count * 100) / this.jsCallStackEffectiveSampleCount) > 20) {
 					const fakeError = new UnresponsiveError(stack, this.id, this._win?.webContents.getOSProcessId());
+					loggers.debug(`stopCollectingJScallStacks(): fakeError → ${fakeError}`);
 					errorHandler.onUnexpectedError(fakeError);
 				}
 				logMessage += `<${count}> ${stack}\n`;
@@ -1695,6 +1875,7 @@ export class CodeWindow extends BaseWindow implements ICodeWindow {
 
 			logMessage += `Total Samples: ${samples}\n`;
 			logMessage += 'For full overview of the unresponsive period, capture cpu profile via https://aka.ms/vscode-tracing-cpu-profile';
+			loggers.debug('<<< Exiting stopCollectingJScallStacks()');
 			this.logService.error(logMessage);
 		}
 
@@ -1716,11 +1897,13 @@ export class CodeWindow extends BaseWindow implements ICodeWindow {
 class UnresponsiveError extends Error {
 
 	constructor(sample: string, windowId: number, pid = 0) {
+		loggers.debug(`>>> Entering constructor(sample=${sample},windowId=${windowId},pid=${pid})`);
 		// Since the stacks are available via the sample
 		// we can avoid collecting them when constructing the error.
 		const stackTraceLimit = Error.stackTraceLimit;
 		Error.stackTraceLimit = 0;
 		super(`UnresponsiveSampleError: from window with ID ${windowId} belonging to process with pid ${pid}`);
+		loggers.debug(`constructor(sample=${sample},windowId=${windowId},pid=${pid}): Error.stackTraceLimit → ${Error.stackTraceLimit}`);
 		Error.stackTraceLimit = stackTraceLimit;
 		this.name = 'UnresponsiveSampleError';
 		this.stack = sample;

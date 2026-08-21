@@ -15,16 +15,21 @@ import { ITerminalLogService, type ITerminalLaunchError } from '../../../../../.
 import type { ITerminalInstance } from '../../../../terminal/browser/terminal.js';
 import { trackIdleOnPrompt, type ITerminalExecuteStrategy, type ITerminalExecuteStrategyResult } from './executeStrategy.js';
 import type { IMarker as IXtermMarker } from '@xterm/xterm';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { createAltBufferPromise, setupRecreatingStartMarker, stripCommandEchoAndPrompt } from './strategyHelpers.js';
 import { TerminalChatAgentToolsSettingId } from '../../common/terminalChatAgentToolsConfiguration.js';
 import { isMultilineCommand } from '../runInTerminalHelpers.js';
 
 function isTerminalLaunchError(value: unknown): value is ITerminalLaunchError {
+	consoleObservableLogger.debug(`>>> Entering isTerminalLaunchError(value=${value})`);
+	consoleObservableLogger.debug(`<<< Exiting isTerminalLaunchError(value=${value})`);
 	return typeof value === 'object' && value !== null && 'message' in value;
 }
 
 function formatExitCodeOrError(exitCodeOrError: number | ITerminalLaunchError | undefined): string {
 	if (isTerminalLaunchError(exitCodeOrError)) {
+		consoleObservableLogger.debug(`>>> Entering formatExitCodeOrError(exitCodeOrError=${exitCodeOrError})`);
+	consoleObservableLogger.debug(`<<< Exiting formatExitCodeOrError(exitCodeOrError=${exitCodeOrError})`);
 		return `launch error: ${exitCodeOrError.message}${exitCodeOrError.code !== undefined ? `, code=${exitCodeOrError.code}` : ''}`;
 	}
 	return `code=${exitCodeOrError}`;
@@ -32,6 +37,8 @@ function formatExitCodeOrError(exitCodeOrError: number | ITerminalLaunchError | 
 
 function extractExitCode(exitCodeOrError: number | ITerminalLaunchError | undefined): number | undefined {
 	if (isNumber(exitCodeOrError)) {
+		consoleObservableLogger.debug(`>>> Entering extractExitCode(exitCodeOrError=${exitCodeOrError})`);
+		consoleObservableLogger.debug(`<<< Exiting extractExitCode(exitCodeOrError=${exitCodeOrError})`);
 		return exitCodeOrError;
 	}
 	if (isTerminalLaunchError(exitCodeOrError)) {
@@ -260,11 +267,13 @@ export class RichExecuteStrategy extends Disposable implements ITerminalExecuteS
 	}
 
 	private _log(message: string) {
+		consoleObservableLogger.debug(`>>> Entering _log(message=${message})`);
 		const msg = `RunInTerminalTool#Rich: ${message}`;
 		if (isCI) {
 			this._logService.info(msg);
 		} else {
 			this._logService.debug(msg);
+			consoleObservableLogger.debug(`<<< Exiting _log(message=${message})`);
 		}
 	}
 }

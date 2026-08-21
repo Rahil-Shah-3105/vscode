@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import * as vscode from 'vscode';
+import logger from "../utils/logger.js";
 import { Utils } from 'vscode-uri';
 
 export const Schemes = Object.freeze({
@@ -21,6 +22,7 @@ export const Mimes = Object.freeze({
 export function getDocumentDir(uri: vscode.Uri): vscode.Uri | undefined {
 	const docUri = getParentDocumentUri(uri);
 	if (docUri.scheme === Schemes.untitled) {
+		logger.debug(`>>> Entering getDocumentDir(uri=${uri})`);
 		return vscode.workspace.workspaceFolders?.[0]?.uri;
 	}
 	return Utils.dirname(docUri);
@@ -28,6 +30,7 @@ export function getDocumentDir(uri: vscode.Uri): vscode.Uri | undefined {
 
 function getParentDocumentUri(uri: vscode.Uri): vscode.Uri {
 	if (uri.scheme === Schemes.notebookCell) {
+		logger.debug(`>>> Entering getParentDocumentUri(uri=${uri})`);
 		// is notebook documents necessary?
 		for (const notebook of vscode.workspace.notebookDocuments) {
 			for (const cell of notebook.getCells()) {
@@ -35,6 +38,7 @@ function getParentDocumentUri(uri: vscode.Uri): vscode.Uri {
 					return notebook.uri;
 				}
 			}
+		logger.debug(`<<< Exiting getParentDocumentUri(uri=${uri})`);
 		}
 	}
 

@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import type { CancellationToken } from '../../../../../../base/common/cancellation.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { Codicon } from '../../../../../../base/common/codicons.js';
 import { StringSHA1 } from '../../../../../../base/common/hash.js';
 import { Disposable } from '../../../../../../base/common/lifecycle.js';
@@ -101,12 +102,16 @@ export class GetTerminalOutputTool extends Disposable implements IToolImpl {
 
 	private _formatOutput(id: string, terminalInstanceId: number, output: string): string {
 		if (!this._configurationService.getValue<boolean>(TerminalChatAgentToolsSettingId.OutputDeltas)) {
+			consoleObservableLogger.debug(`>>> Entering _formatOutput(id=${id},terminalInstanceId=${terminalInstanceId},output=${output})`);
 			this._lastOutputSnapshotByExecutionId.clear();
+			consoleObservableLogger.debug(`<<< Exiting _formatOutput(id=${id},terminalInstanceId=${terminalInstanceId},output=${output})`);
 			return this._formatTailOrFull(output, `Output of terminal ${id}`);
 		}
 
 		const previousOutputSnapshot = this._lastOutputSnapshotByExecutionId.get(id);
+		consoleObservableLogger.debug(`_formatOutput(id=${id},terminalInstanceId=${terminalInstanceId},output=${output}): previousOutputSnapshot → ${previousOutputSnapshot}`);
 		const currentOutputSnapshot = this._createOutputSnapshot(terminalInstanceId, output);
+		consoleObservableLogger.debug(`_formatOutput(id=${id},terminalInstanceId=${terminalInstanceId},output=${output}): currentOutputSnapshot → ${currentOutputSnapshot}`);
 		this._rememberOutput(id, currentOutputSnapshot);
 
 		if (previousOutputSnapshot === undefined) {
@@ -118,6 +123,7 @@ export class GetTerminalOutputTool extends Disposable implements IToolImpl {
 
 		if (output.length > previousOutputSnapshot.length && this._hashOutput(output, previousOutputSnapshot.length) === previousOutputSnapshot.hash) {
 			const delta = output.slice(previousOutputSnapshot.length);
+			consoleObservableLogger.debug(`_formatOutput(id=${id},terminalInstanceId=${terminalInstanceId},output=${output}): delta → ${delta}`);
 			return `Output of terminal ${id} since previous poll (${delta.length} new characters, ${output.length} total characters):\n${delta}`;
 		}
 		return this._formatTailOrFull(output, `Output of terminal ${id} changed since previous poll`);
@@ -125,19 +131,25 @@ export class GetTerminalOutputTool extends Disposable implements IToolImpl {
 
 	private _formatTailOrFull(output: string, prefix: string): string {
 		if (output.length <= GetTerminalOutputTool._tailCharBudget) {
+			consoleObservableLogger.debug(`>>> Entering _formatTailOrFull(output=${output},prefix=${prefix})`);
+			consoleObservableLogger.debug(`<<< Exiting _formatTailOrFull(output=${output},prefix=${prefix})`);
 			return `${prefix}:\n${output}`;
 		}
 		const tail = this._tailOf(output, GetTerminalOutputTool._tailCharBudget);
 		const omitted = output.length - tail.length;
+		consoleObservableLogger.debug(`_formatTailOrFull(output=${output},prefix=${prefix}): tail → ${tail}`);
 		return `${prefix}; showing last ${tail.length} of ${output.length} characters (${omitted} earlier characters omitted). If you need the omitted earlier output, re-run the command and redirect output to a file, then read that file:\n${tail}`;
 	}
 
 	private _tailOf(output: string, charBudget: number): string {
 		if (output.length <= charBudget) {
+			consoleObservableLogger.debug(`>>> Entering _tailOf(output=${output},charBudget=${charBudget})`);
+			consoleObservableLogger.debug(`<<< Exiting _tailOf(output=${output},charBudget=${charBudget})`);
 			return output;
 		}
 		const startIndex = output.length - charBudget;
 		const newlineIndex = output.indexOf('\n', startIndex);
+		consoleObservableLogger.debug(`_tailOf(output=${output},charBudget=${charBudget}): newlineIndex → ${newlineIndex}`);
 		if (newlineIndex !== -1 && newlineIndex < output.length - 1) {
 			return output.slice(newlineIndex + 1);
 		}
@@ -146,6 +158,7 @@ export class GetTerminalOutputTool extends Disposable implements IToolImpl {
 
 	private _rememberOutput(id: string, snapshot: IOutputSnapshot): void {
 		if (!this._lastOutputSnapshotByExecutionId.has(id) && this._lastOutputSnapshotByExecutionId.size >= GetTerminalOutputTool._maxOutputSnapshots) {
+			consoleObservableLogger.debug(`>>> Entering _rememberOutput(id=${id},snapshot=${snapshot})`);
 			const oldestId = this._lastOutputSnapshotByExecutionId.keys().next().value;
 			if (oldestId !== undefined) {
 				this._lastOutputSnapshotByExecutionId.delete(oldestId);
@@ -155,6 +168,8 @@ export class GetTerminalOutputTool extends Disposable implements IToolImpl {
 	}
 
 	private _createOutputSnapshot(terminalInstanceId: number, output: string): IOutputSnapshot {
+		consoleObservableLogger.debug(`>>> Entering _createOutputSnapshot(terminalInstanceId=${terminalInstanceId},output=${output})`);
+		consoleObservableLogger.debug(`<<< Exiting _createOutputSnapshot(terminalInstanceId=${terminalInstanceId},output=${output})`);
 		return {
 			terminalInstanceId,
 			length: output.length,
@@ -164,20 +179,27 @@ export class GetTerminalOutputTool extends Disposable implements IToolImpl {
 
 	private _forgetTerminalInstance(terminalInstanceId: number): void {
 		for (const [id, snapshot] of this._lastOutputSnapshotByExecutionId) {
+			consoleObservableLogger.debug(`>>> Entering _forgetTerminalInstance(terminalInstanceId=${terminalInstanceId})`);
 			if (snapshot.terminalInstanceId === terminalInstanceId) {
 				this._lastOutputSnapshotByExecutionId.delete(id);
+				consoleObservableLogger.debug(`<<< Exiting _forgetTerminalInstance(terminalInstanceId=${terminalInstanceId})`);
 			}
 		}
 	}
 
 	private _hashOutput(output: string, length = output.length): string {
+		consoleObservableLogger.debug(`>>> Entering _hashOutput(output=${output},length=${length})`);
 		const sha = new StringSHA1();
+		consoleObservableLogger.debug(`_hashOutput(output=${output},length=${length}): sha → ${sha}`);
 		sha.update(length === output.length ? output : output.slice(0, length));
+		consoleObservableLogger.debug(`<<< Exiting _hashOutput(output=${output},length=${length})`);
 		return sha.digest();
 	}
 
 	override dispose(): void {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		this._lastOutputSnapshotByExecutionId.clear();
 		super.dispose();
+		consoleObservableLogger.debug('<<< Exiting dispose()');
 	}
 }

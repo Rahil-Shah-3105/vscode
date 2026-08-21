@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -105,6 +106,8 @@ export class WebviewViewService extends Disposable implements IWebviewViewServic
 
 	register(viewType: string, resolver: IWebviewViewResolver): IDisposable {
 		if (this._resolvers.has(viewType)) {
+			consoleObservableLogger.debug(`>>> Entering register(viewType=${viewType},resolver=${resolver})`);
+			consoleObservableLogger.debug(`<<< Exiting register(viewType=${viewType},resolver=${resolver})`);
 			throw new Error(`View resolver already registered for ${viewType}`);
 		}
 
@@ -112,6 +115,7 @@ export class WebviewViewService extends Disposable implements IWebviewViewServic
 		this._onNewResolverRegistered.fire({ viewType: viewType });
 
 		const pending = this._awaitingRevival.get(viewType);
+		consoleObservableLogger.debug(`register(viewType=${viewType},resolver=${resolver}): pending → ${pending}`);
 		if (pending) {
 			resolver.resolve(pending.webview, CancellationToken.None).then(() => {
 				this._awaitingRevival.delete(viewType);
@@ -127,7 +131,9 @@ export class WebviewViewService extends Disposable implements IWebviewViewServic
 
 	resolve(viewType: string, webview: WebviewView, cancellation: CancellationToken): Promise<void> {
 		const resolver = this._resolvers.get(viewType);
+		consoleObservableLogger.debug(`resolve(viewType=${viewType},webview=${webview},cancellation=${cancellation}): resolver → ${resolver}`);
 		if (!resolver) {
+			consoleObservableLogger.debug(`>>> Entering resolve(viewType=${viewType},webview=${webview},cancellation=${cancellation})`);
 			if (this._awaitingRevival.has(viewType)) {
 				throw new Error('View already awaiting revival');
 			}
@@ -157,6 +163,7 @@ export class WebviewViewService extends Disposable implements IWebviewViewServic
 
 			this._awaitingRevival.set(viewType, { webview, resolve, subscription });
 
+			consoleObservableLogger.debug(`<<< Exiting resolve(viewType=${viewType},webview=${webview},cancellation=${cancellation})`);
 			return promise;
 		}
 

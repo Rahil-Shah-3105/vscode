@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -31,6 +32,7 @@ export class TerminalQuickFixService implements ITerminalQuickFixService {
 	readonly extensionQuickFixes: Promise<Array<ITerminalCommandSelector>>;
 
 	constructor() {
+		consoleObservableLogger.debug('>>> Entering constructor()');
 		this.extensionQuickFixes = new Promise((r) => quickFixExtensionPoint.setHandler(fixes => {
 			r(fixes.filter(c => isProposedApiEnabled(c.description, 'terminalQuickFixProvider')).map(c => {
 				if (!c.value) {
@@ -42,6 +44,7 @@ export class TerminalQuickFixService implements ITerminalQuickFixService {
 		this.extensionQuickFixes.then(selectors => {
 			for (const selector of selectors) {
 				this.registerCommandSelector(selector);
+				consoleObservableLogger.debug('<<< Exiting constructor()');
 			}
 		});
 	}
@@ -52,10 +55,13 @@ export class TerminalQuickFixService implements ITerminalQuickFixService {
 
 		// Check if there's a pending provider for this selector
 		const pendingProvider = this._pendingProviders.get(selector.id);
+		consoleObservableLogger.debug(`registerCommandSelector(selector=${selector}): pendingProvider → ${pendingProvider}`);
 		if (pendingProvider) {
+			consoleObservableLogger.debug(`>>> Entering registerCommandSelector(selector=${selector})`);
 			this._pendingProviders.delete(selector.id);
 			this._providers.set(selector.id, pendingProvider);
 			this._onDidRegisterProvider.fire({ selector, provider: pendingProvider });
+			consoleObservableLogger.debug(`<<< Exiting registerCommandSelector(selector=${selector})`);
 		}
 	}
 
@@ -64,7 +70,9 @@ export class TerminalQuickFixService implements ITerminalQuickFixService {
 		// IDisposable synchronously but we must await ITerminalContributionService.quickFixes
 		// asynchronously before actually registering the provider.
 		let disposed = false;
+		consoleObservableLogger.debug(`registerQuickFixProvider(id=${id},provider=${provider}): disposed → ${disposed}`);
 		this.extensionQuickFixes.then(() => {
+			consoleObservableLogger.debug(`>>> Entering registerQuickFixProvider(id=${id},provider=${provider})`);
 			if (disposed) {
 				return;
 			}
@@ -76,6 +84,7 @@ export class TerminalQuickFixService implements ITerminalQuickFixService {
 			} else {
 				// Selector not yet available, store provider as pending
 				this._pendingProviders.set(id, provider);
+			consoleObservableLogger.debug(`<<< Exiting registerQuickFixProvider(id=${id},provider=${provider})`);
 			}
 		});
 		return toDisposable(() => {
@@ -83,6 +92,7 @@ export class TerminalQuickFixService implements ITerminalQuickFixService {
 			this._providers.delete(id);
 			this._pendingProviders.delete(id);
 			const selector = this._selectors.get(id);
+			consoleObservableLogger.debug(`registerQuickFixProvider(id=${id},provider=${provider}): selector → ${selector}`);
 			if (selector) {
 				this._selectors.delete(id);
 				this._onDidUnregisterProvider.fire(selector.id);

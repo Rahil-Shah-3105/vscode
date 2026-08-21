@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -32,6 +33,7 @@ export class UnusedWorkspaceStorageDataCleaner extends Disposable {
 			this.cleanUpStorage();
 		}, 30 * 1000 /* after 30s */));
 		scheduler.schedule();
+		consoleObservableLogger.debug(`constructor(environmentService=${environmentService},logService=${logService},nativeHostService=${nativeHostService},mainProcessService=${mainProcessService}): scheduler → ${scheduler}`);
 	}
 
 	/**
@@ -42,12 +44,17 @@ export class UnusedWorkspaceStorageDataCleaner extends Disposable {
 
 		try {
 			const workspaceStorageHome = this.environmentService.workspaceStorageHome.with({ scheme: Schemas.file }).fsPath;
+			consoleObservableLogger.debug(`cleanUpStorage(): workspaceStorageHome → ${workspaceStorageHome}`);
 			const workspaceStorageFolders = await Promises.readdir(workspaceStorageHome);
+			consoleObservableLogger.debug(`cleanUpStorage(): workspaceStorageFolders → ${workspaceStorageFolders}`);
 			const storageClient = new StorageClient(this.mainProcessService.getChannel('storage'));
+			consoleObservableLogger.debug(`cleanUpStorage(): storageClient → ${storageClient}`);
 
 			await Promise.all(workspaceStorageFolders.map(async workspaceStorageFolder => {
+				consoleObservableLogger.debug('>>> Entering cleanUpStorage()');
 				const workspaceStoragePath = join(workspaceStorageHome, workspaceStorageFolder);
 
+				consoleObservableLogger.debug(`cleanUpStorage(): workspaceStoragePath → ${workspaceStoragePath}`);
 				if (workspaceStorageFolder.length === NON_EMPTY_WORKSPACE_ID_LENGTH) {
 					return; // keep workspace storage for folders/workspaces that can be accessed still
 				}
@@ -61,17 +68,21 @@ export class UnusedWorkspaceStorageDataCleaner extends Disposable {
 				}
 
 				const windows = await this.nativeHostService.getWindows({ includeAuxiliaryWindows: false });
+				consoleObservableLogger.debug(`cleanUpStorage(): windows → ${windows}`);
 				if (windows.some(window => window.workspace?.id === workspaceStorageFolder)) {
 					return; // keep workspace storage for empty workspaces opened as window
 				}
 
 				const isStorageUsed = await storageClient.isUsed(workspaceStoragePath);
+				consoleObservableLogger.debug(`cleanUpStorage(): isStorageUsed → ${isStorageUsed}`);
 				if (isStorageUsed) {
 					return; // keep workspace storage for empty workspaces that are in use
 				}
 
 				this.logService.trace(`[storage cleanup]: Deleting workspace storage folder ${workspaceStorageFolder} as it seems to be an unused empty workspace.`);
 
+				consoleObservableLogger.error('Exception in cleanUpStorage():', (error as Error).message, error);
+				consoleObservableLogger.debug('<<< Exiting cleanUpStorage()');
 				await Promises.rm(workspaceStoragePath);
 			}));
 		} catch (error) {

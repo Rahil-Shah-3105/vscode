@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -15,7 +16,9 @@ import { IDeleteChatOptions, ISendRequestOptions as ISessionsProviderSendRequest
 export class WorkspaceNotTrustedError extends Error {
 	constructor() {
 		super('Workspace not trusted');
+		consoleObservableLogger.debug('>>> Entering constructor()');
 		this.name = 'WorkspaceNotTrustedError';
+		consoleObservableLogger.debug(`constructor(): this.name → ${this.name}`);
 	}
 }
 

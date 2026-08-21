@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -42,6 +43,7 @@ class CopilotPermissionPickerWebContribution extends Disposable implements IWork
 				const { session } = scopedInstantiationService.invokeFunction(accessor => accessor.get(ISessionContext));
 				const delegate = scopedInstantiationService.createInstance(CopilotPermissionPickerDelegate, session);
 				const picker = scopedInstantiationService.createInstance(MobilePermissionPicker, delegate);
+				consoleObservableLogger.debug(`constructor(actionViewItemService=${actionViewItemService}): delegate → ${delegate}`);
 				return new PickerActionViewItem(picker, delegate);
 			},
 		));

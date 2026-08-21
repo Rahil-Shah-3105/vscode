@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -67,5 +68,6 @@ export class ChatToolAuthenticationSubPart extends BaseChatToolInvocationSubPart
 			}
 		}));
 		this.domNode = widget.domNode;
+		consoleObservableLogger.debug(`constructor(toolInvocation=${toolInvocation},context=${context},instantiationService=${instantiationService},customizationService=${customizationService},chatWidgetService=${chatWidgetService}): widget → ${widget}`);
 	}
 }

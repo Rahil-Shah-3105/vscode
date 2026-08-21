@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -39,6 +40,7 @@ class WebviewPanelContribution extends Disposable implements IWorkbenchContribut
 
 		this._register(editorService.onWillOpenEditor(e => {
 			const group = editorGroupService.getGroup(e.groupId);
+			consoleObservableLogger.debug(`constructor(editorService=${editorService},editorGroupService=${editorGroupService}): group → ${group}`);
 			if (group) {
 				this.onEditorOpening(e.editor, group);
 			}
@@ -50,6 +52,8 @@ class WebviewPanelContribution extends Disposable implements IWorkbenchContribut
 		group: IEditorGroup
 	): void {
 		if (!(editor instanceof WebviewInput) || editor.typeId !== WebviewInput.typeId) {
+			consoleObservableLogger.debug(`>>> Entering onEditorOpening(editor=${editor},group=${group})`);
+			consoleObservableLogger.debug(`<<< Exiting onEditorOpening(editor=${editor},group=${group})`);
 			return;
 		}
 
@@ -59,6 +63,7 @@ class WebviewPanelContribution extends Disposable implements IWorkbenchContribut
 
 		let previousGroup: IEditorGroup | undefined;
 		const groups = this.editorGroupService.groups;
+		consoleObservableLogger.debug(`onEditorOpening(editor=${editor},group=${group}): groups → ${groups}`);
 		for (const group of groups) {
 			if (group.contains(editor)) {
 				previousGroup = group;

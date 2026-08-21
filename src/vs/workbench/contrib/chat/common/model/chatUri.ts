@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -26,21 +27,28 @@ export namespace LocalChatSessionUri {
 	}
 
 	export function getNewSessionUri(): URI {
+		consoleObservableLogger.debug('>>> Entering getNewSessionUri()');
 		const handle = Math.floor(Math.random() * 1e9);
+		consoleObservableLogger.debug(`getNewSessionUri(): handle → ${handle}`);
 		return forSession(`chat-${handle}`);
 	}
 
 	export function parseLocalSessionId(resource: URI): string | undefined {
+		consoleObservableLogger.debug(`>>> Entering parseLocalSessionId(resource=${resource})`);
 		const parsed = parse(resource);
+		consoleObservableLogger.debug(`parseLocalSessionId(resource=${resource}): parsed → ${parsed}`);
 		return parsed?.chatSessionType === localChatSessionType ? parsed.sessionId : undefined;
 	}
 
 	export function isLocalSession(resource: URI): boolean {
+		consoleObservableLogger.debug(`>>> Entering isLocalSession(resource=${resource})`);
+		consoleObservableLogger.debug(`<<< Exiting isLocalSession(resource=${resource})`);
 		return !!parseLocalSessionId(resource);
 	}
 
 	function parse(resource: URI): ChatSessionIdentifier | undefined {
 		if (resource.scheme !== scheme) {
+			consoleObservableLogger.debug(`>>> Entering parse(resource=${resource})`);
 			return undefined;
 		}
 
@@ -49,6 +57,7 @@ export namespace LocalChatSessionUri {
 		}
 
 		const parts = resource.path.split('/');
+		consoleObservableLogger.debug(`parse(resource=${resource}): parts → ${parts}`);
 		if (parts.length !== 2) {
 			return undefined;
 		}
@@ -67,7 +76,10 @@ export namespace LocalChatSessionUri {
 export function chatSessionResourceToId(resource: URI): string {
 	// If we have a local session, prefer using just the id part
 	const localId = LocalChatSessionUri.parseLocalSessionId(resource);
+	consoleObservableLogger.debug(`chatSessionResourceToId(resource=${resource}): localId → ${localId}`);
 	if (localId) {
+		consoleObservableLogger.debug(`>>> Entering chatSessionResourceToId(resource=${resource})`);
+	consoleObservableLogger.debug(`<<< Exiting chatSessionResourceToId(resource=${resource})`);
 		return localId;
 	}
 
@@ -95,6 +107,8 @@ export function getChatSessionStorageResource(storageRoot: URI, sessionId: strin
  */
 export function getChatSessionType(resource: URI): string {
 	if (resource.scheme === Schemas.vscodeChatEditor) {
+		consoleObservableLogger.debug(`>>> Entering getChatSessionType(resource=${resource})`);
+		consoleObservableLogger.debug(`<<< Exiting getChatSessionType(resource=${resource})`);
 		return localChatSessionType;
 	}
 
@@ -106,6 +120,8 @@ export function getChatSessionType(resource: URI): string {
 }
 
 export function isUntitledChatSession(resource: URI): boolean {
+	consoleObservableLogger.debug(`>>> Entering isUntitledChatSession(resource=${resource})`);
+	consoleObservableLogger.debug(`<<< Exiting isUntitledChatSession(resource=${resource})`);
 	return resource.path.startsWith('/untitled-');
 }
 
@@ -115,6 +131,8 @@ export function isUntitledChatSession(resource: URI): boolean {
  * their own scheme.
  */
 export function getNewChatSessionResource(sessionType: string): URI {
+	consoleObservableLogger.debug(`>>> Entering getNewChatSessionResource(sessionType=${sessionType})`);
+	consoleObservableLogger.debug(`<<< Exiting getNewChatSessionResource(sessionType=${sessionType})`);
 	return sessionType === localChatSessionType
 		? LocalChatSessionUri.getNewSessionUri()
 		: URI.from({ scheme: sessionType, path: `/untitled-${generateUuid()}` });

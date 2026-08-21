@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import type { IPayloadData, IXHROverride } from '@microsoft/1ds-post-js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { streamToBuffer } from '../../../base/common/buffer.js';
 import { CancellationToken } from '../../../base/common/cancellation.js';
 import { IRequestOptions } from '../../../base/parts/request/common/request.js';
@@ -25,10 +26,14 @@ interface IResponseData {
  * @returns An object containing the headers, statusCode, and responseData
  */
 async function makeTelemetryRequest(options: IRequestOptions, requestService: IRequestService): Promise<IResponseData> {
+	consoleObservableLogger.debug(`>>> Entering makeTelemetryRequest(options=${options},requestService=${requestService})`); const _start = Date.now();
 	const response = await requestService.request(options, CancellationToken.None);
+	consoleObservableLogger.debug(`makeTelemetryRequest(options=${options},requestService=${requestService}): response → ${response}`);
 	const responseData = (await streamToBuffer(response.stream)).toString();
+	consoleObservableLogger.debug(`makeTelemetryRequest(options=${options},requestService=${requestService}): responseData → ${responseData}`);
 	const statusCode = response.res.statusCode ?? 200;
 	const headers = response.res.headers as Record<string, string>;
+	consoleObservableLogger.info(`makeTelemetryRequest(options=${options}, requestService=${requestService}): API call took ${Date.now() - _start} ms`);
 	return {
 		headers,
 		statusCode,
@@ -48,6 +53,7 @@ async function makeLegacyTelemetryRequest(options: IRequestOptions): Promise<IRe
 		headers: options.headers
 	};
 	const responsePromise = new Promise<IResponseData>((resolve, reject) => {
+		consoleObservableLogger.debug(`>>> Entering makeLegacyTelemetryRequest(options=${options})`);
 		const req = https.request(options.url ?? '', httpsOptions, res => {
 			res.on('data', function (responseData) {
 				resolve({
@@ -58,6 +64,7 @@ async function makeLegacyTelemetryRequest(options: IRequestOptions): Promise<IRe
 			});
 			// On response with error send status of 0 and a blank response to oncomplete so we can retry events
 			res.on('error', function (err) {
+				consoleObservableLogger.debug('>>> Entering on()');
 				reject(err);
 			});
 		});
@@ -72,6 +79,7 @@ async function makeLegacyTelemetryRequest(options: IRequestOptions): Promise<IRe
 }
 
 async function sendPostAsync(requestService: IRequestService | undefined, payload: IPayloadData, oncomplete: OnCompleteFunc) {
+	consoleObservableLogger.debug(`>>> Entering sendPostAsync(requestService=${requestService},payload=${payload},oncomplete=${oncomplete})`);
 	const telemetryRequestData = typeof payload.data === 'string' ? payload.data : new TextDecoder().decode(payload.data);
 	const requestOptions: IRequestOptions = {
 		type: 'POST',
@@ -85,12 +93,16 @@ async function sendPostAsync(requestService: IRequestService | undefined, payloa
 		callSite: NO_FETCH_TELEMETRY
 	};
 
+	consoleObservableLogger.debug(`sendPostAsync(requestService=${requestService},payload=${payload},oncomplete=${oncomplete}): telemetryRequestData → ${telemetryRequestData}`);
 	try {
 		const responseData = requestService ? await makeTelemetryRequest(requestOptions, requestService) : await makeLegacyTelemetryRequest(requestOptions);
+		consoleObservableLogger.debug(`sendPostAsync(requestService=${requestService},payload=${payload},oncomplete=${oncomplete}): responseData → ${responseData}`);
 		oncomplete(responseData.statusCode, responseData.headers, responseData.responseData);
 	} catch {
+		consoleObservableLogger.error(`Exception in sendPostAsync(requestService=${requestService},payload=${payload},oncomplete=${oncomplete}): (no error binding)`);
 		// If it errors out, send status of 0 and a blank response to oncomplete so we can retry events
 		oncomplete(0, {});
+		consoleObservableLogger.debug(`<<< Exiting sendPostAsync(requestService=${requestService},payload=${payload},oncomplete=${oncomplete})`);
 	}
 }
 

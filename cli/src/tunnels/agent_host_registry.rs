@@ -135,6 +135,7 @@ impl AgentHostEndpointMetadata {
 	}
 
 	pub fn identity(&self) -> AgentHostEndpointIdentity {
+		log::debug!(">>> Entering identity()");
 		AgentHostEndpointIdentity {
 			server_type: self.server_type,
 			pid: self.pid,
@@ -145,6 +146,7 @@ impl AgentHostEndpointMetadata {
 	/// The connectable address as a short human string: `host:port` for a
 	/// `tcp` endpoint, or the raw socket/pipe path for a `socket` endpoint.
 	pub fn address_label(&self) -> String {
+		log::debug!(">>> Entering address_label()");
 		match &self.endpoint {
 			AgentHostEndpointAddress::Tcp { host, port } => format!("{host}:{port}"),
 			AgentHostEndpointAddress::Socket { path } => path.clone(),
@@ -155,6 +157,7 @@ impl AgentHostEndpointMetadata {
 	/// from other discovered hosts in `ps`/`logs`/`stop`/`kill` output. Not
 	/// meant to be machine-parsed; see [`Self::identity`] for that.
 	pub fn label(&self) -> String {
+		log::debug!(">>> Entering label()");
 		let kind = match self.server_type {
 			AgentHostServerType::Editor => "editor",
 			AgentHostServerType::Standalone => "standalone",
@@ -166,6 +169,7 @@ impl AgentHostEndpointMetadata {
 		if let Some(tunnel_name) = &self.tunnel_name {
 			label.push_str(&format!(" (tunnel {tunnel_name})"));
 		}
+		log::debug!("<<< Exiting label()");
 		label
 	}
 }
@@ -173,6 +177,7 @@ impl AgentHostEndpointMetadata {
 /// Deterministic sort rank for [`AgentHostServerType`]: standalone first (the
 /// more likely single-instance case), then editor.
 fn server_type_sort_rank(server_type: AgentHostServerType) -> u8 {
+	log::debug!(">>> Entering server_type_sort_rank(server_type={:?})", server_type);
 	match server_type {
 		AgentHostServerType::Standalone => 0,
 		AgentHostServerType::Editor => 1,
@@ -194,6 +199,7 @@ fn server_type_wire_name(server_type: AgentHostServerType) -> &'static str {
 /// shared byte-for-byte with the TypeScript `getAgentHostEndpointIdentityHashInput`;
 /// it MUST NOT change without a coordinated update on both sides.
 fn identity_hash_input(identity: &AgentHostEndpointIdentity) -> String {
+	log::debug!(">>> Entering identity_hash_input(identity={:?})", identity);
 	format!(
 		"{}\0{}\0{}",
 		server_type_wire_name(identity.server_type),
@@ -205,12 +211,14 @@ fn identity_hash_input(identity: &AgentHostEndpointIdentity) -> String {
 /// The `<sha256hex>.json` file name for `identity`, keeping the raw
 /// `instanceId` out of the path. The editor derives the same name.
 fn entry_file_name(identity: &AgentHostEndpointIdentity) -> String {
+	log::debug!(">>> Entering entry_file_name(identity={:?})", identity);
 	let digest = Sha256::digest(identity_hash_input(identity).as_bytes());
 	let mut hex = String::with_capacity(digest.len() * 2 + 5);
 	for byte in digest {
 		hex.push_str(&format!("{byte:02x}"));
 	}
 	hex.push_str(".json");
+	log::debug!("<<< Exiting entry_file_name(identity={:?})", identity);
 	hex
 }
 
@@ -219,6 +227,7 @@ fn entry_file_name(identity: &AgentHostEndpointIdentity) -> String {
 fn parse_registry_entry(
 	raw: &serde_json::Value,
 ) -> Result<Option<AgentHostEndpointMetadata>, String> {
+	log::debug!(">>> Entering parse_registry_entry()");
 	let schema_version = raw
 		.get("schemaVersion")
 		.and_then(serde_json::Value::as_u64)
@@ -245,17 +254,20 @@ fn parse_registry_entry(
 /// a legacy `metadata.json` file or the `code agent endpoints` SSH inventory.
 /// Every entry is validated independently.
 fn parse_registry(log: &log::Logger, raw: &[serde_json::Value]) -> Vec<AgentHostEndpointMetadata> {
+	log::debug!(">>> Entering parse_registry()");
 	raw.iter()
 		.enumerate()
 		.filter_map(|(index, raw)| match parse_registry_entry(raw) {
 			Ok(entry) => entry,
 			Err(error) => {
+				log::error!("Exception in parse_registry(): (unprintable)");
 				warning!(
 					log,
 					"Ignoring malformed agent host registry entry at index {}: {}",
 					index,
 					error
 				);
+				log::debug!("<<< Exiting parse_registry()");
 				None
 			}
 		})
@@ -266,10 +278,12 @@ fn parse_registry(log: &log::Logger, raw: &[serde_json::Value]) -> Vec<AgentHost
 /// in TS: the surviving entry keeps the position of its first occurrence but the
 /// value of its last, so a later entry wins a collision.
 fn dedupe_entries(entries: Vec<AgentHostEndpointMetadata>) -> Vec<AgentHostEndpointMetadata> {
+	log::debug!(">>> Entering dedupe_entries(entries={:?})", entries);
 	let mut result: Vec<AgentHostEndpointMetadata> = Vec::with_capacity(entries.len());
 	let mut index_by_identity: HashMap<AgentHostEndpointIdentity, usize> = HashMap::new();
 	for entry in entries {
 		let identity = entry.identity();
+		log::debug!("dedupe_entries(entries={:?}): identity → {:?}", entries, identity);
 		if let Some(&index) = index_by_identity.get(&identity) {
 			result[index] = entry;
 		} else {
@@ -277,6 +291,7 @@ fn dedupe_entries(entries: Vec<AgentHostEndpointMetadata>) -> Vec<AgentHostEndpo
 			result.push(entry);
 		}
 	}
+	log::debug!("<<< Exiting dedupe_entries(entries={:?})", entries);
 	result
 }
 
@@ -309,6 +324,7 @@ fn prune_dead_entries(
 // ---- Paths --------------------------------------------------------------------
 
 fn metadata_directory(user_data_path: &Path) -> PathBuf {
+	log::debug!(">>> Entering metadata_directory(user_data_path={:?})", user_data_path);
 	user_data_path
 		.join(METADATA_DIRECTORY_NAME)
 		.join(ENDPOINT_DIRECTORY_NAME)
@@ -316,16 +332,19 @@ fn metadata_directory(user_data_path: &Path) -> PathBuf {
 
 /// Directory holding the per-instance `entries/<sha256hex>.json` files.
 fn entries_directory(user_data_path: &Path) -> PathBuf {
+	log::debug!(">>> Entering entries_directory(user_data_path={:?})", user_data_path);
 	metadata_directory(user_data_path).join(ENTRIES_DIRECTORY_NAME)
 }
 
 /// Path to the read-only legacy shared array file, merged on read only.
 fn legacy_metadata_path(user_data_path: &Path) -> PathBuf {
+	log::debug!(">>> Entering legacy_metadata_path(user_data_path={:?})", user_data_path);
 	metadata_directory(user_data_path).join(LEGACY_METADATA_FILE_NAME)
 }
 
 /// The final path of `identity`'s own entry file.
 fn entry_path(user_data_path: &Path, identity: &AgentHostEndpointIdentity) -> PathBuf {
+	log::debug!(">>> Entering entry_path(user_data_path={:?},identity={:?})", user_data_path, identity);
 	entries_directory(user_data_path).join(entry_file_name(identity))
 }
 
@@ -335,12 +354,15 @@ fn entry_path(user_data_path: &Path, identity: &AgentHostEndpointIdentity) -> Pa
 /// beneath it (Unix: `0700`; Windows: an owner-only ACL). The entries directory
 /// is secured explicitly rather than relying on ACL inheritance timing.
 fn prepare_metadata_directory(user_data_path: &Path) -> io::Result<()> {
+	log::debug!(">>> Entering prepare_metadata_directory(user_data_path={:?})", user_data_path);
 	prepare_owner_only_directory(&metadata_directory(user_data_path))?;
 	prepare_owner_only_directory(&entries_directory(user_data_path))?;
+	log::debug!("<<< Exiting prepare_metadata_directory(user_data_path={:?})", user_data_path);
 	Ok(())
 }
 
 fn prepare_owner_only_directory(dir: &Path) -> io::Result<()> {
+	log::debug!(">>> Entering prepare_owner_only_directory(dir={:?})", dir);
 	fs::create_dir_all(dir)?;
 
 	#[cfg(unix)]
@@ -352,6 +374,7 @@ fn prepare_owner_only_directory(dir: &Path) -> io::Result<()> {
 	#[cfg(windows)]
 	super::agent_host_registry_acl_windows::apply_owner_only_acl(dir)?;
 
+	log::debug!("<<< Exiting prepare_owner_only_directory(dir={:?})", dir);
 	Ok(())
 }
 
@@ -368,9 +391,12 @@ pub fn read_registry(
 	log: &log::Logger,
 	user_data_path: &Path,
 ) -> io::Result<Vec<AgentHostEndpointMetadata>> {
+	log::debug!(">>> Entering read_registry(user_data_path={:?})", user_data_path);
 	// Legacy entries first so a live entry file wins the dedupe on collision.
 	let legacy = read_legacy_registry(log, &legacy_metadata_path(user_data_path))?;
+	log::debug!("read_registry(user_data_path={:?}): legacy → {:?}", user_data_path, legacy);
 	let mut live = prune_dead_entries(log, legacy);
+	log::debug!("read_registry(user_data_path={:?}): live → {:?}", user_data_path, live);
 
 	for (entry, path) in read_entry_files(log, &entries_directory(user_data_path))? {
 		if process_exists(entry.pid) {
@@ -384,6 +410,7 @@ pub fn read_registry(
 				entry.instance_id
 			);
 			let _ = fs::remove_file(&path);
+		log::debug!("<<< Exiting read_entry_files(entries_dir={:?})", entries_dir);
 		}
 	}
 
@@ -468,6 +495,7 @@ fn read_entry_file(
 	log: &log::Logger,
 	path: &Path,
 ) -> io::Result<Option<AgentHostEndpointMetadata>> {
+	log::debug!(">>> Entering read_entry_file(path={:?})", path);
 	let metadata = match fs::symlink_metadata(path) {
 		Ok(m) => m,
 		Err(e) if e.kind() == io::ErrorKind::NotFound => return Ok(None),
@@ -479,6 +507,7 @@ fn read_entry_file(
 		return Ok(None);
 	}
 
+	log::error!("Exception in read_entry_file(path={:?}): (unprintable)", path);
 	let raw = match fs::read_to_string(path) {
 		Ok(s) => s,
 		Err(e) if e.kind() == io::ErrorKind::NotFound => return Ok(None),
@@ -579,6 +608,7 @@ fn write_entry_atomic(
 	}
 
 	let rename_result = rename_replacing(&temp_path, final_path);
+	log::debug!("write_entry_atomic(entries_dir={:?},final_path={:?},metadata={:?}): rename_result → {:?}", entries_dir, final_path, metadata, rename_result);
 	let _ = fs::remove_file(&temp_path); // no-op once the rename succeeded
 	rename_result?;
 
@@ -601,6 +631,8 @@ fn rename_replacing(from: &Path, to: &Path) -> io::Result<()> {
 			#[cfg(windows)]
 			if is_windows_rename_contention(&e) {
 				let _ = fs::remove_file(to);
+				log::debug!(">>> Entering is_windows_rename_contention()");
+				log::debug!("<<< Exiting is_windows_rename_contention()");
 				return fs::rename(from, to);
 			}
 			Err(e)
@@ -610,7 +642,9 @@ fn rename_replacing(from: &Path, to: &Path) -> io::Result<()> {
 
 #[cfg(windows)]
 fn is_windows_rename_contention(error: &io::Error) -> bool {
+	log::debug!(">>> Entering is_windows_rename_contention()");
 	// ACCESS_DENIED (5), SHARING_VIOLATION (32), ALREADY_EXISTS (183).
+	log::debug!("<<< Exiting is_windows_rename_contention()");
 	matches!(error.raw_os_error(), Some(5) | Some(32) | Some(183))
 		|| error.kind() == io::ErrorKind::PermissionDenied
 }
@@ -630,6 +664,7 @@ pub fn publish_agent_host_endpoint(
 	prepare_metadata_directory(user_data_path)?;
 	let entries_dir = entries_directory(user_data_path);
 	let final_path = entries_dir.join(entry_file_name(&metadata.identity()));
+	log::debug!("<<< Exiting publish_agent_host_endpoint(user_data_path={:?},metadata={:?})", user_data_path, metadata);
 	write_entry_atomic(&entries_dir, &final_path, metadata)
 }
 
@@ -667,9 +702,11 @@ pub async fn list_live_endpoints(
 	log: &log::Logger,
 	user_data_path: &Path,
 ) -> Vec<AgentHostEndpointMetadata> {
+	log::debug!(">>> Entering list_live_endpoints(user_data_path={:?})", user_data_path);
 	let entries = match read_registry(log, user_data_path) {
 		Ok(entries) => entries,
 		Err(e) => {
+			log::error!("Exception in list_live_endpoints(user_data_path={:?}): (unprintable)", user_data_path);
 			debug!(
 				log,
 				"Could not read the local agent host endpoint registry at {}: {}",
@@ -704,6 +741,7 @@ pub async fn list_live_endpoints(
 			})
 			.then_with(|| a.instance_id.cmp(&b.instance_id))
 	});
+	log::debug!("<<< Exiting list_live_endpoints(user_data_path={:?})", user_data_path);
 	live.into_iter().map(|(_, entry)| entry).collect()
 }
 
@@ -714,6 +752,7 @@ pub async fn list_live_standalone_endpoints(
 	log: &log::Logger,
 	user_data_path: &Path,
 ) -> Vec<AgentHostEndpointMetadata> {
+	log::debug!(">>> Entering list_live_standalone_endpoints(user_data_path={:?})", user_data_path);
 	list_live_endpoints(log, user_data_path)
 		.await
 		.into_iter()
@@ -782,6 +821,7 @@ pub async fn select_live_standalone_endpoint(
 /// interval. The connection is immediately dropped without sending bytes or
 /// performing the agent-host handshake.
 async fn endpoint_is_reachable(entry: &AgentHostEndpointMetadata) -> Result<(), String> {
+	log::debug!(">>> Entering endpoint_is_reachable(entry={:?})", entry);
 	let result = tokio::time::timeout(ENDPOINT_REACHABILITY_TIMEOUT, async {
 		match &entry.endpoint {
 			AgentHostEndpointAddress::Socket { path } => {
@@ -811,9 +851,11 @@ async fn endpoint_is_reachable(entry: &AgentHostEndpointMetadata) -> Result<(), 
 /// Returns the timestamp of the per-instance entry file that was atomically
 /// published by its owner. Legacy-only entries use the legacy file's timestamp.
 fn entry_publish_time(user_data_path: &Path, entry: &AgentHostEndpointMetadata) -> SystemTime {
+	log::debug!(">>> Entering entry_publish_time(user_data_path={:?},entry={:?})", user_data_path, entry);
 	fs::metadata(entry_path(user_data_path, &entry.identity()))
 		.and_then(|metadata| metadata.modified())
 		.or_else(|_| {
+			log::debug!("<<< Exiting entry_publish_time(user_data_path={:?},entry={:?})", user_data_path, entry);
 			fs::metadata(legacy_metadata_path(user_data_path))
 				.and_then(|metadata| metadata.modified())
 		})
@@ -827,6 +869,7 @@ mod tests {
 	use tokio::net::TcpListener;
 
 	fn standalone(pid: u32, instance_id: &str, port: u16) -> AgentHostEndpointMetadata {
+		log::debug!(">>> Entering standalone(pid={},instance_id={},port={})", pid, instance_id, port);
 		AgentHostEndpointMetadata::new_standalone(
 			pid,
 			instance_id.to_string(),
@@ -840,6 +883,7 @@ mod tests {
 	}
 
 	async fn tcp_listener() -> TcpListener {
+		log::debug!(">>> Entering tcp_listener()");
 		TcpListener::bind(("127.0.0.1", 0)).await.unwrap()
 	}
 
@@ -847,6 +891,7 @@ mod tests {
 		listener: &TcpListener,
 		instance_id: &str,
 	) -> AgentHostEndpointMetadata {
+		log::debug!(">>> Entering standalone_for_listener(instance_id={})", instance_id);
 		standalone(
 			std::process::id(),
 			instance_id,
@@ -855,13 +900,16 @@ mod tests {
 	}
 
 	async fn socket_listener() -> (AsyncPipeListener, String) {
+		log::debug!(">>> Entering socket_listener()");
 		let path = get_socket_name();
 		let listener = listen_socket_rw_stream(&path).await.unwrap();
+		log::debug!("<<< Exiting socket_listener()");
 		(listener, path.to_string_lossy().to_string())
 	}
 
 	#[tokio::test]
 	async fn select_live_standalone_ignores_editor_entries() {
+		log::debug!(">>> Entering select_live_standalone_ignores_editor_entries()");
 		let dir = tempfile::tempdir().unwrap();
 		let log = log::Logger::test();
 		let editor = AgentHostEndpointMetadata {
@@ -882,15 +930,18 @@ mod tests {
 		assert_eq!(
 			select_live_standalone_endpoint(&log, dir.path()).await,
 			None
+		log::debug!("<<< Exiting select_live_standalone_ignores_editor_entries()");
 		);
 	}
 
 	#[tokio::test]
 	async fn select_live_standalone_returns_live_entry() {
+		log::debug!(">>> Entering select_live_standalone_returns_live_entry()");
 		let dir = tempfile::tempdir().unwrap();
 		let log = log::Logger::test();
 		let listener = tcp_listener().await;
 		let entry = standalone_for_listener(&listener, "instance-a");
+		log::debug!("select_live_standalone_returns_live_entry(): entry → {:?}", entry);
 		publish_agent_host_endpoint(&log, dir.path(), &entry).unwrap();
 
 		let selected = select_live_standalone_endpoint(&log, dir.path())
@@ -899,17 +950,21 @@ mod tests {
 		assert_eq!(selected.pid, std::process::id());
 		assert_eq!(selected.instance_id, "instance-a");
 		assert_eq!(selected.host, "127.0.0.1");
+		log::debug!("<<< Exiting select_live_standalone_returns_live_entry()");
 		assert_eq!(selected.port, listener.local_addr().unwrap().port());
 	}
 
 	#[tokio::test]
 	async fn select_live_standalone_prefers_most_recently_published_entry() {
+		log::debug!(">>> Entering select_live_standalone_prefers_most_recently_published_entry()");
 		let dir = tempfile::tempdir().unwrap();
 		let log = log::Logger::test();
 		let first_listener = tcp_listener().await;
 		let second_listener = tcp_listener().await;
 		let first = standalone_for_listener(&first_listener, "a-instance");
+		log::debug!("select_live_standalone_prefers_most_recently_published_entry(): first → {:?}", first);
 		let second = standalone_for_listener(&second_listener, "b-instance");
+		log::debug!("select_live_standalone_prefers_most_recently_published_entry(): second → {:?}", second);
 		publish_agent_host_endpoint(&log, dir.path(), &first).unwrap();
 		std::thread::sleep(Duration::from_millis(20));
 		publish_agent_host_endpoint(&log, dir.path(), &second).unwrap();
@@ -917,43 +972,54 @@ mod tests {
 		let selected = select_live_standalone_endpoint(&log, dir.path())
 			.await
 			.unwrap();
+		log::debug!("<<< Exiting select_live_standalone_prefers_most_recently_published_entry()");
 		assert_eq!(selected.instance_id, "b-instance");
 	}
 
 	#[tokio::test]
 	async fn list_live_endpoints_filters_unreachable_entry_without_deleting_it() {
+		log::debug!(">>> Entering list_live_endpoints_filters_unreachable_entry_without_deleting_it()");
 		let dir = tempfile::tempdir().unwrap();
 		let log = log::Logger::test();
 		let listener = tcp_listener().await;
 		let port = listener.local_addr().unwrap().port();
 		drop(listener);
 		let entry = standalone(std::process::id(), "unreachable", port);
+		log::debug!("list_live_endpoints_filters_unreachable_entry_without_deleting_it(): entry → {:?}", entry);
 		publish_agent_host_endpoint(&log, dir.path(), &entry).unwrap();
 		let path = entry_path(dir.path(), &entry.identity());
+		log::debug!("list_live_endpoints_filters_unreachable_entry_without_deleting_it(): path → {:?}", path);
 
 		assert!(list_live_endpoints(&log, dir.path()).await.is_empty());
+		log::debug!("<<< Exiting list_live_endpoints_filters_unreachable_entry_without_deleting_it()");
 		assert!(path.exists());
 	}
 
 	#[tokio::test]
 	async fn list_live_endpoints_includes_reachable_entry() {
+		log::debug!(">>> Entering list_live_endpoints_includes_reachable_entry()");
 		let dir = tempfile::tempdir().unwrap();
 		let log = log::Logger::test();
 		let listener = tcp_listener().await;
 		let entry = standalone_for_listener(&listener, "reachable");
+		log::debug!("list_live_endpoints_includes_reachable_entry(): entry → {:?}", entry);
 		publish_agent_host_endpoint(&log, dir.path(), &entry).unwrap();
 
+		log::debug!("<<< Exiting list_live_endpoints_includes_reachable_entry()");
 		assert_eq!(list_live_endpoints(&log, dir.path()).await, vec![entry]);
 	}
 
 	#[tokio::test]
 	async fn list_live_endpoints_prefers_most_recently_published_entry() {
+		log::debug!(">>> Entering list_live_endpoints_prefers_most_recently_published_entry()");
 		let dir = tempfile::tempdir().unwrap();
 		let log = log::Logger::test();
 		let first_listener = tcp_listener().await;
 		let second_listener = tcp_listener().await;
 		let first = standalone_for_listener(&first_listener, "a-instance");
+		log::debug!("list_live_endpoints_prefers_most_recently_published_entry(): first → {:?}", first);
 		let second = standalone_for_listener(&second_listener, "b-instance");
+		log::debug!("list_live_endpoints_prefers_most_recently_published_entry(): second → {:?}", second);
 		publish_agent_host_endpoint(&log, dir.path(), &first).unwrap();
 		std::thread::sleep(Duration::from_millis(20));
 		publish_agent_host_endpoint(&log, dir.path(), &second).unwrap();
@@ -963,13 +1029,16 @@ mod tests {
 			.into_iter()
 			.map(|entry| entry.instance_id)
 			.collect();
+		log::debug!("<<< Exiting list_live_endpoints_prefers_most_recently_published_entry()");
 		assert_eq!(instance_ids, vec!["b-instance", "a-instance"]);
 	}
 
 	#[test]
 	fn serializes_with_camel_case_and_type_tag() {
+		log::debug!(">>> Entering serializes_with_camel_case_and_type_tag()");
 		let mut metadata = standalone(42, "instance-a", 8080);
 		metadata.quality = Some("insider".to_string());
+		log::debug!("serializes_with_camel_case_and_type_tag(): metadata → {:?}", metadata);
 		metadata.tunnel_name = Some("my-tunnel".to_string());
 
 		let value = serde_json::to_value(&metadata).unwrap();
@@ -983,19 +1052,24 @@ mod tests {
 		assert_eq!(value["endpoint"]["host"], "127.0.0.1");
 		assert_eq!(value["endpoint"]["port"], 8080);
 		assert_eq!(value["quality"], "insider");
+		log::debug!("<<< Exiting serializes_with_camel_case_and_type_tag()");
 		assert_eq!(value["tunnelName"], "my-tunnel");
 	}
 
 	#[test]
 	fn omits_optional_fields_when_unset() {
+		log::debug!(">>> Entering omits_optional_fields_when_unset()");
 		let metadata = standalone(42, "instance-a", 8080);
 		let value = serde_json::to_value(&metadata).unwrap();
 		assert!(value.get("quality").is_none());
+		log::debug!("omits_optional_fields_when_unset(): metadata → {:?}", metadata);
+		log::debug!("<<< Exiting omits_optional_fields_when_unset()");
 		assert!(value.get("tunnelName").is_none());
 	}
 
 	#[test]
 	fn parse_entry_ignores_unsupported_schema_version() {
+		log::debug!(">>> Entering parse_entry_ignores_unsupported_schema_version()");
 		let raw = serde_json::json!({
 			"schemaVersion": 1,
 			"type": "editor",
@@ -1005,11 +1079,13 @@ mod tests {
 			"connectionToken": "tok",
 			"protocolVersion": "0.1.0",
 		});
+		log::debug!("<<< Exiting parse_entry_ignores_unsupported_schema_version()");
 		assert!(parse_registry_entry(&raw).unwrap().is_none());
 	}
 
 	#[test]
 	fn parse_registry_ignores_unknown_server_type_without_dropping_known_entries() {
+		log::debug!(">>> Entering parse_registry_ignores_unknown_server_type_without_dropping_known_entries()");
 		let unknown = serde_json::json!({
 			"schemaVersion": 2,
 			"type": "future-host",
@@ -1020,22 +1096,27 @@ mod tests {
 			"endpoint": { "type": "tcp", "host": "127.0.0.1", "port": 8080 }
 		});
 		let known = standalone(43, "known", 8081);
+		log::debug!("parse_registry_ignores_unknown_server_type_without_dropping_known_entries(): known → {:?}", known);
 		let raw = vec![unknown, serde_json::to_value(&known).unwrap()];
 
+		log::debug!("<<< Exiting parse_registry_ignores_unknown_server_type_without_dropping_known_entries()");
 		assert_eq!(parse_registry(&log::Logger::test(), &raw), vec![known]);
 	}
 
 	#[test]
 	fn parse_entry_ignores_zero_pid_and_zero_port() {
+		log::debug!(">>> Entering parse_entry_ignores_zero_pid_and_zero_port()");
 		let mut raw = serde_json::to_value(standalone(0, "a", 8080)).unwrap();
 		assert!(parse_registry_entry(&raw).is_err());
 
 		raw = serde_json::to_value(standalone(42, "a", 0)).unwrap();
+		log::debug!("<<< Exiting parse_entry_ignores_zero_pid_and_zero_port()");
 		assert!(parse_registry_entry(&raw).is_err());
 	}
 
 	#[test]
 	fn parse_entry_accepts_well_formed_editor_socket_entry() {
+		log::debug!(">>> Entering parse_entry_accepts_well_formed_editor_socket_entry()");
 		let raw = serde_json::json!({
 			"schemaVersion": 2,
 			"type": "editor",
@@ -1046,17 +1127,20 @@ mod tests {
 			"endpoint": { "type": "socket", "path": "/tmp/foo.sock" },
 		});
 		let entry = parse_registry_entry(&raw).unwrap().unwrap();
+		log::debug!("parse_entry_accepts_well_formed_editor_socket_entry(): entry → {:?}", entry);
 		assert_eq!(entry.server_type, AgentHostServerType::Editor);
 		assert_eq!(
 			entry.endpoint,
 			AgentHostEndpointAddress::Socket {
 				path: "/tmp/foo.sock".to_string()
 			}
+		log::debug!("<<< Exiting parse_entry_accepts_well_formed_editor_socket_entry()");
 		);
 	}
 
 	#[test]
 	fn identity_hash_input_and_entry_file_name_match_fixed_cross_language_vectors() {
+		log::debug!(">>> Entering identity_hash_input_and_entry_file_name_match_fixed_cross_language_vectors()");
 		// These vectors are shared byte-for-byte with the TypeScript
 		// implementation (`getAgentHostEndpointIdentityHashInput` +
 		// `createHash('sha256')` in `common/agentHostEndpointRegistry.ts` /
@@ -1084,22 +1168,28 @@ mod tests {
 		assert_eq!(
 			entry_file_name(&standalone_identity),
 			"5457fbcae051e99f111749d6e9a1064acae7dd701b87802314c28d273986413e.json"
+		log::debug!("<<< Exiting identity_hash_input_and_entry_file_name_match_fixed_cross_language_vectors()");
 		);
 	}
 
 	#[test]
 	fn dedupe_entries_keeps_first_position_but_last_value_for_duplicate_identity() {
+		log::debug!(">>> Entering dedupe_entries_keeps_first_position_but_last_value_for_duplicate_identity()");
 		// A crashed writer can leave a stale copy of its own identity behind
 		// (e.g. an earlier publish that raced a later one before this
 		// writer's own cleanup ran). The later occurrence's value must win,
 		// but — matching the TS `Map`-based reference — the surviving
 		// entry's position is that of the *first* occurrence, not the last.
 		let stale = standalone(1, "a", 100);
+		log::debug!("dedupe_entries_keeps_first_position_but_last_value_for_duplicate_identity(): stale → {:?}", stale);
 		let other = standalone(2, "b", 200);
+		log::debug!("dedupe_entries_keeps_first_position_but_last_value_for_duplicate_identity(): other → {:?}", other);
 		let fresh = standalone(1, "a", 999);
+		log::debug!("dedupe_entries_keeps_first_position_but_last_value_for_duplicate_identity(): fresh → {:?}", fresh);
 		let entries = vec![stale, other, fresh];
 
 		let deduped = dedupe_entries(entries);
+		log::debug!("dedupe_entries_keeps_first_position_but_last_value_for_duplicate_identity(): deduped → {:?}", deduped);
 
 		assert_eq!(deduped.len(), 2);
 		assert_eq!(deduped[0].instance_id, "a");
@@ -1110,11 +1200,13 @@ mod tests {
 				port: 999
 			}
 		);
+		log::debug!("<<< Exiting dedupe_entries_keeps_first_position_but_last_value_for_duplicate_identity()");
 		assert_eq!(deduped[1].instance_id, "b");
 	}
 
 	#[test]
 	fn prune_dead_entries_keeps_live_and_drops_dead() {
+		log::debug!(">>> Entering prune_dead_entries_keeps_live_and_drops_dead()");
 		let log = log::Logger::test();
 		let live_pid = std::process::id();
 		let dead_pid = u32::MAX - 1;
@@ -1124,25 +1216,32 @@ mod tests {
 		];
 
 		let pruned = prune_dead_entries(&log, entries);
+		log::debug!("prune_dead_entries_keeps_live_and_drops_dead(): pruned → {:?}", pruned);
 
 		assert_eq!(pruned.len(), 1);
+		log::debug!("<<< Exiting prune_dead_entries_keeps_live_and_drops_dead()");
 		assert_eq!(pruned[0].instance_id, "live");
 	}
 
 	#[test]
 	fn publish_then_read_round_trips() {
+		log::debug!(">>> Entering publish_then_read_round_trips()");
 		let dir = tempfile::tempdir().unwrap();
 		let log = log::Logger::test();
 		let metadata = standalone(std::process::id(), "instance-a", 8080);
+		log::debug!("publish_then_read_round_trips(): metadata → {:?}", metadata);
 
 		publish_agent_host_endpoint(&log, dir.path(), &metadata).unwrap();
 
 		let entries = read_registry(&log::Logger::test(), dir.path()).unwrap();
+		log::debug!("publish_then_read_round_trips(): entries → {:?}", entries);
+		log::debug!("<<< Exiting publish_then_read_round_trips()");
 		assert_eq!(entries, vec![metadata]);
 	}
 
 	#[test]
 	fn publish_preserves_concurrent_writers_entries() {
+		log::debug!(">>> Entering publish_preserves_concurrent_writers_entries()");
 		let dir = tempfile::tempdir().unwrap();
 		let log = log::Logger::test();
 		let editor = AgentHostEndpointMetadata {
@@ -1161,39 +1260,51 @@ mod tests {
 		publish_agent_host_endpoint(&log, dir.path(), &editor).unwrap();
 
 		let standalone_entry = standalone(std::process::id(), "standalone-a", 9090);
+		log::debug!("publish_preserves_concurrent_writers_entries(): standalone_entry → {:?}", standalone_entry);
 		publish_agent_host_endpoint(&log, dir.path(), &standalone_entry).unwrap();
 
 		let entries = read_registry(&log::Logger::test(), dir.path()).unwrap();
+		log::debug!("publish_preserves_concurrent_writers_entries(): entries → {:?}", entries);
 		assert_eq!(entries.len(), 2);
 		assert!(entries.contains(&editor));
+		log::debug!("<<< Exiting publish_preserves_concurrent_writers_entries()");
 		assert!(entries.contains(&standalone_entry));
 	}
 
 	#[test]
 	fn read_prunes_dead_entry_and_best_effort_removes_its_file() {
+		log::debug!(">>> Entering read_prunes_dead_entry_and_best_effort_removes_its_file()");
 		let dir = tempfile::tempdir().unwrap();
 		let log = log::Logger::test();
 		let dead = standalone(u32::MAX - 1, "dead", 100);
+		log::debug!("read_prunes_dead_entry_and_best_effort_removes_its_file(): dead → {:?}", dead);
 		publish_agent_host_endpoint(&log, dir.path(), &dead).unwrap();
 
 		let live = standalone(std::process::id(), "live", 200);
+		log::debug!("read_prunes_dead_entry_and_best_effort_removes_its_file(): live → {:?}", live);
 		publish_agent_host_endpoint(&log, dir.path(), &live).unwrap();
 
 		let dead_path = entry_path(dir.path(), &dead.identity());
+		log::debug!("read_prunes_dead_entry_and_best_effort_removes_its_file(): dead_path → {:?}", dead_path);
 		assert!(dead_path.exists());
 
 		let entries = read_registry(&log::Logger::test(), dir.path()).unwrap();
+		log::debug!("read_prunes_dead_entry_and_best_effort_removes_its_file(): entries → {:?}", entries);
 		assert_eq!(entries, vec![live]);
+		log::debug!("<<< Exiting read_prunes_dead_entry_and_best_effort_removes_its_file()");
 		assert!(!dead_path.exists());
 	}
 
 	#[test]
 	fn remove_deletes_only_own_file_and_leaves_the_entries_dir() {
+		log::debug!(">>> Entering remove_deletes_only_own_file_and_leaves_the_entries_dir()");
 		let dir = tempfile::tempdir().unwrap();
 		let log = log::Logger::test();
 		let metadata = standalone(std::process::id(), "instance-a", 8080);
+		log::debug!("remove_deletes_only_own_file_and_leaves_the_entries_dir(): metadata → {:?}", metadata);
 		publish_agent_host_endpoint(&log, dir.path(), &metadata).unwrap();
 		let path = entry_path(dir.path(), &metadata.identity());
+		log::debug!("remove_deletes_only_own_file_and_leaves_the_entries_dir(): path → {:?}", path);
 		assert!(path.exists());
 
 		remove_agent_host_endpoint(&log, dir.path(), &metadata.identity());
@@ -1201,43 +1312,55 @@ mod tests {
 		assert!(!path.exists());
 		// The shared entries directory is intentionally retained to avoid
 		// racing a concurrent publisher.
+		log::debug!("<<< Exiting remove_deletes_only_own_file_and_leaves_the_entries_dir()");
 		assert!(entries_directory(dir.path()).exists());
 	}
 
 	#[test]
 	fn remove_only_removes_exact_owner_leaving_other_entries() {
+		log::debug!(">>> Entering remove_only_removes_exact_owner_leaving_other_entries()");
 		let dir = tempfile::tempdir().unwrap();
 		let log = log::Logger::test();
 		let mine = standalone(std::process::id(), "mine", 8080);
+		log::debug!("remove_only_removes_exact_owner_leaving_other_entries(): mine → {:?}", mine);
 		let theirs = standalone(std::process::id(), "theirs", 9090);
+		log::debug!("remove_only_removes_exact_owner_leaving_other_entries(): theirs → {:?}", theirs);
 		publish_agent_host_endpoint(&log, dir.path(), &mine).unwrap();
 		publish_agent_host_endpoint(&log, dir.path(), &theirs).unwrap();
 
 		remove_agent_host_endpoint(&log, dir.path(), &mine.identity());
 
 		let entries = read_registry(&log::Logger::test(), dir.path()).unwrap();
+		log::debug!("remove_only_removes_exact_owner_leaving_other_entries(): entries → {:?}", entries);
+		log::debug!("<<< Exiting remove_only_removes_exact_owner_leaving_other_entries()");
 		assert_eq!(entries, vec![theirs]);
 	}
 
 	#[test]
 	fn remove_does_not_delete_newer_process_entry_with_same_pid() {
+		log::debug!(">>> Entering remove_does_not_delete_newer_process_entry_with_same_pid()");
 		// PID reuse: removal must target the exact (type, pid, instanceId), not the PID alone.
 		let dir = tempfile::tempdir().unwrap();
 		let log = log::Logger::test();
 		let ours = standalone(std::process::id(), "ours", 8080);
+		log::debug!("remove_does_not_delete_newer_process_entry_with_same_pid(): ours → {:?}", ours);
 		publish_agent_host_endpoint(&log, dir.path(), &ours).unwrap();
 
 		let newer = standalone(std::process::id(), "newer-same-pid", 9090);
+		log::debug!("remove_does_not_delete_newer_process_entry_with_same_pid(): newer → {:?}", newer);
 		publish_agent_host_endpoint(&log, dir.path(), &newer).unwrap();
 
 		remove_agent_host_endpoint(&log, dir.path(), &ours.identity());
 
 		let entries = read_registry(&log::Logger::test(), dir.path()).unwrap();
+		log::debug!("remove_does_not_delete_newer_process_entry_with_same_pid(): entries → {:?}", entries);
+		log::debug!("<<< Exiting remove_does_not_delete_newer_process_entry_with_same_pid()");
 		assert_eq!(entries, vec![newer]);
 	}
 
 	#[test]
 	fn concurrent_publishes_preserve_every_entry_without_a_lock() {
+		log::debug!(">>> Entering concurrent_publishes_preserve_every_entry_without_a_lock()");
 		use std::sync::{Arc, Barrier};
 
 		let dir = tempfile::tempdir().unwrap();
@@ -1267,19 +1390,23 @@ mod tests {
 		}
 
 		let entries = read_registry(&log::Logger::test(), &user_data_path).unwrap();
+		log::debug!("concurrent_publishes_preserve_every_entry_without_a_lock(): entries → {:?}", entries);
 		let mut got: Vec<String> = entries.into_iter().map(|e| e.instance_id).collect();
 		got.sort();
 		let mut expected: Vec<String> =
 			(0..writer_count).map(|i| format!("instance-{i}")).collect();
 		expected.sort();
+		log::debug!("<<< Exiting concurrent_publishes_preserve_every_entry_without_a_lock()");
 		assert_eq!(got, expected);
 	}
 
 	#[test]
 	fn publish_creates_no_lock_artifact() {
+		log::debug!(">>> Entering publish_creates_no_lock_artifact()");
 		let dir = tempfile::tempdir().unwrap();
 		let log = log::Logger::test();
 		let metadata = standalone(std::process::id(), "instance-a", 8080);
+		log::debug!("publish_creates_no_lock_artifact(): metadata → {:?}", metadata);
 		publish_agent_host_endpoint(&log, dir.path(), &metadata).unwrap();
 
 		let names: Vec<String> = fs::read_dir(metadata_directory(dir.path()))
@@ -1289,17 +1416,21 @@ mod tests {
 		assert!(
 			!names.iter().any(|name| name.ends_with(".lock")),
 			"unexpected lock artifact in {names:?}"
+		log::debug!("<<< Exiting publish_creates_no_lock_artifact()");
 		);
 	}
 
 	#[test]
 	fn read_ignores_malformed_unsupported_temp_and_non_entry_files() {
+		log::debug!(">>> Entering read_ignores_malformed_unsupported_temp_and_non_entry_files()");
 		let dir = tempfile::tempdir().unwrap();
 		let log = log::Logger::test();
 		let live = standalone(std::process::id(), "live", 8080);
+		log::debug!("read_ignores_malformed_unsupported_temp_and_non_entry_files(): live → {:?}", live);
 		publish_agent_host_endpoint(&log, dir.path(), &live).unwrap();
 
 		let entries_dir = entries_directory(dir.path());
+		log::debug!("read_ignores_malformed_unsupported_temp_and_non_entry_files(): entries_dir → {:?}", entries_dir);
 		fs::write(entries_dir.join("malformed.json"), b"{ not json").unwrap();
 		let mut unsupported =
 			serde_json::to_value(standalone(std::process::id(), "future", 9090)).unwrap();
@@ -1313,6 +1444,8 @@ mod tests {
 		fs::write(entries_dir.join("notes.txt"), b"unrelated").unwrap();
 
 		let entries = read_registry(&log::Logger::test(), dir.path()).unwrap();
+		log::debug!("read_ignores_malformed_unsupported_temp_and_non_entry_files(): entries → {:?}", entries);
+		log::debug!("<<< Exiting read_ignores_malformed_unsupported_temp_and_non_entry_files()");
 		assert_eq!(entries, vec![live]);
 	}
 
@@ -1323,12 +1456,15 @@ mod tests {
 	/// `PermissionDenied` instead of `NotFound`.
 	#[test]
 	fn read_skips_unreadable_entry_files_without_hiding_readable_ones() {
+		log::debug!(">>> Entering read_skips_unreadable_entry_files_without_hiding_readable_ones()");
 		let dir = tempfile::tempdir().unwrap();
 		let log = log::Logger::test();
 		let live = standalone(std::process::id(), "live", 8080);
+		log::debug!("read_skips_unreadable_entry_files_without_hiding_readable_ones(): live → {:?}", live);
 		publish_agent_host_endpoint(&log, dir.path(), &live).unwrap();
 
 		let blocked = standalone(std::process::id(), "blocked", 9090);
+		log::debug!("read_skips_unreadable_entry_files_without_hiding_readable_ones(): blocked → {:?}", blocked);
 		publish_agent_host_endpoint(&log, dir.path(), &blocked).unwrap();
 		let blocked_path = entries_directory(dir.path()).join(entry_file_name(&blocked.identity()));
 
@@ -1340,6 +1476,8 @@ mod tests {
 		}
 
 		let entries = read_registry(&log::Logger::test(), dir.path()).unwrap();
+		log::debug!("read_skips_unreadable_entry_files_without_hiding_readable_ones(): entries → {:?}", entries);
+		log::debug!("<<< Exiting read_skips_unreadable_entry_files_without_hiding_readable_ones()");
 		assert_eq!(entries, vec![live]);
 	}
 
@@ -1347,9 +1485,11 @@ mod tests {
 	/// whatever mechanism the platform offers.
 	#[cfg(windows)]
 	fn make_unreadable(path: &Path) -> impl std::any::Any {
+		log::debug!(">>> Entering make_unreadable(path={:?})", path);
 		use std::os::windows::fs::OpenOptionsExt;
 		// Zero share mode: any other open of this path fails with
 		// `PermissionDenied`, exactly as a delete-pending file does.
+		log::debug!("<<< Exiting make_unreadable(path={:?})", path);
 		fs::OpenOptions::new()
 			.read(true)
 			.share_mode(0)
@@ -1365,9 +1505,11 @@ mod tests {
 
 	#[test]
 	fn read_ignores_entry_files_whose_name_mismatches_identity() {		let dir = tempfile::tempdir().unwrap();
+		log::debug!(">>> Entering read_ignores_entry_files_whose_name_mismatches_identity()");
 		let log = log::Logger::test();
 		let legit = standalone(std::process::id(), "legit", 8080);
 		publish_agent_host_endpoint(&log, dir.path(), &legit).unwrap();
+		log::debug!("read_ignores_entry_files_whose_name_mismatches_identity(): legit → {:?}", legit);
 
 		// A valid object for legit's identity, but stored under names that are
 		// not its canonical `<lowercase sha256>.json`, must never override or
@@ -1375,6 +1517,7 @@ mod tests {
 		let mut impostor = legit.clone();
 		impostor.connection_token = "impostor-token".to_string();
 		let entries_dir = entries_directory(dir.path());
+		log::debug!("read_ignores_entry_files_whose_name_mismatches_identity(): entries_dir → {:?}", entries_dir);
 		let other = AgentHostEndpointIdentity {
 			server_type: AgentHostServerType::Standalone,
 			pid: std::process::id(),
@@ -1401,14 +1544,17 @@ mod tests {
 		}
 
 		let entries = read_registry(&log::Logger::test(), dir.path()).unwrap();
+		log::debug!("read_ignores_entry_files_whose_name_mismatches_identity(): entries → {:?}", entries);
 		assert_eq!(entries, vec![legit]);
 		for path in &misnamed {
 			assert!(path.exists());
+		log::debug!("<<< Exiting read_ignores_entry_files_whose_name_mismatches_identity()");
 		}
 	}
 
 	#[test]
 	fn read_merges_legacy_metadata_read_only_and_new_entry_wins_collisions() {
+		log::debug!(">>> Entering read_merges_legacy_metadata_read_only_and_new_entry_wins_collisions()");
 		let dir = tempfile::tempdir().unwrap();
 		let log = log::Logger::test();
 		prepare_metadata_directory(dir.path()).unwrap();
@@ -1421,8 +1567,10 @@ mod tests {
 		let mut legacy_shared = standalone(std::process::id(), "shared", 1111);
 		legacy_shared.connection_token = "legacy-token".to_string();
 		let legacy_only = standalone(std::process::id(), "legacy-only", 2222);
+		log::debug!("read_merges_legacy_metadata_read_only_and_new_entry_wins_collisions(): legacy_only → {:?}", legacy_only);
 		let legacy_payload = vec![legacy_shared, legacy_only.clone()];
 		let legacy_path = legacy_metadata_path(dir.path());
+		log::debug!("read_merges_legacy_metadata_read_only_and_new_entry_wins_collisions(): legacy_path → {:?}", legacy_path);
 		fs::write(&legacy_path, serde_json::to_vec(&legacy_payload).unwrap()).unwrap();
 
 		let mut winning = standalone(std::process::id(), "shared", 3333);
@@ -1430,6 +1578,7 @@ mod tests {
 		publish_agent_host_endpoint(&log, dir.path(), &winning).unwrap();
 
 		let entries = read_registry(&log::Logger::test(), dir.path()).unwrap();
+		log::debug!("read_merges_legacy_metadata_read_only_and_new_entry_wins_collisions(): entries → {:?}", entries);
 		// Deterministic order: both standalone, sorted by instanceId.
 		assert_eq!(entries, vec![legacy_only, winning]);
 		// The new entry file, not the legacy copy, won the identity collision.
@@ -1442,17 +1591,20 @@ mod tests {
 		// The legacy file was never mutated.
 		let legacy_after: Vec<AgentHostEndpointMetadata> =
 			serde_json::from_slice(&fs::read(&legacy_path).unwrap()).unwrap();
+		log::debug!("<<< Exiting read_merges_legacy_metadata_read_only_and_new_entry_wins_collisions()");
 		assert_eq!(legacy_after, legacy_payload);
 	}
 
 	#[cfg(unix)]
 	#[test]
 	fn publish_writes_owner_only_directory_and_entry_permissions() {
+		log::debug!(">>> Entering publish_writes_owner_only_directory_and_entry_permissions()");
 		use std::os::unix::fs::PermissionsExt;
 
 		let dir = tempfile::tempdir().unwrap();
 		let log = log::Logger::test();
 		let metadata = standalone(std::process::id(), "instance-a", 8080);
+		log::debug!("publish_writes_owner_only_directory_and_entry_permissions(): metadata → {:?}", metadata);
 		publish_agent_host_endpoint(&log, dir.path(), &metadata).unwrap();
 
 		let metadata_mode = fs::metadata(metadata_directory(dir.path()))
@@ -1470,10 +1622,12 @@ mod tests {
 		assert_eq!(
 			(metadata_mode, entries_mode, entry_mode),
 			(0o700, 0o700, 0o600)
+		log::debug!("<<< Exiting publish_writes_owner_only_directory_and_entry_permissions()");
 		);
 	}
 
 	fn editor(pid: u32, instance_id: &str, socket_path: &str) -> AgentHostEndpointMetadata {
+		log::debug!(">>> Entering editor(pid={},instance_id={},socket_path={})", pid, instance_id, socket_path);
 		AgentHostEndpointMetadata {
 			schema_version: AGENT_HOST_ENDPOINT_REGISTRY_SCHEMA_VERSION,
 			server_type: AgentHostServerType::Editor,
@@ -1491,13 +1645,16 @@ mod tests {
 
 	#[tokio::test]
 	async fn list_live_endpoints_includes_reachable_editor_and_standalone() {
+		log::debug!(">>> Entering list_live_endpoints_includes_reachable_editor_and_standalone()");
 		let dir = tempfile::tempdir().unwrap();
 		let log = log::Logger::test();
 		let pid = std::process::id();
 		let (_socket_listener, socket_path) = socket_listener().await;
 		let tcp_listener = tcp_listener().await;
 		let ed = editor(pid, "editor-b", &socket_path);
+		log::debug!("list_live_endpoints_includes_reachable_editor_and_standalone(): ed → {:?}", ed);
 		let sa = standalone_for_listener(&tcp_listener, "standalone-a");
+		log::debug!("list_live_endpoints_includes_reachable_editor_and_standalone(): sa → {:?}", sa);
 		publish_agent_host_endpoint(&log, dir.path(), &ed).unwrap();
 		publish_agent_host_endpoint(&log, dir.path(), &sa).unwrap();
 
@@ -1505,35 +1662,43 @@ mod tests {
 
 		assert_eq!(live.len(), 2);
 		assert!(live.iter().any(|entry| entry.instance_id == "standalone-a"));
+		log::debug!("<<< Exiting list_live_endpoints_includes_reachable_editor_and_standalone()");
 		assert!(live.iter().any(|entry| entry.instance_id == "editor-b"));
 	}
 
 	#[tokio::test]
 	async fn list_live_endpoints_excludes_dead_and_dedupes() {
+		log::debug!(">>> Entering list_live_endpoints_excludes_dead_and_dedupes()");
 		let dir = tempfile::tempdir().unwrap();
 		let log = log::Logger::test();
 		let dead_pid = u32::MAX - 1;
 		let dead = standalone(dead_pid, "dead", 100);
+		log::debug!("list_live_endpoints_excludes_dead_and_dedupes(): dead → {:?}", dead);
 		let listener = tcp_listener().await;
 		let live_entry = standalone_for_listener(&listener, "live");
+		log::debug!("list_live_endpoints_excludes_dead_and_dedupes(): live_entry → {:?}", live_entry);
 		publish_agent_host_endpoint(&log, dir.path(), &dead).unwrap();
 		publish_agent_host_endpoint(&log, dir.path(), &live_entry).unwrap();
 
 		let live = list_live_endpoints(&log, dir.path()).await;
 
+		log::debug!("<<< Exiting list_live_endpoints_excludes_dead_and_dedupes()");
 		assert_eq!(live, vec![live_entry]);
 	}
 
 	#[tokio::test]
 	async fn list_live_endpoints_returns_empty_when_registry_missing() {
+		log::debug!(">>> Entering list_live_endpoints_returns_empty_when_registry_missing()");
 		let dir = tempfile::tempdir().unwrap();
 		let log = log::Logger::test();
 
+		log::debug!("<<< Exiting list_live_endpoints_returns_empty_when_registry_missing()");
 		assert_eq!(list_live_endpoints(&log, dir.path()).await, Vec::new());
 	}
 
 	#[tokio::test]
 	async fn list_live_standalone_endpoints_excludes_editor_but_includes_socket_standalones() {
+		log::debug!(">>> Entering list_live_standalone_endpoints_excludes_editor_but_includes_socket_standalones()");
 		let dir = tempfile::tempdir().unwrap();
 		let log = log::Logger::test();
 		let pid = std::process::id();
@@ -1541,7 +1706,9 @@ mod tests {
 		let (_standalone_socket_listener, standalone_socket_path) = socket_listener().await;
 		let tcp_listener = tcp_listener().await;
 		let ed = editor(pid, "editor-a", &editor_socket_path);
+		log::debug!("list_live_standalone_endpoints_excludes_editor_but_includes_socket_standalones(): ed → {:?}", ed);
 		let sa_tcp = standalone_for_listener(&tcp_listener, "standalone-tcp");
+		log::debug!("list_live_standalone_endpoints_excludes_editor_but_includes_socket_standalones(): sa_tcp → {:?}", sa_tcp);
 		let mut sa_socket = standalone(pid, "standalone-socket", 0);
 		sa_socket.endpoint = AgentHostEndpointAddress::Socket {
 			path: standalone_socket_path,
@@ -1561,22 +1728,29 @@ mod tests {
 			.any(|e| e.instance_id == "standalone-tcp"));
 		assert!(standalones
 			.iter()
+			log::debug!("<<< Exiting list_live_standalone_endpoints_excludes_editor_but_includes_socket_standalones()");
 			.any(|e| e.instance_id == "standalone-socket"));
 	}
 
 	#[test]
 	fn address_label_formats_tcp_and_socket_endpoints() {
+		log::debug!(">>> Entering address_label_formats_tcp_and_socket_endpoints()");
 		let tcp = standalone(1, "a", 8080);
 		assert_eq!(tcp.address_label(), "127.0.0.1:8080");
+		log::debug!("address_label_formats_tcp_and_socket_endpoints(): tcp → {:?}", tcp);
 
 		let socket = editor(1, "b", "/tmp/editor.sock");
+		log::debug!("address_label_formats_tcp_and_socket_endpoints(): socket → {:?}", socket);
+		log::debug!("<<< Exiting address_label_formats_tcp_and_socket_endpoints()");
 		assert_eq!(socket.address_label(), "/tmp/editor.sock");
 	}
 
 	#[test]
 	fn label_includes_kind_pid_address_quality_and_tunnel() {
+		log::debug!(">>> Entering label_includes_kind_pid_address_quality_and_tunnel()");
 		let mut entry = standalone(42, "a", 8080);
 		assert_eq!(entry.label(), "standalone (pid 42, 127.0.0.1:8080)");
+		log::debug!("label_includes_kind_pid_address_quality_and_tunnel(): entry → {:?}", entry);
 
 		entry.quality = Some("insider".to_string());
 		entry.tunnel_name = Some("my-tunnel".to_string());
@@ -1586,6 +1760,8 @@ mod tests {
 		);
 
 		let ed = editor(7, "editor-a", "/tmp/editor.sock");
+		log::debug!("label_includes_kind_pid_address_quality_and_tunnel(): ed → {:?}", ed);
+		log::debug!("<<< Exiting label_includes_kind_pid_address_quality_and_tunnel()");
 		assert_eq!(ed.label(), "editor (pid 7, /tmp/editor.sock)");
 	}
 }

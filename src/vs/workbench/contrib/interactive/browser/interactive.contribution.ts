@@ -47,6 +47,7 @@ import { IInteractiveHistoryService, InteractiveHistoryService } from './interac
 import { NOTEBOOK_EDITOR_WIDGET_ACTION_WEIGHT } from '../../notebook/browser/controller/coreActions.js';
 import { INotebookEditorOptions } from '../../notebook/browser/notebookBrowser.js';
 import * as icons from '../../notebook/browser/notebookIcons.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { INotebookEditorService } from '../../notebook/browser/services/notebookEditorService.js';
 import { CellEditType, CellKind, CellUri, INTERACTIVE_WINDOW_EDITOR_ID, NotebookSetting, NotebookWorkingCopyTypeIdentifier } from '../../notebook/common/notebookCommon.js';
 import { InteractiveWindowOpen, IS_COMPOSITE_NOTEBOOK, NOTEBOOK_EDITOR_FOCUSED } from '../../notebook/common/notebookContextKeys.js';
@@ -223,11 +224,16 @@ class InteractiveInputContentProvider implements ITextModelContentProvider {
 }
 
 function createEditor(resource: URI, instantiationService: IInstantiationService): EditorInput {
+	consoleObservableLogger.debug(`>>> Entering createEditor(resource=${resource},instantiationService=${instantiationService})`);
 	const counter = /\/Interactive-(\d+)/.exec(resource.path);
 	const inputBoxPath = counter && counter[1] ? `/InteractiveInput-${counter[1]}` : 'InteractiveInput';
+	consoleObservableLogger.debug(`createEditor(resource=${resource},instantiationService=${instantiationService}): inputBoxPath → ${inputBoxPath}`);
 	const inputUri = URI.from({ scheme: Schemas.vscodeInteractiveInput, path: inputBoxPath });
+	consoleObservableLogger.debug(`createEditor(resource=${resource},instantiationService=${instantiationService}): inputUri → ${inputUri}`);
 	const editorInput = InteractiveEditorInput.create(instantiationService, resource, inputUri);
+	consoleObservableLogger.debug(`createEditor(resource=${resource},instantiationService=${instantiationService}): editorInput → ${editorInput}`);
 
+	consoleObservableLogger.debug(`<<< Exiting createEditor(resource=${resource},instantiationService=${instantiationService})`);
 	return editorInput;
 }
 
@@ -309,8 +315,10 @@ export class InteractiveEditorSerializer implements IEditorSerializer {
 	}
 
 	deserialize(instantiationService: IInstantiationService, raw: string) {
+		consoleObservableLogger.debug(`>>> Entering deserialize(instantiationService=${instantiationService},raw=${raw})`);
 		const data = <interactiveEditorInputData>parse(raw);
 		if (!data) {
+			consoleObservableLogger.debug(`deserialize(instantiationService=${instantiationService},raw=${raw}): data → ${data}`);
 			return undefined;
 		}
 		const { resource, inputResource, name, language } = data;
@@ -319,6 +327,8 @@ export class InteractiveEditorSerializer implements IEditorSerializer {
 		}
 
 		const input = InteractiveEditorInput.create(instantiationService, resource, inputResource, name, language);
+		consoleObservableLogger.debug(`deserialize(instantiationService=${instantiationService},raw=${raw}): input → ${input}`);
+		consoleObservableLogger.debug(`<<< Exiting deserialize(instantiationService=${instantiationService},raw=${raw})`);
 		return input;
 	}
 }

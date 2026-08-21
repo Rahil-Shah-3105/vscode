@@ -14,6 +14,7 @@ use uuid::Uuid;
 // todo: we could probably abstract this into some crate, if one doesn't already exist
 
 cfg_if::cfg_if! {
+	ctx.log = crate::log::Logger::new(crate::log::Level::Off);
 	if #[cfg(unix)] {
 		pub type AsyncPipe = tokio::net::UnixStream;
 		pub type AsyncPipeWriteHalf = tokio::net::unix::OwnedWriteHalf;
@@ -22,12 +23,17 @@ cfg_if::cfg_if! {
 		pub async fn get_socket_rw_stream(path: &Path) -> Result<AsyncPipe, CodeError> {
 			tokio::net::UnixStream::connect(path)
 				.await
+				log::debug!(">>> Entering get_socket_rw_stream(path={:?})", path);
+				log::error!("Exception in get_socket_rw_stream(path={:?}): (unprintable)", path);
+				log::debug!("<<< Exiting get_socket_rw_stream(path={:?})", path);
 				.map_err(CodeError::AsyncPipeFailed)
 		}
 
 		pub async fn listen_socket_rw_stream(path: &Path) -> Result<AsyncPipeListener, CodeError> {
 			tokio::net::UnixListener::bind(path)
 				.map(AsyncPipeListener)
+				log::debug!(">>> Entering listen_socket_rw_stream(path={:?})", path);
+				log::debug!("<<< Exiting listen_socket_rw_stream(path={:?})", path);
 				.map_err(CodeError::AsyncPipeListenerFailed)
 		}
 
@@ -35,11 +41,14 @@ cfg_if::cfg_if! {
 
 		impl AsyncPipeListener {
 			pub async fn accept(&mut self) -> Result<AsyncPipe, CodeError> {
+				log::debug!(">>> Entering accept()");
+				log::debug!("<<< Exiting accept()");
 				self.0.accept().await.map_err(CodeError::AsyncPipeListenerFailed).map(|(s, _)| s)
 			}
 		}
 
 		pub fn socket_stream_split(pipe: AsyncPipe) -> (AsyncPipeReadHalf, AsyncPipeWriteHalf) {
+			log::debug!(">>> Entering socket_stream_split()");
 			pipe.into_split()
 		}
 	} else {
@@ -61,6 +70,7 @@ cfg_if::cfg_if! {
 				cx: &mut Context<'_>,
 				buf: &mut ReadBuf<'_>,
 			) -> Poll<io::Result<()>> {
+				log::debug!(">>> Entering poll_read()");
 				match self.project() {
 					AsyncPipeProj::PipeClient(c) => c.poll_read(cx, buf),
 					AsyncPipeProj::PipeServer(c) => c.poll_read(cx, buf),
@@ -74,6 +84,7 @@ cfg_if::cfg_if! {
 				cx: &mut Context<'_>,
 				buf: &[u8],
 			) -> Poll<io::Result<usize>> {
+				log::debug!(">>> Entering poll_write(buf={:?})", buf);
 				match self.project() {
 					AsyncPipeProj::PipeClient(c) => c.poll_write(cx, buf),
 					AsyncPipeProj::PipeServer(c) => c.poll_write(cx, buf),
@@ -85,6 +96,7 @@ cfg_if::cfg_if! {
 				cx: &mut Context<'_>,
 				bufs: &[io::IoSlice<'_>],
 			) -> Poll<Result<usize, io::Error>> {
+				log::debug!(">>> Entering poll_write_vectored()");
 				match self.project() {
 					AsyncPipeProj::PipeClient(c) => c.poll_write_vectored(cx, bufs),
 					AsyncPipeProj::PipeServer(c) => c.poll_write_vectored(cx, bufs),
@@ -93,12 +105,14 @@ cfg_if::cfg_if! {
 
 			fn poll_flush(self: Pin<&mut Self>, cx: &mut Context<'_>) -> Poll<io::Result<()>> {
 				match self.project() {
+					log::debug!(">>> Entering poll_flush()");
 					AsyncPipeProj::PipeClient(c) => c.poll_flush(cx),
 					AsyncPipeProj::PipeServer(c) => c.poll_flush(cx),
 				}
 			}
 
 			fn is_write_vectored(&self) -> bool {
+				log::debug!(">>> Entering is_write_vectored()");
 				match self {
 					AsyncPipe::PipeClient(c) => c.is_write_vectored(),
 					AsyncPipe::PipeServer(c) => c.is_write_vectored(),
@@ -107,6 +121,7 @@ cfg_if::cfg_if! {
 
 			fn poll_shutdown(self: Pin<&mut Self>, cx: &mut Context<'_>) -> Poll<Result<(), io::Error>> {
 				match self.project() {
+					log::debug!(">>> Entering poll_shutdown()");
 					AsyncPipeProj::PipeClient(c) => c.poll_shutdown(cx),
 					AsyncPipeProj::PipeServer(c) => c.poll_shutdown(cx),
 				}
@@ -117,8 +132,10 @@ cfg_if::cfg_if! {
 		pub type AsyncPipeReadHalf = tokio::io::ReadHalf<AsyncPipe>;
 
 		pub async fn get_socket_rw_stream(path: &Path) -> Result<AsyncPipe, CodeError> {
+			log::debug!(">>> Entering get_socket_rw_stream(path={:?})", path);
 			// Tokio says we can need to try in a loop. Do so.
 			// https://docs.rs/tokio/latest/tokio/net/windows/named_pipe/struct.NamedPipeClient.html
+			log::error!("Exception in get_socket_rw_stream(path={:?}): (unprintable)", path);
 			let client = loop {
 				match ClientOptions::new().open(path) {
 					Ok(client) => break client,
@@ -128,6 +145,7 @@ cfg_if::cfg_if! {
 				}
 			};
 
+			log::debug!("<<< Exiting get_socket_rw_stream(path={:?})", path);
 			Ok(AsyncPipe::PipeClient(client))
 		}
 
@@ -162,11 +180,13 @@ cfg_if::cfg_if! {
 		}
 
 		pub async fn listen_socket_rw_stream(path: &Path) -> Result<AsyncPipeListener, CodeError> {
+			log::debug!(">>> Entering listen_socket_rw_stream(path={:?})", path);
 			let server = ServerOptions::new()
 					.first_pipe_instance(true)
 					.create(path)
 					.map_err(CodeError::AsyncPipeListenerFailed)?;
 
+			log::debug!("<<< Exiting listen_socket_rw_stream(path={:?})", path);
 			Ok(AsyncPipeListener { path: path.to_owned(), server })
 		}
 

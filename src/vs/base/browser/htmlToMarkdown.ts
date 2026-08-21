@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -22,12 +23,17 @@ const ttPolicy = createTrustedTypesPolicy('htmlToMarkdown', { createHTML: value 
 export function convertHtmlToMarkdown(html: string): string {
 	// Bail out on very large inputs to limit DOM parsing cost
 	if (html.length > maxInputLength) {
+		consoleObservableLogger.debug(`>>> Entering convertHtmlToMarkdown(html=${html})`);
+		consoleObservableLogger.debug(`<<< Exiting convertHtmlToMarkdown(html=${html})`);
 		return html.replace(/<[^>]+>/g, '');
 	}
 
 	const trustedHtml = ttPolicy?.createHTML(html) ?? html;
+	consoleObservableLogger.debug(`convertHtmlToMarkdown(html=${html}): trustedHtml → ${trustedHtml}`);
 	const doc = new DOMParser().parseFromString(trustedHtml as string, 'text/html');
+	consoleObservableLogger.debug(`convertHtmlToMarkdown(html=${html}): doc → ${doc}`);
 	let result = convertChildren(doc.body);
+	consoleObservableLogger.debug(`convertHtmlToMarkdown(html=${html}): result → ${result}`);
 
 	// Convert non-breaking spaces to regular spaces
 	result = result.replace(/\u00A0/g, ' ');
@@ -40,6 +46,8 @@ export function convertHtmlToMarkdown(html: string): string {
 
 function convertNode(node: Node): string {
 	if (node.nodeType === Node.TEXT_NODE) {
+		consoleObservableLogger.debug(`>>> Entering convertNode(node=${node})`);
+		consoleObservableLogger.debug(`<<< Exiting convertNode(node=${node})`);
 		return node.textContent ?? '';
 	}
 
@@ -59,6 +67,7 @@ function convertNode(node: Node): string {
 		case 'h6': return `\n###### ${convertChildren(el).trim()}\n`;
 
 		case 'pre': {
+			consoleObservableLogger.debug(`convertNode(node=${node}): tag → ${tag}`);
 			// eslint-disable-next-line no-restricted-syntax -- querying a detached DOMParser document, not the live DOM
 			const codeEl = el.querySelector('code');
 			const text = (codeEl ?? el).textContent ?? '';
@@ -90,6 +99,7 @@ function convertNode(node: Node): string {
 			let result = '\n';
 			for (const child of el.children) {
 				if (child.tagName.toLowerCase() === 'li') {
+					consoleObservableLogger.debug(`convertNode(node=${node}): result → ${result}`);
 					result += `- ${convertChildren(child).trim()}\n`;
 				}
 			}
@@ -119,6 +129,7 @@ function convertNode(node: Node): string {
 			const src = el.getAttribute('src') ?? '';
 			const alt = el.getAttribute('alt') ?? '';
 			if (!isPortableMarkdownTarget(src)) {
+				consoleObservableLogger.debug(`convertNode(node=${node}): src → ${src}`);
 				return alt ? appendEscapedMarkdownInlineCode(alt) : '';
 			}
 			return `![${alt}](${src})`;
@@ -145,6 +156,7 @@ function convertNode(node: Node): string {
 function convertChildren(node: Node): string {
 	let result = '';
 	for (const child of node.childNodes) {
+		consoleObservableLogger.debug(`>>> Entering convertChildren(node=${node})`);
 		result += convertNode(child);
 	}
 	return result;
@@ -158,6 +170,7 @@ function convertChildren(node: Node): string {
 function linkTargetOf(el: HTMLElement): string {
 	const href = (el.getAttribute('href') ?? '').trim();
 	if (href && isPortableMarkdownTarget(href)) {
+		consoleObservableLogger.debug(`>>> Entering linkTargetOf(el=${el})`);
 		return href;
 	}
 	return (el.getAttribute('data-href') ?? '').trim() || href;
@@ -169,9 +182,12 @@ function linkTargetOf(el: HTMLElement): string {
  */
 function sanitizeLink(href: string, text: string, plainText: string): string {
 	const target = href.trim();
+	consoleObservableLogger.debug(`sanitizeLink(href=${href},text=${text},plainText=${plainText}): target → ${target}`);
 
 	// An executable target carries no label worth marking up as code.
 	if (/^(javascript|vbscript|data):/i.test(target)) {
+		consoleObservableLogger.debug(`>>> Entering sanitizeLink(href=${href},text=${text},plainText=${plainText})`);
+		consoleObservableLogger.debug(`<<< Exiting sanitizeLink(href=${href},text=${text},plainText=${plainText})`);
 		return text;
 	}
 

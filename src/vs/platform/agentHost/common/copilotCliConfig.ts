@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -65,6 +66,8 @@ export const DEFAULT_COPILOT_RUBBER_DUCK_ENABLED = true;
 
 /** Floors valid tool-search thresholds and returns the default for invalid values. */
 export function normalizeToolSearchDeferThreshold(value: number | undefined): number {
+	consoleObservableLogger.debug(`>>> Entering normalizeToolSearchDeferThreshold(value=${value})`);
+	consoleObservableLogger.debug(`<<< Exiting normalizeToolSearchDeferThreshold(value=${value})`);
 	return value !== undefined && Number.isFinite(value) && value >= 0 ? Math.floor(value) : 1;
 }
 
@@ -217,6 +220,8 @@ const MODEL_FAMILY_CONTROL_CHARS = /[\u0000-\u001F\u007F]/;
 /** Returns a usable model-family alias, or `undefined` for malformed values. */
 export function normalizeModelFamilyAlias(value: unknown): string | undefined {
 	if (typeof value !== 'string' || value.length === 0 || value.length > MODEL_FAMILY_MAX_LENGTH) {
+		consoleObservableLogger.debug(`>>> Entering normalizeModelFamilyAlias(value=${value})`);
+	consoleObservableLogger.debug(`<<< Exiting normalizeModelFamilyAlias(value=${value})`);
 		return undefined;
 	}
 	return value.trim() === value && !MODEL_FAMILY_CONTROL_CHARS.test(value) ? value : undefined;

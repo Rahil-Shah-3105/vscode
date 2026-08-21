@@ -18,6 +18,7 @@ import { Range, TextSearchComplete2, TextSearchContext2, TextSearchMatch2, TextS
 import { AST as ReAST, RegExpParser, RegExpVisitor } from 'vscode-regexpp';
 import { anchorGlob, IOutputChannel, Maybe, rangeToSearchRange, searchRangeToRange } from './ripgrepSearchUtils.js';
 import type { RipgrepTextSearchOptions } from '../common/searchExtTypesInternal.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { newToOldPreviewOptions } from '../common/searchExtConversionTypes.js';
 import { rgDiskPath } from '../../../../base/node/ripgrep.js';
 
@@ -161,13 +162,18 @@ export class RipgrepTextSearchEngine {
  */
 function rgErrorMsgForDisplay(msg: string): Maybe<SearchError> {
 	const lines = msg.split('\n');
+	consoleObservableLogger.debug(`rgErrorMsgForDisplay(msg=${msg}): lines → ${lines}`);
 	const firstLine = lines[0].trim();
+	consoleObservableLogger.debug(`rgErrorMsgForDisplay(msg=${msg}): firstLine → ${firstLine}`);
 
 	if (lines.some(l => l.startsWith('regex parse error'))) {
+		consoleObservableLogger.debug(`>>> Entering rgErrorMsgForDisplay(msg=${msg})`);
+		consoleObservableLogger.debug(`<<< Exiting rgErrorMsgForDisplay(msg=${msg})`);
 		return new SearchError(buildRegexParseError(lines), SearchErrorCode.regexParseError);
 	}
 
 	const match = firstLine.match(/grep config error: unknown encoding: (.*)/);
+	consoleObservableLogger.debug(`rgErrorMsgForDisplay(msg=${msg}): match → ${match}`);
 	if (match) {
 		return new SearchError(`Unknown encoding: ${match[1]}`, SearchErrorCode.unknownEncoding);
 	}
@@ -192,11 +198,16 @@ function rgErrorMsgForDisplay(msg: string): Maybe<SearchError> {
 function buildRegexParseError(lines: string[]): string {
 	const errorMessage: string[] = ['Regex parse error'];
 	const pcre2ErrorLine = lines.filter(l => (l.startsWith('PCRE2:')));
+	consoleObservableLogger.debug(`buildRegexParseError(lines=${lines}): pcre2ErrorLine → ${pcre2ErrorLine}`);
 	if (pcre2ErrorLine.length >= 1) {
+		consoleObservableLogger.debug(`>>> Entering buildRegexParseError(lines=${lines})`);
 		const pcre2ErrorMessage = pcre2ErrorLine[0].replace('PCRE2:', '');
 		if (pcre2ErrorMessage.indexOf(':') !== -1 && pcre2ErrorMessage.split(':').length >= 2) {
+			consoleObservableLogger.debug(`buildRegexParseError(lines=${lines}): pcre2ErrorMessage → ${pcre2ErrorMessage}`);
 			const pcre2ActualErrorMessage = pcre2ErrorMessage.split(':')[1];
+			consoleObservableLogger.debug(`buildRegexParseError(lines=${lines}): pcre2ActualErrorMessage → ${pcre2ActualErrorMessage}`);
 			errorMessage.push(':' + pcre2ActualErrorMessage);
+		consoleObservableLogger.debug(`<<< Exiting buildRegexParseError(lines=${lines})`);
 		}
 	}
 
@@ -214,7 +225,9 @@ export class RipgrepParser extends EventEmitter {
 
 	constructor(private maxResults: number, private root: URI, private previewOptions: ITextSearchPreviewOptions) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(number=${number},URI=${URI},ITextSearchPreviewOptions=${ITextSearchPreviewOptions})`);
 		this.stringDecoder = new StringDecoder();
+		consoleObservableLogger.debug(`<<< Exiting constructor(number=${number},URI=${URI},ITextSearchPreviewOptions=${ITextSearchPreviewOptions})`);
 	}
 
 	cancel(): void {
@@ -380,6 +393,8 @@ export class RipgrepParser extends EventEmitter {
 }
 
 function bytesOrTextToString(obj: any): string {
+	consoleObservableLogger.debug(`>>> Entering bytesOrTextToString(obj=${obj})`);
+	consoleObservableLogger.debug(`<<< Exiting bytesOrTextToString(obj=${obj})`);
 	return obj.bytes ?
 		Buffer.from(obj.bytes, 'base64').toString() :
 		obj.text;
@@ -389,9 +404,12 @@ function getNumLinesAndLastNewlineLength(text: string): { numLines: number; last
 	const re = /\n/g;
 	let numLines = 0;
 	let lastNewlineIdx = -1;
+	consoleObservableLogger.debug(`getNumLinesAndLastNewlineLength(text=${text}): lastNewlineIdx → ${lastNewlineIdx}`);
 	let match: ReturnType<typeof re.exec>;
 	while (match = re.exec(text)) {
+		consoleObservableLogger.debug(`>>> Entering getNumLinesAndLastNewlineLength(text=${text})`);
 		numLines++;
+		consoleObservableLogger.debug(`<<< Exiting getNumLinesAndLastNewlineLength(text=${text})`);
 		lastNewlineIdx = match.index;
 	}
 
@@ -405,10 +423,13 @@ function getNumLinesAndLastNewlineLength(text: string): { numLines: number; last
 // exported for testing
 export function getRgArgs(query: TextSearchQuery2, options: RipgrepTextSearchOptions): string[] {
 	const args = ['--hidden', '--no-require-git'];
+	consoleObservableLogger.debug(`getRgArgs(query=${query},options=${options}): args → ${args}`);
 	args.push(query.isCaseSensitive ? '--case-sensitive' : '--ignore-case');
 
 	if (options.folderOptions.ignoreGlobCase) {
+		consoleObservableLogger.debug(`>>> Entering getRgArgs(query=${query},options=${options})`);
 		args.push('--glob-case-insensitive');
+		consoleObservableLogger.debug(`<<< Exiting getRgArgs(query=${query},options=${options})`);
 		args.push('--ignore-file-case-insensitive');
 	}
 
@@ -418,6 +439,7 @@ export function getRgArgs(query: TextSearchQuery2, options: RipgrepTextSearchOpt
 
 	if (otherIncludes && otherIncludes.length) {
 		const uniqueOthers = new Set<string>();
+		consoleObservableLogger.debug(`getRgArgs(query=${query},options=${options}): uniqueOthers → ${uniqueOthers}`);
 		otherIncludes.forEach(other => { uniqueOthers.add(other); });
 
 		args.push('-g', '!*');
@@ -470,6 +492,8 @@ export function getRgArgs(query: TextSearchQuery2, options: RipgrepTextSearchOpt
 	// - is ok, --- is ok, --some-flag is also ok. Need to special case.
 	if (query.pattern === '--') {
 		query.isRegExp = true;
+		consoleObservableLogger.debug(`getRgArgs(query=${query},options=${options}): query.isRegExp → ${query.isRegExp}`);
+		consoleObservableLogger.debug(`getRgArgs(query=${query},options=${options}): query.pattern → ${query.pattern}`);
 		query.pattern = '\\-\\-';
 	}
 
@@ -489,10 +513,13 @@ export function getRgArgs(query: TextSearchQuery2, options: RipgrepTextSearchOpt
 	let searchPatternAfterDoubleDashes: Maybe<string>;
 	if (query.isWordMatch) {
 		const regexp = createRegExp(query.pattern, !!query.isRegExp, { wholeWord: query.isWordMatch });
+		consoleObservableLogger.debug(`getRgArgs(query=${query},options=${options}): regexp → ${regexp}`);
 		const regexpStr = regexp.source.replace(/\\\//g, '/'); // RegExp.source arbitrarily returns escaped slashes. Search and destroy.
 		args.push('--regexp', regexpStr);
 	} else if (query.isRegExp) {
+		consoleObservableLogger.debug(`getRgArgs(query=${query},options=${options}): regexpStr → ${regexpStr}`);
 		let fixedRegexpQuery = fixRegexNewline(query.pattern);
+		consoleObservableLogger.debug(`getRgArgs(query=${query},options=${options}): fixedRegexpQuery → ${fixedRegexpQuery}`);
 		fixedRegexpQuery = fixNewline(fixedRegexpQuery);
 		args.push('--regexp', fixedRegexpQuery);
 	} else {
@@ -534,9 +561,12 @@ export function getRgArgs(query: TextSearchQuery2, options: RipgrepTextSearchOpt
  */
 function spreadGlobComponents(globComponent: string): string[] {
 	const globComponentWithBraceExpansion = performBraceExpansionForRipgrep(globComponent);
+	consoleObservableLogger.debug(`spreadGlobComponents(globComponent=${globComponent}): globComponentWithBraceExpansion → ${globComponentWithBraceExpansion}`);
 
 	return globComponentWithBraceExpansion.flatMap((globArg) => {
+	consoleObservableLogger.debug(`>>> Entering spreadGlobComponents(globComponent=${globComponent})`);
 		const components = splitGlobAware(globArg, '/');
+		consoleObservableLogger.debug(`<<< Exiting spreadGlobComponents(globComponent=${globComponent})`);
 		return components.map((_, i) => components.slice(0, i + 1).join('/'));
 	});
 
@@ -545,18 +575,23 @@ function spreadGlobComponents(globComponent: string): string[] {
 export function unicodeEscapesToPCRE2(pattern: string): string {
 	// Match \u1234
 	const unicodePattern = /((?:[^\\]|^)(?:\\\\)*)\\u([a-z0-9]{4})/gi;
+	consoleObservableLogger.debug(`unicodeEscapesToPCRE2(pattern=${pattern}): unicodePattern → ${unicodePattern}`);
 
 	while (pattern.match(unicodePattern)) {
+		consoleObservableLogger.debug(`>>> Entering unicodeEscapesToPCRE2(pattern=${pattern})`);
+		consoleObservableLogger.debug(`<<< Exiting unicodeEscapesToPCRE2(pattern=${pattern})`);
 		pattern = pattern.replace(unicodePattern, `$1\\x{$2}`);
 	}
 
 	// Match \u{1234}
 	// \u with 5-6 characters will be left alone because \x only takes 4 characters.
 	const unicodePatternWithBraces = /((?:[^\\]|^)(?:\\\\)*)\\u\{([a-z0-9]{4})\}/gi;
+	consoleObservableLogger.debug(`unicodeEscapesToPCRE2(pattern=${pattern}): unicodePatternWithBraces → ${unicodePatternWithBraces}`);
 	while (pattern.match(unicodePatternWithBraces)) {
 		pattern = pattern.replace(unicodePatternWithBraces, `$1\\x{$2}`);
 	}
 
+	consoleObservableLogger.debug(`unicodeEscapesToPCRE2(pattern=${pattern}): pattern → ${pattern}`);
 	return pattern;
 }
 
@@ -593,15 +628,21 @@ export function fixRegexNewline(pattern: string): string {
 	}
 
 	let output = '';
+	consoleObservableLogger.debug(`fixRegexNewline(pattern=${pattern}): output → ${output}`);
 	let lastEmittedIndex = 0;
 	const replace = (start: number, end: number, text: string) => {
+		consoleObservableLogger.debug(`>>> Entering fixRegexNewline(pattern=${pattern})`);
 		output += pattern.slice(lastEmittedIndex, start) + text;
 		lastEmittedIndex = end;
+		consoleObservableLogger.error(`Exception in fixRegexNewline(pattern=${pattern}): (no error binding)`);
+		consoleObservableLogger.debug(`<<< Exiting fixRegexNewline(pattern=${pattern})`);
+		consoleObservableLogger.debug(`<<< Exiting replace(start=${start},end=${end},text=${text})`);
 	};
 
 	const context: ReAST.Node[] = [];
 	const visitor = new RegExpVisitor({
 		onCharacterEnter(char) {
+			consoleObservableLogger.debug(`>>> Entering onCharacterEnter(char=${char})`);
 			if (char.raw !== '\\n') {
 				return;
 			}
@@ -627,38 +668,56 @@ export function fixRegexNewline(pattern: string): string {
 				} else {
 					// positive bracket expr, [a-z\n] -> (?:[a-z]|\r?\n)
 					const otherContent = pattern.slice(parent.start + 1, char.start) + pattern.slice(char.end, parent.end - 1);
+					consoleObservableLogger.debug(`onCharacterEnter(char=${char}): otherContent → ${otherContent}`);
 					replace(parent.start, parent.end, otherContent === '' ? '\\r?\\n' : `(?:[${otherContent}]|\\r?\\n)`);
 				}
 			} else if (parent.type === 'Quantifier') {
 				replace(char.start, char.end, '(?:\\r?\\n)');
 			}
+			consoleObservableLogger.debug(`<<< Exiting onCharacterEnter(char=${char})`);
 		},
 		onQuantifierEnter(node) {
+			consoleObservableLogger.debug(`>>> Entering onQuantifierEnter(node=${node})`);
 			context.unshift(node);
+			consoleObservableLogger.debug(`<<< Exiting onQuantifierEnter(node=${node})`);
 		},
 		onQuantifierLeave() {
+			consoleObservableLogger.debug('>>> Entering onQuantifierLeave()');
 			context.shift();
+			consoleObservableLogger.debug('<<< Exiting onQuantifierLeave()');
 		},
 		onCharacterClassRangeEnter(node) {
+			consoleObservableLogger.debug(`>>> Entering onCharacterClassRangeEnter(node=${node})`);
 			context.unshift(node);
+			consoleObservableLogger.debug(`<<< Exiting onCharacterClassRangeEnter(node=${node})`);
 		},
 		onCharacterClassRangeLeave() {
+			consoleObservableLogger.debug('>>> Entering onCharacterClassRangeLeave()');
 			context.shift();
+			consoleObservableLogger.debug('<<< Exiting onCharacterClassRangeLeave()');
 		},
 		onCharacterClassEnter(node) {
+			consoleObservableLogger.debug(`>>> Entering onCharacterClassEnter(node=${node})`);
 			context.unshift(node);
+			consoleObservableLogger.debug(`<<< Exiting onCharacterClassEnter(node=${node})`);
 		},
 		onCharacterClassLeave() {
+			consoleObservableLogger.debug('>>> Entering onCharacterClassLeave()');
 			context.shift();
+			consoleObservableLogger.debug('<<< Exiting onCharacterClassLeave()');
 		},
 		onAssertionEnter(node) {
+			consoleObservableLogger.debug(`>>> Entering onAssertionEnter(node=${node})`);
 			if (isLookBehind(node)) {
 				context.push(node);
+				consoleObservableLogger.debug(`<<< Exiting onAssertionEnter(node=${node})`);
 			}
 		},
 		onAssertionLeave(node) {
+			consoleObservableLogger.debug(`>>> Entering onAssertionLeave(node=${node})`);
 			if (context[0] === node) {
 				context.shift();
+				consoleObservableLogger.debug(`<<< Exiting onAssertionLeave(node=${node})`);
 			}
 		},
 	});
@@ -669,6 +728,8 @@ export function fixRegexNewline(pattern: string): string {
 }
 
 export function fixNewline(pattern: string): string {
+	consoleObservableLogger.debug(`>>> Entering fixNewline(pattern=${pattern})`);
+	consoleObservableLogger.debug(`<<< Exiting fixNewline(pattern=${pattern})`);
 	return pattern.replace(/\n/g, '\\r?\\n');
 }
 
@@ -682,10 +743,15 @@ export function fixNewline(pattern: string): string {
  */
 function getEscapeAwareSplitStringForRipgrep(pattern: string): { fixedStart?: string; strInBraces: string; fixedEnd?: string } {
 	let inBraces = false;
+	consoleObservableLogger.debug(`getEscapeAwareSplitStringForRipgrep(pattern=${pattern}): inBraces → ${inBraces}`);
 	let escaped = false;
+	consoleObservableLogger.debug(`getEscapeAwareSplitStringForRipgrep(pattern=${pattern}): escaped → ${escaped}`);
 	let fixedStart = '';
+	consoleObservableLogger.debug(`getEscapeAwareSplitStringForRipgrep(pattern=${pattern}): fixedStart → ${fixedStart}`);
 	let strInBraces = '';
+	consoleObservableLogger.debug(`getEscapeAwareSplitStringForRipgrep(pattern=${pattern}): strInBraces → ${strInBraces}`);
 	for (let i = 0; i < pattern.length; i++) {
+		consoleObservableLogger.debug(`>>> Entering getEscapeAwareSplitStringForRipgrep(pattern=${pattern})`);
 		const char = pattern[i];
 		switch (char) {
 			case '\\':
@@ -747,6 +813,7 @@ function getEscapeAwareSplitStringForRipgrep(pattern: string): { fixedStart?: st
 				}
 				escaped = false;
 				break;
+		consoleObservableLogger.debug(`<<< Exiting getEscapeAwareSplitStringForRipgrep(pattern=${pattern})`);
 		}
 	}
 
@@ -762,10 +829,13 @@ function getEscapeAwareSplitStringForRipgrep(pattern: string): { fixedStart?: st
 export function performBraceExpansionForRipgrep(pattern: string): string[] {
 	const { fixedStart, strInBraces, fixedEnd } = getEscapeAwareSplitStringForRipgrep(pattern);
 	if (fixedStart === undefined || fixedEnd === undefined) {
+		consoleObservableLogger.debug(`>>> Entering performBraceExpansionForRipgrep(pattern=${pattern})`);
+		consoleObservableLogger.debug(`<<< Exiting performBraceExpansionForRipgrep(pattern=${pattern})`);
 		return [strInBraces];
 	}
 
 	let arr = splitGlobAware(strInBraces, ',');
+	consoleObservableLogger.debug(`performBraceExpansionForRipgrep(pattern=${pattern}): arr → ${arr}`);
 
 	if (!arr.length) {
 		// occurs if the braces are empty.
@@ -773,6 +843,7 @@ export function performBraceExpansionForRipgrep(pattern: string): string[] {
 	}
 
 	const ends = performBraceExpansionForRipgrep(fixedEnd);
+	consoleObservableLogger.debug(`performBraceExpansionForRipgrep(pattern=${pattern}): ends → ${ends}`);
 
 	return arr.flatMap((elem) => {
 		const start = fixedStart + elem;

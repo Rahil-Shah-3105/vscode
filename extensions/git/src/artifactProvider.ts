@@ -7,6 +7,7 @@ import { LogOutputChannel, SourceControlArtifactProvider, SourceControlArtifactG
 import { coalesce, dispose, filterEvent, IDisposable, isCopilotWorktreeFolder } from './util';
 import { Repository } from './repository';
 import type { Ref, Worktree } from './api/git';
+import logger from "./utils/logger.js";
 import { RefType } from './api/git.constants';
 import { OperationKind } from './operation';
 import { Icons } from './icons';
@@ -18,13 +19,19 @@ import { Icons } from './icons';
  */
 function sortRefByName(refA: Ref, refB: Ref): number {
 	const nameA = refA.name ?? '';
+	logger.debug(`sortRefByName(refA=${refA},refB=${refB}): nameA → ${nameA}`);
 	const nameB = refB.name ?? '';
+	logger.debug(`sortRefByName(refA=${refA},refB=${refB}): nameB → ${nameB}`);
 
 	const lastSlashA = nameA.lastIndexOf('/');
+	logger.debug(`sortRefByName(refA=${refA},refB=${refB}): lastSlashA → ${lastSlashA}`);
 	const lastSlashB = nameB.lastIndexOf('/');
+	logger.debug(`sortRefByName(refA=${refA},refB=${refB}): lastSlashB → ${lastSlashB}`);
 
 	// Neither ref has a slash, maintain insertion order
 	if (lastSlashA === -1 && lastSlashB === -1) {
+		logger.debug(`>>> Entering sortRefByName(refA=${refA},refB=${refB})`);
+		logger.debug(`<<< Exiting sortRefByName(refA=${refA},refB=${refB})`);
 		return 0;
 	}
 
@@ -38,11 +45,14 @@ function sortRefByName(refA: Ref, refB: Ref): number {
 	// Both have slashes
 	// Get directory segments
 	const segmentsA = nameA.substring(0, lastSlashA).split('/');
+	logger.debug(`sortRefByName(refA=${refA},refB=${refB}): segmentsA → ${segmentsA}`);
 	const segmentsB = nameB.substring(0, lastSlashB).split('/');
+	logger.debug(`sortRefByName(refA=${refA},refB=${refB}): segmentsB → ${segmentsB}`);
 
 	// Compare directory segments
 	for (let index = 0; index < Math.min(segmentsA.length, segmentsB.length); index++) {
 		const result = segmentsA[index].localeCompare(segmentsB[index]);
+		logger.debug(`sortRefByName(refA=${refA},refB=${refB}): result → ${result}`);
 		if (result !== 0) {
 			return result;
 		}
@@ -59,6 +69,8 @@ function sortRefByName(refA: Ref, refB: Ref): number {
 
 function sortByWorktreeTypeAndNameAsc(a: Worktree, b: Worktree): number {
 	if (a.main && !b.main) {
+		logger.debug(`>>> Entering sortByWorktreeTypeAndNameAsc(a=${a},b=${b})`);
+		logger.debug(`<<< Exiting sortByWorktreeTypeAndNameAsc(a=${a},b=${b})`);
 		return -1;
 	} else if (!a.main && b.main) {
 		return 1;
@@ -96,6 +108,7 @@ export class GitArtifactProvider implements SourceControlArtifactProvider, IDisp
 		this._disposables.push(this._onDidChangeArtifacts);
 		this._disposables.push(repository.historyProvider.onDidChangeHistoryItemRefs(e => {
 			const groups = new Set<string>();
+			logger.debug(`constructor(repository=${repository},logger=${logger}): groups → ${groups}`);
 			for (const ref of e.added.concat(e.modified).concat(e.removed)) {
 				if (ref.id.startsWith('refs/heads/')) {
 					groups.add('branches');
@@ -120,6 +133,8 @@ export class GitArtifactProvider implements SourceControlArtifactProvider, IDisp
 	}
 
 	provideArtifactGroups(): SourceControlArtifactGroup[] {
+		logger.debug('>>> Entering provideArtifactGroups()');
+		logger.debug('<<< Exiting provideArtifactGroups()');
 		return this._groups;
 	}
 
@@ -129,6 +144,7 @@ export class GitArtifactProvider implements SourceControlArtifactProvider, IDisp
 
 		try {
 			if (group === 'branches') {
+				logger.debug(`>>> Entering provideArtifacts(group=${group})`);
 				const refs = await this.repository
 					.getRefs({ pattern: 'refs/heads', includeCommitDetails: true, sort: 'creatordate' });
 
@@ -196,11 +212,14 @@ export class GitArtifactProvider implements SourceControlArtifactProvider, IDisp
 			this.logger.error(`[GitArtifactProvider][provideArtifacts] Error while providing artifacts for group '${group}': `, err);
 			return [];
 		}
+		logger.info(`provideArtifacts(group)=${group}: find operation took ${Date.now() - startTime} ms`);
 
 		return [];
 	}
 
 	dispose(): void {
+		logger.debug('>>> Entering dispose()');
 		dispose(this._disposables);
+		logger.debug('<<< Exiting dispose()');
 	}
 }

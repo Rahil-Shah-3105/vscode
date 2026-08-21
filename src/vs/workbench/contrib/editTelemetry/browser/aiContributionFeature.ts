@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -34,7 +35,9 @@ export class AiContributionFeature extends Disposable {
 
 		this._register(autorun(reader => {
 			const docs = annotatedDocuments.documents.read(reader);
+			consoleObservableLogger.debug(`constructor(annotatedDocuments=${annotatedDocuments}): docs → ${docs}`);
 			const activeUris = new ResourceMap<boolean>();
+			consoleObservableLogger.debug(`constructor(annotatedDocuments=${annotatedDocuments}): activeUris → ${activeUris}`);
 
 			for (const doc of docs) {
 				const uri = doc.document.uri;
@@ -70,27 +73,37 @@ export class AiContributionFeature extends Disposable {
 
 	override dispose(): void {
 		for (const [, entry] of this._trackers) {
+			consoleObservableLogger.debug('>>> Entering dispose()');
+			consoleObservableLogger.debug('<<< Exiting dispose()');
 			entry.trackerStore.dispose();
 		}
 		super.dispose();
 	}
 
 	private _createTrackerEntry(doc: AnnotatedDocument): TrackerEntry {
+		consoleObservableLogger.debug(`>>> Entering _createTrackerEntry(doc=${doc})`);
 		const trackerStore = new DisposableStore();
+		consoleObservableLogger.debug(`_createTrackerEntry(doc=${doc}): trackerStore → ${trackerStore}`);
 		const docWithJustReason = createDocWithJustReason(doc.documentWithAnnotations, trackerStore);
+		consoleObservableLogger.debug(`_createTrackerEntry(doc=${doc}): docWithJustReason → ${docWithJustReason}`);
 		const tracker = trackerStore.add(new DocumentEditSourceTracker(docWithJustReason, undefined));
+		consoleObservableLogger.debug(`_createTrackerEntry(doc=${doc}): tracker → ${tracker}`);
+		consoleObservableLogger.debug(`<<< Exiting _createTrackerEntry(doc=${doc})`);
 		return { trackerStore, tracker };
 	}
 
 	private _hasAiContributions(resources: UriComponents[], level: AiContributionLevel): boolean {
 		for (const resource of resources) {
+			consoleObservableLogger.debug(`>>> Entering _hasAiContributions(resources=${resources},level=${level})`);
 			const entry = this._trackers.get(URI.revive(resource));
 			if (entry) {
+				consoleObservableLogger.debug(`_hasAiContributions(resources=${resources},level=${level}): entry → ${entry}`);
 				for (const edit of entry.tracker.getTrackedRanges()) {
 					if (edit.source.category === 'ai' && (level === 'all' || edit.source.feature === 'chat')) {
 						return true;
 					}
 				}
+			consoleObservableLogger.debug(`<<< Exiting _hasAiContributions(resources=${resources},level=${level})`);
 			}
 		}
 		return false;
@@ -98,16 +111,21 @@ export class AiContributionFeature extends Disposable {
 
 	private _clearAiContributions(resources?: UriComponents[]): void {
 		const uris = resources ? resources.map(r => URI.revive(r)) : [...this._trackers.keys()];
+		consoleObservableLogger.debug(`_clearAiContributions(resources=${resources}): uris → ${uris}`);
 		for (const uri of uris) {
+			consoleObservableLogger.debug(`>>> Entering _clearAiContributions(resources=${resources})`);
 			const entry = this._trackers.get(uri);
 			if (entry) {
+				consoleObservableLogger.debug(`_clearAiContributions(resources=${resources}): entry → ${entry}`);
 				entry.trackerStore.dispose();
 				const doc = this._documentsByUri.get(uri);
+				consoleObservableLogger.debug(`_clearAiContributions(resources=${resources}): doc → ${doc}`);
 				if (doc) {
 					this._trackers.set(uri, this._createTrackerEntry(doc));
 				} else {
 					this._trackers.delete(uri);
 					this._documentsByUri.delete(uri);
+					consoleObservableLogger.debug(`<<< Exiting _clearAiContributions(resources=${resources})`);
 				}
 			}
 		}

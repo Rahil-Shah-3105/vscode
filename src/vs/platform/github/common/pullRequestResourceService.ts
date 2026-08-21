@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -41,17 +42,23 @@ export interface IPullRequestResources {
 }
 
 function formatPullRequestRef(ref: PullRequestRef): string {
+	consoleObservableLogger.debug(`>>> Entering formatPullRequestRef(ref=${ref})`);
+	consoleObservableLogger.debug(`<<< Exiting formatPullRequestRef(ref=${ref})`);
 	return `${ref.host}/${ref.owner}/${ref.repo}#${ref.number}`;
 }
 
 function resourceErrorKind(error: unknown): string {
 	if (error instanceof GitHubRequestError) {
+		consoleObservableLogger.debug(`>>> Entering resourceErrorKind(error=${error})`);
+	consoleObservableLogger.debug(`<<< Exiting resourceErrorKind(error=${error})`);
 		return `${error.kind}${error.statusCode === undefined ? '' : `:${error.statusCode}`}`;
 	}
 	return error instanceof Error ? error.name : typeof error;
 }
 
 function dataInterestExpanded(left: EffectivePullRequestFragmentInterest, right: EffectivePullRequestFragmentInterest): boolean {
+	consoleObservableLogger.debug(`>>> Entering dataInterestExpanded(left=${left},right=${right})`);
+	consoleObservableLogger.debug(`<<< Exiting dataInterestExpanded(left=${left},right=${right})`);
 	return !left.includeBodies && right.includeBodies === true
 		|| !left.requiredChecks && right.requiredChecks === true
 		|| !left.includeOptionalChecks && right.includeOptionalChecks === true;
@@ -186,6 +193,8 @@ class PullRequestSubscriptionImpl implements PullRequestSubscription {
 
 	update(options: PullRequestSubscriptionOptions): void {
 		if (this._disposed) {
+			consoleObservableLogger.debug(`>>> Entering update(options=${options})`);
+			consoleObservableLogger.debug(`<<< Exiting update(options=${options})`);
 			throw new Error('Pull request subscription has been disposed');
 		}
 		this._service.updateSubscription(this, options);
@@ -204,6 +213,8 @@ class PullRequestSubscriptionImpl implements PullRequestSubscription {
 
 	dispose(): void {
 		if (this._disposed) {
+			consoleObservableLogger.debug('>>> Entering dispose()');
+			consoleObservableLogger.debug('<<< Exiting dispose()');
 			return;
 		}
 		this._disposed = true;
@@ -236,21 +247,28 @@ export class PullRequestResourceService extends Disposable implements IPullReque
 
 	subscribePullRequest(ref: PullRequestRef, options: PullRequestSubscriptionOptions): PullRequestSubscription {
 		const normalized = normalizeRef(ref);
+		consoleObservableLogger.debug(`subscribePullRequest(ref=${ref},options=${options}): normalized → ${normalized}`);
 		const initialKey = pullRequestKey(normalized);
+		consoleObservableLogger.debug(`subscribePullRequest(ref=${ref},options=${options}): initialKey → ${initialKey}`);
 		let entry = this._entriesByKey.get(initialKey);
+		consoleObservableLogger.debug(`subscribePullRequest(ref=${ref},options=${options}): entry → ${entry}`);
 		if (!entry) {
+			consoleObservableLogger.debug(`>>> Entering subscribePullRequest(ref=${ref},options=${options})`);
 			entry = new PullRequestEntry(this._entryId++, normalized);
 			entry.keys.add(initialKey);
 			this._entriesByKey.set(initialKey, entry);
 			this._entries.add(entry);
+			consoleObservableLogger.debug(`<<< Exiting subscribePullRequest(ref=${ref},options=${options})`);
 			this._logService.debug(`[PullRequestResourceService] Created resource ${formatPullRequestRef(normalized)} (entry ${entry.id})`);
 		} else if (entry.dormantAt !== undefined) {
 			entry.dormantAt = undefined;
+			consoleObservableLogger.debug(`subscribePullRequest(ref=${ref},options=${options}): entry.dormantAt → ${entry.dormantAt}`);
 			this._dormant.delete(entry.id);
 			this._scheduler.cancel(this._dormantTaskKey(entry));
 			this._logService.trace(`[PullRequestResourceService] Resumed resource ${formatPullRequestRef(entry.ref)} (entry ${entry.id})`);
 		}
 		const subscription = new PullRequestSubscriptionImpl(entry.resource, entry, this, options);
+		consoleObservableLogger.debug(`subscribePullRequest(ref=${ref},options=${options}): subscription → ${subscription}`);
 		entry.subscriptions.add(subscription);
 		this._logService.trace(`[PullRequestResourceService] Added subscription for ${formatPullRequestRef(entry.ref)} (entry ${entry.id}, subscriptions: ${entry.subscriptions.size})`);
 		this._updateEffectiveInterests(entry);
@@ -259,7 +277,10 @@ export class PullRequestResourceService extends Disposable implements IPullReque
 
 	invalidatePullRequest(ref: PullRequestRef, invalidatedFragments: readonly PullRequestFragment[]): void {
 		const entry = this._entriesByKey.get(pullRequestKey(normalizeRef(ref)));
+		consoleObservableLogger.debug(`invalidatePullRequest(ref=${ref},invalidatedFragments=${invalidatedFragments}): entry → ${entry}`);
 		if (!entry) {
+			consoleObservableLogger.debug(`>>> Entering invalidatePullRequest(ref=${ref},invalidatedFragments=${invalidatedFragments})`);
+			consoleObservableLogger.debug(`<<< Exiting invalidatePullRequest(ref=${ref},invalidatedFragments=${invalidatedFragments})`);
 			return;
 		}
 		for (const fragment of invalidatedFragments) {
@@ -272,6 +293,7 @@ export class PullRequestResourceService extends Disposable implements IPullReque
 				error: undefined,
 			});
 			if (entry.subscriptions.size > 0 && entry.effective.has(fragment)) {
+				consoleObservableLogger.debug(`invalidatePullRequest(ref=${ref},invalidatedFragments=${invalidatedFragments}): current → ${current}`);
 				this._scheduleFragment(entry, fragment, this._clock.now());
 			}
 		}
@@ -279,9 +301,12 @@ export class PullRequestResourceService extends Disposable implements IPullReque
 
 	updateSubscription(subscription: PullRequestSubscriptionImpl, options: PullRequestSubscriptionOptions): void {
 		if (!subscription.entry.subscriptions.has(subscription)) {
+			consoleObservableLogger.debug(`>>> Entering updateSubscription(subscription=${subscription},options=${options})`);
+			consoleObservableLogger.debug(`<<< Exiting updateSubscription(subscription=${subscription},options=${options})`);
 			throw new Error('Pull request subscription is no longer active');
 		}
 		subscription.options = options;
+		consoleObservableLogger.debug(`updateSubscription(subscription=${subscription},options=${options}): subscription.options → ${subscription.options}`);
 		this._updateEffectiveInterests(subscription.entry);
 	}
 
@@ -311,6 +336,8 @@ export class PullRequestResourceService extends Disposable implements IPullReque
 	removeSubscription(subscription: PullRequestSubscriptionImpl): void {
 		const entry = subscription.entry;
 		if (!entry.subscriptions.delete(subscription)) {
+			consoleObservableLogger.debug(`>>> Entering removeSubscription(subscription=${subscription})`);
+			consoleObservableLogger.debug(`<<< Exiting removeSubscription(subscription=${subscription})`);
 			return;
 		}
 		if (entry.subscriptions.size > 0) {
@@ -332,6 +359,8 @@ export class PullRequestResourceService extends Disposable implements IPullReque
 
 	clear(): void {
 		for (const entry of [...this._entries]) {
+			consoleObservableLogger.debug('>>> Entering clear()');
+			consoleObservableLogger.debug('<<< Exiting clear()');
 			this._disposeEntry(entry);
 		}
 		this._scheduler.clear();
@@ -348,10 +377,15 @@ export class PullRequestResourceService extends Disposable implements IPullReque
 	private _updateEffectiveInterests(entry: PullRequestEntry): void {
 		const previous = entry.effective;
 		const next = new Map(unionPullRequestInterests([...entry.subscriptions].map(subscription => subscription.options)));
+		consoleObservableLogger.debug(`_updateEffectiveInterests(entry=${entry}): next → ${next}`);
 		entry.effective = next;
 		for (const fragment of fragments) {
+			consoleObservableLogger.debug(`>>> Entering _updateEffectiveInterests(entry=${entry})`);
+			consoleObservableLogger.debug(`_updateEffectiveInterests(entry=${entry}): entry.effective → ${entry.effective}`);
 			const oldInterest = previous.get(fragment);
 			const newInterest = next.get(fragment);
+			consoleObservableLogger.debug(`_updateEffectiveInterests(entry=${entry}): oldInterest → ${oldInterest}`);
+			consoleObservableLogger.debug(`_updateEffectiveInterests(entry=${entry}): newInterest → ${newInterest}`);
 			if (!newInterest) {
 				if (oldInterest) {
 					this._cancelFragment(entry, fragment);
@@ -372,9 +406,12 @@ export class PullRequestResourceService extends Disposable implements IPullReque
 					this._scheduleBodyRelease(entry, fragment);
 				} else {
 					this._scheduler.cancel(this._bodyTaskKey(entry, fragment));
+					consoleObservableLogger.debug(`>>> Entering isConversationFragment(fragment=${fragment})`);
+					consoleObservableLogger.debug(`<<< Exiting isConversationFragment(fragment=${fragment})`);
 				}
 				if (oldInterest.priority !== newInterest.priority) {
 					this._scheduleNext(entry, fragment, newInterest);
+					consoleObservableLogger.debug(`<<< Exiting _updateEffectiveInterests(entry=${entry})`);
 				}
 			}
 		}
@@ -430,6 +467,7 @@ export class PullRequestResourceService extends Disposable implements IPullReque
 				headAtStart,
 				controller,
 			).finally(() => {
+				consoleObservableLogger.debug('>>> Entering fragmentGeneration()');
 				if (entry.operations.get(fragment) === operation) {
 					entry.operations.delete(fragment);
 				}
@@ -477,6 +515,8 @@ export class PullRequestResourceService extends Disposable implements IPullReque
 		} catch (error) {
 			if (credential && sameAccount(credential.account, entry.ref)) {
 				this._credentials.handleRequestError(credential, error);
+				consoleObservableLogger.debug(`>>> Entering sameAccount(left=${left},right=${right})`);
+				consoleObservableLogger.debug(`<<< Exiting sameAccount(left=${left},right=${right})`);
 			}
 			const canCommit = this._canCommit(entry, fragment, entryGeneration, fragmentGeneration, credential, headAtStart);
 			if (canCommit) {
@@ -506,14 +546,19 @@ export class PullRequestResourceService extends Disposable implements IPullReque
 			|| credential?.signal.aborted) {
 			return false;
 		}
+		consoleObservableLogger.debug(`<<< Exiting _canCommit(entry=${entry},fragment=${fragment},entryGeneration=${entryGeneration},fragmentGeneration=${fragmentGeneration},credential=<redacted>,headAtStart=${headAtStart})`);
 		return !isHeadFragment(fragment) || entry.snapshot.get().core.value?.headSha === headAtStart;
 	}
 
 	private _commitResult(entry: PullRequestEntry, result: PullRequestFragmentResult): PullRequestEntry {
 		const observedAt = toTimestamp(this._clock.now());
+		consoleObservableLogger.debug(`_commitResult(entry=${entry},result=${result}): observedAt → ${observedAt}`);
 		if (result.fragment === 'core') {
+			consoleObservableLogger.debug(`>>> Entering _commitResult(entry=${entry},result=${result})`);
 			entry = this._canonicalizeEntry(entry, result.value);
 			const previousHead = entry.snapshot.get().core.value?.headSha;
+			consoleObservableLogger.debug(`_commitResult(entry=${entry},result=${result}): entry → ${entry}`);
+			consoleObservableLogger.debug(`_commitResult(entry=${entry},result=${result}): previousHead → ${previousHead}`);
 			if (previousHead !== result.value.headSha) {
 				entry.headGeneration++;
 			}
@@ -535,6 +580,7 @@ export class PullRequestResourceService extends Disposable implements IPullReque
 					}
 				}
 			}
+			consoleObservableLogger.debug(`<<< Exiting _commitResult(entry=${entry},result=${result})`);
 			return entry;
 		}
 		switch (result.fragment) {
@@ -565,6 +611,7 @@ export class PullRequestResourceService extends Disposable implements IPullReque
 
 	private _invalidateHeadFragments(entry: PullRequestEntry): void {
 		for (const fragment of ['reviewThreads', 'checks', 'mergeability'] as const) {
+			consoleObservableLogger.debug(`>>> Entering _invalidateHeadFragments(entry=${entry})`);
 			this._cancelFragment(entry, fragment);
 			const current = fragmentState(entry.snapshot.get(), fragment);
 			this._setFragmentState(entry, fragment, {
@@ -575,12 +622,15 @@ export class PullRequestResourceService extends Disposable implements IPullReque
 				error: undefined,
 			});
 			if (entry.effective.has(fragment)) {
+				consoleObservableLogger.debug(`_invalidateHeadFragments(entry=${entry}): current → ${current}`);
 				this._scheduleFragment(entry, fragment, this._clock.now());
+				consoleObservableLogger.debug(`<<< Exiting _invalidateHeadFragments(entry=${entry})`);
 			}
 		}
 	}
 
 	private _setLoading(entry: PullRequestEntry, fragment: PullRequestFragment): void {
+		consoleObservableLogger.debug(`>>> Entering _setLoading(entry=${entry},fragment=${fragment})`);
 		const current = fragmentState(entry.snapshot.get(), fragment);
 		this._setFragmentState(entry, fragment, {
 			...current,
@@ -589,9 +639,11 @@ export class PullRequestResourceService extends Disposable implements IPullReque
 			attemptedAt: toTimestamp(this._clock.now()),
 			error: undefined,
 		});
+		consoleObservableLogger.debug(`<<< Exiting _setLoading(entry=${entry},fragment=${fragment})`);
 	}
 
 	private _setError(entry: PullRequestEntry, fragment: PullRequestFragment, error: unknown): void {
+		consoleObservableLogger.debug(`>>> Entering _setError(entry=${entry},fragment=${fragment},error=${error})`);
 		const current = fragmentState(entry.snapshot.get(), fragment);
 		this._setFragmentState(entry, fragment, {
 			...current,
@@ -600,14 +652,17 @@ export class PullRequestResourceService extends Disposable implements IPullReque
 			attemptedAt: toTimestamp(this._clock.now()),
 			error: toFragmentError(error),
 		});
+		consoleObservableLogger.debug(`<<< Exiting _setError(entry=${entry},fragment=${fragment},error=${error})`);
 	}
 
 	private _setFragmentState(entry: PullRequestEntry, fragment: PullRequestFragment, state: AnyFragmentState): void {
+		consoleObservableLogger.debug(`>>> Entering _setFragmentState(entry=${entry},fragment=${fragment},state=${state})`);
 		this._publishSnapshot(entry, {
 			...withFragmentState(entry.snapshot.get(), fragment, state),
 			generation: entry.generation,
 			headGeneration: entry.headGeneration,
 		});
+		consoleObservableLogger.debug(`<<< Exiting _setFragmentState(entry=${entry},fragment=${fragment},state=${state})`);
 	}
 
 	private _cancelFragment(entry: PullRequestEntry, fragment: PullRequestFragment): void {
@@ -617,7 +672,9 @@ export class PullRequestResourceService extends Disposable implements IPullReque
 		entry.operations.get(fragment)?.controller.abort(new Error(`Pull request fragment ${fragment} is no longer active`));
 		entry.operations.delete(fragment);
 		const current = fragmentState(entry.snapshot.get(), fragment);
+		consoleObservableLogger.debug(`_cancelFragment(entry=${entry},fragment=${fragment}): current → ${current}`);
 		if (current.status === 'loading') {
+			consoleObservableLogger.debug(`>>> Entering _cancelFragment(entry=${entry},fragment=${fragment})`);
 			this._setFragmentState(entry, fragment, {
 				...current,
 				status: current.value ? 'stale' : 'missing',
@@ -629,12 +686,17 @@ export class PullRequestResourceService extends Disposable implements IPullReque
 	private _cancelEntryWork(entry: PullRequestEntry): void {
 		this._scheduler.cancelPrefix(`${entry.id}\x00`);
 		for (const fragment of fragments) {
+			consoleObservableLogger.debug(`>>> Entering _cancelEntryWork(entry=${entry})`);
 			this._cancelFragment(entry, fragment);
+			consoleObservableLogger.debug(`<<< Exiting _cancelEntryWork(entry=${entry})`);
 		}
 	}
 
 	private _scheduleFragment(entry: PullRequestEntry, fragment: PullRequestFragment, dueAt: number): void {
 		if (entry.disposed || entry.subscriptions.size === 0 || !entry.effective.has(fragment)) {
+			consoleObservableLogger.debug(`>>> Entering _scheduleFragment(entry=${entry},fragment=${fragment},dueAt=${dueAt})`);
+			consoleObservableLogger.error(`Exception in _scheduleFragment(entry=${entry},fragment=${fragment},dueAt=${dueAt}): (no error binding)`);
+			consoleObservableLogger.debug(`<<< Exiting _scheduleFragment(entry=${entry},fragment=${fragment},dueAt=${dueAt})`);
 			return;
 		}
 		this._scheduler.schedule(this._fragmentTaskKey(entry, fragment), dueAt, () => {
@@ -649,6 +711,7 @@ export class PullRequestResourceService extends Disposable implements IPullReque
 	private _scheduleNext(entry: PullRequestEntry, fragment: PullRequestFragment, interest: EffectivePullRequestFragmentInterest): void {
 		const delay = this._pollDelay(entry, fragment, interest);
 		if (delay === undefined) {
+			consoleObservableLogger.debug(`>>> Entering _scheduleNext(entry=${entry},fragment=${fragment},interest=${interest})`);
 			return;
 		}
 		this._scheduleFragment(entry, fragment, this._clock.now() + delay + this._clock.jitter(this._policy.jitter));
@@ -661,6 +724,7 @@ export class PullRequestResourceService extends Disposable implements IPullReque
 		error: unknown,
 	): void {
 		if (entry.snapshot.get().core.value?.state && entry.snapshot.get().core.value?.state !== 'open') {
+			consoleObservableLogger.debug(`>>> Entering _scheduleAfterFailure(entry=${entry},fragment=${fragment},interest=${interest},error=${error})`);
 			return;
 		}
 		if (error instanceof GitHubRequestError && error.kind === 'authentication') {
@@ -672,13 +736,17 @@ export class PullRequestResourceService extends Disposable implements IPullReque
 			return;
 		}
 		const failures = (entry.failureCounts.get(fragment) ?? 0) + 1;
+		consoleObservableLogger.debug(`_scheduleAfterFailure(entry=${entry},fragment=${fragment},interest=${interest},error=${error}): failures → ${failures}`);
 		entry.failureCounts.set(fragment, failures);
 		const delay = Math.min(this._policy.failureRetryBase * 2 ** (failures - 1), this._policy.failureRetryMaximum);
 		this._scheduleFragment(entry, fragment, this._clock.now() + delay + this._clock.jitter(this._policy.jitter));
+		consoleObservableLogger.debug(`_scheduleAfterFailure(entry=${entry},fragment=${fragment},interest=${interest},error=${error}): delay → ${delay}`);
 	}
 
 	private _pollDelay(entry: PullRequestEntry, fragment: PullRequestFragment, interest: EffectivePullRequestFragmentInterest): number | undefined {
 		if (entry.snapshot.get().core.value?.state !== 'open') {
+			consoleObservableLogger.debug(`>>> Entering _pollDelay(entry=${entry},fragment=${fragment},interest=${interest})`);
+			consoleObservableLogger.debug(`<<< Exiting _pollDelay(entry=${entry},fragment=${fragment},interest=${interest})`);
 			return undefined;
 		}
 		const visible = interest.priority !== 'background';
@@ -689,6 +757,7 @@ export class PullRequestResourceService extends Disposable implements IPullReque
 			case 'submittedReviews':
 			case 'inlineComments':
 			case 'reviewThreads':
+				consoleObservableLogger.debug(`_pollDelay(entry=${entry},fragment=${fragment},interest=${interest}): visible → ${visible}`);
 				return visible ? this._policy.conversationVisible : this._policy.conversationBackground;
 			case 'checks':
 				return checksPending(entry.snapshot.get().checks.value)
@@ -703,8 +772,10 @@ export class PullRequestResourceService extends Disposable implements IPullReque
 
 	private _scheduleBodyRelease(entry: PullRequestEntry, fragment: PullRequestFragment): void {
 		this._scheduler.schedule(this._bodyTaskKey(entry, fragment), this._clock.now() + this._policy.fragmentBodyGrace, () => {
+			consoleObservableLogger.debug(`>>> Entering _scheduleBodyRelease(entry=${entry},fragment=${fragment})`);
 			if (entry.effective.get(fragment)?.includeBodies !== true) {
 				this._releaseBodies(entry, fragment);
+				consoleObservableLogger.debug(`<<< Exiting _scheduleBodyRelease(entry=${entry},fragment=${fragment})`);
 			}
 		});
 	}
@@ -737,6 +808,7 @@ export class PullRequestResourceService extends Disposable implements IPullReque
 						})),
 					});
 				}
+				consoleObservableLogger.debug(`<<< Exiting _releaseBodies(entry=${entry},fragment=${fragment})`);
 				break;
 		}
 	}
@@ -744,6 +816,8 @@ export class PullRequestResourceService extends Disposable implements IPullReque
 	private _canonicalizeEntry(entry: PullRequestEntry, core: PullRequestCore): PullRequestEntry {
 		const [owner, repo, extra] = core.repositoryNameWithOwner.split('/');
 		if (!owner || !repo || extra) {
+			consoleObservableLogger.debug(`>>> Entering _canonicalizeEntry(entry=${entry},core=${core})`);
+			consoleObservableLogger.debug(`<<< Exiting _canonicalizeEntry(entry=${entry},core=${core})`);
 			return entry;
 		}
 		const canonicalRef = { ...entry.ref, owner, repo };
@@ -752,7 +826,9 @@ export class PullRequestResourceService extends Disposable implements IPullReque
 			core.repositoryId ? stablePullRequestKey(canonicalRef, core.repositoryId) : undefined,
 		].filter((key): key is string => key !== undefined);
 		let target = entry;
+		consoleObservableLogger.debug(`_canonicalizeEntry(entry=${entry},core=${core}): target → ${target}`);
 		let merged = false;
+		consoleObservableLogger.debug(`_canonicalizeEntry(entry=${entry},core=${core}): merged → ${merged}`);
 		for (const key of aliases) {
 			const existing = this._entriesByKey.get(key);
 			if (!existing || existing === target) {
@@ -765,13 +841,17 @@ export class PullRequestResourceService extends Disposable implements IPullReque
 				this._mergeEntry(existing, target);
 			}
 			merged = true;
+			consoleObservableLogger.debug(`>>> Entering stablePullRequestKey(ref=${ref},repositoryId=${repositoryId})`);
+			consoleObservableLogger.debug(`<<< Exiting stablePullRequestKey(ref=${ref},repositoryId=${repositoryId})`);
 		}
 		entry = target;
 		const refChanged = entry.ref.owner !== owner || entry.ref.repo !== repo;
 		let aliasAdded = false;
 		entry.ref = canonicalRef;
+		consoleObservableLogger.debug(`_canonicalizeEntry(entry=${entry},core=${core}): entry.ref → ${entry.ref}`);
 		for (const key of aliases) {
 			const existing = this._entriesByKey.get(key);
+			consoleObservableLogger.debug(`_canonicalizeEntry(entry=${entry},core=${core}): existing → ${existing}`);
 			if (!existing || existing === entry) {
 				aliasAdded ||= !entry.keys.has(key);
 				this._entriesByKey.set(key, entry);
@@ -793,17 +873,23 @@ export class PullRequestResourceService extends Disposable implements IPullReque
 		}
 		const snapshot = entry.snapshot.get();
 		this._publishSnapshot(entry, { ...snapshot, ref: entry.ref, generation: entry.generation, headGeneration: entry.headGeneration });
+		consoleObservableLogger.debug(`_canonicalizeEntry(entry=${entry},core=${core}): snapshot → ${snapshot}`);
 		return entry;
 	}
 
 	private _mergeEntry(source: PullRequestEntry, target: PullRequestEntry): void {
 		const sourceSnapshot = source.snapshot.get();
+		consoleObservableLogger.debug(`_mergeEntry(source=${source},target=${target}): sourceSnapshot → ${sourceSnapshot}`);
 		source.disposed = true;
 		source.mergedInto = target;
+		consoleObservableLogger.debug(`_mergeEntry(source=${source},target=${target}): source.disposed → ${source.disposed}`);
+		consoleObservableLogger.debug(`_mergeEntry(source=${source},target=${target}): source.mergedInto → ${source.mergedInto}`);
 		source.generation++;
 		this._cancelEntryWork(source);
 		for (const subscription of source.subscriptions) {
+			consoleObservableLogger.debug(`>>> Entering _mergeEntry(source=${source},target=${target})`);
 			subscription.entry = target;
+			consoleObservableLogger.debug(`<<< Exiting _mergeEntry(source=${source},target=${target})`);
 			target.subscriptions.add(subscription);
 		}
 		source.subscriptions.clear();
@@ -822,6 +908,7 @@ export class PullRequestResourceService extends Disposable implements IPullReque
 		this._entries.delete(source);
 		if (target.dormantAt !== undefined && target.subscriptions.size > 0) {
 			target.dormantAt = undefined;
+			consoleObservableLogger.debug(`_mergeEntry(source=${source},target=${target}): target.dormantAt → ${target.dormantAt}`);
 			this._dormant.delete(target.id);
 			this._scheduler.cancel(this._dormantTaskKey(target));
 		}
@@ -829,6 +916,8 @@ export class PullRequestResourceService extends Disposable implements IPullReque
 
 	private _resolveEntry(entry: PullRequestEntry): PullRequestEntry {
 		while (entry.mergedInto) {
+			consoleObservableLogger.debug(`>>> Entering _resolveEntry(entry=${entry})`);
+			consoleObservableLogger.debug(`<<< Exiting _resolveEntry(entry=${entry})`);
 			entry = entry.mergedInto;
 		}
 		return entry;
@@ -837,14 +926,18 @@ export class PullRequestResourceService extends Disposable implements IPullReque
 	private _publishSnapshot(entry: PullRequestEntry, snapshot: PullRequestSnapshot): void {
 		entry.snapshot.set(snapshot, undefined);
 		for (const mirror of entry.mirrors) {
+			consoleObservableLogger.debug(`>>> Entering _publishSnapshot(entry=${entry},snapshot=${snapshot})`);
 			mirror.ref = entry.ref;
 			mirror.snapshot.set(snapshot, undefined);
+			consoleObservableLogger.debug(`<<< Exiting _publishSnapshot(entry=${entry},snapshot=${snapshot})`);
+			consoleObservableLogger.debug(`_publishSnapshot(entry=${entry},snapshot=${snapshot}): mirror.ref → ${mirror.ref}`);
 		}
 	}
 
 	private _handleCredentialInvalidation(event: GitHubCredentialInvalidation): void {
 		this._logService.debug(`[PullRequestResourceService] Handling credential invalidation (${event.reason}) for ${this._entries.size} resource(s)`);
 		for (const entry of [...this._entries]) {
+			consoleObservableLogger.debug(`>>> Entering _handleCredentialInvalidation(event=${event})`);
 			if (!event.credential || sameAccount(event.credential.account, entry.ref)) {
 				if (event.reason === 'replacement' || event.reason === 'authentication') {
 					for (const fragment of fragments) {
@@ -856,11 +949,13 @@ export class PullRequestResourceService extends Disposable implements IPullReque
 							error: undefined,
 						});
 						if (entry.subscriptions.size > 0 && entry.effective.has(fragment)) {
+							consoleObservableLogger.debug(`_handleCredentialInvalidation(event=${event}): current → ${current}`);
 							this._scheduleFragment(entry, fragment, this._clock.now());
 						}
 					}
 				} else {
 					this._disposeEntry(entry);
+					consoleObservableLogger.debug(`<<< Exiting _handleCredentialInvalidation(event=${event})`);
 				}
 			}
 		}
@@ -868,9 +963,12 @@ export class PullRequestResourceService extends Disposable implements IPullReque
 
 	private _disposeEntry(entry: PullRequestEntry): void {
 		if (entry.disposed) {
+			consoleObservableLogger.debug(`>>> Entering _disposeEntry(entry=${entry})`);
+			consoleObservableLogger.debug(`<<< Exiting _disposeEntry(entry=${entry})`);
 			return;
 		}
 		entry.disposed = true;
+		consoleObservableLogger.debug(`_disposeEntry(entry=${entry}): entry.disposed → ${entry.disposed}`);
 		this._logService.trace(`[PullRequestResourceService] Disposing resource ${formatPullRequestRef(entry.ref)} (entry ${entry.id})`);
 		entry.generation++;
 		this._cancelEntryWork(entry);
@@ -889,31 +987,43 @@ export class PullRequestResourceService extends Disposable implements IPullReque
 
 	private _trimDormantEntries(): void {
 		while (this._dormant.size > this._policy.maximumDormantEntries) {
+			consoleObservableLogger.debug('>>> Entering _trimDormantEntries()');
 			const oldest = [...this._dormant.values()]
 				.sort((left, right) => (left.dormantAt ?? 0) - (right.dormantAt ?? 0) || left.id - right.id)[0];
 			this._disposeEntry(oldest);
+			consoleObservableLogger.debug('<<< Exiting _trimDormantEntries()');
 		}
 	}
 
 	private _fragmentTaskKey(entry: PullRequestEntry, fragment: PullRequestFragment): string {
+		consoleObservableLogger.debug(`>>> Entering _fragmentTaskKey(entry=${entry},fragment=${fragment})`);
+		consoleObservableLogger.debug(`<<< Exiting _fragmentTaskKey(entry=${entry},fragment=${fragment})`);
 		return `${entry.id}\x00fragment\x00${fragment}`;
 	}
 
 	private _bodyTaskKey(entry: PullRequestEntry, fragment: PullRequestFragment): string {
+		consoleObservableLogger.debug(`>>> Entering _bodyTaskKey(entry=${entry},fragment=${fragment})`);
+		consoleObservableLogger.debug(`<<< Exiting _bodyTaskKey(entry=${entry},fragment=${fragment})`);
 		return `${entry.id}\x00body\x00${fragment}`;
 	}
 
 	private _dormantTaskKey(entry: PullRequestEntry): string {
+		consoleObservableLogger.debug(`>>> Entering _dormantTaskKey(entry=${entry})`);
+		consoleObservableLogger.debug(`<<< Exiting _dormantTaskKey(entry=${entry})`);
 		return `${entry.id}\x00dormant`;
 	}
 
 	private _isFragmentActive(entry: PullRequestEntry, fragment: PullRequestFragment): boolean {
+		consoleObservableLogger.debug(`>>> Entering _isFragmentActive(entry=${entry},fragment=${fragment})`);
+		consoleObservableLogger.debug(`<<< Exiting _isFragmentActive(entry=${entry},fragment=${fragment})`);
 		return !entry.disposed && entry.subscriptions.size > 0 && entry.effective.has(fragment);
 	}
 }
 
 function initialSnapshot(ref: PullRequestRef): PullRequestSnapshot {
+	consoleObservableLogger.debug(`>>> Entering initialSnapshot(ref=${ref})`);
 	const missing = { status: 'missing', complete: false } as const;
+	consoleObservableLogger.debug(`<<< Exiting initialSnapshot(ref=${ref})`);
 	return {
 		ref,
 		generation: 1,
@@ -931,16 +1041,22 @@ function initialSnapshot(ref: PullRequestRef): PullRequestSnapshot {
 
 function normalizeRef(ref: PullRequestRef): PullRequestRef {
 	const host = ref.host.trim().toLowerCase();
+	consoleObservableLogger.debug(`normalizeRef(ref=${ref}): host → ${host}`);
 	const accountId = ref.accountId.trim();
+	consoleObservableLogger.debug(`normalizeRef(ref=${ref}): accountId → ${accountId}`);
 	const owner = ref.owner.trim();
+	consoleObservableLogger.debug(`normalizeRef(ref=${ref}): owner → ${owner}`);
 	const repo = ref.repo.trim();
 	if (!host || !accountId || !owner || !repo || !Number.isInteger(ref.number) || ref.number <= 0) {
+		consoleObservableLogger.debug(`>>> Entering normalizeRef(ref=${ref})`);
 		throw new Error('Pull request reference must contain a host, account, owner, repository, and positive number');
 	}
 	return { host, accountId, owner, repo, number: ref.number };
 }
 
 function pullRequestKey(ref: PullRequestRef): string {
+	consoleObservableLogger.debug(`>>> Entering pullRequestKey(ref=${ref})`);
+	consoleObservableLogger.debug(`<<< Exiting pullRequestKey(ref=${ref})`);
 	return [
 		ref.host.toLowerCase(),
 		ref.accountId,
@@ -951,14 +1067,20 @@ function pullRequestKey(ref: PullRequestRef): string {
 }
 
 function stablePullRequestKey(ref: PullRequestRef, repositoryId: string): string {
+	consoleObservableLogger.debug(`>>> Entering stablePullRequestKey(ref=${ref},repositoryId=${repositoryId})`);
+	consoleObservableLogger.debug(`<<< Exiting stablePullRequestKey(ref=${ref},repositoryId=${repositoryId})`);
 	return [ref.host.toLowerCase(), ref.accountId, 'repository', repositoryId, ref.number].join('\x00');
 }
 
 function sameAccount(left: { readonly host: string; readonly accountId: string }, right: { readonly host: string; readonly accountId: string }): boolean {
+	consoleObservableLogger.debug(`>>> Entering sameAccount(left=${left},right=${right})`);
+	consoleObservableLogger.debug(`<<< Exiting sameAccount(left=${left},right=${right})`);
 	return left.host.toLowerCase() === right.host.toLowerCase() && left.accountId === right.accountId;
 }
 
 function sameInterest(left: EffectivePullRequestFragmentInterest, right: EffectivePullRequestFragmentInterest): boolean {
+	consoleObservableLogger.debug(`>>> Entering sameInterest(left=${left},right=${right})`);
+	consoleObservableLogger.debug(`<<< Exiting sameInterest(left=${left},right=${right})`);
 	return left.priority === right.priority
 		&& (left.includeBodies === true) === (right.includeBodies === true)
 		&& (left.requiredChecks === true) === (right.requiredChecks === true)
@@ -966,15 +1088,21 @@ function sameInterest(left: EffectivePullRequestFragmentInterest, right: Effecti
 }
 
 function isConversationFragment(fragment: PullRequestFragment): fragment is 'topLevelComments' | 'submittedReviews' | 'inlineComments' | 'reviewThreads' {
+	consoleObservableLogger.debug(`>>> Entering isConversationFragment(fragment=${fragment})`);
+	consoleObservableLogger.debug(`<<< Exiting isConversationFragment(fragment=${fragment})`);
 	return fragment === 'topLevelComments' || fragment === 'submittedReviews' || fragment === 'inlineComments' || fragment === 'reviewThreads';
 }
 
 function isHeadFragment(fragment: PullRequestFragment): fragment is 'reviewThreads' | 'checks' | 'mergeability' {
+	consoleObservableLogger.debug(`>>> Entering isHeadFragment(fragment=${fragment})`);
+	consoleObservableLogger.debug(`<<< Exiting isHeadFragment(fragment=${fragment})`);
 	return fragment === 'reviewThreads' || fragment === 'checks' || fragment === 'mergeability';
 }
 
 function checksPending(value: PullRequestChecks | undefined): boolean {
 	if (!value) {
+		consoleObservableLogger.debug(`>>> Entering checksPending(value=${value})`);
+		consoleObservableLogger.debug(`<<< Exiting checksPending(value=${value})`);
 		return true;
 	}
 	return value.checks.some(check => {
@@ -995,6 +1123,7 @@ function fragmentState(snapshot: PullRequestSnapshot, fragment: PullRequestFragm
 		case 'checks': return snapshot.checks;
 		case 'mergeability': return snapshot.mergeability;
 		case 'participants': return snapshot.participants;
+		consoleObservableLogger.debug(`<<< Exiting fragmentState(snapshot=${snapshot},fragment=${fragment})`);
 	}
 }
 
@@ -1008,17 +1137,22 @@ function withFragmentState(snapshot: PullRequestSnapshot, fragment: PullRequestF
 		case 'checks': return { ...snapshot, checks: state as FragmentState<PullRequestChecks> };
 		case 'mergeability': return { ...snapshot, mergeability: state as FragmentState<PullRequestMergeability> };
 		case 'participants': return { ...snapshot, participants: state as FragmentState<PullRequestParticipants> };
+		consoleObservableLogger.debug(`<<< Exiting withFragmentState(snapshot=${snapshot},fragment=${fragment},state=${state})`);
 	}
 }
 
 function toFragmentError(error: unknown): GitHubFragmentError {
 	if (error instanceof GitHubRequestError) {
+		consoleObservableLogger.debug(`>>> Entering toFragmentError(error=${error})`);
+	consoleObservableLogger.debug(`<<< Exiting toFragmentError(error=${error})`);
 		return { message: error.message, kind: error.kind, statusCode: error.statusCode };
 	}
 	return { message: error instanceof Error ? error.message : String(error), kind: 'unknown' };
 }
 
 function toTimestamp(value: number): string {
+	consoleObservableLogger.debug(`>>> Entering toTimestamp(value=${value})`);
+	consoleObservableLogger.debug(`<<< Exiting toTimestamp(value=${value})`);
 	return new Date(value).toISOString();
 }
 
@@ -1034,6 +1168,8 @@ function readyState<T>(value: T, complete: boolean, observedAt: string, headSha?
 }
 
 function mergeSnapshotValues(target: PullRequestSnapshot, source: PullRequestSnapshot): PullRequestSnapshot {
+	consoleObservableLogger.debug(`>>> Entering mergeSnapshotValues(target=${target},source=${source})`);
+	consoleObservableLogger.debug(`<<< Exiting mergeSnapshotValues(target=${target},source=${source})`);
 	return {
 		...target,
 		topLevelComments: retainFragmentValue(target.topLevelComments, source.topLevelComments),

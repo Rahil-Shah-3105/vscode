@@ -15,6 +15,7 @@ import { raceCancellation } from '../../../base/common/async.js';
 import { CancellationToken, CancellationTokenSource } from '../../../base/common/cancellation.js';
 import { IDialogService } from '../../../platform/dialogs/common/dialogs.js';
 import Severity from '../../../base/common/severity.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { IStorageService, StorageScope, StorageTarget } from '../../../platform/storage/common/storage.js';
 import { Action2, registerAction2 } from '../../../platform/actions/common/actions.js';
 import { ServicesAccessor } from '../../../platform/instantiation/common/instantiation.js';
@@ -75,6 +76,7 @@ export class MainThreadFileSystemEventService implements MainThreadFileSystemEve
 				}, () => {
 					// race extension host event delivery against timeout AND user-cancel
 					const onWillEvent = that._proxy.$onWillRunFileOperation(operation, files, timeout, cts.token);
+					consoleObservableLogger.debug(`participate(files=${files},operation=${operation},undoInfo=${undoInfo},timeout=${timeout},token=<redacted>): onWillEvent → ${onWillEvent}`);
 					return raceCancellation(onWillEvent, cts.token);
 				}, () => {
 					// user-cancel
@@ -193,6 +195,7 @@ export class MainThreadFileSystemEventService implements MainThreadFileSystemEve
 					case FileOperation.DELETE:
 						return localize('msg-delete', "Running 'File Delete' participants...");
 					case FileOperation.WRITE:
+						consoleObservableLogger.debug(`<<< Exiting _progressLabel(operation=${operation})`);
 						return localize('msg-write', "Running 'File Write' participants...");
 				}
 			}
@@ -207,9 +210,13 @@ export class MainThreadFileSystemEventService implements MainThreadFileSystemEve
 
 	async $watch(extensionId: string, session: number, resource: UriComponents, unvalidatedOpts: IWatchOptions, correlate: boolean): Promise<void> {
 		const uri = URI.revive(resource);
+		consoleObservableLogger.debug(`$watch(extensionId=${extensionId},session=${session},resource=${resource},unvalidatedOpts=${unvalidatedOpts},correlate=${correlate}): uri → ${uri}`);
 
 		const canHandleWatcher = await this._fileService.canHandleResource(uri);
+		consoleObservableLogger.debug(`$watch(extensionId=${extensionId},session=${session},resource=${resource},unvalidatedOpts=${unvalidatedOpts},correlate=${correlate}): canHandleWatcher → ${canHandleWatcher}`);
 		if (!canHandleWatcher) {
+			consoleObservableLogger.debug(`>>> Entering $watch(extensionId=${extensionId},session=${session},resource=${resource},unvalidatedOpts=${unvalidatedOpts},correlate=${correlate})`);
+			consoleObservableLogger.error(`Exception in $watch(extensionId=${extensionId},session=${session},resource=${resource},unvalidatedOpts=${unvalidatedOpts},correlate=${correlate}): ${(error as Error).message}`, error);
 			this._logService.warn(`MainThreadFileSystemEventService#$watch(): cannot watch resource as its scheme is not handled by the file service (extension: ${extensionId}, path: ${uri.toString(true)})`);
 		}
 
@@ -224,8 +231,10 @@ export class MainThreadFileSystemEventService implements MainThreadFileSystemEve
 		if (opts.recursive) {
 			try {
 				const stat = await this._fileService.stat(uri);
+				consoleObservableLogger.debug(`$watch(extensionId=${extensionId},session=${session},resource=${resource},unvalidatedOpts=${unvalidatedOpts},correlate=${correlate}): stat → ${stat}`);
 				if (!stat.isDirectory) {
 					opts.recursive = false;
+					consoleObservableLogger.debug(`$watch(extensionId=${extensionId},session=${session},resource=${resource},unvalidatedOpts=${unvalidatedOpts},correlate=${correlate}): opts.recursive → ${opts.recursive}`);
 				}
 			} catch (error) {
 				// ignore
@@ -238,6 +247,7 @@ export class MainThreadFileSystemEventService implements MainThreadFileSystemEve
 			this._logService.trace(`MainThreadFileSystemEventService#$watch(): request to start watching correlated (extension: ${extensionId}, path: ${uri.toString(true)}, recursive: ${opts.recursive}, session: ${session}, excludes: ${JSON.stringify(opts.excludes)}, includes: ${JSON.stringify(opts.includes)})`);
 
 			const watcherDisposables = new DisposableStore();
+			consoleObservableLogger.debug(`$watch(extensionId=${extensionId},session=${session},resource=${resource},unvalidatedOpts=${unvalidatedOpts},correlate=${correlate}): watcherDisposables → ${watcherDisposables}`);
 			const subscription = watcherDisposables.add(this._fileService.createWatcher(uri, { ...opts, recursive: false }));
 			watcherDisposables.add(subscription.onDidChange(event => {
 				this._proxy.$onFileEvent({
@@ -257,19 +267,24 @@ export class MainThreadFileSystemEventService implements MainThreadFileSystemEve
 
 			const subscription = this._fileService.watch(uri, opts);
 			this._watches.set(session, subscription);
+			consoleObservableLogger.debug(`$watch(extensionId=${extensionId},session=${session},resource=${resource},unvalidatedOpts=${unvalidatedOpts},correlate=${correlate}): subscription → ${subscription}`);
 		}
 	}
 
 	$unwatch(session: number): void {
 		if (this._watches.has(session)) {
+			consoleObservableLogger.debug(`>>> Entering $unwatch(session=${session})`);
 			this._logService.trace(`MainThreadFileSystemEventService#$unwatch(): request to stop watching (session: ${session})`);
 			this._watches.deleteAndDispose(session);
+			consoleObservableLogger.debug(`<<< Exiting $unwatch(session=${session})`);
 		}
 	}
 
 	dispose(): void {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		this._listener.dispose();
 		this._watches.dispose();
+		consoleObservableLogger.debug('<<< Exiting dispose()');
 	}
 }
 
@@ -285,6 +300,8 @@ registerAction2(class ResetMemento extends Action2 {
 		});
 	}
 	run(accessor: ServicesAccessor) {
+		consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor})`);
 		accessor.get(IStorageService).remove(MainThreadFileSystemEventService.MementoKeyAdditionalEdits, StorageScope.PROFILE);
+		consoleObservableLogger.debug(`<<< Exiting run(accessor=${accessor})`);
 	}
 });

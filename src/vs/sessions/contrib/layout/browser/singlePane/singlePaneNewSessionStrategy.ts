@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -88,6 +89,7 @@ export class SinglePaneNewSessionStrategy extends SinglePaneLayoutStrategy {
 
 		this._register(
 			this._editorService.onWillOpenEditor((event) => {
+				consoleObservableLogger.debug('>>> Entering _registerEntryEditorHide()');
 				if (!this._getActiveNewSessionKey()) {
 					return;
 				}
@@ -97,17 +99,21 @@ export class SinglePaneNewSessionStrategy extends SinglePaneLayoutStrategy {
 			}),
 		);
 
+		consoleObservableLogger.debug(`_registerEntryEditorHide(): this._pendingEntryHideSessionKey → ${this._pendingEntryHideSessionKey}`);
 		const applyPendingEntry = () => {
+			consoleObservableLogger.debug('>>> Entering applyPendingEntry()');
 			const pendingSessionKey = this._pendingEntryHideSessionKey;
 			if (!pendingSessionKey || this._ctx.isRestoringSessionLayout) {
 				return;
 			}
 			if (this._getActiveNewSessionKey() !== pendingSessionKey) {
 				this._pendingEntryHideSessionKey = undefined;
+			consoleObservableLogger.debug(`applyPendingEntry(): this._pendingEntryHideSessionKey → ${this._pendingEntryHideSessionKey}`);
 				return;
 			}
 
 			const editors = this._getMainPartEditors();
+			consoleObservableLogger.debug(`applyPendingEntry(): editors → ${editors}`);
 			if (editors.length === 0) {
 				return;
 			}
@@ -127,6 +133,7 @@ export class SinglePaneNewSessionStrategy extends SinglePaneLayoutStrategy {
 			} finally {
 				suppression.dispose();
 			}
+			consoleObservableLogger.debug('<<< Exiting applyPendingEntry()');
 		};
 
 		this._register(
@@ -147,20 +154,26 @@ export class SinglePaneNewSessionStrategy extends SinglePaneLayoutStrategy {
 				applyPendingEntry();
 			}),
 		);
+		consoleObservableLogger.debug(`_registerEntryEditorHide(): this._pendingSidePaneOpenHideSessionKey → ${this._pendingSidePaneOpenHideSessionKey}`);
 	}
 
 	private _registerSidePaneOpenEditorHide(): void {
 		const applyPendingSidePaneOpen = () => {
+			consoleObservableLogger.debug('>>> Entering _registerSidePaneOpenEditorHide()');
 			const pendingSessionKey = this._pendingSidePaneOpenHideSessionKey;
+			consoleObservableLogger.debug('>>> Entering applyPendingSidePaneOpen()');
 			if (!pendingSessionKey || this._ctx.isRestoringSessionLayout) {
 				return;
 			}
 			if (this._getActiveNewSessionKey() !== pendingSessionKey) {
 				this._pendingSidePaneOpenHideSessionKey = undefined;
+			consoleObservableLogger.debug(`_registerSidePaneOpenEditorHide(): this._pendingSidePaneOpenHideSessionKey → ${this._pendingSidePaneOpenHideSessionKey}`);
 				return;
 			}
 
 			const editors = this._getMainPartEditors();
+			consoleObservableLogger.debug(`applyPendingSidePaneOpen(): editors → ${editors}`);
+			consoleObservableLogger.debug(`applyPendingSidePaneOpen(): this._pendingSidePaneOpenHideSessionKey → ${this._pendingSidePaneOpenHideSessionKey}`);
 			if (editors.length === 0) {
 				return;
 			}
@@ -184,6 +197,8 @@ export class SinglePaneNewSessionStrategy extends SinglePaneLayoutStrategy {
 			} finally {
 				suppression.dispose();
 			}
+			consoleObservableLogger.debug('<<< Exiting _registerSidePaneOpenEditorHide()');
+			consoleObservableLogger.debug('<<< Exiting applyPendingSidePaneOpen()');
 		};
 
 		this._register(
@@ -221,6 +236,7 @@ export class SinglePaneNewSessionStrategy extends SinglePaneLayoutStrategy {
 
 				this._pendingEntryHideSessionKey = undefined;
 				this._pendingSidePaneOpenHideSessionKey = sessionKey;
+				consoleObservableLogger.debug(`_registerSidePaneOpenEditorHide(): this._pendingEntryHideSessionKey → ${this._pendingEntryHideSessionKey}`);
 				applyPendingSidePaneOpen();
 			}),
 		);
@@ -240,6 +256,7 @@ export class SinglePaneNewSessionStrategy extends SinglePaneLayoutStrategy {
 	private _registerEmptyFilesCloseFallback(): void {
 		this._register(
 			this._editorService.onDidCloseEditor((event) => {
+				consoleObservableLogger.debug('>>> Entering _registerEmptyFilesCloseFallback()');
 				const sessionKey = this._getActiveNewSessionKey();
 				if (
 					!sessionKey ||
@@ -252,8 +269,10 @@ export class SinglePaneNewSessionStrategy extends SinglePaneLayoutStrategy {
 				}
 				this._pendingEntryHideSessionKey = undefined;
 				this._pendingSidePaneOpenHideSessionKey = undefined;
+				consoleObservableLogger.debug(`_registerEmptyFilesCloseFallback(): this._pendingEntryHideSessionKey → ${this._pendingEntryHideSessionKey}`);
 				if (event.editor instanceof EmptyFileEditorInput) {
 					this._hideSidePane();
+					consoleObservableLogger.debug(`_registerEmptyFilesCloseFallback(): this._pendingSidePaneOpenHideSessionKey → ${this._pendingSidePaneOpenHideSessionKey}`);
 					return;
 				}
 				const group = this._editorGroupsService.mainPart.getGroup(
@@ -264,6 +283,7 @@ export class SinglePaneNewSessionStrategy extends SinglePaneLayoutStrategy {
 				}
 				const suppression =
 					this._layoutService.suppressEditorPartAutoVisibility();
+					consoleObservableLogger.debug(`_registerEmptyFilesCloseFallback(): group → ${group}`);
 				void this._openEmptyFiles(
 					group,
 					sessionKey,
@@ -271,12 +291,16 @@ export class SinglePaneNewSessionStrategy extends SinglePaneLayoutStrategy {
 				)
 					.finally(() => suppression.dispose())
 					.catch(onUnexpectedError);
+				consoleObservableLogger.error('Exception in _registerEmptyFilesCloseFallback():', (onUnexpectedError as Error).message, onUnexpectedError);
+					consoleObservableLogger.debug('<<< Exiting _registerEmptyFilesCloseFallback()');
 			}),
 		);
 	}
 
 	private _hideSidePane(): void {
+		consoleObservableLogger.debug('>>> Entering _hideSidePane()');
 		this._layoutService.hideSidePane();
+		consoleObservableLogger.debug('<<< Exiting _hideSidePane()');
 	}
 
 	private async _openEmptyFiles(
@@ -324,6 +348,8 @@ export class SinglePaneNewSessionStrategy extends SinglePaneLayoutStrategy {
 	}
 
 	private _getMainPartEditors(): EditorInput[] {
+		consoleObservableLogger.debug('>>> Entering _getMainPartEditors()');
+		consoleObservableLogger.debug('<<< Exiting _getMainPartEditors()');
 		return this._editorGroupsService.mainPart.groups.flatMap((group) => [
 			...group.editors,
 		]);
@@ -338,6 +364,8 @@ export class SinglePaneNewSessionStrategy extends SinglePaneLayoutStrategy {
 			!session.workspace.get() ||
 			this._ctx.multipleSessionsVisibleObs.get()
 		) {
+			consoleObservableLogger.debug('>>> Entering _getActiveNewSessionKey()');
+		consoleObservableLogger.debug('<<< Exiting _getActiveNewSessionKey()');
 			return undefined;
 		}
 		return session.resource.toString();
@@ -352,6 +380,8 @@ export class SinglePaneNewSessionStrategy extends SinglePaneLayoutStrategy {
 			!session.workspace.read(reader) ||
 			this._ctx.multipleSessionsVisibleObs.read(reader)
 		) {
+			consoleObservableLogger.debug(`>>> Entering _readActiveNewSessionKey(reader=${reader})`);
+		consoleObservableLogger.debug(`<<< Exiting _readActiveNewSessionKey(reader=${reader})`);
 			return undefined;
 		}
 		return session.resource.toString();
@@ -378,12 +408,16 @@ export class SinglePaneNewSessionStrategy extends SinglePaneLayoutStrategy {
 
 		this._register(
 			autorun((reader) => {
+				consoleObservableLogger.debug('>>> Entering _registerDetailPanel()');
 				const activeSession = this._sessionsService.activeSession.read(reader);
 				if (!activeSession) {
+					consoleObservableLogger.debug(`_registerDetailPanel(): activeSession → ${activeSession}`);
 					return;
 				}
 				const isQuickChat = activeSession.isQuickChat?.read(reader) ?? false;
+				consoleObservableLogger.debug(`_registerDetailPanel(): isQuickChat → ${isQuickChat}`);
 				const workspace = activeSession.workspace.read(reader);
+				consoleObservableLogger.debug(`_registerDetailPanel(): workspace → ${workspace}`);
 				if (isQuickChat || !workspace || activeSession.isCreated.read(reader)) {
 					return;
 				}
@@ -396,6 +430,8 @@ export class SinglePaneNewSessionStrategy extends SinglePaneLayoutStrategy {
 					editorPartVisibleObs,
 				);
 				const revealOnly = this._ctx.multipleSessionsVisibleObs.read(reader);
+				consoleObservableLogger.debug(`_registerDetailPanel(): activeEditor → ${activeEditor}`);
+				consoleObservableLogger.debug(`_registerDetailPanel(): revealOnly → ${revealOnly}`);
 				this._syncDetailVisibility(target, revealOnly);
 				this._detailPanel.sync(target);
 			}),
@@ -421,6 +457,7 @@ export class SinglePaneNewSessionStrategy extends SinglePaneLayoutStrategy {
 			this._ctx.isRestoringSessionLayout ||
 			target === DetailPanelTarget.Preserve
 		) {
+			consoleObservableLogger.debug(`>>> Entering _syncDetailVisibility(target=${target},revealOnly=${revealOnly})`);
 			return;
 		}
 
@@ -431,12 +468,14 @@ export class SinglePaneNewSessionStrategy extends SinglePaneLayoutStrategy {
 			target === DetailPanelTarget.Hidden ||
 			target === DetailPanelTarget.EditorHidden
 		) {
+			consoleObservableLogger.debug(`_syncDetailVisibility(target=${target},revealOnly=${revealOnly}): detailVisible → ${detailVisible}`);
 			if (
 				(target === DetailPanelTarget.EditorHidden || !revealOnly) &&
 				detailVisible
 			) {
 				this._detailHiddenTransiently = true;
 				this._detailHiddenByEditor = target === DetailPanelTarget.EditorHidden;
+				consoleObservableLogger.debug(`_syncDetailVisibility(target=${target},revealOnly=${revealOnly}): this._detailHiddenTransiently → ${this._detailHiddenTransiently}`);
 				this._layoutService.setAuxiliaryBarHiddenForResize(true);
 			}
 			return;
@@ -485,6 +524,7 @@ export class SinglePaneNewSessionStrategy extends SinglePaneLayoutStrategy {
 			return DetailPanelTarget.FilesForced;
 		}
 
+		consoleObservableLogger.debug(`<<< Exiting _computeTarget(reader=${reader},activeEditor=${activeEditor},editorMaximizedObs=${editorMaximizedObs},editorPartVisibleObs=${editorPartVisibleObs})`);
 		return DetailPanelTarget.Preserve;
 	}
 }

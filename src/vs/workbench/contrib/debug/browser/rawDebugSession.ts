@@ -8,6 +8,7 @@ import { Event, Emitter } from '../../../../base/common/event.js';
 import * as objects from '../../../../base/common/objects.js';
 import { toAction } from '../../../../base/common/actions.js';
 import * as errors from '../../../../base/common/errors.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { createErrorWithActions } from '../../../../base/common/errorMessage.js';
 import { formatPII, isUriString } from '../common/debugUtils.js';
 import { IDebugAdapter, IConfig, AdapterEndEvent, IDebugger } from '../common/debug.js';
@@ -175,6 +176,8 @@ export class RawDebugSession implements IDisposable {
 	}
 
 	get isInShutdown() {
+		consoleObservableLogger.debug('>>> Entering isInShutdown()');
+		consoleObservableLogger.debug('<<< Exiting isInShutdown()');
 		return this.inShutdown;
 	}
 

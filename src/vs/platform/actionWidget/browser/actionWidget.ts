@@ -10,6 +10,7 @@ import { disposableTimeout } from '../../../base/common/async.js';
 import { KeyCode, KeyMod } from '../../../base/common/keyCodes.js';
 import { Disposable, DisposableStore, IDisposable, MutableDisposable } from '../../../base/common/lifecycle.js';
 import './actionWidget.css';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { localize, localize2 } from '../../../nls.js';
 import { acceptSelectedActionCommand, ActionList, IActionListDelegate, IActionListItem, IActionListOptions, previewSelectedActionCommand } from './actionList.js';
 import { Action2, registerAction2 } from '../../actions/common/actions.js';
@@ -65,6 +66,8 @@ class ActionWidgetService extends Disposable implements IActionWidgetService {
 	declare readonly _serviceBrand: undefined;
 
 	get isVisible() {
+		consoleObservableLogger.debug('>>> Entering isVisible()');
+		consoleObservableLogger.debug('<<< Exiting isVisible()');
 		return ActionWidgetContextKeys.Visible.getValue(this._contextKeyService) || false;
 	}
 
@@ -79,6 +82,7 @@ class ActionWidgetService extends Disposable implements IActionWidgetService {
 		@IInstantiationService private readonly _instantiationService: IInstantiationService
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(_contextViewService=${_contextViewService},_contextKeyService=${_contextKeyService},_instantiationService=${_instantiationService})`);
 	}
 
 	show<T>(user: string, supportsPreview: boolean, items: readonly IActionListItem<T>[], delegate: IActionListDelegate<T>, anchor: HTMLElement | StandardMouseEvent | IAnchor, container: HTMLElement | undefined, actionBarActions?: readonly IAction[], accessibilityProvider?: Partial<IListAccessibilityProvider<IActionListItem<T>>>, listOptions?: IActionListOptions): void {
@@ -100,42 +104,61 @@ class ActionWidgetService extends Disposable implements IActionWidgetService {
 	}
 
 	acceptSelected(preview?: boolean) {
+		consoleObservableLogger.debug(`>>> Entering acceptSelected(preview=${preview})`);
 		this._list.value?.acceptSelected(preview);
+		consoleObservableLogger.debug(`<<< Exiting acceptSelected(preview=${preview})`);
 	}
 
 	updateItems<T>(items: readonly IActionListItem<T>[], focusItemId?: string): void {
+		consoleObservableLogger.debug(`>>> Entering updateItems(items=${items},focusItemId=${focusItemId})`);
 		(this._list.value as ActionList<T> | undefined)?.updateItems(items, focusItemId);
+		consoleObservableLogger.debug(`<<< Exiting updateItems(items=${items},focusItemId=${focusItemId})`);
 	}
 
 	focusItemById(itemId: string): void {
+		consoleObservableLogger.debug(`>>> Entering focusItemById(itemId=${itemId})`);
 		this._list.value?.focusItemById(itemId);
+		consoleObservableLogger.debug(`<<< Exiting focusItemById(itemId=${itemId})`);
 	}
 
 	focusPrevious() {
+		consoleObservableLogger.debug('>>> Entering focusPrevious()');
 		this._list?.value?.focusPrevious();
+		consoleObservableLogger.debug('<<< Exiting focusPrevious()');
 	}
 
 	focusNext() {
+		consoleObservableLogger.debug('>>> Entering focusNext()');
 		this._list?.value?.focusNext();
+		consoleObservableLogger.debug('<<< Exiting focusNext()');
 	}
 
 	collapseSection() {
+		consoleObservableLogger.debug('>>> Entering collapseSection()');
 		this._list?.value?.collapseFocusedSection();
+		consoleObservableLogger.debug('<<< Exiting collapseSection()');
 	}
 
 	expandSection() {
+		consoleObservableLogger.debug('>>> Entering expandSection()');
 		this._list?.value?.expandFocusedSection();
+		consoleObservableLogger.debug('<<< Exiting expandSection()');
 	}
 
 	toggleSection(): boolean {
+		consoleObservableLogger.debug('>>> Entering toggleSection()');
+		consoleObservableLogger.debug('<<< Exiting toggleSection()');
 		return this._list?.value?.toggleFocusedSection() ?? false;
 	}
 
 	clearFilter(): boolean {
+		consoleObservableLogger.debug('>>> Entering clearFilter()');
+		consoleObservableLogger.debug('<<< Exiting clearFilter()');
 		return this._list?.value?.clearFilter() ?? false;
 	}
 
 	hide(didCancel?: boolean) {
+		consoleObservableLogger.debug(`>>> Entering hide(didCancel=${didCancel})`);
 		const list = this._list.value;
 		const widget = this._widgetElement;
 		if (!list || this._closingList === list) {
@@ -146,12 +169,14 @@ class ActionWidgetService extends Disposable implements IActionWidgetService {
 		if (!widget || !closeAnimation || closeAnimation.duration <= 0 || !this._hasRequiredAncestorClasses(widget, closeAnimation.requiredAncestorClasses)) {
 			this._closingList = list;
 			list.hide(didCancel);
+			consoleObservableLogger.debug(`hide(didCancel=${didCancel}): this._closingList → ${this._closingList}`);
 			return;
 		}
 
 		this._closingList = list;
 		const computedStyle = dom.getWindow(widget).getComputedStyle(widget);
 		widget.style.setProperty(ACTION_WIDGET_CLOSE_START_OPACITY_VARIABLE, computedStyle.opacity);
+		consoleObservableLogger.debug(`hide(didCancel=${didCancel}): computedStyle → ${computedStyle}`);
 		widget.style.setProperty(ACTION_WIDGET_CLOSE_START_TRANSFORM_VARIABLE, computedStyle.transform);
 		widget.classList.add(closeAnimation.className);
 		list.hide(didCancel, false);
@@ -160,12 +185,15 @@ class ActionWidgetService extends Disposable implements IActionWidgetService {
 				this._contextViewService.hideContextView(didCancel);
 			}
 		}, closeAnimation.duration);
+		consoleObservableLogger.debug(`<<< Exiting hide(didCancel=${didCancel})`);
 	}
 
 	clear() {
+		consoleObservableLogger.debug('>>> Entering clear()');
 		this._closeAnimation.clear();
 		this._closingList = undefined;
 		this._widgetElement?.style.removeProperty(ACTION_WIDGET_CLOSE_START_OPACITY_VARIABLE);
+		consoleObservableLogger.debug(`clear(): this._closingList → ${this._closingList}`);
 		this._widgetElement?.style.removeProperty(ACTION_WIDGET_CLOSE_START_TRANSFORM_VARIABLE);
 		this._widgetElement = undefined;
 		this._list.clear();
@@ -173,14 +201,18 @@ class ActionWidgetService extends Disposable implements IActionWidgetService {
 
 	private _renderWidget(element: HTMLElement, list: ActionList<unknown>, actionBarActions: readonly IAction[]): IDisposable {
 		const widget = document.createElement('div');
+		consoleObservableLogger.debug(`_renderWidget(element=${element},list=${list},actionBarActions=${actionBarActions}): widget → ${widget}`);
 		widget.classList.add('action-widget');
 		const widgetClassNames = list.widgetClassName?.split(/\s+/).filter(Boolean);
 		if (widgetClassNames?.length) {
+			consoleObservableLogger.debug(`>>> Entering _renderWidget(element=${element},list=${list},actionBarActions=${actionBarActions})`);
+			consoleObservableLogger.debug(`<<< Exiting _renderWidget(element=${element},list=${list},actionBarActions=${actionBarActions})`);
 			widget.classList.add(...widgetClassNames);
 		}
 		element.appendChild(widget);
 		this._widgetElement = widget;
 
+		consoleObservableLogger.debug(`_renderWidget(element=${element},list=${list},actionBarActions=${actionBarActions}): this._widgetElement → ${this._widgetElement}`);
 		this._list.value = list;
 		if (this._list.value) {
 			if (this._list.value.headerContainer) {
@@ -197,6 +229,7 @@ class ActionWidgetService extends Disposable implements IActionWidgetService {
 			throw new Error('List has no value');
 		}
 		const renderDisposables = new DisposableStore();
+		consoleObservableLogger.debug(`_renderWidget(element=${element},list=${list},actionBarActions=${actionBarActions}): renderDisposables → ${renderDisposables}`);
 
 		// Clicking the header banner must not move focus out of the list, which
 		// would blur the widget and dismiss it.
@@ -207,13 +240,17 @@ class ActionWidgetService extends Disposable implements IActionWidgetService {
 
 		// Invisible div to block mouse interaction in the rest of the UI
 		const menuBlock = document.createElement('div');
+		consoleObservableLogger.debug(`_renderWidget(element=${element},list=${list},actionBarActions=${actionBarActions}): menuBlock → ${menuBlock}`);
 		const block = element.appendChild(menuBlock);
+		consoleObservableLogger.debug(`_renderWidget(element=${element},list=${list},actionBarActions=${actionBarActions}): block → ${block}`);
 		block.classList.add('context-view-block');
 		renderDisposables.add(dom.addDisposableGenericMouseDownListener(block, e => e.stopPropagation()));
 
 		// Invisible div to block mouse interaction with the menu
 		const pointerBlockDiv = document.createElement('div');
+		consoleObservableLogger.debug(`_renderWidget(element=${element},list=${list},actionBarActions=${actionBarActions}): pointerBlockDiv → ${pointerBlockDiv}`);
 		const pointerBlock = element.appendChild(pointerBlockDiv);
+		consoleObservableLogger.debug(`_renderWidget(element=${element},list=${list},actionBarActions=${actionBarActions}): pointerBlock → ${pointerBlock}`);
 		pointerBlock.classList.add('context-view-pointerBlock');
 
 		// Removes block on click INSIDE widget or ANY mouse movement
@@ -222,8 +259,10 @@ class ActionWidgetService extends Disposable implements IActionWidgetService {
 
 		// Action bar
 		let actionBarWidth = 0;
+		consoleObservableLogger.debug(`_renderWidget(element=${element},list=${list},actionBarActions=${actionBarActions}): actionBarWidth → ${actionBarWidth}`);
 		if (actionBarActions.length) {
 			const actionBar = this._createActionBar('.action-widget-action-bar', actionBarActions);
+			consoleObservableLogger.debug(`_renderWidget(element=${element},list=${list},actionBarActions=${actionBarActions}): actionBar → ${actionBar}`);
 			if (actionBar) {
 				widget.appendChild(actionBar.getContainer().parentElement!);
 				renderDisposables.add(actionBar);
@@ -232,12 +271,14 @@ class ActionWidgetService extends Disposable implements IActionWidgetService {
 		}
 
 		const width = this._list.value?.layout(actionBarWidth);
+		consoleObservableLogger.debug(`_renderWidget(element=${element},list=${list},actionBarActions=${actionBarActions}): width → ${width}`);
 		widget.style.width = `${width}px`;
 
 		this._list.value?.focus();
 
 		// Track filter input focus state
 		const filterFocusedContext = ActionWidgetContextKeys.FilterFocused.bindTo(this._contextKeyService);
+		consoleObservableLogger.debug(`_renderWidget(element=${element},list=${list},actionBarActions=${actionBarActions}): filterFocusedContext → ${filterFocusedContext}`);
 		renderDisposables.add({ dispose: () => filterFocusedContext.reset() });
 		if (this._list.value?.filterInput) {
 			const filterInput = this._list.value.filterInput;
@@ -249,12 +290,14 @@ class ActionWidgetService extends Disposable implements IActionWidgetService {
 		renderDisposables.add(focusTracker.onDidBlur(() => {
 			// Don't hide if focus moved to a hover or submenu that belongs to this action widget
 			const activeElement = dom.getActiveElement();
+			consoleObservableLogger.debug(`_renderWidget(element=${element},list=${list},actionBarActions=${actionBarActions}): activeElement → ${activeElement}`);
 			if (activeElement?.closest('.action-widget-hover') || activeElement?.closest('.action-list-submenu-panel')) {
 				return;
 			}
 			this.hide(true);
 		}));
 
+		consoleObservableLogger.debug(`_renderWidget(element=${element},list=${list},actionBarActions=${actionBarActions}): focusTracker → ${focusTracker}`);
 		return renderDisposables;
 	}
 
@@ -283,12 +326,14 @@ class ActionWidgetService extends Disposable implements IActionWidgetService {
 
 	private _onWidgetClosed(didCancel?: boolean): void {
 		if (this._closingList === this._list.value) {
+			consoleObservableLogger.debug(`>>> Entering _onWidgetClosed(didCancel=${didCancel})`);
 			this.clear();
 			return;
 		}
 		this._closeAnimation.clear();
 		this._closingList = undefined;
 		this._widgetElement = undefined;
+		consoleObservableLogger.debug(`_onWidgetClosed(didCancel=${didCancel}): this._closingList → ${this._closingList}`);
 		this._list.value?.hide(didCancel);
 	}
 }
@@ -309,10 +354,13 @@ registerAction2(class extends Action2 {
 				secondary: [KeyMod.Shift | KeyCode.Escape]
 			},
 		});
+		consoleObservableLogger.debug('<<< Exiting constructor()');
 	}
 
 	run(accessor: ServicesAccessor): void {
+		consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor})`);
 		accessor.get(IActionWidgetService).hide(true);
+		consoleObservableLogger.debug(`<<< Exiting run(accessor=${accessor})`);
 	}
 });
 
@@ -469,6 +517,7 @@ registerAction2(class extends Action2 {
 		if (widgetService instanceof ActionWidgetService) {
 			widgetService.acceptSelected();
 		}
+		consoleObservableLogger.debug(`run(accessor=${accessor}): widgetService → ${widgetService}`);
 	}
 });
 

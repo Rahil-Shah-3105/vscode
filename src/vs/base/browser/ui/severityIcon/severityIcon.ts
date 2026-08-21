@@ -7,6 +7,7 @@ import './media/severityIcon.css';
 import { Codicon } from '../../../common/codicons.js';
 import { ThemeIcon } from '../../../common/themables.js';
 import Severity from '../../../common/severity.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 
 export namespace SeverityIcon {
 
@@ -21,6 +22,7 @@ export namespace SeverityIcon {
 			case Severity.Error:
 				return ThemeIcon.asClassName(Codicon.error);
 			default:
+				consoleObservableLogger.debug(`<<< Exiting className(severity=${severity})`);
 				return '';
 		}
 	}

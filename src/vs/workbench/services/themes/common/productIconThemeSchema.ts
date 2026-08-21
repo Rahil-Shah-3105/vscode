@@ -3,6 +3,7 @@
  *  Licensed under the MIT License. See License.txt in the project root for license information.
  *--------------------------------------------------------------------------------------------*/
 import * as nls from '../../../../nls.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 
 import { Registry } from '../../../../platform/registry/common/platform.js';
 import { Extensions as JSONExtensions, IJSONContributionRegistry } from '../../../../platform/jsonschemas/common/jsonContributionRegistry.js';
@@ -79,6 +80,8 @@ const schema: IJSONSchema = {
 };
 
 export function registerProductIconThemeSchemas() {
+	consoleObservableLogger.debug('>>> Entering registerProductIconThemeSchemas()');
 	const schemaRegistry = Registry.as<IJSONContributionRegistry>(JSONExtensions.JSONContribution);
 	schemaRegistry.registerSchema(schemaId, schema);
+	consoleObservableLogger.debug(`registerProductIconThemeSchemas(): schemaRegistry → ${schemaRegistry}`);
 }

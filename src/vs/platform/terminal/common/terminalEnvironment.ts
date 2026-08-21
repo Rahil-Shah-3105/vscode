@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -13,7 +14,10 @@ import { IShellLaunchConfig, TerminalShellType, PosixShellType, WindowsShellType
  */
 export function escapeNonWindowsPath(path: string, shellType?: TerminalShellType): string {
 	let newPath = path;
+	consoleObservableLogger.debug(`escapeNonWindowsPath(path=${path},shellType=${shellType}): newPath → ${newPath}`);
 	if (newPath.includes('\\')) {
+		consoleObservableLogger.debug(`>>> Entering escapeNonWindowsPath(path=${path},shellType=${shellType})`);
+		consoleObservableLogger.debug(`<<< Exiting escapeNonWindowsPath(path=${path},shellType=${shellType})`);
 		newPath = newPath.replace(/\\/g, '\\\\');
 	}
 
@@ -85,6 +89,8 @@ export function escapeNonWindowsPath(path: string, shellType?: TerminalShellType
  */
 export function collapseTildePath(path: string | undefined, userHome: string | undefined, separator: string): string {
 	if (!path) {
+		consoleObservableLogger.debug(`>>> Entering collapseTildePath(path=${path},userHome=${userHome},separator=${separator})`);
+		consoleObservableLogger.debug(`<<< Exiting collapseTildePath(path=${path},userHome=${userHome},separator=${separator})`);
 		return '';
 	}
 	if (!userHome) {
@@ -109,6 +115,7 @@ export function collapseTildePath(path: string | undefined, userHome: string | u
  */
 export function sanitizeCwd(cwd: string): string {
 	// Sanity check that the cwd is not wrapped in quotes (see #160109)
+	consoleObservableLogger.debug(`>>> Entering sanitizeCwd(cwd=${cwd})`);
 	if (cwd.match(/^['"].*['"]$/)) {
 		cwd = cwd.substring(1, cwd.length - 1);
 	}
@@ -124,5 +131,7 @@ export function sanitizeCwd(cwd: string): string {
  * @param slc The shell launch config to check.
  */
 export function shouldUseEnvironmentVariableCollection(slc: IShellLaunchConfig): boolean {
+	consoleObservableLogger.debug(`>>> Entering shouldUseEnvironmentVariableCollection(slc=${slc})`);
+	consoleObservableLogger.debug(`<<< Exiting shouldUseEnvironmentVariableCollection(slc=${slc})`);
 	return !slc.strictEnv;
 }

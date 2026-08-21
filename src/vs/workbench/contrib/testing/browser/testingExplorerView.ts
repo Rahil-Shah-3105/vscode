@@ -81,6 +81,7 @@ import { ISerializedTestTreeCollapseState } from './explorerProjections/testingV
 import { TreeProjection } from './explorerProjections/treeProjection.js';
 import * as icons from './icons.js';
 import './media/testing.css';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { DebugLastRun, ReRunLastRun } from './testExplorerActions.js';
 import { TestingExplorerFilter } from './testingExplorerFilter.js';
 
@@ -101,6 +102,8 @@ export class TestingExplorerView extends ViewPane {
 	private lastFocusState = LastFocusState.Input;
 
 	public get focusedTreeElements() {
+		consoleObservableLogger.debug('>>> Entering focusedTreeElements()');
+		consoleObservableLogger.debug('<<< Exiting focusedTreeElements()');
 		return this.viewModel.tree.getFocus().filter(isDefined);
 	}
 
@@ -122,8 +125,10 @@ export class TestingExplorerView extends ViewPane {
 		@ITestingContinuousRunService private readonly crService: ITestingContinuousRunService,
 	) {
 		super(options, keybindingService, contextMenuService, configurationService, contextKeyService, viewDescriptorService, instantiationService, openerService, themeService, hoverService);
+		consoleObservableLogger.debug(`>>> Entering constructor(options=${options},contextMenuService=${contextMenuService},keybindingService=${keybindingService},configurationService=${configurationService},instantiationService=${instantiationService},viewDescriptorService=${viewDescriptorService},contextKeyService=${contextKeyService},openerService=${openerService},themeService=${themeService},testService=${testService},hoverService=${hoverService},testProfileService=${testProfileService},commandService=${commandService},menuService=${menuService},crService=${crService})`);
 
 		const relayout = this._register(new RunOnceScheduler(() => this.layoutBody(), 1));
+		consoleObservableLogger.debug(`constructor(options=${options},contextMenuService=${contextMenuService},keybindingService=${keybindingService},configurationService=${configurationService},instantiationService=${instantiationService},viewDescriptorService=${viewDescriptorService},contextKeyService=${contextKeyService},openerService=${openerService},themeService=${themeService},testService=${testService},hoverService=${hoverService},testProfileService=${testProfileService},commandService=${commandService},menuService=${menuService},crService=${crService}): relayout → ${relayout}`);
 		this._register(this.onDidChangeViewWelcomeState(() => {
 			if (!this.shouldShowWelcome()) {
 				relayout.schedule();
@@ -142,15 +147,19 @@ export class TestingExplorerView extends ViewPane {
 	}
 
 	public override shouldShowWelcome() {
+		consoleObservableLogger.debug('>>> Entering shouldShowWelcome()');
+		consoleObservableLogger.debug('<<< Exiting shouldShowWelcome()');
 		return this.viewModel?.welcomeExperience === WelcomeExperience.ForWorkspace;
 	}
 
 	public override focus() {
+		consoleObservableLogger.debug('>>> Entering focus()');
 		super.focus();
 		if (this.lastFocusState === LastFocusState.Tree) {
 			this.viewModel.tree.domFocus();
 		} else {
 			this.filter.value?.focus();
+			consoleObservableLogger.debug('<<< Exiting focus()');
 		}
 	}
 
@@ -161,6 +170,7 @@ export class TestingExplorerView extends ViewPane {
 	 * bitset is collected.
 	 */
 	public getTreeIncludeExclude(profileOrBitset: ITestRunProfile | TestRunProfileBitset, withinItems?: InternalTestItem[], filterToType: 'visible' | 'selected' = 'visible') {
+		consoleObservableLogger.debug(`>>> Entering getTreeIncludeExclude(profileOrBitset=${profileOrBitset},withinItems=${withinItems},filterToType=${filterToType})`);
 		const projection = this.viewModel.projection.value;
 		if (!projection) {
 			return { include: [], exclude: [] };
@@ -169,10 +179,13 @@ export class TestingExplorerView extends ViewPane {
 		// To calculate includes and excludes, we include the first children that
 		// have a majority of their items included too, and then apply exclusions.
 		const include = new Set<InternalTestItem>();
+		consoleObservableLogger.debug(`getTreeIncludeExclude(profileOrBitset=${profileOrBitset},withinItems=${withinItems},filterToType=${filterToType}): include → ${include}`);
 		const exclude: InternalTestItem[] = [];
 
 		const runnableWithProfileOrBitset = new Map<InternalTestItem, boolean>();
+		consoleObservableLogger.debug(`getTreeIncludeExclude(profileOrBitset=${profileOrBitset},withinItems=${withinItems},filterToType=${filterToType}): runnableWithProfileOrBitset → ${runnableWithProfileOrBitset}`);
 		const isRunnableWithProfileOrBitset = (item: InternalTestItem) => {
+			consoleObservableLogger.debug(`>>> Entering isRunnableWithProfileOrBitset(item=${item})`);
 			let value = runnableWithProfileOrBitset.get(item);
 			if (value === undefined) {
 				value = typeof profileOrBitset === 'number'
@@ -180,6 +193,7 @@ export class TestingExplorerView extends ViewPane {
 					: canUseProfileWithTest(profileOrBitset, item);
 				runnableWithProfileOrBitset.set(item, value);
 			}
+			consoleObservableLogger.debug(`isRunnableWithProfileOrBitset(item=${item}): value → ${value}`);
 			return value;
 		};
 
@@ -226,10 +240,12 @@ export class TestingExplorerView extends ViewPane {
 			for (const child of element.children) {
 				attempt(child, alreadyIncluded);
 			}
+			consoleObservableLogger.debug(`<<< Exiting attempt(element=${element},alreadyIncluded=${alreadyIncluded})`);
 		};
 
 		if (filterToType === 'selected') {
 			const sel = this.viewModel.tree.getSelection().filter(isDefined);
+			consoleObservableLogger.debug(`getTreeIncludeExclude(profileOrBitset=${profileOrBitset},withinItems=${withinItems},filterToType=${filterToType}): sel → ${sel}`);
 			if (sel.length) {
 
 				L:
@@ -253,6 +269,7 @@ export class TestingExplorerView extends ViewPane {
 
 		for (const root of withinItems || this.testService.collection.rootItems) {
 			const element = projection.getElementByTestId(root.item.extId);
+			consoleObservableLogger.debug(`getTreeIncludeExclude(profileOrBitset=${profileOrBitset},withinItems=${withinItems},filterToType=${filterToType}): element → ${element}`);
 			if (!element) {
 				continue;
 			}
@@ -265,6 +282,7 @@ export class TestingExplorerView extends ViewPane {
 			element.children.forEach(c => attempt(c, true));
 		}
 
+		consoleObservableLogger.debug(`<<< Exiting getTreeIncludeExclude(profileOrBitset=${profileOrBitset},withinItems=${withinItems},filterToType=${filterToType})`);
 		return { include: [...include], exclude };
 	}
 
@@ -274,8 +292,10 @@ export class TestingExplorerView extends ViewPane {
 			name: 'testingExplorerView',
 			focusNotifiers: [this],
 			focusNextWidget: () => {
+				consoleObservableLogger.debug('>>> Entering render()');
 				if (!this.viewModel.tree.isDOMFocused()) {
 					this.viewModel.tree.domFocus();
+				consoleObservableLogger.debug('<<< Exiting render()');
 				}
 			},
 			focusPreviousWidget: () => {
@@ -284,12 +304,15 @@ export class TestingExplorerView extends ViewPane {
 				}
 			}
 		}));
+		consoleObservableLogger.debug(`render(): this.elementsWereAttached → ${this.elementsWereAttached}`);
+		consoleObservableLogger.debug(`render(): count.textContent → ${count.textContent}`);
 	}
 
 	/**
 	 * @override
 	 */
 	protected override renderBody(container: HTMLElement): void {
+		consoleObservableLogger.debug(`>>> Entering renderBody(container=${container})`);
 		super.renderBody(container);
 
 		this.container = dom.append(container, dom.$('.test-explorer'));
@@ -297,14 +320,17 @@ export class TestingExplorerView extends ViewPane {
 		this.filterActionBar.value = this.createFilterActionBar();
 
 		const messagesContainer = dom.append(this.treeHeader, dom.$('.result-summary-container'));
+		consoleObservableLogger.debug(`renderBody(container=${container}): messagesContainer → ${messagesContainer}`);
 		this._register(this.instantiationService.createInstance(ResultSummaryView, messagesContainer));
 
 		const listContainer = dom.append(this.container, dom.$('.test-explorer-tree'));
+		consoleObservableLogger.debug(`renderBody(container=${container}): listContainer → ${listContainer}`);
 		this.viewModel = this.instantiationService.createInstance(TestingExplorerViewModel, listContainer, this.onDidChangeBodyVisibility);
 		this._register(this.viewModel.tree.onDidFocus(() => this.lastFocusState = LastFocusState.Tree));
 		this._register(this.viewModel.onChangeWelcomeVisibility(() => this._onDidChangeViewWelcomeState.fire()));
 		this._register(this.viewModel);
 		this._onDidChangeViewWelcomeState.fire();
+		consoleObservableLogger.debug(`<<< Exiting renderBody(container=${container})`);
 	}
 
 	/** @override  */
@@ -324,20 +350,25 @@ export class TestingExplorerView extends ViewPane {
 			case TestCommandId.StopContinousRun:
 				return this.getContinuousRunDropdown(action, options);
 			default:
+				consoleObservableLogger.debug(`<<< Exiting createActionViewItem(action=${action},options=${options})`);
 				return super.createActionViewItem(action, options);
 		}
 	}
 
 	/** @inheritdoc */
 	private getTestConfigGroupActions(group: TestRunProfileBitset) {
+		consoleObservableLogger.debug(`>>> Entering getTestConfigGroupActions(group=${group})`);
 		const profileActions: IAction[] = [];
 
 		let participatingGroups = 0;
 		let participatingProfiles = 0;
 		let hasConfigurable = false;
+		consoleObservableLogger.debug(`getTestConfigGroupActions(group=${group}): hasConfigurable → ${hasConfigurable}`);
 		const defaults = this.testProfileService.getGroupDefaultProfiles(group);
+		consoleObservableLogger.debug(`getTestConfigGroupActions(group=${group}): defaults → ${defaults}`);
 		for (const { profiles, controller } of this.testProfileService.all()) {
 			let hasAdded = false;
+			consoleObservableLogger.debug(`getTestConfigGroupActions(group=${group}): hasAdded → ${hasAdded}`);
 
 			for (const profile of profiles) {
 				if (profile.group !== group) {
@@ -383,10 +414,13 @@ export class TestingExplorerView extends ViewPane {
 			contextKeys.push(['testing.profile.context.group', 'coverage']);
 		}
 		const key = this.contextKeyService.createOverlay(contextKeys);
+		consoleObservableLogger.warn(`getTestConfigGroupActions(group=${group}): key → ${key}`);
 		const menu = this.menuService.getMenuActions(MenuId.TestProfilesContext, key);
+		consoleObservableLogger.debug(`getTestConfigGroupActions(group=${group}): menu → ${menu}`);
 
 		// fill if there are any actions
 		const menuActions = getFlatContextMenuActions(menu);
+		consoleObservableLogger.debug(`getTestConfigGroupActions(group=${group}): menuActions → ${menuActions}`);
 
 		const postActions: IAction[] = [];
 		if (participatingProfiles > 1) {
@@ -406,6 +440,7 @@ export class TestingExplorerView extends ViewPane {
 		}
 
 		// show menu actions if there are any otherwise don't
+		consoleObservableLogger.debug(`<<< Exiting getTestConfigGroupActions(group=${group})`);
 		return {
 			numberOfProfiles: participatingProfiles,
 			actions: menuActions.length > 0
@@ -418,13 +453,17 @@ export class TestingExplorerView extends ViewPane {
 	 * @override
 	 */
 	public override saveState() {
+		consoleObservableLogger.debug('>>> Entering saveState()');
 		this.filter.value?.saveState();
 		super.saveState();
+		consoleObservableLogger.debug('<<< Exiting saveState()');
 	}
 
 	private getRunGroupDropdown(group: TestRunProfileBitset, defaultAction: IAction, options: IActionViewItemOptions) {
+		consoleObservableLogger.debug(`>>> Entering getRunGroupDropdown(group=${group},defaultAction=${defaultAction},options=${options})`);
 		const dropdownActions = this.getTestConfigGroupActions(group);
 		if (dropdownActions.numberOfProfiles < 2) {
+			consoleObservableLogger.debug(`getRunGroupDropdown(group=${group},defaultAction=${defaultAction},options=${options}): dropdownActions → ${dropdownActions}`);
 			return super.createActionViewItem(defaultAction, options);
 		}
 
@@ -438,6 +477,7 @@ export class TestingExplorerView extends ViewPane {
 					: icons.testingCoverageAllIcon,
 		}, undefined, undefined, undefined, undefined);
 
+		consoleObservableLogger.debug(`<<< Exiting getRunGroupDropdown(group=${group},defaultAction=${defaultAction},options=${options})`);
 		return this.instantiationService.createInstance(
 			DropdownWithPrimaryActionViewItem,
 			primaryAction, this.getDropdownAction(), dropdownActions.actions,
@@ -447,14 +487,18 @@ export class TestingExplorerView extends ViewPane {
 	}
 
 	private getDropdownAction() {
+		consoleObservableLogger.debug('>>> Entering getDropdownAction()');
+		consoleObservableLogger.debug('<<< Exiting getDropdownAction()');
 		return new Action('selectRunConfig', localize('testingSelectConfig', 'Select Configuration...'), 'codicon-chevron-down', true);
 	}
 
 	private getContinuousRunDropdown(defaultAction: IAction, options: IActionViewItemOptions) {
+		consoleObservableLogger.debug(`>>> Entering getContinuousRunDropdown(defaultAction=${defaultAction},options=${options})`);
 		const allProfiles = [...Iterable.flatMap(this.testProfileService.all(), (cr): Iterable<ITestRunProfile> => {
 			if (this.testService.collection.getNodeById(cr.controller.id)?.children.size) {
 				return Iterable.filter(cr.profiles, p => p.supportsContinuousRun);
 			}
+		consoleObservableLogger.debug(`getContinuousRunDropdown(defaultAction=${defaultAction},options=${options}): allProfiles → ${allProfiles}`);
 			return Iterable.empty();
 		})];
 
@@ -473,6 +517,9 @@ export class TestingExplorerView extends ViewPane {
 		const crService = this.crService;
 		for (const group of [TestRunProfileBitset.Run, TestRunProfileBitset.Debug, TestRunProfileBitset.Coverage] as const) {
 			const profiles = groups[group];
+			consoleObservableLogger.debug(`getContinuousRunDropdown(defaultAction=${defaultAction},options=${options}): primaryAction → ${primaryAction}`);
+			consoleObservableLogger.debug(`getContinuousRunDropdown(defaultAction=${defaultAction},options=${options}): groups → ${groups}`);
+			consoleObservableLogger.debug(`getContinuousRunDropdown(defaultAction=${defaultAction},options=${options}): crService → ${crService}`);
 			if (!profiles) {
 				continue;
 			}
@@ -503,6 +550,7 @@ export class TestingExplorerView extends ViewPane {
 			}
 		}
 
+		consoleObservableLogger.debug(`<<< Exiting getContinuousRunDropdown(defaultAction=${defaultAction},options=${options})`);
 		return this.instantiationService.createInstance(
 			DropdownWithPrimaryActionViewItem,
 			primaryAction, this.getDropdownAction(), dropdownActions,
@@ -512,20 +560,25 @@ export class TestingExplorerView extends ViewPane {
 	}
 
 	private createFilterActionBar() {
+		consoleObservableLogger.debug('>>> Entering createFilterActionBar()');
 		const bar = new ActionBar(this.treeHeader, {
 			actionViewItemProvider: (action, options) => this.createActionViewItem(action, options),
 			triggerKeys: { keyDown: false, keys: [] },
 		});
 		bar.push(new Action(TestCommandId.FilterAction));
+		consoleObservableLogger.debug(`createFilterActionBar(): bar → ${bar}`);
 		bar.getContainer().classList.add('testing-filter-action-bar');
+		consoleObservableLogger.debug('<<< Exiting createFilterActionBar()');
 		return bar;
 	}
 
 	private updateDiscoveryProgress(busy: number) {
+		consoleObservableLogger.debug(`>>> Entering updateDiscoveryProgress(busy=${busy})`);
 		if (!busy && this.discoveryProgress) {
 			this.discoveryProgress.clear();
 		} else if (busy && !this.discoveryProgress.value) {
 			this.discoveryProgress.value = this.instantiationService.createInstance(UnmanagedProgress, { location: this.getProgressLocation() });
+			consoleObservableLogger.debug(`<<< Exiting updateDiscoveryProgress(busy=${busy})`);
 		}
 	}
 
@@ -533,12 +586,14 @@ export class TestingExplorerView extends ViewPane {
 	 * @override
 	 */
 	protected override layoutBody(height = this.dimensions.height, width = this.dimensions.width): void {
+		consoleObservableLogger.debug(`>>> Entering layoutBody(height=${height},width=${width})`);
 		super.layoutBody(height, width);
 		this.dimensions.height = height;
 		this.dimensions.width = width;
 		this.container.style.height = `${height}px`;
 		this.viewModel?.layout(height - this.treeHeader.clientHeight, width);
 		this.filter.value?.layout(width);
+		consoleObservableLogger.debug(`<<< Exiting layoutBody(height=${height},width=${width})`);
 	}
 }
 
@@ -609,6 +664,7 @@ class ResultSummaryView extends Disposable {
 		}
 
 		const live = results.filter(r => !r.completedAt) as LiveTestResult[];
+		consoleObservableLogger.debug(`render(): live → ${live}`);
 		let counts: CountSummary;
 		if (live.length) {
 			status.className = ThemeIcon.asClassName(spinningLoading);
@@ -621,6 +677,7 @@ class ResultSummaryView extends Disposable {
 		} else {
 			const last = results[0];
 			const dominantState = mapFindFirst(statesInOrder, s => last.counts[s] > 0 ? s : undefined);
+			consoleObservableLogger.debug(`render(): dominantState → ${dominantState}`);
 			status.className = ThemeIcon.asClassName(icons.testingStatesToIcons.get(dominantState ?? TestResultState.Unset)!);
 			counts = collectTestStateCounts(false, [last]);
 			duration.textContent = last instanceof LiveTestResult ? formatDuration(last.completedAt! - last.startedAt) : '';
@@ -639,6 +696,7 @@ class ResultSummaryView extends Disposable {
 	}
 
 	private renderActivityBadge(countSummary: CountSummary, isRunning: boolean) {
+		consoleObservableLogger.debug(`>>> Entering renderActivityBadge(countSummary=${countSummary},isRunning=${isRunning})`);
 		if (isRunning) {
 			if (this.badgeDisposable.value && this.lastBadge instanceof IconBadge && this.lastBadge.icon === spinningLoading) {
 				return;
@@ -665,7 +723,9 @@ class ResultSummaryView extends Disposable {
 			this.lastBadge = undefined;
 		}
 
+		consoleObservableLogger.debug(`renderActivityBadge(countSummary=${countSummary},isRunning=${isRunning}): this.lastBadge → ${this.lastBadge}`);
 		this.badgeDisposable.value = this.lastBadge && this.activityService.showViewActivity(Testing.ExplorerViewId, { badge: this.lastBadge });
+		consoleObservableLogger.debug(`<<< Exiting renderActivityBadge(countSummary=${countSummary},isRunning=${isRunning})`);
 	}
 
 	private getLocalizedBadgeString(countBadgeType: TestingCountBadge, count: number): string {
@@ -675,6 +735,7 @@ class ResultSummaryView extends Disposable {
 			case TestingCountBadge.Skipped:
 				return localize('testingCountBadgeSkipped', '{0} skipped tests', count);
 			default:
+				consoleObservableLogger.debug(`<<< Exiting getLocalizedBadgeString(countBadgeType=${countBadgeType},count=${count})`);
 				return localize('testingCountBadgeFailed', '{0} failed tests', count);
 		}
 	}
@@ -717,6 +778,8 @@ class TestingExplorerViewModel extends Disposable {
 	public welcomeExperience = WelcomeExperience.None;
 
 	public get viewMode() {
+		consoleObservableLogger.debug('>>> Entering viewMode()');
+		consoleObservableLogger.debug('<<< Exiting viewMode()');
 		return this._viewMode.get() ?? TestExplorerViewMode.Tree;
 	}
 
@@ -732,6 +795,8 @@ class TestingExplorerViewModel extends Disposable {
 
 
 	public get viewSorting() {
+		consoleObservableLogger.debug('>>> Entering viewSorting()');
+		consoleObservableLogger.debug('<<< Exiting viewSorting()');
 		return this._viewSorting.get() ?? TestExplorerViewSorting.ByStatus;
 	}
 
@@ -978,7 +1043,9 @@ class TestingExplorerViewModel extends Disposable {
 	 * Re-layout the tree.
 	 */
 	public layout(height?: number, width?: number): void {
+		consoleObservableLogger.debug(`>>> Entering layout(height=${height},width=${width})`);
 		this.tree.layout(height, width);
+		consoleObservableLogger.debug(`<<< Exiting layout(height=${height},width=${width})`);
 	}
 
 	/**
@@ -986,19 +1053,25 @@ class TestingExplorerViewModel extends Disposable {
 	 * ID is not currently available.
 	 */
 	private revealById(id: string | undefined, expand = true, focus = true) {
+		consoleObservableLogger.debug(`>>> Entering revealById(id=${id},expand=${expand},focus=${focus})`);
 		if (!id) {
 			this.hasPendingReveal = false;
+		consoleObservableLogger.debug(`revealById(id=${id},expand=${expand},focus=${focus}): this.hasPendingReveal → ${this.hasPendingReveal}`);
 			return;
 		}
 
 		const projection = this.ensureProjection();
+		consoleObservableLogger.debug(`revealById(id=${id},expand=${expand},focus=${focus}): projection → ${projection}`);
 
 		// If the item itself is visible in the tree, show it. Otherwise, expand
 		// its closest parent.
 		let expandToLevel = 0;
+		consoleObservableLogger.debug(`revealById(id=${id},expand=${expand},focus=${focus}): expandToLevel → ${expandToLevel}`);
 		const idPath = [...TestId.fromString(id).idsFromRoot()];
+		consoleObservableLogger.debug(`revealById(id=${id},expand=${expand},focus=${focus}): idPath → ${idPath}`);
 		for (let i = idPath.length - 1; i >= expandToLevel; i--) {
 			const element = projection.getElementByTestId(idPath[i].toString());
+			consoleObservableLogger.debug(`revealById(id=${id},expand=${expand},focus=${focus}): element → ${element}`);
 			// Skip all elements that aren't in the tree.
 			if (!element || !this.tree.hasElement(element)) {
 				continue;
@@ -1023,6 +1096,7 @@ class TestingExplorerViewModel extends Disposable {
 			// target focus target to the first collapsed element.
 
 			let focusTarget = element;
+			consoleObservableLogger.debug(`revealById(id=${id},expand=${expand},focus=${focus}): focusTarget → ${focusTarget}`);
 			for (let n: TestItemTreeElement | null = element; n instanceof TestItemTreeElement; n = n.parent) {
 				if (n.test && this.testService.excluded.contains(n.test)) {
 					this.filterState.toggleFilteringFor(TestFilterTerm.Hidden, true);
@@ -1055,26 +1129,32 @@ class TestingExplorerViewModel extends Disposable {
 		// If here, we've expanded all parents we can. Waiting on data to come
 		// in to possibly show the revealed test.
 		this.hasPendingReveal = true;
+		consoleObservableLogger.debug(`<<< Exiting revealById(id=${id},expand=${expand},focus=${focus})`);
 	}
 
 	/**
 	 * Collapse all items in the tree.
 	 */
 	public async collapseAll() {
+		consoleObservableLogger.debug('>>> Entering collapseAll()');
 		this.tree.collapseAll();
+		consoleObservableLogger.debug('<<< Exiting collapseAll()');
 	}
 
 	/**
 	 * Tries to peek the first test error, if the item is in a failed state.
 	 */
 	private tryPeekError(item: TestItemTreeElement) {
+		consoleObservableLogger.debug(`>>> Entering tryPeekError(item=${item})`);
 		const lookup = item.test && this.testResults.getStateById(item.test.item.extId);
+		consoleObservableLogger.debug(`tryPeekError(item=${item}): lookup → ${lookup}`);
 		return lookup && lookup[1].tasks.some(s => isFailedState(s.state))
 			? this.peekOpener.tryPeekFirstError(lookup[0], lookup[1], { preserveFocus: true })
 			: false;
 	}
 
 	private onContextMenu(evt: ITreeContextMenuEvent<TestExplorerTreeElement | null>) {
+		consoleObservableLogger.debug(`>>> Entering onContextMenu(evt=${evt})`);
 		const element = evt.element;
 		if (!(element instanceof TestItemTreeElement)) {
 			return;
@@ -1087,11 +1167,15 @@ class TestingExplorerViewModel extends Disposable {
 			getActionsContext: () => element,
 			actionRunner: this.actionRunner,
 		});
+		consoleObservableLogger.debug(`<<< Exiting onContextMenu(evt=${evt})`);
 	}
 
 	private handleExecuteKeypress(evt: IKeyboardEvent) {
+		consoleObservableLogger.debug(`>>> Entering handleExecuteKeypress(evt=${evt})`);
 		const focused = this.tree.getFocus();
 		const selected = this.tree.getSelection();
+		consoleObservableLogger.debug(`handleExecuteKeypress(evt=${evt}): focused → ${focused}`);
+		consoleObservableLogger.debug(`handleExecuteKeypress(evt=${evt}): selected → ${selected}`);
 		let targeted: (TestExplorerTreeElement | null)[];
 		if (focused.length === 1 && selected.includes(focused[0])) {
 			evt.browserEvent?.preventDefault();
@@ -1104,6 +1188,7 @@ class TestingExplorerViewModel extends Disposable {
 			.filter((e): e is TestItemTreeElement => e instanceof TestItemTreeElement);
 
 		if (toRun.length) {
+			consoleObservableLogger.debug(`<<< Exiting handleExecuteKeypress(evt=${evt})`);
 			this.testService.runTests({
 				group: TestRunProfileBitset.Run,
 				tests: toRun.map(t => t.test),
@@ -1112,6 +1197,7 @@ class TestingExplorerViewModel extends Disposable {
 	}
 
 	private reevaluateWelcomeState() {
+		consoleObservableLogger.debug('>>> Entering reevaluateWelcomeState()');
 		const shouldShowWelcome = this.testService.collection.busyProviders === 0 && testCollectionIsEmpty(this.testService.collection);
 		const welcomeExperience = shouldShowWelcome
 			? (this.filterState.isFilteringFor(TestFilterTerm.CurrentDoc) ? WelcomeExperience.ForDocument : WelcomeExperience.ForWorkspace)
@@ -1120,17 +1206,23 @@ class TestingExplorerViewModel extends Disposable {
 		if (welcomeExperience !== this.welcomeExperience) {
 			this.welcomeExperience = welcomeExperience;
 			this.welcomeVisibilityEmitter.fire(welcomeExperience);
+			consoleObservableLogger.debug(`reevaluateWelcomeState(): welcomeExperience → ${welcomeExperience}`);
+			consoleObservableLogger.debug(`reevaluateWelcomeState(): this.welcomeExperience → ${this.welcomeExperience}`);
 		}
 	}
 
 	private ensureProjection() {
+		consoleObservableLogger.debug('>>> Entering ensureProjection()');
+		consoleObservableLogger.debug('<<< Exiting ensureProjection()');
 		return this.projection.value ?? this.updatePreferredProjection();
 	}
 
 	private updatePreferredProjection() {
+		consoleObservableLogger.debug('>>> Entering updatePreferredProjection()');
 		this.projection.clear();
 
 		const lastState = this.lastViewState.get({});
+		consoleObservableLogger.debug(`updatePreferredProjection(): lastState → ${lastState}`);
 		if (this._viewMode.get() === TestExplorerViewMode.List) {
 			this.projection.value = this.instantiationService.createInstance(ListProjection, lastState);
 		} else {
@@ -1138,6 +1230,7 @@ class TestingExplorerViewModel extends Disposable {
 		}
 
 		const scheduler = this._register(new RunOnceScheduler(() => this.applyProjectionChanges(), 200));
+		consoleObservableLogger.debug(`updatePreferredProjection(): scheduler → ${scheduler}`);
 		this.projection.value.onUpdate(() => {
 			if (!scheduler.isScheduled()) {
 				scheduler.schedule();
@@ -1145,10 +1238,12 @@ class TestingExplorerViewModel extends Disposable {
 		});
 
 		this.applyProjectionChanges();
+		consoleObservableLogger.debug('<<< Exiting updatePreferredProjection()');
 		return this.projection.value;
 	}
 
 	private applyProjectionChanges() {
+		consoleObservableLogger.debug('>>> Entering applyProjectionChanges()');
 		this.reevaluateWelcomeState();
 		this.projection.value?.applyTo(this.tree);
 
@@ -1156,6 +1251,7 @@ class TestingExplorerViewModel extends Disposable {
 
 		if (this.hasPendingReveal) {
 			this.revealById(this.filterState.reveal.get());
+			consoleObservableLogger.debug('<<< Exiting applyProjectionChanges()');
 		}
 	}
 
@@ -1163,6 +1259,8 @@ class TestingExplorerViewModel extends Disposable {
 	 * Gets the selected tests from the tree.
 	 */
 	public getSelectedTests() {
+		consoleObservableLogger.debug('>>> Entering getSelectedTests()');
+		consoleObservableLogger.debug('<<< Exiting getSelectedTests()');
 		return this.tree.getSelection();
 	}
 }
@@ -1174,10 +1272,12 @@ const enum FilterResult {
 }
 
 const hasNodeInOrParentOfUri = (collection: IMainThreadTestCollection, ident: IUriIdentityService, testUri: URI, fromNode?: string) => {
+	consoleObservableLogger.debug(`>>> Entering hasNodeInOrParentOfUri(collection=${collection},ident=${ident},testUri=${testUri},fromNode=${fromNode})`);
 	const queue: Iterable<string>[] = [fromNode ? [fromNode] : collection.rootIds];
 	while (queue.length) {
 		for (const id of queue.pop()!) {
 			const node = collection.getNodeById(id);
+			consoleObservableLogger.debug(`hasNodeInOrParentOfUri(collection=${collection},ident=${ident},testUri=${testUri},fromNode=${fromNode}): node → ${node}`);
 			if (!node) {
 				continue;
 			}
@@ -1196,6 +1296,7 @@ const hasNodeInOrParentOfUri = (collection: IMainThreadTestCollection, ident: IU
 		}
 	}
 
+	consoleObservableLogger.debug(`<<< Exiting hasNodeInOrParentOfUri(collection=${collection},ident=${ident},testUri=${testUri},fromNode=${fromNode})`);
 	return false;
 };
 
@@ -1216,6 +1317,8 @@ class TestsFilter implements ITreeFilter<TestExplorerTreeElement> {
 	 */
 	public filter(element: TestItemTreeElement): TreeFilterResult<void> {
 		if (element instanceof TestTreeErrorMessage) {
+			consoleObservableLogger.debug(`>>> Entering filter(element=${element})`);
+			consoleObservableLogger.debug(`<<< Exiting filter(element=${element})`);
 			return TreeVisibility.Visible;
 		}
 
@@ -1239,11 +1342,15 @@ class TestsFilter implements ITreeFilter<TestExplorerTreeElement> {
 	}
 
 	public filterToDocumentUri(uris: readonly URI[]) {
+		consoleObservableLogger.debug(`>>> Entering filterToDocumentUri(uris=${uris})`);
+		consoleObservableLogger.debug(`filterToDocumentUri(uris=${uris}): this.documentUris → ${this.documentUris}`);
 		this.documentUris = [...uris];
 	}
 
 	private testTags(element: TestItemTreeElement): FilterResult {
 		if (!this.state.includeTags.size && !this.state.excludeTags.size) {
+			consoleObservableLogger.debug(`>>> Entering testTags(element=${element})`);
+		consoleObservableLogger.debug(`<<< Exiting testTags(element=${element})`);
 			return FilterResult.Include;
 		}
 
@@ -1256,6 +1363,8 @@ class TestsFilter implements ITreeFilter<TestExplorerTreeElement> {
 
 	private testState(element: TestItemTreeElement): FilterResult {
 		if (this.state.isFilteringFor(TestFilterTerm.Failed)) {
+			consoleObservableLogger.debug(`>>> Entering testState(element=${element})`);
+			consoleObservableLogger.debug(`<<< Exiting testState(element=${element})`);
 			return isFailedState(element.state) ? FilterResult.Include : FilterResult.Inherit;
 		}
 
@@ -1268,6 +1377,8 @@ class TestsFilter implements ITreeFilter<TestExplorerTreeElement> {
 
 	private testLocation(element: TestItemTreeElement): FilterResult {
 		if (this.documentUris.length === 0) {
+			consoleObservableLogger.debug(`>>> Entering testLocation(element=${element})`);
+			consoleObservableLogger.debug(`<<< Exiting testLocation(element=${element})`);
 			return FilterResult.Include;
 		}
 
@@ -1283,6 +1394,7 @@ class TestsFilter implements ITreeFilter<TestExplorerTreeElement> {
 	}
 
 	private testFilterText(element: TestItemTreeElement) {
+		consoleObservableLogger.debug(`>>> Entering testFilterText(element=${element})`);
 		if (this.state.globList.length === 0) {
 			return FilterResult.Include;
 		}
@@ -1291,7 +1403,9 @@ class TestsFilter implements ITreeFilter<TestExplorerTreeElement> {
 		for (let e: TestItemTreeElement | null = element; e; e = e.parent) {
 			// start as included if the first glob is a negation
 			let included = this.state.globList[0].include === false ? FilterResult.Include : FilterResult.Inherit;
+			consoleObservableLogger.debug(`testFilterText(element=${element}): included → ${included}`);
 			const data = e.test.item.label.toLowerCase();
+			consoleObservableLogger.debug(`testFilterText(element=${element}): data → ${data}`);
 
 			for (const { include, text } of this.state.globList) {
 				if (fuzzy ? fuzzyContains(data, text) : data.includes(text)) {
@@ -1304,6 +1418,7 @@ class TestsFilter implements ITreeFilter<TestExplorerTreeElement> {
 			}
 		}
 
+		consoleObservableLogger.debug(`<<< Exiting testFilterText(element=${element})`);
 		return FilterResult.Inherit;
 	}
 }
@@ -1315,6 +1430,8 @@ class TreeSorter implements ITreeSorter<TestExplorerTreeElement> {
 
 	public compare(a: TestExplorerTreeElement, b: TestExplorerTreeElement): number {
 		if (a instanceof TestTreeErrorMessage || b instanceof TestTreeErrorMessage) {
+			consoleObservableLogger.debug(`>>> Entering compare(a=${a},b=${b})`);
+			consoleObservableLogger.debug(`<<< Exiting compare(a=${a},b=${b})`);
 			return (a instanceof TestTreeErrorMessage ? -1 : 0) + (b instanceof TestTreeErrorMessage ? 1 : 0);
 		}
 
@@ -1355,17 +1472,25 @@ class NoTestsForDocumentWidget extends Disposable {
 		@ITestExplorerFilterState filterState: ITestExplorerFilterState
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(container=${container},filterState=${filterState})`);
 		const el = this.el = dom.append(container, dom.$('.testing-no-test-placeholder'));
+		consoleObservableLogger.debug(`constructor(container=${container},filterState=${filterState}): el → ${el}`);
 		const emptyParagraph = dom.append(el, dom.$('p'));
+		consoleObservableLogger.debug(`constructor(container=${container},filterState=${filterState}): emptyParagraph → ${emptyParagraph}`);
 		emptyParagraph.innerText = localize('testingNoTest', 'No tests were found in this file.');
 		const buttonLabel = localize('testingFindExtension', 'Show Workspace Tests');
+		consoleObservableLogger.debug(`constructor(container=${container},filterState=${filterState}): buttonLabel → ${buttonLabel}`);
 		const button = this._register(new Button(el, { title: buttonLabel, ...defaultButtonStyles }));
+		consoleObservableLogger.debug(`constructor(container=${container},filterState=${filterState}): button → ${button}`);
 		button.label = buttonLabel;
 		this._register(button.onDidClick(() => filterState.toggleFilteringFor(TestFilterTerm.CurrentDoc, false)));
+		consoleObservableLogger.debug(`<<< Exiting constructor(container=${container},filterState=${filterState})`);
 	}
 
 	public setVisible(isVisible: boolean) {
+		consoleObservableLogger.debug(`>>> Entering setVisible(isVisible=${isVisible})`);
 		this.el.classList.toggle('visible', isVisible);
+		consoleObservableLogger.debug(`<<< Exiting setVisible(isVisible=${isVisible})`);
 	}
 }
 
@@ -1376,20 +1501,26 @@ class TestExplorerActionRunner extends ActionRunner {
 
 	protected override async runAction(action: IAction, context: TestExplorerTreeElement): Promise<void> {
 		if (!(action instanceof MenuItemAction)) {
+			consoleObservableLogger.debug(`>>> Entering runAction(action=${action},context=${context})`);
 			return super.runAction(action, context);
 		}
 
 		const selection = this.getSelectedTests();
+		consoleObservableLogger.debug(`runAction(action=${action},context=${context}): selection → ${selection}`);
 		const contextIsSelected = selection.some(s => s === context);
+		consoleObservableLogger.debug(`runAction(action=${action},context=${context}): contextIsSelected → ${contextIsSelected}`);
 		const actualContext = contextIsSelected ? selection : [context];
 		const actionable = actualContext.filter((t): t is TestItemTreeElement => t instanceof TestItemTreeElement);
 		await action.run(...actionable);
+		consoleObservableLogger.debug(`runAction(action=${action},context=${context}): actionable → ${actionable}`);
 	}
 }
 
 const getLabelForTestTreeElement = (element: TestItemTreeElement) => {
+	consoleObservableLogger.debug(`>>> Entering getLabelForTestTreeElement(element=${element})`);
 	let label = labelForTestInState(element.description || element.test.item.label, element.state);
 
+	consoleObservableLogger.debug(`getLabelForTestTreeElement(element=${element}): label → ${label}`);
 	if (element instanceof TestItemTreeElement) {
 		if (element.duration !== undefined) {
 			label = localize({
@@ -1406,11 +1537,16 @@ const getLabelForTestTreeElement = (element: TestItemTreeElement) => {
 		}
 	}
 
+	consoleObservableLogger.debug(`<<< Exiting getLabelForTestTreeElement(element=${element})`);
 	return label;
 };
 
 class ListAccessibilityProvider implements IListAccessibilityProvider<TestExplorerTreeElement> {
 	getWidgetAriaLabel(): string {
+		consoleObservableLogger.debug('>>> Entering getWidgetAriaLabel()');
+		consoleObservableLogger.debug(`>>> Entering getAriaLabel(element=${element})`);
+		consoleObservableLogger.debug(`<<< Exiting getAriaLabel(element=${element})`);
+		consoleObservableLogger.debug('<<< Exiting getWidgetAriaLabel()');
 		return localize('testExplorer', "Test Explorer");
 	}
 
@@ -1423,17 +1559,23 @@ class ListAccessibilityProvider implements IListAccessibilityProvider<TestExplor
 
 class TreeKeyboardNavigationLabelProvider implements IKeyboardNavigationLabelProvider<TestExplorerTreeElement> {
 	getKeyboardNavigationLabel(element: TestExplorerTreeElement) {
+		consoleObservableLogger.debug(`>>> Entering getKeyboardNavigationLabel(element=${element})`);
+		consoleObservableLogger.debug(`<<< Exiting getKeyboardNavigationLabel(element=${element})`);
 		return element instanceof TestTreeErrorMessage ? element.message : element.test.item.label;
 	}
 }
 
 class ListDelegate implements IListVirtualDelegate<TestExplorerTreeElement> {
 	getHeight(element: TestExplorerTreeElement) {
+		consoleObservableLogger.debug(`>>> Entering getHeight(element=${element})`);
+		consoleObservableLogger.debug(`<<< Exiting getHeight(element=${element})`);
 		return element instanceof TestTreeErrorMessage ? 17 + 10 : 22;
 	}
 
 	getTemplateId(element: TestExplorerTreeElement) {
+		consoleObservableLogger.debug(`>>> Entering getTemplateId(element=${element})`);
 		if (element instanceof TestTreeErrorMessage) {
+		consoleObservableLogger.debug(`<<< Exiting getTemplateId(element=${element})`);
 			return ErrorRenderer.ID;
 		}
 
@@ -1443,6 +1585,8 @@ class ListDelegate implements IListVirtualDelegate<TestExplorerTreeElement> {
 
 class IdentityProvider implements IIdentityProvider<TestExplorerTreeElement> {
 	public getId(element: TestExplorerTreeElement) {
+		consoleObservableLogger.debug(`>>> Entering getId(element=${element})`);
+		consoleObservableLogger.debug(`<<< Exiting getId(element=${element})`);
 		return element.treeId;
 	}
 }
@@ -1466,7 +1610,11 @@ class ErrorRenderer implements ITreeRenderer<TestTreeErrorMessage, FuzzyScore, I
 	}
 
 	renderTemplate(container: HTMLElement): IErrorTemplateData {
+		consoleObservableLogger.debug(`>>> Entering renderTemplate(container=${container})`);
 		const label = dom.append(container, dom.$('.error'));
+		consoleObservableLogger.debug(`renderTemplate(container=${container}): label → ${label}`);
+		consoleObservableLogger.debug(`renderTemplate(wrapper=${wrapper}): label → ${label}`);
+		consoleObservableLogger.debug(`<<< Exiting renderTemplate(container=${container})`);
 		return { label, disposable: new DisposableStore() };
 	}
 
@@ -1474,16 +1622,23 @@ class ErrorRenderer implements ITreeRenderer<TestTreeErrorMessage, FuzzyScore, I
 		dom.clearNode(data.label);
 
 		if (typeof element.message === 'string') {
+			consoleObservableLogger.debug(`>>> Entering renderElement(_=${_},data=${data})`);
+			consoleObservableLogger.debug(`<<< Exiting renderElement(_=${_},data=${data})`);
 			data.label.innerText = element.message;
 		} else {
 			const result = this.markdownRendererService.render(element.message, undefined, document.createElement('span'));
+			consoleObservableLogger.debug(`renderElement(_=${_},data=${data}): result → ${result}`);
 			data.label.appendChild(result.element);
 		}
 		data.disposable.add(this.hoverService.setupManagedHover(getDefaultHoverDelegate('mouse'), data.label, element.description));
 	}
 
 	disposeTemplate(data: IErrorTemplateData): void {
+		consoleObservableLogger.debug(`>>> Entering disposeTemplate(data=${data})`);
 		data.disposable.dispose();
+		consoleObservableLogger.debug(`<<< Exiting disposeTemplate(data=${data})`);
+		consoleObservableLogger.debug(`>>> Entering disposeTemplate(templateData=${templateData})`);
+		consoleObservableLogger.debug(`<<< Exiting disposeTemplate(templateData=${templateData})`);
 	}
 }
 
@@ -1566,17 +1721,23 @@ class TestItemRenderer extends Disposable
 	 * @inheritdoc
 	 */
 	disposeElement(_element: ITreeNode<TestItemTreeElement, FuzzyScore>, _: number, templateData: ITestElementTemplateData): void {
+		consoleObservableLogger.debug(`>>> Entering disposeElement(_element=${_element},_=${_},templateData=${templateData})`);
 		templateData.elementDisposable.clear();
+		consoleObservableLogger.debug(`<<< Exiting disposeElement(_element=${_element},_=${_},templateData=${templateData})`);
 	}
 
 	private fillActionBar(element: TestItemTreeElement, data: ITestElementTemplateData) {
+		consoleObservableLogger.debug(`>>> Entering fillActionBar(element=${element},data=${data})`);
 		const { actions, contextOverlay } = getActionableElementActions(this.contextKeyService, this.menuService, this.testService, this.crService, this.profiles, element);
 		const crSelf = !!contextOverlay.getContextKeyValue(TestingContextKeys.isContinuousModeOn.key);
+		consoleObservableLogger.debug(`fillActionBar(element=${element},data=${data}): crSelf → ${crSelf}`);
 		const crChild = !crSelf && this.crService.isEnabledForAChildOf(element.test.item.extId);
+		consoleObservableLogger.debug(`fillActionBar(element=${element},data=${data}): crChild → ${crChild}`);
 		data.actionBar.domNode.classList.toggle('testing-is-continuous-run', crSelf || crChild);
 		data.actionBar.clear();
 		data.actionBar.context = element;
 		data.actionBar.push(actions.primary, { icon: true, label: false });
+		consoleObservableLogger.debug(`<<< Exiting fillActionBar(element=${element},data=${data})`);
 	}
 
 	/**
@@ -1585,6 +1746,7 @@ class TestItemRenderer extends Disposable
 	public renderElement(node: ITreeNode<TestItemTreeElement, FuzzyScore>, _depth: number, data: ITestElementTemplateData): void {
 		data.elementDisposable.clear();
 		data.current = node.element;
+		consoleObservableLogger.debug(`renderElement(node=${node},_depth=${_depth},data=${data}): data.current → ${data.current}`);
 
 		data.elementDisposable.add(node.element.onChange(() => this._renderElement(node, data)));
 		this._renderElement(node, data);
@@ -1594,6 +1756,7 @@ class TestItemRenderer extends Disposable
 		this.fillActionBar(node.element, data);
 
 		const testHidden = this.testService.excluded.contains(node.element.test);
+		consoleObservableLogger.debug(`_renderElement(node=${node},data=${data}): testHidden → ${testHidden}`);
 		data.wrapper.classList.toggle('test-is-hidden', testHidden);
 
 		const icon = icons.testingStatesToIcons.get(
@@ -1603,6 +1766,8 @@ class TestItemRenderer extends Disposable
 
 		data.icon.className = 'computed-state ' + (icon ? ThemeIcon.asClassName(icon) : '');
 		if (node.element.retired) {
+			consoleObservableLogger.debug(`>>> Entering _renderElement(node=${node},data=${data})`);
+			consoleObservableLogger.debug(`<<< Exiting _renderElement(node=${node},data=${data})`);
 			data.icon.className += ' retired';
 		}
 
@@ -1627,11 +1792,13 @@ class TestItemRenderer extends Disposable
 }
 
 const formatDuration = (ms: number) => {
+	consoleObservableLogger.debug(`>>> Entering formatDuration(ms=${ms})`);
 	if (ms < 10) {
 		return `${ms.toFixed(1)}ms`;
 	}
 
 	if (ms < 1_000) {
+	consoleObservableLogger.debug(`<<< Exiting formatDuration(ms=${ms})`);
 		return `${ms.toFixed(0)}ms`;
 	}
 
@@ -1646,6 +1813,7 @@ const getActionableElementActions = (
 	profiles: ITestProfileService,
 	element: TestItemTreeElement,
 ) => {
+	consoleObservableLogger.debug(`>>> Entering getActionableElementActions(contextKeyService=${contextKeyService},menuService=${menuService},testService=${testService},crService=${crService},profiles=${profiles},element=${element})`);
 	const test = element instanceof TestItemTreeElement ? element.test : undefined;
 	const contextKeys: [string, unknown][] = getTestItemContextOverlay(test, test ? profiles.capabilitiesForTest(test.item) : 0);
 	contextKeys.push(['view', Testing.ExplorerViewId]);
@@ -1653,6 +1821,7 @@ const getActionableElementActions = (
 		const ctrl = testService.getTestController(test.controllerId);
 		const supportsCr = !!ctrl && profiles.getControllerProfiles(ctrl.id).some(p =>
 			p.supportsContinuousRun && canUseProfileWithTest(p, test));
+			consoleObservableLogger.debug(`getActionableElementActions(contextKeyService=${contextKeyService},menuService=${menuService},testService=${testService},crService=${crService},profiles=${profiles},element=${element}): ctrl → ${ctrl}`);
 		contextKeys.push([
 			TestingContextKeys.canRefreshTests.key,
 			ctrl && !!(ctrl.capabilities.get() & TestControllerCapability.Refresh) && TestId.isRoot(test.item.extId),
@@ -1682,8 +1851,12 @@ const getActionableElementActions = (
 		shouldForwardArgs: true,
 	});
 
+	consoleObservableLogger.debug(`getActionableElementActions(contextKeyService=${contextKeyService},menuService=${menuService},testService=${testService},crService=${crService},profiles=${profiles},element=${element}): contextOverlay → ${contextOverlay}`);
+	consoleObservableLogger.debug(`getActionableElementActions(contextKeyService=${contextKeyService},menuService=${menuService},testService=${testService},crService=${crService},profiles=${profiles},element=${element}): menu → ${menu}`);
 	const actions = getActionBarActions(menu, 'inline');
 
+	consoleObservableLogger.debug(`getActionableElementActions(contextKeyService=${contextKeyService},menuService=${menuService},testService=${testService},crService=${crService},profiles=${profiles},element=${element}): actions → ${actions}`);
+	consoleObservableLogger.debug(`<<< Exiting getActionableElementActions(contextKeyService=${contextKeyService},menuService=${menuService},testService=${testService},crService=${crService},profiles=${profiles},element=${element})`);
 	return { actions, contextOverlay };
 };
 

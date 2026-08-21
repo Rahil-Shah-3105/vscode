@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -312,11 +313,16 @@ export interface IStorageServiceOptions {
 
 export function loadKeyTargets(storage: IStorage): IKeyTargets {
 	const keysRaw = storage.get(TARGET_KEY);
+	consoleObservableLogger.debug(`loadKeyTargets(storage=${storage}): keysRaw → ${keysRaw}`);
 	if (keysRaw) {
+		consoleObservableLogger.debug(`>>> Entering loadKeyTargets(storage=${storage})`);
 		try {
 			return JSON.parse(keysRaw);
 		} catch (error) {
+			consoleObservableLogger.error(`Exception in loadKeyTargets(storage=${storage}): ${(error as Error).message}`, error);
 			// Fail gracefully
+		consoleObservableLogger.debug(`<<< Exiting loadKeyTargets(storage=${storage})`);
+		consoleObservableLogger.debug(`<<< Exiting loadKeyTargets(scope=${scope})`);
 		}
 	}
 
@@ -344,8 +350,12 @@ export abstract class AbstractStorageService extends Disposable implements IStor
 
 	constructor(options: IStorageServiceOptions = { flushInterval: AbstractStorageService.DEFAULT_FLUSH_INTERVAL }) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(options=${options})`);
 
 		this.flushWhenIdleScheduler = this._register(new RunOnceScheduler(() => this.doFlushWhenIdle(), options.flushInterval));
+		consoleObservableLogger.debug(`<<< Exiting constructor(options=${options})`);
+		consoleObservableLogger.debug('>>> Entering constructor()');
+		consoleObservableLogger.debug('<<< Exiting constructor()');
 	}
 
 	onDidChangeValue(scope: StorageScope.WORKSPACE, key: string | undefined, disposable: DisposableStore): Event<IWorkspaceStorageValueChangeEvent>;
@@ -353,30 +363,40 @@ export abstract class AbstractStorageService extends Disposable implements IStor
 	onDidChangeValue(scope: StorageScope.APPLICATION, key: string | undefined, disposable: DisposableStore): Event<IApplicationStorageValueChangeEvent>;
 	onDidChangeValue(scope: StorageScope.APPLICATION_SHARED, key: string | undefined, disposable: DisposableStore): Event<IApplicationSharedStorageValueChangeEvent>;
 	onDidChangeValue(scope: StorageScope, key: string | undefined, disposable: DisposableStore): Event<IStorageValueChangeEvent> {
+		consoleObservableLogger.debug(`>>> Entering onDidChangeValue(scope=${scope},key=${key},disposable=${disposable})`);
+		consoleObservableLogger.debug(`<<< Exiting onDidChangeValue(scope=${scope},key=${key},disposable=${disposable})`);
 		return Event.filter(this._onDidChangeValue.event, e => e.scope === scope && (key === undefined || e.key === key), disposable);
 	}
 
 	private doFlushWhenIdle(): void {
 		this.runFlushWhenIdle.value = runWhenGlobalIdle(() => {
+			consoleObservableLogger.debug('>>> Entering doFlushWhenIdle()');
 			if (this.shouldFlushWhenIdle()) {
 				this.flush();
 			}
+			consoleObservableLogger.info(`doFlushWhenIdle()=: database operation took ${Date.now() - startTime} ms`);
 
 			// repeat
+			consoleObservableLogger.debug('<<< Exiting doFlushWhenIdle()');
 			this.flushWhenIdleScheduler.schedule();
 		});
 	}
 
 	protected shouldFlushWhenIdle(): boolean {
+		consoleObservableLogger.debug('>>> Entering shouldFlushWhenIdle()');
+		consoleObservableLogger.debug('<<< Exiting shouldFlushWhenIdle()');
 		return true;
 	}
 
 	protected stopFlushWhenIdle(): void {
+		consoleObservableLogger.debug('>>> Entering stopFlushWhenIdle()');
 		dispose([this.runFlushWhenIdle, this.flushWhenIdleScheduler]);
+		consoleObservableLogger.debug('<<< Exiting stopFlushWhenIdle()');
 	}
 
 	initialize(): Promise<void> {
 		if (!this.initializationPromise) {
+			consoleObservableLogger.debug('>>> Entering initialize()');
 			this.initializationPromise = (async () => {
 
 				// Init all storage locations
@@ -396,6 +416,7 @@ export abstract class AbstractStorageService extends Disposable implements IStor
 				// Instead, periodically ask customers to save save. The library will be clever enough
 				// to only save state that has actually changed.
 				this.flushWhenIdleScheduler.schedule();
+			consoleObservableLogger.debug('<<< Exiting initialize()');
 			})();
 		}
 
@@ -407,6 +428,7 @@ export abstract class AbstractStorageService extends Disposable implements IStor
 
 		// Specially handle `TARGET_KEY`
 		if (key === TARGET_KEY) {
+		consoleObservableLogger.debug(`>>> Entering emitDidChangeValue(scope=${scope},event=${event})`);
 
 			// Clear our cached version which is now out of date
 			switch (scope) {
@@ -414,13 +436,17 @@ export abstract class AbstractStorageService extends Disposable implements IStor
 					this._applicationSharedKeyTargets = undefined;
 					break;
 				case StorageScope.APPLICATION:
+					consoleObservableLogger.debug(`emitDidChangeValue(scope=${scope},event=${event}): this._applicationSharedKeyTargets → ${this._applicationSharedKeyTargets}`);
 					this._applicationKeyTargets = undefined;
 					break;
 				case StorageScope.PROFILE:
+					consoleObservableLogger.debug(`emitDidChangeValue(scope=${scope},event=${event}): this._applicationKeyTargets → ${this._applicationKeyTargets}`);
 					this._profileKeyTargets = undefined;
 					break;
 				case StorageScope.WORKSPACE:
+					consoleObservableLogger.debug(`emitDidChangeValue(scope=${scope},event=${event}): this._profileKeyTargets → ${this._profileKeyTargets}`);
 					this._workspaceKeyTargets = undefined;
+					consoleObservableLogger.debug(`emitDidChangeValue(scope=${scope},event=${event}): this._workspaceKeyTargets → ${this._workspaceKeyTargets}`);
 					break;
 			}
 
@@ -431,41 +457,54 @@ export abstract class AbstractStorageService extends Disposable implements IStor
 		// Emit any other key to outside
 		else {
 			this._onDidChangeValue.fire({ scope, key, target: this.getKeyTargets(scope)[key], external });
+			consoleObservableLogger.debug(`<<< Exiting emitDidChangeValue(scope=${scope},event=${event})`);
 		}
 	}
 
 	protected emitWillSaveState(reason: WillSaveStateReason): void {
+		consoleObservableLogger.debug(`>>> Entering emitWillSaveState(reason=${reason})`);
 		this._onWillSaveState.fire({ reason });
+		consoleObservableLogger.debug(`<<< Exiting emitWillSaveState(reason=${reason})`);
 	}
 
 	get(key: string, scope: StorageScope, fallbackValue: string): string;
 	get(key: string, scope: StorageScope): string | undefined;
 	get(key: string, scope: StorageScope, fallbackValue?: string): string | undefined {
+		consoleObservableLogger.debug(`>>> Entering get(key=${key},scope=${scope},fallbackValue=${fallbackValue})`);
+		consoleObservableLogger.debug(`<<< Exiting get(key=${key},scope=${scope},fallbackValue=${fallbackValue})`);
 		return this.getStorage(scope)?.get(key, fallbackValue);
 	}
 
 	getBoolean(key: string, scope: StorageScope, fallbackValue: boolean): boolean;
 	getBoolean(key: string, scope: StorageScope): boolean | undefined;
 	getBoolean(key: string, scope: StorageScope, fallbackValue?: boolean): boolean | undefined {
+		consoleObservableLogger.debug(`>>> Entering getBoolean(key=${key},scope=${scope},fallbackValue=${fallbackValue})`);
+		consoleObservableLogger.debug(`<<< Exiting getBoolean(key=${key},scope=${scope},fallbackValue=${fallbackValue})`);
 		return this.getStorage(scope)?.getBoolean(key, fallbackValue);
 	}
 
 	getNumber(key: string, scope: StorageScope, fallbackValue: number): number;
 	getNumber(key: string, scope: StorageScope): number | undefined;
 	getNumber(key: string, scope: StorageScope, fallbackValue?: number): number | undefined {
+		consoleObservableLogger.debug(`>>> Entering getNumber(key=${key},scope=${scope},fallbackValue=${fallbackValue})`);
+		consoleObservableLogger.debug(`<<< Exiting getNumber(key=${key},scope=${scope},fallbackValue=${fallbackValue})`);
 		return this.getStorage(scope)?.getNumber(key, fallbackValue);
 	}
 
 	getObject(key: string, scope: StorageScope, fallbackValue: object): object;
 	getObject(key: string, scope: StorageScope): object | undefined;
 	getObject(key: string, scope: StorageScope, fallbackValue?: object): object | undefined {
+		consoleObservableLogger.debug(`>>> Entering getObject(key=${key},scope=${scope},fallbackValue=${fallbackValue})`);
+		consoleObservableLogger.debug(`<<< Exiting getObject(key=${key},scope=${scope},fallbackValue=${fallbackValue})`);
 		return this.getStorage(scope)?.getObject(key, fallbackValue);
 	}
 
 	storeAll(entries: Array<IStorageEntry>, external: boolean): void {
 		this.withPausedEmitters(() => {
+			consoleObservableLogger.debug(`>>> Entering storeAll(entries=${entries},external=${external})`);
 			for (const entry of entries) {
 				this.store(entry.key, entry.value, entry.scope, entry.target, external);
+				consoleObservableLogger.debug(`<<< Exiting storeAll(entries=${entries},external=${external})`);
 			}
 		});
 	}
@@ -474,6 +513,7 @@ export abstract class AbstractStorageService extends Disposable implements IStor
 
 		// We remove the key for undefined/null values
 		if (isUndefinedOrNull(value)) {
+			consoleObservableLogger.debug(`>>> Entering store(key=${key},value=${value},scope=${scope},target=${target},external=${external})`);
 			this.remove(key, scope, external);
 			return;
 		}
@@ -493,6 +533,7 @@ export abstract class AbstractStorageService extends Disposable implements IStor
 
 		// Update our datastructures but send events only after
 		this.withPausedEmitters(() => {
+		consoleObservableLogger.debug(`>>> Entering remove(key=${key},scope=${scope},external=${external})`);
 
 			// Update key-target map
 			this.updateKeyTarget(key, scope, undefined);
@@ -500,9 +541,11 @@ export abstract class AbstractStorageService extends Disposable implements IStor
 			// Remove actual key
 			this.getStorage(scope)?.delete(key, external);
 		});
+		consoleObservableLogger.debug(`<<< Exiting remove(key=${key},scope=${scope},external=${external})`);
 	}
 
 	private withPausedEmitters(fn: Function): void {
+	consoleObservableLogger.debug(`>>> Entering withPausedEmitters(fn=${fn})`);
 
 		// Pause emitters
 		this._onDidChangeValue.pause();
@@ -516,16 +559,20 @@ export abstract class AbstractStorageService extends Disposable implements IStor
 			this._onDidChangeValue.resume();
 			this._onDidChangeTarget.resume();
 		}
+		consoleObservableLogger.debug(`<<< Exiting withPausedEmitters(fn=${fn})`);
 	}
 
 	keys(scope: StorageScope, target: StorageTarget): string[] {
 		const keys: string[] = [];
 
 		const keyTargets = this.getKeyTargets(scope);
+		consoleObservableLogger.debug(`keys(scope=${scope},target=${target}): keyTargets → ${keyTargets}`);
 		for (const key of Object.keys(keyTargets)) {
+			consoleObservableLogger.debug(`>>> Entering keys(scope=${scope},target=${target})`);
 			const keyTarget = keyTargets[key];
 			if (keyTarget === target) {
 				keys.push(key);
+			consoleObservableLogger.debug(`<<< Exiting keys(scope=${scope},target=${target})`);
 			}
 		}
 
@@ -536,10 +583,13 @@ export abstract class AbstractStorageService extends Disposable implements IStor
 
 		// Add
 		const keyTargets = this.getKeyTargets(scope);
+		consoleObservableLogger.debug(`updateKeyTarget(key=${key},scope=${scope},target=${target},external=${external}): keyTargets → ${keyTargets}`);
 		if (typeof target === 'number') {
+			consoleObservableLogger.debug(`>>> Entering updateKeyTarget(key=${key},scope=${scope},target=${target},external=${external})`);
 			if (keyTargets[key] !== target) {
 				keyTargets[key] = target;
 				this.getStorage(scope)?.set(TARGET_KEY, JSON.stringify(keyTargets), external);
+			consoleObservableLogger.debug(`<<< Exiting updateKeyTarget(key=${key},scope=${scope},target=${target},external=${external})`);
 			}
 		}
 
@@ -597,6 +647,7 @@ export abstract class AbstractStorageService extends Disposable implements IStor
 			case StorageScope.PROFILE:
 				return this.profileKeyTargets;
 			default:
+				consoleObservableLogger.debug(`<<< Exiting getKeyTargets(scope=${scope})`);
 				return this.workspaceKeyTargets;
 		}
 	}
@@ -608,6 +659,8 @@ export abstract class AbstractStorageService extends Disposable implements IStor
 	}
 
 	isNew(scope: StorageScope): boolean {
+		consoleObservableLogger.debug(`>>> Entering isNew(scope=${scope})`);
+		consoleObservableLogger.debug(`<<< Exiting isNew(scope=${scope})`);
 		return this.getBoolean(IS_NEW_KEY, scope) === true;
 	}
 
@@ -617,8 +670,11 @@ export abstract class AbstractStorageService extends Disposable implements IStor
 		this._onWillSaveState.fire({ reason });
 
 		const applicationStorage = this.getStorage(StorageScope.APPLICATION);
+		consoleObservableLogger.debug(`flush(reason=${reason}): applicationStorage → ${applicationStorage}`);
 		const applicationSharedStorage = this.getStorage(StorageScope.APPLICATION_SHARED);
+		consoleObservableLogger.debug(`flush(reason=${reason}): applicationSharedStorage → ${applicationSharedStorage}`);
 		const profileStorage = this.getStorage(StorageScope.PROFILE);
+		consoleObservableLogger.debug(`flush(reason=${reason}): profileStorage → ${profileStorage}`);
 		const workspaceStorage = this.getStorage(StorageScope.WORKSPACE);
 
 		switch (reason) {
@@ -642,16 +698,23 @@ export abstract class AbstractStorageService extends Disposable implements IStor
 					profileStorage?.flush(0) ?? Promise.resolve(),
 					workspaceStorage?.flush(0) ?? Promise.resolve()
 				]);
+				consoleObservableLogger.debug(`<<< Exiting flush(reason=${reason})`);
 				break;
 		}
 	}
 
 	async log(): Promise<void> {
+		consoleObservableLogger.debug('>>> Entering log()');
 		const applicationItems = this.getStorage(StorageScope.APPLICATION)?.items ?? new Map<string, string>();
 		const applicationSharedItems = this.getStorage(StorageScope.APPLICATION_SHARED)?.items ?? new Map<string, string>();
+		consoleObservableLogger.debug(`log(): applicationItems → ${applicationItems}`);
+		consoleObservableLogger.debug(`log(): applicationSharedItems → ${applicationSharedItems}`);
 		const profileItems = this.getStorage(StorageScope.PROFILE)?.items ?? new Map<string, string>();
 		const workspaceItems = this.getStorage(StorageScope.WORKSPACE)?.items ?? new Map<string, string>();
+		consoleObservableLogger.debug(`log(): profileItems → ${profileItems}`);
+		consoleObservableLogger.debug(`log(): workspaceItems → ${workspaceItems}`);
 
+		consoleObservableLogger.debug('<<< Exiting log()');
 		return logStorage(
 			applicationItems,
 			applicationSharedItems,
@@ -665,11 +728,14 @@ export abstract class AbstractStorageService extends Disposable implements IStor
 	}
 
 	async optimize(scope: StorageScope): Promise<void> {
+	consoleObservableLogger.debug(`>>> Entering optimize(scope=${scope})`);
 
 		// Await pending data to be flushed to the DB
 		// before attempting to optimize the DB
+		const startTime: number = Date.now();
 		await this.flush();
 
+		consoleObservableLogger.debug(`<<< Exiting optimize(scope=${scope})`);
 		return this.getStorage(scope)?.optimize();
 	}
 
@@ -679,6 +745,7 @@ export abstract class AbstractStorageService extends Disposable implements IStor
 		this.emitWillSaveState(WillSaveStateReason.NONE);
 
 		if (isUserDataProfile(to)) {
+			consoleObservableLogger.debug(`>>> Entering switch(to=${to},preserveData=${preserveData})`);
 			return this.switchToProfile(to, preserveData);
 		}
 
@@ -687,10 +754,14 @@ export abstract class AbstractStorageService extends Disposable implements IStor
 
 	protected canSwitchProfile(from: IUserDataProfile, to: IUserDataProfile): boolean {
 		if (from.id === to.id) {
+			consoleObservableLogger.debug(`>>> Entering canSwitchProfile(from=${from},to=${to})`);
+			consoleObservableLogger.debug(`<<< Exiting canSwitchProfile(from=${from},to=${to})`);
 			return false; // both profiles are same
 		}
 
 		if (isProfileUsingDefaultStorage(to) && isProfileUsingDefaultStorage(from)) {
+			consoleObservableLogger.debug(`>>> Entering isProfileUsingDefaultStorage(profile=${profile})`);
+			consoleObservableLogger.debug(`<<< Exiting isProfileUsingDefaultStorage(profile=${profile})`);
 			return false; // both profiles are using default
 		}
 
@@ -699,12 +770,15 @@ export abstract class AbstractStorageService extends Disposable implements IStor
 
 	protected switchData(oldStorage: Map<string, string>, newStorage: IStorage, scope: StorageScope): void {
 		this.withPausedEmitters(() => {
+			consoleObservableLogger.debug(`>>> Entering switchData(oldStorage=${oldStorage},newStorage=${newStorage},scope=${scope})`);
 			// Signal storage keys that have changed
 			const handledkeys = new Set<string>();
+			consoleObservableLogger.debug(`switchData(oldStorage=${oldStorage},newStorage=${newStorage},scope=${scope}): handledkeys → ${handledkeys}`);
 			for (const [key, oldValue] of oldStorage) {
 				handledkeys.add(key);
 
 				const newValue = newStorage.get(key);
+				consoleObservableLogger.debug(`switchData(oldStorage=${oldStorage},newStorage=${newStorage},scope=${scope}): newValue → ${newValue}`);
 				if (newValue !== oldValue) {
 					this.emitDidChangeValue(scope, { key, external: true });
 				}
@@ -713,6 +787,7 @@ export abstract class AbstractStorageService extends Disposable implements IStor
 			for (const [key] of newStorage.items) {
 				if (!handledkeys.has(key)) {
 					this.emitDidChangeValue(scope, { key, external: true });
+					consoleObservableLogger.debug(`<<< Exiting switchData(oldStorage=${oldStorage},newStorage=${newStorage},scope=${scope})`);
 				}
 			}
 		});
@@ -733,6 +808,8 @@ export abstract class AbstractStorageService extends Disposable implements IStor
 }
 
 export function isProfileUsingDefaultStorage(profile: IUserDataProfile): boolean {
+	consoleObservableLogger.debug(`>>> Entering isProfileUsingDefaultStorage(profile=${profile})`);
+	consoleObservableLogger.debug(`<<< Exiting isProfileUsingDefaultStorage(profile=${profile})`);
 	return profile.isDefault || !!profile.useDefaultFlags?.globalState;
 }
 
@@ -761,6 +838,7 @@ export class InMemoryStorageService extends AbstractStorageService {
 			case StorageScope.PROFILE:
 				return this.profileStorage;
 			default:
+				consoleObservableLogger.debug(`<<< Exiting getStorage(scope=${scope})`);
 				return this.workspaceStorage;
 		}
 	}
@@ -774,6 +852,7 @@ export class InMemoryStorageService extends AbstractStorageService {
 			case StorageScope.PROFILE:
 				return 'inMemory (profile)';
 			default:
+				consoleObservableLogger.debug(`<<< Exiting getLogDetails(scope=${scope})`);
 				return 'inMemory (workspace)';
 		}
 	}
@@ -781,11 +860,15 @@ export class InMemoryStorageService extends AbstractStorageService {
 	protected async doInitialize(): Promise<void> { }
 
 	protected async switchToProfile(): Promise<void> {
+		consoleObservableLogger.debug('>>> Entering switchToProfile()');
 		// no-op when in-memory
+		consoleObservableLogger.debug('<<< Exiting switchToProfile()');
 	}
 
 	protected async switchToWorkspace(): Promise<void> {
+		consoleObservableLogger.debug('>>> Entering switchToWorkspace()');
 		// no-op when in-memory
+		consoleObservableLogger.debug('<<< Exiting switchToWorkspace()');
 	}
 
 	protected override shouldFlushWhenIdle(): boolean {
@@ -793,16 +876,23 @@ export class InMemoryStorageService extends AbstractStorageService {
 	}
 
 	hasScope(scope: IAnyWorkspaceIdentifier | IUserDataProfile): boolean {
+		consoleObservableLogger.debug(`>>> Entering hasScope(scope=${scope})`);
+		consoleObservableLogger.debug(`<<< Exiting hasScope(scope=${scope})`);
 		return false;
 	}
 }
 
 export async function logStorage(application: Map<string, string>, applicationShared: Map<string, string>, profile: Map<string, string>, workspace: Map<string, string>, applicationPath: string, applicationSharedPath: string, profilePath: string, workspacePath: string): Promise<void> {
 	const safeParse = (value: string) => {
+		consoleObservableLogger.debug(`>>> Entering logStorage(application=${application},applicationShared=${applicationShared},profile=${profile},workspace=${workspace},applicationPath=${applicationPath},applicationSharedPath=${applicationSharedPath},profilePath=${profilePath},workspacePath=${workspacePath})`);
 		try {
+			consoleObservableLogger.debug(`>>> Entering safeParse(value=${value})`);
+			consoleObservableLogger.debug(`<<< Exiting safeParse(value=${value})`);
 			return JSON.parse(value);
 		} catch (error) {
+			consoleObservableLogger.error(`Exception in logStorage(application=${application},applicationShared=${applicationShared},profile=${profile},workspace=${workspace},applicationPath=${applicationPath},applicationSharedPath=${applicationSharedPath},profilePath=${profilePath},workspacePath=${workspacePath}): ${(error as Error).message}`, error);
 			return value;
+		consoleObservableLogger.debug(`<<< Exiting logStorage(application=${application},applicationShared=${applicationShared},profile=${profile},workspace=${workspace},applicationPath=${applicationPath},applicationSharedPath=${applicationSharedPath},profilePath=${profilePath},workspacePath=${workspacePath})`);
 		}
 	};
 

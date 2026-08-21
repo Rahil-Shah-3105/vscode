@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -56,14 +57,19 @@ export class GitHubIssueModelReferenceCollection extends ReferenceCollection<Git
 		@ILogService private readonly _logService: ILogService
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(apiClient=${apiClient},_logService=${_logService})`);
 		this._fetcher = new GitHubIssueFetcher(apiClient);
 	}
 
 	protected override createReferencedObject(key: string, owner: string, repo: string, issueNumber: number): GitHubIssueModel {
 		const model = new GitHubIssueModel(owner, repo, issueNumber, this._fetcher, this._logService);
+		consoleObservableLogger.debug(`createReferencedObject(key=${key},owner=${owner},repo=${repo},issueNumber=${issueNumber}): model → ${model}`);
 		const snapshot = this._snapshots.get(key);
 		if (snapshot) {
+			consoleObservableLogger.debug(`>>> Entering createReferencedObject(key=${key},owner=${owner},repo=${repo},issueNumber=${issueNumber})`);
 			model.restore(snapshot);
+			consoleObservableLogger.debug(`<<< Exiting createReferencedObject(key=${key},owner=${owner},repo=${repo},issueNumber=${issueNumber})`);
+			consoleObservableLogger.debug('<<< Exiting snapshot()');
 		}
 		return model;
 	}
@@ -71,7 +77,10 @@ export class GitHubIssueModelReferenceCollection extends ReferenceCollection<Git
 	protected override destroyReferencedObject(key: string, object: GitHubIssueModel): void {
 		const snapshot = object.snapshot();
 		if (snapshot) {
+			consoleObservableLogger.debug(`>>> Entering destroyReferencedObject(key=${key},object=${object})`);
 			this._snapshots.set(key, snapshot);
+			consoleObservableLogger.debug(`<<< Exiting destroyReferencedObject(key=${key},object=${object})`);
+			consoleObservableLogger.debug('>>> Entering snapshot()');
 		}
 		object.dispose();
 	}
@@ -107,8 +116,10 @@ export class GitHubIssueModel extends Disposable {
 		private readonly _logService: ILogService,
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(owner=${owner},repo=${repo},issueNumber=${issueNumber},_fetcher=${_fetcher},_logService=${_logService})`);
 
 		this._pollScheduler = this._register(new RunOnceScheduler(() => this._poll(), DEFAULT_POLL_INTERVAL_MS));
+		consoleObservableLogger.debug(`<<< Exiting constructor(owner=${owner},repo=${repo},issueNumber=${issueNumber},_fetcher=${_fetcher},_logService=${_logService})`);
 	}
 
 	/** Adopts the revalidation state of an earlier model for the same issue. */
@@ -116,12 +127,17 @@ export class GitHubIssueModel extends Disposable {
 		this._etag = snapshot.etag;
 		this._refreshedAt = snapshot.refreshedAt;
 		if (snapshot.issue) {
+			consoleObservableLogger.debug(`>>> Entering restore(snapshot=${snapshot})`);
+			consoleObservableLogger.debug(`restore(snapshot=${snapshot}): this._etag → ${this._etag}`);
+			consoleObservableLogger.debug(`restore(snapshot=${snapshot}): this._refreshedAt → ${this._refreshedAt}`);
 			this._issue.set(snapshot.issue, undefined);
 		}
 	}
 
 	/** The revalidation state to hand to the next model for this issue, if any. */
 	snapshot(): IGitHubIssueSnapshot | undefined {
+		consoleObservableLogger.debug('>>> Entering snapshot()');
+		consoleObservableLogger.debug('<<< Exiting snapshot()');
 		return this._refreshedAt !== undefined
 			? { etag: this._etag, issue: this._issue.get(), refreshedAt: this._refreshedAt }
 			: undefined;
@@ -133,6 +149,8 @@ export class GitHubIssueModel extends Disposable {
 	 */
 	refresh(): Promise<void> {
 		if (this._refreshedAt !== undefined && Date.now() - this._refreshedAt < MIN_REFRESH_INTERVAL_MS) {
+			consoleObservableLogger.debug('>>> Entering refresh()');
+		consoleObservableLogger.debug('<<< Exiting refresh()');
 			return Promise.resolve();
 		}
 
@@ -141,10 +159,12 @@ export class GitHubIssueModel extends Disposable {
 
 	startPolling(intervalMs: number = DEFAULT_POLL_INTERVAL_MS): IDisposable {
 		const disposable = toDisposable(() => {
+			consoleObservableLogger.debug(`>>> Entering startPolling(intervalMs=${intervalMs})`);
 			this._pollingDisposables.deleteAndDispose(disposable);
 
 			if (this._pollingDisposables.size === 0) {
 				this._pollScheduler.cancel();
+			consoleObservableLogger.debug(`<<< Exiting startPolling(intervalMs=${intervalMs})`);
 			}
 		});
 		this._pollingDisposables.add(disposable);
@@ -158,9 +178,11 @@ export class GitHubIssueModel extends Disposable {
 
 	private _refreshNow(): Promise<void> {
 		if (!this._refreshPromise) {
+			consoleObservableLogger.debug('>>> Entering _refreshNow()');
 			this._refreshPromise = this._refresh()
 				.finally(() => {
 					this._refreshPromise = undefined;
+			consoleObservableLogger.debug('<<< Exiting _refreshNow()');
 				});
 		}
 
@@ -173,16 +195,22 @@ export class GitHubIssueModel extends Disposable {
 		await this._refreshNow();
 		// Re-schedule for the next poll cycle (RunOnceScheduler is one-shot).
 		if (!this._store.isDisposed && this._pollingDisposables.size > 0) {
+			consoleObservableLogger.debug('>>> Entering _poll()');
 			this._pollScheduler.schedule();
+			consoleObservableLogger.debug('<<< Exiting _poll()');
 		}
 	}
 
 	private async _refresh(): Promise<void> {
 		try {
 			const response = await this._fetcher.getIssue(this.owner, this.repo, this.issueNumber, this._etag);
+			consoleObservableLogger.debug(`_refresh(): response → ${response}`);
 			this._refreshedAt = Date.now();
 			if (response.statusCode === 200 && response.data) {
+				consoleObservableLogger.debug('>>> Entering _refresh()');
 				this._etag = response.etag;
+				consoleObservableLogger.error('Exception in _refresh():', (err as Error).message, err);
+				consoleObservableLogger.debug('<<< Exiting _refresh()');
 				this._issue.set(response.data, undefined);
 			}
 		} catch (err) {

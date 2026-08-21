@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -18,6 +19,7 @@ import { IS_CLIENT_DISPATCHABLE, type RootAction, type ClientRootAction, type Se
  */
 export function softAssertNever(value: never, log?: (msg: string) => void): void {
 	const msg = `Unhandled action type: ${JSON.stringify(value)}`;
+	consoleObservableLogger.debug(`softAssertNever(value=${value},log=${log}): msg → ${msg}`);
 	(log ?? console.warn)(msg);
 }
 
@@ -30,5 +32,7 @@ export function softAssertNever(value: never, log?: (msg: string) => void): void
  * and reject any action the client is not allowed to originate.
  */
 export function isClientDispatchable(action: RootAction | SessionAction | TerminalAction | ChangesetAction | AnnotationsAction): action is ClientRootAction | ClientSessionAction | ClientTerminalAction | ClientChangesetAction | ClientAnnotationsAction {
+	consoleObservableLogger.debug(`>>> Entering isClientDispatchable(action=${action})`);
+	consoleObservableLogger.debug(`<<< Exiting isClientDispatchable(action=${action})`);
 	return IS_CLIENT_DISPATCHABLE[action.type];
 }

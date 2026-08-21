@@ -49,6 +49,7 @@ import { defaultButtonStyles, defaultProgressBarStyles } from '../../../../platf
 import { getDefaultHoverDelegate } from '../../../../base/browser/ui/hover/hoverDelegateFactory.js';
 import { ILifecycleService } from '../../../services/lifecycle/common/lifecycle.js';
 import type { IManagedHover } from '../../../../base/browser/ui/hover/hover.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { IHoverService } from '../../../../platform/hover/browser/hover.js';
 import { IListStyles } from '../../../../base/browser/ui/list/listWidget.js';
 import { PANEL_BACKGROUND, PANEL_SECTION_DRAG_AND_DROP_BACKGROUND, PANEL_STICKY_SCROLL_BACKGROUND, PANEL_STICKY_SCROLL_BORDER, PANEL_STICKY_SCROLL_SHADOW, SIDE_BAR_BACKGROUND, SIDE_BAR_DRAG_AND_DROP_BACKGROUND, SIDE_BAR_STICKY_SCROLL_BACKGROUND, SIDE_BAR_STICKY_SCROLL_BORDER, SIDE_BAR_STICKY_SCROLL_SHADOW } from '../../../common/theme.js';
@@ -126,6 +127,7 @@ class ViewWelcomeController {
 	}
 
 	layout(height: number, width: number) {
+		consoleObservableLogger.debug(`>>> Entering layout(height=${height},width=${width})`);
 		if (!this._enabled) {
 			return;
 		}
@@ -134,15 +136,19 @@ class ViewWelcomeController {
 		this.element!.style.width = `${width}px`;
 		this._wide = width > 640;
 		this.element!.classList.toggle('wide', this._wide);
+		consoleObservableLogger.debug(`layout(height=${height},width=${width}): this._wide → ${this._wide}`);
 		this.scrollableElement!.scanDomNode();
+		consoleObservableLogger.debug(`<<< Exiting layout(height=${height},width=${width})`);
 	}
 
 	focus() {
+		consoleObservableLogger.debug('>>> Entering focus()');
 		if (!this._enabled) {
 			return;
 		}
 
 		this.element!.focus();
+		consoleObservableLogger.debug('<<< Exiting focus()');
 	}
 
 	private onDidChangeViewWelcomeState(): void {
@@ -408,6 +414,8 @@ export abstract class ViewPane extends Pane implements IView {
 	}
 
 	override get headerVisible(): boolean {
+		consoleObservableLogger.debug(`>>> Entering headerVisible(visible=${visible})`);
+		consoleObservableLogger.debug(`<<< Exiting headerVisible(visible=${visible})`);
 		return super.headerVisible;
 	}
 
@@ -596,18 +604,22 @@ export abstract class ViewPane extends Pane implements IView {
 	}
 
 	private updateAriaHeaderLabel(title: string, description: string | undefined) {
+		consoleObservableLogger.debug(`>>> Entering updateAriaHeaderLabel(title=${title},description=${description})`);
 		const ariaLabel = this._getAriaLabel(title, description);
 		if (this.iconContainer) {
 			this.iconContainerHover?.update(title);
 			this.iconContainer.setAttribute('aria-label', ariaLabel);
 		}
 		this.ariaHeaderLabel = this.getAriaHeaderLabel(ariaLabel);
+		consoleObservableLogger.debug(`updateAriaHeaderLabel(title=${title},description=${description}): ariaLabel → ${ariaLabel}`);
 	}
 
 	private setTitleDescription(description: string | undefined) {
+		consoleObservableLogger.debug(`>>> Entering setTitleDescription(description=${description})`);
 		if (this.titleDescriptionContainer) {
 			this.titleDescriptionContainer.textContent = description ?? '';
 			this.titleDescriptionContainerHover?.update(description ?? '');
+			consoleObservableLogger.debug(`<<< Exiting setTitleDescription(description=${description})`);
 		}
 		else if (description && this.titleContainer) {
 			this.titleDescriptionContainer = after(this.titleContainer, $('span.description', {}, description));
@@ -644,10 +656,13 @@ export abstract class ViewPane extends Pane implements IView {
 	}
 
 	onDidScrollRoot() {
+		consoleObservableLogger.debug('>>> Entering onDidScrollRoot()');
 		// noop
+		consoleObservableLogger.debug('<<< Exiting onDidScrollRoot()');
 	}
 
 	getProgressIndicator() {
+		consoleObservableLogger.debug('>>> Entering getProgressIndicator()');
 		if (this.progressBar === undefined) {
 			this.progressBar = this._register(new ProgressBar(this.element, defaultProgressBarStyles));
 			this.progressBar.hide();
@@ -658,10 +673,13 @@ export abstract class ViewPane extends Pane implements IView {
 			this.progressIndicator = this._register(new ScopedProgressIndicator(assertReturnsDefined(this.progressBar), this._register(new class extends AbstractProgressScope {
 				constructor() {
 					super(that.id, that.isBodyVisible());
+					consoleObservableLogger.debug('>>> Entering constructor()');
 					this._register(that.onDidChangeBodyVisibility(isVisible => isVisible ? this.onScopeOpened(that.id) : this.onScopeClosed(that.id)));
+					consoleObservableLogger.debug('<<< Exiting constructor()');
 				}
 			}())));
 		}
+		consoleObservableLogger.debug('<<< Exiting getProgressIndicator()');
 		return this.progressIndicator;
 	}
 
@@ -866,7 +884,9 @@ export abstract class ViewAction<T extends IView> extends Action2 {
 	override readonly desc: Readonly<IAction2Options> & { viewId: string };
 	constructor(desc: Readonly<IAction2Options> & { viewId: string }) {
 		super(desc);
+		consoleObservableLogger.debug(`>>> Entering constructor(desc=${desc})`);
 		this.desc = desc;
+		consoleObservableLogger.debug(`constructor(desc=${desc}): this.desc → ${this.desc}`);
 	}
 
 	run(accessor: ServicesAccessor, ...args: unknown[]): unknown {

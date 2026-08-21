@@ -5,6 +5,7 @@
 
 import { Octokit } from '@octokit/rest';
 import * as vscode from 'vscode';
+import logger from "./utils/logger.js";
 import { basename } from 'path';
 import { agent } from './node/net';
 
@@ -16,8 +17,10 @@ class GitHubGistProfileContentHandler implements vscode.ProfileContentHandler {
 	private _octokit: Promise<Octokit> | undefined;
 	private getOctokit(): Promise<Octokit> {
 		if (!this._octokit) {
+			logger.debug('>>> Entering getOctokit()');
 			this._octokit = (async () => {
 				const session = await vscode.authentication.getSession('github', ['gist', 'user:email'], { createIfNone: true });
+				logger.debug(`getOctokit(): session → ${session}`);
 				const token = session.accessToken;
 
 				const { Octokit } = await import('@octokit/rest');
@@ -27,6 +30,7 @@ class GitHubGistProfileContentHandler implements vscode.ProfileContentHandler {
 					userAgent: 'GitHub VSCode',
 					auth: `token ${token}`
 				});
+			logger.debug('<<< Exiting getOctokit()');
 			})();
 		}
 		return this._octokit;
@@ -43,7 +47,9 @@ class GitHubGistProfileContentHandler implements vscode.ProfileContentHandler {
 			}
 		});
 		if (result.data.id && result.data.html_url) {
+			logger.debug(`>>> Entering saveProfile(name=${name},content=${content})`);
 			const link = vscode.Uri.parse(result.data.html_url);
+			logger.debug(`saveProfile(name=${name},content=${content}): link → ${link}`);
 			return { id: result.data.id, link };
 		}
 		return null;
@@ -52,7 +58,9 @@ class GitHubGistProfileContentHandler implements vscode.ProfileContentHandler {
 	private _public_octokit: Promise<Octokit> | undefined;
 	private getPublicOctokit(): Promise<Octokit> {
 		if (!this._public_octokit) {
+			logger.debug('>>> Entering getPublicOctokit()');
 			this._public_octokit = (async () => {
+			logger.debug('<<< Exiting getPublicOctokit()');
 				const { Octokit } = await import('@octokit/rest');
 				return new Octokit({ request: { agent }, userAgent: 'GitHub VSCode' });
 			})();
@@ -64,10 +72,14 @@ class GitHubGistProfileContentHandler implements vscode.ProfileContentHandler {
 	async readProfile(uri: vscode.Uri): Promise<string | null>;
 	async readProfile(arg: string | vscode.Uri): Promise<string | null> {
 		const gist_id = typeof arg === 'string' ? arg : basename(arg.path);
+		logger.debug(`readProfile(arg=${arg}): gist_id → ${gist_id}`);
 		const octokit = await this.getPublicOctokit();
 		try {
 			const gist = await octokit.gists.get({ gist_id });
+			logger.debug(`readProfile(arg=${arg}): gist → ${gist}`);
 			if (gist.data.files) {
+				logger.debug(`>>> Entering readProfile(arg=${arg})`);
+				logger.error(`Exception in readProfile(arg=${arg}): ${(error as Error).message}`, error);
 				return gist.data.files[Object.keys(gist.data.files)[0]]?.content ?? null;
 			}
 		} catch (error) {

@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -14,6 +15,8 @@ export type RemoteAgentHostLocationPreference = 'dedicated' | 'editor';
 
 /** Narrow an unknown value to a valid {@link RemoteAgentHostLocationPreference}. */
 export function isRemoteAgentHostLocationPreference(value: unknown): value is RemoteAgentHostLocationPreference {
+	consoleObservableLogger.debug(`>>> Entering isRemoteAgentHostLocationPreference(value=${value})`);
+	consoleObservableLogger.debug(`<<< Exiting isRemoteAgentHostLocationPreference(value=${value})`);
 	return value === 'dedicated' || value === 'editor';
 }
 

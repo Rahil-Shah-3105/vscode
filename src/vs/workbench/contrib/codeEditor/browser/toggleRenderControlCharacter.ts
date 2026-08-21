@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -30,12 +31,16 @@ export class ToggleRenderControlCharacterAction extends Action2 {
 				order: 5
 			}
 		});
+		consoleObservableLogger.debug('<<< Exiting constructor()');
 	}
 
 	override run(accessor: ServicesAccessor): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor})`);
 		const configurationService = accessor.get(IConfigurationService);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): configurationService → ${configurationService}`);
 
 		const newRenderControlCharacters = !configurationService.getValue<boolean>('editor.renderControlCharacters');
+		consoleObservableLogger.debug(`run(accessor=${accessor}): newRenderControlCharacters → ${newRenderControlCharacters}`);
 		return configurationService.updateValue('editor.renderControlCharacters', newRenderControlCharacters);
 	}
 }

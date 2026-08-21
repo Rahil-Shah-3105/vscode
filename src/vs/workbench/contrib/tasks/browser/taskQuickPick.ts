@@ -8,6 +8,7 @@ import * as Objects from '../../../../base/common/objects.js';
 import { Task, ContributedTask, CustomTask, ConfiguringTask, TaskSorter, KeyedTaskIdentifier } from '../common/tasks.js';
 import { IWorkspace, IWorkspaceFolder } from '../../../../platform/workspace/common/workspace.js';
 import * as Types from '../../../../base/common/types.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { ITaskService, IWorkspaceFolderTaskResult } from '../common/taskService.js';
 import { IQuickPickItem, QuickPickInput, IQuickPick, IQuickInputButton, IQuickInputService } from '../../../../platform/quickinput/common/quickInput.js';
 import { IConfigurationService } from '../../../../platform/configuration/common/configuration.js';
@@ -27,6 +28,8 @@ import { IStorageService } from '../../../../platform/storage/common/storage.js'
 export const QUICKOPEN_DETAIL_CONFIG = 'task.quickOpen.detail';
 export const QUICKOPEN_SKIP_CONFIG = 'task.quickOpen.skip';
 export function isWorkspaceFolder(folder: IWorkspace | IWorkspaceFolder): folder is IWorkspaceFolder {
+	consoleObservableLogger.debug(`>>> Entering isWorkspaceFolder(folder=${folder})`);
+	consoleObservableLogger.debug(`<<< Exiting isWorkspaceFolder(folder=${folder})`);
 	return 'uri' in folder;
 }
 
@@ -58,16 +61,22 @@ export class TaskQuickPick extends Disposable {
 		@IDialogService private _dialogService: IDialogService,
 		@IStorageService private _storageService: IStorageService) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(_taskService=${_taskService},_configurationService=${_configurationService},_quickInputService=${_quickInputService},_notificationService=${_notificationService},_themeService=${_themeService},_dialogService=${_dialogService},_storageService=${_storageService})`);
 		this._sorter = this._taskService.createSorter();
+		consoleObservableLogger.debug(`<<< Exiting constructor(_taskService=${_taskService},_configurationService=${_configurationService},_quickInputService=${_quickInputService},_notificationService=${_notificationService},_themeService=${_themeService},_dialogService=${_dialogService},_storageService=${_storageService})`);
 	}
 
 	private _showDetail(): boolean {
+		consoleObservableLogger.debug('>>> Entering _showDetail()');
 		// Ensure invalid values get converted into boolean values
+		consoleObservableLogger.debug('<<< Exiting _showDetail()');
 		return !!this._configurationService.getValue(QUICKOPEN_DETAIL_CONFIG);
 	}
 
 	private _guessTaskLabel(task: Task | ConfiguringTask): string {
 		if (task._label) {
+			consoleObservableLogger.debug(`>>> Entering _guessTaskLabel(task=${task})`);
+			consoleObservableLogger.debug(`<<< Exiting _guessTaskLabel(task=${task})`);
 			return task._label;
 		}
 		if (ConfiguringTask.is(task)) {
@@ -85,6 +94,8 @@ export class TaskQuickPick extends Disposable {
 		const label = labelGuess || task._label;
 		const icon = task.configurationProperties.icon;
 		if (!icon) {
+			consoleObservableLogger.debug(`>>> Entering getTaskLabelWithIcon(task=${task},labelGuess=${labelGuess})`);
+		consoleObservableLogger.debug(`<<< Exiting getTaskLabelWithIcon(task=${task},labelGuess=${labelGuess})`);
 			return `${label}`;
 		}
 		return icon.id ? `$(${icon.id}) ${label}` : `$(${Codicon.tools.id}) ${label}`;
@@ -92,8 +103,12 @@ export class TaskQuickPick extends Disposable {
 
 	public static applyColorStyles(task: Task | ConfiguringTask, entry: TaskQuickPickEntryType | ITaskTwoLevelQuickPickEntry, themeService: IThemeService): IDisposable | undefined {
 		if (task.configurationProperties.icon?.color) {
+			consoleObservableLogger.debug(`>>> Entering applyColorStyles(task=${task},entry=${entry},themeService=${themeService})`);
 			const colorTheme = themeService.getColorTheme();
 			const disposable = createColorStyleElement(colorTheme);
+			consoleObservableLogger.debug(`applyColorStyles(task=${task},entry=${entry},themeService=${themeService}): colorTheme → ${colorTheme}`);
+			consoleObservableLogger.debug(`applyColorStyles(task=${task},entry=${entry},themeService=${themeService}): disposable → ${disposable}`);
+			consoleObservableLogger.debug(`<<< Exiting applyColorStyles(task=${task},entry=${entry},themeService=${themeService})`);
 			entry.iconClasses = [getColorClass(task.configurationProperties.icon.color)];
 			return disposable;
 		}
@@ -107,7 +122,10 @@ export class TaskQuickPick extends Disposable {
 		];
 		const entry: ITaskTwoLevelQuickPickEntry = { label: TaskQuickPick.getTaskLabelWithIcon(task, this._guessTaskLabel(task)), description: this._taskService.getTaskDescription(task), task, detail: this._showDetail() ? task.configurationProperties.detail : undefined, buttons };
 		const disposable = TaskQuickPick.applyColorStyles(task, entry, this._themeService);
+		consoleObservableLogger.debug(`_createTaskEntry(task=${task},extraButtons=${extraButtons}): disposable → ${disposable}`);
 		if (disposable) {
+			consoleObservableLogger.debug(`>>> Entering _createTaskEntry(task=${task},extraButtons=${extraButtons})`);
+			consoleObservableLogger.debug(`<<< Exiting _createTaskEntry(task=${task},extraButtons=${extraButtons})`);
 			this._register(disposable);
 		}
 		return entry;
@@ -115,25 +133,30 @@ export class TaskQuickPick extends Disposable {
 
 	private _createEntriesForGroup(entries: QuickPickInput<ITaskTwoLevelQuickPickEntry>[], tasks: (Task | ConfiguringTask)[],
 		groupLabel: string, extraButtons: IQuickInputButton[] = []) {
+		consoleObservableLogger.debug(`>>> Entering _createEntriesForGroup(entries=${entries},tasks=${tasks},groupLabel=${groupLabel},extraButtons=${extraButtons})`);
 		entries.push({ type: 'separator', label: groupLabel });
 		tasks.forEach(task => {
 			if (!task.configurationProperties.hide) {
 				entries.push(this._createTaskEntry(task, extraButtons));
+				consoleObservableLogger.debug(`<<< Exiting _createEntriesForGroup(entries=${entries},tasks=${tasks},groupLabel=${groupLabel},extraButtons=${extraButtons})`);
 			}
 		});
 	}
 
 	private _createTypeEntries(entries: QuickPickInput<ITaskTwoLevelQuickPickEntry>[], types: string[]) {
+		consoleObservableLogger.debug(`>>> Entering _createTypeEntries(entries=${entries},types=${types})`);
 		entries.push({ type: 'separator', label: nls.localize('contributedTasks', "contributed") });
 		types.forEach(type => {
 			entries.push({ label: `$(folder) ${type}`, task: type, ariaLabel: nls.localize('taskType', "All {0} tasks", type) });
 		});
 		entries.push({ label: SHOW_ALL, task: SHOW_ALL, alwaysShow: true });
+		consoleObservableLogger.debug(`<<< Exiting _createTypeEntries(entries=${entries},types=${types})`);
 	}
 
 	private _handleFolderTaskResult(result: Map<string, IWorkspaceFolderTaskResult>): (Task | ConfiguringTask)[] {
 		const tasks: (Task | ConfiguringTask)[] = [];
 		Array.from(result).forEach(([key, folderTasks]) => {
+			consoleObservableLogger.debug(`>>> Entering _handleFolderTaskResult(result=${result})`);
 			if (folderTasks.set) {
 				tasks.push(...folderTasks.set.tasks);
 			}
@@ -141,6 +164,7 @@ export class TaskQuickPick extends Disposable {
 				for (const configuration in folderTasks.configurations.byIdentifier) {
 					tasks.push(folderTasks.configurations.byIdentifier[configuration]);
 				}
+			consoleObservableLogger.debug(`<<< Exiting _handleFolderTaskResult(result=${result})`);
 			}
 		});
 		return tasks;
@@ -150,21 +174,27 @@ export class TaskQuickPick extends Disposable {
 		let dedupedConfiguredTasks: (Task | ConfiguringTask)[] = [];
 		const foundRecentTasks: boolean[] = Array(recentTasks.length).fill(false);
 		for (let j = 0; j < configuredTasks.length; j++) {
+			consoleObservableLogger.debug(`>>> Entering _dedupeConfiguredAndRecent(recentTasks=${recentTasks},configuredTasks=${configuredTasks})`);
 			const workspaceFolder = configuredTasks[j].getWorkspaceFolder()?.uri.toString();
 			const definition = configuredTasks[j].getDefinition()?._key;
+			consoleObservableLogger.debug(`_dedupeConfiguredAndRecent(recentTasks=${recentTasks},configuredTasks=${configuredTasks}): workspaceFolder → ${workspaceFolder}`);
+			consoleObservableLogger.debug(`_dedupeConfiguredAndRecent(recentTasks=${recentTasks},configuredTasks=${configuredTasks}): definition → ${definition}`);
 			const type = configuredTasks[j].type;
 			const label = configuredTasks[j]._label;
 			const recentKey = configuredTasks[j].getKey();
+			consoleObservableLogger.debug(`_dedupeConfiguredAndRecent(recentTasks=${recentTasks},configuredTasks=${configuredTasks}): recentKey → ${recentKey}`);
 			const findIndex = recentTasks.findIndex((value) => {
 				return (workspaceFolder && definition && value.getWorkspaceFolder()?.uri.toString() === workspaceFolder
 					&& ((value.getDefinition()?._key === definition) || (value.type === type && value._label === label)))
 					|| (recentKey && value.getKey() === recentKey);
 			});
 			if (findIndex === -1) {
+				consoleObservableLogger.debug(`_dedupeConfiguredAndRecent(recentTasks=${recentTasks},configuredTasks=${configuredTasks}): findIndex → ${findIndex}`);
 				dedupedConfiguredTasks.push(configuredTasks[j]);
 			} else {
 				recentTasks[findIndex] = configuredTasks[j];
 				foundRecentTasks[findIndex] = true;
+			consoleObservableLogger.debug(`<<< Exiting _dedupeConfiguredAndRecent(recentTasks=${recentTasks},configuredTasks=${configuredTasks})`);
 			}
 		}
 		dedupedConfiguredTasks = dedupedConfiguredTasks.sort((a, b) => this._sorter.compare(a, b));
@@ -179,14 +209,19 @@ export class TaskQuickPick extends Disposable {
 
 	public async getTopLevelEntries(defaultEntry?: ITaskQuickPickEntry): Promise<{ entries: QuickPickInput<ITaskTwoLevelQuickPickEntry>[]; isSingleConfigured?: Task | ConfiguringTask }> {
 		if (this._topLevelEntries !== undefined) {
+			consoleObservableLogger.debug(`>>> Entering getTopLevelEntries(defaultEntry=${defaultEntry})`);
+			consoleObservableLogger.debug(`<<< Exiting getTopLevelEntries(defaultEntry=${defaultEntry})`);
 			return { entries: this._topLevelEntries };
 		}
 		let recentTasks: (Task | ConfiguringTask)[] = (await this._taskService.getSavedTasks('historical')).reverse();
 		const configuredTasks: (Task | ConfiguringTask)[] = this._handleFolderTaskResult(await this._taskService.getWorkspaceTasks());
 		const extensionTaskTypes = this._taskService.taskTypes();
+		consoleObservableLogger.debug(`getTopLevelEntries(defaultEntry=${defaultEntry}): extensionTaskTypes → ${extensionTaskTypes}`);
 		this._topLevelEntries = [];
 		// Dedupe will update recent tasks if they've changed in tasks.json.
 		const dedupeAndPrune = this._dedupeConfiguredAndRecent(recentTasks, configuredTasks);
+		consoleObservableLogger.debug(`getTopLevelEntries(defaultEntry=${defaultEntry}): this._topLevelEntries → ${this._topLevelEntries}`);
+		consoleObservableLogger.debug(`getTopLevelEntries(defaultEntry=${defaultEntry}): dedupeAndPrune → ${dedupeAndPrune}`);
 		const dedupedConfiguredTasks: (Task | ConfiguringTask)[] = dedupeAndPrune.configuredTasks;
 		recentTasks = dedupeAndPrune.recentTasks;
 		if (recentTasks.length > 0) {
@@ -214,6 +249,7 @@ export class TaskQuickPick extends Disposable {
 	}
 
 	public async handleSettingOption(selectedType: string) {
+		consoleObservableLogger.debug(`>>> Entering handleSettingOption(selectedType=${selectedType})`);
 		const { confirmed } = await this._dialogService.confirm({
 			type: Severity.Warning,
 			message: nls.localize('TaskQuickPick.changeSettingDetails',
@@ -223,6 +259,7 @@ export class TaskQuickPick extends Disposable {
 		if (confirmed) {
 			await this._configurationService.updateValue(`${selectedType}.autoDetect`, 'on');
 			await new Promise<void>(resolve => setTimeout(() => resolve(), 100));
+		consoleObservableLogger.debug(`<<< Exiting handleSettingOption(selectedType=${selectedType})`);
 			return this.show(nls.localize('TaskService.pickRunTask', 'Select the task to run'), undefined, selectedType);
 		}
 		return undefined;
@@ -230,18 +267,26 @@ export class TaskQuickPick extends Disposable {
 
 	public async show(placeHolder: string, defaultEntry?: ITaskQuickPickEntry, startAtType?: string, name?: string): Promise<Task | undefined | null> {
 		const disposables = new DisposableStore();
+		consoleObservableLogger.debug(`show(placeHolder=${placeHolder},defaultEntry=${defaultEntry},startAtType=${startAtType},name=${name}): disposables → ${disposables}`);
 		const picker = disposables.add(this._quickInputService.createQuickPick<ITaskTwoLevelQuickPickEntry>({ useSeparators: true }));
+		consoleObservableLogger.debug(`show(placeHolder=${placeHolder},defaultEntry=${defaultEntry},startAtType=${startAtType},name=${name}): picker → ${picker}`);
 		picker.placeholder = placeHolder;
 		picker.matchOnDescription = true;
+		consoleObservableLogger.debug(`show(placeHolder=${placeHolder},defaultEntry=${defaultEntry},startAtType=${startAtType},name=${name}): picker.placeholder → ${picker.placeholder}`);
+		consoleObservableLogger.debug(`show(placeHolder=${placeHolder},defaultEntry=${defaultEntry},startAtType=${startAtType},name=${name}): picker.matchOnDescription → ${picker.matchOnDescription}`);
+		consoleObservableLogger.debug(`show(placeHolder=${placeHolder},defaultEntry=${defaultEntry},startAtType=${startAtType},name=${name}): picker.ignoreFocusOut → ${picker.ignoreFocusOut}`);
 		picker.ignoreFocusOut = false;
 		disposables.add(picker.onDidTriggerItemButton(async (context) => {
+			consoleObservableLogger.debug(`>>> Entering show(placeHolder=${placeHolder},defaultEntry=${defaultEntry},startAtType=${startAtType},name=${name})`);
 			const task = context.item.task;
 			if (context.button.iconClass === ThemeIcon.asClassName(removeTaskIcon)) {
 				const key = (task && !Types.isString(task)) ? task.getKey() : undefined;
+				consoleObservableLogger.warn(`show(placeHolder=${placeHolder},defaultEntry=${defaultEntry},startAtType=${startAtType},name=${name}): key → ${key}`);
 				if (key) {
 					this._taskService.removeRecentlyUsedTask(key);
 				}
 				const indexToRemove = picker.items.indexOf(context.item);
+				consoleObservableLogger.debug(`show(placeHolder=${placeHolder},defaultEntry=${defaultEntry},startAtType=${startAtType},name=${name}): indexToRemove → ${indexToRemove}`);
 				if (indexToRemove >= 0) {
 					picker.items = [...picker.items.slice(0, indexToRemove), ...picker.items.slice(indexToRemove + 1)];
 				}
@@ -254,12 +299,14 @@ export class TaskQuickPick extends Disposable {
 					try {
 						canOpenConfig = await this._taskService.openConfig(task);
 					} catch (e) {
+						consoleObservableLogger.error(`Exception in show(placeHolder=${placeHolder},defaultEntry=${defaultEntry},startAtType=${startAtType},name=${name}): ${(e as Error).message}`, e);
 						// do nothing.
 					}
 					if (!canOpenConfig) {
 						this._taskService.customize(task, undefined, true);
 					}
 				}
+			consoleObservableLogger.debug(`<<< Exiting show(placeHolder=${placeHolder},defaultEntry=${defaultEntry},startAtType=${startAtType},name=${name})`);
 			}
 		}));
 		if (name) {
@@ -269,6 +316,7 @@ export class TaskQuickPick extends Disposable {
 		if (!firstLevelTask) {
 			// First show recent tasks configured tasks. Other tasks will be available at a second level
 			const topLevelEntriesResult = await this.getTopLevelEntries(defaultEntry);
+			consoleObservableLogger.debug(`show(placeHolder=${placeHolder},defaultEntry=${defaultEntry},startAtType=${startAtType},name=${name}): topLevelEntriesResult → ${topLevelEntriesResult}`);
 			if (topLevelEntriesResult.isSingleConfigured && this._configurationService.getValue<boolean>(QUICKOPEN_SKIP_CONFIG)) {
 				disposables.dispose();
 				return this._toTask(topLevelEntriesResult.isSingleConfigured);
@@ -284,6 +332,7 @@ export class TaskQuickPick extends Disposable {
 					return undefined;
 				}
 				const selectedEntry = await this.doPickerSecondLevel(picker, disposables, firstLevelTask);
+				consoleObservableLogger.debug(`show(placeHolder=${placeHolder},defaultEntry=${defaultEntry},startAtType=${startAtType},name=${name}): selectedEntry → ${selectedEntry}`);
 				// Proceed to second level of quick pick
 				if (selectedEntry && !selectedEntry.settingType && selectedEntry.task === null) {
 					// The user has chosen to go back to the first level
@@ -312,22 +361,29 @@ export class TaskQuickPick extends Disposable {
 	private async _doPickerFirstLevel(picker: IQuickPick<ITaskTwoLevelQuickPickEntry, { useSeparators: true }>, taskQuickPickEntries: QuickPickInput<ITaskTwoLevelQuickPickEntry>[], disposables: DisposableStore): Promise<Task | ConfiguringTask | string | null | undefined> {
 		picker.items = taskQuickPickEntries;
 		disposables.add(showWithPinnedItems(this._storageService, runTaskStorageKey, picker, true));
+		consoleObservableLogger.debug(`>>> Entering _doPickerFirstLevel(picker=${picker},taskQuickPickEntries=${taskQuickPickEntries},disposables=${disposables})`);
+		consoleObservableLogger.debug(`_doPickerFirstLevel(picker=${picker},taskQuickPickEntries=${taskQuickPickEntries},disposables=${disposables}): picker.items → ${picker.items}`);
 		const firstLevelPickerResult = await new Promise<ITaskTwoLevelQuickPickEntry | undefined | null>(resolve => {
 			disposables.add(Event.once(picker.onDidAccept)(async () => {
 				resolve(picker.selectedItems ? picker.selectedItems[0] : undefined);
 			}));
 		});
+		consoleObservableLogger.debug(`_doPickerFirstLevel(picker=${picker},taskQuickPickEntries=${taskQuickPickEntries},disposables=${disposables}): firstLevelPickerResult → ${firstLevelPickerResult}`);
 		return firstLevelPickerResult?.task;
 	}
 
 	public async doPickerSecondLevel(picker: IQuickPick<ITaskTwoLevelQuickPickEntry, { useSeparators: true }>, disposables: DisposableStore, type: string, name?: string) {
+		consoleObservableLogger.debug(`>>> Entering doPickerSecondLevel(picker=${picker},disposables=${disposables},type=${type},name=${name})`);
 		picker.busy = true;
 		if (type === SHOW_ALL) {
+			consoleObservableLogger.debug(`doPickerSecondLevel(picker=${picker},disposables=${disposables},type=${type},name=${name}): picker.busy → ${picker.busy}`);
 			const items = (await this._taskService.tasks()).filter(t => !t.configurationProperties.hide).sort((a, b) => this._sorter.compare(a, b)).map(task => this._createTaskEntry(task));
+			consoleObservableLogger.debug(`doPickerSecondLevel(picker=${picker},disposables=${disposables},type=${type},name=${name}): items → ${items}`);
 			items.push(...TaskQuickPick.allSettingEntries(this._configurationService));
 			picker.items = items;
 		} else {
 			picker.value = name || '';
+			consoleObservableLogger.debug(`doPickerSecondLevel(picker=${picker},disposables=${disposables},type=${type},name=${name}): picker.value → ${picker.value}`);
 			picker.items = await this._getEntriesForProvider(type);
 		}
 		await picker.show();
@@ -337,16 +393,20 @@ export class TaskQuickPick extends Disposable {
 				resolve(picker.selectedItems ? picker.selectedItems[0] : undefined);
 			}));
 		});
+		consoleObservableLogger.debug(`doPickerSecondLevel(picker=${picker},disposables=${disposables},type=${type},name=${name}): secondLevelPickerResult → ${secondLevelPickerResult}`);
 		return secondLevelPickerResult;
 	}
 
 	public static allSettingEntries(configurationService: IConfigurationService): (ITaskTwoLevelQuickPickEntry & { settingType: string })[] {
 		const entries: (ITaskTwoLevelQuickPickEntry & { settingType: string })[] = [];
 		const gruntEntry = TaskQuickPick.getSettingEntry(configurationService, 'grunt');
+		consoleObservableLogger.debug(`allSettingEntries(configurationService=${configurationService}): gruntEntry → ${gruntEntry}`);
 		if (gruntEntry) {
+			consoleObservableLogger.debug(`>>> Entering allSettingEntries(configurationService=${configurationService})`);
 			entries.push(gruntEntry);
 		}
 		const gulpEntry = TaskQuickPick.getSettingEntry(configurationService, 'gulp');
+		consoleObservableLogger.debug(`allSettingEntries(configurationService=${configurationService}): gulpEntry → ${gulpEntry}`);
 		if (gulpEntry) {
 			entries.push(gulpEntry);
 		}
@@ -354,11 +414,13 @@ export class TaskQuickPick extends Disposable {
 		if (jakeEntry) {
 			entries.push(jakeEntry);
 		}
+		consoleObservableLogger.debug(`allSettingEntries(configurationService=${configurationService}): jakeEntry → ${jakeEntry}`);
 		return entries;
 	}
 
 	public static getSettingEntry(configurationService: IConfigurationService, type: string): (ITaskTwoLevelQuickPickEntry & { settingType: string }) | undefined {
 		if (configurationService.getValue(`${type}.autoDetect`) === 'off') {
+			consoleObservableLogger.debug(`>>> Entering getSettingEntry(configurationService=${configurationService},type=${type})`);
 			return {
 				label: '$(gear) ' + nls.localize('TaskQuickPick.changeSettingsOptions', "{0} task detection is turned off. Enable {1} task detection...",
 					type[0].toUpperCase() + type.slice(1), type),
@@ -372,8 +434,10 @@ export class TaskQuickPick extends Disposable {
 
 	private async _getEntriesForProvider(type: string): Promise<QuickPickInput<ITaskTwoLevelQuickPickEntry>[]> {
 		const tasks = (await this._taskService.tasks({ type })).sort((a, b) => this._sorter.compare(a, b));
+		consoleObservableLogger.debug(`_getEntriesForProvider(type=${type}): tasks → ${tasks}`);
 		let taskQuickPickEntries: QuickPickInput<ITaskTwoLevelQuickPickEntry>[] = [];
 		if (tasks.length > 0) {
+			consoleObservableLogger.debug(`>>> Entering _getEntriesForProvider(type=${type})`);
 			for (const task of tasks) {
 				if (!task.configurationProperties.hide) {
 					taskQuickPickEntries.push(this._createTaskEntry(task));
@@ -398,15 +462,19 @@ export class TaskQuickPick extends Disposable {
 		if (settingEntry) {
 			taskQuickPickEntries.push(settingEntry);
 		}
+		consoleObservableLogger.debug(`_getEntriesForProvider(type=${type}): settingEntry → ${settingEntry}`);
 		return taskQuickPickEntries;
 	}
 
 	private async _toTask(task: Task | ConfiguringTask): Promise<Task | undefined> {
 		if (!ConfiguringTask.is(task)) {
+			consoleObservableLogger.debug(`>>> Entering _toTask(task=${task})`);
+			consoleObservableLogger.debug(`<<< Exiting _toTask(task=${task})`);
 			return task;
 		}
 
 		const resolvedTask = await this._taskService.tryResolveTask(task);
+		consoleObservableLogger.debug(`_toTask(task=${task}): resolvedTask → ${resolvedTask}`);
 
 		if (!resolvedTask) {
 			this._notificationService.error(nls.localize('noProviderForTask', "There is no task provider registered for tasks of type \"{0}\".", task.type));

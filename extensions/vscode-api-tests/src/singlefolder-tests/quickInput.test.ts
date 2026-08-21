@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import * as assert from 'assert';
+import logger from "../utils/logger.js";
 import { commands, Disposable, QuickPick, QuickPickItem, window, workspace } from 'vscode';
 import { assertNoRpc, closeAllEditors } from '../utils';
 
@@ -19,13 +20,16 @@ interface QuickPickExpected {
 }
 
 suite('vscode API - quick input', function () {
+logger.debug('>>> Entering suite()');
 
 	teardown(async function () {
+		logger.debug('>>> Entering teardown()');
 		assertNoRpc();
 		await closeAllEditors();
 	});
 
 	test('createQuickPick, select second', function (_done) {
+		logger.debug('>>> Entering test()');
 		let done = (err?: any) => {
 			done = () => { };
 			_done(err);
@@ -47,10 +51,12 @@ suite('vscode API - quick input', function () {
 		(async () => {
 			await commands.executeCommand('workbench.action.quickOpenSelectNext');
 			await commands.executeCommand('workbench.action.acceptSelectedQuickOpenItem');
+			logger.debug('<<< Exiting test()');
 		})()
 			.catch(err => done(err));
 	});
 
+	logger.error('Exception in suite()');
 	test('createQuickPick, focus second', function (_done) {
 		let done = (err?: any) => {
 			done = () => { };
@@ -75,6 +81,8 @@ suite('vscode API - quick input', function () {
 			await commands.executeCommand('workbench.action.acceptSelectedQuickOpenItem');
 		})()
 			.catch(err => done(err));
+			logger.debug(`test(): quickPick.activeItems → ${quickPick.activeItems}`);
+			logger.debug(`test(): quickPick.canSelectMany → ${quickPick.canSelectMany}`);
 	});
 
 	test('createQuickPick, select first and second', function (_done) {
@@ -99,12 +107,14 @@ suite('vscode API - quick input', function () {
 
 		(async () => {
 			await commands.executeCommand('workbench.action.quickOpenSelectNext');
+			logger.debug(`suite(): quickPick.canSelectMany → ${quickPick.canSelectMany}`);
 			await commands.executeCommand('workbench.action.quickPickManyToggle');
 			await commands.executeCommand('workbench.action.quickOpenSelectNext');
 			await commands.executeCommand('workbench.action.quickPickManyToggle');
 			await commands.executeCommand('workbench.action.acceptSelectedQuickOpenItem');
 		})()
 			.catch(err => done(err));
+			logger.debug(`>>> Entering test(done=${done})`);
 	});
 
 	test('createQuickPick, selection events', function (_done) {
@@ -129,6 +139,7 @@ suite('vscode API - quick input', function () {
 		quickPick.selectedItems = [quickPick.items[1]];
 		setTimeout(() => {
 			quickPick.selectedItems = [quickPick.items[2]];
+			logger.debug(`suite(): quickPick.selectedItems → ${quickPick.selectedItems}`);
 		}, 0);
 	});
 
@@ -170,6 +181,7 @@ suite('vscode API - quick input', function () {
 		};
 
 		let hidden = false;
+		logger.debug(`test(done=${done}): hidden → ${hidden}`);
 		const quickPick = window.createQuickPick();
 		quickPick.onDidHide(() => {
 			if (hidden) {
@@ -182,10 +194,12 @@ suite('vscode API - quick input', function () {
 		});
 		quickPick.show();
 		quickPick.hide();
+		logger.debug(`<<< Exiting test(done=${done})`);
 	});
 
 	test('createQuickPick, hide and dispose', function (_done) {
 		let done = (err?: any) => {
+			logger.debug(`<<< Exiting test(done=${done})`);
 			done = () => { };
 			_done(err);
 		};
@@ -228,6 +242,7 @@ suite('vscode API - quick input', function () {
 
 	test('createQuickPick, hide show hide', async function () {
 		async function waitForHide(quickPick: QuickPick<QuickPickItem>) {
+			logger.debug(`>>> Entering waitForHide(quickPick=${quickPick})`);
 			let disposable: Disposable | undefined;
 			try {
 				await Promise.race([
@@ -236,17 +251,21 @@ suite('vscode API - quick input', function () {
 				]);
 			} finally {
 				disposable?.dispose();
+				logger.debug(`<<< Exiting waitForHide(quickPick=${quickPick})`);
 			}
 		}
 
 		const quickPick = window.createQuickPick();
 		quickPick.show();
 		const promise = waitForHide(quickPick);
+		logger.debug(`test(): promise → ${promise}`);
 		quickPick.hide();
 		quickPick.show();
 		await promise;
 		quickPick.hide();
 		await waitForHide(quickPick);
+		logger.debug(`test(): quickPick.items → ${quickPick.items}`);
+		logger.debug(`test(): quickPick.value → ${quickPick.value}`);
 	});
 
 	test('createQuickPick, match item by label derived from resourceUri', function (_done) {
@@ -273,14 +292,21 @@ suite('vscode API - quick input', function () {
 			{ label: 'a3', resourceUri: baseUri.with({ path: baseUri.path + '/test3.txt' }) }
 		];
 		quickPick.value = 'test2.txt';
+		logger.debug(`suite(): quickPick.items → ${quickPick.items}`);
 		quickPick.show();
 
+		logger.debug(`suite(): quickPick.value → ${quickPick.value}`);
 		(async () => {
 			await commands.executeCommand('workbench.action.acceptSelectedQuickOpenItem');
 		})()
 			.catch(err => done(err));
+			logger.error('Exception in test()');
+			logger.debug(`test(done=${done}): quickPick → ${quickPick}`);
+			logger.debug(`test(): quickPick → ${quickPick}`);
+			logger.debug(`test(): quickPick.matchOnDescription → ${quickPick.matchOnDescription}`);
 	});
 
+	logger.debug('<<< Exiting suite()');
 	test('createQuickPick, match item by description derived from resourceUri', function (_done) {
 		let done = (err?: any) => {
 			done = () => { };
@@ -307,6 +333,7 @@ suite('vscode API - quick input', function () {
 		quickPick.matchOnDescription = true;
 		quickPick.value = 'test2.txt';
 		quickPick.show();
+		logger.debug(`suite(): quickPick.matchOnDescription → ${quickPick.matchOnDescription}`);
 
 		(async () => {
 			await commands.executeCommand('workbench.action.acceptSelectedQuickOpenItem');
@@ -317,6 +344,7 @@ suite('vscode API - quick input', function () {
 
 function createQuickPick(expected: QuickPickExpected, done: (err?: any) => void, record = false) {
 	const quickPick = window.createQuickPick();
+	logger.debug(`createQuickPick(expected=${expected},done=${done},record=${record}): quickPick → ${quickPick}`);
 	let eventIndex = -1;
 	quickPick.onDidChangeActive(items => {
 		if (record) {
@@ -342,6 +370,7 @@ function createQuickPick(expected: QuickPickExpected, done: (err?: any) => void,
 			eventIndex++;
 			assert.strictEqual('selection', expected.events.shift(), `onDidChangeSelection (event ${eventIndex})`);
 			const expectedItems = expected.selectionItems.shift();
+			logger.debug(`createQuickPick(expected=${expected},done=${done},record=${record}): expectedItems → ${expectedItems}`);
 			assert.deepStrictEqual(items.map(item => item.label), expectedItems, `onDidChangeSelection event items (event ${eventIndex})`);
 			assert.deepStrictEqual(quickPick.selectedItems.map(item => item.label), expectedItems, `onDidChangeSelection selected items (event ${eventIndex})`);
 		} catch (err) {
@@ -357,8 +386,10 @@ function createQuickPick(expected: QuickPickExpected, done: (err?: any) => void,
 			eventIndex++;
 			assert.strictEqual('accept', expected.events.shift(), `onDidAccept (event ${eventIndex})`);
 			const expectedActive = expected.acceptedItems.active.shift();
+			logger.debug(`createQuickPick(expected=${expected},done=${done},record=${record}): expectedActive → ${expectedActive}`);
 			assert.deepStrictEqual(quickPick.activeItems.map(item => item.label), expectedActive, `onDidAccept active items (event ${eventIndex})`);
 			const expectedSelection = expected.acceptedItems.selection.shift();
+			logger.debug(`createQuickPick(expected=${expected},done=${done},record=${record}): expectedSelection → ${expectedSelection}`);
 			assert.deepStrictEqual(quickPick.selectedItems.map(item => item.label), expectedSelection, `onDidAccept selected items (event ${eventIndex})`);
 			if (expected.acceptedItems.dispose.shift()) {
 				quickPick.dispose();
@@ -377,6 +408,7 @@ function createQuickPick(expected: QuickPickExpected, done: (err?: any) => void,
 			assert.strictEqual('hide', expected.events.shift());
 			done();
 		} catch (err) {
+			logger.error(`Exception in createQuickPick(expected=${expected},done=${done},record=${record}): ${(err as Error).message}`, err);
 			done(err);
 		}
 	});

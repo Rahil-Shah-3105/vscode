@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -31,6 +32,7 @@ export abstract class AbstractDiskFileSystemProviderChannel<T> extends Disposabl
 		protected readonly logService: ILogService
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(provider=${provider},logService=${logService})`);
 	}
 
 	call<TResult>(ctx: T, command: string, args: unknown[]): Promise<TResult> {
@@ -52,6 +54,7 @@ export abstract class AbstractDiskFileSystemProviderChannel<T> extends Disposabl
 			case 'mkdir': return this.mkdir(uriTransformer, args[0] as UriComponents) as Promise<TResult>;
 			case 'delete': return this.delete(uriTransformer, args[0] as UriComponents, args[1] as IFileDeleteOptions) as Promise<TResult>;
 			case 'watch': return this.watch(uriTransformer, args[0] as string, args[1] as number, args[2] as UriComponents, args[3] as IWatchOptions) as Promise<TResult>;
+			consoleObservableLogger.debug(`<<< Exiting call(ctx=${ctx},command=${command},args=${args})`);
 			case 'unwatch': return this.unwatch(args[0] as string, args[1] as number) as Promise<TResult>;
 		}
 
@@ -63,6 +66,7 @@ export abstract class AbstractDiskFileSystemProviderChannel<T> extends Disposabl
 
 		switch (event) {
 			case 'fileChange': return this.onFileChange(uriTransformer, args[0] as string) as Event<TResult>;
+			consoleObservableLogger.debug(`<<< Exiting listen(ctx=${ctx},event=${event},args=${args})`);
 			case 'readFileStream': return this.onReadFileStream(uriTransformer, args[0] as URI, args[1] as IFileReadStreamOptions) as Event<TResult>;
 		}
 
@@ -76,20 +80,29 @@ export abstract class AbstractDiskFileSystemProviderChannel<T> extends Disposabl
 	//#region File Metadata Resolving
 
 	private stat(uriTransformer: IURITransformer, _resource: UriComponents): Promise<IStat> {
+		consoleObservableLogger.debug(`>>> Entering stat(uriTransformer=${uriTransformer},_resource=${_resource})`);
 		const resource = this.transformIncoming(uriTransformer, _resource, true);
+		consoleObservableLogger.debug(`stat(uriTransformer=${uriTransformer},_resource=${_resource}): resource → ${resource}`);
 
+		consoleObservableLogger.debug(`<<< Exiting stat(uriTransformer=${uriTransformer},_resource=${_resource})`);
 		return this.provider.stat(resource);
 	}
 
 	private realpath(uriTransformer: IURITransformer, _resource: UriComponents): Promise<string> {
+		consoleObservableLogger.debug(`>>> Entering realpath(uriTransformer=${uriTransformer},_resource=${_resource})`);
 		const resource = this.transformIncoming(uriTransformer, _resource, true);
+		consoleObservableLogger.debug(`realpath(uriTransformer=${uriTransformer},_resource=${_resource}): resource → ${resource}`);
 
+		consoleObservableLogger.debug(`<<< Exiting realpath(uriTransformer=${uriTransformer},_resource=${_resource})`);
 		return this.provider.realpath(resource);
 	}
 
 	private readdir(uriTransformer: IURITransformer, _resource: UriComponents): Promise<[string, FileType][]> {
+		consoleObservableLogger.debug(`>>> Entering readdir(uriTransformer=${uriTransformer},_resource=${_resource})`);
 		const resource = this.transformIncoming(uriTransformer, _resource);
+		consoleObservableLogger.debug(`readdir(uriTransformer=${uriTransformer},_resource=${_resource}): resource → ${resource}`);
 
+		consoleObservableLogger.debug(`<<< Exiting readdir(uriTransformer=${uriTransformer},_resource=${_resource})`);
 		return this.provider.readdir(resource);
 	}
 
@@ -98,22 +111,29 @@ export abstract class AbstractDiskFileSystemProviderChannel<T> extends Disposabl
 	//#region File Reading/Writing
 
 	private async readFile(uriTransformer: IURITransformer, _resource: UriComponents, opts?: IFileAtomicReadOptions): Promise<VSBuffer> {
+		consoleObservableLogger.debug(`>>> Entering readFile(uriTransformer=${uriTransformer},_resource=${_resource},opts=${opts})`);
 		const resource = this.transformIncoming(uriTransformer, _resource, true);
+		consoleObservableLogger.debug(`readFile(uriTransformer=${uriTransformer},_resource=${_resource},opts=${opts}): resource → ${resource}`);
 		const buffer = await this.provider.readFile(resource, opts);
+		consoleObservableLogger.debug(`readFile(uriTransformer=${uriTransformer},_resource=${_resource},opts=${opts}): buffer → ${buffer}`);
 
+		consoleObservableLogger.debug(`<<< Exiting readFile(uriTransformer=${uriTransformer},_resource=${_resource},opts=${opts})`);
 		return VSBuffer.wrap(buffer);
 	}
 
 	private onReadFileStream(uriTransformer: IURITransformer, _resource: URI, opts: IFileReadStreamOptions): Event<ReadableStreamEventPayload<VSBuffer>> {
 		const resource = this.transformIncoming(uriTransformer, _resource, true);
+		consoleObservableLogger.debug(`onReadFileStream(uriTransformer=${uriTransformer},_resource=${_resource},opts=${opts}): resource → ${resource}`);
 		const cts = new CancellationTokenSource();
 
 		const emitter = new Emitter<ReadableStreamEventPayload<VSBuffer>>({
 			onDidRemoveLastListener: () => {
+			consoleObservableLogger.debug(`>>> Entering onReadFileStream(uriTransformer=${uriTransformer},_resource=${_resource},opts=${opts})`);
 
 				// Ensure to cancel the read operation when there is no more
 				// listener on the other side to prevent unneeded work.
 				cts.cancel();
+			consoleObservableLogger.debug(`<<< Exiting onReadFileStream(uriTransformer=${uriTransformer},_resource=${_resource},opts=${opts})`);
 			}
 		});
 
@@ -123,6 +143,7 @@ export abstract class AbstractDiskFileSystemProviderChannel<T> extends Disposabl
 			onError: error => emitter.fire(error),
 			onEnd: () => {
 
+				consoleObservableLogger.debug(`onReadFileStream(uriTransformer=${uriTransformer},_resource=${_resource},opts=${opts}): fileStream → ${fileStream}`);
 				// Forward event
 				emitter.fire('end');
 
@@ -136,30 +157,44 @@ export abstract class AbstractDiskFileSystemProviderChannel<T> extends Disposabl
 	}
 
 	private writeFile(uriTransformer: IURITransformer, _resource: UriComponents, content: VSBuffer, opts: IFileWriteOptions): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering writeFile(uriTransformer=${uriTransformer},_resource=${_resource},content=${content},opts=${opts})`);
 		const resource = this.transformIncoming(uriTransformer, _resource);
+		consoleObservableLogger.debug(`writeFile(uriTransformer=${uriTransformer},_resource=${_resource},content=${content},opts=${opts}): resource → ${resource}`);
 
+		consoleObservableLogger.debug(`<<< Exiting writeFile(uriTransformer=${uriTransformer},_resource=${_resource},content=${content},opts=${opts})`);
 		return this.provider.writeFile(resource, content.buffer, opts);
 	}
 
 	private open(uriTransformer: IURITransformer, _resource: UriComponents, opts: IFileOpenOptions): Promise<number> {
+		consoleObservableLogger.debug(`>>> Entering open(uriTransformer=${uriTransformer},_resource=${_resource},opts=${opts})`);
 		const resource = this.transformIncoming(uriTransformer, _resource, true);
+		consoleObservableLogger.debug(`open(uriTransformer=${uriTransformer},_resource=${_resource},opts=${opts}): resource → ${resource}`);
 
+		consoleObservableLogger.debug(`<<< Exiting open(uriTransformer=${uriTransformer},_resource=${_resource},opts=${opts})`);
 		return this.provider.open(resource, opts);
 	}
 
 	private close(fd: number): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering close(fd=${fd})`);
+		consoleObservableLogger.debug(`<<< Exiting close(fd=${fd})`);
 		return this.provider.close(fd);
 	}
 
 	private async read(fd: number, pos: number, length: number): Promise<[VSBuffer, number]> {
+		consoleObservableLogger.debug(`>>> Entering read(fd=${fd},pos=${pos},length=${length})`);
 		const buffer = VSBuffer.alloc(length);
+		consoleObservableLogger.debug(`read(fd=${fd},pos=${pos},length=${length}): buffer → ${buffer}`);
 		const bufferOffset = 0; // offset is 0 because we create a buffer to read into for each call
 		const bytesRead = await this.provider.read(fd, pos, buffer.buffer, bufferOffset, length);
+		consoleObservableLogger.debug(`read(fd=${fd},pos=${pos},length=${length}): bytesRead → ${bytesRead}`);
 
+		consoleObservableLogger.debug(`<<< Exiting read(fd=${fd},pos=${pos},length=${length})`);
 		return [buffer, bytesRead];
 	}
 
 	private write(fd: number, pos: number, data: VSBuffer, offset: number, length: number): Promise<number> {
+		consoleObservableLogger.debug(`>>> Entering write(fd=${fd},pos=${pos},data=${data},offset=${offset},length=${length})`);
+		consoleObservableLogger.debug(`<<< Exiting write(fd=${fd},pos=${pos},data=${data},offset=${offset},length=${length})`);
 		return this.provider.write(fd, pos, data.buffer, offset, length);
 	}
 
@@ -168,28 +203,42 @@ export abstract class AbstractDiskFileSystemProviderChannel<T> extends Disposabl
 	//#region Move/Copy/Delete/Create Folder
 
 	private mkdir(uriTransformer: IURITransformer, _resource: UriComponents): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering mkdir(uriTransformer=${uriTransformer},_resource=${_resource})`);
 		const resource = this.transformIncoming(uriTransformer, _resource);
+		consoleObservableLogger.debug(`mkdir(uriTransformer=${uriTransformer},_resource=${_resource}): resource → ${resource}`);
 
+		consoleObservableLogger.debug(`<<< Exiting mkdir(uriTransformer=${uriTransformer},_resource=${_resource})`);
 		return this.provider.mkdir(resource);
 	}
 
 	protected delete(uriTransformer: IURITransformer, _resource: UriComponents, opts: IFileDeleteOptions): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering delete(uriTransformer=${uriTransformer},_resource=${_resource},opts=${opts})`);
 		const resource = this.transformIncoming(uriTransformer, _resource);
+		consoleObservableLogger.debug(`delete(uriTransformer=${uriTransformer},_resource=${_resource},opts=${opts}): resource → ${resource}`);
 
+		consoleObservableLogger.debug(`<<< Exiting delete(uriTransformer=${uriTransformer},_resource=${_resource},opts=${opts})`);
 		return this.provider.delete(resource, opts);
 	}
 
 	private rename(uriTransformer: IURITransformer, _source: UriComponents, _target: UriComponents, opts: IFileOverwriteOptions): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering rename(uriTransformer=${uriTransformer},_source=${_source},_target=${_target},opts=${opts})`);
 		const source = this.transformIncoming(uriTransformer, _source);
+		consoleObservableLogger.debug(`rename(uriTransformer=${uriTransformer},_source=${_source},_target=${_target},opts=${opts}): source → ${source}`);
 		const target = this.transformIncoming(uriTransformer, _target);
+		consoleObservableLogger.debug(`rename(uriTransformer=${uriTransformer},_source=${_source},_target=${_target},opts=${opts}): target → ${target}`);
 
+		consoleObservableLogger.debug(`<<< Exiting rename(uriTransformer=${uriTransformer},_source=${_source},_target=${_target},opts=${opts})`);
 		return this.provider.rename(source, target, opts);
 	}
 
 	private copy(uriTransformer: IURITransformer, _source: UriComponents, _target: UriComponents, opts: IFileOverwriteOptions): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering copy(uriTransformer=${uriTransformer},_source=${_source},_target=${_target},opts=${opts})`);
 		const source = this.transformIncoming(uriTransformer, _source);
+		consoleObservableLogger.debug(`copy(uriTransformer=${uriTransformer},_source=${_source},_target=${_target},opts=${opts}): source → ${source}`);
 		const target = this.transformIncoming(uriTransformer, _target);
+		consoleObservableLogger.debug(`copy(uriTransformer=${uriTransformer},_source=${_source},_target=${_target},opts=${opts}): target → ${target}`);
 
+		consoleObservableLogger.debug(`<<< Exiting copy(uriTransformer=${uriTransformer},_source=${_source},_target=${_target},opts=${opts})`);
 		return this.provider.copy(source, target, opts);
 	}
 
@@ -198,9 +247,13 @@ export abstract class AbstractDiskFileSystemProviderChannel<T> extends Disposabl
 	//#region Clone File
 
 	private cloneFile(uriTransformer: IURITransformer, _source: UriComponents, _target: UriComponents): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering cloneFile(uriTransformer=${uriTransformer},_source=${_source},_target=${_target})`);
 		const source = this.transformIncoming(uriTransformer, _source);
+		consoleObservableLogger.debug(`cloneFile(uriTransformer=${uriTransformer},_source=${_source},_target=${_target}): source → ${source}`);
 		const target = this.transformIncoming(uriTransformer, _target);
+		consoleObservableLogger.debug(`cloneFile(uriTransformer=${uriTransformer},_source=${_source},_target=${_target}): target → ${target}`);
 
+		consoleObservableLogger.debug(`<<< Exiting cloneFile(uriTransformer=${uriTransformer},_source=${_source},_target=${_target})`);
 		return this.provider.cloneFile(source, target);
 	}
 
@@ -237,6 +290,9 @@ export abstract class AbstractDiskFileSystemProviderChannel<T> extends Disposabl
 			const disposable = watcher.watch(req, resource, opts);
 			this.watchRequests.set(sessionId + req, disposable);
 		}
+		consoleObservableLogger.debug(`>>> Entering watch(req=${req},resource=${resource},opts=${opts})`);
+		consoleObservableLogger.debug(`watch(req=${req},resource=${resource},opts=${opts}): opts.excludes → ${opts.excludes}`);
+		consoleObservableLogger.debug(`<<< Exiting watch(req=${req},resource=${resource},opts=${opts})`);
 	}
 
 	private async unwatch(sessionId: string, req: number): Promise<void> {
@@ -256,6 +312,8 @@ export abstract class AbstractDiskFileSystemProviderChannel<T> extends Disposabl
 		super.dispose();
 
 		for (const [, disposable] of this.watchRequests) {
+			consoleObservableLogger.debug('>>> Entering dispose()');
+			consoleObservableLogger.debug('<<< Exiting dispose()');
 			disposable.dispose();
 		}
 		this.watchRequests.clear();
@@ -296,8 +354,10 @@ export abstract class AbstractSessionFileWatcher extends Disposable implements I
 
 	private registerListeners(sessionEmitter: Emitter<IFileChange[] | string>): void {
 		const localChangeEmitter = this._register(new Emitter<readonly IFileChange[]>());
+		consoleObservableLogger.debug(`registerListeners(sessionEmitter=${sessionEmitter}): localChangeEmitter → ${localChangeEmitter}`);
 
 		this._register(localChangeEmitter.event((events) => {
+			consoleObservableLogger.debug(`>>> Entering registerListeners(sessionEmitter=${sessionEmitter})`);
 			sessionEmitter.fire(
 				events.map(e => ({
 					resource: this.uriTransformer.transformOutgoingURI(e.resource),
@@ -312,16 +372,22 @@ export abstract class AbstractSessionFileWatcher extends Disposable implements I
 	}
 
 	protected getRecursiveWatcherOptions(environmentService: IEnvironmentService): IRecursiveWatcherOptions | undefined {
+		consoleObservableLogger.debug(`>>> Entering getRecursiveWatcherOptions(environmentService=${environmentService})`);
+		consoleObservableLogger.debug(`<<< Exiting getRecursiveWatcherOptions(environmentService=${environmentService})`);
 		return undefined; // subclasses can override
 	}
 
 	protected getExtraExcludes(environmentService: IEnvironmentService): string[] | undefined {
+		consoleObservableLogger.debug(`>>> Entering getExtraExcludes(environmentService=${environmentService})`);
+		consoleObservableLogger.debug(`<<< Exiting getExtraExcludes(environmentService=${environmentService})`);
 		return undefined; // subclasses can override
 	}
 
 	watch(req: number, resource: URI, opts: IWatchOptions): IDisposable {
 		const extraExcludes = this.getExtraExcludes(this.environmentService);
+		consoleObservableLogger.debug(`watch(req=${req},resource=${resource},opts=${opts}): extraExcludes → ${extraExcludes}`);
 		if (Array.isArray(extraExcludes)) {
+			consoleObservableLogger.debug(`>>> Entering watch(req=${req},resource=${resource},opts=${opts})`);
 			opts.excludes = [...opts.excludes, ...extraExcludes];
 		}
 

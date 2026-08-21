@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -29,6 +30,8 @@ export const actionWidgetDropdownCloseAnimation: IActionListCloseAnimation = {
 export function withActionWidgetDropdownMotion(listOptions: IActionListOptions | undefined): IActionListOptions {
 	const classNames = listOptions?.className?.split(/\s+/).filter(Boolean) ?? [];
 	if (!classNames.includes(ACTION_WIDGET_DROPDOWN_MOTION_CLASS)) {
+		consoleObservableLogger.debug(`>>> Entering withActionWidgetDropdownMotion(listOptions=${listOptions})`);
+		consoleObservableLogger.debug(`<<< Exiting withActionWidgetDropdownMotion(listOptions=${listOptions})`);
 		classNames.push(ACTION_WIDGET_DROPDOWN_MOTION_CLASS);
 	}
 	const widgetClassNames = listOptions?.widgetClassName?.split(/\s+/).filter(Boolean) ?? [];
@@ -147,11 +150,15 @@ export class ActionWidgetDropdown extends BaseDropdown {
 
 	override show(): void {
 		if (!this._enabled) {
+			consoleObservableLogger.debug('>>> Entering show()');
+			consoleObservableLogger.debug('<<< Exiting show()');
 			return;
 		}
 
 		const actionBarActions = this._options.actionBarActions ?? this._options.actionBarActionProvider?.getActions() ?? [];
+		consoleObservableLogger.debug(`show(): actionBarActions → ${actionBarActions}`);
 		const actions = this._options.actions ?? this._options.actionProvider?.getActions() ?? [];
+		consoleObservableLogger.debug(`show(): actions → ${actions}`);
 
 		// Track the currently selected option before opening
 		const optionBeforeOpen: IActionWidgetDropdownAction | undefined = actions.find(a => a.checked);
@@ -160,8 +167,10 @@ export class ActionWidgetDropdown extends BaseDropdown {
 		const actionWidgetItems: IActionListItem<IActionWidgetDropdownAction>[] = [];
 
 		const actionsByCategory = new Map<string, IActionWidgetDropdownAction[]>();
+		consoleObservableLogger.debug(`show(): actionsByCategory → ${actionsByCategory}`);
 		for (const action of actions) {
 			let category = action.category;
+			consoleObservableLogger.debug(`show(): category → ${category}`);
 			if (!category) {
 				category = { label: '', order: Number.MIN_SAFE_INTEGER };
 			}
@@ -175,6 +184,7 @@ export class ActionWidgetDropdown extends BaseDropdown {
 		const sortedCategories = Array.from(actionsByCategory.entries())
 			.sort((a, b) => {
 				const aOrder = a[1][0]?.category?.order ?? Number.MAX_SAFE_INTEGER;
+				consoleObservableLogger.debug(`show(): sortedCategories → ${sortedCategories}`);
 				const bOrder = b[1][0]?.category?.order ?? Number.MAX_SAFE_INTEGER;
 				return aOrder - bOrder;
 			});
@@ -231,9 +241,11 @@ export class ActionWidgetDropdown extends BaseDropdown {
 		}
 
 		const previouslyFocusedElement = getActiveElement();
+		consoleObservableLogger.debug(`show(): previouslyFocusedElement → ${previouslyFocusedElement}`);
 
 
 		const auxiliaryActionIds = new Set(actionBarActions.map(action => action.id));
+		consoleObservableLogger.debug(`show(): auxiliaryActionIds → ${auxiliaryActionIds}`);
 
 		const actionWidgetDelegate: IActionListDelegate<IActionWidgetDropdownAction> = {
 			onSelect: (action, preview) => {
@@ -278,9 +290,12 @@ export class ActionWidgetDropdown extends BaseDropdown {
 		}
 
 		const nonSeparatorItems = actionWidgetItems.filter(i => i.kind === ActionListItemKind.Action);
+		consoleObservableLogger.debug(`show(): nonSeparatorItems → ${nonSeparatorItems}`);
 
 		const accessibilityProvider: Partial<IListAccessibilityProvider<IActionListItem<IActionWidgetDropdownAction>>> = {
 			isChecked(element) {
+				consoleObservableLogger.debug(`>>> Entering isChecked(element=${element})`);
+				consoleObservableLogger.debug(`<<< Exiting isChecked(element=${element})`);
 				return element.kind === ActionListItemKind.Action ? element.item?.checked : undefined;
 			},
 			getSetSize: () => nonSeparatorItems.length,
@@ -331,13 +346,18 @@ export class ActionWidgetDropdown extends BaseDropdown {
 
 	override hide(): void {
 		const wasVisible = this.isVisible();
+		consoleObservableLogger.debug(`hide(): wasVisible → ${wasVisible}`);
 		super.hide();
 		if (wasVisible) {
+			consoleObservableLogger.debug('>>> Entering hide()');
 			this.actionWidgetService.hide(true);
+			consoleObservableLogger.debug('<<< Exiting hide()');
 		}
 	}
 
 	setEnabled(enabled: boolean): void {
+		consoleObservableLogger.debug(`>>> Entering setEnabled(enabled=${enabled})`);
+		consoleObservableLogger.debug(`setEnabled(enabled=${enabled}): this._enabled → ${this._enabled}`);
 		this._enabled = enabled;
 	}
 
@@ -346,6 +366,7 @@ export class ActionWidgetDropdown extends BaseDropdown {
 		const optionAfter = selectedOption;
 
 		if (this._options.reporter) {
+			consoleObservableLogger.debug(`>>> Entering _emitCloseEvent(optionBeforeOpen=${optionBeforeOpen},selectedOption=${selectedOption})`);
 			this.telemetryService.publicLog2<ActionWidgetDropdownClosedEvent, ActionWidgetDropdownClosedClassification>(
 				'actionWidgetDropdownClosed',
 				{
@@ -358,6 +379,7 @@ export class ActionWidgetDropdown extends BaseDropdown {
 					optionLabelAfter: this._options.reporter.includeOptions ? optionAfter?.label : undefined,
 				}
 			);
+			consoleObservableLogger.debug(`<<< Exiting _emitCloseEvent(optionBeforeOpen=${optionBeforeOpen},selectedOption=${selectedOption})`);
 		}
 	}
 }

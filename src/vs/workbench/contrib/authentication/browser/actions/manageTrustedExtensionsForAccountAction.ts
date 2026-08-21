@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -26,10 +27,14 @@ export class ManageTrustedExtensionsForAccountAction extends Action2 {
 			category: localize2('accounts', "Accounts"),
 			f1: true
 		});
+		consoleObservableLogger.debug('<<< Exiting constructor()');
 	}
 
 	override run(accessor: ServicesAccessor, options?: { providerId: string; accountLabel: string }): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor},options=${options})`);
 		const instantiationService = accessor.get(IInstantiationService);
+		consoleObservableLogger.debug(`run(accessor=${accessor},options=${options}): instantiationService → ${instantiationService}`);
+		consoleObservableLogger.debug(`<<< Exiting run(options=${options})`);
 		return instantiationService.createInstance(ManageTrustedExtensionsForAccountActionImpl).run(options);
 	}
 }
@@ -80,6 +85,7 @@ class ManageTrustedExtensionsForAccountActionImpl {
 
 	private async _resolveAccountQuery(providerId: string | undefined, accountLabel: string | undefined): Promise<IAccountQuery | undefined> {
 		if (providerId && accountLabel) {
+			consoleObservableLogger.debug(`>>> Entering _resolveAccountQuery(providerId=${providerId},accountLabel=${accountLabel})`);
 			return this._authenticationQueryService.provider(providerId).account(accountLabel);
 		}
 
@@ -89,15 +95,21 @@ class ManageTrustedExtensionsForAccountActionImpl {
 			matchOnDescription: true,
 		});
 
+		consoleObservableLogger.debug(`_resolveAccountQuery(providerId=${providerId},accountLabel=${accountLabel}): accounts → ${accounts}`);
+		consoleObservableLogger.debug(`_resolveAccountQuery(providerId=${providerId},accountLabel=${accountLabel}): pick → ${pick}`);
 		return pick ? this._authenticationQueryService.provider(pick.providerId).account(pick.label) : undefined;
 	}
 
 	private async _getAllAvailableAccounts() {
+		consoleObservableLogger.debug('>>> Entering _getAllAvailableAccounts()');
 		const accounts = [];
 		for (const providerId of this._authenticationService.getProviderIds()) {
 			const provider = this._authenticationService.getProvider(providerId);
+			consoleObservableLogger.debug(`_getAllAvailableAccounts(): provider → ${provider}`);
 			const sessions = await this._authenticationService.getSessions(providerId);
+			consoleObservableLogger.debug(`_getAllAvailableAccounts(): sessions → ${sessions}`);
 			const uniqueLabels = new Set<string>();
+			consoleObservableLogger.debug(`_getAllAvailableAccounts(): uniqueLabels → ${uniqueLabels}`);
 
 			for (const session of sessions) {
 				if (!uniqueLabels.has(session.account.label)) {
@@ -110,6 +122,7 @@ class ManageTrustedExtensionsForAccountActionImpl {
 				}
 			}
 		}
+		consoleObservableLogger.debug('<<< Exiting _getAllAvailableAccounts()');
 		return accounts;
 	}
 
@@ -118,11 +131,15 @@ class ManageTrustedExtensionsForAccountActionImpl {
 	//#region Item Retrieval and Quick Pick Creation
 
 	private async _getItems(accountQuery: IAccountQuery) {
+		consoleObservableLogger.debug(`>>> Entering _getItems(accountQuery=${accountQuery})`);
 		const allowedExtensions = accountQuery.extensions().getAllowedExtensions();
 		const extensionIdToDisplayName = new Map<string, string>();
+		consoleObservableLogger.debug(`_getItems(accountQuery=${accountQuery}): allowedExtensions → ${allowedExtensions}`);
+		consoleObservableLogger.debug(`_getItems(accountQuery=${accountQuery}): extensionIdToDisplayName → ${extensionIdToDisplayName}`);
 
 		// Get display names for all allowed extensions
 		const resolvedExtensions = await Promise.all(allowedExtensions.map(ext => this._extensionService.getExtension(ext.id)));
+		consoleObservableLogger.debug(`_getItems(accountQuery=${accountQuery}): resolvedExtensions → ${resolvedExtensions}`);
 		resolvedExtensions.forEach((resolved, i) => {
 			if (resolved) {
 				extensionIdToDisplayName.set(allowedExtensions[i].id, resolved.displayName || resolved.name);
@@ -148,10 +165,13 @@ class ManageTrustedExtensionsForAccountActionImpl {
 		}
 
 		const trustedExtensions = filteredExtensions.filter(e => e.trusted);
+		consoleObservableLogger.debug(`_getItems(accountQuery=${accountQuery}): trustedExtensions → ${trustedExtensions}`);
 		const otherExtensions = filteredExtensions.filter(e => !e.trusted);
+		consoleObservableLogger.debug(`_getItems(accountQuery=${accountQuery}): otherExtensions → ${otherExtensions}`);
 		const sortByLastUsed = (a: AllowedExtension, b: AllowedExtension) => (b.lastUsed || 0) - (a.lastUsed || 0);
 
 		const _toQuickPickItem = this._toQuickPickItem.bind(this);
+		consoleObservableLogger.debug(`<<< Exiting _getItems(accountQuery=${accountQuery})`);
 		return [
 			...otherExtensions.sort(sortByLastUsed).map(_toQuickPickItem),
 			{ type: 'separator', label: localize('trustedExtensions', "Trusted by Microsoft") } satisfies IQuickPickSeparator,
@@ -167,8 +187,10 @@ class ManageTrustedExtensionsForAccountActionImpl {
 		let tooltip: string | undefined;
 		let disabled: boolean | undefined;
 		if (extension.trusted) {
+			consoleObservableLogger.debug(`>>> Entering _toQuickPickItem(extension=${extension})`);
 			tooltip = localize('trustedExtensionTooltip', "This extension is trusted by Microsoft and\nalways has access to this account");
 			disabled = true;
+			consoleObservableLogger.debug(`_toQuickPickItem(extension=${extension}): tooltip → ${tooltip}`);
 		}
 		return {
 			label: extension.name,
@@ -182,14 +204,20 @@ class ManageTrustedExtensionsForAccountActionImpl {
 	}
 
 	private _createQuickPick(accountQuery: IAccountQuery) {
+		consoleObservableLogger.debug(`>>> Entering _createQuickPick(accountQuery=${accountQuery})`);
 		const disposableStore = new DisposableStore();
 		const quickPick = disposableStore.add(this._quickInputService.createQuickPick<TrustedExtensionsQuickPickItem>({ useSeparators: true }));
+		consoleObservableLogger.debug(`_createQuickPick(accountQuery=${accountQuery}): disposableStore → ${disposableStore}`);
+		consoleObservableLogger.debug(`_createQuickPick(accountQuery=${accountQuery}): quickPick → ${quickPick}`);
 
 		// Configure quick pick
 		quickPick.canSelectMany = true;
+		consoleObservableLogger.debug(`_createQuickPick(accountQuery=${accountQuery}): quickPick.canSelectMany → ${quickPick.canSelectMany}`);
+		consoleObservableLogger.debug(`_createQuickPick(accountQuery=${accountQuery}): quickPick.customButton → ${quickPick.customButton}`);
 		quickPick.customButton = true;
 		quickPick.customLabel = localize('manageTrustedExtensions.cancel', 'Cancel');
 		quickPick.customButtonSecondary = true;
+		consoleObservableLogger.debug(`_createQuickPick(accountQuery=${accountQuery}): quickPick.customButtonSecondary → ${quickPick.customButtonSecondary}`);
 		quickPick.title = localize('manageTrustedExtensions', "Manage Trusted Extensions");
 		quickPick.placeholder = localize('manageExtensions', "Choose which extensions can access this account");
 
@@ -200,8 +228,10 @@ class ManageTrustedExtensionsForAccountActionImpl {
 				.map(i => i.extension);
 
 			const allowedExtensionsSet = new Set(quickPick.selectedItems.map(i => i.extension));
+			consoleObservableLogger.debug(`_createQuickPick(accountQuery=${accountQuery}): allowedExtensionsSet → ${allowedExtensionsSet}`);
 			for (const extension of updatedAllowedList) {
 				const allowed = allowedExtensionsSet.has(extension);
+				consoleObservableLogger.debug(`_createQuickPick(accountQuery=${accountQuery}): allowed → ${allowed}`);
 				accountQuery.extension(extension.id).setAccessAllowed(allowed, extension.name);
 			}
 			quickPick.hide();
@@ -217,6 +247,7 @@ class ManageTrustedExtensionsForAccountActionImpl {
 			}
 		}));
 
+		consoleObservableLogger.debug(`<<< Exiting _createQuickPick(accountQuery=${accountQuery})`);
 		return quickPick;
 	}
 

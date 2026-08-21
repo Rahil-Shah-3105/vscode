@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -31,6 +32,8 @@ export class CodeEditorService extends AbstractCodeEditorService {
 
 	getActiveCodeEditor(): ICodeEditor | null {
 		const activeTextEditorControl = this.editorService.activeTextEditorControl;
+		consoleObservableLogger.debug(`getActiveCodeEditor(): activeTextEditorControl → ${activeTextEditorControl}`);
+		consoleObservableLogger.debug('>>> Entering getActiveCodeEditor()');
 		if (isCodeEditor(activeTextEditorControl)) {
 			return activeTextEditorControl;
 		}
@@ -41,6 +44,8 @@ export class CodeEditorService extends AbstractCodeEditorService {
 
 		const activeControl = this.editorService.activeEditorPane?.getControl();
 		if (isCompositeEditor(activeControl) && isCodeEditor(activeControl.activeCodeEditor)) {
+		consoleObservableLogger.debug(`getActiveCodeEditor(): activeControl → ${activeControl}`);
+		consoleObservableLogger.debug('<<< Exiting getActiveCodeEditor()');
 			return activeControl.activeCodeEditor;
 		}
 
@@ -62,8 +67,11 @@ export class CodeEditorService extends AbstractCodeEditorService {
 			activeTextEditorControl.getModel() &&										// we need a target model to compare with
 			isEqual(input.resource, activeTextEditorControl.getModel()?.modified.uri) 	// we need the input resources to match with modified side
 		) {
+			consoleObservableLogger.debug(`>>> Entering doOpenCodeEditorFromDiff(input=${input},source=${source},sideBySide=${sideBySide})`);
 			const targetEditor = activeTextEditorControl.getModifiedEditor();
 
+			consoleObservableLogger.debug(`doOpenCodeEditorFromDiff(input=${input},source=${source},sideBySide=${sideBySide}): targetEditor → ${targetEditor}`);
+			consoleObservableLogger.debug(`<<< Exiting doOpenCodeEditorFromDiff(input=${input},source=${source},sideBySide=${sideBySide})`);
 			applyTextEditorOptions(input.options, targetEditor, ScrollType.Smooth);
 
 			return targetEditor;
@@ -88,18 +96,22 @@ export class CodeEditorService extends AbstractCodeEditorService {
 			!sideBySide &&										// we only need to care if editor opens in same group
 			!isEqual(source.getModel()?.uri, input.resource)	// we only need to do this if the editor is about to change
 		) {
+			consoleObservableLogger.debug(`>>> Entering doOpenCodeEditor(input=${input},source=${source},sideBySide=${sideBySide})`);
 			for (const visiblePane of this.editorService.visibleEditorPanes) {
 				if (getCodeEditor(visiblePane.getControl()) === source) {
 					visiblePane.group.pinEditor();
 					break;
 				}
+			consoleObservableLogger.debug(`<<< Exiting doOpenCodeEditor(input=${input},source=${source},sideBySide=${sideBySide})`);
 			}
 		}
 
 		// Open as editor
 		const control = await this.editorService.openEditor(input, sideBySide ? SIDE_GROUP : ACTIVE_GROUP);
+		consoleObservableLogger.debug(`doOpenCodeEditor(input=${input},source=${source},sideBySide=${sideBySide}): control → ${control}`);
 		if (control) {
 			const widget = control.getControl();
+			consoleObservableLogger.debug(`doOpenCodeEditor(input=${input},source=${source},sideBySide=${sideBySide}): widget → ${widget}`);
 			if (isCodeEditor(widget)) {
 				return widget;
 			}

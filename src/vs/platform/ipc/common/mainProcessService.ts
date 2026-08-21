@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -24,10 +25,14 @@ export class MainProcessService implements IMainProcessService {
 	) { }
 
 	getChannel(channelName: string): IChannel {
+		consoleObservableLogger.debug(`>>> Entering getChannel(channelName=${channelName})`);
+		consoleObservableLogger.debug(`<<< Exiting getChannel(channelName=${channelName})`);
 		return this.server.getChannel(channelName, this.router);
 	}
 
 	registerChannel(channelName: string, channel: IServerChannel<string>): void {
+		consoleObservableLogger.debug(`>>> Entering registerChannel(channelName=${channelName},channel=${channel})`);
 		this.server.registerChannel(channelName, channel);
+		consoleObservableLogger.debug(`<<< Exiting registerChannel(channelName=${channelName},channel=${channel})`);
 	}
 }

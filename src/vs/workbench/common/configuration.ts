@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -76,7 +77,9 @@ class ConfigurationMigrationRegistry implements IConfigurationMigrationRegistry 
 	readonly onDidRegisterConfigurationMigration = this._onDidRegisterConfigurationMigrations.event;
 
 	registerConfigurationMigrations(configurationMigrations: ConfigurationMigration[]): void {
+		consoleObservableLogger.debug(`>>> Entering registerConfigurationMigrations(configurationMigrations=${configurationMigrations})`);
 		this.migrations.push(...configurationMigrations);
+		consoleObservableLogger.debug(`<<< Exiting registerConfigurationMigrations(configurationMigrations=${configurationMigrations})`);
 	}
 
 }
@@ -93,6 +96,7 @@ export class ConfigurationMigrationWorkbenchContribution extends Disposable impl
 		@IWorkspaceContextService private readonly workspaceService: IWorkspaceContextService,
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(configurationService=${configurationService},workspaceService=${workspaceService})`);
 		this._register(this.workspaceService.onDidChangeWorkspaceFolders(async (e) => {
 			for (const folder of e.added) {
 				await this.migrateConfigurationsForFolder(folder, configurationMigrationRegistry.migrations);
@@ -105,16 +109,21 @@ export class ConfigurationMigrationWorkbenchContribution extends Disposable impl
 	private async migrateConfigurations(migrations: ConfigurationMigration[]): Promise<void> {
 		await this.migrateConfigurationsForFolder(undefined, migrations);
 		for (const folder of this.workspaceService.getWorkspace().folders) {
+			consoleObservableLogger.debug(`>>> Entering migrateConfigurations(migrations=${migrations})`);
 			await this.migrateConfigurationsForFolder(folder, migrations);
+			consoleObservableLogger.debug(`<<< Exiting migrateConfigurations(migrations=${migrations})`);
 		}
 	}
 
 	private async migrateConfigurationsForFolder(folder: IWorkspaceFolder | undefined, migrations: ConfigurationMigration[]): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering migrateConfigurationsForFolder(folder=${folder},migrations=${migrations})`);
 		await Promise.all([migrations.map(migration => this.migrateConfigurationsForFolderAndOverride(migration, folder?.uri))]);
+		consoleObservableLogger.debug(`<<< Exiting migrateConfigurationsForFolder(folder=${folder},migrations=${migrations})`);
 	}
 
 	private async migrateConfigurationsForFolderAndOverride(migration: ConfigurationMigration, resource?: URI): Promise<void> {
 		const inspectData = this.configurationService.inspect(migration.key, { resource });
+		consoleObservableLogger.debug(`migrateConfigurationsForFolderAndOverride(migration=${migration},resource=${resource}): inspectData → ${inspectData}`);
 
 		const targetPairs: [keyof IConfigurationValue<unknown>, ConfigurationTarget][] = this.workspaceService.getWorkbenchState() === WorkbenchState.WORKSPACE ? [
 			['user', ConfigurationTarget.USER],
@@ -129,6 +138,8 @@ export class ConfigurationMigrationWorkbenchContribution extends Disposable impl
 			['workspace', ConfigurationTarget.WORKSPACE],
 		];
 		if (migration.includeApplication) {
+			consoleObservableLogger.debug(`>>> Entering migrateConfigurationsForFolderAndOverride(migration=${migration},resource=${resource})`);
+			consoleObservableLogger.debug(`<<< Exiting migrateConfigurationsForFolderAndOverride(migration=${migration},resource=${resource})`);
 			targetPairs.unshift(['application', ConfigurationTarget.APPLICATION]);
 		}
 		for (const [dataKey, target] of targetPairs) {
@@ -149,6 +160,7 @@ export class ConfigurationMigrationWorkbenchContribution extends Disposable impl
 			for (const { identifiers, value } of inspectValue.overrides ?? []) {
 				if (value !== undefined) {
 					const keyValuePairs = await this.runMigration(migration, dataKey, value, resource, identifiers);
+					consoleObservableLogger.debug(`migrateConfigurationsForFolderAndOverride(migration=${migration},resource=${resource}): keyValuePairs → ${keyValuePairs}`);
 					for (const keyValuePair of keyValuePairs ?? []) {
 						migrationValues.push([keyValuePair, identifiers]);
 					}
@@ -165,7 +177,9 @@ export class ConfigurationMigrationWorkbenchContribution extends Disposable impl
 
 	private async runMigration(migration: ConfigurationMigration, dataKey: keyof IConfigurationValue<unknown>, value: unknown, resource: URI | undefined, overrideIdentifiers: string[] | undefined): Promise<ConfigurationKeyValuePairs | undefined> {
 		const valueAccessor = (key: string) => {
+			consoleObservableLogger.debug(`>>> Entering runMigration(migration=${migration},dataKey=${dataKey},value=${value},resource=${resource},overrideIdentifiers=${overrideIdentifiers})`);
 			const inspectData = this.configurationService.inspect(key, { resource });
+			consoleObservableLogger.debug(`>>> Entering valueAccessor(key=${key})`);
 			const inspectValue = inspectData[dataKey] as IInspectValue<unknown> | undefined;
 			if (!inspectValue) {
 				return undefined;
@@ -173,9 +187,11 @@ export class ConfigurationMigrationWorkbenchContribution extends Disposable impl
 			if (!overrideIdentifiers) {
 				return inspectValue.value;
 			}
+			consoleObservableLogger.debug(`<<< Exiting runMigration(migration=${migration},dataKey=${dataKey},value=${value},resource=${resource},overrideIdentifiers=${overrideIdentifiers})`);
 			return inspectValue.overrides?.find(({ identifiers }) => equals(identifiers, overrideIdentifiers))?.value;
 		};
 		const result = await migration.migrateFn(value, valueAccessor);
+		consoleObservableLogger.debug(`runMigration(migration=${migration},dataKey=${dataKey},value=${value},resource=${resource},overrideIdentifiers=${overrideIdentifiers}): result → ${result}`);
 		return Array.isArray(result) ? result : [[migration.key, result]];
 	}
 }
@@ -191,23 +207,29 @@ export class DynamicWorkbenchSecurityConfiguration extends Disposable implements
 		@IRemoteAgentService private readonly remoteAgentService: IRemoteAgentService
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(remoteAgentService=${remoteAgentService})`);
 
 		this.create();
+		consoleObservableLogger.debug(`<<< Exiting constructor(remoteAgentService=${remoteAgentService})`);
 	}
 
 	private async create(): Promise<void> {
+		consoleObservableLogger.debug('>>> Entering create()');
 		try {
 			await this.doCreate();
 		} finally {
 			this._ready.complete();
 		}
+		consoleObservableLogger.debug('<<< Exiting create()');
 	}
 
 	private async doCreate(): Promise<void> {
 		if (!isWindows) {
+			consoleObservableLogger.debug('>>> Entering doCreate()');
 			const remoteEnvironment = await this.remoteAgentService.getEnvironment();
 			if (remoteEnvironment?.os !== OperatingSystem.Windows) {
 				return;
+			consoleObservableLogger.debug('<<< Exiting doCreate()');
 			}
 		}
 
@@ -252,6 +274,7 @@ export class DynamicWindowConfiguration extends Disposable implements IWorkbench
 		@IConfigurationService private readonly configurationService: IConfigurationService,
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(userDataProfilesService=${userDataProfilesService},configurationService=${configurationService})`);
 		this.registerNewWindowProfileConfiguration();
 		this._register(this.userDataProfilesService.onDidChangeProfiles((e) => this.registerNewWindowProfileConfiguration()));
 
@@ -264,6 +287,7 @@ export class DynamicWindowConfiguration extends Disposable implements IWorkbench
 			}
 		}));
 		this._register(this.userDataProfilesService.onDidChangeProfiles(() => this.checkAndResetNewWindowProfileConfig()));
+		consoleObservableLogger.debug(`<<< Exiting constructor(userDataProfilesService=${userDataProfilesService},configurationService=${configurationService})`);
 	}
 
 	private registerNewWindowProfileConfiguration(): void {
@@ -282,6 +306,7 @@ export class DynamicWindowConfiguration extends Disposable implements IWorkbench
 			}
 		};
 		if (this.configurationNode) {
+			consoleObservableLogger.debug('>>> Entering registerNewWindowProfileConfiguration()');
 			registry.updateConfigurations({ add: [configurationNode], remove: [this.configurationNode] });
 		} else {
 			registry.registerConfiguration(configurationNode);
@@ -290,12 +315,17 @@ export class DynamicWindowConfiguration extends Disposable implements IWorkbench
 	}
 
 	private setNewWindowProfile(): void {
+		consoleObservableLogger.debug('>>> Entering setNewWindowProfile()');
 		const newWindowProfileName = this.configurationService.getValue(CONFIG_NEW_WINDOW_PROFILE);
+		consoleObservableLogger.debug(`setNewWindowProfile(): newWindowProfileName → ${newWindowProfileName}`);
 		this.newWindowProfile = newWindowProfileName ? this.userDataProfilesService.profiles.find(profile => profile.name === newWindowProfileName) : undefined;
+		consoleObservableLogger.debug('<<< Exiting setNewWindowProfile()');
 	}
 
 	private checkAndResetNewWindowProfileConfig(): void {
 		const newWindowProfileName = this.configurationService.getValue(CONFIG_NEW_WINDOW_PROFILE);
+		consoleObservableLogger.debug(`checkAndResetNewWindowProfileConfig(): newWindowProfileName → ${newWindowProfileName}`);
+		consoleObservableLogger.debug('>>> Entering checkAndResetNewWindowProfileConfig()');
 		if (!newWindowProfileName) {
 			return;
 		}
@@ -304,5 +334,6 @@ export class DynamicWindowConfiguration extends Disposable implements IWorkbench
 			return;
 		}
 		this.configurationService.updateValue(CONFIG_NEW_WINDOW_PROFILE, profile?.name);
+		consoleObservableLogger.debug(`checkAndResetNewWindowProfileConfig(): profile → ${profile}`);
 	}
 }

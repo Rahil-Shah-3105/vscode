@@ -8,6 +8,7 @@ import { createCancelablePromise, disposableTimeout, firstParallel, RunOnceSched
 import { DisposableStore, IDisposable } from '../../../base/common/lifecycle.js';
 import * as platform from '../../../base/common/platform.js';
 import * as nls from '../../../nls.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { IExternalTerminalService } from '../../../platform/externalTerminal/common/externalTerminal.js';
 import { LinuxExternalTerminalService, MacExternalTerminalService, WindowsExternalTerminalService } from '../../../platform/externalTerminal/node/externalTerminalService.js';
 import { ISignService } from '../../../platform/sign/common/sign.js';
@@ -51,6 +52,8 @@ export class ExtHostDebugService extends ExtHostDebugServiceBase {
 
 	protected override createDebugAdapter(adapter: vscode.DebugAdapterDescriptor, session: ExtHostDebugSession): AbstractDebugAdapter | undefined {
 		if (adapter instanceof DebugAdapterExecutable) {
+			consoleObservableLogger.debug(`>>> Entering createDebugAdapter(adapter=${adapter},session=${session})`);
+			consoleObservableLogger.debug(`<<< Exiting createDebugAdapter(adapter=${adapter},session=${session})`);
 			return new ExecutableDebugAdapter(this.convertExecutableToDto(adapter), session.type);
 		} else if (adapter instanceof DebugAdapterServer) {
 			return new SocketDebugAdapter(this.convertServerToDto(adapter));
@@ -64,12 +67,15 @@ export class ExtHostDebugService extends ExtHostDebugServiceBase {
 	protected override daExecutableFromPackage(session: ExtHostDebugSession, extensionRegistry: ExtensionDescriptionRegistry): DebugAdapterExecutable | undefined {
 		const dae = ExecutableDebugAdapter.platformAdapterExecutable(extensionRegistry.getAllExtensionDescriptions(), session.type);
 		if (dae) {
+			consoleObservableLogger.debug(`>>> Entering daExecutableFromPackage(session=${session},extensionRegistry=${extensionRegistry})`);
 			return new DebugAdapterExecutable(dae.command, dae.args, dae.options);
 		}
 		return undefined;
 	}
 
 	protected override createSignService(): ISignService | undefined {
+		consoleObservableLogger.debug('>>> Entering createSignService()');
+		consoleObservableLogger.debug('<<< Exiting createSignService()');
 		return new SignService();
 	}
 
@@ -217,6 +223,7 @@ let externalTerminalService: IExternalTerminalService | undefined = undefined;
 
 function runInExternalTerminal(args: DebugProtocol.RunInTerminalRequestArguments, configProvider: ExtHostConfigProvider): Promise<number | undefined> {
 	if (!externalTerminalService) {
+		consoleObservableLogger.debug(`>>> Entering runInExternalTerminal(args=${args},configProvider=${configProvider})`);
 		if (platform.isWindows) {
 			externalTerminalService = new WindowsExternalTerminalService();
 		} else if (platform.isMacintosh) {
@@ -228,6 +235,7 @@ function runInExternalTerminal(args: DebugProtocol.RunInTerminalRequestArguments
 		}
 	}
 	const config = configProvider.getConfiguration('terminal');
+	consoleObservableLogger.debug(`runInExternalTerminal(args=${args},configProvider=${configProvider}): config → ${config}`);
 	return externalTerminalService.runInTerminal(args.title!, args.cwd, args.args, args.env || {}, config.external || {});
 }
 
@@ -240,8 +248,10 @@ class DebugTerminalCollection {
 	private _terminalInstances = new Map<vscode.Terminal, { lastUsedAt: number; config: string }>();
 
 	public async checkout(config: string, name: string, cleanupOthersByName = false) {
+		consoleObservableLogger.debug(`>>> Entering checkout(config=${config},name=${name},cleanupOthersByName=${cleanupOthersByName})`);
 		const entries = [...this._terminalInstances.entries()];
 		const promises = entries.map(([terminal, termInfo]) => createCancelablePromise(async ct => {
+		consoleObservableLogger.debug(`checkout(config=${config},name=${name},cleanupOthersByName=${cleanupOthersByName}): entries → ${entries}`);
 
 			// Only allow terminals that match the title.  See #123189
 			if (terminal.name !== name) {
@@ -254,6 +264,7 @@ class DebugTerminalCollection {
 
 			// important: date check and map operations must be synchronous
 			const now = Date.now();
+			consoleObservableLogger.debug(`checkout(config=${config},name=${name},cleanupOthersByName=${cleanupOthersByName}): now → ${now}`);
 			if (termInfo.lastUsedAt + DebugTerminalCollection.minUseDelay > now || ct.isCancellationRequested) {
 				return null;
 			}
@@ -266,6 +277,9 @@ class DebugTerminalCollection {
 			}
 
 			termInfo.lastUsedAt = now;
+			consoleObservableLogger.debug(`checkout(config=${config},name=${name},cleanupOthersByName=${cleanupOthersByName}): termInfo.lastUsedAt → ${termInfo.lastUsedAt}`);
+		consoleObservableLogger.debug(`checkout(config=${config},name=${name},cleanupOthersByName=${cleanupOthersByName}): promises → ${promises}`);
+		consoleObservableLogger.debug(`<<< Exiting checkout(config=${config},name=${name},cleanupOthersByName=${cleanupOthersByName})`);
 			return terminal;
 		}));
 
@@ -273,17 +287,24 @@ class DebugTerminalCollection {
 	}
 
 	public insert(terminal: vscode.Terminal, termConfig: string) {
+		consoleObservableLogger.debug(`>>> Entering insert(terminal=${terminal},termConfig=${termConfig})`);
 		this._terminalInstances.set(terminal, { lastUsedAt: Date.now(), config: termConfig });
+		consoleObservableLogger.debug(`<<< Exiting insert(terminal=${terminal},termConfig=${termConfig})`);
 	}
 
 	public free(terminal: vscode.Terminal) {
+		consoleObservableLogger.debug(`>>> Entering free(terminal=${terminal})`);
 		const info = this._terminalInstances.get(terminal);
 		if (info) {
+			consoleObservableLogger.debug(`free(terminal=${terminal}): info → ${info}`);
+			consoleObservableLogger.debug(`free(terminal=${terminal}): info.lastUsedAt → ${info.lastUsedAt}`);
 			info.lastUsedAt = -1;
 		}
 	}
 
 	public onTerminalClosed(terminal: vscode.Terminal) {
+		consoleObservableLogger.debug(`>>> Entering onTerminalClosed(terminal=${terminal})`);
 		this._terminalInstances.delete(terminal);
+		consoleObservableLogger.debug(`<<< Exiting onTerminalClosed(terminal=${terminal})`);
 	}
 }

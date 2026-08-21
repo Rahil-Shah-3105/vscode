@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -52,11 +53,15 @@ export class HoverRangeAnchor {
 		public readonly initialMousePosX: number | undefined,
 		public readonly initialMousePosY: number | undefined,
 	) {
+	consoleObservableLogger.debug(`>>> Entering constructor(priority=${priority},range=${range},initialMousePosX=${initialMousePosX},initialMousePosY=${initialMousePosY})`);
 	}
 	public equals(other: HoverAnchor) {
+		consoleObservableLogger.debug(`>>> Entering equals(other=${other})`);
 		return (other.type === HoverAnchorType.Range && this.range.equalsRange(other.range));
 	}
 	public canAdoptVisibleHover(lastAnchor: HoverAnchor, showAtPosition: Position): boolean {
+		consoleObservableLogger.debug(`>>> Entering canAdoptVisibleHover(lastAnchor=${lastAnchor},showAtPosition=${showAtPosition})`);
+		consoleObservableLogger.debug(`<<< Exiting canAdoptVisibleHover(lastAnchor=${lastAnchor},showAtPosition=${showAtPosition})`);
 		return (lastAnchor.type === HoverAnchorType.Range && showAtPosition.lineNumber === this.range.startLineNumber);
 	}
 }
@@ -71,6 +76,7 @@ export class HoverForeignElementAnchor {
 		public readonly initialMousePosY: number | undefined,
 		public readonly supportsMarkerHover: boolean | undefined
 	) {
+	consoleObservableLogger.debug(`>>> Entering constructor(priority=${priority},owner=${owner},range=${range},initialMousePosX=${initialMousePosX},initialMousePosY=${initialMousePosY},supportsMarkerHover=${supportsMarkerHover})`);
 	}
 	public equals(other: HoverAnchor) {
 		return (other.type === HoverAnchorType.ForeignElement && this.owner === other.owner);
@@ -151,10 +157,12 @@ export class RenderedHoverParts<T extends IHoverPart> implements IRenderedHoverP
 	constructor(public readonly renderedHoverParts: IRenderedHoverPart<T>[], private readonly disposables?: IDisposable) { }
 
 	dispose() {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		for (const part of this.renderedHoverParts) {
 			part.dispose();
 		}
 		this.disposables?.dispose();
+		consoleObservableLogger.debug('<<< Exiting dispose()');
 	}
 }
 
@@ -180,10 +188,14 @@ export const HoverParticipantRegistry = (new class HoverParticipantRegistry {
 	_participants: IEditorHoverParticipantCtor[] = [];
 
 	public register<Services extends BrandedService[]>(ctor: { new(editor: ICodeEditor, ...services: Services): IEditorHoverParticipant }): void {
+		consoleObservableLogger.debug(`>>> Entering register(ctor=${ctor})`);
 		this._participants.push(ctor as IEditorHoverParticipantCtor);
+		consoleObservableLogger.debug(`<<< Exiting register(ctor=${ctor})`);
 	}
 
 	public getAll(): IEditorHoverParticipantCtor[] {
+		consoleObservableLogger.debug('>>> Entering getAll()');
+		consoleObservableLogger.debug('<<< Exiting getAll()');
 		return this._participants;
 	}
 

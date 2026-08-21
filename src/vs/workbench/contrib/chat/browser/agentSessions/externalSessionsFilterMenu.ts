@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -29,7 +30,9 @@ export function registerExternalSessionsFilterMenu(parentMenuId: MenuId, submenu
 		order: 0,
 	}));
 
+	consoleObservableLogger.debug(`registerExternalSessionsFilterMenu(parentMenuId=${parentMenuId},submenuId=${submenuId},group=${group}): disposables → ${disposables}`);
 	for (let index = 0; index < externalSessionOptions.length; index++) {
+		consoleObservableLogger.debug(`>>> Entering registerExternalSessionsFilterMenu(parentMenuId=${parentMenuId},submenuId=${submenuId},group=${group})`); const _start = Date.now();
 		const option = externalSessionOptions[index];
 		disposables.add(registerAction2(class extends Action2 {
 			constructor() {
@@ -43,17 +46,21 @@ export function registerExternalSessionsFilterMenu(parentMenuId: MenuId, submenu
 						order: index,
 					},
 				});
+				consoleObservableLogger.debug('<<< Exiting constructor()');
 			}
 
 			override async run(accessor: ServicesAccessor): Promise<void> {
+				consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor})`); const _start = Date.now();
 				await accessor.get(IConfigurationService).updateValue(
 					ChatConfiguration.ShowExternalAgentSessions,
 					option.mode,
 					ConfigurationTarget.USER
 				);
+				consoleObservableLogger.debug(`<<< Exiting run(accessor=${accessor})`);
 			}
 		}));
 	}
 
+	consoleObservableLogger.info(`registerExternalSessionsFilterMenu(parentMenuId=${parentMenuId}, submenuId=${submenuId}, group=${group}): API call took ${Date.now() - _start} ms`);
 	return disposables;
 }

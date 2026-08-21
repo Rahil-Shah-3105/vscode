@@ -5,6 +5,7 @@
 
 import * as arrays from '../../../../base/common/arrays.js';
 import * as objects from '../../../../base/common/objects.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { AutoOpenBarrier } from '../../../../base/common/async.js';
 import { throttle } from '../../../../base/common/decorators.js';
 import { Emitter, Event } from '../../../../base/common/event.js';
@@ -92,8 +93,10 @@ export class TerminalProfileService extends Disposable implements ITerminalProfi
 
 	private async _setupConfigListener(): Promise<void> {
 		const platformKey = await this.getPlatformKey();
+		consoleObservableLogger.debug(`_setupConfigListener(): platformKey → ${platformKey}`);
 
 		this._register(this._configurationService.onDidChangeConfiguration(async e => {
+			consoleObservableLogger.debug('>>> Entering _setupConfigListener()');
 			if (e.affectsConfiguration(TerminalSettingPrefix.AutomationProfile + platformKey) ||
 				e.affectsConfiguration(TerminalSettingPrefix.DefaultProfile + platformKey) ||
 				e.affectsConfiguration(TerminalSettingPrefix.Profiles + platformKey) ||
@@ -104,22 +107,28 @@ export class TerminalProfileService extends Disposable implements ITerminalProfi
 					this.refreshAvailableProfiles();
 					this._platformConfigJustRefreshed = false;
 				} else {
+					consoleObservableLogger.debug(`_setupConfigListener(): this._platformConfigJustRefreshed → ${this._platformConfigJustRefreshed}`);
 					this._platformConfigJustRefreshed = true;
+					consoleObservableLogger.debug('<<< Exiting _setupConfigListener()');
 				}
 			}
 		}));
 	}
 
 	getDefaultProfileName(): string | undefined {
+		consoleObservableLogger.debug('>>> Entering getDefaultProfileName()');
+		consoleObservableLogger.debug('<<< Exiting getDefaultProfileName()');
 		return this._defaultProfileName;
 	}
 
 	getDefaultProfile(os?: OperatingSystem): ITerminalProfile | undefined {
 		let defaultProfileName: string | undefined;
 		if (os) {
+			consoleObservableLogger.debug(`>>> Entering getDefaultProfile(os=${os})`);
 			defaultProfileName = this._configurationService.getValue(`${TerminalSettingPrefix.DefaultProfile}${this._getOsKey(os)}`);
 			if (!defaultProfileName || !isString(defaultProfileName)) {
 				return undefined;
+			consoleObservableLogger.debug(`<<< Exiting getDefaultProfile(os=${os})`);
 			}
 		} else {
 			defaultProfileName = this._defaultProfileName;
@@ -138,41 +147,56 @@ export class TerminalProfileService extends Disposable implements ITerminalProfi
 			case OperatingSystem.Linux: return 'linux';
 			case OperatingSystem.Macintosh: return 'osx';
 			case OperatingSystem.Windows: return 'windows';
+			consoleObservableLogger.debug(`<<< Exiting _getOsKey(os=${os})`);
 		}
 	}
 
 
 	@throttle(2000)
 	refreshAvailableProfiles(): void {
+		consoleObservableLogger.debug('>>> Entering refreshAvailableProfiles()');
 		this._refreshAvailableProfilesNow();
+		consoleObservableLogger.debug('<<< Exiting refreshAvailableProfiles()');
 	}
 
 	protected async _refreshAvailableProfilesNow(): Promise<void> {
 		// Profiles
 		const profiles = await this._detectProfiles(true);
+		consoleObservableLogger.debug(`_refreshAvailableProfilesNow(): profiles → ${profiles}`);
 		const profilesChanged = !arrays.equals(profiles, this._availableProfiles, profilesEqual);
+		consoleObservableLogger.debug(`_refreshAvailableProfilesNow(): profilesChanged → ${profilesChanged}`);
 		// Contributed profiles
 		const contributedProfilesChanged = await this._updateContributedProfiles();
+		consoleObservableLogger.debug(`_refreshAvailableProfilesNow(): contributedProfilesChanged → ${contributedProfilesChanged}`);
 		// Automation profiles
 		const platform = await this.getPlatformKey();
+		consoleObservableLogger.debug(`_refreshAvailableProfilesNow(): platform → ${platform}`);
 		const automationProfile = this._configurationService.getValue<ITerminalExecutable | null | undefined>(`${TerminalSettingPrefix.AutomationProfile}${platform}`);
+		consoleObservableLogger.debug(`_refreshAvailableProfilesNow(): automationProfile → ${automationProfile}`);
 		const automationProfileChanged = !objects.equals(automationProfile, this._automationProfile);
+		consoleObservableLogger.debug(`_refreshAvailableProfilesNow(): automationProfileChanged → ${automationProfileChanged}`);
 		// Update
 		if (profilesChanged || contributedProfilesChanged || automationProfileChanged) {
+			consoleObservableLogger.debug('>>> Entering _refreshAvailableProfilesNow()');
 			this._availableProfiles = profiles;
 			this._automationProfile = automationProfile;
+			consoleObservableLogger.debug(`_refreshAvailableProfilesNow(): this._availableProfiles → ${this._availableProfiles}`);
 			this._onDidChangeAvailableProfiles.fire(this._availableProfiles);
 			this._profilesReadyBarrier!.open();
+			consoleObservableLogger.debug(`_refreshAvailableProfilesNow(): this._automationProfile → ${this._automationProfile}`);
 			this._updateWebContextKey();
 			await this._refreshPlatformConfig(this._availableProfiles);
+			consoleObservableLogger.debug('<<< Exiting _refreshAvailableProfilesNow()');
 		}
 	}
 
 	private async _updateContributedProfiles(): Promise<boolean> {
 		const platformKey = await this.getPlatformKey();
+		consoleObservableLogger.debug(`_updateContributedProfiles(): platformKey → ${platformKey}`);
 		const excludedContributedProfiles: string[] = [];
 		const configProfiles: { [key: string]: ITerminalExecutable | null | undefined } = this._configurationService.getValue(TerminalSettingPrefix.Profiles + platformKey);
 		for (const [profileName, value] of Object.entries(configProfiles)) {
+			consoleObservableLogger.debug('>>> Entering _updateContributedProfiles()');
 			if (value === null) {
 				excludedContributedProfiles.push(profileName);
 			}
@@ -182,12 +206,16 @@ export class TerminalProfileService extends Disposable implements ITerminalProfi
 			...this._internalContributedProfiles.filter(p => !excludedContributedProfiles.includes(p.title)),
 		];
 		const contributedProfilesChanged = !arrays.equals(filteredContributedProfiles, this._contributedProfiles, contributedProfilesEqual);
+		consoleObservableLogger.debug(`_updateContributedProfiles(): contributedProfilesChanged → ${contributedProfilesChanged}`);
 		this._contributedProfiles = filteredContributedProfiles;
 		return contributedProfilesChanged;
 	}
 
 	getContributedProfileProvider(extensionIdentifier: string, id: string): ITerminalProfileProvider | undefined {
+		consoleObservableLogger.debug(`>>> Entering getContributedProfileProvider(extensionIdentifier=${extensionIdentifier},id=${id})`);
 		const extMap = this._profileProviders.get(extensionIdentifier);
+		consoleObservableLogger.debug(`getContributedProfileProvider(extensionIdentifier=${extensionIdentifier},id=${id}): extMap → ${extMap}`);
+		consoleObservableLogger.debug(`<<< Exiting getContributedProfileProvider(extensionIdentifier=${extensionIdentifier},id=${id})`);
 		return extMap?.get(id);
 	}
 
@@ -195,33 +223,43 @@ export class TerminalProfileService extends Disposable implements ITerminalProfi
 		// On web without a pty host, getBackend() waits forever for a backend
 		// that will never register. Check synchronously first to avoid hanging.
 		if (isWeb && !this._environmentService.remoteAuthority) {
+			consoleObservableLogger.debug(`>>> Entering _detectProfiles(includeDetectedProfiles=${includeDetectedProfiles})`);
 			const hasAnyBackend = [...this._terminalInstanceService.getRegisteredBackends()].length > 0;
 			if (!hasAnyBackend) {
+				consoleObservableLogger.debug(`_detectProfiles(includeDetectedProfiles=${includeDetectedProfiles}): hasAnyBackend → ${hasAnyBackend}`);
 				return this._availableProfiles || [];
 			}
 		}
 		const primaryBackend = await this._terminalInstanceService.getBackend(this._environmentService.remoteAuthority);
+		consoleObservableLogger.debug(`_detectProfiles(includeDetectedProfiles=${includeDetectedProfiles}): primaryBackend → ${primaryBackend}`);
 		if (!primaryBackend) {
 			return this._availableProfiles || [];
 		}
 		const platform = await this.getPlatformKey();
+		consoleObservableLogger.debug(`_detectProfiles(includeDetectedProfiles=${includeDetectedProfiles}): platform → ${platform}`);
 		this._defaultProfileName = this._configurationService.getValue(`${TerminalSettingPrefix.DefaultProfile}${platform}`) ?? undefined;
 		return primaryBackend.getProfiles(this._configurationService.getValue(`${TerminalSettingPrefix.Profiles}${platform}`), this._defaultProfileName, includeDetectedProfiles);
 	}
 
 	private _updateWebContextKey(): void {
+		consoleObservableLogger.debug('>>> Entering _updateWebContextKey()');
 		this._webExtensionContributedProfileContextKey.set(isWeb && this._contributedProfiles.length > 0);
+		consoleObservableLogger.debug('<<< Exiting _updateWebContextKey()');
 	}
 
 	private async _refreshPlatformConfig(profiles: ITerminalProfile[]) {
+		consoleObservableLogger.debug(`>>> Entering _refreshPlatformConfig(profiles=${profiles})`);
 		const env = await this._remoteAgentService.getEnvironment();
 		registerTerminalDefaultProfileConfiguration({ os: env?.os || OS, profiles }, this._contributedProfiles);
+		consoleObservableLogger.debug(`_refreshPlatformConfig(profiles=${profiles}): env → ${env}`);
 		this._refreshTerminalActionsDisposable.value = refreshTerminalActions(profiles);
+		consoleObservableLogger.debug(`<<< Exiting _refreshPlatformConfig(profiles=${profiles})`);
 	}
 
 	async getPlatformKey(): Promise<string> {
 		const env = await this._remoteAgentService.getEnvironment();
 		if (env) {
+			consoleObservableLogger.debug('>>> Entering getPlatformKey()');
 			return env.os === OperatingSystem.Windows ? 'windows' : (env.os === OperatingSystem.Macintosh ? 'osx' : 'linux');
 		}
 		return isWindows ? 'windows' : (isMacintosh ? 'osx' : 'linux');
@@ -229,8 +267,11 @@ export class TerminalProfileService extends Disposable implements ITerminalProfi
 
 	registerTerminalProfileProvider(extensionIdentifier: string, id: string, profileProvider: ITerminalProfileProvider): IDisposable {
 		let extMap = this._profileProviders.get(extensionIdentifier);
+		consoleObservableLogger.debug(`registerTerminalProfileProvider(extensionIdentifier=${extensionIdentifier},id=${id},profileProvider=${profileProvider}): extMap → ${extMap}`);
 		if (!extMap) {
+			consoleObservableLogger.debug(`>>> Entering registerTerminalProfileProvider(extensionIdentifier=${extensionIdentifier},id=${id},profileProvider=${profileProvider})`);
 			extMap = new Map();
+			consoleObservableLogger.debug(`<<< Exiting registerTerminalProfileProvider(extensionIdentifier=${extensionIdentifier},id=${id},profileProvider=${profileProvider})`);
 			this._profileProviders.set(extensionIdentifier, extMap);
 		}
 		extMap.set(id, profileProvider);
@@ -239,8 +280,10 @@ export class TerminalProfileService extends Disposable implements ITerminalProfi
 
 	async registerContributedProfile(args: IRegisterContributedProfileArgs): Promise<void> {
 		const platformKey = await this.getPlatformKey();
+		consoleObservableLogger.debug(`registerContributedProfile(args=${args}): platformKey → ${platformKey}`);
 		const profilesConfig = await this._configurationService.getValue(`${TerminalSettingPrefix.Profiles}${platformKey}`);
 		if (typeof profilesConfig === 'object') {
+			consoleObservableLogger.debug(`>>> Entering registerContributedProfile(args=${args})`);
 			const newProfile: IExtensionTerminalProfile = {
 				extensionIdentifier: args.extensionIdentifier,
 				icon: args.options.icon,
@@ -250,6 +293,7 @@ export class TerminalProfileService extends Disposable implements ITerminalProfi
 				titleTemplate: args.titleTemplate
 			};
 
+			consoleObservableLogger.debug(`<<< Exiting registerContributedProfile(args=${args})`);
 			(profilesConfig as { [key: string]: ITerminalProfileObject })[args.title] = newProfile;
 		}
 		await this._configurationService.updateValue(`${TerminalSettingPrefix.Profiles}${platformKey}`, profilesConfig, ConfigurationTarget.USER);
@@ -260,10 +304,13 @@ export class TerminalProfileService extends Disposable implements ITerminalProfi
 		this._internalContributedProfiles.push(profile);
 		this.refreshAvailableProfiles();
 		return toDisposable(() => {
+		consoleObservableLogger.debug(`>>> Entering registerInternalContributedProfile(profile=${profile})`);
 			const idx = this._internalContributedProfiles.indexOf(profile);
 			if (idx >= 0) {
+				consoleObservableLogger.debug(`registerInternalContributedProfile(profile=${profile}): idx → ${idx}`);
 				this._internalContributedProfiles.splice(idx, 1);
 				this.refreshAvailableProfiles();
+				consoleObservableLogger.debug(`<<< Exiting registerInternalContributedProfile(profile=${profile})`);
 			}
 		});
 	}
@@ -271,16 +318,20 @@ export class TerminalProfileService extends Disposable implements ITerminalProfi
 	overrideDefaultProfile(extensionIdentifier: string, id: string): IDisposable {
 		this._defaultProfileOverride = { extensionIdentifier, id };
 		return toDisposable(() => {
+		consoleObservableLogger.debug(`>>> Entering overrideDefaultProfile(extensionIdentifier=${extensionIdentifier},id=${id})`);
 			if (this._defaultProfileOverride?.extensionIdentifier === extensionIdentifier && this._defaultProfileOverride?.id === id) {
 				this._defaultProfileOverride = undefined;
+				consoleObservableLogger.debug(`<<< Exiting overrideDefaultProfile(extensionIdentifier=${extensionIdentifier},id=${id})`);
 			}
 		});
+		consoleObservableLogger.debug(`overrideDefaultProfile(extensionIdentifier=${extensionIdentifier},id=${id}): this._defaultProfileOverride → ${this._defaultProfileOverride}`);
 	}
 
 	async getContributedDefaultProfile(shellLaunchConfig: IShellLaunchConfig): Promise<IExtensionTerminalProfile | undefined> {
 		// prevents recursion with the MainThreadTerminalService call to create terminal
 		// and defers to the provided launch config when an executable is provided
 		if (shellLaunchConfig && !shellLaunchConfig.extHostTerminalId && !hasKey(shellLaunchConfig, { executable: true })) {
+			consoleObservableLogger.debug(`>>> Entering getContributedDefaultProfile(shellLaunchConfig=${shellLaunchConfig})`);
 			// Programmatic override takes priority over configuration
 			if (this._defaultProfileOverride) {
 				const overridden = this.contributedProfiles.find(
@@ -291,8 +342,11 @@ export class TerminalProfileService extends Disposable implements ITerminalProfi
 				}
 			}
 			const key = await this.getPlatformKey();
+			consoleObservableLogger.warn(`getContributedDefaultProfile(shellLaunchConfig=${shellLaunchConfig}): key → ${key}`);
 			const defaultProfileName = this._configurationService.getValue(`${TerminalSettingPrefix.DefaultProfile}${key}`);
 			const contributedDefaultProfile = this.contributedProfiles.find(p => p.title === defaultProfileName);
+			consoleObservableLogger.debug(`<<< Exiting getContributedDefaultProfile(shellLaunchConfig=${shellLaunchConfig})`);
+			consoleObservableLogger.debug(`getContributedDefaultProfile(shellLaunchConfig=${shellLaunchConfig}): defaultProfileName → ${defaultProfileName}`);
 			return contributedDefaultProfile;
 		}
 		return undefined;
@@ -300,6 +354,8 @@ export class TerminalProfileService extends Disposable implements ITerminalProfi
 }
 
 function profilesEqual(one: ITerminalProfile, other: ITerminalProfile) {
+	consoleObservableLogger.debug(`>>> Entering profilesEqual(one=${one},other=${other})`);
+	consoleObservableLogger.debug(`<<< Exiting profilesEqual(one=${one},other=${other})`);
 	return one.profileName === other.profileName &&
 		terminalProfileArgsMatch(one.args, other.args) &&
 		one.color === other.color &&
@@ -311,6 +367,8 @@ function profilesEqual(one: ITerminalProfile, other: ITerminalProfile) {
 }
 
 function contributedProfilesEqual(one: IExtensionTerminalProfile, other: IExtensionTerminalProfile) {
+	consoleObservableLogger.debug(`>>> Entering contributedProfilesEqual(one=${one},other=${other})`);
+	consoleObservableLogger.debug(`<<< Exiting contributedProfilesEqual(one=${one},other=${other})`);
 	return one.extensionIdentifier === other.extensionIdentifier &&
 		one.color === other.color &&
 		one.icon === other.icon &&

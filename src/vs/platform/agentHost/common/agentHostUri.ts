@@ -8,6 +8,7 @@ import { Schemas } from '../../../base/common/network.js';
 import { OperatingSystem } from '../../../base/common/platform.js';
 import { URI } from '../../../base/common/uri.js';
 import type { ResourceLabelFormatter } from '../../label/common/label.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 
 /**
  * The URI scheme for accessing files on a remote agent host.
@@ -63,6 +64,8 @@ interface IAgentHostUriMeta {
  */
 export function toAgentHostUri(originalUri: URI, connectionAuthority: string): URI {
 	if (connectionAuthority === 'local' && originalUri.scheme === Schemas.file) {
+		consoleObservableLogger.debug(`>>> Entering toAgentHostUri(originalUri=${originalUri},connectionAuthority=${connectionAuthority})`);
+		consoleObservableLogger.debug(`<<< Exiting toAgentHostUri(originalUri=${originalUri},connectionAuthority=${connectionAuthority})`);
 		return originalUri;
 	}
 
@@ -89,11 +92,15 @@ export function toAgentHostUri(originalUri: URI, connectionAuthority: string): U
  */
 export function fromAgentHostUri(agentHostUri: URI): URI {
 	if (agentHostUri.scheme !== AGENT_HOST_SCHEME) {
+		consoleObservableLogger.debug(`>>> Entering fromAgentHostUri(agentHostUri=${agentHostUri})`);
+		consoleObservableLogger.error(`Exception in fromAgentHostUri(agentHostUri=${agentHostUri}): (no error binding)`);
+		consoleObservableLogger.debug(`<<< Exiting fromAgentHostUri(agentHostUri=${agentHostUri})`);
 		return agentHostUri;
 	}
 
 	let meta: Partial<IAgentHostUriMeta> | undefined;
 	const encoded = agentHostUri.query ? new URLSearchParams(agentHostUri.query).get(AGENT_HOST_META_PARAM) : null;
+	consoleObservableLogger.debug(`fromAgentHostUri(agentHostUri=${agentHostUri}): encoded → ${encoded}`);
 	if (encoded) {
 		try {
 			meta = JSON.parse(decodeBase64(encoded).toString()) as Partial<IAgentHostUriMeta>;
@@ -123,6 +130,8 @@ export function fromAgentHostUri(agentHostUri: URI): URI {
  */
 export function normalizeRemoteAgentHostAddress(address: string): string {
 	if (address.startsWith('ws://')) {
+		consoleObservableLogger.debug(`>>> Entering normalizeRemoteAgentHostAddress(address=${address})`);
+	consoleObservableLogger.debug(`<<< Exiting normalizeRemoteAgentHostAddress(address=${address})`);
 		return address.slice('ws://'.length);
 	}
 	return address;
@@ -146,6 +155,7 @@ const REMOTE_LOCAL_AGENT_HOST_AUTHORITY = 'remote_local';
 export function agentHostAuthority(address: string): string {
 	const normalized = normalizeRemoteAgentHostAddress(address);
 	if (normalized === 'local') {
+		consoleObservableLogger.debug(`>>> Entering agentHostAuthority(address=${address})`);
 		return REMOTE_LOCAL_AGENT_HOST_AUTHORITY;
 	}
 	if (/^[a-zA-Z0-9]+$/.test(normalized)) {
@@ -193,7 +203,9 @@ export const AGENT_HOST_LABEL_FORMATTER: ResourceLabelFormatter = {
  * from the client: a Windows client may be connected to a POSIX host.
  */
 export function agentHostLabelFormatter(authority: string, os: OperatingSystem): ResourceLabelFormatter {
+	consoleObservableLogger.debug(`>>> Entering agentHostLabelFormatter(authority=${authority},os=${os})`);
 	const isWindows = os === OperatingSystem.Windows;
+	consoleObservableLogger.debug(`<<< Exiting agentHostLabelFormatter(authority=${authority},os=${os})`);
 	return {
 		scheme: AGENT_HOST_SCHEME,
 		authority,

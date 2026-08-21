@@ -6,6 +6,7 @@
 import { $, append } from '../../dom.js';
 import { format } from '../../../common/strings.js';
 import './countBadge.css';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { Disposable, IDisposable, MutableDisposable, toDisposable } from '../../../common/lifecycle.js';
 import { getBaseLayerHoverDelegate } from '../hover/hoverDelegate2.js';
 
@@ -36,6 +37,7 @@ export class CountBadge extends Disposable {
 	private readonly hover = this._register(new MutableDisposable<IDisposable>());
 
 	constructor(container: HTMLElement, private readonly options: ICountBadgeOptions, private readonly styles: ICountBadgeStyles) {
+	consoleObservableLogger.debug(`>>> Entering constructor(container=${container},ICountBadgeOptions=${ICountBadgeOptions},ICountBadgeStyles=${ICountBadgeStyles})`);
 
 		super();
 		this.element = append(container, $('.monaco-count-badge'));
@@ -44,26 +46,35 @@ export class CountBadge extends Disposable {
 		this.titleFormat = this.options.titleFormat || '';
 		this.setCount(this.options.count || 0);
 		this.updateHover();
+		consoleObservableLogger.debug(`constructor(container=${container},ICountBadgeOptions=${ICountBadgeOptions},ICountBadgeStyles=${ICountBadgeStyles}): this.countFormat → ${this.countFormat}`);
 	}
 
 	setCount(count: number) {
+		consoleObservableLogger.debug(`>>> Entering setCount(count=${count})`);
 		this.count = count;
 		this.render();
+		consoleObservableLogger.debug(`setCount(count=${count}): this.count → ${this.count}`);
 	}
 
 	setCountFormat(countFormat: string) {
+		consoleObservableLogger.debug(`>>> Entering setCountFormat(countFormat=${countFormat})`);
 		this.countFormat = countFormat;
 		this.render();
+		consoleObservableLogger.debug(`setCountFormat(countFormat=${countFormat}): this.countFormat → ${this.countFormat}`);
 	}
 
 	setTitleFormat(titleFormat: string) {
+		consoleObservableLogger.debug(`>>> Entering setTitleFormat(titleFormat=${titleFormat})`);
 		this.titleFormat = titleFormat;
 		this.updateHover();
+		consoleObservableLogger.debug(`setTitleFormat(titleFormat=${titleFormat}): this.titleFormat → ${this.titleFormat}`);
 		this.render();
 	}
 
 	private updateHover(): void {
 		if (this.titleFormat !== '' && !this.hover.value) {
+			consoleObservableLogger.debug('>>> Entering updateHover()');
+			consoleObservableLogger.debug('<<< Exiting updateHover()');
 			this.hover.value = getBaseLayerHoverDelegate().setupDelayedHoverAtMouse(this.element, () => ({ content: format(this.titleFormat, this.count), appearance: { compact: true } }));
 		} else if (this.titleFormat === '' && this.hover.value) {
 			this.hover.value = undefined;
@@ -71,6 +82,7 @@ export class CountBadge extends Disposable {
 	}
 
 	private render() {
+		consoleObservableLogger.debug('>>> Entering render()');
 		this.element.textContent = format(this.countFormat, this.count);
 
 		this.element.style.backgroundColor = this.styles.badgeBackground ?? '';
@@ -78,6 +90,7 @@ export class CountBadge extends Disposable {
 
 		if (this.styles.badgeBorder) {
 			this.element.style.border = `1px solid ${this.styles.badgeBorder}`;
+			consoleObservableLogger.debug('<<< Exiting render()');
 		}
 	}
 }

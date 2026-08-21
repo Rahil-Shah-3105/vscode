@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -59,12 +60,14 @@ export interface ISessionRepositories {
  */
 export async function resolveSessionRepositories(workingDirectories: readonly URI[], gitService: IAgentHostGitService, onRootError?: (directory: URI, error: unknown) => void): Promise<ISessionRepositories> {
 	const limiter = new Limiter<{ workingDirectory: URI; repositoryRoot: URI | undefined }>(REPOSITORY_ROOT_RESOLUTION_CONCURRENCY);
+	consoleObservableLogger.debug(`resolveSessionRepositories(workingDirectories=${workingDirectories},gitService=${gitService},onRootError=${onRootError}): limiter → ${limiter}`);
 	let resolvedRoots: { workingDirectory: URI; repositoryRoot: URI | undefined }[];
 	try {
 		resolvedRoots = await Promise.all(workingDirectories.map(workingDirectory => limiter.queue(async () => {
 			try {
 				return { workingDirectory, repositoryRoot: await gitService.getRepositoryRoot(workingDirectory) };
 			} catch (err) {
+				consoleObservableLogger.error(`Exception in resolveSessionRepositories(workingDirectories=${workingDirectories},gitService=${gitService},onRootError=${onRootError}): ${(err as Error).message}`, err);
 				if (!onRootError) {
 					throw err;
 				}
@@ -79,12 +82,14 @@ export async function resolveSessionRepositories(workingDirectories: readonly UR
 	const gitRepositories: URI[] = [];
 	const nonGitDirectories: URI[] = [];
 	const seenRepositoryKeys = new Set<string>();
+	consoleObservableLogger.debug(`resolveSessionRepositories(workingDirectories=${workingDirectories},gitService=${gitService},onRootError=${onRootError}): seenRepositoryKeys → ${seenRepositoryKeys}`);
 	for (const { workingDirectory, repositoryRoot } of resolvedRoots) {
 		if (!repositoryRoot) {
 			nonGitDirectories.push(workingDirectory);
 			continue;
 		}
 		const repositoryKey = extUriBiasedIgnorePathCase.getComparisonKey(repositoryRoot);
+		consoleObservableLogger.debug(`resolveSessionRepositories(workingDirectories=${workingDirectories},gitService=${gitService},onRootError=${onRootError}): repositoryKey → ${repositoryKey}`);
 		if (seenRepositoryKeys.has(repositoryKey)) {
 			continue;
 		}

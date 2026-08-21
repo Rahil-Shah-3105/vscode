@@ -11,6 +11,7 @@ import { Range } from '../../../../editor/common/core/range.js';
 import type { ITextModel } from '../../../../editor/common/model.js';
 import { localize } from '../../../../nls.js';
 import type { SearchConfiguration } from './constants.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { ITextQuery, SearchSortOrder } from '../../../services/search/common/search.js';
 import { ITextFileService } from '../../../services/textfile/common/textfiles.js';
 import { ISearchTreeMatch, ISearchTreeFileMatch, ISearchResult, ISearchTreeFolderMatch } from '../../search/browser/searchTreeModel/searchTreeCommon.js';
@@ -26,9 +27,11 @@ const translateRangeLines =
 			new Range(range.startLineNumber + n, range.startColumn, range.endLineNumber + n, range.endColumn);
 
 const matchToSearchResultFormat = (match: ISearchTreeMatch, longestLineNumber: number): { line: string; ranges: Range[]; lineNumber: string }[] => {
+	consoleObservableLogger.debug(`>>> Entering matchToSearchResultFormat(match=${match},longestLineNumber=${longestLineNumber})`);
 	const getLinePrefix = (i: number) => `${match.range().startLineNumber + i}`;
 
 	const fullMatchLines = match.fullPreviewLines();
+	consoleObservableLogger.debug(`getLinePrefix(i=${i}): fullMatchLines → ${fullMatchLines}`);
 
 
 	const results: { line: string; ranges: Range[]; lineNumber: string }[] = [];
@@ -36,16 +39,20 @@ const matchToSearchResultFormat = (match: ISearchTreeMatch, longestLineNumber: n
 	fullMatchLines
 		.forEach((sourceLine, i) => {
 			const lineNumber = getLinePrefix(i);
+			consoleObservableLogger.debug(`matchToSearchResultFormat(match=${match},longestLineNumber=${longestLineNumber}): lineNumber → ${lineNumber}`);
 			const paddingStr = ' '.repeat(longestLineNumber - lineNumber.length);
+			consoleObservableLogger.debug(`matchToSearchResultFormat(match=${match},longestLineNumber=${longestLineNumber}): paddingStr → ${paddingStr}`);
 			const prefix = `  ${paddingStr}${lineNumber}: `;
 			const prefixOffset = prefix.length;
 
 			// split instead of replace to avoid creating a new string object
 			const line = prefix + (sourceLine.split(/\r?\n?$/, 1)[0] || '');
+			consoleObservableLogger.debug(`matchToSearchResultFormat(match=${match},longestLineNumber=${longestLineNumber}): line → ${line}`);
 
 			const rangeOnThisLine = ({ start, end }: { start?: number; end?: number }) => new Range(1, (start ?? 1) + prefixOffset, 1, (end ?? sourceLine.length + 1) + prefixOffset);
 
 			const matchRange = match.rangeInPreview();
+			consoleObservableLogger.debug(`matchToSearchResultFormat(match=${match},longestLineNumber=${longestLineNumber}): matchRange → ${matchRange}`);
 			const matchIsSingleLine = matchRange.startLineNumber === matchRange.endLineNumber;
 
 			let lineRange;
@@ -57,6 +64,7 @@ const matchToSearchResultFormat = (match: ISearchTreeMatch, longestLineNumber: n
 			results.push({ lineNumber: lineNumber, line, ranges: [lineRange] });
 		});
 
+	consoleObservableLogger.debug(`<<< Exiting matchToSearchResultFormat(match=${match},longestLineNumber=${longestLineNumber})`);
 	return results;
 };
 
@@ -65,12 +73,15 @@ type SearchResultSerialization = { text: string[]; matchRanges: Range[] };
 function fileMatchToSearchResultFormat(fileMatch: ISearchTreeFileMatch, labelFormatter: (x: URI) => string): SearchResultSerialization[] {
 
 	const textSerializations = fileMatch.textMatches().length > 0 ? matchesToSearchResultFormat(fileMatch.resource, fileMatch.textMatches().sort(searchMatchComparer), fileMatch.context, labelFormatter) : undefined;
+	consoleObservableLogger.debug(`fileMatchToSearchResultFormat(fileMatch=${fileMatch},labelFormatter=${labelFormatter}): textSerializations → ${textSerializations}`);
 	const cellSerializations = (isNotebookFileMatch(fileMatch)) ? fileMatch.cellMatches().sort((a, b) => a.cellIndex - b.cellIndex).sort().filter(cellMatch => cellMatch.contentMatches.length > 0).map((cellMatch, index) => cellMatchToSearchResultFormat(cellMatch, labelFormatter, index === 0)) : [];
+	consoleObservableLogger.debug(`fileMatchToSearchResultFormat(fileMatch=${fileMatch},labelFormatter=${labelFormatter}): cellSerializations → ${cellSerializations}`);
 
 	return [textSerializations, ...cellSerializations].filter(x => !!x) as SearchResultSerialization[];
 }
 function matchesToSearchResultFormat(resource: URI, sortedMatches: ISearchTreeMatch[], matchContext: Map<number, string>, labelFormatter: (x: URI) => string, shouldUseHeader = true): SearchResultSerialization {
 	const longestLineNumber = sortedMatches[sortedMatches.length - 1].range().endLineNumber.toString().length;
+	consoleObservableLogger.debug(`matchesToSearchResultFormat(resource=${resource},sortedMatches=${sortedMatches},matchContext=${matchContext},labelFormatter=${labelFormatter},shouldUseHeader=${shouldUseHeader}): longestLineNumber → ${longestLineNumber}`);
 
 	const text: string[] = shouldUseHeader ? [`${labelFormatter(resource)}:`] : [];
 	const matchRanges: Range[] = [];
@@ -84,6 +95,7 @@ function matchesToSearchResultFormat(resource: URI, sortedMatches: ISearchTreeMa
 	let lastLine: number | undefined = undefined;
 
 	const seenLines = new Set<string>();
+	consoleObservableLogger.debug(`matchesToSearchResultFormat(resource=${resource},sortedMatches=${sortedMatches},matchContext=${matchContext},labelFormatter=${labelFormatter},shouldUseHeader=${shouldUseHeader}): seenLines → ${seenLines}`);
 	sortedMatches.forEach(match => {
 		matchToSearchResultFormat(match, longestLineNumber).forEach(match => {
 			if (!seenLines.has(match.lineNumber)) {
@@ -119,6 +131,8 @@ function cellMatchToSearchResultFormat(cellMatch: ICellMatch, labelFormatter: (x
 }
 
 const contentPatternToSearchConfiguration = (pattern: ITextQuery, includes: string, excludes: string, contextLines: number): SearchConfiguration => {
+	consoleObservableLogger.debug(`>>> Entering contentPatternToSearchConfiguration(pattern=${pattern},includes=${includes},excludes=${excludes},contextLines=${contextLines})`);
+	consoleObservableLogger.debug(`<<< Exiting contentPatternToSearchConfiguration(pattern=${pattern},includes=${includes},excludes=${excludes},contextLines=${contextLines})`);
 	return {
 		query: pattern.contentPattern.pattern,
 		isRegexp: !!pattern.contentPattern.isRegExp,
@@ -184,11 +198,14 @@ export const defaultSearchConfig = (): SearchConfiguration => ({
 });
 
 export const extractSearchQueryFromLines = (lines: string[]): SearchConfiguration => {
+consoleObservableLogger.debug(`>>> Entering extractSearchQueryFromLines(lines=${lines})`);
 
 	const query = defaultSearchConfig();
 
+	consoleObservableLogger.debug(`extractSearchQueryFromLines(lines=${lines}): query → ${query}`);
 	const unescapeNewlines = (str: string) => {
 		let out = '';
+		consoleObservableLogger.debug(`>>> Entering unescapeNewlines(str=${str})`);
 		for (let i = 0; i < str.length; i++) {
 			if (str[i] === '\\') {
 				i++;
@@ -207,6 +224,7 @@ export const extractSearchQueryFromLines = (lines: string[]): SearchConfiguratio
 				out += str[i];
 			}
 		}
+		consoleObservableLogger.debug(`<<< Exiting unescapeNewlines(str=${str})`);
 		return out;
 	};
 
@@ -232,6 +250,7 @@ export const extractSearchQueryFromLines = (lines: string[]): SearchConfiguratio
 
 	query.showIncludesExcludes = !!(query.filesToInclude || query.filesToExclude || !query.useExcludeSettingsAndIgnoreFiles);
 
+	consoleObservableLogger.debug(`<<< Exiting extractSearchQueryFromLines(lines=${lines})`);
 	return query;
 };
 
@@ -269,6 +288,7 @@ export const serializeSearchResultForEditor =
 	};
 
 const flattenSearchResultSerializations = (serializations: SearchResultSerialization[]): SearchResultSerialization => {
+	consoleObservableLogger.debug(`>>> Entering flattenSearchResultSerializations(serializations=${serializations})`);
 	const text: string[] = [];
 	const matchRanges: Range[] = [];
 
@@ -278,13 +298,17 @@ const flattenSearchResultSerializations = (serializations: SearchResultSerializa
 		text.push(''); // new line
 	});
 
+	consoleObservableLogger.debug(`<<< Exiting flattenSearchResultSerializations(serializations=${serializations})`);
 	return { text, matchRanges };
 };
 
 export const parseSavedSearchEditor = async (accessor: ServicesAccessor, resource: URI) => {
+	consoleObservableLogger.debug(`>>> Entering parseSavedSearchEditor(accessor=${accessor},resource=${resource})`);
 	const textFileService = accessor.get(ITextFileService);
 
+	consoleObservableLogger.debug(`parseSavedSearchEditor(accessor=${accessor},resource=${resource}): textFileService → ${textFileService}`);
 	const text = (await textFileService.read(resource)).value;
+	consoleObservableLogger.debug(`parseSavedSearchEditor(accessor=${accessor},resource=${resource}): text → ${text}`);
 	return parseSerializedSearchEditor(text);
 };
 

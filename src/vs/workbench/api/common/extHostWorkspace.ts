@@ -42,6 +42,7 @@ import { consumeStream } from '../../../base/common/stream.js';
 import { stringToSnapshot } from '../../services/textfile/common/textfiles.js';
 // Type-only import to avoid a runtime cycle with extHostConfiguration.ts.
 import type { ExtHostConfigProvider } from './extHostConfiguration.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 
 export interface IExtHostWorkspaceProvider {
 	getWorkspaceFolder2(uri: vscode.Uri, resolveParent?: boolean): Promise<vscode.WorkspaceFolder | undefined>;
@@ -54,15 +55,22 @@ export interface IExtHostWorkspaceProvider {
 }
 
 function isFolderEqual(folderA: URI, folderB: URI, extHostFileSystemInfo: IExtHostFileSystemInfo): boolean {
+	consoleObservableLogger.debug(`>>> Entering isFolderEqual(folderA=${folderA},folderB=${folderB},extHostFileSystemInfo=${extHostFileSystemInfo})`);
+	consoleObservableLogger.debug(`<<< Exiting isFolderEqual(folderA=${folderA},folderB=${folderB},extHostFileSystemInfo=${extHostFileSystemInfo})`);
 	return new ExtUri(uri => ignorePathCasing(uri, extHostFileSystemInfo)).isEqual(folderA, folderB);
 }
 
 function compareWorkspaceFolderByUri(a: vscode.WorkspaceFolder, b: vscode.WorkspaceFolder, extHostFileSystemInfo: IExtHostFileSystemInfo): number {
+	consoleObservableLogger.debug(`>>> Entering compareWorkspaceFolderByUri(a=${a},b=${b},extHostFileSystemInfo=${extHostFileSystemInfo})`);
+	consoleObservableLogger.debug(`<<< Exiting compareWorkspaceFolderByUri(a=${a},b=${b},extHostFileSystemInfo=${extHostFileSystemInfo})`);
+	consoleObservableLogger.debug(`>>> Entering ignorePathCasing(uri=${uri},extHostFileSystemInfo=${extHostFileSystemInfo})`);
 	return isFolderEqual(a.uri, b.uri, extHostFileSystemInfo) ? 0 : compare(a.uri.toString(), b.uri.toString());
 }
 
 function compareWorkspaceFolderByUriAndNameAndIndex(a: vscode.WorkspaceFolder, b: vscode.WorkspaceFolder, extHostFileSystemInfo: IExtHostFileSystemInfo): number {
 	if (a.index !== b.index) {
+		consoleObservableLogger.debug(`>>> Entering compareWorkspaceFolderByUriAndNameAndIndex(a=${a},b=${b},extHostFileSystemInfo=${extHostFileSystemInfo})`);
+	consoleObservableLogger.debug(`<<< Exiting compareWorkspaceFolderByUriAndNameAndIndex(a=${a},b=${b},extHostFileSystemInfo=${extHostFileSystemInfo})`);
 		return a.index < b.index ? -1 : 1;
 	}
 
@@ -71,13 +79,16 @@ function compareWorkspaceFolderByUriAndNameAndIndex(a: vscode.WorkspaceFolder, b
 
 function delta(oldFolders: vscode.WorkspaceFolder[], newFolders: vscode.WorkspaceFolder[], compare: (a: vscode.WorkspaceFolder, b: vscode.WorkspaceFolder, extHostFileSystemInfo: IExtHostFileSystemInfo) => number, extHostFileSystemInfo: IExtHostFileSystemInfo): { removed: vscode.WorkspaceFolder[]; added: vscode.WorkspaceFolder[] } {
 	const oldSortedFolders = oldFolders.slice(0).sort((a, b) => compare(a, b, extHostFileSystemInfo));
+	consoleObservableLogger.debug(`delta(oldFolders=${oldFolders},newFolders=${newFolders},compare=${compare},extHostFileSystemInfo=${extHostFileSystemInfo}): oldSortedFolders → ${oldSortedFolders}`);
 	const newSortedFolders = newFolders.slice(0).sort((a, b) => compare(a, b, extHostFileSystemInfo));
+	consoleObservableLogger.debug(`delta(oldFolders=${oldFolders},newFolders=${newFolders},compare=${compare},extHostFileSystemInfo=${extHostFileSystemInfo}): newSortedFolders → ${newSortedFolders}`);
 
 	return arrayDelta(oldSortedFolders, newSortedFolders, (a, b) => compare(a, b, extHostFileSystemInfo));
 }
 
 function ignorePathCasing(uri: URI, extHostFileSystemInfo: IExtHostFileSystemInfo): boolean {
 	const capabilities = extHostFileSystemInfo.getCapabilities(uri.scheme);
+	consoleObservableLogger.debug(`ignorePathCasing(uri=${uri},extHostFileSystemInfo=${extHostFileSystemInfo}): capabilities → ${capabilities}`);
 	return !(capabilities && (capabilities & FileSystemProviderCapabilities.PathCaseSensitive));
 }
 
@@ -723,6 +734,7 @@ export class ExtHostWorkspace implements ExtHostWorkspaceShape, IExtHostWorkspac
 
 
 		const getOptions = (include: vscode.GlobPattern | undefined): QueryOptions<ITextQueryBuilderOptions> => {
+			consoleObservableLogger.debug(`>>> Entering getOptions(include=${include})`);
 			if (!options) {
 				return {
 					folder: undefined,
@@ -730,9 +742,12 @@ export class ExtHostWorkspace implements ExtHostWorkspaceShape, IExtHostWorkspac
 				};
 			}
 			const parsedInclude = include ? parseSearchExcludeInclude(GlobPattern.from(include)) : undefined;
+			consoleObservableLogger.debug(`getOptions(include=${include}): parsedInclude → ${parsedInclude}`);
 
 			const excludePatterns = options.exclude ? globsToISearchPatternBuilder(options.exclude) : undefined;
 
+			consoleObservableLogger.debug(`getOptions(include=${include}): excludePatterns → ${excludePatterns}`);
+			consoleObservableLogger.debug(`<<< Exiting getOptions(include=${include})`);
 			return {
 				options: {
 
@@ -906,6 +921,7 @@ export class ExtHostWorkspace implements ExtHostWorkspaceShape, IExtHostWorkspac
 					lineNumber: result.lineNumber
 				} satisfies vscode.TextSearchContext);
 			}
+			consoleObservableLogger.debug(`<<< Exiting progress(result=${result},uri=${uri})`);
 		};
 
 		return this.findTextInFilesBase(query, [{ options: queryOptions, folder: parsedInclude?.folder }], progress, token);
@@ -982,15 +998,18 @@ export class ExtHostWorkspace implements ExtHostWorkspaceShape, IExtHostWorkspac
 
 	// called by ext host
 	registerEditSessionIdentityProvider(scheme: string, provider: vscode.EditSessionIdentityProvider) {
+		consoleObservableLogger.debug(`>>> Entering registerEditSessionIdentityProvider(scheme=${scheme},provider=${provider})`);
 		if (this._editSessionIdentityProviders.has(scheme)) {
 			throw new Error(`A provider has already been registered for scheme ${scheme}`);
 		}
 
 		this._editSessionIdentityProviders.set(scheme, provider);
 		const outgoingScheme = this._uriTransformerService.transformOutgoingScheme(scheme);
+		consoleObservableLogger.debug(`registerEditSessionIdentityProvider(scheme=${scheme},provider=${provider}): outgoingScheme → ${outgoingScheme}`);
 		const handle = this._providerHandlePool++;
 		this._proxy.$registerEditSessionIdentityProvider(handle, outgoingScheme);
 
+		consoleObservableLogger.debug(`<<< Exiting registerEditSessionIdentityProvider(scheme=${scheme},provider=${provider})`);
 		return toDisposable(() => {
 			this._editSessionIdentityProviders.delete(scheme);
 			this._proxy.$unregisterEditSessionIdentityProvider(handle);
@@ -1085,15 +1104,18 @@ export class ExtHostWorkspace implements ExtHostWorkspaceShape, IExtHostWorkspac
 
 	// called by ext host
 	registerCanonicalUriProvider(scheme: string, provider: vscode.CanonicalUriProvider) {
+		consoleObservableLogger.debug(`>>> Entering registerCanonicalUriProvider(scheme=${scheme},provider=${provider})`);
 		if (this._canonicalUriProviders.has(scheme)) {
 			throw new Error(`A provider has already been registered for scheme ${scheme}`);
 		}
 
 		this._canonicalUriProviders.set(scheme, provider);
 		const outgoingScheme = this._uriTransformerService.transformOutgoingScheme(scheme);
+		consoleObservableLogger.debug(`registerCanonicalUriProvider(scheme=${scheme},provider=${provider}): outgoingScheme → ${outgoingScheme}`);
 		const handle = this._providerHandlePool++;
 		this._proxy.$registerCanonicalUriProvider(handle, outgoingScheme);
 
+		consoleObservableLogger.debug(`<<< Exiting registerCanonicalUriProvider(scheme=${scheme},provider=${provider})`);
 		return toDisposable(() => {
 			this._canonicalUriProviders.delete(scheme);
 			this._proxy.$unregisterCanonicalUriProvider(handle);
@@ -1172,6 +1194,7 @@ function parseSearchExcludeInclude(include: string | IRelativePatternDto | undef
 	let pattern: string | undefined;
 	let includeFolder: URI | undefined;
 	if (include) {
+		consoleObservableLogger.debug(`>>> Entering parseSearchExcludeInclude(include=${include})`);
 		if (typeof include === 'string') {
 			pattern = include;
 		} else {
@@ -1193,6 +1216,8 @@ interface IExtensionListener<E> {
 }
 
 function globsToISearchPatternBuilder(excludes: vscode.GlobPattern[] | undefined): ISearchPatternBuilder<URI>[] {
+	consoleObservableLogger.debug(`>>> Entering globsToISearchPatternBuilder(excludes=${excludes})`);
+	consoleObservableLogger.debug(`<<< Exiting globsToISearchPatternBuilder(excludes=${excludes})`);
 	return (
 		excludes?.map((exclude): ISearchPatternBuilder<URI> | undefined => {
 			if (typeof exclude === 'string') {

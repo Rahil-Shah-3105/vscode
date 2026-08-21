@@ -7,10 +7,13 @@
 
 import * as vscode from 'vscode';
 import evaluate, { extract } from '@emmetio/math-expression';
+import logger from "./utils/logger.js";
 
 export function evaluateMathExpression(): Thenable<boolean> {
 	if (!vscode.window.activeTextEditor) {
+		logger.debug('>>> Entering evaluateMathExpression()');
 		vscode.window.showInformationMessage('No editor is active');
+		logger.debug('<<< Exiting evaluateMathExpression()');
 		return Promise.resolve(false);
 	}
 	const editor = vscode.window.activeTextEditor;

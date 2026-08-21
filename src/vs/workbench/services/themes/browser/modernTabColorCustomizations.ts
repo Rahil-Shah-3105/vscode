@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -18,6 +19,8 @@ import { ColorThemeData } from '../common/colorThemeData.js';
  */
 function resolveLegacyTabColor(theme: ColorThemeData, legacyColorId: ColorIdentifier, modernColorIds: readonly ColorIdentifier[], ...relatedLegacyColorIds: ColorIdentifier[]): Color | undefined {
 	if (modernColorIds.some(id => theme.getColorCustomization(id))) {
+		consoleObservableLogger.debug(`>>> Entering resolveLegacyTabColor(theme=${theme},legacyColorId=${legacyColorId},modernColorIds=${modernColorIds},relatedLegacyColorIds=${relatedLegacyColorIds})`);
+		consoleObservableLogger.debug(`<<< Exiting resolveLegacyTabColor(theme=${theme},legacyColorId=${legacyColorId},modernColorIds=${modernColorIds},relatedLegacyColorIds=${relatedLegacyColorIds})`);
 		return undefined;
 	}
 	if (!theme.getColorCustomization(legacyColorId) && !relatedLegacyColorIds.some(id => theme.getColorCustomization(id))) {
@@ -28,11 +31,15 @@ function resolveLegacyTabColor(theme: ColorThemeData, legacyColorId: ColorIdenti
 
 function addColorVariable(declarations: string[], name: string, color: Color | undefined): void {
 	if (color) {
+		consoleObservableLogger.debug(`>>> Entering addColorVariable(declarations=${declarations},name=${name},color=${color})`);
 		declarations.push(`${name}: ${color};`);
+		consoleObservableLogger.debug(`<<< Exiting addColorVariable(declarations=${declarations},name=${name},color=${color})`);
 	}
 }
 
 function flattenActionBackground(color: Color, editorBackgroundColor: Color | undefined): Color {
+	consoleObservableLogger.debug(`>>> Entering flattenActionBackground(color=${color},editorBackgroundColor=${editorBackgroundColor})`);
+	consoleObservableLogger.debug(`<<< Exiting flattenActionBackground(color=${color},editorBackgroundColor=${editorBackgroundColor})`);
 	return editorBackgroundColor ? color.makeOpaque(editorBackgroundColor) : color;
 }
 

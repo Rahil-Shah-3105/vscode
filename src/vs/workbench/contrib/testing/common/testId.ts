@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -35,6 +36,7 @@ export class TestId {
 	 * Creates a test ID from an ext host test item.
 	 */
 	public static fromExtHostTestItem(item: TestItemLike, rootId: string, parent = item.parent) {
+		consoleObservableLogger.debug(`>>> Entering fromExtHostTestItem(item=${item},rootId=${rootId},parent=${parent})`);
 		if (item._isRoot) {
 			return new TestId([rootId]);
 		}
@@ -45,6 +47,7 @@ export class TestId {
 		}
 		path.push(rootId);
 
+		consoleObservableLogger.debug(`<<< Exiting fromExtHostTestItem(item=${item},rootId=${rootId},parent=${parent})`);
 		return new TestId(path.reverse());
 	}
 
@@ -52,6 +55,8 @@ export class TestId {
 	 * Cheaply ets whether the ID refers to the root .
 	 */
 	public static isRoot(idString: string) {
+		consoleObservableLogger.debug(`>>> Entering isRoot(idString=${idString})`);
+		consoleObservableLogger.debug('<<< Exiting isRoot()');
 		return !idString.includes(TestIdPathParts.Delimiter);
 	}
 
@@ -59,7 +64,9 @@ export class TestId {
 	 * Cheaply gets whether the ID refers to the root .
 	 */
 	public static root(idString: string) {
+		consoleObservableLogger.debug(`>>> Entering root(idString=${idString})`);
 		const idx = idString.indexOf(TestIdPathParts.Delimiter);
+		consoleObservableLogger.debug(`root(idString=${idString}): idx → ${idx}`);
 		return idx === -1 ? idString : idString.slice(0, idx);
 	}
 
@@ -67,6 +74,8 @@ export class TestId {
 	 * Creates a test ID from a serialized TestId instance.
 	 */
 	public static fromString(idString: string) {
+		consoleObservableLogger.debug(`>>> Entering fromString(idString=${idString})`);
+		consoleObservableLogger.debug(`<<< Exiting fromString(idString=${idString})`);
 		return new TestId(idString.split(TestIdPathParts.Delimiter));
 	}
 
@@ -74,6 +83,8 @@ export class TestId {
 	 * Gets the ID resulting from adding b to the base ID.
 	 */
 	public static join(base: TestId, b: string) {
+		consoleObservableLogger.debug(`>>> Entering join(base=${base},b=${b})`);
+		consoleObservableLogger.debug(`<<< Exiting join(base=${base},b=${b})`);
 		return new TestId([...base.path, b]);
 	}
 
@@ -81,6 +92,8 @@ export class TestId {
 	 * Splits a test ID into its parts.
 	 */
 	public static split(idString: string) {
+		consoleObservableLogger.debug(`>>> Entering split(idString=${idString})`);
+		consoleObservableLogger.debug(`<<< Exiting split(idString=${idString})`);
 		return idString.split(TestIdPathParts.Delimiter);
 	}
 
@@ -88,6 +101,8 @@ export class TestId {
 	 * Gets the string ID resulting from adding b to the base ID.
 	 */
 	public static joinToString(base: string | TestId, b: string) {
+		consoleObservableLogger.debug(`>>> Entering joinToString(base=${base},b=${b})`);
+		consoleObservableLogger.debug(`<<< Exiting joinToString(base=${base},b=${b})`);
 		return base.toString() + TestIdPathParts.Delimiter + b;
 	}
 
@@ -95,6 +110,7 @@ export class TestId {
 	 * Cheaply gets the parent ID of a test identified with the string.
 	 */
 	public static parentId(idString: string) {
+		consoleObservableLogger.debug(`>>> Entering parentId(idString=${idString})`);
 		const idx = idString.lastIndexOf(TestIdPathParts.Delimiter);
 		return idx === -1 ? undefined : idString.slice(0, idx);
 	}
@@ -103,7 +119,9 @@ export class TestId {
 	 * Cheaply gets the local ID of a test identified with the string.
 	 */
 	public static localId(idString: string) {
+		consoleObservableLogger.debug(`>>> Entering localId(idString=${idString})`);
 		const idx = idString.lastIndexOf(TestIdPathParts.Delimiter);
+		consoleObservableLogger.debug('<<< Exiting localId()');
 		return idx === -1 ? idString : idString.slice(idx + TestIdPathParts.Delimiter.length);
 	}
 
@@ -112,6 +130,8 @@ export class TestId {
 	 * todo@connor4312: review usages of this to see if using the WellDefinedPrefixTree is better
 	 */
 	public static isChild(maybeParent: string, maybeChild: string) {
+		consoleObservableLogger.debug(`>>> Entering isChild(maybeParent=${maybeParent},maybeChild=${maybeChild})`);
+		consoleObservableLogger.debug(`<<< Exiting isChild(maybeParent=${maybeParent},maybeChild=${maybeChild})`);
 		return maybeChild[maybeParent.length] === TestIdPathParts.Delimiter && maybeChild.startsWith(maybeParent);
 	}
 
@@ -120,6 +140,7 @@ export class TestId {
 	 * todo@connor4312: review usages of this to see if using the WellDefinedPrefixTree is better
 	 */
 	public static compare(a: string, b: string) {
+		consoleObservableLogger.debug(`>>> Entering compare(a=${a},b=${b})`);
 		if (a === b) {
 			return TestPosition.IsSame;
 		}
@@ -144,7 +165,9 @@ export class TestId {
 		while (commonPrefix < length - 1) {
 			for (let i = 1; i < length; i++) {
 				const a = getId(i - 1);
+				consoleObservableLogger.debug(`getLengthOfCommonPrefix(length=${length},getId=${getId}): a → ${a}`);
 				const b = getId(i);
+				consoleObservableLogger.debug(`getLengthOfCommonPrefix(length=${length},getId=${getId}): b → ${b}`);
 				if (a.path[commonPrefix] !== b.path[commonPrefix]) {
 					return commonPrefix;
 				}
@@ -160,8 +183,10 @@ export class TestId {
 		public readonly path: readonly string[],
 		private readonly viewEnd = path.length,
 	) {
+		consoleObservableLogger.debug(`>>> Entering constructor(path=${path},viewEnd=${viewEnd})`);
 		if (path.length === 0 || viewEnd < 1) {
 			throw new Error('cannot create test with empty path');
+		consoleObservableLogger.debug(`<<< Exiting constructor(path=${path},viewEnd=${viewEnd})`);
 		}
 	}
 
@@ -190,6 +215,8 @@ export class TestId {
 	 * Gets whether this ID refers to the root.
 	 */
 	public get controllerId() {
+		consoleObservableLogger.debug('>>> Entering controllerId()');
+		consoleObservableLogger.debug('<<< Exiting controllerId()');
 		return this.path[0];
 	}
 
@@ -205,8 +232,10 @@ export class TestId {
 	 * including the current item.
 	 */
 	public *idsFromRoot() {
+		consoleObservableLogger.debug('>>> Entering idsFromRoot()');
 		for (let i = 1; i <= this.viewEnd; i++) {
 			yield new TestId(this.path, i);
+			consoleObservableLogger.debug('<<< Exiting idsFromRoot()');
 		}
 	}
 
@@ -215,8 +244,10 @@ export class TestId {
 	 * item.
 	 */
 	public *idsToRoot() {
+		consoleObservableLogger.debug('>>> Entering idsToRoot()');
 		for (let i = this.viewEnd; i > 0; i--) {
 			yield new TestId(this.path, i);
+			consoleObservableLogger.debug('<<< Exiting idsToRoot()');
 		}
 	}
 
@@ -249,6 +280,8 @@ export class TestId {
 	 * Serializes the ID.
 	 */
 	public toJSON() {
+		consoleObservableLogger.debug('>>> Entering toJSON()');
+		consoleObservableLogger.debug('<<< Exiting toJSON()');
 		return this.toString();
 	}
 
@@ -256,14 +289,17 @@ export class TestId {
 	 * Serializes the ID to a string.
 	 */
 	public toString() {
+		consoleObservableLogger.debug('>>> Entering toString()');
 		if (!this.stringifed) {
 			this.stringifed = this.path[0];
 			for (let i = 1; i < this.viewEnd; i++) {
+				consoleObservableLogger.debug(`toString(): this.stringifed → ${this.stringifed}`);
 				this.stringifed += TestIdPathParts.Delimiter;
 				this.stringifed += this.path[i];
 			}
 		}
 
+		consoleObservableLogger.debug('<<< Exiting toString()');
 		return this.stringifed;
 	}
 }

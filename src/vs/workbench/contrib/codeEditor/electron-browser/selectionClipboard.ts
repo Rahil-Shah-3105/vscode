@@ -7,6 +7,7 @@ import * as nls from '../../../../nls.js';
 import { RunOnceScheduler } from '../../../../base/common/async.js';
 import { Disposable } from '../../../../base/common/lifecycle.js';
 import * as platform from '../../../../base/common/platform.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { ICodeEditor } from '../../../../editor/browser/editorBrowser.js';
 import { registerEditorContribution, EditorAction, ServicesAccessor, registerEditorAction, EditorContributionInstantiation } from '../../../../editor/browser/editorExtensions.js';
 import { ConfigurationChangedEvent, EditorOption } from '../../../../editor/common/config/editorOptions.js';
@@ -28,9 +29,11 @@ export class SelectionClipboard extends Disposable implements IEditorContributio
 
 	constructor(editor: ICodeEditor, @IClipboardService clipboardService: IClipboardService) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(editor=${editor},IClipboardService=${IClipboardService})`);
 
 		if (platform.isLinux) {
 			let isEnabled = editor.getOption(EditorOption.selectionClipboard);
+			consoleObservableLogger.debug(`constructor(editor=${editor},IClipboardService=${IClipboardService}): isEnabled → ${isEnabled}`);
 
 			this._register(editor.onDidChangeConfiguration((e: ConfigurationChangedEvent) => {
 				if (e.hasChanged(EditorOption.selectionClipboard)) {
@@ -43,11 +46,14 @@ export class SelectionClipboard extends Disposable implements IEditorContributio
 					return;
 				}
 				const model = editor.getModel();
+				consoleObservableLogger.debug(`constructor(editor=${editor},IClipboardService=${IClipboardService}): model → ${model}`);
 				let selections = editor.getSelections();
+				consoleObservableLogger.debug(`constructor(editor=${editor},IClipboardService=${IClipboardService}): selections → ${selections}`);
 				selections = selections.slice(0);
 				selections.sort(Range.compareRangesUsingStarts);
 
 				let resultLength = 0;
+				consoleObservableLogger.debug(`constructor(editor=${editor},IClipboardService=${IClipboardService}): resultLength → ${resultLength}`);
 				for (const sel of selections) {
 					if (sel.isEmpty()) {
 						// Only write if all cursors have selection
@@ -68,9 +74,11 @@ export class SelectionClipboard extends Disposable implements IEditorContributio
 				}
 
 				const textToCopy = result.join(model.getEOL());
+				consoleObservableLogger.debug(`constructor(editor=${editor},IClipboardService=${IClipboardService}): textToCopy → ${textToCopy}`);
 				clipboardService.writeText(textToCopy, 'selection');
 			}, 100));
 
+			consoleObservableLogger.debug(`constructor(editor=${editor},IClipboardService=${IClipboardService}): setSelectionToClipboard → ${setSelectionToClipboard}`);
 			this._register(editor.onDidChangeCursorSelection((e: ICursorSelectionChangedEvent) => {
 				if (!isEnabled) {
 					return;
@@ -81,8 +89,10 @@ export class SelectionClipboard extends Disposable implements IEditorContributio
 					return;
 				}
 				setSelectionToClipboard.schedule();
+				consoleObservableLogger.debug(`<<< Exiting constructor(editor=${editor},IClipboardService=${IClipboardService})`);
 			}));
 		}
+		consoleObservableLogger.debug('<<< Exiting constructor()');
 	}
 
 }
@@ -95,6 +105,7 @@ class LinuxSelectionClipboardPastePreventer extends Disposable implements IWorkb
 		@IConfigurationService configurationService: IConfigurationService
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(configurationService=${configurationService})`);
 
 		this._register(Event.runAndSubscribe(onDidRegisterWindow, ({ window, disposables }) => {
 			disposables.add(addDisposableListener(window.document, 'mouseup', e => {
@@ -109,6 +120,7 @@ class LinuxSelectionClipboardPastePreventer extends Disposable implements IWorkb
 				}
 			}));
 		}, { window: mainWindow, disposables: this._store }));
+		consoleObservableLogger.debug(`<<< Exiting constructor(configurationService=${configurationService})`);
 	}
 }
 
@@ -123,7 +135,9 @@ class PasteSelectionClipboardAction extends EditorAction {
 	}
 
 	public async run(accessor: ServicesAccessor, editor: ICodeEditor, args: unknown): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor},editor=${editor},args=${args})`);
 		const clipboardService = accessor.get(IClipboardService);
+		consoleObservableLogger.debug(`run(accessor=${accessor},editor=${editor},args=${args}): clipboardService → ${clipboardService}`);
 
 		// read selection clipboard
 		const text = await clipboardService.readText('selection');
@@ -133,6 +147,7 @@ class PasteSelectionClipboardAction extends EditorAction {
 			pasteOnNewLine: false,
 			multicursorText: null
 		});
+		consoleObservableLogger.debug(`<<< Exiting run(accessor=${accessor},editor=${editor},args=${args})`);
 	}
 }
 

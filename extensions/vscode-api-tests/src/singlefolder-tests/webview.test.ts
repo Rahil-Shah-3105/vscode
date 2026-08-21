@@ -8,6 +8,7 @@ import { mkdtemp, rm, writeFile } from 'fs/promises';
 import * as os from 'os';
 import * as path from 'path';
 import * as vscode from 'vscode';
+import logger from "../utils/logger.js";
 import { asPromise } from '../utils';
 
 suite('vscode API - webview', () => {
@@ -26,6 +27,7 @@ suite('vscode API - webview', () => {
 	});
 
 	test('loads many local resources concurrently without crashing', async function () {
+		logger.debug('>>> Entering test()');
 		if (vscode.env.uiKind !== vscode.UIKind.Desktop) {
 			this.skip();
 		}
@@ -34,6 +36,7 @@ suite('vscode API - webview', () => {
 		this.timeout(timeout);
 
 		const tempDir = await mkdtemp(path.join(os.tmpdir(), 'vscode-webview-resource-load-'));
+		logger.debug(`test(): tempDir → ${tempDir}`);
 		try {
 			const panel = vscode.window.createWebviewPanel(webviewViewType, 'Webview Resource Load Test', vscode.ViewColumn.Active, {
 				enableScripts: true,
@@ -42,6 +45,7 @@ suite('vscode API - webview', () => {
 			disposables.push(panel);
 
 			const didDispose = asPromise(panel.onDidDispose, timeout);
+			logger.debug(`test(): didDispose → ${didDispose}`);
 			const didReceiveMessage = new Promise<{
 				readonly type: 'done';
 				readonly count: number;
@@ -60,11 +64,15 @@ suite('vscode API - webview', () => {
 			const resources: string[] = [];
 			for (let index = 0; index < resourceCount; index++) {
 				const filePath = path.join(tempDir, `resource-${index}.bin`);
+				logger.debug(`test(): filePath → ${filePath}`);
 				await writeFile(filePath, Buffer.alloc(resourceSize, index));
 				resources.push(panel.webview.asWebviewUri(vscode.Uri.file(filePath)).toString());
 			}
 
 			const nonce = String(Date.now());
+			const _start = Date.now();
+			logger.info(`test(): API call took ${Date.now() - _start} ms`);
+			logger.debug('<<< Exiting test()');
 			panel.webview.html = `<!DOCTYPE html>
 <html lang="en">
 <head>

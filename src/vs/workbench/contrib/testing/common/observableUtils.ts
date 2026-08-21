@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -11,7 +12,9 @@ export function onObservableChange<T>(observable: IObservableWithChange<unknown,
 		beginUpdate() { },
 		endUpdate() { },
 		handlePossibleChange(observable) {
+			consoleObservableLogger.debug(`>>> Entering handlePossibleChange(observable=${observable})`);
 			observable.reportChanges();
+			consoleObservableLogger.debug(`<<< Exiting handlePossibleChange(observable=${observable})`);
 		},
 		handleChange<T2, TChange>(_observable: IObservableWithChange<T2, TChange>, change: TChange) {
 			callback(change as unknown as T);
@@ -21,7 +24,9 @@ export function onObservableChange<T>(observable: IObservableWithChange<unknown,
 	observable.addObserver(o);
 	return {
 		dispose() {
+			consoleObservableLogger.debug('>>> Entering dispose()');
 			observable.removeObserver(o);
+			consoleObservableLogger.debug('<<< Exiting dispose()');
 		}
 	};
 }

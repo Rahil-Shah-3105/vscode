@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -58,25 +59,32 @@ export abstract class ResourceWorkingCopy extends Disposable implements IResourc
 	private orphaned = false;
 
 	isOrphaned(): boolean {
+		consoleObservableLogger.debug('>>> Entering isOrphaned()');
+		consoleObservableLogger.debug('<<< Exiting isOrphaned()');
 		return this.orphaned;
 	}
 
 	private async onDidFilesChange(e: FileChangesEvent): Promise<void> {
 		let fileEventImpactsUs = false;
+		consoleObservableLogger.debug(`onDidFilesChange(e=${e}): fileEventImpactsUs → ${fileEventImpactsUs}`);
 		let newInOrphanModeGuess: boolean | undefined;
 
 		// If we are currently orphaned, we check if the file was added back
 		if (this.orphaned) {
+			consoleObservableLogger.debug(`>>> Entering onDidFilesChange(e=${e})`);
 			const fileWorkingCopyResourceAdded = e.contains(this.resource, FileChangeType.ADDED);
 			if (fileWorkingCopyResourceAdded) {
+				consoleObservableLogger.debug(`onDidFilesChange(e=${e}): fileWorkingCopyResourceAdded → ${fileWorkingCopyResourceAdded}`);
 				newInOrphanModeGuess = false;
 				fileEventImpactsUs = true;
+			consoleObservableLogger.debug(`<<< Exiting onDidFilesChange(e=${e})`);
 			}
 		}
 
 		// Otherwise we check if the file was deleted
 		else {
 			const fileWorkingCopyResourceDeleted = e.contains(this.resource, FileChangeType.DELETED);
+			consoleObservableLogger.debug(`onDidFilesChange(e=${e}): fileWorkingCopyResourceDeleted → ${fileWorkingCopyResourceDeleted}`);
 			if (fileWorkingCopyResourceDeleted) {
 				newInOrphanModeGuess = true;
 				fileEventImpactsUs = true;
@@ -85,6 +93,7 @@ export abstract class ResourceWorkingCopy extends Disposable implements IResourc
 
 		if (fileEventImpactsUs && this.orphaned !== newInOrphanModeGuess) {
 			let newInOrphanModeValidated = false;
+			consoleObservableLogger.debug(`onDidFilesChange(e=${e}): newInOrphanModeValidated → ${newInOrphanModeValidated}`);
 			if (newInOrphanModeGuess) {
 
 				// We have received reports of users seeing delete events even though the file still
@@ -97,6 +106,7 @@ export abstract class ResourceWorkingCopy extends Disposable implements IResourc
 					newInOrphanModeValidated = true;
 				} else {
 					const exists = await this.fileService.exists(this.resource);
+					consoleObservableLogger.debug(`onDidFilesChange(e=${e}): exists → ${exists}`);
 					newInOrphanModeValidated = !exists;
 				}
 			}
@@ -109,9 +119,12 @@ export abstract class ResourceWorkingCopy extends Disposable implements IResourc
 
 	protected setOrphaned(orphaned: boolean): void {
 		if (this.orphaned !== orphaned) {
+			consoleObservableLogger.debug(`>>> Entering setOrphaned(orphaned=${orphaned})`);
 			this.orphaned = orphaned;
 
+			consoleObservableLogger.debug(`setOrphaned(orphaned=${orphaned}): this.orphaned → ${this.orphaned}`);
 			this._onDidChangeOrphaned.fire();
+			consoleObservableLogger.debug(`<<< Exiting setOrphaned(orphaned=${orphaned})`);
 		}
 	}
 
@@ -124,18 +137,23 @@ export abstract class ResourceWorkingCopy extends Disposable implements IResourc
 	readonly onWillDispose = this._onWillDispose.event;
 
 	isDisposed(): boolean {
+		consoleObservableLogger.debug('>>> Entering isDisposed()');
+		consoleObservableLogger.debug('<<< Exiting isDisposed()');
 		return this._store.isDisposed;
 	}
 
 	override dispose(): void {
+	consoleObservableLogger.debug('>>> Entering dispose()');
 
 		// State
 		this.orphaned = false;
 
+		consoleObservableLogger.debug(`dispose(): this.orphaned → ${this.orphaned}`);
 		// Event
 		this._onWillDispose.fire();
 
 		super.dispose();
+		consoleObservableLogger.debug('<<< Exiting dispose()');
 	}
 
 	//#endregion
@@ -143,6 +161,8 @@ export abstract class ResourceWorkingCopy extends Disposable implements IResourc
 	//#region Modified Tracking
 
 	isModified(): boolean {
+		consoleObservableLogger.debug('>>> Entering isModified()');
+		consoleObservableLogger.debug('<<< Exiting isModified()');
 		return this.isDirty();
 	}
 

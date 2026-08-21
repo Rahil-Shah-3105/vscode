@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import './media/chatCompositeBar.css';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { Disposable, DisposableStore, MutableDisposable } from '../../../base/common/lifecycle.js';
 import { Emitter, Event } from '../../../base/common/event.js';
 import { $, addDisposableGenericMouseDownListener, addDisposableListener, addStandardDisposableListener, DisposableResizeObserver, EventType, getWindow, isMouseEvent } from '../../../base/browser/dom.js';
@@ -44,11 +45,13 @@ class SessionActivatingActionRunner extends ActionRunner {
 		private readonly _sessionsService: ISessionsService,
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(_getSession=${_getSession},_sessionsService=${_sessionsService})`);
 	}
 
 	protected override async runAction(action: IAction, context?: unknown): Promise<void> {
 		const session = this._getSession();
 		if (session) {
+			consoleObservableLogger.debug(`>>> Entering runAction(action=${action},context=${context})`);
 			this._sessionsService.setActive(session);
 		}
 		await super.runAction(action, context);
@@ -120,6 +123,7 @@ export class SessionHeader extends Disposable {
 		@ISessionsService private readonly _sessionsService: ISessionsService,
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(_themeService=${_themeService},instantiationService=${instantiationService},_contextMenuService=${_contextMenuService},_contextKeyService=${_contextKeyService},_sessionsManagementService=${_sessionsManagementService},_sessionsService=${_sessionsService})`);
 
 		this._container = $('.chat-composite-bar.session-header-bar');
 
@@ -128,6 +132,7 @@ export class SessionHeader extends Disposable {
 		// sessions list so the meta row aligns under the title rather than under the
 		// status icon.
 		const header = $('.chat-composite-bar-header');
+		consoleObservableLogger.debug(`constructor(_themeService=${_themeService},instantiationService=${instantiationService},_contextMenuService=${_contextMenuService},_contextKeyService=${_contextKeyService},_sessionsManagementService=${_sessionsManagementService},_sessionsService=${_sessionsService}): header → ${header}`);
 		this._container.appendChild(header);
 
 		this._iconEl = $('.chat-composite-bar-session-icon');
@@ -135,9 +140,11 @@ export class SessionHeader extends Disposable {
 		this._statusIcon = this._register(instantiationService.createInstance(SessionStatusIcon, this._iconEl));
 
 		const main = $('.chat-composite-bar-header-main');
+		consoleObservableLogger.debug(`constructor(_themeService=${_themeService},instantiationService=${instantiationService},_contextMenuService=${_contextMenuService},_contextKeyService=${_contextKeyService},_sessionsManagementService=${_sessionsManagementService},_sessionsService=${_sessionsService}): main → ${main}`);
 		header.appendChild(main);
 
 		const titleRow = $('.chat-composite-bar-title-row');
+		consoleObservableLogger.debug(`constructor(_themeService=${_themeService},instantiationService=${instantiationService},_contextMenuService=${_contextMenuService},_contextKeyService=${_contextKeyService},_sessionsManagementService=${_sessionsManagementService},_sessionsService=${_sessionsService}): titleRow → ${titleRow}`);
 		main.appendChild(titleRow);
 
 		this._titleEl = $('.chat-composite-bar-session-title');
@@ -156,10 +163,13 @@ export class SessionHeader extends Disposable {
 		}));
 
 		const titleActions = $('.chat-composite-bar-title-actions');
+		consoleObservableLogger.debug(`constructor(_themeService=${_themeService},instantiationService=${instantiationService},_contextMenuService=${_contextMenuService},_contextKeyService=${_contextKeyService},_sessionsManagementService=${_sessionsManagementService},_sessionsService=${_sessionsService}): titleActions → ${titleActions}`);
 		titleRow.appendChild(titleActions);
 		this._titleActionsEl = titleActions;
 
+		consoleObservableLogger.debug(`constructor(_themeService=${_themeService},instantiationService=${instantiationService},_contextMenuService=${_contextMenuService},_contextKeyService=${_contextKeyService},_sessionsManagementService=${_sessionsManagementService},_sessionsService=${_sessionsService}): this._titleActionsEl → ${this._titleActionsEl}`);
 		const toolbarContainer = $('.chat-composite-bar-toolbar');
+		consoleObservableLogger.debug(`constructor(_themeService=${_themeService},instantiationService=${instantiationService},_contextMenuService=${_contextMenuService},_contextKeyService=${_contextKeyService},_sessionsManagementService=${_sessionsManagementService},_sessionsService=${_sessionsService}): toolbarContainer → ${toolbarContainer}`);
 		titleActions.appendChild(toolbarContainer);
 		this._toolbar = this._register(instantiationService.createInstance(MenuWorkbenchToolBar, toolbarContainer, Menus.SessionBarToolbar, {
 			hiddenItemStrategy: HiddenItemStrategy.Ignore,
@@ -181,6 +191,7 @@ export class SessionHeader extends Disposable {
 		// each rendered as a compact secondary button pill via
 		// SessionHeaderMetaActionViewItem.
 		const metaToolbarContainer = $('.chat-composite-bar-meta-toolbar');
+		consoleObservableLogger.debug(`constructor(_themeService=${_themeService},instantiationService=${instantiationService},_contextMenuService=${_contextMenuService},_contextKeyService=${_contextKeyService},_sessionsManagementService=${_sessionsManagementService},_sessionsService=${_sessionsService}): metaToolbarContainer → ${metaToolbarContainer}`);
 		this._metaRow.appendChild(metaToolbarContainer);
 		// Commands contributed into the header meta toolbar (e.g. View All Changes)
 		// operate on this view's session. Promote it to the active session before
@@ -195,6 +206,7 @@ export class SessionHeader extends Disposable {
 			// registers its own action view item via IActionViewItemService.
 			actionViewItemProvider: (action, options) => {
 				if (action instanceof MenuItemAction) {
+					consoleObservableLogger.debug(`constructor(_themeService=${_themeService},instantiationService=${instantiationService},_contextMenuService=${_contextMenuService},_contextKeyService=${_contextKeyService},_sessionsManagementService=${_sessionsManagementService},_sessionsService=${_sessionsService}): metaActionRunner → ${metaActionRunner}`);
 					return instantiationService.createInstance(SessionHeaderMetaActionViewItem, undefined, action, options);
 				}
 				return undefined;
@@ -209,6 +221,7 @@ export class SessionHeader extends Disposable {
 			this._onDidChangeHeight.fire();
 		}));
 		this._register(heightObserver.observe(this._container));
+		consoleObservableLogger.debug(`constructor(_themeService=${_themeService},instantiationService=${instantiationService},_contextMenuService=${_contextMenuService},_contextKeyService=${_contextKeyService},_sessionsManagementService=${_sessionsManagementService},_sessionsService=${_sessionsService}): heightObserver → ${heightObserver}`);
 
 		this._setVisible(false);
 		this._updateStyles();
@@ -216,10 +229,12 @@ export class SessionHeader extends Disposable {
 
 		this._registerDragSource();
 		this._registerContextMenu();
+		consoleObservableLogger.debug(`<<< Exiting constructor(_themeService=${_themeService},instantiationService=${instantiationService},_contextMenuService=${_contextMenuService},_contextKeyService=${_contextKeyService},_sessionsManagementService=${_sessionsManagementService},_sessionsService=${_sessionsService})`);
 	}
 
 	private _registerContextMenu(): void {
 		this._register(addDisposableListener(this._container, EventType.CONTEXT_MENU, (e: MouseEvent) => {
+			consoleObservableLogger.debug('>>> Entering _registerContextMenu()');
 			const session = this._session;
 			if (!session) {
 				return;
@@ -231,6 +246,7 @@ export class SessionHeader extends Disposable {
 			}
 
 			e.preventDefault();
+			consoleObservableLogger.debug('<<< Exiting _registerContextMenu()');
 			e.stopPropagation();
 			this._contextMenuService.showContextMenu({
 				menuId: Menus.SessionHeaderContext,
@@ -245,6 +261,8 @@ export class SessionHeader extends Disposable {
 		this._container.draggable = true;
 
 		this._register(addDisposableGenericMouseDownListener(this._container, (e: MouseEvent) => {
+			consoleObservableLogger.debug('>>> Entering _registerDragSource()');
+			consoleObservableLogger.debug('<<< Exiting _registerDragSource()');
 			this._lastPointerDownTarget = (e.target as Node | null) ?? undefined;
 		}));
 
@@ -274,6 +292,7 @@ export class SessionHeader extends Disposable {
 			);
 
 			const payload = JSON.stringify({ sessionId: session.sessionId, resource: session.resource.toString() });
+			consoleObservableLogger.debug(`_registerDragSource(): payload → ${payload}`);
 			e.dataTransfer.setData(SessionsDataTransfers.SESSION, payload);
 			e.dataTransfer.effectAllowed = 'move';
 
@@ -290,12 +309,15 @@ export class SessionHeader extends Disposable {
 	 */
 	setSession(session: IActiveSession | undefined): void {
 		if (this._session === session) {
+			consoleObservableLogger.debug(`>>> Entering setSession(session=${session})`);
+			consoleObservableLogger.debug(`<<< Exiting setSession(session=${session})`);
 			return;
 		}
 		// Cancel any in-flight rename when switching sessions.
 		this._cancelTitleEditing();
 		this._session = session;
 		this._toolbar.context = session;
+		consoleObservableLogger.debug(`setSession(session=${session}): this._session → ${this._session}`);
 		this._metaToolbar.context = session;
 		this._statusIcon.reset();
 
@@ -314,20 +336,26 @@ export class SessionHeader extends Disposable {
 		store.add(autorun(reader => {
 			this._setVisible(session.isCreated.read(reader));
 		}));
+		consoleObservableLogger.debug(`setSession(session=${session}): store → ${store}`);
 	}
 
 	private _updateHeader(session: IActiveSession, reader: IReader): void {
+		consoleObservableLogger.debug(`>>> Entering _updateHeader(session=${session},reader=${reader})`);
 		// Session icon — the SessionStatusIcon widget owns the rendering (spinner vs.
 		// codicon, cross-fade, reduced-motion); here we just feed it the latest state.
 		// The pull request is surfaced in the meta row, so in terminal/default states the
 		// title shows the read/unread dot indicator (no session type or PR icon).
 		const status = session.status.read(reader);
+		consoleObservableLogger.debug(`_updateHeader(session=${session},reader=${reader}): status → ${status}`);
 		const isRead = session.isRead.read(reader);
+		consoleObservableLogger.debug(`_updateHeader(session=${session},reader=${reader}): isRead → ${isRead}`);
 		const isArchived = session.isArchived.read(reader);
+		consoleObservableLogger.debug(`_updateHeader(session=${session},reader=${reader}): isArchived → ${isArchived}`);
 		this._statusIcon.setStatus(status, isRead, isArchived);
 
 		// Session title — quick chats use "New Chat" as the untitled fallback.
 		const isQuickChat = session.isQuickChat?.read(reader) ?? false;
+		consoleObservableLogger.debug(`_updateHeader(session=${session},reader=${reader}): isQuickChat → ${isQuickChat}`);
 		this._titleTextEl.textContent = session.title.read(reader) || getUntitledSessionTitle(isQuickChat);
 		this._titleEl.classList.toggle('editable', this._isTitleEditable());
 
@@ -335,22 +363,29 @@ export class SessionHeader extends Disposable {
 		// Reading the signal re-runs this on menu changes.
 		this._metaActionsSignal.read(reader);
 		const hasMetaActions = !this._metaToolbar.isEmpty();
+		consoleObservableLogger.debug(`_updateHeader(session=${session},reader=${reader}): hasMetaActions → ${hasMetaActions}`);
 
 		this._metaRow.style.display = hasMetaActions ? '' : 'none';
 		this._onDidChangeHeight.fire();
+		consoleObservableLogger.debug(`<<< Exiting _updateHeader(session=${session},reader=${reader})`);
 	}
 
 	private _setVisible(visible: boolean): void {
 		const wasVisible = this._visible;
 		this._visible = visible;
 		this._container.style.display = this._visible ? '' : 'none';
+		consoleObservableLogger.debug(`_setVisible(visible=${visible}): this._visible → ${this._visible}`);
 		if (wasVisible !== this._visible) {
+			consoleObservableLogger.debug(`>>> Entering _setVisible(visible=${visible})`);
 			this._onDidChangeVisibility.fire(this._visible);
+			consoleObservableLogger.debug(`<<< Exiting _setVisible(visible=${visible})`);
 		}
 	}
 
 	private _updateStyles(): void {
+		consoleObservableLogger.debug('>>> Entering _updateStyles()');
 		applySessionBarThemeColors(this._container, this._themeService.getColorTheme());
+		consoleObservableLogger.debug('<<< Exiting _updateStyles()');
 	}
 
 	/**
@@ -359,11 +394,15 @@ export class SessionHeader extends Disposable {
 	 * signal that gates the `Rename...` context menu action in the sessions list.
 	 */
 	private _isTitleEditable(): boolean {
+		consoleObservableLogger.debug('>>> Entering _isTitleEditable()');
+		consoleObservableLogger.debug('<<< Exiting _isTitleEditable()');
 		return !!this._session && (this._session.capabilities.get().supportsRename ?? false);
 	}
 
 	startTitleEditing(): void {
 		if (!this._isTitleEditable() || this._renameInput) {
+			consoleObservableLogger.debug('>>> Entering startTitleEditing()');
+			consoleObservableLogger.debug('<<< Exiting startTitleEditing()');
 			return;
 		}
 		this._startTitleEditing();
@@ -377,18 +416,29 @@ export class SessionHeader extends Disposable {
 	private _startTitleEditing(): void {
 		const session = this._session;
 		if (!session || this._renameInput) {
+			consoleObservableLogger.debug('>>> Entering _startTitleEditing()');
+			consoleObservableLogger.error('Exception in _startTitleEditing():', (onUnexpectedError as Error).message, onUnexpectedError);
+			consoleObservableLogger.debug('<<< Exiting _startTitleEditing()');
 			return;
 		}
 
 		const initialTitle = session.title.get();
+		consoleObservableLogger.debug(`_startTitleEditing(): initialTitle → ${initialTitle}`);
 		// When the stored title is empty the header shows a localized fallback.
 		// Reflect that as a placeholder rather than seeding the input with it, so
 		// the user neither sees a blank field nor accidentally commits the fallback.
 		const fallbackTitle = getUntitledSessionTitle(session.isQuickChat?.get() ?? false);
+		consoleObservableLogger.debug(`_startTitleEditing(): fallbackTitle → ${fallbackTitle}`);
 
 		const input = document.createElement('input');
+		consoleObservableLogger.debug(`_startTitleEditing(): input → ${input}`);
 		input.type = 'text';
 		input.className = 'chat-composite-bar-session-title-input';
+		consoleObservableLogger.debug(`_startTitleEditing(): input.type → ${input.type}`);
+		consoleObservableLogger.debug(`_startTitleEditing(): input.className → ${input.className}`);
+		consoleObservableLogger.debug(`_startTitleEditing(): input.value → ${input.value}`);
+		consoleObservableLogger.debug(`_startTitleEditing(): input.placeholder → ${input.placeholder}`);
+		consoleObservableLogger.debug(`_startTitleEditing(): input.spellcheck → ${input.spellcheck}`);
 		input.value = initialTitle;
 		input.placeholder = fallbackTitle;
 		input.setAttribute('aria-label', localize('renameSession.aria', "Rename session"));
@@ -399,25 +449,31 @@ export class SessionHeader extends Disposable {
 		this._titleEl.classList.add('editing');
 		this._renameInput = input;
 
+		consoleObservableLogger.debug(`_startTitleEditing(): this._renameInput → ${this._renameInput}`);
 		input.focus();
 		input.select();
 
 		const store = new DisposableStore();
+		consoleObservableLogger.debug(`_startTitleEditing(): store → ${store}`);
 		this._editingDisposables.value = store;
 
 		let finished = false;
+		consoleObservableLogger.debug(`_startTitleEditing(): finished → ${finished}`);
 		const finish = (commit: boolean) => {
+			consoleObservableLogger.debug(`>>> Entering finish(commit=${commit})`);
 			if (finished) {
 				return;
 			}
 			finished = true;
 			const newTitle = input.value.trim();
 			this._endTitleEditing();
+			consoleObservableLogger.debug(`finish(commit=${commit}): newTitle → ${newTitle}`);
 			if (commit && newTitle && newTitle !== initialTitle) {
 				this._sessionsManagementService
 					.renameSession(session, newTitle)
 					.catch(onUnexpectedError);
 			}
+			consoleObservableLogger.debug(`<<< Exiting finish(commit=${commit})`);
 		};
 
 		store.add(addStandardDisposableListener(input, EventType.KEY_DOWN, (e: IKeyboardEvent) => {
@@ -449,6 +505,8 @@ export class SessionHeader extends Disposable {
 
 	private _cancelTitleEditing(): void {
 		if (!this._renameInput) {
+			consoleObservableLogger.debug('>>> Entering _cancelTitleEditing()');
+			consoleObservableLogger.debug('<<< Exiting _cancelTitleEditing()');
 			return;
 		}
 		this._endTitleEditing();
@@ -456,10 +514,13 @@ export class SessionHeader extends Disposable {
 
 	private _endTitleEditing(): void {
 		if (this._renameInput) {
+			consoleObservableLogger.debug('>>> Entering _endTitleEditing()');
 			this._renameInput.remove();
+			consoleObservableLogger.debug('<<< Exiting _endTitleEditing()');
 			this._renameInput = undefined;
 		}
 		this._titleTextEl.style.display = '';
+		consoleObservableLogger.debug(`_endTitleEditing(): this._renameInput → ${this._renameInput}`);
 		this._titleEl.classList.remove('editing');
 		this._editingDisposables.clear();
 	}
@@ -488,6 +549,7 @@ export class SessionViewFloatingToolbar extends Disposable {
 		@IInstantiationService instantiationService: IInstantiationService,
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(instantiationService=${instantiationService})`);
 
 		this._container = $('.chat-composite-bar.chat-composite-bar-toolbar-floating');
 		const toolbar = $('.chat-composite-bar-toolbar');
@@ -500,7 +562,9 @@ export class SessionViewFloatingToolbar extends Disposable {
 			toolbarOptions: { primaryGroup: () => true, useSeparatorsInPrimaryActions: true },
 		}));
 
+		consoleObservableLogger.debug(`constructor(instantiationService=${instantiationService}): toolbar → ${toolbar}`);
 		this._setVisible(false);
+		consoleObservableLogger.debug(`<<< Exiting constructor(instantiationService=${instantiationService})`);
 	}
 
 	setSession(session: IActiveSession | undefined): void {

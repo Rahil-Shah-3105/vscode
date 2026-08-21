@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -19,9 +20,13 @@ export interface IFolderBackupInfo extends IBaseBackupInfo {
 }
 
 export function isFolderBackupInfo(curr: IWorkspaceBackupInfo | IFolderBackupInfo): curr is IFolderBackupInfo {
+	consoleObservableLogger.debug(`>>> Entering isFolderBackupInfo(curr=${curr})`);
+	consoleObservableLogger.debug(`<<< Exiting isFolderBackupInfo(curr=${curr})`);
 	return curr?.hasOwnProperty('folderUri');
 }
 
 export function isWorkspaceBackupInfo(curr: IWorkspaceBackupInfo | IFolderBackupInfo): curr is IWorkspaceBackupInfo {
+	consoleObservableLogger.debug(`>>> Entering isWorkspaceBackupInfo(curr=${curr})`);
+	consoleObservableLogger.debug(`<<< Exiting isWorkspaceBackupInfo(curr=${curr})`);
 	return curr?.hasOwnProperty('workspace');
 }

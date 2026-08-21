@@ -234,6 +234,7 @@ import './widget/input/editor/chatInputCommandArgumentHint.js';
 import './widget/input/editor/chatInputCompletions.js';
 import './widget/input/editor/chatInputEditorContrib.js';
 import './widget/input/editor/chatInputEditorHover.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { ChatPasteProvidersFeature } from './widget/input/editor/chatPasteProviders.js';
 import { QuickChatService } from './widgetHosts/chatQuick.js';
 
@@ -2340,11 +2341,15 @@ Registry.as<IEditorPaneRegistry>(EditorExtensions.EditorPane).registerEditorPane
 	]
 );
 function isStringKeyedObject(value: unknown): value is Record<string, unknown> {
+	consoleObservableLogger.debug(`>>> Entering isStringKeyedObject(value=${value})`);
+	consoleObservableLogger.debug(`<<< Exiting isStringKeyedObject(value=${value})`);
 	return !!value && typeof value === 'object' && !Array.isArray(value);
 }
 
 function migrateChatDefaultConfiguration(value: unknown): Record<string, unknown> | undefined {
 	if (!isStringKeyedObject(value)) {
+		consoleObservableLogger.debug(`>>> Entering migrateChatDefaultConfiguration(value=${value})`);
+		consoleObservableLogger.debug(`<<< Exiting migrateChatDefaultConfiguration(value=${value})`);
 		return undefined;
 	}
 	let approvals: ChatDefaultPermissionLevel;
@@ -2533,6 +2538,7 @@ class ChatResolverContribution extends Disposable {
 		@IInstantiationService private readonly instantiationService: IInstantiationService,
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(chatSessionsService=${chatSessionsService},editorResolverService=${editorResolverService},instantiationService=${instantiationService})`);
 
 		this._registerEditor(Schemas.vscodeChatEditor);
 		this._registerEditor(Schemas.vscodeLocalChatSession);
@@ -2548,6 +2554,8 @@ class ChatResolverContribution extends Disposable {
 
 		for (const scheme of chatSessionsService.getContentProviderSchemes()) {
 			this._registerEditor(scheme);
+			consoleObservableLogger.debug(`<<< Exiting constructor(chatSessionsService=${chatSessionsService},editorResolverService=${editorResolverService},instantiationService=${instantiationService})`);
+			consoleObservableLogger.debug('>>> Entering constructor()');
 		}
 	}
 
@@ -2564,6 +2572,8 @@ class ChatResolverContribution extends Disposable {
 			},
 			{
 				createEditorInput: ({ resource, options }) => {
+					consoleObservableLogger.debug(`>>> Entering _registerEditor(scheme=${scheme})`);
+					consoleObservableLogger.debug(`<<< Exiting _registerEditor(scheme=${scheme})`);
 					return {
 						editor: this.instantiationService.createInstance(ChatEditorInput, resource, options as IChatEditorOptions),
 						options
@@ -2583,16 +2593,20 @@ class CopilotTelemetryContribution extends Disposable implements IWorkbenchContr
 		@IChatEntitlementService private readonly chatEntitlementService: IChatEntitlementService,
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(telemetryService=${telemetryService},chatEntitlementService=${chatEntitlementService})`);
 
 		this.updateCommonProperties();
 
 		this._register(this.chatEntitlementService.onDidChangeEntitlement(() => {
 			this.updateCommonProperties();
+			consoleObservableLogger.debug(`<<< Exiting constructor(telemetryService=${telemetryService},chatEntitlementService=${chatEntitlementService})`);
 		}));
 	}
 
 	private updateCommonProperties(): void {
 		const copilotTrackingId = this.chatEntitlementService.copilotTrackingId;
+		consoleObservableLogger.debug(`updateCommonProperties(): copilotTrackingId → ${copilotTrackingId}`);
+		consoleObservableLogger.debug('>>> Entering updateCommonProperties()');
 		if (copilotTrackingId) {
 			// __GDPR__COMMON__ "common.copilotTrackingId" : { "endPoint": "GoogleAnalyticsID", "classification": "EndUserPseudonymizedInformation", "purpose": "BusinessInsight", "comment": "The anonymized Copilot analytics tracking ID from the entitlement API." }
 			this.telemetryService.setCommonProperty('common.copilotTrackingId', copilotTrackingId);
@@ -2600,6 +2614,7 @@ class CopilotTelemetryContribution extends Disposable implements IWorkbenchContr
 
 		if (this.chatEntitlementService.isInternal) {
 			this.telemetryService.setCommonProperty('common.msftInternal', true);
+			consoleObservableLogger.debug('<<< Exiting updateCommonProperties()');
 		}
 	}
 }
@@ -2611,6 +2626,7 @@ class ChatDebugResolverContribution implements IWorkbenchContribution {
 	constructor(
 		@IEditorResolverService editorResolverService: IEditorResolverService,
 	) {
+		consoleObservableLogger.debug(`>>> Entering constructor(editorResolverService=${editorResolverService})`);
 		editorResolverService.registerEditor(
 			`${ChatDebugEditorInput.RESOURCE.scheme}:**/**`,
 			{
@@ -2631,6 +2647,7 @@ class ChatDebugResolverContribution implements IWorkbenchContribution {
 				}
 			}
 		);
+		consoleObservableLogger.debug(`<<< Exiting constructor(editorResolverService=${editorResolverService})`);
 	}
 }
 
@@ -2645,18 +2662,22 @@ class ChatAgentSettingContribution extends Disposable implements IWorkbenchContr
 		@IContextKeyService private readonly contextKeyService: IContextKeyService,
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(experimentService=${experimentService},entitlementService=${entitlementService},contextKeyService=${contextKeyService})`);
 		this.newChatButtonExperimentIcon = ChatContextKeys.newChatButtonExperimentIcon.bindTo(this.contextKeyService);
 		this.registerMaxRequestsSetting();
 		this.registerNewChatButtonIcon();
 		this.registerDefaultModeSetting();
+		consoleObservableLogger.debug(`<<< Exiting constructor(experimentService=${experimentService},entitlementService=${entitlementService},contextKeyService=${contextKeyService})`);
 	}
 
 
 	private registerMaxRequestsSetting(): void {
 		let lastNode: IConfigurationNode | undefined;
 		const registerMaxRequestsSetting = () => {
+			consoleObservableLogger.debug('>>> Entering registerMaxRequestsSetting()');
 			const treatmentId = this.entitlementService.entitlement === ChatEntitlement.Free ?
 				'chatAgentMaxRequestsFree' :
+				consoleObservableLogger.debug(`registerMaxRequestsSetting(): treatmentId → ${treatmentId}`);
 				'chatAgentMaxRequestsPro';
 			this.experimentService.getTreatment<number>(treatmentId).then((value) => {
 				const node: IConfigurationNode = {
@@ -2678,21 +2699,26 @@ class ChatAgentSettingContribution extends Disposable implements IWorkbenchContr
 			});
 		};
 		this._register(Event.runAndSubscribe(Event.debounce(this.entitlementService.onDidChangeEntitlement, () => { }, 1000), () => registerMaxRequestsSetting()));
+		consoleObservableLogger.debug(`registerMaxRequestsSetting(): lastNode → ${lastNode}`);
 	}
 
 	private registerNewChatButtonIcon(): void {
 		this.experimentService.getTreatment<string>('chatNewButtonIcon').then((value) => {
+			consoleObservableLogger.debug('>>> Entering registerNewChatButtonIcon()');
 			const supportedValues = ['copilot', 'new-session', 'comment'];
 			if (typeof value === 'string' && supportedValues.includes(value)) {
+				consoleObservableLogger.debug(`registerNewChatButtonIcon(): supportedValues → ${supportedValues}`);
 				this.newChatButtonExperimentIcon.set(value);
 			} else {
 				this.newChatButtonExperimentIcon.reset();
+				consoleObservableLogger.debug('<<< Exiting registerNewChatButtonIcon()');
 			}
 		});
 	}
 
 	private registerDefaultModeSetting(): void {
 		this.experimentService.getTreatment<string>('chatDefaultNewSessionMode').then(value => {
+			consoleObservableLogger.debug('>>> Entering registerDefaultModeSetting()');
 			const node: IConfigurationNode = {
 				id: 'chatSidebar',
 				title: nls.localize('interactiveSessionConfigurationTitle', "Chat"),
@@ -2705,6 +2731,7 @@ class ChatAgentSettingContribution extends Disposable implements IWorkbenchContr
 					}
 				}
 			};
+			consoleObservableLogger.debug('<<< Exiting registerDefaultModeSetting()');
 			configurationRegistry.updateConfigurations({ add: [node], remove: [] });
 		});
 	}
@@ -2722,6 +2749,7 @@ class ChatForegroundSessionCountContribution extends Disposable implements IWork
 		@IViewsService private readonly viewsService: IViewsService,
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(contextKeyService=${contextKeyService},chatWidgetService=${chatWidgetService},viewsService=${viewsService})`);
 		this.foregroundSessionCountContextKey = ChatContextKeys.foregroundSessionCount.bindTo(this.contextKeyService);
 
 		this._register(this.chatWidgetService.onDidAddWidget(() => {
@@ -2737,12 +2765,15 @@ class ChatForegroundSessionCountContribution extends Disposable implements IWork
 		}));
 
 		this.updateForegroundSessionCount();
+		consoleObservableLogger.debug(`<<< Exiting constructor(contextKeyService=${contextKeyService},chatWidgetService=${chatWidgetService},viewsService=${viewsService})`);
 	}
 
 	private updateForegroundSessionCount(): void {
 		let count = this.viewsService.isViewVisible(ChatViewId) ? 1 : 0;
+		consoleObservableLogger.debug(`updateForegroundSessionCount(): count → ${count}`);
 
 		for (const widget of this.chatWidgetService.getWidgetsByLocations(ChatAgentLocation.Chat)) {
+			consoleObservableLogger.debug('>>> Entering updateForegroundSessionCount()');
 			if (!widget.visible) {
 				continue;
 			}
@@ -2755,6 +2786,7 @@ class ChatForegroundSessionCountContribution extends Disposable implements IWork
 				continue;
 			}
 
+			consoleObservableLogger.debug('<<< Exiting updateForegroundSessionCount()');
 			count++;
 		}
 
@@ -2770,12 +2802,17 @@ class ChatForegroundSessionCountContribution extends Disposable implements IWork
  */
 function getCustomModesWithUniqueNames(builtinModes: readonly IChatMode[], customModes: readonly IChatMode[]): Set<string> {
 	const customModeIds = new Set<string>();
+	consoleObservableLogger.debug(`getCustomModesWithUniqueNames(builtinModes=${builtinModes},customModes=${customModes}): customModeIds → ${customModeIds}`);
 	const builtinNames = new Set(builtinModes.map(mode => mode.name.get()));
+	consoleObservableLogger.debug(`getCustomModesWithUniqueNames(builtinModes=${builtinModes},customModes=${customModes}): builtinNames → ${builtinNames}`);
 	const customNameToId = new Map<string, string>();
+	consoleObservableLogger.debug(`getCustomModesWithUniqueNames(builtinModes=${builtinModes},customModes=${customModes}): customNameToId → ${customNameToId}`);
 
 	for (const mode of customModes) {
+		consoleObservableLogger.debug(`>>> Entering getCustomModesWithUniqueNames(builtinModes=${builtinModes},customModes=${customModes})`);
 		const modeName = mode.name.get();
 
+		consoleObservableLogger.debug(`getCustomModesWithUniqueNames(builtinModes=${builtinModes},customModes=${customModes}): modeName → ${modeName}`);
 		// Skip custom modes that conflict with builtin mode names
 		if (builtinNames.has(modeName)) {
 			continue;
@@ -2783,11 +2820,13 @@ function getCustomModesWithUniqueNames(builtinModes: readonly IChatMode[], custo
 
 		// If there is a name collision among custom modes, the later one in the list wins
 		const existingId = customNameToId.get(modeName);
+		consoleObservableLogger.debug(`getCustomModesWithUniqueNames(builtinModes=${builtinModes},customModes=${customModes}): existingId → ${existingId}`);
 		if (existingId) {
 			customModeIds.delete(existingId);
 		}
 
 		customNameToId.set(modeName, mode.id);
+		consoleObservableLogger.debug(`<<< Exiting getCustomModesWithUniqueNames(builtinModes=${builtinModes},customModes=${customModes})`);
 		customModeIds.add(mode.id);
 	}
 
@@ -2808,23 +2847,30 @@ class ChatAgentActionsContribution extends Disposable implements IWorkbenchContr
 		@IChatWidgetService private readonly chatWidgetService: IChatWidgetService,
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(_chatModeService=${_chatModeService},chatWidgetService=${chatWidgetService})`);
 		this._store.add(this._modeActionDisposables);
 
 		const focusedWidget = observableFromEvent(this, this.chatWidgetService.onDidChangeFocusedSession, () => this.chatWidgetService.lastFocusedWidget);
+		consoleObservableLogger.debug(`constructor(_chatModeService=${_chatModeService},chatWidgetService=${chatWidgetService}): focusedWidget → ${focusedWidget}`);
 		this._register(autorun(reader => {
 			const chatModes = focusedWidget.read(reader)?.input.currentChatModesObs.read(reader);
+			consoleObservableLogger.debug(`constructor(_chatModeService=${_chatModeService},chatWidgetService=${chatWidgetService}): chatModes → ${chatModes}`);
 			this._syncModeActions(chatModes);
+			consoleObservableLogger.debug(`<<< Exiting constructor(_chatModeService=${_chatModeService},chatWidgetService=${chatWidgetService})`);
 		}));
 	}
 
 	private _syncModeActions(chatModes: IChatModes | undefined): void {
 		if (!chatModes) {
+			consoleObservableLogger.debug(`>>> Entering _syncModeActions(chatModes=${chatModes})`);
 			this._modeActionDisposables.clearAndDisposeAll();
+			consoleObservableLogger.debug(`<<< Exiting _syncModeActions(chatModes=${chatModes})`);
 			return;
 		}
 
 		const { builtin, custom } = chatModes;
 		const currentModeIds = getCustomModesWithUniqueNames(builtin, custom);
+		consoleObservableLogger.debug(`_syncModeActions(chatModes=${chatModes}): currentModeIds → ${currentModeIds}`);
 
 		// Remove modes that no longer exist and those replaced by modes later in the list with same name.
 		for (const modeId of this._modeActionDisposables.keys()) {
@@ -2845,9 +2891,11 @@ class ChatAgentActionsContribution extends Disposable implements IWorkbenchContr
 		const actionClass = class extends ModeOpenChatGlobalAction {
 			constructor() {
 				super(mode);
+				consoleObservableLogger.debug(`>>> Entering _registerModeAction(mode=${mode})`);
 			}
 		};
 		this._modeActionDisposables.set(mode.id, registerAction2(actionClass));
+		consoleObservableLogger.debug(`<<< Exiting _registerModeAction(mode=${mode})`);
 	}
 }
 
@@ -2862,10 +2910,12 @@ class HookSchemaAssociationContribution extends Disposable implements IWorkbench
 		@IPathService private readonly _pathService: IPathService,
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(_configurationService=${_configurationService},_pathService=${_pathService})`);
 		this._updateAssociations();
 		this._register(this._configurationService.onDidChangeConfiguration(e => {
 			if (e.affectsConfiguration(PromptsConfig.HOOKS_LOCATION_KEY)) {
 				this._updateAssociations();
+				consoleObservableLogger.debug(`<<< Exiting constructor(_configurationService=${_configurationService},_pathService=${_pathService})`);
 			}
 		}));
 	}
@@ -2874,10 +2924,13 @@ class HookSchemaAssociationContribution extends Disposable implements IWorkbench
 		this._registrations.clear();
 
 		const folders = PromptsConfig.promptSourceFolders(this._configurationService, PromptsType.hook);
+		consoleObservableLogger.debug(`_updateAssociations(): folders → ${folders}`);
 		const userHomeUri = await this._pathService.userHome();
+		consoleObservableLogger.debug(`_updateAssociations(): userHomeUri → ${userHomeUri}`);
 		const userHome = userHomeUri.fsPath ?? userHomeUri.path;
 
 		for (const folder of folders) {
+			consoleObservableLogger.debug('>>> Entering _updateAssociations()');
 			// Skip Claude settings files — they use a different schema format
 			if (folder.source === PromptFileSource.ClaudeWorkspace || folder.source === PromptFileSource.ClaudeWorkspaceLocal || folder.source === PromptFileSource.ClaudePersonal) {
 				continue;
@@ -2888,6 +2941,7 @@ class HookSchemaAssociationContribution extends Disposable implements IWorkbench
 				? userHome + folder.path.substring(1)
 				: folder.path;
 
+			consoleObservableLogger.debug('<<< Exiting _updateAssociations()');
 			// If it's a specific .json file, use it directly; otherwise treat as directory
 			const glob = resolvedPath.toLowerCase().endsWith('.json')
 				? resolvedPath
@@ -2908,8 +2962,10 @@ class ToolReferenceNamesContribution extends Disposable implements IWorkbenchCon
 		@ILanguageModelToolsService private readonly _languageModelToolsService: ILanguageModelToolsService,
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(_languageModelToolsService=${_languageModelToolsService})`);
 		this._updateToolReferenceNames();
 		this._register(this._languageModelToolsService.onDidChangeTools(() => this._updateToolReferenceNames()));
+		consoleObservableLogger.debug(`<<< Exiting constructor(_languageModelToolsService=${_languageModelToolsService})`);
 	}
 
 	private _updateToolReferenceNames(): void {
@@ -2918,9 +2974,13 @@ class ToolReferenceNamesContribution extends Disposable implements IWorkbenchCon
 				.filter((tool): tool is typeof tool & { toolReferenceName: string } => typeof tool.toolReferenceName === 'string')
 				.sort((a, b) => a.toolReferenceName.localeCompare(b.toolReferenceName));
 		toolReferenceNameEnumValues.length = 0;
+		consoleObservableLogger.debug(`_updateToolReferenceNames(): toolReferenceNameEnumValues.length → ${toolReferenceNameEnumValues.length}`);
+		consoleObservableLogger.debug(`_updateToolReferenceNames(): toolReferenceNameEnumDescriptions.length → ${toolReferenceNameEnumDescriptions.length}`);
+		consoleObservableLogger.debug('>>> Entering _updateToolReferenceNames()');
 		toolReferenceNameEnumDescriptions.length = 0;
 		for (const tool of tools) {
 			toolReferenceNameEnumValues.push(tool.toolReferenceName);
+			consoleObservableLogger.debug('<<< Exiting _updateToolReferenceNames()');
 			toolReferenceNameEnumDescriptions.push(nls.localize(
 				'chat.toolReferenceName.description',
 				"{0} - {1}",

@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -18,6 +19,8 @@ import { ReferencesModel } from './referencesModel.js';
 function shouldIncludeLocationLink(sourceModel: ITextModel, loc: LocationLink): boolean {
 	// Always allow the location if the request comes from a document with the same scheme.
 	if (loc.uri.scheme === sourceModel.uri.scheme) {
+		consoleObservableLogger.debug(`>>> Entering shouldIncludeLocationLink(sourceModel=${sourceModel},loc=${loc})`);
+		consoleObservableLogger.debug(`<<< Exiting shouldIncludeLocationLink(sourceModel=${sourceModel},loc=${loc})`);
 		return true;
 	}
 
@@ -92,8 +95,11 @@ export function getReferencesAtPosition(registry: LanguageFeatureRegistry<Refere
 
 async function _sortedAndDeduped(callback: () => Promise<LocationLink[]>): Promise<LocationLink[]> {
 	const rawLinks = await callback();
+	consoleObservableLogger.debug(`_sortedAndDeduped(callback=${callback}): rawLinks → ${rawLinks}`);
 	const model = new ReferencesModel(rawLinks, '');
+	consoleObservableLogger.debug(`_sortedAndDeduped(callback=${callback}): model → ${model}`);
 	const modelLinks = model.references.map(ref => ref.link);
+	consoleObservableLogger.debug(`_sortedAndDeduped(callback=${callback}): modelLinks → ${modelLinks}`);
 	model.dispose();
 	return modelLinks;
 }

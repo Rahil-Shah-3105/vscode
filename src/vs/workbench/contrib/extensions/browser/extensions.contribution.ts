@@ -86,6 +86,7 @@ import { InstallExtensionQuickAccessProvider, ManageExtensionsQuickAccessProvide
 import { BuiltInExtensionsContext, ExtensionMarketplaceStatusUpdater, ExtensionsSearchValueContext, ExtensionsSortByContext, ExtensionsViewletViewsContribution, ExtensionsViewPaneContainer, MaliciousExtensionChecker, RecommendedExtensionsContext, SearchHasTextContext, SearchMarketplaceExtensionsContext, StatusUpdater } from './extensionsViewlet.js';
 import { ExtensionsWorkbenchService } from './extensionsWorkbenchService.js';
 import './media/extensionManagement.css';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { UnsupportedExtensionsMigrationContrib } from './unsupportedExtensionsMigrationContribution.js';
 
 // Singletons
@@ -552,7 +553,9 @@ CommandsRegistry.registerCommand({
 function overrideActionForActiveExtensionEditorWebview(command: MultiCommand | undefined, f: (webview: IWebview) => void) {
 	command?.addImplementation(105, 'extensions-editor', (accessor) => {
 		const editorService = accessor.get(IEditorService);
+		consoleObservableLogger.debug(`overrideActionForActiveExtensionEditorWebview(command=${command},f=${f}): editorService → ${editorService}`);
 		const editor = editorService.activeEditorPane;
+		consoleObservableLogger.debug(`overrideActionForActiveExtensionEditorWebview(command=${command},f=${f}): editor → ${editor}`);
 		if (editor instanceof ExtensionEditor) {
 			if (editor.activeWebview?.isFocused) {
 				f(editor.activeWebview);

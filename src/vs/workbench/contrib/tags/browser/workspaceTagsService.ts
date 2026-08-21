@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -13,14 +14,20 @@ export class NoOpWorkspaceTagsService implements IWorkspaceTagsService {
 	declare readonly _serviceBrand: undefined;
 
 	getTags(): Promise<Tags> {
+		consoleObservableLogger.debug('>>> Entering getTags()');
+		consoleObservableLogger.debug('<<< Exiting getTags()');
 		return Promise.resolve({});
 	}
 
 	async getTelemetryWorkspaceId(workspace: IWorkspace, state: WorkbenchState): Promise<string | undefined> {
+		consoleObservableLogger.debug(`>>> Entering getTelemetryWorkspaceId(workspace=${workspace},state=${state})`);
+		consoleObservableLogger.debug(`<<< Exiting getTelemetryWorkspaceId(workspace=${workspace},state=${state})`);
 		return undefined;
 	}
 
 	getHashedRemotesFromUri(workspaceUri: URI, stripEndingDotGit?: boolean): Promise<string[]> {
+		consoleObservableLogger.debug(`>>> Entering getHashedRemotesFromUri(workspaceUri=${workspaceUri},stripEndingDotGit=${stripEndingDotGit})`);
+		consoleObservableLogger.debug(`<<< Exiting getHashedRemotesFromUri(workspaceUri=${workspaceUri},stripEndingDotGit=${stripEndingDotGit})`);
 		return Promise.resolve([]);
 	}
 }

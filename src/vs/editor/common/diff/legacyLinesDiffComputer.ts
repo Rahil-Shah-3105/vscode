@@ -8,6 +8,7 @@ import { IDiffChange, ISequence, LcsDiff, IDiffResult } from '../../../base/comm
 import { ILinesDiffComputer, ILinesDiffComputerOptions, LinesDiff } from './linesDiffComputer.js';
 import { RangeMapping, DetailedLineRangeMapping } from './rangeMapping.js';
 import * as strings from '../../../base/common/strings.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { Range } from '../core/range.js';
 import { assertFn, checkAdjacentItems } from '../../../base/common/assert.js';
 import { LineRange } from '../core/ranges/lineRange.js';
@@ -24,17 +25,20 @@ export class LegacyLinesDiffComputer implements ILinesDiffComputer {
 			shouldPostProcessCharChanges: true,
 		});
 		const result = diffComputer.computeDiff();
+		consoleObservableLogger.debug(`computeDiff(originalLines=${originalLines},modifiedLines=${modifiedLines},options=${options}): result → ${result}`);
 		const changes: DetailedLineRangeMapping[] = [];
 		let lastChange: DetailedLineRangeMapping | null = null;
 
 
 		for (const c of result.changes) {
+			consoleObservableLogger.debug(`>>> Entering computeDiff(originalLines=${originalLines},modifiedLines=${modifiedLines},options=${options})`);
 			let originalRange: LineRange;
 			if (c.originalEndLineNumber === 0) {
 				// Insertion
 				originalRange = new LineRange(c.originalStartLineNumber + 1, c.originalStartLineNumber + 1);
 			} else {
 				originalRange = new LineRange(c.originalStartLineNumber, c.originalEndLineNumber + 1);
+				consoleObservableLogger.debug(`computeDiff(originalLines=${originalLines},modifiedLines=${modifiedLines},options=${options}): originalRange → ${originalRange}`);
 			}
 
 			let modifiedRange: LineRange;
@@ -43,6 +47,7 @@ export class LegacyLinesDiffComputer implements ILinesDiffComputer {
 				modifiedRange = new LineRange(c.modifiedStartLineNumber + 1, c.modifiedStartLineNumber + 1);
 			} else {
 				modifiedRange = new LineRange(c.modifiedStartLineNumber, c.modifiedEndLineNumber + 1);
+				consoleObservableLogger.debug(`computeDiff(originalLines=${originalLines},modifiedLines=${modifiedLines},options=${options}): modifiedRange → ${modifiedRange}`);
 			}
 
 			let change = new DetailedLineRangeMapping(originalRange, modifiedRange, c.charChanges?.map(c => new RangeMapping(
@@ -50,6 +55,7 @@ export class LegacyLinesDiffComputer implements ILinesDiffComputer {
 				new Range(c.modifiedStartLineNumber, c.modifiedStartColumn, c.modifiedEndLineNumber, c.modifiedEndColumn),
 			)));
 			if (lastChange) {
+				consoleObservableLogger.debug(`computeDiff(originalLines=${originalLines},modifiedLines=${modifiedLines},options=${options}): change → ${change}`);
 				if (lastChange.modified.endLineNumberExclusive === change.modified.startLineNumber
 					|| lastChange.original.endLineNumberExclusive === change.original.startLineNumber) {
 					// join touching diffs. Probably moving diffs up/down in the algorithm causes touching diffs.
@@ -64,6 +70,8 @@ export class LegacyLinesDiffComputer implements ILinesDiffComputer {
 			}
 
 			changes.push(change);
+			consoleObservableLogger.debug(`<<< Exiting computeDiff(originalLines=${originalLines},modifiedLines=${modifiedLines},options=${options})`);
+			consoleObservableLogger.debug('<<< Exiting computeDiff()');
 			lastChange = change;
 		}
 
@@ -140,6 +148,7 @@ class LineSequence implements ISequence {
 	private readonly _endColumns: number[];
 
 	constructor(lines: string[]) {
+		consoleObservableLogger.debug(`>>> Entering constructor(lines=${lines})`);
 		const startColumns: number[] = [];
 		const endColumns: number[] = [];
 		for (let i = 0, length = lines.length; i < length; i++) {
@@ -148,26 +157,36 @@ class LineSequence implements ISequence {
 		}
 		this.lines = lines;
 		this._startColumns = startColumns;
+		consoleObservableLogger.debug(`constructor(lines=${lines}): this.lines → ${this.lines}`);
+		consoleObservableLogger.debug(`constructor(lines=${lines}): this._startColumns → ${this._startColumns}`);
 		this._endColumns = endColumns;
 	}
 
 	public getElements(): Int32Array | number[] | string[] {
 		const elements: string[] = [];
 		for (let i = 0, len = this.lines.length; i < len; i++) {
+			consoleObservableLogger.debug('>>> Entering getElements()');
+			consoleObservableLogger.debug('<<< Exiting getElements()');
 			elements[i] = this.lines[i].substring(this._startColumns[i] - 1, this._endColumns[i] - 1);
 		}
 		return elements;
 	}
 
 	public getStrictElement(index: number): string {
+		consoleObservableLogger.debug(`>>> Entering getStrictElement(index=${index})`);
+		consoleObservableLogger.debug(`<<< Exiting getStrictElement(index=${index})`);
 		return this.lines[index];
 	}
 
 	public getStartLineNumber(i: number): number {
+		consoleObservableLogger.debug(`>>> Entering getStartLineNumber(i=${i})`);
+		consoleObservableLogger.debug(`<<< Exiting getStartLineNumber(i=${i})`);
 		return i + 1;
 	}
 
 	public getEndLineNumber(i: number): number {
+		consoleObservableLogger.debug(`>>> Entering getEndLineNumber(i=${i})`);
+		consoleObservableLogger.debug(`<<< Exiting getEndLineNumber(i=${i})`);
 		return i + 1;
 	}
 
@@ -177,9 +196,12 @@ class LineSequence implements ISequence {
 		const columns: number[] = [];
 		let len = 0;
 		for (let index = startIndex; index <= endIndex; index++) {
+			consoleObservableLogger.debug(`>>> Entering createCharSequence(shouldIgnoreTrimWhitespace=${shouldIgnoreTrimWhitespace},startIndex=${startIndex},endIndex=${endIndex})`);
 			const lineContent = this.lines[index];
 			const startColumn = (shouldIgnoreTrimWhitespace ? this._startColumns[index] : 1);
+			consoleObservableLogger.debug(`createCharSequence(shouldIgnoreTrimWhitespace=${shouldIgnoreTrimWhitespace},startIndex=${startIndex},endIndex=${endIndex}): startColumn → ${startColumn}`);
 			const endColumn = (shouldIgnoreTrimWhitespace ? this._endColumns[index] : lineContent.length + 1);
+			consoleObservableLogger.debug(`createCharSequence(shouldIgnoreTrimWhitespace=${shouldIgnoreTrimWhitespace},startIndex=${startIndex},endIndex=${endIndex}): endColumn → ${endColumn}`);
 			for (let col = startColumn; col < endColumn; col++) {
 				charCodes[len] = lineContent.charCodeAt(col - 1);
 				lineNumbers[len] = index + 1;
@@ -192,6 +214,7 @@ class LineSequence implements ISequence {
 				lineNumbers[len] = index + 1;
 				columns[len] = lineContent.length + 1;
 				len++;
+			consoleObservableLogger.debug(`<<< Exiting createCharSequence(shouldIgnoreTrimWhitespace=${shouldIgnoreTrimWhitespace},startIndex=${startIndex},endIndex=${endIndex})`);
 			}
 		}
 		return new CharSequence(charCodes, lineNumbers, columns);
@@ -205,12 +228,16 @@ class CharSequence implements ISequence {
 	private readonly _columns: number[];
 
 	constructor(charCodes: number[], lineNumbers: number[], columns: number[]) {
+		consoleObservableLogger.debug(`>>> Entering constructor(charCodes=${charCodes},lineNumbers=${lineNumbers},columns=${columns})`);
 		this._charCodes = charCodes;
 		this._lineNumbers = lineNumbers;
 		this._columns = columns;
+		consoleObservableLogger.debug(`constructor(charCodes=${charCodes},lineNumbers=${lineNumbers},columns=${columns}): this._columns → ${this._columns}`);
 	}
 
 	public toString() {
+		consoleObservableLogger.debug('>>> Entering toString()');
+		consoleObservableLogger.debug('<<< Exiting toString()');
 		return (
 			'[' + this._charCodes.map((s, idx) => (s === CharCode.LineFeed ? '\\n' : String.fromCharCode(s)) + `-(${this._lineNumbers[idx]},${this._columns[idx]})`).join(', ') + ']'
 		);
@@ -218,6 +245,8 @@ class CharSequence implements ISequence {
 
 	private _assertIndex(index: number, arr: number[]): void {
 		if (index < 0 || index >= arr.length) {
+			consoleObservableLogger.debug(`>>> Entering _assertIndex(index=${index},arr=${arr})`);
+			consoleObservableLogger.debug(`<<< Exiting _assertIndex(index=${index},arr=${arr})`);
 			throw new Error(`Illegal index`);
 		}
 	}
@@ -253,8 +282,10 @@ class CharSequence implements ISequence {
 
 	public getStartColumn(i: number): number {
 		if (i > 0 && i === this._columns.length) {
+			consoleObservableLogger.debug(`>>> Entering getStartColumn(i=${i})`);
 			// the start column of the element after the last element
 			// is the end column of the last element
+			consoleObservableLogger.debug(`<<< Exiting getStartColumn(i=${i})`);
 			return this.getEndColumn(i - 1);
 		}
 		this._assertIndex(i, this._columns);
@@ -263,8 +294,10 @@ class CharSequence implements ISequence {
 
 	public getEndColumn(i: number): number {
 		if (i === -1) {
+			consoleObservableLogger.debug(`>>> Entering getEndColumn(i=${i})`);
 			// the end column of the element before the first element
 			// is the start column of the first element
+			consoleObservableLogger.debug(`<<< Exiting getEndColumn(i=${i})`);
 			return this.getStartColumn(i + 1);
 		}
 		this._assertIndex(i, this._columns);
@@ -306,19 +339,30 @@ class CharChange implements ICharChange {
 		this.modifiedStartColumn = modifiedStartColumn;
 		this.modifiedEndLineNumber = modifiedEndLineNumber;
 		this.modifiedEndColumn = modifiedEndColumn;
+		consoleObservableLogger.debug(`constructor(originalStartLineNumber=${originalStartLineNumber},originalStartColumn=${originalStartColumn},originalEndLineNumber=${originalEndLineNumber},originalEndColumn=${originalEndColumn},modifiedStartLineNumber=${modifiedStartLineNumber},modifiedStartColumn=${modifiedStartColumn},modifiedEndLineNumber=${modifiedEndLineNumber},modifiedEndColumn=${modifiedEndColumn}): this.modifiedEndColumn → ${this.modifiedEndColumn}`);
 	}
 
 	public static createFromDiffChange(diffChange: IDiffChange, originalCharSequence: CharSequence, modifiedCharSequence: CharSequence): CharChange {
+		consoleObservableLogger.debug(`>>> Entering createFromDiffChange(diffChange=${diffChange},originalCharSequence=${originalCharSequence},modifiedCharSequence=${modifiedCharSequence})`);
 		const originalStartLineNumber = originalCharSequence.getStartLineNumber(diffChange.originalStart);
+		consoleObservableLogger.debug(`createFromDiffChange(diffChange=${diffChange},originalCharSequence=${originalCharSequence},modifiedCharSequence=${modifiedCharSequence}): originalStartLineNumber → ${originalStartLineNumber}`);
 		const originalStartColumn = originalCharSequence.getStartColumn(diffChange.originalStart);
+		consoleObservableLogger.debug(`createFromDiffChange(diffChange=${diffChange},originalCharSequence=${originalCharSequence},modifiedCharSequence=${modifiedCharSequence}): originalStartColumn → ${originalStartColumn}`);
 		const originalEndLineNumber = originalCharSequence.getEndLineNumber(diffChange.originalStart + diffChange.originalLength - 1);
+		consoleObservableLogger.debug(`createFromDiffChange(diffChange=${diffChange},originalCharSequence=${originalCharSequence},modifiedCharSequence=${modifiedCharSequence}): originalEndLineNumber → ${originalEndLineNumber}`);
 		const originalEndColumn = originalCharSequence.getEndColumn(diffChange.originalStart + diffChange.originalLength - 1);
+		consoleObservableLogger.debug(`createFromDiffChange(diffChange=${diffChange},originalCharSequence=${originalCharSequence},modifiedCharSequence=${modifiedCharSequence}): originalEndColumn → ${originalEndColumn}`);
 
 		const modifiedStartLineNumber = modifiedCharSequence.getStartLineNumber(diffChange.modifiedStart);
+		consoleObservableLogger.debug(`createFromDiffChange(diffChange=${diffChange},originalCharSequence=${originalCharSequence},modifiedCharSequence=${modifiedCharSequence}): modifiedStartLineNumber → ${modifiedStartLineNumber}`);
 		const modifiedStartColumn = modifiedCharSequence.getStartColumn(diffChange.modifiedStart);
+		consoleObservableLogger.debug(`createFromDiffChange(diffChange=${diffChange},originalCharSequence=${originalCharSequence},modifiedCharSequence=${modifiedCharSequence}): modifiedStartColumn → ${modifiedStartColumn}`);
 		const modifiedEndLineNumber = modifiedCharSequence.getEndLineNumber(diffChange.modifiedStart + diffChange.modifiedLength - 1);
+		consoleObservableLogger.debug(`createFromDiffChange(diffChange=${diffChange},originalCharSequence=${originalCharSequence},modifiedCharSequence=${modifiedCharSequence}): modifiedEndLineNumber → ${modifiedEndLineNumber}`);
 		const modifiedEndColumn = modifiedCharSequence.getEndColumn(diffChange.modifiedStart + diffChange.modifiedLength - 1);
+		consoleObservableLogger.debug(`createFromDiffChange(diffChange=${diffChange},originalCharSequence=${originalCharSequence},modifiedCharSequence=${modifiedCharSequence}): modifiedEndColumn → ${modifiedEndColumn}`);
 
+		consoleObservableLogger.debug(`<<< Exiting createFromDiffChange(diffChange=${diffChange},originalCharSequence=${originalCharSequence},modifiedCharSequence=${modifiedCharSequence})`);
 		return new CharChange(
 			originalStartLineNumber, originalStartColumn, originalEndLineNumber, originalEndColumn,
 			modifiedStartLineNumber, modifiedStartColumn, modifiedEndLineNumber, modifiedEndColumn,
@@ -328,19 +372,26 @@ class CharChange implements ICharChange {
 
 function postProcessCharChanges(rawChanges: IDiffChange[]): IDiffChange[] {
 	if (rawChanges.length <= 1) {
+		consoleObservableLogger.debug(`>>> Entering postProcessCharChanges(rawChanges=${rawChanges})`);
+		consoleObservableLogger.debug(`<<< Exiting postProcessCharChanges(rawChanges=${rawChanges})`);
 		return rawChanges;
 	}
 
 	const result = [rawChanges[0]];
+	consoleObservableLogger.debug(`postProcessCharChanges(rawChanges=${rawChanges}): result → ${result}`);
 	let prevChange = result[0];
+	consoleObservableLogger.debug(`postProcessCharChanges(rawChanges=${rawChanges}): prevChange → ${prevChange}`);
 
 	for (let i = 1, len = rawChanges.length; i < len; i++) {
 		const currChange = rawChanges[i];
 
 		const originalMatchingLength = currChange.originalStart - (prevChange.originalStart + prevChange.originalLength);
+		consoleObservableLogger.debug(`postProcessCharChanges(rawChanges=${rawChanges}): originalMatchingLength → ${originalMatchingLength}`);
 		const modifiedMatchingLength = currChange.modifiedStart - (prevChange.modifiedStart + prevChange.modifiedLength);
+		consoleObservableLogger.debug(`postProcessCharChanges(rawChanges=${rawChanges}): modifiedMatchingLength → ${modifiedMatchingLength}`);
 		// Both of the above should be equal, but the continueProcessingPredicate may prevent this from being true
 		const matchingLength = Math.min(originalMatchingLength, modifiedMatchingLength);
+		consoleObservableLogger.debug(`postProcessCharChanges(rawChanges=${rawChanges}): matchingLength → ${matchingLength}`);
 
 		if (matchingLength < MINIMUM_MATCHING_CHARACTER_LENGTH) {
 			// Merge the current change into the previous one
@@ -375,6 +426,7 @@ class LineChange implements ILineChange {
 		this.modifiedStartLineNumber = modifiedStartLineNumber;
 		this.modifiedEndLineNumber = modifiedEndLineNumber;
 		this.charChanges = charChanges;
+		consoleObservableLogger.debug(`constructor(originalStartLineNumber=${originalStartLineNumber},originalEndLineNumber=${originalEndLineNumber},modifiedStartLineNumber=${modifiedStartLineNumber},modifiedEndLineNumber=${modifiedEndLineNumber},charChanges=${charChanges}): this.charChanges → ${this.charChanges}`);
 	}
 
 	public static createFromDiffResult(shouldIgnoreTrimWhitespace: boolean, diffChange: IDiffChange, originalLineSequence: LineSequence, modifiedLineSequence: LineSequence, continueCharDiff: () => boolean, shouldComputeCharChanges: boolean, shouldPostProcessCharChanges: boolean): LineChange {
@@ -403,10 +455,13 @@ class LineChange implements ILineChange {
 		if (shouldComputeCharChanges && diffChange.originalLength > 0 && diffChange.originalLength < 20 && diffChange.modifiedLength > 0 && diffChange.modifiedLength < 20 && continueCharDiff()) {
 			// Compute character changes for diff chunks of at most 20 lines...
 			const originalCharSequence = originalLineSequence.createCharSequence(shouldIgnoreTrimWhitespace, diffChange.originalStart, diffChange.originalStart + diffChange.originalLength - 1);
+			consoleObservableLogger.debug(`createFromDiffResult(shouldIgnoreTrimWhitespace=${shouldIgnoreTrimWhitespace},diffChange=${diffChange},originalLineSequence=${originalLineSequence},modifiedLineSequence=${modifiedLineSequence},continueCharDiff=${continueCharDiff},shouldComputeCharChanges=${shouldComputeCharChanges},shouldPostProcessCharChanges=${shouldPostProcessCharChanges}): originalCharSequence → ${originalCharSequence}`);
 			const modifiedCharSequence = modifiedLineSequence.createCharSequence(shouldIgnoreTrimWhitespace, diffChange.modifiedStart, diffChange.modifiedStart + diffChange.modifiedLength - 1);
+			consoleObservableLogger.debug(`createFromDiffResult(shouldIgnoreTrimWhitespace=${shouldIgnoreTrimWhitespace},diffChange=${diffChange},originalLineSequence=${originalLineSequence},modifiedLineSequence=${modifiedLineSequence},continueCharDiff=${continueCharDiff},shouldComputeCharChanges=${shouldComputeCharChanges},shouldPostProcessCharChanges=${shouldPostProcessCharChanges}): modifiedCharSequence → ${modifiedCharSequence}`);
 
 			if (originalCharSequence.getElements().length > 0 && modifiedCharSequence.getElements().length > 0) {
 				let rawChanges = computeDiff(originalCharSequence, modifiedCharSequence, continueCharDiff, true).changes;
+				consoleObservableLogger.debug(`createFromDiffResult(shouldIgnoreTrimWhitespace=${shouldIgnoreTrimWhitespace},diffChange=${diffChange},originalLineSequence=${originalLineSequence},modifiedLineSequence=${modifiedLineSequence},continueCharDiff=${continueCharDiff},shouldComputeCharChanges=${shouldComputeCharChanges},shouldPostProcessCharChanges=${shouldPostProcessCharChanges}): rawChanges → ${rawChanges}`);
 
 				if (shouldPostProcessCharChanges) {
 					rawChanges = postProcessCharChanges(rawChanges);
@@ -445,11 +500,15 @@ export class DiffComputer {
 	private readonly continueCharDiff: () => boolean;
 
 	constructor(originalLines: string[], modifiedLines: string[], opts: IDiffComputerOpts) {
+		consoleObservableLogger.debug(`>>> Entering constructor(originalLines=${originalLines},modifiedLines=${modifiedLines},opts=${opts})`);
 		this.shouldComputeCharChanges = opts.shouldComputeCharChanges;
 		this.shouldPostProcessCharChanges = opts.shouldPostProcessCharChanges;
 		this.shouldIgnoreTrimWhitespace = opts.shouldIgnoreTrimWhitespace;
+		consoleObservableLogger.debug(`constructor(originalLines=${originalLines},modifiedLines=${modifiedLines},opts=${opts}): this.shouldComputeCharChanges → ${this.shouldComputeCharChanges}`);
 		this.shouldMakePrettyDiff = opts.shouldMakePrettyDiff;
 		this.originalLines = originalLines;
+		consoleObservableLogger.debug(`constructor(originalLines=${originalLines},modifiedLines=${modifiedLines},opts=${opts}): this.shouldPostProcessCharChanges → ${this.shouldPostProcessCharChanges}`);
+		consoleObservableLogger.debug(`constructor(originalLines=${originalLines},modifiedLines=${modifiedLines},opts=${opts}): this.shouldIgnoreTrimWhitespace → ${this.shouldIgnoreTrimWhitespace}`);
 		this.modifiedLines = modifiedLines;
 		this.original = new LineSequence(originalLines);
 		this.modified = new LineSequence(modifiedLines);
@@ -618,6 +677,7 @@ export class DiffComputer {
 			modifiedLineNumber, modifiedLineNumber,
 			charChanges
 		));
+		consoleObservableLogger.debug(`<<< Exiting _pushTrimWhitespaceCharChange(result=${result},originalLineNumber=${originalLineNumber},originalStartColumn=${originalStartColumn},originalEndColumn=${originalEndColumn},modifiedLineNumber=${modifiedLineNumber},modifiedStartColumn=${modifiedStartColumn},modifiedEndColumn=${modifiedEndColumn})`);
 	}
 
 	private _mergeTrimWhitespaceCharChange(
@@ -627,6 +687,8 @@ export class DiffComputer {
 	): boolean {
 		const len = result.length;
 		if (len === 0) {
+			consoleObservableLogger.debug(`>>> Entering _mergeTrimWhitespaceCharChange(result=${result},originalLineNumber=${originalLineNumber},originalStartColumn=${originalStartColumn},originalEndColumn=${originalEndColumn},modifiedLineNumber=${modifiedLineNumber},modifiedStartColumn=${modifiedStartColumn},modifiedEndColumn=${modifiedEndColumn})`);
+			consoleObservableLogger.debug(`<<< Exiting _mergeTrimWhitespaceCharChange(result=${result},originalLineNumber=${originalLineNumber},originalStartColumn=${originalStartColumn},originalEndColumn=${originalEndColumn},modifiedLineNumber=${modifiedLineNumber},modifiedStartColumn=${modifiedStartColumn},modifiedEndColumn=${modifiedEndColumn})`);
 			return false;
 		}
 
@@ -649,6 +711,8 @@ export class DiffComputer {
 
 		if (prevChange.originalEndLineNumber + 1 === originalLineNumber && prevChange.modifiedEndLineNumber + 1 === modifiedLineNumber) {
 			prevChange.originalEndLineNumber = originalLineNumber;
+			consoleObservableLogger.debug(`_mergeTrimWhitespaceCharChange(result=${result},originalLineNumber=${originalLineNumber},originalStartColumn=${originalStartColumn},originalEndColumn=${originalEndColumn},modifiedLineNumber=${modifiedLineNumber},modifiedStartColumn=${modifiedStartColumn},modifiedEndColumn=${modifiedEndColumn}): prevChange.originalEndLineNumber → ${prevChange.originalEndLineNumber}`);
+			consoleObservableLogger.debug(`_mergeTrimWhitespaceCharChange(result=${result},originalLineNumber=${originalLineNumber},originalStartColumn=${originalStartColumn},originalEndColumn=${originalEndColumn},modifiedLineNumber=${modifiedLineNumber},modifiedStartColumn=${modifiedStartColumn},modifiedEndColumn=${modifiedEndColumn}): prevChange.modifiedEndLineNumber → ${prevChange.modifiedEndLineNumber}`);
 			prevChange.modifiedEndLineNumber = modifiedLineNumber;
 			if (this.shouldComputeCharChanges && prevChange.charChanges) {
 				prevChange.charChanges.push(new CharChange(
@@ -666,6 +730,7 @@ export class DiffComputer {
 function getFirstNonBlankColumn(txt: string, defaultValue: number): number {
 	const r = strings.firstNonWhitespaceIndex(txt);
 	if (r === -1) {
+		consoleObservableLogger.debug(`>>> Entering getFirstNonBlankColumn(txt=${txt},defaultValue=${defaultValue})`);
 		return defaultValue;
 	}
 	return r + 1;
@@ -674,6 +739,7 @@ function getFirstNonBlankColumn(txt: string, defaultValue: number): number {
 function getLastNonBlankColumn(txt: string, defaultValue: number): number {
 	const r = strings.lastNonWhitespaceIndex(txt);
 	if (r === -1) {
+		consoleObservableLogger.debug(`>>> Entering getLastNonBlankColumn(txt=${txt},defaultValue=${defaultValue})`);
 		return defaultValue;
 	}
 	return r + 2;

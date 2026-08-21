@@ -58,6 +58,7 @@ import { APPROVED_ACCOUNT_ORGANIZATIONS_POLICY_NAME, IAccountPolicyGateService }
 import { adaptManagedSettings, appendManagedSettingsClientIdentity, IManagedSettingsResponse } from '../../services/accounts/browser/managedSettings.js';
 import { isObject } from '../../../base/common/types.js';
 import * as json from '../../../base/common/json.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { getParseErrorMessage } from '../../../base/common/jsonErrorMessages.js';
 import { IAgentHostService } from '../../../platform/agentHost/common/agentService.js';
 import { IAgentHostEnablementService } from '../../../platform/agentHost/common/agentHostEnablementService.js';
@@ -74,18 +75,24 @@ class InspectContextKeysAction extends Action2 {
 			category: Categories.Developer,
 			f1: true
 		});
+		consoleObservableLogger.debug('<<< Exiting constructor()');
 	}
 
 	run(accessor: ServicesAccessor): void {
 		const contextKeyService = accessor.get(IContextKeyService);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): contextKeyService → ${contextKeyService}`);
 
 		const disposables = new DisposableStore();
+		consoleObservableLogger.debug(`run(accessor=${accessor}): disposables → ${disposables}`);
 
 		const stylesheet = createStyleSheet(undefined, undefined, disposables);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): stylesheet → ${stylesheet}`);
 		createCSSRule('*', 'cursor: crosshair !important;', stylesheet);
 
 		const hoverFeedback = document.createElement('div');
+		consoleObservableLogger.debug(`run(accessor=${accessor}): hoverFeedback → ${hoverFeedback}`);
 		const activeDocument = getActiveDocument();
+		consoleObservableLogger.debug(`run(accessor=${accessor}): activeDocument → ${activeDocument}`);
 		activeDocument.body.appendChild(hoverFeedback);
 		disposables.add(toDisposable(() => hoverFeedback.remove()));
 
@@ -95,25 +102,33 @@ class InspectContextKeysAction extends Action2 {
 		hoverFeedback.style.zIndex = '1000';
 
 		const onMouseMove = disposables.add(new DomEmitter(activeDocument, 'mousemove', true));
+		consoleObservableLogger.debug(`run(accessor=${accessor}): onMouseMove → ${onMouseMove}`);
 		disposables.add(onMouseMove.event(e => {
+			consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor})`);
 			const target = e.target as HTMLElement;
 			const position = getDomNodePagePosition(target);
+			consoleObservableLogger.debug(`run(accessor=${accessor}): position → ${position}`);
 
 			hoverFeedback.style.top = `${position.top}px`;
 			hoverFeedback.style.left = `${position.left}px`;
 			hoverFeedback.style.width = `${position.width}px`;
+			consoleObservableLogger.debug(`<<< Exiting run(accessor=${accessor})`);
+			consoleObservableLogger.error(`Exception in run(accessor=${accessor}): (no error binding)`);
 			hoverFeedback.style.height = `${position.height}px`;
 		}));
 
 		const onMouseDown = disposables.add(new DomEmitter(activeDocument, 'mousedown', true));
+		consoleObservableLogger.debug(`run(accessor=${accessor}): onMouseDown → ${onMouseDown}`);
 		Event.once(onMouseDown.event)(e => { e.preventDefault(); e.stopPropagation(); }, null, disposables);
 
 		const onMouseUp = disposables.add(new DomEmitter(activeDocument, 'mouseup', true));
+		consoleObservableLogger.debug(`run(accessor=${accessor}): onMouseUp → ${onMouseUp}`);
 		Event.once(onMouseUp.event)(e => {
 			e.preventDefault();
 			e.stopPropagation();
 
 			const context = contextKeyService.getContext(e.target as HTMLElement) as Context;
+			consoleObservableLogger.debug(`run(accessor=${accessor}): context → ${context}`);
 			console.log(context.collectAllValues());
 
 			dispose(disposables);
@@ -146,21 +161,28 @@ class ToggleScreencastModeAction extends Action2 {
 		if (ToggleScreencastModeAction.disposable) {
 			ToggleScreencastModeAction.disposable.dispose();
 			ToggleScreencastModeAction.disposable = undefined;
+			consoleObservableLogger.debug(`run(accessor=${accessor}): ToggleScreencastModeAction.disposable → ${ToggleScreencastModeAction.disposable}`);
 			return;
 		}
 
 		const layoutService = accessor.get(ILayoutService);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): layoutService → ${layoutService}`);
 		const configurationService = accessor.get(IConfigurationService);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): configurationService → ${configurationService}`);
 		const keybindingService = accessor.get(IKeybindingService);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): keybindingService → ${keybindingService}`);
 
 		const disposables = new DisposableStore();
 
 		const container = layoutService.activeContainer;
+		consoleObservableLogger.debug(`run(accessor=${accessor}): container → ${container}`);
 
 		const mouseMarker = append(container, $('.screencast-mouse'));
+		consoleObservableLogger.debug(`run(accessor=${accessor}): mouseMarker → ${mouseMarker}`);
 		disposables.add(toDisposable(() => mouseMarker.remove()));
 
 		const keyboardMarker = append(container, $('.screencast-keyboard'));
+		consoleObservableLogger.debug(`run(accessor=${accessor}): keyboardMarker → ${keyboardMarker}`);
 		disposables.add(toDisposable(() => keyboardMarker.remove()));
 
 		const onMouseDown = disposables.add(new Emitter<MouseEvent>());
@@ -168,7 +190,9 @@ class ToggleScreencastModeAction extends Action2 {
 		const onMouseMove = disposables.add(new Emitter<MouseEvent>());
 
 		function registerContainerListeners(container: HTMLElement, windowDisposables: DisposableStore): void {
+			consoleObservableLogger.debug(`>>> Entering registerContainerListeners(container=${container},windowDisposables=${windowDisposables})`);
 			const listeners = new DisposableStore();
+			consoleObservableLogger.debug(`registerContainerListeners(container=${container},windowDisposables=${windowDisposables}): listeners → ${listeners}`);
 
 			listeners.add(listeners.add(new DomEmitter(container, 'mousedown', true)).event(e => onMouseDown.fire(e)));
 			listeners.add(listeners.add(new DomEmitter(container, 'mouseup', true)).event(e => onMouseUp.fire(e)));
@@ -178,6 +202,7 @@ class ToggleScreencastModeAction extends Action2 {
 			disposables.add(toDisposable(() => windowDisposables.delete(listeners)));
 
 			disposables.add(listeners);
+			consoleObservableLogger.debug(`<<< Exiting registerContainerListeners(container=${container},windowDisposables=${windowDisposables})`);
 		}
 
 		for (const { window, disposables } of getWindows()) {
@@ -192,15 +217,19 @@ class ToggleScreencastModeAction extends Action2 {
 		}));
 
 		const updateMouseIndicatorColor = () => {
+			consoleObservableLogger.debug('>>> Entering updateMouseIndicatorColor()');
 			mouseMarker.style.borderColor = Color.fromHex(configurationService.getValue<string>('screencastMode.mouseIndicatorColor')).toString();
+			consoleObservableLogger.debug('<<< Exiting updateMouseIndicatorColor()');
 		};
 
 		let mouseIndicatorSize: number;
 		const updateMouseIndicatorSize = () => {
+			consoleObservableLogger.debug('>>> Entering updateMouseIndicatorSize()');
 			mouseIndicatorSize = clamp(configurationService.getValue<number>('screencastMode.mouseIndicatorSize') || 20, 20, 100);
 
 			mouseMarker.style.height = `${mouseIndicatorSize}px`;
 			mouseMarker.style.width = `${mouseIndicatorSize}px`;
+			consoleObservableLogger.debug('<<< Exiting updateMouseIndicatorSize()');
 		};
 
 		updateMouseIndicatorColor();
@@ -226,16 +255,22 @@ class ToggleScreencastModeAction extends Action2 {
 		}));
 
 		const updateKeyboardFontSize = () => {
+			consoleObservableLogger.debug('>>> Entering updateKeyboardFontSize()');
 			keyboardMarker.style.fontSize = `${clamp(configurationService.getValue<number>('screencastMode.fontSize') || 56, 20, 100)}px`;
+			consoleObservableLogger.debug('<<< Exiting updateKeyboardFontSize()');
 		};
 
 		const updateKeyboardMarker = () => {
+			consoleObservableLogger.debug('>>> Entering updateKeyboardMarker()');
 			keyboardMarker.style.bottom = `${clamp(configurationService.getValue<number>('screencastMode.verticalOffset') || 0, 0, 90)}%`;
+			consoleObservableLogger.debug('<<< Exiting updateKeyboardMarker()');
 		};
 
 		let keyboardMarkerTimeout!: number;
 		const updateKeyboardMarkerTimeout = () => {
+			consoleObservableLogger.debug('>>> Entering updateKeyboardMarkerTimeout()');
 			keyboardMarkerTimeout = clamp(configurationService.getValue<number>('screencastMode.keyboardOverlayTimeout') || 800, 500, 5000);
+			consoleObservableLogger.debug('<<< Exiting updateKeyboardMarkerTimeout()');
 		};
 
 		updateKeyboardFontSize();
@@ -265,12 +300,18 @@ class ToggleScreencastModeAction extends Action2 {
 		}));
 
 		const onKeyDown = disposables.add(new Emitter<KeyboardEvent>());
+		consoleObservableLogger.debug(`run(accessor=${accessor}): onKeyDown → ${onKeyDown}`);
 		const onCompositionStart = disposables.add(new Emitter<CompositionEvent>());
+		consoleObservableLogger.debug(`run(accessor=${accessor}): onCompositionStart → ${onCompositionStart}`);
 		const onCompositionUpdate = disposables.add(new Emitter<CompositionEvent>());
+		consoleObservableLogger.debug(`run(accessor=${accessor}): onCompositionUpdate → ${onCompositionUpdate}`);
 		const onCompositionEnd = disposables.add(new Emitter<CompositionEvent>());
+		consoleObservableLogger.debug(`run(accessor=${accessor}): onCompositionEnd → ${onCompositionEnd}`);
 
 		function registerWindowListeners(window: Window, windowDisposables: DisposableStore): void {
+			consoleObservableLogger.debug(`>>> Entering registerWindowListeners(window=${window},windowDisposables=${windowDisposables})`);
 			const listeners = new DisposableStore();
+			consoleObservableLogger.debug(`registerWindowListeners(window=${window},windowDisposables=${windowDisposables}): listeners → ${listeners}`);
 
 			listeners.add(listeners.add(new DomEmitter(window, 'keydown', true)).event(e => onKeyDown.fire(e)));
 			listeners.add(listeners.add(new DomEmitter(window, 'compositionstart', true)).event(e => onCompositionStart.fire(e)));
@@ -281,6 +322,7 @@ class ToggleScreencastModeAction extends Action2 {
 			disposables.add(toDisposable(() => windowDisposables.delete(listeners)));
 
 			disposables.add(listeners);
+			consoleObservableLogger.debug(`<<< Exiting registerWindowListeners(window=${window},windowDisposables=${windowDisposables})`);
 		}
 
 		for (const { window, disposables } of getWindows()) {
@@ -290,15 +332,19 @@ class ToggleScreencastModeAction extends Action2 {
 		disposables.add(onDidRegisterWindow(({ window, disposables }) => registerWindowListeners(window, disposables)));
 
 		let length = 0;
+		consoleObservableLogger.debug(`run(accessor=${accessor}): length → ${length}`);
 		let composing: Element | undefined = undefined;
 		let imeBackSpace = false;
+		consoleObservableLogger.debug(`run(accessor=${accessor}): imeBackSpace → ${imeBackSpace}`);
 
 		const clearKeyboardScheduler = disposables.add(new RunOnceScheduler(() => {
 			keyboardMarker.textContent = '';
+			consoleObservableLogger.debug(`run(accessor=${accessor}): keyboardMarker.textContent → ${keyboardMarker.textContent}`);
 			composing = undefined;
 			length = 0;
 		}, keyboardMarkerTimeout));
 
+		consoleObservableLogger.debug(`run(accessor=${accessor}): clearKeyboardScheduler → ${clearKeyboardScheduler}`);
 		disposables.add(onCompositionStart.event(e => {
 			imeBackSpace = true;
 		}));
@@ -307,11 +353,13 @@ class ToggleScreencastModeAction extends Action2 {
 			if (e.data && imeBackSpace) {
 				if (length > 20) {
 					keyboardMarker.innerText = '';
+					consoleObservableLogger.debug(`run(accessor=${accessor}): keyboardMarker.innerText → ${keyboardMarker.innerText}`);
 					length = 0;
 				}
 				composing = composing ?? append(keyboardMarker, $('span.key'));
 				composing.textContent = e.data;
 			} else if (imeBackSpace) {
+				consoleObservableLogger.debug(`run(accessor=${accessor}): composing.textContent → ${composing.textContent}`);
 				keyboardMarker.innerText = '';
 				append(keyboardMarker, $('span.key', {}, `Backspace`));
 			}
@@ -329,6 +377,7 @@ class ToggleScreencastModeAction extends Action2 {
 					imeBackSpace = true;
 				} else if (!e.code.includes('Key')) {
 					composing = undefined;
+					consoleObservableLogger.debug(`run(accessor=${accessor}): composing → ${composing}`);
 					imeBackSpace = false;
 				} else {
 					imeBackSpace = true;
@@ -342,8 +391,11 @@ class ToggleScreencastModeAction extends Action2 {
 			}
 
 			const options = configurationService.getValue<IScreencastKeyboardOptions>('screencastMode.keyboardOptions');
+			consoleObservableLogger.debug(`run(accessor=${accessor}): options → ${options}`);
 			const event = new StandardKeyboardEvent(e);
+			consoleObservableLogger.debug(`run(accessor=${accessor}): event → ${event}`);
 			const shortcut = keybindingService.softDispatch(event, event.target);
+			consoleObservableLogger.debug(`run(accessor=${accessor}): shortcut → ${shortcut}`);
 
 			// Hide the single arrow key pressed
 			if (shortcut.kind === ResultKind.KbFound && shortcut.commandId && !(options.showSingleEditorCursorMoves ?? true) && (
@@ -364,9 +416,12 @@ class ToggleScreencastModeAction extends Action2 {
 			}
 
 			const keybinding = keybindingService.resolveKeyboardEvent(event);
+			consoleObservableLogger.debug(`run(accessor=${accessor}): keybinding → ${keybinding}`);
 			const commandDetails = (this._isKbFound(shortcut) && shortcut.commandId) ? this.getCommandDetails(shortcut.commandId) : undefined;
+			consoleObservableLogger.debug(`run(accessor=${accessor}): commandDetails → ${commandDetails}`);
 
 			let commandAndGroupLabel = commandDetails?.title;
+			consoleObservableLogger.debug(`run(accessor=${accessor}): commandAndGroupLabel → ${commandAndGroupLabel}`);
 			let keyLabel: string | undefined | null = keybinding.getLabel();
 
 			if (commandDetails) {
@@ -378,6 +433,7 @@ class ToggleScreencastModeAction extends Action2 {
 					const keybindings = keybindingService.lookupKeybindings(shortcut.commandId)
 						.filter(k => k.getLabel()?.endsWith(keyLabel ?? ''));
 
+					consoleObservableLogger.debug(`run(accessor=${accessor}): keybindings → ${keybindings}`);
 					if (keybindings.length > 0) {
 						keyLabel = keybindings[keybindings.length - 1].getLabel();
 					}
@@ -395,6 +451,7 @@ class ToggleScreencastModeAction extends Action2 {
 					?.replace('LeftArrow', '←')
 					?.replace('RightArrow', '→');
 
+				consoleObservableLogger.debug(`run(accessor=${accessor}): keyLabel → ${keyLabel}`);
 				append(keyboardMarker, $('span.key', {}, keyLabel ?? ''));
 			}
 
@@ -406,13 +463,17 @@ class ToggleScreencastModeAction extends Action2 {
 	}
 
 	private _isKbFound(resolutionResult: ResolutionResult): resolutionResult is { kind: ResultKind.KbFound; commandId: string | null; commandArgs: unknown; isBubble: boolean } {
+		consoleObservableLogger.debug(`>>> Entering _isKbFound(resolutionResult=${resolutionResult})`);
+		consoleObservableLogger.debug(`<<< Exiting _isKbFound(resolutionResult=${resolutionResult})`);
 		return resolutionResult.kind === ResultKind.KbFound;
 	}
 
 	private getCommandDetails(commandId: string): { title: string; category?: string } | undefined {
 		const fromMenuRegistry = MenuRegistry.getCommand(commandId);
+		consoleObservableLogger.debug(`getCommandDetails(commandId=${commandId}): fromMenuRegistry → ${fromMenuRegistry}`);
 
 		if (fromMenuRegistry) {
+			consoleObservableLogger.debug(`>>> Entering getCommandDetails(commandId=${commandId})`);
 			return {
 				title: typeof fromMenuRegistry.title === 'string' ? fromMenuRegistry.title : fromMenuRegistry.title.value,
 				category: fromMenuRegistry.category ? (typeof fromMenuRegistry.category === 'string' ? fromMenuRegistry.category : fromMenuRegistry.category.value) : undefined
@@ -420,6 +481,7 @@ class ToggleScreencastModeAction extends Action2 {
 		}
 
 		const fromCommandsRegistry = CommandsRegistry.getCommand(commandId);
+		consoleObservableLogger.debug(`getCommandDetails(commandId=${commandId}): fromCommandsRegistry → ${fromCommandsRegistry}`);
 
 		if (fromCommandsRegistry?.metadata?.description) {
 			return { title: typeof fromCommandsRegistry.metadata.description === 'string' ? fromCommandsRegistry.metadata.description : fromCommandsRegistry.metadata.description.value };
@@ -442,6 +504,7 @@ class LogStorageAction extends Action2 {
 
 	run(accessor: ServicesAccessor): void {
 		const storageService = accessor.get(IStorageService);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): storageService → ${storageService}`);
 		const dialogService = accessor.get(IDialogService);
 
 		storageService.log();
@@ -463,11 +526,15 @@ class LogWorkingCopiesAction extends Action2 {
 
 	async run(accessor: ServicesAccessor): Promise<void> {
 		const workingCopyService = accessor.get(IWorkingCopyService);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): workingCopyService → ${workingCopyService}`);
 		const workingCopyBackupService = accessor.get(IWorkingCopyBackupService);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): workingCopyBackupService → ${workingCopyBackupService}`);
 		const logService = accessor.get(ILogService);
 		const outputService = accessor.get(IOutputService);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): outputService → ${outputService}`);
 
 		const backups = await workingCopyBackupService.getBackups();
+		consoleObservableLogger.debug(`run(accessor=${accessor}): backups → ${backups}`);
 
 		const msg = [
 			``,
@@ -504,9 +571,12 @@ class RemoveLargeStorageEntriesAction extends Action2 {
 	async run(accessor: ServicesAccessor): Promise<void> {
 		const storageService = accessor.get(IStorageService);
 		const quickInputService = accessor.get(IQuickInputService);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): quickInputService → ${quickInputService}`);
 		const userDataProfileService = accessor.get(IUserDataProfileService);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): userDataProfileService → ${userDataProfileService}`);
 		const dialogService = accessor.get(IDialogService);
 		const environmentService = accessor.get(IEnvironmentService);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): environmentService → ${environmentService}`);
 
 		interface IStorageItem extends IQuickPickItem {
 			readonly key: string;
@@ -525,6 +595,7 @@ class RemoveLargeStorageEntriesAction extends Action2 {
 			for (const target of [StorageTarget.MACHINE, StorageTarget.USER]) {
 				for (const key of storageService.keys(scope, target)) {
 					const value = storageService.get(key, scope);
+					consoleObservableLogger.debug(`run(accessor=${accessor}): value → ${value}`);
 					if (value && (!environmentService.isBuilt /* show all keys in dev */ || value.length > RemoveLargeStorageEntriesAction.SIZE_THRESHOLD)) {
 						items.push({
 							key,
@@ -555,6 +626,8 @@ class RemoveLargeStorageEntriesAction extends Action2 {
 			picker.placeholder = localize('removeLargeStorageEntriesPickerPlaceholder', "Select large entries to remove from storage");
 
 			if (items.length === 0) {
+				consoleObservableLogger.debug(`run(accessor=${accessor}): picker → ${picker}`);
+				consoleObservableLogger.debug(`run(accessor=${accessor}): picker.hideCheckAll → ${picker.hideCheckAll}`);
 				picker.description = localize('removeLargeStorageEntriesPickerDescriptionNoEntries', "There are no large storage entries to remove.");
 			}
 
@@ -568,6 +641,7 @@ class RemoveLargeStorageEntriesAction extends Action2 {
 			disposables.add(picker.onDidHide(() => disposables.dispose()));
 		});
 
+		consoleObservableLogger.debug(`run(accessor=${accessor}): selectedItems → ${selectedItems}`);
 		if (selectedItems.length === 0) {
 			return;
 		}
@@ -584,6 +658,7 @@ class RemoveLargeStorageEntriesAction extends Action2 {
 		}
 
 		const scopesToOptimize = new Set<StorageScope>();
+		consoleObservableLogger.debug(`run(accessor=${accessor}): scopesToOptimize → ${scopesToOptimize}`);
 		for (const item of selectedItems) {
 			storageService.remove(item.key, item.scope);
 			scopesToOptimize.add(item.scope);
@@ -657,6 +732,7 @@ class StopTrackDisposables extends Action2 {
 
 	run(accessor: ServicesAccessor): void {
 		const editorService = accessor.get(IEditorService);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): editorService → ${editorService}`);
 
 		const disposablesSnapshotStateContext = DisposablesSnapshotStateContext.bindTo(accessor.get(IContextKeyService));
 		disposablesSnapshotStateContext.set('stopped');
@@ -664,6 +740,7 @@ class StopTrackDisposables extends Action2 {
 		if (tracker) {
 			const disposableLeaks = new Set<DisposableInfo>();
 
+			consoleObservableLogger.debug(`run(accessor=${accessor}): disposableLeaks → ${disposableLeaks}`);
 			for (const disposable of new Set(tracker.computeLeakingDisposables(1000)?.leaks) ?? []) {
 				if (trackedDisposables.has(disposable.value)) {
 					disposableLeaks.add(disposable);
@@ -671,6 +748,7 @@ class StopTrackDisposables extends Action2 {
 			}
 
 			const leaks = tracker.computeLeakingDisposables(1000, Array.from(disposableLeaks));
+			consoleObservableLogger.debug(`run(accessor=${accessor}): leaks → ${leaks}`);
 			if (leaks) {
 				editorService.openEditor({ resource: undefined, contents: leaks.details });
 			}
@@ -689,6 +767,7 @@ function managedSettingsSourceLabel(source: ManagedSettingsSource): string {
 		case 'nativeMdm': return 'Native MDM';
 		case 'file': return 'File (managed-settings.json)';
 		case 'none': return 'None (no managed settings active)';
+		consoleObservableLogger.debug(`<<< Exiting managedSettingsSourceLabel(source=${source})`);
 	}
 }
 
@@ -699,6 +778,7 @@ function managedSettingsSourceShortLabel(source: ManagedSettingsSource): string 
 		case 'nativeMdm': return 'Native MDM';
 		case 'file': return 'File';
 		case 'none': return 'None';
+		consoleObservableLogger.debug(`<<< Exiting managedSettingsSourceShortLabel(source=${source})`);
 	}
 }
 
@@ -712,20 +792,26 @@ function policyValueSourceLabel(source: PolicyValueSource | undefined): string {
 		case PolicyValueSource.Account: return 'Account';
 		case PolicyValueSource.AccountGate: return 'Account Policy Gate';
 		case undefined: return 'Unknown';
+		consoleObservableLogger.debug(`<<< Exiting policyValueSourceLabel(source=${source})`);
 	}
 }
 
 function managedSettingsPipeline(rawLabel: string, raw: unknown | undefined, normalized: ManagedSettingsData, projected: ManagedSettingsData, rawUnavailableMessage?: string): string {
+	consoleObservableLogger.debug(`>>> Entering managedSettingsPipeline(rawLabel=${rawLabel},raw=${raw},normalized=${normalized},projected=${projected},rawUnavailableMessage=${rawUnavailableMessage})`);
 	let content = `**${markdownText(rawLabel)}**\n\n`;
+	consoleObservableLogger.debug(`managedSettingsPipeline(rawLabel=${rawLabel},raw=${raw},normalized=${normalized},projected=${projected},rawUnavailableMessage=${rawUnavailableMessage}): content → ${content}`);
 	content += raw === undefined ? `*${markdownText(rawUnavailableMessage ?? 'Unavailable')}*\n\n` : markdownJsonBlock(raw);
 	content += '**Normalized bag**\n\n';
 	content += markdownJsonBlock(normalized);
 	content += '**VS Code policy projection**\n\n';
 	content += markdownJsonBlock(projected);
+	consoleObservableLogger.debug(`<<< Exiting managedSettingsPipeline(rawLabel=${rawLabel},raw=${raw},normalized=${normalized},projected=${projected},rawUnavailableMessage=${rawUnavailableMessage})`);
 	return markdownDetails('Source, normalized, and VS Code projection', content);
 }
 
 function formatDiagnosticValue(value: unknown): string {
+	consoleObservableLogger.debug(`>>> Entering formatDiagnosticValue(value=${value})`);
+	consoleObservableLogger.debug(`<<< Exiting formatDiagnosticValue(value=${value})`);
 	return JSON.stringify(value) ?? String(value);
 }
 
@@ -773,18 +859,29 @@ class PolicyDiagnosticsAction extends Action2 {
 	async run(accessor: ServicesAccessor): Promise<void> {
 		const editorService = accessor.get(IEditorService);
 		const commandService = accessor.get(ICommandService);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): commandService → ${commandService}`);
 		const notificationService = accessor.get(INotificationService);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): notificationService → ${notificationService}`);
 		const configurationService = accessor.get(IConfigurationService);
 		const productService = accessor.get(IProductService);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): productService → ${productService}`);
 		const defaultAccountService = accessor.get(IDefaultAccountService);
 		const authenticationService = accessor.get(IAuthenticationService);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): authenticationService → ${authenticationService}`);
 		const authenticationAccessService = accessor.get(IAuthenticationAccessService);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): authenticationAccessService → ${authenticationAccessService}`);
 		const policyService = accessor.get(IPolicyService);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): policyService → ${policyService}`);
 		const accountPolicyGateService = accessor.get(IAccountPolicyGateService);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): accountPolicyGateService → ${accountPolicyGateService}`);
 		const agentHostService = accessor.get(IAgentHostService);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): agentHostService → ${agentHostService}`);
 		const agentHostEnablementService = accessor.get(IAgentHostEnablementService);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): agentHostEnablementService → ${agentHostEnablementService}`);
 		const workspaceContextService = accessor.get(IWorkspaceContextService);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): workspaceContextService → ${workspaceContextService}`);
 		const progressService = accessor.get(IProgressService);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): progressService → ${progressService}`);
 		// Native MDM is a desktop-only channel, registered in the renderer service collection on
 		// desktop and Agents windows but absent in web. Resolve it now, synchronously, because the
 		// accessor is only valid before the first `await` below.
@@ -824,6 +921,9 @@ class PolicyDiagnosticsAction extends Action2 {
 			nativeManagedSettingsService,
 			fileManagedSettingsService,
 		}));
+		consoleObservableLogger.debug(`run(accessor=${accessor}): defaultAccountService → ${defaultAccountService}`);
+		const startTime: number = Date.now();
+		consoleObservableLogger.info(`run(accessor)=${accessor}: count operation took ${Date.now() - startTime} ms`);
 	}
 
 	private async openPolicyDiagnostics(services: IPolicyDiagnosticsServices): Promise<void> {
@@ -845,6 +945,7 @@ class PolicyDiagnosticsAction extends Action2 {
 			fileManagedSettingsService,
 		} = services;
 		const configurationRegistry = Registry.as<IConfigurationRegistry>(ConfigurationExtensions.Configuration);
+		consoleObservableLogger.debug(`openPolicyDiagnostics(services=${services}): configurationRegistry → ${configurationRegistry}`);
 
 		const summary: IPolicyDiagnosticsSummary = {
 			accountPolicyGate: 'Unavailable',
@@ -857,6 +958,7 @@ class PolicyDiagnosticsAction extends Action2 {
 		};
 
 		let content = '';
+		consoleObservableLogger.debug(`openPolicyDiagnostics(services=${services}): content → ${content}`);
 		content += '## System Information\n\n';
 		content += markdownTable(
 			['Property', 'Value'],
@@ -871,16 +973,22 @@ class PolicyDiagnosticsAction extends Action2 {
 		content += '## Account Information\n\n';
 		try {
 			const account = await defaultAccountService.getDefaultAccount();
+			consoleObservableLogger.debug(`openPolicyDiagnostics(services=${services}): account → ${account}`);
 			const sensitiveKeys = ['sessionId', 'analytics_tracking_id'];
+			consoleObservableLogger.debug(`openPolicyDiagnostics(services=${services}): sensitiveKeys → ${sensitiveKeys}`);
 			if (account) {
+				consoleObservableLogger.debug(`>>> Entering openPolicyDiagnostics(services=${services})`);
 				// Try to get username/display info from the authentication session
 				let username = 'Unknown';
+				consoleObservableLogger.debug(`openPolicyDiagnostics(services=${services}): username → ${username}`);
 				let accountLabel = 'Unknown';
+				consoleObservableLogger.debug(`openPolicyDiagnostics(services=${services}): accountLabel → ${accountLabel}`);
 				try {
 					const providerIds = authenticationService.getProviderIds();
 					for (const providerId of providerIds) {
 						const sessions = await authenticationService.getSessions(providerId);
 						const matchingSession = sessions.find(session => session.id === account.sessionId);
+						consoleObservableLogger.debug(`openPolicyDiagnostics(services=${services}): matchingSession → ${matchingSession}`);
 						if (matchingSession) {
 							username = matchingSession.account.id;
 							accountLabel = matchingSession.account.label;
@@ -888,6 +996,7 @@ class PolicyDiagnosticsAction extends Action2 {
 						}
 					}
 				} catch (error) {
+					consoleObservableLogger.error(`Exception in openPolicyDiagnostics(services=${services}): ${(error as Error).message}`, error);
 					// Fallback to just session info
 				}
 
@@ -907,6 +1016,7 @@ class PolicyDiagnosticsAction extends Action2 {
 							? '***'
 							: typeof value === 'object' ? formatDiagnosticValue(value) : String(value);
 						accountPropertyRows.push([key, displayValue]);
+						consoleObservableLogger.debug(`openPolicyDiagnostics(services=${services}): displayValue → ${displayValue}`);
 					}
 				}
 				const policyData = defaultAccountService.policyData;
@@ -927,7 +1037,9 @@ class PolicyDiagnosticsAction extends Action2 {
 		content += '## Account Policy Gate\n\n';
 		try {
 			const gateInfo = accountPolicyGateService.gateInfo;
+			consoleObservableLogger.debug(`openPolicyDiagnostics(services=${services}): gateInfo → ${gateInfo}`);
 			const approvedOrgsRaw = policyService.getPolicyValue(APPROVED_ACCOUNT_ORGANIZATIONS_POLICY_NAME);
+			consoleObservableLogger.debug(`openPolicyDiagnostics(services=${services}): approvedOrgsRaw → ${approvedOrgsRaw}`);
 			summary.accountPolicyGate = gateInfo.reason ? `${gateInfo.state} (${gateInfo.reason})` : gateInfo.state;
 			content += markdownTable(
 				['Property', 'Value'],
@@ -952,10 +1064,14 @@ class PolicyDiagnosticsAction extends Action2 {
 		content += '## Managed Settings\n\n';
 		try {
 			const policyData = defaultAccountService.policyData;
+			consoleObservableLogger.debug(`openPolicyDiagnostics(services=${services}): policyData → ${policyData}`);
 			const serverManagedSettings = policyData?.managedSettings ?? {};
 			const nativeManagedSettings = nativeManagedSettingsService?.managedSettings ?? {};
+			consoleObservableLogger.debug(`openPolicyDiagnostics(services=${services}): nativeManagedSettings → ${nativeManagedSettings}`);
 			const fileManagedSettings = fileManagedSettingsService?.managedSettings ?? {};
+			consoleObservableLogger.debug(`openPolicyDiagnostics(services=${services}): fileManagedSettings → ${fileManagedSettings}`);
 			const fileRawManagedSettings = fileManagedSettingsService?.rawManagedSettings;
+			consoleObservableLogger.debug(`openPolicyDiagnostics(services=${services}): fileRawManagedSettings → ${fileRawManagedSettings}`);
 
 			const declaredDefinitions: Record<string, IManagedSettingPolicyDefinition> = {};
 			for (const property of [...Object.values(configurationRegistry.getConfigurationProperties()), ...Object.values(configurationRegistry.getExcludedConfigurationProperties())]) {
@@ -966,6 +1082,7 @@ class PolicyDiagnosticsAction extends Action2 {
 			}
 
 			const pick = pickManagedSettings(nativeManagedSettings, serverManagedSettings, fileManagedSettings);
+			consoleObservableLogger.debug(`openPolicyDiagnostics(services=${services}): pick → ${pick}`);
 			const parseErrors: { stage: string; message: string }[] = [];
 			const projectChannel = (channel: ManagedSettingsChannel, values: ManagedSettingsData): ManagedSettingsData => projectManagedSettings(
 				values,
@@ -974,11 +1091,16 @@ class PolicyDiagnosticsAction extends Action2 {
 			);
 			const channelContributes = (channel: ManagedSettingsChannel) => pick.activeSources.includes(channel);
 			const nativeProjected = projectChannel('nativeMdm', nativeManagedSettings);
+			consoleObservableLogger.debug(`openPolicyDiagnostics(services=${services}): nativeProjected → ${nativeProjected}`);
 			const serverProjected = projectChannel('server', serverManagedSettings);
+			consoleObservableLogger.debug(`openPolicyDiagnostics(services=${services}): serverProjected → ${serverProjected}`);
 			const fileProjected = projectChannel('file', fileManagedSettings);
+			consoleObservableLogger.debug(`openPolicyDiagnostics(services=${services}): fileProjected → ${fileProjected}`);
 			const effective = projectManagedSettings(pick.values, declaredDefinitions, message => parseErrors.push({ stage: 'effective: project', message }));
+			consoleObservableLogger.debug(`openPolicyDiagnostics(services=${services}): effective → ${effective}`);
 
 			const rawResponse = defaultAccountService.managedSettingsRawResponse;
+			consoleObservableLogger.debug(`openPolicyDiagnostics(services=${services}): rawResponse → ${rawResponse}`);
 			if (isObject(rawResponse)) {
 				adaptManagedSettings(rawResponse as IManagedSettingsResponse, message => parseErrors.push({ stage: 'adapt', message }));
 			}
@@ -1002,8 +1124,10 @@ class PolicyDiagnosticsAction extends Action2 {
 				? pick.activeSources.map(managedSettingsSourceLabel).join(', ')
 				: managedSettingsSourceLabel('none');
 			const effectiveKeyCount = Object.keys(effective).length;
+			consoleObservableLogger.debug(`openPolicyDiagnostics(services=${services}): effectiveKeyCount → ${effectiveKeyCount}`);
 			summary.managedSettingsSources = activeSources;
 			summary.effectiveManagedSettings = `${effectiveKeyCount} ${effectiveKeyCount === 1 ? 'key' : 'keys'}`;
+			consoleObservableLogger.debug(`openPolicyDiagnostics(services=${services}): summary.managedSettingsSources → ${summary.managedSettingsSources}`);
 			summary.managedSettingsIssues = `${parseErrors.length} ${parseErrors.length === 1 ? 'issue' : 'issues'}`;
 
 			content += markdownTable(
@@ -1027,6 +1151,7 @@ class PolicyDiagnosticsAction extends Action2 {
 						managedSettingsSourceShortLabel(resolution.source)
 					])
 				);
+				consoleObservableLogger.debug(`openPolicyDiagnostics(services=${services}): resolutions → ${resolutions}`);
 
 				const contributionRows = resolutions.flatMap(([key, resolution]) => resolution.contributions.map(contribution => [
 					key,
@@ -1039,6 +1164,7 @@ class PolicyDiagnosticsAction extends Action2 {
 					markdownTable(['Key', 'Source', 'Value', 'Status'], contributionRows)
 				);
 			} else {
+				consoleObservableLogger.debug(`openPolicyDiagnostics(services=${services}): contributionRows → ${contributionRows}`);
 				content += '*No managed-settings keys are supplied by any channel.*\n\n';
 			}
 			content += markdownDetails('Merged normalized bag', markdownJsonBlock(pick.values));
@@ -1069,9 +1195,13 @@ class PolicyDiagnosticsAction extends Action2 {
 			}
 
 			const fetchStatus = defaultAccountService.managedSettingsFetchStatus;
+			consoleObservableLogger.debug(`openPolicyDiagnostics(services=${services}): fetchStatus → ${fetchStatus}`);
 			const fetchedAt = defaultAccountService.managedSettingsFetchedAt;
+			consoleObservableLogger.debug(`openPolicyDiagnostics(services=${services}): fetchedAt → ${fetchedAt}`);
 			const clientIdentity = appendManagedSettingsClientIdentity('https://api.github.com/copilot_internal/managed_settings', productService);
+			consoleObservableLogger.debug(`openPolicyDiagnostics(services=${services}): clientIdentity → ${clientIdentity}`);
 			const compatibilityError = defaultAccountService.managedSettingsCompatibilityError;
+			consoleObservableLogger.debug(`openPolicyDiagnostics(services=${services}): compatibilityError → ${compatibilityError}`);
 			content += '#### GitHub Server API\n\n';
 			content += markdownTable(
 				['Property', 'Value'],
@@ -1113,10 +1243,12 @@ class PolicyDiagnosticsAction extends Action2 {
 			content += '*Resolved independently by each provider through its own SDK/runtime. This may include runtime-owned keys that VS Code does not declare as configuration policies.*\n\n';
 			if (!agentHostEnablementService.enabled.get()) {
 				summary.agentRuntime = 'Agent Host disabled';
+				consoleObservableLogger.debug(`openPolicyDiagnostics(services=${services}): summary.agentRuntime → ${summary.agentRuntime}`);
 				content += '*Agent Host is disabled; runtime managed-settings diagnostics were not queried.*\n\n';
 			} else {
 				try {
 					const runtimeDiagnostics = await raceTimeout(agentHostService.getManagedSettingsDiagnostics(), AGENT_RUNTIME_DIAGNOSTICS_TIMEOUT);
+					consoleObservableLogger.debug(`openPolicyDiagnostics(services=${services}): runtimeDiagnostics → ${runtimeDiagnostics}`);
 					if (!runtimeDiagnostics) {
 						summary.agentRuntime = 'Timed out';
 						content += '*The Agent Host did not return provider diagnostics within 6 seconds. The report continued without a runtime snapshot; check the Agent Host log for a stalled provider.*\n\n';
@@ -1125,6 +1257,7 @@ class PolicyDiagnosticsAction extends Action2 {
 						content += '*No agent provider exposes managed-settings diagnostics.*\n\n';
 					} else {
 						const failedProviderCount = runtimeDiagnostics.filter(diagnostic => diagnostic.error).length;
+						consoleObservableLogger.debug(`openPolicyDiagnostics(services=${services}): failedProviderCount → ${failedProviderCount}`);
 						summary.agentRuntime = `${runtimeDiagnostics.length} ${runtimeDiagnostics.length === 1 ? 'provider' : 'providers'}, ${failedProviderCount} failed`;
 						for (const diagnostic of runtimeDiagnostics) {
 							content += `#### ${markdownText(diagnostic.provider)}\n\n`;
@@ -1148,9 +1281,13 @@ class PolicyDiagnosticsAction extends Action2 {
 		content += '## Policy-Controlled Settings\n\n';
 
 		const policyConfigurations = configurationRegistry.getPolicyConfigurations();
+		consoleObservableLogger.debug(`openPolicyDiagnostics(services=${services}): policyConfigurations → ${policyConfigurations}`);
 		const policyReferenceConfigurations = configurationRegistry.getPolicyReferenceConfigurations();
+		consoleObservableLogger.debug(`openPolicyDiagnostics(services=${services}): policyReferenceConfigurations → ${policyReferenceConfigurations}`);
 		const configurationProperties = configurationRegistry.getConfigurationProperties();
+		consoleObservableLogger.debug(`openPolicyDiagnostics(services=${services}): configurationProperties → ${configurationProperties}`);
 		const excludedProperties = configurationRegistry.getExcludedConfigurationProperties();
+		consoleObservableLogger.debug(`openPolicyDiagnostics(services=${services}): excludedProperties → ${excludedProperties}`);
 
 		if (policyConfigurations.size > 0 || policyReferenceConfigurations.size > 0) {
 			// eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -1159,9 +1296,12 @@ class PolicyDiagnosticsAction extends Action2 {
 			const notAppliedPolicy: Array<{ name: string; key: string; property: any; inspection: any }> = [];
 
 			const collectPolicySetting = (policyName: string, settingKey: string) => {
+				consoleObservableLogger.debug(`>>> Entering collectPolicySetting(policyName=${policyName},settingKey=${settingKey})`);
 				const property = configurationProperties[settingKey] ?? excludedProperties[settingKey];
 				if (property) {
+					consoleObservableLogger.debug(`collectPolicySetting(policyName=${policyName},settingKey=${settingKey}): property → ${property}`);
 					const inspectValue = configurationService.inspect(settingKey);
+					consoleObservableLogger.debug(`collectPolicySetting(policyName=${policyName},settingKey=${settingKey}): inspectValue → ${inspectValue}`);
 					const settingInfo = {
 						name: policyName,
 						key: settingKey,
@@ -1173,6 +1313,7 @@ class PolicyDiagnosticsAction extends Action2 {
 						appliedPolicy.push(settingInfo);
 					} else {
 						notAppliedPolicy.push(settingInfo);
+						consoleObservableLogger.debug(`<<< Exiting collectPolicySetting(policyName=${policyName},settingKey=${settingKey})`);
 					}
 				}
 			};
@@ -1192,6 +1333,7 @@ class PolicyDiagnosticsAction extends Action2 {
 			appliedPolicy.sort((a, b) => getPolicySource(a.name).localeCompare(getPolicySource(b.name)) || a.name.localeCompare(b.name));
 			notAppliedPolicy.sort((a, b) => a.name.localeCompare(b.name) || a.key.localeCompare(b.key));
 			summary.policyControlledSettings = `${appliedPolicy.length} applied, ${notAppliedPolicy.length} not applied`;
+			consoleObservableLogger.debug(`openPolicyDiagnostics(services=${services}): summary.policyControlledSettings → ${summary.policyControlledSettings}`);
 			if (appliedPolicy.length > 0) {
 				content += markdownTable(
 					['Setting Key', 'Policy Name', 'Policy Source'],
@@ -1203,8 +1345,10 @@ class PolicyDiagnosticsAction extends Action2 {
 				);
 
 				let policyDetails = '';
+				consoleObservableLogger.debug(`openPolicyDiagnostics(services=${services}): policyDetails → ${policyDetails}`);
 				for (const setting of appliedPolicy) {
 					const managedSettingsKeys = setting.property.policy?.managedSettings ? Object.keys(setting.property.policy.managedSettings).join(', ') : '';
+					consoleObservableLogger.debug(`openPolicyDiagnostics(services=${services}): managedSettingsKeys → ${managedSettingsKeys}`);
 					policyDetails += `**${markdownText(setting.key)}**\n\n`;
 					policyDetails += markdownTable(
 						['Property', 'Value'],
@@ -1240,8 +1384,11 @@ class PolicyDiagnosticsAction extends Action2 {
 		content += '## Chat Harness Enforcement\n\n';
 		try {
 			const sandboxEnforced = agentHostEnablementService.managedSandboxEnforced.get();
+			consoleObservableLogger.debug(`openPolicyDiagnostics(services=${services}): sandboxEnforced → ${sandboxEnforced}`);
 			const virtualWorkspace = isVirtualWorkspace(workspaceContextService.getWorkspace());
+			consoleObservableLogger.debug(`openPolicyDiagnostics(services=${services}): virtualWorkspace → ${virtualWorkspace}`);
 			const agentHostEnabled = agentHostEnablementService.enabled.get();
+			consoleObservableLogger.debug(`openPolicyDiagnostics(services=${services}): agentHostEnabled → ${agentHostEnabled}`);
 
 			if (!sandboxEnforced) {
 				summary.chatHarnessEnforcement = 'Not enforced';
@@ -1264,16 +1411,21 @@ class PolicyDiagnosticsAction extends Action2 {
 		content += '## Authentication Information\n\n';
 		try {
 			const providerIds = authenticationService.getProviderIds();
+			consoleObservableLogger.debug(`openPolicyDiagnostics(services=${services}): providerIds → ${providerIds}`);
 
 			if (providerIds.length > 0) {
 				content += '### Authentication Providers\n\n';
 				const providerRows: string[][] = [];
 				let sessionDetails = '';
+				consoleObservableLogger.debug(`openPolicyDiagnostics(services=${services}): sessionDetails → ${sessionDetails}`);
 				for (const providerId of providerIds) {
 					try {
 						const sessions = await authenticationService.getSessions(providerId);
+						consoleObservableLogger.debug(`openPolicyDiagnostics(services=${services}): sessions → ${sessions}`);
 						const accounts = sessions.map(session => session.account);
+						consoleObservableLogger.debug(`openPolicyDiagnostics(services=${services}): accounts → ${accounts}`);
 						const uniqueAccounts = Array.from(new Set(accounts.map(account => account.label)));
+						consoleObservableLogger.debug(`openPolicyDiagnostics(services=${services}): uniqueAccounts → ${uniqueAccounts}`);
 						providerRows.push([providerId, String(sessions.length), uniqueAccounts.join(', ') || 'None']);
 						if (sessions.length > 0) {
 							sessionDetails += `**${markdownText(providerId)}**\n\n`;
@@ -1281,8 +1433,10 @@ class PolicyDiagnosticsAction extends Action2 {
 							for (const session of sessions) {
 								const accountName = session.account.label;
 								const scopes = session.scopes.join(', ') || 'Default';
+								consoleObservableLogger.debug(`openPolicyDiagnostics(services=${services}): scopes → ${scopes}`);
 								try {
 									const allowedExtensions = authenticationAccessService.readAllowedExtensions(providerId, accountName);
+									consoleObservableLogger.debug(`openPolicyDiagnostics(services=${services}): allowedExtensions → ${allowedExtensions}`);
 									const extensionNames = allowedExtensions
 										.filter(ext => ext.allowed !== false)
 										.map(ext => `${ext.name}${ext.trusted ? ' (trusted)' : ''}`)
@@ -1297,6 +1451,7 @@ class PolicyDiagnosticsAction extends Action2 {
 						}
 					} catch (error) {
 						const message = getErrorMessage(error);
+						consoleObservableLogger.debug(`openPolicyDiagnostics(services=${services}): message → ${message}`);
 						providerRows.push([providerId, 'Error', message]);
 						sessionDetails += `**${markdownText(providerId)}**\n\n*Error retrieving sessions: ${markdownText(message)}*\n\n`;
 					}
@@ -1328,6 +1483,7 @@ class PolicyDiagnosticsAction extends Action2 {
 				]
 			) +
 			content;
+			consoleObservableLogger.debug(`openPolicyDiagnostics(services=${services}): report → ${report}`);
 
 		const resource = URI.from({
 			scheme: Schemas.untitled,
@@ -1341,6 +1497,7 @@ class PolicyDiagnosticsAction extends Action2 {
 			options: { pinned: true }
 		});
 		if (!editorPane) {
+			consoleObservableLogger.debug(`openPolicyDiagnostics(services=${services}): editorPane → ${editorPane}`);
 			notificationService.warn(localize(
 				'policyDiagnostics.previewMissingResource',
 				"Policy diagnostics opened as Markdown source because the rendered preview could not be initialized."
@@ -1374,11 +1531,15 @@ class SyncAccountPolicyAction extends Action2 {
 	async run(accessor: ServicesAccessor): Promise<void> {
 		const defaultAccountService = accessor.get(IDefaultAccountService);
 		const dialogService = accessor.get(IDialogService);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): dialogService → ${dialogService}`);
 		const logService = accessor.get(ILogService);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): logService → ${logService}`);
 
 		try {
+			const startTime: number = Date.now();
 			logService.info('[DefaultAccount] Manually syncing account policy');
 			await defaultAccountService.refresh({ forceRefresh: true });
+			consoleObservableLogger.info(`run(accessor)=${accessor}: count operation took ${Date.now() - startTime} ms`);
 			await dialogService.info(localize('syncAccountPolicy.success', "Account policy has been synced."));
 		} catch (error) {
 			logService.error('[DefaultAccount] Failed to sync account policy', error);

@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -28,6 +29,8 @@ const SUPPORTED_TARGETS = new Set<string>([
 ]);
 
 function isOnDeviceTranscriptionSupported(): boolean {
+	consoleObservableLogger.debug('>>> Entering isOnDeviceTranscriptionSupported()');
+	consoleObservableLogger.debug('<<< Exiting isOnDeviceTranscriptionSupported()');
 	return !!platform && !!arch && SUPPORTED_TARGETS.has(`${platform}-${arch}`);
 }
 
@@ -54,6 +57,7 @@ export class LocalTranscriptionService {
 
 	private _getChannel(): IChannel {
 		if (!this._channel) {
+			consoleObservableLogger.debug('>>> Entering _getChannel()');
 			this._channel = getDelayedChannel((async () => {
 				const { client } = await this.utilityProcessWorkerWorkbenchService.createWorker({
 					moduleId: 'vs/platform/localTranscription/node/localTranscriptionMain',
@@ -73,6 +77,7 @@ export class LocalTranscriptionService {
 
 	private _getProxy(): ILocalTranscriptionService {
 		if (!this._proxy) {
+			consoleObservableLogger.debug('>>> Entering _getProxy()');
 			this._proxy = ProxyChannel.toService<ILocalTranscriptionService>(this._getChannel(), { disableMarshalling: true });
 		}
 		return this._proxy;
@@ -84,8 +89,10 @@ export class LocalTranscriptionService {
 	getModelStatus() { return this._getProxy().getModelStatus(); }
 	importModel(options: Parameters<ILocalTranscriptionService['importModel']>[0]) { return this._getProxy().importModel(options); }
 	start(options: { cacheDir: string; model?: string; language?: string }) {
+		consoleObservableLogger.debug(`>>> Entering start(options=${options})`);
 		const { proxyUrl, noProxy, proxyStrictSSL, proxyAuthorization } = this._resolveProxyConfig();
 		const runtime = this.productService.dictationRuntime;
+		consoleObservableLogger.debug(`<<< Exiting start(options=${options})`);
 		return this._getProxy().start({
 			cacheDir: options.cacheDir,
 			model: options.model,
@@ -110,12 +117,17 @@ export class LocalTranscriptionService {
 	 * applies and TLS verification stays on.
 	 */
 	private _resolveProxyConfig(): { proxyUrl: string | undefined; noProxy: string | undefined; proxyStrictSSL: boolean | undefined; proxyAuthorization: string | undefined } {
+		consoleObservableLogger.debug('>>> Entering _resolveProxyConfig()');
 		const proxyUrl = this.configurationService.getValue<string>('http.proxy')?.trim() || undefined;
 		const noProxyList = this.configurationService.getValue<string[]>('http.noProxy');
 		const noProxy = Array.isArray(noProxyList) && noProxyList.length ? noProxyList.join(',') : undefined;
 		const strictSSL = this.configurationService.getValue<boolean>('http.proxyStrictSSL');
+		consoleObservableLogger.debug(`_resolveProxyConfig(): proxyUrl → ${proxyUrl}`);
+		consoleObservableLogger.debug(`_resolveProxyConfig(): noProxyList → ${noProxyList}`);
+		consoleObservableLogger.debug(`_resolveProxyConfig(): noProxy → ${noProxy}`);
 		const proxyStrictSSL = strictSSL === false ? false : undefined;
 		const proxyAuthorization = this.configurationService.getValue<string>('http.proxyAuthorization')?.trim() || undefined;
+		consoleObservableLogger.debug(`_resolveProxyConfig(): strictSSL → ${strictSSL}`);
 		return { proxyUrl, noProxy, proxyStrictSSL, proxyAuthorization };
 	}
 }

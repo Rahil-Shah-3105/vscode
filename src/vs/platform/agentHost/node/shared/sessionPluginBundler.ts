@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -34,6 +35,7 @@ function pluginDirForType(type: DiscoveredType): string | undefined {
 		case DiscoveredType.Instruction: return 'rules';
 		case DiscoveredType.Hook: return 'hooks';
 		case DiscoveredType.AgentInstruction: return undefined;
+		consoleObservableLogger.debug(`<<< Exiting pluginDirForType(type=${type})`);
 	}
 }
 
@@ -69,6 +71,7 @@ export class SessionPluginBundler extends Disposable {
 		super();
 		const authority = `host-${hash(workingDirectory.toString())}`;
 		this._rootUri = URI.joinPath(pluginManager.basePath, HOST_DISCOVERY_DIR, authority);
+		consoleObservableLogger.debug(`constructor(workingDirectory=${workingDirectory},_fileService=${_fileService},pluginManager=${pluginManager}): authority → ${authority}`);
 	}
 
 	get rootUri(): URI {
@@ -144,6 +147,7 @@ export class SessionPluginBundler extends Disposable {
 		} satisfies IBundleResult;
 
 		if (this._lastNonce === nonce) {
+			consoleObservableLogger.debug(`bundle(directories=${directories},token=<redacted>): result → ${result}`);
 			return result;
 		}
 

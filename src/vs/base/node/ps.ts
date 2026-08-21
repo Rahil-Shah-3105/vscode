@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -19,6 +20,7 @@ export function listProcesses(rootPid: number): Promise<ProcessItem> {
 
 		function addToTree(pid: number, ppid: number, cmd: string, load: number, mem: number) {
 			const parent = map.get(ppid);
+			consoleObservableLogger.debug(`>>> Entering addToTree(pid=${pid},ppid=${ppid},cmd=${cmd},load=${load},mem=${mem})`);
 			if (pid === rootPid || parent) {
 				const item: ProcessItem = {
 					name: findName(cmd),
@@ -41,6 +43,7 @@ export function listProcesses(rootPid: number): Promise<ProcessItem> {
 					parent.children.push(item);
 					if (parent.children.length > 1) {
 						parent.children = parent.children.sort((a, b) => a.pid - b.pid);
+						consoleObservableLogger.debug(`<<< Exiting addToTree(pid=${pid},ppid=${ppid},cmd=${cmd},load=${load},mem=${mem})`);
 					}
 				}
 			}
@@ -51,9 +54,12 @@ export function listProcesses(rootPid: number): Promise<ProcessItem> {
 			const WINDOWS_CRASH_REPORTER = /--crashes-directory/i;
 			const CONPTY = /conhost\.exe.+--headless/i;
 			const TYPE = /--type=([a-zA-Z-]+)/;
+			consoleObservableLogger.debug(`findName(cmd=${cmd}): TYPE → ${TYPE}`);
 
 			// find windows crash reporter
 			if (WINDOWS_CRASH_REPORTER.exec(cmd)) {
+				consoleObservableLogger.debug(`>>> Entering findName(cmd=${cmd})`);
+				consoleObservableLogger.debug(`<<< Exiting findName(cmd=${cmd})`);
 				return 'electron-crash-reporter';
 			}
 
@@ -64,6 +70,7 @@ export function listProcesses(rootPid: number): Promise<ProcessItem> {
 
 			// find "--type=xxxx"
 			let matches = TYPE.exec(cmd);
+			consoleObservableLogger.debug(`findName(cmd=${cmd}): matches → ${matches}`);
 			if (matches && matches.length === 2) {
 				if (matches[1] === 'renderer') {
 					return `window`;
@@ -81,6 +88,7 @@ export function listProcesses(rootPid: number): Promise<ProcessItem> {
 
 			if (cmd.indexOf('node ') < 0 && cmd.indexOf('node.exe') < 0) {
 				let result = ''; // find all xyz.js
+				consoleObservableLogger.debug(`findName(cmd=${cmd}): result → ${result}`);
 				do {
 					matches = JS_FILENAME_PATTERN.exec(cmd);
 					if (matches) {
@@ -98,6 +106,7 @@ export function listProcesses(rootPid: number): Promise<ProcessItem> {
 
 		if (process.platform === 'win32') {
 			const cleanUNCPrefix = (value: string): string => {
+				consoleObservableLogger.debug(`>>> Entering cleanUNCPrefix(value=${value})`);
 				if (value.indexOf('\\\\?\\') === 0) {
 					return value.substring(4);
 				} else if (value.indexOf('\\??\\') === 0) {
@@ -107,6 +116,7 @@ export function listProcesses(rootPid: number): Promise<ProcessItem> {
 				} else if (value.indexOf('"\\??\\') === 0) {
 					return '"' + value.substring(5);
 				} else {
+					consoleObservableLogger.debug(`<<< Exiting cleanUNCPrefix(value=${value})`);
 					return value;
 				}
 			};
@@ -160,12 +170,15 @@ export function listProcesses(rootPid: number): Promise<ProcessItem> {
 		// OS X & Linux
 		else {
 			function calculateLinuxCpuUsage() {
+			consoleObservableLogger.debug('>>> Entering calculateLinuxCpuUsage()');
 
 				// Flatten rootItem to get a list of all VSCode processes
 				let processes = [rootItem];
+				consoleObservableLogger.debug(`calculateLinuxCpuUsage(): processes → ${processes}`);
 				const pids: number[] = [];
 				while (processes.length) {
 					const process = processes.shift();
+					consoleObservableLogger.debug(`calculateLinuxCpuUsage(): process → ${process}`);
 					if (process) {
 						pids.push(process.pid);
 						if (process.children) {
@@ -178,6 +191,7 @@ export function listProcesses(rootPid: number): Promise<ProcessItem> {
 				// recalculate the usage over a one second interval
 				// JSON.stringify is needed to escape spaces, https://github.com/nodejs/node/issues/6803
 				let cmd = JSON.stringify(FileAccess.asFileUri('vs/base/node/cpuUsage.sh').fsPath);
+				consoleObservableLogger.debug(`calculateLinuxCpuUsage(): cmd → ${cmd}`);
 				cmd += ' ' + pids.join(' ');
 
 				exec(cmd, {}, (err, stdout, stderr) => {
@@ -196,6 +210,7 @@ export function listProcesses(rootPid: number): Promise<ProcessItem> {
 						}
 
 						resolve(rootItem);
+						consoleObservableLogger.debug('<<< Exiting calculateLinuxCpuUsage()');
 					}
 				});
 			}
@@ -246,9 +261,12 @@ export function listProcesses(rootPid: number): Promise<ProcessItem> {
 
 function parsePsOutput(stdout: string, addToTree: (pid: number, ppid: number, cmd: string, load: number, mem: number) => void): void {
 	const PID_CMD = /^\s*([0-9]+)\s+([0-9]+)\s+([0-9]+\.[0-9]+)\s+([0-9]+\.[0-9]+)\s+(.+)$/;
+	consoleObservableLogger.debug(`parsePsOutput(stdout=${stdout},addToTree=${addToTree}): PID_CMD → ${PID_CMD}`);
 	const lines = stdout.toString().split('\n');
+	consoleObservableLogger.debug(`parsePsOutput(stdout=${stdout},addToTree=${addToTree}): lines → ${lines}`);
 	for (const line of lines) {
 		const matches = PID_CMD.exec(line.trim());
+		consoleObservableLogger.debug(`parsePsOutput(stdout=${stdout},addToTree=${addToTree}): matches → ${matches}`);
 		if (matches && matches.length === 6) {
 			addToTree(parseInt(matches[1]), parseInt(matches[2]), matches[5], parseFloat(matches[3]), parseFloat(matches[4]));
 		}

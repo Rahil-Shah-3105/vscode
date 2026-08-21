@@ -31,19 +31,27 @@ export class Logger {
 	constructor(private readonly category: string) { }
 
 	private log(logTarget: ICompletionsLogTargetService, level: LogLevel, ...extra: unknown[]) {
+		logger.debug(`>>> Entering log(logTarget=${logTarget},level=${level})`);
 		logTarget.logIt(level, this.category, ...extra);
+		logger.debug(`<<< Exiting log(logTarget=${logTarget},level=${level})`);
 	}
 
 	debug(logTarget: ICompletionsLogTargetService, ...extra: unknown[]) {
+		logger.debug(`>>> Entering debug(logTarget=${logTarget})`);
 		this.log(logTarget, LogLevel.DEBUG, ...extra);
+		logger.debug(`<<< Exiting debug(logTarget=${logTarget})`);
 	}
 
 	info(logTarget: ICompletionsLogTargetService, ...extra: unknown[]) {
+		logger.debug(`>>> Entering info(logTarget=${logTarget})`);
 		this.log(logTarget, LogLevel.INFO, ...extra);
+		logger.debug(`<<< Exiting info(logTarget=${logTarget})`);
 	}
 
 	warn(logTarget: ICompletionsLogTargetService, ...extra: unknown[]) {
+		logger.debug(`>>> Entering warn(logTarget=${logTarget})`);
 		this.log(logTarget, LogLevel.WARN, ...extra);
+		logger.debug(`<<< Exiting warn(logTarget=${logTarget})`);
 	}
 
 	/**
@@ -52,7 +60,9 @@ export class Logger {
 	 * logging exception details.
 	 */
 	error(logTarget: ICompletionsLogTargetService, ...extra: unknown[]) {
+		logger.debug(`>>> Entering error(logTarget=${logTarget})`);
 		this.log(logTarget, LogLevel.ERROR, ...extra);
+		logger.debug(`<<< Exiting error(logTarget=${logTarget})`);
 	}
 
 	/**
@@ -64,10 +74,12 @@ export class Logger {
 	 * @param message An optional message for context (e.g. "Request error"). Must not contain customer data. **Do not include stack trace or messages from the error object.**
 	 */
 	exception(accessor: ServicesAccessor, error: unknown, origin: string) {
+		logger.debug(`>>> Entering exception(accessor=${accessor},error=${error},origin=${origin})`);
 		// ignore VS Code cancellations
 		if (error instanceof Error && error.name === 'Canceled' && error.message === 'Canceled') { return; }
 
 		let message = origin;
+		logger.debug(`exception(accessor=${accessor},error=${error},origin=${origin}): message → ${message}`);
 		if (origin.startsWith('.')) {
 			message = origin.substring(1);
 			origin = `${this.category}${origin}`;
@@ -77,6 +89,7 @@ export class Logger {
 
 		const safeError: Error = error instanceof Error ? error : new Error(`Non-error thrown: ${String(error)}`);
 		this.log(accessor.get(ICompletionsLogTargetService), LogLevel.ERROR, `${message}:`, safeError);
+		logger.debug(`<<< Exiting exception(accessor=${accessor},error=${error},origin=${origin})`);
 	}
 }
 

@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -37,8 +38,11 @@ export class ExtensionDependencyChecker extends Disposable implements IWorkbench
 	}
 
 	private async getUninstalledMissingDependencies(): Promise<string[]> {
+		consoleObservableLogger.debug('>>> Entering getUninstalledMissingDependencies()');
 		const allMissingDependencies = await this.getAllMissingDependencies();
+		consoleObservableLogger.debug(`getUninstalledMissingDependencies(): allMissingDependencies → ${allMissingDependencies}`);
 		const localExtensions = await this.extensionsWorkbenchService.queryLocal();
+		consoleObservableLogger.debug(`getUninstalledMissingDependencies(): localExtensions → ${localExtensions}`);
 		return allMissingDependencies.filter(id => localExtensions.every(l => !areSameExtensions(l.identifier, { id })));
 	}
 
@@ -47,12 +51,14 @@ export class ExtensionDependencyChecker extends Disposable implements IWorkbench
 		const runningExtensionsIds: Set<string> = this.extensionService.extensions.reduce((result, r) => { result.add(r.identifier.value.toLowerCase()); return result; }, new Set<string>());
 		const missingDependencies: Set<string> = new Set<string>();
 		for (const extension of this.extensionService.extensions) {
+			consoleObservableLogger.debug('>>> Entering getAllMissingDependencies()');
 			if (extension.extensionDependencies) {
 				extension.extensionDependencies.forEach(dep => {
 					if (!runningExtensionsIds.has(dep.toLowerCase())) {
 						missingDependencies.add(dep);
 					}
 				});
+			consoleObservableLogger.debug('<<< Exiting getAllMissingDependencies()');
 			}
 		}
 		return [...missingDependencies.values()];
@@ -60,9 +66,12 @@ export class ExtensionDependencyChecker extends Disposable implements IWorkbench
 
 	private async installMissingDependencies(): Promise<void> {
 		const missingDependencies = await this.getUninstalledMissingDependencies();
+		consoleObservableLogger.debug(`installMissingDependencies(): missingDependencies → ${missingDependencies}`);
+		consoleObservableLogger.debug('>>> Entering installMissingDependencies()');
 		if (missingDependencies.length) {
 			const extensions = await this.extensionsWorkbenchService.getExtensions(missingDependencies.map(id => ({ id })), CancellationToken.None);
 			if (extensions.length) {
+				consoleObservableLogger.debug(`installMissingDependencies(): extensions → ${extensions}`);
 				await Promises.settled(extensions.map(extension => this.extensionsWorkbenchService.install(extension)));
 				this.notificationService.notify({
 					severity: Severity.Info,
@@ -75,6 +84,7 @@ export class ExtensionDependencyChecker extends Disposable implements IWorkbench
 			}
 		} else {
 			this.notificationService.info(localize('no missing deps', "There are no missing dependencies to install."));
+			consoleObservableLogger.debug('<<< Exiting installMissingDependencies()');
 		}
 	}
 }

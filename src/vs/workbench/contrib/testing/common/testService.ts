@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -102,6 +103,7 @@ export const getContextForTestItem = (collection: IMainThreadTestCollection, id:
 		id = TestId.fromString(id);
 	}
 
+	consoleObservableLogger.debug(`getContextForTestItem(collection=${collection},id=${id}): id → ${id}`);
 	if (id.isRoot) {
 		return { controller: id.toString() };
 	}
@@ -110,12 +112,14 @@ export const getContextForTestItem = (collection: IMainThreadTestCollection, id:
 	for (const i of id.idsFromRoot()) {
 		if (!i.isRoot) {
 			const test = collection.getNodeById(i.toString());
+			consoleObservableLogger.debug(`getContextForTestItem(collection=${collection},id=${id}): test → ${test}`);
 			if (test) {
 				context.tests.push(test);
 			}
 		}
 	}
 
+	consoleObservableLogger.debug(`<<< Exiting getContextForTestItem(collection=${collection},id=${id})`);
 	return context;
 };
 
@@ -130,7 +134,9 @@ export const expandAndGetTestById = async (collection: IMainThreadTestCollection
 	let expandToLevel = 0;
 	for (let i = idPath.length - 1; !ct.isCancellationRequested && i >= expandToLevel;) {
 		const id = idPath[i].toString();
+		consoleObservableLogger.debug(`expandAndGetTestById(collection=${collection},id=${id},ct=${ct}): id → ${id}`);
 		const existing = collection.getNodeById(id);
+		consoleObservableLogger.debug(`expandAndGetTestById(collection=${collection},id=${id},ct=${ct}): existing → ${existing}`);
 		if (!existing) {
 			i--;
 			continue;
@@ -155,6 +161,7 @@ export const expandAndGetTestById = async (collection: IMainThreadTestCollection
  * Waits for the test to no longer be in the "busy" state.
  */
 export const waitForTestToBeIdle = (testService: ITestService, test: IncrementalTestCollectionItem) => {
+	consoleObservableLogger.debug(`>>> Entering waitForTestToBeIdle(testService=${testService},test=${test})`);
 	if (!test.item.busy) {
 		return;
 	}
@@ -167,6 +174,7 @@ export const waitForTestToBeIdle = (testService: ITestService, test: Incremental
 			}
 		});
 	});
+	consoleObservableLogger.debug(`<<< Exiting waitForTestToBeIdle(testService=${testService},test=${test})`);
 };
 
 /**
@@ -179,23 +187,28 @@ export const testsInFile = async function* (testService: ITestService, ident: IU
 	// work correctly in remote environments such as WSL, SSH, and dev containers
 	// where URI.file(path) may produce a non-canonical form. Fixes #275268.
 	const canonicalUri = ident.asCanonicalUri(uri);
+	consoleObservableLogger.debug(`testsInFile(testService=${testService},ident=${ident},uri=${uri},waitForIdle=${waitForIdle},descendInFile=${descendInFile}): canonicalUri → ${canonicalUri}`);
 
 	// In this function we go to a bit of effort to avoid awaiting unnecessarily
 	// and bulking the test collections we do collect for consumers. This fixes
 	// a performance issue (#235819) where a large number of tests in a file
 	// would cause a long delay switching editors.
 	const queue = new LinkedList<Iterable<string> | DeferredPromise<Iterable<string>>>();
+	consoleObservableLogger.debug(`testsInFile(testService=${testService},ident=${ident},uri=${uri},waitForIdle=${waitForIdle},descendInFile=${descendInFile}): queue → ${queue}`);
 
 	const existing = [...testService.collection.getNodeByUrl(canonicalUri)].sort((a, b) => a.item.extId.length - b.item.extId.length);
+	consoleObservableLogger.debug(`testsInFile(testService=${testService},ident=${ident},uri=${uri},waitForIdle=${waitForIdle},descendInFile=${descendInFile}): existing → ${existing}`);
 
 	// getNodeByUrl will return all known tests in the URI, but this can include
 	// children of tests even when `descendInFile` is false. Remove those cases.
 	for (let i = 0; i < existing.length - 1; i++) {
+		consoleObservableLogger.debug(`>>> Entering testsInFile(testService=${testService},ident=${ident},uri=${uri},waitForIdle=${waitForIdle},descendInFile=${descendInFile})`);
 		const prefix = existing[i].item.extId + TestIdPathParts.Delimiter;
 		for (let k = i + 1; k < existing.length; k++) {
 			if (existing[k].item.extId.startsWith(prefix)) {
 				existing.splice(k--, 1);
 			}
+		consoleObservableLogger.debug(`<<< Exiting testsInFile(testService=${testService},ident=${ident},uri=${uri},waitForIdle=${waitForIdle},descendInFile=${descendInFile})`);
 		}
 	}
 
@@ -205,6 +218,7 @@ export const testsInFile = async function* (testService: ITestService, ident: IU
 	let gather: IncrementalTestCollectionItem[] = [];
 	while (queue.size > 0) {
 		const next = queue.pop()!;
+		consoleObservableLogger.debug(`testsInFile(testService=${testService},ident=${ident},uri=${uri},waitForIdle=${waitForIdle},descendInFile=${descendInFile}): next → ${next}`);
 		let ids: Iterable<string>;
 		if (!(next instanceof DeferredPromise)) {
 			ids = next;
@@ -221,6 +235,7 @@ export const testsInFile = async function* (testService: ITestService, ident: IU
 		for (const id of ids) {
 			n++;
 			const test = testService.collection.getNodeById(id);
+			consoleObservableLogger.debug(`testsInFile(testService=${testService},ident=${ident},uri=${uri},waitForIdle=${waitForIdle},descendInFile=${descendInFile}): test → ${test}`);
 			if (!test) {
 				continue; // possible because we expand async and things could delete
 			}
@@ -272,9 +287,12 @@ export const testsInFile = async function* (testService: ITestService, ident: IU
 export const testsUnderUri = async function* (testService: ITestService, ident: IUriIdentityService, uri: URI, waitForIdle = true): AsyncIterable<IncrementalTestCollectionItem> {
 
 	const queue = [testService.collection.rootIds];
+	consoleObservableLogger.debug(`testsUnderUri(testService=${testService},ident=${ident},uri=${uri},waitForIdle=${waitForIdle}): queue → ${queue}`);
 	while (queue.length) {
+		consoleObservableLogger.debug(`>>> Entering testsUnderUri(testService=${testService},ident=${ident},uri=${uri},waitForIdle=${waitForIdle})`);
 		for (const testId of queue.pop()!) {
 			const test = testService.collection.getNodeById(testId);
+			consoleObservableLogger.debug(`testsUnderUri(testService=${testService},ident=${ident},uri=${uri},waitForIdle=${waitForIdle}): test → ${test}`);
 
 			// Expand tests with URIs that are parent of the item, add tests
 			// that are within the URI. Don't add their children, since those
@@ -291,6 +309,7 @@ export const testsUnderUri = async function* (testService: ITestService, ident: 
 					await waitForTestToBeIdle(testService, test);
 				}
 				queue.push(test.children.values());
+				consoleObservableLogger.debug(`<<< Exiting testsUnderUri(testService=${testService},ident=${ident},uri=${uri},waitForIdle=${waitForIdle})`);
 			}
 		}
 	}
@@ -301,11 +320,13 @@ export const testsUnderUri = async function* (testService: ITestService, ident: 
  * their children are included.
  */
 export const simplifyTestsToExecute = (collection: IMainThreadTestCollection, tests: IncrementalTestCollectionItem[]): IncrementalTestCollectionItem[] => {
+	consoleObservableLogger.debug(`>>> Entering simplifyTestsToExecute(collection=${collection},tests=${tests})`);
 	if (tests.length < 2) {
 		return tests;
 	}
 
 	const tree = new WellDefinedPrefixTree<IncrementalTestCollectionItem>();
+	consoleObservableLogger.debug(`simplifyTestsToExecute(collection=${collection},tests=${tests}): tree → ${tree}`);
 	for (const test of tests) {
 		tree.insert(TestId.fromString(test.item.extId).path, test);
 	}
@@ -315,6 +336,7 @@ export const simplifyTestsToExecute = (collection: IMainThreadTestCollection, te
 	// Returns the node if it and any children should be included. Otherwise
 	// pushes into the `out` any individual children that should be included.
 	const process = (currentId: string[], node: IPrefixTreeNode<IncrementalTestCollectionItem>) => {
+		consoleObservableLogger.debug(`>>> Entering process(currentId=${currentId},node=${node})`);
 		// directly included, don't try to over-specify, and children should be ignored
 		if (node.value) {
 			return node.value;
@@ -326,6 +348,7 @@ export const simplifyTestsToExecute = (collection: IMainThreadTestCollection, te
 		for (const [part, child] of node.children) {
 			currentId.push(part);
 			const c = process(currentId, child);
+			consoleObservableLogger.debug(`process(currentId=${currentId},node=${node}): c → ${c}`);
 			if (c) { thisChildren.push(c); }
 			currentId.pop();
 		}
@@ -337,20 +360,25 @@ export const simplifyTestsToExecute = (collection: IMainThreadTestCollection, te
 		// If there are multiple children and we have all of them, then tell the
 		// parent this node should be included. Otherwise include children individually.
 		const id = new TestId(currentId);
+		consoleObservableLogger.debug(`process(currentId=${currentId},node=${node}): id → ${id}`);
 		const test = collection.getNodeById(id.toString());
+		consoleObservableLogger.debug(`process(currentId=${currentId},node=${node}): test → ${test}`);
 		if (test?.children.size === thisChildren.length) {
 			return test;
 		}
 
 		out.push(...thisChildren);
+		consoleObservableLogger.debug(`<<< Exiting process(currentId=${currentId},node=${node})`);
 		return;
 	};
 
 	for (const [id, node] of tree.entries) {
 		const n = process([id], node);
+		consoleObservableLogger.debug(`simplifyTestsToExecute(collection=${collection},tests=${tests}): n → ${n}`);
 		if (n) { out.push(n); }
 	}
 
+	consoleObservableLogger.debug(`<<< Exiting simplifyTestsToExecute(collection=${collection},tests=${tests})`);
 	return out;
 };
 

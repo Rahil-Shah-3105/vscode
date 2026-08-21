@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import * as vscode from 'vscode';
+const logger = new VsCodeOutputLogger();
 import { Disposable } from '../util/dispose';
 import { isMarkdownFile } from '../util/file';
 import { ResourceMap } from '../util/resourceMap';
@@ -22,6 +23,7 @@ export class TopmostLineMonitor extends Disposable {
 
 	constructor() {
 		super();
+		logger.debug('>>> Entering constructor()');
 
 		if (vscode.window.activeTextEditor) {
 			const line = getVisibleLine(vscode.window.activeTextEditor);
@@ -31,9 +33,11 @@ export class TopmostLineMonitor extends Disposable {
 		this._register(vscode.window.onDidChangeTextEditorVisibleRanges(event => {
 			if (isMarkdownFile(event.textEditor.document)) {
 				const line = getVisibleLine(event.textEditor);
+				logger.debug(`constructor(): line → ${line}`);
 				if (typeof line === 'number') {
 					this.updateLine(event.textEditor.document.uri, line);
 					this.setPreviousTextEditorLine({ uri: event.textEditor.document.uri, line: line });
+					logger.debug('<<< Exiting constructor()');
 				}
 			}
 		}));
@@ -43,27 +47,37 @@ export class TopmostLineMonitor extends Disposable {
 	public readonly onDidChanged = this.#onChanged.event;
 
 	public setPreviousStaticEditorLine(scrollLocation: LastScrollLocation): void {
+		logger.debug(`>>> Entering setPreviousStaticEditorLine(scrollLocation=${scrollLocation})`);
 		this.#previousStaticEditorInfo.set(scrollLocation.uri, scrollLocation);
+		logger.debug(`<<< Exiting setPreviousStaticEditorLine(scrollLocation=${scrollLocation})`);
 	}
 
 	public getPreviousStaticEditorLineByUri(resource: vscode.Uri): number | undefined {
+		logger.debug(`>>> Entering getPreviousStaticEditorLineByUri(resource=${resource})`);
+		logger.debug(`<<< Exiting getPreviousStaticEditorLineByUri(resource=${resource})`);
 		return this.#previousStaticEditorInfo.get(resource)?.line;
 	}
 
 
 	public setPreviousTextEditorLine(scrollLocation: LastScrollLocation): void {
+		logger.debug(`>>> Entering setPreviousTextEditorLine(scrollLocation=${scrollLocation})`);
 		this.#previousTextEditorInfo.set(scrollLocation.uri, scrollLocation);
+		logger.debug(`<<< Exiting setPreviousTextEditorLine(scrollLocation=${scrollLocation})`);
 	}
 
 	public getPreviousTextEditorLineByUri(resource: vscode.Uri): number | undefined {
+		logger.debug(`>>> Entering getPreviousTextEditorLineByUri(resource=${resource})`);
 		const scrollLoc = this.#previousTextEditorInfo.get(resource);
+		logger.debug(`getPreviousTextEditorLineByUri(resource=${resource}): scrollLoc → ${scrollLoc}`);
 		this.#previousTextEditorInfo.delete(resource);
+		logger.debug(`<<< Exiting getPreviousTextEditorLineByUri(resource=${resource})`);
 		return scrollLoc?.line;
 	}
 	public updateLine(
 		resource: vscode.Uri,
 		line: number
 	) {
+		logger.debug(`>>> Entering updateLine(resource=${resource},line=${line})`);
 		if (!this.#pendingUpdates.has(resource)) {
 			// schedule update
 			setTimeout(() => {
@@ -78,6 +92,7 @@ export class TopmostLineMonitor extends Disposable {
 		}
 
 		this.#pendingUpdates.set(resource, line);
+		logger.debug(`<<< Exiting updateLine(resource=${resource},line=${line})`);
 	}
 }
 

@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -43,6 +44,7 @@ export class BaseCellEditorOptions extends Disposable implements IBaseCellEditor
 
 	constructor(readonly notebookEditor: INotebookEditorDelegate, readonly notebookOptions: NotebookOptions, readonly configurationService: IConfigurationService, readonly language: string) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(INotebookEditorDelegate=${INotebookEditorDelegate},NotebookOptions=${NotebookOptions},IConfigurationService=${IConfigurationService},string=${string})`);
 		this._register(configurationService.onDidChangeConfiguration(e => {
 			if (e.affectsConfiguration('editor') || e.affectsConfiguration('notebook')) {
 				this._recomputeOptions();
@@ -74,16 +76,22 @@ export class BaseCellEditorOptions extends Disposable implements IBaseCellEditor
 		}
 
 		this._value = this._computeEditorOptions();
+		consoleObservableLogger.debug(`<<< Exiting constructor(INotebookEditorDelegate=${INotebookEditorDelegate},NotebookOptions=${NotebookOptions},IConfigurationService=${IConfigurationService},string=${string})`);
 	}
 
 	private _recomputeOptions(): void {
+		consoleObservableLogger.debug('>>> Entering _recomputeOptions()');
 		this._value = this._computeEditorOptions();
 		this._onDidChange.fire();
+		consoleObservableLogger.debug('<<< Exiting _recomputeOptions()');
 	}
 
 	private _computeEditorOptions() {
+		consoleObservableLogger.debug('>>> Entering _computeEditorOptions()');
 		const editorOptions = deepClone(this.configurationService.getValue<IEditorOptions>('editor', { overrideIdentifier: this.language }));
 		const editorOptionsOverrideRaw = this.notebookOptions.getDisplayOptions().editorOptionsCustomizations;
+		consoleObservableLogger.debug(`_computeEditorOptions(): editorOptions → ${editorOptions}`);
+		consoleObservableLogger.debug(`_computeEditorOptions(): editorOptionsOverrideRaw → ${editorOptionsOverrideRaw}`);
 		const editorOptionsOverride: Record<string, unknown> = {};
 		if (editorOptionsOverrideRaw) {
 			for (const key in editorOptionsOverrideRaw) {
@@ -100,6 +108,7 @@ export class BaseCellEditorOptions extends Disposable implements IBaseCellEditor
 			readOnly: this.notebookEditor.isReadOnly
 		});
 
+		consoleObservableLogger.debug('<<< Exiting _computeEditorOptions()');
 		return computed;
 	}
 }

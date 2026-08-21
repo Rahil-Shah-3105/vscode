@@ -9,6 +9,7 @@ import { PolicyCategory } from '../../../base/common/policy.js';
 import { ConfigurationScope, Extensions as ConfigurationExtensions, IConfigurationPropertySchema, IConfigurationRegistry } from '../../configuration/common/configurationRegistry.js';
 import { COPILOT_OTEL_CAPTURE_CONTENT_KEY, COPILOT_OTEL_ENABLED_KEY, COPILOT_OTEL_ENDPOINT_KEY, COPILOT_OTEL_HEADERS_KEY, COPILOT_OTEL_LOCK_CAPTURE_CONTENT_KEY, COPILOT_OTEL_PROTOCOL_KEY, COPILOT_OTEL_RESOURCE_ATTRIBUTES_KEY, COPILOT_OTEL_SERVICE_NAME_KEY, managedSettingValue } from '../../policy/common/copilotManagedSettings.js';
 import product from '../../product/common/product.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { Registry } from '../../registry/common/platform.js';
 import {
 	AgentHostByokModelsEnabledSettingId,
@@ -78,6 +79,8 @@ type AgentHostStarterConfigurationPropertySchema = IConfigurationPropertySchema 
 function managedOTelProtocolValue(policyData: IPolicyData): string | undefined {
 	const protocol = policyData.managedSettings?.[COPILOT_OTEL_PROTOCOL_KEY];
 	if (protocol === 'grpc') {
+		consoleObservableLogger.debug(`>>> Entering managedOTelProtocolValue(policyData=${policyData})`);
+		consoleObservableLogger.debug(`<<< Exiting managedOTelProtocolValue(policyData=${policyData})`);
 		return 'otlp-grpc';
 	}
 	if (protocol === 'http/protobuf' || protocol === 'http/json') {
@@ -89,6 +92,8 @@ function managedOTelProtocolValue(policyData: IPolicyData): string | undefined {
 function managedOTelCaptureContentValue(policyData: IPolicyData): boolean | undefined {
 	const captureContent = policyData.managedSettings?.[COPILOT_OTEL_CAPTURE_CONTENT_KEY];
 	if (typeof captureContent === 'boolean') {
+		consoleObservableLogger.debug(`>>> Entering managedOTelCaptureContentValue(policyData=${policyData})`);
+	consoleObservableLogger.debug(`<<< Exiting managedOTelCaptureContentValue(policyData=${policyData})`);
 		return captureContent;
 	}
 	return policyData.managedSettings?.[COPILOT_OTEL_LOCK_CAPTURE_CONTENT_KEY] === true ? false : undefined;
@@ -97,6 +102,8 @@ function managedOTelCaptureContentValue(policyData: IPolicyData): boolean | unde
 function managedOTelOutfileValue(policyData: IPolicyData): string | undefined {
 	const managedSettings = policyData.managedSettings;
 	if (managedSettings?.[COPILOT_OTEL_ENDPOINT_KEY] !== undefined || managedSettings?.[COPILOT_OTEL_PROTOCOL_KEY] !== undefined) {
+		consoleObservableLogger.debug(`>>> Entering managedOTelOutfileValue(policyData=${policyData})`);
+	consoleObservableLogger.debug(`<<< Exiting managedOTelOutfileValue(policyData=${policyData})`);
 		return '';
 	}
 	return undefined;

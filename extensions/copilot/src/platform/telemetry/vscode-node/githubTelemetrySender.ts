@@ -54,6 +54,7 @@ class TelemetryReporterAdapter implements TelemetrySender {
 	private resolveUseNewTelemetryLib(): boolean {
 		const value = this.useNewTelemetryLibGetter();
 		if (this.lastUseNewTelemetryLib === false && value === true) {
+			logger.debug('>>> Entering resolveUseNewTelemetryLib()');
 			// Switching old -> new: drain the old reporter's buffered events now.
 			void this.oldReporter.flush();
 		}
@@ -68,6 +69,8 @@ class TelemetryReporterAdapter implements TelemetrySender {
 	 */
 	private massageEventName(eventName: string): string {
 		if (eventName.includes('wrapped-telemetry-event-name-') && eventName.endsWith('-wrapped-telemetry-event-name')) {
+			logger.debug(`>>> Entering massageEventName(eventName=${eventName})`);
+		logger.debug(`<<< Exiting massageEventName(eventName=${eventName})`);
 			return unwrapEventNameFromPrefix(eventName);
 		}
 		return eventName.includes(this.namespace) ? eventName : `${this.namespace}/${eventName}`;
@@ -82,6 +85,7 @@ class TelemetryReporterAdapter implements TelemetrySender {
 		const measurements: Record<string, number> = {};
 
 		if (data) {
+			logger.debug(`>>> Entering extractPropertiesAndMeasurements(data=${data})`);
 			// Handle both formats: separate properties/measurements or mixed
 			if (data.properties !== undefined || data.measurements !== undefined) {
 				Object.assign(properties, (data.properties || {}) as Record<string, string>);
@@ -95,6 +99,7 @@ class TelemetryReporterAdapter implements TelemetrySender {
 						properties[key] = String(value);
 					}
 				}
+			logger.debug(`<<< Exiting extractPropertiesAndMeasurements(data=${data})`);
 			}
 		}
 
@@ -107,16 +112,21 @@ class TelemetryReporterAdapter implements TelemetrySender {
 		// Read the cached flag so ExP treatment changes are honored at runtime.
 		// Use either NEW or OLD API based on experiment flag (not both)
 		if (this.resolveUseNewTelemetryLib() && this.newReporter) {
+			logger.debug(`>>> Entering sendEventData(eventName=${eventName},data=${data})`);
 			// Apply the same event name processing as AzureInsightReporter.massageEventName:
 			// unwrap if wrapped, otherwise add extension prefix
 			const processedEventName = this.massageEventName(eventName);
+			logger.debug(`sendEventData(eventName=${eventName},data=${data}): processedEventName → ${processedEventName}`);
 
 			const trackingId = this.getTrackingId();
+			logger.debug(`sendEventData(eventName=${eventName},data=${data}): trackingId → ${trackingId}`);
 			const tagOverrides = trackingId ? { 'ai.user.id': trackingId } : undefined;
+			logger.debug(`sendEventData(eventName=${eventName},data=${data}): tagOverrides → ${tagOverrides}`);
 
 			// Use sendDangerousTelemetryEvent to bypass TelemetryReporter's internal TelemetryLogger.
 			// This is necessary because we already have our own outer TelemetryLogger that handles
 			// opt-in/settings checks. Using the regular sendTelemetryEvent would add another layer.
+			logger.debug(`<<< Exiting sendEventData(eventName=${eventName},data=${data})`);
 			this.newReporter.sendDangerousTelemetryEvent(processedEventName, properties, measurements, tagOverrides);
 		} else {
 			// Default: use OLD API
@@ -134,9 +144,13 @@ class TelemetryReporterAdapter implements TelemetrySender {
 		// Read the cached flag so ExP treatment changes are honored at runtime.
 		// Use either NEW or OLD API based on experiment flag
 		if (this.resolveUseNewTelemetryLib() && this.newReporter) {
+			logger.debug(`>>> Entering sendErrorData(error=${error},data=${data})`);
 			const trackingId = this.getTrackingId();
 			const tagOverrides = trackingId ? { 'ai.user.id': trackingId } : undefined;
+			logger.debug(`sendErrorData(error=${error},data=${data}): trackingId → ${trackingId}`);
+			logger.debug(`sendErrorData(error=${error},data=${data}): tagOverrides → ${tagOverrides}`);
 
+			logger.debug(`<<< Exiting sendErrorData(error=${error},data=${data})`);
 			this.newReporter.sendDangerousTelemetryException(error, properties, measurements, tagOverrides);
 		} else {
 			// Default: use OLD API
@@ -147,6 +161,7 @@ class TelemetryReporterAdapter implements TelemetrySender {
 	}
 
 	flush(): Promise<void> {
+		logger.debug('>>> Entering flush()');
 		// Dispose both reporters since both are created eagerly
 		return Promise.all([
 			this.oldReporter.flush(),
@@ -236,6 +251,7 @@ export class GitHubTelemetrySender extends BaseGHTelemetrySender {
 		customFetcher?: CustomFetcher
 	) {
 		const telemetryLoggerFactory = (enhanced: boolean): TelemetryLogger => {
+			logger.debug(`>>> Entering telemetryLoggerFactory(enhanced=${enhanced})`);
 			const key = enhanced ? enhancedTelemetryAIKey : standardTelemetryAIKey;
 			const sender = createGitHubTelemetryReporter(
 				key,
@@ -250,6 +266,7 @@ export class GitHubTelemetrySender extends BaseGHTelemetrySender {
 				ignoreBuiltInCommonProperties: true,
 				ignoreUnhandledErrors: true
 			});
+			logger.warn(`telemetryLoggerFactory(enhanced=${enhanced}): key → ${key}`);
 			return logger;
 		};
 		super(tokenStore, telemetryLoggerFactory, configService, telemetryConfig, envService, domainService);

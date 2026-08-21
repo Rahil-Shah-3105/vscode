@@ -66,6 +66,7 @@ import { DebugChatContextContribution } from './debugChatIntegration.js';
 
 // Register services
 import './debug.service.contribution.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 
 const debugCategory = nls.localize('debugCategory', "Debug");
 registerColors();
@@ -111,6 +112,7 @@ registerEditorContribution(BREAKPOINT_EDITOR_CONTRIBUTION_ID, BreakpointEditorCo
 registerEditorContribution(EDITOR_CONTRIBUTION_ID, DebugEditorContribution, EditorContributionInstantiation.BeforeFirstInteraction);
 
 const registerDebugCommandPaletteItem = (id: string, title: ICommandActionTitle, when?: ContextKeyExpression, precondition?: ContextKeyExpression) => {
+	consoleObservableLogger.debug(`>>> Entering registerDebugCommandPaletteItem(id=${id},title=${title},when=${when},precondition=${precondition})`);
 	MenuRegistry.appendMenuItem(MenuId.CommandPalette, {
 		when: ContextKeyExpr.and(CONTEXT_DEBUGGERS_AVAILABLE, when),
 		group: debugCategory,
@@ -121,6 +123,7 @@ const registerDebugCommandPaletteItem = (id: string, title: ICommandActionTitle,
 			precondition
 		}
 	});
+	consoleObservableLogger.debug(`<<< Exiting registerDebugCommandPaletteItem(id=${id},title=${title},when=${when},precondition=${precondition})`);
 };
 
 registerDebugCommandPaletteItem(RESTART_SESSION_ID, RESTART_LABEL);
@@ -155,6 +158,7 @@ registerDebugCommandPaletteItem(CALLSTACK_DOWN_ID, CALLSTACK_DOWN_LABEL, CONTEXT
 
 // Debug callstack context menu
 const registerDebugViewMenuItem = (menuId: MenuId, id: string, title: string | ICommandActionTitle, order: number, when?: ContextKeyExpression, precondition?: ContextKeyExpression, group = 'navigation', icon?: Icon) => {
+	consoleObservableLogger.debug(`>>> Entering registerDebugViewMenuItem(menuId=${menuId},id=${id},title=${title},order=${order},when=${when},precondition=${precondition},group=${group},icon=${icon})`);
 	MenuRegistry.appendMenuItem(menuId, {
 		group,
 		when,
@@ -167,6 +171,7 @@ const registerDebugViewMenuItem = (menuId: MenuId, id: string, title: string | I
 			precondition
 		}
 	});
+	consoleObservableLogger.debug(`<<< Exiting registerDebugViewMenuItem(menuId=${menuId},id=${id},title=${title},order=${order},when=${when},precondition=${precondition},group=${group},icon=${icon})`);
 };
 registerDebugViewMenuItem(MenuId.DebugCallStackContext, RESTART_SESSION_ID, RESTART_LABEL, 10, CONTEXT_CALLSTACK_ITEM_TYPE.isEqualTo('session'), undefined, '3_modification');
 registerDebugViewMenuItem(MenuId.DebugCallStackContext, DISCONNECT_ID, DISCONNECT_LABEL, 20, CONTEXT_CALLSTACK_ITEM_TYPE.isEqualTo('session'), undefined, '3_modification');
@@ -229,6 +234,7 @@ KeybindingsRegistry.registerKeybindingRule({
 if (isMacintosh) {
 
 	const registerTouchBarEntry = (id: string, title: string | ICommandActionTitle, order: number, when: ContextKeyExpression | undefined, iconUri: URI) => {
+		consoleObservableLogger.debug(`>>> Entering registerTouchBarEntry(id=${id},title=${title},order=${order},when=${when},iconUri=${iconUri})`);
 		MenuRegistry.appendMenuItem(MenuId.TouchBarContext, {
 			command: {
 				id,
@@ -239,6 +245,7 @@ if (isMacintosh) {
 			group: '9_debug',
 			order
 		});
+		consoleObservableLogger.debug(`<<< Exiting registerTouchBarEntry(id=${id},title=${title},order=${order},when=${when},iconUri=${iconUri})`);
 	};
 
 	registerTouchBarEntry(DEBUG_RUN_COMMAND_ID, DEBUG_RUN_LABEL, 0, CONTEXT_IN_DEBUG_MODE.toNegated(), FileAccess.asFileUri('vs/workbench/contrib/debug/browser/media/continue-tb.png'));

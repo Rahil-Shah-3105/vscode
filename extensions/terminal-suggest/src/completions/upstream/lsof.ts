@@ -1,3 +1,4 @@
+import logger from "../../utils/logger.js";
 const completionSpec: Fig.Spec = {
 	name: "lsof",
 	description: "List open files",
@@ -246,7 +247,9 @@ const completionSpec: Fig.Spec = {
 					{
 						script: ["echo"],
 						postProcess: function () {
+							logger.debug('>>> Entering postProcess()');
 							const startParams = ["4", "6"];
+							logger.debug('<<< Exiting postProcess()');
 							return startParams.map((param) => ({
 								name: param,
 							}));
@@ -263,6 +266,7 @@ const completionSpec: Fig.Spec = {
 							const result = startParams.map((param) => ({
 								name: prefix + param,
 							}));
+							logger.debug(`postProcess(out=${out},tokens=<redacted>): startParams → ${startParams}`);
 							return result;
 						},
 					},
@@ -286,6 +290,7 @@ const completionSpec: Fig.Spec = {
 							const result = ips.map((ip) => ({
 								name: prefix + ip,
 							}));
+							logger.warn(`postProcess(out=${out},tokens=<redacted>): token → <redacted>`);
 							return result;
 						},
 						trigger: "@",

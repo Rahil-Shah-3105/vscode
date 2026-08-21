@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -9,5 +10,7 @@
  */
 // TODO: Consolidate fragmented terminal auto-approval parsing and policy helpers. https://github.com/microsoft/vscode/issues/329028
 export function shouldRequireConfirmationForAutoApproveParse(language: 'bash' | 'powershell', hasError: boolean): boolean {
+	consoleObservableLogger.debug(`>>> Entering shouldRequireConfirmationForAutoApproveParse(language=${language},hasError=${hasError})`);
+	consoleObservableLogger.debug(`<<< Exiting shouldRequireConfirmationForAutoApproveParse(language=${language},hasError=${hasError})`);
 	return language === 'powershell' && hasError;
 }

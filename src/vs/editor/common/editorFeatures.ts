@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -25,5 +26,7 @@ export function registerEditorFeature<Services extends BrandedService[]>(ctor: {
 }
 
 export function getEditorFeatures(): Iterable<EditorFeatureCtor> {
+	consoleObservableLogger.debug('>>> Entering getEditorFeatures()');
+	consoleObservableLogger.debug('<<< Exiting getEditorFeatures()');
 	return editorFeatures.slice(0);
 }

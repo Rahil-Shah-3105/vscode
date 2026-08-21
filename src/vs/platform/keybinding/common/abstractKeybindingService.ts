@@ -13,6 +13,7 @@ import { KeyCode } from '../../../base/common/keyCodes.js';
 import { Keybinding, ResolvedChord, ResolvedKeybinding, SingleModifierChord } from '../../../base/common/keybindings.js';
 import { Disposable, IDisposable } from '../../../base/common/lifecycle.js';
 import * as nls from '../../../nls.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 
 import { ICommandService } from '../../commands/common/commands.js';
 import { IContextKeyService, IContextKeyServiceTarget } from '../../contextkey/common/contextkey.js';
@@ -36,6 +37,8 @@ const HIGH_FREQ_COMMANDS = /^(cursor|delete|undo|redo|tab|editor\.action\.clipbo
  * combinations that would otherwise report the real key code for keys the IME owns.
  */
 function isKeyInComposition(e: IKeyboardEvent): boolean {
+	consoleObservableLogger.debug(`>>> Entering isKeyInComposition(e=${e})`);
+	consoleObservableLogger.debug(`<<< Exiting isKeyInComposition(e=${e})`);
 	return e.keyCode === KeyCode.KEY_IN_COMPOSITION;
 }
 
@@ -78,15 +81,19 @@ export abstract class AbstractKeybindingService extends Disposable implements IK
 		protected _logService: ILogService,
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(_contextKeyService=${_contextKeyService},_commandService=${_commandService},_telemetryService=${_telemetryService},_notificationService=${_notificationService},_logService=${_logService})`);
 
 		this._currentChords = [];
 		this._currentChordChecker = new IntervalTimer();
+		consoleObservableLogger.debug(`constructor(_contextKeyService=${_contextKeyService},_commandService=${_commandService},_telemetryService=${_telemetryService},_notificationService=${_notificationService},_logService=${_logService}): this._currentChords → ${this._currentChords}`);
 		this._currentChordStatusMessage = null;
 		this._ignoreSingleModifiers = KeybindingModifierSet.EMPTY;
 		this._currentSingleModifier = null;
 		this._currentSingleModifierClearTimeout = new TimeoutTimer();
+		consoleObservableLogger.debug(`constructor(_contextKeyService=${_contextKeyService},_commandService=${_commandService},_telemetryService=${_telemetryService},_notificationService=${_notificationService},_logService=${_logService}): this._currentChordStatusMessage → ${this._currentChordStatusMessage}`);
 		this._currentlyDispatchingCommandId = null;
 		this._logging = false;
+		consoleObservableLogger.debug(`constructor(_contextKeyService=${_contextKeyService},_commandService=${_commandService},_telemetryService=${_telemetryService},_notificationService=${_notificationService},_logService=${_logService}): this._ignoreSingleModifiers → ${this._ignoreSingleModifiers}`);
 	}
 
 
@@ -100,33 +107,47 @@ export abstract class AbstractKeybindingService extends Disposable implements IK
 	public abstract _dumpDebugInfoJSON(): string;
 
 	public getDefaultKeybindingsContent(): string {
+		consoleObservableLogger.debug('>>> Entering getDefaultKeybindingsContent()');
+		consoleObservableLogger.debug('<<< Exiting getDefaultKeybindingsContent()');
 		return '';
 	}
 
 	public toggleLogging(): boolean {
+		consoleObservableLogger.debug('>>> Entering toggleLogging()');
 		this._logging = !this._logging;
+		consoleObservableLogger.debug(`toggleLogging(): this._logging → ${this._logging}`);
 		return this._logging;
 	}
 
 	protected _log(str: string): void {
 		if (this._logging) {
+			consoleObservableLogger.debug(`>>> Entering _log(str=${str})`);
 			this._logService.info(`[KeybindingService]: ${str}`);
+			consoleObservableLogger.debug(`<<< Exiting _log(str=${str})`);
 		}
 	}
 
 	public getDefaultKeybindings(): readonly ResolvedKeybindingItem[] {
+		consoleObservableLogger.debug('>>> Entering getDefaultKeybindings()');
+		consoleObservableLogger.debug('<<< Exiting getDefaultKeybindings()');
 		return this._getResolver().getDefaultKeybindings();
 	}
 
 	public getKeybindings(): readonly ResolvedKeybindingItem[] {
+		consoleObservableLogger.debug('>>> Entering getKeybindings()');
+		consoleObservableLogger.debug('<<< Exiting getKeybindings()');
 		return this._getResolver().getKeybindings();
 	}
 
 	public customKeybindingsCount(): number {
+		consoleObservableLogger.debug('>>> Entering customKeybindingsCount()');
+		consoleObservableLogger.debug('<<< Exiting customKeybindingsCount()');
 		return 0;
 	}
 
 	public lookupKeybindings(commandId: string): ResolvedKeybinding[] {
+		consoleObservableLogger.debug(`>>> Entering lookupKeybindings(commandId=${commandId})`);
+		consoleObservableLogger.debug(`<<< Exiting lookupKeybindings(commandId=${commandId})`);
 		return arrays.coalesce(
 			this._getResolver().lookupKeybindings(commandId).map(item => item.resolvedKeybinding)
 		);
@@ -134,13 +155,18 @@ export abstract class AbstractKeybindingService extends Disposable implements IK
 
 	public lookupKeybinding(commandId: string, context?: IContextKeyService, enforceContextCheck = false): ResolvedKeybinding | undefined {
 		const result = this._getResolver().lookupPrimaryKeybinding(commandId, context || this._contextKeyService, enforceContextCheck);
+		consoleObservableLogger.debug(`lookupKeybinding(commandId=${commandId},context=${context},enforceContextCheck=${enforceContextCheck}): result → ${result}`);
 		if (!result) {
+			consoleObservableLogger.debug(`>>> Entering lookupKeybinding(commandId=${commandId},context=${context},enforceContextCheck=${enforceContextCheck})`);
+		consoleObservableLogger.debug(`<<< Exiting lookupKeybinding(commandId=${commandId},context=${context},enforceContextCheck=${enforceContextCheck})`);
 			return undefined;
 		}
 		return result.resolvedKeybinding;
 	}
 
 	public dispatchEvent(e: IKeyboardEvent, target: IContextKeyServiceTarget): boolean {
+		consoleObservableLogger.debug(`>>> Entering dispatchEvent(e=${e},target=${target})`);
+		consoleObservableLogger.debug(`<<< Exiting dispatchEvent(e=${e},target=${target})`);
 		return this._dispatch(e, target);
 	}
 
@@ -149,10 +175,12 @@ export abstract class AbstractKeybindingService extends Disposable implements IK
 	public softDispatch(e: IKeyboardEvent, target: IContextKeyServiceTarget): ResolutionResult {
 		this._log(`/ Soft dispatching keyboard event`);
 		if (isKeyInComposition(e)) {
+			consoleObservableLogger.debug(`>>> Entering softDispatch(e=${e},target=${target})`);
 			// Must agree with `_dispatch`: callers use this to decide whether the workbench will
 			// claim the key, and a "yes" here followed by a "no" there would drop the keystroke on
 			// the floor - stopping the widget (e.g. the terminal) from passing it to the IME.
 			this._log(`\\ Keyboard event is part of an IME composition`);
+			consoleObservableLogger.debug(`<<< Exiting softDispatch(e=${e},target=${target})`);
 			return NoMatchingKb;
 		}
 		const keybinding = this.resolveKeyboardEvent(e);
@@ -174,6 +202,8 @@ export abstract class AbstractKeybindingService extends Disposable implements IK
 
 	private _scheduleLeaveChordMode(): void {
 		const chordLastInteractedTime = Date.now();
+		consoleObservableLogger.debug(`_scheduleLeaveChordMode(): chordLastInteractedTime → ${chordLastInteractedTime}`);
+		consoleObservableLogger.debug('>>> Entering _scheduleLeaveChordMode()');
 		this._currentChordChecker.cancelAndSet(() => {
 
 			if (!this._documentHasFocus()) {
@@ -188,6 +218,7 @@ export abstract class AbstractKeybindingService extends Disposable implements IK
 			}
 
 		}, 500);
+		consoleObservableLogger.debug('<<< Exiting _scheduleLeaveChordMode()');
 	}
 
 	private _expectAnotherChord(firstChord: string, keypressLabel: string | null): void {
@@ -204,6 +235,7 @@ export abstract class AbstractKeybindingService extends Disposable implements IK
 			default: {
 				const fullKeypressLabel = this._currentChords.map(({ label }) => label).join(', ');
 				this._currentChordStatusMessage = this._notificationService.status(nls.localize('next.chord', "({0}) was pressed. Waiting for next key of chord...", fullKeypressLabel));
+			consoleObservableLogger.debug(`<<< Exiting _expectAnotherChord(firstChord=${firstChord},keypressLabel=${keypressLabel})`);
 			}
 		}
 
@@ -216,18 +248,24 @@ export abstract class AbstractKeybindingService extends Disposable implements IK
 
 	private _leaveChordMode(): void {
 		if (this._currentChordStatusMessage) {
+			consoleObservableLogger.debug('>>> Entering _leaveChordMode()');
 			this._currentChordStatusMessage.close();
 			this._currentChordStatusMessage = null;
 		}
 		this._currentChordChecker.cancel();
+		consoleObservableLogger.debug(`_leaveChordMode(): this._currentChordStatusMessage → ${this._currentChordStatusMessage}`);
 		this._currentChords = [];
 		IME.enable();
+		consoleObservableLogger.debug(`_leaveChordMode(): this._currentChords → ${this._currentChords}`);
 	}
 
 	public dispatchByUserSettingsLabel(userSettingsLabel: string, target: IContextKeyServiceTarget): void {
 		this._log(`/ Dispatching keybinding triggered via menu entry accelerator - ${userSettingsLabel}`);
 		const keybindings = this.resolveUserBinding(userSettingsLabel);
+		consoleObservableLogger.debug(`dispatchByUserSettingsLabel(userSettingsLabel=${userSettingsLabel},target=${target}): keybindings → ${keybindings}`);
 		if (keybindings.length === 0) {
+			consoleObservableLogger.debug(`>>> Entering dispatchByUserSettingsLabel(userSettingsLabel=${userSettingsLabel},target=${target})`);
+			consoleObservableLogger.debug(`<<< Exiting dispatchByUserSettingsLabel(userSettingsLabel=${userSettingsLabel},target=${target})`);
 			this._log(`\\ Could not resolve - ${userSettingsLabel}`);
 		} else {
 			this._doDispatch(keybindings[0], target, /*isSingleModiferChord*/false);
@@ -236,10 +274,12 @@ export abstract class AbstractKeybindingService extends Disposable implements IK
 
 	protected _dispatch(e: IKeyboardEvent, target: IContextKeyServiceTarget): boolean {
 		if (isKeyInComposition(e)) {
+			consoleObservableLogger.debug(`>>> Entering _dispatch(e=${e},target=${target})`);
 			// The keystroke belongs to the IME, which owns Enter (commit), Space and the arrows
 			// (candidate selection) and Escape (cancel) for the duration of the composition.
 			// Dispatching would run commands the user never invoked - e.g. accepting a picker or
 			// submitting a form while they are still choosing characters.
+			consoleObservableLogger.debug(`<<< Exiting _dispatch(e=${e},target=${target})`);
 			this._log(`+ Ignoring keybinding dispatch because an IME composition is in progress.`);
 			return false;
 		}
@@ -248,9 +288,12 @@ export abstract class AbstractKeybindingService extends Disposable implements IK
 
 	protected _singleModifierDispatch(e: IKeyboardEvent, target: IContextKeyServiceTarget): boolean {
 		if (isKeyInComposition(e)) {
+			consoleObservableLogger.debug(`>>> Entering _singleModifierDispatch(e=${e},target=${target})`);
+			consoleObservableLogger.debug(`<<< Exiting _singleModifierDispatch(e=${e},target=${target})`);
 			return false;
 		}
 		const keybinding = this.resolveKeyboardEvent(e);
+		consoleObservableLogger.debug(`_singleModifierDispatch(e=${e},target=${target}): keybinding → ${keybinding}`);
 		const [singleModifier,] = keybinding.getSingleModifierDispatchChords();
 
 		if (singleModifier) {
@@ -260,6 +303,8 @@ export abstract class AbstractKeybindingService extends Disposable implements IK
 				this._ignoreSingleModifiers = KeybindingModifierSet.EMPTY;
 				this._currentSingleModifierClearTimeout.cancel();
 				this._currentSingleModifier = null;
+				consoleObservableLogger.debug(`_singleModifierDispatch(e=${e},target=${target}): this._ignoreSingleModifiers → ${this._ignoreSingleModifiers}`);
+			consoleObservableLogger.debug(`_singleModifierDispatch(e=${e},target=${target}): this._currentSingleModifier → ${this._currentSingleModifier}`);
 				return false;
 			}
 
@@ -305,6 +350,7 @@ export abstract class AbstractKeybindingService extends Disposable implements IK
 
 	private _doDispatch(userKeypress: ResolvedKeybinding, target: IContextKeyServiceTarget, isSingleModiferChord = false): boolean {
 		let shouldPreventDefault = false;
+		consoleObservableLogger.debug(`_doDispatch(userKeypress=${userKeypress},target=${target},isSingleModiferChord=${isSingleModiferChord}): shouldPreventDefault → ${shouldPreventDefault}`);
 
 		if (userKeypress.hasMultipleChords()) { // warn - because user can press a single chord at a time
 			console.warn('Unexpected keyboard event mapped to multiple chords');
@@ -315,11 +361,13 @@ export abstract class AbstractKeybindingService extends Disposable implements IK
 		let currentChords: string[] | null = null;
 
 		if (isSingleModiferChord) {
+			consoleObservableLogger.debug(`>>> Entering _doDispatch(userKeypress=${userKeypress},target=${target},isSingleModiferChord=${isSingleModiferChord})`);
 			// The keybinding is the second keypress of a single modifier chord, e.g. "shift shift".
 			// A single modifier can only occur when the same modifier is pressed in short sequence,
 			// hence we disregard `_currentChord` and use the same modifier instead.
 			const [dispatchKeyname,] = userKeypress.getSingleModifierDispatchChords();
 			userPressedChord = dispatchKeyname;
+			consoleObservableLogger.debug(`<<< Exiting _doDispatch(userKeypress=${userKeypress},target=${target},isSingleModiferChord=${isSingleModiferChord})`);
 			currentChords = dispatchKeyname ? [dispatchKeyname] : []; // TODO@ulugbekna: in the `else` case we assign an empty array - make sure `resolve` can handle an empty array well
 		} else {
 			[userPressedChord,] = userKeypress.getDispatchChords();
@@ -333,7 +381,9 @@ export abstract class AbstractKeybindingService extends Disposable implements IK
 		}
 
 		const contextValue = this._contextKeyService.getContext(target);
+		consoleObservableLogger.debug(`_doDispatch(userKeypress=${userKeypress},target=${target},isSingleModiferChord=${isSingleModiferChord}): contextValue → ${contextValue}`);
 		const keypressLabel = userKeypress.getLabel();
+		consoleObservableLogger.debug(`_doDispatch(userKeypress=${userKeypress},target=${target},isSingleModiferChord=${isSingleModiferChord}): keypressLabel → ${keypressLabel}`);
 
 		const resolveResult = this._getResolver().resolve(contextValue, currentChords, userPressedChord);
 
@@ -345,6 +395,7 @@ export abstract class AbstractKeybindingService extends Disposable implements IK
 
 				if (this.inChordMode) {
 					const currentChordsLabel = this._currentChords.map(({ label }) => label).join(', ');
+					consoleObservableLogger.debug(`_doDispatch(userKeypress=${userKeypress},target=${target},isSingleModiferChord=${isSingleModiferChord}): resolveResult → ${resolveResult}`);
 					this._log(`+ Leaving multi-chord mode: Nothing bound to "${currentChordsLabel}, ${keypressLabel}".`);
 					this._notificationService.status(nls.localize('missing.chord', "The key combination ({0}, {1}) is not a command.", currentChordsLabel, keypressLabel), { hideAfter: 10 * 1000 /* 10s */ });
 					this._leaveChordMode();
@@ -372,6 +423,7 @@ export abstract class AbstractKeybindingService extends Disposable implements IK
 
 					if (this.inChordMode) {
 						const currentChordsLabel = this._currentChords.map(({ label }) => label).join(', ');
+						consoleObservableLogger.debug(`_doDispatch(userKeypress=${userKeypress},target=${target},isSingleModiferChord=${isSingleModiferChord}): currentChordsLabel → ${currentChordsLabel}`);
 						this._log(`+ Leaving chord mode: Nothing bound to "${currentChordsLabel}, ${keypressLabel}".`);
 						this._notificationService.status(nls.localize('missing.chord', "The key combination ({0}, {1}) is not a command.", currentChordsLabel, keypressLabel), { hideAfter: 10 * 1000 /* 10s */ });
 						this._leaveChordMode();
@@ -390,6 +442,7 @@ export abstract class AbstractKeybindingService extends Disposable implements IK
 					this._log(`+ Invoking command ${resolveResult.commandId}.`);
 					this._currentlyDispatchingCommandId = resolveResult.commandId;
 					try {
+						consoleObservableLogger.debug(`_doDispatch(userKeypress=${userKeypress},target=${target},isSingleModiferChord=${isSingleModiferChord}): this._currentlyDispatchingCommandId → ${this._currentlyDispatchingCommandId}`);
 						if (typeof resolveResult.commandArgs === 'undefined') {
 							this._commandService.executeCommand(resolveResult.commandId).then(undefined, err => this._notificationService.warn(err));
 						} else {
@@ -413,7 +466,9 @@ export abstract class AbstractKeybindingService extends Disposable implements IK
 
 	mightProducePrintableCharacter(event: IKeyboardEvent): boolean {
 		if (event.ctrlKey || event.metaKey) {
+			consoleObservableLogger.debug(`>>> Entering mightProducePrintableCharacter(event=${event})`);
 			// ignore ctrl/cmd-combination but not shift/alt-combinatios
+			consoleObservableLogger.debug(`<<< Exiting mightProducePrintableCharacter(event=${event})`);
 			return false;
 		}
 		// weak check for certain ranges. this is properly implemented in a subclass
@@ -427,6 +482,7 @@ export abstract class AbstractKeybindingService extends Disposable implements IK
 
 	public appendKeybinding(label: string, commandId: string | undefined | null, context?: IContextKeyService, enforceContextCheck?: boolean): string {
 		if (commandId) {
+			consoleObservableLogger.debug(`>>> Entering appendKeybinding(label=${label},commandId=${commandId},context=${context},enforceContextCheck=${enforceContextCheck})`);
 			const keybindingLabel = this.lookupKeybinding(commandId, context, enforceContextCheck)?.getLabel();
 			if (keybindingLabel) {
 				return nls.localize(
@@ -434,6 +490,7 @@ export abstract class AbstractKeybindingService extends Disposable implements IK
 					"{0} ({1})",
 					label,
 					keybindingLabel);
+			consoleObservableLogger.debug(`<<< Exiting appendKeybinding(label=${label},commandId=${commandId},context=${context},enforceContextCheck=${enforceContextCheck})`);
 			}
 		}
 		return label;
@@ -450,18 +507,23 @@ class KeybindingModifierSet {
 	private readonly _metaKey: boolean;
 
 	constructor(source: ResolvedChord | null) {
+		consoleObservableLogger.debug(`>>> Entering constructor(source=${source})`);
 		this._ctrlKey = source ? source.ctrlKey : false;
 		this._shiftKey = source ? source.shiftKey : false;
 		this._altKey = source ? source.altKey : false;
+		consoleObservableLogger.debug(`constructor(source=${source}): this._ctrlKey → ${this._ctrlKey}`);
+		consoleObservableLogger.debug(`constructor(source=${source}): this._metaKey → ${this._metaKey}`);
 		this._metaKey = source ? source.metaKey : false;
 	}
 
 	has(modifier: SingleModifierChord) {
+		consoleObservableLogger.debug(`>>> Entering has(modifier=${modifier})`);
 		switch (modifier) {
 			case 'ctrl': return this._ctrlKey;
 			case 'shift': return this._shiftKey;
 			case 'alt': return this._altKey;
 			case 'meta': return this._metaKey;
+			consoleObservableLogger.debug(`<<< Exiting has(modifier=${modifier})`);
 		}
 	}
 }

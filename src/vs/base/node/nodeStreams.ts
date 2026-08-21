@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -18,11 +19,14 @@ export class StreamSplitter extends Transform {
 
 	constructor(splitter: string | number | Buffer) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(splitter=${splitter})`);
 		if (typeof splitter === 'number') {
 			this.splitter = splitter;
 			this.spitterLen = 1;
 		} else {
 			const buf = Buffer.isBuffer(splitter) ? splitter : Buffer.from(splitter);
+			consoleObservableLogger.debug(`constructor(splitter=${splitter}): buf → ${buf}`);
+			consoleObservableLogger.debug(`constructor(splitter=${splitter}): this.spitterLen → ${this.spitterLen}`);
 			this.splitter = buf.length === 1 ? buf[0] : buf;
 			this.spitterLen = buf.length;
 		}
@@ -33,9 +37,11 @@ export class StreamSplitter extends Transform {
 			this.buffer = chunk;
 		} else {
 			this.buffer = Buffer.concat([this.buffer, chunk]);
+			consoleObservableLogger.debug(`_transform(chunk=${chunk},_encoding=${_encoding},callback=${callback}): this.buffer → ${this.buffer}`);
 		}
 
 		let offset = 0;
+		consoleObservableLogger.debug(`_transform(chunk=${chunk},_encoding=${_encoding},callback=${callback}): offset → ${offset}`);
 		while (offset < this.buffer.length) {
 			const index = typeof this.splitter === 'number'
 				? this.buffer.indexOf(this.splitter, offset)

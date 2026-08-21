@@ -5,6 +5,7 @@
 
 import * as platform from '../../../../base/common/platform.js';
 import * as performance from '../../../../base/common/performance.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { URI, UriComponents, UriDto } from '../../../../base/common/uri.js';
 import { IChannel } from '../../../../base/parts/ipc/common/ipc.js';
 import { IRemoteAgentEnvironment } from '../../../../platform/remote/common/remoteAgentEnvironment.js';
@@ -54,16 +55,19 @@ export interface IRemoteAgentEnvironmentDTO {
 export class RemoteExtensionEnvironmentChannelClient {
 
 	static async getEnvironmentData(channel: IChannel, remoteAuthority: string, profile: string | undefined): Promise<IRemoteAgentEnvironment> {
+		consoleObservableLogger.debug(`>>> Entering getEnvironmentData(channel=${channel},remoteAuthority=${remoteAuthority},profile=${profile})`);
 		const args: IGetEnvironmentDataArguments = {
 			remoteAuthority,
 			profile
 		};
 
 		const data = await channel.call<IRemoteAgentEnvironmentDTO>('getEnvironmentData', args);
+		consoleObservableLogger.debug(`getEnvironmentData(channel=${channel},remoteAuthority=${remoteAuthority},profile=${profile}): data → ${data}`);
 		const reconnectionGraceTime = (typeof data.reconnectionGraceTime === 'number' && data.reconnectionGraceTime >= 0)
 			? data.reconnectionGraceTime
 			: ProtocolConstants.ReconnectionGraceTime;
 
+		consoleObservableLogger.debug(`<<< Exiting getEnvironmentData(channel=${channel},remoteAuthority=${remoteAuthority},profile=${profile})`);
 		return {
 			pid: data.pid,
 			connectionToken: data.connectionToken,
@@ -97,22 +101,32 @@ export class RemoteExtensionEnvironmentChannelClient {
 	}
 
 	static getDiagnosticInfo(channel: IChannel, options: IDiagnosticInfoOptions): Promise<IDiagnosticInfo> {
+		consoleObservableLogger.debug(`>>> Entering getDiagnosticInfo(channel=${channel},options=${options})`);
+		consoleObservableLogger.debug(`<<< Exiting getDiagnosticInfo(channel=${channel},options=${options})`);
 		return channel.call<IDiagnosticInfo>('getDiagnosticInfo', options);
 	}
 
 	static updateTelemetryLevel(channel: IChannel, telemetryLevel: TelemetryLevel): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering updateTelemetryLevel(channel=${channel},telemetryLevel=${telemetryLevel})`);
+		consoleObservableLogger.debug(`<<< Exiting updateTelemetryLevel(channel=${channel},telemetryLevel=${telemetryLevel})`);
 		return channel.call<void>('updateTelemetryLevel', { telemetryLevel });
 	}
 
 	static logTelemetry(channel: IChannel, eventName: string, data: ITelemetryData): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering logTelemetry(channel=${channel},eventName=${eventName},data=${data})`);
+		consoleObservableLogger.debug(`<<< Exiting logTelemetry(channel=${channel},eventName=${eventName},data=${data})`);
 		return channel.call<void>('logTelemetry', { eventName, data });
 	}
 
 	static flushTelemetry(channel: IChannel): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering flushTelemetry(channel=${channel})`);
+		consoleObservableLogger.debug(`<<< Exiting flushTelemetry(channel=${channel})`);
 		return channel.call<void>('flushTelemetry');
 	}
 
 	static async ping(channel: IChannel): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering ping(channel=${channel})`);
 		await channel.call<void>('ping');
+		consoleObservableLogger.debug(`<<< Exiting ping(channel=${channel})`);
 	}
 }

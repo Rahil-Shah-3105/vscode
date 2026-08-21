@@ -1,3 +1,4 @@
+import logger from "../../utils/logger.js";
 import { filepaths } from '../../helpers/filepaths';
 
 const packages: Fig.Generator = {
@@ -37,6 +38,7 @@ const packages: Fig.Generator = {
 const installedPackages: Fig.Generator = {
 	script: ["apt", "list", "--installed"],
 	postProcess: function (a) {
+		logger.debug(`>>> Entering postProcess(a=${a})`);
 		return a
 			.trim()
 			.split("\n")
@@ -47,6 +49,7 @@ const installedPackages: Fig.Generator = {
 					icon: "📦",
 				};
 			});
+			logger.debug(`<<< Exiting postProcess(a=${a})`);
 	},
 };
 

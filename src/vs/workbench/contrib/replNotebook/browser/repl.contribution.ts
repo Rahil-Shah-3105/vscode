@@ -43,6 +43,7 @@ import { NOTEBOOK_EDITOR_WIDGET_ACTION_WEIGHT } from '../../notebook/browser/con
 import { INotebookEditorOptions } from '../../notebook/browser/notebookBrowser.js';
 import { NotebookEditorWidget } from '../../notebook/browser/notebookEditorWidget.js';
 import * as icons from '../../notebook/browser/notebookIcons.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { ReplEditorAccessibleView } from '../../notebook/browser/replEditorAccessibleView.js';
 import { INotebookEditorService } from '../../notebook/browser/services/notebookEditorService.js';
 import { CellEditType, CellKind, NotebookSetting, NotebookWorkingCopyTypeIdentifier, REPL_EDITOR_ID } from '../../notebook/common/notebookCommon.js';
@@ -71,8 +72,10 @@ class ReplEditorSerializer implements IEditorSerializer {
 		return JSON.stringify(data);
 	}
 	deserialize(instantiationService: IInstantiationService, raw: string) {
+		consoleObservableLogger.debug(`>>> Entering deserialize(instantiationService=${instantiationService},raw=${raw})`);
 		const data = <SerializedNotebookEditorData>parse(raw);
 		if (!data) {
+			consoleObservableLogger.debug(`deserialize(instantiationService=${instantiationService},raw=${raw}): data → ${data}`);
 			return undefined;
 		}
 		const { resource, viewType } = data;
@@ -81,6 +84,8 @@ class ReplEditorSerializer implements IEditorSerializer {
 		}
 
 		const input = instantiationService.createInstance(ReplEditorInput, resource, data.label);
+		consoleObservableLogger.debug(`deserialize(instantiationService=${instantiationService},raw=${raw}): input → ${input}`);
+		consoleObservableLogger.debug(`<<< Exiting deserialize(instantiationService=${instantiationService},raw=${raw})`);
 		return input;
 	}
 }
@@ -190,8 +195,11 @@ class ReplWindowWorkingCopyEditorHandler extends Disposable implements IWorkbenc
 	}
 
 	async handles(workingCopy: IWorkingCopyIdentifier) {
+		consoleObservableLogger.debug(`>>> Entering handles(workingCopy=${workingCopy})`);
 		const notebookType = this._getNotebookType(workingCopy);
 		if (!notebookType) {
+			consoleObservableLogger.debug(`handles(workingCopy=${workingCopy}): notebookType → ${notebookType}`);
+		consoleObservableLogger.debug(`<<< Exiting handles(workingCopy=${workingCopy})`);
 			return false;
 		}
 
@@ -217,6 +225,8 @@ class ReplWindowWorkingCopyEditorHandler extends Disposable implements IWorkbenc
 	}
 
 	private _getNotebookType(workingCopy: IWorkingCopyIdentifier) {
+		consoleObservableLogger.debug(`>>> Entering _getNotebookType(workingCopy=${workingCopy})`);
+		consoleObservableLogger.debug(`<<< Exiting _getNotebookType(workingCopy=${workingCopy})`);
 		return NotebookWorkingCopyTypeIdentifier.parse(workingCopy.typeId);
 	}
 }

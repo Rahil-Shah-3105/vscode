@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -142,9 +143,11 @@ class WorkingCopyLeakError extends Error {
 
 	constructor(message: string, stack: string) {
 		super(message);
+		consoleObservableLogger.debug(`>>> Entering constructor(message=${message},stack=${stack})`);
 
 		this.name = 'WorkingCopyLeakError';
 		this.stack = stack;
+		consoleObservableLogger.debug(`constructor(message=${message},stack=${stack}): this.stack → ${this.stack}`);
 	}
 }
 
@@ -182,7 +185,10 @@ export class WorkingCopyService extends Disposable implements IWorkingCopyServic
 
 	registerWorkingCopy(workingCopy: IWorkingCopy): IDisposable {
 		let workingCopiesForResource = this.mapResourceToWorkingCopies.get(workingCopy.resource);
+		consoleObservableLogger.debug(`registerWorkingCopy(workingCopy=${workingCopy}): workingCopiesForResource → ${workingCopiesForResource}`);
 		if (workingCopiesForResource?.has(workingCopy.typeId)) {
+			consoleObservableLogger.debug(`>>> Entering registerWorkingCopy(workingCopy=${workingCopy})`);
+			consoleObservableLogger.debug(`<<< Exiting registerWorkingCopy(workingCopy=${workingCopy})`);
 			throw new Error(`Cannot register more than one working copy with the same resource ${workingCopy.resource.toString()} and type ${workingCopy.typeId}.`);
 		}
 
@@ -198,6 +204,7 @@ export class WorkingCopyService extends Disposable implements IWorkingCopyServic
 
 		// Wire in Events
 		const disposables = new DisposableStore();
+		consoleObservableLogger.debug(`registerWorkingCopy(workingCopy=${workingCopy}): disposables → ${disposables}`);
 		disposables.add(workingCopy.onDidChangeContent(() => this._onDidChangeContent.fire(workingCopy)));
 		disposables.add(workingCopy.onDidChangeDirty(() => this._onDidChangeDirty.fire(workingCopy)));
 		disposables.add(workingCopy.onDidSave(e => this._onDidSave.fire({ workingCopy, ...e })));
@@ -211,6 +218,7 @@ export class WorkingCopyService extends Disposable implements IWorkingCopyServic
 
 		// Track Leaks
 		const leakId = this.trackLeaks(workingCopy);
+		consoleObservableLogger.debug(`registerWorkingCopy(workingCopy=${workingCopy}): leakId → ${leakId}`);
 
 		return toDisposable(() => {
 
@@ -234,7 +242,10 @@ export class WorkingCopyService extends Disposable implements IWorkingCopyServic
 
 		// Registry (type based)
 		const workingCopiesForResource = this.mapResourceToWorkingCopies.get(workingCopy.resource);
+		consoleObservableLogger.debug(`unregisterWorkingCopy(workingCopy=${workingCopy}): workingCopiesForResource → ${workingCopiesForResource}`);
 		if (workingCopiesForResource?.delete(workingCopy.typeId) && workingCopiesForResource.size === 0) {
+			consoleObservableLogger.debug(`>>> Entering unregisterWorkingCopy(workingCopy=${workingCopy})`);
+			consoleObservableLogger.debug(`<<< Exiting unregisterWorkingCopy(workingCopy=${workingCopy})`);
 			this.mapResourceToWorkingCopies.delete(workingCopy.resource);
 		}
 
@@ -252,6 +263,8 @@ export class WorkingCopyService extends Disposable implements IWorkingCopyServic
 	has(resource: URI): boolean;
 	has(resourceOrIdentifier: URI | IWorkingCopyIdentifier): boolean {
 		if (URI.isUri(resourceOrIdentifier)) {
+			consoleObservableLogger.debug(`>>> Entering has(resourceOrIdentifier=${resourceOrIdentifier})`);
+		consoleObservableLogger.debug(`<<< Exiting has(resourceOrIdentifier=${resourceOrIdentifier})`);
 			return this.mapResourceToWorkingCopies.has(resourceOrIdentifier);
 		}
 
@@ -259,12 +272,16 @@ export class WorkingCopyService extends Disposable implements IWorkingCopyServic
 	}
 
 	get(identifier: IWorkingCopyIdentifier): IWorkingCopy | undefined {
+		consoleObservableLogger.debug(`>>> Entering get(identifier=${identifier})`);
+		consoleObservableLogger.debug(`<<< Exiting get(identifier=${identifier})`);
 		return this.mapResourceToWorkingCopies.get(identifier.resource)?.get(identifier.typeId);
 	}
 
 	getAll(resource: URI): readonly IWorkingCopy[] | undefined {
 		const workingCopies = this.mapResourceToWorkingCopies.get(resource);
 		if (!workingCopies) {
+			consoleObservableLogger.debug(`>>> Entering getAll(resource=${resource})`);
+		consoleObservableLogger.debug(`<<< Exiting getAll(resource=${resource})`);
 			return undefined;
 		}
 
@@ -283,11 +300,15 @@ export class WorkingCopyService extends Disposable implements IWorkingCopyServic
 
 	private trackLeaks(workingCopy: IWorkingCopy): string | undefined {
 		if (WorkingCopyService.LEAK_REPORTED || this._workingCopies.size < WorkingCopyService.LEAK_TRACKING_THRESHOLD) {
+			consoleObservableLogger.debug(`>>> Entering trackLeaks(workingCopy=${workingCopy})`);
+			consoleObservableLogger.debug(`<<< Exiting trackLeaks(workingCopy=${workingCopy})`);
 			return undefined;
 		}
 
 		const leakId = `${workingCopy.resource.scheme}#${workingCopy.typeId || '<no typeId>'}\n${new Error().stack?.split('\n').slice(2).join('\n') ?? ''}`;
+		consoleObservableLogger.debug(`trackLeaks(workingCopy=${workingCopy}): leakId → ${leakId}`);
 		const leakCounter = (this.mapLeakToCounter.get(leakId) ?? 0) + 1;
+		consoleObservableLogger.debug(`trackLeaks(workingCopy=${workingCopy}): leakCounter → ${leakCounter}`);
 		this.mapLeakToCounter.set(leakId, leakCounter);
 
 		if (this._workingCopies.size > WorkingCopyService.LEAK_REPORTING_THRESHOLD) {
@@ -297,7 +318,9 @@ export class WorkingCopyService extends Disposable implements IWorkingCopyServic
 				([topLeak, topCount], [key, val]) => val > topCount ? [key, val] : [topLeak, topCount]
 			);
 
+			consoleObservableLogger.debug(`trackLeaks(workingCopy=${workingCopy}): WorkingCopyService.LEAK_REPORTED → ${WorkingCopyService.LEAK_REPORTED}`);
 			const message = `Potential working copy LEAK detected, having ${this._workingCopies.size} working copies already. Most frequent owner (${topCount})`;
+			consoleObservableLogger.debug(`trackLeaks(workingCopy=${workingCopy}): message → ${message}`);
 			onUnexpectedError(new WorkingCopyLeakError(message, topLeak));
 		}
 
@@ -306,10 +329,13 @@ export class WorkingCopyService extends Disposable implements IWorkingCopyServic
 
 	private untrackLeaks(leakId: string): void {
 		const stackCounter = (this.mapLeakToCounter.get(leakId) ?? 1) - 1;
+		consoleObservableLogger.debug(`untrackLeaks(leakId=${leakId}): stackCounter → ${stackCounter}`);
 		this.mapLeakToCounter.set(leakId, stackCounter);
 
 		if (stackCounter === 0) {
+			consoleObservableLogger.debug(`>>> Entering untrackLeaks(leakId=${leakId})`);
 			this.mapLeakToCounter.delete(leakId);
+			consoleObservableLogger.debug(`<<< Exiting untrackLeaks(leakId=${leakId})`);
 		}
 	}
 
@@ -362,6 +388,7 @@ export class WorkingCopyService extends Disposable implements IWorkingCopyServic
 	isDirty(resource: URI, typeId?: string): boolean {
 		const workingCopies = this.mapResourceToWorkingCopies.get(resource);
 		if (workingCopies) {
+		consoleObservableLogger.debug(`>>> Entering isDirty(resource=${resource},typeId=${typeId})`);
 
 			// For a specific type
 			if (typeof typeId === 'string') {
@@ -378,6 +405,7 @@ export class WorkingCopyService extends Disposable implements IWorkingCopyServic
 			}
 		}
 
+		consoleObservableLogger.debug(`<<< Exiting isDirty(resource=${resource},typeId=${typeId})`);
 		return false;
 	}
 

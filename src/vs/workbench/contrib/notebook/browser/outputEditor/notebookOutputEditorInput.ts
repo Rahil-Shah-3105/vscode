@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import * as nls from '../../../../../nls.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { IDisposable, IReference } from '../../../../../base/common/lifecycle.js';
 import { URI } from '../../../../../base/common/uri.js';
 import { EditorInputCapabilities } from '../../../../common/editor.js';
@@ -23,7 +24,9 @@ class ResolvedNotebookOutputEditorInputModel implements IDisposable {
 	) { }
 
 	dispose(): void {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		this.resolvedNotebookEditorModel.dispose();
+		consoleObservableLogger.debug('<<< Exiting dispose()');
 	}
 }
 
@@ -68,6 +71,8 @@ export class NotebookOutputEditorInput extends EditorInput {
 
 	override async resolve(): Promise<ResolvedNotebookOutputEditorInputModel> {
 		if (!this._notebookRef) {
+			consoleObservableLogger.debug('>>> Entering resolve()');
+			consoleObservableLogger.debug('<<< Exiting resolve()');
 			this._notebookRef = await this.notebookEditorModelResolverService.resolve(this._notebookUri);
 		}
 
@@ -78,6 +83,7 @@ export class NotebookOutputEditorInput extends EditorInput {
 
 		this.cellUri = cell.uri;
 
+		consoleObservableLogger.debug(`resolve(): this.cellUri → ${this.cellUri}`);
 		const resolvedOutputId = cell.outputs[this.outputIndex]?.outputId;
 		if (!resolvedOutputId) {
 			throw new Error('Output not found');
@@ -87,6 +93,7 @@ export class NotebookOutputEditorInput extends EditorInput {
 			this.outputId = resolvedOutputId;
 		}
 
+		consoleObservableLogger.debug(`resolve(): this.outputId → ${this.outputId}`);
 		return new ResolvedNotebookOutputEditorInputModel(
 			this._notebookRef.object,
 			this._notebookUri,
@@ -100,16 +107,20 @@ export class NotebookOutputEditorInput extends EditorInput {
 		// uris aren't deterministic across reloads, so indices are best option
 
 		if (!this._notebookRef) {
+			consoleObservableLogger.debug('>>> Entering getSerializedData()');
+			consoleObservableLogger.debug('<<< Exiting getSerializedData()');
 			return;
 		}
 
 		const cellIndex = this._notebookRef.object.notebook.cells.findIndex(c => isEqual(c.uri, this.cellUri));
+		consoleObservableLogger.debug(`getSerializedData(): cellIndex → ${cellIndex}`);
 		const cell = this._notebookRef.object.notebook.cells[cellIndex];
 		if (!cell) {
 			return;
 		}
 
 		const outputIndex = cell.outputs.findIndex(o => o.outputId === this.outputId);
+		consoleObservableLogger.debug(`getSerializedData(): outputIndex → ${outputIndex}`);
 		if (outputIndex === -1) {
 			return;
 		}
@@ -122,6 +133,8 @@ export class NotebookOutputEditorInput extends EditorInput {
 	}
 
 	override getName(): string {
+		consoleObservableLogger.debug('>>> Entering getName()');
+		consoleObservableLogger.debug('<<< Exiting getName()');
 		return nls.localize('notebookOutputEditorInput', "Notebook Output Preview");
 	}
 
@@ -134,6 +147,8 @@ export class NotebookOutputEditorInput extends EditorInput {
 	}
 
 	override get capabilities() {
+		consoleObservableLogger.debug('>>> Entering capabilities()');
+		consoleObservableLogger.debug('<<< Exiting capabilities()');
 		return EditorInputCapabilities.Readonly;
 	}
 

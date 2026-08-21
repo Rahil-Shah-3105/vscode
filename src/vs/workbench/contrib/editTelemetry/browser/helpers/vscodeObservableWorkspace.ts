@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -24,14 +25,18 @@ export class VSCodeWorkspace extends ObservableWorkspace implements IDisposable 
 		@IModelService private readonly _textModelService: IModelService,
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(_textModelService=${_textModelService})`);
 
 		const onModelAdded = observableSignalFromEvent(this, this._textModelService.onModelAdded);
+		consoleObservableLogger.debug(`constructor(_textModelService=${_textModelService}): onModelAdded → ${onModelAdded}`);
 		const onModelRemoved = observableSignalFromEvent(this, this._textModelService.onModelRemoved);
+		consoleObservableLogger.debug(`constructor(_textModelService=${_textModelService}): onModelRemoved → ${onModelRemoved}`);
 
 		const models = derived(this, reader => {
 			onModelAdded.read(reader);
 			onModelRemoved.read(reader);
 			const models = this._textModelService.getModels();
+		consoleObservableLogger.debug(`constructor(_textModelService=${_textModelService}): models → ${models}`);
 			return models;
 		});
 
@@ -39,6 +44,8 @@ export class VSCodeWorkspace extends ObservableWorkspace implements IDisposable 
 			if (m.isTooLargeForSyncing()) {
 				return undefined;
 			}
+		consoleObservableLogger.debug(`constructor(_textModelService=${_textModelService}): documents → ${documents}`);
+		consoleObservableLogger.debug(`constructor(_textModelService=${_textModelService}): this._documents → ${this._documents}`);
 			return store.add(new VSCodeDocument(m));
 		}).recomputeInitiallyAndOnChange(this._store).map(d => d.filter(isDefined));
 
@@ -46,7 +53,9 @@ export class VSCodeWorkspace extends ObservableWorkspace implements IDisposable 
 	}
 
 	dispose(): void {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		this._store.dispose();
+		consoleObservableLogger.debug('<<< Exiting dispose()');
 	}
 }
 
@@ -63,6 +72,7 @@ export class VSCodeDocument extends Disposable implements IObservableDocument {
 		public readonly textModel: ITextModel,
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(textModel=${textModel})`);
 
 		this._value = observableValue<StringText, StringEditWithReason>(this, new StringText(this.textModel.getValue()));
 		this._version = observableValue(this, this.textModel.getVersionId());
@@ -86,6 +96,7 @@ export class VSCodeDocument extends Disposable implements IObservableDocument {
 			transaction(tx => {
 				this._languageId.set(this.textModel.getLanguageId(), tx);
 			});
+			consoleObservableLogger.debug(`<<< Exiting constructor(textModel=${textModel})`);
 		}));
 	}
 }

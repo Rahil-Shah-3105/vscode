@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -78,8 +79,10 @@ export class SymbolsQuickAccessProvider extends PickerQuickAccessProvider<ISymbo
 	}
 
 	private get configuration() {
+		consoleObservableLogger.debug('>>> Entering configuration()');
 		const editorConfig = this.configurationService.getValue<IWorkbenchEditorConfiguration>().workbench?.editor;
 
+		consoleObservableLogger.debug('<<< Exiting configuration()');
 		return {
 			openEditorPinned: !editorConfig?.enablePreviewFromQuickOpen || !editorConfig?.enablePreview,
 			openSideBySideDirection: editorConfig?.openSideBySideDirection
@@ -96,6 +99,7 @@ export class SymbolsQuickAccessProvider extends PickerQuickAccessProvider<ISymbo
 				return [];
 			}
 
+			consoleObservableLogger.debug(`<<< Exiting getSymbolPicks(filter=${filter},options=${options},token=<redacted>)`);
 			return this.doGetSymbolPicks(prepareQuery(filter), options, token);
 		}, options?.delay);
 	}
@@ -280,20 +284,25 @@ export class SymbolsQuickAccessProvider extends PickerQuickAccessProvider<ISymbo
 
 		// By score
 		if (typeof symbolA.score === 'number' && typeof symbolB.score === 'number') {
+			consoleObservableLogger.debug(`>>> Entering compareSymbols(symbolA=${symbolA},symbolB=${symbolB})`);
 			if (symbolA.score > symbolB.score) {
 				return -1;
 			}
 
 			if (symbolA.score < symbolB.score) {
 				return 1;
+			consoleObservableLogger.debug(`<<< Exiting compareSymbols(symbolA=${symbolA},symbolB=${symbolB})`);
 			}
 		}
 
 		// By name
 		if (symbolA.symbol && symbolB.symbol) {
 			const symbolAName = symbolA.symbol.name.toLowerCase();
+			consoleObservableLogger.debug(`compareSymbols(symbolA=${symbolA},symbolB=${symbolB}): symbolAName → ${symbolAName}`);
 			const symbolBName = symbolB.symbol.name.toLowerCase();
+			consoleObservableLogger.debug(`compareSymbols(symbolA=${symbolA},symbolB=${symbolB}): symbolBName → ${symbolBName}`);
 			const res = symbolAName.localeCompare(symbolBName);
+			consoleObservableLogger.debug(`compareSymbols(symbolA=${symbolA},symbolB=${symbolB}): res → ${res}`);
 			if (res !== 0) {
 				return res;
 			}
@@ -302,7 +311,9 @@ export class SymbolsQuickAccessProvider extends PickerQuickAccessProvider<ISymbo
 		// By kind
 		if (symbolA.symbol && symbolB.symbol) {
 			const symbolAKind = SymbolKinds.toIcon(symbolA.symbol.kind).id;
+			consoleObservableLogger.debug(`compareSymbols(symbolA=${symbolA},symbolB=${symbolB}): symbolAKind → ${symbolAKind}`);
 			const symbolBKind = SymbolKinds.toIcon(symbolB.symbol.kind).id;
+			consoleObservableLogger.debug(`compareSymbols(symbolA=${symbolA},symbolB=${symbolB}): symbolBKind → ${symbolBKind}`);
 			return symbolAKind.localeCompare(symbolBKind);
 		}
 

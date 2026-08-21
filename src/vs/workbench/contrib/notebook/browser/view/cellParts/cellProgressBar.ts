@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -20,20 +21,26 @@ export class CellProgressBar extends CellContentPart {
 		collapsedInputContainer: HTMLElement,
 		@INotebookExecutionStateService private readonly _notebookExecutionStateService: INotebookExecutionStateService) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(editorContainer=${editorContainer},collapsedInputContainer=${collapsedInputContainer},_notebookExecutionStateService=${_notebookExecutionStateService})`);
 
 		this._progressBar = this._register(new ProgressBar(editorContainer, defaultProgressBarStyles));
 		this._progressBar.hide();
 
+		consoleObservableLogger.debug(`<<< Exiting constructor(editorContainer=${editorContainer},collapsedInputContainer=${collapsedInputContainer},_notebookExecutionStateService=${_notebookExecutionStateService})`);
 		this._collapsedProgressBar = this._register(new ProgressBar(collapsedInputContainer, defaultProgressBarStyles));
 		this._collapsedProgressBar.hide();
 	}
 
 	override didRenderCell(element: ICellViewModel): void {
+		consoleObservableLogger.debug(`>>> Entering didRenderCell(element=${element})`);
 		this._updateForExecutionState(element);
+		consoleObservableLogger.debug(`<<< Exiting didRenderCell(element=${element})`);
 	}
 
 	override updateForExecutionState(element: ICellViewModel, e: ICellExecutionStateChangedEvent): void {
+		consoleObservableLogger.debug(`>>> Entering updateForExecutionState(element=${element},e=${e})`);
 		this._updateForExecutionState(element, e);
+		consoleObservableLogger.debug(`<<< Exiting updateForExecutionState(element=${element},e=${e})`);
 	}
 
 	override updateState(element: ICellViewModel, e: CellViewModelStateChangeEvent): void {
@@ -59,8 +66,11 @@ export class CellProgressBar extends CellContentPart {
 
 	private _updateForExecutionState(element: ICellViewModel, e?: ICellExecutionStateChangedEvent): void {
 		const exeState = e?.changed ?? this._notebookExecutionStateService.getCellExecution(element.uri);
+		consoleObservableLogger.debug(`_updateForExecutionState(element=${element},e=${e}): exeState → ${exeState}`);
 		const progressBar = element.isInputCollapsed ? this._collapsedProgressBar : this._progressBar;
 		if (exeState?.state === NotebookCellExecutionState.Executing && (!exeState.didPause || element.isInputCollapsed)) {
+			consoleObservableLogger.debug(`>>> Entering _updateForExecutionState(element=${element},e=${e})`);
+			consoleObservableLogger.debug(`<<< Exiting _updateForExecutionState(element=${element},e=${e})`);
 			showProgressBar(progressBar);
 		} else {
 			progressBar.hide();
@@ -69,5 +79,7 @@ export class CellProgressBar extends CellContentPart {
 }
 
 function showProgressBar(progressBar: ProgressBar): void {
+	consoleObservableLogger.debug(`>>> Entering showProgressBar(progressBar=${progressBar})`);
 	progressBar.infinite().show(500);
+	consoleObservableLogger.debug(`<<< Exiting showProgressBar(progressBar=${progressBar})`);
 }

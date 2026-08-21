@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -25,8 +26,11 @@ export const MIN_ZOOM_LEVEL = -8;
 export function applyZoom(zoomLevel: number, target: ApplyZoomTarget | Window): void {
 	zoomLevel = Math.min(Math.max(zoomLevel, MIN_ZOOM_LEVEL), MAX_ZOOM_LEVEL); // cap zoom levels between -8 and 8
 
+	consoleObservableLogger.debug(`applyZoom(zoomLevel=${zoomLevel},target=${target}): zoomLevel → ${zoomLevel}`);
 	const targetWindows: Window[] = [];
 	if (target === ApplyZoomTarget.ACTIVE_WINDOW) {
+		consoleObservableLogger.debug(`>>> Entering applyZoom(zoomLevel=${zoomLevel},target=${target})`);
+		consoleObservableLogger.debug(`<<< Exiting applyZoom(zoomLevel=${zoomLevel},target=${target})`);
 		targetWindows.push(getActiveWindow());
 	} else if (target === ApplyZoomTarget.ALL_WINDOWS) {
 		targetWindows.push(...Array.from(getWindows()).map(({ window }) => window));
@@ -43,7 +47,9 @@ export function applyZoom(zoomLevel: number, target: ApplyZoomTarget | Window): 
 
 function getGlobals(win: Window): ISandboxGlobals | undefined {
 	if (win === mainWindow) {
+		consoleObservableLogger.debug(`>>> Entering getGlobals(win=${win})`);
 		// main window
+		consoleObservableLogger.debug(`<<< Exiting getGlobals(win=${win})`);
 		return { ipcRenderer, webFrame };
 	} else {
 		// auxiliary window
@@ -57,11 +63,15 @@ function getGlobals(win: Window): ISandboxGlobals | undefined {
 }
 
 export function zoomIn(target: ApplyZoomTarget | Window): void {
+	consoleObservableLogger.debug(`>>> Entering zoomIn(target=${target})`);
 	applyZoom(getZoomLevel(typeof target === 'number' ? getActiveWindow() : target) + 1, target);
+	consoleObservableLogger.debug(`<<< Exiting zoomIn(target=${target})`);
 }
 
 export function zoomOut(target: ApplyZoomTarget | Window): void {
+	consoleObservableLogger.debug(`>>> Entering zoomOut(target=${target})`);
 	applyZoom(getZoomLevel(typeof target === 'number' ? getActiveWindow() : target) - 1, target);
+	consoleObservableLogger.debug(`<<< Exiting zoomOut(target=${target})`);
 }
 
 //#region Bootstrap Window

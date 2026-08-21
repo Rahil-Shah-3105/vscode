@@ -5,6 +5,7 @@
 
 import * as nls from '../../../../nls.js';
 import * as resources from '../../../../base/common/resources.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { Disposable } from '../../../../base/common/lifecycle.js';
 import { IWorkbenchContribution } from '../../../common/contributions.js';
 import { ITaskService, IWorkspaceFolderTaskResult } from '../common/taskService.js';
@@ -44,6 +45,7 @@ export class RunAutomaticTasks extends Disposable implements IWorkbenchContribut
 	}
 
 	private async _tryRunTasks() {
+		consoleObservableLogger.debug('>>> Entering _tryRunTasks()');
 		if (!this._workspaceTrustManagementService.isWorkspaceTrusted()) {
 			return;
 		}
@@ -54,15 +56,18 @@ export class RunAutomaticTasks extends Disposable implements IWorkbenchContribut
 		}
 		this._hasRunTasks = true;
 		this._logService.trace('RunAutomaticTasks: Trying to run tasks.');
+		consoleObservableLogger.debug(`_tryRunTasks(): this._hasRunTasks → ${this._hasRunTasks}`);
 		// Wait until we have task system info (the extension host and workspace folders are available).
 		if (!this._taskService.hasTaskSystemInfo) {
 			this._logService.trace('RunAutomaticTasks: Awaiting task system info.');
 			await Event.toPromise(Event.once(this._taskService.onDidChangeTaskSystemInfo));
 		}
 		let workspaceTasks = await this._taskService.getWorkspaceTasks(TaskRunSource.FolderOpen);
+		consoleObservableLogger.debug(`_tryRunTasks(): workspaceTasks → ${workspaceTasks}`);
 		this._logService.trace(`RunAutomaticTasks: Found ${workspaceTasks.size} automatic tasks`);
 
 		let autoTasks = this._findAutoTasks(this._taskService, workspaceTasks);
+		consoleObservableLogger.debug(`_tryRunTasks(): autoTasks → ${autoTasks}`);
 		this._logService.trace(`RunAutomaticTasks: taskNames=${JSON.stringify(autoTasks.taskNames)}`);
 
 		// As seen in some cases with the Remote SSH extension, the tasks configuration is loaded after we have come
@@ -74,6 +79,7 @@ export class RunAutomaticTasks extends Disposable implements IWorkbenchContribut
 				}),
 				new Promise<boolean>((resolve) => {
 					const timer = setTimeout(() => { clearTimeout(timer); resolve(false); }, 10000);
+					consoleObservableLogger.debug(`_tryRunTasks(): timer → ${timer}`);
 				})]);
 
 			if (!updatedWithinTimeout) {
@@ -87,9 +93,11 @@ export class RunAutomaticTasks extends Disposable implements IWorkbenchContribut
 		}
 
 		this._runWithPermission(this._taskService, this._configurationService, this._storageService, this._notificationService, this._openerService, autoTasks.tasks, autoTasks.taskNames, autoTasks.locations);
+		consoleObservableLogger.debug('<<< Exiting _tryRunTasks()');
 	}
 
 	private _runTasks(taskService: ITaskService, tasks: Array<Task | Promise<Task | undefined>>) {
+		consoleObservableLogger.debug(`>>> Entering _runTasks(taskService=${taskService},tasks=${tasks})`);
 		tasks.forEach(task => {
 			if (task instanceof Promise) {
 				task.then(promiseResult => {
@@ -99,6 +107,7 @@ export class RunAutomaticTasks extends Disposable implements IWorkbenchContribut
 				});
 			} else {
 				taskService.run(task);
+				consoleObservableLogger.debug(`<<< Exiting _runTasks(taskService=${taskService},tasks=${tasks})`);
 			}
 		});
 	}

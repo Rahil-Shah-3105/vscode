@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -19,14 +20,19 @@ export class TerminalChatAccessibilityHelp implements IAccessibleViewImplementat
 	readonly when = TerminalChatContextKeys.focused;
 	readonly type = AccessibleViewType.Help;
 	getProvider(accessor: ServicesAccessor) {
+		consoleObservableLogger.debug(`>>> Entering getProvider(accessor=${accessor})`);
 		const terminalService = accessor.get(ITerminalService);
 
+		consoleObservableLogger.debug(`getProvider(accessor=${accessor}): terminalService → ${terminalService}`);
 		const instance = terminalService.activeInstance;
+		consoleObservableLogger.debug(`getProvider(accessor=${accessor}): instance → ${instance}`);
 		if (!instance) {
 			return;
 		}
 
 		const helpText = getAccessibilityHelpText(accessor);
+		consoleObservableLogger.debug(`getProvider(accessor=${accessor}): helpText → ${helpText}`);
+		consoleObservableLogger.debug(`<<< Exiting getProvider(accessor=${accessor})`);
 		return new AccessibleContentProvider(
 			AccessibleViewProviderId.TerminalChat,
 			{ type: AccessibleViewType.Help },
@@ -38,15 +44,24 @@ export class TerminalChatAccessibilityHelp implements IAccessibleViewImplementat
 }
 
 export function getAccessibilityHelpText(accessor: ServicesAccessor): string {
+	consoleObservableLogger.debug(`>>> Entering getAccessibilityHelpText(accessor=${accessor})`);
 	const keybindingService = accessor.get(IKeybindingService);
+	consoleObservableLogger.debug(`getAccessibilityHelpText(accessor=${accessor}): keybindingService → ${keybindingService}`);
 	const content = [];
 	const openAccessibleViewKeybinding = keybindingService.lookupKeybinding('editor.action.accessibleView')?.getAriaLabel();
+	consoleObservableLogger.debug(`getAccessibilityHelpText(accessor=${accessor}): openAccessibleViewKeybinding → ${openAccessibleViewKeybinding}`);
 	const runCommandKeybinding = keybindingService.lookupKeybinding(TerminalChatCommandId.RunCommand)?.getAriaLabel();
+	consoleObservableLogger.debug(`getAccessibilityHelpText(accessor=${accessor}): runCommandKeybinding → ${runCommandKeybinding}`);
 	const insertCommandKeybinding = keybindingService.lookupKeybinding(TerminalChatCommandId.InsertCommand)?.getAriaLabel();
+	consoleObservableLogger.debug(`getAccessibilityHelpText(accessor=${accessor}): insertCommandKeybinding → ${insertCommandKeybinding}`);
 	const makeRequestKeybinding = keybindingService.lookupKeybinding(TerminalChatCommandId.MakeRequest)?.getAriaLabel();
+	consoleObservableLogger.debug(`getAccessibilityHelpText(accessor=${accessor}): makeRequestKeybinding → ${makeRequestKeybinding}`);
 	const startChatKeybinding = keybindingService.lookupKeybinding(TerminalChatCommandId.Start)?.getAriaLabel();
+	consoleObservableLogger.debug(`getAccessibilityHelpText(accessor=${accessor}): startChatKeybinding → ${startChatKeybinding}`);
 	const focusResponseKeybinding = keybindingService.lookupKeybinding('chat.action.focus')?.getAriaLabel();
+	consoleObservableLogger.debug(`getAccessibilityHelpText(accessor=${accessor}): focusResponseKeybinding → ${focusResponseKeybinding}`);
 	const focusInputKeybinding = keybindingService.lookupKeybinding('workbench.action.chat.focusInput')?.getAriaLabel();
+	consoleObservableLogger.debug(`getAccessibilityHelpText(accessor=${accessor}): focusInputKeybinding → ${focusInputKeybinding}`);
 	content.push(localize('inlineChat.overview', "Inline chat occurs within a terminal. It is useful for suggesting terminal commands. Keep in mind that AI generated code may be incorrect."));
 	content.push(localize('inlineChat.access', "It can be activated using the command: Terminal: Start Chat ({0}), which will focus the input box.", startChatKeybinding));
 	content.push(makeRequestKeybinding ? localize('inlineChat.input', "The input box is where the user can type a request and can make the request ({0}). The widget will be closed and all content will be discarded when the Escape key is pressed and the terminal will regain focus.", makeRequestKeybinding) : localize('inlineChat.inputNoKb', "The input box is where the user can type a request and can make the request by tabbing to the Make Request button, which is not currently triggerable via keybindings. The widget will be closed and all content will be discarded when the Escape key is pressed and the terminal will regain focus."));
@@ -57,5 +72,6 @@ export function getAccessibilityHelpText(accessor: ServicesAccessor): string {
 	content.push(insertCommandKeybinding ? localize('inlineChat.insertCommand', 'With focus in the input box command editor, the Terminal: Insert Chat Command ({0}) action.', insertCommandKeybinding) : localize('inlineChat.insertCommandNoKb', 'Insert a command by tabbing to the button as the action is currently not triggerable by a keybinding.'));
 	content.push(localize('inlineChat.toolbar', "Use tab to reach conditional parts like commands, status, message responses and more."));
 	content.push(localize('chat.signals', "Accessibility Signals can be changed via settings with a prefix of signals.chat. By default, if a request takes more than 4 seconds, you will hear a sound indicating that progress is still occurring."));
+	consoleObservableLogger.debug(`<<< Exiting getAccessibilityHelpText(accessor=${accessor})`);
 	return content.join('\n');
 }

@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -43,9 +44,13 @@ export abstract class EditingSessionAction extends Action2 {
 			category: CHAT_CATEGORY,
 			...opts
 		});
+		consoleObservableLogger.debug(`<<< Exiting constructor(opts=${opts})`);
+		consoleObservableLogger.debug('>>> Entering constructor()');
+		consoleObservableLogger.debug('<<< Exiting constructor()');
 	}
 
 	run(accessor: ServicesAccessor, ...args: unknown[]) {
+		consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor},args=${args})`);
 		const context = getEditingSessionContext(accessor, args);
 		if (!context || !context.editingSession) {
 			return;
@@ -66,12 +71,18 @@ export type EditingSessionActionContext = { editingSession?: IChatEditingSession
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export function getEditingSessionContext(accessor: ServicesAccessor, args: any[]): EditingSessionActionContext | undefined {
 	const arg0 = args.at(0);
+	consoleObservableLogger.debug(`getEditingSessionContext(accessor=${accessor},args=${args}): arg0 → ${arg0}`);
 	const context = isChatViewTitleActionContext(arg0) ? arg0 : undefined;
+	consoleObservableLogger.debug(`getEditingSessionContext(accessor=${accessor},args=${args}): context → ${context}`);
 
 	const chatWidgetService = accessor.get(IChatWidgetService);
+	consoleObservableLogger.debug(`getEditingSessionContext(accessor=${accessor},args=${args}): chatWidgetService → ${chatWidgetService}`);
 	const chatEditingService = accessor.get(IChatEditingService);
+	consoleObservableLogger.debug(`getEditingSessionContext(accessor=${accessor},args=${args}): chatEditingService → ${chatEditingService}`);
 	let chatWidget = context ? chatWidgetService.getWidgetBySessionResource(context.sessionResource) : undefined;
+	consoleObservableLogger.debug(`getEditingSessionContext(accessor=${accessor},args=${args}): chatWidget → ${chatWidget}`);
 	if (!chatWidget) {
+		consoleObservableLogger.debug(`>>> Entering getEditingSessionContext(accessor=${accessor},args=${args})`);
 		chatWidget = chatWidgetService.lastFocusedWidget ?? chatWidgetService.getWidgetsByLocations(ChatAgentLocation.Chat).find(w => w.supportsChangingModes);
 	}
 
@@ -80,6 +91,7 @@ export function getEditingSessionContext(accessor: ServicesAccessor, args: any[]
 	}
 
 	const editingSession = chatEditingService.getEditingSession(chatWidget.viewModel.model.sessionResource);
+	consoleObservableLogger.debug(`getEditingSessionContext(accessor=${accessor},args=${args}): editingSession → ${editingSession}`);
 	return { editingSession, chatWidget };
 }
 
@@ -87,6 +99,7 @@ export function getEditingSessionContext(accessor: ServicesAccessor, args: any[]
 abstract class WorkingSetAction extends EditingSessionAction {
 
 	runEditingSessionAction(accessor: ServicesAccessor, editingSession: IChatEditingSession, chatWidget: IChatWidget, ...args: unknown[]) {
+	consoleObservableLogger.debug(`>>> Entering runEditingSessionAction(accessor=${accessor},editingSession=${editingSession},chatWidget=${chatWidget},args=${args})`);
 
 		const uris: URI[] = [];
 		if (URI.isUri(args[0])) {
@@ -122,20 +135,24 @@ registerAction2(class OpenFileInDiffAction extends WorkingSetAction {
 
 	async runWorkingSetAction(accessor: ServicesAccessor, currentEditingSession: IChatEditingSession, _chatWidget: IChatWidget, ...uris: URI[]): Promise<void> {
 		const editorService = accessor.get(IEditorService);
+		consoleObservableLogger.debug(`runWorkingSetAction(accessor=${accessor},currentEditingSession=${currentEditingSession},_chatWidget=${_chatWidget},uris=${uris}): editorService → ${editorService}`);
 
 
 		for (const uri of uris) {
+		consoleObservableLogger.debug(`>>> Entering runWorkingSetAction(accessor=${accessor},currentEditingSession=${currentEditingSession},_chatWidget=${_chatWidget},uris=${uris})`);
 
 			// Always open the editor for the target URI. Using the currently active
 			// editor pane is not safe because it may be unrelated to `uri` (e.g. a
 			// webview), in which case `getEditorIntegration` would have no effect.
 			const pane = await editorService.openEditor({ resource: uri });
+			consoleObservableLogger.debug(`runWorkingSetAction(accessor=${accessor},currentEditingSession=${currentEditingSession},_chatWidget=${_chatWidget},uris=${uris}): pane → ${pane}`);
 
 			if (!pane) {
 				return;
 			}
 
 			const editedFile = currentEditingSession.getEntry(uri);
+			consoleObservableLogger.debug(`runWorkingSetAction(accessor=${accessor},currentEditingSession=${currentEditingSession},_chatWidget=${_chatWidget},uris=${uris}): editedFile → ${editedFile}`);
 			editedFile?.getEditorIntegration(pane).toggleDiff(undefined, true);
 		}
 	}
@@ -288,10 +305,13 @@ registerAction2(ToggleExplanationWidgetAction);
 export async function discardAllEditsWithConfirmation(accessor: ServicesAccessor, currentEditingSession: IChatEditingSession): Promise<boolean> {
 
 	const dialogService = accessor.get(IDialogService);
+	consoleObservableLogger.debug(`discardAllEditsWithConfirmation(accessor=${accessor},currentEditingSession=${currentEditingSession}): dialogService → ${dialogService}`);
 
 	// Ask for confirmation if there are any edits
 	const entries = currentEditingSession.entries.get().filter(e => e.state.get() === ModifiedFileEntryState.Modified);
+	consoleObservableLogger.debug(`discardAllEditsWithConfirmation(accessor=${accessor},currentEditingSession=${currentEditingSession}): entries → ${entries}`);
 	if (entries.length > 0) {
+		consoleObservableLogger.debug(`>>> Entering discardAllEditsWithConfirmation(accessor=${accessor},currentEditingSession=${currentEditingSession})`);
 		const confirmation = await dialogService.confirm({
 			title: localize('chat.editing.discardAll.confirmation.title', "Undo all edits?"),
 			message: entries.length === 1
@@ -301,6 +321,7 @@ export async function discardAllEditsWithConfirmation(accessor: ServicesAccessor
 			type: 'info'
 		});
 		if (!confirmation.confirmed) {
+			consoleObservableLogger.debug(`discardAllEditsWithConfirmation(accessor=${accessor},currentEditingSession=${currentEditingSession}): confirmation → ${confirmation}`);
 			return false;
 		}
 	}
@@ -340,6 +361,8 @@ registerAction2(ChatEditingShowChangesAction);
 
 function filterToUserAttachedContext(attachedContext: readonly IChatRequestVariableEntry[] | undefined): IChatRequestVariableEntry[] {
 	if (!attachedContext?.length) {
+		consoleObservableLogger.debug(`>>> Entering filterToUserAttachedContext(attachedContext=${attachedContext})`);
+	consoleObservableLogger.debug(`<<< Exiting filterToUserAttachedContext(attachedContext=${attachedContext})`);
 		return [];
 	}
 	return attachedContext.filter(a =>
@@ -353,10 +376,13 @@ function filterToUserAttachedContext(attachedContext: readonly IChatRequestVaria
 
 function restoreRequestToMainInputIfEmpty(widget: IChatWidget | undefined, item: ChatTreeItem): IChatRequestVariableEntry[] | undefined {
 	if (!widget || !isRequestVM(item)) {
+		consoleObservableLogger.debug(`>>> Entering restoreRequestToMainInputIfEmpty(widget=${widget},item=${item})`);
+		consoleObservableLogger.debug(`<<< Exiting restoreRequestToMainInputIfEmpty(widget=${widget},item=${item})`);
 		return undefined;
 	}
 
 	const input = widget.inputPart;
+	consoleObservableLogger.debug(`restoreRequestToMainInputIfEmpty(widget=${widget},item=${item}): input → ${input}`);
 	if (input.inputEditor.getValue() || filterToUserAttachedContext(input.attachmentModel.attachments).length) {
 		return undefined;
 	}
@@ -368,12 +394,20 @@ function restoreRequestToMainInputIfEmpty(widget: IChatWidget | undefined, item:
 
 async function restoreSnapshotWithConfirmationByRequestId(accessor: ServicesAccessor, sessionResource: URI, requestId: string): Promise<boolean> {
 	const configurationService = accessor.get(IConfigurationService);
+	consoleObservableLogger.debug(`restoreSnapshotWithConfirmationByRequestId(accessor=${accessor},sessionResource=${sessionResource},requestId=${requestId}): configurationService → ${configurationService}`);
 	const dialogService = accessor.get(IDialogService);
+	consoleObservableLogger.debug(`restoreSnapshotWithConfirmationByRequestId(accessor=${accessor},sessionResource=${sessionResource},requestId=${requestId}): dialogService → ${dialogService}`);
 	const chatWidgetService = accessor.get(IChatWidgetService);
+	consoleObservableLogger.debug(`restoreSnapshotWithConfirmationByRequestId(accessor=${accessor},sessionResource=${sessionResource},requestId=${requestId}): chatWidgetService → ${chatWidgetService}`);
 	const widget = chatWidgetService.getWidgetBySessionResource(sessionResource);
+	consoleObservableLogger.debug(`restoreSnapshotWithConfirmationByRequestId(accessor=${accessor},sessionResource=${sessionResource},requestId=${requestId}): widget → ${widget}`);
 	const chatService = accessor.get(IChatService);
+	consoleObservableLogger.debug(`restoreSnapshotWithConfirmationByRequestId(accessor=${accessor},sessionResource=${sessionResource},requestId=${requestId}): chatService → ${chatService}`);
 	const chatModel = chatService.getSession(sessionResource);
+	consoleObservableLogger.debug(`restoreSnapshotWithConfirmationByRequestId(accessor=${accessor},sessionResource=${sessionResource},requestId=${requestId}): chatModel → ${chatModel}`);
 	if (!chatModel) {
+		consoleObservableLogger.debug(`>>> Entering restoreSnapshotWithConfirmationByRequestId(accessor=${accessor},sessionResource=${sessionResource},requestId=${requestId})`);
+		consoleObservableLogger.debug(`<<< Exiting restoreSnapshotWithConfirmationByRequestId(accessor=${accessor},sessionResource=${sessionResource},requestId=${requestId})`);
 		return false;
 	}
 
@@ -383,7 +417,9 @@ async function restoreSnapshotWithConfirmationByRequestId(accessor: ServicesAcce
 	}
 
 	const chatRequests = chatModel.getRequests();
+	consoleObservableLogger.debug(`restoreSnapshotWithConfirmationByRequestId(accessor=${accessor},sessionResource=${sessionResource},requestId=${requestId}): chatRequests → ${chatRequests}`);
 	const itemIndex = chatRequests.findIndex(request => request.id === requestId);
+	consoleObservableLogger.debug(`restoreSnapshotWithConfirmationByRequestId(accessor=${accessor},sessionResource=${sessionResource},requestId=${requestId}): itemIndex → ${itemIndex}`);
 	if (itemIndex === -1) {
 		return false;
 	}
@@ -391,9 +427,13 @@ async function restoreSnapshotWithConfirmationByRequestId(accessor: ServicesAcce
 	const editsToUndo = chatRequests.length - itemIndex;
 
 	const requestsToRemove = chatRequests.slice(itemIndex);
+	consoleObservableLogger.debug(`restoreSnapshotWithConfirmationByRequestId(accessor=${accessor},sessionResource=${sessionResource},requestId=${requestId}): requestsToRemove → ${requestsToRemove}`);
 	const requestIdsToRemove = new Set(requestsToRemove.map(request => request.id));
+	consoleObservableLogger.debug(`restoreSnapshotWithConfirmationByRequestId(accessor=${accessor},sessionResource=${sessionResource},requestId=${requestId}): requestIdsToRemove → ${requestIdsToRemove}`);
 	const entriesModifiedInRequestsToRemove = session.entries.get().filter((entry) => requestIdsToRemove.has(entry.lastModifyingRequestId)) ?? [];
+	consoleObservableLogger.debug(`restoreSnapshotWithConfirmationByRequestId(accessor=${accessor},sessionResource=${sessionResource},requestId=${requestId}): entriesModifiedInRequestsToRemove → ${entriesModifiedInRequestsToRemove}`);
 	const shouldPrompt = entriesModifiedInRequestsToRemove.length > 0 && configurationService.getValue('chat.editing.confirmEditRequestRemoval') === true;
+	consoleObservableLogger.debug(`restoreSnapshotWithConfirmationByRequestId(accessor=${accessor},sessionResource=${sessionResource},requestId=${requestId}): shouldPrompt → ${shouldPrompt}`);
 
 	let message: string;
 	if (editsToUndo === 1) {
@@ -441,9 +481,12 @@ async function restoreSnapshotWithConfirmationByRequestId(accessor: ServicesAcce
 
 async function restoreSnapshotWithConfirmation(accessor: ServicesAccessor, item: ChatTreeItem): Promise<boolean> {
 	const requestId = isRequestVM(item) ? item.id :
+		consoleObservableLogger.debug(`restoreSnapshotWithConfirmation(accessor=${accessor},item=${item}): requestId → ${requestId}`);
 		isResponseVM(item) ? item.requestId : undefined;
 
 	if (!requestId) {
+		consoleObservableLogger.debug(`>>> Entering restoreSnapshotWithConfirmation(accessor=${accessor},item=${item})`);
+	consoleObservableLogger.debug(`<<< Exiting restoreSnapshotWithConfirmation(accessor=${accessor},item=${item})`);
 		return false;
 	}
 
@@ -823,8 +866,11 @@ registerAction2(class ResolveSymbolsContextAction extends EditingSessionAction {
 
 	private async getReferences(position: Position, textModel: ITextModel, languageFeaturesService: ILanguageFeaturesService): Promise<Location[]> {
 		const referenceProviders = languageFeaturesService.referenceProvider.all(textModel);
+		consoleObservableLogger.debug(`getReferences(position=${position},textModel=${textModel},languageFeaturesService=${languageFeaturesService}): referenceProviders → ${referenceProviders}`);
 
 		const references = await Promise.all(referenceProviders.map(async (referenceProvider) => {
+			consoleObservableLogger.debug(`>>> Entering getReferences(position=${position},textModel=${textModel},languageFeaturesService=${languageFeaturesService})`);
+		consoleObservableLogger.debug(`<<< Exiting getReferences(position=${position},textModel=${textModel},languageFeaturesService=${languageFeaturesService})`);
 			return await referenceProvider.provideReferences(textModel, position, { includeDeclaration: true }, CancellationToken.None) ?? [];
 		}));
 
@@ -833,8 +879,11 @@ registerAction2(class ResolveSymbolsContextAction extends EditingSessionAction {
 
 	private async getDefinitions(position: Position, textModel: ITextModel, languageFeaturesService: ILanguageFeaturesService): Promise<Location[]> {
 		const definitionProviders = languageFeaturesService.definitionProvider.all(textModel);
+		consoleObservableLogger.debug(`getDefinitions(position=${position},textModel=${textModel},languageFeaturesService=${languageFeaturesService}): definitionProviders → ${definitionProviders}`);
 
 		const definitions = await Promise.all(definitionProviders.map(async (definitionProvider) => {
+			consoleObservableLogger.debug(`>>> Entering getDefinitions(position=${position},textModel=${textModel},languageFeaturesService=${languageFeaturesService})`);
+		consoleObservableLogger.debug(`<<< Exiting getDefinitions(position=${position},textModel=${textModel},languageFeaturesService=${languageFeaturesService})`);
 			return await definitionProvider.provideDefinition(textModel, position, CancellationToken.None) ?? [];
 		}));
 
@@ -843,8 +892,11 @@ registerAction2(class ResolveSymbolsContextAction extends EditingSessionAction {
 
 	private async getImplementations(position: Position, textModel: ITextModel, languageFeaturesService: ILanguageFeaturesService): Promise<Location[]> {
 		const implementationProviders = languageFeaturesService.implementationProvider.all(textModel);
+		consoleObservableLogger.debug(`getImplementations(position=${position},textModel=${textModel},languageFeaturesService=${languageFeaturesService}): implementationProviders → ${implementationProviders}`);
 
 		const implementations = await Promise.all(implementationProviders.map(async (implementationProvider) => {
+			consoleObservableLogger.debug(`>>> Entering getImplementations(position=${position},textModel=${textModel},languageFeaturesService=${languageFeaturesService})`);
+		consoleObservableLogger.debug(`<<< Exiting getImplementations(position=${position},textModel=${textModel},languageFeaturesService=${languageFeaturesService})`);
 			return await implementationProvider.provideImplementation(textModel, position, CancellationToken.None) ?? [];
 		}));
 

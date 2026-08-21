@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -20,6 +21,7 @@ export interface IOrderedQuestionOption {
  * the same function or the number the user hears stops matching the one they see.
  */
 export function getOptionsWithDefaultsFirst(question: IChatQuestion): IOrderedQuestionOption[] {
+	consoleObservableLogger.debug('>>> Entering getOptionsWithDefaultsFirst()');
 	const options = question.options ?? [];
 	const orderedOptions = options.map((option, index) => ({ option, originalIndex: index }));
 	const defaultOptionIds = Array.isArray(question.defaultValue)
@@ -41,6 +43,7 @@ export function getOptionsWithDefaultsFirst(question: IChatQuestion): IOrderedQu
 		}
 	}
 
+	consoleObservableLogger.debug('<<< Exiting getOptionsWithDefaultsFirst()');
 	return [...defaults, ...nonDefaults];
 }
 
@@ -52,6 +55,8 @@ export function getOptionsWithDefaultsFirst(question: IChatQuestion): IOrderedQu
  * the header instead of the question.
  */
 export function getDisplayedQuestionText(question: IChatQuestion): string | IMarkdownString {
+	consoleObservableLogger.debug('>>> Entering getDisplayedQuestionText()');
+	consoleObservableLogger.debug('<<< Exiting getDisplayedQuestionText()');
 	return question.message ?? question.title;
 }
 
@@ -69,6 +74,7 @@ export type QuestionValidationFailure =
  */
 export function findQuestionValidationFailure(value: string, validation: IChatQuestionValidation): QuestionValidationFailure | undefined {
 	if (validation.minLength !== undefined && value.length < validation.minLength) {
+		consoleObservableLogger.debug('>>> Entering findQuestionValidationFailure()');
 		return { kind: 'minLength', limit: validation.minLength };
 	}
 	if (validation.maxLength !== undefined && value.length > validation.maxLength) {

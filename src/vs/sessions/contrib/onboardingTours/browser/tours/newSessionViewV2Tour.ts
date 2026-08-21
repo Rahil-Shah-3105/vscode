@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -47,6 +48,8 @@ const newSessionViewV2Payload: ISpotlightPayload = {
 
 /** Builds the interactive new-session view tour. */
 export function createNewSessionViewV2Tour(signal: IObservable<boolean>): IOnboardingScenario<ISpotlightPayload> {
+	consoleObservableLogger.debug(`>>> Entering createNewSessionViewV2Tour(signal=${signal})`);
+	consoleObservableLogger.debug(`<<< Exiting createNewSessionViewV2Tour(signal=${signal})`);
 	return {
 		id: NEW_SESSION_VIEW_V2_TOUR_ID,
 		seenKey: NEW_SESSION_ONBOARDING_SEEN_KEY,

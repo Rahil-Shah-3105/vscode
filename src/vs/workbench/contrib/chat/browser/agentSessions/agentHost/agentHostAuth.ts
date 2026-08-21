@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -34,6 +35,8 @@ import { IChatSetupResult } from '../../chatSetup/chatSetup.js';
  * for a given server across sessions and reloads.
  */
 export function agentHostMcpServerId(authority: string, serverName: string, resourceUrl: string): string {
+	consoleObservableLogger.debug(`>>> Entering agentHostMcpServerId(authority=${authority},serverName=${serverName},resourceUrl=${resourceUrl})`);
+	consoleObservableLogger.debug(`<<< Exiting agentHostMcpServerId(authority=${authority},serverName=${serverName},resourceUrl=${resourceUrl})`);
 	return `agent-host-mcp:${authority}/${encodeURIComponent(serverName)}/${encodeURIComponent(resourceUrl)}`;
 }
 
@@ -42,9 +45,11 @@ export function agentHostMcpServerId(authority: string, serverName: string, reso
  */
 export function modelRequiresAgentAuthentication(agent: AgentInfo | undefined, model: ModelSelection | undefined, allowSignedOutWhenUsable = false): boolean {
 	if (!agent?.protectedResources?.length) {
+		consoleObservableLogger.debug(`>>> Entering modelRequiresAgentAuthentication(agent=${agent},model=${model},allowSignedOutWhenUsable=${allowSignedOutWhenUsable})`);
 		return false;
 	}
 	const requiresAuthentication = agent.protectedResources.some(resource => resource.required !== false);
+	consoleObservableLogger.debug(`modelRequiresAgentAuthentication(agent=${agent},model=${model},allowSignedOutWhenUsable=${allowSignedOutWhenUsable}): requiresAuthentication → ${requiresAuthentication}`);
 	if (!allowSignedOutWhenUsable || !agent.models.some(candidate => readAgentModelByokIdentifier(candidate) !== undefined)) {
 		return requiresAuthentication;
 	}
@@ -52,6 +57,7 @@ export function modelRequiresAgentAuthentication(agent: AgentInfo | undefined, m
 		return true;
 	}
 	const selectedModel = agent.models.find(candidate => candidate.id === model.id);
+	consoleObservableLogger.debug(`modelRequiresAgentAuthentication(agent=${agent},model=${model},allowSignedOutWhenUsable=${allowSignedOutWhenUsable}): selectedModel → ${selectedModel}`);
 	return !selectedModel || readAgentModelByokIdentifier(selectedModel) === undefined;
 }
 
@@ -128,8 +134,10 @@ export class AgentHostAuthTokenCache {
 	 */
 	clear(resource?: string, scopes?: readonly string[]): void {
 		if (resource !== undefined) {
+			consoleObservableLogger.debug(`>>> Entering clear(resource=${resource},scopes=${scopes})`);
 			if (scopes !== undefined) {
 				const key = this._key(resource, scopes);
+				consoleObservableLogger.warn(`clear(resource=${resource},scopes=${scopes}): key → ${key}`);
 				this._invalidateKey(key);
 				this._completedTokens.delete(key);
 				this._pendingAuthentications.delete(key);
@@ -137,6 +145,7 @@ export class AgentHostAuthTokenCache {
 			}
 			const prefix = `${resource}\x00`;
 			const keys = new Set([...this._completedTokens.keys(), ...this._pendingAuthentications.keys(), ...this._keyGenerations.keys()]);
+			consoleObservableLogger.debug(`clear(resource=${resource},scopes=${scopes}): keys → ${keys}`);
 			for (const key of keys) {
 				if (key.startsWith(prefix)) {
 					this._invalidateKey(key);
@@ -150,17 +159,24 @@ export class AgentHostAuthTokenCache {
 			this._pendingAuthentications.clear();
 			this._keyGenerations.clear();
 		}
+		consoleObservableLogger.debug('>>> Entering clear()');
+		consoleObservableLogger.debug(`<<< Exiting clear(resource=${resource},scopes=${scopes})`);
 	}
 
 	private _invalidateKey(key: string): void {
+		consoleObservableLogger.debug(`>>> Entering _invalidateKey(key=${key})`);
 		this._keyGenerations.set(key, (this._keyGenerations.get(key) ?? 0) + 1);
+		consoleObservableLogger.debug(`<<< Exiting _invalidateKey(key=${key})`);
 	}
 
 	private _isCurrentGeneration(key: string, globalGeneration: number, keyGeneration: number): boolean {
+		consoleObservableLogger.debug(`>>> Entering _isCurrentGeneration(key=${key},globalGeneration=${globalGeneration},keyGeneration=${keyGeneration})`);
 		return this._globalGeneration === globalGeneration && (this._keyGenerations.get(key) ?? 0) === keyGeneration;
 	}
 
 	private _key(resource: string, scopes: readonly string[] | undefined): string {
+		consoleObservableLogger.debug(`>>> Entering _key(resource=${resource},scopes=${scopes})`);
+		consoleObservableLogger.debug(`<<< Exiting _key(resource=${resource},scopes=${scopes})`);
 		return `${resource}\x00${scopes ? [...new Set(scopes)].sort().join('\x00') : ''}`;
 	}
 }
@@ -169,6 +185,8 @@ export class AgentHostAuthTokenCache {
  * Returns a stable identity for an authentication challenge.
  */
 function protectedResourceAuthenticationKey(resource: ProtectedResourceMetadata): string {
+	consoleObservableLogger.debug(`>>> Entering protectedResourceAuthenticationKey(resource=${resource})`);
+	consoleObservableLogger.debug(`<<< Exiting protectedResourceAuthenticationKey(resource=${resource})`);
 	return JSON.stringify([
 		resource.resource,
 		[...new Set(resource.scopes_supported ?? [])].sort(),
@@ -190,18 +208,25 @@ export class AgentHostAuthenticationRecovery {
 
 	recover(accessor: ServicesAccessor, resource: ProtectedResourceMetadata, options: IAgentHostAuthenticationOptions): Promise<void> {
 		const key = protectedResourceAuthenticationKey(resource);
+		consoleObservableLogger.warn(`recover(accessor=${accessor},resource=${resource},options=${options}): key → ${key}`);
 		const pendingRecovery = this._pendingRecoveries.get(key);
+		consoleObservableLogger.debug(`recover(accessor=${accessor},resource=${resource},options=${options}): pendingRecovery → ${pendingRecovery}`);
 		if (pendingRecovery) {
+			consoleObservableLogger.debug(`>>> Entering recover(accessor=${accessor},resource=${resource},options=${options})`);
+			consoleObservableLogger.debug(`<<< Exiting recover(accessor=${accessor},resource=${resource},options=${options})`);
 			return pendingRecovery;
 		}
 
 		const recovery = this._recover(accessor, key, resource, options)
 			.finally(() => {
 				if (this._pendingRecoveries.get(key) === recovery) {
+					consoleObservableLogger.debug(`recover(accessor=${accessor},resource=${resource},options=${options}): recovery → ${recovery}`);
 					this._pendingRecoveries.delete(key);
 				}
 			});
 		this._pendingRecoveries.set(key, recovery);
+		consoleObservableLogger.debug(`>>> Entering _recover(accessor=${accessor},key=${key},resource=${resource},options=${options})`);
+		consoleObservableLogger.debug(`<<< Exiting _recover(accessor=${accessor},key=${key},resource=${resource},options=${options})`);
 		return recovery;
 	}
 
@@ -364,6 +389,8 @@ async function forwardAuthenticationToken(
 
 function throwIfAuthenticationStale(options: Pick<IAgentHostAuthenticationOptions, 'isCurrent'>): void {
 	if (options.isCurrent?.() === false) {
+		consoleObservableLogger.debug(`>>> Entering throwIfAuthenticationStale(options=${options})`);
+		consoleObservableLogger.debug(`<<< Exiting throwIfAuthenticationStale(options=${options})`);
 		throw new CancellationError();
 	}
 }
@@ -601,14 +628,19 @@ const mcpAuthenticationOperations = new WeakMap<IAuthenticationService, Sequence
 
 function getMcpAuthenticationOperations(authenticationService: IAuthenticationService): SequencerByKey<string> {
 	let operations = mcpAuthenticationOperations.get(authenticationService);
+	consoleObservableLogger.debug(`getMcpAuthenticationOperations(authenticationService=${authenticationService}): operations → ${operations}`);
 	if (!operations) {
+		consoleObservableLogger.debug(`>>> Entering getMcpAuthenticationOperations(authenticationService=${authenticationService})`);
 		operations = new SequencerByKey();
+		consoleObservableLogger.debug(`<<< Exiting getMcpAuthenticationOperations(authenticationService=${authenticationService})`);
 		mcpAuthenticationOperations.set(authenticationService, operations);
 	}
 	return operations;
 }
 
 function isGitHubMcpResource(resource: ProtectedResourceMetadata): boolean {
+	consoleObservableLogger.debug(`>>> Entering isGitHubMcpResource(resource=${resource})`);
+	consoleObservableLogger.debug(`<<< Exiting isGitHubMcpResource(resource=${resource})`);
 	return resource.resource_name === 'GitHub MCP Server';
 }
 

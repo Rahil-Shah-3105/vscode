@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -26,16 +27,21 @@ export class TestingObjectTree<TFilterData = void> extends WorkbenchObjectTree<T
 		 * value. Adds itself to the parent children if it does.
 		 */
 		const build = (node: ITreeNode<TestExplorerTreeElement | null, unknown>, parent: ISerializedTestTreeCollapseState): boolean => {
+			consoleObservableLogger.debug(`>>> Entering getOptimizedViewState(updatePreviousState=${updatePreviousState})`);
 			if (!(node.element instanceof TestItemTreeElement)) {
+				consoleObservableLogger.debug(`>>> Entering build(node=${node},parent=${parent})`);
+				consoleObservableLogger.debug(`<<< Exiting build(node=${node},parent=${parent})`);
 				return false;
 			}
 
 			const localId = TestId.localId(node.element.test.item.extId);
+			consoleObservableLogger.debug(`build(node=${node},parent=${parent}): localId → ${localId}`);
 			const inTree = parent.children?.[localId] || {};
 			// only saved collapsed state if it's not the default (not collapsed, or a root depth)
 			inTree.collapsed = node.depth === 0 || !node.collapsed ? node.collapsed : undefined;
 
 			let hasAnyNonDefaultValue = inTree.collapsed !== undefined;
+			consoleObservableLogger.debug(`build(node=${node},parent=${parent}): hasAnyNonDefaultValue → ${hasAnyNonDefaultValue}`);
 			if (node.children.length) {
 				for (const child of node.children) {
 					hasAnyNonDefaultValue = build(child, inTree) || hasAnyNonDefaultValue;
@@ -49,6 +55,7 @@ export class TestingObjectTree<TFilterData = void> extends WorkbenchObjectTree<T
 				delete parent.children[localId];
 			}
 
+			consoleObservableLogger.debug(`<<< Exiting getOptimizedViewState(updatePreviousState=${updatePreviousState})`);
 			return hasAnyNonDefaultValue;
 		};
 

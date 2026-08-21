@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import product from '../../../platform/product/common/product.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { isObject } from '../../../base/common/types.js';
 import { IConfigurationService } from '../../../platform/configuration/common/configuration.js';
 import { ITextResourceConfigurationService } from './textResourceConfiguration.js';
@@ -13,6 +14,8 @@ import { URI } from '../../../base/common/uri.js';
  * Get the completions enablement setting name from product configuration.
  */
 function getCompletionsEnablementSettingName(): string | undefined {
+	consoleObservableLogger.debug('>>> Entering getCompletionsEnablementSettingName()');
+	consoleObservableLogger.debug('<<< Exiting getCompletionsEnablementSettingName()');
 	return product.defaultChatAgent?.completionsEnablementSetting;
 }
 
@@ -26,7 +29,10 @@ function getCompletionsEnablementSettingName(): string | undefined {
  */
 export function isCompletionsEnabled(configurationService: IConfigurationService, modeId: string = '*'): boolean {
 	const settingName = getCompletionsEnablementSettingName();
+	consoleObservableLogger.debug(`isCompletionsEnabled(configurationService=${configurationService},modeId=${modeId}): settingName → ${settingName}`);
 	if (!settingName) {
+		consoleObservableLogger.debug(`>>> Entering isCompletionsEnabled(configurationService=${configurationService},modeId=${modeId})`);
+	consoleObservableLogger.debug(`<<< Exiting isCompletionsEnabled(configurationService=${configurationService},modeId=${modeId})`);
 		return false;
 	}
 
@@ -46,7 +52,10 @@ export function isCompletionsEnabled(configurationService: IConfigurationService
  */
 export function isCompletionsEnabledWithTextResourceConfig(configurationService: ITextResourceConfigurationService, resource: URI, modeId: string = '*'): boolean {
 	const settingName = getCompletionsEnablementSettingName();
+	consoleObservableLogger.debug(`isCompletionsEnabledWithTextResourceConfig(configurationService=${configurationService},resource=${resource},modeId=${modeId}): settingName → ${settingName}`);
 	if (!settingName) {
+		consoleObservableLogger.debug(`>>> Entering isCompletionsEnabledWithTextResourceConfig(configurationService=${configurationService},resource=${resource},modeId=${modeId})`);
+	consoleObservableLogger.debug(`<<< Exiting isCompletionsEnabledWithTextResourceConfig(configurationService=${configurationService},resource=${resource},modeId=${modeId})`);
 		return false;
 	}
 
@@ -67,6 +76,8 @@ export function isCompletionsEnabledWithTextResourceConfig(configurationService:
  */
 export function isCompletionsEnabledFromObject(completionsEnablementObject: Record<string, boolean> | undefined, modeId: string = '*'): boolean {
 	if (!isObject(completionsEnablementObject)) {
+		consoleObservableLogger.debug(`>>> Entering isCompletionsEnabledFromObject(completionsEnablementObject=${completionsEnablementObject},modeId=${modeId})`);
+		consoleObservableLogger.debug(`<<< Exiting isCompletionsEnabledFromObject(completionsEnablementObject=${completionsEnablementObject},modeId=${modeId})`);
 		return false; // default to disabled if setting is not available
 	}
 

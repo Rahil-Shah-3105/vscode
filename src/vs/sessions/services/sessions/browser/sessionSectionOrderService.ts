@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -88,22 +89,31 @@ export class SessionSectionOrderService extends Disposable implements ISessionSe
 	}
 
 	resolveOrder(defaultOrderedIds: readonly string[]): string[] {
+		consoleObservableLogger.debug(`>>> Entering resolveOrder(defaultOrderedIds=${defaultOrderedIds})`);
+		consoleObservableLogger.debug(`<<< Exiting resolveOrder(defaultOrderedIds=${defaultOrderedIds})`);
 		return resolveSectionOrder(this._order, defaultOrderedIds);
 	}
 
 	reorder(visibleOrder: readonly string[], draggedId: string, targetId: string, position: 'before' | 'after', promoteId?: string): void {
 		const visibleAfter = spliceSectionOrder(visibleOrder, draggedId, targetId, position);
+		consoleObservableLogger.debug(`reorder(visibleOrder=${visibleOrder},draggedId=${draggedId},targetId=${targetId},position=${position},promoteId=${promoteId}): visibleAfter → ${visibleAfter}`);
 		if (!visibleAfter) {
+			consoleObservableLogger.debug(`>>> Entering reorder(visibleOrder=${visibleOrder},draggedId=${draggedId},targetId=${targetId},position=${position},promoteId=${promoteId})`);
+			consoleObservableLogger.debug(`<<< Exiting reorder(visibleOrder=${visibleOrder},draggedId=${draggedId},targetId=${targetId},position=${position},promoteId=${promoteId})`);
 			return;
 		}
 		const next = mergeSectionOrder(this._order, visibleAfter);
+		consoleObservableLogger.debug(`reorder(visibleOrder=${visibleOrder},draggedId=${draggedId},targetId=${targetId},position=${position},promoteId=${promoteId}): next → ${next}`);
 		const orderChanged = !arraysEqual(next, this._order);
+		consoleObservableLogger.debug(`reorder(visibleOrder=${visibleOrder},draggedId=${draggedId},targetId=${targetId},position=${position},promoteId=${promoteId}): orderChanged → ${orderChanged}`);
 		const promoteChanged = promoteId !== undefined && !this._promoted.has(promoteId);
+		consoleObservableLogger.debug(`reorder(visibleOrder=${visibleOrder},draggedId=${draggedId},targetId=${targetId},position=${position},promoteId=${promoteId}): promoteChanged → ${promoteChanged}`);
 		if (!orderChanged && !promoteChanged) {
 			return;
 		}
 		this._order = next;
 		if (promoteId !== undefined) {
+			consoleObservableLogger.debug(`reorder(visibleOrder=${visibleOrder},draggedId=${draggedId},targetId=${targetId},position=${position},promoteId=${promoteId}): this._order → ${this._order}`);
 			this._promoted.add(promoteId);
 		}
 		this.save();
@@ -111,18 +121,25 @@ export class SessionSectionOrderService extends Disposable implements ISessionSe
 	}
 
 	isPromoted(id: string): boolean {
+		consoleObservableLogger.debug(`>>> Entering isPromoted(id=${id})`);
+		consoleObservableLogger.debug(`<<< Exiting isPromoted(id=${id})`);
 		return this._promoted.has(id);
 	}
 
 	retain(liveIds: Iterable<string>): void {
 		const live = liveIds instanceof Set ? liveIds : new Set(liveIds);
+		consoleObservableLogger.debug(`retain(liveIds=${liveIds}): live → ${live}`);
 		const order = this._order.filter(id => live.has(id));
+		consoleObservableLogger.debug(`retain(liveIds=${liveIds}): order → ${order}`);
 		const promoted = [...this._promoted].filter(id => live.has(id));
+		consoleObservableLogger.debug(`retain(liveIds=${liveIds}): promoted → ${promoted}`);
 		if (order.length === this._order.length && promoted.length === this._promoted.size) {
+			consoleObservableLogger.debug(`>>> Entering retain(liveIds=${liveIds})`);
 			return;
 		}
 		this._order = order;
 		this._promoted = new Set(promoted);
+		consoleObservableLogger.debug(`retain(liveIds=${liveIds}): this._order → ${this._order}`);
 		this.save();
 	}
 
@@ -130,7 +147,10 @@ export class SessionSectionOrderService extends Disposable implements ISessionSe
 
 	private load(): void {
 		const raw = this.storageService.get(SessionSectionOrderService.STORAGE_KEY, StorageScope.PROFILE);
+		consoleObservableLogger.debug(`load(): raw → ${raw}`);
+		consoleObservableLogger.debug('>>> Entering load()'); const _start = Date.now();
 		if (!raw) {
+			consoleObservableLogger.info(`load(): API call took ${Date.now() - _start} ms`);
 			return;
 		}
 		try {
@@ -142,13 +162,17 @@ export class SessionSectionOrderService extends Disposable implements ISessionSe
 				this._promoted = new Set(parsed.promoted.filter((id): id is string => typeof id === 'string'));
 			}
 		} catch {
+			consoleObservableLogger.debug(`load(): parsed → ${parsed}`);
 			// ignore corrupt data
 		}
+		consoleObservableLogger.error('Exception in load()');
 	}
 
 	private save(): void {
 		if (this._order.length === 0 && this._promoted.size === 0) {
+			consoleObservableLogger.debug('>>> Entering save()');
 			this.storageService.remove(SessionSectionOrderService.STORAGE_KEY, StorageScope.PROFILE);
+			consoleObservableLogger.debug('<<< Exiting save()');
 			return;
 		}
 		const state: ISerializedState = { order: this._order, promoted: [...this._promoted] };
@@ -167,16 +191,21 @@ export class SessionSectionOrderService extends Disposable implements ISessionSe
  */
 export function resolveSectionOrder(persisted: readonly string[], defaultOrderedIds: readonly string[]): string[] {
 	const live = new Set(defaultOrderedIds);
+	consoleObservableLogger.debug(`resolveSectionOrder(persisted=${persisted},defaultOrderedIds=${defaultOrderedIds}): live → ${live}`);
 	const result: string[] = persisted.filter(id => live.has(id));
 	const placed = new Set(result);
 	for (let i = 0; i < defaultOrderedIds.length; i++) {
+		consoleObservableLogger.debug(`>>> Entering resolveSectionOrder(persisted=${persisted},defaultOrderedIds=${defaultOrderedIds})`);
 		const id = defaultOrderedIds[i];
 		if (placed.has(id)) {
+			consoleObservableLogger.debug(`resolveSectionOrder(persisted=${persisted},defaultOrderedIds=${defaultOrderedIds}): id → ${id}`);
 			continue;
 		}
 		let insertAt = 0;
+		consoleObservableLogger.debug(`resolveSectionOrder(persisted=${persisted},defaultOrderedIds=${defaultOrderedIds}): insertAt → ${insertAt}`);
 		for (let j = i - 1; j >= 0; j--) {
 			const idx = result.indexOf(defaultOrderedIds[j]);
+			consoleObservableLogger.debug(`resolveSectionOrder(persisted=${persisted},defaultOrderedIds=${defaultOrderedIds}): idx → ${idx}`);
 			if (idx !== -1) {
 				insertAt = idx + 1;
 				break;
@@ -194,11 +223,16 @@ export function resolveSectionOrder(persisted: readonly string[], defaultOrdered
  */
 export function spliceSectionOrder(order: readonly string[], draggedId: string, targetId: string, position: 'before' | 'after'): string[] | undefined {
 	const without = order.filter(id => id !== draggedId);
+	consoleObservableLogger.debug(`spliceSectionOrder(order=${order},draggedId=${draggedId},targetId=${targetId},position=${position}): without → ${without}`);
 	const targetIndex = without.indexOf(targetId);
+	consoleObservableLogger.debug(`spliceSectionOrder(order=${order},draggedId=${draggedId},targetId=${targetId},position=${position}): targetIndex → ${targetIndex}`);
 	if (targetIndex === -1) {
+		consoleObservableLogger.debug(`>>> Entering spliceSectionOrder(order=${order},draggedId=${draggedId},targetId=${targetId},position=${position})`);
+		consoleObservableLogger.debug(`<<< Exiting spliceSectionOrder(order=${order},draggedId=${draggedId},targetId=${targetId},position=${position})`);
 		return undefined;
 	}
 	const insertIndex = position === 'before' ? targetIndex : targetIndex + 1;
+	consoleObservableLogger.debug(`spliceSectionOrder(order=${order},draggedId=${draggedId},targetId=${targetId},position=${position}): insertIndex → ${insertIndex}`);
 	without.splice(insertIndex, 0, draggedId);
 	return without;
 }
@@ -211,10 +245,13 @@ export function spliceSectionOrder(order: readonly string[], draggedId: string, 
  */
 export function mergeSectionOrder(persisted: readonly string[], visibleAfter: readonly string[]): string[] {
 	const scope = new Set(visibleAfter);
+	consoleObservableLogger.debug(`mergeSectionOrder(persisted=${persisted},visibleAfter=${visibleAfter}): scope → ${scope}`);
 	const head: string[] = [];
 	const trailing = new Map<string, string[]>();
+	consoleObservableLogger.debug(`mergeSectionOrder(persisted=${persisted},visibleAfter=${visibleAfter}): trailing → ${trailing}`);
 	let lastInScope: string | undefined;
 	for (const id of persisted) {
+		consoleObservableLogger.debug(`>>> Entering mergeSectionOrder(persisted=${persisted},visibleAfter=${visibleAfter})`);
 		if (scope.has(id)) {
 			lastInScope = id;
 			continue;
@@ -223,6 +260,7 @@ export function mergeSectionOrder(persisted: readonly string[], visibleAfter: re
 			head.push(id);
 		} else {
 			let arr = trailing.get(lastInScope);
+			consoleObservableLogger.debug(`mergeSectionOrder(persisted=${persisted},visibleAfter=${visibleAfter}): arr → ${arr}`);
 			if (!arr) {
 				arr = [];
 				trailing.set(lastInScope, arr);
@@ -243,6 +281,8 @@ export function mergeSectionOrder(persisted: readonly string[], visibleAfter: re
 
 function arraysEqual(a: readonly string[], b: readonly string[]): boolean {
 	if (a.length !== b.length) {
+		consoleObservableLogger.debug(`>>> Entering arraysEqual(a=${a},b=${b})`);
+		consoleObservableLogger.debug(`<<< Exiting arraysEqual(a=${a},b=${b})`);
 		return false;
 	}
 	for (let i = 0; i < a.length; i++) {

@@ -58,6 +58,7 @@ import { BREAKPOINTS_VIEW_ID, BREAKPOINT_EDITOR_CONTRIBUTION_ID, CONTEXT_BREAKPO
 import { Breakpoint, DataBreakpoint, ExceptionBreakpoint, FunctionBreakpoint, InstructionBreakpoint } from '../common/debugModel.js';
 import { DisassemblyViewInput } from '../common/disassemblyViewInput.js';
 import * as icons from './debugIcons.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { DisassemblyView } from './disassemblyView.js';
 import { equals } from '../../../../base/common/arrays.js';
 import { hasKey } from '../../../../base/common/types.js';
@@ -65,10 +66,13 @@ import { hasKey } from '../../../../base/common/types.js';
 const $ = dom.$;
 
 function createCheckbox(disposables: DisposableStore): Checkbox {
+	consoleObservableLogger.debug(`>>> Entering createCheckbox(disposables=${disposables})`);
 	const checkbox = new Checkbox('', false, defaultCheckboxStyles);
+	consoleObservableLogger.debug(`createCheckbox(disposables=${disposables}): checkbox → ${checkbox}`);
 	checkbox.domNode.tabIndex = -1;
 	disposables.add(checkbox);
 
+	consoleObservableLogger.debug(`<<< Exiting createCheckbox(disposables=${disposables})`);
 	return checkbox;
 }
 
@@ -110,7 +114,9 @@ interface InputBoxData {
 }
 
 function getModeKindForBreakpoint(breakpoint: IBreakpoint) {
+	consoleObservableLogger.debug(`>>> Entering getModeKindForBreakpoint(breakpoint=${breakpoint})`);
 	const kind = breakpoint instanceof Breakpoint ? 'source' : breakpoint instanceof InstructionBreakpoint ? 'instruction' : 'exception';
+	consoleObservableLogger.debug(`getModeKindForBreakpoint(breakpoint=${breakpoint}): kind → ${kind}`);
 	return kind;
 }
 
@@ -587,6 +593,7 @@ export class BreakpointsView extends ViewPane {
 class BreakpointsDelegate implements IListVirtualDelegate<BreakpointTreeElement> {
 
 	constructor(private view: BreakpointsView) {
+		consoleObservableLogger.debug(`>>> Entering constructor(BreakpointsView=${BreakpointsView})`);
 		// noop
 	}
 
@@ -721,6 +728,8 @@ class BreakpointsFolderRenderer implements ICompressibleTreeRenderer<Breakpoints
 	) { }
 
 	get templateId() {
+		consoleObservableLogger.debug('>>> Entering templateId()');
+		consoleObservableLogger.debug('<<< Exiting templateId()');
 		return BreakpointsFolderRenderer.ID;
 	}
 
@@ -1423,10 +1432,13 @@ class FunctionBreakpointInputRenderer implements ICompressibleTreeRenderer<IFunc
 		toDispose.add(inputBox);
 
 		const wrapUp = (success: boolean) => {
+			consoleObservableLogger.debug(`>>> Entering wrapUp(success=${success})`);
 			template.updating = true;
 			try {
+				consoleObservableLogger.debug(`wrapUp(success=${success}): template.updating → ${template.updating}`);
 				this.view.breakpointInputFocused.set(false);
 				const id = template.breakpoint.getId();
+				consoleObservableLogger.debug(`wrapUp(success=${success}): id → ${id}`);
 
 				if (success) {
 					if (template.type === 'name') {
@@ -1447,6 +1459,7 @@ class FunctionBreakpointInputRenderer implements ICompressibleTreeRenderer<IFunc
 				}
 			} finally {
 				template.updating = false;
+				consoleObservableLogger.debug(`<<< Exiting wrapUp(success=${success})`);
 			}
 		};
 
@@ -1689,6 +1702,7 @@ class ExceptionBreakpointInputRenderer implements ICompressibleTreeRenderer<IExc
 				newCondition = inputBox.value !== '' ? inputBox.value : undefined;
 			}
 			this.debugService.setExceptionBreakpointCondition(templateData.currentBreakpoint, newCondition);
+			consoleObservableLogger.debug(`wrapUp(success=${success}): newCondition → ${newCondition}`);
 		};
 
 		toDispose.add(dom.addStandardDisposableListener(inputBox.inputElement, 'keydown', (e: IKeyboardEvent) => {
@@ -1767,7 +1781,9 @@ class BreakpointsAccessibilityProvider implements IListAccessibilityProvider<Bre
 	}
 
 	isChecked(element: BreakpointTreeElement) {
+		consoleObservableLogger.debug(`>>> Entering isChecked(element=${element})`);
 		if (element instanceof BreakpointsFolderItem) {
+		consoleObservableLogger.debug(`<<< Exiting isChecked(element=${element})`);
 			return element.enabled;
 		}
 		return element.enabled;
@@ -1824,6 +1840,7 @@ export function getBreakpointMessageAndIcon(state: State, breakpointsActivated: 
 	const breakpointIcon = breakpoint instanceof DataBreakpoint ? icons.dataBreakpoint : breakpoint instanceof FunctionBreakpoint ? icons.functionBreakpoint : breakpoint.logMessage ? icons.logBreakpoint : icons.breakpoint;
 
 	if (!breakpoint.enabled || !breakpointsActivated) {
+		consoleObservableLogger.debug(`>>> Entering getBreakpointMessageAndIcon(state=${state},breakpointsActivated=${breakpointsActivated},breakpoint=${breakpoint},labelService=${labelService},debugModel=${debugModel})`);
 		return {
 			icon: breakpointIcon.disabled,
 			message: breakpoint.logMessage ? localize('disabledLogpoint', "Disabled Logpoint") : localize('disabledBreakpoint', "Disabled Breakpoint"),
@@ -1831,6 +1848,8 @@ export function getBreakpointMessageAndIcon(state: State, breakpointsActivated: 
 	}
 
 	const appendMessage = (text: string): string => {
+		consoleObservableLogger.debug(`>>> Entering appendMessage(text=${text})`);
+		consoleObservableLogger.debug(`<<< Exiting appendMessage(text=${text})`);
 		return breakpoint.message ? text.concat(', ' + breakpoint.message) : text;
 	};
 
@@ -1919,6 +1938,7 @@ export function getBreakpointMessageAndIcon(state: State, breakpointsActivated: 
 	if (breakpoint.logMessage || breakpoint.condition || breakpoint.hitCondition || triggeringBreakpoint) {
 		const messages: string[] = [];
 		let icon = breakpoint.logMessage ? icons.logBreakpoint.regular : icons.conditionalBreakpoint.regular;
+		consoleObservableLogger.debug(`getBreakpointMessageAndIcon(state=${state},breakpointsActivated=${breakpointsActivated},breakpoint=${breakpoint},labelService=${labelService},debugModel=${debugModel}): icon → ${icon}`);
 		if (!breakpoint.supported) {
 			icon = icons.debugBreakpointUnsupported;
 			messages.push(localize('breakpointUnsupported', "Breakpoints of this type are not supported by the debugger"));
@@ -2040,18 +2060,23 @@ abstract class MemoryBreakpointAction extends Action2 {
 	}
 
 	private getRange(quickInput: IQuickInputService, defaultValue?: string) {
+		consoleObservableLogger.debug(`>>> Entering getRange(quickInput=${quickInput},defaultValue=${defaultValue})`);
 		return new Promise<{ address: string; bytes: number } | undefined>(resolve => {
 			const disposables = new DisposableStore();
 			const input = disposables.add(quickInput.createInputBox());
 			input.prompt = localize('dataBreakpointMemoryRangePrompt', "Enter a memory range in which to break");
 			input.placeholder = localize('dataBreakpointMemoryRangePlaceholder', 'Absolute range (0x1234 - 0x1300) or range of bytes after an address (0x1234 + 0xff)');
 			if (defaultValue) {
+				consoleObservableLogger.debug(`getRange(quickInput=${quickInput},defaultValue=${defaultValue}): input → ${input}`);
+				consoleObservableLogger.debug(`getRange(quickInput=${quickInput},defaultValue=${defaultValue}): disposables → ${disposables}`);
+				consoleObservableLogger.debug(`getRange(quickInput=${quickInput},defaultValue=${defaultValue}): input.value → ${input.value}`);
 				input.value = defaultValue;
 				input.valueSelection = [0, defaultValue.length];
 			}
 			disposables.add(input.onDidChangeValue(e => {
 				const err = this.parseAddress(e, false);
 				input.validationMessage = err?.error;
+				consoleObservableLogger.debug(`getRange(quickInput=${quickInput},defaultValue=${defaultValue}): input.validationMessage → ${input.validationMessage}`);
 			}));
 			disposables.add(input.onDidAccept(() => {
 				const r = this.parseAddress(input.value, true);
@@ -2394,6 +2419,13 @@ registerAction2(class extends ViewAction<BreakpointsView> {
 		} else {
 			view.renderInputBox({ breakpoint, type: 'condition' });
 		}
+		consoleObservableLogger.debug(`>>> Entering runInView(_accessor=${_accessor},view=${view},breakpoint=${breakpoint})`);
+		consoleObservableLogger.debug(`<<< Exiting runInView(_accessor=${_accessor},view=${view},breakpoint=${breakpoint})`);
+		consoleObservableLogger.debug(`>>> Entering runInView(accessor=${accessor},view=${view},breakpoint=${breakpoint})`); const _start = Date.now();
+		consoleObservableLogger.info(`runInView(accessor=${accessor}, view=${view}, breakpoint=${breakpoint}): API call took ${Date.now() - _start} ms`);
+		consoleObservableLogger.debug(`runInView(accessor=${accessor},view=${view},breakpoint=${breakpoint}): breakpoint.mode → ${breakpoint.mode}`);
+		consoleObservableLogger.debug(`runInView(accessor=${accessor},view=${view},breakpoint=${breakpoint}): breakpoint.modeLabel → ${breakpoint.modeLabel}`);
+		consoleObservableLogger.debug(`<<< Exiting runInView(accessor=${accessor},view=${view},breakpoint=${breakpoint})`);
 	}
 });
 
@@ -2460,18 +2492,24 @@ registerAction2(class extends ViewAction<BreakpointsView> {
 	async runInView(accessor: ServicesAccessor, view: BreakpointsView, breakpoint: IBreakpoint) {
 		const debugService = accessor.get(IDebugService);
 		const kind = getModeKindForBreakpoint(breakpoint);
+		consoleObservableLogger.debug(`runInView(accessor=${accessor},view=${view},breakpoint=${breakpoint}): debugService → ${debugService}`);
 		const modes = debugService.getModel().getBreakpointModes(kind);
 		const picked = await accessor.get(IQuickInputService).pick(
 			modes.map(mode => ({ label: mode.label, description: mode.description, mode: mode.mode })),
 			{ placeHolder: localize('selectBreakpointMode', "Select Breakpoint Mode") }
 		);
 
+		consoleObservableLogger.debug(`runInView(accessor=${accessor},view=${view},breakpoint=${breakpoint}): kind → ${kind}`);
 		if (!picked) {
+			consoleObservableLogger.info(`runInView(accessor=${accessor}, view=${view}, breakpoint=${breakpoint}): API call took ${Date.now() - _start} ms`);
+		consoleObservableLogger.debug(`runInView(accessor=${accessor},view=${view},breakpoint=${breakpoint}): modes → ${modes}`);
+		consoleObservableLogger.debug(`runInView(accessor=${accessor},view=${view},breakpoint=${breakpoint}): picked → ${picked}`);
 			return;
 		}
 
 		if (kind === 'source') {
 			const data = new Map<string, IBreakpointUpdateData>();
+			consoleObservableLogger.debug(`runInView(accessor=${accessor},view=${view},breakpoint=${breakpoint}): data → ${data}`);
 			data.set(breakpoint.getId(), { mode: picked.mode, modeLabel: picked.label });
 			debugService.updateBreakpoints(breakpoint.originalUri, data, false);
 		} else if (breakpoint instanceof InstructionBreakpoint) {

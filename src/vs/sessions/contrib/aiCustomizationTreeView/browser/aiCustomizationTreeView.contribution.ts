@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -39,6 +40,8 @@ type ItemContext = { uri: URI | string; promptType?: string; disabled?: boolean;
  */
 function extractURI(context: ItemContext): URI {
 	if (URI.isUri(context)) {
+		consoleObservableLogger.debug(`>>> Entering extractURI(context=${context})`);
+		consoleObservableLogger.debug(`<<< Exiting extractURI(context=${context})`);
 		return context;
 	}
 	if (typeof context === 'string') {
@@ -63,12 +66,15 @@ registerAction2(class extends Action2 {
 			title: localize2('open', "Open"),
 			icon: Codicon.goToFile,
 		});
+		consoleObservableLogger.debug('<<< Exiting constructor()');
 	}
 	async run(accessor: ServicesAccessor, context: ItemContext): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor},context=${context})`);
 		const editorService = accessor.get(IEditorService);
 		await editorService.openEditor({
 			resource: extractURI(context)
 		});
+		consoleObservableLogger.debug(`<<< Exiting run(accessor=${accessor},context=${context})`);
 	}
 });
 
@@ -85,6 +91,7 @@ registerAction2(class extends Action2 {
 	}
 	async run(accessor: ServicesAccessor, context: ItemContext): Promise<void> {
 		const commandService = accessor.get(ICommandService);
+		consoleObservableLogger.debug(`run(accessor=${accessor},context=${context}): commandService → ${commandService}`);
 		await commandService.executeCommand('workbench.action.chat.run.prompt.current', extractURI(context));
 	}
 });
@@ -101,9 +108,13 @@ registerAction2(class extends Action2 {
 	}
 	async run(accessor: ServicesAccessor, context: ItemContext): Promise<void> {
 		const fileService = accessor.get(IFileService);
+		consoleObservableLogger.debug(`run(accessor=${accessor},context=${context}): fileService → ${fileService}`);
 		const dialogService = accessor.get(IDialogService);
+		consoleObservableLogger.debug(`run(accessor=${accessor},context=${context}): dialogService → ${dialogService}`);
 		const uri = extractURI(context);
+		consoleObservableLogger.debug(`run(accessor=${accessor},context=${context}): uri → ${uri}`);
 		const name = typeof context === 'object' && !URI.isUri(context) ? (context as { name?: string }).name ?? '' : '';
+		consoleObservableLogger.debug(`run(accessor=${accessor},context=${context}): name → ${name}`);
 
 		if (uri.scheme !== 'file') {
 			return;
@@ -114,8 +125,10 @@ registerAction2(class extends Action2 {
 			primaryButton: localize('delete', "Delete"),
 		});
 
+		consoleObservableLogger.debug(`run(accessor=${accessor},context=${context}): confirmation → ${confirmation}`);
 		if (confirmation.confirmed) {
 			const useTrash = fileService.hasCapability(uri, FileSystemProviderCapabilities.Trash);
+			consoleObservableLogger.debug(`run(accessor=${accessor},context=${context}): useTrash → ${useTrash}`);
 			await fileService.del(uri, { useTrash, recursive: true });
 		}
 	}
@@ -133,9 +146,12 @@ registerAction2(class extends Action2 {
 	}
 	async run(accessor: ServicesAccessor, context: ItemContext): Promise<void> {
 		const clipboardService = accessor.get(IClipboardService);
+		consoleObservableLogger.debug(`run(accessor=${accessor},context=${context}): clipboardService → ${clipboardService}`);
 		const uri = extractURI(context);
 		const textToCopy = uri.scheme === 'file' ? uri.fsPath : uri.toString(true);
+		consoleObservableLogger.debug(`run(accessor=${accessor},context=${context}): textToCopy → ${textToCopy}`);
 		await clipboardService.writeText(textToCopy);
+		const startTime: number = Date.now();
 	}
 });
 
@@ -189,6 +205,7 @@ registerAction2(class extends Action2 {
 			return;
 		}
 		const promptsService = accessor.get(IPromptsService);
+		consoleObservableLogger.debug(`run(accessor=${accessor},context=${context}): promptsService → ${promptsService}`);
 		const viewsService = accessor.get(IViewsService);
 		const uri = extractURI(context);
 		const promptType = context.promptType as PromptsType | undefined;
@@ -197,6 +214,7 @@ registerAction2(class extends Action2 {
 		}
 
 		const disabled = promptsService.getDisabledPromptFiles(promptType);
+		consoleObservableLogger.debug(`run(accessor=${accessor},context=${context}): disabled → ${disabled}`);
 		disabled.add(uri);
 		promptsService.setDisabledPromptFiles(promptType, disabled);
 
@@ -233,6 +251,7 @@ registerAction2(class extends Action2 {
 
 		const view = viewsService.getActiveViewWithId<AICustomizationViewPane>(AI_CUSTOMIZATION_VIEW_ID);
 		view?.refresh();
+		consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor})`);
 	}
 });
 
@@ -305,8 +324,11 @@ registerAction2(class extends Action2 {
 	}
 	async run(accessor: ServicesAccessor): Promise<void> {
 		const viewsService = accessor.get(IViewsService);
+		consoleObservableLogger.debug(`run(accessor=${accessor},context=${context}): viewsService → ${viewsService}`);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): viewsService → ${viewsService}`);
 		const sessionsView = await viewsService.openView<SessionsView>(SessionsViewId, false);
 		sessionsView?.focusCustomizations();
+		consoleObservableLogger.debug(`run(accessor=${accessor}): sessionsView → ${sessionsView}`);
 	}
 });
 

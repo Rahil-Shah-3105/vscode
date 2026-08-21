@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -58,6 +59,7 @@ export class McpGatewayToolBrokerChannel extends Disposable implements IServerCh
 		this._logService.debug('[McpGateway][ToolBroker] Initialized');
 
 		let toolsInitialized = false;
+		consoleObservableLogger.debug(`constructor(_mcpService=${_mcpService},_logService=${_logService},_startupGracePeriodMs=${_startupGracePeriodMs}): toolsInitialized → ${toolsInitialized}`);
 		this._register(autorun(reader => {
 			for (const server of this._mcpService.servers.read(reader)) {
 				server.tools.read(reader);
@@ -72,6 +74,7 @@ export class McpGatewayToolBrokerChannel extends Disposable implements IServerCh
 		}));
 
 		let resourcesInitialized = false;
+		consoleObservableLogger.debug(`constructor(_mcpService=${_mcpService},_logService=${_logService},_startupGracePeriodMs=${_startupGracePeriodMs}): resourcesInitialized → ${resourcesInitialized}`);
 		this._register(autorun(reader => {
 			for (const server of this._mcpService.servers.read(reader)) {
 				server.capabilities.read(reader);
@@ -86,8 +89,10 @@ export class McpGatewayToolBrokerChannel extends Disposable implements IServerCh
 		}));
 
 		let serversInitialized = false;
+		consoleObservableLogger.debug(`constructor(_mcpService=${_mcpService},_logService=${_logService},_startupGracePeriodMs=${_startupGracePeriodMs}): serversInitialized → ${serversInitialized}`);
 		this._register(autorun(reader => {
 			const servers = this._mcpService.servers.read(reader);
+			consoleObservableLogger.debug(`constructor(_mcpService=${_mcpService},_logService=${_logService},_startupGracePeriodMs=${_startupGracePeriodMs}): servers → ${servers}`);
 
 			if (serversInitialized) {
 				this._logService.debug('[McpGateway][ToolBroker] Servers changed, firing onDidChangeServers');
@@ -100,8 +105,10 @@ export class McpGatewayToolBrokerChannel extends Disposable implements IServerCh
 
 	private _getServerById(serverId: string): IMcpServer | undefined {
 		for (const server of this._mcpService.servers.get()) {
+			consoleObservableLogger.debug(`>>> Entering _getServerById(serverId=${serverId})`);
 			if (server.definition.id === serverId) {
 				return server;
+			consoleObservableLogger.debug(`<<< Exiting _getServerById(serverId=${serverId})`);
 			}
 		}
 		return undefined;
@@ -109,14 +116,18 @@ export class McpGatewayToolBrokerChannel extends Disposable implements IServerCh
 
 	private _waitForStartup(server: IMcpServer): Promise<boolean> {
 		const id = server.definition.id;
+		consoleObservableLogger.debug(`_waitForStartup(server=${server}): id → ${id}`);
 		const existing = this._startupGrace.get(id);
+		consoleObservableLogger.debug(`_waitForStartup(server=${server}): existing → ${existing}`);
 		// If the previous grace promise already resolved but the server is still
 		// Unknown/Outdated, the entry is stale (e.g. caches were reset). Discard
 		// it so we create a fresh race below.
 		if (existing?.resolved) {
+			consoleObservableLogger.debug(`>>> Entering _waitForStartup(server=${server})`);
 			const state = server.cacheState.get();
 			if (state === McpServerCacheState.Unknown || state === McpServerCacheState.Outdated) {
 				this._startupGrace.delete(id);
+			consoleObservableLogger.debug(`<<< Exiting _waitForStartup(server=${server})`);
 			}
 		}
 		if (!this._startupGrace.has(id)) {
@@ -135,7 +146,9 @@ export class McpGatewayToolBrokerChannel extends Disposable implements IServerCh
 
 	private async _shouldUseCachedData(server: IMcpServer): Promise<boolean> {
 		const cacheState = server.cacheState.get();
+		consoleObservableLogger.debug(`_shouldUseCachedData(server=${server}): cacheState → ${cacheState}`);
 		if (cacheState === McpServerCacheState.Unknown || cacheState === McpServerCacheState.Outdated) {
+			consoleObservableLogger.debug(`>>> Entering _shouldUseCachedData(server=${server})`);
 			await this._waitForStartup(server);
 			const newState = server.cacheState.get();
 			return newState === McpServerCacheState.Live
@@ -154,6 +167,7 @@ export class McpGatewayToolBrokerChannel extends Disposable implements IServerCh
 			case 'onDidChangeResources':
 				return this._onDidChangeResources.event as Event<T>;
 			case 'onDidChangeServers':
+			consoleObservableLogger.debug(`<<< Exiting listen(_ctx=${_ctx},event=${event})`);
 				return this._onDidChangeServers.event as Event<T>;
 		}
 
@@ -195,13 +209,17 @@ export class McpGatewayToolBrokerChannel extends Disposable implements IServerCh
 			}
 		}
 
+		consoleObservableLogger.debug(`<<< Exiting call(_ctx=${_ctx},command=${command},arg=${arg},cancellationToken=<redacted>)`);
 		throw new Error(`Invalid call: ${command}`);
 	}
 
 	private _listServers(): readonly IMcpGatewayServerDescriptor[] {
 		const servers = this._mcpService.servers.get();
+		consoleObservableLogger.debug(`_listServers(): servers → ${servers}`);
 		const result: IMcpGatewayServerDescriptor[] = [];
 		for (const server of servers) {
+			consoleObservableLogger.debug('>>> Entering _listServers()');
+			consoleObservableLogger.debug('<<< Exiting _listServers()');
 			result.push({ id: server.definition.id, label: server.definition.label });
 		}
 		this._logService.debug(`[McpGateway][ToolBroker] listServers result: ${result.length} server(s): [${result.map(s => s.label).join(', ')}]`);
@@ -210,8 +228,11 @@ export class McpGatewayToolBrokerChannel extends Disposable implements IServerCh
 
 	private async _listToolsForServer(serverId: string): Promise<readonly MCP.Tool[]> {
 		const server = this._getServerById(serverId);
+		consoleObservableLogger.debug(`_listToolsForServer(serverId=${serverId}): server → ${server}`);
 		if (!server) {
+			consoleObservableLogger.debug(`>>> Entering _listToolsForServer(serverId=${serverId})`);
 			this._logService.warn(`[McpGateway][ToolBroker] listToolsForServer: unknown server '${serverId}'`);
+			consoleObservableLogger.debug(`<<< Exiting _listToolsForServer(serverId=${serverId})`);
 			return [];
 		}
 		if (!await this._shouldUseCachedData(server)) {
@@ -222,6 +243,7 @@ export class McpGatewayToolBrokerChannel extends Disposable implements IServerCh
 			.filter(t => t.visibility & McpToolVisibility.Model)
 			.map(t => t.definition);
 		this._logService.debug(`[McpGateway][ToolBroker] listToolsForServer '${serverId}': ${tools.length} tool(s)`);
+		consoleObservableLogger.debug(`_listToolsForServer(serverId=${serverId}): tools → ${tools}`);
 		return tools;
 	}
 
@@ -248,8 +270,12 @@ export class McpGatewayToolBrokerChannel extends Disposable implements IServerCh
 
 	private async _listResourcesForServer(serverId: string): Promise<readonly MCP.Resource[]> {
 		const server = this._getServerById(serverId);
+		consoleObservableLogger.debug(`_listResourcesForServer(serverId=${serverId}): server → ${server}`);
 		if (!server) {
+			consoleObservableLogger.debug(`>>> Entering _listResourcesForServer(serverId=${serverId})`);
 			this._logService.warn(`[McpGateway][ToolBroker] listResourcesForServer: unknown server '${serverId}'`);
+			consoleObservableLogger.error(`Exception in _listResourcesForServer(serverId=${serverId}): ${(error as Error).message}`, error);
+			consoleObservableLogger.debug(`<<< Exiting _listResourcesForServer(serverId=${serverId})`);
 			return [];
 		}
 		if (!await this._shouldUseCachedData(server)) {
@@ -257,6 +283,7 @@ export class McpGatewayToolBrokerChannel extends Disposable implements IServerCh
 		}
 
 		const capabilities = server.capabilities.get();
+		consoleObservableLogger.debug(`_listResourcesForServer(serverId=${serverId}): capabilities → ${capabilities}`);
 		if (!capabilities || !(capabilities & McpCapability.Resources)) {
 			this._logService.debug(`[McpGateway][ToolBroker] Server '${serverId}' has no resource capability`);
 			return [];
@@ -264,6 +291,7 @@ export class McpGatewayToolBrokerChannel extends Disposable implements IServerCh
 
 		try {
 			const resources = await McpServer.callOn(server, h => h.listResources());
+			consoleObservableLogger.debug(`_listResourcesForServer(serverId=${serverId}): resources → ${resources}`);
 			this._logService.debug(`[McpGateway][ToolBroker] Server '${serverId}' listed ${resources.length} resource(s)`);
 			return resources;
 		} catch (error) {
@@ -286,8 +314,12 @@ export class McpGatewayToolBrokerChannel extends Disposable implements IServerCh
 
 	private async _listResourceTemplatesForServer(serverId: string): Promise<readonly MCP.ResourceTemplate[]> {
 		const server = this._getServerById(serverId);
+		consoleObservableLogger.debug(`_listResourceTemplatesForServer(serverId=${serverId}): server → ${server}`);
 		if (!server) {
+			consoleObservableLogger.debug(`>>> Entering _listResourceTemplatesForServer(serverId=${serverId})`);
 			this._logService.warn(`[McpGateway][ToolBroker] listResourceTemplatesForServer: unknown server '${serverId}'`);
+			consoleObservableLogger.error(`Exception in _listResourceTemplatesForServer(serverId=${serverId}): ${(error as Error).message}`, error);
+			consoleObservableLogger.debug(`<<< Exiting _listResourceTemplatesForServer(serverId=${serverId})`);
 			return [];
 		}
 		if (!await this._shouldUseCachedData(server)) {
@@ -295,12 +327,14 @@ export class McpGatewayToolBrokerChannel extends Disposable implements IServerCh
 		}
 
 		const capabilities = server.capabilities.get();
+		consoleObservableLogger.debug(`_listResourceTemplatesForServer(serverId=${serverId}): capabilities → ${capabilities}`);
 		if (!capabilities || !(capabilities & McpCapability.Resources)) {
 			return [];
 		}
 
 		try {
 			const resourceTemplates = await McpServer.callOn(server, h => h.listResourceTemplates());
+			consoleObservableLogger.debug(`_listResourceTemplatesForServer(serverId=${serverId}): resourceTemplates → ${resourceTemplates}`);
 			this._logService.debug(`[McpGateway][ToolBroker] Server '${serverId}' listed ${resourceTemplates.length} resource template(s)`);
 			return resourceTemplates;
 		} catch (error) {
@@ -311,7 +345,11 @@ export class McpGatewayToolBrokerChannel extends Disposable implements IServerCh
 
 	private async _ensureServerReady(server: IMcpServer): Promise<boolean> {
 		const cacheState = server.cacheState.get();
+		consoleObservableLogger.debug(`_ensureServerReady(server=${server}): cacheState → ${cacheState}`);
 		if (cacheState !== McpServerCacheState.Unknown && cacheState !== McpServerCacheState.Outdated) {
+			consoleObservableLogger.debug(`>>> Entering _ensureServerReady(server=${server})`);
+			consoleObservableLogger.error(`Exception in _ensureServerReady(server=${server}): ${(error as Error).message}`, error);
+			consoleObservableLogger.debug(`<<< Exiting _ensureServerReady(server=${server})`);
 			return true;
 		}
 

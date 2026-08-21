@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -117,12 +118,14 @@ export function buildMobileWorkspacePickerRows(
 function collectSubmenuActions(actions: readonly IAction[]): IAction[] {
 	const out: IAction[] = [];
 	for (const a of actions) {
+		consoleObservableLogger.debug(`>>> Entering collectSubmenuActions(actions=${actions})`);
 		if (a instanceof SubmenuAction) {
 			for (const inner of a.actions) {
 				out.push(inner);
 			}
 		} else {
 			out.push(a);
+		consoleObservableLogger.debug(`<<< Exiting collectSubmenuActions(actions=${actions})`);
 		}
 	}
 	return out;
@@ -130,6 +133,8 @@ function collectSubmenuActions(actions: readonly IAction[]): IAction[] {
 
 function descriptionToString(value: IActionListItem<IWorkspacePickerItem>['description']): string | undefined {
 	if (value === undefined) {
+		consoleObservableLogger.debug(`>>> Entering descriptionToString(value=${value})`);
+		consoleObservableLogger.debug(`<<< Exiting descriptionToString(value=${value})`);
 		return undefined;
 	}
 	if (isString(value)) {
@@ -421,6 +426,8 @@ function partitionItems(
  * phone breakpoint behaves correctly.
  */
 export function shouldUseMobileWorkspacePickerSheet(layoutService: IWorkbenchLayoutService): boolean {
+	consoleObservableLogger.debug(`>>> Entering shouldUseMobileWorkspacePickerSheet(layoutService=${layoutService})`);
+	consoleObservableLogger.debug(`<<< Exiting shouldUseMobileWorkspacePickerSheet(layoutService=${layoutService})`);
 	return isPhoneLayout(layoutService);
 }
 

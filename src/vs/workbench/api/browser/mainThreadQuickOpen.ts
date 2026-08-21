@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -49,7 +50,9 @@ export class MainThreadQuickOpen implements MainThreadQuickOpenShape {
 
 	public dispose(): void {
 		for (const [_id, session] of this.sessions) {
+			consoleObservableLogger.debug('>>> Entering dispose()');
 			session.store.dispose();
+			consoleObservableLogger.debug('<<< Exiting dispose()');
 		}
 	}
 
@@ -86,8 +89,10 @@ export class MainThreadQuickOpen implements MainThreadQuickOpenShape {
 
 	$setItems(instance: number, items: TransferQuickPickItemOrSeparator[]): Promise<void> {
 		if (this._items[instance]) {
+			consoleObservableLogger.debug(`>>> Entering $setItems(instance=${instance},items=${items})`);
 			items.forEach(item => this.expandItemProps(item));
 			this._items[instance].resolve(items);
+			consoleObservableLogger.debug(`<<< Exiting $setItems(instance=${instance},items=${items})`);
 			delete this._items[instance];
 		}
 		return Promise.resolve();
@@ -95,7 +100,9 @@ export class MainThreadQuickOpen implements MainThreadQuickOpenShape {
 
 	$setError(instance: number, error: Error): Promise<void> {
 		if (this._items[instance]) {
+			consoleObservableLogger.debug(`>>> Entering $setError(instance=${instance},error=${error})`);
 			this._items[instance].reject(error);
+			consoleObservableLogger.debug(`<<< Exiting $setError(instance=${instance},error=${error})`);
 			delete this._items[instance];
 		}
 		return Promise.resolve();
@@ -132,9 +139,12 @@ export class MainThreadQuickOpen implements MainThreadQuickOpenShape {
 	$createOrUpdate(params: TransferQuickInput): Promise<void> {
 		const sessionId = params.id;
 		let session = this.sessions.get(sessionId);
+		consoleObservableLogger.debug(`$createOrUpdate(params=${params}): session → ${session}`);
 		if (!session) {
+			consoleObservableLogger.debug(`>>> Entering $createOrUpdate(params=${params})`);
 			const store = new DisposableStore();
 			const input = params.type === 'quickPick' ? this._quickInputService.createQuickPick() : this._quickInputService.createInputBox();
+			consoleObservableLogger.debug(`$createOrUpdate(params=${params}): store → ${store}`);
 			store.add(input);
 			store.add(input.onDidAccept(() => {
 				this._proxy.$onDidAccept(sessionId);
@@ -174,6 +184,7 @@ export class MainThreadQuickOpen implements MainThreadQuickOpenShape {
 				handlesToItems: new Map(),
 				store
 			};
+			consoleObservableLogger.debug(`<<< Exiting $createOrUpdate(params=${params})`);
 			this.sessions.set(sessionId, session);
 		}
 
@@ -205,17 +216,20 @@ export class MainThreadQuickOpen implements MainThreadQuickOpenShape {
 					quickPick.items = params.items;
 					break;
 				}
+				consoleObservableLogger.debug(`$createOrUpdate(params=${params}): quickPick.items → ${quickPick.items}`);
 
 				case 'activeItems':
 					quickPick.activeItems = params.activeItems
 						?.map((handle: number) => handlesToItems.get(handle))
 						.filter(Boolean);
+					consoleObservableLogger.debug(`$createOrUpdate(params=${params}): quickPick.activeItems → ${quickPick.activeItems}`);
 					break;
 
 				case 'selectedItems':
 					quickPick.selectedItems = params.selectedItems
 						?.map((handle: number) => handlesToItems.get(handle))
 						.filter(Boolean);
+					consoleObservableLogger.debug(`$createOrUpdate(params=${params}): quickPick.selectedItems → ${quickPick.selectedItems}`);
 					break;
 
 				case 'buttons': {
@@ -254,6 +268,7 @@ export class MainThreadQuickOpen implements MainThreadQuickOpenShape {
 	* Derives icon, label and description for Quick Pick items that represent a resource URI.
 	*/
 	private expandItemProps(item: TransferQuickPickItemOrSeparator) {
+		consoleObservableLogger.debug(`>>> Entering expandItemProps(item=${item})`);
 		if (item.type === 'separator') {
 			return;
 		}
@@ -265,6 +280,7 @@ export class MainThreadQuickOpen implements MainThreadQuickOpenShape {
 
 		// Derive missing label and description from resourceUri.
 		const resourceUri = URI.from(item.resourceUri);
+		consoleObservableLogger.debug(`expandItemProps(item=${item}): resourceUri → ${resourceUri}`);
 		item.label ??= this.customEditorLabelService.getName(resourceUri) || '';
 		if (item.label) {
 			item.description ??= this.labelService.getUriLabel(resourceUri, { relative: true });
@@ -277,17 +293,21 @@ export class MainThreadQuickOpen implements MainThreadQuickOpenShape {
 		const icon = item.iconPathDto;
 		if (ThemeIcon.isThemeIcon(icon) && (ThemeIcon.isFile(icon) || ThemeIcon.isFolder(icon))) {
 			const fileKind = ThemeIcon.isFolder(icon) || hasTrailingPathSeparator(resourceUri) ? FileKind.FOLDER : FileKind.FILE;
+			consoleObservableLogger.debug(`expandItemProps(item=${item}): fileKind → ${fileKind}`);
 			const iconClasses = new Lazy(() => getIconClasses(this.modelService, this.languageService, resourceUri, fileKind));
+			consoleObservableLogger.debug(`expandItemProps(item=${item}): iconClasses → ${iconClasses}`);
 			Object.defineProperty(item, 'iconClasses', { get: () => iconClasses.value });
 		} else {
 			this.expandIconPath(item);
 		}
+		consoleObservableLogger.debug(`<<< Exiting expandItemProps(item=${item})`);
 	}
 
 	/**
 	* Converts IconPath DTO into iconPath/iconClass properties.
 	*/
 	private expandIconPath(target: Pick<TransferQuickPickItem, 'iconPathDto' | 'iconPath' | 'iconClass'>) {
+		consoleObservableLogger.debug(`>>> Entering expandIconPath(target=${target})`);
 		const icon = target.iconPathDto;
 		if (!icon) {
 			return;
@@ -298,10 +318,13 @@ export class MainThreadQuickOpen implements MainThreadQuickOpenShape {
 			target.iconClass = ThemeIcon.asClassName(icon);
 		} else if (isUriComponents(icon)) {
 			const uri = URI.from(icon);
+			consoleObservableLogger.debug(`expandIconPath(target=${target}): uri → ${uri}`);
 			target.iconPath = { dark: uri, light: uri };
 		} else {
+			consoleObservableLogger.debug(`expandIconPath(target=${target}): target.iconPath → ${target.iconPath}`);
 			const { dark, light } = icon;
 			target.iconPath = { dark: URI.from(dark), light: URI.from(light) };
 		}
+		consoleObservableLogger.debug(`<<< Exiting expandIconPath(target=${target})`);
 	}
 }

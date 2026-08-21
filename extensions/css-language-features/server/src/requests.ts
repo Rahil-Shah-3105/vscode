@@ -1,3 +1,4 @@
+import logger from "./utils/logger.js";
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -66,24 +67,30 @@ export interface RequestService {
 export function getRequestService(handledSchemas: string[], connection: Connection, runtime: RuntimeEnvironment): RequestService {
 	const builtInHandlers: { [protocol: string]: RequestService | undefined } = {};
 	for (const protocol of handledSchemas) {
+		logger.debug(`>>> Entering getRequestService(handledSchemas=${handledSchemas},connection=${connection},runtime=${runtime})`);
 		if (protocol === 'file') {
 			builtInHandlers[protocol] = runtime.file;
 		} else if (protocol === 'http' || protocol === 'https') {
 			builtInHandlers[protocol] = runtime.http;
+		logger.debug(`<<< Exiting getRequestService(handledSchemas=${handledSchemas},connection=${connection},runtime=${runtime})`);
 		}
 	}
 	return {
 		async stat(uri: string): Promise<FileStat> {
 			const handler = builtInHandlers[getScheme(uri)];
+			logger.debug(`stat(uri=${uri}): handler → ${handler}`);
 			if (handler) {
+				logger.debug(`>>> Entering stat(uri=${uri})`);
 				return handler.stat(uri);
 			}
 			const res = await connection.sendRequest(FsStatRequest.type, uri.toString());
+			logger.debug(`stat(uri=${uri}): res → ${res}`);
 			return res;
 		},
 		readDirectory(uri: string): Promise<[string, FileType][]> {
 			const handler = builtInHandlers[getScheme(uri)];
 			if (handler) {
+				logger.debug(`>>> Entering readDirectory(uri=${uri})`);
 				return handler.readDirectory(uri);
 			}
 			return connection.sendRequest(FsReadDirRequest.type, uri.toString());
@@ -91,6 +98,7 @@ export function getRequestService(handledSchemas: string[], connection: Connecti
 		getContent(uri: string, encoding?: string): Promise<string> {
 			const handler = builtInHandlers[getScheme(uri)];
 			if (handler) {
+				logger.debug(`>>> Entering getContent(uri=${uri},encoding=${encoding})`);
 				return handler.getContent(uri, encoding);
 			}
 			return connection.sendRequest(FsContentRequest.type, { uri: uri.toString(), encoding });
@@ -99,5 +107,7 @@ export function getRequestService(handledSchemas: string[], connection: Connecti
 }
 
 function getScheme(uri: string) {
+	logger.debug(`>>> Entering getScheme(uri=${uri})`);
+	logger.debug(`<<< Exiting getScheme(uri=${uri})`);
 	return uri.substr(0, uri.indexOf(':'));
 }

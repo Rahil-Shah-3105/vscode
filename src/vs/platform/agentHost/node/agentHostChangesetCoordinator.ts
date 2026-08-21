@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -66,8 +67,10 @@ export class AgentHostChangesetCoordinator extends Disposable {
 	 * before `SessionReady` is dispatched.
 	 */
 	onSessionCreated(sessionStr: string): void {
+		consoleObservableLogger.debug(`>>> Entering onSessionCreated(sessionStr=${sessionStr})`);
 		this._changesets.refreshChangesetCatalog(sessionStr);
 		this._changesets.registerStaticChangesets(sessionStr);
+		consoleObservableLogger.debug(`<<< Exiting onSessionCreated(sessionStr=${sessionStr})`);
 	}
 
 	/**
@@ -78,6 +81,7 @@ export class AgentHostChangesetCoordinator extends Disposable {
 	 * keys.
 	 */
 	onSessionRestored(sessionStr: string, metadata: IChangesetSessionMetadata): void {
+		consoleObservableLogger.debug(`>>> Entering onSessionRestored(sessionStr=${sessionStr},metadata=${metadata})`);
 		this._changesets.refreshChangesetCatalog(sessionStr);
 		this._changesets.registerStaticChangesets(sessionStr);
 		this._changesets.restorePersistedStaticChangesets(sessionStr, {
@@ -90,6 +94,7 @@ export class AgentHostChangesetCoordinator extends Disposable {
 		// drain the deferred refresh.
 		this._changesets.onWorkingDirectoryAvailable(sessionStr);
 		this._changesetFileMonitor.onSessionRestored(sessionStr);
+		consoleObservableLogger.debug(`<<< Exiting onSessionRestored(sessionStr=${sessionStr},metadata=${metadata})`);
 	}
 
 	/**
@@ -98,10 +103,12 @@ export class AgentHostChangesetCoordinator extends Disposable {
 	 * because the working directory was not yet known.
 	 */
 	onSessionMaterialized(sessionStr: string): void {
+		consoleObservableLogger.debug(`>>> Entering onSessionMaterialized(sessionStr=${sessionStr})`);
 		this._changesets.refreshChangesetCatalog(sessionStr);
 		this._changesets.onWorkingDirectoryAvailable(sessionStr);
 
 		this._changesetFileMonitor.onSessionMaterialized(sessionStr);
+		consoleObservableLogger.debug(`<<< Exiting onSessionMaterialized(sessionStr=${sessionStr})`);
 	}
 
 	/**
@@ -109,19 +116,23 @@ export class AgentHostChangesetCoordinator extends Disposable {
 	 * queued for that session.
 	 */
 	onSessionDisposed(sessionStr: string): void {
+		consoleObservableLogger.debug(`>>> Entering onSessionDisposed(sessionStr=${sessionStr})`);
 		this._changesets.onSessionDisposed(sessionStr);
 		this._changesetFileMonitor.onSessionDisposed(sessionStr);
 
 		this._changesetSubscriptions.clearSessionSubscriptions(sessionStr);
+		consoleObservableLogger.debug(`<<< Exiting onSessionDisposed(sessionStr=${sessionStr})`);
 	}
 
 	onSessionTurnActiveChanged(sessionStr: string, active: boolean): void {
+		consoleObservableLogger.debug(`>>> Entering onSessionTurnActiveChanged(sessionStr=${sessionStr},active=${active})`);
 		this._changesetFileMonitor.onSessionTurnActiveChanged(sessionStr, active);
 
 		// Advertised operations are disabled while a turn is active so the
 		// working tree / branch state can't be mutated mid-request; recompute
 		// them whenever the active-turn state flips.
 		this._changesetOperationService.updateOperations(sessionStr);
+		consoleObservableLogger.debug(`<<< Exiting onSessionTurnActiveChanged(sessionStr=${sessionStr},active=${active})`);
 	}
 
 	// ---- Subscription hooks -------------------------------------------------
@@ -138,9 +149,12 @@ export class AgentHostChangesetCoordinator extends Disposable {
 	 */
 	onFirstSubscriber(resource: URI): void {
 		const resourceStr = resource.toString();
+		consoleObservableLogger.debug(`onFirstSubscriber(resource=${resource}): resourceStr → ${resourceStr}`);
 		const parsed = parseChangesetUri(resourceStr);
+		consoleObservableLogger.debug(`onFirstSubscriber(resource=${resource}): parsed → ${parsed}`);
 
 		if (!parsed && !isAhpChatChannel(resourceStr) && this._stateManager.getSessionState(resourceStr)) {
+			consoleObservableLogger.debug(`>>> Entering onFirstSubscriber(resource=${resource})`);
 			// For the session URI, we add a subscription for the branch
 			// changeset since this is the changeset that is being used to
 			// track the changes that are being used to calculate the diff
@@ -149,6 +163,7 @@ export class AgentHostChangesetCoordinator extends Disposable {
 			this._changesets.refreshBranchChangeset(resourceStr);
 			this._changesetFileMonitor.trackSessionChanges(resourceStr, resourceStr);
 
+			consoleObservableLogger.debug(`<<< Exiting onFirstSubscriber(resource=${resource})`);
 			return;
 		}
 
@@ -193,10 +208,14 @@ export class AgentHostChangesetCoordinator extends Disposable {
 	 */
 	onLastSubscriber(resource: URI): void {
 		const resourceStr = resource.toString();
+		consoleObservableLogger.debug(`onLastSubscriber(resource=${resource}): resourceStr → ${resourceStr}`);
 		const parsed = parseChangesetUri(resourceStr);
+		consoleObservableLogger.debug(`onLastSubscriber(resource=${resource}): parsed → ${parsed}`);
 		if (parsed?.kind === ChangesetKind.Branch) {
+			consoleObservableLogger.debug(`>>> Entering onLastSubscriber(resource=${resource})`);
 			this._removeSubscription(parsed.sessionUri, resourceStr);
 			this._changesetFileMonitor.untrackSessionChanges(resourceStr);
+			consoleObservableLogger.debug(`<<< Exiting onLastSubscriber(resource=${resource})`);
 			return;
 		}
 		if (parsed?.kind === ChangesetKind.Uncommitted) {
@@ -231,7 +250,9 @@ export class AgentHostChangesetCoordinator extends Disposable {
 	 */
 	async restoreSessionIfChangesetSubscription(resource: URI, restoreSession: (session: URI) => Promise<void>): Promise<void> {
 		const resourceStr = resource.toString();
+		consoleObservableLogger.debug(`restoreSessionIfChangesetSubscription(resource=${resource},restoreSession=${restoreSession}): resourceStr → ${resourceStr}`);
 		const parsed = parseChangesetUri(resourceStr);
+		consoleObservableLogger.debug(`restoreSessionIfChangesetSubscription(resource=${resource},restoreSession=${restoreSession}): parsed → ${parsed}`);
 		if (!parsed) {
 			return;
 		}
@@ -260,7 +281,9 @@ export class AgentHostChangesetCoordinator extends Disposable {
 	 */
 	async tryHandleSubscribe(resource: URI, restoreSession: (session: URI) => Promise<void>): Promise<boolean> {
 		const resourceStr = resource.toString();
+		consoleObservableLogger.debug(`tryHandleSubscribe(resource=${resource},restoreSession=${restoreSession}): resourceStr → ${resourceStr}`);
 		const parsed = parseChangesetUri(resourceStr);
+		consoleObservableLogger.debug(`tryHandleSubscribe(resource=${resource},restoreSession=${restoreSession}): parsed → ${parsed}`);
 		if (!parsed) {
 			return false;
 		}
@@ -288,11 +311,15 @@ export class AgentHostChangesetCoordinator extends Disposable {
 	}
 
 	private _addSubscription(sessionStr: string, changesetStr: string) {
+		consoleObservableLogger.debug(`>>> Entering _addSubscription(sessionStr=${sessionStr},changesetStr=${changesetStr})`);
 		this._changesetSubscriptions.addSubscription(sessionStr, changesetStr);
+		consoleObservableLogger.debug(`<<< Exiting _addSubscription(sessionStr=${sessionStr},changesetStr=${changesetStr})`);
 	}
 
 	private _removeSubscription(sessionStr: string, changesetStr: string) {
+		consoleObservableLogger.debug(`>>> Entering _removeSubscription(sessionStr=${sessionStr},changesetStr=${changesetStr})`);
 		this._changesetSubscriptions.removeSubscription(sessionStr, changesetStr);
+		consoleObservableLogger.debug(`<<< Exiting _removeSubscription(sessionStr=${sessionStr},changesetStr=${changesetStr})`);
 	}
 
 	// ---- listSessions overlay ----------------------------------------------
@@ -304,6 +331,8 @@ export class AgentHostChangesetCoordinator extends Disposable {
 	 * which owns the live-vs-persisted decision.
 	 */
 	getListMetadataKeys(sessionStr: string): Record<string, true> | undefined {
+		consoleObservableLogger.debug(`>>> Entering getListMetadataKeys(sessionStr=${sessionStr})`);
+		consoleObservableLogger.debug(`<<< Exiting getListMetadataKeys(sessionStr=${sessionStr})`);
 		return this._changesets.getListMetadataKeys(sessionStr);
 	}
 
@@ -314,7 +343,10 @@ export class AgentHostChangesetCoordinator extends Disposable {
 	 * only projects the result onto the entry.
 	 */
 	decorateListEntry(entry: IAgentSessionMetadata, metadata: IChangesetSessionMetadata): IAgentSessionMetadata {
+		consoleObservableLogger.debug(`>>> Entering decorateListEntry(entry=${entry},metadata=${metadata})`);
 		const changes = this._changesets.computeListEntryChanges(entry.session.toString(), metadata);
+		consoleObservableLogger.debug(`decorateListEntry(entry=${entry},metadata=${metadata}): changes → ${changes}`);
+		consoleObservableLogger.debug(`<<< Exiting decorateListEntry(entry=${entry},metadata=${metadata})`);
 		return changes ? { ...entry, changes } : entry;
 	}
 
@@ -324,6 +356,7 @@ export class AgentHostChangesetCoordinator extends Disposable {
 	 * Called when a session's Git state is refreshed.
 	 */
 	private onDidRunSessionGitStateRefresh(sessionStr: string): void {
+		consoleObservableLogger.debug(`>>> Entering onDidRunSessionGitStateRefresh(sessionStr=${sessionStr})`);
 		// Refresh the list of changesets for the session.
 		this._changesets.refreshChangesetCatalog(sessionStr);
 
@@ -331,6 +364,7 @@ export class AgentHostChangesetCoordinator extends Disposable {
 		// changeset currently subscribed for the session (the service
 		// reads the exposed subscription list).
 		this._changesets.recomputeSubscribedChangesets(sessionStr);
+		consoleObservableLogger.debug(`<<< Exiting onDidRunSessionGitStateRefresh(sessionStr=${sessionStr})`);
 	}
 
 	/**
@@ -358,9 +392,11 @@ export class AgentHostChangesetCoordinator extends Disposable {
 		this._changesetOperationService.updateOperations(sessionStr);
 		this._changesetFileMonitor.onSessionWorkingDirectoriesChanged(sessionStr);
 		for (const candidate of this._stateManager.getSessionUris()) {
+			consoleObservableLogger.debug(`>>> Entering onDidChangeSessionWorkingDirectories(sessionStr=${sessionStr})`);
 			if (parseSubagentSessionUri(candidate)?.parentSession.toString() === sessionStr) {
 				this._changesetOperationService.updateOperations(candidate);
 				this._changesetFileMonitor.onSessionWorkingDirectoriesChanged(candidate);
+				consoleObservableLogger.debug(`<<< Exiting onDidChangeSessionWorkingDirectories(sessionStr=${sessionStr})`);
 			}
 		}
 	}

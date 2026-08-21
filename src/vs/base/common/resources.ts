@@ -7,11 +7,14 @@ import { CharCode } from './charCode.js';
 import * as extpath from './extpath.js';
 import { Schemas } from './network.js';
 import * as paths from './path.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { isLinux, isWindows } from './platform.js';
 import { compare as strCompare, equalsIgnoreCase } from './strings.js';
 import { URI, uriToFsPath } from './uri.js';
 
 export function originalFSPath(uri: URI): string {
+	consoleObservableLogger.debug(`>>> Entering originalFSPath(uri=${uri})`);
+	consoleObservableLogger.debug(`<<< Exiting originalFSPath(uri=${uri})`);
 	return uriToFsPath(uri, true);
 }
 
@@ -142,6 +145,8 @@ export class ExtUri implements IExtUri {
 
 	compare(uri1: URI, uri2: URI, ignoreFragment: boolean = false): number {
 		if (uri1 === uri2) {
+			consoleObservableLogger.debug(`>>> Entering compare(uri1=${uri1},uri2=${uri2},ignoreFragment=${ignoreFragment})`);
+		consoleObservableLogger.debug(`<<< Exiting compare(uri1=${uri1},uri2=${uri2},ignoreFragment=${ignoreFragment})`);
 			return 0;
 		}
 		return strCompare(this.getComparisonKey(uri1, ignoreFragment), this.getComparisonKey(uri2, ignoreFragment));
@@ -149,6 +154,8 @@ export class ExtUri implements IExtUri {
 
 	isEqual(uri1: URI | undefined, uri2: URI | undefined, ignoreFragment: boolean = false): boolean {
 		if (uri1 === uri2) {
+			consoleObservableLogger.debug(`>>> Entering isEqual(uri1=${uri1},uri2=${uri2},ignoreFragment=${ignoreFragment})`);
+			consoleObservableLogger.debug(`<<< Exiting isEqual(uri1=${uri1},uri2=${uri2},ignoreFragment=${ignoreFragment})`);
 			return true;
 		}
 		if (!uri1 || !uri2) {
@@ -158,6 +165,8 @@ export class ExtUri implements IExtUri {
 	}
 
 	getComparisonKey(uri: URI, ignoreFragment: boolean = false): string {
+		consoleObservableLogger.debug(`>>> Entering getComparisonKey(uri=${uri},ignoreFragment=${ignoreFragment})`);
+		consoleObservableLogger.debug(`<<< Exiting getComparisonKey(uri=${uri},ignoreFragment=${ignoreFragment})`);
 		return uri.with({
 			path: this._ignorePathCasing(uri) ? uri.path.toLowerCase() : undefined,
 			fragment: ignoreFragment ? null : undefined
@@ -165,16 +174,20 @@ export class ExtUri implements IExtUri {
 	}
 
 	ignorePathCasing(uri: URI): boolean {
+		consoleObservableLogger.debug(`>>> Entering ignorePathCasing(uri=${uri})`);
+		consoleObservableLogger.debug(`<<< Exiting ignorePathCasing(uri=${uri})`);
 		return this._ignorePathCasing(uri);
 	}
 
 	isEqualOrParent(base: URI, parentCandidate: URI, ignoreFragment: boolean = false): boolean {
 		if (base.scheme === parentCandidate.scheme) {
+			consoleObservableLogger.debug(`>>> Entering isEqualOrParent(base=${base},parentCandidate=${parentCandidate},ignoreFragment=${ignoreFragment})`);
 			if (base.scheme === Schemas.file) {
 				return extpath.isEqualOrParent(originalFSPath(base), originalFSPath(parentCandidate), this._ignorePathCasing(base)) && base.query === parentCandidate.query && (ignoreFragment || base.fragment === parentCandidate.fragment);
 			}
 			if (isEqualAuthority(base.authority, parentCandidate.authority)) {
 				return extpath.isEqualOrParent(base.path, parentCandidate.path, this._ignorePathCasing(base), true) && base.query === parentCandidate.query && (ignoreFragment || base.fragment === parentCandidate.fragment);
+			consoleObservableLogger.debug(`<<< Exiting isEqualOrParent(base=${base},parentCandidate=${parentCandidate},ignoreFragment=${ignoreFragment})`);
 			}
 		}
 		return false;
@@ -183,23 +196,33 @@ export class ExtUri implements IExtUri {
 	// --- path math
 
 	joinPath(resource: URI, ...pathFragment: string[]): URI {
+		consoleObservableLogger.debug(`>>> Entering joinPath(resource=${resource},pathFragment=${pathFragment})`);
+		consoleObservableLogger.debug(`<<< Exiting joinPath(resource=${resource},pathFragment=${pathFragment})`);
 		return URI.joinPath(resource, ...pathFragment);
 	}
 
 	basenameOrAuthority(resource: URI): string {
+		consoleObservableLogger.debug(`>>> Entering basenameOrAuthority(resource=${resource})`);
+		consoleObservableLogger.debug(`<<< Exiting basenameOrAuthority(resource=${resource})`);
 		return basename(resource) || resource.authority;
 	}
 
 	basename(resource: URI, suffix?: string): string {
+		consoleObservableLogger.debug(`>>> Entering basename(resource=${resource},suffix=${suffix})`);
+		consoleObservableLogger.debug(`<<< Exiting basename(resource=${resource},suffix=${suffix})`);
 		return paths.posix.basename(resource.path, suffix);
 	}
 
 	extname(resource: URI): string {
+		consoleObservableLogger.debug(`>>> Entering extname(resource=${resource})`);
+		consoleObservableLogger.debug(`<<< Exiting extname(resource=${resource})`);
 		return paths.posix.extname(resource.path);
 	}
 
 	dirname(resource: URI): URI {
 		if (resource.path.length === 0) {
+			consoleObservableLogger.debug(`>>> Entering dirname(resource=${resource})`);
+			consoleObservableLogger.debug(`<<< Exiting dirname(resource=${resource})`);
 			return resource;
 		}
 		let dirname;
@@ -219,6 +242,8 @@ export class ExtUri implements IExtUri {
 
 	normalizePath(resource: URI): URI {
 		if (!resource.path.length) {
+			consoleObservableLogger.debug(`>>> Entering normalizePath(resource=${resource})`);
+			consoleObservableLogger.debug(`<<< Exiting normalizePath(resource=${resource})`);
 			return resource;
 		}
 		let normalizedPath: string;
@@ -234,6 +259,7 @@ export class ExtUri implements IExtUri {
 
 	relativePath(from: URI, to: URI): string | undefined {
 		if (from.scheme !== to.scheme || !isEqualAuthority(from.authority, to.authority)) {
+			consoleObservableLogger.debug(`>>> Entering relativePath(from=${from},to=${to})`);
 			return undefined;
 		}
 		if (from.scheme === Schemas.file) {
@@ -241,7 +267,9 @@ export class ExtUri implements IExtUri {
 			return isWindows ? extpath.toSlashes(relativePath) : relativePath;
 		}
 		let fromPath = from.path || '/';
+		consoleObservableLogger.debug(`relativePath(from=${from},to=${to}): fromPath → ${fromPath}`);
 		const toPath = to.path || '/';
+		consoleObservableLogger.debug(`relativePath(from=${from},to=${to}): toPath → ${toPath}`);
 		if (this._ignorePathCasing(from)) {
 			// make casing of fromPath match toPath
 			let i = 0;
@@ -253,12 +281,14 @@ export class ExtUri implements IExtUri {
 				}
 			}
 			fromPath = toPath.substr(0, i) + fromPath.substr(i);
+			consoleObservableLogger.debug(`relativePath(from=${from},to=${to}): len → ${len}`);
 		}
 		return paths.posix.relative(fromPath, toPath);
 	}
 
 	resolvePath(base: URI, path: string): URI {
 		if (base.scheme === Schemas.file) {
+			consoleObservableLogger.debug(`>>> Entering resolvePath(base=${base},path=${path})`);
 			const newURI = URI.file(paths.resolve(originalFSPath(base), path));
 			return base.with({
 				authority: newURI.authority,
@@ -266,6 +296,7 @@ export class ExtUri implements IExtUri {
 			});
 		}
 		path = extpath.toPosixPath(path); // we allow path to be a windows path
+		consoleObservableLogger.debug(`resolvePath(base=${base},path=${path}): path → ${path}`);
 		return base.with({
 			path: paths.posix.resolve(base.path, path)
 		});
@@ -274,16 +305,23 @@ export class ExtUri implements IExtUri {
 	// --- misc
 
 	isAbsolutePath(resource: URI): boolean {
+		consoleObservableLogger.debug(`>>> Entering isAbsolutePath(resource=${resource})`);
+		consoleObservableLogger.debug(`<<< Exiting isAbsolutePath(resource=${resource})`);
 		return !!resource.path && resource.path[0] === '/';
 	}
 
 	isEqualAuthority(a1: string | undefined, a2: string | undefined) {
+		consoleObservableLogger.debug(`>>> Entering isEqualAuthority(a1=${a1},a2=${a2})`);
+		consoleObservableLogger.debug(`<<< Exiting isEqualAuthority(a1=${a1},a2=${a2})`);
 		return a1 === a2 || (a1 !== undefined && a2 !== undefined && equalsIgnoreCase(a1, a2));
 	}
 
 	hasTrailingPathSeparator(resource: URI, sep: string = paths.sep): boolean {
 		if (resource.scheme === Schemas.file) {
+			consoleObservableLogger.debug(`>>> Entering hasTrailingPathSeparator(resource=${resource},sep=${sep})`);
 			const fsp = originalFSPath(resource);
+			consoleObservableLogger.debug(`hasTrailingPathSeparator(resource=${resource},sep=${sep}): fsp → ${fsp}`);
+			consoleObservableLogger.debug(`<<< Exiting hasTrailingPathSeparator(resource=${resource},sep=${sep})`);
 			return fsp.length > extpath.getRoot(fsp).length && fsp[fsp.length - 1] === sep;
 		} else {
 			const p = resource.path;
@@ -294,6 +332,8 @@ export class ExtUri implements IExtUri {
 	removeTrailingPathSeparator(resource: URI, sep: string = paths.sep): URI {
 		// Make sure that the path isn't a drive letter. A trailing separator there is not removable.
 		if (hasTrailingPathSeparator(resource, sep)) {
+			consoleObservableLogger.debug(`>>> Entering removeTrailingPathSeparator(resource=${resource},sep=${sep})`);
+		consoleObservableLogger.debug(`<<< Exiting removeTrailingPathSeparator(resource=${resource},sep=${sep})`);
 			return resource.with({ path: resource.path.substr(0, resource.path.length - 1) });
 		}
 		return resource;
@@ -302,11 +342,13 @@ export class ExtUri implements IExtUri {
 	addTrailingPathSeparator(resource: URI, sep: string = paths.sep): URI {
 		let isRootSep: boolean = false;
 		if (resource.scheme === Schemas.file) {
+			consoleObservableLogger.debug(`>>> Entering addTrailingPathSeparator(resource=${resource},sep=${sep})`);
 			const fsp = originalFSPath(resource);
 			isRootSep = ((fsp !== undefined) && (fsp.length === extpath.getRoot(fsp).length) && (fsp[fsp.length - 1] === sep));
 		} else {
 			sep = '/';
 			const p = resource.path;
+			consoleObservableLogger.debug(`addTrailingPathSeparator(resource=${resource},sep=${sep}): sep → ${sep}`);
 			isRootSep = p.length === 1 && p.charCodeAt(p.length - 1) === CharCode.Slash;
 		}
 		if (!isRootSep && !hasTrailingPathSeparator(resource, sep)) {
@@ -408,20 +450,25 @@ export namespace DataUri {
 
 	export function parseMetaData(dataUri: URI): Map<string, string> {
 		const metadata = new Map<string, string>();
+		consoleObservableLogger.debug(`parseMetaData(dataUri=${dataUri}): metadata → ${metadata}`);
 
 		// Given a URI of:  data:image/png;size:2313;label:SomeLabel;description:SomeDescription;base64,77+9UE5...
 		// the metadata is: size:2313;label:SomeLabel;description:SomeDescription
 		const meta = dataUri.path.substring(dataUri.path.indexOf(';') + 1, dataUri.path.lastIndexOf(';'));
+		consoleObservableLogger.debug(`parseMetaData(dataUri=${dataUri}): meta → ${meta}`);
 		meta.split(';').forEach(property => {
+			consoleObservableLogger.debug(`>>> Entering parseMetaData(dataUri=${dataUri})`);
 			const [key, value] = property.split(':');
 			if (key && value) {
 				metadata.set(key, value);
+			consoleObservableLogger.debug(`<<< Exiting parseMetaData(dataUri=${dataUri})`);
 			}
 		});
 
 		// Given a URI of:  data:image/png;size:2313;label:SomeLabel;description:SomeDescription;base64,77+9UE5...
 		// the mime is: image/png
 		const mime = dataUri.path.substring(0, dataUri.path.indexOf(';'));
+		consoleObservableLogger.debug(`parseMetaData(dataUri=${dataUri}): mime → ${mime}`);
 		if (mime) {
 			metadata.set(META_DATA_MIME, mime);
 		}
@@ -432,9 +479,12 @@ export namespace DataUri {
 
 export function toLocalResource(resource: URI, authority: string | undefined, localScheme: string): URI {
 	if (authority) {
+		consoleObservableLogger.debug(`>>> Entering toLocalResource(resource=${resource},authority=${authority},localScheme=${localScheme})`);
 		let path = resource.path;
 		if (path && path[0] !== paths.posix.sep) {
+			consoleObservableLogger.debug(`toLocalResource(resource=${resource},authority=${authority},localScheme=${localScheme}): path → ${path}`);
 			path = paths.posix.sep + path;
+		consoleObservableLogger.debug(`<<< Exiting toLocalResource(resource=${resource},authority=${authority},localScheme=${localScheme})`);
 		}
 
 		return resource.with({ scheme: localScheme, authority, path });

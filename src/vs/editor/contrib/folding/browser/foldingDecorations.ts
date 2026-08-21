@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -136,6 +137,7 @@ export class FoldingDecorationProvider implements IDecorationProvider {
 	public showFoldingHighlights: boolean = true;
 
 	constructor(private readonly editor: ICodeEditor) {
+	consoleObservableLogger.debug(`>>> Entering constructor(ICodeEditor=${ICodeEditor})`);
 	}
 
 	getDecorationOption(isCollapsed: boolean, isHidden: boolean, isManual: boolean): IModelDecorationOptions {
@@ -143,9 +145,11 @@ export class FoldingDecorationProvider implements IDecorationProvider {
 			return FoldingDecorationProvider.HIDDEN_RANGE_DECORATION;
 		}
 		if (this.showFoldingControls === 'never') {
+			consoleObservableLogger.debug(`>>> Entering getDecorationOption(isCollapsed=${isCollapsed},isHidden=${isHidden},isManual=${isManual})`);
 			if (isCollapsed) {
 				return this.showFoldingHighlights ? FoldingDecorationProvider.NO_CONTROLS_COLLAPSED_HIGHLIGHTED_RANGE_DECORATION : FoldingDecorationProvider.NO_CONTROLS_COLLAPSED_RANGE_DECORATION;
 			}
+			consoleObservableLogger.debug(`<<< Exiting getDecorationOption(isCollapsed=${isCollapsed},isHidden=${isHidden},isManual=${isManual})`);
 			return FoldingDecorationProvider.NO_CONTROLS_EXPANDED_RANGE_DECORATION;
 		}
 		if (isCollapsed) {
@@ -164,6 +168,8 @@ export class FoldingDecorationProvider implements IDecorationProvider {
 	}
 
 	removeDecorations(decorationIds: string[]): void {
+		consoleObservableLogger.debug(`>>> Entering removeDecorations(decorationIds=${decorationIds})`);
 		this.editor.removeDecorations(decorationIds);
+		consoleObservableLogger.debug(`<<< Exiting removeDecorations(decorationIds=${decorationIds})`);
 	}
 }

@@ -4,17 +4,20 @@
  *--------------------------------------------------------------------------------------------*/
 
 import * as vscode from 'vscode';
+import logger from "./utils/logger.js";
 import { getRootNode } from './parseDocument';
 import { validate, getHtmlFlatNode, offsetRangeToVsRange } from './util';
 import { HtmlNode as HtmlFlatNode } from 'EmmetFlatNode';
 
 export function removeTag() {
+	logger.debug('>>> Entering removeTag()');
 	if (!validate(false) || !vscode.window.activeTextEditor) {
 		return;
 	}
 	const editor = vscode.window.activeTextEditor;
 	const document = editor.document;
 	const rootNode = <HtmlFlatNode>getRootNode(document, true);
+	logger.debug(`removeTag(): rootNode → ${rootNode}`);
 	if (!rootNode) {
 		return;
 	}
@@ -22,12 +25,14 @@ export function removeTag() {
 	const finalRangesToRemove = Array.from(editor.selections).reverse()
 		.reduce<vscode.Range[]>((prev, selection) =>
 			prev.concat(getRangesToRemove(editor.document, rootNode, selection)), []);
+			logger.debug(`removeTag(): finalRangesToRemove → ${finalRangesToRemove}`);
 
 	return editor.edit(editBuilder => {
 		finalRangesToRemove.forEach(range => {
 			editBuilder.delete(range);
 		});
 	});
+	logger.debug('<<< Exiting removeTag()');
 }
 
 /**
@@ -37,8 +42,12 @@ export function removeTag() {
  */
 function getRangesToRemove(document: vscode.TextDocument, rootNode: HtmlFlatNode, selection: vscode.Selection): vscode.Range[] {
 	const offset = document.offsetAt(selection.start);
+	logger.debug(`getRangesToRemove(document=${document},rootNode=${rootNode},selection=${selection}): offset → ${offset}`);
 	const nodeToUpdate = getHtmlFlatNode(document.getText(), rootNode, offset, true);
+	logger.debug(`getRangesToRemove(document=${document},rootNode=${rootNode},selection=${selection}): nodeToUpdate → ${nodeToUpdate}`);
 	if (!nodeToUpdate) {
+		logger.debug(`>>> Entering getRangesToRemove(document=${document},rootNode=${rootNode},selection=${selection})`);
+		logger.debug(`<<< Exiting getRangesToRemove(document=${document},rootNode=${rootNode},selection=${selection})`);
 		return [];
 	}
 
@@ -64,6 +73,8 @@ function getRangesToRemove(document: vscode.TextDocument, rootNode: HtmlFlatNode
 			closeTagRange.end.character);
 		// Special case: there is only whitespace in between.
 		if (document.getText(innerCombinedRange).trim() === '' && nodeToUpdate.name !== 'pre') {
+			logger.debug(`getRangesToRemove(document=${document},rootNode=${rootNode},selection=${selection}): innerCombinedRange → ${innerCombinedRange}`);
+			logger.debug(`getRangesToRemove(document=${document},rootNode=${rootNode},selection=${selection}): outerCombinedRange → ${outerCombinedRange}`);
 			return [outerCombinedRange];
 		}
 	}
@@ -73,6 +84,7 @@ function getRangesToRemove(document: vscode.TextDocument, rootNode: HtmlFlatNode
 		rangesToRemove.push(openTagRange);
 		if (closeTagRange) {
 			const indentAmountToRemove = calculateIndentAmountToRemove(document, openTagRange, closeTagRange);
+			logger.debug(`getRangesToRemove(document=${document},rootNode=${rootNode},selection=${selection}): indentAmountToRemove → ${indentAmountToRemove}`);
 			let firstInnerNonEmptyLine: number | undefined;
 			let lastInnerNonEmptyLine: number | undefined;
 			for (let i = openTagRange.start.line + 1; i < closeTagRange.start.line; i++) {
@@ -115,8 +127,10 @@ function getRangesToRemove(document: vscode.TextDocument, rootNode: HtmlFlatNode
 
 function entireLineIsTag(document: vscode.TextDocument, range: vscode.Range): boolean {
 	if (range.start.line === range.end.line) {
+		logger.debug(`>>> Entering entireLineIsTag(document=${document},range=${range})`);
 		const lineText = document.lineAt(range.start).text;
 		const tagText = document.getText(range);
+		logger.debug(`entireLineIsTag(document=${document},range=${range}): lineText → ${lineText}`);
 		if (lineText.trim() === tagText) {
 			return true;
 		}
@@ -132,12 +146,16 @@ function calculateIndentAmountToRemove(document: vscode.TextDocument, openRange:
 	const endLine = closeRange.start.line;
 
 	const startLineIndent = document.lineAt(startLine).firstNonWhitespaceCharacterIndex;
+	logger.debug(`calculateIndentAmountToRemove(document=${document},openRange=${openRange},closeRange=${closeRange}): startLineIndent → ${startLineIndent}`);
 	const endLineIndent = document.lineAt(endLine).firstNonWhitespaceCharacterIndex;
+	logger.debug(`calculateIndentAmountToRemove(document=${document},openRange=${openRange},closeRange=${closeRange}): endLineIndent → ${endLineIndent}`);
 
 	let contentIndent: number | undefined;
 	for (let i = startLine + 1; i < endLine; i++) {
+		logger.debug(`>>> Entering calculateIndentAmountToRemove(document=${document},openRange=${openRange},closeRange=${closeRange})`);
 		const line = document.lineAt(i);
 		if (!line.isEmptyOrWhitespace) {
+			logger.debug(`calculateIndentAmountToRemove(document=${document},openRange=${openRange},closeRange=${closeRange}): line → ${line}`);
 			const lineIndent = line.firstNonWhitespaceCharacterIndex;
 			contentIndent = !contentIndent ? lineIndent : Math.min(contentIndent, lineIndent);
 		}
@@ -152,5 +170,6 @@ function calculateIndentAmountToRemove(document: vscode.TextDocument, openRange:
 			indentAmount = Math.min(contentIndent - startLineIndent, contentIndent - endLineIndent);
 		}
 	}
+	logger.debug(`calculateIndentAmountToRemove(document=${document},openRange=${openRange},closeRange=${closeRange}): indentAmount → ${indentAmount}`);
 	return indentAmount;
 }

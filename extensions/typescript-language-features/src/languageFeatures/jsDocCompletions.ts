@@ -10,6 +10,7 @@ import * as typeConverters from '../typeConverters';
 import { ITypeScriptServiceClient } from '../typescriptService';
 import { readUnifiedConfig } from '../utils/configuration';
 import FileConfigurationManager from './fileConfigurationManager';
+const logger = new Logger();
 
 
 
@@ -21,11 +22,14 @@ class JsDocCompletionItem extends vscode.CompletionItem {
 		public readonly position: vscode.Position
 	) {
 		super('/** */', vscode.CompletionItemKind.Text);
+		logger.debug(`>>> Entering constructor(document=${document},position=${position})`);
 		this.detail = vscode.l10n.t("JSDoc comment");
 		this.sortText = '\0';
 
 		const line = document.lineAt(position.line).text;
+		logger.debug(`constructor(document=${document},position=${position}): line → ${line}`);
 		const prefix = line.slice(0, position.character).match(/\/\**\s*$/);
+		logger.debug(`constructor(document=${document},position=${position}): prefix → ${prefix}`);
 		const suffix = line.slice(position.character).match(/^\s*\**\//);
 		const start = position.translate(0, prefix ? -prefix[0].length : 0);
 		const range = new vscode.Range(start, position.translate(0, suffix ? suffix[0].length : 0));
@@ -80,6 +84,7 @@ class JsDocCompletionProvider implements vscode.CompletionItemProvider {
 			item.insertText = templateToSnippet(response.body.newText);
 		}
 
+		logger.debug(`<<< Exiting provideCompletionItems(document=${document},position=${position},token=<redacted>)`);
 		return [item];
 	}
 
@@ -90,13 +95,18 @@ class JsDocCompletionProvider implements vscode.CompletionItemProvider {
 		// Only show the JSdoc completion when the everything before the cursor is whitespace
 		// or could be the opening of a comment
 		const line = document.lineAt(position.line).text;
+		logger.debug(`isPotentiallyValidDocCompletionPosition(document=${document},position=${position}): line → ${line}`);
 		const prefix = line.slice(0, position.character);
+		logger.debug(`isPotentiallyValidDocCompletionPosition(document=${document},position=${position}): prefix → ${prefix}`);
 		if (!/^\s*$|\/\*\*\s*$|^\s*\/\*\*+\s*$/.test(prefix)) {
+			logger.debug(`>>> Entering isPotentiallyValidDocCompletionPosition(document=${document},position=${position})`);
+			logger.debug(`<<< Exiting isPotentiallyValidDocCompletionPosition(document=${document},position=${position})`);
 			return false;
 		}
 
 		// And everything after is possibly a closing comment or more whitespace
 		const suffix = line.slice(position.character);
+		logger.debug(`isPotentiallyValidDocCompletionPosition(document=${document},position=${position}): suffix → ${suffix}`);
 		return /^\s*(\*+\/)?\s*$/.test(suffix);
 	}
 }
@@ -108,18 +118,22 @@ export function templateToSnippet(template: string): vscode.SnippetString {
 	template = template.replace(/^[ \t]*(?=(\/|[ ]\*))/gm, '');
 	template = template.replace(/^(\/\*\*\s*\*[ ]*)$/m, (x) => x + `\$0`);
 	template = template.replace(/\* @param([ ]\{\S+\})?\s+(\S+)[ \t]*$/gm, (_param, type, post) => {
+		logger.debug(`>>> Entering templateToSnippet(template=${template})`);
 		let out = '* @param ';
 		if (type === ' {any}' || type === ' {*}') {
+			logger.debug(`templateToSnippet(template=${template}): out → ${out}`);
 			out += `{\$\{${snippetIndex++}:*\}} `;
 		} else if (type) {
 			out += type + ' ';
 		}
 		out += post + ` \${${snippetIndex++}}`;
+		logger.debug(`<<< Exiting templateToSnippet(template=${template})`);
 		return out;
 	});
 
 	template = template.replace(/\* @returns[ \t]*$/gm, `* @returns \${${snippetIndex++}}`);
 
+	logger.debug(`templateToSnippet(template=${template}): template → ${template}`);
 	return new vscode.SnippetString(template);
 }
 

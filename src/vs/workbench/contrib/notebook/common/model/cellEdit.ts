@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -22,6 +23,8 @@ export interface ITextCellEditingDelegate {
 export class MoveCellEdit implements IResourceUndoRedoElement {
 	type: UndoRedoElementType.Resource = UndoRedoElementType.Resource;
 	get label() {
+		consoleObservableLogger.debug('>>> Entering label()');
+		consoleObservableLogger.debug('<<< Exiting label()');
 		return this.length === 1 ? 'Move Cell' : 'Move Cells';
 	}
 	code: string = 'undoredo.textBufferEdit';
@@ -35,10 +38,13 @@ export class MoveCellEdit implements IResourceUndoRedoElement {
 		private beforedSelections: ISelectionState | undefined,
 		private endSelections: ISelectionState | undefined
 	) {
+	consoleObservableLogger.debug(`>>> Entering constructor(resource=${resource},fromIndex=${fromIndex},length=${length},toIndex=${toIndex},editingDelegate=${editingDelegate},beforedSelections=${beforedSelections},endSelections=${endSelections})`);
 	}
 
 	undo(): void {
 		if (!this.editingDelegate.moveCell) {
+			consoleObservableLogger.debug('>>> Entering undo()');
+			consoleObservableLogger.debug('<<< Exiting undo()');
 			throw new Error('Notebook Move Cell not implemented for Undo/Redo');
 		}
 
@@ -47,6 +53,8 @@ export class MoveCellEdit implements IResourceUndoRedoElement {
 
 	redo(): void {
 		if (!this.editingDelegate.moveCell) {
+			consoleObservableLogger.debug('>>> Entering redo()');
+			consoleObservableLogger.debug('<<< Exiting redo()');
 			throw new Error('Notebook Move Cell not implemented for Undo/Redo');
 		}
 
@@ -75,6 +83,7 @@ export class SpliceCellsEdit implements IResourceUndoRedoElement {
 		private beforeHandles: ISelectionState | undefined,
 		private endHandles: ISelectionState | undefined
 	) {
+	consoleObservableLogger.debug(`>>> Entering constructor(resource=${resource},diffs=${diffs},editingDelegate=${editingDelegate},beforeHandles=${beforeHandles},endHandles=${endHandles})`);
 	}
 
 	undo(): void {
@@ -110,6 +119,7 @@ export class CellMetadataEdit implements IResourceUndoRedoElement {
 		private editingDelegate: ITextCellEditingDelegate,
 	) {
 
+	consoleObservableLogger.debug(`<<< Exiting constructor(resource=${resource},index=${index},oldMetadata=${oldMetadata},newMetadata=${newMetadata},editingDelegate=${editingDelegate})`);
 	}
 
 	undo(): void {

@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -31,6 +32,7 @@ function getClaudePermissionModeIcon(value: string | undefined): ThemeIcon | und
 		case 'auto': return Codicon.sparkle;
 		case 'bypassPermissions': return Codicon.warning;
 		default: return undefined;
+		consoleObservableLogger.debug(`<<< Exiting getClaudePermissionModeIcon(value=${value})`);
 	}
 }
 
@@ -52,27 +54,39 @@ export class AgentHostClaudePermissionModePicker extends AgentHostSessionEnumPic
 	}
 
 	protected _isWellKnownSchema(schema: SessionConfigPropertySchema): boolean {
+		consoleObservableLogger.debug(`>>> Entering _isWellKnownSchema(schema=${schema})`);
+		consoleObservableLogger.debug(`<<< Exiting _isWellKnownSchema(schema=${schema})`);
 		return isWellKnownClaudePermissionModeSchema(schema);
 	}
 
 	protected _getTriggerIcon(value: string | undefined): ThemeIcon | undefined {
+		consoleObservableLogger.debug(`>>> Entering _getTriggerIcon(value=${value})`);
+		consoleObservableLogger.debug(`<<< Exiting _getTriggerIcon(value=${value})`);
 		return getClaudePermissionModeIcon(value);
 	}
 
 	protected _getActionItemIcon(item: IAgentHostSessionEnumPickerItem): ThemeIcon | undefined {
+		consoleObservableLogger.debug(`>>> Entering _getActionItemIcon(item=${item})`);
+		consoleObservableLogger.debug(`<<< Exiting _getActionItemIcon(item=${item})`);
 		return getClaudePermissionModeIcon(item.value);
 	}
 
 	protected _getTriggerAriaLabel(label: string): string {
+		consoleObservableLogger.debug(`>>> Entering _getTriggerAriaLabel(label=${label})`);
+		consoleObservableLogger.debug(`<<< Exiting _getTriggerAriaLabel(label=${label})`);
 		return localize('agentHostClaudePermissionModePicker.triggerAriaLabel', "Pick Approvals, {0}", label);
 	}
 
 	protected _getWidgetAriaLabel(): string {
+		consoleObservableLogger.debug('>>> Entering _getWidgetAriaLabel()');
+		consoleObservableLogger.debug('<<< Exiting _getWidgetAriaLabel()');
 		return localize('agentHostClaudePermissionModePicker.ariaLabel', "Approvals Picker");
 	}
 
 	protected override _getFooterActionItems(): readonly IActionListItem<IAgentHostSessionEnumPickerItem>[] {
+		consoleObservableLogger.debug('>>> Entering _getFooterActionItems()');
 		const learnMoreLabel = localize('permissions.learnMore', "Learn more about permissions");
+		consoleObservableLogger.debug(`_getFooterActionItems(): learnMoreLabel → ${learnMoreLabel}`);
 		return [
 			{
 				kind: ActionListItemKind.Separator,
@@ -92,6 +106,8 @@ export class AgentHostClaudePermissionModePicker extends AgentHostSessionEnumPic
 
 	protected override _handleFooterActionItem(item: IAgentHostSessionEnumPickerItem): boolean {
 		if (item.value !== LEARN_MORE_VALUE) {
+			consoleObservableLogger.debug(`>>> Entering _handleFooterActionItem(item=${item})`);
+			consoleObservableLogger.debug(`<<< Exiting _handleFooterActionItem(item=${item})`);
 			return false;
 		}
 		void this._openerService.open(URI.parse(CLAUDE_PERMISSION_MODE_LEARN_MORE_URL));

@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -35,6 +36,8 @@ const USER_TRUSTED_EXTENSIONS_CONFIGURATION_KEY = 'extensions.confirmedUriHandle
 const USER_TRUSTED_EXTENSIONS_STORAGE_KEY = 'extensionUrlHandler.confirmedExtensions';
 
 function isExtensionId(value: string): boolean {
+	consoleObservableLogger.debug(`>>> Entering isExtensionId(value=${value})`);
+	consoleObservableLogger.debug(`<<< Exiting isExtensionId(value=${value})`);
 	return /^[a-z0-9][a-z0-9\-]*\.[a-z0-9][a-z0-9\-]*$/i.test(value);
 }
 
@@ -53,15 +56,22 @@ class UserTrustedExtensionIdStorage {
 	constructor(private storageService: IStorageService) { }
 
 	has(id: string): boolean {
+		consoleObservableLogger.debug(`>>> Entering has(id=${id})`);
+		consoleObservableLogger.debug('<<< Exiting constructor()');
+		consoleObservableLogger.debug(`<<< Exiting has(id=${id})`);
 		return this.extensions.indexOf(id) > -1;
 	}
 
 	add(id: string): void {
+		consoleObservableLogger.debug(`>>> Entering add(id=${id})`);
 		this.set([...this.extensions, id]);
+		consoleObservableLogger.debug(`<<< Exiting add(id=${id})`);
 	}
 
 	set(ids: string[]): void {
+		consoleObservableLogger.debug(`>>> Entering set(ids=${ids})`);
 		this.storageService.store(USER_TRUSTED_EXTENSIONS_STORAGE_KEY, JSON.stringify(ids), StorageScope.PROFILE, StorageTarget.MACHINE);
+		consoleObservableLogger.debug(`<<< Exiting set(ids=${ids})`);
 	}
 }
 
@@ -87,15 +97,19 @@ export class ExtensionUrlHandlerOverrideRegistry {
 	private static readonly handlers = new Set<IExtensionUrlHandlerOverride>();
 
 	static registerHandler(handler: IExtensionUrlHandlerOverride): IDisposable {
+		consoleObservableLogger.debug(`>>> Entering registerHandler(handler=${handler})`);
 		this.handlers.add(handler);
 
+		consoleObservableLogger.debug(`<<< Exiting registerHandler(handler=${handler})`);
 		return toDisposable(() => this.handlers.delete(handler));
 	}
 
 	static getHandler(uri: URI): IExtensionUrlHandlerOverride | undefined {
 		for (const handler of this.handlers) {
+			consoleObservableLogger.debug(`>>> Entering getHandler(uri=${uri})`);
 			if (handler.canHandleURL(uri)) {
 				return handler;
+			consoleObservableLogger.debug(`<<< Exiting getHandler(uri=${uri})`);
 			}
 		}
 
@@ -153,19 +167,25 @@ class ExtensionUrlHandler implements IExtensionUrlHandler, IURLHandler {
 
 	async handleURL(uri: URI, options?: IOpenURLOptions): Promise<boolean> {
 		if (!isExtensionId(uri.authority)) {
+			consoleObservableLogger.debug(`>>> Entering handleURL(uri=${uri},options=${options})`);
+			consoleObservableLogger.debug(`<<< Exiting handleURL(uri=${uri},options=${options})`);
 			return false;
 		}
 
 		const overrideHandler = ExtensionUrlHandlerOverrideRegistry.getHandler(uri);
+		consoleObservableLogger.debug(`handleURL(uri=${uri},options=${options}): overrideHandler → ${overrideHandler}`);
 		const extensionId = uri.authority;
 
 		const initialHandler = this.extensionHandlers.get(ExtensionIdentifier.toKey(extensionId));
+		consoleObservableLogger.debug(`handleURL(uri=${uri},options=${options}): initialHandler → ${initialHandler}`);
 		let extensionDisplayName: string;
 		let extensionInstalled = !!initialHandler;
+		consoleObservableLogger.debug(`handleURL(uri=${uri},options=${options}): extensionInstalled → ${extensionInstalled}`);
 
 		if (!initialHandler) {
 			// The extension is not yet activated, so let's check if it is installed and enabled
 			const extension = await this.extensionService.getExtension(extensionId);
+			consoleObservableLogger.debug(`handleURL(uri=${uri},options=${options}): extension → ${extension}`);
 			extensionInstalled = !!extension;
 			if (!extension && !overrideHandler) {
 				await this.handleUnhandledURL(uri, extensionId, options);
@@ -174,6 +194,7 @@ class ExtensionUrlHandler implements IExtensionUrlHandler, IURLHandler {
 			extensionDisplayName = extension?.displayName ?? extensionId;
 		} else {
 			extensionDisplayName = initialHandler.extensionDisplayName;
+			consoleObservableLogger.debug(`handleURL(uri=${uri},options=${options}): extensionDisplayName → ${extensionDisplayName}`);
 		}
 
 		const trusted = options?.trusted
@@ -182,7 +203,9 @@ class ExtensionUrlHandler implements IExtensionUrlHandler, IURLHandler {
 
 		if (!trusted) {
 			const uriString = uri.toString(false);
+			consoleObservableLogger.debug(`handleURL(uri=${uri},options=${options}): uriString → ${uriString}`);
 			let uriLabel = uriString;
+			consoleObservableLogger.debug(`handleURL(uri=${uri},options=${options}): uriLabel → ${uriLabel}`);
 
 			if (uriLabel.length > 40) {
 				uriLabel = `${uriLabel.substring(0, 30)}...${uriLabel.substring(uriLabel.length - 5)}`;
@@ -201,6 +224,7 @@ class ExtensionUrlHandler implements IExtensionUrlHandler, IURLHandler {
 				}
 			});
 
+			consoleObservableLogger.debug(`handleURL(uri=${uri},options=${options}): result → ${result}`);
 			if (!result.confirmed) {
 				return true;
 			}
@@ -212,6 +236,7 @@ class ExtensionUrlHandler implements IExtensionUrlHandler, IURLHandler {
 
 		if (overrideHandler) {
 			const handled = await overrideHandler.handleURL(uri);
+			consoleObservableLogger.debug(`handleURL(uri=${uri},options=${options}): handled → ${handled}`);
 			if (handled) {
 				return handled;
 			}
@@ -223,6 +248,7 @@ class ExtensionUrlHandler implements IExtensionUrlHandler, IURLHandler {
 		}
 
 		const handler = this.extensionHandlers.get(ExtensionIdentifier.toKey(extensionId));
+		consoleObservableLogger.debug(`handleURL(uri=${uri},options=${options}): handler → ${handler}`);
 
 		if (handler) {
 			if (!initialHandler) {
@@ -236,7 +262,9 @@ class ExtensionUrlHandler implements IExtensionUrlHandler, IURLHandler {
 
 		// collect URI for eventual extension activation
 		const timestamp = new Date().getTime();
+		consoleObservableLogger.debug(`handleURL(uri=${uri},options=${options}): timestamp → ${timestamp}`);
 		let uris = this.uriBuffer.get(ExtensionIdentifier.toKey(extensionId));
+		consoleObservableLogger.debug(`handleURL(uri=${uri},options=${options}): uris → ${uris}`);
 
 		if (!uris) {
 			uris = [];
@@ -255,8 +283,11 @@ class ExtensionUrlHandler implements IExtensionUrlHandler, IURLHandler {
 		this.extensionHandlers.set(ExtensionIdentifier.toKey(extensionId), handler);
 
 		const uris = this.uriBuffer.get(ExtensionIdentifier.toKey(extensionId)) || [];
+		consoleObservableLogger.debug(`registerExtensionHandler(extensionId=${extensionId},handler=${handler}): uris → ${uris}`);
 
 		for (const { uri } of uris) {
+			consoleObservableLogger.debug(`>>> Entering registerExtensionHandler(extensionId=${extensionId},handler=${handler})`);
+			consoleObservableLogger.debug(`<<< Exiting registerExtensionHandler(extensionId=${extensionId},handler=${handler})`);
 			this.handleURLByExtension(extensionId, handler, uri);
 		}
 
@@ -264,10 +295,14 @@ class ExtensionUrlHandler implements IExtensionUrlHandler, IURLHandler {
 	}
 
 	unregisterExtensionHandler(extensionId: ExtensionIdentifier): void {
+		consoleObservableLogger.debug(`>>> Entering unregisterExtensionHandler(extensionId=${extensionId})`);
 		this.extensionHandlers.delete(ExtensionIdentifier.toKey(extensionId));
+		consoleObservableLogger.debug(`<<< Exiting unregisterExtensionHandler(extensionId=${extensionId})`);
 	}
 
 	private async handleURLByExtension(extensionId: ExtensionIdentifier | string, handler: IURLHandler, uri: URI, options?: IOpenURLOptions): Promise<boolean> {
+		consoleObservableLogger.debug(`>>> Entering handleURLByExtension(extensionId=${extensionId},handler=${handler},uri=${uri},options=${options})`);
+		consoleObservableLogger.debug(`<<< Exiting handleURLByExtension(extensionId=${extensionId},handler=${handler},uri=${uri},options=${options})`);
 		return await handler.handleURL(uri, options);
 	}
 
@@ -282,13 +317,17 @@ class ExtensionUrlHandler implements IExtensionUrlHandler, IURLHandler {
 				installPreReleaseVersion: this.productService.quality !== 'stable'
 			});
 		} catch (error) {
+			consoleObservableLogger.debug(`>>> Entering handleUnhandledURL(uri=${uri},extensionId=${extensionId},options=${options})`);
 			if (!isCancellationError(error)) {
+				consoleObservableLogger.error(`Exception in handleUnhandledURL(uri=${uri},extensionId=${extensionId},options=${options}): ${(error as Error).message}`, error);
 				this.notificationService.error(error);
 			}
+			consoleObservableLogger.debug(`<<< Exiting handleUnhandledURL(uri=${uri},extensionId=${extensionId},options=${options})`);
 			return;
 		}
 
 		const extension = await this.extensionService.getExtension(extensionId);
+		consoleObservableLogger.debug(`handleUnhandledURL(uri=${uri},extensionId=${extensionId},options=${options}): extension → ${extension}`);
 
 		if (extension) {
 			await this.handleURL(uri, { ...options, trusted: true });
@@ -301,6 +340,7 @@ class ExtensionUrlHandler implements IExtensionUrlHandler, IURLHandler {
 				primaryButton: localize({ key: 'reloadAndOpen', comment: ['&& denotes a mnemonic'] }, "&&Reload Window and Open")
 			});
 
+			consoleObservableLogger.debug(`handleUnhandledURL(uri=${uri},extensionId=${extensionId},options=${options}): result → ${result}`);
 			if (!result.confirmed) {
 				return;
 			}
@@ -313,9 +353,12 @@ class ExtensionUrlHandler implements IExtensionUrlHandler, IURLHandler {
 	// forget about all uris buffered more than 5 minutes ago
 	private garbageCollect(): void {
 		const now = new Date().getTime();
+		consoleObservableLogger.debug(`garbageCollect(): now → ${now}`);
 		const uriBuffer = new Map<string, { timestamp: number; uri: URI }[]>();
+		consoleObservableLogger.debug(`garbageCollect(): uriBuffer → ${uriBuffer}`);
 
 		this.uriBuffer.forEach((uris, extensionId) => {
+			consoleObservableLogger.debug('>>> Entering garbageCollect()');
 			uris = uris.filter(({ timestamp }) => now - timestamp < FIVE_MINUTES);
 
 			if (uris.length > 0) {
@@ -324,10 +367,13 @@ class ExtensionUrlHandler implements IExtensionUrlHandler, IURLHandler {
 		});
 
 		this.uriBuffer = uriBuffer;
+		consoleObservableLogger.debug(`garbageCollect(): this.uriBuffer → ${this.uriBuffer}`);
 	}
 
 	private didUserTrustExtension(id: string): boolean {
 		if (this.userTrustedExtensionsStorage.has(id)) {
+			consoleObservableLogger.debug(`>>> Entering didUserTrustExtension(id=${id})`);
+		consoleObservableLogger.debug(`<<< Exiting didUserTrustExtension(id=${id})`);
 			return true;
 		}
 
@@ -336,8 +382,11 @@ class ExtensionUrlHandler implements IExtensionUrlHandler, IURLHandler {
 
 	private getConfirmedTrustedExtensionIdsFromConfiguration(): Array<string> {
 		const trustedExtensionIds = this.configurationService.getValue(USER_TRUSTED_EXTENSIONS_CONFIGURATION_KEY);
+		consoleObservableLogger.debug(`getConfirmedTrustedExtensionIdsFromConfiguration(): trustedExtensionIds → ${trustedExtensionIds}`);
 
 		if (!Array.isArray(trustedExtensionIds)) {
+			consoleObservableLogger.debug('>>> Entering getConfirmedTrustedExtensionIdsFromConfiguration()');
+		consoleObservableLogger.debug('<<< Exiting getConfirmedTrustedExtensionIdsFromConfiguration()');
 			return [];
 		}
 
@@ -345,9 +394,11 @@ class ExtensionUrlHandler implements IExtensionUrlHandler, IURLHandler {
 	}
 
 	dispose(): void {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		this.disposable.dispose();
 		this.extensionHandlers.clear();
 		this.uriBuffer.clear();
+		consoleObservableLogger.debug('<<< Exiting dispose()');
 	}
 }
 
@@ -374,6 +425,7 @@ class ExtensionUrlBootstrapHandler implements IWorkbenchContribution, IURLHandle
 
 	constructor(@IURLService urlService: IURLService) {
 		ExtensionUrlBootstrapHandler.disposable = urlService.registerHandler(this);
+		consoleObservableLogger.debug('>>> Entering constructor()');
 	}
 
 	async handleURL(uri: URI, options?: IOpenURLOptions): Promise<boolean> {
@@ -404,16 +456,23 @@ class ManageAuthorizedExtensionURIsAction extends Action2 {
 
 	async run(accessor: ServicesAccessor): Promise<void> {
 		const storageService = accessor.get(IStorageService);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): storageService → ${storageService}`);
 		const quickInputService = accessor.get(IQuickInputService);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): quickInputService → ${quickInputService}`);
 		const storage = new UserTrustedExtensionIdStorage(storageService);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): storage → ${storage}`);
 		const items = storage.extensions.map((label): IQuickPickItem => ({ label, picked: true }));
+		consoleObservableLogger.debug(`run(accessor=${accessor}): items → ${items}`);
 
 		if (items.length === 0) {
+			consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor})`);
 			await quickInputService.pick([{ label: localize('no', 'There are currently no authorized extension URIs.') }]);
+			consoleObservableLogger.debug(`<<< Exiting run(accessor=${accessor})`);
 			return;
 		}
 
 		const result = await quickInputService.pick(items, { canPickMany: true });
+		consoleObservableLogger.debug(`run(accessor=${accessor}): result → ${result}`);
 
 		if (!result) {
 			return;

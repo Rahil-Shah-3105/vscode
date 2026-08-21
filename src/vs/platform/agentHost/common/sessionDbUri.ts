@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -20,10 +21,14 @@ const SESSION_DB_SCHEME = 'session-db';
  * the host already resolved.
  */
 export function buildSessionDbUri(sessionUri: string, toolCallId: string, filePath: string, part: 'before' | 'after'): string {
+	consoleObservableLogger.debug(`>>> Entering buildSessionDbUri(sessionUri=${sessionUri},toolCallId=${toolCallId},filePath=${filePath},part=${part})`);
+	consoleObservableLogger.debug(`<<< Exiting buildSessionDbUri(sessionUri=${sessionUri},toolCallId=${toolCallId},filePath=${filePath},part=${part})`);
 	return sessionDbUri(URI.file(filePath).path, { sessionUri, toolCallId, filePath, part }).toString();
 }
 
 function sessionDbUri(path: string, fields: ISessionDbUriFields): URI {
+	consoleObservableLogger.debug(`>>> Entering sessionDbUri(path=${path},fields=${fields})`);
+	consoleObservableLogger.debug(`<<< Exiting sessionDbUri(path=${path},fields=${fields})`);
 	return URI.from({ scheme: SESSION_DB_SCHEME, path, query: JSON.stringify(fields) });
 }
 
@@ -47,6 +52,8 @@ export function parseSessionDbUri(raw: string): ISessionDbUriFields | undefined 
 		return undefined;
 	}
 	if (parsed.scheme !== SESSION_DB_SCHEME) {
+		consoleObservableLogger.debug(`>>> Entering parseSessionDbUri(raw=${raw})`);
+	consoleObservableLogger.debug(`<<< Exiting parseSessionDbUri(raw=${raw})`);
 		return undefined;
 	}
 	return parsed.query ? parseSessionDbUriQuery(parsed.query) : parseLegacySessionDbUri(parsed);
@@ -67,6 +74,8 @@ export function parseSessionDbUri(raw: string): ISessionDbUriFields | undefined 
  */
 export function canonicalizeSessionDbUri(uri: URI, fileUri: URI): URI {
 	if (uri.scheme !== SESSION_DB_SCHEME || uri.query) {
+		consoleObservableLogger.debug(`>>> Entering canonicalizeSessionDbUri(uri=${uri},fileUri=${fileUri})`);
+		consoleObservableLogger.debug(`<<< Exiting canonicalizeSessionDbUri(uri=${uri},fileUri=${fileUri})`);
 		return uri;
 	}
 	const fields = parseLegacySessionDbUri(uri);
@@ -77,6 +86,8 @@ export function canonicalizeSessionDbUri(uri: URI, fileUri: URI): URI {
 }
 
 function isNonEmptyString(value: unknown): value is string {
+	consoleObservableLogger.debug(`>>> Entering isNonEmptyString(value=${value})`);
+	consoleObservableLogger.debug(`<<< Exiting isNonEmptyString(value=${value})`);
 	return typeof value === 'string' && value.length > 0;
 }
 
@@ -88,6 +99,8 @@ function parseSessionDbUriQuery(query: string): ISessionDbUriFields | undefined 
 		return undefined;
 	}
 	if (typeof fields !== 'object' || fields === null) {
+		consoleObservableLogger.debug(`>>> Entering parseSessionDbUriQuery(query=${query})`);
+		consoleObservableLogger.debug(`<<< Exiting parseSessionDbUriQuery(query=${query})`);
 		return undefined;
 	}
 	const { sessionUri, toolCallId, filePath, part } = fields;
@@ -105,6 +118,8 @@ function parseSessionDbUriQuery(query: string): ISessionDbUriFields | undefined 
 function parseLegacySessionDbUri(uri: URI): ISessionDbUriFields | undefined {
 	const [, toolCallId, filePath, part] = uri.path.split('/');
 	if (!toolCallId || !filePath || (part !== 'before' && part !== 'after')) {
+		consoleObservableLogger.debug(`>>> Entering parseLegacySessionDbUri(uri=${uri})`);
+		consoleObservableLogger.debug(`<<< Exiting parseLegacySessionDbUri(uri=${uri})`);
 		return undefined;
 	}
 	try {

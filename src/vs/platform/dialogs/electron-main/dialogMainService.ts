@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import electron from 'electron';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { Queue } from '../../../base/common/async.js';
 import { hash } from '../../../base/common/hash.js';
 import { mnemonicButtonLabel } from '../../../base/common/labels.js';
@@ -59,6 +60,8 @@ export class DialogMainService implements IDialogMainService {
 	}
 
 	pickFileFolder(options: INativeOpenDialogOptions, window?: electron.BrowserWindow): Promise<string[] | undefined> {
+		consoleObservableLogger.debug(`>>> Entering pickFileFolder(options=${options},window=${window})`);
+		consoleObservableLogger.debug(`<<< Exiting pickFileFolder(options=${options},window=${window})`);
 		return this.doPick({ ...options, pickFolders: true, pickFiles: true, title: localize('open', "Open") }, window);
 	}
 
@@ -70,6 +73,7 @@ export class DialogMainService implements IDialogMainService {
 		};
 
 		if (isWindows) {
+			consoleObservableLogger.debug(`>>> Entering pickFolder(options=${options},window=${window})`);
 			// Due to Windows/Electron issue the labels on Open Folder dialog have no hot keys.
 			// We can fix this here for the button label, but some other labels remain inaccessible.
 			// See https://github.com/electron/electron/issues/48631 for more info.
@@ -83,14 +87,20 @@ export class DialogMainService implements IDialogMainService {
 	}
 
 	pickFile(options: INativeOpenDialogOptions, window?: electron.BrowserWindow): Promise<string[] | undefined> {
+		consoleObservableLogger.debug(`>>> Entering pickFile(options=${options},window=${window})`);
+		consoleObservableLogger.debug(`<<< Exiting pickFile(options=${options},window=${window})`);
 		return this.doPick({ ...options, pickFiles: true, title: localize('openFile', "Open File") }, window);
 	}
 
 	pickWorkspace(options: INativeOpenDialogOptions, window?: electron.BrowserWindow): Promise<string[] | undefined> {
+		consoleObservableLogger.debug(`>>> Entering pickWorkspace(options=${options},window=${window})`);
 		const title = localize('openWorkspaceTitle', "Open Workspace from File");
+		consoleObservableLogger.debug(`pickWorkspace(options=${options},window=${window}): title → ${title}`);
 		const buttonLabel = mnemonicButtonLabel(localize({ key: 'openWorkspace', comment: ['&& denotes a mnemonic'] }, "&&Open")).withMnemonic;
+		consoleObservableLogger.debug(`pickWorkspace(options=${options},window=${window}): buttonLabel → ${buttonLabel}`);
 		const filters = WORKSPACE_FILTER;
 
+		consoleObservableLogger.debug(`<<< Exiting pickWorkspace(options=${options},window=${window})`);
 		return this.doPick({ ...options, pickFiles: true, title, filters, buttonLabel }, window);
 	}
 
@@ -106,10 +116,13 @@ export class DialogMainService implements IDialogMainService {
 
 		// Ensure properties
 		if (typeof options.pickFiles === 'boolean' || typeof options.pickFolders === 'boolean') {
+			consoleObservableLogger.debug(`>>> Entering doPick(options=${options},window=${window})`);
 			dialogOptions.properties = undefined; // let it override based on the booleans
 
+			consoleObservableLogger.debug(`doPick(options=${options},window=${window}): dialogOptions.properties → ${dialogOptions.properties}`);
 			if (options.pickFiles && options.pickFolders) {
 				dialogOptions.properties = ['multiSelections', 'openDirectory', 'openFile', 'createDirectory'];
+			consoleObservableLogger.debug(`<<< Exiting doPick(options=${options},window=${window})`);
 			}
 		}
 
@@ -123,6 +136,7 @@ export class DialogMainService implements IDialogMainService {
 
 		// Show Dialog
 		const result = await this.showOpenDialog(dialogOptions, (window || electron.BrowserWindow.getFocusedWindow()) ?? undefined);
+		consoleObservableLogger.debug(`doPick(options=${options},window=${window}): result → ${result}`);
 		if (result?.filePaths && result.filePaths.length > 0) {
 			return result.filePaths;
 		}
@@ -135,12 +149,15 @@ export class DialogMainService implements IDialogMainService {
 		// Queue message box requests per window so that one can show
 		// after the other.
 		if (window) {
+			consoleObservableLogger.debug(`>>> Entering getWindowDialogQueue(window=${window})`);
 			let windowDialogQueue = this.windowDialogQueues.get(window.id);
 			if (!windowDialogQueue) {
+				consoleObservableLogger.debug(`getWindowDialogQueue(window=${window}): windowDialogQueue → ${windowDialogQueue}`);
 				windowDialogQueue = new Queue<electron.MessageBoxReturnValue | electron.SaveDialogReturnValue | electron.OpenDialogReturnValue>();
 				this.windowDialogQueues.set(window.id, windowDialogQueue);
 			}
 
+			consoleObservableLogger.debug(`<<< Exiting getWindowDialogQueue(window=${window})`);
 			return windowDialogQueue as unknown as Queue<T>;
 		} else {
 			return this.noWindowDialogueQueue as unknown as Queue<T>;
@@ -149,6 +166,7 @@ export class DialogMainService implements IDialogMainService {
 
 	showMessageBox(rawOptions: electron.MessageBoxOptions, window?: electron.BrowserWindow): Promise<electron.MessageBoxReturnValue> {
 		return this.getWindowDialogQueue<electron.MessageBoxReturnValue>(window).queue(async () => {
+		consoleObservableLogger.debug(`>>> Entering showMessageBox(rawOptions=${rawOptions},window=${window})`);
 			const { options, buttonIndeces } = massageMessageBoxOptions(rawOptions, this.productService);
 
 			let result: electron.MessageBoxReturnValue | undefined = undefined;
@@ -156,6 +174,7 @@ export class DialogMainService implements IDialogMainService {
 				result = await electron.dialog.showMessageBox(window, options);
 			} else {
 				result = await electron.dialog.showMessageBox(options);
+				consoleObservableLogger.debug(`<<< Exiting showMessageBox(rawOptions=${rawOptions},window=${window})`);
 			}
 
 			return {
@@ -169,7 +188,9 @@ export class DialogMainService implements IDialogMainService {
 
 		// Prevent duplicates of the same dialog queueing at the same time
 		const fileDialogLock = this.acquireFileDialogLock(options, window);
+		consoleObservableLogger.debug(`showSaveDialog(options=${options},window=${window}): fileDialogLock → ${fileDialogLock}`);
 		if (!fileDialogLock) {
+			consoleObservableLogger.debug(`>>> Entering showSaveDialog(options=${options},window=${window})`);
 			this.logService.error('[DialogMainService]: file save dialog is already or will be showing for the window with the same configuration');
 
 			return { canceled: true, filePath: '' };
@@ -197,13 +218,18 @@ export class DialogMainService implements IDialogMainService {
 	private normalizePath(path: string | undefined): string | undefined;
 	private normalizePath(path: string | undefined): string | undefined {
 		if (path && isMacintosh) {
+			consoleObservableLogger.debug(`>>> Entering normalizePath(path=${path})`);
+			consoleObservableLogger.debug(`<<< Exiting normalizePath(path=${path})`);
 			path = normalizeNFC(path); // macOS only: normalize paths to NFC form
 		}
 
+		consoleObservableLogger.debug(`normalizePath(path=${path}): path → ${path}`);
 		return path;
 	}
 
 	private normalizePaths(paths: string[]): string[] {
+		consoleObservableLogger.debug(`>>> Entering normalizePaths(paths=${paths})`);
+		consoleObservableLogger.debug(`<<< Exiting normalizePaths(paths=${paths})`);
 		return paths.map(path => this.normalizePath(path));
 	}
 
@@ -211,14 +237,19 @@ export class DialogMainService implements IDialogMainService {
 
 		// Ensure the path exists (if provided)
 		if (options.defaultPath) {
+			consoleObservableLogger.debug(`>>> Entering showOpenDialog(options=${options},window=${window})`);
 			const pathExists = await Promises.exists(options.defaultPath);
 			if (!pathExists) {
+				consoleObservableLogger.debug(`showOpenDialog(options=${options},window=${window}): pathExists → ${pathExists}`);
+				consoleObservableLogger.debug(`showOpenDialog(options=${options},window=${window}): options.defaultPath → ${options.defaultPath}`);
 				options.defaultPath = undefined;
+			consoleObservableLogger.debug(`<<< Exiting showOpenDialog(options=${options},window=${window})`);
 			}
 		}
 
 		// Prevent duplicates of the same dialog queueing at the same time
 		const fileDialogLock = this.acquireFileDialogLock(options, window);
+		consoleObservableLogger.debug(`showOpenDialog(options=${options},window=${window}): fileDialogLock → ${fileDialogLock}`);
 		if (!fileDialogLock) {
 			this.logService.error('[DialogMainService]: file open dialog is already or will be showing for the window with the same configuration');
 
@@ -248,6 +279,8 @@ export class DialogMainService implements IDialogMainService {
 		// If no window is provided, allow as many dialogs as
 		// needed since we consider them not modal per window
 		if (!window) {
+			consoleObservableLogger.debug(`>>> Entering acquireFileDialogLock(options=${options},window=${window})`);
+			consoleObservableLogger.debug(`<<< Exiting acquireFileDialogLock(options=${options},window=${window})`);
 			return Disposable.None;
 		}
 
@@ -261,6 +294,7 @@ export class DialogMainService implements IDialogMainService {
 		this.logService.trace('[DialogMainService]: request to acquire file dialog lock', options);
 
 		let windowFileDialogLocks = this.windowFileDialogLocks.get(window.id);
+		consoleObservableLogger.debug(`acquireFileDialogLock(options=${options},window=${window}): windowFileDialogLocks → ${windowFileDialogLocks}`);
 		if (!windowFileDialogLocks) {
 			windowFileDialogLocks = new Set();
 			this.windowFileDialogLocks.set(window.id, windowFileDialogLocks);

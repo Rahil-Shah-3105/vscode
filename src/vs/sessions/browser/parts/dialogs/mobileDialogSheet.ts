@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -57,11 +58,13 @@ export interface IMobileDialogSheetResult {
  */
 export async function showMobileDialogSheet(layoutService: IWorkbenchLayoutService, options: IMobileDialogSheetOptions): Promise<IMobileDialogSheetResult> {
 	const cancelIndex = options.buttons.findIndex(button => button.isCancel);
+	consoleObservableLogger.debug(`showMobileDialogSheet(layoutService=${layoutService},options=${options}): cancelIndex → ${cancelIndex}`);
 
 	// Tracked across the whole interaction so both the dismiss path
 	// (backdrop / Escape) and a button tap return the live values, not a
 	// stale snapshot taken at click time.
 	let chosenButton = cancelIndex;
+	consoleObservableLogger.debug(`showMobileDialogSheet(layoutService=${layoutService},options=${options}): chosenButton → ${chosenButton}`);
 	let checkboxChecked = options.checkbox?.checked;
 
 	const previouslyFocused = getActiveElement();
@@ -70,21 +73,29 @@ export async function showMobileDialogSheet(layoutService: IWorkbenchLayoutServi
 		layoutService.mainContainer,
 		options.title,
 		(body, api) => {
+			consoleObservableLogger.debug(`>>> Entering showMobileDialogSheet(layoutService=${layoutService},options=${options})`);
 			const store = new DisposableStore();
 
+			consoleObservableLogger.debug(`showMobileDialogSheet(layoutService=${layoutService},options=${options}): store → ${store}`);
 			const id = `mobile-dialog-${++idSeed}`;
 			const describedBy: string[] = [];
+			consoleObservableLogger.debug(`showMobileDialogSheet(layoutService=${layoutService},options=${options}): id → ${id}`);
 
 			const message = append(body, $('.mobile-content-sheet-message'));
+			consoleObservableLogger.debug(`showMobileDialogSheet(layoutService=${layoutService},options=${options}): message → ${message}`);
 			message.id = `${id}-message`;
 			message.textContent = options.message;
 			describedBy.push(message.id);
+			consoleObservableLogger.debug(`showMobileDialogSheet(layoutService=${layoutService},options=${options}): message.id → ${message.id}`);
+			consoleObservableLogger.debug(`showMobileDialogSheet(layoutService=${layoutService},options=${options}): message.textContent → ${message.textContent}`);
 
 			if (options.detail) {
 				const detail = append(body, $('.mobile-content-sheet-detail'));
+				consoleObservableLogger.debug(`showMobileDialogSheet(layoutService=${layoutService},options=${options}): detail → ${detail}`);
 				detail.id = `${id}-detail`;
 				detail.textContent = options.detail;
 				describedBy.push(detail.id);
+				consoleObservableLogger.debug(`showMobileDialogSheet(layoutService=${layoutService},options=${options}): detail.id → ${detail.id}`);
 			}
 
 			// Associate the message / detail with the sheet's dialog element so
@@ -94,19 +105,25 @@ export async function showMobileDialogSheet(layoutService: IWorkbenchLayoutServi
 
 			if (options.checkbox) {
 				const row = append(body, $('label.mobile-content-sheet-checkbox'));
+				consoleObservableLogger.debug(`showMobileDialogSheet(layoutService=${layoutService},options=${options}): row → ${row}`);
 				const checkbox = append(row, $('input')) as HTMLInputElement;
+				consoleObservableLogger.debug(`showMobileDialogSheet(layoutService=${layoutService},options=${options}): checkbox → ${checkbox}`);
 				checkbox.type = 'checkbox';
 				checkbox.checked = !!options.checkbox.checked;
+				consoleObservableLogger.debug(`showMobileDialogSheet(layoutService=${layoutService},options=${options}): checkbox.type → ${checkbox.type}`);
+				consoleObservableLogger.debug(`showMobileDialogSheet(layoutService=${layoutService},options=${options}): checkbox.checked → ${checkbox.checked}`);
 				append(row, $('span')).textContent = options.checkbox.label;
 				store.add(addDisposableListener(checkbox, 'change', () => { checkboxChecked = checkbox.checked; }));
 			}
 
 			const actions = append(body, $('.mobile-content-sheet-actions'));
+			consoleObservableLogger.debug(`showMobileDialogSheet(layoutService=${layoutService},options=${options}): actions → ${actions}`);
 
 			let buttonToFocus: Button | undefined;
 			options.buttons.forEach((descriptor, index) => {
 				const button = store.add(new Button(actions, { ...defaultButtonStyles, secondary: descriptor.isCancel }));
 				button.label = descriptor.label;
+				consoleObservableLogger.debug(`showMobileDialogSheet(layoutService=${layoutService},options=${options}): button.label → ${button.label}`);
 				store.add(button.onDidClick(() => {
 					chosenButton = index;
 					api.close();
@@ -119,6 +136,7 @@ export async function showMobileDialogSheet(layoutService: IWorkbenchLayoutServi
 			// Move focus into the modal sheet for keyboard / screen reader users.
 			buttonToFocus?.focus();
 
+			consoleObservableLogger.debug(`<<< Exiting showMobileDialogSheet(layoutService=${layoutService},options=${options})`);
 			return store;
 		},
 		{ hideDoneButton: true },

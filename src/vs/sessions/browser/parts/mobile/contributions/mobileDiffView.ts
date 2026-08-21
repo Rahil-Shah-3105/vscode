@@ -6,6 +6,7 @@
 import './media/mobileOverlayViews.css';
 import './mobileDiffColors.js';
 import * as DOM from '../../../../../base/browser/dom.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { Disposable, DisposableStore, toDisposable } from '../../../../../base/common/lifecycle.js';
 import { Emitter, Event } from '../../../../../base/common/event.js';
 import { Gesture, EventType as TouchEventType } from '../../../../../base/browser/touch.js';
@@ -166,15 +167,19 @@ export class MobileDiffView extends Disposable {
 	}
 
 	private render(workbenchContainer: HTMLElement): void {
+		consoleObservableLogger.debug(`>>> Entering render(workbenchContainer=${workbenchContainer})`);
 		// -- Root overlay -----------------------------------------
 		const overlay = DOM.append(workbenchContainer, $('div.mobile-overlay-view'));
+		consoleObservableLogger.debug(`render(workbenchContainer=${workbenchContainer}): overlay → ${overlay}`);
 		this.viewStore.add(DOM.addDisposableListener(overlay, DOM.EventType.CONTEXT_MENU, e => e.preventDefault()));
 		this.viewStore.add(toDisposable(() => overlay.remove()));
 
 		// -- Header -----------------------------------------------
 		const header = DOM.append(overlay, $('div.mobile-overlay-header'));
+		consoleObservableLogger.debug(`render(workbenchContainer=${workbenchContainer}): header → ${header}`);
 
 		const backBtn = DOM.append(header, $('button.mobile-overlay-back-btn', { type: 'button' })) as HTMLButtonElement;
+		consoleObservableLogger.debug(`render(workbenchContainer=${workbenchContainer}): backBtn → ${backBtn}`);
 		backBtn.setAttribute('aria-label', localize('diffView.back', "Back"));
 		DOM.append(backBtn, $('span')).classList.add(...ThemeIcon.asClassNameArray(Codicon.chevronLeft));
 		this.viewStore.add(Gesture.addTarget(backBtn));
@@ -182,6 +187,7 @@ export class MobileDiffView extends Disposable {
 		this.viewStore.add(DOM.addDisposableListener(backBtn, TouchEventType.Tap, () => this.dispose()));
 
 		const info = DOM.append(header, $('div.mobile-overlay-header-info.inline'));
+		consoleObservableLogger.debug(`render(workbenchContainer=${workbenchContainer}): info → ${info}`);
 		this.titleEl = DOM.append(info, $('div.mobile-overlay-header-title'));
 		this.subtitleEl = DOM.append(info, $('div.mobile-overlay-header-subtitle'));
 
@@ -189,6 +195,7 @@ export class MobileDiffView extends Disposable {
 		// We always create the elements (so layout space is reserved) but
 		// keep them hidden when there is only a single file.
 		const nav = DOM.append(header, $('div.mobile-diff-nav'));
+		consoleObservableLogger.debug(`render(workbenchContainer=${workbenchContainer}): nav → ${nav}`);
 		this.prevBtn = DOM.append(nav, $('button.mobile-diff-nav-btn.prev', { type: 'button' })) as HTMLButtonElement;
 		this.prevBtn.setAttribute('aria-label', localize('diffView.prevFile', "Previous file"));
 		DOM.append(this.prevBtn, $('span')).classList.add(...ThemeIcon.asClassNameArray(Codicon.chevronUp));
@@ -210,6 +217,7 @@ export class MobileDiffView extends Disposable {
 
 		// -- Body -------------------------------------------------
 		const body = DOM.append(overlay, $('div.mobile-overlay-body'));
+		consoleObservableLogger.debug(`render(workbenchContainer=${workbenchContainer}): body → ${body}`);
 		this.scrollWrapper = DOM.append(body, $('div.mobile-overlay-scroll'));
 		this.contentArea = DOM.append(this.scrollWrapper, $('div.mobile-diff-output'));
 
@@ -217,6 +225,7 @@ export class MobileDiffView extends Disposable {
 		// wrapper so vertical scrolling continues to work normally; the
 		// gesture only activates when horizontal motion clearly dominates.
 		this.viewStore.add(this.attachSwipeNavigation(this.scrollWrapper));
+		consoleObservableLogger.debug(`<<< Exiting render(workbenchContainer=${workbenchContainer})`);
 	}
 
 	private attachSwipeNavigation(target: HTMLElement): { dispose(): void } {
@@ -226,11 +235,14 @@ export class MobileDiffView extends Disposable {
 		}
 
 		let startX = 0;
+		consoleObservableLogger.debug(`attachSwipeNavigation(target=${target}): startX → ${startX}`);
 		let startY = 0;
+		consoleObservableLogger.debug(`attachSwipeNavigation(target=${target}): startY → ${startY}`);
 		let startTime = 0;
 		let tracking = false;
 
 		const onPointerDown = (e: PointerEvent) => {
+			consoleObservableLogger.debug(`>>> Entering onPointerDown(e=${e})`);
 			if (e.pointerType !== 'touch') {
 				return;
 			}
@@ -238,8 +250,10 @@ export class MobileDiffView extends Disposable {
 			startX = e.clientX;
 			startY = e.clientY;
 			startTime = Date.now();
+			consoleObservableLogger.debug(`onPointerDown(e=${e}): startY → ${startY}`);
 		};
 		const onPointerUp = (e: PointerEvent) => {
+			consoleObservableLogger.debug(`>>> Entering onPointerUp(e=${e})`);
 			if (!tracking) {
 				return;
 			}
@@ -247,8 +261,11 @@ export class MobileDiffView extends Disposable {
 			const dx = e.clientX - startX;
 			const dy = e.clientY - startY;
 			const dt = Date.now() - startTime;
+			consoleObservableLogger.debug(`onPointerUp(e=${e}): dt → ${dt}`);
 			const absDx = Math.abs(dx);
+			consoleObservableLogger.debug(`onPointerUp(e=${e}): absDx → ${absDx}`);
 			const absDy = Math.abs(dy);
+			consoleObservableLogger.debug(`onPointerUp(e=${e}): absDy → ${absDy}`);
 
 			// Require a horizontal-dominant swipe of at least 30% of the
 			// viewport width or 0.5 px/ms velocity. Vertical swipes are
@@ -256,6 +273,7 @@ export class MobileDiffView extends Disposable {
 			const viewportWidth = target.clientWidth;
 			const minDistance = viewportWidth * 0.3;
 			const velocity = absDx / Math.max(dt, 1);
+			consoleObservableLogger.debug(`onPointerUp(e=${e}): velocity → ${velocity}`);
 			if (absDx <= absDy * 1.5) {
 				return;
 			}
@@ -265,17 +283,22 @@ export class MobileDiffView extends Disposable {
 
 			// Swipe left → next file, swipe right → previous file.
 			this.navigate(dx < 0 ? +1 : -1);
+			consoleObservableLogger.debug(`<<< Exiting onPointerUp(e=${e})`);
 		};
 
 		store.add(DOM.addDisposableListener(target, 'pointerdown', onPointerDown));
 		store.add(DOM.addDisposableListener(target, 'pointerup', onPointerUp));
 		store.add(DOM.addDisposableListener(target, 'pointercancel', () => { tracking = false; }));
+		consoleObservableLogger.debug('>>> Entering dispose()');
+		consoleObservableLogger.debug(`dispose(): this.disposed → ${this.disposed}`);
+		consoleObservableLogger.debug('<<< Exiting dispose()');
 		return store;
 	}
 
 	private navigate(delta: number): void {
 		const next = this.currentIndex + delta;
 		if (next < 0 || next >= this.siblings.length) {
+			consoleObservableLogger.debug(`>>> Entering navigate(delta=${delta})`);
 			return;
 		}
 		this.currentIndex = next;
@@ -291,6 +314,7 @@ export class MobileDiffView extends Disposable {
 		const diff = this.siblings[this.currentIndex];
 		const fileNameUri = diff.modifiedURI ?? diff.originalURI;
 		const fileName = fileNameUri ? basename(fileNameUri) : '';
+		consoleObservableLogger.debug(`renderBodyForCurrent(): fileName → ${fileName}`);
 
 		// Header content
 		this.titleEl.textContent = fileName;
@@ -300,6 +324,7 @@ export class MobileDiffView extends Disposable {
 		// rendered everything as foreground colour.
 		DOM.clearNode(this.subtitleEl);
 		if (!diff.identical) {
+			consoleObservableLogger.debug('>>> Entering renderBodyForCurrent()');
 			if (diff.added) {
 				DOM.append(this.subtitleEl, $('span.mobile-changes-row-added')).textContent = `+${diff.added}`;
 			}
@@ -308,6 +333,7 @@ export class MobileDiffView extends Disposable {
 			}
 			if (diff.removed) {
 				DOM.append(this.subtitleEl, $('span.mobile-changes-row-removed')).textContent = `-${diff.removed}`;
+			consoleObservableLogger.debug('<<< Exiting renderBodyForCurrent()');
 			}
 		}
 
@@ -334,16 +360,21 @@ export class MobileDiffView extends Disposable {
 
 	private loadDiffContent(container: HTMLElement, diff: IFileDiffViewData): void {
 		if (diff.identical) {
+			consoleObservableLogger.debug(`>>> Entering loadDiffContent(container=${container},diff=${diff})`);
 			const empty = DOM.append(container, $('div.mobile-diff-empty-state'));
 			empty.textContent = localize('diffView.noChanges', "No changes in this file.");
+			consoleObservableLogger.debug(`loadDiffContent(container=${container},diff=${diff}): empty → ${empty}`);
+			consoleObservableLogger.debug(`<<< Exiting loadDiffContent(container=${container},diff=${diff})`);
 			return;
 		}
 
 		const loadingEl = DOM.append(container, $('div.mobile-diff-empty-state'));
+		consoleObservableLogger.debug(`loadDiffContent(container=${container},diff=${diff}): loadingEl → ${loadingEl}`);
 		loadingEl.textContent = localize('diffView.loading', "Loading…");
 
 		const generation = this.renderGeneration;
 		const languageId = this.resolveLanguageId(diff);
+		consoleObservableLogger.debug(`loadDiffContent(container=${container},diff=${diff}): languageId → ${languageId}`);
 
 		void this.loadAndRender(container, diff, languageId, generation);
 	}
@@ -417,6 +448,8 @@ export class MobileDiffView extends Disposable {
 		// the user is reading. Falls back to the original (deletion case).
 		const uri = diff.modifiedURI ?? diff.originalURI;
 		if (!uri) {
+			consoleObservableLogger.debug(`>>> Entering resolveLanguageId(diff=${diff})`);
+			consoleObservableLogger.debug(`<<< Exiting resolveLanguageId(diff=${diff})`);
 			return 'plaintext';
 		}
 		// `guessLanguageIdByFilepathOrFirstLine` already handles unknown
@@ -424,6 +457,7 @@ export class MobileDiffView extends Disposable {
 		// resolver falls through to `resource.path` and basenames that
 		// for extension matching. We don't need to massage the URI.
 		const guessed = this.languageService.guessLanguageIdByFilepathOrFirstLine(uri);
+		consoleObservableLogger.debug(`resolveLanguageId(diff=${diff}): guessed → ${guessed}`);
 		if (guessed && guessed !== 'unknown') {
 			return guessed;
 		}
@@ -434,6 +468,7 @@ export class MobileDiffView extends Disposable {
 		// load on demand.
 		const name = basename(uri);
 		const ext = name.includes('.') ? name.slice(name.lastIndexOf('.')).toLowerCase() : '';
+		consoleObservableLogger.debug(`resolveLanguageId(diff=${diff}): name → ${name}`);
 		return EXTENSION_LANGUAGE_MAP[ext] ?? 'plaintext';
 	}
 

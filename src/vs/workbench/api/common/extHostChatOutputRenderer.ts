@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import type * as vscode from 'vscode';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { CancellationToken } from '../../../base/common/cancellation.js';
 import { ExtHostChatOutputRendererShape, type IChatOutputRenderContextDto, IMainContext, MainContext, MainThreadChatOutputRendererShape } from './extHost.protocol.js';
 import { Disposable } from './extHostTypes.js';
@@ -29,6 +30,8 @@ export class ExtHostChatOutputRenderer implements ExtHostChatOutputRendererShape
 
 	registerChatOutputRenderer(extension: IExtensionDescription, viewType: string, renderer: vscode.ChatOutputRenderer): vscode.Disposable {
 		if (this._renderers.has(viewType)) {
+			consoleObservableLogger.debug(`>>> Entering registerChatOutputRenderer(extension=${extension},viewType=${viewType},renderer=${renderer})`);
+			consoleObservableLogger.debug(`<<< Exiting registerChatOutputRenderer(extension=${extension},viewType=${viewType},renderer=${renderer})`);
 			throw new Error(`Chat output renderer already registered for: ${viewType}`);
 		}
 

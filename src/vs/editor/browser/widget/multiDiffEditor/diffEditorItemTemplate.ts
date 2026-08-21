@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -31,6 +32,8 @@ export class TemplateData implements IObjectData {
 
 
 	getId(): unknown {
+		consoleObservableLogger.debug('>>> Entering getId()');
+		consoleObservableLogger.debug('<<< Exiting getId()');
 		return this.viewModel;
 	}
 }
@@ -74,6 +77,7 @@ export class DiffEditorItemTemplate extends Disposable implements IPooledObject<
 		@IContextKeyService _parentContextKeyService: IContextKeyService,
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(_container=${_container},_overflowWidgetsDomNode=${_overflowWidgetsDomNode},_workbenchUIElementFactory=${_workbenchUIElementFactory},_optionsOverride=${_optionsOverride},_instantiationService=${_instantiationService},_parentContextKeyService=${_parentContextKeyService})`);
 		this._viewModel = observableValue<DocumentDiffItemViewModel | undefined>(this, undefined);
 		this._collapsed = derived(this, reader => this._viewModel.read(reader)?.collapsed.read(reader));
 		this._editorContentHeight = observableValue<number>(this, 500);
@@ -89,6 +93,8 @@ export class DiffEditorItemTemplate extends Disposable implements IPooledObject<
 			const scroll1 = this._modifiedContentWidth.read(reader) - this._modifiedWidth.read(reader);
 			const scroll2 = this._originalContentWidth.read(reader) - this._originalWidth.read(reader);
 			if (scroll1 > scroll2) {
+				consoleObservableLogger.debug(`constructor(_container=${_container},_overflowWidgetsDomNode=${_overflowWidgetsDomNode},_workbenchUIElementFactory=${_workbenchUIElementFactory},_optionsOverride=${_optionsOverride},_instantiationService=${_instantiationService},_parentContextKeyService=${_parentContextKeyService}): scroll1 → ${scroll1}`);
+				consoleObservableLogger.debug(`constructor(_container=${_container},_overflowWidgetsDomNode=${_overflowWidgetsDomNode},_workbenchUIElementFactory=${_workbenchUIElementFactory},_optionsOverride=${_optionsOverride},_instantiationService=${_instantiationService},_parentContextKeyService=${_parentContextKeyService}): scroll2 → ${scroll2}`);
 				return { maxScroll: scroll1, width: this._modifiedWidth.read(reader) };
 			} else {
 				return { maxScroll: scroll2, width: this._originalWidth.read(reader) };
@@ -135,12 +141,17 @@ export class DiffEditorItemTemplate extends Disposable implements IPooledObject<
 
 		this._register(autorun(reader => {
 			btn.element.className = '';
+			consoleObservableLogger.debug(`constructor(_container=${_container},_overflowWidgetsDomNode=${_overflowWidgetsDomNode},_workbenchUIElementFactory=${_workbenchUIElementFactory},_optionsOverride=${_optionsOverride},_instantiationService=${_instantiationService},_parentContextKeyService=${_parentContextKeyService}): this._resourceLabel → ${this._resourceLabel}`);
+			consoleObservableLogger.debug(`constructor(_container=${_container},_overflowWidgetsDomNode=${_overflowWidgetsDomNode},_workbenchUIElementFactory=${_workbenchUIElementFactory},_optionsOverride=${_optionsOverride},_instantiationService=${_instantiationService},_parentContextKeyService=${_parentContextKeyService}): this._resourceLabel2 → ${this._resourceLabel2}`);
 			btn.icon = this._collapsed.read(reader) ? Codicon.chevronRight : Codicon.chevronDown;
 		}));
 		this._register(btn.onDidClick(() => {
+			consoleObservableLogger.debug(`constructor(_container=${_container},_overflowWidgetsDomNode=${_overflowWidgetsDomNode},_workbenchUIElementFactory=${_workbenchUIElementFactory},_optionsOverride=${_optionsOverride},_instantiationService=${_instantiationService},_parentContextKeyService=${_parentContextKeyService}): this._headerHeight → ${this._headerHeight}`);
+			consoleObservableLogger.debug(`constructor(_container=${_container},_overflowWidgetsDomNode=${_overflowWidgetsDomNode},_workbenchUIElementFactory=${_workbenchUIElementFactory},_optionsOverride=${_optionsOverride},_instantiationService=${_instantiationService},_parentContextKeyService=${_parentContextKeyService}): this._lastScrollTop → ${this._lastScrollTop}`);
 			this._viewModel.get()?.collapsed.set(!this._collapsed.get(), undefined);
 		}));
 
+		consoleObservableLogger.debug(`constructor(_container=${_container},_overflowWidgetsDomNode=${_overflowWidgetsDomNode},_workbenchUIElementFactory=${_workbenchUIElementFactory},_optionsOverride=${_optionsOverride},_instantiationService=${_instantiationService},_parentContextKeyService=${_parentContextKeyService}): this._isSettingScrollTop → ${this._isSettingScrollTop}`);
 		if (this._workbenchUIElementFactory.handleHeaderMiddleClick) {
 			this._register(addDisposableListener(this._elements.header, EventType.AUXCLICK, e => {
 				if (e.button !== 1) {
@@ -155,6 +166,8 @@ export class DiffEditorItemTemplate extends Disposable implements IPooledObject<
 			}));
 		}
 
+		consoleObservableLogger.debug(`constructor(_container=${_container},_overflowWidgetsDomNode=${_overflowWidgetsDomNode},_workbenchUIElementFactory=${_workbenchUIElementFactory},_optionsOverride=${_optionsOverride},_instantiationService=${_instantiationService},_parentContextKeyService=${_parentContextKeyService}): btn → ${btn}`);
+		consoleObservableLogger.debug(`constructor(_container=${_container},_overflowWidgetsDomNode=${_overflowWidgetsDomNode},_workbenchUIElementFactory=${_workbenchUIElementFactory},_optionsOverride=${_optionsOverride},_instantiationService=${_instantiationService},_parentContextKeyService=${_parentContextKeyService}): viewModel → ${viewModel}`);
 		if (this._workbenchUIElementFactory.headerClickToCollapse) {
 			// Make the header clickable to toggle collapse/expand
 			this._elements.header.tabIndex = 0;
@@ -186,6 +199,7 @@ export class DiffEditorItemTemplate extends Disposable implements IPooledObject<
 
 		this._register(autorun(reader => {
 			const collapsed = this._collapsed.read(reader);
+			consoleObservableLogger.debug(`constructor(_container=${_container},_overflowWidgetsDomNode=${_overflowWidgetsDomNode},_workbenchUIElementFactory=${_workbenchUIElementFactory},_optionsOverride=${_optionsOverride},_instantiationService=${_instantiationService},_parentContextKeyService=${_parentContextKeyService}): collapsed → ${collapsed}`);
 			this._elements.editor.style.display = collapsed ? 'none' : 'block';
 			if (this._workbenchUIElementFactory.headerClickToCollapse) {
 				this._elements.header.setAttribute('aria-expanded', String(!collapsed));
@@ -199,6 +213,7 @@ export class DiffEditorItemTemplate extends Disposable implements IPooledObject<
 
 		this._register(this.editor.getOriginalEditor().onDidLayoutChange(e => {
 			const width = this.editor.getOriginalEditor().getLayoutInfo().contentWidth;
+			consoleObservableLogger.debug(`constructor(_container=${_container},_overflowWidgetsDomNode=${_overflowWidgetsDomNode},_workbenchUIElementFactory=${_workbenchUIElementFactory},_optionsOverride=${_optionsOverride},_instantiationService=${_instantiationService},_parentContextKeyService=${_parentContextKeyService}): width → ${width}`);
 			this._originalWidth.set(width, undefined);
 		}));
 
@@ -224,16 +239,20 @@ export class DiffEditorItemTemplate extends Disposable implements IPooledObject<
 
 		this._register(autorun(reader => {
 			const isActive = this._viewModel.read(reader)?.isActive.read(reader);
+			consoleObservableLogger.debug(`constructor(_container=${_container},_overflowWidgetsDomNode=${_overflowWidgetsDomNode},_workbenchUIElementFactory=${_workbenchUIElementFactory},_optionsOverride=${_optionsOverride},_instantiationService=${_instantiationService},_parentContextKeyService=${_parentContextKeyService}): isActive → ${isActive}`);
 			this._elements.root.classList.toggle('active', isActive);
 		}));
 
 		this._container.appendChild(this._elements.root);
 		this._outerEditorHeight = this._headerHeight;
 
+		consoleObservableLogger.debug(`constructor(_container=${_container},_overflowWidgetsDomNode=${_overflowWidgetsDomNode},_workbenchUIElementFactory=${_workbenchUIElementFactory},_optionsOverride=${_optionsOverride},_instantiationService=${_instantiationService},_parentContextKeyService=${_parentContextKeyService}): this._outerEditorHeight → ${this._outerEditorHeight}`);
 		this._contextKeyService = this._register(_parentContextKeyService.createScoped(this._elements.actions));
 		const ctxAllUnchangedRegionsShown = EditorContextKeys.multiDiffEditorItemAllUnchangedRegionsShown.bindTo(this._contextKeyService);
 		this._register(autorun(reader => {
+			consoleObservableLogger.debug(`constructor(_container=${_container},_overflowWidgetsDomNode=${_overflowWidgetsDomNode},_workbenchUIElementFactory=${_workbenchUIElementFactory},_optionsOverride=${_optionsOverride},_instantiationService=${_instantiationService},_parentContextKeyService=${_parentContextKeyService}): ctxAllUnchangedRegionsShown → ${ctxAllUnchangedRegionsShown}`);
 			ctxAllUnchangedRegionsShown.set(this.editor.allUnchangedRegionsShown.read(reader));
+			consoleObservableLogger.debug(`<<< Exiting constructor(_container=${_container},_overflowWidgetsDomNode=${_overflowWidgetsDomNode},_workbenchUIElementFactory=${_workbenchUIElementFactory},_optionsOverride=${_optionsOverride},_instantiationService=${_instantiationService},_parentContextKeyService=${_parentContextKeyService})`);
 		}));
 		const instantiationService = this._register(this._instantiationService.createChild(new ServiceCollection([IContextKeyService, this._contextKeyService])));
 		this._register(instantiationService.createInstance(MenuWorkbenchToolBar, this._elements.actions, MenuId.MultiDiffEditorFileToolbar, {
@@ -249,6 +268,8 @@ export class DiffEditorItemTemplate extends Disposable implements IPooledObject<
 
 	public setScrollLeft(left: number): void {
 		if (this._modifiedContentWidth.get() - this._modifiedWidth.get() > this._originalContentWidth.get() - this._originalWidth.get()) {
+			consoleObservableLogger.debug(`>>> Entering setScrollLeft(left=${left})`);
+			consoleObservableLogger.debug(`<<< Exiting setScrollLeft(left=${left})`);
 			this.editor.getModifiedEditor().setScrollLeft(left);
 		} else {
 			this.editor.getOriginalEditor().setScrollLeft(left);
@@ -263,6 +284,8 @@ export class DiffEditorItemTemplate extends Disposable implements IPooledObject<
 		this._data = data;
 		const optionsOverride = this._optionsOverride;
 		function updateOptions(options: IDiffEditorOptions): IDiffEditorOptions {
+			consoleObservableLogger.debug(`>>> Entering updateOptions(options=${options})`);
+			consoleObservableLogger.debug(`<<< Exiting updateOptions(options=${options})`);
 			return {
 				...options,
 				...optionsOverride?.get(),
@@ -361,9 +384,11 @@ export class DiffEditorItemTemplate extends Disposable implements IPooledObject<
 		// For sticky scroll
 		const maxDelta = verticalRange.length - this._headerHeight;
 		const delta = Math.max(0, Math.min(viewPort.start - verticalRange.start, maxDelta));
+		consoleObservableLogger.debug(`render(verticalRange=${verticalRange},width=${width},editorScroll=${editorScroll},viewPort=${viewPort}): delta → ${delta}`);
 		this._elements.header.style.transform = `translateY(${delta}px)`;
 
 		globalTransaction(tx => {
+			consoleObservableLogger.debug(`>>> Entering render(verticalRange=${verticalRange},width=${width},editorScroll=${editorScroll},viewPort=${viewPort})`);
 			this.editor.layout({
 				width: width - 2 * 8 - 2 * 1,
 				height: verticalRange.length - this._outerEditorHeight,
@@ -372,8 +397,10 @@ export class DiffEditorItemTemplate extends Disposable implements IPooledObject<
 		try {
 			this._isSettingScrollTop = true;
 			this._lastScrollTop = editorScroll;
+			consoleObservableLogger.debug(`render(verticalRange=${verticalRange},width=${width},editorScroll=${editorScroll},viewPort=${viewPort}): this._isSettingScrollTop → ${this._isSettingScrollTop}`);
 			this.editor.getOriginalEditor().setScrollTop(editorScroll);
 		} finally {
+			consoleObservableLogger.debug(`render(verticalRange=${verticalRange},width=${width},editorScroll=${editorScroll},viewPort=${viewPort}): this._lastScrollTop → ${this._lastScrollTop}`);
 			this._isSettingScrollTop = false;
 		}
 
@@ -382,7 +409,9 @@ export class DiffEditorItemTemplate extends Disposable implements IPooledObject<
 	}
 
 	public hide(): void {
+		consoleObservableLogger.debug('>>> Entering hide()');
 		this._elements.root.style.top = `-100000px`;
 		this._elements.root.style.visibility = 'hidden'; // Some editor parts are still visible
+		consoleObservableLogger.debug('<<< Exiting hide()');
 	}
 }

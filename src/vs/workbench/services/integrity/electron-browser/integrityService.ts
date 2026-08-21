@@ -5,6 +5,7 @@
 
 import { localize } from '../../../../nls.js';
 import Severity from '../../../../base/common/severity.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { URI } from '../../../../base/common/uri.js';
 import { ChecksumPair, IIntegrityService, IntegrityTestResult } from '../common/integrity.js';
 import { ILifecycleService, LifecyclePhase } from '../../lifecycle/common/lifecycle.js';
@@ -29,7 +30,9 @@ class IntegrityStorage {
 	private value: IStorageData | null;
 
 	constructor(private readonly storageService: IStorageService) {
+		consoleObservableLogger.debug(`>>> Entering constructor(IStorageService=${IStorageService})`);
 		this.value = this._read();
+		consoleObservableLogger.debug(`<<< Exiting constructor(IStorageService=${IStorageService})`);
 	}
 
 	private _read(): IStorageData | null {

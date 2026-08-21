@@ -9,6 +9,7 @@ import { Emitter, Event } from '../event.js';
 import { Disposable, IDisposable } from '../lifecycle.js';
 import { isWeb } from '../platform.js';
 import * as strings from '../strings.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 
 const DEFAULT_CHANNEL = 'default';
 const INITIALIZE = '$initialize';
@@ -107,9 +108,11 @@ class WebWorkerProtocol {
 	private _handler: IMessageHandler;
 
 	constructor(handler: IMessageHandler) {
+		consoleObservableLogger.debug(`>>> Entering constructor(handler=${handler})`);
 		this._workerId = -1;
 		this._handler = handler;
 		this._lastSentReq = 0;
+		consoleObservableLogger.debug(`constructor(handler=${handler}): this._workerId → ${this._workerId}`);
 		this._pendingReplies = Object.create(null);
 		this._pendingEmitters = new Map<string, Emitter<unknown>>();
 		this._pendingEvents = new Map<string, IDisposable>();

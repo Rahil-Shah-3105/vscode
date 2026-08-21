@@ -7,6 +7,7 @@ import './media/timelinePane.css';
 import { localize, localize2 } from '../../../../nls.js';
 import * as DOM from '../../../../base/browser/dom.js';
 import * as css from '../../../../base/browser/cssValue.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { IAction, ActionRunner } from '../../../../base/common/actions.js';
 import { CancellationTokenSource } from '../../../../base/common/cancellation.js';
 import { fromNow } from '../../../../base/common/date.js';
@@ -63,10 +64,14 @@ const ItemHeight = 22;
 type TreeElement = TimelineItem | LoadMoreCommand;
 
 function isLoadMoreCommand(item: TreeElement | undefined): item is LoadMoreCommand {
+	consoleObservableLogger.debug(`>>> Entering isLoadMoreCommand(item=${item})`);
+	consoleObservableLogger.debug(`<<< Exiting isLoadMoreCommand(item=${item})`);
 	return item instanceof LoadMoreCommand;
 }
 
 function isTimelineItem(item: TreeElement | undefined): item is TimelineItem {
+	consoleObservableLogger.debug(`>>> Entering isTimelineItem(item=${item})`);
+	consoleObservableLogger.debug(`<<< Exiting isTimelineItem(item=${item})`);
 	return !!item && !item.handle.startsWith('vscode-command:');
 }
 
@@ -74,6 +79,7 @@ function updateRelativeTime(item: TimelineItem, lastRelativeTime: string | undef
 	item.relativeTime = isTimelineItem(item) ? fromNow(item.timestamp) : undefined;
 	item.relativeTimeFullWord = isTimelineItem(item) ? fromNow(item.timestamp, false, true) : undefined;
 	if (lastRelativeTime === undefined || item.relativeTime !== lastRelativeTime) {
+		consoleObservableLogger.debug(`>>> Entering updateRelativeTime(item=${item},lastRelativeTime=${lastRelativeTime})`);
 		lastRelativeTime = item.relativeTime;
 		item.hideRelativeTime = false;
 	} else {
@@ -95,10 +101,14 @@ class TimelineAggregate {
 	lastRenderedIndex: number;
 
 	constructor(timeline: Timeline) {
+		consoleObservableLogger.debug(`>>> Entering constructor(timeline=${timeline})`);
 		this.source = timeline.source;
 		this.items = timeline.items;
 		this._cursor = timeline.paging?.cursor;
+		consoleObservableLogger.debug(`constructor(timeline=${timeline}): this.source → ${this.source}`);
+		consoleObservableLogger.debug(`constructor(timeline=${timeline}): this.items → ${this.items}`);
 		this.lastRenderedIndex = -1;
+		consoleObservableLogger.debug(`<<< Exiting constructor(loading=${loading})`);
 	}
 
 	private _cursor?: string;
@@ -119,13 +129,17 @@ class TimelineAggregate {
 	}
 
 	add(timeline: Timeline, options: TimelineOptions) {
+		consoleObservableLogger.debug(`>>> Entering add(timeline=${timeline},options=${options})`);
 		let updated = false;
 
+		consoleObservableLogger.debug(`add(timeline=${timeline},options=${options}): updated → ${updated}`);
 		if (timeline.items.length !== 0 && this.items.length !== 0) {
 			updated = true;
 
 			const ids = new Set();
+			consoleObservableLogger.debug(`add(timeline=${timeline},options=${options}): ids → ${ids}`);
 			const timestamps = new Set();
+			consoleObservableLogger.debug(`add(timeline=${timeline},options=${options}): timestamps → ${timestamps}`);
 
 			for (const item of timeline.items) {
 				if (item.id === undefined) {
@@ -142,6 +156,7 @@ class TimelineAggregate {
 			while (i--) {
 				item = this.items[i];
 				if ((item.id !== undefined && ids.has(item.id)) || timestamps.has(item.timestamp)) {
+					consoleObservableLogger.debug(`add(timeline=${timeline},options=${options}): item → ${item}`);
 					this.items.splice(i, 1);
 				}
 			}
@@ -162,6 +177,7 @@ class TimelineAggregate {
 			this._cursor = timeline.paging?.cursor;
 		}
 
+		consoleObservableLogger.debug(`add(timeline=${timeline},options=${options}): this._cursor → ${this._cursor}`);
 		if (updated) {
 			this.items.sort(
 				(a, b) =>
@@ -172,11 +188,14 @@ class TimelineAggregate {
 			);
 		}
 
+		consoleObservableLogger.debug(`<<< Exiting add(timeline=${timeline},options=${options})`);
 		return updated;
 	}
 
 	private _stale = false;
 	get stale() {
+		consoleObservableLogger.debug('>>> Entering stale()');
+		consoleObservableLogger.debug('<<< Exiting stale()');
 		return this._stale;
 	}
 
@@ -186,8 +205,10 @@ class TimelineAggregate {
 	}
 
 	invalidate(requiresReset: boolean) {
+		consoleObservableLogger.debug(`>>> Entering invalidate(requiresReset=${requiresReset})`);
 		this._stale = true;
 		this._requiresReset = requiresReset;
+		consoleObservableLogger.debug(`invalidate(requiresReset=${requiresReset}): this._requiresReset → ${this._requiresReset}`);
 	}
 }
 
@@ -207,10 +228,13 @@ class LoadMoreCommand {
 	readonly hideRelativeTime = undefined;
 
 	constructor(loading: boolean) {
+		consoleObservableLogger.debug(`>>> Entering constructor(loading=${loading})`);
 		this._loading = loading;
 	}
 	private _loading: boolean = false;
 	get loading(): boolean {
+		consoleObservableLogger.debug(`>>> Entering loading(value=${value})`);
+		consoleObservableLogger.debug(`loading(value=${value}): this._loading → ${this._loading}`);
 		return this._loading;
 	}
 	set loading(value: boolean) {
@@ -218,10 +242,14 @@ class LoadMoreCommand {
 	}
 
 	get ariaLabel() {
+		consoleObservableLogger.debug('>>> Entering ariaLabel()');
+		consoleObservableLogger.debug('<<< Exiting ariaLabel()');
 		return this.label;
 	}
 
 	get label() {
+		consoleObservableLogger.debug('>>> Entering label()');
+		consoleObservableLogger.debug('<<< Exiting label()');
 		return this.loading ? localize('timeline.loadingMore', "Loading...") : localize('timeline.loadMore', "Load more");
 	}
 
@@ -298,6 +326,8 @@ export class TimelinePane extends ViewPane {
 
 	private _followActiveEditor: boolean = true;
 	get followActiveEditor(): boolean {
+		consoleObservableLogger.debug(`>>> Entering followActiveEditor(value=${value})`);
+		consoleObservableLogger.debug(`<<< Exiting followActiveEditor(value=${value})`);
 		return this._followActiveEditor;
 	}
 	set followActiveEditor(value: boolean) {
@@ -317,67 +347,91 @@ export class TimelinePane extends ViewPane {
 
 	private _pageOnScroll: boolean | undefined;
 	get pageOnScroll() {
+		consoleObservableLogger.debug('>>> Entering pageOnScroll()');
 		if (this._pageOnScroll === undefined) {
 			this._pageOnScroll = this.configurationService.getValue<boolean | null | undefined>('timeline.pageOnScroll') ?? false;
 		}
 
+		consoleObservableLogger.debug('<<< Exiting pageOnScroll()');
 		return this._pageOnScroll;
 	}
 
 	get pageSize() {
+		consoleObservableLogger.debug('>>> Entering pageSize()');
 		let pageSize = this.configurationService.getValue<number | null | undefined>('timeline.pageSize');
 		if (pageSize === undefined || pageSize === null) {
 			// If we are paging when scrolling, then add an extra item to the end to make sure the "Load more" item is out of view
 			pageSize = Math.max(20, Math.floor(((this.tree?.renderHeight ?? 0) / ItemHeight) + (this.pageOnScroll ? 1 : -1)));
 		}
+		consoleObservableLogger.debug('<<< Exiting pageSize()');
 		return pageSize;
 	}
 
 	reset() {
+		consoleObservableLogger.debug('>>> Entering reset()');
 		this.loadTimeline(true);
+		consoleObservableLogger.debug('<<< Exiting reset()');
 	}
 
 	setUri(uri: URI) {
+		consoleObservableLogger.debug(`>>> Entering setUri(uri=${uri})`);
+		consoleObservableLogger.debug(`setUri(uri=${uri}): uri → ${uri}`);
 		this.setUriCore(uri, true);
 	}
 
 	private setUriCore(uri: URI | undefined, disableFollowing: boolean) {
+		consoleObservableLogger.debug(`>>> Entering setUriCore(uri=${uri},disableFollowing=${disableFollowing})`);
 		if (disableFollowing) {
 			this.followActiveEditor = false;
 		}
 
+		consoleObservableLogger.debug(`setUriCore(uri=${uri},disableFollowing=${disableFollowing}): this.followActiveEditor → ${this.followActiveEditor}`);
 		this.uri = uri;
 		this.updateFilename(uri ? this.labelService.getUriBasenameLabel(uri) : undefined);
+		consoleObservableLogger.debug(`setUriCore(uri=${uri},disableFollowing=${disableFollowing}): uri → ${uri}`);
+		consoleObservableLogger.debug(`setUriCore(uri=${uri},disableFollowing=${disableFollowing}): this.uri → ${this.uri}`);
 		this.treeRenderer?.setUri(uri);
 		this.loadTimeline(true);
+		consoleObservableLogger.debug(`<<< Exiting setUriCore(uri=${uri},disableFollowing=${disableFollowing})`);
 	}
 
 	private onStorageServiceChanged() {
+		consoleObservableLogger.debug('>>> Entering onStorageServiceChanged()'); const _start = Date.now();
 		const excludedSourcesString = this.storageService.get('timeline.excludeSources', StorageScope.PROFILE, '[]');
 		this.timelineExcludeSourcesContext.set(excludedSourcesString);
+		consoleObservableLogger.info(`onStorageServiceChanged(): API call took ${Date.now() - _start} ms`);
+		consoleObservableLogger.debug(`onStorageServiceChanged(): excludedSourcesString → ${excludedSourcesString}`);
 		this.excludedSources = new Set(JSON.parse(excludedSourcesString));
 
 		const missing = this.timelineService.getSources()
 			.filter(({ id }) => !this.excludedSources.has(id) && !this.timelinesBySource.has(id));
 		if (missing.length !== 0) {
+			consoleObservableLogger.debug(`onStorageServiceChanged(): missing → ${missing}`);
+			const startTime: number = Date.now();
 			this.loadTimeline(true, missing.map(({ id }) => id));
 		} else {
 			this.refresh();
+			consoleObservableLogger.debug('<<< Exiting onStorageServiceChanged()');
+			consoleObservableLogger.info(`onStorageServiceChanged()=: database operation took ${Date.now() - startTime} ms`);
 		}
 	}
 
 	private onConfigurationChanged(e: IConfigurationChangeEvent) {
+		consoleObservableLogger.debug(`>>> Entering onConfigurationChanged(e=${e})`);
 		if (e.affectsConfiguration('timeline.pageOnScroll')) {
 			this._pageOnScroll = undefined;
+			consoleObservableLogger.debug(`onConfigurationChanged(e=${e}): this._pageOnScroll → ${this._pageOnScroll}`);
 		}
 	}
 
 	private onActiveEditorChanged() {
+		consoleObservableLogger.debug('>>> Entering onActiveEditorChanged()');
 		if (!this.followActiveEditor || !this.isExpanded()) {
 			return;
 		}
 
 		const uri = EditorResourceAccessor.getOriginalUri(this.editorService.activeEditor, { supportSideBySide: SideBySideEditor.PRIMARY });
+		consoleObservableLogger.debug(`onActiveEditorChanged(): uri → ${uri}`);
 
 		if ((this.uriIdentityService.extUri.isEqual(uri, this.uri) && uri !== undefined) ||
 			// Fallback to match on fsPath if we are dealing with files or git schemes
@@ -390,6 +444,7 @@ export class TimelinePane extends ViewPane {
 				}
 
 				const timeline = this.timelinesBySource.get(source.id);
+				consoleObservableLogger.debug(`onActiveEditorChanged(): timeline → ${timeline}`);
 				if (timeline !== undefined && !timeline.stale) {
 					continue;
 				}
@@ -405,9 +460,11 @@ export class TimelinePane extends ViewPane {
 		}
 
 		this.setUriCore(uri, false);
+		consoleObservableLogger.debug('<<< Exiting onActiveEditorChanged()');
 	}
 
 	private onProvidersChanged(e: TimelineProvidersChangeEvent) {
+		consoleObservableLogger.debug(`>>> Entering onProvidersChanged(e=${e})`);
 		if (e.removed) {
 			for (const source of e.removed) {
 				this.timelinesBySource.delete(source);
@@ -415,15 +472,20 @@ export class TimelinePane extends ViewPane {
 
 			this.refresh();
 		}
+		consoleObservableLogger.info(`onProvidersChanged(e)=${e}: database operation took ${Date.now() - startTime} ms`);
+		const startTime: number = Date.now();
 
 		if (e.added) {
 			this.loadTimeline(true, e.added);
+			consoleObservableLogger.debug(`<<< Exiting onProvidersChanged(e=${e})`);
 		}
 	}
 
 	private onTimelineChanged(e: TimelineChangeEvent) {
+		consoleObservableLogger.debug(`>>> Entering onTimelineChanged(e=${e})`);
 		if (e?.uri === undefined || this.uriIdentityService.extUri.isEqual(URI.revive(e.uri), this.uri)) {
 			const timeline = this.timelinesBySource.get(e.id);
+			consoleObservableLogger.debug(`onTimelineChanged(e=${e}): timeline → ${timeline}`);
 			if (timeline === undefined) {
 				return;
 			}
@@ -434,20 +496,24 @@ export class TimelinePane extends ViewPane {
 				timeline.invalidate(e.reset);
 			}
 		}
+		consoleObservableLogger.debug(`<<< Exiting onTimelineChanged(e=${e})`);
 	}
 
 	private _filename: string | undefined;
 	updateFilename(filename: string | undefined) {
+		consoleObservableLogger.debug(`>>> Entering updateFilename(filename=${filename})`);
 		this._filename = filename;
 		if (this.followActiveEditor || !filename) {
 			this.updateTitleDescription(filename);
 		} else {
 			this.updateTitleDescription(`${filename} (pinned)`);
+			consoleObservableLogger.debug(`<<< Exiting updateFilename(filename=${filename})`);
 		}
 	}
 
 	private _message: string | undefined;
 	get message(): string | undefined {
+		consoleObservableLogger.debug(`>>> Entering message(message=${message})`);
 		return this._message;
 	}
 
@@ -458,6 +524,8 @@ export class TimelinePane extends ViewPane {
 
 	private updateMessage(): void {
 		if (this._message !== undefined) {
+			consoleObservableLogger.debug('>>> Entering updateMessage()');
+			consoleObservableLogger.debug('<<< Exiting updateMessage()');
 			this.showMessage(this._message);
 		} else {
 			this.hideMessage();
@@ -466,6 +534,8 @@ export class TimelinePane extends ViewPane {
 
 	private showMessage(message: string): void {
 		if (!this.$message) {
+			consoleObservableLogger.debug(`>>> Entering showMessage(message=${message})`);
+			consoleObservableLogger.debug(`<<< Exiting showMessage(message=${message})`);
 			return;
 		}
 		this.$message.classList.remove('hide');
@@ -475,12 +545,16 @@ export class TimelinePane extends ViewPane {
 	}
 
 	private hideMessage(): void {
+		consoleObservableLogger.debug('>>> Entering hideMessage()');
 		this.resetMessageElement();
 		this.$message.classList.add('hide');
+		consoleObservableLogger.debug('<<< Exiting hideMessage()');
 	}
 
 	private resetMessageElement(): void {
+		consoleObservableLogger.debug('>>> Entering resetMessageElement()');
 		DOM.clearNode(this.$message);
+		consoleObservableLogger.debug('<<< Exiting resetMessageElement()');
 	}
 
 	private _isEmpty = true;
@@ -488,15 +562,20 @@ export class TimelinePane extends ViewPane {
 
 	private _visibleItemCount = 0;
 	private get hasVisibleItems() {
+		consoleObservableLogger.debug('>>> Entering hasVisibleItems()');
+		consoleObservableLogger.debug('<<< Exiting hasVisibleItems()');
 		return this._visibleItemCount > 0;
 	}
 
 	private clear(cancelPending: boolean) {
+		consoleObservableLogger.debug(`>>> Entering clear(cancelPending=${cancelPending})`);
 		this._visibleItemCount = 0;
 		this._maxItemCount = this.pageSize;
 		this.timelinesBySource.clear();
+		consoleObservableLogger.debug(`clear(cancelPending=${cancelPending}): this._visibleItemCount → ${this._visibleItemCount}`);
 
 		if (cancelPending) {
+			consoleObservableLogger.debug(`clear(cancelPending=${cancelPending}): this._maxItemCount → ${this._maxItemCount}`);
 			for (const pendingRequest of this.pendingRequests.values()) {
 				pendingRequest.request.tokenSource.cancel();
 				pendingRequest.dispose();
@@ -507,11 +586,14 @@ export class TimelinePane extends ViewPane {
 			if (!this.isBodyVisible() && this.tree) {
 				this.tree.setChildren(null, undefined);
 				this._isEmpty = true;
+				consoleObservableLogger.debug(`<<< Exiting clear(cancelPending=${cancelPending})`);
 			}
 		}
+		consoleObservableLogger.debug(`clear(cancelPending=${cancelPending}): this._isEmpty → ${this._isEmpty}`);
 	}
 
 	private async loadTimeline(reset: boolean, sources?: string[]) {
+		consoleObservableLogger.debug(`>>> Entering loadTimeline(reset=${reset},sources=${sources})`);
 		// If we have no source, we are resetting all sources, so cancel everything in flight and reset caches
 		if (sources === undefined) {
 			if (reset) {
@@ -522,6 +604,7 @@ export class TimelinePane extends ViewPane {
 			if (this.uri?.scheme === Schemas.vscodeSettings || this.uri?.scheme === Schemas.webviewPanel || this.uri?.scheme === Schemas.walkThrough) {
 				this.uri = undefined;
 
+				consoleObservableLogger.debug(`loadTimeline(reset=${reset},sources=${sources}): this.uri → ${this.uri}`);
 				this.clear(false);
 				this.refresh();
 
@@ -545,9 +628,11 @@ export class TimelinePane extends ViewPane {
 		}
 
 		let hasPendingRequests = false;
+		consoleObservableLogger.debug(`loadTimeline(reset=${reset},sources=${sources}): hasPendingRequests → ${hasPendingRequests}`);
 
 		for (const source of sources ?? this.timelineService.getSources().map(s => s.id)) {
 			const requested = this.loadTimelineForSource(source, this.uri, reset);
+			consoleObservableLogger.debug(`loadTimeline(reset=${reset},sources=${sources}): requested → ${requested}`);
 			if (requested) {
 				hasPendingRequests = true;
 			}
@@ -558,14 +643,17 @@ export class TimelinePane extends ViewPane {
 		} else if (this._isEmpty) {
 			this.setLoadingUriMessage();
 		}
+		consoleObservableLogger.debug(`<<< Exiting loadTimeline(reset=${reset},sources=${sources})`);
 	}
 
 	private loadTimelineForSource(source: string, uri: URI, reset: boolean, options?: TimelineOptions) {
+		consoleObservableLogger.debug(`>>> Entering loadTimelineForSource(source=${source},uri=${uri},reset=${reset},options=${options})`);
 		if (this.excludedSources.has(source)) {
 			return false;
 		}
 
 		const timeline = this.timelinesBySource.get(source);
+		consoleObservableLogger.debug(`loadTimelineForSource(source=${source},uri=${uri},reset=${reset},options=${options}): timeline → ${timeline}`);
 
 		// If we are paging, and there are no more items or we have enough cached items to cover the next page,
 		// don't bother querying for more
@@ -592,8 +680,10 @@ export class TimelinePane extends ViewPane {
 		}
 
 		const pendingRequest = this.pendingRequests.get(source);
+		consoleObservableLogger.debug(`loadTimelineForSource(source=${source},uri=${uri},reset=${reset},options=${options}): pendingRequest → ${pendingRequest}`);
 		if (pendingRequest !== undefined) {
 			options.cursor = pendingRequest.request.options.cursor;
+			consoleObservableLogger.debug(`loadTimelineForSource(source=${source},uri=${uri},reset=${reset},options=${options}): options.cursor → ${options.cursor}`);
 
 			// TODO@eamodio deal with concurrent requests better
 			if (typeof options.limit === 'number') {
@@ -601,6 +691,7 @@ export class TimelinePane extends ViewPane {
 					options.limit += pendingRequest.request.options.limit;
 				} else {
 					options.limit = pendingRequest.request.options.limit;
+					consoleObservableLogger.debug(`loadTimelineForSource(source=${source},uri=${uri},reset=${reset},options=${options}): options.limit → ${options.limit}`);
 				}
 			}
 		}
@@ -608,9 +699,12 @@ export class TimelinePane extends ViewPane {
 		pendingRequest?.dispose();
 
 		options.cacheResults = true;
+		consoleObservableLogger.debug(`loadTimelineForSource(source=${source},uri=${uri},reset=${reset},options=${options}): options.cacheResults → ${options.cacheResults}`);
+		consoleObservableLogger.debug(`loadTimelineForSource(source=${source},uri=${uri},reset=${reset},options=${options}): options.resetCache → ${options.resetCache}`);
 		options.resetCache = reset;
 		const tokenSource = new CancellationTokenSource();
 		const newRequest = this.timelineService.getTimeline(source, uri, options, tokenSource);
+		consoleObservableLogger.debug(`loadTimelineForSource(source=${source},uri=${uri},reset=${reset},options=${options}): newRequest → ${newRequest}`);
 
 		if (newRequest === undefined) {
 			tokenSource.dispose();
@@ -618,16 +712,21 @@ export class TimelinePane extends ViewPane {
 		}
 
 		const disposables = new DisposableStore();
+		consoleObservableLogger.debug(`loadTimelineForSource(source=${source},uri=${uri},reset=${reset},options=${options}): disposables → ${disposables}`);
 		this.pendingRequests.set(source, { request: newRequest, dispose: () => disposables.dispose() });
 		disposables.add(tokenSource);
 		disposables.add(tokenSource.token.onCancellationRequested(() => this.pendingRequests.delete(source)));
 
 		this.handleRequest(newRequest);
 
+		consoleObservableLogger.debug(`<<< Exiting loadTimelineForSource(source=${source},uri=${uri},reset=${reset},options=${options})`);
+		consoleObservableLogger.debug('>>> Entering dispose()');
+		consoleObservableLogger.debug('<<< Exiting dispose()');
 		return true;
 	}
 
 	private updateTimeline(timeline: TimelineAggregate, reset: boolean) {
+		consoleObservableLogger.debug(`>>> Entering updateTimeline(timeline=${timeline},reset=${reset})`);
 		if (reset) {
 			this.timelinesBySource.delete(timeline.source);
 			// Override the limit, to re-query for all our existing cached (possibly visible) items to keep visual continuity
@@ -637,16 +736,19 @@ export class TimelinePane extends ViewPane {
 			// Override the limit, to query for any newer items
 			const { newest } = timeline;
 			this.loadTimelineForSource(timeline.source, this.uri!, false, newest !== undefined ? { limit: { timestamp: newest.timestamp, id: newest.id } } : { limit: this.pageSize });
+			consoleObservableLogger.debug(`<<< Exiting updateTimeline(timeline=${timeline},reset=${reset})`);
 		}
 	}
 
 	private _pendingRefresh = false;
 
 	private async handleRequest(request: TimelineRequest) {
+		consoleObservableLogger.debug(`>>> Entering handleRequest(request=${request})`);
 		let response: Timeline | undefined;
 		try {
 			response = await this.progressService.withProgress({ location: this.id }, () => request.result);
 		} catch {
+			consoleObservableLogger.error(`Exception in handleRequest(request=${request}): (no error binding)`);
 			// Ignore
 		}
 
@@ -662,11 +764,14 @@ export class TimelinePane extends ViewPane {
 			}
 			return;
 		}
+		consoleObservableLogger.info(`handleRequest(request)=${request}: database operation took ${Date.now() - startTime} ms`);
 
 		const source = request.source;
 
 		let updated = false;
+		consoleObservableLogger.debug(`handleRequest(request=${request}): updated → ${updated}`);
 		const timeline = this.timelinesBySource.get(source);
+		consoleObservableLogger.debug(`handleRequest(request=${request}): timeline → ${timeline}`);
 		if (timeline === undefined) {
 			this.timelinesBySource.set(source, new TimelineAggregate(response));
 			updated = true;
@@ -678,6 +783,7 @@ export class TimelinePane extends ViewPane {
 		if (updated) {
 			this._pendingRefresh = true;
 
+			consoleObservableLogger.debug(`handleRequest(request=${request}): this._pendingRefresh → ${this._pendingRefresh}`);
 			// If we have visible items already and there are other pending requests, debounce for a bit to wait for other requests
 			if (this.hasVisibleItems && this.pendingRequests.size !== 0) {
 				this.refreshDebounced();
@@ -691,19 +797,25 @@ export class TimelinePane extends ViewPane {
 				this.tree.rerender();
 			}
 		}
+		consoleObservableLogger.debug(`<<< Exiting handleRequest(request=${request})`);
 	}
 
 	private *getItems(): Generator<ITreeElement<TreeElement>, void, undefined> {
 		let more = false;
+		consoleObservableLogger.debug(`getItems(): more → ${more}`);
 
 		if (this.uri === undefined || this.timelinesBySource.size === 0) {
+			consoleObservableLogger.debug('>>> Entering getItems()');
 			this._visibleItemCount = 0;
 
+			consoleObservableLogger.debug(`getItems(): this._visibleItemCount → ${this._visibleItemCount}`);
+			consoleObservableLogger.debug('<<< Exiting getItems()');
 			return;
 		}
 
 		const maxCount = this._maxItemCount;
 		let count = 0;
+		consoleObservableLogger.debug(`getItems(): count → ${count}`);
 
 		if (this.timelinesBySource.size === 1) {
 			const [source, timeline] = Iterable.first(this.timelinesBySource)!;
@@ -744,7 +856,9 @@ export class TimelinePane extends ViewPane {
 			const sources: { timeline: TimelineAggregate; iterator: IterableIterator<TimelineItem>; nextItem: IteratorResult<TimelineItem, undefined> }[] = [];
 
 			let hasAnyItems = false;
+			consoleObservableLogger.debug(`getItems(): hasAnyItems → ${hasAnyItems}`);
 			let mostRecentEnd = 0;
+			consoleObservableLogger.debug(`getItems(): mostRecentEnd → ${mostRecentEnd}`);
 
 			for (const [source, timeline] of this.timelinesBySource) {
 				timeline.lastRenderedIndex = -1;
@@ -761,18 +875,22 @@ export class TimelinePane extends ViewPane {
 					more = true;
 
 					const last = timeline.items[Math.min(maxCount, timeline.items.length - 1)];
+					consoleObservableLogger.debug(`getItems(): last → ${last}`);
 					if (last.timestamp > mostRecentEnd) {
 						mostRecentEnd = last.timestamp;
 					}
 				}
 
 				const iterator = timeline.items[Symbol.iterator]();
+				consoleObservableLogger.debug(`getItems(): iterator → ${iterator}`);
 				sources.push({ timeline, iterator, nextItem: iterator.next() });
 			}
 
 			this._visibleItemCount = hasAnyItems ? 1 : 0;
 
 			function getNextMostRecentSource() {
+				consoleObservableLogger.debug('>>> Entering getNextMostRecentSource()');
+				consoleObservableLogger.debug('<<< Exiting getNextMostRecentSource()');
 				return sources
 					.filter(source => !source.nextItem.done)
 					.reduce((previous, current) => (previous === undefined || current.nextItem.value!.timestamp >= previous.nextItem.value!.timestamp) ? current : previous, undefined!);
@@ -817,6 +935,7 @@ export class TimelinePane extends ViewPane {
 	}
 
 	private refresh() {
+		consoleObservableLogger.debug('>>> Entering refresh()');
 		if (!this.isBodyVisible()) {
 			return;
 		}
@@ -824,6 +943,7 @@ export class TimelinePane extends ViewPane {
 		this.tree.setChildren(null, this.getItems());
 		this._isEmpty = !this.hasVisibleItems;
 
+		consoleObservableLogger.debug(`refresh(): this._isEmpty → ${this._isEmpty}`);
 		if (this.uri === undefined) {
 			this.updateFilename(undefined);
 			this.message = localize('timeline.editorCannotProvideTimeline', "The active editor cannot provide timeline information.");
@@ -833,6 +953,7 @@ export class TimelinePane extends ViewPane {
 			} else {
 				this.updateFilename(this.labelService.getUriBasenameLabel(this.uri));
 				const scmProviderCount = this.contextKeyService.getContextKeyValue<number>('scm.providerCount');
+				consoleObservableLogger.debug(`refresh(): scmProviderCount → ${scmProviderCount}`);
 				if (this.timelineService.getSources().filter(({ id }) => !this.excludedSources.has(id)).length === 0) {
 					this.message = localize('timeline.noTimelineSourcesEnabled', "All timeline sources have been filtered out.");
 				} else {
@@ -853,27 +974,35 @@ export class TimelinePane extends ViewPane {
 			this.message = undefined;
 		}
 
+		consoleObservableLogger.debug(`refresh(): this.message → ${this.message}`);
+		consoleObservableLogger.debug(`refresh(): this._pendingRefresh → ${this._pendingRefresh}`);
 		this._pendingRefresh = false;
 	}
 
 	@debounce(500)
 	private refreshDebounced() {
+		consoleObservableLogger.debug('>>> Entering refreshDebounced()');
 		this.refresh();
 	}
 
 	override focus(): void {
+		consoleObservableLogger.debug('>>> Entering focus()');
 		super.focus();
 		this.tree.domFocus();
+		consoleObservableLogger.debug('<<< Exiting focus()');
 	}
 
 	override setExpanded(expanded: boolean): boolean {
 		const changed = super.setExpanded(expanded);
+		consoleObservableLogger.debug(`setExpanded(expanded=${expanded}): changed → ${changed}`);
 
 		if (changed && this.isBodyVisible()) {
+			consoleObservableLogger.debug(`>>> Entering setExpanded(expanded=${expanded})`);
 			if (!this.followActiveEditor) {
 				this.setUriCore(this.uri, true);
 			} else {
 				this.onActiveEditorChanged();
+			consoleObservableLogger.debug(`<<< Exiting setExpanded(expanded=${expanded})`);
 			}
 		}
 
@@ -882,6 +1011,7 @@ export class TimelinePane extends ViewPane {
 
 	override setVisible(visible: boolean): void {
 		if (visible) {
+			consoleObservableLogger.debug(`>>> Entering setVisible(visible=${visible})`);
 			this.extensionService.activateByEvent('onView:timeline');
 			this.visibilityDisposables?.dispose();
 			this.visibilityDisposables = new DisposableStore();
@@ -892,6 +1022,7 @@ export class TimelinePane extends ViewPane {
 
 			super.setVisible(visible);
 
+			consoleObservableLogger.debug(`<<< Exiting setVisible(visible=${visible})`);
 			this.onActiveEditorChanged();
 		} else {
 			this.visibilityDisposables?.dispose();
@@ -901,14 +1032,18 @@ export class TimelinePane extends ViewPane {
 	}
 
 	protected override layoutBody(height: number, width: number): void {
+		consoleObservableLogger.debug(`>>> Entering layoutBody(height=${height},width=${width})`);
 		super.layoutBody(height, width);
 		this.tree.layout(height, width);
+		consoleObservableLogger.debug(`<<< Exiting layoutBody(height=${height},width=${width})`);
 	}
 
 	protected override renderHeaderTitle(container: HTMLElement): void {
+		consoleObservableLogger.debug(`>>> Entering renderHeaderTitle(container=${container})`);
 		super.renderHeaderTitle(container, this.title);
 
 		container.classList.add('timeline-view');
+		consoleObservableLogger.debug(`<<< Exiting renderHeaderTitle(container=${container})`);
 	}
 
 	protected override renderBody(container: HTMLElement): void {
@@ -929,8 +1064,10 @@ export class TimelinePane extends ViewPane {
 
 		this.treeRenderer = this._register(this.instantiationService.createInstance(TimelineTreeRenderer, this.commands, this.viewDescriptorService.getViewLocationById(this.id)));
 		this._register(this.treeRenderer.onDidScrollToEnd(item => {
+			consoleObservableLogger.debug(`>>> Entering renderBody(container=${container})`);
 			if (this.pageOnScroll) {
 				this.loadMore(item);
+			consoleObservableLogger.debug(`<<< Exiting renderBody(container=${container})`);
 			}
 		}));
 
@@ -940,17 +1077,23 @@ export class TimelinePane extends ViewPane {
 			accessibilityProvider: {
 				getAriaLabel(element: TreeElement): string {
 					if (isLoadMoreCommand(element)) {
+						consoleObservableLogger.debug(`>>> Entering getAriaLabel(element=${element})`);
+					consoleObservableLogger.debug(`<<< Exiting getAriaLabel(element=${element})`);
 						return element.ariaLabel;
 					}
 					return element.accessibilityInformation ? element.accessibilityInformation.label : localize('timeline.aria.item', "{0}: {1}", element.relativeTimeFullWord ?? '', element.label);
 				},
 				getRole(element: TreeElement): AriaRole {
 					if (isLoadMoreCommand(element)) {
+						consoleObservableLogger.debug(`>>> Entering getRole(element=${element})`);
+					consoleObservableLogger.debug(`<<< Exiting getRole(element=${element})`);
 						return 'treeitem';
 					}
 					return element.accessibilityInformation && element.accessibilityInformation.role ? element.accessibilityInformation.role : 'treeitem';
 				},
 				getWidgetAriaLabel(): string {
+					consoleObservableLogger.debug('>>> Entering getWidgetAriaLabel()');
+					consoleObservableLogger.debug('<<< Exiting getWidgetAriaLabel()');
 					return localize('timeline', "Timeline");
 				}
 			},
@@ -969,6 +1112,7 @@ export class TimelinePane extends ViewPane {
 			}
 
 			const selection = this.tree.getSelection();
+			consoleObservableLogger.debug(`renderBody(container=${container}): selection → ${selection}`);
 			let item;
 			if (selection.length === 1) {
 				item = selection[0];
@@ -981,6 +1125,7 @@ export class TimelinePane extends ViewPane {
 			if (isTimelineItem(item)) {
 				if (item.command) {
 					let args = item.command.arguments ?? [];
+					consoleObservableLogger.debug(`renderBody(container=${container}): args → ${args}`);
 					if (item.command.id === API_OPEN_EDITOR_COMMAND_ID || item.command.id === API_OPEN_DIFF_EDITOR_COMMAND_ID) {
 						// Some commands owned by us should receive the
 						// `IOpenEvent` as context to open properly
@@ -997,11 +1142,13 @@ export class TimelinePane extends ViewPane {
 	}
 
 	private loadMore(item: LoadMoreCommand) {
+		consoleObservableLogger.debug(`>>> Entering loadMore(item=${item})`);
 		if (item.loading) {
 			return;
 		}
 
 		item.loading = true;
+		consoleObservableLogger.debug(`loadMore(item=${item}): item.loading → ${item.loading}`);
 		this.tree.rerender(item);
 
 		if (this.pendingRequests.size !== 0) {
@@ -1013,13 +1160,16 @@ export class TimelinePane extends ViewPane {
 	}
 
 	ensureValidItems() {
+		consoleObservableLogger.debug('>>> Entering ensureValidItems()');
 		// If we don't have any non-excluded timelines, clear the tree and show the loading message
 		if (!this.hasVisibleItems || !this.timelineService.getSources().some(({ id }) => !this.excludedSources.has(id) && this.timelinesBySource.has(id))) {
 			this.tree.setChildren(null, undefined);
 			this._isEmpty = true;
 
+			consoleObservableLogger.debug(`ensureValidItems(): this._isEmpty → ${this._isEmpty}`);
 			this.setLoadingUriMessage();
 
+		consoleObservableLogger.debug('<<< Exiting ensureValidItems()');
 			return false;
 		}
 
@@ -1027,14 +1177,19 @@ export class TimelinePane extends ViewPane {
 	}
 
 	setLoadingUriMessage() {
+		consoleObservableLogger.debug('>>> Entering setLoadingUriMessage()');
 		const file = this.uri && this.labelService.getUriBasenameLabel(this.uri);
 		this.updateFilename(file);
+		consoleObservableLogger.debug(`setLoadingUriMessage(): file → ${file}`);
 		this.message = file ? localize('timeline.loading', "Loading timeline for {0}...", file) : '';
+		consoleObservableLogger.debug('<<< Exiting setLoadingUriMessage()');
 	}
 
 	private onContextMenu(commands: TimelinePaneCommands, treeEvent: ITreeContextMenuEvent<TreeElement | null>): void {
 		const item = treeEvent.element;
 		if (item === null) {
+			consoleObservableLogger.debug(`>>> Entering onContextMenu(commands=${commands},treeEvent=${treeEvent})`);
+			consoleObservableLogger.debug(`<<< Exiting onContextMenu(commands=${commands},treeEvent=${treeEvent})`);
 			return;
 		}
 		const event: UIEvent = treeEvent.browserEvent;
@@ -1048,6 +1203,7 @@ export class TimelinePane extends ViewPane {
 
 		this.tree.setFocus([item]);
 		const actions = commands.getItemContextActions(item);
+		consoleObservableLogger.debug(`onContextMenu(commands=${commands},treeEvent=${treeEvent}): actions → ${actions}`);
 		if (!actions.length) {
 			return;
 		}
@@ -1057,9 +1213,12 @@ export class TimelinePane extends ViewPane {
 			getActions: () => actions,
 			getActionViewItem: (action) => {
 				const keybinding = this.keybindingService.lookupKeybinding(action.id);
+				consoleObservableLogger.debug(`onContextMenu(commands=${commands},treeEvent=${treeEvent}): keybinding → ${keybinding}`);
 				if (keybinding) {
 					return new ActionViewItem(action, action, { label: true, keybinding: keybinding.getLabel() });
 				}
+				consoleObservableLogger.debug(`>>> Entering getActions(menuId=${menuId},context=${context})`);
+				consoleObservableLogger.debug(`<<< Exiting getActions(menuId=${menuId},context=${context})`);
 				return undefined;
 			},
 			onHide: (wasCancelled?: boolean) => {
@@ -1086,16 +1245,20 @@ class TimelineElementTemplate implements IDisposable {
 		actionViewItemProvider: IActionViewItemProvider,
 		hoverDelegate: IHoverDelegate,
 	) {
+		consoleObservableLogger.debug(`>>> Entering constructor(container=${container},actionViewItemProvider=${actionViewItemProvider},hoverDelegate=${hoverDelegate})`);
 		container.classList.add('custom-view-tree-node-item');
 		this.icon = DOM.append(container, DOM.$('.custom-view-tree-node-item-icon'));
 
 		this.iconLabel = new IconLabel(container, { supportHighlights: true, supportIcons: true, hoverDelegate });
 
 		const timestampContainer = DOM.append(this.iconLabel.element, DOM.$('.timeline-timestamp-container'));
+		consoleObservableLogger.debug(`constructor(container=${container},actionViewItemProvider=${actionViewItemProvider},hoverDelegate=${hoverDelegate}): timestampContainer → ${timestampContainer}`);
 		this.timestamp = DOM.append(timestampContainer, DOM.$('span.timeline-timestamp'));
 
 		const actionsContainer = DOM.append(this.iconLabel.element, DOM.$('.actions'));
+		consoleObservableLogger.debug(`constructor(container=${container},actionViewItemProvider=${actionViewItemProvider},hoverDelegate=${hoverDelegate}): actionsContainer → ${actionsContainer}`);
 		this.actionBar = new ActionBar(actionsContainer, { actionViewItemProvider });
+		consoleObservableLogger.debug(`<<< Exiting constructor(container=${container},actionViewItemProvider=${actionViewItemProvider},hoverDelegate=${hoverDelegate})`);
 	}
 
 	dispose() {
@@ -1112,6 +1275,8 @@ class TimelineElementTemplate implements IDisposable {
 
 export class TimelineIdentityProvider implements IIdentityProvider<TreeElement> {
 	getId(item: TreeElement): { toString(): string } {
+		consoleObservableLogger.debug(`>>> Entering getId(item=${item})`);
+		consoleObservableLogger.debug(`<<< Exiting getId(item=${item})`);
 		return item.handle;
 	}
 }
@@ -1120,8 +1285,10 @@ class TimelineActionRunner extends ActionRunner {
 
 	protected override async runAction(action: IAction, { uri, item }: TimelineActionContext): Promise<void> {
 		if (!isTimelineItem(item)) {
+			consoleObservableLogger.debug(`>>> Entering runAction(action=${action})`);
 			// TODO@eamodio do we need to do anything else?
 			await action.run();
+			consoleObservableLogger.debug(`<<< Exiting runAction(action=${action})`);
 			return;
 		}
 
@@ -1140,16 +1307,22 @@ class TimelineActionRunner extends ActionRunner {
 
 export class TimelineKeyboardNavigationLabelProvider implements IKeyboardNavigationLabelProvider<TreeElement> {
 	getKeyboardNavigationLabel(element: TreeElement): { toString(): string } {
+		consoleObservableLogger.debug(`>>> Entering getKeyboardNavigationLabel(element=${element})`);
+		consoleObservableLogger.debug(`<<< Exiting getKeyboardNavigationLabel(element=${element})`);
 		return element.label;
 	}
 }
 
 export class TimelineListVirtualDelegate implements IListVirtualDelegate<TreeElement> {
 	getHeight(_element: TreeElement): number {
+		consoleObservableLogger.debug(`>>> Entering getHeight(_element=${_element})`);
+		consoleObservableLogger.debug(`<<< Exiting getHeight(_element=${_element})`);
 		return ItemHeight;
 	}
 
 	getTemplateId(element: TreeElement): string {
+		consoleObservableLogger.debug(`>>> Entering getTemplateId(element=${element})`);
+		consoleObservableLogger.debug(`<<< Exiting getTemplateId(element=${element})`);
 		return TimelineElementTemplate.id;
 	}
 }
@@ -1171,6 +1344,7 @@ class TimelineTreeRenderer extends Disposable implements ITreeRenderer<TreeEleme
 		@IThemeService private themeService: IThemeService
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(commands=${commands},viewContainerLocation=${viewContainerLocation},instantiationService=${instantiationService},themeService=${themeService})`);
 		this.actionViewItemProvider = createActionViewItem.bind(undefined, this.instantiationService);
 
 		this._hoverDelegate = this.instantiationService.createInstance(
@@ -1191,6 +1365,8 @@ class TimelineTreeRenderer extends Disposable implements ITreeRenderer<TreeEleme
 	}
 
 	renderTemplate(container: HTMLElement): TimelineElementTemplate {
+		consoleObservableLogger.debug(`>>> Entering renderTemplate(container=${container})`);
+		consoleObservableLogger.debug(`<<< Exiting renderTemplate(container=${container})`);
 		return new TimelineElementTemplate(container, this.actionViewItemProvider, this._hoverDelegate);
 	}
 
@@ -1204,8 +1380,11 @@ class TimelineTreeRenderer extends Disposable implements ITreeRenderer<TreeEleme
 		const { element: item } = node;
 
 		const theme = this.themeService.getColorTheme();
+		consoleObservableLogger.debug(`renderElement(node=${node},index=${index},template=${template}): theme → ${theme}`);
 		const icon = isDark(theme.type) ? item.iconDark : item.icon;
+		consoleObservableLogger.debug(`renderElement(node=${node},index=${index},template=${template}): icon → ${icon}`);
 		const iconUrl = icon ? URI.revive(icon) : null;
+		consoleObservableLogger.debug(`renderElement(node=${node},index=${index},template=${template}): iconUrl → ${iconUrl}`);
 
 		if (iconUrl) {
 			template.icon.className = 'custom-view-tree-node-item-icon';
@@ -1250,11 +1429,15 @@ class TimelineTreeRenderer extends Disposable implements ITreeRenderer<TreeEleme
 	}
 
 	disposeElement(element: ITreeNode<TreeElement, FuzzyScore>, index: number, templateData: TimelineElementTemplate): void {
+		consoleObservableLogger.debug(`>>> Entering disposeElement(element=${element},index=${index},templateData=${templateData})`);
 		templateData.actionBar.actionRunner.dispose();
+		consoleObservableLogger.debug(`<<< Exiting disposeElement(element=${element},index=${index},templateData=${templateData})`);
 	}
 
 	disposeTemplate(template: TimelineElementTemplate): void {
+		consoleObservableLogger.debug(`>>> Entering disposeTemplate(template=${template})`);
 		template.dispose();
+		consoleObservableLogger.debug(`<<< Exiting disposeTemplate(template=${template})`);
 	}
 }
 
@@ -1290,9 +1473,12 @@ class TimelinePaneCommands extends Disposable {
 						order: 99,
 					}
 				});
+				consoleObservableLogger.debug('<<< Exiting constructor()');
 			}
 			run(accessor: ServicesAccessor, ...args: unknown[]) {
+				consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor},args=${args})`);
 				pane.reset();
+				consoleObservableLogger.debug(`<<< Exiting run(accessor=${accessor},args=${args})`);
 			}
 		}));
 
@@ -1326,31 +1512,43 @@ class TimelinePaneCommands extends Disposable {
 
 		this._register(timelineService.onDidChangeProviders(() => this.updateTimelineSourceFilters()));
 		this.updateTimelineSourceFilters();
+		consoleObservableLogger.debug('<<< Exiting constructor()');
 	}
 
 	getItemActions(element: TreeElement): IAction[] {
+		consoleObservableLogger.debug(`>>> Entering getItemActions(element=${element})`);
+		consoleObservableLogger.debug(`<<< Exiting getItemActions(element=${element})`);
 		return this.getActions(MenuId.TimelineItemContext, { key: 'timelineItem', value: element.contextValue }).primary;
 	}
 
 	getItemContextActions(element: TreeElement): IAction[] {
+		consoleObservableLogger.debug(`>>> Entering getItemContextActions(element=${element})`);
+		consoleObservableLogger.debug(`<<< Exiting getItemContextActions(element=${element})`);
 		return this.getActions(MenuId.TimelineItemContext, { key: 'timelineItem', value: element.contextValue }).secondary;
 	}
 
 	private getActions(menuId: MenuId, context: { key: string; value?: string }): { primary: IAction[]; secondary: IAction[] } {
+		consoleObservableLogger.debug(`>>> Entering getActions(menuId=${menuId},context=${context})`);
 		const contextKeyService = this.contextKeyService.createOverlay([
 			['view', this.pane.id],
 			[context.key, context.value],
 		]);
 
+		consoleObservableLogger.debug(`getActions(menuId=${menuId},context=${context}): contextKeyService → ${contextKeyService}`);
 		const menu = this.menuService.getMenuActions(menuId, contextKeyService, { shouldForwardArgs: true });
+		consoleObservableLogger.debug(`getActions(menuId=${menuId},context=${context}): menu → ${menu}`);
+		consoleObservableLogger.debug(`<<< Exiting getActions(menuId=${menuId},context=${context})`);
 		return getContextMenuActions(menu, 'inline');
 	}
 
 	private updateTimelineSourceFilters() {
+		consoleObservableLogger.debug('>>> Entering updateTimelineSourceFilters()'); const _start = Date.now();
 		this.sourceDisposables.clear();
 
 		const excluded = new Set(JSON.parse(this.storageService.get('timeline.excludeSources', StorageScope.PROFILE, '[]')));
 		for (const source of this.timelineService.getSources()) {
+			consoleObservableLogger.debug(`updateTimelineSourceFilters(): excluded → ${excluded}`);
+			consoleObservableLogger.info(`updateTimelineSourceFilters(): API call took ${Date.now() - _start} ms`);
 			this.sourceDisposables.add(registerAction2(class extends Action2 {
 				constructor() {
 					super({
@@ -1370,6 +1568,7 @@ class TimelinePaneCommands extends Disposable {
 
 					const storageService = accessor.get(IStorageService);
 					storageService.store('timeline.excludeSources', JSON.stringify([...excluded.keys()]), StorageScope.PROFILE, StorageTarget.USER);
+					consoleObservableLogger.debug(`run(accessor=${accessor},args=${args}): storageService → ${storageService}`);
 				}
 			}));
 		}

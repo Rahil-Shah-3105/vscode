@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import * as dom from '../../../../../../base/browser/dom.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { IListVirtualDelegate } from '../../../../../../base/browser/ui/list/list.js';
 import { IListAccessibilityProvider } from '../../../../../../base/browser/ui/list/listWidget.js';
 import { ITreeNode, ITreeRenderer } from '../../../../../../base/browser/ui/tree/tree.js';
@@ -27,10 +28,14 @@ export class NotebookVariablesTree extends WorkbenchObjectTree<INotebookVariable
 export class NotebookVariablesDelegate implements IListVirtualDelegate<INotebookVariableElement> {
 
 	getHeight(element: INotebookVariableElement): number {
+		consoleObservableLogger.debug(`>>> Entering getHeight(element=${element})`);
+		consoleObservableLogger.debug(`<<< Exiting getHeight(element=${element})`);
 		return 22;
 	}
 
 	getTemplateId(element: INotebookVariableElement): string {
+		consoleObservableLogger.debug(`>>> Entering getTemplateId(element=${element})`);
+		consoleObservableLogger.debug(`<<< Exiting getTemplateId(element=${element})`);
 		return NotebookVariableRenderer.ID;
 	}
 }
@@ -54,21 +59,30 @@ export class NotebookVariableRenderer implements ITreeRenderer<INotebookVariable
 	}
 
 	constructor(@IInstantiationService instantiationService: IInstantiationService) {
+		consoleObservableLogger.debug(`>>> Entering constructor(IInstantiationService=${IInstantiationService})`);
 		this.expressionRenderer = instantiationService.createInstance(DebugExpressionRenderer);
+		consoleObservableLogger.debug(`<<< Exiting constructor(IInstantiationService=${IInstantiationService})`);
 	}
 
 	renderTemplate(container: HTMLElement): IVariableTemplateData {
+		consoleObservableLogger.debug(`>>> Entering renderTemplate(container=${container})`);
 		const expression = dom.append(container, $('.expression'));
+		consoleObservableLogger.debug(`renderTemplate(container=${container}): expression → ${expression}`);
 		const name = dom.append(expression, $('span.name'));
+		consoleObservableLogger.debug(`renderTemplate(container=${container}): name → ${name}`);
 		const value = dom.append(expression, $('span.value'));
+		consoleObservableLogger.debug(`renderTemplate(container=${container}): value → ${value}`);
 
 		const template: IVariableTemplateData = { expression, name, value, elementDisposables: new DisposableStore() };
 
+		consoleObservableLogger.debug(`<<< Exiting renderTemplate(container=${container})`);
 		return template;
 	}
 
 	renderElement(element: ITreeNode<INotebookVariableElement, FuzzyScore>, _index: number, data: IVariableTemplateData): void {
+		consoleObservableLogger.debug(`>>> Entering renderElement(element=${element},_index=${_index},data=${data})`);
 		const text = element.element.value.trim() !== '' ? `${element.element.name}:` : element.element.name;
+		consoleObservableLogger.debug(`renderElement(element=${element},_index=${_index},data=${data}): text → ${text}`);
 		data.name.textContent = text;
 		data.name.title = element.element.type ?? '';
 
@@ -77,15 +91,20 @@ export class NotebookVariableRenderer implements ITreeRenderer<INotebookVariable
 			maxValueLength: MAX_VALUE_RENDER_LENGTH_IN_VIEWLET,
 			session: undefined,
 		}));
+		consoleObservableLogger.debug(`<<< Exiting renderElement(element=${element},_index=${_index},data=${data})`);
 	}
 
 	disposeElement(element: ITreeNode<INotebookVariableElement, FuzzyScore>, index: number, templateData: IVariableTemplateData): void {
+		consoleObservableLogger.debug(`>>> Entering disposeElement(element=${element},index=${index},templateData=${templateData})`);
 		templateData.elementDisposables.clear();
+		consoleObservableLogger.debug(`<<< Exiting disposeElement(element=${element},index=${index},templateData=${templateData})`);
 	}
 
 
 	disposeTemplate(templateData: IVariableTemplateData): void {
+		consoleObservableLogger.debug(`>>> Entering disposeTemplate(templateData=${templateData})`);
 		templateData.elementDisposables.dispose();
+		consoleObservableLogger.debug(`<<< Exiting disposeTemplate(templateData=${templateData})`);
 	}
 }
 
@@ -94,11 +113,17 @@ export class NotebookVariableAccessibilityProvider implements IListAccessibility
 	private _widgetAriaLabel = observableValue('widgetAriaLabel', NOTEBOOK_TITLE.value);
 
 	getWidgetAriaLabel() {
+		consoleObservableLogger.debug('>>> Entering getWidgetAriaLabel()');
+		consoleObservableLogger.debug(`>>> Entering getAriaLabel(element=${element})`);
+		consoleObservableLogger.debug(`<<< Exiting getAriaLabel(element=${element})`);
+		consoleObservableLogger.debug('<<< Exiting getWidgetAriaLabel()');
 		return this._widgetAriaLabel;
 	}
 
 	updateWidgetAriaLabel(label: string): void {
+		consoleObservableLogger.debug(`>>> Entering updateWidgetAriaLabel(label=${label})`);
 		this._widgetAriaLabel.set(label, undefined);
+		consoleObservableLogger.debug(`<<< Exiting updateWidgetAriaLabel(label=${label})`);
 	}
 
 	getAriaLabel(element: INotebookVariableElement): string {

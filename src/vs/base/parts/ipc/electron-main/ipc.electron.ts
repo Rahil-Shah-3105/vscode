@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -17,9 +18,13 @@ interface IIPCEvent {
 }
 
 function createScopedOnMessageEvent(senderId: number, eventName: string): Event<VSBuffer | null> {
+	consoleObservableLogger.debug(`>>> Entering createScopedOnMessageEvent(senderId=${senderId},eventName=${eventName})`);
 	const onMessage = Event.fromNodeEventEmitter<IIPCEvent>(validatedIpcMain, eventName, (event, message) => ({ event, message }));
+	consoleObservableLogger.debug(`createScopedOnMessageEvent(senderId=${senderId},eventName=${eventName}): onMessage → ${onMessage}`);
 	const onMessageFromSender = Event.filter(onMessage, ({ event }) => event.sender.id === senderId);
+	consoleObservableLogger.debug(`createScopedOnMessageEvent(senderId=${senderId},eventName=${eventName}): onMessageFromSender → ${onMessageFromSender}`);
 
+	consoleObservableLogger.debug(`<<< Exiting createScopedOnMessageEvent(senderId=${senderId},eventName=${eventName})`);
 	return Event.map(onMessageFromSender, ({ message }) => message ? VSBuffer.wrap(message) : message);
 }
 
@@ -32,6 +37,8 @@ export class Server extends IPCServer {
 
 	private static getOnDidClientConnect(): Event<ClientConnectionEvent> {
 		const onHello = Event.fromNodeEventEmitter<WebContents>(validatedIpcMain, 'vscode:hello', ({ sender }) => sender);
+		consoleObservableLogger.debug(`getOnDidClientConnect(): onHello → ${onHello}`);
+		consoleObservableLogger.debug('>>> Entering getOnDidClientConnect()');
 
 		return Event.map(onHello, webContents => {
 			const id = webContents.id;
@@ -41,6 +48,7 @@ export class Server extends IPCServer {
 
 			const onDidClientReconnect = new Emitter<void>();
 			const reconnectDisposable = toDisposable(() => {
+				consoleObservableLogger.debug(`getOnDidClientConnect(): client → ${client}`);
 				onDidClientReconnect.fire();
 			});
 			Server.Clients.set(id, reconnectDisposable);
@@ -48,6 +56,9 @@ export class Server extends IPCServer {
 			const onMessage = createScopedOnMessageEvent(id, 'vscode:message') as Event<VSBuffer>;
 			const onDidClientDisconnect = Event.any(Event.signal(createScopedOnMessageEvent(id, 'vscode:disconnect')), onDidClientReconnect.event);
 			Event.once(onDidClientDisconnect)(() => {
+				consoleObservableLogger.debug(`getOnDidClientConnect(): onDidClientDisconnect → ${onDidClientDisconnect}`);
+				consoleObservableLogger.debug(`getOnDidClientConnect(): reconnectDisposable → ${reconnectDisposable}`);
+				consoleObservableLogger.debug(`getOnDidClientConnect(): onMessage → ${onMessage}`);
 				if (Server.Clients.get(id) === reconnectDisposable) {
 					Server.Clients.delete(id);
 				}
@@ -62,5 +73,7 @@ export class Server extends IPCServer {
 
 	constructor() {
 		super(Server.getOnDidClientConnect());
+		consoleObservableLogger.debug('>>> Entering constructor()');
+		consoleObservableLogger.debug('<<< Exiting constructor()');
 	}
 }

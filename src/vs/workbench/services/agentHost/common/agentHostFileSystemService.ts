@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -57,13 +58,18 @@ class AgentHostFileSystemService extends Disposable implements IAgentHostFileSys
 	}
 
 	registerAuthority(authority: string, connection: IRemoteFilesystemConnection): IDisposable {
+		consoleObservableLogger.debug(`>>> Entering registerAuthority(authority=${authority},connection=${connection})`);
+		consoleObservableLogger.debug(`<<< Exiting registerAuthority(authority=${authority},connection=${connection})`);
 		return this._fsProvider.registerAuthority(authority, connection);
 	}
 
 	ensureSyncedCustomizationProvider(): void {
 		if (!this._syncedCustomizationProviderRegistered) {
+			consoleObservableLogger.debug('>>> Entering ensureSyncedCustomizationProvider()');
 			this._syncedCustomizationProviderRegistered = true;
 			const provider = this._register(new InMemoryFileSystemProvider());
+			consoleObservableLogger.debug(`ensureSyncedCustomizationProvider(): this._syncedCustomizationProviderRegistered → ${this._syncedCustomizationProviderRegistered}`);
+			consoleObservableLogger.debug(`ensureSyncedCustomizationProvider(): provider → ${provider}`);
 			this._register(this._fileService.registerProvider(SYNCED_CUSTOMIZATION_SCHEME, provider));
 		}
 	}

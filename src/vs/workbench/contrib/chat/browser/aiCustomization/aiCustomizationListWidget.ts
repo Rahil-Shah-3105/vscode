@@ -6,6 +6,7 @@
 import './media/aiCustomizationManagement.css';
 import * as DOM from '../../../../../base/browser/dom.js';
 import * as aria from '../../../../../base/browser/ui/aria/aria.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { ActionBar } from '../../../../../base/browser/ui/actionbar/actionbar.js';
 import { Disposable, DisposableStore, MutableDisposable } from '../../../../../base/common/lifecycle.js';
 import { Emitter, Event } from '../../../../../base/common/event.js';
@@ -104,12 +105,16 @@ type IListEntry = IGroupHeaderEntry | IFileItemEntry;
 class AICustomizationListDelegate implements IListVirtualDelegate<IListEntry> {
 	getHeight(element: IListEntry): number {
 		if (element.type === 'group-header') {
+			consoleObservableLogger.debug(`>>> Entering getHeight(element=${element})`);
+		consoleObservableLogger.debug(`<<< Exiting getHeight(element=${element})`);
 			return element.isFirst ? GROUP_HEADER_HEIGHT : GROUP_HEADER_HEIGHT_WITH_SEPARATOR;
 		}
 		return ITEM_HEIGHT;
 	}
 
 	getTemplateId(element: IListEntry): string {
+		consoleObservableLogger.debug(`>>> Entering getTemplateId(element=${element})`);
+		consoleObservableLogger.debug(`<<< Exiting getTemplateId(element=${element})`);
 		return element.type === 'group-header' ? 'groupHeader' : 'aiCustomizationItem';
 	}
 }
@@ -152,22 +157,31 @@ class GroupHeaderRenderer implements IListRenderer<IGroupHeaderEntry, IGroupHead
 	) { }
 
 	renderTemplate(container: HTMLElement): IGroupHeaderTemplateData {
+		consoleObservableLogger.debug(`>>> Entering renderTemplate(container=${container})`);
 		const disposables = new DisposableStore();
 		const elementDisposables = new DisposableStore();
 		container.classList.add('ai-customization-group-header');
 
 		const chevron = DOM.append(container, $('.group-chevron'));
+		consoleObservableLogger.debug(`renderTemplate(container=${container}): chevron → ${chevron}`);
 		const icon = DOM.append(container, $('.group-icon'));
+		consoleObservableLogger.debug(`renderTemplate(container=${container}): icon → ${icon}`);
 		const labelGroup = DOM.append(container, $('.group-label-group'));
+		consoleObservableLogger.debug(`renderTemplate(container=${container}): labelGroup → ${labelGroup}`);
 		const label = DOM.append(labelGroup, $('.group-label'));
+		consoleObservableLogger.debug(`renderTemplate(container=${container}): label → ${label}`);
 		const count = DOM.append(container, $('.group-count'));
+		consoleObservableLogger.debug(`renderTemplate(container=${container}): count → ${count}`);
 		const infoIcon = DOM.append(container, $('.group-info'));
+		consoleObservableLogger.debug(`renderTemplate(container=${container}): infoIcon → ${infoIcon}`);
 		infoIcon.classList.add(...ThemeIcon.asClassNameArray(Codicon.info));
 
+		consoleObservableLogger.debug(`<<< Exiting renderTemplate(container=${container})`);
 		return { container, chevron, icon, label, count, infoIcon, disposables, elementDisposables };
 	}
 
 	renderElement(element: IGroupHeaderEntry, _index: number, templateData: IGroupHeaderTemplateData): void {
+		consoleObservableLogger.debug(`>>> Entering renderElement(element=${element},_index=${_index},templateData=${templateData})`);
 		templateData.elementDisposables.clear();
 
 		// Chevron
@@ -194,11 +208,17 @@ class GroupHeaderRenderer implements IListRenderer<IGroupHeaderEntry, IGroupHead
 		// Collapsed state and separator for non-first groups
 		templateData.container.classList.toggle('collapsed', element.collapsed);
 		templateData.container.classList.toggle('has-previous-group', !element.isFirst);
+		consoleObservableLogger.debug(`<<< Exiting renderElement(element=${element},_index=${_index},templateData=${templateData})`);
+		consoleObservableLogger.debug(`renderElement(entry=${entry},index=${index},templateData=${templateData}): templateData.currentIndex → ${templateData.currentIndex}`);
+		consoleObservableLogger.debug(`>>> Entering renderElement(entry=${entry},index=${index},templateData=${templateData})`);
+		consoleObservableLogger.debug(`<<< Exiting renderElement(entry=${entry},index=${index},templateData=${templateData})`);
 	}
 
 	disposeTemplate(templateData: IGroupHeaderTemplateData): void {
+		consoleObservableLogger.debug(`>>> Entering disposeTemplate(templateData=${templateData})`);
 		templateData.elementDisposables.dispose();
 		templateData.disposables.dispose();
+		consoleObservableLogger.debug(`<<< Exiting disposeTemplate(templateData=${templateData})`);
 	}
 }
 
@@ -213,6 +233,7 @@ function promptTypeToIcon(type: PromptsType): ThemeIcon {
 		case PromptsType.prompt: return promptIcon;
 		case PromptsType.hook: return hookIcon;
 		default: return promptIcon;
+		consoleObservableLogger.debug(`<<< Exiting promptTypeToIcon(type=${type})`);
 	}
 }
 
@@ -222,6 +243,8 @@ function promptTypeToIcon(type: PromptsType): ThemeIcon {
  * with how they appear in agent dropdowns and error messages.
  */
 export function formatDisplayName(name: string): string {
+	consoleObservableLogger.debug(`>>> Entering formatDisplayName(name=${name})`);
+	consoleObservableLogger.debug(`<<< Exiting formatDisplayName(name=${name})`);
 	return name.replace(/\.md$/i, '');
 }
 
@@ -257,10 +280,13 @@ class AICustomizationItemRenderer implements IListRenderer<IFileItemEntry, IAICu
 	setFocusedIndex(index: number): void {
 		this.focusedIndex = index;
 		for (const template of this.templates) {
+			consoleObservableLogger.debug(`>>> Entering setFocusedIndex(index=${index})`);
 			// Guard against the -1 === -1 case where unbound/recycled templates
 			// (whose currentIndex was reset by disposeElement) would otherwise be
 			// made tab-focusable when no row has focus.
 			template.actionBar.setFocusable(index !== -1 && template.currentIndex === index);
+			consoleObservableLogger.debug(`<<< Exiting setFocusedIndex(index=${index})`);
+			consoleObservableLogger.debug(`setFocusedIndex(index=${index}): this.focusedIndex → ${this.focusedIndex}`);
 		}
 	}
 
@@ -327,6 +353,7 @@ class AICustomizationItemRenderer implements IListRenderer<IFileItemEntry, IAICu
 			} else {
 				const isWorkspaceItem = element.source === AICustomizationSources.local;
 				const uriLabel = this.labelService.getUriLabel(element.uri, { relative: isWorkspaceItem });
+				consoleObservableLogger.debug(`renderElement(entry=${entry},index=${index},templateData=${templateData}): uriLabel → ${uriLabel}`);
 				content = `${element.name}\n${uriLabel}`;
 			}
 			if (element.badgeTooltip) {
@@ -334,6 +361,7 @@ class AICustomizationItemRenderer implements IListRenderer<IFileItemEntry, IAICu
 			}
 			const plugin = element.pluginUri && this.agentPluginService.plugins.get().find(p => isEqual(p.uri, element.pluginUri));
 			if (plugin) {
+				consoleObservableLogger.debug(`renderElement(entry=${entry},index=${index},templateData=${templateData}): plugin → ${plugin}`);
 				content += `\n${localize('fromPlugin', "Plugin: {0}", plugin.label)}`;
 			}
 			return {
@@ -350,6 +378,7 @@ class AICustomizationItemRenderer implements IListRenderer<IFileItemEntry, IAICu
 
 		// Name with highlights — nameMatches are pre-computed against the formatted display name
 		const displayName = element.displayName ?? formatDisplayName(element.name);
+		consoleObservableLogger.debug(`renderElement(entry=${entry},index=${index},templateData=${templateData}): displayName → ${displayName}`);
 		templateData.nameLabel.set(displayName, element.nameMatches);
 
 		// Optional inline badge (e.g. "always added", "*.ts")
@@ -400,6 +429,7 @@ class AICustomizationItemRenderer implements IListRenderer<IFileItemEntry, IAICu
 
 		// Hooks show shell commands here, so keep the full text instead of truncating to the first sentence.
 		const secondaryText = getCustomizationSecondaryText(element.description, element.filename, element.promptType);
+		consoleObservableLogger.debug(`renderElement(entry=${entry},index=${index},templateData=${templateData}): secondaryText → ${secondaryText}`);
 		let secondaryTextMatches: IMatch[] | undefined;
 		if (secondaryText && element.description && element.descriptionMatches) {
 			if (secondaryText === element.description) {
@@ -458,11 +488,15 @@ class AICustomizationItemRenderer implements IListRenderer<IFileItemEntry, IAICu
 			this.menuService.createMenu(AICustomizationManagementItemMenuId, overlay)
 		);
 
+		consoleObservableLogger.debug(`renderElement(entry=${entry},index=${index},templateData=${templateData}): overlay → ${overlay}`);
 		const updateActions = () => {
+			consoleObservableLogger.debug('>>> Entering updateActions()');
 			const actions = menu.getActions({ arg: context, shouldForwardArgs: true });
 			const { primary } = getContextMenuActions(actions, 'inline');
+			consoleObservableLogger.debug(`updateActions(): actions → ${actions}`);
 			templateData.actionBar.clear();
 			templateData.actionBar.push(primary, { icon: true, label: false });
+			consoleObservableLogger.debug('<<< Exiting updateActions()');
 		};
 		updateActions();
 		templateData.elementDisposables.add(menu.onDidChange(updateActions));
@@ -471,6 +505,8 @@ class AICustomizationItemRenderer implements IListRenderer<IFileItemEntry, IAICu
 	}
 
 	disposeElement(_entry: IFileItemEntry, _index: number, templateData: IAICustomizationItemTemplateData): void {
+		consoleObservableLogger.debug(`>>> Entering disposeElement(_entry=${_entry},_index=${_index},templateData=${templateData})`);
+		consoleObservableLogger.debug(`disposeElement(_entry=${_entry},_index=${_index},templateData=${templateData}): templateData.currentIndex → ${templateData.currentIndex}`);
 		templateData.currentIndex = -1;
 	}
 
@@ -495,6 +531,7 @@ function toItemsModelSection(section: AICustomizationManagementSection): ItemsMo
 		case AICustomizationManagementSection.Hooks:
 			return section;
 		default:
+			consoleObservableLogger.debug(`<<< Exiting toItemsModelSection(section=${section})`);
 			return undefined;
 	}
 }
@@ -550,6 +587,7 @@ export function getCountAnnouncement(section: AICustomizationManagementSection, 
 			}
 			if (count === 0) { return localize('countPromptsNone', "No prompts"); }
 			if (count === 1) { return localize('countPromptsOne', "1 prompt"); }
+			consoleObservableLogger.debug(`<<< Exiting getCountAnnouncement(section=${section},count=${count},isFiltering=${isFiltering})`);
 			return localize('countPrompts', "{0} prompts", count);
 	}
 }
@@ -639,6 +677,7 @@ export class AICustomizationListWidget extends Disposable {
 		@IAgentPluginService private readonly agentPluginService: IAgentPluginService,
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(instantiationService=${instantiationService},promptsService=${promptsService},contextViewService=${contextViewService},openerService=${openerService},contextMenuService=${contextMenuService},menuService=${menuService},contextKeyService=${contextKeyService},labelService=${labelService},workspaceService=${workspaceService},clipboardService=${clipboardService},hoverService=${hoverService},fileService=${fileService},telemetryService=${telemetryService},harnessService=${harnessService},commandService=${commandService},itemsModel=${itemsModel},agentPluginService=${agentPluginService})`);
 		this.element = $('.ai-customization-list-widget');
 		this.create();
 
@@ -653,6 +692,7 @@ export class AICustomizationListWidget extends Disposable {
 			this.harnessService.activeHarness.read(reader);
 			this.harnessService.availableHarnesses.read(reader);
 			this.updateAddButton();
+			consoleObservableLogger.debug(`<<< Exiting constructor(instantiationService=${instantiationService},promptsService=${promptsService},contextViewService=${contextViewService},openerService=${openerService},contextMenuService=${contextMenuService},menuService=${menuService},contextKeyService=${contextKeyService},labelService=${labelService},workspaceService=${workspaceService},clipboardService=${clipboardService},hoverService=${hoverService},fileService=${fileService},telemetryService=${telemetryService},harnessService=${harnessService},commandService=${commandService},itemsModel=${itemsModel},agentPluginService=${agentPluginService})`);
 		}));
 	}
 
@@ -661,6 +701,7 @@ export class AICustomizationListWidget extends Disposable {
 		this.sectionTitleHeader = DOM.append(this.element, $('.section-title-header'));
 		const titleRow = DOM.append(this.sectionTitleHeader, $('.section-title-row'));
 		this.sectionTitle = DOM.append(titleRow, $('h2.section-title'));
+		consoleObservableLogger.debug(`create(): titleRow → ${titleRow}`);
 		this.sectionTitleDescription = DOM.append(this.sectionTitleHeader, $('p.section-title-description'));
 		this.sectionTitleDescriptionText = DOM.append(this.sectionTitleDescription, $('span.section-title-description-text'));
 		// Real whitespace text node between description and link so the gap collapses
@@ -668,10 +709,12 @@ export class AICustomizationListWidget extends Disposable {
 		this.sectionTitleDescription.appendChild(document.createTextNode(' '));
 		this.sectionLink = DOM.append(this.sectionTitleDescription, $('a.section-title-link')) as HTMLAnchorElement;
 		this._register(DOM.addDisposableListener(this.sectionLink, 'click', (e) => {
+			consoleObservableLogger.debug('>>> Entering create()');
 			e.preventDefault();
 			const href = this.sectionLink.href;
 			if (href) {
 				this.openerService.open(URI.parse(href));
+			consoleObservableLogger.debug('<<< Exiting create()');
 			}
 		}));
 
@@ -685,6 +728,7 @@ export class AICustomizationListWidget extends Disposable {
 			'AICustomizationListWidget.sectionTitleHeader',
 			() => {
 				if (this.lastLayoutWidth <= 0 || this.lastLayoutHeight <= 0) {
+					consoleObservableLogger.debug(`create(): targetWindow → ${targetWindow}`);
 					return;
 				}
 				const headerHeight = this.sectionTitleHeader.offsetHeight;
@@ -696,6 +740,7 @@ export class AICustomizationListWidget extends Disposable {
 			targetWindow,
 		));
 		this._register(headerObserver.observe(this.sectionTitleHeader));
+		consoleObservableLogger.debug(`create(): headerObserver → ${headerObserver}`);
 
 		// Search and button container
 		this.searchAndButtonContainer = DOM.append(this.element, $('.list-search-and-button-container'));
@@ -710,6 +755,7 @@ export class AICustomizationListWidget extends Disposable {
 		this._register(this.searchInput.onDidChange(() => {
 			this.searchQuery = this.searchInput.value;
 			this.delayedFilter.trigger(() => {
+				consoleObservableLogger.debug(`create(): this.searchQuery → ${this.searchQuery}`);
 				const matchCount = this.filterItems();
 				this.announceItemCount(matchCount);
 				if (this.searchQuery.trim()) {
@@ -751,6 +797,7 @@ export class AICustomizationListWidget extends Disposable {
 		this.emptyStateContainer = DOM.append(this.element, $('.list-empty-state'));
 		const emptyStateHeader = DOM.append(this.emptyStateContainer, $('.empty-state-header'));
 		this.emptyStateText = DOM.append(emptyStateHeader, $('.empty-state-text'));
+		consoleObservableLogger.debug(`create(): emptyStateHeader → ${emptyStateHeader}`);
 		this.emptyStateSubtext = DOM.append(this.emptyStateContainer, $('.empty-state-subtext'));
 		this.emptyStateContainer.style.display = 'none';
 
@@ -772,11 +819,14 @@ export class AICustomizationListWidget extends Disposable {
 				},
 				accessibilityProvider: {
 					getAriaLabel: (entry: IListEntry) => {
+						consoleObservableLogger.debug(`create(): itemRenderer → ${itemRenderer}`);
 						if (entry.type === 'group-header') {
 							return localize('groupAriaLabel', "{0}, {1} items, {2}", entry.label, entry.count, entry.collapsed ? localize('collapsed', "collapsed") : localize('expanded', "expanded"));
 						}
 						const displayName = entry.item.displayName ?? formatDisplayName(entry.item.name);
+						consoleObservableLogger.debug(`create(): displayName → ${displayName}`);
 						const secondaryText = getCustomizationSecondaryText(entry.item.description, entry.item.filename, entry.item.promptType);
+						consoleObservableLogger.debug(`create(): secondaryText → ${secondaryText}`);
 						const nameAndDesc = secondaryText
 							? localize('itemAriaLabel', "{0}. {1}", displayName, secondaryText)
 							: displayName;
@@ -819,6 +869,7 @@ export class AICustomizationListWidget extends Disposable {
 		this._register(this.list.onDidFocus(() => {
 			if (this.list.getFocus().length === 0 && this.displayEntries.length > 0) {
 				const firstItemIndex = this.displayEntries.findIndex(e => e.type !== 'group-header');
+				consoleObservableLogger.debug(`create(): firstItemIndex → ${firstItemIndex}`);
 				if (firstItemIndex >= 0) {
 					this.list.setFocus([firstItemIndex]);
 				}
@@ -834,6 +885,8 @@ export class AICustomizationListWidget extends Disposable {
 				this.refresh();
 			}
 		}));
+		consoleObservableLogger.info(`create()=: database operation took ${Date.now() - startTime} ms`);
+		const startTime: number = Date.now();
 
 		this.updateSectionHeader();
 	}
@@ -843,6 +896,7 @@ export class AICustomizationListWidget extends Disposable {
 	 */
 	private onContextMenu(e: IListContextMenuEvent<IListEntry>): void {
 		if (!e.element || e.element.type !== 'file-item') {
+			consoleObservableLogger.debug(`>>> Entering onContextMenu(e=${e})`);
 			return;
 		}
 
@@ -871,6 +925,7 @@ export class AICustomizationListWidget extends Disposable {
 			overlayPairs.push([AI_CUSTOMIZATION_ITEM_PLUGIN_URI_KEY, item.pluginUri.toString()]);
 		}
 		const overlay = this.contextKeyService.createOverlay(overlayPairs);
+		consoleObservableLogger.debug(`onContextMenu(e=${e}): overlay → ${overlay}`);
 
 		// Get menu actions, excluding inline actions to avoid duplicates
 		const actions = this.menuService.getMenuActions(AICustomizationManagementItemMenuId, overlay, {
@@ -878,6 +933,7 @@ export class AICustomizationListWidget extends Disposable {
 			shouldForwardArgs: true,
 		});
 
+		consoleObservableLogger.debug(`onContextMenu(e=${e}): actions → ${actions}`);
 		const { secondary } = getContextMenuActions(actions, 'inline');
 
 		// Add copy path actions (not shown for built-in items where the path is an implementation detail)
@@ -888,13 +944,16 @@ export class AICustomizationListWidget extends Disposable {
 			}),
 			new Action('copyRelativePath', localize('copyRelativePath', "Copy Relative Path"), undefined, true, async () => {
 				const basePath = this.workspaceService.getActiveProjectRoot();
+				consoleObservableLogger.debug(`onContextMenu(e=${e}): basePath → ${basePath}`);
 				if (basePath && item.uri.fsPath.startsWith(basePath.fsPath)) {
 					const relative = item.uri.fsPath.substring(basePath.fsPath.length + 1);
+					consoleObservableLogger.debug(`onContextMenu(e=${e}): relative → ${relative}`);
 					await this.clipboardService.writeText(relative);
 				} else {
 					// Fallback to workspace-relative via label service
 					const relativePath = this.labelService.getUriLabel(item.uri, { relative: true });
 					await this.clipboardService.writeText(relativePath);
+					consoleObservableLogger.debug(`onContextMenu(e=${e}): relativePath → ${relativePath}`);
 				}
 			}),
 		];
@@ -915,19 +974,26 @@ export class AICustomizationListWidget extends Disposable {
 		const loadId = ++this._sectionLoadId;
 		this.currentSection = section;
 		this.updateSectionHeader();
+		consoleObservableLogger.debug(`setSection(section=${section}): this.currentSection → ${this.currentSection}`);
 
 		const modelSection = toItemsModelSection(section);
+		consoleObservableLogger.debug(`setSection(section=${section}): modelSection → ${modelSection}`);
 		if (!modelSection) {
+			consoleObservableLogger.debug(`>>> Entering setSection(section=${section})`);
 			this.currentSectionSubscription.clear();
 			this.allItems = [];
 			const matchCount = this.filterItems();
+			consoleObservableLogger.debug(`setSection(section=${section}): matchCount → ${matchCount}`);
+			consoleObservableLogger.debug(`setSection(section=${section}): this.allItems → ${this.allItems}`);
 			this._onDidChangeItemCount.fire(0);
 			this.updateAddButton();
 			this.announceItemCount(matchCount);
+			consoleObservableLogger.debug(`<<< Exiting setSection(section=${section})`);
 			return;
 		}
 
 		const observable = this.itemsModel.getItems(modelSection);
+		consoleObservableLogger.debug(`setSection(section=${section}): observable → ${observable}`);
 		this.currentSectionSubscription.value = autorun(reader => {
 			const items = observable.read(reader);
 			this.allItems = items;
@@ -983,6 +1049,7 @@ export class AICustomizationListWidget extends Disposable {
 				description = localize('promptsDescription', "Reusable prompts for common development tasks like generating code, performing reviews, or scaffolding components.");
 				docsUrl = 'https://code.visualstudio.com/docs/agent-customization/prompt-files?referrer=in-product';
 				learnMoreLabel = localize('learnMorePrompts', "Learn more about prompt files");
+			consoleObservableLogger.debug('<<< Exiting updateSectionHeader()');
 				break;
 		}
 		this.sectionTitle.textContent = title;
@@ -997,6 +1064,7 @@ export class AICustomizationListWidget extends Disposable {
 	 */
 	private updateAddButton(): void {
 		const actions = this.buildCreateActions();
+		consoleObservableLogger.debug(`updateAddButton(): actions → ${actions}`);
 		const [primary, ...dropdown] = actions;
 		const hasDropdown = dropdown.length > 0;
 
@@ -1005,8 +1073,10 @@ export class AICustomizationListWidget extends Disposable {
 		this.addButtonSimple.element.style.display = hasDropdown ? 'none' : '';
 
 		if (!primary) {
+			consoleObservableLogger.debug('>>> Entering updateAddButton()');
 			this.addButtonSimple.element.style.display = 'none';
 			this.addButton.element.style.display = 'none';
+			consoleObservableLogger.debug('<<< Exiting updateAddButton()');
 			return;
 		}
 
@@ -1028,13 +1098,19 @@ export class AICustomizationListWidget extends Disposable {
 	 */
 	private buildCreateActions(): ICreateAction[] {
 		const typeLabel = this.getTypeLabel();
+		consoleObservableLogger.debug(`buildCreateActions(): typeLabel → ${typeLabel}`);
 		const promptType = sectionToPromptType(this.currentSection);
+		consoleObservableLogger.debug(`buildCreateActions(): promptType → ${promptType}`);
 		const descriptor = this.harnessService.getActiveDescriptor();
+		consoleObservableLogger.debug(`buildCreateActions(): descriptor → ${descriptor}`);
 		const override = descriptor.sectionOverrides?.get(this.currentSection);
+		consoleObservableLogger.debug(`buildCreateActions(): override → ${override}`);
 		const hasWorkspace = this.hasActiveWorkspace();
+		consoleObservableLogger.debug(`buildCreateActions(): hasWorkspace → ${hasWorkspace}`);
 
 		// Full command override (e.g. Claude hooks) — single action, no dropdown
 		if (override?.commandId) {
+			consoleObservableLogger.debug('>>> Entering buildCreateActions()');
 			return [{
 				label: `$(${Codicon.add.id}) ${override.label}`,
 				enabled: true,
@@ -1054,6 +1130,7 @@ export class AICustomizationListWidget extends Disposable {
 			{ shouldForwardArgs: true },
 		);
 		const extensionCreateActions: ICreateAction[] = [];
+		consoleObservableLogger.debug(`buildCreateActions(): menuActions → ${menuActions}`);
 		for (const [, group] of menuActions) {
 			for (const menuItem of group) {
 				if (menuItem instanceof MenuItemAction) {
@@ -1074,6 +1151,7 @@ export class AICustomizationListWidget extends Disposable {
 		const createTypeLabel = override?.typeLabel ?? typeLabel;
 		const actions: ICreateAction[] = [];
 		const addedTargets = new Set<string>();
+		consoleObservableLogger.debug(`buildCreateActions(): addedTargets → ${addedTargets}`);
 
 		// Root-file primary button (e.g. "Add CLAUDE.md") — only when workspace is open.
 		// Without a workspace, user creation becomes primary and rootFile goes to dropdown.
@@ -1180,9 +1258,12 @@ export class AICustomizationListWidget extends Disposable {
 	 * Returns all actions except the primary (first) from buildCreateActions.
 	 */
 	private getDropdownActions(): Action[] {
+		consoleObservableLogger.debug('>>> Entering getDropdownActions()');
 		this.dropdownActionDisposables.clear();
 		const allActions = this.buildCreateActions();
+		consoleObservableLogger.debug(`getDropdownActions(): allActions → ${allActions}`);
 		// Skip the first (primary) action
+		consoleObservableLogger.debug('<<< Exiting getDropdownActions()');
 		return allActions.slice(1).map((a, i) =>
 			this.dropdownActionDisposables.add(new Action(`create_${i}`, a.label, undefined, a.enabled, () => a.run()))
 		);
@@ -1192,6 +1273,8 @@ export class AICustomizationListWidget extends Disposable {
 	 * Checks if there's an active project root (workspace folder or session repository).
 	 */
 	private hasActiveWorkspace(): boolean {
+		consoleObservableLogger.debug('>>> Entering hasActiveWorkspace()');
+		consoleObservableLogger.debug('<<< Exiting hasActiveWorkspace()');
 		return !!this.workspaceService.getActiveProjectRoot();
 	}
 
@@ -1200,8 +1283,11 @@ export class AICustomizationListWidget extends Disposable {
 	 */
 	private executePrimaryCreateAction(): void {
 		const actions = this.buildCreateActions();
+		consoleObservableLogger.debug(`executePrimaryCreateAction(): actions → ${actions}`);
+		consoleObservableLogger.debug('>>> Entering executePrimaryCreateAction()');
 		if (actions.length > 0 && actions[0].enabled) {
 			actions[0].run();
+			consoleObservableLogger.debug('<<< Exiting executePrimaryCreateAction()');
 		}
 	}
 
@@ -1220,6 +1306,7 @@ export class AICustomizationListWidget extends Disposable {
 				return localize('hook', "Hook");
 			case AICustomizationManagementSection.Prompts:
 			default:
+				consoleObservableLogger.debug('<<< Exiting getTypeLabel()');
 				return localize('prompt', "Prompt");
 		}
 	}
@@ -1231,8 +1318,11 @@ export class AICustomizationListWidget extends Disposable {
 	 * users hear the count, including "no results".
 	 */
 	private announceItemCount(count: number): void {
+		consoleObservableLogger.debug(`>>> Entering announceItemCount(count=${count})`);
 		const isFiltering = this.searchQuery.trim().length > 0;
+		consoleObservableLogger.debug(`announceItemCount(count=${count}): isFiltering → ${isFiltering}`);
 		aria.status(getCountAnnouncement(this.currentSection, count, isFiltering));
+		consoleObservableLogger.debug(`<<< Exiting announceItemCount(count=${count})`);
 	}
 
 	/**
@@ -1245,6 +1335,8 @@ export class AICustomizationListWidget extends Disposable {
 	 */
 	refresh(): void {
 		if (this._store.isDisposed) {
+			consoleObservableLogger.debug('>>> Entering refresh()');
+			consoleObservableLogger.debug('<<< Exiting refresh()');
 			return;
 		}
 		this.applyItemsFromModel();
@@ -1252,10 +1344,13 @@ export class AICustomizationListWidget extends Disposable {
 	}
 
 	private applyItemsFromModel(): void {
+		consoleObservableLogger.debug('>>> Entering applyItemsFromModel()');
 		const section = toItemsModelSection(this.currentSection);
+		consoleObservableLogger.debug(`applyItemsFromModel(): section → ${section}`);
 		this.allItems = section ? this.itemsModel.getItems(section).get() : [];
 		this.filterItems();
 		this._onDidChangeItemCount.fire(this.allItems.length);
+		consoleObservableLogger.debug('<<< Exiting applyItemsFromModel()');
 	}
 
 	/**
@@ -1265,7 +1360,10 @@ export class AICustomizationListWidget extends Disposable {
 	 * (McpServers / Plugins / Models — those have their own services).
 	 */
 	computeItemCountForSection(section: AICustomizationManagementSection): number {
+		consoleObservableLogger.debug(`>>> Entering computeItemCountForSection(section=${section})`);
 		const modelSection = toItemsModelSection(section);
+		consoleObservableLogger.debug(`computeItemCountForSection(section=${section}): modelSection → ${modelSection}`);
+		consoleObservableLogger.debug(`<<< Exiting computeItemCountForSection(section=${section})`);
 		return modelSection ? this.itemsModel.getCount(modelSection).get() : 0;
 	}
 
@@ -1277,18 +1375,26 @@ export class AICustomizationListWidget extends Disposable {
 	 */
 	private applySearchFilter(items: readonly IAICustomizationListItem[]): IAICustomizationListItem[] {
 		if (!this.searchQuery.trim()) {
+			consoleObservableLogger.debug(`>>> Entering applySearchFilter(items=${items})`);
+			consoleObservableLogger.debug(`<<< Exiting applySearchFilter(items=${items})`);
 			return items.map(item => ({ ...item, nameMatches: undefined, descriptionMatches: undefined }));
 		}
 
 		const query = this.searchQuery.toLowerCase();
+		consoleObservableLogger.debug(`applySearchFilter(items=${items}): query → ${query}`);
 		const matched: IAICustomizationListItem[] = [];
 
 		for (const item of items) {
 			const displayName = item.displayName ?? formatDisplayName(item.name);
+			consoleObservableLogger.debug(`applySearchFilter(items=${items}): displayName → ${displayName}`);
 			const nameMatches = matchesContiguousSubString(query, displayName);
+			consoleObservableLogger.debug(`applySearchFilter(items=${items}): nameMatches → ${nameMatches}`);
 			const descriptionMatches = item.description ? matchesContiguousSubString(query, item.description) : null;
+			consoleObservableLogger.debug(`applySearchFilter(items=${items}): descriptionMatches → ${descriptionMatches}`);
 			const filenameMatches = matchesContiguousSubString(query, item.filename);
+			consoleObservableLogger.debug(`applySearchFilter(items=${items}): filenameMatches → ${filenameMatches}`);
 			const badgeMatches = item.badge ? matchesContiguousSubString(query, item.badge) : null;
+			consoleObservableLogger.debug(`applySearchFilter(items=${items}): badgeMatches → ${badgeMatches}`);
 
 			if (nameMatches || descriptionMatches || filenameMatches || badgeMatches) {
 				matched.push({
@@ -1309,11 +1415,15 @@ export class AICustomizationListWidget extends Disposable {
 	private buildGroupedEntries(groups: { groupKey: string; label: string; icon: ThemeIcon; description: string; items: IAICustomizationListItem[] }[]): void {
 		// Sort items within each group
 		for (const group of groups) {
+			consoleObservableLogger.debug(`>>> Entering buildGroupedEntries(groups=${groups})`);
+			consoleObservableLogger.debug(`<<< Exiting buildGroupedEntries(groups=${groups})`);
 			group.items.sort((a, b) => a.name.localeCompare(b.name));
 		}
 
 		this.displayEntries = [];
 		let isFirstGroup = true;
+		consoleObservableLogger.debug(`buildGroupedEntries(groups=${groups}): this.displayEntries → ${this.displayEntries}`);
+		consoleObservableLogger.debug(`buildGroupedEntries(groups=${groups}): isFirstGroup → ${isFirstGroup}`);
 		for (const group of groups) {
 			if (group.items.length === 0) {
 				continue;
@@ -1333,6 +1443,7 @@ export class AICustomizationListWidget extends Disposable {
 				collapsed,
 			});
 			isFirstGroup = false;
+			consoleObservableLogger.debug(`buildGroupedEntries(groups=${groups}): collapsed → ${collapsed}`);
 
 			if (!collapsed) {
 				for (const item of group.items) {
@@ -1346,8 +1457,10 @@ export class AICustomizationListWidget extends Disposable {
 	 * Commits the current displayEntries to the list and updates empty state.
 	 */
 	private commitDisplayEntries(): void {
+		consoleObservableLogger.debug('>>> Entering commitDisplayEntries()');
 		this.list.splice(0, this.list.length, this.displayEntries);
 		this.updateEmptyState();
+		consoleObservableLogger.debug('<<< Exiting commitDisplayEntries()');
 	}
 
 	/**
@@ -1379,8 +1492,11 @@ export class AICustomizationListWidget extends Disposable {
 				];
 
 		for (const item of matchedItems) {
+			consoleObservableLogger.debug(`>>> Entering groupMatchedItems(matchedItems=${matchedItems})`);
 			const key = item.groupKey ?? item.source ?? AICustomizationSources.local;
 			let group = groups.find(g => g.groupKey === key);
+			consoleObservableLogger.warn(`groupMatchedItems(matchedItems=${matchedItems}): key → ${key}`);
+			consoleObservableLogger.debug(`groupMatchedItems(matchedItems=${matchedItems}): group → ${group}`);
 			if (!group) {
 				// Dynamically create a group for unknown groupKeys from providers
 				let label: string;
@@ -1397,12 +1513,14 @@ export class AICustomizationListWidget extends Disposable {
 				group = { groupKey: key, label, icon: Codicon.folder, description: '', items: [] };
 				// Insert dynamic groups before the built-in group so it always stays last.
 				const builtinIdx = groups.findIndex(g => g.groupKey === PromptsStorage.builtIn);
+				consoleObservableLogger.debug(`groupMatchedItems(matchedItems=${matchedItems}): builtinIdx → ${builtinIdx}`);
 				if (builtinIdx >= 0) {
 					groups.splice(builtinIdx, 0, group);
 				} else {
 					groups.push(group);
 				}
 			}
+			consoleObservableLogger.debug(`<<< Exiting groupMatchedItems(matchedItems=${matchedItems})`);
 			group.items.push(item);
 		}
 
@@ -1415,9 +1533,12 @@ export class AICustomizationListWidget extends Disposable {
 	 * Filters items based on the current search query and builds grouped display entries.
 	 */
 	private filterItems(): number {
+		consoleObservableLogger.debug('>>> Entering filterItems()');
 		const matchedItems = this.applySearchFilter(this.allItems);
+		consoleObservableLogger.debug(`filterItems(): matchedItems → ${matchedItems}`);
 		this.groupMatchedItems(matchedItems);
 
+		consoleObservableLogger.debug('<<< Exiting filterItems()');
 		return matchedItems.length;
 	}
 
@@ -1426,6 +1547,8 @@ export class AICustomizationListWidget extends Disposable {
 	 */
 	private toggleGroup(entry: IGroupHeaderEntry): void {
 		if (this.collapsedGroups.has(entry.groupKey)) {
+			consoleObservableLogger.debug(`>>> Entering toggleGroup(entry=${entry})`);
+			consoleObservableLogger.debug(`<<< Exiting toggleGroup(entry=${entry})`);
 			this.collapsedGroups.delete(entry.groupKey);
 		} else {
 			this.collapsedGroups.add(entry.groupKey);
@@ -1436,6 +1559,7 @@ export class AICustomizationListWidget extends Disposable {
 	private updateEmptyState(): void {
 		const hasItems = this.displayEntries.length > 0;
 		if (!hasItems) {
+			consoleObservableLogger.debug('>>> Entering updateEmptyState()');
 			this.emptyStateContainer.style.display = 'flex';
 			this.listContainer.style.display = 'none';
 
@@ -1446,8 +1570,10 @@ export class AICustomizationListWidget extends Disposable {
 			} else {
 				// No items at all - show empty state with create hint
 				const emptyInfo = this.getEmptyStateInfo();
+				consoleObservableLogger.debug(`updateEmptyState(): emptyInfo → ${emptyInfo}`);
 				this.emptyStateText.textContent = emptyInfo.title;
 				this.emptyStateSubtext.textContent = emptyInfo.description;
+			consoleObservableLogger.debug('<<< Exiting updateEmptyState()');
 			}
 		} else {
 			this.emptyStateContainer.style.display = 'none';
@@ -1479,6 +1605,7 @@ export class AICustomizationListWidget extends Disposable {
 				};
 			case AICustomizationManagementSection.Prompts:
 			default:
+				consoleObservableLogger.debug('<<< Exiting getEmptyStateInfo()');
 				return {
 					title: localize('noPrompts', "No prompts yet"),
 					description: localize('createFirstPrompt', "Create reusable prompts for common tasks"),
@@ -1490,21 +1617,27 @@ export class AICustomizationListWidget extends Disposable {
 	 * Sets the search query programmatically.
 	 */
 	setSearchQuery(query: string): void {
+		consoleObservableLogger.debug(`>>> Entering setSearchQuery(query=${query})`);
 		this.searchInput.value = query;
+		consoleObservableLogger.debug(`<<< Exiting setSearchQuery(query=${query})`);
 	}
 
 	/**
 	 * Clears the search query.
 	 */
 	clearSearch(): void {
+		consoleObservableLogger.debug('>>> Entering clearSearch()');
 		this.searchInput.value = '';
+		consoleObservableLogger.debug('<<< Exiting clearSearch()');
 	}
 
 	/**
 	 * Focuses the search input.
 	 */
 	focusSearch(): void {
+		consoleObservableLogger.debug('>>> Entering focusSearch()');
 		this.searchInput.focus();
+		consoleObservableLogger.debug('<<< Exiting focusSearch()');
 	}
 
 	/**
@@ -1513,7 +1646,9 @@ export class AICustomizationListWidget extends Disposable {
 	focusList(): void {
 		this.list.domFocus();
 		if (this.displayEntries.length > 0) {
+			consoleObservableLogger.debug('>>> Entering focusList()');
 			this.list.setFocus([0]);
+			consoleObservableLogger.debug('<<< Exiting focusList()');
 		}
 	}
 
@@ -1522,7 +1657,9 @@ export class AICustomizationListWidget extends Disposable {
 	 */
 	revealLastItem(): void {
 		if (this.displayEntries.length > 0) {
+			consoleObservableLogger.debug('>>> Entering revealLastItem()');
 			this.list.reveal(this.displayEntries.length - 1);
+			consoleObservableLogger.debug('<<< Exiting revealLastItem()');
 		}
 	}
 
@@ -1530,6 +1667,7 @@ export class AICustomizationListWidget extends Disposable {
 	 * Reveals and selects the first list item whose URI matches one of the provided URIs.
 	 */
 	revealAndSelectFirstItemByUri(uris: readonly URI[]): boolean {
+		consoleObservableLogger.debug(`>>> Entering revealAndSelectFirstItemByUri(uris=${uris})`);
 		const entryIndex = this.displayEntries.findIndex(entry => {
 			return entry.type === 'file-item' && uris.some(uri => isEqual(entry.item.uri, uri));
 		});
@@ -1541,6 +1679,7 @@ export class AICustomizationListWidget extends Disposable {
 		this.list.setFocus([entryIndex]);
 		this.list.setSelection([entryIndex]);
 		this.list.domFocus();
+		consoleObservableLogger.debug(`<<< Exiting revealAndSelectFirstItemByUri(uris=${uris})`);
 		return true;
 	}
 
@@ -1552,6 +1691,8 @@ export class AICustomizationListWidget extends Disposable {
 		this.lastLayoutWidth = width;
 		// Use the CSS-computed height within the padded parent.
 		this.element.style.height = '';
+		consoleObservableLogger.debug(`layout(height=${height},width=${width}): this.lastLayoutHeight → ${this.lastLayoutHeight}`);
+		consoleObservableLogger.debug(`layout(height=${height},width=${width}): this.lastLayoutWidth → ${this.lastLayoutWidth}`);
 		this.searchInput.layout();
 
 		// Measure sibling elements to calculate the remaining space for the list.
@@ -1561,20 +1702,25 @@ export class AICustomizationListWidget extends Disposable {
 		// loop when the widget is created while permanently hidden.
 		const searchBarHeight = this.searchAndButtonContainer.offsetHeight;
 		if (searchBarHeight === 0 && !this._layoutDeferred) {
+			consoleObservableLogger.debug(`>>> Entering layout(height=${height},width=${width})`);
 			this._layoutDeferred = true;
 			DOM.getWindow(this.element).requestAnimationFrame(() => {
+				consoleObservableLogger.debug(`layout(height=${height},width=${width}): this._layoutDeferred → ${this._layoutDeferred}`);
 				try {
 					this.layout(height, width);
 				} finally {
 					this._layoutDeferred = false;
 				}
 			});
+			consoleObservableLogger.debug(`<<< Exiting layout(height=${height},width=${width})`);
 			return;
 		}
 		const headerHeight = this.sectionTitleHeader.offsetHeight;
 		this.lastHeaderHeight = headerHeight;
 		const availableHeight = this.element.clientHeight || height;
+		consoleObservableLogger.debug(`layout(height=${height},width=${width}): this.lastHeaderHeight → ${this.lastHeaderHeight}`);
 		const listHeight = Math.max(0, availableHeight - searchBarHeight - headerHeight);
+		consoleObservableLogger.debug(`layout(height=${height},width=${width}): listHeight → ${listHeight}`);
 
 		this.listContainer.style.height = `${listHeight}px`;
 		this.list.layout(listHeight, width);
@@ -1592,6 +1738,8 @@ export class AICustomizationListWidget extends Disposable {
 	 */
 	async generateDebugReport(): Promise<string> {
 		if (this._store.isDisposed) {
+			consoleObservableLogger.debug('>>> Entering generateDebugReport()');
+		consoleObservableLogger.debug('<<< Exiting generateDebugReport()');
 			return '';
 		}
 		return generateCustomizationDebugReport(

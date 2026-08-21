@@ -8,6 +8,7 @@ import { equals } from '../../../../base/common/arrays.js';
 import { Emitter } from '../../../../base/common/event.js';
 import { DisposableStore, IDisposable, dispose } from '../../../../base/common/lifecycle.js';
 import './media/scm.css';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { localize } from '../../../../nls.js';
 import { getActionBarActions } from '../../../../platform/actions/browser/menuEntryActionViewItem.js';
 import { IMenu, IMenuService, MenuId, MenuRegistry } from '../../../../platform/actions/common/actions.js';
@@ -18,6 +19,8 @@ import { ISCMMenus, ISCMProvider, ISCMRepository, ISCMRepositoryMenus, ISCMResou
 import { ISCMArtifact, ISCMArtifactGroup } from '../common/artifact.js';
 
 function actionEquals(a: IAction, b: IAction): boolean {
+	consoleObservableLogger.debug(`>>> Entering actionEquals(a=${a},b=${b})`);
+	consoleObservableLogger.debug(`<<< Exiting actionEquals(a=${a},b=${b})`);
 	return a.id === b.id;
 }
 
@@ -39,6 +42,7 @@ export class SCMTitleMenu implements IDisposable {
 		@IMenuService menuService: IMenuService,
 		@IContextKeyService contextKeyService: IContextKeyService
 	) {
+		consoleObservableLogger.debug(`>>> Entering constructor(menuService=${menuService},contextKeyService=${contextKeyService})`);
 		this.menu = menuService.createMenu(MenuId.SCMTitle, contextKeyService);
 		this.disposables.add(this.menu);
 
@@ -50,17 +54,22 @@ export class SCMTitleMenu implements IDisposable {
 		const { primary, secondary } = getActionBarActions(this.menu.getActions({ shouldForwardArgs: true }));
 
 		if (equals(primary, this._actions, actionEquals) && equals(secondary, this._secondaryActions, actionEquals)) {
+			consoleObservableLogger.debug('>>> Entering updateTitleActions()');
 			return;
 		}
 
 		this._actions = primary;
 		this._secondaryActions = secondary;
+		consoleObservableLogger.debug(`updateTitleActions(): this._actions → ${this._actions}`);
 
 		this._onDidChangeTitle.fire();
+		consoleObservableLogger.debug(`updateTitleActions(): this._secondaryActions → ${this._secondaryActions}`);
 	}
 
 	dispose(): void {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		this.disposables.dispose();
+		consoleObservableLogger.debug('<<< Exiting dispose()');
 	}
 }
 
@@ -93,10 +102,13 @@ class SCMMenusItem implements IDisposable {
 
 	getResourceGroupMenu(resourceGroup: ISCMResourceGroup): IMenu {
 		if (typeof resourceGroup.contextValue === 'undefined') {
+			consoleObservableLogger.debug(`>>> Entering getResourceGroupMenu(resourceGroup=${resourceGroup})`);
 			if (!this.genericResourceGroupMenu) {
 				this.genericResourceGroupMenu = this.menuService.createMenu(MenuId.SCMResourceGroupContext, this.contextKeyService);
 			}
 
+			consoleObservableLogger.debug(`<<< Exiting getResourceGroupMenu(resourceGroup=${resourceGroup})`);
+			consoleObservableLogger.debug(`<<< Exiting getResourceGroupMenu(group=${group})`);
 			return this.genericResourceGroupMenu;
 		}
 
@@ -105,10 +117,13 @@ class SCMMenusItem implements IDisposable {
 		}
 
 		let item = this.contextualResourceGroupMenus.get(resourceGroup.contextValue);
+		consoleObservableLogger.debug(`getResourceGroupMenu(resourceGroup=${resourceGroup}): item → ${item}`);
 
 		if (!item) {
 			const contextKeyService = this.contextKeyService.createOverlay([['scmResourceGroupState', resourceGroup.contextValue]]);
+			consoleObservableLogger.debug(`getResourceGroupMenu(resourceGroup=${resourceGroup}): contextKeyService → ${contextKeyService}`);
 			const menu = this.menuService.createMenu(MenuId.SCMResourceGroupContext, contextKeyService);
+			consoleObservableLogger.debug(`getResourceGroupMenu(resourceGroup=${resourceGroup}): menu → ${menu}`);
 
 			item = {
 				menu, dispose() {
@@ -124,10 +139,12 @@ class SCMMenusItem implements IDisposable {
 
 	getResourceMenu(resource: ISCMResource): IMenu {
 		if (typeof resource.contextValue === 'undefined') {
+			consoleObservableLogger.debug(`>>> Entering getResourceMenu(resource=${resource})`);
 			if (!this.genericResourceMenu) {
 				this.genericResourceMenu = this.menuService.createMenu(MenuId.SCMResourceContext, this.contextKeyService);
 			}
 
+			consoleObservableLogger.debug(`<<< Exiting getResourceMenu(resource=${resource})`);
 			return this.genericResourceMenu;
 		}
 
@@ -136,10 +153,13 @@ class SCMMenusItem implements IDisposable {
 		}
 
 		let item = this.contextualResourceMenus.get(resource.contextValue);
+		consoleObservableLogger.debug(`getResourceMenu(resource=${resource}): item → ${item}`);
 
 		if (!item) {
 			const contextKeyService = this.contextKeyService.createOverlay([['scmResourceState', resource.contextValue]]);
+			consoleObservableLogger.debug(`getResourceMenu(resource=${resource}): contextKeyService → ${contextKeyService}`);
 			const menu = this.menuService.createMenu(MenuId.SCMResourceContext, contextKeyService);
+			consoleObservableLogger.debug(`getResourceMenu(resource=${resource}): menu → ${menu}`);
 
 			item = {
 				menu, dispose() {
@@ -164,10 +184,12 @@ class SCMMenusItem implements IDisposable {
 			this.contextualResourceGroupMenus = undefined;
 		}
 
+		consoleObservableLogger.debug(`dispose(): this.contextualResourceGroupMenus → ${this.contextualResourceGroupMenus}`);
 		if (this.contextualResourceMenus) {
 			dispose(this.contextualResourceMenus.values());
 			this.contextualResourceMenus.clear();
 			this.contextualResourceMenus = undefined;
+			consoleObservableLogger.debug(`dispose(): this.contextualResourceMenus → ${this.contextualResourceMenus}`);
 		}
 	}
 }
@@ -204,20 +226,27 @@ export class SCMRepositoryMenus implements ISCMRepositoryMenus, IDisposable {
 		]);
 
 		const serviceCollection = new ServiceCollection([IContextKeyService, this.contextKeyService]);
+		consoleObservableLogger.debug(`constructor(provider=${provider},contextKeyService=${contextKeyService},instantiationService=${instantiationService},menuService=${menuService}): serviceCollection → ${serviceCollection}`);
 		instantiationService = instantiationService.createChild(serviceCollection, this.disposables);
 		this.titleMenu = instantiationService.createInstance(SCMTitleMenu);
+		consoleObservableLogger.debug(`constructor(provider=${provider},contextKeyService=${contextKeyService},instantiationService=${instantiationService},menuService=${menuService}): instantiationService → ${instantiationService}`);
 		this.disposables.add(this.titleMenu);
 
 		provider.onDidChangeResourceGroups(this.onDidChangeResourceGroups, this, this.disposables);
 		this.onDidChangeResourceGroups();
+		consoleObservableLogger.debug(`<<< Exiting constructor(provider=${provider},contextKeyService=${contextKeyService},instantiationService=${instantiationService},menuService=${menuService})`);
 	}
 
 	getArtifactGroupMenu(artifactGroup: ISCMArtifactGroup): IMenu {
 		let item = this.artifactGroupMenus.get(artifactGroup.id);
+		consoleObservableLogger.debug(`getArtifactGroupMenu(artifactGroup=${artifactGroup}): item → ${item}`);
 
 		if (!item) {
+			consoleObservableLogger.debug(`>>> Entering getArtifactGroupMenu(artifactGroup=${artifactGroup})`);
 			const contextKeyService = this.contextKeyService.createOverlay([['scmArtifactGroup', artifactGroup.id]]);
 			const menu = this.menuService.createMenu(MenuId.SCMArtifactGroupContext, contextKeyService);
+			consoleObservableLogger.debug(`getArtifactGroupMenu(artifactGroup=${artifactGroup}): contextKeyService → ${contextKeyService}`);
+			consoleObservableLogger.debug(`getArtifactGroupMenu(artifactGroup=${artifactGroup}): menu → ${menu}`);
 
 			item = {
 				menu, dispose() {
@@ -225,6 +254,7 @@ export class SCMRepositoryMenus implements ISCMRepositoryMenus, IDisposable {
 				}
 			};
 
+			consoleObservableLogger.debug(`<<< Exiting getArtifactGroupMenu(artifactGroup=${artifactGroup})`);
 			this.artifactGroupMenus.set(artifactGroup.id, item);
 		}
 
@@ -233,17 +263,24 @@ export class SCMRepositoryMenus implements ISCMRepositoryMenus, IDisposable {
 
 	getArtifactMenu(artifactGroup: ISCMArtifactGroup, artifact: ISCMArtifact): IMenu {
 		const historyProvider = this.provider.historyProvider.get();
+		consoleObservableLogger.debug(`getArtifactMenu(artifactGroup=${artifactGroup},artifact=${artifact}): historyProvider → ${historyProvider}`);
 		const historyItemRef = historyProvider?.historyItemRef.get();
+		consoleObservableLogger.debug(`getArtifactMenu(artifactGroup=${artifactGroup},artifact=${artifact}): historyItemRef → ${historyItemRef}`);
 		const isHistoryItemRef = artifact.id === historyItemRef?.id;
 
 		const key = isHistoryItemRef ? `${artifactGroup.id}|historyItemRef` : artifactGroup.id;
+		consoleObservableLogger.warn(`getArtifactMenu(artifactGroup=${artifactGroup},artifact=${artifact}): key → ${key}`);
 		let item = this.artifactMenus.get(key);
+		consoleObservableLogger.debug(`getArtifactMenu(artifactGroup=${artifactGroup},artifact=${artifact}): item → ${item}`);
 
 		if (!item) {
+			consoleObservableLogger.debug(`>>> Entering getArtifactMenu(artifactGroup=${artifactGroup},artifact=${artifact})`);
 			const contextKeyService = this.contextKeyService.createOverlay([
 				['scmArtifactGroupId', artifactGroup.id],
 				['scmArtifactIsHistoryItemRef', isHistoryItemRef]]);
 			const menu = this.menuService.createMenu(MenuId.SCMArtifactContext, contextKeyService);
+			consoleObservableLogger.debug(`getArtifactMenu(artifactGroup=${artifactGroup},artifact=${artifact}): contextKeyService → ${contextKeyService}`);
+			consoleObservableLogger.debug(`getArtifactMenu(artifactGroup=${artifactGroup},artifact=${artifact}): menu → ${menu}`);
 
 			item = {
 				menu, dispose() {
@@ -251,6 +288,7 @@ export class SCMRepositoryMenus implements ISCMRepositoryMenus, IDisposable {
 				}
 			};
 
+			consoleObservableLogger.debug(`<<< Exiting getArtifactMenu(artifactGroup=${artifactGroup},artifact=${artifact})`);
 			this.artifactMenus.set(key, item);
 		}
 
@@ -259,11 +297,14 @@ export class SCMRepositoryMenus implements ISCMRepositoryMenus, IDisposable {
 
 	getRepositoryMenu(repository: ISCMRepository): IMenu {
 		const contextValue = repository.provider.contextValue.get();
+		consoleObservableLogger.debug(`getRepositoryMenu(repository=${repository}): contextValue → ${contextValue}`);
 		if (typeof contextValue === 'undefined') {
+			consoleObservableLogger.debug(`>>> Entering getRepositoryMenu(repository=${repository})`);
 			if (!this.genericRepositoryMenu) {
 				this.genericRepositoryMenu = this.menuService.createMenu(MenuId.SCMSourceControlInline, this.contextKeyService);
 			}
 
+			consoleObservableLogger.debug(`<<< Exiting getRepositoryMenu(repository=${repository})`);
 			return this.genericRepositoryMenu;
 		}
 
@@ -272,10 +313,13 @@ export class SCMRepositoryMenus implements ISCMRepositoryMenus, IDisposable {
 		}
 
 		let item = this.contextualRepositoryMenus.get(contextValue);
+		consoleObservableLogger.debug(`getRepositoryMenu(repository=${repository}): item → ${item}`);
 
 		if (!item) {
 			const contextKeyService = this.contextKeyService.createOverlay([['scmProviderContext', contextValue]]);
+			consoleObservableLogger.debug(`getRepositoryMenu(repository=${repository}): contextKeyService → ${contextKeyService}`);
 			const menu = this.menuService.createMenu(MenuId.SCMSourceControlInline, contextKeyService);
+			consoleObservableLogger.debug(`getRepositoryMenu(repository=${repository}): menu → ${menu}`);
 
 			item = {
 				menu, dispose() {
@@ -291,11 +335,14 @@ export class SCMRepositoryMenus implements ISCMRepositoryMenus, IDisposable {
 
 	getRepositoryContextMenu(repository: ISCMRepository): IMenu {
 		const contextValue = repository.provider.contextValue.get();
+		consoleObservableLogger.debug(`getRepositoryContextMenu(repository=${repository}): contextValue → ${contextValue}`);
 		if (typeof contextValue === 'undefined') {
+			consoleObservableLogger.debug(`>>> Entering getRepositoryContextMenu(repository=${repository})`);
 			if (!this.genericRepositoryContextMenu) {
 				this.genericRepositoryContextMenu = this.menuService.createMenu(MenuId.SCMSourceControl, this.contextKeyService);
 			}
 
+			consoleObservableLogger.debug(`<<< Exiting getRepositoryContextMenu(repository=${repository})`);
 			return this.genericRepositoryContextMenu;
 		}
 
@@ -304,10 +351,13 @@ export class SCMRepositoryMenus implements ISCMRepositoryMenus, IDisposable {
 		}
 
 		let item = this.contextualRepositoryContextMenus.get(contextValue);
+		consoleObservableLogger.debug(`getRepositoryContextMenu(repository=${repository}): item → ${item}`);
 
 		if (!item) {
 			const contextKeyService = this.contextKeyService.createOverlay([['scmProviderContext', contextValue]]);
+			consoleObservableLogger.debug(`getRepositoryContextMenu(repository=${repository}): contextKeyService → ${contextKeyService}`);
 			const menu = this.menuService.createMenu(MenuId.SCMSourceControl, contextKeyService);
+			consoleObservableLogger.debug(`getRepositoryContextMenu(repository=${repository}): menu → ${menu}`);
 
 			item = {
 				menu, dispose() {
@@ -330,19 +380,25 @@ export class SCMRepositoryMenus implements ISCMRepositoryMenus, IDisposable {
 	}
 
 	getResourceFolderMenu(group: ISCMResourceGroup): IMenu {
+		consoleObservableLogger.debug(`>>> Entering getResourceFolderMenu(group=${group})`);
+		consoleObservableLogger.debug(`<<< Exiting getResourceFolderMenu(group=${group})`);
 		return this.getOrCreateResourceGroupMenusItem(group).resourceFolderMenu;
 	}
 
 	private getOrCreateResourceGroupMenusItem(group: ISCMResourceGroup): SCMMenusItem {
 		let result = this.resourceGroupMenusItems.get(group);
+		consoleObservableLogger.debug(`getOrCreateResourceGroupMenusItem(group=${group}): result → ${result}`);
 
 		if (!result) {
+			consoleObservableLogger.debug(`>>> Entering getOrCreateResourceGroupMenusItem(group=${group})`);
 			const contextKeyService = this.contextKeyService.createOverlay([
 				['scmResourceGroup', group.id],
 				['multiDiffEditorEnableViewChanges', group.multiDiffEditorEnableViewChanges],
 			]);
 
+			consoleObservableLogger.debug(`getOrCreateResourceGroupMenusItem(group=${group}): contextKeyService → ${contextKeyService}`);
 			result = new SCMMenusItem(contextKeyService, this.menuService);
+			consoleObservableLogger.debug(`<<< Exiting getOrCreateResourceGroupMenusItem(group=${group})`);
 			this.resourceGroupMenusItems.set(group, result);
 		}
 
@@ -351,9 +407,11 @@ export class SCMRepositoryMenus implements ISCMRepositoryMenus, IDisposable {
 
 	private onDidChangeResourceGroups(): void {
 		for (const resourceGroup of this.resourceGroupMenusItems.keys()) {
+			consoleObservableLogger.debug('>>> Entering onDidChangeResourceGroups()');
 			if (!this.provider.groups.includes(resourceGroup)) {
 				this.resourceGroupMenusItems.get(resourceGroup)?.dispose();
 				this.resourceGroupMenusItems.delete(resourceGroup);
+				consoleObservableLogger.debug('<<< Exiting onDidChangeResourceGroups()');
 			}
 		}
 	}
@@ -366,6 +424,7 @@ export class SCMRepositoryMenus implements ISCMRepositoryMenus, IDisposable {
 			this.contextualRepositoryMenus = undefined;
 		}
 		this.resourceGroupMenusItems.forEach(item => item.dispose());
+		consoleObservableLogger.debug(`dispose(): this.contextualRepositoryMenus → ${this.contextualRepositoryMenus}`);
 		this.disposables.dispose();
 	}
 }
@@ -380,27 +439,35 @@ export class SCMMenus implements ISCMMenus, IDisposable {
 		@ISCMService scmService: ISCMService,
 		@IInstantiationService private instantiationService: IInstantiationService
 	) {
+		consoleObservableLogger.debug(`>>> Entering constructor(scmService=${scmService},instantiationService=${instantiationService})`);
 		this.titleMenu = instantiationService.createInstance(SCMTitleMenu);
 		scmService.onDidRemoveRepository(this.onDidRemoveRepository, this, this.disposables);
 	}
 
 	private onDidRemoveRepository(repository: ISCMRepository): void {
+		consoleObservableLogger.debug(`>>> Entering onDidRemoveRepository(repository=${repository})`);
 		const menus = this.menus.get(repository.provider);
+		consoleObservableLogger.debug(`onDidRemoveRepository(repository=${repository}): menus → ${menus}`);
 		menus?.dispose();
 		this.menus.delete(repository.provider);
+		consoleObservableLogger.debug(`<<< Exiting onDidRemoveRepository(repository=${repository})`);
 	}
 
 	getRepositoryMenus(provider: ISCMProvider): SCMRepositoryMenus {
 		let result = this.menus.get(provider);
+		consoleObservableLogger.debug(`getRepositoryMenus(provider=${provider}): result → ${result}`);
 
 		if (!result) {
+			consoleObservableLogger.debug(`>>> Entering getRepositoryMenus(provider=${provider})`);
 			const menus = this.instantiationService.createInstance(SCMRepositoryMenus, provider);
+			consoleObservableLogger.debug(`getRepositoryMenus(provider=${provider}): menus → ${menus}`);
 			const dispose = () => {
 				menus.dispose();
 				this.menus.delete(provider);
 			};
 
 			result = { menus, dispose };
+			consoleObservableLogger.debug(`<<< Exiting getRepositoryMenus(provider=${provider})`);
 			this.menus.set(provider, result);
 		}
 

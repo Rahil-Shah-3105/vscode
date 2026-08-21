@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -56,6 +57,7 @@ export class NotebookInlineDiffDecorationContribution extends Disposable impleme
 	}
 
 	private clear() {
+	consoleObservableLogger.debug('>>> Entering clear()');
 
 		this.listeners.forEach(l => l.dispose());
 		this.cellDecorators.forEach((v, cell) => {
@@ -66,16 +68,20 @@ export class NotebookInlineDiffDecorationContribution extends Disposable impleme
 		this.deletedCellDecorator?.dispose();
 		this.cachedNotebookDiff = undefined;
 		this.listeners = [];
+		consoleObservableLogger.debug(`clear(): this.cachedNotebookDiff → ${this.cachedNotebookDiff}`);
 		this.logService.debug('inlineDiff', 'Cleared decorations and listeners');
 	}
 
 	override dispose() {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		this.logService.debug('inlineDiff', 'Disposing');
 		this.clear();
 		super.dispose();
+		consoleObservableLogger.debug('<<< Exiting dispose()');
 	}
 
 	private initialize() {
+		consoleObservableLogger.debug('>>> Entering initialize()');
 		this.clear();
 
 		if (!this.previous) {
@@ -87,20 +93,26 @@ export class NotebookInlineDiffDecorationContribution extends Disposable impleme
 
 		this._update();
 		const onVisibleChange = Event.debounce(this.notebookEditor.onDidChangeVisibleRanges, (e) => e, 100, undefined, undefined, undefined, this._store);
+		consoleObservableLogger.debug(`initialize(): onVisibleChange → ${onVisibleChange}`);
 		this.listeners.push(onVisibleChange(() => this._update()));
 		this.listeners.push(this.notebookEditor.onDidChangeModel(() => this._update()));
 		if (this.notebookEditor.textModel) {
 			const onContentChange = Event.debounce(this.notebookEditor.textModel!.onDidChangeContent, (_, event) => event, 100, undefined, undefined, undefined, this._store);
+			consoleObservableLogger.debug(`initialize(): onContentChange → ${onContentChange}`);
 			const onOriginalContentChange = Event.debounce(this.previous.onDidChangeContent, (_, event) => event, 100, undefined, undefined, undefined, this._store);
+			consoleObservableLogger.debug(`initialize(): onOriginalContentChange → ${onOriginalContentChange}`);
 			this.listeners.push(onContentChange(() => this._update()));
 			this.listeners.push(onOriginalContentChange(() => this._update()));
 		}
 		this.logService.debug('inlineDiff', 'Initialized');
+		consoleObservableLogger.debug('<<< Exiting initialize()');
 	}
 
 	private async _update() {
+		consoleObservableLogger.debug('>>> Entering _update()');
 		const current = this.notebookEditor.getViewModel()?.notebookDocument;
 		if (!this.previous || !current) {
+			consoleObservableLogger.debug(`_update(): current → ${current}`);
 			this.logService.debug('inlineDiff', 'Update skipped - no original or current document');
 			return;
 		}
@@ -112,34 +124,43 @@ export class NotebookInlineDiffDecorationContribution extends Disposable impleme
 			let diffInfo: { cellDiffInfo: CellDiffInfo[] } = { cellDiffInfo: [] };
 			try {
 				const notebookDiff = await this.notebookEditorWorkerService.computeDiff(this.previous.uri, current.uri);
+				consoleObservableLogger.debug(`_update(): notebookDiff → ${notebookDiff}`);
 				diffInfo = computeDiff(this.previous, current, notebookDiff);
 			} catch (e) {
+				consoleObservableLogger.error('Exception in _update():', (e as Error).message, e);
 				this.logService.error('inlineDiff', 'Error computing diff:\n' + e);
 				return;
 			}
 
 			this.cachedNotebookDiff = { cellDiffInfo: diffInfo.cellDiffInfo, originalVersion: this.previous.versionId, version: current.versionId };
 
+			consoleObservableLogger.debug(`_update(): this.cachedNotebookDiff → ${this.cachedNotebookDiff}`);
 			this.insertedCellDecorator?.apply(diffInfo.cellDiffInfo);
 			this.deletedCellDecorator?.apply(diffInfo.cellDiffInfo, this.previous);
 		}
 
 		await this.updateCells(this.previous, current, this.cachedNotebookDiff.cellDiffInfo);
+		consoleObservableLogger.debug('<<< Exiting _update()');
 	}
 
 	private async updateCells(original: NotebookTextModel, modified: NotebookTextModel, cellDiffs: CellDiffInfo[]) {
+		consoleObservableLogger.debug(`>>> Entering updateCells(original=${original},modified=${modified},cellDiffs=${cellDiffs})`);
 		const validDiffDecorators = new Set<NotebookCellDiffDecorator>();
 		cellDiffs.forEach((diff) => {
+			consoleObservableLogger.debug(`updateCells(original=${original},modified=${modified},cellDiffs=${cellDiffs}): validDiffDecorators → ${validDiffDecorators}`);
 			if (diff.type === 'modified') {
 				const modifiedCell = modified.cells[diff.modifiedCellIndex];
 				const originalCell = original.cells[diff.originalCellIndex];
 				const editor = this.notebookEditor.codeEditors.find(([vm,]) => vm.handle === modifiedCell.handle)?.[1];
+				consoleObservableLogger.debug(`updateCells(original=${original},modified=${modified},cellDiffs=${cellDiffs}): editor → ${editor}`);
 
 				if (editor) {
 					const currentDecorator = this.cellDecorators.get(modifiedCell);
+					consoleObservableLogger.debug(`updateCells(original=${original},modified=${modified},cellDiffs=${cellDiffs}): currentDecorator → ${currentDecorator}`);
 					if ((currentDecorator?.modifiedCell !== modifiedCell || currentDecorator?.originalCell !== originalCell)) {
 						currentDecorator?.dispose();
 						const decorator = this.instantiationService.createInstance(NotebookCellDiffDecorator, this.notebookEditor, modifiedCell, originalCell, editor);
+						consoleObservableLogger.debug(`updateCells(original=${original},modified=${modified},cellDiffs=${cellDiffs}): decorator → ${decorator}`);
 						this.cellDecorators.set(modifiedCell, decorator);
 						validDiffDecorators.add(decorator);
 						this._register(editor.onDidDispose(() => {
@@ -160,6 +181,7 @@ export class NotebookInlineDiffDecorationContribution extends Disposable impleme
 			if (!validDiffDecorators.has(v)) {
 				v.dispose();
 				this.cellDecorators.delete(cell);
+				consoleObservableLogger.debug(`<<< Exiting updateCells(original=${original},modified=${modified},cellDiffs=${cellDiffs})`);
 			}
 		});
 	}

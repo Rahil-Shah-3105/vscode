@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -28,10 +29,13 @@ export class ContentHoverComputer implements IHoverComputer<ContentHoverComputer
 
 	private static _getLineDecorations(editor: IActiveCodeEditor, anchor: HoverAnchor): IModelDecoration[] {
 		if (anchor.type !== HoverAnchorType.Range && !anchor.supportsMarkerHover) {
+			consoleObservableLogger.debug(`>>> Entering _getLineDecorations(editor=${editor},anchor=${anchor})`);
+			consoleObservableLogger.debug(`<<< Exiting _getLineDecorations(editor=${editor},anchor=${anchor})`);
 			return [];
 		}
 
 		const model = editor.getModel();
+		consoleObservableLogger.debug(`_getLineDecorations(editor=${editor},anchor=${anchor}): model → ${model}`);
 		const lineNumber = anchor.range.startLineNumber;
 
 		if (lineNumber > model.getLineCount()) {
@@ -40,6 +44,7 @@ export class ContentHoverComputer implements IHoverComputer<ContentHoverComputer
 		}
 
 		const maxColumn = model.getLineMaxColumn(lineNumber);
+		consoleObservableLogger.debug(`_getLineDecorations(editor=${editor},anchor=${anchor}): maxColumn → ${maxColumn}`);
 
 		return editor.getLineDecorations(lineNumber).filter((d) => {
 			if (d.options.isWholeLine) {
@@ -47,7 +52,9 @@ export class ContentHoverComputer implements IHoverComputer<ContentHoverComputer
 			}
 
 			const startColumn = (d.range.startLineNumber === lineNumber) ? d.range.startColumn : 1;
+			consoleObservableLogger.debug(`_getLineDecorations(editor=${editor},anchor=${anchor}): startColumn → ${startColumn}`);
 			const endColumn = (d.range.endLineNumber === lineNumber) ? d.range.endColumn : maxColumn;
+			consoleObservableLogger.debug(`_getLineDecorations(editor=${editor},anchor=${anchor}): endColumn → ${endColumn}`);
 
 			if (d.options.showIfCollapsed) {
 				// Relax check around `showIfCollapsed` decorations to also include +/- 1 character
@@ -85,11 +92,14 @@ export class ContentHoverComputer implements IHoverComputer<ContentHoverComputer
 
 	public computeSync(options: ContentHoverComputerOptions): IHoverPart[] {
 		if (!this._editor.hasModel()) {
+			consoleObservableLogger.debug(`>>> Entering computeSync(options=${options})`);
+			consoleObservableLogger.debug(`<<< Exiting computeSync(options=${options})`);
 			return [];
 		}
 
 		const anchor = options.anchor;
 		const lineDecorations = ContentHoverComputer._getLineDecorations(this._editor, anchor);
+		consoleObservableLogger.debug(`computeSync(options=${options}): lineDecorations → ${lineDecorations}`);
 
 		let result: IHoverPart[] = [];
 		for (const participant of this._participants) {

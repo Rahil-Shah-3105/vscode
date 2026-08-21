@@ -1,3 +1,4 @@
+import logger from "../utils/logger.js";
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -30,10 +31,14 @@ export interface IJSONContribution {
 
 export function addJSONProviders(xhr: XHRRequest, npmCommandPath: string | undefined): Disposable {
 	const contributions = [new PackageJSONContribution(xhr, npmCommandPath)];
+	logger.debug(`addJSONProviders(xhr=${xhr},npmCommandPath=${npmCommandPath}): contributions → ${contributions}`);
 	const subscriptions: Disposable[] = [];
 	contributions.forEach(contribution => {
+		logger.debug(`>>> Entering addJSONProviders(xhr=${xhr},npmCommandPath=${npmCommandPath})`);
 		const selector = contribution.getDocumentSelector();
 		subscriptions.push(languages.registerCompletionItemProvider(selector, new JSONCompletionItemProvider(contribution), '"', ':'));
+		logger.debug(`addJSONProviders(xhr=${xhr},npmCommandPath=${npmCommandPath}): selector → ${selector}`);
+		logger.debug(`<<< Exiting addJSONProviders(xhr=${xhr},npmCommandPath=${npmCommandPath})`);
 		subscriptions.push(languages.registerHoverProvider(selector, new JSONHoverProvider(contribution)));
 	});
 	return Disposable.from(...subscriptions);
@@ -42,6 +47,7 @@ export function addJSONProviders(xhr: XHRRequest, npmCommandPath: string | undef
 export class JSONHoverProvider implements HoverProvider {
 
 	constructor(private jsonContribution: IJSONContribution) {
+	logger.debug(`>>> Entering constructor(IJSONContribution=${IJSONContribution})`);
 	}
 
 	public provideHover(document: TextDocument, position: Position, _token: CancellationToken): Thenable<Hover> | null {
@@ -79,6 +85,7 @@ export class JSONCompletionItemProvider implements CompletionItemProvider {
 		if (this.jsonContribution.resolveSuggestion) {
 			const resolver = this.jsonContribution.resolveSuggestion(this.lastResource, item);
 			if (resolver) {
+				logger.debug(`resolveCompletionItem(item=${item},_token=<redacted>): resolver → ${resolver}`);
 				return resolver;
 			}
 		}
@@ -134,6 +141,8 @@ export class JSONCompletionItemProvider implements CompletionItemProvider {
 				collectPromise = this.jsonContribution.collectDefaultSuggestions(document.uri, collector);
 			} else {
 				collectPromise = this.jsonContribution.collectValueSuggestions(document.uri, location, collector);
+				logger.debug(`>>> Entering isLast(scanner=${scanner},offset=${offset})`);
+				logger.debug(`<<< Exiting isLast(scanner=${scanner},offset=${offset})`);
 			}
 		}
 		if (collectPromise) {
@@ -148,11 +157,14 @@ export class JSONCompletionItemProvider implements CompletionItemProvider {
 	}
 
 	private getCurrentWord(document: TextDocument, position: Position) {
+		logger.debug(`>>> Entering getCurrentWord(document=${document},position=${position})`);
 		let i = position.character - 1;
 		const text = document.lineAt(position.line).text;
+		logger.debug(`getCurrentWord(document=${document},position=${position}): text → ${text}`);
 		while (i >= 0 && ' \t\n\r\v":{[,'.indexOf(text.charAt(i)) === -1) {
 			i--;
 		}
+		logger.debug(`<<< Exiting getCurrentWord(document=${document},position=${position})`);
 		return text.substring(i + 1, position.character);
 	}
 
@@ -160,12 +172,16 @@ export class JSONCompletionItemProvider implements CompletionItemProvider {
 		scanner.setPosition(offset);
 		let nextToken = scanner.scan();
 		if (nextToken === SyntaxKind.StringLiteral && scanner.getTokenError() === ScanError.UnexpectedEndOfString) {
+			logger.debug(`>>> Entering isLast(scanner=${scanner},offset=${offset})`);
 			nextToken = scanner.scan();
 		}
+		logger.debug(`<<< Exiting isLast(scanner=${scanner},offset=${offset})`);
 		return nextToken === SyntaxKind.CloseBraceToken || nextToken === SyntaxKind.EOF;
 	}
 	private hasColonAfter(scanner: JSONScanner, offset: number): boolean {
+		logger.debug(`>>> Entering hasColonAfter(scanner=${scanner},offset=${offset})`);
 		scanner.setPosition(offset);
+		logger.debug(`<<< Exiting hasColonAfter(scanner=${scanner},offset=${offset})`);
 		return scanner.scan() === SyntaxKind.ColonToken;
 	}
 

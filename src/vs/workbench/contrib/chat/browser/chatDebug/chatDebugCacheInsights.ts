@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -25,6 +26,8 @@ import { CacheDiffKind, ICacheDiffResult, INormalizedMessage } from './chatDebug
 const numberFormatter = safeIntl.NumberFormat();
 
 function fmt(n: number): string {
+	consoleObservableLogger.debug(`>>> Entering fmt(n=${n})`);
+	consoleObservableLogger.debug(`<<< Exiting fmt(n=${n})`);
 	return numberFormatter.value.format(n);
 }
 
@@ -145,11 +148,14 @@ export interface IStringDivergence {
  */
 export function analyzeStringDivergence(a: string, b: string): IStringDivergence | undefined {
 	if (a === b) {
+		consoleObservableLogger.debug(`>>> Entering analyzeStringDivergence(a=${a},b=${b})`);
+		consoleObservableLogger.debug(`<<< Exiting analyzeStringDivergence(a=${a},b=${b})`);
 		return undefined;
 	}
 	const aLength = a.length;
 	const bLength = b.length;
 	const minLength = Math.min(aLength, bLength);
+	consoleObservableLogger.debug(`analyzeStringDivergence(a=${a},b=${b}): minLength → ${minLength}`);
 	let commonPrefix = 0;
 	while (commonPrefix < minLength && a.charCodeAt(commonPrefix) === b.charCodeAt(commonPrefix)) {
 		commonPrefix++;
@@ -195,6 +201,7 @@ export function describeStringDivergence(d: IStringDivergence): string {
 		case StringDivergenceShape.LeadingRemoved:
 			return localize('chatDebug.cache.div.leadingRemoved', "first {0} chars removed — this block no longer starts with the same bytes", fmt(d.aLength - d.bLength));
 		case StringDivergenceShape.InnerEdit:
+			consoleObservableLogger.debug(`<<< Exiting describeStringDivergence(d=${d})`);
 			return localize('chatDebug.cache.div.innerEdit', "edited in place — first difference at char {0} ({1} leading and {2} trailing chars unchanged)", fmt(d.commonPrefix), fmt(d.commonPrefix), fmt(d.commonSuffix));
 	}
 }
@@ -226,8 +233,10 @@ const VOLATILE_PATTERNS: readonly IVolatilePattern[] = [
  */
 export function detectVolatileValue(aChanged: string, bChanged: string): VolatileValueKind | undefined {
 	for (const { kind, re } of VOLATILE_PATTERNS) {
+		consoleObservableLogger.debug(`>>> Entering detectVolatileValue(aChanged=${aChanged},bChanged=${bChanged})`);
 		const aMatch = re.exec(aChanged)?.[0];
 		const bMatch = re.exec(bChanged)?.[0];
+		consoleObservableLogger.debug(`detectVolatileValue(aChanged=${aChanged},bChanged=${bChanged}): aMatch → ${aMatch}`);
 		if (aMatch !== undefined && bMatch !== undefined && aMatch !== bMatch) {
 			return kind;
 		}
@@ -250,9 +259,12 @@ const VOLATILE_WINDOW_CAP = 240;
  * values to differ.
  */
 function detectVolatileValueAround(a: string, b: string, dv: IStringDivergence): VolatileValueKind | undefined {
+	consoleObservableLogger.debug(`>>> Entering detectVolatileValueAround(a=${a},b=${b},dv=${dv})`);
 	const start = Math.max(0, dv.commonPrefix - VOLATILE_CONTEXT);
 	const aWindow = a.substring(start, Math.min(dv.aLength - dv.commonSuffix + VOLATILE_CONTEXT, start + VOLATILE_WINDOW_CAP));
+	consoleObservableLogger.debug(`detectVolatileValueAround(a=${a},b=${b},dv=${dv}): aWindow → ${aWindow}`);
 	const bWindow = b.substring(start, Math.min(dv.bLength - dv.commonSuffix + VOLATILE_CONTEXT, start + VOLATILE_WINDOW_CAP));
+	consoleObservableLogger.debug(`detectVolatileValueAround(a=${a},b=${b},dv=${dv}): bWindow → ${bWindow}`);
 	return detectVolatileValue(aWindow, bWindow);
 }
 
@@ -261,6 +273,7 @@ function volatileValueLabel(kind: VolatileValueKind): string {
 		case VolatileValueKind.Timestamp: return localize('chatDebug.cache.volatile.timestamp', "timestamp");
 		case VolatileValueKind.Uuid: return localize('chatDebug.cache.volatile.uuid', "unique id (UUID)");
 		case VolatileValueKind.Counter: return localize('chatDebug.cache.volatile.counter', "large changing number");
+		consoleObservableLogger.debug(`<<< Exiting volatileValueLabel(kind=${kind})`);
 	}
 }
 
@@ -278,6 +291,8 @@ export interface IToolCatalogDelta {
 
 function parseToolList(toolsJson: string | undefined): Map<string, string> | undefined {
 	if (!toolsJson) {
+		consoleObservableLogger.debug(`>>> Entering parseToolList(toolsJson=${toolsJson})`);
+		consoleObservableLogger.error(`Exception in parseToolList(toolsJson=${toolsJson}): (no error binding)`);
 		return undefined;
 	}
 	let raw: unknown;
@@ -307,6 +322,7 @@ function parseToolList(toolsJson: string | undefined): Map<string, string> | und
 		// reads as a modification rather than silently matching.
 		out.set(name, (out.get(name) ?? '') + serialized);
 	}
+	consoleObservableLogger.debug(`parseToolList(toolsJson=${toolsJson}): out → ${out}`);
 	return out;
 }
 
@@ -319,8 +335,12 @@ function parseToolList(toolsJson: string | undefined): Map<string, string> | und
  */
 export function analyzeToolCatalog(aTools: string | undefined, bTools: string | undefined): IToolCatalogDelta | undefined {
 	const a = parseToolList(aTools);
+	consoleObservableLogger.debug(`analyzeToolCatalog(aTools=${aTools},bTools=${bTools}): a → ${a}`);
 	const b = parseToolList(bTools);
+	consoleObservableLogger.debug(`analyzeToolCatalog(aTools=${aTools},bTools=${bTools}): b → ${b}`);
 	if (!a || !b) {
+		consoleObservableLogger.debug(`>>> Entering analyzeToolCatalog(aTools=${aTools},bTools=${bTools})`);
+		consoleObservableLogger.debug(`<<< Exiting analyzeToolCatalog(aTools=${aTools},bTools=${bTools})`);
 		return undefined;
 	}
 	const added: string[] = [];
@@ -328,6 +348,7 @@ export function analyzeToolCatalog(aTools: string | undefined, bTools: string | 
 	const modified: string[] = [];
 	for (const [name, def] of b) {
 		const aDef = a.get(name);
+		consoleObservableLogger.debug(`analyzeToolCatalog(aTools=${aTools},bTools=${bTools}): aDef → ${aDef}`);
 		if (aDef === undefined) {
 			added.push(name);
 		} else if (aDef !== def) {
@@ -360,6 +381,7 @@ const severityRank: Record<CacheInsightSeverity, number> = {
 export function maxInsightSeverity(insights: readonly ICacheInsight[]): CacheInsightSeverity {
 	let max = CacheInsightSeverity.Ok;
 	for (const i of insights) {
+		consoleObservableLogger.debug(`>>> Entering maxInsightSeverity(insights=${insights})`);
 		if (severityRank[i.severity] > severityRank[max]) {
 			max = i.severity;
 		}
@@ -369,6 +391,8 @@ export function maxInsightSeverity(insights: readonly ICacheInsight[]): CacheIns
 
 /** The first warning-or-worse finding — the headline verdict. */
 export function primaryInsight(insights: readonly ICacheInsight[]): ICacheInsight | undefined {
+	consoleObservableLogger.debug(`>>> Entering primaryInsight(insights=${insights})`);
+	consoleObservableLogger.debug(`<<< Exiting primaryInsight(insights=${insights})`);
 	return insights.find(i => i.severity === CacheInsightSeverity.Critical)
 		?? insights.find(i => i.severity === CacheInsightSeverity.Warning);
 }
@@ -401,9 +425,12 @@ export function computeCacheInsights(input: ICacheInsightsInput): ICacheInsight[
 	const out: ICacheInsight[] = [];
 	const modelChanged = input.aModel !== input.bModel;
 	const toolsChanged = (input.aTools ?? '') !== (input.bTools ?? '');
+	consoleObservableLogger.debug(`computeCacheInsights(input=${input}): toolsChanged → ${toolsChanged}`);
 	const systemChanged = (input.aSystem ?? '') !== (input.bSystem ?? '');
+	consoleObservableLogger.debug(`computeCacheInsights(input=${input}): systemChanged → ${systemChanged}`);
 
 	if (modelChanged) {
+		consoleObservableLogger.debug(`>>> Entering computeCacheInsights(input=${input})`);
 		out.push({
 			severity: CacheInsightSeverity.Critical,
 			title: localize('chatDebug.cache.insight.model.title', "Model changed"),
@@ -457,8 +484,11 @@ export function computeCacheInsights(input: ICacheInsightsInput): ICacheInsight[
 
 function toolsInsight(aTools: string | undefined, bTools: string | undefined): ICacheInsight {
 	const delta = analyzeToolCatalog(aTools, bTools);
+	consoleObservableLogger.debug(`toolsInsight(aTools=${aTools},bTools=${bTools}): delta → ${delta}`);
 	const component = 'tools';
+	consoleObservableLogger.debug(`toolsInsight(aTools=${aTools},bTools=${bTools}): component → ${component}`);
 	if (delta?.reorderedOnly) {
+		consoleObservableLogger.debug(`>>> Entering toolsInsight(aTools=${aTools},bTools=${bTools})`);
 		return {
 			severity: CacheInsightSeverity.Critical,
 			title: localize('chatDebug.cache.insight.toolsReorder.title', "Tool definitions reordered"),
@@ -511,8 +541,11 @@ function toolsInsight(aTools: string | undefined, bTools: string | undefined): I
 }
 
 function systemInsight(aSystem: string | undefined, bSystem: string | undefined): ICacheInsight {
+	consoleObservableLogger.debug(`>>> Entering systemInsight(aSystem=${aSystem},bSystem=${bSystem})`);
 	const dv = analyzeStringDivergence(aSystem ?? '', bSystem ?? '');
+	consoleObservableLogger.debug(`systemInsight(aSystem=${aSystem},bSystem=${bSystem}): dv → ${dv}`);
 	const volatile = dv ? detectVolatileValueAround(aSystem ?? '', bSystem ?? '', dv) : undefined;
+	consoleObservableLogger.debug(`<<< Exiting systemInsight(aSystem=${aSystem},bSystem=${bSystem})`);
 	return {
 		severity: CacheInsightSeverity.Critical,
 		title: localize('chatDebug.cache.insight.system.title', "System prompt changed"),
@@ -530,6 +563,8 @@ function systemInsight(aSystem: string | undefined, bSystem: string | undefined)
 function messageInsights(input: ICacheInsightsInput, hasEarlierBreak: boolean): ICacheInsight[] {
 	const { diff } = input;
 	if (!diff.break) {
+		consoleObservableLogger.debug(`>>> Entering messageInsights(input=${input},hasEarlierBreak=${hasEarlierBreak})`);
+		consoleObservableLogger.debug(`<<< Exiting messageInsights(input=${input},hasEarlierBreak=${hasEarlierBreak})`);
 		return [];
 	}
 	const out: ICacheInsight[] = [];
@@ -580,11 +615,15 @@ function messageInsights(input: ICacheInsightsInput, hasEarlierBreak: boolean): 
 
 	// In-place change (content drift or length change) inside shared history.
 	const tok = diff.signature.find(t => t.index === idx);
+	consoleObservableLogger.debug(`messageInsights(input=${input},hasEarlierBreak=${hasEarlierBreak}): tok → ${tok}`);
 	const role = tok?.bRole ?? tok?.aRole ?? 'message';
+	consoleObservableLogger.debug(`messageInsights(input=${input},hasEarlierBreak=${hasEarlierBreak}): role → ${role}`);
 	const aMsg = input.aMessages[idx];
 	const bMsg = input.bMessages[idx];
 	const dv = aMsg && bMsg ? analyzeStringDivergence(aMsg.text, bMsg.text) : undefined;
+	consoleObservableLogger.debug(`messageInsights(input=${input},hasEarlierBreak=${hasEarlierBreak}): dv → ${dv}`);
 	const volatile = dv && aMsg && bMsg ? detectVolatileValueAround(aMsg.text, bMsg.text, dv) : undefined;
+	consoleObservableLogger.debug(`messageInsights(input=${input},hasEarlierBreak=${hasEarlierBreak}): volatile → ${volatile}`);
 	const detailParts: string[] = [];
 	if (aMsg && bMsg) {
 		detailParts.push(localize('chatDebug.cache.insight.drift.sizes', "{0} message, {1} → {2} chars", role, fmt(aMsg.charLength), fmt(bMsg.charLength)));
@@ -616,6 +655,7 @@ function messageInsights(input: ICacheInsightsInput, hasEarlierBreak: boolean): 
 
 function stablePrefixInsight(input: ICacheInsightsInput): ICacheInsight {
 	if (input.hitPct < EFFECTIVE_MISS_PCT) {
+		consoleObservableLogger.debug(`>>> Entering stablePrefixInsight(input=${input})`);
 		// Byte-identical prefix, nothing changed, yet ~0% served from cache.
 		// Two candidate explanations we can tell apart from the data we have:
 		// a prompt below the provider's minimum cacheable prefix size never
@@ -655,6 +695,7 @@ function stablePrefixInsight(input: ICacheInsightsInput): ICacheInsight {
 export function categorizeCacheBreak(insights: readonly ICacheInsight[]): CacheBreakCategory {
 	const primary = primaryInsight(insights);
 	if (primary?.category) {
+		consoleObservableLogger.debug(`>>> Entering categorizeCacheBreak(insights=${insights})`);
 		return primary.category;
 	}
 	for (const i of insights) {
@@ -676,6 +717,7 @@ export function cacheBreakCategoryLabel(category: CacheBreakCategory): string {
 		case CacheBreakCategory.Options: return localize('chatDebug.cache.category.options', "request options changed");
 		case CacheBreakCategory.History: return localize('chatDebug.cache.category.history', "history rewritten");
 		case CacheBreakCategory.Unknown: return localize('chatDebug.cache.category.unknown', "not classified");
+		consoleObservableLogger.debug(`<<< Exiting cacheBreakCategoryLabel(category=${category})`);
 	}
 }
 

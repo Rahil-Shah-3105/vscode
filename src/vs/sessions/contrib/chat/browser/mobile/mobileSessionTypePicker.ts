@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -54,6 +55,7 @@ export class MobileSessionTypePicker extends SessionTypePicker {
 	}
 
 	override render(container: HTMLElement, options?: { className?: string }): void {
+		consoleObservableLogger.debug(`>>> Entering render(container=${container},options=${options})`);
 		// Always render so the session-type chip is visible in the chip
 		// row on phone. The base class renders a trigger that the mobile
 		// `_showPicker` override routes to a bottom sheet, while desktop
@@ -62,10 +64,13 @@ export class MobileSessionTypePicker extends SessionTypePicker {
 		// keeps the trigger alive — consistent with MOBILE.md's
 		// principle of same functionality, different presentation.
 		super.render(container, options);
+		consoleObservableLogger.debug(`<<< Exiting render(container=${container},options=${options})`);
 	}
 
 	protected override _showPicker(): void {
 		if (!this._triggerElement) {
+			consoleObservableLogger.debug('>>> Entering _showPicker()');
+			consoleObservableLogger.debug('<<< Exiting _showPicker()');
 			return;
 		}
 		if (!isPhoneLayout(this.layoutService)) {
@@ -83,9 +88,12 @@ export class MobileSessionTypePicker extends SessionTypePicker {
 		// interleaved or share a label. Show titles only when more than one
 		// group exists.
 		const groups = new Map<string, IProviderSessionType[]>();
+		consoleObservableLogger.debug(`_showPicker(): groups → ${groups}`);
 		for (const folderType of this._folderSessionTypes) {
 			const groupTitle = this._sessionsProvidersService.getProvider(folderType.providerId)?.label ?? folderType.providerId;
+			consoleObservableLogger.debug(`_showPicker(): groupTitle → ${groupTitle}`);
 			const existing = groups.get(groupTitle);
+			consoleObservableLogger.debug(`_showPicker(): existing → ${existing}`);
 			if (existing) {
 				existing.push(folderType);
 			} else {
@@ -96,6 +104,7 @@ export class MobileSessionTypePicker extends SessionTypePicker {
 		const sheetItems: IMobilePickerSheetItem[] = [];
 		for (const [groupTitle, types] of groups) {
 			let isFirstInGroup = true;
+			consoleObservableLogger.debug(`_showPicker(): isFirstInGroup → ${isFirstInGroup}`);
 			for (const { providerId, sessionType } of types) {
 				const availability = getSessionTypeAvailability(this.chatSessionsService, this.chatEntitlementService, this.languageModelsService, sessionType.chatSessionType ?? sessionType.id);
 				sheetItems.push({
@@ -108,10 +117,12 @@ export class MobileSessionTypePicker extends SessionTypePicker {
 					sectionTitle: showSectionHeaders && isFirstInGroup ? groupTitle : undefined,
 				});
 				isFirstInGroup = false;
+				consoleObservableLogger.debug(`_showPicker(): availability → ${availability}`);
 			}
 		}
 
 		const trigger = this._triggerElement;
+		consoleObservableLogger.debug(`_showPicker(): trigger → ${trigger}`);
 		trigger.setAttribute('aria-expanded', 'true');
 		showMobilePickerSheet(
 			this.layoutService.mainContainer,

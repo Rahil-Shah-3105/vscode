@@ -18,8 +18,10 @@ export class DelayedLogChannel {
 	}
 
 	log(level: LogLevel, message: string): void {
+		logger.debug(`>>> Entering log(level=${level},message=${message})`);
 		this.loggerService.setVisibility(this.file, true);
 		log(this.logger, level, message);
+		logger.debug(`<<< Exiting log(level=${level},message=${message})`);
 	}
 
 }

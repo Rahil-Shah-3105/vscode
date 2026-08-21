@@ -5,6 +5,7 @@
 
 import type { AddressInfo } from 'net';
 import type * as http from 'http';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { IDisposable, toDisposable } from '../../../../base/common/lifecycle.js';
 import { ILogService } from '../../../log/common/log.js';
 import { decodeExportTraceRequest, IDecodeResult } from './otlpJsonDecode.js';
@@ -106,6 +107,8 @@ export async function startLocalOtlpHttpReceiver(
 		});
 	});
 
+	consoleObservableLogger.debug(`>>> Entering onError(err=${err})`);
+	consoleObservableLogger.debug(`<<< Exiting onError(err=${err})`);
 	return Object.assign(disposable, { baseUrl, port });
 }
 
@@ -150,6 +153,8 @@ async function handleRequest(
 			writePlain(res, 413, 'payload too large');
 		} else {
 			writePlain(res, 400, 'failed to read body');
+			consoleObservableLogger.debug(`>>> Entering readBody(req=${req},maxBytes=${maxBytes})`);
+			consoleObservableLogger.debug(`<<< Exiting readBody(req=${req},maxBytes=${maxBytes})`);
 		}
 		return;
 	}
@@ -200,9 +205,12 @@ class PayloadTooLargeError extends Error { }
 
 function readBody(req: http.IncomingMessage, maxBytes: number): Promise<Buffer> {
 	return new Promise((resolve, reject) => {
+	consoleObservableLogger.debug(`>>> Entering readBody(req=${req},maxBytes=${maxBytes})`);
 		const chunks: Buffer[] = [];
+		consoleObservableLogger.debug(`<<< Exiting readBody(req=${req},maxBytes=${maxBytes})`);
 		let received = 0;
 		const onData = (chunk: Buffer) => {
+			consoleObservableLogger.debug(`>>> Entering onData(chunk=${chunk})`);
 			received += chunk.length;
 			if (received > maxBytes) {
 				cleanup();
@@ -210,19 +218,26 @@ function readBody(req: http.IncomingMessage, maxBytes: number): Promise<Buffer> 
 				return;
 			}
 			chunks.push(chunk);
+			consoleObservableLogger.debug(`<<< Exiting onData(chunk=${chunk})`);
 		};
 		const onEnd = () => {
+			consoleObservableLogger.debug('>>> Entering onEnd()');
 			cleanup();
 			resolve(Buffer.concat(chunks));
+			consoleObservableLogger.debug('<<< Exiting onEnd()');
 		};
 		const onError = (err: Error) => {
+			consoleObservableLogger.debug(`>>> Entering onError(err=${err})`);
 			cleanup();
 			reject(err);
+			consoleObservableLogger.debug(`<<< Exiting onError(err=${err})`);
 		};
 		const cleanup = () => {
+			consoleObservableLogger.debug('>>> Entering cleanup()');
 			req.removeListener('data', onData);
 			req.removeListener('end', onEnd);
 			req.removeListener('error', onError);
+			consoleObservableLogger.debug('<<< Exiting cleanup()');
 		};
 		req.on('data', onData);
 		req.on('end', onEnd);
@@ -231,7 +246,10 @@ function readBody(req: http.IncomingMessage, maxBytes: number): Promise<Buffer> 
 }
 
 function writePlain(res: http.ServerResponse, status: number, message: string): void {
+	consoleObservableLogger.debug(`>>> Entering writePlain(res=${res},status=${status},message=${message})`);
 	res.statusCode = status;
 	res.setHeader('content-type', 'text/plain; charset=utf-8');
+	consoleObservableLogger.debug(`writePlain(res=${res},status=${status},message=${message}): res.statusCode → ${res.statusCode}`);
 	res.end(message);
+	consoleObservableLogger.debug(`<<< Exiting writePlain(res=${res},status=${status},message=${message})`);
 }

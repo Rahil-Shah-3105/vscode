@@ -11,6 +11,7 @@ import * as objects from '../../../base/common/objects.js';
 import { ContextKeyExpr } from '../../contextkey/common/contextkey.js';
 import { IUserFriendlyKeybinding } from '../../keybinding/common/keybinding.js';
 import * as contentUtil from './content.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { IUserDataSyncUtilService } from './userDataSync.js';
 
 interface ICompareResult {
@@ -29,20 +30,29 @@ interface IMergeResult {
 }
 
 function parseKeybindings(content: string): IUserFriendlyKeybinding[] {
+	consoleObservableLogger.debug(`>>> Entering parseKeybindings(content=${content})`);
+	consoleObservableLogger.debug(`<<< Exiting parseKeybindings(content=${content})`);
 	return parse(content) || [];
 }
 
 export async function merge(localContent: string, remoteContent: string, baseContent: string | null, formattingOptions: FormattingOptions, userDataSyncUtilService: IUserDataSyncUtilService): Promise<{ mergeContent: string; hasChanges: boolean; hasConflicts: boolean }> {
 	const local = parseKeybindings(localContent);
+	consoleObservableLogger.debug(`merge(localContent=${localContent},remoteContent=${remoteContent},baseContent=${baseContent},formattingOptions=${formattingOptions},userDataSyncUtilService=${userDataSyncUtilService}): local → ${local}`);
 	const remote = parseKeybindings(remoteContent);
+	consoleObservableLogger.debug(`merge(localContent=${localContent},remoteContent=${remoteContent},baseContent=${baseContent},formattingOptions=${formattingOptions},userDataSyncUtilService=${userDataSyncUtilService}): remote → ${remote}`);
 	const base = baseContent ? parseKeybindings(baseContent) : null;
+	consoleObservableLogger.debug(`merge(localContent=${localContent},remoteContent=${remoteContent},baseContent=${baseContent},formattingOptions=${formattingOptions},userDataSyncUtilService=${userDataSyncUtilService}): base → ${base}`);
 
 	const userbindings: string[] = [...local, ...remote, ...(base || [])].map(keybinding => keybinding.key);
 	const normalizedKeys = await userDataSyncUtilService.resolveUserBindings(userbindings);
+	consoleObservableLogger.debug(`merge(localContent=${localContent},remoteContent=${remoteContent},baseContent=${baseContent},formattingOptions=${formattingOptions},userDataSyncUtilService=${userDataSyncUtilService}): normalizedKeys → ${normalizedKeys}`);
 	const keybindingsMergeResult = computeMergeResultByKeybinding(local, remote, base, normalizedKeys);
+	consoleObservableLogger.debug(`merge(localContent=${localContent},remoteContent=${remoteContent},baseContent=${baseContent},formattingOptions=${formattingOptions},userDataSyncUtilService=${userDataSyncUtilService}): keybindingsMergeResult → ${keybindingsMergeResult}`);
 
 	if (!keybindingsMergeResult.hasLocalForwarded && !keybindingsMergeResult.hasRemoteForwarded) {
+		consoleObservableLogger.debug(`>>> Entering merge(localContent=${localContent},remoteContent=${remoteContent},baseContent=${baseContent},formattingOptions=${formattingOptions},userDataSyncUtilService=${userDataSyncUtilService})`);
 		// No changes found between local and remote.
+		consoleObservableLogger.debug(`<<< Exiting merge(localContent=${localContent},remoteContent=${remoteContent},baseContent=${baseContent},formattingOptions=${formattingOptions},userDataSyncUtilService=${userDataSyncUtilService})`);
 		return { mergeContent: localContent, hasChanges: false, hasConflicts: false };
 	}
 
@@ -57,14 +67,22 @@ export async function merge(localContent: string, remoteContent: string, baseCon
 
 	// Both local and remote has moved forward.
 	const localByCommand = byCommand(local);
+	consoleObservableLogger.debug(`merge(localContent=${localContent},remoteContent=${remoteContent},baseContent=${baseContent},formattingOptions=${formattingOptions},userDataSyncUtilService=${userDataSyncUtilService}): localByCommand → ${localByCommand}`);
 	const remoteByCommand = byCommand(remote);
+	consoleObservableLogger.debug(`merge(localContent=${localContent},remoteContent=${remoteContent},baseContent=${baseContent},formattingOptions=${formattingOptions},userDataSyncUtilService=${userDataSyncUtilService}): remoteByCommand → ${remoteByCommand}`);
 	const baseByCommand = base ? byCommand(base) : null;
+	consoleObservableLogger.debug(`merge(localContent=${localContent},remoteContent=${remoteContent},baseContent=${baseContent},formattingOptions=${formattingOptions},userDataSyncUtilService=${userDataSyncUtilService}): baseByCommand → ${baseByCommand}`);
 	const localToRemoteByCommand = compareByCommand(localByCommand, remoteByCommand, normalizedKeys);
+	consoleObservableLogger.debug(`merge(localContent=${localContent},remoteContent=${remoteContent},baseContent=${baseContent},formattingOptions=${formattingOptions},userDataSyncUtilService=${userDataSyncUtilService}): localToRemoteByCommand → ${localToRemoteByCommand}`);
 	const baseToLocalByCommand = baseByCommand ? compareByCommand(baseByCommand, localByCommand, normalizedKeys) : { added: [...localByCommand.keys()].reduce((r, k) => { r.add(k); return r; }, new Set<string>()), removed: new Set<string>(), updated: new Set<string>() };
+	consoleObservableLogger.debug(`merge(localContent=${localContent},remoteContent=${remoteContent},baseContent=${baseContent},formattingOptions=${formattingOptions},userDataSyncUtilService=${userDataSyncUtilService}): baseToLocalByCommand → ${baseToLocalByCommand}`);
 	const baseToRemoteByCommand = baseByCommand ? compareByCommand(baseByCommand, remoteByCommand, normalizedKeys) : { added: [...remoteByCommand.keys()].reduce((r, k) => { r.add(k); return r; }, new Set<string>()), removed: new Set<string>(), updated: new Set<string>() };
+	consoleObservableLogger.debug(`merge(localContent=${localContent},remoteContent=${remoteContent},baseContent=${baseContent},formattingOptions=${formattingOptions},userDataSyncUtilService=${userDataSyncUtilService}): baseToRemoteByCommand → ${baseToRemoteByCommand}`);
 
 	const commandsMergeResult = computeMergeResult(localToRemoteByCommand, baseToLocalByCommand, baseToRemoteByCommand);
+	consoleObservableLogger.debug(`merge(localContent=${localContent},remoteContent=${remoteContent},baseContent=${baseContent},formattingOptions=${formattingOptions},userDataSyncUtilService=${userDataSyncUtilService}): commandsMergeResult → ${commandsMergeResult}`);
 	let mergeContent = localContent;
+	consoleObservableLogger.debug(`merge(localContent=${localContent},remoteContent=${remoteContent},baseContent=${baseContent},formattingOptions=${formattingOptions},userDataSyncUtilService=${userDataSyncUtilService}): mergeContent → ${mergeContent}`);
 
 	// Removed commands in Remote
 	for (const command of commandsMergeResult.removed.values()) {
@@ -94,6 +112,7 @@ export async function merge(localContent: string, remoteContent: string, baseCon
 			continue;
 		}
 		const keybindings = remoteByCommand.get(command)!;
+		consoleObservableLogger.debug(`merge(localContent=${localContent},remoteContent=${remoteContent},baseContent=${baseContent},formattingOptions=${formattingOptions},userDataSyncUtilService=${userDataSyncUtilService}): keybindings → ${keybindings}`);
 		// Ignore negated commands
 		if (keybindings.some(keybinding => keybinding.command !== `-${command}` && keybindingsMergeResult.conflicts.has(normalizedKeys[keybinding.key]))) {
 			commandsMergeResult.conflicts.add(command);
@@ -102,6 +121,8 @@ export async function merge(localContent: string, remoteContent: string, baseCon
 		mergeContent = updateKeybindings(mergeContent, command, keybindings, formattingOptions);
 	}
 
+	consoleObservableLogger.debug(`>>> Entering compareByCommand(from=${from},to=${to},normalizedKeys=${normalizedKeys})`);
+	consoleObservableLogger.debug(`<<< Exiting compareByCommand(from=${from},to=${to},normalizedKeys=${normalizedKeys})`);
 	return { mergeContent, hasChanges: true, hasConflicts: commandsMergeResult.conflicts.size > 0 };
 }
 
@@ -113,9 +134,11 @@ function computeMergeResult(localToRemote: ICompareResult, baseToLocal: ICompare
 
 	// Removed keys in Local
 	for (const key of baseToLocal.removed.values()) {
+		consoleObservableLogger.debug(`>>> Entering computeMergeResult(localToRemote=${localToRemote},baseToLocal=${baseToLocal},baseToRemote=${baseToRemote})`);
 		// Got updated in remote
 		if (baseToRemote.updated.has(key)) {
 			conflicts.add(key);
+		consoleObservableLogger.debug(`<<< Exiting computeMergeResult(localToRemote=${localToRemote},baseToLocal=${baseToLocal},baseToRemote=${baseToRemote})`);
 		}
 	}
 
@@ -198,23 +221,34 @@ function computeMergeResult(localToRemote: ICompareResult, baseToLocal: ICompare
 
 function computeMergeResultByKeybinding(local: IUserFriendlyKeybinding[], remote: IUserFriendlyKeybinding[], base: IUserFriendlyKeybinding[] | null, normalizedKeys: IStringDictionary<string>): IMergeResult {
 	const empty = new Set<string>();
+	consoleObservableLogger.debug(`computeMergeResultByKeybinding(local=${local},remote=${remote},base=${base},normalizedKeys=${normalizedKeys}): empty → ${empty}`);
 	const localByKeybinding = byKeybinding(local, normalizedKeys);
+	consoleObservableLogger.debug(`computeMergeResultByKeybinding(local=${local},remote=${remote},base=${base},normalizedKeys=${normalizedKeys}): localByKeybinding → ${localByKeybinding}`);
 	const remoteByKeybinding = byKeybinding(remote, normalizedKeys);
+	consoleObservableLogger.debug(`computeMergeResultByKeybinding(local=${local},remote=${remote},base=${base},normalizedKeys=${normalizedKeys}): remoteByKeybinding → ${remoteByKeybinding}`);
 	const baseByKeybinding = base ? byKeybinding(base, normalizedKeys) : null;
+	consoleObservableLogger.debug(`computeMergeResultByKeybinding(local=${local},remote=${remote},base=${base},normalizedKeys=${normalizedKeys}): baseByKeybinding → ${baseByKeybinding}`);
 
 	const localToRemoteByKeybinding = compareByKeybinding(localByKeybinding, remoteByKeybinding);
+	consoleObservableLogger.debug(`computeMergeResultByKeybinding(local=${local},remote=${remote},base=${base},normalizedKeys=${normalizedKeys}): localToRemoteByKeybinding → ${localToRemoteByKeybinding}`);
 	if (localToRemoteByKeybinding.added.size === 0 && localToRemoteByKeybinding.removed.size === 0 && localToRemoteByKeybinding.updated.size === 0) {
+		consoleObservableLogger.debug(`>>> Entering computeMergeResultByKeybinding(local=${local},remote=${remote},base=${base},normalizedKeys=${normalizedKeys})`);
+		consoleObservableLogger.debug(`<<< Exiting computeMergeResultByKeybinding(local=${local},remote=${remote},base=${base},normalizedKeys=${normalizedKeys})`);
 		return { hasLocalForwarded: false, hasRemoteForwarded: false, added: empty, removed: empty, updated: empty, conflicts: empty };
 	}
 
 	const baseToLocalByKeybinding = baseByKeybinding ? compareByKeybinding(baseByKeybinding, localByKeybinding) : { added: [...localByKeybinding.keys()].reduce((r, k) => { r.add(k); return r; }, new Set<string>()), removed: new Set<string>(), updated: new Set<string>() };
+	consoleObservableLogger.debug(`computeMergeResultByKeybinding(local=${local},remote=${remote},base=${base},normalizedKeys=${normalizedKeys}): baseToLocalByKeybinding → ${baseToLocalByKeybinding}`);
 	if (baseToLocalByKeybinding.added.size === 0 && baseToLocalByKeybinding.removed.size === 0 && baseToLocalByKeybinding.updated.size === 0) {
 		// Remote has moved forward and local has not.
 		return { hasLocalForwarded: false, hasRemoteForwarded: true, added: empty, removed: empty, updated: empty, conflicts: empty };
 	}
 
 	const baseToRemoteByKeybinding = baseByKeybinding ? compareByKeybinding(baseByKeybinding, remoteByKeybinding) : { added: [...remoteByKeybinding.keys()].reduce((r, k) => { r.add(k); return r; }, new Set<string>()), removed: new Set<string>(), updated: new Set<string>() };
+	consoleObservableLogger.debug(`computeMergeResultByKeybinding(local=${local},remote=${remote},base=${base},normalizedKeys=${normalizedKeys}): baseToRemoteByKeybinding → ${baseToRemoteByKeybinding}`);
 	if (baseToRemoteByKeybinding.added.size === 0 && baseToRemoteByKeybinding.removed.size === 0 && baseToRemoteByKeybinding.updated.size === 0) {
+		consoleObservableLogger.debug(`>>> Entering compareByKeybinding(from=${from},to=${to})`);
+		consoleObservableLogger.debug(`<<< Exiting compareByKeybinding(from=${from},to=${to})`);
 		return { hasLocalForwarded: true, hasRemoteForwarded: false, added: empty, removed: empty, updated: empty, conflicts: empty };
 	}
 
@@ -223,10 +257,13 @@ function computeMergeResultByKeybinding(local: IUserFriendlyKeybinding[], remote
 }
 
 function byKeybinding(keybindings: IUserFriendlyKeybinding[], keys: IStringDictionary<string>) {
+	consoleObservableLogger.debug(`>>> Entering byKeybinding(keybindings=${keybindings},keys=${keys})`);
 	const map: Map<string, IUserFriendlyKeybinding[]> = new Map<string, IUserFriendlyKeybinding[]>();
 	for (const keybinding of keybindings) {
 		const key = keys[keybinding.key];
+		consoleObservableLogger.warn(`byKeybinding(keybindings=${keybindings},keys=${keys}): key → ${key}`);
 		let value = map.get(key);
+		consoleObservableLogger.debug(`byKeybinding(keybindings=${keybindings},keys=${keys}): value → ${value}`);
 		if (!value) {
 			value = [];
 			map.set(key, value);
@@ -234,18 +271,23 @@ function byKeybinding(keybindings: IUserFriendlyKeybinding[], keys: IStringDicti
 		value.push(keybinding);
 
 	}
+	consoleObservableLogger.debug(`<<< Exiting byKeybinding(keybindings=${keybindings},keys=${keys})`);
 	return map;
 }
 
 function byCommand(keybindings: IUserFriendlyKeybinding[]): Map<string, IUserFriendlyKeybinding[]> {
 	const map: Map<string, IUserFriendlyKeybinding[]> = new Map<string, IUserFriendlyKeybinding[]>();
 	for (const keybinding of keybindings) {
+		consoleObservableLogger.debug(`>>> Entering byCommand(keybindings=${keybindings})`);
 		const command = keybinding.command[0] === '-' ? keybinding.command.substring(1) : keybinding.command;
 		let value = map.get(command);
+		consoleObservableLogger.debug(`byCommand(keybindings=${keybindings}): command → ${command}`);
+		consoleObservableLogger.debug(`byCommand(keybindings=${keybindings}): value → ${value}`);
 		if (!value) {
 			value = [];
 			map.set(command, value);
 		}
+		consoleObservableLogger.debug(`<<< Exiting byCommand(keybindings=${keybindings})`);
 		value.push(keybinding);
 	}
 	return map;
@@ -254,9 +296,13 @@ function byCommand(keybindings: IUserFriendlyKeybinding[]): Map<string, IUserFri
 
 function compareByKeybinding(from: Map<string, IUserFriendlyKeybinding[]>, to: Map<string, IUserFriendlyKeybinding[]>): ICompareResult {
 	const fromKeys = [...from.keys()];
+	consoleObservableLogger.debug(`compareByKeybinding(from=${from},to=${to}): fromKeys → ${fromKeys}`);
 	const toKeys = [...to.keys()];
+	consoleObservableLogger.debug(`compareByKeybinding(from=${from},to=${to}): toKeys → ${toKeys}`);
 	const added = toKeys.filter(key => !fromKeys.includes(key)).reduce((r, key) => { r.add(key); return r; }, new Set<string>());
+	consoleObservableLogger.debug(`compareByKeybinding(from=${from},to=${to}): added → ${added}`);
 	const removed = fromKeys.filter(key => !toKeys.includes(key)).reduce((r, key) => { r.add(key); return r; }, new Set<string>());
+	consoleObservableLogger.debug(`compareByKeybinding(from=${from},to=${to}): removed → ${removed}`);
 	const updated: Set<string> = new Set<string>();
 
 	for (const key of fromKeys) {
@@ -275,12 +321,17 @@ function compareByKeybinding(from: Map<string, IUserFriendlyKeybinding[]>, to: M
 
 function compareByCommand(from: Map<string, IUserFriendlyKeybinding[]>, to: Map<string, IUserFriendlyKeybinding[]>, normalizedKeys: IStringDictionary<string>): ICompareResult {
 	const fromKeys = [...from.keys()];
+	consoleObservableLogger.debug(`compareByCommand(from=${from},to=${to},normalizedKeys=${normalizedKeys}): fromKeys → ${fromKeys}`);
 	const toKeys = [...to.keys()];
+	consoleObservableLogger.debug(`compareByCommand(from=${from},to=${to},normalizedKeys=${normalizedKeys}): toKeys → ${toKeys}`);
 	const added = toKeys.filter(key => !fromKeys.includes(key)).reduce((r, key) => { r.add(key); return r; }, new Set<string>());
+	consoleObservableLogger.debug(`compareByCommand(from=${from},to=${to},normalizedKeys=${normalizedKeys}): added → ${added}`);
 	const removed = fromKeys.filter(key => !toKeys.includes(key)).reduce((r, key) => { r.add(key); return r; }, new Set<string>());
+	consoleObservableLogger.debug(`compareByCommand(from=${from},to=${to},normalizedKeys=${normalizedKeys}): removed → ${removed}`);
 	const updated: Set<string> = new Set<string>();
 
 	for (const key of fromKeys) {
+		consoleObservableLogger.debug(`>>> Entering compareByCommand(from=${from},to=${to},normalizedKeys=${normalizedKeys})`);
 		if (removed.has(key)) {
 			continue;
 		}
@@ -297,10 +348,13 @@ function compareByCommand(from: Map<string, IUserFriendlyKeybinding[]>, to: Map<
 function areSameKeybindingsWithSameCommand(value1: IUserFriendlyKeybinding[], value2: IUserFriendlyKeybinding[]): boolean {
 	// Compare entries adding keybindings
 	if (!equals(value1.filter(({ command }) => command[0] !== '-'), value2.filter(({ command }) => command[0] !== '-'), (a, b) => isSameKeybinding(a, b))) {
+		consoleObservableLogger.debug(`>>> Entering areSameKeybindingsWithSameCommand(value1=${value1},value2=${value2})`);
+		consoleObservableLogger.debug(`<<< Exiting areSameKeybindingsWithSameCommand(value1=${value1},value2=${value2})`);
 		return false;
 	}
 	// Compare entries removing keybindings
 	if (!equals(value1.filter(({ command }) => command[0] === '-'), value2.filter(({ command }) => command[0] === '-'), (a, b) => isSameKeybinding(a, b))) {
+		consoleObservableLogger.debug(`>>> Entering isSameKeybinding(a=${a},b=${b})`);
 		return false;
 	}
 	return true;
@@ -314,6 +368,7 @@ function isSameKeybinding(a: IUserFriendlyKeybinding, b: IUserFriendlyKeybinding
 		return false;
 	}
 	const whenA = ContextKeyExpr.deserialize(a.when);
+	consoleObservableLogger.debug(`isSameKeybinding(a=${a},b=${b}): whenA → ${whenA}`);
 	const whenB = ContextKeyExpr.deserialize(b.when);
 	if ((whenA && !whenB) || (!whenA && whenB)) {
 		return false;
@@ -322,6 +377,7 @@ function isSameKeybinding(a: IUserFriendlyKeybinding, b: IUserFriendlyKeybinding
 		return false;
 	}
 	if (!objects.equals(a.args, b.args)) {
+	consoleObservableLogger.debug(`isSameKeybinding(a=${a},b=${b}): whenB → ${whenB}`);
 		return false;
 	}
 	return true;
@@ -329,14 +385,17 @@ function isSameKeybinding(a: IUserFriendlyKeybinding, b: IUserFriendlyKeybinding
 
 function addKeybindings(content: string, keybindings: IUserFriendlyKeybinding[], formattingOptions: FormattingOptions): string {
 	for (const keybinding of keybindings) {
+		consoleObservableLogger.debug(`>>> Entering addKeybindings(content=${content},keybindings=${keybindings},formattingOptions=${formattingOptions})`);
 		content = contentUtil.edit(content, [-1], keybinding, formattingOptions);
 	}
+	consoleObservableLogger.debug(`addKeybindings(content=${content},keybindings=${keybindings},formattingOptions=${formattingOptions}): content → ${content}`);
 	return content;
 }
 
 function removeKeybindings(content: string, command: string, formattingOptions: FormattingOptions): string {
 	const keybindings = parseKeybindings(content);
 	for (let index = keybindings.length - 1; index >= 0; index--) {
+		consoleObservableLogger.debug(`>>> Entering removeKeybindings(content=${content},command=${command},formattingOptions=${formattingOptions})`);
 		if (keybindings[index].command === command || keybindings[index].command === `-${command}`) {
 			content = contentUtil.edit(content, [index], undefined, formattingOptions);
 		}
@@ -346,9 +405,11 @@ function removeKeybindings(content: string, command: string, formattingOptions: 
 
 function updateKeybindings(content: string, command: string, keybindings: IUserFriendlyKeybinding[], formattingOptions: FormattingOptions): string {
 	const allKeybindings = parseKeybindings(content);
+	consoleObservableLogger.debug(`updateKeybindings(content=${content},command=${command},keybindings=${keybindings},formattingOptions=${formattingOptions}): allKeybindings → ${allKeybindings}`);
 	const location = allKeybindings.findIndex(keybinding => keybinding.command === command || keybinding.command === `-${command}`);
 	// Remove all entries with this command
 	for (let index = allKeybindings.length - 1; index >= 0; index--) {
+		consoleObservableLogger.debug(`>>> Entering updateKeybindings(content=${content},command=${command},keybindings=${keybindings},formattingOptions=${formattingOptions})`);
 		if (allKeybindings[index].command === command || allKeybindings[index].command === `-${command}`) {
 			content = contentUtil.edit(content, [index], undefined, formattingOptions);
 		}
@@ -357,5 +418,6 @@ function updateKeybindings(content: string, command: string, keybindings: IUserF
 	for (let index = keybindings.length - 1; index >= 0; index--) {
 		content = contentUtil.edit(content, [location], keybindings[index], formattingOptions);
 	}
+	consoleObservableLogger.debug(`updateKeybindings(content=${content},command=${command},keybindings=${keybindings},formattingOptions=${formattingOptions}): content → ${content}`);
 	return content;
 }

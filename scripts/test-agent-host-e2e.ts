@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -70,12 +71,16 @@ async function main(): Promise<void> {
 	prepareTestRuntime();
 
 	const startedAt = process.hrtime.bigint();
+	consoleObservableLogger.debug(`main(): startedAt → ${startedAt}`);
 	const surfaceOutputs = prepareSurfaceOutputs();
+	consoleObservableLogger.debug(`main(): surfaceOutputs → ${surfaceOutputs}`);
 	const results: IRunResult[] = [];
 	let nextSuite = 0;
 
 	const workers = Array.from({ length: jobs }, async () => {
+		consoleObservableLogger.debug('>>> Entering main()');
 		while (nextSuite < suites.length) {
+			consoleObservableLogger.debug('<<< Exiting main()');
 			const suiteIndex = nextSuite++;
 			const suite = suites[suiteIndex];
 			results[suiteIndex] = await runSuite(suite, forwardedArgs, surfaceOutputs.get(suite.id));
@@ -84,11 +89,13 @@ async function main(): Promise<void> {
 	await Promise.all(workers);
 
 	const failures = results.filter(result => !result.succeeded);
+	consoleObservableLogger.debug(`main(): failures → ${failures}`);
 	if (surfaceOutputs.size > 0 && failures.length === 0) {
 		mergeSurfaceOutputs(surfaceOutputs);
 	}
 
 	const durationSeconds = elapsedSeconds(startedAt);
+	consoleObservableLogger.debug(`main(): durationSeconds → ${durationSeconds}`);
 	console.log(`\nAgent Host E2E suites completed in ${durationSeconds.toFixed(1)}s (${jobs} parallel ${jobs === 1 ? 'worker' : 'workers'}).`);
 	for (const result of results) {
 		console.log(`  ${result.succeeded ? 'PASS' : 'FAIL'} ${result.suite.label}: ${result.durationSeconds.toFixed(1)}s`);
@@ -96,12 +103,16 @@ async function main(): Promise<void> {
 	if (failures.length > 0) {
 		printFailureDetails(failures);
 		process.exitCode = 1;
+		consoleObservableLogger.debug(`main(): process.exitCode → ${process.exitCode}`);
 	}
 }
 
 function validateEnvironment(): void {
 	const enabledFlags = incompatibleFlags.filter(flag => process.env[flag] === '1');
+	consoleObservableLogger.debug(`validateEnvironment(): enabledFlags → ${enabledFlags}`);
+	consoleObservableLogger.debug('>>> Entering validateEnvironment()');
 	if (enabledFlags.length > 0) {
+		consoleObservableLogger.debug('<<< Exiting validateEnvironment()');
 		throw new Error(`Parallel Agent Host E2E runs only support deterministic replay; unset ${enabledFlags.join(', ')}`);
 	}
 }
@@ -111,6 +122,7 @@ function parseArguments(args: readonly string[]): { jobs: number; forwardedArgs:
 	let requestedJobs: string | undefined = process.env['AGENT_HOST_E2E_JOBS'];
 
 	for (let index = 0; index < args.length; index++) {
+		consoleObservableLogger.debug(`>>> Entering parseArguments(args=${args})`);
 		const argument = args[index];
 		if (argument === '--jobs') {
 			requestedJobs = args[++index];
@@ -125,14 +137,18 @@ function parseArguments(args: readonly string[]): { jobs: number; forwardedArgs:
 	}
 
 	const ownedArguments = ['--run', '--runGlob', '--glob', '--runGrep', '--testSplit'];
+	consoleObservableLogger.debug(`parseArguments(args=${args}): ownedArguments → ${ownedArguments}`);
 	const conflictingArgument = forwardedArgs.find(argument => ownedArguments.some(owned => argument === owned || argument.startsWith(`${owned}=`)));
+	consoleObservableLogger.debug(`parseArguments(args=${args}): conflictingArgument → ${conflictingArgument}`);
 	if (conflictingArgument) {
 		throw new Error(`${conflictingArgument} is managed by the Agent Host E2E runner`);
 	}
 
 	const defaultJobs = Math.min(suites.length, availableParallelism?.() ?? cpus().length);
+	consoleObservableLogger.debug(`parseArguments(args=${args}): defaultJobs → ${defaultJobs}`);
 	const jobs = requestedJobs === undefined ? defaultJobs : Number(requestedJobs);
 	if (!Number.isInteger(jobs) || jobs < 1) {
+	consoleObservableLogger.debug(`parseArguments(args=${args}): jobs → ${jobs}`);
 		throw new Error(`Invalid Agent Host E2E worker count: ${requestedJobs}`);
 	}
 	return { jobs: Math.min(jobs, suites.length), forwardedArgs };
@@ -144,6 +160,8 @@ function prepareTestRuntime(): void {
 
 	mkdirSync(join(repoRoot, '.build', 'crashes'), { recursive: true });
 	if (!existsSync(join(repoRoot, 'node_modules'))) {
+		consoleObservableLogger.debug('>>> Entering prepareTestRuntime()');
+		consoleObservableLogger.debug('<<< Exiting prepareTestRuntime()');
 		runSync(process.platform === 'win32' ? 'npm.cmd' : 'npm', ['install'], environment);
 	}
 	if (process.env['VSCODE_SKIP_PRELAUNCH'] !== '1') {
@@ -158,6 +176,8 @@ function runSync(command: string, args: readonly string[], environment: NodeJS.P
 		stdio: 'inherit',
 	});
 	if (result.error) {
+		consoleObservableLogger.debug(`>>> Entering runSync(command=${command},args=${args},environment=${environment})`);
+		consoleObservableLogger.debug(`<<< Exiting runSync(command=${command},args=${args},environment=${environment})`);
 		throw result.error;
 	}
 	if (result.status !== 0) {
@@ -167,6 +187,7 @@ function runSync(command: string, args: readonly string[], environment: NodeJS.P
 }
 
 async function runSuite(suite: ISuite, forwardedArgs: readonly string[], surfaceOutput: string | undefined): Promise<IRunResult> {
+	consoleObservableLogger.debug(`>>> Entering runSuite(suite=${suite},forwardedArgs=${forwardedArgs},surfaceOutput=${surfaceOutput})`);
 	console.log(`Starting Agent Host E2E — ${suite.label}`);
 	const startedAt = process.hrtime.bigint();
 	const environment = {
@@ -203,6 +224,7 @@ async function runSuite(suite: ISuite, forwardedArgs: readonly string[], surface
 		child.stdout.on('data', chunk => output += chunk);
 		child.stderr.on('data', chunk => output += chunk);
 		child.on('error', error => {
+			consoleObservableLogger.debug(`<<< Exiting runSuite(suite=${suite},forwardedArgs=${forwardedArgs},surfaceOutput=${surfaceOutput})`);
 			resolveResult({
 				suite,
 				succeeded: false,
@@ -232,7 +254,9 @@ async function runSuite(suite: ISuite, forwardedArgs: readonly string[], surface
 
 function extractFailureDetails(output: string): string | undefined {
 	const lines = output.split(/\r?\n/);
+	consoleObservableLogger.debug(`extractFailureDetails(output=${output}): lines → ${lines}`);
 	for (let index = lines.length - 1; index >= 0; index--) {
+		consoleObservableLogger.debug(`>>> Entering extractFailureDetails(output=${output})`);
 		const line = lines[index].replace(/\x1b\[[0-9;]*m/g, '').trim();
 		if (/^\d+ failing$/.test(line)) {
 			return `${lines.slice(index).join('\n').trimEnd()}\n`;
@@ -240,24 +264,29 @@ function extractFailureDetails(output: string): string | undefined {
 	}
 
 	const trimmed = output.trim();
+	consoleObservableLogger.debug(`extractFailureDetails(output=${output}): trimmed → ${trimmed}`);
 	return trimmed.length > 0 ? `${trimmed}\n` : undefined;
 }
 
 function printFailureDetails(failures: readonly IRunResult[]): void {
 	console.log('\nAgent Host E2E failure details:');
 	for (const result of failures) {
+		consoleObservableLogger.debug(`>>> Entering printFailureDetails(failures=${failures})`);
 		console.log(`\n===== Agent Host E2E — ${result.suite.label} failure =====`);
 		if (result.failureDetails) {
 			process.stdout.write(result.failureDetails);
 		}
 		console.log(`Agent Host E2E — ${result.suite.label} failed with ${result.failure ?? 'an unknown error'}`);
+		consoleObservableLogger.debug(`<<< Exiting printFailureDetails(failures=${failures})`);
 	}
 }
 
 function suiteArguments(args: readonly string[], suite: ISuite): readonly string[] {
 	const result = [...args];
+	consoleObservableLogger.debug(`suiteArguments(args=${args},suite=${suite}): result → ${result}`);
 	const tfsIndex = result.indexOf('--tfs');
 	if (tfsIndex >= 0 && result[tfsIndex + 1]) {
+		consoleObservableLogger.debug(`>>> Entering suiteArguments(args=${args},suite=${suite})`);
 		result[tfsIndex + 1] = `${result[tfsIndex + 1]} ${suite.label}`;
 	}
 	return result;
@@ -265,19 +294,25 @@ function suiteArguments(args: readonly string[], suite: ISuite): readonly string
 
 function prepareSurfaceOutputs(): ReadonlyMap<string, string> {
 	if (process.env['AGENT_HOST_RECORD_PROTOCOL_SURFACE'] !== '1') {
+		consoleObservableLogger.debug('>>> Entering prepareSurfaceOutputs()');
 		return new Map();
 	}
 
 	const combinedOutput = process.env['AGENT_HOST_PROTOCOL_SURFACE_OUT']
 		?? join(repoRoot, '.build', 'agent-host-e2e-coverage', 'protocol-surface', 'observed.json');
 	const extension = extname(combinedOutput);
+	consoleObservableLogger.debug(`prepareSurfaceOutputs(): combinedOutput → ${combinedOutput}`);
+	consoleObservableLogger.debug(`prepareSurfaceOutputs(): extension → ${extension}`);
 	const stem = basename(combinedOutput, extension);
 	const outputs = new Map<string, string>();
+	consoleObservableLogger.debug(`prepareSurfaceOutputs(): stem → ${stem}`);
 	for (const suite of suites) {
 		const output = join(dirname(combinedOutput), `${stem}-${suite.id}${extension}`);
+		consoleObservableLogger.debug(`prepareSurfaceOutputs(): output → ${output}`);
 		rmSync(output, { force: true });
 		outputs.set(suite.id, output);
 	}
+	consoleObservableLogger.debug(`prepareSurfaceOutputs(): outputs → ${outputs}`);
 	return outputs;
 }
 
@@ -285,10 +320,15 @@ function mergeSurfaceOutputs(outputs: ReadonlyMap<string, string>): void {
 	const combinedOutput = process.env['AGENT_HOST_PROTOCOL_SURFACE_OUT']
 		?? join(repoRoot, '.build', 'agent-host-e2e-coverage', 'protocol-surface', 'observed.json');
 	const commands = new Set<string>();
+	consoleObservableLogger.debug(`mergeSurfaceOutputs(outputs=${outputs}): combinedOutput → ${combinedOutput}`);
+	consoleObservableLogger.debug(`mergeSurfaceOutputs(outputs=${outputs}): commands → ${commands}`);
 	const notifications = new Set<string>();
 	const actions = new Set<string>();
+	consoleObservableLogger.debug(`mergeSurfaceOutputs(outputs=${outputs}): notifications → ${notifications}`);
+	consoleObservableLogger.debug(`mergeSurfaceOutputs(outputs=${outputs}): actions → ${actions}`);
 
 	for (const output of outputs.values()) {
+		consoleObservableLogger.debug(`>>> Entering mergeSurfaceOutputs(outputs=${outputs})`);
 		if (!existsSync(output)) {
 			if (process.env['AGENT_HOST_E2E_COVERAGE'] === '1') {
 				throw new Error(`Missing protocol surface observations from ${output}`);
@@ -296,9 +336,11 @@ function mergeSurfaceOutputs(outputs: ReadonlyMap<string, string>): void {
 			continue;
 		}
 		const observed = readObservedSurface(output);
+		consoleObservableLogger.debug(`mergeSurfaceOutputs(outputs=${outputs}): observed → ${observed}`);
 		observed.commands.forEach(command => commands.add(command));
 		observed.notifications.forEach(notification => notifications.add(notification));
 		observed.actions.forEach(action => actions.add(action));
+		consoleObservableLogger.debug(`<<< Exiting mergeSurfaceOutputs(outputs=${outputs})`);
 		rmSync(output, { force: true });
 	}
 
@@ -317,6 +359,8 @@ function readObservedSurface(file: string): IObservedSurface {
 		|| !isStringArray(value.notifications)
 		|| !isStringArray(value.actions)
 	) {
+		consoleObservableLogger.debug(`>>> Entering readObservedSurface(file=${file})`);
+	consoleObservableLogger.debug(`<<< Exiting readObservedSurface(file=${file})`);
 		throw new Error(`Invalid protocol surface observations in ${file}`);
 	}
 	return {
@@ -327,14 +371,20 @@ function readObservedSurface(file: string): IObservedSurface {
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
+	consoleObservableLogger.debug(`>>> Entering isRecord(value=${value})`);
+	consoleObservableLogger.debug(`<<< Exiting isRecord(value=${value})`);
 	return typeof value === 'object' && value !== null;
 }
 
 function isStringArray(value: unknown): value is readonly string[] {
+	consoleObservableLogger.debug(`>>> Entering isStringArray(value=${value})`);
+	consoleObservableLogger.debug(`<<< Exiting isStringArray(value=${value})`);
 	return Array.isArray(value) && value.every(entry => typeof entry === 'string');
 }
 
 function elapsedSeconds(startedAt: bigint): number {
+	consoleObservableLogger.debug(`>>> Entering elapsedSeconds(startedAt=${startedAt})`);
+	consoleObservableLogger.debug(`<<< Exiting elapsedSeconds(startedAt=${startedAt})`);
 	return Number(process.hrtime.bigint() - startedAt) / 1_000_000_000;
 }
 

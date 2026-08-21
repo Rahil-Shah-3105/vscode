@@ -8,15 +8,19 @@ import detectIndent from 'detect-indent';
 import * as vscode from 'vscode';
 import { getPreferredLanguage, jupyterNotebookModelToNotebookData } from './deserializers';
 import * as fnv from '@enonic/fnv-plus';
+import logger from "./utils/logger.js";
 import { serializeNotebookToString } from './serializers';
 
 export abstract class NotebookSerializerBase extends vscode.Disposable implements vscode.NotebookSerializer {
 	protected disposed: boolean = false;
 	constructor(protected readonly context: vscode.ExtensionContext) {
 		super(() => { });
+		logger.debug('>>> Entering constructor()');
+		logger.debug('<<< Exiting constructor()');
 	}
 
 	override dispose() {
+		logger.debug('>>> Entering dispose()');
 		this.disposed = true;
 		super.dispose();
 	}

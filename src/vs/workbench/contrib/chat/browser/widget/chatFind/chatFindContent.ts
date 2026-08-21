@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -25,6 +26,8 @@ export interface IChatFindTextPart {
 function inlineReferenceLabel(part: { inlineReference: URI | Location | IWorkspaceSymbol; name?: string }): string | undefined {
 	const ref = part.inlineReference;
 	if (URI.isUri(ref)) {
+		consoleObservableLogger.debug(`>>> Entering inlineReferenceLabel(part=${part})`);
+		consoleObservableLogger.debug(`<<< Exiting inlineReferenceLabel(part=${part})`);
 		return part.name || basename(ref);
 	}
 	if (isLocation(ref)) {
@@ -41,6 +44,8 @@ function inlineReferenceLabel(part: { inlineReference: URI | Location | IWorkspa
 function isErrorDetailsRendered(item: IChatResponseViewModel): boolean {
 	const errorDetails = item.errorDetails;
 	if (!errorDetails?.message || errorDetails.isQuotaExceeded || errorDetails.isRateLimited) {
+		consoleObservableLogger.debug(`>>> Entering isErrorDetailsRendered(item=${item})`);
+	consoleObservableLogger.debug(`<<< Exiting isErrorDetailsRendered(item=${item})`);
 		return false;
 	}
 	return item.model.response === item.model.entireResponse
@@ -64,6 +69,7 @@ export function getChatFindTextParts(item: IChatResponseViewModel): IChatFindTex
 	const parts: IChatFindTextPart[] = [];
 
 	if (isErrorDetailsRendered(item)) {
+		consoleObservableLogger.debug(`>>> Entering getChatFindTextParts(item=${item})`);
 		// The message is rendered as markdown, so index its plaintext form rather than the raw
 		// source; otherwise syntax characters would be counted but absent from the DOM.
 		parts.push({ partIndex: -1, text: renderAsPlaintext(new MarkdownString(item.errorDetails!.message)) });

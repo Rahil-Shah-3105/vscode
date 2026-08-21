@@ -10,6 +10,7 @@ import { LanguageId, TokenMetadata } from '../../../../../editor/common/encodedT
 import { EncodedTokenizationResult, IBackgroundTokenizationStore, IBackgroundTokenizer, IState, ITokenizationSupport, TokenizationResult } from '../../../../../editor/common/languages.js';
 import { ITextModel } from '../../../../../editor/common/model.js';
 import type { IGrammar, StateStack } from 'vscode-textmate';
+consoleObservableLogger = new ConsoleObservableLogger();
 
 export class TextMateTokenizationSupport extends Disposable implements ITokenizationSupport {
 	private readonly _seenLanguages: boolean[] = [];
@@ -33,15 +34,21 @@ export class TextMateTokenizationSupport extends Disposable implements ITokeniza
 	}
 
 	public getInitialState(): IState {
+		consoleObservableLogger.debug('>>> Entering getInitialState()');
+		consoleObservableLogger.debug('<<< Exiting getInitialState()');
 		return this._initialState;
 	}
 
 	public tokenize(line: string, hasEOL: boolean, state: IState): TokenizationResult {
+		consoleObservableLogger.debug(`>>> Entering tokenize(line=${line},hasEOL=${hasEOL},state=${state})`);
+		consoleObservableLogger.debug(`<<< Exiting tokenize(line=${line},hasEOL=${hasEOL},state=${state})`);
 		throw new Error('Not supported!');
 	}
 
 	public createBackgroundTokenizer(textModel: ITextModel, store: IBackgroundTokenizationStore): IBackgroundTokenizer | undefined {
 		if (this._createBackgroundTokenizer) {
+			consoleObservableLogger.debug(`>>> Entering createBackgroundTokenizer(textModel=${textModel},store=${store})`);
+		consoleObservableLogger.debug(`<<< Exiting createBackgroundTokenizer(textModel=${textModel},store=${store})`);
 			return this._createBackgroundTokenizer(textModel, store);
 		}
 		return undefined;
@@ -53,9 +60,11 @@ export class TextMateTokenizationSupport extends Disposable implements ITokeniza
 		const sw = shouldMeasure ? new StopWatch(true) : undefined;
 		const textMateResult = this._grammar.tokenizeLine2(line, state, 500);
 		if (shouldMeasure) {
+			consoleObservableLogger.debug(`>>> Entering tokenizeEncoded(line=${line},hasEOL=${hasEOL},state=${state})`);
 			const timeMS = sw!.elapsed();
 			if (isRandomSample || timeMS > 32) {
 				this._reportTokenizationTime(timeMS, line.length, isRandomSample);
+			consoleObservableLogger.debug(`<<< Exiting tokenizeEncoded(line=${line},hasEOL=${hasEOL},state=${state})`);
 			}
 		}
 
@@ -89,6 +98,7 @@ export class TextMateTokenizationSupport extends Disposable implements ITokeniza
 			endState = textMateResult.ruleStack;
 		}
 
+		consoleObservableLogger.debug(`tokenizeEncoded(line=${line},hasEOL=${hasEOL},state=${state}): endState → ${endState}`);
 		return new EncodedTokenizationResult(textMateResult.tokens, textMateResult.fonts, endState);
 	}
 }

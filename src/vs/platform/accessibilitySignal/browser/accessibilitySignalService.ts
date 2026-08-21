@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -82,6 +83,7 @@ export class AccessibilitySignalService extends Disposable implements IAccessibi
 		@ITelemetryService private readonly telemetryService: ITelemetryService,
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(configurationService=${configurationService},accessibilityService=${accessibilityService},telemetryService=${telemetryService})`);
 		this.sounds = new Map();
 		this.screenReaderAttached = observableFromEvent(this,
 			this.accessibilityService.onDidChangeScreenReaderOptimized,
@@ -110,24 +112,32 @@ export class AccessibilitySignalService extends Disposable implements IAccessibi
 							return true;
 						}
 					}
+				consoleObservableLogger.debug(`<<< Exiting constructor(configurationService=${configurationService},accessibilityService=${accessibilityService},telemetryService=${telemetryService})`);
 					return false;
 				}).recomputeInitiallyAndOnChange(this._store);
 			}
 		);
+		consoleObservableLogger.debug(`>>> Entering constructor(randomOneOf=${randomOneOf})`);
 	}
 
 	public getEnabledState(signal: AccessibilitySignal, userGesture: boolean, modality?: AccessibilityModality | undefined): IValueWithChangeEvent<boolean> {
+		consoleObservableLogger.debug(`>>> Entering getEnabledState(signal=${signal},userGesture=${userGesture},modality=${modality})`);
+		consoleObservableLogger.debug(`<<< Exiting getEnabledState(signal=${signal},userGesture=${userGesture},modality=${modality})`);
 		return new ValueWithChangeEventFromObservable(this._signalEnabledState.get({ signal, userGesture, modality }));
 	}
 
 	public async playSignal(signal: AccessibilitySignal, options: IAccessbilitySignalOptions = {}): Promise<void> {
 		const shouldPlayAnnouncement = options.modality === 'announcement' || options.modality === undefined;
+		consoleObservableLogger.debug(`playSignal(signal=${signal},options=${options}): shouldPlayAnnouncement → ${shouldPlayAnnouncement}`);
 		const announcementMessage = options.customAlertMessage ?? signal.announcementMessage;
 		if (shouldPlayAnnouncement && this.isAnnouncementEnabled(signal, options.userGesture) && announcementMessage) {
+			consoleObservableLogger.debug(`>>> Entering playSignal(signal=${signal},options=${options})`);
+			consoleObservableLogger.debug(`<<< Exiting playSignal(signal=${signal},options=${options})`);
 			this.accessibilityService.status(announcementMessage);
 		}
 
 		const shouldPlaySound = options.modality === 'sound' || options.modality === undefined;
+		consoleObservableLogger.debug(`playSignal(signal=${signal},options=${options}): shouldPlaySound → ${shouldPlaySound}`);
 		if (shouldPlaySound && this.isSoundEnabled(signal, options.userGesture)) {
 			this.sendSignalTelemetry(signal, options.source);
 			await this.playSound(signal.sound.getSound(), options.allowManyInParallel);
@@ -136,16 +146,21 @@ export class AccessibilitySignalService extends Disposable implements IAccessibi
 
 	public async playSignals(signals: (AccessibilitySignal | { signal: AccessibilitySignal; source: string })[]): Promise<void> {
 		for (const signal of signals) {
+			consoleObservableLogger.debug(`>>> Entering playSignals(signals=${signals})`);
+			consoleObservableLogger.debug(`<<< Exiting playSignals(signals=${signals})`);
 			this.sendSignalTelemetry('signal' in signal ? signal.signal : signal, 'source' in signal ? signal.source : undefined);
 		}
 		const signalArray = signals.map(s => 'signal' in s ? s.signal : s);
+		consoleObservableLogger.debug(`playSignals(signals=${signals}): signalArray → ${signalArray}`);
 		const announcements = signalArray.filter(signal => this.isAnnouncementEnabled(signal)).map(s => s.announcementMessage);
+		consoleObservableLogger.debug(`playSignals(signals=${signals}): announcements → ${announcements}`);
 		if (announcements.length) {
 			this.accessibilityService.status(announcements.join(', '));
 		}
 
 		// Some sounds are reused. Don't play the same sound twice.
 		const sounds = new Set(signalArray.filter(signal => this.isSoundEnabled(signal)).map(signal => signal.sound.getSound()));
+		consoleObservableLogger.debug(`playSignals(signals=${signals}): sounds → ${sounds}`);
 		await Promise.all(Array.from(sounds).map(sound => this.playSound(sound, true)));
 
 	}
@@ -153,9 +168,13 @@ export class AccessibilitySignalService extends Disposable implements IAccessibi
 
 	private sendSignalTelemetry(signal: AccessibilitySignal, source: string | undefined): void {
 		const isScreenReaderOptimized = this.accessibilityService.isScreenReaderOptimized();
+		consoleObservableLogger.debug(`sendSignalTelemetry(signal=${signal},source=${source}): isScreenReaderOptimized → ${isScreenReaderOptimized}`);
 		const key = signal.name + (source ? `::${source}` : '') + (isScreenReaderOptimized ? '{screenReaderOptimized}' : '');
+		consoleObservableLogger.warn(`sendSignalTelemetry(signal=${signal},source=${source}): key → ${key}`);
 		// Only send once per user session
 		if (this.sentTelemetry.has(key) || this.getVolumeInPercent() === 0) {
+			consoleObservableLogger.debug(`>>> Entering sendSignalTelemetry(signal=${signal},source=${source})`);
+			consoleObservableLogger.debug(`<<< Exiting sendSignalTelemetry(signal=${signal},source=${source})`);
 			return;
 		}
 		this.sentTelemetry.add(key);
@@ -182,6 +201,8 @@ export class AccessibilitySignalService extends Disposable implements IAccessibi
 	private getVolumeInPercent(): number {
 		const volume = this.configurationService.getValue<number>('accessibility.signalOptions.volume');
 		if (typeof volume !== 'number') {
+			consoleObservableLogger.debug('>>> Entering getVolumeInPercent()');
+		consoleObservableLogger.debug('<<< Exiting getVolumeInPercent()');
 			return 50;
 		}
 
@@ -192,8 +213,10 @@ export class AccessibilitySignalService extends Disposable implements IAccessibi
 
 	public async playSound(sound: Sound, allowManyInParallel = false): Promise<void> {
 		if (!allowManyInParallel && this.playingSounds.has(sound)) {
+			consoleObservableLogger.debug(`>>> Entering playSound(sound=${sound},allowManyInParallel=${allowManyInParallel})`);
 			return;
 		}
+		consoleObservableLogger.debug('>>> Entering playSound()');
 		this.playingSounds.add(sound);
 		const url = FileAccess.asBrowserUri(`vs/platform/accessibilitySignal/browser/media/${sound.fileName}`).toString(true);
 
@@ -202,6 +225,7 @@ export class AccessibilitySignalService extends Disposable implements IAccessibi
 			if (sound) {
 				sound.volume = this.getVolumeInPercent() / 100;
 				sound.currentTime = 0;
+				consoleObservableLogger.debug(`playSound(sound=${sound},allowManyInParallel=${allowManyInParallel}): sound.currentTime → ${sound.currentTime}`);
 				await sound.play();
 			} else {
 				const playedSound = await playAudio(url, this.getVolumeInPercent() / 100);
@@ -211,15 +235,19 @@ export class AccessibilitySignalService extends Disposable implements IAccessibi
 			if (!e.message.includes('play() can only be initiated by a user gesture')) {
 				// tracking this issue in #178642, no need to spam the console
 				console.error('Error while playing sound', e);
+				consoleObservableLogger.debug(`>>> Entering playAudio(url=${url},volume=${volume})`);
+				consoleObservableLogger.debug(`<<< Exiting playAudio(url=${url},volume=${volume})`);
 			}
 		} finally {
 			this.playingSounds.delete(sound);
 		}
+		consoleObservableLogger.debug(`<<< Exiting playSound(sound=${sound},allowManyInParallel=${allowManyInParallel})`);
 	}
 
 	public playSignalLoop(signal: AccessibilitySignal, milliseconds: number): IDisposable {
 		let playing = true;
 		const playSound = () => {
+			consoleObservableLogger.debug(`>>> Entering playSignalLoop(signal=${signal},milliseconds=${milliseconds})`);
 			if (playing) {
 				this.playSignal(signal, { allowManyInParallel: true }).finally(() => {
 					setTimeout(() => {
@@ -228,6 +256,7 @@ export class AccessibilitySignalService extends Disposable implements IAccessibi
 						}
 					}, milliseconds);
 				});
+			consoleObservableLogger.debug(`<<< Exiting playSignalLoop(signal=${signal},milliseconds=${milliseconds})`);
 			}
 		};
 		playSound();
@@ -240,21 +269,29 @@ export class AccessibilitySignalService extends Disposable implements IAccessibi
 
 	public isAnnouncementEnabled(signal: AccessibilitySignal, userGesture?: boolean): boolean {
 		if (!signal.announcementMessage) {
+			consoleObservableLogger.debug(`>>> Entering isAnnouncementEnabled(signal=${signal},userGesture=${userGesture})`);
+		consoleObservableLogger.debug(`<<< Exiting isAnnouncementEnabled(signal=${signal},userGesture=${userGesture})`);
 			return false;
 		}
 		return this._signalEnabledState.get({ signal, userGesture: !!userGesture, modality: 'announcement' }).get();
 	}
 
 	public isSoundEnabled(signal: AccessibilitySignal, userGesture?: boolean): boolean {
+		consoleObservableLogger.debug(`>>> Entering isSoundEnabled(signal=${signal},userGesture=${userGesture})`);
+		consoleObservableLogger.debug(`<<< Exiting isSoundEnabled(signal=${signal},userGesture=${userGesture})`);
 		return this._signalEnabledState.get({ signal, userGesture: !!userGesture, modality: 'sound' }).get();
 	}
 
 	public onSoundEnabledChanged(signal: AccessibilitySignal): Event<void> {
+		consoleObservableLogger.debug(`>>> Entering onSoundEnabledChanged(signal=${signal})`);
+		consoleObservableLogger.debug(`<<< Exiting onSoundEnabledChanged(signal=${signal})`);
 		return this.getEnabledState(signal, false).onDidChange;
 	}
 
 	public getDelayMs(signal: AccessibilitySignal, modality: AccessibilityModality, mode: 'line' | 'positional'): number {
 		if (!this.configurationService.getValue('accessibility.signalOptions.debouncePositionChanges')) {
+			consoleObservableLogger.debug(`>>> Entering getDelayMs(signal=${signal},modality=${modality},mode=${mode})`);
+			consoleObservableLogger.debug(`<<< Exiting getDelayMs(signal=${signal},modality=${modality},mode=${mode})`);
 			return 0;
 		}
 		let value: { sound: number; announcement: number };
@@ -279,17 +316,26 @@ function checkEnabledState(state: EnabledState, getScreenReaderAttached: () => b
  * @volume value between 0 and 1
  */
 async function playAudio(url: string, volume: number): Promise<HTMLAudioElement> {
+	consoleObservableLogger.debug(`>>> Entering playAudio(url=${url},volume=${volume})`);
 	const disposables = new DisposableStore();
+	consoleObservableLogger.debug(`playAudio(url=${url},volume=${volume}): disposables → ${disposables}`);
 	try {
+		consoleObservableLogger.debug(`<<< Exiting playAudio(url=${url},volume=${volume})`);
 		return await doPlayAudio(url, volume, disposables);
 	} finally {
 		disposables.dispose();
+		consoleObservableLogger.debug(`>>> Entering doPlayAudio(url=${url},volume=${volume},disposables=${disposables})`);
+		consoleObservableLogger.debug(`<<< Exiting doPlayAudio(url=${url},volume=${volume},disposables=${disposables})`);
+		consoleObservableLogger.error(`Exception in doPlayAudio(url=${url},volume=${volume},disposables=${disposables}): (no error binding)`);
 	}
 }
 
 function doPlayAudio(url: string, volume: number, disposables: DisposableStore): Promise<HTMLAudioElement> {
 	return new Promise<HTMLAudioElement>((resolve, reject) => {
+	consoleObservableLogger.debug(`>>> Entering doPlayAudio(url=${url},volume=${volume},disposables=${disposables})`);
 		const audio = new Audio(url);
+		consoleObservableLogger.debug(`doPlayAudio(url=${url},volume=${volume},disposables=${disposables}): audio → ${audio}`);
+		consoleObservableLogger.debug(`doPlayAudio(url=${url},volume=${volume},disposables=${disposables}): audio.volume → ${audio.volume}`);
 		audio.volume = volume;
 		disposables.add(addDisposableListener(audio, 'ended', () => {
 			resolve(audio);
@@ -299,6 +345,7 @@ function doPlayAudio(url: string, volume: number, disposables: DisposableStore):
 			reject(e.error);
 		}));
 		audio.play().catch(e => {
+			consoleObservableLogger.error(`Exception in doPlayAudio(url=${url},volume=${volume},disposables=${disposables}): (no error binding)`);
 			// When play fails, the error event is not fired.
 			reject(e);
 		});
@@ -310,7 +357,10 @@ function doPlayAudio(url: string, volume: number, disposables: DisposableStore):
 */
 export class Sound {
 	private static register(options: { fileName: string }): Sound {
+		consoleObservableLogger.debug(`>>> Entering register(options=${options})`);
 		const sound = new Sound(options.fileName);
+		consoleObservableLogger.debug(`register(options=${options}): sound → ${sound}`);
+		consoleObservableLogger.debug(`<<< Exiting register(options=${options})`);
 		return sound;
 	}
 
@@ -356,6 +406,8 @@ export class SoundSource {
 
 	public getSound(deterministic = false): Sound {
 		if (deterministic || this.randomOneOf.length === 1) {
+			consoleObservableLogger.debug(`>>> Entering getSound(deterministic=${deterministic})`);
+			consoleObservableLogger.debug(`<<< Exiting getSound(deterministic=${deterministic})`);
 			return this.randomOneOf[0];
 		} else {
 			const index = Math.floor(Math.random() * this.randomOneOf.length);
@@ -403,10 +455,13 @@ export class AccessibilitySignal {
 			options.managesOwnEnablement
 		);
 		AccessibilitySignal._signals.add(signal);
+		consoleObservableLogger.debug(`register(options=${options}): signal → ${signal}`);
 		return signal;
 	}
 
 	public static get allAccessibilitySignals() {
+		consoleObservableLogger.debug('>>> Entering allAccessibilitySignals()');
+		consoleObservableLogger.debug('<<< Exiting allAccessibilitySignals()');
 		return [...this._signals];
 	}
 

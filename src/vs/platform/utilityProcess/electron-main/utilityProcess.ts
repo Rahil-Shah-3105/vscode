@@ -12,6 +12,7 @@ import { timeout } from '../../../base/common/async.js';
 import { FileAccess } from '../../../base/common/network.js';
 import { IWindowsMainService } from '../../windows/electron-main/windows.js';
 import Severity from '../../../base/common/severity.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { ITelemetryService } from '../../telemetry/common/telemetry.js';
 import { ILifecycleMainService } from '../../lifecycle/electron-main/lifecycleMainService.js';
 import { removeDangerousEnvVariables } from '../../../base/common/processes.js';
@@ -110,8 +111,10 @@ export interface IWindowUtilityProcessConfiguration extends IUtilityProcessConfi
 }
 
 function isWindowUtilityProcessConfiguration(config: IUtilityProcessConfiguration): config is IWindowUtilityProcessConfiguration {
+	consoleObservableLogger.debug(`>>> Entering isWindowUtilityProcessConfiguration(config=${config})`);
 	const candidate = config as IWindowUtilityProcessConfiguration;
 
+	consoleObservableLogger.debug(`<<< Exiting isWindowUtilityProcessConfiguration(config=${config})`);
 	return typeof candidate.responseWindowId === 'number';
 }
 

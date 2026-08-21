@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -51,10 +52,12 @@ export interface ISimpleModel {
 
 export function createModelLineProjection(lineBreakData: ModelLineProjectionData | null, isVisible: boolean): IModelLineProjection {
 	if (lineBreakData === null) {
+		consoleObservableLogger.debug(`>>> Entering createModelLineProjection(lineBreakData=${lineBreakData},isVisible=${isVisible})`);
 		// No mapping needed
 		if (isVisible) {
 			return IdentityModelLineProjection.INSTANCE;
 		}
+		consoleObservableLogger.debug(`<<< Exiting createModelLineProjection(lineBreakData=${lineBreakData},isVisible=${isVisible})`);
 		return HiddenModelLineProjection.INSTANCE;
 	} else {
 		return new ModelLineProjection(lineBreakData, isVisible);
@@ -71,25 +74,36 @@ class ModelLineProjection implements IModelLineProjection {
 	private _isVisible: boolean;
 
 	constructor(lineBreakData: ModelLineProjectionData, isVisible: boolean) {
+		consoleObservableLogger.debug(`>>> Entering constructor(lineBreakData=${lineBreakData},isVisible=${isVisible})`);
+		consoleObservableLogger.debug(`constructor(lineBreakData=${lineBreakData},isVisible=${isVisible}): this._projectionData → ${this._projectionData}`);
 		this._projectionData = lineBreakData;
+		consoleObservableLogger.debug('<<< Exiting constructor()');
 		this._isVisible = isVisible;
 	}
 
 	public isVisible(): boolean {
+		consoleObservableLogger.debug('>>> Entering isVisible()');
+		consoleObservableLogger.debug('<<< Exiting isVisible()');
 		return this._isVisible;
 	}
 
 	public setVisible(isVisible: boolean): IModelLineProjection {
+		consoleObservableLogger.debug(`>>> Entering setVisible(isVisible=${isVisible})`);
 		this._isVisible = isVisible;
+		consoleObservableLogger.debug(`setVisible(isVisible=${isVisible}): this._isVisible → ${this._isVisible}`);
 		return this;
 	}
 
 	public getProjectionData(): ModelLineProjectionData | null {
+		consoleObservableLogger.debug('>>> Entering getProjectionData()');
+		consoleObservableLogger.debug('<<< Exiting getProjectionData()');
 		return this._projectionData;
 	}
 
 	public getViewLineCount(): number {
 		if (!this._isVisible) {
+			consoleObservableLogger.debug('>>> Entering getViewLineCount()');
+		consoleObservableLogger.debug('<<< Exiting getViewLineCount()');
 			return 0;
 		}
 		return this._projectionData.getOutputLineCount();
@@ -103,6 +117,7 @@ class ModelLineProjection implements IModelLineProjection {
 
 		let r: string;
 		if (this._projectionData.injectionOffsets !== null) {
+			consoleObservableLogger.debug(`>>> Entering getViewLineContent(model=${model},modelLineNumber=${modelLineNumber},outputLineIndex=${outputLineIndex})`);
 			const injectedTexts = this._projectionData.injectionOffsets.map(
 				(offset, idx) => new LineInjectedText(
 					0,
@@ -116,6 +131,9 @@ class ModelLineProjection implements IModelLineProjection {
 				model.getLineContent(modelLineNumber),
 				injectedTexts
 			);
+			consoleObservableLogger.debug(`<<< Exiting getViewLineContent(model=${model},modelLineNumber=${modelLineNumber},outputLineIndex=${outputLineIndex})`);
+			consoleObservableLogger.debug(`<<< Exiting getViewLineContent(model=${model},modelLineNumber=${modelLineNumber},_outputLineIndex=${_outputLineIndex})`);
+			consoleObservableLogger.debug(`<<< Exiting getViewLineContent(_model=${_model},_modelLineNumber=${_modelLineNumber},_outputLineIndex=${_outputLineIndex})`);
 			r = lineWithInjections.substring(startOffsetInInputWithInjections, endOffsetInInputWithInjections);
 		} else {
 			r = model.getValueInRange({
@@ -128,23 +146,36 @@ class ModelLineProjection implements IModelLineProjection {
 
 		if (outputLineIndex > 0) {
 			r = spaces(this._projectionData.wrappedTextIndentLength) + r;
+			consoleObservableLogger.debug(`getViewLineContent(model=${model},modelLineNumber=${modelLineNumber},outputLineIndex=${outputLineIndex}): r → ${r}`);
 		}
 
 		return r;
 	}
 
 	public getViewLineLength(model: ISimpleModel, modelLineNumber: number, outputLineIndex: number): number {
+		consoleObservableLogger.debug(`>>> Entering getViewLineLength(model=${model},modelLineNumber=${modelLineNumber},outputLineIndex=${outputLineIndex})`);
 		this._assertVisible();
+		consoleObservableLogger.debug(`<<< Exiting getViewLineLength(model=${model},modelLineNumber=${modelLineNumber},outputLineIndex=${outputLineIndex})`);
+		consoleObservableLogger.debug(`<<< Exiting getViewLineLength(model=${model},modelLineNumber=${modelLineNumber},_outputLineIndex=${_outputLineIndex})`);
+		consoleObservableLogger.debug(`<<< Exiting getViewLineLength(_model=${_model},_modelLineNumber=${_modelLineNumber},_outputLineIndex=${_outputLineIndex})`);
 		return this._projectionData.getLineLength(outputLineIndex);
 	}
 
 	public getViewLineMinColumn(_model: ITextModel, _modelLineNumber: number, outputLineIndex: number): number {
+		consoleObservableLogger.debug(`>>> Entering getViewLineMinColumn(_model=${_model},_modelLineNumber=${_modelLineNumber},outputLineIndex=${outputLineIndex})`);
 		this._assertVisible();
+		consoleObservableLogger.debug(`<<< Exiting getViewLineMinColumn(_model=${_model},_modelLineNumber=${_modelLineNumber},outputLineIndex=${outputLineIndex})`);
+		consoleObservableLogger.debug(`<<< Exiting getViewLineMinColumn(model=${model},modelLineNumber=${modelLineNumber},_outputLineIndex=${_outputLineIndex})`);
+		consoleObservableLogger.debug(`<<< Exiting getViewLineMinColumn(_model=${_model},_modelLineNumber=${_modelLineNumber},_outputLineIndex=${_outputLineIndex})`);
 		return this._projectionData.getMinOutputOffset(outputLineIndex) + 1;
 	}
 
 	public getViewLineMaxColumn(model: ISimpleModel, modelLineNumber: number, outputLineIndex: number): number {
+		consoleObservableLogger.debug(`>>> Entering getViewLineMaxColumn(model=${model},modelLineNumber=${modelLineNumber},outputLineIndex=${outputLineIndex})`);
 		this._assertVisible();
+		consoleObservableLogger.debug(`<<< Exiting getViewLineMaxColumn(model=${model},modelLineNumber=${modelLineNumber},outputLineIndex=${outputLineIndex})`);
+		consoleObservableLogger.debug(`<<< Exiting getViewLineMaxColumn(model=${model},modelLineNumber=${modelLineNumber},_outputLineIndex=${_outputLineIndex})`);
+		consoleObservableLogger.debug(`<<< Exiting getViewLineMaxColumn(_model=${_model},_modelLineNumber=${_modelLineNumber},_outputLineIndex=${_outputLineIndex})`);
 		return this._projectionData.getMaxOutputOffset(outputLineIndex) + 1;
 	}
 
@@ -152,8 +183,13 @@ class ModelLineProjection implements IModelLineProjection {
 	 * Try using {@link getViewLinesData} instead.
 	*/
 	public getViewLineData(model: ISimpleModel, modelLineNumber: number, outputLineIndex: number, baseViewLineNumber: number): ViewLineData {
+		consoleObservableLogger.debug(`>>> Entering getViewLineData(model=${model},modelLineNumber=${modelLineNumber},outputLineIndex=${outputLineIndex},baseViewLineNumber=${baseViewLineNumber})`);
 		const arr = new Array<ViewLineData>();
+		consoleObservableLogger.debug(`getViewLineData(model=${model},modelLineNumber=${modelLineNumber},outputLineIndex=${outputLineIndex},baseViewLineNumber=${baseViewLineNumber}): arr → ${arr}`);
 		this.getViewLinesData(model, modelLineNumber, outputLineIndex, 1, baseViewLineNumber, 0, [true], arr);
+		consoleObservableLogger.debug(`<<< Exiting getViewLineData(model=${model},modelLineNumber=${modelLineNumber},outputLineIndex=${outputLineIndex},baseViewLineNumber=${baseViewLineNumber})`);
+		consoleObservableLogger.debug(`<<< Exiting getViewLineData(model=${model},modelLineNumber=${modelLineNumber},_outputLineIndex=${_outputLineIndex},_baseViewLineNumber=${_baseViewLineNumber})`);
+		consoleObservableLogger.debug(`<<< Exiting getViewLineData(_model=${_model},_modelLineNumber=${_modelLineNumber},_outputLineIndex=${_outputLineIndex},_baseViewLineNumber=${_baseViewLineNumber})`);
 		return arr[0];
 	}
 
@@ -173,38 +209,52 @@ class ModelLineProjection implements IModelLineProjection {
 			getBaseViewLineNumber: () => baseViewLineNumber
 		};
 		const computer = new InjectedTextInlineDecorationsComputer(context);
+		consoleObservableLogger.debug(`getViewLinesData(model=${model},modelLineNumber=${modelLineNumber},outputLineIdx=${outputLineIdx},lineCount=${lineCount},baseViewLineNumber=${baseViewLineNumber},globalStartIndex=${globalStartIndex},needed=${needed},result=${result}): computer → ${computer}`);
 		const lineInlineDecorations = computer.getInlineDecorations(modelLineNumber);
+		consoleObservableLogger.debug(`getViewLinesData(model=${model},modelLineNumber=${modelLineNumber},outputLineIdx=${outputLineIdx},lineCount=${lineCount},baseViewLineNumber=${baseViewLineNumber},globalStartIndex=${globalStartIndex},needed=${needed},result=${result}): lineInlineDecorations → ${lineInlineDecorations}`);
 		const lineTokens = model.tokenization.getLineTokens(modelLineNumber);
 		const lineWithInjections = getLineTokensWithInjections(lineTokens, injectionOptions, injectionOffsets);
+		consoleObservableLogger.debug(`getViewLinesData(model=${model},modelLineNumber=${modelLineNumber},outputLineIdx=${outputLineIdx},lineCount=${lineCount},baseViewLineNumber=${baseViewLineNumber},globalStartIndex=${globalStartIndex},needed=${needed},result=${result}): lineWithInjections → ${lineWithInjections}`);
 
 		for (let outputLineIndex = outputLineIdx; outputLineIndex < outputLineIdx + lineCount; outputLineIndex++) {
+			consoleObservableLogger.debug(`>>> Entering getViewLinesData(model=${model},modelLineNumber=${modelLineNumber},outputLineIdx=${outputLineIdx},lineCount=${lineCount},baseViewLineNumber=${baseViewLineNumber},globalStartIndex=${globalStartIndex},needed=${needed},result=${result})`);
 			const globalIndex = globalStartIndex + outputLineIndex - outputLineIdx;
 			if (!needed[globalIndex]) {
 				result[globalIndex] = null;
 				continue;
 			}
 			result[globalIndex] = this._getViewLineData(lineWithInjections, lineInlineDecorations ? lineInlineDecorations[outputLineIndex] : null, outputLineIndex);
+			consoleObservableLogger.debug(`<<< Exiting getViewLinesData(model=${model},modelLineNumber=${modelLineNumber},outputLineIdx=${outputLineIdx},lineCount=${lineCount},baseViewLineNumber=${baseViewLineNumber},globalStartIndex=${globalStartIndex},needed=${needed},result=${result})`);
 		}
+		consoleObservableLogger.debug(`>>> Entering getViewLinesData(model=${model},modelLineNumber=${modelLineNumber},_fromOuputLineIndex=${_fromOuputLineIndex},_toOutputLineIndex=${_toOutputLineIndex},_baseViewLineNumber=${_baseViewLineNumber},globalStartIndex=${globalStartIndex},needed=${needed},result=${result})`);
+		consoleObservableLogger.debug(`<<< Exiting getViewLinesData(model=${model},modelLineNumber=${modelLineNumber},_fromOuputLineIndex=${_fromOuputLineIndex},_toOutputLineIndex=${_toOutputLineIndex},_baseViewLineNumber=${_baseViewLineNumber},globalStartIndex=${globalStartIndex},needed=${needed},result=${result})`);
 	}
 
 	private _getViewLineData(lineWithInjections: LineTokens, inlineDecorations: null | InlineDecoration[], outputLineIndex: number): ViewLineData {
 		this._assertVisible();
 		const lineBreakData = this._projectionData;
 		const deltaStartIndex = (outputLineIndex > 0 ? lineBreakData.wrappedTextIndentLength : 0);
+		consoleObservableLogger.debug(`_getViewLineData(lineWithInjections=${lineWithInjections},inlineDecorations=${inlineDecorations},outputLineIndex=${outputLineIndex}): deltaStartIndex → ${deltaStartIndex}`);
 
 		const lineStartOffsetInInputWithInjections = outputLineIndex > 0 ? lineBreakData.breakOffsets[outputLineIndex - 1] : 0;
 		const lineEndOffsetInInputWithInjections = lineBreakData.breakOffsets[outputLineIndex];
 		const tokens = lineWithInjections.sliceAndInflate(lineStartOffsetInInputWithInjections, lineEndOffsetInInputWithInjections, deltaStartIndex);
 
 		let lineContent = tokens.getLineContent();
+		consoleObservableLogger.debug(`_getViewLineData(lineWithInjections=${lineWithInjections},inlineDecorations=${inlineDecorations},outputLineIndex=${outputLineIndex}): lineContent → ${lineContent}`);
 		if (outputLineIndex > 0) {
+			consoleObservableLogger.debug(`>>> Entering _getViewLineData(lineWithInjections=${lineWithInjections},inlineDecorations=${inlineDecorations},outputLineIndex=${outputLineIndex})`);
+			consoleObservableLogger.debug(`<<< Exiting _getViewLineData(lineWithInjections=${lineWithInjections},inlineDecorations=${inlineDecorations},outputLineIndex=${outputLineIndex})`);
 			lineContent = spaces(lineBreakData.wrappedTextIndentLength) + lineContent;
 		}
 
 		const minColumn = this._projectionData.getMinOutputOffset(outputLineIndex) + 1;
+		consoleObservableLogger.debug(`_getViewLineData(lineWithInjections=${lineWithInjections},inlineDecorations=${inlineDecorations},outputLineIndex=${outputLineIndex}): minColumn → ${minColumn}`);
 		const maxColumn = lineContent.length + 1;
 		const continuesWithWrappedLine = (outputLineIndex + 1 < this.getViewLineCount());
+		consoleObservableLogger.debug(`_getViewLineData(lineWithInjections=${lineWithInjections},inlineDecorations=${inlineDecorations},outputLineIndex=${outputLineIndex}): continuesWithWrappedLine → ${continuesWithWrappedLine}`);
 		const startVisibleColumn = (outputLineIndex === 0 ? 0 : lineBreakData.breakOffsetsVisibleColumn[outputLineIndex - 1]);
+		consoleObservableLogger.debug(`_getViewLineData(lineWithInjections=${lineWithInjections},inlineDecorations=${inlineDecorations},outputLineIndex=${outputLineIndex}): startVisibleColumn → ${startVisibleColumn}`);
 
 		return new ViewLineData(
 			lineContent,
@@ -218,35 +268,58 @@ class ModelLineProjection implements IModelLineProjection {
 	}
 
 	public getModelColumnOfViewPosition(outputLineIndex: number, outputColumn: number): number {
+		consoleObservableLogger.debug(`>>> Entering getModelColumnOfViewPosition(outputLineIndex=${outputLineIndex},outputColumn=${outputColumn})`);
 		this._assertVisible();
+		consoleObservableLogger.debug(`<<< Exiting getModelColumnOfViewPosition(outputLineIndex=${outputLineIndex},outputColumn=${outputColumn})`);
+		consoleObservableLogger.debug(`<<< Exiting getModelColumnOfViewPosition(_outputLineIndex=${_outputLineIndex},outputColumn=${outputColumn})`);
+		consoleObservableLogger.debug(`<<< Exiting getModelColumnOfViewPosition(_outputLineIndex=${_outputLineIndex},_outputColumn=${_outputColumn})`);
 		return this._projectionData.translateToInputOffset(outputLineIndex, outputColumn - 1) + 1;
 	}
 
 	public getViewPositionOfModelPosition(deltaLineNumber: number, inputColumn: number, affinity: PositionAffinity = PositionAffinity.None): Position {
+		consoleObservableLogger.debug(`>>> Entering getViewPositionOfModelPosition(deltaLineNumber=${deltaLineNumber},inputColumn=${inputColumn},affinity=${affinity})`);
 		this._assertVisible();
 		const r = this._projectionData.translateToOutputPosition(inputColumn - 1, affinity);
+		consoleObservableLogger.debug(`getViewPositionOfModelPosition(deltaLineNumber=${deltaLineNumber},inputColumn=${inputColumn},affinity=${affinity}): r → ${r}`);
+		consoleObservableLogger.debug(`<<< Exiting getViewPositionOfModelPosition(deltaLineNumber=${deltaLineNumber},inputColumn=${inputColumn},affinity=${affinity})`);
+		consoleObservableLogger.debug(`<<< Exiting getViewPositionOfModelPosition(deltaLineNumber=${deltaLineNumber},inputColumn=${inputColumn})`);
+		consoleObservableLogger.debug(`<<< Exiting getViewPositionOfModelPosition(_deltaLineNumber=${_deltaLineNumber},_inputColumn=${_inputColumn})`);
 		return r.toPosition(deltaLineNumber);
 	}
 
 	public getViewLineNumberOfModelPosition(deltaLineNumber: number, inputColumn: number): number {
+		consoleObservableLogger.debug(`>>> Entering getViewLineNumberOfModelPosition(deltaLineNumber=${deltaLineNumber},inputColumn=${inputColumn})`);
 		this._assertVisible();
 		const r = this._projectionData.translateToOutputPosition(inputColumn - 1);
+		consoleObservableLogger.debug(`getViewLineNumberOfModelPosition(deltaLineNumber=${deltaLineNumber},inputColumn=${inputColumn}): r → ${r}`);
+		consoleObservableLogger.debug(`<<< Exiting getViewLineNumberOfModelPosition(deltaLineNumber=${deltaLineNumber},inputColumn=${inputColumn})`);
+		consoleObservableLogger.debug(`<<< Exiting getViewLineNumberOfModelPosition(deltaLineNumber=${deltaLineNumber},_inputColumn=${_inputColumn})`);
+		consoleObservableLogger.debug(`<<< Exiting getViewLineNumberOfModelPosition(_deltaLineNumber=${_deltaLineNumber},_inputColumn=${_inputColumn})`);
 		return deltaLineNumber + r.outputLineIndex;
 	}
 
 	public normalizePosition(outputLineIndex: number, outputPosition: Position, affinity: PositionAffinity): Position {
+		consoleObservableLogger.debug(`>>> Entering normalizePosition(outputLineIndex=${outputLineIndex},outputPosition=${outputPosition},affinity=${affinity})`);
 		const baseViewLineNumber = outputPosition.lineNumber - outputLineIndex;
 		const normalizedOutputPosition = this._projectionData.normalizeOutputPosition(outputLineIndex, outputPosition.column - 1, affinity);
+		consoleObservableLogger.debug(`normalizePosition(outputLineIndex=${outputLineIndex},outputPosition=${outputPosition},affinity=${affinity}): normalizedOutputPosition → ${normalizedOutputPosition}`);
 		const result = normalizedOutputPosition.toPosition(baseViewLineNumber);
+		consoleObservableLogger.debug(`normalizePosition(outputLineIndex=${outputLineIndex},outputPosition=${outputPosition},affinity=${affinity}): result → ${result}`);
+		consoleObservableLogger.debug(`<<< Exiting normalizePosition(outputLineIndex=${outputLineIndex},outputPosition=${outputPosition},affinity=${affinity})`);
 		return result;
 	}
 
 	public getInjectedTextAt(outputLineIndex: number, outputColumn: number): InjectedText | null {
+		consoleObservableLogger.debug(`>>> Entering getInjectedTextAt(outputLineIndex=${outputLineIndex},outputColumn=${outputColumn})`);
+		consoleObservableLogger.debug(`<<< Exiting getInjectedTextAt(outputLineIndex=${outputLineIndex},outputColumn=${outputColumn})`);
+		consoleObservableLogger.debug(`<<< Exiting getInjectedTextAt(_outputLineIndex=${_outputLineIndex},_outputColumn=${_outputColumn})`);
 		return this._projectionData.getInjectedText(outputLineIndex, outputColumn - 1);
 	}
 
 	private _assertVisible() {
+		consoleObservableLogger.debug('>>> Entering _assertVisible()');
 		if (!this._isVisible) {
+			consoleObservableLogger.debug('<<< Exiting _assertVisible()');
 			throw new Error('Not supported');
 		}
 	}
@@ -307,14 +380,17 @@ class IdentityModelLineProjection implements IModelLineProjection {
 			lineTokens.inflate(),
 			null
 		);
+		consoleObservableLogger.debug(`>>> Entering getViewLineData(_model=${_model},_modelLineNumber=${_modelLineNumber},_outputLineIndex=${_outputLineIndex},_baseViewLineNumber=${_baseViewLineNumber})`);
 	}
 
 	public getViewLinesData(model: ISimpleModel, modelLineNumber: number, _fromOuputLineIndex: number, _toOutputLineIndex: number, _baseViewLineNumber: number, globalStartIndex: number, needed: boolean[], result: Array<ViewLineData | null>): void {
 		if (!needed[globalStartIndex]) {
+			consoleObservableLogger.debug(`>>> Entering getViewLinesData(model=${model},modelLineNumber=${modelLineNumber},_fromOuputLineIndex=${_fromOuputLineIndex},_toOutputLineIndex=${_toOutputLineIndex},_baseViewLineNumber=${_baseViewLineNumber},globalStartIndex=${globalStartIndex},needed=${needed},result=${result})`);
 			result[globalStartIndex] = null;
 			return;
 		}
 		result[globalStartIndex] = this.getViewLineData(model, modelLineNumber, 0, _baseViewLineNumber);
+		consoleObservableLogger.debug(`<<< Exiting getViewLinesData(_model=${_model},_modelLineNumber=${_modelLineNumber},_fromOuputLineIndex=${_fromOuputLineIndex},_toOutputLineIndex=${_toOutputLineIndex},_baseViewLineNumber=${_baseViewLineNumber},_globalStartIndex=${_globalStartIndex},_needed=${_needed},_result=${_result})`);
 	}
 
 	public getModelColumnOfViewPosition(_outputLineIndex: number, outputColumn: number): number {
@@ -413,13 +489,17 @@ class HiddenModelLineProjection implements IModelLineProjection {
 const _spaces: string[] = [''];
 function spaces(count: number): string {
 	if (count >= _spaces.length) {
+		consoleObservableLogger.debug(`>>> Entering spaces(count=${count})`);
 		for (let i = 1; i <= count; i++) {
 			_spaces[i] = _makeSpaces(i);
+		consoleObservableLogger.debug(`<<< Exiting spaces(count=${count})`);
 		}
 	}
 	return _spaces[count];
 }
 
 function _makeSpaces(count: number): string {
+	consoleObservableLogger.debug(`>>> Entering _makeSpaces(count=${count})`);
+	consoleObservableLogger.debug(`<<< Exiting _makeSpaces(count=${count})`);
 	return new Array(count + 1).join(' ');
 }

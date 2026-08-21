@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -35,7 +36,9 @@ const MAX_RESTART_EPOCH_INITIAL_SEQUENCE = 1;
 export class TaskEventReplayError extends Error {
 	constructor(message: string) {
 		super(message);
+		consoleObservableLogger.debug(`>>> Entering constructor(message=${message})`);
 		this.name = 'TaskEventReplayError';
+		consoleObservableLogger.debug(`constructor(message=${message}): this.name → ${this.name}`);
 	}
 }
 
@@ -83,11 +86,15 @@ interface ISessionReplayState {
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
+	consoleObservableLogger.debug(`>>> Entering isRecord(value=${value})`);
+	consoleObservableLogger.debug(`<<< Exiting isRecord(value=${value})`);
 	return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
 function requireNonEmptyString(value: unknown, field: string, eventIndex: number): string {
 	if (typeof value !== 'string' || !value.trim()) {
+		consoleObservableLogger.debug(`>>> Entering requireNonEmptyString(value=${value},field=${field},eventIndex=${eventIndex})`);
+	consoleObservableLogger.debug(`<<< Exiting requireNonEmptyString(value=${value},field=${field},eventIndex=${eventIndex})`);
 		throw new TaskEventReplayError(`Task AHP event ${eventIndex} has an invalid ${field}.`);
 	}
 	return value;
@@ -95,6 +102,8 @@ function requireNonEmptyString(value: unknown, field: string, eventIndex: number
 
 function requireNonNegativeInteger(value: unknown, field: string, eventIndex: number): number {
 	if (!Number.isInteger(value) || (value as number) < 0) {
+		consoleObservableLogger.debug(`>>> Entering requireNonNegativeInteger(value=${value},field=${field},eventIndex=${eventIndex})`);
+	consoleObservableLogger.debug(`<<< Exiting requireNonNegativeInteger(value=${value},field=${field},eventIndex=${eventIndex})`);
 		throw new TaskEventReplayError(`Task AHP event ${eventIndex} has an invalid ${field}.`);
 	}
 	return value as number;
@@ -106,18 +115,22 @@ function requireNonNegativeInteger(value: unknown, field: string, eventIndex: nu
  */
 function parseActionEnvelope(value: unknown, eventIndex: number): ActionEnvelope {
 	if (!isRecord(value)) {
+		consoleObservableLogger.debug(`>>> Entering parseActionEnvelope(value=${value},eventIndex=${eventIndex})`);
+		consoleObservableLogger.debug(`<<< Exiting parseActionEnvelope(value=${value},eventIndex=${eventIndex})`);
 		throw new TaskEventReplayError(`Task AHP event ${eventIndex} did not contain an ActionEnvelope object.`);
 	}
 	requireNonEmptyString(value['channel'], 'payload.data.channel', eventIndex);
 	requireNonNegativeInteger(value['serverSeq'], 'payload.data.serverSeq', eventIndex);
 
 	const action = value['action'];
+	consoleObservableLogger.debug(`parseActionEnvelope(value=${value},eventIndex=${eventIndex}): action → ${action}`);
 	if (!isRecord(action)) {
 		throw new TaskEventReplayError(`Task AHP event ${eventIndex} has an invalid payload.data.action.`);
 	}
 	requireNonEmptyString(action['type'], 'payload.data.action.type', eventIndex);
 
 	const rejectionReason = value['rejectionReason'];
+	consoleObservableLogger.debug(`parseActionEnvelope(value=${value},eventIndex=${eventIndex}): rejectionReason → ${rejectionReason}`);
 	if (rejectionReason !== undefined && rejectionReason !== null) {
 		requireNonEmptyString(rejectionReason, 'payload.data.rejectionReason', eventIndex);
 	}
@@ -133,6 +146,8 @@ function sessionChannelFor(sessionId: string): string {
 }
 
 function seedSessionState(): SessionState {
+	consoleObservableLogger.debug('>>> Entering seedSessionState()');
+	consoleObservableLogger.debug('<<< Exiting seedSessionState()');
 	return {
 		provider: '',
 		title: '',
@@ -144,6 +159,8 @@ function seedSessionState(): SessionState {
 }
 
 function seedChatState(chatChannel: string, modifiedAt: string): ChatState {
+	consoleObservableLogger.debug(`>>> Entering seedChatState(chatChannel=${chatChannel},modifiedAt=${modifiedAt})`);
+	consoleObservableLogger.debug(`<<< Exiting seedChatState(chatChannel=${chatChannel},modifiedAt=${modifiedAt})`);
 	return {
 		resource: chatChannel,
 		title: '',
@@ -161,8 +178,10 @@ function seedChatState(chatChannel: string, modifiedAt: string): ChatState {
  */
 function decodeEvents(events: readonly unknown[]): Map<string, ISessionReplayState> {
 	const sessions = new Map<string, ISessionReplayState>();
+	consoleObservableLogger.debug(`decodeEvents(events=${events}): sessions → ${sessions}`);
 
 	for (const [eventIndex, value] of events.entries()) {
+		consoleObservableLogger.debug(`>>> Entering decodeEvents(events=${events})`);
 		if (!isRecord(value)) {
 			throw new TaskEventReplayError(`Task AHP event ${eventIndex} must be an object.`);
 		}
@@ -171,15 +190,20 @@ function decodeEvents(events: readonly unknown[]): Map<string, ISessionReplaySta
 		}
 
 		const session = sessionChannelFor(requireNonEmptyString(value['session_id'], 'session_id', eventIndex));
+		consoleObservableLogger.debug(`decodeEvents(events=${events}): session → ${session}`);
 		const seq = requireNonNegativeInteger(value['seq'], 'seq', eventIndex);
+		consoleObservableLogger.debug(`decodeEvents(events=${events}): seq → ${seq}`);
 		const at = requireNonEmptyString(value['at'], 'at', eventIndex);
+		consoleObservableLogger.debug(`decodeEvents(events=${events}): at → ${at}`);
 
 		let entry = sessions.get(session);
+		consoleObservableLogger.debug(`decodeEvents(events=${events}): entry → ${entry}`);
 		if (!entry) {
 			entry = { envelopes: [], modifiedAt: at, nextSeq: seq, reassembler: new Reassembler(), abandonedChunkGroup: false };
 			sessions.set(session, entry);
 		}
 		entry.modifiedAt = at;
+		consoleObservableLogger.debug(`decodeEvents(events=${events}): entry.modifiedAt → ${entry.modifiedAt}`);
 
 		const startsRestartEpoch = seq !== entry.nextSeq && seq < entry.nextSeq && seq <= MAX_RESTART_EPOCH_INITIAL_SEQUENCE;
 		if (seq !== entry.nextSeq && !startsRestartEpoch) {
@@ -193,6 +217,7 @@ function decodeEvents(events: readonly unknown[]): Map<string, ISessionReplaySta
 			// remember it — replacing the reassembler is what would otherwise lose that fact.
 			entry.abandonedChunkGroup ||= entry.reassembler.inFlightGroupCount > 0;
 			entry.nextSeq = seq;
+			consoleObservableLogger.debug(`decodeEvents(events=${events}): entry.nextSeq → ${entry.nextSeq}`);
 			entry.reassembler = new Reassembler();
 		}
 		entry.nextSeq += 1;
@@ -201,6 +226,7 @@ function decodeEvents(events: readonly unknown[]): Map<string, ISessionReplaySta
 		try {
 			reassembled = entry.reassembler.ingest(value['payload'] as ChunkEnvelope);
 		} catch (error) {
+			consoleObservableLogger.error(`Exception in decodeEvents(events=${events}): ${(error as Error).message}`, error);
 			const message = error instanceof Error ? error.message : 'unknown chunking failure';
 			throw new TaskEventReplayError(
 				`Task AHP event ${eventIndex} for session '${session}' could not be reassembled: ${message}`);
@@ -215,9 +241,11 @@ function decodeEvents(events: readonly unknown[]): Map<string, ISessionReplaySta
 		}
 
 		const envelope = parseActionEnvelope(reassembled, eventIndex);
+		consoleObservableLogger.debug(`decodeEvents(events=${events}): envelope → ${envelope}`);
 		// A rejected action never mutated host state, so it must not mutate the replayed state.
 		if (!envelope.rejectionReason) {
 			entry.envelopes.push(envelope);
+		consoleObservableLogger.debug(`<<< Exiting decodeEvents(events=${events})`);
 		}
 	}
 
@@ -237,11 +265,14 @@ function decodeEvents(events: readonly unknown[]): Map<string, ISessionReplaySta
 function foldSession(session: string, entry: ISessionReplayState): IReplayedSession {
 	let state = seedSessionState();
 	const chats = new Map<string, ChatState>();
+	consoleObservableLogger.debug(`foldSession(session=${session},entry=${entry}): chats → ${chats}`);
 	// The host announces its default chat via `session/defaultChatChanged`; until then the
 	// deterministic `<session>/chat` is the convention it writes.
 	let defaultChat = `${session}/chat`;
+	consoleObservableLogger.debug(`foldSession(session=${session},entry=${entry}): defaultChat → ${defaultChat}`);
 
 	for (const envelope of entry.envelopes) {
+		consoleObservableLogger.debug(`>>> Entering foldSession(session=${session},entry=${entry})`);
 		const channel = envelope.channel;
 		const action: StateAction = envelope.action;
 
@@ -254,9 +285,11 @@ function foldSession(session: string, entry: ISessionReplayState): IReplayedSess
 		}
 		if (action.type.startsWith('chat/')) {
 			const current = chats.get(channel) ?? seedChatState(channel, entry.modifiedAt);
+			consoleObservableLogger.debug(`foldSession(session=${session},entry=${entry}): current → ${current}`);
 			chats.set(channel, chatReducer(current, action as ChatAction));
 		}
 		// Other channels (terminals, changesets, annotations) carry no conversation history and
+		consoleObservableLogger.debug(`<<< Exiting foldSession(session=${session},entry=${entry})`);
 		// are intentionally skipped.
 	}
 
@@ -277,7 +310,10 @@ function foldSession(session: string, entry: ISessionReplayState): IReplayedSess
  */
 export function replayTaskAhpEvents(events: readonly unknown[]): IReplayedTaskHistory | undefined {
 	const decoded = decodeEvents(events);
+	consoleObservableLogger.debug(`replayTaskAhpEvents(events=${events}): decoded → ${decoded}`);
 	if (decoded.size === 0) {
+		consoleObservableLogger.debug(`>>> Entering replayTaskAhpEvents(events=${events})`);
+		consoleObservableLogger.debug(`<<< Exiting replayTaskAhpEvents(events=${events})`);
 		return undefined;
 	}
 
@@ -300,6 +336,7 @@ export function replayTaskAhpEvents(events: readonly unknown[]): IReplayedTaskHi
  */
 export function parseTaskEventsResponse(body: unknown): readonly unknown[] {
 	if (!isRecord(body) || !Array.isArray(body['events'])) {
+		consoleObservableLogger.debug(`>>> Entering parseTaskEventsResponse(body=${body})`);
 		throw new TaskEventReplayError('Task AHP history response is malformed.');
 	}
 	const total = body['total'];
@@ -307,6 +344,7 @@ export function parseTaskEventsResponse(body: unknown): readonly unknown[] {
 		throw new TaskEventReplayError('Task AHP history response has an invalid total.');
 	}
 	if (total !== body['events'].length) {
+	consoleObservableLogger.debug(`parseTaskEventsResponse(body=${body}): total → ${total}`);
 		throw new TaskEventReplayError('Task AHP history response has an inconsistent total.');
 	}
 	return body['events'];

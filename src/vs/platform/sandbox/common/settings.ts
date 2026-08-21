@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -29,6 +30,8 @@ export type AgentSandboxEnabledSettingValue = AgentSandboxEnabledValue | boolean
 
 export function normalizeAgentSandboxEnabledValue(value: AgentSandboxEnabledSettingValue): AgentSandboxEnabledValue {
 	if (value === true) {
+		consoleObservableLogger.debug(`>>> Entering normalizeAgentSandboxEnabledValue(value=${value})`);
+		consoleObservableLogger.debug(`<<< Exiting normalizeAgentSandboxEnabledValue(value=${value})`);
 		return AgentSandboxEnabledValue.On;
 	}
 	if (value === false) {
@@ -38,5 +41,7 @@ export function normalizeAgentSandboxEnabledValue(value: AgentSandboxEnabledSett
 }
 
 export function isAgentSandboxEnabledValue(value: AgentSandboxEnabledSettingValue | undefined): boolean {
+	consoleObservableLogger.debug(`>>> Entering isAgentSandboxEnabledValue(value=${value})`);
+	consoleObservableLogger.debug(`<<< Exiting isAgentSandboxEnabledValue(value=${value})`);
 	return value !== undefined && normalizeAgentSandboxEnabledValue(value) !== AgentSandboxEnabledValue.Off;
 }

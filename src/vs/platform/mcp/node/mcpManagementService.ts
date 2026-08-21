@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -39,9 +40,12 @@ export class McpUserResourceManagementService extends CommonMcpUserResourceManag
 					: (manifest.packages?.[0]?.registryType ?? RegistryType.REMOTE)
 			);
 
+			consoleObservableLogger.debug(`installFromGallery(server=${server},options=${options}): manifest → ${manifest}`);
 			const { mcpServerConfiguration, notices } = this.getMcpServerConfigurationFromManifest(manifest, packageType);
 
 			if (notices.length > 0) {
+				consoleObservableLogger.debug(`>>> Entering installFromGallery(server=${server},options=${options})`);
+				consoleObservableLogger.debug(`<<< Exiting installFromGallery(server=${server},options=${options})`);
 				this.logService.warn(`MCP Management Service: Warnings while installing ${server.name}`, notices);
 			}
 
@@ -61,6 +65,7 @@ export class McpUserResourceManagementService extends CommonMcpUserResourceManag
 
 			await this.updateLocal(server);
 			const local = (await this.getInstalled()).find(s => s.name === server.name);
+			consoleObservableLogger.debug(`installFromGallery(server=${server},options=${options}): local → ${local}`);
 			if (!local) {
 				throw new Error(`Failed to install MCP server: ${server.name}`);
 			}
@@ -75,6 +80,8 @@ export class McpUserResourceManagementService extends CommonMcpUserResourceManag
 
 export class McpManagementService extends CommonMcpManagementService implements IMcpManagementService {
 	protected override createMcpResourceManagementService(mcpResource: URI): McpUserResourceManagementService {
+		consoleObservableLogger.debug(`>>> Entering createMcpResourceManagementService(mcpResource=${mcpResource})`);
+		consoleObservableLogger.debug(`<<< Exiting createMcpResourceManagementService(mcpResource=${mcpResource})`);
 		return this.instantiationService.createInstance(McpUserResourceManagementService, mcpResource);
 	}
 }

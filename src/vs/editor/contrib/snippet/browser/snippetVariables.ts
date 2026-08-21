@@ -14,6 +14,7 @@ import { ILanguageConfigurationService } from '../../../common/languages/languag
 import { Text, Variable, VariableResolver } from './snippetParser.js';
 import { OvertypingCapturer } from '../../suggest/browser/suggestOvertypingCapturer.js';
 import * as nls from '../../../../nls.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { ILabelService } from '../../../../platform/label/common/label.js';
 import { WORKSPACE_EXTENSION, isSingleFolderWorkspaceIdentifier, toWorkspaceIdentifier, IWorkspaceContextService, ISingleFolderWorkspaceIdentifier, IWorkspaceIdentifier, isEmptyWorkspaceIdentifier } from '../../../../platform/workspace/common/workspace.js';
 
@@ -62,14 +63,19 @@ export const KnownSnippetVariableNames = Object.freeze<{ [key: string]: true }>(
 export class CompositeSnippetVariableResolver implements VariableResolver {
 
 	constructor(private readonly _delegates: VariableResolver[]) {
+		consoleObservableLogger.debug(`>>> Entering constructor(VariableResolver=${VariableResolver})`);
 		//
+		consoleObservableLogger.debug(`<<< Exiting constructor(VariableResolver=${VariableResolver})`);
 	}
 
 	resolve(variable: Variable): string | undefined {
 		for (const delegate of this._delegates) {
+			consoleObservableLogger.debug(`>>> Entering resolve(variable=${variable})`);
 			const value = delegate.resolve(variable);
 			if (value !== undefined) {
+				consoleObservableLogger.debug(`resolve(variable=${variable}): value → ${value}`);
 				return value;
+			consoleObservableLogger.debug(`<<< Exiting resolve(variable=${variable})`);
 			}
 		}
 		return undefined;
@@ -164,7 +170,9 @@ export class ModelBasedVariableResolver implements VariableResolver {
 		private readonly _labelService: ILabelService,
 		private readonly _model: ITextModel
 	) {
+		consoleObservableLogger.debug(`>>> Entering constructor(_labelService=${_labelService},_model=${_model})`);
 		//
+		consoleObservableLogger.debug(`<<< Exiting constructor(_labelService=${_labelService},_model=${_model})`);
 	}
 
 	resolve(variable: Variable): string | undefined {
@@ -217,7 +225,9 @@ export class ClipboardBasedVariableResolver implements VariableResolver {
 		private readonly _selectionCount: number,
 		private readonly _spread: boolean
 	) {
+		consoleObservableLogger.debug(`>>> Entering constructor(_readClipboardText=${_readClipboardText},_selectionIdx=${_selectionIdx},_selectionCount=${_selectionCount},_spread=${_spread})`);
 		//
+		consoleObservableLogger.debug(`<<< Exiting constructor(_readClipboardText=${_readClipboardText},_selectionIdx=${_selectionIdx},_selectionCount=${_selectionCount},_spread=${_spread})`);
 	}
 
 	resolve(variable: Variable): string | undefined {
@@ -248,7 +258,9 @@ export class CommentBasedVariableResolver implements VariableResolver {
 		private readonly _selection: Selection,
 		@ILanguageConfigurationService private readonly _languageConfigurationService: ILanguageConfigurationService
 	) {
+		consoleObservableLogger.debug(`>>> Entering constructor(_model=${_model},_selection=${_selection},_languageConfigurationService=${_languageConfigurationService})`);
 		//
+		consoleObservableLogger.debug(`<<< Exiting constructor(_model=${_model},_selection=${_selection},_languageConfigurationService=${_languageConfigurationService})`);
 	}
 	resolve(variable: Variable): string | undefined {
 		const { name } = variable;
@@ -330,7 +342,9 @@ export class WorkspaceBasedVariableResolver implements VariableResolver {
 	constructor(
 		private readonly _workspaceService: IWorkspaceContextService | undefined,
 	) {
+		consoleObservableLogger.debug(`>>> Entering constructor(_workspaceService=${_workspaceService})`);
 		//
+		consoleObservableLogger.debug(`<<< Exiting constructor(_workspaceService=${_workspaceService})`);
 	}
 
 	resolve(variable: Variable): string | undefined {
@@ -353,10 +367,13 @@ export class WorkspaceBasedVariableResolver implements VariableResolver {
 	}
 	private _resolveWorkspaceName(workspaceIdentifier: IWorkspaceIdentifier | ISingleFolderWorkspaceIdentifier): string | undefined {
 		if (isSingleFolderWorkspaceIdentifier(workspaceIdentifier)) {
+			consoleObservableLogger.debug(`>>> Entering _resolveWorkspaceName(workspaceIdentifier=${workspaceIdentifier})`);
+			consoleObservableLogger.debug(`<<< Exiting _resolveWorkspaceName(workspaceIdentifier=${workspaceIdentifier})`);
 			return path.basename(workspaceIdentifier.uri.path);
 		}
 
 		let filename = path.basename(workspaceIdentifier.configPath.path);
+		consoleObservableLogger.debug(`_resolveWorkspaceName(workspaceIdentifier=${workspaceIdentifier}): filename → ${filename}`);
 		if (filename.endsWith(WORKSPACE_EXTENSION)) {
 			filename = filename.substr(0, filename.length - WORKSPACE_EXTENSION.length - 1);
 		}
@@ -364,11 +381,15 @@ export class WorkspaceBasedVariableResolver implements VariableResolver {
 	}
 	private _resoveWorkspacePath(workspaceIdentifier: IWorkspaceIdentifier | ISingleFolderWorkspaceIdentifier): string | undefined {
 		if (isSingleFolderWorkspaceIdentifier(workspaceIdentifier)) {
+			consoleObservableLogger.debug(`>>> Entering _resoveWorkspacePath(workspaceIdentifier=${workspaceIdentifier})`);
+			consoleObservableLogger.debug(`<<< Exiting _resoveWorkspacePath(workspaceIdentifier=${workspaceIdentifier})`);
 			return normalizeDriveLetter(workspaceIdentifier.uri.fsPath);
 		}
 
 		const filename = path.basename(workspaceIdentifier.configPath.path);
+		consoleObservableLogger.debug(`_resoveWorkspacePath(workspaceIdentifier=${workspaceIdentifier}): filename → ${filename}`);
 		let folderpath = workspaceIdentifier.configPath.fsPath;
+		consoleObservableLogger.debug(`_resoveWorkspacePath(workspaceIdentifier=${workspaceIdentifier}): folderpath → ${folderpath}`);
 		if (folderpath.endsWith(filename)) {
 			folderpath = folderpath.substr(0, folderpath.length - filename.length - 1);
 		}

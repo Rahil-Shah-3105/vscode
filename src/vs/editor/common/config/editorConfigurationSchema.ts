@@ -8,6 +8,7 @@ import { diffEditorDefaultOptions } from './diffEditor.js';
 import { editorOptionsRegistry } from './editorOptions.js';
 import { EDITOR_MODEL_DEFAULTS } from '../core/misc/textModelDefaults.js';
 import * as nls from '../../../nls.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { ConfigurationScope, Extensions, IConfigurationNode, IConfigurationPropertySchema, IConfigurationRegistry } from '../../../platform/configuration/common/configurationRegistry.js';
 import { Registry } from '../../../platform/registry/common/platform.js';
 
@@ -313,6 +314,8 @@ const editorConfiguration: IConfigurationNode = {
 };
 
 function isConfigurationPropertySchema(x: IConfigurationPropertySchema | { [path: string]: IConfigurationPropertySchema }): x is IConfigurationPropertySchema {
+	consoleObservableLogger.debug(`>>> Entering isConfigurationPropertySchema(x=${x})`);
+	consoleObservableLogger.debug(`<<< Exiting isConfigurationPropertySchema(x=${x})`);
 	return (typeof x.type !== 'undefined' || typeof x.anyOf !== 'undefined');
 }
 
@@ -336,21 +339,27 @@ for (const editorOption of editorOptionsRegistry) {
 let cachedEditorConfigurationKeys: { [key: string]: boolean } | null = null;
 function getEditorConfigurationKeys(): { [key: string]: boolean } {
 	if (cachedEditorConfigurationKeys === null) {
+		consoleObservableLogger.debug('>>> Entering getEditorConfigurationKeys()');
 		cachedEditorConfigurationKeys = <{ [key: string]: boolean }>Object.create(null);
 		Object.keys(editorConfiguration.properties!).forEach((prop) => {
 			cachedEditorConfigurationKeys![prop] = true;
+		consoleObservableLogger.debug('<<< Exiting getEditorConfigurationKeys()');
 		});
 	}
 	return cachedEditorConfigurationKeys;
 }
 
 export function isEditorConfigurationKey(key: string): boolean {
+	consoleObservableLogger.debug(`>>> Entering isEditorConfigurationKey(key=${key})`);
 	const editorConfigurationKeys = getEditorConfigurationKeys();
+	consoleObservableLogger.debug(`isEditorConfigurationKey(key=${key}): editorConfigurationKeys → ${editorConfigurationKeys}`);
 	return (editorConfigurationKeys[`editor.${key}`] || false);
 }
 
 export function isDiffEditorConfigurationKey(key: string): boolean {
+	consoleObservableLogger.debug(`>>> Entering isDiffEditorConfigurationKey(key=${key})`);
 	const editorConfigurationKeys = getEditorConfigurationKeys();
+	consoleObservableLogger.debug(`isDiffEditorConfigurationKey(key=${key}): editorConfigurationKeys → ${editorConfigurationKeys}`);
 	return (editorConfigurationKeys[`diffEditor.${key}`] || false);
 }
 
@@ -359,7 +368,9 @@ configurationRegistry.registerConfiguration(editorConfiguration);
 
 export async function registerEditorFontConfigurations(getFontSnippets: () => Promise<IJSONSchemaSnippet[]>) {
 	const editorKeysWithFont = ['editor.fontFamily'];
+	consoleObservableLogger.debug(`registerEditorFontConfigurations(getFontSnippets=${getFontSnippets}): editorKeysWithFont → ${editorKeysWithFont}`);
 	const fontSnippets = await getFontSnippets();
+	consoleObservableLogger.debug(`registerEditorFontConfigurations(getFontSnippets=${getFontSnippets}): fontSnippets → ${fontSnippets}`);
 	for (const key of editorKeysWithFont) {
 		if (
 			editorConfiguration.properties && editorConfiguration.properties[key]

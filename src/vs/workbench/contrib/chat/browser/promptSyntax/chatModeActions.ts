@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -19,13 +20,20 @@ import { IOpenerService } from '../../../../../platform/opener/common/opener.js'
 abstract class ConfigAgentActionImpl extends Action2 {
 	public override async run(accessor: ServicesAccessor): Promise<void> {
 		const instaService = accessor.get(IInstantiationService);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): instaService → ${instaService}`);
 		const openerService = accessor.get(IOpenerService);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): openerService → ${openerService}`);
 		const pickers = instaService.createInstance(PromptFilePickers);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): pickers → ${pickers}`);
 		const placeholder = localize('configure.agent.prompts.placeholder', "Select the custom agents to open and configure visibility in the agent picker");
+		consoleObservableLogger.debug(`run(accessor=${accessor}): placeholder → ${placeholder}`);
 
 		const result = await pickers.selectPromptFile({ placeholder, type: PromptsType.agent, optionEdit: false, optionVisibility: true });
+		consoleObservableLogger.debug(`run(accessor=${accessor}): result → ${result}`);
 		if (result !== undefined) {
+			consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor})`);
 			await openerService.open(result.promptFile);
+			consoleObservableLogger.debug(`<<< Exiting run(accessor=${accessor})`);
 		}
 	}
 }
@@ -35,6 +43,7 @@ abstract class ConfigAgentActionImpl extends Action2 {
 const PICKER_CONFIGURE_AGENTS_ACTION_ID = 'workbench.action.chat.picker.customagents';
 
 function createPickerConfigureAgentsActionConfig(disabled: boolean) {
+	consoleObservableLogger.debug(`>>> Entering createPickerConfigureAgentsActionConfig(disabled=${disabled})`);
 	const config = {
 		id: disabled ? PICKER_CONFIGURE_AGENTS_ACTION_ID + '.disabled' : PICKER_CONFIGURE_AGENTS_ACTION_ID,
 		title: localize2('select-agent', "Configure Custom Agents..."),
@@ -48,6 +57,7 @@ function createPickerConfigureAgentsActionConfig(disabled: boolean) {
 			when: disabled ? ChatContextKeys.Modes.agentModeDisabledByPolicy : ChatContextKeys.Modes.agentModeDisabledByPolicy.negate(),
 		},
 	};
+	consoleObservableLogger.debug(`createPickerConfigureAgentsActionConfig(disabled=${disabled}): config → ${config}`);
 	return config;
 }
 
@@ -60,6 +70,7 @@ class PickerConfigAgentActionDisabled extends ConfigAgentActionImpl { constructo
 const CONFIGURE_AGENTS_ACTION_ID = 'workbench.action.chat.configure.customagents';
 
 function createManageAgentsActionConfig(disabled: boolean) {
+	consoleObservableLogger.debug(`>>> Entering createManageAgentsActionConfig(disabled=${disabled})`);
 	const base = {
 		id: disabled ? CONFIGURE_AGENTS_ACTION_ID + '.disabled' : CONFIGURE_AGENTS_ACTION_ID,
 		title: localize2('configure-agents', "Configure Custom Agents..."),
@@ -81,6 +92,7 @@ function createManageAgentsActionConfig(disabled: boolean) {
 			}
 		]
 	};
+	consoleObservableLogger.debug(`<<< Exiting createManageAgentsActionConfig(disabled=${disabled})`);
 	return disabled ? { ...base, tooltip: localize('managedByOrganization', "Managed by your organization") } : base;
 }
 class ManageAgentsAction extends ConfigAgentActionImpl { constructor() { super(createManageAgentsActionConfig(false)); } }
@@ -91,8 +103,10 @@ class ManageAgentsActionDisabled extends ConfigAgentActionImpl { constructor() {
  * Helper to register all the `Run Current Prompt` actions.
  */
 export function registerAgentActions(): void {
+	consoleObservableLogger.debug('>>> Entering registerAgentActions()');
 	registerAction2(ManageAgentsAction);
 	registerAction2(ManageAgentsActionDisabled);
 	registerAction2(PickerConfigAgentAction);
 	registerAction2(PickerConfigAgentActionDisabled);
+	consoleObservableLogger.debug('<<< Exiting registerAgentActions()');
 }

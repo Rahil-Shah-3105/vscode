@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -40,7 +41,9 @@ export class TerminalQuickAccessProvider extends PickerQuickAccessProvider<IPick
 		terminalPicks = [];
 		terminalPicks.push({ type: 'separator', label: 'panel' });
 		const terminalGroups = this._terminalGroupService.groups;
+		consoleObservableLogger.debug(`_getPicks(filter=${filter}): terminalGroups → ${terminalGroups}`);
 		for (let groupIndex = 0; groupIndex < terminalGroups.length; groupIndex++) {
+			consoleObservableLogger.debug(`>>> Entering _getPicks(filter=${filter})`);
 			const terminalGroup = terminalGroups[groupIndex];
 			for (let terminalIndex = 0; terminalIndex < terminalGroup.terminalInstances.length; terminalIndex++) {
 				const terminal = terminalGroup.terminalInstances[terminalIndex];
@@ -56,10 +59,13 @@ export class TerminalQuickAccessProvider extends PickerQuickAccessProvider<IPick
 		}
 
 		const terminalEditors = this._terminalEditorService.instances;
+		consoleObservableLogger.debug(`_getPicks(filter=${filter}): terminalEditors → ${terminalEditors}`);
 		for (let editorIndex = 0; editorIndex < terminalEditors.length; editorIndex++) {
 			const term = terminalEditors[editorIndex];
 			term.target = TerminalLocation.Editor;
+			consoleObservableLogger.debug(`_getPicks(filter=${filter}): term.target → ${term.target}`);
 			const pick = this._createPick(term, editorIndex, filter);
+			consoleObservableLogger.debug(`_getPicks(filter=${filter}): pick → ${pick}`);
 			if (pick) {
 				terminalPicks.push(pick);
 			}
@@ -81,6 +87,7 @@ export class TerminalQuickAccessProvider extends PickerQuickAccessProvider<IPick
 			ariaLabel: createWithProfileLabel,
 			accept: () => this._commandService.executeCommand(TerminalCommandId.NewWithProfile)
 		});
+		consoleObservableLogger.debug(`_getPicks(filter=${filter}): createWithProfileLabel → ${createWithProfileLabel}`);
 		return terminalPicks;
 	}
 

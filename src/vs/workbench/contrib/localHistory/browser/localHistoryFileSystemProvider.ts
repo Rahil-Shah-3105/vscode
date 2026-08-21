@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -37,6 +38,7 @@ export class LocalHistoryFileSystemProvider implements IFileSystemProvider, IFil
 	static readonly SCHEMA = 'vscode-local-history';
 
 	static toLocalHistoryFileSystem(resource: ILocalHistoryResource): URI {
+		consoleObservableLogger.debug(`>>> Entering toLocalHistoryFileSystem(resource=${resource})`);
 		const serializedLocalHistoryResource: ISerializedLocalHistoryResource = {
 			location: resource.location.toString(true),
 			associatedResource: resource.associatedResource.toString(true)
@@ -46,6 +48,7 @@ export class LocalHistoryFileSystemProvider implements IFileSystemProvider, IFil
 		// and only keep the `query` part dynamic. This enables other
 		// components (e.g. other timeline providers) to continue
 		// providing timeline entries even when our resource is active.
+		consoleObservableLogger.debug(`<<< Exiting toLocalHistoryFileSystem(resource=${resource})`);
 		return resource.associatedResource.with({
 			scheme: LocalHistoryFileSystemProvider.SCHEMA,
 			query: JSON.stringify(serializedLocalHistoryResource)
@@ -53,8 +56,10 @@ export class LocalHistoryFileSystemProvider implements IFileSystemProvider, IFil
 	}
 
 	static fromLocalHistoryFileSystem(resource: URI): ILocalHistoryResource {
+		consoleObservableLogger.debug(`>>> Entering fromLocalHistoryFileSystem(resource=${resource})`);
 		const serializedLocalHistoryResource: ISerializedLocalHistoryResource = JSON.parse(resource.query);
 
+		consoleObservableLogger.debug(`<<< Exiting fromLocalHistoryFileSystem(resource=${resource})`);
 		return {
 			location: URI.parse(serializedLocalHistoryResource.location),
 			associatedResource: URI.parse(serializedLocalHistoryResource.associatedResource)
@@ -69,6 +74,8 @@ export class LocalHistoryFileSystemProvider implements IFileSystemProvider, IFil
 	};
 
 	get capabilities() {
+		consoleObservableLogger.debug('>>> Entering capabilities()');
+		consoleObservableLogger.debug('<<< Exiting capabilities()');
 		return FileSystemProviderCapabilities.FileReadWrite | FileSystemProviderCapabilities.Readonly;
 	}
 
@@ -80,10 +87,13 @@ export class LocalHistoryFileSystemProvider implements IFileSystemProvider, IFil
 		const scheme = resource.scheme;
 
 		let providerPromise = this.mapSchemeToProvider.get(scheme);
+		consoleObservableLogger.debug(`withProvider(resource=${resource}): providerPromise → ${providerPromise}`);
 		if (!providerPromise) {
+		consoleObservableLogger.debug(`>>> Entering withProvider(resource=${resource})`);
 
 			// Resolve early when provider already exists
 			const provider = this.fileService.getProvider(scheme);
+			consoleObservableLogger.debug(`withProvider(resource=${resource}): provider → ${provider}`);
 			if (provider) {
 				providerPromise = Promise.resolve(provider);
 			}
@@ -104,6 +114,7 @@ export class LocalHistoryFileSystemProvider implements IFileSystemProvider, IFil
 			this.mapSchemeToProvider.set(scheme, providerPromise);
 		}
 
+		consoleObservableLogger.debug(`<<< Exiting withProvider(resource=${resource})`);
 		return providerPromise;
 	}
 
@@ -114,6 +125,8 @@ export class LocalHistoryFileSystemProvider implements IFileSystemProvider, IFil
 
 		// Special case: empty resource
 		if (isEqual(LocalHistoryFileSystemProvider.EMPTY_RESOURCE, location)) {
+			consoleObservableLogger.debug(`>>> Entering stat(resource=${resource})`);
+		consoleObservableLogger.debug(`<<< Exiting stat(resource=${resource})`);
 			return { type: FileType.File, ctime: 0, mtime: 0, size: 0 };
 		}
 
@@ -126,11 +139,14 @@ export class LocalHistoryFileSystemProvider implements IFileSystemProvider, IFil
 
 		// Special case: empty resource
 		if (isEqual(LocalHistoryFileSystemProvider.EMPTY_RESOURCE, location)) {
+			consoleObservableLogger.debug(`>>> Entering readFile(resource=${resource})`);
+			consoleObservableLogger.debug(`<<< Exiting readFile(resource=${resource})`);
 			return VSBuffer.fromString('').buffer;
 		}
 
 		// Otherwise delegate to provider
 		const provider = await this.withProvider(location);
+		consoleObservableLogger.debug(`readFile(resource=${resource}): provider → ${provider}`);
 		if (hasReadWriteCapability(provider)) {
 			return provider.readFile(location);
 		}

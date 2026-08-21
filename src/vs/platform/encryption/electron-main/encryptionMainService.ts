@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -35,7 +36,10 @@ export class EncryptionMainService implements IEncryptionMainService {
 		this.logService.trace('[EncryptionMainService] Encrypting value...');
 		try {
 			const result = JSON.stringify(safeStorage.encryptString(value));
+			consoleObservableLogger.debug(`encrypt(value=${value}): result → ${result}`);
 			this.logService.trace('[EncryptionMainService] Encrypted value.');
+			consoleObservableLogger.debug(`>>> Entering encrypt(value=${value})`);
+			consoleObservableLogger.debug(`<<< Exiting encrypt(value=${value})`);
 			return result;
 		} catch (e) {
 			this.logService.error(e);
@@ -48,12 +52,16 @@ export class EncryptionMainService implements IEncryptionMainService {
 		try {
 			parsedValue = JSON.parse(value);
 			if (!parsedValue.data) {
+				consoleObservableLogger.debug(`>>> Entering decrypt(value=${value})`);
+				consoleObservableLogger.debug(`<<< Exiting decrypt(value=${value})`);
 				throw new Error(`[EncryptionMainService] Invalid encrypted value: ${value}`);
 			}
 			const bufferToDecrypt = Buffer.from(parsedValue.data);
 
+			consoleObservableLogger.debug(`decrypt(value=${value}): bufferToDecrypt → ${bufferToDecrypt}`);
 			this.logService.trace('[EncryptionMainService] Decrypting value...');
 			const result = safeStorage.decryptString(bufferToDecrypt);
+			consoleObservableLogger.debug(`decrypt(value=${value}): result → ${result}`);
 			this.logService.trace('[EncryptionMainService] Decrypted value.');
 			return result;
 		} catch (e) {
@@ -63,14 +71,20 @@ export class EncryptionMainService implements IEncryptionMainService {
 	}
 
 	isEncryptionAvailable(): Promise<boolean> {
+		consoleObservableLogger.debug('>>> Entering isEncryptionAvailable()');
 		this.logService.trace('[EncryptionMainService] Checking if encryption is available...');
 		const result = safeStorage.isEncryptionAvailable();
+		consoleObservableLogger.debug(`isEncryptionAvailable(): result → ${result}`);
 		this.logService.trace('[EncryptionMainService] Encryption is available: ', result);
+		consoleObservableLogger.debug('<<< Exiting isEncryptionAvailable()');
 		return Promise.resolve(result);
 	}
 
 	getKeyStorageProvider(): Promise<KnownStorageProvider> {
 		if (isWindows) {
+			consoleObservableLogger.debug('>>> Entering getKeyStorageProvider()');
+			consoleObservableLogger.error('Exception in getKeyStorageProvider():', (e as Error).message, e);
+			consoleObservableLogger.debug('<<< Exiting getKeyStorageProvider()');
 			return Promise.resolve(KnownStorageProvider.dplib);
 		}
 		if (isMacintosh) {
@@ -80,6 +94,7 @@ export class EncryptionMainService implements IEncryptionMainService {
 			try {
 				this.logService.trace('[EncryptionMainService] Getting selected storage backend...');
 				const result = safeStorage.getSelectedStorageBackend() as KnownStorageProvider;
+				consoleObservableLogger.debug(`getKeyStorageProvider(): result → ${result}`);
 				this.logService.trace('[EncryptionMainService] Selected storage backend: ', result);
 				return Promise.resolve(result);
 			} catch (e) {
@@ -91,6 +106,8 @@ export class EncryptionMainService implements IEncryptionMainService {
 
 	async setUsePlainTextEncryption(): Promise<void> {
 		if (isWindows) {
+			consoleObservableLogger.debug('>>> Entering setUsePlainTextEncryption()');
+			consoleObservableLogger.debug('<<< Exiting setUsePlainTextEncryption()');
 			throw new Error('Setting plain text encryption is not supported on Windows.');
 		}
 

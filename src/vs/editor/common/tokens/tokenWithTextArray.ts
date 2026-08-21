@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -33,6 +34,8 @@ export class TokenWithTextArray {
 	) { }
 
 	public toLineTokens(decoder: ILanguageIdCodec): LineTokens {
+		consoleObservableLogger.debug(`>>> Entering toLineTokens(decoder=${decoder})`);
+		consoleObservableLogger.debug(`<<< Exiting toLineTokens(decoder=${decoder})`);
 		return LineTokens.createFromTextAndMetadata(this.map((_r, t) => ({ text: t.text, metadata: t.metadata })), decoder);
 	}
 
@@ -40,6 +43,7 @@ export class TokenWithTextArray {
 		let lengthSum = 0;
 		for (const tokenInfo of this._tokenInfo) {
 			const range = new OffsetRange(lengthSum, lengthSum + tokenInfo.text.length);
+			consoleObservableLogger.debug(`forEach(cb=${cb}): range → ${range}`);
 			cb(range, tokenInfo);
 			lengthSum += tokenInfo.text.length;
 		}
@@ -50,6 +54,7 @@ export class TokenWithTextArray {
 		let lengthSum = 0;
 		for (const tokenInfo of this._tokenInfo) {
 			const range = new OffsetRange(lengthSum, lengthSum + tokenInfo.text.length);
+			consoleObservableLogger.debug(`map(cb=${cb}): range → ${range}`);
 			result.push(cb(range, tokenInfo));
 			lengthSum += tokenInfo.text.length;
 		}
@@ -60,6 +65,7 @@ export class TokenWithTextArray {
 		const result: TokenWithTextInfo[] = [];
 		let lengthSum = 0;
 		for (const tokenInfo of this._tokenInfo) {
+			consoleObservableLogger.debug(`>>> Entering slice(range=${range})`);
 			const tokenStart = lengthSum;
 			const tokenEndEx = tokenStart + tokenInfo.text.length;
 			if (tokenEndEx > range.start) {
@@ -68,18 +74,23 @@ export class TokenWithTextArray {
 				}
 
 				const deltaBefore = Math.max(0, range.start - tokenStart);
+				consoleObservableLogger.debug(`slice(range=${range}): deltaBefore → ${deltaBefore}`);
 				const deltaAfter = Math.max(0, tokenEndEx - range.endExclusive);
+				consoleObservableLogger.debug(`slice(range=${range}): deltaAfter → ${deltaAfter}`);
 
 				result.push(new TokenWithTextInfo(tokenInfo.text.slice(deltaBefore, tokenInfo.text.length - deltaAfter), tokenInfo.metadata));
 			}
 
+			consoleObservableLogger.debug(`<<< Exiting slice(range=${range})`);
 			lengthSum += tokenInfo.text.length;
 		}
 		return TokenWithTextArray.create(result);
 	}
 
 	public append(other: TokenWithTextArray): TokenWithTextArray {
+		consoleObservableLogger.debug(`>>> Entering append(other=${other})`);
 		const result: TokenWithTextInfo[] = this._tokenInfo.concat(other._tokenInfo);
+		consoleObservableLogger.debug(`<<< Exiting append(other=${other})`);
 		return TokenWithTextArray.create(result);
 	}
 }
@@ -100,10 +111,14 @@ export class TokenWithTextArrayBuilder {
 	private readonly _tokens: TokenWithTextInfo[] = [];
 
 	public add(text: string, metadata: TokenMetadata): void {
+		consoleObservableLogger.debug(`>>> Entering add(text=${text},metadata=${metadata})`);
 		this._tokens.push(new TokenWithTextInfo(text, metadata));
+		consoleObservableLogger.debug(`<<< Exiting add(text=${text},metadata=${metadata})`);
 	}
 
 	public build(): TokenWithTextArray {
+		consoleObservableLogger.debug('>>> Entering build()');
+		consoleObservableLogger.debug('<<< Exiting build()');
 		return TokenWithTextArray.create(this._tokens);
 	}
 }

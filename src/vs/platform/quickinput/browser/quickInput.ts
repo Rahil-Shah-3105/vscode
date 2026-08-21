@@ -32,6 +32,7 @@ import { IConfigurationService } from '../../configuration/common/configuration.
 import { IHoverService, WorkbenchHoverDelegate } from '../../hover/browser/hover.js';
 import { QuickInputList } from './quickInputList.js';
 import type { IHoverOptions } from '../../../base/browser/ui/hover/hover.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { ContextKeyExpr, RawContextKey } from '../../contextkey/common/contextkey.js';
 import { QuickInputTreeController } from './tree/quickInputTreeController.js';
 import { observableValue } from '../../../base/common/observable.js';
@@ -187,6 +188,7 @@ export abstract class QuickInput extends Disposable implements IQuickInput {
 		protected ui: QuickInputUI
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(ui=${ui})`);
 	}
 
 	protected get visible(): boolean {
@@ -194,6 +196,8 @@ export abstract class QuickInput extends Disposable implements IQuickInput {
 	}
 
 	get title() {
+		consoleObservableLogger.debug('>>> Entering title()');
+		consoleObservableLogger.debug(`title(title=${title}): this._title → ${this._title}`);
 		return this._title;
 	}
 
@@ -203,6 +207,8 @@ export abstract class QuickInput extends Disposable implements IQuickInput {
 	}
 
 	get description() {
+		consoleObservableLogger.debug('>>> Entering description()');
+		consoleObservableLogger.debug(`description(description=${description}): this._description → ${this._description}`);
 		return this._description;
 	}
 
@@ -212,6 +218,8 @@ export abstract class QuickInput extends Disposable implements IQuickInput {
 	}
 
 	get step() {
+		consoleObservableLogger.debug('>>> Entering step()');
+		consoleObservableLogger.debug(`step(step=${step}): this._steps → ${this._steps}`);
 		return this._steps;
 	}
 
@@ -221,6 +229,8 @@ export abstract class QuickInput extends Disposable implements IQuickInput {
 	}
 
 	get totalSteps() {
+		consoleObservableLogger.debug('>>> Entering totalSteps()');
+		consoleObservableLogger.debug(`totalSteps(totalSteps=${totalSteps}): this._totalSteps → ${this._totalSteps}`);
 		return this._totalSteps;
 	}
 
@@ -230,6 +240,8 @@ export abstract class QuickInput extends Disposable implements IQuickInput {
 	}
 
 	get enabled() {
+		consoleObservableLogger.debug('>>> Entering enabled()');
+		consoleObservableLogger.debug(`enabled(enabled=${enabled}): this._enabled → ${this._enabled}`);
 		return this._enabled;
 	}
 
@@ -239,6 +251,8 @@ export abstract class QuickInput extends Disposable implements IQuickInput {
 	}
 
 	get contextKey() {
+		consoleObservableLogger.debug('>>> Entering contextKey()');
+		consoleObservableLogger.debug(`contextKey(contextKey=${contextKey}): this._contextKey → ${this._contextKey}`);
 		return this._contextKey;
 	}
 
@@ -248,6 +262,8 @@ export abstract class QuickInput extends Disposable implements IQuickInput {
 	}
 
 	get busy() {
+		consoleObservableLogger.debug('>>> Entering busy()');
+		consoleObservableLogger.debug(`busy(busy=${busy}): this._busy → ${this._busy}`);
 		return this._busy;
 	}
 
@@ -257,6 +273,8 @@ export abstract class QuickInput extends Disposable implements IQuickInput {
 	}
 
 	get ignoreFocusOut() {
+		consoleObservableLogger.debug('>>> Entering ignoreFocusOut()');
+		consoleObservableLogger.debug('<<< Exiting ignoreFocusOut()');
 		return this._ignoreFocusOut;
 	}
 
@@ -269,12 +287,15 @@ export abstract class QuickInput extends Disposable implements IQuickInput {
 	}
 
 	protected get titleButtons() {
+		consoleObservableLogger.debug('>>> Entering titleButtons()');
+		consoleObservableLogger.debug('<<< Exiting titleButtons()');
 		return this._leftButtons.length
 			? [...this._leftButtons, this._rightButtons]
 			: this._rightButtons;
 	}
 
 	get buttons() {
+		consoleObservableLogger.debug('>>> Entering buttons()');
 		return [
 			...this._leftButtons,
 			...this._rightButtons,
@@ -316,6 +337,8 @@ export abstract class QuickInput extends Disposable implements IQuickInput {
 	}
 
 	get validationMessage() {
+		consoleObservableLogger.debug('>>> Entering validationMessage()');
+		consoleObservableLogger.debug(`validationMessage(validationMessage=${validationMessage}): this._validationMessage → ${this._validationMessage}`);
 		return this._validationMessage;
 	}
 
@@ -325,6 +348,8 @@ export abstract class QuickInput extends Disposable implements IQuickInput {
 	}
 
 	get severity() {
+		consoleObservableLogger.debug('>>> Entering severity()');
+		consoleObservableLogger.debug(`severity(severity=${severity}): this._severity → ${this._severity}`);
 		return this._severity;
 	}
 
@@ -337,6 +362,7 @@ export abstract class QuickInput extends Disposable implements IQuickInput {
 
 	show(): void {
 		if (this.visible) {
+			consoleObservableLogger.debug('>>> Entering show()');
 			return;
 		}
 		this.visibleDisposables.add(
@@ -354,36 +380,47 @@ export abstract class QuickInput extends Disposable implements IQuickInput {
 		this._lastValidationMessage = undefined;
 		// This ensures the input box has the right severity applied
 		this._lastSeverity = undefined;
+		consoleObservableLogger.debug(`show(): this._lastValidationMessage → ${this._lastValidationMessage}`);
+		consoleObservableLogger.debug(`show(): this._lastSeverity → ${this._lastSeverity}`);
 		if (this.buttons.length) {
 			// if there are buttons, the ui.show() clears them out of the UI so we should
 			// rerender them.
 			this.buttonsUpdated = true;
 		}
 
+		consoleObservableLogger.debug(`show(): this.buttonsUpdated → ${this.buttonsUpdated}`);
+		consoleObservableLogger.debug(`show(): this.valueSelectionUpdated → ${this.valueSelectionUpdated}`);
 		this.update();
 	}
 
 	hide(): void {
 		if (!this.visible) {
+			consoleObservableLogger.debug('>>> Entering hide()');
+			consoleObservableLogger.debug('<<< Exiting hide()');
 			return;
 		}
 		this.ui.hide();
 	}
 
 	didHide(reason = QuickInputHideReason.Other): void {
+		consoleObservableLogger.debug(`>>> Entering didHide(reason=${reason})`);
 		this._visible.set(false, undefined);
 		this.visibleDisposables.clear();
 		this.onDidHideEmitter.fire({ reason });
+		consoleObservableLogger.debug(`<<< Exiting didHide(reason=${reason})`);
 	}
 
 	readonly onDidHide = this.onDidHideEmitter.event;
 
 	willHide(reason = QuickInputHideReason.Other): void {
+		consoleObservableLogger.debug(`>>> Entering willHide(reason=${reason})`);
 		this.onWillHideEmitter.fire({ reason });
+		consoleObservableLogger.debug(`<<< Exiting willHide(reason=${reason})`);
 	}
 	readonly onWillHide = this.onWillHideEmitter.event;
 
 	protected update() {
+		consoleObservableLogger.debug('>>> Entering update()');
 		if (!this.visible) {
 			return;
 		}
@@ -416,6 +453,7 @@ export abstract class QuickInput extends Disposable implements IQuickInput {
 			this.busyDelay = undefined;
 		}
 		if (this.buttonsUpdated) {
+			consoleObservableLogger.debug(`update(): this.busyDelay → ${this.busyDelay}`);
 			this.buttonsUpdated = false;
 			const leftActions = quickInputButtonsToActionArrays(
 				this._leftButtons,
@@ -435,6 +473,7 @@ export abstract class QuickInput extends Disposable implements IQuickInput {
 				(button) => this.onDidTriggerButtonEmitter.fire(button)
 			);
 			this.ui.inlineActionBar.setActions(inlineActions.primary, inlineActions.secondary);
+			consoleObservableLogger.debug(`update(): this.buttonsUpdated → ${this.buttonsUpdated}`);
 			// Adjust count badge position based on input buttons (each button/toggle is ~22px wide)
 			const inputButtonOffset = this._inputButtons.length * 22;
 			this.ui.countContainer.style.right = inputButtonOffset > 0 ? `${4 + inputButtonOffset}px` : '4px';
@@ -453,6 +492,7 @@ export abstract class QuickInput extends Disposable implements IQuickInput {
 		if (this._lastValidationMessage !== validationMessage) {
 			this._lastValidationMessage = validationMessage;
 			dom.reset(this.ui.message);
+			consoleObservableLogger.debug(`update(): this._lastValidationMessage → ${this._lastValidationMessage}`);
 			if (validationMessage) {
 				renderQuickInputDescription(validationMessage, this.ui.message, {
 					callback: (content) => {
@@ -465,10 +505,21 @@ export abstract class QuickInput extends Disposable implements IQuickInput {
 		if (this._lastSeverity !== this.severity) {
 			this._lastSeverity = this.severity;
 			this.showMessageDecoration(this.severity);
+			consoleObservableLogger.debug(`update(): this._lastSeverity → ${this._lastSeverity}`);
 		}
+		consoleObservableLogger.debug(`update(): this.valueSelectionUpdated → ${this.valueSelectionUpdated}`);
+		consoleObservableLogger.debug(`update(): this.itemsUpdated → ${this.itemsUpdated}`);
+		consoleObservableLogger.debug(`update(): this._itemActivation → ${this._itemActivation}`);
+		consoleObservableLogger.debug(`update(): this.activeItemsUpdated → ${this.activeItemsUpdated}`);
+		consoleObservableLogger.debug(`update(): this.activeItemsToConfirm → ${this.activeItemsToConfirm}`);
+		consoleObservableLogger.debug(`update(): this.selectedItemsUpdated → ${this.selectedItemsUpdated}`);
+		consoleObservableLogger.debug(`update(): this.selectedItemsToConfirm → ${this.selectedItemsToConfirm}`);
+		consoleObservableLogger.debug(`update(): this.scrollTop → ${this.scrollTop}`);
+		consoleObservableLogger.debug('<<< Exiting update()');
 	}
 
 	private getTitle() {
+		consoleObservableLogger.debug('>>> Entering getTitle()');
 		if (this.title && this.step) {
 			return `${this.title} (${this.getSteps()})`;
 		}
@@ -476,29 +527,36 @@ export abstract class QuickInput extends Disposable implements IQuickInput {
 			return this.title;
 		}
 		if (this.step) {
+		consoleObservableLogger.debug('<<< Exiting getTitle()');
 			return this.getSteps();
 		}
 		return '';
 	}
 
 	private getDescription() {
+		consoleObservableLogger.debug('>>> Entering getDescription()');
+		consoleObservableLogger.debug('<<< Exiting getDescription()');
 		return this.description || '';
 	}
 
 	private getSteps() {
+		consoleObservableLogger.debug('>>> Entering getSteps()');
 		if (this.step && this.totalSteps) {
 			return localize('quickInput.steps', "{0}/{1}", this.step, this.totalSteps);
 		}
 		if (this.step) {
+		consoleObservableLogger.debug('<<< Exiting getSteps()');
 			return String(this.step);
 		}
 		return '';
 	}
 
 	protected showMessageDecoration(severity: Severity) {
+		consoleObservableLogger.debug(`>>> Entering showMessageDecoration(severity=${severity})`);
 		this.ui.inputBox.showDecoration(severity);
 		if (severity !== Severity.Ignore) {
 			const styles = this.ui.inputBox.stylesForType(severity);
+			consoleObservableLogger.debug(`showMessageDecoration(severity=${severity}): styles → ${styles}`);
 			this.ui.message.style.color = styles.foreground ? `${styles.foreground}` : '';
 			this.ui.message.style.backgroundColor = styles.background ? `${styles.background}` : '';
 			this.ui.message.style.border = styles.border ? `1px solid ${styles.border}` : '';
@@ -508,16 +566,19 @@ export abstract class QuickInput extends Disposable implements IQuickInput {
 			this.ui.message.style.backgroundColor = '';
 			this.ui.message.style.border = '';
 			this.ui.message.style.marginBottom = '';
+			consoleObservableLogger.debug(`<<< Exiting showMessageDecoration(severity=${severity})`);
 		}
 	}
 
 	readonly onDispose = this.onDisposeEmitter.event;
 
 	override dispose(): void {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		this.hide();
 		this.onDisposeEmitter.fire();
 
 		super.dispose();
+		consoleObservableLogger.debug('<<< Exiting dispose()');
 	}
 }
 
@@ -572,9 +633,12 @@ export class QuickPick<T extends IQuickPickItem, O extends { useSeparators: bool
 	constructor(ui: QuickInputUI) {
 		super(ui);
 		this.noValidationMessage = undefined;
+		consoleObservableLogger.debug(`constructor(ui=${ui}): this.noValidationMessage → ${this.noValidationMessage}`);
 	}
 
 	get quickNavigate() {
+		consoleObservableLogger.debug('>>> Entering quickNavigate()');
+		consoleObservableLogger.debug(`quickNavigate(quickNavigate=${quickNavigate}): this._quickNavigate → ${this._quickNavigate}`);
 		return this._quickNavigate;
 	}
 
@@ -584,6 +648,8 @@ export class QuickPick<T extends IQuickPickItem, O extends { useSeparators: bool
 	}
 
 	get value() {
+		consoleObservableLogger.debug('>>> Entering value()');
+		consoleObservableLogger.debug(`value(value=${value}): this._value → ${this._value}`);
 		return this._value;
 	}
 
@@ -593,8 +659,10 @@ export class QuickPick<T extends IQuickPickItem, O extends { useSeparators: bool
 
 	private doSetValue(value: string, skipUpdate?: boolean): void {
 		if (this._value !== value) {
+			consoleObservableLogger.debug(`>>> Entering doSetValue(value=${value},skipUpdate=${skipUpdate})`);
 			this._value = value;
 			if (!skipUpdate) {
+				consoleObservableLogger.debug(`doSetValue(value=${value},skipUpdate=${skipUpdate}): this._value → ${this._value}`);
 				this.update();
 			}
 			if (this.visible) {
@@ -610,15 +678,21 @@ export class QuickPick<T extends IQuickPickItem, O extends { useSeparators: bool
 	filterValue = (value: string) => value;
 
 	set ariaLabel(ariaLabel: string | undefined) {
+		consoleObservableLogger.debug(`>>> Entering ariaLabel(ariaLabel=${ariaLabel})`);
+		consoleObservableLogger.debug('>>> Entering ariaLabel()');
 		this._ariaLabel = ariaLabel;
 		this.update();
+		consoleObservableLogger.debug(`<<< Exiting ariaLabel(ariaLabel=${ariaLabel})`);
 	}
 
 	get ariaLabel() {
+		consoleObservableLogger.debug(`ariaLabel(ariaLabel=${ariaLabel}): this._ariaLabel → ${this._ariaLabel}`);
 		return this._ariaLabel;
 	}
 
 	get placeholder() {
+		consoleObservableLogger.debug('>>> Entering placeholder()');
+		consoleObservableLogger.debug(`placeholder(placeholder=${placeholder}): this._placeholder → ${this._placeholder}`);
 		return this._placeholder;
 	}
 
@@ -628,6 +702,8 @@ export class QuickPick<T extends IQuickPickItem, O extends { useSeparators: bool
 	}
 
 	get prompt() {
+		consoleObservableLogger.debug('>>> Entering prompt()');
+		consoleObservableLogger.debug(`prompt(prompt=${prompt}): this.noValidationMessage → ${this.noValidationMessage}`);
 		return this.noValidationMessage;
 	}
 
@@ -644,10 +720,14 @@ export class QuickPick<T extends IQuickPickItem, O extends { useSeparators: bool
 	onDidCustom = this.onDidCustomEmitter.event;
 
 	get items() {
+		consoleObservableLogger.debug('>>> Entering items()');
+		consoleObservableLogger.debug(`items(items=${items}): this._items → ${this._items}`);
 		return this._items;
 	}
 
 	get scrollTop() {
+		consoleObservableLogger.debug('>>> Entering scrollTop()');
+		consoleObservableLogger.debug('<<< Exiting scrollTop()');
 		return this.ui.list.scrollTop;
 	}
 
@@ -662,6 +742,8 @@ export class QuickPick<T extends IQuickPickItem, O extends { useSeparators: bool
 	}
 
 	get canSelectMany() {
+		consoleObservableLogger.debug('>>> Entering canSelectMany()');
+		consoleObservableLogger.debug(`canSelectMany(canSelectMany=${canSelectMany}): this._canSelectMany → ${this._canSelectMany}`);
 		return this._canSelectMany;
 	}
 
@@ -671,6 +753,8 @@ export class QuickPick<T extends IQuickPickItem, O extends { useSeparators: bool
 	}
 
 	get canAcceptInBackground() {
+		consoleObservableLogger.debug('>>> Entering canAcceptInBackground()');
+		consoleObservableLogger.debug(`canAcceptInBackground(canAcceptInBackground=${canAcceptInBackground}): this._canAcceptInBackground → ${this._canAcceptInBackground}`);
 		return this._canAcceptInBackground;
 	}
 
@@ -679,6 +763,8 @@ export class QuickPick<T extends IQuickPickItem, O extends { useSeparators: bool
 	}
 
 	get matchOnDescription() {
+		consoleObservableLogger.debug('>>> Entering matchOnDescription()');
+		consoleObservableLogger.debug(`matchOnDescription(matchOnDescription=${matchOnDescription}): this._matchOnDescription → ${this._matchOnDescription}`);
 		return this._matchOnDescription;
 	}
 
@@ -688,6 +774,8 @@ export class QuickPick<T extends IQuickPickItem, O extends { useSeparators: bool
 	}
 
 	get matchOnDetail() {
+		consoleObservableLogger.debug('>>> Entering matchOnDetail()');
+		consoleObservableLogger.debug(`matchOnDetail(matchOnDetail=${matchOnDetail}): this._matchOnDetail → ${this._matchOnDetail}`);
 		return this._matchOnDetail;
 	}
 
@@ -697,6 +785,8 @@ export class QuickPick<T extends IQuickPickItem, O extends { useSeparators: bool
 	}
 
 	get matchOnLabel() {
+		consoleObservableLogger.debug('>>> Entering matchOnLabel()');
+		consoleObservableLogger.debug(`matchOnLabel(matchOnLabel=${matchOnLabel}): this._matchOnLabel → ${this._matchOnLabel}`);
 		return this._matchOnLabel;
 	}
 
@@ -706,6 +796,8 @@ export class QuickPick<T extends IQuickPickItem, O extends { useSeparators: bool
 	}
 
 	get matchOnLabelMode() {
+		consoleObservableLogger.debug('>>> Entering matchOnLabelMode()');
+		consoleObservableLogger.debug(`matchOnLabelMode(matchOnLabelMode=${matchOnLabelMode}): this._matchOnLabelMode → ${this._matchOnLabelMode}`);
 		return this._matchOnLabelMode;
 	}
 
@@ -715,6 +807,8 @@ export class QuickPick<T extends IQuickPickItem, O extends { useSeparators: bool
 	}
 
 	get sortByLabel() {
+		consoleObservableLogger.debug('>>> Entering sortByLabel()');
+		consoleObservableLogger.debug(`sortByLabel(sortByLabel=${sortByLabel}): this._sortByLabel → ${this._sortByLabel}`);
 		return this._sortByLabel;
 	}
 
@@ -724,6 +818,8 @@ export class QuickPick<T extends IQuickPickItem, O extends { useSeparators: bool
 	}
 
 	get keepScrollPosition() {
+		consoleObservableLogger.debug('>>> Entering keepScrollPosition()');
+		consoleObservableLogger.debug(`keepScrollPosition(keepScrollPosition=${keepScrollPosition}): this._keepScrollPosition → ${this._keepScrollPosition}`);
 		return this._keepScrollPosition;
 	}
 
@@ -732,6 +828,8 @@ export class QuickPick<T extends IQuickPickItem, O extends { useSeparators: bool
 	}
 
 	get itemActivation() {
+		consoleObservableLogger.debug('>>> Entering itemActivation()');
+		consoleObservableLogger.debug(`itemActivation(itemActivation=${itemActivation}): this._itemActivation → ${this._itemActivation}`);
 		return this._itemActivation;
 	}
 
@@ -740,6 +838,8 @@ export class QuickPick<T extends IQuickPickItem, O extends { useSeparators: bool
 	}
 
 	get activeItems() {
+		consoleObservableLogger.debug('>>> Entering activeItems()');
+		consoleObservableLogger.debug(`activeItems(activeItems=${activeItems}): this._activeItems → ${this._activeItems}`);
 		return this._activeItems;
 	}
 
@@ -752,6 +852,8 @@ export class QuickPick<T extends IQuickPickItem, O extends { useSeparators: bool
 	onDidChangeActive = this.onDidChangeActiveEmitter.event;
 
 	get selectedItems() {
+		consoleObservableLogger.debug('>>> Entering selectedItems()');
+		consoleObservableLogger.debug(`selectedItems(selectedItems=${selectedItems}): this._selectedItems → ${this._selectedItems}`);
 		return this._selectedItems;
 	}
 
@@ -762,18 +864,22 @@ export class QuickPick<T extends IQuickPickItem, O extends { useSeparators: bool
 	}
 
 	get keyMods() {
+		consoleObservableLogger.debug('>>> Entering keyMods()');
 		if (this._quickNavigate) {
 			// Disable keyMods when quick navigate is enabled
 			// because in this model the interaction is purely
 			// keyboard driven and Ctrl/Alt are typically
 			// pressed and hold during this interaction.
+		consoleObservableLogger.debug('<<< Exiting keyMods()');
 			return NO_KEY_MODS;
 		}
 		return this.ui.keyMods;
 	}
 
 	get valueSelection() {
+		consoleObservableLogger.debug('>>> Entering valueSelection()');
 		const selection = this.ui.inputBox.getSelection();
+		consoleObservableLogger.debug(`>>> Entering valueSelection(valueSelection=${valueSelection})`);
 		if (!selection) {
 			return undefined;
 		}
@@ -787,6 +893,8 @@ export class QuickPick<T extends IQuickPickItem, O extends { useSeparators: bool
 	}
 
 	get customButton() {
+		consoleObservableLogger.debug('>>> Entering customButton()');
+		consoleObservableLogger.debug(`customButton(showCustomButton=${showCustomButton}): this._customButton → ${this._customButton}`);
 		return this._customButton;
 	}
 
@@ -796,6 +904,8 @@ export class QuickPick<T extends IQuickPickItem, O extends { useSeparators: bool
 	}
 
 	get customLabel() {
+		consoleObservableLogger.debug('>>> Entering customLabel()');
+		consoleObservableLogger.debug(`customLabel(label=${label}): this._customButtonLabel → ${this._customButtonLabel}`);
 		return this._customButtonLabel;
 	}
 
@@ -805,6 +915,8 @@ export class QuickPick<T extends IQuickPickItem, O extends { useSeparators: bool
 	}
 
 	get customHover() {
+		consoleObservableLogger.debug('>>> Entering customHover()');
+		consoleObservableLogger.debug(`customHover(hover=${hover}): this._customButtonHover → ${this._customButtonHover}`);
 		return this._customButtonHover;
 	}
 
@@ -814,6 +926,8 @@ export class QuickPick<T extends IQuickPickItem, O extends { useSeparators: bool
 	}
 
 	get customButtonSecondary() {
+		consoleObservableLogger.debug('>>> Entering customButtonSecondary()');
+		consoleObservableLogger.debug(`customButtonSecondary(secondary=${secondary}): this._customButtonSecondary → ${this._customButtonSecondary}`);
 		return this._customButtonSecondary;
 	}
 
@@ -823,6 +937,8 @@ export class QuickPick<T extends IQuickPickItem, O extends { useSeparators: bool
 	}
 
 	get ok() {
+		consoleObservableLogger.debug('>>> Entering ok()');
+		consoleObservableLogger.debug(`ok(showOkButton=${showOkButton}): this._ok → ${this._ok}`);
 		return this._ok;
 	}
 
@@ -832,6 +948,8 @@ export class QuickPick<T extends IQuickPickItem, O extends { useSeparators: bool
 	}
 
 	get okLabel() {
+		consoleObservableLogger.debug('>>> Entering okLabel()');
+		consoleObservableLogger.debug(`okLabel(okLabel=${okLabel}): this._okLabel → ${this._okLabel}`);
 		return this._okLabel ?? localize('ok', "OK");
 	}
 
@@ -841,14 +959,20 @@ export class QuickPick<T extends IQuickPickItem, O extends { useSeparators: bool
 	}
 
 	inputHasFocus(): boolean {
+		consoleObservableLogger.debug('>>> Entering inputHasFocus()');
+		consoleObservableLogger.debug('<<< Exiting inputHasFocus()');
 		return this.visible ? this.ui.inputBox.hasFocus() : false;
 	}
 
 	focusOnInput() {
+		consoleObservableLogger.debug('>>> Entering focusOnInput()');
 		this.ui.inputBox.setFocus();
+		consoleObservableLogger.debug('<<< Exiting focusOnInput()');
 	}
 
 	get hideInput() {
+		consoleObservableLogger.debug('>>> Entering hideInput()');
+		consoleObservableLogger.debug(`hideInput(hideInput=${hideInput}): this._hideInput → ${this._hideInput}`);
 		return !!this._hideInput;
 	}
 
@@ -858,6 +982,8 @@ export class QuickPick<T extends IQuickPickItem, O extends { useSeparators: bool
 	}
 
 	get hideCountBadge() {
+		consoleObservableLogger.debug('>>> Entering hideCountBadge()');
+		consoleObservableLogger.debug(`hideCountBadge(hideCountBadge=${hideCountBadge}): this._hideCountBadge → ${this._hideCountBadge}`);
 		return !!this._hideCountBadge;
 	}
 
@@ -867,6 +993,8 @@ export class QuickPick<T extends IQuickPickItem, O extends { useSeparators: bool
 	}
 
 	get hideCheckAll() {
+		consoleObservableLogger.debug('>>> Entering hideCheckAll()');
+		consoleObservableLogger.debug(`hideCheckAll(hideCheckAll=${hideCheckAll}): this._hideCheckAll → ${this._hideCheckAll}`);
 		return !!this._hideCheckAll;
 	}
 
@@ -882,8 +1010,10 @@ export class QuickPick<T extends IQuickPickItem, O extends { useSeparators: bool
 	onDidTriggerSeparatorButton = this.onDidTriggerSeparatorButtonEmitter.event;
 
 	private trySelectFirst() {
+		consoleObservableLogger.debug('>>> Entering trySelectFirst()');
 		if (!this.canSelectMany) {
 			this.ui.list.focus(QuickPickFocus.First);
+			consoleObservableLogger.debug('<<< Exiting trySelectFirst()');
 		}
 	}
 
@@ -901,6 +1031,7 @@ export class QuickPick<T extends IQuickPickItem, O extends { useSeparators: bool
 					if (!this.ui.list.getCheckedElements().length) {
 						this._selectedItems = [];
 						this.onDidChangeSelectionEmitter.fire(this.selectedItems);
+						consoleObservableLogger.debug(`show(): this._selectedItems → ${this._selectedItems}`);
 					}
 				} else if (this.activeItems[0]) {
 					// For single-select, we set `selectedItems` to the item that was accepted.
@@ -925,6 +1056,7 @@ export class QuickPick<T extends IQuickPickItem, O extends { useSeparators: bool
 				}
 				this._activeItems = focusedItems as T[];
 				this.onDidChangeActiveEmitter.fire(focusedItems as T[]);
+				consoleObservableLogger.debug(`show(): this._activeItems → ${this._activeItems}`);
 			}));
 			this.visibleDisposables.add(this.ui.list.onDidChangeSelection(({ items: selectedItems, event }) => {
 				if (this.canSelectMany && !selectedItems.some(i => i.pickable === false)) {
@@ -958,6 +1090,7 @@ export class QuickPick<T extends IQuickPickItem, O extends { useSeparators: bool
 			this.valueSelectionUpdated = true;
 		}
 		super.show(); // TODO: Why have show() bubble up while update() trickles down?
+		consoleObservableLogger.debug(`show(): this._value → ${this._value}`);
 	}
 
 	private handleAccept(inBackground: boolean): void {
@@ -968,13 +1101,17 @@ export class QuickPick<T extends IQuickPickItem, O extends { useSeparators: bool
 
 		// Continue with `onDidAccept` if no veto
 		if (!veto) {
+			consoleObservableLogger.debug(`>>> Entering handleAccept(inBackground=${inBackground})`);
 			this.onDidAcceptEmitter.fire({ inBackground });
+			consoleObservableLogger.debug(`<<< Exiting handleAccept(inBackground=${inBackground})`);
 		}
 	}
 
 	private registerQuickNavigation() {
+		consoleObservableLogger.debug('>>> Entering registerQuickNavigation()');
 		return dom.addDisposableListener(this.ui.container, dom.EventType.KEY_UP, e => {
 			if (this.canSelectMany || !this._quickNavigate) {
+				consoleObservableLogger.debug('<<< Exiting registerQuickNavigation()');
 				return;
 			}
 
@@ -1016,6 +1153,7 @@ export class QuickPick<T extends IQuickPickItem, O extends { useSeparators: bool
 				if (this.activeItems[0]) {
 					this._selectedItems = [this.activeItems[0]];
 					this.onDidChangeSelectionEmitter.fire(this.selectedItems);
+					consoleObservableLogger.debug(`registerQuickNavigation(): this._selectedItems → ${this._selectedItems}`);
 					this.handleAccept(false);
 				}
 				// Unset quick navigate after press. It is only valid once
@@ -1024,6 +1162,7 @@ export class QuickPick<T extends IQuickPickItem, O extends { useSeparators: bool
 				this._quickNavigate = undefined;
 			}
 		});
+		consoleObservableLogger.debug(`registerQuickNavigation(): this._quickNavigate → ${this._quickNavigate}`);
 	}
 
 	protected override update() {
@@ -1073,6 +1212,7 @@ export class QuickPick<T extends IQuickPickItem, O extends { useSeparators: bool
 			if (!ariaLabel) {
 				ariaLabel = QuickPick.DEFAULT_ARIA_LABEL;
 			}
+			consoleObservableLogger.debug('<<< Exiting ariaLabel()');
 		}
 		if (this.ui.list.ariaLabel !== ariaLabel) {
 			this.ui.list.ariaLabel = ariaLabel ?? null;
@@ -1162,20 +1302,26 @@ export class QuickPick<T extends IQuickPickItem, O extends { useSeparators: bool
 		this.ui.list.focus(focus);
 		// To allow things like space to check/uncheck items
 		if (this.canSelectMany) {
+			consoleObservableLogger.debug(`>>> Entering focus(focus=${focus})`);
 			this.ui.list.domFocus();
+			consoleObservableLogger.debug(`<<< Exiting focus(focus=${focus})`);
 		}
 	}
 
 	accept(inBackground?: boolean | undefined): void {
 		if (inBackground && !this._canAcceptInBackground) {
+			consoleObservableLogger.debug(`>>> Entering accept(inBackground=${inBackground})`);
 			return; // needs to be enabled
 		}
 
 		if (this.activeItems[0] && !this._canSelectMany) {
 			this._selectedItems = [this.activeItems[0]];
 			this.onDidChangeSelectionEmitter.fire(this.selectedItems);
+			consoleObservableLogger.debug(`accept(inBackground=${inBackground}): this._selectedItems → ${this._selectedItems}`);
 		}
 		this.handleAccept(inBackground ?? false);
+		consoleObservableLogger.debug('>>> Entering accept()');
+		consoleObservableLogger.debug(`<<< Exiting accept(inBackground=${inBackground})`);
 	}
 }
 
@@ -1234,6 +1380,7 @@ export class InputBox extends QuickInput implements IInputBox {
 	}
 
 	get password() {
+		consoleObservableLogger.debug('>>> Entering password()');
 		return this._password;
 	}
 
@@ -1321,6 +1468,7 @@ export class InputBox extends QuickInput implements IInputBox {
 		if (this.ui.inputBox.ariaLabel !== ariaLabel) {
 			this.ui.inputBox.ariaLabel = ariaLabel || 'input';
 		}
+		consoleObservableLogger.debug(`update(): this._widgetUpdated → ${this._widgetUpdated}`);
 	}
 }
 
@@ -1331,6 +1479,8 @@ export class QuickWidget extends QuickInput implements IQuickWidget {
 	private _widgetUpdated = false;
 
 	get widget() {
+		consoleObservableLogger.debug('>>> Entering widget()');
+		consoleObservableLogger.debug(`widget(widget=${widget}): this._widgetUpdated → ${this._widgetUpdated}`);
 		return this._widget;
 	}
 
@@ -1369,9 +1519,11 @@ export class QuickInputHoverDelegate extends WorkbenchHoverDelegate {
 		@IHoverService hoverService: IHoverService
 	) {
 		super('mouse', undefined, (options) => this.getOverrideOptions(options), configurationService, hoverService);
+		consoleObservableLogger.debug(`>>> Entering constructor(configurationService=${configurationService},hoverService=${hoverService})`);
 	}
 
 	private getOverrideOptions(options: IHoverDelegateOptions): Partial<IHoverOptions> {
+		consoleObservableLogger.debug(`>>> Entering getOverrideOptions(options=${options})`);
 		// Only show the hover hint if the content is of a decent size
 		const showHoverHint = (
 			dom.isHTMLElement(options.content)
@@ -1381,6 +1533,7 @@ export class QuickInputHoverDelegate extends WorkbenchHoverDelegate {
 					: options.content.value
 		).includes('\n');
 
+		consoleObservableLogger.debug(`<<< Exiting getOverrideOptions(options=${options})`);
 		return {
 			persistence: {
 				hideOnKeyDown: false,

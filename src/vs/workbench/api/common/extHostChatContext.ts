@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import type * as vscode from 'vscode';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { CancellationToken } from '../../../base/common/cancellation.js';
 import { URI, UriComponents } from '../../../base/common/uri.js';
 import { isEqual } from '../../../base/common/resources.js';
@@ -159,17 +160,21 @@ export class ExtHostChatContext extends Disposable implements ExtHostChatContext
 	registerChatWorkspaceContextProvider(id: string, provider: vscode.ChatWorkspaceContextProvider): vscode.Disposable {
 		const handle = this._handlePool++;
 		const disposables = new DisposableStore();
+		consoleObservableLogger.debug(`registerChatWorkspaceContextProvider(id=${id},provider=${provider}): disposables → ${disposables}`);
 		this._providers.set(handle, { type: 'workspace', provider, disposables });
 		this._listenForWorkspaceContextChanges(handle, provider, disposables);
 		this._proxy.$registerChatWorkspaceContextProvider(handle, id);
 
 		return {
 			dispose: () => {
+				consoleObservableLogger.debug(`>>> Entering registerChatWorkspaceContextProvider(id=${id},provider=${provider})`);
 				this._providers.delete(handle);
 				this._clearProviderItems(handle);
 				this._providerItems.delete(handle);
 				this._proxy.$unregisterChatContextProvider(handle);
 				disposables.dispose();
+				consoleObservableLogger.debug(`<<< Exiting registerChatWorkspaceContextProvider(id=${id},provider=${provider})`);
+				consoleObservableLogger.debug('<<< Exiting dispose()');
 			}
 		};
 	}
@@ -177,15 +182,18 @@ export class ExtHostChatContext extends Disposable implements ExtHostChatContext
 	registerChatAttachContextProvider(id: string, provider: vscode.ChatAttachContextProvider): vscode.Disposable {
 		const handle = this._handlePool++;
 		const disposables = new DisposableStore();
+		consoleObservableLogger.debug(`registerChatAttachContextProvider(id=${id},provider=${provider}): disposables → ${disposables}`);
 		this._providers.set(handle, { type: 'explicit', provider, disposables });
 		this._proxy.$registerChatExplicitContextProvider(handle, id);
 
 		return {
 			dispose: () => {
+				consoleObservableLogger.debug(`>>> Entering registerChatAttachContextProvider(id=${id},provider=${provider})`);
 				this._providers.delete(handle);
 				this._clearProviderItems(handle);
 				this._providerItems.delete(handle);
 				this._proxy.$unregisterChatContextProvider(handle);
+				consoleObservableLogger.debug(`<<< Exiting registerChatAttachContextProvider(id=${id},provider=${provider})`);
 				disposables.dispose();
 			}
 		};
@@ -194,16 +202,20 @@ export class ExtHostChatContext extends Disposable implements ExtHostChatContext
 	registerChatTabContextProvider(selector: vscode.TabSelector, id: string, provider: vscode.ChatTabContextProvider): vscode.Disposable {
 		const handle = this._handlePool++;
 		const disposables = new DisposableStore();
+		consoleObservableLogger.debug(`registerChatTabContextProvider(selector=${selector},id=${id},provider=${provider}): disposables → ${disposables}`);
 		this._providers.set(handle, { type: 'resource', provider, disposables });
 		this._proxy.$registerChatResourceContextProvider(handle, id, TabSelector.from(selector));
 
 		return {
 			dispose: () => {
+				consoleObservableLogger.debug(`>>> Entering registerChatTabContextProvider(selector=${selector},id=${id},provider=${provider})`);
 				this._providers.delete(handle);
 				this._clearProviderItems(handle);
 				this._providerItems.delete(handle);
 				this._proxy.$unregisterChatContextProvider(handle);
 				disposables.dispose();
+				consoleObservableLogger.debug(`<<< Exiting registerChatTabContextProvider(selector=${selector},id=${id},provider=${provider})`);
+				consoleObservableLogger.debug('>>> Entering dispose()');
 			}
 		};
 	}
@@ -216,6 +228,7 @@ export class ExtHostChatContext extends Disposable implements ExtHostChatContext
 	private _findTab(resource: URI, viewType?: string): vscode.Tab | undefined {
 		let viewTypeMatch: vscode.Tab | undefined;
 		for (const group of this._editorTabs.tabGroups.all) {
+			consoleObservableLogger.debug(`>>> Entering _findTab(resource=${resource},viewType=${viewType})`);
 			for (const tab of group.tabs) {
 				const input = tab.input as { uri?: unknown; viewType?: unknown } | undefined;
 				if (!input) {
@@ -229,16 +242,20 @@ export class ExtHostChatContext extends Disposable implements ExtHostChatContext
 				}
 			}
 		}
+		consoleObservableLogger.debug(`_findTab(resource=${resource},viewType=${viewType}): viewTypeMatch → ${viewTypeMatch}`);
 		return viewTypeMatch;
 	}
 
 	private _clearProviderItems(handle: number): void {
 		const itemHandles = this._providerItems.get(handle);
+		consoleObservableLogger.debug(`_clearProviderItems(handle=${handle}): itemHandles → ${itemHandles}`);
 		if (itemHandles) {
+			consoleObservableLogger.debug(`>>> Entering _clearProviderItems(handle=${handle})`);
 			for (const itemHandle of itemHandles) {
 				this._globalItems.delete(itemHandle);
 			}
 			itemHandles.clear();
+			consoleObservableLogger.debug(`<<< Exiting _clearProviderItems(handle=${handle})`);
 		}
 	}
 
@@ -246,6 +263,8 @@ export class ExtHostChatContext extends Disposable implements ExtHostChatContext
 		const itemHandle = this._itemPool++;
 		this._globalItems.set(itemHandle, item);
 		if (!this._providerItems.has(providerHandle)) {
+			consoleObservableLogger.debug(`>>> Entering _addTrackedItem(providerHandle=${providerHandle},item=${item})`);
+			consoleObservableLogger.debug(`<<< Exiting _addTrackedItem(providerHandle=${providerHandle},item=${item})`);
 			this._providerItems.set(providerHandle, new Set());
 		}
 		this._providerItems.get(providerHandle)!.add(itemHandle);
@@ -255,6 +274,7 @@ export class ExtHostChatContext extends Disposable implements ExtHostChatContext
 	private _convertItems(handle: number, items: vscode.ChatContextItem[]): IChatContextItem[] {
 		const result: IChatContextItem[] = [];
 		for (const item of items) {
+			consoleObservableLogger.debug(`>>> Entering _convertItems(handle=${handle},items=${items})`);
 			if (item.label === undefined && item.resourceUri === undefined) {
 				throw new Error('ChatContextItem must have either a label or a resourceUri');
 			}
@@ -297,11 +317,16 @@ export class ExtHostChatContext extends Disposable implements ExtHostChatContext
 
 	private _listenForWorkspaceContextChanges(handle: number, provider: vscode.ChatWorkspaceContextProvider, disposables: DisposableStore): void {
 		if (!provider.onDidChangeWorkspaceChatContext) {
+			consoleObservableLogger.debug(`>>> Entering _listenForWorkspaceContextChanges(handle=${handle},provider=${provider},disposables=${disposables})`);
+			consoleObservableLogger.debug(`<<< Exiting _listenForWorkspaceContextChanges(handle=${handle},provider=${provider},disposables=${disposables})`);
 			return;
 		}
 		const provideWorkspaceContext = async () => {
+			consoleObservableLogger.debug('>>> Entering provideWorkspaceContext()');
 			const workspaceContexts = await provider.provideWorkspaceChatContext?.(CancellationToken.None);
 			const resolvedContexts = this._convertItems(handle, workspaceContexts ?? []);
+			consoleObservableLogger.debug(`provideWorkspaceContext(): workspaceContexts → ${workspaceContexts}`);
+			consoleObservableLogger.debug(`provideWorkspaceContext(): resolvedContexts → ${resolvedContexts}`);
 			return this._proxy.$updateWorkspaceContextItems(handle, resolvedContexts);
 		};
 
@@ -313,7 +338,9 @@ export class ExtHostChatContext extends Disposable implements ExtHostChatContext
 	public override dispose(): void {
 		super.dispose();
 		for (const { disposables } of this._providers.values()) {
+			consoleObservableLogger.debug('>>> Entering dispose()');
 			disposables.dispose();
+			consoleObservableLogger.debug('<<< Exiting dispose()');
 		}
 	}
 }

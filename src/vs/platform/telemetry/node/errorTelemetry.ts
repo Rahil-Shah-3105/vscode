@@ -5,6 +5,7 @@
 
 import { isCancellationError, isSigPipeError, onUnexpectedError, setUnexpectedErrorHandler } from '../../../base/common/errors.js';
 import BaseErrorTelemetry from '../common/errorTelemetry.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 
 export default class ErrorTelemetry extends BaseErrorTelemetry {
 	protected override installErrorListeners(): void {
@@ -15,6 +16,7 @@ export default class ErrorTelemetry extends BaseErrorTelemetry {
 		// and https://nodejs.org/api/process.html#process_event_rejectionhandled
 		const unhandledPromises: Promise<unknown>[] = [];
 		process.on('unhandledRejection', (reason: unknown, promise: Promise<unknown>) => {
+			consoleObservableLogger.debug('>>> Entering installErrorListeners()');
 			unhandledPromises.push(promise);
 			setTimeout(() => {
 				const idx = unhandledPromises.indexOf(promise);
@@ -32,11 +34,13 @@ export default class ErrorTelemetry extends BaseErrorTelemetry {
 						}
 					});
 				}
+			consoleObservableLogger.debug('<<< Exiting installErrorListeners()');
 			}, 1000);
 		});
 
 		process.on('rejectionHandled', (promise: Promise<unknown>) => {
 			const idx = unhandledPromises.indexOf(promise);
+			consoleObservableLogger.debug(`installErrorListeners(): idx → ${idx}`);
 			if (idx >= 0) {
 				unhandledPromises.splice(idx, 1);
 			}

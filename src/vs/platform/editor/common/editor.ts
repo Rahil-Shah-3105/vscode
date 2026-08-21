@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -25,8 +26,10 @@ export interface IResolvableEditorModel extends IDisposable {
 }
 
 export function isResolvedEditorModel(model: IDisposable | undefined | null): model is IResolvableEditorModel {
+	consoleObservableLogger.debug(`>>> Entering isResolvedEditorModel(model=${model})`);
 	const candidate = model as IResolvableEditorModel | undefined | null;
 
+	consoleObservableLogger.debug(`<<< Exiting isResolvedEditorModel(model=${model})`);
 	return typeof candidate?.resolve === 'function'
 		&& typeof candidate?.isResolved === 'function';
 }
@@ -403,6 +406,8 @@ export interface IModalEditorOptionsProvider {
 }
 
 export function isModalEditorOptionsProvider(obj: unknown): obj is IModalEditorOptionsProvider {
+	consoleObservableLogger.debug(`>>> Entering isModalEditorOptionsProvider(obj=${obj})`);
+	consoleObservableLogger.debug(`<<< Exiting isModalEditorOptionsProvider(obj=${obj})`);
 	return !!obj && typeof (obj as IModalEditorOptionsProvider).getModalEditorOptions === 'function';
 }
 

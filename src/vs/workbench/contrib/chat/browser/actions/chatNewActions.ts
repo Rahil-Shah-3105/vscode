@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -50,6 +51,7 @@ export interface INewEditSessionActionContext {
 
 function isNewEditSessionActionContext(arg: unknown): arg is INewEditSessionActionContext {
 	if (arg && typeof arg === 'object') {
+		consoleObservableLogger.debug(`>>> Entering isNewEditSessionActionContext(arg=${arg})`);
 		const obj = arg as Record<string, unknown>;
 		if (obj.inputValue !== undefined && typeof obj.inputValue !== 'string') {
 			return false;
@@ -59,6 +61,7 @@ function isNewEditSessionActionContext(arg: unknown): arg is INewEditSessionActi
 		}
 		if (obj.isPartialQuery !== undefined && typeof obj.isPartialQuery !== 'boolean') {
 			return false;
+		consoleObservableLogger.debug(`<<< Exiting isNewEditSessionActionContext(arg=${arg})`);
 		}
 		return true;
 	}
@@ -66,6 +69,7 @@ function isNewEditSessionActionContext(arg: unknown): arg is INewEditSessionActi
 }
 
 export function registerNewChatActions() {
+consoleObservableLogger.debug('>>> Entering registerNewChatActions()');
 
 	// Add "New Chat" submenu to Chat view menu
 	MenuRegistry.appendMenuItem(MenuId.ViewTitle, {
@@ -87,9 +91,12 @@ export function registerNewChatActions() {
 				f1: false,
 				precondition: ChatContextKeys.enabled,
 			});
+			consoleObservableLogger.debug('<<< Exiting constructor()');
 		}
 		async run(accessor: ServicesAccessor, ...args: unknown[]) {
+			consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor},args=${args})`);
 			await clearChatEditor(accessor);
+			consoleObservableLogger.debug(`<<< Exiting run(accessor=${accessor},args=${args})`);
 		}
 	});
 
@@ -189,10 +196,13 @@ export function registerNewChatActions() {
 		}
 
 		async run(accessor: ServicesAccessor, ...args: unknown[]) {
+			consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor},args=${args})`); const _start = Date.now();
 			const executeCommandContext = isNewEditSessionActionContext(args[0]) ? args[0] : undefined;
 
+			consoleObservableLogger.debug(`run(accessor=${accessor},args=${args}): executeCommandContext → ${executeCommandContext}`);
 			// Context from toolbar or lastFocusedWidget
 			const context = getEditingSessionContext(accessor, args);
+			consoleObservableLogger.debug(`run(accessor=${accessor},args=${args}): context → ${context}`);
 
 			// When no chat widget is open yet, opening the view resolves the
 			// computed default provider (a non-local harness when the agent host
@@ -201,8 +211,10 @@ export function registerNewChatActions() {
 			// the local request is honored without waiting for the agent host.
 			if (!context?.chatWidget) {
 				const view = await accessor.get(IViewsService).openView(ChatViewId, true) as ChatViewPane | null;
+				consoleObservableLogger.debug(`run(accessor=${accessor},args=${args}): view → ${view}`);
 				await view?.startNewLocalSession();
 				view?.focusInput();
+				consoleObservableLogger.info(`run(accessor=${accessor}, args=${args}): API call took ${Date.now() - _start} ms`);
 				return;
 			}
 
@@ -251,7 +263,9 @@ export function registerNewChatActions() {
 		}
 
 		async runEditingSessionAction(accessor: ServicesAccessor, editingSession: IChatEditingSession) {
+			consoleObservableLogger.debug(`>>> Entering runEditingSessionAction(accessor=${accessor},editingSession=${editingSession})`);
 			await editingSession.undoInteraction();
+			consoleObservableLogger.debug(`<<< Exiting runEditingSessionAction(accessor=${accessor},editingSession=${editingSession})`);
 		}
 	});
 
@@ -279,6 +293,7 @@ export function registerNewChatActions() {
 		async runEditingSessionAction(accessor: ServicesAccessor, editingSession: IChatEditingSession) {
 			const chatService = accessor.get(IChatService);
 			await editingSession.redoInteraction();
+			consoleObservableLogger.debug(`runEditingSessionAction(accessor=${accessor},editingSession=${editingSession}): chatService → ${chatService}`);
 			chatService.getSession(editingSession.chatSessionResource)?.setCheckpoint(undefined);
 		}
 	});
@@ -304,11 +319,13 @@ export function registerNewChatActions() {
 		async runEditingSessionAction(accessor: ServicesAccessor, editingSession: IChatEditingSession) {
 			const widget = accessor.get(IChatWidgetService);
 
+			consoleObservableLogger.debug(`runEditingSessionAction(accessor=${accessor},editingSession=${editingSession}): widget → ${widget}`);
 			while (editingSession.canRedo.get()) {
 				await editingSession.redoInteraction();
 			}
 
 			const currentWidget = widget.getWidgetBySessionResource(editingSession.chatSessionResource);
+			consoleObservableLogger.debug(`runEditingSessionAction(accessor=${accessor},editingSession=${editingSession}): currentWidget → ${currentWidget}`);
 			const requestText = currentWidget?.viewModel?.model.checkpoint?.message.text;
 
 			// if the input has the same text that we just restored, clear it.
@@ -320,6 +337,7 @@ export function registerNewChatActions() {
 			currentWidget?.focusInput();
 		}
 	});
+	consoleObservableLogger.debug('<<< Exiting registerNewChatActions()');
 }
 
 async function runNewChatAction(

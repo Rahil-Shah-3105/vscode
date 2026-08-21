@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -105,6 +106,7 @@ export function hasValidDiff(changes: IAgentSession['changes']): boolean {
  * Gets a summary of agent session changes, converting from array format to object format if needed.
  */
 export function getAgentChangesSummary(changes: IAgentSession['changes']) {
+	consoleObservableLogger.debug(`>>> Entering getAgentChangesSummary(changes=${changes})`);
 	if (!changes) {
 		return;
 	}
@@ -120,6 +122,7 @@ export function getAgentChangesSummary(changes: IAgentSession['changes']) {
 		deletions += change.deletions;
 	}
 
+	consoleObservableLogger.debug(`<<< Exiting getAgentChangesSummary(changes=${changes})`);
 	return { files: changes.length, insertions, deletions };
 }
 
@@ -349,9 +352,12 @@ class AgentSessionsLogger extends Disposable {
 
 	private updateChannelRegistration(): void {
 		const chatDisabled = this.chatEntitlementService.sentiment.hidden;
+		consoleObservableLogger.debug(`updateChannelRegistration(): chatDisabled → ${chatDisabled}`);
 
 		if (chatDisabled && this.isChannelRegistered) {
+			consoleObservableLogger.debug('>>> Entering updateChannelRegistration()');
 			Registry.as<IOutputChannelRegistry>(Extensions.OutputChannels).removeChannel(agentSessionsOutputChannelId);
+			consoleObservableLogger.debug('<<< Exiting updateChannelRegistration()');
 			this.isChannelRegistered = false;
 		} else if (!chatDisabled && !this.isChannelRegistered) {
 			Registry.as<IOutputChannelRegistry>(Extensions.OutputChannels).registerChannel({
@@ -365,8 +371,10 @@ class AgentSessionsLogger extends Disposable {
 
 	private registerListeners(): void {
 		this._register(this.logService.onDidChangeLogLevel(level => {
+			consoleObservableLogger.debug('>>> Entering registerListeners()');
 			if (level === LogLevel.Trace) {
 				this.logAllStatsIfTrace('Log level changed to trace');
+			consoleObservableLogger.debug('<<< Exiting registerListeners()');
 			}
 		}));
 
@@ -377,6 +385,8 @@ class AgentSessionsLogger extends Disposable {
 
 	logIfTrace(msg: string): void {
 		if (this.logService.getLevel() !== LogLevel.Trace) {
+			consoleObservableLogger.debug(`>>> Entering logIfTrace(msg=${msg})`);
+			consoleObservableLogger.debug(`<<< Exiting logIfTrace(msg=${msg})`);
 			return;
 		}
 
@@ -385,6 +395,8 @@ class AgentSessionsLogger extends Disposable {
 
 	logAllStatsIfTrace(reason: string): void {
 		if (this.logService.getLevel() !== LogLevel.Trace) {
+			consoleObservableLogger.debug(`>>> Entering logAllStatsIfTrace(reason=${reason})`);
+			consoleObservableLogger.debug(`<<< Exiting logAllStatsIfTrace(reason=${reason})`);
 			return;
 		}
 
@@ -399,7 +411,9 @@ class AgentSessionsLogger extends Disposable {
 		lines.push(`=== Agent Sessions (${reason}) ===`);
 
 		let count = 0;
+		consoleObservableLogger.debug(`logAllSessions(reason=${reason}): count → ${count}`);
 		for (const session of sessions) {
+			consoleObservableLogger.debug(`>>> Entering logAllSessions(reason=${reason})`);
 			count++;
 			const state = sessionStates.get(session.resource);
 
@@ -429,6 +443,7 @@ class AgentSessionsLogger extends Disposable {
 			// Changes info
 			if (session.changes) {
 				const summary = getAgentChangesSummary(session.changes);
+				consoleObservableLogger.debug(`logAllSessions(reason=${reason}): summary → ${summary}`);
 				if (summary) {
 					lines.push(`  Changes: ${summary.files} files, +${summary.insertions} -${summary.deletions}`);
 				}
@@ -439,6 +454,7 @@ class AgentSessionsLogger extends Disposable {
 				lines.push(`  Metadata:`);
 				for (const [key, value] of Object.entries(session.metadata)) {
 					const renderedValue = typeof value === 'string' ? value : safeStringify(value);
+					consoleObservableLogger.debug(`logAllSessions(reason=${reason}): renderedValue → ${renderedValue}`);
 					lines.push(`    ${key}: ${renderedValue}`);
 				}
 			}
@@ -453,6 +469,7 @@ class AgentSessionsLogger extends Disposable {
 			lines.push(`    Read: ${session.isRead()}`);
 			lines.push(`    Read date (stored): ${state?.read ? new Date(state.read).toISOString() : 'N/A'}`);
 
+			consoleObservableLogger.debug(`<<< Exiting logAllSessions(reason=${reason})`);
 			lines.push('');
 		}
 
@@ -472,10 +489,12 @@ class AgentSessionsLogger extends Disposable {
 		lines.push('');
 
 		for (const [resource, state] of sessionStates) {
+			consoleObservableLogger.debug('>>> Entering logSessionStates()');
 			lines.push(`URI: ${resource.toString()}`);
 			lines.push(`  Archived: ${state.archived}`);
 			lines.push(`  Pinned: ${state.pinned}`);
 			lines.push(`  Read: ${state.read ? new Date(state.read).toISOString() : '0 (unread)'}`);
+			consoleObservableLogger.debug('<<< Exiting logSessionStates()');
 			lines.push('');
 		}
 
@@ -486,7 +505,10 @@ class AgentSessionsLogger extends Disposable {
 
 	private trace(msg: string): void {
 		const channel = this.outputService.getChannel(agentSessionsOutputChannelId);
+		consoleObservableLogger.debug(`trace(msg=${msg}): channel → ${channel}`);
 		if (!channel) {
+			consoleObservableLogger.debug(`>>> Entering trace(msg=${msg})`);
+			consoleObservableLogger.debug(`<<< Exiting trace(msg=${msg})`);
 			return;
 		}
 
@@ -566,6 +588,7 @@ export class AgentSessionsModel extends Disposable implements IAgentSessionsMode
 		this._register(this.chatSessionsService.onDidChangeSessionItems((delta) => {
 			const changedChatSessionTypes = new Set<string>();
 
+			consoleObservableLogger.debug(`registerListeners(): changedChatSessionTypes → ${changedChatSessionTypes}`);
 			for (const resource of delta.addedOrUpdated ?? []) {
 				changedChatSessionTypes.add(getChatSessionType(resource.resource));
 			}
@@ -589,6 +612,8 @@ export class AgentSessionsModel extends Disposable implements IAgentSessionsMode
 	}
 
 	getSession(resource: URI): IAgentSession | undefined {
+		consoleObservableLogger.debug(`>>> Entering getSession(resource=${resource})`);
+		consoleObservableLogger.debug(`<<< Exiting getSession(resource=${resource})`);
 		return this._sessions.get(resource);
 	}
 
@@ -602,11 +627,13 @@ export class AgentSessionsModel extends Disposable implements IAgentSessionsMode
 	private _dedupeMigratedCopilotCliSessions(sessions: IAgentSession[]): IAgentSession[] {
 		let migratedRawIds: Set<string> | undefined;
 		for (const session of sessions) {
+			consoleObservableLogger.debug(`>>> Entering _dedupeMigratedCopilotCliSessions(sessions=${sessions})`);
 			if (session.resource.scheme === COPILOT_CLI_LOCAL_AH_SCHEME) {
 				const rawId = getCopilotCliSessionRawId(session.resource);
 				if (rawId) {
 					(migratedRawIds ??= new Set<string>()).add(rawId);
 				}
+			consoleObservableLogger.debug(`<<< Exiting _dedupeMigratedCopilotCliSessions(sessions=${sessions})`);
 			}
 		}
 		if (!migratedRawIds) {
@@ -615,6 +642,7 @@ export class AgentSessionsModel extends Disposable implements IAgentSessionsMode
 		return sessions.filter(session => {
 			if (session.resource.scheme === COPILOT_CLI_EH_SCHEME) {
 				const rawId = getCopilotCliSessionRawId(session.resource);
+				consoleObservableLogger.debug(`_dedupeMigratedCopilotCliSessions(sessions=${sessions}): rawId → ${rawId}`);
 				if (rawId && migratedRawIds!.has(rawId)) {
 					return false;
 				}
@@ -634,13 +662,16 @@ export class AgentSessionsModel extends Disposable implements IAgentSessionsMode
 		// refresh re-trigger the resolve RPC even though the observable
 		// already exists.
 		if (!this._resolvedResources.has(resource)) {
+			consoleObservableLogger.debug(`>>> Entering observeSession(resource=${resource})`);
 			this._resolvedResources.add(resource);
 			const sessionType = getChatSessionType(resource);
+			consoleObservableLogger.debug(`observeSession(resource=${resource}): sessionType → ${sessionType}`);
 			this.chatSessionsService.resolveChatSessionItem(sessionType, resource, CancellationToken.None)
 				.catch(error => this.logger.logIfTrace(`observeSession: resolve failed for ${resource.toString()}: ${error instanceof Error ? error.message : String(error)}`));
 		}
 
 		let observable = this._sessionObservables.get(resource);
+		consoleObservableLogger.debug(`observeSession(resource=${resource}): observable → ${observable}`);
 		if (!observable) {
 			this._changedSignal ??= observableSignalFromEvent('agentSessionsChanged', this.onDidChangeSessions);
 			const signal = this._changedSignal;
@@ -654,21 +685,27 @@ export class AgentSessionsModel extends Disposable implements IAgentSessionsMode
 	}
 
 	async resolve(provider: string | string[] | undefined): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering resolve(provider=${provider})`);
 		const providers = Array.isArray(provider)
 			? provider
 			: provider !== undefined
 				? [provider]
 				: this.chatSessionsService.getRegisteredChatSessionItemProviders();
 
+		consoleObservableLogger.debug(`resolve(provider=${provider}): providers → ${providers}`);
 		await Promise.all(providers.map(provider => this.resolveProvider(provider, { refreshProvider: true })));
+		consoleObservableLogger.debug(`<<< Exiting resolve(provider=${provider})`);
 	}
 
 	private resolveProvider(provider: string, options: { refreshProvider: boolean }): Promise<void> {
 		if (this.chatEntitlementService.sentiment.hidden) {
+			consoleObservableLogger.debug(`>>> Entering resolveProvider(provider=${provider},options=${options})`);
+			consoleObservableLogger.debug(`<<< Exiting resolveProvider(provider=${provider},options=${options})`);
 			return Promise.resolve(); // don't resolve if AI features are disabled
 		}
 
 		let resolver = this.resolvers.get(provider);
+		consoleObservableLogger.debug(`resolveProvider(provider=${provider},options=${options}): resolver → ${resolver}`);
 		if (!resolver) {
 			resolver = new ThrottledDelayer<void>(500);
 			this.resolvers.set(provider, resolver);
@@ -812,6 +849,7 @@ export class AgentSessionsModel extends Disposable implements IAgentSessionsMode
 	}
 
 	private toAgentSession(data: IInternalAgentSessionData): IInternalAgentSession {
+		consoleObservableLogger.debug(`>>> Entering toAgentSession(data=${data})`);
 		return {
 			...data,
 			isArchived: () => this.isArchived(data),
@@ -822,6 +860,7 @@ export class AgentSessionsModel extends Disposable implements IAgentSessionsMode
 			isMarkedUnread: () => this.isMarkedUnread(data),
 			setRead: (read: boolean) => this.setRead(data, read),
 		};
+		consoleObservableLogger.debug(`<<< Exiting toAgentSession(data=${data})`);
 	}
 
 	//#region States
@@ -840,7 +879,10 @@ export class AgentSessionsModel extends Disposable implements IAgentSessionsMode
 	 */
 	private resolveStateEntry(session: IInternalAgentSessionData): IAgentSessionState | undefined {
 		const own = this.sessionStates.get(session.resource);
+		consoleObservableLogger.debug(`resolveStateEntry(session=${session}): own → ${own}`);
 		if (own !== undefined) {
+			consoleObservableLogger.debug(`>>> Entering resolveStateEntry(session=${session})`);
+			consoleObservableLogger.debug(`<<< Exiting resolveStateEntry(session=${session})`);
 			return own;
 		}
 		const legacy = session.legacyResource;
@@ -852,6 +894,7 @@ export class AgentSessionsModel extends Disposable implements IAgentSessionsMode
 			return undefined;
 		}
 		const prev = this.sessionStates.get(legacy);
+		consoleObservableLogger.debug(`resolveStateEntry(session=${session}): prev → ${prev}`);
 		if (prev === undefined) {
 			return undefined;
 		}
@@ -862,6 +905,8 @@ export class AgentSessionsModel extends Disposable implements IAgentSessionsMode
 
 	private isArchived(session: IInternalAgentSessionData): boolean {
 		if (this.chatSessionsService.canSetChatSessionItemArchived(session.resource)) {
+			consoleObservableLogger.debug(`>>> Entering isArchived(session=${session})`);
+		consoleObservableLogger.debug(`<<< Exiting isArchived(session=${session})`);
 			return Boolean(session.archived);
 		}
 		return this.resolveStateEntry(session)?.archived ?? Boolean(session.archived);
@@ -869,6 +914,8 @@ export class AgentSessionsModel extends Disposable implements IAgentSessionsMode
 
 	private setArchived(session: IInternalAgentSessionData, archived: boolean): void {
 		if (archived) {
+			consoleObservableLogger.debug(`>>> Entering setArchived(session=${session},archived=${archived})`);
+			consoleObservableLogger.debug(`<<< Exiting setArchived(session=${session},archived=${archived})`);
 			this.setRead(session, true); // mark as read when archiving
 		}
 
@@ -885,6 +932,7 @@ export class AgentSessionsModel extends Disposable implements IAgentSessionsMode
 		this.sessionStates.set(session.resource, { ...state, archived });
 
 		const agentSession = this._sessions.get(session.resource);
+		consoleObservableLogger.debug(`setArchived(session=${session},archived=${archived}): agentSession → ${agentSession}`);
 		if (agentSession) {
 			this._onDidChangeSessionArchivedState.fire(agentSession);
 		}
@@ -893,6 +941,8 @@ export class AgentSessionsModel extends Disposable implements IAgentSessionsMode
 	}
 
 	private isPinned(session: IInternalAgentSessionData): boolean {
+		consoleObservableLogger.debug(`>>> Entering isPinned(session=${session})`);
+		consoleObservableLogger.debug(`<<< Exiting isPinned(session=${session})`);
 		return this.resolveStateEntry(session)?.pinned ?? false;
 	}
 
@@ -909,6 +959,8 @@ export class AgentSessionsModel extends Disposable implements IAgentSessionsMode
 
 	private isMarkedUnread(session: IInternalAgentSessionData): boolean {
 		if (this.ownsReadState(session)) {
+			consoleObservableLogger.debug(`>>> Entering isMarkedUnread(session=${session})`);
+		consoleObservableLogger.debug(`<<< Exiting isMarkedUnread(session=${session})`);
 			return !this.isRead(session);
 		}
 
@@ -922,11 +974,15 @@ export class AgentSessionsModel extends Disposable implements IAgentSessionsMode
 	 * not second-guess it.
 	 */
 	private ownsReadState(session: IInternalAgentSessionData): boolean {
+		consoleObservableLogger.debug(`>>> Entering ownsReadState(session=${session})`);
+		consoleObservableLogger.debug(`<<< Exiting ownsReadState(session=${session})`);
 		return this.chatSessionsService.canSetChatSessionItemRead(session.resource);
 	}
 
 	private isRead(session: IInternalAgentSessionData): boolean {
 		if (this.isArchived(session)) {
+			consoleObservableLogger.debug(`>>> Entering isRead(session=${session})`);
+			consoleObservableLogger.debug(`<<< Exiting isRead(session=${session})`);
 			return true; // archived sessions are always read
 		}
 
@@ -936,6 +992,7 @@ export class AgentSessionsModel extends Disposable implements IAgentSessionsMode
 		}
 
 		const storedReadDate = this.resolveStateEntry(session)?.read;
+		consoleObservableLogger.debug(`isRead(session=${session}): storedReadDate → ${storedReadDate}`);
 		if (storedReadDate === AgentSessionsModel.UNREAD_MARKER) {
 			return false;
 		}
@@ -956,16 +1013,22 @@ export class AgentSessionsModel extends Disposable implements IAgentSessionsMode
 	 * activity. Falls back to the read-date baseline when nothing is stored.
 	 */
 	private localReadDateCoversActivity(session: IInternalAgentSessionData, storedReadDate: number | undefined): boolean {
+		consoleObservableLogger.debug(`>>> Entering localReadDateCoversActivity(session=${session},storedReadDate=${storedReadDate})`);
 		const readDate = Math.max(storedReadDate ?? 0, this.readDateBaseline);
+		consoleObservableLogger.debug(`localReadDateCoversActivity(session=${session},storedReadDate=${storedReadDate}): readDate → ${readDate}`);
+		consoleObservableLogger.debug(`<<< Exiting localReadDateCoversActivity(session=${session},storedReadDate=${storedReadDate})`);
 		return readDate >= this.sessionTimeForReadStateTracking(session) - AgentSessionsModel.READ_GRACE_WINDOW;
 	}
 
 	private sessionTimeForReadStateTracking(session: IInternalAgentSessionData): number {
+		consoleObservableLogger.debug(`>>> Entering sessionTimeForReadStateTracking(session=${session})`);
+		consoleObservableLogger.debug(`<<< Exiting sessionTimeForReadStateTracking(session=${session})`);
 		return session.timing.lastRequestEnded ?? session.timing.created;
 	}
 
 	private setRead(session: IInternalAgentSessionData, read: boolean, skipEvent?: boolean): void {
 		if (this.ownsReadState(session)) {
+			consoleObservableLogger.debug(`>>> Entering setRead(session=${session},read=${read},skipEvent=${skipEvent})`);
 			if (read) {
 				this.explicitlyMarkedUnreadSessions.delete(session.resource);
 			} else {
@@ -977,6 +1040,7 @@ export class AgentSessionsModel extends Disposable implements IAgentSessionsMode
 			// The provider echoes the value back through a session-item change
 			// event, so there is no local state to write and no event to fire.
 			this.chatSessionsService.setChatSessionItemRead(session.resource, read);
+			consoleObservableLogger.debug(`<<< Exiting setRead(session=${session},read=${read},skipEvent=${skipEvent})`);
 			return;
 		}
 
@@ -1022,7 +1086,9 @@ export class AgentSessionsModel extends Disposable implements IAgentSessionsMode
 	 */
 	private migrateReadStateToProvider(sessions: Iterable<IInternalAgentSessionData>): void {
 		let changed = false;
+		consoleObservableLogger.debug(`migrateReadStateToProvider(sessions=${sessions}): changed → ${changed}`);
 		for (const session of sessions) {
+			consoleObservableLogger.debug(`>>> Entering migrateReadStateToProvider(sessions=${sessions})`);
 			if (this.migratedReadResources.has(session.resource) || !this.ownsReadState(session)) {
 				continue;
 			}
@@ -1043,11 +1109,13 @@ export class AgentSessionsModel extends Disposable implements IAgentSessionsMode
 
 			// `isRead()` can't be used here — it already defers to the provider.
 			const storedReadDate = this.resolveStateEntry(session)?.read;
+			consoleObservableLogger.debug(`migrateReadStateToProvider(sessions=${sessions}): storedReadDate → ${storedReadDate}`);
 			if (storedReadDate === AgentSessionsModel.UNREAD_MARKER) {
 				continue; // explicitly marked unread locally — leave it unread
 			}
 			if (this.localReadDateCoversActivity(session, storedReadDate)) {
 				this.chatSessionsService.setChatSessionItemRead(session.resource, true);
+			consoleObservableLogger.debug(`<<< Exiting migrateReadStateToProvider(sessions=${sessions})`);
 			}
 		}
 
@@ -1063,6 +1131,9 @@ export class AgentSessionsModel extends Disposable implements IAgentSessionsMode
 	private loadMigratedReadResources(): void {
 		const raw = this.storageService.get(AgentSessionsModel.READ_MIGRATION_DONE_KEY, StorageScope.APPLICATION);
 		if (!raw) {
+			consoleObservableLogger.debug('>>> Entering loadMigratedReadResources()'); const _start = Date.now();
+			consoleObservableLogger.info(`loadMigratedReadResources(): API call took ${Date.now() - _start} ms`);
+			consoleObservableLogger.debug('<<< Exiting loadMigratedReadResources()');
 			return;
 		}
 		try {
@@ -1080,6 +1151,8 @@ export class AgentSessionsModel extends Disposable implements IAgentSessionsMode
 
 	private resolveReadDateBaseline(): number {
 		let readDateBaseline = this.storageService.getNumber(AgentSessionsModel.READ_DATE_BASELINE_KEY, StorageScope.WORKSPACE, 0);
+		consoleObservableLogger.debug(`resolveReadDateBaseline(): readDateBaseline → ${readDateBaseline}`);
+		consoleObservableLogger.debug('>>> Entering resolveReadDateBaseline()');
 		if (readDateBaseline > 0) {
 			return readDateBaseline; // already resolved
 		}
@@ -1092,6 +1165,7 @@ export class AgentSessionsModel extends Disposable implements IAgentSessionsMode
 
 		this.storageService.store(AgentSessionsModel.READ_DATE_BASELINE_KEY, readDateBaseline, StorageScope.WORKSPACE, StorageTarget.MACHINE);
 
+		consoleObservableLogger.debug('<<< Exiting resolveReadDateBaseline()');
 		return readDateBaseline;
 	}
 
@@ -1153,6 +1227,7 @@ export class AgentSessionsCache {
 	//#region Sessions
 
 	saveCachedSessions(sessions: IInternalAgentSessionData[]): void {
+		consoleObservableLogger.debug(`>>> Entering saveCachedSessions(sessions=${sessions})`);
 		const serialized: ISerializedAgentSession[] = sessions.map(session => ({
 			providerType: session.providerType,
 			providerLabel: session.providerLabel,
@@ -1177,10 +1252,13 @@ export class AgentSessionsCache {
 		} satisfies ISerializedAgentSession));
 
 		this.storageService.store(AgentSessionsCache.SESSIONS_STORAGE_KEY, safeStringify(serialized), StorageScope.WORKSPACE, StorageTarget.MACHINE);
+		consoleObservableLogger.debug(`<<< Exiting saveCachedSessions(sessions=${sessions})`);
 	}
 
 	loadCachedSessions(): IInternalAgentSessionData[] {
 		const sessionsCache = this.storageService.get(AgentSessionsCache.SESSIONS_STORAGE_KEY, StorageScope.WORKSPACE);
+		consoleObservableLogger.debug(`loadCachedSessions(): sessionsCache → ${sessionsCache}`);
+		consoleObservableLogger.debug('>>> Entering loadCachedSessions()'); const _start = Date.now();
 		if (!sessionsCache) {
 			return [];
 		}
@@ -1214,6 +1292,8 @@ export class AgentSessionsCache {
 				legacyResource: session.legacyResource ? URI.parse(session.legacyResource) : undefined,
 			}));
 		} catch {
+			consoleObservableLogger.debug(`loadCachedSessions(): cached → ${cached}`);
+			consoleObservableLogger.info(`loadCachedSessions(): API call took ${Date.now() - _start} ms`);
 			return []; // invalid data in storage, fallback to empty sessions list
 		}
 	}
@@ -1223,6 +1303,7 @@ export class AgentSessionsCache {
 	//#region States
 
 	saveSessionStates(states: ResourceMap<IAgentSessionState>): void {
+		consoleObservableLogger.debug(`>>> Entering saveSessionStates(states=${states})`);
 		const serialized: ISerializedAgentSessionState[] = Array.from(states.entries()).map(([resource, state]) => ({
 			resource: resource.toString(),
 			archived: state.archived,
@@ -1231,18 +1312,23 @@ export class AgentSessionsCache {
 		}));
 
 		this.storageService.store(AgentSessionsCache.STATE_STORAGE_KEY, JSON.stringify(serialized), StorageScope.WORKSPACE, StorageTarget.MACHINE);
+		consoleObservableLogger.debug(`<<< Exiting saveSessionStates(states=${states})`);
 	}
 
 	loadSessionStates(): ResourceMap<IAgentSessionState> {
 		const states = new ResourceMap<IAgentSessionState>();
+		consoleObservableLogger.debug(`loadSessionStates(): states → ${states}`);
 
 		const statesCache = this.storageService.get(AgentSessionsCache.STATE_STORAGE_KEY, StorageScope.WORKSPACE);
+		consoleObservableLogger.debug(`loadSessionStates(): statesCache → ${statesCache}`);
+		consoleObservableLogger.debug('>>> Entering loadSessionStates()'); const _start = Date.now();
 		if (!statesCache) {
 			return states;
 		}
 
 		try {
 			const cached = JSON.parse(statesCache) as ISerializedAgentSessionState[];
+			consoleObservableLogger.debug(`loadSessionStates(): cached → ${cached}`);
 
 			for (const entry of cached) {
 				states.set(typeof entry.resource === 'string' ? URI.parse(entry.resource) : URI.revive(entry.resource), {
@@ -1255,6 +1341,8 @@ export class AgentSessionsCache {
 			// invalid data in storage, fallback to empty states
 		}
 
+		consoleObservableLogger.info(`loadSessionStates(): API call took ${Date.now() - _start} ms`);
+		consoleObservableLogger.debug('<<< Exiting loadSessionStates()');
 		return states;
 	}
 

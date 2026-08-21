@@ -24,6 +24,7 @@ import * as search from '../../contrib/search/common/search.js';
 import type * as vscode from 'vscode';
 import { PromptsType } from '../../contrib/chat/common/promptSyntax/promptTypes.js';
 import type { IExtensionPromptFileResult } from '../../contrib/chat/common/promptSyntax/chatPromptFilesContribution.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 
 //#region --- NEW world
 
@@ -45,6 +46,7 @@ const newCommands: ApiCommand[] = [
 			}
 			class MergedInfo extends types.SymbolInformation implements vscode.DocumentSymbol {
 				static to(symbol: languages.DocumentSymbol): MergedInfo {
+					consoleObservableLogger.debug(`>>> Entering to(symbol=${symbol})`);
 					const res = new MergedInfo(
 						symbol.name,
 						typeConverters.SymbolKind.to(symbol.kind),
@@ -55,6 +57,7 @@ const newCommands: ApiCommand[] = [
 					res.range = res.location.range;
 					res.selectionRange = typeConverters.Range.to(symbol.selectionRange);
 					res.children = symbol.children ? symbol.children.map(MergedInfo.to) : [];
+					consoleObservableLogger.debug(`<<< Exiting to(symbol=${symbol})`);
 					return res;
 				}
 
@@ -605,14 +608,18 @@ type InlineChatRunOptions = {
 export class ExtHostApiCommands {
 
 	static register(commands: ExtHostCommands) {
+	consoleObservableLogger.debug(`>>> Entering register(commands=${commands})`);
 
 		newCommands.forEach(commands.registerApiCommand, commands);
 
 		this._registerValidateWhenClausesCommand(commands);
+		consoleObservableLogger.debug(`<<< Exiting register(commands=${commands})`);
 	}
 
 	private static _registerValidateWhenClausesCommand(commands: ExtHostCommands) {
+		consoleObservableLogger.debug(`>>> Entering _registerValidateWhenClausesCommand(commands=${commands})`);
 		commands.registerCommand(false, '_validateWhenClauses', validateWhenClauses);
+		consoleObservableLogger.debug(`<<< Exiting _registerValidateWhenClausesCommand(commands=${commands})`);
 	}
 }
 
@@ -627,6 +634,8 @@ function tryMapWith<T, R>(f: (x: T) => R) {
 
 function mapLocationOrLocationLink(values: (languages.Location | languages.LocationLink)[]): (types.Location | vscode.LocationLink)[] | undefined {
 	if (!Array.isArray(values)) {
+		consoleObservableLogger.debug(`>>> Entering mapLocationOrLocationLink(values=${values})`);
+		consoleObservableLogger.debug(`<<< Exiting mapLocationOrLocationLink(values=${values})`);
 		return undefined;
 	}
 	const result: (types.Location | vscode.LocationLink)[] = [];

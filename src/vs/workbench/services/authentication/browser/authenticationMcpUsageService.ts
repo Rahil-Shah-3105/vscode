@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -69,6 +70,7 @@ export class AuthenticationMcpUsageService extends Disposable implements IAuthen
 
 		// If an MCP server is listed in `trustedMcpAuthAccess` we should consider it as using auth
 		const trustedMcpAuthAccess = productService.trustedMcpAuthAccess;
+		consoleObservableLogger.debug(`constructor(_storageService=${_storageService},_authenticationService=${_authenticationService},_logService=${_logService},productService=${productService}): trustedMcpAuthAccess → ${trustedMcpAuthAccess}`);
 		if (Array.isArray(trustedMcpAuthAccess)) {
 			for (const mcpServerId of trustedMcpAuthAccess) {
 				this._mcpServersUsingAuth.add(mcpServerId);
@@ -89,40 +91,54 @@ export class AuthenticationMcpUsageService extends Disposable implements IAuthen
 	}
 
 	async initializeUsageCache(): Promise<void> {
+		consoleObservableLogger.debug('>>> Entering initializeUsageCache()');
 		await this._queue.queue(() => Promise.all(this._authenticationService.getProviderIds().map(providerId => this._addToCache(providerId))));
+		consoleObservableLogger.debug('<<< Exiting initializeUsageCache()');
 	}
 
 	async hasUsedAuth(mcpServerId: string): Promise<boolean> {
+		consoleObservableLogger.debug(`>>> Entering hasUsedAuth(mcpServerId=${mcpServerId})`);
 		await this._queue.whenIdle();
+		consoleObservableLogger.debug(`<<< Exiting hasUsedAuth(mcpServerId=${mcpServerId})`);
 		return this._mcpServersUsingAuth.has(mcpServerId);
 	}
 
 	readAccountUsages(providerId: string, accountName: string): IAuthenticationMcpUsage[] {
 		const accountKey = `${providerId}-${accountName}-mcpserver-usages`;
 		const storedUsages = this._storageService.get(accountKey, StorageScope.APPLICATION);
+		consoleObservableLogger.debug(`readAccountUsages(providerId=${providerId},accountName=${accountName}): storedUsages → ${storedUsages}`);
 		let usages: IAuthenticationMcpUsage[] = [];
 		if (storedUsages) {
+			consoleObservableLogger.debug(`>>> Entering readAccountUsages(providerId=${providerId},accountName=${accountName})`); const _start = Date.now();
 			try {
 				usages = JSON.parse(storedUsages);
 			} catch (e) {
+				consoleObservableLogger.error(`Exception in readAccountUsages(providerId=${providerId},accountName=${accountName}): ${(e as Error).message}`, e);
 				// ignore
+			consoleObservableLogger.debug(`<<< Exiting readAccountUsages(providerId=${providerId},accountName=${accountName})`);
 			}
 		}
 
+		consoleObservableLogger.info(`readAccountUsages(providerId=${providerId}, accountName=${accountName}): API call took ${Date.now() - _start} ms`);
 		return usages;
 	}
 
 	removeAccountUsage(providerId: string, accountName: string): void {
+		consoleObservableLogger.debug(`>>> Entering removeAccountUsage(providerId=${providerId},accountName=${accountName})`);
 		const accountKey = `${providerId}-${accountName}-mcpserver-usages`;
 		this._storageService.remove(accountKey, StorageScope.APPLICATION);
+		consoleObservableLogger.debug(`<<< Exiting removeAccountUsage(providerId=${providerId},accountName=${accountName})`);
 	}
 
 	addAccountUsage(providerId: string, accountName: string, scopes: string[], mcpServerId: string, mcpServerName: string): void {
 		const accountKey = `${providerId}-${accountName}-mcpserver-usages`;
 		const usages = this.readAccountUsages(providerId, accountName);
+		consoleObservableLogger.debug(`addAccountUsage(providerId=${providerId},accountName=${accountName},scopes=${scopes},mcpServerId=${mcpServerId},mcpServerName=${mcpServerName}): usages → ${usages}`);
 
 		const existingUsageIndex = usages.findIndex(usage => usage.mcpServerId === mcpServerId);
+		consoleObservableLogger.debug(`addAccountUsage(providerId=${providerId},accountName=${accountName},scopes=${scopes},mcpServerId=${mcpServerId},mcpServerName=${mcpServerName}): existingUsageIndex → ${existingUsageIndex}`);
 		if (existingUsageIndex > -1) {
+			consoleObservableLogger.debug(`>>> Entering addAccountUsage(providerId=${providerId},accountName=${accountName},scopes=${scopes},mcpServerId=${mcpServerId},mcpServerName=${mcpServerName})`);
 			usages.splice(existingUsageIndex, 1, {
 				mcpServerId,
 				mcpServerName,
@@ -143,16 +159,21 @@ export class AuthenticationMcpUsageService extends Disposable implements IAuthen
 	}
 
 	private async _addToCache(providerId: string) {
+		consoleObservableLogger.debug(`>>> Entering _addToCache(providerId=${providerId})`);
 		try {
 			const accounts = await this._authenticationService.getAccounts(providerId);
+			consoleObservableLogger.debug(`_addToCache(providerId=${providerId}): accounts → ${accounts}`);
 			for (const account of accounts) {
 				const usage = this.readAccountUsages(providerId, account.label);
+				consoleObservableLogger.debug(`_addToCache(providerId=${providerId}): usage → ${usage}`);
 				for (const u of usage) {
 					this._mcpServersUsingAuth.add(u.mcpServerId);
 				}
 			}
 		} catch (e) {
+			consoleObservableLogger.error(`Exception in _addToCache(providerId=${providerId}): ${(e as Error).message}`, e);
 			this._logService.error(e);
+			consoleObservableLogger.debug(`<<< Exiting _addToCache(providerId=${providerId})`);
 		}
 	}
 }

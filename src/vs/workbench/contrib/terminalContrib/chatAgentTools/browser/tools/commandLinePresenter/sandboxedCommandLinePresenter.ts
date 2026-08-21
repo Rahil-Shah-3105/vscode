@@ -5,6 +5,7 @@
 
 import { ITerminalSandboxService } from '../../../common/terminalSandboxService.js';
 import type { ICommandLinePresenter, ICommandLinePresenterOptions, ICommandLinePresenterResult } from './commandLinePresenter.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 
 /**
  * Command line presenter for sandboxed commands.
@@ -20,6 +21,8 @@ export class SandboxedCommandLinePresenter implements ICommandLinePresenter {
 
 	async present(options: ICommandLinePresenterOptions): Promise<ICommandLinePresenterResult | undefined> {
 		if (!(await this._sandboxService.isEnabled())) {
+			consoleObservableLogger.debug(`>>> Entering present(options=${options})`);
+		consoleObservableLogger.debug(`<<< Exiting present(options=${options})`);
 			return undefined;
 		}
 		return {

@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -56,8 +57,10 @@ export type UseModalEditorMode = 'off' | 'some' | 'all';
 export type PreferredGroup = IEditorGroup | GroupIdentifier | SIDE_GROUP_TYPE | ACTIVE_GROUP_TYPE | AUX_WINDOW_GROUP_TYPE | MODAL_GROUP_TYPE;
 
 export function isPreferredGroup(obj: unknown): obj is PreferredGroup {
+	consoleObservableLogger.debug(`>>> Entering isPreferredGroup(obj=${obj})`);
 	const candidate = obj as PreferredGroup | undefined;
 
+	consoleObservableLogger.debug(`<<< Exiting isPreferredGroup(obj=${obj})`);
 	return typeof obj === 'number' || isEditorGroup(candidate);
 }
 

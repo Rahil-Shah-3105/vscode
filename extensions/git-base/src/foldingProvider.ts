@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import * as vscode from 'vscode';
+import logger from "./utils/logger.js";
 
 export class GitCommitFoldingProvider implements vscode.FoldingRangeProvider {
 
@@ -87,6 +88,7 @@ export class GitCommitFoldingProvider implements vscode.FoldingRangeProvider {
 			}
 		}
 
+		logger.debug(`<<< Exiting provideFoldingRanges(document=${document},_context=${_context},_token=<redacted>)`);
 		return ranges;
 	}
 }

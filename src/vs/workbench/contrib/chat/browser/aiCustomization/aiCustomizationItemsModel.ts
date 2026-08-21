@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -162,6 +163,7 @@ export class AICustomizationItemsModel extends Disposable implements IAICustomiz
 
 		for (const section of ITEMS_MODEL_SECTIONS) {
 			const items = observableValue<readonly IAICustomizationListItem[]>(`aiCustomizationItems:${section}`, []);
+			consoleObservableLogger.debug(`constructor(harnessService=${harnessService},promptsService=${promptsService},workspaceService=${workspaceService},workspaceContextService=${workspaceContextService},labelService=${labelService},agentPluginService=${agentPluginService},productService=${productService},fileService=${fileService},pathService=${pathService},logService=${logService},instantiationService=${instantiationService}): items → ${items}`);
 			this.perSection.set(section, items);
 			this.perSectionCount.set(section, derived(reader => items.read(reader).length));
 			this.fetchSeq.set(section, 0);
@@ -171,9 +173,12 @@ export class AICustomizationItemsModel extends Disposable implements IAICustomiz
 		// harnesses changes (a new external provider may have registered for the already-
 		// active id), prune the source cache, and refetch any observed sections.
 		const sourceChangeListener = this._register(new MutableDisposable());
+		consoleObservableLogger.debug(`constructor(harnessService=${harnessService},promptsService=${promptsService},workspaceService=${workspaceService},workspaceContextService=${workspaceContextService},labelService=${labelService},agentPluginService=${agentPluginService},productService=${productService},fileService=${fileService},pathService=${pathService},logService=${logService},instantiationService=${instantiationService}): sourceChangeListener → ${sourceChangeListener}`);
 		this._register(autorun(reader => {
 			const activeSessionResource = this.harnessService.activeSessionResource.read(reader);
+			consoleObservableLogger.debug(`constructor(harnessService=${harnessService},promptsService=${promptsService},workspaceService=${workspaceService},workspaceContextService=${workspaceContextService},labelService=${labelService},agentPluginService=${agentPluginService},productService=${productService},fileService=${fileService},pathService=${pathService},logService=${logService},instantiationService=${instantiationService}): activeSessionResource → ${activeSessionResource}`);
 			const source = this.getOrCreateSource(activeSessionResource);
+			consoleObservableLogger.debug(`constructor(harnessService=${harnessService},promptsService=${promptsService},workspaceService=${workspaceService},workspaceContextService=${workspaceContextService},labelService=${labelService},agentPluginService=${agentPluginService},productService=${productService},fileService=${fileService},pathService=${pathService},logService=${logService},instantiationService=${instantiationService}): source → ${source}`);
 			sourceChangeListener.value = source.onDidAICustomizationItemsChange(() => {
 				this.scheduleRefetchObserved(source);
 			});
@@ -190,31 +195,43 @@ export class AICustomizationItemsModel extends Disposable implements IAICustomiz
 	}
 
 	getItems(section: ItemsModelSection): IObservable<readonly IAICustomizationListItem[]> {
+		consoleObservableLogger.debug(`>>> Entering getItems(section=${section})`);
 		this.markObserved(section);
+		consoleObservableLogger.debug(`<<< Exiting getItems(section=${section})`);
 		return this.perSection.get(section)!;
 	}
 
 	getCount(section: ItemsModelSection): IObservable<number> {
+		consoleObservableLogger.debug(`>>> Entering getCount(section=${section})`);
 		this.markObserved(section);
+		consoleObservableLogger.debug(`<<< Exiting getCount(section=${section})`);
 		return this.perSectionCount.get(section)!;
 	}
 
 	getPluginCount(): IObservable<number> {
+		consoleObservableLogger.debug('>>> Entering getPluginCount()');
 		this.markPluginCountObserved();
+		consoleObservableLogger.debug('<<< Exiting getPluginCount()');
 		return this.pluginCount;
 	}
 
 	getActiveItemSource(): IAICustomizationItemSource {
+		consoleObservableLogger.debug('>>> Entering getActiveItemSource()');
+		consoleObservableLogger.debug('<<< Exiting getActiveItemSource()');
 		return this.getOrCreateSource(this.harnessService.activeSessionResource.get());
 	}
 
 	whenSectionLoaded(section: ItemsModelSection): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering whenSectionLoaded(section=${section})`);
 		this.markObserved(section);
+		consoleObservableLogger.debug(`<<< Exiting whenSectionLoaded(section=${section})`);
 		return this.perSectionPending.get(section) ?? Promise.resolve();
 	}
 
 	private markObserved(section: ItemsModelSection): void {
 		if (this.observedSections.has(section) || this._store.isDisposed) {
+			consoleObservableLogger.debug(`>>> Entering markObserved(section=${section})`);
+			consoleObservableLogger.debug(`<<< Exiting markObserved(section=${section})`);
 			return;
 		}
 		this.observedSections.add(section);
@@ -223,21 +240,28 @@ export class AICustomizationItemsModel extends Disposable implements IAICustomiz
 
 	private markPluginCountObserved(): void {
 		if (this.pluginCountObserved || this._store.isDisposed) {
+			consoleObservableLogger.debug('>>> Entering markPluginCountObserved()');
 			return;
 		}
 		this.pluginCountObserved = true;
 		this.refetchPluginCount(this.getActiveItemSource());
+		consoleObservableLogger.debug(`markPluginCountObserved(): this.pluginCountObserved → ${this.pluginCountObserved}`);
 	}
 
 	private getOrCreateSource(sessionResource: URI): IAICustomizationItemSource {
 		const cached = this.sourceCache.value;
 		if (cached && isEqual(sessionResource, cached.sessionResource) && !(cached instanceof EmptyItemProviderItemSource)) {
+			consoleObservableLogger.debug(`>>> Entering getOrCreateSource(sessionResource=${sessionResource})`);
+			consoleObservableLogger.debug(`<<< Exiting getOrCreateSource(sessionResource=${sessionResource})`);
 			return cached;
 		}
 		const sessionType = getChatSessionType(sessionResource);
+		consoleObservableLogger.debug(`getOrCreateSource(sessionResource=${sessionResource}): sessionType → ${sessionType}`);
 		const descriptor = this.harnessService.findHarnessById(sessionType);
+		consoleObservableLogger.debug(`getOrCreateSource(sessionResource=${sessionResource}): descriptor → ${descriptor}`);
 
 		const getItemSource = () => {
+			consoleObservableLogger.debug('>>> Entering getItemSource()');
 			if (!descriptor) {
 				this.logService.warn(`No harness descriptor found for session type ${sessionType}`);
 				return new EmptyItemProviderItemSource(sessionResource);
@@ -250,6 +274,8 @@ export class AICustomizationItemsModel extends Disposable implements IAICustomiz
 				return new PureItemProviderItemSource(sessionResource, descriptor.itemProvider, this.itemNormalizer, this.promptsService, this.workspaceService);
 			} else {
 				const itemProvider = descriptor.itemProvider ?? this.instantiationService.createInstance(PromptsServiceCustomizationItemProvider);
+				consoleObservableLogger.debug(`getItemSource(): itemProvider → ${itemProvider}`);
+				consoleObservableLogger.debug('<<< Exiting getItemSource()');
 				return new ItemProviderItemSource(
 					sessionResource,
 					itemProvider,
@@ -263,16 +289,21 @@ export class AICustomizationItemsModel extends Disposable implements IAICustomiz
 		};
 		const source = getItemSource();
 		this.sourceCache.value = source;
+		consoleObservableLogger.debug(`getOrCreateSource(sessionResource=${sessionResource}): source → ${source}`);
 		return source;
 	}
 
 	private scheduleRefetchObserved(source: IAICustomizationItemSource): void {
+		consoleObservableLogger.debug(`>>> Entering scheduleRefetchObserved(source=${source})`);
 		this.pendingRefetchSource = source;
 		this.refetchObservedScheduler.schedule();
+		consoleObservableLogger.debug(`scheduleRefetchObserved(source=${source}): this.pendingRefetchSource → ${this.pendingRefetchSource}`);
 	}
 
 	private refetchObserved(source: IAICustomizationItemSource): void {
 		for (const section of this.observedSections) {
+			consoleObservableLogger.debug(`>>> Entering refetchObserved(source=${source})`);
+			consoleObservableLogger.debug(`<<< Exiting refetchObserved(source=${source})`);
 			this.refetchSection(section, source);
 		}
 		if (this.pluginCountObserved) {
@@ -282,10 +313,13 @@ export class AICustomizationItemsModel extends Disposable implements IAICustomiz
 
 	private refetchSection(section: ItemsModelSection, source: IAICustomizationItemSource): void {
 		const seq = (this.fetchSeq.get(section) ?? 0) + 1;
+		consoleObservableLogger.debug(`refetchSection(section=${section},source=${source}): seq → ${seq}`);
 		this.fetchSeq.set(section, seq);
 		const promptType = sectionToPromptType(section);
+		consoleObservableLogger.debug(`refetchSection(section=${section},source=${source}): promptType → ${promptType}`);
 		const observable = this.perSection.get(section)!;
 		const pending = source.fetchAICustomizationItems(promptType).then(items => {
+			consoleObservableLogger.debug(`>>> Entering refetchSection(section=${section},source=${source})`);
 			if (this._store.isDisposed) {
 				return;
 			}
@@ -310,6 +344,7 @@ export class AICustomizationItemsModel extends Disposable implements IAICustomiz
 	private refetchPluginCount(source: IAICustomizationItemSource): void {
 		const seq = ++this.pluginFetchSeq;
 		const pending = source.fetchProviderItems().then(items => {
+			consoleObservableLogger.debug(`>>> Entering refetchPluginCount(source=${source})`);
 			return items
 				.filter(item => isPluginCustomizationItem(item) && item.groupKey !== 'remote-client')
 				.map(item => item.name ?? '');
@@ -342,6 +377,7 @@ function sectionToPromptType(section: ItemsModelSection): PromptsType {
 		case AICustomizationManagementSection.Hooks: return PromptsType.hook;
 		case AICustomizationManagementSection.Prompts:
 		default: return PromptsType.prompt;
+		consoleObservableLogger.debug(`<<< Exiting sectionToPromptType(section=${section})`);
 	}
 }
 

@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -37,12 +38,14 @@ export function getChatRequestLabel(request: IChatRequestViewModel, index: numbe
 	const message = request.message;
 	let raw: string;
 	if (isChatFollowup(message)) {
+		consoleObservableLogger.debug(`>>> Entering getChatRequestLabel(request=${request},index=${index})`);
 		raw = message.message ?? '';
 	} else {
 		raw = message.text || (Array.isArray(message.parts) ? message.parts.map(part => part.text).join('') : '');
 	}
 	const text = typeof raw === 'string' ? raw.replace(/\s+/g, ' ').trim() : '';
 	if (text.length > 0) {
+	consoleObservableLogger.debug(`getChatRequestLabel(request=${request},index=${index}): text → ${text}`);
 		return text;
 	}
 	return getExplicitFileOrImageAttachmentSummary(request.variables) ?? localize('chatOutline.emptyRequest', "Request {0}", index + 1);
@@ -75,9 +78,13 @@ export class ChatOutlineEntry {
 
 class ChatOutlineVirtualDelegate implements IListVirtualDelegate<ChatOutlineEntry> {
 	getHeight(): number {
+		consoleObservableLogger.debug('>>> Entering getHeight()');
+		consoleObservableLogger.debug('<<< Exiting getHeight()');
 		return 22;
 	}
 	getTemplateId(): string {
+		consoleObservableLogger.debug('>>> Entering getTemplateId()');
+		consoleObservableLogger.debug('<<< Exiting getTemplateId()');
 		return ChatOutlineRenderer.templateId;
 	}
 }
@@ -94,44 +101,62 @@ class ChatOutlineRenderer implements ITreeRenderer<ChatOutlineEntry, FuzzyScore,
 	readonly templateId = ChatOutlineRenderer.templateId;
 
 	renderTemplate(container: HTMLElement): IChatOutlineTemplate {
+		consoleObservableLogger.debug(`>>> Entering renderTemplate(container=${container})`);
 		container.classList.add('chat-outline-element');
 		const iconClass = document.createElement('div');
+		consoleObservableLogger.debug(`renderTemplate(container=${container}): iconClass → ${iconClass}`);
 		container.append(iconClass);
 		const iconLabel = new IconLabel(container, { supportHighlights: true });
+		consoleObservableLogger.debug(`renderTemplate(container=${container}): iconLabel → ${iconLabel}`);
+		consoleObservableLogger.debug(`<<< Exiting renderTemplate(container=${container})`);
 		return { container, iconClass, iconLabel };
 	}
 
 	renderElement(node: ITreeNode<ChatOutlineEntry, FuzzyScore>, _index: number, template: IChatOutlineTemplate): void {
+		consoleObservableLogger.debug(`>>> Entering renderElement(node=${node},_index=${_index},template=${template})`);
 		const options: IIconLabelValueOptions = {
 			matches: createMatches(node.filterData),
 			labelEscapeNewLines: true,
 		};
 		template.iconClass.className = 'element-icon ' + ThemeIcon.asClassNameArray(node.element.icon).join(' ');
 		template.iconLabel.setLabel(node.element.label, undefined, options);
+		consoleObservableLogger.debug(`<<< Exiting renderElement(node=${node},_index=${_index},template=${template})`);
 	}
 
 	disposeTemplate(template: IChatOutlineTemplate): void {
+		consoleObservableLogger.debug(`>>> Entering disposeTemplate(template=${template})`);
 		template.iconLabel.dispose();
+		consoleObservableLogger.debug(`<<< Exiting disposeTemplate(template=${template})`);
 	}
 }
 
 class ChatOutlineAccessibility implements IListAccessibilityProvider<ChatOutlineEntry> {
 	getAriaLabel(element: ChatOutlineEntry): string {
+		consoleObservableLogger.debug(`>>> Entering getAriaLabel(element=${element})`);
+		consoleObservableLogger.debug(`<<< Exiting getAriaLabel(element=${element})`);
 		return element.label;
 	}
 	getWidgetAriaLabel(): string {
+		consoleObservableLogger.debug('>>> Entering getWidgetAriaLabel()');
+		consoleObservableLogger.debug('<<< Exiting getWidgetAriaLabel()');
 		return localize('chatOutline', "Chat Outline");
 	}
 }
 
 class ChatOutlineComparator implements IOutlineComparator<ChatOutlineEntry> {
 	compareByPosition(a: ChatOutlineEntry, b: ChatOutlineEntry): number {
+		consoleObservableLogger.debug(`>>> Entering compareByPosition(a=${a},b=${b})`);
+		consoleObservableLogger.debug(`<<< Exiting compareByPosition(a=${a},b=${b})`);
 		return a.index - b.index;
 	}
 	compareByType(a: ChatOutlineEntry, b: ChatOutlineEntry): number {
+		consoleObservableLogger.debug(`>>> Entering compareByType(a=${a},b=${b})`);
+		consoleObservableLogger.debug(`<<< Exiting compareByType(a=${a},b=${b})`);
 		return a.index - b.index;
 	}
 	compareByName(a: ChatOutlineEntry, b: ChatOutlineEntry): number {
+		consoleObservableLogger.debug(`>>> Entering compareByName(a=${a},b=${b})`);
+		consoleObservableLogger.debug(`<<< Exiting compareByName(a=${a},b=${b})`);
 		return a.label.localeCompare(b.label);
 	}
 }
@@ -139,6 +164,8 @@ class ChatOutlineComparator implements IOutlineComparator<ChatOutlineEntry> {
 class ChatOutlineTreeDataSource implements IDataSource<ChatOutline, ChatOutlineEntry> {
 	getChildren(element: ChatOutline | ChatOutlineEntry): Iterable<ChatOutlineEntry> {
 		if (element instanceof ChatOutline) {
+			consoleObservableLogger.debug(`>>> Entering getChildren(element=${element})`);
+		consoleObservableLogger.debug(`<<< Exiting getChildren(element=${element})`);
 			return element.entries;
 		}
 		return [];
@@ -148,6 +175,8 @@ class ChatOutlineTreeDataSource implements IDataSource<ChatOutline, ChatOutlineE
 class ChatOutlineQuickPickDataSource implements IQuickPickDataSource<ChatOutlineEntry> {
 	constructor(private readonly _outline: ChatOutline) { }
 	getQuickPickElements(): IQuickPickOutlineElement<ChatOutlineEntry>[] {
+		consoleObservableLogger.debug('>>> Entering getQuickPickElements()');
+		consoleObservableLogger.debug('<<< Exiting getQuickPickElements()');
 		return this._outline.entries.map(entry => ({
 			element: entry,
 			// Codicons cannot be passed via `iconClasses` in this quick pick (only
@@ -162,7 +191,9 @@ class ChatOutlineQuickPickDataSource implements IQuickPickDataSource<ChatOutline
 class ChatOutlineBreadcrumbsDataSource implements IBreadcrumbsDataSource<ChatOutlineEntry> {
 	constructor(private readonly _outline: ChatOutline) { }
 	getBreadcrumbElements(): readonly IBreadcrumbsOutlineElement<ChatOutlineEntry>[] {
+		consoleObservableLogger.debug('>>> Entering getBreadcrumbElements()');
 		const active = this._outline.activeElement;
+		consoleObservableLogger.debug('<<< Exiting getBreadcrumbElements()');
 		return active ? [{ element: active, label: active.label }] : [];
 	}
 }
@@ -182,10 +213,12 @@ export class ChatOutline implements IOutline<ChatOutlineEntry> {
 		private readonly _widget: IChatWidget,
 		target: OutlineTarget,
 	) {
+		consoleObservableLogger.debug(`>>> Entering constructor(_widget=${_widget},target=${target})`);
 		this._recomputeEntries();
 
 		this._disposables.add(this._widget.onDidChangeViewModel(() => {
 			const changed = this._recomputeEntries();
+			consoleObservableLogger.debug(`constructor(_widget=${_widget},target=${target}): changed → ${changed}`);
 			this._registerViewModelListener();
 			if (changed) {
 				this._onDidChange.fire({});
@@ -218,12 +251,14 @@ export class ChatOutline implements IOutline<ChatOutlineEntry> {
 		this._viewModelDisposables.clear();
 		const viewModel = this._widget.viewModel;
 		if (viewModel) {
+			consoleObservableLogger.debug('>>> Entering _registerViewModelListener()');
 			this._viewModelDisposables.add(viewModel.onDidChange(() => {
 				// The view model fires on every response update (including each
 				// streamed chunk). Request symbols don't change during streaming,
 				// so only refresh the outline when the entries actually change.
 				if (this._recomputeEntries()) {
 					this._onDidChange.fire({});
+					consoleObservableLogger.debug('<<< Exiting _registerViewModelListener()');
 				}
 			}));
 		}
@@ -232,9 +267,11 @@ export class ChatOutline implements IOutline<ChatOutlineEntry> {
 	private _entriesSignature = '';
 	private _recomputeEntries(): boolean {
 		const items = this._widget.viewModel?.getItems() ?? [];
+		consoleObservableLogger.debug(`_recomputeEntries(): items → ${items}`);
 		const entries: ChatOutlineEntry[] = [];
 		let index = 0;
 		for (const item of items) {
+			consoleObservableLogger.debug('>>> Entering _recomputeEntries()');
 			if (isRequestVM(item)) {
 				entries.push(new ChatOutlineEntry(index++, item));
 			}
@@ -247,6 +284,7 @@ export class ChatOutline implements IOutline<ChatOutlineEntry> {
 
 		this._entries = entries;
 		this._entriesSignature = signature;
+		consoleObservableLogger.debug(`_recomputeEntries(): this._entries → ${this._entries}`);
 		return true;
 	}
 
@@ -271,22 +309,30 @@ export class ChatOutline implements IOutline<ChatOutlineEntry> {
 	}
 
 	reveal(entry: ChatOutlineEntry, _options: IEditorOptions, _sideBySide: boolean, _select: boolean): void {
+		consoleObservableLogger.debug(`>>> Entering reveal(entry=${entry},_options=${_options},_sideBySide=${_sideBySide},_select=${_select})`);
 		const item: ChatTreeItem = entry.element;
 		this._widget.reveal(item);
 		this._widget.focus(item);
+		consoleObservableLogger.debug(`<<< Exiting reveal(entry=${entry},_options=${_options},_sideBySide=${_sideBySide},_select=${_select})`);
 	}
 
 	preview(entry: ChatOutlineEntry): IDisposable {
+		consoleObservableLogger.debug(`>>> Entering preview(entry=${entry})`);
 		this._widget.reveal(entry.element);
+		consoleObservableLogger.debug(`<<< Exiting preview(entry=${entry})`);
 		return Disposable.None;
 	}
 
 	captureViewState(): IDisposable {
+		consoleObservableLogger.debug('>>> Entering captureViewState()');
+		consoleObservableLogger.debug('<<< Exiting captureViewState()');
 		return Disposable.None;
 	}
 
 	dispose(): void {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		this._disposables.dispose();
+		consoleObservableLogger.debug('<<< Exiting dispose()');
 	}
 }
 

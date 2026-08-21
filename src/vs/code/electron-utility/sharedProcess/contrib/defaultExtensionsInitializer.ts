@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -36,11 +37,15 @@ export class DefaultExtensionsInitializer extends Disposable {
 
 	private async initializeDefaultExtensions(): Promise<void> {
 		const extensionsLocation = this.getDefaultExtensionVSIXsLocation();
+		consoleObservableLogger.debug(`initializeDefaultExtensions(): extensionsLocation → ${extensionsLocation}`);
 		let stat: IFileStat;
 		try {
 			stat = await this.fileService.resolve(extensionsLocation);
 			if (!stat.children) {
+				consoleObservableLogger.debug('>>> Entering initializeDefaultExtensions()');
 				this.logService.debug('There are no default extensions to initialize', extensionsLocation.toString());
+				consoleObservableLogger.error('Exception in initializeDefaultExtensions():', (error as Error).message, error);
+				consoleObservableLogger.debug('<<< Exiting initializeDefaultExtensions()');
 				return;
 			}
 		} catch (error) {
@@ -53,6 +58,7 @@ export class DefaultExtensionsInitializer extends Disposable {
 		}
 
 		const vsixs = stat.children.filter(child => child.name.toLowerCase().endsWith('.vsix'));
+		consoleObservableLogger.debug(`initializeDefaultExtensions(): vsixs → ${vsixs}`);
 		if (vsixs.length === 0) {
 			this.logService.debug('There are no default extensions to initialize', extensionsLocation.toString());
 			return;
@@ -73,8 +79,10 @@ export class DefaultExtensionsInitializer extends Disposable {
 
 	private getDefaultExtensionVSIXsLocation(): URI {
 		if (this.productService.win32VersionedUpdate) {
+			consoleObservableLogger.debug('>>> Entering getDefaultExtensionVSIXsLocation()');
 			// appRoot = C:\Users\<name>\AppData\Local\Programs\Microsoft VS Code Insiders\<version>\resources\app
 			// extensionsPath = C:\Users\<name>\AppData\Local\Programs\Microsoft VS Code Insiders\<version>\bootstrap\extensions
+			consoleObservableLogger.debug('<<< Exiting getDefaultExtensionVSIXsLocation()');
 			return URI.file(join(dirname(dirname(dirname(this.environmentService.appRoot))), 'bootstrap', 'extensions'));
 		} else {
 			// appRoot = C:\Users\<name>\AppData\Local\Programs\Microsoft VS Code Insiders\resources\app

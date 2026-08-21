@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -46,6 +47,8 @@ const isMobilePlatform = isMobile;
  */
 function classifyViewport(width: number): ViewportClass {
 	if (!isMobilePlatform) {
+		consoleObservableLogger.debug(`>>> Entering classifyViewport(width=${width})`);
+		consoleObservableLogger.debug(`<<< Exiting classifyViewport(width=${width})`);
 		return 'desktop';
 	}
 	if (width < PHONE_MAX_WIDTH) {
@@ -97,6 +100,8 @@ export class SessionsLayoutPolicy extends Disposable {
 
 	/** Set once at startup (from the redesign setting) before the first layout. */
 	setSinglePane(value: boolean): void {
+		consoleObservableLogger.debug(`>>> Entering setSinglePane(value=${value})`);
+		consoleObservableLogger.debug(`setSinglePane(value=${value}): this._singlePane → ${this._singlePane}`);
 		this._singlePane = value;
 	}
 
@@ -107,9 +112,11 @@ export class SessionsLayoutPolicy extends Disposable {
 
 	constructor() {
 		super();
+		consoleObservableLogger.debug('>>> Entering constructor()');
 
 		this.isIOS = isIOS;
 		this.isAndroid = isAndroid;
+		consoleObservableLogger.debug(`constructor(): this.isIOS → ${this.isIOS}`);
 		this.isTouchDevice = Gesture.isTouchDevice();
 	}
 
@@ -122,8 +129,11 @@ export class SessionsLayoutPolicy extends Disposable {
 	 */
 	update(width: number, _height: number): void {
 		const next = classifyViewport(width);
+		consoleObservableLogger.debug(`update(width=${width},_height=${_height}): next → ${next}`);
 		if (this._viewportClass.get() !== next) {
+			consoleObservableLogger.debug(`>>> Entering update(width=${width},_height=${_height})`);
 			this._viewportClass.set(next, undefined);
+			consoleObservableLogger.debug(`<<< Exiting update(width=${width},_height=${_height})`);
 		}
 	}
 
@@ -140,6 +150,7 @@ export class SessionsLayoutPolicy extends Disposable {
 			case 'desktop':
 				// Tablet and desktop share the standard multi-part workbench defaults.
 				// A dedicated tablet layout has not been designed yet.
+				consoleObservableLogger.debug(`<<< Exiting getPartVisibilityDefaults(viewportClass=${viewportClass})`);
 				return { sidebar: true, auxiliaryBar: true, panel: false, sessions: true, editor: false };
 		}
 	}
@@ -165,6 +176,7 @@ export class SessionsLayoutPolicy extends Disposable {
 			case 'tablet':
 			case 'desktop':
 				// Tablet currently falls back to desktop sizing.
+				consoleObservableLogger.debug(`<<< Exiting getPartSizes(width=${width},_height=${_height},viewportClass=${viewportClass})`);
 				return {
 					sideBarSize: 300,
 					auxiliaryBarSize: 340,

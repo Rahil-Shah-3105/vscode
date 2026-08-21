@@ -22,6 +22,7 @@ import { ObservableMemento, observableMemento } from '../../../../../platform/ob
 import { asJson, IRequestService } from '../../../../../platform/request/common/request.js';
 import { IStorageService, StorageScope, StorageTarget } from '../../../../../platform/storage/common/storage.js';
 import type { Dto } from '../../../../services/extensions/common/proxyIdentifier.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { AutoUpdateConfigurationKey, IExtensionsWorkbenchService } from '../../../extensions/common/extensions.js';
 import { ChatConfiguration } from '../constants.js';
 import { IAgentPluginRepositoryService } from './agentPluginRepositoryService.js';
@@ -271,6 +272,8 @@ type IStoredGitHubMarketplaceCache = Dto<Record<string, IGitHubMarketplaceCacheE
  */
 function ensureSourceDescriptor(plugin: IMarketplacePlugin): IMarketplacePlugin {
 	if (plugin.sourceDescriptor) {
+		consoleObservableLogger.debug(`>>> Entering ensureSourceDescriptor(plugin=${plugin})`);
+	consoleObservableLogger.debug(`<<< Exiting ensureSourceDescriptor(plugin=${plugin})`);
 		return plugin;
 	}
 	return {
@@ -359,6 +362,7 @@ export class PluginMarketplaceService extends Disposable implements IPluginMarke
 			lastFetchedPluginsMemento(StorageScope.APPLICATION, StorageTarget.MACHINE, _storageService)
 		);
 
+		consoleObservableLogger.debug(`constructor(_configurationService=${_configurationService},_requestService=${_requestService},environmentService=${environmentService},_fileService=${_fileService},_pluginRepositoryService=${_pluginRepositoryService},_logService=${_logService},_storageService=${_storageService},_workspacePluginSettingsService=${_workspacePluginSettingsService},_workspaceTrustService=${_workspaceTrustService},_extensionsWorkbenchService=${_extensionsWorkbenchService}): oldCacheRoot → ${oldCacheRoot}`);
 		this.lastFetchedPlugins = this._lastFetchedPluginsStore.map(s => {
 			const revived = revive(s) as IStoredLastFetchedPlugins;
 			return revived.plugins.map(ensureSourceDescriptor);
@@ -368,6 +372,7 @@ export class PluginMarketplaceService extends Disposable implements IPluginMarke
 			const result: IMarketplaceInstalledPlugin[] = [];
 			for (const e of entries) {
 				const plugin = this._pluginMetadata.get(e.pluginUri.toString());
+				consoleObservableLogger.debug(`constructor(_configurationService=${_configurationService},_requestService=${_requestService},environmentService=${environmentService},_fileService=${_fileService},_pluginRepositoryService=${_pluginRepositoryService},_logService=${_logService},_storageService=${_storageService},_workspacePluginSettingsService=${_workspacePluginSettingsService},_workspaceTrustService=${_workspaceTrustService},_extensionsWorkbenchService=${_extensionsWorkbenchService}): plugin → ${plugin}`);
 				if (plugin) {
 					result.push({ pluginUri: e.pluginUri, plugin });
 				}
@@ -380,6 +385,7 @@ export class PluginMarketplaceService extends Disposable implements IPluginMarke
 		// added here via additional observables in the derived computation.
 		// Only expose recommendations when the workspace is trusted.
 		const workspaceTrusted = observableFromEvent(this, this._workspaceTrustService.onDidChangeTrust, () => this._workspaceTrustService.isWorkspaceTrusted());
+		consoleObservableLogger.debug(`constructor(_configurationService=${_configurationService},_requestService=${_requestService},environmentService=${environmentService},_fileService=${_fileService},_pluginRepositoryService=${_pluginRepositoryService},_logService=${_logService},_storageService=${_storageService},_workspacePluginSettingsService=${_workspacePluginSettingsService},_workspaceTrustService=${_workspaceTrustService},_extensionsWorkbenchService=${_extensionsWorkbenchService}): workspaceTrusted → ${workspaceTrusted}`);
 		this.recommendedPlugins = derived(reader => {
 			if (!workspaceTrusted.read(reader)) {
 				return new Set<string>();
@@ -387,6 +393,8 @@ export class PluginMarketplaceService extends Disposable implements IPluginMarke
 			const enabledMap = this._workspacePluginSettingsService.enabledPlugins.read(reader);
 			const keys = new Set<string>();
 			for (const [key, value] of enabledMap) {
+				consoleObservableLogger.debug(`constructor(_configurationService=${_configurationService},_requestService=${_requestService},environmentService=${environmentService},_fileService=${_fileService},_pluginRepositoryService=${_pluginRepositoryService},_logService=${_logService},_storageService=${_storageService},_workspacePluginSettingsService=${_workspacePluginSettingsService},_workspaceTrustService=${_workspaceTrustService},_extensionsWorkbenchService=${_extensionsWorkbenchService}): keys → ${keys}`);
+				consoleObservableLogger.debug(`constructor(_configurationService=${_configurationService},_requestService=${_requestService},environmentService=${environmentService},_fileService=${_fileService},_pluginRepositoryService=${_pluginRepositoryService},_logService=${_logService},_storageService=${_storageService},_workspacePluginSettingsService=${_workspacePluginSettingsService},_workspaceTrustService=${_workspaceTrustService},_extensionsWorkbenchService=${_extensionsWorkbenchService}): enabledMap → ${enabledMap}`);
 				if (value) {
 					keys.add(key);
 				}
@@ -422,7 +430,9 @@ export class PluginMarketplaceService extends Disposable implements IPluginMarke
 		// older entries without names fall back to matching by install URI.
 		this._register(autorun(reader => {
 			const entries = this._installedPluginsStore.value.read(reader);
+			consoleObservableLogger.debug(`constructor(_configurationService=${_configurationService},_requestService=${_requestService},environmentService=${environmentService},_fileService=${_fileService},_pluginRepositoryService=${_pluginRepositoryService},_logService=${_logService},_storageService=${_storageService},_workspacePluginSettingsService=${_workspacePluginSettingsService},_workspaceTrustService=${_workspaceTrustService},_extensionsWorkbenchService=${_extensionsWorkbenchService}): entries → ${entries}`);
 			const unhydrated = entries.filter(e => !this._pluginMetadata.has(e.pluginUri.toString()));
+			consoleObservableLogger.debug(`constructor(_configurationService=${_configurationService},_requestService=${_requestService},environmentService=${environmentService},_fileService=${_fileService},_pluginRepositoryService=${_pluginRepositoryService},_logService=${_logService},_storageService=${_storageService},_workspacePluginSettingsService=${_workspacePluginSettingsService},_workspaceTrustService=${_workspaceTrustService},_extensionsWorkbenchService=${_extensionsWorkbenchService}): unhydrated → ${unhydrated}`);
 			if (unhydrated.length > 0) {
 				this._hydratePluginMetadata(unhydrated);
 			}
@@ -431,19 +441,23 @@ export class PluginMarketplaceService extends Disposable implements IPluginMarke
 
 	override dispose(): void {
 		if (this._updateCheckTimer !== undefined) {
+			consoleObservableLogger.debug('>>> Entering dispose()');
 			clearTimeout(this._updateCheckTimer);
 			this._updateCheckTimer = undefined;
 		}
 		super.dispose();
+		consoleObservableLogger.debug(`dispose(): this._updateCheckTimer → ${this._updateCheckTimer}`);
 	}
 
 	clearUpdatesAvailable(marketplaceIds?: ReadonlySet<string>): void {
 		if (!marketplaceIds) {
+			consoleObservableLogger.debug(`>>> Entering clearUpdatesAvailable(marketplaceIds=${marketplaceIds})`);
 			this._marketplacesWithUpdates.set(new Set(), undefined);
 			return;
 		}
 		const remaining = new Set([...this._marketplacesWithUpdates.get()].filter(id => !marketplaceIds.has(id)));
 		this._marketplacesWithUpdates.set(remaining, undefined);
+		consoleObservableLogger.debug(`clearUpdatesAvailable(marketplaceIds=${marketplaceIds}): remaining → ${remaining}`);
 	}
 
 	async fetchMarketplacePlugins(token: CancellationToken, marketplaceIds?: ReadonlySet<string>, options?: IFetchMarketplacePluginsOptions): Promise<IMarketplacePlugin[]> {
@@ -569,7 +583,10 @@ export class PluginMarketplaceService extends Disposable implements IPluginMarke
 
 	private _getCachedGitHubMarketplacePlugins(cache: Map<string, IGitHubMarketplaceCacheEntry>, cacheKey: string): IMarketplacePlugin[] | undefined {
 		const cached = cache.get(cacheKey);
+		consoleObservableLogger.debug(`_getCachedGitHubMarketplacePlugins(cache=${cache},cacheKey=${cacheKey}): cached → ${cached}`);
 		if (!cached) {
+			consoleObservableLogger.debug(`>>> Entering _getCachedGitHubMarketplacePlugins(cache=${cache},cacheKey=${cacheKey})`);
+			consoleObservableLogger.debug(`<<< Exiting _getCachedGitHubMarketplacePlugins(cache=${cache},cacheKey=${cacheKey})`);
 			return undefined;
 		}
 
@@ -584,13 +601,18 @@ export class PluginMarketplaceService extends Disposable implements IPluginMarke
 
 	private _loadPersistedGitHubMarketplaceCache(): Map<string, IGitHubMarketplaceCacheEntry> {
 		const cache = new Map<string, IGitHubMarketplaceCacheEntry>();
+		consoleObservableLogger.debug(`_loadPersistedGitHubMarketplaceCache(): cache → ${cache}`);
+		consoleObservableLogger.debug('>>> Entering _loadPersistedGitHubMarketplaceCache()');
 		const now = Date.now();
+		consoleObservableLogger.debug(`_loadPersistedGitHubMarketplaceCache(): now → ${now}`);
 		const stored = this._storageService.getObject<IStoredGitHubMarketplaceCache>(GITHUB_MARKETPLACE_CACHE_STORAGE_KEY, StorageScope.APPLICATION);
+		consoleObservableLogger.debug(`_loadPersistedGitHubMarketplaceCache(): stored → ${stored}`);
 		if (!stored) {
 			return cache;
 		}
 
 		const revived = revive<IStoredGitHubMarketplaceCache>(stored);
+		consoleObservableLogger.debug(`_loadPersistedGitHubMarketplaceCache(): revived → ${revived}`);
 
 		for (const [cacheKey, entry] of Object.entries(revived)) {
 			if (!entry || !Array.isArray(entry.plugins) || typeof entry.expiresAt !== 'number' || entry.expiresAt <= now || typeof entry.referenceRawValue !== 'string') {
@@ -598,6 +620,7 @@ export class PluginMarketplaceService extends Disposable implements IPluginMarke
 			}
 
 			const reference = parseMarketplaceReference(entry.referenceRawValue);
+			consoleObservableLogger.debug(`_loadPersistedGitHubMarketplaceCache(): reference → ${reference}`);
 			if (!reference) {
 				continue;
 			}
@@ -615,12 +638,14 @@ export class PluginMarketplaceService extends Disposable implements IPluginMarke
 			});
 		}
 
+		consoleObservableLogger.debug('<<< Exiting _loadPersistedGitHubMarketplaceCache()');
 		return cache;
 	}
 
 	private _savePersistedGitHubMarketplaceCache(cache: Map<string, IGitHubMarketplaceCacheEntry>): void {
 		const serialized: IStoredGitHubMarketplaceCache = {};
 		for (const [cacheKey, entry] of cache) {
+			consoleObservableLogger.debug(`>>> Entering _savePersistedGitHubMarketplaceCache(cache=${cache})`);
 			if (!entry.plugins.length || entry.expiresAt <= Date.now()) {
 				continue;
 			}
@@ -646,6 +671,8 @@ export class PluginMarketplaceService extends Disposable implements IPluginMarke
 	}
 
 	getMarketplacePluginMetadata(pluginUri: URI): IMarketplacePlugin | undefined {
+		consoleObservableLogger.debug(`>>> Entering getMarketplacePluginMetadata(pluginUri=${pluginUri})`);
+		consoleObservableLogger.debug(`<<< Exiting getMarketplacePluginMetadata(pluginUri=${pluginUri})`);
 		return this._pluginMetadata.get(pluginUri.toString())
 			?? [...this._pluginMetadata.entries()].find(([key]) => isEqualOrParent(pluginUri, URI.parse(key)))?.[1];
 	}
@@ -658,9 +685,13 @@ export class PluginMarketplaceService extends Disposable implements IPluginMarke
 			name: plugin.name,
 		};
 		const current = this._installedPluginsStore.get();
+		consoleObservableLogger.debug(`addInstalledPlugin(pluginUri=${pluginUri},plugin=${plugin}): current → ${current}`);
 		const existing = current.find(e => isEqual(e.pluginUri, pluginUri));
+		consoleObservableLogger.debug(`addInstalledPlugin(pluginUri=${pluginUri},plugin=${plugin}): existing → ${existing}`);
 		if (existing) {
+			consoleObservableLogger.debug(`>>> Entering addInstalledPlugin(pluginUri=${pluginUri},plugin=${plugin})`);
 			// Still update to trigger watchers to re-check, something might have happened that we want to know about
+			consoleObservableLogger.debug(`<<< Exiting addInstalledPlugin(pluginUri=${pluginUri},plugin=${plugin})`);
 			this._installedPluginsStore.set(current.map(c => c === existing ? entry : c), undefined);
 		} else {
 			this._installedPluginsStore.set([...current, entry], undefined);
@@ -668,9 +699,12 @@ export class PluginMarketplaceService extends Disposable implements IPluginMarke
 	}
 
 	removeInstalledPlugin(pluginUri: URI): void {
+		consoleObservableLogger.debug(`>>> Entering removeInstalledPlugin(pluginUri=${pluginUri})`);
 		this._pluginMetadata.delete(pluginUri.toString());
 		const current = this._installedPluginsStore.get();
+		consoleObservableLogger.debug(`removeInstalledPlugin(pluginUri=${pluginUri}): current → ${current}`);
 		this._installedPluginsStore.set(current.filter(e => !isEqual(e.pluginUri, pluginUri)), undefined);
+		consoleObservableLogger.debug(`<<< Exiting removeInstalledPlugin(pluginUri=${pluginUri})`);
 	}
 
 	isMarketplaceTrusted(ref: IMarketplaceReference): boolean {
@@ -680,23 +714,33 @@ export class PluginMarketplaceService extends Disposable implements IPluginMarke
 		// source entries. The user-trusted store is bypassed — that's the whole point of
 		// "strict": the enterprise fully controls the allowed marketplaces.
 		const allowlist = getStrictKnownMarketplaces(this._configurationService.getValue(ChatConfiguration.StrictMarketplaces));
+		consoleObservableLogger.debug(`isMarketplaceTrusted(ref=${ref}): allowlist → ${allowlist}`);
 		if (allowlist !== undefined) {
+			consoleObservableLogger.debug(`>>> Entering isMarketplaceTrusted(ref=${ref})`);
+		consoleObservableLogger.debug(`<<< Exiting isMarketplaceTrusted(ref=${ref})`);
 			return isMarketplaceReferenceAllowed(allowlist, ref);
 		}
 		return this._trustedMarketplacesStore.get().includes(ref.canonicalId);
 	}
 
 	isStrictMarketplacePolicyActive(): boolean {
+		consoleObservableLogger.debug('>>> Entering isStrictMarketplacePolicyActive()');
+		consoleObservableLogger.debug('<<< Exiting isStrictMarketplacePolicyActive()');
 		return getStrictKnownMarketplaces(this._configurationService.getValue(ChatConfiguration.StrictMarketplaces)) !== undefined;
 	}
 
 	isMarketplaceAutoUpdateEnabled(ref: IMarketplaceReference): boolean {
+		consoleObservableLogger.debug(`>>> Entering isMarketplaceAutoUpdateEnabled(ref=${ref})`);
 		const { extraValues } = readConfiguredMarketplaces(this._configurationService);
 		const managedRef = parseMarketplaceReferences(extraValues).find(candidate => candidate.canonicalId === ref.canonicalId);
+		consoleObservableLogger.debug(`isMarketplaceAutoUpdateEnabled(ref=${ref}): managedRef → ${managedRef}`);
+		consoleObservableLogger.debug(`<<< Exiting isMarketplaceAutoUpdateEnabled(ref=${ref})`);
 		return managedRef?.autoUpdate ?? this._extensionsWorkbenchService.getAutoUpdateValue() !== 'off';
 	}
 
 	private _isMarketplaceAllowedByStrictPolicy(ref: IMarketplaceReference): boolean {
+		consoleObservableLogger.debug(`>>> Entering _isMarketplaceAllowedByStrictPolicy(ref=${ref})`);
+		consoleObservableLogger.debug(`<<< Exiting _isMarketplaceAllowedByStrictPolicy(ref=${ref})`);
 		return !this.isStrictMarketplacePolicyActive() || this.isMarketplaceTrusted(ref);
 	}
 
@@ -716,12 +760,15 @@ export class PluginMarketplaceService extends Disposable implements IPluginMarke
 		let hydrated = 0;
 
 		for (const entry of entries) {
+			consoleObservableLogger.debug(`>>> Entering _hydratePluginMetadata(entries=${entries})`);
 			const key = entry.pluginUri.toString();
 			if (this._pluginMetadata.has(key)) {
+				consoleObservableLogger.warn(`_hydratePluginMetadata(entries=${entries}): key → ${key}`);
 				continue;
 			}
 
 			const reference = parseMarketplaceReference(entry.marketplace);
+			consoleObservableLogger.debug(`_hydratePluginMetadata(entries=${entries}): reference → ${reference}`);
 			if (!reference) {
 				this._logService.debug(`[PluginMarketplaceService] Cannot parse marketplace reference '${entry.marketplace}' for ${key}`);
 				continue;
@@ -729,12 +776,15 @@ export class PluginMarketplaceService extends Disposable implements IPluginMarke
 
 			try {
 				const plugins = await this._readPluginsForInstalledEntry(reference, CancellationToken.None);
+				consoleObservableLogger.debug(`_hydratePluginMetadata(entries=${entries}): plugins → ${plugins}`);
 				const match = plugins.find(p => entry.name ? p.name === entry.name : isEqual(this._pluginRepositoryService.getPluginInstallUri(p), entry.pluginUri));
+				consoleObservableLogger.debug(`_hydratePluginMetadata(entries=${entries}): match → ${match}`);
 				if (match) {
 					this._pluginMetadata.set(key, match);
 					hydrated++;
 				}
 			} catch (err) {
+				consoleObservableLogger.error(`Exception in _hydratePluginMetadata(entries=${entries}): ${(err as Error).message}`, err);
 				this._logService.debug(`[PluginMarketplaceService] Failed to hydrate metadata for ${key}:`, err);
 			}
 		}
@@ -744,6 +794,7 @@ export class PluginMarketplaceService extends Disposable implements IPluginMarke
 			// now that _pluginMetadata has new entries.
 			const current = this._installedPluginsStore.get();
 			this._installedPluginsStore.set([...current], undefined);
+			consoleObservableLogger.debug(`_hydratePluginMetadata(entries=${entries}): current → ${current}`);
 		}
 	}
 
@@ -772,6 +823,8 @@ export class PluginMarketplaceService extends Disposable implements IPluginMarke
 	 */
 	private _parseMarketplacePlugins(json: IMarketplaceJson, reference: IMarketplaceReference, marketplaceType: MarketplaceType, repoDir?: URI): IMarketplacePlugin[] {
 		if (!json.plugins || !Array.isArray(json.plugins)) {
+			consoleObservableLogger.debug(`>>> Entering _parseMarketplacePlugins(json=${json},reference=${reference},marketplaceType=${marketplaceType},repoDir=${repoDir})`);
+		consoleObservableLogger.debug(`<<< Exiting _parseMarketplacePlugins(json=${json},reference=${reference},marketplaceType=${marketplaceType},repoDir=${repoDir})`);
 			return [];
 		}
 
@@ -807,8 +860,11 @@ export class PluginMarketplaceService extends Disposable implements IPluginMarke
 
 	trustMarketplace(ref: IMarketplaceReference): void {
 		const current = this._trustedMarketplacesStore.get();
+		consoleObservableLogger.debug(`trustMarketplace(ref=${ref}): current → ${current}`);
 		if (!current.includes(ref.canonicalId)) {
+			consoleObservableLogger.debug(`>>> Entering trustMarketplace(ref=${ref})`);
 			this._trustedMarketplacesStore.set([...current, ref.canonicalId], undefined);
+			consoleObservableLogger.debug(`<<< Exiting trustMarketplace(ref=${ref})`);
 		}
 	}
 
@@ -816,6 +872,8 @@ export class PluginMarketplaceService extends Disposable implements IPluginMarke
 
 	private _hasAutoUpdateEnabledMarketplace(): boolean {
 		if (this._extensionsWorkbenchService.getAutoUpdateValue() !== 'off') {
+			consoleObservableLogger.debug('>>> Entering _hasAutoUpdateEnabledMarketplace()');
+			consoleObservableLogger.debug('<<< Exiting _hasAutoUpdateEnabledMarketplace()');
 			return true;
 		}
 		const { extraValues } = readConfiguredMarketplaces(this._configurationService);
@@ -828,10 +886,13 @@ export class PluginMarketplaceService extends Disposable implements IPluginMarke
 	 */
 	private _scheduleUpdateCheck(): void {
 		if (this._updateCheckTimer !== undefined) {
+			consoleObservableLogger.debug('>>> Entering _scheduleUpdateCheck()');
 			clearTimeout(this._updateCheckTimer);
+			consoleObservableLogger.debug('<<< Exiting _scheduleUpdateCheck()');
 			this._updateCheckTimer = undefined;
 		}
 
+		consoleObservableLogger.debug(`_scheduleUpdateCheck(): this._updateCheckTimer → ${this._updateCheckTimer}`);
 		if (!this._hasAutoUpdateEnabledMarketplace()) {
 			return;
 		}
@@ -842,8 +903,11 @@ export class PluginMarketplaceService extends Disposable implements IPluginMarke
 			0,
 		);
 		const elapsed = Date.now() - lastCheck;
+		consoleObservableLogger.debug(`_scheduleUpdateCheck(): lastCheck → ${lastCheck}`);
+		consoleObservableLogger.debug(`_scheduleUpdateCheck(): elapsed → ${elapsed}`);
 		const delay = Math.max(0, PLUGIN_UPDATE_CHECK_INTERVAL_MS - elapsed);
 
+		consoleObservableLogger.debug(`_scheduleUpdateCheck(): delay → ${delay}`);
 		this._updateCheckTimer = setTimeout(() => this._runUpdateCheck(), delay);
 	}
 
@@ -852,12 +916,17 @@ export class PluginMarketplaceService extends Disposable implements IPluginMarke
 
 		try {
 			const installed = this.installedPlugins.get();
+			consoleObservableLogger.debug(`_runUpdateCheck(): installed → ${installed}`);
+			consoleObservableLogger.debug('>>> Entering _runUpdateCheck()');
+			consoleObservableLogger.debug(`_runUpdateCheck(): this._updateCheckTimer → ${this._updateCheckTimer}`);
 			if (installed.length === 0) {
 				return;
 			}
 
 			const seenMarketplaces = new Set<string>();
+			consoleObservableLogger.debug(`_runUpdateCheck(): seenMarketplaces → ${seenMarketplaces}`);
 			const marketplacesWithUpdates = new Set<string>();
+			consoleObservableLogger.debug(`_runUpdateCheck(): marketplacesWithUpdates → ${marketplacesWithUpdates}`);
 
 			for (const entry of installed) {
 				const ref = entry.plugin.marketplaceReference;
@@ -870,10 +939,12 @@ export class PluginMarketplaceService extends Disposable implements IPluginMarke
 
 				try {
 					const behind = await this._pluginRepositoryService.fetchRepository(ref);
+					consoleObservableLogger.debug(`_runUpdateCheck(): behind → ${behind}`);
 					if (behind) {
 						marketplacesWithUpdates.add(ref.canonicalId);
 					}
 				} catch (err) {
+					consoleObservableLogger.error('Exception in _runUpdateCheck():', (err as Error).message, err);
 					this._logService.debug(`[PluginMarketplaceService] Update check failed for ${ref.displayLabel}:`, err);
 				}
 			}
@@ -912,6 +983,8 @@ export class PluginMarketplaceService extends Disposable implements IPluginMarke
 	}
 
 	async readPluginsFromDirectory(repoDir: URI, reference: IMarketplaceReference): Promise<IMarketplacePlugin[]> {
+		consoleObservableLogger.debug(`>>> Entering readPluginsFromDirectory(repoDir=${repoDir},reference=${reference})`);
+		consoleObservableLogger.debug(`<<< Exiting readPluginsFromDirectory(repoDir=${repoDir},reference=${reference})`);
 		return this._readPluginsFromDirectory(repoDir, reference);
 	}
 
@@ -919,6 +992,9 @@ export class PluginMarketplaceService extends Disposable implements IPluginMarke
 		// Single-plugin repos are only meaningful for direct git clones —
 		// there's no synthetic relative-path source to fall back on.
 		if (reference.kind !== MarketplaceReferenceKind.GitHubShorthand && reference.kind !== MarketplaceReferenceKind.GitUri) {
+			consoleObservableLogger.debug(`>>> Entering readSinglePluginManifest(repoDir=${repoDir},reference=${reference})`);
+			consoleObservableLogger.error(`Exception in readSinglePluginManifest(repoDir=${repoDir},reference=${reference}): (no error binding)`);
+			consoleObservableLogger.debug(`<<< Exiting readSinglePluginManifest(repoDir=${repoDir},reference=${reference})`);
 			return undefined;
 		}
 
@@ -926,6 +1002,7 @@ export class PluginMarketplaceService extends Disposable implements IPluginMarke
 			? { kind: PluginSourceKind.GitHub, repo: reference.githubRepo! }
 			: { kind: PluginSourceKind.GitUrl, url: reference.cloneUrl };
 		const agentManifest = await readAgentPluginManifest(repoDir, this._fileService);
+		consoleObservableLogger.debug(`readSinglePluginManifest(repoDir=${repoDir},reference=${reference}): agentManifest → ${agentManifest}`);
 		if (agentManifest) {
 			return {
 				name: agentManifest.name ?? reference.displayLabel,
@@ -944,7 +1021,9 @@ export class PluginMarketplaceService extends Disposable implements IPluginMarke
 			let manifest: Record<string, unknown> | undefined;
 			try {
 				const contents = await this._fileService.readFile(manifestUri);
+				consoleObservableLogger.debug(`readSinglePluginManifest(repoDir=${repoDir},reference=${reference}): contents → ${contents}`);
 				const parsed = parseJSONC(contents.value.toString());
+				consoleObservableLogger.debug(`readSinglePluginManifest(repoDir=${repoDir},reference=${reference}): parsed → ${parsed}`);
 				if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
 					manifest = parsed as Record<string, unknown>;
 				}
@@ -956,7 +1035,9 @@ export class PluginMarketplaceService extends Disposable implements IPluginMarke
 			}
 
 			const manifestName = typeof manifest['name'] === 'string' && manifest['name'] ? manifest['name'] as string : reference.displayLabel;
+			consoleObservableLogger.debug(`readSinglePluginManifest(repoDir=${repoDir},reference=${reference}): manifestName → ${manifestName}`);
 			const manifestDescription = typeof manifest['description'] === 'string' ? manifest['description'] as string : '';
+			consoleObservableLogger.debug(`readSinglePluginManifest(repoDir=${repoDir},reference=${reference}): manifestDescription → ${manifestDescription}`);
 			const manifestVersion = typeof manifest['version'] === 'string' ? manifest['version'] as string : '';
 
 			return {
@@ -977,6 +1058,8 @@ export class PluginMarketplaceService extends Disposable implements IPluginMarke
 
 	async isPluginDirectory(repoDir: URI): Promise<boolean> {
 		if (await readAgentPluginManifest(repoDir, this._fileService)) {
+			consoleObservableLogger.debug(`>>> Entering isPluginDirectory(repoDir=${repoDir})`);
+			consoleObservableLogger.debug(`<<< Exiting isPluginDirectory(repoDir=${repoDir})`);
 			return true;
 		}
 		for (const def of SINGLE_PLUGIN_MANIFEST_DEFINITIONS) {
@@ -1026,8 +1109,10 @@ export class PluginMarketplaceService extends Disposable implements IPluginMarke
 }
 
 function normalizeMarketplacePath(value: string): string {
+	consoleObservableLogger.debug(`>>> Entering normalizeMarketplacePath(value=${value})`);
 	let normalized = value.trim().replace(/\\/g, '/');
 	normalized = normalized.replace(/^\.?\/+/, '').replace(/\/+$/g, '');
+	consoleObservableLogger.debug(`normalizeMarketplacePath(value=${value}): normalized → ${normalized}`);
 	return normalized;
 }
 
@@ -1039,15 +1124,21 @@ function normalizeMarketplacePath(value: string): string {
  */
 function resolvePluginSource(pluginRoot: string | undefined, source: string): string | undefined {
 	const normalizedRoot = pluginRoot ? normalizeMarketplacePath(pluginRoot) : '';
+	consoleObservableLogger.debug(`resolvePluginSource(pluginRoot=${pluginRoot},source=${source}): normalizedRoot → ${normalizedRoot}`);
 	const normalizedSource = normalizeMarketplacePath(source);
+	consoleObservableLogger.debug(`resolvePluginSource(pluginRoot=${pluginRoot},source=${source}): normalizedSource → ${normalizedSource}`);
 	const repoRoot = URI.file('/');
+	consoleObservableLogger.debug(`resolvePluginSource(pluginRoot=${pluginRoot},source=${source}): repoRoot → ${repoRoot}`);
 	const pluginRootUri = normalizedRoot ? normalizePath(joinPath(repoRoot, normalizedRoot)) : repoRoot;
+	consoleObservableLogger.debug(`resolvePluginSource(pluginRoot=${pluginRoot},source=${source}): pluginRootUri → ${pluginRootUri}`);
 
 	if (normalizedRoot && (normalizedSource === normalizedRoot || normalizedSource.startsWith(`${normalizedRoot}/`))) {
+		consoleObservableLogger.debug(`>>> Entering resolvePluginSource(pluginRoot=${pluginRoot},source=${source})`);
 		return normalizedSource;
 	}
 
 	const resolvedUri = normalizePath(joinPath(pluginRootUri, normalizedSource));
+	consoleObservableLogger.debug(`resolvePluginSource(pluginRoot=${pluginRoot},source=${source}): resolvedUri → ${resolvedUri}`);
 	return relativePath(repoRoot, resolvedUri) ?? undefined;
 }
 
@@ -1140,6 +1231,8 @@ export function parsePluginSource(
 				}
 			} else if (!isOptionalString(rawSource.path)) {
 				logContext.logService.warn(`${logContext.logPrefix} Skipping plugin '${logContext.pluginName}': url source 'path' must be a string when provided`);
+				consoleObservableLogger.debug(`>>> Entering isOptionalString(value=${value})`);
+				consoleObservableLogger.debug(`<<< Exiting isOptionalString(value=${value})`);
 				return undefined;
 			}
 			return {
@@ -1193,6 +1286,8 @@ function isOptionalString(value: unknown): value is string | undefined {
 }
 
 function isOptionalGitSha(value: unknown): value is string | undefined {
+	consoleObservableLogger.debug(`>>> Entering isOptionalGitSha(value=${value})`);
+	consoleObservableLogger.debug(`<<< Exiting isOptionalGitSha(value=${value})`);
 	return value === undefined || (typeof value === 'string' && /^[0-9a-fA-F]{40}$/.test(value));
 }
 
@@ -1215,6 +1310,7 @@ export function getPluginSourceLabel(descriptor: IPluginSourceDescriptor): strin
 		case PluginSourceKind.Npm:
 			return descriptor.version ? `${descriptor.package}@${descriptor.version}` : descriptor.package;
 		case PluginSourceKind.Pip:
+			consoleObservableLogger.debug(`<<< Exiting getPluginSourceLabel(descriptor=${descriptor})`);
 			return descriptor.version ? `${descriptor.package}==${descriptor.version}` : descriptor.package;
 	}
 }
@@ -1225,6 +1321,8 @@ export function getPluginSourceLabel(descriptor: IPluginSourceDescriptor): strin
  */
 export function hasSourceChanged(installed: IPluginSourceDescriptor, marketplace: IPluginSourceDescriptor): boolean {
 	if (installed.kind !== marketplace.kind) {
+		consoleObservableLogger.debug(`>>> Entering hasSourceChanged(installed=${installed},marketplace=${marketplace})`);
+		consoleObservableLogger.debug(`<<< Exiting hasSourceChanged(installed=${installed},marketplace=${marketplace})`);
 		return true;
 	}
 
@@ -1247,12 +1345,17 @@ export function hasSourceChanged(installed: IPluginSourceDescriptor, marketplace
 }
 
 function getMarketplaceReadmeUri(repo: string, source: string): URI {
+	consoleObservableLogger.debug(`>>> Entering getMarketplaceReadmeUri(repo=${repo},source=${source})`);
 	const normalizedSource = source.trim().replace(/^\.?\/+|\/+$/g, '');
+	consoleObservableLogger.debug(`getMarketplaceReadmeUri(repo=${repo},source=${source}): normalizedSource → ${normalizedSource}`);
 	const readmePath = normalizedSource ? `${normalizedSource}/README.md` : 'README.md';
+	consoleObservableLogger.debug(`getMarketplaceReadmeUri(repo=${repo},source=${source}): readmePath → ${readmePath}`);
 	return URI.parse(`https://github.com/${repo}/blob/main/${readmePath}`);
 }
 
 function getMarketplaceReadmeFileUri(repoDir: URI, source: string): URI {
+	consoleObservableLogger.debug(`>>> Entering getMarketplaceReadmeFileUri(repoDir=${repoDir},source=${source})`);
 	const normalizedSource = source.trim().replace(/^\.?\/+|\/+$/g, '');
+	consoleObservableLogger.debug(`getMarketplaceReadmeFileUri(repoDir=${repoDir},source=${source}): normalizedSource → ${normalizedSource}`);
 	return normalizedSource ? joinPath(repoDir, normalizedSource, 'README.md') : joinPath(repoDir, 'README.md');
 }

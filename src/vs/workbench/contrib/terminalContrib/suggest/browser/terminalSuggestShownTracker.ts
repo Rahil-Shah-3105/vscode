@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -46,22 +47,29 @@ export class TerminalSuggestShownTracker extends Disposable implements ITerminal
 	}
 
 	resetState(): void {
+		consoleObservableLogger.debug('>>> Entering resetState()');
 		this._done = false;
 		this._count = 0;
 		this._start = undefined;
+		consoleObservableLogger.debug(`resetState(): this._done → ${this._done}`);
+		consoleObservableLogger.debug(`resetState(): this._firstShownTracker → ${this._firstShownTracker}`);
 		this._firstShownTracker = undefined;
 	}
 
 	resetTimer(): void {
 		if (this._timeout) {
+			consoleObservableLogger.debug('>>> Entering resetTimer()');
 			this._timeout.cancel();
 			this._timeout = undefined;
 		}
 		this._start = undefined;
+		consoleObservableLogger.debug(`resetTimer(): this._start → ${this._start}`);
 	}
 
 	update(widgetElt: HTMLElement | undefined): void {
 		if (this._done) {
+			consoleObservableLogger.debug(`>>> Entering update(widgetElt=${widgetElt})`);
+			consoleObservableLogger.debug(`<<< Exiting update(widgetElt=${widgetElt})`);
 			return;
 		}
 		this._count++;
@@ -81,9 +89,11 @@ export class TerminalSuggestShownTracker extends Disposable implements ITerminal
 	}
 
 	private _setDone(widgetElt: HTMLElement | undefined) {
+		consoleObservableLogger.debug(`>>> Entering _setDone(widgetElt=${widgetElt})`);
 		this._done = true;
 		this._storageService.store(TERMINAL_SUGGEST_DISCOVERABILITY_KEY, true, StorageScope.APPLICATION, StorageTarget.USER);
 		if (widgetElt) {
+			consoleObservableLogger.debug(`_setDone(widgetElt=${widgetElt}): this._done → ${this._done}`);
 			widgetElt.classList.remove('increased-discoverability');
 		}
 		if (this._timeout) {
@@ -91,19 +101,24 @@ export class TerminalSuggestShownTracker extends Disposable implements ITerminal
 			this._timeout = undefined;
 		}
 		this._start = undefined;
+		consoleObservableLogger.debug(`_setDone(widgetElt=${widgetElt}): this._timeout → ${this._timeout}`);
 	}
 
 	getFirstShown(shellType: TerminalShellType | undefined): { window: boolean; shell: boolean } {
 		if (!this._firstShownTracker) {
+			consoleObservableLogger.debug(`>>> Entering getFirstShown(shellType=${shellType})`);
 			this._firstShownTracker = {
 				window: true,
 				shell: new Set([shellType])
 			};
+			consoleObservableLogger.debug(`getFirstShown(shellType=${shellType}): this._firstShownTracker → ${this._firstShownTracker}`);
+			consoleObservableLogger.debug(`<<< Exiting getFirstShown(shellType=${shellType})`);
 			return { window: true, shell: true };
 		}
 
 		const isFirstForWindow = this._firstShownTracker.window;
 		const isFirstForShell = !this._firstShownTracker.shell.has(shellType);
+		consoleObservableLogger.debug(`getFirstShown(shellType=${shellType}): isFirstForShell → ${isFirstForShell}`);
 
 		if (isFirstForWindow || isFirstForShell) {
 			this.updateShown();
@@ -117,6 +132,8 @@ export class TerminalSuggestShownTracker extends Disposable implements ITerminal
 
 	updateShown(): void {
 		if (!this._shellType || !this._firstShownTracker) {
+			consoleObservableLogger.debug('>>> Entering updateShown()');
+			consoleObservableLogger.debug('<<< Exiting updateShown()');
 			return;
 		}
 

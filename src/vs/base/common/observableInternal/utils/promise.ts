@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -28,8 +29,10 @@ export class ObservableLazy<T> {
 	public getValue(): T {
 		let v = this._value.get();
 		if (!v) {
+			consoleObservableLogger.debug('>>> Entering getValue()');
 			v = this._computeValue();
 			this._value.set(v, undefined);
+			consoleObservableLogger.debug(`getValue(): v → ${v}`);
 		}
 		return v;
 	}
@@ -44,6 +47,8 @@ export class ObservablePromise<T> {
 	}
 
 	public static resolved<T>(value: T): ObservablePromise<T> {
+		consoleObservableLogger.debug(`>>> Entering resolved(value=${value})`);
+		consoleObservableLogger.debug(`<<< Exiting resolved(value=${value})`);
 		return new ObservablePromise(Promise.resolve(value));
 	}
 
@@ -61,6 +66,7 @@ export class ObservablePromise<T> {
 	public readonly promiseResult: IObservable<PromiseResult<T> | undefined> = this._value;
 
 	constructor(promise: Promise<T>) {
+		consoleObservableLogger.debug(`>>> Entering constructor(promise=${promise})`);
 		this.promise = promise.then(value => {
 			transaction(tx => {
 				/** @description onPromiseResolved */
@@ -72,6 +78,7 @@ export class ObservablePromise<T> {
 				/** @description onPromiseRejected */
 				this._value.set(new PromiseResult<T>(undefined, error), tx);
 			});
+		consoleObservableLogger.debug(`<<< Exiting constructor(promise=${promise})`);
 			throw error;
 		});
 	}
@@ -99,6 +106,7 @@ export class PromiseResult<T> {
 		 */
 		public readonly error: unknown | undefined,
 	) {
+	consoleObservableLogger.debug(`>>> Entering constructor(data=${data},error=${error})`);
 	}
 
 	/**
@@ -106,6 +114,8 @@ export class PromiseResult<T> {
 	 */
 	public getDataOrThrow(): T {
 		if (this.error) {
+			consoleObservableLogger.debug('>>> Entering getDataOrThrow()');
+		consoleObservableLogger.debug('<<< Exiting getDataOrThrow()');
 			throw this.error;
 		}
 		return this.data!;
@@ -130,14 +140,19 @@ export class ObservableResolvedPromise<T> {
 		initialValue: T,
 		store: DisposableStore,
 	) {
+		consoleObservableLogger.debug(`>>> Entering constructor(source=${source},initialValue=${initialValue},store=${store})`);
 		this._lastResolved = observableValue<T>(this, initialValue);
 		this.lastResolved = this._lastResolved;
 
 		store.add(autorun(reader => {
 			const current = source.read(reader);
+			consoleObservableLogger.debug(`constructor(source=${source},initialValue=${initialValue},store=${store}): current → ${current}`);
+			consoleObservableLogger.debug(`constructor(source=${source},initialValue=${initialValue},store=${store}): this.lastResolved → ${this.lastResolved}`);
 			this._runningPromise = current;
 
 			const result = current.promiseResult.read(reader);
+			consoleObservableLogger.debug(`constructor(source=${source},initialValue=${initialValue},store=${store}): result → ${result}`);
+			consoleObservableLogger.debug(`constructor(source=${source},initialValue=${initialValue},store=${store}): this._runningPromise → ${this._runningPromise}`);
 			if (result) {
 				if (current === this._runningPromise) {
 					this._isResolving.set(false, undefined);
@@ -145,6 +160,7 @@ export class ObservableResolvedPromise<T> {
 				}
 			} else {
 				this._isResolving.set(true, undefined);
+				consoleObservableLogger.debug(`<<< Exiting constructor(source=${source},initialValue=${initialValue},store=${store})`);
 			}
 		}));
 	}
@@ -166,6 +182,8 @@ export class ObservableLazyPromise<T> {
 	}
 
 	public getPromise(): Promise<T> {
+		consoleObservableLogger.debug('>>> Entering getPromise()');
+		consoleObservableLogger.debug('<<< Exiting getPromise()');
 		return this._lazyValue.getValue().promise;
 	}
 }

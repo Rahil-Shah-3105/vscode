@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -42,12 +43,15 @@ export class ChatElicitationRequestPart implements IChatElicitationRequest {
 
 	accept(value: IAction | true): Promise<void> {
 		return this._accept(value).then(state => {
+		consoleObservableLogger.debug(`>>> Entering accept(value=${value})`);
 			this.state.set(state, undefined);
 		});
 	}
 
 	hide(): void {
 		if (this._isHiddenValue.get()) {
+			consoleObservableLogger.debug('>>> Entering hide()');
+			consoleObservableLogger.debug('<<< Exiting hide()');
 			return;
 		}
 		this._isHiddenValue.set(true, undefined, undefined);
@@ -58,8 +62,10 @@ export class ChatElicitationRequestPart implements IChatElicitationRequest {
 	}
 
 	public toJSON() {
+		consoleObservableLogger.debug('>>> Entering toJSON()');
 		const state = this.state.get();
 
+		consoleObservableLogger.debug('<<< Exiting toJSON()');
 		return {
 			kind: 'elicitationSerialized',
 			title: this.title,

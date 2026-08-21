@@ -1,3 +1,4 @@
+import logger from "../../../utils/logger.js";
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -13,6 +14,8 @@ class CacheEntry<T> {
 	private isInitialized = false;
 
 	private get isFetching() {
+		logger.debug('>>> Entering isFetching()');
+		logger.debug('<<< Exiting isFetching()');
 		return !!this.promise;
 	}
 
@@ -22,8 +25,11 @@ class CacheEntry<T> {
 		this.value = await this.promise;
 		if (!this.isInitialized) {
 			this.isInitialized = true;
+			logger.debug(`fetchSync(run=${run}): this.value → ${this.value}`);
 		}
 		this.promise = undefined;
+		logger.debug(`fetchSync(run=${run}): this.isInitialized → ${this.isInitialized}`);
+		logger.debug(`fetchSync(run=${run}): this.promise → ${this.promise}`);
 		return this.value;
 	}
 
@@ -60,6 +66,7 @@ class CacheEntry<T> {
 				// cache.ttl must be defined when no strategy is specified
 				return this.swrCache(run, cache.ttl!);
 			default:
+				logger.debug(`<<< Exiting entry(key=${key},run=${run},cache=${cache})`);
 				return this.fetchAsync(run);
 		}
 	}
@@ -81,12 +88,16 @@ export class Cache {
 
 	currentValue<T>(key: string, _cache: Fig.Cache): T | undefined {
 		if (!this.cache.has(key)) {
+			logger.debug(`>>> Entering currentValue(key=${key},_cache=${_cache})`);
 			this.cache.set(key, new CacheEntry());
+			logger.debug(`<<< Exiting currentValue(key=${key},_cache=${_cache})`);
 		}
 		return this.cache.get(key)!.value as T | undefined;
 	}
 
 	clear() {
+		logger.debug('>>> Entering clear()');
 		this.cache.clear();
+		logger.debug('<<< Exiting clear()');
 	}
 }

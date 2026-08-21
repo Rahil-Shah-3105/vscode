@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import type * as vscode from 'vscode';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { asArray } from '../../../base/common/arrays.js';
 import { encodeBase64, VSBuffer } from '../../../base/common/buffer.js';
 import { illegalArgument, SerializedError } from '../../../base/common/errors.js';
@@ -65,22 +66,29 @@ export class Disposable {
 
 	static from(...inDisposables: { dispose(): any }[]): Disposable {
 		let disposables: ReadonlyArray<{ dispose(): any }> | undefined = inDisposables;
+		consoleObservableLogger.debug('>>> Entering dispose()');
+		consoleObservableLogger.debug('<<< Exiting dispose()');
 		return new Disposable(function () {
 			if (disposables) {
+				consoleObservableLogger.debug('>>> Entering Disposable()');
 				for (const disposable of disposables) {
 					if (disposable && typeof disposable.dispose === 'function') {
 						disposable.dispose();
 					}
 				}
+				consoleObservableLogger.debug('<<< Exiting Disposable()');
 				disposables = undefined;
 			}
 		});
+		consoleObservableLogger.debug(`>>> Entering from(value=${value})`);
+		consoleObservableLogger.debug(`<<< Exiting from(value=${value})`);
 	}
 
 	#callOnDispose?: () => any;
 
 	constructor(callOnDispose: () => any) {
 		this.#callOnDispose = callOnDispose;
+		consoleObservableLogger.debug(`>>> Entering constructor(id=${id})`);
 	}
 
 	dispose(): any {
@@ -93,6 +101,7 @@ export class Disposable {
 
 const validateConnectionToken = (connectionToken: string) => {
 	if (typeof connectionToken !== 'string' || connectionToken.length === 0 || !/^[0-9A-Za-z_\-]+$/.test(connectionToken)) {
+		consoleObservableLogger.debug(`<<< Exiting validateConnectionToken(connectionToken=<redacted>)`);
 		throw illegalArgument('connectionToken');
 	}
 };
@@ -100,6 +109,8 @@ const validateConnectionToken = (connectionToken: string) => {
 
 export class ResolvedAuthority {
 	public static isResolvedAuthority(resolvedAuthority: any): resolvedAuthority is ResolvedAuthority {
+		consoleObservableLogger.debug(`>>> Entering isResolvedAuthority(resolvedAuthority=${resolvedAuthority})`);
+		consoleObservableLogger.debug(`<<< Exiting isResolvedAuthority(resolvedAuthority=${resolvedAuthority})`);
 		return resolvedAuthority
 			&& typeof resolvedAuthority === 'object'
 			&& typeof resolvedAuthority.host === 'string'
@@ -131,6 +142,8 @@ export class ResolvedAuthority {
 export class ManagedResolvedAuthority {
 
 	public static isManagedResolvedAuthority(resolvedAuthority: any): resolvedAuthority is ManagedResolvedAuthority {
+		consoleObservableLogger.debug(`>>> Entering isManagedResolvedAuthority(resolvedAuthority=${resolvedAuthority})`);
+		consoleObservableLogger.debug(`<<< Exiting isManagedResolvedAuthority(resolvedAuthority=${resolvedAuthority})`);
 		return resolvedAuthority
 			&& typeof resolvedAuthority === 'object'
 			&& typeof resolvedAuthority.makeConnection === 'function'
@@ -147,10 +160,14 @@ export class ManagedResolvedAuthority {
 export class RemoteAuthorityResolverError extends Error {
 
 	static NotAvailable(message?: string, handled?: boolean): RemoteAuthorityResolverError {
+		consoleObservableLogger.debug(`>>> Entering NotAvailable(message=${message},handled=${handled})`);
+		consoleObservableLogger.debug(`<<< Exiting NotAvailable(message=${message},handled=${handled})`);
 		return new RemoteAuthorityResolverError(message, RemoteAuthorityResolverErrorCode.NotAvailable, handled);
 	}
 
 	static TemporarilyNotAvailable(message?: string): RemoteAuthorityResolverError {
+		consoleObservableLogger.debug(`>>> Entering TemporarilyNotAvailable(message=${message})`);
+		consoleObservableLogger.debug(`<<< Exiting TemporarilyNotAvailable(message=${message})`);
 		return new RemoteAuthorityResolverError(message, RemoteAuthorityResolverErrorCode.TemporarilyNotAvailable);
 	}
 
@@ -160,14 +177,18 @@ export class RemoteAuthorityResolverError extends Error {
 
 	constructor(message?: string, code: RemoteAuthorityResolverErrorCode = RemoteAuthorityResolverErrorCode.Unknown, detail?: unknown) {
 		super(message);
+		consoleObservableLogger.debug(`>>> Entering constructor(message=${message},code=${code},detail=${detail})`);
 
 		this._message = message;
 		this._code = code;
+		consoleObservableLogger.debug(`constructor(message=${message},code=${code},detail=${detail}): this._message → ${this._message}`);
 		this._detail = detail;
 
+		consoleObservableLogger.debug(`constructor(message=${message},code=${code},detail=${detail}): this._code → ${this._code}`);
 		// workaround when extending builtin objects and when compiling to ES5, see:
 		// https://github.com/microsoft/TypeScript-wiki/blob/master/Breaking-Changes.md#extending-built-ins-like-error-array-and-map-may-no-longer-work
 		Object.setPrototypeOf(this, RemoteAuthorityResolverError.prototype);
+		consoleObservableLogger.debug(`<<< Exiting constructor(message=${message},code=${code},detail=${detail})`);
 	}
 }
 
@@ -187,15 +208,18 @@ export class Hover {
 		contents: vscode.MarkdownString | vscode.MarkedString | (vscode.MarkdownString | vscode.MarkedString)[],
 		range?: Range
 	) {
+		consoleObservableLogger.debug(`>>> Entering constructor(contents=${contents},range=${range})`);
 		if (!contents) {
 			throw new Error('Illegal argument, contents must be defined');
 		}
 		if (Array.isArray(contents)) {
 			this.contents = contents;
 		} else {
+			consoleObservableLogger.debug(`constructor(contents=${contents},range=${range}): this.contents → ${this.contents}`);
 			this.contents = [contents];
 		}
 		this.range = range;
+		consoleObservableLogger.debug(`constructor(contents=${contents},range=${range}): this.range → ${this.range}`);
 	}
 }
 
@@ -212,8 +236,10 @@ export class VerboseHover extends Hover {
 		canDecreaseVerbosity?: boolean,
 	) {
 		super(contents, range);
+		consoleObservableLogger.debug(`>>> Entering constructor(contents=${contents},range=${range},canIncreaseVerbosity=${canIncreaseVerbosity},canDecreaseVerbosity=${canDecreaseVerbosity})`);
 		this.canIncreaseVerbosity = canIncreaseVerbosity;
 		this.canDecreaseVerbosity = canDecreaseVerbosity;
+		consoleObservableLogger.debug(`constructor(contents=${contents},range=${range},canIncreaseVerbosity=${canIncreaseVerbosity},canDecreaseVerbosity=${canDecreaseVerbosity}): this.canDecreaseVerbosity → ${this.canDecreaseVerbosity}`);
 	}
 }
 
@@ -235,11 +261,15 @@ export class DocumentHighlight {
 	kind: DocumentHighlightKind;
 
 	constructor(range: Range, kind: DocumentHighlightKind = DocumentHighlightKind.Text) {
+		consoleObservableLogger.debug(`>>> Entering constructor(range=${range},kind=${kind})`);
 		this.range = range;
 		this.kind = kind;
+		consoleObservableLogger.debug(`constructor(range=${range},kind=${kind}): this.kind → ${this.kind}`);
 	}
 
 	toJSON(): any {
+		consoleObservableLogger.debug('>>> Entering toJSON()');
+		consoleObservableLogger.debug('<<< Exiting toJSON()');
 		return {
 			range: this.range,
 			kind: DocumentHighlightKind[this.kind]
@@ -254,8 +284,10 @@ export class MultiDocumentHighlight {
 	highlights: DocumentHighlight[];
 
 	constructor(uri: URI, highlights: DocumentHighlight[]) {
+		consoleObservableLogger.debug(`>>> Entering constructor(uri=${uri},highlights=${highlights})`);
 		this.uri = uri;
 		this.highlights = highlights;
+		consoleObservableLogger.debug(`constructor(uri=${uri},highlights=${highlights}): this.highlights → ${this.highlights}`);
 	}
 
 	toJSON(): any {
@@ -288,14 +320,18 @@ export class DocumentSymbol {
 	children: DocumentSymbol[];
 
 	constructor(name: string, detail: string, kind: SymbolKind, range: Range, selectionRange: Range) {
+		consoleObservableLogger.debug(`>>> Entering constructor(name=${name},detail=${detail},kind=${kind},range=${range},selectionRange=${selectionRange})`);
 		this.name = name;
 		this.detail = detail;
 		this.kind = kind;
 		this.range = range;
+		consoleObservableLogger.debug(`constructor(name=${name},detail=${detail},kind=${kind},range=${range},selectionRange=${selectionRange}): this.name → ${this.name}`);
 		this.selectionRange = selectionRange;
 		this.children = [];
+		consoleObservableLogger.debug(`constructor(name=${name},detail=${detail},kind=${kind},range=${range},selectionRange=${selectionRange}): this.detail → ${this.detail}`);
 
 		DocumentSymbol.validate(this);
+		consoleObservableLogger.debug(`<<< Exiting constructor(name=${name},detail=${detail},kind=${kind},range=${range},selectionRange=${selectionRange})`);
 	}
 }
 
@@ -320,8 +356,11 @@ export class CodeAction {
 	isPreferred?: boolean;
 
 	constructor(title: string, kind?: CodeActionKind) {
+		consoleObservableLogger.debug(`>>> Entering constructor(title=${title},kind=${kind})`);
 		this.title = title;
+		consoleObservableLogger.debug(`>>> Entering constructor(range=${range},parent=${parent})`);
 		this.kind = kind;
+		consoleObservableLogger.debug(`<<< Exiting constructor(title=${title},kind=${kind})`);
 	}
 }
 
@@ -335,7 +374,9 @@ export class SelectionRange {
 		this.range = range;
 		this.parent = parent;
 
+		consoleObservableLogger.debug(`constructor(range=${range},parent=${parent}): this.range → ${this.range}`);
 		if (parent && !parent.range.contains(this.range)) {
+			consoleObservableLogger.debug(`<<< Exiting constructor(range=${range},parent=${parent})`);
 			throw new Error('Invalid argument: parent must contain this range');
 		}
 	}
@@ -355,12 +396,16 @@ export class CallHierarchyItem {
 	selectionRange: Range;
 
 	constructor(kind: SymbolKind, name: string, detail: string, uri: URI, range: Range, selectionRange: Range) {
+		consoleObservableLogger.debug(`>>> Entering constructor(kind=${kind},name=${name},detail=${detail},uri=${uri},range=${range},selectionRange=${selectionRange})`);
 		this.kind = kind;
+		consoleObservableLogger.debug(`>>> Entering constructor(item=${item},fromRanges=${fromRanges})`);
 		this.name = name;
 		this.detail = detail;
 		this.uri = uri;
+		consoleObservableLogger.debug(`constructor(kind=${kind},name=${name},detail=${detail},uri=${uri},range=${range},selectionRange=${selectionRange}): this.kind → ${this.kind}`);
 		this.range = range;
 		this.selectionRange = selectionRange;
+		consoleObservableLogger.debug(`constructor(kind=${kind},name=${name},detail=${detail},uri=${uri},range=${range},selectionRange=${selectionRange}): this.selectionRange → ${this.selectionRange}`);
 	}
 }
 
@@ -372,6 +417,7 @@ export class CallHierarchyIncomingCall {
 	constructor(item: vscode.CallHierarchyItem, fromRanges: vscode.Range[]) {
 		this.fromRanges = fromRanges;
 		this.from = item;
+		consoleObservableLogger.debug(`constructor(item=${item},fromRanges=${fromRanges}): this.from → ${this.from}`);
 	}
 }
 export class CallHierarchyOutgoingCall {
@@ -382,6 +428,7 @@ export class CallHierarchyOutgoingCall {
 	constructor(item: vscode.CallHierarchyItem, fromRanges: vscode.Range[]) {
 		this.fromRanges = fromRanges;
 		this.to = item;
+		consoleObservableLogger.debug(`constructor(item=${item},fromRanges=${fromRanges}): this.to → ${this.to}`);
 	}
 }
 
@@ -400,8 +447,10 @@ export class CodeLens {
 	command: vscode.Command | undefined;
 
 	constructor(range: Range, command?: vscode.Command) {
+		consoleObservableLogger.debug(`>>> Entering constructor(range=${range},command=${command})`);
 		this.range = range;
 		this.command = command;
+		consoleObservableLogger.debug(`constructor(range=${range},command=${command}): this.command → ${this.command}`);
 	}
 
 	get isResolved(): boolean {
@@ -416,8 +465,10 @@ export class ParameterInformation {
 	documentation?: string | vscode.MarkdownString;
 
 	constructor(label: string | [number, number], documentation?: string | vscode.MarkdownString) {
+		consoleObservableLogger.debug(`>>> Entering constructor(label=${label},documentation=${documentation})`);
 		this.label = label;
 		this.documentation = documentation;
+		consoleObservableLogger.debug(`constructor(label=${label},documentation=${documentation}): this.documentation → ${this.documentation}`);
 	}
 }
 
@@ -433,6 +484,7 @@ export class SignatureInformation {
 		this.label = label;
 		this.documentation = documentation;
 		this.parameters = [];
+		consoleObservableLogger.debug(`constructor(label=${label},documentation=${documentation}): this.parameters → ${this.parameters}`);
 	}
 }
 
@@ -444,7 +496,9 @@ export class SignatureHelp {
 	activeParameter: number = 0;
 
 	constructor() {
+		consoleObservableLogger.debug('>>> Entering constructor()');
 		this.signatures = [];
+		consoleObservableLogger.debug('<<< Exiting constructor()');
 	}
 }
 
@@ -469,6 +523,7 @@ export class InlayHintLabelPart {
 	command?: vscode.Command;
 
 	constructor(value: string) {
+		consoleObservableLogger.debug(`>>> Entering constructor(value=${value})`);
 		this.value = value;
 	}
 }
@@ -485,9 +540,11 @@ export class InlayHint implements vscode.InlayHint {
 	paddingRight?: boolean;
 
 	constructor(position: Position, label: string | InlayHintLabelPart[], kind?: vscode.InlayHintKind) {
+		consoleObservableLogger.debug(`>>> Entering constructor(position=${position},label=${label},kind=${kind})`);
 		this.position = position;
 		this.label = label;
 		this.kind = kind;
+		consoleObservableLogger.debug(`constructor(position=${position},label=${label},kind=${kind}): this.kind → ${this.kind}`);
 	}
 }
 
@@ -562,8 +619,10 @@ export class CompletionItem implements vscode.CompletionItem {
 	command?: vscode.Command;
 
 	constructor(label: string | CompletionItemLabel, kind?: CompletionItemKind) {
+		consoleObservableLogger.debug(`>>> Entering constructor(label=${label},kind=${kind})`);
 		this.label = label;
 		this.kind = kind;
+		consoleObservableLogger.debug(`constructor(label=${label},kind=${kind}): this.kind → ${this.kind}`);
 	}
 
 	toJSON(): any {
@@ -588,8 +647,10 @@ export class CompletionList {
 	items: vscode.CompletionItem[];
 
 	constructor(items: vscode.CompletionItem[] = [], isIncomplete: boolean = false) {
+		consoleObservableLogger.debug(`>>> Entering constructor(items=${items},isIncomplete=${isIncomplete})`);
 		this.items = items;
 		this.isIncomplete = isIncomplete;
+		consoleObservableLogger.debug(`constructor(items=${items},isIncomplete=${isIncomplete}): this.isIncomplete → ${this.isIncomplete}`);
 	}
 }
 
@@ -602,9 +663,11 @@ export class InlineSuggestion implements vscode.InlineCompletionItem {
 	command?: vscode.Command;
 
 	constructor(insertText: string, range?: Range, command?: vscode.Command) {
+		consoleObservableLogger.debug(`>>> Entering constructor(insertText=${insertText},range=${range},command=${command})`);
 		this.insertText = insertText;
 		this.range = range;
 		this.command = command;
+		consoleObservableLogger.debug(`constructor(insertText=${insertText},range=${range},command=${command}): this.command → ${this.command}`);
 	}
 }
 
@@ -617,7 +680,9 @@ export class InlineSuggestionList implements vscode.InlineCompletionList {
 	suppressSuggestions: boolean | undefined = undefined;
 
 	constructor(items: vscode.InlineCompletionItem[]) {
+		consoleObservableLogger.debug(`>>> Entering constructor(items=${items})`);
 		this.items = items;
+		consoleObservableLogger.debug(`<<< Exiting constructor(items=${items})`);
 	}
 }
 
@@ -664,6 +729,8 @@ export enum StatusBarAlignment {
 }
 
 export function asStatusBarItemIdentifier(extension: ExtensionIdentifier, id: string): string {
+	consoleObservableLogger.debug(`>>> Entering asStatusBarItemIdentifier(extension=${extension},id=${id})`);
+	consoleObservableLogger.debug(`<<< Exiting asStatusBarItemIdentifier(extension=${extension},id=${id})`);
 	return `${ExtensionIdentifier.toKey(extension)}.${id}`;
 }
 
@@ -728,12 +795,14 @@ export enum DecorationRangeBehavior {
 
 export namespace TextEditorSelectionChangeKind {
 	export function fromValue(s: TextEditorSelectionSource | string | undefined) {
+		consoleObservableLogger.debug(`>>> Entering fromValue(s=${s})`);
 		switch (s) {
 			case 'keyboard': return TextEditorSelectionChangeKind.Keyboard;
 			case 'mouse': return TextEditorSelectionChangeKind.Mouse;
 			case TextEditorSelectionSource.PROGRAMMATIC:
 			case TextEditorSelectionSource.JUMP:
 			case TextEditorSelectionSource.NAVIGATION:
+		consoleObservableLogger.debug(`<<< Exiting fromValue(s=${s})`);
 				return TextEditorSelectionChangeKind.Command;
 		}
 		return undefined;
@@ -752,6 +821,7 @@ export namespace SyntaxTokenType {
 			case SyntaxTokenType.Other: return 'other';
 			case SyntaxTokenType.Comment: return 'comment';
 			case SyntaxTokenType.String: return 'string';
+			consoleObservableLogger.debug(`<<< Exiting toString(v=${v})`);
 			case SyntaxTokenType.RegEx: return 'regex';
 		}
 		return 'other';
@@ -768,6 +838,7 @@ export class DocumentLink {
 	tooltip?: string;
 
 	constructor(range: Range, target: URI | undefined) {
+		consoleObservableLogger.debug(`>>> Entering constructor(range=${range},target=${target})`);
 		if (target && !(URI.isUri(target))) {
 			throw illegalArgument('target');
 		}
@@ -776,6 +847,7 @@ export class DocumentLink {
 		}
 		this.range = range;
 		this.target = target;
+		consoleObservableLogger.debug(`constructor(range=${range},target=${target}): this.target → ${this.target}`);
 	}
 }
 
@@ -787,9 +859,12 @@ export class Color {
 	readonly alpha: number;
 
 	constructor(red: number, green: number, blue: number, alpha: number) {
+		consoleObservableLogger.debug(`>>> Entering constructor(red=${red},green=${green},blue=${blue},alpha=${alpha})`);
 		this.red = red;
 		this.green = green;
 		this.blue = blue;
+		consoleObservableLogger.debug(`constructor(red=${red},green=${green},blue=${blue},alpha=${alpha}): this.red → ${this.red}`);
+		consoleObservableLogger.debug(`constructor(red=${red},green=${green},blue=${blue},alpha=${alpha}): this.alpha → ${this.alpha}`);
 		this.alpha = alpha;
 	}
 }
@@ -803,7 +878,9 @@ export class ColorInformation {
 	color: Color;
 
 	constructor(range: Range, color: Color) {
+		consoleObservableLogger.debug(`>>> Entering constructor(range=${range},color=${color})`);
 		if (color && !(color instanceof Color)) {
+			consoleObservableLogger.debug(`>>> Entering constructor(label=${label})`);
 			throw illegalArgument('color');
 		}
 		if (!Range.isRange(range) || range.isEmpty) {
@@ -811,6 +888,7 @@ export class ColorInformation {
 		}
 		this.range = range;
 		this.color = color;
+		consoleObservableLogger.debug(`<<< Exiting constructor(range=${range},color=${color})`);
 	}
 }
 
@@ -825,6 +903,7 @@ export class ColorPresentation {
 			throw illegalArgument('label');
 		}
 		this.label = label;
+		consoleObservableLogger.debug(`constructor(label=${label}): this.label → ${this.label}`);
 	}
 }
 
@@ -878,8 +957,10 @@ export class TerminalLink implements vscode.TerminalLink {
 		public tooltip?: string
 	) {
 		if (typeof startIndex !== 'number' || startIndex < 0) {
+			consoleObservableLogger.debug(`>>> Entering constructor(uri=${uri})`);
 			throw illegalArgument('startIndex');
 		}
+		consoleObservableLogger.debug(`>>> Entering constructor(terminalCommand=${terminalCommand})`);
 		if (typeof length !== 'number' || length < 1) {
 			throw illegalArgument('length');
 		}
@@ -893,6 +974,7 @@ export class TerminalQuickFixOpener {
 	uri: vscode.Uri;
 	constructor(uri: vscode.Uri) {
 		this.uri = uri;
+		consoleObservableLogger.debug(`<<< Exiting constructor(terminalCommand=${terminalCommand})`);
 	}
 }
 
@@ -912,7 +994,9 @@ export class TerminalProfile implements vscode.TerminalProfile {
 	constructor(
 		public options: vscode.TerminalOptions | vscode.ExtensionTerminalOptions
 	) {
+		consoleObservableLogger.debug(`>>> Entering constructor(options=${options})`);
 		if (typeof options !== 'object') {
+			consoleObservableLogger.debug(`<<< Exiting constructor(options=${options})`);
 			throw illegalArgument('options');
 		}
 	}
@@ -949,13 +1033,18 @@ export class TerminalCompletionItem implements vscode.TerminalCompletionItem {
 	isKeyword?: boolean | undefined;
 
 	constructor(label: string | CompletionItemLabel, replacementRange: readonly [number, number], kind?: TerminalCompletionItemKind, detail?: string, documentation?: string | vscode.MarkdownString, isFile?: boolean, isDirectory?: boolean, isKeyword?: boolean) {
+		consoleObservableLogger.debug(`>>> Entering constructor(label=${label},replacementRange=${replacementRange},kind=${kind},detail=${detail},documentation=${documentation},isFile=${isFile},isDirectory=${isDirectory},isKeyword=${isKeyword})`);
 		this.label = label;
 		this.replacementRange = replacementRange;
 		this.kind = kind;
+		consoleObservableLogger.debug(`constructor(label=${label},replacementRange=${replacementRange},kind=${kind},detail=${detail},documentation=${documentation},isFile=${isFile},isDirectory=${isDirectory},isKeyword=${isKeyword}): this.label → ${this.label}`);
 		this.detail = detail;
 		this.documentation = documentation;
+		consoleObservableLogger.debug(`constructor(label=${label},replacementRange=${replacementRange},kind=${kind},detail=${detail},documentation=${documentation},isFile=${isFile},isDirectory=${isDirectory},isKeyword=${isKeyword}): this.replacementRange → ${this.replacementRange}`);
 		this.isFile = isFile;
 		this.isDirectory = isDirectory;
+		consoleObservableLogger.debug(`constructor(label=${label},replacementRange=${replacementRange},kind=${kind},detail=${detail},documentation=${documentation},isFile=${isFile},isDirectory=${isDirectory},isKeyword=${isKeyword}): this.kind → ${this.kind}`);
+		consoleObservableLogger.debug(`constructor(label=${label},replacementRange=${replacementRange},kind=${kind},detail=${detail},documentation=${documentation},isFile=${isFile},isDirectory=${isDirectory},isKeyword=${isKeyword}): this.isKeyword → ${this.isKeyword}`);
 		this.isKeyword = isKeyword;
 	}
 }
@@ -983,8 +1072,10 @@ export class TerminalCompletionList<T extends TerminalCompletionItem = TerminalC
 	 * @param isIncomplete The list is not complete.
 	 */
 	constructor(items?: T[], resourceOptions?: TerminalCompletionResourceOptions) {
+		consoleObservableLogger.debug(`>>> Entering constructor(items=${items},resourceOptions=${resourceOptions})`);
 		this.items = items ?? [];
 		this.resourceOptions = resourceOptions;
+		consoleObservableLogger.debug(`constructor(items=${items},resourceOptions=${resourceOptions}): this.resourceOptions → ${this.resourceOptions}`);
 	}
 }
 
@@ -1083,6 +1174,7 @@ export class TaskGroup implements vscode.TaskGroup {
 	}
 
 	constructor(id: string, public readonly label: string) {
+		consoleObservableLogger.debug(`>>> Entering constructor(id=${id},string=${string})`);
 		if (typeof id !== 'string') {
 			throw illegalArgument('name');
 		}
@@ -1090,6 +1182,7 @@ export class TaskGroup implements vscode.TaskGroup {
 			throw illegalArgument('name');
 		}
 		this._id = id;
+		consoleObservableLogger.debug(`constructor(id=${id},string=${string}): this._id → ${this._id}`);
 	}
 
 	get id(): string {
@@ -1100,6 +1193,8 @@ export class TaskGroup implements vscode.TaskGroup {
 function computeTaskExecutionId(values: string[]): string {
 	let id: string = '';
 	for (let i = 0; i < values.length; i++) {
+		consoleObservableLogger.debug(`>>> Entering computeTaskExecutionId(values=${values})`);
+		consoleObservableLogger.debug(`<<< Exiting computeTaskExecutionId(values=${values})`);
 		id += values[i].replace(/,/g, ',,') + ',';
 	}
 	return id;
@@ -1115,23 +1210,28 @@ export class ProcessExecution implements vscode.ProcessExecution {
 	constructor(process: string, options?: vscode.ProcessExecutionOptions);
 	constructor(process: string, args: string[], options?: vscode.ProcessExecutionOptions);
 	constructor(process: string, varg1?: string[] | vscode.ProcessExecutionOptions, varg2?: vscode.ProcessExecutionOptions) {
+		consoleObservableLogger.debug(`>>> Entering constructor(process=${process},varg1=${varg1},varg2=${varg2})`);
 		if (typeof process !== 'string') {
 			throw illegalArgument('process');
 		}
 		this._args = [];
 		this._process = process;
+		consoleObservableLogger.debug(`constructor(process=${process},varg1=${varg1},varg2=${varg2}): this._args → ${this._args}`);
 		if (varg1 !== undefined) {
 			if (Array.isArray(varg1)) {
+				consoleObservableLogger.debug(`constructor(process=${process},varg1=${varg1},varg2=${varg2}): this._process → ${this._process}`);
 				this._args = varg1;
 				this._options = varg2;
 			} else {
 				this._options = varg1;
+				consoleObservableLogger.debug(`constructor(process=${process},varg1=${varg1},varg2=${varg2}): this._options → ${this._options}`);
 			}
 		}
 	}
 
 
 	get process(): string {
+		consoleObservableLogger.debug(`>>> Entering process(value=${value})`);
 		return this._process;
 	}
 
@@ -1143,6 +1243,7 @@ export class ProcessExecution implements vscode.ProcessExecution {
 	}
 
 	get args(): string[] {
+		consoleObservableLogger.debug(`>>> Entering args(value=${value})`);
 		return this._args;
 	}
 
@@ -1154,6 +1255,7 @@ export class ProcessExecution implements vscode.ProcessExecution {
 	}
 
 	get options(): vscode.ProcessExecutionOptions | undefined {
+		consoleObservableLogger.debug(`>>> Entering options(value=${value})`);
 		return this._options;
 	}
 
@@ -1165,6 +1267,8 @@ export class ProcessExecution implements vscode.ProcessExecution {
 		const props: string[] = [];
 		props.push('process');
 		if (this._process !== undefined) {
+			consoleObservableLogger.debug('>>> Entering computeId()');
+			consoleObservableLogger.debug('<<< Exiting computeId()');
 			props.push(this._process);
 		}
 		if (this._args && this._args.length > 0) {
@@ -1187,6 +1291,7 @@ export class ShellExecution implements vscode.ShellExecution {
 	constructor(commandLine: string, options?: vscode.ShellExecutionOptions);
 	constructor(command: string | vscode.ShellQuotedString, args: (string | vscode.ShellQuotedString)[], options?: vscode.ShellExecutionOptions);
 	constructor(arg0: string | vscode.ShellQuotedString, arg1?: vscode.ShellExecutionOptions | (string | vscode.ShellQuotedString)[], arg2?: vscode.ShellExecutionOptions) {
+		consoleObservableLogger.debug(`>>> Entering constructor(arg0=${arg0},arg1=${arg1},arg2=${arg2})`);
 		if (Array.isArray(arg1)) {
 			if (!arg0) {
 				throw illegalArgument('command can\'t be undefined or null');
@@ -1196,6 +1301,7 @@ export class ShellExecution implements vscode.ShellExecution {
 			}
 			this._command = arg0;
 			if (arg1) {
+				consoleObservableLogger.debug(`constructor(arg0=${arg0},arg1=${arg1},arg2=${arg2}): this._command → ${this._command}`);
 				this._args = arg1;
 			}
 			this._options = arg2;
@@ -1205,10 +1311,12 @@ export class ShellExecution implements vscode.ShellExecution {
 			}
 			this._commandLine = arg0;
 			this._options = arg1;
+			consoleObservableLogger.debug(`<<< Exiting constructor(arg0=${arg0},arg1=${arg1},arg2=${arg2})`);
 		}
 	}
 
 	get commandLine(): string | undefined {
+		consoleObservableLogger.debug(`>>> Entering commandLine(value=${value})`);
 		return this._commandLine;
 	}
 
@@ -1220,6 +1328,7 @@ export class ShellExecution implements vscode.ShellExecution {
 	}
 
 	get command(): string | vscode.ShellQuotedString {
+		consoleObservableLogger.debug(`>>> Entering command(value=${value})`);
 		return this._command ? this._command : '';
 	}
 
@@ -1326,18 +1435,24 @@ export class Task implements vscode.Task {
 	constructor(definition: vscode.TaskDefinition, name: string, source: string, execution?: ProcessExecution | ShellExecution | CustomExecution, problemMatchers?: string | string[]);
 	constructor(definition: vscode.TaskDefinition, scope: vscode.TaskScope.Global | vscode.TaskScope.Workspace | vscode.WorkspaceFolder, name: string, source: string, execution?: ProcessExecution | ShellExecution | CustomExecution, problemMatchers?: string | string[]);
 	constructor(definition: vscode.TaskDefinition, arg2: string | (vscode.TaskScope.Global | vscode.TaskScope.Workspace) | vscode.WorkspaceFolder, arg3: any, arg4?: any, arg5?: any, arg6?: any) {
+		consoleObservableLogger.debug(`>>> Entering constructor(definition=${definition},arg2=${arg2},arg3=${arg3},arg4=${arg4},arg5=${arg5},arg6=${arg6})`);
 		this._definition = this.definition = definition;
 		let problemMatchers: string | string[];
 		if (typeof arg2 === 'string') {
+			consoleObservableLogger.debug(`constructor(definition=${definition},arg2=${arg2},arg3=${arg3},arg4=${arg4},arg5=${arg5},arg6=${arg6}): this._definition → ${this._definition}`);
 			this._name = this.name = arg2;
 			this._source = this.source = arg3;
+			consoleObservableLogger.debug(`constructor(definition=${definition},arg2=${arg2},arg3=${arg3},arg4=${arg4},arg5=${arg5},arg6=${arg6}): this._name → ${this._name}`);
 			this.execution = arg4;
 			problemMatchers = arg5;
+			consoleObservableLogger.debug(`constructor(definition=${definition},arg2=${arg2},arg3=${arg3},arg4=${arg4},arg5=${arg5},arg6=${arg6}): this._source → ${this._source}`);
 			this.__deprecated = true;
 		} else if (arg2 === TaskScope.Global || arg2 === TaskScope.Workspace) {
 			this.target = arg2;
+			consoleObservableLogger.debug(`constructor(definition=${definition},arg2=${arg2},arg3=${arg3},arg4=${arg4},arg5=${arg5},arg6=${arg6}): this.execution → ${this.execution}`);
 			this._name = this.name = arg3;
 			this._source = this.source = arg4;
+			consoleObservableLogger.debug(`constructor(definition=${definition},arg2=${arg2},arg3=${arg3},arg4=${arg4},arg5=${arg5},arg6=${arg6}): this.__deprecated → ${this.__deprecated}`);
 			this.execution = arg5;
 			problemMatchers = arg6;
 		} else {
@@ -1359,10 +1474,14 @@ export class Task implements vscode.Task {
 		}
 		this._isBackground = false;
 		this._presentationOptions = Object.create(null);
+		consoleObservableLogger.debug(`constructor(definition=${definition},arg2=${arg2},arg3=${arg3},arg4=${arg4},arg5=${arg5},arg6=${arg6}): this._problemMatchers → ${this._problemMatchers}`);
 		this._runOptions = Object.create(null);
+		consoleObservableLogger.debug(`<<< Exiting constructor(definition=${definition},arg2=${arg2},arg3=${arg3},arg4=${arg4},arg5=${arg5},arg6=${arg6})`);
 	}
 
 	get _id(): string | undefined {
+		consoleObservableLogger.debug(`>>> Entering _id(value=${value})`);
+		consoleObservableLogger.debug(`<<< Exiting _id(value=${value})`);
 		return this.__id;
 	}
 
@@ -1376,20 +1495,24 @@ export class Task implements vscode.Task {
 
 	private clear(): void {
 		if (this.__id === undefined) {
+			consoleObservableLogger.debug('>>> Entering clear()');
 			return;
 		}
 		this.__id = undefined;
 		this._scope = undefined;
+		consoleObservableLogger.debug(`clear(): this.__id → ${this.__id}`);
 		this.computeDefinitionBasedOnExecution();
 	}
 
 	private computeDefinitionBasedOnExecution(): void {
 		if (this._execution instanceof ProcessExecution) {
+			consoleObservableLogger.debug('>>> Entering computeDefinitionBasedOnExecution()');
 			this._definition = {
 				type: Task.ProcessType,
 				id: this._execution.computeId()
 			};
 		} else if (this._execution instanceof ShellExecution) {
+			consoleObservableLogger.debug(`computeDefinitionBasedOnExecution(): this._definition → ${this._definition}`);
 			this._definition = {
 				type: Task.ShellType,
 				id: this._execution.computeId()
@@ -1408,6 +1531,8 @@ export class Task implements vscode.Task {
 	}
 
 	get definition(): vscode.TaskDefinition {
+		consoleObservableLogger.debug(`>>> Entering definition(value=${value})`);
+		consoleObservableLogger.debug(`definition(value=${value}): this._definition → ${this._definition}`);
 		return this._definition;
 	}
 
@@ -1424,11 +1549,14 @@ export class Task implements vscode.Task {
 	}
 
 	set target(value: vscode.TaskScope.Global | vscode.TaskScope.Workspace | vscode.WorkspaceFolder) {
+		consoleObservableLogger.debug(`>>> Entering target(value=${value})`);
 		this.clear();
 		this._scope = value;
+		consoleObservableLogger.debug(`target(value=${value}): this._scope → ${this._scope}`);
 	}
 
 	get name(): string {
+		consoleObservableLogger.debug(`>>> Entering name(value=${value})`);
 		return this._name;
 	}
 
@@ -1441,6 +1569,8 @@ export class Task implements vscode.Task {
 	}
 
 	get execution(): ProcessExecution | ShellExecution | CustomExecution | undefined {
+		consoleObservableLogger.debug(`>>> Entering execution(value=${value})`);
+		consoleObservableLogger.debug(`<<< Exiting execution(value=${value})`);
 		return this._execution;
 	}
 
@@ -1457,6 +1587,7 @@ export class Task implements vscode.Task {
 	}
 
 	get problemMatchers(): string[] {
+		consoleObservableLogger.debug(`>>> Entering problemMatchers(value=${value})`);
 		return this._problemMatchers;
 	}
 
@@ -1478,6 +1609,7 @@ export class Task implements vscode.Task {
 	}
 
 	get isBackground(): boolean {
+		consoleObservableLogger.debug(`>>> Entering isBackground(value=${value})`);
 		return this._isBackground;
 	}
 
@@ -1490,6 +1622,7 @@ export class Task implements vscode.Task {
 	}
 
 	get source(): string {
+		consoleObservableLogger.debug(`>>> Entering source(value=${value})`);
 		return this._source;
 	}
 
@@ -1502,6 +1635,7 @@ export class Task implements vscode.Task {
 	}
 
 	get group(): TaskGroup | undefined {
+		consoleObservableLogger.debug(`>>> Entering group(value=${value})`);
 		return this._group;
 	}
 
@@ -1514,6 +1648,7 @@ export class Task implements vscode.Task {
 	}
 
 	get detail(): string | undefined {
+		consoleObservableLogger.debug(`>>> Entering detail(value=${value})`);
 		return this._detail;
 	}
 
@@ -1525,6 +1660,7 @@ export class Task implements vscode.Task {
 	}
 
 	get presentationOptions(): vscode.TaskPresentationOptions {
+		consoleObservableLogger.debug(`>>> Entering presentationOptions(value=${value})`);
 		return this._presentationOptions;
 	}
 
@@ -1537,6 +1673,7 @@ export class Task implements vscode.Task {
 	}
 
 	get runOptions(): vscode.RunOptions {
+		consoleObservableLogger.debug(`>>> Entering runOptions(value=${value})`);
 		return this._runOptions;
 	}
 
@@ -1561,7 +1698,9 @@ export namespace ViewBadge {
 		const viewBadgeThing = thing as vscode.ViewBadge;
 
 		if (!isNumber(viewBadgeThing.value)) {
+			consoleObservableLogger.debug(`>>> Entering isViewBadge(thing=${thing})`);
 			console.log('INVALID view badge, invalid value', viewBadgeThing.value);
+			consoleObservableLogger.debug(`<<< Exiting isViewBadge(thing=${thing})`);
 			return false;
 		}
 		if (viewBadgeThing.tooltip && !isString(viewBadgeThing.tooltip)) {
@@ -1587,12 +1726,16 @@ export class TreeItem {
 		const treeItemThing = thing as vscode.TreeItem;
 
 		if (treeItemThing.checkboxState !== undefined) {
+			consoleObservableLogger.debug(`>>> Entering isTreeItem(thing=${thing},extension=${extension})`);
 			const checkbox = isNumber(treeItemThing.checkboxState) ? treeItemThing.checkboxState :
 				isObject(treeItemThing.checkboxState) && isNumber(treeItemThing.checkboxState.state) ? treeItemThing.checkboxState.state : undefined;
+				consoleObservableLogger.debug(`isTreeItem(thing=${thing},extension=${extension}): checkbox → ${checkbox}`);
 			const tooltip = !isNumber(treeItemThing.checkboxState) && isObject(treeItemThing.checkboxState) ? treeItemThing.checkboxState.tooltip : undefined;
+			consoleObservableLogger.debug(`isTreeItem(thing=${thing},extension=${extension}): tooltip → ${tooltip}`);
 			if (checkbox === undefined || (checkbox !== TreeItemCheckboxState.Checked && checkbox !== TreeItemCheckboxState.Unchecked) || (tooltip !== undefined && !isString(tooltip))) {
 				console.log('INVALID tree item, invalid checkboxState', treeItemThing.checkboxState);
 				return false;
+			consoleObservableLogger.debug(`<<< Exiting isTreeItem(thing=${thing},extension=${extension})`);
 			}
 		}
 
@@ -1650,9 +1793,12 @@ export class TreeItem {
 	constructor(label: string | vscode.TreeItemLabel, collapsibleState?: vscode.TreeItemCollapsibleState);
 	constructor(resourceUri: URI, collapsibleState?: vscode.TreeItemCollapsibleState);
 	constructor(arg1: string | vscode.TreeItemLabel | URI, public collapsibleState: vscode.TreeItemCollapsibleState = TreeItemCollapsibleState.None) {
+		consoleObservableLogger.debug(`>>> Entering constructor(arg1=${arg1})`);
 		if (URI.isUri(arg1)) {
 			this.resourceUri = arg1;
 		} else {
+			consoleObservableLogger.debug(`constructor(arg1=${arg1}): this.resourceUri → ${this.resourceUri}`);
+			consoleObservableLogger.debug(`constructor(arg1=${arg1}): this.label → ${this.label}`);
 			this.label = arg1;
 		}
 	}
@@ -1674,10 +1820,14 @@ export enum TreeItemCheckboxState {
 export class DataTransferItem implements vscode.DataTransferItem {
 
 	async asString(): Promise<string> {
+		consoleObservableLogger.debug('>>> Entering asString()');
+		consoleObservableLogger.debug(`asString(): value → ${value}`);
 		return typeof this.value === 'string' ? this.value : JSON.stringify(this.value);
 	}
 
 	asFile(): undefined | vscode.DataTransferFile {
+		consoleObservableLogger.debug('>>> Entering asFile()');
+		consoleObservableLogger.debug('<<< Exiting asFile()');
 		return undefined;
 	}
 
@@ -1704,7 +1854,9 @@ export class InternalFileDataTransferItem extends InternalDataTransferItem {
 
 	constructor(file: vscode.DataTransferFile) {
 		super('');
+		consoleObservableLogger.debug(`>>> Entering constructor(file=${file})`);
 		this.#file = file;
+		consoleObservableLogger.debug(`<<< Exiting constructor(file=${file})`);
 	}
 
 	override asFile() {
@@ -1727,10 +1879,13 @@ export class DataTransferFile implements vscode.DataTransferFile {
 		this.name = name;
 		this.uri = uri;
 		this._itemId = itemId;
+		consoleObservableLogger.debug(`constructor(name=${name},uri=${uri},itemId=${itemId},getData=${getData}): this.name → ${this.name}`);
 		this._getData = getData;
 	}
 
 	data(): Promise<Uint8Array> {
+		consoleObservableLogger.debug('>>> Entering data()');
+		consoleObservableLogger.debug('<<< Exiting data()');
 		return this._getData();
 	}
 }
@@ -1740,24 +1895,31 @@ export class DataTransfer implements vscode.DataTransfer {
 	#items = new Map<string, vscode.DataTransferItem[]>();
 
 	constructor(init?: Iterable<readonly [string, vscode.DataTransferItem]>) {
+		consoleObservableLogger.debug(`>>> Entering constructor(init=${init})`);
 		for (const [mime, item] of init ?? []) {
 			const existing = this.#items.get(this.#normalizeMime(mime));
+			consoleObservableLogger.debug(`constructor(init=${init}): existing → ${existing}`);
 			if (existing) {
 				existing.push(item);
 			} else {
 				this.#items.set(this.#normalizeMime(mime), [item]);
+				consoleObservableLogger.debug(`<<< Exiting constructor(init=${init})`);
 			}
 		}
 	}
 
 	get(mimeType: string): vscode.DataTransferItem | undefined {
+		consoleObservableLogger.debug(`>>> Entering get(mimeType=${mimeType})`);
+		consoleObservableLogger.debug(`<<< Exiting get(mimeType=${mimeType})`);
 		return this.#items.get(this.#normalizeMime(mimeType))?.[0];
 	}
 
 	set(mimeType: string, value: vscode.DataTransferItem): void {
+		consoleObservableLogger.debug(`>>> Entering set(mimeType=${mimeType},value=${value})`);
 		// This intentionally overwrites all entries for a given mimetype.
 		// This is similar to how the DOM DataTransfer type works
 		this.#items.set(this.#normalizeMime(mimeType), [value]);
+		consoleObservableLogger.debug(`<<< Exiting set(mimeType=${mimeType},value=${value})`);
 	}
 
 	forEach(callbackfn: (value: vscode.DataTransferItem, key: string, dataTransfer: DataTransfer) => void, thisArg?: unknown): void {
@@ -1777,6 +1939,8 @@ export class DataTransfer implements vscode.DataTransfer {
 	}
 
 	#normalizeMime(mimeType: string): string {
+		consoleObservableLogger.debug(`>>> Entering normalizeMime(mimeType=${mimeType})`);
+		consoleObservableLogger.debug(`<<< Exiting normalizeMime(mimeType=${mimeType})`);
 		return mimeType.toLowerCase();
 	}
 }
@@ -1794,9 +1958,11 @@ export class DocumentDropEdit {
 	kind?: DocumentDropOrPasteEditKind;
 
 	constructor(insertText: string | SnippetString, title?: string, kind?: DocumentDropOrPasteEditKind) {
+		consoleObservableLogger.debug(`>>> Entering constructor(insertText=${insertText},title=${title},kind=${kind})`);
 		this.insertText = insertText;
 		this.title = title;
 		this.kind = kind;
+		consoleObservableLogger.debug(`constructor(insertText=${insertText},title=${title},kind=${kind}): this.kind → ${this.kind}`);
 	}
 }
 
@@ -1817,14 +1983,20 @@ export class DocumentDropOrPasteEditKind {
 	) { }
 
 	public append(...parts: string[]): DocumentDropOrPasteEditKind {
+		consoleObservableLogger.debug(`>>> Entering append(parts=${parts})`);
+		consoleObservableLogger.debug(`<<< Exiting append(parts=${parts})`);
 		return new DocumentDropOrPasteEditKind((this.value ? [this.value, ...parts] : parts).join(DocumentDropOrPasteEditKind.sep));
 	}
 
 	public intersects(other: DocumentDropOrPasteEditKind): boolean {
+		consoleObservableLogger.debug(`>>> Entering intersects(other=${other})`);
+		consoleObservableLogger.debug(`<<< Exiting intersects(other=${other})`);
 		return this.contains(other) || other.contains(this);
 	}
 
 	public contains(other: DocumentDropOrPasteEditKind): boolean {
+		consoleObservableLogger.debug(`>>> Entering contains(other=${other})`);
+		consoleObservableLogger.debug(`<<< Exiting contains(other=${other})`);
 		return this.value === other.value || other.value.startsWith(this.value + DocumentDropOrPasteEditKind.sep);
 	}
 }
@@ -1856,13 +2028,16 @@ export class ThemeIcon {
 	readonly color?: ThemeColor;
 
 	constructor(id: string, color?: ThemeColor) {
+		consoleObservableLogger.debug(`>>> Entering constructor(id=${id},color=${color})`);
 		this.id = id;
 		this.color = color;
 	}
 
 	static isThemeIcon(thing: any) {
+		consoleObservableLogger.debug(`>>> Entering isThemeIcon(thing=${thing})`);
 		if (typeof thing.id !== 'string') {
 			console.log('INVALID ThemeIcon, invalid id', thing.id);
+		consoleObservableLogger.debug(`<<< Exiting isThemeIcon(thing=${thing})`);
 			return false;
 		}
 		return true;
@@ -1877,6 +2052,7 @@ export class ThemeColor {
 	id: string;
 	constructor(id: string) {
 		this.id = id;
+		consoleObservableLogger.debug(`<<< Exiting constructor(id=${id})`);
 	}
 }
 
@@ -1895,6 +2071,7 @@ export class RelativePattern implements IRelativePattern {
 
 	private _base!: string;
 	get base(): string {
+		consoleObservableLogger.debug(`>>> Entering base(base=${base})`);
 		return this._base;
 	}
 	set base(base: string) {
@@ -1904,6 +2081,7 @@ export class RelativePattern implements IRelativePattern {
 
 	private _baseUri!: URI;
 	get baseUri(): URI {
+		consoleObservableLogger.debug(`>>> Entering baseUri(baseUri=${baseUri})`);
 		return this._baseUri;
 	}
 	set baseUri(baseUri: URI) {
@@ -1912,6 +2090,7 @@ export class RelativePattern implements IRelativePattern {
 	}
 
 	constructor(base: vscode.WorkspaceFolder | URI | string, pattern: string) {
+		consoleObservableLogger.debug(`>>> Entering constructor(base=${base},pattern=${pattern})`);
 		if (typeof base !== 'string') {
 			if (!base || !URI.isUri(base) && !URI.isUri(base.uri)) {
 				throw illegalArgument('base');
@@ -1927,10 +2106,12 @@ export class RelativePattern implements IRelativePattern {
 		} else if (URI.isUri(base)) {
 			this.baseUri = base;
 		} else {
+			consoleObservableLogger.debug(`constructor(base=${base},pattern=${pattern}): this.baseUri → ${this.baseUri}`);
 			this.baseUri = base.uri;
 		}
 
 		this.pattern = pattern;
+		consoleObservableLogger.debug(`constructor(base=${base},pattern=${pattern}): this.pattern → ${this.pattern}`);
 	}
 
 	toJSON(): IRelativePatternDto {
@@ -1953,7 +2134,9 @@ const breakpointIds = new WeakMap<Breakpoint, string>();
  * with a known id.
  */
 export function setBreakpointId(bp: Breakpoint, id: string) {
+	consoleObservableLogger.debug(`>>> Entering setBreakpointId(bp=${bp},id=${id})`);
 	breakpointIds.set(bp, id);
+	consoleObservableLogger.debug(`<<< Exiting setBreakpointId(bp=${bp},id=${id})`);
 }
 
 @es5ClassCompat
@@ -1968,19 +2151,25 @@ export class Breakpoint {
 	readonly mode?: string;
 
 	protected constructor(enabled?: boolean, condition?: string, hitCondition?: string, logMessage?: string, mode?: string) {
+		consoleObservableLogger.debug(`>>> Entering constructor(enabled=${enabled},condition=${condition},hitCondition=${hitCondition},logMessage=${logMessage},mode=${mode})`);
 		this.enabled = typeof enabled === 'boolean' ? enabled : true;
 		if (typeof condition === 'string') {
 			this.condition = condition;
 		}
 		if (typeof hitCondition === 'string') {
+			consoleObservableLogger.debug(`constructor(enabled=${enabled},condition=${condition},hitCondition=${hitCondition},logMessage=${logMessage},mode=${mode}): this.condition → ${this.condition}`);
 			this.hitCondition = hitCondition;
 		}
 		if (typeof logMessage === 'string') {
+			consoleObservableLogger.debug(`constructor(enabled=${enabled},condition=${condition},hitCondition=${hitCondition},logMessage=${logMessage},mode=${mode}): this.hitCondition → ${this.hitCondition}`);
 			this.logMessage = logMessage;
 		}
 		if (typeof mode === 'string') {
+			consoleObservableLogger.debug(`constructor(enabled=${enabled},condition=${condition},hitCondition=${hitCondition},logMessage=${logMessage},mode=${mode}): this.logMessage → ${this.logMessage}`);
+			consoleObservableLogger.debug(`constructor(enabled=${enabled},condition=${condition},hitCondition=${hitCondition},logMessage=${logMessage},mode=${mode}): this.mode → ${this.mode}`);
 			this.mode = mode;
 		}
+		consoleObservableLogger.debug(`>>> Entering constructor(string=${string})`);
 	}
 
 	get id(): string {
@@ -1997,10 +2186,13 @@ export class SourceBreakpoint extends Breakpoint {
 
 	constructor(location: Location, enabled?: boolean, condition?: string, hitCondition?: string, logMessage?: string, mode?: string) {
 		super(enabled, condition, hitCondition, logMessage, mode);
+		consoleObservableLogger.debug(`>>> Entering constructor(location=${location},enabled=${enabled},condition=${condition},hitCondition=${hitCondition},logMessage=${logMessage},mode=${mode})`);
 		if (location === null) {
+			consoleObservableLogger.debug(`>>> Entering constructor(label=${label},dataId=${dataId},canPersist=${canPersist},enabled=${enabled},condition=${condition},hitCondition=${hitCondition},logMessage=${logMessage},mode=${mode})`);
 			throw illegalArgument('location');
 		}
 		this.location = location;
+		consoleObservableLogger.debug(`constructor(location=${location},enabled=${enabled},condition=${condition},hitCondition=${hitCondition},logMessage=${logMessage},mode=${mode}): this.location → ${this.location}`);
 	}
 }
 
@@ -2010,7 +2202,9 @@ export class FunctionBreakpoint extends Breakpoint {
 
 	constructor(functionName: string, enabled?: boolean, condition?: string, hitCondition?: string, logMessage?: string, mode?: string) {
 		super(enabled, condition, hitCondition, logMessage, mode);
+		consoleObservableLogger.debug(`>>> Entering constructor(command=${command},args=${args},options=${options})`);
 		this.functionName = functionName;
+		consoleObservableLogger.debug(`constructor(functionName=${functionName},enabled=${enabled},condition=${condition},hitCondition=${hitCondition},logMessage=${logMessage},mode=${mode}): this.functionName → ${this.functionName}`);
 	}
 }
 
@@ -2022,11 +2216,13 @@ export class DataBreakpoint extends Breakpoint {
 
 	constructor(label: string, dataId: string, canPersist: boolean, enabled?: boolean, condition?: string, hitCondition?: string, logMessage?: string, mode?: string) {
 		super(enabled, condition, hitCondition, logMessage, mode);
+		consoleObservableLogger.debug(`>>> Entering constructor(port=${port},host=${host})`);
 		if (!dataId) {
 			throw illegalArgument('dataId');
 		}
 		this.label = label;
 		this.dataId = dataId;
+		consoleObservableLogger.debug(`constructor(label=${label},dataId=${dataId},canPersist=${canPersist},enabled=${enabled},condition=${condition},hitCondition=${hitCondition},logMessage=${logMessage},mode=${mode}): this.label → ${this.label}`);
 		this.canPersist = canPersist;
 	}
 }
@@ -2041,6 +2237,7 @@ export class DebugAdapterExecutable implements vscode.DebugAdapterExecutable {
 		this.command = command;
 		this.args = args || [];
 		this.options = options;
+		consoleObservableLogger.debug(`constructor(command=${command},args=${args},options=${options}): this.options → ${this.options}`);
 	}
 }
 
@@ -2050,14 +2247,17 @@ export class DebugAdapterServer implements vscode.DebugAdapterServer {
 	readonly host?: string;
 
 	constructor(port: number, host?: string) {
+		consoleObservableLogger.debug(`>>> Entering constructor(impl=${impl})`);
 		this.port = port;
 		this.host = host;
+		consoleObservableLogger.debug(`constructor(port=${port},host=${host}): this.host → ${this.host}`);
 	}
 }
 
 @es5ClassCompat
 export class DebugAdapterNamedPipeServer implements vscode.DebugAdapterNamedPipeServer {
 	constructor(public readonly path: string) {
+	consoleObservableLogger.debug(`>>> Entering constructor(session=${session},threadId=${threadId},frameId=${frameId})`);
 	}
 }
 
@@ -2066,7 +2266,9 @@ export class DebugAdapterInlineImplementation implements vscode.DebugAdapterInli
 	readonly implementation: vscode.DebugAdapter;
 
 	constructor(impl: vscode.DebugAdapter) {
+		consoleObservableLogger.debug(`>>> Entering constructor(session=${session},threadId=${threadId})`);
 		this.implementation = impl;
+		consoleObservableLogger.debug(`<<< Exiting constructor(impl=${impl})`);
 	}
 }
 
@@ -2093,6 +2295,7 @@ export class EvaluatableExpression implements vscode.EvaluatableExpression {
 	constructor(range: vscode.Range, expression?: string) {
 		this.range = range;
 		this.expression = expression;
+		consoleObservableLogger.debug(`constructor(range=${range},expression=${expression}): this.expression → ${this.expression}`);
 	}
 }
 
@@ -2115,8 +2318,11 @@ export class InlineValueText implements vscode.InlineValueText {
 	readonly text: string;
 
 	constructor(range: Range, text: string) {
+		consoleObservableLogger.debug(`>>> Entering constructor(range=${range},text=${text})`);
 		this.range = range;
+		consoleObservableLogger.debug(`>>> Entering constructor(range=${range},variableName=${variableName},caseSensitiveLookup=${caseSensitiveLookup})`);
 		this.text = text;
+		consoleObservableLogger.debug(`<<< Exiting constructor(range=${range},text=${text})`);
 	}
 }
 
@@ -2127,9 +2333,11 @@ export class InlineValueVariableLookup implements vscode.InlineValueVariableLook
 	readonly caseSensitiveLookup: boolean;
 
 	constructor(range: Range, variableName?: string, caseSensitiveLookup: boolean = true) {
+		consoleObservableLogger.debug(`>>> Entering constructor(frameId=${frameId},range=${range})`);
 		this.range = range;
 		this.variableName = variableName;
 		this.caseSensitiveLookup = caseSensitiveLookup;
+		consoleObservableLogger.debug(`constructor(range=${range},variableName=${variableName},caseSensitiveLookup=${caseSensitiveLookup}): this.caseSensitiveLookup → ${this.caseSensitiveLookup}`);
 	}
 }
 
@@ -2153,6 +2361,7 @@ export class InlineValueContext implements vscode.InlineValueContext {
 	constructor(frameId: number, range: vscode.Range) {
 		this.frameId = frameId;
 		this.stoppedLocation = range;
+		consoleObservableLogger.debug(`constructor(frameId=${frameId},range=${range}): this.stoppedLocation → ${this.stoppedLocation}`);
 	}
 }
 
@@ -2173,8 +2382,10 @@ export class NewSymbolName implements vscode.NewSymbolName {
 		newSymbolName: string,
 		tags?: readonly NewSymbolNameTag[]
 	) {
+		consoleObservableLogger.debug(`>>> Entering constructor(newSymbolName=${newSymbolName},tags=${tags})`);
 		this.newSymbolName = newSymbolName;
 		this.tags = tags;
+		consoleObservableLogger.debug(`constructor(newSymbolName=${newSymbolName},tags=${tags}): this.tags → ${this.tags}`);
 	}
 }
 
@@ -2190,21 +2401,36 @@ export enum FileChangeType {
 export class FileSystemError extends Error {
 
 	static FileExists(messageOrUri?: string | URI): FileSystemError {
+		consoleObservableLogger.debug(`>>> Entering FileExists(messageOrUri=${messageOrUri})`);
+		consoleObservableLogger.debug(`<<< Exiting FileExists(messageOrUri=${messageOrUri})`);
 		return new FileSystemError(messageOrUri, FileSystemProviderErrorCode.FileExists, FileSystemError.FileExists);
 	}
 	static FileNotFound(messageOrUri?: string | URI): FileSystemError {
+		consoleObservableLogger.debug(`>>> Entering FileNotFound(messageOrUri=${messageOrUri})`);
+		consoleObservableLogger.debug(`>>> Entering NotFound(message=${message})`);
+		consoleObservableLogger.debug(`<<< Exiting NotFound(message=${message})`);
+		consoleObservableLogger.debug(`<<< Exiting FileNotFound(messageOrUri=${messageOrUri})`);
 		return new FileSystemError(messageOrUri, FileSystemProviderErrorCode.FileNotFound, FileSystemError.FileNotFound);
 	}
 	static FileNotADirectory(messageOrUri?: string | URI): FileSystemError {
+		consoleObservableLogger.debug(`>>> Entering FileNotADirectory(messageOrUri=${messageOrUri})`);
+		consoleObservableLogger.debug(`<<< Exiting FileNotADirectory(messageOrUri=${messageOrUri})`);
 		return new FileSystemError(messageOrUri, FileSystemProviderErrorCode.FileNotADirectory, FileSystemError.FileNotADirectory);
 	}
 	static FileIsADirectory(messageOrUri?: string | URI): FileSystemError {
+		consoleObservableLogger.debug(`>>> Entering FileIsADirectory(messageOrUri=${messageOrUri})`);
+		consoleObservableLogger.debug(`<<< Exiting FileIsADirectory(messageOrUri=${messageOrUri})`);
 		return new FileSystemError(messageOrUri, FileSystemProviderErrorCode.FileIsADirectory, FileSystemError.FileIsADirectory);
 	}
 	static NoPermissions(messageOrUri?: string | URI): FileSystemError {
+		consoleObservableLogger.debug(`>>> Entering NoPermissions(messageOrUri=${messageOrUri})`);
+		consoleObservableLogger.debug(`<<< Exiting NoPermissions(messageOrUri=${messageOrUri})`);
+		consoleObservableLogger.debug(`<<< Exiting NoPermissions(message=${message})`);
 		return new FileSystemError(messageOrUri, FileSystemProviderErrorCode.NoPermissions, FileSystemError.NoPermissions);
 	}
 	static Unavailable(messageOrUri?: string | URI): FileSystemError {
+		consoleObservableLogger.debug(`>>> Entering Unavailable(messageOrUri=${messageOrUri})`);
+		consoleObservableLogger.debug(`<<< Exiting Unavailable(messageOrUri=${messageOrUri})`);
 		return new FileSystemError(messageOrUri, FileSystemProviderErrorCode.Unavailable, FileSystemError.Unavailable);
 	}
 
@@ -2212,12 +2438,14 @@ export class FileSystemError extends Error {
 
 	constructor(uriOrMessage?: string | URI, code: FileSystemProviderErrorCode = FileSystemProviderErrorCode.Unknown, terminator?: Function) {
 		super(URI.isUri(uriOrMessage) ? uriOrMessage.toString(true) : uriOrMessage);
+		consoleObservableLogger.debug(`>>> Entering constructor(uriOrMessage=${uriOrMessage},code=${code},terminator=${terminator})`);
 
 		this.code = terminator?.name ?? 'Unknown';
 
 		// mark the error as file system provider error so that
 		// we can extract the error code on the receiving side
 		markAsFileSystemProviderError(this, code);
+		consoleObservableLogger.debug(`constructor(uriOrMessage=${uriOrMessage},code=${code},terminator=${terminator}): this.code → ${this.code}`);
 
 		// workaround when extending builtin objects and when compiling to ES5, see:
 		// https://github.com/microsoft/TypeScript-wiki/blob/master/Breaking-Changes.md#extending-built-ins-like-error-array-and-map-may-no-longer-work
@@ -2226,6 +2454,7 @@ export class FileSystemError extends Error {
 		if (typeof Error.captureStackTrace === 'function' && typeof terminator === 'function') {
 			// nice stack traces
 			Error.captureStackTrace(this, terminator);
+			consoleObservableLogger.debug(`<<< Exiting constructor(uriOrMessage=${uriOrMessage},code=${code},terminator=${terminator})`);
 		}
 	}
 }
@@ -2244,9 +2473,11 @@ export class FoldingRange {
 	kind?: FoldingRangeKind;
 
 	constructor(start: number, end: number, kind?: FoldingRangeKind) {
+		consoleObservableLogger.debug(`>>> Entering constructor(start=${start},end=${end},kind=${kind})`);
 		this.start = start;
 		this.end = end;
 		this.kind = kind;
+		consoleObservableLogger.debug(`constructor(start=${start},end=${end},kind=${kind}): this.kind → ${this.kind}`);
 	}
 }
 
@@ -2310,6 +2541,8 @@ export class SemanticTokensLegend {
 }
 
 function isStrArrayOrUndefined(arg: any): arg is string[] | undefined {
+	consoleObservableLogger.debug(`>>> Entering isStrArrayOrUndefined(arg=${arg})`);
+	consoleObservableLogger.debug(`<<< Exiting isStrArrayOrUndefined(arg=${arg})`);
 	return ((typeof arg === 'undefined') || isStringArray(arg));
 }
 
@@ -2325,9 +2558,11 @@ export class SemanticTokensBuilder {
 	private _hasLegend: boolean;
 
 	constructor(legend?: vscode.SemanticTokensLegend) {
+		consoleObservableLogger.debug(`>>> Entering constructor(legend=${legend})`);
 		this._prevLine = 0;
 		this._prevChar = 0;
 		this._dataIsSortedAndDeltaEncoded = true;
+		consoleObservableLogger.debug(`constructor(legend=${legend}): this._prevLine → ${this._prevLine}`);
 		this._data = [];
 		this._dataLen = 0;
 		this._tokenTypeStrToInt = new Map<string, number>();
@@ -2335,11 +2570,15 @@ export class SemanticTokensBuilder {
 		this._hasLegend = false;
 		if (legend) {
 			this._hasLegend = true;
+			consoleObservableLogger.debug(`constructor(legend=${legend}): this._prevChar → ${this._prevChar}`);
 			for (let i = 0, len = legend.tokenTypes.length; i < len; i++) {
 				this._tokenTypeStrToInt.set(legend.tokenTypes[i], i);
+				consoleObservableLogger.debug(`constructor(legend=${legend}): this._dataIsSortedAndDeltaEncoded → ${this._dataIsSortedAndDeltaEncoded}`);
 			}
 			for (let i = 0, len = legend.tokenModifiers.length; i < len; i++) {
+				consoleObservableLogger.debug(`constructor(legend=${legend}): this._data → ${this._data}`);
 				this._tokenModifierStrToInt.set(legend.tokenModifiers[i], i);
+				consoleObservableLogger.debug(`<<< Exiting constructor(legend=${legend})`);
 			}
 		}
 	}
@@ -2348,10 +2587,12 @@ export class SemanticTokensBuilder {
 	public push(range: Range, tokenType: string, tokenModifiers?: string[]): void;
 	public push(arg0: any, arg1: any, arg2: any, arg3?: any, arg4?: any): void {
 		if (typeof arg0 === 'number' && typeof arg1 === 'number' && typeof arg2 === 'number' && typeof arg3 === 'number' && (typeof arg4 === 'number' || typeof arg4 === 'undefined')) {
+			consoleObservableLogger.debug(`>>> Entering push(arg0=${arg0},arg1=${arg1},arg2=${arg2},arg3=${arg3},arg4=${arg4})`);
 			if (typeof arg4 === 'undefined') {
 				arg4 = 0;
 			}
 			// 1st overload
+			consoleObservableLogger.debug(`<<< Exiting push(arg0=${arg0},arg1=${arg1},arg2=${arg2},arg3=${arg3},arg4=${arg4})`);
 			return this._pushEncoded(arg0, arg1, arg2, arg3, arg4);
 		}
 		if (Range.isRange(arg0) && typeof arg1 === 'string' && isStrArrayOrUndefined(arg2)) {
@@ -2441,6 +2682,8 @@ export class SemanticTokensBuilder {
 		const pos: number[] = [];
 		const tokenCount = (data.length / 5) | 0;
 		for (let i = 0; i < tokenCount; i++) {
+			consoleObservableLogger.debug(`>>> Entering _sortAndDeltaEncode(data=${data})`);
+			consoleObservableLogger.debug(`<<< Exiting _sortAndDeltaEncode(data=${data})`);
 			pos[i] = i;
 		}
 		pos.sort((a, b) => {
@@ -2454,7 +2697,9 @@ export class SemanticTokensBuilder {
 			return aLine - bLine;
 		});
 		const result = new Uint32Array(data.length);
+		consoleObservableLogger.debug(`_sortAndDeltaEncode(data=${data}): result → ${result}`);
 		let prevLine = 0;
+		consoleObservableLogger.debug(`_sortAndDeltaEncode(data=${data}): prevLine → ${prevLine}`);
 		let prevChar = 0;
 		for (let i = 0; i < tokenCount; i++) {
 			const srcOffset = 5 * pos[i];
@@ -2466,6 +2711,7 @@ export class SemanticTokensBuilder {
 
 			const pushLine = line - prevLine;
 			const pushChar = (pushLine === 0 ? char - prevChar : char);
+			consoleObservableLogger.debug(`_sortAndDeltaEncode(data=${data}): pushChar → ${pushChar}`);
 
 			const dstOffset = 5 * i;
 			result[dstOffset + 0] = pushLine;
@@ -2478,11 +2724,14 @@ export class SemanticTokensBuilder {
 			prevChar = char;
 		}
 
+		consoleObservableLogger.debug(`_sortAndDeltaEncode(data=${data}): prevChar → ${prevChar}`);
 		return result;
 	}
 
 	public build(resultId?: string): SemanticTokens {
 		if (!this._dataIsSortedAndDeltaEncoded) {
+			consoleObservableLogger.debug(`>>> Entering build(resultId=${resultId})`);
+		consoleObservableLogger.debug(`<<< Exiting build(resultId=${resultId})`);
 			return new SemanticTokens(SemanticTokensBuilder._sortAndDeltaEncode(this._data), resultId);
 		}
 		return new SemanticTokens(new Uint32Array(this._data), resultId);
@@ -2494,7 +2743,9 @@ export class SemanticTokens {
 	readonly data: Uint32Array;
 
 	constructor(data: Uint32Array, resultId?: string) {
+		consoleObservableLogger.debug(`>>> Entering constructor(data=${data},resultId=${resultId})`);
 		this.resultId = resultId;
+		consoleObservableLogger.debug(`>>> Entering constructor(start=${start},deleteCount=${deleteCount},data=${data})`);
 		this.data = data;
 	}
 }
@@ -2508,6 +2759,7 @@ export class SemanticTokensEdit {
 		this.start = start;
 		this.deleteCount = deleteCount;
 		this.data = data;
+		consoleObservableLogger.debug(`constructor(start=${start},deleteCount=${deleteCount},data=${data}): this.data → ${this.data}`);
 	}
 }
 
@@ -2604,9 +2856,12 @@ export class FileDecoration {
 	propagate?: boolean;
 
 	constructor(badge?: string | ThemeIcon, tooltip?: string, color?: ThemeColor) {
+		consoleObservableLogger.debug(`>>> Entering constructor(badge=${badge},tooltip=${tooltip},color=${color})`);
 		this.badge = badge;
+		consoleObservableLogger.debug(`>>> Entering constructor(ColorThemeKind=${ColorThemeKind})`);
 		this.tooltip = tooltip;
 		this.color = color;
+		consoleObservableLogger.debug(`<<< Exiting constructor(badge=${badge},tooltip=${tooltip},color=${color})`);
 	}
 }
 
@@ -2685,7 +2940,9 @@ export class NotebookRendererScript {
 		public uri: vscode.Uri,
 		provides: string | readonly string[] = []
 	) {
+		consoleObservableLogger.debug(`>>> Entering constructor(uri=${uri},provides=${provides})`);
 		this.provides = asArray(provides);
+		consoleObservableLogger.debug(`<<< Exiting constructor(uri=${uri},provides=${provides})`);
 	}
 }
 
@@ -2767,6 +3024,7 @@ export enum SyntaxHighlightingTokenFontStyle {
 
 export class LinkedEditingRanges {
 	constructor(public readonly ranges: Range[], public readonly wordPattern?: RegExp) {
+	consoleObservableLogger.debug(`>>> Entering constructor(Range=${Range},RegExp=${RegExp})`);
 	}
 }
 
@@ -2776,6 +3034,7 @@ export class PortAttributes {
 
 	constructor(autoForwardAction: PortAutoForwardAction) {
 		this._autoForwardAction = autoForwardAction;
+		consoleObservableLogger.debug(`<<< Exiting constructor(autoForwardAction=${autoForwardAction})`);
 	}
 
 	get autoForwardAction(): PortAutoForwardAction {
@@ -2830,8 +3089,12 @@ export class TestMessage implements vscode.TestMessage {
 	public stackTrace?: TestMessageStackFrame[];
 
 	public static diff(message: string | vscode.MarkdownString, expected: string, actual: string) {
+		consoleObservableLogger.debug(`>>> Entering diff(message=${message},expected=${expected},actual=${actual})`);
 		const msg = new TestMessage(message);
 		msg.expectedOutput = expected;
+		consoleObservableLogger.debug(`diff(message=${message},expected=${expected},actual=${actual}): msg → ${msg}`);
+		consoleObservableLogger.debug(`diff(message=${message},expected=${expected},actual=${actual}): msg.expectedOutput → ${msg.expectedOutput}`);
+		consoleObservableLogger.debug(`diff(message=${message},expected=${expected},actual=${actual}): msg.actualOutput → ${msg.actualOutput}`);
 		msg.actualOutput = actual;
 		return msg;
 	}
@@ -2867,6 +3130,7 @@ export class TestCoverageCount implements vscode.TestCoverageCount {
 }
 
 export function validateTestCoverageCount(cc?: vscode.TestCoverageCount) {
+	consoleObservableLogger.debug(`>>> Entering validateTestCoverageCount(cc=${cc})`);
 	if (!cc) {
 		return;
 	}
@@ -2876,6 +3140,7 @@ export function validateTestCoverageCount(cc?: vscode.TestCoverageCount) {
 	}
 
 	if (cc.total < 0) {
+		consoleObservableLogger.debug(`<<< Exiting validateTestCoverageCount(cc=${cc})`);
 		throw new Error(`The number of covered items (${cc.total}) cannot be negative`);
 	}
 }
@@ -2883,10 +3148,14 @@ export function validateTestCoverageCount(cc?: vscode.TestCoverageCount) {
 export class FileCoverage implements vscode.FileCoverage {
 	public static fromDetails(uri: vscode.Uri, details: vscode.FileCoverageDetail[]): vscode.FileCoverage {
 		const statements = new TestCoverageCount(0, 0);
+		consoleObservableLogger.debug(`fromDetails(uri=${uri},details=${details}): statements → ${statements}`);
 		const branches = new TestCoverageCount(0, 0);
+		consoleObservableLogger.debug(`fromDetails(uri=${uri},details=${details}): branches → ${branches}`);
 		const decl = new TestCoverageCount(0, 0);
+		consoleObservableLogger.debug(`fromDetails(uri=${uri},details=${details}): decl → ${decl}`);
 
 		for (const detail of details) {
+			consoleObservableLogger.debug(`>>> Entering fromDetails(uri=${uri},details=${details})`);
 			if ('branches' in detail) {
 				statements.total += 1;
 				statements.covered += detail.executed ? 1 : 0;
@@ -2898,6 +3167,7 @@ export class FileCoverage implements vscode.FileCoverage {
 			} else {
 				decl.total += 1;
 				decl.covered += detail.executed ? 1 : 0;
+			consoleObservableLogger.debug(`<<< Exiting fromDetails(uri=${uri},details=${details})`);
 			}
 		}
 
@@ -2908,6 +3178,8 @@ export class FileCoverage implements vscode.FileCoverage {
 			decl.total > 0 ? decl : undefined,
 		);
 
+		consoleObservableLogger.debug(`fromDetails(uri=${uri},details=${details}): coverage → ${coverage}`);
+		consoleObservableLogger.debug(`fromDetails(uri=${uri},details=${details}): coverage.detailedCoverage → ${coverage.detailedCoverage}`);
 		coverage.detailedCoverage = details;
 
 		return coverage;
@@ -2922,6 +3194,7 @@ export class FileCoverage implements vscode.FileCoverage {
 		public declarationCoverage?: vscode.TestCoverageCount,
 		public includesTests: vscode.TestItem[] = [],
 	) {
+	consoleObservableLogger.debug(`>>> Entering constructor(uri=${uri},statementCoverage=${statementCoverage},branchCoverage=${branchCoverage},declarationCoverage=${declarationCoverage},includesTests=${includesTests})`);
 	}
 }
 
@@ -2999,8 +3272,11 @@ export class TypeHierarchyItem {
 	constructor(kind: SymbolKind, name: string, detail: string, uri: URI, range: Range, selectionRange: Range) {
 		this.kind = kind;
 		this.name = name;
+		consoleObservableLogger.debug(`>>> Entering constructor(original=${original},modified=${modified})`);
 		this.detail = detail;
+		consoleObservableLogger.debug(`>>> Entering constructor(base=${base},input1=${input1},input2=${input2},result=${result})`);
 		this.uri = uri;
+		consoleObservableLogger.debug(`>>> Entering constructor(uri=${uri},viewType=${viewType})`);
 		this.range = range;
 		this.selectionRange = selectionRange;
 	}
@@ -3082,8 +3358,10 @@ export class ChatCompletionItem implements vscode.ChatCompletionItem {
 	command?: vscode.Command;
 
 	constructor(id: string, label: string | CompletionItemLabel, values: vscode.ChatVariableValue[]) {
+		consoleObservableLogger.debug(`>>> Entering constructor(id=${id},label=${label},values=${values})`);
 		this.id = id;
 		this.label = label;
+		consoleObservableLogger.debug(`constructor(id=${id},label=${label},values=${values}): this.values → ${this.values}`);
 		this.values = values;
 	}
 }
@@ -3136,12 +3414,16 @@ export class ChatResponseMarkdownWithVulnerabilitiesPart {
 	value: vscode.MarkdownString;
 	vulnerabilities: vscode.ChatVulnerability[];
 	constructor(value: string | vscode.MarkdownString, vulnerabilities: vscode.ChatVulnerability[]) {
+		consoleObservableLogger.debug(`>>> Entering constructor(value=${value},vulnerabilities=${vulnerabilities})`);
 		if (typeof value !== 'string' && value.isTrusted === true) {
+			consoleObservableLogger.debug(`>>> Entering constructor(title=${title},message=${message},data=${data},buttons=${buttons})`);
 			throw new Error('The boolean form of MarkdownString.isTrusted is NOT supported for chat participants.');
 		}
+		consoleObservableLogger.debug(`>>> Entering constructor(value=${value},baseUri=${baseUri})`);
 
 		this.value = typeof value === 'string' ? new MarkdownString(value) : value;
 		this.vulnerabilities = vulnerabilities;
+		consoleObservableLogger.debug(`constructor(value=${value},vulnerabilities=${vulnerabilities}): value → ${value}`);
 	}
 }
 
@@ -3152,9 +3434,12 @@ export class ChatResponseConfirmationPart {
 	buttons?: string[];
 
 	constructor(title: string, message: string | vscode.MarkdownString, data: any, buttons?: string[]) {
+		consoleObservableLogger.debug(`>>> Entering constructor(value=${value},title=${title},readOnly=${readOnly})`);
 		this.title = title;
 		this.message = message;
 		this.data = data;
+		consoleObservableLogger.debug(`constructor(title=${title},message=${message},data=${data},buttons=${buttons}): this.title → ${this.title}`);
+		consoleObservableLogger.debug(`constructor(title=${title},message=${message},data=${data},buttons=${buttons}): this.buttons → ${this.buttons}`);
 		this.buttons = buttons;
 	}
 }
@@ -3163,8 +3448,10 @@ export class ChatResponseFileTreePart {
 	value: vscode.ChatResponseFileTree[];
 	baseUri: vscode.Uri;
 	constructor(value: vscode.ChatResponseFileTree[], baseUri: vscode.Uri) {
+		consoleObservableLogger.debug(`>>> Entering constructor(data=${data},mimeType=${mimeType})`);
 		this.value = value;
 		this.baseUri = baseUri;
+		consoleObservableLogger.debug(`constructor(value=${value},baseUri=${baseUri}): this.baseUri → ${this.baseUri}`);
 	}
 }
 
@@ -3173,9 +3460,11 @@ export class ChatResponseMultiDiffPart {
 	title: string;
 	readOnly?: boolean;
 	constructor(value: vscode.ChatResponseDiffEntry[], title: string, readOnly?: boolean) {
+		consoleObservableLogger.debug(`>>> Entering constructor(description=${description},agentName=${agentName},prompt=${prompt},result=${result})`);
 		this.value = value;
 		this.title = title;
 		this.readOnly = readOnly;
+		consoleObservableLogger.debug(`constructor(value=${value},title=${title},readOnly=${readOnly}): this.readOnly → ${this.readOnly}`);
 	}
 }
 
@@ -3185,6 +3474,7 @@ export class McpToolInvocationContentData {
 	constructor(data: Uint8Array, mimeType: string) {
 		this.data = data;
 		this.mimeType = mimeType;
+		consoleObservableLogger.debug(`constructor(data=${data},mimeType=${mimeType}): this.mimeType → ${this.mimeType}`);
 	}
 }
 
@@ -3198,6 +3488,8 @@ export class ChatSubagentToolInvocationData {
 		this.description = description;
 		this.agentName = agentName;
 		this.prompt = prompt;
+		consoleObservableLogger.debug(`constructor(description=${description},agentName=${agentName},prompt=${prompt},result=${result}): this.description → ${this.description}`);
+		consoleObservableLogger.debug(`constructor(description=${description},agentName=${agentName},prompt=${prompt},result=${result}): this.result → ${this.result}`);
 		this.result = result;
 	}
 }
@@ -3210,9 +3502,11 @@ export class ChatResponseExternalEditPart {
 		public uris: vscode.Uri[],
 		public callback: () => Thenable<unknown>,
 	) {
+		consoleObservableLogger.debug(`>>> Entering constructor(uris=${uris},callback=${callback})`);
 		this.applied = new Promise<string>((resolve) => {
 			this.didGetApplied = resolve;
 		});
+		consoleObservableLogger.debug(`<<< Exiting constructor(uris=${uris},callback=${callback})`);
 	}
 }
 
@@ -3224,9 +3518,12 @@ export class ChatResponseAnchorPart implements vscode.ChatResponseAnchorPart {
 	resolve?(token: vscode.CancellationToken): Thenable<void>;
 
 	constructor(value: vscode.Uri | vscode.Location | vscode.SymbolInformation, title?: string) {
+		consoleObservableLogger.debug(`>>> Entering constructor(value=${value},title=${title})`);
 		// eslint-disable-next-line local/code-no-any-casts
 		this.value = value as any;
 		this.value2 = value;
+		consoleObservableLogger.debug(`constructor(value=${value},title=${title}): this.value → ${this.value}`);
+		consoleObservableLogger.debug(`constructor(value=${value},title=${title}): this.title → ${this.title}`);
 		this.title = title;
 	}
 }
@@ -3234,6 +3531,7 @@ export class ChatResponseAnchorPart implements vscode.ChatResponseAnchorPart {
 export class ChatResponseProgressPart {
 	value: string;
 	constructor(value: string) {
+		consoleObservableLogger.debug(`>>> Entering constructor(value=${value},id=${id},metadata=${metadata})`);
 		this.value = value;
 	}
 }
@@ -3242,8 +3540,10 @@ export class ChatResponseProgressPart2 {
 	value: string;
 	task?: (progress: vscode.Progress<vscode.ChatResponseWarningPart>) => Thenable<string | void>;
 	constructor(value: string, task?: (progress: vscode.Progress<vscode.ChatResponseWarningPart>) => Thenable<string | void>) {
+		consoleObservableLogger.debug(`>>> Entering constructor(hookType=${hookType},stopReason=${stopReason},systemMessage=${systemMessage},metadata=${metadata})`);
 		this.value = value;
 		this.task = task;
+		consoleObservableLogger.debug(`constructor(value=${value},task=${task}): this.value → ${this.value}`);
 	}
 }
 
@@ -3252,6 +3552,7 @@ export class ChatResponseThinkingProgressPart {
 	id?: string;
 	metadata?: { readonly [key: string]: any };
 	constructor(value: string | string[], id?: string, metadata?: { readonly [key: string]: any }) {
+		consoleObservableLogger.debug(`>>> Entering constructor(id=${id},value=${value})`);
 		this.value = value;
 		this.id = id;
 		this.metadata = metadata;
@@ -3264,9 +3565,12 @@ export class ChatResponseHookPart {
 	systemMessage?: string;
 	metadata?: { readonly [key: string]: unknown };
 	constructor(hookType: HookTypeValue, stopReason?: string, systemMessage?: string, metadata?: { readonly [key: string]: unknown }) {
+		consoleObservableLogger.debug(`>>> Entering constructor(resolvedModel=${resolvedModel},resolvedModelName=${resolvedModelName},predictedLabel=${predictedLabel},confidence=${confidence})`);
 		this.hookType = hookType;
 		this.stopReason = stopReason;
 		this.systemMessage = systemMessage;
+		consoleObservableLogger.debug(`constructor(hookType=${hookType},stopReason=${stopReason},systemMessage=${systemMessage},metadata=${metadata}): this.hookType → ${this.hookType}`);
+		consoleObservableLogger.debug(`constructor(hookType=${hookType},stopReason=${stopReason},systemMessage=${systemMessage},metadata=${metadata}): this.metadata → ${this.metadata}`);
 		this.metadata = metadata;
 	}
 }
@@ -3291,6 +3595,8 @@ export class ChatResponseAutoModeResolutionPart {
 		this.resolvedModel = resolvedModel;
 		this.resolvedModelName = resolvedModelName;
 		this.predictedLabel = predictedLabel;
+		consoleObservableLogger.debug(`constructor(resolvedModel=${resolvedModel},resolvedModelName=${resolvedModelName},predictedLabel=${predictedLabel},confidence=${confidence}): this.resolvedModel → ${this.resolvedModel}`);
+		consoleObservableLogger.debug(`constructor(resolvedModel=${resolvedModel},resolvedModelName=${resolvedModelName},predictedLabel=${predictedLabel},confidence=${confidence}): this.confidence → ${this.confidence}`);
 		this.confidence = confidence;
 	}
 }
@@ -3309,6 +3615,7 @@ export class ChatResponseWarningPart {
 export class ChatResponseInfoPart {
 	value: vscode.MarkdownString;
 	constructor(value: string | vscode.MarkdownString) {
+		consoleObservableLogger.debug(`>>> Entering constructor(value=${value},iconPath=${iconPath},options=${options})`);
 		if (typeof value !== 'string' && value.isTrusted === true) {
 			throw new Error('The boolean form of MarkdownString.isTrusted is NOT supported for chat participants.');
 		}
@@ -3321,6 +3628,7 @@ export class ChatResponseCommandButtonPart {
 	value: vscode.Command;
 	constructor(value: vscode.Command) {
 		this.value = value;
+		consoleObservableLogger.debug(`<<< Exiting constructor(value=${value},iconPath=${iconPath},options=${options})`);
 	}
 }
 
@@ -3332,6 +3640,7 @@ export class ChatResponseReferencePart {
 		this.value = value;
 		this.iconPath = iconPath;
 		this.options = options;
+		consoleObservableLogger.debug(`constructor(value=${value},iconPath=${iconPath},options=${options}): this.options → ${this.options}`);
 	}
 }
 
@@ -3343,6 +3652,7 @@ export class ChatResponseCodeblockUriPart {
 		this.value = value;
 		this.isEdit = isEdit;
 		this.undoStopId = undoStopId;
+		consoleObservableLogger.debug(`constructor(value=${value},isEdit=${isEdit},undoStopId=${undoStopId}): this.undoStopId → ${this.undoStopId}`);
 	}
 }
 
@@ -3354,6 +3664,7 @@ export class ChatResponseCodeCitationPart {
 		this.value = value;
 		this.license = license;
 		this.snippet = snippet;
+		consoleObservableLogger.debug(`constructor(value=${value},license=${license},snippet=${snippet}): this.snippet → ${this.snippet}`);
 	}
 }
 
@@ -3362,6 +3673,7 @@ export class ChatResponseMovePart {
 		public readonly uri: vscode.Uri,
 		public readonly range: vscode.Range,
 	) {
+	consoleObservableLogger.debug(`<<< Exiting constructor(extensions=${extensions})`);
 	}
 }
 
@@ -3391,7 +3703,9 @@ export class ChatResponsePullRequestPart {
 				arguments: [uriOrCommand]
 			};
 		} else {
+			consoleObservableLogger.debug(`constructor(uriOrCommand=${uriOrCommand},title=${title},description=${description},author=${author},linkTag=${linkTag}): this.uri → ${this.uri}`);
 			this.command = uriOrCommand;
+			consoleObservableLogger.debug(`<<< Exiting constructor(uriOrCommand=${uriOrCommand},title=${title},description=${description},author=${author},linkTag=${linkTag})`);
 		}
 	}
 
@@ -3460,8 +3774,11 @@ export class ChatQuestion {
 		this.type = type;
 		this.title = title;
 		this.message = options?.message;
+		consoleObservableLogger.debug(`constructor(id=${id},type=${type},title=${title},options=${options}): this.id → ${this.id}`);
 		this.options = options?.options;
 		this.defaultValue = options?.defaultValue;
+		consoleObservableLogger.debug(`constructor(id=${id},type=${type},title=${title},options=${options}): this.type → ${this.type}`);
+		consoleObservableLogger.debug(`constructor(id=${id},type=${type},title=${title},options=${options}): this.allowFreeformInput → ${this.allowFreeformInput}`);
 		this.allowFreeformInput = options?.allowFreeformInput;
 	}
 }
@@ -3479,6 +3796,7 @@ export class ChatResponseQuestionCarouselPart {
 	constructor(questions: ChatQuestion[], allowSkip: boolean = true) {
 		this.questions = questions;
 		this.allowSkip = allowSkip;
+		consoleObservableLogger.debug(`<<< Exiting constructor(questions=${questions},allowSkip=${allowSkip})`);
 	}
 }
 
@@ -3490,9 +3808,11 @@ export class ChatResponseTextEditPart implements vscode.ChatResponseTextEditPart
 		this.uri = uri;
 		if (editsOrDone === true) {
 			this.isDone = true;
+			consoleObservableLogger.debug(`constructor(uri=${uri},editsOrDone=${editsOrDone}): this.uri → ${this.uri}`);
 			this.edits = [];
 		} else {
 			this.edits = Array.isArray(editsOrDone) ? editsOrDone : [editsOrDone];
+			consoleObservableLogger.debug(`<<< Exiting constructor(uri=${uri},editsOrDone=${editsOrDone})`);
 		}
 	}
 }
@@ -3561,6 +3881,7 @@ export class ChatToolInvocationPart {
 		this.toolName = toolName;
 		this.toolCallId = toolCallId;
 		this.errorMessage = errorMessage;
+		consoleObservableLogger.debug(`<<< Exiting constructor(toolName=${toolName},toolCallId=${toolCallId},errorMessage=${errorMessage})`);
 	}
 }
 
@@ -3657,6 +3978,7 @@ export class ChatDebugToolCallEvent {
 	constructor(toolName: string, created: Date) {
 		this.toolName = toolName;
 		this.created = created;
+		consoleObservableLogger.debug(`constructor(toolName=${toolName},created=${created}): this.created → ${this.created}`);
 	}
 }
 
@@ -3678,6 +4000,7 @@ export class ChatDebugModelTurnEvent {
 
 	constructor(created: Date) {
 		this.created = created;
+		consoleObservableLogger.debug(`<<< Exiting constructor(created=${created})`);
 	}
 }
 
@@ -3696,6 +4019,7 @@ export class ChatDebugGenericEvent {
 		this.name = name;
 		this.level = level;
 		this.created = created;
+		consoleObservableLogger.debug(`constructor(name=${name},level=${level},created=${created}): this.created → ${this.created}`);
 	}
 }
 
@@ -3713,6 +4037,7 @@ export class ChatDebugSubagentInvocationEvent {
 	modelTurnCount?: number;
 
 	constructor(agentName: string, created: Date) {
+		consoleObservableLogger.debug(`constructor(agentName=${agentName},created=${created}): this.created → ${this.created}`);
 		this.agentName = agentName;
 		this.created = created;
 	}
@@ -3725,6 +4050,7 @@ export class ChatDebugMessageSection {
 	constructor(name: string, content: string) {
 		this.name = name;
 		this.content = content;
+		consoleObservableLogger.debug(`constructor(name=${name},content=${content}): this.content → ${this.content}`);
 	}
 }
 
@@ -3741,6 +4067,7 @@ export class ChatDebugUserMessageEvent {
 		this.message = message;
 		this.created = created;
 		this.sections = [];
+		consoleObservableLogger.debug(`constructor(message=${message},created=${created}): this.sections → ${this.sections}`);
 	}
 }
 
@@ -3784,6 +4111,7 @@ export class ChatDebugEventMessageContent {
 		this.type = type;
 		this.message = message;
 		this.sections = sections;
+		consoleObservableLogger.debug(`constructor(type=${type},message=${message},sections=${sections}): this.sections → ${this.sections}`);
 	}
 }
 
@@ -3797,6 +4125,7 @@ export class ChatDebugEventToolCallContent {
 
 	constructor(toolName: string) {
 		this.toolName = toolName;
+		consoleObservableLogger.debug(`<<< Exiting constructor(toolName=${toolName})`);
 	}
 }
 
@@ -3820,6 +4149,7 @@ export class ChatDebugEventModelTurnContent {
 
 	constructor(requestName: string) {
 		this.requestName = requestName;
+		consoleObservableLogger.debug(`<<< Exiting constructor(requestName=${requestName})`);
 	}
 }
 
@@ -3836,6 +4166,7 @@ export class ChatDebugEventHookContent {
 
 	constructor(hookType: string) {
 		this.hookType = hookType;
+		consoleObservableLogger.debug(`<<< Exiting constructor(hookType=${hookType})`);
 	}
 }
 
@@ -3879,9 +4210,11 @@ export class ChatReferenceBinaryData implements vscode.ChatReferenceBinaryData {
 	constructor(mimeType: string, data: () => Thenable<Uint8Array>, reference?: vscode.Uri, isPasted?: boolean, isURL?: boolean) {
 		this.mimeType = mimeType;
 		this.data = data;
+		consoleObservableLogger.debug(`constructor(mimeType=${mimeType},data=${data},reference=${reference},isPasted=${isPasted},isURL=${isURL}): this.mimeType → ${this.mimeType}`);
 		this.reference = reference;
 		this.isPasted = isPasted;
 		this.isURL = isURL;
+		consoleObservableLogger.debug(`constructor(mimeType=${mimeType},data=${data},reference=${reference},isPasted=${isPasted},isURL=${isURL}): this.data → ${this.data}`);
 	}
 }
 
@@ -3905,6 +4238,7 @@ export class LanguageModelToolResultPart implements vscode.LanguageModelToolResu
 		this.callId = callId;
 		this.content = content;
 		this.isError = isError ?? false;
+		consoleObservableLogger.debug(`constructor(callId=${callId},content=${content},isError=${isError}): this.isError → ${this.isError}`);
 	}
 }
 
@@ -3924,10 +4258,14 @@ export enum ChatInputNotificationSeverity {
 export class LanguageModelChatMessage implements vscode.LanguageModelChatMessage {
 
 	static User(content: string | (LanguageModelTextPart | LanguageModelToolResultPart | LanguageModelToolCallPart | LanguageModelDataPart)[], name?: string): LanguageModelChatMessage {
+		consoleObservableLogger.debug(`>>> Entering User(content=${content},name=${name})`);
+		consoleObservableLogger.debug(`<<< Exiting User(content=${content},name=${name})`);
 		return new LanguageModelChatMessage(LanguageModelChatMessageRole.User, content, name);
 	}
 
 	static Assistant(content: string | (LanguageModelTextPart | LanguageModelToolResultPart | LanguageModelToolCallPart | LanguageModelDataPart)[], name?: string): LanguageModelChatMessage {
+		consoleObservableLogger.debug(`>>> Entering Assistant(content=${content},name=${name})`);
+		consoleObservableLogger.debug(`<<< Exiting Assistant(content=${content},name=${name})`);
 		return new LanguageModelChatMessage(LanguageModelChatMessageRole.Assistant, content, name);
 	}
 
@@ -3955,6 +4293,7 @@ export class LanguageModelChatMessage implements vscode.LanguageModelChatMessage
 		this.role = role;
 		this.content = content;
 		this.name = name;
+		consoleObservableLogger.debug(`constructor(role=${role},content=${content},name=${name}): this.name → ${this.name}`);
 	}
 }
 
@@ -4027,6 +4366,7 @@ export class LanguageModelToolCallPart implements vscode.LanguageModelToolCallPa
 		this.name = name;
 
 		this.input = input;
+		consoleObservableLogger.debug(`constructor(callId=${callId},name=${name},input=${input}): this.input → ${this.input}`);
 	}
 }
 
@@ -4043,6 +4383,7 @@ export class LanguageModelTextPart implements vscode.LanguageModelTextPart2 {
 	constructor(value: string, audience?: vscode.LanguageModelPartAudience[]) {
 		this.value = value;
 		audience = audience;
+		consoleObservableLogger.debug(`<<< Exiting constructor(value=${value},audience=${audience})`);
 	}
 
 	toJSON() {
@@ -4063,18 +4404,26 @@ export class LanguageModelDataPart implements vscode.LanguageModelDataPart2 {
 		this.mimeType = mimeType;
 		this.data = data;
 		this.audience = audience;
+		consoleObservableLogger.debug(`constructor(data=${data},mimeType=${mimeType},audience=${audience}): this.audience → ${this.audience}`);
 	}
 
 	static image(data: Uint8Array<ArrayBufferLike>, mimeType: string): vscode.LanguageModelDataPart {
+		consoleObservableLogger.debug(`>>> Entering image(data=${data},mimeType=${mimeType})`);
+		consoleObservableLogger.debug(`<<< Exiting image(data=${data},mimeType=${mimeType})`);
 		return new LanguageModelDataPart(data, mimeType);
 	}
 
 	static json(value: object, mime: string = 'text/x-json'): vscode.LanguageModelDataPart {
+		consoleObservableLogger.debug(`>>> Entering json(value=${value},mime=${mime})`);
 		const rawStr = JSON.stringify(value, undefined, '\t');
+		consoleObservableLogger.debug(`json(value=${value},mime=${mime}): rawStr → ${rawStr}`);
+		consoleObservableLogger.debug(`<<< Exiting json(value=${value},mime=${mime})`);
 		return new LanguageModelDataPart(VSBuffer.fromString(rawStr).buffer, mime);
 	}
 
 	static text(value: string, mime: string = Mimes.text): vscode.LanguageModelDataPart {
+		consoleObservableLogger.debug(`>>> Entering text(value=${value},mime=${mime})`);
+		consoleObservableLogger.debug(`<<< Exiting text(value=${value},mime=${mime})`);
 		return new LanguageModelDataPart(VSBuffer.fromString(value).buffer, mime);
 	}
 
@@ -4141,6 +4490,7 @@ export class LanguageModelChatSystemMessage {
 	content: string;
 	constructor(content: string) {
 		this.content = content;
+		consoleObservableLogger.debug(`<<< Exiting constructor(content=${content})`);
 	}
 }
 
@@ -4155,6 +4505,7 @@ export class LanguageModelChatUserMessage {
 	constructor(content: string, name?: string) {
 		this.content = content;
 		this.name = name;
+		consoleObservableLogger.debug(`constructor(content=${content},name=${name}): this.name → ${this.name}`);
 	}
 }
 
@@ -4184,11 +4535,15 @@ export class LanguageModelError extends Error {
 	}
 
 	static Blocked(message?: string): LanguageModelError {
+		consoleObservableLogger.debug(`>>> Entering Blocked(message=${message})`);
+		consoleObservableLogger.debug(`<<< Exiting Blocked(message=${message})`);
 		return new LanguageModelError(message, LanguageModelError.Blocked.name);
 	}
 
 	static tryDeserialize(data: SerializedError): LanguageModelError | undefined {
 		if (data.name !== LanguageModelError.#name) {
+			consoleObservableLogger.debug(`>>> Entering tryDeserialize(data=${data})`);
+		consoleObservableLogger.debug(`<<< Exiting tryDeserialize(data=${data})`);
 			return undefined;
 		}
 		return new LanguageModelError(data.message, data.code, data.cause);
@@ -4200,6 +4555,7 @@ export class LanguageModelError extends Error {
 		super(message, { cause });
 		this.name = LanguageModelError.#name;
 		this.code = code ?? '';
+		consoleObservableLogger.debug(`<<< Exiting constructor(message=${message},code=${code},cause=${cause})`);
 	}
 
 }

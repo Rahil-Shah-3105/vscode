@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -38,8 +39,11 @@ function _formatVerbose(obj: unknown, maxLen = 8000): string {
 		text = String(obj);
 	}
 	if (text.length > maxLen) {
+		consoleObservableLogger.debug(`>>> Entering _formatVerbose(obj=${obj},maxLen=${maxLen})`);
+		consoleObservableLogger.error(`Exception in _formatVerbose(obj=${obj},maxLen=${maxLen}): (no error binding)`);
 		text = text.slice(0, maxLen) + `… [truncated, ${text.length - maxLen} more chars]`;
 	}
+	consoleObservableLogger.debug(`_formatVerbose(obj=${obj},maxLen=${maxLen}): text → ${text}`);
 	return text;
 }
 
@@ -47,6 +51,8 @@ function _formatVerbose(obj: unknown, maxLen = 8000): string {
  * Indent each line with the verbose prefix.
  */
 function _indentVerbose(text: string): string {
+	consoleObservableLogger.debug(`>>> Entering _indentVerbose(text=${text})`);
+	consoleObservableLogger.debug(`<<< Exiting _indentVerbose(text=${text})`);
 	return text.split('\n').map(l => `[mock-llm]     ${l}`).join('\n');
 }
 
@@ -143,6 +149,8 @@ interface MultiTurnScenario {
 }
 
 function isMultiTurnScenario(scenario: any): scenario is MultiTurnScenario {
+	consoleObservableLogger.debug(`>>> Entering isMultiTurnScenario(scenario=${scenario})`);
+	consoleObservableLogger.debug(`<<< Exiting isMultiTurnScenario(scenario=${scenario})`);
 	return scenario && typeof scenario === 'object' && scenario.type === 'multi-turn';
 }
 
@@ -156,7 +164,9 @@ class ScenarioBuilderImpl {
 	 * Emit a content chunk immediately (no delay before it).
 	 */
 	emit(content: string): this {
+		consoleObservableLogger.debug(`>>> Entering emit(content=${content})`);
 		this.chunks.push({ content, delayMs: 0 });
+		consoleObservableLogger.debug(`<<< Exiting emit(content=${content})`);
 		return this;
 	}
 
@@ -165,7 +175,9 @@ class ScenarioBuilderImpl {
 	 * @param ms - delay in milliseconds before this chunk
 	 */
 	wait(ms: number, content: string): this {
+		consoleObservableLogger.debug(`>>> Entering wait(ms=${ms},content=${content})`);
 		this.chunks.push({ content, delayMs: ms });
+		consoleObservableLogger.debug(`<<< Exiting wait(ms=${ms},content=${content})`);
 		return this;
 	}
 
@@ -175,6 +187,8 @@ class ScenarioBuilderImpl {
 	 */
 	stream(contents: string[], delayMs = 15): this {
 		for (const content of contents) {
+			consoleObservableLogger.debug(`>>> Entering stream(contents=${contents},delayMs=${delayMs})`);
+			consoleObservableLogger.debug(`<<< Exiting stream(contents=${contents},delayMs=${delayMs})`);
 			this.chunks.push({ content, delayMs });
 		}
 		return this;
@@ -184,10 +198,14 @@ class ScenarioBuilderImpl {
 	 * Emit multiple chunks with no delay (burst).
 	 */
 	burst(contents: string[]): this {
+		consoleObservableLogger.debug(`>>> Entering burst(contents=${contents})`);
+		consoleObservableLogger.debug(`<<< Exiting burst(contents=${contents})`);
 		return this.stream(contents, 0);
 	}
 
 	build(): StreamChunk[] {
+		consoleObservableLogger.debug('>>> Entering build()');
+		consoleObservableLogger.debug('<<< Exiting build()');
 		return this.chunks;
 	}
 }
@@ -199,6 +217,8 @@ const DEFAULT_SCENARIO = 'text-only';
 function getDefaultScenarioChunks(): StreamChunk[] {
 	const scenario = SCENARIOS[DEFAULT_SCENARIO];
 	if (isMultiTurnScenario(scenario)) {
+		consoleObservableLogger.debug('>>> Entering getDefaultScenarioChunks()');
+	consoleObservableLogger.debug('<<< Exiting getDefaultScenarioChunks()');
 		return [{ content: 'Mock response', delayMs: 0 }];
 	}
 	return scenario ?? [{ content: 'Mock response', delayMs: 0 }];
@@ -479,6 +499,8 @@ const ALL_MODELS: MockModel[] = [
 ];
 
 function makeChunk(content: string, index: number, finish: boolean) {
+	consoleObservableLogger.debug(`>>> Entering makeChunk(content=${content},index=${index},finish=${finish})`);
+	consoleObservableLogger.debug(`<<< Exiting makeChunk(content=${content},index=${index},finish=${finish})`);
 	return {
 		id: 'chatcmpl-perf-benchmark',
 		object: 'chat.completion.chunk',
@@ -495,6 +517,8 @@ function makeChunk(content: string, index: number, finish: boolean) {
 }
 
 function makeInitialChunk() {
+	consoleObservableLogger.debug('>>> Entering makeInitialChunk()');
+	consoleObservableLogger.debug('<<< Exiting makeInitialChunk()');
 	return {
 		id: 'chatcmpl-perf-benchmark',
 		object: 'chat.completion.chunk',
@@ -514,6 +538,8 @@ function makeInitialChunk() {
  * Build a tool-call initial chunk (role only, no content).
  */
 function makeToolCallInitialChunk() {
+	consoleObservableLogger.debug('>>> Entering makeToolCallInitialChunk()');
+	consoleObservableLogger.debug('<<< Exiting makeToolCallInitialChunk()');
 	return {
 		id: 'chatcmpl-perf-benchmark',
 		object: 'chat.completion.chunk',
@@ -536,6 +562,8 @@ function makeToolCallInitialChunk() {
  * @param functionName - tool function name
  */
 function makeToolCallStartChunk(index: number, callId: string, functionName: string) {
+	consoleObservableLogger.debug(`>>> Entering makeToolCallStartChunk(index=${index},callId=${callId},functionName=${functionName})`);
+	consoleObservableLogger.debug(`<<< Exiting makeToolCallStartChunk(index=${index},callId=${callId},functionName=${functionName})`);
 	return {
 		id: 'chatcmpl-perf-benchmark',
 		object: 'chat.completion.chunk',
@@ -564,6 +592,8 @@ function makeToolCallStartChunk(index: number, callId: string, functionName: str
  * @param argsFragment - partial JSON arguments
  */
 function makeToolCallArgsChunk(index: number, argsFragment: string) {
+	consoleObservableLogger.debug(`>>> Entering makeToolCallArgsChunk(index=${index},argsFragment=${argsFragment})`);
+	consoleObservableLogger.debug(`<<< Exiting makeToolCallArgsChunk(index=${index},argsFragment=${argsFragment})`);
 	return {
 		id: 'chatcmpl-perf-benchmark',
 		object: 'chat.completion.chunk',
@@ -588,6 +618,8 @@ function makeToolCallArgsChunk(index: number, argsFragment: string) {
  * Build a tool-call finish chunk.
  */
 function makeToolCallFinishChunk() {
+	consoleObservableLogger.debug('>>> Entering makeToolCallFinishChunk()');
+	consoleObservableLogger.debug('<<< Exiting makeToolCallFinishChunk()');
 	return {
 		id: 'chatcmpl-perf-benchmark',
 		object: 'chat.completion.chunk',
@@ -609,6 +641,8 @@ function makeToolCallFinishChunk() {
  * @param text - thinking text fragment
  */
 function makeThinkingChunk(text: string) {
+	consoleObservableLogger.debug(`>>> Entering makeThinkingChunk(text=${text})`);
+	consoleObservableLogger.debug(`<<< Exiting makeThinkingChunk(text=${text})`);
 	return {
 		id: 'chatcmpl-perf-benchmark',
 		object: 'chat.completion.chunk',
@@ -629,6 +663,8 @@ function makeThinkingChunk(text: string) {
  * @param cotId - unique chain-of-thought ID
  */
 function makeThinkingIdChunk(cotId: string) {
+	consoleObservableLogger.debug(`>>> Entering makeThinkingIdChunk(cotId=${cotId})`);
+	consoleObservableLogger.debug(`<<< Exiting makeThinkingIdChunk(cotId=${cotId})`);
 	return {
 		id: 'chatcmpl-perf-benchmark',
 		object: 'chat.completion.chunk',
@@ -648,6 +684,7 @@ function makeThinkingIdChunk(cotId: string) {
 
 function handleRequest(req: import('http').IncomingMessage, res: import('http').ServerResponse): void {
 	const contentLength = req.headers['content-length'] || '0';
+	consoleObservableLogger.debug(`handleRequest(req=${req},res=${res}): contentLength → ${contentLength}`);
 	const ts = new Date().toISOString().slice(11, -1); // HH:MM:SS.mmm
 	_log(`[mock-llm] ${ts} ${req.method} ${req.url} (${contentLength} bytes)`);
 
@@ -658,14 +695,21 @@ function handleRequest(req: import('http').IncomingMessage, res: import('http').
 	if (req.method === 'OPTIONS') { res.writeHead(204); res.end(); return; }
 
 	const reqUrl = new URL(req.url || '/', `http://${req.headers.host}`);
+	consoleObservableLogger.debug(`handleRequest(req=${req},res=${res}): reqUrl → ${reqUrl}`);
 	const path = reqUrl.pathname;
 	const json = (status: number, data: any) => {
+		consoleObservableLogger.debug(`>>> Entering handleRequest(req=${req},res=${res})`);
 		res.writeHead(status, { 'Content-Type': 'application/json' });
+		consoleObservableLogger.debug(`>>> Entering json(status=${status},data=${data})`);
 		res.end(JSON.stringify(data));
+		consoleObservableLogger.error(`Exception in handleRequest(req=${req},res=${res}): (no error binding)`);
+		consoleObservableLogger.debug(`<<< Exiting json(status=${status},data=${data})`);
 	};
 	const readBody = (): Promise<string> => new Promise(resolve => {
+		consoleObservableLogger.debug('>>> Entering readBody()');
 		let body = '';
 		req.on('data', chunk => { body += chunk; });
+		consoleObservableLogger.debug(`readBody(): body → ${body}`);
 		req.on('end', () => resolve(body));
 	});
 
@@ -731,11 +775,13 @@ function handleRequest(req: import('http').IncomingMessage, res: import('http').
 	// -- Model by ID (DomainService.capiModelsURL/{id}) --------------
 	if (path.startsWith('/models/') && req.method === 'GET') {
 		const modelId = path.split('/models/')[1]?.split('/')[0];
+		consoleObservableLogger.debug(`handleRequest(req=${req},res=${res}): modelId → ${modelId}`);
 		if (path.endsWith('/policy')) {
 			json(200, { state: 'accepted', terms: '' });
 			return;
 		}
 		const knownModel = ALL_MODELS.find(m => m.id === modelId);
+		consoleObservableLogger.debug(`handleRequest(req=${req},res=${res}): knownModel → ${knownModel}`);
 		// TODO: give a 404 for unknown models instead of a fallback response. This requires
 		const result = knownModel || {
 			id: modelId || MODEL,
@@ -757,6 +803,8 @@ function handleRequest(req: import('http').IncomingMessage, res: import('http').
 			supported_endpoints: ['/chat/completions'],
 		};
 		const ts = new Date().toISOString().slice(11, -1);
+		consoleObservableLogger.debug(`handleRequest(req=${req},res=${res}): ts → ${ts}`);
+		consoleObservableLogger.debug(`handleRequest(req=${req},res=${res}): result → ${result}`);
 		_log(`[mock-llm]   ${ts} GET /models/${modelId} → ${knownModel ? 'known' : 'fallback'}, family=${result.capabilities?.family}, endpoints=${JSON.stringify(result.supported_endpoints)}`);
 		json(200, result);
 		return;
@@ -832,6 +880,7 @@ function handleRequest(req: import('http').IncomingMessage, res: import('http').
 	// -- Skills, Search, Embeddings -----------------------------------
 	if (path === '/skills' || path.startsWith('/search/') || path.startsWith('/embeddings')) {
 		json(200, { data: [] });
+		consoleObservableLogger.debug(`>>> Entering handleChatCompletions(body=${body},res=${res})`);
 		return;
 	}
 
@@ -840,6 +889,7 @@ function handleRequest(req: import('http').IncomingMessage, res: import('http').
 		readBody().then((body: string) => {
 			try {
 				const parsed = JSON.parse(body);
+				consoleObservableLogger.debug(`handleRequest(req=${req},res=${res}): parsed → ${parsed}`);
 				if (parsed.messages && Array.isArray(parsed.messages)) {
 					handleChatCompletions(body, res);
 					return;
@@ -870,7 +920,9 @@ const sleep = (ms: number): Promise<void> => new Promise(resolve => setTimeout(r
 function countCompletedModelTurns(messages: any[]): number {
 	// Find the index of the last user message with a scenario tag
 	let scenarioMsgIdx = -1;
+	consoleObservableLogger.debug(`countCompletedModelTurns(messages=${messages}): scenarioMsgIdx → ${scenarioMsgIdx}`);
 	for (let i = messages.length - 1; i >= 0; i--) {
+		consoleObservableLogger.debug(`>>> Entering countCompletedModelTurns(messages=${messages})`);
 		const msg = messages[i];
 		if (msg.role !== 'user') { continue; }
 		const content = typeof msg.content === 'string'
@@ -879,8 +931,10 @@ function countCompletedModelTurns(messages: any[]): number {
 				? msg.content.map((c: any) => c.text || '').join('')
 				: '';
 		if (/\[scenario:[^\]]+\]/.test(content)) {
+			consoleObservableLogger.debug(`countCompletedModelTurns(messages=${messages}): content → ${content}`);
 			scenarioMsgIdx = i;
 			break;
+		consoleObservableLogger.debug(`<<< Exiting countCompletedModelTurns(messages=${messages})`);
 		}
 	}
 
@@ -905,15 +959,20 @@ function countCompletedModelTurns(messages: any[]): number {
  * n-th model turn in the scenario (skipping user turns).
  */
 function resolveCurrentTurn(turns: ScenarioTurn[], messages: any[]): { turn: ModelScenarioTurn; turnIndex: number } {
+	consoleObservableLogger.debug(`>>> Entering resolveCurrentTurn(turns=${turns},messages=${messages})`);
 	const completedModelTurns = countCompletedModelTurns(messages);
+	consoleObservableLogger.debug(`resolveCurrentTurn(turns=${turns},messages=${messages}): completedModelTurns → ${completedModelTurns}`);
 	// Build the model-only turn list (skip user turns)
 	const modelTurns = turns.filter(t => t.kind !== 'user') as ModelScenarioTurn[];
+	consoleObservableLogger.debug(`resolveCurrentTurn(turns=${turns},messages=${messages}): modelTurns → ${modelTurns}`);
 	const idx = Math.min(completedModelTurns, modelTurns.length - 1);
+	consoleObservableLogger.debug(`resolveCurrentTurn(turns=${turns},messages=${messages}): idx → ${idx}`);
 	return { turn: modelTurns[idx], turnIndex: idx };
 }
 
 function findLastToolResult(items: any[]): any {
 	for (let i = items.length - 1; i >= 0; i--) {
+		consoleObservableLogger.debug(`>>> Entering findLastToolResult(items=${items})`);
 		const item = items[i];
 		if (item?.role === 'tool' || item?.type === 'function_call_output') {
 			return item;
@@ -938,19 +997,24 @@ async function handleChatCompletions(body: string, res: import('http').ServerRes
 		}
 	}
 	let scenarioId = DEFAULT_SCENARIO;
+	consoleObservableLogger.debug(`handleChatCompletions(body=${body},res=${res}): scenarioId → ${scenarioId}`);
 	let isScenarioRequest = false;
+	consoleObservableLogger.debug(`handleChatCompletions(body=${body},res=${res}): isScenarioRequest → ${isScenarioRequest}`);
 	let requestToolNames: string[] = [];
 	let messages: any[] = [];
 	try {
 		const parsed = JSON.parse(body);
+		consoleObservableLogger.debug(`handleChatCompletions(body=${body},res=${res}): parsed → ${parsed}`);
 		messages = parsed.messages || [];
 		// Log user messages for debugging
 		const userMsgs = messages.filter((m: any) => m.role === 'user');
 		if (userMsgs.length > 0) {
+			consoleObservableLogger.debug(`handleChatCompletions(body=${body},res=${res}): userMsgs → ${userMsgs}`);
 			const lastContent = typeof userMsgs[userMsgs.length - 1].content === 'string'
 				? userMsgs[userMsgs.length - 1].content.substring(0, 100)
 				: '(structured)';
 			const ts = new Date().toISOString().slice(11, -1);
+			consoleObservableLogger.debug(`handleChatCompletions(body=${body},res=${res}): lastContent → ${lastContent}`);
 			_log(`[mock-llm]   ${ts} → ${messages.length} msgs, last user: "${lastContent}"`);
 		}
 		// Extract available tool names from the request's tools array
@@ -976,6 +1040,8 @@ async function handleChatCompletions(body: string, res: import('http').ServerRes
 					? msg.content.map((c: any) => c.text || '').join('')
 					: '';
 			const match = content.match(/\[scenario:([^\]]+)\]/);
+			consoleObservableLogger.debug(`handleChatCompletions(body=${body},res=${res}): content → ${content}`);
+			consoleObservableLogger.debug(`handleChatCompletions(body=${body},res=${res}): match → ${match}`);
 			if (match && SCENARIOS[match[1]]) {
 				scenarioId = match[1];
 				isScenarioRequest = true;
@@ -1017,12 +1083,14 @@ async function handleChatCompletions(body: string, res: import('http').ServerRes
 			const lastMsg = messages[messages.length - 1];
 			const payload = '```json\n' + JSON.stringify(lastMsg ?? null, null, 2) + '\n```';
 			await streamContent(res, [{ content: payload, delayMs: 0 }], isScenarioRequest);
+			consoleObservableLogger.debug(`<<< Exiting streamContent(res=${res},chunks=${chunks},isScenarioRequest=${isScenarioRequest})`);
 			return;
 		}
 
 		if (turn.kind === 'echo-last-tool-result') {
 			const payload = '```json\n' + JSON.stringify(findLastToolResult(messages) ?? null, null, 2) + '\n```';
 			await streamContent(res, [{ content: payload, delayMs: 0 }], isScenarioRequest);
+			consoleObservableLogger.debug(`>>> Entering streamContent(res=${res},chunks=${chunks},isScenarioRequest=${isScenarioRequest})`);
 			return;
 		}
 
@@ -1047,6 +1115,7 @@ async function handleChatCompletions(body: string, res: import('http').ServerRes
 function getFirstContentTurn(scenario: MultiTurnScenario): StreamChunk[] {
 	let contentTurn: ContentScenarioTurn | undefined;
 	for (const turn of scenario.turns) {
+		consoleObservableLogger.debug(`>>> Entering getFirstContentTurn(scenario=${scenario})`);
 		if (turn.kind === 'content') {
 			contentTurn = turn;
 			break;
@@ -1054,6 +1123,7 @@ function getFirstContentTurn(scenario: MultiTurnScenario): StreamChunk[] {
 		if (turn.kind === 'thinking') {
 			contentTurn = turn;
 			break;
+		consoleObservableLogger.debug(`<<< Exiting getFirstContentTurn(scenario=${scenario})`);
 		}
 	}
 	return contentTurn?.chunks ?? getDefaultScenarioChunks();
@@ -1066,6 +1136,7 @@ async function streamContent(res: import('http').ServerResponse, chunks: StreamC
 	res.write(`data: ${JSON.stringify(makeInitialChunk())}\n\n`);
 
 	for (const chunk of chunks) {
+		consoleObservableLogger.debug(`>>> Entering streamContent(res=${res},chunks=${chunks},isScenarioRequest=${isScenarioRequest})`);
 		if (chunk.delayMs > 0) { await sleep(chunk.delayMs); }
 		res.write(`data: ${JSON.stringify(makeChunk(chunk.content, 0, false))}\n\n`);
 	}
@@ -1076,6 +1147,7 @@ async function streamContent(res: import('http').ServerResponse, chunks: StreamC
 
 	if (isScenarioRequest) {
 		serverEvents.emit('scenarioCompletion');
+		consoleObservableLogger.debug(`<<< Exiting streamContent(res=${res},chunks=${chunks},isScenarioRequest=${isScenarioRequest})`);
 	}
 }
 
@@ -1091,6 +1163,7 @@ async function streamContent(res: import('http').ServerResponse, chunks: StreamC
  */
 async function handleResponsesApi(body: string, res: import('http').ServerResponse): Promise<void> {
 	if (_verbose) {
+		consoleObservableLogger.debug(`>>> Entering handleResponsesApi(body=${body},res=${res})`);
 		_log(`[mock-llm]   /responses request body:`);
 		try {
 			_log(_indentVerbose(_formatVerbose(JSON.parse(body))));
@@ -1100,11 +1173,14 @@ async function handleResponsesApi(body: string, res: import('http').ServerRespon
 	}
 
 	let scenarioId = DEFAULT_SCENARIO;
+	consoleObservableLogger.debug(`handleResponsesApi(body=${body},res=${res}): scenarioId → ${scenarioId}`);
 	let isScenarioRequest = false;
+	consoleObservableLogger.debug(`handleResponsesApi(body=${body},res=${res}): isScenarioRequest → ${isScenarioRequest}`);
 	let requestToolNames: string[] = [];
 	let input: any[] = [];
 	try {
 		const parsed = JSON.parse(body);
+		consoleObservableLogger.debug(`handleResponsesApi(body=${body},res=${res}): parsed → ${parsed}`);
 		// Responses API uses `input` array and `tools` array
 		input = parsed.input || [];
 		const tools = parsed.tools || [];
@@ -1120,6 +1196,8 @@ async function handleResponsesApi(body: string, res: import('http').ServerRespon
 					? item.content.map((c: any) => c.text || '').join('')
 					: '';
 			const match = content.match(/\[scenario:([^\]]+)\]/);
+			consoleObservableLogger.debug(`handleResponsesApi(body=${body},res=${res}): content → ${content}`);
+			consoleObservableLogger.debug(`handleResponsesApi(body=${body},res=${res}): match → ${match}`);
 			if (match && SCENARIOS[match[1]]) {
 				scenarioId = match[1];
 				isScenarioRequest = true;
@@ -1158,12 +1236,14 @@ async function handleResponsesApi(body: string, res: import('http').ServerRespon
 			const lastItem = input[input.length - 1];
 			const payload = '```json\n' + JSON.stringify(lastItem ?? null, null, 2) + '\n```';
 			await streamResponsesContent(res, [{ content: payload, delayMs: 0 }], isScenarioRequest);
+			consoleObservableLogger.debug(`<<< Exiting streamResponsesContent(res=${res},chunks=${chunks},isScenarioRequest=${isScenarioRequest})`);
 			return;
 		}
 
 		if (turn.kind === 'echo-last-tool-result') {
 			const payload = '```json\n' + JSON.stringify(findLastToolResult(input) ?? null, null, 2) + '\n```';
 			await streamResponsesContent(res, [{ content: payload, delayMs: 0 }], isScenarioRequest);
+			consoleObservableLogger.debug(`>>> Entering streamResponsesContent(res=${res},chunks=${chunks},isScenarioRequest=${isScenarioRequest})`);
 			return;
 		}
 
@@ -1188,7 +1268,9 @@ async function handleResponsesApi(body: string, res: import('http').ServerRespon
  */
 function countCompletedResponsesApiModelTurns(input: any[]): number {
 	let scenarioIdx = -1;
+	consoleObservableLogger.debug(`countCompletedResponsesApiModelTurns(input=${input}): scenarioIdx → ${scenarioIdx}`);
 	for (let i = input.length - 1; i >= 0; i--) {
+		consoleObservableLogger.debug(`>>> Entering countCompletedResponsesApiModelTurns(input=${input})`);
 		const item = input[i];
 		if (item.role !== 'user') { continue; }
 		const content = typeof item.content === 'string'
@@ -1197,6 +1279,7 @@ function countCompletedResponsesApiModelTurns(input: any[]): number {
 				? item.content.map((c: any) => c.text || '').join('')
 				: '';
 		if (/\[scenario:[^\]]+\]/.test(content)) {
+			consoleObservableLogger.debug(`countCompletedResponsesApiModelTurns(input=${input}): content → ${content}`);
 			scenarioIdx = i;
 			break;
 		}
@@ -1224,9 +1307,13 @@ function countCompletedResponsesApiModelTurns(input: any[]): number {
  * Responses API equivalent of `resolveCurrentTurn`.
  */
 function resolveCurrentResponsesApiTurn(turns: ScenarioTurn[], input: any[]): { turn: ModelScenarioTurn; turnIndex: number } {
+	consoleObservableLogger.debug(`>>> Entering resolveCurrentResponsesApiTurn(turns=${turns},input=${input})`);
 	const completedModelTurns = countCompletedResponsesApiModelTurns(input);
+	consoleObservableLogger.debug(`resolveCurrentResponsesApiTurn(turns=${turns},input=${input}): completedModelTurns → ${completedModelTurns}`);
 	const modelTurns = turns.filter(t => t.kind !== 'user') as ModelScenarioTurn[];
+	consoleObservableLogger.debug(`resolveCurrentResponsesApiTurn(turns=${turns},input=${input}): modelTurns → ${modelTurns}`);
 	const idx = Math.min(completedModelTurns, modelTurns.length - 1);
+	consoleObservableLogger.debug(`resolveCurrentResponsesApiTurn(turns=${turns},input=${input}): idx → ${idx}`);
 	return { turn: modelTurns[idx], turnIndex: idx };
 }
 
@@ -1358,10 +1445,14 @@ async function streamResponsesApiToolCalls(
  */
 async function streamResponsesContent(res: import('http').ServerResponse, chunks: StreamChunk[], isScenarioRequest: boolean): Promise<void> {
 	const responseId = `resp_mock_${Date.now()}`;
+	consoleObservableLogger.debug(`streamResponsesContent(res=${res},chunks=${chunks},isScenarioRequest=${isScenarioRequest}): responseId → ${responseId}`);
 	const outputItemId = `msg_mock_${Date.now()}`;
+	consoleObservableLogger.debug(`streamResponsesContent(res=${res},chunks=${chunks},isScenarioRequest=${isScenarioRequest}): outputItemId → ${outputItemId}`);
 	const model = 'gpt-5.3-codex';
+	consoleObservableLogger.debug(`streamResponsesContent(res=${res},chunks=${chunks},isScenarioRequest=${isScenarioRequest}): model → ${model}`);
 
 	// 1. response.created
+	consoleObservableLogger.debug(`>>> Entering streamResponsesContent(res=${res},chunks=${chunks},isScenarioRequest=${isScenarioRequest})`);
 	res.write(`data: ${JSON.stringify({
 		type: 'response.created',
 		response: {
@@ -1492,6 +1583,7 @@ async function streamResponsesContent(res: import('http').ServerResponse, chunks
 function writeAnthropicEvent(res: import('http').ServerResponse, eventType: string, payload: Record<string, any>): void {
 	res.write(`event: ${eventType}\n`);
 	res.write(`data: ${JSON.stringify({ type: eventType, ...payload })}\n\n`);
+	consoleObservableLogger.debug(`<<< Exiting writeAnthropicEvent(res=${res},eventType=${eventType},payload=${payload})`);
 }
 
 /**
@@ -1499,6 +1591,7 @@ function writeAnthropicEvent(res: import('http').ServerResponse, eventType: stri
  */
 async function streamAnthropicContent(res: import('http').ServerResponse, chunks: StreamChunk[], isScenarioRequest: boolean): Promise<void> {
 	const messageId = `msg_mock_${Date.now()}`;
+	consoleObservableLogger.debug(`streamAnthropicContent(res=${res},chunks=${chunks},isScenarioRequest=${isScenarioRequest}): messageId → ${messageId}`);
 	const model = 'claude-sonnet-4.5';
 
 	writeAnthropicEvent(res, 'message_start', {
@@ -1524,14 +1617,17 @@ async function streamAnthropicContent(res: import('http').ServerResponse, chunks
 		content_block: { type: 'text', text: '' },
 	});
 
+	consoleObservableLogger.debug(`streamAnthropicContent(res=${res},chunks=${chunks},isScenarioRequest=${isScenarioRequest}): model → ${model}`);
 	let totalOutputTokens = 0;
 	for (const chunk of chunks) {
+		consoleObservableLogger.debug(`>>> Entering streamAnthropicContent(res=${res},chunks=${chunks},isScenarioRequest=${isScenarioRequest})`);
 		if (chunk.delayMs > 0) { await sleep(chunk.delayMs); }
 		writeAnthropicEvent(res, 'content_block_delta', {
 			index: 0,
 			delta: { type: 'text_delta', text: chunk.content },
 		});
 		// Rough token estimate — only used by usage accounting in the receiver.
+		consoleObservableLogger.debug(`<<< Exiting streamAnthropicContent(res=${res},chunks=${chunks},isScenarioRequest=${isScenarioRequest})`);
 		totalOutputTokens += Math.max(1, Math.ceil(chunk.content.length / 4));
 	}
 
@@ -1562,6 +1658,7 @@ async function streamAnthropicContent(res: import('http').ServerResponse, chunks
  */
 async function handleMessagesApi(body: string, res: import('http').ServerResponse): Promise<void> {
 	if (_verbose) {
+		consoleObservableLogger.debug(`>>> Entering handleMessagesApi(body=${body},res=${res})`);
 		_log(`[mock-llm]   /v1/messages request body:`);
 		try {
 			_log(_indentVerbose(_formatVerbose(JSON.parse(body))));
@@ -1570,16 +1667,20 @@ async function handleMessagesApi(body: string, res: import('http').ServerRespons
 		}
 	}
 	let scenarioId = DEFAULT_SCENARIO;
+	consoleObservableLogger.debug(`handleMessagesApi(body=${body},res=${res}): scenarioId → ${scenarioId}`);
 	let isScenarioRequest = false;
+	consoleObservableLogger.debug(`handleMessagesApi(body=${body},res=${res}): isScenarioRequest → ${isScenarioRequest}`);
 	let messages: any[] = [];
 	let requestToolNames: string[] = [];
 	try {
 		const parsed = JSON.parse(body);
+		consoleObservableLogger.debug(`handleMessagesApi(body=${body},res=${res}): parsed → ${parsed}`);
 		messages = parsed.messages || [];
 		const tools = parsed.tools || [];
 		requestToolNames = tools.map((t: any) => t.name).filter(Boolean);
 		const userMsgs = messages.filter((m: any) => m.role === 'user');
 		if (userMsgs.length > 0) {
+			consoleObservableLogger.debug(`handleMessagesApi(body=${body},res=${res}): userMsgs → ${userMsgs}`);
 			const last = userMsgs[userMsgs.length - 1];
 			const lastContent = typeof last.content === 'string'
 				? last.content.substring(0, 100)
@@ -1587,6 +1688,7 @@ async function handleMessagesApi(body: string, res: import('http').ServerRespons
 					? last.content.map((c: any) => c.text || '').join('').substring(0, 100)
 					: '(structured)';
 			const ts = new Date().toISOString().slice(11, -1);
+			consoleObservableLogger.debug(`handleMessagesApi(body=${body},res=${res}): lastContent → ${lastContent}`);
 			_log(`[mock-llm]   ${ts} → messages-api: ${messages.length} msgs, ${requestToolNames.length} tools, last user: "${lastContent}"`);
 		}
 
@@ -1599,6 +1701,7 @@ async function handleMessagesApi(body: string, res: import('http').ServerRespons
 					? msg.content.map((c: any) => c.text || '').join('')
 					: '';
 			const match = content.match(/\[scenario:([^\]]+)\]/);
+			consoleObservableLogger.debug(`handleMessagesApi(body=${body},res=${res}): content → ${content}`);
 			if (match && SCENARIOS[match[1]]) {
 				scenarioId = match[1];
 				isScenarioRequest = true;
@@ -1618,6 +1721,8 @@ async function handleMessagesApi(body: string, res: import('http').ServerRespons
 					? parsed.system.map((c: any) => c.text || '').join('')
 					: '';
 			const match = systemContent.match(/\[scenario:([^\]]+)\]/);
+			consoleObservableLogger.debug(`handleMessagesApi(body=${body},res=${res}): match → ${match}`);
+			consoleObservableLogger.debug(`handleMessagesApi(body=${body},res=${res}): systemContent → ${systemContent}`);
 			if (match && SCENARIOS[match[1]]) {
 				scenarioId = match[1];
 				isScenarioRequest = true;
@@ -1824,6 +1929,8 @@ async function streamToolCalls(
 }
 
 function resolveScenarioToolCallArguments(argumentsOrResolver: ScenarioToolCallArguments, request: readonly any[]): Record<string, any> {
+	consoleObservableLogger.debug(`>>> Entering resolveScenarioToolCallArguments(argumentsOrResolver=${argumentsOrResolver},request=${request})`);
+	consoleObservableLogger.debug(`<<< Exiting resolveScenarioToolCallArguments(argumentsOrResolver=${argumentsOrResolver},request=${request})`);
 	return typeof argumentsOrResolver === 'function' ? argumentsOrResolver(request) : argumentsOrResolver;
 }
 
@@ -1887,6 +1994,9 @@ interface StartServerOptions {
  */
 function _startServer(port = 0, options?: StartServerOptions): Promise<MockLlmServerHandle> {
 	if (options?.logger) {
+		consoleObservableLogger.debug(`>>> Entering _startServer(port=${port},options=${options})`);
+		consoleObservableLogger.debug(`<<< Exiting _startServer(port=${port},options=${options})`);
+		consoleObservableLogger.error(`Exception in _startServer(port=${port},options=${options}): (no error binding)`);
 		_log = options.logger;
 	}
 	if (options?.verbose) {
@@ -1899,8 +2009,10 @@ function _startServer(port = 0, options?: StartServerOptions): Promise<MockLlmSe
 		let completionWaiters: Array<() => boolean> = [];
 
 		const onCompletion = () => {
+			consoleObservableLogger.debug('>>> Entering onCompletion()');
 			completions++;
 			completionWaiters = completionWaiters.filter(fn => !fn());
+			consoleObservableLogger.debug('<<< Exiting onCompletion()');
 		};
 		serverEvents.on('scenarioCompletion', onCompletion);
 
@@ -1911,6 +2023,7 @@ function _startServer(port = 0, options?: StartServerOptions): Promise<MockLlmSe
 		const capturedRequests: CapturedRequest[] = [];
 		const captureRequests = options?.captureRequests ?? false;
 		const onCapturedRequest = (info: { path: string; method: string; body: string }) => {
+			consoleObservableLogger.debug(`>>> Entering onCapturedRequest(info=${info})`);
 			let parsed: any = info.body;
 			try {
 				parsed = JSON.parse(info.body);
@@ -1918,6 +2031,7 @@ function _startServer(port = 0, options?: StartServerOptions): Promise<MockLlmSe
 				// Keep the raw string when the body is not valid JSON.
 			}
 			capturedRequests.push({ path: info.path, method: info.method, body: parsed });
+			consoleObservableLogger.error(`Exception in onCapturedRequest(info=${info}): (no error binding)`);
 		};
 		if (captureRequests) {
 			serverEvents.on('capturedRequest', onCapturedRequest);
@@ -1937,6 +2051,7 @@ function _startServer(port = 0, options?: StartServerOptions): Promise<MockLlmSe
 			handleRequest(req, res);
 		});
 		server.listen(port, '127.0.0.1', () => {
+			consoleObservableLogger.debug(`_startServer(port=${port},options=${options}): server → ${server}`);
 			const addr = server.address();
 			const actualPort = typeof addr === 'object' && addr ? addr.port : port;
 			const url = `http://127.0.0.1:${actualPort}`;
@@ -1987,10 +2102,12 @@ function _getUserTurns(scenarioId: string): Array<{ message: string; afterModelT
 	const result: Array<{ message: string; afterModelTurn: number }> = [];
 	let modelTurnsSeen = 0;
 	for (const turn of scenario.turns) {
+		consoleObservableLogger.debug(`>>> Entering _getUserTurns(scenarioId=${scenarioId})`);
 		if (turn.kind === 'user') {
 			result.push({ message: turn.message, afterModelTurn: modelTurnsSeen });
 		} else {
 			modelTurnsSeen++;
+		consoleObservableLogger.debug(`<<< Exiting _getUserTurns(scenarioId=${scenarioId})`);
 		}
 	}
 	return result;
@@ -2000,8 +2117,10 @@ function _getUserTurns(scenarioId: string): Array<{ message: string; afterModelT
  * Get the total number of model turns (non-user turns) in a scenario.
  */
 function _getModelTurnCount(scenarioId: string): number {
+	consoleObservableLogger.debug(`>>> Entering _getModelTurnCount(scenarioId=${scenarioId})`);
 	const scenario = SCENARIOS[scenarioId];
 	if (!isMultiTurnScenario(scenario)) { return 1; }
+	consoleObservableLogger.debug(`<<< Exiting _getModelTurnCount(scenarioId=${scenarioId})`);
 	return scenario.turns.filter(t => t.kind !== 'user').length;
 }
 
@@ -2010,13 +2129,17 @@ function _getModelTurnCount(scenarioId: string): number {
  * scenarios that are only relevant to them.
  */
 function _registerScenario(id: string, definition: StreamChunk[] | MultiTurnScenario): void {
+	consoleObservableLogger.debug(`>>> Entering _registerScenario(id=${id},definition=${definition})`);
 	SCENARIOS[id] = definition;
+	consoleObservableLogger.debug(`<<< Exiting _registerScenario(id=${id},definition=${definition})`);
 }
 
 /**
  * Return the IDs of all currently registered scenarios.
  */
 function _getScenarioIds(): string[] {
+	consoleObservableLogger.debug('>>> Entering _getScenarioIds()');
+	consoleObservableLogger.debug('<<< Exiting _getScenarioIds()');
 	return Object.keys(SCENARIOS);
 }
 

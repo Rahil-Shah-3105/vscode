@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -42,6 +43,7 @@ export class McpServerConnection extends Disposable implements IMcpServerConnect
 	/** @inheritdoc */
 	public async start(methods: IMcpClientMethods): Promise<McpConnectionState> {
 		const currentState = this._state.get();
+		consoleObservableLogger.debug(`>>> Entering start(methods=${methods})`);
 		if (!McpConnectionState.canBeStarted(currentState.state)) {
 			return this._waitForState(McpConnectionState.Kind.Running, McpConnectionState.Kind.Error);
 		}
@@ -52,33 +54,42 @@ export class McpServerConnection extends Disposable implements IMcpServerConnect
 
 		try {
 			const launch = this._delegate.start(this._collection, this.definition, this.launchDefinition, { errorOnUserInteraction: this._errorOnUserInteraction });
+			consoleObservableLogger.debug(`start(methods=${methods}): launch → ${launch}`);
 			this._launch.value = this.adoptLaunch(launch, methods);
 			return this._waitForState(McpConnectionState.Kind.Running, McpConnectionState.Kind.Error);
 		} catch (e) {
+			consoleObservableLogger.error(`Exception in start(methods=${methods}): ${(e as Error).message}`, e);
 			const errorState: McpConnectionState = {
 				state: McpConnectionState.Kind.Error,
 				message: e instanceof Error ? e.message : String(e)
 			};
 			this._state.set(errorState, undefined);
+			consoleObservableLogger.debug(`<<< Exiting start(methods=${methods})`);
 			return errorState;
 		}
 	}
 
 	private adoptLaunch(launch: IMcpMessageTransport, methods: IMcpClientMethods): IReference<IMcpMessageTransport> {
 		const store = new DisposableStore();
+		consoleObservableLogger.debug(`adoptLaunch(launch=${launch},methods=${methods}): store → ${store}`);
 		const cts = new CancellationTokenSource();
+		consoleObservableLogger.debug(`adoptLaunch(launch=${launch},methods=${methods}): cts → ${cts}`);
 
 		store.add(toDisposable(() => cts.dispose(true)));
 		store.add(launch);
 		store.add(launch.onDidLog(({ level, message }) => {
+			consoleObservableLogger.debug(`>>> Entering adoptLaunch(launch=${launch},methods=${methods})`);
 			log(this._logger, level, message);
 			const potentialBlock = this._toPotentialSandboxBlock(message);
+			consoleObservableLogger.debug(`adoptLaunch(launch=${launch},methods=${methods}): potentialBlock → ${potentialBlock}`);
 			if (potentialBlock) {
 				this._onPotentialSandboxBlock.fire(potentialBlock);
+			consoleObservableLogger.debug(`<<< Exiting adoptLaunch(launch=${launch},methods=${methods})`);
 			}
 		}));
 
 		let didStart = false;
+		consoleObservableLogger.debug(`adoptLaunch(launch=${launch},methods=${methods}): didStart → ${didStart}`);
 		store.add(autorun(reader => {
 			const state = launch.state.read(reader);
 			this._state.set(state, undefined);
@@ -121,9 +132,13 @@ export class McpServerConnection extends Disposable implements IMcpServerConnect
 	}
 
 	public async stop(): Promise<void> {
+		consoleObservableLogger.debug('>>> Entering stop()');
 		this._logger.info(localize('mcpServer.stopping', 'Stopping server {0}', this.definition.label));
 		this._launch.value?.object.stop();
 		await this._waitForState(McpConnectionState.Kind.Stopped, McpConnectionState.Kind.Error);
+		consoleObservableLogger.debug('<<< Exiting stop()');
+		consoleObservableLogger.debug('>>> Entering dispose()');
+		consoleObservableLogger.debug('<<< Exiting dispose()');
 	}
 
 	public override dispose(): void {
@@ -134,7 +149,10 @@ export class McpServerConnection extends Disposable implements IMcpServerConnect
 
 	private _waitForState(...kinds: McpConnectionState.Kind[]): Promise<McpConnectionState> {
 		const current = this._state.get();
+		consoleObservableLogger.debug(`_waitForState(kinds=${kinds}): current → ${current}`);
 		if (kinds.includes(current.state)) {
+			consoleObservableLogger.debug(`>>> Entering _waitForState(kinds=${kinds})`);
+			consoleObservableLogger.debug(`<<< Exiting _waitForState(kinds=${kinds})`);
 			return Promise.resolve(current);
 		}
 
@@ -151,6 +169,8 @@ export class McpServerConnection extends Disposable implements IMcpServerConnect
 
 	private _toPotentialSandboxBlock(message: string): IMcpPotentialSandboxBlock | undefined {
 		if (!this.definition.sandboxEnabled) {
+			consoleObservableLogger.debug(`>>> Entering _toPotentialSandboxBlock(message=${message})`);
+			consoleObservableLogger.debug(`<<< Exiting _toPotentialSandboxBlock(message=${message})`);
 			return undefined;
 		}
 
@@ -174,7 +194,9 @@ export class McpServerConnection extends Disposable implements IMcpServerConnect
 	}
 
 	private _extractSandboxPath(line: string): string | undefined {
+		consoleObservableLogger.debug(`>>> Entering _extractSandboxPath(line=${line})`);
 		const bracketedPath = line.match(/\[(\/[^\]\r\n]+)\]/);
+		consoleObservableLogger.debug(`_extractSandboxPath(line=${line}): bracketedPath → ${bracketedPath}`);
 		if (bracketedPath?.[1]) {
 			return bracketedPath[1].trim();
 		}
@@ -185,6 +207,7 @@ export class McpServerConnection extends Disposable implements IMcpServerConnect
 		}
 
 		const trailingPath = line.match(/(\/[\w.\-~/ ]+)$/);
+		consoleObservableLogger.debug(`<<< Exiting _extractSandboxPath(line=${line})`);
 		return trailingPath?.[1]?.trim();
 	}
 

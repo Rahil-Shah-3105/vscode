@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -33,6 +34,8 @@ export class SearchEditorModel {
 	) { }
 
 	async resolve(): Promise<SearchEditorData> {
+		consoleObservableLogger.debug('>>> Entering resolve()');
+		consoleObservableLogger.debug('<<< Exiting resolve()');
 		return assertReturnsDefined(searchEditorModelFactory.models.get(this.resource)).resolve();
 	}
 }
@@ -43,14 +46,19 @@ class SearchEditorModelFactory {
 	constructor() { }
 
 	initializeModelFromExistingModel(accessor: ServicesAccessor, resource: URI, config: SearchConfiguration) {
+		consoleObservableLogger.debug(`>>> Entering initializeModelFromExistingModel(accessor=${accessor},resource=${resource},config=${config})`);
 		if (this.models.has(resource)) {
 			throw Error('Unable to contruct model for resource that already exists');
 		}
 
 		const languageService = accessor.get(ILanguageService);
+		consoleObservableLogger.debug(`initializeModelFromExistingModel(accessor=${accessor},resource=${resource},config=${config}): languageService → ${languageService}`);
 		const modelService = accessor.get(IModelService);
+		consoleObservableLogger.debug(`initializeModelFromExistingModel(accessor=${accessor},resource=${resource},config=${config}): modelService → ${modelService}`);
 		const instantiationService = accessor.get(IInstantiationService);
+		consoleObservableLogger.debug(`initializeModelFromExistingModel(accessor=${accessor},resource=${resource},config=${config}): instantiationService → ${instantiationService}`);
 		const workingCopyBackupService = accessor.get(IWorkingCopyBackupService);
+		consoleObservableLogger.debug(`initializeModelFromExistingModel(accessor=${accessor},resource=${resource},config=${config}): workingCopyBackupService → ${workingCopyBackupService}`);
 
 		let ongoingResolve: Promise<SearchEditorData> | undefined;
 
@@ -69,6 +77,7 @@ class SearchEditorModelFactory {
 							configurationModel: new SearchConfigurationModel(config)
 						});
 					})();
+					consoleObservableLogger.debug(`<<< Exiting initializeModelFromExistingModel(accessor=${accessor},resource=${resource},config=${config})`);
 				}
 				return ongoingResolve;
 			}
@@ -76,14 +85,19 @@ class SearchEditorModelFactory {
 	}
 
 	initializeModelFromRawData(accessor: ServicesAccessor, resource: URI, config: SearchConfiguration, contents: string | undefined) {
+		consoleObservableLogger.debug(`>>> Entering initializeModelFromRawData(accessor=${accessor},resource=${resource},config=${config},contents=${contents})`);
 		if (this.models.has(resource)) {
 			throw Error('Unable to contruct model for resource that already exists');
 		}
 
 		const languageService = accessor.get(ILanguageService);
+		consoleObservableLogger.debug(`initializeModelFromRawData(accessor=${accessor},resource=${resource},config=${config},contents=${contents}): languageService → ${languageService}`);
 		const modelService = accessor.get(IModelService);
+		consoleObservableLogger.debug(`initializeModelFromRawData(accessor=${accessor},resource=${resource},config=${config},contents=${contents}): modelService → ${modelService}`);
 		const instantiationService = accessor.get(IInstantiationService);
+		consoleObservableLogger.debug(`initializeModelFromRawData(accessor=${accessor},resource=${resource},config=${config},contents=${contents}): instantiationService → ${instantiationService}`);
 		const workingCopyBackupService = accessor.get(IWorkingCopyBackupService);
+		consoleObservableLogger.debug(`initializeModelFromRawData(accessor=${accessor},resource=${resource},config=${config},contents=${contents}): workingCopyBackupService → ${workingCopyBackupService}`);
 
 		let ongoingResolve: Promise<SearchEditorData> | undefined;
 
@@ -102,6 +116,7 @@ class SearchEditorModelFactory {
 							configurationModel: new SearchConfigurationModel(config)
 						});
 					})();
+					consoleObservableLogger.debug(`<<< Exiting initializeModelFromRawData(accessor=${accessor},resource=${resource},config=${config},contents=${contents})`);
 				}
 				return ongoingResolve;
 			}
@@ -109,14 +124,19 @@ class SearchEditorModelFactory {
 	}
 
 	initializeModelFromExistingFile(accessor: ServicesAccessor, resource: URI, existingFile: URI) {
+		consoleObservableLogger.debug(`>>> Entering initializeModelFromExistingFile(accessor=${accessor},resource=${resource},existingFile=${existingFile})`);
 		if (this.models.has(resource)) {
 			throw Error('Unable to contruct model for resource that already exists');
 		}
 
 		const languageService = accessor.get(ILanguageService);
+		consoleObservableLogger.debug(`initializeModelFromExistingFile(accessor=${accessor},resource=${resource},existingFile=${existingFile}): languageService → ${languageService}`);
 		const modelService = accessor.get(IModelService);
+		consoleObservableLogger.debug(`initializeModelFromExistingFile(accessor=${accessor},resource=${resource},existingFile=${existingFile}): modelService → ${modelService}`);
 		const instantiationService = accessor.get(IInstantiationService);
+		consoleObservableLogger.debug(`initializeModelFromExistingFile(accessor=${accessor},resource=${resource},existingFile=${existingFile}): instantiationService → ${instantiationService}`);
 		const workingCopyBackupService = accessor.get(IWorkingCopyBackupService);
+		consoleObservableLogger.debug(`initializeModelFromExistingFile(accessor=${accessor},resource=${resource},existingFile=${existingFile}): workingCopyBackupService → ${workingCopyBackupService}`);
 
 		let ongoingResolve: Promise<SearchEditorData> | undefined;
 
@@ -136,6 +156,7 @@ class SearchEditorModelFactory {
 							configurationModel: new SearchConfigurationModel(config)
 						});
 					})();
+					consoleObservableLogger.debug(`<<< Exiting initializeModelFromExistingFile(accessor=${accessor},resource=${resource},existingFile=${existingFile})`);
 				}
 				return ongoingResolve;
 			}
@@ -144,16 +165,22 @@ class SearchEditorModelFactory {
 
 	private async tryFetchModelFromBackupService(resource: URI, languageService: ILanguageService, modelService: IModelService, workingCopyBackupService: IWorkingCopyBackupService, instantiationService: IInstantiationService): Promise<SearchEditorData | undefined> {
 		const backup = await workingCopyBackupService.resolve({ resource, typeId: SearchEditorWorkingCopyTypeId });
+		consoleObservableLogger.debug(`tryFetchModelFromBackupService(resource=${resource},languageService=${languageService},modelService=${modelService},workingCopyBackupService=${workingCopyBackupService},instantiationService=${instantiationService}): backup → ${backup}`);
 
 		let model = modelService.getModel(resource);
+		consoleObservableLogger.debug(`tryFetchModelFromBackupService(resource=${resource},languageService=${languageService},modelService=${modelService},workingCopyBackupService=${workingCopyBackupService},instantiationService=${instantiationService}): model → ${model}`);
 		if (!model && backup) {
+			consoleObservableLogger.debug(`>>> Entering tryFetchModelFromBackupService(resource=${resource},languageService=${languageService},modelService=${modelService},workingCopyBackupService=${workingCopyBackupService},instantiationService=${instantiationService})`);
 			const factory = await createTextBufferFactoryFromStream(backup.value);
 
+			consoleObservableLogger.debug(`tryFetchModelFromBackupService(resource=${resource},languageService=${languageService},modelService=${modelService},workingCopyBackupService=${workingCopyBackupService},instantiationService=${instantiationService}): factory → ${factory}`);
+			consoleObservableLogger.debug(`<<< Exiting tryFetchModelFromBackupService(resource=${resource},languageService=${languageService},modelService=${modelService},workingCopyBackupService=${workingCopyBackupService},instantiationService=${instantiationService})`);
 			model = modelService.createModel(factory, languageService.createById(SEARCH_RESULT_LANGUAGE_ID), resource);
 		}
 
 		if (model) {
 			const existingFile = model.getValue();
+			consoleObservableLogger.debug(`tryFetchModelFromBackupService(resource=${resource},languageService=${languageService},modelService=${modelService},workingCopyBackupService=${workingCopyBackupService},instantiationService=${instantiationService}): existingFile → ${existingFile}`);
 			const { text, config } = parseSerializedSearchEditor(existingFile);
 			modelService.destroyModel(resource);
 			return ({

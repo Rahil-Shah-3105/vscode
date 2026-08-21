@@ -7,6 +7,7 @@ import { Emitter, Event } from '../../../base/common/event.js';
 import { getCompressedContent, IJSONSchema } from '../../../base/common/jsonSchema.js';
 import { Disposable, DisposableStore, IDisposable, toDisposable } from '../../../base/common/lifecycle.js';
 import * as platform from '../../registry/common/platform.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 
 export const Extensions = {
 	JSONContribution: 'base.contributions.json'
@@ -57,7 +58,9 @@ export interface IJSONContributionRegistry {
 
 
 function normalizeId(id: string) {
+	consoleObservableLogger.debug(`>>> Entering normalizeId(id=${id})`);
 	if (id.length > 0 && id.charAt(id.length - 1) === '#') {
+	consoleObservableLogger.debug(`<<< Exiting normalizeId(id=${id})`);
 		return id.substring(0, id.length - 1);
 	}
 	return id;
@@ -78,20 +81,26 @@ class JSONContributionRegistry extends Disposable implements IJSONContributionRe
 
 	public registerSchema(uri: string, unresolvedSchemaContent: IJSONSchema, store?: DisposableStore): void {
 		const normalizedUri = normalizeId(uri);
+		consoleObservableLogger.debug(`registerSchema(uri=${uri},unresolvedSchemaContent=${unresolvedSchemaContent},store=${store}): normalizedUri → ${normalizedUri}`);
 		this.schemasById[normalizedUri] = unresolvedSchemaContent;
 		this._onDidChangeSchema.fire(uri);
 
 		if (store) {
+			consoleObservableLogger.debug(`>>> Entering registerSchema(uri=${uri},unresolvedSchemaContent=${unresolvedSchemaContent},store=${store})`);
 			store.add(toDisposable(() => {
 				delete this.schemasById[normalizedUri];
 				this._onDidChangeSchema.fire(uri);
+				consoleObservableLogger.debug(`<<< Exiting registerSchema(uri=${uri},unresolvedSchemaContent=${unresolvedSchemaContent},store=${store})`);
 			}));
 		}
 	}
 
 	public registerSchemaAssociation(uri: string, glob: string): IDisposable {
 		const normalizedUri = normalizeId(uri);
+		consoleObservableLogger.debug(`registerSchemaAssociation(uri=${uri},glob=${glob}): normalizedUri → ${normalizedUri}`);
 		if (!this.schemaAssociations[normalizedUri]) {
+			consoleObservableLogger.debug(`>>> Entering registerSchemaAssociation(uri=${uri},glob=${glob})`);
+			consoleObservableLogger.debug(`<<< Exiting registerSchemaAssociation(uri=${uri},glob=${glob})`);
 			this.schemaAssociations[normalizedUri] = [];
 		}
 		if (!this.schemaAssociations[normalizedUri].includes(glob)) {
@@ -115,25 +124,35 @@ class JSONContributionRegistry extends Disposable implements IJSONContributionRe
 	}
 
 	public notifySchemaChanged(uri: string): void {
+		consoleObservableLogger.debug(`>>> Entering notifySchemaChanged(uri=${uri})`);
 		this._onDidChangeSchema.fire(uri);
+		consoleObservableLogger.debug(`<<< Exiting notifySchemaChanged(uri=${uri})`);
 	}
 
 	public getSchemaContributions(): ISchemaContributions {
+		consoleObservableLogger.debug('>>> Entering getSchemaContributions()');
+		consoleObservableLogger.debug('<<< Exiting getSchemaContributions()');
 		return {
 			schemas: this.schemasById,
 		};
 	}
 
 	public getSchemaContent(uri: string): string | undefined {
+		consoleObservableLogger.debug(`>>> Entering getSchemaContent(uri=${uri})`);
 		const schema = this.schemasById[uri];
+		consoleObservableLogger.debug(`<<< Exiting getSchemaContent(uri=${uri})`);
 		return schema ? getCompressedContent(schema) : undefined;
 	}
 
 	public hasSchemaContent(uri: string): boolean {
+		consoleObservableLogger.debug(`>>> Entering hasSchemaContent(uri=${uri})`);
+		consoleObservableLogger.debug(`<<< Exiting hasSchemaContent(uri=${uri})`);
 		return !!this.schemasById[uri];
 	}
 
 	public getSchemaAssociations(): { [uri: string]: string[] } {
+		consoleObservableLogger.debug('>>> Entering getSchemaAssociations()');
+		consoleObservableLogger.debug('<<< Exiting getSchemaAssociations()');
 		return this.schemaAssociations;
 	}
 

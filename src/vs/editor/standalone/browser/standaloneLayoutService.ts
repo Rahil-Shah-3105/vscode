@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import * as dom from '../../../base/browser/dom.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { mainWindow } from '../../../base/browser/window.js';
 import { coalesce } from '../../../base/common/arrays.js';
 import { Event } from '../../../base/common/event.js';
@@ -35,6 +36,8 @@ class StandaloneLayoutService implements ILayoutService {
 	}
 
 	get activeContainerDimension() {
+		consoleObservableLogger.debug('>>> Entering activeContainerDimension()');
+		consoleObservableLogger.debug('<<< Exiting activeContainerDimension()');
 		return dom.getClientArea(this.activeContainer);
 	}
 
@@ -46,13 +49,17 @@ class StandaloneLayoutService implements ILayoutService {
 	}
 
 	getContainer() {
+		consoleObservableLogger.debug('>>> Entering getContainer()');
+		consoleObservableLogger.debug('<<< Exiting getContainer()');
 		return this.activeContainer;
 	}
 
 	whenContainerStylesLoaded() { return undefined; }
 
 	focus(): void {
+		consoleObservableLogger.debug('>>> Entering focus()');
 		this._codeEditorService.getFocusedCodeEditor()?.focus();
+		consoleObservableLogger.debug('<<< Exiting focus()');
 	}
 
 	constructor(
@@ -70,6 +77,7 @@ export class EditorScopedLayoutService extends StandaloneLayoutService {
 		@ICodeEditorService codeEditorService: ICodeEditorService,
 	) {
 		super(codeEditorService);
+		consoleObservableLogger.debug(`>>> Entering constructor(_container=${_container},codeEditorService=${codeEditorService})`);
 	}
 }
 

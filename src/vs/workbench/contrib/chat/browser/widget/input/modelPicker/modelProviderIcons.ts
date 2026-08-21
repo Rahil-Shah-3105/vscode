@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -20,7 +21,9 @@ const genericModelProviderIcon = registerIcon('chat-model-provider-generic', Cod
 
 export function getModelProviderIcon(model: ILanguageModelChatMetadataAndIdentifier): ThemeIcon {
 	const identity = `${model.metadata.vendor} ${model.metadata.family} ${model.metadata.id} ${model.metadata.name}`.toLowerCase();
+	consoleObservableLogger.debug(`getModelProviderIcon(model=${model}): identity → ${identity}`);
 	if (identity.includes('grok') || identity.includes('xai')) {
+		consoleObservableLogger.debug(`>>> Entering getModelProviderIcon(model=${model})`);
 		return xAIModelProviderIcon;
 	}
 	if (model.metadata.isBYOK) {
@@ -46,11 +49,14 @@ export function getModelProviderIcon(model: ILanguageModelChatMetadataAndIdentif
 	}
 	const modelIdentity = `${model.metadata.id} ${model.metadata.name}`.toLowerCase();
 	if (modelIdentity.includes('copilot')) {
+	consoleObservableLogger.debug(`getModelProviderIcon(model=${model}): modelIdentity → ${modelIdentity}`);
 		return copilotModelProviderIcon;
 	}
 	return genericModelProviderIcon;
 }
 
 export function getModelPickerIcon(model: ILanguageModelChatMetadataAndIdentifier): ThemeIcon {
+	consoleObservableLogger.debug(`>>> Entering getModelPickerIcon(model=${model})`);
+	consoleObservableLogger.debug(`<<< Exiting getModelPickerIcon(model=${model})`);
 	return model.metadata.statusIcon ?? getModelProviderIcon(model);
 }

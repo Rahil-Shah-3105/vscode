@@ -1,3 +1,4 @@
+import logger from "../../utils/logger.js";
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -23,7 +24,9 @@ export interface ITask<T> {
  * 		var letters = [];
  *
  * 		function letterReceived(l) {
+logger.debug(`>>> Entering letterReceived(l=${l})`);
  * 			letters.push(l);
+logger.debug(`<<< Exiting letterReceived(l=${l})`);
  * 			throttler.queue(() => { return makeTheTrip(); });
  * 		}
  */
@@ -34,22 +37,30 @@ export class Throttler<T> {
 	private queuedPromiseFactory: ITask<Promise<T>> | null;
 
 	constructor() {
+		logger.debug('>>> Entering constructor()');
 		this.activePromise = null;
 		this.queuedPromise = null;
 		this.queuedPromiseFactory = null;
+		logger.debug(`constructor(defaultDelay=${defaultDelay}): this.timeout → ${this.timeout}`);
 	}
 
 	public queue(promiseFactory: ITask<Promise<T>>): Promise<T> {
 		if (this.activePromise) {
+			logger.debug(`>>> Entering queue(promiseFactory=${promiseFactory})`);
 			this.queuedPromiseFactory = promiseFactory;
 
+			logger.debug(`queue(promiseFactory=${promiseFactory}): this.queuedPromiseFactory → ${this.queuedPromiseFactory}`);
 			if (!this.queuedPromise) {
 				const onComplete = () => {
+					logger.debug('>>> Entering onComplete()');
 					this.queuedPromise = null;
 
 					const result = this.queue(this.queuedPromiseFactory!);
+					logger.debug(`onComplete(): result → ${result}`);
 					this.queuedPromiseFactory = null;
+					logger.debug(`queue(promiseFactory=${promiseFactory}): this.queuedPromise → ${this.queuedPromise}`);
 
+					logger.debug(`onComplete(): this.queuedPromiseFactory → ${this.queuedPromiseFactory}`);
 					return result;
 				};
 
@@ -60,6 +71,7 @@ export class Throttler<T> {
 
 			return new Promise<T>((resolve, reject) => {
 				this.queuedPromise!.then(resolve, reject);
+			logger.debug(`<<< Exiting queue(promiseFactory=${promiseFactory})`);
 			});
 		}
 
@@ -69,6 +81,7 @@ export class Throttler<T> {
 			this.activePromise!.then((result: T) => {
 				this.activePromise = null;
 				resolve(result);
+				logger.debug(`queue(promiseFactory=${promiseFactory}): this.activePromise → ${this.activePromise}`);
 			}, (err: any) => {
 				this.activePromise = null;
 				reject(err);
@@ -109,27 +122,37 @@ export class Delayer<T> {
 	private task: ITask<T> | null;
 
 	constructor(defaultDelay: number) {
+		logger.debug(`>>> Entering constructor(defaultDelay=${defaultDelay})`);
 		this.defaultDelay = defaultDelay;
 		this.timeout = null;
 		this.completionPromise = null;
+		logger.debug(`constructor(defaultDelay=${defaultDelay}): this.defaultDelay → ${this.defaultDelay}`);
 		this.onResolve = null;
 		this.task = null;
+		logger.debug(`constructor(defaultDelay=${defaultDelay}): this.task → ${this.task}`);
 	}
 
 	public trigger(task: ITask<T>, delay: number = this.defaultDelay): Promise<T> {
 		this.task = task;
 		this.cancelTimeout();
 
+		logger.debug(`trigger(task=${task},delay=${delay}): this.task → ${this.task}`);
 		if (!this.completionPromise) {
+			logger.debug(`>>> Entering trigger(task=${task},delay=${delay})`);
 			this.completionPromise = new Promise<T | undefined>((resolve) => {
 				this.onResolve = resolve;
 			}).then(() => {
 				this.completionPromise = null;
 				this.onResolve = null;
+				logger.debug(`trigger(task=${task},delay=${delay}): this.onResolve → ${this.onResolve}`);
+				logger.debug(`trigger(task=${task},delay=${delay}): this.completionPromise → ${this.completionPromise}`);
 
 				const result = this.task!();
+				logger.debug(`trigger(task=${task},delay=${delay}): result → ${result}`);
 				this.task = null;
 
+			logger.debug(`<<< Exiting trigger(task=${task},delay=${delay})`);
+			logger.debug(`<<< Exiting trigger(promiseFactory=${promiseFactory},delay=${delay})`);
 				return result;
 			});
 		}
@@ -137,12 +160,15 @@ export class Delayer<T> {
 		this.timeout = setTimeout(() => {
 			this.timeout = null;
 			this.onResolve!(undefined);
+			logger.debug(`trigger(task=${task},delay=${delay}): this.timeout → ${this.timeout}`);
 		}, delay);
 
 		return this.completionPromise;
 	}
 
 	public isTriggered(): boolean {
+		logger.debug('>>> Entering isTriggered()');
+		logger.debug('<<< Exiting isTriggered()');
 		return this.timeout !== null;
 	}
 
@@ -150,14 +176,19 @@ export class Delayer<T> {
 		this.cancelTimeout();
 
 		if (this.completionPromise) {
+			logger.debug('>>> Entering cancel()');
 			this.completionPromise = null;
+			logger.debug(`cancel(): this.completionPromise → ${this.completionPromise}`);
+			logger.debug('<<< Exiting cancel()');
 		}
 	}
 
 	private cancelTimeout(): void {
 		if (this.timeout !== null) {
+			logger.debug('>>> Entering cancelTimeout()');
 			clearTimeout(this.timeout);
 			this.timeout = null;
+			logger.debug(`cancelTimeout(): this.timeout → ${this.timeout}`);
 		}
 	}
 }

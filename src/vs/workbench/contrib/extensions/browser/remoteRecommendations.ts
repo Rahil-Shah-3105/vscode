@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -20,7 +21,9 @@ export class RemoteRecommendations extends ExtensionRecommendations {
 	}
 
 	protected async doActivate(): Promise<void> {
+		consoleObservableLogger.debug('>>> Entering doActivate()');
 		const extensionTips = { ...this.productService.remoteExtensionTips, ...this.productService.virtualWorkspaceExtensionTips };
+		consoleObservableLogger.debug(`doActivate(): extensionTips → ${extensionTips}`);
 		const currentPlatform = PlatformToString(platform);
 		this._recommendations = Object.values(extensionTips).filter(({ supportedPlatforms }) => !supportedPlatforms || supportedPlatforms.includes(currentPlatform)).map(extension => ({
 			extension: extension.extensionId.toLowerCase(),
@@ -29,6 +32,7 @@ export class RemoteRecommendations extends ExtensionRecommendations {
 				reasonText: ''
 			}
 		}));
+		consoleObservableLogger.debug('<<< Exiting doActivate()');
 	}
 }
 

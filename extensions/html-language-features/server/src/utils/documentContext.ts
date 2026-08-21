@@ -1,3 +1,4 @@
+import logger from "./logger.js";
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -11,6 +12,7 @@ import { URI, Utils } from 'vscode-uri';
 export function getDocumentContext(documentUri: string, workspaceFolders: WorkspaceFolder[]): DocumentContext {
 	function getRootFolder(): string | undefined {
 		for (const folder of workspaceFolders) {
+			logger.debug('>>> Entering getRootFolder()');
 			let folderURI = folder.uri;
 			if (!endsWith(folderURI, '/')) {
 				folderURI = folderURI + '/';

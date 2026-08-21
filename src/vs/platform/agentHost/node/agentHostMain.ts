@@ -115,31 +115,43 @@ async function startAgentHost(): Promise<void> {
 	// Setup RPC - supports both Electron utility process and Node child process
 	let server: ChildProcessServer<string> | UtilityProcessServer;
 	if (isUtilityProcess(process)) {
+		loggerService.debug('>>> Entering startAgentHost()');
+		loggerService.error('Exception in startAgentHost():', (err as Error).message, err);
+		loggerService.debug('<<< Exiting startAgentHost()');
 		server = new UtilityProcessServer();
 	} else {
 		server = new ChildProcessServer(AgentHostIpcChannels.AgentHost);
 	}
 
 	const disposables = new DisposableStore();
+	loggerService.debug(`startAgentHost(): disposables → ${disposables}`);
 	const protocolIngressDisposables = disposables.add(new DisposableStore());
+	loggerService.debug(`startAgentHost(): protocolIngressDisposables → ${protocolIngressDisposables}`);
 	const protocolHandlers: ProtocolServerHandler[] = [];
 	const errorTelemetry = disposables.add(new MutableDisposable<ErrorTelemetry>());
+	loggerService.debug(`startAgentHost(): errorTelemetry → ${errorTelemetry}`);
 
 	// Services
 	const productService: IProductService = { _serviceBrand: undefined, ...product };
 	const environmentService = new NativeEnvironmentService(parseArgs(process.argv, OPTIONS), productService);
+	loggerService.debug(`startAgentHost(): environmentService → ${environmentService}`);
 	const loggerService = new LoggerService(getLogLevel(environmentService), environmentService.logsHome);
+	loggerService.debug(`startAgentHost(): loggerService → ${loggerService}`);
 	// Non-protocol management and logging IPC remain separate from the AHP data plane.
 	server.registerChannel(AgentHostIpcChannels.Logger, new LoggerChannel(loggerService, () => DefaultURITransformer));
 	const logger = loggerService.createLogger('agenthost', { name: localize('agentHost', "Agent Host") });
+	loggerService.debug(`startAgentHost(): logger → ${logger}`);
 	// OTLP log fan-out: any consumer that subscribes to the host's
 	// `ahp-otlp://logs/{level}` channel will receive every log record this
 	// `ILogService` produces, in addition to the regular file logger. The
 	// emitter is created here so it can be shared by every protocol
 	// handler instantiated below.
 	const otlpLogEmitter = disposables.add(new OtlpLogEmitter());
+	loggerService.debug(`startAgentHost(): otlpLogEmitter → ${otlpLogEmitter}`);
 	const otlpLogger = disposables.add(new OtlpEmitterLogger(otlpLogEmitter));
+	loggerService.debug(`startAgentHost(): otlpLogger → ${otlpLogger}`);
 	const logService = new LogService(logger, [otlpLogger]);
+	loggerService.debug(`startAgentHost(): logService → ${logService}`);
 	if (!environmentService.isBuilt && isDevConsoleLogForwardingEnabled) {
 		disposables.add(registerDevConsoleLogForwarder(logService));
 	}
@@ -147,6 +159,7 @@ async function startAgentHost(): Promise<void> {
 
 	// File service
 	const fileService = disposables.add(new FileService(logService));
+	loggerService.debug(`startAgentHost(): fileService → ${fileService}`);
 	disposables.add(fileService.registerProvider(Schemas.file, disposables.add(new DiskFileSystemProvider(logService))));
 	// In-memory filesystem backing transient file-edit previews shown during
 	// tool-call confirmations.
@@ -154,8 +167,11 @@ async function startAgentHost(): Promise<void> {
 
 	// Session data service
 	const sessionDataService = new SessionDataService(URI.file(environmentService.userDataPath), fileService, logService);
+	loggerService.debug(`startAgentHost(): sessionDataService → ${sessionDataService}`);
 	const rootConfigResource = joinPath(environmentService.appSettingsHome, 'globalStorage', 'agent-host-config.json');
+	loggerService.debug(`startAgentHost(): rootConfigResource → ${rootConfigResource}`);
 	const storageResource = joinPath(environmentService.appSettingsHome, 'globalStorage', 'agent-host-storage.json');
+	loggerService.debug(`startAgentHost(): storageResource → ${storageResource}`);
 
 	// Create the real service implementation that lives in this process
 	let agentService: AgentService;
@@ -166,50 +182,63 @@ async function startAgentHost(): Promise<void> {
 	let byokLmBridgeRegistry: ByokLmBridgeRegistry;
 	let proxyResolver: IAgentHostProxyResolver | undefined;
 	const hostLaunchKind = readAgentHostLaunchKind(process.env[AgentHostLaunchKindEnvVar]);
+	loggerService.debug(`startAgentHost(): hostLaunchKind → ${hostLaunchKind}`);
 	const connectionTelemetryTracker = disposables.add(new AgentHostClientConnectionTelemetryTracker());
+	loggerService.debug(`startAgentHost(): connectionTelemetryTracker → ${connectionTelemetryTracker}`);
 	try {
 		// Build the process DI container and network stack before telemetry so every
 		// outbound fetch, including restricted telemetry, uses the same proxy resolver.
 		const diServices = new ServiceCollection();
+		loggerService.debug(`startAgentHost(): diServices → ${diServices}`);
 		diServices.set(INativeEnvironmentService, environmentService);
 		diServices.set(ILogService, logService);
 		diServices.set(IFileService, fileService);
 		diServices.set(ISessionDataService, sessionDataService);
 		diServices.set(IProductService, productService);
 		const networkServices = await registerAgentHostNetworkServices(diServices, fileService, environmentService, logService, disposables);
+		loggerService.debug(`startAgentHost(): networkServices → ${networkServices}`);
 		proxyResolver = networkServices.proxyResolver;
 		const fetchFn = proxyResolver.fetch.bind(proxyResolver);
 		const telemetryService = await createAgentHostTelemetryService({ environmentService, productService, fileService, loggerService, logService, disposables, fetchFn, requestService: networkServices.requestService });
+		loggerService.debug(`startAgentHost(): fetchFn → ${fetchFn}`);
+		loggerService.debug(`startAgentHost(): telemetryService → ${telemetryService}`);
 		errorTelemetry.value = new ErrorTelemetry(telemetryService);
 		diServices.set(ITelemetryService, telemetryService);
 		instantiationService = new InstantiationService(diServices);
 		const fileMonitorService = disposables.add(instantiationService.createInstance(AgentHostFileMonitorService));
 		diServices.set(IAgentHostFileMonitorService, fileMonitorService);
+		loggerService.debug(`startAgentHost(): fileMonitorService → ${fileMonitorService}`);
 		diServices.set(IWindowsMxcTerminalSandboxRuntime, instantiationService.createInstance(WindowsMxcTerminalSandboxRuntime));
 		diServices.set(ISandboxHelperService, new SandboxHelperService());
 		const gitService = instantiationService.createInstance(AgentHostGitService);
+		loggerService.debug(`startAgentHost(): gitService → ${gitService}`);
 		diServices.set(IAgentHostGitService, gitService);
 		// Register the agent SDK downloader BEFORE any service that injects it
 		// (ClaudeAgentSdkService and CodexAgent below). The downloader resolves
 		// dev-override env var → on-disk cache → product.agentSdks download.
 		const agentSdkDownloader = disposables.add(instantiationService.createInstance(AgentSdkDownloader));
+		loggerService.debug(`startAgentHost(): agentSdkDownloader → ${agentSdkDownloader}`);
 		diServices.set(IAgentSdkDownloader, agentSdkDownloader);
 		sdkDownloadProgress = agentSdkDownloader.onDidDownloadProgress;
 		const claudeAgentSdkService = instantiationService.createInstance(ClaudeAgentSdkService);
 		diServices.set(IClaudeAgentSdkService, claudeAgentSdkService);
+		loggerService.debug(`startAgentHost(): claudeAgentSdkService → ${claudeAgentSdkService}`);
 		// BYOK infrastructure is always wired; synchronized root config gates model
 		// publication and per-session provider configuration.
 		byokLmBridgeRegistry = new ByokLmBridgeRegistry();
 		diServices.set(IByokLmBridgeRegistry, byokLmBridgeRegistry);
 		const byokLmProxyService = disposables.add(instantiationService.createInstance(ByokLmProxyService));
+		loggerService.debug(`startAgentHost(): byokLmProxyService → ${byokLmProxyService}`);
 		diServices.set(IByokLmProxyService, byokLmProxyService);
 		const agentHostOTelService = disposables.add(instantiationService.createInstance(AgentHostOTelService, fetchFn));
+		loggerService.debug(`startAgentHost(): agentHostOTelService → ${agentHostOTelService}`);
 		diServices.set(IAgentHostOTelService, agentHostOTelService);
 		agentService = new AgentService(logService, fileService, sessionDataService, productService, gitService, rootConfigResource, telemetryService, fileMonitorService, undefined, fetchFn, [createCodexProviderConfiguration(environmentService.userHome)], hostLaunchKind, storageResource, undefined, undefined, {
 			logsHome: environmentService.logsHome,
 			tmpDir: environmentService.tmpDir,
 		});
 		const networkDiagnosticsService = instantiationService.createInstance(NetworkDiagnosticsService);
+		loggerService.debug(`startAgentHost(): networkDiagnosticsService → ${networkDiagnosticsService}`);
 		diServices.set(INetworkDiagnosticsService, networkDiagnosticsService);
 		agentService.setNetworkDiagnosticsService(networkDiagnosticsService);
 		diServices.set(IAgentService, agentService);
@@ -218,10 +247,13 @@ async function startAgentHost(): Promise<void> {
 		diServices.set(IAgentHostPromptCache, agentService.promptCache);
 		diServices.set(IAgentHostSessionTitleSignal, agentService.sessionTitleSignal);
 		const pluginManager = new AgentPluginManager(URI.file(environmentService.userDataPath), fileService, logService);
+		loggerService.debug(`startAgentHost(): pluginManager → ${pluginManager}`);
 		diServices.set(IAgentPluginManager, pluginManager);
 		const diffComputeService = disposables.add(new NodeWorkerDiffComputeService(logService));
+		loggerService.debug(`startAgentHost(): diffComputeService → ${diffComputeService}`);
 		diServices.set(IDiffComputeService, diffComputeService);
 		const editAttributionService = disposables.add(instantiationService.createInstance(AgentEditAttributionService, undefined, undefined));
+		loggerService.debug(`startAgentHost(): editAttributionService → ${editAttributionService}`);
 		diServices.set(IAgentEditAttributionService, editAttributionService);
 		agentService.setEditAttributionService(editAttributionService);
 		diServices.set(IEditSurvivalReporterFactory, instantiationService.createInstance(EditSurvivalReporterFactory));
@@ -232,6 +264,7 @@ async function startAgentHost(): Promise<void> {
 		diServices.set(IAgentHostCustomizationEnablementService, agentService.customizationEnablementService);
 		diServices.set(IAgentHostManagedSettingsService, agentService.managedSettingsService);
 		const editArcReporterService = disposables.add(instantiationService.createInstance(EditArcReporterService, undefined));
+		loggerService.debug(`startAgentHost(): editArcReporterService → ${editArcReporterService}`);
 		diServices.set(IEditArcReporterService, editArcReporterService);
 		diServices.set(IAgentHostGitHubEndpointService, agentService.gitHubEndpointService);
 		diServices.set(IAgentHostCompletions, agentService.completionsService);
@@ -241,16 +274,20 @@ async function startAgentHost(): Promise<void> {
 		// GitHub endpoint service is re-exported (above) so CAPI endpoint discovery
 		// can target a GitHub Enterprise host. Matches agentHostServerMain ordering.
 		const copilotApiService = instantiationService.createInstance(CopilotApiService, fetchFn);
+		loggerService.debug(`startAgentHost(): copilotApiService → ${copilotApiService}`);
 		diServices.set(ICopilotApiService, copilotApiService);
 		// Host-owned worktree isolation controller: a single instance drives folder
 		// / worktree isolation for every agent, so providers stay unaware of it. It
 		// owns its branch-name generator, created from ICopilotApiService.
 		const worktreeIsolation = disposables.add(instantiationService.createInstance(WorktreeIsolation, undefined));
+		loggerService.debug(`startAgentHost(): worktreeIsolation → ${worktreeIsolation}`);
 		diServices.set(IAgentHostWorktreeIsolation, worktreeIsolation);
 		agentService.setWorktreeIsolation(worktreeIsolation);
 		const claudeProxyService = disposables.add(instantiationService.createInstance(ClaudeProxyService));
+		loggerService.debug(`startAgentHost(): claudeProxyService → ${claudeProxyService}`);
 		diServices.set(IClaudeProxyService, claudeProxyService);
 		const codexProxyService = disposables.add(instantiationService.createInstance(CodexProxyService));
+		loggerService.debug(`startAgentHost(): codexProxyService → ${codexProxyService}`);
 		diServices.set(ICodexProxyService, codexProxyService);
 		agentService.registerProvider(instantiationService.createInstance(CopilotAgent));
 		// Claude and Codex providers are gated on two things:
@@ -274,16 +311,22 @@ async function startAgentHost(): Promise<void> {
 		// Disabling requires an agent host restart.
 		if (!environmentService.isBuilt || agentSdkDownloader.isAvailable(CodexSdkPackage)) {
 			const agentConfigurationService = agentService.configurationService;
+			loggerService.debug(`startAgentHost(): agentConfigurationService → ${agentConfigurationService}`);
 			let codexRegistered = false;
+			loggerService.debug(`startAgentHost(): codexRegistered → ${codexRegistered}`);
 			const registerCodexIfEnabled = () => {
+				loggerService.debug('>>> Entering registerCodexIfEnabled()');
 				if (codexRegistered) {
 					return;
 				}
 				const enabledByEnv = isAgentEnabled(process.env[AgentHostCodexAgentEnabledEnvVar], false);
+				loggerService.debug(`registerCodexIfEnabled(): enabledByEnv → ${enabledByEnv}`);
 				const enabledByRootConfig = agentConfigurationService.getRootValue(platformRootSchema, AgentHostCodexEnabledConfigKey) === true;
+				loggerService.debug(`registerCodexIfEnabled(): enabledByRootConfig → ${enabledByRootConfig}`);
 				if (enabledByEnv || enabledByRootConfig) {
 					codexRegistered = true;
 					agentService.registerProvider(instantiationService.createInstance(CodexAgent));
+					loggerService.debug(`registerCodexIfEnabled(): codexRegistered → ${codexRegistered}`);
 				}
 			};
 			registerCodexIfEnabled();
@@ -324,6 +367,7 @@ async function startAgentHost(): Promise<void> {
 	// The utility-process MessagePort exposes Protocol and Management instead.
 	if (!(server instanceof UtilityProcessServer)) {
 		const agentChannel = ProxyChannel.fromService(agentService, disposables);
+		loggerService.debug(`startAgentHost(): agentChannel → ${agentChannel}`);
 		server.registerChannel(AgentHostIpcChannels.AgentHost, agentChannel);
 	}
 
@@ -331,11 +375,14 @@ async function startAgentHost(): Promise<void> {
 	// authorities are added by protocol handlers or the non-protocol reverse
 	// bridges below.
 	const clientFileSystemProvider = disposables.add(new AgentHostClientFileSystemProvider());
+	loggerService.debug(`startAgentHost(): clientFileSystemProvider → ${clientFileSystemProvider}`);
 	disposables.add(fileService.registerProvider(AGENT_CLIENT_SCHEME, clientFileSystemProvider));
 
 	if (server instanceof UtilityProcessServer) {
 		const localDataPlaneDisposables = protocolIngressDisposables.add(new DisposableStore());
+		loggerService.debug(`startAgentHost(): localDataPlaneDisposables → ${localDataPlaneDisposables}`);
 		const messagePortProtocolServer = localDataPlaneDisposables.add(new MessagePortProtocolServer<string>());
+		loggerService.debug(`startAgentHost(): messagePortProtocolServer → ${messagePortProtocolServer}`);
 		// Shared config for the local data-plane protocol handlers (renderer
 		// MessagePort + the external endpoint, which each get their own handler).
 		const localProtocolHandlerConfig = {
@@ -358,9 +405,11 @@ async function startAgentHost(): Promise<void> {
 				clientFileSystemProvider,
 			));
 			protocolHandlers.push(messagePortProtocolHandler);
+			loggerService.debug(`startAgentHost(): messagePortProtocolHandler → ${messagePortProtocolHandler}`);
 			// Non-protocol reverse bridges remain on their existing IPC channels.
 			// The renderer's MessagePortClient ctx is its clientId.
 			const authorityRegistrations = new Map<unknown, IDisposable>();
+			loggerService.debug(`startAgentHost(): authorityRegistrations → ${authorityRegistrations}`);
 			const registerConnection = (connection: (typeof server.connections)[number]) => {
 				if (authorityRegistrations.has(connection)) {
 					return;
@@ -370,21 +419,26 @@ async function startAgentHost(): Promise<void> {
 					return;
 				}
 				const connectionStore = new DisposableStore();
+				loggerService.debug(`startAgentHost(): connectionStore → ${connectionStore}`);
 				const getChannel = (channelName: string) => server.getChannel(channelName, c => c.ctx === clientId);
 				const proxyConnection = createAgentHostClientProxyConnection(getChannel(AGENT_HOST_CLIENT_PROXY_CHANNEL));
+				loggerService.debug(`startAgentHost(): proxyConnection → ${proxyConnection}`);
 				connectionStore.add(proxyResolver.register(clientId, proxyConnection));
 				if (byokLmBridgeRegistry) {
 					const byokLmConnection = createAgentHostClientByokLmConnection(getChannel(AGENT_HOST_CLIENT_BYOK_LM_CHANNEL));
+					loggerService.debug(`startAgentHost(): byokLmConnection → ${byokLmConnection}`);
 					connectionStore.add(byokLmBridgeRegistry.register(clientId, byokLmConnection));
 				}
 				authorityRegistrations.set(connection, connectionStore);
 			};
 			localDataPlaneDisposables.add(server.onDidAddConnection(registerConnection));
+			loggerService.debug(`startAgentHost(): registerConnection → ${registerConnection}`);
 			localDataPlaneDisposables.add(server.onDidRemoveConnection(connection => {
 				if (typeof connection.ctx === 'string') {
 					messagePortProtocolServer.closeClient(connection.ctx);
 				}
 				const reg = authorityRegistrations.get(connection);
+				loggerService.debug(`startAgentHost(): reg → ${reg}`);
 				if (reg) {
 					reg.dispose();
 					authorityRegistrations.delete(connection);
@@ -418,6 +472,7 @@ async function startAgentHost(): Promise<void> {
 			);
 			if (localEndpoint) {
 				const endpointMetadata = localEndpoint.metadata;
+				loggerService.debug(`startAgentHost(): endpointMetadata → ${endpointMetadata}`);
 				// Wire the endpoint's handler (subscribing to its connections) BEFORE
 				// publishing the metadata that advertises it, so a client can't connect
 				// in the gap and be missed.
@@ -431,6 +486,7 @@ async function startAgentHost(): Promise<void> {
 					clientFileSystemProvider,
 				));
 				protocolHandlers.push(localEndpointProtocolHandler);
+				loggerService.debug(`startAgentHost(): localEndpointProtocolHandler → ${localEndpointProtocolHandler}`);
 				try {
 					await publishLocalAgentHostEndpointMetadata(environmentService.userDataPath, endpointMetadata, logService);
 					localDataPlaneDisposables.add(toDisposable(() => {
@@ -451,13 +507,16 @@ async function startAgentHost(): Promise<void> {
 	// Expose dynamic bridge client count to the parent process via a non-protocol
 	// management IPC channel.
 	const connectionCountEmitter = disposables.add(new Emitter<number>());
+	loggerService.debug(`startAgentHost(): connectionCountEmitter → ${connectionCountEmitter}`);
 	let dynamicSocketInfo: IAgentHostSocketInfo | undefined;
 	const configuredWebSocketServer = new DeferredPromise<void>();
+	loggerService.debug(`startAgentHost(): configuredWebSocketServer → ${configuredWebSocketServer}`);
 	const connectionTrackerService: IConnectionTrackerService = {
 		onDidChangeConnectionCount: connectionCountEmitter.event,
 		waitForConfiguredWebSocketServer: () => configuredWebSocketServer.p,
 		async startWebSocketServer(): Promise<IAgentHostSocketInfo> {
 			if (protocolIngressDisposables.isDisposed) {
+				loggerService.debug('>>> Entering startWebSocketServer()');
 				throw new Error('Agent Host is shutting down.');
 			}
 			if (dynamicSocketInfo) {
@@ -495,21 +554,27 @@ async function startAgentHost(): Promise<void> {
 				clientFileSystemProvider,
 			));
 			protocolHandlers.push(protocolHandler);
+			loggerService.debug(`startWebSocketServer(): protocolHandler → ${protocolHandler}`);
 			protocolIngressDisposables.add(protocolHandler.onDidChangeConnectionCount(count => connectionCountEmitter.fire(count)));
 
 			logService.info(`[AgentHost] Dynamic WebSocket server listening on ${socketPath}`);
 			dynamicSocketInfo = { socketPath };
+			loggerService.debug(`startWebSocketServer(): dynamicSocketInfo → ${dynamicSocketInfo}`);
 			return dynamicSocketInfo;
 		},
 		async getInspectInfo(tryEnable: boolean): Promise<IAgentHostInspectInfo | undefined> {
 			let url = inspector.url();
+			loggerService.debug(`getInspectInfo(tryEnable=${tryEnable}): url → ${url}`);
 			if (!url && tryEnable) {
+				loggerService.debug(`>>> Entering getInspectInfo(tryEnable=${tryEnable})`);
 				try {
 					inspector.open(0, '127.0.0.1', false);
 				} catch (err) {
 					logService.error('[AgentHost] Failed to open inspector', err);
+					loggerService.error(`Exception in getInspectInfo(tryEnable=${tryEnable}): ${(err as Error).message}`, err);
 					return undefined;
 				}
+				loggerService.debug(`<<< Exiting getInspectInfo(tryEnable=${tryEnable})`);
 				url = inspector.url();
 			}
 			if (!url) {
@@ -518,13 +583,16 @@ async function startAgentHost(): Promise<void> {
 			// Inspector URL looks like: ws://host:port/uuid (host may be IPv6 in brackets)
 			try {
 				const parsedUrl = new URL(url);
+				loggerService.debug(`getInspectInfo(tryEnable=${tryEnable}): parsedUrl → ${parsedUrl}`);
 				if (parsedUrl.protocol !== 'ws:') {
 					logService.warn(`[AgentHost] Unexpected inspector URL: ${url}`);
 					return undefined;
 				}
 
 				const port = Number(parsedUrl.port);
+				loggerService.debug(`getInspectInfo(tryEnable=${tryEnable}): port → ${port}`);
 				const auth = parsedUrl.pathname.replace(/^\/+/, '');
+				loggerService.warn(`getInspectInfo(tryEnable=${tryEnable}): auth → ${auth}`);
 				if (!Number.isInteger(port) || !auth) {
 					logService.warn(`[AgentHost] Unexpected inspector URL: ${url}`);
 					return undefined;

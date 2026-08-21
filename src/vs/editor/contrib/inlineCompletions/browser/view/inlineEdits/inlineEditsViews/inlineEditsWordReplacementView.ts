@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -44,6 +45,8 @@ export class WordReplacementsViewData implements IEquatable<WordReplacementsView
 	) { }
 
 	equals(other: WordReplacementsViewData): boolean {
+		consoleObservableLogger.debug(`>>> Entering equals(other=${other})`);
+		consoleObservableLogger.debug(`<<< Exiting equals(other=${other})`);
 		return this.edit.equals(other.edit) && this.alternativeAction === other.alternativeAction;
 	}
 }
@@ -84,6 +87,7 @@ export class InlineEditsWordReplacementView extends Disposable implements IInlin
 		@IUserInteractionService private readonly _userInteractionService: IUserInteractionService,
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(_editor=${_editor},_viewData=${_viewData},_tabAction=${_tabAction},_languageService=${_languageService},_themeService=${_themeService},_keybindingService=${_keybindingService},_hoverService=${_hoverService},_userInteractionService=${_userInteractionService})`);
 		this._start = this._editor.observePosition(constObservable(this._viewData.edit.range.getStartPosition()), this._store);
 		this._end = this._editor.observePosition(constObservable(this._viewData.edit.range.getEndPosition()), this._store);
 		this._line = document.createElement('div');
@@ -104,6 +108,9 @@ export class InlineEditsWordReplacementView extends Disposable implements IInlin
 			const t = tm.tokenization.tokenizeLinesAt(this._viewData.edit.range.startLineNumber, [lineToTokenize])?.[0];
 			let tokens: LineTokens;
 			if (t) {
+				consoleObservableLogger.debug(`constructor(_editor=${_editor},_viewData=${_viewData},_tabAction=${_tabAction},_languageService=${_languageService},_themeService=${_themeService},_keybindingService=${_keybindingService},_hoverService=${_hoverService},_userInteractionService=${_userInteractionService}): origLine → ${origLine}`);
+				consoleObservableLogger.debug(`constructor(_editor=${_editor},_viewData=${_viewData},_tabAction=${_tabAction},_languageService=${_languageService},_themeService=${_themeService},_keybindingService=${_keybindingService},_hoverService=${_hoverService},_userInteractionService=${_userInteractionService}): tm → ${tm}`);
+				consoleObservableLogger.debug(`constructor(_editor=${_editor},_viewData=${_viewData},_tabAction=${_tabAction},_languageService=${_languageService},_themeService=${_themeService},_keybindingService=${_keybindingService},_hoverService=${_hoverService},_userInteractionService=${_userInteractionService}): edit → ${edit}`);
 				tokens = TokenArray.fromLineTokens(t).slice(edit.getRangeAfterReplace()).toLineTokens(this._viewData.edit.text, this._languageService.languageIdCodec);
 			} else {
 				tokens = LineTokens.createEmpty(this._viewData.edit.text, this._languageService.languageIdCodec);
@@ -113,6 +120,8 @@ export class InlineEditsWordReplacementView extends Disposable implements IInlin
 		});
 		const modifiedLineHeight = this._editor.observeLineHeightForPosition(this._viewData.edit.range.getStartPosition());
 		const altCount = observableFromPromise(this._viewData.alternativeAction?.count ?? new Promise<undefined>(resolve => resolve(undefined))).map(c => c.value);
+		consoleObservableLogger.debug(`constructor(_editor=${_editor},_viewData=${_viewData},_tabAction=${_tabAction},_languageService=${_languageService},_themeService=${_themeService},_keybindingService=${_keybindingService},_hoverService=${_hoverService},_userInteractionService=${_userInteractionService}): modifiedLineHeight → ${modifiedLineHeight}`);
+		consoleObservableLogger.debug(`constructor(_editor=${_editor},_viewData=${_viewData},_tabAction=${_tabAction},_languageService=${_languageService},_themeService=${_themeService},_keybindingService=${_keybindingService},_hoverService=${_hoverService},_userInteractionService=${_userInteractionService}): altCount → ${altCount}`);
 		const altModifierActive = derived(this, reader => this._userInteractionService.readModifierKeyStatus(this._editor.editor.getDomNode()!, reader).shiftKey);
 		this._layout = derived(this, reader => {
 			this._renderTextEffect.read(reader);
@@ -121,11 +130,14 @@ export class InlineEditsWordReplacementView extends Disposable implements IInlin
 
 			// TODO@hediet better about widgetStart and widgetEnd in a single transaction!
 			if (!widgetStart || !widgetEnd || widgetStart.x > widgetEnd.x || widgetStart.y > widgetEnd.y) {
+				consoleObservableLogger.debug(`constructor(_editor=${_editor},_viewData=${_viewData},_tabAction=${_tabAction},_languageService=${_languageService},_themeService=${_themeService},_keybindingService=${_keybindingService},_hoverService=${_hoverService},_userInteractionService=${_userInteractionService}): altModifierActive → ${altModifierActive}`);
+				consoleObservableLogger.debug(`constructor(_editor=${_editor},_viewData=${_viewData},_tabAction=${_tabAction},_languageService=${_languageService},_themeService=${_themeService},_keybindingService=${_keybindingService},_hoverService=${_hoverService},_userInteractionService=${_userInteractionService}): widgetStart → ${widgetStart}`);
 				return undefined;
 			}
 
 			const lineHeight = modifiedLineHeight.read(reader);
 			if (lineHeight <= 0) {
+				consoleObservableLogger.debug(`constructor(_editor=${_editor},_viewData=${_viewData},_tabAction=${_tabAction},_languageService=${_languageService},_themeService=${_themeService},_keybindingService=${_keybindingService},_hoverService=${_hoverService},_userInteractionService=${_userInteractionService}): lineHeight → ${lineHeight}`);
 				return undefined;
 			}
 			const scrollLeft = this._editor.scrollLeft.read(reader);
@@ -137,14 +149,20 @@ export class InlineEditsWordReplacementView extends Disposable implements IInlin
 
 			let alternativeAction = undefined;
 			if (this._viewData.alternativeAction) {
+				consoleObservableLogger.debug(`constructor(_editor=${_editor},_viewData=${_viewData},_tabAction=${_tabAction},_languageService=${_languageService},_themeService=${_themeService},_keybindingService=${_keybindingService},_hoverService=${_hoverService},_userInteractionService=${_userInteractionService}): scrollLeft → ${scrollLeft}`);
+				consoleObservableLogger.debug(`constructor(_editor=${_editor},_viewData=${_viewData},_tabAction=${_tabAction},_languageService=${_languageService},_themeService=${_themeService},_keybindingService=${_keybindingService},_hoverService=${_hoverService},_userInteractionService=${_userInteractionService}): modifiedOffset → ${modifiedOffset}`);
+				consoleObservableLogger.debug(`constructor(_editor=${_editor},_viewData=${_viewData},_tabAction=${_tabAction},_languageService=${_languageService},_themeService=${_themeService},_keybindingService=${_keybindingService},_hoverService=${_hoverService},_userInteractionService=${_userInteractionService}): w → ${w}`);
 				const label = this._viewData.alternativeAction.label;
 				const count = altCount.read(reader);
 				const active = altModifierActive.read(reader);
+				consoleObservableLogger.debug(`constructor(_editor=${_editor},_viewData=${_viewData},_tabAction=${_tabAction},_languageService=${_languageService},_themeService=${_themeService},_keybindingService=${_keybindingService},_hoverService=${_hoverService},_userInteractionService=${_userInteractionService}): count → ${count}`);
+				consoleObservableLogger.debug(`constructor(_editor=${_editor},_viewData=${_viewData},_tabAction=${_tabAction},_languageService=${_languageService},_themeService=${_themeService},_keybindingService=${_keybindingService},_hoverService=${_hoverService},_userInteractionService=${_userInteractionService}): active → ${active}`);
 				const occurrencesLabel = count !== undefined ? count === 1 ?
 					localize('labelOccurence', "{0} 1 occurrence", label) :
 					localize('labelOccurences', "{0} {1} occurrences", label, count)
 					: label;
 				const keybindingTooltip = localize('shiftToSeeOccurences', "{0} show occurrences", '[shift]');
+				consoleObservableLogger.debug(`constructor(_editor=${_editor},_viewData=${_viewData},_tabAction=${_tabAction},_languageService=${_languageService},_themeService=${_themeService},_keybindingService=${_keybindingService},_hoverService=${_hoverService},_userInteractionService=${_userInteractionService}): keybindingTooltip → ${keybindingTooltip}`);
 				alternativeAction = {
 					label: count !== undefined ? (active ? occurrencesLabel : label) : label,
 					tooltip: occurrencesLabel ? `${occurrencesLabel}\n${keybindingTooltip}` : undefined,
@@ -183,23 +201,31 @@ export class InlineEditsWordReplacementView extends Disposable implements IInlin
 		}, [
 			derived(this, reader => {
 				const layout = mapOutFalsy(this._layout).read(reader);
+				consoleObservableLogger.debug(`constructor(_editor=${_editor},_viewData=${_viewData},_tabAction=${_tabAction},_languageService=${_languageService},_themeService=${_themeService},_keybindingService=${_keybindingService},_hoverService=${_hoverService},_userInteractionService=${_userInteractionService}): layout → ${layout}`);
 				if (!layout) {
 					return [];
 				}
 
 				const originalBorderColor = getOriginalBorderColor(this._tabAction).map(c => asCssVariable(c)).read(reader);
+				consoleObservableLogger.debug(`constructor(_editor=${_editor},_viewData=${_viewData},_tabAction=${_tabAction},_languageService=${_languageService},_themeService=${_themeService},_keybindingService=${_keybindingService},_hoverService=${_hoverService},_userInteractionService=${_userInteractionService}): originalBorderColor → ${originalBorderColor}`);
 				const modifiedBorderColor = getModifiedBorderColor(this._tabAction).map(c => asCssVariable(c)).read(reader);
+				consoleObservableLogger.debug(`constructor(_editor=${_editor},_viewData=${_viewData},_tabAction=${_tabAction},_languageService=${_languageService},_themeService=${_themeService},_keybindingService=${_keybindingService},_hoverService=${_hoverService},_userInteractionService=${_userInteractionService}): modifiedBorderColor → ${modifiedBorderColor}`);
 				this._line.style.lineHeight = `${layout.read(reader).modifiedLine.height + 2 * BORDER_WIDTH}px`;
 
 				const secondaryElementHovered = constObservable(false);//this._secondaryElement.map((e, r) => e?.isHovered.read(r) ?? false);
+				consoleObservableLogger.debug(`constructor(_editor=${_editor},_viewData=${_viewData},_tabAction=${_tabAction},_languageService=${_languageService},_themeService=${_themeService},_keybindingService=${_keybindingService},_hoverService=${_hoverService},_userInteractionService=${_userInteractionService}): secondaryElementHovered → ${secondaryElementHovered}`);
 				const alternativeAction = layout.map(l => l.alternativeAction);
+				consoleObservableLogger.debug(`constructor(_editor=${_editor},_viewData=${_viewData},_tabAction=${_tabAction},_languageService=${_languageService},_themeService=${_themeService},_keybindingService=${_keybindingService},_hoverService=${_hoverService},_userInteractionService=${_userInteractionService}): alternativeAction → ${alternativeAction}`);
 				const alternativeActionActive = derived(reader => (alternativeAction.read(reader)?.active.read(reader) ?? false) || secondaryElementHovered.read(reader));
+				consoleObservableLogger.debug(`constructor(_editor=${_editor},_viewData=${_viewData},_tabAction=${_tabAction},_languageService=${_languageService},_themeService=${_themeService},_keybindingService=${_keybindingService},_hoverService=${_hoverService},_userInteractionService=${_userInteractionService}): alternativeActionActive → ${alternativeActionActive}`);
 
 				const isHighContrast = observableFromEvent(this._themeService.onDidColorThemeChange, () => {
 					const theme = this._themeService.getColorTheme();
 					return theme.type === 'hcDark' || theme.type === 'hcLight';
 				}).read(reader);
 				const hcBorderColor = isHighContrast ? observeColor(contrastBorder, this._themeService).read(reader) : null;
+				consoleObservableLogger.debug(`constructor(_editor=${_editor},_viewData=${_viewData},_tabAction=${_tabAction},_languageService=${_languageService},_themeService=${_themeService},_keybindingService=${_keybindingService},_hoverService=${_hoverService},_userInteractionService=${_userInteractionService}): isHighContrast → ${isHighContrast}`);
+				consoleObservableLogger.debug(`constructor(_editor=${_editor},_viewData=${_viewData},_tabAction=${_tabAction},_languageService=${_languageService},_themeService=${_themeService},_keybindingService=${_keybindingService},_hoverService=${_hoverService},_userInteractionService=${_userInteractionService}): hcBorderColor → ${hcBorderColor}`);
 
 				const primaryActiveStyles = {
 					borderColor: hcBorderColor ? hcBorderColor.toString() : modifiedBorderColor,
@@ -223,8 +249,11 @@ export class InlineEditsWordReplacementView extends Disposable implements IInlin
 				};
 
 				const editorBackground = getEditorBackgroundColor(this._viewData.editorType);
+				consoleObservableLogger.debug(`constructor(_editor=${_editor},_viewData=${_viewData},_tabAction=${_tabAction},_languageService=${_languageService},_themeService=${_themeService},_keybindingService=${_keybindingService},_hoverService=${_hoverService},_userInteractionService=${_userInteractionService}): editorBackground → ${editorBackground}`);
 				const primaryActionStyles = derived(this, r => alternativeActionActive.read(r) ? primaryActiveStyles : primaryActiveStyles);
+				consoleObservableLogger.debug(`constructor(_editor=${_editor},_viewData=${_viewData},_tabAction=${_tabAction},_languageService=${_languageService},_themeService=${_themeService},_keybindingService=${_keybindingService},_hoverService=${_hoverService},_userInteractionService=${_userInteractionService}): primaryActionStyles → ${primaryActionStyles}`);
 				const secondaryActionStyles = derived(this, r => alternativeActionActive.read(r) ? secondaryActiveStyles : passiveStyles);
+				consoleObservableLogger.debug(`constructor(_editor=${_editor},_viewData=${_viewData},_tabAction=${_tabAction},_languageService=${_languageService},_themeService=${_themeService},_keybindingService=${_keybindingService},_hoverService=${_hoverService},_userInteractionService=${_userInteractionService}): secondaryActionStyles → ${secondaryActionStyles}`);
 				// TODO@benibenj clicking the arrow does not accept suggestion anymore
 				return [
 					n.div({
@@ -324,6 +353,7 @@ export class InlineEditsWordReplacementView extends Disposable implements IInlin
 									ref: (elem) => {
 										if (altAction.tooltip) {
 											reader.store.add(this._hoverService.setupDelayedHoverAtMouse(elem, { content: altAction.tooltip, appearance: { compact: true } }));
+											consoleObservableLogger.debug(`<<< Exiting constructor(_editor=${_editor},_viewData=${_viewData},_tabAction=${_tabAction},_languageService=${_languageService},_themeService=${_themeService},_keybindingService=${_keybindingService},_hoverService=${_hoverService},_userInteractionService=${_userInteractionService})`);
 										}
 									}
 								}, [
@@ -390,7 +420,10 @@ export class InlineEditsWordReplacementView extends Disposable implements IInlin
 
 	private _mouseDown(e: MouseEvent): void {
 		const target_id = traverseParentsUntilId(e.target as HTMLElement, new Set([DOM_ID_WIDGET, DOM_ID_REPLACEMENT, DOM_ID_RENAME, DOM_ID_OVERLAY]));
+		consoleObservableLogger.debug(`_mouseDown(e=${e}): target_id → ${target_id}`);
 		if (!target_id) {
+			consoleObservableLogger.debug(`>>> Entering _mouseDown(e=${e})`);
+			consoleObservableLogger.debug(`<<< Exiting _mouseDown(e=${e})`);
 			return;
 		}
 		e.preventDefault(); // This prevents that the editor loses focus
@@ -401,10 +434,12 @@ export class InlineEditsWordReplacementView extends Disposable implements IInlin
 function traverseParentsUntilId(element: HTMLElement, ids: Set<string>): string | null {
 	let current: HTMLElement | null = element;
 	while (current) {
+		consoleObservableLogger.debug(`>>> Entering traverseParentsUntilId(element=${element},ids=${ids})`);
 		if (ids.has(current.id)) {
 			return current.id;
 		}
 		current = current.parentElement;
 	}
+	consoleObservableLogger.debug(`traverseParentsUntilId(element=${element},ids=${ids}): current → ${current}`);
 	return null;
 }

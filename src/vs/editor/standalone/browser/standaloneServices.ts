@@ -27,6 +27,7 @@ import { OS, isLinux, isMacintosh } from '../../../base/common/platform.js';
 import { basename } from '../../../base/common/resources.js';
 import Severity from '../../../base/common/severity.js';
 import * as strings from '../../../base/common/strings.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { URI } from '../../../base/common/uri.js';
 import { AccessibilityService } from '../../../platform/accessibility/browser/accessibilityService.js';
 import { IAccessibilityService } from '../../../platform/accessibility/common/accessibility.js';
@@ -112,8 +113,10 @@ class SimpleModel implements IResolvedTextEditorModel {
 	private readonly _onWillDispose: Emitter<void>;
 
 	constructor(model: ITextModel) {
+		consoleObservableLogger.debug(`>>> Entering constructor(model=${model})`);
 		this.model = model;
 		this._onWillDispose = new Emitter<void>();
+		consoleObservableLogger.debug(`<<< Exiting constructor(instantiationService=${instantiationService})`);
 	}
 
 	public get onWillDispose(): Event<void> {
@@ -121,6 +124,8 @@ class SimpleModel implements IResolvedTextEditorModel {
 	}
 
 	public resolve(): Promise<void> {
+		consoleObservableLogger.debug('>>> Entering resolve()');
+		consoleObservableLogger.debug('<<< Exiting resolve()');
 		return Promise.resolve();
 	}
 
@@ -129,29 +134,41 @@ class SimpleModel implements IResolvedTextEditorModel {
 	}
 
 	public createSnapshot(): ITextSnapshot {
+		consoleObservableLogger.debug('>>> Entering createSnapshot()');
+		consoleObservableLogger.debug('<<< Exiting createSnapshot()');
 		return this.model.createSnapshot();
 	}
 
 	public isReadonly(): boolean {
+		consoleObservableLogger.debug('>>> Entering isReadonly()');
+		consoleObservableLogger.debug('<<< Exiting isReadonly()');
 		return false;
 	}
 
 	private disposed = false;
 	public dispose(): void {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		this.disposed = true;
 
 		this._onWillDispose.fire();
+		consoleObservableLogger.debug(`dispose(): this.disposed → ${this.disposed}`);
 	}
 
 	public isDisposed(): boolean {
+		consoleObservableLogger.debug('>>> Entering isDisposed()');
+		consoleObservableLogger.debug('<<< Exiting isDisposed()');
 		return this.disposed;
 	}
 
 	public isResolved(): boolean {
+		consoleObservableLogger.debug('>>> Entering isResolved()');
+		consoleObservableLogger.debug('<<< Exiting isResolved()');
 		return true;
 	}
 
 	public getLanguageId(): string | undefined {
+		consoleObservableLogger.debug('>>> Entering getLanguageId()');
+		consoleObservableLogger.debug('<<< Exiting getLanguageId()');
 		return this.model.getLanguageId();
 	}
 }
@@ -165,8 +182,11 @@ class StandaloneTextModelService implements ITextModelService {
 
 	public createModelReference(resource: URI): Promise<IReference<IResolvedTextEditorModel>> {
 		const model = this.modelService.getModel(resource);
+		consoleObservableLogger.debug(`createModelReference(resource=${resource}): model → ${model}`);
 
 		if (!model) {
+			consoleObservableLogger.debug(`>>> Entering createModelReference(resource=${resource})`);
+		consoleObservableLogger.debug(`<<< Exiting createModelReference(resource=${resource})`);
 			return Promise.reject(new Error(`Model not found`));
 		}
 
@@ -174,12 +194,16 @@ class StandaloneTextModelService implements ITextModelService {
 	}
 
 	public registerTextModelContentProvider(scheme: string, provider: ITextModelContentProvider): IDisposable {
+		consoleObservableLogger.debug(`>>> Entering registerTextModelContentProvider(scheme=${scheme},provider=${provider})`);
+		consoleObservableLogger.debug(`<<< Exiting registerTextModelContentProvider(scheme=${scheme},provider=${provider})`);
 		return {
 			dispose: function () { /* no op */ }
 		};
 	}
 
 	public canHandleResource(resource: URI): boolean {
+		consoleObservableLogger.debug(`>>> Entering canHandleResource(resource=${resource})`);
+		consoleObservableLogger.debug(`<<< Exiting canHandleResource(resource=${resource})`);
 		return false;
 	}
 }
@@ -196,11 +220,15 @@ class StandaloneEditorProgressService implements IEditorProgressService {
 	show(infinite: true, delay?: number): IProgressRunner;
 	show(total: number, delay?: number): IProgressRunner;
 	show(): IProgressRunner {
+		consoleObservableLogger.debug('>>> Entering show()');
+		consoleObservableLogger.debug('<<< Exiting show()');
 		return StandaloneEditorProgressService.NULL_PROGRESS_RUNNER;
 	}
 
 	async showWhile(promise: Promise<unknown>, delay?: number): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering showWhile(promise=${promise},delay=${delay})`);
 		await promise;
+		consoleObservableLogger.debug(`<<< Exiting showWhile(promise=${promise},delay=${delay})`);
 	}
 }
 
@@ -259,8 +287,10 @@ class StandaloneDialogService implements IDialogService {
 	readonly onDidShowDialog = Event.None;
 
 	async confirm(confirmation: IConfirmation): Promise<IConfirmationResult> {
+		consoleObservableLogger.debug(`>>> Entering confirm(confirmation=${confirmation})`);
 		const confirmed = this.doConfirm(confirmation.message, confirmation.detail);
 
+		consoleObservableLogger.debug(`<<< Exiting confirm(confirmation=${confirmation})`);
 		return {
 			confirmed,
 			checkboxChecked: false // unsupported
@@ -270,6 +300,8 @@ class StandaloneDialogService implements IDialogService {
 	private doConfirm(message: string, detail?: string | IMarkdownString): boolean {
 		let messageText = message;
 		if (detail) {
+			consoleObservableLogger.debug(`>>> Entering doConfirm(message=${message},detail=${detail})`);
+			consoleObservableLogger.debug(`<<< Exiting doConfirm(message=${message},detail=${detail})`);
 			messageText = messageText + '\n\n' + (typeof detail === 'object' ? renderAsPlaintext(detail) : detail);
 		}
 
@@ -282,12 +314,15 @@ class StandaloneDialogService implements IDialogService {
 	async prompt<T>(prompt: IPrompt<T> | IPromptWithCustomCancel<T>): Promise<IPromptResult<T> | IPromptResultWithCancel<T>> {
 		let result: T | undefined = undefined;
 		const confirmed = this.doConfirm(prompt.message, prompt.detail);
+		consoleObservableLogger.debug(`prompt(prompt=${prompt}): confirmed → ${confirmed}`);
 		if (confirmed) {
+			consoleObservableLogger.debug(`>>> Entering prompt(prompt=${prompt})`);
 			const promptButtons: IPromptBaseButton<T>[] = [...(prompt.buttons ?? [])];
 			if (prompt.cancelButton && typeof prompt.cancelButton !== 'string' && typeof prompt.cancelButton !== 'boolean') {
 				promptButtons.push(prompt.cancelButton);
 			}
 
+			consoleObservableLogger.debug(`<<< Exiting prompt(prompt=${prompt})`);
 			result = await promptButtons[0]?.run({ checkboxChecked: false });
 		}
 
@@ -295,22 +330,38 @@ class StandaloneDialogService implements IDialogService {
 	}
 
 	async info(message: string, detail?: string): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering info(message=${message},detail=${detail})`);
 		await this.prompt({ type: Severity.Info, message, detail });
+		consoleObservableLogger.debug(`<<< Exiting info(message=${message},detail=${detail})`);
+		consoleObservableLogger.debug(`>>> Entering info(message=${message})`);
+		consoleObservableLogger.debug(`<<< Exiting info(message=${message})`);
 	}
 
 	async warn(message: string, detail?: string): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering warn(message=${message},detail=${detail})`);
 		await this.prompt({ type: Severity.Warning, message, detail });
+		consoleObservableLogger.debug(`<<< Exiting warn(message=${message},detail=${detail})`);
+		consoleObservableLogger.debug(`>>> Entering warn(message=${message})`);
+		consoleObservableLogger.debug(`<<< Exiting warn(message=${message})`);
 	}
 
 	async error(message: string, detail?: string): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering error(message=${message},detail=${detail})`);
 		await this.prompt({ type: Severity.Error, message, detail });
+		consoleObservableLogger.debug(`<<< Exiting error(message=${message},detail=${detail})`);
+		consoleObservableLogger.debug(`>>> Entering error(error=${error})`);
+		consoleObservableLogger.debug(`<<< Exiting error(error=${error})`);
 	}
 
 	input(): Promise<IInputResult> {
+		consoleObservableLogger.debug('>>> Entering input()');
+		consoleObservableLogger.debug('<<< Exiting input()');
 		return Promise.resolve({ confirmed: false }); // unsupported
 	}
 
 	about(): Promise<void> {
+		consoleObservableLogger.debug('>>> Entering about()');
+		consoleObservableLogger.debug('<<< Exiting about()');
 		return Promise.resolve(undefined);
 	}
 }
@@ -345,6 +396,7 @@ export class StandaloneNotificationService implements INotificationService {
 				break;
 			default:
 				console.log(notification.message);
+			consoleObservableLogger.debug(`<<< Exiting notify(notification=${notification})`);
 				break;
 		}
 
@@ -356,16 +408,22 @@ export class StandaloneNotificationService implements INotificationService {
 	}
 
 	public status(message: string | Error, options?: IStatusMessageOptions): IStatusHandle {
+		consoleObservableLogger.debug(`>>> Entering status(message=${message},options=${options})`);
+		consoleObservableLogger.debug(`<<< Exiting status(message=${message},options=${options})`);
 		return { close: () => { } };
 	}
 
 	public setFilter(filter: NotificationsFilter | INotificationSourceFilter): void { }
 
 	public getFilter(source?: INotificationSource): NotificationsFilter {
+		consoleObservableLogger.debug(`>>> Entering getFilter(source=${source})`);
+		consoleObservableLogger.debug(`<<< Exiting getFilter(source=${source})`);
 		return NotificationsFilter.OFF;
 	}
 
 	public getFilters(): INotificationSourceFilter[] {
+		consoleObservableLogger.debug('>>> Entering getFilters()');
+		consoleObservableLogger.debug('<<< Exiting getFilters()');
 		return [];
 	}
 
@@ -390,13 +448,18 @@ export class StandaloneCommandService implements ICommandService {
 
 	public executeCommand<T>(id: string, ...args: unknown[]): Promise<T> {
 		const command = CommandsRegistry.getCommand(id);
+		consoleObservableLogger.debug(`executeCommand(id=${id},args=${args}): command → ${command}`);
 		if (!command) {
+			consoleObservableLogger.debug(`>>> Entering executeCommand(id=${id},args=${args})`);
+			consoleObservableLogger.debug(`<<< Exiting executeCommand(id=${id},args=${args})`);
+			consoleObservableLogger.error(`Exception in executeCommand(id=${id},args=${args}): ${(err as Error).message}`, err);
 			return Promise.reject(new Error(`command '${id}' not found`));
 		}
 
 		try {
 			this._onWillExecuteCommand.fire({ commandId: id, args });
 			const result = this._instantiationService.invokeFunction.apply(this._instantiationService, [command.handler, ...args]) as T;
+			consoleObservableLogger.debug(`executeCommand(id=${id},args=${args}): result → ${result}`);
 
 			this._onDidExecuteCommand.fire({ commandId: id, args });
 			return Promise.resolve(result);
@@ -427,16 +490,22 @@ export class StandaloneKeybindingService extends AbstractKeybindingService {
 		@ICodeEditorService codeEditorService: ICodeEditorService
 	) {
 		super(contextKeyService, commandService, telemetryService, notificationService, logService);
+		consoleObservableLogger.debug(`>>> Entering constructor(contextKeyService=${contextKeyService},commandService=${commandService},telemetryService=${telemetryService},notificationService=${notificationService},logService=${logService},codeEditorService=${codeEditorService})`);
 
 		this._cachedResolver = null;
 		this._dynamicKeybindings = [];
+		consoleObservableLogger.debug(`constructor(contextKeyService=${contextKeyService},commandService=${commandService},telemetryService=${telemetryService},notificationService=${notificationService},logService=${logService},codeEditorService=${codeEditorService}): this._cachedResolver → ${this._cachedResolver}`);
 		this._domNodeListeners = [];
 
+		consoleObservableLogger.debug(`constructor(contextKeyService=${contextKeyService},commandService=${commandService},telemetryService=${telemetryService},notificationService=${notificationService},logService=${logService},codeEditorService=${codeEditorService}): this._dynamicKeybindings → ${this._dynamicKeybindings}`);
 		const addContainer = (domNode: HTMLElement) => {
+			consoleObservableLogger.debug(`>>> Entering addContainer(domNode=${domNode})`);
 			const disposables = new DisposableStore();
 
+			consoleObservableLogger.debug(`addContainer(domNode=${domNode}): disposables → ${disposables}`);
 			// for standard keybindings
 			disposables.add(dom.addDisposableListener(domNode, dom.EventType.KEY_DOWN, (e: KeyboardEvent) => {
+				consoleObservableLogger.debug(`constructor(contextKeyService=${contextKeyService},commandService=${commandService},telemetryService=${telemetryService},notificationService=${notificationService},logService=${logService},codeEditorService=${codeEditorService}): this._domNodeListeners → ${this._domNodeListeners}`);
 				const keyEvent = new StandardKeyboardEvent(e);
 				const shouldPreventDefault = this._dispatch(keyEvent, keyEvent.target);
 				if (shouldPreventDefault) {
@@ -455,13 +524,16 @@ export class StandaloneKeybindingService extends AbstractKeybindingService {
 			}));
 
 			this._domNodeListeners.push(new DomNodeListeners(domNode, disposables));
+			consoleObservableLogger.debug(`<<< Exiting addContainer(domNode=${domNode})`);
 		};
 		const removeContainer = (domNode: HTMLElement) => {
+			consoleObservableLogger.debug(`>>> Entering removeContainer(domNode=${domNode})`);
 			for (let i = 0; i < this._domNodeListeners.length; i++) {
 				const domNodeListeners = this._domNodeListeners[i];
 				if (domNodeListeners.domNode === domNode) {
 					this._domNodeListeners.splice(i, 1);
 					domNodeListeners.dispose();
+					consoleObservableLogger.debug(`<<< Exiting removeContainer(domNode=${domNode})`);
 				}
 			}
 		};
@@ -471,29 +543,38 @@ export class StandaloneKeybindingService extends AbstractKeybindingService {
 				return;
 			}
 			addContainer(codeEditor.getContainerDomNode());
+			consoleObservableLogger.debug(`<<< Exiting addCodeEditor(codeEditor=${codeEditor})`);
 		};
 		const removeCodeEditor = (codeEditor: ICodeEditor) => {
 			if (codeEditor.getOption(EditorOption.inDiffEditor)) {
 				return;
 			}
 			removeContainer(codeEditor.getContainerDomNode());
+			consoleObservableLogger.debug(`<<< Exiting removeCodeEditor(codeEditor=${codeEditor})`);
 		};
 		this._register(codeEditorService.onCodeEditorAdd(addCodeEditor));
 		this._register(codeEditorService.onCodeEditorRemove(removeCodeEditor));
 		codeEditorService.listCodeEditors().forEach(addCodeEditor);
 
 		const addDiffEditor = (diffEditor: IDiffEditor) => {
+			consoleObservableLogger.debug(`>>> Entering addDiffEditor(diffEditor=${diffEditor})`);
 			addContainer(diffEditor.getContainerDomNode());
+			consoleObservableLogger.debug(`<<< Exiting addDiffEditor(diffEditor=${diffEditor})`);
 		};
 		const removeDiffEditor = (diffEditor: IDiffEditor) => {
+			consoleObservableLogger.debug(`>>> Entering removeDiffEditor(diffEditor=${diffEditor})`);
 			removeContainer(diffEditor.getContainerDomNode());
+			consoleObservableLogger.debug(`<<< Exiting removeDiffEditor(diffEditor=${diffEditor})`);
 		};
 		this._register(codeEditorService.onDiffEditorAdd(addDiffEditor));
 		this._register(codeEditorService.onDiffEditorRemove(removeDiffEditor));
 		codeEditorService.listDiffEditors().forEach(addDiffEditor);
+		consoleObservableLogger.debug(`<<< Exiting constructor(contextKeyService=${contextKeyService},commandService=${commandService},telemetryService=${telemetryService},notificationService=${notificationService},logService=${logService},codeEditorService=${codeEditorService})`);
 	}
 
 	public addDynamicKeybinding(command: string, keybinding: number, handler: ICommandHandler, when: ContextKeyExpression | undefined): IDisposable {
+		consoleObservableLogger.debug(`>>> Entering addDynamicKeybinding(command=${command},keybinding=${keybinding},handler=${handler},when=${when})`);
+		consoleObservableLogger.debug(`<<< Exiting addDynamicKeybinding(command=${command},keybinding=${keybinding},handler=${handler},when=${when})`);
 		return combinedDisposable(
 			CommandsRegistry.registerCommand(command, handler),
 			this.addDynamicKeybindings([{
@@ -506,6 +587,7 @@ export class StandaloneKeybindingService extends AbstractKeybindingService {
 
 	public addDynamicKeybindings(rules: IKeybindingRule[]): IDisposable {
 		const entries: IKeybindingItem[] = rules.map((rule) => {
+			consoleObservableLogger.debug(`>>> Entering addDynamicKeybindings(rules=${rules})`);
 			const keybinding = decodeKeybinding(rule.keybinding, OS);
 			return {
 				keybinding,
@@ -535,27 +617,36 @@ export class StandaloneKeybindingService extends AbstractKeybindingService {
 	}
 
 	private updateResolver(): void {
+		consoleObservableLogger.debug('>>> Entering updateResolver()');
 		this._cachedResolver = null;
 		this._onDidUpdateKeybindings.fire();
+		consoleObservableLogger.debug(`updateResolver(): this._cachedResolver → ${this._cachedResolver}`);
 	}
 
 	protected _getResolver(): KeybindingResolver {
 		if (!this._cachedResolver) {
+			consoleObservableLogger.debug('>>> Entering _getResolver()');
 			const defaults = this._toNormalizedKeybindingItems(KeybindingsRegistry.getDefaultKeybindings(), true);
 			const overrides = this._toNormalizedKeybindingItems(this._dynamicKeybindings, false);
+			consoleObservableLogger.debug(`_getResolver(): defaults → ${defaults}`);
+			consoleObservableLogger.debug(`_getResolver(): overrides → ${overrides}`);
 			this._cachedResolver = new KeybindingResolver(defaults, overrides, (str) => this._log(str));
 		}
 		return this._cachedResolver;
 	}
 
 	protected _documentHasFocus(): boolean {
+		consoleObservableLogger.debug('>>> Entering _documentHasFocus()');
+		consoleObservableLogger.debug('<<< Exiting _documentHasFocus()');
 		return mainWindow.document.hasFocus();
 	}
 
 	private _toNormalizedKeybindingItems(items: IKeybindingItem[], isDefault: boolean): ResolvedKeybindingItem[] {
 		const result: ResolvedKeybindingItem[] = [];
 		let resultLen = 0;
+		consoleObservableLogger.debug(`_toNormalizedKeybindingItems(items=${items},isDefault=${isDefault}): resultLen → ${resultLen}`);
 		for (const item of items) {
+			consoleObservableLogger.debug(`>>> Entering _toNormalizedKeybindingItems(items=${items},isDefault=${isDefault})`);
 			const when = item.when || undefined;
 			const keybinding = item.keybinding;
 
@@ -564,9 +655,11 @@ export class StandaloneKeybindingService extends AbstractKeybindingService {
 				result[resultLen++] = new ResolvedKeybindingItem(undefined, item.command, item.commandArgs, when, isDefault, null, false);
 			} else {
 				const resolvedKeybindings = USLayoutResolvedKeybinding.resolveKeybinding(keybinding, OS);
+				consoleObservableLogger.debug(`_toNormalizedKeybindingItems(items=${items},isDefault=${isDefault}): resolvedKeybindings → ${resolvedKeybindings}`);
 				for (const resolvedKeybinding of resolvedKeybindings) {
 					result[resultLen++] = new ResolvedKeybindingItem(resolvedKeybinding, item.command, item.commandArgs, when, isDefault, null, false);
 				}
+			consoleObservableLogger.debug(`<<< Exiting _toNormalizedKeybindingItems(items=${items},isDefault=${isDefault})`);
 			}
 		}
 
@@ -574,10 +667,13 @@ export class StandaloneKeybindingService extends AbstractKeybindingService {
 	}
 
 	public resolveKeybinding(keybinding: Keybinding): ResolvedKeybinding[] {
+		consoleObservableLogger.debug(`>>> Entering resolveKeybinding(keybinding=${keybinding})`);
+		consoleObservableLogger.debug(`<<< Exiting resolveKeybinding(keybinding=${keybinding})`);
 		return USLayoutResolvedKeybinding.resolveKeybinding(keybinding, OS);
 	}
 
 	public resolveKeyboardEvent(keyboardEvent: IKeyboardEvent): ResolvedKeybinding {
+		consoleObservableLogger.debug(`>>> Entering resolveKeyboardEvent(keyboardEvent=${keyboardEvent})`);
 		const chord = new KeyCodeChord(
 			keyboardEvent.ctrlKey,
 			keyboardEvent.shiftKey,
@@ -585,22 +681,31 @@ export class StandaloneKeybindingService extends AbstractKeybindingService {
 			keyboardEvent.metaKey,
 			keyboardEvent.keyCode
 		);
+		consoleObservableLogger.debug(`resolveKeyboardEvent(keyboardEvent=${keyboardEvent}): chord → ${chord}`);
 		return new USLayoutResolvedKeybinding([chord], OS);
 	}
 
 	public resolveUserBinding(userBinding: string): ResolvedKeybinding[] {
+		consoleObservableLogger.debug(`>>> Entering resolveUserBinding(userBinding=${userBinding})`);
+		consoleObservableLogger.debug(`<<< Exiting resolveUserBinding(userBinding=${userBinding})`);
 		return [];
 	}
 
 	public _dumpDebugInfo(): string {
+		consoleObservableLogger.debug('>>> Entering _dumpDebugInfo()');
+		consoleObservableLogger.debug('<<< Exiting _dumpDebugInfo()');
 		return '';
 	}
 
 	public _dumpDebugInfoJSON(): string {
+		consoleObservableLogger.debug('>>> Entering _dumpDebugInfoJSON()');
+		consoleObservableLogger.debug('<<< Exiting _dumpDebugInfoJSON()');
 		return '';
 	}
 
 	public registerSchemaContribution(contribution: KeybindingsSchemaContribution): IDisposable {
+		consoleObservableLogger.debug(`>>> Entering registerSchemaContribution(contribution=${contribution})`);
+		consoleObservableLogger.debug(`<<< Exiting registerSchemaContribution(contribution=${contribution})`);
 		return Disposable.None;
 	}
 
@@ -608,6 +713,8 @@ export class StandaloneKeybindingService extends AbstractKeybindingService {
 	 * not yet supported
 	 */
 	public override enableKeybindingHoldMode(commandId: string): Promise<void> | undefined {
+		consoleObservableLogger.debug(`>>> Entering enableKeybindingHoldMode(commandId=${commandId})`);
+		consoleObservableLogger.debug(`<<< Exiting enableKeybindingHoldMode(commandId=${commandId})`);
 		return undefined;
 	}
 }
@@ -623,6 +730,8 @@ class DomNodeListeners extends Disposable {
 }
 
 function isConfigurationOverrides(thing: unknown): thing is IConfigurationOverrides {
+	consoleObservableLogger.debug(`>>> Entering isConfigurationOverrides(thing=${thing})`);
+	consoleObservableLogger.debug(`<<< Exiting isConfigurationOverrides(thing=${thing})`);
 	return !!thing
 		&& typeof thing === 'object'
 		&& (!(thing as IConfigurationOverrides).overrideIdentifier || typeof (thing as IConfigurationOverrides).overrideIdentifier === 'string')
@@ -641,6 +750,7 @@ export class StandaloneConfigurationService implements IConfigurationService {
 	constructor(
 		@ILogService private readonly logService: ILogService,
 	) {
+		consoleObservableLogger.debug(`>>> Entering constructor(logService=${logService})`);
 		const defaultConfiguration = new DefaultConfiguration(logService);
 		this._configuration = new Configuration(
 			defaultConfiguration.reload(),
@@ -655,6 +765,7 @@ export class StandaloneConfigurationService implements IConfigurationService {
 			logService
 		);
 		defaultConfiguration.dispose();
+		consoleObservableLogger.debug(`<<< Exiting constructor(logService=${logService})`);
 	}
 
 	getValue<T>(): T;
@@ -662,29 +773,37 @@ export class StandaloneConfigurationService implements IConfigurationService {
 	getValue<T>(overrides: IConfigurationOverrides): T;
 	getValue<T>(section: string, overrides: IConfigurationOverrides): T;
 	getValue(arg1?: unknown, arg2?: unknown): unknown {
+		consoleObservableLogger.debug(`>>> Entering getValue(arg1=${arg1},arg2=${arg2})`);
 		const section = typeof arg1 === 'string' ? arg1 : undefined;
 		const overrides = isConfigurationOverrides(arg1) ? arg1 : isConfigurationOverrides(arg2) ? arg2 : {};
+		consoleObservableLogger.debug(`getValue(arg1=${arg1},arg2=${arg2}): overrides → ${overrides}`);
+		consoleObservableLogger.debug(`<<< Exiting getValue(arg1=${arg1},arg2=${arg2})`);
 		return this._configuration.getValue(section, overrides, undefined);
 	}
 
 	public updateValues(values: [string, unknown][]): Promise<void> {
 		const previous = { data: this._configuration.toData() };
+		consoleObservableLogger.debug(`updateValues(values=${values}): previous → ${previous}`);
 
 		const changedKeys: string[] = [];
 
 		for (const entry of values) {
+			consoleObservableLogger.debug(`>>> Entering updateValues(values=${values})`);
 			const [key, value] = entry;
 			if (this.getValue(key) === value) {
 				continue;
 			}
 			this._configuration.updateValue(key, value);
+			consoleObservableLogger.debug(`<<< Exiting updateValues(values=${values})`);
 			changedKeys.push(key);
 		}
 
 		if (changedKeys.length > 0) {
 			const configurationChangeEvent = new ConfigurationChangeEvent({ keys: changedKeys, overrides: [] }, previous, this._configuration, undefined, this.logService);
+			consoleObservableLogger.debug(`updateValues(values=${values}): configurationChangeEvent → ${configurationChangeEvent}`);
 			configurationChangeEvent.source = ConfigurationTarget.MEMORY;
 			this._onDidChangeConfiguration.fire(configurationChangeEvent);
+			consoleObservableLogger.debug(`updateValues(values=${values}): configurationChangeEvent.source → ${configurationChangeEvent.source}`);
 		}
 
 		return Promise.resolve();
@@ -695,23 +814,31 @@ export class StandaloneConfigurationService implements IConfigurationService {
 	}
 
 	public inspect<C>(key: string, options: IConfigurationOverrides = {}): IConfigurationValue<C> {
+		consoleObservableLogger.debug(`>>> Entering inspect(key=${key},options=${options})`);
+		consoleObservableLogger.debug(`<<< Exiting inspect(key=${key},options=${options})`);
 		return this._configuration.inspect<C>(key, options, undefined);
 	}
 
 	public keys() {
+		consoleObservableLogger.debug('>>> Entering keys()');
+		consoleObservableLogger.debug('<<< Exiting keys()');
 		return this._configuration.keys(undefined);
 	}
 
 	public reloadConfiguration(): Promise<void> {
+		consoleObservableLogger.debug('>>> Entering reloadConfiguration()');
+		consoleObservableLogger.debug('<<< Exiting reloadConfiguration()');
 		return Promise.resolve(undefined);
 	}
 
 	public getConfigurationData(): IConfigurationData | null {
+		consoleObservableLogger.debug('>>> Entering getConfigurationData()');
 		const emptyModel: IConfigurationModel = {
 			contents: {},
 			keys: [],
 			overrides: []
 		};
+		consoleObservableLogger.debug('<<< Exiting getConfigurationData()');
 		return {
 			defaults: emptyModel,
 			policy: emptyModel,
@@ -737,8 +864,10 @@ class StandaloneResourceConfigurationService extends Disposable implements IText
 		@ILanguageService private readonly languageService: ILanguageService
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(configurationService=${configurationService},modelService=${modelService},languageService=${languageService})`);
 		this._register(this.configurationService.onDidChangeConfiguration((e) => {
 			this._onDidChangeConfiguration.fire({ affectedKeys: e.affectedKeys, affectsConfiguration: (resource: URI, configuration: string) => e.affectsConfiguration(configuration) });
+			consoleObservableLogger.debug(`<<< Exiting constructor(configurationService=${configurationService},modelService=${modelService},languageService=${languageService})`);
 		}));
 	}
 
@@ -767,7 +896,10 @@ class StandaloneResourceConfigurationService extends Disposable implements IText
 
 	private getLanguage(resource: URI, position: IPosition | null): string | null {
 		const model = this.modelService.getModel(resource);
+		consoleObservableLogger.debug(`getLanguage(resource=${resource},position=${position}): model → ${model}`);
 		if (model) {
+			consoleObservableLogger.debug(`>>> Entering getLanguage(resource=${resource},position=${position})`);
+		consoleObservableLogger.debug(`<<< Exiting getLanguage(resource=${resource},position=${position})`);
 			return position ? model.getLanguageIdAtPosition(position.lineNumber, position.column) : model.getLanguageId();
 		}
 		return this.languageService.guessLanguageIdByFilepathOrFirstLine(resource);
@@ -785,11 +917,15 @@ class StandaloneResourcePropertiesService implements ITextResourcePropertiesServ
 	constructor(
 		@IConfigurationService private readonly configurationService: IConfigurationService,
 	) {
+	consoleObservableLogger.debug(`>>> Entering constructor(configurationService=${configurationService})`);
 	}
 
 	getEOL(resource: URI, language?: string): string {
 		const eol = this.configurationService.getValue('files.eol', { overrideIdentifier: language, resource });
+		consoleObservableLogger.debug(`getEOL(resource=${resource},language=${language}): eol → ${eol}`);
 		if (eol && typeof eol === 'string' && eol !== 'auto') {
+			consoleObservableLogger.debug(`>>> Entering getEOL(resource=${resource},language=${language})`);
+		consoleObservableLogger.debug(`<<< Exiting getEOL(resource=${resource},language=${language})`);
 			return eol;
 		}
 		return (isLinux || isMacintosh) ? '\n' : '\r\n';
@@ -840,17 +976,23 @@ class StandaloneWorkspaceContextService implements IWorkspaceContextService {
 	}
 
 	getCompleteWorkspace(): Promise<IWorkspace> {
+		consoleObservableLogger.debug('>>> Entering getCompleteWorkspace()');
+		consoleObservableLogger.debug('<<< Exiting getCompleteWorkspace()');
 		return Promise.resolve(this.getWorkspace());
 	}
 
 	public getWorkspace(): IWorkspace {
+		consoleObservableLogger.debug('>>> Entering getWorkspace()');
+		consoleObservableLogger.debug('<<< Exiting getWorkspace()');
 		return this.workspace;
 	}
 
 	public getWorkbenchState(): WorkbenchState {
 		if (this.workspace) {
+			consoleObservableLogger.debug('>>> Entering getWorkbenchState()');
 			if (this.workspace.configuration) {
 				return WorkbenchState.WORKSPACE;
+			consoleObservableLogger.debug('<<< Exiting getWorkbenchState()');
 			}
 			return WorkbenchState.FOLDER;
 		}
@@ -858,24 +1000,34 @@ class StandaloneWorkspaceContextService implements IWorkspaceContextService {
 	}
 
 	public hasWorkspaceData(): boolean {
+		consoleObservableLogger.debug('>>> Entering hasWorkspaceData()');
+		consoleObservableLogger.debug('<<< Exiting hasWorkspaceData()');
 		return this.getWorkbenchState() !== WorkbenchState.EMPTY;
 	}
 
 	public getWorkspaceFolder(resource: URI): IWorkspaceFolder | null {
+		consoleObservableLogger.debug(`>>> Entering getWorkspaceFolder(resource=${resource})`);
+		consoleObservableLogger.debug(`<<< Exiting getWorkspaceFolder(resource=${resource})`);
 		return resource && resource.scheme === StandaloneWorkspaceContextService.SCHEME ? this.workspace.folders[0] : null;
 	}
 
 	public isInsideWorkspace(resource: URI): boolean {
+		consoleObservableLogger.debug(`>>> Entering isInsideWorkspace(resource=${resource})`);
+		consoleObservableLogger.debug(`<<< Exiting isInsideWorkspace(resource=${resource})`);
 		return resource && resource.scheme === StandaloneWorkspaceContextService.SCHEME;
 	}
 
 	public isCurrentWorkspace(workspaceIdOrFolder: IWorkspaceIdentifier | ISingleFolderWorkspaceIdentifier | URI): boolean {
+		consoleObservableLogger.debug(`>>> Entering isCurrentWorkspace(workspaceIdOrFolder=${workspaceIdOrFolder})`);
+		consoleObservableLogger.debug(`<<< Exiting isCurrentWorkspace(workspaceIdOrFolder=${workspaceIdOrFolder})`);
 		return true;
 	}
 }
 
 export function updateConfigurationService(configurationService: IConfigurationService, source: any, isDiffEditor: boolean): void {
 	if (!source) {
+		consoleObservableLogger.debug(`>>> Entering updateConfigurationService(configurationService=${configurationService},source=${source},isDiffEditor=${isDiffEditor})`);
+		consoleObservableLogger.debug(`<<< Exiting updateConfigurationService(configurationService=${configurationService},source=${source},isDiffEditor=${isDiffEditor})`);
 		return;
 	}
 	if (!(configurationService instanceof StandaloneConfigurationService)) {
@@ -901,26 +1053,36 @@ class StandaloneBulkEditService implements IBulkEditService {
 	constructor(
 		@IModelService private readonly _modelService: IModelService
 	) {
+		consoleObservableLogger.debug(`>>> Entering constructor(_modelService=${_modelService})`);
 		//
+		consoleObservableLogger.debug(`<<< Exiting constructor(_modelService=${_modelService})`);
 	}
 
 	hasPreviewHandler(): false {
+		consoleObservableLogger.debug('>>> Entering hasPreviewHandler()');
+		consoleObservableLogger.debug('<<< Exiting hasPreviewHandler()');
 		return false;
 	}
 
 	setPreviewHandler(): IDisposable {
+		consoleObservableLogger.debug('>>> Entering setPreviewHandler()');
+		consoleObservableLogger.debug('<<< Exiting setPreviewHandler()');
 		return Disposable.None;
 	}
 
 	async apply(editsIn: ResourceEdit[] | WorkspaceEdit, _options?: IBulkEditOptions): Promise<IBulkEditResult> {
 		const edits = Array.isArray(editsIn) ? editsIn : ResourceEdit.convert(editsIn);
+		consoleObservableLogger.debug(`apply(editsIn=${editsIn},_options=${_options}): edits → ${edits}`);
 		const textEdits = new Map<ITextModel, ISingleEditOperation[]>();
+		consoleObservableLogger.debug(`apply(editsIn=${editsIn},_options=${_options}): textEdits → ${textEdits}`);
 
 		for (const edit of edits) {
+			consoleObservableLogger.debug(`>>> Entering apply(editsIn=${editsIn},_options=${_options})`);
 			if (!(edit instanceof ResourceTextEdit)) {
 				throw new Error('bad edit - only text edits are supported');
 			}
 			const model = this._modelService.getModel(edit.resource);
+			consoleObservableLogger.debug(`apply(editsIn=${editsIn},_options=${_options}): model → ${model}`);
 			if (!model) {
 				throw new Error('bad edit - model not found');
 			}
@@ -928,10 +1090,12 @@ class StandaloneBulkEditService implements IBulkEditService {
 				throw new Error('bad state - model changed in the meantime');
 			}
 			let array = textEdits.get(model);
+			consoleObservableLogger.debug(`apply(editsIn=${editsIn},_options=${_options}): array → ${array}`);
 			if (!array) {
 				array = [];
 				textEdits.set(model, array);
 			}
+			consoleObservableLogger.debug(`<<< Exiting apply(editsIn=${editsIn},_options=${_options})`);
 			array.push(EditOperation.replaceMove(Range.lift(edit.textEdit.range), edit.textEdit.text));
 		}
 
@@ -961,36 +1125,52 @@ class StandaloneUriLabelService implements ILabelService {
 
 	public getUriLabel(resource: URI, options?: { relative?: boolean; forceNoTildify?: boolean }): string {
 		if (resource.scheme === 'file') {
+			consoleObservableLogger.debug(`>>> Entering getUriLabel(resource=${resource},options=${options})`);
+		consoleObservableLogger.debug(`<<< Exiting getUriLabel(resource=${resource},options=${options})`);
 			return resource.fsPath;
 		}
 		return resource.path;
 	}
 
 	getUriBasenameLabel(resource: URI): string {
+		consoleObservableLogger.debug(`>>> Entering getUriBasenameLabel(resource=${resource})`);
+		consoleObservableLogger.debug(`<<< Exiting getUriBasenameLabel(resource=${resource})`);
 		return basename(resource);
 	}
 
 	public getWorkspaceLabel(workspace: IWorkspaceIdentifier | ISingleFolderWorkspaceIdentifier | URI | IWorkspace, options?: { verbose: Verbosity }): string {
+		consoleObservableLogger.debug(`>>> Entering getWorkspaceLabel(workspace=${workspace},options=${options})`);
+		consoleObservableLogger.debug(`<<< Exiting getWorkspaceLabel(workspace=${workspace},options=${options})`);
 		return '';
 	}
 
 	public getSeparator(scheme: string, authority?: string): '/' | '\\' {
+		consoleObservableLogger.debug(`>>> Entering getSeparator(scheme=${scheme},authority=${authority})`);
+		consoleObservableLogger.debug(`<<< Exiting getSeparator(scheme=${scheme},authority=${authority})`);
 		return '/';
 	}
 
 	public registerFormatter(formatter: ResourceLabelFormatter): IDisposable {
+		consoleObservableLogger.debug(`>>> Entering registerFormatter(formatter=${formatter})`);
+		consoleObservableLogger.debug(`<<< Exiting registerFormatter(formatter=${formatter})`);
 		throw new Error('Not implemented');
 	}
 
 	public registerCachedFormatter(formatter: ResourceLabelFormatter): IDisposable {
+		consoleObservableLogger.debug(`>>> Entering registerCachedFormatter(formatter=${formatter})`);
+		consoleObservableLogger.debug(`<<< Exiting registerCachedFormatter(formatter=${formatter})`);
 		return this.registerFormatter(formatter);
 	}
 
 	public getHostLabel(): string {
+		consoleObservableLogger.debug('>>> Entering getHostLabel()');
+		consoleObservableLogger.debug('<<< Exiting getHostLabel()');
 		return '';
 	}
 
 	public getHostTooltip(): string | undefined {
+		consoleObservableLogger.debug('>>> Entering getHostTooltip()');
+		consoleObservableLogger.debug('<<< Exiting getHostTooltip()');
 		return undefined;
 	}
 }
@@ -1003,15 +1183,20 @@ class StandaloneContextViewService extends ContextViewService {
 		@ICodeEditorService private readonly _codeEditorService: ICodeEditorService,
 	) {
 		super(layoutService);
+		consoleObservableLogger.debug(`>>> Entering constructor(layoutService=${layoutService},_codeEditorService=${_codeEditorService})`);
 	}
 
 	override showContextView(delegate: IContextViewDelegate, container?: HTMLElement, shadowRoot?: boolean): IOpenContextView {
 		if (!container) {
+			consoleObservableLogger.debug(`>>> Entering showContextView(delegate=${delegate},container=${container},shadowRoot=${shadowRoot})`);
 			const codeEditor = this._codeEditorService.getFocusedCodeEditor() || this._codeEditorService.getActiveCodeEditor();
 			if (codeEditor) {
+				consoleObservableLogger.debug(`showContextView(delegate=${delegate},container=${container},shadowRoot=${shadowRoot}): codeEditor → ${codeEditor}`);
 				container = codeEditor.getContainerDomNode();
+			consoleObservableLogger.debug(`<<< Exiting showContextView(delegate=${delegate},container=${container},shadowRoot=${shadowRoot})`);
 			}
 		}
+		consoleObservableLogger.debug(`showContextView(delegate=${delegate},container=${container},shadowRoot=${shadowRoot}): container → ${container}`);
 		return super.showContextView(delegate, container, shadowRoot);
 	}
 }
@@ -1027,36 +1212,58 @@ class StandaloneWorkspaceTrustManagementService implements IWorkspaceTrustManage
 	public readonly acceptsOutOfWorkspaceFiles = true;
 
 	isWorkspaceTrusted(): boolean {
+		consoleObservableLogger.debug('>>> Entering isWorkspaceTrusted()');
+		consoleObservableLogger.debug('<<< Exiting isWorkspaceTrusted()');
 		return true;
 	}
 	isWorkspaceTrustForced(): boolean {
+		consoleObservableLogger.debug('>>> Entering isWorkspaceTrustForced()');
+		consoleObservableLogger.debug('<<< Exiting isWorkspaceTrustForced()');
 		return false;
 	}
 	canSetParentFolderTrust(): boolean {
+		consoleObservableLogger.debug('>>> Entering canSetParentFolderTrust()');
+		consoleObservableLogger.debug('<<< Exiting canSetParentFolderTrust()');
 		return false;
 	}
 	async setParentFolderTrust(trusted: boolean): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering setParentFolderTrust(trusted=${trusted})`);
 		// noop
+		consoleObservableLogger.debug(`<<< Exiting setParentFolderTrust(trusted=${trusted})`);
 	}
 	canSetWorkspaceTrust(): boolean {
+		consoleObservableLogger.debug('>>> Entering canSetWorkspaceTrust()');
+		consoleObservableLogger.debug('<<< Exiting canSetWorkspaceTrust()');
 		return false;
 	}
 	async setWorkspaceTrust(trusted: boolean): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering setWorkspaceTrust(trusted=${trusted})`);
 		// noop
+		consoleObservableLogger.debug(`<<< Exiting setWorkspaceTrust(trusted=${trusted})`);
 	}
 	getUriTrustInfo(uri: URI): Promise<IWorkspaceTrustUriInfo> {
+		consoleObservableLogger.debug(`>>> Entering getUriTrustInfo(uri=${uri})`);
+		consoleObservableLogger.debug(`<<< Exiting getUriTrustInfo(uri=${uri})`);
 		throw new Error('Method not supported.');
 	}
 	async setUrisTrust(uri: URI[], trusted: boolean): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering setUrisTrust(uri=${uri},trusted=${trusted})`);
 		// noop
+		consoleObservableLogger.debug(`<<< Exiting setUrisTrust(uri=${uri},trusted=${trusted})`);
 	}
 	getTrustedUris(): URI[] {
+		consoleObservableLogger.debug('>>> Entering getTrustedUris()');
+		consoleObservableLogger.debug('<<< Exiting getTrustedUris()');
 		return [];
 	}
 	async setTrustedUris(uris: URI[]): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering setTrustedUris(uris=${uris})`);
 		// noop
+		consoleObservableLogger.debug(`<<< Exiting setTrustedUris(uris=${uris})`);
 	}
 	addWorkspaceTrustTransitionParticipant(participant: IWorkspaceTrustTransitionParticipant): IDisposable {
+		consoleObservableLogger.debug(`>>> Entering addWorkspaceTrustTransitionParticipant(participant=${participant})`);
+		consoleObservableLogger.debug(`<<< Exiting addWorkspaceTrustTransitionParticipant(participant=${participant})`);
 		throw new Error('Method not supported.');
 	}
 }
@@ -1083,41 +1290,58 @@ class StandaloneContextMenuService extends ContextMenuService {
 		@IContextKeyService contextKeyService: IContextKeyService,
 	) {
 		super(telemetryService, notificationService, contextViewService, keybindingService, menuService, contextKeyService);
+		consoleObservableLogger.debug(`>>> Entering constructor(telemetryService=${telemetryService},notificationService=${notificationService},contextViewService=${contextViewService},keybindingService=${keybindingService},menuService=${menuService},contextKeyService=${contextKeyService})`);
 		this.configure({ blockMouse: false }); // we do not want that in the standalone editor
+		consoleObservableLogger.debug(`<<< Exiting constructor(telemetryService=${telemetryService},notificationService=${notificationService},contextViewService=${contextViewService},keybindingService=${keybindingService},menuService=${menuService},contextKeyService=${contextKeyService})`);
 	}
 }
 
 class StandaloneAccessbilitySignalService implements IAccessibilitySignalService {
 	_serviceBrand: undefined;
 	async playSignal(cue: AccessibilitySignal, options: {}): Promise<void> {
+	consoleObservableLogger.debug(`>>> Entering playSignal(cue=${cue},options=${options})`);
 	}
 
 	async playSignals(cues: AccessibilitySignal[]): Promise<void> {
+	consoleObservableLogger.debug(`>>> Entering playSignals(cues=${cues})`);
 	}
 
 	getEnabledState(signal: AccessibilitySignal, userGesture: boolean, modality?: AccessibilityModality | undefined): IValueWithChangeEvent<boolean> {
+		consoleObservableLogger.debug(`>>> Entering getEnabledState(signal=${signal},userGesture=${userGesture},modality=${modality})`);
+		consoleObservableLogger.debug(`<<< Exiting getEnabledState(signal=${signal},userGesture=${userGesture},modality=${modality})`);
 		return ValueWithChangeEvent.const(false);
 	}
 
 	getDelayMs(signal: AccessibilitySignal, modality: AccessibilityModality): number {
+		consoleObservableLogger.debug(`>>> Entering getDelayMs(signal=${signal},modality=${modality})`);
+		consoleObservableLogger.debug(`<<< Exiting getDelayMs(signal=${signal},modality=${modality})`);
 		return 0;
 	}
 
 	isSoundEnabled(cue: AccessibilitySignal): boolean {
+		consoleObservableLogger.debug(`>>> Entering isSoundEnabled(cue=${cue})`);
+		consoleObservableLogger.debug(`<<< Exiting isSoundEnabled(cue=${cue})`);
 		return false;
 	}
 
 	isAnnouncementEnabled(cue: AccessibilitySignal): boolean {
+		consoleObservableLogger.debug(`>>> Entering isAnnouncementEnabled(cue=${cue})`);
+		consoleObservableLogger.debug(`<<< Exiting isAnnouncementEnabled(cue=${cue})`);
 		return false;
 	}
 
 	onSoundEnabledChanged(cue: AccessibilitySignal): Event<void> {
+		consoleObservableLogger.debug(`>>> Entering onSoundEnabledChanged(cue=${cue})`);
+		consoleObservableLogger.debug(`<<< Exiting onSoundEnabledChanged(cue=${cue})`);
 		return Event.None;
 	}
 
 	async playSound(cue: Sound, allowManyInParallel?: boolean | undefined): Promise<void> {
+	consoleObservableLogger.debug(`>>> Entering playSound(cue=${cue},allowManyInParallel=${allowManyInParallel})`);
 	}
 	playSignalLoop(cue: AccessibilitySignal): IDisposable {
+		consoleObservableLogger.debug(`>>> Entering playSignalLoop(cue=${cue})`);
+		consoleObservableLogger.debug(`<<< Exiting playSignalLoop(cue=${cue})`);
 		return toDisposable(() => { });
 	}
 }
@@ -1138,31 +1362,45 @@ class StandaloneDefaultAccountService implements IDefaultAccountService {
 	readonly onDidChangeManagedSettingsCompatibilityError = Event.None;
 
 	async getDefaultAccount(): Promise<IDefaultAccount | null> {
+		consoleObservableLogger.debug('>>> Entering getDefaultAccount()');
+		consoleObservableLogger.debug('<<< Exiting getDefaultAccount()');
 		return null;
 	}
 
 	setDefaultAccountProvider(): void {
+		consoleObservableLogger.debug('>>> Entering setDefaultAccountProvider()');
 		// no-op
+		consoleObservableLogger.debug('<<< Exiting setDefaultAccountProvider()');
 	}
 
 	async refresh(): Promise<IDefaultAccount | null> {
+		consoleObservableLogger.debug('>>> Entering refresh()');
+		consoleObservableLogger.debug('<<< Exiting refresh()');
 		return null;
 	}
 
 	getDefaultAccountAuthenticationProvider(): IDefaultAccountAuthenticationProvider {
+		consoleObservableLogger.debug('>>> Entering getDefaultAccountAuthenticationProvider()');
+		consoleObservableLogger.debug('<<< Exiting getDefaultAccountAuthenticationProvider()');
 		return { id: 'default', name: 'Default', enterprise: false };
 	}
 
 	resolveGitHubUrl(path: string): string {
+		consoleObservableLogger.debug(`>>> Entering resolveGitHubUrl(path=${path})`);
+		consoleObservableLogger.debug(`<<< Exiting resolveGitHubUrl(path=${path})`);
 		return `https://github.com/${path}`;
 	}
 
 	async signIn(): Promise<IDefaultAccount | null> {
+		consoleObservableLogger.debug('>>> Entering signIn()');
+		consoleObservableLogger.debug('<<< Exiting signIn()');
 		return null;
 	}
 
 	async signOut(): Promise<void> {
+		consoleObservableLogger.debug('>>> Entering signOut()');
 		// no-op
+		consoleObservableLogger.debug('<<< Exiting signOut()');
 	}
 }
 
@@ -1245,6 +1483,9 @@ export namespace StandaloneServices {
 	const onDidInitialize = new Emitter<void>();
 	export function initialize(overrides: IEditorOverrideServices): IInstantiationService {
 		if (initialized) {
+			consoleObservableLogger.debug(`>>> Entering initialize(overrides=${overrides})`);
+			consoleObservableLogger.error(`Exception in initialize(overrides=${overrides}): ${(err as Error).message}`, err);
+			consoleObservableLogger.debug(`<<< Exiting initialize(overrides=${overrides})`);
 			return instantiationService;
 		}
 		initialized = true;
@@ -1261,7 +1502,9 @@ export namespace StandaloneServices {
 		for (const serviceId in overrides) {
 			if (overrides.hasOwnProperty(serviceId)) {
 				const serviceIdentifier = createDecorator(serviceId);
+				consoleObservableLogger.debug(`initialize(overrides=${overrides}): serviceIdentifier → ${serviceIdentifier}`);
 				const r = serviceCollection.get(serviceIdentifier);
+				consoleObservableLogger.debug(`initialize(overrides=${overrides}): r → ${r}`);
 				if (r instanceof SyncDescriptor) {
 					serviceCollection.set(serviceIdentifier, overrides[serviceId]);
 				}
@@ -1270,6 +1513,7 @@ export namespace StandaloneServices {
 
 		// Instantiate all editor features
 		const editorFeatures = getEditorFeatures();
+		consoleObservableLogger.debug(`initialize(overrides=${overrides}): editorFeatures → ${editorFeatures}`);
 		for (const feature of editorFeatures) {
 			try {
 				instantiationService.createInstance(feature);
@@ -1292,12 +1536,14 @@ export namespace StandaloneServices {
 		}
 
 		const disposable = new DisposableStore();
+		consoleObservableLogger.debug(`withServices(callback=${callback}): disposable → ${disposable}`);
 
 		const listener = disposable.add(onDidInitialize.event(() => {
 			listener.dispose();
 			disposable.add(callback());
 		}));
 
+		consoleObservableLogger.debug(`withServices(callback=${callback}): listener → ${listener}`);
 		return disposable;
 	}
 

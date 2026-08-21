@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -17,6 +18,8 @@ export type EditorGroupColumn = number;
 
 export function columnToEditorGroup(editorGroupService: IEditorGroupsService, configurationService: IConfigurationService, column = ACTIVE_GROUP): GroupIdentifier | ACTIVE_GROUP_TYPE | SIDE_GROUP_TYPE {
 	if (column === ACTIVE_GROUP || column === SIDE_GROUP || column === AUX_WINDOW_GROUP || column === MODAL_GROUP) {
+		consoleObservableLogger.debug(`>>> Entering columnToEditorGroup(editorGroupService=${editorGroupService},configurationService=${configurationService},column=${column})`);
+		consoleObservableLogger.debug(`<<< Exiting columnToEditorGroup(editorGroupService=${editorGroupService},configurationService=${configurationService},column=${column})`);
 		return column; // return early for when column is well known
 	}
 
@@ -28,6 +31,7 @@ export function columnToEditorGroup(editorGroupService: IEditorGroupsService, co
 	if (!groupInColumn && column < 9) {
 		for (let i = 0; i <= column; i++) {
 			const editorGroups = editorGroupService.getGroups(GroupsOrder.GRID_APPEARANCE);
+			consoleObservableLogger.debug(`columnToEditorGroup(editorGroupService=${editorGroupService},configurationService=${configurationService},column=${column}): editorGroups → ${editorGroups}`);
 			if (!editorGroups[i]) {
 				editorGroupService.addGroup(editorGroups[i - 1], preferredSideBySideGroupDirection(configurationService));
 			}
@@ -40,7 +44,10 @@ export function columnToEditorGroup(editorGroupService: IEditorGroupsService, co
 }
 
 export function editorGroupToColumn(editorGroupService: IEditorGroupsService, editorGroup: IEditorGroup | GroupIdentifier): EditorGroupColumn {
+	consoleObservableLogger.debug(`>>> Entering editorGroupToColumn(editorGroupService=${editorGroupService},editorGroup=${editorGroup})`);
 	const group = (typeof editorGroup === 'number') ? editorGroupService.getGroup(editorGroup) : editorGroup;
+	consoleObservableLogger.debug(`editorGroupToColumn(editorGroupService=${editorGroupService},editorGroup=${editorGroup}): group → ${group}`);
 
+	consoleObservableLogger.debug(`<<< Exiting editorGroupToColumn(editorGroupService=${editorGroupService},editorGroup=${editorGroup})`);
 	return editorGroupService.getGroups(GroupsOrder.GRID_APPEARANCE).indexOf(group ?? editorGroupService.activeGroup);
 }

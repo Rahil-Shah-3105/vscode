@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -35,6 +36,7 @@ export interface INewChatPickerClosedData {
 }
 
 export function reportNewChatPickerClosed(telemetryService: ITelemetryService, data: INewChatPickerClosedData): void {
+	consoleObservableLogger.debug(`>>> Entering reportNewChatPickerClosed(telemetryService=${telemetryService},data=${data})`);
 	telemetryService.publicLog2<NewChatPickerClosedEvent, NewChatPickerClosedClassification>(
 		'newChatPickerClosed',
 		{
@@ -47,6 +49,7 @@ export function reportNewChatPickerClosed(telemetryService: ITelemetryService, d
 			optionLabelAfter: data.isPII ? undefined : data.optionLabelAfter,
 		},
 	);
+	consoleObservableLogger.debug(`<<< Exiting reportNewChatPickerClosed(telemetryService=${telemetryService},data=${data})`);
 }
 
 type NewChatPickerClosedEvent = {

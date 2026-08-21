@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -29,6 +30,7 @@ export class PanelChatAccessibilityHelp implements IAccessibleViewImplementation
 	readonly type = AccessibleViewType.Help;
 	readonly when = ContextKeyExpr.and(ChatContextKeys.location.isEqualTo(ChatAgentLocation.Chat), ChatContextKeys.inQuickChat.negate(), ChatContextKeys.chatModeKind.isEqualTo(ChatModeKind.Ask), ContextKeyExpr.or(ChatContextKeys.inChatSession, ChatContextKeys.isResponse, ChatContextKeys.isRequest));
 	getProvider(accessor: ServicesAccessor) {
+		consoleObservableLogger.debug(`>>> Entering getProvider(accessor=${accessor})`);
 		return getChatAccessibilityHelpProvider(accessor, undefined, 'panelChat');
 	}
 }
@@ -66,6 +68,8 @@ export class AgentChatAccessibilityHelp implements IAccessibleViewImplementation
 export function getAccessibilityHelpText(type: 'panelChat' | 'inlineChat' | 'quickChat' | 'editsView' | 'agentView', keybindingService: IKeybindingService, supportsFileReferences: boolean, isSessionsWindow: boolean = false, stickyPromptHeaderShown: boolean = false): string {
 	const content = [];
 	if (type === 'panelChat' || type === 'quickChat' || type === 'editsView' || type === 'agentView') {
+		consoleObservableLogger.debug(`>>> Entering getAccessibilityHelpText(type=${type},keybindingService=${keybindingService},supportsFileReferences=${supportsFileReferences},isSessionsWindow=${isSessionsWindow},stickyPromptHeaderShown=${stickyPromptHeaderShown})`);
+		consoleObservableLogger.debug(`<<< Exiting getAccessibilityHelpText(type=${type},keybindingService=${keybindingService},supportsFileReferences=${supportsFileReferences},isSessionsWindow=${isSessionsWindow},stickyPromptHeaderShown=${stickyPromptHeaderShown})`);
 		content.push(localize('chat.fileChangesDisclosure', 'File change summaries show the total files, additions, and deletions. Focus the disclosure and press Enter or Space to show or hide the individual files. Focus an additions and deletions label and press Enter or Space to open the changes in a diff editor.'));
 	}
 	if (type === 'panelChat' || type === 'quickChat' || type === 'agentView') {
@@ -83,10 +87,12 @@ export function getAccessibilityHelpText(type: 'panelChat' | 'inlineChat' | 'qui
 		}
 		content.push(localize('chat.requestHistory', 'In the input box, use up and down arrows to navigate your request history. Edit input and use enter or the submit button to run a new request.'));
 		content.push(localize('chat.vscodePet', 'Type /vscode-pet to show or hide the VS Code pet above the input. One pet appears in whichever editor or Agents window is active. Drag it around the chat with the mouse and release it to drop it, or flick it in any direction to throw it along the gesture before gravity pulls it down. If it falls past the input, a despawn effect appears at the bottom and a respawn effect appears at the top before it automatically returns to the input. Moving the pointer rapidly between the pet\u2019s left and right sides makes it dizzy. With the keyboard, use Tab to focus the pet, then the left and right arrows to make it hop along the input until it reaches an edge. Hold Shift with the left or right arrow to throw it toward a wall; rapidly alternate the unmodified arrows to make it dizzy. Press Enter or Space while it is resting to interact with it. Open its context menu{0} (for example Shift+F10), use the up and down arrow keys to choose Go on the Run, Come Back, Grow, Shrink, Stable Colors, or Insiders Colors, and press Enter to activate the choice. Grow and Shrink change its size in twenty-percent steps. The pet position and selected size are shared across chats and windows and remembered after you restart.', '<keybinding:editor.action.showContextMenu>'));
+		const startTime: number = Date.now();
 		if (supportsFileReferences) {
 			content.push(localize('chat.attachments.inlineReferences', 'To mention an attached context item at a specific position without removing it from the attached context, type # or @ and select the attachment from the suggestions.'));
 			content.push(localize('chat.attachments.inlineReferenceHover', 'To inspect an inline attachment reference, place the cursor on it and invoke Show or Focus Hover{0}. Image references include a preview, while file and folder references include their path.', '<keybinding:editor.action.showHover>'));
 		}
+		consoleObservableLogger.info(`getAccessibilityHelpText(type,keybindingService,supportsFileReferences,isSessionsWindow,stickyPromptHeaderShown)=${type},${keybindingService},${supportsFileReferences},${isSessionsWindow},${stickyPromptHeaderShown}: find operation took ${Date.now() - startTime} ms`);
 		content.push(localize('chat.attachments.removal', 'To remove attached contexts, focus an attachment and press Delete or Backspace.'));
 		content.push(localize('workbench.action.chat.toggleSpeechToText', 'To dictate your request into the input box, invoke the Dictate command{0}. Invoke it again to stop; recording start and stop are indicated by accessibility signals.', '<keybinding:workbench.action.chat.toggleSpeechToText>'));
 		content.push(localize('workbench.action.chat.cancelSpeechToText', 'While dictating, invoke the Cancel Dictation command{0} to stop and discard the dictated text.', '<keybinding:workbench.action.chat.cancelSpeechToText>'));
@@ -182,23 +188,33 @@ export function getAccessibilityHelpText(type: 'panelChat' | 'inlineChat' | 'qui
 
 export function getChatAccessibilityHelpProvider(accessor: ServicesAccessor, editor: ICodeEditor | undefined, type: 'panelChat' | 'inlineChat' | 'quickChat' | 'editsView' | 'agentView'): AccessibleContentProvider | undefined {
 	const widgetService = accessor.get(IChatWidgetService);
+	consoleObservableLogger.debug(`getChatAccessibilityHelpProvider(accessor=${accessor},editor=${editor},type=${type}): widgetService → ${widgetService}`);
 	const keybindingService = accessor.get(IKeybindingService);
+	consoleObservableLogger.debug(`getChatAccessibilityHelpProvider(accessor=${accessor},editor=${editor},type=${type}): keybindingService → ${keybindingService}`);
 	const environmentService = accessor.get(IWorkbenchEnvironmentService);
+	consoleObservableLogger.debug(`getChatAccessibilityHelpProvider(accessor=${accessor},editor=${editor},type=${type}): environmentService → ${environmentService}`);
 	const configurationService = accessor.get(IConfigurationService);
+	consoleObservableLogger.debug(`getChatAccessibilityHelpProvider(accessor=${accessor},editor=${editor},type=${type}): configurationService → ${configurationService}`);
 	const widget = widgetService.lastFocusedWidget;
+	consoleObservableLogger.debug(`getChatAccessibilityHelpProvider(accessor=${accessor},editor=${editor},type=${type}): widget → ${widget}`);
 
 	if (!widget) {
+		consoleObservableLogger.debug(`>>> Entering getChatAccessibilityHelpProvider(accessor=${accessor},editor=${editor},type=${type})`);
+		consoleObservableLogger.debug(`<<< Exiting getChatAccessibilityHelpProvider(accessor=${accessor},editor=${editor},type=${type})`);
 		return;
 	}
 	const inputEditor: ICodeEditor = widget.inputEditor;
 	const domNode = inputEditor.getDomNode() ?? undefined;
+	consoleObservableLogger.debug(`getChatAccessibilityHelpProvider(accessor=${accessor},editor=${editor},type=${type}): domNode → ${domNode}`);
 	if (!domNode) {
 		return;
 	}
 
 	const cachedPosition = inputEditor.getPosition();
+	consoleObservableLogger.debug(`getChatAccessibilityHelpProvider(accessor=${accessor},editor=${editor},type=${type}): cachedPosition → ${cachedPosition}`);
 	inputEditor.getSupportedActions();
 	const helpText = getAccessibilityHelpText(type, keybindingService, widget.supportsFileReferences, environmentService.isSessionsWindow, isStickyPromptHeaderShown(widget, configurationService));
+	consoleObservableLogger.debug(`getChatAccessibilityHelpProvider(accessor=${accessor},editor=${editor},type=${type}): helpText → ${helpText}`);
 	return new AccessibleContentProvider(
 		type === 'panelChat' ? AccessibleViewProviderId.PanelChat : type === 'inlineChat' ? AccessibleViewProviderId.InlineChat : type === 'agentView' ? AccessibleViewProviderId.AgentChat : AccessibleViewProviderId.QuickChat,
 		{ type: AccessibleViewType.Help },
@@ -226,7 +242,9 @@ export function getChatAccessibilityHelpProvider(accessor: ServicesAccessor, edi
 function getChatFocusKeybindingLabel(keybindingService: IKeybindingService, type: 'agentView' | 'panelChat' | 'inlineChat' | 'quickChat', focus?: 'lastFocused' | 'last' | 'input'): string | undefined {
 	let kbs;
 	const fallback = ' (unassigned keybinding)';
+	consoleObservableLogger.debug(`getChatFocusKeybindingLabel(keybindingService=${keybindingService},type=${type},focus=${focus}): fallback → ${fallback}`);
 	if (focus === 'input') {
+		consoleObservableLogger.debug(`>>> Entering getChatFocusKeybindingLabel(keybindingService=${keybindingService},type=${type},focus=${focus})`);
 		kbs = keybindingService.lookupKeybindings('workbench.action.chat.focusInput');
 	} else if (focus === 'lastFocused') {
 		kbs = keybindingService.lookupKeybindings('workbench.chat.action.focusLastFocused');
@@ -234,6 +252,7 @@ function getChatFocusKeybindingLabel(keybindingService: IKeybindingService, type
 		kbs = keybindingService.lookupKeybindings('chat.action.focus');
 	}
 	if (!kbs?.length) {
+		consoleObservableLogger.debug(`getChatFocusKeybindingLabel(keybindingService=${keybindingService},type=${type},focus=${focus}): kbs → ${kbs}`);
 		return fallback;
 	}
 	let kb;
@@ -251,5 +270,6 @@ function getChatFocusKeybindingLabel(keybindingService: IKeybindingService, type
 			kb = kbs.find(kb => kb.getAriaLabel()?.includes('UpArrow'))?.getAriaLabel();
 		}
 	}
+	consoleObservableLogger.debug(`getChatFocusKeybindingLabel(keybindingService=${keybindingService},type=${type},focus=${focus}): kb → ${kb}`);
 	return !!kb ? ` (${kb})` : fallback;
 }

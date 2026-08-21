@@ -16,6 +16,7 @@ import { UpdateTitleBarContribution } from './updateTitleBarEntry.js';
 import { PostUpdateWidgetContribution } from './postUpdateWidget.js';
 import { LifecyclePhase } from '../../../services/lifecycle/common/lifecycle.js';
 import product from '../../../../platform/product/common/product.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { IUpdateService, StateType } from '../../../../platform/update/common/update.js';
 import { IInstantiationService, ServicesAccessor } from '../../../../platform/instantiation/common/instantiation.js';
 import { isWindows } from '../../../../base/common/platform.js';
@@ -57,23 +58,33 @@ export class ShowReleaseNotesAction extends Action2 {
 				order: 5,
 			}]
 		});
+		consoleObservableLogger.debug('<<< Exiting constructor()');
 	}
 
 	async run(accessor: ServicesAccessor, version?: string): Promise<void> {
 		const instantiationService = accessor.get(IInstantiationService);
+		consoleObservableLogger.debug(`run(accessor=${accessor},version=${version}): instantiationService → ${instantiationService}`);
 		const productService = accessor.get(IProductService);
+		consoleObservableLogger.debug(`run(accessor=${accessor},version=${version}): productService → ${productService}`);
 		const openerService = accessor.get(IOpenerService);
+		consoleObservableLogger.debug(`run(accessor=${accessor},version=${version}): openerService → ${openerService}`);
 		const targetVersion = version ?? productService.version;
+		consoleObservableLogger.debug(`run(accessor=${accessor},version=${version}): targetVersion → ${targetVersion}`);
 
 		try {
 			await showReleaseNotesInEditor(instantiationService, targetVersion, false);
 		} catch (err) {
+			consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor},version=${version})`);
 			if (productService.releaseNotesUrl) {
+				consoleObservableLogger.error(`Exception in run(accessor=${accessor},version=${version}): ${(err as Error).message}`, err);
 				await openerService.open(URI.parse(productService.releaseNotesUrl));
 			} else {
+				consoleObservableLogger.debug(`<<< Exiting run(accessor=${accessor},version=${version})`);
 				throw new Error(localize('update.noReleaseNotesOnline', "This version of {0} does not have release notes online", productService.nameLong));
 			}
 		}
+		consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor})`);
+		consoleObservableLogger.error(`Exception in run(accessor=${accessor}): ${(err as Error).message}`, err);
 	}
 }
 
@@ -93,11 +104,15 @@ export class ShowCurrentReleaseNotesFromCurrentFileAction extends Action2 {
 
 	async run(accessor: ServicesAccessor): Promise<void> {
 		const instantiationService = accessor.get(IInstantiationService);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): instantiationService → ${instantiationService}`);
 		const productService = accessor.get(IProductService);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): productService → ${productService}`);
 
 		try {
 			await showReleaseNotesInEditor(instantiationService, productService.version, true);
 		} catch (err) {
+			consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor})`);
+			consoleObservableLogger.error(`Exception in run(accessor=${accessor}): ${(err as Error).message}`, err);
 			throw new Error(localize('releaseNotesFromFileNone', "Cannot open the current file as Release Notes"));
 		}
 	}
@@ -124,6 +139,7 @@ export class CheckForUpdateAction extends Action2 {
 
 	async run(accessor: ServicesAccessor): Promise<void> {
 		const updateService = accessor.get(IUpdateService);
+		consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor})`); const _start = Date.now();
 		return updateService.checkForUpdates(true);
 	}
 }
@@ -140,6 +156,7 @@ class DownloadUpdateAction extends Action2 {
 	}
 
 	async run(accessor: ServicesAccessor): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor})`); const _start = Date.now();
 		await accessor.get(IUpdateService).downloadUpdate(true);
 	}
 }
@@ -173,6 +190,8 @@ class RestartToUpdateAction extends Action2 {
 
 	async run(accessor: ServicesAccessor): Promise<void> {
 		await accessor.get(IUpdateService).quitAndInstall();
+		const startTime: number = Date.now();
+		consoleObservableLogger.info(`run(accessor)=${accessor}: update operation took ${Date.now() - startTime} ms`);
 	}
 }
 
@@ -197,6 +216,7 @@ class DownloadAction extends Action2 {
 	run(accessor: ServicesAccessor): void {
 		const productService = accessor.get(IProductService);
 		const openerService = accessor.get(IOpenerService);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): openerService → ${openerService}`);
 
 		if (productService.downloadUrl) {
 			openerService.open(URI.parse(productService.downloadUrl));
@@ -222,6 +242,7 @@ if (isWindows) {
 				f1: true,
 				precondition: CONTEXT_UPDATE_STATE.isEqualTo(StateType.Idle)
 			});
+			const startTime: number = Date.now();
 		}
 
 		async run(accessor: ServicesAccessor): Promise<void> {
@@ -234,8 +255,10 @@ if (isWindows) {
 				canSelectFiles: true,
 				openLabel: mnemonicButtonLabel(localize({ key: 'updateButton', comment: ['&& denotes a mnemonic'] }, "&&Update"))
 			});
+			consoleObservableLogger.info(`run(accessor)=${accessor}: update operation took ${Date.now() - startTime} ms`);
 
 			if (!updatePath || !updatePath[0]) {
+			consoleObservableLogger.debug(`run(accessor=${accessor}): fileDialogService → ${fileDialogService}`);
 				return;
 			}
 
@@ -259,11 +282,14 @@ registerAction2(class ShowUpdateInfoAction extends Action2 {
 
 	async run(accessor: ServicesAccessor): Promise<void> {
 		const commandService = accessor.get(ICommandService);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): commandService → ${commandService}`);
 		const quickInputService = accessor.get(IQuickInputService);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): quickInputService → ${quickInputService}`);
 		const markdown = await quickInputService.input({ prompt: localize('showUpdateInfo.prompt', "Enter markdown to render, or JSON with markdown/buttons (leave empty to load from URL)") });
 		if (markdown === undefined) {
 			return; // cancelled
 		}
 		await commandService.executeCommand('_update.showUpdateInfo', markdown || undefined);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): markdown → ${markdown}`);
 	}
 });

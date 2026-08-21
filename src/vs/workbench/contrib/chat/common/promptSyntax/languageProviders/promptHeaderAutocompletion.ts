@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -126,6 +127,7 @@ export class PromptHeaderAutocompletion implements CompletionItemProvider {
 		} else if (colonPosition && colonPosition.isBefore(position)) {
 			return this.provideValueCompletions(model, position, header, colonPosition, promptType);
 		}
+		consoleObservableLogger.debug(`<<< Exiting provideCompletionItems(model=${model},position=${position},context=${context},token=<redacted>)`);
 		return undefined;
 	}
 	private async provideAttributeNameCompletions(
@@ -144,18 +146,22 @@ export class PromptHeaderAutocompletion implements CompletionItemProvider {
 			attributesToPropose.delete(attr.key);
 		}
 		const getInsertText = async (key: string): Promise<string> => {
+			consoleObservableLogger.debug(`>>> Entering getInsertText(key=${key})`);
 			if (colonPosition) {
 				return key;
 			}
 			// For map-valued attributes, insert a snippet with the nested structure
 			if (key === PromptHeaderAttributes.hooks && promptType === PromptsType.agent && target !== Target.Claude) {
 				const hookNames = Object.keys(HOOKS_BY_TARGET[target] ?? HOOKS_BY_TARGET[Target.Undefined]);
+				consoleObservableLogger.debug(`getInsertText(key=${key}): hookNames → ${hookNames}`);
 				return `${key}:\n  \${1|${hookNames.join(',')}|}:\n    - type: command\n      command: "$2"`;
 			}
 			const valueSuggestions = await this.getValueSuggestions(promptType, key, target);
+			consoleObservableLogger.debug(`getInsertText(key=${key}): valueSuggestions → ${valueSuggestions}`);
 			if (valueSuggestions.length > 0) {
 				return `${key}: \${0:${valueSuggestions[0].name}}`;
 			} else {
+				consoleObservableLogger.debug(`<<< Exiting getInsertText(key=${key})`);
 				return `${key}: \$0`;
 			}
 		};
@@ -173,6 +179,7 @@ export class PromptHeaderAutocompletion implements CompletionItemProvider {
 			suggestions.push(item);
 		}
 
+		consoleObservableLogger.debug(`<<< Exiting provideAttributeNameCompletions(model=${model},position=${position},header=${header},colonPosition=${colonPosition},promptType=${promptType})`);
 		return { suggestions };
 	}
 
@@ -200,10 +207,12 @@ export class PromptHeaderAutocompletion implements CompletionItemProvider {
 				if (attribute.value.type === 'sequence') {
 					// if the position is inside the tools metadata, we provide tool name completions
 					const getValues = async () => {
+						consoleObservableLogger.debug('>>> Entering getValues()');
 						if (target === Target.Claude) {
 							return knownClaudeTools;
 						} else {
 							return this.getModelNames(promptType === PromptsType.agent);
+						consoleObservableLogger.debug('<<< Exiting getValues()');
 						}
 					};
 					return this.provideArrayCompletions(model, position, attribute.value, getValues);
@@ -423,6 +432,7 @@ export class PromptHeaderAutocompletion implements CompletionItemProvider {
 			});
 		}
 
+		consoleObservableLogger.debug(`<<< Exiting provideHookEventCompletions(model=${model},position=${position},hooksMap=${hooksMap},target=${target})`);
 		return { suggestions };
 	}
 
@@ -440,7 +450,10 @@ export class PromptHeaderAutocompletion implements CompletionItemProvider {
 	): CompletionList | undefined {
 		// Find which hook event's command list the cursor is in
 		const containingCommandMap = this.findContainingCommandMap(model, position, hooksMap);
+		consoleObservableLogger.debug(`provideHookCommandFieldCompletions(model=${model},position=${position},hooksMap=${hooksMap},target=${target}): containingCommandMap → ${containingCommandMap}`);
 		if (!containingCommandMap) {
+			consoleObservableLogger.debug(`>>> Entering provideHookCommandFieldCompletions(model=${model},position=${position},hooksMap=${hooksMap},target=${target})`);
+			consoleObservableLogger.debug(`<<< Exiting provideHookCommandFieldCompletions(model=${model},position=${position},hooksMap=${hooksMap},target=${target})`);
 			return undefined;
 		}
 
@@ -455,16 +468,21 @@ export class PromptHeaderAutocompletion implements CompletionItemProvider {
 				.map(p => p.key.value)
 		);
 
+		consoleObservableLogger.debug(`provideHookCommandFieldCompletions(model=${model},position=${position},hooksMap=${hooksMap},target=${target}): existingFields → ${existingFields}`);
 		const lineText = model.getLineContent(position.lineNumber);
+		consoleObservableLogger.debug(`provideHookCommandFieldCompletions(model=${model},position=${position},hooksMap=${hooksMap},target=${target}): lineText → ${lineText}`);
 		const firstNonWhitespace = lineText.search(/\S/);
+		consoleObservableLogger.debug(`provideHookCommandFieldCompletions(model=${model},position=${position},hooksMap=${hooksMap},target=${target}): firstNonWhitespace → ${firstNonWhitespace}`);
 		const isEmptyLine = firstNonWhitespace === -1;
 		// Skip past the YAML sequence indicator `- ` so the range starts at the
 		// actual field name; otherwise VS Code's completion filter would see the
 		// `- ` prefix and reject valid field names.
 		const dashPrefixMatch = lineText.match(/^(\s*-\s+)/);
+		consoleObservableLogger.debug(`provideHookCommandFieldCompletions(model=${model},position=${position},hooksMap=${hooksMap},target=${target}): dashPrefixMatch → ${dashPrefixMatch}`);
 		const fieldStart = dashPrefixMatch ? dashPrefixMatch[1].length : firstNonWhitespace;
 		const rangeStartColumn = isEmptyLine ? position.column : fieldStart + 1;
 		const colonIndex = lineText.indexOf(':');
+		consoleObservableLogger.debug(`provideHookCommandFieldCompletions(model=${model},position=${position},hooksMap=${hooksMap},target=${target}): colonIndex → ${colonIndex}`);
 
 		const suggestions: CompletionItem[] = [];
 		for (const fieldName of validFields) {
@@ -493,6 +511,7 @@ export class PromptHeaderAutocompletion implements CompletionItemProvider {
 	 */
 	private findContainingCommandMap(model: ITextModel, position: Position, hooksMap: IMapValue): IMapValue | undefined {
 		for (let i = 0; i < hooksMap.properties.length; i++) {
+			consoleObservableLogger.debug(`>>> Entering findContainingCommandMap(model=${model},position=${position},hooksMap=${hooksMap})`);
 			const prop = hooksMap.properties[i];
 			if (prop.value.type !== 'sequence') {
 				continue;
@@ -501,6 +520,7 @@ export class PromptHeaderAutocompletion implements CompletionItemProvider {
 			const seqRange = prop.value.range;
 			const nextProp = hooksMap.properties[i + 1];
 			const isInSeq = seqRange.containsPosition(position);
+			consoleObservableLogger.debug(`findContainingCommandMap(model=${model},position=${position},hooksMap=${hooksMap}): isInSeq → ${isInSeq}`);
 			const isTrailingSeq = !isInSeq
 				&& seqRange.endLineNumber < position.lineNumber
 				&& (!nextProp || nextProp.key.range.startLineNumber > position.lineNumber);
@@ -510,7 +530,9 @@ export class PromptHeaderAutocompletion implements CompletionItemProvider {
 				// the hook event key — otherwise it belongs to the parent map.
 				if (isTrailingSeq) {
 					const lineText = model.getLineContent(position.lineNumber);
+					consoleObservableLogger.debug(`findContainingCommandMap(model=${model},position=${position},hooksMap=${hooksMap}): lineText → ${lineText}`);
 					const firstNonWs = lineText.search(/\S/);
+					consoleObservableLogger.debug(`findContainingCommandMap(model=${model},position=${position},hooksMap=${hooksMap}): firstNonWs → ${firstNonWs}`);
 					const effectiveIndent = firstNonWs === -1 ? position.column - 1 : firstNonWs;
 					const hookKeyIndent = prop.key.range.startColumn - 1;
 					if (effectiveIndent <= hookKeyIndent) {
@@ -518,9 +540,11 @@ export class PromptHeaderAutocompletion implements CompletionItemProvider {
 					}
 				}
 				const result = this.findCommandMapInSequence(position, prop.value);
+				consoleObservableLogger.debug(`findContainingCommandMap(model=${model},position=${position},hooksMap=${hooksMap}): result → ${result}`);
 				if (result) {
 					return result;
 				}
+			consoleObservableLogger.debug(`<<< Exiting findContainingCommandMap(model=${model},position=${position},hooksMap=${hooksMap})`);
 			}
 		}
 		return undefined;
@@ -528,6 +552,7 @@ export class PromptHeaderAutocompletion implements CompletionItemProvider {
 
 	private findCommandMapInSequence(position: Position, sequence: ISequenceValue): IMapValue | undefined {
 		for (let i = 0; i < sequence.items.length; i++) {
+			consoleObservableLogger.debug(`>>> Entering findCommandMapInSequence(position=${position},sequence=${sequence})`);
 			const item = sequence.items[i];
 			if (item.type !== 'map') {
 				// Handle partial typing: a scalar on the cursor line means the user
@@ -541,6 +566,7 @@ export class PromptHeaderAutocompletion implements CompletionItemProvider {
 			// Check if position is within or just after this map item's parsed range.
 			// The parser's range may not include a trailing line being typed.
 			const isInRange = item.range.containsPosition(position);
+			consoleObservableLogger.debug(`findCommandMapInSequence(position=${position},sequence=${sequence}): isInRange → ${isInRange}`);
 			const isTrailing = !isInRange
 				&& item.range.endLineNumber < position.lineNumber
 				&& (i + 1 >= sequence.items.length || sequence.items[i + 1].range.startLineNumber > position.lineNumber);
@@ -551,11 +577,14 @@ export class PromptHeaderAutocompletion implements CompletionItemProvider {
 
 			// Check for nested matcher format: { hooks: [...] }
 			const nestedHooks = item.properties.find(p => p.key.value === 'hooks');
+			consoleObservableLogger.debug(`findCommandMapInSequence(position=${position},sequence=${sequence}): nestedHooks → ${nestedHooks}`);
 			if (nestedHooks?.value.type === 'sequence') {
 				const result = this.findCommandMapInSequence(position, nestedHooks.value);
+				consoleObservableLogger.debug(`findCommandMapInSequence(position=${position},sequence=${sequence}): result → ${result}`);
 				if (result) {
 					return result;
 				}
+			consoleObservableLogger.debug(`<<< Exiting findCommandMapInSequence(position=${position},sequence=${sequence})`);
 			}
 			return item;
 		}
@@ -565,6 +594,7 @@ export class PromptHeaderAutocompletion implements CompletionItemProvider {
 	private async getValueSuggestions(promptType: PromptsType, attribute: string, target: Target): Promise<readonly IValueEntry[]> {
 		const attributeDesc = getAttributeDefinition(attribute, promptType, target);
 		if (attributeDesc?.enums) {
+			consoleObservableLogger.debug(`>>> Entering getValueSuggestions(promptType=${promptType},attribute=${attribute},target=${target})`);
 			return attributeDesc.enums;
 		}
 		if (attributeDesc?.defaults) {
@@ -576,6 +606,7 @@ export class PromptHeaderAutocompletion implements CompletionItemProvider {
 				if (promptType === PromptsType.prompt) {
 					// Get all available agents (builtin + custom)
 					const agents = await this.chatModeService.getLocalModes();
+					consoleObservableLogger.debug(`getValueSuggestions(promptType=${promptType},attribute=${attribute},target=${target}): agents → ${agents}`);
 					const suggestions: IValueEntry[] = [];
 					for (const agent of Iterable.concat(agents.builtin, agents.custom)) {
 						suggestions.push({ name: agent.name.get(), description: agent.label.get() });
@@ -596,6 +627,7 @@ export class PromptHeaderAutocompletion implements CompletionItemProvider {
 	private getModelNames(agentModeOnly: boolean): IValueEntry[] {
 		const result = [];
 		for (const model of this.languageModelsService.getLanguageModelIds()) {
+			consoleObservableLogger.debug(`>>> Entering getModelNames(agentModeOnly=${agentModeOnly})`);
 			const metadata = this.languageModelsService.lookupLanguageModel(model);
 			if (metadata && metadata.isUserSelectable !== false && !metadata.targetChatSessionType) {
 				if (!agentModeOnly || ILanguageModelChatMetadata.suitableForAgentMode(metadata)) {
@@ -611,9 +643,12 @@ export class PromptHeaderAutocompletion implements CompletionItemProvider {
 
 	private async provideArrayCompletions(model: ITextModel, position: Position, arrayValue: ISequenceValue, getValues: () => Promise<ReadonlyArray<IValueEntry>>): Promise<CompletionList | undefined> {
 		const getSuggestions = async (toolRange: Range, currentItem?: IValue) => {
+			consoleObservableLogger.debug(`>>> Entering getSuggestions(toolRange=${toolRange},currentItem=${currentItem})`);
 			const suggestions: CompletionItem[] = [];
 			const entries = await getValues();
+			consoleObservableLogger.debug(`getSuggestions(toolRange=${toolRange},currentItem=${currentItem}): entries → ${entries}`);
 			const quotePreference = getQuotePreference(arrayValue, model);
+			consoleObservableLogger.debug(`getSuggestions(toolRange=${toolRange},currentItem=${currentItem}): quotePreference → ${quotePreference}`);
 			const existingValues = new Set<string>(arrayValue.items.filter(item => item !== currentItem).filter(item => item.type === 'scalar').map(item => item.value));
 			for (const entry of entries) {
 				const entryName = entry.name;
@@ -623,6 +658,7 @@ export class PromptHeaderAutocompletion implements CompletionItemProvider {
 				let insertText: string;
 				if (!toolRange.isEmpty()) {
 					const firstChar = model.getValueInRange(toolRange).charCodeAt(0);
+					consoleObservableLogger.debug(`getSuggestions(toolRange=${toolRange},currentItem=${currentItem}): firstChar → ${firstChar}`);
 					insertText = firstChar === CharCode.SingleQuote ? `'${entryName}'` : firstChar === CharCode.DoubleQuote ? `"${entryName}"` : entryName;
 				} else {
 					insertText = formatArrayValue(entryName, quotePreference);
@@ -636,6 +672,7 @@ export class PromptHeaderAutocompletion implements CompletionItemProvider {
 					range: toolRange,
 				});
 			}
+			consoleObservableLogger.debug(`getSuggestions(toolRange=${toolRange},currentItem=${currentItem}): existingValues → ${existingValues}`);
 			return { suggestions };
 		};
 

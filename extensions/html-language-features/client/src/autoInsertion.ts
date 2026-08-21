@@ -1,3 +1,4 @@
+import logger from "./utils/logger.js";
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -28,6 +29,7 @@ export function activateAutoInsertion(provider: (kind: 'autoQuote' | 'autoClose'
 	});
 
 	function updateEnabledState() {
+		logger.debug('>>> Entering updateEnabledState()');
 		anyIsEnabled = false;
 		const editor = window.activeTextEditor;
 		if (!editor) {
@@ -38,12 +40,15 @@ export function activateAutoInsertion(provider: (kind: 'autoQuote' | 'autoClose'
 			return;
 		}
 		const configurations = workspace.getConfiguration(undefined, document.uri);
+		logger.debug(`updateEnabledState(): configurations → ${configurations}`);
 		isEnabled['autoQuote'] = configurations.get<boolean>('html.autoCreateQuotes') ?? false;
 		isEnabled['autoClose'] = configurations.get<boolean>('html.autoClosingTags') ?? false;
 		anyIsEnabled = isEnabled['autoQuote'] || isEnabled['autoClose'];
+		logger.debug('<<< Exiting updateEnabledState()');
 	}
 
 	function onDidChangeTextDocument({ document, contentChanges, reason }: TextDocumentChangeEvent) {
+		logger.debug(`>>> Entering onDidChangeTextDocument(document=${document},contentChanges=${contentChanges},reason=${reason})`);
 		if (!anyIsEnabled || contentChanges.length === 0 || reason === TextDocumentChangeReason.Undo || reason === TextDocumentChangeReason.Redo) {
 			return;
 		}
@@ -63,14 +68,20 @@ export function activateAutoInsertion(provider: (kind: 'autoQuote' | 'autoClose'
 			} else if (isEnabled['autoClose'] && (lastCharacter === '>' || lastCharacter === '/')) {
 				doAutoInsert('autoClose', document, lastChange);
 			}
+			logger.debug(`>>> Entering isSingleLine(text=${text})`);
+			logger.debug(`<<< Exiting isSingleLine(text=${text})`);
 		}
+		logger.debug(`<<< Exiting onDidChangeTextDocument(document=${document},contentChanges=${contentChanges},reason=${reason})`);
 	}
 
 	function isSingleLine(text: string): boolean {
+		logger.debug(`>>> Entering isSingleLine(text=${text})`);
+		logger.debug(`<<< Exiting isSingleLine(text=${text})`);
 		return !/\n/.test(text);
 	}
 
 	function doAutoInsert(kind: 'autoQuote' | 'autoClose', document: TextDocument, lastChange: TextDocumentContentChangeEvent) {
+		logger.debug(`>>> Entering doAutoInsert(kind=${kind},document=${document},lastChange=${lastChange})`);
 		const rangeStart = lastChange.range.start;
 		const version = document.version;
 		timeout = runtime.timer.setTimeout(() => {
@@ -93,6 +104,7 @@ export function activateAutoInsertion(provider: (kind: 'autoQuote' | 'autoClose'
 			});
 			timeout = undefined;
 		}, 100);
+		logger.info(`doAutoInsert(kind=${kind},document=${document},lastChange=${lastChange}): timeout → ${timeout}`);
 	}
 	return Disposable.from(...disposables);
 }

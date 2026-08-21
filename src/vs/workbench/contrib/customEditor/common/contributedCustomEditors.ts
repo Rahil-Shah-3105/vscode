@@ -7,6 +7,7 @@ import { Emitter } from '../../../../base/common/event.js';
 import { Disposable } from '../../../../base/common/lifecycle.js';
 import { URI } from '../../../../base/common/uri.js';
 import * as nls from '../../../../nls.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { IExtensionDescription } from '../../../../platform/extensions/common/extensions.js';
 import { IStorageService, StorageScope, StorageTarget } from '../../../../platform/storage/common/storage.js';
 import { Memento } from '../../../common/memento.js';
@@ -37,16 +38,19 @@ export class ContributedCustomEditors extends Disposable {
 
 	constructor(storageService: IStorageService) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(storageService=${storageService})`);
 
 		this._memento = new Memento(ContributedCustomEditors.CUSTOM_EDITORS_STORAGE_ID, storageService);
 
 		const mementoObject = this._memento.getMemento(StorageScope.PROFILE, StorageTarget.MACHINE);
+		consoleObservableLogger.debug(`constructor(storageService=${storageService}): mementoObject → ${mementoObject}`);
 		for (const info of mementoObject[ContributedCustomEditors.CUSTOM_EDITORS_ENTRY_ID] || []) {
 			this.add(new CustomEditorInfo(normalizeStoredCustomEditorDescriptor(info)));
 		}
 
 		this._register(customEditorsExtensionPoint.setHandler(extensions => {
 			this.update(extensions);
+			consoleObservableLogger.debug(`<<< Exiting constructor(storageService=${storageService})`);
 		}));
 	}
 
@@ -54,6 +58,7 @@ export class ContributedCustomEditors extends Disposable {
 	public readonly onChange = this._onChange.event;
 
 	private update(extensions: readonly IExtensionPointUser<ICustomEditorsExtensionPoint[]>[]) {
+		consoleObservableLogger.debug(`>>> Entering update(extensions=${extensions})`);
 		this._editors.clear();
 
 		for (const extension of extensions) {
@@ -70,10 +75,12 @@ export class ContributedCustomEditors extends Disposable {
 		}
 
 		const mementoObject = this._memento.getMemento(StorageScope.PROFILE, StorageTarget.MACHINE);
+		consoleObservableLogger.debug(`update(extensions=${extensions}): mementoObject → ${mementoObject}`);
 		mementoObject[ContributedCustomEditors.CUSTOM_EDITORS_ENTRY_ID] = Array.from(this._editors.values());
 		this._memento.saveMemento();
 
 		this._onChange.fire();
+		consoleObservableLogger.debug(`<<< Exiting update(extensions=${extensions})`);
 	}
 
 	public [Symbol.iterator](): Iterator<CustomEditorInfo> {
@@ -81,17 +88,23 @@ export class ContributedCustomEditors extends Disposable {
 	}
 
 	public get(viewType: string): CustomEditorInfo | undefined {
+		consoleObservableLogger.debug(`>>> Entering get(viewType=${viewType})`);
+		consoleObservableLogger.debug(`<<< Exiting get(viewType=${viewType})`);
 		return this._editors.get(viewType);
 	}
 
 	public getContributedEditors(resource: URI): readonly CustomEditorInfo[] {
+		consoleObservableLogger.debug(`>>> Entering getContributedEditors(resource=${resource})`);
+		consoleObservableLogger.debug(`<<< Exiting getContributedEditors(resource=${resource})`);
 		return Array.from(this._editors.values())
 			.filter(customEditor => customEditor.matches(resource));
 	}
 
 	private add(info: CustomEditorInfo): void {
 		if (this._editors.has(info.id)) {
+			consoleObservableLogger.debug(`>>> Entering add(info=${info})`);
 			console.error(`Custom editor with id '${info.id}' already registered`);
+			consoleObservableLogger.debug(`<<< Exiting add(info=${info})`);
 			return;
 		}
 		this._editors.set(info.id, info);
@@ -99,6 +112,8 @@ export class ContributedCustomEditors extends Disposable {
 }
 
 function normalizeStoredCustomEditorDescriptor(descriptor: StoredCustomEditorDescriptor): CustomEditorDescriptor {
+	consoleObservableLogger.debug(`>>> Entering normalizeStoredCustomEditorDescriptor(descriptor=${descriptor})`);
+	consoleObservableLogger.debug(`<<< Exiting normalizeStoredCustomEditorDescriptor(descriptor=${descriptor})`);
 	return {
 		id: descriptor.id,
 		displayName: descriptor.displayName,
@@ -141,6 +156,7 @@ function getSinglePriorityFromContribution(value: CustomEditorPriority | undefin
 			return extension.isBuiltin ? RegisteredEditorPriority.builtin : RegisteredEditorPriority.default;
 
 		default:
+			consoleObservableLogger.debug(`<<< Exiting getSinglePriorityFromContribution(value=${value},extension=${extension})`);
 			return undefined;
 	}
 }

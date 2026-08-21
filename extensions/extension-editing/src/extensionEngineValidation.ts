@@ -1,3 +1,4 @@
+import logger from "./utils/logger.js";
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -38,6 +39,8 @@ export function isValidVersionStr(version: string): boolean {
 
 export function parseVersion(version: string): IParsedVersion | null {
 	if (!isValidVersionStr(version)) {
+		logger.debug('>>> Entering parseVersion()');
+		logger.debug('<<< Exiting parseVersion()');
 		return null;
 	}
 
@@ -58,6 +61,7 @@ export function parseVersion(version: string): IParsedVersion | null {
 	}
 
 	const m = version.match(VERSION_REGEXP);
+	logger.debug(`parseVersion(): m → ${m}`);
 	if (!m) {
 		return null;
 	}
@@ -76,6 +80,8 @@ export function parseVersion(version: string): IParsedVersion | null {
 
 export function normalizeVersion(version: IParsedVersion | null): INormalizedVersion | null {
 	if (!version) {
+		logger.debug('>>> Entering normalizeVersion()');
+		logger.debug('<<< Exiting normalizeVersion()');
 		return null;
 	}
 
@@ -83,8 +89,10 @@ export function normalizeVersion(version: IParsedVersion | null): INormalizedVer
 	const majorMustEqual = version.majorMustEqual;
 	const minorBase = version.minorBase;
 	let minorMustEqual = version.minorMustEqual;
+	logger.debug(`normalizeVersion(): minorMustEqual → ${minorMustEqual}`);
 	const patchBase = version.patchBase;
 	let patchMustEqual = version.patchMustEqual;
+	logger.debug(`normalizeVersion(): patchMustEqual → ${patchMustEqual}`);
 
 	if (version.hasCaret) {
 		if (majorBase === 0) {
@@ -96,8 +104,10 @@ export function normalizeVersion(version: IParsedVersion | null): INormalizedVer
 	}
 
 	let notBefore = 0;
+	logger.debug(`normalizeVersion(): notBefore → ${notBefore}`);
 	if (version.preRelease) {
 		const match = NOT_BEFORE_REGEXP.exec(version.preRelease);
+		logger.debug(`normalizeVersion(): match → ${match}`);
 		if (match) {
 			const [, year, month, day] = match;
 			notBefore = Date.UTC(Number(year), Number(month) - 1, Number(day));

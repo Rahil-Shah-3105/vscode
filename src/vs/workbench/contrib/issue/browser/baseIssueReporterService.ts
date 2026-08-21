@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -192,7 +193,9 @@ export class BaseIssueReporterService extends Disposable {
 
 		const iconsStyleSheet = this._register(getIconsStyleSheet(this.themeService));
 		function updateAll() {
+			consoleObservableLogger.debug('>>> Entering updateAll()');
 			codiconStyleSheet.textContent = iconsStyleSheet.getCSS();
+			consoleObservableLogger.debug('<<< Exiting updateAll()');
 		}
 
 		const delayer = new RunOnceScheduler(updateAll, 0);
@@ -220,21 +223,26 @@ export class BaseIssueReporterService extends Disposable {
 	}
 
 	setInitialFocus() {
+		consoleObservableLogger.debug('>>> Entering setInitialFocus()');
 		const { fileOnExtension } = this.issueReporterModel.getData();
 		if (fileOnExtension) {
 			// eslint-disable-next-line no-restricted-syntax
 			const issueTitle = this.window.document.getElementById('issue-title');
+			consoleObservableLogger.debug(`setInitialFocus(): issueTitle → ${issueTitle}`);
 			issueTitle?.focus();
 		} else {
 			// eslint-disable-next-line no-restricted-syntax
 			const issueType = this.window.document.getElementById('issue-type');
 			issueType?.focus();
+			consoleObservableLogger.debug(`setInitialFocus(): issueType → ${issueType}`);
 		}
 	}
 
 	public updateButtonStates() {
+		consoleObservableLogger.debug('>>> Entering updateButtonStates()');
 		// eslint-disable-next-line no-restricted-syntax
 		const issueReporterElement = this.getElementById('issue-reporter');
+		consoleObservableLogger.debug(`updateButtonStates(): issueReporterElement → ${issueReporterElement}`);
 		if (!issueReporterElement) {
 			// shouldn't occur -- throw?
 			return;
@@ -244,6 +252,7 @@ export class BaseIssueReporterService extends Disposable {
 		// public elements section
 		// eslint-disable-next-line no-restricted-syntax
 		let publicElements = this.getElementById('public-elements');
+		consoleObservableLogger.debug(`updateButtonStates(): publicElements → ${publicElements}`);
 		if (!publicElements) {
 			publicElements = document.createElement('div');
 			publicElements.id = 'public-elements';
@@ -251,12 +260,14 @@ export class BaseIssueReporterService extends Disposable {
 			issueReporterElement.appendChild(publicElements);
 		}
 		this.updatePublicGithubButton(publicElements);
+		consoleObservableLogger.debug(`updateButtonStates(): publicElements.id → ${publicElements.id}`);
 		this.updatePublicRepoLink(publicElements);
 
 
 		// private filing section
 		// eslint-disable-next-line no-restricted-syntax
 		let internalElements = this.getElementById('internal-elements');
+		consoleObservableLogger.debug(`updateButtonStates(): internalElements → ${internalElements}`);
 		if (!internalElements) {
 			internalElements = document.createElement('div');
 			internalElements.id = 'internal-elements';
@@ -266,6 +277,8 @@ export class BaseIssueReporterService extends Disposable {
 		}
 		// eslint-disable-next-line no-restricted-syntax
 		let filingRow = this.getElementById('internal-top-row');
+		consoleObservableLogger.debug(`updateButtonStates(): filingRow → ${filingRow}`);
+		consoleObservableLogger.debug(`updateButtonStates(): internalElements.id → ${internalElements.id}`);
 		if (!filingRow) {
 			filingRow = document.createElement('div');
 			filingRow.id = 'internal-top-row';
@@ -273,13 +286,17 @@ export class BaseIssueReporterService extends Disposable {
 			internalElements.appendChild(filingRow);
 		}
 		this.updateInternalFilingNote(filingRow);
+		consoleObservableLogger.debug(`updateButtonStates(): filingRow.id → ${filingRow.id}`);
 		this.updateInternalGithubButton(filingRow);
 		this.updateInternalElementsVisibility();
+		consoleObservableLogger.debug('<<< Exiting updateButtonStates()');
 	}
 
 	private updateInternalFilingNote(container: HTMLElement) {
+		consoleObservableLogger.debug(`>>> Entering updateInternalFilingNote(container=${container})`);
 		// eslint-disable-next-line no-restricted-syntax
 		let filingNote = this.getElementById('internal-preview-message');
+		consoleObservableLogger.debug(`updateInternalFilingNote(container=${container}): filingNote → ${filingNote}`);
 		if (!filingNote) {
 			filingNote = document.createElement('span');
 			filingNote.id = 'internal-preview-message';
@@ -287,7 +304,9 @@ export class BaseIssueReporterService extends Disposable {
 			container.appendChild(filingNote);
 		}
 
+		consoleObservableLogger.debug(`updateInternalFilingNote(container=${container}): filingNote.id → ${filingNote.id}`);
 		filingNote.textContent = escape(localize('internalPreviewMessage', 'If your copilot debug logs contain private information:'));
+		consoleObservableLogger.debug(`<<< Exiting updateInternalFilingNote(container=${container})`);
 	}
 
 	private updatePublicGithubButton(container: HTMLElement): void {
@@ -607,6 +626,7 @@ export class BaseIssueReporterService extends Disposable {
 	}
 
 	private updateAcknowledgementState() {
+		consoleObservableLogger.debug('>>> Entering updateAcknowledgementState()');
 		// eslint-disable-next-line no-restricted-syntax
 		const acknowledgementCheckbox = this.getElementById<HTMLInputElement>('includeAcknowledgement');
 		if (acknowledgementCheckbox) {

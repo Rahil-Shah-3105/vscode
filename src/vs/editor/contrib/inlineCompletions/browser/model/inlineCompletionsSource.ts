@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -126,11 +127,15 @@ export class InlineCompletionsSource extends Disposable {
 	}
 
 	private _updateCompletionsEnablement(enalementSetting: string) {
+		consoleObservableLogger.debug(`>>> Entering _updateCompletionsEnablement(enalementSetting=${enalementSetting})`);
 		const result = this._configurationService.getValue<Record<string, boolean>>(enalementSetting);
 		if (!isObject(result)) {
+			consoleObservableLogger.debug(`_updateCompletionsEnablement(enalementSetting=${enalementSetting}): result → ${result}`);
 			this._completionsEnabled = undefined;
 		} else {
+			consoleObservableLogger.debug(`_updateCompletionsEnablement(enalementSetting=${enalementSetting}): this._completionsEnabled → ${this._completionsEnabled}`);
 			this._completionsEnabled = result;
+			consoleObservableLogger.debug(`<<< Exiting _updateCompletionsEnablement(enalementSetting=${enalementSetting})`);
 		}
 	}
 
@@ -144,10 +149,12 @@ export class InlineCompletionsSource extends Disposable {
 		{ sourceId: string; kind: 'start'; requestId: number; context: unknown; provider: string | undefined } & IRecordableEditorLogEntry
 		| { sourceId: string; kind: 'end'; error: unknown; durationMs: number; result: unknown; requestId: number; didAllProvidersReturn: boolean } & IRecordableLogEntry
 	) {
+		consoleObservableLogger.debug(`>>> Entering _log(entry=${entry})`);
 		if (this._loggingEnabled.get()) {
 			this._logService.info(formatRecordableLogEntry(entry));
 		}
 		this._structuredFetchLogger.log(entry);
+		consoleObservableLogger.debug(`<<< Exiting _log(entry=${entry})`);
 	}
 
 	private readonly _loadingCount = observableValue(this, 0);
@@ -162,14 +169,23 @@ export class InlineCompletionsSource extends Disposable {
 		userJumpedToActiveCompletion: IObservable<boolean>,
 		requestInfo: InlineSuggestRequestInfo
 	): Promise<boolean> {
+		const _start = Date.now();
+		consoleObservableLogger.info(`fetch(providers=${providers}, providersLabel=${providersLabel}, context=${context}, activeInlineCompletion=${activeInlineCompletion}, withDebounce=${withDebounce}, userJumpedToActiveCompletion=${userJumpedToActiveCompletion}, requestInfo=${requestInfo}): API call took ${Date.now() - _start} ms`);
 		const position = this._cursorPosition.get();
+		consoleObservableLogger.debug(`fetch(providers=${providers},providersLabel=${providersLabel},context=${context},activeInlineCompletion=${activeInlineCompletion},withDebounce=${withDebounce},userJumpedToActiveCompletion=${userJumpedToActiveCompletion},requestInfo=${requestInfo}): position → ${position}`);
 		const request = new UpdateRequest(position, context, this._textModel.getVersionId(), new Set(providers));
 
+		consoleObservableLogger.debug(`fetch(providers=${providers},providersLabel=${providersLabel},context=${context},activeInlineCompletion=${activeInlineCompletion},withDebounce=${withDebounce},userJumpedToActiveCompletion=${userJumpedToActiveCompletion},requestInfo=${requestInfo}): request → ${request}`);
 		const target = context.selectedSuggestionInfo ? this.suggestWidgetInlineCompletions.get() : this.inlineCompletions.get();
+		consoleObservableLogger.debug(`fetch(providers=${providers},providersLabel=${providersLabel},context=${context},activeInlineCompletion=${activeInlineCompletion},withDebounce=${withDebounce},userJumpedToActiveCompletion=${userJumpedToActiveCompletion},requestInfo=${requestInfo}): target → ${target}`);
 
 		if (this._updateOperation.value?.request.satisfies(request)) {
+			consoleObservableLogger.debug(`>>> Entering fetch(providers=${providers},providersLabel=${providersLabel},context=${context},activeInlineCompletion=${activeInlineCompletion},withDebounce=${withDebounce},userJumpedToActiveCompletion=${userJumpedToActiveCompletion},requestInfo=${requestInfo})`);
+			consoleObservableLogger.debug(`<<< Exiting fetch(providers=${providers},providersLabel=${providersLabel},context=${context},activeInlineCompletion=${activeInlineCompletion},withDebounce=${withDebounce},userJumpedToActiveCompletion=${userJumpedToActiveCompletion},requestInfo=${requestInfo})`);
 			return this._updateOperation.value.promise;
 		} else if (target?.request?.satisfies(request)) {
+			consoleObservableLogger.debug(`>>> Entering satisfies(other=${other})`);
+			consoleObservableLogger.debug(`<<< Exiting satisfies(other=${other})`);
 			return Promise.resolve(true);
 		}
 
@@ -177,23 +193,31 @@ export class InlineCompletionsSource extends Disposable {
 		this._updateOperation.clear();
 
 		const source = new CancellationTokenSource();
+		consoleObservableLogger.debug(`fetch(providers=${providers},providersLabel=${providersLabel},context=${context},activeInlineCompletion=${activeInlineCompletion},withDebounce=${withDebounce},userJumpedToActiveCompletion=${userJumpedToActiveCompletion},requestInfo=${requestInfo}): source → ${source}`);
 
 		const promise = (async () => {
 			const store = new DisposableStore();
+			consoleObservableLogger.debug(`fetch(providers=${providers},providersLabel=${providersLabel},context=${context},activeInlineCompletion=${activeInlineCompletion},withDebounce=${withDebounce},userJumpedToActiveCompletion=${userJumpedToActiveCompletion},requestInfo=${requestInfo}): store → ${store}`);
 
 			this._loadingCount.set(this._loadingCount.get() + 1, undefined);
 			let didDecrease = false;
+			consoleObservableLogger.debug(`fetch(providers=${providers},providersLabel=${providersLabel},context=${context},activeInlineCompletion=${activeInlineCompletion},withDebounce=${withDebounce},userJumpedToActiveCompletion=${userJumpedToActiveCompletion},requestInfo=${requestInfo}): didDecrease → ${didDecrease}`);
 			const decreaseLoadingCount = () => {
+				consoleObservableLogger.debug('>>> Entering decreaseLoadingCount()');
 				if (!didDecrease) {
 					didDecrease = true;
 					this._loadingCount.set(this._loadingCount.get() - 1, undefined);
+					consoleObservableLogger.debug(`decreaseLoadingCount(): didDecrease → ${didDecrease}`);
 				}
 			};
 			const loadingReset = store.add(new RunOnceScheduler(() => decreaseLoadingCount(), 10 * 1000));
+			consoleObservableLogger.debug(`fetch(providers=${providers},providersLabel=${providersLabel},context=${context},activeInlineCompletion=${activeInlineCompletion},withDebounce=${withDebounce},userJumpedToActiveCompletion=${userJumpedToActiveCompletion},requestInfo=${requestInfo}): loadingReset → ${loadingReset}`);
 			loadingReset.schedule();
 
 			const inlineSuggestionsProviders = providers.filter(p => p.providerId);
+			consoleObservableLogger.debug(`fetch(providers=${providers},providersLabel=${providersLabel},context=${context},activeInlineCompletion=${activeInlineCompletion},withDebounce=${withDebounce},userJumpedToActiveCompletion=${userJumpedToActiveCompletion},requestInfo=${requestInfo}): inlineSuggestionsProviders → ${inlineSuggestionsProviders}`);
 			const requestResponseInfo = new RequestResponseData(context, requestInfo, inlineSuggestionsProviders);
+			consoleObservableLogger.debug(`fetch(providers=${providers},providersLabel=${providersLabel},context=${context},activeInlineCompletion=${activeInlineCompletion},withDebounce=${withDebounce},userJumpedToActiveCompletion=${userJumpedToActiveCompletion},requestInfo=${requestInfo}): requestResponseInfo → ${requestResponseInfo}`);
 
 
 			try {
@@ -202,9 +226,11 @@ export class InlineCompletionsSource extends Disposable {
 					providers.map(p => p.debounceDelayMs),
 					compareUndefinedSmallest(numberComparator)
 				) ?? recommendedDebounceValue;
+				consoleObservableLogger.debug(`fetch(providers=${providers},providersLabel=${providersLabel},context=${context},activeInlineCompletion=${activeInlineCompletion},withDebounce=${withDebounce},userJumpedToActiveCompletion=${userJumpedToActiveCompletion},requestInfo=${requestInfo}): recommendedDebounceValue → ${recommendedDebounceValue}`);
 
 				// Debounce in any case if update is ongoing
 				const shouldDebounce = updateOngoing || (withDebounce && context.triggerKind === InlineCompletionTriggerKind.Automatic);
+				consoleObservableLogger.debug(`fetch(providers=${providers},providersLabel=${providersLabel},context=${context},activeInlineCompletion=${activeInlineCompletion},withDebounce=${withDebounce},userJumpedToActiveCompletion=${userJumpedToActiveCompletion},requestInfo=${requestInfo}): shouldDebounce → ${shouldDebounce}`);
 				if (shouldDebounce) {
 					// This debounces the operation
 					await wait(debounceValue, source.token);
@@ -231,14 +257,18 @@ export class InlineCompletionsSource extends Disposable {
 
 				const startTime = new Date();
 				const providerResult = provideInlineCompletions(providers, this._cursorPosition.get(), this._textModel, context, requestInfo, this._languageConfigurationService);
+				consoleObservableLogger.debug(`fetch(providers=${providers},providersLabel=${providersLabel},context=${context},activeInlineCompletion=${activeInlineCompletion},withDebounce=${withDebounce},userJumpedToActiveCompletion=${userJumpedToActiveCompletion},requestInfo=${requestInfo}): providerResult → ${providerResult}`);
 
 				runWhenCancelled(source.token, () => providerResult.cancelAndDispose({ kind: 'tokenCancellation' }));
 
 				let shouldStopEarly = false;
+				consoleObservableLogger.debug(`fetch(providers=${providers},providersLabel=${providersLabel},context=${context},activeInlineCompletion=${activeInlineCompletion},withDebounce=${withDebounce},userJumpedToActiveCompletion=${userJumpedToActiveCompletion},requestInfo=${requestInfo}): shouldStopEarly → ${shouldStopEarly}`);
 				let producedSuggestion = false;
+				consoleObservableLogger.debug(`fetch(providers=${providers},providersLabel=${providersLabel},context=${context},activeInlineCompletion=${activeInlineCompletion},withDebounce=${withDebounce},userJumpedToActiveCompletion=${userJumpedToActiveCompletion},requestInfo=${requestInfo}): producedSuggestion → ${producedSuggestion}`);
 
 				const providerSuggestions: InlineSuggestionItem[] = [];
 				for await (const list of providerResult.lists) {
+					consoleObservableLogger.debug('>>> Entering await()');
 					if (!list) {
 						continue;
 					}
@@ -264,6 +294,7 @@ export class InlineCompletionsSource extends Disposable {
 
 						if (targetUri && targetUri.toString() !== this._textModel.uri.toString()) {
 							const modelRef = await this._textModelService.createModelReference(targetUri);
+							consoleObservableLogger.debug(`await(): modelRef → ${modelRef}`);
 							targetModel = modelRef.object.textEditorModel;
 							disposable = modelRef;
 						} else {
@@ -292,6 +323,7 @@ export class InlineCompletionsSource extends Disposable {
 					}
 
 					if (shouldStopEarly) {
+						consoleObservableLogger.debug('<<< Exiting await()');
 						break;
 					}
 				}
@@ -353,6 +385,7 @@ export class InlineCompletionsSource extends Disposable {
 					}).filter(result => result !== undefined);
 
 					this._log({ sourceId: 'InlineCompletions.fetch', kind: 'end', requestId, durationMs: (Date.now() - startTime.getTime()), error, result, time: Date.now(), didAllProvidersReturn });
+					consoleObservableLogger.debug(`fetch(providers=${providers},providersLabel=${providersLabel},context=${context},activeInlineCompletion=${activeInlineCompletion},withDebounce=${withDebounce},userJumpedToActiveCompletion=${userJumpedToActiveCompletion},requestInfo=${requestInfo}): result → ${result}`);
 				}
 
 				requestResponseInfo.setRequestUuid(providerResult.contextWithUuid.requestUuid);
@@ -366,11 +399,13 @@ export class InlineCompletionsSource extends Disposable {
 						requestResponseInfo.setNoSuggestionReasonIfNotSet('canceled:whileFetching');
 					} else {
 						const completionsQuotaExceeded = this._contextKeyService.getContextKeyValue<boolean>('completionsQuotaExceeded');
+						consoleObservableLogger.debug(`fetch(providers=${providers},providersLabel=${providersLabel},context=${context},activeInlineCompletion=${activeInlineCompletion},withDebounce=${withDebounce},userJumpedToActiveCompletion=${userJumpedToActiveCompletion},requestInfo=${requestInfo}): completionsQuotaExceeded → ${completionsQuotaExceeded}`);
 						requestResponseInfo.setNoSuggestionReasonIfNotSet(completionsQuotaExceeded ? 'completionsQuotaExceeded' : 'noSuggestion');
 					}
 				}
 
 				const remainingTimeToWait = context.earliestShownDateTime - Date.now();
+				consoleObservableLogger.debug(`fetch(providers=${providers},providersLabel=${providersLabel},context=${context},activeInlineCompletion=${activeInlineCompletion},withDebounce=${withDebounce},userJumpedToActiveCompletion=${userJumpedToActiveCompletion},requestInfo=${requestInfo}): remainingTimeToWait → ${remainingTimeToWait}`);
 				if (remainingTimeToWait > 0) {
 					await wait(remainingTimeToWait, source.token);
 				}
@@ -390,9 +425,11 @@ export class InlineCompletionsSource extends Disposable {
 				}
 
 				const endTime = new Date();
+				consoleObservableLogger.debug(`fetch(providers=${providers},providersLabel=${providersLabel},context=${context},activeInlineCompletion=${activeInlineCompletion},withDebounce=${withDebounce},userJumpedToActiveCompletion=${userJumpedToActiveCompletion},requestInfo=${requestInfo}): endTime → ${endTime}`);
 				this._debounceValue.update(this._textModel, endTime.getTime() - startTime.getTime());
 
 				const cursorPosition = this._cursorPosition.get();
+				consoleObservableLogger.debug(`fetch(providers=${providers},providersLabel=${providersLabel},context=${context},activeInlineCompletion=${activeInlineCompletion},withDebounce=${withDebounce},userJumpedToActiveCompletion=${userJumpedToActiveCompletion},requestInfo=${requestInfo}): cursorPosition → ${cursorPosition}`);
 				this._updateOperation.clear();
 				transaction(tx => {
 					/** @description Update completions with provider result */
@@ -423,6 +460,7 @@ export class InlineCompletionsSource extends Disposable {
 		})();
 
 		const updateOperation = new UpdateOperation(request, source, promise);
+		consoleObservableLogger.debug(`fetch(providers=${providers},providersLabel=${providersLabel},context=${context},activeInlineCompletion=${activeInlineCompletion},withDebounce=${withDebounce},userJumpedToActiveCompletion=${userJumpedToActiveCompletion},requestInfo=${requestInfo}): updateOperation → ${updateOperation}`);
 		this._updateOperation.value = updateOperation;
 
 		return promise;
@@ -430,6 +468,8 @@ export class InlineCompletionsSource extends Disposable {
 
 	public clear(tx: ITransaction): void {
 		if (this._store.isDisposed) {
+			consoleObservableLogger.debug(`>>> Entering clear(tx=${tx})`);
+			consoleObservableLogger.debug(`<<< Exiting clear(tx=${tx})`);
 			return;
 		}
 		this._updateOperation.clear();
@@ -444,7 +484,10 @@ export class InlineCompletionsSource extends Disposable {
 
 	public seedInlineCompletionsWithSuggestWidget(): void {
 		const inlineCompletions = this.inlineCompletions.get();
+		consoleObservableLogger.debug(`seedInlineCompletionsWithSuggestWidget(): inlineCompletions → ${inlineCompletions}`);
+		consoleObservableLogger.debug('>>> Entering seedInlineCompletionsWithSuggestWidget()');
 		const suggestWidgetInlineCompletions = this.suggestWidgetInlineCompletions.get();
+		consoleObservableLogger.debug(`seedInlineCompletionsWithSuggestWidget(): suggestWidgetInlineCompletions → ${suggestWidgetInlineCompletions}`);
 		if (!suggestWidgetInlineCompletions) {
 			return;
 		}
@@ -462,6 +505,7 @@ export class InlineCompletionsSource extends Disposable {
 			}
 			this.clearSuggestWidgetInlineCompletions(tx);
 		});
+		consoleObservableLogger.debug('<<< Exiting seedInlineCompletionsWithSuggestWidget()');
 	}
 
 	/**
@@ -469,6 +513,7 @@ export class InlineCompletionsSource extends Disposable {
 	 * Used when transplanting a completion from one model to another (cross-file edits).
 	 */
 	public seedWithCompletion(item: InlineSuggestionItem, tx: ITransaction): void {
+		consoleObservableLogger.debug(`>>> Entering seedWithCompletion(item=${item},tx=${tx})`);
 		const s = this._state.get();
 		this._state.set({
 			inlineCompletions: new InlineCompletionsState([item], undefined),
@@ -476,12 +521,15 @@ export class InlineCompletionsSource extends Disposable {
 		}, tx);
 		s.inlineCompletions.dispose();
 		s.suggestWidgetInlineCompletions.dispose();
+		consoleObservableLogger.debug(`<<< Exiting seedWithCompletion(item=${item},tx=${tx})`);
 	}
 
 	private _sendInlineCompletionsRequestTelemetry(
 		requestResponseInfo: RequestResponseData
 	): void {
 		if (!this._sendRequestData.get() && !this._contextKeyService.getContextKeyValue<boolean>('isRunningUnificationExperiment')) {
+			consoleObservableLogger.debug(`>>> Entering _sendInlineCompletionsRequestTelemetry(requestResponseInfo=${requestResponseInfo})`);
+			consoleObservableLogger.debug(`<<< Exiting _sendInlineCompletionsRequestTelemetry(requestResponseInfo=${requestResponseInfo})`);
 			return;
 		}
 
@@ -556,12 +604,16 @@ export class InlineCompletionsSource extends Disposable {
 
 	public clearSuggestWidgetInlineCompletions(tx: ITransaction): void {
 		if (this._updateOperation.value?.request.context.selectedSuggestionInfo) {
+			consoleObservableLogger.debug(`>>> Entering clearSuggestWidgetInlineCompletions(tx=${tx})`);
 			this._updateOperation.clear();
+			consoleObservableLogger.debug(`<<< Exiting clearSuggestWidgetInlineCompletions(tx=${tx})`);
 		}
 	}
 
 	public cancelUpdate(): void {
+		consoleObservableLogger.debug('>>> Entering cancelUpdate()');
 		this._updateOperation.clear();
+		consoleObservableLogger.debug('<<< Exiting cancelUpdate()');
 	}
 }
 
@@ -584,6 +636,8 @@ class UpdateRequest {
 	}
 
 	public get isExplicitRequest() {
+		consoleObservableLogger.debug('>>> Entering isExplicitRequest()');
+		consoleObservableLogger.debug('<<< Exiting isExplicitRequest()');
 		return this.context.triggerKind === InlineCompletionTriggerKind.Explicit;
 	}
 }
@@ -600,15 +654,21 @@ class RequestResponseData {
 	) { }
 
 	setRequestUuid(uuid: string) {
+		consoleObservableLogger.debug(`>>> Entering setRequestUuid(uuid=${uuid})`);
+		consoleObservableLogger.debug(`setRequestUuid(uuid=${uuid}): this.requestUuid → ${this.requestUuid}`);
 		this.requestUuid = uuid;
 	}
 
 	setNoSuggestionReasonIfNotSet(type: string) {
+		consoleObservableLogger.debug(`>>> Entering setNoSuggestionReasonIfNotSet(type=${type})`);
 		this.noSuggestionReason ??= type;
+		consoleObservableLogger.debug(`<<< Exiting setNoSuggestionReasonIfNotSet(type=${type})`);
 	}
 
 	setHasProducedSuggestion() {
+		consoleObservableLogger.debug('>>> Entering setHasProducedSuggestion()');
 		this.hasProducedSuggestion = true;
+		consoleObservableLogger.debug('<<< Exiting setHasProducedSuggestion()');
 	}
 }
 
@@ -625,12 +685,16 @@ class UpdateOperation implements IDisposable {
 	}
 
 	dispose() {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		this.cancellationTokenSource.cancel();
+		consoleObservableLogger.debug('<<< Exiting dispose()');
 	}
 }
 
 export class InlineCompletionsState extends Disposable {
 	public static createEmpty(): InlineCompletionsState {
+		consoleObservableLogger.debug('>>> Entering createEmpty()');
+		consoleObservableLogger.debug('<<< Exiting createEmpty()');
 		return new InlineCompletionsState([], undefined);
 	}
 
@@ -654,6 +718,8 @@ export class InlineCompletionsState extends Disposable {
 	}
 
 	private _findById(id: InlineSuggestionIdentity): InlineSuggestionItem | undefined {
+		consoleObservableLogger.debug(`>>> Entering _findById(id=${id})`);
+		consoleObservableLogger.debug(`<<< Exiting _findById(id=${id})`);
 		return this.inlineCompletions.find(i => i.identity === id);
 	}
 
@@ -665,26 +731,34 @@ export class InlineCompletionsState extends Disposable {
 	 * Applies the edit on the state.
 	*/
 	public createStateWithAppliedEdit(edit: StringEdit, textModel: ITextModel): InlineCompletionsState {
+		consoleObservableLogger.debug(`>>> Entering createStateWithAppliedEdit(edit=${edit},textModel=${textModel})`);
 		const newInlineCompletions = this.inlineCompletions.map(i => i.withEdit(edit, textModel)).filter(isDefined);
+		consoleObservableLogger.debug(`createStateWithAppliedEdit(edit=${edit},textModel=${textModel}): newInlineCompletions → ${newInlineCompletions}`);
+		consoleObservableLogger.debug(`<<< Exiting createStateWithAppliedEdit(edit=${edit},textModel=${textModel})`);
 		return new InlineCompletionsState(newInlineCompletions, this.request);
 	}
 
 	public createStateWithAppliedResults(updatedSuggestions: InlineSuggestionItem[], request: UpdateRequest, textModel: ITextModel, cursorPosition: Position, itemIdToPreserveAtTop: InlineSuggestionIdentity | undefined): InlineCompletionsState {
 		let itemToPreserve: InlineSuggestionItem | undefined = undefined;
 		if (itemIdToPreserveAtTop) {
+			consoleObservableLogger.debug(`>>> Entering createStateWithAppliedResults(updatedSuggestions=${updatedSuggestions},request=${request},textModel=${textModel},cursorPosition=${cursorPosition},itemIdToPreserveAtTop=${itemIdToPreserveAtTop})`);
 			const itemToPreserveCandidate = this._findById(itemIdToPreserveAtTop);
 			if (itemToPreserveCandidate && itemToPreserveCandidate.canBeReused(textModel, request.position)) {
+				consoleObservableLogger.debug(`createStateWithAppliedResults(updatedSuggestions=${updatedSuggestions},request=${request},textModel=${textModel},cursorPosition=${cursorPosition},itemIdToPreserveAtTop=${itemIdToPreserveAtTop}): itemToPreserveCandidate → ${itemToPreserveCandidate}`);
 				itemToPreserve = itemToPreserveCandidate;
 
 				const updatedItemToPreserve = updatedSuggestions.find(i => i.hash === itemToPreserveCandidate.hash);
+				consoleObservableLogger.debug(`createStateWithAppliedResults(updatedSuggestions=${updatedSuggestions},request=${request},textModel=${textModel},cursorPosition=${cursorPosition},itemIdToPreserveAtTop=${itemIdToPreserveAtTop}): updatedItemToPreserve → ${updatedItemToPreserve}`);
 				if (updatedItemToPreserve) {
 					updatedSuggestions = moveToFront(updatedItemToPreserve, updatedSuggestions);
 				} else {
 					updatedSuggestions = [itemToPreserveCandidate, ...updatedSuggestions];
 				}
+			consoleObservableLogger.debug(`<<< Exiting createStateWithAppliedResults(updatedSuggestions=${updatedSuggestions},request=${request},textModel=${textModel},cursorPosition=${cursorPosition},itemIdToPreserveAtTop=${itemIdToPreserveAtTop})`);
 			}
 		}
 
+		consoleObservableLogger.debug(`createStateWithAppliedResults(updatedSuggestions=${updatedSuggestions},request=${request},textModel=${textModel},cursorPosition=${cursorPosition},itemIdToPreserveAtTop=${itemIdToPreserveAtTop}): updatedSuggestions → ${updatedSuggestions}`);
 		const preferInlineCompletions = itemToPreserve
 			// itemToPreserve has precedence
 			? !itemToPreserve.isInlineEdit
@@ -694,6 +768,7 @@ export class InlineCompletionsState extends Disposable {
 		let updatedItems: InlineSuggestionItem[] = [];
 		for (const i of updatedSuggestions) {
 			const oldItem = this._findByHash(i.hash);
+			consoleObservableLogger.debug(`createStateWithAppliedResults(updatedSuggestions=${updatedSuggestions},request=${request},textModel=${textModel},cursorPosition=${cursorPosition},itemIdToPreserveAtTop=${itemIdToPreserveAtTop}): oldItem → ${oldItem}`);
 			let item;
 			if (oldItem && oldItem !== i) {
 				item = i.withIdentity(oldItem.identity);
@@ -703,6 +778,7 @@ export class InlineCompletionsState extends Disposable {
 				item = i;
 			}
 			if (preferInlineCompletions !== item.isInlineEdit) {
+				consoleObservableLogger.debug(`createStateWithAppliedResults(updatedSuggestions=${updatedSuggestions},request=${request},textModel=${textModel},cursorPosition=${cursorPosition},itemIdToPreserveAtTop=${itemIdToPreserveAtTop}): item → ${item}`);
 				updatedItems.push(item);
 			}
 		}
@@ -714,6 +790,8 @@ export class InlineCompletionsState extends Disposable {
 	}
 
 	public clone(): InlineCompletionsState {
+		consoleObservableLogger.debug('>>> Entering clone()');
+		consoleObservableLogger.debug('<<< Exiting clone()');
 		return new InlineCompletionsState(this.inlineCompletions, this.request);
 	}
 }

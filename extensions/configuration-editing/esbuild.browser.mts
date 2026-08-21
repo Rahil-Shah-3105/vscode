@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 import * as path from 'node:path';
 import type { Plugin } from 'esbuild';
+import logger from '../microsoft-authentication/src/logger';
 import { run } from '../esbuild-extension-common.mts';
 
 const srcDir = path.join(import.meta.dirname, 'src');
@@ -15,7 +16,9 @@ const outDir = path.join(import.meta.dirname, 'dist', 'browser');
 const browserNetPlugin: Plugin = {
 	name: 'browser-net-redirect',
 	setup(build) {
+		logger.debug(`>>> Entering setup(build=${build})`);
 		build.onResolve({ filter: /\/node\/net$/ }, args => {
+			logger.debug(`<<< Exiting setup(build=${build})`);
 			return { path: path.join(path.dirname(args.resolveDir), 'src', 'browser', 'net.ts') };
 		});
 	},

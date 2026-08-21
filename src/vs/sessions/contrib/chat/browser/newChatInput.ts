@@ -48,6 +48,7 @@ import { renderIcon } from '../../../../base/browser/ui/iconLabel/iconLabels.js'
 import { ThemeIcon } from '../../../../base/common/themables.js';
 import { localize } from '../../../../nls.js';
 import * as aria from '../../../../base/browser/ui/aria/aria.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { ContextMenuController } from '../../../../editor/contrib/contextmenu/browser/contextmenu.js';
 import { getSimpleEditorOptions } from '../../../../workbench/contrib/codeEditor/browser/simpleEditorOptions.js';
 import { NewChatContextAttachments } from './newChatContextAttachments.js';
@@ -183,12 +184,15 @@ class NewChatInputStatusActionViewItem extends MenuEntryActionViewItem {
 		@ICommandService private readonly commandService: ICommandService,
 	) {
 		super(action, options, keybindingService, notificationService, contextKeyService, themeService, contextMenuService, accessibilityService);
+		consoleObservableLogger.debug(`>>> Entering constructor(action=${action},options=${options},keybindingService=${keybindingService},notificationService=${notificationService},contextKeyService=${contextKeyService},themeService=${themeService},contextMenuService=${contextMenuService},accessibilityService=${accessibilityService},chatStatusItemService=${chatStatusItemService},hoverService=${hoverService},commandService=${commandService})`);
 	}
 
 	override render(container: HTMLElement): void {
 		super.render(container);
 
 		if (this._commandAction.id !== OTEL_STATUS_COMMAND) {
+			consoleObservableLogger.debug(`>>> Entering render(container=${container})`);
+			consoleObservableLogger.debug(`<<< Exiting render(container=${container})`);
 			return;
 		}
 
@@ -201,9 +205,11 @@ class NewChatInputStatusActionViewItem extends MenuEntryActionViewItem {
 
 	override async onClick(event: MouseEvent): Promise<void> {
 		if (this._commandAction.id === OTEL_STATUS_COMMAND && this.element) {
+			consoleObservableLogger.debug(`>>> Entering onClick(event=${event})`);
 			event.preventDefault();
 			event.stopPropagation();
 			this.hoverService.showManagedHover(this.element);
+			consoleObservableLogger.debug(`<<< Exiting onClick(event=${event})`);
 			return;
 		}
 
@@ -212,6 +218,8 @@ class NewChatInputStatusActionViewItem extends MenuEntryActionViewItem {
 
 	protected override getHoverContents(): IManagedHoverContent | undefined {
 		if (this._commandAction.id === OTEL_STATUS_COMMAND) {
+			consoleObservableLogger.debug('>>> Entering getHoverContents()');
+		consoleObservableLogger.debug('<<< Exiting getHoverContents()');
 			return { element: () => this._renderStatusHover() };
 		}
 
@@ -220,9 +228,11 @@ class NewChatInputStatusActionViewItem extends MenuEntryActionViewItem {
 
 	protected override getTooltip(): string {
 		if (this._commandAction.id === OTEL_STATUS_COMMAND) {
+			consoleObservableLogger.debug('>>> Entering getTooltip()');
 			const tooltip = this._getStatusEntryTooltip();
 			if (tooltip) {
 				return tooltip;
+			consoleObservableLogger.debug('<<< Exiting getTooltip()');
 			}
 		}
 
@@ -231,8 +241,10 @@ class NewChatInputStatusActionViewItem extends MenuEntryActionViewItem {
 
 	private _getStatusEntryTooltip(): string | undefined {
 		for (const entry of this.chatStatusItemService.getEntries()) {
+			consoleObservableLogger.debug('>>> Entering _getStatusEntryTooltip()');
 			if (entry.id === OTEL_STATUS_ENTRY_ID) {
 				return entry.tooltip;
+			consoleObservableLogger.debug('<<< Exiting _getStatusEntryTooltip()');
 			}
 		}
 
@@ -241,21 +253,28 @@ class NewChatInputStatusActionViewItem extends MenuEntryActionViewItem {
 
 	private _renderStatusHover(): HTMLElement {
 		const store = new DisposableStore();
+		consoleObservableLogger.debug(`_renderStatusHover(): store → ${store}`);
 		this.hoverContentDisposables.value = store;
 
 		const root = dom.$('.new-chat-input-status-hover');
+		consoleObservableLogger.warn(`_renderStatusHover(): root → ${root}`);
 		root.appendChild(dom.$('.new-chat-input-status-hover-title', undefined, localize('newChatInput.status.otel.title', "Monitoring with OpenTelemetry enabled")));
 		root.appendChild(dom.$('.new-chat-input-status-hover-detail', undefined, this._getStatusEntryTooltip() ?? super.getTooltip()));
 
 		const actions = root.appendChild(dom.$('.new-chat-input-status-hover-actions'));
+		consoleObservableLogger.debug(`_renderStatusHover(): actions → ${actions}`);
 		const learnMoreButton = store.add(new Button(actions, { ...defaultButtonStyles, secondary: true }));
+		consoleObservableLogger.debug(`_renderStatusHover(): learnMoreButton → ${learnMoreButton}`);
 		learnMoreButton.label = localize('newChatInput.status.otel.learnMore', "Learn More");
 		store.add(learnMoreButton.onDidClick(() => {
+			consoleObservableLogger.debug('>>> Entering _renderStatusHover()');
 			void this.commandService.executeCommand('vscode.open', URI.parse(OTEL_DOCS_URL));
+			consoleObservableLogger.debug('<<< Exiting _renderStatusHover()');
 			this.hoverService.hideHover(true);
 		}));
 
 		const manageButton = store.add(new Button(actions, { ...defaultButtonStyles, secondary: true }));
+		consoleObservableLogger.debug(`_renderStatusHover(): manageButton → ${manageButton}`);
 		manageButton.label = localize('newChatInput.status.otel.manage', "Manage");
 		store.add(manageButton.onDidClick(() => {
 			void this.commandService.executeCommand(OPEN_OTEL_SETTINGS_COMMAND);
@@ -303,9 +322,11 @@ let lastPlaceholderIndex = -1;
 function getRandomChatInputPlaceholder(): string {
 	let index = Math.floor(Math.random() * RANDOM_PLACEHOLDERS.length);
 	if (index === lastPlaceholderIndex) {
+		consoleObservableLogger.debug('>>> Entering getRandomChatInputPlaceholder()');
 		index = (index + 1) % RANDOM_PLACEHOLDERS.length;
 	}
 	lastPlaceholderIndex = index;
+	consoleObservableLogger.debug(`getRandomChatInputPlaceholder(): lastPlaceholderIndex → ${lastPlaceholderIndex}`);
 	return RANDOM_PLACEHOLDERS[index];
 }
 
@@ -349,6 +370,8 @@ export class NewChatInputWidget extends Disposable implements IHistoryNavigation
 	/** Moves the provider-contributed session controls into the given container. */
 	renderSessionControls(container: HTMLElement): void {
 		if (!this._sessionControlsContainer) {
+			consoleObservableLogger.debug(`>>> Entering renderSessionControls(container=${container})`);
+			consoleObservableLogger.debug(`<<< Exiting renderSessionControls(container=${container})`);
 			throw new Error('NewChatInputWidget must be rendered before its session controls.');
 		}
 		container.appendChild(this._sessionControlsContainer);
@@ -455,6 +478,7 @@ export class NewChatInputWidget extends Disposable implements IHistoryNavigation
 				return true;
 			}
 			const modelSelection = this._modelSelection.state.read(reader);
+		consoleObservableLogger.debug(`constructor(options=${options},instantiationService=${instantiationService},modelService=${modelService},textModelService=${textModelService},chatPasteTargetService=${chatPasteTargetService},configurationService=${configurationService},contextKeyService=${contextKeyService},logService=${logService},hoverService=${hoverService},storageService=${storageService},dialogService=${dialogService},keybindingService=${keybindingService},layoutService=${layoutService},chatSessionsService=${chatSessionsService},chatSpeechToTextService=${chatSpeechToTextService},dictationOnboardingService=${dictationOnboardingService},chatInputNoticeHubService=${chatInputNoticeHubService},chatSubmitRequestHandlerService=${chatSubmitRequestHandlerService},contextMenuService=${contextMenuService},commandService=${commandService},voiceSessionController=${voiceSessionController},voiceInputModeService=${voiceInputModeService},accessibilityService=${accessibilityService},voiceModeOnboardingService=${voiceModeOnboardingService},newChatVoiceTargetService=${newChatVoiceTargetService},themeService=${themeService}): modelSelection → ${modelSelection}`);
 			return this.options.canSendRequest.read(reader) && modelSelection.hasSelectableModel && !modelSelection.pendingSelection;
 		});
 		this._scopedInstantiationService = this._register(this.instantiationService.createChild(new ServiceCollection(
@@ -487,13 +511,16 @@ export class NewChatInputWidget extends Disposable implements IHistoryNavigation
 			this._canSendRequest.read(reader);
 			this.options.hasAdditionalSendContent?.read(reader);
 			const isLoading = this.options.loading.read(reader);
+			consoleObservableLogger.debug(`constructor(options=${options},instantiationService=${instantiationService},modelService=${modelService},textModelService=${textModelService},chatPasteTargetService=${chatPasteTargetService},configurationService=${configurationService},contextKeyService=${contextKeyService},logService=${logService},hoverService=${hoverService},storageService=${storageService},dialogService=${dialogService},keybindingService=${keybindingService},layoutService=${layoutService},chatSessionsService=${chatSessionsService},chatSpeechToTextService=${chatSpeechToTextService},dictationOnboardingService=${dictationOnboardingService},chatInputNoticeHubService=${chatInputNoticeHubService},chatSubmitRequestHandlerService=${chatSubmitRequestHandlerService},contextMenuService=${contextMenuService},commandService=${commandService},voiceSessionController=${voiceSessionController},voiceInputModeService=${voiceInputModeService},accessibilityService=${accessibilityService},voiceModeOnboardingService=${voiceModeOnboardingService},newChatVoiceTargetService=${newChatVoiceTargetService},themeService=${themeService}): isLoading → ${isLoading}`);
 			this._loadingSpinner?.classList.toggle('visible', isLoading);
 			this._updateSendButtonState();
 		}));
 	}
 
 	private _setHistoryKey(historyKey: string | undefined): void {
+		consoleObservableLogger.debug(`>>> Entering _setHistoryKey(historyKey=${historyKey})`);
 		this._history.setHistoryKey(this.configurationService.getValue<boolean>(AGENT_SESSIONS_SCOPED_INPUT_HISTORY_SETTING) !== false ? historyKey : undefined);
+		consoleObservableLogger.debug(`<<< Exiting _setHistoryKey(historyKey=${historyKey})`);
 	}
 
 	// --- Rendering ---
@@ -501,6 +528,7 @@ export class NewChatInputWidget extends Disposable implements IHistoryNavigation
 	render(parent: HTMLElement, root: HTMLElement): void {
 		// Input slot, and the stack the notices, prompt options and input area sit in.
 		const chatInputContainer = dom.append(parent, dom.$(`.new-chat-input-container.${chatInputStackClass}`));
+		consoleObservableLogger.debug(`render(parent=${parent},root=${root}): chatInputContainer → ${chatInputContainer}`);
 
 		// Overflow widget DOM node at the top level so the suggest widget
 		// is not clipped by any overflow:hidden ancestor.
@@ -509,6 +537,7 @@ export class NewChatInputWidget extends Disposable implements IHistoryNavigation
 		// or stacked beneath, the composer's own layout. Because it lives outside the
 		// composer, it has to be taken down with the widget rather than with `root`.
 		const editorOverflowWidgetsDomNode = this.layoutService.getContainer(dom.getWindow(root)).appendChild(dom.$('.sessions-chat-editor-overflow.monaco-editor'));
+		consoleObservableLogger.debug(`render(parent=${parent},root=${root}): editorOverflowWidgetsDomNode → ${editorOverflowWidgetsDomNode}`);
 		// Suppress the default `Text` kind icon in the suggest widget; chat slash/skill
 		// completions use that kind and rely on the chat module's CSS rule scoped to this class.
 		editorOverflowWidgetsDomNode.classList.add('hideSuggestTextIcons');
@@ -522,12 +551,15 @@ export class NewChatInputWidget extends Disposable implements IHistoryNavigation
 		// container rather than the editor, so the command can also toggle focus
 		// back out of a notice once it is in one.
 		const composerFocusKey = ChatContextKeys.inChatComposer.bindTo(this._register(this.contextKeyService.createScoped(chatInputContainer)));
+		consoleObservableLogger.debug(`render(parent=${parent},root=${root}): composerFocusKey → ${composerFocusKey}`);
 		const composerFocusTracker = this._register(dom.trackFocus(chatInputContainer));
+		consoleObservableLogger.debug(`render(parent=${parent},root=${root}): composerFocusTracker → ${composerFocusTracker}`);
 		this._register(composerFocusTracker.onDidFocus(() => composerFocusKey.set(true)));
 		this._register(composerFocusTracker.onDidBlur(() => composerFocusKey.set(false)));
 
 		// Notification widget above the input area
 		const notificationContainer = dom.append(chatInputContainer, dom.$(`.chat-input-notification-container.${chatInputStackSlotClass}`));
+		consoleObservableLogger.debug(`render(parent=${parent},root=${root}): notificationContainer → ${notificationContainer}`);
 		// Declared up front: the visibility callback can fire while the widget is
 		// still being constructed, before the binding below is assigned.
 		const notificationWidget: ChatInputNotificationWidget = this._register(this.instantiationService.createInstance(
@@ -546,6 +578,7 @@ export class NewChatInputWidget extends Disposable implements IHistoryNavigation
 		// First-run voice and dictation introductions, docked directly above the
 		// input area so they read as one stack with it.
 		const voiceOnboardingContainer = dom.append(chatInputContainer, dom.$(`.voice-mode-onboarding-container.${chatInputStackSlotClass}`));
+		consoleObservableLogger.debug(`render(parent=${parent},root=${root}): voiceOnboardingContainer → ${voiceOnboardingContainer}`);
 		const dictationOnboardingContainer = dom.append(chatInputContainer, dom.$(`.dictation-onboarding-container.${chatInputStackSlotClass}`));
 		this._register(registerChatInputOnboardingHosts(
 			this.noticeHost,
@@ -556,6 +589,7 @@ export class NewChatInputWidget extends Disposable implements IHistoryNavigation
 			this.dictationOnboardingService,
 		));
 
+		consoleObservableLogger.debug(`render(parent=${parent},root=${root}): dictationOnboardingContainer → ${dictationOnboardingContainer}`);
 		// Getting-started tip: the canonical notice slot, directly above and
 		// attached to the input, matching the workbench chat input.
 		this._gettingStartedTipContainer = dom.append(chatInputContainer, dom.$(`.chat-getting-started-tip-container.${chatInputStackSlotClass}`));
@@ -569,6 +603,7 @@ export class NewChatInputWidget extends Disposable implements IHistoryNavigation
 				const generatedValue = option.placeholder ? option.prompt.replace(option.placeholder, '') : option.prompt;
 				if (inserted && (this._editor.getValue() === option.prompt || this._editor.getValue() === generatedValue)) {
 					aria.status(localize('newSessionPromptOptions.inserted', "Inserted prompt: {0}", option.title));
+					consoleObservableLogger.debug(`render(parent=${parent},root=${root}): generatedValue → ${generatedValue}`);
 				}
 				return inserted;
 			},
@@ -579,12 +614,16 @@ export class NewChatInputWidget extends Disposable implements IHistoryNavigation
 
 		// Input area inside the input slot
 		const inputAreaWrapper = dom.append(chatInputContainer, dom.$('.new-chat-input-area-wrapper'));
+		consoleObservableLogger.debug(`render(parent=${parent},root=${root}): inputAreaWrapper → ${inputAreaWrapper}`);
 		const inputArea = dom.append(inputAreaWrapper, dom.$('.new-chat-input-area'));
+		consoleObservableLogger.debug(`render(parent=${parent},root=${root}): inputArea → ${inputArea}`);
 
 		// Attachments row (pills only) inside input area, above editor
 		const contextAttachments = this._contextAttachments;
 		const attachRow = dom.append(inputArea, dom.$('.sessions-chat-attach-row'));
+		consoleObservableLogger.debug(`render(parent=${parent},root=${root}): attachRow → ${attachRow}`);
 		const attachedContextContainer = dom.append(attachRow, dom.$('.sessions-chat-attached-context'));
+		consoleObservableLogger.debug(`render(parent=${parent},root=${root}): attachedContextContainer → ${attachedContextContainer}`);
 		this._contextAttachments.renderAttachedContext(attachedContextContainer);
 		this._register(this.instantiationService.createInstance(ChatDragAndDrop, () => undefined, {
 			get attachments() { return contextAttachments.attachments; },
@@ -604,6 +643,8 @@ export class NewChatInputWidget extends Disposable implements IHistoryNavigation
 		const newChatControlsContainer = dom.append(newChatBottomContainer, dom.$('.new-chat-controls-container'));
 		if (this.options.renderSessionTypePickerInControls !== false) {
 			const sessionTypePickerHost = dom.append(newChatControlsContainer, dom.$('.new-chat-session-type-picker-host'));
+			consoleObservableLogger.debug(`render(parent=${parent},root=${root}): inputHasContent → ${inputHasContent}`);
+			consoleObservableLogger.debug(`render(parent=${parent},root=${root}): newChatBottomContainer → ${newChatBottomContainer}`);
 			this.sessionTypePicker.render(sessionTypePickerHost);
 		}
 		const sessionControlsContainer = this._sessionControlsContainer = dom.append(newChatControlsContainer, dom.$('.new-chat-session-controls'));
@@ -617,6 +658,7 @@ export class NewChatInputWidget extends Disposable implements IHistoryNavigation
 			hiddenItemStrategy: HiddenItemStrategy.NoHide,
 		}));
 
+		consoleObservableLogger.debug(`render(parent=${parent},root=${root}): sessionTypePickerHost → ${sessionTypePickerHost}`);
 		// On phone, the chip lane is horizontally scrollable when its
 		// content overflows the viewport. Native touch scroll is blocked
 		// because each chip registers a `Gesture.addTarget` handler in
@@ -625,6 +667,8 @@ export class NewChatInputWidget extends Disposable implements IHistoryNavigation
 		// pointer-event-based scroll handler that no-ops on desktop and
 		// kicks in once a drag crosses a small threshold on phone.
 		this._register(installMobileChipLaneScroll(newChatBottomContainer, this.layoutService));
+		consoleObservableLogger.debug(`render(parent=${parent},root=${root}): sessionControlsContainer → ${sessionControlsContainer}`);
+		consoleObservableLogger.debug(`render(parent=${parent},root=${root}): repoConfigContainer → ${repoConfigContainer}`);
 
 		// Generic extension point for status indicators in the new-session view.
 		const statusContainer = dom.append(repoConfigContainer, dom.$('.new-chat-status-toolbar'));
@@ -633,6 +677,7 @@ export class NewChatInputWidget extends Disposable implements IHistoryNavigation
 			toolbarOptions: { primaryGroup: () => true },
 			actionViewItemProvider: (action, options) => {
 				if (action.id === OTEL_STATUS_COMMAND && action instanceof MenuItemAction) {
+					consoleObservableLogger.debug(`render(parent=${parent},root=${root}): statusContainer → ${statusContainer}`);
 					return this.instantiationService.createInstance(NewChatInputStatusActionViewItem, action, options);
 				}
 				return undefined;
@@ -655,11 +700,14 @@ export class NewChatInputWidget extends Disposable implements IHistoryNavigation
 		this._register(dom.addDisposableListener(chatInputContainer, 'animationend', () => {
 			this._editor?.layout();
 		}, { once: true }));
+		consoleObservableLogger.debug('>>> Entering dispose()');
+		consoleObservableLogger.debug('<<< Exiting dispose()');
 	}
 
 	private _updateInputLoadingState(): void {
 		const loading = this._sending;
 		if (loading) {
+			consoleObservableLogger.debug('>>> Entering _updateInputLoadingState()');
 			if (!this._loadingDelayDisposable.value) {
 				const timer = setTimeout(() => {
 					this._loadingDelayDisposable.clear();
@@ -668,6 +716,8 @@ export class NewChatInputWidget extends Disposable implements IHistoryNavigation
 					}
 				}, 500);
 				this._loadingDelayDisposable.value = toDisposable(() => clearTimeout(timer));
+				consoleObservableLogger.debug(`_updateInputLoadingState(): timer → ${timer}`);
+			consoleObservableLogger.debug('<<< Exiting _updateInputLoadingState()');
 			}
 		} else {
 			this._loadingDelayDisposable.clear();
@@ -679,22 +729,30 @@ export class NewChatInputWidget extends Disposable implements IHistoryNavigation
 
 	private _getAriaLabel(): string {
 		const verbose = this.configurationService.getValue<boolean>(AccessibilityVerbositySettingId.SessionsChat);
+		consoleObservableLogger.debug(`_getAriaLabel(): verbose → ${verbose}`);
+		consoleObservableLogger.debug('>>> Entering _getAriaLabel()');
 		if (verbose) {
 			const kbLabel = this.keybindingService.lookupKeybinding(AccessibilityCommandId.OpenAccessibilityHelp)?.getLabel();
 			return kbLabel
 				? localize('chatInput.accessibilityHelp', "Chat input. Press Enter to send out the request. Use {0} for Chat Accessibility Help.", kbLabel)
 				: localize('chatInput.accessibilityHelpNoKb', "Chat input. Press Enter to send out the request. Use the Chat Accessibility Help command for more information.");
 		}
+		consoleObservableLogger.debug('<<< Exiting _getAriaLabel()');
 		return localize('chatInput', "Chat input");
 	}
 
 	private _getTerminalCommandPrefix(): string | undefined {
+		consoleObservableLogger.debug('>>> Entering _getTerminalCommandPrefix()');
 		const session = this.options.session.get();
+		consoleObservableLogger.debug(`_getTerminalCommandPrefix(): session → ${session}`);
+		consoleObservableLogger.debug('<<< Exiting _getTerminalCommandPrefix()');
 		return session ? this.chatSessionsService.getCapabilitiesForSessionType(getChatSessionType(session.resource))?.terminalCommandPrefix : undefined;
 	}
 
 	private _handleTerminalCommandPaste(e: ClipboardEvent): void {
+		consoleObservableLogger.debug(`>>> Entering _handleTerminalCommandPaste(e=${e})`);
 		handleTerminalCommandPaste(e, this._editor, this._getTerminalCommandPrefix(), this.dialogService, this.storageService);
+		consoleObservableLogger.debug(`<<< Exiting _handleTerminalCommandPaste(e=${e})`);
 	}
 
 	/**
@@ -704,30 +762,41 @@ export class NewChatInputWidget extends Disposable implements IHistoryNavigation
 	 */
 	private _holdInputModelReference(uri: URI, model: ITextModel): void {
 		const inputModelReference = thenRegisterOrDispose(this.textModelService.createModelReference(uri), this._store);
+		consoleObservableLogger.debug(`_holdInputModelReference(uri=${uri},model=${model}): inputModelReference → ${inputModelReference}`);
 		void inputModelReference.catch(error => {
+			consoleObservableLogger.debug(`>>> Entering _holdInputModelReference(uri=${uri},model=${model})`);
 			model.dispose();
+			consoleObservableLogger.error(`Exception in _holdInputModelReference(uri=${uri},model=${model}): (no error binding)`);
 			if (!this._store.isDisposed) {
 				this.logService.error('Failed to hold the chat input model reference', error);
+				consoleObservableLogger.debug(`<<< Exiting _holdInputModelReference(uri=${uri},model=${model})`);
 			}
 		});
 	}
 
 	private _createEditor(container: HTMLElement, overflowWidgetsDomNode: HTMLElement): void {
 		const editorContainer = this._editorContainer = dom.append(container, dom.$('.sessions-chat-editor'));
+		consoleObservableLogger.debug(`_createEditor(container=${container},overflowWidgetsDomNode=${overflowWidgetsDomNode}): editorContainer → ${editorContainer}`);
 		const minHeight = this.options.minEditorHeight ?? MIN_EDITOR_HEIGHT;
 		editorContainer.style.height = `${minHeight}px`;
 
 		// Create scoped context key service and register history navigation
 		// BEFORE creating the editor, so the editor's context key scope is a child
 		const inputScopedContextKeyService = this._register(this.contextKeyService.createScoped(container));
+		consoleObservableLogger.debug(`_createEditor(container=${container},overflowWidgetsDomNode=${overflowWidgetsDomNode}): inputScopedContextKeyService → ${inputScopedContextKeyService}`);
 		const { historyNavigationBackwardsEnablement, historyNavigationForwardsEnablement } = this._register(registerAndCreateHistoryNavigationContext(inputScopedContextKeyService, this));
 		this._historyNavigationBackwardsEnablement = historyNavigationBackwardsEnablement;
 		this._historyNavigationForwardsEnablement = historyNavigationForwardsEnablement;
+		consoleObservableLogger.debug(`_createEditor(container=${container},overflowWidgetsDomNode=${overflowWidgetsDomNode}): this._historyNavigationBackwardsEnablement → ${this._historyNavigationBackwardsEnablement}`);
 
 		const scopedInstantiationService = this._register(this.instantiationService.createChild(new ServiceCollection([IContextKeyService, inputScopedContextKeyService])));
+		consoleObservableLogger.debug(`_createEditor(container=${container},overflowWidgetsDomNode=${overflowWidgetsDomNode}): scopedInstantiationService → ${scopedInstantiationService}`);
+		consoleObservableLogger.debug(`_createEditor(container=${container},overflowWidgetsDomNode=${overflowWidgetsDomNode}): this._historyNavigationForwardsEnablement → ${this._historyNavigationForwardsEnablement}`);
 
 		const uri = URI.from({ scheme: Schemas.sessionsChatInput, path: `input-${Date.now()}` });
+		consoleObservableLogger.debug(`_createEditor(container=${container},overflowWidgetsDomNode=${overflowWidgetsDomNode}): uri → ${uri}`);
 		const textModel = this.modelService.createModel('', null, uri, true);
+		consoleObservableLogger.debug(`_createEditor(container=${container},overflowWidgetsDomNode=${overflowWidgetsDomNode}): textModel → ${textModel}`);
 		this._holdInputModelReference(uri, textModel);
 
 		const editorOptions: IEditorConstructionOptions = {
@@ -779,9 +848,11 @@ export class NewChatInputWidget extends Disposable implements IHistoryNavigation
 		this._editor.setModel(textModel);
 		this._promptTemplatePlaceholder.value = new PromptTemplatePlaceholderController(this._editor, () => this._promptTypingAnimation.value?.complete());
 		this._register(autorun(reader => {
+			consoleObservableLogger.debug(`>>> Entering _createEditor(container=${container},overflowWidgetsDomNode=${overflowWidgetsDomNode})`);
 			// Re-evaluate when the attached session changes; content changes are
 			// handled by the model-content listener below.
 			this.options.session.read(reader);
+			consoleObservableLogger.debug(`<<< Exiting _createEditor(container=${container},overflowWidgetsDomNode=${overflowWidgetsDomNode})`);
 			this._updateEditorFontFamily();
 		}));
 		// Attach to the container (not `getDomNode()`, which is null until the
@@ -799,6 +870,7 @@ export class NewChatInputWidget extends Disposable implements IHistoryNavigation
 		}));
 
 		const dictationFocusKey = SessionsChatInputHasDictationFocus.bindTo(inputScopedContextKeyService);
+		consoleObservableLogger.debug(`_createEditor(container=${container},overflowWidgetsDomNode=${overflowWidgetsDomNode}): dictationFocusKey → ${dictationFocusKey}`);
 		this._register(this._editor.onDidFocusEditorWidget(() => {
 			dictationFocusKey.set(true);
 			activeDictationComposer = this;
@@ -851,24 +923,31 @@ export class NewChatInputWidget extends Disposable implements IHistoryNavigation
 
 		// Update history navigation enablement based on cursor position
 		const updateHistoryNavigationEnablement = () => {
+			consoleObservableLogger.debug('>>> Entering updateHistoryNavigationEnablement()');
 			const model = this._editor.getModel();
 			const position = this._editor.getPosition();
+			consoleObservableLogger.debug(`updateHistoryNavigationEnablement(): model → ${model}`);
+			consoleObservableLogger.debug(`updateHistoryNavigationEnablement(): position → ${position}`);
 			if (!model || !position) {
 				return;
 			}
 			this._historyNavigationBackwardsEnablement.set(position.lineNumber === 1 && position.column === 1);
 			this._historyNavigationForwardsEnablement.set(position.lineNumber === model.getLineCount() && position.column === model.getLineMaxColumn(position.lineNumber));
+			consoleObservableLogger.debug('<<< Exiting updateHistoryNavigationEnablement()');
 		};
 		this._register(this._editor.onDidChangeCursorPosition(() => updateHistoryNavigationEnablement()));
 		updateHistoryNavigationEnablement();
 
 		let previousHeight = -1;
+		consoleObservableLogger.debug(`_createEditor(container=${container},overflowWidgetsDomNode=${overflowWidgetsDomNode}): previousHeight → ${previousHeight}`);
 		this._register(this._editor.onDidContentSizeChange(e => {
 			if (!e.contentHeightChanged) {
 				return;
 			}
 			const contentHeight = this._editor.getContentHeight();
+			consoleObservableLogger.debug(`_createEditor(container=${container},overflowWidgetsDomNode=${overflowWidgetsDomNode}): contentHeight → ${contentHeight}`);
 			const clampedHeight = Math.min(MAX_EDITOR_HEIGHT, Math.max(this.options.minEditorHeight ?? MIN_EDITOR_HEIGHT, contentHeight));
+			consoleObservableLogger.debug(`_createEditor(container=${container},overflowWidgetsDomNode=${overflowWidgetsDomNode}): clampedHeight → ${clampedHeight}`);
 			if (clampedHeight === previousHeight) {
 				return;
 			}
@@ -917,15 +996,21 @@ export class NewChatInputWidget extends Disposable implements IHistoryNavigation
 	 * it. Otherwise it uses the normal new-chat input font.
 	 */
 	private _updateEditorFontFamily(): void {
+		consoleObservableLogger.debug('>>> Entering _updateEditorFontFamily()');
 		const isCommand = isTerminalCommandInput(this._editor.getModel()?.getLineContent(1) || '', this._getTerminalCommandPrefix());
+		consoleObservableLogger.debug(`_updateEditorFontFamily(): isCommand → ${isCommand}`);
 		this._editor.updateOptions({ fontFamily: isCommand ? EDITOR_FONT_DEFAULTS.fontFamily : NEW_CHAT_INPUT_FONT_FAMILY });
+		consoleObservableLogger.debug('<<< Exiting _updateEditorFontFamily()');
 	}
 
 	private _createAttachButton(container: HTMLElement): void {
 		const attachButton = dom.append(container, dom.$('.sessions-chat-attach-button'));
+		consoleObservableLogger.debug(`_createAttachButton(container=${container}): attachButton → ${attachButton}`);
 		const attachButtonLabel = localize('addContext', "Add Context...");
+		consoleObservableLogger.debug(`_createAttachButton(container=${container}): attachButtonLabel → ${attachButtonLabel}`);
 		attachButton.tabIndex = 0;
 		attachButton.role = 'button';
+		consoleObservableLogger.debug(`_createAttachButton(container=${container}): attachButton.tabIndex → ${attachButton.tabIndex}`);
 		attachButton.ariaLabel = attachButtonLabel;
 		this._register(this.hoverService.setupDelayedHover(attachButton, {
 			content: attachButtonLabel,
@@ -933,17 +1018,27 @@ export class NewChatInputWidget extends Disposable implements IHistoryNavigation
 			appearance: { showPointer: true }
 		}));
 		dom.append(attachButton, renderIcon(Codicon.addCompact));
+		consoleObservableLogger.debug(`_createAttachButton(container=${container}): attachButton.role → ${attachButton.role}`);
+		consoleObservableLogger.debug(`_createAttachButton(container=${container}): attachButton.ariaLabel → ${attachButton.ariaLabel}`);
 		this._register(dom.addDisposableListener(attachButton, dom.EventType.CLICK, () => {
+			consoleObservableLogger.debug(`>>> Entering _createAttachButton(container=${container})`);
 			this._contextAttachments.showPicker(this.options.getContextFolderUri());
+			consoleObservableLogger.debug(`<<< Exiting _createAttachButton(container=${container})`);
 		}));
 	}
 
 	private _createInputToolbar(container: HTMLElement): void {
 		const toolbar = dom.append(container, dom.$('.sessions-chat-toolbar'));
+		consoleObservableLogger.debug(`_createInputToolbar(container=${container}): toolbar → ${toolbar}`);
 		let dictationActionVisible = false;
+		consoleObservableLogger.debug(`_createInputToolbar(container=${container}): dictationActionVisible → ${dictationActionVisible}`);
 		let voiceActionCount = 0;
+		consoleObservableLogger.debug(`_createInputToolbar(container=${container}): voiceActionCount → ${voiceActionCount}`);
 		const updateVoiceInputActionBorder = () => {
+			consoleObservableLogger.debug(`>>> Entering _createInputToolbar(container=${container})`);
 			toolbar.classList.toggle('sessions-chat-voice-input-actions-multiple', Number(dictationActionVisible) + voiceActionCount > 1);
+			consoleObservableLogger.error(`Exception in _createInputToolbar(container=${container}): ${(error as Error).message}`, error);
+			consoleObservableLogger.debug('>>> Entering updateVoiceInputActionBorder()');
 		};
 
 		this._createAttachButton(toolbar);
@@ -955,7 +1050,9 @@ export class NewChatInputWidget extends Disposable implements IHistoryNavigation
 			hiddenItemStrategy: HiddenItemStrategy.NoHide,
 			actionViewItemProvider: (action) => {
 				if (action.id === 'sessions.modelPicker') {
+					consoleObservableLogger.debug(`_createInputToolbar(container=${container}): configContainer → ${configContainer}`);
 					const picker = this._scopedInstantiationService.createInstance(ModelPicker, this._compactModelPicker);
+					consoleObservableLogger.debug(`_createInputToolbar(container=${container}): picker → ${picker}`);
 					return new ModelPickerActionViewItem(picker);
 				}
 				return undefined;
@@ -985,6 +1082,7 @@ export class NewChatInputWidget extends Disposable implements IHistoryNavigation
 		// segmented pill relies on, so it is created regardless of the pill; its
 		// toolbar items hide (via `when`) when the pill is active.
 		const voiceContainer = dom.append(toolbar, dom.$('.sessions-chat-voice-toolbar'));
+		consoleObservableLogger.debug(`_createInputToolbar(container=${container}): voiceContainer → ${voiceContainer}`);
 		try {
 			this._register(this.instantiationService.createInstance(NewChatVoiceController, {
 				toolbarContainer: voiceContainer,
@@ -1010,6 +1108,7 @@ export class NewChatInputWidget extends Disposable implements IHistoryNavigation
 		this._loadingSpinner = dom.append(toolbar, dom.$('.sessions-chat-loading-spinner'));
 		const loadingIcon = dom.append(this._loadingSpinner, renderIcon(ThemeIcon.modify(Codicon.loading, 'spin')));
 		loadingIcon.setAttribute('aria-hidden', 'true');
+		consoleObservableLogger.debug(`_createInputToolbar(container=${container}): loadingIcon → ${loadingIcon}`);
 		this._register(this.hoverService.setupManagedHover(getDefaultHoverDelegate('mouse'), this._loadingSpinner, localize('loading', "Loading...")));
 		this._loadingSpinner.classList.toggle('visible', this.options.loading.get());
 
@@ -1023,14 +1122,17 @@ export class NewChatInputWidget extends Disposable implements IHistoryNavigation
 				ariaLabel: localize('send', "Send"),
 			}));
 			sendButton.icon = Codicon.arrowUpCompact;
+			consoleObservableLogger.debug(`_createInputToolbar(container=${container}): sendButtonContainer → ${sendButtonContainer}`);
 			// Hold Alt while clicking Send to start the session in the background.
 			this._register(sendButton.onDidClick(e => this._send(!!this.options.supportsBackground && !!(e as MouseEvent | KeyboardEvent | undefined)?.altKey)));
+			consoleObservableLogger.debug(`_createInputToolbar(container=${container}): sendButton → ${sendButton}`);
 		}
 		updateVoiceInputActionBorder();
 	}
 
 	private _createVoiceInputModePill(toolbar: HTMLElement, inputContainer: HTMLElement): void {
 		const pillContainer = dom.append(toolbar, dom.$('.sessions-chat-voice-input-mode'));
+		consoleObservableLogger.debug(`_createVoiceInputModePill(toolbar=${toolbar},inputContainer=${inputContainer}): pillContainer → ${pillContainer}`);
 		const isVoiceInputActive = derived(this, reader => isEqual(this.newChatVoiceTargetService.currentVoiceInputResource.read(reader), NEW_CHAT_VOICE_SENTINEL));
 		const isDictationInputActive = observableFromEvent(
 			this,
@@ -1058,6 +1160,8 @@ export class NewChatInputWidget extends Disposable implements IHistoryNavigation
 			isVoiceActive: isVoiceSessionActive,
 		}));
 		pill.render(pillContainer);
+		consoleObservableLogger.debug(`_createVoiceInputModePill(toolbar=${toolbar},inputContainer=${inputContainer}): isVoiceInputActive → ${isVoiceInputActive}`);
+		consoleObservableLogger.debug(`_createVoiceInputModePill(toolbar=${toolbar},inputContainer=${inputContainer}): pill → ${pill}`);
 
 		// The pill only earns its place when it would host at least two cells:
 		//   - both dictation and Voice Mode are available, or
@@ -1065,20 +1169,29 @@ export class NewChatInputWidget extends Disposable implements IHistoryNavigation
 		//     session is active, so listen + voice-connection cells both render.
 		// Otherwise the standalone dictation + voice controls show instead.
 		this._register(autorun(reader => {
+			consoleObservableLogger.debug(`>>> Entering _createVoiceInputModePill(toolbar=${toolbar},inputContainer=${inputContainer})`);
 			const dict = this.voiceInputModeService.dictationAvailable.read(reader);
 			const voice = this.voiceInputModeService.voiceAvailable.read(reader);
+			consoleObservableLogger.debug(`_createVoiceInputModePill(toolbar=${toolbar},inputContainer=${inputContainer}): dict → ${dict}`);
+			consoleObservableLogger.debug(`_createVoiceInputModePill(toolbar=${toolbar},inputContainer=${inputContainer}): voice → ${voice}`);
 			const handsFree = this.voiceInputModeService.handsFree.read(reader);
 			// The voice-only branch's "session active" must match the main-window
 			// `AGENTS_VOICE_CONNECTED` context key, which tracks `isConnected` only.
 			// Counting `isConnecting` here would show the pill while the scoped
 			// standalone toolbar still shows its Connecting item (duplicate controls).
 			const connected = isVoiceSessionActive.read(reader) && this.voiceSessionController.isConnected.read(reader);
+			consoleObservableLogger.debug(`_createVoiceInputModePill(toolbar=${toolbar},inputContainer=${inputContainer}): handsFree → ${handsFree}`);
+			consoleObservableLogger.debug(`_createVoiceInputModePill(toolbar=${toolbar},inputContainer=${inputContainer}): connected → ${connected}`);
 			const pillActive = (dict && voice) || (voice && !dict && !handsFree && connected);
 			pillContainer.classList.toggle('hidden', !pillActive);
+			consoleObservableLogger.debug(`_createVoiceInputModePill(toolbar=${toolbar},inputContainer=${inputContainer}): pillActive → ${pillActive}`);
 			// Mirror the pill's active state onto the input container so voice glow
 			// styling (driven by the voice controller) stays consistent.
 			inputContainer.classList.toggle('voice-input-mode-pill', pillActive);
+			consoleObservableLogger.debug(`<<< Exiting _createVoiceInputModePill(toolbar=${toolbar},inputContainer=${inputContainer})`);
 		}));
+		consoleObservableLogger.debug('>>> Entering toggleDictation()');
+		consoleObservableLogger.debug('<<< Exiting toggleDictation()');
 	}
 
 	private _createSpeechToTextButton(container: HTMLElement, onDidChangeVisibility: (visible: boolean) => void): void {
@@ -1089,10 +1202,14 @@ export class NewChatInputWidget extends Disposable implements IHistoryNavigation
 			() => isDictationActiveForEditor(this._editor),
 		);
 
+		consoleObservableLogger.debug(`_createSpeechToTextButton(container=${container},onDidChangeVisibility=${onDidChangeVisibility}): sttService → ${sttService}`);
 		const button = dom.append(container, dom.$('.sessions-chat-stt-button'));
+		consoleObservableLogger.debug(`_createSpeechToTextButton(container=${container},onDidChangeVisibility=${onDidChangeVisibility}): button → ${button}`);
 		button.tabIndex = 0;
 		button.role = 'button';
+		consoleObservableLogger.debug(`_createSpeechToTextButton(container=${container},onDidChangeVisibility=${onDidChangeVisibility}): button.tabIndex → ${button.tabIndex}`);
 		const micLabel = localize('sessionsStt.dictate', "Dictate (Speech to Text)");
+		consoleObservableLogger.debug(`_createSpeechToTextButton(container=${container},onDidChangeVisibility=${onDidChangeVisibility}): micLabel → ${micLabel}`);
 		const stopLabel = localize('sessionsStt.stop', "Stop Dictation");
 		this._register(this.hoverService.setupDelayedHover(button, () => ({
 			// While the model prepares, surface the download/connecting hover
@@ -1106,16 +1223,23 @@ export class NewChatInputWidget extends Disposable implements IHistoryNavigation
 			appearance: { showPointer: true }
 		})));
 
+		consoleObservableLogger.debug(`_createSpeechToTextButton(container=${container},onDidChangeVisibility=${onDidChangeVisibility}): stopLabel → ${stopLabel}`);
 		const downloadRing = this._register(new MutableDisposable<DictationDownloadRing>());
+		consoleObservableLogger.debug(`_createSpeechToTextButton(container=${container},onDidChangeVisibility=${onDidChangeVisibility}): downloadRing → ${downloadRing}`);
 		const renderState = () => {
+			consoleObservableLogger.debug('>>> Entering renderState()');
 			const active = isDictationActiveForEditor(this._editor);
+			consoleObservableLogger.debug(`_createSpeechToTextButton(container=${container},onDidChangeVisibility=${onDidChangeVisibility}): button.role → ${button.role}`);
 			const preparing = active && sttService.isPreparingModel;
+			consoleObservableLogger.debug(`renderState(): active → ${active}`);
 			// Only the active Recording state should read as "recording" (filled
 			// mic). Once the user stops, the service enters Transcribing while it
 			// waits for the final transcript (up to a few seconds on the cloud
 			// backend); during that the mic must already read as idle, matching
 			// the chat toolbar which flips as soon as recording stops.
 			const recording = active && sttService.state === ChatSpeechToTextState.Recording;
+			consoleObservableLogger.debug(`renderState(): preparing → ${preparing}`);
+			consoleObservableLogger.debug(`renderState(): recording → ${recording}`);
 			dom.clearNode(button);
 			downloadRing.clear();
 			if (preparing) {
@@ -1137,17 +1261,20 @@ export class NewChatInputWidget extends Disposable implements IHistoryNavigation
 			}
 			button.classList.toggle('recording', recording && !preparing);
 			button.classList.toggle('preparing', preparing);
+			consoleObservableLogger.debug('<<< Exiting renderState()');
 			button.ariaLabel = preparing
 				? localize('sessionsStt.cancelPreparing', "Cancel Dictation. {0}", getDictationPreparingLabel(sttService))
 				: (active ? stopLabel : micLabel);
 		};
 		renderState();
+		consoleObservableLogger.debug(`_createSpeechToTextButton(container=${container},onDidChangeVisibility=${onDidChangeVisibility}): button.ariaLabel → ${button.ariaLabel}`);
 		this._register(sttService.onDidChangeState(renderState));
 		this._register(sttService.onDidChangePreparingModel(renderState));
 		this._register(sttService.onDidChangeDownloadingModel(renderState));
 		this._register(setupDictationMicGlow(button, sttService, this.accessibilityService, isDictationInputActive, this.themeService));
 
 		const updateVisibility = () => {
+			consoleObservableLogger.debug('>>> Entering updateVisibility()');
 			// Mirror the `MenuId.ChatExecute` dictation gate: hide while
 			// unconfigured, and while Voice Mode is connected so the dictation and
 			// voice mic affordances never compete on this composer. Also hide when
@@ -1160,18 +1287,26 @@ export class NewChatInputWidget extends Disposable implements IHistoryNavigation
 				this.voiceSessionController.hasDraftTarget.get(),
 			);
 			const dict = this.voiceInputModeService.dictationAvailable.get();
+			consoleObservableLogger.debug(`updateVisibility(): dict → ${dict}`);
 			const voice = this.voiceInputModeService.voiceAvailable.get();
+			consoleObservableLogger.debug(`updateVisibility(): voice → ${voice}`);
 			const handsFree = this.voiceInputModeService.handsFree.get();
+			consoleObservableLogger.debug(`updateVisibility(): handsFree → ${handsFree}`);
 			// Match the pill autorun / `AGENTS_VOICE_CONNECTED`: the voice-only branch
 			// keys off `isConnected` only, not the connecting phase.
 			const sessionActive = this.voiceSessionController.isConnected.get();
+			consoleObservableLogger.debug(`updateVisibility(): sessionActive → ${sessionActive}`);
 			const pillActive = (dict && voice) || (voice && !dict && !handsFree && sessionActive);
+			consoleObservableLogger.debug(`updateVisibility(): pillActive → ${pillActive}`);
 			// Honor the shared `dictation.showButton` visibility toggle: hiding the
 			// button still leaves Cmd/Ctrl+I working (its keybinding is independent).
 			const buttonShown = this.configurationService.getValue<boolean>(DictationSettingId.ShowButton) !== false;
+			consoleObservableLogger.debug(`updateVisibility(): buttonShown → ${buttonShown}`);
 			const visible = sttService.isConfigured && !voiceActive && !pillActive && buttonShown;
+			consoleObservableLogger.debug(`updateVisibility(): visible → ${visible}`);
 			button.classList.toggle('hidden', !visible);
 			onDidChangeVisibility(visible);
+			consoleObservableLogger.debug('<<< Exiting updateVisibility()');
 		};
 		updateVisibility();
 		this._register(autorun(reader => {
@@ -1205,6 +1340,7 @@ export class NewChatInputWidget extends Disposable implements IHistoryNavigation
 		});
 		this._register(dom.addDisposableListener(button, dom.EventType.KEY_DOWN, e => {
 			const event = new StandardKeyboardEvent(e);
+			consoleObservableLogger.debug(`_createSpeechToTextButton(container=${container},onDidChangeVisibility=${onDidChangeVisibility}): event → ${event}`);
 			if (event.equals(KeyCode.Enter) || event.equals(KeyCode.Space)) {
 				dom.EventHelper.stop(event, true);
 				void toggle();
@@ -1228,6 +1364,7 @@ export class NewChatInputWidget extends Disposable implements IHistoryNavigation
 	 */
 	async toggleDictation(): Promise<void> {
 		if (!this._editor) {
+			consoleObservableLogger.debug('>>> Entering toggleDictation()');
 			return;
 		}
 		await runDictationShortcut({
@@ -1242,6 +1379,8 @@ export class NewChatInputWidget extends Disposable implements IHistoryNavigation
 
 	showPreviousValue(): void {
 		if (this._history.isAtStart()) {
+			consoleObservableLogger.debug('>>> Entering showPreviousValue()');
+			consoleObservableLogger.debug('<<< Exiting showPreviousValue()');
 			return;
 		}
 		if (this._draftState?.inputText || this._draftState?.attachments.length) {
@@ -1252,6 +1391,8 @@ export class NewChatInputWidget extends Disposable implements IHistoryNavigation
 
 	showNextValue(): void {
 		if (this._history.isAtEnd()) {
+			consoleObservableLogger.debug('>>> Entering showNextValue()');
+			consoleObservableLogger.debug('<<< Exiting showNextValue()');
 			return;
 		}
 		if (this._draftState?.inputText || this._draftState?.attachments.length) {
@@ -1261,13 +1402,17 @@ export class NewChatInputWidget extends Disposable implements IHistoryNavigation
 	}
 
 	private _updateDraftState(): void {
+		consoleObservableLogger.debug('>>> Entering _updateDraftState()');
 		this._draftState = {
 			inputText: this._editor?.getModel()?.getValue() ?? '',
 			attachments: [...this._contextAttachments.attachments],
 		};
+		consoleObservableLogger.debug(`_updateDraftState(): this._draftState → ${this._draftState}`);
 	}
 
 	private _toHistoryEntry(draft: IDraftState): IChatModelInputState {
+		consoleObservableLogger.debug(`>>> Entering _toHistoryEntry(draft=${draft})`);
+		consoleObservableLogger.debug(`<<< Exiting _toHistoryEntry(draft=${draft})`);
 		return {
 			...draft,
 			mode: { id: ChatModeKind.Agent, kind: ChatModeKind.Agent },
@@ -1279,8 +1424,11 @@ export class NewChatInputWidget extends Disposable implements IHistoryNavigation
 
 	private _navigateHistory(previous: boolean): void {
 		const entry = previous ? this._history.previous() : this._history.next();
+		consoleObservableLogger.debug(`_navigateHistory(previous=${previous}): entry → ${entry}`);
 		const inputText = entry?.inputText ?? '';
+		consoleObservableLogger.debug(`_navigateHistory(previous=${previous}): inputText → ${inputText}`);
 		if (entry) {
+			consoleObservableLogger.debug(`>>> Entering _navigateHistory(previous=${previous})`);
 			this._editor?.getModel()?.setValue(inputText);
 			this._contextAttachments.setAttachments(entry.attachments);
 		}
@@ -1289,9 +1437,11 @@ export class NewChatInputWidget extends Disposable implements IHistoryNavigation
 			this._editor.setPosition({ lineNumber: 1, column: 1 });
 		} else {
 			const model = this._editor.getModel();
+			consoleObservableLogger.debug(`_navigateHistory(previous=${previous}): model → ${model}`);
 			if (model) {
 				const lastLine = model.getLineCount();
 				this._editor.setPosition({ lineNumber: lastLine, column: model.getLineMaxColumn(lastLine) });
+				consoleObservableLogger.debug(`_navigateHistory(previous=${previous}): lastLine → ${lastLine}`);
 			}
 		}
 	}
@@ -1300,16 +1450,26 @@ export class NewChatInputWidget extends Disposable implements IHistoryNavigation
 
 
 	async submit(background = false): Promise<boolean> {
+		consoleObservableLogger.debug(`>>> Entering submit(background=${background})`);
+		consoleObservableLogger.debug(`<<< Exiting submit(background=${background})`);
 		return this._send(background);
 	}
 
 	private async _send(background = false): Promise<boolean> {
 		const rawQuery = this._editor.getModel()?.getValue() ?? '';
+		consoleObservableLogger.debug(`_send(background=${background}): rawQuery → ${rawQuery}`);
 		const query = rawQuery.trim();
+		consoleObservableLogger.debug(`_send(background=${background}): query → ${query}`);
 		const queryOffset = rawQuery.length - rawQuery.trimStart().length;
+		consoleObservableLogger.debug(`_send(background=${background}): queryOffset → ${queryOffset}`);
 		const hasSendableAttachment = this._contextAttachments.attachments.some(isExplicitFileOrImageVariableEntry);
+		consoleObservableLogger.debug(`_send(background=${background}): hasSendableAttachment → ${hasSendableAttachment}`);
 		const hasAdditionalSendContent = this.options.hasAdditionalSendContent?.get() ?? false;
+		consoleObservableLogger.debug(`_send(background=${background}): hasAdditionalSendContent → ${hasAdditionalSendContent}`);
 		if ((!query && !hasSendableAttachment && !hasAdditionalSendContent) || this._sending) {
+			consoleObservableLogger.debug(`>>> Entering _send(background=${background})`);
+			consoleObservableLogger.error(`Exception in _send(background=${background}): ${(e as Error).message}`, e);
+			consoleObservableLogger.debug(`<<< Exiting _send(background=${background})`);
 			return false;
 		}
 
@@ -1332,10 +1492,12 @@ export class NewChatInputWidget extends Disposable implements IHistoryNavigation
 			input: query,
 		})) {
 			this._editor.getModel()?.setValue('');
+			consoleObservableLogger.debug(`_send(background=${background}): session → ${session}`);
 			return true;
 		}
 
 		const attachments = this._agentHostInputCompletionHandler?.getAttachmentsForSend(query, queryOffset) ?? [...this._contextAttachments.attachments];
+		consoleObservableLogger.debug(`_send(background=${background}): attachments → ${attachments}`);
 		const attachedContext = attachments.length > 0
 			? attachments
 			: undefined;
@@ -1348,10 +1510,12 @@ export class NewChatInputWidget extends Disposable implements IHistoryNavigation
 
 		this._sending = true;
 		this._editor.updateOptions({ readOnly: true });
+		consoleObservableLogger.debug(`_send(background=${background}): this._sending → ${this._sending}`);
 		this._updateSendButtonState();
 		this._updateInputLoadingState();
 
 		let sent = false;
+		consoleObservableLogger.debug(`_send(background=${background}): sent → ${sent}`);
 		try {
 			sent = await this.options.sendRequest({ query: request, attachments: attachedContext, background });
 			if (!sent) {
@@ -1374,58 +1538,77 @@ export class NewChatInputWidget extends Disposable implements IHistoryNavigation
 
 	private _updateSendButtonState(): void {
 		if (!this._sendButton) {
+			consoleObservableLogger.debug('>>> Entering _updateSendButtonState()');
 			return;
 		}
 		const hasText = !!this._editor?.getModel()?.getValue().trim();
+		consoleObservableLogger.debug(`_updateSendButtonState(): hasText → ${hasText}`);
 		const hasSendableAttachment = this._contextAttachments.attachments.some(isExplicitFileOrImageVariableEntry);
+		consoleObservableLogger.debug(`_updateSendButtonState(): hasSendableAttachment → ${hasSendableAttachment}`);
 		const hasAdditionalSendContent = this.options.hasAdditionalSendContent?.get() ?? false;
 		this._sendButton.enabled = !this._sending && (hasText || hasSendableAttachment || hasAdditionalSendContent) && this._canSendRequest.get();
+		consoleObservableLogger.debug(`_updateSendButtonState(): hasAdditionalSendContent → ${hasAdditionalSendContent}`);
 	}
 
 	private _restoreState(): void {
 		const draft = this._getDraftState();
+		consoleObservableLogger.debug(`_restoreState(): draft → ${draft}`);
+		consoleObservableLogger.debug('>>> Entering _restoreState()');
 		if (draft) {
 			this._editor?.getModel()?.setValue(draft.inputText);
 			if (draft.attachments?.length) {
 				this._contextAttachments.setAttachments(draft.attachments.map(IChatRequestVariableEntry.fromExport));
+				consoleObservableLogger.debug('<<< Exiting _restoreState()');
 			}
 		}
 	}
 
 	private _getDraftState(): IDraftState | undefined {
 		const raw = this.storageService.get(STORAGE_KEY_DRAFT_STATE, StorageScope.WORKSPACE);
+		consoleObservableLogger.debug(`_getDraftState(): raw → ${raw}`);
+		consoleObservableLogger.debug('>>> Entering _getDraftState()'); const _start = Date.now();
 		if (!raw) {
 			return undefined;
 		}
 		try {
 			return JSON.parse(raw);
 		} catch {
+			consoleObservableLogger.info(`_getDraftState(): API call took ${Date.now() - _start} ms`);
+			consoleObservableLogger.debug('<<< Exiting _getDraftState()');
 			return undefined;
 		}
 	}
 
 	private _clearDraftState(): void {
+		consoleObservableLogger.debug('>>> Entering _clearDraftState()');
 		this._draftState = { inputText: '', attachments: [] };
 		this.storageService.store(STORAGE_KEY_DRAFT_STATE, JSON.stringify(this._draftState), StorageScope.WORKSPACE, StorageTarget.MACHINE);
+		consoleObservableLogger.debug(`_clearDraftState(): this._draftState → ${this._draftState}`);
 	}
 
 	saveState(): void {
 		if (this._draftState) {
+			consoleObservableLogger.debug('>>> Entering saveState()');
 			const state = {
 				...this._draftState,
 				attachments: this._draftState.attachments.map(IChatRequestVariableEntry.toExport),
 			};
 			this.storageService.store(STORAGE_KEY_DRAFT_STATE, JSON.stringify(state), StorageScope.WORKSPACE, StorageTarget.MACHINE);
+			consoleObservableLogger.debug('<<< Exiting saveState()');
 		}
 	}
 
 	layout(_height: number, width: number): void {
+		consoleObservableLogger.debug(`>>> Entering layout(_height=${_height},width=${width})`);
 		this._compactModelPicker.set(width < NewChatInputWidget.compactModelPickerWidth, undefined);
 		this._editor?.layout();
+		consoleObservableLogger.debug(`<<< Exiting layout(_height=${_height},width=${width})`);
 	}
 
 	focus(): void {
+		consoleObservableLogger.debug('>>> Entering focus()');
 		this._editor?.focus();
+		consoleObservableLogger.debug('<<< Exiting focus()');
 	}
 
 	async animatePrompt(text: string, durationMs: number, placeholder: string, token: CancellationToken, expectedValue = ''): Promise<boolean> {
@@ -1474,28 +1657,37 @@ export class NewChatInputWidget extends Disposable implements IHistoryNavigation
 
 	private _replacePrompt(text: string, placeholder: string, expectedValue: string): boolean {
 		const model = this._editor.getModel();
+		consoleObservableLogger.debug(`_replacePrompt(text=${text},placeholder=${placeholder},expectedValue=${expectedValue}): model → ${model}`);
 		if (!model || model.getValue() !== expectedValue) {
+			consoleObservableLogger.debug(`>>> Entering _replacePrompt(text=${text},placeholder=${placeholder},expectedValue=${expectedValue})`);
+			consoleObservableLogger.debug(`<<< Exiting _replacePrompt(text=${text},placeholder=${placeholder},expectedValue=${expectedValue})`);
 			return false;
 		}
 		this._promptTypingAnimation.clear();
 		this._promptTemplatePlaceholder.value?.setPlaceholder(placeholder);
 		this._editor.pushUndoStop();
 		const edited = this._editor.executeEdits('sessions.promptOption', [{ range: model.getFullModelRange(), text }]);
+		consoleObservableLogger.debug(`_replacePrompt(text=${text},placeholder=${placeholder},expectedValue=${expectedValue}): edited → ${edited}`);
 		if (!edited) {
 			return false;
 		}
 		this._editor.pushUndoStop();
 		const lastLine = model.getLineCount();
 		this._editor.setPosition({ lineNumber: lastLine, column: model.getLineMaxColumn(lastLine) });
+		consoleObservableLogger.debug(`_replacePrompt(text=${text},placeholder=${placeholder},expectedValue=${expectedValue}): lastLine → ${lastLine}`);
 		return true;
 	}
 
 	showPromptOptions(state: NewSessionPromptOptionsState | undefined): boolean {
 		if (state && this._promptOptionsDismissed) {
+			consoleObservableLogger.debug(`>>> Entering showPromptOptions(state=${state})`);
+			consoleObservableLogger.debug(`<<< Exiting showPromptOptions(state=${state})`);
 			return false;
 		}
 		this._promptOptionsState = state;
 		const widget = this._promptOptionsWidget.value;
+		consoleObservableLogger.debug(`showPromptOptions(state=${state}): this._promptOptionsState → ${this._promptOptionsState}`);
+		consoleObservableLogger.debug(`showPromptOptions(state=${state}): widget → ${widget}`);
 		if (!widget) {
 			return false;
 		}
@@ -1505,13 +1697,17 @@ export class NewChatInputWidget extends Disposable implements IHistoryNavigation
 	}
 
 	setPromptOptionsController(controller: INewSessionPromptOptionsController): void {
+		consoleObservableLogger.debug(`>>> Entering setPromptOptionsController(controller=${controller})`);
 		this._cancelPromptOptionsRefresh(false);
 		this._promptOptionsController = controller;
 		this._promptOptionsDismissed = false;
+		consoleObservableLogger.debug(`setPromptOptionsController(controller=${controller}): this._promptOptionsController → ${this._promptOptionsController}`);
 	}
 
 	preparePromptOptionsRefresh(): boolean {
 		if (!this._promptOptionsController || this._promptOptionsDismissed) {
+			consoleObservableLogger.debug('>>> Entering preparePromptOptionsRefresh()');
+			consoleObservableLogger.debug('<<< Exiting preparePromptOptionsRefresh()');
 			return false;
 		}
 		this._cancelPromptOptionsRefresh();
@@ -1520,17 +1716,22 @@ export class NewChatInputWidget extends Disposable implements IHistoryNavigation
 	}
 
 	clearPromptOptions(): void {
+		consoleObservableLogger.debug('>>> Entering clearPromptOptions()');
 		this._cancelPromptOptionsRefresh();
 		this.showPromptOptions(undefined);
+		consoleObservableLogger.debug('<<< Exiting clearPromptOptions()');
 	}
 
 	private _dismissPromptOptions(): void {
 		if (this._promptOptionsDismissed) {
+			consoleObservableLogger.debug('>>> Entering _dismissPromptOptions()');
+			consoleObservableLogger.debug('<<< Exiting _dismissPromptOptions()');
 			return;
 		}
 		const controller = this._promptOptionsController;
 		this._promptOptionsDismissed = true;
 		this._cancelPromptOptionsRefresh(false);
+		consoleObservableLogger.debug(`_dismissPromptOptions(): this._promptOptionsDismissed → ${this._promptOptionsDismissed}`);
 		this.showPromptOptions(undefined);
 		this.focus();
 		aria.status(localize('newSessionPromptOptions.closed', "Prompt options closed"));
@@ -1539,12 +1740,15 @@ export class NewChatInputWidget extends Disposable implements IHistoryNavigation
 
 	private _cancelPromptOptionsRefresh(clearGeneratedInput = true): void {
 		const shouldClearInput = this._promptOptionsWidget.value?.shouldClearInputForRefresh() ?? false;
+		consoleObservableLogger.debug(`_cancelPromptOptionsRefresh(clearGeneratedInput=${clearGeneratedInput}): shouldClearInput → ${shouldClearInput}`);
 		this._promptTypingAnimation.clear();
 		this._promptOptionsRefresh.value?.cancel();
 		this._promptOptionsRefresh.clear();
 		if (clearGeneratedInput && shouldClearInput) {
+			consoleObservableLogger.debug(`>>> Entering _cancelPromptOptionsRefresh(clearGeneratedInput=${clearGeneratedInput})`);
 			this._promptTemplatePlaceholder.value?.setPlaceholder(undefined);
 			this._editor.getModel()?.setValue('');
+			consoleObservableLogger.debug(`<<< Exiting _cancelPromptOptionsRefresh(clearGeneratedInput=${clearGeneratedInput})`);
 		}
 	}
 
@@ -1592,13 +1796,19 @@ export class NewChatInputWidget extends Disposable implements IHistoryNavigation
 
 	prefillInput(text: string): void {
 		const editor = this._editor;
+		consoleObservableLogger.debug(`prefillInput(text=${text}): editor → ${editor}`);
 		const model = editor?.getModel();
+		consoleObservableLogger.debug(`prefillInput(text=${text}): model → ${model}`);
 		if (editor && model) {
+			consoleObservableLogger.debug(`>>> Entering prefillInput(text=${text})`);
 			model.setValue(text);
 			const lastLine = model.getLineCount();
+			consoleObservableLogger.debug(`prefillInput(text=${text}): lastLine → ${lastLine}`);
 			const maxColumn = model.getLineMaxColumn(lastLine);
+			consoleObservableLogger.debug(`prefillInput(text=${text}): maxColumn → ${maxColumn}`);
 			editor.setPosition({ lineNumber: lastLine, column: maxColumn });
 			editor.focus();
+			consoleObservableLogger.debug(`<<< Exiting prefillInput(text=${text})`);
 		}
 	}
 
@@ -1606,25 +1816,35 @@ export class NewChatInputWidget extends Disposable implements IHistoryNavigation
 		// A submit is already in flight (e.g. a rapid second transcript before the
 		// session is created); don't clobber the in-flight text or double-submit.
 		if (this._sending) {
+			consoleObservableLogger.debug(`>>> Entering sendQuery(text=${text})`);
+			consoleObservableLogger.debug(`<<< Exiting sendQuery(text=${text})`);
 			return;
 		}
 		const model = this._editor?.getModel();
+		consoleObservableLogger.debug(`sendQuery(text=${text}): model → ${model}`);
 		if (model) {
 			const combined = combineVoiceInput(model.getValue(), text);
+			consoleObservableLogger.debug(`sendQuery(text=${text}): combined → ${combined}`);
 			model.setValue(combined);
 			this._send();
 		}
 	}
 
 	attach(uris: URI[]): void {
+		consoleObservableLogger.debug(`>>> Entering attach(uris=${uris})`);
 		this._contextAttachments.addAttachments(...uris.map(uri => toFileVariableEntry(uri)));
+		consoleObservableLogger.debug(`<<< Exiting attach(uris=${uris})`);
 	}
 
 	getVoiceModels() {
+		consoleObservableLogger.debug('>>> Entering getVoiceModels()');
+		consoleObservableLogger.debug('<<< Exiting getVoiceModels()');
 		return this._modelSelection.state.get().models;
 	}
 
 	selectVoiceModel(identifier: string): boolean {
+		consoleObservableLogger.debug(`>>> Entering selectVoiceModel(identifier=${identifier})`);
+		consoleObservableLogger.debug(`<<< Exiting selectVoiceModel(identifier=${identifier})`);
 		return this._modelSelection.selectModel(identifier);
 	}
 }

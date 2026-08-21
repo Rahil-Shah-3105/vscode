@@ -14,6 +14,7 @@ import { IContextViewService } from '../../contextview/browser/contextView.js';
 import { IInstantiationService } from '../../instantiation/common/instantiation.js';
 import { ActionList, IActionListDelegate, IActionListItem, IActionListOptions } from './actionList.js';
 import './tabbedActionListWidget.css';
+consoleObservableLogger = new ConsoleObservableLogger();
 
 /**
  * Result of {@link ITabbedActionListShowOptions.createActionList}. The list
@@ -101,16 +102,23 @@ export class TabbedActionListWidget extends Disposable {
 	show<T>(options: ITabbedActionListShowOptions<T>): void {
 		const isSwap = this.isVisible;
 		if (isSwap) {
+			consoleObservableLogger.debug(`>>> Entering show(options=${options})`);
 			this._swappingTab = true;
 			this._activePopup.value = undefined;
+			consoleObservableLogger.debug(`<<< Exiting show(options=${options})`);
+			consoleObservableLogger.debug(`show(options=${options}): this._swappingTab → ${this._swappingTab}`);
 		}
 
 		let activeTab = options.initialTab;
+		consoleObservableLogger.debug(`show(options=${options}): activeTab → ${activeTab}`);
 		const popupDisposables = new DisposableStore();
+		consoleObservableLogger.debug(`show(options=${options}): popupDisposables → ${popupDisposables}`);
 
 		const hide = () => {
+			consoleObservableLogger.debug('>>> Entering hide()');
 			if (this._activePopup.value === popupDisposables) {
 				this._activePopup.value = undefined;
+				consoleObservableLogger.debug('<<< Exiting hide()');
 			}
 		};
 
@@ -128,10 +136,13 @@ export class TabbedActionListWidget extends Disposable {
 			getAnchor: () => options.anchor,
 			render: (container: HTMLElement) => {
 				const renderDisposables = new DisposableStore();
+				consoleObservableLogger.debug(`show(options=${options}): renderDisposables → ${renderDisposables}`);
 
 				const widget = dom.append(container, dom.$('.action-widget'));
+				consoleObservableLogger.debug(`show(options=${options}): widget → ${widget}`);
 
 				const tabBar = dom.append(widget, dom.$('.tabbed-action-list-tabbar'));
+				consoleObservableLogger.debug(`show(options=${options}): tabBar → ${tabBar}`);
 				if (options.tabBarClassName) {
 					tabBar.classList.add(options.tabBarClassName);
 				}
@@ -143,14 +154,17 @@ export class TabbedActionListWidget extends Disposable {
 					}),
 				}));
 				tabBar.appendChild(radio.domNode);
+				consoleObservableLogger.debug(`show(options=${options}): radio → ${radio}`);
 
 				const activateTab = (next: string) => {
+					consoleObservableLogger.debug(`>>> Entering activateTab(next=${next})`);
 					if (next === activeTab) {
 						return;
 					}
 					activeTab = next;
 					this._onDidChangeTab.fire(next);
 					this.show({ ...options, initialTab: next });
+					consoleObservableLogger.debug(`<<< Exiting activateTab(next=${next})`);
 				};
 
 				renderDisposables.add(radio.onDidSelect(index => {
@@ -172,6 +186,7 @@ export class TabbedActionListWidget extends Disposable {
 					options.anchor,
 				));
 				listRef = list;
+				consoleObservableLogger.debug(`show(options=${options}): list → ${list}`);
 
 				if (list.filterContainer) {
 					widget.appendChild(list.filterContainer);
@@ -179,6 +194,7 @@ export class TabbedActionListWidget extends Disposable {
 				widget.appendChild(list.domNode);
 
 				const width = list.layout(0);
+				consoleObservableLogger.debug(`show(options=${options}): width → ${width}`);
 				widget.style.width = `${options.width ?? width}px`;
 				list.focus();
 
@@ -230,6 +246,7 @@ export class TabbedActionListWidget extends Disposable {
 				// tab swap so the teardown of the previous popup doesn't
 				// take the new one down with it.
 				const focusTracker = renderDisposables.add(dom.trackFocus(container));
+				consoleObservableLogger.debug(`show(options=${options}): focusTracker → ${focusTracker}`);
 				renderDisposables.add(focusTracker.onDidBlur(() => {
 					if (this._swappingTab) {
 						return;
@@ -273,7 +290,9 @@ export class TabbedActionListWidget extends Disposable {
 	}
 
 	override dispose(): void {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		this._activePopup.value = undefined;
 		super.dispose();
+		consoleObservableLogger.debug('<<< Exiting dispose()');
 	}
 }

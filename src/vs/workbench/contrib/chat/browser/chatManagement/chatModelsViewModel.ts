@@ -10,6 +10,7 @@ import { getLanguageModelProviderDisplayName, ILanguageModelChatMetadata, ILangu
 import { Disposable } from '../../../../../base/common/lifecycle.js';
 import { ILanguageModelsProviderGroup } from '../../common/languageModelsConfiguration.js';
 import Severity from '../../../../../base/common/severity.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { ILanguageModelSourcePresentation, languageModelSourcePresentationRegistry } from '../../common/languageModelSourcePresentation.js';
 
 export const MODEL_ENTRY_TEMPLATE_ID = 'model.entry.template';
@@ -45,6 +46,8 @@ export interface ILanguageModel extends ILanguageModelChatMetadataAndIdentifier 
 }
 
 export function getManageModelsProviderLabel(model: ILanguageModel): string {
+	consoleObservableLogger.debug(`>>> Entering getManageModelsProviderLabel(model=${model})`);
+	consoleObservableLogger.debug(`<<< Exiting getManageModelsProviderLabel(model=${model})`);
 	return model.provider.group.name;
 }
 
@@ -92,14 +95,20 @@ export interface ILanguageModelEntriesGroup {
 }
 
 export function isLanguageModelProviderEntry(entry: IViewModelEntry): entry is ILanguageModelProviderEntry {
+	consoleObservableLogger.debug(`>>> Entering isLanguageModelProviderEntry(entry=${entry})`);
+	consoleObservableLogger.debug(`<<< Exiting isLanguageModelProviderEntry(entry=${entry})`);
 	return entry.type === 'vendor';
 }
 
 export function isLanguageModelGroupEntry(entry: IViewModelEntry): entry is ILanguageModelGroupEntry {
+	consoleObservableLogger.debug(`>>> Entering isLanguageModelGroupEntry(entry=${entry})`);
+	consoleObservableLogger.debug(`<<< Exiting isLanguageModelGroupEntry(entry=${entry})`);
 	return entry.type === 'group';
 }
 
 export function isStatusEntry(entry: IViewModelEntry): entry is IStatusEntry {
+	consoleObservableLogger.debug(`>>> Entering isStatusEntry(entry=${entry})`);
+	consoleObservableLogger.debug(`<<< Exiting isStatusEntry(entry=${entry})`);
 	return entry.type === 'status';
 }
 
@@ -134,12 +143,15 @@ export class ChatModelsViewModel extends Disposable {
 	private _groupBy: ChatModelGroup = ChatModelGroup.Vendor;
 	get groupBy(): ChatModelGroup { return this._groupBy; }
 	set groupBy(groupBy: ChatModelGroup) {
+		consoleObservableLogger.debug(`>>> Entering groupBy(groupBy=${groupBy})`);
 		if (this._groupBy !== groupBy) {
 			this._groupBy = groupBy;
 			this.collapsedGroups.clear();
+			consoleObservableLogger.debug(`groupBy(groupBy=${groupBy}): this._groupBy → ${this._groupBy}`);
 			this.languageModelGroups = this.groupModels(this.languageModels);
 			this.doFilter();
 			this._onDidChangeGrouping.fire(groupBy);
+			consoleObservableLogger.debug(`<<< Exiting groupBy(groupBy=${groupBy})`);
 		}
 	}
 
@@ -147,8 +159,10 @@ export class ChatModelsViewModel extends Disposable {
 		@ILanguageModelsService private readonly languageModelsService: ILanguageModelsService,
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(languageModelsService=${languageModelsService})`);
 		this.languageModels = [];
 		this._register(this.languageModelsService.onDidChangeLanguageModels(vendor => this.refreshVendor(vendor)));
+		consoleObservableLogger.debug(`constructor(languageModelsService=${languageModelsService}): this.languageModels → ${this.languageModels}`);
 		this._register(this.languageModelsService.onDidChangeModelVisibility(() => this.refreshVisibility()));
 	}
 
@@ -159,6 +173,7 @@ export class ChatModelsViewModel extends Disposable {
 	private splice(at: number, removed: number, added: IViewModelEntry[]): void {
 		this._viewModelEntries.splice(at, removed, ...added);
 		if (this.selectedEntry) {
+			consoleObservableLogger.debug(`>>> Entering splice(at=${at},removed=${removed},added=${added})`);
 			this.selectedEntry = this._viewModelEntries.find(entry => entry.id === this.selectedEntry?.id);
 		}
 		this._onDidChange.fire({ at, removed, added });
@@ -167,6 +182,11 @@ export class ChatModelsViewModel extends Disposable {
 	selectedEntry: IViewModelEntry | undefined;
 
 	public shouldRefilter(): boolean {
+		consoleObservableLogger.debug('>>> Entering shouldRefilter()');
+		consoleObservableLogger.debug(`>>> Entering filter(searchValue=${searchValue})`);
+		consoleObservableLogger.debug(`filter(searchValue=${searchValue}): searchValue → ${searchValue}`);
+		consoleObservableLogger.debug(`filter(searchValue=${searchValue}): this.searchValue → ${this.searchValue}`);
+		consoleObservableLogger.debug('<<< Exiting shouldRefilter()');
 		return !this.modelsSorted;
 	}
 
@@ -188,6 +208,7 @@ export class ChatModelsViewModel extends Disposable {
 			|| this.languageModelGroups.some(group => isLanguageModelProviderEntry(group.group) && group.group.sourcePresentation !== undefined);
 
 		for (const group of this.languageModelGroups) {
+			consoleObservableLogger.debug('>>> Entering doFilter()');
 			if (this.collapsedGroups.has(group.group.id)) {
 				group.group.collapsed = true;
 				if (shouldShowGroupHeaders) {
@@ -209,6 +230,7 @@ export class ChatModelsViewModel extends Disposable {
 					viewModelEntries.push(group.group);
 				}
 				viewModelEntries.push(...groupEntries);
+			consoleObservableLogger.debug('<<< Exiting doFilter()');
 			}
 		}
 		this.splice(0, this._viewModelEntries.length, viewModelEntries);
@@ -219,8 +241,10 @@ export class ChatModelsViewModel extends Disposable {
 		let providerMatch: RegExpExecArray | null;
 		PROVIDER_REGEX.lastIndex = 0;
 		while ((providerMatch = PROVIDER_REGEX.exec(searchValue)) !== null) {
+			consoleObservableLogger.debug(`>>> Entering filterModels(modelEntries=${modelEntries},searchValue=${searchValue})`);
 			const providerName = providerMatch[2] ? providerMatch[2].substring(1, providerMatch[2].length - 1) : providerMatch[3];
 			providerNames.push(providerName);
+			consoleObservableLogger.debug(`filterModels(modelEntries=${modelEntries},searchValue=${searchValue}): providerName → ${providerName}`);
 		}
 		if (providerNames.length > 0) {
 			searchValue = searchValue.replace(PROVIDER_REGEX, '');
@@ -237,7 +261,9 @@ export class ChatModelsViewModel extends Disposable {
 		}
 
 		const quoteAtFirstChar = searchValue.charAt(0) === '"';
+		consoleObservableLogger.debug(`filterModels(modelEntries=${modelEntries},searchValue=${searchValue}): quoteAtFirstChar → ${quoteAtFirstChar}`);
 		const quoteAtLastChar = searchValue.charAt(searchValue.length - 1) === '"';
+		consoleObservableLogger.debug(`filterModels(modelEntries=${modelEntries},searchValue=${searchValue}): quoteAtLastChar → ${quoteAtLastChar}`);
 		const completeMatch = quoteAtFirstChar && quoteAtLastChar;
 		if (quoteAtFirstChar) {
 			searchValue = searchValue.substring(1);
@@ -247,9 +273,12 @@ export class ChatModelsViewModel extends Disposable {
 		}
 		searchValue = searchValue.trim();
 
+		consoleObservableLogger.debug(`filterModels(modelEntries=${modelEntries},searchValue=${searchValue}): searchValue → ${searchValue}`);
 		const result: IViewModelEntry[] = [];
 		const words = searchValue.split(' ');
+		consoleObservableLogger.debug(`filterModels(modelEntries=${modelEntries},searchValue=${searchValue}): words → ${words}`);
 		const lowerProviders = providerNames.map(p => p.toLowerCase().trim());
+		consoleObservableLogger.debug(`filterModels(modelEntries=${modelEntries},searchValue=${searchValue}): lowerProviders → ${lowerProviders}`);
 
 		for (const modelEntry of modelEntries) {
 			if (lowerProviders.length > 0) {
@@ -271,8 +300,10 @@ export class ChatModelsViewModel extends Disposable {
 					continue;
 				}
 				let matchesAll = true;
+				consoleObservableLogger.debug(`filterModels(modelEntries=${modelEntries},searchValue=${searchValue}): matchesAll → ${matchesAll}`);
 				for (const capability of capabilities) {
 					const matchedForThisCapability = this.getMatchingCapabilities(modelEntry, capability);
+					consoleObservableLogger.debug(`filterModels(modelEntries=${modelEntries},searchValue=${searchValue}): matchedForThisCapability → ${matchedForThisCapability}`);
 					if (matchedForThisCapability.length === 0) {
 						matchesAll = false;
 						break;
@@ -312,6 +343,8 @@ export class ChatModelsViewModel extends Disposable {
 	private getMatchingCapabilities(modelEntry: ILanguageModel, capability: string): string[] {
 		const matchedCapabilities: string[] = [];
 		if (!modelEntry.metadata.capabilities) {
+			consoleObservableLogger.debug(`>>> Entering getMatchingCapabilities(modelEntry=${modelEntry},capability=${capability})`);
+			consoleObservableLogger.debug(`<<< Exiting getMatchingCapabilities(modelEntry=${modelEntry},capability=${capability})`);
 			return matchedCapabilities;
 		}
 
@@ -350,6 +383,7 @@ export class ChatModelsViewModel extends Disposable {
 	private groupModels(languageModels: ILanguageModel[]): ILanguageModelEntriesGroup[] {
 		const result: ILanguageModelEntriesGroup[] = [];
 		if (this.groupBy === ChatModelGroup.Vendor) {
+			consoleObservableLogger.debug(`>>> Entering groupModels(languageModels=${languageModels})`);
 			for (const model of languageModels) {
 				const groupId = this.getProviderGroupId(model.provider);
 				let group = result.find(group => group.group.id === groupId);
@@ -364,7 +398,9 @@ export class ChatModelsViewModel extends Disposable {
 			}
 			for (const statusGroup of this.languageModelGroupStatuses) {
 				const groupId = this.getProviderGroupId(statusGroup.provider);
+				consoleObservableLogger.debug(`groupModels(languageModels=${languageModels}): groupId → ${groupId}`);
 				let group = result.find(group => group.group.id === groupId);
+				consoleObservableLogger.debug(`groupModels(languageModels=${languageModels}): group → ${group}`);
 				if (!group) {
 					group = {
 						group: this.createLanguageModelProviderEntry(statusGroup.provider),
@@ -405,7 +441,9 @@ export class ChatModelsViewModel extends Disposable {
 	}
 
 	private createLanguageModelProviderEntry(provider: ILanguageModelProvider): ILanguageModelProviderEntry {
+		consoleObservableLogger.debug(`>>> Entering createLanguageModelProviderEntry(provider=${provider})`);
 		const id = this.getProviderGroupId(provider);
+		consoleObservableLogger.debug(`<<< Exiting createLanguageModelProviderEntry(provider=${provider})`);
 		return {
 			type: 'vendor',
 			id,
@@ -420,6 +458,7 @@ export class ChatModelsViewModel extends Disposable {
 
 	getVendors(): ILanguageModelProviderDescriptor[] {
 		return [...this.languageModelsService.getVendors()].sort((a, b) => {
+		consoleObservableLogger.debug('>>> Entering getVendors()');
 			if (a.isDefault) { return -1; }
 			if (b.isDefault) { return 1; }
 			return a.displayName.localeCompare(b.displayName);
@@ -427,23 +466,30 @@ export class ChatModelsViewModel extends Disposable {
 	}
 
 	async refresh(): Promise<void> {
+		consoleObservableLogger.debug('>>> Entering refresh()');
 		await this.languageModelsService.selectLanguageModels({});
 		await this.refreshAllVendors();
+		consoleObservableLogger.debug('<<< Exiting refresh()');
 	}
 
 	private async refreshAllVendors(): Promise<void> {
 		this.languageModels = [];
 		this.languageModelGroupStatuses = [];
 		for (const vendor of this.getVendors()) {
+			consoleObservableLogger.debug('>>> Entering refreshAllVendors()');
+			consoleObservableLogger.debug(`refreshAllVendors(): this.languageModels → ${this.languageModels}`);
 			this.addVendorModels(vendor);
 		}
 		this.languageModelGroups = this.groupModels(this.languageModels);
+		consoleObservableLogger.debug(`refreshAllVendors(): this.languageModelGroupStatuses → ${this.languageModelGroupStatuses}`);
 		this.doFilter();
 	}
 
 	private refreshVendor(vendorId: string): void {
 		const vendor = this.getVendors().find(v => v.vendor === vendorId);
+		consoleObservableLogger.debug(`refreshVendor(vendorId=${vendorId}): vendor → ${vendor}`);
 		if (!vendor) {
+			consoleObservableLogger.debug(`>>> Entering refreshVendor(vendorId=${vendorId})`);
 			return;
 		}
 
@@ -461,6 +507,7 @@ export class ChatModelsViewModel extends Disposable {
 		const models: ILanguageModel[] = [];
 		const languageModelsGroups = this.languageModelsService.getLanguageModelGroups(vendor.vendor);
 		for (const group of languageModelsGroups) {
+			consoleObservableLogger.debug(`>>> Entering addVendorModels(vendor=${vendor})`);
 			const defaultProvider: ILanguageModelProvider = {
 				group: group.group ?? {
 					vendor: vendor.vendor,
@@ -479,6 +526,7 @@ export class ChatModelsViewModel extends Disposable {
 			}
 			for (const identifier of group.modelIdentifiers) {
 				const metadata = this.languageModelsService.lookupLanguageModel(identifier);
+				consoleObservableLogger.debug(`addVendorModels(vendor=${vendor}): metadata → ${metadata}`);
 				if (!metadata) {
 					continue;
 				}
@@ -518,6 +566,8 @@ export class ChatModelsViewModel extends Disposable {
 
 	getModelsForGroup(group: ILanguageModelProviderEntry | ILanguageModelGroupEntry): ILanguageModel[] {
 		if (isLanguageModelProviderEntry(group)) {
+			consoleObservableLogger.debug(`>>> Entering getModelsForGroup(group=${group})`);
+		consoleObservableLogger.debug(`<<< Exiting getModelsForGroup(group=${group})`);
 			return this.languageModels.filter(m =>
 				this.getProviderGroupId(m.provider) === group.id
 			);
@@ -528,19 +578,26 @@ export class ChatModelsViewModel extends Disposable {
 	}
 
 	toggleModelHidden(entry: ILanguageModelEntry): void {
+		consoleObservableLogger.debug(`>>> Entering toggleModelHidden(entry=${entry})`);
 		this.languageModelsService.setModelHidden(entry.model.identifier, !entry.model.hidden);
+		consoleObservableLogger.debug(`<<< Exiting toggleModelHidden(entry=${entry})`);
 	}
 
 	toggleGroupHidden(entry: ILanguageModelProviderEntry): void {
+		consoleObservableLogger.debug(`>>> Entering toggleGroupHidden(entry=${entry})`);
 		this.languageModelsService.setModelsHidden(this.getModelsForGroup(entry).map(model => model.identifier), !entry.hidden);
+		consoleObservableLogger.debug(`<<< Exiting toggleGroupHidden(entry=${entry})`);
 	}
 
 	setModelsHidden(entries: readonly ILanguageModelEntry[], hidden: boolean): void {
+		consoleObservableLogger.debug(`>>> Entering setModelsHidden(entries=${entries},hidden=${hidden})`);
 		this.languageModelsService.setModelsHidden(entries.map(entry => entry.model.identifier), hidden);
+		consoleObservableLogger.debug(`<<< Exiting setModelsHidden(entries=${entries},hidden=${hidden})`);
 	}
 
 	private refreshVisibility(): void {
 		for (const model of this.languageModels) {
+			consoleObservableLogger.debug('>>> Entering refreshVisibility()');
 			model.hidden = this.languageModelsService.isModelHidden(model.identifier);
 		}
 		// Rebuild groups so provider/group header `hidden` reflects the new state.
@@ -549,20 +606,27 @@ export class ChatModelsViewModel extends Disposable {
 	}
 
 	private getModelId(modelEntry: ILanguageModel): string {
+		consoleObservableLogger.debug(`>>> Entering getModelId(modelEntry=${modelEntry})`);
+		consoleObservableLogger.debug(`<<< Exiting getModelId(modelEntry=${modelEntry})`);
 		return `${modelEntry.provider.group.name}.${modelEntry.identifier}.${modelEntry.metadata.version}`;
 	}
 
 	private getProviderGroupId(provider: ILanguageModelProvider): string {
+		consoleObservableLogger.debug(`>>> Entering getProviderGroupId(provider=${provider})`);
+		consoleObservableLogger.debug(`<<< Exiting getProviderGroupId(provider=${provider})`);
 		return `${provider.group.vendor}-${provider.group.name}-${provider.sourceId ?? 'configured'}`;
 	}
 
 	toggleCollapsed(viewModelEntry: IViewModelEntry): void {
 		const id = isLanguageModelGroupEntry(viewModelEntry) ? viewModelEntry.id : isLanguageModelProviderEntry(viewModelEntry) ? viewModelEntry.id : undefined;
+		consoleObservableLogger.debug(`toggleCollapsed(viewModelEntry=${viewModelEntry}): id → ${id}`);
 		if (!id) {
+			consoleObservableLogger.debug(`>>> Entering toggleCollapsed(viewModelEntry=${viewModelEntry})`);
 			return;
 		}
 		this.selectedEntry = viewModelEntry;
 		if (!this.collapsedGroups.delete(id)) {
+			consoleObservableLogger.debug(`toggleCollapsed(viewModelEntry=${viewModelEntry}): this.selectedEntry → ${this.selectedEntry}`);
 			this.collapsedGroups.add(id);
 		}
 		this.doFilter();
@@ -571,8 +635,10 @@ export class ChatModelsViewModel extends Disposable {
 	collapseAll(): void {
 		this.collapsedGroups.clear();
 		for (const entry of this.viewModelEntries) {
+			consoleObservableLogger.debug('>>> Entering collapseAll()');
 			if (isLanguageModelProviderEntry(entry) || isLanguageModelGroupEntry(entry)) {
 				this.collapsedGroups.add(entry.id);
+			consoleObservableLogger.debug('<<< Exiting collapseAll()');
 			}
 		}
 		this.doFilter();
@@ -582,6 +648,7 @@ export class ChatModelsViewModel extends Disposable {
 		const result: ILanguageModelProvider[] = [];
 		const seenVendors = new Set<string>();
 		for (const modelEntry of this.languageModels) {
+			consoleObservableLogger.debug('>>> Entering getConfiguredVendors()');
 			if (!seenVendors.has(modelEntry.provider.group.name)) {
 				seenVendors.add(modelEntry.provider.group.name);
 				result.push(modelEntry.provider);
@@ -599,6 +666,7 @@ class ModelItemMatches {
 	readonly capabilityMatches: IMatch[] | null = null;
 
 	constructor(modelEntry: ILanguageModel, searchValue: string, words: string[], completeMatch: boolean) {
+		consoleObservableLogger.debug(`>>> Entering constructor(modelEntry=${modelEntry},searchValue=${searchValue},words=${words},completeMatch=${completeMatch})`);
 		if (!completeMatch) {
 			// Match against model name
 			this.modelNameMatches = modelEntry.metadata.name ?
@@ -627,8 +695,10 @@ class ModelItemMatches {
 				}
 
 				const capabilityString = capabilityStrings.join(' ');
+				consoleObservableLogger.debug(`constructor(modelEntry=${modelEntry},searchValue=${searchValue},words=${words},completeMatch=${completeMatch}): capabilityString → ${capabilityString}`);
 				if (capabilityString) {
 					this.capabilityMatches = this.matches(searchValue, capabilityString, or(matchesWords, matchesCamelCase), words);
+					consoleObservableLogger.debug(`<<< Exiting constructor(modelEntry=${modelEntry},searchValue=${searchValue},words=${words},completeMatch=${completeMatch})`);
 				}
 			}
 		}
@@ -637,6 +707,8 @@ class ModelItemMatches {
 	private matches(searchValue: string | null, wordToMatchAgainst: string, wordMatchesFilter: IFilter, words: string[]): IMatch[] | null {
 		let matches = searchValue ? wordFilter(searchValue, wordToMatchAgainst) : null;
 		if (!matches) {
+			consoleObservableLogger.debug(`>>> Entering matches(searchValue=${searchValue},wordToMatchAgainst=${wordToMatchAgainst},wordMatchesFilter=${wordMatchesFilter},words=${words})`);
+			consoleObservableLogger.debug(`<<< Exiting matches(searchValue=${searchValue},wordToMatchAgainst=${wordToMatchAgainst},wordMatchesFilter=${wordMatchesFilter},words=${words})`);
 			matches = this.matchesWords(words, wordToMatchAgainst, wordMatchesFilter);
 		}
 		if (matches) {
@@ -648,18 +720,23 @@ class ModelItemMatches {
 	private matchesWords(words: string[], wordToMatchAgainst: string, wordMatchesFilter: IFilter): IMatch[] | null {
 		let matches: IMatch[] | null = [];
 		for (const word of words) {
+			consoleObservableLogger.debug(`>>> Entering matchesWords(words=${words},wordToMatchAgainst=${wordToMatchAgainst},wordMatchesFilter=${wordMatchesFilter})`);
 			const wordMatches = wordMatchesFilter(word, wordToMatchAgainst);
 			if (wordMatches) {
+				consoleObservableLogger.debug(`matchesWords(words=${words},wordToMatchAgainst=${wordToMatchAgainst},wordMatchesFilter=${wordMatchesFilter}): wordMatches → ${wordMatches}`);
 				matches = [...(matches || []), ...wordMatches];
 			} else {
 				matches = null;
 				break;
 			}
 		}
+		consoleObservableLogger.debug(`<<< Exiting matchesWords(words=${words},wordToMatchAgainst=${wordToMatchAgainst},wordMatchesFilter=${wordMatchesFilter})`);
 		return matches;
 	}
 
 	private filterAndSort(matches: IMatch[]): IMatch[] {
+		consoleObservableLogger.debug(`>>> Entering filterAndSort(matches=${matches})`);
+		consoleObservableLogger.debug(`<<< Exiting filterAndSort(matches=${matches})`);
 		return distinct(matches, (a => a.start + '.' + a.end))
 			.filter(match => !matches.some(m => !(m.start === match.start && m.end === match.end) && (m.start <= match.start && m.end >= match.end)))
 			.sort((a, b) => a.start - b.start);

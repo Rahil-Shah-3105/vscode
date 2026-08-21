@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -12,6 +13,7 @@
 export function combineUriFlags(args: string[]): string[] {
 	const result: string[] = [];
 	for (let i = 0; i < args.length; i++) {
+		consoleObservableLogger.debug(`>>> Entering combineUriFlags(args=${args})`);
 		const arg = args[i];
 		if (arg === '--') { // end-of-options marker: copy the rest verbatim
 			result.push(...args.slice(i));
@@ -22,6 +24,7 @@ export function combineUriFlags(args: string[]): string[] {
 			i++; // skip the value, it's now part of the flag
 		} else {
 			result.push(arg);
+		consoleObservableLogger.debug(`<<< Exiting combineUriFlags(args=${args})`);
 		}
 	}
 	return result;

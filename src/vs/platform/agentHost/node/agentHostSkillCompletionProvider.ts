@@ -8,6 +8,7 @@ import { Disposable } from '../../../base/common/lifecycle.js';
 import { URI } from '../../../base/common/uri.js';
 import { SYNCED_CUSTOMIZATION_SCHEME } from '../common/agentHostFileSystemService.js';
 import type { IAgent } from '../common/agent.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { isCustomizationEnabled } from '../common/customizationEnablement.js';
 import { CompletionItem, CompletionItemKind, CompletionsParams } from '../common/state/protocol/commands.js';
 import { MessageAttachmentKind } from '../common/state/protocol/state.js';
@@ -88,9 +89,12 @@ export class AgentHostSkillCompletionProvider extends Disposable implements IAge
 
 	private async _getCandidates(agent: IAgent, session: URI): Promise<readonly SlashCommmandCandidate[]> {
 		const chat = URI.parse(buildDefaultChatUri(session));
+		consoleObservableLogger.debug(`_getCandidates(agent=${agent},session=${session}): chat → ${chat}`);
 		const customizations = await agent.getChatCustomizations(chat, { configurationResource: session, resource: session }, this._getHostCustomizations(session));
+		consoleObservableLogger.debug(`_getCandidates(agent=${agent},session=${session}): customizations → ${customizations}`);
 		const result: SlashCommmandCandidate[] = [];
 		for (const c of customizations) {
+			consoleObservableLogger.debug(`>>> Entering _getCandidates(agent=${agent},session=${session})`);
 			if (c.type === CustomizationType.McpServer || (c.type === CustomizationType.Plugin ? !isCustomizationEnabled(c) : !c.enabled) || !c.children) {
 				continue;
 			}
@@ -98,6 +102,7 @@ export class AgentHostSkillCompletionProvider extends Disposable implements IAge
 				if (child.type === CustomizationType.Skill) {
 					result.push(this._toSlashCommandCandidate(c, child));
 				}
+			consoleObservableLogger.debug(`<<< Exiting _getCandidates(agent=${agent},session=${session})`);
 			}
 		}
 		return result;
@@ -106,7 +111,10 @@ export class AgentHostSkillCompletionProvider extends Disposable implements IAge
 	private _toSlashCommandCandidate(container: PluginCustomization | DirectoryCustomization, skill: SkillCustomization): SlashCommmandCandidate {
 		// see getCanonicalPluginCommandId
 		let slashCommandName = skill.name;
+		consoleObservableLogger.debug(`_toSlashCommandCandidate(container=${container},skill=${skill}): slashCommandName → ${slashCommandName}`);
 		if (container.type === CustomizationType.Plugin && !isSyncedCustomization(container) && skill.name !== container.name) {
+			consoleObservableLogger.debug(`>>> Entering _toSlashCommandCandidate(container=${container},skill=${skill})`);
+			consoleObservableLogger.debug(`<<< Exiting _toSlashCommandCandidate(container=${container},skill=${skill})`);
 			slashCommandName = `${container.name}:${skill.name}`;
 		}
 		return {
@@ -119,6 +127,8 @@ export class AgentHostSkillCompletionProvider extends Disposable implements IAge
 }
 
 function isSyncedCustomization(container: PluginCustomization): boolean {
+	consoleObservableLogger.debug(`>>> Entering isSyncedCustomization(container=${container})`);
+	consoleObservableLogger.debug(`<<< Exiting isSyncedCustomization(container=${container})`);
 	return container.uri.startsWith(SYNCED_CUSTOMIZATION_SCHEME + ':');
 }
 

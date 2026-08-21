@@ -5,6 +5,7 @@
 
 import type { IMarker as IXtermMarker } from '@xterm/xterm';
 import type { CancellationToken } from '../../../../../../../base/common/cancellation.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { MarkdownString } from '../../../../../../../base/common/htmlContent.js';
 import { Disposable, DisposableStore } from '../../../../../../../base/common/lifecycle.js';
 import { localize } from '../../../../../../../nls.js';
@@ -147,7 +148,9 @@ export class GetTaskOutputTool extends Disposable implements IToolImpl {
 		}
 	}
 	private async _isTaskActive(task: Task): Promise<boolean> {
+		consoleObservableLogger.debug(`>>> Entering _isTaskActive(task=${task})`);
 		const busyTasks = await this._tasksService.getBusyTasks();
+		consoleObservableLogger.debug(`_isTaskActive(task=${task}): busyTasks → ${busyTasks}`);
 		return busyTasks?.some(t => tasksMatch(t, task)) ?? false;
 	}
 }

@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -24,23 +25,30 @@ export { OpenSubagentChatActionViewItem, shouldShowSubagentModel };
 
 function chatIdFromResource(resource: string): string | undefined {
 	const fromChatUri = parseChatUri(resource)?.chatId;
+	consoleObservableLogger.debug(`chatIdFromResource(resource=${resource}): fromChatUri → ${fromChatUri}`);
 	if (fromChatUri) {
+		consoleObservableLogger.debug(`>>> Entering chatIdFromResource(resource=${resource})`);
 		return fromChatUri;
 	}
 	const fromSessionUri = parseSubagentSessionUri(resource);
+	consoleObservableLogger.debug(`chatIdFromResource(resource=${resource}): fromSessionUri → ${fromSessionUri}`);
 	return fromSessionUri ? `subagent/${fromSessionUri.toolCallId}` : undefined;
 }
 
 function matchesResource(chat: IChat, resource: string, chatId: string | undefined): boolean {
+	consoleObservableLogger.debug(`>>> Entering matchesResource(chat=${chat},resource=${resource},chatId=${chatId})`);
+	consoleObservableLogger.debug(`<<< Exiting matchesResource(chat=${chat},resource=${resource},chatId=${chatId})`);
 	return chat.resource.toString() === resource || !!chatId && chat.resource.fragment === chatId;
 }
 
 function ownerSessionPath(resource: string): string | undefined {
 	const fromChatUri = parseChatUri(resource)?.session;
 	if (fromChatUri) {
+		consoleObservableLogger.debug(`>>> Entering ownerSessionPath(resource=${resource})`);
 		try {
 			return URI.parse(fromChatUri).path;
 		} catch {
+			consoleObservableLogger.error(`Exception in ownerSessionPath(resource=${resource}): (no error binding)`);
 			return undefined;
 		}
 	}
@@ -49,11 +57,15 @@ function ownerSessionPath(resource: string): string | undefined {
 
 function findSubagentChat(sessionsService: ISessionsService, resource: string, reader?: IReader): { readonly session: IActiveSession; readonly chat: IChat } | undefined {
 	const chatId = chatIdFromResource(resource);
+	consoleObservableLogger.debug(`findSubagentChat(sessionsService=${sessionsService},resource=${resource},reader=${reader}): chatId → ${chatId}`);
 	const ownerPath = ownerSessionPath(resource);
+	consoleObservableLogger.debug(`findSubagentChat(sessionsService=${sessionsService},resource=${resource},reader=${reader}): ownerPath → ${ownerPath}`);
 	const allSessions = [sessionsService.activeSession.read(reader), ...sessionsService.visibleSessions.read(reader)]
 		.filter((session): session is IActiveSession => !!session);
 	const candidates = ownerPath ? allSessions.filter(session => session.resource.path === ownerPath) : allSessions;
+	consoleObservableLogger.debug(`findSubagentChat(sessionsService=${sessionsService},resource=${resource},reader=${reader}): allSessions → ${allSessions}`);
 	for (const session of candidates) {
+		consoleObservableLogger.debug(`>>> Entering findSubagentChat(sessionsService=${sessionsService},resource=${resource},reader=${reader})`);
 		const chat = session.chats.read(reader).find(candidate => matchesResource(candidate, resource, chatId));
 		if (chat) {
 			return { session, chat };
@@ -78,6 +90,7 @@ class OpenSubagentChatActionViewItemContribution extends Disposable implements I
 				const match = findSubagentChat(sessionsService, resource);
 				if (match) {
 					const view = sessionsPartService.getSessionView(match.session.sessionId);
+					consoleObservableLogger.debug(`constructor(actionViewItemService=${actionViewItemService},sessionsService=${sessionsService},sessionsPartService=${sessionsPartService},logService=${logService}): view → ${view}`);
 					if (context.toSide && view) {
 						await view.openChatToSide(match.chat.resource);
 					} else {
@@ -98,6 +111,7 @@ class OpenSubagentChatActionViewItemContribution extends Disposable implements I
 				return undefined;
 			}
 			const viewItem = instantiationService.createInstance(OpenSubagentChatActionViewItem, undefined, action, { ...options, draggable: true }, false);
+			consoleObservableLogger.debug(`constructor(actionViewItemService=${actionViewItemService},sessionsService=${sessionsService},sessionsPartService=${sessionsPartService},logService=${logService}): viewItem → ${viewItem}`);
 			viewItem.trackEnabled((context, update) => autorun(reader => update(!!findSubagentChat(sessionsService, context.chatResource, reader))));
 			viewItem.setDragDataProvider((context, event) => {
 				const match = findSubagentChat(sessionsService, context.chatResource);
@@ -111,6 +125,7 @@ class OpenSubagentChatActionViewItemContribution extends Disposable implements I
 			return viewItem;
 		}, onDidRegister.event));
 		onDidRegister.fire();
+		consoleObservableLogger.debug(`constructor(actionViewItemService=${actionViewItemService},sessionsService=${sessionsService},sessionsPartService=${sessionsPartService},logService=${logService}): onDidRegister → ${onDidRegister}`);
 	}
 }
 

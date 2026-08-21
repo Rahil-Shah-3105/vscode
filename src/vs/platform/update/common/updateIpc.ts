@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -29,6 +30,7 @@ export class UpdateChannel implements IServerChannel {
 			case '_getInitialState': return Promise.resolve(this.service.state);
 			case 'isLatestVersion': return this.service.isLatestVersion();
 			case '_applySpecificUpdate': return this.service._applySpecificUpdate(arg);
+			consoleObservableLogger.debug(`<<< Exiting call(_=${_},command=${command},arg=${arg})`);
 			case 'setInternalOrg': return this.service.setInternalOrg(arg);
 		}
 
@@ -47,44 +49,64 @@ export class UpdateChannelClient implements IUpdateService {
 	private _state: State = State.Uninitialized;
 	get state(): State { return this._state; }
 	set state(state: State) {
+		consoleObservableLogger.debug(`>>> Entering state(state=${state})`);
 		this._state = state;
 		this._onStateChange.fire(state);
+		consoleObservableLogger.debug(`state(state=${state}): this._state → ${this._state}`);
 	}
 
 	constructor(private readonly channel: IChannel) {
+		consoleObservableLogger.debug(`>>> Entering constructor(IChannel=${IChannel})`);
 		this.disposables.add(this.channel.listen<State>('onStateChange')(state => this.state = state));
 		this.channel.call<State>('_getInitialState').then(state => this.state = state);
+		consoleObservableLogger.debug(`<<< Exiting constructor(IChannel=${IChannel})`);
 	}
 
 	checkForUpdates(explicit: boolean): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering checkForUpdates(explicit=${explicit})`);
+		consoleObservableLogger.debug(`<<< Exiting checkForUpdates(explicit=${explicit})`);
 		return this.channel.call('checkForUpdates', explicit);
 	}
 
 	downloadUpdate(explicit: boolean): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering downloadUpdate(explicit=${explicit})`);
+		consoleObservableLogger.debug(`<<< Exiting downloadUpdate(explicit=${explicit})`);
 		return this.channel.call('downloadUpdate', explicit);
 	}
 
 	applyUpdate(): Promise<void> {
+		consoleObservableLogger.debug('>>> Entering applyUpdate()');
+		consoleObservableLogger.debug('<<< Exiting applyUpdate()');
 		return this.channel.call('applyUpdate');
 	}
 
 	quitAndInstall(): Promise<void> {
+		consoleObservableLogger.debug('>>> Entering quitAndInstall()');
+		consoleObservableLogger.debug('<<< Exiting quitAndInstall()');
 		return this.channel.call('quitAndInstall');
 	}
 
 	isLatestVersion(): Promise<boolean | undefined> {
+		consoleObservableLogger.debug('>>> Entering isLatestVersion()');
+		consoleObservableLogger.debug('<<< Exiting isLatestVersion()');
 		return this.channel.call('isLatestVersion');
 	}
 
 	_applySpecificUpdate(packagePath: string): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering _applySpecificUpdate(packagePath=${packagePath})`);
+		consoleObservableLogger.debug(`<<< Exiting _applySpecificUpdate(packagePath=${packagePath})`);
 		return this.channel.call('_applySpecificUpdate', packagePath);
 	}
 
 	setInternalOrg(internalOrg: string | undefined): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering setInternalOrg(internalOrg=${internalOrg})`);
+		consoleObservableLogger.debug(`<<< Exiting setInternalOrg(internalOrg=${internalOrg})`);
 		return this.channel.call('setInternalOrg', internalOrg);
 	}
 
 	dispose(): void {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		this.disposables.dispose();
+		consoleObservableLogger.debug('<<< Exiting dispose()');
 	}
 }

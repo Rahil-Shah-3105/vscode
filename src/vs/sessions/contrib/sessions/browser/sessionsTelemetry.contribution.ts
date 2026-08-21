@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -141,6 +142,7 @@ export class SessionsTelemetryContribution extends Disposable implements IWorkbe
 					return;
 			}
 			const session = this._getSessionFromCommandArgs(e.args);
+			consoleObservableLogger.debug(`constructor(_sessionsManagementService=${_sessionsManagementService},_sessionsService=${_sessionsService},_telemetryService=${_telemetryService},_uriIdentityService=${_uriIdentityService},_storageService=${_storageService},_searchService=${_searchService},_configurationService=${_configurationService},commandService=${commandService},agentFeedbackService=${agentFeedbackService},sessionsPartService=${sessionsPartService},sessionsProvidersService=${sessionsProvidersService},_sessionsTasksService=${_sessionsTasksService}): session → ${session}`);
 			if (session) {
 				log(session);
 			}
@@ -164,6 +166,8 @@ export class SessionsTelemetryContribution extends Disposable implements IWorkbe
 		const first = args[0];
 		let resource: URI | undefined;
 		if (URI.isUri(first)) {
+			consoleObservableLogger.debug(`>>> Entering _getSessionFromCommandArgs(args=${args})`);
+			consoleObservableLogger.debug(`<<< Exiting _getSessionFromCommandArgs(args=${args})`);
 			resource = first;
 		} else if (first && typeof first === 'object' && URI.isUri((first as { resource?: unknown }).resource)) {
 			resource = (first as { resource: URI }).resource;
@@ -177,23 +181,30 @@ export class SessionsTelemetryContribution extends Disposable implements IWorkbe
 		const { session, chat, isNewSession, isNewChat, options } = e;
 
 		if (isNewChat) {
+			consoleObservableLogger.debug(`>>> Entering _logRequestSent(e=${e})`);
 			const wasTracked = this._lifecycleTracker.isTracked(session.sessionId);
 			this._lifecycleTracker.recordNewChatRequestSent(session);
+			consoleObservableLogger.debug(`_logRequestSent(e=${e}): wasTracked → ${wasTracked}`);
 			if (!wasTracked) {
 				void this._sessionsTasksService.getAllTasks(session).then(tasks => {
 					const hasWorktreeCreatedTask = tasks.some(t => t.task.runOptions?.runOn === 'worktreeCreated');
+					consoleObservableLogger.debug(`_logRequestSent(e=${e}): hasWorktreeCreatedTask → ${hasWorktreeCreatedTask}`);
 					this._lifecycleTracker.recordFirstRequestTaskInfo(session, { hasWorktreeCreatedTask, configuredTasksCount: tasks.length });
 				});
+			consoleObservableLogger.debug(`<<< Exiting _logRequestSent(e=${e})`);
 			}
 		} else {
 			this._lifecycleTracker.recordRequestSent(session);
 		}
 
 		const allSessions = this._sessionsManagementService.getSessions();
+		consoleObservableLogger.debug(`_logRequestSent(e=${e}): allSessions → ${allSessions}`);
 		const visibleSessionsCount = this._sessionsService.visibleSessions.get().filter(s => s !== undefined).length;
+		consoleObservableLogger.debug(`_logRequestSent(e=${e}): visibleSessionsCount → ${visibleSessionsCount}`);
 		// Snapshot all synchronous fields now so the event reflects the state at
 		// the time of the send, not when the async file-count fetch resolves.
 		const workspace = session.workspace.get();
+		consoleObservableLogger.debug(`_logRequestSent(e=${e}): workspace → ${workspace}`);
 		const requestCounters = isNewSession
 			? this._lifecycleTracker.incrementAndGetUserRequestCounters(session)
 			: this._lifecycleTracker.getUserRequestCounters(session);
@@ -218,6 +229,8 @@ export class SessionsTelemetryContribution extends Disposable implements IWorkbe
 
 	private _logSessionArchived(session: ISession): void {
 		void this._getSessionActionPayload(session).then(payload => {
+			consoleObservableLogger.debug(`>>> Entering _logSessionArchived(session=${session})`);
+			consoleObservableLogger.debug(`<<< Exiting _logSessionArchived(session=${session})`);
 			this._telemetryService.publicLog2<SessionActionEvent, SessionArchivedClassification>('agents/sessionArchived', payload);
 		});
 		this._fireSessionSummary(session, 'archived');
@@ -225,12 +238,15 @@ export class SessionsTelemetryContribution extends Disposable implements IWorkbe
 
 	private _logSessionUnarchived(session: ISession): void {
 		void this._getSessionActionPayload(session).then(payload => {
+			consoleObservableLogger.debug(`>>> Entering _logSessionUnarchived(session=${session})`);
 			this._telemetryService.publicLog2<SessionActionEvent, SessionUnarchivedClassification>('agents/sessionUnarchived', payload);
 		});
 	}
 
 	private _logSessionDeleted(session: ISession): void {
 		void this._getSessionActionPayload(session).then(payload => {
+			consoleObservableLogger.debug(`>>> Entering _logSessionDeleted(session=${session})`);
+			consoleObservableLogger.debug(`<<< Exiting _logSessionDeleted(session=${session})`);
 			this._telemetryService.publicLog2<SessionActionEvent, SessionDeletedClassification>('agents/sessionDeleted', payload);
 		});
 		this._fireSessionSummary(session, 'deleted');
@@ -239,6 +255,7 @@ export class SessionsTelemetryContribution extends Disposable implements IWorkbe
 	private _logChatDeleted(session: ISession): void {
 		this._lifecycleTracker.bumpCounter(session, 'chatDeleted');
 		void this._getSessionActionPayload(session).then(payload => {
+			consoleObservableLogger.debug(`>>> Entering _logChatDeleted(session=${session})`);
 			this._telemetryService.publicLog2<SessionActionEvent, ChatDeletedClassification>('agents/chatDeleted', payload);
 		});
 	}
@@ -246,6 +263,7 @@ export class SessionsTelemetryContribution extends Disposable implements IWorkbe
 	private _logChatRenamed(session: ISession): void {
 		this._lifecycleTracker.bumpCounter(session, 'chatRenamed');
 		void this._getSessionActionPayload(session).then(payload => {
+			consoleObservableLogger.debug(`>>> Entering _logChatRenamed(session=${session})`);
 			this._telemetryService.publicLog2<SessionActionEvent, ChatRenamedClassification>('agents/chatRenamed', payload);
 		});
 	}
@@ -253,6 +271,7 @@ export class SessionsTelemetryContribution extends Disposable implements IWorkbe
 	private _logSessionRenamed(session: ISession): void {
 		this._lifecycleTracker.bumpCounter(session, 'sessionRenamed');
 		void this._getSessionActionPayload(session).then(payload => {
+			consoleObservableLogger.debug(`>>> Entering _logSessionRenamed(session=${session})`);
 			this._telemetryService.publicLog2<SessionActionEvent, SessionRenamedClassification>('agents/sessionRenamed', payload);
 		});
 	}
@@ -260,6 +279,7 @@ export class SessionsTelemetryContribution extends Disposable implements IWorkbe
 	private _logSessionStickinessToggled(session: ISession, sticky: boolean): void {
 		this._lifecycleTracker.bumpCounter(session, 'stickinessToggled');
 		void this._getSessionActionPayload(session).then(payload => {
+			consoleObservableLogger.debug(`>>> Entering _logSessionStickinessToggled(session=${session},sticky=${sticky})`);
 			this._telemetryService.publicLog2<SessionStickinessToggledEvent, SessionStickinessToggledClassification>('agents/sessionStickinessToggled', {
 				...payload,
 				sticky,
@@ -270,6 +290,7 @@ export class SessionsTelemetryContribution extends Disposable implements IWorkbe
 	private _logSessionMaximizeToggled(session: ISession, maximized: boolean): void {
 		this._lifecycleTracker.bumpCounter(session, 'maximizeToggled');
 		void this._getSessionActionPayload(session).then(payload => {
+			consoleObservableLogger.debug(`>>> Entering _logSessionMaximizeToggled(session=${session},maximized=${maximized})`);
 			this._telemetryService.publicLog2<SessionMaximizeToggledEvent, SessionMaximizeToggledClassification>('agents/sessionMaximizeToggled', {
 				...payload,
 				maximized,
@@ -280,6 +301,7 @@ export class SessionsTelemetryContribution extends Disposable implements IWorkbe
 	private _logCreatePullRequest(session: ISession): void {
 		this._lifecycleTracker.bumpCounter(session, 'createPullRequest');
 		void this._getSessionActionPayload(session).then(payload => {
+			consoleObservableLogger.debug(`>>> Entering _logCreatePullRequest(session=${session})`);
 			this._telemetryService.publicLog2<SessionActionEvent, CreatePullRequestClassification>('agents/createPullRequest', payload);
 		});
 	}
@@ -287,6 +309,7 @@ export class SessionsTelemetryContribution extends Disposable implements IWorkbe
 	private _logCreateDraftPullRequest(session: ISession): void {
 		this._lifecycleTracker.bumpCounter(session, 'createDraftPullRequest');
 		void this._getSessionActionPayload(session).then(payload => {
+			consoleObservableLogger.debug(`>>> Entering _logCreateDraftPullRequest(session=${session})`);
 			this._telemetryService.publicLog2<SessionActionEvent, CreateDraftPullRequestClassification>('agents/createDraftPullRequest', payload);
 		});
 	}
@@ -294,6 +317,7 @@ export class SessionsTelemetryContribution extends Disposable implements IWorkbe
 	private _logUpdatePullRequest(session: ISession): void {
 		this._lifecycleTracker.bumpCounter(session, 'updatePullRequest');
 		void this._getSessionActionPayload(session).then(payload => {
+			consoleObservableLogger.debug(`>>> Entering _logUpdatePullRequest(session=${session})`);
 			this._telemetryService.publicLog2<SessionActionEvent, UpdatePullRequestClassification>('agents/updatePullRequest', payload);
 		});
 	}
@@ -301,6 +325,7 @@ export class SessionsTelemetryContribution extends Disposable implements IWorkbe
 	private _logMergePullRequest(session: ISession): void {
 		this._lifecycleTracker.bumpCounter(session, 'mergePullRequest');
 		void this._getSessionActionPayload(session).then(payload => {
+			consoleObservableLogger.debug(`>>> Entering _logMergePullRequest(session=${session})`);
 			this._telemetryService.publicLog2<SessionActionEvent, MergePullRequestClassification>('agents/mergePullRequest', payload);
 		});
 	}
@@ -308,6 +333,7 @@ export class SessionsTelemetryContribution extends Disposable implements IWorkbe
 	private _logCheckoutPullRequest(session: ISession): void {
 		this._lifecycleTracker.bumpCounter(session, 'checkoutPullRequest');
 		void this._getSessionActionPayload(session).then(payload => {
+			consoleObservableLogger.debug(`>>> Entering _logCheckoutPullRequest(session=${session})`);
 			this._telemetryService.publicLog2<SessionActionEvent, CheckoutPullRequestClassification>('agents/checkoutPullRequest', payload);
 		});
 	}
@@ -315,6 +341,7 @@ export class SessionsTelemetryContribution extends Disposable implements IWorkbe
 	private _logInitializeRepository(session: ISession): void {
 		this._lifecycleTracker.bumpCounter(session, 'initializeRepository');
 		void this._getSessionActionPayload(session).then(payload => {
+			consoleObservableLogger.debug(`>>> Entering _logInitializeRepository(session=${session})`);
 			this._telemetryService.publicLog2<SessionActionEvent, InitializeRepositoryClassification>('agents/initializeRepository', payload);
 		});
 	}
@@ -322,6 +349,7 @@ export class SessionsTelemetryContribution extends Disposable implements IWorkbe
 	private _logCommit(session: ISession): void {
 		this._lifecycleTracker.bumpCounter(session, 'commit');
 		void this._getSessionActionPayload(session).then(payload => {
+			consoleObservableLogger.debug(`>>> Entering _logCommit(session=${session})`);
 			this._telemetryService.publicLog2<SessionActionEvent, CommitClassification>('agents/commit', payload);
 		});
 	}
@@ -329,6 +357,7 @@ export class SessionsTelemetryContribution extends Disposable implements IWorkbe
 	private _logCommitAndSync(session: ISession): void {
 		this._lifecycleTracker.bumpCounter(session, 'commitAndSync');
 		void this._getSessionActionPayload(session).then(payload => {
+			consoleObservableLogger.debug(`>>> Entering _logCommitAndSync(session=${session})`);
 			this._telemetryService.publicLog2<SessionActionEvent, CommitAndSyncClassification>('agents/commitAndSync', payload);
 		});
 	}
@@ -336,6 +365,7 @@ export class SessionsTelemetryContribution extends Disposable implements IWorkbe
 	private _logSessionRestored(session: ISession): void {
 		this._lifecycleTracker.bumpCounter(session, 'sessionRestored');
 		void this._getSessionActionPayload(session).then(payload => {
+			consoleObservableLogger.debug(`>>> Entering _logSessionRestored(session=${session})`);
 			this._telemetryService.publicLog2<SessionActionEvent, SessionRestoredClassification>('agents/sessionRestored', payload);
 		});
 	}
@@ -343,13 +373,17 @@ export class SessionsTelemetryContribution extends Disposable implements IWorkbe
 	private _logFixCIChecks(session: ISession): void {
 		this._lifecycleTracker.bumpCounter(session, 'fixCIChecks');
 		void this._getSessionActionPayload(session).then(payload => {
+			consoleObservableLogger.debug(`>>> Entering _logFixCIChecks(session=${session})`);
 			this._telemetryService.publicLog2<SessionActionEvent, FixCIChecksClassification>('agents/fixCIChecks', payload);
 		});
 	}
 
 	private _logFeedbackAdded(e: IAgentFeedbackAddedEvent): void {
 		const session = this._sessionsManagementService.getSession(e.sessionResource);
+		consoleObservableLogger.debug(`_logFeedbackAdded(e=${e}): session → ${session}`);
 		if (!session) {
+			consoleObservableLogger.debug(`>>> Entering _logFeedbackAdded(e=${e})`);
+			consoleObservableLogger.debug(`<<< Exiting _logFeedbackAdded(e=${e})`);
 			return;
 		}
 		this._lifecycleTracker.bumpCounter(session, 'feedbackAdded');
@@ -366,7 +400,10 @@ export class SessionsTelemetryContribution extends Disposable implements IWorkbe
 
 	private _logFeedbackConverted(e: IAgentFeedbackConvertedEvent): void {
 		const session = this._sessionsManagementService.getSession(e.sessionResource);
+		consoleObservableLogger.debug(`_logFeedbackConverted(e=${e}): session → ${session}`);
 		if (!session) {
+			consoleObservableLogger.debug(`>>> Entering _logFeedbackConverted(e=${e})`);
+			consoleObservableLogger.debug(`<<< Exiting _logFeedbackConverted(e=${e})`);
 			return;
 		}
 		this._lifecycleTracker.bumpCounter(session, 'feedbackConverted');
@@ -385,7 +422,10 @@ export class SessionsTelemetryContribution extends Disposable implements IWorkbe
 
 	private _logFeedbackReplyAdded(e: IAgentFeedbackReplyAddedEvent): void {
 		const session = this._sessionsManagementService.getSession(e.sessionResource);
+		consoleObservableLogger.debug(`_logFeedbackReplyAdded(e=${e}): session → ${session}`);
 		if (!session) {
+			consoleObservableLogger.debug(`>>> Entering _logFeedbackReplyAdded(e=${e})`);
+			consoleObservableLogger.debug(`<<< Exiting _logFeedbackReplyAdded(e=${e})`);
 			return;
 		}
 		this._lifecycleTracker.bumpCounter(session, 'feedbackReplyAdded');
@@ -402,7 +442,10 @@ export class SessionsTelemetryContribution extends Disposable implements IWorkbe
 
 	private _logFeedbackSubmitted(e: IAgentFeedbackSubmittedEvent): void {
 		const session = this._sessionsManagementService.getSession(e.sessionResource);
+		consoleObservableLogger.debug(`_logFeedbackSubmitted(e=${e}): session → ${session}`);
 		if (!session) {
+			consoleObservableLogger.debug(`>>> Entering _logFeedbackSubmitted(e=${e})`);
+			consoleObservableLogger.debug(`<<< Exiting _logFeedbackSubmitted(e=${e})`);
 			return;
 		}
 		this._lifecycleTracker.bumpCounter(session, 'feedbackSubmitted');
@@ -433,11 +476,13 @@ export class SessionsTelemetryContribution extends Disposable implements IWorkbe
 	 */
 	private _onDidChangeSessions(e: ISessionsChangeEvent): void {
 		for (const session of e.removed) {
+			consoleObservableLogger.debug(`>>> Entering _onDidChangeSessions(e=${e})`);
 			if (!this._lifecycleTracker.isTracked(session.sessionId)) {
 				continue;
 			}
 			this._register(disposableTimeout(() => {
 				this._fireSessionSummary(session, 'deletedRemotely');
+			consoleObservableLogger.debug(`<<< Exiting _onDidChangeSessions(e=${e})`);
 			}, 100));
 		}
 		for (const session of e.changed) {
@@ -463,6 +508,8 @@ export class SessionsTelemetryContribution extends Disposable implements IWorkbe
 	 */
 	private _trackProviderForReconciliation(provider: ISessionsProvider): void {
 		if (this._tryReconcileProvider(provider)) {
+			consoleObservableLogger.debug(`>>> Entering _trackProviderForReconciliation(provider=${provider})`);
+			consoleObservableLogger.debug(`<<< Exiting _trackProviderForReconciliation(provider=${provider})`);
 			return;
 		}
 		this._providerReconcileListeners.set(provider.id, provider.onDidChangeSessions(() => {
@@ -481,21 +528,28 @@ export class SessionsTelemetryContribution extends Disposable implements IWorkbe
 	 */
 	private _tryReconcileProvider(provider: ISessionsProvider): boolean {
 		const sessions = provider.getSessions();
+		consoleObservableLogger.debug(`_tryReconcileProvider(provider=${provider}): sessions → ${sessions}`);
 		if (sessions.length === 0) {
+			consoleObservableLogger.debug(`>>> Entering _tryReconcileProvider(provider=${provider})`);
+			consoleObservableLogger.debug(`<<< Exiting _tryReconcileProvider(provider=${provider})`);
 			return false;
 		}
 		const trackedForProvider = this._lifecycleTracker.getTrackedEntries().filter(e => e.providerId === provider.id);
+		consoleObservableLogger.debug(`_tryReconcileProvider(provider=${provider}): trackedForProvider → ${trackedForProvider}`);
 		if (trackedForProvider.length === 0) {
 			return true;
 		}
 		const liveById = new Map<string, ISession>();
+		consoleObservableLogger.debug(`_tryReconcileProvider(provider=${provider}): liveById → ${liveById}`);
 		for (const session of sessions) {
 			liveById.set(session.sessionId, session);
 		}
 		for (const { sessionId } of trackedForProvider) {
 			const live = liveById.get(sessionId);
+			consoleObservableLogger.debug(`_tryReconcileProvider(provider=${provider}): live → ${live}`);
 			if (!live) {
 				const summary = this._lifecycleTracker.finalize(sessionId, 'deletedRemotely');
+				consoleObservableLogger.debug(`_tryReconcileProvider(provider=${provider}): summary → ${summary}`);
 				if (summary) {
 					this._logSessionSummary(summary);
 				}
@@ -508,19 +562,28 @@ export class SessionsTelemetryContribution extends Disposable implements IWorkbe
 
 	private _fireSessionSummary(session: ISession, reason: SessionDoneReason): void {
 		const summary = this._lifecycleTracker.finalize(session.sessionId, reason, session);
+		consoleObservableLogger.debug(`_fireSessionSummary(session=${session},reason=${reason}): summary → ${summary}`);
 		if (summary) {
+			consoleObservableLogger.debug(`>>> Entering _fireSessionSummary(session=${session},reason=${reason})`);
 			this._logSessionSummary(summary);
+			consoleObservableLogger.debug(`<<< Exiting _fireSessionSummary(session=${session},reason=${reason})`);
 		}
 	}
 
 	private _logSessionSummary(summary: ISessionLifecycleSummary): void {
+		consoleObservableLogger.debug(`>>> Entering _logSessionSummary(summary=${summary})`);
 		this._telemetryService.publicLog2<ISessionLifecycleSummary, SessionSummaryClassification>('agents/sessionSummary', summary);
+		consoleObservableLogger.debug(`<<< Exiting _logSessionSummary(summary=${summary})`);
 	}
 
 	private _getSessionActionPayload(session: ISession): Promise<SessionActionEvent> {
+		consoleObservableLogger.debug(`>>> Entering _getSessionActionPayload(session=${session})`);
 		const workspace = session.workspace.get();
+		consoleObservableLogger.debug(`_getSessionActionPayload(session=${session}): workspace → ${workspace}`);
 		const sessionFields = this._getSessionFields(session);
+		consoleObservableLogger.debug(`_getSessionActionPayload(session=${session}): sessionFields → ${sessionFields}`);
 		const changesFields = this._getSessionChangesFields(session);
+		consoleObservableLogger.debug(`<<< Exiting _getSessionActionPayload(session=${session})`);
 		return this._getOrFetchWorkspaceFileCount(session.sessionId, workspace).then(workspaceFileCount => ({
 			...sessionFields,
 			...this._getWorkspaceFields(workspace, workspaceFileCount),
@@ -531,6 +594,8 @@ export class SessionsTelemetryContribution extends Disposable implements IWorkbe
 	// -- field-group getters (reusable by other telemetry events) --------------
 
 	private _getSessionFields(session: ISession): SessionFields {
+		consoleObservableLogger.debug(`>>> Entering _getSessionFields(session=${session})`);
+		consoleObservableLogger.debug(`<<< Exiting _getSessionFields(session=${session})`);
 		return {
 			agentSessionId: hashSessionIdForTelemetry(session.sessionId),
 			providerId: getSessionsTelemetryProviderId(session.providerId),
@@ -541,7 +606,9 @@ export class SessionsTelemetryContribution extends Disposable implements IWorkbe
 
 	private _getSessionChangesFields(session: ISession): ChangesFields {
 		const summary = session.changesSummary?.get();
+		consoleObservableLogger.debug(`_getSessionChangesFields(session=${session}): summary → ${summary}`);
 		if (summary) {
+			consoleObservableLogger.debug(`>>> Entering _getSessionChangesFields(session=${session})`);
 			return {
 				sessionFilesChanged: summary.files,
 				sessionLinesAdded: summary.additions,
@@ -562,6 +629,8 @@ export class SessionsTelemetryContribution extends Disposable implements IWorkbe
 	}
 
 	private _getChatFields(chat: IChat): ChatFields {
+		consoleObservableLogger.debug(`>>> Entering _getChatFields(chat=${chat})`);
+		consoleObservableLogger.debug(`<<< Exiting _getChatFields(chat=${chat})`);
 		return {
 			chatModeKind: chat.mode.get()?.kind ?? '',
 		};
@@ -569,6 +638,7 @@ export class SessionsTelemetryContribution extends Disposable implements IWorkbe
 
 	private _getWorkspaceFields(workspace: ISessionWorkspace | undefined, workspaceFileCount: number): WorkspaceFields {
 		if (!workspace) {
+			consoleObservableLogger.debug(`>>> Entering _getWorkspaceFields(workspace=${workspace},workspaceFileCount=${workspaceFileCount})`);
 			return {
 				isolationKind: 'folder',
 				workspaceHash: '',
@@ -588,9 +658,12 @@ export class SessionsTelemetryContribution extends Disposable implements IWorkbe
 	}
 
 	private _getWorkspaceTopologyFields(workspace: ISessionWorkspace | undefined): WorkspaceTopologyFields {
+		consoleObservableLogger.debug(`>>> Entering _getWorkspaceTopologyFields(workspace=${workspace})`);
 		const folders = workspace?.folders ?? [];
 		const gitFolderCount = folders.filter(folder => folder.gitRepository !== undefined).length;
+		consoleObservableLogger.debug(`_getWorkspaceTopologyFields(workspace=${workspace}): gitFolderCount → ${gitFolderCount}`);
 		const { isMultiRoot, folderCount, nonGitFolderCount } = classifySessionWorkspaceTopology(folders.length, gitFolderCount);
+		consoleObservableLogger.debug(`<<< Exiting _getWorkspaceTopologyFields(workspace=${workspace})`);
 		return { isMultiRoot, folderCount, gitFolderCount, nonGitFolderCount };
 	}
 
@@ -611,10 +684,14 @@ export class SessionsTelemetryContribution extends Disposable implements IWorkbe
 
 	private _startWorkspaceFileCountFetch(workspace: ISessionWorkspace | undefined): Promise<number> | undefined {
 		if (!workspace || workspace.folders.length === 0) {
+			consoleObservableLogger.debug(`>>> Entering _startWorkspaceFileCountFetch(workspace=${workspace})`);
+			consoleObservableLogger.debug(`<<< Exiting _startWorkspaceFileCountFetch(workspace=${workspace})`);
 			return undefined;
 		}
 		const workspaceKey = workspace.uri.toString();
+		consoleObservableLogger.debug(`_startWorkspaceFileCountFetch(workspace=${workspace}): workspaceKey → ${workspaceKey}`);
 		let pending = this._workspaceFileCountInFlight.get(workspaceKey);
+		consoleObservableLogger.debug(`_startWorkspaceFileCountFetch(workspace=${workspace}): pending → ${pending}`);
 		if (!pending) {
 			pending = this._computeWorkspaceFileCount(workspace).then(count => {
 				this._workspaceFileCountInFlight.delete(workspaceKey);
@@ -629,6 +706,7 @@ export class SessionsTelemetryContribution extends Disposable implements IWorkbe
 	}
 
 	private async _computeWorkspaceFileCount(workspace: ISessionWorkspace): Promise<number> {
+		consoleObservableLogger.debug(`>>> Entering _computeWorkspaceFileCount(workspace=${workspace})`);
 		const excludePattern = getExcludes(this._configurationService.getValue<ISearchConfiguration>({ resource: workspace.uri }));
 		const result = await this._searchService.fileSearch({
 			folderQueries: workspace.folders.map(folder => ({ folder: folder.root, disregardIgnoreFiles: false })),
@@ -636,11 +714,14 @@ export class SessionsTelemetryContribution extends Disposable implements IWorkbe
 			filePattern: '',
 			excludePattern,
 		});
+		consoleObservableLogger.debug(`_computeWorkspaceFileCount(workspace=${workspace}): result → ${result}`);
 		return result.results.length;
 	}
 
 	private _getRequestFields(options: ISendRequestOptions): RequestFields {
+		consoleObservableLogger.debug(`>>> Entering _getRequestFields(options=${options})`);
 		const attachments = options.attachedContext ?? [];
+		consoleObservableLogger.debug(`<<< Exiting _getRequestFields(options=${options})`);
 		return {
 			queryLength: options.query?.length ?? 0,
 			totalAttachementCount: attachments.length,
@@ -652,11 +733,15 @@ export class SessionsTelemetryContribution extends Disposable implements IWorkbe
 
 	private _getAllSessionsFields(anchorSession: ISession, allSessions: readonly ISession[]): AllSessionsFields {
 		const anchorWorkspaceUri = anchorSession.workspace.get()?.uri;
+		consoleObservableLogger.debug(`_getAllSessionsFields(anchorSession=${anchorSession},allSessions=${allSessions}): anchorWorkspaceUri → ${anchorWorkspaceUri}`);
 		const isSameWorkspace = (other: ISession): boolean => {
+			consoleObservableLogger.debug(`>>> Entering _getAllSessionsFields(anchorSession=${anchorSession},allSessions=${allSessions})`);
 			if (!anchorWorkspaceUri) {
+				consoleObservableLogger.debug(`>>> Entering isSameWorkspace(other=${other})`);
 				return false;
 			}
 			const otherWorkspaceUri = other.workspace.get()?.uri;
+			consoleObservableLogger.debug(`isSameWorkspace(other=${other}): otherWorkspaceUri → ${otherWorkspaceUri}`);
 			return otherWorkspaceUri !== undefined && this._uriIdentityService.extUri.isEqual(anchorWorkspaceUri, otherWorkspaceUri);
 		};
 
@@ -672,6 +757,7 @@ export class SessionsTelemetryContribution extends Disposable implements IWorkbe
 			if (isSameWorkspace(session)) {
 				inCurrentWorkspace.push(session);
 				const hasWorktree = session.workspace.get()?.folders.some(folder => folder.gitRepository?.workTreeUri !== undefined) ?? false;
+				consoleObservableLogger.debug(`_getAllSessionsFields(anchorSession=${anchorSession},allSessions=${allSessions}): hasWorktree → ${hasWorktree}`);
 				if (!hasWorktree) {
 					inCurrentWorkspaceFolderOnly.push(session);
 				}
@@ -679,8 +765,11 @@ export class SessionsTelemetryContribution extends Disposable implements IWorkbe
 		}
 
 		const folderOnly = countByStatus(inCurrentWorkspaceFolderOnly);
+		consoleObservableLogger.debug(`_getAllSessionsFields(anchorSession=${anchorSession},allSessions=${allSessions}): folderOnly → ${folderOnly}`);
 		const currentWorkspace = countByStatus(inCurrentWorkspace);
+		consoleObservableLogger.debug(`_getAllSessionsFields(anchorSession=${anchorSession},allSessions=${allSessions}): currentWorkspace → ${currentWorkspace}`);
 		const all = countByStatus(inAll);
+		consoleObservableLogger.debug(`_getAllSessionsFields(anchorSession=${anchorSession},allSessions=${allSessions}): all → ${all}`);
 		return {
 			currentWorkspaceFolderInProgress: folderOnly.inProgress,
 			currentWorkspaceFolderUnread: folderOnly.unread,
@@ -712,8 +801,10 @@ function countByStatus(sessions: readonly ISession[]): ISessionStatusCounts {
 	let unread = 0;
 	let waitingForInput = 0;
 	for (const session of sessions) {
+		consoleObservableLogger.debug(`>>> Entering countByStatus(sessions=${sessions})`);
 		const status = session.status.get();
 		if (status === SessionStatus.InProgress) {
+			consoleObservableLogger.debug(`countByStatus(sessions=${sessions}): status → ${status}`);
 			inProgress++;
 		}
 		if (status === SessionStatus.NeedsInput) {
@@ -721,6 +812,7 @@ function countByStatus(sessions: readonly ISession[]): ISessionStatusCounts {
 		}
 		if (!session.isRead.get()) {
 			unread++;
+		consoleObservableLogger.debug(`<<< Exiting countByStatus(sessions=${sessions})`);
 		}
 	}
 	// Archived sessions were filtered upstream, so every session here is "not done".
@@ -730,6 +822,8 @@ function countByStatus(sessions: readonly ISession[]): ISessionStatusCounts {
 function countAttachmentsByKind(attachments: readonly { readonly kind: string }[]): Record<string, number> {
 	const counts: Record<string, number> = {};
 	for (const attachment of attachments) {
+		consoleObservableLogger.debug(`>>> Entering countAttachmentsByKind(attachments=${attachments})`);
+		consoleObservableLogger.debug(`<<< Exiting countAttachmentsByKind(attachments=${attachments})`);
 		counts[attachment.kind] = (counts[attachment.kind] ?? 0) + 1;
 	}
 	return counts;

@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -48,6 +49,7 @@ export class SharedProcess extends Disposable {
 	}
 
 	private registerListeners(): void {
+	consoleObservableLogger.debug('>>> Entering registerListeners()');
 
 		// Shared process channel connections from workbench windows
 		validatedIpcMain.on(SharedProcessChannelConnection.request, (e, nonce: string) => this.onWindowConnection(e, nonce, SharedProcessChannelConnection.response));
@@ -57,6 +59,7 @@ export class SharedProcess extends Disposable {
 
 		// Lifecycle
 		this._register(this.lifecycleMainService.onWillShutdown(() => this.onWillShutdown()));
+		consoleObservableLogger.debug('<<< Exiting registerListeners()');
 	}
 
 	private async onWindowConnection(e: IpcMainEvent, nonce: string, responseChannel: string): Promise<void> {
@@ -92,15 +95,18 @@ export class SharedProcess extends Disposable {
 	}
 
 	private onWillShutdown(): void {
+		consoleObservableLogger.debug('>>> Entering onWillShutdown()');
 		this.logService.trace('[SharedProcess] onWillShutdown');
 
 		this.utilityProcess?.postMessage(SharedProcessLifecycle.exit);
 		this.utilityProcess = undefined;
+		consoleObservableLogger.debug(`onWillShutdown(): this.utilityProcess → ${this.utilityProcess}`);
 	}
 
 	private _whenReady: Promise<void> | undefined = undefined;
 	whenReady(): Promise<void> {
 		if (!this._whenReady) {
+			consoleObservableLogger.debug('>>> Entering whenReady()');
 			this._whenReady = (async () => {
 
 				// Wait for shared process being ready to accept connection
@@ -115,6 +121,7 @@ export class SharedProcess extends Disposable {
 				await whenReady.p;
 				this.utilityProcessLogListener?.dispose();
 				this.logService.trace('[SharedProcess] Overall ready');
+			consoleObservableLogger.debug('<<< Exiting whenReady()');
 			})();
 		}
 
@@ -123,6 +130,7 @@ export class SharedProcess extends Disposable {
 
 	private _whenIpcReady: Promise<void> | undefined = undefined;
 	private get whenIpcReady() {
+		consoleObservableLogger.debug('>>> Entering whenIpcReady()');
 		if (!this._whenIpcReady) {
 			this._whenIpcReady = (async () => {
 
@@ -134,6 +142,7 @@ export class SharedProcess extends Disposable {
 
 				// Wait for shared process indicating that IPC connections are accepted
 				const sharedProcessIpcReady = new DeferredPromise<void>();
+				consoleObservableLogger.debug(`whenIpcReady(): sharedProcessIpcReady → ${sharedProcessIpcReady}`);
 				this.utilityProcess?.once(SharedProcessLifecycle.ipcReady, () => sharedProcessIpcReady.complete());
 
 				await sharedProcessIpcReady.p;
@@ -141,6 +150,7 @@ export class SharedProcess extends Disposable {
 			})();
 		}
 
+		consoleObservableLogger.debug('<<< Exiting whenIpcReady()');
 		return this._whenIpcReady;
 	}
 
@@ -148,6 +158,7 @@ export class SharedProcess extends Disposable {
 		this.utilityProcess = this._register(new UtilityProcess(this.logService, NullTelemetryService, this.lifecycleMainService));
 
 		// Install a log listener for very early shared process warnings and errors
+		consoleObservableLogger.debug('>>> Entering createUtilityProcess()');
 		this.utilityProcessLogListener = this.utilityProcess.onMessage(e => {
 			const logValue = e as { warning?: unknown; error?: unknown };
 			if (typeof logValue.warning === 'string') {
@@ -158,6 +169,7 @@ export class SharedProcess extends Disposable {
 		});
 
 		const inspectParams = parseSharedProcessDebugPort(this.environmentMainService.args, this.environmentMainService.isBuilt);
+		consoleObservableLogger.debug(`createUtilityProcess(): inspectParams → ${inspectParams}`);
 		let execArgv: string[] | undefined = undefined;
 		if (inspectParams.port) {
 			execArgv = ['--nolazy', '--experimental-network-inspection'];
@@ -178,9 +190,12 @@ export class SharedProcess extends Disposable {
 		});
 
 		this._register(this.utilityProcess.onCrash(() => this._onDidCrash.fire()));
+		consoleObservableLogger.debug('<<< Exiting createUtilityProcess()');
 	}
 
 	private createSharedProcessConfiguration(): ISharedProcessConfiguration {
+		consoleObservableLogger.debug('>>> Entering createSharedProcessConfiguration()');
+		consoleObservableLogger.debug('<<< Exiting createSharedProcessConfiguration()');
 		return {
 			machineId: this.machineId,
 			sqmId: this.sqmId,
@@ -198,12 +213,14 @@ export class SharedProcess extends Disposable {
 	}
 
 	async connect(payload?: unknown): Promise<MessagePortMain> {
+	consoleObservableLogger.debug(`>>> Entering connect(payload=${payload})`);
 
 		// Wait for shared process being ready to accept connection
 		await this.whenIpcReady;
 
 		// Connect and return message port
 		const utilityProcess = assertReturnsDefined(this.utilityProcess);
+		consoleObservableLogger.debug(`connect(payload=${payload}): utilityProcess → ${utilityProcess}`);
 		return utilityProcess.connect(payload);
 	}
 }

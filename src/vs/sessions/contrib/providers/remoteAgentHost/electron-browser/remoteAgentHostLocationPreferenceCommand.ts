@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -144,27 +145,41 @@ registerAction2(class extends Action2 {
 				ContextKeyExpr.equals(`config.${RemoteAgentHostsEnabledSettingId}`, true),
 			),
 		});
+		consoleObservableLogger.debug('<<< Exiting constructor()');
 	}
 
 	override async run(accessor: ServicesAccessor): Promise<void> {
 		const remoteAgentHostService = accessor.get(IRemoteAgentHostService);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): remoteAgentHostService → ${remoteAgentHostService}`);
 		const tunnelAgentHostService = accessor.get(ITunnelAgentHostService);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): tunnelAgentHostService → ${tunnelAgentHostService}`);
 		const locationPreferenceService = accessor.get(IRemoteAgentHostLocationPreferenceService);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): locationPreferenceService → ${locationPreferenceService}`);
 		const quickInputService = accessor.get(IQuickInputService);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): quickInputService → ${quickInputService}`);
 		const dialogService = accessor.get(IDialogService);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): dialogService → ${dialogService}`);
 		const notificationService = accessor.get(INotificationService);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): notificationService → ${notificationService}`);
 		const productService = accessor.get(IProductService);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): productService → ${productService}`);
 		const progressService = accessor.get(IProgressService);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): progressService → ${progressService}`);
 		const sessionsProvidersService = accessor.get(ISessionsProvidersService);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): sessionsProvidersService → ${sessionsProvidersService}`);
 
 		const targets = collectRemoteAgentHostLocationTargets(remoteAgentHostService.configuredEntries, tunnelAgentHostService.getCachedTunnels());
+		consoleObservableLogger.debug(`run(accessor=${accessor}): targets → ${targets}`);
 		if (targets.length === 0) {
+			consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor})`);
 			notificationService.info(localize('remoteAgentHostLocation.noHosts', "No remote agent hosts are configured yet. Connect to one first, then change its preferred agent run location."));
+			consoleObservableLogger.debug(`<<< Exiting run(accessor=${accessor})`);
 			return;
 		}
 
 		const target = await pickRemoteAgentHostLocationTarget(quickInputService, targets);
 		if (!target) {
+		consoleObservableLogger.debug(`run(accessor=${accessor}): target → ${target}`);
 			return;
 		}
 

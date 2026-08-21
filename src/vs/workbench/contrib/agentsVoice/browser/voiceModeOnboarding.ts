@@ -32,6 +32,7 @@ import { asCssVariable, asCssVariableWithDefault, selectBackground, selectListBa
 import { AgentsVoiceStorageKeys } from '../common/agentsVoice.js';
 import { buildMicrophoneOptions, IMicrophoneOption, indexOfMicrophone } from '../../chat/browser/speechToText/dictationOnboarding.js';
 import './media/voiceModeOnboarding.css';
+consoleObservableLogger = new ConsoleObservableLogger();
 
 /** Setting the banner writes when a voice chip is picked. */
 const VOICE_SETTING = 'agents.voice.voice';
@@ -160,11 +161,16 @@ const LOCALIZED_VOICES: Readonly<Record<string, ILocalizedVoice>> = {
  * no native voice and the card should fall back to the English voice chooser.
  */
 function localizedVoiceForLanguage(language: string): ILocalizedVoice | undefined {
+	consoleObservableLogger.debug(`>>> Entering localizedVoiceForLanguage(language=${language})`);
 	try {
 		const canonical = Intl.getCanonicalLocales(language.trim())[0];
+		consoleObservableLogger.debug(`localizedVoiceForLanguage(language=${language}): canonical → ${canonical}`);
 		const base = canonical?.split('-')[0].toLowerCase();
+		consoleObservableLogger.debug(`localizedVoiceForLanguage(language=${language}): base → ${base}`);
 		return base ? LOCALIZED_VOICES[base] : undefined;
 	} catch {
+		consoleObservableLogger.error(`Exception in localizedVoiceForLanguage(language=${language}): (no error binding)`);
+		consoleObservableLogger.debug(`<<< Exiting localizedVoiceForLanguage(language=${language})`);
 		return undefined;
 	}
 }
@@ -261,6 +267,7 @@ const BAR_MIN = 1;
 type MutableWave = { frequency: number; amplitude: number; speed: number; phase: number; oscillation: number };
 
 function cloneSignature(signature: readonly IWave[]): MutableWave[] {
+	consoleObservableLogger.debug(`<<< Exiting cloneSignature(signature=<redacted>)`);
 	return signature.map(wave => ({ ...wave, oscillation: 0 }));
 }
 
@@ -271,6 +278,8 @@ function cloneSignature(signature: readonly IWave[]): MutableWave[] {
  * reference frame.
  */
 function easingFactor(perFrameEasing: number, dt: number): number {
+	consoleObservableLogger.debug(`>>> Entering easingFactor(perFrameEasing=${perFrameEasing},dt=${dt})`);
+	consoleObservableLogger.debug(`<<< Exiting easingFactor(perFrameEasing=${perFrameEasing},dt=${dt})`);
 	return 1 - Math.pow(1 - perFrameEasing, dt / REFERENCE_FRAME_SECONDS);
 }
 
@@ -290,10 +299,12 @@ function easingFactor(perFrameEasing: number, dt: number): number {
  */
 function easeSignature(current: MutableWave[], target: readonly IWave[], factor: number): void {
 	for (let i = 0; i < current.length && i < target.length; i++) {
+		consoleObservableLogger.debug(`>>> Entering easeSignature(current=${current},target=${target},factor=${factor})`);
 		current[i].frequency += (target[i].frequency - current[i].frequency) * factor;
 		current[i].amplitude += (target[i].amplitude - current[i].amplitude) * factor;
 		current[i].speed += (target[i].speed - current[i].speed) * factor;
 		current[i].phase += (target[i].phase - current[i].phase) * factor;
+		consoleObservableLogger.debug(`<<< Exiting easeSignature(current=${current},target=${target},factor=${factor})`);
 	}
 }
 
@@ -306,7 +317,9 @@ function easeSignature(current: MutableWave[], target: readonly IWave[], factor:
 function advanceOscillation(waves: readonly MutableWave[], dt: number): void {
 	const tau = 2 * Math.PI;
 	for (const wave of waves) {
+		consoleObservableLogger.debug(`>>> Entering advanceOscillation(waves=${waves},dt=${dt})`);
 		wave.oscillation = (wave.oscillation + wave.speed * WAVE_TEMPO * dt) % tau;
+		consoleObservableLogger.debug(`<<< Exiting advanceOscillation(waves=${waves},dt=${dt})`);
 	}
 }
 
@@ -350,7 +363,9 @@ function drawBars(
 function bandFraction(position: number, waves: readonly MutableWave[]): number {
 	let amplitude = 0;
 	let total = 0;
+	consoleObservableLogger.debug(`bandFraction(position=${position},waves=${waves}): total → ${total}`);
 	for (const wave of waves) {
+		consoleObservableLogger.debug(`>>> Entering bandFraction(position=${position},waves=${waves})`);
 		const phase = position * wave.frequency * Math.PI * 2 + wave.oscillation + wave.phase;
 		amplitude += (0.5 + 0.5 * Math.sin(phase)) * wave.amplitude;
 		total += wave.amplitude;
@@ -362,6 +377,7 @@ function bandFraction(position: number, waves: readonly MutableWave[]): number {
 	// middle, tapering to the ends, so the row reads as one instrument rather
 	// than a strip cut off at both edges.
 	const taper = Math.sin(Math.PI * Math.min(1, Math.max(0, position)));
+	consoleObservableLogger.debug(`bandFraction(position=${position},waves=${waves}): taper → ${taper}`);
 	return (amplitude / total) * (0.35 + 0.65 * taper);
 }
 
@@ -407,6 +423,7 @@ class VoiceModeOnboardingAnimator extends Disposable {
 		@IAccessibilityService private readonly accessibilityService: IAccessibilityService,
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(canvas=${canvas},container=${container},source=${source},themeService=${themeService},accessibilityService=${accessibilityService})`);
 
 		const context = canvas.getContext('2d');
 		if (!context) {
@@ -414,9 +431,12 @@ class VoiceModeOnboardingAnimator extends Disposable {
 		}
 		this.context = context;
 		this.waves = cloneSignature(this.source.getSignature());
+		consoleObservableLogger.debug(`constructor(canvas=${canvas},container=${container},source=${source},themeService=${themeService},accessibilityService=${accessibilityService}): this.context → ${this.context}`);
 
 		const targetWindow = dom.getWindow(container);
+		consoleObservableLogger.debug(`constructor(canvas=${canvas},container=${container},source=${source},themeService=${themeService},accessibilityService=${accessibilityService}): targetWindow → ${targetWindow}`);
 		const observer = new targetWindow.ResizeObserver(() => this.resize());
+		consoleObservableLogger.debug(`constructor(canvas=${canvas},container=${container},source=${source},themeService=${themeService},accessibilityService=${accessibilityService}): observer → ${observer}`);
 		observer.observe(container);
 		this._register(toDisposable(() => observer.disconnect()));
 
@@ -433,12 +453,16 @@ class VoiceModeOnboardingAnimator extends Disposable {
 	}
 
 	private readStroke(): void {
+		consoleObservableLogger.debug('>>> Entering readStroke()');
 		this.stroke = dom.getWindow(this.canvas).getComputedStyle(this.canvas).color;
+		consoleObservableLogger.debug('<<< Exiting readStroke()');
 	}
 
 	private updateMotion(): void {
 		if (this.suspended || this.accessibilityService.isMotionReduced()) {
+			consoleObservableLogger.debug('>>> Entering updateMotion()');
 			this.stop();
+			consoleObservableLogger.debug('<<< Exiting updateMotion()');
 			this.draw(dom.getWindow(this.container).performance.now());
 		} else {
 			this.start();
@@ -451,6 +475,7 @@ class VoiceModeOnboardingAnimator extends Disposable {
 	 */
 	setSuspended(suspended: boolean): void {
 		if (this.suspended === suspended) {
+			consoleObservableLogger.debug(`>>> Entering setSuspended(suspended=${suspended})`);
 			return;
 		}
 		this.suspended = suspended;
@@ -459,41 +484,55 @@ class VoiceModeOnboardingAnimator extends Disposable {
 
 	private start(): void {
 		if (this.running) {
+			consoleObservableLogger.debug('>>> Entering start()');
 			return;
 		}
 		this.running = true;
 		const targetWindow = dom.getWindow(this.container);
+		consoleObservableLogger.debug(`start(): this.running → ${this.running}`);
 		const tick = (time: number) => {
+			consoleObservableLogger.debug(`>>> Entering tick(time=${time})`);
 			if (!this.running) {
 				return;
 			}
 			this.draw(time);
 			this.animationFrame.value = dom.scheduleAtNextAnimationFrame(targetWindow, () => tick(targetWindow.performance.now()));
+			consoleObservableLogger.debug(`<<< Exiting tick(time=${time})`);
 		};
 		this.animationFrame.value = dom.scheduleAtNextAnimationFrame(targetWindow, () => tick(targetWindow.performance.now()));
+		consoleObservableLogger.debug(`start(): targetWindow → ${targetWindow}`);
 	}
 
 	private stop(): void {
+		consoleObservableLogger.debug('>>> Entering stop()');
 		this.running = false;
 		this.animationFrame.clear();
+		consoleObservableLogger.debug(`stop(): this.running → ${this.running}`);
 	}
 
 	private resize(): void {
 		const targetWindow = dom.getWindow(this.container);
+		consoleObservableLogger.debug(`resize(): targetWindow → ${targetWindow}`);
 		const devicePixelRatio = targetWindow.devicePixelRatio || 1;
 		this.width = this.container.offsetWidth;
 		this.height = this.container.offsetHeight;
+		consoleObservableLogger.debug(`resize(): this.width → ${this.width}`);
+		consoleObservableLogger.debug('>>> Entering resize()');
 		if (!this.width || !this.height) {
 			return;
 		}
 		this.canvas.width = this.width * devicePixelRatio;
+		consoleObservableLogger.debug(`resize(): this.height → ${this.height}`);
 		this.canvas.height = this.height * devicePixelRatio;
 		this.context.setTransform(devicePixelRatio, 0, 0, devicePixelRatio, 0, 0);
 		this.draw(targetWindow.performance.now());
+		consoleObservableLogger.debug('<<< Exiting resize()');
 	}
 
 	private draw(timestamp: number): void {
 		if (!this.width || !this.height) {
+			consoleObservableLogger.debug(`>>> Entering draw(timestamp=${timestamp})`);
+			consoleObservableLogger.debug(`<<< Exiting draw(timestamp=${timestamp})`);
 			return;
 		}
 
@@ -509,6 +548,7 @@ class VoiceModeOnboardingAnimator extends Disposable {
 			: Math.max(0, (timestamp - this.lastTimestamp) * 0.001);
 		this.lastTimestamp = timestamp;
 
+		consoleObservableLogger.debug(`draw(timestamp=${timestamp}): this.lastTimestamp → ${this.lastTimestamp}`);
 		// Idle, the waveform drifts gently; while a voice plays it flows and swells
 		// with that voice. Both the level and the shape are eased so the ribbon
 		// glides rather than snapping between frames.
@@ -557,7 +597,9 @@ class VoiceSamplePlayer extends Disposable {
 		@ILogService private readonly logService: ILogService,
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(element=${element},audioFactory=${audioFactory},logService=${logService})`);
 		this._register(toDisposable(() => this.stop()));
+		consoleObservableLogger.debug(`<<< Exiting constructor(element=${element},audioFactory=${audioFactory},logService=${logService})`);
 	}
 
 	/**
@@ -566,6 +608,7 @@ class VoiceSamplePlayer extends Disposable {
 	 */
 	getLevel(): number {
 		if (!this.analyser || !this.levels || !this._playingVoice) {
+			consoleObservableLogger.debug('>>> Entering getLevel()');
 			return 0;
 		}
 		this.analyser.getByteTimeDomainData(this.levels);
@@ -573,6 +616,7 @@ class VoiceSamplePlayer extends Disposable {
 		for (const sample of this.levels) {
 			const centered = (sample - 128) / 128;
 			sum += centered * centered;
+			consoleObservableLogger.debug(`getLevel(): centered → ${centered}`);
 		}
 		// RMS, scaled so ordinary speech lands near 1 rather than a fraction.
 		return Math.min(1, Math.sqrt(sum / this.levels.length) * 3.2);
@@ -582,9 +626,11 @@ class VoiceSamplePlayer extends Disposable {
 		this.stop();
 		try {
 			const audio = this.ensureAudio();
+			consoleObservableLogger.debug(`play(sampleId=${sampleId},playingVoice=${playingVoice}): audio → ${audio}`);
 			audio.src = FileAccess.asBrowserUri(`vs/workbench/contrib/agentsVoice/browser/media/${sampleId}.mp3`).toString(true);
 
 			const store = new DisposableStore();
+			consoleObservableLogger.debug(`play(sampleId=${sampleId},playingVoice=${playingVoice}): store → ${store}`);
 			store.add(dom.addDisposableListener(audio, 'ended', () => this.stop()));
 			store.add(dom.addDisposableListener(audio, 'error', () => this.stop()));
 			store.add(toDisposable(() => audio.pause()));
@@ -592,7 +638,10 @@ class VoiceSamplePlayer extends Disposable {
 
 			this.setPlayingVoice(playingVoice);
 			audio.play().catch(error => {
+				consoleObservableLogger.debug(`>>> Entering play(sampleId=${sampleId},playingVoice=${playingVoice})`);
 				this.logService.trace(`[voice] Voice Mode onboarding preview failed: ${error}`);
+				consoleObservableLogger.error(`Exception in play(sampleId=${sampleId},playingVoice=${playingVoice}): ${(error as Error).message}`, error);
+				consoleObservableLogger.debug(`<<< Exiting play(sampleId=${sampleId},playingVoice=${playingVoice})`);
 				this.stop();
 			});
 		} catch (error) {
@@ -608,26 +657,37 @@ class VoiceSamplePlayer extends Disposable {
 	 */
 	private ensureAudio(): HTMLAudioElement {
 		if (this.audio) {
+			consoleObservableLogger.debug('>>> Entering ensureAudio()');
+			consoleObservableLogger.error('Exception in ensureAudio():', (error as Error).message, error);
+			consoleObservableLogger.debug('<<< Exiting ensureAudio()');
 			return this.audio;
 		}
 
 		const targetWindow = dom.getWindow(this.element);
+		consoleObservableLogger.debug(`ensureAudio(): targetWindow → ${targetWindow}`);
 		const audio = this.audioFactory?.() ?? new targetWindow.Audio();
+		consoleObservableLogger.debug(`ensureAudio(): audio → ${audio}`);
 		this.audio = audio;
 		this._register(toDisposable(() => {
+			consoleObservableLogger.debug(`ensureAudio(): this.audio → ${this.audio}`);
 			audio.pause();
 			audio.src = '';
+			consoleObservableLogger.debug(`ensureAudio(): audio.src → ${audio.src}`);
 		}));
 
 		try {
 			const context = new targetWindow.AudioContext();
+			consoleObservableLogger.debug(`ensureAudio(): context → ${context}`);
 			this._register(toDisposable(() => void context.close().catch(() => { /* already closing */ })));
 			const analyser = context.createAnalyser();
+			consoleObservableLogger.debug(`ensureAudio(): analyser → ${analyser}`);
+			consoleObservableLogger.debug(`ensureAudio(): analyser.fftSize → ${analyser.fftSize}`);
 			analyser.fftSize = 256;
 			context.createMediaElementSource(audio).connect(analyser);
 			analyser.connect(context.destination);
 			this.analyser = analyser;
 			this.levels = new Uint8Array(analyser.fftSize);
+			consoleObservableLogger.debug(`ensureAudio(): this.analyser → ${this.analyser}`);
 		} catch (error) {
 			this.logService.trace(`[voice] Voice Mode onboarding analyser unavailable: ${error}`);
 		}
@@ -642,6 +702,7 @@ class VoiceSamplePlayer extends Disposable {
 
 	private setPlayingVoice(voiceId: string | undefined): void {
 		if (this._playingVoice === voiceId) {
+			consoleObservableLogger.debug(`>>> Entering setPlayingVoice(voiceId=${voiceId})`);
 			return;
 		}
 		this._playingVoice = voiceId;
@@ -723,11 +784,14 @@ export class VoiceModeOnboardingBanner extends ChatInputNoticeWidget implements 
 
 		this.options = options;
 		this.localizedVoice = localizedVoiceForLanguage(this.resolveSpokenLanguage());
+		consoleObservableLogger.debug(`constructor(options=${options},commandService=${commandService},configurationService=${configurationService},contextViewService=${contextViewService},instantiationService=${instantiationService},logService=${logService},storageService=${storageService},telemetryService=${telemetryService}): this.options → ${this.options}`);
 		this.player = this._register(instantiationService.createInstance(VoiceSamplePlayer, this.domNode, options.audioFactory));
 		this._register(this.player.onDidChangePlayingVoice(voiceId => this.updatePlaying(voiceId)));
 
 		const copy = dom.append(this.domNode, dom.$('.voice-mode-onboarding-copy'));
+		consoleObservableLogger.debug(`constructor(options=${options},commandService=${commandService},configurationService=${configurationService},contextViewService=${contextViewService},instantiationService=${instantiationService},logService=${logService},storageService=${storageService},telemetryService=${telemetryService}): copy → ${copy}`);
 		const title = dom.append(copy, dom.$('.chat-input-notice-title.voice-mode-onboarding-title'));
+		consoleObservableLogger.debug(`constructor(options=${options},commandService=${commandService},configurationService=${configurationService},contextViewService=${contextViewService},instantiationService=${instantiationService},logService=${logService},storageService=${storageService},telemetryService=${telemetryService}): title → ${title}`);
 		title.textContent = localize('voiceMode.onboarding.title', "Welcome to Voice Mode");
 		this.renderDescription(copy);
 
@@ -735,9 +799,11 @@ export class VoiceModeOnboardingBanner extends ChatInputNoticeWidget implements 
 		this.renderMicrophonePicker();
 
 		const actions = dom.append(this.domNode, dom.$('.voice-mode-onboarding-actions'));
+		consoleObservableLogger.debug(`constructor(options=${options},commandService=${commandService},configurationService=${configurationService},contextViewService=${contextViewService},instantiationService=${instantiationService},logService=${logService},storageService=${storageService},telemetryService=${telemetryService}): actions → ${actions}`);
 		this.voicesContainer = actions;
 		this.renderVoices();
 		this.renderClose();
+		consoleObservableLogger.debug(`constructor(options=${options},commandService=${commandService},configurationService=${configurationService},contextViewService=${contextViewService},instantiationService=${instantiationService},logService=${logService},storageService=${storageService},telemetryService=${telemetryService}): this.voicesContainer → ${this.voicesContainer}`);
 		this.logAction('shown');
 
 		// "Changing this while voice mode is connected takes effect immediately"
@@ -746,6 +812,7 @@ export class VoiceModeOnboardingBanner extends ChatInputNoticeWidget implements 
 		this._register(this.configurationService.onDidChangeConfiguration(event => {
 			if (event.affectsConfiguration(VOICE_LANGUAGE_SETTING)) {
 				this.updateForLanguage();
+				consoleObservableLogger.debug(`<<< Exiting constructor(options=${options},commandService=${commandService},configurationService=${configurationService},contextViewService=${contextViewService},instantiationService=${instantiationService},logService=${logService},storageService=${storageService},telemetryService=${telemetryService})`);
 			}
 		}));
 	}
@@ -755,18 +822,24 @@ export class VoiceModeOnboardingBanner extends ChatInputNoticeWidget implements 
 	 * {@link RESTING_SIGNATURE} before anything has been chosen.
 	 */
 	private currentSignature(): readonly IWave[] {
+		consoleObservableLogger.debug('>>> Entering currentSignature()');
+		consoleObservableLogger.debug('<<< Exiting currentSignature()');
 		return this.selectedVoice?.signature ?? RESTING_SIGNATURE;
 	}
 
 	/** The single full-width trace the whole card shares. */
 	private renderSharedWaveform(instantiationService: IInstantiationService): void {
+		consoleObservableLogger.debug(`>>> Entering renderSharedWaveform(instantiationService=${instantiationService})`);
 		const wave = dom.append(this.domNode, dom.$('.voice-mode-onboarding-wave'));
+		consoleObservableLogger.debug(`renderSharedWaveform(instantiationService=${instantiationService}): wave → ${wave}`);
 		const canvas = dom.append(wave, dom.$('canvas.voice-mode-onboarding-canvas')) as HTMLCanvasElement;
+		consoleObservableLogger.debug(`renderSharedWaveform(instantiationService=${instantiationService}): canvas → ${canvas}`);
 		canvas.setAttribute('aria-hidden', 'true');
 		this.animator = this._register(instantiationService.createInstance(VoiceModeOnboardingAnimator, canvas, wave, {
 			getLevel: () => this.player.getLevel(),
 			getSignature: () => this.currentSignature(),
 		}));
+		consoleObservableLogger.debug(`<<< Exiting renderSharedWaveform(instantiationService=${instantiationService})`);
 	}
 
 	private renderMicrophonePicker(): void {
@@ -776,16 +849,22 @@ export class VoiceModeOnboardingBanner extends ChatInputNoticeWidget implements 
 			label: localize('voiceMode.onboarding.systemDefault', "System default"),
 		}];
 		this.updateMicrophonePicker();
+		consoleObservableLogger.debug(`renderMicrophonePicker(): this.microphoneOptions → ${this.microphoneOptions}`);
 
 		const mediaDevices = dom.getWindow(this.domNode).navigator.mediaDevices;
+		consoleObservableLogger.debug(`renderMicrophonePicker(): mediaDevices → ${mediaDevices}`);
+		consoleObservableLogger.debug('>>> Entering renderMicrophonePicker()');
 		if (mediaDevices) {
 			this._register(dom.addDisposableListener(mediaDevices, 'devicechange', () => void this.refreshMicrophones()));
 			void this.refreshMicrophones();
+			consoleObservableLogger.debug('<<< Exiting renderMicrophonePicker()');
 		}
 	}
 
 	private async refreshMicrophones(): Promise<void> {
 		const mediaDevices = dom.getWindow(this.domNode).navigator.mediaDevices;
+		consoleObservableLogger.debug(`refreshMicrophones(): mediaDevices → ${mediaDevices}`);
+		consoleObservableLogger.debug('>>> Entering refreshMicrophones()');
 		if (!mediaDevices?.enumerateDevices) {
 			return;
 		}
@@ -794,6 +873,7 @@ export class VoiceModeOnboardingBanner extends ChatInputNoticeWidget implements 
 		try {
 			devices = await mediaDevices.enumerateDevices();
 		} catch (error) {
+			consoleObservableLogger.error('Exception in refreshMicrophones():', (error as Error).message, error);
 			this.logService.trace(`[voice] could not enumerate microphones: ${error}`);
 			return;
 		}
@@ -802,16 +882,20 @@ export class VoiceModeOnboardingBanner extends ChatInputNoticeWidget implements 
 		}
 
 		const options = buildMicrophoneOptions(devices);
+		consoleObservableLogger.debug(`refreshMicrophones(): options → ${options}`);
 		// Wait for a real microphone label before rendering a multi-microphone picker.
 		if (options.length > 1 && !devices.some(device => device.kind === 'audioinput' && device.label)) {
 			return;
 		}
 		this.microphoneOptions = options;
 		this.updateMicrophonePicker();
+		consoleObservableLogger.debug(`refreshMicrophones(): this.microphoneOptions → ${this.microphoneOptions}`);
 	}
 
 	private updateMicrophonePicker(): void {
 		if (!this.microphonePickerContainer) {
+			consoleObservableLogger.debug('>>> Entering updateMicrophonePicker()');
+			consoleObservableLogger.debug('<<< Exiting updateMicrophonePicker()');
 			return;
 		}
 		this.microphonePicker.clear();
@@ -826,6 +910,7 @@ export class VoiceModeOnboardingBanner extends ChatInputNoticeWidget implements 
 			.setAttribute('aria-hidden', 'true');
 
 		const selected = indexOfMicrophone(this.microphoneOptions, this.currentMicrophoneId());
+		consoleObservableLogger.debug(`updateMicrophonePicker(): selected → ${selected}`);
 
 		const store = new DisposableStore();
 		const selectBox = store.add(new SelectBox(
@@ -842,17 +927,23 @@ export class VoiceModeOnboardingBanner extends ChatInputNoticeWidget implements 
 			{ ariaLabel: localize('voiceMode.onboarding.microphone', "Microphone"), useCustomDrawn: true },
 		));
 		selectBox.render(this.microphonePickerContainer);
+		consoleObservableLogger.debug(`updateMicrophonePicker(): store → ${store}`);
+		consoleObservableLogger.debug(`updateMicrophonePicker(): selectBox → ${selectBox}`);
 		store.add(selectBox.onDidSelect(event => this.selectMicrophone(event.index)));
 		this.microphonePicker.value = store;
 	}
 
 	private currentMicrophoneId(): string {
+		consoleObservableLogger.debug('>>> Entering currentMicrophoneId()'); const _start = Date.now();
+		consoleObservableLogger.info(`currentMicrophoneId(): API call took ${Date.now() - _start} ms`);
 		return this.storageService.get(AgentsVoiceStorageKeys.MicrophoneDevice, StorageScope.APPLICATION, '');
 	}
 
 	private selectMicrophone(index: number): void {
 		const option = this.microphoneOptions[index];
 		if (!option) {
+			consoleObservableLogger.debug(`>>> Entering selectMicrophone(index=${index})`);
+			consoleObservableLogger.debug(`<<< Exiting selectMicrophone(index=${index})`);
 			return;
 		}
 		this.logAction('selectMicrophone');
@@ -876,6 +967,8 @@ export class VoiceModeOnboardingBanner extends ChatInputNoticeWidget implements 
 	private renderVoices(): void {
 		const container = this.voicesContainer;
 		if (!container) {
+			consoleObservableLogger.debug('>>> Entering renderVoices()');
+			consoleObservableLogger.debug('<<< Exiting renderVoices()');
 			return;
 		}
 
@@ -884,27 +977,33 @@ export class VoiceModeOnboardingBanner extends ChatInputNoticeWidget implements 
 		dom.clearNode(container);
 
 		const labelText = localize('voiceMode.onboarding.voices', "Agent Voice:");
+		consoleObservableLogger.debug(`renderVoices(): labelText → ${labelText}`);
 		const label = dom.append(container, dom.$('.voice-mode-onboarding-voices-label'));
 		label.textContent = labelText;
 
+		consoleObservableLogger.debug(`renderVoices(): label.textContent → ${label.textContent}`);
 		if (this.localizedVoice) {
 			this.renderLocalizedVoice(container, labelText, this.localizedVoice);
 			return;
 		}
 
 		const group = dom.append(container, dom.$('.voice-mode-onboarding-voices'));
+		consoleObservableLogger.debug(`renderVoices(): group → ${group}`);
 		group.setAttribute('role', 'radiogroup');
 		group.setAttribute('aria-label', labelText);
 
 		for (const voice of VOICES) {
 			const option = dom.append(group, dom.$('.voice-mode-onboarding-voice'));
+			consoleObservableLogger.debug(`renderVoices(): option → ${option}`);
 			option.setAttribute('role', 'radio');
 			const restingAria = localize('voiceMode.onboarding.voice.ariaLabel', "{0}. Hear this voice and use it for every conversation.", voice.label);
+			consoleObservableLogger.debug(`renderVoices(): restingAria → ${restingAria}`);
 			option.setAttribute('aria-label', restingAria);
 
 			this.appendVoiceIcon(option);
 
 			const label = dom.append(option, dom.$('span.voice-mode-onboarding-voice-label'));
+			consoleObservableLogger.debug(`renderVoices(): label → ${label}`);
 			label.textContent = voice.label;
 			this.voiceElements.set(voice.id, { element: option, label: voice.label, restingAria });
 
@@ -922,18 +1021,24 @@ export class VoiceModeOnboardingBanner extends ChatInputNoticeWidget implements 
 	 */
 	private updateForLanguage(): void {
 		const localizedVoice = localizedVoiceForLanguage(this.resolveSpokenLanguage());
+		consoleObservableLogger.debug(`updateForLanguage(): localizedVoice → ${localizedVoice}`);
+		consoleObservableLogger.debug('>>> Entering updateForLanguage()');
 		if (localizedVoice?.id === this.localizedVoice?.id) {
 			return;
 		}
 
 		const hadVoiceFocus = this.voicesContainer ? dom.isAncestorOfActiveElement(this.voicesContainer) : false;
+		consoleObservableLogger.debug(`updateForLanguage(): hadVoiceFocus → ${hadVoiceFocus}`);
 		this.player.stop();
 		this.localizedVoice = localizedVoice;
 		this.selectedVoice = undefined;
+		consoleObservableLogger.debug(`updateForLanguage(): this.localizedVoice → ${this.localizedVoice}`);
 		this.renderVoices();
 		if (hadVoiceFocus) {
+			consoleObservableLogger.debug(`updateForLanguage(): this.selectedVoice → ${this.selectedVoice}`);
 			this.voiceElements.values().next().value?.element.focus();
 		}
+		consoleObservableLogger.debug('<<< Exiting updateForLanguage()');
 	}
 
 	/**
@@ -942,26 +1047,35 @@ export class VoiceModeOnboardingBanner extends ChatInputNoticeWidget implements 
 	 */
 	private renderLocalizedVoice(container: HTMLElement, ariaLabel: string, voice: ILocalizedVoice): void {
 		const group = dom.append(container, dom.$('.voice-mode-onboarding-voices'));
+		consoleObservableLogger.debug(`renderLocalizedVoice(container=${container},ariaLabel=${ariaLabel},voice=${voice}): group → ${group}`);
 		group.setAttribute('aria-label', ariaLabel);
 
 		const option = dom.append(group, dom.$('.voice-mode-onboarding-voice'));
+		consoleObservableLogger.debug(`renderLocalizedVoice(container=${container},ariaLabel=${ariaLabel},voice=${voice}): option → ${option}`);
 		option.setAttribute('role', 'button');
 		option.tabIndex = 0;
+		consoleObservableLogger.debug(`renderLocalizedVoice(container=${container},ariaLabel=${ariaLabel},voice=${voice}): option.tabIndex → ${option.tabIndex}`);
 		const restingAria = localize('voiceMode.onboarding.voice.previewAriaLabel', "{0}. Hear how your agent will sound.", voice.label);
+		consoleObservableLogger.debug(`renderLocalizedVoice(container=${container},ariaLabel=${ariaLabel},voice=${voice}): restingAria → ${restingAria}`);
 		option.setAttribute('aria-label', restingAria);
 
 		this.appendVoiceIcon(option);
 
 		const label = dom.append(option, dom.$('span.voice-mode-onboarding-voice-label'));
+		consoleObservableLogger.debug(`renderLocalizedVoice(container=${container},ariaLabel=${ariaLabel},voice=${voice}): label → ${label}`);
 		label.textContent = voice.label;
 		this.voiceElements.set(voice.id, { element: option, label: voice.label, restingAria });
+		consoleObservableLogger.debug(`renderLocalizedVoice(container=${container},ariaLabel=${ariaLabel},voice=${voice}): label.textContent → ${label.textContent}`);
 
 		this.voicesDisposables.add(dom.addDisposableListener(option, dom.EventType.CLICK, () => this.previewLocalizedVoice(voice)));
 		this.voicesDisposables.add(dom.addDisposableListener(option, dom.EventType.KEY_DOWN, event => {
+			consoleObservableLogger.debug(`>>> Entering renderLocalizedVoice(container=${container},ariaLabel=${ariaLabel},voice=${voice})`);
 			const keyboardEvent = new StandardKeyboardEvent(event);
 			if (keyboardEvent.equals(KeyCode.Enter) || keyboardEvent.equals(KeyCode.Space)) {
+				consoleObservableLogger.debug(`renderLocalizedVoice(container=${container},ariaLabel=${ariaLabel},voice=${voice}): keyboardEvent → ${keyboardEvent}`);
 				keyboardEvent.preventDefault();
 				this.previewLocalizedVoice(voice);
+				consoleObservableLogger.debug(`<<< Exiting renderLocalizedVoice(container=${container},ariaLabel=${ariaLabel},voice=${voice})`);
 			}
 		}));
 	}
@@ -972,12 +1086,16 @@ export class VoiceModeOnboardingBanner extends ChatInputNoticeWidget implements 
 	 */
 	private appendVoiceIcon(option: HTMLElement): void {
 		const icon = dom.append(option, dom.$('span.voice-mode-onboarding-voice-icon'));
+		consoleObservableLogger.debug(`appendVoiceIcon(option=${option}): icon → ${icon}`);
 		dom.append(icon, dom.$(`span.codicon.codicon-${Codicon.play.id}.voice-mode-onboarding-voice-idle`)).setAttribute('aria-hidden', 'true');
 		dom.append(icon, dom.$(`span.codicon.codicon-${Codicon.checkCompact.id}.voice-mode-onboarding-voice-chosen`)).setAttribute('aria-hidden', 'true');
 		const bars = dom.append(icon, dom.$('span.voice-mode-onboarding-voice-bars'));
+		consoleObservableLogger.debug(`appendVoiceIcon(option=${option}): bars → ${bars}`);
 		bars.setAttribute('aria-hidden', 'true');
 		for (let bar = 0; bar < 3; bar++) {
+			consoleObservableLogger.debug(`>>> Entering appendVoiceIcon(option=${option})`);
 			dom.append(bars, dom.$('span.voice-mode-onboarding-voice-bar'));
+			consoleObservableLogger.debug(`<<< Exiting appendVoiceIcon(option=${option})`);
 		}
 	}
 
@@ -985,9 +1103,12 @@ export class VoiceModeOnboardingBanner extends ChatInputNoticeWidget implements 
 
 	private handleOptionKey(event: KeyboardEvent, voice: IVoiceModeVoice): void {
 		const keyboardEvent = new StandardKeyboardEvent(event);
+		consoleObservableLogger.debug(`handleOptionKey(event=${event},voice=${voice}): keyboardEvent → ${keyboardEvent}`);
 		if (keyboardEvent.equals(KeyCode.Enter) || keyboardEvent.equals(KeyCode.Space)) {
+			consoleObservableLogger.debug(`>>> Entering handleOptionKey(event=${event},voice=${voice})`);
 			keyboardEvent.preventDefault();
 			this.selectVoice(voice);
+			consoleObservableLogger.debug(`<<< Exiting handleOptionKey(event=${event},voice=${voice})`);
 			return;
 		}
 
@@ -995,11 +1116,14 @@ export class VoiceModeOnboardingBanner extends ChatInputNoticeWidget implements 
 		// options (selecting as they go, as a radio group should) rather than Tab
 		// walking through every one of them.
 		const forward = keyboardEvent.equals(KeyCode.RightArrow) || keyboardEvent.equals(KeyCode.DownArrow);
+		consoleObservableLogger.debug(`handleOptionKey(event=${event},voice=${voice}): forward → ${forward}`);
 		const backward = keyboardEvent.equals(KeyCode.LeftArrow) || keyboardEvent.equals(KeyCode.UpArrow);
+		consoleObservableLogger.debug(`handleOptionKey(event=${event},voice=${voice}): backward → ${backward}`);
 		if (forward || backward) {
 			keyboardEvent.preventDefault();
 			const index = VOICES.indexOf(voice);
 			const next = VOICES[(index + (forward ? 1 : VOICES.length - 1)) % VOICES.length];
+			consoleObservableLogger.debug(`handleOptionKey(event=${event},voice=${voice}): next → ${next}`);
 			this.selectVoice(next);
 			this.voiceElements.get(next.id)?.element.focus();
 		}
@@ -1022,6 +1146,7 @@ export class VoiceModeOnboardingBanner extends ChatInputNoticeWidget implements 
 			],
 		}, "Choose how your agent speaks to you. Adjust [[settings]] or [[how it's written]] anytime.");
 
+		consoleObservableLogger.debug(`>>> Entering renderDescription(container=${container})`);
 		dom.append(description, renderFormattedText(text, {
 			actionHandler: {
 				callback: index => {
@@ -1034,6 +1159,7 @@ export class VoiceModeOnboardingBanner extends ChatInputNoticeWidget implements 
 			},
 		}, dom.$('span')));
 
+		consoleObservableLogger.error(`Exception in renderDescription(container=${container}): (no error binding)`);
 		// `renderFormattedText` gives each anchor a click listener and nothing
 		// else, so make them real controls: reachable by Tab and operable by
 		// Enter or Space like any other button. The renderer owns this DOM, so a
@@ -1041,12 +1167,15 @@ export class VoiceModeOnboardingBanner extends ChatInputNoticeWidget implements 
 		// eslint-disable-next-line no-restricted-syntax
 		for (const link of description.querySelectorAll('a')) {
 			link.tabIndex = 0;
+			consoleObservableLogger.debug(`renderDescription(container=${container}): link.tabIndex → ${link.tabIndex}`);
 			link.setAttribute('role', 'button');
 			this._register(dom.addDisposableListener(link, dom.EventType.KEY_DOWN, event => {
 				const keyboardEvent = new StandardKeyboardEvent(event);
+				consoleObservableLogger.debug(`renderDescription(container=${container}): keyboardEvent → ${keyboardEvent}`);
 				if (keyboardEvent.equals(KeyCode.Enter) || keyboardEvent.equals(KeyCode.Space)) {
 					keyboardEvent.preventDefault();
 					link.click();
+					consoleObservableLogger.debug(`<<< Exiting renderDescription(container=${container})`);
 				}
 			}));
 		}
@@ -1058,11 +1187,13 @@ export class VoiceModeOnboardingBanner extends ChatInputNoticeWidget implements 
 	 * ever "I am done here" - and closing is what hands the session back.
 	 */
 	private renderClose(): void {
+		consoleObservableLogger.debug('>>> Entering renderClose()');
 		this.addDismissAction({
 			className: 'voice-mode-onboarding-close',
 			ariaLabel: localize('voiceMode.onboarding.close', "Close the introduction"),
 			onActivate: () => this.finish(),
 		});
+		consoleObservableLogger.debug('<<< Exiting renderClose()');
 	}
 
 	/**
@@ -1074,19 +1205,25 @@ export class VoiceModeOnboardingBanner extends ChatInputNoticeWidget implements 
 		super.setVisible(visible);
 		this.animator?.setSuspended(!visible);
 		if (!visible) {
+			consoleObservableLogger.debug(`>>> Entering setVisible(visible=${visible})`);
 			this.player.stop();
+			consoleObservableLogger.debug(`<<< Exiting setVisible(visible=${visible})`);
 		}
 	}
 
 	private selectVoice(voice: IVoiceModeVoice): void {
 		if (this.player.playingVoice === voice.id) {
+			consoleObservableLogger.debug(`>>> Entering selectVoice(voice=${voice})`);
 			this.player.stop();
 			status(localize('voiceMode.onboarding.voice.previewStopped', "{0} preview stopped.", voice.label));
+			consoleObservableLogger.error(`Exception in selectVoice(voice=${voice}): (no error binding)`);
+			consoleObservableLogger.debug(`<<< Exiting selectVoice(voice=${voice})`);
 			return;
 		}
 		this.logAction('selectVoice');
 		this.selectedVoice = voice;
 		this.updateSelection();
+		consoleObservableLogger.debug(`selectVoice(voice=${voice}): this.selectedVoice → ${this.selectedVoice}`);
 		this.player.play(voice.sampleId, voice.id);
 		status(localize('voiceMode.onboarding.voice.selected', "{0} selected.", voice.label));
 		this.configurationService.updateValue(VOICE_SETTING, voice.id, ConfigurationTarget.USER)
@@ -1099,8 +1236,10 @@ export class VoiceModeOnboardingBanner extends ChatInputNoticeWidget implements 
 	 */
 	private previewLocalizedVoice(voice: ILocalizedVoice): void {
 		if (this.player.playingVoice === voice.id) {
+			consoleObservableLogger.debug(`>>> Entering previewLocalizedVoice(voice=${voice})`);
 			this.player.stop();
 			status(localize('voiceMode.onboarding.voice.localizedStopped', "{0} preview stopped.", voice.label));
+			consoleObservableLogger.debug(`<<< Exiting previewLocalizedVoice(voice=${voice})`);
 			return;
 		}
 		this.logAction('previewVoice');
@@ -1115,10 +1254,13 @@ export class VoiceModeOnboardingBanner extends ChatInputNoticeWidget implements 
 	 */
 	private resolveSpokenLanguage(): string {
 		if (this.options.voiceLanguage) {
+			consoleObservableLogger.debug('>>> Entering resolveSpokenLanguage()');
+			consoleObservableLogger.debug('<<< Exiting resolveSpokenLanguage()');
 			return this.options.voiceLanguage;
 		}
 
 		const configuredLanguage = this.configurationService.getValue<string>(VOICE_LANGUAGE_SETTING)?.trim();
+		consoleObservableLogger.debug(`resolveSpokenLanguage(): configuredLanguage → ${configuredLanguage}`);
 		if (configuredLanguage && configuredLanguage.toLowerCase() !== 'auto') {
 			return configuredLanguage;
 		}
@@ -1127,8 +1269,10 @@ export class VoiceModeOnboardingBanner extends ChatInputNoticeWidget implements 
 
 	private updateSelection(): void {
 		for (const [id, entry] of this.voiceElements) {
+			consoleObservableLogger.debug('>>> Entering updateSelection()');
 			const selected = id === this.selectedVoice?.id;
 			entry.element.classList.toggle('selected', selected);
+			consoleObservableLogger.debug('<<< Exiting updateSelection()');
 			entry.element.setAttribute('aria-checked', String(selected));
 		}
 		this.updateTabStop();
@@ -1140,15 +1284,19 @@ export class VoiceModeOnboardingBanner extends ChatInputNoticeWidget implements 
 	 */
 	private updateTabStop(): void {
 		let first = true;
+		consoleObservableLogger.debug(`updateTabStop(): first → ${first}`);
+		consoleObservableLogger.debug('>>> Entering updateTabStop()');
 		for (const [id, entry] of this.voiceElements) {
 			const isTabStop = this.selectedVoice === undefined ? first : id === this.selectedVoice.id;
 			entry.element.tabIndex = isTabStop ? 0 : -1;
 			first = false;
+			consoleObservableLogger.debug('<<< Exiting updateTabStop()');
 		}
 	}
 
 	private updatePlaying(playingVoice: string | undefined): void {
 		for (const [id, entry] of this.voiceElements) {
+			consoleObservableLogger.debug(`>>> Entering updatePlaying(playingVoice=${playingVoice})`);
 			const playing = id === playingVoice;
 			entry.element.classList.toggle('playing', playing);
 			entry.element.setAttribute('aria-label', playing
@@ -1159,16 +1307,20 @@ export class VoiceModeOnboardingBanner extends ChatInputNoticeWidget implements 
 	}
 
 	private finish(): void {
+		consoleObservableLogger.debug('>>> Entering finish()');
 		this.player.stop();
 		this.logAction('close');
 		this.options.onDismiss();
+		consoleObservableLogger.debug('<<< Exiting finish()');
 	}
 
 	private logAction(action: VoiceModeOnboardingAction): void {
+		consoleObservableLogger.debug(`>>> Entering logAction(action=${action})`);
 		this.telemetryService.publicLog2<VoiceModeOnboardingActionEvent, VoiceModeOnboardingActionClassification>(
 			'voiceModeOnboarding.action',
 			{ action, source: this.options.source }
 		);
+		consoleObservableLogger.debug(`<<< Exiting logAction(action=${action})`);
 	}
 }
 
@@ -1208,6 +1360,7 @@ export class VoiceModeOnboardingService extends Disposable implements IVoiceMode
 		@IInstantiationService private readonly instantiationService: IInstantiationService,
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(instantiationService=${instantiationService})`);
 
 		this.onboarding = this._register(this.instantiationService.createInstance(ChatInputOnboarding, {
 			storageKey: AgentsVoiceStorageKeys.IntroBannerShown,
@@ -1215,18 +1368,26 @@ export class VoiceModeOnboardingService extends Disposable implements IVoiceMode
 	}
 
 	registerHost(options: IChatInputOnboardingHostOptions): IDisposable {
+		consoleObservableLogger.debug(`>>> Entering registerHost(options=${options})`);
+		consoleObservableLogger.debug(`<<< Exiting registerHost(options=${options})`);
 		return this.onboarding.registerHost(options);
 	}
 
 	showIfNeeded(): void {
+		consoleObservableLogger.debug('>>> Entering showIfNeeded()');
 		this.onboarding.showIfNeeded(context => this.createBanner(context, 'automatic'));
+		consoleObservableLogger.debug('<<< Exiting showIfNeeded()');
 	}
 
 	show(): boolean {
+		consoleObservableLogger.debug('>>> Entering show()');
+		consoleObservableLogger.debug('<<< Exiting show()');
 		return this.onboarding.show(context => this.createBanner(context, 'manual'));
 	}
 
 	private createBanner(context: IChatInputOnboardingContext, source: 'automatic' | 'manual'): VoiceModeOnboardingBanner {
+		consoleObservableLogger.debug(`>>> Entering createBanner(context=${context},source=${source})`);
+		consoleObservableLogger.debug(`<<< Exiting createBanner(context=${context},source=${source})`);
 		return this.instantiationService.createInstance(VoiceModeOnboardingBanner, {
 			container: context.container,
 			onDismiss: () => context.dismiss(dom.isAncestorOfActiveElement(context.container)),

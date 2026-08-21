@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -55,8 +56,10 @@ export async function request(options: IRequestOptions, token: CancellationToken
 }
 
 function getRequestHeaders(options: IRequestOptions) {
+	consoleObservableLogger.debug(`>>> Entering getRequestHeaders(options=${options})`);
 	if (options.headers || options.user || options.password || options.proxyAuthorization) {
 		const headers = new Headers();
+		consoleObservableLogger.debug(`getRequestHeaders(options=${options}): headers → ${headers}`);
 		outer: for (const k in options.headers) {
 			switch (k.toLowerCase()) {
 				case 'user-agent':
@@ -80,6 +83,7 @@ function getRequestHeaders(options: IRequestOptions) {
 		if (options.proxyAuthorization) {
 			headers.set('Proxy-Authorization', options.proxyAuthorization);
 		}
+	consoleObservableLogger.debug(`<<< Exiting getRequestHeaders(options=${options})`);
 		return headers;
 	}
 	return undefined;
@@ -88,6 +92,7 @@ function getRequestHeaders(options: IRequestOptions) {
 function getResponseHeaders(res: Response): IHeaders {
 	const headers: IHeaders = Object.create(null);
 	res.headers.forEach((value, key) => {
+		consoleObservableLogger.debug(`>>> Entering getResponseHeaders(res=${res})`);
 		if (headers[key]) {
 			if (Array.isArray(headers[key])) {
 				headers[key].push(value);
@@ -96,6 +101,7 @@ function getResponseHeaders(res: Response): IHeaders {
 			}
 		} else {
 			headers[key] = value;
+		consoleObservableLogger.debug(`<<< Exiting getResponseHeaders(res=${res})`);
 		}
 	});
 	return headers;

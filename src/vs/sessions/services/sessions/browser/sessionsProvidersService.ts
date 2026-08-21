@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -40,6 +41,8 @@ class SessionsProvidersService extends Disposable implements ISessionsProvidersS
 
 	registerProvider(provider: ISessionsProvider): IDisposable {
 		if (this._providers.has(provider.id)) {
+			consoleObservableLogger.debug(`>>> Entering registerProvider(provider=${provider})`);
+			consoleObservableLogger.debug(`<<< Exiting registerProvider(provider=${provider})`);
 			throw new Error(`Sessions provider '${provider.id}' is already registered.`);
 		}
 
@@ -48,6 +51,7 @@ class SessionsProvidersService extends Disposable implements ISessionsProvidersS
 
 		return toDisposable(() => {
 			const entry = this._providers.get(provider.id);
+			consoleObservableLogger.debug(`registerProvider(provider=${provider}): entry → ${entry}`);
 			if (entry) {
 				this._providers.delete(provider.id);
 				this._onDidChangeProviders.fire({ added: [], removed: [provider] });
@@ -61,10 +65,14 @@ class SessionsProvidersService extends Disposable implements ISessionsProvidersS
 	 * providers with equal order keep their registration order.
 	 */
 	getProviders(): ISessionsProvider[] {
+		consoleObservableLogger.debug('>>> Entering getProviders()');
+		consoleObservableLogger.debug('<<< Exiting getProviders()');
 		return Array.from(this._providers.values()).sort((a, b) => a.order - b.order);
 	}
 
 	getProvider<T extends ISessionsProvider>(providerId: string): T | undefined {
+		consoleObservableLogger.debug(`>>> Entering getProvider(providerId=${providerId})`);
+		consoleObservableLogger.debug(`<<< Exiting getProvider(providerId=${providerId})`);
 		return this._providers.get(providerId) as T | undefined;
 	}
 }

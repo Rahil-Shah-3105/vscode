@@ -8,6 +8,7 @@ import { Disposable } from '../../../base/common/lifecycle.js';
 import { equals } from '../../../base/common/objects.js';
 import { createDecorator } from '../../instantiation/common/instantiation.js';
 import type { IAgentHostManagedSettingsPermissions } from '../common/agentHostManagedSettings.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 
 export const IAgentHostManagedSettingsService = createDecorator<IAgentHostManagedSettingsService>('agentHostManagedSettingsService');
 
@@ -34,8 +35,11 @@ export class AgentHostManagedSettingsService extends Disposable implements IAgen
 
 	setClientPermissions(clientId: string, permissions: IAgentHostManagedSettingsPermissions): void {
 		if (Object.keys(permissions).length === 0) {
+			consoleObservableLogger.debug(`>>> Entering setClientPermissions(clientId=${clientId},permissions=${permissions})`); const _start = Date.now();
+			consoleObservableLogger.debug(`<<< Exiting setClientPermissions(clientId=${clientId},permissions=${permissions})`);
 			this._permissionsByClient.delete(clientId);
 		} else {
+			consoleObservableLogger.info(`setClientPermissions(clientId=${clientId}, permissions=${permissions}): API call took ${Date.now() - _start} ms`);
 			this._permissionsByClient.set(clientId, permissions);
 		}
 		this._updatePermissions();
@@ -43,17 +47,24 @@ export class AgentHostManagedSettingsService extends Disposable implements IAgen
 
 	removeClientPermissions(clientId: string): void {
 		if (this._permissionsByClient.delete(clientId)) {
+			consoleObservableLogger.debug(`>>> Entering removeClientPermissions(clientId=${clientId})`); const _start = Date.now();
+			consoleObservableLogger.info(`removeClientPermissions(clientId=${clientId}): API call took ${Date.now() - _start} ms`);
 			this._updatePermissions();
+			consoleObservableLogger.debug(`<<< Exiting removeClientPermissions(clientId=${clientId})`);
 		}
 	}
 
 	private _updatePermissions(): void {
 		const permissions: IAgentHostManagedSettingsPermissions = {};
 		const deny = new Set<string>();
+		consoleObservableLogger.debug(`_updatePermissions(): deny → ${deny}`);
+		consoleObservableLogger.debug('>>> Entering _updatePermissions()');
 		const ask = new Set<string>();
+		consoleObservableLogger.debug(`_updatePermissions(): ask → ${ask}`);
 		for (const contribution of this._permissionsByClient.values()) {
 			if (contribution.disableBypassPermissionsMode === 'disable') {
 				permissions.disableBypassPermissionsMode = 'disable';
+				consoleObservableLogger.debug(`_updatePermissions(): permissions.disableBypassPermissionsMode → ${permissions.disableBypassPermissionsMode}`);
 			}
 			if (contribution.deny) {
 				contribution.deny.forEach(rule => deny.add(rule));
@@ -64,9 +75,11 @@ export class AgentHostManagedSettingsService extends Disposable implements IAgen
 		}
 		if (deny.size > 0) {
 			permissions.deny = [...deny];
+			consoleObservableLogger.debug(`_updatePermissions(): permissions.deny → ${permissions.deny}`);
 		}
 		if (ask.size > 0) {
 			permissions.ask = [...ask];
+			consoleObservableLogger.debug(`_updatePermissions(): permissions.ask → ${permissions.ask}`);
 		}
 		if (!equals(this._permissions, permissions)) {
 			this._permissions = permissions;

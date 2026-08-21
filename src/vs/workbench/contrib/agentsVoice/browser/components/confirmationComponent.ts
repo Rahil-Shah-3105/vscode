@@ -6,6 +6,7 @@
 import * as dom from '../../../../../base/browser/dom.js';
 import { localize } from '../../../../../nls.js';
 import type { IPendingToolConfirmation } from '../../../chat/browser/voiceClient/voiceSessionController.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { FONT_SIZE, FONT_WEIGHT } from './tokens.js';
 
 export interface ToolConfirmationsProps {
@@ -15,35 +16,47 @@ export interface ToolConfirmationsProps {
 
 function createConfirmationRow(tc: IPendingToolConfirmation, onOpenSession: ToolConfirmationsProps['onOpenSession']): HTMLElement {
 	const row = dom.$('div');
+	consoleObservableLogger.debug(`createConfirmationRow(tc=${tc},onOpenSession=${onOpenSession}): row → ${row}`);
 	row.style.cssText = 'display:flex;flex-direction:column;gap:3px;';
 
 	const label = dom.$('span');
+	consoleObservableLogger.debug(`createConfirmationRow(tc=${tc},onOpenSession=${onOpenSession}): label → ${label}`);
 	label.style.cssText = `font-size:${FONT_SIZE.body};color:var(--vscode-editorWarning-foreground);font-weight:${FONT_WEIGHT.medium};`;
 	label.textContent = tc.sessionLabel;
+	consoleObservableLogger.debug(`createConfirmationRow(tc=${tc},onOpenSession=${onOpenSession}): label.textContent → ${label.textContent}`);
 
 	const desc = dom.$('span');
+	consoleObservableLogger.debug(`createConfirmationRow(tc=${tc},onOpenSession=${onOpenSession}): desc → ${desc}`);
 	desc.style.cssText = `font-size:${FONT_SIZE.body};color:var(--vscode-descriptionForeground);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;`;
 	desc.textContent = tc.description;
+	consoleObservableLogger.debug(`createConfirmationRow(tc=${tc},onOpenSession=${onOpenSession}): desc.textContent → ${desc.textContent}`);
 
 	const btnRow = dom.$('div');
+	consoleObservableLogger.debug(`createConfirmationRow(tc=${tc},onOpenSession=${onOpenSession}): btnRow → ${btnRow}`);
 	btnRow.style.cssText = 'display:flex;gap:6px;';
 
 	const btnStyle = `-webkit-app-region:no-drag;border:none;color:var(--vscode-button-foreground);font-size:${FONT_SIZE.body};padding:2px 8px;border-radius:3px;cursor:pointer;`;
+	consoleObservableLogger.debug(`createConfirmationRow(tc=${tc},onOpenSession=${onOpenSession}): btnStyle → ${btnStyle}`);
 
 	if (tc.type === 'approval') {
+		consoleObservableLogger.debug(`>>> Entering createConfirmationRow(tc=${tc},onOpenSession=${onOpenSession})`);
 		const approveBtn = dom.$('button');
 		approveBtn.style.cssText = `${btnStyle}background:var(--vscode-charts-green);`;
+		consoleObservableLogger.debug(`createConfirmationRow(tc=${tc},onOpenSession=${onOpenSession}): approveBtn → ${approveBtn}`);
 		approveBtn.textContent = localize('agentsVoice.approve', "Approve");
 		approveBtn.addEventListener('click', () => tc.approve());
 
 		const denyBtn = dom.$('button');
+		consoleObservableLogger.debug(`createConfirmationRow(tc=${tc},onOpenSession=${onOpenSession}): denyBtn → ${denyBtn}`);
 		denyBtn.style.cssText = `${btnStyle}background:var(--vscode-editorError-foreground);`;
 		denyBtn.textContent = localize('agentsVoice.deny', "Deny");
 		denyBtn.addEventListener('click', () => tc.deny());
 
+		consoleObservableLogger.debug(`<<< Exiting createConfirmationRow(tc=${tc},onOpenSession=${onOpenSession})`);
 		btnRow.append(approveBtn, denyBtn);
 	} else {
 		const openBtn = dom.$('button');
+		consoleObservableLogger.debug(`createConfirmationRow(tc=${tc},onOpenSession=${onOpenSession}): openBtn → ${openBtn}`);
 		openBtn.style.cssText = `${btnStyle}background:var(--vscode-button-background);`;
 		openBtn.textContent = localize('agentsVoice.openInVSCode', "Open in VS Code");
 		openBtn.addEventListener('click', () => onOpenSession(tc.sessionResource));
@@ -61,12 +74,15 @@ export interface ToolConfirmationsComponent {
 }
 
 export function createToolConfirmations(): ToolConfirmationsComponent {
+	consoleObservableLogger.debug('>>> Entering createToolConfirmations()');
 	const container = dom.$('div');
+	consoleObservableLogger.debug(`createToolConfirmations(): container → ${container}`);
 	container.style.cssText = 'display:flex;flex-direction:column;gap:4px;padding:6px 2px 2px;border-top:1px solid var(--vscode-editorWidget-background);margin-top:4px;';
 
 	return {
 		element: container,
 		update(props: ToolConfirmationsProps) {
+			consoleObservableLogger.debug(`>>> Entering update(props=${props})`);
 			dom.clearNode(container);
 			if (props.confirmations.length === 0) {
 				container.style.display = 'none';
@@ -76,6 +92,7 @@ export function createToolConfirmations(): ToolConfirmationsComponent {
 			for (const tc of props.confirmations) {
 				container.append(createConfirmationRow(tc, props.onOpenSession));
 			}
+			consoleObservableLogger.debug(`<<< Exiting update(props=${props})`);
 		}
 	};
 }

@@ -3,6 +3,7 @@
  *  Licensed under the MIT License. See License.txt in the project root for license information.
  *--------------------------------------------------------------------------------------------*/
 import * as vscode from 'vscode';
+import logger from "./utils/logger.js";
 
 export interface MermaidWebviewInfo {
 	readonly id: string;
@@ -36,6 +37,8 @@ export class MermaidWebviewManager {
 
 	public registerWebview(id: string, webview: vscode.Webview, mermaidSource: string, title: string | undefined, type: 'chat' | 'editor'): vscode.Disposable {
 		if (this._webviews.has(id)) {
+			logger.debug(`>>> Entering registerWebview(id=${id},webview=${webview},mermaidSource=${mermaidSource},title=${title},type=${type})`);
+			logger.debug(`<<< Exiting registerWebview(id=${id},webview=${webview},mermaidSource=${mermaidSource},title=${title},type=${type})`);
 			throw new Error(`Webview with id ${id} is already registered.`);
 		}
 
@@ -55,17 +58,25 @@ export class MermaidWebviewManager {
 
 		// Clear active if this was the active webview
 		if (this._activeWebviewId === id) {
+			logger.debug(`>>> Entering unregisterWebview(id=${id})`);
 			this._activeWebviewId = undefined;
+			logger.debug(`unregisterWebview(id=${id}): this._activeWebviewId → ${this._activeWebviewId}`);
+			logger.debug(`<<< Exiting unregisterWebview(id=${id})`);
 		}
 	}
 
 	public setActiveWebview(id: string): void {
 		if (this._webviews.has(id)) {
+			logger.debug(`>>> Entering setActiveWebview(id=${id})`);
 			this._activeWebviewId = id;
+			logger.debug(`setActiveWebview(id=${id}): this._activeWebviewId → ${this._activeWebviewId}`);
+			logger.debug(`<<< Exiting setActiveWebview(id=${id})`);
 		}
 	}
 
 	public getWebview(id: string): MermaidWebviewInfo | undefined {
+		logger.debug(`>>> Entering getWebview(id=${id})`);
+		logger.debug(`<<< Exiting getWebview(id=${id})`);
 		return this._webviews.get(id);
 	}
 
@@ -73,7 +84,10 @@ export class MermaidWebviewManager {
 	 * Sends a reset pan/zoom message to a specific webview by ID.
 	 */
 	public resetPanZoom(id: string | undefined): void {
+		logger.debug(`>>> Entering resetPanZoom(id=${id})`);
 		const target = id ? this._webviews.get(id) : this.activeWebview;
+		logger.debug(`resetPanZoom(id=${id}): target → ${target}`);
 		target?.webview.postMessage({ type: 'resetPanZoom' });
+		logger.debug(`<<< Exiting resetPanZoom(id=${id})`);
 	}
 }

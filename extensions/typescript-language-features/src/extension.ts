@@ -26,6 +26,7 @@ import { onCaseInsensitiveFileSystem } from './utils/fs.electron';
 import { Lazy } from './utils/lazy';
 import { getPackageInfo } from './utils/packageInfo';
 import * as temp from './utils/temp.electron';
+const logger = new Logger();
 import { conditionalRegistration, requireGlobalUnifiedConfig, requireHasVsCodeExtension } from './languageFeatures/util/dependentRegistration';
 import { DisposableStore } from './utils/dispose';
 
@@ -110,5 +111,7 @@ export function activate(
 }
 
 export function deactivate() {
+	logger.debug('>>> Entering deactivate()');
 	fs.rmSync(temp.instanceTempDir.value, { recursive: true, force: true });
+	logger.debug('<<< Exiting deactivate()');
 }

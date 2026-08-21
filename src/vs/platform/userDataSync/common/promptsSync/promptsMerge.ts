@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -25,6 +26,7 @@ export function merge(local: IStringDictionary<string>, remote: IStringDictionar
 	const localRemoved: Set<string> = new Set<string>();
 
 	if (!remote) {
+		consoleObservableLogger.debug(`>>> Entering merge(local=${local},remote=${remote},base=${base})`);
 		return {
 			local: { added: localAdded, updated: localUpdated, removed: [...localRemoved.values()] },
 			remote: { added: local, updated: {}, removed: [] },
@@ -33,6 +35,7 @@ export function merge(local: IStringDictionary<string>, remote: IStringDictionar
 	}
 
 	const localToRemote = compare(local, remote);
+	consoleObservableLogger.debug(`merge(local=${local},remote=${remote},base=${base}): localToRemote → ${localToRemote}`);
 	if (localToRemote.added.size === 0 && localToRemote.removed.size === 0 && localToRemote.updated.size === 0) {
 		// No changes found between local and remote.
 		return {
@@ -43,7 +46,9 @@ export function merge(local: IStringDictionary<string>, remote: IStringDictionar
 	}
 
 	const baseToLocal = compare(base, local);
+	consoleObservableLogger.debug(`merge(local=${local},remote=${remote},base=${base}): baseToLocal → ${baseToLocal}`);
 	const baseToRemote = compare(base, remote);
+	consoleObservableLogger.debug(`merge(local=${local},remote=${remote},base=${base}): baseToRemote → ${baseToRemote}`);
 
 	const remoteAdded: IStringDictionary<string> = {};
 	const remoteUpdated: IStringDictionary<string> = {};
@@ -152,12 +157,17 @@ export function merge(local: IStringDictionary<string>, remote: IStringDictionar
 
 function compare(from: IStringDictionary<string> | null, to: IStringDictionary<string> | null): { added: Set<string>; removed: Set<string>; updated: Set<string> } {
 	const fromKeys = from ? Object.keys(from) : [];
+	consoleObservableLogger.debug(`compare(from=${from},to=${to}): fromKeys → ${fromKeys}`);
 	const toKeys = to ? Object.keys(to) : [];
+	consoleObservableLogger.debug(`compare(from=${from},to=${to}): toKeys → ${toKeys}`);
 	const added = toKeys.filter(key => !fromKeys.includes(key)).reduce((r, key) => { r.add(key); return r; }, new Set<string>());
+	consoleObservableLogger.debug(`compare(from=${from},to=${to}): added → ${added}`);
 	const removed = fromKeys.filter(key => !toKeys.includes(key)).reduce((r, key) => { r.add(key); return r; }, new Set<string>());
+	consoleObservableLogger.debug(`compare(from=${from},to=${to}): removed → ${removed}`);
 	const updated: Set<string> = new Set<string>();
 
 	for (const key of fromKeys) {
+		consoleObservableLogger.debug(`>>> Entering compare(from=${from},to=${to})`);
 		if (removed.has(key)) {
 			continue;
 		}
@@ -165,6 +175,7 @@ function compare(from: IStringDictionary<string> | null, to: IStringDictionary<s
 		const toPrompt = to![key];
 		if (fromPrompt !== toPrompt) {
 			updated.add(key);
+		consoleObservableLogger.debug(`<<< Exiting compare(from=${from},to=${to})`);
 		}
 	}
 
@@ -172,6 +183,8 @@ function compare(from: IStringDictionary<string> | null, to: IStringDictionary<s
 }
 
 export function areSame(a: IStringDictionary<string>, b: IStringDictionary<string>): boolean {
+	consoleObservableLogger.debug(`>>> Entering areSame(a=${a},b=${b})`);
 	const { added, removed, updated } = compare(a, b);
+	consoleObservableLogger.debug(`<<< Exiting areSame(a=${a},b=${b})`);
 	return added.size === 0 && removed.size === 0 && updated.size === 0;
 }

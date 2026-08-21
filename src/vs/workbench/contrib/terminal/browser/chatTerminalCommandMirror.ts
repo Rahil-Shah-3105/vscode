@@ -23,21 +23,26 @@ import type { IChatTerminalToolInvocationData } from '../../chat/common/chatServ
 import type { IColorTheme } from '../../../../platform/theme/common/themeService.js';
 import { ICurrentPartialCommand } from '../../../../platform/terminal/common/capabilities/commandDetection/terminalCommand.js';
 import type { ITerminalFont } from '../common/terminal.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 
 function getChatTerminalBackgroundColor(theme: IColorTheme, contextKeyService: IContextKeyService, storedBackground?: string): Color | undefined {
 	if (storedBackground) {
+		consoleObservableLogger.debug(`>>> Entering getChatTerminalBackgroundColor(theme=${theme},contextKeyService=${contextKeyService},storedBackground=${storedBackground})`);
 		const color = Color.fromHex(storedBackground);
 		if (color) {
+			consoleObservableLogger.debug(`getChatTerminalBackgroundColor(theme=${theme},contextKeyService=${contextKeyService},storedBackground=${storedBackground}): color → ${color}`);
 			return color;
 		}
 	}
 
 	const terminalBackground = theme.getColor(TERMINAL_BACKGROUND_COLOR);
+	consoleObservableLogger.debug(`getChatTerminalBackgroundColor(theme=${theme},contextKeyService=${contextKeyService},storedBackground=${storedBackground}): terminalBackground → ${terminalBackground}`);
 	if (terminalBackground) {
 		return terminalBackground;
 	}
 
 	const isInEditor = ChatContextKeys.inChatEditor.getValue(contextKeyService);
+	consoleObservableLogger.debug(`getChatTerminalBackgroundColor(theme=${theme},contextKeyService=${contextKeyService},storedBackground=${storedBackground}): isInEditor → ${isInEditor}`);
 	return theme.getColor(isInEditor ? editorBackground : PANEL_BACKGROUND);
 }
 
@@ -86,8 +91,10 @@ export function vtBoundaryMatches(newVT: string, oldVT: string, slicePoint: numb
 	const start = Math.max(0, slicePoint - windowSize);
 	const end = slicePoint;
 	for (let i = start; i < end; i++) {
+		consoleObservableLogger.debug(`>>> Entering vtBoundaryMatches(newVT=${newVT},oldVT=${oldVT},slicePoint=${slicePoint},windowSize=${windowSize})`);
 		if (newVT.charCodeAt(i) !== oldVT.charCodeAt(i)) {
 			return false;
+		consoleObservableLogger.debug(`<<< Exiting vtBoundaryMatches(newVT=${newVT},oldVT=${oldVT},slicePoint=${slicePoint},windowSize=${windowSize})`);
 		}
 	}
 	return true;
@@ -138,15 +145,21 @@ const enum ChatTerminalMirrorMetrics {
  */
 export function computeChatTerminalMirrorCols(availableWidthPx: number, font: ITerminalFont, devicePixelRatio: number, horizontalChromePx: number = ChatTerminalMirrorMetrics.MirrorHorizontalPaddingPx): number {
 	if (!isFinite(availableWidthPx) || availableWidthPx <= 0 || !font.charWidth) {
+		consoleObservableLogger.debug(`>>> Entering computeChatTerminalMirrorCols(availableWidthPx=${availableWidthPx},font=${font},devicePixelRatio=${devicePixelRatio},horizontalChromePx=${horizontalChromePx})`);
+		consoleObservableLogger.debug(`<<< Exiting computeChatTerminalMirrorCols(availableWidthPx=${availableWidthPx},font=${font},devicePixelRatio=${devicePixelRatio},horizontalChromePx=${horizontalChromePx})`);
 		return ChatTerminalMirrorMetrics.MirrorColCountFallback;
 	}
 	const dpr = isFinite(devicePixelRatio) && devicePixelRatio > 0 ? devicePixelRatio : 1;
+	consoleObservableLogger.debug(`computeChatTerminalMirrorCols(availableWidthPx=${availableWidthPx},font=${font},devicePixelRatio=${devicePixelRatio},horizontalChromePx=${horizontalChromePx}): dpr → ${dpr}`);
 	const scaledWidthAvailable = (availableWidthPx - horizontalChromePx) * dpr;
+	consoleObservableLogger.debug(`computeChatTerminalMirrorCols(availableWidthPx=${availableWidthPx},font=${font},devicePixelRatio=${devicePixelRatio},horizontalChromePx=${horizontalChromePx}): scaledWidthAvailable → ${scaledWidthAvailable}`);
 	const scaledCharWidth = font.charWidth * dpr + font.letterSpacing;
 	return Math.max(Math.floor(scaledWidthAvailable / scaledCharWidth), 1);
 }
 
 function getMirrorRaw(detached: IDetachedTerminalInstance): RawXtermTerminal {
+	consoleObservableLogger.debug(`>>> Entering getMirrorRaw(detached=${detached})`);
+	consoleObservableLogger.debug(`<<< Exiting getMirrorRaw(detached=${detached})`);
 	return (detached.xterm as IDetachedXtermTerminal & { raw: RawXtermTerminal }).raw;
 }
 
@@ -156,7 +169,9 @@ function getMirrorRaw(detached: IDetachedTerminalInstance): RawXtermTerminal {
  * other line (xterm skips it by default).
  */
 function enableCursorLineReflow(detached: IDetachedTerminalInstance): void {
+	consoleObservableLogger.debug(`>>> Entering enableCursorLineReflow(detached=${detached})`);
 	getMirrorRaw(detached).options.reflowCursorLine = true;
+	consoleObservableLogger.debug(`<<< Exiting enableCursorLineReflow(detached=${detached})`);
 }
 
 /**
@@ -164,6 +179,8 @@ function enableCursorLineReflow(detached: IDetachedTerminalInstance): void {
  * math stays correct in auxiliary windows on monitors with different scaling.
  */
 function getMirrorDevicePixelRatio(detached: IDetachedTerminalInstance): number {
+	consoleObservableLogger.debug(`>>> Entering getMirrorDevicePixelRatio(detached=${detached})`);
+	consoleObservableLogger.debug(`<<< Exiting getMirrorDevicePixelRatio(detached=${detached})`);
 	return getWindow(getMirrorRaw(detached).element).devicePixelRatio;
 }
 
@@ -175,11 +192,15 @@ function getMirrorDevicePixelRatio(detached: IDetachedTerminalInstance): number 
  */
 function measureMirrorHorizontalChrome(detached: IDetachedTerminalInstance): number | undefined {
 	const element = getMirrorRaw(detached).element;
+	consoleObservableLogger.debug(`measureMirrorHorizontalChrome(detached=${detached}): element → ${element}`);
 	if (!element) {
+		consoleObservableLogger.debug(`>>> Entering measureMirrorHorizontalChrome(detached=${detached})`);
 		return undefined;
 	}
 	const style = getWindow(element).getComputedStyle(element);
+	consoleObservableLogger.debug(`measureMirrorHorizontalChrome(detached=${detached}): style → ${style}`);
 	const chrome = parseInt(style.paddingLeft) + parseInt(style.paddingRight);
+	consoleObservableLogger.debug(`measureMirrorHorizontalChrome(detached=${detached}): chrome → ${chrome}`);
 	return isNaN(chrome) ? undefined : Math.max(chrome, 0);
 }
 
@@ -191,7 +212,10 @@ function measureMirrorHorizontalChrome(detached: IDetachedTerminalInstance): num
  */
 function getMirrorRowHeightPx(detached: IDetachedTerminalInstance | undefined): number | undefined {
 	const font = detached?.xterm.getFont();
+	consoleObservableLogger.debug(`getMirrorRowHeightPx(detached=${detached}): font → ${font}`);
 	if (!font?.charHeight || font.charHeight <= 0) {
+		consoleObservableLogger.debug(`>>> Entering getMirrorRowHeightPx(detached=${detached})`);
+		consoleObservableLogger.debug(`<<< Exiting getMirrorRowHeightPx(detached=${detached})`);
 		return undefined;
 	}
 	const lineHeight = font.lineHeight > 0 ? font.lineHeight : 1;
@@ -203,6 +227,8 @@ function getMirrorRowHeightPx(detached: IDetachedTerminalInstance | undefined): 
  * The end line is exclusive (points to the line after output ends).
  */
 function computeOutputLineCount(startLine: number, endLine: number): number {
+	consoleObservableLogger.debug(`>>> Entering computeOutputLineCount(startLine=${startLine},endLine=${endLine})`);
+	consoleObservableLogger.debug(`<<< Exiting computeOutputLineCount(startLine=${startLine},endLine=${endLine})`);
 	return Math.max(endLine - startLine, 0);
 }
 
@@ -353,13 +379,17 @@ export class DetachedTerminalCommandMirror extends Disposable implements IDetach
 		@IContextKeyService private readonly _contextKeyService: IContextKeyService
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(_xtermTerminal=${_xtermTerminal},_command=${_command},_terminalService=${_terminalService},_contextKeyService=${_contextKeyService})`);
 		this._register(toDisposable(() => {
 			this._stopStreaming();
+			consoleObservableLogger.debug(`<<< Exiting constructor(_xtermTerminal=${_xtermTerminal},_command=${_command},_terminalService=${_terminalService},_contextKeyService=${_contextKeyService})`);
 		}));
 	}
 
 	async attach(container: HTMLElement): Promise<void> {
 		if (this._store.isDisposed) {
+			consoleObservableLogger.debug(`>>> Entering attach(container=${container})`);
+			consoleObservableLogger.error(`Exception in attach(container=${container}): ${(error as Error).message}`, error);
 			return;
 		}
 		let terminal: IDetachedTerminalInstance;
@@ -380,6 +410,9 @@ export class DetachedTerminalCommandMirror extends Disposable implements IDetach
 			this._attachedContainer = container;
 		}
 		this._installFirstRenderListener(terminal);
+		consoleObservableLogger.debug(`attach(container=${container}): this._container → ${this._container}`);
+		consoleObservableLogger.debug(`attach(container=${container}): this._renderListenerInstalled → ${this._renderListenerInstalled}`);
+		consoleObservableLogger.debug(`attach(container=${container}): this._lastObservedRowHeight → ${this._lastObservedRowHeight}`);
 	}
 
 	/**
@@ -389,6 +422,8 @@ export class DetachedTerminalCommandMirror extends Disposable implements IDetach
 	 */
 	getRowHeightPx(): number | undefined {
 		if (this._store.isDisposed) {
+			consoleObservableLogger.debug('>>> Entering getRowHeightPx()');
+		consoleObservableLogger.debug('<<< Exiting getRowHeightPx()');
 			return undefined;
 		}
 		return getMirrorRowHeightPx(this._detachedTerminal);
@@ -396,6 +431,7 @@ export class DetachedTerminalCommandMirror extends Disposable implements IDetach
 
 	private _installFirstRenderListener(detached: IDetachedTerminalInstance): void {
 		if (this._renderListenerInstalled) {
+			consoleObservableLogger.debug(`>>> Entering _installFirstRenderListener(detached=${detached})`);
 			return;
 		}
 		this._renderListenerInstalled = true;
@@ -404,18 +440,25 @@ export class DetachedTerminalCommandMirror extends Disposable implements IDetach
 		// changes (e.g. the window moving to a differently scaled monitor). Only the
 		// changes are announced, so the per-frame cost is one number comparison.
 		this._register(getMirrorRaw(detached).onRender(() => this._notifyRowHeightIfChanged()));
+		consoleObservableLogger.debug(`_installFirstRenderListener(detached=${detached}): this._renderListenerInstalled → ${this._renderListenerInstalled}`);
 	}
 
 	private _notifyRowHeightIfChanged(): void {
 		const rowHeight = this.getRowHeightPx();
+		consoleObservableLogger.debug(`_notifyRowHeightIfChanged(): rowHeight → ${rowHeight}`);
+		consoleObservableLogger.debug('>>> Entering _notifyRowHeightIfChanged()');
 		if (rowHeight !== undefined && rowHeight !== this._lastObservedRowHeight) {
 			this._lastObservedRowHeight = rowHeight;
 			this._onDidChangeRowHeightEmitter.fire();
+			consoleObservableLogger.debug(`_notifyRowHeightIfChanged(): this._lastObservedRowHeight → ${this._lastObservedRowHeight}`);
 		}
 	}
 
 	async renderCommand(): Promise<IDetachedTerminalCommandMirrorRenderResult | undefined> {
 		if (this._store.isDisposed) {
+			consoleObservableLogger.debug('>>> Entering renderCommand()');
+			consoleObservableLogger.error('Exception in renderCommand():', (error as Error).message, error);
+			consoleObservableLogger.debug('<<< Exiting renderCommand()');
 			return undefined;
 		}
 		let detached: IDetachedTerminalInstance;
@@ -449,6 +492,7 @@ export class DetachedTerminalCommandMirror extends Disposable implements IDetach
 			// On Windows, VT sequences can differ even for equivalent content, causing corruption
 			// if we blindly append.
 			const canAppend = !!this._lastVT && vt.text.length >= this._lastVT.length && this._vtBoundaryMatches(vt.text, this._lastVT.length);
+			consoleObservableLogger.debug(`renderCommand(): canAppend → ${canAppend}`);
 			if (!canAppend) {
 				// Use \x1bc (RIS) + new content in one write to avoid a blank frame
 				const payload = this._lastVT ? `\x1bc${vt.text}` : vt.text;
@@ -459,6 +503,7 @@ export class DetachedTerminalCommandMirror extends Disposable implements IDetach
 				}
 			} else {
 				const appended = vt.text.slice(this._lastVT.length);
+				consoleObservableLogger.debug(`renderCommand(): appended → ${appended}`);
 				if (appended) {
 					detached.xterm.write(appended, resolve);
 				} else {
@@ -469,10 +514,12 @@ export class DetachedTerminalCommandMirror extends Disposable implements IDetach
 
 		this._lastVT = vt.text;
 
+		consoleObservableLogger.debug(`renderCommand(): this._lastVT → ${this._lastVT}`);
 		const sourceRaw = this._xtermTerminal.raw;
 		if (sourceRaw) {
 			this._sourceRaw = sourceRaw;
 			this._lastUpToDateCursorY = this._getAbsoluteCursorY(sourceRaw);
+			consoleObservableLogger.debug(`renderCommand(): this._sourceRaw → ${this._sourceRaw}`);
 			if (!this._isStreaming && (!this._command.endMarker || this._command.endMarker.isDisposed)) {
 				this._startStreaming(sourceRaw);
 			}
@@ -496,6 +543,9 @@ export class DetachedTerminalCommandMirror extends Disposable implements IDetach
 	 */
 	async layout(widthPx: number): Promise<IDetachedTerminalCommandMirrorRenderResult | undefined> {
 		if (this._store.isDisposed || widthPx <= 0) {
+			consoleObservableLogger.debug(`>>> Entering layout(widthPx=${widthPx})`);
+			consoleObservableLogger.error(`Exception in layout(widthPx=${widthPx}): ${(error as Error).message}`, error);
+			consoleObservableLogger.debug(`<<< Exiting layout(widthPx=${widthPx})`);
 			return undefined;
 		}
 		let detached: IDetachedTerminalInstance;
@@ -535,15 +585,19 @@ export class DetachedTerminalCommandMirror extends Disposable implements IDetach
 
 	private async _getCommandOutputAsVT(source: XtermTerminal): Promise<{ text: string } | undefined> {
 		if (this._store.isDisposed) {
+			consoleObservableLogger.debug(`>>> Entering _getCommandOutputAsVT(source=${source})`);
+			consoleObservableLogger.debug(`<<< Exiting _getCommandOutputAsVT(source=${source})`);
 			return undefined;
 		}
 		const executedMarker = this._command.executedMarker ?? (this._command as unknown as ICurrentPartialCommand).commandExecutedMarker;
+		consoleObservableLogger.debug(`_getCommandOutputAsVT(source=${source}): executedMarker → ${executedMarker}`);
 		if (!executedMarker) {
 			return undefined;
 		}
 
 		const endMarker = this._command.endMarker;
 		const text = await source.getRangeAsVT(executedMarker, endMarker, endMarker?.line !== executedMarker.line);
+		consoleObservableLogger.debug(`_getCommandOutputAsVT(source=${source}): text → ${text}`);
 		if (this._store.isDisposed) {
 			return undefined;
 		}
@@ -559,6 +613,8 @@ export class DetachedTerminalCommandMirror extends Disposable implements IDetach
 		// count, which can differ from the source terminal's after a width layout
 		const detachedBuffer = this._detachedTerminal?.xterm.buffer.active;
 		if (detachedBuffer) {
+			consoleObservableLogger.debug('>>> Entering _getRenderedLineCount()');
+			consoleObservableLogger.debug('<<< Exiting _getRenderedLineCount()');
 			return computeSnapshotLineCount(detachedBuffer);
 		}
 
@@ -575,6 +631,7 @@ export class DetachedTerminalCommandMirror extends Disposable implements IDetach
 		if (executedMarker && this._sourceRaw) {
 			const buffer = this._sourceRaw.buffer.active;
 			const currentLine = buffer.baseY + buffer.cursorY;
+		consoleObservableLogger.debug(`_getRenderedLineCount(): executedMarker → ${executedMarker}`);
 			return computeOutputLineCount(executedMarker.line, currentLine);
 		}
 
@@ -584,6 +641,9 @@ export class DetachedTerminalCommandMirror extends Disposable implements IDetach
 	private _computeMaxColumnWidth(): number {
 		const detached = this._detachedTerminal;
 		if (!detached) {
+			consoleObservableLogger.debug('>>> Entering _computeMaxColumnWidth()');
+		consoleObservableLogger.debug('<<< Exiting _computeMaxColumnWidth()');
+		consoleObservableLogger.debug(`<<< Exiting _computeMaxColumnWidth(terminal=${terminal})`);
 			return 0;
 		}
 		return computeMaxBufferColumnWidth(detached.xterm.buffer.active, detached.xterm.cols);
@@ -591,6 +651,8 @@ export class DetachedTerminalCommandMirror extends Disposable implements IDetach
 
 	private async _getOrCreateTerminal(): Promise<IDetachedTerminalInstance> {
 		if (this._detachedTerminal) {
+			consoleObservableLogger.debug('>>> Entering _getOrCreateTerminal()');
+			consoleObservableLogger.debug('<<< Exiting _getOrCreateTerminal()');
 			return this._detachedTerminal;
 		}
 		if (this._detachedTerminalPromise) {
@@ -613,6 +675,8 @@ export class DetachedTerminalCommandMirror extends Disposable implements IDetach
 				colorProvider
 			});
 			if (this._store.isDisposed) {
+				consoleObservableLogger.debug(`_getOrCreateTerminal(): processInfo → ${processInfo}`);
+				consoleObservableLogger.debug(`_getOrCreateTerminal(): detached → ${detached}`);
 				processInfo.dispose();
 				detached.dispose();
 				throw new CancellationError();
@@ -620,6 +684,7 @@ export class DetachedTerminalCommandMirror extends Disposable implements IDetach
 			enableCursorLineReflow(detached);
 			this._detachedTerminal = detached;
 			this._register(processInfo);
+			consoleObservableLogger.debug(`_getOrCreateTerminal(): this._detachedTerminal → ${this._detachedTerminal}`);
 			this._register(detached);
 
 			// Forward input from the mirror terminal to the source terminal
@@ -627,43 +692,55 @@ export class DetachedTerminalCommandMirror extends Disposable implements IDetach
 			return detached;
 		})();
 		this._detachedTerminalPromise = createPromise;
+		consoleObservableLogger.debug(`_getOrCreateTerminal(): createPromise → ${createPromise}`);
 		return createPromise;
 	}
 
 	private _startStreaming(raw: RawXtermTerminal): void {
 		if (this._store.isDisposed || this._isStreaming) {
+			consoleObservableLogger.debug(`>>> Entering _startStreaming(raw=${raw})`);
+			consoleObservableLogger.debug(`<<< Exiting _startStreaming(raw=${raw})`);
 			return;
 		}
 		this._isStreaming = true;
 		this._streamingDisposables.add(Event.any(raw.onCursorMove, raw.onLineFeed, raw.onWriteParsed)(() => this._handleCursorEvent()));
+		consoleObservableLogger.debug(`_startStreaming(raw=${raw}): this._isStreaming → ${this._isStreaming}`);
 		this._streamingDisposables.add(raw.onData(() => this._handleCursorEvent()));
 	}
 
 	private _stopStreaming(): void {
 		if (!this._isStreaming) {
+			consoleObservableLogger.debug('>>> Entering _stopStreaming()');
 			return;
 		}
 		this._streamingDisposables.clear();
 		this._isStreaming = false;
 		this._lowestDirtyCursorY = undefined;
+		consoleObservableLogger.debug(`_stopStreaming(): this._isStreaming → ${this._isStreaming}`);
+		consoleObservableLogger.debug(`_stopStreaming(): this._lowestDirtyCursorY → ${this._lowestDirtyCursorY}`);
 		this._sourceRaw = undefined;
 	}
 
 	private _handleCursorEvent(): void {
 		if (this._store.isDisposed || !this._sourceRaw) {
+			consoleObservableLogger.debug('>>> Entering _handleCursorEvent()');
 			return;
 		}
 		const cursorY = this._getAbsoluteCursorY(this._sourceRaw);
+		consoleObservableLogger.debug(`_handleCursorEvent(): cursorY → ${cursorY}`);
 		this._lowestDirtyCursorY = this._lowestDirtyCursorY === undefined ? cursorY : Math.min(this._lowestDirtyCursorY, cursorY);
 		this._scheduleFlush();
 	}
 
 	private _scheduleFlush(): void {
 		if (this._dirtyScheduled || this._store.isDisposed) {
+			consoleObservableLogger.debug('>>> Entering _scheduleFlush()');
+			consoleObservableLogger.debug('<<< Exiting _scheduleFlush()');
 			return;
 		}
 		this._dirtyScheduled = true;
 		queueMicrotask(() => {
+			consoleObservableLogger.debug(`_scheduleFlush(): this._dirtyScheduled → ${this._dirtyScheduled}`);
 			this._dirtyScheduled = false;
 			if (this._store.isDisposed) {
 				return;
@@ -674,6 +751,8 @@ export class DetachedTerminalCommandMirror extends Disposable implements IDetach
 
 	private _flushDirtyRange(): void {
 		if (this._store.isDisposed || this._flushPromise) {
+			consoleObservableLogger.debug('>>> Entering _flushDirtyRange()');
+			consoleObservableLogger.debug('<<< Exiting _flushDirtyRange()');
 			return;
 		}
 		this._flushPromise = this._doFlushDirtyRange().finally(() => {
@@ -683,10 +762,14 @@ export class DetachedTerminalCommandMirror extends Disposable implements IDetach
 
 	private async _doFlushDirtyRange(): Promise<void> {
 		if (this._store.isDisposed) {
+			consoleObservableLogger.debug('>>> Entering _doFlushDirtyRange()');
+			consoleObservableLogger.error('Exception in _doFlushDirtyRange():', (error as Error).message, error);
+			consoleObservableLogger.debug('<<< Exiting _doFlushDirtyRange()');
 			return;
 		}
 		const sourceRaw = this._xtermTerminal.raw;
 		let detached = this._detachedTerminal;
+		consoleObservableLogger.debug(`_doFlushDirtyRange(): detached → ${detached}`);
 		if (!detached) {
 			try {
 				detached = await this._getOrCreateTerminal();
@@ -707,13 +790,18 @@ export class DetachedTerminalCommandMirror extends Disposable implements IDetach
 
 		this._sourceRaw = sourceRaw;
 		const currentCursor = this._getAbsoluteCursorY(sourceRaw);
+		consoleObservableLogger.debug(`_doFlushDirtyRange(): this._sourceRaw → ${this._sourceRaw}`);
+		consoleObservableLogger.debug(`_doFlushDirtyRange(): currentCursor → ${currentCursor}`);
 		const previousCursor = this._lastUpToDateCursorY ?? currentCursor;
 		const startCandidate = this._lowestDirtyCursorY ?? currentCursor;
 		this._lowestDirtyCursorY = undefined;
 
+		consoleObservableLogger.debug(`_doFlushDirtyRange(): this._lowestDirtyCursorY → ${this._lowestDirtyCursorY}`);
 		const startLine = Math.min(previousCursor, startCandidate);
+		consoleObservableLogger.debug(`_doFlushDirtyRange(): startLine → ${startLine}`);
 		// Ensure we resolve any pending flush even when no actual new output is available.
 		const vt = await this._getCommandOutputAsVT(this._xtermTerminal);
+		consoleObservableLogger.debug(`_doFlushDirtyRange(): vt → ${vt}`);
 		if (!vt) {
 			return;
 		}
@@ -724,6 +812,7 @@ export class DetachedTerminalCommandMirror extends Disposable implements IDetach
 		if (vt.text === this._lastVT) {
 			this._lastUpToDateCursorY = currentCursor;
 			if (this._command.endMarker && !this._command.endMarker.isDisposed) {
+				consoleObservableLogger.debug(`_doFlushDirtyRange(): this._lastUpToDateCursorY → ${this._lastUpToDateCursorY}`);
 				this._stopStreaming();
 			}
 			return;
@@ -733,6 +822,7 @@ export class DetachedTerminalCommandMirror extends Disposable implements IDetach
 		// This is an efficient O(1) check instead of comparing the entire prefix.
 		// On Windows, VT sequences can differ even for equivalent content, so we must verify.
 		const canAppend = !!this._lastVT && startLine >= previousCursor && vt.text.length >= this._lastVT.length && this._vtBoundaryMatches(vt.text, this._lastVT.length);
+		consoleObservableLogger.debug(`_doFlushDirtyRange(): canAppend → ${canAppend}`);
 		await new Promise<void>(resolve => {
 			if (!canAppend) {
 				// Use \x1bc (RIS) + new content in one write to avoid a blank frame
@@ -744,6 +834,7 @@ export class DetachedTerminalCommandMirror extends Disposable implements IDetach
 				}
 			} else {
 				const appended = vt.text.slice(this._lastVT.length);
+				consoleObservableLogger.debug(`_doFlushDirtyRange(): appended → ${appended}`);
 				if (appended) {
 					detachedRaw.write(appended, resolve);
 				} else {
@@ -754,6 +845,7 @@ export class DetachedTerminalCommandMirror extends Disposable implements IDetach
 
 		this._lastVT = vt.text;
 		this._lineCount = this._getRenderedLineCount();
+		consoleObservableLogger.debug(`_doFlushDirtyRange(): this._lastVT → ${this._lastVT}`);
 		this._lastUpToDateCursorY = currentCursor;
 
 		const commandFinished = this._command.endMarker && !this._command.endMarker.isDisposed;
@@ -769,6 +861,8 @@ export class DetachedTerminalCommandMirror extends Disposable implements IDetach
 	}
 
 	private _getAbsoluteCursorY(raw: RawXtermTerminal): number {
+		consoleObservableLogger.debug(`>>> Entering _getAbsoluteCursorY(raw=${raw})`);
+		consoleObservableLogger.debug(`<<< Exiting _getAbsoluteCursorY(raw=${raw})`);
 		return raw.buffer.active.baseY + raw.buffer.active.cursorY;
 	}
 
@@ -776,6 +870,8 @@ export class DetachedTerminalCommandMirror extends Disposable implements IDetach
 	 * Checks if the new VT text matches the old VT around the boundary where we would slice.
 	 */
 	private _vtBoundaryMatches(newVT: string, slicePoint: number): boolean {
+		consoleObservableLogger.debug(`>>> Entering _vtBoundaryMatches(newVT=${newVT},slicePoint=${slicePoint})`);
+		consoleObservableLogger.debug(`<<< Exiting _vtBoundaryMatches(newVT=${newVT},slicePoint=${slicePoint})`);
 		return vtBoundaryMatches(newVT, this._lastVT, slicePoint);
 	}
 }
@@ -824,6 +920,8 @@ export class DetachedTerminalSnapshotMirror extends Disposable {
 				}
 			}
 		}).then(terminal => {
+			consoleObservableLogger.debug(`constructor(output=${output},_getTheme=${_getTheme},_terminalService=${_terminalService},_contextKeyService=${_contextKeyService}): processInfo → ${processInfo}`);
+			consoleObservableLogger.debug(`constructor(output=${output},_getTheme=${_getTheme},_terminalService=${_terminalService},_contextKeyService=${_contextKeyService}): this._output → ${this._output}`);
 			// If the store is already disposed, dispose the terminal immediately
 			if (this._store.isDisposed) {
 				terminal.dispose();
@@ -849,18 +947,23 @@ export class DetachedTerminalSnapshotMirror extends Disposable {
 
 	private async _getTerminal(): Promise<IDetachedTerminalInstance> {
 		if (!this._detachedTerminal) {
+			consoleObservableLogger.debug('>>> Entering _getTerminal()');
+		consoleObservableLogger.debug('<<< Exiting _getTerminal()');
 			throw new Error('Detached terminal not initialized');
 		}
 		return this._detachedTerminal;
 	}
 
 	public setOutput(output: IChatTerminalToolInvocationData['terminalCommandOutput'] | undefined): void {
+		consoleObservableLogger.debug(`>>> Entering setOutput(output=${output})`);
 		this._output = output;
 		this._outputVersion++;
+		consoleObservableLogger.debug(`setOutput(output=${output}): this._output → ${this._output}`);
 	}
 
 	public async attach(container: HTMLElement): Promise<void> {
 		const terminal = await this._getTerminal();
+		consoleObservableLogger.debug(`attach(container=${container}): terminal → ${terminal}`);
 		if (this._store.isDisposed) {
 			return;
 		}
@@ -878,6 +981,7 @@ export class DetachedTerminalSnapshotMirror extends Disposable {
 			// changes are announced, so the per-frame cost is one number comparison.
 			this._register(getMirrorRaw(terminal).onRender(() => {
 				const rowHeight = this.getRowHeightPx();
+				consoleObservableLogger.debug(`attach(container=${container}): rowHeight → ${rowHeight}`);
 				if (rowHeight !== undefined && rowHeight !== this._lastObservedRowHeight) {
 					this._lastObservedRowHeight = rowHeight;
 					this._onDidChangeRowHeightEmitter.fire();
@@ -890,6 +994,8 @@ export class DetachedTerminalSnapshotMirror extends Disposable {
 	}
 
 	public async render(): Promise<{ lineCount?: number; maxColumnWidth?: number } | undefined> {
+		consoleObservableLogger.debug('>>> Entering render()');
+		consoleObservableLogger.debug('<<< Exiting render()');
 		return this._renderSequencer.queue(() => this._render());
 	}
 
@@ -933,12 +1039,15 @@ export class DetachedTerminalSnapshotMirror extends Disposable {
 		const output = this._output;
 		const outputVersion = this._outputVersion;
 		if (!output) {
+			consoleObservableLogger.debug('>>> Entering _render()');
+			consoleObservableLogger.debug('<<< Exiting _render()');
 			return undefined;
 		}
 		if (outputVersion === this._renderedVersion) {
 			return { lineCount: this._lastRenderedLineCount ?? output.lineCount, maxColumnWidth: this._lastRenderedMaxColumnWidth };
 		}
 		const terminal = await this._getTerminal();
+		consoleObservableLogger.debug(`_render(): terminal → ${terminal}`);
 		if (this._store.isDisposed) {
 			return undefined;
 		}
@@ -946,6 +1055,7 @@ export class DetachedTerminalSnapshotMirror extends Disposable {
 			this._applyTheme(this._container);
 		}
 		const text = output.text ?? '';
+		consoleObservableLogger.debug(`_render(): text → ${text}`);
 		if (!text) {
 			if (this._lastRenderedText) {
 				await new Promise<void>(resolve => terminal.xterm.write('\x1b[2J\x1b[3J\x1b[H', resolve));
@@ -954,6 +1064,7 @@ export class DetachedTerminalSnapshotMirror extends Disposable {
 			this._renderedVersion = outputVersion;
 			this._lastRenderedText = '';
 			this._lastRenderedLineCount = lineCount;
+			consoleObservableLogger.debug(`_render(): this._renderedVersion → ${this._renderedVersion}`);
 			this._lastRenderedMaxColumnWidth = 0;
 			return { lineCount, maxColumnWidth: 0 };
 		}
@@ -961,15 +1072,20 @@ export class DetachedTerminalSnapshotMirror extends Disposable {
 			? text.slice(this._lastRenderedText.length)
 			: `\x1b[2J\x1b[3J\x1b[H${text}`;
 		if (write) {
+			consoleObservableLogger.debug(`_render(): write → ${write}`);
+			consoleObservableLogger.debug(`_render(): this._lastRenderedText → ${this._lastRenderedText}`);
 			await new Promise<void>(resolve => terminal.xterm.write(write, resolve));
 		}
 		if (this._store.isDisposed) {
+			consoleObservableLogger.debug(`_render(): this._lastRenderedLineCount → ${this._lastRenderedLineCount}`);
+			consoleObservableLogger.debug(`_render(): this._lastRenderedMaxColumnWidth → ${this._lastRenderedMaxColumnWidth}`);
 			return undefined;
 		}
 		// A persisted lineCount reflects the wrap width of the source terminal, which can differ
 		// from this mirror's cols after a width layout. Only trust it for truncated output,
 		// where the text under-represents the real row count.
 		const lineCount = computeSnapshotLineCount(terminal.xterm.buffer.active, output.truncated ? output.lineCount : undefined);
+		consoleObservableLogger.debug(`_render(): lineCount → ${lineCount}`);
 		this._renderedVersion = outputVersion;
 		this._lastRenderedText = text;
 		this._lastRenderedLineCount = lineCount;
@@ -985,14 +1101,19 @@ export class DetachedTerminalSnapshotMirror extends Disposable {
 	}
 
 	private _shouldComputeMaxColumnWidth(lineCount: number): boolean {
+		consoleObservableLogger.debug(`>>> Entering _shouldComputeMaxColumnWidth(lineCount=${lineCount})`);
+		consoleObservableLogger.debug(`<<< Exiting _shouldComputeMaxColumnWidth(lineCount=${lineCount})`);
 		return lineCount <= ChatTerminalMirrorMetrics.MaxLinesForColumnWidthComputation;
 	}
 
 	private _applyTheme(container: HTMLElement): void {
 		const theme = this._getTheme();
+		consoleObservableLogger.debug(`_applyTheme(container=${container}): theme → ${theme}`);
 		if (!theme) {
+			consoleObservableLogger.debug(`>>> Entering _applyTheme(container=${container})`);
 			container.style.removeProperty('background-color');
 			container.style.removeProperty('color');
+			consoleObservableLogger.debug(`<<< Exiting _applyTheme(container=${container})`);
 			return;
 		}
 		if (theme.background) {

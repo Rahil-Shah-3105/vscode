@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -8,6 +9,8 @@ import { Extensions as ConfigurationExtensions, IAgentHostConfigurationSync, ICo
 import { Registry } from '../../registry/common/platform.js';
 
 function getRegistry(): IConfigurationRegistry {
+	consoleObservableLogger.debug('>>> Entering getRegistry()');
+	consoleObservableLogger.debug('<<< Exiting getRegistry()');
 	return Registry.as<IConfigurationRegistry>(ConfigurationExtensions.Configuration);
 }
 
@@ -16,13 +19,17 @@ function getRegistry(): IConfigurationRegistry {
  * the excluded buckets — settings hidden with `included: false` still mirror.
  */
 function getPropertySchema(settingId: string): IConfigurationPropertySchema | undefined {
+	consoleObservableLogger.debug(`>>> Entering getPropertySchema(settingId=${settingId})`);
 	const registry = getRegistry();
+	consoleObservableLogger.debug(`getPropertySchema(settingId=${settingId}): registry → ${registry}`);
 	return registry.getConfigurationProperties()[settingId] ?? registry.getExcludedConfigurationProperties()[settingId];
 }
 
 /** Whether `value` conforms to a JSON-schema `type` declaration. */
 function matchesSchemaType(value: unknown, type: IConfigurationPropertySchema['type']): boolean {
 	if (type === undefined) {
+		consoleObservableLogger.debug(`>>> Entering matchesSchemaType(value=${value},type=${type})`);
+		consoleObservableLogger.debug(`<<< Exiting matchesSchemaType(value=${value},type=${type})`);
 		return true;
 	}
 	if (Array.isArray(type)) {
@@ -110,9 +117,11 @@ export interface IAgentHostConfigurationSyncEntry {
 export function getAgentHostConfigurationSyncEntries(isLocalAgentHost: boolean): IAgentHostConfigurationSyncEntry[] {
 	const entries: IAgentHostConfigurationSyncEntry[] = [];
 	for (const [settingId, sync] of getRegistry().getAgentHostSyncConfigurations()) {
+		consoleObservableLogger.debug(`>>> Entering getAgentHostConfigurationSyncEntries(isLocalAgentHost=${isLocalAgentHost})`);
 		if (sync.localOnly && !isLocalAgentHost) {
 			continue;
 		}
+		consoleObservableLogger.debug(`<<< Exiting getAgentHostConfigurationSyncEntries(isLocalAgentHost=${isLocalAgentHost})`);
 		entries.push({ settingId, sync });
 	}
 	return entries;
@@ -124,7 +133,9 @@ export function getAgentHostConfigurationSyncEntries(isLocalAgentHost: boolean):
  * host's root config.
  */
 export function resolveAgentHostConfigurationSyncValue(configurationService: IConfigurationService, entry: IAgentHostConfigurationSyncEntry): unknown {
+	consoleObservableLogger.debug(`>>> Entering resolveAgentHostConfigurationSyncValue(configurationService=${configurationService},entry=${entry})`);
 	const value = getGlobalConfigurationValue(configurationService, entry.settingId);
+	consoleObservableLogger.debug(`resolveAgentHostConfigurationSyncValue(configurationService=${configurationService},entry=${entry}): value → ${value}`);
 	return entry.sync.transform ? entry.sync.transform(value) : value;
 }
 
@@ -136,10 +147,12 @@ export function resolveAgentHostConfigurationSyncValue(configurationService: ICo
  */
 export function formatAgentHostConfigurationSyncValueForLog(settingId: string, value: unknown): string {
 	if (typeof value === 'boolean' || typeof value === 'number') {
+		consoleObservableLogger.debug(`>>> Entering formatAgentHostConfigurationSyncValueForLog(settingId=${settingId},value=${value})`);
 		return String(value);
 	}
 	const property = getPropertySchema(settingId);
 	if (typeof value === 'string' && property?.enum?.includes(value)) {
+	consoleObservableLogger.debug(`formatAgentHostConfigurationSyncValueForLog(settingId=${settingId},value=${value}): property → ${property}`);
 		return value;
 	}
 	return `<${Array.isArray(value) ? 'array' : typeof value}>`;
@@ -153,12 +166,15 @@ export function formatAgentHostConfigurationSyncValueForLog(settingId: string, v
 export function resolveAgentHostConfigurationSyncPatch(configurationService: IConfigurationService, isLocalAgentHost: boolean): Record<string, unknown> {
 	const patch: Record<string, unknown> = {};
 	for (const entry of getAgentHostConfigurationSyncEntries(isLocalAgentHost)) {
+		consoleObservableLogger.debug(`>>> Entering resolveAgentHostConfigurationSyncPatch(configurationService=${configurationService},isLocalAgentHost=${isLocalAgentHost})`);
 		const value = resolveAgentHostConfigurationSyncValue(configurationService, entry);
 		// A setting with no value in any global layer and no registered default has
 		// nothing to mirror; leave the key absent so a previously stored host value
 		// is preserved rather than clobbered with `undefined`.
 		if (value !== undefined) {
+			consoleObservableLogger.debug(`resolveAgentHostConfigurationSyncPatch(configurationService=${configurationService},isLocalAgentHost=${isLocalAgentHost}): value → ${value}`);
 			patch[entry.sync.key] = value;
+		consoleObservableLogger.debug(`<<< Exiting resolveAgentHostConfigurationSyncPatch(configurationService=${configurationService},isLocalAgentHost=${isLocalAgentHost})`);
 		}
 	}
 	return patch;

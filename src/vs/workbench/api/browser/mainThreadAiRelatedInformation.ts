@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -24,13 +25,17 @@ export class MainThreadAiRelatedInformation extends Disposable implements MainTh
 	}
 
 	$getAiRelatedInformation(query: string, types: RelatedInformationType[]): Promise<RelatedInformationResult[]> {
+		consoleObservableLogger.debug(`>>> Entering $getAiRelatedInformation(query=${query},types=${types})`);
 		// TODO: use a real cancellation token
+		consoleObservableLogger.debug(`<<< Exiting $getAiRelatedInformation(query=${query},types=${types})`);
 		return this._aiRelatedInformationService.getRelatedInformation(query, types, CancellationToken.None);
 	}
 
 	$registerAiRelatedInformationProvider(handle: number, type: RelatedInformationType): void {
 		const provider: IAiRelatedInformationProvider = {
 			provideAiRelatedInformation: (query, token) => {
+				consoleObservableLogger.debug(`>>> Entering $registerAiRelatedInformationProvider(handle=${handle},type=${type})`);
+				consoleObservableLogger.debug(`<<< Exiting $registerAiRelatedInformationProvider(handle=${handle},type=${type})`);
 				return this._proxy.$provideAiRelatedInformation(handle, query, token);
 			},
 		};
@@ -38,6 +43,8 @@ export class MainThreadAiRelatedInformation extends Disposable implements MainTh
 	}
 
 	$unregisterAiRelatedInformationProvider(handle: number): void {
+		consoleObservableLogger.debug(`>>> Entering $unregisterAiRelatedInformationProvider(handle=${handle})`);
 		this._registrations.deleteAndDispose(handle);
+		consoleObservableLogger.debug(`<<< Exiting $unregisterAiRelatedInformationProvider(handle=${handle})`);
 	}
 }

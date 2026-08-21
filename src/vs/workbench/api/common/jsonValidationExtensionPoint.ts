@@ -6,6 +6,7 @@
 import * as nls from '../../../nls.js';
 import { ExtensionsRegistry } from '../../services/extensions/common/extensionsRegistry.js';
 import * as resources from '../../../base/common/resources.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { isString } from '../../../base/common/types.js';
 import { Disposable } from '../../../base/common/lifecycle.js';
 import { Extensions, IExtensionFeatureTableRenderer, IExtensionFeaturesRegistry, IRenderedData, IRowData, ITableData } from '../../services/extensionManagement/common/extensionFeatures.js';
@@ -73,6 +74,7 @@ const registryExtPoint = ExtensionsRegistry.registerExtensionPoint<IJSONValidati
 export class JSONValidationExtensionPoint {
 
 	constructor() {
+		consoleObservableLogger.debug('>>> Entering constructor()');
 		configurationExtPoint.setHandler((extensions) => {
 			for (const extension of extensions) {
 				const extensionValue = <IJSONValidationExtensionPoint[]>extension.value;
@@ -100,6 +102,7 @@ export class JSONValidationExtensionPoint {
 								collector.warn(nls.localize('invalid.path.1', "Expected `contributes.{0}.url` ({1}) to be included inside extension's folder ({2}). This might make the extension non-portable.", configurationExtPoint.name, colorThemeLocation.toString(), extensionLocation.path));
 							}
 						} catch (e) {
+							consoleObservableLogger.error('Exception in constructor():', (e as Error).message, e);
 							collector.error(nls.localize('invalid.url.fileschema', "'configuration.jsonValidation.url' is an invalid relative URL: {0}", e.message));
 						}
 					} else if (!/^[^:/?#]+:\/\//.test(uri)) {

@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -30,6 +31,8 @@ class DynamicPiecesReplacePattern {
 export class ReplacePattern {
 
 	public static fromStaticValue(value: string): ReplacePattern {
+		consoleObservableLogger.debug(`>>> Entering fromStaticValue(value=${value})`);
+		consoleObservableLogger.debug(`<<< Exiting fromStaticValue(value=${value})`);
 		return new ReplacePattern([ReplacePiece.staticValue(value)]);
 	}
 
@@ -40,21 +43,25 @@ export class ReplacePattern {
 	}
 
 	constructor(pieces: ReplacePiece[] | null) {
+		consoleObservableLogger.debug(`>>> Entering constructor(pieces=${pieces})`);
 		if (!pieces || pieces.length === 0) {
 			this._state = new StaticValueReplacePattern('');
 		} else if (pieces.length === 1 && pieces[0].staticValue !== null) {
 			this._state = new StaticValueReplacePattern(pieces[0].staticValue);
 		} else {
 			this._state = new DynamicPiecesReplacePattern(pieces);
+			consoleObservableLogger.debug(`<<< Exiting constructor(pieces=${pieces})`);
 		}
 	}
 
 	public buildReplaceString(matches: string[] | null, preserveCase?: boolean): string {
 		if (this._state.kind === ReplacePatternKind.StaticValue) {
+			consoleObservableLogger.debug(`>>> Entering buildReplaceString(matches=${matches},preserveCase=${preserveCase})`);
 			if (preserveCase) {
 				return buildReplaceStringWithCasePreserved(matches, this._state.staticValue);
 			} else {
 				return this._state.staticValue;
+			consoleObservableLogger.debug(`<<< Exiting buildReplaceString(matches=${matches},preserveCase=${preserveCase})`);
 			}
 		}
 
@@ -102,11 +109,13 @@ export class ReplacePattern {
 			result += match;
 		}
 
+		consoleObservableLogger.debug(`buildReplaceString(matches=${matches},preserveCase=${preserveCase}): result → ${result}`);
 		return result;
 	}
 
 	private static _substitute(matchIndex: number, matches: string[] | null): string {
 		if (matches === null) {
+			consoleObservableLogger.debug(`>>> Entering _substitute(matchIndex=${matchIndex},matches=${matches})`);
 			return '';
 		}
 		if (matchIndex === 0) {
@@ -118,10 +127,12 @@ export class ReplacePattern {
 			if (matchIndex < matches.length) {
 				// A match can be undefined
 				const match = (matches[matchIndex] || '');
+				consoleObservableLogger.debug(`_substitute(matchIndex=${matchIndex},matches=${matches}): match → ${match}`);
 				return match + remainder;
 			}
 			remainder = String(matchIndex % 10) + remainder;
 			matchIndex = Math.floor(matchIndex / 10);
+			consoleObservableLogger.debug(`_substitute(matchIndex=${matchIndex},matches=${matches}): remainder → ${remainder}`);
 		}
 		return '$' + remainder;
 	}
@@ -133,14 +144,20 @@ export class ReplacePattern {
 export class ReplacePiece {
 
 	public static staticValue(value: string): ReplacePiece {
+		consoleObservableLogger.debug(`>>> Entering staticValue(value=${value})`);
+		consoleObservableLogger.debug(`<<< Exiting staticValue(value=${value})`);
 		return new ReplacePiece(value, -1, null);
 	}
 
 	public static matchIndex(index: number): ReplacePiece {
+		consoleObservableLogger.debug(`>>> Entering matchIndex(index=${index})`);
+		consoleObservableLogger.debug(`<<< Exiting matchIndex(index=${index})`);
 		return new ReplacePiece(null, index, null);
 	}
 
 	public static caseOps(index: number, caseOps: string[]): ReplacePiece {
+		consoleObservableLogger.debug(`>>> Entering caseOps(index=${index},caseOps=${caseOps})`);
+		consoleObservableLogger.debug(`<<< Exiting caseOps(index=${index},caseOps=${caseOps})`);
 		return new ReplacePiece(null, index, caseOps);
 	}
 
@@ -149,12 +166,15 @@ export class ReplacePiece {
 	public readonly caseOps: string[] | null;
 
 	private constructor(staticValue: string | null, matchIndex: number, caseOps: string[] | null) {
+		consoleObservableLogger.debug(`>>> Entering constructor(staticValue=${staticValue},matchIndex=${matchIndex},caseOps=${caseOps})`);
 		this.staticValue = staticValue;
 		this.matchIndex = matchIndex;
 		if (!caseOps || caseOps.length === 0) {
+			consoleObservableLogger.debug(`constructor(staticValue=${staticValue},matchIndex=${matchIndex},caseOps=${caseOps}): this.staticValue → ${this.staticValue}`);
 			this.caseOps = null;
 		} else {
 			this.caseOps = caseOps.slice(0);
+			consoleObservableLogger.debug(`<<< Exiting constructor(staticValue=${staticValue},matchIndex=${matchIndex},caseOps=${caseOps})`);
 		}
 	}
 }
@@ -171,22 +191,30 @@ class ReplacePieceBuilder {
 		this._source = source;
 		this._lastCharIndex = 0;
 		this._result = [];
+		consoleObservableLogger.debug(`constructor(source=${source}): this._source → ${this._source}`);
 		this._resultLen = 0;
 		this._currentStaticPiece = '';
+		consoleObservableLogger.debug(`constructor(source=${source}): this._currentStaticPiece → ${this._currentStaticPiece}`);
 	}
 
 	public emitUnchanged(toCharIndex: number): void {
+		consoleObservableLogger.debug(`>>> Entering emitUnchanged(toCharIndex=${toCharIndex})`);
 		this._emitStatic(this._source.substring(this._lastCharIndex, toCharIndex));
 		this._lastCharIndex = toCharIndex;
+		consoleObservableLogger.debug(`<<< Exiting emitUnchanged(toCharIndex=${toCharIndex})`);
 	}
 
 	public emitStatic(value: string, toCharIndex: number): void {
+		consoleObservableLogger.debug(`>>> Entering emitStatic(value=${value},toCharIndex=${toCharIndex})`);
 		this._emitStatic(value);
 		this._lastCharIndex = toCharIndex;
+		consoleObservableLogger.debug(`emitStatic(value=${value},toCharIndex=${toCharIndex}): this._lastCharIndex → ${this._lastCharIndex}`);
 	}
 
 	private _emitStatic(value: string): void {
 		if (value.length === 0) {
+			consoleObservableLogger.debug(`>>> Entering _emitStatic(value=${value})`);
+			consoleObservableLogger.debug(`<<< Exiting _emitStatic(value=${value})`);
 			return;
 		}
 		this._currentStaticPiece += value;
@@ -194,10 +222,13 @@ class ReplacePieceBuilder {
 
 	public emitMatchIndex(index: number, toCharIndex: number, caseOps: string[]): void {
 		if (this._currentStaticPiece.length !== 0) {
+			consoleObservableLogger.debug(`>>> Entering emitMatchIndex(index=${index},toCharIndex=${toCharIndex},caseOps=${caseOps})`);
 			this._result[this._resultLen++] = ReplacePiece.staticValue(this._currentStaticPiece);
 			this._currentStaticPiece = '';
 		}
 		this._result[this._resultLen++] = ReplacePiece.caseOps(index, caseOps);
+		consoleObservableLogger.debug(`emitMatchIndex(index=${index},toCharIndex=${toCharIndex},caseOps=${caseOps}): this._currentStaticPiece → ${this._currentStaticPiece}`);
+		consoleObservableLogger.debug(`emitMatchIndex(index=${index},toCharIndex=${toCharIndex},caseOps=${caseOps}): this._lastCharIndex → ${this._lastCharIndex}`);
 		this._lastCharIndex = toCharIndex;
 	}
 
@@ -205,6 +236,7 @@ class ReplacePieceBuilder {
 	public finalize(): ReplacePattern {
 		this.emitUnchanged(this._source.length);
 		if (this._currentStaticPiece.length !== 0) {
+			consoleObservableLogger.debug('>>> Entering finalize()');
 			this._result[this._resultLen++] = ReplacePiece.staticValue(this._currentStaticPiece);
 			this._currentStaticPiece = '';
 		}
@@ -229,14 +261,18 @@ class ReplacePieceBuilder {
  */
 export function parseReplaceString(replaceString: string): ReplacePattern {
 	if (!replaceString || replaceString.length === 0) {
+		consoleObservableLogger.debug(`>>> Entering parseReplaceString(replaceString=${replaceString})`);
+		consoleObservableLogger.debug(`<<< Exiting parseReplaceString(replaceString=${replaceString})`);
 		return new ReplacePattern(null);
 	}
 
 	const caseOps: string[] = [];
 	const result = new ReplacePieceBuilder(replaceString);
+	consoleObservableLogger.debug(`parseReplaceString(replaceString=${replaceString}): result → ${result}`);
 
 	for (let i = 0, len = replaceString.length; i < len; i++) {
 		const chCode = replaceString.charCodeAt(i);
+		consoleObservableLogger.debug(`parseReplaceString(replaceString=${replaceString}): chCode → ${chCode}`);
 
 		if (chCode === CharCode.Backslash) {
 
@@ -297,6 +333,7 @@ export function parseReplaceString(replaceString: string): ReplacePattern {
 			}
 
 			const nextChCode = replaceString.charCodeAt(i);
+			consoleObservableLogger.debug(`parseReplaceString(replaceString=${replaceString}): nextChCode → ${nextChCode}`);
 
 			if (nextChCode === CharCode.DollarSign) {
 				// $$ => inserts a "$"
@@ -310,6 +347,7 @@ export function parseReplaceString(replaceString: string): ReplacePattern {
 				result.emitUnchanged(i - 1);
 				result.emitMatchIndex(0, i + 1, caseOps);
 				caseOps.length = 0;
+				consoleObservableLogger.debug(`parseReplaceString(replaceString=${replaceString}): caseOps.length → ${caseOps.length}`);
 				continue;
 			}
 
@@ -321,6 +359,7 @@ export function parseReplaceString(replaceString: string): ReplacePattern {
 				// peek next char to probe for $nn
 				if (i + 1 < len) {
 					const nextNextChCode = replaceString.charCodeAt(i + 1);
+					consoleObservableLogger.debug(`parseReplaceString(replaceString=${replaceString}): nextNextChCode → ${nextNextChCode}`);
 					if (CharCode.Digit0 <= nextNextChCode && nextNextChCode <= CharCode.Digit9) {
 						// $nn
 

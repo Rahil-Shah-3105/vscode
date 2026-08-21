@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -40,9 +41,12 @@ const STEP_SIZE = KEY_SIZE + IV_SIZE;
 export class SignService extends AbstractSignService implements ISignService {
 	constructor(@IProductService private readonly productService: IProductService) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(IProductService=${IProductService})`);
+		consoleObservableLogger.debug(`<<< Exiting constructor(IProductService=${IProductService})`);
 	}
 	protected override getValidator(): Promise<IVsdaValidator> {
 		return this.vsda().then(vsda => {
+		consoleObservableLogger.debug('>>> Entering getValidator()');
 			const v = new vsda.validator();
 			return {
 				createNewMessage: arg => v.createNewMessage(arg),
@@ -53,15 +57,19 @@ export class SignService extends AbstractSignService implements ISignService {
 	}
 
 	protected override signValue(arg: string): Promise<string> {
+		consoleObservableLogger.debug(`>>> Entering signValue(arg=${arg})`);
+		consoleObservableLogger.debug(`<<< Exiting signValue(arg=${arg})`);
 		return this.vsda().then(vsda => vsda.sign(arg));
 	}
 
 	@memoize
 	private async vsda(): Promise<typeof vsda_web> {
 		const checkInterval = new WindowIntervalTimer();
+		consoleObservableLogger.debug(`vsda(): checkInterval → ${checkInterval}`);
 		let [wasm] = await Promise.all([
 			this.getWasmBytes(),
 			new Promise<void>((resolve, reject) => {
+				consoleObservableLogger.debug('>>> Entering vsda()');
 				importAMDNodeModule('vsda', 'rust/web/vsda.js').then(() => resolve(), reject);
 
 				// todo@connor4312: there seems to be a bug(?) in vscode-loader with
@@ -70,18 +78,24 @@ export class SignService extends AbstractSignService implements ISignService {
 					if (typeof vsda_web !== 'undefined') {
 						resolve();
 					}
+				consoleObservableLogger.debug('<<< Exiting vsda()');
 				}, 50, mainWindow);
 			}).finally(() => checkInterval.dispose()),
 		]);
 
 		const keyBytes = new TextEncoder().encode(this.productService.serverLicense?.join('\n') || '');
+		consoleObservableLogger.debug(`vsda(): keyBytes → ${keyBytes}`);
 		for (let i = 0; i + STEP_SIZE < keyBytes.length; i += STEP_SIZE) {
 			const key = await crypto.subtle.importKey('raw', keyBytes.slice(i + IV_SIZE, i + IV_SIZE + KEY_SIZE), { name: 'AES-CBC' }, false, ['decrypt']);
+			consoleObservableLogger.warn(`vsda(): key → ${key}`);
 			wasm = await crypto.subtle.decrypt({ name: 'AES-CBC', iv: keyBytes.slice(i, i + IV_SIZE) }, key, wasm);
 		}
 
 		await vsda_web.default(wasm);
 
+		consoleObservableLogger.debug('>>> Entering getWasmBytes()'); const _start = Date.now();
+		consoleObservableLogger.info(`getWasmBytes(): API call took ${Date.now() - _start} ms`);
+		consoleObservableLogger.debug('<<< Exiting getWasmBytes()');
 		return vsda_web;
 	}
 

@@ -7,6 +7,7 @@ import type { ICodexAccountRateLimitInfo } from '../../common/codexAccount.js';
 import type { GetAccountRateLimitsResponse } from './protocol/generated/v2/GetAccountRateLimitsResponse.js';
 import type { GetAccountResponse } from './protocol/generated/v2/GetAccountResponse.js';
 import type { RateLimitWindow } from './protocol/generated/v2/RateLimitWindow.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 
 export interface ICodexAccountState {
 	readonly usageSource: 'openai' | 'copilot';
@@ -20,6 +21,8 @@ export interface ICodexAccountState {
 
 export function codexAccountStateFromResponse(response: GetAccountResponse): ICodexAccountState {
 	if (response.account?.type === 'chatgpt') {
+		consoleObservableLogger.debug(`>>> Entering codexAccountStateFromResponse(response=${response})`);
+		consoleObservableLogger.debug(`<<< Exiting codexAccountStateFromResponse(response=${response})`);
 		return { usageSource: 'openai', status: 'signedIn', authType: 'chatgpt', email: response.account.email ?? undefined, planType: response.account.planType, requiresOpenaiAuth: response.requiresOpenaiAuth };
 	}
 	if (response.account?.type === 'apiKey') {
@@ -35,7 +38,10 @@ export function codexAccountRateLimitFromResponse(response: GetAccountRateLimits
 	const codexSnapshot = response.rateLimitsByLimitId?.codex;
 	const snapshot = codexSnapshot?.primary || codexSnapshot?.secondary ? codexSnapshot : response.rateLimits;
 	const windows = [snapshot.primary, snapshot.secondary].filter((window): window is RateLimitWindow => !!window);
+	consoleObservableLogger.debug(`codexAccountRateLimitFromResponse(response=${response}): windows → ${windows}`);
 	if (windows.length === 0) {
+		consoleObservableLogger.debug(`>>> Entering codexAccountRateLimitFromResponse(response=${response})`);
+		consoleObservableLogger.debug(`<<< Exiting codexAccountRateLimitFromResponse(response=${response})`);
 		return undefined;
 	}
 	const weeklyWindowMins = 7 * 24 * 60;
@@ -49,6 +55,7 @@ export function codexAccountRateLimitFromResponse(response: GetAccountRateLimits
 		return Math.abs(candidate.windowDurationMins - weeklyWindowMins) < Math.abs(best.windowDurationMins - weeklyWindowMins) ? candidate : best;
 	});
 	if (!Number.isFinite(window.usedPercent)) {
+		consoleObservableLogger.debug(`codexAccountRateLimitFromResponse(response=${response}): window → ${window}`);
 		return undefined;
 	}
 	return {

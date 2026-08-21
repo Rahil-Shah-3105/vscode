@@ -31,22 +31,28 @@ export class VSCodeConfigProvider extends ConfigProvider implements IDisposable 
 
 	constructor() {
 		super();
+		logger.debug('>>> Entering constructor()');
 		this.config = vscode.workspace.getConfiguration(CopilotConfigPrefix);
 
 		// Reload cached config if a workspace config change effects Copilot namespace
 		this._disposables.add(vscode.workspace.onDidChangeConfiguration(changeEvent => {
 			if (changeEvent.affectsConfiguration(CopilotConfigPrefix)) {
 				this.config = vscode.workspace.getConfiguration(CopilotConfigPrefix);
+				logger.debug('<<< Exiting constructor()');
 			}
 		}));
 	}
 
 	dispose(): void {
+		logger.debug('>>> Entering dispose()');
 		this._disposables.dispose();
+		logger.debug('<<< Exiting dispose()');
 	}
 
 	override getConfig<T>(key: ConfigKeyType): T {
 		if (userScopeOnlyKeys.has(key)) {
+			logger.debug(`>>> Entering getConfig(key=${key})`);
+			logger.debug(`<<< Exiting getConfig(key=${key})`);
 			return this._getUserScopeValue<T>(key) ?? getConfigDefaultForKey(key);
 		}
 		return getConfigKeyRecursively<T>(this.config, key) ?? getConfigDefaultForKey(key);
@@ -54,6 +60,8 @@ export class VSCodeConfigProvider extends ConfigProvider implements IDisposable 
 
 	override getOptionalConfig<T>(key: ConfigKeyType): T | undefined {
 		if (userScopeOnlyKeys.has(key)) {
+			logger.debug(`>>> Entering getOptionalConfig(key=${key})`);
+			logger.debug(`<<< Exiting getOptionalConfig(key=${key})`);
 			return this._getUserScopeValue<T>(key) ?? getOptionalConfigDefaultForKey(key);
 		}
 		return getConfigKeyRecursively<T>(this.config, key) ?? getOptionalConfigDefaultForKey(key);
@@ -62,15 +70,22 @@ export class VSCodeConfigProvider extends ConfigProvider implements IDisposable 
 	private _getUserScopeValue<T>(key: ConfigKeyType): T | undefined {
 		// Try the flat key path directly
 		const inspected = this.config.inspect<T>(key);
+		logger.debug(`_getUserScopeValue(key=${key}): inspected → ${inspected}`);
 		if (inspected?.globalValue !== undefined) {
+			logger.debug(`>>> Entering _getUserScopeValue(key=${key})`);
+			logger.debug(`<<< Exiting _getUserScopeValue(key=${key})`);
 			return inspected.globalValue;
 		}
 		// Handle object-style settings (e.g., "advanced": { "debug.overrideCapiUrl": "..." })
 		const firstDot = key.indexOf('.');
+		logger.debug(`_getUserScopeValue(key=${key}): firstDot → ${firstDot}`);
 		if (firstDot > 0) {
 			const parentKey = key.substring(0, firstDot);
+			logger.debug(`_getUserScopeValue(key=${key}): parentKey → ${parentKey}`);
 			const subKey = key.substring(firstDot + 1);
+			logger.debug(`_getUserScopeValue(key=${key}): subKey → ${subKey}`);
 			const parentInspect = this.config.inspect<Record<string, unknown>>(parentKey);
+			logger.debug(`_getUserScopeValue(key=${key}): parentInspect → ${parentInspect}`);
 			if (parentInspect?.globalValue && typeof parentInspect.globalValue === 'object') {
 				return getConfigKeyRecursively<T>(parentInspect.globalValue as Record<string, unknown>, subKey);
 			}
@@ -80,6 +95,8 @@ export class VSCodeConfigProvider extends ConfigProvider implements IDisposable 
 
 	// Dumps config settings defined in the extension json
 	override dumpForTelemetry(): { [key: string]: string } {
+		logger.debug('>>> Entering dumpForTelemetry()');
+		logger.debug('<<< Exiting dumpForTelemetry()');
 		return {};
 	}
 
@@ -110,14 +127,17 @@ const telemetryAllowedAuthorities = new Set([
 export class VSCodeEditorInfo implements ICompletionsEditorAndPluginInfo {
 	declare _serviceBrand: undefined;
 	getEditorInfo() {
+		logger.debug('>>> Entering getEditorInfo()');
 		let devName = vscode.env.uriScheme;
 		if (vscode.version.endsWith('-insider')) {
 			devName = devName.replace(/-insiders$/, '');
+			logger.debug(`getEditorInfo(): devName → ${devName}`);
 		}
 		const remoteName = vscode.env.remoteName;
 		if (remoteName) {
 			devName += `@${telemetryAllowedAuthorities.has(remoteName) ? remoteName : 'other'}`;
 		}
+		logger.debug('<<< Exiting getEditorInfo()');
 		return {
 			name: 'vscode',
 			readableName: vscode.env.appName.replace(/ - Insiders$/, ''),
@@ -127,11 +147,15 @@ export class VSCodeEditorInfo implements ICompletionsEditorAndPluginInfo {
 		};
 	}
 	getEditorPluginInfo() {
+		logger.debug('>>> Entering getEditorPluginInfo()');
+		logger.debug('<<< Exiting getEditorPluginInfo()');
 		return { name: 'copilot-chat', readableName: 'GitHub Copilot for Visual Studio Code', version: packageJson.version };
 	}
 	getRelatedPluginInfo() {
+		logger.debug('>>> Entering getRelatedPluginInfo()');
 		// Any additions to this list should also be added as a known filter in
 		// lib/src/experiments/filters.ts
+		logger.debug('<<< Exiting getRelatedPluginInfo()');
 		return [
 			'ms-vscode.cpptools',
 			'ms-vscode.cmake-tools',
@@ -159,12 +183,16 @@ export class VSCodeEditorInfo implements ICompletionsEditorAndPluginInfo {
 type EnabledConfigKeyType = { [key: string]: boolean };
 
 function getEnabledConfigObject(accessor: ServicesAccessor): EnabledConfigKeyType {
+	logger.debug(`>>> Entering getEnabledConfigObject(accessor=${accessor})`);
 	const configProvider = accessor.get(ICompletionsConfigProvider);
+	logger.debug(`getEnabledConfigObject(accessor=${accessor}): configProvider → ${configProvider}`);
 	return { '*': true, ...(configProvider.getConfig<EnabledConfigKeyType>(ConfigKey.Enable) ?? {}) };
 }
 
 function getEnabledConfig(accessor: ServicesAccessor, languageId: string): boolean {
+	logger.debug(`>>> Entering getEnabledConfig(accessor=${accessor},languageId=${languageId})`);
 	const obj = getEnabledConfigObject(accessor);
+	logger.debug(`getEnabledConfig(accessor=${accessor},languageId=${languageId}): obj → ${obj}`);
 	return obj[languageId] ?? obj['*'] ?? true;
 }
 
@@ -176,6 +204,8 @@ function getEnabledConfig(accessor: ServicesAccessor, languageId: string): boole
 export function isCompletionEnabled(accessor: ServicesAccessor): boolean | undefined {
 	const editor = vscode.window.activeTextEditor;
 	if (!editor) {
+		logger.debug(`>>> Entering isCompletionEnabled(accessor=${accessor})`);
+	logger.debug(`<<< Exiting isCompletionEnabled(accessor=${accessor})`);
 		return undefined;
 	}
 	return isCompletionEnabledForDocument(accessor, editor.document);
@@ -183,12 +213,16 @@ export function isCompletionEnabled(accessor: ServicesAccessor): boolean | undef
 
 export function isCompletionEnabledForDocument(accessor: ServicesAccessor, document: vscode.TextDocument): boolean {
 	if (document.uri.scheme === Schemas.vscodeChatInput) {
+		logger.debug(`>>> Entering isCompletionEnabledForDocument(accessor=${accessor},document=${document})`);
+	logger.debug(`<<< Exiting isCompletionEnabledForDocument(accessor=${accessor},document=${document})`);
 		return vscode.workspace.getConfiguration(CopilotConfigPrefix).get<boolean>('completions.chat.enabled', false);
 	}
 	return getEnabledConfig(accessor, document.languageId);
 }
 
 export function isInlineSuggestEnabled(): boolean | undefined {
+	logger.debug('>>> Entering isInlineSuggestEnabled()');
+	logger.debug('<<< Exiting isInlineSuggestEnabled()');
 	return vscode.workspace.getConfiguration('editor.inlineSuggest').get<boolean>('enabled');
 }
 
@@ -204,11 +238,14 @@ const inspectKinds: [keyof ConfigurationInspect, vscode.ConfigurationTarget, boo
 
 function getConfigurationTargetForEnabledConfig(): vscode.ConfigurationTarget {
 	const inspect = vscode.workspace.getConfiguration(CopilotConfigPrefix).inspect(ConfigKey.Enable);
+	logger.debug(`getConfigurationTargetForEnabledConfig(): inspect → ${inspect}`);
+	logger.debug('>>> Entering getConfigurationTargetForEnabledConfig()');
 	if (inspect?.workspaceFolderValue !== undefined) {
 		return vscode.ConfigurationTarget.WorkspaceFolder;
 	} else if (inspect?.workspaceValue !== undefined) {
 		return vscode.ConfigurationTarget.Workspace;
 	} else {
+		logger.debug('<<< Exiting getConfigurationTargetForEnabledConfig()');
 		return vscode.ConfigurationTarget.Global;
 	}
 }
@@ -217,8 +254,10 @@ function getConfigurationTargetForEnabledConfig(): vscode.ConfigurationTarget {
  * Enable completions by every means possible.
  */
 export async function enableCompletions(accessor: ServicesAccessor) {
+	logger.debug(`>>> Entering enableCompletions(accessor=${accessor})`);
 	const instantiationService = accessor.get(IInstantiationService);
 	const scope = vscode.window.activeTextEditor?.document;
+	logger.debug(`enableCompletions(accessor=${accessor}): instantiationService → ${instantiationService}`);
 	// Make sure both of these settings are enabled, because that's a precondition for the user seeing inline completions.
 	for (const [section, option] of [['', 'editor.inlineSuggest.enabled']]) {
 		const config = vscode.workspace.getConfiguration(section, scope);
@@ -240,7 +279,9 @@ export async function enableCompletions(accessor: ServicesAccessor) {
 	const languageId = vscode.window.activeTextEditor?.document.languageId;
 	if (!languageId) { return; }
 	const config = vscode.workspace.getConfiguration(CopilotConfigPrefix);
+	logger.debug(`enableCompletions(accessor=${accessor}): config → ${config}`);
 	const enabledConfig = { ...instantiationService.invokeFunction(getEnabledConfigObject) };
+	logger.debug(`enableCompletions(accessor=${accessor}): enabledConfig → ${enabledConfig}`);
 	if (!(languageId in enabledConfig)) {
 		enabledConfig['*'] = true;
 	} else {
@@ -249,8 +290,10 @@ export async function enableCompletions(accessor: ServicesAccessor) {
 	await config.update(ConfigKey.Enable, enabledConfig, getConfigurationTargetForEnabledConfig());
 	if (!instantiationService.invokeFunction(isCompletionEnabled)) {
 		const inspect = vscode.workspace.getConfiguration(CopilotConfigPrefix).inspect(ConfigKey.Enable);
+		logger.debug(`enableCompletions(accessor=${accessor}): inspect → ${inspect}`);
 		const error = new Error(`Failed to enable completions for ${languageId}: ${JSON.stringify(inspect)}`);
 		instantiationService.invokeFunction(acc => logger.exception(acc, error, '.enable'));
+		logger.debug(`enableCompletions(accessor=${accessor}): error → ${error}`);
 	}
 }
 
@@ -258,11 +301,15 @@ export async function enableCompletions(accessor: ServicesAccessor) {
  * Disable completions using the github.copilot.enable setting.
  */
 export async function disableCompletions(accessor: ServicesAccessor) {
+	logger.debug(`>>> Entering disableCompletions(accessor=${accessor})`);
 	const instantiationService = accessor.get(IInstantiationService);
 	const languageId = vscode.window.activeTextEditor?.document.languageId;
+	logger.debug(`disableCompletions(accessor=${accessor}): instantiationService → ${instantiationService}`);
 	if (!languageId) { return; }
 	const config = vscode.workspace.getConfiguration(CopilotConfigPrefix);
+	logger.debug(`disableCompletions(accessor=${accessor}): config → ${config}`);
 	const enabledConfig = { ...instantiationService.invokeFunction(getEnabledConfigObject) };
+	logger.debug(`disableCompletions(accessor=${accessor}): enabledConfig → ${enabledConfig}`);
 	if (!(languageId in enabledConfig)) {
 		enabledConfig['*'] = false;
 	} else if (enabledConfig[languageId]) {
@@ -271,15 +318,19 @@ export async function disableCompletions(accessor: ServicesAccessor) {
 	await config.update(ConfigKey.Enable, enabledConfig, getConfigurationTargetForEnabledConfig());
 	if (instantiationService.invokeFunction(isCompletionEnabled)) {
 		const inspect = vscode.workspace.getConfiguration(CopilotConfigPrefix).inspect(ConfigKey.Enable);
+		logger.debug(`disableCompletions(accessor=${accessor}): inspect → ${inspect}`);
 		const error = new Error(`Failed to disable completions for ${languageId}: ${JSON.stringify(inspect)}`);
 		instantiationService.invokeFunction(acc => logger.exception(acc, error, '.disable'));
+		logger.debug(`disableCompletions(accessor=${accessor}): error → ${error}`);
 	}
 }
 
 export async function toggleCompletions(accessor: ServicesAccessor) {
+	logger.debug(`>>> Entering toggleCompletions(accessor=${accessor})`);
 	if (isCompletionEnabled(accessor) && isInlineSuggestEnabled()) {
 		await disableCompletions(accessor);
 	} else {
 		await enableCompletions(accessor);
+		logger.debug(`<<< Exiting toggleCompletions(accessor=${accessor})`);
 	}
 }

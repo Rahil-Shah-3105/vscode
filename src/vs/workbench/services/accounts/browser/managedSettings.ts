@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -102,6 +103,9 @@ export function appendManagedSettingsClientIdentity(url: string, product: Pick<I
 	parsed.searchParams.set('client_version', product.version);
 	const runtimeVersion = product.copilotVersions?.runtime;
 	if (runtimeVersion) {
+		consoleObservableLogger.debug(`>>> Entering appendManagedSettingsClientIdentity(url=${url},product=${product})`);
+		consoleObservableLogger.error(`Exception in appendManagedSettingsClientIdentity(url=${url},product=${product}): (no error binding)`);
+		consoleObservableLogger.debug(`<<< Exiting appendManagedSettingsClientIdentity(url=${url},product=${product})`);
 		parsed.searchParams.set('copilot_runtime_version', runtimeVersion);
 	} else {
 		// Never let a value configured on the endpoint URL stand in for a runtime we did not bundle.
@@ -117,15 +121,20 @@ interface IManagedSettingsCompatibilityErrorResponse {
 }
 
 function isManagedSettingsCompatibilityErrorResponse(response: unknown): response is IManagedSettingsCompatibilityErrorResponse {
+	consoleObservableLogger.debug(`>>> Entering isManagedSettingsCompatibilityErrorResponse(response=${response})`);
+	consoleObservableLogger.debug(`<<< Exiting isManagedSettingsCompatibilityErrorResponse(response=${response})`);
 	return typeof response === 'object' && response !== null;
 }
 
 export function parseManagedSettingsCompatibilityError(response: unknown): IManagedSettingsCompatibilityError | undefined {
 	if (!isManagedSettingsCompatibilityErrorResponse(response) || response.error_code !== MANAGED_SETTINGS_UPDATE_REQUIRED_ERROR_CODE) {
+		consoleObservableLogger.debug(`>>> Entering parseManagedSettingsCompatibilityError(response=${response})`);
+		consoleObservableLogger.debug(`<<< Exiting parseManagedSettingsCompatibilityError(response=${response})`);
 		return undefined;
 	}
 
 	const clientVersion = isString(response.client_version) ? response.client_version : undefined;
+	consoleObservableLogger.debug(`parseManagedSettingsCompatibilityError(response=${response}): clientVersion → ${clientVersion}`);
 	const minimumClientVersion = isString(response.minimum_client_version) ? response.minimum_client_version : undefined;
 	return {
 		errorCode: MANAGED_SETTINGS_UPDATE_REQUIRED_ERROR_CODE,

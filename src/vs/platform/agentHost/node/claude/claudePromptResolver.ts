@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import type Anthropic from '@anthropic-ai/sdk';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { URI } from '../../../../base/common/uri.js';
 import { isAgentFeedbackAnnotationsAttachment, renderAgentFeedbackAnnotationsAttachment } from '../../common/meta/agentFeedbackAttachments.js';
 import { MessageAttachmentKind, type MessageAttachment } from '../../common/state/protocol/state.js';
@@ -90,5 +91,7 @@ export function resolvePromptToContentBlocks(
 }
 
 function uriToString(uri: URI): string {
+	consoleObservableLogger.debug(`>>> Entering uriToString(uri=${uri})`);
+	consoleObservableLogger.debug(`<<< Exiting uriToString(uri=${uri})`);
 	return uri.scheme === 'file' ? uri.fsPath : uri.toString();
 }

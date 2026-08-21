@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -14,6 +15,8 @@ export class DownloadServiceChannel implements IServerChannel {
 	constructor(private readonly service: IDownloadService) { }
 
 	listen(_: unknown, event: string, arg?: any): Event<any> {
+		consoleObservableLogger.debug(`>>> Entering listen(_=${_},event=${event},arg=${arg})`);
+		consoleObservableLogger.debug(`<<< Exiting listen(_=${_},event=${event},arg=${arg})`);
 		throw new Error('Invalid listen');
 	}
 
@@ -34,9 +37,12 @@ export class DownloadServiceChannelClient implements IDownloadService {
 	async download(from: URI, to: URI, _callSite?: string): Promise<void> {
 		const uriTransformer = this.getUriTransformer();
 		if (uriTransformer) {
+			consoleObservableLogger.debug(`>>> Entering download(from=${from},to=${to},_callSite=${_callSite})`);
 			from = uriTransformer.transformOutgoingURI(from);
 			to = uriTransformer.transformOutgoingURI(to);
+			consoleObservableLogger.debug(`download(from=${from},to=${to},_callSite=${_callSite}): from → ${from}`);
 		}
 		await this.channel.call('download', [from, to]);
+		consoleObservableLogger.debug(`download(from=${from},to=${to},_callSite=${_callSite}): to → ${to}`);
 	}
 }

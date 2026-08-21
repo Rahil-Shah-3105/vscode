@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -39,6 +40,8 @@ function createProviderComparer(uri: URI): (a: QuickDiffProvider, b: QuickDiffPr
 
 function providerComparer(a: QuickDiffProvider, b: QuickDiffProvider): number {
 	if (a.kind === 'primary') {
+		consoleObservableLogger.debug(`>>> Entering providerComparer(a=${a},b=${b})`);
+		consoleObservableLogger.debug(`<<< Exiting providerComparer(a=${a},b=${b})`);
 		return -1;
 	} else if (b.kind === 'primary') {
 		return 1;
@@ -78,7 +81,9 @@ export class QuickDiffService extends Disposable implements IQuickDiffService {
 		this._onDidChangeQuickDiffProviders.fire();
 		return {
 			dispose: () => {
+				consoleObservableLogger.debug(`>>> Entering addQuickDiffProvider(quickDiff=${quickDiff})`);
 				this.quickDiffProviders.delete(quickDiff);
+				consoleObservableLogger.debug(`<<< Exiting addQuickDiffProvider(quickDiff=${quickDiff})`);
 				this._onDidChangeQuickDiffProviders.fire();
 			}
 		};
@@ -89,6 +94,7 @@ export class QuickDiffService extends Disposable implements IQuickDiffService {
 			.filter(provider => !provider.rootUri || this.uriIdentityService.extUri.isEqualOrParent(uri, provider.rootUri))
 			.sort(createProviderComparer(uri));
 
+		consoleObservableLogger.debug(`>>> Entering getQuickDiffs(uri=${uri},language=${language},isSynchronized=${isSynchronized})`);
 		const quickDiffOriginalResources = await Promise.allSettled(providers.map(async provider => {
 			const scoreValue = provider.selector ? score(provider.selector, uri, language, isSynchronized, undefined, undefined) : 10;
 			const originalResource = scoreValue > 0 ? await provider.getOriginalResource(uri) ?? undefined : undefined;
@@ -114,11 +120,14 @@ export class QuickDiffService extends Disposable implements IQuickDiffService {
 			} satisfies QuickDiff);
 		}
 
+		consoleObservableLogger.debug(`<<< Exiting getQuickDiffs(uri=${uri},language=${language},isSynchronized=${isSynchronized})`);
 		return quickDiffs;
 	}
 
 	toggleQuickDiffProviderVisibility(id: string): void {
 		if (this.isQuickDiffProviderVisible(id)) {
+			consoleObservableLogger.debug(`>>> Entering toggleQuickDiffProviderVisibility(id=${id})`);
+			consoleObservableLogger.debug(`<<< Exiting toggleQuickDiffProviderVisibility(id=${id})`);
 			this.hiddenQuickDiffProviders.add(id);
 		} else {
 			this.hiddenQuickDiffProviders.delete(id);
@@ -129,20 +138,28 @@ export class QuickDiffService extends Disposable implements IQuickDiffService {
 	}
 
 	isQuickDiffProviderVisible(id: string): boolean {
+		consoleObservableLogger.debug(`>>> Entering isQuickDiffProviderVisible(id=${id})`);
+		consoleObservableLogger.debug(`<<< Exiting isQuickDiffProviderVisible(id=${id})`);
 		return !this.hiddenQuickDiffProviders.has(id);
 	}
 
 	private loadState(): void {
 		const raw = this.storageService.get(QuickDiffService.STORAGE_KEY, StorageScope.PROFILE);
+		consoleObservableLogger.debug(`loadState(): raw → ${raw}`);
+		consoleObservableLogger.debug('>>> Entering loadState()'); const _start = Date.now();
 		if (raw) {
 			try {
+				consoleObservableLogger.info(`loadState(): API call took ${Date.now() - _start} ms`);
 				this.hiddenQuickDiffProviders = new Set(JSON.parse(raw));
 			} catch { }
 		}
+		consoleObservableLogger.error('Exception in loadState()');
 	}
 
 	private saveState(): void {
 		if (this.hiddenQuickDiffProviders.size === 0) {
+			consoleObservableLogger.debug('>>> Entering saveState()');
+			consoleObservableLogger.debug('<<< Exiting saveState()');
 			this.storageService.remove(QuickDiffService.STORAGE_KEY, StorageScope.PROFILE);
 		} else {
 			this.storageService.store(QuickDiffService.STORAGE_KEY, JSON.stringify(Array.from(this.hiddenQuickDiffProviders)), StorageScope.PROFILE, StorageTarget.USER);
@@ -151,7 +168,10 @@ export class QuickDiffService extends Disposable implements IQuickDiffService {
 }
 
 export async function getOriginalResource(quickDiffService: IQuickDiffService, uri: URI, language: string | undefined, isSynchronized: boolean | undefined): Promise<URI | null> {
+	consoleObservableLogger.debug(`>>> Entering getOriginalResource(quickDiffService=${quickDiffService},uri=${uri},language=${language},isSynchronized=${isSynchronized})`);
 	const quickDiffs = await quickDiffService.getQuickDiffs(uri, language, isSynchronized);
+	consoleObservableLogger.debug(`getOriginalResource(quickDiffService=${quickDiffService},uri=${uri},language=${language},isSynchronized=${isSynchronized}): quickDiffs → ${quickDiffs}`);
 	const primaryQuickDiffs = quickDiffs.find(quickDiff => quickDiff.kind === 'primary');
+	consoleObservableLogger.debug(`getOriginalResource(quickDiffService=${quickDiffService},uri=${uri},language=${language},isSynchronized=${isSynchronized}): primaryQuickDiffs → ${primaryQuickDiffs}`);
 	return primaryQuickDiffs ? primaryQuickDiffs.originalResource : null;
 }

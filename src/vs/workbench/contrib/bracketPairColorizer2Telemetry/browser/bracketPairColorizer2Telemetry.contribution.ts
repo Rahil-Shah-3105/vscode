@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -23,6 +24,7 @@ class BracketPairColorizer2TelemetryContribution {
 
 	private async init(): Promise<void> {
 		const bracketPairColorizerId = 'coenraads.bracket-pair-colorizer-2';
+		consoleObservableLogger.debug(`init(): bracketPairColorizerId → ${bracketPairColorizerId}`);
 
 		await this.extensionsWorkbenchService.queryLocal();
 		const extension = this.extensionsWorkbenchService.installed.find(e => e.identifier.id === bracketPairColorizerId);
@@ -31,12 +33,16 @@ class BracketPairColorizer2TelemetryContribution {
 			((extension.enablementState !== EnablementState.EnabledGlobally) &&
 				(extension.enablementState !== EnablementState.EnabledWorkspace))
 		) {
+			consoleObservableLogger.debug('>>> Entering init()');
+			consoleObservableLogger.debug('<<< Exiting init()');
 			return;
 		}
 
 		const nativeBracketPairColorizationEnabledKey = 'editor.bracketPairColorization.enabled';
+		consoleObservableLogger.debug(`init(): nativeBracketPairColorizationEnabledKey → ${nativeBracketPairColorizationEnabledKey}`);
 		const nativeColorizationEnabled = !!this.configurationService.getValue(nativeBracketPairColorizationEnabledKey);
 
+		consoleObservableLogger.debug(`init(): nativeColorizationEnabled → ${nativeColorizationEnabled}`);
 		type BracketPairColorizer2InstalledClassification = {
 			owner: 'hediet';
 			nativeColorizationEnabled: { classification: 'SystemMetaData'; purpose: 'FeatureInsight'; comment: 'Whether or not built-in bracket pair colorization is being used' };

@@ -1,3 +1,4 @@
+import logger from "./utils/logger.js";
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -92,28 +93,36 @@ export interface AsyncDisposable {
 export async function startClient(context: ExtensionContext, newLanguageClient: LanguageClientConstructor, runtime: Runtime): Promise<AsyncDisposable> {
 
 	const logOutputChannel = window.createOutputChannel(languageServerDescription, { log: true });
+	logger.debug(`startClient(context=${context},newLanguageClient=${newLanguageClient},runtime=${runtime}): logOutputChannel → ${logOutputChannel}`);
 
 	const languageParticipants = getLanguageParticipants();
+	logger.debug(`startClient(context=${context},newLanguageClient=${newLanguageClient},runtime=${runtime}): languageParticipants → ${languageParticipants}`);
 	context.subscriptions.push(languageParticipants);
 
 	let client: Disposable | undefined = await startClientWithParticipants(languageParticipants, newLanguageClient, logOutputChannel, runtime);
 
 	const promptForLinkedEditingKey = 'html.promptForLinkedEditing';
+	logger.debug(`startClient(context=${context},newLanguageClient=${newLanguageClient},runtime=${runtime}): promptForLinkedEditingKey → ${promptForLinkedEditingKey}`);
 	if (extensions.getExtension('formulahendry.auto-rename-tag') !== undefined && (context.globalState.get(promptForLinkedEditingKey) !== false)) {
+		logger.debug(`>>> Entering startClient(context=${context},newLanguageClient=${newLanguageClient},runtime=${runtime})`);
 		const config = workspace.getConfiguration('editor', { languageId: 'html' });
 		if (!config.get('linkedEditing') && !config.get('renameOnType')) {
+			logger.debug(`startClient(context=${context},newLanguageClient=${newLanguageClient},runtime=${runtime}): config → ${config}`);
 			const activeEditorListener = window.onDidChangeActiveTextEditor(async e => {
 				if (e && languageParticipants.hasLanguage(e.document.languageId)) {
 					context.globalState.update(promptForLinkedEditingKey, false);
 					activeEditorListener.dispose();
 					const configure = l10n.t('Configure');
+					logger.debug(`startClient(context=${context},newLanguageClient=${newLanguageClient},runtime=${runtime}): configure → ${configure}`);
 					const res = await window.showInformationMessage(l10n.t('VS Code now has built-in support for auto-renaming tags. Do you want to enable it?'), configure);
+					logger.debug(`startClient(context=${context},newLanguageClient=${newLanguageClient},runtime=${runtime}): res → ${res}`);
 					if (res === configure) {
 						commands.executeCommand('workbench.action.openSettings', SettingIds.linkedEditing);
 					}
 				}
 			});
 			context.subscriptions.push(activeEditorListener);
+		logger.debug(`<<< Exiting startClient(context=${context},newLanguageClient=${newLanguageClient},runtime=${runtime})`);
 		}
 	}
 
@@ -144,6 +153,7 @@ export async function startClient(context: ExtensionContext, newLanguageClient: 
 }
 
 async function startClientWithParticipants(languageParticipants: LanguageParticipants, newLanguageClient: LanguageClientConstructor, logOutputChannel: LogOutputChannel, runtime: Runtime): Promise<AsyncDisposable> {
+logger.debug(`>>> Entering startClientWithParticipants(languageParticipants=${languageParticipants},newLanguageClient=${newLanguageClient},logOutputChannel=${logOutputChannel},runtime=${runtime})`);
 
 	const toDispose: Disposable[] = [];
 
@@ -169,12 +179,16 @@ async function startClientWithParticipants(languageParticipants: LanguagePartici
 			provideCompletionItem(document: TextDocument, position: Position, context: CompletionContext, token: CancellationToken, next: ProvideCompletionItemsSignature): ProviderResult<CompletionItem[] | CompletionList> {
 				function updateRanges(item: CompletionItem) {
 					const range = item.range;
+					logger.debug(`>>> Entering updateRanges(item=${item})`);
 					if (range instanceof Range && range.end.isAfter(position) && range.start.isBeforeOrEqual(position)) {
 						item.range = { inserting: new Range(range.start, position), replacing: range };
+						logger.debug(`<<< Exiting updateRanges(item=${item})`);
 					}
 				}
 				function updateProposals(r: CompletionItem[] | CompletionList | null | undefined): CompletionItem[] | CompletionList | null | undefined {
 					if (r) {
+						logger.debug(`>>> Entering updateProposals(r=${r})`);
+						logger.debug(`<<< Exiting updateProposals(r=${r})`);
 						(Array.isArray(r) ? r : r.items).forEach(updateRanges);
 					}
 					return r;
@@ -210,11 +224,13 @@ async function startClientWithParticipants(languageParticipants: LanguagePartici
 
 
 	const insertRequestor = (kind: 'autoQuote' | 'autoClose', document: TextDocument, position: Position): Promise<string | null> => {
+		logger.debug(`>>> Entering insertRequestor(kind=${kind},document=${document},position=${position})`);
 		const param: AutoInsertParams = {
 			kind,
 			textDocument: client.code2ProtocolConverter.asTextDocumentIdentifier(document),
 			position: client.code2ProtocolConverter.asPosition(position)
 		};
+		logger.debug(`<<< Exiting insertRequestor(kind=${kind},document=${document},position=${position})`);
 		return client.sendRequest(AutoInsertRequest.type, param);
 	};
 
@@ -235,18 +251,22 @@ async function startClientWithParticipants(languageParticipants: LanguagePartici
 		if (legend) {
 			const provider: DocumentSemanticTokensProvider & DocumentRangeSemanticTokensProvider = {
 				provideDocumentSemanticTokens(doc) {
+					logger.debug(`>>> Entering provideDocumentSemanticTokens(doc=${doc})`);
 					const params: SemanticTokenParams = {
 						textDocument: client.code2ProtocolConverter.asTextDocumentIdentifier(doc),
 					};
+					logger.debug(`<<< Exiting provideDocumentSemanticTokens(doc=${doc})`);
 					return client.sendRequest(SemanticTokenRequest.type, params).then(data => {
 						return data && new SemanticTokens(new Uint32Array(data));
 					});
 				},
 				provideDocumentRangeSemanticTokens(doc, range) {
+					logger.debug(`>>> Entering provideDocumentRangeSemanticTokens(doc=${doc},range=${range})`);
 					const params: SemanticTokenParams = {
 						textDocument: client.code2ProtocolConverter.asTextDocumentIdentifier(doc),
 						ranges: [client.code2ProtocolConverter.asRange(range)]
 					};
+					logger.debug(`<<< Exiting provideDocumentRangeSemanticTokens(doc=${doc},range=${range})`);
 					return client.sendRequest(SemanticTokenRequest.type, params).then(data => {
 						return data && new SemanticTokens(new Uint32Array(data));
 					});
@@ -257,8 +277,10 @@ async function startClientWithParticipants(languageParticipants: LanguagePartici
 	});
 
 	function updateFormatterRegistration() {
+		logger.debug('>>> Entering updateFormatterRegistration()');
 		const formatEnabled = workspace.getConfiguration().get(SettingIds.formatEnable);
 		if (!formatEnabled && rangeFormatting) {
+			logger.debug(`updateFormatterRegistration(): formatEnabled → ${formatEnabled}`);
 			rangeFormatting.dispose();
 			rangeFormatting = undefined;
 		} else if (formatEnabled && !rangeFormatting) {
@@ -284,6 +306,7 @@ async function startClientWithParticipants(languageParticipants: LanguagePartici
 					);
 				}
 			});
+		logger.debug('<<< Exiting updateFormatterRegistration()');
 		}
 	}
 
@@ -291,29 +314,41 @@ async function startClientWithParticipants(languageParticipants: LanguagePartici
 	const htmlSnippetCompletionRegExpr = /^(\s*)(<(h(t(m(l)?)?)?)?)?$/;
 	toDispose.push(languages.registerCompletionItemProvider(documentSelector, {
 		provideCompletionItems(doc, pos) {
+			logger.debug(`>>> Entering provideCompletionItems(doc=${doc},pos=${pos})`);
 			const results: CompletionItem[] = [];
 			const lineUntilPos = doc.getText(new Range(new Position(pos.line, 0), pos));
+			logger.debug(`provideCompletionItems(doc=${doc},pos=${pos}): lineUntilPos → ${lineUntilPos}`);
 			const match = lineUntilPos.match(regionCompletionRegExpr);
+			logger.debug(`provideCompletionItems(doc=${doc},pos=${pos}): match → ${match}`);
 			if (match) {
 				const range = new Range(new Position(pos.line, match[1].length), pos);
 				const beginProposal = new CompletionItem('#region', CompletionItemKind.Snippet);
+				logger.debug(`provideCompletionItems(doc=${doc},pos=${pos}): beginProposal → ${beginProposal}`);
 				beginProposal.range = range;
 				beginProposal.insertText = new SnippetString('<!-- #region $1-->');
 				beginProposal.documentation = l10n.t('Folding Region Start');
+				logger.debug(`provideCompletionItems(doc=${doc},pos=${pos}): beginProposal.range → ${beginProposal.range}`);
 				beginProposal.filterText = match[2];
+				logger.debug(`provideCompletionItems(doc=${doc},pos=${pos}): beginProposal.filterText → ${beginProposal.filterText}`);
 				beginProposal.sortText = 'za';
+				logger.debug(`provideCompletionItems(doc=${doc},pos=${pos}): beginProposal.sortText → ${beginProposal.sortText}`);
 				results.push(beginProposal);
 				const endProposal = new CompletionItem('#endregion', CompletionItemKind.Snippet);
+				logger.debug(`provideCompletionItems(doc=${doc},pos=${pos}): endProposal → ${endProposal}`);
 				endProposal.range = range;
 				endProposal.insertText = new SnippetString('<!-- #endregion -->');
 				endProposal.documentation = l10n.t('Folding Region End');
+				logger.debug(`provideCompletionItems(doc=${doc},pos=${pos}): endProposal.range → ${endProposal.range}`);
 				endProposal.filterText = match[2];
+				logger.debug(`provideCompletionItems(doc=${doc},pos=${pos}): endProposal.filterText → ${endProposal.filterText}`);
 				endProposal.sortText = 'zb';
+				logger.debug(`provideCompletionItems(doc=${doc},pos=${pos}): endProposal.sortText → ${endProposal.sortText}`);
 				results.push(endProposal);
 			}
 			const match2 = lineUntilPos.match(htmlSnippetCompletionRegExpr);
 			if (match2 && doc.getText(new Range(new Position(0, 0), pos)).match(htmlSnippetCompletionRegExpr)) {
 				const range = new Range(new Position(pos.line, match2[1].length), pos);
+				logger.debug(`provideCompletionItems(doc=${doc},pos=${pos}): range → ${range}`);
 				const snippetProposal = new CompletionItem('HTML sample', CompletionItemKind.Snippet);
 				snippetProposal.range = range;
 				const content = ['<!DOCTYPE html>',
@@ -334,6 +369,7 @@ async function startClientWithParticipants(languageParticipants: LanguagePartici
 				snippetProposal.sortText = 'za';
 				results.push(snippetProposal);
 			}
+			logger.debug(`provideCompletionItems(doc=${doc},pos=${pos}): match2 → ${match2}`);
 			return results;
 		}
 	}));

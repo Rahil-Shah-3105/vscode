@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -17,25 +18,34 @@ export const FOLDER_PICKER_TIP_CLASS = 'agent-host-folder-picker-tip';
 /** Provides dynamic list options for the dismissible folder picker tip. */
 export function createFolderPickerTip(storageService: IStorageService): IActionWidgetDropdownListOptionsProvider {
 	const headerText = localize('chat.agentHost.folderPickerTip.text', "Select a primary directory");
+	consoleObservableLogger.debug(`createFolderPickerTip(storageService=${storageService}): headerText → ${headerText}`);
 	const headerLink = {
 		label: localize('chat.agentHost.folderPickerTip.learnMore', "Learn more"),
 		uri: URI.parse(FOLDER_PICKER_TIP_LEARN_MORE_URL),
 	};
 
 	const isDismissed = (): boolean => {
+		consoleObservableLogger.debug(`>>> Entering createFolderPickerTip(storageService=${storageService})`);
 		try {
+			consoleObservableLogger.debug('>>> Entering isDismissed()');
+			consoleObservableLogger.error('Exception in isDismissed():', (error as Error).message, error);
+			consoleObservableLogger.debug('<<< Exiting isDismissed()');
 			return storageService.getBoolean(FOLDER_PICKER_TIP_DISMISSED_STORAGE_KEY, StorageScope.APPLICATION, false);
 		} catch (error) {
+			consoleObservableLogger.error(`Exception in createFolderPickerTip(storageService=${storageService}): ${(error as Error).message}`, error);
 			onUnexpectedError(error);
 			return false;
+		consoleObservableLogger.debug(`<<< Exiting createFolderPickerTip(storageService=${storageService})`);
 		}
 	};
 
 	const dismiss = (): void => {
+		consoleObservableLogger.debug('>>> Entering dismiss()');
 		try {
 			storageService.store(FOLDER_PICKER_TIP_DISMISSED_STORAGE_KEY, true, StorageScope.APPLICATION, StorageTarget.USER);
 		} catch (error) {
 			onUnexpectedError(error);
+			consoleObservableLogger.debug('<<< Exiting dismiss()');
 		}
 	};
 

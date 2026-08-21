@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -51,6 +52,7 @@ export class SinglePaneDetailPanelCoordinator extends Disposable {
 		}));
 		this._register(autorun(reader => {
 			const activeSession = sessionsService.activeSession.read(reader);
+			consoleObservableLogger.debug(`constructor(_layoutService=${_layoutService},_viewsService=${_viewsService},sessionsService=${sessionsService},contextKeyService=${contextKeyService}): activeSession → ${activeSession}`);
 			if (!activeSession || (!(activeSession.isQuickChat?.read(reader) ?? false) && !activeSession.workspace.read(reader))) {
 				this.sync(DetailPanelTarget.Preserve);
 			}
@@ -61,19 +63,25 @@ export class SinglePaneDetailPanelCoordinator extends Disposable {
 	 * Publishes the target context and serializes Changes/Files container selection.
 	 */
 	sync(target: DetailPanelTarget): void {
+		consoleObservableLogger.debug(`>>> Entering sync(target=${target})`);
 		this._target = target;
 		this._hasDockedDetailsContext.set(target === DetailPanelTarget.Changes || target === DetailPanelTarget.ChangesForced
 			|| target === DetailPanelTarget.Files || target === DetailPanelTarget.FilesForced);
 		this._queueTarget(target);
+		consoleObservableLogger.debug(`sync(target=${target}): this._target → ${this._target}`);
 	}
 
 	private _queueTarget(target: DetailPanelTarget): void {
+		consoleObservableLogger.debug(`>>> Entering _queueTarget(target=${target})`);
 		const generation = ++this._generation;
 		void this._sequencer.queue(() => this._syncTarget(target, generation)).catch(onUnexpectedError);
+		consoleObservableLogger.error(`Exception in _queueTarget(target=${target}): ${(onUnexpectedError as Error).message}`, onUnexpectedError);
 	}
 
 	private async _syncTarget(target: DetailPanelTarget, generation: number): Promise<void> {
 		if (generation !== this._generation || !this._layoutService.isVisible(Parts.AUXILIARYBAR_PART)) {
+			consoleObservableLogger.debug(`>>> Entering _syncTarget(target=${target},generation=${generation})`);
+			consoleObservableLogger.debug(`<<< Exiting _syncTarget(target=${target},generation=${generation})`);
 			return;
 		}
 

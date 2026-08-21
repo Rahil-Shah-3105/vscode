@@ -5,6 +5,7 @@
 
 import { createHash } from 'crypto';
 import type * as http from 'http';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { Server as NetServer, Socket, createConnection, createServer } from 'net';
 import { tmpdir } from 'os';
 import { DeflateRaw, InflateRaw, ZlibOptions, createDeflateRaw, createInflateRaw } from 'zlib';
@@ -108,11 +109,14 @@ export class NodeSocket implements ISocket {
 	}
 
 	constructor(socket: Socket, debugLabel = '') {
+		consoleObservableLogger.debug(`>>> Entering constructor(socket=${socket},debugLabel=${debugLabel})`);
 		this.debugLabel = debugLabel;
 		this.socket = socket;
 		this.traceSocketEvent(SocketDiagnosticsEventType.Created, { type: 'NodeSocket' });
+		consoleObservableLogger.debug(`constructor(socket=${socket},debugLabel=${debugLabel}): this.debugLabel → ${this.debugLabel}`);
 		this._errorListener = (err: NodeJS.ErrnoException) => {
 			this.traceSocketEvent(SocketDiagnosticsEventType.Error, { code: err?.code, message: err?.message });
+			consoleObservableLogger.debug(`constructor(socket=${socket},debugLabel=${debugLabel}): this.socket → ${this.socket}`);
 			if (err) {
 				if (err.code === 'EPIPE') {
 					// An EPIPE exception at the wrong time can lead to a renderer process crash
@@ -132,6 +136,7 @@ export class NodeSocket implements ISocket {
 			this.traceSocketEvent(SocketDiagnosticsEventType.Close, { hadError });
 			this._canWrite = false;
 			if (this._endTimeoutHandle) {
+				consoleObservableLogger.debug(`constructor(socket=${socket},debugLabel=${debugLabel}): this._canWrite → ${this._canWrite}`);
 				clearTimeout(this._endTimeoutHandle);
 			}
 		};
@@ -143,6 +148,7 @@ export class NodeSocket implements ISocket {
 			this._endTimeoutHandle = setTimeout(() => socket.destroy(), socketEndTimeoutMs);
 		};
 		this.socket.on('end', this._endListener);
+		consoleObservableLogger.debug(`<<< Exiting constructor(socket=${socket},debugLabel=${debugLabel})`);
 	}
 
 	public dispose(destroySocket = true): void {
@@ -160,8 +166,10 @@ export class NodeSocket implements ISocket {
 
 	public onData(_listener: (e: VSBuffer) => void): IDisposable {
 		const listener = (buff: Buffer) => {
+			consoleObservableLogger.debug(`>>> Entering listener(buff=${buff})`);
 			this.traceSocketEvent(SocketDiagnosticsEventType.Read, buff);
 			_listener(VSBuffer.wrap(buff));
+			consoleObservableLogger.debug(`<<< Exiting listener(buff=${buff})`);
 		};
 		this.socket.on('data', listener);
 		return {
@@ -171,11 +179,15 @@ export class NodeSocket implements ISocket {
 
 	public onClose(listener: (e: SocketCloseEvent) => void): IDisposable {
 		const adapter = (hadError: boolean) => {
+			consoleObservableLogger.debug(`>>> Entering adapter(hadError=${hadError})`);
 			listener({
 				type: SocketCloseEventType.NodeSocketCloseEvent,
 				hadError: hadError,
 				error: undefined
 			});
+			consoleObservableLogger.debug(`<<< Exiting adapter(hadError=${hadError})`);
+			consoleObservableLogger.debug('>>> Entering adapter()');
+			consoleObservableLogger.debug('<<< Exiting adapter()');
 		};
 		this.socket.on('close', adapter);
 		return {
@@ -248,6 +260,7 @@ export class NodeSocket implements ISocket {
 				return;
 			}
 			const finished = () => {
+				consoleObservableLogger.debug('>>> Entering finished()');
 				this.socket.off('close', finished);
 				this.socket.off('end', finished);
 				this.socket.off('error', finished);
@@ -255,6 +268,7 @@ export class NodeSocket implements ISocket {
 				this.socket.off('drain', finished);
 				this.traceSocketEvent(SocketDiagnosticsEventType.NodeDrainEnd);
 				resolve();
+				consoleObservableLogger.debug('<<< Exiting finished()');
 			};
 			this.socket.on('close', finished);
 			this.socket.on('end', finished);
@@ -346,8 +360,10 @@ export class WebSocketNodeSocket extends Disposable implements ISocket, ISocketT
 	 */
 	constructor(socket: NodeSocket, permessageDeflate: boolean, inflateBytes: VSBuffer | null, recordInflateBytes: boolean, enableMessageSplitting = true) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(socket=${socket},permessageDeflate=${permessageDeflate},inflateBytes=${inflateBytes},recordInflateBytes=${recordInflateBytes},enableMessageSplitting=${enableMessageSplitting})`);
 		this.socket = socket;
 		this._maxSocketMessageLength = enableMessageSplitting ? Constants.MaxWebSocketMessageLength : Infinity;
+		consoleObservableLogger.debug(`constructor(socket=${socket},permessageDeflate=${permessageDeflate},inflateBytes=${inflateBytes},recordInflateBytes=${recordInflateBytes},enableMessageSplitting=${enableMessageSplitting}): this.socket → ${this.socket}`);
 		this.traceSocketEvent(SocketDiagnosticsEventType.Created, { type: 'WebSocketNodeSocket', permessageDeflate, inflateBytesLength: inflateBytes?.byteLength || 0, recordInflateBytes });
 		this._flowManager = this._register(new WebSocketFlowManager(
 			this,
@@ -358,6 +374,7 @@ export class WebSocketNodeSocket extends Disposable implements ISocket, ISocketT
 			(data, options) => this._write(data, options)
 		));
 		this._register(this._flowManager.onError((err) => {
+			consoleObservableLogger.debug(`constructor(socket=${socket},permessageDeflate=${permessageDeflate},inflateBytes=${inflateBytes},recordInflateBytes=${recordInflateBytes},enableMessageSplitting=${enableMessageSplitting}): this._maxSocketMessageLength → ${this._maxSocketMessageLength}`);
 			// zlib errors are fatal, since we have no idea how to recover
 			console.error(err);
 			onUnexpectedError(err);
@@ -376,6 +393,7 @@ export class WebSocketNodeSocket extends Disposable implements ISocket, ISocketT
 				await Event.toPromise(this._flowManager.onDidFinishProcessingReadQueue);
 			}
 			this._onClose.fire(e);
+			consoleObservableLogger.debug(`<<< Exiting constructor(socket=${socket},permessageDeflate=${permessageDeflate},inflateBytes=${inflateBytes},recordInflateBytes=${recordInflateBytes},enableMessageSplitting=${enableMessageSplitting})`);
 		}));
 	}
 

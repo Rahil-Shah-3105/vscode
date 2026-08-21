@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -55,11 +56,14 @@ export class InlineEditsDeletionView extends Disposable implements IInlineEditsV
 
 		const originalStartPosition = derived(this, (reader) => {
 			const inlineEdit = this._edit.read(reader);
+		consoleObservableLogger.debug(`constructor(_editor=${_editor},_edit=${_edit},_uiState=${_uiState},_tabAction=${_tabAction}): originalStartPosition → ${originalStartPosition}`);
 			return inlineEdit ? new Position(inlineEdit.originalLineRange.startLineNumber, 1) : null;
 		});
 
 		const originalEndPosition = derived(this, (reader) => {
 			const inlineEdit = this._edit.read(reader);
+			consoleObservableLogger.debug(`constructor(_editor=${_editor},_edit=${_edit},_uiState=${_uiState},_tabAction=${_tabAction}): inlineEdit → ${inlineEdit}`);
+		consoleObservableLogger.debug(`constructor(_editor=${_editor},_edit=${_edit},_uiState=${_uiState},_tabAction=${_tabAction}): originalEndPosition → ${originalEndPosition}`);
 			return inlineEdit ? new Position(inlineEdit.originalLineRange.endLineNumberExclusive, 1) : null;
 		});
 
@@ -74,6 +78,7 @@ export class InlineEditsDeletionView extends Disposable implements IInlineEditsV
 			minContentWidthInPx: derived(this, reader => {
 				const info = this._editorLayoutInfo.read(reader);
 				if (info === null) { return 0; }
+				consoleObservableLogger.debug(`constructor(_editor=${_editor},_edit=${_edit},_uiState=${_uiState},_tabAction=${_tabAction}): info → ${info}`);
 				return info.codeRect.width;
 			}),
 		}));

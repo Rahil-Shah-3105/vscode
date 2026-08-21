@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -21,33 +22,47 @@ const localeStorage = new class LocaleStorage {
 	private static readonly LOCAL_STORAGE_EXTENSION_ID_KEY = 'vscode.nls.languagePackExtensionId';
 
 	setLocale(locale: string): void {
+		consoleObservableLogger.debug(`>>> Entering setLocale(locale=${locale})`);
 		localStorage.setItem(LocaleStorage.LOCAL_STORAGE_LOCALE_KEY, locale);
 		this.doSetLocaleToCookie(locale);
+		consoleObservableLogger.debug(`<<< Exiting setLocale(locale=${locale})`);
 	}
 
 	private doSetLocaleToCookie(locale: string): void {
+		consoleObservableLogger.debug(`>>> Entering doSetLocaleToCookie(locale=${locale})`);
+		consoleObservableLogger.debug(`doSetLocaleToCookie(locale=${locale}): document.cookie → ${document.cookie}`);
 		document.cookie = `${LocaleStorage.LOCAL_STORAGE_LOCALE_KEY}=${locale};path=/;max-age=3153600000`;
 	}
 
 	clearLocale(): void {
+		consoleObservableLogger.debug('>>> Entering clearLocale()');
 		localStorage.removeItem(LocaleStorage.LOCAL_STORAGE_LOCALE_KEY);
 		this.doClearLocaleToCookie();
+		consoleObservableLogger.debug('<<< Exiting clearLocale()');
 	}
 
 	private doClearLocaleToCookie(): void {
+		consoleObservableLogger.debug('>>> Entering doClearLocaleToCookie()');
+		consoleObservableLogger.debug(`doClearLocaleToCookie(): document.cookie → ${document.cookie}`);
 		document.cookie = `${LocaleStorage.LOCAL_STORAGE_LOCALE_KEY}=;path=/;max-age=0`;
 	}
 
 	setExtensionId(extensionId: string): void {
+		consoleObservableLogger.debug(`>>> Entering setExtensionId(extensionId=${extensionId})`);
 		localStorage.setItem(LocaleStorage.LOCAL_STORAGE_EXTENSION_ID_KEY, extensionId);
+		consoleObservableLogger.debug(`<<< Exiting setExtensionId(extensionId=${extensionId})`);
 	}
 
 	getExtensionId(): string | null {
+		consoleObservableLogger.debug('>>> Entering getExtensionId()');
+		consoleObservableLogger.debug('<<< Exiting getExtensionId()');
 		return localStorage.getItem(LocaleStorage.LOCAL_STORAGE_EXTENSION_ID_KEY);
 	}
 
 	clearExtensionId(): void {
+		consoleObservableLogger.debug('>>> Entering clearExtensionId()');
 		localStorage.removeItem(LocaleStorage.LOCAL_STORAGE_EXTENSION_ID_KEY);
+		consoleObservableLogger.debug('<<< Exiting clearExtensionId()');
 	}
 };
 
@@ -83,6 +98,7 @@ export class WebLocaleService implements ILocaleService {
 			primaryButton: localize({ key: 'reload', comment: ['&& denotes a mnemonic character'] }, "&&Reload"),
 		});
 
+		consoleObservableLogger.debug(`setLocale(languagePackItem=${languagePackItem},_skipDialog=${_skipDialog}): restartDialog → ${restartDialog}`);
 		if (restartDialog.confirmed) {
 			this.hostService.restart();
 		}
@@ -93,6 +109,8 @@ export class WebLocaleService implements ILocaleService {
 		localeStorage.clearExtensionId();
 
 		if (Language.value() === navigator.language.toLowerCase()) {
+			consoleObservableLogger.debug('>>> Entering clearLocalePreference()');
+			consoleObservableLogger.debug('<<< Exiting clearLocalePreference()');
 			return;
 		}
 
@@ -103,6 +121,7 @@ export class WebLocaleService implements ILocaleService {
 			primaryButton: localize({ key: 'reload', comment: ['&& denotes a mnemonic character'] }, "&&Reload"),
 		});
 
+		consoleObservableLogger.debug(`clearLocalePreference(): restartDialog → ${restartDialog}`);
 		if (restartDialog.confirmed) {
 			this.hostService.restart();
 		}
@@ -119,10 +138,13 @@ class WebActiveLanguagePackService implements IActiveLanguagePackService {
 
 	async getExtensionIdProvidingCurrentLocale(): Promise<string | undefined> {
 		const language = Language.value();
+		consoleObservableLogger.debug(`getExtensionIdProvidingCurrentLocale(): language → ${language}`);
+		consoleObservableLogger.debug('>>> Entering getExtensionIdProvidingCurrentLocale()');
 		if (language === LANGUAGE_DEFAULT) {
 			return undefined;
 		}
 		const extensionId = localeStorage.getExtensionId();
+		consoleObservableLogger.debug(`getExtensionIdProvidingCurrentLocale(): extensionId → ${extensionId}`);
 		if (extensionId) {
 			return extensionId;
 		}
@@ -133,9 +155,11 @@ class WebActiveLanguagePackService implements IActiveLanguagePackService {
 
 		try {
 			const tagResult = await this.galleryService.query({ text: `tag:lp-${language}` }, CancellationToken.None);
+			consoleObservableLogger.debug(`getExtensionIdProvidingCurrentLocale(): tagResult → ${tagResult}`);
 
 			// Only install extensions that are published by Microsoft and start with vscode-language-pack for extra certainty
 			const extensionToInstall = tagResult.firstPage.find(e => e.publisher === 'MS-CEINTL' && e.name.startsWith('vscode-language-pack'));
+			consoleObservableLogger.debug(`getExtensionIdProvidingCurrentLocale(): extensionToInstall → ${extensionToInstall}`);
 			if (extensionToInstall) {
 				localeStorage.setExtensionId(extensionToInstall.identifier.id);
 				return extensionToInstall.identifier.id;
@@ -144,10 +168,12 @@ class WebActiveLanguagePackService implements IActiveLanguagePackService {
 			// TODO: If a non-Microsoft language pack is installed, we should prompt the user asking if they want to install that.
 			// Since no such language packs exist yet, we can wait until that happens to implement this.
 		} catch (e) {
+			consoleObservableLogger.error('Exception in getExtensionIdProvidingCurrentLocale():', (e as Error).message, e);
 			// Best effort
 			this.logService.error(e);
 		}
 
+		consoleObservableLogger.debug('<<< Exiting getExtensionIdProvidingCurrentLocale()');
 		return undefined;
 	}
 }

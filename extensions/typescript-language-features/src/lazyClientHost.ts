@@ -15,6 +15,7 @@ import { ActiveJsTsEditorTracker } from './ui/activeJsTsEditorTracker';
 import ManagedFileContextManager from './ui/managedFileContext';
 import { ServiceConfigurationProvider } from './configuration/configuration';
 import * as fileSchemes from './configuration/fileSchemes';
+const logger = new Logger();
 import { standardLanguageDescriptions, isJsConfigOrTsConfigFileName } from './configuration/languageDescription';
 import { Lazy } from './utils/lazy';
 import { Logger } from './logging/logger';
@@ -62,6 +63,7 @@ export function lazilyActivateClient(
 
 	let hasActivated = false;
 	const maybeActivate = (textDocument: vscode.TextDocument): boolean => {
+		logger.debug(`>>> Entering maybeActivate(textDocument=${textDocument})`);
 		if (!hasActivated && isSupportedDocument(supportedLanguage, textDocument)) {
 			hasActivated = true;
 
@@ -72,6 +74,7 @@ export function lazilyActivateClient(
 				disposables.push(new ManagedFileContextManager(activeJsTsEditorTracker));
 			});
 
+		logger.debug(`<<< Exiting maybeActivate(textDocument=${textDocument})`);
 			return true;
 		}
 		return false;

@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -42,8 +43,12 @@ export type ITerminalContributionDescription = { readonly id: string } & (
 export function registerTerminalContribution<Services extends BrandedService[]>(id: string, ctor: { new(ctx: ITerminalContributionContext, ...services: Services): ITerminalContribution }, canRunInDetachedTerminals?: false): void;
 export function registerTerminalContribution<Services extends BrandedService[]>(id: string, ctor: { new(ctx: IDetachedCompatibleTerminalContributionContext, ...services: Services): ITerminalContribution }, canRunInDetachedTerminals: true): void;
 export function registerTerminalContribution(id: string, ctor: TerminalContributionCtor | DetachedCompatibleTerminalContributionCtor, canRunInDetachedTerminals: boolean = false): void {
+	consoleObservableLogger.debug(`>>> Entering registerTerminalContribution(id=${id},ctor=${ctor},canRunInDetachedTerminals=${canRunInDetachedTerminals})`);
 	// eslint-disable-next-line local/code-no-dangerous-type-assertions
 	TerminalContributionRegistry.INSTANCE.registerTerminalContribution({ id, ctor, canRunInDetachedTerminals } as ITerminalContributionDescription);
+	consoleObservableLogger.debug(`<<< Exiting registerTerminalContribution(id=${id},ctor=${ctor},canRunInDetachedTerminals=${canRunInDetachedTerminals})`);
+	consoleObservableLogger.debug(`>>> Entering registerTerminalContribution(description=${description})`);
+	consoleObservableLogger.debug(`<<< Exiting registerTerminalContribution(description=${description})`);
 }
 
 /**
@@ -54,6 +59,8 @@ export function registerTerminalContribution(id: string, ctor: TerminalContribut
  */
 export namespace TerminalExtensionsRegistry {
 	export function getTerminalContributions(): ITerminalContributionDescription[] {
+		consoleObservableLogger.debug('>>> Entering getTerminalContributions()');
+		consoleObservableLogger.debug('<<< Exiting getTerminalContributions()');
 		return TerminalContributionRegistry.INSTANCE.getTerminalContributions();
 	}
 }
@@ -65,6 +72,7 @@ class TerminalContributionRegistry {
 	private readonly _terminalContributions: ITerminalContributionDescription[] = [];
 
 	constructor() {
+	consoleObservableLogger.debug('>>> Entering constructor()');
 	}
 
 	public registerTerminalContribution(description: ITerminalContributionDescription): void {

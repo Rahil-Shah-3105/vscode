@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -85,11 +86,16 @@ export class OpenCopilotCliStateFileAction extends Action2 {
 				IsSessionsWindowContext.negate(),
 			),
 		});
+		consoleObservableLogger.debug('<<< Exiting constructor()');
 	}
 
 	override async run(accessor: ServicesAccessor): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor})`);
 		const chatWidgetService = accessor.get(IChatWidgetService);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): chatWidgetService → ${chatWidgetService}`);
 		const sessionResource = chatWidgetService.lastFocusedWidget?.viewModel?.sessionResource;
+		consoleObservableLogger.debug(`run(accessor=${accessor}): sessionResource → ${sessionResource}`);
 		await openCopilotCliStateFile(accessor, sessionResource);
+		consoleObservableLogger.debug(`<<< Exiting run(accessor=${accessor})`);
 	}
 }

@@ -75,6 +75,7 @@ import { startServerAndWaitForLiveTools } from '../common/mcpTypesUtils.js';
 import { McpAddConfigurationCommand, McpInstallFromManifestCommand } from './mcpCommandsAddConfiguration.js';
 import { McpResourceQuickAccess, McpResourceQuickPick } from './mcpResourceQuickAccess.js';
 import './media/mcpServerAction.css';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { openPanelChatAndGetWidget } from './openPanelChatAndGetWidget.js';
 
 // acroynms do not get localized
@@ -107,9 +108,11 @@ export class ListMcpServerCommand extends Action2 {
 				order: 101,
 			}],
 		});
+		consoleObservableLogger.debug('<<< Exiting constructor()');
 	}
 
 	override async run(accessor: ServicesAccessor) {
+		consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor})`);
 		const services: IListMcpServerServices = {
 			chatWidgetService: accessor.get(IChatWidgetService),
 			agentHostCustomizations: accessor.get(IAgentHostCustomizationService),
@@ -124,9 +127,14 @@ export class ListMcpServerCommand extends Action2 {
 
 	private async _runWithMode(services: IListMcpServerServices, initialMode: 'local' | { agentHostSession: URI } | undefined): Promise<void> {
 		let mode = initialMode;
+		consoleObservableLogger.debug(`_runWithMode(services=${services},initialMode=${initialMode}): mode → ${mode}`);
 		if (mode === undefined) {
+			consoleObservableLogger.debug(`>>> Entering _runWithMode(services=${services},initialMode=${initialMode})`);
 			const sessionResource = services.chatWidgetService.lastFocusedWidget?.viewModel?.sessionResource;
 			const hasAgentHostMcp = sessionResource && services.agentHostCustomizations.getMcpServers(sessionResource).length > 0;
+			consoleObservableLogger.debug(`_runWithMode(services=${services},initialMode=${initialMode}): sessionResource → ${sessionResource}`);
+			consoleObservableLogger.debug(`_runWithMode(services=${services},initialMode=${initialMode}): hasAgentHostMcp → ${hasAgentHostMcp}`);
+			consoleObservableLogger.debug(`<<< Exiting _runWithMode(services=${services},initialMode=${initialMode})`);
 			mode = hasAgentHostMcp ? { agentHostSession: sessionResource! } : 'local';
 		}
 
@@ -136,6 +144,7 @@ export class ListMcpServerCommand extends Action2 {
 		}
 
 		const nextMode = await this._runAgentHost(services, mode.agentHostSession);
+		consoleObservableLogger.debug(`_runWithMode(services=${services},initialMode=${initialMode}): nextMode → ${nextMode}`);
 		if (nextMode === 'local') {
 			await this._runWithMode(services, 'local');
 		}
@@ -147,7 +156,9 @@ export class ListMcpServerCommand extends Action2 {
 		type ItemType = { id: string } & IQuickPickItem;
 
 		const store = new DisposableStore();
+		consoleObservableLogger.debug(`_runLocal(services=${services}): store → ${store}`);
 		const pick = quickInput.createQuickPick<ItemType>({ useSeparators: true });
+		consoleObservableLogger.debug(`_runLocal(services=${services}): pick → ${pick}`);
 		pick.placeholder = localize('mcp.selectServer', 'Select an MCP Server');
 
 		mcpService.activateCollections();
@@ -155,8 +166,10 @@ export class ListMcpServerCommand extends Action2 {
 		store.add(pick);
 
 		store.add(autorun(reader => {
+			consoleObservableLogger.debug(`>>> Entering _runLocal(services=${services})`);
 			const servers = groupBy(mcpService.servers.read(reader).slice().sort((a, b) => a.collection.order - b.collection.order), s => s.collection.id);
 			const firstRun = pick.items.length === 0;
+			consoleObservableLogger.debug(`_runLocal(services=${services}): servers → ${servers}`);
 			const previousActiveId = pick.activeItems[0]?.id;
 
 			pick.items = [
@@ -179,6 +192,7 @@ export class ListMcpServerCommand extends Action2 {
 			// Preserve the previously selected item if it still exists, otherwise select the first server on first run
 			if (previousActiveId) {
 				const previousItem = pick.items.find((item): item is ItemType => !('type' in item) && item.id === previousActiveId);
+				consoleObservableLogger.debug(`_runLocal(services=${services}): previousItem → ${previousItem}`);
 				if (previousItem) {
 					pick.activeItems = [previousItem];
 					return;
@@ -187,6 +201,7 @@ export class ListMcpServerCommand extends Action2 {
 
 			if (firstRun && pick.items.length > 3) {
 				pick.activeItems = pick.items.slice(2, 3) as ItemType[]; // select the first server by default
+			consoleObservableLogger.debug(`<<< Exiting _runLocal(services=${services})`);
 			}
 		}));
 
@@ -201,6 +216,7 @@ export class ListMcpServerCommand extends Action2 {
 			pick.show();
 		});
 
+		consoleObservableLogger.debug(`_runLocal(services=${services}): picked → ${picked}`);
 		store.dispose();
 
 		if (!picked) {
@@ -216,18 +232,24 @@ export class ListMcpServerCommand extends Action2 {
 		const { agentHostCustomizations, commandService, quickInput } = services;
 
 		const BACK_ID = '$back';
+		consoleObservableLogger.debug(`_runAgentHost(services=${services},agentHostSession=${agentHostSession}): BACK_ID → ${BACK_ID}`);
 		type ItemType = { id: string; server?: IAgentHostMcpServer } & IQuickPickItem;
 
 		const store = new DisposableStore();
+		consoleObservableLogger.debug(`_runAgentHost(services=${services},agentHostSession=${agentHostSession}): store → ${store}`);
 		const pick = quickInput.createQuickPick<ItemType>({ useSeparators: true });
+		consoleObservableLogger.debug(`_runAgentHost(services=${services},agentHostSession=${agentHostSession}): pick → ${pick}`);
 		pick.placeholder = localize('mcp.selectAgentHostServer', 'Select an MCP Server for this session');
 
 		store.add(pick);
 
 		const refresh = () => {
+			consoleObservableLogger.debug(`>>> Entering _runAgentHost(services=${services},agentHostSession=${agentHostSession})`);
 			const firstRun = pick.items.length === 0;
+			consoleObservableLogger.debug('>>> Entering refresh()');
 			const previousActiveId = pick.activeItems[0]?.id;
 			const servers = agentHostCustomizations.getMcpServers(agentHostSession);
+			consoleObservableLogger.debug(`refresh(): servers → ${servers}`);
 
 			pick.items = [
 				...(servers.length === 0 ? [{
@@ -256,6 +278,7 @@ export class ListMcpServerCommand extends Action2 {
 			// Preserve the previously selected item if it still exists, otherwise select the first server on first run
 			if (previousActiveId) {
 				const previousItem = pick.items.find((item): item is ItemType => !('type' in item) && item.id === previousActiveId);
+				consoleObservableLogger.debug(`refresh(): previousItem → ${previousItem}`);
 				if (previousItem) {
 					pick.activeItems = [previousItem];
 					return;
@@ -265,6 +288,8 @@ export class ListMcpServerCommand extends Action2 {
 			if (firstRun && servers.length > 0) {
 				pick.activeItems = [pick.items[0] as ItemType];
 			}
+			consoleObservableLogger.debug(`<<< Exiting _runAgentHost(services=${services},agentHostSession=${agentHostSession})`);
+			consoleObservableLogger.debug('<<< Exiting refresh()');
 		};
 
 		refresh();
@@ -280,6 +305,9 @@ export class ListMcpServerCommand extends Action2 {
 				refresh();
 			} finally {
 				pick.busy = false;
+				consoleObservableLogger.debug(`>>> Entering runAgentHostMcpServerLifecycleAction(server=${server},action=${action},services=${services})`);
+				consoleObservableLogger.error(`Exception in runAgentHostMcpServerLifecycleAction(server=${server},action=${action},services=${services}): ${(error as Error).message}`, error);
+				consoleObservableLogger.debug(`<<< Exiting runAgentHostMcpServerLifecycleAction(server=${server},action=${action},services=${services})`);
 			}
 		}));
 
@@ -293,6 +321,7 @@ export class ListMcpServerCommand extends Action2 {
 			pick.show();
 		});
 
+		consoleObservableLogger.debug(`_runAgentHost(services=${services},agentHostSession=${agentHostSession}): picked → ${picked}`);
 		store.dispose();
 
 		if (!picked || picked.id === '$empty') {
@@ -326,6 +355,8 @@ interface IAgentHostMcpServerButton extends IQuickInputButton {
 }
 
 function isAgentHostMcpServerButton(button: IQuickInputButton): button is IAgentHostMcpServerButton {
+	consoleObservableLogger.debug(`>>> Entering isAgentHostMcpServerButton(button=${button})`);
+	consoleObservableLogger.debug(`<<< Exiting isAgentHostMcpServerButton(button=${button})`);
 	return 'action' in button && (button.action === 'start' || button.action === 'stop');
 }
 
@@ -343,6 +374,8 @@ const stopAgentHostMcpServerButton: IAgentHostMcpServerButton = {
 
 function getAgentHostMcpServerButtons(server: IAgentHostMcpServer): IAgentHostMcpServerButton[] {
 	if (canStartAgentHostMcpServer(server)) {
+		consoleObservableLogger.debug(`>>> Entering getAgentHostMcpServerButtons(server=${server})`);
+		consoleObservableLogger.debug(`<<< Exiting getAgentHostMcpServerButtons(server=${server})`);
 		return [startAgentHostMcpServerButton];
 	}
 	if (canStopAgentHostMcpServer(server)) {
@@ -352,10 +385,14 @@ function getAgentHostMcpServerButtons(server: IAgentHostMcpServer): IAgentHostMc
 }
 
 function canStartAgentHostMcpServer(server: IAgentHostMcpServer): boolean {
+	consoleObservableLogger.debug(`>>> Entering canStartAgentHostMcpServer(server=${server})`);
+	consoleObservableLogger.debug(`<<< Exiting canStartAgentHostMcpServer(server=${server})`);
 	return server.enabled && (server.status === McpServerStatus.Stopped || server.status === McpServerStatus.Error);
 }
 
 function canStopAgentHostMcpServer(server: IAgentHostMcpServer): boolean {
+	consoleObservableLogger.debug(`>>> Entering canStopAgentHostMcpServer(server=${server})`);
+	consoleObservableLogger.debug(`<<< Exiting canStopAgentHostMcpServer(server=${server})`);
 	return server.enabled && (
 		server.status === McpServerStatus.Starting
 		|| server.status === McpServerStatus.Ready
@@ -366,13 +403,16 @@ function canStopAgentHostMcpServer(server: IAgentHostMcpServer): boolean {
 async function runAgentHostMcpServerLifecycleAction(server: IAgentHostMcpServer, action: AgentHostMcpServerLifecycleAction, services: Pick<IListMcpServerServices, 'notificationService' | 'logService'>): Promise<void> {
 	try {
 		if (action === 'start' && canStartAgentHostMcpServer(server)) {
+			consoleObservableLogger.debug(`>>> Entering runAgentHostMcpServerLifecycleAction(server=${server},action=${action},services=${services})`);
 			await server.start();
 		} else if (action === 'stop' && canStopAgentHostMcpServer(server)) {
 			await server.stop();
 		}
 	} catch (error) {
+		consoleObservableLogger.error(`Exception in runAgentHostMcpServerLifecycleAction(server=${server},action=${action},services=${services}): ${(error as Error).message}`, error);
 		services.logService.error(`Failed to ${action} MCP server '${server.name}'`, error);
 		const message = error instanceof Error ? error.message : String(error);
+		consoleObservableLogger.debug(`<<< Exiting runAgentHostMcpServerLifecycleAction(server=${server},action=${action},services=${services})`);
 		services.notificationService.error(action === 'start'
 			? localize('mcp.agentHost.startError', "Failed to start MCP server '{0}': {1}", server.name, message)
 			: localize('mcp.agentHost.stopError', "Failed to stop MCP server '{0}': {1}", server.name, message));
@@ -392,6 +432,7 @@ function mcpServerStatusToLabel(status: McpServerStatus): string {
 		case McpServerStatus.Stopped:
 			return localize('mcp.agentHost.status.stopped', 'Stopped');
 		default:
+			consoleObservableLogger.debug(`<<< Exiting mcpServerStatusToLabel(status=${status})`);
 			return '';
 	}
 }
@@ -404,8 +445,10 @@ interface AgentHostEnablementItemType extends IQuickPickItem {
 
 function getAgentHostMcpServerEnablementItems(server: IAgentHostMcpServer, hasWorkspace: boolean, scopes: readonly ('global' | 'workspace' | 'session')[] = ['global', 'workspace', 'session']): AgentHostEnablementItemType[] {
 	const enablement = getCustomizationScopeEnablement(server);
+	consoleObservableLogger.debug(`getAgentHostMcpServerEnablementItems(server=${server},hasWorkspace=${hasWorkspace},scopes=${scopes}): enablement → ${enablement}`);
 	const items: AgentHostEnablementItemType[] = [];
 	if (scopes.includes('global')) {
+		consoleObservableLogger.debug(`>>> Entering getAgentHostMcpServerEnablementItems(server=${server},hasWorkspace=${hasWorkspace},scopes=${scopes})`);
 		items.push({
 			label: enablement.global ? localize('mcp.agentHost.disable', 'Disable') : localize('mcp.agentHost.enable', 'Enable'),
 			action: enablement.global ? 'disableProfile' : 'enableProfile',
@@ -429,9 +472,11 @@ function getAgentHostMcpServerEnablementItems(server: IAgentHostMcpServer, hasWo
 function getLocalMcpServerEnablementItems(disabled: boolean, isEmptyWorkbench: boolean, includeWorkspace = true): AgentHostEnablementItemType[] {
 	const items: AgentHostEnablementItemType[] = [];
 	if (disabled) {
+		consoleObservableLogger.debug(`>>> Entering getLocalMcpServerEnablementItems(disabled=${disabled},isEmptyWorkbench=${isEmptyWorkbench},includeWorkspace=${includeWorkspace})`);
 		items.push({ label: localize('mcp.agentHost.enable', 'Enable'), action: 'enableProfile' });
 		if (includeWorkspace && !isEmptyWorkbench) {
 			items.push({ label: localize('mcp.agentHost.enableWorkspace', 'Enable (Workspace)'), action: 'enableWorkspace' });
+		consoleObservableLogger.debug(`<<< Exiting getLocalMcpServerEnablementItems(disabled=${disabled},isEmptyWorkbench=${isEmptyWorkbench},includeWorkspace=${includeWorkspace})`);
 		}
 	} else {
 		items.push({ label: localize('mcp.agentHost.disable', 'Disable'), action: 'disableProfile' });
@@ -451,19 +496,26 @@ function enablementStateForAction(action: Exclude<AgentHostMcpServerEnablementAc
 		case 'enableWorkspace':
 			return ContributionEnablementState.EnabledWorkspace;
 		case 'disableWorkspace':
+			consoleObservableLogger.debug(`<<< Exiting enablementStateForAction(action=${action})`);
 			return ContributionEnablementState.DisabledWorkspace;
 	}
 }
 
 export function findLocalMcpServer(mcpService: IMcpService, server: IAgentHostMcpServer): IMcpServer | undefined {
 	const servers = mcpService.servers.get();
+	consoleObservableLogger.debug(`findLocalMcpServer(mcpService=${mcpService},server=${server}): servers → ${servers}`);
 	const separator = server.id.indexOf('/');
+	consoleObservableLogger.debug(`findLocalMcpServer(mcpService=${mcpService},server=${server}): separator → ${separator}`);
 	const rawId = separator >= 0 ? server.id.slice(separator + 1) : server.id;
+	consoleObservableLogger.debug(`findLocalMcpServer(mcpService=${mcpService},server=${server}): rawId → ${rawId}`);
 	const idMatches = servers.filter(candidate => candidate.definition.id === rawId);
+	consoleObservableLogger.debug(`findLocalMcpServer(mcpService=${mcpService},server=${server}): idMatches → ${idMatches}`);
 	if (idMatches.length === 1) {
+		consoleObservableLogger.debug(`>>> Entering findLocalMcpServer(mcpService=${mcpService},server=${server})`);
 		return idMatches[0];
 	}
 	const nameMatches = servers.filter(candidate => candidate.definition.label === server.name);
+	consoleObservableLogger.debug(`findLocalMcpServer(mcpService=${mcpService},server=${server}): nameMatches → ${nameMatches}`);
 	return nameMatches.length === 1 ? nameMatches[0] : undefined;
 }
 
@@ -803,8 +855,10 @@ export class McpServerOptionsCommand extends Action2 {
 		const result: AuthActionItem[] = [];
 		// Really, this should only ever have one entry.
 		for (const [providerId, accountName] of authenticationQueryService.mcpServer(serverId).getAllAccountPreferences()) {
+		consoleObservableLogger.debug(`>>> Entering _getAuthActions(authenticationQueryService=${authenticationQueryService},serverId=${serverId})`);
 
 			const accountQuery = authenticationQueryService.provider(providerId).account(accountName);
+			consoleObservableLogger.debug(`_getAuthActions(authenticationQueryService=${authenticationQueryService},serverId=${serverId}): accountQuery → ${accountQuery}`);
 			if (!accountQuery.mcpServer(serverId).isAccessAllowed()) {
 				continue; // skip accounts that are not allowed
 			}
@@ -826,6 +880,7 @@ export class McpServerOptionsCommand extends Action2 {
 				});
 			}
 		}
+		consoleObservableLogger.debug(`<<< Exiting _getAuthActions(authenticationQueryService=${authenticationQueryService},serverId=${serverId})`);
 		return result;
 	}
 
@@ -835,15 +890,20 @@ export class McpServerOptionsCommand extends Action2 {
 		definition: McpDefinitionReference,
 		signOut: boolean
 	) {
+		consoleObservableLogger.debug(`>>> Entering _handleAuth(authenticationService=${authenticationService},accountQuery=${accountQuery},definition=${definition},signOut=${signOut})`);
 		const { providerId, accountName } = accountQuery;
 		accountQuery.mcpServer(definition.id).setAccessAllowed(false, definition.label);
 		if (signOut) {
 			const accounts = await authenticationService.getAccounts(providerId);
+			consoleObservableLogger.debug(`_handleAuth(authenticationService=${authenticationService},accountQuery=${accountQuery},definition=${definition},signOut=${signOut}): accounts → ${accounts}`);
 			const account = accounts.find(a => a.label === accountName);
+			consoleObservableLogger.debug(`_handleAuth(authenticationService=${authenticationService},accountQuery=${accountQuery},definition=${definition},signOut=${signOut}): account → ${account}`);
 			if (account) {
 				const sessions = await authenticationService.getSessions(providerId, undefined, { account });
+				consoleObservableLogger.debug(`_handleAuth(authenticationService=${authenticationService},accountQuery=${accountQuery},definition=${definition},signOut=${signOut}): sessions → ${sessions}`);
 				for (const session of sessions) {
 					await authenticationService.removeSession(providerId, session.id);
+					consoleObservableLogger.debug(`<<< Exiting _handleAuth(authenticationService=${authenticationService},accountQuery=${accountQuery},definition=${definition},signOut=${signOut})`);
 				}
 			}
 		}
@@ -876,6 +936,8 @@ export class MCPServerActionRendering extends Disposable implements IWorkbenchCo
 		};
 
 		function isServer(s: IMcpServer | McpCollectionDefinition): s is IMcpServer {
+			consoleObservableLogger.debug(`>>> Entering isServer(s=${s})`);
+			consoleObservableLogger.debug(`<<< Exiting isServer(s=${s})`);
 			return typeof (s as IMcpServer).start === 'function';
 		}
 
@@ -943,11 +1005,14 @@ export class MCPServerActionRendering extends Disposable implements IWorkbenchCo
 					container.style.position = 'relative';
 
 					const stateIndicator = container.appendChild($('.chat-mcp-state-indicator'));
+					consoleObservableLogger.debug(`render(container=${container}): stateIndicator → ${stateIndicator}`);
 					stateIndicator.style.display = 'none';
 
 					this._register(autorun(r => {
+						consoleObservableLogger.debug(`>>> Entering render(container=${container})`);
 						const displayed = displayedState.read(r);
 						const { state } = displayed;
+						consoleObservableLogger.debug(`render(container=${container}): displayed → ${displayed}`);
 						this.updateTooltip();
 
 
@@ -964,6 +1029,7 @@ export class MCPServerActionRendering extends Disposable implements IWorkbenchCo
 							stateIndicator.classList.add('chat-mcp-state-refreshing', ...ThemeIcon.asClassNameArray(spinningLoading));
 						} else {
 							stateIndicator.style.display = 'none';
+							consoleObservableLogger.debug(`<<< Exiting render(container=${container})`);
 						}
 					}));
 				}
@@ -974,13 +1040,17 @@ export class MCPServerActionRendering extends Disposable implements IWorkbenchCo
 
 					const { state, servers } = displayedStateCurrent.get();
 					if (state === DisplayedState.NewTools) {
+						consoleObservableLogger.debug(`>>> Entering onClick(e=${e})`);
 						const interaction = new McpStartServerInteraction();
 						servers.filter(isServer).forEach(server => server.stop().then(() => server.start({ interaction })));
+						consoleObservableLogger.debug(`onClick(e=${e}): interaction → ${interaction}`);
+						consoleObservableLogger.debug(`<<< Exiting onClick(e=${e})`);
 						mcpService.activateCollections();
 					} else if (state === DisplayedState.Refreshing) {
 						findLast(servers, isServer)?.showOutput();
 					} else if (state === DisplayedState.Error) {
 						const server = findLast(servers, isServer);
+						consoleObservableLogger.debug(`onClick(e=${e}): server → ${server}`);
 						if (server) {
 							await server.showOutput(true);
 							commandService.executeCommand(McpCommandIds.ServerOptions, server.definition.id);
@@ -991,6 +1061,8 @@ export class MCPServerActionRendering extends Disposable implements IWorkbenchCo
 				}
 
 				protected override getTooltip(): string {
+					consoleObservableLogger.debug('>>> Entering getTooltip()');
+					consoleObservableLogger.debug('<<< Exiting getTooltip()');
 					return this.getLabelForState() || super.getTooltip();
 				}
 
@@ -1004,8 +1076,10 @@ export class MCPServerActionRendering extends Disposable implements IWorkbenchCo
 
 					const single = servers.length === 1;
 					const names = servers.map(s => isServer(s) ? link(s) : '`' + s.label + '`').map(l => single ? l : `- ${l}`).join('\n');
+					consoleObservableLogger.debug(`getHoverContents(arg=${arg}): names → ${names}`);
 					let markdown: MarkdownString;
 					if (state === DisplayedState.NewTools) {
+						consoleObservableLogger.debug(`>>> Entering getHoverContents(arg=${arg})`);
 						markdown = new MarkdownString(single
 							? localize('mcp.newTools.md.single', "MCP server {0} has been updated and may have new tools available.", names)
 							: localize('mcp.newTools.md.multi', "MCP servers have been updated and may have new tools available:\n\n{0}", names)
@@ -1024,6 +1098,7 @@ export class MCPServerActionRendering extends Disposable implements IWorkbenchCo
 							hoverIsOpen.set(true, undefined);
 
 							const store = new DisposableStore();
+							consoleObservableLogger.debug(`getHoverContents(arg=${arg}): store → ${store}`);
 							store.add(toDisposable(() => hoverIsOpen.set(false, undefined)));
 							store.add(token.onCancellationRequested(() => {
 								store.dispose();
@@ -1037,18 +1112,23 @@ export class MCPServerActionRendering extends Disposable implements IWorkbenchCo
 							}, 2000));
 
 							const container = $('div.mcp-hover-contents');
+							consoleObservableLogger.debug(`getHoverContents(arg=${arg}): container → ${container}`);
 
 							// Render markdown content
 							markdown.isTrusted = true;
 							const markdownResult = store.add(renderMarkdown(markdown));
+							consoleObservableLogger.debug(`getHoverContents(arg=${arg}): markdownResult → ${markdownResult}`);
+							consoleObservableLogger.debug(`getHoverContents(arg=${arg}): markdown.isTrusted → ${markdown.isTrusted}`);
 							container.appendChild(markdownResult.element);
 
 							// Add divider
 							const divider = $('hr.mcp-hover-divider');
+							consoleObservableLogger.debug(`getHoverContents(arg=${arg}): divider → ${divider}`);
 							container.appendChild(divider);
 
 							// Add checkbox for mcpAutoStartConfig setting
 							const checkboxContainer = $('div.mcp-hover-setting');
+							consoleObservableLogger.debug(`getHoverContents(arg=${arg}): checkboxContainer → ${checkboxContainer}`);
 							const settingLabelStr = localize('mcp.autoStart', "Automatically start MCP servers when sending a chat message");
 
 							const checkbox = store.add(new Checkbox(
@@ -1057,10 +1137,13 @@ export class MCPServerActionRendering extends Disposable implements IWorkbenchCo
 								{ ...defaultCheckboxStyles }
 							));
 
+							consoleObservableLogger.debug(`getHoverContents(arg=${arg}): settingLabelStr → ${settingLabelStr}`);
+							consoleObservableLogger.debug(`getHoverContents(arg=${arg}): checkbox → ${checkbox}`);
 							checkboxContainer.appendChild(checkbox.domNode);
 
 							// Add label next to checkbox
 							const settingLabel = $('span.mcp-hover-setting-label', undefined, settingLabelStr);
+							consoleObservableLogger.debug(`getHoverContents(arg=${arg}): settingLabel → ${settingLabel}`);
 							checkboxContainer.appendChild(settingLabel);
 
 							const onChange = () => {
@@ -1073,6 +1156,7 @@ export class MCPServerActionRendering extends Disposable implements IWorkbenchCo
 							store.add(addDisposableListener(settingLabel, EventType.CLICK, () => {
 								checkbox.checked = !checkbox.checked;
 								onChange();
+								consoleObservableLogger.debug(`getHoverContents(arg=${arg}): checkbox.checked → ${checkbox.checked}`);
 							}));
 							container.appendChild(checkboxContainer);
 
@@ -1082,6 +1166,7 @@ export class MCPServerActionRendering extends Disposable implements IWorkbenchCo
 				}
 
 				private getLabelForState({ state, servers } = displayedStateCurrent.get()) {
+					consoleObservableLogger.debug(`>>> Entering getLabelForState(arg=${arg})`);
 					if (state === DisplayedState.NewTools) {
 						return localize('mcp.newTools', "New tools available ({0})", servers.length || 1);
 					} else if (state === DisplayedState.Error) {
@@ -1089,6 +1174,7 @@ export class MCPServerActionRendering extends Disposable implements IWorkbenchCo
 					} else if (state === DisplayedState.Refreshing) {
 						return localize('mcp.toolRefresh', "Discovering tools...");
 					} else {
+						consoleObservableLogger.debug(`<<< Exiting getLabelForState(arg=${arg})`);
 						return null;
 					}
 				}
@@ -1261,8 +1347,10 @@ export class SetOAuthClientSecret extends Action2 {
 				input.valueSelection = [0, existing.length];
 			}
 			const updateButtons = () => {
+				consoleObservableLogger.debug('>>> Entering updateButtons()');
 				const toggleButton = input.password ? revealButton : hideButton;
 				input.buttons = existing ? [toggleButton, deleteButton] : [toggleButton];
+				consoleObservableLogger.debug('<<< Exiting updateButtons()');
 			};
 			updateButtons();
 			const disposables = new DisposableStore();
@@ -1358,10 +1446,14 @@ interface IAgentHostMcpServerCommandArg {
 }
 
 function isAgentHostMcpServerCommandArg(arg: string | IAgentHostMcpServerCommandArg): arg is IAgentHostMcpServerCommandArg {
+	consoleObservableLogger.debug(`>>> Entering isAgentHostMcpServerCommandArg(arg=${arg})`);
+	consoleObservableLogger.debug(`<<< Exiting isAgentHostMcpServerCommandArg(arg=${arg})`);
 	return typeof arg !== 'string' && URI.isUri(arg.agentHostSession) && typeof arg.serverId === 'string';
 }
 
 function getAgentHostMcpServer(accessor: ServicesAccessor, arg: IAgentHostMcpServerCommandArg): IAgentHostMcpServer | undefined {
+	consoleObservableLogger.debug(`>>> Entering getAgentHostMcpServer(accessor=${accessor},arg=${arg})`);
+	consoleObservableLogger.debug(`<<< Exiting getAgentHostMcpServer(accessor=${accessor},arg=${arg})`);
 	return accessor.get(IAgentHostCustomizationService).getMcpServers(arg.agentHostSession).find(server => server.id === arg.serverId);
 }
 
@@ -1534,7 +1626,9 @@ export class OpenUserMcpResourceCommand extends OpenMcpResourceCommand {
 	}
 
 	protected override getURI(accessor: ServicesAccessor): Promise<URI> {
+		consoleObservableLogger.debug(`>>> Entering getURI(accessor=${accessor})`);
 		const userDataProfileService = accessor.get(IUserDataProfileService);
+		consoleObservableLogger.debug(`<<< Exiting getURI(accessor=${accessor})`);
 		return Promise.resolve(userDataProfileService.currentProfile.mcpResource);
 	}
 }
@@ -1557,6 +1651,7 @@ export class OpenRemoteUserMcpResourceCommand extends OpenMcpResourceCommand {
 		const userDataProfileService = accessor.get(IUserDataProfileService);
 		const remoteUserDataProfileService = accessor.get(IRemoteUserDataProfilesService);
 		const remoteProfile = await remoteUserDataProfileService.getRemoteProfile(userDataProfileService.currentProfile);
+		consoleObservableLogger.debug(`getURI(accessor=${accessor}): remoteProfile → ${remoteProfile}`);
 		return remoteProfile.mcpResource;
 	}
 }

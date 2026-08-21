@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -34,7 +35,9 @@ class RegisterChatDebugViewContribution extends Disposable implements IWorkbench
 		}
 
 		const viewContainerRegistry = Registry.as<IViewContainersRegistry>(ViewContainerExtensions.ViewContainersRegistry);
+		consoleObservableLogger.debug(`constructor(productService=${productService}): viewContainerRegistry → ${viewContainerRegistry}`);
 		const viewsRegistry = Registry.as<IViewsRegistry>(ViewContainerExtensions.ViewsRegistry);
+		consoleObservableLogger.debug(`constructor(productService=${productService}): viewsRegistry → ${viewsRegistry}`);
 
 		// The copilot-chat view is contributed by the Copilot Chat extension,
 		// which may register after this contribution runs. Handle both cases.
@@ -55,11 +58,15 @@ class RegisterChatDebugViewContribution extends Disposable implements IWorkbench
 
 	private tryMoveView(viewContainerRegistry: IViewContainersRegistry, viewsRegistry: IViewsRegistry): boolean {
 		const viewContainer = viewContainerRegistry.get(COPILOT_CHAT_VIEW_CONTAINER_ID);
+		consoleObservableLogger.debug(`tryMoveView(viewContainerRegistry=${viewContainerRegistry},viewsRegistry=${viewsRegistry}): viewContainer → ${viewContainer}`);
 		if (!viewContainer) {
+			consoleObservableLogger.debug(`>>> Entering tryMoveView(viewContainerRegistry=${viewContainerRegistry},viewsRegistry=${viewsRegistry})`);
+			consoleObservableLogger.debug(`<<< Exiting tryMoveView(viewContainerRegistry=${viewContainerRegistry},viewsRegistry=${viewsRegistry})`);
 			return false;
 		}
 
 		const view = viewsRegistry.getView(COPILOT_CHAT_VIEW_ID);
+		consoleObservableLogger.debug(`tryMoveView(viewContainerRegistry=${viewContainerRegistry},viewsRegistry=${viewsRegistry}): view → ${view}`);
 		if (!view) {
 			return false;
 		}

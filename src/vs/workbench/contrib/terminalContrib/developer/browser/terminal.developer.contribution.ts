@@ -28,6 +28,7 @@ import { registerTerminalContribution, type ITerminalContributionContext } from 
 import { TerminalContextKeys } from '../../../terminal/common/terminalContextKey.js';
 import { TerminalDeveloperCommandId } from '../common/terminal.developer.js';
 import './media/developer.css';
+consoleObservableLogger = new ConsoleObservableLogger();
 
 registerTerminalAction({
 	id: TerminalDeveloperCommandId.ShowTextureAtlas,
@@ -130,10 +131,13 @@ registerTerminalAction({
 		return new Promise<void>(resolve => {
 			const events: unknown[] = [];
 			const endRecording = () => {
+				consoleObservableLogger.debug('>>> Entering endRecording()');
 				const session = JSON.stringify(events, null, 2);
 				clipboardService.writeText(session);
+				consoleObservableLogger.debug(`endRecording(): session → ${session}`);
 				store.dispose();
 				resolve();
+				consoleObservableLogger.debug('<<< Exiting endRecording()');
 			};
 
 
@@ -223,6 +227,8 @@ const enum DevModeContributionState {
 class DevModeContribution extends Disposable implements ITerminalContribution {
 	static readonly ID = 'terminal.devMode';
 	static get(instance: ITerminalInstance): DevModeContribution | null {
+		consoleObservableLogger.debug(`>>> Entering get(instance=${instance})`);
+		consoleObservableLogger.debug(`<<< Exiting get(instance=${instance})`);
 		return instance.getContribution<DevModeContribution>(DevModeContribution.ID);
 	}
 
@@ -245,15 +251,19 @@ class DevModeContribution extends Disposable implements ITerminalContribution {
 	}
 
 	xtermReady(xterm: IXtermTerminal & { raw: Terminal }): void {
+		consoleObservableLogger.debug(`>>> Entering xtermReady(xterm=${xterm})`);
 		this._xterm = xterm;
 		this._updateDevMode();
+		consoleObservableLogger.debug(`xtermReady(xterm=${xterm}): this._xterm → ${this._xterm}`);
 	}
 
 	private _updateDevMode() {
+		consoleObservableLogger.debug('>>> Entering _updateDevMode()');
 		const devMode: boolean = this._isEnabled();
 		this._xterm?.raw.element?.classList.toggle('dev-mode', devMode);
 
 		const commandDetection = this._ctx.instance.capabilities.get(TerminalCapability.CommandDetection);
+		consoleObservableLogger.debug(`_updateDevMode(): commandDetection → ${commandDetection}`);
 		if (devMode) {
 			if (commandDetection) {
 				if (this._state === DevModeContributionState.On) {
@@ -261,6 +271,7 @@ class DevModeContribution extends Disposable implements ITerminalContribution {
 				}
 				this._state = DevModeContributionState.On;
 				const commandDecorations = new DisposableMap<ITerminalCommand, IDisposable>();
+				consoleObservableLogger.debug(`_updateDevMode(): commandDecorations → ${commandDecorations}`);
 				const otherDisposables = new DisposableStore();
 				this._activeDevModeDisposables.value = combinedDisposable(
 					commandDecorations,
@@ -272,6 +283,7 @@ class DevModeContribution extends Disposable implements ITerminalContribution {
 					// Sequence markers
 					commandDetection.onCommandFinished(command => {
 						const colorClass = `color-${this._currentColor}`;
+						consoleObservableLogger.debug(`_updateDevMode(): this._state → ${this._state}`);
 						const decorations: IDisposable[] = [];
 						commandDecorations.set(command, combinedDisposable(...decorations));
 						if (command.promptStartMarker) {
@@ -282,6 +294,7 @@ class DevModeContribution extends Disposable implements ITerminalContribution {
 								decorations.push(d);
 								otherDisposables.add(d.onRender(e => {
 									e.textContent = 'A';
+									consoleObservableLogger.debug(`_updateDevMode(): e.textContent → ${e.textContent}`);
 									e.classList.add('xterm-sequence-decoration', 'top', 'left', colorClass);
 								}));
 							}
@@ -329,6 +342,7 @@ class DevModeContribution extends Disposable implements ITerminalContribution {
 					commandDetection.onCommandInvalidated(commands => {
 						for (const c of commands) {
 							const decorations = commandDecorations.get(c);
+							consoleObservableLogger.debug(`_updateDevMode(): decorations → ${decorations}`);
 							if (decorations) {
 								dispose(decorations);
 							}
@@ -355,6 +369,8 @@ class DevModeContribution extends Disposable implements ITerminalContribution {
 	}
 
 	private _isEnabled(): boolean {
+		consoleObservableLogger.debug('>>> Entering _isEnabled()');
+		consoleObservableLogger.debug('<<< Exiting _isEnabled()');
 		return this._configurationService.getValue(TerminalSettingId.DevMode) || false;
 	}
 }

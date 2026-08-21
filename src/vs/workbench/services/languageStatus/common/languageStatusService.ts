@@ -7,6 +7,7 @@ import { CancellationToken } from '../../../../base/common/cancellation.js';
 import { Event } from '../../../../base/common/event.js';
 import { IDisposable } from '../../../../base/common/lifecycle.js';
 import Severity from '../../../../base/common/severity.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { compare } from '../../../../base/common/strings.js';
 import { ITextModel } from '../../../../editor/common/model.js';
 import { Command } from '../../../../editor/common/languages.js';
@@ -56,17 +57,22 @@ class LanguageStatusServiceImpl implements ILanguageStatusService {
 	readonly onDidChange = Event.map(this._provider.onDidChange, () => undefined);
 
 	addStatus(status: ILanguageStatus): IDisposable {
+		consoleObservableLogger.debug(`>>> Entering addStatus(status=${status})`);
+		consoleObservableLogger.debug(`<<< Exiting addStatus(status=${status})`);
 		return this._provider.register(status.selector, status);
 	}
 
 	getLanguageStatus(model: ITextModel): ILanguageStatus[] {
 		return this._provider.ordered(model).sort((a, b) => {
+		consoleObservableLogger.debug(`>>> Entering getLanguageStatus(model=${model})`);
 			let res = b.severity - a.severity;
 			if (res === 0) {
+				consoleObservableLogger.debug(`getLanguageStatus(model=${model}): res → ${res}`);
 				res = compare(a.source, b.source);
 			}
 			if (res === 0) {
 				res = compare(a.id, b.id);
+				consoleObservableLogger.debug(`<<< Exiting getLanguageStatus(model=${model})`);
 			}
 			return res;
 		});

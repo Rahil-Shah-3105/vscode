@@ -7,6 +7,7 @@ import { equals as arraysEqual } from '../../../../base/common/arrays.js';
 import { assertNever } from '../../../../base/common/assert.js';
 import { Throttler } from '../../../../base/common/async.js';
 import * as glob from '../../../../base/common/glob.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { Disposable } from '../../../../base/common/lifecycle.js';
 import { equals as objectsEqual } from '../../../../base/common/objects.js';
 import { autorun, autorunDelta, derivedOpts } from '../../../../base/common/observable.js';
@@ -28,20 +29,26 @@ export class McpDevModeServerAttache extends Disposable {
 		@IWorkspaceContextService workspaceContextService: IWorkspaceContextService,
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(server=${server},fwdRef=${fwdRef},registry=${registry},fileService=${fileService},workspaceContextService=${workspaceContextService})`);
 
 		const workspaceFolder = server.readDefinitions().map(({ collection }) => collection?.presentation?.origin &&
 			workspaceContextService.getWorkspaceFolder(collection.presentation?.origin)?.uri);
 
+		consoleObservableLogger.debug(`constructor(server=${server},fwdRef=${fwdRef},registry=${registry},fileService=${fileService},workspaceContextService=${workspaceContextService}): workspaceFolder → ${workspaceFolder}`);
 		const restart = async () => {
+			consoleObservableLogger.debug('>>> Entering restart()');
 			const lastDebugged = fwdRef.lastModeDebugged;
 			await server.stop();
+			consoleObservableLogger.debug('<<< Exiting restart()');
 			await server.start({ debug: lastDebugged });
 		};
 
 		// 1. Auto-start the server, restart if entering debug mode
 		let didAutoStart = false;
+		consoleObservableLogger.debug(`constructor(server=${server},fwdRef=${fwdRef},registry=${registry},fileService=${fileService},workspaceContextService=${workspaceContextService}): didAutoStart → ${didAutoStart}`);
 		this._register(autorun(reader => {
 			const defs = server.readDefinitions().read(reader);
+			consoleObservableLogger.debug(`constructor(server=${server},fwdRef=${fwdRef},registry=${registry},fileService=${fileService},workspaceContextService=${workspaceContextService}): defs → ${defs}`);
 			if (!defs.collection || !defs.server || !defs.server.devMode) {
 				didAutoStart = false;
 				return;
@@ -53,6 +60,7 @@ export class McpDevModeServerAttache extends Disposable {
 			}
 
 			const delegates = registry.delegates.read(reader);
+			consoleObservableLogger.debug(`constructor(server=${server},fwdRef=${fwdRef},registry=${registry},fileService=${fileService},workspaceContextService=${workspaceContextService}): delegates → ${delegates}`);
 			if (!delegates.some(d => d.canStart(defs.collection!, defs.server!))) {
 				return;
 			}
@@ -62,6 +70,7 @@ export class McpDevModeServerAttache extends Disposable {
 		}));
 
 		const debugMode = server.readDefinitions().map(d => !!d.server?.devMode?.debug);
+		consoleObservableLogger.debug(`constructor(server=${server},fwdRef=${fwdRef},registry=${registry},fileService=${fileService},workspaceContextService=${workspaceContextService}): debugMode → ${debugMode}`);
 		this._register(autorunDelta(debugMode, ({ lastValue, newValue }) => {
 			if (!!newValue && !objectsEqual(lastValue, newValue)) {
 				restart();
@@ -76,21 +85,29 @@ export class McpDevModeServerAttache extends Disposable {
 		});
 
 		const restartScheduler = this._register(new Throttler());
+		consoleObservableLogger.debug(`constructor(server=${server},fwdRef=${fwdRef},registry=${registry},fileService=${fileService},workspaceContextService=${workspaceContextService}): restartScheduler → ${restartScheduler}`);
 
 		this._register(autorun(reader => {
 			const pattern = watchObs.read(reader);
+			consoleObservableLogger.debug(`constructor(server=${server},fwdRef=${fwdRef},registry=${registry},fileService=${fileService},workspaceContextService=${workspaceContextService}): pattern → ${pattern}`);
 			const wf = workspaceFolder.read(reader);
+			consoleObservableLogger.debug(`constructor(server=${server},fwdRef=${fwdRef},registry=${registry},fileService=${fileService},workspaceContextService=${workspaceContextService}): wf → ${wf}`);
 			if (!pattern || !wf) {
 				return;
 			}
 
 			const includes = pattern.filter(p => !p.startsWith('!'));
+			consoleObservableLogger.debug(`constructor(server=${server},fwdRef=${fwdRef},registry=${registry},fileService=${fileService},workspaceContextService=${workspaceContextService}): includes → ${includes}`);
 			const excludes = pattern.filter(p => p.startsWith('!')).map(p => p.slice(1));
+			consoleObservableLogger.debug(`constructor(server=${server},fwdRef=${fwdRef},registry=${registry},fileService=${fileService},workspaceContextService=${workspaceContextService}): excludes → ${excludes}`);
 			reader.store.add(fileService.watch(wf, { includes, excludes, recursive: true }));
 
 			const ignoreCase = !fileService.hasCapability(wf, FileSystemProviderCapabilities.PathCaseSensitive);
+			consoleObservableLogger.debug(`constructor(server=${server},fwdRef=${fwdRef},registry=${registry},fileService=${fileService},workspaceContextService=${workspaceContextService}): ignoreCase → ${ignoreCase}`);
 			const includeParse = includes.map(p => glob.parse({ base: wf.fsPath, pattern: p }, { ignoreCase }));
+			consoleObservableLogger.debug(`constructor(server=${server},fwdRef=${fwdRef},registry=${registry},fileService=${fileService},workspaceContextService=${workspaceContextService}): includeParse → ${includeParse}`);
 			const excludeParse = excludes.map(p => glob.parse({ base: wf.fsPath, pattern: p }, { ignoreCase }));
+			consoleObservableLogger.debug(`constructor(server=${server},fwdRef=${fwdRef},registry=${registry},fileService=${fileService},workspaceContextService=${workspaceContextService}): excludeParse → ${excludeParse}`);
 			reader.store.add(fileService.onDidFilesChange(e => {
 				for (const change of [e.rawAdded, e.rawDeleted, e.rawUpdated]) {
 					for (const uri of change) {
@@ -101,6 +118,7 @@ export class McpDevModeServerAttache extends Disposable {
 					}
 				}
 			}));
+		consoleObservableLogger.debug(`<<< Exiting constructor(server=${server},fwdRef=${fwdRef},registry=${registry},fileService=${fileService},workspaceContextService=${workspaceContextService})`);
 		}));
 	}
 }
@@ -125,11 +143,16 @@ export class McpDevModeDebugging implements IMcpDevModeDebugging {
 
 	public async transform(definition: McpServerDefinition, launch: McpServerLaunch): Promise<McpServerLaunch> {
 		if (!definition.devMode?.debug || launch.type !== McpServerTransportType.Stdio) {
+			consoleObservableLogger.debug(`>>> Entering transform(definition=${definition},launch=${launch})`);
+			consoleObservableLogger.error(`Exception in transform(definition=${definition},launch=${launch}): (no error binding)`);
+			consoleObservableLogger.debug(`<<< Exiting transform(definition=${definition},launch=${launch})`);
 			return launch;
 		}
 
 		const port = await this.getDebugPort();
+		consoleObservableLogger.debug(`transform(definition=${definition},launch=${launch}): port → ${port}`);
 		const name = `MCP: ${definition.label}`; // for debugging
+		consoleObservableLogger.debug(`transform(definition=${definition},launch=${launch}): name → ${name}`);
 		const options: IDebugSessionOptions = { startedByUser: false, suppressDebugView: true };
 		const commonConfig: Partial<IConfig> = {
 			internalConsoleOptions: 'neverOpen',
@@ -164,11 +187,13 @@ export class McpDevModeDebugging implements IMcpDevModeDebugging {
 				let command: string | undefined;
 				let args = ['--wait-for-client', '--connect', `${DEBUG_HOST}:${port}`, ...launch.args];
 				if (definition.devMode.debug.debugpyPath) {
+					consoleObservableLogger.debug(`transform(definition=${definition},launch=${launch}): args → ${args}`);
 					command = definition.devMode.debug.debugpyPath;
 				} else {
 					try {
 						// The Python debugger exposes a command to get its bundle debugpy module path.  Use that if it's available.
 						const debugPyPath = await this._commandService.executeCommand<string | undefined>('python.getDebugpyPackagePath');
+						consoleObservableLogger.debug(`transform(definition=${definition},launch=${launch}): debugPyPath → ${debugPyPath}`);
 						if (debugPyPath) {
 							command = launch.command;
 							args = [debugPyPath, ...args];
@@ -204,10 +229,14 @@ export class McpDevModeDebugging implements IMcpDevModeDebugging {
 	}
 
 	protected ensureListeningOnPort(port: number): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering ensureListeningOnPort(port=${port})`);
+		consoleObservableLogger.debug(`<<< Exiting ensureListeningOnPort(port=${port})`);
 		return Promise.resolve();
 	}
 
 	protected getDebugPort() {
+		consoleObservableLogger.debug('>>> Entering getDebugPort()');
+		consoleObservableLogger.debug('<<< Exiting getDebugPort()');
 		return Promise.resolve(9230);
 	}
 }

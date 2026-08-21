@@ -5,6 +5,7 @@
 
 // Load styles for the remaining onboarding variant.
 import './media/variationA.css';
+consoleObservableLogger = new ConsoleObservableLogger();
 
 import { localize2 } from '../../../../nls.js';
 import { Categories } from '../../../../platform/action/common/actionCommonCategories.js';
@@ -24,10 +25,14 @@ registerAction2(class extends Action2 {
 			category: Categories.Developer,
 			f1: true,
 		});
+		consoleObservableLogger.debug('<<< Exiting constructor()');
 	}
 
 	run(accessor: ServicesAccessor): void {
+		consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor})`);
 		const onboardingService = accessor.get(IOnboardingService);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): onboardingService → ${onboardingService}`);
 		onboardingService.show();
+		consoleObservableLogger.debug(`<<< Exiting run(accessor=${accessor})`);
 	}
 });

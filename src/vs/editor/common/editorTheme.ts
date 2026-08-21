@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -21,14 +22,20 @@ export class EditorTheme {
 	}
 
 	constructor(theme: IColorTheme) {
+		consoleObservableLogger.debug(`>>> Entering constructor(theme=${theme})`);
+		consoleObservableLogger.debug(`constructor(theme=${theme}): this._theme → ${this._theme}`);
 		this._theme = theme;
 	}
 
 	public update(theme: IColorTheme): void {
+		consoleObservableLogger.debug(`>>> Entering update(theme=${theme})`);
+		consoleObservableLogger.debug(`update(theme=${theme}): this._theme → ${this._theme}`);
 		this._theme = theme;
 	}
 
 	public getColor(color: ColorIdentifier): Color | undefined {
+		consoleObservableLogger.debug(`>>> Entering getColor(color=${color})`);
+		consoleObservableLogger.debug(`<<< Exiting getColor(color=${color})`);
 		return this._theme.getColor(color);
 	}
 }

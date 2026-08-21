@@ -5,6 +5,7 @@
 
 import * as nls from '../../../../nls.js';
 import * as paths from '../../../../base/common/path.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { IExternalTerminalSettings } from '../../../../platform/externalTerminal/common/externalTerminal.js';
 import { MenuId, MenuRegistry } from '../../../../platform/actions/common/actions.js';
 import { KeyMod, KeyCode } from '../../../../base/common/keyCodes.js';
@@ -112,12 +113,17 @@ export class ExternalTerminalContribution implements IWorkbenchContribution {
 
 	public _serviceBrand: undefined;
 	constructor(@IExternalTerminalService private readonly _externalTerminalService: IExternalTerminalService) {
+		consoleObservableLogger.debug(`>>> Entering constructor(IExternalTerminalService=${IExternalTerminalService})`);
 		this._updateConfiguration();
+		consoleObservableLogger.debug(`<<< Exiting constructor(IExternalTerminalService=${IExternalTerminalService})`);
 	}
 
 	private async _updateConfiguration(): Promise<void> {
+		consoleObservableLogger.debug('>>> Entering _updateConfiguration()');
 		const terminals = await this._externalTerminalService.getDefaultTerminalForPlatforms();
+		consoleObservableLogger.debug(`_updateConfiguration(): terminals → ${terminals}`);
 		const configurationRegistry = Registry.as<IConfigurationRegistry>(Extensions.Configuration);
+		consoleObservableLogger.debug(`_updateConfiguration(): configurationRegistry → ${configurationRegistry}`);
 		const terminalKindProperties: Partial<IConfigurationPropertySchema> = {
 			type: 'string',
 			enum: [
@@ -166,6 +172,7 @@ export class ExternalTerminalContribution implements IWorkbenchContribution {
 				}
 			}
 		});
+		consoleObservableLogger.debug('<<< Exiting _updateConfiguration()');
 	}
 }
 

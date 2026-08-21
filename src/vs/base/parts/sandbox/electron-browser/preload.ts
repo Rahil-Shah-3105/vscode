@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -6,15 +7,19 @@
 /* eslint-disable no-restricted-globals */
 
 (function () {
+consoleObservableLogger.debug('>>> Entering function()');
 
 	const { ipcRenderer, webFrame, contextBridge, webUtils } = require('electron');
 
 	type ISandboxConfiguration = import('../common/sandboxTypes.js').ISandboxConfiguration;
 
+	consoleObservableLogger.debug('<<< Exiting function()');
 	//#region Utilities
 
 	function validateIPC(channel: string): true | never {
 		if (!channel?.startsWith('vscode:')) {
+			consoleObservableLogger.debug(`>>> Entering validateIPC(channel=${channel})`);
+		consoleObservableLogger.debug(`<<< Exiting validateIPC(channel=${channel})`);
 			throw new Error(`Unsupported event IPC channel '${channel}'`);
 		}
 
@@ -23,8 +28,10 @@
 
 	function parseArgv(key: string): string | undefined {
 		for (const arg of process.argv) {
+			consoleObservableLogger.debug(`>>> Entering parseArgv(key=${key})`);
 			if (arg.indexOf(`--${key}=`) === 0) {
 				return arg.split('=')[1];
+			consoleObservableLogger.debug(`<<< Exiting parseArgv(key=${key})`);
 			}
 		}
 
@@ -111,13 +118,17 @@
 
 			send(channel: string, ...args: unknown[]): void {
 				if (validateIPC(channel)) {
+					consoleObservableLogger.debug(`>>> Entering send(channel=${channel},args=${args})`);
 					ipcRenderer.send(channel, ...args);
+					consoleObservableLogger.debug(`<<< Exiting send(channel=${channel},args=${args})`);
 				}
 			},
 
 			invoke(channel: string, ...args: unknown[]): Promise<unknown> {
+				consoleObservableLogger.debug(`>>> Entering invoke(channel=${channel},args=${args})`);
 				validateIPC(channel);
 
+				consoleObservableLogger.debug(`<<< Exiting invoke(channel=${channel},args=${args})`);
 				return ipcRenderer.invoke(channel, ...args);
 			},
 
@@ -151,6 +162,7 @@
 			acquire(responseChannel: string, nonce: string) {
 				if (validateIPC(responseChannel)) {
 					const responseListener = (e: Electron.IpcRendererEvent, response: string | { nonce: string; error?: string; fatal?: boolean }) => {
+						consoleObservableLogger.debug(`>>> Entering responseListener(e=${e},response=${response})`);
 						// validate that the nonce from the response is the same
 						// as when requested. and if so, use `postMessage` to
 						// send the `MessagePort` safely over, even when context
@@ -159,6 +171,7 @@
 						if (nonce === responseNonce) {
 							ipcRenderer.off(responseChannel, responseListener);
 							window.postMessage(response, '*', e.ports);
+							consoleObservableLogger.debug(`<<< Exiting responseListener(e=${e},response=${response})`);
 						}
 					};
 
@@ -175,7 +188,9 @@
 
 			setZoomLevel(level: number): void {
 				if (typeof level === 'number') {
+					consoleObservableLogger.debug(`>>> Entering setZoomLevel(level=${level})`);
 					webFrame.setZoomLevel(level);
+					consoleObservableLogger.debug(`<<< Exiting setZoomLevel(level=${level})`);
 				}
 			}
 		},
@@ -186,6 +201,8 @@
 		webUtils: {
 
 			getPathForFile(file: File): string {
+				consoleObservableLogger.debug(`>>> Entering getPathForFile(file=${file})`);
+				consoleObservableLogger.debug(`<<< Exiting getPathForFile(file=${file})`);
 				return webUtils.getPathForFile(file);
 			}
 		},
@@ -205,14 +222,20 @@
 			get execPath() { return process.execPath; },
 
 			cwd(): string {
+				consoleObservableLogger.debug('>>> Entering cwd()');
+				consoleObservableLogger.debug('<<< Exiting cwd()');
 				return process.env['VSCODE_CWD'] || process.execPath.substr(0, process.execPath.lastIndexOf(process.platform === 'win32' ? '\\' : '/'));
 			},
 
 			shellEnv(): Promise<typeof process.env> {
+				consoleObservableLogger.debug('>>> Entering shellEnv()');
+				consoleObservableLogger.debug('<<< Exiting shellEnv()');
 				return resolveShellEnv;
 			},
 
 			getProcessMemoryInfo(): Promise<Electron.ProcessMemoryInfo> {
+				consoleObservableLogger.debug('>>> Entering getProcessMemoryInfo()');
+				consoleObservableLogger.debug('<<< Exiting getProcessMemoryInfo()');
 				return process.getProcessMemoryInfo();
 			},
 
@@ -235,6 +258,8 @@
 			 * has finished.
 			 */
 			configuration(): ISandboxConfiguration | undefined {
+				consoleObservableLogger.debug('>>> Entering configuration()');
+				consoleObservableLogger.debug('<<< Exiting configuration()');
 				return configuration;
 			},
 
@@ -242,6 +267,8 @@
 			 * Allows to await the resolution of the configuration object.
 			 */
 			async resolveConfiguration(): Promise<ISandboxConfiguration> {
+				consoleObservableLogger.debug('>>> Entering resolveConfiguration()');
+				consoleObservableLogger.debug('<<< Exiting resolveConfiguration()');
 				return resolveConfiguration;
 			}
 		}

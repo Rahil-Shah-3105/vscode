@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -67,6 +68,7 @@ export class WorkspacesHistoryMainService extends Disposable implements IWorkspa
 	}
 
 	private registerListeners(): void {
+	consoleObservableLogger.debug('>>> Entering registerListeners()');
 
 		// Install window jump list delayed after opening window
 		// because perf measurements have shown this to be slow
@@ -74,6 +76,7 @@ export class WorkspacesHistoryMainService extends Disposable implements IWorkspa
 
 		// Add to history when entering workspace
 		this._register(this.workspacesManagementMainService.onDidEnterWorkspace(event => this.addRecentlyOpened([{ workspace: event.workspace, remoteAuthority: event.window.remoteAuthority }])));
+		consoleObservableLogger.debug('<<< Exiting registerListeners()');
 	}
 
 	//#region Workspaces History
@@ -83,6 +86,7 @@ export class WorkspacesHistoryMainService extends Disposable implements IWorkspa
 		let files: IRecentFile[] = [];
 
 		for (const recent of recentToAdd) {
+		consoleObservableLogger.debug(`>>> Entering addRecentlyOpened(recentToAdd=${recentToAdd})`);
 
 			// Workspace
 			if (isRecentWorkspace(recent)) {
@@ -101,7 +105,9 @@ export class WorkspacesHistoryMainService extends Disposable implements IWorkspa
 			// File
 			else {
 				const alreadyExistsInHistory = this.containsFile(files, recent.fileUri);
+				consoleObservableLogger.debug(`addRecentlyOpened(recentToAdd=${recentToAdd}): alreadyExistsInHistory → ${alreadyExistsInHistory}`);
 				const shouldBeFiltered = recent.fileUri.scheme === Schemas.file && WorkspacesHistoryMainService.COMMON_FILES_FILTER.indexOf(basename(recent.fileUri)) >= 0;
+				consoleObservableLogger.debug(`addRecentlyOpened(recentToAdd=${recentToAdd}): shouldBeFiltered → ${shouldBeFiltered}`);
 
 				if (!alreadyExistsInHistory && !shouldBeFiltered) {
 					files.push(recent);
@@ -117,15 +123,18 @@ export class WorkspacesHistoryMainService extends Disposable implements IWorkspa
 		}
 
 		const mergedEntries = await this.mergeEntriesFromStorage({ workspaces, files });
+		consoleObservableLogger.debug(`addRecentlyOpened(recentToAdd=${recentToAdd}): mergedEntries → ${mergedEntries}`);
 		workspaces = this.canonicalizeAgentSessionsWorkspaces(mergedEntries.workspaces);
 		files = mergedEntries.files;
 
 		if (workspaces.length > WorkspacesHistoryMainService.MAX_TOTAL_RECENT_ENTRIES) {
 			workspaces.length = WorkspacesHistoryMainService.MAX_TOTAL_RECENT_ENTRIES;
+			consoleObservableLogger.debug(`addRecentlyOpened(recentToAdd=${recentToAdd}): workspaces.length → ${workspaces.length}`);
 		}
 
 		if (files.length > WorkspacesHistoryMainService.MAX_TOTAL_RECENT_ENTRIES) {
 			files.length = WorkspacesHistoryMainService.MAX_TOTAL_RECENT_ENTRIES;
+			consoleObservableLogger.debug(`addRecentlyOpened(recentToAdd=${recentToAdd}): files.length → ${files.length}`);
 		}
 
 		await this.saveRecentlyOpened({ workspaces, files });
@@ -135,24 +144,32 @@ export class WorkspacesHistoryMainService extends Disposable implements IWorkspa
 		// Skip in portable mode to avoid leaving traces on the machine
 		if (isMacintosh && !this.environmentMainService.isPortable) {
 			this.macOSRecentDocumentsUpdater.trigger(() => this.updateMacOSRecentDocuments());
+			consoleObservableLogger.debug(`<<< Exiting addRecentlyOpened(recentToAdd=${recentToAdd})`);
 		}
 	}
 
 	async removeRecentlyOpened(recentToRemove: URI[]): Promise<void> {
 		const keep = (recent: IRecent) => {
+			consoleObservableLogger.debug(`>>> Entering removeRecentlyOpened(recentToRemove=${recentToRemove})`);
 			const uri = this.location(recent);
+			consoleObservableLogger.debug(`>>> Entering keep(recent=${recent})`);
 			for (const resourceToRemove of recentToRemove) {
 				if (extUriBiasedIgnorePathCase.isEqual(resourceToRemove, uri)) {
 					return false;
 				}
 			}
 
+			consoleObservableLogger.debug(`<<< Exiting keep(recent=${recent})`);
+			consoleObservableLogger.debug(`<<< Exiting removeRecentlyOpened(recentToRemove=${recentToRemove})`);
 			return true;
 		};
 
 		const mru = await this.getRecentlyOpened();
+		consoleObservableLogger.debug(`removeRecentlyOpened(recentToRemove=${recentToRemove}): mru → ${mru}`);
 		const workspaces = mru.workspaces.filter(keep);
+		consoleObservableLogger.debug(`removeRecentlyOpened(recentToRemove=${recentToRemove}): workspaces → ${workspaces}`);
 		const files = mru.files.filter(keep);
+		consoleObservableLogger.debug(`removeRecentlyOpened(recentToRemove=${recentToRemove}): files → ${files}`);
 
 		if (workspaces.length !== mru.workspaces.length || files.length !== mru.files.length) {
 			await this.saveRecentlyOpened({ files, workspaces });
@@ -168,6 +185,7 @@ export class WorkspacesHistoryMainService extends Disposable implements IWorkspa
 
 	async clearRecentlyOpened(options?: { confirm?: boolean }): Promise<void> {
 		if (options?.confirm) {
+			consoleObservableLogger.debug(`>>> Entering clearRecentlyOpened(options=${options})`);
 			const { response } = await this.dialogMainService.showMessageBox({
 				type: 'warning',
 				buttons: [
@@ -181,6 +199,7 @@ export class WorkspacesHistoryMainService extends Disposable implements IWorkspa
 
 			if (response !== 0) {
 				return;
+			consoleObservableLogger.debug(`<<< Exiting clearRecentlyOpened(options=${options})`);
 			}
 		}
 
@@ -196,6 +215,7 @@ export class WorkspacesHistoryMainService extends Disposable implements IWorkspa
 	}
 
 	async getRecentlyOpened(): Promise<IRecentlyOpened> {
+		consoleObservableLogger.debug('>>> Entering getRecentlyOpened()');
 		const recentlyOpened = await this.mergeEntriesFromStorage();
 
 		return {
@@ -207,8 +227,10 @@ export class WorkspacesHistoryMainService extends Disposable implements IWorkspa
 	private canonicalizeAgentSessionsWorkspaces(workspaces: Array<IRecentWorkspace | IRecentFolder>): Array<IRecentWorkspace | IRecentFolder> {
 		const result: Array<IRecentWorkspace | IRecentFolder> = [];
 		let agentsWindowAdded = false;
+		consoleObservableLogger.debug(`canonicalizeAgentSessionsWorkspaces(workspaces=${workspaces}): agentsWindowAdded → ${agentsWindowAdded}`);
 
 		for (const recent of workspaces) {
+			consoleObservableLogger.debug(`>>> Entering canonicalizeAgentSessionsWorkspaces(workspaces=${workspaces})`);
 			if (isRecentWorkspace(recent) && this.isAgentSessionsWorkspace(recent.workspace)) {
 				if (!agentsWindowAdded) {
 					agentsWindowAdded = true;
@@ -219,6 +241,7 @@ export class WorkspacesHistoryMainService extends Disposable implements IWorkspa
 				}
 			} else {
 				result.push(recent);
+			consoleObservableLogger.debug(`<<< Exiting canonicalizeAgentSessionsWorkspaces(workspaces=${workspaces})`);
 			}
 		}
 
@@ -227,6 +250,8 @@ export class WorkspacesHistoryMainService extends Disposable implements IWorkspa
 
 	private isAgentSessionsWorkspace(workspace: IWorkspaceIdentifier): boolean {
 		if (isEqual(workspace.configPath, this.environmentMainService.agentSessionsWorkspace)) {
+			consoleObservableLogger.debug(`>>> Entering isAgentSessionsWorkspace(workspace=${workspace})`);
+			consoleObservableLogger.debug(`<<< Exiting isAgentSessionsWorkspace(workspace=${workspace})`);
 			return true;
 		}
 
@@ -242,13 +267,17 @@ export class WorkspacesHistoryMainService extends Disposable implements IWorkspa
 		// are passed in by storing based on workspace/file identifier
 
 		const mapWorkspaceIdToWorkspace = new ResourceMap<IRecentFolder | IRecentWorkspace>(uri => extUriBiasedIgnorePathCase.getComparisonKey(uri));
+		consoleObservableLogger.debug(`mergeEntriesFromStorage(existingEntries=${existingEntries}): mapWorkspaceIdToWorkspace → ${mapWorkspaceIdToWorkspace}`);
 		if (existingEntries?.workspaces) {
+			consoleObservableLogger.debug(`>>> Entering mergeEntriesFromStorage(existingEntries=${existingEntries})`);
 			for (const workspace of existingEntries.workspaces) {
 				mapWorkspaceIdToWorkspace.set(this.location(workspace), workspace);
+			consoleObservableLogger.debug(`<<< Exiting mergeEntriesFromStorage(existingEntries=${existingEntries})`);
 			}
 		}
 
 		const mapFileIdToFile = new ResourceMap<IRecentFile>(uri => extUriBiasedIgnorePathCase.getComparisonKey(uri));
+		consoleObservableLogger.debug(`mergeEntriesFromStorage(existingEntries=${existingEntries}): mapFileIdToFile → ${mapFileIdToFile}`);
 		if (existingEntries?.files) {
 			for (const file of existingEntries.files) {
 				mapFileIdToFile.set(this.location(file), file);
@@ -258,8 +287,10 @@ export class WorkspacesHistoryMainService extends Disposable implements IWorkspa
 		// Merge in entries from storage, preserving existing known entries
 
 		const recentFromStorage = await this.getRecentlyOpenedFromStorage();
+		consoleObservableLogger.debug(`mergeEntriesFromStorage(existingEntries=${existingEntries}): recentFromStorage → ${recentFromStorage}`);
 		for (const recentWorkspaceFromStorage of recentFromStorage.workspaces) {
 			const existingRecentWorkspace = mapWorkspaceIdToWorkspace.get(this.location(recentWorkspaceFromStorage));
+			consoleObservableLogger.debug(`mergeEntriesFromStorage(existingEntries=${existingEntries}): existingRecentWorkspace → ${existingRecentWorkspace}`);
 			if (existingRecentWorkspace) {
 				existingRecentWorkspace.label = existingRecentWorkspace.label ?? recentWorkspaceFromStorage.label;
 			} else {
@@ -269,6 +300,7 @@ export class WorkspacesHistoryMainService extends Disposable implements IWorkspa
 
 		for (const recentFileFromStorage of recentFromStorage.files) {
 			const existingRecentFile = mapFileIdToFile.get(this.location(recentFileFromStorage));
+			consoleObservableLogger.debug(`mergeEntriesFromStorage(existingEntries=${existingEntries}): existingRecentFile → ${existingRecentFile}`);
 			if (existingRecentFile) {
 				existingRecentFile.label = existingRecentFile.label ?? recentFileFromStorage.label;
 			} else {
@@ -291,28 +323,37 @@ export class WorkspacesHistoryMainService extends Disposable implements IWorkspa
 
 		// First try with storage service
 		const storedRecentlyOpenedRaw = this.applicationStorageMainService.get(WorkspacesHistoryMainService.RECENTLY_OPENED_STORAGE_KEY, StorageScope.APPLICATION_SHARED);
+		consoleObservableLogger.debug(`getRecentlyOpenedFromStorage(): storedRecentlyOpenedRaw → ${storedRecentlyOpenedRaw}`);
+		consoleObservableLogger.debug('>>> Entering getRecentlyOpenedFromStorage()'); const _start = Date.now();
 		if (typeof storedRecentlyOpenedRaw === 'string') {
 			try {
 				storedRecentlyOpened = JSON.parse(storedRecentlyOpenedRaw);
 			} catch (error) {
+				consoleObservableLogger.error('Exception in getRecentlyOpenedFromStorage():', (error as Error).message, error);
 				this.logService.error('Unexpected error parsing opened paths list', error);
 			}
 		}
 
+		consoleObservableLogger.info(`getRecentlyOpenedFromStorage(): API call took ${Date.now() - _start} ms`);
+		consoleObservableLogger.debug('<<< Exiting getRecentlyOpenedFromStorage()');
 		return restoreRecentlyOpened(storedRecentlyOpened, this.logService);
 	}
 
 	private async saveRecentlyOpened(recent: IRecentlyOpened): Promise<void> {
+	consoleObservableLogger.debug(`>>> Entering saveRecentlyOpened(recent=${recent})`);
 
 		// Wait for global storage to be ready
 		await this.applicationStorageMainService.whenReady;
 
 		// Store in application shared storage (but do not sync since this is mainly local paths)
 		this.applicationStorageMainService.store(WorkspacesHistoryMainService.RECENTLY_OPENED_STORAGE_KEY, JSON.stringify(toStoreData(recent)), StorageScope.APPLICATION_SHARED, StorageTarget.MACHINE);
+		consoleObservableLogger.debug(`<<< Exiting saveRecentlyOpened(recent=${recent})`);
 	}
 
 	private location(recent: IRecent): URI {
 		if (isRecentFolder(recent)) {
+			consoleObservableLogger.debug(`>>> Entering location(recent=${recent})`);
+			consoleObservableLogger.debug(`<<< Exiting location(recent=${recent})`);
 			return recent.folderUri;
 		}
 
@@ -324,14 +365,20 @@ export class WorkspacesHistoryMainService extends Disposable implements IWorkspa
 	}
 
 	private containsWorkspace(recents: IRecent[], candidate: IWorkspaceIdentifier): boolean {
+		consoleObservableLogger.debug(`>>> Entering containsWorkspace(recents=${recents},candidate=${candidate})`);
+		consoleObservableLogger.debug(`<<< Exiting containsWorkspace(recents=${recents},candidate=${candidate})`);
 		return !!recents.find(recent => isRecentWorkspace(recent) && recent.workspace.id === candidate.id);
 	}
 
 	private containsFolder(recents: IRecent[], candidate: URI): boolean {
+		consoleObservableLogger.debug(`>>> Entering containsFolder(recents=${recents},candidate=${candidate})`);
+		consoleObservableLogger.debug(`<<< Exiting containsFolder(recents=${recents},candidate=${candidate})`);
 		return !!recents.find(recent => isRecentFolder(recent) && extUriBiasedIgnorePathCase.isEqual(recent.folderUri, candidate));
 	}
 
 	private containsFile(recents: IRecentFile[], candidate: URI): boolean {
+		consoleObservableLogger.debug(`>>> Entering containsFile(recents=${recents},candidate=${candidate})`);
+		consoleObservableLogger.debug(`<<< Exiting containsFile(recents=${recents},candidate=${candidate})`);
 		return !!recents.find(recent => extUriBiasedIgnorePathCase.isEqual(recent.fileUri, candidate));
 	}
 
@@ -354,6 +401,8 @@ export class WorkspacesHistoryMainService extends Disposable implements IWorkspa
 
 	private async handleWindowsJumpList(): Promise<void> {
 		if (!isWindows) {
+			consoleObservableLogger.debug('>>> Entering handleWindowsJumpList()');
+			consoleObservableLogger.debug('<<< Exiting handleWindowsJumpList()');
 			return; // only on windows
 		}
 
@@ -368,6 +417,7 @@ export class WorkspacesHistoryMainService extends Disposable implements IWorkspa
 
 	private async updateWindowsJumpList(): Promise<void> {
 		if (!isWindows) {
+			consoleObservableLogger.debug('>>> Entering updateWindowsJumpList()');
 			return; // only on windows
 		}
 
@@ -397,11 +447,13 @@ export class WorkspacesHistoryMainService extends Disposable implements IWorkspa
 			// Also: Windows will not show our custom category at all if there is any entry which was removed
 			// by the user! See https://github.com/microsoft/vscode/issues/15052
 			const jumpListSettings = app.getJumpListSettings();
+			consoleObservableLogger.debug(`updateWindowsJumpList(): jumpListSettings → ${jumpListSettings}`);
 			const toRemove: URI[] = [];
 			for (const item of jumpListSettings.removedItems) {
 				const args = item.args;
 				if (args) {
 					const match = /^--(folder|file)-uri\s+"([^"]+)"$/.exec(args);
+					consoleObservableLogger.debug(`updateWindowsJumpList(): match → ${match}`);
 					if (match) {
 						toRemove.push(URI.parse(match[2]));
 					}
@@ -462,6 +514,8 @@ export class WorkspacesHistoryMainService extends Disposable implements IWorkspa
 
 		// Prefer recent label
 		if (recentLabel) {
+			consoleObservableLogger.debug(`>>> Entering getWindowsJumpListLabel(workspace=${workspace},recentLabel=${recentLabel})`);
+			consoleObservableLogger.debug(`<<< Exiting getWindowsJumpListLabel(workspace=${workspace},recentLabel=${recentLabel})`);
 			return { title: splitRecentLabel(recentLabel).name, description: recentLabel };
 		}
 
@@ -481,15 +535,20 @@ export class WorkspacesHistoryMainService extends Disposable implements IWorkspa
 			filename = filename.substr(0, filename.length - WORKSPACE_EXTENSION.length - 1);
 		}
 
+		consoleObservableLogger.debug(`getWindowsJumpListLabel(workspace=${workspace},recentLabel=${recentLabel}): filename → ${filename}`);
 		return { title: localize('workspaceName', "{0} (Workspace)", filename), description: this.renderJumpListPathDescription(workspace.configPath) };
 	}
 
 	private renderJumpListPathDescription(uri: URI) {
+		consoleObservableLogger.debug(`>>> Entering renderJumpListPathDescription(uri=${uri})`);
+		consoleObservableLogger.debug(`<<< Exiting renderJumpListPathDescription(uri=${uri})`);
 		return uri.scheme === 'file' ? normalizeDriveLetter(uri.fsPath) : uri.toString();
 	}
 
 	private async updateMacOSRecentDocuments(): Promise<void> {
 		if (!isMacintosh) {
+			consoleObservableLogger.debug('>>> Entering updateMacOSRecentDocuments()');
+			consoleObservableLogger.debug('<<< Exiting updateMacOSRecentDocuments()');
 			return;
 		}
 
@@ -498,6 +557,7 @@ export class WorkspacesHistoryMainService extends Disposable implements IWorkspa
 		app.clearRecentDocuments();
 
 		const mru = await this.getRecentlyOpened();
+		consoleObservableLogger.debug(`updateMacOSRecentDocuments(): mru → ${mru}`);
 
 		// Collect max-N recent workspaces that are known to exist
 		const workspaceEntries: string[] = [];
@@ -506,6 +566,7 @@ export class WorkspacesHistoryMainService extends Disposable implements IWorkspa
 			const loc = this.location(mru.workspaces[i]);
 			if (loc.scheme === Schemas.file) {
 				const workspacePath = originalFSPath(loc);
+				consoleObservableLogger.debug(`updateMacOSRecentDocuments(): workspacePath → ${workspacePath}`);
 				if (await Promises.exists(workspacePath)) {
 					workspaceEntries.push(workspacePath);
 					entries++;
@@ -517,12 +578,14 @@ export class WorkspacesHistoryMainService extends Disposable implements IWorkspa
 		const fileEntries: string[] = [];
 		for (let i = 0; i < mru.files.length && entries < WorkspacesHistoryMainService.MAX_MACOS_DOCK_RECENT_ENTRIES_TOTAL; i++) {
 			const loc = this.location(mru.files[i]);
+			consoleObservableLogger.debug(`updateMacOSRecentDocuments(): loc → ${loc}`);
 			if (loc.scheme === Schemas.file) {
 				const filePath = originalFSPath(loc);
 				if (
 					WorkspacesHistoryMainService.COMMON_FILES_FILTER.includes(basename(loc)) || // skip some well known file entries
 					workspaceEntries.includes(filePath)											// prefer a workspace entry over a file entry (e.g. for .code-workspace)
 				) {
+					consoleObservableLogger.debug(`updateMacOSRecentDocuments(): filePath → ${filePath}`);
 					continue;
 				}
 

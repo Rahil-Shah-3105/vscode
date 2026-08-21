@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -22,6 +23,7 @@ export class NotebookFindFilters extends Disposable {
 	private _markupInput: boolean = true;
 
 	get markupInput(): boolean {
+		consoleObservableLogger.debug(`>>> Entering markupInput(value=${value})`);
 		return this._markupInput;
 	}
 
@@ -35,6 +37,7 @@ export class NotebookFindFilters extends Disposable {
 	private _markupPreview: boolean = true;
 
 	get markupPreview(): boolean {
+		consoleObservableLogger.debug(`>>> Entering markupPreview(value=${value})`);
 		return this._markupPreview;
 	}
 
@@ -47,6 +50,7 @@ export class NotebookFindFilters extends Disposable {
 	private _codeInput: boolean = true;
 
 	get codeInput(): boolean {
+		consoleObservableLogger.debug(`>>> Entering codeInput(value=${value})`);
 		return this._codeInput;
 	}
 
@@ -60,6 +64,7 @@ export class NotebookFindFilters extends Disposable {
 	private _codeOutput: boolean = true;
 
 	get codeOutput(): boolean {
+		consoleObservableLogger.debug(`>>> Entering codeOutput(value=${value})`);
 		return this._codeOutput;
 	}
 
@@ -73,6 +78,7 @@ export class NotebookFindFilters extends Disposable {
 	private _findScope: INotebookFindScope = { findScopeType: NotebookFindScopeType.None };
 
 	get findScope(): INotebookFindScope {
+		consoleObservableLogger.debug(`>>> Entering findScope(value=${value})`);
 		return this._findScope;
 	}
 
@@ -111,7 +117,9 @@ export class NotebookFindFilters extends Disposable {
 	}
 
 	isModified(): boolean {
+		consoleObservableLogger.debug('>>> Entering isModified()');
 		// do not include findInSelection or either selectedRanges in the check. This will incorrectly mark the filter icon as modified
+		consoleObservableLogger.debug('<<< Exiting isModified()');
 		return (
 			this._markupInput !== this._initialMarkupInput
 			|| this._markupPreview !== this._initialMarkupPreview
@@ -121,9 +129,11 @@ export class NotebookFindFilters extends Disposable {
 	}
 
 	update(v: NotebookFindFilters) {
+		consoleObservableLogger.debug(`>>> Entering update(v=${v})`);
 		this._markupInput = v.markupInput;
 		this._markupPreview = v.markupPreview;
 		this._codeInput = v.codeInput;
+		consoleObservableLogger.debug(`update(v=${v}): this._markupInput → ${this._markupInput}`);
 		this._codeOutput = v.codeOutput;
 		this._findScope = v.findScope;
 	}

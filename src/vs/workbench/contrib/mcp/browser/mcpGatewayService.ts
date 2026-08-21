@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -32,11 +33,14 @@ export class BrowserMcpGatewayService implements IWorkbenchMcpGatewayService {
 
 		// Browser can only create gateways in remote environment
 		if (!inRemote) {
+			consoleObservableLogger.debug(`>>> Entering createGateway(inRemote=${inRemote},chatSessionResource=${chatSessionResource})`);
 			this._logService.info('[McpGateway][BrowserWorkbench] Cannot create local gateway in browser environment');
+			consoleObservableLogger.debug(`<<< Exiting createGateway(inRemote=${inRemote},chatSessionResource=${chatSessionResource})`);
 			return undefined;
 		}
 
 		const connection = this._remoteAgentService.getConnection();
+		consoleObservableLogger.debug(`createGateway(inRemote=${inRemote},chatSessionResource=${chatSessionResource}): connection → ${connection}`);
 		if (!connection) {
 			this._logService.info('[McpGateway][BrowserWorkbench] No remote connection available (serverless web)');
 			return undefined;
@@ -64,6 +68,7 @@ export class BrowserMcpGatewayService implements IWorkbenchMcpGatewayService {
 				servers,
 				onDidChangeServers,
 				dispose: () => {
+					consoleObservableLogger.debug(`createGateway(inRemote=${inRemote},chatSessionResource=${chatSessionResource}): servers → ${servers}`);
 					this._logService.info(`[McpGateway][BrowserWorkbench] Disposing remote gateway: ${info.gatewayId}`);
 					void channel.call('disposeGateway', info.gatewayId).then(undefined, error => {
 						this._logService.warn(`[McpGateway][BrowserWorkbench] Failed to dispose remote gateway: ${info.gatewayId}`, error);
@@ -75,5 +80,6 @@ export class BrowserMcpGatewayService implements IWorkbenchMcpGatewayService {
 }
 
 function reviveServers(servers: readonly IMcpGatewayServerInfo[]): IMcpGatewayResultServer[] {
+	consoleObservableLogger.debug(`>>> Entering reviveServers(servers=${servers})`);
 	return servers.map(s => ({ label: s.label, address: URI.revive(s.address) }));
 }

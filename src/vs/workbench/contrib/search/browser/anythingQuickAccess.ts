@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import './media/anythingQuickAccess.css';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { IQuickInputButton, IKeyMods, quickPickItemScorerAccessor, QuickPickItemScorerAccessor, IQuickPick, IQuickPickItemWithResource, QuickInputHideReason, IQuickInputService, IQuickPickSeparator } from '../../../../platform/quickinput/common/quickInput.js';
 import { IPickerQuickAccessItem, PickerQuickAccessProvider, TriggerAction, FastAndSlowPicks, Picks, PicksWithActive } from '../../../../platform/quickinput/browser/pickerQuickAccess.js';
 import { prepareQuery, IPreparedQuery, compareItemsByFuzzyScore, scoreItemFuzzy, FuzzyScorerCache } from '../../../../base/common/fuzzyScorer.js';
@@ -69,8 +70,10 @@ interface IEditorSymbolAnythingQuickPickItem extends IAnythingQuickPickItem {
 }
 
 function isEditorSymbolQuickPickItem(pick?: IAnythingQuickPickItem): pick is IEditorSymbolAnythingQuickPickItem {
+	consoleObservableLogger.debug(`>>> Entering isEditorSymbolQuickPickItem(pick=${pick})`);
 	const candidate = pick as IEditorSymbolAnythingQuickPickItem | undefined;
 
+	consoleObservableLogger.debug(`<<< Exiting isEditorSymbolQuickPickItem(pick=${pick})`);
 	return !!candidate?.range && !!candidate.resource;
 }
 
@@ -173,6 +176,7 @@ export class AnythingQuickAccessProvider extends PickerQuickAccessProvider<IAnyt
 			) {
 				super();
 				this.editorViewState = this._register(instantiationService.createInstance(PickerEditorState));
+				consoleObservableLogger.debug(`<<< Exiting constructor(instantiationService=${instantiationService},searchService=${searchService},contextService=${contextService},pathService=${pathService},environmentService=${environmentService},fileService=${fileService},labelService=${labelService},modelService=${modelService},languageService=${languageService},workingCopyService=${workingCopyService},configurationService=${configurationService},editorService=${editorService},historyService=${historyService},filesConfigurationService=${filesConfigurationService},textModelService=${textModelService},uriIdentityService=${uriIdentityService},quickInputService=${quickInputService},keybindingService=${keybindingService},contextKeyService=${contextKeyService},quickChatService=${quickChatService},logService=${logService},customEditorLabelService=${customEditorLabelService},chatWidgetService=${chatWidgetService})`);
 			}
 
 			set(picker: IQuickPick<IAnythingQuickPickItem, { useSeparators: true }>): void {
@@ -180,13 +184,18 @@ export class AnythingQuickAccessProvider extends PickerQuickAccessProvider<IAnyt
 				// Picker for this run
 				this.picker = picker;
 				Event.once(picker.onDispose)(() => {
+					consoleObservableLogger.debug(`>>> Entering set(picker=${picker})`);
 					if (picker === this.picker) {
+						consoleObservableLogger.debug(`constructor(instantiationService=${instantiationService},searchService=${searchService},contextService=${contextService},pathService=${pathService},environmentService=${environmentService},fileService=${fileService},labelService=${labelService},modelService=${modelService},languageService=${languageService},workingCopyService=${workingCopyService},configurationService=${configurationService},editorService=${editorService},historyService=${historyService},filesConfigurationService=${filesConfigurationService},textModelService=${textModelService},uriIdentityService=${uriIdentityService},quickInputService=${quickInputService},keybindingService=${keybindingService},contextKeyService=${contextKeyService},quickChatService=${quickChatService},logService=${logService},customEditorLabelService=${customEditorLabelService},chatWidgetService=${chatWidgetService}): this.picker → ${this.picker}`);
 						this.picker = undefined; // clear the picker when disposed to not keep it in memory for too long
 					}
 				});
 
+				consoleObservableLogger.debug(`set(picker=${picker}): this.picker → ${this.picker}`);
 				// Caches
 				const isQuickNavigating = !!picker.quickNavigate;
+				consoleObservableLogger.debug(`set(picker=${picker}): picker → ${picker}`);
+				consoleObservableLogger.debug(`set(picker=${picker}): isQuickNavigating → ${isQuickNavigating}`);
 				if (!isQuickNavigating) {
 					this.fileQueryCache = this.provider.createFileQueryCache();
 					this.scorerCache = Object.create(null);
@@ -195,23 +204,30 @@ export class AnythingQuickAccessProvider extends PickerQuickAccessProvider<IAnyt
 				// Other
 				this.isQuickNavigating = isQuickNavigating;
 				this.lastOriginalFilter = undefined;
+				consoleObservableLogger.debug(`constructor(instantiationService=${instantiationService},searchService=${searchService},contextService=${contextService},pathService=${pathService},environmentService=${environmentService},fileService=${fileService},labelService=${labelService},modelService=${modelService},languageService=${languageService},workingCopyService=${workingCopyService},configurationService=${configurationService},editorService=${editorService},historyService=${historyService},filesConfigurationService=${filesConfigurationService},textModelService=${textModelService},uriIdentityService=${uriIdentityService},quickInputService=${quickInputService},keybindingService=${keybindingService},contextKeyService=${contextKeyService},quickChatService=${quickChatService},logService=${logService},customEditorLabelService=${customEditorLabelService},chatWidgetService=${chatWidgetService}): this.isQuickNavigating → ${this.isQuickNavigating}`);
 				this.lastFilter = undefined;
 				this.lastRange = undefined;
+				consoleObservableLogger.debug(`constructor(instantiationService=${instantiationService},searchService=${searchService},contextService=${contextService},pathService=${pathService},environmentService=${environmentService},fileService=${fileService},labelService=${labelService},modelService=${modelService},languageService=${languageService},workingCopyService=${workingCopyService},configurationService=${configurationService},editorService=${editorService},historyService=${historyService},filesConfigurationService=${filesConfigurationService},textModelService=${textModelService},uriIdentityService=${uriIdentityService},quickInputService=${quickInputService},keybindingService=${keybindingService},contextKeyService=${contextKeyService},quickChatService=${quickChatService},logService=${logService},customEditorLabelService=${customEditorLabelService},chatWidgetService=${chatWidgetService}): this.lastOriginalFilter → ${this.lastOriginalFilter}`);
 				this.lastGlobalPicks = undefined;
 				this.editorViewState.reset();
 			}
 		}(this, instantiationService));
+		consoleObservableLogger.debug(`constructor(instantiationService=${instantiationService},searchService=${searchService},contextService=${contextService},pathService=${pathService},environmentService=${environmentService},fileService=${fileService},labelService=${labelService},modelService=${modelService},languageService=${languageService},workingCopyService=${workingCopyService},configurationService=${configurationService},editorService=${editorService},historyService=${historyService},filesConfigurationService=${filesConfigurationService},textModelService=${textModelService},uriIdentityService=${uriIdentityService},quickInputService=${quickInputService},keybindingService=${keybindingService},contextKeyService=${contextKeyService},quickChatService=${quickChatService},logService=${logService},customEditorLabelService=${customEditorLabelService},chatWidgetService=${chatWidgetService}): this.lastFilter → ${this.lastFilter}`);
 
 		this.fileQueryBuilder = this.instantiationService.createInstance(QueryBuilder);
+		consoleObservableLogger.debug(`constructor(instantiationService=${instantiationService},searchService=${searchService},contextService=${contextService},pathService=${pathService},environmentService=${environmentService},fileService=${fileService},labelService=${labelService},modelService=${modelService},languageService=${languageService},workingCopyService=${workingCopyService},configurationService=${configurationService},editorService=${editorService},historyService=${historyService},filesConfigurationService=${filesConfigurationService},textModelService=${textModelService},uriIdentityService=${uriIdentityService},quickInputService=${quickInputService},keybindingService=${keybindingService},contextKeyService=${contextKeyService},quickChatService=${quickChatService},logService=${logService},customEditorLabelService=${customEditorLabelService},chatWidgetService=${chatWidgetService}): this.lastRange → ${this.lastRange}`);
 		this.workspaceSymbolsQuickAccess = this._register(instantiationService.createInstance(SymbolsQuickAccessProvider));
 		this.editorSymbolsQuickAccess = this.instantiationService.createInstance(GotoSymbolQuickAccessProvider);
 	}
 
 	private get configuration() {
+		consoleObservableLogger.debug('>>> Entering configuration()');
 		const editorConfig = this.configurationService.getValue<IWorkbenchEditorConfiguration>().workbench?.editor;
 		const searchConfig = this.configurationService.getValue<IWorkbenchSearchConfiguration>().search;
+		consoleObservableLogger.debug(`configuration(): editorConfig → ${editorConfig}`);
 		const quickAccessConfig = this.configurationService.getValue<IWorkbenchQuickAccessConfiguration>().workbench.quickOpen;
 
+		consoleObservableLogger.debug('<<< Exiting configuration()');
 		return {
 			openEditorPinned: !editorConfig?.enablePreviewFromQuickOpen || !editorConfig?.enablePreview,
 			openSideBySideDirection: editorConfig?.openSideBySideDirection,
@@ -260,11 +276,15 @@ export class AnythingQuickAccessProvider extends PickerQuickAccessProvider<IAnyt
 
 	private decorateAndRevealSymbolRange(pick: IEditorSymbolAnythingQuickPickItem): IDisposable {
 		const activeEditor = this.editorService.activeEditor;
+		consoleObservableLogger.debug(`decorateAndRevealSymbolRange(pick=${pick}): activeEditor → ${activeEditor}`);
 		if (!this.uriIdentityService.extUri.isEqual(pick.resource, activeEditor?.resource)) {
+			consoleObservableLogger.debug(`>>> Entering decorateAndRevealSymbolRange(pick=${pick})`);
+			consoleObservableLogger.debug(`<<< Exiting decorateAndRevealSymbolRange(pick=${pick})`);
 			return Disposable.None; // active editor needs to be for resource
 		}
 
 		const activeEditorControl = this.editorService.activeTextEditorControl;
+		consoleObservableLogger.debug(`decorateAndRevealSymbolRange(pick=${pick}): activeEditorControl → ${activeEditorControl}`);
 		if (!activeEditorControl) {
 			return Disposable.None; // we need a text editor control to decorate and reveal
 		}
@@ -506,6 +526,8 @@ export class AnythingQuickAccessProvider extends PickerQuickAccessProvider<IAnyt
 
 		// Just return all history entries if not searching
 		if (!query.normalized) {
+			consoleObservableLogger.debug(`>>> Entering getEditorHistoryPicks(query=${query})`);
+			consoleObservableLogger.debug(`<<< Exiting getEditorHistoryPicks(query=${query})`);
 			return this.historyService.getHistory().map(editor => this.createAnythingPick(editor, configuration));
 		}
 
@@ -523,6 +545,7 @@ export class AnythingQuickAccessProvider extends PickerQuickAccessProvider<IAnyt
 			}
 
 			const editorHistoryPick = this.createAnythingPick(editor, configuration);
+			consoleObservableLogger.debug(`getEditorHistoryPicks(query=${query}): editorHistoryPick → ${editorHistoryPick}`);
 
 			const { score, labelMatch, descriptionMatch } = scoreItemFuzzy(editorHistoryPick, query, false, editorHistoryScorerAccessor, this.pickState.scorerCache);
 			if (!score) {
@@ -534,6 +557,7 @@ export class AnythingQuickAccessProvider extends PickerQuickAccessProvider<IAnyt
 				description: descriptionMatch
 			};
 
+			consoleObservableLogger.debug(`getEditorHistoryPicks(query=${query}): editorHistoryPick.highlights → ${editorHistoryPick.highlights}`);
 			editorHistoryPicks.push(editorHistoryPick);
 		}
 
@@ -556,6 +580,8 @@ export class AnythingQuickAccessProvider extends PickerQuickAccessProvider<IAnyt
 	private readonly fileQueryBuilder: QueryBuilder;
 
 	private createFileQueryCache(): FileQueryCacheState {
+		consoleObservableLogger.debug('>>> Entering createFileQueryCache()');
+		consoleObservableLogger.debug('<<< Exiting createFileQueryCache()');
 		return new FileQueryCacheState(
 			cacheKey => this.fileQueryBuilder.file(this.contextService.getWorkspace().folders, this.getFileQueryOptions({ cacheKey })),
 			query => this.searchService.fileSearch(query),
@@ -718,6 +744,7 @@ export class AnythingQuickAccessProvider extends PickerQuickAccessProvider<IAnyt
 	}
 
 	private getFileQueryOptions(input: { filePattern?: string; cacheKey?: string; maxResults?: number }): IFileQueryBuilderOptions {
+		consoleObservableLogger.debug(`>>> Entering getFileQueryOptions(input=${input})`);
 		return {
 			_reason: 'openFileHandler', // used for telemetry - do not change
 			extraFileResources: this.instantiationService.invokeFunction(getOutOfWorkspaceEditorResources),
@@ -726,6 +753,7 @@ export class AnythingQuickAccessProvider extends PickerQuickAccessProvider<IAnyt
 			maxResults: input.maxResults || 0,
 			sortByScore: true
 		};
+		consoleObservableLogger.debug(`<<< Exiting getFileQueryOptions(input=${input})`);
 	}
 
 	private async getAbsolutePathFileResult(query: IPreparedQuery, token: CancellationToken): Promise<URI | undefined> {
@@ -810,8 +838,10 @@ export class AnythingQuickAccessProvider extends PickerQuickAccessProvider<IAnyt
 	 */
 	private async matchFilenameCasing(resource: URI): Promise<URI> {
 		const parent = dirname(resource);
+		consoleObservableLogger.debug(`matchFilenameCasing(resource=${resource}): parent → ${parent}`);
 		const stat = await this.fileService.resolve(parent, { resolveTo: [resource] });
 		if (stat?.children) {
+			consoleObservableLogger.debug(`>>> Entering matchFilenameCasing(resource=${resource})`);
 			const match = stat.children.find(child => this.uriIdentityService.extUri.isEqual(child.resource, resource));
 			if (match) {
 				return URI.joinPath(parent, match.name);
@@ -943,6 +973,7 @@ export class AnythingQuickAccessProvider extends PickerQuickAccessProvider<IAnyt
 				options: { preserveFocus: true, revealIfOpened: true, ignoreError: true }
 			});
 		} catch (error) {
+			consoleObservableLogger.error(`Exception in doGetEditorSymbolPicks(activeGlobalPick=${activeGlobalPick},activeGlobalResource=${activeGlobalResource},filter=${filter},disposables=${disposables},token=<redacted>): ${(error as Error).message}`, error);
 			return []; // return if resource cannot be opened
 		}
 
@@ -994,11 +1025,15 @@ export class AnythingQuickAccessProvider extends PickerQuickAccessProvider<IAnyt
 	}
 
 	addDecorations(editor: IEditor, range: IRange): void {
+		consoleObservableLogger.debug(`>>> Entering addDecorations(editor=${editor},range=${range})`);
 		this.editorSymbolsQuickAccess.addDecorations(editor, range);
+		consoleObservableLogger.debug(`<<< Exiting addDecorations(editor=${editor},range=${range})`);
 	}
 
 	clearDecorations(editor: IEditor): void {
+		consoleObservableLogger.debug(`>>> Entering clearDecorations(editor=${editor})`);
 		this.editorSymbolsQuickAccess.clearDecorations(editor);
+		consoleObservableLogger.debug(`<<< Exiting clearDecorations(editor=${editor})`);
 	}
 
 	//#endregion
@@ -1008,6 +1043,7 @@ export class AnythingQuickAccessProvider extends PickerQuickAccessProvider<IAnyt
 
 	private createAnythingPick(resourceOrEditor: URI | EditorInput | IResourceEditorInput, configuration: { openSideBySideDirection: 'right' | 'down' | undefined }): IAnythingQuickPickItem {
 		const isEditorHistoryEntry = !URI.isUri(resourceOrEditor);
+		consoleObservableLogger.debug(`createAnythingPick(resourceOrEditor=${resourceOrEditor},configuration=${configuration}): isEditorHistoryEntry → ${isEditorHistoryEntry}`);
 
 		let resource: URI | undefined;
 		let label: string;
@@ -1017,16 +1053,19 @@ export class AnythingQuickAccessProvider extends PickerQuickAccessProvider<IAnyt
 		let icon: ThemeIcon | URI | undefined = undefined;
 
 		if (isEditorInput(resourceOrEditor)) {
+			consoleObservableLogger.debug(`>>> Entering createAnythingPick(resourceOrEditor=${resourceOrEditor},configuration=${configuration})`);
 			resource = EditorResourceAccessor.getOriginalUri(resourceOrEditor);
 			label = resourceOrEditor.getName();
 			description = resourceOrEditor.getDescription();
 			isDirty = resourceOrEditor.isDirty() && !resourceOrEditor.isSaving();
 			extraClasses = resourceOrEditor.getLabelExtraClasses();
+			consoleObservableLogger.debug(`<<< Exiting createAnythingPick(resourceOrEditor=${resourceOrEditor},configuration=${configuration})`);
 			icon = resourceOrEditor.getIcon();
 		} else {
 			resource = URI.isUri(resourceOrEditor) ? resourceOrEditor : resourceOrEditor.resource;
 			const customLabel = this.customEditorLabelService.getName(resource);
 			label = customLabel || basenameOrAuthority(resource);
+			consoleObservableLogger.debug(`createAnythingPick(resourceOrEditor=${resourceOrEditor},configuration=${configuration}): customLabel → ${customLabel}`);
 			description = this.labelService.getUriLabel(!!customLabel ? resource : dirname(resource), { relative: true });
 			isDirty = this.workingCopyService.isDirty(resource) && !this.filesConfigurationService.hasShortAutoSaveDelay(resource);
 			extraClasses = [];
@@ -1035,6 +1074,7 @@ export class AnythingQuickAccessProvider extends PickerQuickAccessProvider<IAnyt
 		const labelAndDescription = description ? `${label} ${description}` : label;
 
 		const iconClassesValue = new Lazy(() => getIconClasses(this.modelService, this.languageService, resource, undefined, icon).concat(extraClasses));
+		consoleObservableLogger.debug(`createAnythingPick(resourceOrEditor=${resourceOrEditor},configuration=${configuration}): iconClassesValue → ${iconClassesValue}`);
 
 		const buttonsValue = new Lazy(() => {
 			const openSideBySideDirection = configuration.openSideBySideDirection;
@@ -1075,6 +1115,7 @@ export class AnythingQuickAccessProvider extends PickerQuickAccessProvider<IAnyt
 					// Open to side / below
 					case 0:
 						this.openAnything(resourceOrEditor, { keyMods, range: this.pickState.lastRange, forceOpenSideBySide: true });
+						consoleObservableLogger.debug(`createAnythingPick(resourceOrEditor=${resourceOrEditor},configuration=${configuration}): buttonsValue → ${buttonsValue}`);
 
 						return TriggerAction.CLOSE_PICKER;
 
@@ -1094,6 +1135,7 @@ export class AnythingQuickAccessProvider extends PickerQuickAccessProvider<IAnyt
 				// Only support adding context to chat when shift is pressed
 				if (keyMods.shift) {
 					const widget = this.chatWidgetService.lastFocusedWidget;
+					consoleObservableLogger.debug(`createAnythingPick(resourceOrEditor=${resourceOrEditor},configuration=${configuration}): widget → ${widget}`);
 					if (widget && resource) {
 						widget.attachmentModel.addContext(widget.attachmentModel.asFileVariableEntry(resource));
 					}
@@ -1116,9 +1158,12 @@ export class AnythingQuickAccessProvider extends PickerQuickAccessProvider<IAnyt
 		};
 
 		const targetGroup = options.keyMods?.alt || (this.configuration.openEditorPinned && options.keyMods?.ctrlCmd) || options.forceOpenSideBySide ? SIDE_GROUP : ACTIVE_GROUP;
+		consoleObservableLogger.debug(`openAnything(resourceOrEditor=${resourceOrEditor},options=${options}): targetGroup → ${targetGroup}`);
 
 		// Restore any view state if the target is the side group
 		if (targetGroup === SIDE_GROUP) {
+			consoleObservableLogger.debug(`>>> Entering openAnything(resourceOrEditor=${resourceOrEditor},options=${options})`);
+			consoleObservableLogger.debug(`<<< Exiting openAnything(resourceOrEditor=${resourceOrEditor},options=${options})`);
 			await this.pickState.editorViewState.restore();
 		}
 

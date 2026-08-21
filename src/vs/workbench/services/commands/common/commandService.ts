@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -37,6 +38,7 @@ export class CommandService extends Disposable implements ICommandService {
 
 	private _activateStar(): Promise<void> {
 		if (!this._starActivation) {
+			consoleObservableLogger.debug('>>> Entering _activateStar()');
 			// wait for * activation, limited to at most 30s.
 			this._starActivation = raceCancellablePromises([
 				this._extensionService.activateByEvent(`*`),
@@ -54,8 +56,10 @@ export class CommandService extends Disposable implements ICommandService {
 
 		const activationEvent = `onCommand:${id}`;
 		const commandIsRegistered = !!CommandsRegistry.getCommand(id);
+		consoleObservableLogger.debug(`executeCommand(id=${id},args=${args}): commandIsRegistered → ${commandIsRegistered}`);
 
 		if (commandIsRegistered) {
+		consoleObservableLogger.debug(`>>> Entering executeCommand(id=${id},args=${args})`);
 
 			// if the activation event has already resolved (i.e. subsequent call),
 			// we will execute the registered command immediately
@@ -86,17 +90,22 @@ export class CommandService extends Disposable implements ICommandService {
 			]),
 		]);
 
+		consoleObservableLogger.debug(`<<< Exiting executeCommand(id=${id},args=${args})`);
 		return this._tryExecuteCommand(id, args);
 	}
 
 	private _tryExecuteCommand(id: string, args: unknown[]): Promise<any> {
 		const command = CommandsRegistry.getCommand(id);
+		consoleObservableLogger.debug(`_tryExecuteCommand(id=${id},args=${args}): command → ${command}`);
 		if (!command) {
+			consoleObservableLogger.debug(`>>> Entering _tryExecuteCommand(id=${id},args=${args})`);
+			consoleObservableLogger.debug(`<<< Exiting _tryExecuteCommand(id=${id},args=${args})`);
 			return Promise.reject(new Error(`command '${id}' not found`));
 		}
 		try {
 			this._onWillExecuteCommand.fire({ commandId: id, args });
 			const result = this._instantiationService.invokeFunction(command.handler, ...args);
+			consoleObservableLogger.debug(`_tryExecuteCommand(id=${id},args=${args}): result → ${result}`);
 			this._onDidExecuteCommand.fire({ commandId: id, args });
 			return Promise.resolve(result);
 		} catch (err) {
@@ -105,8 +114,10 @@ export class CommandService extends Disposable implements ICommandService {
 	}
 
 	public override dispose(): void {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		super.dispose();
 		this._starActivation?.cancel();
+		consoleObservableLogger.debug('<<< Exiting dispose()');
 	}
 }
 

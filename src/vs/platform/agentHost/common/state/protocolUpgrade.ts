@@ -5,6 +5,7 @@
 
 import type { UnsupportedProtocolVersionErrorData } from './protocol/errors.js';
 import type { Mutable } from '../../../../base/common/types.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 
 /**
  * Name of the JSON-RPC method that, when invoked on an agent host spawned
@@ -93,9 +94,12 @@ export interface UnsupportedProtocolVersionErrorDataEx extends UnsupportedProtoc
  */
 export function readUnsupportedProtocolVersionErrorMeta(data: unknown): UnsupportedProtocolVersionErrorMeta | undefined {
 	if (!data || typeof data !== 'object') {
+		consoleObservableLogger.debug(`>>> Entering readUnsupportedProtocolVersionErrorMeta(data=${data})`);
+		consoleObservableLogger.debug(`<<< Exiting readUnsupportedProtocolVersionErrorMeta(data=${data})`);
 		return undefined;
 	}
 	const meta = (data as Record<string, unknown>)['_meta'];
+	consoleObservableLogger.debug(`readUnsupportedProtocolVersionErrorMeta(data=${data}): meta → ${meta}`);
 	if (!meta || typeof meta !== 'object' || Array.isArray(meta)) {
 		return undefined;
 	}
@@ -103,6 +107,7 @@ export function readUnsupportedProtocolVersionErrorMeta(data: unknown): Unsuppor
 	const result: Mutable<UnsupportedProtocolVersionErrorMeta> = {};
 	if (typeof raw['vscodeUpgradeMethod'] === 'string') {
 		result.vscodeUpgradeMethod = raw['vscodeUpgradeMethod'];
+		consoleObservableLogger.debug(`readUnsupportedProtocolVersionErrorMeta(data=${data}): result.vscodeUpgradeMethod → ${result.vscodeUpgradeMethod}`);
 	}
 	return Object.keys(result).length > 0 ? result : undefined;
 }

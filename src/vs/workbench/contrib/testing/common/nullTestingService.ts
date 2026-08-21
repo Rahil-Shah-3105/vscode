@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -42,7 +43,9 @@ export class NullTestService extends Disposable implements ITestService {
 
 	constructor(@IUriIdentityService uriIdentityService: IUriIdentityService) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(IUriIdentityService=${IUriIdentityService})`);
 		this.collection = new MainThreadTestCollection(uriIdentityService, () => Promise.resolve());
+		consoleObservableLogger.debug(`<<< Exiting constructor(IUriIdentityService=${IUriIdentityService})`);
 	}
 
 	registerExtHost(): IDisposable { return Disposable.None; }
@@ -54,6 +57,8 @@ export class NullTestService extends Disposable implements ITestService {
 	async runTests(): Promise<ITestResult> { throw new Error('Tests are not supported in this window.'); }
 	async runResolvedTests(): Promise<ITestResult> { throw new Error('Tests are not supported in this window.'); }
 	async provideTestFollowups(): Promise<ITestFollowups> {
+		consoleObservableLogger.debug('>>> Entering provideTestFollowups()');
+		consoleObservableLogger.debug('<<< Exiting provideTestFollowups()');
 		return { followups: [], dispose() { } };
 	}
 	async syncTests(): Promise<void> { }

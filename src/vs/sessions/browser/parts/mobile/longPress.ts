@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import * as dom from '../../../../base/browser/dom.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { DisposableStore, IDisposable } from '../../../../base/common/lifecycle.js';
 import { IWorkbenchLayoutService } from '../../../../workbench/services/layout/browser/layoutService.js';
 import { isPhoneLayout } from './mobileLayout.js';
@@ -117,20 +118,26 @@ export function installLongPress(
 	const targetWindow = dom.getWindow(element);
 
 	const cancelTimer = () => {
+		consoleObservableLogger.debug('>>> Entering cancelTimer()');
 		if (timerId !== undefined) {
 			targetWindow.clearTimeout(timerId);
 			timerId = undefined;
+			consoleObservableLogger.debug('<<< Exiting cancelTimer()');
 		}
 	};
 
 	const reset = () => {
+		consoleObservableLogger.debug('>>> Entering reset()');
 		cancelTimer();
 		pointerId = undefined;
+		consoleObservableLogger.debug('<<< Exiting reset()');
 	};
 
 	const clearClickSuppressor = () => {
+		consoleObservableLogger.debug('>>> Entering clearClickSuppressor()');
 		clickSuppressor?.dispose();
 		clickSuppressor = undefined;
+		consoleObservableLogger.debug('<<< Exiting clearClickSuppressor()');
 	};
 
 	store.add(dom.addDisposableListener(element, dom.EventType.POINTER_DOWN, (e: PointerEvent) => {
@@ -178,9 +185,11 @@ export function installLongPress(
 				// `addDisposableListener`) is used because the
 				// listener needs to remove itself once it fires.
 				const swallow = (clickEvent: MouseEvent) => {
+					consoleObservableLogger.debug(`>>> Entering swallow(clickEvent=${clickEvent})`);
 					clickEvent.preventDefault();
 					clickEvent.stopPropagation();
 					clearClickSuppressor();
+					consoleObservableLogger.debug(`<<< Exiting swallow(clickEvent=${clickEvent})`);
 				};
 				element.addEventListener('click', swallow, true);
 				suppressorStore.add({ dispose: () => element.removeEventListener('click', swallow, true) });
@@ -214,10 +223,12 @@ export function installLongPress(
 	}));
 
 	const end = (e: PointerEvent) => {
+		consoleObservableLogger.debug(`>>> Entering end(e=${e})`);
 		if (pointerId !== e.pointerId) {
 			return;
 		}
 		reset();
+		consoleObservableLogger.debug(`<<< Exiting end(e=${e})`);
 	};
 	store.add(dom.addDisposableListener(element, dom.EventType.POINTER_UP, end));
 	// `pointercancel` isn't in the workbench's `EventType` enum (only

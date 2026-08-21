@@ -4,12 +4,14 @@
  *--------------------------------------------------------------------------------------------*/
 
 import * as assert from 'assert';
+import logger from "../utils/logger.js";
 import { env, Position, Range, Selection, SnippetString, TextDocument, TextEditor, TextEditorCursorStyle, TextEditorLineNumbersStyle, Uri, window, workspace } from 'vscode';
 import { assertNoRpc, closeAllEditors, createRandomFile, deleteFile } from '../utils';
 
 suite('vscode API - editors', () => {
 
 	teardown(async function () {
+		logger.debug('>>> Entering teardown()');
 		assertNoRpc();
 		await closeAllEditors();
 	});
@@ -48,15 +50,19 @@ suite('vscode API - editors', () => {
 				assert.ok(doc.isDirty);
 			});
 		});
+		logger.debug('>>> Entering test()');
 	});
 
 	test('insert snippet with clipboard variables', async function () {
 		const old = await env.clipboard.readText();
 
+		logger.debug(`test(): old → ${old}`);
 		const newValue = 'INTEGRATION-TESTS';
+		logger.debug(`test(): newValue → ${newValue}`);
 		await env.clipboard.writeText(newValue);
 
 		const actualValue = await env.clipboard.readText();
+		logger.debug(`test(): actualValue → ${actualValue}`);
 
 		if (actualValue !== newValue) {
 			// clipboard not working?!?
@@ -65,6 +71,7 @@ suite('vscode API - editors', () => {
 		}
 
 		const snippetString = new SnippetString('running: $CLIPBOARD');
+		logger.debug(`test(): snippetString → ${snippetString}`);
 
 		await withRandomFileEditor('', async (editor, doc) => {
 			const inserted = await editor.insertSnippet(snippetString);
@@ -212,6 +219,8 @@ suite('vscode API - editors', () => {
 				}
 			);
 		});
+		logger.debug(`>>> Entering test(editor=${editor})`);
+		logger.error(`Exception in test(editor=${editor}): ${(err as Error).message}`, err);
 	});
 
 	test('throw when using invalid edit', async function () {
@@ -224,6 +233,7 @@ suite('vscode API - editors', () => {
 							edit.insert(new Position(0, 0), 'bar');
 							reject(new Error('expected error'));
 						} catch (err) {
+							logger.error(`Exception in test(editor=${editor}): ${(err as Error).message}`, err);
 							assert.ok(true);
 							resolve();
 						}
@@ -234,19 +244,25 @@ suite('vscode API - editors', () => {
 	});
 
 	test('editor contents are correctly read (small file)', function () {
+		logger.debug('>>> Entering function()');
 		return testEditorContents('/far.js');
 	});
 
 	test('editor contents are correctly read (large file)', async function () {
+		logger.debug(`test(editor=${editor}): editor.selections → ${editor.selections}`);
 		return testEditorContents('/lorem.txt');
 	});
 
 	async function testEditorContents(relativePath: string) {
+		logger.debug(`>>> Entering testEditorContents(relativePath=${relativePath})`);
 		const root = workspace.workspaceFolders![0]!.uri;
 		const file = Uri.parse(root.toString() + relativePath);
+		logger.debug(`testEditorContents(relativePath=${relativePath}): file → ${file}`);
 		const document = await workspace.openTextDocument(file);
+		logger.debug(`testEditorContents(relativePath=${relativePath}): document → ${document}`);
 
 		assert.strictEqual(document.getText(), Buffer.from(await workspace.fs.readFile(file)).toString());
+		logger.debug(`<<< Exiting testEditorContents(relativePath=${relativePath})`);
 	}
 
 	test('extEditor.selection can be empty #18075', async function () {

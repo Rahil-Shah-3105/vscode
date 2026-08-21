@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import * as dom from '../../../../base/browser/dom.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { IActionViewItem } from '../../../../base/browser/ui/actionbar/actionbar.js';
 import { IAction } from '../../../../base/common/actions.js';
 import { CancellationToken } from '../../../../base/common/cancellation.js';
@@ -95,47 +96,61 @@ export class TerminalEditor extends EditorPane {
 		super.clearInput();
 		this._sessionDisposables.clear();
 		if (this._overflowGuardElement && this._editorInput?.terminalInstance?.domElement.parentElement === this._overflowGuardElement) {
+			consoleObservableLogger.debug('>>> Entering clearInput()');
 			this._editorInput.terminalInstance?.detachFromElement();
 		}
 		this._editorInput = undefined;
+		consoleObservableLogger.debug(`clearInput(): this._editorInput → ${this._editorInput}`);
 	}
 
 	private _setActiveInstance(): void {
 		if (!this._editorInput?.terminalInstance) {
+			consoleObservableLogger.debug('>>> Entering _setActiveInstance()');
+			consoleObservableLogger.debug('<<< Exiting _setActiveInstance()');
 			return;
 		}
 		this._terminalEditorService.setActiveInstance(this._editorInput.terminalInstance);
 	}
 
 	override focus() {
+		consoleObservableLogger.debug('>>> Entering focus()');
 		super.focus();
 
 		this._editorInput?.terminalInstance?.focus(true);
+		consoleObservableLogger.debug('<<< Exiting focus()');
 	}
 
 	// eslint-disable-next-line @typescript-eslint/naming-convention
 	protected createEditor(parent: HTMLElement): void {
+		consoleObservableLogger.debug(`>>> Entering createEditor(parent=${parent})`);
 		this._editorInstanceElement = parent;
 		this._overflowGuardElement = dom.$('.terminal-overflow-guard.terminal-editor');
 		this._editorInstanceElement.appendChild(this._overflowGuardElement);
 		this._registerListeners();
+		consoleObservableLogger.debug(`createEditor(parent=${parent}): this._editorInstanceElement → ${this._editorInstanceElement}`);
 	}
 
 	private _registerListeners(): void {
 		if (!this._editorInstanceElement) {
+			consoleObservableLogger.debug('>>> Entering _registerListeners()');
+			consoleObservableLogger.debug('<<< Exiting _registerListeners()');
 			return;
 		}
 		this._register(dom.addDisposableListener(this._editorInstanceElement, 'mousedown', async (event: MouseEvent) => {
 			const terminal = this._terminalEditorService.activeInstance;
+			consoleObservableLogger.debug(`_registerListeners(): terminal → ${terminal}`);
 			if (this._terminalEditorService.instances.length > 0 && terminal) {
 				const result = await terminal.handleMouseEvent(event, this._instanceMenu);
+				consoleObservableLogger.debug(`_registerListeners(): result → ${result}`);
 				if (typeof result === 'object' && result.cancelContextMenu) {
 					this._cancelContextMenu = true;
 				}
 			}
 		}));
 		this._register(dom.addDisposableListener(this._editorInstanceElement, 'contextmenu', (event: MouseEvent) => {
+			consoleObservableLogger.debug(`_registerListeners(): this._cancelContextMenu → ${this._cancelContextMenu}`);
 			const rightClickBehavior = this._terminalConfigurationService.config.rightClickBehavior;
+			consoleObservableLogger.debug(`_registerListeners(): rightClickBehavior → ${rightClickBehavior}`);
 			if (rightClickBehavior === 'nothing' && !event.shiftKey) {
 				event.preventDefault();
 				event.stopImmediatePropagation();
@@ -155,23 +170,30 @@ export class TerminalEditor extends EditorPane {
 	}
 
 	private _updateTabActionBar(profiles: ITerminalProfile[]): void {
+		consoleObservableLogger.debug(`>>> Entering _updateTabActionBar(profiles=${profiles})`);
 		this._disposableStore.clear();
 		const actions = getTerminalActionBarArgs(TerminalLocation.Editor, profiles, this._getDefaultProfileName(), this._terminalProfileService.contributedProfiles, this._terminalService, this._dropdownMenu, this._disposableStore);
+		consoleObservableLogger.debug(`_updateTabActionBar(profiles=${profiles}): actions → ${actions}`);
 		this._newDropdown.value?.update(actions.dropdownAction, actions.dropdownMenuActions);
+		consoleObservableLogger.debug(`<<< Exiting _updateTabActionBar(profiles=${profiles})`);
 	}
 
 	layout(dimension: dom.Dimension): void {
 		const instance = this._editorInput?.terminalInstance;
 		if (instance) {
+			consoleObservableLogger.debug(`>>> Entering layout(dimension=${dimension})`);
 			instance.attachToElement(this._overflowGuardElement!);
 			instance.layout(dimension);
 		}
 		this._lastDimension = dimension;
+		consoleObservableLogger.debug(`layout(dimension=${dimension}): this._lastDimension → ${this._lastDimension}`);
 	}
 
 	override setVisible(visible: boolean): void {
+		consoleObservableLogger.debug(`>>> Entering setVisible(visible=${visible})`);
 		super.setVisible(visible);
 		this._editorInput?.terminalInstance?.setVisible(visible && this._workbenchLayoutService.isVisible(Parts.EDITOR_PART, this.window));
+		consoleObservableLogger.debug(`<<< Exiting setVisible(visible=${visible})`);
 	}
 
 	override getActionViewItem(action: IAction, options: IBaseActionViewItemOptions): IActionViewItem | undefined {
@@ -181,10 +203,12 @@ export class TerminalEditor extends EditorPane {
 					const location = { viewColumn: ACTIVE_GROUP };
 					this._disposableStore.clear();
 					const actions = getTerminalActionBarArgs(location, this._terminalProfileService.availableProfiles, this._getDefaultProfileName(), this._terminalProfileService.contributedProfiles, this._terminalService, this._dropdownMenu, this._disposableStore);
+					consoleObservableLogger.debug(`getActionViewItem(action=${action},options=${options}): actions → ${actions}`);
 					this._newDropdown.value = this._instantiationService.createInstance(DropdownWithPrimaryActionViewItem, action, actions.dropdownAction, actions.dropdownMenuActions, actions.className, { hoverDelegate: options.hoverDelegate });
 					this._newDropdown.value?.update(actions.dropdownAction, actions.dropdownMenuActions);
 					return this._newDropdown.value;
 				}
+			consoleObservableLogger.debug(`<<< Exiting getActionViewItem(action=${action},options=${options})`);
 			}
 		}
 		return super.getActionViewItem(action, options);
@@ -195,6 +219,8 @@ export class TerminalEditor extends EditorPane {
 		try {
 			defaultProfileName = this._terminalProfileService.getDefaultProfileName();
 		} catch (e) {
+			consoleObservableLogger.debug('>>> Entering _getDefaultProfileName()');
+			consoleObservableLogger.debug('<<< Exiting _getDefaultProfileName()');
 			defaultProfileName = this._terminalProfileResolverService.defaultProfileName;
 		}
 		return defaultProfileName!;

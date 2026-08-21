@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import * as dom from '../../../../base/browser/dom.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { Codicon } from '../../../../base/common/codicons.js';
 import { Disposable, DisposableStore } from '../../../../base/common/lifecycle.js';
 import { URI } from '../../../../base/common/uri.js';
@@ -76,10 +77,12 @@ export class NewChatContextAttachments extends Disposable implements INewChatAtt
 	}
 
 	setAttachments(entries: readonly IChatRequestVariableEntry[]): void {
+		consoleObservableLogger.debug(`>>> Entering setAttachments(entries=${entries})`);
 		this._attachedContext.length = 0;
 		this._attachedContext.push(...entries);
 		this._updateRendering();
 		this._onDidChangeContext.fire();
+		consoleObservableLogger.debug(`<<< Exiting setAttachments(entries=${entries})`);
 	}
 
 	private readonly _resourceLabels: ResourceLabels;
@@ -106,12 +109,16 @@ export class NewChatContextAttachments extends Disposable implements INewChatAtt
 	// --- Rendering ---
 
 	renderAttachedContext(container: HTMLElement): void {
+		consoleObservableLogger.debug(`>>> Entering renderAttachedContext(container=${container})`);
 		this._container = container;
 		this._updateRendering();
+		consoleObservableLogger.debug(`renderAttachedContext(container=${container}): this._container → ${this._container}`);
 	}
 
 	private _updateRendering(): void {
 		if (!this._container) {
+			consoleObservableLogger.debug('>>> Entering _updateRendering()');
+			consoleObservableLogger.debug('<<< Exiting _updateRendering()');
 			return;
 		}
 
@@ -120,6 +127,7 @@ export class NewChatContextAttachments extends Disposable implements INewChatAtt
 		dom.clearNode(this._container);
 
 		const visibleAttachments = this._attachedContext.filter(entry => !isAgentHostCompletionVariableEntry(entry));
+		consoleObservableLogger.debug(`_updateRendering(): visibleAttachments → ${visibleAttachments}`);
 		if (visibleAttachments.length === 0) {
 			this._container.style.display = 'none';
 			return;
@@ -130,11 +138,15 @@ export class NewChatContextAttachments extends Disposable implements INewChatAtt
 
 		for (const entry of visibleAttachments) {
 			const pill = dom.append(this._container, dom.$('.sessions-chat-attachment-pill'));
+			consoleObservableLogger.debug(`_updateRendering(): pill → ${pill}`);
 			const resource = URI.isUri(entry.value) ? entry.value : isLocation(entry.value) ? entry.value.uri : undefined;
+			consoleObservableLogger.debug(`_updateRendering(): resource → ${resource}`);
 			if (entry.kind === 'image') {
 				const icon = dom.append(pill, renderIcon(Codicon.fileMedia));
+				consoleObservableLogger.debug(`_updateRendering(): icon → ${icon}`);
 				dom.append(pill, dom.$('span.sessions-chat-attachment-name', undefined, entry.name));
 				const buffer = coerceImageBuffer(entry.value);
+				consoleObservableLogger.debug(`_updateRendering(): buffer → ${buffer}`);
 				if (buffer) {
 					// Swap the generic icon for a thumbnail once the shared helper
 					// has decoded one, matching the workbench attachment pill.
@@ -144,9 +156,11 @@ export class NewChatContextAttachments extends Disposable implements INewChatAtt
 						}
 					});
 					this._renderDisposables.add(preview.disposable);
+					consoleObservableLogger.debug(`_updateRendering(): preview → ${preview}`);
 				}
 			} else {
 				const label = this._resourceLabels.create(pill, { supportIcons: true });
+				consoleObservableLogger.debug(`_updateRendering(): label → ${label}`);
 				this._renderDisposables.add(label);
 				if (resource) {
 					label.setFile(resource, {
@@ -165,11 +179,13 @@ export class NewChatContextAttachments extends Disposable implements INewChatAtt
 
 			// Click to open the resource or image
 			const imageData = entry.kind === 'image' ? coerceImageBuffer(entry.value) : undefined;
+			consoleObservableLogger.debug(`_updateRendering(): imageData → ${imageData}`);
 			if (imageData) {
 				pill.style.cursor = 'pointer';
 				this._renderDisposables.add(registerOpenEditorListeners(pill, async () => {
 					if (this.configurationService.getValue<boolean>(ChatConfiguration.ImageCarouselEnabled)) {
 						const imageResource = resource ?? URI.from({ scheme: 'data', path: entry.name });
+						consoleObservableLogger.debug(`_updateRendering(): imageResource → ${imageResource}`);
 						await this.chatImageCarouselService.openCarouselAtResource(imageResource, imageData);
 					} else if (resource) {
 						await this.openerService.open(resource, { fromUserGesture: true });
@@ -192,12 +208,16 @@ export class NewChatContextAttachments extends Disposable implements INewChatAtt
 			// otherwise be a focusable control that does nothing.
 			if (imageData || resource || isPastedTextArtifact(entry)) {
 				pill.tabIndex = 0;
+				consoleObservableLogger.debug(`_updateRendering(): pill.tabIndex → ${pill.tabIndex}`);
+				consoleObservableLogger.debug(`_updateRendering(): pill.role → ${pill.role}`);
 				pill.role = 'button';
 			}
 
 			const removeButton = dom.append(pill, dom.$('.sessions-chat-attachment-remove'));
+			consoleObservableLogger.debug(`_updateRendering(): removeButton → ${removeButton}`);
 			removeButton.title = localize('removeAttachment', "Remove");
 			removeButton.tabIndex = -1;
+			consoleObservableLogger.debug(`_updateRendering(): removeButton.tabIndex → ${removeButton.tabIndex}`);
 			dom.append(removeButton, renderIcon(Codicon.closeCompact));
 			this._renderDisposables.add(dom.addDisposableListener(removeButton, dom.EventType.CLICK, (e) => {
 				e.stopPropagation();
@@ -210,9 +230,13 @@ export class NewChatContextAttachments extends Disposable implements INewChatAtt
 
 	showPicker(folderUri?: URI): void {
 		const picker = this.quickInputService.createQuickPick<IQuickPickItem>({ useSeparators: true });
+		consoleObservableLogger.debug(`showPicker(folderUri=${folderUri}): picker → ${picker}`);
 		const disposables = new DisposableStore();
+		consoleObservableLogger.debug(`showPicker(folderUri=${folderUri}): disposables → ${disposables}`);
 		picker.placeholder = localize('chatContext.attach.placeholder', "Attach as context...");
 		picker.matchOnDescription = true;
+		consoleObservableLogger.debug(`showPicker(folderUri=${folderUri}): picker.matchOnDescription → ${picker.matchOnDescription}`);
+		consoleObservableLogger.debug(`showPicker(folderUri=${folderUri}): picker.sortByLabel → ${picker.sortByLabel}`);
 		picker.sortByLabel = false;
 
 		const staticPicks: (IQuickPickItem | IQuickPickSeparator)[] = [
@@ -229,13 +253,16 @@ export class NewChatContextAttachments extends Disposable implements INewChatAtt
 		];
 
 		picker.items = staticPicks;
+		consoleObservableLogger.debug(`showPicker(folderUri=${folderUri}): picker.items → ${picker.items}`);
 		picker.show();
 
 		if (folderUri) {
+			consoleObservableLogger.debug(`>>> Entering showPicker(folderUri=${folderUri})`);
 			let searchCts: CancellationTokenSource | undefined;
 			let debounceTimer: ReturnType<typeof setTimeout> | undefined;
 
 			const runSearch = (filePattern?: string) => {
+				consoleObservableLogger.debug(`>>> Entering runSearch(filePattern=${filePattern})`);
 				searchCts?.dispose(true);
 				searchCts = new CancellationTokenSource();
 				const token = searchCts.token;
@@ -254,6 +281,7 @@ export class NewChatContextAttachments extends Disposable implements INewChatAtt
 						];
 					} else {
 						picker.items = staticPicks;
+						consoleObservableLogger.debug(`<<< Exiting runSearch(filePattern=${filePattern})`);
 					}
 				});
 			};
@@ -269,6 +297,7 @@ export class NewChatContextAttachments extends Disposable implements INewChatAtt
 				debounceTimer = setTimeout(() => runSearch(value || undefined), 200);
 			}));
 
+			consoleObservableLogger.debug(`<<< Exiting showPicker(folderUri=${folderUri})`);
 			disposables.add({ dispose: () => { searchCts?.dispose(true); if (debounceTimer) { clearTimeout(debounceTimer); } } });
 		}
 
@@ -305,6 +334,7 @@ export class NewChatContextAttachments extends Disposable implements INewChatAtt
 		}
 
 		// For virtual filesystems (e.g. github-remote-file://), walk the tree via IFileService
+		consoleObservableLogger.debug(`<<< Exiting _collectFilePicks(rootUri=${rootUri},filePattern=${filePattern},token=<redacted>)`);
 		return this._collectFilePicksViaFileService(rootUri, maxFiles, filePattern);
 	}
 
@@ -338,15 +368,19 @@ export class NewChatContextAttachments extends Disposable implements INewChatAtt
 	private async _collectFilePicksViaFileService(rootUri: URI, maxFiles: number, filePattern?: string): Promise<IQuickPickItem[]> {
 		const picks: IQuickPickItem[] = [];
 		const patternLower = filePattern?.toLowerCase();
+		consoleObservableLogger.debug(`_collectFilePicksViaFileService(rootUri=${rootUri},maxFiles=${maxFiles},filePattern=${filePattern}): patternLower → ${patternLower}`);
 		const maxDepth = 10;
 
 		const collect = async (uri: URI, depth: number): Promise<void> => {
+			consoleObservableLogger.debug(`>>> Entering _collectFilePicksViaFileService(rootUri=${rootUri},maxFiles=${maxFiles},filePattern=${filePattern})`);
 			if (picks.length >= maxFiles || depth > maxDepth) {
 				return;
 			}
+			consoleObservableLogger.debug(`>>> Entering collect(uri=${uri},depth=${depth})`);
 
 			try {
 				const stat = await this.fileService.resolve(uri);
+				consoleObservableLogger.debug(`collect(uri=${uri},depth=${depth}): stat → ${stat}`);
 				if (!stat.children) {
 					return;
 				}
@@ -355,6 +389,7 @@ export class NewChatContextAttachments extends Disposable implements INewChatAtt
 					if (a.isDirectory !== b.isDirectory) {
 						return a.isDirectory ? -1 : 1;
 					}
+				consoleObservableLogger.debug(`collect(uri=${uri},depth=${depth}): children → ${children}`);
 					return a.name.localeCompare(b.name);
 				});
 
@@ -379,6 +414,9 @@ export class NewChatContextAttachments extends Disposable implements INewChatAtt
 			} catch {
 				// ignore errors for individual directories
 			}
+			consoleObservableLogger.error(`Exception in _collectFilePicksViaFileService(rootUri=${rootUri},maxFiles=${maxFiles},filePattern=${filePattern}): (no error binding)`);
+			consoleObservableLogger.debug(`<<< Exiting _collectFilePicksViaFileService(rootUri=${rootUri},maxFiles=${maxFiles},filePattern=${filePattern})`);
+			consoleObservableLogger.debug(`<<< Exiting collect(uri=${uri},depth=${depth})`);
 		};
 
 		await collect(rootUri, 0);
@@ -393,6 +431,8 @@ export class NewChatContextAttachments extends Disposable implements INewChatAtt
 			title: localize('selectFilesOrFolders', "Select Files or Folders"),
 		});
 		if (!selected) {
+			consoleObservableLogger.debug('>>> Entering _handleFileDialog()');
+			consoleObservableLogger.debug('<<< Exiting _handleFileDialog()');
 			return;
 		}
 
@@ -410,17 +450,23 @@ export class NewChatContextAttachments extends Disposable implements INewChatAtt
 		}
 
 		if (stat.isDirectory) {
+			consoleObservableLogger.debug(`>>> Entering _attachFileUri(uri=${uri},name=${name})`);
 			this._addAttachments({
 				kind: 'directory',
 				id: uri.toString(),
 				value: uri,
 				name,
 			});
+			consoleObservableLogger.debug(`>>> Entering _addAttachments(entries=${entries})`);
+			consoleObservableLogger.debug(`<<< Exiting _addAttachments(entries=${entries})`);
+			consoleObservableLogger.error(`Exception in _attachFileUri(uri=${uri},name=${name}): (no error binding)`);
+			consoleObservableLogger.debug(`<<< Exiting _attachFileUri(uri=${uri},name=${name})`);
 			return;
 		}
 
 		if (/\.(png|jpg|jpeg|bmp|gif|tiff)$/i.test(uri.path)) {
 			const readFile = await this.fileService.readFile(uri);
+			consoleObservableLogger.debug(`_attachFileUri(uri=${uri},name=${name}): readFile → ${readFile}`);
 			const resizedImage = await resizeImage(readFile.value.buffer);
 			this._addAttachments({
 				id: uri.toString(),
@@ -431,7 +477,9 @@ export class NewChatContextAttachments extends Disposable implements INewChatAtt
 				references: [{ reference: uri, kind: 'reference' }]
 			});
 		} else {
+			consoleObservableLogger.debug(`_attachFileUri(uri=${uri},name=${name}): resizedImage → ${resizedImage}`);
 			let omittedState = OmittedState.NotOmitted;
+			consoleObservableLogger.debug(`_attachFileUri(uri=${uri},name=${name}): omittedState → ${omittedState}`);
 			try {
 				const ref = await this.textModelService.createModelReference(uri);
 				ref.dispose();
@@ -452,6 +500,8 @@ export class NewChatContextAttachments extends Disposable implements INewChatAtt
 	private async _handleClipboardImage(): Promise<void> {
 		const imageData = await this.clipboardService.readImage();
 		if (!isImage(imageData)) {
+			consoleObservableLogger.debug('>>> Entering _handleClipboardImage()');
+			consoleObservableLogger.debug('<<< Exiting _handleClipboardImage()');
 			return;
 		}
 
@@ -470,15 +520,21 @@ export class NewChatContextAttachments extends Disposable implements INewChatAtt
 
 	private _getUniqueImageName(): string {
 		const baseName = localize('pastedImage', "Pasted Image");
+		consoleObservableLogger.debug(`_getUniqueImageName(): baseName → ${baseName}`);
+		consoleObservableLogger.debug('>>> Entering _getUniqueImageName()');
 		let name = baseName;
+		consoleObservableLogger.debug(`_getUniqueImageName(): name → ${name}`);
 		for (let i = 2; this._attachedContext.some(a => a.name === name); i++) {
 			name = `${baseName} ${i}`;
 		}
+		consoleObservableLogger.debug('<<< Exiting _getUniqueImageName()');
 		return name;
 	}
 
 	addAttachments(...entries: IChatRequestVariableEntry[]): void {
+		consoleObservableLogger.debug(`>>> Entering addAttachments(entries=${entries})`);
 		this._addAttachments(...entries);
+		consoleObservableLogger.debug(`<<< Exiting addAttachments(entries=${entries})`);
 	}
 
 	private _addAttachments(...entries: IChatRequestVariableEntry[]): void {
@@ -495,15 +551,19 @@ export class NewChatContextAttachments extends Disposable implements INewChatAtt
 	removeAttachment(id: string): void {
 		const index = this._attachedContext.findIndex(e => e.id === id);
 		if (index >= 0) {
+			consoleObservableLogger.debug(`>>> Entering removeAttachment(id=${id})`);
 			this._attachedContext.splice(index, 1);
 			this._updateRendering();
 			this._onDidChangeContext.fire();
+			consoleObservableLogger.debug(`<<< Exiting removeAttachment(id=${id})`);
 		}
 	}
 
 	clear(): void {
+		consoleObservableLogger.debug('>>> Entering clear()');
 		this._attachedContext.length = 0;
 		this._updateRendering();
 		this._onDidChangeContext.fire();
+		consoleObservableLogger.debug('<<< Exiting clear()');
 	}
 }

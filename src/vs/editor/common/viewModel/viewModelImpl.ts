@@ -31,6 +31,7 @@ import { PLAINTEXT_LANGUAGE_ID } from '../languages/modesRegistry.js';
 import { tokenizeLineToHTML } from '../languages/textToHtmlTokenizer.js';
 import { EditorTheme } from '../editorTheme.js';
 import * as viewEvents from '../viewEvents.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { ViewLayout } from '../viewLayout/viewLayout.js';
 import { MinimapTokensColorTracker } from './minimapTokensColorTracker.js';
 import { ILineBreaksComputer, ILineBreaksComputerContext, ILineBreaksComputerFactory, InjectedText } from '../modelLineProjectionData.js';
@@ -1019,8 +1020,10 @@ export class ViewModel extends Disposable implements IViewModel {
 		const ranges: Range[] = [];
 		const result: string[] = [];
 		const pushRange = (modelRange: Range, append: string = '') => {
+			consoleObservableLogger.debug(`>>> Entering pushRange(modelRange=${modelRange},append=${append})`);
 			ranges.push(modelRange);
 			result.push(this.model.getValueInRange(modelRange, forceCRLF ? EndOfLinePreference.CRLF : EndOfLinePreference.TextDefined) + append);
+			consoleObservableLogger.debug(`<<< Exiting pushRange(modelRange=${modelRange},append=${append})`);
 		};
 
 		if (hasEmptyRange && emptySelectionClipboard) {
@@ -1388,6 +1391,8 @@ class HiddenAreasModel {
 	setHiddenAreas(source: unknown, ranges: Range[]): void {
 		const existing = this.hiddenAreas.get(source);
 		if (existing && rangeArraysEqual(existing, ranges)) {
+			consoleObservableLogger.debug(`>>> Entering rangeArraysEqual(arr1=${arr1},arr2=${arr2})`);
+			consoleObservableLogger.debug(`<<< Exiting rangeArraysEqual(arr1=${arr1},arr2=${arr2})`);
 			return;
 		}
 		this.hiddenAreas.set(source, ranges);
@@ -1416,6 +1421,7 @@ function mergeLineRangeArray(arr1: Range[], arr2: Range[]): Range[] {
 	let i = 0;
 	let j = 0;
 	while (i < arr1.length && j < arr2.length) {
+		consoleObservableLogger.debug(`>>> Entering mergeLineRangeArray(arr1=${arr1},arr2=${arr2})`);
 		const item1 = arr1[i];
 		const item2 = arr2[j];
 
@@ -1425,10 +1431,13 @@ function mergeLineRangeArray(arr1: Range[], arr2: Range[]): Range[] {
 			result.push(arr2[j++]);
 		} else {
 			const startLineNumber = Math.min(item1.startLineNumber, item2.startLineNumber);
+			consoleObservableLogger.debug(`mergeLineRangeArray(arr1=${arr1},arr2=${arr2}): startLineNumber → ${startLineNumber}`);
 			const endLineNumber = Math.max(item1.endLineNumber, item2.endLineNumber);
+			consoleObservableLogger.debug(`mergeLineRangeArray(arr1=${arr1},arr2=${arr2}): endLineNumber → ${endLineNumber}`);
 			result.push(new Range(startLineNumber, 1, endLineNumber, 1));
 			i++;
 			j++;
+		consoleObservableLogger.debug(`<<< Exiting mergeLineRangeArray(arr1=${arr1},arr2=${arr2})`);
 		}
 	}
 	while (i < arr1.length) {
@@ -1442,6 +1451,7 @@ function mergeLineRangeArray(arr1: Range[], arr2: Range[]): Range[] {
 
 function rangeArraysEqual(arr1: Range[], arr2: Range[]): boolean {
 	if (arr1.length !== arr2.length) {
+		consoleObservableLogger.debug(`>>> Entering rangeArraysEqual(arr1=${arr1},arr2=${arr2})`);
 		return false;
 	}
 	for (let i = 0; i < arr1.length; i++) {
@@ -1449,6 +1459,7 @@ function rangeArraysEqual(arr1: Range[], arr2: Range[]): boolean {
 			return false;
 		}
 	}
+	consoleObservableLogger.debug(`<<< Exiting rangeArraysEqual(arr1=${arr1},arr2=${arr2})`);
 	return true;
 }
 

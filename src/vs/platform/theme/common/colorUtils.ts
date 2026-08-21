@@ -12,6 +12,7 @@ import { IJSONContributionRegistry, Extensions as JSONExtensions } from '../../j
 import * as platform from '../../registry/common/platform.js';
 import { IColorTheme } from './themeService.js';
 import * as nls from '../../../nls.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { Disposable } from '../../../base/common/lifecycle.js';
 
 //  ------ API types
@@ -33,14 +34,20 @@ export interface ColorContribution {
  * @sample `editorSuggestWidget.background` is `--vscode-editorSuggestWidget-background`.
  */
 export function asCssVariableName(colorIdent: ColorIdentifier): string {
+	consoleObservableLogger.debug(`>>> Entering asCssVariableName(colorIdent=${colorIdent})`);
+	consoleObservableLogger.debug(`<<< Exiting asCssVariableName(colorIdent=${colorIdent})`);
 	return `--vscode-${colorIdent.replace(/\./g, '-')}`;
 }
 
 export function asCssVariable(color: ColorIdentifier): string {
+	consoleObservableLogger.debug(`>>> Entering asCssVariable(color=${color})`);
+	consoleObservableLogger.debug(`<<< Exiting asCssVariable(color=${color})`);
 	return `var(${asCssVariableName(color)})`;
 }
 
 export function asCssVariableWithDefault(color: ColorIdentifier, defaultCssValue: string): string {
+	consoleObservableLogger.debug(`>>> Entering asCssVariableWithDefault(color=${color},defaultCssValue=${defaultCssValue})`);
+	consoleObservableLogger.debug(`<<< Exiting asCssVariableWithDefault(color=${color},defaultCssValue=${defaultCssValue})`);
 	return `var(${asCssVariableName(color)}, ${defaultCssValue})`;
 }
 
@@ -73,6 +80,8 @@ export interface ColorDefaults {
 }
 
 export function isColorDefaults(value: unknown): value is ColorDefaults {
+	consoleObservableLogger.debug(`>>> Entering isColorDefaults(value=${value})`);
+	consoleObservableLogger.debug(`<<< Exiting isColorDefaults(value=${value})`);
 	return value !== null && typeof value === 'object' && 'light' in value && 'dark' in value;
 }
 
@@ -152,10 +161,13 @@ class ColorRegistry extends Disposable implements IColorRegistry {
 
 	constructor() {
 		super();
+		consoleObservableLogger.debug('>>> Entering constructor()');
 		this.colorsById = {};
+		consoleObservableLogger.debug(`constructor(): this.colorsById → ${this.colorsById}`);
 	}
 
 	public notifyThemeUpdate(colorThemeData: IColorTheme) {
+		consoleObservableLogger.debug(`>>> Entering notifyThemeUpdate(colorThemeData=${colorThemeData})`);
 		for (const key of Object.keys(this.colorsById)) {
 			const color = colorThemeData.getColor(key);
 			if (color) {
@@ -170,9 +182,12 @@ class ColorRegistry extends Disposable implements IColorRegistry {
 		this.colorsById[id] = colorContribution;
 		const propertySchema: IJSONSchemaWithSnippets = { type: 'string', format: 'color-hex', defaultSnippets: [{ body: '${1:#ff0000}' }] };
 		if (deprecationMessage) {
+			consoleObservableLogger.debug(`>>> Entering registerColor(id=${id},defaults=${defaults},description=${description},needsTransparency=${needsTransparency},deprecationMessage=${deprecationMessage})`);
+			consoleObservableLogger.debug(`<<< Exiting registerColor(id=${id},defaults=${defaults},description=${description},needsTransparency=${needsTransparency},deprecationMessage=${deprecationMessage})`);
 			propertySchema.deprecationMessage = deprecationMessage;
 		}
 		if (needsTransparency) {
+			consoleObservableLogger.debug(`registerColor(id=${id},defaults=${defaults},description=${description},needsTransparency=${needsTransparency},deprecationMessage=${deprecationMessage}): propertySchema.deprecationMessage → ${propertySchema.deprecationMessage}`);
 			propertySchema.pattern = '^#(?:(?<rgba>[0-9a-fA-f]{3}[0-9a-eA-E])|(?:[0-9a-fA-F]{6}(?:(?![fF]{2})(?:[0-9a-fA-F]{2}))))?$';
 			propertySchema.patternErrorMessage = nls.localize('transparecyRequired', 'This color must be transparent or it will obscure content');
 		}
@@ -194,7 +209,9 @@ class ColorRegistry extends Disposable implements IColorRegistry {
 	public updateDefaultColor(id: string, defaults: ColorDefaults | ColorValue | null): void {
 		const existing = this.colorsById[id];
 		if (existing) {
+			consoleObservableLogger.debug(`>>> Entering updateDefaultColor(id=${id},defaults=${defaults})`);
 			this.colorsById[id] = { ...existing, defaults };
+			consoleObservableLogger.debug(`<<< Exiting updateDefaultColor(id=${id},defaults=${defaults})`);
 		}
 	}
 
@@ -203,43 +220,59 @@ class ColorRegistry extends Disposable implements IColorRegistry {
 		delete this.colorSchema.properties[id];
 		const index = this.colorReferenceSchema.enum.indexOf(id);
 		if (index !== -1) {
+			consoleObservableLogger.debug(`>>> Entering deregisterColor(id=${id})`);
 			this.colorReferenceSchema.enum.splice(index, 1);
+			consoleObservableLogger.debug(`<<< Exiting deregisterColor(id=${id})`);
 			this.colorReferenceSchema.enumDescriptions.splice(index, 1);
 		}
 		this._onDidChangeSchema.fire();
 	}
 
 	public getColors(): ColorContribution[] {
+		consoleObservableLogger.debug('>>> Entering getColors()');
+		consoleObservableLogger.debug('<<< Exiting getColors()');
 		return Object.keys(this.colorsById).map(id => this.colorsById[id]);
 	}
 
 	public resolveDefaultColor(id: ColorIdentifier, theme: IColorTheme): Color | undefined {
 		const colorDesc = this.colorsById[id];
 		if (colorDesc?.defaults) {
+			consoleObservableLogger.debug(`>>> Entering resolveDefaultColor(id=${id},theme=${theme})`);
 			const colorValue = isColorDefaults(colorDesc.defaults) ? colorDesc.defaults[theme.type] : colorDesc.defaults;
+			consoleObservableLogger.debug(`<<< Exiting resolveDefaultColor(id=${id},theme=${theme})`);
+			consoleObservableLogger.debug(`resolveDefaultColor(id=${id},theme=${theme}): colorValue → ${colorValue}`);
 			return resolveColorValue(colorValue, theme);
 		}
 		return undefined;
 	}
 
 	public getColorSchema(): IJSONSchema {
+		consoleObservableLogger.debug('>>> Entering getColorSchema()');
+		consoleObservableLogger.debug('<<< Exiting getColorSchema()');
 		return this.colorSchema;
 	}
 
 	public getColorReferenceSchema(): IJSONSchema {
+		consoleObservableLogger.debug('>>> Entering getColorReferenceSchema()');
+		consoleObservableLogger.debug('<<< Exiting getColorReferenceSchema()');
 		return this.colorReferenceSchema;
 	}
 
 	public override toString() {
+		consoleObservableLogger.debug('>>> Entering toString()');
 		const sorter = (a: string, b: string) => {
+			consoleObservableLogger.debug(`>>> Entering sorter(a=${a},b=${b})`);
 			const cat1 = a.indexOf('.') === -1 ? 0 : 1;
 			const cat2 = b.indexOf('.') === -1 ? 0 : 1;
+			consoleObservableLogger.debug(`sorter(a=${a},b=${b}): cat1 → ${cat1}`);
 			if (cat1 !== cat2) {
+			consoleObservableLogger.debug(`sorter(a=${a},b=${b}): cat2 → ${cat2}`);
 				return cat1 - cat2;
 			}
 			return a.localeCompare(b);
 		};
 
+		consoleObservableLogger.debug('<<< Exiting toString()');
 		return Object.keys(this.colorsById).sort(sorter).map(k => `- \`${k}\`: ${this.colorsById[k].description}`).join('\n');
 	}
 
@@ -254,6 +287,8 @@ export function registerColor(id: string, defaults: ColorDefaults | ColorValue |
 }
 
 export function getColorRegistry(): IColorRegistry {
+	consoleObservableLogger.debug('>>> Entering getColorRegistry()');
+	consoleObservableLogger.debug('<<< Exiting getColorRegistry()');
 	return colorRegistry;
 }
 
@@ -287,6 +322,7 @@ export function executeTransform(transform: ColorTransform, theme: IColorTheme):
 		case ColorTransformType.OneOf:
 			for (const candidate of transform.values) {
 				const color = resolveColorValue(candidate, theme);
+				consoleObservableLogger.debug(`executeTransform(transform=${transform},theme=${theme}): color → ${color}`);
 				if (color) {
 					return color;
 				}
@@ -299,11 +335,13 @@ export function executeTransform(transform: ColorTransform, theme: IColorTheme):
 		case ColorTransformType.LessProminent: {
 			const from = resolveColorValue(transform.value, theme);
 			if (!from) {
+				consoleObservableLogger.debug(`executeTransform(transform=${transform},theme=${theme}): from → ${from}`);
 				return undefined;
 			}
 
 			const backgroundColor = resolveColorValue(transform.background, theme);
 			if (!backgroundColor) {
+				consoleObservableLogger.debug(`executeTransform(transform=${transform},theme=${theme}): backgroundColor → ${backgroundColor}`);
 				return from.transparent(transform.factor * transform.transparency);
 			}
 
@@ -311,36 +349,51 @@ export function executeTransform(transform: ColorTransform, theme: IColorTheme):
 				? Color.getLighterColor(from, backgroundColor, transform.factor).transparent(transform.transparency)
 				: Color.getDarkerColor(from, backgroundColor, transform.factor).transparent(transform.transparency);
 		}
+		consoleObservableLogger.debug(`<<< Exiting executeTransform(transform=${transform},theme=${theme})`);
 		default:
 			throw assertNever(transform);
 	}
 }
 
 export function darken(colorValue: ColorValue, factor: number): ColorTransform {
+	consoleObservableLogger.debug(`>>> Entering darken(colorValue=${colorValue},factor=${factor})`);
+	consoleObservableLogger.debug(`<<< Exiting darken(colorValue=${colorValue},factor=${factor})`);
 	return { op: ColorTransformType.Darken, value: colorValue, factor };
 }
 
 export function lighten(colorValue: ColorValue, factor: number): ColorTransform {
+	consoleObservableLogger.debug(`>>> Entering lighten(colorValue=${colorValue},factor=${factor})`);
+	consoleObservableLogger.debug(`<<< Exiting lighten(colorValue=${colorValue},factor=${factor})`);
 	return { op: ColorTransformType.Lighten, value: colorValue, factor };
 }
 
 export function transparent(colorValue: ColorValue, factor: number): ColorTransform {
+	consoleObservableLogger.debug(`>>> Entering transparent(colorValue=${colorValue},factor=${factor})`);
+	consoleObservableLogger.debug(`<<< Exiting transparent(colorValue=${colorValue},factor=${factor})`);
 	return { op: ColorTransformType.Transparent, value: colorValue, factor };
 }
 
 export function opaque(colorValue: ColorValue, background: ColorValue): ColorTransform {
+	consoleObservableLogger.debug(`>>> Entering opaque(colorValue=${colorValue},background=${background})`);
+	consoleObservableLogger.debug(`<<< Exiting opaque(colorValue=${colorValue},background=${background})`);
 	return { op: ColorTransformType.Opaque, value: colorValue, background };
 }
 
 export function oneOf(...colorValues: ColorValue[]): ColorTransform {
+	consoleObservableLogger.debug('>>> Entering oneOf()');
+	consoleObservableLogger.debug('<<< Exiting oneOf()');
 	return { op: ColorTransformType.OneOf, values: colorValues };
 }
 
 export function ifDefinedThenElse(ifArg: ColorIdentifier, thenArg: ColorValue, elseArg: ColorValue): ColorTransform {
+	consoleObservableLogger.debug(`>>> Entering ifDefinedThenElse(ifArg=${ifArg},thenArg=${thenArg},elseArg=${elseArg})`);
+	consoleObservableLogger.debug(`<<< Exiting ifDefinedThenElse(ifArg=${ifArg},thenArg=${thenArg},elseArg=${elseArg})`);
 	return { op: ColorTransformType.IfDefinedThenElse, if: ifArg, then: thenArg, else: elseArg };
 }
 
 export function lessProminent(colorValue: ColorValue, backgroundColorValue: ColorValue, factor: number, transparency: number): ColorTransform {
+	consoleObservableLogger.debug(`>>> Entering lessProminent(colorValue=${colorValue},backgroundColorValue=${backgroundColorValue},factor=${factor},transparency=${transparency})`);
+	consoleObservableLogger.debug(`<<< Exiting lessProminent(colorValue=${colorValue},backgroundColorValue=${backgroundColorValue},factor=${factor},transparency=${transparency})`);
 	return { op: ColorTransformType.LessProminent, value: colorValue, background: backgroundColorValue, factor, transparency };
 }
 
@@ -351,6 +404,8 @@ export function lessProminent(colorValue: ColorValue, backgroundColorValue: Colo
  */
 export function resolveColorValue(colorValue: ColorValue | null, theme: IColorTheme): Color | undefined {
 	if (colorValue === null) {
+		consoleObservableLogger.debug(`>>> Entering resolveColorValue(colorValue=${colorValue},theme=${theme})`);
+		consoleObservableLogger.debug(`<<< Exiting resolveColorValue(colorValue=${colorValue},theme=${theme})`);
 		return undefined;
 	} else if (typeof colorValue === 'string') {
 		if (colorValue[0] === '#') {

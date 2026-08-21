@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import * as nls from '../../../../nls.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { Action } from '../../../../base/common/actions.js';
 import { IExtensionDescription } from '../../../../platform/extensions/common/extensions.js';
 import { IWorkbenchIssueService } from '../../issue/common/issue.js';
@@ -24,8 +25,10 @@ export class ReportExtensionIssueAction extends Action {
 	}
 
 	override async run(): Promise<void> {
+		consoleObservableLogger.debug('>>> Entering run()');
 		await this.issueService.openReporter({
 			extensionId: this.extension.identifier.value,
 		});
+		consoleObservableLogger.debug('<<< Exiting run()');
 	}
 }

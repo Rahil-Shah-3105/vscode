@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -20,6 +21,8 @@ let elemBIndex: number = -1;
  */
 export function searchMatchComparer(elementA: RenderableMatch, elementB: RenderableMatch, sortOrder: SearchSortOrder = SearchSortOrder.Default): number {
 	if (isSearchTreeFileMatch(elementA) && isSearchTreeFolderMatch(elementB)) {
+		consoleObservableLogger.debug(`>>> Entering searchMatchComparer(elementA=${elementA},elementB=${elementB},sortOrder=${sortOrder})`);
+		consoleObservableLogger.debug(`<<< Exiting searchMatchComparer(elementA=${elementA},elementB=${elementB},sortOrder=${sortOrder})`);
 		return 1;
 	}
 
@@ -92,6 +95,7 @@ export function searchMatchComparer(elementA: RenderableMatch, elementB: Rendera
 
 function compareNotebookPos(match1: IMatchInNotebook, match2: IMatchInNotebook): number {
 	if (match1.cellIndex === match2.cellIndex) {
+	consoleObservableLogger.debug(`>>> Entering compareNotebookPos(match1=${match1},match2=${match2})`);
 
 		if (match1.webviewIndex !== undefined && match2.webviewIndex !== undefined) {
 			return match1.webviewIndex - match2.webviewIndex;
@@ -108,21 +112,26 @@ function compareNotebookPos(match1: IMatchInNotebook, match2: IMatchInNotebook):
 	} else if (match1.cellIndex < match2.cellIndex) {
 		return -1;
 	} else {
+		consoleObservableLogger.debug(`<<< Exiting compareNotebookPos(match1=${match1},match2=${match2})`);
 		return 1;
 	}
 }
 
 export function searchComparer(elementA: RenderableMatch, elementB: RenderableMatch, sortOrder: SearchSortOrder = SearchSortOrder.Default): number {
 	const elemAParents = createParentList(elementA);
+	consoleObservableLogger.debug(`searchComparer(elementA=${elementA},elementB=${elementB},sortOrder=${sortOrder}): elemAParents → ${elemAParents}`);
 	const elemBParents = createParentList(elementB);
+	consoleObservableLogger.debug(`searchComparer(elementA=${elementA},elementB=${elementB},sortOrder=${sortOrder}): elemBParents → ${elemBParents}`);
 
 	let i = elemAParents.length - 1;
 	let j = elemBParents.length - 1;
 	while (i >= 0 && j >= 0) {
+		consoleObservableLogger.debug(`>>> Entering searchComparer(elementA=${elementA},elementB=${elementB},sortOrder=${sortOrder})`);
 		if (elemAParents[i].id() !== elemBParents[j].id()) {
 			return searchMatchComparer(elemAParents[i], elemBParents[j], sortOrder);
 		}
 		i--;
+		consoleObservableLogger.debug(`<<< Exiting searchComparer(elementA=${elementA},elementB=${elementB},sortOrder=${sortOrder})`);
 		j--;
 	}
 	const elemAAtEnd = i === 0;

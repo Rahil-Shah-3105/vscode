@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -63,17 +64,28 @@ class AbstractNewPromptFileAction extends Action2 {
 				when: ChatContextKeys.enabled
 			}
 		});
+		consoleObservableLogger.debug(`<<< Exiting constructor(id=${id},title=${title},PromptsType=${PromptsType})`);
+		consoleObservableLogger.debug('>>> Entering constructor()');
+		consoleObservableLogger.debug('<<< Exiting constructor()');
 	}
 
 	public override async run(accessor: ServicesAccessor, options?: INewPromptOptions) {
+		consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor},options=${options})`);
 		const logService = accessor.get(ILogService);
 		const openerService = accessor.get(IOpenerService);
+		consoleObservableLogger.debug(`run(accessor=${accessor},options=${options}): logService → ${logService}`);
+		consoleObservableLogger.debug(`run(accessor=${accessor},options=${options}): openerService → ${openerService}`);
 		const commandService = accessor.get(ICommandService);
 		const notificationService = accessor.get(INotificationService);
+		consoleObservableLogger.debug(`run(accessor=${accessor},options=${options}): commandService → ${commandService}`);
+		consoleObservableLogger.debug(`run(accessor=${accessor},options=${options}): notificationService → ${notificationService}`);
 		const userDataSyncEnablementService = accessor.get(IUserDataSyncEnablementService);
 		const editorService = accessor.get(IEditorService);
+		consoleObservableLogger.debug(`run(accessor=${accessor},options=${options}): userDataSyncEnablementService → ${userDataSyncEnablementService}`);
 		const fileService = accessor.get(IFileService);
+		consoleObservableLogger.debug(`run(accessor=${accessor},options=${options}): fileService → ${fileService}`);
 		const instaService = accessor.get(IInstantiationService);
+		consoleObservableLogger.debug(`run(accessor=${accessor},options=${options}): instaService → ${instaService}`);
 
 		let folderUri: URI;
 		let storage: string;
@@ -82,14 +94,18 @@ class AbstractNewPromptFileAction extends Action2 {
 			storage = options.targetStorage ?? PromptsStorage.local;
 		} else {
 			const selectedFolder = await instaService.invokeFunction(askForPromptSourceFolder, this.type);
+			consoleObservableLogger.debug(`run(accessor=${accessor},options=${options}): selectedFolder → ${selectedFolder}`);
 			if (!selectedFolder) {
 				return;
 			}
 			folderUri = selectedFolder.uri;
+			consoleObservableLogger.debug(`run(accessor=${accessor},options=${options}): folderUri → ${folderUri}`);
 			storage = selectedFolder.storage;
+			consoleObservableLogger.debug(`run(accessor=${accessor},options=${options}): storage → ${storage}`);
 		}
 
 		const fileName = await instaService.invokeFunction(askForPromptFileName, this.type, folderUri, undefined, options?.fileExtension);
+		consoleObservableLogger.debug(`run(accessor=${accessor},options=${options}): fileName → ${fileName}`);
 		if (!fileName) {
 			return;
 		}
@@ -98,9 +114,11 @@ class AbstractNewPromptFileAction extends Action2 {
 		await fileService.createFolder(folderUri);
 
 		const promptUri = URI.joinPath(folderUri, fileName);
+		consoleObservableLogger.debug(`run(accessor=${accessor},options=${options}): promptUri → ${promptUri}`);
 		await fileService.createFile(promptUri);
 
 		const cleanName = getCleanPromptName(promptUri);
+		consoleObservableLogger.debug(`run(accessor=${accessor},options=${options}): cleanName → ${cleanName}`);
 
 		let editor: ICodeEditor | null | undefined;
 		if (options?.openFile) {
@@ -129,6 +147,7 @@ class AbstractNewPromptFileAction extends Action2 {
 		const isConfigured = userDataSyncEnablementService
 			.isResourceEnablementConfigured(SyncResource.Prompts);
 		const isSettingsSyncEnabled = userDataSyncEnablementService.isEnabled();
+		consoleObservableLogger.debug(`run(accessor=${accessor},options=${options}): isSettingsSyncEnabled → ${isSettingsSyncEnabled}`);
 
 		// if prompts synchronization has already been configured before or
 		// if settings sync service is currently disabled, nothing to do
@@ -167,6 +186,7 @@ class AbstractNewPromptFileAction extends Action2 {
 				},
 			},
 		);
+		consoleObservableLogger.debug(`<<< Exiting run(accessor=${accessor},options=${options})`);
 	}
 }
 
@@ -246,6 +266,7 @@ function getDefaultContentSnippet(promptType: PromptsType, name: string | undefi
 				``,
 				`\${3:Define the functionality provided by this skill, including detailed instructions and examples}`,
 			].join('\n');
+		consoleObservableLogger.debug(`<<< Exiting getDefaultContentSnippet(promptType=${promptType},name=${name},target=${target})`);
 		default:
 			throw new Error(`Unsupported prompt type: ${promptType}`);
 	}
@@ -300,6 +321,7 @@ class NewSkillFileAction extends Action2 {
 		const fileService = accessor.get(IFileService);
 		const instaService = accessor.get(IInstantiationService);
 		const quickInputService = accessor.get(IQuickInputService);
+		consoleObservableLogger.debug(`run(accessor=${accessor},options=${options}): quickInputService → ${quickInputService}`);
 
 		let folderUri: URI;
 		if (options?.targetFolder) {
@@ -323,6 +345,7 @@ class NewSkillFileAction extends Action2 {
 					return localize('commands.new.skill.name.required', "Skill name is required");
 				}
 				const name = value.trim();
+				consoleObservableLogger.debug(`run(accessor=${accessor},options=${options}): name → ${name}`);
 				if (name.length > 64) {
 					return localize('commands.new.skill.name.tooLong', "Skill name must be 64 characters or less");
 				}
@@ -340,17 +363,21 @@ class NewSkillFileAction extends Action2 {
 			}
 		});
 
+		consoleObservableLogger.debug(`run(accessor=${accessor},options=${options}): skillName → ${skillName}`);
 		if (!skillName) {
 			return;
 		}
 
 		const trimmedName = skillName.trim();
+		consoleObservableLogger.debug(`run(accessor=${accessor},options=${options}): trimmedName → ${trimmedName}`);
 
 		// Create the skill folder and SKILL.md file
 		const skillFolder = URI.joinPath(folderUri, trimmedName);
+		consoleObservableLogger.debug(`run(accessor=${accessor},options=${options}): skillFolder → ${skillFolder}`);
 		await fileService.createFolder(skillFolder);
 
 		const skillFileUri = URI.joinPath(skillFolder, SKILL_FILENAME);
+		consoleObservableLogger.debug(`run(accessor=${accessor},options=${options}): skillFileUri → ${skillFileUri}`);
 		await fileService.createFile(skillFileUri);
 
 		let editor: ICodeEditor | null | undefined;
@@ -384,8 +411,10 @@ class NewUntitledPromptFileAction extends Action2 {
 	}
 
 	public override async run(accessor: ServicesAccessor) {
+		consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor})`);
 		const editorService = accessor.get(IEditorService);
 
+		consoleObservableLogger.debug(`run(accessor=${accessor},options=${options}): editorService → ${editorService}`);
 		const languageId = getLanguageIdForPromptsType(PromptsType.prompt);
 
 		const input = await editorService.openEditor({
@@ -396,8 +425,11 @@ class NewUntitledPromptFileAction extends Action2 {
 			}
 		});
 		const type = PromptsType.prompt;
+		consoleObservableLogger.debug(`run(accessor=${accessor}): editorService → ${editorService}`);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): languageId → ${languageId}`);
 
 		const editor = getCodeEditor(editorService.activeTextEditorControl);
+		consoleObservableLogger.debug(`run(accessor=${accessor},options=${options}): editor → ${editor}`);
 		if (editor && editor.hasModel()) {
 			SnippetController2.get(editor)?.apply([{
 				range: editor.getModel().getFullModelRange(),
@@ -405,14 +437,17 @@ class NewUntitledPromptFileAction extends Action2 {
 			}]);
 		}
 
+		consoleObservableLogger.debug(`run(accessor=${accessor}): input → ${input}`);
 		return input;
 	}
 }
 
 export function registerNewPromptFileActions(): void {
+	consoleObservableLogger.debug('>>> Entering registerNewPromptFileActions()');
 	registerAction2(NewPromptFileAction);
 	registerAction2(NewInstructionsFileAction);
 	registerAction2(NewAgentFileAction);
 	registerAction2(NewSkillFileAction);
 	registerAction2(NewUntitledPromptFileAction);
+	consoleObservableLogger.debug('<<< Exiting registerNewPromptFileActions()');
 }

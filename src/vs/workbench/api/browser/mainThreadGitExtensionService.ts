@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -19,10 +20,13 @@ function toGitRefType(type: GitRefTypeDto): GitRefType {
 		case GitRefTypeDto.RemoteHead: return GitRefType.RemoteHead;
 		case GitRefTypeDto.Tag: return GitRefType.Tag;
 		default: throw new Error(`Unknown GitRefType: ${type}`);
+		consoleObservableLogger.debug(`<<< Exiting toGitRefType(type=${type})`);
 	}
 }
 
 function toGitDiffChange(dto: GitDiffChangeDto): GitDiffChange {
+	consoleObservableLogger.debug(`>>> Entering toGitDiffChange(dto=${dto})`);
+	consoleObservableLogger.debug(`<<< Exiting toGitDiffChange(dto=${dto})`);
 	return {
 		uri: URI.revive(dto.uri),
 		originalUri: dto.originalUri ? URI.revive(dto.originalUri) : undefined,
@@ -33,6 +37,8 @@ function toGitDiffChange(dto: GitDiffChangeDto): GitDiffChange {
 }
 
 function toGitRepositoryState(dto: GitRepositoryStateDto | undefined): GitRepositoryState {
+	consoleObservableLogger.debug(`>>> Entering toGitRepositoryState(dto=${dto})`);
+	consoleObservableLogger.debug(`<<< Exiting toGitRepositoryState(dto=${dto})`);
 	return {
 		HEAD: dto?.HEAD ? {
 			type: toGitRefType(dto.HEAD.type),
@@ -94,25 +100,32 @@ export class MainThreadGitExtensionService extends Disposable implements MainThr
 		// process before setting the delegate. The delegate should only be set once,
 		// for the extension host process that runs the vscode.git extension
 		const isExtensionAvailable = await this._proxy.$isGitExtensionAvailable();
+		consoleObservableLogger.debug(`_initializeDelegate(): isExtensionAvailable → ${isExtensionAvailable}`);
 
 		if (isExtensionAvailable && !this._store.isDisposed) {
+			consoleObservableLogger.debug('>>> Entering _initializeDelegate()');
 			this._register(this.gitService.setDelegate(this));
+			consoleObservableLogger.debug('<<< Exiting _initializeDelegate()');
 		}
 	}
 
 	async openRepository(uri: URI): Promise<IGitRepository | undefined> {
 		return this._openRepositorySequencer.queue(async () => {
+		consoleObservableLogger.debug(`>>> Entering openRepository(uri=${uri})`);
 			// Open the repository
 			const result = await this._proxy.$openRepository(uri);
+			consoleObservableLogger.debug(`openRepository(uri=${uri}): result → ${result}`);
 			if (!result) {
 				return undefined;
 			}
 
 			const repositoryRootUri = URI.revive(result.rootUri);
+			consoleObservableLogger.debug(`openRepository(uri=${uri}): repositoryRootUri → ${repositoryRootUri}`);
 
 			// Create a new repository and store it in the maps
 			const state = toGitRepositoryState(result.state);
 			const repository = new GitRepository(repositoryRootUri, state, this);
+			consoleObservableLogger.debug(`openRepository(uri=${uri}): repository → ${repository}`);
 
 			this._repositories.set(result.handle, repository);
 			this._repositoryHandles.set(repositoryRootUri, result.handle);
@@ -120,6 +133,7 @@ export class MainThreadGitExtensionService extends Disposable implements MainThr
 			// Wait for the repository to be fully initialized before returning it
 			await waitForState(repository.state, state => state.HEAD !== undefined);
 
+			consoleObservableLogger.debug(`<<< Exiting openRepository(uri=${uri})`);
 			return repository;
 		});
 	}
@@ -144,21 +158,27 @@ export class MainThreadGitExtensionService extends Disposable implements MainThr
 
 	async diffBetweenWithStats(root: URI, ref1: string, ref2: string, path?: string): Promise<GitDiffChange[]> {
 		const handle = this._repositoryHandles.get(root);
+		consoleObservableLogger.debug(`diffBetweenWithStats(root=${root},ref1=${ref1},ref2=${ref2},path=${path}): handle → ${handle}`);
 		if (handle === undefined) {
+			consoleObservableLogger.debug(`>>> Entering diffBetweenWithStats(root=${root},ref1=${ref1},ref2=${ref2},path=${path})`);
 			return [];
 		}
 
 		const result = await this._proxy.$diffBetweenWithStats(handle, ref1, ref2, path);
+		consoleObservableLogger.debug(`diffBetweenWithStats(root=${root},ref1=${ref1},ref2=${ref2},path=${path}): result → ${result}`);
 		return result.map(toGitDiffChange);
 	}
 
 	async diffBetweenWithStats2(root: URI, ref: string, path?: string): Promise<GitDiffChange[]> {
 		const handle = this._repositoryHandles.get(root);
+		consoleObservableLogger.debug(`diffBetweenWithStats2(root=${root},ref=${ref},path=${path}): handle → ${handle}`);
 		if (handle === undefined) {
+			consoleObservableLogger.debug(`>>> Entering diffBetweenWithStats2(root=${root},ref=${ref},path=${path})`);
 			return [];
 		}
 
 		const result = await this._proxy.$diffBetweenWithStats2(handle, ref, path);
+		consoleObservableLogger.debug(`diffBetweenWithStats2(root=${root},ref=${ref},path=${path}): result → ${result}`);
 		return result.map(toGitDiffChange);
 	}
 

@@ -19,6 +19,7 @@ import { IChatContentReference } from '../chatService/chatService.js';
 import { IChatRequestVariableValue } from './chatVariables.js';
 import { IToolData, IToolSet } from '../tools/languageModelToolsService.js';
 import type { ILanguageModelChatMetadata } from '../languageModels.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { decodeBase64, encodeBase64, VSBuffer } from '../../../../../base/common/buffer.js';
 import { Mutable } from '../../../../../base/common/types.js';
 
@@ -36,6 +37,8 @@ export type ChatContextIconPath = ThemeIcon | URI | { light: URI; dark: URI };
  */
 export function isChatContextIconPath(value: unknown): value is ChatContextIconPath {
 	if (!value || typeof value !== 'object') {
+		consoleObservableLogger.debug(`>>> Entering isChatContextIconPath(value=${value})`);
+		consoleObservableLogger.debug(`<<< Exiting isChatContextIconPath(value=${value})`);
 		return false;
 	}
 	if (ThemeIcon.isThemeIcon(value) || URI.isUri(value)) {
@@ -54,6 +57,8 @@ export function isChatContextIconPath(value: unknown): value is ChatContextIconP
  */
 export function resolveChatContextIcon(iconPath: ChatContextIconPath, useDark: boolean): ThemeIcon | URI {
 	if (ThemeIcon.isThemeIcon(iconPath) || URI.isUri(iconPath)) {
+		consoleObservableLogger.debug(`>>> Entering resolveChatContextIcon(iconPath=${iconPath},useDark=${useDark})`);
+	consoleObservableLogger.debug(`<<< Exiting resolveChatContextIcon(iconPath=${iconPath},useDark=${useDark})`);
 		return iconPath;
 	}
 	return useDark ? iconPath.dark : iconPath.light;
@@ -124,6 +129,8 @@ export interface IAgentHostCompletionVariableValue {
 }
 
 function agentHostCompletionVariableValue(kind: AgentHostCompletionReferenceKind): IAgentHostCompletionVariableValue {
+	consoleObservableLogger.debug(`>>> Entering agentHostCompletionVariableValue(kind=${kind})`);
+	consoleObservableLogger.debug(`<<< Exiting agentHostCompletionVariableValue(kind=${kind})`);
 	return { $mid: 'agentHostCompletion', kind };
 }
 
@@ -132,11 +139,14 @@ function agentHostCompletionVariableId(kind: AgentHostCompletionReferenceKind, r
 		case AgentHostCompletionReferenceKind.Skill:
 			return reference.toString();
 		case AgentHostCompletionReferenceKind.Command:
+			consoleObservableLogger.debug(`<<< Exiting agentHostCompletionVariableId(kind=${kind},reference=${reference})`);
 			return 'agent-host-command:' + reference.toString();
 	}
 }
 
 export function toAgentHostCompletionVariableEntry(kind: AgentHostCompletionReferenceKind, name: string, reference: URI | string | undefined, _meta: Record<string, unknown> | undefined): IGenericChatRequestVariableEntry & { value: IAgentHostCompletionVariableValue } {
+	consoleObservableLogger.debug(`>>> Entering toAgentHostCompletionVariableEntry(kind=${kind},name=${name},reference=${reference},_meta=${_meta})`);
+	consoleObservableLogger.debug(`<<< Exiting toAgentHostCompletionVariableEntry(kind=${kind},name=${name},reference=${reference},_meta=${_meta})`);
 	return {
 		kind: 'generic',
 		id: reference !== undefined ? agentHostCompletionVariableId(kind, reference) : generateUuid(),
@@ -151,12 +161,15 @@ export function toAgentHostCompletionVariableEntryFromMetadata(kind: AgentHostCo
 		case AgentHostCompletionReferenceKind.Skill:
 			return toAgentHostCompletionVariableEntry(kind, name, typeof _meta?.uri === 'string' ? _meta.uri : undefined, _meta);
 		case AgentHostCompletionReferenceKind.Command:
+			consoleObservableLogger.debug(`<<< Exiting toAgentHostCompletionVariableEntryFromMetadata(kind=${kind},name=${name},_meta=${_meta})`);
 			return toAgentHostCompletionVariableEntry(kind, name, typeof _meta?.command === 'string' ? _meta.command : undefined, _meta);
 	}
 }
 
 export function getAgentHostCompletionReferenceKind(entry: IChatRequestVariableEntry): AgentHostCompletionReferenceKind | undefined {
 	if (entry.kind !== 'generic') {
+		consoleObservableLogger.debug(`>>> Entering getAgentHostCompletionReferenceKind(entry=${entry})`);
+	consoleObservableLogger.debug(`<<< Exiting getAgentHostCompletionReferenceKind(entry=${entry})`);
 		return undefined;
 	}
 	return getAgentHostCompletionReferenceKindFromValue(entry.value);
@@ -164,6 +177,8 @@ export function getAgentHostCompletionReferenceKind(entry: IChatRequestVariableE
 
 export function getAgentHostCompletionReferenceKindFromValue(value: IChatRequestVariableValue): AgentHostCompletionReferenceKind | undefined {
 	if (typeof value !== 'object' || value === null) {
+		consoleObservableLogger.debug(`>>> Entering getAgentHostCompletionReferenceKindFromValue(value=${value})`);
+		consoleObservableLogger.debug(`<<< Exiting getAgentHostCompletionReferenceKindFromValue(value=${value})`);
 		return undefined;
 	}
 
@@ -181,6 +196,8 @@ export function getAgentHostCompletionReferenceKindFromValue(value: IChatRequest
 }
 
 export function isAgentHostCompletionVariableEntry(entry: IChatRequestVariableEntry): entry is IGenericChatRequestVariableEntry & { value: IAgentHostCompletionVariableValue } {
+	consoleObservableLogger.debug(`>>> Entering isAgentHostCompletionVariableEntry(entry=${entry})`);
+	consoleObservableLogger.debug(`<<< Exiting isAgentHostCompletionVariableEntry(entry=${entry})`);
 	return getAgentHostCompletionReferenceKind(entry) !== undefined;
 }
 
@@ -212,10 +229,13 @@ const GEMINI_MAX_IMAGES_PER_REQUEST = 10;
  */
 export function getImageAttachmentLimit(model: Pick<ILanguageModelChatMetadata, 'family'> | undefined): number | undefined {
 	if (!model) {
+		consoleObservableLogger.debug(`>>> Entering getImageAttachmentLimit(model=${model})`);
+		consoleObservableLogger.debug(`<<< Exiting getImageAttachmentLimit(model=${model})`);
 		return undefined;
 	}
 
 	const family = model.family.toLowerCase();
+	consoleObservableLogger.debug(`getImageAttachmentLimit(model=${model}): family → ${family}`);
 	if (family.startsWith('gemini')) {
 		return GEMINI_MAX_IMAGES_PER_REQUEST;
 	}
@@ -346,11 +366,15 @@ export function toPasteVariableEntry(
 export function restorePasteVariableEntryFromAttachment(attachment: IRestorablePasteAttachment): IChatRequestPasteVariableEntry | undefined {
 	const modelRepresentation = attachment.modelRepresentation;
 	if (typeof modelRepresentation !== 'string' || attachment._meta?.[ChatPasteAttachmentMetadata.Kind] !== 'paste') {
+		consoleObservableLogger.debug(`>>> Entering restorePasteVariableEntryFromAttachment(attachment=${attachment})`);
+		consoleObservableLogger.debug(`<<< Exiting restorePasteVariableEntryFromAttachment(attachment=${attachment})`);
 		return undefined;
 	}
 
 	const stringMetadata = (key: string, fallback: string): string => {
+		consoleObservableLogger.debug(`>>> Entering stringMetadata(key=${key},fallback=${fallback})`);
 		const value = attachment._meta?.[key];
+		consoleObservableLogger.debug(`<<< Exiting stringMetadata(key=${key},fallback=${fallback})`);
 		return typeof value === 'string' ? value : fallback;
 	};
 	return toPasteVariableEntry(attachment.label, modelRepresentation, {
@@ -398,6 +422,8 @@ export namespace IDiagnosticVariableEntryFilterData {
 	export const icon = Codicon.error;
 
 	export function fromMarker(marker: IMarker): IDiagnosticVariableEntryFilterData {
+		consoleObservableLogger.debug(`>>> Entering fromMarker(marker=${marker})`);
+		consoleObservableLogger.debug(`<<< Exiting fromMarker(marker=${marker})`);
 		return {
 			filterUri: marker.resource,
 			owner: marker.owner,
@@ -407,6 +433,8 @@ export namespace IDiagnosticVariableEntryFilterData {
 	}
 
 	export function toEntry(data: IDiagnosticVariableEntryFilterData): IDiagnosticVariableEntry {
+		consoleObservableLogger.debug(`>>> Entering toEntry(data=${data})`);
+		consoleObservableLogger.debug(`<<< Exiting toEntry(data=${data})`);
 		return {
 			id: id(data),
 			name: label(data),
@@ -418,10 +446,13 @@ export namespace IDiagnosticVariableEntryFilterData {
 	}
 
 	export function id(data: IDiagnosticVariableEntryFilterData) {
+		consoleObservableLogger.debug(`>>> Entering id(data=${data})`);
+		consoleObservableLogger.debug(`<<< Exiting id(data=${data})`);
 		return [data.filterUri, data.owner, data.filterSeverity, data.filterRange?.startLineNumber, data.filterRange?.startColumn].join(':');
 	}
 
 	export function label(data: IDiagnosticVariableEntryFilterData) {
+		consoleObservableLogger.debug(`>>> Entering label(data=${data})`);
 		const enum TrimThreshold {
 			MaxChars = 30,
 			MaxSpaceLookback = 10,
@@ -434,16 +465,19 @@ export namespace IDiagnosticVariableEntryFilterData {
 			// Trim the message, on a space if it would not lose too much
 			// data (MaxSpaceLookback) or just blindly otherwise.
 			const lastSpace = data.problemMessage.lastIndexOf(' ', TrimThreshold.MaxChars);
+			consoleObservableLogger.debug(`label(data=${data}): lastSpace → ${lastSpace}`);
 			if (lastSpace === -1 || lastSpace + TrimThreshold.MaxSpaceLookback < TrimThreshold.MaxChars) {
 				return data.problemMessage.substring(0, TrimThreshold.MaxChars) + '…';
 			}
 			return data.problemMessage.substring(0, lastSpace) + '…';
 		}
 		let labelStr = localize('chat.attachment.problems.all', "All Problems");
+		consoleObservableLogger.debug(`label(data=${data}): labelStr → ${labelStr}`);
 		if (data.filterUri) {
 			labelStr = localize('chat.attachment.problems.inFile', "Problems in {0}", basename(data.filterUri));
 		}
 
+		consoleObservableLogger.debug(`<<< Exiting label(data=${data})`);
 		return labelStr;
 	}
 }
@@ -574,6 +608,8 @@ export interface IBrowserViewVariableEntry extends IBaseChatRequestVariableEntry
 }
 
 export function isBrowserViewVariableEntry(entry: IChatRequestVariableEntry): entry is IBrowserViewVariableEntry {
+	consoleObservableLogger.debug(`>>> Entering isBrowserViewVariableEntry(entry=${entry})`);
+	consoleObservableLogger.debug(`<<< Exiting isBrowserViewVariableEntry(entry=${entry})`);
 	return entry.kind === 'browserView';
 }
 
@@ -612,6 +648,8 @@ export interface IChatRequestChatReferenceVariableEntry extends IBaseChatRequest
  * Type guard for a {@link IChatRequestChatReferenceVariableEntry chat-reference entry}.
  */
 export function isChatReferenceVariableEntry(entry: IChatRequestVariableEntry): entry is IChatRequestChatReferenceVariableEntry {
+	consoleObservableLogger.debug(`>>> Entering isChatReferenceVariableEntry(entry=${entry})`);
+	consoleObservableLogger.debug(`<<< Exiting isChatReferenceVariableEntry(entry=${entry})`);
 	return entry.kind === 'chatReference';
 }
 
@@ -627,6 +665,8 @@ export function isChatReferenceVariableEntry(entry: IChatRequestVariableEntry): 
  * @param endTurn The last completed turn included in the referenced transcript, if pinned.
  */
 export function chatReferenceVariableEntryId(chatResource: URI, endTurn?: string): string {
+	consoleObservableLogger.debug(`>>> Entering chatReferenceVariableEntryId(chatResource=${chatResource},endTurn=${endTurn})`);
+	consoleObservableLogger.debug(`<<< Exiting chatReferenceVariableEntryId(chatResource=${chatResource},endTurn=${endTurn})`);
 	return endTurn === undefined
 		? `agent-host-chat:${chatResource.toString()}`
 		: `agent-host-chat:${chatResource.toString()}\u0000${endTurn}`;
@@ -644,6 +684,8 @@ export function chatReferenceVariableEntryId(chatResource: URI, endTurn?: string
  * @param range The offset-range of the reference in the prompt, when typed out.
  */
 export function createChatReferenceVariableEntry(chatResource: URI, endTurn: string | undefined, title: string, _meta?: Record<string, unknown>, range?: IOffsetRange): IChatRequestChatReferenceVariableEntry {
+	consoleObservableLogger.debug(`>>> Entering createChatReferenceVariableEntry(chatResource=${chatResource},endTurn=${endTurn},title=${title},_meta=${_meta},range=${range})`);
+	consoleObservableLogger.debug(`<<< Exiting createChatReferenceVariableEntry(chatResource=${chatResource},endTurn=${endTurn},title=${title},_meta=${_meta},range=${range})`);
 	return {
 		kind: 'chatReference',
 		id: chatReferenceVariableEntryId(chatResource, endTurn),
@@ -680,6 +722,8 @@ export interface IChatReferenceDynamicVariableValue {
  * for a chat reference.
  */
 export function toChatReferenceDynamicVariableValue(chatResource: URI, endTurn?: string): IChatReferenceDynamicVariableValue {
+	consoleObservableLogger.debug(`>>> Entering toChatReferenceDynamicVariableValue(chatResource=${chatResource},endTurn=${endTurn})`);
+	consoleObservableLogger.debug(`<<< Exiting toChatReferenceDynamicVariableValue(chatResource=${chatResource},endTurn=${endTurn})`);
 	return endTurn === undefined
 		? { $mid: 'agentHostChatReference', chatResource: chatResource.toString() }
 		: { $mid: 'agentHostChatReference', chatResource: chatResource.toString(), endTurn };
@@ -689,6 +733,8 @@ export function toChatReferenceDynamicVariableValue(chatResource: URI, endTurn?:
  * Type guard for a {@link IChatReferenceDynamicVariableValue}.
  */
 export function isChatReferenceDynamicVariableValue(value: IChatRequestVariableValue): value is IChatReferenceDynamicVariableValue {
+	consoleObservableLogger.debug(`>>> Entering isChatReferenceDynamicVariableValue(value=${value})`);
+	consoleObservableLogger.debug(`<<< Exiting isChatReferenceDynamicVariableValue(value=${value})`);
 	return typeof value === 'object' && value !== null && (value as { $mid?: unknown }).$mid === 'agentHostChatReference';
 }
 
@@ -705,10 +751,13 @@ export function isChatReferenceDynamicVariableValue(value: IChatRequestVariableV
  * @param _meta Provider-supplied `_meta` to preserve on the entry.
  */
 export function chatReferenceVariableEntryFromDynamicValue(value: IChatReferenceDynamicVariableValue, id: string, name: string, range: IOffsetRange | undefined, _meta: Record<string, unknown> | undefined): IChatRequestChatReferenceVariableEntry | undefined {
+	consoleObservableLogger.debug(`>>> Entering chatReferenceVariableEntryFromDynamicValue(value=${value},id=${id},name=${name},range=${range},_meta=${_meta})`);
 	let chatResource: URI;
 	try {
 		chatResource = URI.parse(value.chatResource);
 	} catch {
+		consoleObservableLogger.error(`Exception in chatReferenceVariableEntryFromDynamicValue(value=${value},id=${id},name=${name},range=${range},_meta=${_meta}): (no error binding)`);
+	consoleObservableLogger.debug(`<<< Exiting chatReferenceVariableEntryFromDynamicValue(value=${value},id=${id},name=${name},range=${range},_meta=${_meta})`);
 		return undefined;
 	}
 	return {
@@ -738,6 +787,8 @@ export namespace IChatRequestVariableEntry {
 	 * Returns URI of the passed variant entry. Return undefined if not found.
 	 */
 	export function toUri(entry: IChatRequestVariableEntry): URI | undefined {
+		consoleObservableLogger.debug(`>>> Entering toUri(entry=${entry})`);
+		consoleObservableLogger.debug(`<<< Exiting toUri(entry=${entry})`);
 		return URI.isUri(entry.value)
 			? entry.value
 			: isLocation(entry.value)
@@ -747,9 +798,11 @@ export namespace IChatRequestVariableEntry {
 
 	export function toExport(v: IChatRequestVariableEntry): IChatRequestVariableEntry {
 		if (v.value instanceof Uint8Array) {
+			consoleObservableLogger.debug(`>>> Entering toExport(v=${v})`);
 			// 'dup' here is needed otherwise TS complains about the narrowed `value` in a spread operation
 			const dup: Mutable<IChatRequestVariableEntry> = { ...v };
 			dup.value = { $base64: encodeBase64(VSBuffer.wrap(v.value)) };
+			consoleObservableLogger.debug(`<<< Exiting toExport(v=${v})`);
 			return dup;
 		}
 		if (isElementVariableEntry(v) && v.imageData instanceof Uint8Array) {
@@ -766,6 +819,7 @@ export namespace IChatRequestVariableEntry {
 		// Old variables format
 		// eslint-disable-next-line local/code-no-in-operator
 		if (v && 'values' in v && Array.isArray(v.values)) {
+			consoleObservableLogger.debug(`>>> Entering fromExport(v=${v})`);
 			return {
 				kind: 'generic',
 				id: v.id ?? '',
@@ -797,18 +851,26 @@ export namespace IChatRequestVariableEntry {
 }
 
 export function isImplicitVariableEntry(obj: IChatRequestVariableEntry): obj is IChatRequestImplicitVariableEntry {
+	consoleObservableLogger.debug(`>>> Entering isImplicitVariableEntry(obj=${obj})`);
+	consoleObservableLogger.debug(`<<< Exiting isImplicitVariableEntry(obj=${obj})`);
 	return obj.kind === 'implicit';
 }
 
 export function isStringVariableEntry(obj: IChatRequestVariableEntry): obj is IChatRequestStringVariableEntry {
+	consoleObservableLogger.debug(`>>> Entering isStringVariableEntry(obj=${obj})`);
+	consoleObservableLogger.debug(`<<< Exiting isStringVariableEntry(obj=${obj})`);
 	return obj.kind === 'string';
 }
 
 export function isChatTranscriptContextVariableEntry(obj: IChatRequestVariableEntry): obj is IChatRequestTranscriptContextVariableEntry {
+	consoleObservableLogger.debug(`>>> Entering isChatTranscriptContextVariableEntry(obj=${obj})`);
+	consoleObservableLogger.debug(`<<< Exiting isChatTranscriptContextVariableEntry(obj=${obj})`);
 	return obj.kind === 'transcriptContext';
 }
 
 export function toChatTranscriptContextAttachmentMeta(entry: IChatRequestTranscriptContextVariableEntry): Record<string, unknown> {
+	consoleObservableLogger.debug(`>>> Entering toChatTranscriptContextAttachmentMeta(entry=${entry})`);
+	consoleObservableLogger.debug(`<<< Exiting toChatTranscriptContextAttachmentMeta(entry=${entry})`);
 	return {
 		...entry._meta,
 		[ChatTranscriptContextMetadataKey]: {
@@ -823,6 +885,8 @@ export function toChatTranscriptContextAttachmentMeta(entry: IChatRequestTranscr
 export function restoreChatTranscriptContextVariableEntry(label: string, value: string, meta: Record<string, unknown> | undefined): IChatRequestTranscriptContextVariableEntry | undefined {
 	const raw = meta?.[ChatTranscriptContextMetadataKey];
 	if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
+		consoleObservableLogger.debug(`>>> Entering restoreChatTranscriptContextVariableEntry(label=${label},value=${value},meta=${meta})`);
+		consoleObservableLogger.debug(`<<< Exiting restoreChatTranscriptContextVariableEntry(label=${label},value=${value},meta=${meta})`);
 		return undefined;
 	}
 	const record = raw as Record<string, unknown>;
@@ -843,40 +907,59 @@ export function restoreChatTranscriptContextVariableEntry(label: string, value: 
 }
 
 export function isTerminalVariableEntry(obj: IChatRequestVariableEntry): obj is ITerminalVariableEntry {
+	consoleObservableLogger.debug(`>>> Entering isTerminalVariableEntry(obj=${obj})`);
+	consoleObservableLogger.debug(`<<< Exiting isTerminalVariableEntry(obj=${obj})`);
 	return obj.kind === 'terminalCommand';
 }
 
 export function isDebugVariableEntry(obj: IChatRequestVariableEntry): obj is IDebugVariableEntry {
+	consoleObservableLogger.debug(`>>> Entering isDebugVariableEntry(obj=${obj})`);
+	consoleObservableLogger.debug(`<<< Exiting isDebugVariableEntry(obj=${obj})`);
 	return obj.kind === 'debugVariable';
 }
 
 export function isAgentFeedbackVariableEntry(obj: IChatRequestVariableEntry): obj is IAgentFeedbackVariableEntry {
+	consoleObservableLogger.debug(`>>> Entering isAgentFeedbackVariableEntry(obj=${obj})`);
+	consoleObservableLogger.debug(`<<< Exiting isAgentFeedbackVariableEntry(obj=${obj})`);
 	return obj.kind === 'agentFeedback';
 }
 
 export function isPasteVariableEntry(obj: IChatRequestVariableEntry): obj is IChatRequestPasteVariableEntry {
+	consoleObservableLogger.debug(`>>> Entering isPasteVariableEntry(obj=${obj})`);
+	consoleObservableLogger.debug(`<<< Exiting isPasteVariableEntry(obj=${obj})`);
 	return obj.kind === 'paste';
 }
 
 export function isPastedTextArtifact(obj: IChatRequestVariableEntry): obj is IChatRequestPasteVariableEntry {
+	consoleObservableLogger.debug(`>>> Entering isPastedTextArtifact(obj=${obj})`);
+	consoleObservableLogger.debug(`<<< Exiting isPastedTextArtifact(obj=${obj})`);
 	return isPasteVariableEntry(obj) && obj._meta?.[ChatPasteAttachmentMetadata.TextArtifact] === true;
 }
 
 export function isWorkspaceVariableEntry(obj: IChatRequestVariableEntry): obj is IChatRequestWorkspaceVariableEntry {
+	consoleObservableLogger.debug(`>>> Entering isWorkspaceVariableEntry(obj=${obj})`);
+	consoleObservableLogger.debug(`<<< Exiting isWorkspaceVariableEntry(obj=${obj})`);
 	return obj.kind === 'workspace';
 }
 
 export function isImageVariableEntry(obj: IChatRequestVariableEntry): obj is IImageVariableEntry {
+	consoleObservableLogger.debug(`>>> Entering isImageVariableEntry(obj=${obj})`);
+	consoleObservableLogger.debug(`<<< Exiting isImageVariableEntry(obj=${obj})`);
 	return obj.kind === 'image';
 }
 
 export function isExplicitFileOrImageVariableEntry(obj: IChatRequestVariableEntry): obj is IChatRequestFileEntry | IChatRequestDirectoryEntry | IImageVariableEntry {
+	consoleObservableLogger.debug(`>>> Entering isExplicitFileOrImageVariableEntry(obj=${obj})`);
+	consoleObservableLogger.debug(`<<< Exiting isExplicitFileOrImageVariableEntry(obj=${obj})`);
 	return obj.kind === 'file' || obj.kind === 'directory' || obj.kind === 'image';
 }
 
 export function getExplicitFileOrImageAttachmentSummary(entries: readonly IChatRequestVariableEntry[]): string | undefined {
 	const fileOrImageEntries = entries.filter(isExplicitFileOrImageVariableEntry);
+	consoleObservableLogger.debug(`getExplicitFileOrImageAttachmentSummary(entries=${entries}): fileOrImageEntries → ${fileOrImageEntries}`);
 	if (!fileOrImageEntries.length) {
+		consoleObservableLogger.debug(`>>> Entering getExplicitFileOrImageAttachmentSummary(entries=${entries})`);
+		consoleObservableLogger.debug(`<<< Exiting getExplicitFileOrImageAttachmentSummary(entries=${entries})`);
 		return undefined;
 	}
 
@@ -892,31 +975,45 @@ export function getExplicitFileOrImageAttachmentSummary(entries: readonly IChatR
 }
 
 export function isNotebookOutputVariableEntry(obj: IChatRequestVariableEntry): obj is INotebookOutputVariableEntry {
+	consoleObservableLogger.debug(`>>> Entering isNotebookOutputVariableEntry(obj=${obj})`);
+	consoleObservableLogger.debug(`<<< Exiting isNotebookOutputVariableEntry(obj=${obj})`);
 	return obj.kind === 'notebookOutput';
 }
 
 export function isElementVariableEntry(obj: IChatRequestVariableEntry): obj is IElementVariableEntry {
+	consoleObservableLogger.debug(`>>> Entering isElementVariableEntry(obj=${obj})`);
+	consoleObservableLogger.debug(`<<< Exiting isElementVariableEntry(obj=${obj})`);
 	return obj.kind === 'element';
 }
 
 export function isDiagnosticsVariableEntry(obj: IChatRequestVariableEntry): obj is IDiagnosticVariableEntry {
+	consoleObservableLogger.debug(`>>> Entering isDiagnosticsVariableEntry(obj=${obj})`);
+	consoleObservableLogger.debug(`<<< Exiting isDiagnosticsVariableEntry(obj=${obj})`);
 	return obj.kind === 'diagnostic';
 }
 
 export function isChatRequestFileEntry(obj: IChatRequestVariableEntry): obj is IChatRequestFileEntry {
+	consoleObservableLogger.debug(`>>> Entering isChatRequestFileEntry(obj=${obj})`);
+	consoleObservableLogger.debug(`<<< Exiting isChatRequestFileEntry(obj=${obj})`);
 	return obj.kind === 'file';
 }
 
 export function isPromptFileVariableEntry(obj: IChatRequestVariableEntry): obj is IPromptFileVariableEntry {
+	consoleObservableLogger.debug(`>>> Entering isPromptFileVariableEntry(obj=${obj})`);
+	consoleObservableLogger.debug(`<<< Exiting isPromptFileVariableEntry(obj=${obj})`);
 	return obj.kind === 'promptFile';
 }
 
 export function isPromptTextVariableEntry(obj: IChatRequestVariableEntry): obj is IPromptTextVariableEntry {
+	consoleObservableLogger.debug(`>>> Entering isPromptTextVariableEntry(obj=${obj})`);
+	consoleObservableLogger.debug(`<<< Exiting isPromptTextVariableEntry(obj=${obj})`);
 	return obj.kind === 'promptText';
 }
 
 export function isChatRequestVariableEntry(obj: unknown): obj is IChatRequestVariableEntry {
+	consoleObservableLogger.debug(`>>> Entering isChatRequestVariableEntry(obj=${obj})`);
 	const entry = obj as IChatRequestVariableEntry;
+	consoleObservableLogger.debug(`<<< Exiting isChatRequestVariableEntry(obj=${obj})`);
 	return typeof entry === 'object' &&
 		entry !== null &&
 		typeof entry.id === 'string' &&
@@ -924,19 +1021,27 @@ export function isChatRequestVariableEntry(obj: unknown): obj is IChatRequestVar
 }
 
 export function isSCMHistoryItemVariableEntry(obj: IChatRequestVariableEntry): obj is ISCMHistoryItemVariableEntry {
+	consoleObservableLogger.debug(`>>> Entering isSCMHistoryItemVariableEntry(obj=${obj})`);
+	consoleObservableLogger.debug(`<<< Exiting isSCMHistoryItemVariableEntry(obj=${obj})`);
 	return obj.kind === 'scmHistoryItem';
 }
 
 export function isSCMHistoryItemChangeVariableEntry(obj: IChatRequestVariableEntry): obj is ISCMHistoryItemChangeVariableEntry {
+	consoleObservableLogger.debug(`>>> Entering isSCMHistoryItemChangeVariableEntry(obj=${obj})`);
+	consoleObservableLogger.debug(`<<< Exiting isSCMHistoryItemChangeVariableEntry(obj=${obj})`);
 	return obj.kind === 'scmHistoryItemChange';
 }
 
 export function isSCMHistoryItemChangeRangeVariableEntry(obj: IChatRequestVariableEntry): obj is ISCMHistoryItemChangeRangeVariableEntry {
+	consoleObservableLogger.debug(`>>> Entering isSCMHistoryItemChangeRangeVariableEntry(obj=${obj})`);
+	consoleObservableLogger.debug(`<<< Exiting isSCMHistoryItemChangeRangeVariableEntry(obj=${obj})`);
 	return obj.kind === 'scmHistoryItemChangeRange';
 }
 
 export function isStringImplicitContextValue(value: unknown): value is StringChatContextValue {
+	consoleObservableLogger.debug(`>>> Entering isStringImplicitContextValue(value=${value})`);
 	const asStringImplicitContextValue = value as Partial<StringChatContextValue>;
+	consoleObservableLogger.debug(`<<< Exiting isStringImplicitContextValue(value=${value})`);
 	return (
 		typeof asStringImplicitContextValue === 'object' &&
 		asStringImplicitContextValue !== null &&
@@ -968,7 +1073,9 @@ export enum PromptFileVariableKind {
  * @param kind The kind of the prompt file variable entry.
  */
 export function toPromptFileVariableEntry(uri: URI, kind: PromptFileVariableKind, originLabel?: string, automaticallyAdded = false, toolReferences?: ChatRequestToolReferenceEntry[]): IPromptFileVariableEntry {
+	consoleObservableLogger.debug(`>>> Entering toPromptFileVariableEntry(uri=${uri},kind=${kind},originLabel=${originLabel},automaticallyAdded=${automaticallyAdded},toolReferences=${toolReferences})`);
 	//  `id` for all `prompt files` starts with the well-defined part that the copilot extension(or other chatbot) can rely on
+	consoleObservableLogger.debug(`<<< Exiting toPromptFileVariableEntry(uri=${uri},kind=${kind},originLabel=${originLabel},automaticallyAdded=${automaticallyAdded},toolReferences=${toolReferences})`);
 	return {
 		id: `${kind}__${uri.toString()}`,
 		name: `prompt:${basename(uri)}`,
@@ -987,6 +1094,8 @@ enum PromptTextVariableKind {
 }
 
 export function toPromptTextVariableEntry(content: string, automaticallyAdded = false, toolReferences?: ChatRequestToolReferenceEntry[]): IPromptTextVariableEntry {
+	consoleObservableLogger.debug(`>>> Entering toPromptTextVariableEntry(content=${content},automaticallyAdded=${automaticallyAdded},toolReferences=${toolReferences})`);
+	consoleObservableLogger.debug(`<<< Exiting toPromptTextVariableEntry(content=${content},automaticallyAdded=${automaticallyAdded},toolReferences=${toolReferences})`);
 	return {
 		id: PromptTextVariableKind.CustomizationsIndex,
 		name: `prompt:customizationsIndex`,
@@ -999,6 +1108,8 @@ export function toPromptTextVariableEntry(content: string, automaticallyAdded = 
 }
 
 export function toFileVariableEntry(uri: URI, range?: IRange): IChatRequestFileEntry {
+	consoleObservableLogger.debug(`>>> Entering toFileVariableEntry(uri=${uri},range=${range})`);
+	consoleObservableLogger.debug(`<<< Exiting toFileVariableEntry(uri=${uri},range=${range})`);
 	return {
 		kind: 'file',
 		value: range ? { uri, range } : uri,
@@ -1008,6 +1119,8 @@ export function toFileVariableEntry(uri: URI, range?: IRange): IChatRequestFileE
 }
 
 export function toToolVariableEntry(entry: IToolData, range?: IOffsetRange): IChatRequestToolEntry {
+	consoleObservableLogger.debug(`>>> Entering toToolVariableEntry(entry=${entry},range=${range})`);
+	consoleObservableLogger.debug(`<<< Exiting toToolVariableEntry(entry=${entry},range=${range})`);
 	return {
 		kind: 'tool',
 		id: entry.id,
@@ -1019,6 +1132,8 @@ export function toToolVariableEntry(entry: IToolData, range?: IOffsetRange): ICh
 }
 
 export function toToolSetVariableEntry(entry: IToolSet, range?: IOffsetRange): IChatRequestToolSetEntry {
+	consoleObservableLogger.debug(`>>> Entering toToolSetVariableEntry(entry=${entry},range=${range})`);
+	consoleObservableLogger.debug(`<<< Exiting toToolSetVariableEntry(entry=${entry},range=${range})`);
 	return {
 		kind: 'toolset',
 		id: entry.id,
@@ -1034,37 +1149,49 @@ export class ChatRequestVariableSet {
 	private _entries: IChatRequestVariableEntry[] = [];
 
 	constructor(entries?: IChatRequestVariableEntry[]) {
+		consoleObservableLogger.debug(`>>> Entering constructor(entries=${entries})`);
 		if (entries) {
 			this.add(...entries);
+			consoleObservableLogger.debug(`<<< Exiting constructor(entries=${entries})`);
 		}
 	}
 
 	public add(...entry: IChatRequestVariableEntry[]): void {
 		for (const e of entry) {
+			consoleObservableLogger.debug(`>>> Entering add(entry=${entry})`);
 			if (!this._ids.has(e.id)) {
 				this._ids.add(e.id);
 				this._entries.push(e);
+				consoleObservableLogger.debug(`<<< Exiting add(entry=${entry})`);
 			}
 		}
 	}
 
 	public insertFirst(entry: IChatRequestVariableEntry): void {
 		if (!this._ids.has(entry.id)) {
+			consoleObservableLogger.debug(`>>> Entering insertFirst(entry=${entry})`);
 			this._ids.add(entry.id);
 			this._entries.unshift(entry);
+			consoleObservableLogger.debug(`<<< Exiting insertFirst(entry=${entry})`);
 		}
 	}
 
 	public remove(entry: IChatRequestVariableEntry): void {
+		consoleObservableLogger.debug(`>>> Entering remove(entry=${entry})`);
 		this._ids.delete(entry.id);
 		this._entries = this._entries.filter(e => e.id !== entry.id);
+		consoleObservableLogger.debug(`<<< Exiting remove(entry=${entry})`);
 	}
 
 	public has(entry: IChatRequestVariableEntry): boolean {
+		consoleObservableLogger.debug(`>>> Entering has(entry=${entry})`);
+		consoleObservableLogger.debug(`<<< Exiting has(entry=${entry})`);
 		return this._ids.has(entry.id);
 	}
 
 	public asArray(): IChatRequestVariableEntry[] {
+		consoleObservableLogger.debug('>>> Entering asArray()');
+		consoleObservableLogger.debug('<<< Exiting asArray()');
 		return this._entries.slice(0); // return a copy
 	}
 

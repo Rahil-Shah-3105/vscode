@@ -5,6 +5,7 @@
 
 import './media/changesSummaryWidget.css';
 import * as dom from '../../../../base/browser/dom.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { structuralEquals } from '../../../../base/common/equals.js';
 import { Disposable } from '../../../../base/common/lifecycle.js';
 import { derived, derivedObservableWithCache, derivedOpts, IObservable } from '../../../../base/common/observable.js';
@@ -25,11 +26,13 @@ export class ChangesSummaryWidget extends Disposable {
 
 		const summaryRawObs = derivedObservableWithCache<ISessionChangesSummary | undefined>(this, (reader, lastValue) => {
 			const isLoading = changesViewService.activeSessionLoadingObs.read(reader);
+			consoleObservableLogger.debug(`constructor(changesViewService=${changesViewService},_instantiationService=${_instantiationService}): isLoading → ${isLoading}`);
 			if (isLoading) {
 				return lastValue;
 			}
 
 			const entries = changesViewService.activeSessionChangesObs.read(reader);
+			consoleObservableLogger.debug(`constructor(changesViewService=${changesViewService},_instantiationService=${_instantiationService}): entries → ${entries}`);
 			if (entries.length === 0) {
 				return undefined;
 			}
@@ -53,6 +56,7 @@ export class ChangesSummaryWidget extends Disposable {
 	}
 
 	render(container: HTMLElement) {
+		consoleObservableLogger.debug(`>>> Entering render(container=${container})`);
 		const element = dom.$('div.changes-summary-widget');
 		container.appendChild(element);
 
@@ -70,6 +74,7 @@ export class ChangesSummaryWidget extends Disposable {
 			direction: 'bottomToTop',
 			cssClassName: 'changes-summary-lines-removed',
 			count: derived(this, (reader) => {
+		consoleObservableLogger.debug(`<<< Exiting render(container=${container})`);
 				return this._summaryObs.read(reader)?.deletions;
 			})
 		}));

@@ -18,13 +18,16 @@ import { IContextMenuService } from '../../../../../../platform/contextview/brow
 import { IKeybindingService } from '../../../../../../platform/keybinding/common/keybinding.js';
 import { IThemeService } from '../../../../../../platform/theme/common/themeService.js';
 import type { IManagedHover } from '../../../../../../base/browser/ui/hover/hover.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { IHoverService } from '../../../../../../platform/hover/browser/hover.js';
 
 export class CodiconActionViewItem extends MenuEntryActionViewItem {
 
 	protected override updateLabel(): void {
 		if (this.options.label && this.label) {
+			consoleObservableLogger.debug('>>> Entering updateLabel()');
 			DOM.reset(this.label, ...renderLabelWithIcons(this._commandAction.label ?? ''));
+			consoleObservableLogger.debug('<<< Exiting updateLabel()');
 		}
 	}
 }
@@ -33,11 +36,13 @@ export class ActionViewWithLabel extends MenuEntryActionViewItem {
 	private _actionLabel?: HTMLAnchorElement;
 
 	override render(container: HTMLElement): void {
+		consoleObservableLogger.debug(`>>> Entering render(container=${container})`);
 		super.render(container);
 		container.classList.add('notebook-action-view-item');
 		this._actionLabel = document.createElement('a');
 		container.appendChild(this._actionLabel);
 		this.updateLabel();
+		consoleObservableLogger.debug(`<<< Exiting render(container=${container})`);
 	}
 
 	protected override updateLabel() {
@@ -45,6 +50,7 @@ export class ActionViewWithLabel extends MenuEntryActionViewItem {
 			this._actionLabel.classList.add('notebook-label');
 			this._actionLabel.innerText = this._action.label;
 		}
+		consoleObservableLogger.debug(`updateLabel(): this._primaryAction → ${this._primaryAction}`);
 	}
 }
 export class UnifiedSubmenuActionView extends SubmenuEntryActionViewItem {
@@ -83,14 +89,18 @@ export class UnifiedSubmenuActionView extends SubmenuEntryActionViewItem {
 	}
 
 	override onClick(event: DOM.EventLike, preserveFocus = false): void {
+		consoleObservableLogger.debug(`>>> Entering onClick(event=${event},preserveFocus=${preserveFocus})`);
 		DOM.EventHelper.stop(event, true);
 		const context = types.isUndefinedOrNull(this._context) ? this.options?.useEventAsContext ? event : { preserveFocus } : this._context;
+		consoleObservableLogger.debug(`onClick(event=${event},preserveFocus=${preserveFocus}): context → ${context}`);
 		this.actionRunner.run(this._primaryAction ?? this._action, context);
+		consoleObservableLogger.debug(`<<< Exiting onClick(event=${event},preserveFocus=${preserveFocus})`);
 	}
 
 	protected override updateLabel() {
 		const actions = this.subActionProvider.getActions();
 		if (this._actionLabel) {
+			consoleObservableLogger.debug(`updateLabel(): actions → ${actions}`);
 			const primaryAction = actions[0];
 			this._primaryAction = primaryAction;
 
@@ -99,6 +109,7 @@ export class UnifiedSubmenuActionView extends SubmenuEntryActionViewItem {
 
 				if (element && primaryAction.item.icon && ThemeIcon.isThemeIcon(primaryAction.item.icon)) {
 					const iconClasses = ThemeIcon.asClassNameArray(primaryAction.item.icon);
+					consoleObservableLogger.debug(`updateLabel(): iconClasses → ${iconClasses}`);
 					// remove all classes started with 'codicon-'
 					element.classList.forEach((cl) => {
 						if (cl.startsWith('codicon-')) {

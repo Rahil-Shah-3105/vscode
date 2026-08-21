@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -50,6 +51,7 @@ export class NativeTitlebarPart extends TitlebarPart {
 		@INativeHostService private readonly nativeHostService: INativeHostService,
 	) {
 		super(id, targetWindow, contextMenuService, configurationService, instantiationService, themeService, storageService, layoutService, contextKeyService, hostService);
+		consoleObservableLogger.debug(`>>> Entering constructor(id=${id},targetWindow=${targetWindow},contextMenuService=${contextMenuService},configurationService=${configurationService},instantiationService=${instantiationService},themeService=${themeService},storageService=${storageService},layoutService=${layoutService},contextKeyService=${contextKeyService},hostService=${hostService},productService=${productService},nativeHostService=${nativeHostService})`);
 
 		this.handleWindowsAlwaysOnTop(targetWindow.vscodeWindowId, contextKeyService);
 	}
@@ -61,18 +63,26 @@ export class NativeTitlebarPart extends TitlebarPart {
 		// matches the BrowserWindow's initial title.
 		// See: https://github.com/microsoft/vscode/issues/191288
 		const window = getWindow(this.element);
+		consoleObservableLogger.debug(`createContentArea(parent=${parent}): window → ${window}`);
 		const agentsTitle = localize('agentsWindowTitle', "Agents");
+		consoleObservableLogger.debug(`createContentArea(parent=${parent}): agentsTitle → ${agentsTitle}`);
 		if (isMacintosh) {
+			consoleObservableLogger.debug(`>>> Entering createContentArea(parent=${parent})`);
 			const initialTitle = this.productService.nameLong;
 			if (!window.document.title || window.document.title === initialTitle) {
+				consoleObservableLogger.debug(`createContentArea(parent=${parent}): initialTitle → ${initialTitle}`);
 				window.document.title = `${agentsTitle} \u200b`;
+			consoleObservableLogger.debug(`<<< Exiting createContentArea(parent=${parent})`);
 			}
 		}
 		window.document.title = agentsTitle;
 
 		const result = super.createContentArea(parent);
+		consoleObservableLogger.debug(`createContentArea(parent=${parent}): result → ${result}`);
 		const targetWindow = getWindow(parent);
+		consoleObservableLogger.debug(`createContentArea(parent=${parent}): targetWindow → ${targetWindow}`);
 		const targetWindowId = getWindowId(targetWindow);
+		consoleObservableLogger.debug(`createContentArea(parent=${parent}): targetWindowId → ${targetWindowId}`);
 
 		// Custom Window Controls (Native Windows/Linux) when window.controlsStyle is "custom"
 		if (
@@ -83,6 +93,7 @@ export class NativeTitlebarPart extends TitlebarPart {
 
 			// Minimize
 			const minimizeIcon = append(this.windowControlsContainer, $('div.window-icon.window-minimize' + ThemeIcon.asCSSSelector(Codicon.chromeMinimize)));
+			consoleObservableLogger.debug(`createContentArea(parent=${parent}): minimizeIcon → ${minimizeIcon}`);
 			this._register(addDisposableListener(minimizeIcon, EventType.CLICK, () => {
 				this.nativeHostService.minimizeWindow({ targetWindowId });
 			}));
@@ -91,6 +102,7 @@ export class NativeTitlebarPart extends TitlebarPart {
 			this.maxRestoreControl = append(this.windowControlsContainer, $('div.window-icon.window-max-restore'));
 			this._register(addDisposableListener(this.maxRestoreControl, EventType.CLICK, async () => {
 				const maximized = await this.nativeHostService.isMaximized({ targetWindowId });
+				consoleObservableLogger.debug(`createContentArea(parent=${parent}): maximized → ${maximized}`);
 				if (maximized) {
 					return this.nativeHostService.unmaximizeWindow({ targetWindowId });
 				}
@@ -100,6 +112,7 @@ export class NativeTitlebarPart extends TitlebarPart {
 
 			// Close
 			const closeIcon = append(this.windowControlsContainer, $('div.window-icon.window-close' + ThemeIcon.asCSSSelector(Codicon.chromeClose)));
+			consoleObservableLogger.debug(`createContentArea(parent=${parent}): closeIcon → ${closeIcon}`);
 			this._register(addDisposableListener(closeIcon, EventType.CLICK, () => {
 				this.nativeHostService.closeWindow({ targetWindowId });
 			}));
@@ -122,6 +135,7 @@ export class NativeTitlebarPart extends TitlebarPart {
 				}
 
 				const zoomFactor = getZoomFactor(getWindow(this.element));
+				consoleObservableLogger.debug(`createContentArea(parent=${parent}): zoomFactor → ${zoomFactor}`);
 				this.onContextMenu(new MouseEvent(EventType.MOUSE_UP, { clientX: x / zoomFactor, clientY: y / zoomFactor }));
 			}));
 		}
@@ -131,12 +145,14 @@ export class NativeTitlebarPart extends TitlebarPart {
 
 	private onDidChangeWindowMaximized(maximized: boolean): void {
 		if (this.maxRestoreControl) {
+			consoleObservableLogger.debug(`>>> Entering onDidChangeWindowMaximized(maximized=${maximized})`);
 			if (maximized) {
 				this.maxRestoreControl.classList.remove(...ThemeIcon.asClassNameArray(Codicon.chromeMaximize));
 				this.maxRestoreControl.classList.add(...ThemeIcon.asClassNameArray(Codicon.chromeRestore));
 			} else {
 				this.maxRestoreControl.classList.remove(...ThemeIcon.asClassNameArray(Codicon.chromeRestore));
 				this.maxRestoreControl.classList.add(...ThemeIcon.asClassNameArray(Codicon.chromeMaximize));
+			consoleObservableLogger.debug(`<<< Exiting onDidChangeWindowMaximized(maximized=${maximized})`);
 			}
 		}
 
@@ -151,10 +167,13 @@ export class NativeTitlebarPart extends TitlebarPart {
 
 	private async handleWindowsAlwaysOnTop(targetWindowId: number, contextKeyService: IContextKeyService): Promise<void> {
 		const isWindowAlwaysOnTopContext = IsWindowAlwaysOnTopContext.bindTo(contextKeyService);
+		consoleObservableLogger.debug(`handleWindowsAlwaysOnTop(targetWindowId=${targetWindowId},contextKeyService=${contextKeyService}): isWindowAlwaysOnTopContext → ${isWindowAlwaysOnTopContext}`);
 
 		this._register(this.nativeHostService.onDidChangeWindowAlwaysOnTop(({ windowId, alwaysOnTop }) => {
+			consoleObservableLogger.debug(`>>> Entering handleWindowsAlwaysOnTop(targetWindowId=${targetWindowId},contextKeyService=${contextKeyService})`);
 			if (windowId === targetWindowId) {
 				isWindowAlwaysOnTopContext.set(alwaysOnTop);
+			consoleObservableLogger.debug(`<<< Exiting handleWindowsAlwaysOnTop(targetWindowId=${targetWindowId},contextKeyService=${contextKeyService})`);
 			}
 		}));
 
@@ -165,12 +184,14 @@ export class NativeTitlebarPart extends TitlebarPart {
 		super.updateStyles();
 
 		if (this.element) {
+			consoleObservableLogger.debug('>>> Entering updateStyles()');
 			if (useWindowControlsOverlay(this.configurationService)) {
 				if (
 					!this.cachedWindowControlStyles ||
 					this.cachedWindowControlStyles.bgColor !== this.element.style.backgroundColor ||
 					this.cachedWindowControlStyles.fgColor !== this.element.style.color
 				) {
+					consoleObservableLogger.debug('<<< Exiting updateStyles()');
 					this.cachedWindowControlStyles = {
 						bgColor: this.element.style.backgroundColor,
 						fgColor: this.element.style.color
@@ -183,14 +204,17 @@ export class NativeTitlebarPart extends TitlebarPart {
 				}
 			}
 		}
+		consoleObservableLogger.debug(`updateStyles(): this.cachedWindowControlStyles → ${this.cachedWindowControlStyles}`);
 	}
 
 	override layout(width: number, height: number): void {
 		super.layout(width, height);
 
 		if (useWindowControlsOverlay(this.configurationService)) {
+			consoleObservableLogger.debug(`>>> Entering layout(width=${width},height=${height})`);
 			const newHeight = Math.round(height * getZoomFactor(getWindow(this.element)));
 			if (newHeight !== this.cachedWindowControlHeight) {
+				consoleObservableLogger.debug(`<<< Exiting layout(width=${width},height=${height})`);
 				this.cachedWindowControlHeight = newHeight;
 				this.nativeHostService.updateWindowControls({
 					targetWindowId: getWindowId(getWindow(this.element)),
@@ -251,10 +275,14 @@ class AuxiliaryNativeTitlebarPart extends NativeTitlebarPart implements IAuxilia
 export class NativeTitleService extends TitleService {
 
 	protected override createMainTitlebarPart(): MainNativeTitlebarPart {
+		consoleObservableLogger.debug('>>> Entering createMainTitlebarPart()');
+		consoleObservableLogger.debug('<<< Exiting createMainTitlebarPart()');
 		return this.instantiationService.createInstance(MainNativeTitlebarPart);
 	}
 
 	protected override doCreateAuxiliaryTitlebarPart(container: HTMLElement, _editorGroupsContainer: IEditorGroupsContainer, instantiationService: IInstantiationService): AuxiliaryNativeTitlebarPart {
+		consoleObservableLogger.debug(`>>> Entering doCreateAuxiliaryTitlebarPart(container=${container},_editorGroupsContainer=${_editorGroupsContainer},instantiationService=${instantiationService})`);
+		consoleObservableLogger.debug(`<<< Exiting doCreateAuxiliaryTitlebarPart(container=${container},_editorGroupsContainer=${_editorGroupsContainer},instantiationService=${instantiationService})`);
 		return instantiationService.createInstance(AuxiliaryNativeTitlebarPart, container, this.mainPart);
 	}
 }

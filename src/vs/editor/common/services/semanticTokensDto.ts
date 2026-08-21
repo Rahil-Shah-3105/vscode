@@ -5,6 +5,7 @@
 
 import { VSBuffer } from '../../../base/common/buffer.js';
 import * as platform from '../../../base/common/platform.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 
 export interface IFullSemanticTokensDto {
 	id: number;
@@ -27,6 +28,7 @@ const enum EncodedSemanticTokensType {
 
 function reverseEndianness(arr: Uint8Array): void {
 	for (let i = 0, len = arr.length; i < len; i += 4) {
+		consoleObservableLogger.debug(`>>> Entering reverseEndianness(arr=${arr})`);
 		// flip bytes 0<->3 and 1<->2
 		const b0 = arr[i + 0];
 		const b1 = arr[i + 1];
@@ -36,12 +38,14 @@ function reverseEndianness(arr: Uint8Array): void {
 		arr[i + 1] = b2;
 		arr[i + 2] = b1;
 		arr[i + 3] = b0;
+		consoleObservableLogger.debug(`<<< Exiting reverseEndianness(arr=${arr})`);
 	}
 }
 
 function toLittleEndianBuffer(arr: Uint32Array): VSBuffer {
 	const uint8Arr = new Uint8Array(arr.buffer, arr.byteOffset, arr.length * 4);
 	if (!platform.isLittleEndian()) {
+		consoleObservableLogger.debug(`>>> Entering toLittleEndianBuffer(arr=${arr})`);
 		// the byte order must be changed
 		reverseEndianness(uint8Arr);
 	}
@@ -51,7 +55,9 @@ function toLittleEndianBuffer(arr: Uint32Array): VSBuffer {
 function fromLittleEndianBuffer(buff: VSBuffer): Uint32Array {
 	const uint8Arr = buff.buffer;
 	if (!platform.isLittleEndian()) {
+		consoleObservableLogger.debug(`>>> Entering fromLittleEndianBuffer(buff=${buff})`);
 		// the byte order must be changed
+		consoleObservableLogger.debug(`<<< Exiting fromLittleEndianBuffer(buff=${buff})`);
 		reverseEndianness(uint8Arr);
 	}
 	if (uint8Arr.byteOffset % 4 === 0) {
@@ -59,6 +65,7 @@ function fromLittleEndianBuffer(buff: VSBuffer): Uint32Array {
 	} else {
 		// unaligned memory access doesn't work on all platforms
 		const data = new Uint8Array(uint8Arr.byteLength);
+		consoleObservableLogger.debug(`fromLittleEndianBuffer(buff=${buff}): data → ${data}`);
 		data.set(uint8Arr);
 		return new Uint32Array(data.buffer, data.byteOffset, data.length / 4);
 	}
@@ -120,10 +127,13 @@ function encodeSemanticTokensDtoSize(semanticTokens: ISemanticTokensDto): number
 
 export function decodeSemanticTokensDto(_buff: VSBuffer): ISemanticTokensDto {
 	const src = fromLittleEndianBuffer(_buff);
+	consoleObservableLogger.debug(`decodeSemanticTokensDto(_buff=${_buff}): src → ${src}`);
 	let offset = 0;
 	const id = src[offset++];
+	consoleObservableLogger.debug(`decodeSemanticTokensDto(_buff=${_buff}): id → ${id}`);
 	const type: EncodedSemanticTokensType = src[offset++];
 	if (type === EncodedSemanticTokensType.Full) {
+		consoleObservableLogger.debug(`>>> Entering decodeSemanticTokensDto(_buff=${_buff})`);
 		const length = src[offset++];
 		const data = src.subarray(offset, offset + length); offset += length;
 		return {

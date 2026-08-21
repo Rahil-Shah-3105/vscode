@@ -6,6 +6,7 @@
 import * as assert from 'assert';
 import 'mocha';
 import * as vscode from 'vscode';
+import logger from "../utils/logger.js";
 import { assertNoRpc, Mutable } from '../utils';
 
 suite('vscode API - configuration', () => {

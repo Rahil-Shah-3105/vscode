@@ -6,6 +6,7 @@
 import * as assert from 'assert';
 import * as path from 'path';
 import * as vscode from 'vscode';
+import logger from "../utils/logger.js";
 import { window, workspace } from 'vscode';
 import { assertNoRpc, closeAllEditors } from '../utils';
 
@@ -17,6 +18,7 @@ const CAPTURED_DOMAINS = ['Browser', 'Target'];
 (vscode.env.uiKind === vscode.UIKind.Web ? suite.skip : suite)('vscode API - browser CDP', () => {
 
 	teardown(async function () {
+		logger.debug('>>> Entering teardown()');
 		assertNoRpc();
 		await closeAllEditors();
 	});
@@ -29,9 +31,11 @@ const CAPTURED_DOMAINS = ['Browser', 'Target'];
 	 * Creates a CDP harness that records all Browser.* / Target.* traffic.
 	 */
 	function createHarness(session: vscode.BrowserCDPSession) {
+		logger.debug(`>>> Entering createHarness(session=${session})`);
 		const log: CdpLog[] = [];
 		let nextId = 1;
 		const pending = new Map<number, { resolve: (v: any) => void; reject: (e: Error) => void; method: string }>();
+		logger.debug(`createHarness(session=${session}): pending → ${pending}`);
 
 		session.onDidReceiveMessage((msg: any) => {
 			// Record events (no id) whose method is in a captured domain
@@ -79,6 +83,7 @@ const CAPTURED_DOMAINS = ['Browser', 'Target'];
 					reject(new Error('Timed out waiting for CDP event'));
 				}, timeoutMs);
 				const disposable = session.onDidReceiveMessage((msg: any) => {
+					logger.debug(`waitForEvent(predicate=${predicate},timeoutMs=${timeoutMs}): timeout → ${timeout}`);
 					if (predicate(msg)) {
 						clearTimeout(timeout);
 						disposable.dispose();
@@ -88,6 +93,7 @@ const CAPTURED_DOMAINS = ['Browser', 'Target'];
 			});
 		}
 
+		logger.debug(`<<< Exiting createHarness(session=${session})`);
 		return { log, cdpSend, waitForEvent };
 	}
 
@@ -96,12 +102,14 @@ const CAPTURED_DOMAINS = ['Browser', 'Target'];
 	 * stable placeholders and strips file-system-specific paths.
 	 */
 	function normalizeLog(log: CdpLog[], workspaceRoot: string): CdpLog[] {
+		logger.debug(`>>> Entering normalizeLog(log=${log},workspaceRoot=${workspaceRoot})`);
 		const targetIds: { [original: string]: string } = {};
 		const idCounters: { [domain: string]: number } = {};
 
 		function replaceId(domain: string, id: string): string {
 			const key = `${domain}-${id}`;
 			if (!targetIds[key]) {
+				logger.debug(`>>> Entering replaceId(domain=${domain},id=${id})`);
 				if (!idCounters[domain]) {
 					idCounters[domain] = 0;
 				}
@@ -115,6 +123,7 @@ const CAPTURED_DOMAINS = ['Browser', 'Target'];
 
 		function normalizeValue(obj: any): any {
 			if (obj === null || obj === undefined) {
+				logger.debug(`>>> Entering normalizeValue(obj=${obj})`);
 				return obj;
 			}
 			if (typeof obj === 'string') {
@@ -125,10 +134,13 @@ const CAPTURED_DOMAINS = ['Browser', 'Target'];
 				});
 				// Replace workspace root in remaining paths (handles both raw and URI-encoded forms)
 				const normalizedRoot = workspaceRoot.replace(/\\/g, '/');
+				logger.debug(`normalizeValue(obj=${obj}): normalizedRoot → ${normalizedRoot}`);
 				const encodedRoot = encodeURI(normalizedRoot).replace(/%5C/gi, '/');
+				logger.debug(`normalizeValue(obj=${obj}): encodedRoot → ${encodedRoot}`);
 				result = result.split(encodedRoot).join('<workspace>');
 				result = result.split(normalizedRoot).join('<workspace>');
 				result = result.split(workspaceRoot).join('<workspace>');
+				logger.debug(`normalizeValue(obj=${obj}): result → ${result}`);
 				return result;
 			}
 			if (Array.isArray(obj)) {
@@ -157,6 +169,7 @@ const CAPTURED_DOMAINS = ['Browser', 'Target'];
 						out[key] = normalizeValue(value);
 					}
 				}
+			logger.debug(`<<< Exiting normalizeLog(log=${log},workspaceRoot=${workspaceRoot})`);
 				return out;
 			}
 			return obj;
@@ -184,20 +197,25 @@ const CAPTURED_DOMAINS = ['Browser', 'Target'];
 	// isn't added to the local `file://` trust allowlist, and the harness
 	// would be rejected with 403 before the worker is ever attached.
 	(vscode.env.remoteName ? test.skip : test)('CDP debugging golden scenario', async function () {
+		logger.debug(`>>> Entering function(test=${test})`);
 		this.timeout(30_000);
 
 		const workspaceRoot = workspace.rootPath!;
 		assert.ok(workspaceRoot, 'workspace root must be available');
 
 		const pageUrl = vscode.Uri.file(path.join(workspaceRoot, 'index.html')).toString();
+		logger.debug(`function(test=${test}): pageUrl → ${pageUrl}`);
 
 		// 1. Open a browser tab with an empty URL
 		const tab = await window.openBrowserTab('');
+		logger.debug(`function(test=${test}): tab → ${tab}`);
 		const session = await tab.startCDPSession();
+		logger.debug(`function(test=${test}): session → ${session}`);
 		const { log, cdpSend, waitForEvent } = createHarness(session);
 
 		// 2. Attach to the browser target (mirrors BrowserTargetManager.connect)
 		const browserAttach = await cdpSend('Target.attachToBrowserTarget');
+		logger.debug(`function(test=${test}): browserAttach → ${browserAttach}`);
 		assert.ok(browserAttach.sessionId, 'should get a browser session');
 		const browserSessionId = browserAttach.sessionId;
 
@@ -208,6 +226,7 @@ const CAPTURED_DOMAINS = ['Browser', 'Target'];
 		);
 		await cdpSend('Target.setDiscoverTargets', { discover: true }, browserSessionId);
 		const pageTarget = (await pageCreated).params.targetInfo;
+		logger.debug(`function(test=${test}): pageTarget → ${pageTarget}`);
 
 		// 4. Attach to the page target (mirrors attachToTarget in waitForMainTarget)
 		const pageAttach = await cdpSend('Target.attachToTarget', {
@@ -296,6 +315,7 @@ const CAPTURED_DOMAINS = ['Browser', 'Target'];
 			{ direction: 'resp', method: 'Target.closeTarget', result: { success: true } },
 		];
 		assert.deepStrictEqual(actual, expected);
+		logger.debug(`function(test=${test}): actual → ${actual}`);
 
 		// Tab should have been closed
 		assert.equal(window.browserTabs.length, 0);

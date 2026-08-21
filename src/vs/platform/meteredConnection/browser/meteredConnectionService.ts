@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -15,12 +16,15 @@ import { AbstractMeteredConnectionService, getIsBrowserConnectionMetered, IMeter
 export class MeteredConnectionService extends AbstractMeteredConnectionService {
 	constructor(@IConfigurationService configurationService: IConfigurationService) {
 		super(configurationService, getIsBrowserConnectionMetered());
+		consoleObservableLogger.debug(`>>> Entering constructor(IConfigurationService=${IConfigurationService})`);
 
 		const connection = (navigator as NavigatorWithConnection).connection;
+		consoleObservableLogger.debug(`constructor(IConfigurationService=${IConfigurationService}): connection → ${connection}`);
 		if (connection) {
 			const onChange = () => this.setIsBrowserConnectionMetered(getIsBrowserConnectionMetered());
 			connection.addEventListener('change', onChange);
 			this._register(toDisposable(() => connection.removeEventListener('change', onChange)));
+			consoleObservableLogger.debug(`<<< Exiting constructor(IConfigurationService=${IConfigurationService})`);
 		}
 	}
 }

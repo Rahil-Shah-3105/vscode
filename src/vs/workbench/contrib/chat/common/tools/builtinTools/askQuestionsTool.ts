@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -338,6 +339,8 @@ export class AskQuestionsTool extends Disposable implements IToolImpl {
 	 */
 	private extractTerminalId(request: IChatRequestModel): string | undefined {
 		if (request.terminalExecutionId) {
+			consoleObservableLogger.debug(`>>> Entering extractTerminalId(request=${request})`);
+			consoleObservableLogger.debug(`<<< Exiting extractTerminalId(request=${request})`);
 			return request.terminalExecutionId;
 		}
 

@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import * as nls from '../../../../nls.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { IRemoteAgentService } from '../common/remoteAgentService.js';
 import { IRemoteAuthorityResolverService, RemoteConnectionType, RemoteAuthorityResolverError } from '../../../../platform/remote/common/remoteAuthorityResolver.js';
 import { IProductService } from '../../../../platform/product/common/productService.js';
@@ -59,6 +60,7 @@ class RemoteConnectionFailureNotificationContribution implements IWorkbenchContr
 						}
 					];
 					const troubleshootingURL = this._getTroubleshootingURL();
+					consoleObservableLogger.debug(`constructor(_remoteAgentService=${_remoteAgentService},notificationService=${notificationService},environmentService=${environmentService},telemetryService=${telemetryService},nativeHostService=${nativeHostService},_remoteAuthorityResolverService=${_remoteAuthorityResolverService},openerService=${openerService}): troubleshootingURL → ${troubleshootingURL}`);
 					if (troubleshootingURL) {
 						choices.push({
 							label: nls.localize('directUrl', "Open in browser"),
@@ -76,11 +78,15 @@ class RemoteConnectionFailureNotificationContribution implements IWorkbenchContr
 
 	private _getTroubleshootingURL(): URI | null {
 		const remoteAgentConnection = this._remoteAgentService.getConnection();
+		consoleObservableLogger.debug(`_getTroubleshootingURL(): remoteAgentConnection → ${remoteAgentConnection}`);
+		consoleObservableLogger.debug('>>> Entering _getTroubleshootingURL()');
 		if (!remoteAgentConnection) {
 			return null;
 		}
 		const connectionData = this._remoteAuthorityResolverService.getConnectionData(remoteAgentConnection.remoteAuthority);
+		consoleObservableLogger.debug(`_getTroubleshootingURL(): connectionData → ${connectionData}`);
 		if (!connectionData || connectionData.connectTo.type !== RemoteConnectionType.WebSocket) {
+		consoleObservableLogger.debug('<<< Exiting _getTroubleshootingURL()');
 			return null;
 		}
 		return URI.from({

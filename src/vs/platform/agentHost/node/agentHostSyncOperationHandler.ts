@@ -8,6 +8,7 @@ import { URI } from '../../../base/common/uri.js';
 import { localize } from '../../../nls.js';
 import { parseChangesetUri } from '../common/changesetUri.js';
 import type { InvokeChangesetOperationParams, InvokeChangesetOperationResult } from '../common/state/protocol/channels-changeset/commands.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { AHP_SESSION_NOT_FOUND, JsonRpcErrorCodes, ProtocolError } from '../common/state/sessionProtocol.js';
 import { readSessionGitState, type SessionState } from '../common/state/sessionState.js';
 import { ILogService } from '../../log/common/log.js';
@@ -74,6 +75,7 @@ export class AgentHostSyncOperationHandler implements IChangesetOperationHandler
 
 	private _throwIfCancelled(token: CancellationToken): void {
 		if (token.isCancellationRequested) {
+			consoleObservableLogger.debug(`<<< Exiting _throwIfCancelled(token=<redacted>)`);
 			throw new ProtocolError(JsonRpcErrorCodes.InternalError, localize('agentHost.changeset.sync.cancelled', "Sync operation was cancelled."));
 		}
 	}

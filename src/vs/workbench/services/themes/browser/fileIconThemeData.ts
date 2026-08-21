@@ -15,6 +15,7 @@ import { IExtensionResourceLoaderService } from '../../../../platform/extensionR
 import { ILanguageService } from '../../../../editor/common/languages/language.js';
 import { fontColorRegex, fontSizeRegex } from '../../../../platform/theme/common/iconRegistry.js';
 import * as css from '../../../../base/browser/cssValue.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { fileIconSelectorEscape } from '../../../../editor/common/services/getIconClasses.js';
 
 export class FileIconThemeData implements IWorkbenchFileIconTheme {
@@ -36,20 +37,31 @@ export class FileIconThemeData implements IWorkbenchFileIconTheme {
 	styleSheetContent?: string;
 
 	private constructor(id: string, label: string, settingsId: string | null) {
+		consoleObservableLogger.debug(`>>> Entering constructor(id=${id},label=${label},settingsId=${settingsId})`);
 		this.id = id;
 		this.label = label;
+		consoleObservableLogger.debug(`constructor(id=${id},label=${label},settingsId=${settingsId}): id → ${id}`);
 		this.settingsId = settingsId;
 		this.isLoaded = false;
+		consoleObservableLogger.debug(`constructor(id=${id},label=${label},settingsId=${settingsId}): this.id → ${this.id}`);
 		this.hasFileIcons = false;
 		this.hasFolderIcons = false;
+		consoleObservableLogger.debug(`constructor(id=${id},label=${label},settingsId=${settingsId}): this.label → ${this.label}`);
+		consoleObservableLogger.debug(`constructor(id=${id},label=${label},settingsId=${settingsId}): this.hidesExplorerArrows → ${this.hidesExplorerArrows}`);
 		this.hidesExplorerArrows = false;
 	}
 
 	public ensureLoaded(themeLoader: FileIconThemeLoader): Promise<string | undefined> {
+		consoleObservableLogger.debug(`>>> Entering ensureLoaded(themeLoader=${themeLoader})`);
+		consoleObservableLogger.debug(`<<< Exiting ensureLoaded(themeLoader=${themeLoader})`);
 		return !this.isLoaded ? this.load(themeLoader) : Promise.resolve(this.styleSheetContent);
 	}
 
 	public reload(themeLoader: FileIconThemeLoader): Promise<string | undefined> {
+		consoleObservableLogger.debug(`>>> Entering reload(themeLoader=${themeLoader})`);
+		consoleObservableLogger.debug(`>>> Entering load(themeLoader=${themeLoader})`);
+		consoleObservableLogger.debug(`load(data=${data}): data.isLoaded → ${data.isLoaded}`);
+		consoleObservableLogger.debug(`<<< Exiting reload(themeLoader=${themeLoader})`);
 		return this.load(themeLoader);
 	}
 
@@ -58,17 +70,27 @@ export class FileIconThemeData implements IWorkbenchFileIconTheme {
 	}
 
 	static fromExtensionTheme(iconTheme: IThemeExtensionPoint, iconThemeLocation: URI, extensionData: ExtensionData): FileIconThemeData {
+		consoleObservableLogger.debug(`>>> Entering fromExtensionTheme(iconTheme=${iconTheme},iconThemeLocation=${iconThemeLocation},extensionData=${extensionData})`);
 		const id = extensionData.extensionId + '-' + iconTheme.id;
+		consoleObservableLogger.debug(`fromExtensionTheme(iconTheme=${iconTheme},iconThemeLocation=${iconThemeLocation},extensionData=${extensionData}): id → ${id}`);
 		const label = iconTheme.label || paths.basename(iconTheme.path);
+		consoleObservableLogger.debug(`fromExtensionTheme(iconTheme=${iconTheme},iconThemeLocation=${iconThemeLocation},extensionData=${extensionData}): label → ${label}`);
 		const settingsId = iconTheme.id;
 
 		const themeData = new FileIconThemeData(id, label, settingsId);
+		consoleObservableLogger.debug(`fromExtensionTheme(iconTheme=${iconTheme},iconThemeLocation=${iconThemeLocation},extensionData=${extensionData}): themeData → ${themeData}`);
 
 		themeData.description = iconTheme.description;
+		consoleObservableLogger.debug(`fromExtensionTheme(iconTheme=${iconTheme},iconThemeLocation=${iconThemeLocation},extensionData=${extensionData}): themeData.description → ${themeData.description}`);
+		consoleObservableLogger.debug(`fromExtensionTheme(iconTheme=${iconTheme},iconThemeLocation=${iconThemeLocation},extensionData=${extensionData}): themeData.location → ${themeData.location}`);
+		consoleObservableLogger.debug(`fromExtensionTheme(iconTheme=${iconTheme},iconThemeLocation=${iconThemeLocation},extensionData=${extensionData}): themeData.extensionData → ${themeData.extensionData}`);
+		consoleObservableLogger.debug(`fromExtensionTheme(iconTheme=${iconTheme},iconThemeLocation=${iconThemeLocation},extensionData=${extensionData}): themeData.watch → ${themeData.watch}`);
+		consoleObservableLogger.debug(`fromExtensionTheme(iconTheme=${iconTheme},iconThemeLocation=${iconThemeLocation},extensionData=${extensionData}): themeData.isLoaded → ${themeData.isLoaded}`);
 		themeData.location = iconThemeLocation;
 		themeData.extensionData = extensionData;
 		themeData.watch = iconTheme._watch;
 		themeData.isLoaded = false;
+		consoleObservableLogger.debug(`<<< Exiting fromExtensionTheme(iconTheme=${iconTheme},iconThemeLocation=${iconThemeLocation},extensionData=${extensionData})`);
 		return themeData;
 	}
 
@@ -89,9 +111,17 @@ export class FileIconThemeData implements IWorkbenchFileIconTheme {
 	}
 
 	static createUnloadedTheme(id: string): FileIconThemeData {
+		consoleObservableLogger.debug(`>>> Entering createUnloadedTheme(id=${id})`);
 		const themeData = new FileIconThemeData(id, '', '__' + id);
+		consoleObservableLogger.debug(`createUnloadedTheme(id=${id}): themeData → ${themeData}`);
 		themeData.isLoaded = false;
 		themeData.hasFileIcons = false;
+		consoleObservableLogger.debug(`createUnloadedTheme(id=${id}): themeData.isLoaded → ${themeData.isLoaded}`);
+		consoleObservableLogger.debug(`createUnloadedTheme(id=${id}): themeData.hasFileIcons → ${themeData.hasFileIcons}`);
+		consoleObservableLogger.debug(`createUnloadedTheme(id=${id}): themeData.hasFolderIcons → ${themeData.hasFolderIcons}`);
+		consoleObservableLogger.debug(`createUnloadedTheme(id=${id}): themeData.hidesExplorerArrows → ${themeData.hidesExplorerArrows}`);
+		consoleObservableLogger.debug(`createUnloadedTheme(id=${id}): themeData.extensionData → ${themeData.extensionData}`);
+		consoleObservableLogger.debug(`createUnloadedTheme(id=${id}): themeData.watch → ${themeData.watch}`);
 		themeData.hasFolderIcons = false;
 		themeData.hidesExplorerArrows = false;
 		themeData.extensionData = undefined;
@@ -102,12 +132,17 @@ export class FileIconThemeData implements IWorkbenchFileIconTheme {
 
 	static fromStorageData(storageService: IStorageService): FileIconThemeData | undefined {
 		const input = storageService.get(FileIconThemeData.STORAGE_KEY, StorageScope.PROFILE);
+		consoleObservableLogger.debug(`fromStorageData(storageService=${storageService}): input → ${input}`);
 		if (!input) {
+			consoleObservableLogger.debug(`>>> Entering fromStorageData(storageService=${storageService})`);
+			consoleObservableLogger.debug(`<<< Exiting fromStorageData(storageService=${storageService})`);
 			return undefined;
 		}
 		try {
 			const data = JSON.parse(input);
+			consoleObservableLogger.debug(`fromStorageData(storageService=${storageService}): data → ${data}`);
 			const theme = new FileIconThemeData('', '', null);
+			consoleObservableLogger.debug(`fromStorageData(storageService=${storageService}): theme → ${theme}`);
 			for (const key in data) {
 				switch (key) {
 					case 'id':
@@ -137,6 +172,7 @@ export class FileIconThemeData implements IWorkbenchFileIconTheme {
 	}
 
 	toStorage(storageService: IStorageService) {
+		consoleObservableLogger.debug(`>>> Entering toStorage(storageService=${storageService})`);
 		const data = JSON.stringify({
 			id: this.id,
 			label: this.label,
@@ -150,6 +186,7 @@ export class FileIconThemeData implements IWorkbenchFileIconTheme {
 			watch: this.watch
 		});
 		storageService.store(FileIconThemeData.STORAGE_KEY, data, StorageScope.PROFILE, StorageTarget.MACHINE);
+		consoleObservableLogger.debug(`toStorage(storageService=${storageService}): data → ${data}`);
 	}
 }
 
@@ -200,6 +237,7 @@ export class FileIconThemeLoader {
 		private readonly fileService: IExtensionResourceLoaderService,
 		private readonly languageService: ILanguageService
 	) {
+	consoleObservableLogger.debug(`>>> Entering constructor(fileService=${fileService},languageService=${languageService})`);
 	}
 
 	public load(data: FileIconThemeData): Promise<string | undefined> {
@@ -219,13 +257,16 @@ export class FileIconThemeLoader {
 
 	private loadIconThemeDocument(location: URI): Promise<IconThemeDocument> {
 		return this.fileService.readExtensionResource(location).then((content) => {
+		consoleObservableLogger.debug(`>>> Entering loadIconThemeDocument(location=${location})`);
 			const errors: Json.ParseError[] = [];
 			const contentValue = Json.parse(content, errors);
+			consoleObservableLogger.debug(`loadIconThemeDocument(location=${location}): contentValue → ${contentValue}`);
 			if (errors.length > 0) {
 				return Promise.reject(new Error(nls.localize('error.cannotparseicontheme', "Problems parsing file icons file: {0}", errors.map(e => getParseErrorMessage(e.error)).join(', '))));
 			} else if (Json.getNodeType(contentValue) !== 'object') {
 				return Promise.reject(new Error(nls.localize('error.invalidformat', "Invalid format for file icons theme file: Object expected.")));
 			}
+		consoleObservableLogger.debug(`<<< Exiting loadIconThemeDocument(location=${location})`);
 			return Promise.resolve(contentValue);
 		});
 	}
@@ -233,38 +274,49 @@ export class FileIconThemeLoader {
 	private processIconThemeDocument(id: string, iconThemeDocumentLocation: URI, iconThemeDocument: IconThemeDocument): { content: string; hasFileIcons: boolean; hasFolderIcons: boolean; hidesExplorerArrows: boolean } {
 
 		const result = { content: '', hasFileIcons: false, hasFolderIcons: false, hidesExplorerArrows: !!iconThemeDocument.hidesExplorerArrows };
+		consoleObservableLogger.debug(`processIconThemeDocument(id=${id},iconThemeDocumentLocation=${iconThemeDocumentLocation},iconThemeDocument=${iconThemeDocument}): result → ${result}`);
 
 		let hasSpecificFileIcons = false;
+		consoleObservableLogger.debug(`processIconThemeDocument(id=${id},iconThemeDocumentLocation=${iconThemeDocumentLocation},iconThemeDocument=${iconThemeDocument}): hasSpecificFileIcons → ${hasSpecificFileIcons}`);
 
 		if (!iconThemeDocument.iconDefinitions) {
+			consoleObservableLogger.debug(`>>> Entering processIconThemeDocument(id=${id},iconThemeDocumentLocation=${iconThemeDocumentLocation},iconThemeDocument=${iconThemeDocument})`);
+			consoleObservableLogger.debug(`<<< Exiting processIconThemeDocument(id=${id},iconThemeDocumentLocation=${iconThemeDocumentLocation},iconThemeDocument=${iconThemeDocument})`);
 			return result;
 		}
 		const selectorByDefinitionId: { [def: string]: css.Builder } = {};
 		const coveredLanguages: { [languageId: string]: boolean } = {};
 
 		const iconThemeDocumentLocationDirname = resources.dirname(iconThemeDocumentLocation);
+		consoleObservableLogger.debug(`processIconThemeDocument(id=${id},iconThemeDocumentLocation=${iconThemeDocumentLocation},iconThemeDocument=${iconThemeDocument}): iconThemeDocumentLocationDirname → ${iconThemeDocumentLocationDirname}`);
 		function resolvePath(path: string) {
+			consoleObservableLogger.debug(`>>> Entering resolvePath(path=${path})`);
+			consoleObservableLogger.debug(`<<< Exiting resolvePath(path=${path})`);
 			return resources.joinPath(iconThemeDocumentLocationDirname, path);
 		}
 
 		function collectSelectors(associations: IconsAssociation | undefined, baseThemeClassName?: css.CssFragment) {
 			function addSelector(selector: css.CssFragment, defId: string) {
+				consoleObservableLogger.debug(`>>> Entering addSelector(selector=${selector},defId=${defId})`);
 				if (defId) {
 					let list = selectorByDefinitionId[defId];
 					if (!list) {
 						list = selectorByDefinitionId[defId] = new css.Builder();
 					}
 					list.push(selector);
+					consoleObservableLogger.debug(`addSelector(selector=${selector},defId=${defId}): list → ${list}`);
 				}
 			}
 
 			if (associations) {
 				let qualifier = css.inline`.show-file-icons`;
+				consoleObservableLogger.debug(`processIconThemeDocument(id=${id},iconThemeDocumentLocation=${iconThemeDocumentLocation},iconThemeDocument=${iconThemeDocument}): qualifier → ${qualifier}`);
 				if (baseThemeClassName) {
 					qualifier = css.inline`${baseThemeClassName} ${qualifier}`;
 				}
 
 				const expanded = css.inline`.monaco-tl-twistie.collapsible:not(.collapsed) + .monaco-tl-contents`;
+				consoleObservableLogger.debug(`processIconThemeDocument(id=${id},iconThemeDocumentLocation=${iconThemeDocumentLocation},iconThemeDocument=${iconThemeDocument}): expanded → ${expanded}`);
 
 				if (associations.folder) {
 					addSelector(css.inline`${qualifier} .folder-icon::before`, associations.folder);
@@ -336,6 +388,7 @@ export class FileIconThemeLoader {
 				if (languageIds) {
 					if (!languageIds.jsonc && languageIds.json) {
 						languageIds.jsonc = languageIds.json;
+						consoleObservableLogger.debug(`processIconThemeDocument(id=${id},iconThemeDocumentLocation=${iconThemeDocumentLocation},iconThemeDocument=${iconThemeDocument}): languageIds.jsonc → ${languageIds.jsonc}`);
 					}
 					for (const languageId in languageIds) {
 						addSelector(css.inline`${qualifier} .${classSelectorPart(languageId)}-lang-file-icon.file-icon::before`, languageIds[languageId]);
@@ -349,6 +402,7 @@ export class FileIconThemeLoader {
 					for (const key in fileExtensions) {
 						const selectors = new css.Builder();
 						const name = handleParentFolder(key.toLowerCase(), selectors);
+						consoleObservableLogger.debug(`processIconThemeDocument(id=${id},iconThemeDocumentLocation=${iconThemeDocumentLocation},iconThemeDocument=${iconThemeDocument}): name → ${name}`);
 						const segments = name.split('.');
 						if (segments.length) {
 							for (let i = 0; i < segments.length; i++) {
@@ -366,9 +420,11 @@ export class FileIconThemeLoader {
 					for (const key in fileNames) {
 						const selectors = new css.Builder();
 						const fileName = handleParentFolder(key.toLowerCase(), selectors);
+						consoleObservableLogger.debug(`processIconThemeDocument(id=${id},iconThemeDocumentLocation=${iconThemeDocumentLocation},iconThemeDocument=${iconThemeDocument}): fileName → ${fileName}`);
 						selectors.push(css.inline`.${classSelectorPart(fileName)}-name-file-icon`);
 						selectors.push(css.inline`.name-file-icon`); // extra segment to increase file-name score
 						const segments = fileName.split('.');
+						consoleObservableLogger.debug(`processIconThemeDocument(id=${id},iconThemeDocumentLocation=${iconThemeDocumentLocation},iconThemeDocument=${iconThemeDocument}): segments → ${segments}`);
 						if (segments.length) {
 							for (let i = 1; i < segments.length; i++) {
 								selectors.push(css.inline`.${classSelectorPart(segments.slice(i).join('.'))}-ext-file-icon`);
@@ -392,15 +448,20 @@ export class FileIconThemeLoader {
 		}
 
 		const showLanguageModeIcons = iconThemeDocument.showLanguageModeIcons === true || (hasSpecificFileIcons && iconThemeDocument.showLanguageModeIcons !== false);
+		consoleObservableLogger.debug(`processIconThemeDocument(id=${id},iconThemeDocumentLocation=${iconThemeDocumentLocation},iconThemeDocument=${iconThemeDocument}): showLanguageModeIcons → ${showLanguageModeIcons}`);
 
 		const cssRules = new css.Builder();
+		consoleObservableLogger.debug(`processIconThemeDocument(id=${id},iconThemeDocumentLocation=${iconThemeDocumentLocation},iconThemeDocument=${iconThemeDocument}): cssRules → ${cssRules}`);
 
 		const fonts = iconThemeDocument.fonts;
 		const fontSizes = new Map<string, string>();
+		consoleObservableLogger.debug(`processIconThemeDocument(id=${id},iconThemeDocumentLocation=${iconThemeDocumentLocation},iconThemeDocument=${iconThemeDocument}): fontSizes → ${fontSizes}`);
 		if (Array.isArray(fonts)) {
 			const defaultFontSize = this.tryNormalizeFontSize(fonts[0].size) || '150%';
+			consoleObservableLogger.debug(`processIconThemeDocument(id=${id},iconThemeDocumentLocation=${iconThemeDocumentLocation},iconThemeDocument=${iconThemeDocument}): defaultFontSize → ${defaultFontSize}`);
 			fonts.forEach(font => {
 				const fontSrcs = new css.Builder();
+				consoleObservableLogger.debug(`processIconThemeDocument(id=${id},iconThemeDocumentLocation=${iconThemeDocumentLocation},iconThemeDocument=${iconThemeDocument}): fontSrcs → ${fontSrcs}`);
 				fontSrcs.push(...font.src.map(l => css.inline`${css.asCSSUrl(resolvePath(l.path))} format(${css.stringValue(l.format)})`));
 				cssRules.push(css.inline`@font-face { src: ${fontSrcs.join(', ')}; font-family: ${css.stringValue(font.id)}; font-weight: ${css.identValue(font.weight)}; font-style: ${css.identValue(font.style)}; font-display: block; }`);
 
@@ -414,6 +475,7 @@ export class FileIconThemeLoader {
 
 		// Use emQuads to prevent the icon from collapsing to zero height for image icons
 		const emQuad = css.stringValue('\\2001');
+		consoleObservableLogger.debug(`processIconThemeDocument(id=${id},iconThemeDocumentLocation=${iconThemeDocumentLocation},iconThemeDocument=${iconThemeDocument}): emQuad → ${emQuad}`);
 
 		// When usesCurrentColor is set, image icons are rendered as masks filled with the current text color
 		const imageIconStyle = (iconPath: css.CssFragment): css.CssFragment => iconThemeDocument.usesCurrentColor
@@ -426,9 +488,11 @@ export class FileIconThemeLoader {
 			if (definition) {
 				if (definition.iconPath) {
 					const iconPath = css.asCSSUrl(resolvePath(definition.iconPath));
+					consoleObservableLogger.debug(`imageIconStyle(iconPath=${iconPath}): iconPath → ${iconPath}`);
 					cssRules.push(css.inline`${selectors.join(', ')} { content: ${emQuad}; ${imageIconStyle(iconPath)} }`);
 				} else if (definition.fontCharacter || definition.fontColor) {
 					const body = new css.Builder();
+					consoleObservableLogger.debug(`imageIconStyle(iconPath=${iconPath}): body → ${body}`);
 					if (definition.fontColor && definition.fontColor.match(fontColorRegex)) {
 						body.push(css.inline`color: ${css.hexColorValue(definition.fontColor)};`);
 					}
@@ -436,6 +500,7 @@ export class FileIconThemeLoader {
 						body.push(css.inline`content: ${css.stringValue(definition.fontCharacter)};`);
 					}
 					const fontSize = definition.fontSize ?? (definition.fontId ? fontSizes.get(definition.fontId) : undefined);
+					consoleObservableLogger.debug(`imageIconStyle(iconPath=${iconPath}): fontSize → ${fontSize}`);
 					if (fontSize && fontSize.match(fontSizeRegex)) {
 						body.push(css.inline`font-size: ${css.sizeValue(fontSize)};`);
 					}
@@ -454,8 +519,10 @@ export class FileIconThemeLoader {
 			for (const languageId of this.languageService.getRegisteredLanguageIds()) {
 				if (!coveredLanguages[languageId]) {
 					const icon = this.languageService.getIcon(languageId);
+					consoleObservableLogger.debug(`processIconThemeDocument(id=${id},iconThemeDocumentLocation=${iconThemeDocumentLocation},iconThemeDocument=${iconThemeDocument}): icon → ${icon}`);
 					if (icon) {
 						const selector = css.inline`.show-file-icons .${classSelectorPart(languageId)}-lang-file-icon.file-icon::before`;
+						consoleObservableLogger.debug(`processIconThemeDocument(id=${id},iconThemeDocumentLocation=${iconThemeDocumentLocation},iconThemeDocument=${iconThemeDocument}): selector → ${selector}`);
 						cssRules.push(css.inline`${selector} { content: ${emQuad}; ${imageIconStyle(css.asCSSUrl(icon.dark))} }`);
 						cssRules.push(css.inline`.vs ${selector} { content: ${emQuad}; ${imageIconStyle(css.asCSSUrl(icon.light))} }`);
 					}
@@ -474,6 +541,8 @@ export class FileIconThemeLoader {
 	 */
 	private tryNormalizeFontSize(size: string | undefined): string | undefined {
 		if (!size) {
+			consoleObservableLogger.debug(`>>> Entering tryNormalizeFontSize(size=${size})`);
+			consoleObservableLogger.debug(`<<< Exiting tryNormalizeFontSize(size=${size})`);
 			return undefined;
 		}
 
@@ -493,14 +562,18 @@ export class FileIconThemeLoader {
 function handleParentFolder(key: string, selectors: css.Builder): string {
 	const lastIndexOfSlash = key.lastIndexOf('/');
 	if (lastIndexOfSlash >= 0) {
+		consoleObservableLogger.debug(`>>> Entering handleParentFolder(key=${key},selectors=${selectors})`);
 		const parentFolder = key.substring(0, lastIndexOfSlash);
 		selectors.push(css.inline`.${classSelectorPart(parentFolder)}-name-dir-icon`);
+		consoleObservableLogger.debug(`handleParentFolder(key=${key},selectors=${selectors}): parentFolder → ${parentFolder}`);
 		return key.substring(lastIndexOfSlash + 1);
 	}
 	return key;
 }
 
 function classSelectorPart(str: string): css.CssFragment {
+	consoleObservableLogger.debug(`>>> Entering classSelectorPart(str=${str})`);
 	str = fileIconSelectorEscape(str);
+	consoleObservableLogger.debug(`classSelectorPart(str=${str}): str → ${str}`);
 	return css.className(str, true);
 }

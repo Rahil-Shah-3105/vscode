@@ -5,6 +5,7 @@
 
 import './media/chatPhoneInputPresenter.css';
 import * as dom from '../../../../../../base/browser/dom.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { renderIcon } from '../../../../../../base/browser/ui/iconLabel/iconLabels.js';
 import { Gesture, EventType as TouchEventType } from '../../../../../../base/browser/touch.js';
 import { BaseActionViewItem } from '../../../../../../base/browser/ui/actionbar/actionViewItems.js';
@@ -127,8 +128,10 @@ class ChatPhoneInputPresenterService extends Disposable implements IChatPhoneInp
 	setImpl(impl: IChatPhonePresenterImpl): IDisposable {
 		this._impl.set(impl, undefined);
 		return toDisposable(() => {
+		consoleObservableLogger.debug(`>>> Entering setImpl(impl=${impl})`);
 			if (this._impl.get() === impl) {
 				this._impl.set(undefined, undefined);
+				consoleObservableLogger.debug(`<<< Exiting setImpl(impl=${impl})`);
 			}
 		});
 	}
@@ -166,18 +169,25 @@ export class MobileChatInputCombinedPickerActionItem extends BaseActionViewItem 
 		// each tap twice (container runs the action, trigger opens the sheet).
 		this.element = container;
 		container.classList.add('chat-input-picker-item');
+		consoleObservableLogger.debug(`render(container=${container}): this.element → ${this.element}`);
 		this._renderDisposables.clear();
 
 		const trigger = dom.append(container, dom.$('a.action-label.chat-phone-input-chip'));
+		consoleObservableLogger.debug(`render(container=${container}): trigger → ${trigger}`);
 		trigger.tabIndex = 0;
 		trigger.role = 'button';
+		consoleObservableLogger.debug(`render(container=${container}): trigger.tabIndex → ${trigger.tabIndex}`);
+		consoleObservableLogger.debug(`render(container=${container}): trigger.role → ${trigger.role}`);
 		this._triggerElement = trigger;
 
 		this._renderDisposables.add(Gesture.addTarget(trigger));
+		consoleObservableLogger.debug(`render(container=${container}): this._triggerElement → ${this._triggerElement}`);
 		for (const eventType of [dom.EventType.CLICK, TouchEventType.Tap]) {
+			consoleObservableLogger.debug(`>>> Entering render(container=${container})`);
 			this._renderDisposables.add(dom.addDisposableListener(trigger, eventType, e => {
 				dom.EventHelper.stop(e, true);
 				this._showSheet();
+			consoleObservableLogger.debug(`<<< Exiting render(container=${container})`);
 			}));
 		}
 		this._renderDisposables.add(dom.addDisposableListener(trigger, dom.EventType.KEY_DOWN, e => {
@@ -191,6 +201,7 @@ export class MobileChatInputCombinedPickerActionItem extends BaseActionViewItem 
 		// or the selected model changes.
 		this._renderDisposables.add(autorun(reader => {
 			const currentMode = this._modeDelegate.currentMode.read(reader);
+			consoleObservableLogger.debug(`render(container=${container}): currentMode → ${currentMode}`);
 			currentMode.label.read(reader);
 			currentMode.icon.read(reader);
 			this._modelDelegate.currentModel.read(reader);
@@ -201,27 +212,35 @@ export class MobileChatInputCombinedPickerActionItem extends BaseActionViewItem 
 	private _updateTrigger(): void {
 		const trigger = this._triggerElement;
 		if (!trigger) {
+			consoleObservableLogger.debug('>>> Entering _updateTrigger()');
+			consoleObservableLogger.debug('<<< Exiting _updateTrigger()');
 			return;
 		}
 		dom.clearNode(trigger);
 
 		const currentMode = this._modeDelegate.currentMode.get();
+		consoleObservableLogger.debug(`_updateTrigger(): currentMode → ${currentMode}`);
 		const modeIcon = currentMode.icon.get();
+		consoleObservableLogger.debug(`_updateTrigger(): modeIcon → ${modeIcon}`);
 		if (modeIcon) {
 			dom.append(trigger, renderIcon(modeIcon));
 		}
 
 		const currentModel = this._modelDelegate.currentModel.get();
+		consoleObservableLogger.debug(`_updateTrigger(): currentModel → ${currentModel}`);
 		if (currentModel && this._modelDelegate.getPresentationOptions().showModelIcon) {
 			dom.append(trigger, renderIcon(getModelProviderIcon(currentModel)));
 		}
 		const labelText = currentModel?.metadata.name
 			?? localize('chatPhoneInput.autoLabel', "Auto");
 		const labelSpan = dom.append(trigger, dom.$('span.chat-input-picker-label'));
+		consoleObservableLogger.debug(`_updateTrigger(): labelSpan → ${labelSpan}`);
 		labelSpan.textContent = labelText;
 
+		consoleObservableLogger.debug(`_updateTrigger(): labelSpan.textContent → ${labelSpan.textContent}`);
 		const ariaParts: string[] = [];
 		const modeLabel = currentMode.label.get();
+		consoleObservableLogger.debug(`_updateTrigger(): modeLabel → ${modeLabel}`);
 		if (modeLabel) {
 			ariaParts.push(modeLabel);
 		}
@@ -238,6 +257,8 @@ export class MobileChatInputCombinedPickerActionItem extends BaseActionViewItem 
 
 	private async _showSheet(): Promise<void> {
 		const trigger = this._triggerElement;
+		consoleObservableLogger.debug(`_showSheet(): trigger → ${trigger}`);
+		consoleObservableLogger.debug('>>> Entering _showSheet()');
 		if (!trigger) {
 			return;
 		}
@@ -252,5 +273,6 @@ export class MobileChatInputCombinedPickerActionItem extends BaseActionViewItem 
 			trigger.setAttribute('aria-expanded', 'false');
 			trigger.focus();
 		}
+		consoleObservableLogger.debug('<<< Exiting _showSheet()');
 	}
 }

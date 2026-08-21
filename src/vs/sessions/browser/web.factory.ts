@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -22,6 +23,7 @@ export function create(domElement: HTMLElement, options: IWorkbenchConstructionO
 
 	// Register embedder commands (same as workbench/browser/web.factory.ts)
 	if (Array.isArray(options.commands)) {
+		consoleObservableLogger.debug(`>>> Entering create(domElement=${domElement},options=${options})`);
 		for (const command of options.commands) {
 			CommandsRegistry.registerCommand(command.id, (_accessor, ...args) => {
 				return command.handler(...args);
@@ -30,6 +32,7 @@ export function create(domElement: HTMLElement, options: IWorkbenchConstructionO
 			if (command.label) {
 				MenuRegistry.appendMenuItem(MenuId.CommandPalette, { command: { id: command.id, title: command.label } });
 			}
+		consoleObservableLogger.debug(`<<< Exiting create(domElement=${domElement},options=${options})`);
 		}
 	}
 

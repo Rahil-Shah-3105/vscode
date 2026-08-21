@@ -7,6 +7,7 @@ import { Disposable, DisposableStore, IDisposable } from '../../../base/common/l
 import { localize } from '../../../nls.js';
 import { IInstantiationService } from '../../instantiation/common/instantiation.js';
 import type { IChangesetOperationContribution, IChangesetOperationContext, IChangesetOperationRegistry } from '../common/agentHostChangesetOperationService.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { ChangesetOperationScope, ChangesetOperationStatus, SessionLifecycle, type ChangesetOperation } from '../common/state/sessionState.js';
 import { AgentHostStateManager, IAgentHostStateManager } from './agentHostStateManager.js';
 import { AgentHostSyncOperationHandler } from './agentHostSyncOperationHandler.js';
@@ -23,12 +24,17 @@ export class AgentHostSyncOperationContribution extends Disposable implements IC
 	}
 
 	registerHandlers(registry: IChangesetOperationRegistry): IDisposable {
+		consoleObservableLogger.debug(`>>> Entering registerHandlers(registry=${registry})`);
 		this._registry = registry;
 		const store = new DisposableStore();
+		consoleObservableLogger.debug(`registerHandlers(registry=${registry}): store → ${store}`);
 		const getSessionState = (sessionKey: string) => this._stateManager.getSessionState(sessionKey);
 		const handler = this._instantiationService.createInstance(AgentHostSyncOperationHandler, getSessionState, (sessionKey: string) => this._onSynced(sessionKey));
+		consoleObservableLogger.debug(`registerHandlers(registry=${registry}): handler → ${handler}`);
 		store.add(registry.registerChangesetOperationHandler(AgentHostSyncOperationHandler.OPERATION_SYNC, handler));
 		store.add({ dispose: () => { this._registry = undefined; } });
+		consoleObservableLogger.debug(`registerHandlers(registry=${registry}): this._registry → ${this._registry}`);
+		consoleObservableLogger.debug(`<<< Exiting registerHandlers(registry=${registry})`);
 		return store;
 	}
 
@@ -36,6 +42,8 @@ export class AgentHostSyncOperationContribution extends Disposable implements IC
 		// New Session
 		const state = this._stateManager.getSessionState(sessionKey);
 		if (state?.lifecycle === SessionLifecycle.Creating && (gitState?.uncommittedChanges ?? 0) > 0) {
+			consoleObservableLogger.debug('>>> Entering getOperations()');
+			consoleObservableLogger.debug('<<< Exiting getOperations()');
 			return undefined;
 		}
 

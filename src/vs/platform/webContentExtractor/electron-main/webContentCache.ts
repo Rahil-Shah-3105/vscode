@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -28,6 +29,7 @@ export class WebContentCache {
 	 * Add a web content extraction result to the cache.
 	 */
 	public add(uri: URI, options: IWebContentExtractorOptions | undefined, result: WebContentExtractResult) {
+		consoleObservableLogger.debug(`>>> Entering add(uri=${uri},options=${options},result=${result})`);
 		let expiration: number;
 		switch (result.status) {
 			case 'ok':
@@ -41,6 +43,7 @@ export class WebContentCache {
 
 		const key = WebContentCache.getKey(uri, options);
 		this._cache.set(key, { result, options, expiration });
+		consoleObservableLogger.warn(`add(uri=${uri},options=${options},result=${result}): key → ${key}`);
 	}
 
 	/**
@@ -48,8 +51,12 @@ export class WebContentCache {
 	 */
 	public tryGet(uri: URI, options: IWebContentExtractorOptions | undefined): WebContentExtractResult | undefined {
 		const key = WebContentCache.getKey(uri, options);
+		consoleObservableLogger.warn(`tryGet(uri=${uri},options=${options}): key → ${key}`);
 		const entry = this._cache.get(key);
+		consoleObservableLogger.debug(`tryGet(uri=${uri},options=${options}): entry → ${entry}`);
 		if (entry === undefined) {
+			consoleObservableLogger.debug(`>>> Entering tryGet(uri=${uri},options=${options})`);
+			consoleObservableLogger.debug(`<<< Exiting tryGet(uri=${uri},options=${options})`);
 			return undefined;
 		}
 
@@ -65,10 +72,14 @@ export class WebContentCache {
 	 * Clear all cached entries.
 	 */
 	public clear() {
+		consoleObservableLogger.debug('>>> Entering clear()');
 		this._cache.clear();
+		consoleObservableLogger.debug('<<< Exiting clear()');
 	}
 
 	private static getKey(uri: URI, options: IWebContentExtractorOptions | undefined): string {
+		consoleObservableLogger.debug(`>>> Entering getKey(uri=${uri},options=${options})`);
+		consoleObservableLogger.debug(`<<< Exiting getKey(uri=${uri},options=${options})`);
 		return `${!!options?.followRedirects}${extUriIgnorePathCase.getComparisonKey(uri)}`;
 	}
 }

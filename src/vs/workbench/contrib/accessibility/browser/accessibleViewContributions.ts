@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -14,10 +15,13 @@ export class AccesibleViewHelpContribution extends Disposable {
 	static ID: 'accesibleViewHelpContribution';
 	constructor() {
 		super();
+		consoleObservableLogger.debug('>>> Entering constructor()');
 		this._register(AccessibilityHelpAction.addImplementation(115, 'accessible-view-help', accessor => {
 			accessor.get(IAccessibleViewService).showAccessibleViewHelp();
+		consoleObservableLogger.debug('<<< Exiting constructor()');
 			return true;
 		}, accessibleViewIsShown));
+		consoleObservableLogger.error('Exception in constructor()');
 	}
 }
 
@@ -27,6 +31,7 @@ export class AccesibleViewContributions extends Disposable {
 		super();
 		AccessibleViewRegistry.getImplementations().forEach(impl => {
 			const implementation = (accessor: ServicesAccessor) => {
+				consoleObservableLogger.debug(`>>> Entering implementation(accessor=${accessor})`);
 				const provider: AccessibleContentProvider | ExtensionContentProvider | undefined = impl.getProvider(accessor);
 				if (!provider) {
 					return false;
@@ -36,6 +41,8 @@ export class AccesibleViewContributions extends Disposable {
 					return true;
 				} catch {
 					provider.dispose();
+					consoleObservableLogger.error(`Exception in implementation(accessor=${accessor}): (no error binding)`);
+					consoleObservableLogger.debug(`<<< Exiting implementation(accessor=${accessor})`);
 					return false;
 				}
 			};

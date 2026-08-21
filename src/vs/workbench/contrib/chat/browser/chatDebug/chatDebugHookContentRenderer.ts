@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import * as DOM from '../../../../../base/browser/dom.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { DisposableStore } from '../../../../../base/common/lifecycle.js';
 import { localize } from '../../../../../nls.js';
 import { IClipboardService } from '../../../../../platform/clipboard/common/clipboardService.js';
@@ -20,15 +21,20 @@ const $ = DOM.$;
  */
 export async function renderHookContent(content: IChatDebugEventHookContent, languageService: ILanguageService, clipboardService?: IClipboardService, scrollable?: { scanDomNode(): void }): Promise<{ element: HTMLElement; disposables: DisposableStore }> {
 	const disposables = new DisposableStore();
+	consoleObservableLogger.debug(`renderHookContent(content=${content},languageService=${languageService},clipboardService=${clipboardService},scrollable=${scrollable}): disposables → ${disposables}`);
 	const container = $('div.chat-debug-message-content');
+	consoleObservableLogger.debug(`renderHookContent(content=${content},languageService=${languageService},clipboardService=${clipboardService},scrollable=${scrollable}): container → ${container}`);
 	container.tabIndex = 0;
 
+	consoleObservableLogger.debug(`renderHookContent(content=${content},languageService=${languageService},clipboardService=${clipboardService},scrollable=${scrollable}): container.tabIndex → ${container.tabIndex}`);
 	// Header: hook type
 	DOM.append(container, $('div.chat-debug-message-content-title', undefined, content.hookType));
 
 	// Status summary line
 	const statusParts: string[] = [];
 	if (content.result !== undefined) {
+		consoleObservableLogger.debug(`>>> Entering renderHookContent(content=${content},languageService=${languageService},clipboardService=${clipboardService},scrollable=${scrollable})`);
+		consoleObservableLogger.debug(`<<< Exiting renderHookContent(content=${content},languageService=${languageService},clipboardService=${clipboardService},scrollable=${scrollable})`);
 		statusParts.push(formatHookResult(content.result));
 	}
 	if (content.exitCode !== undefined) {
@@ -43,6 +49,7 @@ export async function renderHookContent(content: IChatDebugEventHookContent, lan
 
 	// Build collapsible sections for command, input, output, and error
 	const sectionsContainer = DOM.append(container, $('div.chat-debug-message-sections'));
+	consoleObservableLogger.debug(`renderHookContent(content=${content},languageService=${languageService},clipboardService=${clipboardService},scrollable=${scrollable}): sectionsContainer → ${sectionsContainer}`);
 
 	if (content.command) {
 		const { plainText, tokenizedHtml } = await tokenizeContent(content.command, languageService);
@@ -76,6 +83,7 @@ function formatHookResult(result: ChatDebugHookResult): string {
 		case ChatDebugHookResult.NonBlockingError:
 			return localize('chatDebug.hook.result.nonBlockingError', "Non-blocking Error");
 		default:
+			consoleObservableLogger.debug(`<<< Exiting formatHookResult(result=${result})`);
 			return String(result);
 	}
 }
@@ -88,6 +96,9 @@ export function hookContentToPlainText(content: IChatDebugEventHookContent): str
 	lines.push(localize('chatDebug.hook.typeLabel', "Hook Type: {0}", content.hookType));
 
 	if (content.result !== undefined) {
+		consoleObservableLogger.debug(`>>> Entering hookContentToPlainText(content=${content})`);
+		consoleObservableLogger.error(`Exception in hookContentToPlainText(content=${content}): (no error binding)`);
+		consoleObservableLogger.debug(`<<< Exiting hookContentToPlainText(content=${content})`);
 		lines.push(localize('chatDebug.hook.resultLabel', "Result: {0}", formatHookResult(content.result)));
 	}
 	if (content.exitCode !== undefined) {
@@ -119,6 +130,7 @@ export function hookContentToPlainText(content: IChatDebugEventHookContent): str
 		lines.push(`[${localize('chatDebug.hook.output', "Output")}]`);
 		try {
 			const parsed = JSON.parse(content.output);
+			consoleObservableLogger.debug(`hookContentToPlainText(content=${content}): parsed → ${parsed}`);
 			lines.push(JSON.stringify(parsed, null, 2));
 		} catch {
 			lines.push(content.output);

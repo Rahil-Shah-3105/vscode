@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -94,7 +95,9 @@ export interface IWorkspaceInformation extends IWorkspace {
 }
 
 export function isRemoteDiagnosticError(x: unknown): x is IRemoteDiagnosticError {
+	consoleObservableLogger.debug(`>>> Entering isRemoteDiagnosticError(x=${x})`);
 	const candidate = x as IRemoteDiagnosticError | undefined;
+	consoleObservableLogger.debug(`<<< Exiting isRemoteDiagnosticError(x=${x})`);
 	return !!candidate?.hostName && !!candidate?.errorMessage;
 }
 
@@ -102,10 +105,14 @@ export class NullDiagnosticsService implements IDiagnosticsService {
 	_serviceBrand: undefined;
 
 	async getPerformanceInfo(mainProcessInfo: IMainProcessDiagnostics, remoteInfo: (IRemoteDiagnosticInfo | IRemoteDiagnosticError)[], options?: { skipCache?: boolean; unbounded?: boolean }): Promise<PerformanceInfo> {
+		consoleObservableLogger.debug(`>>> Entering getPerformanceInfo(mainProcessInfo=${mainProcessInfo},remoteInfo=${remoteInfo},options=${options})`);
+		consoleObservableLogger.debug(`<<< Exiting getPerformanceInfo(mainProcessInfo=${mainProcessInfo},remoteInfo=${remoteInfo},options=${options})`);
 		return {};
 	}
 
 	async getSystemInfo(mainProcessInfo: IMainProcessDiagnostics, remoteInfo: (IRemoteDiagnosticInfo | IRemoteDiagnosticError)[]): Promise<SystemInfo> {
+		consoleObservableLogger.debug(`>>> Entering getSystemInfo(mainProcessInfo=${mainProcessInfo},remoteInfo=${remoteInfo})`);
+		consoleObservableLogger.debug(`<<< Exiting getSystemInfo(mainProcessInfo=${mainProcessInfo},remoteInfo=${remoteInfo})`);
 		return {
 			processArgs: 'nullProcessArgs',
 			gpuStatus: 'nullGpuStatus',
@@ -118,10 +125,14 @@ export class NullDiagnosticsService implements IDiagnosticsService {
 	}
 
 	async getDiagnostics(mainProcessInfo: IMainProcessDiagnostics, remoteInfo: (IRemoteDiagnosticInfo | IRemoteDiagnosticError)[]): Promise<string> {
+		consoleObservableLogger.debug(`>>> Entering getDiagnostics(mainProcessInfo=${mainProcessInfo},remoteInfo=${remoteInfo})`);
+		consoleObservableLogger.debug(`<<< Exiting getDiagnostics(mainProcessInfo=${mainProcessInfo},remoteInfo=${remoteInfo})`);
 		return '';
 	}
 
 	async getWorkspaceFileExtensions(workspace: IWorkspace): Promise<{ extensions: string[] }> {
+		consoleObservableLogger.debug(`>>> Entering getWorkspaceFileExtensions(workspace=${workspace})`);
+		consoleObservableLogger.debug(`<<< Exiting getWorkspaceFileExtensions(workspace=${workspace})`);
 		return { extensions: [] };
 	}
 

@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -56,23 +57,32 @@ export interface IChatCodeBlockActionContext extends ICodeBlockActionContext {
 }
 
 export function isCodeBlockActionContext(thing: unknown): thing is ICodeBlockActionContext {
+	consoleObservableLogger.debug(`>>> Entering isCodeBlockActionContext(thing=${thing})`);
+	consoleObservableLogger.debug(`<<< Exiting isCodeBlockActionContext(thing=${thing})`);
 	return typeof thing === 'object' && thing !== null && 'code' in thing && 'element' in thing;
 }
 
 export function isCodeCompareBlockActionContext(thing: unknown): thing is ICodeCompareBlockActionContext {
+	consoleObservableLogger.debug(`>>> Entering isCodeCompareBlockActionContext(thing=${thing})`);
+	consoleObservableLogger.debug(`<<< Exiting isCodeCompareBlockActionContext(thing=${thing})`);
 	return typeof thing === 'object' && thing !== null && 'element' in thing && 'diffEditor' in thing && 'toggleDiffViewMode' in thing;
 }
 
 function isResponseFiltered(context: ICodeBlockActionContext) {
+	consoleObservableLogger.debug(`>>> Entering isResponseFiltered(context=${context})`);
+	consoleObservableLogger.debug(`<<< Exiting isResponseFiltered(context=${context})`);
 	return isResponseVM(context.element) && context.element.errorDetails?.responseIsFiltered;
 }
 
 abstract class ChatCodeBlockAction extends Action2 {
 	run(accessor: ServicesAccessor, ...args: unknown[]) {
+		consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor},args=${args})`);
 		let context = args[0];
 		if (!isCodeBlockActionContext(context)) {
 			const codeEditorService = accessor.get(ICodeEditorService);
+			consoleObservableLogger.debug(`run(accessor=${accessor},args=${args}): codeEditorService → ${codeEditorService}`);
 			const editor = codeEditorService.getFocusedCodeEditor() || codeEditorService.getActiveCodeEditor();
+			consoleObservableLogger.debug(`run(accessor=${accessor},args=${args}): editor → ${editor}`);
 			if (!editor) {
 				return;
 			}
@@ -83,6 +93,7 @@ abstract class ChatCodeBlockAction extends Action2 {
 			}
 		}
 
+		consoleObservableLogger.debug(`<<< Exiting run(accessor=${accessor},args=${args})`);
 		return this.runWithContext(accessor, context);
 	}
 
@@ -102,12 +113,14 @@ export class CodeBlockActionRendering extends Disposable implements IWorkbenchCo
 		@ILabelService labelService: ILabelService,
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(actionViewItemService=${actionViewItemService},instantiationService=${instantiationService},labelService=${labelService})`);
 
 		const copyCodeBlockActionRendering = this._register(actionViewItemService.register(MenuId.ChatCodeBlock, 'workbench.action.chat.copyCodeBlock', (action, options) => {
 			if (!(action instanceof MenuItemAction)) {
 				return undefined;
 			}
 
+		consoleObservableLogger.debug(`constructor(actionViewItemService=${actionViewItemService},instantiationService=${instantiationService},labelService=${labelService}): copyCodeBlockActionRendering → ${copyCodeBlockActionRendering}`);
 			return instantiationService.createInstance(ChatCopyActionViewItem, action, options);
 		}));
 
@@ -119,25 +132,33 @@ export class CodeBlockActionRendering extends Disposable implements IWorkbenchCo
 				protected override getTooltip(): string {
 					const context = this._context;
 					if (isCodeBlockActionContext(context) && context.codemapperUri) {
+						consoleObservableLogger.debug('>>> Entering getTooltip()');
 						const label = labelService.getUriLabel(context.codemapperUri, { relative: true });
+						consoleObservableLogger.debug('<<< Exiting getTooltip()');
+						consoleObservableLogger.debug(`getTooltip(): label → ${label}`);
 						return localize('interactive.applyInEditorWithURL.label', "Apply to {0}", label);
 					}
 					return super.getTooltip();
 				}
 				override setActionContext(newContext: unknown): void {
+					consoleObservableLogger.debug(`>>> Entering setActionContext(newContext=${newContext})`);
 					super.setActionContext(newContext);
 					this.updateTooltip();
+					consoleObservableLogger.debug(`<<< Exiting setActionContext(newContext=${newContext})`);
 				}
 			}, action, undefined);
 		});
 
+		consoleObservableLogger.debug(`constructor(actionViewItemService=${actionViewItemService},instantiationService=${instantiationService},labelService=${labelService}): disposable → ${disposable}`);
 		// Reduces flicker a bit on reload/restart
 		markAsSingleton(copyCodeBlockActionRendering);
 		markAsSingleton(disposable);
+		consoleObservableLogger.debug(`<<< Exiting constructor(actionViewItemService=${actionViewItemService},instantiationService=${instantiationService},labelService=${labelService})`);
 	}
 }
 
 export function registerChatCodeBlockActions() {
+	consoleObservableLogger.debug('>>> Entering registerChatCodeBlockActions()');
 	registerAction2(class CopyCodeBlockAction extends Action2 {
 		constructor() {
 			super({
@@ -152,6 +173,7 @@ export function registerChatCodeBlockActions() {
 					order: 30
 				}
 			});
+			consoleObservableLogger.debug('<<< Exiting constructor()');
 		}
 
 		run(accessor: ServicesAccessor, ...args: unknown[]) {
@@ -320,9 +342,11 @@ export function registerChatCodeBlockActions() {
 		}
 
 		override runWithContext(accessor: ServicesAccessor, context: ICodeBlockActionContext) {
+			consoleObservableLogger.debug(`>>> Entering runWithContext(accessor=${accessor},context=${context})`);
 			if (!this.operation) {
 				this.operation = accessor.get(IInstantiationService).createInstance(ApplyCodeBlockOperation);
 			}
+			consoleObservableLogger.debug(`<<< Exiting runWithContext(accessor=${accessor},context=${context})`);
 			return this.operation.run(context);
 		}
 	});
@@ -355,6 +379,7 @@ export function registerChatCodeBlockActions() {
 					weight: KeybindingWeight.ExternalExtension + 1
 				},
 			});
+			const startTime: number = Date.now();
 		}
 
 		override runWithContext(accessor: ServicesAccessor, context: ICodeBlockActionContext) {
@@ -518,20 +543,31 @@ export function registerChatCodeBlockActions() {
 
 	function navigateCodeBlocks(accessor: ServicesAccessor, reverse?: boolean): void {
 		const codeEditorService = accessor.get(ICodeEditorService);
+		consoleObservableLogger.debug(`navigateCodeBlocks(accessor=${accessor},reverse=${reverse}): codeEditorService → ${codeEditorService}`);
 		const chatWidgetService = accessor.get(IChatWidgetService);
+		consoleObservableLogger.debug(`navigateCodeBlocks(accessor=${accessor},reverse=${reverse}): chatWidgetService → ${chatWidgetService}`);
 		const widget = chatWidgetService.lastFocusedWidget;
+		consoleObservableLogger.debug(`navigateCodeBlocks(accessor=${accessor},reverse=${reverse}): widget → ${widget}`);
 		if (!widget) {
+			consoleObservableLogger.debug(`>>> Entering navigateCodeBlocks(accessor=${accessor},reverse=${reverse})`);
+			consoleObservableLogger.debug(`<<< Exiting navigateCodeBlocks(accessor=${accessor},reverse=${reverse})`);
 			return;
 		}
 
 		const editor = codeEditorService.getFocusedCodeEditor();
+		consoleObservableLogger.debug(`navigateCodeBlocks(accessor=${accessor},reverse=${reverse}): editor → ${editor}`);
 		const editorUri = editor?.getModel()?.uri;
+		consoleObservableLogger.debug(`navigateCodeBlocks(accessor=${accessor},reverse=${reverse}): editorUri → ${editorUri}`);
 		const curCodeBlockInfo = editorUri ? widget.getCodeBlockInfoForEditor(editorUri) : undefined;
+		consoleObservableLogger.debug(`navigateCodeBlocks(accessor=${accessor},reverse=${reverse}): curCodeBlockInfo → ${curCodeBlockInfo}`);
 		const focused = !widget.inputEditor.hasWidgetFocus() && widget.getFocus();
+		consoleObservableLogger.debug(`navigateCodeBlocks(accessor=${accessor},reverse=${reverse}): focused → ${focused}`);
 		const focusedResponse = isResponseVM(focused) ? focused : undefined;
+		consoleObservableLogger.debug(`navigateCodeBlocks(accessor=${accessor},reverse=${reverse}): focusedResponse → ${focusedResponse}`);
 
 		const elementId = curCodeBlockInfo?.elementId;
 		const element = elementId ? widget.viewModel?.getItems().find(item => item.id === elementId) : undefined;
+		consoleObservableLogger.debug(`navigateCodeBlocks(accessor=${accessor},reverse=${reverse}): element → ${element}`);
 		const currentResponse = element ??
 			(focusedResponse ?? widget.viewModel?.getItems().reverse().find((item): item is IChatResponseViewModel => isResponseVM(item)));
 		if (!currentResponse || !isResponseVM(currentResponse)) {
@@ -540,6 +576,7 @@ export function registerChatCodeBlockActions() {
 
 		widget.reveal(currentResponse);
 		const responseCodeblocks = widget.getCodeBlockInfosForResponse(currentResponse);
+		consoleObservableLogger.debug(`navigateCodeBlocks(accessor=${accessor},reverse=${reverse}): responseCodeblocks → ${responseCodeblocks}`);
 		const focusIdx = curCodeBlockInfo ?
 			(curCodeBlockInfo.codeBlockIndex + (reverse ? -1 : 1) + responseCodeblocks.length) % responseCodeblocks.length :
 			reverse ? responseCodeblocks.length - 1 : 0;
@@ -590,21 +627,30 @@ export function registerChatCodeBlockActions() {
 			navigateCodeBlocks(accessor, true);
 		}
 	});
+	consoleObservableLogger.debug('<<< Exiting registerChatCodeBlockActions()');
 }
 
 function getContextFromEditor(editor: ICodeEditor, accessor: ServicesAccessor): ICodeBlockActionContext | undefined {
 	const chatWidgetService = accessor.get(IChatWidgetService);
+	consoleObservableLogger.debug(`getContextFromEditor(editor=${editor},accessor=${accessor}): chatWidgetService → ${chatWidgetService}`);
 	const chatCodeBlockContextProviderService = accessor.get(IChatCodeBlockContextProviderService);
+	consoleObservableLogger.debug(`getContextFromEditor(editor=${editor},accessor=${accessor}): chatCodeBlockContextProviderService → ${chatCodeBlockContextProviderService}`);
 	const model = editor.getModel();
+	consoleObservableLogger.debug(`getContextFromEditor(editor=${editor},accessor=${accessor}): model → ${model}`);
 	if (!model) {
+		consoleObservableLogger.debug(`>>> Entering getContextFromEditor(editor=${editor},accessor=${accessor})`);
+		consoleObservableLogger.debug(`<<< Exiting getContextFromEditor(editor=${editor},accessor=${accessor})`);
 		return;
 	}
 
 	const widget = chatWidgetService.lastFocusedWidget;
+	consoleObservableLogger.debug(`getContextFromEditor(editor=${editor},accessor=${accessor}): widget → ${widget}`);
 	const codeBlockInfo = widget?.getCodeBlockInfoForEditor(model.uri);
+	consoleObservableLogger.debug(`getContextFromEditor(editor=${editor},accessor=${accessor}): codeBlockInfo → ${codeBlockInfo}`);
 	if (!codeBlockInfo) {
 		for (const provider of chatCodeBlockContextProviderService.providers) {
 			const context = provider.getCodeBlockContext(editor);
+			consoleObservableLogger.debug(`getContextFromEditor(editor=${editor},accessor=${accessor}): context → ${context}`);
 			if (context) {
 				return context;
 			}
@@ -624,6 +670,7 @@ function getContextFromEditor(editor: ICodeEditor, accessor: ServicesAccessor): 
 }
 
 export function registerChatCodeCompareBlockActions() {
+consoleObservableLogger.debug('>>> Entering registerChatCodeCompareBlockActions()');
 
 	abstract class ChatCompareCodeBlockAction extends Action2 {
 		run(accessor: ServicesAccessor, ...args: unknown[]) {
@@ -774,4 +821,5 @@ export function registerChatCodeCompareBlockActions() {
 			});
 		}
 	});
+	consoleObservableLogger.debug('<<< Exiting registerChatCodeCompareBlockActions()');
 }

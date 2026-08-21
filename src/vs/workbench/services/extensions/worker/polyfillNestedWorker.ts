@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -12,7 +13,9 @@ declare type MessageEventHandler = ((ev: MessageEvent<any>) => any) | null;
 const _bootstrapFnSource = (function _bootstrapFn(workerUrl: string) {
 
 	const listener: EventListener = (event: Event): void => {
+		consoleObservableLogger.debug(`>>> Entering listener(event=${event})`);
 		// uninstall handler
+		consoleObservableLogger.debug(`<<< Exiting listener(event=${event})`);
 		globalThis.removeEventListener('message', listener);
 
 		// get data

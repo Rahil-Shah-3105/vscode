@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -16,6 +17,8 @@ export class ChatEditingTextModelContentProvider implements ITextModelContentPro
 	public static readonly scheme = Schemas.chatEditingModel;
 
 	public static getFileURI(chatSessionResource: URI, documentId: string, path: string): URI {
+		consoleObservableLogger.debug(`>>> Entering getFileURI(chatSessionResource=${chatSessionResource},documentId=${documentId},path=${path})`);
+		consoleObservableLogger.debug(`<<< Exiting getFileURI(chatSessionResource=${chatSessionResource},documentId=${documentId},path=${path})`);
 		return URI.from({
 			scheme: ChatEditingTextModelContentProvider.scheme,
 			path,
@@ -31,6 +34,8 @@ export class ChatEditingTextModelContentProvider implements ITextModelContentPro
 	async provideTextContent(resource: URI): Promise<ITextModel | null> {
 		const existing = this._modelService.getModel(resource);
 		if (existing && !existing.isDisposed()) {
+			consoleObservableLogger.debug(`>>> Entering provideTextContent(resource=${resource})`);
+			consoleObservableLogger.debug(`<<< Exiting provideTextContent(resource=${resource})`);
 			return existing;
 		}
 
@@ -39,6 +44,7 @@ export class ChatEditingTextModelContentProvider implements ITextModelContentPro
 		const session = this._chatEditingService.getEditingSession(URI.revive(data.chatSessionResource));
 
 		const entry = session?.entries.get().find(candidate => candidate.entryId === data.documentId);
+		consoleObservableLogger.debug(`provideTextContent(resource=${resource}): entry → ${entry}`);
 		if (!entry) {
 			return null;
 		}
@@ -51,6 +57,8 @@ type ChatEditingSnapshotTextModelContentQueryData = { session: UriComponents; re
 
 export class ChatEditingSnapshotTextModelContentProvider implements ITextModelContentProvider {
 	public static getSnapshotFileURI(chatSessionResource: URI, requestId: string | undefined, undoStop: string | undefined, path: string, scheme: string, authority: string): URI {
+		consoleObservableLogger.debug(`>>> Entering getSnapshotFileURI(chatSessionResource=${chatSessionResource},requestId=${requestId},undoStop=${undoStop},path=${path},scheme=${scheme},authority=${authority})`);
+		consoleObservableLogger.debug(`<<< Exiting getSnapshotFileURI(chatSessionResource=${chatSessionResource},requestId=${requestId},undoStop=${undoStop},path=${path},scheme=${scheme},authority=${authority})`);
 		return URI.from({
 			scheme: Schemas.chatEditingSnapshotScheme,
 			path,
@@ -67,6 +75,9 @@ export class ChatEditingSnapshotTextModelContentProvider implements ITextModelCo
 	 */
 	public static getOriginalFileURI(resource: URI): URI | undefined {
 		if (resource.scheme !== Schemas.chatEditingSnapshotScheme) {
+			consoleObservableLogger.debug(`>>> Entering getOriginalFileURI(resource=${resource})`);
+			consoleObservableLogger.error(`Exception in getOriginalFileURI(resource=${resource}): (no error binding)`);
+			consoleObservableLogger.debug(`<<< Exiting getOriginalFileURI(resource=${resource})`);
 			return resource;
 		}
 

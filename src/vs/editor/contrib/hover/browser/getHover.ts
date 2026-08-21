@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -29,6 +30,7 @@ async function executeProvider(provider: HoverProvider, ordinal: number, model: 
 		.resolve(provider.provideHover(model, position, token))
 		.catch(onUnexpectedExternalError);
 	if (!result || !isValid(result)) {
+		consoleObservableLogger.error(`Exception in executeProvider(provider=${provider},ordinal=${ordinal},model=${model},position=${position},token=<redacted>): ${(onUnexpectedExternalError as Error).message}`, onUnexpectedExternalError);
 		return undefined;
 	}
 	return new HoverProviderResult(provider, result, ordinal);

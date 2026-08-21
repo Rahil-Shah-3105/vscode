@@ -5,6 +5,7 @@
 
 import { TelemetryConfiguration, TelemetryLevel } from '../../telemetry/common/telemetry.js';
 import type { AgentHostClientType } from './agentHostClientInfo.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 
 export const enum AgentHostLaunchKind {
 	VSCodeMainProcess = 'vscode_main_process',
@@ -41,6 +42,8 @@ export interface IAgentHostClientTelemetryContext {
 }
 
 export function createUnknownAgentHostClientTelemetryContext(clientType: AgentHostClientType): IAgentHostClientTelemetryContext {
+	consoleObservableLogger.debug(`>>> Entering createUnknownAgentHostClientTelemetryContext(clientType=${clientType})`);
+	consoleObservableLogger.debug(`<<< Exiting createUnknownAgentHostClientTelemetryContext(clientType=${clientType})`);
 	return {
 		clientType,
 		connectionKind: AgentHostClientConnectionKind.Unknown,
@@ -59,6 +62,8 @@ export function toAgentHostClientMeta(connectionKind: AgentHostClientConnectionK
 		[CLIENT_TELEMETRY_LEVEL_META_KEY]: telemetryLevelToAgentHostValue(telemetryLevel),
 	};
 	if (connectionKind !== undefined && connectionKind !== AgentHostClientConnectionKind.Unknown) {
+		consoleObservableLogger.debug(`>>> Entering toAgentHostClientMeta(connectionKind=${connectionKind},telemetryLevel=${telemetryLevel},machineId=${machineId},devDeviceId=${devDeviceId})`);
+		consoleObservableLogger.debug(`<<< Exiting toAgentHostClientMeta(connectionKind=${connectionKind},telemetryLevel=${telemetryLevel},machineId=${machineId},devDeviceId=${devDeviceId})`);
 		meta[CLIENT_CONNECTION_KIND_META_KEY] = connectionKind;
 	}
 	if (machineId) {
@@ -82,6 +87,7 @@ export function readClientConnectionKind(meta: Record<string, unknown> | undefin
 		case AgentHostClientConnectionKind.WebPubSub:
 			return value;
 		default:
+			consoleObservableLogger.debug(`<<< Exiting readClientConnectionKind(meta=${meta})`);
 			return AgentHostClientConnectionKind.Unknown;
 	}
 }
@@ -98,6 +104,7 @@ export function readClientTelemetryLevel(meta: Record<string, unknown> | undefin
 		case TelemetryConfiguration.ON:
 			return TelemetryLevel.USAGE;
 		default:
+			consoleObservableLogger.debug(`<<< Exiting readClientTelemetryLevel(meta=${meta})`);
 			return value === undefined ? undefined : TelemetryLevel.NONE;
 	}
 }
@@ -113,20 +120,27 @@ export function telemetryLevelToAgentHostValue(telemetryLevel: TelemetryLevel | 
 		case TelemetryLevel.USAGE:
 			return TelemetryConfiguration.ON;
 		default:
+			consoleObservableLogger.debug(`<<< Exiting telemetryLevelToAgentHostValue(telemetryLevel=${telemetryLevel})`);
 			return TelemetryConfiguration.OFF;
 	}
 }
 
 export function readClientMachineId(meta: Record<string, unknown> | undefined): string | undefined {
+	consoleObservableLogger.debug(`>>> Entering readClientMachineId(meta=${meta})`);
+	consoleObservableLogger.debug(`<<< Exiting readClientMachineId(meta=${meta})`);
 	return readClientTelemetryIdentity(meta, CLIENT_MACHINE_ID_META_KEY);
 }
 
 export function readClientDevDeviceId(meta: Record<string, unknown> | undefined): string | undefined {
+	consoleObservableLogger.debug(`>>> Entering readClientDevDeviceId(meta=${meta})`);
+	consoleObservableLogger.debug(`<<< Exiting readClientDevDeviceId(meta=${meta})`);
 	return readClientTelemetryIdentity(meta, CLIENT_DEV_DEVICE_ID_META_KEY);
 }
 
 function readClientTelemetryIdentity(meta: Record<string, unknown> | undefined, key: string): string | undefined {
+	consoleObservableLogger.debug(`>>> Entering readClientTelemetryIdentity(meta=${meta},key=${key})`);
 	const value = meta?.[key];
+	consoleObservableLogger.debug(`<<< Exiting readClientTelemetryIdentity(meta=${meta},key=${key})`);
 	return typeof value === 'string' && value.length > 0 ? value : undefined;
 }
 
@@ -136,6 +150,7 @@ export function readAgentHostLaunchKind(value: string | undefined): AgentHostLau
 		case AgentHostLaunchKind.VSCodeCLI:
 			return value;
 		default:
+			consoleObservableLogger.debug(`<<< Exiting readAgentHostLaunchKind(value=${value})`);
 			return AgentHostLaunchKind.Unknown;
 	}
 }

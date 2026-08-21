@@ -5,6 +5,7 @@
 
 import { Delayer, disposableTimeout } from '../../../../base/common/async.js';
 import * as DOM from '../../../../base/browser/dom.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { IAction } from '../../../../base/common/actions.js';
 import { HistoryInputBox } from '../../../../base/browser/ui/inputbox/inputBox.js';
 import { KeyCode } from '../../../../base/common/keyCodes.js';
@@ -42,21 +43,27 @@ class MoreFiltersActionViewItem extends SubmenuEntryActionViewItem {
 
 	private _checked: boolean = false;
 	set checked(checked: boolean) {
+		consoleObservableLogger.debug(`>>> Entering checked(checked=${checked})`);
 		if (this._checked !== checked) {
 			this._checked = checked;
 			this.updateChecked();
+			consoleObservableLogger.debug(`checked(checked=${checked}): this._checked → ${this._checked}`);
 		}
 	}
 
 	protected override updateChecked(): void {
 		if (this.element) {
+			consoleObservableLogger.debug('>>> Entering updateChecked()');
 			this.element.classList.toggle('checked', this._checked);
+			consoleObservableLogger.debug('<<< Exiting updateChecked()');
 		}
 	}
 
 	override render(container: HTMLElement): void {
+		consoleObservableLogger.debug(`>>> Entering render(container=${container})`);
 		super.render(container);
 		this.updateChecked();
+		consoleObservableLogger.debug(`<<< Exiting render(container=${container})`);
 	}
 }
 
@@ -122,6 +129,7 @@ export class FilterWidget extends Widget {
 		this._register(this.focusTracker);
 
 		const controlsContainer = DOM.append(this.element, DOM.$('.viewpane-filter-controls'));
+		consoleObservableLogger.debug(`constructor(options=${options},instantiationService=${instantiationService},contextViewService=${contextViewService},contextKeyService=${contextKeyService},keybindingService=${keybindingService},configurationService=${configurationService},accessibilityService=${accessibilityService}): controlsContainer → ${controlsContainer}`);
 		this.filterBadge = this.createBadge(controlsContainer);
 		this.toolbar = this._register(this.createToolBar(controlsContainer));
 
@@ -129,12 +137,16 @@ export class FilterWidget extends Widget {
 	}
 
 	hasFocus(): boolean {
+		consoleObservableLogger.debug('>>> Entering hasFocus()');
+		consoleObservableLogger.debug('<<< Exiting hasFocus()');
 		return this.filterInputBox.hasFocus();
 	}
 
 	focus(): void {
+		consoleObservableLogger.debug('>>> Entering focus()');
 		this._updateFilterInputAriaLabel();
 		this.filterInputBox.focus();
+		consoleObservableLogger.debug('<<< Exiting focus()');
 	}
 
 	/**
@@ -145,20 +157,25 @@ export class FilterWidget extends Widget {
 	 */
 	private _updateFilterInputAriaLabel(): void {
 		let ariaLabel = this.options.ariaLabel || localize('viewFilter', "Filter");
+		consoleObservableLogger.debug(`_updateFilterInputAriaLabel(): ariaLabel → ${ariaLabel}`);
 
 		// Include accessibility help hint when screen reader is active and setting is enabled
 		// Note: Using string literal for setting ID to avoid layering violation (viewFilter.ts cannot import from contrib modules)
 		if (!this._accessibilityHelpHintAnnounced && this.configurationService.getValue<boolean>('accessibility.verbosity.find') && this.accessibilityService.isScreenReaderOptimized()) {
+			consoleObservableLogger.debug('>>> Entering _updateFilterInputAriaLabel()');
 			const keybinding = this.keybindingService.lookupKeybinding('editor.action.accessibilityHelp')?.getAriaLabel();
 			if (keybinding) {
+				consoleObservableLogger.debug(`_updateFilterInputAriaLabel(): keybinding → ${keybinding}`);
 				ariaLabel += ', ' + localize('accessibilityHelpHintInLabel', "Press {0} for accessibility help", keybinding);
 				this._accessibilityHelpHintAnnounced = true;
 
+				consoleObservableLogger.debug(`_updateFilterInputAriaLabel(): this._accessibilityHelpHintAnnounced → ${this._accessibilityHelpHintAnnounced}`);
 				// Reset to plain label after delay to avoid repeated announcement on focus changes
 				this._labelResetTimeout?.dispose();
 				this._labelResetTimeout = disposableTimeout(() => {
 					this.filterInputBox.setAriaLabel(this.options.ariaLabel || localize('viewFilter', "Filter"));
 				}, 1000);
+			consoleObservableLogger.debug('<<< Exiting _updateFilterInputAriaLabel()');
 			}
 		}
 
@@ -166,44 +183,61 @@ export class FilterWidget extends Widget {
 	}
 
 	blur(): void {
+		consoleObservableLogger.debug('>>> Entering blur()');
 		this.filterInputBox.blur();
+		consoleObservableLogger.debug('<<< Exiting blur()');
 	}
 
 	updateBadge(message: string | undefined): void {
+		consoleObservableLogger.debug(`>>> Entering updateBadge(message=${message})`);
 		this.filterBadge.classList.toggle('hidden', !message);
 		this.filterBadge.textContent = message || '';
 		this.adjustInputBox();
+		consoleObservableLogger.debug(`<<< Exiting updateBadge(message=${message})`);
 	}
 
 	setFilterText(filterText: string): void {
+		consoleObservableLogger.debug(`>>> Entering setFilterText(filterText=${filterText})`);
 		this.filterInputBox.value = filterText;
+		consoleObservableLogger.debug(`<<< Exiting setFilterText(filterText=${filterText})`);
 	}
 
 	getFilterText(): string {
+		consoleObservableLogger.debug('>>> Entering getFilterText()');
+		consoleObservableLogger.debug('<<< Exiting getFilterText()');
 		return this.filterInputBox.value;
 	}
 
 	getHistory(): string[] {
+		consoleObservableLogger.debug('>>> Entering getHistory()');
+		consoleObservableLogger.debug('<<< Exiting getHistory()');
 		return this.filterInputBox.getHistory();
 	}
 
 	layout(width: number): void {
+		consoleObservableLogger.debug(`>>> Entering layout(width=${width})`);
 		this.element.parentElement?.classList.toggle('grow', width > 700);
 		this.element.classList.toggle('small', width < 400);
 		this.adjustInputBox();
 		this.lastWidth = width;
+		consoleObservableLogger.debug(`layout(width=${width}): this.lastWidth → ${this.lastWidth}`);
 	}
 
 	relayout() {
+		consoleObservableLogger.debug('>>> Entering relayout()');
 		if (this.lastWidth) {
 			this.layout(this.lastWidth);
+			consoleObservableLogger.debug('<<< Exiting relayout()');
 		}
 	}
 
 	checkMoreFilters(checked: boolean): void {
 		this.isMoreFiltersChecked = checked;
 		if (this.moreFiltersActionViewItem) {
+			consoleObservableLogger.debug(`>>> Entering checkMoreFilters(checked=${checked})`);
+			consoleObservableLogger.debug(`checkMoreFilters(checked=${checked}): this.isMoreFiltersChecked → ${this.isMoreFiltersChecked}`);
 			this.moreFiltersActionViewItem.checked = checked;
+			consoleObservableLogger.debug(`<<< Exiting checkMoreFilters(checked=${checked})`);
 		}
 	}
 
@@ -217,6 +251,8 @@ export class FilterWidget extends Widget {
 			inputBoxStyles: defaultInputBoxStyles
 		}));
 		if (this.options.text) {
+			consoleObservableLogger.debug(`>>> Entering createInput(container=${container})`);
+			consoleObservableLogger.debug(`<<< Exiting createInput(container=${container})`);
 			inputBox.value = this.options.text;
 		}
 		this._register(inputBox.onDidChange(filter => this.delayedFilterUpdate.trigger(() => this.onDidInputChange(inputBox))));
@@ -229,6 +265,7 @@ export class FilterWidget extends Widget {
 		}));
 
 		const focusTracker = this._register(DOM.trackFocus(inputBox.inputElement));
+		consoleObservableLogger.debug(`createInput(container=${container}): focusTracker → ${focusTracker}`);
 		if (this.focusContextKey) {
 			this._register(focusTracker.onDidFocus(() => this.focusContextKey!.set(true)));
 			this._register(focusTracker.onDidBlur(() => this.focusContextKey!.set(false)));
@@ -238,14 +275,19 @@ export class FilterWidget extends Widget {
 	}
 
 	private createBadge(container: HTMLElement): HTMLElement {
+		consoleObservableLogger.debug(`>>> Entering createBadge(container=${container})`);
 		const filterBadge = DOM.append(container, DOM.$('.viewpane-filter-badge.hidden'));
+		consoleObservableLogger.debug(`createBadge(container=${container}): filterBadge → ${filterBadge}`);
 		filterBadge.style.backgroundColor = asCssVariable(badgeBackground);
 		filterBadge.style.color = asCssVariable(badgeForeground);
 		filterBadge.style.border = `1px solid ${asCssVariable(contrastBorder)}`;
+		consoleObservableLogger.debug(`<<< Exiting createBadge(container=${container})`);
 		return filterBadge;
 	}
 
 	private createToolBar(container: HTMLElement): MenuWorkbenchToolBar {
+		consoleObservableLogger.debug(`>>> Entering createToolBar(container=${container})`);
+		consoleObservableLogger.debug(`<<< Exiting createToolBar(container=${container})`);
 		return this.instantiationService.createInstance(MenuWorkbenchToolBar, container, viewFilterMenu,
 			{
 				hiddenItemStrategy: HiddenItemStrategy.NoHide,
@@ -261,16 +303,21 @@ export class FilterWidget extends Widget {
 	}
 
 	private onDidInputChange(inputbox: HistoryInputBox) {
+		consoleObservableLogger.debug(`>>> Entering onDidInputChange(inputbox=${inputbox})`);
 		inputbox.addToHistory();
 		this._onDidChangeFilterText.fire(inputbox.value);
+		consoleObservableLogger.debug(`<<< Exiting onDidInputChange(inputbox=${inputbox})`);
 	}
 
 	private adjustInputBox(): void {
+		consoleObservableLogger.debug('>>> Entering adjustInputBox()');
 		this.filterInputBox.inputElement.style.paddingRight = this.element.classList.contains('small') || this.filterBadge.classList.contains('hidden') ? '25px' : '150px';
+		consoleObservableLogger.debug('<<< Exiting adjustInputBox()');
 	}
 
 	// Action toolbar is swallowing some keys for action items which should not be for an input box
 	private handleKeyboardEvent(event: StandardKeyboardEvent) {
+		consoleObservableLogger.debug(`>>> Entering handleKeyboardEvent(event=${event})`);
 		if (event.equals(KeyCode.Space)
 			|| event.equals(KeyCode.LeftArrow)
 			|| event.equals(KeyCode.RightArrow)
@@ -278,12 +325,15 @@ export class FilterWidget extends Widget {
 			|| event.equals(KeyCode.End)
 		) {
 			event.stopPropagation();
+			consoleObservableLogger.debug(`<<< Exiting handleKeyboardEvent(event=${event})`);
 		}
 	}
 
 	private onInputKeyDown(event: StandardKeyboardEvent) {
+		consoleObservableLogger.debug(`>>> Entering onInputKeyDown(event=${event})`);
 		let handled = false;
 		if (event.equals(KeyCode.Tab) && !this.toolbar.isEmpty()) {
+			consoleObservableLogger.debug(`onInputKeyDown(event=${event}): handled → ${handled}`);
 			this.toolbar.focus();
 			handled = true;
 		}
@@ -294,6 +344,7 @@ export class FilterWidget extends Widget {
 		if (handled) {
 			event.stopPropagation();
 			event.preventDefault();
+			consoleObservableLogger.debug(`<<< Exiting onInputKeyDown(event=${event})`);
 		}
 	}
 }

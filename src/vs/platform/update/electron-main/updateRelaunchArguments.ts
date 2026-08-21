@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -97,6 +98,7 @@ const RELAUNCH_PATH_ARGUMENTS: ReadonlySet<keyof NativeParsedArgs> = new Set([
  * command line even when it contains spaces or quotes (e.g. a path).
  */
 export function quoteWindowsArgument(arg: string): string {
+	consoleObservableLogger.debug(`>>> Entering quoteWindowsArgument(arg=${arg})`);
 	if (arg.length > 0 && !/[ \t"]/.test(arg)) {
 		return arg; // nothing to quote
 	}
@@ -104,6 +106,8 @@ export function quoteWindowsArgument(arg: string): string {
 	let result = '"';
 	let backslashes = 0;
 	for (const ch of arg) {
+		consoleObservableLogger.debug(`quoteWindowsArgument(arg=${arg}): backslashes → ${backslashes}`);
+		consoleObservableLogger.debug(`quoteWindowsArgument(arg=${arg}): result → ${result}`);
 		if (ch === '\\') {
 			backslashes++;
 		} else if (ch === '"') {
@@ -116,6 +120,7 @@ export function quoteWindowsArgument(arg: string): string {
 	}
 	result += '\\'.repeat(backslashes * 2) + '"';
 
+	consoleObservableLogger.debug(`<<< Exiting quoteWindowsArgument(arg=${arg})`);
 	return result;
 }
 
@@ -125,6 +130,8 @@ export function quoteWindowsArgument(arg: string): string {
  * used explicitly because these arguments are only ever consumed by the Windows installer.
  */
 function toAbsolutePath(value: string, currentWorkingDirectory: string): string {
+	consoleObservableLogger.debug(`>>> Entering toAbsolutePath(value=${value},currentWorkingDirectory=${currentWorkingDirectory})`);
+	consoleObservableLogger.debug(`<<< Exiting toAbsolutePath(value=${value},currentWorkingDirectory=${currentWorkingDirectory})`);
 	return win32.isAbsolute(value) ? value : win32.resolve(currentWorkingDirectory, value);
 }
 
@@ -136,9 +143,11 @@ export function getRelaunchArguments(args: NativeParsedArgs, rawArgs: readonly s
 	const argv: string[] = [];
 
 	for (const key of RELAUNCH_STRING_ARGUMENTS) {
+		consoleObservableLogger.debug(`>>> Entering getRelaunchArguments(args=${args},rawArgs=${rawArgs},currentWorkingDirectory=${currentWorkingDirectory})`);
 		const value = args[key];
 		if (typeof value === 'string' && value.length > 0) {
 			argv.push(`--${key}=${RELAUNCH_PATH_ARGUMENTS.has(key) ? toAbsolutePath(value, currentWorkingDirectory) : value}`);
+		consoleObservableLogger.debug(`<<< Exiting getRelaunchArguments(args=${args},rawArgs=${rawArgs},currentWorkingDirectory=${currentWorkingDirectory})`);
 		}
 	}
 
@@ -151,7 +160,9 @@ export function getRelaunchArguments(args: NativeParsedArgs, rawArgs: readonly s
 	// Everything after the `--` end-of-options marker is a positional argument (e.g. a file literally named
 	// `--no-sandbox`) and must not be mistaken for a switch the user opted into.
 	const endOfOptions = rawArgs.indexOf('--');
+	consoleObservableLogger.debug(`getRelaunchArguments(args=${args},rawArgs=${rawArgs},currentWorkingDirectory=${currentWorkingDirectory}): endOfOptions → ${endOfOptions}`);
 	const rawOptions = endOfOptions === -1 ? rawArgs : rawArgs.slice(0, endOfOptions);
+	consoleObservableLogger.debug(`getRelaunchArguments(args=${args},rawArgs=${rawArgs},currentWorkingDirectory=${currentWorkingDirectory}): rawOptions → ${rawOptions}`);
 
 	for (const key of RELAUNCH_NEGATED_FLAG_ARGUMENTS) {
 		if (rawOptions.includes(`--${key}`)) {

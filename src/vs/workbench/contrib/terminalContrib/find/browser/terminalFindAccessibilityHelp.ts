@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -20,7 +21,10 @@ export class TerminalFindAccessibilityHelp implements IAccessibleViewImplementat
 	readonly when = TerminalContextKeys.findFocus;
 
 	getProvider(accessor: ServicesAccessor): AccessibleContentProvider | undefined {
+		consoleObservableLogger.debug(`>>> Entering getProvider(accessor=${accessor})`);
 		const commandService = accessor.get(ICommandService);
+		consoleObservableLogger.debug(`getProvider(accessor=${accessor}): commandService → ${commandService}`);
+		consoleObservableLogger.debug(`<<< Exiting getProvider(accessor=${accessor})`);
 		return new TerminalFindAccessibilityHelpProvider(commandService);
 	}
 }
@@ -41,11 +45,14 @@ class TerminalFindAccessibilityHelpProvider extends Disposable implements IAcces
 		// and close the terminal find widget. Re-open the find widget after
 		// the Escape event has fully propagated through all handlers.
 		setTimeout(() => {
+			consoleObservableLogger.debug('>>> Entering onClose()');
+			consoleObservableLogger.debug('<<< Exiting onClose()');
 			this._commandService.executeCommand(TerminalFindCommandId.FindFocus);
 		}, 200);
 	}
 
 	provideContent(): string {
+		consoleObservableLogger.debug('>>> Entering provideContent()');
 		const content: string[] = [];
 
 		// Header
@@ -105,6 +112,7 @@ class TerminalFindAccessibilityHelpProvider extends Disposable implements IAcces
 		content.push(localize('terminal.closingHeader', "Closing:"));
 		content.push(localize('terminal.closingDesc', "Press Escape to close Terminal Find. Focus moves to the terminal command line, and your search history is available on next Find."));
 
+		consoleObservableLogger.debug('<<< Exiting provideContent()');
 		return content.join('\n');
 	}
 }

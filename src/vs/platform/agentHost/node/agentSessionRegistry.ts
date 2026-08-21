@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -60,20 +61,28 @@ export class AgentSessionRegistry extends Disposable {
 
 	constructor(private readonly _database: IAgentHostDatabase) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(IAgentHostDatabase=${IAgentHostDatabase})`);
+		consoleObservableLogger.debug(`<<< Exiting constructor(IAgentHostDatabase=${IAgentHostDatabase})`);
 	}
 
 	/** Records a session using source-aware provenance and tombstone behavior. */
 	register(session: URI, sessionOptions: IAgentHostDatabaseSessionOptions, registerOptions: IAgentHostDatabaseRegisterOptions): Promise<boolean> {
+		consoleObservableLogger.debug(`>>> Entering register(session=${session},sessionOptions=${sessionOptions},registerOptions=${registerOptions})`);
+		consoleObservableLogger.debug(`<<< Exiting register(session=${session},sessionOptions=${sessionOptions},registerOptions=${registerOptions})`);
 		return this._database.registerSession(session.toString(), sessionOptions, registerOptions);
 	}
 
 	/** Remove a session from the registry (true delete) and tombstone it so discovery cannot resurrect it. No-op if absent. */
 	async unregister(session: URI): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering unregister(session=${session})`);
 		await this._database.tombstoneAndUnregisterSession(session.toString());
+		consoleObservableLogger.debug(`<<< Exiting unregister(session=${session})`);
 	}
 
 	/** Every registered session URI key without running legacy metadata migration. */
 	async listSessionKeys(): Promise<ReadonlySet<string>> {
+		consoleObservableLogger.debug('>>> Entering listSessionKeys()');
+		consoleObservableLogger.debug('<<< Exiting listSessionKeys()');
 		return new Set((await this._database.listSessions()).map(entry => entry.session));
 	}
 
@@ -90,11 +99,13 @@ export class AgentSessionRegistry extends Disposable {
 			source: entry.source,
 		}));
 		const limiter = new Limiter<IRegisteredSession | undefined>(4);
+		consoleObservableLogger.debug(`list(migrate=${migrate}): limiter → ${limiter}`);
 		const migrations: readonly (IRegisteredSession | undefined)[] = migrate
 			? await Promise.all(entries.map(entry => limiter.queue(() => migrate(entry))))
 			: entries.map(() => undefined);
 		const updates: IAgentHostDatabaseExternalUpdate[] = [];
 		const result = entries.map((entry, index): IRegisteredSession => {
+			consoleObservableLogger.debug(`>>> Entering list(migrate=${migrate})`);
 			const migrated = migrations[index];
 			if (migrated) {
 				updates.push({
@@ -120,7 +131,10 @@ export class AgentSessionRegistry extends Disposable {
 	/** Returns the session registered under `session`, or `undefined` when it is unknown. */
 	async get(session: URI, migrate?: RegisteredSessionMigration): Promise<IRegisteredSession | undefined> {
 		const stored = await this._database.getSession(session.toString());
+		consoleObservableLogger.debug(`get(session=${session},migrate=${migrate}): stored → ${stored}`);
 		if (!stored) {
+			consoleObservableLogger.debug(`>>> Entering get(session=${session},migrate=${migrate})`);
+			consoleObservableLogger.debug(`<<< Exiting get(session=${session},migrate=${migrate})`);
 			return undefined;
 		}
 		const entry: IStoredRegisteredSession = {
@@ -131,6 +145,7 @@ export class AgentSessionRegistry extends Disposable {
 			source: stored.source,
 		};
 		const migrated = await migrate?.(entry);
+		consoleObservableLogger.debug(`get(session=${session},migrate=${migrate}): migrated → ${migrated}`);
 		if (migrated) {
 			await this._database.updateSessionExternal([{ session: migrated.session.toString(), external: migrated.external }]);
 			return migrated;
@@ -146,6 +161,8 @@ export class AgentSessionRegistry extends Disposable {
 
 	/** Whether the registry has ever been populated. Retained for compatibility. */
 	async isEmpty(): Promise<boolean> {
+		consoleObservableLogger.debug('>>> Entering isEmpty()');
+		consoleObservableLogger.debug('<<< Exiting isEmpty()');
 		return this._database.isSessionRegistryEmpty();
 	}
 
@@ -155,6 +172,8 @@ export class AgentSessionRegistry extends Disposable {
 	 * {@link isProviderBackfilled} for per-provider discovery diagnostics.
 	 */
 	async isBackfilled(): Promise<boolean> {
+		consoleObservableLogger.debug('>>> Entering isBackfilled()');
+		consoleObservableLogger.debug('<<< Exiting isBackfilled()');
 		return this._database.isSessionRegistryBackfilled();
 	}
 
@@ -163,26 +182,36 @@ export class AgentSessionRegistry extends Disposable {
 	 * Not invoked by the per-provider backfill sweep — see the class doc comment.
 	 */
 	async markBackfilled(): Promise<void> {
+		consoleObservableLogger.debug('>>> Entering markBackfilled()');
 		await this._database.markSessionRegistryBackfilled();
+		consoleObservableLogger.debug('<<< Exiting markBackfilled()');
 	}
 
 	/** Whether a specific provider has completed native discovery at least once. */
 	async isProviderBackfilled(provider: AgentProvider): Promise<boolean> {
+		consoleObservableLogger.debug(`>>> Entering isProviderBackfilled(provider=${provider})`);
+		consoleObservableLogger.debug(`<<< Exiting isProviderBackfilled(provider=${provider})`);
 		return this._database.isProviderBackfilled(provider);
 	}
 
 	/** Records a provider-native discovery pass idempotently. */
 	async markProviderBackfilled(provider: AgentProvider): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering markProviderBackfilled(provider=${provider})`);
 		await this._database.markProviderBackfilled(provider);
+		consoleObservableLogger.debug(`<<< Exiting markProviderBackfilled(provider=${provider})`);
 	}
 
 	/** Whether `session` was explicitly deleted and must not be resurrected by backfill. */
 	async isTombstoned(session: URI): Promise<boolean> {
+		consoleObservableLogger.debug(`>>> Entering isTombstoned(session=${session})`);
+		consoleObservableLogger.debug(`<<< Exiting isTombstoned(session=${session})`);
 		return this._database.isSessionTombstoned(session.toString());
 	}
 
 	/** Clears an explicit-deletion tombstone for `session` (used on explicit create/restore). */
 	async clearTombstone(session: URI): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering clearTombstone(session=${session})`);
 		await this._database.clearSessionTombstone(session.toString());
+		consoleObservableLogger.debug(`<<< Exiting clearTombstone(session=${session})`);
 	}
 }

@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -97,7 +98,9 @@ export interface IAICustomizationItemSource extends IDisposable {
  * the chat extension under "Built-in" instead of "Extensions".
  */
 export function isChatExtensionItem(extensionId: ExtensionIdentifier, productService: IProductService): boolean {
+	consoleObservableLogger.debug(`>>> Entering isChatExtensionItem(extensionId=${extensionId},productService=${productService})`);
 	const chatExtensionId = productService.defaultChatAgent?.chatExtensionId;
+	consoleObservableLogger.debug(`isChatExtensionItem(extensionId=${extensionId},productService=${productService}): chatExtensionId → ${chatExtensionId}`);
 	return !!chatExtensionId && ExtensionIdentifier.equals(extensionId, chatExtensionId);
 }
 
@@ -105,16 +108,19 @@ export function isChatExtensionItem(extensionId: ExtensionIdentifier, productSer
  * Derives a friendly name from a filename by removing extension suffixes.
  */
 export function getFriendlyName(filename: string): string {
+	consoleObservableLogger.debug(`>>> Entering getFriendlyName(filename=${filename})`);
 	let name = filename
 		.replace(/\.instructions\.md$/i, '')
 		.replace(/\.prompt\.md$/i, '')
 		.replace(/\.agent\.md$/i, '')
 		.replace(/\.md$/i, '');
 
+	consoleObservableLogger.debug(`getFriendlyName(filename=${filename}): name → ${name}`);
 	name = name
 		.replace(/[-_]/g, ' ')
 		.replace(/\b\w/g, c => c.toUpperCase());
 
+	consoleObservableLogger.debug(`<<< Exiting getFriendlyName(filename=${filename})`);
 	return name || filename;
 }
 
@@ -190,7 +196,9 @@ export class AICustomizationItemNormalizer {
 	) { }
 
 	normalizeItems(items: readonly ICustomizationItem[], promptType: PromptsType): IAICustomizationListItem[] {
+		consoleObservableLogger.debug(`>>> Entering normalizeItems(items=${items},promptType=${promptType})`);
 		const uriUseCounts = new ResourceMap<number>();
+		consoleObservableLogger.debug(`normalizeItems(items=${items},promptType=${promptType}): uriUseCounts → ${uriUseCounts}`);
 		return items
 			.filter(item => item.type === promptType)
 			.map(item => this.normalizeItem(item, promptType, uriUseCounts))
@@ -198,12 +206,16 @@ export class AICustomizationItemNormalizer {
 	}
 
 	normalizeItem(item: ICustomizationItem, promptType: PromptsType, uriUseCounts = new ResourceMap<number>()): IAICustomizationListItem {
+		consoleObservableLogger.debug(`>>> Entering normalizeItem(item=${item},promptType=${promptType},uriUseCounts=${uriUseCounts})`);
 		const { source, groupKey, isBuiltin, extensionId, pluginUri } = this.inferStorageAndGroup(item);
 		const seenCount = uriUseCounts.get(item.uri) ?? 0;
+		consoleObservableLogger.debug(`normalizeItem(item=${item},promptType=${promptType},uriUseCounts=${uriUseCounts}): seenCount → ${seenCount}`);
 		uriUseCounts.set(item.uri, seenCount + 1);
 		const duplicateSuffix = seenCount === 0 ? '' : `#${seenCount}`;
+		consoleObservableLogger.debug(`normalizeItem(item=${item},promptType=${promptType},uriUseCounts=${uriUseCounts}): duplicateSuffix → ${duplicateSuffix}`);
 		const isWorkspaceItem = source === AICustomizationSources.local;
 
+		consoleObservableLogger.debug(`<<< Exiting normalizeItem(item=${item},promptType=${promptType},uriUseCounts=${uriUseCounts})`);
 		return {
 			id: `${item.uri.toString()}${duplicateSuffix}`,
 			uri: item.uri,
@@ -234,6 +246,8 @@ export class AICustomizationItemNormalizer {
 		const isBuiltin = groupKey === BUILTIN_STORAGE || hasBuiltinStorage;
 
 		if (hasBuiltinStorage) {
+			consoleObservableLogger.debug(`>>> Entering inferStorageAndGroup(item=${item})`);
+			consoleObservableLogger.debug(`<<< Exiting inferStorageAndGroup(item=${item})`);
 			return { source: AICustomizationSources.builtin, groupKey: groupKey ?? BUILTIN_STORAGE, isBuiltin: true, extensionId: item.extensionId };
 		}
 		if (item.source === AICustomizationSources.plugin) {
@@ -242,6 +256,7 @@ export class AICustomizationItemNormalizer {
 		if (item.source === AICustomizationSources.extension) {
 			if (item.extensionId) {
 				const extensionIdentifier = new ExtensionIdentifier(item.extensionId);
+				consoleObservableLogger.debug(`inferStorageAndGroup(item=${item}): extensionIdentifier → ${extensionIdentifier}`);
 				if (isChatExtensionItem(extensionIdentifier, this.productService)) {
 					return { source: AICustomizationSources.extension, groupKey: BUILTIN_STORAGE, isBuiltin: true, extensionId: item.extensionId };
 				}
@@ -363,6 +378,7 @@ export class ItemProviderItemSource extends Disposable implements IAICustomizati
 		private readonly itemNormalizer: AICustomizationItemNormalizer,
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(sessionResource=${sessionResource},itemProvider=${itemProvider},promptsService=${promptsService},workspaceService=${workspaceService},fileService=${fileService},pathService=${pathService},itemNormalizer=${itemNormalizer})`);
 		this.onDidAICustomizationItemsChange = Event.any(
 			this.itemProvider.onDidChange,
 			this.promptsService.onDidChangeSkills
@@ -371,16 +387,21 @@ export class ItemProviderItemSource extends Disposable implements IAICustomizati
 		// Invalidate cache when provider or skills change
 		this._register(this.onDidAICustomizationItemsChange(() => {
 			this.cachedPromise = undefined;
+			consoleObservableLogger.debug(`constructor(sessionResource=${sessionResource},itemProvider=${itemProvider},promptsService=${promptsService},workspaceService=${workspaceService},fileService=${fileService},pathService=${pathService},itemNormalizer=${itemNormalizer}): this.cachedPromise → ${this.cachedPromise}`);
 		}));
 	}
 
 	override dispose(): void {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		super.dispose();
 		this.cachedPromise = undefined;
+		consoleObservableLogger.debug(`dispose(): this.cachedPromise → ${this.cachedPromise}`);
 	}
 
 	async fetchProviderItems(): Promise<readonly ICustomizationItem[]> {
 		if (!this.cachedPromise) {
+			consoleObservableLogger.debug('>>> Entering fetchProviderItems()');
+			consoleObservableLogger.debug('<<< Exiting fetchProviderItems()');
 			this.cachedPromise = this.itemProvider.provideChatSessionCustomizations(this.sessionResource, CancellationToken.None);
 		}
 		const cached = this.cachedPromise;
@@ -396,9 +417,11 @@ export class ItemProviderItemSource extends Disposable implements IAICustomizati
 
 		let providerItems: readonly ICustomizationItem[];
 		if (promptType === PromptsType.hook) {
+			consoleObservableLogger.debug(`>>> Entering fetchAICustomizationItems(promptType=${promptType})`);
 			const hookItems = allItems.filter(item => item.type === PromptsType.hook);
 			// Plugin hooks are pre-expanded by plugin manifests — skip re-expansion.
 			const toExpand = hookItems.filter(item => item.source !== AICustomizationSources.plugin);
+			consoleObservableLogger.debug(`fetchAICustomizationItems(promptType=${promptType}): hookItems → ${hookItems}`);
 			const preExpanded = hookItems.filter(item => item.source === AICustomizationSources.plugin);
 			const expanded = await expandHookFileItems(
 				toExpand, this.workspaceService, this.fileService, this.pathService,
@@ -410,6 +433,7 @@ export class ItemProviderItemSource extends Disposable implements IAICustomizati
 
 		if (promptType === PromptsType.skill) {
 			providerItems = await this.addSkillDescriptionFallbacks(providerItems);
+			consoleObservableLogger.debug(`fetchAICustomizationItems(promptType=${promptType}): providerItems → ${providerItems}`);
 		}
 
 		const normalized = this.itemNormalizer.normalizeItems(providerItems, promptType);
@@ -421,6 +445,9 @@ export class ItemProviderItemSource extends Disposable implements IAICustomizati
 
 	async fetchSourceFolders(promptType: PromptsType): Promise<readonly ICustomizationSourceFolder[]> {
 		if (!this.itemProvider.provideSourceFolders) {
+			consoleObservableLogger.debug(`>>> Entering fetchSourceFolders(promptType=${promptType})`);
+		consoleObservableLogger.debug(`<<< Exiting fetchSourceFolders(promptType=${promptType})`);
+		consoleObservableLogger.debug(`<<< Exiting fetchSourceFolders(_promptType=${_promptType})`);
 			return [];
 		}
 
@@ -429,10 +456,13 @@ export class ItemProviderItemSource extends Disposable implements IAICustomizati
 
 	private async addSkillDescriptionFallbacks(items: readonly ICustomizationItem[]): Promise<readonly ICustomizationItem[]> {
 		const descriptionsByUri = new Map<string, string>();
+		consoleObservableLogger.debug(`addSkillDescriptionFallbacks(items=${items}): descriptionsByUri → ${descriptionsByUri}`);
 		const skills = await this.promptsService.findAgentSkills(CancellationToken.None);
 		for (const skill of skills ?? []) {
+			consoleObservableLogger.debug(`>>> Entering addSkillDescriptionFallbacks(items=${items})`);
 			if (skill.description) {
 				descriptionsByUri.set(skill.uri.toString(), skill.description);
+			consoleObservableLogger.debug(`<<< Exiting addSkillDescriptionFallbacks(items=${items})`);
 			}
 		}
 
@@ -448,6 +478,7 @@ export class EmptyItemProviderItemSource extends Disposable implements IAICustom
 		readonly sessionResource: URI,
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(sessionResource=${sessionResource})`);
 	}
 
 	fetchAICustomizationItems(promptType: PromptsType): Promise<IAICustomizationListItem[]> {
@@ -455,6 +486,7 @@ export class EmptyItemProviderItemSource extends Disposable implements IAICustom
 	}
 
 	fetchProviderItems(): Promise<readonly ICustomizationItem[]> {
+		consoleObservableLogger.debug(`fetchProviderItems(): this.cachedPromise → ${this.cachedPromise}`);
 		return Promise.resolve([]);
 	}
 
@@ -482,6 +514,7 @@ export class PureItemProviderItemSource extends Disposable implements IAICustomi
 		private readonly workspaceService: IAICustomizationWorkspaceService,
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(sessionResource=${sessionResource},itemProvider=${itemProvider},itemNormalizer=${itemNormalizer},promptsService=${promptsService},workspaceService=${workspaceService})`);
 		// Built-in skills are merged in from the prompts service, so their
 		// enable/disable state changes must refresh the list too.
 		this.onDidAICustomizationItemsChange = Event.any(this.itemProvider.onDidChange, this.promptsService.onDidChangeSkills);
@@ -489,6 +522,7 @@ export class PureItemProviderItemSource extends Disposable implements IAICustomi
 		// Invalidate cache when the provider changes
 		this._register(this.itemProvider.onDidChange(() => {
 			this.cachedPromise = undefined;
+			consoleObservableLogger.debug(`constructor(sessionResource=${sessionResource},itemProvider=${itemProvider},itemNormalizer=${itemNormalizer},promptsService=${promptsService},workspaceService=${workspaceService}): this.cachedPromise → ${this.cachedPromise}`);
 		}));
 	}
 

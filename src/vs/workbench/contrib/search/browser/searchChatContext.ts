@@ -30,6 +30,7 @@ import { IWorkspaceContextService } from '../../../../platform/workspace/common/
 import { IHistoryService } from '../../../services/history/common/history.js';
 import { isCancellationError } from '../../../../base/common/errors.js';
 import * as glob from '../../../../base/common/glob.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { ResourceSet } from '../../../../base/common/map.js';
 import { SymbolsQuickAccessProvider } from './symbolsQuickAccess.js';
 import { SymbolKinds } from '../../../../editor/common/languages.js';
@@ -45,8 +46,10 @@ export class SearchChatContextContribution extends Disposable implements IWorkbe
 		@IChatContextPickService chatContextPickService: IChatContextPickService
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(instantiationService=${instantiationService},chatContextPickService=${chatContextPickService})`);
 		this._store.add(chatContextPickService.registerChatContextItem(instantiationService.createInstance(SearchViewResultChatContextPick)));
 		this._store.add(chatContextPickService.registerChatContextItem(instantiationService.createInstance(FilesAndFoldersPickerPick)));
+		consoleObservableLogger.debug(`<<< Exiting constructor(instantiationService=${instantiationService},chatContextPickService=${chatContextPickService})`);
 		this._store.add(chatContextPickService.registerChatContextItem(this._store.add(instantiationService.createInstance(SymbolsContextPickerPick))));
 	}
 }
@@ -65,15 +68,20 @@ class SearchViewResultChatContextPick implements IChatContextValueItem {
 	) { }
 
 	isEnabled(widget: IChatWidget): Promise<boolean> | boolean {
+		consoleObservableLogger.debug(`>>> Entering isEnabled(widget=${widget})`);
+		consoleObservableLogger.debug(`<<< Exiting isEnabled(widget=${widget})`);
 		return !!SearchContext.HasSearchResults.getValue(this._contextKeyService) && !!widget.attachmentCapabilities.supportsSearchResultAttachments;
 	}
 
 	async asAttachment(): Promise<IChatRequestVariableEntry[]> {
 		const searchView = this._viewsService.getViewWithId(VIEW_ID);
+		consoleObservableLogger.debug(`asAttachment(): searchView → ${searchView}`);
+		consoleObservableLogger.debug('>>> Entering asAttachment()');
 		if (!(searchView instanceof SearchView)) {
 			return [];
 		}
 
+		consoleObservableLogger.debug('<<< Exiting asAttachment()');
 		return searchView.model.searchResult.matches().map(result => ({
 			kind: 'file',
 			id: result.resource.toString(),
@@ -98,14 +106,18 @@ class SymbolsContextPickerPick implements IChatContextPickerItem {
 	) { }
 
 	dispose(): void {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		this._provider?.dispose();
+		consoleObservableLogger.debug('<<< Exiting dispose()');
 	}
 
 	isEnabled(widget: IChatWidget): boolean {
 		return !!widget.attachmentCapabilities.supportsSymbolAttachments;
 	}
 	asPicker() {
+	consoleObservableLogger.debug('>>> Entering asPicker()');
 
+		consoleObservableLogger.debug('<<< Exiting asPicker()');
 		return {
 			placeholder: localize('select.symb', "Select a symbol"),
 			picks: picksWithPromiseFn((query: string, token: CancellationToken) => {
@@ -211,6 +223,8 @@ class FilesAndFoldersPickerPick implements IChatContextPickerItem {
 	}
 
 	private _createPickItem(resource: URI, kind: FileKind): IChatContextPickerPickItem {
+		consoleObservableLogger.debug(`>>> Entering _createPickItem(resource=${resource},kind=${kind})`);
+		consoleObservableLogger.debug(`<<< Exiting _createPickItem(resource=${resource},kind=${kind})`);
 		return {
 			label: basename(resource),
 			description: this._labelService.getUriLabel(dirname(resource), { relative: true }),
@@ -280,6 +294,8 @@ function fuzzyMatchingGlobPattern(pattern: string): string {
 
 function continousMatchingGlobPattern(pattern: string): string {
 	if (!pattern) {
+		consoleObservableLogger.debug(`>>> Entering continousMatchingGlobPattern(pattern=${pattern})`);
+	consoleObservableLogger.debug(`<<< Exiting continousMatchingGlobPattern(pattern=${pattern})`);
 		return '*';
 	}
 	return '*' + pattern + '*';
@@ -288,23 +304,29 @@ function continousMatchingGlobPattern(pattern: string): string {
 // TODO: remove this and have support from the search service
 function getMatchingFoldersFromFiles(resources: URI[], workspace: URI, segmentMatchPattern: string): URI[] {
 	const uniqueFolders = new ResourceSet();
+	consoleObservableLogger.debug(`getMatchingFoldersFromFiles(resources=${resources},workspace=${workspace},segmentMatchPattern=${segmentMatchPattern}): uniqueFolders → ${uniqueFolders}`);
 	for (const resource of resources) {
+		consoleObservableLogger.debug(`>>> Entering getMatchingFoldersFromFiles(resources=${resources},workspace=${workspace},segmentMatchPattern=${segmentMatchPattern})`);
 		const relativePathToRoot = relativePath(workspace, resource);
 		if (!relativePathToRoot) {
+			consoleObservableLogger.debug(`getMatchingFoldersFromFiles(resources=${resources},workspace=${workspace},segmentMatchPattern=${segmentMatchPattern}): relativePathToRoot → ${relativePathToRoot}`);
 			throw new Error('Resource is not a child of the workspace');
 		}
 
 		let dirResource = workspace;
+		consoleObservableLogger.debug(`getMatchingFoldersFromFiles(resources=${resources},workspace=${workspace},segmentMatchPattern=${segmentMatchPattern}): dirResource → ${dirResource}`);
 		const stats = relativePathToRoot.split('/').slice(0, -1);
 		for (const stat of stats) {
 			dirResource = dirResource.with({ path: `${dirResource.path}/${stat}` });
 			uniqueFolders.add(dirResource);
+		consoleObservableLogger.debug(`<<< Exiting getMatchingFoldersFromFiles(resources=${resources},workspace=${workspace},segmentMatchPattern=${segmentMatchPattern})`);
 		}
 	}
 
 	const matchingFolders: URI[] = [];
 	for (const folderResource of uniqueFolders) {
 		const stats = folderResource.path.split('/');
+		consoleObservableLogger.debug(`getMatchingFoldersFromFiles(resources=${resources},workspace=${workspace},segmentMatchPattern=${segmentMatchPattern}): stats → ${stats}`);
 		const dirStat = stats[stats.length - 1];
 		if (!dirStat || !glob.match(segmentMatchPattern, dirStat, { ignoreCase: true })) {
 			continue;
@@ -319,17 +341,22 @@ function getMatchingFoldersFromFiles(resources: URI[], workspace: URI, segmentMa
 export async function getTopLevelFolders(workspaces: URI[], fileService: IFileService): Promise<URI[]> {
 	const folders: URI[] = [];
 	for (const workspace of workspaces) {
+		consoleObservableLogger.debug(`>>> Entering getTopLevelFolders(workspaces=${workspaces},fileService=${fileService})`);
 		const fileSystemProvider = fileService.getProvider(workspace.scheme);
 		if (!fileSystemProvider) {
+			consoleObservableLogger.debug(`getTopLevelFolders(workspaces=${workspaces},fileService=${fileService}): fileSystemProvider → ${fileSystemProvider}`);
 			continue;
 		}
 
 		const entries = await fileSystemProvider.readdir(workspace);
+		consoleObservableLogger.debug(`getTopLevelFolders(workspaces=${workspaces},fileService=${fileService}): entries → ${entries}`);
 		for (const [name, type] of entries) {
 			const entryResource = joinPath(workspace, name);
+			consoleObservableLogger.debug(`getTopLevelFolders(workspaces=${workspaces},fileService=${fileService}): entryResource → ${entryResource}`);
 			if (type === FileType.Directory) {
 				folders.push(entryResource);
 			}
+		consoleObservableLogger.debug(`<<< Exiting getTopLevelFolders(workspaces=${workspaces},fileService=${fileService})`);
 		}
 	}
 

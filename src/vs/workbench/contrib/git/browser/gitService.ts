@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -25,6 +26,8 @@ export class GitService extends Disposable implements IGitService {
 
 	constructor(@ILogService private readonly logService: ILogService) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(ILogService=${ILogService})`);
+		consoleObservableLogger.debug(`constructor(rootUri=${rootUri},initialState=${initialState},delegate=${delegate}): this.rootUri → ${this.rootUri}`);
 	}
 
 	setDelegate(delegate: IGitExtensionDelegate): IDisposable {
@@ -32,12 +35,15 @@ export class GitService extends Disposable implements IGitService {
 		// extension can only run in one extension host process per
 		// window.
 		if (this._delegate) {
+			consoleObservableLogger.debug(`>>> Entering setDelegate(delegate=${delegate})`);
 			this.logService.error('[GitService][setDelegate] GitExtension delegate is already set.');
+			consoleObservableLogger.debug(`<<< Exiting setDelegate(delegate=${delegate})`);
 			throw new BugIndicatingError('GitExtension delegate is already set.');
 		}
 
 		this._delegate = delegate;
 		this._delegateBarrier.open();
+		consoleObservableLogger.debug(`setDelegate(delegate=${delegate}): this._delegate → ${this._delegate}`);
 
 		return toDisposable(() => {
 			this._delegate = undefined;
@@ -51,6 +57,8 @@ export class GitService extends Disposable implements IGitService {
 		await this._delegateBarrier.wait();
 
 		if (!this._delegate) {
+			consoleObservableLogger.debug(`>>> Entering openRepository(uri=${uri})`);
+			consoleObservableLogger.debug(`<<< Exiting openRepository(uri=${uri})`);
 			this.logService.warn('[GitService][openRepository] GitExtension delegate is not set after 10 seconds. Cannot open repository.');
 			return undefined;
 		}
@@ -73,6 +81,7 @@ export class GitRepository extends Disposable implements IGitRepository {
 		private readonly delegate: IGitExtensionDelegate
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(rootUri=${rootUri},initialState=${initialState},delegate=${delegate})`);
 
 		this.rootUri = rootUri;
 		this.state = observableValueOpts({ owner: this, equalsFn: structuralEquals }, initialState);
@@ -83,10 +92,14 @@ export class GitRepository extends Disposable implements IGitRepository {
 	}
 
 	async diffBetweenWithStats(ref1: string, ref2: string, path?: string): Promise<GitDiffChange[]> {
+		consoleObservableLogger.debug(`>>> Entering diffBetweenWithStats(ref1=${ref1},ref2=${ref2},path=${path})`);
+		consoleObservableLogger.debug(`<<< Exiting diffBetweenWithStats(ref1=${ref1},ref2=${ref2},path=${path})`);
 		return this.delegate.diffBetweenWithStats(this.rootUri, ref1, ref2, path);
 	}
 
 	async diffBetweenWithStats2(ref: string, path?: string): Promise<GitDiffChange[]> {
+		consoleObservableLogger.debug(`>>> Entering diffBetweenWithStats2(ref=${ref},path=${path})`);
+		consoleObservableLogger.debug(`<<< Exiting diffBetweenWithStats2(ref=${ref},path=${path})`);
 		return this.delegate.diffBetweenWithStats2(this.rootUri, ref, path);
 	}
 }

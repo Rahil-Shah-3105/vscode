@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -68,6 +69,8 @@ interface AXNodeTree {
  */
 function createNodeTrees(nodes: AXNode[]): AXNodeTree[] {
 	if (nodes.length === 0) {
+		consoleObservableLogger.debug(`>>> Entering createNodeTrees(nodes=${nodes})`);
+		consoleObservableLogger.debug(`<<< Exiting createNodeTrees(nodes=${nodes})`);
 		return [];
 	}
 
@@ -77,16 +80,21 @@ function createNodeTrees(nodes: AXNode[]): AXNodeTree[] {
 		nodeLookup.set(node.nodeId, node);
 	}
 
+	consoleObservableLogger.debug(`createNodeTrees(nodes=${nodes}): nodeLookup → ${nodeLookup}`);
 	// Helper function to get all non-ignored descendants of a node
 	function getNonIgnoredDescendants(nodeId: string): string[] {
 		const node = nodeLookup.get(nodeId);
+		consoleObservableLogger.debug(`getNonIgnoredDescendants(nodeId=${nodeId}): node → ${node}`);
 		if (!node || !node.childIds) {
+			consoleObservableLogger.debug(`>>> Entering getNonIgnoredDescendants(nodeId=${nodeId})`);
+			consoleObservableLogger.debug(`<<< Exiting getNonIgnoredDescendants(nodeId=${nodeId})`);
 			return [];
 		}
 
 		const result: string[] = [];
 		for (const childId of node.childIds) {
 			const childNode = nodeLookup.get(childId);
+			consoleObservableLogger.debug(`getNonIgnoredDescendants(nodeId=${nodeId}): childNode → ${childNode}`);
 			if (!childNode) {
 				continue;
 			}
@@ -175,7 +183,10 @@ const LINE_MAX_LENGTH = 80;
  */
 export function convertAXTreeToMarkdown(uri: URI, axNodes: AXNode[]): string {
 	const trees = createNodeTrees(axNodes);
+	consoleObservableLogger.debug(`convertAXTreeToMarkdown(uri=${uri},axNodes=${axNodes}): trees → ${trees}`);
 	if (trees.length === 0) {
+		consoleObservableLogger.debug(`>>> Entering convertAXTreeToMarkdown(uri=${uri},axNodes=${axNodes})`);
+		consoleObservableLogger.debug(`<<< Exiting convertAXTreeToMarkdown(uri=${uri},axNodes=${axNodes})`);
 		return ''; // Return empty string for empty tree
 	}
 
@@ -185,7 +196,9 @@ export function convertAXTreeToMarkdown(uri: URI, axNodes: AXNode[]): string {
 
 	for (const tree of trees) {
 		const mainContent = extractMainContent(uri, tree);
+		consoleObservableLogger.debug(`convertAXTreeToMarkdown(uri=${uri},axNodes=${axNodes}): mainContent → ${mainContent}`);
 		const navLinks = collectNavigationLinks(tree);
+		consoleObservableLogger.debug(`convertAXTreeToMarkdown(uri=${uri},axNodes=${axNodes}): navLinks → ${navLinks}`);
 
 		if (mainContent.trim().length > 0) {
 			allMainContent.push(mainContent);
@@ -195,14 +208,17 @@ export function convertAXTreeToMarkdown(uri: URI, axNodes: AXNode[]): string {
 
 	// Combine all main content from all trees
 	const combinedMainContent = allMainContent.join('\n\n');
+	consoleObservableLogger.debug(`convertAXTreeToMarkdown(uri=${uri},axNodes=${axNodes}): combinedMainContent → ${combinedMainContent}`);
 
 	// Combine main content and navigation links
 	return combinedMainContent + (allNavLinks.length > 0 ? '\n\n## Additional Links\n' + allNavLinks.join('\n') : '');
 }
 
 function extractMainContent(uri: URI, tree: AXNodeTree): string {
+	consoleObservableLogger.debug(`>>> Entering extractMainContent(uri=${uri},tree=${tree})`);
 	const contentBuffer: string[] = [];
 	processNode(uri, tree, contentBuffer, 0, true);
+	consoleObservableLogger.debug(`<<< Exiting extractMainContent(uri=${uri},tree=${tree})`);
 	return contentBuffer.join('');
 }
 
@@ -248,7 +264,9 @@ function processNode(uri: URI, node: AXNodeTree, buffer: string[], depth: number
 		case 'link':
 			if (!isNavigationLink(node)) {
 				const linkText = getNodeText(node.node, allowWrap);
+				consoleObservableLogger.debug(`processNode(uri=${uri},node=${node},buffer=${buffer},depth=${depth},allowWrap=${allowWrap}): linkText → ${linkText}`);
 				const url = getLinkUrl(node.node);
+				consoleObservableLogger.debug(`processNode(uri=${uri},node=${node},buffer=${buffer},depth=${depth},allowWrap=${allowWrap}): url → ${url}`);
 				if (!isSameUriIgnoringQueryAndFragment(uri, node.node)) {
 					buffer.push(`[${linkText}](${url})`);
 				} else {
@@ -260,6 +278,7 @@ function processNode(uri: URI, node: AXNodeTree, buffer: string[], depth: number
 			const staticText = getNodeText(node.node, allowWrap);
 			if (staticText) {
 				buffer.push(staticText);
+				consoleObservableLogger.debug(`processNode(uri=${uri},node=${node},buffer=${buffer},depth=${depth},allowWrap=${allowWrap}): staticText → ${staticText}`);
 			}
 			break;
 		}
@@ -298,6 +317,7 @@ function processNode(uri: URI, node: AXNodeTree, buffer: string[], depth: number
 
 		case 'table':
 			processTableNode(node, buffer);
+		consoleObservableLogger.debug(`<<< Exiting processNode(uri=${uri},node=${node},buffer=${buffer},depth=${depth},allowWrap=${allowWrap})`);
 			return;
 	}
 
@@ -308,12 +328,16 @@ function processNode(uri: URI, node: AXNodeTree, buffer: string[], depth: number
 }
 
 function getNodeRole(node: AXNode): string {
+	consoleObservableLogger.debug(`>>> Entering getNodeRole(node=${node})`);
+	consoleObservableLogger.debug(`<<< Exiting getNodeRole(node=${node})`);
 	return node.role?.value as string || '';
 }
 
 function getNodeText(node: AXNode, allowWrap: boolean): string {
 	const text = node.name?.value as string || node.value?.value as string || '';
+	consoleObservableLogger.debug(`getNodeText(node=${node},allowWrap=${allowWrap}): text → ${text}`);
 	if (!allowWrap) {
+		consoleObservableLogger.debug(`>>> Entering getNodeText(node=${node},allowWrap=${allowWrap})`);
 		return text;
 	}
 
@@ -322,6 +346,7 @@ function getNodeText(node: AXNode, allowWrap: boolean): string {
 	}
 
 	const chars = text.split('');
+	consoleObservableLogger.debug(`getNodeText(node=${node},allowWrap=${allowWrap}): chars → ${chars}`);
 	let lastSpaceIndex = -1;
 	for (let i = 1; i < chars.length; i++) {
 		if (chars[i] === ' ') {
@@ -335,23 +360,30 @@ function getNodeText(node: AXNode, allowWrap: boolean): string {
 			lastSpaceIndex = i;
 		}
 	}
+	consoleObservableLogger.debug(`getNodeText(node=${node},allowWrap=${allowWrap}): lastSpaceIndex → ${lastSpaceIndex}`);
 	return chars.join('');
 }
 
 function getLevel(node: AXNode): number {
+	consoleObservableLogger.debug(`>>> Entering getLevel(node=${node})`);
 	const levelProp = node.properties?.find(p => p.name === 'level');
+	consoleObservableLogger.debug(`getLevel(node=${node}): levelProp → ${levelProp}`);
 	return levelProp ? Math.min(Number(levelProp.value.value) || 1, 6) : 1;
 }
 
 function getLinkUrl(node: AXNode): string {
+	consoleObservableLogger.debug(`>>> Entering getLinkUrl(node=${node})`);
 	// Find URL in properties
 	const urlProp = node.properties?.find(p => p.name === 'url');
+	consoleObservableLogger.debug(`getLinkUrl(node=${node}): urlProp → ${urlProp}`);
 	return urlProp?.value.value as string || '#';
 }
 
 function getImageUrl(node: AXNode): string | null {
+	consoleObservableLogger.debug(`>>> Entering getImageUrl(node=${node})`);
 	// Find URL in properties
 	const urlProp = node.properties?.find(p => p.name === 'url');
+	consoleObservableLogger.debug(`getImageUrl(node=${node}): urlProp → ${urlProp}`);
 	return urlProp?.value.value as string || null;
 }
 
@@ -359,22 +391,28 @@ function isNavigationLink(node: AXNodeTree): boolean {
 	// Check if this link is part of navigation
 	let current: AXNodeTree | null = node;
 	while (current) {
+		consoleObservableLogger.debug(`>>> Entering isNavigationLink(node=${node})`);
 		const role = getNodeRole(current.node);
 		if (['navigation', 'menu', 'menubar'].includes(role)) {
+			consoleObservableLogger.debug(`isNavigationLink(node=${node}): role → ${role}`);
 			return true;
 		}
 		current = current.parent;
 	}
+	consoleObservableLogger.debug(`isNavigationLink(node=${node}): current → ${current}`);
 	return false;
 }
 
 function isSameUriIgnoringQueryAndFragment(uri: URI, node: AXNode): boolean {
 	// Check if this link is an anchor link
 	const link = getLinkUrl(node);
+	consoleObservableLogger.debug(`isSameUriIgnoringQueryAndFragment(uri=${uri},node=${node}): link → ${link}`);
 	try {
 		const parsed = URI.parse(link);
+		consoleObservableLogger.debug(`isSameUriIgnoringQueryAndFragment(uri=${uri},node=${node}): parsed → ${parsed}`);
 		return parsed.scheme === uri.scheme && parsed.authority === uri.authority && parsed.path === uri.path;
 	} catch (e) {
+		consoleObservableLogger.debug(`>>> Entering isSameUriIgnoringQueryAndFragment(uri=${uri},node=${node})`);
 		return false;
 	}
 }
@@ -383,6 +421,8 @@ function processParagraphNode(uri: URI, node: AXNodeTree, buffer: string[], dept
 	buffer.push('\n');
 	// Process the children of the paragraph
 	for (const child of node.children) {
+		consoleObservableLogger.debug(`>>> Entering processParagraphNode(uri=${uri},node=${node},buffer=${buffer},depth=${depth},allowWrap=${allowWrap})`);
+		consoleObservableLogger.debug(`<<< Exiting processParagraphNode(uri=${uri},node=${node},buffer=${buffer},depth=${depth},allowWrap=${allowWrap})`);
 		processNode(uri, child, buffer, depth + 1, allowWrap);
 	}
 	buffer.push('\n\n');
@@ -391,13 +431,16 @@ function processParagraphNode(uri: URI, node: AXNodeTree, buffer: string[], dept
 function processHeadingNode(uri: URI, node: AXNodeTree, buffer: string[], depth: number): void {
 	buffer.push('\n');
 	const level = getLevel(node.node);
+	consoleObservableLogger.debug(`processHeadingNode(uri=${uri},node=${node},buffer=${buffer},depth=${depth}): level → ${level}`);
 	buffer.push(`${'#'.repeat(level)} `);
 	// Process children nodes of the heading
 	for (const child of node.children) {
+		consoleObservableLogger.debug(`>>> Entering processHeadingNode(uri=${uri},node=${node},buffer=${buffer},depth=${depth})`);
 		if (getNodeRole(child.node) === 'StaticText') {
 			buffer.push(getNodeText(child.node, false));
 		} else {
 			processNode(uri, child, buffer, depth + 1, false);
+		consoleObservableLogger.debug(`<<< Exiting processHeadingNode(uri=${uri},node=${node},buffer=${buffer},depth=${depth})`);
 		}
 	}
 	buffer.push('\n\n');
@@ -408,6 +451,7 @@ function processDescriptionListNode(uri: URI, node: AXNodeTree, buffer: string[]
 
 	// Process each child of the description list
 	for (const child of node.children) {
+		consoleObservableLogger.debug(`>>> Entering processDescriptionListNode(uri=${uri},node=${node},buffer=${buffer},depth=${depth})`);
 		if (getNodeRole(child.node) === 'term') {
 			buffer.push('- **');
 			// Process term nodes
@@ -421,6 +465,7 @@ function processDescriptionListNode(uri: URI, node: AXNodeTree, buffer: string[]
 				processNode(uri, descChild, buffer, depth + 1, true);
 			}
 			buffer.push('\n');
+		consoleObservableLogger.debug(`<<< Exiting processDescriptionListNode(uri=${uri},node=${node},buffer=${buffer},depth=${depth})`);
 		}
 	}
 
@@ -428,7 +473,9 @@ function processDescriptionListNode(uri: URI, node: AXNodeTree, buffer: string[]
 }
 
 function isTableCell(role: string): boolean {
+	consoleObservableLogger.debug(`>>> Entering isTableCell(role=${role})`);
 	// Match cell, gridcell, columnheader, rowheader roles
+	consoleObservableLogger.debug(`<<< Exiting isTableCell(role=${role})`);
 	return role === 'cell' || role === 'gridcell' || role === 'columnheader' || role === 'rowheader';
 }
 
@@ -437,13 +484,17 @@ function processTableNode(node: AXNodeTree, buffer: string[]): void {
 
 	// Find rows
 	const rows = node.children.filter(child => getNodeRole(child.node).includes('row'));
+	consoleObservableLogger.debug(`processTableNode(node=${node},buffer=${buffer}): rows → ${rows}`);
 
 	if (rows.length > 0) {
+		consoleObservableLogger.debug(`>>> Entering processTableNode(node=${node},buffer=${buffer})`);
 		// First row as header
 		const headerCells = rows[0].children.filter(cell => isTableCell(getNodeRole(cell.node)));
+		consoleObservableLogger.debug(`processTableNode(node=${node},buffer=${buffer}): headerCells → ${headerCells}`);
 
 		// Generate header row
 		const headerContent = headerCells.map(cell => getNodeText(cell.node, false) || ' ');
+		consoleObservableLogger.debug(`processTableNode(node=${node},buffer=${buffer}): headerContent → ${headerContent}`);
 		buffer.push('| ' + headerContent.join(' | ') + ' |\n');
 
 		// Generate separator row
@@ -452,8 +503,11 @@ function processTableNode(node: AXNodeTree, buffer: string[]): void {
 		// Generate data rows
 		for (let i = 1; i < rows.length; i++) {
 			const dataCells = rows[i].children.filter(cell => isTableCell(getNodeRole(cell.node)));
+			consoleObservableLogger.debug(`processTableNode(node=${node},buffer=${buffer}): dataCells → ${dataCells}`);
 			const rowContent = dataCells.map(cell => getNodeText(cell.node, false) || ' ');
+			consoleObservableLogger.debug(`processTableNode(node=${node},buffer=${buffer}): rowContent → ${rowContent}`);
 			buffer.push('| ' + rowContent.join(' | ') + ' |\n');
+		consoleObservableLogger.debug(`<<< Exiting processTableNode(node=${node},buffer=${buffer})`);
 		}
 	}
 
@@ -464,9 +518,12 @@ function processCodeNode(uri: URI, node: AXNodeTree, buffer: string[], depth: nu
 	const tempBuffer: string[] = [];
 	// Process the children of the code node
 	for (const child of node.children) {
+		consoleObservableLogger.debug(`>>> Entering processCodeNode(uri=${uri},node=${node},buffer=${buffer},depth=${depth})`);
+		consoleObservableLogger.debug(`<<< Exiting processCodeNode(uri=${uri},node=${node},buffer=${buffer},depth=${depth})`);
 		processNode(uri, child, tempBuffer, depth + 1, false);
 	}
 	const isCodeblock = tempBuffer.some(text => text.includes('\n'));
+	consoleObservableLogger.debug(`processCodeNode(uri=${uri},node=${node},buffer=${buffer},depth=${depth}): isCodeblock → ${isCodeblock}`);
 	if (isCodeblock) {
 		buffer.push('\n```\n');
 		// Append the processed text to the buffer
@@ -489,19 +546,27 @@ function processCodeNode(uri: URI, node: AXNodeTree, buffer: string[], depth: nu
 }
 
 function collectNavigationLinks(tree: AXNodeTree): string[] {
+	consoleObservableLogger.debug(`>>> Entering collectNavigationLinks(tree=${tree})`);
 	const links: string[] = [];
 	collectLinks(tree, links);
+	consoleObservableLogger.debug(`<<< Exiting collectNavigationLinks(tree=${tree})`);
 	return links;
 }
 
 function collectLinks(node: AXNodeTree, links: string[]): void {
 	const role = getNodeRole(node.node);
+	consoleObservableLogger.debug(`collectLinks(node=${node},links=${links}): role → ${role}`);
 
 	if (role === 'link' && isNavigationLink(node)) {
+		consoleObservableLogger.debug(`>>> Entering collectLinks(node=${node},links=${links})`);
 		const linkText = getNodeText(node.node, true);
 		const url = getLinkUrl(node.node);
+		consoleObservableLogger.debug(`collectLinks(node=${node},links=${links}): linkText → ${linkText}`);
+		consoleObservableLogger.debug(`collectLinks(node=${node},links=${links}): url → ${url}`);
 		const description = node.node.description?.value as string || '';
 
+		consoleObservableLogger.debug(`collectLinks(node=${node},links=${links}): description → ${description}`);
+		consoleObservableLogger.debug(`<<< Exiting collectLinks(node=${node},links=${links})`);
 		links.push(`- [${linkText}](${url})${description ? ' - ' + description : ''}`);
 	}
 

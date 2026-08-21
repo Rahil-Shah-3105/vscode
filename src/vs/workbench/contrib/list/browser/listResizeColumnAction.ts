@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -19,15 +20,21 @@ export class ListResizeColumnAction extends Action2 {
 			precondition: WorkbenchListFocusContextKey,
 			f1: true
 		});
+		consoleObservableLogger.debug('<<< Exiting constructor()');
 	}
 
 	async run(accessor: ServicesAccessor): Promise<void> {
 		const listService = accessor.get(IListService);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): listService → ${listService}`);
 		const instantiationService = accessor.get(IInstantiationService);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): instantiationService → ${instantiationService}`);
 
 		const list = listService.lastFocusedList;
+		consoleObservableLogger.debug(`run(accessor=${accessor}): list → ${list}`);
 		if (list instanceof Table) {
+			consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor})`);
 			await instantiationService.createInstance(TableColumnResizeQuickPick, list).show();
+			consoleObservableLogger.debug(`<<< Exiting run(accessor=${accessor})`);
 		}
 	}
 }

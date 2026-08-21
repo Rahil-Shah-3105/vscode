@@ -22,6 +22,7 @@ import { MissingExtensionDependency, ActivationKind, checkProposedApiEnabled, is
 import { ExtensionDescriptionRegistry, IActivationEventsReader } from '../../services/extensions/common/extensionDescriptionRegistry.js';
 import * as errors from '../../../base/common/errors.js';
 import type * as vscode from 'vscode';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { ExtensionIdentifier, ExtensionIdentifierMap, ExtensionIdentifierSet, IExtensionDescription } from '../../../platform/extensions/common/extensions.js';
 import { VSBuffer } from '../../../base/common/buffer.js';
 import { ExtensionGlobalMemento, ExtensionMemento } from './extHostMemento.js';
@@ -332,6 +333,7 @@ export abstract class AbstractExtHostExtensionService extends Disposable impleme
 			const extension = this._activator.getActivatedExtension(extensionId);
 			if (extension.activationFailed) {
 				// activation failed => bubble up the error as the promise result
+				consoleObservableLogger.debug('<<< Exiting extension()');
 				return Promise.reject(extension.activationFailedError);
 			}
 			return undefined;
@@ -413,6 +415,7 @@ export abstract class AbstractExtHostExtensionService extends Disposable impleme
 
 		const extension = this._activator.getActivatedExtension(extensionId);
 		if (!extension) {
+			consoleObservableLogger.debug('>>> Entering extension()');
 			return result;
 		}
 
@@ -463,6 +466,7 @@ export abstract class AbstractExtHostExtensionService extends Disposable impleme
 	}
 
 	private _logExtensionActivationTimes(extensionDescription: IExtensionDescription, reason: ExtensionActivationReason, outcome: string, activationTimes?: ExtensionActivationTimes) {
+		consoleObservableLogger.debug(`>>> Entering _logExtensionActivationTimes(extensionDescription=${extensionDescription},reason=${reason},outcome=${outcome},activationTimes=${activationTimes})`);
 		const event = getTelemetryActivationEvent(extensionDescription, reason);
 		type ExtensionActivationTimesClassification = {
 			owner: 'jrieken';
@@ -486,6 +490,7 @@ export abstract class AbstractExtHostExtensionService extends Disposable impleme
 			...(activationTimes || {}),
 			outcome
 		});
+		consoleObservableLogger.debug(`<<< Exiting _logExtensionActivationTimes(extensionDescription=${extensionDescription},reason=${reason},outcome=${outcome},activationTimes=${activationTimes})`);
 	}
 
 	private _doActivateExtension(extensionDescription: IExtensionDescription, reason: ExtensionActivationReason): Promise<ActivatedExtension> {
@@ -565,23 +570,29 @@ export abstract class AbstractExtHostExtensionService extends Disposable impleme
 				get globalStorageUri() { return that._storagePath.globalValue(extensionDescription); },
 				get extensionMode() { return extensionMode; },
 				get extension() {
+					consoleObservableLogger.debug('>>> Entering extension()');
 					if (extension === undefined) {
 						extension = new Extension(that, extensionDescription.identifier, extensionDescription, extensionKind, false);
 					}
+					consoleObservableLogger.debug('<<< Exiting extension()');
 					return extension;
 				},
 				get extensionRuntime() {
+					consoleObservableLogger.debug('>>> Entering extensionRuntime()');
 					checkProposedApiEnabled(extensionDescription, 'extensionRuntime');
+					consoleObservableLogger.debug('<<< Exiting extensionRuntime()');
 					return that.extensionRuntime;
 				},
 				get environmentVariableCollection() { return that._extHostTerminalService.getEnvironmentVariableCollection(extensionDescription); },
 				get messagePassingProtocol() {
+					consoleObservableLogger.debug('>>> Entering messagePassingProtocol()');
 					if (!messagePassingProtocol) {
 						if (!messagePort) {
 							return undefined;
 						}
 
 						const onDidReceiveMessage = Event.buffer(Event.fromDOMEventEmitter(messagePort, 'message', e => e.data), 'onDidReceiveMessage');
+						consoleObservableLogger.debug(`messagePassingProtocol(): onDidReceiveMessage → ${onDidReceiveMessage}`);
 						messagePort.start();
 						messagePassingProtocol = {
 							onDidReceiveMessage,
@@ -590,6 +601,7 @@ export abstract class AbstractExtHostExtensionService extends Disposable impleme
 						};
 					}
 
+					consoleObservableLogger.debug('<<< Exiting messagePassingProtocol()');
 					return messagePassingProtocol;
 				}
 			});
@@ -784,6 +796,7 @@ export abstract class AbstractExtHostExtensionService extends Disposable impleme
 		// Execute the runner if it follows the old `run` spec
 		return new Promise<number>((resolve, reject) => {
 			const oldTestRunnerCallback = (error: Error, failures: number | undefined) => {
+				consoleObservableLogger.debug(`>>> Entering oldTestRunnerCallback(error=${error},failures=${failures})`);
 				if (error) {
 					if (isCI) {
 						this._logService.error(`Test runner called back with error`, error);
@@ -798,6 +811,7 @@ export abstract class AbstractExtHostExtensionService extends Disposable impleme
 						}
 					}
 					resolve((typeof failures === 'number' && failures > 0) ? 1 /* ERROR */ : 0 /* OK */);
+					consoleObservableLogger.debug(`<<< Exiting oldTestRunnerCallback(error=${error},failures=${failures})`);
 				}
 			};
 
@@ -879,6 +893,7 @@ export abstract class AbstractExtHostExtensionService extends Disposable impleme
 		const logWarning = (msg: string) => this._logService.warn(`${prefix()}${msg}`);
 		const logError = (msg: string, err: any = undefined) => this._logService.error(`${prefix()}${msg}`, err);
 		const normalizeError = (err: unknown) => {
+			consoleObservableLogger.debug(`>>> Entering normalizeError(err=${err})`);
 			if (err instanceof RemoteAuthorityResolverError) {
 				return {
 					type: 'error' as const,
@@ -889,14 +904,17 @@ export abstract class AbstractExtHostExtensionService extends Disposable impleme
 					}
 				};
 			}
+			consoleObservableLogger.debug(`<<< Exiting normalizeError(err=${err})`);
 			throw err;
 		};
 
 		const getResolver = async (remoteAuthority: string) => {
+			consoleObservableLogger.debug(`>>> Entering getResolver(remoteAuthority=${remoteAuthority})`);
 			logInfo(`activating resolver for ${remoteAuthority}...`);
 			const { resolver, authorityPrefix } = await this._activateAndGetResolver(remoteAuthority);
 			if (!resolver) {
 				logError(`no resolver for ${authorityPrefix}`);
+			consoleObservableLogger.debug(`<<< Exiting getResolver(remoteAuthority=${remoteAuthority})`);
 				throw new RemoteAuthorityResolverError(`No remote extension installed to resolve ${authorityPrefix}.`, RemoteAuthorityResolverErrorCode.NoResolverFound);
 			}
 			return { resolver, authorityPrefix, remoteAuthority };
@@ -1270,6 +1288,8 @@ class SyncedActivationEventsReader implements IActivationEventsReader {
 	private readonly _map = new ExtensionIdentifierMap<string[]>();
 
 	constructor(activationEvents: { [extensionId: string]: string[] }) {
+		consoleObservableLogger.debug(`>>> Entering constructor(activationEvents=${activationEvents})`);
+		consoleObservableLogger.debug(`<<< Exiting constructor(activationEvents=${activationEvents})`);
 		this.addActivationEvents(activationEvents);
 	}
 

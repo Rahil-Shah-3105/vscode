@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -28,7 +29,9 @@ export class Sequence<T> implements ISequence<T>, ISpliceable<T> {
 	readonly onDidSplice: Event<ISplice<T>> = this._onDidSplice.event;
 
 	splice(start: number, deleteCount: number, toInsert: readonly T[] = []): void {
+		consoleObservableLogger.debug(`>>> Entering splice(start=${start},deleteCount=${deleteCount},toInsert=${toInsert})`);
 		this.elements.splice(start, deleteCount, ...toInsert);
 		this._onDidSplice.fire({ start, deleteCount, toInsert });
+		consoleObservableLogger.debug(`<<< Exiting splice(start=${start},deleteCount=${deleteCount},toInsert=${toInsert})`);
 	}
 }

@@ -6,6 +6,7 @@
 import { IStorageService, StorageScope, StorageTarget } from '../../../../platform/storage/common/storage.js';
 import * as Platform from '../../../../base/common/platform.js';
 import * as uuid from '../../../../base/common/uuid.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { cleanRemoteAuthority } from '../../../../platform/telemetry/common/telemetryUtils.js';
 import { mixin } from '../../../../base/common/objects.js';
 import { ICommonProperties, firstSessionDateStorageKey, lastSessionDateStorageKey, machineIdKey } from '../../../../platform/telemetry/common/telemetry.js';
@@ -19,6 +20,8 @@ import { IWorkbenchEnvironmentService } from '../../environment/common/environme
  * @returns A simplified user agent with less detail
  */
 function cleanUserAgent(userAgent: string): string {
+	consoleObservableLogger.debug(`>>> Entering cleanUserAgent(userAgent=${userAgent})`);
+	consoleObservableLogger.debug(`<<< Exiting cleanUserAgent(userAgent=${userAgent})`);
 	return userAgent.replace(/(\d+\.\d+)(\.\d+)+/g, '$1');
 }
 

@@ -6,6 +6,7 @@
 import { Disposable } from '../../../../base/common/lifecycle.js';
 import { FoldingController } from '../../../../editor/contrib/folding/browser/folding.js';
 import * as nls from '../../../../nls.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { Registry } from '../../../../platform/registry/common/platform.js';
 import { Extensions as WorkbenchExtensions, IWorkbenchContributionsRegistry, IWorkbenchContribution } from '../../../common/contributions.js';
 import { IConfigurationRegistry, Extensions as ConfigurationExtensions } from '../../../../platform/configuration/common/configurationRegistry.js';
@@ -51,6 +52,7 @@ class DefaultFoldingRangeProvider extends Disposable implements IWorkbenchContri
 		const otherExtensions: IExtensionDescription[] = [];
 
 		for (const extension of this._extensionService.extensions) {
+			consoleObservableLogger.debug('>>> Entering _updateConfigValues()');
 			if (extension.main || extension.browser) {
 				if (extension.categories?.find(cat => cat === 'Programming Languages')) {
 					languageExtensions.push(extension);
@@ -76,7 +78,10 @@ class DefaultFoldingRangeProvider extends Disposable implements IWorkbenchContri
 
 	private _selectFoldingRangeProvider(providers: FoldingRangeProvider[], document: ITextModel): FoldingRangeProvider[] | undefined {
 		const value = this._configurationService.getValue<string>(DefaultFoldingRangeProvider.configName, { overrideIdentifier: document.getLanguageId() });
+		consoleObservableLogger.debug(`_selectFoldingRangeProvider(providers=${providers},document=${document}): value → ${value}`);
 		if (value) {
+			consoleObservableLogger.debug(`>>> Entering _selectFoldingRangeProvider(providers=${providers},document=${document})`);
+		consoleObservableLogger.debug(`<<< Exiting _selectFoldingRangeProvider(providers=${providers},document=${document})`);
 			return providers.filter(p => p.id === value);
 		}
 		return undefined;

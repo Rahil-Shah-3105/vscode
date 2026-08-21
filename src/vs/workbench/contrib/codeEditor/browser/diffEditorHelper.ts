@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -34,7 +35,9 @@ class DiffEditorHelperContribution extends Disposable implements IDiffEditorCont
 
 		if (!isEmbeddedDiffEditor) {
 			const computationResult = observableFromEvent(this, e => this._diffEditor.onDidUpdateDiff(e), () => /** @description diffEditor.diffComputationResult */ this._diffEditor.getDiffComputationResult());
+			consoleObservableLogger.debug(`constructor(_diffEditor=${_diffEditor},_instantiationService=${_instantiationService},_textResourceConfigurationService=${_textResourceConfigurationService},_notificationService=${_notificationService}): computationResult → ${computationResult}`);
 			const onlyWhiteSpaceChange = computationResult.map(r => r && !r.identical && r.changes2.length === 0);
+			consoleObservableLogger.debug(`constructor(_diffEditor=${_diffEditor},_instantiationService=${_instantiationService},_textResourceConfigurationService=${_textResourceConfigurationService},_notificationService=${_notificationService}): onlyWhiteSpaceChange → ${onlyWhiteSpaceChange}`);
 
 			this._register(autorunWithStore((reader, store) => {
 				/** @description update state */
@@ -46,6 +49,7 @@ class DiffEditorHelperContribution extends Disposable implements IDiffEditorCont
 						null
 					));
 					store.add(helperWidget.onClick(() => {
+						consoleObservableLogger.debug(`constructor(_diffEditor=${_diffEditor},_instantiationService=${_instantiationService},_textResourceConfigurationService=${_textResourceConfigurationService},_notificationService=${_notificationService}): helperWidget → ${helperWidget}`);
 						this._textResourceConfigurationService.updateValue(this._diffEditor.getModel()!.modified.uri, 'diffEditor.ignoreTrimWhitespace', false);
 					}));
 					helperWidget.render();
@@ -54,6 +58,7 @@ class DiffEditorHelperContribution extends Disposable implements IDiffEditorCont
 
 			this._register(this._diffEditor.onDidUpdateDiff(() => {
 				const diffComputationResult = this._diffEditor.getDiffComputationResult();
+				consoleObservableLogger.debug(`constructor(_diffEditor=${_diffEditor},_instantiationService=${_instantiationService},_textResourceConfigurationService=${_textResourceConfigurationService},_notificationService=${_notificationService}): diffComputationResult → ${diffComputationResult}`);
 
 				if (diffComputationResult && diffComputationResult.quitEarly) {
 					this._notificationService.prompt(

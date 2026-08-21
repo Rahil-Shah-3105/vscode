@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import * as nls from '../../../nls.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { Emitter, Event } from '../../../base/common/event.js';
 import { ILanguageExtensionPoint } from './language.js';
 import { Registry } from '../../../platform/registry/common/platform.js';
@@ -25,7 +26,9 @@ export class EditorModesRegistry extends Disposable {
 
 	constructor() {
 		super();
+		consoleObservableLogger.debug('>>> Entering constructor()');
 		this._languages = [];
+		consoleObservableLogger.debug(`constructor(): this._languages → ${this._languages}`);
 	}
 
 	public registerLanguage(def: ILanguageExtensionPoint): IDisposable {
@@ -33,17 +36,21 @@ export class EditorModesRegistry extends Disposable {
 		this._onDidChangeLanguages.fire(undefined);
 		return {
 			dispose: () => {
+				consoleObservableLogger.debug(`>>> Entering registerLanguage(def=${def})`);
 				for (let i = 0, len = this._languages.length; i < len; i++) {
 					if (this._languages[i] === def) {
 						this._languages.splice(i, 1);
 						return;
 					}
+				consoleObservableLogger.debug(`<<< Exiting registerLanguage(def=${def})`);
 				}
 			}
 		};
 	}
 
 	public getLanguages(): ReadonlyArray<ILanguageExtensionPoint> {
+		consoleObservableLogger.debug('>>> Entering getLanguages()');
+		consoleObservableLogger.debug('<<< Exiting getLanguages()');
 		return this._languages;
 	}
 }

@@ -6,6 +6,7 @@
 /* Based on @sergeche's work in his emmet plugin */
 
 import * as vscode from 'vscode';
+import logger from "./utils/logger.js";
 
 const reNumber = /[0-9]/;
 
@@ -14,7 +15,9 @@ const reNumber = /[0-9]/;
  */
 export function incrementDecrement(delta: number): Thenable<boolean> | undefined {
 	if (!vscode.window.activeTextEditor) {
+		logger.debug(`>>> Entering incrementDecrement(delta=${delta})`);
 		vscode.window.showInformationMessage('No editor is active');
+		logger.debug(`<<< Exiting incrementDecrement(delta=${delta})`);
 		return;
 	}
 	const editor = vscode.window.activeTextEditor;
@@ -41,9 +44,12 @@ export function incrementDecrement(delta: number): Thenable<boolean> | undefined
 export function update(numString: string, delta: number): string {
 	let m: RegExpMatchArray | null;
 	const decimals = (m = numString.match(/\.(\d+)$/)) ? m[1].length : 1;
+	logger.debug(`update(numString=${numString},delta=${delta}): decimals → ${decimals}`);
 	let output = String((parseFloat(numString) + delta).toFixed(decimals)).replace(/\.0+$/, '');
+	logger.debug(`update(numString=${numString},delta=${delta}): output → ${output}`);
 
 	if (m = numString.match(/^\-?(0\d+)/)) {
+		logger.debug(`>>> Entering update(numString=${numString},delta=${delta})`);
 		// padded number: preserve padding
 		output = output.replace(/^(\-?)(\d+)/, (_, minus, prefix) =>
 			minus + '0'.repeat(Math.max(0, (m ? m[1].length : 0) - prefix.length)) + prefix);
@@ -65,12 +71,15 @@ export function update(numString: string, delta: number): string {
 export function locate(document: vscode.TextDocument, pos: vscode.Position): vscode.Range | undefined {
 
 	const line = document.lineAt(pos.line).text;
+	logger.debug(`locate(document=${document},pos=${pos}): line → ${line}`);
 	let start = pos.character;
 	let end = pos.character;
 	let hadDot = false, hadMinus = false;
+	logger.debug(`locate(document=${document},pos=${pos}): hadDot → ${hadDot}`);
 	let ch;
 
 	while (start > 0) {
+		logger.debug(`>>> Entering locate(document=${document},pos=${pos})`);
 		ch = line[--start];
 		if (ch === '-') {
 			hadMinus = true;
@@ -80,6 +89,7 @@ export function locate(document: vscode.TextDocument, pos: vscode.Position): vsc
 		} else if (!reNumber.test(ch)) {
 			start++;
 			break;
+		logger.debug(`<<< Exiting locate(document=${document},pos=${pos})`);
 		}
 	}
 
@@ -90,6 +100,7 @@ export function locate(document: vscode.TextDocument, pos: vscode.Position): vsc
 	while (end < line.length) {
 		ch = line[end++];
 		if (ch === '.' && !hadDot && reNumber.test(line[end])) {
+			logger.debug(`locate(document=${document},pos=${pos}): ch → ${ch}`);
 			// A dot must be followed by a number. Otherwise stop parsing
 			hadDot = true;
 		} else if (!reNumber.test(ch)) {

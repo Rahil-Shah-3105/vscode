@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import * as nls from '../../../../nls.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { JSONSchemaType } from '../../../../base/common/jsonSchema.js';
 import { Color } from '../../../../base/common/color.js';
 import { isObject, isUndefinedOrNull, isString, isStringArray } from '../../../../base/common/types.js';
@@ -12,22 +13,32 @@ import { IConfigurationPropertySchema } from '../../../../platform/configuration
 type Validator<T> = { enabled: boolean; isValid: (value: T) => boolean; message: string };
 
 function canBeType(propTypes: (string | undefined)[], ...types: JSONSchemaType[]): boolean {
+	consoleObservableLogger.debug(`>>> Entering canBeType(propTypes=${propTypes},types=${types})`);
+	consoleObservableLogger.debug(`<<< Exiting canBeType(propTypes=${propTypes},types=${types})`);
 	return types.some(t => propTypes.includes(t));
 }
 
 function isNullOrEmpty(value: unknown): boolean {
+	consoleObservableLogger.debug(`>>> Entering isNullOrEmpty(value=${value})`);
+	consoleObservableLogger.debug(`<<< Exiting isNullOrEmpty(value=${value})`);
 	return value === '' || isUndefinedOrNull(value);
 }
 
 export function createValidator(prop: IConfigurationPropertySchema): (value: any) => (string | null) {
 	const type: (string | undefined)[] = Array.isArray(prop.type) ? prop.type : [prop.type];
 	const isNullable = canBeType(type, 'null');
+	consoleObservableLogger.debug(`createValidator(prop=${prop}): isNullable → ${isNullable}`);
 	const isNumeric = (canBeType(type, 'number') || canBeType(type, 'integer')) && (type.length === 1 || type.length === 2 && isNullable);
+	consoleObservableLogger.debug(`createValidator(prop=${prop}): isNumeric → ${isNumeric}`);
 
 	const numericValidations = getNumericValidators(prop);
+	consoleObservableLogger.debug(`createValidator(prop=${prop}): numericValidations → ${numericValidations}`);
 	const stringValidations = getStringValidators(prop);
+	consoleObservableLogger.debug(`createValidator(prop=${prop}): stringValidations → ${stringValidations}`);
 	const arrayValidator = getArrayValidator(prop);
+	consoleObservableLogger.debug(`createValidator(prop=${prop}): arrayValidator → ${arrayValidator}`);
 	const objectValidator = getObjectValidator(prop);
+	consoleObservableLogger.debug(`createValidator(prop=${prop}): objectValidator → ${objectValidator}`);
 
 	return value => {
 		if (isNullable && isNullOrEmpty(value)) { return ''; }
@@ -42,6 +53,7 @@ export function createValidator(prop: IConfigurationPropertySchema): (value: any
 
 		if (objectValidator) {
 			const err = objectValidator(value);
+			consoleObservableLogger.debug(`createValidator(prop=${prop}): err → ${err}`);
 			if (err) {
 				errors.push(err);
 			}
@@ -82,11 +94,16 @@ export function createValidator(prop: IConfigurationPropertySchema): (value: any
  */
 export function getInvalidTypeError(value: any, type: undefined | string | string[]): string | undefined {
 	if (typeof type === 'undefined') {
+		consoleObservableLogger.debug(`>>> Entering getInvalidTypeError(value=${value},type=${type})`);
+		consoleObservableLogger.debug(`<<< Exiting getInvalidTypeError(value=${value},type=${type})`);
 		return;
 	}
 
 	const typeArr = Array.isArray(type) ? type : [type];
+	consoleObservableLogger.debug(`getInvalidTypeError(value=${value},type=${type}): typeArr → ${typeArr}`);
 	if (!typeArr.some(_type => valueValidatesAsType(value, _type))) {
+		consoleObservableLogger.debug(`>>> Entering valueValidatesAsType(value=${value},type=${type})`);
+		consoleObservableLogger.debug(`<<< Exiting valueValidatesAsType(value=${value},type=${type})`);
 		return nls.localize('invalidTypeError', "Setting has an invalid type, expected {0}. Fix in JSON.", JSON.stringify(type));
 	}
 
@@ -119,6 +136,7 @@ function toRegExp(pattern: string): RegExp {
 		// Ref https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Regular_expressions/Character_class#description
 		return new RegExp(pattern, 'u');
 	} catch (e) {
+		consoleObservableLogger.debug(`>>> Entering toRegExp(pattern=${pattern})`);
 		try {
 			return new RegExp(pattern);
 		} catch (e) {
@@ -126,18 +144,22 @@ function toRegExp(pattern: string): RegExp {
 			// just log the error to avoid rendering the entire Settings editor blank.
 			// Ref https://github.com/microsoft/vscode/issues/195054
 			console.error(nls.localize('regexParsingError', "Error parsing the following regex both with and without the u flag:"), pattern);
+			consoleObservableLogger.debug(`<<< Exiting toRegExp(pattern=${pattern})`);
 			return /.*/;
 		}
 	}
 }
 
 function getStringValidators(prop: IConfigurationPropertySchema) {
+	consoleObservableLogger.debug(`>>> Entering getStringValidators(prop=${prop})`);
 	const uriRegex = /^(([^:/?#]+?):)?(\/\/([^/?#]*))?([^?#]*)(\?([^#]*))?(#(.*))?/;
 	let patternRegex: RegExp | undefined;
 	if (typeof prop.pattern === 'string') {
+		consoleObservableLogger.debug(`getStringValidators(prop=${prop}): uriRegex → ${uriRegex}`);
 		patternRegex = toRegExp(prop.pattern);
 	}
 
+	consoleObservableLogger.debug(`<<< Exiting getStringValidators(prop=${prop})`);
 	return [
 		{
 			enabled: prop.maxLength !== undefined,
@@ -192,9 +214,14 @@ function getNumericValidators(prop: IConfigurationPropertySchema): Validator<num
 	const type: (string | undefined)[] = Array.isArray(prop.type) ? prop.type : [prop.type];
 
 	const isNullable = canBeType(type, 'null');
+	consoleObservableLogger.debug(`getNumericValidators(prop=${prop}): isNullable → ${isNullable}`);
 	const isIntegral = (canBeType(type, 'integer')) && (type.length === 1 || type.length === 2 && isNullable);
+	consoleObservableLogger.debug(`getNumericValidators(prop=${prop}): isIntegral → ${isIntegral}`);
 	const isNumeric = canBeType(type, 'number', 'integer') && (type.length === 1 || type.length === 2 && isNullable);
+	consoleObservableLogger.debug(`getNumericValidators(prop=${prop}): isNumeric → ${isNumeric}`);
 	if (!isNumeric) {
+		consoleObservableLogger.debug(`>>> Entering getNumericValidators(prop=${prop})`);
+		consoleObservableLogger.debug(`<<< Exiting getNumericValidators(prop=${prop})`);
 		return [];
 	}
 
@@ -260,6 +287,7 @@ function getArrayValidator(prop: IConfigurationPropertySchema): ((value: any) =>
 				let message = '';
 
 				if (!Array.isArray(value)) {
+					consoleObservableLogger.debug(`getArrayValidator(prop=${prop}): message → ${message}`);
 					message += nls.localize('validations.arrayIncorrectType', 'Incorrect type. Expected an array.');
 					message += '\n';
 					return message;
@@ -292,6 +320,7 @@ function getArrayValidator(prop: IConfigurationPropertySchema): ((value: any) =>
 
 					if (typeof propItems.pattern === 'string') {
 						const patternRegex = toRegExp(propItems.pattern);
+						consoleObservableLogger.debug(`getArrayValidator(prop=${prop}): patternRegex → ${patternRegex}`);
 						arrayValue.forEach(v => {
 							if (!patternRegex.test(v)) {
 								message +=
@@ -349,6 +378,7 @@ function getObjectValidator(prop: IConfigurationPropertySchema): ((value: any) =
 			let propertyNamesErrorShown = false;
 
 			if (!isObject(value)) {
+				consoleObservableLogger.debug(`getObjectValidator(prop=${prop}): propertyNamesErrorShown → ${propertyNamesErrorShown}`);
 				errors.push(nls.localize('validations.objectIncorrectType', 'Incorrect type. Expected an object.'));
 			} else {
 				Object.keys(value).forEach((key: string) => {
@@ -413,14 +443,19 @@ function getObjectValidator(prop: IConfigurationPropertySchema): ((value: any) =
  */
 export function validatePropertyName(propertyNames: IConfigurationPropertySchema['propertyNames'], key: string): boolean {
 	if (!propertyNames?.pattern) {
+		consoleObservableLogger.debug(`>>> Entering validatePropertyName(propertyNames=${propertyNames},key=${key})`);
 		return true;
 	}
 	const patternRegex = toRegExp(propertyNames.pattern);
+	consoleObservableLogger.debug(`validatePropertyName(propertyNames=${propertyNames},key=${key}): patternRegex → ${patternRegex}`);
 	return patternRegex.test(key);
 }
 
 function getErrorsForSchema(propertySchema: IConfigurationPropertySchema, data: any): string | null {
+	consoleObservableLogger.debug(`>>> Entering getErrorsForSchema(propertySchema=${propertySchema},data=${data})`);
 	const validator = createValidator(propertySchema);
+	consoleObservableLogger.debug(`getErrorsForSchema(propertySchema=${propertySchema},data=${data}): validator → ${validator}`);
 	const errorMessage = validator(data);
+	consoleObservableLogger.debug(`getErrorsForSchema(propertySchema=${propertySchema},data=${data}): errorMessage → ${errorMessage}`);
 	return errorMessage;
 }

@@ -14,6 +14,7 @@ import { KeyCode, KeyMod } from '../../../common/keyCodes.js';
 import { Disposable, DisposableMap, DisposableStore, dispose, IDisposable } from '../../../common/lifecycle.js';
 import * as types from '../../../common/types.js';
 import './actionbar.css';
+consoleObservableLogger = new ConsoleObservableLogger();
 
 export interface IActionViewItem extends IDisposable {
 	action: IAction;
@@ -111,21 +112,27 @@ export class ActionBar extends Disposable implements IActionRunner {
 
 	constructor(container: HTMLElement, options: IActionBarOptions = {}) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(container=${container},options=${options})`);
 
 		this.options = options;
 		this._context = options.context ?? null;
+		consoleObservableLogger.debug(`constructor(container=${container},options=${options}): this.options → ${this.options}`);
 		this._orientation = this.options.orientation ?? ActionsOrientation.HORIZONTAL;
 		this._triggerKeys = {
 			keyDown: this.options.triggerKeys?.keyDown ?? false,
 			keys: this.options.triggerKeys?.keys ?? [KeyCode.Enter, KeyCode.Space]
 		};
 
+		consoleObservableLogger.debug(`constructor(container=${container},options=${options}): this._context → ${this._context}`);
+		consoleObservableLogger.debug(`constructor(container=${container},options=${options}): this._orientation → ${this._orientation}`);
+		consoleObservableLogger.debug(`constructor(container=${container},options=${options}): this._triggerKeys → ${this._triggerKeys}`);
 		this._hoverDelegate = options.hoverDelegate ?? this._register(createInstantHoverDelegate());
 
 		if (this.options.actionRunner) {
 			this._actionRunner = this.options.actionRunner;
 		} else {
 			this._actionRunner = new ActionRunner();
+			consoleObservableLogger.debug(`constructor(container=${container},options=${options}): this._actionRunner → ${this._actionRunner}`);
 			this._actionRunnerDisposables.add(this._actionRunner);
 		}
 
@@ -134,8 +141,10 @@ export class ActionBar extends Disposable implements IActionRunner {
 
 		this._viewItems = [];
 		this.focusedItem = undefined;
+		consoleObservableLogger.debug(`constructor(container=${container},options=${options}): this._viewItems → ${this._viewItems}`);
 
 		this.domNode = document.createElement('div');
+		consoleObservableLogger.debug(`constructor(container=${container},options=${options}): this.focusedItem → ${this.focusedItem}`);
 		this.domNode.className = 'monaco-action-bar';
 
 		let previousKeys: KeyCode[];
@@ -156,7 +165,9 @@ export class ActionBar extends Disposable implements IActionRunner {
 		this._register(DOM.addDisposableListener(this.domNode, DOM.EventType.KEY_DOWN, e => {
 			const event = new StandardKeyboardEvent(e);
 			let eventHandled = true;
+			consoleObservableLogger.debug(`constructor(container=${container},options=${options}): eventHandled → ${eventHandled}`);
 			const focusedItem = typeof this.focusedItem === 'number' ? this.viewItems[this.focusedItem] : undefined;
+			consoleObservableLogger.debug(`constructor(container=${container},options=${options}): focusedItem → ${focusedItem}`);
 
 			if (previousKeys && (event.equals(previousKeys[0]) || event.equals(previousKeys[1]))) {
 				eventHandled = this.focusPrevious();
@@ -179,6 +190,7 @@ export class ActionBar extends Disposable implements IActionRunner {
 					this.triggerKeyDown = true;
 				}
 			} else {
+				consoleObservableLogger.debug(`constructor(container=${container},options=${options}): this.triggerKeyDown → ${this.triggerKeyDown}`);
 				eventHandled = false;
 			}
 
@@ -190,6 +202,7 @@ export class ActionBar extends Disposable implements IActionRunner {
 
 		this._register(DOM.addDisposableListener(this.domNode, DOM.EventType.KEY_UP, e => {
 			const event = new StandardKeyboardEvent(e);
+			consoleObservableLogger.debug(`constructor(container=${container},options=${options}): event → ${event}`);
 
 			// Run action on Enter/Space
 			if (this.isTriggerKeyEvent(event)) {
@@ -214,6 +227,7 @@ export class ActionBar extends Disposable implements IActionRunner {
 				this._onDidBlur.fire();
 				this.previouslyFocusedItem = this.focusedItem;
 				this.focusedItem = undefined;
+				consoleObservableLogger.debug(`constructor(container=${container},options=${options}): this.previouslyFocusedItem → ${this.previouslyFocusedItem}`);
 				this.triggerKeyDown = false;
 			}
 		}));
@@ -234,10 +248,13 @@ export class ActionBar extends Disposable implements IActionRunner {
 		this.domNode.appendChild(this.actionsList);
 
 		container.appendChild(this.domNode);
+		consoleObservableLogger.debug(`<<< Exiting constructor(container=${container},options=${options})`);
 	}
 
 	private refreshRole(): void {
 		if (this.length() >= 1) {
+			consoleObservableLogger.debug('>>> Entering refreshRole()');
+			consoleObservableLogger.debug('<<< Exiting refreshRole()');
 			this.actionsList.setAttribute('role', this.options.ariaRole || 'toolbar');
 		} else {
 			this.actionsList.setAttribute('role', 'presentation');
@@ -246,6 +263,8 @@ export class ActionBar extends Disposable implements IActionRunner {
 
 	setAriaLabel(label: string): void {
 		if (label) {
+			consoleObservableLogger.debug(`>>> Entering setAriaLabel(label=${label})`);
+			consoleObservableLogger.debug(`<<< Exiting setAriaLabel(label=${label})`);
 			this.actionsList.setAttribute('aria-label', label);
 		} else {
 			this.actionsList.removeAttribute('aria-label');
@@ -258,9 +277,13 @@ export class ActionBar extends Disposable implements IActionRunner {
 	setFocusable(focusable: boolean): void {
 		this.focusable = focusable;
 		if (this.focusable) {
+			consoleObservableLogger.debug(`>>> Entering setFocusable(focusable=${focusable})`);
 			const firstEnabled = this.viewItems.find(vi => vi instanceof BaseActionViewItem && vi.isEnabled());
 			if (firstEnabled instanceof BaseActionViewItem) {
+				consoleObservableLogger.debug(`setFocusable(focusable=${focusable}): firstEnabled → ${firstEnabled}`);
+				consoleObservableLogger.debug(`setFocusable(focusable=${focusable}): this.focusable → ${this.focusable}`);
 				firstEnabled.setFocusable(true);
+			consoleObservableLogger.debug(`<<< Exiting setFocusable(focusable=${focusable})`);
 			}
 		} else {
 			this.viewItems.forEach(vi => {
@@ -274,6 +297,8 @@ export class ActionBar extends Disposable implements IActionRunner {
 	private isTriggerKeyEvent(event: StandardKeyboardEvent): boolean {
 		let ret = false;
 		this._triggerKeys.keys.forEach(keyCode => {
+			consoleObservableLogger.debug(`>>> Entering isTriggerKeyEvent(event=${event})`);
+			consoleObservableLogger.debug(`<<< Exiting isTriggerKeyEvent(event=${event})`);
 			ret = ret || event.equals(keyCode);
 		});
 
@@ -282,16 +307,20 @@ export class ActionBar extends Disposable implements IActionRunner {
 
 	private updateFocusedItem(): void {
 		for (let i = 0; i < this.actionsList.children.length; i++) {
+			consoleObservableLogger.debug('>>> Entering updateFocusedItem()');
 			const elem = this.actionsList.children[i];
 			if (DOM.isAncestor(DOM.getActiveElement(), elem)) {
 				this.focusedItem = i;
 				this.viewItems[this.focusedItem]?.showHover?.();
+				consoleObservableLogger.debug(`updateFocusedItem(): this.focusedItem → ${this.focusedItem}`);
+				consoleObservableLogger.debug('<<< Exiting updateFocusedItem()');
 				break;
 			}
 		}
 	}
 
 	get context(): unknown {
+		consoleObservableLogger.debug(`>>> Entering context(context=${context})`);
 		return this._context;
 	}
 
@@ -301,6 +330,8 @@ export class ActionBar extends Disposable implements IActionRunner {
 	}
 
 	get actionRunner(): IActionRunner {
+		consoleObservableLogger.debug(`>>> Entering actionRunner(actionRunner=${actionRunner})`);
+		consoleObservableLogger.debug(`<<< Exiting actionRunner(actionRunner=${actionRunner})`);
 		return this._actionRunner;
 	}
 
@@ -316,10 +347,14 @@ export class ActionBar extends Disposable implements IActionRunner {
 	}
 
 	getContainer(): HTMLElement {
+		consoleObservableLogger.debug('>>> Entering getContainer()');
+		consoleObservableLogger.debug('<<< Exiting getContainer()');
 		return this.domNode;
 	}
 
 	hasAction(action: IAction): boolean {
+		consoleObservableLogger.debug(`>>> Entering hasAction(action=${action})`);
+		consoleObservableLogger.debug(`<<< Exiting hasAction(action=${action})`);
 		return this.viewItems.findIndex(candidate => candidate.action.id === action.id) !== -1;
 	}
 
@@ -327,6 +362,8 @@ export class ActionBar extends Disposable implements IActionRunner {
 
 		// by index
 		if (typeof indexOrElement === 'number') {
+			consoleObservableLogger.debug(`>>> Entering getAction(indexOrElement=${indexOrElement})`);
+			consoleObservableLogger.debug(`<<< Exiting getAction(indexOrElement=${indexOrElement})`);
 			return this.viewItems[indexOrElement]?.action;
 		}
 
@@ -354,8 +391,11 @@ export class ActionBar extends Disposable implements IActionRunner {
 		let index = types.isNumber(options.index) ? options.index : null;
 
 		actions.forEach((action: IAction) => {
+			consoleObservableLogger.debug(`>>> Entering push(arg=${arg},options=${options})`);
 			const actionViewItemElement = document.createElement('li');
 			actionViewItemElement.className = 'action-item';
+			consoleObservableLogger.debug(`push(arg=${arg},options=${options}): actionViewItemElement → ${actionViewItemElement}`);
+			consoleObservableLogger.debug(`push(arg=${arg},options=${options}): actionViewItemElement.className → ${actionViewItemElement.className}`);
 			actionViewItemElement.setAttribute('role', 'presentation');
 
 			let item: IActionViewItem | undefined;
@@ -377,6 +417,7 @@ export class ActionBar extends Disposable implements IActionRunner {
 			}
 
 			item.actionRunner = this._actionRunner;
+			consoleObservableLogger.debug(`push(arg=${arg},options=${options}): item.actionRunner → ${item.actionRunner}`);
 			item.setActionContext(this.context);
 			item.render(actionViewItemElement);
 
@@ -387,12 +428,14 @@ export class ActionBar extends Disposable implements IActionRunner {
 				this.actionsList.insertBefore(actionViewItemElement, this.actionsList.children[index]);
 				this._viewItems.splice(index, 0, item);
 				index++;
+			consoleObservableLogger.debug(`<<< Exiting push(arg=${arg},options=${options})`);
 			}
 		});
 
 		// We need to allow for the first enabled item to be focused on using tab navigation #106441
 		if (this.focusable) {
 			let didFocus = false;
+			consoleObservableLogger.debug(`push(arg=${arg},options=${options}): didFocus → ${didFocus}`);
 			for (const item of this.viewItems) {
 				if (!(item instanceof BaseActionViewItem)) {
 					continue;
@@ -426,24 +469,32 @@ export class ActionBar extends Disposable implements IActionRunner {
 	}
 
 	getWidth(index: number): number {
+		consoleObservableLogger.debug(`>>> Entering getWidth(index=${index})`);
+		consoleObservableLogger.debug(`<<< Exiting getWidth(index=${index})`);
 		return this.actionsList.children.item(index)?.clientWidth ?? 0;
 	}
 
 	getHeight(index: number): number {
+		consoleObservableLogger.debug(`>>> Entering getHeight(index=${index})`);
+		consoleObservableLogger.debug(`<<< Exiting getHeight(index=${index})`);
 		return this.actionsList.children.item(index)?.clientHeight ?? 0;
 	}
 
 	pull(index: number): void {
 		if (index >= 0 && index < this.viewItems.length) {
+			consoleObservableLogger.debug(`>>> Entering pull(index=${index})`);
 			this.actionsList.childNodes[index].remove();
 			this.viewItemDisposables.deleteAndDispose(this.viewItems[index]);
 			dispose(this._viewItems.splice(index, 1));
 			this.refreshRole();
+			consoleObservableLogger.debug(`<<< Exiting pull(index=${index})`);
 		}
 	}
 
 	clear(): void {
 		if (this.isEmpty()) {
+			consoleObservableLogger.debug('>>> Entering clear()');
+			consoleObservableLogger.debug('<<< Exiting clear()');
 			return;
 		}
 
@@ -454,14 +505,20 @@ export class ActionBar extends Disposable implements IActionRunner {
 	}
 
 	length(): number {
+		consoleObservableLogger.debug('>>> Entering length()');
+		consoleObservableLogger.debug('<<< Exiting length()');
 		return this.viewItems.length;
 	}
 
 	isEmpty(): boolean {
+		consoleObservableLogger.debug('>>> Entering isEmpty()');
+		consoleObservableLogger.debug('<<< Exiting isEmpty()');
 		return this.viewItems.length === 0;
 	}
 
 	isFocused(index?: number): boolean {
+		consoleObservableLogger.debug(`>>> Entering isFocused(index=${index})`);
+		consoleObservableLogger.debug(`<<< Exiting isFocused(index=${index})`);
 		return index === undefined
 			? DOM.isAncestor(DOM.getActiveElement(), this.domNode)
 			: DOM.isAncestor(DOM.getActiveElement(), this.actionsList.children[index]);
@@ -473,6 +530,8 @@ export class ActionBar extends Disposable implements IActionRunner {
 		let selectFirst: boolean = false;
 		let index: number | undefined = undefined;
 		if (arg === undefined) {
+			consoleObservableLogger.debug(`>>> Entering focus(arg=${arg})`);
+			consoleObservableLogger.debug(`<<< Exiting focus(arg=${arg})`);
 			selectFirst = true;
 		} else if (typeof arg === 'number') {
 			index = arg;
@@ -482,6 +541,7 @@ export class ActionBar extends Disposable implements IActionRunner {
 
 		if (selectFirst && typeof this.focusedItem === 'undefined') {
 			const firstEnabled = this.viewItems.findIndex(item => item.isEnabled());
+			consoleObservableLogger.debug(`focus(arg=${arg}): firstEnabled → ${firstEnabled}`);
 			// Focus the first enabled item
 			this.focusedItem = firstEnabled === -1 ? undefined : firstEnabled;
 			this.updateFocus(undefined, undefined, true);
@@ -490,24 +550,32 @@ export class ActionBar extends Disposable implements IActionRunner {
 				this.focusedItem = index;
 			}
 
+			consoleObservableLogger.debug(`focus(arg=${arg}): this.focusedItem → ${this.focusedItem}`);
 			this.updateFocus(undefined, undefined, true);
 		}
 	}
 
 	private focusFirst(): boolean {
+		consoleObservableLogger.debug('>>> Entering focusFirst()');
 		this.focusedItem = this.length() - 1;
+		consoleObservableLogger.debug('<<< Exiting focusFirst()');
 		return this.focusNext(true);
 	}
 
 	private focusLast(): boolean {
+		consoleObservableLogger.debug('>>> Entering focusLast()');
 		this.focusedItem = 0;
+		consoleObservableLogger.debug(`focusLast(): this.focusedItem → ${this.focusedItem}`);
 		return this.focusPrevious(true);
 	}
 
 	protected focusNext(forceLoop?: boolean, forceFocus?: boolean): boolean {
 		if (typeof this.focusedItem === 'undefined') {
+			consoleObservableLogger.debug(`>>> Entering focusNext(forceLoop=${forceLoop},forceFocus=${forceFocus})`);
+			consoleObservableLogger.debug(`<<< Exiting focusNext(forceLoop=${forceLoop},forceFocus=${forceFocus})`);
 			this.focusedItem = this.viewItems.length - 1;
 		} else if (this.viewItems.length <= 1) {
+			consoleObservableLogger.debug(`focusNext(forceLoop=${forceLoop},forceFocus=${forceFocus}): this.focusedItem → ${this.focusedItem}`);
 			return false;
 		}
 
@@ -530,8 +598,11 @@ export class ActionBar extends Disposable implements IActionRunner {
 
 	protected focusPrevious(forceLoop?: boolean): boolean {
 		if (typeof this.focusedItem === 'undefined') {
+			consoleObservableLogger.debug(`>>> Entering focusPrevious(forceLoop=${forceLoop})`);
+			consoleObservableLogger.debug(`<<< Exiting focusPrevious(forceLoop=${forceLoop})`);
 			this.focusedItem = 0;
 		} else if (this.viewItems.length <= 1) {
+			consoleObservableLogger.debug(`focusPrevious(forceLoop=${forceLoop}): this.focusedItem → ${this.focusedItem}`);
 			return false;
 		}
 
@@ -558,6 +629,8 @@ export class ActionBar extends Disposable implements IActionRunner {
 
 	protected updateFocus(fromRight?: boolean, preventScroll?: boolean, forceFocus: boolean = false): void {
 		if (typeof this.focusedItem === 'undefined') {
+			consoleObservableLogger.debug(`>>> Entering updateFocus(fromRight=${fromRight},preventScroll=${preventScroll},forceFocus=${forceFocus})`);
+			consoleObservableLogger.debug(`<<< Exiting updateFocus(fromRight=${fromRight},preventScroll=${preventScroll},forceFocus=${forceFocus})`);
 			this.actionsList.focus({ preventScroll });
 		}
 
@@ -567,6 +640,7 @@ export class ActionBar extends Disposable implements IActionRunner {
 		const actionViewItem = this.focusedItem !== undefined ? this.viewItems[this.focusedItem] : undefined;
 		if (actionViewItem) {
 			let focusItem = true;
+			consoleObservableLogger.debug(`updateFocus(fromRight=${fromRight},preventScroll=${preventScroll},forceFocus=${forceFocus}): focusItem → ${focusItem}`);
 
 			if (!types.isFunction(actionViewItem.focus)) {
 				focusItem = false;
@@ -583,6 +657,7 @@ export class ActionBar extends Disposable implements IActionRunner {
 				this.actionsList.focus({ preventScroll });
 				this.previouslyFocusedItem = undefined;
 			} else if (forceFocus || this.previouslyFocusedItem !== this.focusedItem) {
+				consoleObservableLogger.debug(`updateFocus(fromRight=${fromRight},preventScroll=${preventScroll},forceFocus=${forceFocus}): this.previouslyFocusedItem → ${this.previouslyFocusedItem}`);
 				actionViewItem.focus(fromRight);
 				this.previouslyFocusedItem = this.focusedItem;
 			}
@@ -594,6 +669,8 @@ export class ActionBar extends Disposable implements IActionRunner {
 
 	private doTrigger(event: StandardKeyboardEvent): void {
 		if (typeof this.focusedItem === 'undefined') {
+			consoleObservableLogger.debug(`>>> Entering doTrigger(event=${event})`);
+			consoleObservableLogger.debug(`<<< Exiting doTrigger(event=${event})`);
 			return; //nothing to focus
 		}
 
@@ -606,24 +683,31 @@ export class ActionBar extends Disposable implements IActionRunner {
 	}
 
 	async run(action: IAction, context?: unknown): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering run(action=${action},context=${context})`);
 		await this._actionRunner.run(action, context);
+		consoleObservableLogger.debug(`<<< Exiting run(action=${action},context=${context})`);
 	}
 
 	override dispose(): void {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		this._context = undefined;
 		this._viewItems = dispose(this._viewItems);
 		this.getContainer().remove();
 		super.dispose();
+		consoleObservableLogger.debug('<<< Exiting dispose()');
 	}
 }
 
 export function prepareActions(actions: IAction[]): IAction[] {
 	if (!actions.length) {
+		consoleObservableLogger.debug(`>>> Entering prepareActions(actions=${actions})`);
+		consoleObservableLogger.debug(`<<< Exiting prepareActions(actions=${actions})`);
 		return actions;
 	}
 
 	// Clean up leading separators
 	let firstIndexOfAction = -1;
+	consoleObservableLogger.debug(`prepareActions(actions=${actions}): firstIndexOfAction → ${firstIndexOfAction}`);
 	for (let i = 0; i < actions.length; i++) {
 		if (actions[i].id === Separator.ID) {
 			continue;
@@ -639,6 +723,7 @@ export function prepareActions(actions: IAction[]): IAction[] {
 
 	actions = actions.slice(firstIndexOfAction);
 
+	consoleObservableLogger.debug(`prepareActions(actions=${actions}): actions → ${actions}`);
 	// Clean up trailing separators
 	for (let h = actions.length - 1; h >= 0; h--) {
 		const isSeparator = actions[h].id === Separator.ID;
@@ -651,6 +736,7 @@ export function prepareActions(actions: IAction[]): IAction[] {
 
 	// Clean up separator duplicates
 	let foundAction = false;
+	consoleObservableLogger.debug(`prepareActions(actions=${actions}): foundAction → ${foundAction}`);
 	for (let k = actions.length - 1; k >= 0; k--) {
 		const isSeparator = actions[k].id === Separator.ID;
 		if (isSeparator && !foundAction) {

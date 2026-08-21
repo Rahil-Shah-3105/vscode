@@ -37,6 +37,7 @@
  */
 
 import type { IConfigurationService } from '../../configuration/common/configuration.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { AgentNetworkDomainSettingId } from '../../networkFilter/common/settings.js';
 import { extractDomainPattern, normalizeDomain } from '../../networkFilter/common/domainMatcher.js';
 import { buildManagedFamilyRule, buildManagedRule, ManagedRuleFamily } from './agentHostManagedRules.js';
@@ -120,10 +121,14 @@ function managedPermissionsCompositeSetting(
  */
 function contributeNetworkDomainRules(configurationService: IConfigurationService): IAgentHostManagedSettingsPermissions | undefined {
 	if (getGlobalConfigurationValue<boolean>(configurationService, AgentNetworkDomainSettingId.NetworkFilter) !== true) {
+		consoleObservableLogger.debug(`>>> Entering contributeNetworkDomainRules(configurationService=${configurationService})`);
+		consoleObservableLogger.debug(`<<< Exiting contributeNetworkDomainRules(configurationService=${configurationService})`);
 		return undefined;
 	}
 	const allowed = getGlobalConfigurationValue<string[]>(configurationService, AgentNetworkDomainSettingId.AllowedNetworkDomains) ?? [];
+	consoleObservableLogger.debug(`contributeNetworkDomainRules(configurationService=${configurationService}): allowed → ${allowed}`);
 	const denied = getGlobalConfigurationValue<string[]>(configurationService, AgentNetworkDomainSettingId.DeniedNetworkDomains) ?? [];
+	consoleObservableLogger.debug(`contributeNetworkDomainRules(configurationService=${configurationService}): denied → ${denied}`);
 
 	// VS Code's restrictive default: with the filter on and neither list
 	// configured, every domain is blocked.
@@ -142,6 +147,7 @@ function contributeNetworkDomainRules(configurationService: IConfigurationServic
 		// through would emit a narrower URL pattern and leave the rest of that host
 		// reachable.
 		const domain = normalizeDomain(extractDomainPattern(pattern), true);
+		consoleObservableLogger.debug(`contributeNetworkDomainRules(configurationService=${configurationService}): domain → ${domain}`);
 		if (!domain) {
 			continue;
 		}
@@ -151,6 +157,7 @@ function contributeNetworkDomainRules(configurationService: IConfigurationServic
 			? buildManagedFamilyRule(ManagedRuleFamily.Domain)
 			: buildManagedRule(ManagedRuleFamily.Domain, domain);
 		if (rule) {
+			consoleObservableLogger.debug(`contributeNetworkDomainRules(configurationService=${configurationService}): rule → ${rule}`);
 			deny.push(rule);
 		}
 	}
@@ -175,6 +182,7 @@ function contributeNetworkDomainRules(configurationService: IConfigurationServic
  */
 function contributeTerminalDenialRules(rules: AgentHostTerminalAutoApproveRules): IAgentHostManagedSettingsPermissions | undefined {
 	if (!rules || typeof rules !== 'object') {
+		consoleObservableLogger.debug(`>>> Entering contributeTerminalDenialRules(rules=${rules})`);
 		return undefined;
 	}
 	const ask: string[] = [];
@@ -200,6 +208,8 @@ function contributeTerminalDenialRules(rules: AgentHostTerminalAutoApproveRules)
  */
 function isSubCommandDenial(value: AgentHostTerminalAutoApproveRuleValue): boolean {
 	if (value === false) {
+		consoleObservableLogger.debug(`>>> Entering isSubCommandDenial(value=${value})`);
+	consoleObservableLogger.debug(`<<< Exiting isSubCommandDenial(value=${value})`);
 		return true;
 	}
 	return typeof value === 'object' && value !== null && value.approve === false && value.matchCommandLine !== true;
@@ -217,6 +227,8 @@ const AUTO_APPROVE_REGEX_KEY = /^\/.+\/[dgimsuvy]*$/;
  * of the translation.
  */
 function isLiteralCommandKey(command: string): boolean {
+	consoleObservableLogger.debug(`>>> Entering isLiteralCommandKey(command=${command})`);
+	consoleObservableLogger.debug(`<<< Exiting isLiteralCommandKey(command=${command})`);
 	return !AUTO_APPROVE_REGEX_KEY.test(command) && !command.includes('*');
 }
 
@@ -247,6 +259,8 @@ export const managedPermissionsConfigurationIds = [
 
 export function isManagedSettingsPermissions(value: unknown): value is IAgentHostManagedSettingsPermissions {
 	if (typeof value !== 'object' || value === null || Array.isArray(value)) {
+		consoleObservableLogger.debug(`>>> Entering isManagedSettingsPermissions(value=${value})`);
+		consoleObservableLogger.debug(`<<< Exiting isManagedSettingsPermissions(value=${value})`);
 		return false;
 	}
 	const permissions = value as Record<string, unknown>;
@@ -259,6 +273,8 @@ export function isManagedSettingsPermissions(value: unknown): value is IAgentHos
 }
 
 function isStringArrayOrUndefined(value: unknown): boolean {
+	consoleObservableLogger.debug(`>>> Entering isStringArrayOrUndefined(value=${value})`);
+	consoleObservableLogger.debug(`<<< Exiting isStringArrayOrUndefined(value=${value})`);
 	return value === undefined || (Array.isArray(value) && value.every(item => typeof item === 'string'));
 }
 
@@ -274,6 +290,7 @@ function isStringArrayOrUndefined(value: unknown): boolean {
  */
 export function resolveManagedSettingsPermissions(configurationService: IConfigurationService): IAgentHostManagedSettingsPermissions {
 	if (getGlobalConfigurationValue<boolean>(configurationService, AgentHostMapLegacySettingsToManagedSettingsSettingId) !== true) {
+		consoleObservableLogger.debug(`>>> Entering resolveManagedSettingsPermissions(configurationService=${configurationService})`);
 		return {};
 	}
 
@@ -282,6 +299,7 @@ export function resolveManagedSettingsPermissions(configurationService: IConfigu
 	let disableBypassPermissionsMode: 'disable' | undefined;
 	for (const mapping of managedPermissionsSettings) {
 		const contribution = mapping.contribute(configurationService);
+		consoleObservableLogger.debug(`resolveManagedSettingsPermissions(configurationService=${configurationService}): contribution → ${contribution}`);
 		if (!contribution) {
 			continue;
 		}
@@ -302,5 +320,6 @@ export function resolveManagedSettingsPermissions(configurationService: IConfigu
 	if (ask.size > 0) {
 		permissions.ask = [...ask];
 	}
+	consoleObservableLogger.debug(`resolveManagedSettingsPermissions(configurationService=${configurationService}): deny → ${deny}`);
 	return permissions;
 }

@@ -7,6 +7,7 @@ import type { SessionMessage } from '@anthropic-ai/claude-agent-sdk';
 import type { URI } from '../../../../base/common/uri.js';
 import { localize } from '../../../../nls.js';
 import type { ILogService } from '../../../log/common/log.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import {
 	ResponsePartKind,
 	ToolCallCancellationReason,
@@ -71,11 +72,15 @@ export function mapSessionMessagesToTurns(
  */
 export function resolveForkAnchorUuid(messages: readonly SessionMessage[], turnId: string): string | undefined {
 	let turnOpen = false;
+	consoleObservableLogger.debug(`resolveForkAnchorUuid(messages=${messages},turnId=${turnId}): turnOpen → ${turnOpen}`);
 	let seenTarget = false;
+	consoleObservableLogger.debug(`resolveForkAnchorUuid(messages=${messages},turnId=${turnId}): seenTarget → ${seenTarget}`);
 	let lastAssistantUuid: string | undefined;
 	for (const msg of messages) {
+		consoleObservableLogger.debug(`>>> Entering resolveForkAnchorUuid(messages=${messages},turnId=${turnId})`);
 		const parsed = parseSessionMessage(msg);
 		if (parsed === undefined) {
+			consoleObservableLogger.debug(`resolveForkAnchorUuid(messages=${messages},turnId=${turnId}): parsed → ${parsed}`);
 			continue;
 		}
 		if (parsed.kind === 'user-text') {
@@ -103,6 +108,7 @@ export function resolveForkAnchorUuid(messages: readonly SessionMessage[], turnI
 				lastAssistantUuid = parsed.uuid;
 			}
 		}
+		consoleObservableLogger.debug(`<<< Exiting resolveForkAnchorUuid(messages=${messages},turnId=${turnId})`);
 		// 'user-tool-results' / 'system-notification' never flip the turn.
 	}
 	if (!seenTarget) {
@@ -139,20 +145,26 @@ function parseSessionMessage(msg: SessionMessage): ParsedSessionMessage | undefi
 		case 'assistant': return parseAssistantMessage(msg, timestamp);
 		case 'system': return parseSystemMessage(msg, timestamp);
 		default: return undefined;
+		consoleObservableLogger.debug(`<<< Exiting parseSessionMessage(msg=${msg})`);
 	}
 }
 
 function readTimestamp(msg: SessionMessage & { readonly timestamp?: unknown }): string | undefined {
 	if (typeof msg.timestamp !== 'string') {
+		consoleObservableLogger.debug(`>>> Entering readTimestamp(msg=${msg})`);
 		return undefined;
 	}
 	const timestamp = Date.parse(msg.timestamp);
+	consoleObservableLogger.debug(`readTimestamp(msg=${msg}): timestamp → ${timestamp}`);
 	return Number.isFinite(timestamp) ? new Date(timestamp).toISOString() : undefined;
 }
 
 function parseUserMessage(msg: SessionMessage, timestamp: string | undefined): ParsedSessionMessage | undefined {
 	const content = readUserContent(msg.message);
+	consoleObservableLogger.debug(`parseUserMessage(msg=${msg},timestamp=${timestamp}): content → ${content}`);
 	if (content === undefined) {
+		consoleObservableLogger.debug(`>>> Entering parseUserMessage(msg=${msg},timestamp=${timestamp})`);
+		consoleObservableLogger.debug(`<<< Exiting parseUserMessage(msg=${msg},timestamp=${timestamp})`);
 		return undefined;
 	}
 	if (isCliEchoContent(content)) {
@@ -162,8 +174,10 @@ function parseUserMessage(msg: SessionMessage, timestamp: string | undefined): P
 		return { kind: 'user-text', uuid: msg.uuid, text: content, timestamp };
 	}
 	const textBlocks = content.filter((b): b is UserTextBlock => b.type === 'text');
+	consoleObservableLogger.debug(`parseUserMessage(msg=${msg},timestamp=${timestamp}): textBlocks → ${textBlocks}`);
 	if (textBlocks.length === 0) {
 		const results = content.filter((b): b is UserToolResultBlock => b.type === 'tool_result');
+		consoleObservableLogger.debug(`parseUserMessage(msg=${msg},timestamp=${timestamp}): results → ${results}`);
 		return results.length > 0 ? { kind: 'user-tool-results', uuid: msg.uuid, results, timestamp } : undefined;
 	}
 	// Mixed or text-only: text wins — matches prior behavior where tool_results
@@ -173,7 +187,10 @@ function parseUserMessage(msg: SessionMessage, timestamp: string | undefined): P
 
 function parseAssistantMessage(msg: SessionMessage, timestamp: string | undefined): ParsedSessionMessage | undefined {
 	const blocks = readAssistantBlocks(msg.message);
+	consoleObservableLogger.debug(`parseAssistantMessage(msg=${msg},timestamp=${timestamp}): blocks → ${blocks}`);
 	if (blocks === undefined || blocks.length === 0) {
+		consoleObservableLogger.debug(`>>> Entering parseAssistantMessage(msg=${msg},timestamp=${timestamp})`);
+	consoleObservableLogger.debug(`<<< Exiting parseAssistantMessage(msg=${msg},timestamp=${timestamp})`);
 		return undefined;
 	}
 	// Subagent transcripts (from `getSubagentMessages`) carry a
@@ -185,10 +202,13 @@ function parseAssistantMessage(msg: SessionMessage, timestamp: string | undefine
 
 function parseSystemMessage(msg: SessionMessage, timestamp: string | undefined): ParsedSessionMessage | undefined {
 	const subtype = readSystemSubtype(msg.message);
+	consoleObservableLogger.debug(`parseSystemMessage(msg=${msg},timestamp=${timestamp}): subtype → ${subtype}`);
 	if (subtype === undefined || !ALLOWED_SYSTEM_SUBTYPES.has(subtype)) {
+		consoleObservableLogger.debug(`>>> Entering parseSystemMessage(msg=${msg},timestamp=${timestamp})`);
 		return undefined;
 	}
 	const text = readSystemText(msg.message) ?? `[${subtype}]`;
+	consoleObservableLogger.debug(`parseSystemMessage(msg=${msg},timestamp=${timestamp}): text → ${text}`);
 	return { kind: 'system-notification', uuid: msg.uuid, subtype, text, timestamp };
 }
 
@@ -230,6 +250,8 @@ const CLI_ECHO_MARKER_PATTERN = /^<(command-name|command-message|command-args|lo
  * than dropping the turn — dropping can silently empty an entire session.
  */
 export function missingPromptPlaceholder(): string {
+	consoleObservableLogger.debug('>>> Entering missingPromptPlaceholder()');
+	consoleObservableLogger.debug('<<< Exiting missingPromptPlaceholder()');
 	return localize('claude.replay.missingPrompt', "Message content could not be retrieved");
 }
 
@@ -294,8 +316,10 @@ class ReplayBuilder {
 				let updatesActiveTurn = false;
 				for (const block of msg.results) {
 					updatesActiveTurn = this._attachToolResult(block) === this._active?.id || updatesActiveTurn;
+					consoleObservableLogger.debug(`consume(msg=${msg}): updatesActiveTurn → ${updatesActiveTurn}`);
 				}
 				if (updatesActiveTurn && this._active && msg.timestamp) {
+					consoleObservableLogger.debug(`consume(msg=${msg}): this._active → ${this._active}`);
 					this._active.lastResponseAt = msg.timestamp;
 				}
 				return;
@@ -315,6 +339,7 @@ class ReplayBuilder {
 				if (msg.timestamp) {
 					this._active.lastResponseAt = msg.timestamp;
 				}
+				consoleObservableLogger.debug(`<<< Exiting consume(msg=${msg})`);
 				return;
 		}
 	}
@@ -326,6 +351,8 @@ class ReplayBuilder {
 		// per-envelope form drowned out the fact that the whole session had
 		// been reduced to nothing.
 		if (this._recoveredPromptlessTurns > 0 || this._orphanToolResults > 0) {
+			consoleObservableLogger.debug('>>> Entering finish()');
+			consoleObservableLogger.debug('<<< Exiting finish()');
 			this._logService.warn(`[claudeReplayMapper] incomplete transcript for ${this._session.toString()}: ${this._recoveredPromptlessTurns} turn(s) recovered without their prompt, ${this._orphanToolResults} orphaned tool_result(s)`);
 		}
 		return this._turns;
@@ -333,6 +360,7 @@ class ReplayBuilder {
 
 	private _consumeAssistant(msg: ParsedSessionMessage & { kind: 'assistant' }): void {
 		if (this._active === undefined) {
+			consoleObservableLogger.debug(`>>> Entering _consumeAssistant(msg=${msg})`);
 			// Two ways a transcript legitimately opens with an assistant
 			// envelope:
 			// - Subagent transcript (`isInner`): every envelope carries
@@ -358,6 +386,7 @@ class ReplayBuilder {
 			};
 		}
 		let textPartCounter = 0;
+		consoleObservableLogger.debug(`_consumeAssistant(msg=${msg}): this._active → ${this._active}`);
 		let reasoningPartCounter = 0;
 		for (const block of msg.blocks) {
 			if (block.type === 'text' && typeof block.text === 'string') {
@@ -388,11 +417,16 @@ class ReplayBuilder {
 
 	private _openToolUse(toolUseId: string, toolName: string, input: unknown, isClientTool: boolean): void {
 		if (this._active === undefined) {
+			consoleObservableLogger.debug(`>>> Entering _openToolUse(toolUseId=${toolUseId},toolName=${toolName},input=${input},isClientTool=${isClientTool})`);
+			consoleObservableLogger.debug(`<<< Exiting _openToolUse(toolUseId=${toolUseId},toolName=${toolName},input=${input},isClientTool=${isClientTool})`);
 			return;
 		}
 		const displayName = isClientTool ? toolName : getClaudeToolDisplayName(toolName);
+		consoleObservableLogger.debug(`_openToolUse(toolUseId=${toolUseId},toolName=${toolName},input=${input},isClientTool=${isClientTool}): displayName → ${displayName}`);
 		const parsedInput = input !== null && typeof input === 'object' ? input as Record<string, unknown> : undefined;
+		consoleObservableLogger.debug(`_openToolUse(toolUseId=${toolUseId},toolName=${toolName},input=${input},isClientTool=${isClientTool}): parsedInput → ${parsedInput}`);
 		const meta = isClientTool ? undefined : buildClaudeToolMeta(toolName);
+		consoleObservableLogger.debug(`_openToolUse(toolUseId=${toolUseId},toolName=${toolName},input=${input},isClientTool=${isClientTool}): meta → ${meta}`);
 		// Build a placeholder Cancelled state by default; replaced with Completed when the tool_result lands.
 		const placeholder: ToolCallCancelledState = {
 			status: ToolCallStatus.Cancelled,
@@ -418,25 +452,31 @@ class ReplayBuilder {
 
 	private _attachToolResult(block: UserToolResultBlock): string | undefined {
 		const entry = this._toolUses.get(block.tool_use_id);
+		consoleObservableLogger.debug(`_attachToolResult(block=${block}): entry → ${entry}`);
 		if (entry === undefined) {
+			consoleObservableLogger.debug(`>>> Entering _attachToolResult(block=${block})`);
 			this._orphanToolResults++;
+			consoleObservableLogger.debug(`<<< Exiting _attachToolResult(block=${block})`);
 			return undefined;
 		}
 		const announcingTurnId = entry.turnId;
 		// Find the part — it lives on the announcing turn (which may be `_active` or one already pushed to `_turns`).
 		const part = this._findToolCallPart(announcingTurnId, block.tool_use_id);
+		consoleObservableLogger.debug(`_attachToolResult(block=${block}): part → ${part}`);
 		if (part === undefined) {
 			return undefined;
 		}
 		const isError = block.is_error;
 		const previousState = part.toolCall;
 		const isSubagent = readToolCallMeta(previousState).toolKind === 'subagent';
+		consoleObservableLogger.debug(`_attachToolResult(block=${block}): isSubagent → ${isSubagent}`);
 		const content: ToolResultContent[] = extractToolResultContent(block.content) ?? [];
 		const resultText = content
 			.filter((c): c is { type: ToolResultContentType.Text; text: string } => c.type === ToolResultContentType.Text)
 			.map(c => c.text)
 			.join('\n');
 		if (isSubagent) {
+			consoleObservableLogger.debug(`_attachToolResult(block=${block}): resultText → ${resultText}`);
 			content.push({
 				type: ToolResultContentType.Subagent,
 				resource: buildSubagentSessionUri(this._session.toString(), previousState.toolCallId),
@@ -459,6 +499,7 @@ class ReplayBuilder {
 			...(previousState._meta ? { _meta: previousState._meta } : {}),
 		};
 		part.toolCall = completed;
+		consoleObservableLogger.debug(`_attachToolResult(block=${block}): part.toolCall → ${part.toolCall}`);
 		// Drain pending tracker on the announcing turn — but only if that
 		// turn is still in progress. Committed turns have their state
 		// locked at close time per Fixture 6b ("orphan in turn N does
@@ -472,6 +513,8 @@ class ReplayBuilder {
 
 	private _findToolCallPart(turnId: string, toolUseId: string): ToolCallResponsePart | undefined {
 		if (this._active && this._active.id === turnId) {
+			consoleObservableLogger.debug(`>>> Entering _findToolCallPart(turnId=${turnId},toolUseId=${toolUseId})`);
+			consoleObservableLogger.debug(`<<< Exiting _findToolCallPart(turnId=${turnId},toolUseId=${toolUseId})`);
 			return this._active.toolCallParts.get(toolUseId);
 		}
 		// Already-closed turn: search committed Turns. Linear scan is fine — replay is one-shot per session and turns are O(tens-hundreds).
@@ -491,12 +534,15 @@ class ReplayBuilder {
 
 	private _closeActive(): void {
 		if (this._active === undefined) {
+			consoleObservableLogger.debug('>>> Entering _closeActive()');
 			return;
 		}
 		const a = this._active;
 		const state = a.pendingToolUseIds.size === 0 ? TurnState.Complete : TurnState.Cancelled;
 		const startedAt = a.startedAt === undefined ? undefined : Date.parse(a.startedAt);
+		consoleObservableLogger.debug(`_closeActive(): startedAt → ${startedAt}`);
 		const endedAt = a.lastResponseAt === undefined ? undefined : Date.parse(a.lastResponseAt);
+		consoleObservableLogger.debug(`_closeActive(): endedAt → ${endedAt}`);
 		const duration = startedAt !== undefined && endedAt !== undefined && Number.isFinite(startedAt) && Number.isFinite(endedAt)
 			? Math.max(0, endedAt - startedAt)
 			: undefined;
@@ -510,6 +556,8 @@ class ReplayBuilder {
 			state,
 		};
 		this._turns.push(turn);
+		consoleObservableLogger.debug(`_closeActive(): duration → ${duration}`);
+		consoleObservableLogger.debug(`_closeActive(): this._active → ${this._active}`);
 		this._active = undefined;
 	}
 }
@@ -526,9 +574,12 @@ class ReplayBuilder {
  */
 function readUserContent(raw: unknown): string | ReadonlyArray<UserTextBlock | UserToolResultBlock> | undefined {
 	if (raw === null || typeof raw !== 'object') {
+		consoleObservableLogger.debug(`>>> Entering readUserContent(raw=${raw})`);
+		consoleObservableLogger.debug(`<<< Exiting readUserContent(raw=${raw})`);
 		return undefined;
 	}
 	const content = (raw as { content?: unknown }).content;
+	consoleObservableLogger.debug(`readUserContent(raw=${raw}): content → ${content}`);
 	if (typeof content === 'string') {
 		return content.length > 0 ? content : undefined;
 	}
@@ -552,9 +603,12 @@ function readUserContent(raw: unknown): string | ReadonlyArray<UserTextBlock | U
 
 function readAssistantBlocks(raw: unknown): readonly AssistantBlock[] | undefined {
 	if (raw === null || typeof raw !== 'object') {
+		consoleObservableLogger.debug(`>>> Entering readAssistantBlocks(raw=${raw})`);
+		consoleObservableLogger.debug(`<<< Exiting readAssistantBlocks(raw=${raw})`);
 		return undefined;
 	}
 	const content = (raw as { content?: unknown }).content;
+	consoleObservableLogger.debug(`readAssistantBlocks(raw=${raw}): content → ${content}`);
 	if (!Array.isArray(content)) {
 		return undefined;
 	}
@@ -581,14 +635,18 @@ function readAssistantBlocks(raw: unknown): readonly AssistantBlock[] | undefine
 
 function readSystemSubtype(raw: unknown): string | undefined {
 	if (raw === null || typeof raw !== 'object') {
+		consoleObservableLogger.debug(`>>> Entering readSystemSubtype(raw=${raw})`);
 		return undefined;
 	}
 	const subtype = (raw as { subtype?: unknown }).subtype;
+	consoleObservableLogger.debug(`readSystemSubtype(raw=${raw}): subtype → ${subtype}`);
 	return typeof subtype === 'string' ? subtype : undefined;
 }
 
 function readSystemText(raw: unknown): string | undefined {
 	if (raw === null || typeof raw !== 'object') {
+		consoleObservableLogger.debug(`>>> Entering readSystemText(raw=${raw})`);
+		consoleObservableLogger.debug(`<<< Exiting readSystemText(raw=${raw})`);
 		return undefined;
 	}
 	const r = raw as { text?: unknown; message?: unknown };
@@ -608,6 +666,8 @@ function readSystemText(raw: unknown): string | undefined {
  */
 function extractToolResultContent(content: unknown): { type: ToolResultContentType.Text; text: string }[] | undefined {
 	if (typeof content === 'string') {
+		consoleObservableLogger.debug(`>>> Entering extractToolResultContent(content=${content})`);
+		consoleObservableLogger.debug(`<<< Exiting extractToolResultContent(content=${content})`);
 		return content.length > 0 ? [{ type: ToolResultContentType.Text, text: content }] : undefined;
 	}
 	if (!Array.isArray(content)) {
@@ -627,9 +687,12 @@ function extractToolResultContent(content: unknown): { type: ToolResultContentTy
 }
 
 function safeStringify(v: unknown): string | undefined {
+	consoleObservableLogger.debug(`>>> Entering safeStringify(v=${v})`);
 	try {
 		return JSON.stringify(v);
 	} catch {
+		consoleObservableLogger.error(`Exception in safeStringify(v=${v}): (no error binding)`);
+		consoleObservableLogger.debug(`<<< Exiting safeStringify(v=${v})`);
 		return undefined;
 	}
 }
@@ -643,9 +706,11 @@ function safeStringify(v: unknown): string | undefined {
  */
 function isCliEchoContent(content: string | ReadonlyArray<UserTextBlock | UserToolResultBlock>): boolean {
 	if (typeof content === 'string') {
+		consoleObservableLogger.debug(`>>> Entering isCliEchoContent(content=${content})`);
 		return CLI_ECHO_MARKER_PATTERN.test(content);
 	}
 	const firstText = content.find((b): b is UserTextBlock => b.type === 'text');
+	consoleObservableLogger.debug(`isCliEchoContent(content=${content}): firstText → ${firstText}`);
 	return firstText !== undefined && CLI_ECHO_MARKER_PATTERN.test(firstText.text);
 }
 

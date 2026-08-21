@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -35,11 +36,16 @@ export class DiffEditorActiveAnnouncementContribution extends Disposable impleme
 
 	private _updateListener(): void {
 		const announcementEnabled = this._configurationService.getValue(AccessibilityVerbositySettingId.DiffEditorActive);
+		consoleObservableLogger.debug(`_updateListener(): announcementEnabled → ${announcementEnabled}`);
 		const screenReaderOptimized = this._accessibilityService.isScreenReaderOptimized();
+		consoleObservableLogger.debug(`_updateListener(): screenReaderOptimized → ${screenReaderOptimized}`);
 
 		if (!announcementEnabled || !screenReaderOptimized) {
+			consoleObservableLogger.debug('>>> Entering _updateListener()');
 			this._onDidActiveEditorChangeListener?.dispose();
+			consoleObservableLogger.debug('<<< Exiting _updateListener()');
 			this._onDidActiveEditorChangeListener = undefined;
+		consoleObservableLogger.debug(`_updateListener(): this._onDidActiveEditorChangeListener → ${this._onDidActiveEditorChangeListener}`);
 			return;
 		}
 

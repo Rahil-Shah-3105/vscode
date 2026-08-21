@@ -55,11 +55,15 @@ const THOROUGHNESS_MULTIPLIERS: Record<NonNullable<ISearchSubagentParams['thorou
 export const CONTEXT_OVERFLOW_FALLBACK = `<final_answer>\nThe search subagent was unable to complete this query because the accumulated search context exceeded the model's context window. Consider issuing a more focused query.\n</final_answer>`;
 
 function computeToolCallLimitForThoroughness(baseLimit: number, thoroughness: NonNullable<ISearchSubagentParams['thoroughness']>): number {
+	loopResult.debug(`>>> Entering computeToolCallLimitForThoroughness(baseLimit=${baseLimit},thoroughness=${thoroughness})`);
+	loopResult.debug(`<<< Exiting computeToolCallLimitForThoroughness(baseLimit=${baseLimit},thoroughness=${thoroughness})`);
 	return Math.max(1, Math.round(baseLimit * THOROUGHNESS_MULTIPLIERS[thoroughness]));
 }
 
 export function mapLoopResponseToText(result: IToolCallLoopResult): string {
 	if (result.response.type === ChatFetchResponseType.Success) {
+		loopResult.debug(`>>> Entering mapLoopResponseToText(result=${result})`);
+		loopResult.debug(`<<< Exiting mapLoopResponseToText(result=${result})`);
 		return result.toolCallRounds.at(-1)?.response ?? result.round.response ?? '';
 	}
 	if (isContextOverflowBadRequest(result.response)) {
@@ -84,7 +88,10 @@ class SearchSubagentTool implements ICopilotTool<ISearchSubagentParams> {
 
 	alternativeDefinition(tool: vscode.LanguageModelToolInformation): vscode.LanguageModelToolInformation {
 		const thoroughnessEnabled = this.configurationService.getExperimentBasedConfig(ConfigKey.Advanced.SearchSubagentThoroughnessEnabled, this.experimentationService);
+		loopResult.debug(`alternativeDefinition(tool=${tool}): thoroughnessEnabled → ${thoroughnessEnabled}`);
 		if (!thoroughnessEnabled) {
+			loopResult.debug(`>>> Entering alternativeDefinition(tool=${tool})`);
+		loopResult.debug(`<<< Exiting alternativeDefinition(tool=${tool})`);
 			return tool;
 		}
 
@@ -308,6 +315,7 @@ class SearchSubagentTool implements ICopilotTool<ISearchSubagentParams> {
 	}
 
 	async resolveInput(input: ISearchSubagentParams, promptContext: IBuildPromptContext, _mode: CopilotToolMode): Promise<ISearchSubagentParams> {
+		loopResult.debug(`>>> Entering resolveInput(input=${input},promptContext=${promptContext},_mode=${_mode})`);
 		this._inputContext = promptContext;
 		return input;
 	}

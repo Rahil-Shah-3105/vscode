@@ -34,6 +34,7 @@ import { CopilotSessionWrapper } from './copilotSessionWrapper.js';
 import { ShellManager, createShellTools, type IUnsandboxedCommandConfirmationRequest } from './copilotShellTools.js';
 import { isGpt56Model } from './modelIdentifiers.js';
 import './prompts/allPrompts.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { agentHostPromptRegistry, type IAgentHostPromptContext } from './prompts/promptRegistry.js';
 import { describeSystemMessageConfig } from './prompts/systemMessage.js';
 import { buildSandboxConfigForSdk, type CopilotSandboxConfig } from './sandboxConfigForSdk.js';
@@ -66,14 +67,18 @@ const ReasoningEfforts = reasoningEffortLevels;
 type AgentHostReasoningEffort = ReasoningEffortLevel;
 
 function disabledMcpServersSessionOption(plugins: readonly ICopilotPluginInfo[], disabledRootMcpServers: readonly string[] | undefined): Partial<SessionConfig> {
+	consoleObservableLogger.debug(`>>> Entering disabledMcpServersSessionOption(plugins=${plugins},disabledRootMcpServers=${disabledRootMcpServers})`);
 	const disabledMcpServers = [...new Set([
 		...plugins.flatMap(plugin => plugin.disabledMcpServers ?? []),
 		...(disabledRootMcpServers ?? []),
 	])];
+	consoleObservableLogger.debug(`disabledMcpServersSessionOption(plugins=${plugins},disabledRootMcpServers=${disabledRootMcpServers}): disabledMcpServers → ${disabledMcpServers}`);
 	return disabledMcpServers.length > 0 ? { disabledMcpServers } : {};
 }
 
 export function isMcpServerExplicitlyProjected(plugin: ICopilotPluginInfo, server: IMcpServerDefinition): boolean {
+	consoleObservableLogger.debug(`>>> Entering isMcpServerExplicitlyProjected(plugin=${plugin},server=${server})`);
+	consoleObservableLogger.debug(`<<< Exiting isMcpServerExplicitlyProjected(plugin=${plugin},server=${server})`);
 	return !plugin.pluginDir
 		|| plugin.pluginDir.scheme !== Schemas.file
 		|| server.defaultCwd !== undefined && !isEqual(server.defaultCwd, plugin.pluginDir);
@@ -85,6 +90,8 @@ export function isMcpServerExplicitlyProjected(plugin: ICopilotPluginInfo, serve
  * unchanged rather than dropped.
  */
 export function toSdkReasoningEffort(effort: AgentHostReasoningEffort | undefined): SessionConfig['reasoningEffort'] {
+	consoleObservableLogger.debug(`>>> Entering toSdkReasoningEffort(effort=${effort})`);
+	consoleObservableLogger.debug(`<<< Exiting toSdkReasoningEffort(effort=${effort})`);
 	return effort as SessionConfig['reasoningEffort'];
 }
 
@@ -123,6 +130,8 @@ export interface IActiveClientSnapshot {
  * one definition.
  */
 export function clientToolNamesFromSnapshot(snapshot: IActiveClientSnapshot): ReadonlySet<string> {
+	consoleObservableLogger.debug(`>>> Entering clientToolNamesFromSnapshot(snapshot=${snapshot})`);
+	consoleObservableLogger.debug(`<<< Exiting clientToolNamesFromSnapshot(snapshot=${snapshot})`);
 	return new Set(snapshot.tools.map(tool => tool.name));
 }
 
@@ -135,6 +144,7 @@ export function clientToolNamesFromSnapshot(snapshot: IActiveClientSnapshot): Re
  */
 export function filterClientToolNames(names: ReadonlySet<string>, availableTools: readonly string[] | undefined, excludedTools: readonly string[] | undefined): ReadonlySet<string> {
 	if (!availableTools && !excludedTools) {
+		consoleObservableLogger.debug(`>>> Entering filterClientToolNames(names=${names},availableTools=${availableTools},excludedTools=${excludedTools})`);
 		return names;
 	}
 	const matches = (patterns: readonly string[], name: string) => {
@@ -152,6 +162,7 @@ export function filterClientToolNames(names: ReadonlySet<string>, availableTools
 		const allowed = !availableTools || matches(availableTools, name);
 		if (allowed && !(excludedTools && matches(excludedTools, name))) {
 			result.add(name);
+			consoleObservableLogger.debug(`<<< Exiting matches(patterns=${patterns},name=${name})`);
 		}
 	}
 	return result;
@@ -159,12 +170,16 @@ export function filterClientToolNames(names: ReadonlySet<string>, availableTools
 
 /** The SDK-registered name for a client tool; only the tool-search tool differs. */
 function toSdkClientToolName(name: string): string {
+	consoleObservableLogger.debug(`>>> Entering toSdkClientToolName(name=${name})`);
+	consoleObservableLogger.debug(`<<< Exiting toSdkClientToolName(name=${name})`);
 	return name === CLIENT_TOOL_SEARCH_REFERENCE_NAME ? RUNTIME_TOOL_SEARCH_TOOL_NAME : name;
 }
 
 /** Maps Agent Host reference names to the names registered with the SDK. */
 export function toSdkToolFilterPatterns(patterns: readonly string[] | undefined): string[] | undefined {
 	if (!patterns) {
+		consoleObservableLogger.debug(`>>> Entering toSdkToolFilterPatterns(patterns=${patterns})`);
+		consoleObservableLogger.debug(`<<< Exiting toSdkToolFilterPatterns(patterns=${patterns})`);
 		return undefined;
 	}
 	return [...new Set(patterns.map(pattern => {
@@ -263,23 +278,30 @@ export interface ICopilotResumeSessionLaunchPlan extends ICopilotSessionLaunchBa
 export type CopilotSessionLaunchPlan = ICopilotCreateSessionLaunchPlan | ICopilotResumeSessionLaunchPlan;
 
 export function isCopilotReasoningEffort(value: unknown): value is AgentHostReasoningEffort {
+	consoleObservableLogger.debug(`>>> Entering isCopilotReasoningEffort(value=${value})`);
+	consoleObservableLogger.debug(`<<< Exiting isCopilotReasoningEffort(value=${value})`);
 	return ReasoningEfforts.some(reasoningEffort => reasoningEffort === value);
 }
 
 function isContextTier(value: unknown): value is ContextTier {
+	consoleObservableLogger.debug(`>>> Entering isContextTier(value=${value})`);
+	consoleObservableLogger.debug(`<<< Exiting isContextTier(value=${value})`);
 	return ContextTiers.some(contextTier => contextTier === value);
 }
 
 function getCopilotSdkErrorCode(err: unknown): number | undefined {
 	if (typeof err !== 'object' || err === null) {
+		consoleObservableLogger.debug(`>>> Entering getCopilotSdkErrorCode(err=${err})`);
 		return undefined;
 	}
 	const code = Object.getOwnPropertyDescriptor(err, 'code')?.value;
+	consoleObservableLogger.debug(`getCopilotSdkErrorCode(err=${err}): code → ${code}`);
 	return typeof code === 'number' ? code : undefined;
 }
 
 function getErrorMessage(err: unknown): string {
 	if (err instanceof Error) {
+		consoleObservableLogger.debug(`>>> Entering getErrorMessage(err=${err})`);
 		return err.message;
 	}
 	if (typeof err === 'object' && err !== null) {
@@ -311,14 +333,18 @@ const RESUMABLE_HISTORY_ABSENT_PATTERNS = [
  */
 function shouldCreateEmptySessionAfterResumeError(err: unknown): boolean {
 	if (getCopilotSdkErrorCode(err) !== -32603) {
+		consoleObservableLogger.debug(`>>> Entering shouldCreateEmptySessionAfterResumeError(err=${err})`);
 		return false;
 	}
 
 	const message = getErrorMessage(err);
+	consoleObservableLogger.debug(`shouldCreateEmptySessionAfterResumeError(err=${err}): message → ${message}`);
 	return RESUMABLE_HISTORY_ABSENT_PATTERNS.some(pattern => pattern.test(message));
 }
 
 function isCustomAgentNotFoundError(err: unknown): boolean {
+	consoleObservableLogger.debug(`>>> Entering isCustomAgentNotFoundError(err=${err})`);
+	consoleObservableLogger.debug(`<<< Exiting isCustomAgentNotFoundError(err=${err})`);
 	return getCopilotSdkErrorCode(err) === -32603 && /\bCustom agent '.+' not found\b/i.test(getErrorMessage(err));
 }
 
@@ -330,6 +356,8 @@ function isCustomAgentNotFoundError(err: unknown): boolean {
  */
 export function getCopilotReasoningEffort(model: ModelSelection | undefined, effortOverride?: string): SessionConfig['reasoningEffort'] {
 	if (isCopilotReasoningEffort(effortOverride)) {
+		consoleObservableLogger.debug(`>>> Entering getCopilotReasoningEffort(model=${model},effortOverride=${effortOverride})`);
+		consoleObservableLogger.debug(`<<< Exiting getCopilotReasoningEffort(model=${model},effortOverride=${effortOverride})`);
 		return toSdkReasoningEffort(effortOverride);
 	}
 	const thinkingLevel = model?.config?.[ThinkingLevelConfigKey];
@@ -338,6 +366,8 @@ export function getCopilotReasoningEffort(model: ModelSelection | undefined, eff
 
 /** Log label for a session's model; a session may have none (server-side "Auto"). */
 function describeModelId(model: ModelSelection | undefined): string {
+	consoleObservableLogger.debug(`>>> Entering describeModelId(model=${model})`);
+	consoleObservableLogger.debug(`<<< Exiting describeModelId(model=${model})`);
 	return model?.id ?? '(no model)';
 }
 
@@ -390,7 +420,10 @@ const TOOL_FILTER_SOURCE_WILDCARDS = ['builtin:*', 'mcp:*', 'custom:*'];
  */
 export function normalizeToolFilterPatterns(value: unknown): string[] | undefined {
 	const list = typeof value === 'string' ? [value] : value;
+	consoleObservableLogger.debug(`normalizeToolFilterPatterns(value=${value}): list → ${list}`);
 	if (!isStringArray(list)) {
+		consoleObservableLogger.debug(`>>> Entering normalizeToolFilterPatterns(value=${value})`);
+	consoleObservableLogger.debug(`<<< Exiting normalizeToolFilterPatterns(value=${value})`);
 		return undefined;
 	}
 	// `[]` is preserved, not collapsed to "unset": an empty allowlist means "no
@@ -414,6 +447,7 @@ export function getCopilotContextTier(model: ModelSelection | undefined, longCon
 	// Legacy persisted selections stored the resolved tier string directly under the deprecated key.
 	const legacyTier = model?.config?.[ContextTierConfigKey];
 	if (isContextTier(legacyTier)) {
+		consoleObservableLogger.debug(`>>> Entering getCopilotContextTier(model=${model},longContextWindow=${longContextWindow},freeLongContext=${freeLongContext})`);
 		return legacyTier;
 	}
 	// The "Context Size" picker exposes numeric token-count enum values, so a current selection arrives
@@ -428,6 +462,7 @@ export function getCopilotContextTier(model: ModelSelection | undefined, longCon
 	}
 	const selectedWindow = Number(contextSize);
 	if (!Number.isFinite(selectedWindow) || typeof longContextWindow !== 'number') {
+	consoleObservableLogger.debug(`getCopilotContextTier(model=${model},longContextWindow=${longContextWindow},freeLongContext=${freeLongContext}): selectedWindow → ${selectedWindow}`);
 		return undefined;
 	}
 	return selectedWindow >= longContextWindow ? 'long_context' : 'default';
@@ -535,23 +570,34 @@ export class CopilotSessionLauncher implements ICopilotSessionLauncher {
 
 	async launch(plan: CopilotSessionLaunchPlan, runtime: ICopilotSessionRuntime): Promise<CopilotSessionWrapper> {
 		const config = await this._buildSessionConfig(plan, runtime);
+		consoleObservableLogger.debug(`launch(plan=${plan},runtime=${runtime}): config → ${config}`);
 		const sandboxConfig = this._computeSandboxConfig(plan.managedSandboxEnabled);
+		consoleObservableLogger.debug(`launch(plan=${plan},runtime=${runtime}): sandboxConfig → ${sandboxConfig}`);
 		if (plan.kind === 'create') {
+			consoleObservableLogger.debug(`>>> Entering launch(plan=${plan},runtime=${runtime})`);
+			consoleObservableLogger.error(`Exception in launch(plan=${plan},runtime=${runtime}): ${(err as Error).message}`, err);
+			consoleObservableLogger.debug(`<<< Exiting launch(plan=${plan},runtime=${runtime})`);
 			return this._createSession(plan, config, sandboxConfig);
 		}
 
 		let fallbackPlan = plan;
+		consoleObservableLogger.debug(`launch(plan=${plan},runtime=${runtime}): fallbackPlan → ${fallbackPlan}`);
 		let fallbackConfig = config;
+		consoleObservableLogger.debug(`launch(plan=${plan},runtime=${runtime}): fallbackConfig → ${fallbackConfig}`);
 		try {
 			const stopWatch = new StopWatch();
+			consoleObservableLogger.debug(`launch(plan=${plan},runtime=${runtime}): stopWatch → ${stopWatch}`);
 			this._logService.trace(`[Copilot:${plan.sessionId}] Calling SDK resumeSession...`);
 			const raw = await this._withTraceContext(plan.sessionId, () => plan.client.resumeSession(plan.sessionId, config));
 			this._logService.trace(`[Copilot:${plan.sessionId}] SDK resumeSession succeeded after ${stopWatch.elapsed()}ms`);
 			return this._finalizeSession(raw, sandboxConfig, plan.sessionId, plan.fallback.model?.id);
 		} catch (err) {
 			let resumeError = err;
+			consoleObservableLogger.debug(`launch(plan=${plan},runtime=${runtime}): resumeError → ${resumeError}`);
 			const errCode = getCopilotSdkErrorCode(resumeError);
+			consoleObservableLogger.debug(`launch(plan=${plan},runtime=${runtime}): errCode → ${errCode}`);
 			const errMsg = getErrorMessage(resumeError);
+			consoleObservableLogger.debug(`launch(plan=${plan},runtime=${runtime}): errMsg → ${errMsg}`);
 			this._logService.warn(`[Copilot:${plan.sessionId}] SDK resumeSession failed: code=${errCode}, message=${errMsg}`);
 			if (plan.resolvedAgentName && isCustomAgentNotFoundError(resumeError)) {
 				fallbackPlan = { ...plan, resolvedAgentName: undefined };
@@ -559,6 +605,7 @@ export class CopilotSessionLauncher implements ICopilotSessionLauncher {
 				this._logService.warn(`[Copilot:${plan.sessionId}] Stored custom agent '${plan.resolvedAgentName}' was not found; retrying resume without a custom agent`);
 				try {
 					const raw = await this._withTraceContext(fallbackPlan.sessionId, () => fallbackPlan.client.resumeSession(fallbackPlan.sessionId, fallbackConfig));
+					consoleObservableLogger.debug(`launch(plan=${plan},runtime=${runtime}): raw → ${raw}`);
 					return this._finalizeSession(raw, sandboxConfig, plan.sessionId, fallbackPlan.fallback.model?.id);
 				} catch (retryErr) {
 					resumeError = retryErr;
@@ -582,6 +629,7 @@ export class CopilotSessionLauncher implements ICopilotSessionLauncher {
 				freeLongContext: fallbackPlan.fallback.freeLongContext,
 			}, fallbackConfig, sandboxConfig);
 			this._logService.info(`[Copilot:${plan.sessionId}] Fallback createSession succeeded`);
+			consoleObservableLogger.debug(`>>> Entering _createSession(plan=${plan},config=${config},sandboxConfig=${sandboxConfig})`);
 			return wrapper;
 		}
 	}
@@ -658,7 +706,10 @@ export class CopilotSessionLauncher implements ICopilotSessionLauncher {
 	 */
 	private _computeSandboxConfig(managedSandboxEnabled: boolean | undefined): CopilotSandboxConfig | undefined {
 		const enableCustomTerminalTool = this._configurationService.getRootValue(copilotCliConfigSchema, CopilotCliConfigKey.EnableCustomTerminalTool) === true;
+		consoleObservableLogger.debug(`_computeSandboxConfig(managedSandboxEnabled=${managedSandboxEnabled}): enableCustomTerminalTool → ${enableCustomTerminalTool}`);
 		if (enableCustomTerminalTool) {
+			consoleObservableLogger.debug(`>>> Entering _computeSandboxConfig(managedSandboxEnabled=${managedSandboxEnabled})`);
+		consoleObservableLogger.debug(`<<< Exiting _computeSandboxConfig(managedSandboxEnabled=${managedSandboxEnabled})`);
 			return undefined;
 		}
 		return buildSandboxConfigForSdk(process.platform, this._configurationService.getRootValue(sandboxConfigSchema, AgentHostSandboxConfigKey.Sandbox), managedSandboxEnabled);
@@ -719,6 +770,10 @@ export class CopilotSessionLauncher implements ICopilotSessionLauncher {
 		const handle = this._byokProxyHandle;
 		this._byokProxyHandle = undefined;
 		if (!handle) {
+			consoleObservableLogger.debug('>>> Entering disposeByokProxyHandle()');
+			consoleObservableLogger.debug(`disposeByokProxyHandle(): this._byokProxyHandle → ${this._byokProxyHandle}`);
+			consoleObservableLogger.error('Exception in disposeByokProxyHandle()');
+			consoleObservableLogger.debug('<<< Exiting disposeByokProxyHandle()');
 			return;
 		}
 		try {
@@ -734,12 +789,16 @@ export class CopilotSessionLauncher implements ICopilotSessionLauncher {
 		// renderer reports no BYOK models), merged into the returned config so both
 		// createSession and resumeSession advertise the models to the runtime.
 		const byok = await this._resolveByokSessionConfig(plan.sessionId);
+		consoleObservableLogger.debug(`_buildSessionConfig(plan=${plan},runtime=${runtime}): byok → ${byok}`);
 		const enableCustomTerminalTool = this._configurationService.getRootValue(copilotCliConfigSchema, CopilotCliConfigKey.EnableCustomTerminalTool) === true;
+		consoleObservableLogger.debug(`_buildSessionConfig(plan=${plan},runtime=${runtime}): enableCustomTerminalTool → ${enableCustomTerminalTool}`);
 		let shellTools: Awaited<ReturnType<typeof createShellTools>> = [];
 		if (enableCustomTerminalTool) {
+			consoleObservableLogger.debug(`>>> Entering _buildSessionConfig(plan=${plan},runtime=${runtime})`);
 			if (!plan.shellManager) {
 				throw new Error(`ShellManager is required to launch Copilot session '${plan.sessionId}'`);
 			}
+			consoleObservableLogger.debug(`<<< Exiting _buildSessionConfig(plan=${plan},runtime=${runtime})`);
 			shellTools = await createShellTools(plan.shellManager, this._terminalManager, this._logService, request => runtime.requestUnsandboxedCommandConfirmation(request));
 		}
 		// Rely on the SDK to discover most agents/skills/etc. from `pluginDirectories`
@@ -754,10 +813,16 @@ export class CopilotSessionLauncher implements ICopilotSessionLauncher {
 		const customAgents = await toSdkSessionCustomAgents(plugins, plan.resolvedAgentName, this._fileService);
 		const skillDirectories = toSdkSkillDirectories(pluginsWithoutDirs.flatMap(p => p.skills));
 		const instructionDirectories = toSdkInstructionDirectories(plugins.flatMap(p => p.instructions));
+		consoleObservableLogger.debug(`_buildSessionConfig(plan=${plan},runtime=${runtime}): pluginsWithoutDirs → ${pluginsWithoutDirs}`);
+		consoleObservableLogger.debug(`_buildSessionConfig(plan=${plan},runtime=${runtime}): customAgents → ${customAgents}`);
 		const model = plan.kind === 'create' ? plan.model : plan.fallback.model;
 		// Keyed by the real, un-aliased model id; a model-less "Auto" session
 		// matches the `*` entry only.
 		const capabilityOverrides = this._configurationService.getRootValue(copilotCliConfigSchema, CopilotCliConfigKey.ModelCapabilityOverrides);
+		consoleObservableLogger.debug(`_buildSessionConfig(plan=${plan},runtime=${runtime}): skillDirectories → ${skillDirectories}`);
+		consoleObservableLogger.debug(`_buildSessionConfig(plan=${plan},runtime=${runtime}): instructionDirectories → ${instructionDirectories}`);
+		consoleObservableLogger.debug(`_buildSessionConfig(plan=${plan},runtime=${runtime}): model → ${model}`);
+		consoleObservableLogger.debug(`_buildSessionConfig(plan=${plan},runtime=${runtime}): capabilityOverrides → ${capabilityOverrides}`);
 		const modelId = describeModelId(model);
 		const modelFamily = resolveModelCapabilityOverrideField(capabilityOverrides, model?.id, 'family', (value): value is string => normalizeModelFamilyAlias(value) !== undefined, value => {
 			const description = typeof value === 'string' ? JSON.stringify(value.slice(0, 40)) : typeof value;
@@ -769,21 +834,30 @@ export class CopilotSessionLauncher implements ICopilotSessionLauncher {
 			this._logService.warn(`[Copilot:${plan.sessionId}] Ignoring unusable 'availableTools' capability override for '${modelId}'; expected an array of tool patterns`);
 		});
 		const excludedToolsOverride = resolveModelCapabilityOverrideField(capabilityOverrides, model?.id, 'excludedTools', (value): value is string | readonly string[] => normalizeToolFilterPatterns(value) !== undefined, () => {
+			consoleObservableLogger.debug(`_buildSessionConfig(plan=${plan},runtime=${runtime}): availableToolsOverride → ${availableToolsOverride}`);
 			this._logService.warn(`[Copilot:${plan.sessionId}] Ignoring unusable 'excludedTools' capability override for '${modelId}'; expected an array of tool patterns`);
 		});
 		const availableTools = getToolFilterOverride(availableToolsOverride, 'availableTools', modelId, this._logService, plan.sessionId);
+		consoleObservableLogger.debug(`_buildSessionConfig(plan=${plan},runtime=${runtime}): excludedToolsOverride → ${excludedToolsOverride}`);
+		consoleObservableLogger.debug(`_buildSessionConfig(plan=${plan},runtime=${runtime}): availableTools → ${availableTools}`);
 		const excludedTools = getToolFilterOverride(excludedToolsOverride, 'excludedTools', modelId, this._logService, plan.sessionId);
 		const sdkAvailableTools = toSdkToolFilterPatterns(availableTools);
+		consoleObservableLogger.debug(`_buildSessionConfig(plan=${plan},runtime=${runtime}): excludedTools → ${excludedTools}`);
+		consoleObservableLogger.debug(`_buildSessionConfig(plan=${plan},runtime=${runtime}): sdkAvailableTools → ${sdkAvailableTools}`);
 		const sdkExcludedTools = toSdkToolFilterPatterns(excludedTools);
 		const modelCapabilitiesOverride = resolveModelCapabilityOverrideField(capabilityOverrides, model?.id, 'modelCapabilities', (value): value is Record<string, unknown> => isObject(value), () => {
+			consoleObservableLogger.debug(`_buildSessionConfig(plan=${plan},runtime=${runtime}): sdkExcludedTools → ${sdkExcludedTools}`);
 			this._logService.warn(`[Copilot:${plan.sessionId}] Ignoring invalid 'modelCapabilities' capability override for '${modelId}'; expected an object`);
 		});
 		const modelCapabilities = getModelCapabilitiesOverride(modelCapabilitiesOverride, modelId, this._logService, plan.sessionId);
+		consoleObservableLogger.debug(`_buildSessionConfig(plan=${plan},runtime=${runtime}): modelCapabilitiesOverride → ${modelCapabilitiesOverride}`);
+		consoleObservableLogger.debug(`_buildSessionConfig(plan=${plan},runtime=${runtime}): modelCapabilities → ${modelCapabilities}`);
 		const clientToolNames = filterClientToolNames(clientToolNamesFromSnapshot(plan.snapshot), availableTools, excludedTools);
 		// Host-side routing only — the prompt contributor and the tool-search gate
 		// below. The wire model stays the selected one, so the session still runs
 		// on the real model with the aliased family's prompt and tool profile.
 		const effectiveModel = modelFamily ? { ...model, id: modelFamily } : model;
+		consoleObservableLogger.debug(`_buildSessionConfig(plan=${plan},runtime=${runtime}): clientToolNames → ${clientToolNames}`);
 		if (modelFamily) {
 			this._logService.info(`[Copilot:${plan.sessionId}] Model capability override: routing prompt for '${describeModelId(model)}' as family '${modelFamily}'`);
 		}
@@ -791,6 +865,8 @@ export class CopilotSessionLauncher implements ICopilotSessionLauncher {
 			&& agentHostModelSupportsToolSearch(effectiveModel?.id)
 			&& clientToolNames.has(CLIENT_TOOL_SEARCH_REFERENCE_NAME);
 		const toolSearchDeferThreshold = normalizeToolSearchDeferThreshold(this._configurationService.getRootValue(copilotCliConfigSchema, CopilotCliConfigKey.ToolSearchDeferThreshold));
+		consoleObservableLogger.debug(`_buildSessionConfig(plan=${plan},runtime=${runtime}): toolSearchActive → ${toolSearchActive}`);
+		consoleObservableLogger.debug(`_buildSessionConfig(plan=${plan},runtime=${runtime}): toolSearchDeferThreshold → ${toolSearchDeferThreshold}`);
 		const managedSettingsPermissions = this._managedSettingsService.permissions;
 		const promptContext: IAgentHostPromptContext = {
 			getSetting: key => this._configurationService.getRootValue(copilotCliConfigSchema, key),
@@ -799,10 +875,13 @@ export class CopilotSessionLauncher implements ICopilotSessionLauncher {
 			toolSearchActive,
 		};
 		const additionalDirectories = plan.additionalDirectories?.map(d => d.fsPath);
+		consoleObservableLogger.debug(`_buildSessionConfig(plan=${plan},runtime=${runtime}): managedSettingsPermissions → ${managedSettingsPermissions}`);
 		// Resolved once per (re)launch — the SDK has no mid-session system-message
 		// update, so this reflects the model/tools/settings at launch time. Log a
 		// summary at info for prompt observability; the full config at trace.
 		const systemMessage = agentHostPromptRegistry.resolveSystemMessageConfig(effectiveModel, promptContext);
+		consoleObservableLogger.debug(`_buildSessionConfig(plan=${plan},runtime=${runtime}): additionalDirectories → ${additionalDirectories}`);
+		consoleObservableLogger.debug(`_buildSessionConfig(plan=${plan},runtime=${runtime}): systemMessage → ${systemMessage}`);
 		this._logService.info(`[Copilot:${plan.sessionId}] Resolved system message: ${describeSystemMessageConfig(systemMessage)}`);
 		if (this._logService.getLevel() <= LogLevel.Trace) {
 			// Guarded: a `replace`-mode prompt's content can be multiple KB, so only

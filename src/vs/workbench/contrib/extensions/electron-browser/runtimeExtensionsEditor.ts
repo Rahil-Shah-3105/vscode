@@ -11,6 +11,7 @@ import { Schemas } from '../../../../base/common/network.js';
 import { joinPath } from '../../../../base/common/resources.js';
 import { URI } from '../../../../base/common/uri.js';
 import * as nls from '../../../../nls.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { Action2, IMenuService, MenuId } from '../../../../platform/actions/common/actions.js';
 import { IClipboardService } from '../../../../platform/clipboard/common/clipboardService.js';
 import { ICommandService } from '../../../../platform/commands/common/commands.js';
@@ -108,15 +109,21 @@ export class RuntimeExtensionsEditor extends AbstractRuntimeExtensionsEditor {
 	}
 
 	protected _getProfileInfo(): IExtensionHostProfile | null {
+		consoleObservableLogger.debug('>>> Entering _getProfileInfo()');
+		consoleObservableLogger.debug('<<< Exiting _getProfileInfo()');
 		return this._profileInfo;
 	}
 
 	protected _getUnresponsiveProfile(extensionId: ExtensionIdentifier): IExtensionHostProfile | undefined {
+		consoleObservableLogger.debug(`>>> Entering _getUnresponsiveProfile(extensionId=${extensionId})`);
+		consoleObservableLogger.debug(`<<< Exiting _getUnresponsiveProfile(extensionId=${extensionId})`);
 		return this._extensionHostProfileService.getUnresponsiveProfile(extensionId);
 	}
 
 	protected _createSlowExtensionAction(element: IRuntimeExtension): Action | null {
 		if (element.unresponsiveProfile) {
+			consoleObservableLogger.debug(`>>> Entering _createSlowExtensionAction(element=${element})`);
+		consoleObservableLogger.debug(`<<< Exiting _createSlowExtensionAction(element=${element})`);
 			return this._instantiationService.createInstance(SlowExtensionAction, element.description, element.unresponsiveProfile);
 		}
 		return null;
@@ -124,6 +131,8 @@ export class RuntimeExtensionsEditor extends AbstractRuntimeExtensionsEditor {
 
 	protected _createReportExtensionIssueAction(element: IRuntimeExtension): Action | null {
 		if (element.marketplaceInfo) {
+			consoleObservableLogger.debug(`>>> Entering _createReportExtensionIssueAction(element=${element})`);
+		consoleObservableLogger.debug(`<<< Exiting _createReportExtensionIssueAction(element=${element})`);
 			return this._instantiationService.createInstance(ReportExtensionIssueAction, element.description);
 		}
 		return null;
@@ -153,8 +162,10 @@ export class StartExtensionHostProfileAction extends Action2 {
 	}
 
 	run(accessor: ServicesAccessor): Promise<any> {
+		consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor})`);
 		const extensionHostProfileService = accessor.get(IExtensionHostProfileService);
 		extensionHostProfileService.startProfiling();
+		consoleObservableLogger.debug(`<<< Exiting run(accessor=${accessor})`);
 		return Promise.resolve();
 	}
 }
@@ -259,6 +270,7 @@ export class SaveExtensionHostProfileAction extends Action2 {
 		const extensionHostProfileService = accessor.get(IExtensionHostProfileService);
 		const fileService = accessor.get(IFileService);
 		const fileDialogService = accessor.get(IFileDialogService);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): fileDialogService → ${fileDialogService}`);
 		return this._asyncRun(environmentService, extensionHostProfileService, fileService, fileDialogService);
 	}
 
@@ -299,6 +311,7 @@ export class SaveExtensionHostProfileAction extends Action2 {
 
 		const saveURI = URI.file(savePath);
 		extensionHostProfileService.lastProfileSavedTo = saveURI;
+		consoleObservableLogger.debug(`<<< Exiting _asyncRun(environmentService=${environmentService},extensionHostProfileService=${extensionHostProfileService},fileService=${fileService},fileDialogService=${fileDialogService})`);
 		return fileService.writeFile(saveURI, VSBuffer.fromString(JSON.stringify(profileInfo ? profileInfo.data : {}, null, '\t')));
 	}
 }

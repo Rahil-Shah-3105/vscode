@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -64,12 +65,14 @@ export class DiffEditorGutter extends Disposable {
 		this.elements = h('div.gutter@gutter', { style: { position: 'absolute', height: '100%', width: width + 'px' } }, []);
 		this._currentDiff = derived(this, (reader) => {
 			const model = this._diffModel.read(reader);
+			consoleObservableLogger.debug(`constructor(diffEditorRoot=${diffEditorRoot},_diffModel=${_diffModel},_editors=${_editors},_options=${_options},_sashLayout=${_sashLayout},_boundarySashes=${_boundarySashes},_instantiationService=${_instantiationService},_contextKeyService=${_contextKeyService},_menuService=${_menuService}): model → ${model}`);
 			if (!model) {
 				return undefined;
 			}
 			const mappings = model.diff.read(reader)?.mappings;
 
 			const cursorPosition = this._editors.modifiedCursor.read(reader);
+			consoleObservableLogger.debug(`constructor(diffEditorRoot=${diffEditorRoot},_diffModel=${_diffModel},_editors=${_editors},_options=${_options},_sashLayout=${_sashLayout},_boundarySashes=${_boundarySashes},_instantiationService=${_instantiationService},_contextKeyService=${_contextKeyService},_menuService=${_menuService}): cursorPosition → ${cursorPosition}`);
 			if (!cursorPosition) { return undefined; }
 
 			return mappings?.find(m => m.lineRangeMapping.modified.contains(cursorPosition.lineNumber));
@@ -78,10 +81,12 @@ export class DiffEditorGutter extends Disposable {
 			/** @description selectedDiffs */
 			const model = this._diffModel.read(reader);
 			const diff = model?.diff.read(reader);
+			consoleObservableLogger.debug(`constructor(diffEditorRoot=${diffEditorRoot},_diffModel=${_diffModel},_editors=${_editors},_options=${_options},_sashLayout=${_sashLayout},_boundarySashes=${_boundarySashes},_instantiationService=${_instantiationService},_contextKeyService=${_contextKeyService},_menuService=${_menuService}): diff → ${diff}`);
 			// Return `emptyArr` because it is a constant. [] is always a new array and would trigger a change.
 			if (!diff) { return emptyArr; }
 
 			const selections = this._editors.modifiedSelections.read(reader);
+			consoleObservableLogger.debug(`constructor(diffEditorRoot=${diffEditorRoot},_diffModel=${_diffModel},_editors=${_editors},_options=${_options},_sashLayout=${_sashLayout},_boundarySashes=${_boundarySashes},_instantiationService=${_instantiationService},_contextKeyService=${_contextKeyService},_menuService=${_menuService}): selections → ${selections}`);
 			if (selections.every(s => s.isEmpty())) { return emptyArr; }
 
 			const selectedLineNumbers = new LineRangeSet(selections.map(s => LineRange.fromRangeInclusive(s)));
@@ -89,6 +94,7 @@ export class DiffEditorGutter extends Disposable {
 			const selectedMappings = diff.mappings.filter(m =>
 				m.lineRangeMapping.innerChanges && selectedLineNumbers.intersects(m.lineRangeMapping.modified)
 			);
+			consoleObservableLogger.debug(`constructor(diffEditorRoot=${diffEditorRoot},_diffModel=${_diffModel},_editors=${_editors},_options=${_options},_sashLayout=${_sashLayout},_boundarySashes=${_boundarySashes},_instantiationService=${_instantiationService},_contextKeyService=${_contextKeyService},_menuService=${_menuService}): selectedLineNumbers → ${selectedLineNumbers}`);
 			const result = selectedMappings.map(mapping => ({
 				mapping,
 				rangeMappings: mapping.lineRangeMapping.innerChanges!.filter(
@@ -96,6 +102,7 @@ export class DiffEditorGutter extends Disposable {
 				)
 			}));
 			if (result.length === 0 || result.every(r => r.rangeMappings.length === 0)) { return emptyArr; }
+			consoleObservableLogger.debug(`constructor(diffEditorRoot=${diffEditorRoot},_diffModel=${_diffModel},_editors=${_editors},_options=${_options},_sashLayout=${_sashLayout},_boundarySashes=${_boundarySashes},_instantiationService=${_instantiationService},_contextKeyService=${_contextKeyService},_menuService=${_menuService}): result → ${result}`);
 			return result;
 		});
 
@@ -109,6 +116,7 @@ export class DiffEditorGutter extends Disposable {
 
 		derivedDisposable(this, reader => {
 			const showSash = this._showSash.read(reader);
+			consoleObservableLogger.debug(`constructor(diffEditorRoot=${diffEditorRoot},_diffModel=${_diffModel},_editors=${_editors},_options=${_options},_sashLayout=${_sashLayout},_boundarySashes=${_boundarySashes},_instantiationService=${_instantiationService},_contextKeyService=${_contextKeyService},_menuService=${_menuService}): showSash → ${showSash}`);
 			return !showSash ? undefined : new DiffEditorSash(
 				diffEditorRoot,
 				this._sashLayout.dimensions,
@@ -132,7 +140,10 @@ export class DiffEditorGutter extends Disposable {
 
 			const selection = this._selectedDiffs.read(reader);
 			if (selection.length > 0) {
+				consoleObservableLogger.debug(`constructor(diffEditorRoot=${diffEditorRoot},_diffModel=${_diffModel},_editors=${_editors},_options=${_options},_sashLayout=${_sashLayout},_boundarySashes=${_boundarySashes},_instantiationService=${_instantiationService},_contextKeyService=${_contextKeyService},_menuService=${_menuService}): diffs → ${diffs}`);
+				consoleObservableLogger.debug(`constructor(diffEditorRoot=${diffEditorRoot},_diffModel=${_diffModel},_editors=${_editors},_options=${_options},_sashLayout=${_sashLayout},_boundarySashes=${_boundarySashes},_instantiationService=${_instantiationService},_contextKeyService=${_contextKeyService},_menuService=${_menuService}): selection → ${selection}`);
 				const m = DetailedLineRangeMapping.fromRangeMappings(selection.flatMap(s => s.rangeMappings));
+				consoleObservableLogger.debug(`constructor(diffEditorRoot=${diffEditorRoot},_diffModel=${_diffModel},_editors=${_editors},_options=${_options},_sashLayout=${_sashLayout},_boundarySashes=${_boundarySashes},_instantiationService=${_instantiationService},_contextKeyService=${_contextKeyService},_menuService=${_menuService}): m → ${m}`);
 				return [
 					new DiffGutterItem(
 						m,
@@ -155,6 +166,7 @@ export class DiffEditorGutter extends Disposable {
 				model.model.modified.uri,
 			));
 		});
+		consoleObservableLogger.debug(`constructor(diffEditorRoot=${diffEditorRoot},_diffModel=${_diffModel},_editors=${_editors},_options=${_options},_sashLayout=${_sashLayout},_boundarySashes=${_boundarySashes},_instantiationService=${_instantiationService},_contextKeyService=${_contextKeyService},_menuService=${_menuService}): currentDiff → ${currentDiff}`);
 
 		this._register(new EditorGutter<DiffGutterItem>(this._editors.modified, this.elements.root, {
 			getIntersectingGutterItems: (range, reader) => gutterItems.read(reader),
@@ -185,7 +197,9 @@ export class DiffEditorGutter extends Disposable {
 	private readonly _selectedDiffs;
 
 	layout(left: number) {
+		consoleObservableLogger.debug(`>>> Entering layout(left=${left})`);
 		this.elements.gutter.style.left = left + 'px';
+		consoleObservableLogger.debug(`<<< Exiting layout(left=${left})`);
 	}
 }
 
@@ -219,6 +233,7 @@ class DiffToolBar extends Disposable implements IGutterItemView {
 		@IInstantiationService instantiationService: IInstantiationService
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(_item=${_item},target=${target},gutter=${gutter},instantiationService=${instantiationService})`);
 		this._elements = h('div.gutterItem', { style: { height: '20px', width: '34px' } }, [
 			h('div.background@background', {}, []),
 			h('div.buttons@buttons', {}, []),
@@ -236,11 +251,15 @@ class DiffToolBar extends Disposable implements IGutterItemView {
 			{ position: { hoverPosition: HoverPosition.RIGHT } }
 		));
 
+		consoleObservableLogger.debug(`constructor(_item=${_item},target=${target},gutter=${gutter},instantiationService=${instantiationService}): this._lastItemRange → ${this._lastItemRange}`);
+		consoleObservableLogger.debug(`constructor(_item=${_item},target=${target},gutter=${gutter},instantiationService=${instantiationService}): this._lastViewRange → ${this._lastViewRange}`);
+		consoleObservableLogger.debug(`constructor(_item=${_item},target=${target},gutter=${gutter},instantiationService=${instantiationService}): hoverDelegate → ${hoverDelegate}`);
 		this._register(appendRemoveOnDispose(target, this._elements.root));
 
 		this._register(autorun(reader => {
 			/** @description update showAlways */
 			const showAlways = this._showAlways.read(reader);
+			consoleObservableLogger.debug(`constructor(_item=${_item},target=${target},gutter=${gutter},instantiationService=${instantiationService}): showAlways → ${showAlways}`);
 			this._elements.root.classList.toggle('noTransition', true);
 			this._elements.root.classList.toggle('showAlways', showAlways);
 			setTimeout(() => {
@@ -276,6 +295,7 @@ class DiffToolBar extends Disposable implements IGutterItemView {
 			store.add(i.onDidChangeMenuItems(() => {
 				if (this._lastItemRange) {
 					this.layout(this._lastItemRange, this._lastViewRange!);
+					consoleObservableLogger.debug(`<<< Exiting constructor(_item=${_item},target=${target},gutter=${gutter},instantiationService=${instantiationService})`);
 				}
 			}));
 		}));
@@ -288,10 +308,13 @@ class DiffToolBar extends Disposable implements IGutterItemView {
 		this._lastItemRange = itemRange;
 		this._lastViewRange = viewRange;
 
+		consoleObservableLogger.debug(`layout(itemRange=${itemRange},viewRange=${viewRange}): this._lastItemRange → ${this._lastItemRange}`);
 		let itemHeight = this._elements.buttons.clientHeight;
+		consoleObservableLogger.debug(`layout(itemRange=${itemRange},viewRange=${viewRange}): itemHeight → ${itemHeight}`);
 		this._isSmall.set(this._item.get().mapping.original.startLineNumber === 1 && itemRange.length < 30, undefined);
 		// Item might have changed
 		itemHeight = this._elements.buttons.clientHeight;
+		consoleObservableLogger.debug(`layout(itemRange=${itemRange},viewRange=${viewRange}): this._lastViewRange → ${this._lastViewRange}`);
 
 		const middleHeight = itemRange.length / 2 - itemHeight / 2;
 
@@ -309,12 +332,15 @@ class DiffToolBar extends Disposable implements IGutterItemView {
 			itemRange.endExclusive - itemHeight - margin
 		);
 
+		consoleObservableLogger.debug(`layout(itemRange=${itemRange},viewRange=${viewRange}): effectiveCheckboxTop → ${effectiveCheckboxTop}`);
 		if (preferredParentRange && preferredViewPortRange && preferredParentRange.start < preferredParentRange.endExclusive) {
+			consoleObservableLogger.debug(`>>> Entering layout(itemRange=${itemRange},viewRange=${viewRange})`);
 			effectiveCheckboxTop = preferredViewPortRange.clip(effectiveCheckboxTop);
 			effectiveCheckboxTop = preferredParentRange.clip(effectiveCheckboxTop);
 		}
 
 		this._elements.buttons.style.top = `${effectiveCheckboxTop - itemRange.start}px`;
+		consoleObservableLogger.debug(`<<< Exiting layout(itemRange=${itemRange},viewRange=${viewRange})`);
 	}
 }
 

@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -41,19 +42,25 @@ class ChatInputNoticeHubService extends Disposable implements IChatInputNoticeHu
 	private readonly _hosts = new Set<ITrackedHost>();
 
 	registerHost(host: ChatInputNoticeHost, focusRoot: HTMLElement): IDisposable {
+		consoleObservableLogger.debug(`>>> Entering registerHost(host=${host},focusRoot=${focusRoot})`);
 		const tracked: ITrackedHost = { host, focusRoot, lastFocused: 0 };
 		this._hosts.add(tracked);
 
 		const store = new DisposableStore();
+		consoleObservableLogger.debug(`registerHost(host=${host},focusRoot=${focusRoot}): store → ${store}`);
 		store.add(trackChatInputRecency(tracked));
 		store.add(toDisposable(() => this._hosts.delete(tracked)));
+		consoleObservableLogger.debug(`<<< Exiting registerHost(host=${host},focusRoot=${focusRoot})`);
 		return store;
 	}
 
 	toggleNoticeFocus(): boolean {
+		consoleObservableLogger.debug('>>> Entering toggleNoticeFocus()');
 		// Inputs with nothing to focus are skipped rather than selected and then
 		// declined, so a notice showing elsewhere is still reachable.
 		const active = pickActiveChatInput(this._hosts, tracked => tracked.host.hasFocusableNotice());
+		consoleObservableLogger.debug(`toggleNoticeFocus(): active → ${active}`);
+		consoleObservableLogger.debug('<<< Exiting toggleNoticeFocus()');
 		return active?.host.toggleFocus() ?? false;
 	}
 }

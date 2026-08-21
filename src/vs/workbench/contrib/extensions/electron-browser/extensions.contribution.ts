@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -38,12 +39,18 @@ Registry.as<IEditorPaneRegistry>(EditorExtensions.EditorPane).registerEditorPane
 
 class RuntimeExtensionsInputSerializer implements IEditorSerializer {
 	canSerialize(editorInput: EditorInput): boolean {
+		consoleObservableLogger.debug(`>>> Entering canSerialize(editorInput=${editorInput})`);
+		consoleObservableLogger.debug(`<<< Exiting canSerialize(editorInput=${editorInput})`);
 		return true;
 	}
 	serialize(editorInput: EditorInput): string {
+		consoleObservableLogger.debug(`>>> Entering serialize(editorInput=${editorInput})`);
+		consoleObservableLogger.debug(`<<< Exiting serialize(editorInput=${editorInput})`);
 		return '';
 	}
 	deserialize(instantiationService: IInstantiationService): EditorInput {
+		consoleObservableLogger.debug(`>>> Entering deserialize(instantiationService=${instantiationService})`);
+		consoleObservableLogger.debug(`<<< Exiting deserialize(instantiationService=${instantiationService})`);
 		return RuntimeExtensionsInput.instance;
 	}
 }

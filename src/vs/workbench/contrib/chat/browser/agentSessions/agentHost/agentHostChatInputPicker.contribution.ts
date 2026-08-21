@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -62,6 +63,7 @@ export class OpenAgentHostFolderPickerAction extends Action2 {
 				),
 			}],
 		});
+		consoleObservableLogger.debug('<<< Exiting constructor()');
 	}
 	override async run(): Promise<void> { /* the action view item handles interaction */ }
 }
@@ -153,6 +155,7 @@ export function getAgentHostPickerProperty(actionId: string): string | undefined
 		case OpenAgentHostCodexApprovalsPickerAction.ID:
 			return CodexSessionConfigKey.PermissionsPreset;
 		default:
+			consoleObservableLogger.debug(`<<< Exiting getAgentHostPickerProperty(actionId=${actionId})`);
 			return undefined;
 	}
 }

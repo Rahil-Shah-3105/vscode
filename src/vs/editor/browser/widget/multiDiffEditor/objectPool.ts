@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -17,10 +18,13 @@ export class ObjectPool<TData extends IObjectData, T extends IPooledObject<TData
 		let obj: T;
 
 		if (this._unused.size === 0) {
+			consoleObservableLogger.debug(`>>> Entering getUnusedObj(data=${data})`);
 			obj = this._create(data);
+			consoleObservableLogger.debug(`<<< Exiting getUnusedObj(data=${data})`);
 			this._itemData.set(obj, data);
 		} else {
 			const values = [...this._unused.values()];
+			consoleObservableLogger.debug(`getUnusedObj(data=${data}): values → ${values}`);
 			obj = values.find(obj => this._itemData.get(obj)!.getId() === data.getId()) ?? values[0];
 			this._unused.delete(obj);
 			this._itemData.set(obj, data);
@@ -36,12 +40,15 @@ export class ObjectPool<TData extends IObjectData, T extends IPooledObject<TData
 				} else {
 					this._unused.add(obj);
 				}
+				consoleObservableLogger.debug('>>> Entering dispose()');
+				consoleObservableLogger.debug('<<< Exiting dispose()');
 			}
 		};
 	}
 
 	dispose(): void {
 		for (const obj of this._used) {
+			consoleObservableLogger.debug('>>> Entering dispose()');
 			obj.dispose();
 		}
 		for (const obj of this._unused) {
@@ -49,6 +56,7 @@ export class ObjectPool<TData extends IObjectData, T extends IPooledObject<TData
 		}
 		this._used.clear();
 		this._unused.clear();
+		consoleObservableLogger.debug('<<< Exiting dispose()');
 	}
 }
 

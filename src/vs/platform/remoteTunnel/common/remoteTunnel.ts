@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -102,7 +103,9 @@ const TUNNEL_NAME_PLACEHOLDER = 'remote-machine';
  */
 export function tunnelNameFromHostname(hostname: string): string {
 	let cleaned = '';
+	consoleObservableLogger.debug(`tunnelNameFromHostname(hostname=${hostname}): cleaned → ${cleaned}`);
 	for (const char of Array.from(hostname).slice(0, 60)) {
+		consoleObservableLogger.debug(`>>> Entering tunnelNameFromHostname(hostname=${hostname})`);
 		if (char === '-' || char === '_' || char === ' ') {
 			cleaned += '-';
 		} else if (/[0-9a-zA-Z]/.test(char)) {
@@ -111,7 +114,9 @@ export function tunnelNameFromHostname(hostname: string): string {
 	}
 
 	const trimmed = cleaned.replace(/^-+|-+$/g, '');
+	consoleObservableLogger.debug(`tunnelNameFromHostname(hostname=${hostname}): trimmed → ${trimmed}`);
 	const name = trimmed.length < 2 ? TUNNEL_NAME_PLACEHOLDER : trimmed;
+	consoleObservableLogger.debug(`tunnelNameFromHostname(hostname=${hostname}): name → ${name}`);
 	return name.toLowerCase().substring(0, MAX_TUNNEL_NAME_LENGTH);
 }
 
@@ -122,6 +127,8 @@ export function tunnelNameFromHostname(hostname: string): string {
  * {@link tunnelNameFromHostname} instead.
  */
 export function normalizeTunnelName(name: string): string {
+	consoleObservableLogger.debug(`>>> Entering normalizeTunnelName(name=${name})`);
+	consoleObservableLogger.debug(`<<< Exiting normalizeTunnelName(name=${name})`);
 	return name.replace(/^-+/g, '').replace(/[^\w-]/g, '').substring(0, MAX_TUNNEL_NAME_LENGTH).toLowerCase();
 }
 

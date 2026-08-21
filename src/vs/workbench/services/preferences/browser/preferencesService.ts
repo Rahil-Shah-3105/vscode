@@ -15,6 +15,7 @@ import { IPosition } from '../../../../editor/common/core/position.js';
 import { IModelService } from '../../../../editor/common/services/model.js';
 import { ITextModelService } from '../../../../editor/common/services/resolverService.js';
 import * as nls from '../../../../nls.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { ConfigurationTarget, IConfigurationService } from '../../../../platform/configuration/common/configuration.js';
 import { Extensions, getDefaultValue, IConfigurationRegistry, OVERRIDE_PROPERTY_REGEX } from '../../../../platform/configuration/common/configurationRegistry.js';
 import { FileOperationError, FileOperationResult } from '../../../../platform/files/common/files.js';
@@ -448,6 +449,8 @@ export class PreferencesService extends Disposable implements IPreferencesServic
 	}
 
 	private getConfigurationTargetFromDefaultSettingsResource(uri: URI) {
+		consoleObservableLogger.debug(`>>> Entering getConfigurationTargetFromDefaultSettingsResource(uri=${uri})`);
+		consoleObservableLogger.debug(`<<< Exiting getConfigurationTargetFromDefaultSettingsResource(uri=${uri})`);
 		return this.isDefaultWorkspaceSettingsResource(uri) ?
 			ConfigurationTarget.WORKSPACE :
 			this.isDefaultFolderSettingsResource(uri) ?

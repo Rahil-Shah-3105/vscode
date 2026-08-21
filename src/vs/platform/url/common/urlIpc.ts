@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -15,6 +16,8 @@ export class URLHandlerChannel implements IServerChannel {
 	constructor(private handler: IURLHandler) { }
 
 	listen<T>(_: unknown, event: string): Event<T> {
+		consoleObservableLogger.debug(`>>> Entering listen(_=${_},event=${event})`);
+		consoleObservableLogger.debug(`<<< Exiting listen(_=${_},event=${event})`);
 		throw new Error(`Event not found: ${event}`);
 	}
 
@@ -32,6 +35,8 @@ export class URLHandlerChannelClient implements IURLHandler {
 	constructor(private channel: IChannel) { }
 
 	handleURL(uri: URI, options?: IOpenURLOptions): Promise<boolean> {
+		consoleObservableLogger.debug(`>>> Entering handleURL(uri=${uri},options=${options})`);
+		consoleObservableLogger.debug(`<<< Exiting handleURL(uri=${uri},options=${options})`);
 		return this.channel.call('handleURL', [uri.toJSON(), options]);
 	}
 }
@@ -86,6 +91,8 @@ export class URLHandlerRouter implements IClientRouter<string> {
 	}
 
 	routeEvent(_: IConnectionHub<string>, event: string): Promise<Client<string>> {
+		consoleObservableLogger.debug(`>>> Entering routeEvent(_=${_},event=${event})`);
+		consoleObservableLogger.debug(`<<< Exiting routeEvent(_=${_},event=${event})`);
 		throw new Error(`Event not found: ${event}`);
 	}
 }

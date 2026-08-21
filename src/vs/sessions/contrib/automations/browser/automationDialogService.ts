@@ -5,6 +5,7 @@
 
 import './media/automationDialog.css';
 import * as DOM from '../../../../base/browser/dom.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { IButton } from '../../../../base/browser/ui/button/button.js';
 import { Dialog } from '../../../../base/browser/ui/dialog/dialog.js';
 import { DisposableStore, toDisposable } from '../../../../base/common/lifecycle.js';
@@ -81,11 +82,13 @@ export class AutomationDialogService implements IAutomationDialogService {
 
 	async showAutomationDialog(options: IShowAutomationDialogOptions): Promise<IAutomationDialogResult | undefined> {
 		const disposables = new DisposableStore();
+		consoleObservableLogger.debug(`showAutomationDialog(options=${options}): disposables → ${disposables}`);
 
 		const initial = options.existing;
 		const isEdit = !!initial;
 		const initialTarget = initial?.target;
 		const initialWorkspaceTarget = initialTarget?.kind === 'workspace' ? initialTarget : undefined;
+		consoleObservableLogger.debug(`showAutomationDialog(options=${options}): initialWorkspaceTarget → ${initialWorkspaceTarget}`);
 
 		const state: IFormState = {
 			name: initial?.name ?? '',
@@ -128,6 +131,7 @@ export class AutomationDialogService implements IAutomationDialogService {
 		];
 
 		const activeContainer = this.layoutService.activeContainer;
+		consoleObservableLogger.debug(`>>> Entering showAutomationDialog(options=${options})`);
 		const dialog = disposables.add(new Dialog(
 			activeContainer,
 			title,
@@ -190,6 +194,7 @@ export class AutomationDialogService implements IAutomationDialogService {
 			}, this.keybindingService, this.layoutService, this.hostService, automationDialogAllowableCommands,
 				(commandId, event) => isAutomationDialogEditCommand(commandId, event.target)),
 		));
+		consoleObservableLogger.debug(`showAutomationDialog(options=${options}): dialog → ${dialog}`);
 
 		activeContainer.classList.add('automation-dialog-open');
 		disposables.add(toDisposable(() => activeContainer.classList.remove('automation-dialog-open')));
@@ -199,6 +204,8 @@ export class AutomationDialogService implements IAutomationDialogService {
 			focusFirst();
 			const result = await resultPromise;
 			if (result.button !== 0) {
+				consoleObservableLogger.debug(`showAutomationDialog(options=${options}): resultPromise → ${resultPromise}`);
+				consoleObservableLogger.debug(`showAutomationDialog(options=${options}): result → ${result}`);
 				return undefined;
 			}
 			// Guard against submit-with-Enter bypassing live validation.
@@ -219,11 +226,17 @@ export class AutomationDialogService implements IAutomationDialogService {
 			};
 
 			const prompt = getPrompt();
+			consoleObservableLogger.debug(`showAutomationDialog(options=${options}): prompt → ${prompt}`);
 			const mode = getMode();
+			consoleObservableLogger.debug(`showAutomationDialog(options=${options}): mode → ${mode}`);
 			const permissionLevel = getPermissionLevel();
+			consoleObservableLogger.debug(`showAutomationDialog(options=${options}): permissionLevel → ${permissionLevel}`);
 			const modelId = getModelId();
+			consoleObservableLogger.debug(`showAutomationDialog(options=${options}): modelId → ${modelId}`);
 			const branch = getBranch();
+			consoleObservableLogger.debug(`showAutomationDialog(options=${options}): branch → ${branch}`);
 			const target = createAutomationTarget(state, branch);
+			consoleObservableLogger.debug(`showAutomationDialog(options=${options}): target → ${target}`);
 			if (!target) {
 				return undefined;
 			}
@@ -252,6 +265,7 @@ export class AutomationDialogService implements IAutomationDialogService {
 				permissionLevel,
 				enabled: state.enabled,
 			};
+			consoleObservableLogger.debug(`<<< Exiting showAutomationDialog(options=${options})`);
 			return { kind: 'create', value: create };
 		} finally {
 			disposables.dispose();
@@ -261,6 +275,7 @@ export class AutomationDialogService implements IAutomationDialogService {
 
 function createAutomationTarget(state: IFormState, branch: string | undefined): AutomationTarget | undefined {
 	if (state.isQuickChat) {
+		consoleObservableLogger.debug(`>>> Entering createAutomationTarget(state=${state},branch=${branch})`);
 		return state.providerId && state.sessionTypeId
 			? { kind: 'quickChat', providerId: state.providerId, sessionTypeId: state.sessionTypeId }
 			: undefined;
@@ -273,6 +288,7 @@ function createAutomationTarget(state: IFormState, branch: string | undefined): 
 		: state.isolationMode === 'workspace'
 			? { kind: 'folder' as const }
 			: { kind: 'default' as const };
+	consoleObservableLogger.debug(`createAutomationTarget(state=${state},branch=${branch}): isolation → ${isolation}`);
 	return isolation
 		? {
 			kind: 'workspace',

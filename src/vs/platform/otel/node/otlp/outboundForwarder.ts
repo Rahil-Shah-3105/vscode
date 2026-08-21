@@ -5,6 +5,7 @@
 
 import type * as http from 'http';
 import type * as https from 'https';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { Queue } from '../../../../base/common/async.js';
 import { Disposable, toDisposable } from '../../../../base/common/lifecycle.js';
 import { URL } from 'url';
@@ -62,8 +63,12 @@ export interface IOtlpHttpForwarderOptions {
 export function resolveOtlpTracesEndpoint(endpoint: string): string {
 	try {
 		const url = new URL(endpoint);
+		consoleObservableLogger.debug(`resolveOtlpTracesEndpoint(endpoint=${endpoint}): url → ${url}`);
 		if (url.pathname === '' || url.pathname === '/') {
+			consoleObservableLogger.debug(`>>> Entering resolveOtlpTracesEndpoint(endpoint=${endpoint})`);
 			url.pathname = '/v1/traces';
+			consoleObservableLogger.error(`Exception in resolveOtlpTracesEndpoint(endpoint=${endpoint}): (no error binding)`);
+			consoleObservableLogger.debug(`<<< Exiting resolveOtlpTracesEndpoint(endpoint=${endpoint})`);
 			return url.toString();
 		}
 		return endpoint;
@@ -90,26 +95,32 @@ export class OtlpHttpForwarder extends Disposable implements IOutboundForwarder 
 		private readonly _fetchFn?: typeof globalThis.fetch,
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(_options=${_options},_logService=${_logService},_fetchFn=${_fetchFn})`);
 		this._resolvedEndpoint = resolveOtlpTracesEndpoint(_options.endpoint);
 		this._register(toDisposable(() => { this._disposed = true; }));
 	}
 
 	forwardRaw(body: Buffer, contentType: string): void {
 		if (this._disposed) {
+			consoleObservableLogger.debug(`>>> Entering forwardRaw(body=${body},contentType=${contentType})`);
+			consoleObservableLogger.debug(`<<< Exiting forwardRaw(body=${body},contentType=${contentType})`);
 			return;
 		}
 		void this._queue.queue(() => this._sendOnce(body, contentType));
 	}
 
 	async flush(): Promise<void> {
+		consoleObservableLogger.debug('>>> Entering flush()');
 		try {
 			await this._queue.queue(() => Promise.resolve());
 		} catch { /* never throws */ }
+		consoleObservableLogger.error('Exception in flush()');
 	}
 
 	private async _sendOnce(body: Buffer, contentType: string): Promise<void> {
 		try {
 			if (this._fetchFn) {
+				consoleObservableLogger.debug(`>>> Entering _sendOnce(body=${body},contentType=${contentType})`);
 				const response = await this._fetchFn(this._resolvedEndpoint, {
 					method: 'POST',
 					headers: {
@@ -121,14 +132,19 @@ export class OtlpHttpForwarder extends Disposable implements IOutboundForwarder 
 					signal: AbortSignal.timeout(this._options.timeoutMs ?? 10_000),
 				});
 				await response.arrayBuffer();
+				consoleObservableLogger.debug(`_sendOnce(body=${body},contentType=${contentType}): response → ${response}`);
 				if (!response.ok) {
 					throw new Error(`upstream returned HTTP ${response.status}`);
 				}
+				consoleObservableLogger.debug(`<<< Exiting _sendOnce(body=${body},contentType=${contentType})`);
 				return;
 			}
 			const url = new URL(this._resolvedEndpoint);
+			consoleObservableLogger.debug(`_sendOnce(body=${body},contentType=${contentType}): url → ${url}`);
 			const isHttps = url.protocol === 'https:';
+			consoleObservableLogger.debug(`_sendOnce(body=${body},contentType=${contentType}): isHttps → ${isHttps}`);
 			const mod = isHttps ? await import('https') : await import('http');
+			consoleObservableLogger.debug(`_sendOnce(body=${body},contentType=${contentType}): mod → ${mod}`);
 			const headers: Record<string, string> = {
 				'content-type': contentType,
 				'content-length': String(body.length),
@@ -144,6 +160,8 @@ export class OtlpHttpForwarder extends Disposable implements IOutboundForwarder 
 			}, body);
 		} catch (err) {
 			this._logService.warn(`[agentHost-otel] forward to ${this._resolvedEndpoint} failed: ${err instanceof Error ? err.message : String(err)}`);
+			consoleObservableLogger.debug(`>>> Entering postOnce(mod=${mod},options=${options},body=${body})`);
+			consoleObservableLogger.debug(`<<< Exiting postOnce(mod=${mod},options=${options},body=${body})`);
 		}
 	}
 }
@@ -159,6 +177,7 @@ interface IPostOptions {
 
 function postOnce(mod: typeof http | typeof https, options: IPostOptions, body: Buffer): Promise<void> {
 	return new Promise<void>((resolve, reject) => {
+	consoleObservableLogger.debug(`>>> Entering postOnce(mod=${mod},options=${options},body=${body})`);
 		const req = mod.request({
 			host: options.host,
 			port: options.port,
@@ -209,14 +228,19 @@ export class FileForwarder extends Disposable implements IOutboundForwarder {
 		private readonly _logService: ILogService,
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(_options=${_options},_logService=${_logService})`);
 		this._register(toDisposable(() => { this._disposed = true; }));
+		consoleObservableLogger.debug(`<<< Exiting constructor(_options=${_options},_logService=${_logService})`);
 	}
 
 	forwardSpans(result: IDecodeResult): void {
 		if (this._disposed || result.spans.length === 0) {
+			consoleObservableLogger.debug(`>>> Entering forwardSpans(result=${result})`);
+			consoleObservableLogger.debug(`<<< Exiting forwardSpans(result=${result})`);
 			return;
 		}
 		const lines = result.spans.map(s => JSON.stringify(s)).join('\n') + '\n';
+		consoleObservableLogger.debug(`forwardSpans(result=${result}): lines → ${lines}`);
 		void this._queue.queue(() => this._append(lines));
 	}
 
@@ -230,7 +254,9 @@ export class FileForwarder extends Disposable implements IOutboundForwarder {
 		try {
 			await fs.appendFile(this._options.filePath, lines, { encoding: 'utf8' });
 		} catch (err) {
+			consoleObservableLogger.debug(`>>> Entering _append(lines=${lines})`);
 			this._logService.warn(`[agentHost-otel] file forward to ${this._options.filePath} failed: ${err instanceof Error ? err.message : String(err)}`);
+			consoleObservableLogger.debug(`<<< Exiting _append(lines=${lines})`);
 		}
 	}
 }
@@ -248,7 +274,9 @@ export class ConsoleForwarder extends Disposable implements IOutboundForwarder {
 
 	constructor(private readonly _logService: ILogService) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(_logService=${_logService})`);
 		this._register(toDisposable(() => { this._disposed = true; }));
+		consoleObservableLogger.debug(`<<< Exiting constructor(_logService=${_logService})`);
 	}
 
 	forwardSpans(result: IDecodeResult): void {
@@ -266,10 +294,13 @@ export class ConsoleForwarder extends Disposable implements IOutboundForwarder {
 }
 
 function formatSpan(s: ICompletedSpanData): string {
+	consoleObservableLogger.debug(`>>> Entering formatSpan(s=${s})`);
 	const duration = Math.max(0, s.endTime - s.startTime);
+	consoleObservableLogger.debug(`formatSpan(s=${s}): duration → ${duration}`);
 	const op = s.attributes['gen_ai.operation.name'];
 	const model = s.attributes['gen_ai.request.model'] ?? s.attributes['gen_ai.response.model'];
 	const tail = [op && `op=${op}`, model && `model=${model}`].filter(Boolean).join(' ');
+	consoleObservableLogger.debug(`formatSpan(s=${s}): op → ${op}`);
 	return `${s.name} (${duration}ms) trace=${s.traceId} span=${s.spanId}${tail ? ' ' + tail : ''}`;
 }
 
@@ -283,9 +314,12 @@ export class CompositeForwarder extends Disposable implements IOutboundForwarder
 
 	constructor(children: readonly IOutboundForwarder[]) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(children=${children})`);
 		this._children = children;
 		for (const c of children) {
+			consoleObservableLogger.debug(`constructor(children=${children}): this._children → ${this._children}`);
 			this._register(c);
+			consoleObservableLogger.debug(`<<< Exiting constructor(children=${children})`);
 		}
 	}
 

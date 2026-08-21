@@ -6,6 +6,7 @@
 import './media/tunnelView.css';
 import * as nls from '../../../../nls.js';
 import * as dom from '../../../../base/browser/dom.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { IViewDescriptor, IEditableData, IViewDescriptorService } from '../../../common/views.js';
 import { IViewsService } from '../../../services/views/common/viewsService.js';
 import { IKeybindingService } from '../../../../platform/keybinding/common/keybinding.js';
@@ -67,6 +68,8 @@ class TunnelTreeVirtualDelegate implements ITableVirtualDelegate<ITunnelItem> {
 	constructor(private readonly remoteExplorerService: IRemoteExplorerService) { }
 
 	getHeight(row: ITunnelItem): number {
+		consoleObservableLogger.debug(`>>> Entering getHeight(row=${row})`);
+		consoleObservableLogger.debug(`<<< Exiting getHeight(row=${row})`);
 		return (row.tunnelType === TunnelType.Add && !this.remoteExplorerService.getEditableData(undefined)) ? 30 : 22;
 	}
 }
@@ -114,6 +117,8 @@ export class TunnelViewModel implements ITunnelViewModel {
 	) {
 		this.model = remoteExplorerService.tunnelModel;
 		this.onForwardedPortsChanged = Event.any(this.model.onForwardPort, this.model.onClosePort, this.model.onPortName, this.model.onCandidatesChanged);
+		consoleObservableLogger.debug('>>> Entering strip()');
+		consoleObservableLogger.debug('<<< Exiting strip()');
 	}
 
 	get all(): TunnelItem[] {
@@ -134,9 +139,12 @@ export class TunnelViewModel implements ITunnelViewModel {
 	}
 
 	private addProcessInfoFromCandidate(tunnelItem: ITunnelItem) {
+		consoleObservableLogger.debug(`>>> Entering addProcessInfoFromCandidate(tunnelItem=${tunnelItem})`);
 		const key = makeAddress(tunnelItem.remoteHost, tunnelItem.remotePort);
 		if (this._candidates.has(key)) {
+			consoleObservableLogger.warn(`addProcessInfoFromCandidate(tunnelItem=${tunnelItem}): key → ${key}`);
 			tunnelItem.processDescription = this._candidates.get(key)!.detail;
+			consoleObservableLogger.debug(`<<< Exiting addProcessInfoFromCandidate(tunnelItem=${tunnelItem})`);
 		}
 	}
 
@@ -164,6 +172,8 @@ export class TunnelViewModel implements ITunnelViewModel {
 	}
 
 	isEmpty(): boolean {
+		consoleObservableLogger.debug('>>> Entering isEmpty()');
+		consoleObservableLogger.debug('<<< Exiting isEmpty()');
 		return (this.detected.length === 0) &&
 			((this.forwarded.length === 0) || (this.forwarded.length === 1 &&
 				(this.forwarded[0].tunnelType === TunnelType.Add) && !this.remoteExplorerService.getEditableData(undefined)));
@@ -171,6 +181,8 @@ export class TunnelViewModel implements ITunnelViewModel {
 }
 
 function emptyCell(item: ITunnelItem): ActionBarCell {
+	consoleObservableLogger.debug(`>>> Entering emptyCell(item=${item})`);
+	consoleObservableLogger.debug(`<<< Exiting emptyCell(item=${item})`);
 	return { label: '', tunnel: item, editId: TunnelEditId.None, tooltip: '' };
 }
 
@@ -183,6 +195,8 @@ class IconColumn implements ITableColumn<ITunnelItem, ActionBarCell> {
 	readonly templateId: string = 'actionbar';
 	project(row: ITunnelItem): ActionBarCell {
 		if (row.tunnelType === TunnelType.Add) {
+			consoleObservableLogger.debug(`>>> Entering project(row=${row})`);
+			consoleObservableLogger.debug(`<<< Exiting project(row=${row})`);
 			return emptyCell(row);
 		}
 
@@ -244,9 +258,12 @@ class LocalAddressColumn implements ITableColumn<ITunnelItem, ActionBarCell> {
 	}
 
 	private static getHoverText(localAddress: string) {
+		consoleObservableLogger.debug(`>>> Entering getHoverText(localAddress=${localAddress})`);
 		return function (configurationService: IConfigurationService) {
+		consoleObservableLogger.debug(`>>> Entering function(configurationService=${configurationService})`);
 			const editorConf = configurationService.getValue<{ multiCursorModifier: 'ctrlCmd' | 'alt' }>('editor');
 
+			consoleObservableLogger.debug(`<<< Exiting function(configurationService=${configurationService})`);
 			let clickLabel = '';
 			if (editorConf.multiCursorModifier === 'ctrlCmd') {
 				if (isMacintosh) {
@@ -264,6 +281,7 @@ class LocalAddressColumn implements ITableColumn<ITunnelItem, ActionBarCell> {
 
 			const markdown = new MarkdownString('', true);
 			const uri = localAddress.startsWith('http') ? localAddress : `http://${localAddress}`;
+			consoleObservableLogger.debug(`<<< Exiting getHoverText(localAddress=${localAddress})`);
 			return markdown.appendLink(uri, 'Follow link').appendMarkdown(` (${clickLabel})`);
 		};
 	}
@@ -358,14 +376,21 @@ class ActionBarRenderer implements ITableRenderer<ActionBarCell, IActionBarTempl
 	}
 
 	set actionRunner(actionRunner: ActionRunner) {
+		consoleObservableLogger.debug(`>>> Entering actionRunner(actionRunner=${actionRunner})`);
+		consoleObservableLogger.debug(`actionRunner(actionRunner=${actionRunner}): this._actionRunner → ${this._actionRunner}`);
 		this._actionRunner = actionRunner;
 	}
 
 	renderTemplate(container: HTMLElement): IActionBarTemplateData {
+		consoleObservableLogger.debug(`>>> Entering renderTemplate(container=${container})`);
 		const cell = dom.append(container, dom.$('.ports-view-actionbar-cell'));
+		consoleObservableLogger.debug(`renderTemplate(container=${container}): cell → ${cell}`);
 		const icon = dom.append(cell, dom.$('.ports-view-actionbar-cell-icon'));
+		consoleObservableLogger.debug(`renderTemplate(container=${container}): icon → ${icon}`);
 		const templateDisposables = new DisposableStore();
+		consoleObservableLogger.debug(`renderTemplate(container=${container}): templateDisposables → ${templateDisposables}`);
 		const elementDisposables = new DisposableStore();
+		consoleObservableLogger.debug(`renderTemplate(container=${container}): elementDisposables → ${elementDisposables}`);
 		templateDisposables.add(elementDisposables);
 		const label = templateDisposables.add(new IconLabel(cell,
 			{
@@ -377,6 +402,7 @@ class ActionBarRenderer implements ITableRenderer<ActionBarCell, IActionBarTempl
 			actionViewItemProvider: createActionViewItem.bind(undefined, this.instantiationService),
 			hoverDelegate: this._hoverDelegate
 		}));
+		consoleObservableLogger.debug(`renderTemplate(container=${container}): label → ${label}`);
 		return { label, icon, actionBar, container: cell, templateDisposables, elementDisposables };
 	}
 
@@ -389,6 +415,8 @@ class ActionBarRenderer implements ITableRenderer<ActionBarCell, IActionBarTempl
 		templateData.label.element.style.display = 'none';
 		templateData.container.style.height = '22px';
 		if (templateData.button) {
+			consoleObservableLogger.debug(`>>> Entering renderElement(element=${element},index=${index},templateData=${templateData})`);
+			consoleObservableLogger.debug(`<<< Exiting renderElement(element=${element},index=${index},templateData=${templateData})`);
 			templateData.button.element.style.display = 'none';
 		}
 		templateData.container.style.paddingLeft = '0px';
@@ -418,13 +446,17 @@ class ActionBarRenderer implements ITableRenderer<ActionBarCell, IActionBarTempl
 		templateData.button.label = element.label;
 		templateData.button.element.title = element.tooltip;
 		templateData.elementDisposables.add(templateData.button.onDidClick(() => {
+			consoleObservableLogger.debug(`>>> Entering renderButton(element=${element},templateData=${templateData})`);
 			this.commandService.executeCommand(ForwardPortAction.INLINE_ID);
+			consoleObservableLogger.debug(`<<< Exiting renderButton(element=${element},templateData=${templateData})`);
 		}));
 	}
 
 	private tunnelContext(tunnel: ITunnelItem): ITunnelItem {
 		let context: ITunnelItem | undefined;
 		if (tunnel instanceof TunnelItem) {
+			consoleObservableLogger.debug(`>>> Entering tunnelContext(tunnel=${tunnel})`);
+			consoleObservableLogger.debug(`<<< Exiting tunnelContext(tunnel=${tunnel})`);
 			context = tunnel.strip();
 		}
 		if (!context) {
@@ -467,11 +499,16 @@ class ActionBarRenderer implements ITableRenderer<ActionBarCell, IActionBarTempl
 				[TunnelProtocolContextKey.key, element.tunnel.protocol]
 			];
 		const contextKeyService = this.contextKeyService.createOverlay(context);
+		consoleObservableLogger.debug(`renderActionBarItem(element=${element},templateData=${templateData}): contextKeyService → ${contextKeyService}`);
 		if (element.menuId) {
+			consoleObservableLogger.debug(`>>> Entering renderActionBarItem(element=${element},templateData=${templateData})`);
 			const menu = templateData.elementDisposables.add(this.menuService.createMenu(element.menuId, contextKeyService));
 			let actions = getFlatActionBarActions(menu.getActions({ shouldForwardArgs: true }));
+			consoleObservableLogger.debug(`renderActionBarItem(element=${element},templateData=${templateData}): menu → ${menu}`);
+			consoleObservableLogger.debug(`renderActionBarItem(element=${element},templateData=${templateData}): actions → ${actions}`);
 			if (actions) {
 				const labelActions = actions.filter(action => action.id.toLowerCase().indexOf('label') >= 0);
+				consoleObservableLogger.debug(`renderActionBarItem(element=${element},templateData=${templateData}): labelActions → ${labelActions}`);
 				if (labelActions.length > 1) {
 					labelActions.sort((a, b) => a.label.length - b.label.length);
 					labelActions.pop();
@@ -481,6 +518,7 @@ class ActionBarRenderer implements ITableRenderer<ActionBarCell, IActionBarTempl
 				if (this._actionRunner) {
 					templateData.actionBar.actionRunner = this._actionRunner;
 				}
+			consoleObservableLogger.debug(`<<< Exiting renderActionBarItem(element=${element},templateData=${templateData})`);
 			}
 		}
 		if (element.icon) {
@@ -493,10 +531,13 @@ class ActionBarRenderer implements ITableRenderer<ActionBarCell, IActionBarTempl
 	private renderInputBox(templateData: IActionBarTemplateData, editableData: IEditableData): void {
 		// Required for FireFox. The blur event doesn't fire on FireFox when you just mash the "+" button to forward a port.
 		if (this.inputDone) {
+			consoleObservableLogger.debug(`>>> Entering renderInputBox(templateData=${templateData},editableData=${editableData})`);
 			this.inputDone(false, false);
+			consoleObservableLogger.debug(`<<< Exiting renderInputBox(templateData=${templateData},editableData=${editableData})`);
 			this.inputDone = undefined;
 		}
 		const { container } = templateData;
+		consoleObservableLogger.debug(`renderInputBox(templateData=${templateData},editableData=${editableData}): this.inputDone → ${this.inputDone}`);
 		container.style.paddingLeft = '5px';
 		const value = editableData.startingValue || '';
 		const inputBox = new InputBox(container, this.contextViewService, {
@@ -504,6 +545,8 @@ class ActionBarRenderer implements ITableRenderer<ActionBarCell, IActionBarTempl
 			validationOptions: {
 				validation: (value) => {
 					const message = editableData.validationMessage(value);
+					consoleObservableLogger.debug(`renderInputBox(templateData=${templateData},editableData=${editableData}): value → ${value}`);
+					consoleObservableLogger.debug(`renderInputBox(templateData=${templateData},editableData=${editableData}): message → ${message}`);
 					if (!message) {
 						return null;
 					}
@@ -519,8 +562,10 @@ class ActionBarRenderer implements ITableRenderer<ActionBarCell, IActionBarTempl
 			inputBoxStyles: defaultInputBoxStyles
 		});
 		inputBox.value = value;
+		consoleObservableLogger.debug(`renderInputBox(templateData=${templateData},editableData=${editableData}): inputBox → ${inputBox}`);
 		inputBox.focus();
 		inputBox.select({ start: 0, end: editableData.startingValue ? editableData.startingValue.length : 0 });
+		consoleObservableLogger.debug(`renderInputBox(templateData=${templateData},editableData=${editableData}): inputBox.value → ${inputBox.value}`);
 
 		const done = createSingleCallFunction(async (success: boolean, finishEditing: boolean) => {
 			dispose(toDispose);
@@ -534,6 +579,7 @@ class ActionBarRenderer implements ITableRenderer<ActionBarCell, IActionBarTempl
 			}
 		});
 		this.inputDone = done;
+		consoleObservableLogger.debug(`renderInputBox(templateData=${templateData},editableData=${editableData}): done → ${done}`);
 
 		const toDispose = [
 			inputBox,
@@ -562,17 +608,23 @@ class ActionBarRenderer implements ITableRenderer<ActionBarCell, IActionBarTempl
 	}
 
 	disposeElement(element: ActionBarCell, index: number, templateData: IActionBarTemplateData) {
+		consoleObservableLogger.debug(`>>> Entering disposeElement(element=${element},index=${index},templateData=${templateData})`);
 		templateData.elementDisposables.clear();
+		consoleObservableLogger.debug(`<<< Exiting disposeElement(element=${element},index=${index},templateData=${templateData})`);
 	}
 
 	disposeTemplate(templateData: IActionBarTemplateData): void {
+		consoleObservableLogger.debug(`>>> Entering disposeTemplate(templateData=${templateData})`);
 		templateData.templateDisposables.dispose();
+		consoleObservableLogger.debug(`<<< Exiting disposeTemplate(templateData=${templateData})`);
 	}
 }
 
 class TunnelItem implements ITunnelItem {
 	static createFromTunnel(remoteExplorerService: IRemoteExplorerService, tunnelService: ITunnelService,
 		tunnel: Tunnel, type: TunnelType = TunnelType.Forwarded, closeable?: boolean) {
+		consoleObservableLogger.debug(`>>> Entering createFromTunnel(remoteExplorerService=${remoteExplorerService},tunnelService=${tunnelService},tunnel=${tunnel},type=${type},closeable=${closeable})`);
+		consoleObservableLogger.debug(`<<< Exiting createFromTunnel(remoteExplorerService=${remoteExplorerService},tunnelService=${tunnelService},tunnel=${tunnel},type=${type},closeable=${closeable})`);
 		return new TunnelItem(type,
 			tunnel.remoteHost,
 			tunnel.remotePort,
@@ -648,6 +700,8 @@ class TunnelItem implements ITunnelItem {
 	}
 
 	set processDescription(description: string | undefined) {
+		consoleObservableLogger.debug(`>>> Entering processDescription(description=${description})`);
+		consoleObservableLogger.debug(`processDescription(description=${description}): this.runningProcess → ${this.runningProcess}`);
 		this.runningProcess = description;
 	}
 
@@ -801,6 +855,7 @@ export class TunnelPanel extends ViewPane {
 		const overlayContextKeyService = this.contextKeyService.createOverlay([['view', TunnelPanel.ID]]);
 		const titleMenu = this._register(this.menuService.createMenu(MenuId.TunnelTitle, overlayContextKeyService));
 		const updateActions = () => {
+			consoleObservableLogger.debug('>>> Entering updateActions()');
 			this.titleActions = getFlatActionBarActions(titleMenu.getActions());
 			this.updateActions();
 		};
@@ -833,8 +888,10 @@ export class TunnelPanel extends ViewPane {
 	}
 
 	private registerPrivacyActions() {
+		consoleObservableLogger.debug('>>> Entering registerPrivacyActions()');
 		for (const privacyOption of this.tunnelService.privacyOptions) {
 			const optionId = `remote.tunnel.privacy${privacyOption.id}`;
+			consoleObservableLogger.debug('<<< Exiting registerPrivacyActions()');
 			CommandsRegistry.registerCommand(optionId, ChangeTunnelPrivacyAction.handler(privacyOption.id));
 			MenuRegistry.appendMenuItem(MenuId.TunnelPrivacy, ({
 				order: 0,
@@ -853,6 +910,8 @@ export class TunnelPanel extends ViewPane {
 
 	private createTable(): void {
 		if (!this.panelContainer) {
+			consoleObservableLogger.debug('>>> Entering createTable()');
+			consoleObservableLogger.debug('<<< Exiting createTable()');
 			return;
 		}
 		this.tableDisposables.clear();
@@ -860,6 +919,7 @@ export class TunnelPanel extends ViewPane {
 		dom.clearNode(this.panelContainer);
 
 		const widgetContainer = dom.append(this.panelContainer, dom.$('.customview-tree'));
+		consoleObservableLogger.debug(`createTable(): widgetContainer → ${widgetContainer}`);
 		widgetContainer.classList.add('ports-view');
 		widgetContainer.classList.add('file-icon-themable-tree', 'show-file-icons');
 
@@ -867,6 +927,8 @@ export class TunnelPanel extends ViewPane {
 			this.menuService, this.contextViewService, this.remoteExplorerService, this.commandService,
 			this.configurationService);
 		const columns = [new IconColumn(), new PortColumn(), new LocalAddressColumn(), new RunningProcessColumn()];
+		consoleObservableLogger.debug(`createTable(): actionBarRenderer → ${actionBarRenderer}`);
+		consoleObservableLogger.debug(`createTable(): columns → ${columns}`);
 		if (this.tunnelService.canChangePrivacy) {
 			columns.push(new PrivacyColumn());
 		}
@@ -901,6 +963,7 @@ export class TunnelPanel extends ViewPane {
 
 		const actionRunner: ActionRunner = this.tableDisposables.add(new ActionRunner());
 		actionBarRenderer.actionRunner = actionRunner;
+		consoleObservableLogger.debug(`createTable(): actionBarRenderer.actionRunner → ${actionBarRenderer.actionRunner}`);
 
 		this.tableDisposables.add(this.table);
 		this.tableDisposables.add(this.table.onContextMenu(e => this.onContextMenu(e, actionRunner)));
@@ -914,6 +977,7 @@ export class TunnelPanel extends ViewPane {
 
 		rerender();
 		let lastPortCount = this.portCount;
+		consoleObservableLogger.debug(`createTable(): lastPortCount → ${lastPortCount}`);
 		this.tableDisposables.add(Event.debounce(this.viewModel.onForwardedPortsChanged, (_last, e) => e, 50)(() => {
 			const newPortCount = this.portCount;
 			if (((lastPortCount === 0) || (newPortCount === 0)) && (lastPortCount !== newPortCount)) {
@@ -928,6 +992,7 @@ export class TunnelPanel extends ViewPane {
 				const selection = this.table.getSelectedElements();
 				if ((selection.length === 0) ||
 					((selection.length === 1) && (selection[0] === e.element))) {
+					consoleObservableLogger.debug(`createTable(): selection → ${selection}`);
 					this.commandService.executeCommand(OpenPortInBrowserAction.ID, e.element);
 				}
 			}
@@ -968,26 +1033,34 @@ export class TunnelPanel extends ViewPane {
 	}
 
 	protected override renderBody(container: HTMLElement): void {
+		consoleObservableLogger.debug(`>>> Entering renderBody(container=${container})`);
 		super.renderBody(container);
 
 		this.panelContainer = dom.append(container, dom.$('.tree-explorer-viewlet-tree-view'));
 		this.createTable();
+		consoleObservableLogger.debug(`<<< Exiting renderBody(container=${container})`);
 	}
 
 	override shouldShowWelcome(): boolean {
+		consoleObservableLogger.debug('>>> Entering shouldShowWelcome()');
+		consoleObservableLogger.debug('<<< Exiting shouldShowWelcome()');
 		return this.viewModel.isEmpty() && !this.isEditing;
 	}
 
 	override focus(): void {
+		consoleObservableLogger.debug('>>> Entering focus()');
 		super.focus();
 		this.table?.domFocus();
+		consoleObservableLogger.debug('<<< Exiting focus()');
 	}
 
 	private onFocusChanged(event: ITableEvent<ITunnelItem>) {
+		consoleObservableLogger.debug(`>>> Entering onFocusChanged(event=${event})`);
 		if (event.indexes.length > 0 && event.elements.length > 0) {
 			this.lastFocus = [...event.indexes];
 		}
 		const elements = event.elements;
+		consoleObservableLogger.debug(`onFocusChanged(event=${event}): this.lastFocus → ${this.lastFocus}`);
 		const item = elements && elements.length ? elements[0] : undefined;
 		if (item) {
 			this.tunnelViewSelectionContext.set(makeAddress(item.remoteHost, item.remotePort));
@@ -1003,14 +1076,19 @@ export class TunnelPanel extends ViewPane {
 			this.tunnelPrivacyContext.reset();
 			this.tunnelProtocolContext.reset();
 			this.portChangableContextKey.reset();
+			consoleObservableLogger.debug(`<<< Exiting onFocusChanged(event=${event})`);
 		}
 	}
 
 	private hasOpenLinkModifier(e: MouseEvent): boolean {
 		const editorConf = this.configurationService.getValue<{ multiCursorModifier: 'ctrlCmd' | 'alt' }>('editor');
+		consoleObservableLogger.debug(`hasOpenLinkModifier(e=${e}): editorConf → ${editorConf}`);
 
 		let modifierKey = false;
+		consoleObservableLogger.debug(`hasOpenLinkModifier(e=${e}): modifierKey → ${modifierKey}`);
 		if (editorConf.multiCursorModifier === 'ctrlCmd') {
+			consoleObservableLogger.debug(`>>> Entering hasOpenLinkModifier(e=${e})`);
+			consoleObservableLogger.debug(`<<< Exiting hasOpenLinkModifier(e=${e})`);
 			modifierKey = e.altKey;
 		} else {
 			if (isMacintosh) {
@@ -1023,16 +1101,20 @@ export class TunnelPanel extends ViewPane {
 	}
 
 	private onSelectionChanged(event: ITableEvent<ITunnelItem>) {
+		consoleObservableLogger.debug(`>>> Entering onSelectionChanged(event=${event})`);
 		const elements = event.elements;
 		if (elements.length > 1) {
 			this.tunnelViewMultiSelectionContext.set(elements.map(element => makeAddress(element.remoteHost, element.remotePort)));
 		} else {
 			this.tunnelViewMultiSelectionContext.set(undefined);
+			consoleObservableLogger.debug(`<<< Exiting onSelectionChanged(event=${event})`);
 		}
 	}
 
 	private onContextMenu(event: ITableContextMenuEvent<ITunnelItem>, actionRunner: ActionRunner): void {
 		if ((event.element !== undefined) && !(event.element instanceof TunnelItem)) {
+			consoleObservableLogger.debug(`>>> Entering onContextMenu(event=${event},actionRunner=${actionRunner})`);
+			consoleObservableLogger.debug(`<<< Exiting onContextMenu(event=${event},actionRunner=${actionRunner})`);
 			return;
 		}
 
@@ -1063,6 +1145,7 @@ export class TunnelPanel extends ViewPane {
 			getAnchor: () => event.anchor,
 			getActionViewItem: (action) => {
 				const keybinding = this.keybindingService.lookupKeybinding(action.id);
+				consoleObservableLogger.debug(`onContextMenu(event=${event},actionRunner=${actionRunner}): keybinding → ${keybinding}`);
 				if (keybinding) {
 					return new ActionViewItem(action, action, { label: true, keybinding: keybinding.getLabel() });
 				}
@@ -1080,15 +1163,19 @@ export class TunnelPanel extends ViewPane {
 
 	private onMouseDblClick(e: ITableMouseEvent<ITunnelItem>): void {
 		if (!e.element) {
+			consoleObservableLogger.debug(`>>> Entering onMouseDblClick(e=${e})`);
 			this.commandService.executeCommand(ForwardPortAction.INLINE_ID);
+			consoleObservableLogger.debug(`<<< Exiting onMouseDblClick(e=${e})`);
 		}
 	}
 
 	private height = 0;
 	private width = 0;
 	protected override layoutBody(height: number, width: number): void {
+		consoleObservableLogger.debug(`>>> Entering layoutBody(height=${height},width=${width})`);
 		this.height = height;
 		this.width = width;
+		consoleObservableLogger.debug(`layoutBody(height=${height},width=${width}): this.height → ${this.height}`);
 		super.layoutBody(height, width);
 		this.table?.layout(height, width);
 	}
@@ -1115,6 +1202,8 @@ export class TunnelPanelDescriptor implements IViewDescriptor {
 }
 
 function isITunnelItem(item: any): item is ITunnelItem {
+	consoleObservableLogger.debug(`>>> Entering isITunnelItem(item=${item})`);
+	consoleObservableLogger.debug(`<<< Exiting isITunnelItem(item=${item})`);
 	return item && item.tunnelType && item.remoteHost && item.source;
 }
 
@@ -1125,15 +1214,21 @@ namespace LabelTunnelAction {
 
 	export function handler(): ICommandHandler {
 		return async (accessor, arg): Promise<{ port: number; label: string } | undefined> => {
+		consoleObservableLogger.debug('>>> Entering handler()');
 			const remoteExplorerService = accessor.get(IRemoteExplorerService);
+			consoleObservableLogger.debug('<<< Exiting handler()');
+			consoleObservableLogger.debug(`handler(): remoteExplorerService → ${remoteExplorerService}`);
 			let tunnelContext: ITunnelItem | undefined;
 			if (isITunnelItem(arg)) {
 				tunnelContext = arg;
 			} else {
 				const context = accessor.get(IContextKeyService).getContextKeyValue<string | undefined>(TunnelViewSelectionKeyName);
+				consoleObservableLogger.debug(`handler(): context → ${context}`);
 				const tunnel = context ? remoteExplorerService.tunnelModel.forwarded.get(context) : undefined;
+				consoleObservableLogger.debug(`handler(): tunnel → ${tunnel}`);
 				if (tunnel) {
 					const tunnelService = accessor.get(ITunnelService);
+					consoleObservableLogger.debug(`handler(): tunnelService → ${tunnelService}`);
 					tunnelContext = TunnelItem.createFromTunnel(remoteExplorerService, tunnelService, tunnel);
 				}
 			}
@@ -1190,21 +1285,27 @@ export namespace ForwardPortAction {
 	}
 
 	function error(notificationService: INotificationService, tunnelOrError: RemoteTunnel | string | void, host: string, port: number) {
+		consoleObservableLogger.debug(`>>> Entering error(notificationService=${notificationService},tunnelOrError=${tunnelOrError},host=${host},port=${port})`);
 		if (!tunnelOrError) {
 			notificationService.warn(nls.localize('remote.tunnel.forwardError', "Unable to forward {0}:{1}. The host may not be available or that remote port may already be forwarded", host, port));
 		} else if (typeof tunnelOrError === 'string') {
 			notificationService.warn(nls.localize('remote.tunnel.forwardErrorProvided', "Unable to forward {0}:{1}. {2}", host, port, tunnelOrError));
+			consoleObservableLogger.debug(`<<< Exiting error(notificationService=${notificationService},tunnelOrError=${tunnelOrError},host=${host},port=${port})`);
 		}
 	}
 
 	export function inlineHandler(): ICommandHandler {
 		return async (accessor, arg) => {
+		consoleObservableLogger.debug('>>> Entering inlineHandler()');
 			const remoteExplorerService = accessor.get(IRemoteExplorerService);
+			consoleObservableLogger.debug('<<< Exiting inlineHandler()');
 			const notificationService = accessor.get(INotificationService);
+			consoleObservableLogger.debug(`inlineHandler(): notificationService → ${notificationService}`);
 			const tunnelService = accessor.get(ITunnelService);
 			remoteExplorerService.setEditable(undefined, TunnelEditId.New, {
 				onFinish: async (value, success) => {
 					remoteExplorerService.setEditable(undefined, TunnelEditId.New, null);
+					consoleObservableLogger.debug(`inlineHandler(): tunnelService → ${tunnelService}`);
 					let parsed: { host: string; port: number } | undefined;
 					if (success && (parsed = parseAddress(value))) {
 						remoteExplorerService.forward({
@@ -1221,9 +1322,13 @@ export namespace ForwardPortAction {
 
 	export function commandPaletteHandler(): ICommandHandler {
 		return async (accessor, arg) => {
+		consoleObservableLogger.debug('>>> Entering commandPaletteHandler()');
 			const remoteExplorerService = accessor.get(IRemoteExplorerService);
+			consoleObservableLogger.debug('<<< Exiting commandPaletteHandler()');
 			const notificationService = accessor.get(INotificationService);
+			consoleObservableLogger.debug(`commandPaletteHandler(): notificationService → ${notificationService}`);
 			const viewsService = accessor.get(IViewsService);
+			consoleObservableLogger.debug(`commandPaletteHandler(): viewsService → ${viewsService}`);
 			const quickInputService = accessor.get(IQuickInputService);
 			const tunnelService = accessor.get(ITunnelService);
 			await viewsService.openView(TunnelPanel.ID, true);
@@ -1232,6 +1337,7 @@ export namespace ForwardPortAction {
 				validateInput: (value) => Promise.resolve(validateInput(remoteExplorerService, tunnelService, value, tunnelService.canElevate))
 			});
 			let parsed: { host: string; port: number } | undefined;
+			consoleObservableLogger.debug(`commandPaletteHandler(): value → ${value}`);
 			if (value && (parsed = parseAddress(value))) {
 				remoteExplorerService.forward({
 					remote: { host: parsed.host, port: parsed.port },
@@ -1247,6 +1353,7 @@ interface QuickPickTunnel extends IQuickPickItem {
 }
 
 function makeTunnelPicks(tunnels: Tunnel[], remoteExplorerService: IRemoteExplorerService, tunnelService: ITunnelService): QuickPickInput<QuickPickTunnel>[] {
+	consoleObservableLogger.debug(`>>> Entering makeTunnelPicks(tunnels=${tunnels},remoteExplorerService=${remoteExplorerService},tunnelService=${tunnelService})`);
 	const picks: QuickPickInput<QuickPickTunnel>[] = tunnels.map(forwarded => {
 		const item = TunnelItem.createFromTunnel(remoteExplorerService, tunnelService, forwarded);
 		return {
@@ -1272,11 +1379,14 @@ namespace ClosePortAction {
 		return async (accessor, arg) => {
 			const contextKeyService = accessor.get(IContextKeyService);
 			const remoteExplorerService = accessor.get(IRemoteExplorerService);
+			consoleObservableLogger.debug(`inlineHandler(): contextKeyService → ${contextKeyService}`);
 			let ports: (ITunnelItem | Tunnel)[] = [];
 			const multiSelectContext = contextKeyService.getContextKeyValue<string[] | undefined>(TunnelViewMultiSelectionKeyName);
+			consoleObservableLogger.debug(`inlineHandler(): multiSelectContext → ${multiSelectContext}`);
 			if (multiSelectContext) {
 				multiSelectContext.forEach(context => {
 					const tunnel = remoteExplorerService.tunnelModel.forwarded.get(context);
+					consoleObservableLogger.debug(`inlineHandler(): tunnel → ${tunnel}`);
 					if (tunnel) {
 						ports?.push(tunnel);
 					}
@@ -1288,6 +1398,7 @@ namespace ClosePortAction {
 				const tunnel = context ? remoteExplorerService.tunnelModel.forwarded.get(context) : undefined;
 				if (tunnel) {
 					ports = [tunnel];
+					consoleObservableLogger.debug(`inlineHandler(): ports → ${ports}`);
 				}
 			}
 
@@ -1327,16 +1438,20 @@ export namespace OpenPortInBrowserAction {
 				key = makeAddress(arg.remoteHost, arg.remotePort);
 			} else if (isRemoteTunnel(arg)) {
 				key = makeAddress(arg.tunnelRemoteHost, arg.tunnelRemotePort);
+				consoleObservableLogger.warn(`handler(): key → ${key}`);
 			}
 			if (key) {
 				const model = accessor.get(IRemoteExplorerService).tunnelModel;
+				consoleObservableLogger.debug(`handler(): model → ${model}`);
 				const openerService = accessor.get(IOpenerService);
+				consoleObservableLogger.debug(`handler(): openerService → ${openerService}`);
 				return run(model, openerService, key);
 			}
 		};
 	}
 
 	export function run(model: TunnelModel, openerService: IOpenerService, key: string) {
+		consoleObservableLogger.debug(`>>> Entering run(model=${model},openerService=${openerService},key=${key})`);
 		const tunnel = model.forwarded.get(key) || model.detected.get(key);
 		if (tunnel) {
 			return openerService.open(tunnel.localUri, { allowContributedOpeners: false });
@@ -1361,6 +1476,7 @@ export namespace OpenPortInPreviewAction {
 				const model = accessor.get(IRemoteExplorerService).tunnelModel;
 				const openerService = accessor.get(IOpenerService);
 				const externalOpenerService = accessor.get(IExternalUriOpenerService);
+				consoleObservableLogger.debug(`handler(): externalOpenerService → ${externalOpenerService}`);
 				return run(model, openerService, externalOpenerService, key);
 			}
 		};
@@ -1395,8 +1511,10 @@ namespace OpenPortInBrowserCommandPaletteAction {
 			const tunnelService = accessor.get(ITunnelService);
 			const model = remoteExplorerService.tunnelModel;
 			const quickPickService = accessor.get(IQuickInputService);
+			consoleObservableLogger.debug(`handler(): quickPickService → ${quickPickService}`);
 			const openerService = accessor.get(IOpenerService);
 			const commandService = accessor.get(ICommandService);
+			consoleObservableLogger.debug(`handler(): commandService → ${commandService}`);
 			const options: QuickPickTunnel[] = [...model.forwarded, ...model.detected].map(value => {
 				const tunnelItem = TunnelItem.createFromTunnel(remoteExplorerService, tunnelService, value[1]);
 				return {
@@ -1415,12 +1533,16 @@ namespace OpenPortInBrowserCommandPaletteAction {
 				});
 			}
 			const picked = await quickPickService.pick<QuickPickTunnel>(options, { placeHolder: nls.localize('remote.tunnel.openCommandPalettePick', "Choose the port to open") });
+			consoleObservableLogger.debug(`handler(): picked → ${picked}`);
 			if (picked && picked.tunnel) {
 				return OpenPortInBrowserAction.run(model, openerService, makeAddress(picked.tunnel.remoteHost, picked.tunnel.remotePort));
 			} else if (picked) {
 				return commandService.executeCommand(`${TUNNEL_VIEW_ID}.focus`);
 			}
 		};
+		consoleObservableLogger.debug(`<<< Exiting handler(privacyId=${privacyId})`);
+		consoleObservableLogger.debug(`>>> Entering handler(privacyId=${privacyId})`);
+		consoleObservableLogger.debug(`>>> Entering handler(arg=${arg},protocol=${protocol},remoteExplorerService=${remoteExplorerService},environmentService=${environmentService})`);
 	}
 }
 
@@ -1431,9 +1553,12 @@ namespace CopyAddressAction {
 	export const COMMANDPALETTE_LABEL = nls.localize('remote.tunnel.copyAddressCommandPalette', "Copy Forwarded Port Address");
 
 	async function copyAddress(remoteExplorerService: IRemoteExplorerService, clipboardService: IClipboardService, tunnelItem: { remoteHost: string; remotePort: number }) {
+		consoleObservableLogger.debug(`>>> Entering copyAddress(remoteExplorerService=${remoteExplorerService},clipboardService=${clipboardService},tunnelItem=${tunnelItem})`);
 		const address = remoteExplorerService.tunnelModel.address(tunnelItem.remoteHost, tunnelItem.remotePort);
 		if (address) {
+			consoleObservableLogger.debug(`copyAddress(remoteExplorerService=${remoteExplorerService},clipboardService=${clipboardService},tunnelItem=${tunnelItem}): address → ${address}`);
 			await clipboardService.writeText(address.toString());
+			consoleObservableLogger.debug(`<<< Exiting copyAddress(remoteExplorerService=${remoteExplorerService},clipboardService=${clipboardService},tunnelItem=${tunnelItem})`);
 		}
 	}
 
@@ -1441,10 +1566,12 @@ namespace CopyAddressAction {
 		return async (accessor, arg) => {
 			const remoteExplorerService = accessor.get(IRemoteExplorerService);
 			let tunnelItem: ITunnelItem | Tunnel | undefined;
+			consoleObservableLogger.debug(`inlineHandler(): remoteExplorerService → ${remoteExplorerService}`);
 			if (isITunnelItem(arg)) {
 				tunnelItem = arg;
 			} else {
 				const context = accessor.get(IContextKeyService).getContextKeyValue<string | undefined>(TunnelViewSelectionKeyName);
+				consoleObservableLogger.debug(`inlineHandler(): context → ${context}`);
 				tunnelItem = context ? remoteExplorerService.tunnelModel.forwarded.get(context) : undefined;
 			}
 			if (tunnelItem) {
@@ -1457,12 +1584,19 @@ namespace CopyAddressAction {
 		return async (accessor, arg) => {
 			const quickInputService = accessor.get(IQuickInputService);
 			const remoteExplorerService = accessor.get(IRemoteExplorerService);
+			consoleObservableLogger.debug(`commandPaletteHandler(): remoteExplorerService → ${remoteExplorerService}`);
+			consoleObservableLogger.debug(`commandPaletteHandler(): quickInputService → ${quickInputService}`);
 			const tunnelService = accessor.get(ITunnelService);
 			const commandService = accessor.get(ICommandService);
+			consoleObservableLogger.debug(`commandPaletteHandler(): tunnelService → ${tunnelService}`);
+			consoleObservableLogger.debug(`commandPaletteHandler(): commandService → ${commandService}`);
 			const clipboardService = accessor.get(IClipboardService);
 
+			consoleObservableLogger.debug(`commandPaletteHandler(): clipboardService → ${clipboardService}`);
 			const tunnels = Array.from(remoteExplorerService.tunnelModel.forwarded.values()).concat(Array.from(remoteExplorerService.tunnelModel.detected.values()));
+			consoleObservableLogger.debug(`commandPaletteHandler(): tunnels → ${tunnels}`);
 			const result = await quickInputService.pick(makeTunnelPicks(tunnels, remoteExplorerService, tunnelService), { placeHolder: nls.localize('remote.tunnel.copyAddressPlaceholdter', "Choose a forwarded port") });
+			consoleObservableLogger.debug(`commandPaletteHandler(): result → ${result}`);
 			if (result && result.tunnel) {
 				await copyAddress(remoteExplorerService, clipboardService, result.tunnel);
 			} else if (result) {
@@ -1490,7 +1624,9 @@ namespace ChangeLocalPortAction {
 	export function handler(): ICommandHandler {
 		return async (accessor, arg) => {
 			const remoteExplorerService = accessor.get(IRemoteExplorerService);
+			consoleObservableLogger.debug(`>>> Entering handler(privacyId=${privacyId})`);
 			const notificationService = accessor.get(INotificationService);
+			consoleObservableLogger.debug(`>>> Entering handler(arg=${arg},protocol=${protocol},remoteExplorerService=${remoteExplorerService},environmentService=${environmentService})`);
 			const tunnelService = accessor.get(ITunnelService);
 			let tunnelContext: ITunnelItem | undefined;
 			if (isITunnelItem(arg)) {
@@ -1529,6 +1665,7 @@ namespace ChangeLocalPortAction {
 				});
 			}
 		};
+		consoleObservableLogger.debug(`handler(privacyId=${privacyId}): remoteExplorerService → ${remoteExplorerService}`);
 	}
 }
 
@@ -1565,18 +1702,23 @@ namespace SetTunnelProtocolAction {
 				protocol
 			};
 			const target = environmentService.remoteAuthority ? ConfigurationTarget.USER_REMOTE : ConfigurationTarget.USER_LOCAL;
+			consoleObservableLogger.debug(`handler(arg=${arg},protocol=${protocol},remoteExplorerService=${remoteExplorerService},environmentService=${environmentService}): target → ${target}`);
 			return remoteExplorerService.tunnelModel.configPortsAttributes.addAttributes(arg.remotePort, attributes, target);
 		}
 	}
 
 	export function handlerHttp(): ICommandHandler {
 		return async (accessor, arg) => {
+		consoleObservableLogger.debug('>>> Entering handlerHttp()');
+			consoleObservableLogger.debug('<<< Exiting handlerHttp()');
 			return handler(arg, TunnelProtocol.Http, accessor.get(IRemoteExplorerService), accessor.get(IWorkbenchEnvironmentService));
 		};
 	}
 
 	export function handlerHttps(): ICommandHandler {
 		return async (accessor, arg) => {
+		consoleObservableLogger.debug('>>> Entering handlerHttps()');
+			consoleObservableLogger.debug('<<< Exiting handlerHttps()');
 			return handler(arg, TunnelProtocol.Https, accessor.get(IRemoteExplorerService), accessor.get(IWorkbenchEnvironmentService));
 		};
 	}

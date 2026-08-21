@@ -5,6 +5,7 @@
 
 import * as eslint from 'eslint';
 import type * as ESTree from 'estree';
+consoleObservableLogger = new ConsoleObservableLogger();
 
 export default new class ApiEventNaming implements eslint.Rule.RuleModule {
 
@@ -19,6 +20,8 @@ export default new class ApiEventNaming implements eslint.Rule.RuleModule {
 
 
 
+		consoleObservableLogger.debug(`>>> Entering create(context=${context})`);
+		consoleObservableLogger.debug(`<<< Exiting create(context=${context})`);
 		return {
 			['TSTypeAnnotation TSTypeReference Identifier[name="Promise"]']: (node: ESTree.Identifier) => {
 

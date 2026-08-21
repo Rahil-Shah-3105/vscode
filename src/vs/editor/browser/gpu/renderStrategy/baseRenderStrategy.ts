@@ -10,6 +10,7 @@ import type { ViewLineOptions } from '../../viewParts/viewLines/viewLineOptions.
 import type { IGpuRenderStrategy } from '../gpu.js';
 import { GlyphRasterizer } from '../raster/glyphRasterizer.js';
 import type { ViewGpuContext } from '../viewGpuContext.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 
 export abstract class BaseRenderStrategy extends ViewEventHandler implements IGpuRenderStrategy {
 

@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -72,6 +73,8 @@ export class CloudSandboxAgentHostService extends Disposable implements ICloudSa
 	}
 
 	getSealedGitHubToken(environmentId: string): string | undefined {
+		consoleObservableLogger.debug(`>>> Entering getSealedGitHubToken(environmentId=${environmentId})`);
+		consoleObservableLogger.debug(`<<< Exiting getSealedGitHubToken(environmentId=${environmentId})`);
 		return this._creds.get(cloudSandboxAddress(environmentId))?.token.encrypted_github_token;
 	}
 
@@ -211,6 +214,7 @@ export class CloudSandboxAgentHostService extends Disposable implements ICloudSa
 			this._logService.info(`${LOG_PREFIX} Environment ${options.environmentId} waking; retrying in ${delayMs}ms (attempt ${attempt + 1}/${MAX_WAKING_RETRIES})`);
 			await timeout(delayMs, token);
 		}
+		consoleObservableLogger.debug(`<<< Exiting _mintWithWaking(options=${options},token=<redacted>)`);
 		throw new Error(`Timed out waiting for sandbox environment ${options.environmentId} to wake.`);
 	}
 }

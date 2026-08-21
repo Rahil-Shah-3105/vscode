@@ -36,6 +36,7 @@ import {
 import { convertSubcommand, initializeDefault } from '../fig-autocomplete-shared';
 import { exec, type ExecException } from 'child_process';
 import type { IFigExecuteExternals } from '../execute';
+import logger from "../../utils/logger.js";
 
 type ArgArrayState = {
 	args: Array<Internal.Arg> | null;
@@ -104,13 +105,16 @@ export type ArgumentParserResult = {
 };
 
 export const createArgState = (args?: Internal.Arg[]): ArgArrayState => {
+	logger.debug(`>>> Entering createArgState(args=${args})`);
 	const updatedArgs: Internal.Arg[] = [];
 
 	for (const arg of args ?? []) {
 		const updatedGenerators = new Set<Fig.Generator>();
+		logger.debug(`createArgState(args=${args}): updatedGenerators → ${updatedGenerators}`);
 		for (let i = 0; i < arg.generators.length; i += 1) {
 			const generator = arg.generators[i];
 			const templateArray = makeArray(generator.template ?? []);
+			logger.debug(`createArgState(args=${args}): templateArray → ${templateArray}`);
 
 			let updatedGenerator: Fig.Generator | undefined;
 			// TODO: Pass templates out as a result
@@ -134,6 +138,7 @@ export const createArgState = (args?: Internal.Arg[]): ArgArrayState => {
 			generators: [...updatedGenerators],
 		});
 	}
+	logger.debug(`<<< Exiting createArgState(args=${args})`);
 	return {
 		args: updatedArgs.length > 0 ? updatedArgs : null,
 		index: 0,
@@ -143,6 +148,7 @@ export const createArgState = (args?: Internal.Arg[]): ArgArrayState => {
 export const flattenAnnotations = (
 	annotations: Annotation[],
 ): BasicAnnotation[] => {
+	logger.debug(`>>> Entering flattenAnnotations(annotations=${annotations})`);
 	const result: BasicAnnotation[] = [];
 	for (let i = 0; i < annotations.length; i += 1) {
 		const annotation = annotations[i];
@@ -152,6 +158,7 @@ export const flattenAnnotations = (
 			result.push(annotation);
 		}
 	}
+	logger.debug(`<<< Exiting flattenAnnotations(annotations=${annotations})`);
 	return result;
 };
 
@@ -196,6 +203,7 @@ const getArgState = (state: ArgumentParserState): ArgArrayState =>
 	preferOptionArg(state) ? state.optionArgState : state.subcommandArgState;
 
 const canConsumeOptions = (state: ArgumentParserState): boolean => {
+	logger.debug(`>>> Entering canConsumeOptions(state=${state})`);
 	const {
 		subcommandArgState,
 		optionArgState,
@@ -215,7 +223,9 @@ const canConsumeOptions = (state: ArgumentParserState): boolean => {
 		return false;
 	}
 	const subcommandArg = getCurrentArg(subcommandArgState);
+	logger.debug(`canConsumeOptions(state=${state}): subcommandArg → ${subcommandArg}`);
 	const optionArg = getCurrentArg(optionArgState);
+	logger.debug(`canConsumeOptions(state=${state}): optionArg → ${optionArg}`);
 
 	if (isMandatoryOrVariadic(getCurrentArg(optionArgState))) {
 		// If option arg is mandatory or variadic, we may still be able to consume
@@ -238,6 +248,7 @@ const canConsumeOptions = (state: ArgumentParserState): boolean => {
 	) {
 		// If we are in the middle of a variadic subcommand arg, we cannot consume the
 		// next token as an option if optionsCanBreakVariadicArg is false
+	logger.debug(`<<< Exiting canConsumeOptions(state=${state})`);
 		return false;
 	}
 
@@ -556,6 +567,7 @@ function updateState(
 		try {
 			return updateStateForSubcommand(state, token, isFinalToken);
 		} catch (_err) {
+			logger.error(`Exception in canConsumeSubcommands(state=${state}): ${(_err as Error).message}`, _err);
 			// Continue to other token types if we can't consume subcommand.
 		}
 	}
@@ -601,6 +613,8 @@ const getInitialState = (
 });
 
 const historyExecuteShellCommand: Fig.ExecuteCommandFunction = async () => {
+	logger.debug('>>> Entering historyExecuteShellCommand()');
+	logger.debug('<<< Exiting historyExecuteShellCommand()');
 	throw new ParsingHistoryError(
 		'Cannot run shell command while parsing history',
 	);
@@ -775,6 +789,7 @@ export const initialParserState = getResultFromState(
 // const parseArgumentsGenerateSpecCache = createCache<ArgumentParserState>();
 // const figCaches = new Set<string>();
 // export const clearFigCaches = () => {
+logger.debug('>>> Entering clearFigCaches()');
 // 	for (const cache of figCaches) {
 // 		parseArgumentsGenerateSpecCache.delete(cache);
 // 	}
@@ -804,10 +819,13 @@ const parseArgumentsCached = async (
 	startIndex = 0,
 	// localconsole: console.console = console,
 ): Promise<ArgumentParserState> => {
+	logger.debug(`>>> Entering parseArgumentsCached(command=${command},context=${context},spec=${spec},executeExternals=${executeExternals},AuthClient=${AuthClient},isParsingHistory=${isParsingHistory},startIndex=${startIndex})`);
 	// Route to cp.exec instead, we don't need to deal with ipc
 	const exec = getExecuteShellCommandFunction(isParsingHistory, executeExternals);
+	logger.debug(`parseArgumentsCached(command=${command},context=${context},spec=${spec},executeExternals=${executeExternals},AuthClient=${AuthClient},isParsingHistory=${isParsingHistory},startIndex=${startIndex}): exec → ${exec}`);
 
 	let currentCommand = command;
+	logger.debug(`parseArgumentsCached(command=${command},context=${context},spec=${spec},executeExternals=${executeExternals},AuthClient=${AuthClient},isParsingHistory=${isParsingHistory},startIndex=${startIndex}): currentCommand → ${currentCommand}`);
 	let tokens = currentCommand.tokens.slice(startIndex);
 	// const tokenText = tokens.map((token) => token.text);
 
@@ -877,6 +895,7 @@ const parseArgumentsCached = async (
 	// let generatedSpec = false;
 
 	const substitutedAliases = new Set<string>();
+	logger.debug(`parseArgumentsCached(command=${command},context=${context},spec=${spec},executeExternals=${executeExternals},AuthClient=${AuthClient},isParsingHistory=${isParsingHistory},startIndex=${startIndex}): substitutedAliases → ${substitutedAliases}`);
 	let aliasError: Error | undefined;
 
 	// Returns true if we should return state immediately after calling.
@@ -986,6 +1005,7 @@ const parseArgumentsCached = async (
 					throw err;
 				}
 			} catch (err) {
+				logger.error('Exception in clearFigCaches():', (err as Error).message, err);
 				if (substitutedAliases.size === 0) {
 					throw err;
 				}
@@ -1046,6 +1066,7 @@ const parseArgumentsCached = async (
 	// 	parseArgumentsCache.set(cacheKey, state);
 	// }
 
+	logger.debug('<<< Exiting clearFigCaches()');
 	return state;
 };
 
@@ -1089,6 +1110,8 @@ const firstTokenSpec: Internal.Subcommand = {
 							result = commands
 								.split('\n')
 								.map((name) => ({ name, type: 'subcommand' }));
+								logger.debug(`>>> Entering executeLoginShell(command=${command},executable=${executable})`);
+								logger.debug(`<<< Exiting executeLoginShell(command=${command},executable=${executable})`);
 						}
 
 						const names = new Set();
@@ -1118,6 +1141,8 @@ const executeLoginShell = async ({
 	command: string;
 	executable: string;
 }): Promise<string> => {
+	logger.debug(`>>> Entering executeLoginShell(command=${command},executable=${executable})`);
+	logger.debug(`<<< Exiting executeLoginShell(command=${command},executable=${executable})`);
 	return new Promise((resolve, reject) => {
 		exec(`${executable} -c "${command}"`, (error: ExecException | null, stdout: string, stderr: string) => {
 			if (error) {
@@ -1149,6 +1174,7 @@ export const parseArguments = async (
 			? firstTokenSpec
 			: { ...firstTokenSpec, args: [] };
 		let specPath = { name: 'firstTokenSpec', type: SpecLocationSource.GLOBAL };
+		logger.debug(`parseArguments(command=${command},context=${context},spec=${spec},executeExternals=${executeExternals},AuthClient=${AuthClient},isParsingHistory=${isParsingHistory}): specPath → ${specPath}`);
 		if (tokens[0].text.includes('/')) {
 			// special-case: Symfony has "bin/console" which can be invoked directly
 			// and should not require a user to create script completions for it
@@ -1184,5 +1210,6 @@ export const parseArguments = async (
 			],
 		};
 	}
+	logger.debug(`<<< Exiting parseArguments(command=${command},context=${context},spec=${spec},executeExternals=${executeExternals},AuthClient=${AuthClient},isParsingHistory=${isParsingHistory})`);
 	return getResultFromState(state);
 };

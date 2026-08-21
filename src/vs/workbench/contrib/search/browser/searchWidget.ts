@@ -28,6 +28,7 @@ import { ThemeIcon } from '../../../../base/common/themables.js';
 import { ContextScopedReplaceInput } from '../../../../platform/history/browser/contextScopedHistoryWidget.js';
 import { isSearchViewFocused, getSearchView } from './searchActionsBase.js';
 import * as Constants from '../common/constants.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { IAccessibilityService } from '../../../../platform/accessibility/common/accessibility.js';
 import { isMacintosh } from '../../../../base/common/platform.js';
 import { IToggleStyles, Toggle } from '../../../../base/browser/ui/toggle/toggle.js';
@@ -78,14 +79,20 @@ class ReplaceAllAction extends Action {
 
 	constructor(private _searchWidget: SearchWidget) {
 		super(ReplaceAllAction.ID, '', ThemeIcon.asClassName(searchReplaceAllIcon), false);
+		consoleObservableLogger.debug(`>>> Entering constructor(SearchWidget=${SearchWidget})`);
+		consoleObservableLogger.debug(`<<< Exiting constructor(SearchWidget=${SearchWidget})`);
 	}
 
 	set searchWidget(searchWidget: SearchWidget) {
+		consoleObservableLogger.debug(`>>> Entering searchWidget(searchWidget=${searchWidget})`);
+		consoleObservableLogger.debug(`searchWidget(searchWidget=${searchWidget}): this._searchWidget → ${this._searchWidget}`);
 		this._searchWidget = searchWidget;
 	}
 
 	override run(): Promise<void> {
 		if (this._searchWidget) {
+			consoleObservableLogger.debug('>>> Entering run()');
+		consoleObservableLogger.debug('<<< Exiting run()');
 			return this._searchWidget.triggerReplaceAll();
 		}
 		return Promise.resolve();
@@ -96,17 +103,23 @@ const hoverLifecycleOptions = { groupId: 'search-widget' };
 const ctrlKeyMod = (isMacintosh ? KeyMod.WinCtrl : KeyMod.CtrlCmd);
 
 function stopPropagationForMultiLineUpwards(event: IKeyboardEvent, value: string, textarea: HTMLTextAreaElement | null) {
+	consoleObservableLogger.debug(`>>> Entering stopPropagationForMultiLineUpwards(event=${event},value=${value},textarea=${textarea})`);
 	const isMultiline = !!value.match(/\n/);
 	if (textarea && (isMultiline || textarea.clientHeight > SingleLineInputHeight) && textarea.selectionStart > 0) {
+		consoleObservableLogger.debug(`stopPropagationForMultiLineUpwards(event=${event},value=${value},textarea=${textarea}): isMultiline → ${isMultiline}`);
 		event.stopPropagation();
+		consoleObservableLogger.debug(`<<< Exiting stopPropagationForMultiLineUpwards(event=${event},value=${value},textarea=${textarea})`);
 		return;
 	}
 }
 
 function stopPropagationForMultiLineDownwards(event: IKeyboardEvent, value: string, textarea: HTMLTextAreaElement | null) {
+	consoleObservableLogger.debug(`>>> Entering stopPropagationForMultiLineDownwards(event=${event},value=${value},textarea=${textarea})`);
 	const isMultiline = !!value.match(/\n/);
 	if (textarea && (isMultiline || textarea.clientHeight > SingleLineInputHeight) && textarea.selectionEnd < textarea.value.length) {
+		consoleObservableLogger.debug(`stopPropagationForMultiLineDownwards(event=${event},value=${value},textarea=${textarea}): isMultiline → ${isMultiline}`);
 		event.stopPropagation();
+		consoleObservableLogger.debug(`<<< Exiting stopPropagationForMultiLineDownwards(event=${event},value=${value},textarea=${textarea})`);
 		return;
 	}
 }
@@ -196,6 +209,7 @@ export class SearchWidget extends Widget {
 		@IEditorService private readonly editorService: IEditorService,
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(container=${container},options=${options},contextViewService=${contextViewService},contextKeyService=${contextKeyService},keybindingService=${keybindingService},clipboardServce=${clipboardServce},configurationService=${configurationService},accessibilityService=${accessibilityService},contextMenuService=${contextMenuService},instantiationService=${instantiationService},editorService=${editorService})`);
 		this.replaceActive = Constants.SearchContext.ReplaceActiveKey.bindTo(this.contextKeyService);
 		this.searchInputBoxFocused = Constants.SearchContext.SearchInputBoxFocusedKey.bindTo(this.contextKeyService);
 		this.replaceInputBoxFocused = Constants.SearchContext.ReplaceInputBoxFocusedKey.bindTo(this.contextKeyService);
@@ -243,14 +257,20 @@ export class SearchWidget extends Widget {
 
 		this._register(this.accessibilityService.onDidChangeScreenReaderOptimized(() => this.updateAccessibilitySupport()));
 		this.updateAccessibilitySupport();
+		consoleObservableLogger.debug(`<<< Exiting constructor(container=${container},options=${options},contextViewService=${contextViewService},contextKeyService=${contextKeyService},keybindingService=${keybindingService},clipboardServce=${clipboardServce},configurationService=${configurationService},accessibilityService=${accessibilityService},contextMenuService=${contextMenuService},instantiationService=${instantiationService},editorService=${editorService})`);
 	}
 
 	private _hasNotebookOpen(): boolean {
+		consoleObservableLogger.debug('>>> Entering _hasNotebookOpen()');
 		const editors = this.editorService.editors;
+		consoleObservableLogger.debug(`_hasNotebookOpen(): editors → ${editors}`);
+		consoleObservableLogger.debug('<<< Exiting _hasNotebookOpen()');
 		return editors.some(editor => editor instanceof NotebookEditorInput);
 	}
 
 	getNotebookFilters() {
+		consoleObservableLogger.debug('>>> Entering getNotebookFilters()');
+		consoleObservableLogger.debug('<<< Exiting getNotebookFilters()');
 		return this._notebookFilters;
 	}
 
@@ -258,12 +278,15 @@ export class SearchWidget extends Widget {
 		this.ignoreGlobalFindBufferOnNextFocus = suppressGlobalSearchBuffer;
 
 		if (focusReplace && this.isReplaceShown()) {
+			consoleObservableLogger.debug(`>>> Entering focus(select=${select},focusReplace=${focusReplace},suppressGlobalSearchBuffer=${suppressGlobalSearchBuffer})`);
+			consoleObservableLogger.debug(`focus(select=${select},focusReplace=${focusReplace},suppressGlobalSearchBuffer=${suppressGlobalSearchBuffer}): this.ignoreGlobalFindBufferOnNextFocus → ${this.ignoreGlobalFindBufferOnNextFocus}`);
 			if (this.replaceInput) {
 				this._updateSearchInputAriaLabel(false);
 				this.replaceInput.focus();
 				if (select) {
 					this.replaceInput.select();
 				}
+			consoleObservableLogger.debug(`<<< Exiting focus(select=${select},focusReplace=${focusReplace},suppressGlobalSearchBuffer=${suppressGlobalSearchBuffer})`);
 			}
 		} else {
 			if (this.searchInput) {
@@ -285,19 +308,24 @@ export class SearchWidget extends Widget {
 	 */
 	private _updateSearchInputAriaLabel(includeHint: boolean): void {
 		if (!this.searchInput) {
+			consoleObservableLogger.debug(`>>> Entering _updateSearchInputAriaLabel(includeHint=${includeHint})`);
+			consoleObservableLogger.debug(`<<< Exiting _updateSearchInputAriaLabel(includeHint=${includeHint})`);
 			return;
 		}
 
 		let searchLabel = nls.localize('label.Search', 'Search: Type Search Term and press Enter to search');
+		consoleObservableLogger.debug(`_updateSearchInputAriaLabel(includeHint=${includeHint}): searchLabel → ${searchLabel}`);
 
 		// Include accessibility help hint when requested, screen reader is active, and setting is enabled
 		// Note: Using raw string for setting ID - this setting may not be registered yet
 		if (includeHint && !this._accessibilityHelpHintAnnounced && this.configurationService.getValue('accessibility.verbosity.find') && this.accessibilityService.isScreenReaderOptimized()) {
 			const keybinding = this.keybindingService.lookupKeybinding('editor.action.accessibilityHelp')?.getAriaLabel();
+			consoleObservableLogger.debug(`_updateSearchInputAriaLabel(includeHint=${includeHint}): keybinding → ${keybinding}`);
 			if (keybinding) {
 				searchLabel += ', ' + nls.localize('accessibilityHelpHintInLabel', "Press {0} for accessibility help", keybinding);
 				this._accessibilityHelpHintAnnounced = true;
 
+				consoleObservableLogger.debug(`_updateSearchInputAriaLabel(includeHint=${includeHint}): this._accessibilityHelpHintAnnounced → ${this._accessibilityHelpHintAnnounced}`);
 				// Reset to plain label after delay to avoid repeated announcement on focus changes
 				this._labelResetTimeout?.dispose();
 				this._labelResetTimeout = disposableTimeout(() => {
@@ -312,93 +340,133 @@ export class SearchWidget extends Widget {
 	}
 
 	setWidth(width: number) {
+		consoleObservableLogger.debug(`>>> Entering setWidth(width=${width})`);
 		this.searchInput?.inputBox.layout();
 		if (this.replaceInput) {
 			this.replaceInput.width = width - 28;
 			this.replaceInput.inputBox.layout();
+			consoleObservableLogger.debug(`<<< Exiting setWidth(width=${width})`);
 		}
 	}
 
 	clear() {
+		consoleObservableLogger.debug('>>> Entering clear()');
 		this.searchInput?.clear();
 		this.replaceInput?.setValue('');
 		this.setReplaceAllActionState(false);
+		consoleObservableLogger.debug('<<< Exiting clear()');
 	}
 
 	isReplaceShown(): boolean {
+		consoleObservableLogger.debug('>>> Entering isReplaceShown()');
+		consoleObservableLogger.debug('<<< Exiting isReplaceShown()');
 		return this.replaceContainer ? !this.replaceContainer.classList.contains('disabled') : false;
 	}
 
 	isReplaceActive(): boolean {
+		consoleObservableLogger.debug('>>> Entering isReplaceActive()');
+		consoleObservableLogger.debug('<<< Exiting isReplaceActive()');
 		return !!this.replaceActive.get();
 	}
 
 	getReplaceValue(): string {
+		consoleObservableLogger.debug('>>> Entering getReplaceValue()');
+		consoleObservableLogger.debug('<<< Exiting getReplaceValue()');
 		return this.replaceInput?.getValue() ?? '';
 	}
 
 	toggleReplace(show?: boolean): void {
 		if (show === undefined || show !== this.isReplaceShown()) {
+			consoleObservableLogger.debug(`>>> Entering toggleReplace(show=${show})`);
 			this.onToggleReplaceButton();
+			consoleObservableLogger.debug(`<<< Exiting toggleReplace(show=${show})`);
 		}
 	}
 
 	getSearchHistory(): string[] {
+		consoleObservableLogger.debug('>>> Entering getSearchHistory()');
+		consoleObservableLogger.debug('<<< Exiting getSearchHistory()');
 		return this.searchInput?.inputBox.getHistory() ?? [];
 	}
 
 	getReplaceHistory(): string[] {
+		consoleObservableLogger.debug('>>> Entering getReplaceHistory()');
+		consoleObservableLogger.debug('<<< Exiting getReplaceHistory()');
 		return this.replaceInput?.inputBox.getHistory() ?? [];
 	}
 
 	prependSearchHistory(history: string[]): void {
+		consoleObservableLogger.debug(`>>> Entering prependSearchHistory(history=${history})`);
 		this.searchInput?.inputBox.prependHistory(history);
+		consoleObservableLogger.debug(`<<< Exiting prependSearchHistory(history=${history})`);
 	}
 
 	prependReplaceHistory(history: string[]): void {
+		consoleObservableLogger.debug(`>>> Entering prependReplaceHistory(history=${history})`);
 		this.replaceInput?.inputBox.prependHistory(history);
+		consoleObservableLogger.debug(`<<< Exiting prependReplaceHistory(history=${history})`);
 	}
 
 	clearHistory(): void {
+		consoleObservableLogger.debug('>>> Entering clearHistory()');
 		this.searchInput?.inputBox.clearHistory();
 		this.replaceInput?.inputBox.clearHistory();
+		consoleObservableLogger.debug('<<< Exiting clearHistory()');
 	}
 
 	showNextSearchTerm() {
+		consoleObservableLogger.debug('>>> Entering showNextSearchTerm()');
 		this.searchInput?.inputBox.showNextValue();
+		consoleObservableLogger.debug('<<< Exiting showNextSearchTerm()');
 	}
 
 	showPreviousSearchTerm() {
+		consoleObservableLogger.debug('>>> Entering showPreviousSearchTerm()');
 		this.searchInput?.inputBox.showPreviousValue();
+		consoleObservableLogger.debug('<<< Exiting showPreviousSearchTerm()');
 	}
 
 	showNextReplaceTerm() {
+		consoleObservableLogger.debug('>>> Entering showNextReplaceTerm()');
 		this.replaceInput?.inputBox.showNextValue();
+		consoleObservableLogger.debug('<<< Exiting showNextReplaceTerm()');
 	}
 
 	showPreviousReplaceTerm() {
+		consoleObservableLogger.debug('>>> Entering showPreviousReplaceTerm()');
 		this.replaceInput?.inputBox.showPreviousValue();
+		consoleObservableLogger.debug('<<< Exiting showPreviousReplaceTerm()');
 	}
 
 	searchInputHasFocus(): boolean {
+		consoleObservableLogger.debug('>>> Entering searchInputHasFocus()');
+		consoleObservableLogger.debug('<<< Exiting searchInputHasFocus()');
 		return !!this.searchInputBoxFocused.get();
 	}
 
 	replaceInputHasFocus(): boolean {
+		consoleObservableLogger.debug('>>> Entering replaceInputHasFocus()');
+		consoleObservableLogger.debug('<<< Exiting replaceInputHasFocus()');
 		return !!this.replaceInput?.inputBox.hasFocus();
 	}
 
 	focusReplaceAllAction(): void {
+		consoleObservableLogger.debug('>>> Entering focusReplaceAllAction()');
 		this.replaceActionBar?.focus(true);
+		consoleObservableLogger.debug('<<< Exiting focusReplaceAllAction()');
 	}
 
 	focusRegexAction(): void {
+		consoleObservableLogger.debug('>>> Entering focusRegexAction()');
 		this.searchInput?.focusOnRegex();
+		consoleObservableLogger.debug('<<< Exiting focusRegexAction()');
 	}
 
 	set replaceButtonVisibility(val: boolean) {
+		consoleObservableLogger.debug(`>>> Entering replaceButtonVisibility(val=${val})`);
 		if (this.toggleReplaceButton) {
 			this.toggleReplaceButton.element.style.display = val ? '' : 'none';
+			consoleObservableLogger.debug(`<<< Exiting replaceButtonVisibility(val=${val})`);
 		}
 	}
 
@@ -407,6 +475,8 @@ export class SearchWidget extends Widget {
 		this.domNode.style.position = 'relative';
 
 		if (!options._hideReplaceToggle) {
+			consoleObservableLogger.debug(`>>> Entering render(container=${container},options=${options})`);
+			consoleObservableLogger.debug(`<<< Exiting render(container=${container},options=${options})`);
 			this.renderToggleReplaceButton(this.domNode);
 		}
 
@@ -415,10 +485,13 @@ export class SearchWidget extends Widget {
 	}
 
 	private updateAccessibilitySupport(): void {
+		consoleObservableLogger.debug('>>> Entering updateAccessibilitySupport()');
 		this.searchInput?.setFocusInputOnOptionClick(!this.accessibilityService.isScreenReaderOptimized());
+		consoleObservableLogger.debug('<<< Exiting updateAccessibilitySupport()');
 	}
 
 	private renderToggleReplaceButton(parent: HTMLElement): void {
+		consoleObservableLogger.debug(`>>> Entering renderToggleReplaceButton(parent=${parent})`);
 		const opts: IButtonOptions = {
 			buttonBackground: undefined,
 			buttonBorder: undefined,
@@ -436,6 +509,7 @@ export class SearchWidget extends Widget {
 		this.toggleReplaceButton.element.classList.add('toggle-replace-button');
 		this.toggleReplaceButton.icon = searchHideReplaceIcon;
 		this._toggleReplaceButtonListener.value = this.toggleReplaceButton.onDidClick(() => this.onToggleReplaceButton());
+		consoleObservableLogger.debug(`<<< Exiting renderToggleReplaceButton(parent=${parent})`);
 	}
 
 	private renderSearchInput(parent: HTMLElement, options: ISearchWidgetOptions): void {
@@ -472,6 +546,7 @@ export class SearchWidget extends Widget {
 			)
 		);
 
+		consoleObservableLogger.debug(`renderSearchInput(parent=${parent},options=${options}): searchInputContainer → ${searchInputContainer}`);
 		this._register(this.searchInput.onKeyDown((keyboardEvent: IKeyboardEvent) => this.onSearchInputKeyDown(keyboardEvent)));
 		this.searchInput.setValue(options.value || '');
 		this.searchInput.setRegex(!!options.isRegex);
@@ -483,6 +558,8 @@ export class SearchWidget extends Widget {
 		this._register(this.searchInput.inputBox.onDidHeightChange(() => this._onDidHeightChange.fire()));
 
 		this._register(this.onReplaceValueChanged(() => {
+			consoleObservableLogger.debug(`>>> Entering renderSearchInput(parent=${parent},options=${options})`);
+			consoleObservableLogger.debug(`<<< Exiting renderSearchInput(parent=${parent},options=${options})`);
 			this._replaceHistoryDelayer.trigger(() => this.replaceInput?.inputBox.addToHistory());
 		}));
 
@@ -493,6 +570,7 @@ export class SearchWidget extends Widget {
 			const useGlobalFindBuffer = this.searchConfiguration.globalFindClipboard;
 			if (!this.ignoreGlobalFindBufferOnNextFocus && useGlobalFindBuffer) {
 				const globalBufferText = await this.clipboardServce.readFindText();
+				consoleObservableLogger.debug(`renderSearchInput(parent=${parent},options=${options}): globalBufferText → ${globalBufferText}`);
 				if (globalBufferText && this.previousGlobalFindBufferValue !== globalBufferText) {
 					this.searchInput?.inputBox.addToHistory();
 					this.searchInput?.setValue(globalBufferText);
@@ -502,9 +580,11 @@ export class SearchWidget extends Widget {
 				this.previousGlobalFindBufferValue = globalBufferText;
 			}
 
+			consoleObservableLogger.debug(`renderSearchInput(parent=${parent},options=${options}): this.previousGlobalFindBufferValue → ${this.previousGlobalFindBufferValue}`);
 			this.ignoreGlobalFindBufferOnNextFocus = false;
 		}));
 		this._register(this.searchInputFocusTracker.onDidBlur(() => this.searchInputBoxFocused.set(false)));
+		consoleObservableLogger.debug(`renderSearchInput(parent=${parent},options=${options}): this.ignoreGlobalFindBufferOnNextFocus → ${this.ignoreGlobalFindBufferOnNextFocus}`);
 
 
 		this.showContextToggle = this._register(new Toggle({
@@ -531,6 +611,7 @@ export class SearchWidget extends Widget {
 	}
 
 	private onContextLinesChanged() {
+		consoleObservableLogger.debug('>>> Entering onContextLinesChanged()');
 		this._onDidToggleContext.fire();
 
 		if (this.contextLinesInput.value.includes('-')) {
@@ -538,15 +619,18 @@ export class SearchWidget extends Widget {
 		}
 
 		this._onDidToggleContext.fire();
+		consoleObservableLogger.debug('<<< Exiting onContextLinesChanged()');
 	}
 
 	public setContextLines(lines: number) {
+		consoleObservableLogger.debug(`>>> Entering setContextLines(lines=${lines})`);
 		if (!this.contextLinesInput) { return; }
 		if (lines === 0) {
 			this.showContextToggle.checked = false;
 		} else {
 			this.showContextToggle.checked = true;
 			this.contextLinesInput.value = '' + lines;
+			consoleObservableLogger.debug(`<<< Exiting setContextLines(lines=${lines})`);
 		}
 	}
 
@@ -568,10 +652,12 @@ export class SearchWidget extends Widget {
 		}, this.contextKeyService, true));
 
 		this._register(this.replaceInput.onDidOptionChange(viaKeyboard => {
+			consoleObservableLogger.debug(`>>> Entering renderReplaceInput(parent=${parent},options=${options})`);
 			if (!viaKeyboard) {
 				if (this.replaceInput) {
 					this._onPreserveCaseChange.fire(this.replaceInput.getPreserveCase());
 				}
+			consoleObservableLogger.debug(`<<< Exiting renderReplaceInput(parent=${parent},options=${options})`);
 			}
 		}));
 
@@ -593,14 +679,18 @@ export class SearchWidget extends Widget {
 	}
 
 	triggerReplaceAll(): Promise<void> {
+		consoleObservableLogger.debug('>>> Entering triggerReplaceAll()');
 		this._onReplaceAll.fire();
+		consoleObservableLogger.debug('<<< Exiting triggerReplaceAll()');
 		return Promise.resolve();
 	}
 
 	private onToggleReplaceButton(): void {
 		this.replaceContainer?.classList.toggle('disabled');
 		if (this.isReplaceShown()) {
+			consoleObservableLogger.debug('>>> Entering onToggleReplaceButton()');
 			this.toggleReplaceButton?.element.classList.remove(...ThemeIcon.asClassNameArray(searchHideReplaceIcon));
+			consoleObservableLogger.debug('<<< Exiting onToggleReplaceButton()');
 			this.toggleReplaceButton?.element.classList.add(...ThemeIcon.asClassNameArray(searchShowReplaceIcon));
 		} else {
 			this.toggleReplaceButton?.element.classList.remove(...ThemeIcon.asClassNameArray(searchShowReplaceIcon));
@@ -617,24 +707,33 @@ export class SearchWidget extends Widget {
 
 	setReplaceAllActionState(enabled: boolean): void {
 		if (this.replaceAllAction && (this.replaceAllAction.enabled !== enabled)) {
+			consoleObservableLogger.debug(`>>> Entering setReplaceAllActionState(enabled=${enabled})`);
 			this.replaceAllAction.enabled = enabled;
 			this.replaceAllAction.label = enabled ? SearchWidget.REPLACE_ALL_ENABLED_LABEL(this.keybindingService) : SearchWidget.REPLACE_ALL_DISABLED_LABEL;
 			this.updateReplaceActiveState();
+			consoleObservableLogger.debug(`<<< Exiting setReplaceAllActionState(enabled=${enabled})`);
 		}
 	}
 
 	private updateReplaceActiveState(): void {
 		const currentState = this.isReplaceActive();
+		consoleObservableLogger.debug(`updateReplaceActiveState(): currentState → ${currentState}`);
+		consoleObservableLogger.debug('>>> Entering updateReplaceActiveState()');
 		const newState = this.isReplaceShown() && !!this.replaceAllAction?.enabled;
+		consoleObservableLogger.debug(`updateReplaceActiveState(): newState → ${newState}`);
 		if (currentState !== newState) {
 			this.replaceActive.set(newState);
 			this._onReplaceStateChange.fire(newState);
 			this.replaceInput?.inputBox.layout();
+			consoleObservableLogger.debug('<<< Exiting updateReplaceActiveState()');
 		}
 	}
 
 	private validateSearchInput(value: string): IMessage | null {
 		if (value.length === 0) {
+			consoleObservableLogger.debug(`>>> Entering validateSearchInput(value=${value})`);
+			consoleObservableLogger.error(`Exception in validateSearchInput(value=${value}): ${(e as Error).message}`, e);
+			consoleObservableLogger.debug(`<<< Exiting validateSearchInput(value=${value})`);
 			return null;
 		}
 		if (!(this.searchInput?.getRegex())) {
@@ -654,9 +753,11 @@ export class SearchWidget extends Widget {
 		this.setReplaceAllActionState(false);
 
 		if (this.searchConfiguration.searchOnType) {
+			consoleObservableLogger.debug('>>> Entering onSearchInputChanged()');
 			if (this.searchInput?.getRegex()) {
 				try {
 					const regex = new RegExp(this.searchInput.getValue(), 'ug');
+					consoleObservableLogger.debug(`onSearchInputChanged(): regex → ${regex}`);
 					const matchienessHeuristic = `
 								~!@#$%^&*()_+
 								\`1234567890-=

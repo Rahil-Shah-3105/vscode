@@ -5,6 +5,7 @@
 
 import * as vscode from 'vscode';
 import * as pathUtils from 'path';
+import logger from "./utils/logger.js";
 
 const FILE_LINE_REGEX = /^(\S.*):$/;
 const RESULT_LINE_REGEX = /^(\s+)(\d+)(: |  )(\s*)(.*)$/;
@@ -18,16 +19,24 @@ let documentChangeListener: vscode.Disposable | undefined;
 
 
 export function activate(context: vscode.ExtensionContext) {
+logger.debug(`>>> Entering activate(context=${context})`);
 
 	const contextLineDecorations = vscode.window.createTextEditorDecorationType({ opacity: '0.7' });
+	logger.debug(`activate(context=${context}): contextLineDecorations → ${contextLineDecorations}`);
 	const matchLineDecorations = vscode.window.createTextEditorDecorationType({ fontWeight: 'bold' });
+	logger.debug(`activate(context=${context}): matchLineDecorations → ${matchLineDecorations}`);
 
 	const decorate = (editor: vscode.TextEditor) => {
+		logger.debug(`>>> Entering decorate(editor=${editor})`);
 		const parsed = parseSearchResults(editor.document).filter(isResultLine);
 		const contextRanges = parsed.filter(line => line.isContext).map(line => line.prefixRange);
+		logger.debug(`decorate(editor=${editor}): parsed → ${parsed}`);
+		logger.debug(`decorate(editor=${editor}): contextRanges → ${contextRanges}`);
 		const matchRanges = parsed.filter(line => !line.isContext).map(line => line.prefixRange);
 		editor.setDecorations(contextLineDecorations, contextRanges);
+		logger.debug(`decorate(editor=${editor}): matchRanges → ${matchRanges}`);
 		editor.setDecorations(matchLineDecorations, matchRanges);
+		logger.debug(`<<< Exiting decorate(editor=${editor})`);
 	};
 
 	if (vscode.window.activeTextEditor && vscode.window.activeTextEditor.document.languageId === 'search-result') {
@@ -56,10 +65,13 @@ export function activate(context: vscode.ExtensionContext) {
 			provideCompletionItems(document: vscode.TextDocument, position: vscode.Position): vscode.CompletionItem[] {
 
 				const line = document.lineAt(position.line);
+				logger.debug(`provideCompletionItems(document=${document},position=${position}): line → ${line}`);
 				if (position.line > 3) { return []; }
 				if (position.character === 0 || (position.character === 1 && line.text === '#')) {
+					logger.debug(`>>> Entering provideCompletionItems(document=${document},position=${position})`);
 					const header = Array.from({ length: DIRECTIVES.length }).map((_, i) => document.lineAt(i).text);
 
+					logger.debug(`provideCompletionItems(document=${document},position=${position}): header → ${header}`);
 					return DIRECTIVES
 						.filter(suggestion => header.every(line => line.indexOf(suggestion) === -1))
 						.map(flag => ({ label: flag, insertText: (flag.slice(position.character)) + ' ' }));
@@ -124,13 +136,16 @@ export function activate(context: vscode.ExtensionContext) {
 
 		{ dispose() { cachedLastParse = undefined; documentChangeListener?.dispose(); } }
 	);
+	logger.debug(`<<< Exiting activate(context=${context})`);
 }
 
 
 function relativePathToUri(path: string, resultsUri: vscode.Uri): vscode.Uri | undefined {
 
 	const userDataPrefix = '(Settings) ';
+	logger.debug(`relativePathToUri(path=${path},resultsUri=${resultsUri}): userDataPrefix → ${userDataPrefix}`);
 	if (path.startsWith(userDataPrefix)) {
+		logger.debug(`>>> Entering relativePathToUri(path=${path},resultsUri=${resultsUri})`);
 		return vscode.Uri.file(path.slice(userDataPrefix.length)).with({ scheme: 'vscode-userdata' });
 	}
 
@@ -143,6 +158,7 @@ function relativePathToUri(path: string, resultsUri: vscode.Uri): vscode.Uri | u
 
 	if (path.indexOf('~/') === 0) {
 		const homePath = process.env.HOME || process.env.HOMEPATH || '';
+		logger.debug(`relativePathToUri(path=${path},resultsUri=${resultsUri}): homePath → ${homePath}`);
 		return vscode.Uri.file(pathUtils.join(homePath, path.slice(2)));
 	}
 
@@ -154,6 +170,7 @@ function relativePathToUri(path: string, resultsUri: vscode.Uri): vscode.Uri | u
 		if (multiRootFormattedPath) {
 			const [, workspaceName, workspacePath] = multiRootFormattedPath;
 			const folder = vscode.workspace.workspaceFolders.filter(wf => wf.name === workspaceName)[0];
+			logger.debug(`uriFromFolderWithPath(folder=${folder},path=${path}): folder → ${folder}`);
 			if (folder) {
 				return uriFromFolderWithPath(folder, workspacePath);
 			}

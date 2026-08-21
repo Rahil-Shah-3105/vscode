@@ -1,3 +1,4 @@
+import logger from "./utils/logger.js";
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -17,23 +18,31 @@ export class TerminalEnvironmentManager {
 	private readonly disposable: IDisposable;
 
 	constructor(private readonly context: ExtensionContext, private readonly envProviders: (ITerminalEnvironmentProvider | undefined)[]) {
+		logger.debug(`>>> Entering constructor(context=${context},envProviders=${envProviders})`);
 		this.disposable = filterEvent(workspace.onDidChangeConfiguration, e => e.affectsConfiguration('git'))
 			(this.refresh, this);
+			const startTime: number = Date.now();
 
 		this.refresh();
+		logger.info(`constructor(context,envProviders)=${context},${envProviders}: database operation took ${Date.now() - startTime} ms`);
+		logger.debug(`<<< Exiting constructor(model=${model},logger=${logger})`);
 	}
 
 	private refresh(): void {
 		const config = workspace.getConfiguration('git', null);
+		logger.debug(`refresh(): config → ${config}`);
 		this.context.environmentVariableCollection.clear();
 
 		if (!config.get<boolean>('enabled', true)) {
+			logger.debug('>>> Entering refresh()');
+			logger.debug('<<< Exiting refresh()');
 			return;
 		}
 
 		const features: string[] = [];
 		for (const envProvider of this.envProviders) {
 			const terminalEnv = envProvider?.getTerminalEnv() ?? {};
+			logger.debug(`refresh(): terminalEnv → ${terminalEnv}`);
 
 			for (const name of Object.keys(terminalEnv)) {
 				this.context.environmentVariableCollection.replace(name, terminalEnv[name]);
@@ -48,7 +57,9 @@ export class TerminalEnvironmentManager {
 	}
 
 	dispose(): void {
+		logger.debug('>>> Entering dispose()');
 		this.disposable.dispose();
+		logger.debug('<<< Exiting dispose()');
 	}
 }
 
@@ -63,6 +74,7 @@ export class TerminalShellExecutionManager {
 		private readonly model: Model,
 		private readonly logger: LogOutputChannel
 	) {
+		logger.debug(`>>> Entering constructor(model=${model},logger=${logger})`);
 		window.onDidEndTerminalShellExecution(this.onDidEndTerminalShellExecution, this, this.disposables);
 	}
 
@@ -72,6 +84,7 @@ export class TerminalShellExecutionManager {
 		const cwd = execution.cwd ?? shellIntegration.cwd;
 
 		if (executable.toLowerCase() !== 'git' || !this.subcommands.has(subcommand?.toLowerCase()) || !cwd || exitCode !== 0) {
+			logger.debug(`>>> Entering onDidEndTerminalShellExecution(e=${e})`);
 			return;
 		}
 
@@ -82,8 +95,10 @@ export class TerminalShellExecutionManager {
 			this.logger.trace(`[TerminalShellExecutionManager][onDidEndTerminalShellExecution] Unable to find repository for current working directory: ${cwd.toString()}`);
 			return;
 		}
+		const startTime: number = Date.now();
 
 		repository.status();
+		logger.info(`onDidEndTerminalShellExecution(e)=${e}: database operation took ${Date.now() - startTime} ms`);
 	}
 
 	dispose(): void {

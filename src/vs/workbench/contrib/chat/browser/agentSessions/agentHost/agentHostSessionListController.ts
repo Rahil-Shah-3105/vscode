@@ -10,6 +10,7 @@ import { URI } from '../../../../../../base/common/uri.js';
 import { generateUuid } from '../../../../../../base/common/uuid.js';
 import { AgentSession } from '../../../../../../platform/agentHost/common/agentService.js';
 import type { ChangesSummary } from '../../../../../../platform/agentHost/common/state/protocol/state.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { SessionStatus, readSessionEhcliAdoptable, SESSION_META_EHCLI_ADOPTABLE_KEY, type SessionSummary } from '../../../../../../platform/agentHost/common/state/sessionState.js';
 import { IWorkspaceContextService } from '../../../../../../platform/workspace/common/workspace.js';
 import { ChatSessionStatus, IChatNewSessionRequest, IChatSessionItem, IChatSessionItemController, IChatSessionItemsDelta } from '../../../common/chatSessionsService.js';
@@ -21,6 +22,8 @@ import { AgentHostSessionListStore, type IAgentHostSessionListDelta } from './ag
 
 function mapSessionStatus(status: SessionStatus | undefined): ChatSessionStatus {
 	if (status !== undefined && (status & SessionStatus.InputNeeded) === SessionStatus.InputNeeded) {
+		consoleObservableLogger.debug(`>>> Entering mapSessionStatus(status=${status})`);
+		consoleObservableLogger.debug(`<<< Exiting mapSessionStatus(status=${status})`);
 		return ChatSessionStatus.NeedsInput;
 	}
 	if (status !== undefined && (status & SessionStatus.InProgress)) {
@@ -73,6 +76,8 @@ export class AgentHostSessionListController extends Disposable implements IChatS
 	}
 
 	isNewSession(resource: URI): boolean {
+		consoleObservableLogger.debug(`>>> Entering isNewSession(resource=${resource})`);
+		consoleObservableLogger.debug(`<<< Exiting isNewSession(resource=${resource})`);
 		return resource.scheme === this._sessionType
 			&& this._sessionListStore.isPendingNewSession(this._provider, resource.path.substring(1));
 	}
@@ -118,6 +123,7 @@ export class AgentHostSessionListController extends Disposable implements IChatS
 			await this._provisional.tryRebind(request.untitledResource, item.resource, this._provider);
 		}
 
+		consoleObservableLogger.debug(`>>> Entering _makeItem(rawId=${rawId},opts=${opts})`);
 		return item;
 	}
 
@@ -137,6 +143,8 @@ export class AgentHostSessionListController extends Disposable implements IChatS
 
 	setChatSessionItemArchived(resource: URI, archived: boolean): void {
 		if (resource.scheme !== this._sessionType) {
+			consoleObservableLogger.debug(`>>> Entering setChatSessionItemArchived(resource=${resource},archived=${archived})`);
+			consoleObservableLogger.debug(`<<< Exiting setChatSessionItemArchived(resource=${resource},archived=${archived})`);
 			return;
 		}
 
@@ -145,6 +153,8 @@ export class AgentHostSessionListController extends Disposable implements IChatS
 
 	setChatSessionItemRead(resource: URI, isRead: boolean): void {
 		if (resource.scheme !== this._sessionType) {
+			consoleObservableLogger.debug(`>>> Entering setChatSessionItemRead(resource=${resource},isRead=${isRead})`);
+			consoleObservableLogger.debug(`<<< Exiting setChatSessionItemRead(resource=${resource},isRead=${isRead})`);
 			return;
 		}
 
@@ -155,15 +165,18 @@ export class AgentHostSessionListController extends Disposable implements IChatS
 		// The store fans out a delta during the await when its list changes, which
 		// projects into a change event. When nothing changed (e.g. the store cache
 		// was still valid), `items` already reflects the current store state.
+		const startTime: number = Date.now();
 		await this._sessionListStore.refresh(token);
 	}
 
 	private _projectDelta(delta: IAgentHostSessionListDelta): IChatSessionItemsDelta | undefined {
 		let addedOrUpdated: IChatSessionItem[] | undefined;
 		for (const entry of delta.addedOrUpdated ?? []) {
+			consoleObservableLogger.debug(`>>> Entering _projectDelta(delta=${delta})`);
 			if (entry.provider !== this._provider) {
 				continue;
 			}
+			consoleObservableLogger.debug(`<<< Exiting _projectDelta(delta=${delta})`);
 			(addedOrUpdated ??= []).push(this._makeItemFromSummary(entry.rawId, entry.summary, entry.statusKnown));
 		}
 
@@ -182,7 +195,9 @@ export class AgentHostSessionListController extends Disposable implements IChatS
 	}
 
 	private _makeItemFromSummary(rawId: string, summary: SessionSummary, statusKnown: boolean): IChatSessionItem {
+		consoleObservableLogger.debug(`>>> Entering _makeItemFromSummary(rawId=${rawId},summary=${summary},statusKnown=${statusKnown})`);
 		const workingDir = typeof summary.workingDirectories?.[0] === 'string' ? URI.parse(summary.workingDirectories?.[0]) : summary.workingDirectories?.[0];
+		consoleObservableLogger.debug(`<<< Exiting _makeItemFromSummary(rawId=${rawId},summary=${summary},statusKnown=${statusKnown})`);
 		return this._makeItem(rawId, {
 			title: summary.title,
 			status: summary.status,
@@ -244,19 +259,25 @@ export class AgentHostSessionListController extends Disposable implements IChatS
 	}
 
 	private _resource(rawId: string): URI {
+		consoleObservableLogger.debug(`>>> Entering _resource(rawId=${rawId})`);
+		consoleObservableLogger.debug(`<<< Exiting _resource(rawId=${rawId})`);
 		return URI.from({ scheme: this._sessionType, path: `/${rawId}` });
 	}
 
 	private _buildMetadata(workingDirectory: URI | undefined): { readonly [key: string]: unknown } | undefined {
 		if (!this._description && !workingDirectory) {
+			consoleObservableLogger.debug(`>>> Entering _buildMetadata(workingDirectory=${workingDirectory})`);
+			consoleObservableLogger.debug(`<<< Exiting _buildMetadata(workingDirectory=${workingDirectory})`);
 			return undefined;
 		}
 		const result: { [key: string]: unknown } = {};
 		if (this._description) {
 			result.remoteAgentHost = this._description;
+			consoleObservableLogger.debug(`_buildMetadata(workingDirectory=${workingDirectory}): result.remoteAgentHost → ${result.remoteAgentHost}`);
 		}
 		if (workingDirectory) {
 			result.workingDirectoryPath = workingDirectory.fsPath;
+			consoleObservableLogger.debug(`_buildMetadata(workingDirectory=${workingDirectory}): result.workingDirectoryPath → ${result.workingDirectoryPath}`);
 		}
 		return Object.keys(result).length > 0 ? result : undefined;
 	}

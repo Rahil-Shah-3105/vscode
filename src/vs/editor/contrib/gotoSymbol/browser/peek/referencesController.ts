@@ -17,6 +17,7 @@ import { Location } from '../../../../common/languages.js';
 import { PeekContext } from '../../../peekView/browser/peekView.js';
 import { getOuterEditor } from '../../../../browser/widget/codeEditor/embeddedCodeEditorWidget.js';
 import * as nls from '../../../../../nls.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { CommandsRegistry } from '../../../../../platform/commands/common/commands.js';
 import { IConfigurationService } from '../../../../../platform/configuration/common/configuration.js';
 import { ContextKeyExpr, IContextKey, IContextKeyService, RawContextKey } from '../../../../../platform/contextkey/common/contextkey.js';
@@ -187,6 +188,7 @@ export abstract class ReferencesController implements IEditorContribution {
 	}
 
 	changeFocusBetweenPreviewAndReferences() {
+		consoleObservableLogger.debug('>>> Entering changeFocusBetweenPreviewAndReferences()');
 		if (!this._widget) {
 			// can be called while still resolving...
 			return;
@@ -196,9 +198,11 @@ export abstract class ReferencesController implements IEditorContribution {
 		} else {
 			this._widget.focusOnPreviewEditor();
 		}
+		consoleObservableLogger.debug('<<< Exiting changeFocusBetweenPreviewAndReferences()');
 	}
 
 	async goToNextOrPreviousReference(fwd: boolean) {
+		consoleObservableLogger.debug(`>>> Entering goToNextOrPreviousReference(fwd=${fwd})`);
 		if (!this._editor.hasModel() || !this._model || !this._widget) {
 			// can be called while still resolving...
 			return;
@@ -208,12 +212,16 @@ export abstract class ReferencesController implements IEditorContribution {
 			return;
 		}
 		const source = this._model.nearestReference(this._editor.getModel().uri, currentPosition);
+		consoleObservableLogger.debug(`goToNextOrPreviousReference(fwd=${fwd}): source → ${source}`);
 		if (!source) {
 			return;
 		}
 		const target = this._model.nextOrPreviousReference(source, fwd);
+		consoleObservableLogger.debug(`goToNextOrPreviousReference(fwd=${fwd}): target → ${target}`);
 		const editorFocus = this._editor.hasTextFocus();
+		consoleObservableLogger.debug(`goToNextOrPreviousReference(fwd=${fwd}): editorFocus → ${editorFocus}`);
 		const previewEditorFocus = this._widget.isPreviewEditorFocused();
+		consoleObservableLogger.debug(`goToNextOrPreviousReference(fwd=${fwd}): previewEditorFocus → ${previewEditorFocus}`);
 		await this._widget.setSelection(target);
 		await this._gotoReference(target, false);
 		if (editorFocus) {
@@ -221,6 +229,7 @@ export abstract class ReferencesController implements IEditorContribution {
 		} else if (this._widget && previewEditorFocus) {
 			this._widget.focusOnPreviewEditor();
 		}
+		consoleObservableLogger.debug(`<<< Exiting goToNextOrPreviousReference(fwd=${fwd})`);
 	}
 
 	async revealReference(reference: OneReference): Promise<void> {
@@ -306,10 +315,12 @@ export abstract class ReferencesController implements IEditorContribution {
 
 function withController(accessor: ServicesAccessor, fn: (controller: ReferencesController) => void): void {
 	const outerEditor = getOuterEditor(accessor);
+	consoleObservableLogger.debug(`withController(accessor=${accessor},fn=${fn}): outerEditor → ${outerEditor}`);
 	if (!outerEditor) {
 		return;
 	}
 	const controller = ReferencesController.get(outerEditor);
+	consoleObservableLogger.debug(`withController(accessor=${accessor},fn=${fn}): controller → ${controller}`);
 	if (controller) {
 		fn(controller);
 	}
@@ -321,9 +332,11 @@ KeybindingsRegistry.registerCommandAndKeybindingRule({
 	primary: KeyChord(KeyMod.CtrlCmd | KeyCode.KeyK, KeyCode.F2),
 	when: ContextKeyExpr.or(ctxReferenceSearchVisible, PeekContext.inPeekEditor),
 	handler(accessor) {
+		consoleObservableLogger.debug(`>>> Entering handler(accessor=${accessor})`);
 		withController(accessor, controller => {
 			controller.changeFocusBetweenPreviewAndReferences();
 		});
+		consoleObservableLogger.debug(`<<< Exiting handler(accessor=${accessor})`);
 	}
 });
 
@@ -415,6 +428,8 @@ KeybindingsRegistry.registerCommandAndKeybindingRule({
 	handler(accessor: ServicesAccessor) {
 		const listService = accessor.get(IListService);
 		const focus = <unknown[]>listService.lastFocusedList?.getFocus();
+		consoleObservableLogger.debug(`handler(accessor=${accessor}): listService → ${listService}`);
+		consoleObservableLogger.debug(`handler(accessor=${accessor}): focus → ${focus}`);
 		if (Array.isArray(focus) && focus[0] instanceof OneReference) {
 			withController(accessor, controller => controller.openReference(focus[0] as OneReference, true, true));
 		}

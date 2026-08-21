@@ -58,6 +58,7 @@ export class SQLiteStorageDatabase implements IStorageDatabase {
 		private readonly path: string,
 		options: ISQLiteStorageDatabaseOptions = Object.create(null)
 	) {
+		logger.debug(`>>> Entering constructor(path=${path},options=${options})`);
 		this.name = basename(this.path);
 		this.logger = new SQLiteStorageDatabaseLogger(options.logging);
 		this.useWAL = !!options.useWAL;
@@ -69,11 +70,15 @@ export class SQLiteStorageDatabase implements IStorageDatabase {
 		const connection = await this.whenConnected;
 
 		const items = new Map<string, string>();
+		logger.debug(`getItems(): items → ${items}`);
 
 		const rows = await this.all(connection, 'SELECT * FROM ItemTable');
+		logger.debug(`getItems(): rows → ${rows}`);
 		rows.forEach(row => items.set(row.key, row.value));
 
 		if (this.logger.isTracing) {
+			logger.debug('>>> Entering getItems()');
+			logger.debug('<<< Exiting getItems()');
 			this.logger.trace(`[storage ${this.name}] getItems(): ${items.size} rows`);
 		}
 
@@ -81,13 +86,17 @@ export class SQLiteStorageDatabase implements IStorageDatabase {
 	}
 
 	async updateItems(request: IUpdateRequest): Promise<void> {
+		logger.debug(`>>> Entering updateItems(request=${request})`);
 		const connection = await this.whenConnected;
 
+		logger.debug(`<<< Exiting updateItems(request=${request})`);
 		return this.doUpdateItems(connection, request);
 	}
 
 	private doUpdateItems(connection: IDatabaseConnection, request: IUpdateRequest): Promise<void> {
 		if (this.logger.isTracing) {
+			logger.debug(`>>> Entering doUpdateItems(connection=${connection},request=${request})`);
+			logger.debug(`<<< Exiting doUpdateItems(connection=${connection},request=${request})`);
 			this.logger.trace(`[storage ${this.name}] updateItems(): insert(${request.insert ? mapToString(request.insert) : '0'}), delete(${request.delete ? setToString(request.delete) : '0'})`);
 		}
 
@@ -128,6 +137,7 @@ export class SQLiteStorageDatabase implements IStorageDatabase {
 					});
 				});
 			}
+			logger.info(`doUpdateItems(connection,request)=${connection},${request}: save operation took ${Date.now() - startTime} ms`);
 
 			// DELETE
 			if (toDelete?.size) {
@@ -160,15 +170,18 @@ export class SQLiteStorageDatabase implements IStorageDatabase {
 						return `Keys: ${keys.join(', ')}`;
 					});
 				});
+			logger.info(`doUpdateItems(connection,request)=${connection},${request}: delete operation took ${Date.now() - startTime} ms`);
 			}
 		});
 	}
 
 	async optimize(): Promise<void> {
+		logger.debug('>>> Entering optimize()');
 		this.logger.trace(`[storage ${this.name}] vacuum()`);
 
 		const connection = await this.whenConnected;
 
+		logger.debug('<<< Exiting optimize()');
 		return this.exec(connection, 'VACUUM');
 	}
 
@@ -203,6 +216,8 @@ export class SQLiteStorageDatabase implements IStorageDatabase {
 
 						return resolve(); // ignore failing backup
 					});
+					logger.debug('>>> Entering backup()');
+					logger.debug('<<< Exiting backup()');
 				}
 
 				// Recovery: if we detected errors while using the DB or we are using
@@ -219,6 +234,8 @@ export class SQLiteStorageDatabase implements IStorageDatabase {
 						// Re-open the DB fresh
 						return this.doConnect(this.path).then(recoveryConnection => {
 							const closeRecoveryConnection = () => {
+								logger.debug('>>> Entering closeRecoveryConnection()');
+								logger.debug('<<< Exiting closeRecoveryConnection()');
 								return this.doClose(recoveryConnection, undefined /* do not attempt to recover again */);
 							};
 
@@ -242,12 +259,16 @@ export class SQLiteStorageDatabase implements IStorageDatabase {
 	}
 
 	private backup(): Promise<void> {
+		logger.debug('>>> Entering backup()');
 		const backupPath = this.toBackupPath(this.path);
+		logger.debug(`backup(): backupPath → ${backupPath}`);
 
 		return Promises.copy(this.path, backupPath, { preserveSymlinks: false });
 	}
 
 	private toBackupPath(path: string): string {
+		logger.debug(`>>> Entering toBackupPath(path=${path})`);
+		logger.debug(`<<< Exiting toBackupPath(path=${path})`);
 		return `${path}.backup`;
 	}
 
@@ -260,6 +281,8 @@ export class SQLiteStorageDatabase implements IStorageDatabase {
 		const integrity = full ? (row as { integrity_check: string }).integrity_check : (row as { quick_check: string }).quick_check;
 
 		if (connection.isErroneous) {
+			logger.debug(`>>> Entering checkIntegrity(full=${full})`); const _start = Date.now();
+			logger.debug(`<<< Exiting checkIntegrity(full=${full})`);
 			return `${integrity} (last error: ${connection.lastError})`;
 		}
 
@@ -267,6 +290,7 @@ export class SQLiteStorageDatabase implements IStorageDatabase {
 			return `${integrity} (in-memory!)`;
 		}
 
+		logger.info(`checkIntegrity(full=${full}): API call took ${Date.now() - _start} ms`);
 		return integrity;
 	}
 
@@ -276,6 +300,7 @@ export class SQLiteStorageDatabase implements IStorageDatabase {
 		try {
 			return await this.doConnect(path);
 		} catch (error) {
+			logger.debug(`>>> Entering connect(path=${path},retryOnBusy=${retryOnBusy})`);
 			this.logger.error(`[storage ${this.name}] open(): Unable to open DB due to ${error}`);
 
 			// SQLITE_BUSY should only arise if another process is locking the same DB we want
@@ -313,20 +338,26 @@ export class SQLiteStorageDatabase implements IStorageDatabase {
 
 				// In case of any error to open the DB, use an in-memory
 				// DB so that we always have a valid DB to talk to.
+				logger.debug(`<<< Exiting connect(path=${path},retryOnBusy=${retryOnBusy})`);
 				return this.doConnect(SQLiteStorageDatabase.IN_MEMORY_PATH);
 			}
 		}
 	}
 
 	private handleSQLiteError(connection: IDatabaseConnection, msg: string): void {
+		logger.debug(`>>> Entering handleSQLiteError(connection=${connection},msg=${msg})`);
 		connection.isErroneous = true;
 		connection.lastError = msg;
+		logger.debug(`handleSQLiteError(connection=${connection},msg=${msg}): connection.isErroneous → ${connection.isErroneous}`);
+		logger.debug(`handleSQLiteError(connection=${connection},msg=${msg}): connection.lastError → ${connection.lastError}`);
 
 		this.logger.error(msg);
+		logger.debug(`<<< Exiting handleSQLiteError(connection=${connection},msg=${msg})`);
 	}
 
 	private doConnect(path: string): Promise<IDatabaseConnection> {
 		return new Promise((resolve, reject) => {
+		logger.debug(`>>> Entering doConnect(path=${path})`);
 			import('@vscode/sqlite3').then(sqlite3 => {
 				const ctor = (this.logger.isTracing ? sqlite3.default.verbose().Database : sqlite3.default.Database);
 				const connection: IDatabaseConnection = {
@@ -342,6 +373,7 @@ export class SQLiteStorageDatabase implements IStorageDatabase {
 							'PRAGMA user_version = 1;',
 							'CREATE TABLE IF NOT EXISTS ItemTable (key TEXT UNIQUE ON CONFLICT REPLACE, value BLOB);'
 						];
+						const startTime: number = Date.now();
 						if (this.useWAL) {
 							pragmas.push('PRAGMA journal_mode=WAL;');
 						}
@@ -366,10 +398,12 @@ export class SQLiteStorageDatabase implements IStorageDatabase {
 				}
 			}, reject);
 		});
+		logger.debug(`<<< Exiting doConnect(path=${path})`);
 	}
 
 	private exec(connection: IDatabaseConnection, sql: string): Promise<void> {
 		return new Promise((resolve, reject) => {
+		logger.debug(`>>> Entering exec(connection=${connection},sql=${sql})`);
 			connection.db.exec(sql, error => {
 				if (error) {
 					this.handleSQLiteError(connection, `[storage ${this.name}] exec(): ${error}`);
@@ -380,14 +414,17 @@ export class SQLiteStorageDatabase implements IStorageDatabase {
 				return resolve();
 			});
 		});
+		logger.debug(`<<< Exiting exec(connection=${connection},sql=${sql})`);
 	}
 
 	private get(connection: IDatabaseConnection, sql: string): Promise<object> {
 		return new Promise((resolve, reject) => {
+		logger.debug(`>>> Entering get(connection=${connection},sql=${sql})`);
 			connection.db.get(sql, (error, row) => {
 				if (error) {
 					this.handleSQLiteError(connection, `[storage ${this.name}] get(): ${error}`);
 
+				logger.debug(`<<< Exiting get(connection=${connection},sql=${sql})`);
 					return reject(error);
 				}
 
@@ -398,10 +435,12 @@ export class SQLiteStorageDatabase implements IStorageDatabase {
 
 	private all(connection: IDatabaseConnection, sql: string): Promise<{ key: string; value: string }[]> {
 		return new Promise((resolve, reject) => {
+		logger.debug(`>>> Entering all(connection=${connection},sql=${sql})`);
 			connection.db.all(sql, (error, rows) => {
 				if (error) {
 					this.handleSQLiteError(connection, `[storage ${this.name}] all(): ${error}`);
 
+				logger.debug(`<<< Exiting all(connection=${connection},sql=${sql})`);
 					return reject(error);
 				}
 
@@ -432,9 +471,12 @@ export class SQLiteStorageDatabase implements IStorageDatabase {
 
 	private prepare(connection: IDatabaseConnection, sql: string, runCallback: (stmt: Statement) => void, errorDetails: () => string): void {
 		const stmt = connection.db.prepare(sql);
+		logger.debug(`prepare(connection=${connection},sql=${sql},runCallback=${runCallback},errorDetails=${errorDetails}): stmt → ${stmt}`);
 
 		const statementErrorListener = (error: Error) => {
+			logger.debug(`>>> Entering statementErrorListener(error=${error})`);
 			this.handleSQLiteError(connection, `[storage ${this.name}] prepare(): ${error} (${sql}). Details: ${errorDetails()}`);
+			logger.debug(`<<< Exiting statementErrorListener(error=${error})`);
 		};
 
 		stmt.on('error', statementErrorListener);
@@ -462,12 +504,15 @@ class SQLiteStorageDatabaseLogger {
 	private readonly logError: ((error: string | Error) => void) | undefined;
 
 	constructor(options?: ISQLiteStorageDatabaseLoggingOptions) {
+		logger.debug(`>>> Entering constructor(options=${options})`);
 		if (options && typeof options.logTrace === 'function' && process.env[SQLiteStorageDatabaseLogger.VSCODE_TRACE_STORAGE]) {
 			this.logTrace = options.logTrace;
 		}
 
+		logger.debug(`constructor(options=${options}): this.logTrace → ${this.logTrace}`);
 		if (options && typeof options.logError === 'function') {
 			this.logError = options.logError;
+			logger.debug(`constructor(options=${options}): this.logError → ${this.logError}`);
 		}
 	}
 
@@ -476,10 +521,14 @@ class SQLiteStorageDatabaseLogger {
 	}
 
 	trace(msg: string): void {
+		logger.debug(`>>> Entering trace(msg=${msg})`);
 		this.logTrace?.(msg);
+		logger.debug(`<<< Exiting trace(msg=${msg})`);
 	}
 
 	error(error: string | Error): void {
+		logger.debug(`>>> Entering error(error=${error})`);
 		this.logError?.(error);
+		logger.debug(`<<< Exiting error(error=${error})`);
 	}
 }

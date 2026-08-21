@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -17,7 +18,9 @@ export function localizeManifest(logger: ILogger, extensionManifest: IExtensionM
 	try {
 		replaceNLStrings(logger, extensionManifest, translations, fallbackTranslations);
 	} catch (error) {
+		consoleObservableLogger.debug(`>>> Entering localizeManifest(logger=${logger},extensionManifest=${extensionManifest},translations=${translations},fallbackTranslations=${fallbackTranslations})`);
 		logger.error(error?.message ?? error);
+		consoleObservableLogger.debug(`<<< Exiting localizeManifest(logger=${logger},extensionManifest=${extensionManifest},translations=${translations},fallbackTranslations=${fallbackTranslations})`);
 		/*Ignore Error*/
 	}
 	return extensionManifest;
@@ -29,7 +32,9 @@ export function localizeManifest(logger: ILogger, extensionManifest: IExtensionM
  */
 function replaceNLStrings(logger: ILogger, extensionManifest: IExtensionManifest, messages: ITranslations, originalMessages?: ITranslations): void {
 	const processEntry = (obj: Record<string, unknown>, key: string | number, command?: boolean) => {
+		consoleObservableLogger.debug(`>>> Entering replaceNLStrings(logger=${logger},extensionManifest=${extensionManifest},messages=${messages},originalMessages=${originalMessages})`);
 		const value = obj[key];
+		consoleObservableLogger.debug(`>>> Entering processEntry(obj=${obj},key=${key},command=${command})`);
 		if (isString(value)) {
 			const str = value;
 			const length = str.length;
@@ -80,6 +85,8 @@ function replaceNLStrings(logger: ILogger, extensionManifest: IExtensionManifest
 				processEntry(value, i, command);
 			}
 		}
+		consoleObservableLogger.debug(`<<< Exiting replaceNLStrings(logger=${logger},extensionManifest=${extensionManifest},messages=${messages},originalMessages=${originalMessages})`);
+		consoleObservableLogger.debug(`<<< Exiting processEntry(obj=${obj},key=${key},command=${command})`);
 	};
 
 	for (const key in extensionManifest) {

@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import * as dom from '../../../../../../base/browser/dom.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { renderIcon } from '../../../../../../base/browser/ui/iconLabel/iconLabels.js';
 import { Gesture, EventType as TouchEventType } from '../../../../../../base/browser/touch.js';
 import { BaseActionViewItem } from '../../../../../../base/browser/ui/actionbar/actionViewItems.js';
@@ -115,6 +116,7 @@ class MobileChatInputConfigPicker extends Disposable {
 	 */
 	private _watchProviders(providers: readonly { id: string }[]): void {
 		for (const provider of providers) {
+			consoleObservableLogger.debug(`>>> Entering _watchProviders(providers=${providers})`);
 			if (this._providerListeners.has(provider.id)) {
 				continue;
 			}
@@ -123,6 +125,7 @@ class MobileChatInputConfigPicker extends Disposable {
 				continue;
 			}
 			this._providerListeners.set(provider.id, resolved.onDidChangeSessionConfig(() => this._updateTrigger()));
+			consoleObservableLogger.debug(`_watchProviders(providers=${providers}): resolved → ${resolved}`);
 		}
 	}
 
@@ -130,20 +133,29 @@ class MobileChatInputConfigPicker extends Disposable {
 		this._renderDisposables.clear();
 		this._containerElement = container;
 
+		consoleObservableLogger.debug(`render(container=${container}): this._containerElement → ${this._containerElement}`);
 		const slot = dom.append(container, dom.$('.sessions-chat-picker-slot.sessions-chat-picker-slot-mobile-config'));
+		consoleObservableLogger.debug(`render(container=${container}): slot → ${slot}`);
 		this._renderDisposables.add({ dispose: () => slot.remove() });
 		this._slotElement = slot;
 
+		consoleObservableLogger.debug(`render(container=${container}): this._slotElement → ${this._slotElement}`);
 		const trigger = dom.append(slot, dom.$('a.action-label'));
+		consoleObservableLogger.debug(`render(container=${container}): trigger → ${trigger}`);
 		trigger.tabIndex = 0;
 		trigger.role = 'button';
+		consoleObservableLogger.debug(`render(container=${container}): trigger.tabIndex → ${trigger.tabIndex}`);
+		consoleObservableLogger.debug(`render(container=${container}): trigger.role → ${trigger.role}`);
 		this._triggerElement = trigger;
 
 		this._renderDisposables.add(Gesture.addTarget(trigger));
+		consoleObservableLogger.debug(`render(container=${container}): this._triggerElement → ${this._triggerElement}`);
 		for (const eventType of [dom.EventType.CLICK, TouchEventType.Tap]) {
+			consoleObservableLogger.debug(`>>> Entering render(container=${container})`);
 			this._renderDisposables.add(dom.addDisposableListener(trigger, eventType, e => {
 				dom.EventHelper.stop(e, true);
 				this._showSheet();
+			consoleObservableLogger.debug(`<<< Exiting render(container=${container})`);
 			}));
 		}
 		this._renderDisposables.add(dom.addDisposableListener(trigger, dom.EventType.KEY_DOWN, e => {
@@ -154,20 +166,26 @@ class MobileChatInputConfigPicker extends Disposable {
 		}));
 
 		this._updateTrigger();
+		consoleObservableLogger.debug('>>> Entering dispose()');
+		consoleObservableLogger.debug('<<< Exiting dispose()');
 	}
 
 	private _getContext(): IMobileConfigContext | undefined {
 		const session = this._session.get();
+		consoleObservableLogger.debug(`_getContext(): session → ${session}`);
+		consoleObservableLogger.debug('>>> Entering _getContext()');
 		if (!session) {
 			return undefined;
 		}
 		const provider = this._sessionsProvidersService.getProvider(session.providerId);
+		consoleObservableLogger.debug(`_getContext(): provider → ${provider}`);
 		if (!provider || !isAgentHostProvider(provider)) {
 			return undefined;
 		}
 
 		// Mode (optional — agent may not advertise a well-known schema)
 		const config = provider.getSessionConfig(session.sessionId);
+		consoleObservableLogger.debug(`_getContext(): config → ${config}`);
 		const modeSchema = config?.schema.properties[SessionConfigKey.Mode];
 		const modeItems = (modeSchema && isWellKnownModeSchema(modeSchema))
 			? (modeSchema.enum ?? []).map((value, index) => ({
@@ -177,25 +195,32 @@ class MobileChatInputConfigPicker extends Disposable {
 			}))
 			: [];
 		const rawCurrentMode = config?.values[SessionConfigKey.Mode] ?? modeSchema?.default;
+		consoleObservableLogger.debug(`_getContext(): modeItems → ${modeItems}`);
 		const currentMode = (typeof rawCurrentMode === 'string' && modeItems.some(i => i.value === rawCurrentMode))
 			? rawCurrentMode
 			: modeItems[0]?.value;
 
+		consoleObservableLogger.debug(`_getContext(): currentMode → ${currentMode}`);
 		// Model
 		const selectionState = this._selectionModel.state.get();
+		consoleObservableLogger.debug(`_getContext(): selectionState → ${selectionState}`);
 		const modelItems = selectionState.models;
 		const currentModelId = selectionState.currentModel?.identifier;
 		const showAutoModel = selectionState.options.showAutoModel;
 
+		consoleObservableLogger.debug('<<< Exiting _getContext()');
 		return { provider, session, modeItems, currentMode, modelItems, currentModelId, showAutoModel };
 	}
 
 	private _updateTrigger(): void {
 		if (!this._slotElement || !this._triggerElement || !this._containerElement) {
+			consoleObservableLogger.debug('>>> Entering _updateTrigger()');
+			consoleObservableLogger.debug('<<< Exiting _updateTrigger()');
 			return;
 		}
 
 		const ctx = this._getContext();
+		consoleObservableLogger.debug(`_updateTrigger(): ctx → ${ctx}`);
 		// Hide the button when there's nothing to pick (no mode AND no
 		// models). In that state the toolbar is more compact rather than
 		// showing a no-op trigger. Also collapse the wrapping
@@ -215,6 +240,7 @@ class MobileChatInputConfigPicker extends Disposable {
 		// Leading icon: the current mode's icon if a mode is selected,
 		// otherwise nothing.
 		const modeIcon = ctx.currentMode ? getAgentHostModeIcon(ctx.currentMode) : undefined;
+		consoleObservableLogger.debug(`_updateTrigger(): modeIcon → ${modeIcon}`);
 		if (modeIcon) {
 			dom.append(this._triggerElement, renderIcon(modeIcon));
 		}
@@ -233,11 +259,14 @@ class MobileChatInputConfigPicker extends Disposable {
 				? localize('mobileChatInputConfigPicker.autoLabel', "Auto")
 				: localize('mobileChatInputConfigPicker.noModelsLabel', "No models available"));
 		const labelSpan = dom.append(this._triggerElement, dom.$('span.chat-input-picker-label'));
+		consoleObservableLogger.debug(`_updateTrigger(): labelSpan → ${labelSpan}`);
 		labelSpan.textContent = labelText;
 
+		consoleObservableLogger.debug(`_updateTrigger(): labelSpan.textContent → ${labelSpan.textContent}`);
 		const ariaParts: string[] = [];
 		if (ctx.currentMode) {
 			const modeItem = ctx.modeItems.find(i => i.value === ctx.currentMode);
+			consoleObservableLogger.debug(`_updateTrigger(): modeItem → ${modeItem}`);
 			if (modeItem) {
 				ariaParts.push(modeItem.label);
 			}
@@ -252,22 +281,28 @@ class MobileChatInputConfigPicker extends Disposable {
 		// Sheet's mode row writes through `setSessionConfigValue`, so
 		// disable the button while a resolve is in flight.
 		const isResolving = ctx.provider.isSessionConfigResolving(ctx.session.sessionId).get();
+		consoleObservableLogger.debug(`_updateTrigger(): isResolving → ${isResolving}`);
 		this._slotElement.classList.toggle('resolving', isResolving);
 		this._triggerElement.setAttribute('aria-disabled', isResolving ? 'true' : 'false');
 	}
 
 	private _switchToModel(modelIdentifier: string): boolean {
+		consoleObservableLogger.debug(`>>> Entering _switchToModel(modelIdentifier=${modelIdentifier})`);
+		consoleObservableLogger.debug(`<<< Exiting _switchToModel(modelIdentifier=${modelIdentifier})`);
 		return this._selectionModel.selectModel(modelIdentifier);
 	}
 
 	private async _showSheet(): Promise<void> {
 		if (!this._triggerElement) {
+			consoleObservableLogger.debug('>>> Entering _showSheet()');
+			consoleObservableLogger.debug('<<< Exiting _showSheet()');
 			return;
 		}
 		// Sheet's mode row writes through `setSessionConfigValue`; the
 		// button retains its tap target while visually disabled, so
 		// guard explicitly.
 		const ctx = this._getContext();
+		consoleObservableLogger.debug(`_showSheet(): ctx → ${ctx}`);
 		if (ctx && ctx.provider.isSessionConfigResolving(ctx.session.sessionId).get()) {
 			return;
 		}
@@ -276,12 +311,16 @@ class MobileChatInputConfigPicker extends Disposable {
 		// same Mode + Model rows. The presenter's agent-host branch
 		// reads the active session's provider-owned config and models.
 		const trigger = this._triggerElement;
+		consoleObservableLogger.debug(`_showSheet(): trigger → ${trigger}`);
 		const beforeCtx = ctx;
 		const target = createChatPhoneInputTarget(createChatPhoneInputSessionContext(beforeCtx?.session), this._uriIdentityService);
+		consoleObservableLogger.debug(`_showSheet(): target → ${target}`);
 		const beforeMode = beforeCtx?.currentMode;
 		const beforeModeItem = beforeCtx?.modeItems.find(i => i.value === beforeMode);
+		consoleObservableLogger.debug(`_showSheet(): beforeModeItem → ${beforeModeItem}`);
 		const beforeModelId = beforeCtx?.currentModelId;
 		const beforeModel = beforeModelId ? beforeCtx?.modelItems.find(m => m.identifier === beforeModelId) : undefined;
+		consoleObservableLogger.debug(`_showSheet(): beforeModel → ${beforeModel}`);
 		trigger.setAttribute('aria-expanded', 'true');
 		try {
 			await this._phonePresenter.showCombinedModeAndModelSheet(trigger, {
@@ -290,6 +329,7 @@ class MobileChatInputConfigPicker extends Disposable {
 				selectModel: modelIdentifier => this._switchToModel(modelIdentifier),
 			});
 			const afterCtx = this._getContext();
+			consoleObservableLogger.debug(`_showSheet(): afterCtx → ${afterCtx}`);
 			if (beforeCtx && afterCtx && matchesChatPhoneInputTarget(target, createChatPhoneInputSessionContext(afterCtx.session), this._uriIdentityService)) {
 				if (beforeCtx.modeItems.length > 0) {
 					const afterMode = afterCtx.currentMode;
@@ -367,14 +407,17 @@ class MobileChatInputConfigPickerContribution extends Disposable implements IWor
 		@IContextKeyService contextKeyService: IContextKeyService,
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(actionViewItemService=${actionViewItemService},instantiationService=${instantiationService},sessionsService=${sessionsService},contextKeyService=${contextKeyService})`);
 
 		// The agent host owns the "combined config picker" decision: on phone
 		// layouts it replaces the standalone mode + model pickers with a single
 		// bottom sheet. Publish this as a neutral context key so the core model
 		// picker can gate itself out without depending on agent-host identity.
 		const usesCombinedPicker = SessionUsesCombinedConfigPickerContext.bindTo(contextKeyService);
+		consoleObservableLogger.debug(`constructor(actionViewItemService=${actionViewItemService},instantiationService=${instantiationService},sessionsService=${sessionsService},contextKeyService=${contextKeyService}): usesCombinedPicker → ${usesCombinedPicker}`);
 		this._register(autorun(reader => {
 			const session = sessionsService.activeSession.read(reader);
+			consoleObservableLogger.debug(`constructor(actionViewItemService=${actionViewItemService},instantiationService=${instantiationService},sessionsService=${sessionsService},contextKeyService=${contextKeyService}): session → ${session}`);
 			usesCombinedPicker.set(!!session && isAgentHostProviderId(session.providerId));
 		}));
 
@@ -384,6 +427,8 @@ class MobileChatInputConfigPickerContribution extends Disposable implements IWor
 			(_action, _options, scopedInstantiationService) => {
 				const { session } = scopedInstantiationService.invokeFunction(accessor => accessor.get(ISessionContext));
 				const picker = scopedInstantiationService.createInstance(MobileChatInputConfigPicker, session);
+				consoleObservableLogger.debug(`<<< Exiting constructor(actionViewItemService=${actionViewItemService},instantiationService=${instantiationService},sessionsService=${sessionsService},contextKeyService=${contextKeyService})`);
+				consoleObservableLogger.debug(`constructor(actionViewItemService=${actionViewItemService},instantiationService=${instantiationService},sessionsService=${sessionsService},contextKeyService=${contextKeyService}): picker → ${picker}`);
 				return new MobileChatInputConfigPickerActionViewItem(picker);
 			},
 		));

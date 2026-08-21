@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -66,9 +67,11 @@ export class DecorationStyleCache {
 			strikethroughColor ?? 0
 		);
 		if (result) {
+			consoleObservableLogger.debug(`getOrCreateEntry(color=${color},bold=${bold},opacity=${opacity},strikethrough=${strikethrough},strikethroughThickness=${strikethroughThickness},strikethroughColor=${strikethroughColor}): result → ${result}`);
 			return result.id;
 		}
 		const id = this._nextId++;
+		consoleObservableLogger.debug(`getOrCreateEntry(color=${color},bold=${bold},opacity=${opacity},strikethrough=${strikethrough},strikethroughThickness=${strikethroughThickness},strikethroughColor=${strikethroughColor}): id → ${id}`);
 		const entry: IDecorationStyleCacheEntry = {
 			id,
 			color,
@@ -92,6 +95,8 @@ export class DecorationStyleCache {
 
 	getStyleSet(id: number): IDecorationStyleSet | undefined {
 		if (id === 0) {
+			consoleObservableLogger.debug(`>>> Entering getStyleSet(id=${id})`);
+		consoleObservableLogger.debug(`<<< Exiting getStyleSet(id=${id})`);
 			return undefined;
 		}
 		return this._cacheById.get(id);

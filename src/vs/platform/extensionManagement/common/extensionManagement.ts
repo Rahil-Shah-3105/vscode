@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -40,6 +41,7 @@ export interface IProductVersion {
 }
 
 export function TargetPlatformToString(targetPlatform: TargetPlatform) {
+	consoleObservableLogger.debug(`>>> Entering TargetPlatformToString(targetPlatform=${targetPlatform})`);
 	switch (targetPlatform) {
 		case TargetPlatform.WIN32_X64: return 'Windows 64 bit';
 		case TargetPlatform.WIN32_ARM64: return 'Windows ARM';
@@ -59,6 +61,7 @@ export function TargetPlatformToString(targetPlatform: TargetPlatform) {
 		case TargetPlatform.UNIVERSAL: return TargetPlatform.UNIVERSAL;
 		case TargetPlatform.UNKNOWN: return TargetPlatform.UNKNOWN;
 		case TargetPlatform.UNDEFINED: return TargetPlatform.UNDEFINED;
+		consoleObservableLogger.debug(`<<< Exiting TargetPlatformToString(targetPlatform=${targetPlatform})`);
 	}
 }
 
@@ -555,7 +558,9 @@ export enum ExtensionSignatureVerificationCode {
 export class ExtensionManagementError extends Error {
 	constructor(message: string, readonly code: ExtensionManagementErrorCode) {
 		super(message);
+		consoleObservableLogger.debug(`>>> Entering constructor(message=${message},code=${code})`);
 		this.name = code;
+		consoleObservableLogger.debug(`constructor(message=${message},code=${code}): this.name → ${this.name}`);
 	}
 }
 

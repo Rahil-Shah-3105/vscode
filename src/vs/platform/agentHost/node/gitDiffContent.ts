@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -31,6 +32,8 @@ interface IGitBlobUriQuery {
  * @param absolutePath Absolute working-tree path used as the display path.
  */
 export function buildGitBlobUri(sessionUri: string, sha: string, repoRelativePath: string, absolutePath: string): string {
+	consoleObservableLogger.debug(`>>> Entering buildGitBlobUri(sessionUri=${sessionUri},sha=${sha},repoRelativePath=${repoRelativePath},absolutePath=${absolutePath})`);
+	consoleObservableLogger.debug(`<<< Exiting buildGitBlobUri(sessionUri=${sessionUri},sha=${sha},repoRelativePath=${repoRelativePath},absolutePath=${absolutePath})`);
 	return URI.from({
 		scheme: GIT_BLOB_SCHEME,
 		path: absolutePath,
@@ -65,10 +68,14 @@ export function parseGitBlobUri(raw: string): IGitBlobUriFields | undefined {
 		return undefined;
 	}
 	if (parsed.scheme !== GIT_BLOB_SCHEME || !parsed.query) {
+		consoleObservableLogger.debug(`>>> Entering parseGitBlobUri(raw=${raw})`);
+		consoleObservableLogger.error(`Exception in parseGitBlobUri(raw=${raw}): (no error binding)`);
+		consoleObservableLogger.debug(`<<< Exiting parseGitBlobUri(raw=${raw})`);
 		return undefined;
 	}
 	try {
 		const query = JSON.parse(parsed.query) as Partial<IGitBlobUriQuery>;
+		consoleObservableLogger.debug(`parseGitBlobUri(raw=${raw}): query → ${query}`);
 		if (typeof query.sessionUri === 'string' && typeof query.sha === 'string' && typeof query.repoRelativePath === 'string') {
 			return {
 				sessionUri: query.sessionUri,

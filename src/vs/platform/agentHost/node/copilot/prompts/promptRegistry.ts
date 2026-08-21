@@ -7,6 +7,7 @@ import type { SectionOverride, SystemMessageConfig, SystemMessageSection } from 
 import { copilotCliConfigSchema } from '../../../common/copilotCliConfig.js';
 import type { SchemaValue } from '../../../common/agentHostSchema.js';
 import type { ModelSelection } from '../../../common/state/protocol/state.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { appendSystemMessageContent, COPILOT_AGENT_HOST_FILE_LINK_INSTRUCTIONS, COPILOT_AGENT_HOST_WORKSPACELESS_INSTRUCTIONS, COPILOT_AGENT_HOST_SYSTEM_MESSAGE, fullSystemPrompt, sectionOverrides, withDefaultSections } from './systemMessage.js';
 import { resolveToolInstructionsOverride, toolSearchInstructionLines, universalToolInstructions } from './toolInstructions.js';
 
@@ -119,6 +120,8 @@ export class AgentHostPromptRegistry {
 
 	registerPrompt(ctor: IAgentHostPromptCtor): void {
 		if (ctor.matchesModel) {
+			consoleObservableLogger.debug(`>>> Entering registerPrompt(ctor=${ctor})`);
+			consoleObservableLogger.debug(`<<< Exiting registerPrompt(ctor=${ctor})`);
 			this._promptsWithMatcher.push(ctor as PromptWithMatcher);
 		}
 		for (const prefix of ctor.familyPrefixes) {
@@ -128,8 +131,10 @@ export class AgentHostPromptRegistry {
 
 	private _getContributor(model: ModelSelection): IAgentHostPromptCtor | undefined {
 		for (const ctor of this._promptsWithMatcher) {
+			consoleObservableLogger.debug(`>>> Entering _getContributor(model=${model})`);
 			if (ctor.matchesModel(model)) {
 				return ctor;
+			consoleObservableLogger.debug(`<<< Exiting _getContributor(model=${model})`);
 			}
 		}
 		for (const { prefix, ctor } of this._familyPrefixList) {
@@ -154,8 +159,12 @@ export class AgentHostPromptRegistry {
 	 * turn keeps the prompt it launched with.
 	 */
 	resolveSystemMessageConfig(model: ModelSelection | undefined, context: IAgentHostPromptContext): SystemMessageConfig {
+		consoleObservableLogger.debug(`>>> Entering resolveSystemMessageConfig(model=${model},context=${context})`);
 		const config = this._withUniversalSections(this._resolveModelConfig(model, context), context);
+		consoleObservableLogger.debug(`resolveSystemMessageConfig(model=${model},context=${context}): config → ${config}`);
 		const withWorkspacelessScratch = this._withWorkspacelessScratch(config, context);
+		consoleObservableLogger.debug(`resolveSystemMessageConfig(model=${model},context=${context}): withWorkspacelessScratch → ${withWorkspacelessScratch}`);
+		consoleObservableLogger.debug(`<<< Exiting resolveSystemMessageConfig(model=${model},context=${context})`);
 		return appendSystemMessageContent(withWorkspacelessScratch, COPILOT_AGENT_HOST_FILE_LINK_INSTRUCTIONS);
 	}
 
@@ -170,18 +179,24 @@ export class AgentHostPromptRegistry {
 	 */
 	private _resolveModelConfig(model: ModelSelection | undefined, context: IAgentHostPromptContext): SystemMessageConfig {
 		if (!model) {
+			consoleObservableLogger.debug(`>>> Entering _resolveModelConfig(model=${model},context=${context})`);
+			consoleObservableLogger.debug(`<<< Exiting _resolveModelConfig(model=${model},context=${context})`);
 			return COPILOT_AGENT_HOST_SYSTEM_MESSAGE;
 		}
 		const ctor = this._getContributor(model);
+		consoleObservableLogger.debug(`_resolveModelConfig(model=${model},context=${context}): ctor → ${ctor}`);
 		if (!ctor) {
 			return COPILOT_AGENT_HOST_SYSTEM_MESSAGE;
 		}
 		const contributor = new ctor();
+		consoleObservableLogger.debug(`_resolveModelConfig(model=${model},context=${context}): contributor → ${contributor}`);
 		const fullPrompt = contributor.resolveFullSystemPrompt?.(model, context);
+		consoleObservableLogger.debug(`_resolveModelConfig(model=${model},context=${context}): fullPrompt → ${fullPrompt}`);
 		if (fullPrompt !== undefined) {
 			return fullSystemPrompt(fullPrompt);
 		}
 		const sections = contributor.resolveSectionOverrides?.(model, context);
+		consoleObservableLogger.debug(`_resolveModelConfig(model=${model},context=${context}): sections → ${sections}`);
 		// Composed OVER the defaults, so a contributor only overrides what it names.
 		if (sections && Object.keys(sections).length > 0) {
 			return withDefaultSections(sectionOverrides(sections));
@@ -197,13 +212,17 @@ export class AgentHostPromptRegistry {
 	 */
 	private _withUniversalSections(config: SystemMessageConfig, context: IAgentHostPromptContext): SystemMessageConfig {
 		if (config.mode === 'replace') {
+			consoleObservableLogger.debug(`>>> Entering _withUniversalSections(config=${config},context=${context})`);
 			const lines = universalToolInstructions(name => context.hasClientTool(name), toolSearchInstructionLines(context.toolSearchActive));
+			consoleObservableLogger.debug(`_withUniversalSections(config=${config},context=${context}): lines → ${lines}`);
+			consoleObservableLogger.debug(`<<< Exiting _withUniversalSections(config=${config},context=${context})`);
 			return lines ? appendSystemMessageContent(config, lines) : config;
 		}
 		if (config.mode !== 'customize') {
 			return config;
 		}
 		const toolInstructions = resolveToolInstructionsOverride(name => context.hasClientTool(name), config.sections?.tool_instructions, toolSearchInstructionLines(context.toolSearchActive));
+		consoleObservableLogger.debug(`_withUniversalSections(config=${config},context=${context}): toolInstructions → ${toolInstructions}`);
 		if (!toolInstructions) {
 			return config;
 		}
@@ -216,6 +235,8 @@ export class AgentHostPromptRegistry {
 	 */
 	private _withWorkspacelessScratch(config: SystemMessageConfig, context: IAgentHostPromptContext): SystemMessageConfig {
 		if (!context.workspaceless) {
+			consoleObservableLogger.debug(`>>> Entering _withWorkspacelessScratch(config=${config},context=${context})`);
+		consoleObservableLogger.debug(`<<< Exiting _withWorkspacelessScratch(config=${config},context=${context})`);
 			return config;
 		}
 		return appendSystemMessageContent(config, COPILOT_AGENT_HOST_WORKSPACELESS_INSTRUCTIONS);

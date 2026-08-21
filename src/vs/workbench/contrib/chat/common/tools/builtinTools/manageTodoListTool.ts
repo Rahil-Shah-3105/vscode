@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -28,6 +29,7 @@ import { URI } from '../../../../../../base/common/uri.js';
 export const ManageTodoListToolToolId = 'manage_todo_list';
 
 export function createManageTodoListToolData(): IToolData {
+	consoleObservableLogger.debug('>>> Entering createManageTodoListToolData()');
 	const inputSchema: IJSONSchema & { properties: IJSONSchemaMap } = {
 		type: 'object',
 		properties: {
@@ -58,6 +60,7 @@ export function createManageTodoListToolData(): IToolData {
 		required: ['todoList']
 	};
 
+	consoleObservableLogger.debug('<<< Exiting createManageTodoListToolData()');
 	return {
 		id: ManageTodoListToolToolId,
 		toolReferenceName: 'todo',
@@ -177,6 +180,7 @@ export class ManageTodoListTool extends Disposable implements IToolImpl {
 		// When both lists are empty (a no-op write), fall through to the default
 		// "Updated todo list" message rather than showing "Created 0 todos".
 		if (currentTodos.length === 0 && newTodos.length > 0) {
+			consoleObservableLogger.debug(`>>> Entering generatePastTenseMessage(currentTodos=${currentTodos},newTodos=${newTodos})`);
 			return newTodos.length === 1
 				? localize('todo.created.single', "Created 1 todo")
 				: localize('todo.created.multiple', "Created {0} todos", newTodos.length);
@@ -184,6 +188,7 @@ export class ManageTodoListTool extends Disposable implements IToolImpl {
 
 		// Create map for easier comparison
 		const currentTodoMap = new Map(currentTodos.map(todo => [todo.id, todo]));
+		consoleObservableLogger.debug(`generatePastTenseMessage(currentTodos=${currentTodos},newTodos=${newTodos}): currentTodoMap → ${currentTodoMap}`);
 
 		// Check for newly started todos (marked as in-progress) - highest priority
 		const startedTodos = newTodos.filter(newTodo => {
@@ -208,6 +213,7 @@ export class ManageTodoListTool extends Disposable implements IToolImpl {
 			const completedTodo = completedTodos[0]; // Get the first completed todo for the message
 			const totalTodos = newTodos.length;
 			const currentPosition = newTodos.findIndex(todo => todo.id === completedTodo.id) + 1;
+			consoleObservableLogger.debug(`generatePastTenseMessage(currentTodos=${currentTodos},newTodos=${newTodos}): currentPosition → ${currentPosition}`);
 			return localize('todo.completed', "Completed: *{0}* ({1}/{2})", completedTodo.title, currentPosition, totalTodos);
 		}
 
@@ -219,22 +225,29 @@ export class ManageTodoListTool extends Disposable implements IToolImpl {
 				: localize('todo.added.multiple', "Added {0} todos", addedTodos.length);
 		}
 
+		consoleObservableLogger.debug(`generatePastTenseMessage(currentTodos=${currentTodos},newTodos=${newTodos}): addedTodos → ${addedTodos}`);
 		// Default message for other updates
 		return localize('todo.updated', "Updated todo list");
 	}
 
 	private handleRead(todoItems: IChatTodo[], sessionResource: URI): string {
 		if (todoItems.length === 0) {
+			consoleObservableLogger.debug(`>>> Entering handleRead(todoItems=${todoItems},sessionResource=${sessionResource})`);
+			consoleObservableLogger.debug(`<<< Exiting handleRead(todoItems=${todoItems},sessionResource=${sessionResource})`);
 			return 'No todo list found.';
 		}
 
 		const markdownTaskList = this.formatTodoListAsMarkdownTaskList(todoItems);
+		consoleObservableLogger.debug(`handleRead(todoItems=${todoItems},sessionResource=${sessionResource}): markdownTaskList → ${markdownTaskList}`);
 		return `# Todo List\n\n${markdownTaskList}`;
 	}
 
 	private handleReadOperation(chatSessionResource: URI): IToolResult {
+		consoleObservableLogger.debug(`>>> Entering handleReadOperation(chatSessionResource=${chatSessionResource})`);
 		const todoItems = this.chatTodoListService.getTodos(chatSessionResource);
+		consoleObservableLogger.debug(`handleReadOperation(chatSessionResource=${chatSessionResource}): todoItems → ${todoItems}`);
 		const readResult = this.handleRead(todoItems, chatSessionResource);
+		consoleObservableLogger.debug(`handleReadOperation(chatSessionResource=${chatSessionResource}): readResult → ${readResult}`);
 		const statusCounts = this.calculateStatusCounts(todoItems);
 
 		this.telemetryService.publicLog2<TodoListToolInvokedEvent, TodoListToolInvokedClassification>(
@@ -247,6 +260,7 @@ export class ManageTodoListTool extends Disposable implements IToolImpl {
 			}
 		);
 
+		consoleObservableLogger.debug(`<<< Exiting handleReadOperation(chatSessionResource=${chatSessionResource})`);
 		return {
 			content: [{
 				kind: 'text',
@@ -257,6 +271,7 @@ export class ManageTodoListTool extends Disposable implements IToolImpl {
 
 	private handleWriteOperation(args: IManageTodoListToolInputParams, chatSessionResource: URI): IToolResult {
 		if (!args.todoList) {
+			consoleObservableLogger.debug(`>>> Entering handleWriteOperation(args=${args},chatSessionResource=${chatSessionResource})`);
 			return {
 				content: [{
 					kind: 'text',
@@ -272,10 +287,13 @@ export class ManageTodoListTool extends Disposable implements IToolImpl {
 		}));
 
 		const existingTodos = this.chatTodoListService.getTodos(chatSessionResource);
+		consoleObservableLogger.debug(`handleWriteOperation(args=${args},chatSessionResource=${chatSessionResource}): existingTodos → ${existingTodos}`);
 		const changes = this.calculateTodoChanges(existingTodos, todoList);
+		consoleObservableLogger.debug(`handleWriteOperation(args=${args},chatSessionResource=${chatSessionResource}): changes → ${changes}`);
 
 		this.chatTodoListService.setTodos(chatSessionResource, todoList);
 		const statusCounts = this.calculateStatusCounts(todoList);
+		consoleObservableLogger.debug(`handleWriteOperation(args=${args},chatSessionResource=${chatSessionResource}): statusCounts → ${statusCounts}`);
 
 		// Build warnings
 		const warnings: string[] = [];
@@ -312,14 +330,21 @@ export class ManageTodoListTool extends Disposable implements IToolImpl {
 	}
 
 	private calculateStatusCounts(todos: IChatTodo[]): { notStartedCount: number; inProgressCount: number; completedCount: number } {
+		consoleObservableLogger.debug(`>>> Entering calculateStatusCounts(todos=${todos})`);
 		const notStartedCount = todos.filter(todo => todo.status === 'not-started').length;
+		consoleObservableLogger.debug(`calculateStatusCounts(todos=${todos}): notStartedCount → ${notStartedCount}`);
 		const inProgressCount = todos.filter(todo => todo.status === 'in-progress').length;
+		consoleObservableLogger.debug(`calculateStatusCounts(todos=${todos}): inProgressCount → ${inProgressCount}`);
 		const completedCount = todos.filter(todo => todo.status === 'completed').length;
+		consoleObservableLogger.debug(`calculateStatusCounts(todos=${todos}): completedCount → ${completedCount}`);
+		consoleObservableLogger.debug(`<<< Exiting calculateStatusCounts(todos=${todos})`);
 		return { notStartedCount, inProgressCount, completedCount };
 	}
 
 	private formatTodoListAsMarkdownTaskList(todoList: IChatTodo[]): string {
 		if (todoList.length === 0) {
+			consoleObservableLogger.debug(`>>> Entering formatTodoListAsMarkdownTaskList(todoList=${todoList})`);
+			consoleObservableLogger.debug(`<<< Exiting formatTodoListAsMarkdownTaskList(todoList=${todoList})`);
 			return '';
 		}
 
@@ -348,17 +373,22 @@ export class ManageTodoListTool extends Disposable implements IToolImpl {
 		// Assume arrays are equivalent in order; compare index-by-index
 		let modified = 0;
 		const minLen = Math.min(oldList.length, newList.length);
+		consoleObservableLogger.debug(`calculateTodoChanges(oldList=${oldList},newList=${newList}): minLen → ${minLen}`);
 		for (let i = 0; i < minLen; i++) {
+			consoleObservableLogger.debug(`>>> Entering calculateTodoChanges(oldList=${oldList},newList=${newList})`);
 			const o = oldList[i];
 			const n = newList[i];
 			if (o.title !== n.title || o.status !== n.status) {
 				modified++;
+			consoleObservableLogger.debug(`<<< Exiting calculateTodoChanges(oldList=${oldList},newList=${newList})`);
 			}
 		}
 
 		const added = Math.max(0, newList.length - oldList.length);
+		consoleObservableLogger.debug(`calculateTodoChanges(oldList=${oldList},newList=${newList}): added → ${added}`);
 		const removed = Math.max(0, oldList.length - newList.length);
 		const totalChanges = added + removed + modified;
+		consoleObservableLogger.debug(`calculateTodoChanges(oldList=${oldList},newList=${newList}): removed → ${removed}`);
 		return totalChanges;
 	}
 }

@@ -7,6 +7,7 @@ import { userInfo } from 'os';
 import * as platform from '../common/platform.js';
 import { getFirstAvailablePowerShellInstallation } from './powershell.js';
 import * as processes from './processes.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 
 /**
  * Gets the detected default shell for the _system_, not to be confused with VS Code's _default_
@@ -15,9 +16,11 @@ import * as processes from './processes.js';
  */
 export async function getSystemShell(os: platform.OperatingSystem, env: platform.IProcessEnvironment): Promise<string> {
 	if (os === platform.OperatingSystem.Windows) {
+		consoleObservableLogger.debug(`>>> Entering getSystemShell(os=${os},env=${env})`);
 		if (platform.isWindows) {
 			return getSystemShellWindows();
 		}
+		consoleObservableLogger.debug(`<<< Exiting getSystemShell(os=${os},env=${env})`);
 		// Don't detect Windows shell when not on Windows
 		return processes.getWindowsShell(env);
 	}
@@ -29,6 +32,8 @@ let _TERMINAL_DEFAULT_SHELL_UNIX_LIKE: string | null = null;
 function getSystemShellUnixLike(os: platform.OperatingSystem, env: platform.IProcessEnvironment): string {
 	// Only use $SHELL for the current OS
 	if (platform.isLinux && os === platform.OperatingSystem.Macintosh || platform.isMacintosh && os === platform.OperatingSystem.Linux) {
+		consoleObservableLogger.debug(`>>> Entering getSystemShellUnixLike(os=${os},env=${env})`);
+		consoleObservableLogger.error(`Exception in getSystemShellUnixLike(os=${os},env=${env}): ${(err as Error).message}`, err);
 		return '/bin/bash';
 	}
 
@@ -58,13 +63,16 @@ function getSystemShellUnixLike(os: platform.OperatingSystem, env: platform.IPro
 		}
 		_TERMINAL_DEFAULT_SHELL_UNIX_LIKE = unixLikeTerminal;
 	}
+	consoleObservableLogger.debug(`getSystemShellUnixLike(os=${os},env=${env}): _TERMINAL_DEFAULT_SHELL_UNIX_LIKE → ${_TERMINAL_DEFAULT_SHELL_UNIX_LIKE}`);
 	return _TERMINAL_DEFAULT_SHELL_UNIX_LIKE;
 }
 
 let _TERMINAL_DEFAULT_SHELL_WINDOWS: string | null = null;
 async function getSystemShellWindows(): Promise<string> {
 	if (!_TERMINAL_DEFAULT_SHELL_WINDOWS) {
+		consoleObservableLogger.debug('>>> Entering getSystemShellWindows()');
 		_TERMINAL_DEFAULT_SHELL_WINDOWS = (await getFirstAvailablePowerShellInstallation())!.exePath;
 	}
+	consoleObservableLogger.debug(`getSystemShellWindows(): _TERMINAL_DEFAULT_SHELL_WINDOWS → ${_TERMINAL_DEFAULT_SHELL_WINDOWS}`);
 	return _TERMINAL_DEFAULT_SHELL_WINDOWS;
 }

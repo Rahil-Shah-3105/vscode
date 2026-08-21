@@ -6,6 +6,7 @@
 import { CancellationToken } from '../../../base/common/cancellation.js';
 import { localize } from '../../../nls.js';
 import type { URI } from '../common/state/protocol/common/state.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { CompletionItem, CompletionItemKind, CompletionsParams } from '../common/state/protocol/commands.js';
 import { MessageAttachmentKind } from '../common/state/protocol/state.js';
 import { toCommandCompletionAttachmentMeta } from '../common/meta/agentCompletionAttachmentMeta.js';
@@ -31,6 +32,7 @@ export const RENAME_SLASH_COMMAND = 'rename';
 export function parseRenameCommand(prompt: string): string | undefined {
 	const match = /^\/rename(?:$|\s+([\s\S]*))/.exec(prompt);
 	if (!match) {
+		consoleObservableLogger.debug(`>>> Entering parseRenameCommand(prompt=${prompt})`);
 		return undefined;
 	}
 	return (match[1] ?? '').trim();

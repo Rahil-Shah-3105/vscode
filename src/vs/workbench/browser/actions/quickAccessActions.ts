@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -144,11 +145,14 @@ registerAction2(class QuickAccessAction extends Action2 {
 			},
 			f1: true
 		});
+		consoleObservableLogger.debug('<<< Exiting constructor()');
 	}
 
 	run(accessor: ServicesAccessor, prefix: undefined): void {
+		consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor},prefix=${prefix})`);
 		const quickInputService = accessor.get(IQuickInputService);
 		quickInputService.quickAccess.show(typeof prefix === 'string' ? prefix : undefined, { preserveValue: typeof prefix === 'string' /* preserve as is if provided */ });
+		consoleObservableLogger.debug(`<<< Exiting run(accessor=${accessor},prefix=${prefix})`);
 	}
 });
 
@@ -167,6 +171,7 @@ registerAction2(class QuickAccessAction extends Action2 {
 
 	async run(accessor: ServicesAccessor): Promise<void> {
 		const openClassicQuickAccess = (): void => {
+			consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor})`);
 			const quickInputService = accessor.get(IQuickInputService);
 			const providerOptions: AnythingQuickAccessProviderRunOptions = {
 				includeHelp: true,
@@ -176,22 +181,29 @@ registerAction2(class QuickAccessAction extends Action2 {
 				preserveValue: true,
 				providerOptions
 			});
+			consoleObservableLogger.debug('>>> Entering openClassicQuickAccess()');
 		};
 
 		const configurationService = accessor.get(IConfigurationService);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): configurationService → ${configurationService}`);
 		const commandService = accessor.get(ICommandService);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): commandService → ${commandService}`);
 		const aiFeaturesDisabled = configurationService.getValue<boolean>(ChatAIDisabledSettingId) === true;
+		consoleObservableLogger.debug(`run(accessor=${accessor}): aiFeaturesDisabled → ${aiFeaturesDisabled}`);
 		const useUnifiedQuickAccess = !aiFeaturesDisabled && configurationService.getValue<boolean>(UNIFIED_AGENTS_BAR_SETTING) === true;
+		consoleObservableLogger.debug(`run(accessor=${accessor}): useUnifiedQuickAccess → ${useUnifiedQuickAccess}`);
 		if (useUnifiedQuickAccess) {
 			try {
 				await commandService.executeCommand('workbench.action.unifiedQuickAccess');
 			} catch {
+				consoleObservableLogger.error(`Exception in run(accessor=${accessor}): (no error binding)`);
 				openClassicQuickAccess();
 			}
 			return;
 		}
 
 		openClassicQuickAccess();
+		consoleObservableLogger.debug(`<<< Exiting run(accessor=${accessor})`);
 	}
 });
 
@@ -219,9 +231,13 @@ class BaseQuickAccessNavigateAction extends Action2 {
 
 	async run(accessor: ServicesAccessor): Promise<void> {
 		const keybindingService = accessor.get(IKeybindingService);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): keybindingService → ${keybindingService}`);
 		const quickInputService = accessor.get(IQuickInputService);
+		consoleObservableLogger.debug(`run(accessor=${accessor},prefix=${prefix}): quickInputService → ${quickInputService}`);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): quickInputService → ${quickInputService}`);
 
 		const keys = keybindingService.lookupKeybindings(this.id);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): keys → ${keys}`);
 		const quickNavigate = this.quickNavigate ? { keybindings: keys } : undefined;
 
 		quickInputService.navigate(this.next, quickNavigate);

@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -60,7 +61,10 @@ abstract class BaseAstNode {
 	}
 
 	public constructor(length: Length) {
+		consoleObservableLogger.debug(`>>> Entering constructor(length=${length})`);
+		consoleObservableLogger.debug(`constructor(length=${length}): this._length → ${this._length}`);
 		this._length = length;
+		consoleObservableLogger.debug(`<<< Exiting constructor(length=${length},openingBracket=${openingBracket},child=${child},closingBracket=${closingBracket},missingOpeningBracketIds=${missingOpeningBracketIds})`);
 	}
 
 	/**
@@ -101,6 +105,7 @@ export class PairAstNode extends BaseAstNode {
 		if (closingBracket) {
 			length = lengthAdd(length, closingBracket.length);
 		}
+		const startTime: number = Date.now();
 		return new PairAstNode(length, openingBracket, child, closingBracket, child ? child.missingOpeningBracketIds : SmallImmutableSet.getEmpty());
 	}
 
@@ -108,6 +113,8 @@ export class PairAstNode extends BaseAstNode {
 		return AstNodeKind.Pair;
 	}
 	public get listHeight() {
+		consoleObservableLogger.debug('>>> Entering listHeight()');
+		consoleObservableLogger.debug('<<< Exiting listHeight()');
 		return 0;
 	}
 	public get childrenLength(): number {
@@ -117,6 +124,7 @@ export class PairAstNode extends BaseAstNode {
 		switch (idx) {
 			case 0: return this.openingBracket;
 			case 1: return this.child;
+			consoleObservableLogger.debug(`<<< Exiting getChild(idx=${idx})`);
 			case 2: return this.closingBracket;
 		}
 		throw new Error('Invalid child index');
@@ -126,6 +134,7 @@ export class PairAstNode extends BaseAstNode {
 	 * Avoid using this property, it allocates an array!
 	*/
 	public get children() {
+		consoleObservableLogger.debug('>>> Entering children()');
 		const result: AstNode[] = [];
 		result.push(this.openingBracket);
 		if (this.child) {
@@ -134,6 +143,7 @@ export class PairAstNode extends BaseAstNode {
 		if (this.closingBracket) {
 			result.push(this.closingBracket);
 		}
+		consoleObservableLogger.debug('<<< Exiting children()');
 		return result;
 	}
 
@@ -148,6 +158,7 @@ export class PairAstNode extends BaseAstNode {
 	}
 
 	public canBeReused(openBracketIds: SmallImmutableSet<OpeningBracketId>) {
+		consoleObservableLogger.debug(`>>> Entering canBeReused(openBracketIds=${openBracketIds})`);
 		if (this.closingBracket === null) {
 			// Unclosed pair ast nodes only
 			// end at the end of the document
@@ -167,6 +178,8 @@ export class PairAstNode extends BaseAstNode {
 	}
 
 	public flattenLists(): PairAstNode {
+		consoleObservableLogger.debug('>>> Entering flattenLists()');
+		consoleObservableLogger.debug('<<< Exiting flattenLists()');
 		return PairAstNode.create(
 			this.openingBracket.flattenLists(),
 			this.child && this.child.flattenLists(),
@@ -175,6 +188,8 @@ export class PairAstNode extends BaseAstNode {
 	}
 
 	public deepClone(): PairAstNode {
+		consoleObservableLogger.debug('>>> Entering deepClone()');
+		consoleObservableLogger.debug('<<< Exiting deepClone()');
 		return new PairAstNode(
 			this.length,
 			this.openingBracket.deepClone(),
@@ -185,6 +200,8 @@ export class PairAstNode extends BaseAstNode {
 	}
 
 	public computeMinIndentation(offset: Length, textModel: ITextModel): number {
+		consoleObservableLogger.debug(`>>> Entering computeMinIndentation(offset=${offset},textModel=${textModel})`);
+		consoleObservableLogger.debug(`computeMinIndentation(offset=${offset},textModel=${textModel}): this.cachedMinIndentation → ${this.cachedMinIndentation}`);
 		return this.child ? this.child.computeMinIndentation(lengthAdd(offset, this.openingBracket.length), textModel) : Number.MAX_SAFE_INTEGER;
 	}
 }
@@ -196,13 +213,16 @@ export abstract class ListAstNode extends BaseAstNode {
 	public static create23(item1: AstNode, item2: AstNode, item3: AstNode | null, immutable: boolean = false): ListAstNode {
 		let length = item1.length;
 		let missingBracketIds = item1.missingOpeningBracketIds;
+		consoleObservableLogger.debug(`create23(item1=${item1},item2=${item2},item3=${item3},immutable=${immutable}): missingBracketIds → ${missingBracketIds}`);
 
 		if (item1.listHeight !== item2.listHeight) {
+			consoleObservableLogger.debug(`>>> Entering create23(item1=${item1},item2=${item2},item3=${item3},immutable=${immutable})`);
 			throw new Error('Invalid list heights');
 		}
 
 		length = lengthAdd(length, item2.length);
 		missingBracketIds = missingBracketIds.merge(item2.missingOpeningBracketIds);
+		consoleObservableLogger.info(`create23(item1,item2,item3,immutable)=${item1},${item2},${item3},${immutable}: update operation took ${Date.now() - startTime} ms`);
 
 		if (item3) {
 			if (item1.listHeight !== item3.listHeight) {
@@ -210,6 +230,7 @@ export abstract class ListAstNode extends BaseAstNode {
 			}
 			length = lengthAdd(length, item3.length);
 			missingBracketIds = missingBracketIds.merge(item3.missingOpeningBracketIds);
+			consoleObservableLogger.debug(`create23(item1=${item1},item2=${item2},item3=${item3},immutable=${immutable}): length → ${length}`);
 		}
 		return immutable
 			? new Immutable23ListAstNode(length, item1.listHeight + 1, item1, item2, item3, missingBracketIds)
@@ -218,10 +239,14 @@ export abstract class ListAstNode extends BaseAstNode {
 
 	public static create(items: AstNode[], immutable: boolean = false): ListAstNode {
 		if (items.length === 0) {
+			consoleObservableLogger.debug(`>>> Entering create(items=${items},immutable=${immutable})`);
+			consoleObservableLogger.debug(`<<< Exiting create(openingBracket=${openingBracket},child=${child},closingBracket=${closingBracket})`);
 			return this.getEmpty();
 		} else {
 			let length = items[0].length;
+			consoleObservableLogger.debug(`create(items=${items},immutable=${immutable}): length → ${length}`);
 			let unopenedBrackets = items[0].missingOpeningBracketIds;
+			consoleObservableLogger.debug(`create(items=${items},immutable=${immutable}): unopenedBrackets → ${unopenedBrackets}`);
 			for (let i = 1; i < items.length; i++) {
 				length = lengthAdd(length, items[i].length);
 				unopenedBrackets = unopenedBrackets.merge(items[i].missingOpeningBracketIds);
@@ -233,6 +258,8 @@ export abstract class ListAstNode extends BaseAstNode {
 	}
 
 	public static getEmpty() {
+		consoleObservableLogger.debug('>>> Entering getEmpty()');
+		consoleObservableLogger.debug('<<< Exiting getEmpty()');
 		return new ImmutableArrayListAstNode(lengthZero, 0, [], SmallImmutableSet.getEmpty());
 	}
 
@@ -255,10 +282,13 @@ export abstract class ListAstNode extends BaseAstNode {
 		private _missingOpeningBracketIds: SmallImmutableSet<OpeningBracketId>
 	) {
 		super(length);
+		consoleObservableLogger.debug(`>>> Entering constructor(length=${length},listHeight=${listHeight},_missingOpeningBracketIds=${_missingOpeningBracketIds})`);
 	}
 
 	protected throwIfImmutable(): void {
+		consoleObservableLogger.debug('>>> Entering throwIfImmutable()');
 		// NOOP
+		consoleObservableLogger.debug('<<< Exiting throwIfImmutable()');
 	}
 
 	protected abstract setChild(idx: number, child: AstNode): void;
@@ -267,13 +297,19 @@ export abstract class ListAstNode extends BaseAstNode {
 		this.throwIfImmutable();
 		const childCount = this.childrenLength;
 		if (childCount === 0) {
+			consoleObservableLogger.debug('>>> Entering makeLastElementMutable()');
+			consoleObservableLogger.debug('<<< Exiting makeLastElementMutable()');
 			return undefined;
 		}
 		const lastChild = this.getChild(childCount - 1)!;
+		consoleObservableLogger.debug(`makeLastElementMutable(): lastChild → ${lastChild}`);
 		const mutable = lastChild.kind === AstNodeKind.List ? lastChild.toMutable() : lastChild;
+		consoleObservableLogger.debug(`makeLastElementMutable(): mutable → ${mutable}`);
 		if (lastChild !== mutable) {
 			this.setChild(childCount - 1, mutable);
 		}
+		consoleObservableLogger.debug(`>>> Entering setChild(idx=${idx},node=${node})`);
+		consoleObservableLogger.debug(`<<< Exiting setChild(idx=${idx},node=${node})`);
 		return mutable;
 	}
 
@@ -281,10 +317,14 @@ export abstract class ListAstNode extends BaseAstNode {
 		this.throwIfImmutable();
 		const childCount = this.childrenLength;
 		if (childCount === 0) {
+			consoleObservableLogger.debug('>>> Entering makeFirstElementMutable()');
+			consoleObservableLogger.debug('<<< Exiting makeFirstElementMutable()');
 			return undefined;
 		}
 		const firstChild = this.getChild(0)!;
+		consoleObservableLogger.debug(`makeFirstElementMutable(): firstChild → ${firstChild}`);
 		const mutable = firstChild.kind === AstNodeKind.List ? firstChild.toMutable() : firstChild;
+		consoleObservableLogger.debug(`makeFirstElementMutable(): mutable → ${mutable}`);
 		if (firstChild !== mutable) {
 			this.setChild(0, mutable);
 		}
@@ -318,19 +358,25 @@ export abstract class ListAstNode extends BaseAstNode {
 		this.throwIfImmutable();
 
 		const count = this.childrenLength;
+		consoleObservableLogger.debug(`handleChildrenChanged(): count → ${count}`);
 
 		let length = this.getChild(0)!.length;
+		consoleObservableLogger.debug(`handleChildrenChanged(): length → ${length}`);
 		let unopenedBrackets = this.getChild(0)!.missingOpeningBracketIds;
+		consoleObservableLogger.debug(`handleChildrenChanged(): unopenedBrackets → ${unopenedBrackets}`);
 
 		for (let i = 1; i < count; i++) {
+			consoleObservableLogger.debug('>>> Entering handleChildrenChanged()');
 			const child = this.getChild(i)!;
 			length = lengthAdd(length, child.length);
 			unopenedBrackets = unopenedBrackets.merge(child.missingOpeningBracketIds);
+			consoleObservableLogger.debug(`handleChildrenChanged(): child → ${child}`);
 		}
 
 		this._length = length;
 		this._missingOpeningBracketIds = unopenedBrackets;
 		this.cachedMinIndentation = -1;
+		consoleObservableLogger.debug(`handleChildrenChanged(): this.cachedMinIndentation → ${this.cachedMinIndentation}`);
 	}
 
 	public flattenLists(): ListAstNode {
@@ -394,6 +440,8 @@ class TwoThreeListAstNode extends ListAstNode {
 			case 1: this._item2 = node; return;
 			case 2: this._item3 = node; return;
 		}
+		consoleObservableLogger.debug(`>>> Entering setChild(idx=${idx},child=${child})`);
+		consoleObservableLogger.debug(`<<< Exiting setChild(idx=${idx},child=${child})`);
 		throw new Error('Invalid child index');
 	}
 
@@ -420,6 +468,7 @@ class TwoThreeListAstNode extends ListAstNode {
 		missingOpeningBracketIds: SmallImmutableSet<OpeningBracketId>
 	) {
 		super(length, listHeight, missingOpeningBracketIds);
+		consoleObservableLogger.debug(`>>> Entering constructor(length=${length},listHeight=${listHeight},_item1=${_item1},_item2=${_item2},_item3=${_item3},missingOpeningBracketIds=${missingOpeningBracketIds})`);
 	}
 
 	public deepClone(): ListAstNode {
@@ -435,50 +484,66 @@ class TwoThreeListAstNode extends ListAstNode {
 
 	public appendChildOfSameHeight(node: AstNode): void {
 		if (this._item3) {
+			consoleObservableLogger.debug(`>>> Entering appendChildOfSameHeight(node=${node})`);
 			throw new Error('Cannot append to a full (2,3) tree node');
 		}
 		this.throwIfImmutable();
 		this._item3 = node;
 		this.handleChildrenChanged();
+		consoleObservableLogger.debug(`appendChildOfSameHeight(node=${node}): this._item3 → ${this._item3}`);
 	}
 
 	public unappendChild(): AstNode | undefined {
 		if (!this._item3) {
+			consoleObservableLogger.debug('>>> Entering unappendChild()');
+			consoleObservableLogger.debug('<<< Exiting unappendChild()');
 			throw new Error('Cannot remove from a non-full (2,3) tree node');
 		}
 		this.throwIfImmutable();
 		const result = this._item3;
+		consoleObservableLogger.debug(`unappendChild(): result → ${result}`);
 		this._item3 = null;
 		this.handleChildrenChanged();
+		consoleObservableLogger.debug(`unappendChild(): this._item3 → ${this._item3}`);
 		return result;
 	}
 
 	public prependChildOfSameHeight(node: AstNode): void {
 		if (this._item3) {
+			consoleObservableLogger.debug(`>>> Entering prependChildOfSameHeight(node=${node})`);
 			throw new Error('Cannot prepend to a full (2,3) tree node');
 		}
 		this.throwIfImmutable();
 		this._item3 = this._item2;
 		this._item2 = this._item1;
+		consoleObservableLogger.debug(`prependChildOfSameHeight(node=${node}): this._item3 → ${this._item3}`);
 		this._item1 = node;
 		this.handleChildrenChanged();
+		consoleObservableLogger.debug(`prependChildOfSameHeight(node=${node}): this._item2 → ${this._item2}`);
 	}
 
 	public unprependChild(): AstNode | undefined {
 		if (!this._item3) {
+			consoleObservableLogger.debug('>>> Entering unprependChild()');
+			consoleObservableLogger.debug('<<< Exiting unprependChild()');
 			throw new Error('Cannot remove from a non-full (2,3) tree node');
 		}
 		this.throwIfImmutable();
 		const result = this._item1;
+		consoleObservableLogger.debug(`unprependChild(): result → ${result}`);
 		this._item1 = this._item2;
 		this._item2 = this._item3;
 		this._item3 = null;
+		consoleObservableLogger.debug(`unprependChild(): this._item1 → ${this._item1}`);
 
 		this.handleChildrenChanged();
+		consoleObservableLogger.debug(`unprependChild(): this._item2 → ${this._item2}`);
 		return result;
 	}
 
 	override toMutable(): ListAstNode {
+		consoleObservableLogger.debug('>>> Entering toMutable()');
+		consoleObservableLogger.debug('<<< Exiting toMutable()');
 		return this;
 	}
 }
@@ -520,6 +585,7 @@ class ArrayListAstNode extends ListAstNode {
 		missingOpeningBracketIds: SmallImmutableSet<OpeningBracketId>
 	) {
 		super(length, listHeight, missingOpeningBracketIds);
+		consoleObservableLogger.debug(`>>> Entering constructor(length=${length},listHeight=${listHeight},_children=${_children},missingOpeningBracketIds=${missingOpeningBracketIds})`);
 	}
 
 	deepClone(): ListAstNode {
@@ -665,10 +731,14 @@ export class BracketAstNode extends ImmutableLeafAstNode {
 	}
 
 	public get text() {
+		consoleObservableLogger.debug('>>> Entering text()');
+		consoleObservableLogger.debug('<<< Exiting text()');
 		return this.bracketInfo.bracketText;
 	}
 
 	public get languageId() {
+		consoleObservableLogger.debug('>>> Entering languageId()');
+		consoleObservableLogger.debug('<<< Exiting languageId()');
 		return this.bracketInfo.languageId;
 	}
 
@@ -694,6 +764,7 @@ export class InvalidBracketAstNode extends ImmutableLeafAstNode {
 	public constructor(closingBrackets: SmallImmutableSet<OpeningBracketId>, length: Length) {
 		super(length);
 		this.missingOpeningBracketIds = closingBrackets;
+		consoleObservableLogger.debug(`constructor(closingBrackets=${closingBrackets},length=${length}): this.missingOpeningBracketIds → ${this.missingOpeningBracketIds}`);
 	}
 
 	public canBeReused(openedBracketIds: SmallImmutableSet<OpeningBracketId>) {

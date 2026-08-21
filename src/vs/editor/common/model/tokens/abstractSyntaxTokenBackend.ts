@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -31,6 +32,7 @@ export class AttachedViews implements IDisposable {
 	public readonly visibleLineRanges: IObservable<readonly LineRange[]>;
 
 	constructor() {
+		consoleObservableLogger.debug('>>> Entering constructor()');
 		this.visibleLineRanges = derivedOpts({
 			owner: this,
 			equalsFn: arrayEqualsC(thisEqualsC())
@@ -39,12 +41,15 @@ export class AttachedViews implements IDisposable {
 			const ranges = LineRange.joinMany(
 				[...this._views].map(view => view.state.read(reader)?.visibleLineRanges ?? [])
 			);
+		consoleObservableLogger.debug('<<< Exiting constructor()');
 			return ranges;
 		});
 	}
 
 	public attachView(): IAttachedView {
 		const view = new AttachedViewImpl((state) => {
+			consoleObservableLogger.debug('>>> Entering attachView()');
+			consoleObservableLogger.debug('<<< Exiting attachView()');
 			this._onDidChangeVisibleRanges.fire({ view, state });
 		});
 		this._views.add(view);
@@ -53,13 +58,17 @@ export class AttachedViews implements IDisposable {
 	}
 
 	public detachView(view: IAttachedView): void {
+		consoleObservableLogger.debug(`>>> Entering detachView(view=${view})`);
 		this._views.delete(view as AttachedViewImpl);
 		this._onDidChangeVisibleRanges.fire({ view, state: undefined });
 		this._viewsChanged.trigger(undefined);
+		consoleObservableLogger.debug(`<<< Exiting detachView(view=${view})`);
 	}
 
 	public dispose(): void {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		this._onDidChangeVisibleRanges.dispose();
+		consoleObservableLogger.debug('<<< Exiting dispose()');
 	}
 }
 
@@ -74,6 +83,8 @@ export class AttachedViewState {
 
 	public equals(other: AttachedViewState): boolean {
 		if (this === other) {
+			consoleObservableLogger.debug(`>>> Entering equals(other=${other})`);
+			consoleObservableLogger.debug(`<<< Exiting equals(other=${other})`);
 			return true;
 		}
 		if (!equals(this.visibleLineRanges, other.visibleLineRanges, (a, b) => a.equals(b))) {
@@ -93,14 +104,21 @@ class AttachedViewImpl implements IAttachedView {
 	constructor(
 		private readonly handleStateChange: (state: AttachedViewState) => void
 	) {
+		consoleObservableLogger.debug(`>>> Entering constructor(handleStateChange=${handleStateChange})`);
 		this._state = observableValueOpts<AttachedViewState | undefined>({ owner: this, equalsFn: equalsIfDefinedC((a, b) => a.equals(b)) }, undefined);
+		consoleObservableLogger.debug(`>>> Entering handleStateChange(state=${state})`);
+		consoleObservableLogger.debug(`handleStateChange(state=${state}): this._lineRanges → ${this._lineRanges}`);
+		consoleObservableLogger.debug(`<<< Exiting handleStateChange(state=${state})`);
 	}
 
 	setVisibleLines(visibleLines: { startLineNumber: number; endLineNumber: number }[], stabilized: boolean): void {
+		consoleObservableLogger.debug(`>>> Entering setVisibleLines(visibleLines=${visibleLines},stabilized=${stabilized})`);
 		const visibleLineRanges = visibleLines.map((line) => new LineRange(line.startLineNumber, line.endLineNumber + 1));
+		consoleObservableLogger.debug(`setVisibleLines(visibleLines=${visibleLines},stabilized=${stabilized}): visibleLineRanges → ${visibleLineRanges}`);
 		const state = new AttachedViewState(visibleLineRanges, stabilized);
 		this._state.set(state, undefined, undefined);
 		this.handleStateChange(state);
+		consoleObservableLogger.debug(`<<< Exiting setVisibleLines(visibleLines=${visibleLines},stabilized=${stabilized})`);
 	}
 }
 
@@ -118,6 +136,7 @@ export class AttachedViewHandler extends Disposable {
 
 	private update(): void {
 		if (equals(this._computedLineRanges, this._lineRanges, (a, b) => a.equals(b))) {
+			consoleObservableLogger.debug('>>> Entering update()');
 			return;
 		}
 		this._computedLineRanges = this._lineRanges;
@@ -127,10 +146,12 @@ export class AttachedViewHandler extends Disposable {
 	public handleStateChange(state: AttachedViewState): void {
 		this._lineRanges = state.visibleLineRanges;
 		if (state.stabilized) {
+			consoleObservableLogger.debug(`>>> Entering handleStateChange(state=${state})`);
 			this.runner.cancel();
 			this.update();
 		} else {
 			this.runner.schedule();
+			consoleObservableLogger.debug(`<<< Exiting handleStateChange(state=${state})`);
 		}
 	}
 }
@@ -158,6 +179,7 @@ export abstract class AbstractSyntaxTokenBackend extends Disposable {
 		protected readonly _textModel: TextModel,
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(_languageIdCodec=${_languageIdCodec},_textModel=${_textModel})`);
 	}
 
 	public abstract todo_resetTokenization(fireTokenChangeEvent?: boolean): void;
@@ -174,7 +196,9 @@ export abstract class AbstractSyntaxTokenBackend extends Disposable {
 
 	public tokenizeIfCheap(lineNumber: number): void {
 		if (this.isCheapToTokenize(lineNumber)) {
+			consoleObservableLogger.debug(`>>> Entering tokenizeIfCheap(lineNumber=${lineNumber})`);
 			this.forceTokenization(lineNumber);
+			consoleObservableLogger.debug(`<<< Exiting tokenizeIfCheap(lineNumber=${lineNumber})`);
 		}
 	}
 

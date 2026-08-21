@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -31,6 +32,8 @@ export class AgenticPromptsService extends PromptsService {
 
 	private async getBuiltinSkills(): Promise<readonly IAgentSkill[]> {
 		if (!this._builtinSkillsCache) {
+			consoleObservableLogger.debug('>>> Entering getBuiltinSkills()');
+			consoleObservableLogger.debug('<<< Exiting getBuiltinSkills()');
 			this._builtinSkillsCache = this.discoverBuiltinSkills();
 		}
 		return this._builtinSkillsCache;
@@ -39,6 +42,8 @@ export class AgenticPromptsService extends PromptsService {
 	private async discoverBuiltinSkills(): Promise<readonly IAgentSkill[]> {
 		try {
 			const stat = await this.fileService.resolve(BUILTIN_SKILLS_URI);
+			consoleObservableLogger.debug(`discoverBuiltinSkills(): stat → ${stat}`);
+			consoleObservableLogger.debug('>>> Entering discoverBuiltinSkills()');
 			if (!stat.children) {
 				return [];
 			}
@@ -51,14 +56,18 @@ export class AgenticPromptsService extends PromptsService {
 				const skillFileUri = joinPath(child.resource, SKILL_FILENAME);
 				try {
 					const parsed = await this.parseNew(skillFileUri, CancellationToken.None);
+					consoleObservableLogger.debug(`discoverBuiltinSkills(): parsed → ${parsed}`);
 					const rawName = parsed.header?.name;
 					const rawDescription = parsed.header?.description;
 					if (!rawName || !rawDescription) {
 						continue;
 					}
 					const name = sanitizeSkillText(rawName, 64);
+					consoleObservableLogger.debug(`discoverBuiltinSkills(): name → ${name}`);
 					const description = sanitizeSkillText(rawDescription, 1024);
+					consoleObservableLogger.debug(`discoverBuiltinSkills(): description → ${description}`);
 					const folderName = basename(child.resource);
+					consoleObservableLogger.debug(`discoverBuiltinSkills(): folderName → ${folderName}`);
 					if (name !== folderName) {
 						continue;
 					}
@@ -74,6 +83,7 @@ export class AgenticPromptsService extends PromptsService {
 					this.logger.warn(`[AgenticPromptsService] Failed to parse built-in skill: ${skillFileUri}`, e instanceof Error ? e.message : String(e));
 				}
 			}
+			consoleObservableLogger.debug('<<< Exiting discoverBuiltinSkills()');
 			return skills;
 		} catch {
 			return [];
@@ -81,7 +91,9 @@ export class AgenticPromptsService extends PromptsService {
 	}
 
 	private async getBuiltinSkillPaths(): Promise<readonly IBuiltinPromptPath[]> {
+		consoleObservableLogger.debug('>>> Entering getBuiltinSkillPaths()');
 		const skills = await this.getBuiltinSkills();
+		consoleObservableLogger.debug('<<< Exiting getBuiltinSkillPaths()');
 		return skills.map(s => ({
 			uri: s.uri,
 			storage: PromptsStorage.builtIn,
@@ -112,6 +124,8 @@ export class AgenticPromptsService extends PromptsService {
  * Matches the sanitization applied by PromptsService for other skill sources.
  */
 function sanitizeSkillText(text: string, maxLength: number): string {
+	consoleObservableLogger.debug(`>>> Entering sanitizeSkillText(text=${text},maxLength=${maxLength})`);
 	const sanitized = text.replace(/<[^>]+>/g, '');
+	consoleObservableLogger.debug(`sanitizeSkillText(text=${text},maxLength=${maxLength}): sanitized → ${sanitized}`);
 	return sanitized.length > maxLength ? sanitized.substring(0, maxLength) : sanitized;
 }

@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -8,10 +9,14 @@ import { IWebWorkerClient, IWebWorkerServer } from '../../../../base/common/work
 export abstract class LanguageDetectionWorkerHost {
 	public static CHANNEL_NAME = 'languageDetectionWorkerHost';
 	public static getChannel(workerServer: IWebWorkerServer): LanguageDetectionWorkerHost {
+		consoleObservableLogger.debug(`>>> Entering getChannel(workerServer=${workerServer})`);
+		consoleObservableLogger.debug(`<<< Exiting getChannel(workerServer=${workerServer})`);
 		return workerServer.getChannel<LanguageDetectionWorkerHost>(LanguageDetectionWorkerHost.CHANNEL_NAME);
 	}
 	public static setChannel(workerClient: IWebWorkerClient<unknown>, obj: LanguageDetectionWorkerHost): void {
+		consoleObservableLogger.debug(`>>> Entering setChannel(workerClient=${workerClient},obj=${obj})`);
 		workerClient.setChannel<LanguageDetectionWorkerHost>(LanguageDetectionWorkerHost.CHANNEL_NAME, obj);
+		consoleObservableLogger.debug(`<<< Exiting setChannel(workerClient=${workerClient},obj=${obj})`);
 	}
 
 	abstract $getIndexJsUri(): Promise<string>;

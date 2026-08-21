@@ -5,6 +5,7 @@
 //
 import { DeferredPromise } from '../../../base/common/async.js';
 import * as errors from '../../../base/common/errors.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { Emitter } from '../../../base/common/event.js';
 import { Disposable } from '../../../base/common/lifecycle.js';
 import { RemoteAuthorities } from '../../../base/common/network.js';
@@ -27,16 +28,20 @@ export class RemoteAuthorityResolverService extends Disposable implements IRemot
 
 	constructor(@IProductService productService: IProductService, private readonly remoteResourceLoader: ElectronRemoteResourceLoader) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(IProductService=${IProductService},ElectronRemoteResourceLoader=${ElectronRemoteResourceLoader})`);
 		this._resolveAuthorityRequests = new Map<string, DeferredPromise<ResolverResult>>();
 		this._connectionTokens = new Map<string, string>();
 		this._canonicalURIRequests = new Map();
 		this._canonicalURIProvider = null;
 
 		RemoteAuthorities.setServerRootPath(productService, undefined); // on the desktop we don't support custom server base paths
+		consoleObservableLogger.debug(`<<< Exiting constructor(IProductService=${IProductService},ElectronRemoteResourceLoader=${ElectronRemoteResourceLoader})`);
 	}
 
 	resolveAuthority(authority: string): Promise<ResolverResult> {
 		if (!this._resolveAuthorityRequests.has(authority)) {
+			consoleObservableLogger.debug(`>>> Entering resolveAuthority(authority=${authority})`);
+			consoleObservableLogger.debug(`<<< Exiting resolveAuthority(authority=${authority})`);
 			this._resolveAuthorityRequests.set(authority, new DeferredPromise());
 		}
 		return this._resolveAuthorityRequests.get(authority)!.p;
@@ -44,12 +49,17 @@ export class RemoteAuthorityResolverService extends Disposable implements IRemot
 
 	async getCanonicalURI(uri: URI): Promise<URI> {
 		const key = uri.toString();
+		consoleObservableLogger.warn(`getCanonicalURI(uri=${uri}): key → ${key}`);
 		const existing = this._canonicalURIRequests.get(key);
+		consoleObservableLogger.debug(`getCanonicalURI(uri=${uri}): existing → ${existing}`);
 		if (existing) {
+			consoleObservableLogger.debug(`>>> Entering getCanonicalURI(uri=${uri})`);
+			consoleObservableLogger.debug(`<<< Exiting getCanonicalURI(uri=${uri})`);
 			return existing.result.p;
 		}
 
 		const result = new DeferredPromise<URI>();
+		consoleObservableLogger.debug(`getCanonicalURI(uri=${uri}): result → ${result}`);
 		this._canonicalURIProvider?.(uri).then((uri) => result.complete(uri), (err) => result.error(err));
 		this._canonicalURIRequests.set(key, { input: uri, result });
 		return result.p;
@@ -57,9 +67,12 @@ export class RemoteAuthorityResolverService extends Disposable implements IRemot
 
 	getConnectionData(authority: string): IRemoteConnectionData | null {
 		if (!this._resolveAuthorityRequests.has(authority)) {
+			consoleObservableLogger.debug(`>>> Entering getConnectionData(authority=${authority})`);
+			consoleObservableLogger.debug(`<<< Exiting getConnectionData(authority=${authority})`);
 			return null;
 		}
 		const request = this._resolveAuthorityRequests.get(authority)!;
+		consoleObservableLogger.debug(`getConnectionData(authority=${authority}): request → ${request}`);
 		if (!request.isResolved) {
 			return null;
 		}
@@ -72,15 +85,19 @@ export class RemoteAuthorityResolverService extends Disposable implements IRemot
 
 	_clearResolvedAuthority(authority: string): void {
 		if (this._resolveAuthorityRequests.has(authority)) {
+			consoleObservableLogger.debug(`>>> Entering _clearResolvedAuthority(authority=${authority})`);
 			this._resolveAuthorityRequests.get(authority)!.cancel();
 			this._resolveAuthorityRequests.delete(authority);
+			consoleObservableLogger.debug(`<<< Exiting _clearResolvedAuthority(authority=${authority})`);
 		}
 	}
 
 	_setResolvedAuthority(resolvedAuthority: ResolvedAuthority, options?: ResolvedOptions): void {
 		if (this._resolveAuthorityRequests.has(resolvedAuthority.authority)) {
+			consoleObservableLogger.debug(`>>> Entering _setResolvedAuthority(resolvedAuthority=${resolvedAuthority},options=${options})`);
 			const request = this._resolveAuthorityRequests.get(resolvedAuthority.authority)!;
 			if (resolvedAuthority.connectTo.type === RemoteConnectionType.WebSocket) {
+				consoleObservableLogger.debug(`_setResolvedAuthority(resolvedAuthority=${resolvedAuthority},options=${options}): request → ${request}`);
 				RemoteAuthorities.set(resolvedAuthority.authority, resolvedAuthority.connectTo.host, resolvedAuthority.connectTo.port);
 			} else {
 				RemoteAuthorities.setDelegate(this.remoteResourceLoader.getResourceUriProvider());
@@ -90,14 +107,17 @@ export class RemoteAuthorityResolverService extends Disposable implements IRemot
 			}
 			request.complete({ authority: resolvedAuthority, options });
 			this._onDidChangeConnectionData.fire();
+			consoleObservableLogger.debug(`<<< Exiting _setResolvedAuthority(resolvedAuthority=${resolvedAuthority},options=${options})`);
 		}
 	}
 
 	_setResolvedAuthorityError(authority: string, err: any): void {
 		if (this._resolveAuthorityRequests.has(authority)) {
+			consoleObservableLogger.debug(`>>> Entering _setResolvedAuthorityError(authority=${authority},err=${err})`);
 			const request = this._resolveAuthorityRequests.get(authority)!;
 			// Avoid that this error makes it to telemetry
 			request.error(errors.ErrorNoTelemetry.fromError(err));
+			consoleObservableLogger.debug(`<<< Exiting _setResolvedAuthorityError(authority=${authority},err=${err})`);
 		}
 	}
 
@@ -110,6 +130,7 @@ export class RemoteAuthorityResolverService extends Disposable implements IRemot
 	_setCanonicalURIProvider(provider: (uri: URI) => Promise<URI>): void {
 		this._canonicalURIProvider = provider;
 		this._canonicalURIRequests.forEach(({ result, input }) => {
+			consoleObservableLogger.debug(`_setCanonicalURIProvider(provider=${provider}): this._canonicalURIProvider → ${this._canonicalURIProvider}`);
 			this._canonicalURIProvider!(input).then((uri) => result.complete(uri), (err) => result.error(err));
 		});
 	}

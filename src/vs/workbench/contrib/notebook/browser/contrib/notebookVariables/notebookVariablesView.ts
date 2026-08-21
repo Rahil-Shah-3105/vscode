@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -95,6 +96,8 @@ export class NotebookVariablesView extends ViewPane {
 
 		this.tree.layout();
 		if (this.activeNotebook) {
+			consoleObservableLogger.debug(`>>> Entering renderBody(container=${container})`);
+			consoleObservableLogger.debug(`<<< Exiting renderBody(container=${container})`);
 			this.tree.setInput({ kind: 'root', notebook: this.activeNotebook });
 		}
 
@@ -103,6 +106,8 @@ export class NotebookVariablesView extends ViewPane {
 
 	private onContextMenu(e: ITreeContextMenuEvent<INotebookVariableElement>): void {
 		if (!e.element) {
+			consoleObservableLogger.debug(`>>> Entering onContextMenu(e=${e})`);
+			consoleObservableLogger.debug(`<<< Exiting onContextMenu(e=${e})`);
 			return;
 		}
 		const element = e.element;
@@ -126,6 +131,7 @@ export class NotebookVariablesView extends ViewPane {
 			[CONTEXT_VARIABLE_EXTENSIONID.key, element.extensionId]
 		]);
 		const menuActions = this.menuService.getMenuActions(MenuId.NotebookVariablesContext, overlayedContext, { arg, shouldForwardArgs: true });
+		consoleObservableLogger.debug(`onContextMenu(e=${e}): overlayedContext → ${overlayedContext}`);
 		const actions = getFlatContextMenuActions(menuActions);
 		this.contextMenuService.showContextMenu({
 			getAnchor: () => e.anchor,
@@ -134,19 +140,25 @@ export class NotebookVariablesView extends ViewPane {
 	}
 
 	override focus(): void {
+		consoleObservableLogger.debug('>>> Entering focus()');
 		super.focus();
 		this.tree?.domFocus();
+		consoleObservableLogger.debug('<<< Exiting focus()');
 	}
 
 	protected override layoutBody(height: number, width: number): void {
+		consoleObservableLogger.debug(`>>> Entering layoutBody(height=${height},width=${width})`);
 		super.layoutBody(height, width);
 		this.tree?.layout(height, width);
+		consoleObservableLogger.debug(`<<< Exiting layoutBody(height=${height},width=${width})`);
 	}
 
 	private setActiveNotebook(notebookDocument: NotebookTextModel, editor: IEditorPane, doUpdate = true) {
+		consoleObservableLogger.debug(`>>> Entering setActiveNotebook(notebookDocument=${notebookDocument},editor=${editor},doUpdate=${doUpdate})`);
 		this.activeNotebook = notebookDocument;
 
 		if (isCompositeNotebookEditorInput(editor.input)) {
+			consoleObservableLogger.debug(`setActiveNotebook(notebookDocument=${notebookDocument},editor=${editor},doUpdate=${doUpdate}): this.activeNotebook → ${this.activeNotebook}`);
 			this.updateTitle(REPL_TITLE.value);
 			this.accessibilityProvider.updateWidgetAriaLabel(REPL_TITLE.value);
 		} else {
@@ -157,30 +169,40 @@ export class NotebookVariablesView extends ViewPane {
 		if (doUpdate) {
 			this.tree?.setInput({ kind: 'root', notebook: notebookDocument });
 			this.updateScheduler.schedule();
+			consoleObservableLogger.debug(`<<< Exiting setActiveNotebook(notebookDocument=${notebookDocument},editor=${editor},doUpdate=${doUpdate})`);
 		}
 	}
 
 	private getActiveNotebook() {
+		consoleObservableLogger.debug('>>> Entering getActiveNotebook()');
 		const notebookEditor = this.editorService.activeEditorPane;
 		const notebookDocument = getNotebookEditorFromEditorPane(notebookEditor)?.textModel;
+		consoleObservableLogger.debug(`getActiveNotebook(): notebookEditor → ${notebookEditor}`);
+		consoleObservableLogger.debug(`getActiveNotebook(): notebookDocument → ${notebookDocument}`);
 		return notebookDocument && notebookEditor ? { notebookDocument, notebookEditor } : undefined;
 	}
 
 	private handleCloseEditor(e: IEditorCloseEvent) {
+		consoleObservableLogger.debug(`>>> Entering handleCloseEditor(e=${e})`);
 		if (e.editor.resource && e.editor.resource.toString() === this.activeNotebook?.uri.toString()) {
 			this.tree?.setInput({ kind: 'empty' });
 			this.updateScheduler.schedule();
+			consoleObservableLogger.debug(`<<< Exiting handleCloseEditor(e=${e})`);
 		}
 	}
 
 	private handleActiveEditorChange(doUpdate = true) {
+		consoleObservableLogger.debug(`>>> Entering handleActiveEditorChange(doUpdate=${doUpdate})`);
 		const found = this.getActiveNotebook();
 		if (found && found.notebookDocument !== this.activeNotebook) {
+			consoleObservableLogger.debug(`handleActiveEditorChange(doUpdate=${doUpdate}): found → ${found}`);
 			this.setActiveNotebook(found.notebookDocument, found.notebookEditor, doUpdate);
+			consoleObservableLogger.debug(`<<< Exiting handleActiveEditorChange(doUpdate=${doUpdate})`);
 		}
 	}
 
 	private handleExecutionStateChange(event: ICellExecutionStateChangedEvent | IExecutionStateChangedEvent) {
+		consoleObservableLogger.debug(`>>> Entering handleExecutionStateChange(event=${event})`);
 		if (this.activeNotebook && event.affectsNotebook(this.activeNotebook.uri)) {
 			// new execution state means either new variables or the kernel is busy so we shouldn't ask
 			this.dataSource.cancel();
@@ -196,22 +218,27 @@ export class NotebookVariablesView extends ViewPane {
 			// check if the updated variables are for a visible notebook
 			this.editorService.visibleEditorPanes.forEach(editor => {
 				const notebookDocument = getNotebookEditorFromEditorPane(editor)?.textModel;
+				consoleObservableLogger.debug(`handleExecutionStateChange(event=${event}): notebookDocument → ${notebookDocument}`);
 				if (notebookDocument && event.affectsNotebook(notebookDocument.uri)) {
 					this.setActiveNotebook(notebookDocument, editor);
+					consoleObservableLogger.debug(`<<< Exiting handleExecutionStateChange(event=${event})`);
 				}
 			});
 		}
 	}
 
 	private handleVariablesChanged(notebookUri: URI) {
+		consoleObservableLogger.debug(`>>> Entering handleVariablesChanged(notebookUri=${notebookUri})`);
 		if (this.activeNotebook && notebookUri.toString() === this.activeNotebook.uri.toString()) {
 			this.updateScheduler.schedule();
 		} else if (!this.getActiveNotebook()) {
 			// check if the updated variables are for a visible notebook
 			this.editorService.visibleEditorPanes.forEach(editor => {
 				const notebookDocument = getNotebookEditorFromEditorPane(editor)?.textModel;
+				consoleObservableLogger.debug(`handleVariablesChanged(notebookUri=${notebookUri}): notebookDocument → ${notebookDocument}`);
 				if (notebookDocument && notebookDocument.uri.toString() === notebookUri.toString()) {
 					this.setActiveNotebook(notebookDocument, editor);
+					consoleObservableLogger.debug(`<<< Exiting handleVariablesChanged(notebookUri=${notebookUri})`);
 				}
 			});
 		}

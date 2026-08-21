@@ -5,6 +5,7 @@
 
 import '../../../browser/media/sidebarActionButton.css';
 import './media/customizationsToolbar.css';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { Codicon } from '../../../../base/common/codicons.js';
 import { Disposable, DisposableStore } from '../../../../base/common/lifecycle.js';
 import { ThemeIcon } from '../../../../base/common/themables.js';
@@ -57,6 +58,8 @@ export interface ICustomizationItemConfig {
  * clause registered alongside each customization action.
  */
 function customizationSectionVisibleKey(section: string): string {
+	consoleObservableLogger.debug(`>>> Entering customizationSectionVisibleKey(section=${section})`);
+	consoleObservableLogger.debug(`<<< Exiting customizationSectionVisibleKey(section=${section})`);
 	return `sessionsCustomizationSectionVisible.${section}`;
 }
 
@@ -126,12 +129,17 @@ export const CUSTOMIZATION_ITEMS: ICustomizationItemConfig[] = [
 
 export async function openCustomizationOverviewPage(editorService: IEditorService, harnessService: ICustomizationHarnessService, sessionsService: ISessionsService): Promise<void> {
 	const sessionResource = sessionsService.activeSession.get()?.resource;
+	consoleObservableLogger.debug(`openCustomizationOverviewPage(editorService=${editorService},harnessService=${harnessService},sessionsService=${sessionsService}): sessionResource → ${sessionResource}`);
 	if (sessionResource) {
+		consoleObservableLogger.debug(`>>> Entering openCustomizationOverviewPage(editorService=${editorService},harnessService=${harnessService},sessionsService=${sessionsService})`);
+		consoleObservableLogger.debug(`<<< Exiting openCustomizationOverviewPage(editorService=${editorService},harnessService=${harnessService},sessionsService=${sessionsService})`);
 		harnessService.setActiveSession(sessionResource);
 	}
 
 	const input = AICustomizationManagementEditorInput.getOrCreate();
+	consoleObservableLogger.debug(`openCustomizationOverviewPage(editorService=${editorService},harnessService=${harnessService},sessionsService=${sessionsService}): input → ${input}`);
 	const pane = await editorService.openEditor(input, { pinned: true });
+	consoleObservableLogger.debug(`openCustomizationOverviewPage(editorService=${editorService},harnessService=${harnessService},sessionsService=${sessionsService}): pane → ${pane}`);
 	if (pane instanceof AICustomizationManagementEditor) {
 		pane.showWelcomePage();
 	}
@@ -139,12 +147,17 @@ export async function openCustomizationOverviewPage(editorService: IEditorServic
 
 async function openCustomizationSectionPage(editorService: IEditorService, harnessService: ICustomizationHarnessService, sessionsService: ISessionsService, section: typeof AICustomizationManagementSection[keyof typeof AICustomizationManagementSection]): Promise<void> {
 	const sessionResource = sessionsService.activeSession.get()?.resource;
+	consoleObservableLogger.debug(`openCustomizationSectionPage(editorService=${editorService},harnessService=${harnessService},sessionsService=${sessionsService},section=${section}): sessionResource → ${sessionResource}`);
 	if (sessionResource) {
+		consoleObservableLogger.debug(`>>> Entering openCustomizationSectionPage(editorService=${editorService},harnessService=${harnessService},sessionsService=${sessionsService},section=${section})`);
+		consoleObservableLogger.debug(`<<< Exiting openCustomizationSectionPage(editorService=${editorService},harnessService=${harnessService},sessionsService=${sessionsService},section=${section})`);
 		harnessService.setActiveSession(sessionResource);
 	}
 
 	const input = AICustomizationManagementEditorInput.getOrCreate();
+	consoleObservableLogger.debug(`openCustomizationSectionPage(editorService=${editorService},harnessService=${harnessService},sessionsService=${sessionsService},section=${section}): input → ${input}`);
 	const pane = await editorService.openEditor(input, { pinned: true });
+	consoleObservableLogger.debug(`openCustomizationSectionPage(editorService=${editorService},harnessService=${harnessService},sessionsService=${sessionsService},section=${section}): pane → ${pane}`);
 	if (pane instanceof AICustomizationManagementEditor) {
 		pane.selectSectionById(section);
 	}
@@ -176,6 +189,8 @@ export class CustomizationLinkViewItem extends ActionViewItem {
 	}
 
 	protected override getTooltip(): string | undefined {
+		consoleObservableLogger.debug('>>> Entering getTooltip()');
+		consoleObservableLogger.debug('<<< Exiting getTooltip()');
 		return undefined;
 	}
 
@@ -196,9 +211,12 @@ export class CustomizationLinkViewItem extends ActionViewItem {
 			buttonSecondaryBorder: undefined,
 		}));
 		this._button.element.classList.add('customization-link-button', 'sidebar-action-button');
+		consoleObservableLogger.debug(`render(container=${container}): buttonContainer → ${buttonContainer}`);
 		this._button.label = `$(${this._config.icon.id}) ${this._config.label}`;
 
 		this._viewItemDisposables.add(this._button.onDidClick(() => {
+			consoleObservableLogger.debug(`>>> Entering render(container=${container})`);
+			consoleObservableLogger.debug(`<<< Exiting render(container=${container})`);
 			this._action.run();
 		}));
 
@@ -207,6 +225,7 @@ export class CustomizationLinkViewItem extends ActionViewItem {
 
 		this._viewItemDisposables.add(autorun(reader => {
 			const count = this._readCount(reader);
+			consoleObservableLogger.debug(`render(container=${container}): count → ${count}`);
 			if (this._countContainer) {
 				this._renderTotalCount(this._countContainer, count);
 			}
@@ -215,6 +234,8 @@ export class CustomizationLinkViewItem extends ActionViewItem {
 
 	private _readCount(reader: Parameters<Parameters<typeof autorun>[0]>[0]): number {
 		if (this._config.modelSection) {
+			consoleObservableLogger.debug(`>>> Entering _readCount(reader=${reader})`);
+			consoleObservableLogger.debug(`<<< Exiting _readCount(reader=${reader})`);
 			return this._itemsModel.getCount(this._config.modelSection).read(reader);
 		}
 		if (this._config.isMcp) {
@@ -226,6 +247,7 @@ export class CustomizationLinkViewItem extends ActionViewItem {
 		if (this._config.isTools) {
 			const state = this._toolEnablementService.observe(AGENT_HOST_COPILOT_CLI_SESSION_TYPE).read(reader);
 			const toolSets = this._toolsService.toolSets.read(reader);
+			consoleObservableLogger.debug(`_readCount(reader=${reader}): toolSets → ${toolSets}`);
 			return countEnabledCustomizationTools(toolSets, state, reader);
 		}
 		return 0;
@@ -234,9 +256,13 @@ export class CustomizationLinkViewItem extends ActionViewItem {
 	private _renderTotalCount(container: HTMLElement, count: number): void {
 		container.textContent = '';
 		container.classList.toggle('hidden', count === 0);
+		consoleObservableLogger.debug(`_renderTotalCount(container=${container},count=${count}): container.textContent → ${container.textContent}`);
 		if (count > 0) {
+			consoleObservableLogger.debug(`>>> Entering _renderTotalCount(container=${container},count=${count})`);
 			const badge = append(container, $('span.source-count-badge'));
 			const num = append(badge, $('span.source-count-num'));
+			consoleObservableLogger.debug(`_renderTotalCount(container=${container},count=${count}): badge → ${badge}`);
+			consoleObservableLogger.debug(`_renderTotalCount(container=${container},count=${count}): num → ${num}`);
 			num.textContent = `${count}`;
 		}
 	}
@@ -298,13 +324,16 @@ export class CustomizationsToolbarContribution extends Disposable implements IWo
 						when: ChatContextKeys.enabled,
 					}
 				});
+				consoleObservableLogger.debug('<<< Exiting constructor()');
 			}
 			async run(accessor: ServicesAccessor): Promise<void> {
+				consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor})`);
 				await openCustomizationOverviewPage(
 					accessor.get(IEditorService),
 					accessor.get(ICustomizationHarnessService),
 					accessor.get(ISessionsService),
 				);
+				consoleObservableLogger.debug(`<<< Exiting run(accessor=${accessor})`);
 			}
 		}));
 
@@ -340,7 +369,10 @@ export class CustomizationsToolbarContribution extends Disposable implements IWo
 				async run(accessor: ServicesAccessor): Promise<void> {
 					const editorService = accessor.get(IEditorService);
 					const harnessService = accessor.get(ICustomizationHarnessService);
+					consoleObservableLogger.debug(`<<< Exiting constructor(actionViewItemService=${actionViewItemService},instantiationService=${instantiationService},harnessService=${harnessService},contextKeyService=${contextKeyService})`);
 					const sessionsService = accessor.get(ISessionsService);
+					consoleObservableLogger.debug(`run(accessor=${accessor}): editorService → ${editorService}`);
+					consoleObservableLogger.debug(`run(accessor=${accessor}): harnessService → ${harnessService}`);
 					await openCustomizationSectionPage(editorService, harnessService, sessionsService, section);
 				}
 			}));
@@ -364,6 +396,8 @@ registerWorkbenchContribution2(CustomizationsToolbarContribution.ID, Customizati
  */
 export function findHarnessIdForSession(session: ISession | undefined, harnessService: ICustomizationHarnessService): string | undefined {
 	if (!session) {
+		consoleObservableLogger.debug(`>>> Entering findHarnessIdForSession(session=${session},harnessService=${harnessService})`);
+		consoleObservableLogger.debug(`<<< Exiting findHarnessIdForSession(session=${session},harnessService=${harnessService})`);
 		return undefined;
 	}
 	const schemeId = session.resource.scheme;

@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import type { AssistantMessageToolRequest, Attachment, SessionEvent, ToolExecutionCompleteContent, ToolExecutionCompleteContentShellExit, ToolExecutionCompleteData } from '@github/copilot-sdk';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { decodeBase64 } from '../../../../base/common/buffer.js';
 import { Schemas } from '../../../../base/common/network.js';
 import { basename, isAbsolute, join } from '../../../../base/common/path.js';
@@ -26,14 +27,19 @@ import { buildMcpChannel, buildMcpTopLevelCustomizationId } from '../shared/mcpC
 import { readSimpleAttachmentDisplayKindFromMimeType } from './copilotAttachmentUtils.js';
 
 function tryStringify(value: unknown): string | undefined {
+	consoleObservableLogger.debug(`>>> Entering tryStringify(value=${value})`);
 	try {
 		return JSON.stringify(value);
 	} catch {
+		consoleObservableLogger.error(`Exception in tryStringify(value=${value}): (no error binding)`);
+		consoleObservableLogger.debug(`<<< Exiting tryStringify(value=${value})`);
 		return undefined;
 	}
 }
 
 function resolveToolDisplayPath(path: string, workingDirectory: URI | undefined): string {
+	consoleObservableLogger.debug(`>>> Entering resolveToolDisplayPath(path=${path},workingDirectory=${workingDirectory})`);
+	consoleObservableLogger.debug(`<<< Exiting resolveToolDisplayPath(path=${path},workingDirectory=${workingDirectory})`);
 	return isAbsolute(path) || !workingDirectory || workingDirectory.scheme !== Schemas.file
 		? path
 		: join(workingDirectory.fsPath, path);
@@ -49,6 +55,8 @@ function resolveToolDisplayPath(path: string, workingDirectory: URI | undefined)
  */
 function isSyntheticUserMessage(event: SessionEvent): boolean {
 	if (event.type !== 'user.message') {
+		consoleObservableLogger.debug(`>>> Entering isSyntheticUserMessage(event=${event})`);
+		consoleObservableLogger.debug(`<<< Exiting isSyntheticUserMessage(event=${event})`);
 		return false;
 	}
 	const source = event.data.source;
@@ -76,9 +84,11 @@ function stripPromptScaffolding(text: string): string {
 		.replace(/<user_query>[\s\S]*?<\/user_query>\s*/g, '')
 		.trim();
 	if (withoutRequest) {
+		consoleObservableLogger.debug(`>>> Entering stripPromptScaffolding(text=${text})`);
 		return withoutRequest;
 	}
 	const inner = withoutAux.match(/<userRequest>([\s\S]*?)<\/userRequest>/) ?? withoutAux.match(/<user_query>([\s\S]*?)<\/user_query>/);
+	consoleObservableLogger.debug(`stripPromptScaffolding(text=${text}): inner → ${inner}`);
 	return inner ? inner[1].trim() : withoutAux.trim();
 }
 
@@ -103,6 +113,7 @@ type SdkToolExecutionCompleteContent = Exclude<ToolExecutionCompleteContent, Too
 export function appendSdkToolResultContent(content: ToolResultContent[], sdkContents: readonly SdkToolExecutionCompleteContent[] | undefined, terminal?: { session: URI | string; toolCallId: string; title: string }): ISdkShellExit | undefined {
 	let shellExit: ISdkShellExit | undefined;
 	for (const sdkContent of sdkContents ?? []) {
+		consoleObservableLogger.debug(`>>> Entering appendSdkToolResultContent(content=${content},sdkContents=${sdkContents},terminal=${terminal})`);
 		switch (sdkContent.type) {
 			case 'image':
 				content.push({
@@ -133,6 +144,7 @@ export function appendSdkToolResultContent(content: ToolResultContent[], sdkCont
 				}
 				break;
 			}
+		consoleObservableLogger.debug(`<<< Exiting appendSdkToolResultContent(content=${content},sdkContents=${sdkContents},terminal=${terminal})`);
 		}
 	}
 	return shellExit;
@@ -194,6 +206,7 @@ export interface IMapSessionEventsOptions {
 }
 
 function newTurnBuilder(id: string, text: string, options?: { attachments?: MessageAttachment[]; model?: ModelSelection; agent?: AgentSelection; origin?: MessageKind; startedAt?: string }): ITurnBuilder {
+	consoleObservableLogger.debug(`>>> Entering newTurnBuilder(id=${id},text=${text},options=${options})`);
 	const message: Message = {
 		text,
 		origin: { kind: options?.origin ?? MessageKind.User },
@@ -201,37 +214,46 @@ function newTurnBuilder(id: string, text: string, options?: { attachments?: Mess
 		...(options?.model ? { model: options.model } : {}),
 		...(options?.agent ? { agent: options.agent } : {}),
 	};
+	consoleObservableLogger.debug(`<<< Exiting newTurnBuilder(id=${id},text=${text},options=${options})`);
 	return { id, message, startedAt: options?.startedAt, lastEventAt: options?.startedAt, responseParts: [], usage: undefined, error: undefined, pendingTools: new Map() };
 }
 
 /** Reads the SDK envelope's ISO 8601 `timestamp`, or `undefined` when missing or unparseable. */
 function readEventTimestamp(event: SessionEvent): string | undefined {
+	consoleObservableLogger.debug(`>>> Entering readEventTimestamp(event=${event})`);
 	const timestamp: unknown = event.timestamp;
+	consoleObservableLogger.debug(`<<< Exiting readEventTimestamp(event=${event})`);
 	return isString(timestamp) && Number.isFinite(Date.parse(timestamp)) ? timestamp : undefined;
 }
 
 function readStringProperty(source: unknown, key: string): string | undefined {
 	if (!source || typeof source !== 'object' || Array.isArray(source)) {
+		consoleObservableLogger.debug(`>>> Entering readStringProperty(source=${source},key=${key})`);
 		return undefined;
 	}
 	const value = (source as Record<string, unknown>)[key];
+	consoleObservableLogger.debug(`readStringProperty(source=${source},key=${key}): value → ${value}`);
 	return typeof value === 'string' && value.length > 0 ? value : undefined;
 }
 
 function readMcpUiResourceUri(source: unknown): string | undefined {
 	if (!source || typeof source !== 'object' || Array.isArray(source)) {
+		consoleObservableLogger.debug(`>>> Entering readMcpUiResourceUri(source=${source})`);
 		return undefined;
 	}
 	const toolDescription = (source as Record<string, unknown>)['toolDescription'];
+	consoleObservableLogger.debug(`readMcpUiResourceUri(source=${source}): toolDescription → ${toolDescription}`);
 	if (!toolDescription || typeof toolDescription !== 'object' || Array.isArray(toolDescription)) {
 		return undefined;
 	}
 	const meta = (toolDescription as Record<string, unknown>)['_meta'];
+	consoleObservableLogger.debug(`readMcpUiResourceUri(source=${source}): meta → ${meta}`);
 	if (!meta || typeof meta !== 'object' || Array.isArray(meta)) {
 		return undefined;
 	}
 	const ui = (meta as Record<string, unknown>)['ui'];
 	if (!ui || typeof ui !== 'object' || Array.isArray(ui)) {
+	consoleObservableLogger.debug(`readMcpUiResourceUri(source=${source}): ui → ${ui}`);
 		return undefined;
 	}
 	return readStringProperty(ui, 'resourceUri');
@@ -239,9 +261,12 @@ function readMcpUiResourceUri(source: unknown): string | undefined {
 
 function makeToolStartInfo(toolName: string, rawArguments: unknown, parentToolCallId: string | undefined, workingDirectory: URI | undefined, source: unknown): IToolStartInfo | undefined {
 	if (isHiddenTool(toolName)) {
+		consoleObservableLogger.debug(`>>> Entering makeToolStartInfo(toolName=${toolName},rawArguments=${rawArguments},parentToolCallId=${parentToolCallId},workingDirectory=${workingDirectory},source=${source})`);
+		consoleObservableLogger.debug(`<<< Exiting makeToolStartInfo(toolName=${toolName},rawArguments=${rawArguments},parentToolCallId=${parentToolCallId},workingDirectory=${workingDirectory},source=${source})`);
 		return undefined;
 	}
 	const rawArgs = rawArguments !== undefined ? tryStringify(rawArguments) : undefined;
+	consoleObservableLogger.debug(`makeToolStartInfo(toolName=${toolName},rawArguments=${rawArguments},parentToolCallId=${parentToolCallId},workingDirectory=${workingDirectory},source=${source}): rawArgs → ${rawArgs}`);
 	let parameters: Record<string, unknown> | undefined;
 	if (rawArgs) {
 		try { parameters = JSON.parse(rawArgs) as Record<string, unknown>; } catch { /* ignore */ }
@@ -250,9 +275,12 @@ function makeToolStartInfo(toolName: string, rawArguments: unknown, parentToolCa
 	// return value. We re-stringify only when it changed something so
 	// `getToolInputString` sees the cleaned command line.
 	const cleaned = stripRedundantCdPrefix(toolName, parameters, workingDirectory) ? tryStringify(parameters) : undefined;
+	consoleObservableLogger.debug(`makeToolStartInfo(toolName=${toolName},rawArguments=${rawArguments},parentToolCallId=${parentToolCallId},workingDirectory=${workingDirectory},source=${source}): cleaned → ${cleaned}`);
 	const toolArgs = cleaned ?? rawArgs;
 	const toolKind = getToolKind(toolName, parameters);
+	consoleObservableLogger.debug(`makeToolStartInfo(toolName=${toolName},rawArguments=${rawArguments},parentToolCallId=${parentToolCallId},workingDirectory=${workingDirectory},source=${source}): toolKind → ${toolKind}`);
 	const subagentMeta = toolKind === 'subagent' ? getSubagentMetadata(parameters) : undefined;
+	consoleObservableLogger.debug(`makeToolStartInfo(toolName=${toolName},rawArguments=${rawArguments},parentToolCallId=${parentToolCallId},workingDirectory=${workingDirectory},source=${source}): subagentMeta → ${subagentMeta}`);
 	const displayName = getToolDisplayName(toolName);
 	return {
 		toolName,
@@ -274,11 +302,15 @@ function makeToolStartInfo(toolName: string, rawArguments: unknown, parentToolCa
 
 /** Seals a turn builder into a {@link Turn}, deriving `duration` from its first and last event timestamps. */
 function finalizeTurn(builder: ITurnBuilder, state: TurnState): Turn {
+	consoleObservableLogger.debug(`>>> Entering finalizeTurn(builder=${builder},state=${state})`);
 	const startedAtMs = builder.startedAt === undefined ? undefined : Date.parse(builder.startedAt);
+	consoleObservableLogger.debug(`finalizeTurn(builder=${builder},state=${state}): startedAtMs → ${startedAtMs}`);
 	const endedAtMs = builder.lastEventAt === undefined ? undefined : Date.parse(builder.lastEventAt);
+	consoleObservableLogger.debug(`finalizeTurn(builder=${builder},state=${state}): endedAtMs → ${endedAtMs}`);
 	const duration = startedAtMs !== undefined && endedAtMs !== undefined && Number.isFinite(startedAtMs) && Number.isFinite(endedAtMs)
 		? Math.max(0, endedAtMs - startedAtMs)
 		: undefined;
+	consoleObservableLogger.debug(`<<< Exiting finalizeTurn(builder=${builder},state=${state})`);
 	return {
 		id: builder.id,
 		...(builder.startedAt !== undefined ? { startedAt: builder.startedAt } : {}),
@@ -337,7 +369,9 @@ export async function mapSessionEvents(
 	// one to the other and resolve every later sub-agent event through it.
 	const parentToolCallIdByAgentId = new Map<string, string>();
 	const resolveParentToolCallId = (agentId: string | undefined, deprecatedParentToolCallId: string | undefined): string | undefined => {
+		consoleObservableLogger.debug(`>>> Entering resolveParentToolCallId(agentId=${agentId},deprecatedParentToolCallId=${deprecatedParentToolCallId})`);
 		const mapped = agentId ? parentToolCallIdByAgentId.get(agentId) : undefined;
+		consoleObservableLogger.debug(`resolveParentToolCallId(agentId=${agentId},deprecatedParentToolCallId=${deprecatedParentToolCallId}): mapped → ${mapped}`);
 		return mapped ?? deprecatedParentToolCallId;
 	};
 
@@ -415,12 +449,15 @@ export async function mapSessionEvents(
 
 	/** Records the current event as belonging to `builder`, so it bounds that turn's duration. */
 	const touch = (builder: ITurnBuilder | undefined): void => {
+		consoleObservableLogger.debug(`>>> Entering touch(builder=${builder})`);
 		if (builder && currentEventTimestamp !== undefined) {
 			builder.lastEventAt = currentEventTimestamp;
+			consoleObservableLogger.debug(`touch(builder=${builder}): builder.lastEventAt → ${builder.lastEventAt}`);
 		}
 	};
 
 	const flushParent = (): void => {
+		consoleObservableLogger.debug('>>> Entering flushParent()');
 		if (!parentBuilder) {
 			return;
 		}
@@ -428,11 +465,14 @@ export async function mapSessionEvents(
 		parentBuilder = undefined;
 		parentTurnState = TurnState.Cancelled;
 		parentTurnTerminated = false;
+		consoleObservableLogger.debug(`flushParent(): parentTurnState → ${parentTurnState}`);
 	};
 
 	const flushSubagent = (parentToolCallId: string): void => {
+		consoleObservableLogger.debug(`>>> Entering flushSubagent(parentToolCallId=${parentToolCallId})`);
 		const builder = subagentBuilders.get(parentToolCallId);
 		if (!builder) {
+			consoleObservableLogger.debug(`flushSubagent(parentToolCallId=${parentToolCallId}): builder → ${builder}`);
 			subagentTurnStates.delete(parentToolCallId);
 			return;
 		}
@@ -444,13 +484,17 @@ export async function mapSessionEvents(
 			return;
 		}
 		const list = subagentTurns.get(parentToolCallId) ?? [];
+		consoleObservableLogger.debug(`flushSubagent(parentToolCallId=${parentToolCallId}): list → ${list}`);
 		list.push(finalizeTurn(builder, state));
 		subagentTurns.set(parentToolCallId, list);
+		consoleObservableLogger.debug(`<<< Exiting flushSubagent(parentToolCallId=${parentToolCallId})`);
 	};
 
 	const ensureSubagentBuilder = (parentToolCallId: string): ITurnBuilder => {
+		consoleObservableLogger.debug(`>>> Entering ensureSubagentBuilder(parentToolCallId=${parentToolCallId})`);
 		let builder = subagentBuilders.get(parentToolCallId);
 		if (!builder) {
+			consoleObservableLogger.debug(`ensureSubagentBuilder(parentToolCallId=${parentToolCallId}): builder → ${builder}`);
 			builder = newTurnBuilder(generateUuid(), '', { startedAt: currentEventTimestamp });
 			subagentBuilders.set(parentToolCallId, builder);
 			if (!subagentTurnStates.has(parentToolCallId)) {
@@ -458,14 +502,17 @@ export async function mapSessionEvents(
 			}
 		}
 		touch(builder);
+		consoleObservableLogger.debug(`<<< Exiting ensureSubagentBuilder(parentToolCallId=${parentToolCallId})`);
 		return builder;
 	};
 
 	const targetBuilderFor = (parentToolCallId: string | undefined): ITurnBuilder | undefined => {
+		consoleObservableLogger.debug(`>>> Entering targetBuilderFor(parentToolCallId=${parentToolCallId})`);
 		if (parentToolCallId) {
 			return ensureSubagentBuilder(parentToolCallId);
 		}
 		touch(parentBuilder);
+		consoleObservableLogger.debug(`<<< Exiting targetBuilderFor(parentToolCallId=${parentToolCallId})`);
 		return parentBuilder;
 	};
 
@@ -732,13 +779,16 @@ export async function mapSessionEvents(
 
 	function appendFallbackToolRequests(builder: ITurnBuilder, toolRequests: readonly AssistantMessageToolRequest[], parentToolCallId: string | undefined): void {
 		for (const request of toolRequests) {
+			consoleObservableLogger.debug(`>>> Entering appendFallbackToolRequests(builder=${builder},toolRequests=${toolRequests},parentToolCallId=${parentToolCallId})`);
 			const completion = completionsByCallId.get(request.toolCallId);
 			if (completion && toolInfoByCallId.has(request.toolCallId)) {
+				consoleObservableLogger.debug(`appendFallbackToolRequests(builder=${builder},toolRequests=${toolRequests},parentToolCallId=${parentToolCallId}): completion → ${completion}`);
 				continue;
 			}
 			const info = toolInfoByCallId.get(request.toolCallId)
 				?? makeToolStartInfo(request.name, request.arguments, parentToolCallId, workingDirectory, request);
 			if (!info) {
+				consoleObservableLogger.debug(`appendFallbackToolRequests(builder=${builder},toolRequests=${toolRequests},parentToolCallId=${parentToolCallId}): info → ${info}`);
 				continue;
 			}
 			if (isTaskCompleteTool(info.toolName)) {
@@ -753,6 +803,7 @@ export async function mapSessionEvents(
 				if (!parentToolCallId && completion?.success && builder === parentBuilder && !parentTurnTerminated) {
 					parentTurnState = TurnState.Complete;
 				}
+				consoleObservableLogger.debug(`appendFallbackToolRequests(builder=${builder},toolRequests=${toolRequests},parentToolCallId=${parentToolCallId}): summary → ${summary}`);
 				continue;
 			}
 			builder.responseParts.push(makeCompletedToolCallPart(

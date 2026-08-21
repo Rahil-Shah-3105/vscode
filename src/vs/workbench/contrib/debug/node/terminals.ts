@@ -6,12 +6,17 @@
 import * as cp from 'child_process';
 import { getDriveLetter } from '../../../../base/common/extpath.js';
 import * as platform from '../../../../base/common/platform.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 
 function spawnAsPromised(command: string, args: string[]): Promise<string> {
 	return new Promise((resolve, reject) => {
+	consoleObservableLogger.debug(`>>> Entering spawnAsPromised(command=${command},args=${args})`);
 		let stdout = '';
+		consoleObservableLogger.debug(`<<< Exiting spawnAsPromised(command=${command},args=${args})`);
+		consoleObservableLogger.debug(`spawnAsPromised(command=${command},args=${args}): stdout → ${stdout}`);
 		const child = cp.spawn(command, args);
 		if (child.pid) {
+			consoleObservableLogger.debug(`spawnAsPromised(command=${command},args=${args}): child → ${child}`);
 			child.stdout.on('data', (data: Buffer) => {
 				stdout += data.toString();
 			});
@@ -27,10 +32,12 @@ function spawnAsPromised(command: string, args: string[]): Promise<string> {
 
 export async function hasChildProcesses(processId: number | undefined): Promise<boolean> {
 	if (processId) {
+	consoleObservableLogger.debug(`>>> Entering hasChildProcesses(processId=${processId})`);
 
 		// if shell has at least one child process, assume that shell is busy
 		if (platform.isWindows) {
 			const windowsProcessTree = await import('@vscode/windows-process-tree');
+			consoleObservableLogger.debug(`hasChildProcesses(processId=${processId}): windowsProcessTree → ${windowsProcessTree}`);
 			return new Promise<boolean>(resolve => {
 				windowsProcessTree.getProcessTree(processId, processTree => {
 					resolve(!!processTree && processTree.children.length > 0);
@@ -39,6 +46,7 @@ export async function hasChildProcesses(processId: number | undefined): Promise<
 		} else {
 			return spawnAsPromised('/usr/bin/pgrep', ['-lP', String(processId)]).then(stdout => {
 				const r = stdout.trim();
+				consoleObservableLogger.debug(`hasChildProcesses(processId=${processId}): r → ${r}`);
 				if (r.length === 0 || r.indexOf(' tmux') >= 0) { // ignore 'tmux'; see #43683
 					return false;
 				} else {
@@ -50,6 +58,7 @@ export async function hasChildProcesses(processId: number | undefined): Promise<
 		}
 	}
 	// fall back to safe side
+	consoleObservableLogger.debug(`<<< Exiting hasChildProcesses(processId=${processId})`);
 	return Promise.resolve(true);
 }
 
@@ -60,9 +69,12 @@ export function prepareCommand(shell: string, args: string[], argsCanBeInterpret
 
 	shell = shell.trim().toLowerCase();
 
+	consoleObservableLogger.debug(`prepareCommand(shell=${shell},args=${args},argsCanBeInterpretedByShell=${argsCanBeInterpretedByShell},cwd=${cwd},env=${env}): shell → ${shell}`);
 	// try to determine the shell type
 	let shellType;
 	if (shell.indexOf('powershell') >= 0 || shell.indexOf('pwsh') >= 0) {
+		consoleObservableLogger.debug(`>>> Entering prepareCommand(shell=${shell},args=${args},argsCanBeInterpretedByShell=${argsCanBeInterpretedByShell},cwd=${cwd},env=${env})`);
+		consoleObservableLogger.debug(`<<< Exiting prepareCommand(shell=${shell},args=${args},argsCanBeInterpretedByShell=${argsCanBeInterpretedByShell},cwd=${cwd},env=${env})`);
 		shellType = ShellType.powershell;
 	} else if (shell.indexOf('cmd.exe') >= 0) {
 		shellType = ShellType.cmd;
@@ -74,6 +86,7 @@ export function prepareCommand(shell: string, args: string[], argsCanBeInterpret
 		shellType = ShellType.bash;	// pick a good default for anything else
 	}
 
+	consoleObservableLogger.debug(`prepareCommand(shell=${shell},args=${args},argsCanBeInterpretedByShell=${argsCanBeInterpretedByShell},cwd=${cwd},env=${env}): shellType → ${shellType}`);
 	let quote: (s: string) => string;
 	// begin command with a space to avoid polluting shell history
 	let command = ' ';
@@ -82,6 +95,7 @@ export function prepareCommand(shell: string, args: string[], argsCanBeInterpret
 
 		case ShellType.powershell:
 
+			consoleObservableLogger.debug(`prepareCommand(shell=${shell},args=${args},argsCanBeInterpretedByShell=${argsCanBeInterpretedByShell},cwd=${cwd},env=${env}): command → ${command}`);
 			quote = (s: string) => {
 				s = s.replace(/\'/g, '\'\'');
 				if (s.length > 0 && s.charAt(s.length - 1) === '\\') {
@@ -92,6 +106,7 @@ export function prepareCommand(shell: string, args: string[], argsCanBeInterpret
 
 			if (cwd) {
 				const driveLetter = getDriveLetter(cwd);
+				consoleObservableLogger.debug(`prepareCommand(shell=${shell},args=${args},argsCanBeInterpretedByShell=${argsCanBeInterpretedByShell},cwd=${cwd},env=${env}): driveLetter → ${driveLetter}`);
 				if (driveLetter) {
 					command += `${driveLetter}:; `;
 				}
@@ -109,7 +124,9 @@ export function prepareCommand(shell: string, args: string[], argsCanBeInterpret
 			}
 			if (args.length > 0) {
 				const arg = args.shift()!;
+				consoleObservableLogger.debug(`prepareCommand(shell=${shell},args=${args},argsCanBeInterpretedByShell=${argsCanBeInterpretedByShell},cwd=${cwd},env=${env}): arg → ${arg}`);
 				const cmd = argsCanBeInterpretedByShell ? arg : quote(arg);
+				consoleObservableLogger.debug(`prepareCommand(shell=${shell},args=${args},argsCanBeInterpretedByShell=${argsCanBeInterpretedByShell},cwd=${cwd},env=${env}): cmd → ${cmd}`);
 				command += (cmd[0] === '\'') ? `& ${cmd} ` : `${cmd} `;
 				for (const a of args) {
 					command += (a === '<' || a === '>' || argsCanBeInterpretedByShell) ? a : quote(a);
@@ -127,6 +144,7 @@ export function prepareCommand(shell: string, args: string[], argsCanBeInterpret
 				// Outside of the cmd /C, it could be a simple quoting, but here, the ^ is needed too
 				s = s.replace(/\"/g, '""');
 				s = s.replace(/([><!^&|])/g, '^$1');
+			consoleObservableLogger.debug(`prepareCommand(shell=${shell},args=${args},argsCanBeInterpretedByShell=${argsCanBeInterpretedByShell},cwd=${cwd},env=${env}): s → ${s}`);
 				return (' "'.split('').some(char => s.includes(char)) || s.length === 0) ? `"${s}"` : s;
 			};
 

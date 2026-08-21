@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -36,6 +37,7 @@ export class PromptLanguageFeaturesProvider extends Disposable implements IWorkb
 		@IInstantiationService instantiationService: IInstantiationService,
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(languageService=${languageService},instantiationService=${instantiationService})`);
 
 		this._register(languageService.linkProvider.register(ALL_PROMPTS_LANGUAGE_SELECTOR, instantiationService.createInstance(PromptLinkProvider)));
 		this._register(languageService.completionProvider.register(ALL_PROMPTS_LANGUAGE_SELECTOR, instantiationService.createInstance(PromptBodyAutocompletion)));
@@ -68,14 +70,18 @@ class PromptValidatorContribution extends Disposable {
 		@IChatModeService private readonly chatModeService: IChatModeService,
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(codeEditorService=${codeEditorService},instantiationService=${instantiationService},markerService=${markerService},promptsService=${promptsService},languageModelsService=${languageModelsService},languageModelToolsService=${languageModelToolsService},chatModeService=${chatModeService})`);
 		this.validator = instantiationService.createInstance(PromptValidator);
 
 		void this.updateRegistration();
+		consoleObservableLogger.debug(`<<< Exiting constructor(codeEditorService=${codeEditorService},instantiationService=${instantiationService},markerService=${markerService},promptsService=${promptsService},languageModelsService=${languageModelsService},languageModelToolsService=${languageModelToolsService},chatModeService=${chatModeService})`);
 	}
 
 	async updateRegistration(): Promise<void> {
 		this.localDisposables.clear();
 		const trackers = new ResourceMap<ModelTracker>();
+		consoleObservableLogger.debug(`updateRegistration(): trackers → ${trackers}`);
+		consoleObservableLogger.debug('>>> Entering updateRegistration()');
 		this.localDisposables.add(toDisposable(() => {
 			trackers.forEach(tracker => tracker.dispose());
 			trackers.clear();
@@ -83,11 +89,14 @@ class PromptValidatorContribution extends Disposable {
 
 		// Increment the ref count for a model, creating a tracker if needed
 		const acquire = (editor: ICodeEditor): void => {
+			consoleObservableLogger.debug(`>>> Entering acquire(editor=${editor})`);
 			const model = editor.getModel();
 			if (!model) {
+				consoleObservableLogger.debug(`acquire(editor=${editor}): model → ${model}`);
 				return;
 			}
 			const promptType = getPromptsTypeForLanguageId(model.getLanguageId());
+			consoleObservableLogger.debug(`acquire(editor=${editor}): promptType → ${promptType}`);
 			if (promptType) {
 				const existing = trackers.get(model.uri);
 				if (existing) {
@@ -95,24 +104,31 @@ class PromptValidatorContribution extends Disposable {
 					return;
 				}
 				trackers.set(model.uri, new ModelTracker(model, promptType, this.validator, this.promptsService, this.markerService));
+				consoleObservableLogger.debug(`acquire(editor=${editor}): existing → ${existing}`);
 			}
 		};
 
 		// Decrement the ref count, disposing the tracker when it reaches zero
 		const release = (uri: URI): void => {
+			consoleObservableLogger.debug(`>>> Entering release(uri=${uri})`);
 			const tracker = trackers.get(uri);
 			if (tracker && --tracker.refCount === 0) {
+				consoleObservableLogger.debug(`release(uri=${uri}): tracker → ${tracker}`);
 				tracker.dispose();
 				trackers.delete(uri);
+				consoleObservableLogger.debug(`<<< Exiting release(uri=${uri})`);
 			}
 		};
 
 		const perEditorDisposables = new DisposableMap<string, DisposableStore>();
+		consoleObservableLogger.debug(`updateRegistration(): perEditorDisposables → ${perEditorDisposables}`);
 		this.localDisposables.add(perEditorDisposables);
 
 		const onCodeEditorAdd = (editor: ICodeEditor) => {
+			consoleObservableLogger.debug(`>>> Entering onCodeEditorAdd(editor=${editor})`);
 			acquire(editor);
 			const store = new DisposableStore();
+			consoleObservableLogger.debug(`onCodeEditorAdd(editor=${editor}): store → ${store}`);
 			// Track model changes within the editor (e.g. when a different file is opened in the same editor)
 			store.add(editor.onDidChangeModel((e) => {
 				if (e.oldModelUrl) {
@@ -128,6 +144,7 @@ class PromptValidatorContribution extends Disposable {
 				}
 			}));
 			perEditorDisposables.set(editor.getId(), store);
+			consoleObservableLogger.debug(`<<< Exiting onCodeEditorAdd(editor=${editor})`);
 		};
 
 		// Track models from editors that are currently open
@@ -144,6 +161,7 @@ class PromptValidatorContribution extends Disposable {
 		this.localDisposables.add(this.codeEditorService.onCodeEditorRemove((editor: ICodeEditor) => {
 			perEditorDisposables.deleteAndDispose(editor.getId());
 			const model = editor.getModel();
+			consoleObservableLogger.debug(`updateRegistration(): model → ${model}`);
 			if (model) {
 				release(model.uri);
 			}
@@ -151,9 +169,11 @@ class PromptValidatorContribution extends Disposable {
 
 		const validateAll = (): void => trackers.forEach(tracker => tracker.validate());
 		const localModes = await this.chatModeService.getLocalModes();
+		consoleObservableLogger.debug(`updateRegistration(): localModes → ${localModes}`);
 		this.localDisposables.add(this.languageModelToolsService.onDidChangeTools(() => validateAll()));
 		this.localDisposables.add(localModes.onDidChange(() => validateAll()));
 		this.localDisposables.add(this.languageModelsService.onDidChangeLanguageModels(() => validateAll()));
+		consoleObservableLogger.debug('<<< Exiting updateRegistration()');
 	}
 }
 
@@ -187,7 +207,9 @@ class ModelTracker extends Disposable {
 	}
 
 	public override dispose() {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		this.markerService.remove(MARKERS_OWNER_ID, [this.textModel.uri]);
 		super.dispose();
+		consoleObservableLogger.debug('<<< Exiting dispose()');
 	}
 }

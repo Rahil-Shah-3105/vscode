@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -18,6 +19,8 @@ import { IDisposable } from '../../../../base/common/lifecycle.js';
 import { selectionBackground, inputBackground, inputForeground, editorSelectionBackground } from '../../../../platform/theme/common/colorRegistry.js';
 
 export function getSimpleEditorOptions(configurationService: IConfigurationService): IEditorOptions {
+	consoleObservableLogger.debug(`>>> Entering getSimpleEditorOptions(configurationService=${configurationService})`);
+	consoleObservableLogger.debug(`<<< Exiting getSimpleEditorOptions(configurationService=${configurationService})`);
 	return {
 		wordWrap: 'on',
 		overviewRulerLanes: 0,
@@ -57,6 +60,8 @@ export function getSimpleEditorOptions(configurationService: IConfigurationServi
 }
 
 export function getSimpleCodeEditorWidgetOptions(): ICodeEditorWidgetOptions {
+	consoleObservableLogger.debug('>>> Entering getSimpleCodeEditorWidgetOptions()');
+	consoleObservableLogger.debug('<<< Exiting getSimpleCodeEditorWidgetOptions()');
 	return {
 		isSimpleWidget: true,
 		contributions: EditorExtensionsRegistry.getSomeEditorContributions([
@@ -77,11 +82,15 @@ export function getSimpleCodeEditorWidgetOptions(): ICodeEditorWidgetOptions {
 export function setupSimpleEditorSelectionStyling(editorContainerSelector: string): IDisposable {
 	// Override styles in selections.ts
 	return registerThemingParticipant((theme, collector) => {
+	consoleObservableLogger.debug(`>>> Entering setupSimpleEditorSelectionStyling(editorContainerSelector=${editorContainerSelector})`);
 		const selectionBackgroundColor = theme.getColor(selectionBackground);
+		consoleObservableLogger.debug(`<<< Exiting setupSimpleEditorSelectionStyling(editorContainerSelector=${editorContainerSelector})`);
+		consoleObservableLogger.debug(`setupSimpleEditorSelectionStyling(editorContainerSelector=${editorContainerSelector}): selectionBackgroundColor → ${selectionBackgroundColor}`);
 
 		if (selectionBackgroundColor) {
 			// Override inactive selection bg
 			const inputBackgroundColor = theme.getColor(inputBackground);
+			consoleObservableLogger.debug(`setupSimpleEditorSelectionStyling(editorContainerSelector=${editorContainerSelector}): inputBackgroundColor → ${inputBackgroundColor}`);
 			if (inputBackgroundColor) {
 				collector.addRule(`${editorContainerSelector} .monaco-editor-background { background-color: ${inputBackgroundColor}; } `);
 				collector.addRule(`${editorContainerSelector} .monaco-editor .selected-text { background-color: ${inputBackgroundColor.transparent(0.4)}; }`);
@@ -89,6 +98,7 @@ export function setupSimpleEditorSelectionStyling(editorContainerSelector: strin
 
 			// Override selected fg
 			const inputForegroundColor = theme.getColor(inputForeground);
+			consoleObservableLogger.debug(`setupSimpleEditorSelectionStyling(editorContainerSelector=${editorContainerSelector}): inputForegroundColor → ${inputForegroundColor}`);
 			if (inputForegroundColor) {
 				collector.addRule(`${editorContainerSelector} .monaco-editor .view-line span.inline-selected-text { color: ${inputForegroundColor}; }`);
 			}

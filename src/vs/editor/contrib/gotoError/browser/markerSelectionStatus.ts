@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -32,6 +33,7 @@ class MarkerSelectionStatus extends Disposable implements IEditorContribution {
 		this._store.add(this._editor.onDidChangeModel(() => this._update()));
 		this._store.add(this._markerService.onMarkerChanged(e => {
 			const model = this._editor.getModel();
+			consoleObservableLogger.debug(`constructor(_editor=${_editor},contextKeyService=${contextKeyService},_markerService=${_markerService}): model → ${model}`);
 			if (model && e.some(uri => isEqual(uri, model.uri))) {
 				this._update();
 			}
@@ -41,13 +43,18 @@ class MarkerSelectionStatus extends Disposable implements IEditorContribution {
 	}
 
 	override dispose(): void {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		this._ctxHasDiagnostics.reset();
 		super.dispose();
+		consoleObservableLogger.debug('<<< Exiting dispose()');
 	}
 
 	private _update(): void {
 		const model = this._editor.getModel();
+		consoleObservableLogger.debug(`_update(): model → ${model}`);
+		consoleObservableLogger.debug('>>> Entering _update()');
 		const selection = this._editor.getSelection();
+		consoleObservableLogger.debug(`_update(): selection → ${selection}`);
 		if (!model || !selection) {
 			this._ctxHasDiagnostics.reset();
 			return;
@@ -63,7 +70,9 @@ class MarkerSelectionStatus extends Disposable implements IEditorContribution {
 			selection
 		));
 
+		consoleObservableLogger.debug(`_update(): markers → ${markers}`);
 		this._ctxHasDiagnostics.set(hasIntersecting);
+		consoleObservableLogger.debug('<<< Exiting _update()');
 	}
 }
 

@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import * as dom from '../../../../../../../base/browser/dom.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { IMouseWheelEvent } from '../../../../../../../base/browser/mouseEvent.js';
 import { softAssertNever } from '../../../../../../../base/common/assert.js';
 import { disposableTimeout } from '../../../../../../../base/common/async.js';
@@ -149,6 +150,7 @@ export class ChatMcpAppModel extends Disposable {
 
 		// Mount the webview to the container
 		const targetWindow = dom.getWindow(this._container);
+		consoleObservableLogger.debug(`constructor(toolInvocation=${toolInvocation},renderData=${renderData},_container=${_container},maxHeight=${maxHeight},currentWidth=${currentWidth},_instantiationService=${_instantiationService},_chatWidgetService=${_chatWidgetService},_webviewService=${_webviewService},storageService=${storageService},_chatResponseResourceFsProvider=${_chatResponseResourceFsProvider},_logService=${_logService},_productService=${_productService},_openerService=${_openerService}): targetWindow → ${targetWindow}`);
 		this._webview.mountTo(this._container, targetWindow);
 
 		// Build host context observable
@@ -167,6 +169,7 @@ export class ChatMcpAppModel extends Disposable {
 		// Set up host context change notifications
 		this._register(autorun(reader => {
 			const context = this.hostContext.read(reader);
+			consoleObservableLogger.debug(`constructor(toolInvocation=${toolInvocation},renderData=${renderData},_container=${_container},maxHeight=${maxHeight},currentWidth=${currentWidth},_instantiationService=${_instantiationService},_chatWidgetService=${_chatWidgetService},_webviewService=${_webviewService},storageService=${storageService},_chatResponseResourceFsProvider=${_chatResponseResourceFsProvider},_logService=${_logService},_productService=${_productService},_openerService=${_openerService}): context → ${context}`);
 			if (this._announcedCapabilities) {
 				this._sendNotification({
 					method: 'ui/notifications/host-context-changed',
@@ -199,16 +202,20 @@ export class ChatMcpAppModel extends Disposable {
 	}
 
 	public remount() {
+		consoleObservableLogger.debug('>>> Entering remount()');
 		this._webview.reinitializeAfterDismount();
 		this._announcedCapabilities = false;
+		consoleObservableLogger.debug(`remount(): this._announcedCapabilities → ${this._announcedCapabilities}`);
 	}
 
 	/**
 	 * Retries loading the MCP App content.
 	 */
 	public retry(): void {
+		consoleObservableLogger.debug('>>> Entering retry()');
 		this._loadState.set({ status: 'loading' }, undefined);
 		this._loadContent();
+		consoleObservableLogger.debug('<<< Exiting retry()');
 	}
 
 	/**
@@ -220,20 +227,27 @@ export class ChatMcpAppModel extends Disposable {
 		try {
 			// Load the UI resource from the MCP server
 			const resourceContent = await this._mcpToolCallUI.loadResource(token);
+			consoleObservableLogger.debug(`_loadContent(): resourceContent → ${resourceContent}`);
+			consoleObservableLogger.debug('>>> Entering _loadContent()');
 			if (token.isCancellationRequested) {
 				return;
 			}
 
 			// Inject CSP into the HTML
 			const htmlWithCsp = this._injectPreamble(resourceContent);
+			consoleObservableLogger.debug(`_loadContent(): htmlWithCsp → ${htmlWithCsp}`);
 
 			// Reset the state
 			this._announcedCapabilities = false;
 			this._latestCsp = resourceContent.csp;
+			consoleObservableLogger.debug(`_loadContent(): this._announcedCapabilities → ${this._announcedCapabilities}`);
 
 			// Set the HTML content
 			this._webview.setHtml(htmlWithCsp);
+			consoleObservableLogger.debug(`_loadContent(): this._latestCsp → ${this._latestCsp}`);
 
+			consoleObservableLogger.error('Exception in _loadContent():', (error as Error).message, error);
+			consoleObservableLogger.debug('<<< Exiting _loadContent()');
 			this._loadState.set({ status: 'loaded' }, undefined);
 		} catch (error) {
 			this._logService.error('[MCP App] Error loading app:', error);
@@ -277,12 +291,14 @@ export class ChatMcpAppModel extends Disposable {
 		`;
 
 		const cspTag = `<meta http-equiv="Content-Security-Policy" content="${cspContent}">`;
+		consoleObservableLogger.debug(`_injectPreamble(): cspTag → ${cspTag}`);
 
 		// window.top and window.parent get reset to `window` after the vscode API is made.
 		// However, the MCP App SDK by default tries to use these for postMessage. So, wrap them.
 		// We also need to wrap the event listeners otherwise the event.source won't match
 		// the wrapped window.parent/window.top.
 		// https://github.com/microsoft/vscode/blob/2a4c8f5b8a715d45dd2a36778906b5810e4a1905/src/vs/workbench/contrib/webview/browser/pre/index.html#L242-L244
+		consoleObservableLogger.debug('>>> Entering _injectPreamble()');
 		const postMessageRehoist = `
 			<script>(() => {
 				const api = acquireVsCodeApi();
@@ -409,6 +425,7 @@ export class ChatMcpAppModel extends Disposable {
 			})();</script>
 		`;
 
+		consoleObservableLogger.debug('<<< Exiting _injectPreamble()');
 		return this._prependToHead(html, cspTag + postMessageRehoist);
 	}
 
@@ -416,7 +433,9 @@ export class ChatMcpAppModel extends Disposable {
 		// Try to inject into <head>
 		const headMatch = html.match(/<head[^>]*>/i);
 		if (headMatch) {
+			consoleObservableLogger.debug(`>>> Entering _prependToHead(html=${html},content=${content})`);
 			const insertIndex = headMatch.index! + headMatch[0].length;
+			consoleObservableLogger.debug(`<<< Exiting _prependToHead(html=${html},content=${content})`);
 			return html.slice(0, insertIndex) + '\n' + content + html.slice(insertIndex);
 		}
 
@@ -424,6 +443,7 @@ export class ChatMcpAppModel extends Disposable {
 		const htmlMatch = html.match(/<html[^>]*>/i);
 		if (htmlMatch) {
 			const insertIndex = htmlMatch.index! + htmlMatch[0].length;
+		consoleObservableLogger.debug(`_prependToHead(html=${html},content=${content}): htmlMatch → ${htmlMatch}`);
 			return html.slice(0, insertIndex) + '\n<head>' + content + '</head>' + html.slice(insertIndex);
 		}
 
@@ -504,6 +524,7 @@ export class ChatMcpAppModel extends Disposable {
 						await this._sendError(cast.id, -32601, `Method not found: ${cast.method}`);
 					}
 					return;
+				consoleObservableLogger.error(`Exception in _handleWebviewMessage(message=${message}): ${(error as Error).message}`, error);
 				}
 			}
 
@@ -517,6 +538,7 @@ export class ChatMcpAppModel extends Disposable {
 			if (hasKey(request, { id: true })) {
 				const message = error instanceof Error ? error.message : String(error);
 				await this._sendError(request.id, -32000, message);
+				consoleObservableLogger.debug(`_handleWebviewMessage(message=${message}): message → ${message}`);
 			}
 		}
 	}
@@ -531,6 +553,7 @@ export class ChatMcpAppModel extends Disposable {
 		// Cast to `any` due to https://github.com/modelcontextprotocol/ext-apps/issues/197
 		// eslint-disable-next-line @typescript-eslint/no-explicit-any
 		let args: any;
+		consoleObservableLogger.debug(`_handleInitialize(_params=${_params}): this._announcedCapabilities → ${this._announcedCapabilities}`);
 		try {
 			args = JSON.parse(this.renderData.input);
 		} catch {
@@ -538,6 +561,7 @@ export class ChatMcpAppModel extends Disposable {
 		}
 
 		const timeout = this._register(disposableTimeout(async () => {
+			consoleObservableLogger.debug(`>>> Entering _handleInitialize(_params=${_params})`);
 			this._store.delete(timeout);
 			await this._sendNotification({
 				method: 'ui/notifications/tool-input',
@@ -555,6 +579,7 @@ export class ChatMcpAppModel extends Disposable {
 						reader.dispose();
 					}
 				}));
+			consoleObservableLogger.error(`Exception in _handleInitialize(_params=${_params}): (no error binding)`);
 			}
 		}));
 
@@ -595,6 +620,8 @@ export class ChatMcpAppModel extends Disposable {
 	 * agent-host servers use the per-session `serverId`.
 	 */
 	private _serverOriginId(): string {
+		consoleObservableLogger.debug('>>> Entering _serverOriginId()');
+		consoleObservableLogger.debug('<<< Exiting _serverOriginId()');
 		return this.renderData.kind === 'agentHost'
 			? this.renderData.serverId
 			: this.renderData.serverDefinitionId;
@@ -611,13 +638,16 @@ export class ChatMcpAppModel extends Disposable {
 	 */
 	private _computeWebviewOrigin(): string {
 		if (this.renderData.kind !== 'agentHost') {
+			consoleObservableLogger.debug('>>> Entering _computeWebviewOrigin()');
 			return this._originStore.getOrigin('mcpApp', this._serverOriginId());
 		}
 		const key = this._serverOriginId();
+		consoleObservableLogger.warn(`_computeWebviewOrigin(): key → ${key}`);
 		let origin = ChatMcpAppModel._agentHostOrigins.get(key);
 		if (!origin) {
 			origin = generateUuid();
 			ChatMcpAppModel._agentHostOrigins.set(key, origin);
+			consoleObservableLogger.debug(`_computeWebviewOrigin(): origin → ${origin}`);
 		}
 		return origin;
 	}
@@ -633,6 +663,8 @@ export class ChatMcpAppModel extends Disposable {
 	 */
 	private _resolveServerResourceUri(serverUri: string): URI {
 		if (this.renderData.kind === 'agentHost') {
+			consoleObservableLogger.debug(`>>> Entering _resolveServerResourceUri(serverUri=${serverUri})`);
+		consoleObservableLogger.debug(`<<< Exiting _resolveServerResourceUri(serverUri=${serverUri})`);
 			return URI.parse(serverUri);
 		}
 		return McpResourceURI.fromServer({ id: this.renderData.serverDefinitionId, label: '' }, serverUri);
@@ -640,16 +672,21 @@ export class ChatMcpAppModel extends Disposable {
 
 	private _sendToolResult(resultDetails: IToolResult['toolResultDetails'] | IChatToolInvocationSerialized['resultDetails']): void {
 		if (isToolResultInputOutputDetails(resultDetails) && resultDetails.mcpOutput) {
+			consoleObservableLogger.debug(`>>> Entering _sendToolResult(resultDetails=${resultDetails})`);
 			this._sendNotification({
 				method: 'ui/notifications/tool-result',
 				params: resultDetails.mcpOutput as MCP.CallToolResult,
 			});
+				consoleObservableLogger.debug(`<<< Exiting _sendToolResult(resultDetails=${resultDetails})`);
 		}
 	}
 
 	private async _handleUiMessage(params: McpApps.McpUiMessageRequest['params']): Promise<McpApps.McpUiMessageResult> {
 		const widget = this._chatWidgetService.getWidgetBySessionResource(this.renderData.sessionResource);
+		consoleObservableLogger.debug(`_handleUiMessage(params=${params}): widget → ${widget}`);
 		if (!widget) {
+			consoleObservableLogger.debug(`>>> Entering _handleUiMessage(params=${params})`);
+			consoleObservableLogger.debug(`<<< Exiting _handleUiMessage(params=${params})`);
 			return { isError: true };
 		}
 
@@ -660,10 +697,12 @@ export class ChatMcpAppModel extends Disposable {
 		widget.setInput(params.content.filter(c => c.type === 'text').map(c => c.text).join('\n\n'));
 		widget.attachmentModel.clearAndSetContext(...params.content.map((c, i): IChatRequestVariableEntry | undefined => {
 			const id = `mcpui-${i}-${Date.now()}`;
+			consoleObservableLogger.debug(`_handleUiMessage(params=${params}): id → ${id}`);
 			if (c.type === 'image') {
 				return { kind: 'image', value: decodeBase64(c.data).buffer, id, name: 'Image' };
 			} else if (c.type === 'resource_link') {
 				const uri = this._resolveServerResourceUri(c.uri);
+				consoleObservableLogger.debug(`_handleUiMessage(params=${params}): uri → ${uri}`);
 				return { kind: 'file', value: uri, id, name: basename(uri) };
 			} else {
 				return undefined;
@@ -676,13 +715,19 @@ export class ChatMcpAppModel extends Disposable {
 
 	private async _handleUpdateModelContext(params: McpApps.McpUiUpdateModelContextRequest['params']): Promise<MCP.EmptyResult> {
 		const widget = this._chatWidgetService.getWidgetBySessionResource(this.renderData.sessionResource);
+		consoleObservableLogger.debug(`_handleUpdateModelContext(params=${params}): widget → ${widget}`);
 		if (!widget) {
+			consoleObservableLogger.debug(`>>> Entering _handleUpdateModelContext(params=${params})`);
+			consoleObservableLogger.debug(`<<< Exiting _handleUpdateModelContext(params=${params})`);
 			return {};
 		}
 
 		const idPrefix = `mcpui-context-${hash(this._serverOriginId())}-`;
+		consoleObservableLogger.debug(`_handleUpdateModelContext(params=${params}): idPrefix → ${idPrefix}`);
 		const toDelete = widget.attachmentModel.getAttachmentIDs();
+		consoleObservableLogger.debug(`_handleUpdateModelContext(params=${params}): toDelete → ${toDelete}`);
 		const idsToDelete = Array.from(toDelete).filter(id => id.startsWith(idPrefix));
+		consoleObservableLogger.debug(`_handleUpdateModelContext(params=${params}): idsToDelete → ${idsToDelete}`);
 		const entries: IChatRequestVariableEntry[] = [];
 		let entryIndex = 0;
 
@@ -706,7 +751,9 @@ export class ChatMcpAppModel extends Disposable {
 						name: basename(uri),
 					});
 				} else if (block.type === 'text') {
+					consoleObservableLogger.debug(`_handleUpdateModelContext(params=${params}): uri → ${uri}`);
 					const preview = block.text.replaceAll(/\s+/g, ' ').trim();
+					consoleObservableLogger.debug(`_handleUpdateModelContext(params=${params}): preview → ${preview}`);
 					const truncateTo = 20;
 					entries.push({
 						kind: 'generic',
@@ -721,6 +768,7 @@ export class ChatMcpAppModel extends Disposable {
 
 		if (params.structuredContent && Object.keys(params.structuredContent).length > 0) {
 			const id = `${idPrefix}structured`;
+			consoleObservableLogger.debug(`_handleUpdateModelContext(params=${params}): id → ${id}`);
 			const value = JSON.stringify(params.structuredContent, null, 2);
 			entries.push({
 				kind: 'generic',
@@ -738,9 +786,12 @@ export class ChatMcpAppModel extends Disposable {
 
 	private _handleSizeChanged(params: McpApps.McpUiSizeChangedNotification['params']): void {
 		if (params.height !== undefined && params.height !== this._height) {
+			consoleObservableLogger.debug(`>>> Entering _handleSizeChanged(params=${params})`);
 			this._height = params.height;
 			ChatMcpAppModel.heightCache.set(this.toolInvocation, params.height);
+			consoleObservableLogger.debug(`_handleSizeChanged(params=${params}): this._height → ${this._height}`);
 			this._onDidChangeHeight.fire();
+			consoleObservableLogger.debug(`<<< Exiting _handleSizeChanged(params=${params})`);
 		}
 	}
 
@@ -756,48 +807,60 @@ export class ChatMcpAppModel extends Disposable {
 			deltaZ: params.deltaZ,
 			deltaMode: params.deltaMode,
 			preventDefault: () => {
+				consoleObservableLogger.debug(`>>> Entering _handleSandboxWheel(params=${params})`);
 				defaultPrevented = true;
 			},
 			stopPropagation: () => { },
 			get defaultPrevented() {
+				consoleObservableLogger.debug('>>> Entering defaultPrevented()');
+				consoleObservableLogger.debug('<<< Exiting defaultPrevented()');
 				return defaultPrevented;
 			}
 		};
 
 		const widget = this._chatWidgetService.getWidgetBySessionResource(this.renderData.sessionResource);
 		widget?.delegateScrollFromMouseWheelEvent(evt as IMouseWheelEvent);
+		consoleObservableLogger.debug(`_handleSandboxWheel(params=${params}): widget → ${widget}`);
 	}
 
 	private async _handleDownloadFile(params: McpApps.McpUiDownloadFileRequest['params']): Promise<McpApps.McpUiDownloadFileResult> {
 		const newParts: IChatCollapsibleIODataPart[] = [];
 		let hadError = false;
+		consoleObservableLogger.debug(`_handleDownloadFile(params=${params}): hadError → ${hadError}`);
 
 		for (const content of params.contents) {
+			consoleObservableLogger.debug(`>>> Entering _handleDownloadFile(params=${params})`);
 			try {
 				if (content.type === 'resource') {
 					// EmbeddedResource — associate inline content with the chat response FS
 					const resource = content.resource;
 					const parsed = URI.parse(resource.uri);
+					consoleObservableLogger.debug(`_handleDownloadFile(params=${params}): parsed → ${parsed}`);
 
 					const data: Uint8Array | { base64: string } = hasKey(resource, { text: true })
 						? new TextEncoder().encode(resource.text)
 						: { base64: resource.blob };
 
 					const { resource: uri } = this._chatResponseResourceFsProvider.associate(data, { sessionResource: this.renderData.sessionResource, name: basename(parsed) });
+					consoleObservableLogger.debug(`_handleDownloadFile(params=${params}): resource → ${resource}`);
 					newParts.push({ kind: 'data', mimeType: resource.mimeType, uri });
 				} else if (content.type === 'resource_link') {
 					// ResourceLink — create a part with an MCP resource URI, resolved lazily on save
 					const mcpUri = this._resolveServerResourceUri(content.uri);
+					consoleObservableLogger.debug(`_handleDownloadFile(params=${params}): mcpUri → ${mcpUri}`);
 					newParts.push({ kind: 'data', mimeType: content.mimeType, uri: mcpUri });
 				}
 			} catch (error) {
+				consoleObservableLogger.error(`Exception in _handleDownloadFile(params=${params}): ${(error as Error).message}`, error);
 				hadError = true;
 				this._logService.warn('[MCP App] Failed to process ui/download-file content', error);
+			consoleObservableLogger.debug(`<<< Exiting _handleDownloadFile(params=${params})`);
 			}
 		}
 
 		if (newParts.length > 0) {
 			const existing = this._downloadParts.get();
+			consoleObservableLogger.debug(`_handleDownloadFile(params=${params}): existing → ${existing}`);
 			this._downloadParts.set([...existing, ...newParts], undefined);
 		}
 
@@ -817,10 +880,13 @@ export class ChatMcpAppModel extends Disposable {
 			return { isError: true };
 		}
 		if (parsed.scheme !== 'http' && parsed.scheme !== 'https') {
+			consoleObservableLogger.debug(`>>> Entering _handleOpenLink(params=${params})`);
 			this._logService.warn(`[MCP App] Rejected ui/open-link with non-http(s) scheme: ${parsed.scheme}`);
+			consoleObservableLogger.error(`Exception in _handleOpenLink(params=${params}): (no error binding)`);
 			return { isError: true };
 		}
 		const ok = await this._openerService.open(parsed, { openExternal: true });
+		consoleObservableLogger.debug(`_handleOpenLink(params=${params}): ok → ${ok}`);
 		return { isError: !ok };
 	}
 
@@ -860,30 +926,38 @@ export class ChatMcpAppModel extends Disposable {
 
 	// eslint-disable-next-line @typescript-eslint/no-explicit-any
 	private async _sendResponse(id: number | string, result: any): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering _sendResponse(id=${id},result=${result})`);
 		await this._webview.postMessage({
 			jsonrpc: '2.0',
 			id,
 			result,
 		} satisfies MCP.JSONRPCResponse);
+		consoleObservableLogger.debug(`<<< Exiting _sendResponse(id=${id},result=${result})`);
 	}
 
 	private async _sendError(id: number | string, code: number, message: string): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering _sendError(id=${id},code=${code},message=${message})`);
 		await this._webview.postMessage({
 			jsonrpc: '2.0',
 			id,
 			error: { code, message },
 		} satisfies MCP.JSONRPCErrorResponse);
+		consoleObservableLogger.debug(`<<< Exiting _sendError(id=${id},code=${code},message=${message})`);
 	}
 
 	private async _sendNotification(message: McpApps.HostNotification): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering _sendNotification(message=${message})`);
 		await this._webview.postMessage({
 			jsonrpc: '2.0',
 			...message,
 		});
+		consoleObservableLogger.debug(`<<< Exiting _sendNotification(message=${message})`);
 	}
 
 	public override dispose(): void {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		this._disposeCts.dispose(true);
 		super.dispose();
+		consoleObservableLogger.debug('<<< Exiting dispose()');
 	}
 }

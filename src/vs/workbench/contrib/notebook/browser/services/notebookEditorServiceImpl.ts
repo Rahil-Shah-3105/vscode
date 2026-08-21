@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -51,6 +52,7 @@ export class NotebookEditorWidgetService implements INotebookEditorService {
 		@IInstantiationService private readonly instantiationService: IInstantiationService
 	) {
 		const onNewGroup = (group: IEditorGroup) => {
+			consoleObservableLogger.debug(`>>> Entering onNewGroup(group=${group})`);
 			const { id } = group;
 			const listeners: IDisposable[] = [];
 			listeners.push(group.onDidCloseEditor(e => {
@@ -88,6 +90,7 @@ export class NotebookEditorWidgetService implements INotebookEditorService {
 				}
 			}));
 			this.groupListener.set(id, listeners);
+			consoleObservableLogger.debug(`<<< Exiting onNewGroup(group=${group})`);
 		};
 		this._disposables.add(editorGroupService.onDidAddGroup(onNewGroup));
 		editorGroupService.whenReady.then(() => editorGroupService.groups.forEach(onNewGroup));

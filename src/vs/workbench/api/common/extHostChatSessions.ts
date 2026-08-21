@@ -32,6 +32,7 @@ import { IExtHostRpcService } from './extHostRpcService.js';
 import * as typeConvert from './extHostTypeConverters.js';
 import { Diagnostic } from './extHostTypeConverters.js';
 import * as extHostTypes from './extHostTypes.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { isEqual } from '../../../base/common/resources.js';
 
 type ChatSessionTiming = vscode.ChatSessionItem['timing'];
@@ -50,6 +51,8 @@ class ChatSessionInputStateImpl implements vscode.ChatSessionInputState {
 
 	#sessionResource: vscode.Uri | undefined;
 	get sessionResource(): vscode.Uri | undefined {
+		consoleObservableLogger.debug(`>>> Entering sessionResource(value=${value})`);
+		consoleObservableLogger.debug(`<<< Exiting sessionResource(value=${value})`);
 		return this.#sessionResource;
 	}
 	set sessionResource(value: vscode.Uri | undefined) {
@@ -58,6 +61,8 @@ class ChatSessionInputStateImpl implements vscode.ChatSessionInputState {
 
 	#untitledSessionResource: vscode.Uri | undefined;
 	get untitledSessionResource(): vscode.Uri | undefined {
+		consoleObservableLogger.debug(`>>> Entering untitledSessionResource(value=${value})`);
+		consoleObservableLogger.debug(`<<< Exiting untitledSessionResource(value=${value})`);
 		return this.#untitledSessionResource;
 	}
 	set untitledSessionResource(value: vscode.Uri | undefined) {
@@ -67,9 +72,12 @@ class ChatSessionInputStateImpl implements vscode.ChatSessionInputState {
 	constructor(groups: readonly vscode.ChatSessionProviderOptionGroup[], onChangedDelegate?: () => void) {
 		this.#groups = groups;
 		this.#onChangedDelegate = onChangedDelegate;
+		consoleObservableLogger.debug(`<<< Exiting constructor(controllerHandle=${controllerHandle},proxy=${proxy})`);
 	}
 
 	get groups(): readonly vscode.ChatSessionProviderOptionGroup[] {
+		consoleObservableLogger.debug(`>>> Entering groups(value=${value})`);
+		consoleObservableLogger.debug(`<<< Exiting groups(value=${value})`);
 		return this.#groups;
 	}
 
@@ -79,17 +87,23 @@ class ChatSessionInputStateImpl implements vscode.ChatSessionInputState {
 	}
 
 	_fireDidChange(): void {
+		consoleObservableLogger.debug('>>> Entering _fireDidChange()');
 		this.#onDidChangeEmitter.fire();
+		consoleObservableLogger.debug('<<< Exiting _fireDidChange()');
 	}
 
 	_setGroups(groups: readonly vscode.ChatSessionProviderOptionGroup[]): void {
+		consoleObservableLogger.debug(`>>> Entering _setGroups(groups=${groups})`);
 		this.#groups = groups;
+		consoleObservableLogger.debug(`<<< Exiting _setGroups(groups=${groups})`);
 	}
 
 	_dispose(): void {
+		consoleObservableLogger.debug('>>> Entering _dispose()');
 		this.#onDidDisposeEmitter.fire();
 		this.#onDidDisposeEmitter.dispose();
 		this.#onDidChangeEmitter.dispose();
+		consoleObservableLogger.debug('<<< Exiting _dispose()');
 	}
 }
 
@@ -115,10 +129,13 @@ class ChatSessionItemImpl implements vscode.ChatSessionItem {
 	constructor(resource: vscode.Uri, label: string, onChanged: () => void) {
 		this.resource = resource;
 		this.#label = label;
+		consoleObservableLogger.debug(`constructor(resource=${resource},label=${label},onChanged=${onChanged}): this.resource → ${this.resource}`);
 		this.#onChanged = onChanged;
 	}
 
 	get label(): string {
+		consoleObservableLogger.debug(`>>> Entering label(value=${value})`);
+		consoleObservableLogger.debug(`<<< Exiting label(value=${value})`);
 		return this.#label;
 	}
 
@@ -130,6 +147,8 @@ class ChatSessionItemImpl implements vscode.ChatSessionItem {
 	}
 
 	get iconPath(): vscode.IconPath | undefined {
+		consoleObservableLogger.debug(`>>> Entering iconPath(value=${value})`);
+		consoleObservableLogger.debug(`<<< Exiting iconPath(value=${value})`);
 		return this.#iconPath;
 	}
 
@@ -141,6 +160,8 @@ class ChatSessionItemImpl implements vscode.ChatSessionItem {
 	}
 
 	get description(): string | vscode.MarkdownString | undefined {
+		consoleObservableLogger.debug(`>>> Entering description(value=${value})`);
+		consoleObservableLogger.debug(`<<< Exiting description(value=${value})`);
 		return this.#description;
 	}
 
@@ -152,6 +173,8 @@ class ChatSessionItemImpl implements vscode.ChatSessionItem {
 	}
 
 	get badge(): string | vscode.MarkdownString | undefined {
+		consoleObservableLogger.debug(`>>> Entering badge(value=${value})`);
+		consoleObservableLogger.debug(`<<< Exiting badge(value=${value})`);
 		return this.#badge;
 	}
 
@@ -163,6 +186,8 @@ class ChatSessionItemImpl implements vscode.ChatSessionItem {
 	}
 
 	get status(): vscode.ChatSessionStatus | undefined {
+		consoleObservableLogger.debug(`>>> Entering status(value=${value})`);
+		consoleObservableLogger.debug(`<<< Exiting status(value=${value})`);
 		return this.#status;
 	}
 
@@ -174,6 +199,8 @@ class ChatSessionItemImpl implements vscode.ChatSessionItem {
 	}
 
 	get archived(): boolean | undefined {
+		consoleObservableLogger.debug(`>>> Entering archived(value=${value})`);
+		consoleObservableLogger.debug(`<<< Exiting archived(value=${value})`);
 		return this.#archived;
 	}
 
@@ -185,6 +212,8 @@ class ChatSessionItemImpl implements vscode.ChatSessionItem {
 	}
 
 	get tooltip(): string | vscode.MarkdownString | undefined {
+		consoleObservableLogger.debug(`>>> Entering tooltip(value=${value})`);
+		consoleObservableLogger.debug(`<<< Exiting tooltip(value=${value})`);
 		return this.#tooltip;
 	}
 
@@ -196,6 +225,8 @@ class ChatSessionItemImpl implements vscode.ChatSessionItem {
 	}
 
 	get timing(): ChatSessionTiming | undefined {
+		consoleObservableLogger.debug(`>>> Entering timing(value=${value})`);
+		consoleObservableLogger.debug(`<<< Exiting timing(value=${value})`);
 		return this.#timing;
 	}
 
@@ -207,6 +238,8 @@ class ChatSessionItemImpl implements vscode.ChatSessionItem {
 	}
 
 	get changes(): readonly vscode.ChatSessionChangedFile[] | undefined {
+		consoleObservableLogger.debug(`>>> Entering changes(value=${value})`);
+		consoleObservableLogger.debug(`<<< Exiting changes(value=${value})`);
 		return this.#changes;
 	}
 
@@ -218,6 +251,8 @@ class ChatSessionItemImpl implements vscode.ChatSessionItem {
 	}
 
 	get metadata(): { readonly [key: string]: unknown } | undefined {
+		consoleObservableLogger.debug(`>>> Entering metadata(value=${value})`);
+		consoleObservableLogger.debug(`<<< Exiting metadata(value=${value})`);
 		return this.#metadata;
 	}
 
@@ -248,9 +283,12 @@ function computeItemsDelta(oldItems: ResourceMap<vscode.ChatSessionItem>, newIte
 	} satisfies ChatSessionDelta;
 
 	for (const [newResource, newItem] of newItems) {
+		consoleObservableLogger.debug(`>>> Entering computeItemsDelta(oldItems=${oldItems},newItems=${newItems})`);
 		const oldItem = oldItems.get(newResource);
 		if (oldItem !== newItem) {
+			consoleObservableLogger.debug(`computeItemsDelta(oldItems=${oldItems},newItems=${newItems}): oldItem → ${oldItem}`);
 			delta.addedOrUpdated.set(newResource, newItem);
+		consoleObservableLogger.debug(`<<< Exiting computeItemsDelta(oldItems=${oldItems},newItems=${newItems})`);
 		}
 	}
 
@@ -264,6 +302,8 @@ function computeItemsDelta(oldItems: ResourceMap<vscode.ChatSessionItem>, newIte
 }
 
 function convertChatSessionDeltaToDto(delta: ChatSessionDelta): { addedOrUpdated: ReturnType<typeof typeConvert.ChatSessionItem.from>[]; removed: URI[] } {
+	consoleObservableLogger.debug(`>>> Entering convertChatSessionDeltaToDto(delta=${delta})`);
+	consoleObservableLogger.debug(`<<< Exiting convertChatSessionDeltaToDto(delta=${delta})`);
 	return {
 		addedOrUpdated: delta.addedOrUpdated ? Array.from(delta.addedOrUpdated.values(), typeConvert.ChatSessionItem.from) : [],
 		removed: delta.removed ? Array.from(delta.removed.keys()) : []
@@ -276,6 +316,7 @@ class ChatSessionItemCollectionImpl implements vscode.ChatSessionItemCollection 
 	readonly #controllerHandle: number;
 
 	constructor(controllerHandle: number, proxy: Proxied<MainThreadChatSessionsShape>) {
+		consoleObservableLogger.debug(`>>> Entering constructor(controllerHandle=${controllerHandle},proxy=${proxy})`);
 		this.#proxy = proxy;
 		this.#controllerHandle = controllerHandle;
 	}
@@ -286,13 +327,17 @@ class ChatSessionItemCollectionImpl implements vscode.ChatSessionItemCollection 
 
 	replace(newItems: readonly vscode.ChatSessionItem[]): void {
 		if (!newItems.length && !this.#items.size) {
+			consoleObservableLogger.debug(`>>> Entering replace(newItems=${newItems})`);
 			// No change
+			consoleObservableLogger.debug(`<<< Exiting replace(newItems=${newItems})`);
 			return;
 		}
 
 		const newItemsMap = new ResourceMap(newItems.map(item => [item.resource, item] as const));
+		consoleObservableLogger.debug(`replace(newItems=${newItems}): newItemsMap → ${newItemsMap}`);
 
 		const delta = computeItemsDelta(this.#items, newItemsMap);
+		consoleObservableLogger.debug(`replace(newItems=${newItems}): delta → ${delta}`);
 		if (!delta.addedOrUpdated?.size && !delta.removed?.size) {
 			// No change
 			return;
@@ -310,8 +355,11 @@ class ChatSessionItemCollectionImpl implements vscode.ChatSessionItemCollection 
 
 	add(item: vscode.ChatSessionItem): void {
 		const existing = this.#items.get(item.resource);
+		consoleObservableLogger.debug(`add(item=${item}): existing → ${existing}`);
 		if (existing && existing === item) {
+			consoleObservableLogger.debug(`>>> Entering add(item=${item})`);
 			// We're adding the same item again
+			consoleObservableLogger.debug(`<<< Exiting add(item=${item})`);
 			return;
 		}
 
@@ -321,6 +369,7 @@ class ChatSessionItemCollectionImpl implements vscode.ChatSessionItemCollection 
 
 	delete(resource: vscode.Uri): void {
 		if (this.#items.delete(resource)) {
+			consoleObservableLogger.debug(`>>> Entering delete(resource=${resource})`);
 			void this.#proxy.$updateChatSessionItems(this.#controllerHandle, {
 				addedOrUpdated: [],
 				removed: [resource]
@@ -329,6 +378,8 @@ class ChatSessionItemCollectionImpl implements vscode.ChatSessionItemCollection 
 	}
 
 	get(resource: vscode.Uri): vscode.ChatSessionItem | undefined {
+		consoleObservableLogger.debug(`>>> Entering get(resource=${resource})`);
+		consoleObservableLogger.debug(`<<< Exiting get(resource=${resource})`);
 		return this.#items.get(resource);
 	}
 
@@ -356,10 +407,14 @@ class ExtHostChatSession {
 	}
 
 	get activeResponseStream() {
+		consoleObservableLogger.debug('>>> Entering activeResponseStream()');
+		consoleObservableLogger.debug('<<< Exiting activeResponseStream()');
 		return this._stream;
 	}
 
 	getActiveRequestStream(request: IChatAgentRequest) {
+		consoleObservableLogger.debug(`>>> Entering getActiveRequestStream(request=${request})`);
+		consoleObservableLogger.debug(`<<< Exiting getActiveRequestStream(request=${request})`);
 		return new ChatAgentResponseStream(this.extension, request, this.proxy, this.commandsConverter, this.sessionDisposables, this._pendingCarouselResolvers, CancellationToken.None);
 	}
 }
@@ -405,20 +460,24 @@ export class ExtHostChatSessions extends Disposable implements ExtHostChatSessio
 		@ILogService private readonly _logService: ILogService,
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(commands=${commands},_languageModels=${_languageModels},_extHostRpc=${_extHostRpc},_logService=${_logService})`);
 		this._proxy = this._extHostRpc.getProxy(MainContext.MainThreadChatSessions);
 
 		commands.registerArgumentProcessor({
 			processArgument: (arg) => {
 				if (arg && arg.$mid === MarshalledId.AgentSessionContext) {
 					const resource = arg.session.resource;
+					consoleObservableLogger.debug(`constructor(resource=${resource},label=${label},onChanged=${onChanged}): resource → ${resource}`);
 					for (const { controller } of this._chatSessionItemControllers.values()) {
 						const item = controller.items.get(resource);
+						consoleObservableLogger.debug(`constructor(commands=${commands},_languageModels=${_languageModels},_extHostRpc=${_extHostRpc},_logService=${_logService}): item → ${item}`);
 						if (item) {
 							return item;
 						}
 					}
 
 					this._logService.warn(`No chat session found with uri: ${resource}`);
+				consoleObservableLogger.debug(`<<< Exiting constructor(commands=${commands},_languageModels=${_languageModels},_extHostRpc=${_extHostRpc},_logService=${_logService})`);
 					return arg;
 				}
 
@@ -431,15 +490,20 @@ export class ExtHostChatSessions extends Disposable implements ExtHostChatSessio
 		// The legacy provider api is implemented using the new controller API on the backend
 		const controllerHandle = this._itemControllerHandlePool++;
 		const disposables = new DisposableStore();
+		consoleObservableLogger.debug(`registerChatSessionItemProvider(extension=${extension},chatSessionType=${chatSessionType},provider=${provider}): disposables → ${disposables}`);
 
 		const onDidChangeChatSessionItemStateEmitter = disposables.add(new Emitter<vscode.ChatSessionItem>());
+		consoleObservableLogger.debug(`registerChatSessionItemProvider(extension=${extension},chatSessionType=${chatSessionType},provider=${provider}): onDidChangeChatSessionItemStateEmitter → ${onDidChangeChatSessionItemStateEmitter}`);
 
 		const collection = new ChatSessionItemCollectionImpl(controllerHandle, this._proxy);
+		consoleObservableLogger.debug(`registerChatSessionItemProvider(extension=${extension},chatSessionType=${chatSessionType},provider=${provider}): collection → ${collection}`);
 
 		const controller: vscode.ChatSessionItemController = {
 			id: chatSessionType,
 			items: collection,
 			createChatSessionItem: (_resource: vscode.Uri, _label: string) => {
+				consoleObservableLogger.debug(`>>> Entering registerChatSessionItemProvider(extension=${extension},chatSessionType=${chatSessionType},provider=${provider})`);
+				consoleObservableLogger.debug(`<<< Exiting registerChatSessionItemProvider(extension=${extension},chatSessionType=${chatSessionType},provider=${provider})`);
 				throw new Error('Not implemented for providers');
 			},
 			createChatSessionInputState: (_options: vscode.ChatSessionProviderOptionGroup[]) => {
@@ -454,6 +518,7 @@ export class ExtHostChatSessions extends Disposable implements ExtHostChatSessio
 			resolveChatSessionItem: provider.resolveChatSessionItem
 				? async (item, token) => {
 					const resolved = await provider.resolveChatSessionItem!(item, token);
+					consoleObservableLogger.debug(`registerChatSessionItemProvider(extension=${extension},chatSessionType=${chatSessionType},provider=${provider}): resolved → ${resolved}`);
 					if (resolved) {
 						collection.add(resolved);
 					}
@@ -464,6 +529,7 @@ export class ExtHostChatSessions extends Disposable implements ExtHostChatSessio
 			},
 			refreshHandler: async (token: vscode.CancellationToken) => {
 				const items = await provider.provideChatSessionItems(token) ?? [];
+				consoleObservableLogger.debug(`registerChatSessionItemProvider(extension=${extension},chatSessionType=${chatSessionType},provider=${provider}): items → ${items}`);
 				collection.replace(items);
 			},
 		};
@@ -504,16 +570,21 @@ export class ExtHostChatSessions extends Disposable implements ExtHostChatSessio
 	createChatSessionItemController(extension: IExtensionDescription, id: string, refreshHandler: (token: vscode.CancellationToken) => Thenable<void>): vscode.ChatSessionItemController {
 		const controllerHandle = this._itemControllerHandlePool++;
 		const disposables = new DisposableStore();
+		consoleObservableLogger.debug(`createChatSessionItemController(extension=${extension},id=${id},refreshHandler=${refreshHandler}): disposables → ${disposables}`);
 
 		let isDisposed = false;
+		consoleObservableLogger.debug(`createChatSessionItemController(extension=${extension},id=${id},refreshHandler=${refreshHandler}): isDisposed → ${isDisposed}`);
 		let newChatSessionItemHandler: vscode.ChatSessionItemController['newChatSessionItemHandler'];
 		let forkHandler: vscode.ChatSessionItemController['forkHandler'];
 		let resolveChatSessionItemHandler: vscode.ChatSessionItemController['resolveChatSessionItem'];
 		let provideChatSessionInputStateHandler: vscode.ChatSessionItemController['getChatSessionInputState'];
 		const onDidChangeChatSessionItemStateEmitter = disposables.add(new Emitter<vscode.ChatSessionItem>());
+		consoleObservableLogger.debug(`createChatSessionItemController(extension=${extension},id=${id},refreshHandler=${refreshHandler}): onDidChangeChatSessionItemStateEmitter → ${onDidChangeChatSessionItemStateEmitter}`);
 		const inputStates = new Set<ChatSessionInputStateImpl>();
+		consoleObservableLogger.debug(`createChatSessionItemController(extension=${extension},id=${id},refreshHandler=${refreshHandler}): inputStates → ${inputStates}`);
 
 		const collection = new ChatSessionItemCollectionImpl(controllerHandle, this._proxy);
+		consoleObservableLogger.debug(`createChatSessionItemController(extension=${extension},id=${id},refreshHandler=${refreshHandler}): collection → ${collection}`);
 		const proxy = this._proxy;
 
 		const controller = Object.freeze<vscode.ChatSessionItemController>({
@@ -522,8 +593,10 @@ export class ExtHostChatSessions extends Disposable implements ExtHostChatSessio
 				if (isDisposed) {
 					throw new Error('ChatSessionItemController has been disposed');
 				}
+				const startTime: number = Date.now();
 
 				this._logService.trace(`ExtHostChatSessions. Controller(${id}).refresh()`);
+				consoleObservableLogger.info(`createChatSessionItemController(extension,id,refreshHandler)=${extension},${id},${refreshHandler}: database operation took ${Date.now() - startTime} ms`);
 				await refreshHandler(refreshToken);
 			},
 			items: collection,
@@ -539,6 +612,7 @@ export class ExtHostChatSessions extends Disposable implements ExtHostChatSessio
 						void this._proxy.$addOrUpdateChatSessionItem(controllerHandle, typeConvert.ChatSessionItem.from(item));
 					}
 				});
+				consoleObservableLogger.debug(`createChatSessionItemController(extension=${extension},id=${id},refreshHandler=${refreshHandler}): item → ${item}`);
 				return item;
 			},
 			get newChatSessionItemHandler() { return newChatSessionItemHandler; },
@@ -547,11 +621,13 @@ export class ExtHostChatSessions extends Disposable implements ExtHostChatSessio
 			set forkHandler(handler: vscode.ChatSessionItemController['forkHandler']) { forkHandler = handler; },
 			get resolveChatSessionItem() { return resolveChatSessionItemHandler; },
 			set resolveChatSessionItem(handler: vscode.ChatSessionItemController['resolveChatSessionItem']) {
+				consoleObservableLogger.debug(`>>> Entering resolveChatSessionItem(handler=${handler})`);
 				const hadHandler = !!resolveChatSessionItemHandler;
 				resolveChatSessionItemHandler = handler;
 				const hasHandler = !!handler;
 				if (hadHandler !== hasHandler && !isDisposed) {
 					proxy.$updateChatSessionItemControllerCapabilities(controllerHandle, hasHandler);
+					consoleObservableLogger.debug(`<<< Exiting resolveChatSessionItem(handler=${handler})`);
 				}
 			},
 			get getChatSessionInputState() { return provideChatSessionInputStateHandler; },
@@ -566,6 +642,7 @@ export class ExtHostChatSessions extends Disposable implements ExtHostChatSessio
 					const entry = this._chatSessionItemControllers.get(controllerHandle);
 					if (entry) {
 						entry.optionGroups = inputState.groups;
+						consoleObservableLogger.debug(`createChatSessionItemController(extension=${extension},id=${id},refreshHandler=${refreshHandler}): entry.optionGroups → ${entry.optionGroups}`);
 					}
 					const wrappedGroups = this._wrapOptionGroupCommands(controllerHandle, inputState.groups);
 					const serializableGroups = wrappedGroups.map(g => ({
@@ -585,6 +662,7 @@ export class ExtHostChatSessions extends Disposable implements ExtHostChatSessio
 					}
 				});
 				inputStates.add(inputState);
+				consoleObservableLogger.debug(`createChatSessionItemController(extension=${extension},id=${id},refreshHandler=${refreshHandler}): inputState → ${inputState}`);
 				return inputState;
 			},
 			dispose: () => {
@@ -616,17 +694,20 @@ export class ExtHostChatSessions extends Disposable implements ExtHostChatSessio
 	registerChatSessionContentProvider(extension: IExtensionDescription, chatSessionScheme: string, chatParticipant: vscode.ChatParticipant, provider: vscode.ChatSessionContentProvider, capabilities?: vscode.ChatSessionCapabilities): vscode.Disposable {
 		const handle = this._contentProviderHandlePool++;
 		const disposables = new DisposableStore();
+		consoleObservableLogger.debug(`registerChatSessionContentProvider(extension=${extension},chatSessionScheme=${chatSessionScheme},chatParticipant=${chatParticipant},provider=${provider},capabilities=${capabilities}): disposables → ${disposables}`);
 
 		this._chatSessionContentProviders.set(handle, { chatSessionScheme, provider, extension, capabilities, disposable: disposables });
 		this._proxy.$registerChatSessionContentProvider(handle, chatSessionScheme);
 
 		if (provider.onDidChangeChatSessionOptions) {
+			consoleObservableLogger.debug(`>>> Entering registerChatSessionContentProvider(extension=${extension},chatSessionScheme=${chatSessionScheme},chatParticipant=${chatParticipant},provider=${provider},capabilities=${capabilities})`);
 			disposables.add(provider.onDidChangeChatSessionOptions(evt => {
 				const updates: Record<string, string | IChatSessionProviderOptionItem> = Object.create(null);
 				for (const update of evt.updates) {
 					updates[update.optionId] = update.value;
 				}
 				this._proxy.$onDidChangeChatSessionOptions(handle, evt.resource, updates);
+			consoleObservableLogger.debug(`<<< Exiting registerChatSessionContentProvider(extension=${extension},chatSessionScheme=${chatSessionScheme},chatParticipant=${chatParticipant},provider=${provider},capabilities=${capabilities})`);
 			}));
 		}
 
@@ -883,6 +964,8 @@ export class ExtHostChatSessions extends Disposable implements ExtHostChatSessio
 
 	private convertRequestDtoToRequestTurn(request: IChatSessionRequestHistoryItemDto | undefined): extHostTypes.ChatRequestTurn | undefined {
 		if (!request) {
+			consoleObservableLogger.debug(`>>> Entering convertRequestDtoToRequestTurn(request=${request})`);
+		consoleObservableLogger.debug(`<<< Exiting convertRequestDtoToRequestTurn(request=${request})`);
 			return undefined;
 		}
 
@@ -900,21 +983,25 @@ export class ExtHostChatSessions extends Disposable implements ExtHostChatSessio
 	}
 
 	private getChatSessionItemController(chatSessionType: string) {
+		consoleObservableLogger.debug(`>>> Entering getChatSessionItemController(chatSessionType=${chatSessionType})`);
 		for (const controllerData of this._chatSessionItemControllers.values()) {
 			if (controllerData.chatSessionType === chatSessionType) {
 				return controllerData;
 			}
 		}
 
+		consoleObservableLogger.debug(`<<< Exiting getChatSessionItemController(chatSessionType=${chatSessionType})`);
 		return undefined;
 	}
 
 	private _disposeInputStatesForResource(inputStates: Set<ChatSessionInputStateImpl>, resource: URI): void {
 		for (const inputState of inputStates) {
+			consoleObservableLogger.debug(`>>> Entering _disposeInputStatesForResource(inputStates=${inputStates},resource=${resource})`);
 			const inputResource = inputState.sessionResource ?? inputState.untitledSessionResource;
 			if (inputResource && isEqual(resource, inputResource)) {
 				inputState._dispose();
 				inputStates.delete(inputState);
+				consoleObservableLogger.debug(`<<< Exiting _disposeInputStatesForResource(inputStates=${inputStates},resource=${resource})`);
 			}
 		}
 	}
@@ -924,16 +1011,20 @@ export class ExtHostChatSessions extends Disposable implements ExtHostChatSessio
 		sessionOptions?: ReadonlyArray<{ optionId: string; value: string }>,
 	): ChatSessionInputStateImpl {
 		if (!sessionOptions?.length) {
+			consoleObservableLogger.debug(`>>> Entering _createInputStateFromOptions(groups=${groups},sessionOptions=${sessionOptions})`);
+			consoleObservableLogger.debug(`<<< Exiting _createInputStateFromOptions(groups=${groups},sessionOptions=${sessionOptions})`);
 			return new ChatSessionInputStateImpl(groups);
 		}
 
 		const resolvedGroups = groups.map(group => {
 			const match = sessionOptions.find(o => o.optionId === group.id);
 			if (!match) {
+				consoleObservableLogger.debug(`_createInputStateFromOptions(groups=${groups},sessionOptions=${sessionOptions}): match → ${match}`);
 				return group;
 			}
 			const selectedItem = group.items.find(item => item.id === match.value);
 			if (!selectedItem) {
+				consoleObservableLogger.debug(`_createInputStateFromOptions(groups=${groups},sessionOptions=${sessionOptions}): selectedItem → ${selectedItem}`);
 				return group;
 			}
 			return { ...group, selected: selectedItem };
@@ -977,6 +1068,7 @@ export class ExtHostChatSessions extends Disposable implements ExtHostChatSessio
 		}
 		const fallback = this._createInputStateFromOptions(controllerData?.optionGroups ?? [], initialSessionOptions);
 		fallback.sessionResource = resolvedResource;
+		consoleObservableLogger.debug(`getInputStateForSession(sessionResource=${sessionResource},initialSessionOptions=${initialSessionOptions},token=<redacted>): fallback.sessionResource → ${fallback.sessionResource}`);
 		return fallback;
 	}
 
@@ -991,7 +1083,10 @@ export class ExtHostChatSessions extends Disposable implements ExtHostChatSessio
 		groups: readonly vscode.ChatSessionProviderOptionGroup[],
 	): readonly vscode.ChatSessionProviderOptionGroup[] {
 		const controllerData = this._chatSessionItemControllers.get(controllerHandle);
+		consoleObservableLogger.debug(`_wrapOptionGroupCommands(controllerHandle=${controllerHandle},groups=${groups}): controllerData → ${controllerData}`);
 		if (!controllerData?.controller.getChatSessionInputState) {
+			consoleObservableLogger.debug(`>>> Entering _wrapOptionGroupCommands(controllerHandle=${controllerHandle},groups=${groups})`);
+			consoleObservableLogger.debug(`<<< Exiting _wrapOptionGroupCommands(controllerHandle=${controllerHandle},groups=${groups})`);
 			return groups;
 		}
 
@@ -1030,6 +1125,8 @@ export class ExtHostChatSessions extends Disposable implements ExtHostChatSessio
 	private async getModelForRequest(request: IChatAgentRequest, extension: IExtensionDescription): Promise<vscode.LanguageModelChat> {
 		let model: vscode.LanguageModelChat | undefined;
 		if (request.userSelectedModelId) {
+			consoleObservableLogger.debug(`>>> Entering getModelForRequest(request=${request},extension=${extension})`);
+			consoleObservableLogger.debug(`<<< Exiting getModelForRequest(request=${request},extension=${extension})`);
 			model = await this._languageModels.getLanguageModelByIdentifier(extension, request.userSelectedModelId);
 		}
 		if (!model) {
@@ -1043,7 +1140,9 @@ export class ExtHostChatSessions extends Disposable implements ExtHostChatSessio
 	}
 
 	private convertRequestTurn(turn: extHostTypes.ChatRequestTurn) {
+		consoleObservableLogger.debug(`>>> Entering convertRequestTurn(turn=${turn})`);
 		const variables = turn.references.map(ref => this.convertReferenceToVariable(ref));
+		consoleObservableLogger.debug(`<<< Exiting convertRequestTurn(turn=${turn})`);
 		return {
 			type: 'request' as const,
 			id: turn.id,
@@ -1061,8 +1160,10 @@ export class ExtHostChatSessions extends Disposable implements ExtHostChatSessio
 			? typeConvert.Location.from(ref.value as vscode.Location)
 			: ref.value;
 		const range = ref.range ? { start: ref.range[0], endExclusive: ref.range[1] } : undefined;
+		consoleObservableLogger.debug(`convertReferenceToVariable(ref=${ref}): value → ${value}`);
 
 		if (value && value instanceof extHostTypes.ChatReferenceDiagnostic && Array.isArray(value.diagnostics) && value.diagnostics.length && value.diagnostics[0][1].length) {
+			consoleObservableLogger.debug(`>>> Entering convertReferenceToVariable(ref=${ref})`);
 			const marker = Diagnostic.from(value.diagnostics[0][1][0]);
 			const refValue: IDiagnosticVariableEntryFilterData = {
 				filterRange: { startLineNumber: marker.startLineNumber, startColumn: marker.startColumn, endLineNumber: marker.endLineNumber, endColumn: marker.endColumn },
@@ -1070,6 +1171,8 @@ export class ExtHostChatSessions extends Disposable implements ExtHostChatSessio
 				filterUri: value.diagnostics[0][0],
 				problemMessage: value.diagnostics[0][1][0].message
 			};
+			consoleObservableLogger.debug(`convertReferenceToVariable(ref=${ref}): marker → ${marker}`);
+			consoleObservableLogger.debug(`<<< Exiting convertReferenceToVariable(ref=${ref})`);
 			return IDiagnosticVariableEntryFilterData.toEntry(refValue);
 		}
 
@@ -1087,6 +1190,7 @@ export class ExtHostChatSessions extends Disposable implements ExtHostChatSessio
 				kind: 'symbol',
 				range,
 			} satisfies ISymbolVariableEntry;
+			consoleObservableLogger.debug(`convertReferenceToVariable(ref=${ref}): loc → ${loc}`);
 		}
 
 		if (URI.isUri(value) && ref.name.startsWith(`prompt:`)) {
@@ -1114,7 +1218,9 @@ export class ExtHostChatSessions extends Disposable implements ExtHostChatSessio
 	}
 
 	private convertResponseTurn(turn: extHostTypes.ChatResponseTurn2, sessionDisposables: DisposableStore) {
+		consoleObservableLogger.debug(`>>> Entering convertResponseTurn(turn=${turn},sessionDisposables=${sessionDisposables})`);
 		const parts = coalesce(turn.response.map(r => typeConvert.ChatResponsePart.from(r, this.commands.converter, sessionDisposables)));
+		consoleObservableLogger.debug(`<<< Exiting convertResponseTurn(turn=${turn},sessionDisposables=${sessionDisposables})`);
 		return {
 			type: 'response' as const,
 			parts,
@@ -1185,6 +1291,7 @@ export class ExtHostChatSessions extends Disposable implements ExtHostChatSessio
 
 		item.archived = archived;
 		controllerData.onDidChangeChatSessionItemStateEmitter.fire(item);
+		consoleObservableLogger.debug(`<<< Exiting $onDidChangeChatSessionItemState(controllerHandle=${controllerHandle},sessionResourceComponents=${sessionResourceComponents},archived=${archived})`);
 	}
 
 	async $resolveChatSessionItem(handle: number, sessionResourceComponents: UriComponents, token: CancellationToken): Promise<ReturnType<typeof typeConvert.ChatSessionItem.from> | undefined> {

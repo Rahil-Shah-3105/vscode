@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -41,7 +42,9 @@ export class DialogsModel extends Disposable implements IDialogsModel {
 
 	show(dialog: IDialogArgs): IDialogHandle {
 		const promise = new DeferredPromise<IDialogResult | undefined>();
+		consoleObservableLogger.debug(`show(dialog=${dialog}): promise → ${promise}`);
 
+		consoleObservableLogger.debug(`>>> Entering show(dialog=${dialog})`);
 		const item: IDialogViewItem = {
 			args: dialog,
 			close: result => {
@@ -58,6 +61,7 @@ export class DialogsModel extends Disposable implements IDialogsModel {
 		this.dialogs.push(item);
 		this._onWillShowDialog.fire();
 
+		consoleObservableLogger.debug(`<<< Exiting show(dialog=${dialog})`);
 		return {
 			item,
 			result: promise.p

@@ -32,6 +32,7 @@ import { IDialogService } from '../../../../../platform/dialogs/common/dialogs.j
 import type { LanguageModelToolInvokedClassification, LanguageModelToolInvokedEvent, LanguageModelToolTelemetryClassification, LanguageModelToolTelemetryData } from '../../../../../platform/telemetry/common/languageModelToolTelemetry.js';
 import { IInstantiationService } from '../../../../../platform/instantiation/common/instantiation.js';
 import * as JSONContributionRegistry from '../../../../../platform/jsonschemas/common/jsonContributionRegistry.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { ILogService } from '../../../../../platform/log/common/log.js';
 import { observableConfigValue } from '../../../../../platform/observable/common/platformObservableUtils.js';
 import { Registry } from '../../../../../platform/registry/common/platform.js';
@@ -239,6 +240,8 @@ export class LanguageModelToolsService extends Disposable implements ILanguageMo
 
 	private isToolEnabledForModel(toolData: IToolData, model: ILanguageModelChatMetadata | undefined): boolean {
 		if (!toolMatchesModel(toolData, model)) {
+			consoleObservableLogger.debug(`>>> Entering isToolEnabledForModel(toolData=${toolData},model=${model})`);
+			consoleObservableLogger.debug(`<<< Exiting isToolEnabledForModel(toolData=${toolData},model=${model})`);
 			return false;
 		}
 
@@ -256,7 +259,10 @@ export class LanguageModelToolsService extends Disposable implements ILanguageMo
 	 */
 	private isPermitted(toolOrToolSet: IToolData | ToolSet, reader?: IReader): boolean {
 		const agentModeEnabled = this._isAgentModeEnabled.read(reader);
+		consoleObservableLogger.debug(`isPermitted(toolOrToolSet=${toolOrToolSet},reader=${reader}): agentModeEnabled → ${agentModeEnabled}`);
 		if (agentModeEnabled !== false) {
+			consoleObservableLogger.debug(`>>> Entering isPermitted(toolOrToolSet=${toolOrToolSet},reader=${reader})`);
+			consoleObservableLogger.debug(`<<< Exiting isPermitted(toolOrToolSet=${toolOrToolSet},reader=${reader})`);
 			return true;
 		}
 
@@ -269,6 +275,7 @@ export class LanguageModelToolsService extends Disposable implements ILanguageMo
 		const permittedInternalToolSetIds = [SpecedToolAliases.read, SpecedToolAliases.search, SpecedToolAliases.web];
 		if (isToolSet(toolOrToolSet)) {
 			const permitted = toolOrToolSet.source.type === 'internal' && permittedInternalToolSetIds.includes(toolOrToolSet.referenceName);
+			consoleObservableLogger.debug(`isPermitted(toolOrToolSet=${toolOrToolSet},reader=${reader}): permitted → ${permitted}`);
 			this._logService.trace(`LanguageModelToolsService#isPermitted: ToolSet ${toolOrToolSet.id} (${toolOrToolSet.referenceName}) permitted=${permitted}`);
 			return permitted;
 		}
@@ -295,15 +302,19 @@ export class LanguageModelToolsService extends Disposable implements ILanguageMo
 	}
 
 	override dispose(): void {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		super.dispose();
 
 		this._callsByRequestId.forEach(calls => calls.forEach(call => call.store.dispose()));
 		this._pendingToolCalls.clear();
 		this._ctxToolsCount.reset();
+		consoleObservableLogger.debug('<<< Exiting dispose()');
 	}
 
 	registerToolData(toolData: IToolData): IDisposable {
 		if (this._tools.has(toolData.id)) {
+			consoleObservableLogger.debug(`>>> Entering registerToolData(toolData=${toolData})`);
+			consoleObservableLogger.debug(`<<< Exiting registerToolData(toolData=${toolData})`);
 			throw new Error(`Tool "${toolData.id}" is already registered.`);
 		}
 
@@ -320,6 +331,7 @@ export class LanguageModelToolsService extends Disposable implements ILanguageMo
 			store = new DisposableStore();
 			const schemaUrl = createToolSchemaUri(toolData.id).toString();
 			jsonSchemaRegistry.registerSchema(schemaUrl, toolData.inputSchema, store);
+			consoleObservableLogger.debug(`registerToolData(toolData=${toolData}): schemaUrl → ${schemaUrl}`);
 			store.add(jsonSchemaRegistry.registerSchemaAssociation(schemaUrl, `/lm/tool/${toolData.id}/tool_input.json`));
 		}
 
@@ -335,19 +347,26 @@ export class LanguageModelToolsService extends Disposable implements ILanguageMo
 	}
 
 	flushToolUpdates(): void {
+		consoleObservableLogger.debug('>>> Entering flushToolUpdates()');
 		this._onDidChangeToolsScheduler.flush();
+		consoleObservableLogger.debug('<<< Exiting flushToolUpdates()');
 	}
 
 	private _refreshAllToolContextKeys() {
+		consoleObservableLogger.debug('>>> Entering _refreshAllToolContextKeys()');
 		this._toolContextKeys.clear();
 		for (const tool of this._tools.values()) {
 			tool.data.when?.keys().forEach(key => this._toolContextKeys.add(key));
+			consoleObservableLogger.debug('<<< Exiting _refreshAllToolContextKeys()');
 		}
 	}
 
 	registerToolImplementation(id: string, tool: IToolImpl): IDisposable {
 		const entry = this._tools.get(id);
+		consoleObservableLogger.debug(`registerToolImplementation(id=${id},tool=${tool}): entry → ${entry}`);
 		if (!entry) {
+			consoleObservableLogger.debug(`>>> Entering registerToolImplementation(id=${id},tool=${tool})`);
+			consoleObservableLogger.debug(`<<< Exiting registerToolImplementation(id=${id},tool=${tool})`);
 			throw new Error(`Tool "${id}" was not contributed.`);
 		}
 
@@ -362,6 +381,8 @@ export class LanguageModelToolsService extends Disposable implements ILanguageMo
 	}
 
 	registerTool(toolData: IToolData, tool: IToolImpl): IDisposable {
+		consoleObservableLogger.debug(`>>> Entering registerTool(toolData=${toolData},tool=${tool})`);
+		consoleObservableLogger.debug(`<<< Exiting registerTool(toolData=${toolData},tool=${tool})`);
 		return combinedDisposable(
 			this.registerToolData(toolData),
 			this.registerToolImplementation(toolData.id, tool)
@@ -370,7 +391,10 @@ export class LanguageModelToolsService extends Disposable implements ILanguageMo
 
 	getTools(model: ILanguageModelChatMetadata | undefined): Iterable<IToolData> {
 		const toolDatas = Iterable.map(this._tools.values(), i => i.data);
+		consoleObservableLogger.debug(`getTools(model=${model}): toolDatas → ${toolDatas}`);
 		const extensionToolsEnabled = this._configurationService.getValue<boolean>(ChatConfiguration.ExtensionToolsEnabled);
+		consoleObservableLogger.debug(`>>> Entering getTools(model=${model})`);
+		consoleObservableLogger.debug(`<<< Exiting getTools(model=${model})`);
 		return Iterable.filter(
 			toolDatas,
 			toolData => {
@@ -383,6 +407,7 @@ export class LanguageModelToolsService extends Disposable implements ILanguageMo
 	}
 
 	observeTools(model: ILanguageModelChatMetadata | undefined): IObservable<readonly IToolData[]> {
+		consoleObservableLogger.debug(`>>> Entering observeTools(model=${model})`);
 		const meta = derived(reader => {
 			const signal = observableSignal('observeToolsContext');
 			const trigger = () => transaction(tx => signal.trigger(tx));
@@ -392,13 +417,17 @@ export class LanguageModelToolsService extends Disposable implements ILanguageMo
 
 		return derivedOpts({ equalsFn: arrayEqualsC() }, reader => {
 			meta.read(reader).read(reader);
+			consoleObservableLogger.debug(`<<< Exiting observeTools(model=${model})`);
 			return Array.from(this.getTools(model));
 		});
 	}
 
 	getAllToolsIncludingDisabled(): Iterable<IToolData> {
 		const toolDatas = Iterable.map(this._tools.values(), i => i.data);
+		consoleObservableLogger.debug(`getAllToolsIncludingDisabled(): toolDatas → ${toolDatas}`);
+		consoleObservableLogger.debug('>>> Entering getAllToolsIncludingDisabled()');
 		const extensionToolsEnabled = this._configurationService.getValue<boolean>(ChatConfiguration.ExtensionToolsEnabled);
+		consoleObservableLogger.debug('<<< Exiting getAllToolsIncludingDisabled()');
 		return Iterable.filter(
 			toolDatas,
 			toolData => {
@@ -409,13 +438,17 @@ export class LanguageModelToolsService extends Disposable implements ILanguageMo
 	}
 
 	getTool(id: string): IToolData | undefined {
+		consoleObservableLogger.debug(`>>> Entering getTool(id=${id})`);
+		consoleObservableLogger.debug(`<<< Exiting getTool(id=${id})`);
 		return this._tools.get(id)?.data;
 	}
 
 	getToolByName(name: string): IToolData | undefined {
 		for (const tool of this.getAllToolsIncludingDisabled()) {
+			consoleObservableLogger.debug(`>>> Entering getToolByName(name=${name})`);
 			if (tool.toolReferenceName === name) {
 				return tool;
+			consoleObservableLogger.debug(`<<< Exiting getToolByName(name=${name})`);
 			}
 		}
 		return undefined;
@@ -461,6 +494,9 @@ export class LanguageModelToolsService extends Disposable implements ILanguageMo
 	 */
 	private async _validateUpdatedInput(toolId: string, toolData: IToolData | undefined, updatedInput: object): Promise<string | undefined> {
 		if (!toolData?.inputSchema) {
+			consoleObservableLogger.debug(`>>> Entering _validateUpdatedInput(toolId=${toolId},toolData=${toolData},updatedInput=${updatedInput})`);
+			consoleObservableLogger.error(`Exception in _validateUpdatedInput(toolId=${toolId},toolData=${toolData},updatedInput=${updatedInput}): ${(e as Error).message}`, e);
+			consoleObservableLogger.debug(`<<< Exiting _validateUpdatedInput(toolId=${toolId},toolData=${toolData},updatedInput=${updatedInput})`);
 			return undefined;
 		}
 
@@ -473,8 +509,11 @@ export class LanguageModelToolsService extends Disposable implements ILanguageMo
 
 		try {
 			const schemaUri = createToolSchemaUri(toolId);
+			consoleObservableLogger.debug(`_validateUpdatedInput(toolId=${toolId},toolData=${toolData},updatedInput=${updatedInput}): schemaUri → ${schemaUri}`);
 			const inputJson = JSON.stringify(updatedInput);
+			consoleObservableLogger.debug(`_validateUpdatedInput(toolId=${toolId},toolData=${toolData},updatedInput=${updatedInput}): inputJson → ${inputJson}`);
 			const diagnostics = await this._commandService.executeCommand<JsonDiagnostic[]>('json.validate', schemaUri, inputJson) || [];
+			consoleObservableLogger.debug(`_validateUpdatedInput(toolId=${toolId},toolData=${toolData},updatedInput=${updatedInput}): diagnostics → ${diagnostics}`);
 			if (diagnostics.length > 0) {
 				return diagnostics.map(d => d.message).join('; ');
 			}
@@ -829,10 +868,13 @@ export class LanguageModelToolsService extends Disposable implements ILanguageMo
 			[ToolConfirmKind.Skipped]: 'skipped',
 		};
 		const allowedConfirmationNotNeededReasons = new Set([autoApproveAllReason, 'inlineChat']);
+		consoleObservableLogger.debug(`_logToolApprovalTelemetry(tool=${tool},dto=${dto},reason=${reason}): allowedConfirmationNotNeededReasons → ${allowedConfirmationNotNeededReasons}`);
 		let confirmationNotNeededReason: string | undefined;
 		if (reason.type === ToolConfirmKind.ConfirmationNotNeeded && reason.reason) {
+			consoleObservableLogger.debug(`>>> Entering _logToolApprovalTelemetry(tool=${tool},dto=${dto},reason=${reason})`);
 			const raw = typeof reason.reason === 'string' ? reason.reason : reason.reason.value;
 			confirmationNotNeededReason = allowedConfirmationNotNeededReasons.has(raw) ? raw : 'other';
+			consoleObservableLogger.debug(`_logToolApprovalTelemetry(tool=${tool},dto=${dto},reason=${reason}): raw → ${raw}`);
 		}
 		const terminalData = dto.toolSpecificData?.kind === 'terminal' ? dto.toolSpecificData : undefined;
 		this._telemetryService.publicLog2<ToolApprovalEvent, ToolApprovalClassification>(
@@ -1104,7 +1146,10 @@ export class LanguageModelToolsService extends Disposable implements ILanguageMo
 		// First try to look up by tool ID (the package.json "name" field),
 		// then fall back to looking up by toolReferenceName
 		const toolEntry = this._tools.get(options.toolId);
+		consoleObservableLogger.debug(`beginToolCall(options=${options}): toolEntry → ${toolEntry}`);
 		if (!toolEntry) {
+			consoleObservableLogger.debug(`>>> Entering beginToolCall(options=${options})`);
+			consoleObservableLogger.debug(`<<< Exiting beginToolCall(options=${options})`);
 			return undefined;
 		}
 
@@ -1130,6 +1175,7 @@ export class LanguageModelToolsService extends Disposable implements ILanguageMo
 		// If we have a session, append the invocation to the chat as progress
 		if (options.sessionResource) {
 			const model = this._chatService.getSession(options.sessionResource);
+			consoleObservableLogger.debug(`beginToolCall(options=${options}): model → ${model}`);
 			if (model) {
 				// Find the request by chatRequestId if available, otherwise use the last request
 				const request = (options.chatRequestId
@@ -1184,14 +1230,19 @@ export class LanguageModelToolsService extends Disposable implements ILanguageMo
 
 	private playAccessibilitySignal(toolInvocations: ChatToolInvocation[], chatSessionResource: URI | undefined): void {
 		const autoApproved = this._configurationService.getValue(ChatConfiguration.GlobalAutoApprove);
+		consoleObservableLogger.debug(`playAccessibilitySignal(toolInvocations=${toolInvocations},chatSessionResource=${chatSessionResource}): autoApproved → ${autoApproved}`);
 		if (autoApproved) {
+			consoleObservableLogger.debug(`>>> Entering playAccessibilitySignal(toolInvocations=${toolInvocations},chatSessionResource=${chatSessionResource})`);
+			consoleObservableLogger.debug(`<<< Exiting playAccessibilitySignal(toolInvocations=${toolInvocations},chatSessionResource=${chatSessionResource})`);
 			return;
 		}
 
 		// Autopilot/auto-approve permission levels auto-approve all tools, skip signal
 		if (chatSessionResource) {
 			const model = this._chatService.getSession(chatSessionResource);
+			consoleObservableLogger.debug(`playAccessibilitySignal(toolInvocations=${toolInvocations},chatSessionResource=${chatSessionResource}): model → ${model}`);
 			const request = model?.getRequests().at(-1);
+			consoleObservableLogger.debug(`playAccessibilitySignal(toolInvocations=${toolInvocations},chatSessionResource=${chatSessionResource}): request → ${request}`);
 			if (isAutoApproveLevel(request?.modeInfo?.permissionLevel) || this._isSessionLiveAutoApproveLevel(chatSessionResource)) {
 				return;
 			}
@@ -1202,6 +1253,7 @@ export class LanguageModelToolsService extends Disposable implements ILanguageMo
 		// but tools may be auto-approved through various mechanisms (per-session rules,
 		// per-workspace rules, etc.) that could cause a race condition.
 		const pendingInvocations = toolInvocations.filter(inv => !IChatToolInvocation.executionConfirmedOrDenied(inv));
+		consoleObservableLogger.debug(`playAccessibilitySignal(toolInvocations=${toolInvocations},chatSessionResource=${chatSessionResource}): pendingInvocations → ${pendingInvocations}`);
 		if (pendingInvocations.length === 0) {
 			return;
 		}
@@ -1211,6 +1263,7 @@ export class LanguageModelToolsService extends Disposable implements ILanguageMo
 			return;
 		}
 		const soundEnabled = setting.sound === 'on' || (setting.sound === 'auto' && (this._accessibilityService.isScreenReaderOptimized()));
+		consoleObservableLogger.debug(`playAccessibilitySignal(toolInvocations=${toolInvocations},chatSessionResource=${chatSessionResource}): soundEnabled → ${soundEnabled}`);
 		const announcementEnabled = this._accessibilityService.isScreenReaderOptimized() && setting.announcement === 'auto';
 		if (soundEnabled || announcementEnabled) {
 			this._accessibilitySignalService.playSignal(AccessibilitySignal.chatUserActionRequired, { customAlertMessage: this._instantiationService.invokeFunction(getToolConfirmationAlert, pendingInvocations), userGesture: true, modality: !soundEnabled ? 'announcement' : undefined });
@@ -1219,6 +1272,7 @@ export class LanguageModelToolsService extends Disposable implements ILanguageMo
 
 	private ensureToolDetails(dto: IToolInvocation, toolResult: IToolResult, toolData: IToolData, toolInvocation: ChatToolInvocation | undefined): void {
 		if (!toolResult.toolResultDetails && (toolData.alwaysDisplayInputOutput || (this.toolResultHasImages(toolResult) && !this.toolResultMessageHasImageFileWidgets(toolResult, toolInvocation)))) {
+			consoleObservableLogger.debug(`>>> Entering ensureToolDetails(dto=${dto},toolResult=${toolResult},toolData=${toolData},toolInvocation=${toolInvocation})`);
 			toolResult.toolResultDetails = {
 				input: this.formatToolInput(dto),
 				output: this.toolResultToIO(toolResult),
@@ -1227,6 +1281,8 @@ export class LanguageModelToolsService extends Disposable implements ILanguageMo
 	}
 
 	private toolResultHasImages(toolResult: IToolResult): boolean {
+		consoleObservableLogger.debug(`>>> Entering toolResultHasImages(toolResult=${toolResult})`);
+		consoleObservableLogger.debug(`<<< Exiting toolResultHasImages(toolResult=${toolResult})`);
 		return toolResult.content.some(part => part.kind === 'data' && part.value.mimeType?.startsWith('image/'));
 	}
 
@@ -1241,9 +1297,12 @@ export class LanguageModelToolsService extends Disposable implements ILanguageMo
 		// Fall back to pastTenseMessage which may have been set during the streaming phase.
 		const message = toolResult.toolResultMessage ?? toolInvocation?.pastTenseMessage;
 		if (!message) {
+			consoleObservableLogger.debug(`>>> Entering toolResultMessageHasImageFileWidgets(toolResult=${toolResult},toolInvocation=${toolInvocation})`);
+			consoleObservableLogger.debug(`<<< Exiting toolResultMessageHasImageFileWidgets(toolResult=${toolResult},toolInvocation=${toolInvocation})`);
 			return false;
 		}
 		const value = typeof message === 'string' ? message : message.value;
+		consoleObservableLogger.debug(`toolResultMessageHasImageFileWidgets(toolResult=${toolResult},toolInvocation=${toolInvocation}): value → ${value}`);
 		// Match empty-text markdown links: [](uri) or [ ](uri), capturing the uri
 		const linkPattern = /\[\s*\]\((?<uri>[^)]+)\)/g;
 		let match: RegExpExecArray | null;

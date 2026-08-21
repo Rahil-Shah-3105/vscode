@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -30,12 +31,14 @@ export class ContextViewHandler extends Disposable implements IContextViewProvid
 	showContextView(delegate: IContextViewDelegate, container?: HTMLElement, shadowRoot?: boolean): IOpenContextView {
 		let domPosition: ContextViewDOMPosition;
 		if (container) {
+			consoleObservableLogger.debug(`>>> Entering showContextView(delegate=${delegate},container=${container},shadowRoot=${shadowRoot})`);
 			if (container === this.layoutService.getContainer(getWindow(container))) {
 				domPosition = ContextViewDOMPosition.ABSOLUTE;
 			} else if (shadowRoot) {
 				domPosition = ContextViewDOMPosition.FIXED_SHADOW;
 			} else {
 				domPosition = ContextViewDOMPosition.FIXED;
+			consoleObservableLogger.debug(`<<< Exiting showContextView(delegate=${delegate},container=${container},shadowRoot=${shadowRoot})`);
 			}
 		} else {
 			domPosition = ContextViewDOMPosition.ABSOLUTE;
@@ -54,16 +57,21 @@ export class ContextViewHandler extends Disposable implements IContextViewProvid
 		};
 
 		this.openContextView = openContextView;
+		consoleObservableLogger.debug(`showContextView(delegate=${delegate},container=${container},shadowRoot=${shadowRoot}): this.openContextView → ${this.openContextView}`);
 		return openContextView;
 	}
 
 	layout(): void {
+		consoleObservableLogger.debug('>>> Entering layout()');
 		this.contextView.layout();
+		consoleObservableLogger.debug('<<< Exiting layout()');
 	}
 
 	hideContextView(data?: unknown): void {
+		consoleObservableLogger.debug(`>>> Entering hideContextView(data=${data})`);
 		this.contextView.hide(data);
 		this.openContextView = undefined;
+		consoleObservableLogger.debug(`hideContextView(data=${data}): this.openContextView → ${this.openContextView}`);
 	}
 }
 
@@ -72,6 +80,8 @@ export class ContextViewService extends ContextViewHandler implements IContextVi
 	declare readonly _serviceBrand: undefined;
 
 	getContextViewElement(): HTMLElement {
+		consoleObservableLogger.debug('>>> Entering getContextViewElement()');
+		consoleObservableLogger.debug('<<< Exiting getContextViewElement()');
 		return this.contextView.getViewElement();
 	}
 }

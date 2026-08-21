@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -15,6 +16,8 @@ abstract class Verifier<T> implements IVerifier<T> {
 
 	verify(value: unknown): T {
 		if (!this.isType(value)) {
+			consoleObservableLogger.debug(`>>> Entering verify(value=${value})`);
+		consoleObservableLogger.debug(`<<< Exiting verify(value=${value})`);
 			return this.defaultValue;
 		}
 
@@ -26,6 +29,8 @@ abstract class Verifier<T> implements IVerifier<T> {
 
 export class BooleanVerifier extends Verifier<boolean> {
 	protected isType(value: unknown): value is boolean {
+		consoleObservableLogger.debug(`>>> Entering isType(value=${value})`);
+		consoleObservableLogger.debug(`<<< Exiting isType(value=${value})`);
 		return typeof value === 'boolean';
 	}
 }

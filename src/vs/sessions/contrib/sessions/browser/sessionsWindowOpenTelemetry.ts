@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -33,11 +34,13 @@ type SessionsWindowSessionStartClassification = {
 /** Emits the single lifecycle-start event for an Agents window instance. */
 export class SessionsWindowSessionStartTelemetry {
 	constructor(source: AgentsWindowOpenSource, hasPreviouslyStartedSession: boolean, telemetryService: ITelemetryService) {
+		consoleObservableLogger.debug(`>>> Entering constructor(source=${source},hasPreviouslyStartedSession=${hasPreviouslyStartedSession},telemetryService=${telemetryService})`);
 		telemetryService.publicLog2<SessionsWindowSessionStartEvent, SessionsWindowSessionStartClassification>('agents/windowSessionStart', {
 			sessionStart: true,
 			source,
 			hasPreviouslyStartedSession,
 		});
+		consoleObservableLogger.debug(`<<< Exiting constructor(source=${source},hasPreviouslyStartedSession=${hasPreviouslyStartedSession},telemetryService=${telemetryService})`);
 	}
 }
 
@@ -77,27 +80,37 @@ export class SessionsWindowOpenTelemetry extends Disposable {
 		lifecycleService: ILifecycleService,
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(_source=${_source},_getSignInDialogShown=${_getSignInDialogShown},_getViewState=${_getViewState},_telemetryService=${_telemetryService},lifecycleService=${lifecycleService})`);
 
 		const remainingDuration = Math.max(0, FIRST_TIME_WINDOW_OPEN_DURATION_LIMIT_MS - this._elapsed());
+		consoleObservableLogger.debug(`constructor(_source=${_source},_getSignInDialogShown=${_getSignInDialogShown},_getViewState=${_getViewState},_telemetryService=${_telemetryService},lifecycleService=${lifecycleService}): remainingDuration → ${remainingDuration}`);
 		this._register(disposableTimeout(() => this._send('timer', undefined), remainingDuration));
 		this._register(lifecycleService.onWillShutdown(event => {
 			const windowCloseDurationMs = event.reason === ShutdownReason.CLOSE || event.reason === ShutdownReason.QUIT
 				? this._getCloseDuration()
 				: undefined;
 			this._send(this._getEmissionReason(event.reason), windowCloseDurationMs);
+			consoleObservableLogger.debug(`<<< Exiting constructor(_source=${_source},_getSignInDialogShown=${_getSignInDialogShown},_getViewState=${_getViewState},_telemetryService=${_telemetryService},lifecycleService=${lifecycleService})`);
 		}));
 	}
 
 	captureInitialViewState(): void {
+		consoleObservableLogger.debug('>>> Entering captureInitialViewState()');
 		this._viewState ??= this._getViewState();
+		consoleObservableLogger.debug('<<< Exiting captureInitialViewState()');
 	}
 
 	private _elapsed(): number {
+		consoleObservableLogger.debug('>>> Entering _elapsed()');
+		consoleObservableLogger.debug('<<< Exiting _elapsed()');
 		return Math.max(0, Date.now() - this._openedAt);
 	}
 
 	private _getCloseDuration(): number | undefined {
+		consoleObservableLogger.debug('>>> Entering _getCloseDuration()');
 		const duration = this._elapsed();
+		consoleObservableLogger.debug(`_getCloseDuration(): duration → ${duration}`);
+		consoleObservableLogger.debug('<<< Exiting _getCloseDuration()');
 		return duration <= FIRST_TIME_WINDOW_OPEN_DURATION_LIMIT_MS ? duration : undefined;
 	}
 
@@ -110,12 +123,15 @@ export class SessionsWindowOpenTelemetry extends Disposable {
 			case ShutdownReason.RELOAD:
 				return 'reload';
 			default:
+				consoleObservableLogger.debug(`<<< Exiting _getEmissionReason(reason=${reason})`);
 				return 'otherShutdown';
 		}
 	}
 
 	private _send(emissionReason: FirstTimeWindowOpenEmissionReason, windowCloseDurationMs: number | undefined): void {
 		if (this._didSend) {
+			consoleObservableLogger.debug(`>>> Entering _send(emissionReason=${emissionReason},windowCloseDurationMs=${windowCloseDurationMs})`);
+			consoleObservableLogger.debug(`<<< Exiting _send(emissionReason=${emissionReason},windowCloseDurationMs=${windowCloseDurationMs})`);
 			return;
 		}
 		this._didSend = true;

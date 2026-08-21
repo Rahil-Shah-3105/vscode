@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import * as DOM from './dom.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { IKeyboardEvent } from './keyboardEvent.js';
 import { IMouseEvent } from './mouseEvent.js';
 import { DisposableStore } from '../common/lifecycle.js';
@@ -19,15 +20,21 @@ export interface FormattedTextRenderOptions {
 }
 
 export function renderText(text: string, _options?: FormattedTextRenderOptions, target?: HTMLElement): HTMLElement {
+	consoleObservableLogger.debug(`>>> Entering renderText(text=${text},_options=${_options},target=${target})`);
 	const element = target ?? document.createElement('div');
+	consoleObservableLogger.debug(`renderText(text=${text},_options=${_options},target=${target}): element → ${element}`);
 	element.textContent = text;
+	consoleObservableLogger.debug(`renderText(text=${text},_options=${_options},target=${target}): element.textContent → ${element.textContent}`);
 	return element;
 }
 
 export function renderFormattedText(formattedText: string, options?: FormattedTextRenderOptions, target?: HTMLElement): HTMLElement {
+	consoleObservableLogger.debug(`>>> Entering renderFormattedText(formattedText=${formattedText},options=${options},target=${target})`);
 	const element = target ?? document.createElement('div');
+	consoleObservableLogger.debug(`renderFormattedText(formattedText=${formattedText},options=${options},target=${target}): element → ${element}`);
 	element.textContent = '';
 	_renderFormattedText(element, parseFormattedText(formattedText, !!options?.renderCodeSegments), options?.actionHandler, options?.renderCodeSegments);
+	consoleObservableLogger.debug(`<<< Exiting renderFormattedText(formattedText=${formattedText},options=${options},target=${target})`);
 	return element;
 }
 
@@ -36,26 +43,35 @@ class StringStream {
 	private index: number;
 
 	constructor(source: string) {
+		consoleObservableLogger.debug(`>>> Entering constructor(source=${source})`);
 		this.source = source;
 		this.index = 0;
 	}
 
 	public eos(): boolean {
+		consoleObservableLogger.debug('>>> Entering eos()');
+		consoleObservableLogger.debug('<<< Exiting eos()');
 		return this.index >= this.source.length;
 	}
 
 	public next(): string {
+		consoleObservableLogger.debug('>>> Entering next()');
 		const next = this.peek();
 		this.advance();
+		consoleObservableLogger.debug('<<< Exiting next()');
 		return next;
 	}
 
 	public peek(): string {
+		consoleObservableLogger.debug('>>> Entering peek()');
+		consoleObservableLogger.debug('<<< Exiting peek()');
 		return this.source[this.index];
 	}
 
 	public advance(): void {
+		consoleObservableLogger.debug('>>> Entering advance()');
 		this.index++;
+		consoleObservableLogger.debug('<<< Exiting advance()');
 	}
 }
 
@@ -79,6 +95,7 @@ interface IFormatParseTree {
 }
 
 function _renderFormattedText(element: Node, treeNode: IFormatParseTree, actionHandler?: IContentActionHandler, renderCodeSegments?: boolean) {
+	consoleObservableLogger.debug(`>>> Entering _renderFormattedText(element=${element},treeNode=${treeNode},actionHandler=${actionHandler},renderCodeSegments=${renderCodeSegments})`);
 	let child: Node | undefined;
 
 	if (treeNode.type === FormatType.Text) {
@@ -91,6 +108,7 @@ function _renderFormattedText(element: Node, treeNode: IFormatParseTree, actionH
 		child = document.createElement('code');
 	} else if (treeNode.type === FormatType.Action && actionHandler) {
 		const a = document.createElement('a');
+		consoleObservableLogger.debug(`_renderFormattedText(element=${element},treeNode=${treeNode},actionHandler=${actionHandler},renderCodeSegments=${renderCodeSegments}): a → ${a}`);
 		actionHandler.disposables.add(DOM.addStandardDisposableListener(a, 'click', (event) => {
 			actionHandler.callback(String(treeNode.index), event);
 		}));
@@ -110,6 +128,7 @@ function _renderFormattedText(element: Node, treeNode: IFormatParseTree, actionH
 		treeNode.children.forEach((nodeChild) => {
 			_renderFormattedText(child, nodeChild, actionHandler, renderCodeSegments);
 		});
+		consoleObservableLogger.debug(`<<< Exiting _renderFormattedText(element=${element},treeNode=${treeNode},actionHandler=${actionHandler},renderCodeSegments=${renderCodeSegments})`);
 	}
 }
 
@@ -122,15 +141,20 @@ function parseFormattedText(content: string, parseCodeSegments: boolean): IForma
 
 	let actionViewItemIndex = 0;
 	let current = root;
+	consoleObservableLogger.debug(`parseFormattedText(content=${content},parseCodeSegments=${parseCodeSegments}): current → ${current}`);
 	const stack: IFormatParseTree[] = [];
 	const stream = new StringStream(content);
+	consoleObservableLogger.debug(`parseFormattedText(content=${content},parseCodeSegments=${parseCodeSegments}): stream → ${stream}`);
 
 	while (!stream.eos()) {
+		consoleObservableLogger.debug(`>>> Entering parseFormattedText(content=${content},parseCodeSegments=${parseCodeSegments})`);
 		let next = stream.next();
 
 		const isEscapedFormatType = (next === '\\' && formatTagType(stream.peek(), parseCodeSegments) !== FormatType.Invalid);
+		consoleObservableLogger.debug(`parseFormattedText(content=${content},parseCodeSegments=${parseCodeSegments}): isEscapedFormatType → ${isEscapedFormatType}`);
 		if (isEscapedFormatType) {
 			next = stream.next(); // unread the backslash if it escapes a format tag type
+			consoleObservableLogger.debug(`>>> Entering formatTagType(char=${char},supportCodeSegments=${supportCodeSegments})`);
 		}
 
 		if (!isEscapedFormatType && isFormatTag(next, parseCodeSegments) && next === stream.peek()) {
@@ -141,6 +165,7 @@ function parseFormattedText(content: string, parseCodeSegments: boolean): IForma
 			}
 
 			const type = formatTagType(next, parseCodeSegments);
+			consoleObservableLogger.debug(`parseFormattedText(content=${content},parseCodeSegments=${parseCodeSegments}): type → ${type}`);
 			if (current.type === type || (current.type === FormatType.Action && type === FormatType.ActionClose)) {
 				current = stack.pop()!;
 			} else {
@@ -151,6 +176,7 @@ function parseFormattedText(content: string, parseCodeSegments: boolean): IForma
 
 				if (type === FormatType.Action) {
 					newCurrent.index = actionViewItemIndex;
+					consoleObservableLogger.debug(`parseFormattedText(content=${content},parseCodeSegments=${parseCodeSegments}): newCurrent.index → ${newCurrent.index}`);
 					actionViewItemIndex++;
 				}
 
@@ -180,6 +206,9 @@ function parseFormattedText(content: string, parseCodeSegments: boolean): IForma
 			} else {
 				current.content += next;
 			}
+			consoleObservableLogger.debug(`>>> Entering isFormatTag(char=${char},supportCodeSegments=${supportCodeSegments})`);
+			consoleObservableLogger.debug(`<<< Exiting isFormatTag(char=${char},supportCodeSegments=${supportCodeSegments})`);
+		consoleObservableLogger.debug(`<<< Exiting parseFormattedText(content=${content},parseCodeSegments=${parseCodeSegments})`);
 		}
 	}
 
@@ -195,6 +224,8 @@ function parseFormattedText(content: string, parseCodeSegments: boolean): IForma
 }
 
 function isFormatTag(char: string, supportCodeSegments: boolean): boolean {
+	consoleObservableLogger.debug(`>>> Entering isFormatTag(char=${char},supportCodeSegments=${supportCodeSegments})`);
+	consoleObservableLogger.debug(`<<< Exiting isFormatTag(char=${char},supportCodeSegments=${supportCodeSegments})`);
 	return formatTagType(char, supportCodeSegments) !== FormatType.Invalid;
 }
 

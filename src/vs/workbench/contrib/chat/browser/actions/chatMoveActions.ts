@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -30,6 +31,7 @@ enum MoveToNewLocation {
 }
 
 export function registerMoveActions() {
+	consoleObservableLogger.debug('>>> Entering registerMoveActions()');
 	registerAction2(class GlobalMoveToEditorAction extends Action2 {
 		constructor() {
 			super({
@@ -45,11 +47,14 @@ export function registerMoveActions() {
 					group: '1_open'
 				},
 			});
+			consoleObservableLogger.debug('<<< Exiting constructor()');
 		}
 
 		async run(accessor: ServicesAccessor, ...args: unknown[]) {
+			consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor},args=${args})`);
 			const context = args[0];
 			executeMoveToAction(accessor, MoveToNewLocation.Editor, isChatViewTitleActionContext(context) ? context.sessionResource : undefined);
+			consoleObservableLogger.debug(`<<< Exiting run(accessor=${accessor},args=${args})`);
 		}
 	});
 
@@ -93,6 +98,7 @@ export function registerMoveActions() {
 	});
 
 	function appendOpenChatInViewMenuItem(menuId: MenuId, title: string, icon: ThemeIcon, locationContextKey: ContextKeyExpression) {
+		consoleObservableLogger.debug(`>>> Entering appendOpenChatInViewMenuItem(menuId=${menuId},title=${title},icon=${icon},locationContextKey=${locationContextKey})`);
 		MenuRegistry.appendMenuItem(menuId, {
 			command: { id: 'workbench.action.chat.openInSidebar', title, icon },
 			when: ContextKeyExpr.and(
@@ -102,6 +108,7 @@ export function registerMoveActions() {
 			group: menuId === MenuId.CompactWindowEditorTitle ? 'navigation' : undefined,
 			order: 0
 		});
+		consoleObservableLogger.debug(`<<< Exiting appendOpenChatInViewMenuItem(menuId=${menuId},title=${title},icon=${icon},locationContextKey=${locationContextKey})`);
 	}
 
 	[MenuId.EditorTitle, MenuId.CompactWindowEditorTitle].forEach(id => {
@@ -109,21 +116,26 @@ export function registerMoveActions() {
 		appendOpenChatInViewMenuItem(id, localize('interactiveSession.openInPrimarySidebar.label', "Move Chat into Primary Side Bar"), Codicon.layoutSidebarLeftDock, ChatContextKeys.panelLocation.isEqualTo(ViewContainerLocation.Sidebar));
 		appendOpenChatInViewMenuItem(id, localize('interactiveSession.openInPanel.label', "Move Chat into Panel"), Codicon.layoutPanelDock, ChatContextKeys.panelLocation.isEqualTo(ViewContainerLocation.Panel));
 	});
+	consoleObservableLogger.debug('<<< Exiting registerMoveActions()');
 }
 
 async function executeMoveToAction(accessor: ServicesAccessor, moveTo: MoveToNewLocation, sessionResource?: URI) {
+	consoleObservableLogger.debug(`>>> Entering executeMoveToAction(accessor=${accessor},moveTo=${moveTo},sessionResource=${sessionResource})`);
 	const widgetService = accessor.get(IChatWidgetService);
 
+	consoleObservableLogger.debug(`executeMoveToAction(accessor=${accessor},moveTo=${moveTo},sessionResource=${sessionResource}): widgetService → ${widgetService}`);
 	const auxiliary = { compact: true, bounds: { width: 800, height: 640 } };
 
 	const widget = (sessionResource ? widgetService.getWidgetBySessionResource(sessionResource) : undefined)
 		?? widgetService.lastFocusedWidget;
 	if (!widget || !widget.viewModel || widget.location !== ChatAgentLocation.Chat) {
+		consoleObservableLogger.debug(`executeMoveToAction(accessor=${accessor},moveTo=${moveTo},sessionResource=${sessionResource}): widget → ${widget}`);
 		await widgetService.openSession(ChatEditorInput.getNewEditorUri(), moveTo === MoveToNewLocation.Window ? AUX_WINDOW_GROUP : ACTIVE_GROUP, { pinned: true, auxiliary });
 		return;
 	}
 
 	const existingWidget = widgetService.getWidgetBySessionResource(widget.viewModel.sessionResource);
+	consoleObservableLogger.debug(`executeMoveToAction(accessor=${accessor},moveTo=${moveTo},sessionResource=${sessionResource}): existingWidget → ${existingWidget}`);
 	if (!existingWidget) {
 		// Do NOT attempt to open a session that isn't already open since we cannot guarantee its state.
 		await widgetService.openSession(ChatEditorInput.getNewEditorUri(), moveTo === MoveToNewLocation.Window ? AUX_WINDOW_GROUP : ACTIVE_GROUP, { pinned: true, auxiliary });
@@ -135,30 +147,40 @@ async function executeMoveToAction(accessor: ServicesAccessor, moveTo: MoveToNew
 
 	// Todo: can possibly go away with https://github.com/microsoft/vscode/pull/278476
 	const modelInputState = existingWidget.getInputState();
+	consoleObservableLogger.debug(`executeMoveToAction(accessor=${accessor},moveTo=${moveTo},sessionResource=${sessionResource}): modelInputState → ${modelInputState}`);
 
 	await widget.clear();
 
 	const options: IChatEditorOptions = { pinned: true, modelInputState, auxiliary };
 	await widgetService.openSession(resourceToOpen, moveTo === MoveToNewLocation.Window ? AUX_WINDOW_GROUP : ACTIVE_GROUP, options);
+	consoleObservableLogger.debug(`<<< Exiting executeMoveToAction(accessor=${accessor},moveTo=${moveTo},sessionResource=${sessionResource})`);
 }
 
 async function moveToSidebar(accessor: ServicesAccessor): Promise<void> {
 	const viewsService = accessor.get(IViewsService);
+	consoleObservableLogger.debug(`moveToSidebar(accessor=${accessor}): viewsService → ${viewsService}`);
 	const editorService = accessor.get(IEditorService);
+	consoleObservableLogger.debug(`moveToSidebar(accessor=${accessor}): editorService → ${editorService}`);
 	const editorGroupService = accessor.get(IEditorGroupsService);
+	consoleObservableLogger.debug(`moveToSidebar(accessor=${accessor}): editorGroupService → ${editorGroupService}`);
 
 	const chatEditor = editorService.activeEditorPane;
+	consoleObservableLogger.debug(`moveToSidebar(accessor=${accessor}): chatEditor → ${chatEditor}`);
 	const chatEditorInput = chatEditor?.input;
 	let view: ChatViewPane;
 	if (chatEditor instanceof ChatEditor && chatEditorInput instanceof ChatEditorInput && chatEditorInput.sessionResource) {
+		consoleObservableLogger.debug(`>>> Entering moveToSidebar(accessor=${accessor})`);
 		const previousInputState = chatEditor.widget.getInputState();
 		await editorService.closeEditor({ editor: chatEditor.input, groupId: editorGroupService.activeGroup.id });
+		consoleObservableLogger.debug(`moveToSidebar(accessor=${accessor}): previousInputState → ${previousInputState}`);
 		view = await viewsService.openView(ChatViewId) as ChatViewPane;
 
 		// Todo: can possibly go away with https://github.com/microsoft/vscode/pull/278476
 		const newModel = await view.loadSession(chatEditorInput.sessionResource);
+		consoleObservableLogger.debug(`moveToSidebar(accessor=${accessor}): newModel → ${newModel}`);
 		if (previousInputState && newModel && !newModel.inputModel.state.get()) {
 			newModel.inputModel.setState(previousInputState);
+		consoleObservableLogger.debug(`<<< Exiting moveToSidebar(accessor=${accessor})`);
 		}
 	} else {
 		view = await viewsService.openView(ChatViewId) as ChatViewPane;

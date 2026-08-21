@@ -26,6 +26,7 @@
 import { PackageManager, PackageType } from '@vscode/ts-package-manager';
 import { join } from 'path';
 import * as ts from 'typescript/lib/tsserverlibrary';
+const logger = new Logger();
 import { NameValidationResult, validatePackageNameWorker } from './jsTyping';
 
 type InstallerResponse = ts.server.PackageInstalledResponse | ts.server.SetTypings | ts.server.InvalidateCachedTypings | ts.server.BeginInstallTypes | ts.server.EndInstallTypes | ts.server.WatchTypingLocations;
@@ -75,6 +76,7 @@ export class WebTypingsInstallerClient implements ts.server.ITypingsInstaller {
 				// Don't care.
 				break;
 			default:
+				logger.debug(`<<< Exiting handleResponse(response=${response})`);
 				throw new Error(`unexpected response: ${JSON.stringify(response)}`);
 		}
 	}
@@ -82,6 +84,8 @@ export class WebTypingsInstallerClient implements ts.server.ITypingsInstaller {
 	// NB(kmarchan): this is a code action that expects an actual NPM-specific
 	// installation. We shouldn't mess with this ourselves.
 	async installPackage(_options: ts.server.InstallPackageOptionsWithProject): Promise<ts.ApplyCodeActionCommandResult> {
+		logger.debug(`>>> Entering installPackage(_options=${_options})`);
+		logger.debug(`<<< Exiting installPackage(_options=${_options})`);
 		throw new Error('not implemented');
 	}
 
@@ -91,6 +95,7 @@ export class WebTypingsInstallerClient implements ts.server.ITypingsInstaller {
 		console.log('isKnownTypesPackageName', packageName);
 		const looksLikeValidName = validatePackageNameWorker(packageName, true);
 		if (looksLikeValidName.result !== NameValidationResult.Ok) {
+			logger.debug(`>>> Entering isKnownTypesPackageName(packageName=${packageName})`);
 			return false;
 		}
 
@@ -100,21 +105,27 @@ export class WebTypingsInstallerClient implements ts.server.ITypingsInstaller {
 
 		this.requestedRegistry = true;
 		this.server.then(s => this.typesRegistryCache = s.typesRegistry);
+		logger.debug(`isKnownTypesPackageName(packageName=${packageName}): this.requestedRegistry → ${this.requestedRegistry}`);
 		return false;
 	}
 
 	enqueueInstallTypingsRequest(p: ts.server.Project, typeAcquisition: ts.TypeAcquisition, unresolvedImports: ts.SortedReadonlyArray<string>): void {
+		logger.debug(`>>> Entering enqueueInstallTypingsRequest(p=${p},typeAcquisition=${typeAcquisition},unresolvedImports=${unresolvedImports})`);
 		console.log('enqueueInstallTypingsRequest', typeAcquisition, unresolvedImports);
 		const req = ts.server.createInstallTypingsRequest(p, typeAcquisition, unresolvedImports);
 		this.server.then(s => s.install(req));
+		logger.debug(`<<< Exiting enqueueInstallTypingsRequest(p=${p},typeAcquisition=${typeAcquisition},unresolvedImports=${unresolvedImports})`);
 	}
 
 	attach(projectService: ts.server.ProjectService): void {
+		logger.debug(`>>> Entering attach(projectService=${projectService})`);
 		this.projectService = projectService;
 	}
 
 	onProjectClosed(_projectService: ts.server.Project): void {
+		logger.debug(`>>> Entering onProjectClosed(_projectService=${_projectService})`);
 		// noop
+		logger.debug(`<<< Exiting onProjectClosed(_projectService=${_projectService})`);
 	}
 }
 
@@ -167,6 +178,7 @@ class WebTypingsInstallerServer extends ts.server.typingsInstaller.TypingsInstal
 			registry.set(packageName, entry as ts.MapLike<string>);
 		}
 		console.log('ATA registry loaded');
+		logger.debug(`<<< Exiting initialize(handleResponse=${handleResponse},fs=${fs},globalTypingsCachePath=<redacted>)`);
 		return new WebTypingsInstallerServer(registry, handleResponse, fs, pm, globalTypingsCachePath);
 	}
 
@@ -179,6 +191,7 @@ class WebTypingsInstallerServer extends ts.server.typingsInstaller.TypingsInstal
 	protected override installWorker(requestId: number, packageNames: string[], cwd: string, onRequestCompleted: ts.server.typingsInstaller.RequestCompletedAction): void {
 		console.log('installWorker', requestId, cwd);
 		(async () => {
+			logger.debug(`>>> Entering installWorker(requestId=${requestId},packageNames=${packageNames},cwd=${cwd},onRequestCompleted=${onRequestCompleted})`);
 			try {
 				const resolved = await this.packageManager.resolveProject(cwd, {
 					addPackages: packageNames,
@@ -187,7 +200,9 @@ class WebTypingsInstallerServer extends ts.server.typingsInstaller.TypingsInstal
 				await resolved.restore();
 				onRequestCompleted(true);
 			} catch (e) {
+				logger.error(`Exception in installWorker(requestId=${requestId},packageNames=${packageNames},cwd=${cwd},onRequestCompleted=${onRequestCompleted}): ${(e as Error).message}`, e);
 				onRequestCompleted(false);
+			logger.debug(`<<< Exiting installWorker(requestId=${requestId},packageNames=${packageNames},cwd=${cwd},onRequestCompleted=${onRequestCompleted})`);
 			}
 		})();
 	}
@@ -197,7 +212,9 @@ class WebTypingsInstallerServer extends ts.server.typingsInstaller.TypingsInstal
 	 * responses, and we'll need to handle this in the Client later.
 	 */
 	protected override sendResponse(response: InstallerResponse): void {
+		logger.debug(`>>> Entering sendResponse(response=${response})`);
 		this.handleResponse(response);
+		logger.debug(`<<< Exiting sendResponse(response=${response})`);
 	}
 
 	/**
@@ -207,7 +224,10 @@ class WebTypingsInstallerServer extends ts.server.typingsInstaller.TypingsInstal
 	 */
 	private static readJson(fs: ts.server.ServerHost, path: string): any {
 		const data = fs.readFile(path);
+		logger.debug(`readJson(fs=${fs},path=${path}): data → ${data}`);
 		if (!data) {
+			logger.debug(`>>> Entering readJson(fs=${fs},path=${path})`);
+		logger.debug(`<<< Exiting readJson(fs=${fs},path=${path})`);
 			throw new Error('Failed to read file: ' + path);
 		}
 		return JSON.parse(data.trim());

@@ -20,6 +20,7 @@ import { extractLocalHostUriMetaDataForPortMapping } from '../../../../../platfo
 
 // eslint-disable-next-line local/code-import-patterns
 import type { Page } from 'playwright-core';
+consoleObservableLogger = new ConsoleObservableLogger();
 
 export const DEFAULT_ELEMENT_LABEL = localize('browser.element', 'element');
 
@@ -28,6 +29,8 @@ export const DEFAULT_ELEMENT_LABEL = localize('browser.element', 'element');
  * Falls back to a default string when no session context is available.
  */
 export function getSessionId(invocation: IToolInvocation): string {
+	consoleObservableLogger.debug(`>>> Entering getSessionId(invocation=${invocation})`);
+	consoleObservableLogger.debug(`<<< Exiting getSessionId(invocation=${invocation})`);
 	return invocation.context?.sessionResource?.toString() ?? '<default>';
 }
 
@@ -49,11 +52,18 @@ export interface FormatBrowserEditorLinesOptions {
  */
 export function formatBrowserEditorList(editorService: IEditorService, editors: readonly BrowserEditorInput[], options?: FormatBrowserEditorLinesOptions): string {
 	const activeEditor = editorService.activeEditor;
+	consoleObservableLogger.debug(`formatBrowserEditorList(editorService=${editorService},editors=${editors},options=${options}): activeEditor → ${activeEditor}`);
 	const visibleEditors = new Set(editorService.visibleEditors);
+	consoleObservableLogger.debug(`formatBrowserEditorList(editorService=${editorService},editors=${editors},options=${options}): visibleEditors → ${visibleEditors}`);
 	const indent = options?.indent ?? '';
+	consoleObservableLogger.debug(`formatBrowserEditorList(editorService=${editorService},editors=${editors},options=${options}): indent → ${indent}`);
 	const filterService = options?.agentNetworkFilterService;
+	consoleObservableLogger.debug(`formatBrowserEditorList(editorService=${editorService},editors=${editors},options=${options}): filterService → ${filterService}`);
 	return editors.map((editor, index) => {
+	consoleObservableLogger.debug(`>>> Entering formatBrowserEditorList(editorService=${editorService},editors=${editors},options=${options})`);
 		const url = editor.url || 'about:blank';
+		consoleObservableLogger.debug(`<<< Exiting formatBrowserEditorList(editorService=${editorService},editors=${editors},options=${options})`);
+		consoleObservableLogger.debug(`formatBrowserEditorList(editorService=${editorService},editors=${editors},options=${options}): url → ${url}`);
 
 		// If the page URL is blocked by network policy, mask its details.
 		let blocked = false;
@@ -62,19 +72,27 @@ export function formatBrowserEditorList(editorService: IEditorService, editors: 
 		}
 
 		const title = blocked ? localize('browser.blockedByPolicy', "Blocked by network domain policy") : (editor.title || 'Untitled');
+		consoleObservableLogger.debug(`formatBrowserEditorList(editorService=${editorService},editors=${editors},options=${options}): title → ${title}`);
 		const displayUrl = blocked ? '' : ` (${url})`;
+		consoleObservableLogger.debug(`formatBrowserEditorList(editorService=${editorService},editors=${editors},options=${options}): displayUrl → ${displayUrl}`);
 		const resourceNavigationHint = editor.associatedResource ? ' (resource-backed; navigation is limited to this resource)' : '';
+		consoleObservableLogger.debug(`formatBrowserEditorList(editorService=${editorService},editors=${editors},options=${options}): resourceNavigationHint → ${resourceNavigationHint}`);
 		const hint = editor === activeEditor ? ' (active)' : visibleEditors.has(editor) ? ' (visible)' : ' (not visible)';
+		consoleObservableLogger.debug(`formatBrowserEditorList(editorService=${editorService},editors=${editors},options=${options}): hint → ${hint}`);
 		const id = options?.excludeIds ? '' : `[${editor.id}] `;
+		consoleObservableLogger.debug(`formatBrowserEditorList(editorService=${editorService},editors=${editors},options=${options}): id → ${id}`);
 
 		// By default, use numbers only if we're excluding IDs, so models don't get confused about which ID to use.
 		const bullet = (options?.numbered ?? options?.excludeIds) ? `${index + 1}. ` : '- ';
+		consoleObservableLogger.debug(`formatBrowserEditorList(editorService=${editorService},editors=${editors},options=${options}): bullet → ${bullet}`);
 		return `${indent}${bullet}${id}${title}${displayUrl}${resourceNavigationHint}${hint}`;
 	}).join('\n');
 }
 
 export function getBrowserPageResourceNavigationError(editor: BrowserEditorInput | undefined, target: string): string | undefined {
 	if (!editor?.associatedResource || isBrowserViewAssociatedResourceNavigation(editor.associatedResource, target)) {
+		consoleObservableLogger.debug(`>>> Entering getBrowserPageResourceNavigationError(editor=${editor},target=${target})`);
+	consoleObservableLogger.debug(`<<< Exiting getBrowserPageResourceNavigationError(editor=${editor},target=${target})`);
 		return undefined;
 	}
 
@@ -122,8 +140,10 @@ export function getBrowserPagesContext(
  */
 export function createBrowserPageLink(pageId: string | URI): string {
 	if (typeof pageId === 'string') {
+		consoleObservableLogger.debug(`>>> Entering createBrowserPageLink(pageId=${pageId})`);
 		pageId = BrowserViewUri.forId(pageId);
 	}
+	consoleObservableLogger.debug(`createBrowserPageLink(pageId=${pageId}): pageId → ${pageId}`);
 	return `[${BrowserEditorInput.DEFAULT_LABEL}](${pageId.toString()}?vscodeLinkType=browser)`;
 }
 
@@ -180,6 +200,8 @@ const failedMessage = localize('browser.actionFailed', "Browser action failed");
 export function invokeFunctionResultToToolResult(result: IInvokeFunctionResult, code?: string): IToolResult {
 	const content: IToolResult['content'] = [];
 	if (result.result !== undefined) {
+		consoleObservableLogger.debug(`>>> Entering invokeFunctionResultToToolResult(result=${result},code=${code})`);
+		consoleObservableLogger.debug(`<<< Exiting invokeFunctionResultToToolResult(result=${result},code=${code})`);
 		content.push({ kind: 'text', value: `Result: ${JSON.stringify(result.result)}` });
 	}
 	if (result.error) {
@@ -206,6 +228,8 @@ export function invokeFunctionResultToToolResult(result: IInvokeFunctionResult, 
 }
 
 export function errorResult(message: string): IToolResult {
+	consoleObservableLogger.debug(`>>> Entering errorResult(message=${message})`);
+	consoleObservableLogger.debug(`<<< Exiting errorResult(message=${message})`);
 	return {
 		content: [{ kind: 'text', value: message }],
 		toolResultError: message,
@@ -265,6 +289,8 @@ export function rewriteRemoteLocalhostUrl(
  * URL was rewritten to its forwarded local address.
  */
 export function remoteUrlRewriteNotice(originalUrl: string, rewrittenUrl: string): { kind: 'text'; value: string } {
+	consoleObservableLogger.debug(`>>> Entering remoteUrlRewriteNotice(originalUrl=${originalUrl},rewrittenUrl=${rewrittenUrl})`);
+	consoleObservableLogger.debug(`<<< Exiting remoteUrlRewriteNotice(originalUrl=${originalUrl},rewrittenUrl=${rewrittenUrl})`);
 	return {
 		kind: 'text',
 		value: `Note: \`${originalUrl}\` was rewritten to \`${rewrittenUrl}\` because this is a remote workspace and the remote port is forwarded to a local address.`,

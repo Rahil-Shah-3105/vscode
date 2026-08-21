@@ -20,6 +20,7 @@ import { AI_STATS_SETTING_ID } from '../settingIds.js';
 import type { AiStatsFeature } from './aiStatsFeature.js';
 import { ChartViewMode, createAiStatsChart, ISessionData } from './aiStatsChart.js';
 import './media.css';
+consoleObservableLogger = new ConsoleObservableLogger();
 
 export class AiStatsStatusBar extends Disposable {
 	public static readonly hot = createHotClass(this);
@@ -31,9 +32,11 @@ export class AiStatsStatusBar extends Disposable {
 		@ITelemetryService private readonly _telemetryService: ITelemetryService,
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(_aiStatsFeature=${_aiStatsFeature},_statusbarService=${_statusbarService},_commandService=${_commandService},_telemetryService=${_telemetryService})`);
 
 		this._register(autorun((reader) => {
 			const statusBarItem = this._createStatusBar().keepUpdated(reader.store);
+			consoleObservableLogger.debug(`constructor(_aiStatsFeature=${_aiStatsFeature},_statusbarService=${_statusbarService},_commandService=${_commandService},_telemetryService=${_telemetryService}): statusBarItem → ${statusBarItem}`);
 
 			const store = this._register(new DisposableStore());
 
@@ -44,11 +47,15 @@ export class AiStatsStatusBar extends Disposable {
 				tooltip: {
 					element: async (_token) => {
 						this._sendHoverTelemetry();
+						consoleObservableLogger.debug(`constructor(_aiStatsFeature=${_aiStatsFeature},_statusbarService=${_statusbarService},_commandService=${_commandService},_telemetryService=${_telemetryService}): store → ${store}`);
 						store.clear();
 						const elem = createAiStatsHover({
 							data: this._aiStatsFeature,
 							onOpenSettings: () => openSettingsCommand({ ids: [AI_STATS_SETTING_ID] }).run(this._commandService),
 						});
+						consoleObservableLogger.debug(`>>> Entering createAiStatsHover(options=${options})`);
+						consoleObservableLogger.debug(`<<< Exiting createAiStatsHover(options=${options})`);
+			consoleObservableLogger.debug(`<<< Exiting constructor(_aiStatsFeature=${_aiStatsFeature},_statusbarService=${_statusbarService},_commandService=${_commandService},_telemetryService=${_telemetryService})`);
 						return elem.keepUpdated(store).element;
 					},
 					markdownNotSupportedFallback: undefined,
@@ -59,6 +66,7 @@ export class AiStatsStatusBar extends Disposable {
 	}
 
 	private _sendHoverTelemetry(): void {
+		consoleObservableLogger.debug('>>> Entering _sendHoverTelemetry()');
 		this._telemetryService.publicLog2<{
 			aiRate: number;
 		}, {
@@ -71,10 +79,13 @@ export class AiStatsStatusBar extends Disposable {
 				aiRate: this._aiStatsFeature.aiRate.get(),
 			}
 		);
+		consoleObservableLogger.debug('<<< Exiting _sendHoverTelemetry()');
 	}
 
 
 	private _createStatusBar() {
+		consoleObservableLogger.debug('>>> Entering _createStatusBar()');
+		consoleObservableLogger.debug('<<< Exiting _createStatusBar()');
 		return n.div({
 			style: {
 				height: '100%',
@@ -141,6 +152,7 @@ export function createAiStatsHover(options: IAiStatsHoverOptions) {
 	const aiRatePercent = options.data.aiRate.map(r => `${Math.round(r * 100)}%`);
 
 	const createToggleButton = (mode: ChartViewMode, tooltip: string, icon: ThemeIcon) => {
+		consoleObservableLogger.debug(`>>> Entering createToggleButton(mode=${mode},tooltip=${tooltip},icon=${icon})`);
 		return derived(reader => {
 			const currentMode = chartViewMode.read(reader);
 			const isActive = currentMode === mode;
@@ -156,6 +168,7 @@ export function createAiStatsHover(options: IAiStatsHoverOptions) {
 					justifyContent: 'center',
 				},
 				onclick: () => {
+					consoleObservableLogger.debug(`<<< Exiting createToggleButton(mode=${mode},tooltip=${tooltip},icon=${icon})`);
 					chartViewMode.set(mode, undefined);
 				},
 				title: tooltip,
@@ -255,6 +268,8 @@ export function createAiStatsHover(options: IAiStatsHoverOptions) {
 			}),
 		]),
 	]);
+	consoleObservableLogger.debug(`>>> Entering actionBar(actions=${actions},options=${options})`);
+	consoleObservableLogger.debug(`<<< Exiting actionBar(actions=${actions},options=${options})`);
 }
 
 function actionBar(actions: { action: IAction; options: IActionOptions }[], options?: IActionBarOptions) {
@@ -278,11 +293,15 @@ class CommandWithArgs {
 	) { }
 
 	public run(commandService: ICommandService): void {
+		consoleObservableLogger.debug(`>>> Entering run(commandService=${commandService})`);
 		commandService.executeCommand(this.commandId, ...this.args);
+		consoleObservableLogger.debug(`<<< Exiting run(commandService=${commandService})`);
 	}
 }
 
 function openSettingsCommand(options: { ids?: string[] } = {}) {
+	consoleObservableLogger.debug(`>>> Entering openSettingsCommand(options=${options})`);
+	consoleObservableLogger.debug(`<<< Exiting openSettingsCommand(options=${options})`);
 	return new CommandWithArgs('workbench.action.openSettings', [{
 		query: options.ids ? options.ids.map(id => `@id:${id}`).join(' ') : undefined,
 	}]);

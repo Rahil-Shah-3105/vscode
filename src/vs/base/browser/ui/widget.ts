@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import * as dom from '../dom.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { IKeyboardEvent, StandardKeyboardEvent } from '../keyboardEvent.js';
 import { IMouseEvent, StandardMouseEvent } from '../mouseEvent.js';
 import { Gesture } from '../touch.js';
@@ -52,6 +53,8 @@ export abstract class Widget extends Disposable {
 	}
 
 	protected ignoreGesture(domNode: HTMLElement): IDisposable {
+		consoleObservableLogger.debug(`>>> Entering ignoreGesture(domNode=${domNode})`);
+		consoleObservableLogger.debug(`<<< Exiting ignoreGesture(domNode=${domNode})`);
 		return Gesture.ignoreTarget(domNode);
 	}
 }

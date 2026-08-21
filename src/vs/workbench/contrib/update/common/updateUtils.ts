@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -11,6 +12,8 @@ import { Downloading } from '../../../../platform/update/common/update.js';
  */
 export function computeProgressPercent(current: number | undefined, max: number | undefined): number | undefined {
 	if (current === undefined || max === undefined || max <= 0) {
+		consoleObservableLogger.debug(`>>> Entering computeProgressPercent(current=${current},max=${max})`);
+	consoleObservableLogger.debug(`<<< Exiting computeProgressPercent(current=${current},max=${max})`);
 		return undefined;
 	}
 
@@ -23,10 +26,13 @@ export function computeProgressPercent(current: number | undefined, max: number 
 export function computeDownloadTimeRemaining(state: Downloading): number | undefined {
 	const { downloadedBytes, totalBytes, startTime } = state;
 	if (downloadedBytes === undefined || totalBytes === undefined || startTime === undefined) {
+		consoleObservableLogger.debug(`>>> Entering computeDownloadTimeRemaining(state=${state})`);
+		consoleObservableLogger.debug(`<<< Exiting computeDownloadTimeRemaining(state=${state})`);
 		return undefined;
 	}
 
 	const elapsedMs = Date.now() - startTime;
+	consoleObservableLogger.debug(`computeDownloadTimeRemaining(state=${state}): elapsedMs → ${elapsedMs}`);
 	if (downloadedBytes <= 0 || totalBytes <= 0 || elapsedMs <= 0) {
 		return undefined;
 	}
@@ -51,10 +57,13 @@ export function computeDownloadTimeRemaining(state: Downloading): number | undef
 export function computeDownloadSpeed(state: Downloading): number | undefined {
 	const { downloadedBytes, startTime } = state;
 	if (downloadedBytes === undefined || startTime === undefined) {
+		consoleObservableLogger.debug(`>>> Entering computeDownloadSpeed(state=${state})`);
+		consoleObservableLogger.debug(`<<< Exiting computeDownloadSpeed(state=${state})`);
 		return undefined;
 	}
 
 	const elapsedMs = Date.now() - startTime;
+	consoleObservableLogger.debug(`computeDownloadSpeed(state=${state}): elapsedMs → ${elapsedMs}`);
 	if (elapsedMs <= 0 || downloadedBytes <= 0) {
 		return undefined;
 	}
@@ -69,8 +78,12 @@ export function computeDownloadSpeed(state: Downloading): number | undefined {
  */
 export function computeUpdateInfoVersion(currentVersion: string, targetVersion: string): string | undefined {
 	const current = tryParseVersion(currentVersion);
+	consoleObservableLogger.debug(`computeUpdateInfoVersion(currentVersion=${currentVersion},targetVersion=${targetVersion}): current → ${current}`);
 	const target = tryParseVersion(targetVersion);
+	consoleObservableLogger.debug(`computeUpdateInfoVersion(currentVersion=${currentVersion},targetVersion=${targetVersion}): target → ${target}`);
 	if (!current || !target) {
+		consoleObservableLogger.debug(`>>> Entering computeUpdateInfoVersion(currentVersion=${currentVersion},targetVersion=${targetVersion})`);
+		consoleObservableLogger.debug(`<<< Exiting computeUpdateInfoVersion(currentVersion=${currentVersion},targetVersion=${targetVersion})`);
 		return undefined;
 	}
 
@@ -86,7 +99,9 @@ export function computeUpdateInfoVersion(currentVersion: string, targetVersion: 
  * Follows the release notes URL pattern but with `_update` suffix.
  */
 export function getUpdateInfoUrl(version: string): string {
+	consoleObservableLogger.debug(`>>> Entering getUpdateInfoUrl(version=${version})`);
 	const versionLabel = version.replace(/\./g, '_').replace(/_0$/, '');
+	consoleObservableLogger.debug(`getUpdateInfoUrl(version=${version}): versionLabel → ${versionLabel}`);
 	return `https://code.visualstudio.com/raw/v${versionLabel}_update.md`;
 }
 
@@ -96,15 +111,19 @@ export function getUpdateInfoUrl(version: string): string {
 export function formatTimeRemaining(seconds: number): string {
 	const hours = seconds / 3600;
 	if (hours >= 1) {
+		consoleObservableLogger.debug(`>>> Entering formatTimeRemaining(seconds=${seconds})`);
 		const formattedHours = formatDecimal(hours);
 		if (formattedHours === '1') {
+			consoleObservableLogger.debug(`formatTimeRemaining(seconds=${seconds}): formattedHours → ${formattedHours}`);
 			return localize('update.timeRemainingHour', "{0} hour", formattedHours);
 		} else {
 			return localize('update.timeRemainingHours', "{0} hours", formattedHours);
+		consoleObservableLogger.debug(`<<< Exiting formatTimeRemaining(seconds=${seconds})`);
 		}
 	}
 
 	const minutes = Math.floor(seconds / 60);
+	consoleObservableLogger.debug(`formatTimeRemaining(seconds=${seconds}): minutes → ${minutes}`);
 	if (minutes >= 1) {
 		return localize('update.timeRemainingMinutes', "{0} min", minutes);
 	}
@@ -117,6 +136,8 @@ export function formatTimeRemaining(seconds: number): string {
  */
 export function formatBytes(bytes: number): string {
 	if (bytes < 1024) {
+		consoleObservableLogger.debug(`>>> Entering formatBytes(bytes=${bytes})`);
+		consoleObservableLogger.debug(`<<< Exiting formatBytes(bytes=${bytes})`);
 		return localize('update.bytes', "{0} B", bytes);
 	}
 
@@ -139,11 +160,15 @@ export function formatBytes(bytes: number): string {
  */
 export function tryParseDate(date: string | undefined): number | undefined {
 	if (date === undefined) {
+		consoleObservableLogger.debug(`>>> Entering tryParseDate(date=${date})`);
+		consoleObservableLogger.error(`Exception in tryParseDate(date=${date}): (no error binding)`);
+		consoleObservableLogger.debug(`<<< Exiting tryParseDate(date=${date})`);
 		return undefined;
 	}
 
 	try {
 		const parsed = Date.parse(date);
+		consoleObservableLogger.debug(`tryParseDate(date=${date}): parsed → ${parsed}`);
 		return isNaN(parsed) ? undefined : parsed;
 	} catch {
 		return undefined;
@@ -154,6 +179,8 @@ export function tryParseDate(date: string | undefined): number | undefined {
  * Formats a timestamp as a localized date string.
  */
 export function formatDate(timestamp: number): string {
+	consoleObservableLogger.debug(`>>> Entering formatDate(timestamp=${timestamp})`);
+	consoleObservableLogger.debug(`<<< Exiting formatDate(timestamp=${timestamp})`);
 	return new Date(timestamp).toLocaleDateString(undefined, {
 		year: 'numeric',
 		month: 'short',
@@ -165,7 +192,9 @@ export function formatDate(timestamp: number): string {
  * Formats a number to 1 decimal place, omitting ".0" for whole numbers.
  */
 export function formatDecimal(value: number): string {
+	consoleObservableLogger.debug(`>>> Entering formatDecimal(value=${value})`);
 	const rounded = Math.round(value * 10) / 10;
+	consoleObservableLogger.debug(`formatDecimal(value=${value}): rounded → ${rounded}`);
 	return rounded % 1 === 0 ? rounded.toString() : rounded.toFixed(1);
 }
 
@@ -180,10 +209,14 @@ export interface IVersion {
  */
 export function tryParseVersion(version: string | undefined): IVersion | undefined {
 	if (version === undefined) {
+		consoleObservableLogger.debug(`>>> Entering tryParseVersion(version=${version})`);
+		consoleObservableLogger.error(`Exception in tryParseVersion(version=${version}): (no error binding)`);
+		consoleObservableLogger.debug(`<<< Exiting tryParseVersion(version=${version})`);
 		return undefined;
 	}
 
 	const match = /^(\d{1,10})\.(\d{1,10})\.(\d{1,10})/.exec(version);
+	consoleObservableLogger.debug(`tryParseVersion(version=${version}): match → ${match}`);
 	if (!match) {
 		return undefined;
 	}
@@ -204,6 +237,8 @@ export function tryParseVersion(version: string | undefined): IVersion | undefin
  */
 export function preprocessError(error?: string): string | undefined {
 	if (!error) {
+		consoleObservableLogger.debug(`>>> Entering preprocessError(error=${error})`);
+		consoleObservableLogger.debug(`<<< Exiting preprocessError(error=${error})`);
 		return undefined;
 	}
 
@@ -221,7 +256,10 @@ export function preprocessError(error?: string): string | undefined {
  * Determines whether there is a major or minor version change between two versions.
  */
 export function isMajorMinorVersionChange(previousVersion?: string, newVersion?: string): boolean {
+	consoleObservableLogger.debug(`>>> Entering isMajorMinorVersionChange(previousVersion=${previousVersion},newVersion=${newVersion})`);
 	const previous = tryParseVersion(previousVersion);
+	consoleObservableLogger.debug(`isMajorMinorVersionChange(previousVersion=${previousVersion},newVersion=${newVersion}): previous → ${previous}`);
 	const current = tryParseVersion(newVersion);
+	consoleObservableLogger.debug(`isMajorMinorVersionChange(previousVersion=${previousVersion},newVersion=${newVersion}): current → ${current}`);
 	return !!previous && !!current && (previous.major !== current.major || previous.minor !== current.minor);
 }

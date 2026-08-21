@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import * as DOM from '../../../../../../base/browser/dom.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { disposableTimeout } from '../../../../../../base/common/async.js';
 import { DisposableStore } from '../../../../../../base/common/lifecycle.js';
 import { clamp } from '../../../../../../base/common/numbers.js';
@@ -66,7 +67,9 @@ export class CellExecutionPart extends CellContentPart {
 	}
 
 	override didRenderCell(element: ICellViewModel): void {
+		consoleObservableLogger.debug(`>>> Entering didRenderCell(element=${element})`);
 		this.updateExecutionOrder(element.internalMetadata, true);
+		consoleObservableLogger.debug(`<<< Exiting didRenderCell(element=${element})`);
 	}
 
 	override updateState(element: ICellViewModel, e: CellViewModelStateChangeEvent): void {
@@ -77,6 +80,7 @@ export class CellExecutionPart extends CellContentPart {
 
 	private updateExecutionOrder(internalMetadata: NotebookCellInternalMetadata, forceClear = false): void {
 		if (this._notebookEditor.activeKernel?.implementsExecutionOrder || (!this._notebookEditor.activeKernel && typeof internalMetadata.executionOrder === 'number')) {
+			consoleObservableLogger.debug(`>>> Entering updateExecutionOrder(internalMetadata=${internalMetadata},forceClear=${forceClear})`);
 			// If the executionOrder was just cleared, and the cell is executing, wait just a bit before clearing the view to avoid flashing
 			if (typeof internalMetadata.executionOrder !== 'number' && !forceClear && !!this._notebookExecutionStateService.getCellExecution(this.currentCell!.uri)) {
 				const renderingCell = this.currentCell;
@@ -91,10 +95,12 @@ export class CellExecutionPart extends CellContentPart {
 
 			const executionOrderLabel = typeof internalMetadata.executionOrder === 'number' ?
 				`[${internalMetadata.executionOrder}]` :
+				consoleObservableLogger.debug(`updateExecutionOrder(internalMetadata=${internalMetadata},forceClear=${forceClear}): executionOrderLabel → ${executionOrderLabel}`);
 				'[ ]';
 			this._executionOrderContent.innerText = executionOrderLabel;
 
 			// Call _updatePosition to refresh sticky status
+			consoleObservableLogger.debug(`<<< Exiting updateExecutionOrder(internalMetadata=${internalMetadata},forceClear=${forceClear})`);
 			this._updatePosition();
 		} else {
 			this._executionOrderContent.innerText = '';
@@ -102,10 +108,13 @@ export class CellExecutionPart extends CellContentPart {
 	}
 
 	override updateInternalLayoutNow(element: ICellViewModel): void {
+		consoleObservableLogger.debug(`>>> Entering updateInternalLayoutNow(element=${element})`);
 		this._updatePosition();
+		consoleObservableLogger.debug(`<<< Exiting updateInternalLayoutNow(element=${element})`);
 	}
 
 	private _updatePosition() {
+		consoleObservableLogger.debug('>>> Entering _updatePosition()');
 		if (!this.currentCell) {
 			return;
 		}
@@ -117,9 +126,11 @@ export class CellExecutionPart extends CellContentPart {
 
 		// Only show the execution order label when the cell is running
 		const cellIsRunning = !!this._notebookExecutionStateService.getCellExecution(this.currentCell.uri);
+		consoleObservableLogger.debug(`_updatePosition(): cellIsRunning → ${cellIsRunning}`);
 
 		// Store sticky state before potentially removing the class
 		const wasSticky = this._executionOrderLabel.classList.contains('sticky');
+		consoleObservableLogger.debug(`_updatePosition(): wasSticky → ${wasSticky}`);
 
 		if (!cellIsRunning) {
 			// Keep showing the execution order label but remove sticky class
@@ -137,9 +148,11 @@ export class CellExecutionPart extends CellContentPart {
 
 		DOM.show(this._executionOrderLabel);
 		let top = this.currentCell.layoutInfo.editorHeight - 22 + this.currentCell.layoutInfo.statusBarHeight;
+		consoleObservableLogger.debug(`_updatePosition(): top → ${top}`);
 
 		if (this.currentCell instanceof CodeCellViewModel) {
 			const elementTop = this._notebookEditor.getAbsoluteTopOfElement(this.currentCell);
+			consoleObservableLogger.debug(`_updatePosition(): elementTop → ${elementTop}`);
 			const editorBottom = elementTop + this.currentCell.layoutInfo.outputContainerOffset;
 			const scrollBottom = this._notebookEditor.scrollBottom;
 			const lineHeight = 22;
@@ -157,23 +170,27 @@ export class CellExecutionPart extends CellContentPart {
 
 			if (scrollBottom <= editorBottom && cellIsRunning) {
 				const isAlreadyIcon = this._executionOrderContent.classList.contains('sticky-spinner');
+				consoleObservableLogger.debug(`_updatePosition(): isAlreadyIcon → ${isAlreadyIcon}`);
 				// Add a class when it's in sticky mode for special styling
 				if (!isAlreadyIcon) {
 					this._executionOrderLabel.classList.add('sticky-spinner');
 					// Only recreate the content if we're newly becoming sticky
 					DOM.clearNode(this._executionOrderContent);
 					const icon = ThemeIcon.modify(executingStateIcon, 'spin');
+					consoleObservableLogger.debug(`_updatePosition(): icon → ${icon}`);
 					DOM.append(this._executionOrderContent, ...renderLabelWithIcons(`$(${icon.id})`));
 				}
 				// When already sticky, we don't need to recreate the content
 			} else if (!statusBarVisible && cellIsRunning) {
 				// Status bar is hidden but cell is running: show execution order label at the bottom of the editor area
 				const wasStickyHere = this._executionOrderLabel.classList.contains('sticky');
+				consoleObservableLogger.debug(`_updatePosition(): wasStickyHere → ${wasStickyHere}`);
 				this._executionOrderLabel.classList.remove('sticky');
 				top = this.currentCell.layoutInfo.editorHeight - lineHeight; // Place at the bottom of the editor
 				// Only update content if we were previously sticky or content is not correct
 				// eslint-disable-next-line no-restricted-syntax
 				const iconIsPresent = this._executionOrderContent.querySelector('.codicon') !== null;
+				consoleObservableLogger.debug(`_updatePosition(): iconIsPresent → ${iconIsPresent}`);
 				if (wasStickyHere || iconIsPresent) {
 					const executionOrder = this.currentCell.internalMetadata.executionOrder;
 					const executionOrderLabel = typeof executionOrder === 'number' ?
@@ -184,6 +201,7 @@ export class CellExecutionPart extends CellContentPart {
 			} else {
 				// Only update if the current state is sticky
 				const currentlySticky = this._executionOrderLabel.classList.contains('sticky');
+				consoleObservableLogger.debug(`_updatePosition(): currentlySticky → ${currentlySticky}`);
 				this._executionOrderLabel.classList.remove('sticky');
 
 				// When transitioning from sticky to non-sticky, restore the proper content
@@ -191,6 +209,7 @@ export class CellExecutionPart extends CellContentPart {
 					const executionOrder = this.currentCell.internalMetadata.executionOrder;
 					const executionOrderLabel = typeof executionOrder === 'number' ?
 						`[${executionOrder}]` :
+						consoleObservableLogger.debug(`_updatePosition(): executionOrderLabel → ${executionOrderLabel}`);
 						'[ ]';
 					this._executionOrderContent.innerText = executionOrderLabel;
 				}
@@ -198,5 +217,6 @@ export class CellExecutionPart extends CellContentPart {
 		}
 
 		this._executionOrderLabel.style.top = `${top}px`;
+		consoleObservableLogger.debug('<<< Exiting _updatePosition()');
 	}
 }

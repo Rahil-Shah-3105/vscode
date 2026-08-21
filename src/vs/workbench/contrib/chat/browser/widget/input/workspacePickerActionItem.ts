@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import * as dom from '../../../../../../base/browser/dom.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { renderLabelWithIcons } from '../../../../../../base/browser/ui/iconLabel/iconLabels.js';
 
 import { IDisposable } from '../../../../../../base/common/lifecycle.js';
@@ -40,6 +41,7 @@ export class WorkspacePickerActionItem extends ChatInputPickerActionViewItem {
 		const actionProvider: IActionWidgetDropdownActionProvider = {
 			getActions: () => {
 				const currentWorkspace = this.delegate.getSelectedWorkspace();
+				consoleObservableLogger.debug(`constructor(action=${action},delegate=${delegate},pickerOptions=${pickerOptions},actionWidgetService=${actionWidgetService},keybindingService=${keybindingService},contextKeyService=${contextKeyService},commandService=${commandService},telemetryService=${telemetryService}): currentWorkspace → ${currentWorkspace}`);
 				const workspaces = this.delegate.getWorkspaces();
 
 				const actions: IActionWidgetDropdownAction[] = workspaces.map(workspace => ({
@@ -52,6 +54,7 @@ export class WorkspacePickerActionItem extends ChatInputPickerActionViewItem {
 					tooltip: workspace.uri.fsPath,
 					run: async () => {
 						this.delegate.setSelectedWorkspace(workspace);
+						consoleObservableLogger.debug(`constructor(action=${action},delegate=${delegate},pickerOptions=${pickerOptions},actionWidgetService=${actionWidgetService},keybindingService=${keybindingService},contextKeyService=${contextKeyService},commandService=${commandService},telemetryService=${telemetryService}): workspaces → ${workspaces}`);
 						if (this.element) {
 							this.renderLabel(this.element);
 						}
@@ -105,13 +108,17 @@ export class WorkspacePickerActionItem extends ChatInputPickerActionViewItem {
 	protected override renderLabel(element: HTMLElement): IDisposable | null {
 		this.setAriaLabelAttributes(element);
 		const currentWorkspace = this.delegate.getSelectedWorkspace();
+		consoleObservableLogger.debug(`renderLabel(element=${element}): currentWorkspace → ${currentWorkspace}`);
 
 		const labelElements: (string | HTMLElement)[] = [];
 
 		if (currentWorkspace) {
+			consoleObservableLogger.debug(`>>> Entering renderLabel(element=${element})`);
 			// Show the workspace label or folder name
 			const label = currentWorkspace.label || basename(currentWorkspace.uri);
+			consoleObservableLogger.debug(`renderLabel(element=${element}): label → ${label}`);
 			labelElements.push(...renderLabelWithIcons(`$(folder)`));
+			consoleObservableLogger.debug(`<<< Exiting renderLabel(element=${element})`);
 			labelElements.push(dom.$('span.chat-input-picker-label', undefined, label));
 		} else {
 			labelElements.push(...renderLabelWithIcons(`$(folder)`));

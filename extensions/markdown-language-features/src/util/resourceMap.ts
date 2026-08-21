@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import * as vscode from 'vscode';
+const logger = new VsCodeOutputLogger();
 
 type ResourceToKey = (uri: vscode.Uri) => string;
 
@@ -16,19 +17,27 @@ export class ResourceMap<T> {
 	readonly #toKey: ResourceToKey;
 
 	constructor(toKey: ResourceToKey = defaultResourceToKey) {
+		logger.debug(`>>> Entering constructor(toKey=${toKey})`);
 		this.#toKey = toKey;
+		logger.debug(`<<< Exiting constructor(toKey=${toKey})`);
 	}
 
 	public set(uri: vscode.Uri, value: T): this {
+		logger.debug(`>>> Entering set(uri=${uri},value=${value})`);
 		this.#map.set(this.#toKey(uri), { uri, value });
+		logger.debug(`<<< Exiting set(uri=${uri},value=${value})`);
 		return this;
 	}
 
 	public get(resource: vscode.Uri): T | undefined {
+		logger.debug(`>>> Entering get(resource=${resource})`);
+		logger.debug(`<<< Exiting get(resource=${resource})`);
 		return this.#map.get(this.#toKey(resource))?.value;
 	}
 
 	public has(resource: vscode.Uri): boolean {
+		logger.debug(`>>> Entering has(resource=${resource})`);
+		logger.debug(`<<< Exiting has(resource=${resource})`);
 		return this.#map.has(this.#toKey(resource));
 	}
 
@@ -37,28 +46,38 @@ export class ResourceMap<T> {
 	}
 
 	public clear(): void {
+		logger.debug('>>> Entering clear()');
 		this.#map.clear();
+		logger.debug('<<< Exiting clear()');
 	}
 
 	public delete(resource: vscode.Uri): boolean {
+		logger.debug(`>>> Entering delete(resource=${resource})`);
+		logger.debug(`<<< Exiting delete(resource=${resource})`);
 		return this.#map.delete(this.#toKey(resource));
 	}
 
 	public *values(): IterableIterator<T> {
 		for (const entry of this.#map.values()) {
+			logger.debug('>>> Entering values()');
 			yield entry.value;
+			logger.debug('<<< Exiting values()');
 		}
 	}
 
 	public *keys(): IterableIterator<vscode.Uri> {
 		for (const entry of this.#map.values()) {
+			logger.debug('>>> Entering keys()');
 			yield entry.uri;
+			logger.debug('<<< Exiting keys()');
 		}
 	}
 
 	public *entries(): IterableIterator<[vscode.Uri, T]> {
 		for (const entry of this.#map.values()) {
+			logger.debug('>>> Entering entries()');
 			yield [entry.uri, entry.value];
+			logger.debug('<<< Exiting entries()');
 		}
 	}
 

@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -37,9 +38,11 @@ export class DiffChange {
 	 * and content.
 	 */
 	constructor(originalStart: number, originalLength: number, modifiedStart: number, modifiedLength: number) {
+		consoleObservableLogger.debug(`>>> Entering constructor(originalStart=${originalStart},originalLength=${originalLength},modifiedStart=${modifiedStart},modifiedLength=${modifiedLength})`);
 		//Debug.Assert(originalLength > 0 || modifiedLength > 0, "originalLength and modifiedLength cannot both be <= 0");
 		this.originalStart = originalStart;
 		this.originalLength = originalLength;
+		consoleObservableLogger.debug(`constructor(originalStart=${originalStart},originalLength=${originalLength},modifiedStart=${modifiedStart},modifiedLength=${modifiedLength}): this.originalStart → ${this.originalStart}`);
 		this.modifiedStart = modifiedStart;
 		this.modifiedLength = modifiedLength;
 	}
@@ -48,6 +51,8 @@ export class DiffChange {
 	 * The end point (exclusive) of the change in the original sequence.
 	 */
 	public getOriginalEnd() {
+		consoleObservableLogger.debug('>>> Entering getOriginalEnd()');
+		consoleObservableLogger.debug('<<< Exiting getOriginalEnd()');
 		return this.originalStart + this.originalLength;
 	}
 
@@ -55,6 +60,8 @@ export class DiffChange {
 	 * The end point (exclusive) of the change in the modified sequence.
 	 */
 	public getModifiedEnd() {
+		consoleObservableLogger.debug('>>> Entering getModifiedEnd()');
+		consoleObservableLogger.debug('<<< Exiting getModifiedEnd()');
 		return this.modifiedStart + this.modifiedLength;
 	}
 }

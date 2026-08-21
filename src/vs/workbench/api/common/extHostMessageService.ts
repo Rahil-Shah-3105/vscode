@@ -5,12 +5,15 @@
 
 import Severity from '../../../base/common/severity.js';
 import type * as vscode from 'vscode';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { MainContext, MainThreadMessageServiceShape, MainThreadMessageOptions, IMainContext } from './extHost.protocol.js';
 import { IExtensionDescription } from '../../../platform/extensions/common/extensions.js';
 import { ILogService } from '../../../platform/log/common/log.js';
 import { checkProposedApiEnabled } from '../../services/extensions/common/extensions.js';
 
 function isMessageItem(item: any): item is vscode.MessageItem {
+	consoleObservableLogger.debug(`>>> Entering isMessageItem(item=${item})`);
+	consoleObservableLogger.debug(`<<< Exiting isMessageItem(item=${item})`);
 	return item && item.title;
 }
 
@@ -37,9 +40,14 @@ export class ExtHostMessageService {
 		let items: (string | vscode.MessageItem)[];
 
 		if (typeof optionsOrFirstItem === 'string' || isMessageItem(optionsOrFirstItem)) {
+			consoleObservableLogger.debug(`>>> Entering showMessage(extension=${extension},severity=${severity},message=${message},optionsOrFirstItem=${optionsOrFirstItem},rest=${rest})`);
+			consoleObservableLogger.debug(`<<< Exiting showMessage(extension=${extension},severity=${severity},message=${message},optionsOrFirstItem=${optionsOrFirstItem},rest=${rest})`);
 			items = [optionsOrFirstItem, ...rest];
 		} else {
 			options.modal = optionsOrFirstItem?.modal;
+			consoleObservableLogger.debug(`showMessage(extension=${extension},severity=${severity},message=${message},optionsOrFirstItem=${optionsOrFirstItem},rest=${rest}): options.modal → ${options.modal}`);
+			consoleObservableLogger.debug(`showMessage(extension=${extension},severity=${severity},message=${message},optionsOrFirstItem=${optionsOrFirstItem},rest=${rest}): options.useCustom → ${options.useCustom}`);
+			consoleObservableLogger.debug(`showMessage(extension=${extension},severity=${severity},message=${message},optionsOrFirstItem=${optionsOrFirstItem},rest=${rest}): options.detail → ${options.detail}`);
 			options.useCustom = optionsOrFirstItem?.useCustom;
 			options.detail = optionsOrFirstItem?.detail;
 			items = rest;
@@ -51,6 +59,7 @@ export class ExtHostMessageService {
 
 		const commands: { title: string; isCloseAffordance: boolean; handle: number }[] = [];
 		let hasCloseAffordance = false;
+		consoleObservableLogger.debug(`showMessage(extension=${extension},severity=${severity},message=${message},optionsOrFirstItem=${optionsOrFirstItem},rest=${rest}): hasCloseAffordance → ${hasCloseAffordance}`);
 
 		for (let handle = 0; handle < items.length; handle++) {
 			const command = items[handle];

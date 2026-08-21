@@ -18,6 +18,7 @@ import { IDiffEditorContribution, IEditorContribution } from '../../../../editor
 import { EditorContextKeys } from '../../../../editor/common/editorContextKeys.js';
 import { ITextModel } from '../../../../editor/common/model.js';
 import * as nls from '../../../../nls.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { MenuId, MenuRegistry } from '../../../../platform/actions/common/actions.js';
 import { ContextKeyExpr, IContextKey, IContextKeyService, RawContextKey } from '../../../../platform/contextkey/common/contextkey.js';
 import { IInstantiationService } from '../../../../platform/instantiation/common/instantiation.js';
@@ -42,13 +43,17 @@ export interface IWordWrapTransientState {
  * Store (in memory) the word wrap state for a particular model.
  */
 export function writeTransientState(model: ITextModel, state: IWordWrapTransientState | null, codeEditorService: ICodeEditorService): void {
+	consoleObservableLogger.debug(`>>> Entering writeTransientState(model=${model},state=${state},codeEditorService=${codeEditorService})`);
 	codeEditorService.setTransientModelProperty(model, transientWordWrapState, state);
+	consoleObservableLogger.debug(`<<< Exiting writeTransientState(model=${model},state=${state},codeEditorService=${codeEditorService})`);
 }
 
 /**
  * Read (in memory) the word wrap state for a particular model.
  */
 export function readTransientState(model: ITextModel, codeEditorService: ICodeEditorService): IWordWrapTransientState | null {
+	consoleObservableLogger.debug(`>>> Entering readTransientState(model=${model},codeEditorService=${codeEditorService})`);
+	consoleObservableLogger.debug(`<<< Exiting readTransientState(model=${model},codeEditorService=${codeEditorService})`);
 	return codeEditorService.getTransientModelProperty(model, transientWordWrapState) as IWordWrapTransientState | null;
 }
 
@@ -66,20 +71,28 @@ class ToggleWordWrapAction extends EditorAction {
 				weight: KeybindingWeight.EditorContrib
 			}
 		});
+		consoleObservableLogger.debug(`constructor(_editorService=${_editorService},_codeEditorService=${_codeEditorService},_contextService=${_contextService}): this._activeEditor → ${this._activeEditor}`);
+		consoleObservableLogger.debug(`<<< Exiting constructor(_editor=${_editor},_contextKeyService=${_contextKeyService},_codeEditorService=${_codeEditorService})`);
 	}
 
 	public run(accessor: ServicesAccessor, editor: ICodeEditor): void {
 		const codeEditorService = accessor.get(ICodeEditorService);
+		consoleObservableLogger.debug(`run(accessor=${accessor},editor=${editor}): codeEditorService → ${codeEditorService}`);
 		const instaService = accessor.get(IInstantiationService);
+		consoleObservableLogger.debug(`run(accessor=${accessor},editor=${editor}): instaService → ${instaService}`);
 
 		if (!canToggleWordWrap(codeEditorService, editor)) {
+			consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor},editor=${editor})`);
+			consoleObservableLogger.debug(`<<< Exiting run(accessor=${accessor},editor=${editor})`);
 			return;
 		}
 
 		const model = editor.getModel();
+		consoleObservableLogger.debug(`run(accessor=${accessor},editor=${editor}): model → ${model}`);
 
 		// Read the current state
 		const transientState = readTransientState(model, codeEditorService);
+		consoleObservableLogger.debug(`run(accessor=${accessor},editor=${editor}): transientState → ${transientState}`);
 
 		// Compute the new state
 		let newState: IWordWrapTransientState | null;
@@ -88,6 +101,7 @@ class ToggleWordWrapAction extends EditorAction {
 		} else {
 			const actualWrappingInfo = editor.getOption(EditorOption.wrappingInfo);
 			const wordWrapOverride = (actualWrappingInfo.wrappingColumn === -1 ? 'on' : 'off');
+			consoleObservableLogger.debug(`run(accessor=${accessor},editor=${editor}): wordWrapOverride → ${wordWrapOverride}`);
 			newState = { wordWrapOverride };
 		}
 
@@ -97,10 +111,14 @@ class ToggleWordWrapAction extends EditorAction {
 
 		// if we are in a diff editor, update the other editor (if possible)
 		const diffEditor = instaService.invokeFunction(findDiffEditorContainingCodeEditor, editor);
+		consoleObservableLogger.debug(`run(accessor=${accessor},editor=${editor}): diffEditor → ${diffEditor}`);
 		if (diffEditor) {
 			const originalEditor = diffEditor.getOriginalEditor();
+			consoleObservableLogger.debug(`run(accessor=${accessor},editor=${editor}): originalEditor → ${originalEditor}`);
 			const modifiedEditor = diffEditor.getModifiedEditor();
+			consoleObservableLogger.debug(`run(accessor=${accessor},editor=${editor}): modifiedEditor → ${modifiedEditor}`);
 			const otherEditor = (originalEditor === editor ? modifiedEditor : originalEditor);
+			consoleObservableLogger.debug(`run(accessor=${accessor},editor=${editor}): otherEditor → ${otherEditor}`);
 			if (canToggleWordWrap(codeEditorService, otherEditor)) {
 				writeTransientState(otherEditor.getModel(), newState, codeEditorService);
 				diffEditor.updateOptions({});
@@ -119,12 +137,17 @@ class ToggleWordWrapController extends Disposable implements IEditorContribution
 		@ICodeEditorService private readonly _codeEditorService: ICodeEditorService
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(_editor=${_editor},_contextKeyService=${_contextKeyService},_codeEditorService=${_codeEditorService})`);
 
 		const options = this._editor.getOptions();
+		consoleObservableLogger.debug(`constructor(_editor=${_editor},_contextKeyService=${_contextKeyService},_codeEditorService=${_codeEditorService}): options → ${options}`);
 		const wrappingInfo = options.get(EditorOption.wrappingInfo);
 		const isWordWrapMinified = this._contextKeyService.createKey(isWordWrapMinifiedKey, wrappingInfo.isWordWrapMinified);
+		consoleObservableLogger.debug(`constructor(_editor=${_editor},_contextKeyService=${_contextKeyService},_codeEditorService=${_codeEditorService}): isWordWrapMinified → ${isWordWrapMinified}`);
 		const isDominatedByLongLines = this._contextKeyService.createKey(isDominatedByLongLinesKey, wrappingInfo.isDominatedByLongLines);
+		consoleObservableLogger.debug(`constructor(_editor=${_editor},_contextKeyService=${_contextKeyService},_codeEditorService=${_codeEditorService}): isDominatedByLongLines → ${isDominatedByLongLines}`);
 		let currentlyApplyingEditorConfig = false;
+		consoleObservableLogger.debug(`constructor(_editor=${_editor},_contextKeyService=${_contextKeyService},_codeEditorService=${_codeEditorService}): currentlyApplyingEditorConfig → ${currentlyApplyingEditorConfig}`);
 
 		this._register(_editor.onDidChangeConfiguration((e) => {
 			if (!e.hasChanged(EditorOption.wrappingInfo)) {
@@ -149,11 +172,13 @@ class ToggleWordWrapController extends Disposable implements IEditorContribution
 		}));
 
 		const ensureWordWrapSettings = () => {
+			consoleObservableLogger.debug('>>> Entering ensureWordWrapSettings()');
 			if (!canToggleWordWrap(this._codeEditorService, this._editor)) {
 				return;
 			}
 
 			const transientState = readTransientState(this._editor.getModel(), this._codeEditorService);
+			consoleObservableLogger.debug(`ensureWordWrapSettings(): transientState → ${transientState}`);
 
 			// Apply the state
 			try {
@@ -162,14 +187,17 @@ class ToggleWordWrapController extends Disposable implements IEditorContribution
 			} finally {
 				currentlyApplyingEditorConfig = false;
 			}
+			consoleObservableLogger.debug('<<< Exiting ensureWordWrapSettings()');
 		};
 	}
 
 	private _applyWordWrapState(state: IWordWrapTransientState | null): void {
+		consoleObservableLogger.debug(`>>> Entering _applyWordWrapState(state=${state})`);
 		const wordWrapOverride2 = state ? state.wordWrapOverride : 'inherit';
 		this._editor.updateOptions({
 			wordWrapOverride2: wordWrapOverride2
 		});
+		consoleObservableLogger.debug(`<<< Exiting _applyWordWrapState(state=${state})`);
 	}
 }
 
@@ -182,36 +210,47 @@ class DiffToggleWordWrapController extends Disposable implements IDiffEditorCont
 		@ICodeEditorService private readonly _codeEditorService: ICodeEditorService
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(_diffEditor=${_diffEditor},_codeEditorService=${_codeEditorService})`);
 
 		this._register(this._diffEditor.onDidChangeModel(() => {
 			this._ensureSyncedWordWrapToggle();
+			consoleObservableLogger.debug(`<<< Exiting constructor(_diffEditor=${_diffEditor},_codeEditorService=${_codeEditorService})`);
 		}));
 	}
 
 	private _ensureSyncedWordWrapToggle(): void {
 		const originalEditor = this._diffEditor.getOriginalEditor();
+		consoleObservableLogger.debug(`_ensureSyncedWordWrapToggle(): originalEditor → ${originalEditor}`);
 		const modifiedEditor = this._diffEditor.getModifiedEditor();
+		consoleObservableLogger.debug(`_ensureSyncedWordWrapToggle(): modifiedEditor → ${modifiedEditor}`);
 
 		if (!originalEditor.hasModel() || !modifiedEditor.hasModel()) {
+			consoleObservableLogger.debug('>>> Entering _ensureSyncedWordWrapToggle()');
+			consoleObservableLogger.debug('<<< Exiting _ensureSyncedWordWrapToggle()');
 			return;
 		}
 
 		const originalTransientState = readTransientState(originalEditor.getModel(), this._codeEditorService);
+		consoleObservableLogger.debug(`_ensureSyncedWordWrapToggle(): originalTransientState → ${originalTransientState}`);
 		const modifiedTransientState = readTransientState(modifiedEditor.getModel(), this._codeEditorService);
+		consoleObservableLogger.debug(`_ensureSyncedWordWrapToggle(): modifiedTransientState → ${modifiedTransientState}`);
 
 		if (originalTransientState && !modifiedTransientState && canToggleWordWrap(this._codeEditorService, originalEditor)) {
 			writeTransientState(modifiedEditor.getModel(), originalTransientState, this._codeEditorService);
 			this._diffEditor.updateOptions({});
+			consoleObservableLogger.debug(`<<< Exiting canToggleWordWrap(codeEditorService=${codeEditorService},editor=${editor})`);
 		}
 		if (!originalTransientState && modifiedTransientState && canToggleWordWrap(this._codeEditorService, modifiedEditor)) {
 			writeTransientState(originalEditor.getModel(), modifiedTransientState, this._codeEditorService);
 			this._diffEditor.updateOptions({});
+			consoleObservableLogger.debug(`>>> Entering canToggleWordWrap(codeEditorService=${codeEditorService},editor=${editor})`);
 		}
 	}
 }
 
 function canToggleWordWrap(codeEditorService: ICodeEditorService, editor: ICodeEditor | null): editor is IActiveCodeEditor {
 	if (!editor) {
+		consoleObservableLogger.debug(`>>> Entering canToggleWordWrap(codeEditorService=${codeEditorService},editor=${editor})`);
 		return false;
 	}
 	if (editor.isSimpleWidget) {
@@ -220,6 +259,7 @@ function canToggleWordWrap(codeEditorService: ICodeEditorService, editor: ICodeE
 	}
 	// Ensure correct word wrap settings
 	const model = editor.getModel();
+	consoleObservableLogger.debug(`canToggleWordWrap(codeEditorService=${codeEditorService},editor=${editor}): model → ${model}`);
 	if (!model) {
 		return false;
 	}
@@ -233,6 +273,7 @@ function canToggleWordWrap(codeEditorService: ICodeEditorService, editor: ICodeE
 		}
 	}
 
+	consoleObservableLogger.debug(`<<< Exiting canToggleWordWrap(codeEditorService=${codeEditorService},editor=${editor})`);
 	return true;
 }
 
@@ -251,6 +292,7 @@ class EditorWordWrapContextKeyTracker extends Disposable implements IWorkbenchCo
 		@IContextKeyService private readonly _contextService: IContextKeyService,
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(_editorService=${_editorService},_codeEditorService=${_codeEditorService},_contextService=${_contextService})`);
 		this._register(Event.runAndSubscribe(onDidRegisterWindow, ({ window, disposables }) => {
 			disposables.add(addDisposableListener(window, 'focus', () => this._update(), true));
 			disposables.add(addDisposableListener(window, 'blur', () => this._update(), true));
@@ -265,6 +307,8 @@ class EditorWordWrapContextKeyTracker extends Disposable implements IWorkbenchCo
 
 	private _update(): void {
 		const activeEditor = this._codeEditorService.getFocusedCodeEditor() || this._codeEditorService.getActiveCodeEditor();
+		consoleObservableLogger.debug(`_update(): activeEditor → ${activeEditor}`);
+		consoleObservableLogger.debug('>>> Entering _update()');
 		if (this._activeEditor === activeEditor) {
 			// no change
 			return;
@@ -272,6 +316,7 @@ class EditorWordWrapContextKeyTracker extends Disposable implements IWorkbenchCo
 		this._activeEditorListener.clear();
 		this._activeEditor = activeEditor;
 
+		consoleObservableLogger.debug(`_update(): this._activeEditor → ${this._activeEditor}`);
 		if (activeEditor) {
 			this._activeEditorListener.add(activeEditor.onDidChangeModel(() => this._updateFromCodeEditor()));
 			this._activeEditorListener.add(activeEditor.onDidChangeConfiguration((e) => {
@@ -281,10 +326,12 @@ class EditorWordWrapContextKeyTracker extends Disposable implements IWorkbenchCo
 			}));
 			this._updateFromCodeEditor();
 		}
+		consoleObservableLogger.debug('<<< Exiting _update()');
 	}
 
 	private _updateFromCodeEditor(): void {
 		if (!canToggleWordWrap(this._codeEditorService, this._activeEditor)) {
+			consoleObservableLogger.debug('>>> Entering _updateFromCodeEditor()');
 			return this._setValues(false, false);
 		} else {
 			const wrappingInfo = this._activeEditor.getOption(EditorOption.wrappingInfo);
@@ -293,8 +340,10 @@ class EditorWordWrapContextKeyTracker extends Disposable implements IWorkbenchCo
 	}
 
 	private _setValues(canToggleWordWrap: boolean, isWordWrap: boolean): void {
+		consoleObservableLogger.debug(`>>> Entering _setValues(canToggleWordWrap=${canToggleWordWrap},isWordWrap=${isWordWrap})`);
 		this._canToggleWordWrap.set(canToggleWordWrap);
 		this._editorWordWrap.set(isWordWrap);
+		consoleObservableLogger.debug(`<<< Exiting _setValues(canToggleWordWrap=${canToggleWordWrap},isWordWrap=${isWordWrap})`);
 	}
 }
 

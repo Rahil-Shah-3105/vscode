@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -49,11 +50,14 @@ class ReadOnlyChatSession extends Disposable implements IChatSession {
 		readonly isReadOnly: IObservable<boolean>,
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(sessionResource=${sessionResource},history=${history},title=${title},isReadOnly=${isReadOnly})`);
 	}
 
 	override dispose(): void {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		this._onWillDispose.fire();
 		super.dispose();
+		consoleObservableLogger.debug('<<< Exiting dispose()');
 	}
 }
 
@@ -81,12 +85,16 @@ export class CloudSandboxReadOnlySessionHandler extends Disposable implements IC
 		@ILogService private readonly _logService: ILogService,
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(_config=${_config},_apiService=${_apiService},_logService=${_logService})`);
 		this._prefetchedHistory = _config.prefetchedHistory;
+		consoleObservableLogger.debug(`constructor(_config=${_config},_apiService=${_apiService},_logService=${_logService}): this._prefetchedHistory → ${this._prefetchedHistory}`);
 	}
 
 	/** Settle as read-only once the connect has failed; open sessions disable their composer. */
 	markReadOnly(): void {
+		consoleObservableLogger.debug('>>> Entering markReadOnly()');
 		this._isReadOnly.set(true, undefined);
+		consoleObservableLogger.debug('<<< Exiting markReadOnly()');
 	}
 
 	/** Persisted history, preferring a prefetch already in flight over a fresh read. */

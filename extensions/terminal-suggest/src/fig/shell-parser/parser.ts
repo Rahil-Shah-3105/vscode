@@ -1,3 +1,4 @@
+import logger from "../../utils/logger.js";
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -127,6 +128,7 @@ const parseOperator = (str: string, index: number): Operator | null => {
 };
 
 const getInnerText = (node: BaseNode): string => {
+	logger.debug(`>>> Entering getInnerText(node=${node})`);
 	const { children, type, complete, text } = node;
 	if (type === NodeType.Concatenation) {
 		return children.reduce((current, child) => current + child.innerText, '');
@@ -138,14 +140,18 @@ const getInnerText = (node: BaseNode): string => {
 		[NodeType.AnsiCString]: ['$\'', '\''],
 	};
 	const terminalChars = terminalCharsMapping[type] ?? ['', ''];
+	logger.debug(`getInnerText(node=${node}): terminalChars → ${terminalChars}`);
 
 	const startChars = terminalChars[0];
 	const endChars = !complete ? '' : terminalChars[1];
+	logger.debug(`getInnerText(node=${node}): endChars → ${endChars}`);
 
 	let innerText = '';
 	for (let i = startChars.length; i < text.length - endChars.length; i += 1) {
 		const c = text.charAt(i);
+		logger.debug(`getInnerText(node=${node}): c → ${c}`);
 		const isWordEscape = c === '\\' && type === NodeType.Word;
+		logger.debug(`getInnerText(node=${node}): isWordEscape → ${isWordEscape}`);
 		const isStringEscape =
 			c === '\\' &&
 			type === NodeType.String &&
@@ -417,6 +423,7 @@ const parseConcatenationOrLiteralNode = (
 	let wordStart = -1;
 
 	const endWord = (endIndex: number) => {
+		logger.debug(`>>> Entering endWord(endIndex=${endIndex})`);
 		if (wordStart !== -1) {
 			const word = createNode<BaseNode<NodeType.Word>>(str, {
 				startIndex: wordStart,
@@ -425,6 +432,7 @@ const parseConcatenationOrLiteralNode = (
 			argumentChildren.push(word);
 		}
 		wordStart = -1;
+		logger.debug(`<<< Exiting endWord(endIndex=${endIndex})`);
 	};
 
 	const endArgument = (endIndex: number) => {

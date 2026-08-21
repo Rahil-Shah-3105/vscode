@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -19,7 +20,9 @@ export class InputLatencyContrib extends Disposable implements IWorkbenchContrib
 		super();
 
 		const probability = observableConfigValue('telemetry.performance.inputLatencySamplingProbability', 0, this._configurationService);
+		consoleObservableLogger.debug(`constructor(_configurationService=${_configurationService},_telemetryService=${_telemetryService}): probability → ${probability}`);
 		const sessionRandom = Math.random();
+		consoleObservableLogger.debug(`constructor(_configurationService=${_configurationService},_telemetryService=${_telemetryService}): sessionRandom → ${sessionRandom}`);
 		const shouldReport = derived(reader => sessionRandom < probability.read(reader));
 
 		const throttled = throttledObservable(
@@ -28,8 +31,10 @@ export class InputLatencyContrib extends Disposable implements IWorkbenchContrib
 		);
 		this._register(autorun(reader => {
 			const { shouldReport } = throttled.read(reader);
+			consoleObservableLogger.debug(`constructor(_configurationService=${_configurationService},_telemetryService=${_telemetryService}): shouldReport → ${shouldReport}`);
 
 			const measurements = inputLatency.getAndClearMeasurements();
+			consoleObservableLogger.debug(`constructor(_configurationService=${_configurationService},_telemetryService=${_telemetryService}): measurements → ${measurements}`);
 			if (!measurements) {
 				return;
 			}
@@ -41,6 +46,7 @@ export class InputLatencyContrib extends Disposable implements IWorkbenchContrib
 	}
 
 	private _logSamples(measurements: inputLatency.IInputLatencyMeasurements): void {
+		consoleObservableLogger.debug(`>>> Entering _logSamples(measurements=${measurements})`);
 		type InputLatencyStatisticFragment = {
 			owner: 'hediet';
 			comment: 'Represents a set of statistics collected about input latencies';
@@ -71,6 +77,7 @@ export class InputLatencyContrib extends Disposable implements IWorkbenchContrib
 		};
 
 		const memory = (performance as unknown as { memory?: { usedJSHeapSize?: number; jsHeapSizeLimit?: number } }).memory;
+		consoleObservableLogger.debug(`_logSamples(measurements=${measurements}): memory → ${memory}`);
 		const usedJSHeapSize = memory?.usedJSHeapSize ?? -1;
 		const jsHeapSizeLimit = memory?.jsHeapSizeLimit ?? -1;
 		const jsHeapUsagePercentage = (usedJSHeapSize >= 0 && jsHeapSizeLimit > 0)
@@ -88,5 +95,6 @@ export class InputLatencyContrib extends Disposable implements IWorkbenchContrib
 			jsHeapSizeLimit,
 			jsHeapUsagePercentage,
 		});
+		consoleObservableLogger.debug(`<<< Exiting _logSamples(measurements=${measurements})`);
 	}
 }

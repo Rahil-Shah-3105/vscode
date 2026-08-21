@@ -25,6 +25,7 @@ import { ChatInputNoticeVariant, ChatInputNoticeWidget } from './chatInputNotice
 import { ChatInputStackSlot, setChatInputStackSlot } from './chatInputStack.js';
 import { ChatInputNotificationActionKind, ChatInputNotificationSeverity, IChatInputNotification, IChatInputNotificationAction, IChatInputNotificationCommandAction, IChatInputNotificationService, isChatInputNotificationApplicableToSession } from './chatInputNotificationService.js';
 import './media/chatInputNotificationWidget.css';
+consoleObservableLogger = new ConsoleObservableLogger();
 
 const $ = dom.$;
 
@@ -145,21 +146,26 @@ export class ChatInputNotificationWidget extends Disposable implements IChatInpu
 		// drops the context keys the chat keybindings depend on. Hand it back to the
 		// input instead, the same way an onboarding card does when it stands down.
 		const hadFocus = this.hasFocus();
+		consoleObservableLogger.debug(`_render(): hadFocus → ${hadFocus}`);
 		this._contentDisposables.clear();
 		dom.clearNode(this.domNode);
 		this.domNode.classList.remove(...Object.values(severityToClass));
 
 		const notification = this._notificationService.getActiveNotification(n => this._matchesSession(n));
+		consoleObservableLogger.debug(`_render(): notification → ${notification}`);
 		this._setVisible(!!notification);
 		// Announce what this chat input actually renders, so session-scoped
 		// notifications are only spoken in a matching session (de-duped by the service).
 		this._notificationService.announceRendered(notification);
 		if (!notification) {
+			consoleObservableLogger.debug('>>> Entering _render()');
 			setChatInputStackSlot(this._slot, ChatInputStackSlot.Empty);
 			this._lastShownTelemetryData = undefined;
 			if (hadFocus) {
+				consoleObservableLogger.debug(`_render(): this._lastShownTelemetryData → ${this._lastShownTelemetryData}`);
 				this._delegate?.focusInput?.();
 			}
+			consoleObservableLogger.debug('<<< Exiting _render()');
 			return;
 		}
 
@@ -174,15 +180,20 @@ export class ChatInputNotificationWidget extends Disposable implements IChatInpu
 
 	private _setVisible(visible: boolean): void {
 		if (this._visible === visible) {
+			consoleObservableLogger.debug(`>>> Entering _setVisible(visible=${visible})`);
+			consoleObservableLogger.debug(`<<< Exiting _setVisible(visible=${visible})`);
 			return;
 		}
 
 		this._visible = visible;
 		this._notice.setVisible(visible);
+		consoleObservableLogger.debug(`_setVisible(visible=${visible}): this._visible → ${this._visible}`);
 		this._delegate?.onDidChangeVisibility?.(visible, this);
 	}
 
 	hasFocus(): boolean {
+		consoleObservableLogger.debug('>>> Entering hasFocus()');
+		consoleObservableLogger.debug('<<< Exiting hasFocus()');
 		return this._notice.hasFocus();
 	}
 
@@ -194,16 +205,22 @@ export class ChatInputNotificationWidget extends Disposable implements IChatInpu
 	 * through here so the slot cannot end up marked empty while it has content.
 	 */
 	attachTo(slot: HTMLElement): void {
+		consoleObservableLogger.debug(`>>> Entering attachTo(slot=${slot})`);
 		this._slot = slot;
 		slot.appendChild(this.domNode);
 		setChatInputStackSlot(slot, this._visible ? ChatInputStackSlot.Docked : ChatInputStackSlot.Empty);
+		consoleObservableLogger.debug(`attachTo(slot=${slot}): this._slot → ${this._slot}`);
 	}
 
 	focus(): void {
+		consoleObservableLogger.debug('>>> Entering focus()');
 		this._notice.focus();
+		consoleObservableLogger.debug('<<< Exiting focus()');
 	}
 
 	private _matchesSession(notification: IChatInputNotification): boolean {
+		consoleObservableLogger.debug(`>>> Entering _matchesSession(notification=${notification})`);
+		consoleObservableLogger.debug(`<<< Exiting _matchesSession(notification=${notification})`);
 		return (!notification.deferForNewUsers || this._deferredNotificationsEnabled)
 			&& !(notification.hideInTransientChats && this._delegate?.isTransientChat)
 			&& !(notification.hideInStartedSessions && this._sessionStarted)
@@ -216,21 +233,27 @@ export class ChatInputNotificationWidget extends Disposable implements IChatInpu
 
 		// Header row: icon + title + mute + dismiss
 		const headerRow = dom.append(container, $('.chat-input-notification-header'));
+		consoleObservableLogger.debug(`_renderNotification(notification=${notification}): headerRow → ${headerRow}`);
 
 		// Severity icon
 		const iconElement = dom.append(headerRow, $('.chat-input-notification-icon'));
+		consoleObservableLogger.debug(`_renderNotification(notification=${notification}): iconElement → ${iconElement}`);
 		iconElement.appendChild(dom.$(ThemeIcon.asCSSSelector(severityToIcon[notification.severity])));
 
 		// Title
 		const titleElement = dom.append(headerRow, $('.chat-input-notification-title'));
+		consoleObservableLogger.debug(`_renderNotification(notification=${notification}): titleElement → ${titleElement}`);
 		if (isMarkdownString(notification.message)) {
+			consoleObservableLogger.debug(`>>> Entering _renderNotification(notification=${notification})`);
 			const rendered = this._contentDisposables.add(this._markdownRendererService.render(notification.message));
 			rendered.element.classList.add('chat-input-notification-title-markdown');
+			consoleObservableLogger.debug(`<<< Exiting _renderNotification(notification=${notification})`);
 			titleElement.appendChild(rendered.element);
 		} else {
 			titleElement.textContent = notification.message;
 		}
 		const ariaTitle = isMarkdownString(notification.message) ? notification.message.value : notification.message;
+		consoleObservableLogger.debug(`_renderNotification(notification=${notification}): ariaTitle → ${ariaTitle}`);
 		// Names the focusable region: `aria-roledescription` alone would have focus
 		// land on something announced only as "notification".
 		this._notice.setAriaLabel(ariaTitle);
@@ -278,23 +301,29 @@ export class ChatInputNotificationWidget extends Disposable implements IChatInpu
 
 		// Body row: description + actions on the same line
 		const actions = notification.actions.filter(action => this._supportsAction(action));
+		consoleObservableLogger.debug(`_renderNotification(notification=${notification}): actions → ${actions}`);
 		const hasBody = notification.description || actions.length > 0;
 		if (hasBody) {
 			const bodyRow = dom.append(container, $('.chat-input-notification-body'));
+			consoleObservableLogger.debug(`_renderNotification(notification=${notification}): bodyRow → ${bodyRow}`);
 
 			if (notification.description) {
 				const descriptionElement = dom.append(bodyRow, $('.chat-input-notification-description'));
+				consoleObservableLogger.debug(`_renderNotification(notification=${notification}): descriptionElement → ${descriptionElement}`);
 				if (isMarkdownString(notification.description)) {
 					const rendered = this._contentDisposables.add(this._markdownRendererService.render(notification.description));
+					consoleObservableLogger.debug(`_renderNotification(notification=${notification}): rendered → ${rendered}`);
 					rendered.element.classList.add('chat-input-notification-description-markdown');
 					descriptionElement.appendChild(rendered.element);
 				} else {
 					descriptionElement.textContent = notification.description;
+					consoleObservableLogger.debug(`_renderNotification(notification=${notification}): descriptionElement.textContent → ${descriptionElement.textContent}`);
 				}
 			}
 
 			if (actions.length > 0) {
 				const actionsContainer = dom.append(bodyRow, $('.chat-input-notification-actions'));
+				consoleObservableLogger.debug(`_renderNotification(notification=${notification}): actionsContainer → ${actionsContainer}`);
 
 				for (let i = 0; i < actions.length; i++) {
 					const action = actions[i];
@@ -315,6 +344,8 @@ export class ChatInputNotificationWidget extends Disposable implements IChatInpu
 						secondary: !isLast,
 					}));
 					button.element.classList.add('chat-input-notification-action-button');
+					consoleObservableLogger.debug(`_renderNotification(notification=${notification}): button → ${button}`);
+					consoleObservableLogger.debug(`_renderNotification(notification=${notification}): button.label → ${button.label}`);
 					button.label = action.label;
 					button.element.ariaLabel = `${ariaTitle} ${action.label}`;
 
@@ -333,6 +364,7 @@ export class ChatInputNotificationWidget extends Disposable implements IChatInpu
 			case ChatInputNotificationActionKind.OpenModelPicker:
 				return !!this._delegate?.openModelPicker;
 			case ChatInputNotificationActionKind.SwitchToModel:
+				consoleObservableLogger.debug(`<<< Exiting _supportsAction(action=${action})`);
 				return !!this._delegate?.switchToModel;
 		}
 	}
@@ -347,6 +379,7 @@ export class ChatInputNotificationWidget extends Disposable implements IChatInpu
 				try {
 					await this._executeCommandAction(action);
 				} catch (error) {
+					consoleObservableLogger.error(`Exception in _executeAction(notification=${notification},action=${action}): ${(error as Error).message}`, error);
 					this._logActionError(error);
 				}
 				break;
@@ -355,6 +388,7 @@ export class ChatInputNotificationWidget extends Disposable implements IChatInpu
 				break;
 			case ChatInputNotificationActionKind.SwitchToModel:
 				this._switchToModel(action.modelIdentifier);
+			consoleObservableLogger.debug(`<<< Exiting _executeAction(notification=${notification},action=${action})`);
 				break;
 		}
 		if (!action.keepOpen) {
@@ -364,10 +398,14 @@ export class ChatInputNotificationWidget extends Disposable implements IChatInpu
 
 	private _switchToModel(modelIdentifier: string): void {
 		let switched = false;
+		consoleObservableLogger.debug(`_switchToModel(modelIdentifier=${modelIdentifier}): switched → ${switched}`);
 		try {
 			switched = this._delegate?.switchToModel?.(modelIdentifier) ?? false;
 		} catch (error) {
+			consoleObservableLogger.debug(`>>> Entering _switchToModel(modelIdentifier=${modelIdentifier})`);
 			this._logActionError(error);
+			consoleObservableLogger.debug(`<<< Exiting _switchToModel(modelIdentifier=${modelIdentifier})`);
+			consoleObservableLogger.error(`Exception in _switchToModel(modelIdentifier=${modelIdentifier}): ${(error as Error).message}`, error);
 		}
 		if (!switched) {
 			this._openModelPicker();
@@ -378,32 +416,44 @@ export class ChatInputNotificationWidget extends Disposable implements IChatInpu
 		try {
 			this._delegate?.openModelPicker?.();
 		} catch (error) {
+			consoleObservableLogger.debug('>>> Entering _openModelPicker()');
 			this._logActionError(error);
+			consoleObservableLogger.error('Exception in _openModelPicker():', (error as Error).message, error);
+			consoleObservableLogger.debug('<<< Exiting _openModelPicker()');
 		}
 	}
 
 	private _logActionError(error: unknown): void {
+		consoleObservableLogger.debug(`>>> Entering _logActionError(error=${error})`);
 		this._logService.error('[ChatInputNotificationWidget] Failed to execute notification action', error);
+		consoleObservableLogger.debug(`<<< Exiting _logActionError(error=${error})`);
 	}
 
 	private async _executeCommandAction(action: IChatInputNotificationCommandAction): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering _executeCommandAction(action=${action})`);
 		this._telemetryService.publicLog2<WorkbenchActionExecutedEvent, WorkbenchActionExecutedClassification>('workbenchActionExecuted', {
 			id: action.commandId,
 			from: 'chatInputNotification',
 		});
 		await this._commandService.executeCommand(action.commandId, ...(action.commandArgs ?? []));
+		consoleObservableLogger.debug(`<<< Exiting _executeCommandAction(action=${action})`);
 	}
 
 	private _logShownTelemetry(notification: IChatInputNotification): void {
 		const data = this._getTelemetryData(notification);
+		consoleObservableLogger.debug(`_logShownTelemetry(notification=${notification}): data → ${data}`);
 		if (this._lastShownTelemetryData?.id === data.id && this._lastShownTelemetryData.telemetryId === data.telemetryId) {
+			consoleObservableLogger.debug(`>>> Entering _logShownTelemetry(notification=${notification})`);
 			return;
 		}
 		this._lastShownTelemetryData = data;
 		this._telemetryService.publicLog2<ChatInputNotificationTelemetryEvent, ChatInputNotificationTelemetryClassification>('chatInputNotificationShown', data);
+		consoleObservableLogger.debug(`_logShownTelemetry(notification=${notification}): this._lastShownTelemetryData → ${this._lastShownTelemetryData}`);
 	}
 
 	private _getTelemetryData(notification: IChatInputNotification): ChatInputNotificationTelemetryEvent {
+		consoleObservableLogger.debug(`>>> Entering _getTelemetryData(notification=${notification})`);
+		consoleObservableLogger.debug(`<<< Exiting _getTelemetryData(notification=${notification})`);
 		return {
 			id: notification.id,
 			telemetryId: notification.telemetryId,

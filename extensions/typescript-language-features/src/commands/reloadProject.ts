@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import TypeScriptServiceClientHost from '../typeScriptServiceClientHost';
+const logger = new Logger();
 import { Lazy } from '../utils/lazy';
 import { Command } from './commandManager';
 
@@ -15,7 +16,9 @@ export class ReloadTypeScriptProjectsCommand implements Command {
 	) { }
 
 	public execute() {
+		logger.debug('>>> Entering execute()');
 		this.lazyClientHost.value.reloadProjects();
+		logger.debug('<<< Exiting execute()');
 	}
 }
 

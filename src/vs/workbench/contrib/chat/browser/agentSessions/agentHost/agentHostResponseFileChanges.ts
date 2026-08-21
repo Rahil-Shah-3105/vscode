@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -36,6 +37,8 @@ const SUBSCRIPTION_OWNER = 'AgentHostResponseFileChangesProvider';
 const REQUEST_CACHE_CAPACITY = 1000;
 
 function uriArrayEquals(a: readonly URI[], b: readonly URI[]): boolean {
+	consoleObservableLogger.debug(`>>> Entering uriArrayEquals(a=${a},b=${b})`);
+	consoleObservableLogger.debug(`<<< Exiting uriArrayEquals(a=${a},b=${b})`);
 	return a.length === b.length && a.every((uri, index) => isEqual(uri, b[index]));
 }
 
@@ -44,10 +47,12 @@ function getToolCallFileEdits(toolCall: ToolCallState): ISessionFileDiff[] {
 	if (toolCall.status === ToolCallStatus.Running
 		|| toolCall.status === ToolCallStatus.Completed
 		|| toolCall.status === ToolCallStatus.PendingResultConfirmation) {
+		consoleObservableLogger.debug(`>>> Entering getToolCallFileEdits(toolCall=${toolCall})`);
 		for (const content of toolCall.content ?? []) {
 			if (content.type === ToolResultContentType.FileEdit) {
 				edits.push(content);
 			}
+		consoleObservableLogger.debug(`<<< Exiting getToolCallFileEdits(toolCall=${toolCall})`);
 		}
 	} else if (toolCall.status === ToolCallStatus.PendingConfirmation) {
 		edits.push(...(toolCall.edits?.items ?? []));
@@ -84,32 +89,42 @@ export class AgentHostResponseFileChangesProvider extends Disposable implements 
 
 	getChangesForRequest(sessionResource: URI, requestId: string): IObservable<readonly IEditSessionEntryDiff[]> | undefined {
 		const backendSession = this._resolveBackendSession(sessionResource);
+		consoleObservableLogger.debug(`getChangesForRequest(sessionResource=${sessionResource},requestId=${requestId}): backendSession → ${backendSession}`);
 		if (!backendSession || !requestId) {
+			consoleObservableLogger.debug(`>>> Entering getChangesForRequest(sessionResource=${sessionResource},requestId=${requestId})`);
 			return undefined;
 		}
 
 		const backendChat = this._resolveBackendChat?.(sessionResource);
+		consoleObservableLogger.debug(`getChangesForRequest(sessionResource=${sessionResource},requestId=${requestId}): backendChat → ${backendChat}`);
 		const key = `${backendSession.toString()}\0${backendChat?.toString() ?? ''}\0${requestId}`;
+		consoleObservableLogger.warn(`getChangesForRequest(sessionResource=${sessionResource},requestId=${requestId}): key → ${key}`);
 		let obs = this._perRequest.get(key);
 		if (!obs) {
 			obs = this._createDiffsObservable(backendSession, backendChat, requestId);
 			this._perRequest.set(key, obs);
+			consoleObservableLogger.debug(`getChangesForRequest(sessionResource=${sessionResource},requestId=${requestId}): obs → ${obs}`);
 		}
 		return obs;
 	}
 
 	getFileEditsForRequest(sessionResource: URI, requestId: string): IObservable<readonly IChatResponseFileEdit[]> | undefined {
 		const backendSession = this._resolveBackendSession(sessionResource);
+		consoleObservableLogger.debug(`getFileEditsForRequest(sessionResource=${sessionResource},requestId=${requestId}): backendSession → ${backendSession}`);
 		if (!backendSession || !requestId) {
+			consoleObservableLogger.debug(`>>> Entering getFileEditsForRequest(sessionResource=${sessionResource},requestId=${requestId})`);
 			return undefined;
 		}
 
 		const backendChat = this._resolveBackendChat?.(sessionResource);
+		consoleObservableLogger.debug(`getFileEditsForRequest(sessionResource=${sessionResource},requestId=${requestId}): backendChat → ${backendChat}`);
 		const key = `${backendSession.toString()}\0${backendChat?.toString() ?? ''}\0${requestId}`;
+		consoleObservableLogger.warn(`getFileEditsForRequest(sessionResource=${sessionResource},requestId=${requestId}): key → ${key}`);
 		let obs = this._perRequestFileEdits.get(key);
 		if (!obs) {
 			obs = this._createFileEditDiffsObservable(backendSession, backendChat, requestId);
 			this._perRequestFileEdits.set(key, obs);
+			consoleObservableLogger.debug(`getFileEditsForRequest(sessionResource=${sessionResource},requestId=${requestId}): obs → ${obs}`);
 		}
 		return obs;
 	}
@@ -120,21 +135,27 @@ export class AgentHostResponseFileChangesProvider extends Disposable implements 
 		// support per-turn changesets never produce a turn-changeset URI, so
 		// the summary stays empty (and self-hidden) for them.
 		const sessionStateObs = this._subscribe<SessionState>(StateComponents.Session, constObservable(backendSession));
+		consoleObservableLogger.debug(`_createDiffsObservable(backendSession=${backendSession},backendChat=${backendChat},requestId=${requestId}): sessionStateObs → ${sessionStateObs}`);
 
+		consoleObservableLogger.debug(`>>> Entering _createDiffsObservable(backendSession=${backendSession},backendChat=${backendChat},requestId=${requestId})`);
 		const turnChangesetUriObs = derivedOpts<URI | undefined>({ equalsFn: isEqual }, reader => {
 			const sessionState = sessionStateObs.read(reader).read(reader);
 			if (!sessionState || sessionState instanceof Error) {
+				consoleObservableLogger.debug(`_createDiffsObservable(backendSession=${backendSession},backendChat=${backendChat},requestId=${requestId}): sessionState → ${sessionState}`);
 				return undefined;
 			}
 			const supportsTurnChangeset = sessionState.changesets?.some(c => c.changeKind === ChangesetKind.Turn);
 			if (!supportsTurnChangeset) {
+				consoleObservableLogger.debug(`_createDiffsObservable(backendSession=${backendSession},backendChat=${backendChat},requestId=${requestId}): supportsTurnChangeset → ${supportsTurnChangeset}`);
 				return undefined;
 			}
 			return URI.parse(buildTurnChangesetUri(backendSession.toString(), requestId));
 		});
 
 		const changesetStateObs = this._subscribe<ChangesetState>(StateComponents.Changeset, turnChangesetUriObs);
+		consoleObservableLogger.debug(`_createDiffsObservable(backendSession=${backendSession},backendChat=${backendChat},requestId=${requestId}): changesetStateObs → ${changesetStateObs}`);
 		const responseFileEditsObs = this._createFileEditDiffsObservable(backendSession, backendChat, requestId);
+		consoleObservableLogger.debug(`_createDiffsObservable(backendSession=${backendSession},backendChat=${backendChat},requestId=${requestId}): responseFileEditsObs → ${responseFileEditsObs}`);
 
 		return derived(reader => {
 			if (!turnChangesetUriObs.read(reader)) {
@@ -142,6 +163,8 @@ export class AgentHostResponseFileChangesProvider extends Disposable implements 
 			}
 			const changesetState = changesetStateObs.read(reader).read(reader);
 			if (changesetState && !(changesetState instanceof Error) && changesetState.status === ChangesetStatus.Ready) {
+				consoleObservableLogger.debug(`_createDiffsObservable(backendSession=${backendSession},backendChat=${backendChat},requestId=${requestId}): changesetState → ${changesetState}`);
+				consoleObservableLogger.debug(`<<< Exiting _createDiffsObservable(backendSession=${backendSession},backendChat=${backendChat},requestId=${requestId})`);
 				return changesetState.files
 					.map(file => this._changesetFileToEntryDiff(file))
 					.filter(isDefined);
@@ -152,8 +175,11 @@ export class AgentHostResponseFileChangesProvider extends Disposable implements 
 
 	private _createFileEditDiffsObservable(backendSession: URI, backendChat: URI | undefined, requestId: string): IObservable<readonly IChatResponseFileEdit[]> {
 		const sessionStateObs = this._subscribe<SessionState>(StateComponents.Session, constObservable(backendSession));
+		consoleObservableLogger.debug(`_createFileEditDiffsObservable(backendSession=${backendSession},backendChat=${backendChat},requestId=${requestId}): sessionStateObs → ${sessionStateObs}`);
 		const defaultChatUri = URI.parse(buildDefaultChatUri(backendSession.toString()));
+		consoleObservableLogger.debug(`_createFileEditDiffsObservable(backendSession=${backendSession},backendChat=${backendChat},requestId=${requestId}): defaultChatUri → ${defaultChatUri}`);
 
+		consoleObservableLogger.debug(`>>> Entering _createFileEditDiffsObservable(backendSession=${backendSession},backendChat=${backendChat},requestId=${requestId})`);
 		const chatUrisObs = derivedOpts<readonly URI[]>({ equalsFn: uriArrayEquals }, reader => {
 			if (backendChat) {
 				return [backendChat];
@@ -166,6 +192,7 @@ export class AgentHostResponseFileChangesProvider extends Disposable implements 
 			const uris = new Map<string, URI>();
 			uris.set(defaultChatUri.toString(), defaultChatUri);
 			for (const chat of sessionState.chats ?? []) {
+				consoleObservableLogger.debug(`_createFileEditDiffsObservable(backendSession=${backendSession},backendChat=${backendChat},requestId=${requestId}): uris → ${uris}`);
 				const uri = URI.parse(chat.resource);
 				uris.set(uri.toString(), uri);
 			}
@@ -181,10 +208,14 @@ export class AgentHostResponseFileChangesProvider extends Disposable implements 
 			const sessionState = sessionStateObs.read(reader).read(reader);
 			const workspaceRoots: URI[] = [];
 			if (sessionState && !(sessionState instanceof Error)) {
+				consoleObservableLogger.debug(`_createFileEditDiffsObservable(backendSession=${backendSession},backendChat=${backendChat},requestId=${requestId}): sessionState → ${sessionState}`);
 				const roots = new Map<string, URI>();
+				consoleObservableLogger.debug(`<<< Exiting _createFileEditDiffsObservable(backendSession=${backendSession},backendChat=${backendChat},requestId=${requestId})`);
+				consoleObservableLogger.debug(`_createFileEditDiffsObservable(backendSession=${backendSession},backendChat=${backendChat},requestId=${requestId}): roots → ${roots}`);
 				for (const root of [sessionState.project?.uri, ...(sessionState.workingDirectories ?? [])]) {
 					if (root) {
 						const uri = URI.parse(root);
+						consoleObservableLogger.debug(`_createFileEditDiffsObservable(backendSession=${backendSession},backendChat=${backendChat},requestId=${requestId}): uri → ${uri}`);
 						roots.set(uri.toString(), uri);
 					}
 				}
@@ -192,6 +223,7 @@ export class AgentHostResponseFileChangesProvider extends Disposable implements 
 			}
 			for (const obs of chatStateObs.read(reader)) {
 				const chatState = obs.read(reader);
+				consoleObservableLogger.debug(`_createFileEditDiffsObservable(backendSession=${backendSession},backendChat=${backendChat},requestId=${requestId}): chatState → ${chatState}`);
 				if (!chatState || chatState instanceof Error) {
 					continue;
 				}
@@ -214,9 +246,12 @@ export class AgentHostResponseFileChangesProvider extends Disposable implements 
 	 * subscription's value.
 	 */
 	private _subscribe<T>(component: StateComponents.Session | StateComponents.Changeset | StateComponents.Chat, resourceObs: IObservable<URI | undefined>): IObservable<IObservable<T | Error | undefined>> {
+		consoleObservableLogger.debug(`>>> Entering _subscribe(component=${component},resourceObs=${resourceObs})`);
 		return derived(reader => {
 			const resource = resourceObs.read(reader);
 			if (!resource) {
+				consoleObservableLogger.debug(`_subscribe(component=${component},resourceObs=${resourceObs}): resource → ${resource}`);
+				consoleObservableLogger.debug(`<<< Exiting _subscribe(component=${component},resourceObs=${resourceObs})`);
 				return constObservable(undefined);
 			}
 			const subscriptionRef = reader.store.add(this._connection.getSubscription(component, resource, SUBSCRIPTION_OWNER));
@@ -227,15 +262,18 @@ export class AgentHostResponseFileChangesProvider extends Disposable implements 
 	private _responsePartsToEntryDiffs(responseParts: readonly ResponsePart[], workspaceRoots: readonly URI[]): IChatResponseFileEdit[] {
 		const byUri = new Map<string, IChatResponseFileEdit>();
 		for (const responsePart of responseParts) {
+			consoleObservableLogger.debug(`>>> Entering _responsePartsToEntryDiffs(responseParts=${responseParts},workspaceRoots=${workspaceRoots})`);
 			if (responsePart.kind !== ResponsePartKind.ToolCall) {
 				continue;
 			}
 			for (const fileEdit of getToolCallFileEdits(responsePart.toolCall)) {
 				const diff = this._fileEditToEntryDiff(fileEdit, workspaceRoots);
+				consoleObservableLogger.debug(`_responsePartsToEntryDiffs(responseParts=${responseParts},workspaceRoots=${workspaceRoots}): diff → ${diff}`);
 				if (!diff) {
 					continue;
 				}
 				const key = getComparisonKey(diff.modifiedURI);
+				consoleObservableLogger.warn(`_responsePartsToEntryDiffs(responseParts=${responseParts},workspaceRoots=${workspaceRoots}): key → ${key}`);
 				const existing = byUri.get(key);
 				if (existing) {
 					existing.added += diff.added;
@@ -250,7 +288,10 @@ export class AgentHostResponseFileChangesProvider extends Disposable implements 
 
 	private _fileEditToEntryDiff(fileEdit: ISessionFileDiff, workspaceRoots: readonly URI[]): IChatResponseFileEdit | undefined {
 		const normalized = normalizeFileEdit(fileEdit);
+		consoleObservableLogger.debug(`_fileEditToEntryDiff(fileEdit=${fileEdit},workspaceRoots=${workspaceRoots}): normalized → ${normalized}`);
 		if (!normalized || !normalized.afterUri) {
+			consoleObservableLogger.debug(`>>> Entering _fileEditToEntryDiff(fileEdit=${fileEdit},workspaceRoots=${workspaceRoots})`);
+			consoleObservableLogger.debug(`<<< Exiting _fileEditToEntryDiff(fileEdit=${fileEdit},workspaceRoots=${workspaceRoots})`);
 			return undefined;
 		}
 		const afterUri = normalized.afterUri;
@@ -279,11 +320,15 @@ export class AgentHostResponseFileChangesProvider extends Disposable implements 
 
 	private _changesetFileToEntryDiff(file: ChangesetFile): IEditSessionEntryDiff | undefined {
 		const normalized = normalizeFileEdit(file.edit);
+		consoleObservableLogger.debug(`_changesetFileToEntryDiff(file=${file}): normalized → ${normalized}`);
 		if (!normalized) {
+			consoleObservableLogger.debug(`>>> Entering _changesetFileToEntryDiff(file=${file})`);
+			consoleObservableLogger.debug(`<<< Exiting _changesetFileToEntryDiff(file=${file})`);
 			return undefined;
 		}
 
 		const modifiedURI = toAgentHostUri(normalized.resource, this._connectionAuthority);
+		consoleObservableLogger.debug(`_changesetFileToEntryDiff(file=${file}): modifiedURI → ${modifiedURI}`);
 		// For creates there is no before-content; fall back to the modified URI
 		// so the entry still resolves. The collapsed summary uses the
 		// server-provided counts below, so its +/- numbers stay correct

@@ -8,6 +8,7 @@ import * as fs from 'node:fs';
 import { Buffer } from 'node:buffer';
 import { createRequire } from 'node:module';
 import type { IProductConfiguration } from './vs/base/common/product.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 
 const require = createRequire(import.meta.url);
 const isWindows = process.platform === 'win32';
@@ -46,6 +47,8 @@ function setupCurrentWorkingDirectory(): void {
 		// do this once unless defined already from e.g.
 		// a parent process.
 		if (typeof process.env['VSCODE_CWD'] !== 'string') {
+			consoleObservableLogger.debug('>>> Entering setupCurrentWorkingDirectory()');
+			consoleObservableLogger.debug('<<< Exiting setupCurrentWorkingDirectory()');
 			process.env['VSCODE_CWD'] = process.cwd();
 		}
 
@@ -78,6 +81,8 @@ setupCurrentWorkingDirectory();
  */
 function enableASARSupport(): void {
 	if (!process.env['ELECTRON_RUN_AS_NODE'] && !process.versions['electron']) {
+		consoleObservableLogger.debug('>>> Entering enableASARSupport()');
+		consoleObservableLogger.debug('<<< Exiting enableASARSupport()');
 		return; // only on Electron / Electron-as-node
 	}
 
@@ -91,6 +96,7 @@ function enableASARSupport(): void {
 	// an exact string comparison would miss the insertion point (breaking e.g.
 	// `require('mkdirp')` from a module inside the archive).
 	const normalizeDriveLetter = (p: string): string => {
+		consoleObservableLogger.debug(`>>> Entering normalizeDriveLetter(p=${p})`);
 		if (isWindows && p.length >= 2 && p.charCodeAt(1) === 58 /* : */) {
 			const code = p.charCodeAt(0);
 			if ((code >= 65 && code <= 90) || (code >= 97 && code <= 122)) {
@@ -101,11 +107,13 @@ function enableASARSupport(): void {
 	};
 
 	const NODE_MODULES_PATH = normalizeDriveLetter(path.join(import.meta.dirname, '../node_modules'));
+	consoleObservableLogger.debug(`enableASARSupport(): NODE_MODULES_PATH → ${NODE_MODULES_PATH}`);
 
 	const Module = require('node:module') as typeof import('node:module') & {
 		_resolveLookupPaths: (request: string, parent: unknown) => string[] | null;
 	};
 
+	consoleObservableLogger.debug(`enableASARSupport(): Module → ${Module}`);
 	const originalResolveLookupPaths = Module._resolveLookupPaths;
 	Module._resolveLookupPaths = function (request: string, parent: unknown): string[] | null {
 		const paths = originalResolveLookupPaths(request, parent);
@@ -120,6 +128,7 @@ function enableASARSupport(): void {
 			}
 		}
 
+		consoleObservableLogger.debug(`enableASARSupport(): paths → ${paths}`);
 		return paths;
 	};
 }
@@ -133,6 +142,7 @@ enableASARSupport();
  */
 export function devInjectNodeModuleLookupPath(injectPath: string): void {
 	if (!process.env['VSCODE_DEV']) {
+		consoleObservableLogger.debug(`>>> Entering devInjectNodeModuleLookupPath(injectPath=${injectPath})`);
 		return; // only applies running out of sources
 	}
 
@@ -143,14 +153,18 @@ export function devInjectNodeModuleLookupPath(injectPath: string): void {
 	// register a loader hook
 	const Module = require('node:module');
 	Module.register('./bootstrap-import.js', { parentURL: import.meta.url, data: injectPath });
+	consoleObservableLogger.debug(`devInjectNodeModuleLookupPath(injectPath=${injectPath}): Module → ${Module}`);
 }
 
 export function removeGlobalNodeJsModuleLookupPaths(): void {
 	if (typeof process?.versions?.electron === 'string') {
+		consoleObservableLogger.debug('>>> Entering removeGlobalNodeJsModuleLookupPaths()');
+		consoleObservableLogger.debug('<<< Exiting removeGlobalNodeJsModuleLookupPaths()');
 		return; // Electron disables global search paths in https://github.com/electron/electron/blob/3186c2f0efa92d275dc3d57b5a14a60ed3846b0e/shell/common/node_bindings.cc#L653
 	}
 
 	const Module = require('module');
+	consoleObservableLogger.debug(`removeGlobalNodeJsModuleLookupPaths(): Module → ${Module}`);
 	const globalPaths = Module.globalPaths;
 
 	const originalResolveLookupPaths = Module._resolveLookupPaths;
@@ -186,6 +200,7 @@ export function removeGlobalNodeJsModuleLookupPaths(): void {
 
 		if (process.env.HOMEDRIVE && process.env.HOMEPATH) {
 			const userDir = path.dirname(path.join(process.env.HOMEDRIVE, process.env.HOMEPATH));
+			consoleObservableLogger.debug(`removeGlobalNodeJsModuleLookupPaths(): userDir → ${userDir}`);
 
 			const isUsersDir = (p: string) => path.relative(p, userDir).length === 0;
 
@@ -203,10 +218,14 @@ export function removeGlobalNodeJsModuleLookupPaths(): void {
  * Helper to enable portable mode.
  */
 export function configurePortable(product: Partial<IProductConfiguration>): { portableDataPath: string; isPortable: boolean } {
+	consoleObservableLogger.debug(`>>> Entering configurePortable(product=${product})`);
 	const appRoot = path.dirname(import.meta.dirname);
 
+	consoleObservableLogger.debug(`configurePortable(product=${product}): appRoot → ${appRoot}`);
 	function getApplicationPath(): string {
 		if (process.env['VSCODE_DEV']) {
+			consoleObservableLogger.debug('>>> Entering getApplicationPath()');
+			consoleObservableLogger.debug('<<< Exiting getApplicationPath()');
 			return appRoot;
 		}
 
@@ -224,6 +243,8 @@ export function configurePortable(product: Partial<IProductConfiguration>): { po
 
 	function getPortableDataPath(): string {
 		if (process.env['VSCODE_PORTABLE']) {
+			consoleObservableLogger.debug('>>> Entering getPortableDataPath()');
+			consoleObservableLogger.debug('<<< Exiting getPortableDataPath()');
 			return process.env['VSCODE_PORTABLE'];
 		}
 
@@ -255,6 +276,7 @@ export function configurePortable(product: Partial<IProductConfiguration>): { po
 		}
 	}
 
+	consoleObservableLogger.debug(`<<< Exiting configurePortable(product=${product})`);
 	return {
 		portableDataPath,
 		isPortable

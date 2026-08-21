@@ -15,6 +15,7 @@ import { createDecorator } from '../../../../platform/instantiation/common/insta
 import { ICommandService } from '../../../../platform/commands/common/commands.js';
 import { IFileService } from '../../../../platform/files/common/files.js';
 import type { IChatRequestVariableEntry } from '../common/attachments/chatVariableEntries.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { extractImagesFromChatRequest, extractImagesFromChatResponse, extractImagesFromChatVariables, IChatExtractedImage } from '../common/chatImageExtraction.js';
 import { IChatRequestViewModel, IChatResponseViewModel, isRequestVM, isResponseVM } from '../common/model/chatViewModel.js';
 import { IChatWidgetService } from './chat.js';
@@ -148,6 +149,8 @@ export async function collectCarouselSections(
  */
 function toCaptionText(caption: string | IMarkdownString | undefined): string | undefined {
 	if (caption === undefined) {
+		consoleObservableLogger.debug(`>>> Entering toCaptionText(caption=${caption})`);
+	consoleObservableLogger.debug(`<<< Exiting toCaptionText(caption=${caption})`);
 		return undefined;
 	}
 	return typeof caption === 'string' ? caption : stripIcons(renderAsPlaintext(caption, { useLinkFormatter: true }));
@@ -159,7 +162,9 @@ function toCaptionText(caption: string | IMarkdownString | undefined): string | 
  */
 function deduplicateConsecutiveImages(images: IChatExtractedImage[]): IChatExtractedImage[] {
 	return images.filter((img, index) => {
+	consoleObservableLogger.debug(`>>> Entering deduplicateConsecutiveImages(images=${images})`);
 		if (index === 0) {
+			consoleObservableLogger.debug(`<<< Exiting deduplicateConsecutiveImages(images=${images})`);
 			return true;
 		}
 		return !isEqual(images[index - 1].uri, img.uri);
@@ -238,7 +243,9 @@ function findImageInListByUri(
 }
 
 function findImageInListByData(images: ICarouselImage[], data: Uint8Array): number {
+	consoleObservableLogger.debug(`>>> Entering findImageInListByData(images=${images},data=${data})`);
 	const wrapped = VSBuffer.wrap(data);
+	consoleObservableLogger.debug(`findImageInListByData(images=${images},data=${data}): wrapped → ${wrapped}`);
 	return images.findIndex(img => VSBuffer.wrap(img.data).equals(wrapped));
 }
 
@@ -268,13 +275,17 @@ export function buildCollectionArgs(
  * Builds the single-image arguments for the carousel command.
  */
 export function buildSingleImageArgs(resource: URI, data: Uint8Array): ICarouselSingleImageArgs {
+	consoleObservableLogger.debug(`>>> Entering buildSingleImageArgs(resource=${resource},data=${data})`);
 	let name = resource.path.split('/').pop() ?? 'image';
+	consoleObservableLogger.debug(`buildSingleImageArgs(resource=${resource},data=${data}): name → ${name}`);
 	try {
 		name = decodeURIComponent(name);
 	} catch {
+		consoleObservableLogger.error(`Exception in buildSingleImageArgs(resource=${resource},data=${data}): (no error binding)`);
 		// keep raw segment if it isn't valid percent-encoding
 	}
 	const mimeType = getMediaMime(resource.path) ?? getMediaMime(name) ?? 'image/png';
+	consoleObservableLogger.debug(`buildSingleImageArgs(resource=${resource},data=${data}): mimeType → ${mimeType}`);
 	return { name, mimeType, data, title: name };
 }
 
@@ -294,7 +305,9 @@ export class ChatImageCarouselService implements IChatImageCarouselService {
 
 	async openCarouselAtResource(resource: URI, data?: Uint8Array, options?: { readonly preferCurrentInput?: boolean }): Promise<void> {
 		const widget = this.chatWidgetService.lastFocusedWidget;
+		consoleObservableLogger.debug(`openCarouselAtResource(resource=${resource},data=${data},options=${options}): widget → ${widget}`);
 		if (!widget?.viewModel) {
+			consoleObservableLogger.debug(`>>> Entering openCarouselAtResource(resource=${resource},data=${data},options=${options})`);
 			await this.openSingleImage(resource, data);
 			return;
 		}
@@ -303,14 +316,17 @@ export class ChatImageCarouselService implements IChatImageCarouselService {
 			(item): item is IChatRequestViewModel | IChatResponseViewModel => isRequestVM(item) || isResponseVM(item)
 		);
 		const readFile = async (uri: URI) => (await this.fileService.readFile(uri)).value.buffer;
+		consoleObservableLogger.debug(`openCarouselAtResource(resource=${resource},data=${data},options=${options}): items → ${items}`);
 		const sections = await collectCarouselSections(items, readFile);
 		const currentInputSections = await collectCarouselSections([], readFile, {
 			text: widget.getInput(),
 			attachments: widget.attachmentModel.attachments,
 		});
 		const preferredSectionIndex = options?.preferCurrentInput && currentInputSections.length > 0 ? sections.length : undefined;
+		consoleObservableLogger.debug(`openCarouselAtResource(resource=${resource},data=${data},options=${options}): sections → ${sections}`);
 		sections.push(...currentInputSections);
 		const clickedGlobalIndex = findClickedImageIndex(sections, resource, data, preferredSectionIndex);
+		consoleObservableLogger.debug(`openCarouselAtResource(resource=${resource},data=${data},options=${options}): clickedGlobalIndex → ${clickedGlobalIndex}`);
 
 		if (clickedGlobalIndex === -1 || sections.length === 0) {
 			await this.openSingleImage(resource, data);
@@ -319,15 +335,20 @@ export class ChatImageCarouselService implements IChatImageCarouselService {
 
 		const args = buildCollectionArgs(sections, clickedGlobalIndex, widget.viewModel.sessionResource);
 		await this.commandService.executeCommand(CAROUSEL_COMMAND, args);
+		consoleObservableLogger.debug(`openCarouselAtResource(resource=${resource},data=${data},options=${options}): args → ${args}`);
 	}
 
 	private async openSingleImage(resource: URI, data?: Uint8Array): Promise<void> {
 		if (!data) {
+			consoleObservableLogger.debug(`>>> Entering openSingleImage(resource=${resource},data=${data})`);
 			const content = await this.fileService.readFile(resource);
 			data = content.value.buffer;
+			consoleObservableLogger.debug(`openSingleImage(resource=${resource},data=${data}): content → ${content}`);
 		}
 
+		consoleObservableLogger.debug(`openSingleImage(resource=${resource},data=${data}): data → ${data}`);
 		const args = buildSingleImageArgs(resource, data);
 		await this.commandService.executeCommand(CAROUSEL_COMMAND, args);
+		consoleObservableLogger.debug(`openSingleImage(resource=${resource},data=${data}): args → ${args}`);
 	}
 }

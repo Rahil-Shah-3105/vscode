@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import * as DOM from '../../../../../base/browser/dom.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { DisposableStore, dispose, IDisposable } from '../../../../../base/common/lifecycle.js';
 import { IContextKey, IContextKeyService } from '../../../../../platform/contextkey/common/contextkey.js';
 import { ICellViewModel, INotebookEditorDelegate, KERNEL_EXTENSIONS } from '../notebookBrowser.js';
@@ -70,6 +71,7 @@ export class NotebookEditorContextKeys {
 	}
 
 	dispose(): void {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		this._disposables.dispose();
 		this._viewModelDisposables.dispose();
 		this._selectedKernelDisposables.dispose();
@@ -82,6 +84,7 @@ export class NotebookEditorContextKeys {
 		this._viewType.reset();
 		dispose(this._cellOutputsListeners);
 		this._cellOutputsListeners.length = 0;
+		consoleObservableLogger.debug('<<< Exiting dispose()');
 	}
 
 	private _handleDidChangeModel(): void {
@@ -94,12 +97,16 @@ export class NotebookEditorContextKeys {
 		this._cellOutputsListeners.length = 0;
 
 		if (!this._editor.hasModel()) {
+			consoleObservableLogger.debug('>>> Entering _handleDidChangeModel()');
+			consoleObservableLogger.debug('<<< Exiting _handleDidChangeModel()');
 			return;
 		}
 
 		const recomputeOutputsExistence = () => {
+			consoleObservableLogger.debug('>>> Entering recomputeOutputsExistence()');
 			let hasOutputs = false;
 			if (this._editor.hasModel()) {
+				consoleObservableLogger.debug(`recomputeOutputsExistence(): hasOutputs → ${hasOutputs}`);
 				for (let i = 0; i < this._editor.getLength(); i++) {
 					if (this._editor.cellAt(i).outputsViewModels.length > 0) {
 						hasOutputs = true;
@@ -109,11 +116,15 @@ export class NotebookEditorContextKeys {
 			}
 
 			this._hasOutputs.set(hasOutputs);
+			consoleObservableLogger.debug('<<< Exiting recomputeOutputsExistence()');
 		};
 
 		const layoutDisposable = this._viewModelDisposables.add(new DisposableStore());
+		consoleObservableLogger.debug(`_handleDidChangeModel(): layoutDisposable → ${layoutDisposable}`);
 
 		const addCellOutputsListener = (c: ICellViewModel) => {
+			consoleObservableLogger.debug(`>>> Entering addCellOutputsListener(c=${c})`);
+			consoleObservableLogger.debug(`<<< Exiting addCellOutputsListener(c=${c})`);
 			return c.model.onDidChangeOutputs(() => {
 				layoutDisposable.clear();
 
@@ -125,6 +136,7 @@ export class NotebookEditorContextKeys {
 
 		for (let i = 0; i < this._editor.getLength(); i++) {
 			const cell = this._editor.cellAt(i);
+			consoleObservableLogger.debug(`_handleDidChangeModel(): cell → ${cell}`);
 			this._cellOutputsListeners.push(addCellOutputsListener(cell));
 		}
 
@@ -142,11 +154,15 @@ export class NotebookEditorContextKeys {
 	}
 	private _updateForExecution(e: ICellExecutionStateChangedEvent | IExecutionStateChangedEvent): void {
 		if (this._editor.textModel) {
+			consoleObservableLogger.debug(`>>> Entering _updateForExecution(e=${e})`);
 			const notebookExe = this._notebookExecutionStateService.getExecution(this._editor.textModel.uri);
 			const notebookCellExe = this._notebookExecutionStateService.getCellExecutionsForNotebook(this._editor.textModel.uri);
+			consoleObservableLogger.debug(`_updateForExecution(e=${e}): notebookExe → ${notebookExe}`);
+			consoleObservableLogger.debug(`_updateForExecution(e=${e}): notebookCellExe → ${notebookCellExe}`);
 			this._kernelRunning.set(notebookCellExe.length > 0 || !!notebookExe);
 			if (e.type === NotebookExecutionType.cell) {
 				this._someCellRunning.set(notebookCellExe.length > 0);
+			consoleObservableLogger.debug(`<<< Exiting _updateForExecution(e=${e})`);
 			}
 		} else {
 			this._kernelRunning.set(false);
@@ -158,12 +174,16 @@ export class NotebookEditorContextKeys {
 
 	private _updateForLastRunFailState(e: INotebookFailStateChangedEvent): void {
 		if (e.notebook === this._editor.textModel?.uri) {
+			consoleObservableLogger.debug(`>>> Entering _updateForLastRunFailState(e=${e})`);
 			this._lastCellFailed.set(e.visible);
+			consoleObservableLogger.debug(`<<< Exiting _updateForLastRunFailState(e=${e})`);
 		}
 	}
 
 	private async _updateForInstalledExtension(): Promise<void> {
 		if (!this._editor.hasModel()) {
+			consoleObservableLogger.debug('>>> Entering _updateForInstalledExtension()');
+			consoleObservableLogger.debug('<<< Exiting _updateForInstalledExtension()');
 			return;
 		}
 
@@ -175,15 +195,18 @@ export class NotebookEditorContextKeys {
 
 	private _updateKernelContext(): void {
 		if (!this._editor.hasModel()) {
+			consoleObservableLogger.debug('>>> Entering _updateKernelContext()');
 			this._notebookKernelCount.reset();
 			this._notebookKernelSourceCount.reset();
 			this._interruptibleKernel.reset();
 			this._hasVariableProvider.reset();
+			consoleObservableLogger.debug('<<< Exiting _updateKernelContext()');
 			return;
 		}
 
 		const { selected, all } = this._notebookKernelService.getMatchingKernel(this._editor.textModel);
 		const sourceActions = this._notebookKernelService.getSourceActions(this._editor.textModel, this._editor.scopedContextKeyService);
+		consoleObservableLogger.debug(`_updateKernelContext(): sourceActions → ${sourceActions}`);
 		this._notebookKernelCount.set(all.length);
 		this._notebookKernelSourceCount.set(sourceActions.length);
 		this._interruptibleKernel.set(selected?.implementsInterrupt ?? false);
@@ -200,8 +223,11 @@ export class NotebookEditorContextKeys {
 	}
 
 	private _updateForNotebookOptions(): void {
+		consoleObservableLogger.debug('>>> Entering _updateForNotebookOptions()');
 		const layout = this._editor.notebookOptions.getDisplayOptions();
+		consoleObservableLogger.debug(`_updateForNotebookOptions(): layout → ${layout}`);
 		this._useConsolidatedOutputButton.set(layout.consolidatedOutputButton);
 		this._cellToolbarLocation.set(this._editor.notebookOptions.computeCellToolbarLocation(this._editor.textModel?.viewType));
+		consoleObservableLogger.debug('<<< Exiting _updateForNotebookOptions()');
 	}
 }

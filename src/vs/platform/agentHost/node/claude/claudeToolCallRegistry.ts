@@ -7,6 +7,7 @@ import type { ILogService } from '../../../log/common/log.js';
 import { parsePartialToolInput } from '../../common/partialToolInput.js';
 import { formatGenericToolInput, STREAMING_TOOL_DISPLAY_INTERVAL_MS, streamingToolDisplayText } from '../../common/streamingToolCallDisplay.js';
 import type { StringOrMarkdown } from '../../common/state/protocol/state.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { getClaudeInvocationMessage, getClaudeStreamingInvocationMessage, getClaudeToolDisplayName, getClaudeToolInputString } from './claudeToolDisplay.js';
 
 /**
@@ -80,6 +81,7 @@ export class ClaudeToolCallRegistry {
 	 * computed info bag is filled in by {@link finalize}.
 	 */
 	begin(toolUseId: string, toolName: string, turnId: string, isClientTool = false): void {
+		consoleObservableLogger.debug(`>>> Entering begin(toolUseId=${toolUseId},toolName=${toolName},turnId=${turnId},isClientTool=${isClientTool})`);
 		this._entries.set(toolUseId, {
 			toolName,
 			turnId,
@@ -90,6 +92,7 @@ export class ClaudeToolCallRegistry {
 			displayedMessage: undefined,
 			info: undefined,
 		});
+		consoleObservableLogger.debug(`<<< Exiting begin(toolUseId=${toolUseId},toolName=${toolName},turnId=${turnId},isClientTool=${isClientTool})`);
 	}
 
 	/**
@@ -100,6 +103,7 @@ export class ClaudeToolCallRegistry {
 	appendInputDelta(toolUseId: string, partialJson: string): void {
 		const entry = this._entries.get(toolUseId);
 		if (!entry) {
+			consoleObservableLogger.debug(`>>> Entering appendInputDelta(toolUseId=${toolUseId},partialJson=${partialJson})`);
 			return;
 		}
 		entry.inputBuffer += partialJson;
@@ -115,14 +119,18 @@ export class ClaudeToolCallRegistry {
 	 */
 	streamingInputUpdate(toolUseId: string, force = false): IClaudeStreamingToolInputUpdate | undefined {
 		const entry = this._entries.get(toolUseId);
+		consoleObservableLogger.debug(`streamingInputUpdate(toolUseId=${toolUseId},force=${force}): entry → ${entry}`);
 		if (!entry || entry.displayedInputLength === entry.inputBuffer.length) {
+			consoleObservableLogger.debug(`>>> Entering streamingInputUpdate(toolUseId=${toolUseId},force=${force})`);
 			return undefined;
 		}
 		const now = performance.now();
+		consoleObservableLogger.debug(`streamingInputUpdate(toolUseId=${toolUseId},force=${force}): now → ${now}`);
 		if (!force && entry.displayedAt !== undefined && now - entry.displayedAt < STREAMING_TOOL_DISPLAY_INTERVAL_MS) {
 			return undefined;
 		}
 		const invocationMessage = getClaudeStreamingInvocationMessage(entry.toolName, parsePartialToolInput(entry.inputBuffer));
+		consoleObservableLogger.debug(`streamingInputUpdate(toolUseId=${toolUseId},force=${force}): invocationMessage → ${invocationMessage}`);
 		if (!invocationMessage) {
 			return undefined;
 		}
@@ -133,6 +141,7 @@ export class ClaudeToolCallRegistry {
 			return undefined;
 		}
 		entry.displayedMessage = message;
+		consoleObservableLogger.debug(`streamingInputUpdate(toolUseId=${toolUseId},force=${force}): message → ${message}`);
 		return { invocationMessage };
 	}
 
@@ -144,7 +153,10 @@ export class ClaudeToolCallRegistry {
 	 */
 	finalize(toolUseId: string): void {
 		const entry = this._entries.get(toolUseId);
+		consoleObservableLogger.debug(`finalize(toolUseId=${toolUseId}): entry → ${entry}`);
 		if (!entry) {
+			consoleObservableLogger.debug(`>>> Entering finalize(toolUseId=${toolUseId})`);
+			consoleObservableLogger.error(`Exception in finalize(toolUseId=${toolUseId}): (no error binding)`);
 			return;
 		}
 		let parsedInput: Record<string, unknown> | undefined;
@@ -179,7 +191,10 @@ export class ClaudeToolCallRegistry {
 	 */
 	seedParsedInput(toolUseId: string, parsedInput: unknown): void {
 		const entry = this._entries.get(toolUseId);
+		consoleObservableLogger.debug(`seedParsedInput(toolUseId=${toolUseId},parsedInput=${parsedInput}): entry → ${entry}`);
 		if (!entry) {
+			consoleObservableLogger.debug(`>>> Entering seedParsedInput(toolUseId=${toolUseId},parsedInput=${parsedInput})`);
+			consoleObservableLogger.debug(`<<< Exiting seedParsedInput(toolUseId=${toolUseId},parsedInput=${parsedInput})`);
 			return;
 		}
 		const normalized = (parsedInput !== null && typeof parsedInput === 'object')
@@ -189,7 +204,9 @@ export class ClaudeToolCallRegistry {
 	}
 
 	private _writeInfo(entry: IRegistryEntry, parsedInput: Record<string, unknown> | undefined, rawFallback?: string): void {
+		consoleObservableLogger.debug(`>>> Entering _writeInfo(entry=${entry},parsedInput=${parsedInput},rawFallback=${rawFallback})`);
 		const displayName = entry.isClientTool ? entry.toolName : getClaudeToolDisplayName(entry.toolName);
+		consoleObservableLogger.debug(`_writeInfo(entry=${entry},parsedInput=${parsedInput},rawFallback=${rawFallback}): displayName → ${displayName}`);
 		entry.info = {
 			toolName: entry.toolName,
 			displayName,
@@ -198,6 +215,7 @@ export class ClaudeToolCallRegistry {
 			toolInput: entry.isClientTool ? formatGenericToolInput(parsedInput, rawFallback) : getClaudeToolInputString(entry.toolName, parsedInput) ?? rawFallback,
 			isClientTool: entry.isClientTool,
 		};
+		consoleObservableLogger.debug(`_writeInfo(entry=${entry},parsedInput=${parsedInput},rawFallback=${rawFallback}): entry.info → ${entry.info}`);
 	}
 
 	/**
@@ -209,6 +227,7 @@ export class ClaudeToolCallRegistry {
 	lookup(toolUseId: string): { readonly turnId: string; readonly toolName: string; readonly isClientTool: boolean; readonly info: IClaudeToolStartInfo | undefined } | undefined {
 		const entry = this._entries.get(toolUseId);
 		if (!entry) {
+			consoleObservableLogger.debug(`>>> Entering lookup(toolUseId=${toolUseId})`);
 			return undefined;
 		}
 		return { turnId: entry.turnId, toolName: entry.toolName, isClientTool: entry.isClientTool, info: entry.info };
@@ -219,7 +238,9 @@ export class ClaudeToolCallRegistry {
 	 * delivered. Bounds the registry's memory across long turns.
 	 */
 	complete(toolUseId: string): void {
+		consoleObservableLogger.debug(`>>> Entering complete(toolUseId=${toolUseId})`);
 		this._entries.delete(toolUseId);
+		consoleObservableLogger.debug(`<<< Exiting complete(toolUseId=${toolUseId})`);
 	}
 
 	/**
@@ -232,6 +253,8 @@ export class ClaudeToolCallRegistry {
 	 */
 	clearPending(logService: ILogService): void {
 		if (this._entries.size === 0) {
+			consoleObservableLogger.debug(`>>> Entering clearPending(logService=${logService})`);
+			consoleObservableLogger.debug(`<<< Exiting clearPending(logService=${logService})`);
 			return;
 		}
 		for (const [toolUseId, entry] of this._entries) {

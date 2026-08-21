@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -57,6 +58,8 @@ export class PluginUrlHandler extends Disposable implements IWorkbenchContributi
 
 	async handleURL(uri: URI): Promise<boolean> {
 		if (uri.authority !== 'chat-plugin') {
+			consoleObservableLogger.debug(`>>> Entering handleURL(uri=${uri})`);
+			consoleObservableLogger.debug(`<<< Exiting handleURL(uri=${uri})`);
 			return false;
 		}
 
@@ -74,8 +77,11 @@ export class PluginUrlHandler extends Disposable implements IWorkbenchContributi
 
 	private async _handleInstall(uri: URI): Promise<boolean> {
 		const source = this._decodeQueryParam(uri, 'source');
+		consoleObservableLogger.debug(`_handleInstall(uri=${uri}): source → ${source}`);
 		if (!source) {
+			consoleObservableLogger.debug(`>>> Entering _handleInstall(uri=${uri})`);
 			this._logService.warn('[PluginUrlHandler] Missing or invalid "source" query parameter');
+			consoleObservableLogger.debug(`<<< Exiting _handleInstall(uri=${uri})`);
 			return true;
 		}
 
@@ -104,6 +110,7 @@ export class PluginUrlHandler extends Disposable implements IWorkbenchContributi
 			custom: { icon: Codicon.shield },
 		});
 
+		consoleObservableLogger.debug(`_handleInstall(uri=${uri}): pluginName → ${pluginName}`);
 		if (!confirmed) {
 			return true;
 		}
@@ -113,6 +120,7 @@ export class PluginUrlHandler extends Disposable implements IWorkbenchContributi
 		}
 
 		const result = await this._pluginInstallService.installPluginFromSource(source);
+		consoleObservableLogger.debug(`_handleInstall(uri=${uri}): result → ${result}`);
 		if (!result.success && result.message) {
 			this._notificationService.notify({ severity: Severity.Error, message: result.message });
 		}
@@ -127,12 +135,15 @@ export class PluginUrlHandler extends Disposable implements IWorkbenchContributi
 	 */
 	private async _handleInstallTargetedPlugin(source: string, displayLabel: string, pluginName: string): Promise<boolean> {
 		const result = await this._pluginInstallService.installPluginFromSource(source, { plugin: pluginName });
+		consoleObservableLogger.debug(`_handleInstallTargetedPlugin(source=${source},displayLabel=${displayLabel},pluginName=${pluginName}): result → ${result}`);
 
 		if (!result.success) {
+			consoleObservableLogger.debug(`>>> Entering _handleInstallTargetedPlugin(source=${source},displayLabel=${displayLabel},pluginName=${pluginName})`);
 			if (result.message) {
 				this._logService.warn(`[PluginUrlHandler] ${result.message}`);
 			}
 			this._extensionsWorkbenchService.openSearch(`@agentPlugins ${displayLabel}`);
+			consoleObservableLogger.debug(`<<< Exiting _handleInstallTargetedPlugin(source=${source},displayLabel=${displayLabel},pluginName=${pluginName})`);
 			return true;
 		}
 
@@ -155,6 +166,7 @@ export class PluginUrlHandler extends Disposable implements IWorkbenchContributi
 		};
 
 		const input = this._instantiationService.createInstance(AgentPluginEditorInput, item);
+		consoleObservableLogger.debug(`_handleInstallTargetedPlugin(source=${source},displayLabel=${displayLabel},pluginName=${pluginName}): input → ${input}`);
 		await this._editorService.openEditor(input);
 
 		return true;
@@ -164,8 +176,11 @@ export class PluginUrlHandler extends Disposable implements IWorkbenchContributi
 
 	private async _handleAddMarketplace(uri: URI): Promise<boolean> {
 		const refValue = this._decodeQueryParam(uri, 'ref');
+		consoleObservableLogger.debug(`_handleAddMarketplace(uri=${uri}): refValue → ${refValue}`);
 		if (!refValue) {
+			consoleObservableLogger.debug(`>>> Entering _handleAddMarketplace(uri=${uri})`);
 			this._logService.warn('[PluginUrlHandler] Missing or invalid "ref" query parameter');
+			consoleObservableLogger.debug(`<<< Exiting _handleAddMarketplace(uri=${uri})`);
 			return true;
 		}
 
@@ -191,6 +206,7 @@ export class PluginUrlHandler extends Disposable implements IWorkbenchContributi
 
 		const { userValues, effectiveValues } = readConfiguredMarketplaces(this._configurationService);
 		const existingRefs = parseMarketplaceReferences(effectiveValues);
+		consoleObservableLogger.debug(`_handleAddMarketplace(uri=${uri}): existingRefs → ${existingRefs}`);
 		if (!existingRefs.some(e => e.canonicalId === ref.canonicalId)) {
 			await this._configurationService.updateValue(
 				ChatConfiguration.PluginMarketplaces,
@@ -213,11 +229,15 @@ export class PluginUrlHandler extends Disposable implements IWorkbenchContributi
 	private _decodeQueryParam(uri: URI, key: string): string | undefined {
 		const params = new URLSearchParams(uri.query);
 		const raw = params.get(key);
+		consoleObservableLogger.debug(`_decodeQueryParam(uri=${uri},key=${key}): raw → ${raw}`);
 		if (!raw) {
+			consoleObservableLogger.debug(`>>> Entering _decodeQueryParam(uri=${uri},key=${key})`);
+			consoleObservableLogger.debug(`<<< Exiting _decodeQueryParam(uri=${uri},key=${key})`);
 			return undefined;
 		}
 
 		const decoded = this._tryBase64Decode(raw);
+		consoleObservableLogger.debug(`_decodeQueryParam(uri=${uri},key=${key}): decoded → ${decoded}`);
 		if (decoded && parseMarketplaceReference(decoded)) {
 			return decoded;
 		}
@@ -229,15 +249,21 @@ export class PluginUrlHandler extends Disposable implements IWorkbenchContributi
 	 * then falls back to the raw value.
 	 */
 	private _decodeStringParam(uri: URI, key: string): string | undefined {
+		consoleObservableLogger.debug(`>>> Entering _decodeStringParam(uri=${uri},key=${key})`);
 		const params = new URLSearchParams(uri.query);
+		consoleObservableLogger.debug(`<<< Exiting _decodeStringParam(uri=${uri},key=${key})`);
 		return params.get(key) ?? undefined;
 	}
 
 	private _tryBase64Decode(raw: string): string | undefined {
+		consoleObservableLogger.debug(`>>> Entering _tryBase64Decode(raw=${raw})`);
 		try {
 			const decoded = decodeBase64(raw).toString();
+			consoleObservableLogger.debug(`_tryBase64Decode(raw=${raw}): decoded → ${decoded}`);
 			return decoded || undefined;
 		} catch {
+			consoleObservableLogger.error(`Exception in _tryBase64Decode(raw=${raw}): (no error binding)`);
+			consoleObservableLogger.debug(`<<< Exiting _tryBase64Decode(raw=${raw})`);
 			return undefined;
 		}
 	}

@@ -6,6 +6,7 @@
 import { SignatureHelpProvider, SignatureHelp, SignatureInformation, CancellationToken, TextDocument, Position, workspace } from 'vscode';
 import * as phpGlobals from './phpGlobals';
 import * as phpGlobalFunctions from './phpGlobalFunctions';
+import logger from "../utils/logger.js";
 
 const _NL = '\n'.charCodeAt(0);
 const _TAB = '\t'.charCodeAt(0);
@@ -37,18 +38,23 @@ class BackwardIterator {
 	private model: TextDocument;
 
 	constructor(model: TextDocument, offset: number, lineNumber: number) {
+		logger.debug(`>>> Entering constructor(model=${model},offset=${offset},lineNumber=${lineNumber})`);
 		this.lineNumber = lineNumber;
 		this.offset = offset;
+		logger.debug(`constructor(model=${model},offset=${offset},lineNumber=${lineNumber}): this.lineNumber → ${this.lineNumber}`);
 		this.line = model.lineAt(this.lineNumber).text;
 		this.model = model;
 	}
 
 	public hasNext(): boolean {
+		logger.debug('>>> Entering hasNext()');
+		logger.debug('<<< Exiting hasNext()');
 		return this.lineNumber >= 0;
 	}
 
 	public next(): number {
 		if (this.offset < 0) {
+			logger.debug('>>> Entering next()');
 			if (this.lineNumber > 0) {
 				this.lineNumber--;
 				this.line = this.model.lineAt(this.lineNumber).text;
@@ -56,10 +62,14 @@ class BackwardIterator {
 				return _NL;
 			}
 			this.lineNumber = -1;
+			logger.debug(`next(): this.offset → ${this.offset}`);
+			logger.debug(`next(): this.lineNumber → ${this.lineNumber}`);
+			logger.debug('<<< Exiting next()');
 			return BOF;
 		}
 		const ch = this.line.charCodeAt(this.offset);
 		this.offset--;
+		logger.debug(`next(): ch → ${ch}`);
 		return ch;
 	}
 
@@ -111,10 +121,12 @@ export default class PHPSignatureHelpProvider implements SignatureHelpProvider {
 		let curlyNesting = 0;
 		let paramCount = 0;
 		while (iterator.hasNext()) {
+			logger.debug(`>>> Entering readArguments(iterator=${iterator})`);
 			const ch = iterator.next();
 			switch (ch) {
 				case _LParent:
 					parentNesting--;
+					logger.debug(`readArguments(iterator=${iterator}): ch → ${ch}`);
 					if (parentNesting < 0) {
 						return paramCount;
 					}
@@ -135,18 +147,21 @@ export default class PHPSignatureHelpProvider implements SignatureHelpProvider {
 						paramCount++;
 					}
 					break;
+			logger.debug(`<<< Exiting readArguments(iterator=${iterator})`);
 			}
 		}
 		return -1;
 	}
 
 	private isIdentPart(ch: number): boolean {
+		logger.debug(`>>> Entering isIdentPart(ch=${ch})`);
 		if (ch === _USC || // _
 			ch >= _a && ch <= _z || // a-z
 			ch >= _A && ch <= _Z || // A-Z
 			ch >= _0 && ch <= _9 || // 0/9
 			ch >= 0x80 && ch <= 0xFFFF) { // nonascii
 
+		logger.debug(`<<< Exiting isIdentPart(ch=${ch})`);
 			return true;
 		}
 		return false;
@@ -154,16 +169,21 @@ export default class PHPSignatureHelpProvider implements SignatureHelpProvider {
 
 	private readIdent(iterator: BackwardIterator): string {
 		let identStarted = false;
+		logger.debug(`readIdent(iterator=${iterator}): identStarted → ${identStarted}`);
 		let ident = '';
 		while (iterator.hasNext()) {
+			logger.debug(`>>> Entering readIdent(iterator=${iterator})`);
 			const ch = iterator.next();
 			if (!identStarted && (ch === _WSB || ch === _TAB || ch === _NL)) {
+				logger.debug(`readIdent(iterator=${iterator}): ch → ${ch}`);
 				continue;
 			}
 			if (this.isIdentPart(ch)) {
 				identStarted = true;
 				ident = String.fromCharCode(ch) + ident;
 			} else if (identStarted) {
+				logger.debug(`readIdent(iterator=${iterator}): ident → ${ident}`);
+			logger.debug(`<<< Exiting readIdent(iterator=${iterator})`);
 				return ident;
 			}
 		}

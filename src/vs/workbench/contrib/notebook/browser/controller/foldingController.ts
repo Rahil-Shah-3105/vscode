@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -30,6 +31,7 @@ export class FoldingController extends Disposable implements INotebookEditorCont
 
 	constructor(private readonly _notebookEditor: INotebookEditor) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(INotebookEditor=${INotebookEditor})`);
 
 		this._register(this._notebookEditor.onMouseUp(e => { this.onMouseUp(e); }));
 
@@ -52,22 +54,31 @@ export class FoldingController extends Disposable implements INotebookEditorCont
 
 			this._localStore.add(this._foldingModel.onDidFoldingRegionChanged(() => {
 				this._updateEditorFoldingRanges();
+				consoleObservableLogger.debug(`<<< Exiting constructor(INotebookEditor=${INotebookEditor})`);
 			}));
 		}));
+		consoleObservableLogger.debug('>>> Entering constructor()');
+		consoleObservableLogger.debug('<<< Exiting constructor()');
 	}
 
 	saveViewState(): ICellRange[] {
+		consoleObservableLogger.debug('>>> Entering saveViewState()');
+		consoleObservableLogger.debug('<<< Exiting saveViewState()');
 		return this._foldingModel?.getMemento() || [];
 	}
 
 	restoreViewState(state: ICellRange[] | undefined) {
+		consoleObservableLogger.debug(`>>> Entering restoreViewState(state=${state})`);
 		this._foldingModel?.applyMemento(state || []);
 		this._updateEditorFoldingRanges();
+		consoleObservableLogger.debug(`<<< Exiting restoreViewState(state=${state})`);
 	}
 
 	setFoldingStateDown(index: number, state: CellFoldingState, levels: number) {
+		consoleObservableLogger.debug(`>>> Entering setFoldingStateDown(index=${index},state=${state},levels=${levels})`);
 		const doCollapse = state === CellFoldingState.Collapsed;
 		const region = this._foldingModel!.getRegionAtLine(index + 1);
+		consoleObservableLogger.debug(`setFoldingStateDown(index=${index},state=${state},levels=${levels}): region → ${region}`);
 		const regions: FoldingRegion[] = [];
 		if (region) {
 			if (region.isCollapsed !== doCollapse) {
@@ -75,25 +86,31 @@ export class FoldingController extends Disposable implements INotebookEditorCont
 			}
 			if (levels > 1) {
 				const regionsInside = this._foldingModel!.getRegionsInside(region, (r, level: number) => r.isCollapsed !== doCollapse && level < levels);
+				consoleObservableLogger.debug(`setFoldingStateDown(index=${index},state=${state},levels=${levels}): regionsInside → ${regionsInside}`);
 				regions.push(...regionsInside);
 			}
 		}
 
 		regions.forEach(r => this._foldingModel!.setCollapsed(r.regionIndex, state === CellFoldingState.Collapsed));
 		this._updateEditorFoldingRanges();
+		consoleObservableLogger.debug(`<<< Exiting setFoldingStateDown(index=${index},state=${state},levels=${levels})`);
 	}
 
 	setFoldingStateUp(index: number, state: CellFoldingState, levels: number) {
+		consoleObservableLogger.debug(`>>> Entering setFoldingStateUp(index=${index},state=${state},levels=${levels})`);
 		if (!this._foldingModel) {
 			return;
 		}
 
 		const regions = this._foldingModel.getAllRegionsAtLine(index + 1, (region, level) => region.isCollapsed !== (state === CellFoldingState.Collapsed) && level <= levels);
+		consoleObservableLogger.debug(`setFoldingStateUp(index=${index},state=${state},levels=${levels}): regions → ${regions}`);
 		regions.forEach(r => this._foldingModel!.setCollapsed(r.regionIndex, state === CellFoldingState.Collapsed));
 		this._updateEditorFoldingRanges();
+		consoleObservableLogger.debug(`<<< Exiting setFoldingStateUp(index=${index},state=${state},levels=${levels})`);
 	}
 
 	private _updateEditorFoldingRanges() {
+		consoleObservableLogger.debug('>>> Entering _updateEditorFoldingRanges()');
 		if (!this._foldingModel) {
 			return;
 		}
@@ -103,13 +120,16 @@ export class FoldingController extends Disposable implements INotebookEditorCont
 		}
 
 		const vm = this._notebookEditor.getViewModel() as NotebookViewModel;
+		consoleObservableLogger.debug(`_updateEditorFoldingRanges(): vm → ${vm}`);
 
 		vm.updateFoldingRanges(this._foldingModel.regions);
 		const hiddenRanges = vm.getHiddenRanges();
 		this._notebookEditor.setHiddenAreas(hiddenRanges);
+		consoleObservableLogger.debug(`_updateEditorFoldingRanges(): hiddenRanges → ${hiddenRanges}`);
 	}
 
 	onMouseUp(e: INotebookEditorMouseEvent) {
+		consoleObservableLogger.debug(`>>> Entering onMouseUp(e=${e})`);
 		if (!e.event.target) {
 			return;
 		}
@@ -119,6 +139,7 @@ export class FoldingController extends Disposable implements INotebookEditorCont
 		}
 
 		const viewModel = this._notebookEditor.getViewModel() as NotebookViewModel;
+		consoleObservableLogger.debug(`onMouseUp(e=${e}): viewModel → ${viewModel}`);
 		const target = e.event.target as HTMLElement;
 
 		if (target.classList.contains('codicon-notebook-collapsed') || target.classList.contains('codicon-notebook-expanded')) {
@@ -132,6 +153,7 @@ export class FoldingController extends Disposable implements INotebookEditorCont
 
 			const cellViewModel = e.target;
 			const modelIndex = viewModel.getCellIndex(cellViewModel);
+			consoleObservableLogger.debug(`onMouseUp(e=${e}): modelIndex → ${modelIndex}`);
 			const state = viewModel.getFoldingState(modelIndex);
 
 			if (state === CellFoldingState.None) {
@@ -142,11 +164,14 @@ export class FoldingController extends Disposable implements INotebookEditorCont
 			this._notebookEditor.focusElement(cellViewModel);
 		}
 
+		consoleObservableLogger.debug(`<<< Exiting onMouseUp(e=${e})`);
 		return;
 	}
 
 	recompute() {
+		consoleObservableLogger.debug('>>> Entering recompute()');
 		this._foldingModel?.recompute();
+		consoleObservableLogger.debug('<<< Exiting recompute()');
 	}
 }
 
@@ -212,6 +237,8 @@ registerAction2(class extends Action2 {
 
 		const editor = getNotebookEditorFromEditorPane(editorService.activeEditorPane);
 		if (!editor) {
+			consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor},args=${args})`);
+			consoleObservableLogger.debug(`<<< Exiting run(accessor=${accessor},args=${args})`);
 			return;
 		}
 
@@ -236,6 +263,7 @@ registerAction2(class extends Action2 {
 		const controller = editor.getContribution<FoldingController>(FoldingController.id);
 		if (index !== undefined) {
 			const targetCell = (index < 0 || index >= editor.getLength()) ? undefined : editor.cellAt(index);
+			consoleObservableLogger.debug(`run(accessor=${accessor},args=${args}): targetCell → ${targetCell}`);
 			if (targetCell?.cellKind === CellKind.Code && direction === 'down') {
 				return;
 			}
@@ -247,8 +275,11 @@ registerAction2(class extends Action2 {
 			}
 
 			const viewIndex = editor.getViewModel().getNearestVisibleCellIndexUpwards(index);
+			consoleObservableLogger.debug(`run(accessor=${accessor},args=${args}): viewIndex → ${viewIndex}`);
 			editor.focusElement(editor.cellAt(viewIndex));
 		}
+		consoleObservableLogger.debug(`run(accessor=${accessor},args=${args}): direction → ${direction}`);
+		consoleObservableLogger.debug(`run(accessor=${accessor},args=${args}): controller → ${controller}`);
 	}
 });
 
@@ -279,8 +310,10 @@ registerAction2(class extends Action2 {
 
 	async run(accessor: ServicesAccessor, args?: { index: number; levels: number; direction: 'up' | 'down' }): Promise<void> {
 		const editorService = accessor.get(IEditorService);
+		consoleObservableLogger.debug(`run(accessor=${accessor},args=${args}): editorService → ${editorService}`);
 
 		const editor = getNotebookEditorFromEditorPane(editorService.activeEditorPane);
+		consoleObservableLogger.debug(`run(accessor=${accessor},args=${args}): editor → ${editor}`);
 		if (!editor) {
 			return;
 		}
@@ -293,6 +326,7 @@ registerAction2(class extends Action2 {
 			index = args.index;
 		} else {
 			const activeCell = editor.getActiveCell();
+			consoleObservableLogger.debug(`run(accessor=${accessor},args=${args}): activeCell → ${activeCell}`);
 			if (!activeCell) {
 				return;
 			}

@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -44,9 +45,12 @@ export interface IInlineChatSessionService {
 }
 
 async function askInPanelChat(accessor: ServicesAccessor, request: IChatRequestModel, state: IChatModelInputState | undefined, fileContext?: { uri: URI; selection: Selection }) {
+consoleObservableLogger.debug(`>>> Entering askInPanelChat(accessor=${accessor},request=${request},state=${state},fileContext=${fileContext})`);
 
 	const widgetService = accessor.get(IChatWidgetService);
+	consoleObservableLogger.debug(`askInPanelChat(accessor=${accessor},request=${request},state=${state},fileContext=${fileContext}): widgetService → ${widgetService}`);
 	const chatService = accessor.get(IChatService);
+	consoleObservableLogger.debug(`askInPanelChat(accessor=${accessor},request=${request},state=${state},fileContext=${fileContext}): chatService → ${chatService}`);
 
 
 	if (!request) {
@@ -54,6 +58,7 @@ async function askInPanelChat(accessor: ServicesAccessor, request: IChatRequestM
 	}
 
 	const newModelRef = chatService.startNewLocalSession(ChatAgentLocation.Chat);
+	consoleObservableLogger.debug(`askInPanelChat(accessor=${accessor},request=${request},state=${state},fileContext=${fileContext}): newModelRef → ${newModelRef}`);
 	const newModel = newModelRef.object;
 
 	newModel.inputModel.setState({
@@ -62,17 +67,22 @@ async function askInPanelChat(accessor: ServicesAccessor, request: IChatRequestM
 	});
 
 	const widget = await widgetService.openSession(newModelRef.object.sessionResource);
+	consoleObservableLogger.debug(`askInPanelChat(accessor=${accessor},request=${request},state=${state},fileContext=${fileContext}): widget → ${widget}`);
 
 	newModelRef.dispose(); // can be freed after opening because the widget also holds a reference
 	if (widget && fileContext && !fileContext.selection.isEmpty()) {
 		await widget.attachmentModel.addFile(fileContext.uri, fileContext.selection);
 	}
 	widget?.acceptInput(request.message.text);
+	consoleObservableLogger.debug(`<<< Exiting askInPanelChat(accessor=${accessor},request=${request},state=${state},fileContext=${fileContext})`);
 }
 
 export async function continueInPanelChat(accessor: ServicesAccessor, session: IInlineChatSession): Promise<void> {
 	const request = session.chatModel.getRequests().at(-1);
+	consoleObservableLogger.debug(`continueInPanelChat(accessor=${accessor},session=${session}): request → ${request}`);
 	if (!request) {
+		consoleObservableLogger.debug(`>>> Entering continueInPanelChat(accessor=${accessor},session=${session})`);
+		consoleObservableLogger.debug(`<<< Exiting continueInPanelChat(accessor=${accessor},session=${session})`);
 		return;
 	}
 
@@ -82,7 +92,10 @@ export async function continueInPanelChat(accessor: ServicesAccessor, session: I
 
 export function rephraseInlineChat(accessor: ServicesAccessor, session: IInlineChatSession): string | undefined {
 	const request = session.chatModel.getRequests().at(-1);
+	consoleObservableLogger.debug(`rephraseInlineChat(accessor=${accessor},session=${session}): request → ${request}`);
 	if (!request) {
+		consoleObservableLogger.debug(`>>> Entering rephraseInlineChat(accessor=${accessor},session=${session})`);
+		consoleObservableLogger.debug(`<<< Exiting rephraseInlineChat(accessor=${accessor},session=${session})`);
 		return undefined;
 	}
 

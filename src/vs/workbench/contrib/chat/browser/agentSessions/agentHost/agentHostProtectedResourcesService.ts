@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -63,6 +64,7 @@ export class AgentHostProtectedResourcesService extends Disposable implements IA
 		super();
 		this._register(this._agentHostService.rootState.onDidChange(rootState => this._sync(rootState)));
 		const initial = this._agentHostService.rootState.value;
+		consoleObservableLogger.debug(`constructor(_agentHostService=${_agentHostService}): initial → ${initial}`);
 		if (initial && !(initial instanceof Error)) {
 			this._sync(initial);
 		}
@@ -71,6 +73,8 @@ export class AgentHostProtectedResourcesService extends Disposable implements IA
 	getProtectedResources(providerId: AgentProvider): readonly ProtectedResourceMetadata[] | undefined {
 		const rootState = this._agentHostService.rootState.value;
 		if (!rootState || rootState instanceof Error) {
+			consoleObservableLogger.debug(`>>> Entering getProtectedResources(providerId=${providerId})`);
+			consoleObservableLogger.debug(`<<< Exiting getProtectedResources(providerId=${providerId})`);
 			return undefined;
 		}
 		const agent = rootState.agents.find(a => a.provider === providerId);
@@ -79,12 +83,15 @@ export class AgentHostProtectedResourcesService extends Disposable implements IA
 
 	private _sync(rootState: RootState): void {
 		const incoming = new Set(rootState.agents.map(a => a.provider));
+		consoleObservableLogger.debug(`_sync(rootState=${rootState}): incoming → ${incoming}`);
 		const changed: AgentProvider[] = [];
 
 		for (const provider of [...this._lastSignature.keys()]) {
+			consoleObservableLogger.debug(`>>> Entering _sync(rootState=${rootState})`);
 			if (!incoming.has(provider)) {
 				this._lastSignature.delete(provider);
 				changed.push(provider);
+			consoleObservableLogger.debug(`<<< Exiting _sync(rootState=${rootState})`);
 			}
 		}
 

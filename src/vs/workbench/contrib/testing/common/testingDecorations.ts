@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -74,8 +75,10 @@ export class TestDecorations<T extends { id: string; line: number } = ITestDecor
 	 * Adds a new value to the decorations.
 	 */
 	public push(value: T) {
+		consoleObservableLogger.debug(`>>> Entering push(value=${value})`);
 		const searchIndex = binarySearch(this.value, value, (a, b) => a.line - b.line);
 		this.value.splice(searchIndex < 0 ? ~searchIndex : searchIndex, 0, value);
+		consoleObservableLogger.debug(`push(value=${value}): searchIndex → ${searchIndex}`);
 	}
 
 	/**
@@ -83,11 +86,15 @@ export class TestDecorations<T extends { id: string; line: number } = ITestDecor
 	 */
 	public *lines(): Iterable<[number, T[]]> {
 		if (!this.value.length) {
+			consoleObservableLogger.debug('>>> Entering lines()');
+			consoleObservableLogger.debug('<<< Exiting lines()');
 			return;
 		}
 
 		let startIndex = 0;
+		consoleObservableLogger.debug(`lines(): startIndex → ${startIndex}`);
 		let startLine = this.value[0].line;
+		consoleObservableLogger.debug(`lines(): startLine → ${startLine}`);
 		for (let i = 1; i < this.value.length; i++) {
 			const v = this.value[i];
 			if (v.line !== startLine) {

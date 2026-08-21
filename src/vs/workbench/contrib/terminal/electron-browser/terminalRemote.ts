@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -13,6 +14,7 @@ import { TerminalCommandId } from '../common/terminal.js';
 import { IHistoryService } from '../../../services/history/common/history.js';
 
 export function registerRemoteContributions() {
+	consoleObservableLogger.debug('>>> Entering registerRemoteContributions()');
 	registerTerminalAction({
 		id: TerminalCommandId.NewLocal,
 		title: localize2('workbench.action.terminal.newLocal', 'Create New Integrated Terminal (Local)'),
@@ -30,6 +32,7 @@ export function registerRemoteContributions() {
 					}
 				}
 			} catch { }
+			consoleObservableLogger.error('Exception in registerRemoteContributions()');
 			if (!cwd) {
 				cwd = nativeEnvironmentService.userHome;
 			}
@@ -39,6 +42,7 @@ export function registerRemoteContributions() {
 			}
 
 			c.service.setActiveInstance(instance);
+			consoleObservableLogger.debug('<<< Exiting registerRemoteContributions()');
 			return c.groupService.showPanel(true);
 		}
 	});

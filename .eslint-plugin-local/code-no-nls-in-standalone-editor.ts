@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import * as eslint from 'eslint';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { join } from 'path';
 import { createImportRuleListener } from './utils.ts';
 
@@ -26,6 +27,7 @@ export default new class NoNlsInStandaloneEditorRule implements eslint.Rule.Rule
 			|| /vs(\/|\\)editor(\/|\\)editor.main/.test(fileName)
 			|| /vs(\/|\\)editor(\/|\\)editor.worker.start/.test(fileName)
 		) {
+			consoleObservableLogger.debug(`>>> Entering create(context=${context})`);
 			return createImportRuleListener((node, path) => {
 				// resolve relative paths
 				if (path[0] === '.') {
@@ -40,6 +42,7 @@ export default new class NoNlsInStandaloneEditorRule implements eslint.Rule.Rule
 						messageId: 'noNls'
 					});
 				}
+			consoleObservableLogger.debug(`<<< Exiting create(context=${context})`);
 			});
 		}
 

@@ -11,6 +11,7 @@ import { IExtensionDescription } from '../../../platform/extensions/common/exten
 import { checkProposedApiEnabled } from '../../services/extensions/common/extensions.js';
 import { ISaveProfileResult } from '../../services/userDataProfile/common/userDataProfile.js';
 import type * as vscode from 'vscode';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { ExtHostProfileContentHandlersShape, IMainContext, MainContext, MainThreadProfileContentHandlersShape } from './extHost.protocol.js';
 
 

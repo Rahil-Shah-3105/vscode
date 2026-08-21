@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -12,6 +13,8 @@ type ShutdownWarningSession = Pick<IAgentSession, 'isArchived' | 'providerType' 
 
 export function shouldWarnForSessionShutdown(session: ShutdownWarningSession, reason: ShutdownReason): boolean {
 	if (!isSessionInProgressStatus(session.status) || session.providerType === AgentSessionProviders.Cloud || session.isArchived()) {
+		consoleObservableLogger.debug(`>>> Entering shouldWarnForSessionShutdown(session=${session},reason=${reason})`);
+		consoleObservableLogger.debug(`<<< Exiting shouldWarnForSessionShutdown(session=${session},reason=${reason})`);
 		return false;
 	}
 

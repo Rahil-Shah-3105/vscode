@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -34,6 +35,7 @@ export class BrowserUpdateService extends Disposable implements IUpdateService {
 	private _state: State = State.Uninitialized;
 	get state(): State { return this._state; }
 	set state(state: State) {
+		consoleObservableLogger.debug(`>>> Entering state(state=${state})`);
 		this._state = state;
 		this._onStateChange.fire(state);
 	}
@@ -49,7 +51,10 @@ export class BrowserUpdateService extends Disposable implements IUpdateService {
 
 	async isLatestVersion(): Promise<boolean | undefined> {
 		const update = await this.doCheckForUpdates(false);
+		consoleObservableLogger.debug(`isLatestVersion(): update → ${update}`);
+		consoleObservableLogger.debug('>>> Entering isLatestVersion()');
 		if (update === undefined) {
+		consoleObservableLogger.debug('<<< Exiting isLatestVersion()');
 			return undefined; // no update provider
 		}
 
@@ -57,7 +62,9 @@ export class BrowserUpdateService extends Disposable implements IUpdateService {
 	}
 
 	async checkForUpdates(explicit: boolean): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering checkForUpdates(explicit=${explicit})`);
 		await this.doCheckForUpdates(explicit);
+		consoleObservableLogger.debug(`<<< Exiting checkForUpdates(explicit=${explicit})`);
 	}
 
 	private async doCheckForUpdates(explicit: boolean): Promise<IUpdate | null /* no update available */ | undefined /* no update provider */> {
@@ -83,23 +90,33 @@ export class BrowserUpdateService extends Disposable implements IUpdateService {
 	}
 
 	async downloadUpdate(_explicit: boolean): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering downloadUpdate(_explicit=${_explicit})`);
 		// no-op
+		consoleObservableLogger.debug(`<<< Exiting downloadUpdate(_explicit=${_explicit})`);
 	}
 
 	async applyUpdate(): Promise<void> {
+		consoleObservableLogger.debug('>>> Entering applyUpdate()');
 		this.hostService.reload();
+		consoleObservableLogger.debug('<<< Exiting applyUpdate()');
 	}
 
 	async quitAndInstall(): Promise<void> {
+		consoleObservableLogger.debug('>>> Entering quitAndInstall()');
 		this.hostService.reload();
+		consoleObservableLogger.debug('<<< Exiting quitAndInstall()');
 	}
 
 	async _applySpecificUpdate(packagePath: string): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering _applySpecificUpdate(packagePath=${packagePath})`);
 		// noop
+		consoleObservableLogger.debug(`<<< Exiting _applySpecificUpdate(packagePath=${packagePath})`);
 	}
 
 	async setInternalOrg(_internalOrg: string | undefined): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering setInternalOrg(_internalOrg=${_internalOrg})`);
 		// noop - not applicable in browser
+		consoleObservableLogger.debug(`<<< Exiting setInternalOrg(_internalOrg=${_internalOrg})`);
 	}
 }
 

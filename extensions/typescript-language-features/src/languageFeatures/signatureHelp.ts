@@ -11,6 +11,7 @@ import { ClientCapability, ITypeScriptServiceClient } from '../typescriptService
 import { SignatureHelpState } from './signatureHelpState';
 import { conditionalRegistration, requireSomeCapability } from './util/dependentRegistration';
 import * as Previewer from './util/textRendering';
+const logger = new Logger();
 
 class TypeScriptSignatureHelpProvider implements vscode.SignatureHelpProvider {
 
@@ -50,6 +51,7 @@ class TypeScriptSignatureHelpProvider implements vscode.SignatureHelpProvider {
 		result.activeSignature = this.state.getActiveSignature(document, requestId, context, info.selectedItemIndex, result.signatures);
 		result.activeParameter = this.getActiveParameter(info, result.activeSignature);
 
+		logger.debug(`<<< Exiting provideSignatureHelp(document=${document},position=${position},token=<redacted>,context=${context})`);
 		return result;
 	}
 
@@ -62,12 +64,14 @@ class TypeScriptSignatureHelpProvider implements vscode.SignatureHelpProvider {
 	}
 
 	private convertSignature(item: Proto.SignatureHelpItem, baseUri: vscode.Uri) {
+		logger.debug(`>>> Entering convertSignature(item=${item},baseUri=${baseUri})`);
 		const signature = new vscode.SignatureInformation(
 			Previewer.asPlainTextWithLinks(item.prefixDisplayParts, this.client),
 			Previewer.documentationToMarkdown(item.documentation, item.tags.filter(x => x.name !== 'param'), this.client, baseUri));
 
 		let textIndex = signature.label.length;
 		const separatorLabel = Previewer.asPlainTextWithLinks(item.separatorDisplayParts, this.client);
+		logger.debug(`convertSignature(item=${item},baseUri=${baseUri}): separatorLabel → ${separatorLabel}`);
 		for (let i = 0; i < item.parameters.length; ++i) {
 			const parameter = item.parameters[i];
 			const label = Previewer.asPlainTextWithLinks(parameter.displayParts, this.client);
@@ -77,6 +81,7 @@ class TypeScriptSignatureHelpProvider implements vscode.SignatureHelpProvider {
 					[textIndex, textIndex + label.length],
 					Previewer.documentationToMarkdown(parameter.documentation, [], this.client, baseUri)));
 
+			logger.debug(`convertSignature(item=${item},baseUri=${baseUri}): label → ${label}`);
 			textIndex += label.length;
 			signature.label += label;
 
@@ -87,6 +92,7 @@ class TypeScriptSignatureHelpProvider implements vscode.SignatureHelpProvider {
 		}
 
 		signature.label += Previewer.asPlainTextWithLinks(item.suffixDisplayParts, this.client);
+		logger.debug(`<<< Exiting convertSignature(item=${item},baseUri=${baseUri})`);
 		return signature;
 	}
 }
@@ -109,6 +115,7 @@ function toTsTriggerReason(context: vscode.SignatureHelpContext): Proto.Signatur
 
 		case vscode.SignatureHelpTriggerKind.Invoke:
 		default:
+			logger.debug(`<<< Exiting toTsTriggerReason(context=${context})`);
 			return { kind: 'invoked' };
 	}
 }

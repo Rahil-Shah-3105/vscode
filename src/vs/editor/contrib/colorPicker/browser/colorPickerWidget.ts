@@ -6,6 +6,7 @@
 import './colorPicker.css';
 import { PixelRatio } from '../../../../base/browser/pixelRatio.js';
 import * as dom from '../../../../base/browser/dom.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { Widget } from '../../../../base/browser/ui/widget.js';
 import { ColorPickerModel } from './colorPickerModel.js';
 import { IEditorHoverColorPickerWidget } from '../../hover/browser/hoverTypes.js';
@@ -26,6 +27,7 @@ export class ColorPickerWidget extends Widget implements IEditorHoverColorPicker
 
 	constructor(container: Node, readonly model: ColorPickerModel, private pixelRatio: number, themeService: IThemeService, type: ColorPickerWidgetType) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(container=${container},ColorPickerModel=${ColorPickerModel},number=${number},themeService=${themeService},type=${type})`);
 
 		this._register(PixelRatio.getInstance(dom.getWindow(container)).onDidChange(() => this.layout()));
 
@@ -37,11 +39,15 @@ export class ColorPickerWidget extends Widget implements IEditorHoverColorPicker
 	}
 
 	getId(): string {
+		consoleObservableLogger.debug('>>> Entering getId()');
+		consoleObservableLogger.debug('<<< Exiting getId()');
 		return ColorPickerWidget.ID;
 	}
 
 	layout(): void {
+		consoleObservableLogger.debug('>>> Entering layout()');
 		this.body.layout();
+		consoleObservableLogger.debug('<<< Exiting layout()');
 	}
 
 	get domNode(): HTMLElement {

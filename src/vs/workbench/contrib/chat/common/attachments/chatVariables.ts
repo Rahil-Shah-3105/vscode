@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -70,6 +71,8 @@ export interface IDynamicVariable {
 }
 
 export function toAttachedContextDynamicVariable(entry: IChatRequestVariableEntry, range: IRange): IDynamicVariable {
+	consoleObservableLogger.debug(`>>> Entering toAttachedContextDynamicVariable(entry=${entry},range=${range})`);
+	consoleObservableLogger.debug(`<<< Exiting toAttachedContextDynamicVariable(entry=${entry},range=${range})`);
 	return {
 		id: entry.id,
 		fullName: entry.name,

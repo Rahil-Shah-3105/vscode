@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -35,12 +36,16 @@ export const AGENT_CLIENT_SCHEME = 'vscode-agent-client';
  * @param clientId The client identifier (from the protocol `clientId`)
  */
 export function toAgentClientUri(originalUri: URI, clientId: string): URI {
+	consoleObservableLogger.debug(`>>> Entering toAgentClientUri(originalUri=${originalUri},clientId=${clientId})`);
 	const originalAuthority = originalUri.authority || '-';
+	consoleObservableLogger.debug(`toAgentClientUri(originalUri=${originalUri},clientId=${clientId}): originalAuthority → ${originalAuthority}`);
 	const isOpaque = originalUri.path.length > 0 && !originalUri.path.startsWith('/');
+	consoleObservableLogger.debug(`toAgentClientUri(originalUri=${originalUri},clientId=${clientId}): isOpaque → ${isOpaque}`);
 	const schemeSlot = isOpaque ? `${originalUri.scheme}!` : originalUri.scheme;
 	// Insert a synthetic '/' for opaque paths so the encoded URI is well-formed.
 	// The decoder strips it after detecting the opaque marker on the scheme slot.
 	const pathBody = isOpaque ? `/${originalUri.path}` : originalUri.path;
+	consoleObservableLogger.debug(`<<< Exiting toAgentClientUri(originalUri=${originalUri},clientId=${clientId})`);
 	return URI.from({
 		scheme: AGENT_CLIENT_SCHEME,
 		authority: clientId,
@@ -61,28 +66,36 @@ export function fromAgentClientUri(agentClientUri: URI): URI {
 	const fragment = agentClientUri.fragment || undefined;
 
 	const schemeEnd = path.indexOf('/', 1);
+	consoleObservableLogger.debug(`fromAgentClientUri(agentClientUri=${agentClientUri}): schemeEnd → ${schemeEnd}`);
 	if (schemeEnd === -1) {
+		consoleObservableLogger.debug(`>>> Entering fromAgentClientUri(agentClientUri=${agentClientUri})`);
+		consoleObservableLogger.debug(`<<< Exiting fromAgentClientUri(agentClientUri=${agentClientUri})`);
 		return URI.from({ scheme: 'file', path, query, fragment });
 	}
 
 	let originalScheme = path.substring(1, schemeEnd);
+	consoleObservableLogger.debug(`fromAgentClientUri(agentClientUri=${agentClientUri}): originalScheme → ${originalScheme}`);
 	const isOpaque = originalScheme.endsWith('!');
+	consoleObservableLogger.debug(`fromAgentClientUri(agentClientUri=${agentClientUri}): isOpaque → ${isOpaque}`);
 	if (isOpaque) {
 		originalScheme = originalScheme.substring(0, originalScheme.length - 1);
 	}
 
 	const authorityEnd = path.indexOf('/', schemeEnd + 1);
+	consoleObservableLogger.debug(`fromAgentClientUri(agentClientUri=${agentClientUri}): authorityEnd → ${authorityEnd}`);
 	if (authorityEnd === -1) {
 		const originalAuthority = path.substring(schemeEnd + 1);
 		return URI.from({ scheme: originalScheme, authority: originalAuthority === '-' ? '' : originalAuthority, path: '/', query, fragment });
 	}
 
 	let originalAuthority = path.substring(schemeEnd + 1, authorityEnd);
+	consoleObservableLogger.debug(`fromAgentClientUri(agentClientUri=${agentClientUri}): originalAuthority → ${originalAuthority}`);
 	if (originalAuthority === '-') {
 		originalAuthority = '';
 	}
 
 	let originalPath = path.substring(authorityEnd);
+	consoleObservableLogger.debug(`fromAgentClientUri(agentClientUri=${agentClientUri}): originalPath → ${originalPath}`);
 	if (isOpaque) {
 		// Drop the synthetic leading '/' we inserted in toAgentClientUri.
 		originalPath = originalPath.substring(1);

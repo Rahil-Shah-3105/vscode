@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -28,16 +29,22 @@ export class TokenizationSupportWithLineLimit extends Disposable implements ITok
 	}
 
 	getInitialState(): IState {
+		consoleObservableLogger.debug('>>> Entering getInitialState()');
+		consoleObservableLogger.debug('<<< Exiting getInitialState()');
 		return this._actual.getInitialState();
 	}
 
 	tokenize(line: string, hasEOL: boolean, state: IState): TokenizationResult {
+		consoleObservableLogger.debug(`>>> Entering tokenize(line=${line},hasEOL=${hasEOL},state=${state})`);
+		consoleObservableLogger.debug(`<<< Exiting tokenize(line=${line},hasEOL=${hasEOL},state=${state})`);
 		throw new Error('Not supported!');
 	}
 
 	tokenizeEncoded(line: string, hasEOL: boolean, state: IState): EncodedTokenizationResult {
 		// Do not attempt to tokenize if a line is too long
 		if (line.length >= this._maxTokenizationLineLength.get()) {
+			consoleObservableLogger.debug(`>>> Entering tokenizeEncoded(line=${line},hasEOL=${hasEOL},state=${state})`);
+		consoleObservableLogger.debug(`<<< Exiting tokenizeEncoded(line=${line},hasEOL=${hasEOL},state=${state})`);
 			return nullTokenizeEncoded(this._encodedLanguageId, state);
 		}
 
@@ -46,6 +53,8 @@ export class TokenizationSupportWithLineLimit extends Disposable implements ITok
 
 	createBackgroundTokenizer(textModel: ITextModel, store: IBackgroundTokenizationStore): IBackgroundTokenizer | undefined {
 		if (this._actual.createBackgroundTokenizer) {
+			consoleObservableLogger.debug(`>>> Entering createBackgroundTokenizer(textModel=${textModel},store=${store})`);
+			consoleObservableLogger.debug(`<<< Exiting createBackgroundTokenizer(textModel=${textModel},store=${store})`);
 			return this._actual.createBackgroundTokenizer(textModel, store);
 		} else {
 			return undefined;

@@ -5,6 +5,7 @@
 
 import * as nls from '../../../../nls.js';
 import * as types from '../../../../base/common/types.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { Registry } from '../../../../platform/registry/common/platform.js';
 import { IConfigurationRegistry, Extensions as ConfigurationExtensions, IConfigurationPropertySchema, IConfigurationNode, ConfigurationScope } from '../../../../platform/configuration/common/configurationRegistry.js';
 
@@ -27,6 +28,8 @@ const colorThemeSettingEnumItemLabels: string[] = [];
 const colorThemeSettingEnumDescriptions: string[] = [];
 
 export function formatSettingAsLink(str: string) {
+	consoleObservableLogger.debug(`>>> Entering formatSettingAsLink(str=${str})`);
+	consoleObservableLogger.debug(`<<< Exiting formatSettingAsLink(str=${str})`);
 	return `\`#${str}#\``;
 }
 
@@ -156,6 +159,8 @@ const themeSettingsWindowConfiguration: IConfigurationNode = {
 configurationRegistry.registerConfiguration(themeSettingsWindowConfiguration);
 
 function tokenGroupSettings(description: string): IJSONSchema {
+	consoleObservableLogger.debug(`>>> Entering tokenGroupSettings(description=${description})`);
+	consoleObservableLogger.debug(`<<< Exiting tokenGroupSettings(description=${description})`);
 	return {
 		description,
 		$ref: textmateColorGroupSchemaId
@@ -230,6 +235,7 @@ const tokenColorCustomizationConfiguration: IConfigurationNode = {
 configurationRegistry.registerConfiguration(tokenColorCustomizationConfiguration);
 
 export function updateColorThemeConfigurationSchemas(themes: IWorkbenchColorTheme[]) {
+	consoleObservableLogger.debug(`>>> Entering updateColorThemeConfigurationSchemas(themes=${themes})`);
 	// updates enum for the 'workbench.colorTheme` setting
 	themes.sort((a, b) => a.label.localeCompare(b.label));
 	colorThemeSettingEnum.splice(0, colorThemeSettingEnum.length, ...themes.map(t => t.settingsId));

@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -26,6 +27,8 @@ export class FileElement {
 	) { }
 
 	equals(other: FileElement): boolean {
+		consoleObservableLogger.debug(`>>> Entering equals(other=${other})`);
+		consoleObservableLogger.debug(`<<< Exiting equals(other=${other})`);
 		return isEqual(this.uri, other.uri) && this.label === other.label;
 	}
 }
@@ -61,6 +64,7 @@ export class BreadcrumbsModel {
 		@IWorkspaceFolderLabelService private readonly _workspaceFolderLabelService: IWorkspaceFolderLabelService,
 		@IOutlineService private readonly _outlineService: IOutlineService,
 	) {
+		consoleObservableLogger.debug(`>>> Entering constructor(resource=${resource},editor=${editor},configurationService=${configurationService},_workspaceService=${_workspaceService},_workspaceFolderLabelService=${_workspaceFolderLabelService},_outlineService=${_outlineService})`);
 		this._cfgFilePath = BreadcrumbsConfig.FilePath.bindTo(configurationService);
 		this._cfgSymbolPath = BreadcrumbsConfig.SymbolPath.bindTo(configurationService);
 
@@ -74,19 +78,24 @@ export class BreadcrumbsModel {
 			this._disposables.add(_outlineService.onDidChange(() => this._bindToEditor(editor)));
 			this._disposables.add(editor.onDidChangeControl(() => this._bindToEditor(editor)));
 		}
+		consoleObservableLogger.debug(`<<< Exiting constructor(resource=${resource},editor=${editor},configurationService=${configurationService},_workspaceService=${_workspaceService},_workspaceFolderLabelService=${_workspaceFolderLabelService},_outlineService=${_outlineService})`);
 		this._onDidUpdate.fire(this);
 	}
 
 	dispose(): void {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		this._disposables.dispose();
 		this._cfgFilePath.dispose();
 		this._cfgSymbolPath.dispose();
 		this._currentOutline.dispose();
 		this._outlineDisposables.dispose();
 		this._onDidUpdate.dispose();
+		consoleObservableLogger.debug('<<< Exiting dispose()');
 	}
 
 	isRelative(): boolean {
+		consoleObservableLogger.debug('>>> Entering isRelative()');
+		consoleObservableLogger.debug('<<< Exiting isRelative()');
 		return Boolean(this._fileInfo.folder);
 	}
 
@@ -95,6 +104,8 @@ export class BreadcrumbsModel {
 
 		// file path elements
 		if (this._cfgFilePath.getValue() === 'on') {
+			consoleObservableLogger.debug('>>> Entering getElements()');
+			consoleObservableLogger.debug('<<< Exiting getElements()');
 			result = result.concat(this._fileInfo.path);
 		} else if (this._cfgFilePath.getValue() === 'last' && this._fileInfo.path.length > 0) {
 			result = result.concat(this._fileInfo.path.slice(-1));
@@ -109,6 +120,7 @@ export class BreadcrumbsModel {
 		}
 
 		const breadcrumbsElements = this._currentOutline.value.config.breadcrumbsDataSource.getBreadcrumbElements();
+		consoleObservableLogger.debug(`getElements(): breadcrumbsElements → ${breadcrumbsElements}`);
 		for (let i = this._cfgSymbolPath.getValue() === 'last' && breadcrumbsElements.length > 0 ? breadcrumbsElements.length - 1 : 0; i < breadcrumbsElements.length; i++) {
 			result.push(new OutlineElement2(breadcrumbsElements[i].element, this._currentOutline.value));
 		}
@@ -123,6 +135,7 @@ export class BreadcrumbsModel {
 	private _initFilePathInfo(uri: URI): FileInfo {
 
 		if (matchesSomeScheme(uri, Schemas.untitled, Schemas.data)) {
+			consoleObservableLogger.debug(`>>> Entering _initFilePathInfo(uri=${uri})`);
 			return {
 				folder: undefined,
 				path: []
@@ -149,6 +162,7 @@ export class BreadcrumbsModel {
 
 		if (info.folder && this._workspaceService.getWorkbenchState() === WorkbenchState.WORKSPACE) {
 			const folderCount = this._workspaceService.getWorkspace().folders.length;
+			consoleObservableLogger.debug(`_initFilePathInfo(uri=${uri}): folderCount → ${folderCount}`);
 			if (folderCount > 1 || isEqual(info.folder.uri, this.resource)) {
 				info.path.unshift(new FileElement(
 					info.folder.uri,
@@ -161,17 +175,20 @@ export class BreadcrumbsModel {
 	}
 
 	private _onDidChangeWorkspaceFolders() {
+		consoleObservableLogger.debug('>>> Entering _onDidChangeWorkspaceFolders()');
 		this._fileInfo = this._initFilePathInfo(this.resource);
 		this._onDidUpdate.fire(this);
 	}
 
 	private _bindToEditor(editor: IEditorPane): void {
 		const newCts = new CancellationTokenSource();
+		consoleObservableLogger.debug(`_bindToEditor(editor=${editor}): newCts → ${newCts}`);
 		this._currentOutline.clear();
 		this._outlineDisposables.clear();
 		this._outlineDisposables.add(toDisposable(() => newCts.dispose(true)));
 
 		this._outlineService.createOutline(editor, OutlineTarget.Breadcrumbs, newCts.token).then(outline => {
+			consoleObservableLogger.debug(`>>> Entering _bindToEditor(editor=${editor})`);
 			if (newCts.token.isCancellationRequested) {
 				// cancelled: dispose new outline and reset
 				outline?.dispose();
@@ -181,6 +198,8 @@ export class BreadcrumbsModel {
 			this._onDidUpdate.fire(this);
 			if (outline) {
 				this._outlineDisposables.add(outline.onDidChange(() => this._onDidUpdate.fire(this)));
+			consoleObservableLogger.error(`Exception in _bindToEditor(editor=${editor}): (no error binding)`);
+			consoleObservableLogger.debug(`<<< Exiting _bindToEditor(editor=${editor})`);
 			}
 
 		}).catch(err => {

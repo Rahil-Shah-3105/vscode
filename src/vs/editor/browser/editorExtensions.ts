@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import * as nls from '../../nls.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { URI } from '../../base/common/uri.js';
 import { ICodeEditor, IDiffEditor } from './editorBrowser.js';
 import { ICodeEditorService } from './services/codeEditorService.js';
@@ -110,12 +111,15 @@ export abstract class Command {
 	public readonly canTriggerInlineEdits: boolean | undefined;
 
 	constructor(opts: ICommandOptions) {
+		consoleObservableLogger.debug(`>>> Entering constructor(opts=${opts})`);
 		this.id = opts.id;
 		this.precondition = opts.precondition;
 		this._kbOpts = opts.kbOpts;
 		this._menuOpts = opts.menuOpts;
+		consoleObservableLogger.debug(`constructor(opts=${opts}): this.id → ${this.id}`);
 		this.metadata = opts.metadata;
 		this.canTriggerInlineEdits = opts.canTriggerInlineEdits;
+		consoleObservableLogger.debug(`constructor(opts=${opts}): this.canTriggerInlineEdits → ${this.canTriggerInlineEdits}`);
 	}
 
 	public register(): void {
@@ -288,6 +292,7 @@ export abstract class EditorCommand extends Command {
 				super(opts);
 
 				this._callback = opts.handler;
+				consoleObservableLogger.debug(`constructor(opts=${opts}): this._callback → ${this._callback}`);
 			}
 
 			public runEditorCommand(accessor: ServicesAccessor, editor: ICodeEditor, args: unknown): void {
@@ -367,6 +372,8 @@ export abstract class EditorAction extends EditorCommand {
 
 		function withDefaults(item: Partial<ICommandMenuOptions>): ICommandMenuOptions {
 			if (!item.menuId) {
+				consoleObservableLogger.debug(`>>> Entering withDefaults(item=${item})`);
+				consoleObservableLogger.debug(`<<< Exiting withDefaults(item=${item})`);
 				item.menuId = MenuId.EditorContext;
 			}
 			if (!item.title) {

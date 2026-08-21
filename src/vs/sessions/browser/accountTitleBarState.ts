@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -109,6 +110,8 @@ export interface IAccountTitleBarState {
 
 export function getAccountProfileImageUrl(accountProviderId: string | undefined, accountName: string | undefined, accountIcon?: URI): string | undefined {
 	if (accountIcon) {
+		consoleObservableLogger.debug(`>>> Entering getAccountProfileImageUrl(accountProviderId=${accountProviderId},accountName=${accountName},accountIcon=${accountIcon})`);
+		consoleObservableLogger.debug(`<<< Exiting getAccountProfileImageUrl(accountProviderId=${accountProviderId},accountName=${accountName},accountIcon=${accountIcon})`);
 		return FileAccess.uriToBrowserUri(accountIcon).toString(true);
 	}
 
@@ -121,6 +124,8 @@ export function getAccountProfileImageUrl(accountProviderId: string | undefined,
 
 export function getAccountTitleBarBadgeKey(state: IAccountTitleBarState): string | undefined {
 	if (!state.dotBadge) {
+		consoleObservableLogger.debug(`>>> Entering getAccountTitleBarBadgeKey(state=${state})`);
+	consoleObservableLogger.debug(`<<< Exiting getAccountTitleBarBadgeKey(state=${state})`);
 		return undefined;
 	}
 
@@ -129,6 +134,7 @@ export function getAccountTitleBarBadgeKey(state: IAccountTitleBarState): string
 
 export function getAccountTitleBarState(context: IAccountTitleBarStateContext): IAccountTitleBarState {
 	if (context.isAccountLoading) {
+		consoleObservableLogger.debug(`>>> Entering getAccountTitleBarState(context=${context})`);
 		return {
 			source: 'account',
 			kind: 'default',
@@ -140,6 +146,7 @@ export function getAccountTitleBarState(context: IAccountTitleBarStateContext): 
 	}
 
 	const copilotState = getCopilotPresentation(context.entitlement, context.sentiment, context.quotas, context.allowSignedOutWhenUsable);
+	consoleObservableLogger.debug(`getAccountTitleBarState(context=${context}): copilotState → ${copilotState}`);
 	if (copilotState) {
 		return copilotState;
 	}
@@ -240,6 +247,7 @@ function getCopilotPresentation(
 function getLowestPositivePercent(...quotas: Array<IQuotaSnapshot | undefined>): number | undefined {
 	let lowest: number | undefined;
 	for (const quota of quotas) {
+		consoleObservableLogger.debug(`>>> Entering getLowestPositivePercent(quotas=${quotas})`);
 		if (typeof quota?.percentRemaining !== 'number' || quota.percentRemaining <= 0) {
 			continue;
 		}
@@ -254,6 +262,8 @@ function getLowestPositivePercent(...quotas: Array<IQuotaSnapshot | undefined>):
 
 function getQuotaReachedAriaLabel(chatQuotaExceeded: boolean, completionsQuotaExceeded: boolean): string {
 	if (chatQuotaExceeded && completionsQuotaExceeded) {
+		consoleObservableLogger.debug(`>>> Entering getQuotaReachedAriaLabel(chatQuotaExceeded=${chatQuotaExceeded},completionsQuotaExceeded=${completionsQuotaExceeded})`);
+		consoleObservableLogger.debug(`<<< Exiting getQuotaReachedAriaLabel(chatQuotaExceeded=${chatQuotaExceeded},completionsQuotaExceeded=${completionsQuotaExceeded})`);
 		return localize('copilotAllQuotaReachedAria', "GitHub Copilot chat and inline suggestion quota reached");
 	}
 

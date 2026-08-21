@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -50,22 +51,31 @@ class SplitPaneContainer extends Disposable {
 		this._height = this._container.offsetHeight;
 		this._createSplitView();
 		this._splitView.layout(this.orientation === Orientation.HORIZONTAL ? this._width : this._height);
+		consoleObservableLogger.debug(`constructor(_container=${_container},orientation=${orientation}): this._height → ${this._height}`);
 	}
 
 	private _createSplitView(): void {
+		consoleObservableLogger.debug('>>> Entering _createSplitView()');
 		this._splitViewDisposables.clear();
 		this._splitView = new SplitView(this._container, { orientation: this.orientation });
 		this._splitViewDisposables.add(this._splitView);
 		this._splitViewDisposables.add(this._splitView.onDidSashReset(() => this._splitView.distributeViewSizes()));
+		consoleObservableLogger.debug('<<< Exiting _createSplitView()');
 	}
 
 	split(instance: ITerminalInstance, index: number): void {
+		consoleObservableLogger.debug(`>>> Entering split(instance=${instance},index=${index})`);
 		this._addChild(instance, index);
+		consoleObservableLogger.debug(`<<< Exiting split(instance=${instance},index=${index})`);
+		consoleObservableLogger.debug(`>>> Entering split(shellLaunchConfig=${shellLaunchConfig})`);
+		consoleObservableLogger.debug(`split(shellLaunchConfig=${shellLaunchConfig}): instance → ${instance}`);
+		consoleObservableLogger.debug(`<<< Exiting split(shellLaunchConfig=${shellLaunchConfig})`);
 	}
 
 	resizePane(index: number, direction: Direction, amount: number): void {
 		// Only resize when there is more than one pane
 		if (this._children.length <= 1) {
+			consoleObservableLogger.debug(`>>> Entering resizePane(index=${index},direction=${direction},amount=${amount})`);
 			return;
 		}
 
@@ -93,6 +103,7 @@ class SplitPaneContainer extends Disposable {
 			amount = Constants.SplitPaneMinSize - sizes[index];
 		} else if (sizes[indexToChange] - amount < Constants.SplitPaneMinSize) {
 			amount = sizes[indexToChange] - Constants.SplitPaneMinSize;
+			consoleObservableLogger.warn(`resizePane(index=${index},direction=${direction},amount=${amount}): amount → ${amount}`);
 		}
 
 		// Apply the size change
@@ -101,10 +112,14 @@ class SplitPaneContainer extends Disposable {
 		for (let i = 0; i < this._splitView.length - 1; i++) {
 			this._splitView.resizeView(i, sizes[i]);
 		}
+		consoleObservableLogger.debug(`>>> Entering resizePane(direction=${direction})`);
+		consoleObservableLogger.debug(`<<< Exiting resizePane(index=${index},direction=${direction},amount=${amount})`);
 	}
 
 	resizePanes(relativeSizes: number[]): void {
 		if (this._children.length <= 1) {
+			consoleObservableLogger.debug(`>>> Entering resizePanes(relativeSizes=${relativeSizes})`);
+			consoleObservableLogger.debug(`<<< Exiting resizePanes(relativeSizes=${relativeSizes})`);
 			return;
 		}
 
@@ -117,11 +132,15 @@ class SplitPaneContainer extends Disposable {
 		for (let i = 0; i < this._splitView.length; i++) {
 			this._splitView.resizeView(i, totalSize * relativeSizes[i]);
 		}
+		consoleObservableLogger.debug(`resizePanes(relativeSizes=${relativeSizes}): this._initialRelativeSizes → ${this._initialRelativeSizes}`);
 	}
 
 	getPaneSize(instance: ITerminalInstance): number {
 		const paneForInstance = this._terminalToPane.get(instance);
+		consoleObservableLogger.debug(`getPaneSize(instance=${instance}): paneForInstance → ${paneForInstance}`);
 		if (!paneForInstance) {
+			consoleObservableLogger.debug(`>>> Entering getPaneSize(instance=${instance})`);
+			consoleObservableLogger.debug(`<<< Exiting getPaneSize(instance=${instance})`);
 			return 0;
 		}
 
@@ -131,8 +150,11 @@ class SplitPaneContainer extends Disposable {
 
 	private _addChild(instance: ITerminalInstance, index: number): void {
 		const child = new SplitPane(instance, this.orientation === Orientation.HORIZONTAL ? this._height : this._width);
+		consoleObservableLogger.debug(`_addChild(instance=${instance},index=${index}): child → ${child}`);
 		child.orientation = this.orientation;
 		if (isNumber(index)) {
+			consoleObservableLogger.debug(`>>> Entering _addChild(instance=${instance},index=${index})`);
+			consoleObservableLogger.debug(`<<< Exiting _addChild(instance=${instance},index=${index})`);
 			this._children.splice(index, 0, child);
 		} else {
 			this._children.push(child);
@@ -148,8 +170,10 @@ class SplitPaneContainer extends Disposable {
 	remove(instance: ITerminalInstance): void {
 		let index: number | null = null;
 		for (let i = 0; i < this._children.length; i++) {
+			consoleObservableLogger.debug(`>>> Entering remove(instance=${instance})`);
 			if (this._children[i].instance === instance) {
 				index = i;
+			consoleObservableLogger.debug(`<<< Exiting remove(instance=${instance})`);
 			}
 		}
 		if (index !== null) {
@@ -164,20 +188,29 @@ class SplitPaneContainer extends Disposable {
 		this._width = width;
 		this._height = height;
 		if (this.orientation === Orientation.HORIZONTAL) {
+			consoleObservableLogger.debug(`>>> Entering layout(width=${width},height=${height})`);
+			consoleObservableLogger.debug(`layout(width=${width},height=${height}): this._width → ${this._width}`);
+			consoleObservableLogger.debug(`layout(width=${width},height=${height}): this._height → ${this._height}`);
 			this._children.forEach(c => c.orthogonalLayout(height));
 			this._splitView.layout(width);
 		} else {
 			this._children.forEach(c => c.orthogonalLayout(width));
 			this._splitView.layout(height);
+			consoleObservableLogger.debug(`<<< Exiting layout(width=${width},height=${height})`);
+			consoleObservableLogger.debug(`layout(width=${width},height=${height}): this._initialRelativeSizes → ${this._initialRelativeSizes}`);
 		}
+		consoleObservableLogger.debug(`>>> Entering layout(size=${size})`);
+		consoleObservableLogger.debug(`<<< Exiting layout(size=${size})`);
 	}
 
 	setOrientation(orientation: Orientation): void {
 		if (this.orientation === orientation) {
+			consoleObservableLogger.debug(`>>> Entering setOrientation(orientation=${orientation})`);
 			return;
 		}
 		this.orientation = orientation;
 
+		consoleObservableLogger.debug(`setOrientation(orientation=${orientation}): this.orientation → ${this.orientation}`);
 		// Remove old split view
 		while (this._container.children.length > 0) {
 			this._container.children[0].remove();
@@ -188,6 +221,7 @@ class SplitPaneContainer extends Disposable {
 		this._withDisabledLayout(() => {
 			this._children.forEach(child => {
 				child.orientation = orientation;
+				consoleObservableLogger.debug(`setOrientation(orientation=${orientation}): child.orientation → ${child.orientation}`);
 				this._splitView.addView(child, 1);
 			});
 		});
@@ -225,6 +259,7 @@ class SplitPane implements IView {
 	layout(size: number): void {
 		// Only layout when both sizes are known
 		if (!size || !this.orthogonalSize) {
+			consoleObservableLogger.debug(`>>> Entering layout(size=${size})`);
 			return;
 		}
 
@@ -232,11 +267,16 @@ class SplitPane implements IView {
 			this.instance.layout({ width: this.orthogonalSize, height: size });
 		} else {
 			this.instance.layout({ width: size, height: this.orthogonalSize });
+			consoleObservableLogger.debug(`<<< Exiting layout(size=${size})`);
 		}
+		consoleObservableLogger.debug(`layout(width=${width},height=${height}): this._panelPosition → ${this._panelPosition}`);
+		consoleObservableLogger.debug(`layout(width=${width},height=${height}): this._terminalLocation → ${this._terminalLocation}`);
 	}
 
 	orthogonalLayout(size: number): void {
+		consoleObservableLogger.debug(`>>> Entering orthogonalLayout(size=${size})`);
 		this.orthogonalSize = size;
+		consoleObservableLogger.debug(`<<< Exiting orthogonalLayout(size=${size})`);
 	}
 }
 
@@ -284,6 +324,7 @@ export class TerminalGroup extends Disposable implements ITerminalGroup {
 		@IInstantiationService private readonly _instantiationService: IInstantiationService
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(_container=${_container},shellLaunchConfigOrInstance=${shellLaunchConfigOrInstance},_terminalConfigurationService=${_terminalConfigurationService},_terminalInstanceService=${_terminalInstanceService},_paneCompositePartService=${_paneCompositePartService},_layoutService=${_layoutService},_viewDescriptorService=${_viewDescriptorService},_instantiationService=${_instantiationService})`);
 		if (shellLaunchConfigOrInstance) {
 			this.addInstance(shellLaunchConfigOrInstance);
 		}
@@ -295,7 +336,9 @@ export class TerminalGroup extends Disposable implements ITerminalGroup {
 			if (this._container && this._groupElement) {
 				this._groupElement.remove();
 				this._groupElement = undefined;
+				consoleObservableLogger.debug(`<<< Exiting constructor(_container=${_container},shellLaunchConfigOrInstance=${shellLaunchConfigOrInstance},_terminalConfigurationService=${_terminalConfigurationService},_terminalInstanceService=${_terminalInstanceService},_paneCompositePartService=${_paneCompositePartService},_layoutService=${_layoutService},_viewDescriptorService=${_viewDescriptorService},_instantiationService=${_instantiationService})`);
 			}
+		consoleObservableLogger.debug(`<<< Exiting constructor(instance=${instance},orthogonalSize=${orthogonalSize})`);
 		}));
 	}
 
@@ -304,7 +347,10 @@ export class TerminalGroup extends Disposable implements ITerminalGroup {
 		// if a parent terminal is provided, find it
 		// otherwise, parent is the active terminal
 		const parentIndex = parentTerminalId ? this._terminalInstances.findIndex(t => t.instanceId === parentTerminalId) : this._activeInstanceIndex;
+		consoleObservableLogger.debug(`addInstance(shellLaunchConfigOrInstance=${shellLaunchConfigOrInstance},parentTerminalId=${parentTerminalId}): parentIndex → ${parentIndex}`);
 		if (hasKey(shellLaunchConfigOrInstance, { instanceId: true })) {
+			consoleObservableLogger.debug(`>>> Entering addInstance(shellLaunchConfigOrInstance=${shellLaunchConfigOrInstance},parentTerminalId=${parentTerminalId})`);
+			consoleObservableLogger.debug(`<<< Exiting addInstance(shellLaunchConfigOrInstance=${shellLaunchConfigOrInstance},parentTerminalId=${parentTerminalId})`);
 			instance = shellLaunchConfigOrInstance;
 		} else {
 			instance = this._terminalInstanceService.createInstance(shellLaunchConfigOrInstance, TerminalLocation.Panel);
@@ -313,6 +359,7 @@ export class TerminalGroup extends Disposable implements ITerminalGroup {
 			this._terminalInstances.push(instance);
 			this._activeInstanceIndex = 0;
 		} else {
+			consoleObservableLogger.debug(`addInstance(shellLaunchConfigOrInstance=${shellLaunchConfigOrInstance},parentTerminalId=${parentTerminalId}): this._activeInstanceIndex → ${this._activeInstanceIndex}`);
 			this._terminalInstances.splice(parentIndex + 1, 0, instance);
 		}
 		this._initInstanceListeners(instance);
@@ -325,10 +372,13 @@ export class TerminalGroup extends Disposable implements ITerminalGroup {
 	}
 
 	override dispose(): void {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		this._terminalInstances = [];
 		this._onInstancesChanged.fire();
 		this._splitPaneContainer?.dispose();
+		consoleObservableLogger.debug(`dispose(): this._terminalInstances → ${this._terminalInstances}`);
 		super.dispose();
+		consoleObservableLogger.debug('<<< Exiting dispose()');
 	}
 
 	get activeInstance(): ITerminalInstance | undefined {
@@ -341,6 +391,8 @@ export class TerminalGroup extends Disposable implements ITerminalGroup {
 	getLayoutInfo(isActive: boolean): ITerminalTabLayoutInfoById {
 		const instances = this.terminalInstances.filter(instance => isNumber(instance.persistentProcessId) && instance.shouldPersist);
 		const totalSize = instances.map(t => this._splitPaneContainer?.getPaneSize(t) || 0).reduce((total, size) => total += size, 0);
+		consoleObservableLogger.debug(`>>> Entering getLayoutInfo(isActive=${isActive})`);
+		consoleObservableLogger.debug(`<<< Exiting getLayoutInfo(isActive=${isActive})`);
 		return {
 			isActive: isActive,
 			activePersistentProcessId: this.activeInstance ? this.activeInstance.persistentProcessId : undefined,
@@ -354,6 +406,7 @@ export class TerminalGroup extends Disposable implements ITerminalGroup {
 	}
 
 	private _initInstanceListeners(instance: ITerminalInstance) {
+		consoleObservableLogger.debug(`>>> Entering _initInstanceListeners(instance=${instance})`);
 		this._instanceDisposables.set(instance.instanceId, [
 			instance.onDisposed(instance => {
 				this._onDidDisposeInstance.fire(instance);
@@ -362,20 +415,26 @@ export class TerminalGroup extends Disposable implements ITerminalGroup {
 			instance.onDidFocus(instance => {
 				this._setActiveInstance(instance);
 				this._onDidFocusInstance.fire(instance);
+				consoleObservableLogger.debug(`<<< Exiting _initInstanceListeners(instance=${instance})`);
 			}),
 			instance.capabilities.onDidChangeCapabilities(() => this._onDidChangeInstanceCapability.fire(instance)),
 		]);
 	}
 
 	private _handleOnDidDisposeInstance(instance: ITerminalInstance) {
+		consoleObservableLogger.debug(`>>> Entering _handleOnDidDisposeInstance(instance=${instance})`);
 		this._removeInstance(instance);
+		consoleObservableLogger.debug(`<<< Exiting _handleOnDidDisposeInstance(instance=${instance})`);
 	}
 
 	removeInstance(instance: ITerminalInstance) {
+		consoleObservableLogger.debug(`>>> Entering removeInstance(instance=${instance})`);
 		this._removeInstance(instance);
+		consoleObservableLogger.debug(`<<< Exiting removeInstance(instance=${instance})`);
 	}
 
 	private _removeInstance(instance: ITerminalInstance) {
+		consoleObservableLogger.debug(`>>> Entering _removeInstance(instance=${instance})`);
 		const index = this._terminalInstances.indexOf(instance);
 		if (index === -1) {
 			return;
@@ -401,6 +460,7 @@ export class TerminalGroup extends Disposable implements ITerminalGroup {
 		if (this._terminalInstances.length === 0) {
 			this._hadFocusOnExit = instance.hadFocusOnExit;
 			this._onDisposed.fire(this);
+			consoleObservableLogger.debug(`_removeInstance(instance=${instance}): this._hadFocusOnExit → ${this._hadFocusOnExit}`);
 			this.dispose();
 		} else {
 			this._onInstancesChanged.fire();
@@ -408,19 +468,26 @@ export class TerminalGroup extends Disposable implements ITerminalGroup {
 
 		// Dispose instance event listeners
 		const disposables = this._instanceDisposables.get(instance.instanceId);
+		consoleObservableLogger.debug(`_removeInstance(instance=${instance}): disposables → ${disposables}`);
 		if (disposables) {
 			dispose(disposables);
 			this._instanceDisposables.delete(instance.instanceId);
 		}
+		consoleObservableLogger.debug(`<<< Exiting _removeInstance(instance=${instance})`);
 	}
 
 	moveInstance(instances: SingleOrMany<ITerminalInstance>, index: number, position: 'before' | 'after'): void {
 		instances = asArray(instances);
 		const hasInvalidInstance = instances.some(instance => !this.terminalInstances.includes(instance));
+		consoleObservableLogger.debug(`moveInstance(instances=${instances},index=${index},position=${position}): instances → ${instances}`);
+		consoleObservableLogger.debug(`moveInstance(instances=${instances},index=${index},position=${position}): hasInvalidInstance → ${hasInvalidInstance}`);
 		if (hasInvalidInstance) {
+			consoleObservableLogger.debug(`>>> Entering moveInstance(instances=${instances},index=${index},position=${position})`);
+			consoleObservableLogger.debug(`<<< Exiting moveInstance(instances=${instances},index=${index},position=${position})`);
 			return;
 		}
 		const insertIndex = position === 'before' ? index : index + 1;
+		consoleObservableLogger.debug(`moveInstance(instances=${instances},index=${index},position=${position}): insertIndex → ${insertIndex}`);
 		this._terminalInstances.splice(insertIndex, 0, ...instances);
 		for (const item of instances) {
 			const originSourceGroupIndex = position === 'after' ? this._terminalInstances.indexOf(item) : this._terminalInstances.lastIndexOf(item);
@@ -437,14 +504,19 @@ export class TerminalGroup extends Disposable implements ITerminalGroup {
 	}
 
 	private _setActiveInstance(instance: ITerminalInstance) {
+		consoleObservableLogger.debug(`>>> Entering _setActiveInstance(instance=${instance})`);
 		this.setActiveInstanceByIndex(this._getIndexFromId(instance.instanceId));
+		consoleObservableLogger.debug(`<<< Exiting _setActiveInstance(instance=${instance})`);
 	}
 
 	private _getIndexFromId(terminalId: number): number {
 		let terminalIndex = -1;
+		consoleObservableLogger.debug(`_getIndexFromId(terminalId=${terminalId}): terminalIndex → ${terminalIndex}`);
 		this.terminalInstances.forEach((terminalInstance, i) => {
+			consoleObservableLogger.debug(`>>> Entering _getIndexFromId(terminalId=${terminalId})`);
 			if (terminalInstance.instanceId === terminalId) {
 				terminalIndex = i;
+			consoleObservableLogger.debug(`<<< Exiting _getIndexFromId(terminalId=${terminalId})`);
 			}
 		});
 		if (terminalIndex === -1) {
@@ -456,12 +528,15 @@ export class TerminalGroup extends Disposable implements ITerminalGroup {
 	setActiveInstanceByIndex(index: number, force?: boolean): void {
 		// Check for invalid value
 		if (index < 0 || index >= this._terminalInstances.length) {
+			consoleObservableLogger.debug(`>>> Entering setActiveInstanceByIndex(index=${index},force=${force})`);
+			consoleObservableLogger.debug(`<<< Exiting setActiveInstanceByIndex(index=${index},force=${force})`);
 			return;
 		}
 
 		const oldActiveInstance = this.activeInstance;
 		this._activeInstanceIndex = index;
 		if (oldActiveInstance !== this.activeInstance || force) {
+			consoleObservableLogger.debug(`setActiveInstanceByIndex(index=${index},force=${force}): this._activeInstanceIndex → ${this._activeInstanceIndex}`);
 			this._onInstancesChanged.fire();
 			this._onDidChangeActiveInstance.fire(this.activeInstance);
 		}
@@ -472,6 +547,8 @@ export class TerminalGroup extends Disposable implements ITerminalGroup {
 
 		// If we already have a group element, we can reparent it
 		if (!this._groupElement) {
+			consoleObservableLogger.debug(`>>> Entering attachToElement(element=${element})`);
+			consoleObservableLogger.debug(`attachToElement(element=${element}): this._container → ${this._container}`);
 			this._groupElement = document.createElement('div');
 			this._groupElement.classList.add('terminal-group');
 		}
@@ -481,6 +558,7 @@ export class TerminalGroup extends Disposable implements ITerminalGroup {
 			this._panelPosition = this._layoutService.getPanelPosition();
 			this._terminalLocation = this._viewDescriptorService.getViewLocationById(TERMINAL_VIEW_ID)!;
 			const orientation = this._terminalLocation === ViewContainerLocation.Panel && isHorizontal(this._panelPosition) ? Orientation.HORIZONTAL : Orientation.VERTICAL;
+			consoleObservableLogger.debug(`attachToElement(element=${element}): orientation → ${orientation}`);
 			this._splitPaneContainer = this._instantiationService.createInstance(SplitPaneContainer, this._groupElement, orientation);
 			this.terminalInstances.forEach(instance => this._splitPaneContainer!.split(instance, this._activeInstanceIndex + 1));
 		}
@@ -509,7 +587,9 @@ export class TerminalGroup extends Disposable implements ITerminalGroup {
 	}
 
 	private _getBellTitle(instance: ITerminalInstance) {
+		consoleObservableLogger.debug(`>>> Entering _getBellTitle(instance=${instance})`);
 		if (this._terminalConfigurationService.config.enableBell && instance.statusList.statuses.some(e => e.id === TerminalStatus.Bell)) {
+		consoleObservableLogger.debug(`<<< Exiting _getBellTitle(instance=${instance})`);
 			return '*';
 		}
 		return '';
@@ -518,9 +598,11 @@ export class TerminalGroup extends Disposable implements ITerminalGroup {
 	setVisible(visible: boolean): void {
 		this._visible = visible;
 		if (this._groupElement) {
+			consoleObservableLogger.debug(`>>> Entering setVisible(visible=${visible})`);
 			this._groupElement.style.display = visible ? '' : 'none';
 		}
 		this.terminalInstances.forEach(i => i.setVisible(visible));
+		consoleObservableLogger.debug(`setVisible(visible=${visible}): this._visible → ${this._visible}`);
 	}
 
 	split(shellLaunchConfig: IShellLaunchConfig): ITerminalInstance {
@@ -531,17 +613,22 @@ export class TerminalGroup extends Disposable implements ITerminalGroup {
 	}
 
 	addDisposable(disposable: IDisposable): void {
+		consoleObservableLogger.debug(`>>> Entering addDisposable(disposable=${disposable})`);
 		this._register(disposable);
+		consoleObservableLogger.debug(`<<< Exiting addDisposable(disposable=${disposable})`);
 	}
 
 	layout(width: number, height: number): void {
 		if (this._splitPaneContainer) {
 			// Check if the panel position changed and rotate panes if so
 			const newPanelPosition = this._layoutService.getPanelPosition();
+			consoleObservableLogger.debug(`layout(width=${width},height=${height}): newPanelPosition → ${newPanelPosition}`);
 			const newTerminalLocation = this._viewDescriptorService.getViewLocationById(TERMINAL_VIEW_ID)!;
+			consoleObservableLogger.debug(`layout(width=${width},height=${height}): newTerminalLocation → ${newTerminalLocation}`);
 			const terminalPositionChanged = newPanelPosition !== this._panelPosition || newTerminalLocation !== this._terminalLocation;
 			if (terminalPositionChanged) {
 				const newOrientation = newTerminalLocation === ViewContainerLocation.Panel && isHorizontal(newPanelPosition) ? Orientation.HORIZONTAL : Orientation.VERTICAL;
+				consoleObservableLogger.debug(`layout(width=${width},height=${height}): newOrientation → ${newOrientation}`);
 				this._splitPaneContainer.setOrientation(newOrientation);
 				this._panelPosition = newPanelPosition;
 				this._terminalLocation = newTerminalLocation;
@@ -556,13 +643,17 @@ export class TerminalGroup extends Disposable implements ITerminalGroup {
 	}
 
 	focusPreviousPane(): void {
+		consoleObservableLogger.debug('>>> Entering focusPreviousPane()');
 		const newIndex = this._activeInstanceIndex === 0 ? this._terminalInstances.length - 1 : this._activeInstanceIndex - 1;
 		this.setActiveInstanceByIndex(newIndex);
+		consoleObservableLogger.debug('<<< Exiting focusPreviousPane()');
 	}
 
 	focusNextPane(): void {
+		consoleObservableLogger.debug('>>> Entering focusNextPane()');
 		const newIndex = this._activeInstanceIndex === this._terminalInstances.length - 1 ? 0 : this._activeInstanceIndex + 1;
 		this.setActiveInstanceByIndex(newIndex);
+		consoleObservableLogger.debug('<<< Exiting focusNextPane()');
 	}
 
 	private _getPosition(): Position {
@@ -574,11 +665,14 @@ export class TerminalGroup extends Disposable implements ITerminalGroup {
 			case ViewContainerLocation.AuxiliaryBar:
 				return this._layoutService.getSideBarPosition() === Position.LEFT ? Position.RIGHT : Position.LEFT;
 			default:
+				consoleObservableLogger.debug('<<< Exiting _getPosition()');
 				return this._panelPosition;
 		}
 	}
 
 	private _getOrientation(): Orientation {
+		consoleObservableLogger.debug('>>> Entering _getOrientation()');
+		consoleObservableLogger.debug('<<< Exiting _getOrientation()');
 		return isHorizontal(this._getPosition()) ? Orientation.HORIZONTAL : Orientation.VERTICAL;
 	}
 
@@ -588,16 +682,20 @@ export class TerminalGroup extends Disposable implements ITerminalGroup {
 		}
 
 		const isHorizontalResize = (direction === Direction.Left || direction === Direction.Right);
+		consoleObservableLogger.debug(`resizePane(direction=${direction}): isHorizontalResize → ${isHorizontalResize}`);
 
 		const groupOrientation = this._getOrientation();
+		consoleObservableLogger.debug(`resizePane(direction=${direction}): groupOrientation → ${groupOrientation}`);
 
 		const shouldResizePart =
 			(isHorizontalResize && groupOrientation === Orientation.VERTICAL) ||
 			(!isHorizontalResize && groupOrientation === Orientation.HORIZONTAL);
 
 		const font = this._terminalConfigurationService.getFont(getWindow(this._groupElement));
+		consoleObservableLogger.debug(`resizePane(direction=${direction}): font → ${font}`);
 		// TODO: Support letter spacing and line height
 		const charSize = (isHorizontalResize ? font.charWidth : font.charHeight);
+		consoleObservableLogger.debug(`resizePane(direction=${direction}): charSize → ${charSize}`);
 
 		if (charSize) {
 			let resizeAmount = charSize * Constants.ResizePartCellCount;
@@ -605,6 +703,7 @@ export class TerminalGroup extends Disposable implements ITerminalGroup {
 			if (shouldResizePart) {
 
 				const position = this._getPosition();
+				consoleObservableLogger.debug(`resizePane(direction=${direction}): position → ${position}`);
 				const shouldShrink =
 					(position === Position.LEFT && direction === Direction.Left) ||
 					(position === Position.RIGHT && direction === Direction.Right) ||

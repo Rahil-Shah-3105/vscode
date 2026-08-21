@@ -8,6 +8,7 @@ import { URI } from '../../../../base/common/uri.js';
 import { generateUuid } from '../../../../base/common/uuid.js';
 import { localize } from '../../../../nls.js';
 import type { CreateTerminalParams } from '../../common/state/protocol/commands.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { TerminalClaimKind, type TerminalSessionClaim } from '../../common/state/protocol/state.js';
 import { ActionType } from '../../common/state/sessionActions.js';
 import { isAhpChatChannel, parseRequiredSessionUriFromChatUri, ToolCallConfirmationReason, ToolResultContentType, type ToolResultContent, type URI as ProtocolURI } from '../../common/state/sessionState.js';
@@ -31,17 +32,22 @@ export class BangLocalCommand extends Disposable implements ILocalChatCommand {
 
 	constructor(private readonly _context: ILocalChatCommandContext) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(ILocalChatCommandContext=${ILocalChatCommandContext})`);
 		this._register(toDisposable(() => {
 			for (const terminalUri of this._terminals) {
 				this._context.terminalManager.disposeTerminal(terminalUri);
 			}
 			this._terminals.clear();
+			consoleObservableLogger.debug(`<<< Exiting constructor(ILocalChatCommandContext=${ILocalChatCommandContext})`);
 		}));
 	}
 
 	tryHandle(request: ILocalChatCommandRequest): ILocalChatCommandHandling | undefined {
 		const command = parseBangCommand(request.text);
+		consoleObservableLogger.debug(`tryHandle(request=${request}): command → ${command}`);
 		if (command === undefined) {
+			consoleObservableLogger.debug(`>>> Entering tryHandle(request=${request})`);
+			consoleObservableLogger.debug(`<<< Exiting tryHandle(request=${request})`);
 			return undefined;
 		}
 		// The raw command doubles as a provisional title so a brand-new session
@@ -52,15 +58,24 @@ export class BangLocalCommand extends Disposable implements ILocalChatCommand {
 	private async _run(turnChannel: ProtocolURI, turnId: string, command: string): Promise<void> {
 		const ctx = this._context;
 		const sessionChannel = isAhpChatChannel(turnChannel) ? parseRequiredSessionUriFromChatUri(turnChannel) : turnChannel;
+		consoleObservableLogger.debug(`_run(turnChannel=${turnChannel},turnId=${turnId},command=${command}): sessionChannel → ${sessionChannel}`);
 		const toolCallId = generateUuid();
+		consoleObservableLogger.debug(`_run(turnChannel=${turnChannel},turnId=${turnId},command=${command}): toolCallId → ${toolCallId}`);
 		const terminalUri = `agenthost-terminal://bang/${generateUuid()}`;
+		consoleObservableLogger.debug(`_run(turnChannel=${turnChannel},turnId=${turnId},command=${command}): terminalUri → ${terminalUri}`);
 		const displayName = localize('agentHostBang.terminal', "Terminal");
+		consoleObservableLogger.debug(`_run(turnChannel=${turnChannel},turnId=${turnId},command=${command}): displayName → ${displayName}`);
 		let terminalCreated = false;
+		consoleObservableLogger.debug(`_run(turnChannel=${turnChannel},turnId=${turnId},command=${command}): terminalCreated → ${terminalCreated}`);
 		try {
 			const workingDirStr = ctx.getState(sessionChannel)?.workingDirectories?.[0];
+			consoleObservableLogger.debug(`_run(turnChannel=${turnChannel},turnId=${turnId},command=${command}): workingDirStr → ${workingDirStr}`);
 			const cwd = workingDirStr ? URI.parse(workingDirStr).fsPath : undefined;
+			consoleObservableLogger.debug(`_run(turnChannel=${turnChannel},turnId=${turnId},command=${command}): cwd → ${cwd}`);
 			const shellPath = await ctx.terminalManager.getDefaultShell();
+			consoleObservableLogger.debug(`_run(turnChannel=${turnChannel},turnId=${turnId},command=${command}): shellPath → ${shellPath}`);
 			const shellType = shellTypeForExecutable(shellPath);
+			consoleObservableLogger.debug(`_run(turnChannel=${turnChannel},turnId=${turnId},command=${command}): shellType → ${shellType}`);
 
 			// Surface the command as a tool call and transition it straight to
 			// running — the user typed it explicitly, so no confirmation.
@@ -103,9 +118,13 @@ export class BangLocalCommand extends Disposable implements ILocalChatCommand {
 			});
 
 			const result = await executeShellCommand({ terminalUri, shellType }, command, DEFAULT_SHELL_COMMAND_TIMEOUT_MS, ctx.terminalManager, ctx.logService);
+			consoleObservableLogger.debug(`_run(turnChannel=${turnChannel},turnId=${turnId},command=${command}): result → ${result}`);
 			const { success, pastTenseMessage } = this._summarizeResult(result);
 			const content: ToolResultContent[] = [terminalContent];
 			if (result.output) {
+				consoleObservableLogger.debug(`>>> Entering _run(turnChannel=${turnChannel},turnId=${turnId},command=${command})`);
+				consoleObservableLogger.error(`Exception in _run(turnChannel=${turnChannel},turnId=${turnId},command=${command}): ${(err as Error).message}`, err);
+				consoleObservableLogger.debug(`<<< Exiting _run(turnChannel=${turnChannel},turnId=${turnId},command=${command})`);
 				content.push({ type: ToolResultContentType.Text, text: result.output });
 			}
 			ctx.dispatch(turnChannel, {
@@ -152,6 +171,7 @@ export class BangLocalCommand extends Disposable implements ILocalChatCommand {
 			case 'background':
 				return { success: true, pastTenseMessage: localize('agentHostBang.background', "Command is running in the background") };
 			case 'altBuffer':
+				consoleObservableLogger.debug(`<<< Exiting _summarizeResult(result=${result})`);
 				return { success: true, pastTenseMessage: localize('agentHostBang.interactive', "Command opened an interactive terminal") };
 		}
 	}

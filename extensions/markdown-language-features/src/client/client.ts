@@ -11,11 +11,14 @@ import { looksLikeMarkdownPath, markdownFileExtensions, markdownLanguageIds } fr
 import { FileWatcherManager } from './fileWatchingManager';
 import { InMemoryDocument } from './inMemoryDocument';
 import * as proto from './protocol';
+const logger = new VsCodeOutputLogger();
 import { VsCodeMdWorkspace } from './workspace';
 
 export type LanguageClientConstructor = (name: string, description: string, clientOptions: lsp.LanguageClientOptions) => lsp.BaseLanguageClient;
 
 function toLspRange(range: vscode.Range): lsp.Range {
+	logger.debug(`>>> Entering toLspRange(range=${range})`);
+	logger.debug(`<<< Exiting toLspRange(range=${range})`);
 	return lsp.Range.create(range.start.line, range.start.character, range.end.line, range.end.character);
 }
 
@@ -28,16 +31,22 @@ export class MdLanguageClient implements IDisposable {
 		client: lsp.BaseLanguageClient,
 		workspace: VsCodeMdWorkspace,
 	) {
+		logger.debug(`>>> Entering constructor(client=${client},workspace=${workspace})`);
 		this.#client = client;
+		logger.debug(`<<< Exiting constructor(client=${client},workspace=${workspace})`);
 		this.#workspace = workspace;
 	}
 
 	dispose(): void {
+		logger.debug('>>> Entering dispose()');
 		this.#client.stop();
 		this.#workspace.dispose();
+		logger.debug('<<< Exiting dispose()');
 	}
 
 	resolveLinkTarget(linkText: string, uri: vscode.Uri): Promise<proto.ResolvedDocumentLinkTarget> {
+		logger.debug(`>>> Entering resolveLinkTarget(linkText=${linkText},uri=${uri})`);
+		logger.debug(`<<< Exiting resolveLinkTarget(linkText=${linkText},uri=${uri})`);
 		return this.#client.sendRequest(proto.resolveLinkTarget, { linkText, uri: uri.toString() });
 	}
 
@@ -66,8 +75,10 @@ export class MdLanguageClient implements IDisposable {
 }
 
 export async function startClient(factory: LanguageClientConstructor, parser: IMdParser): Promise<MdLanguageClient> {
+logger.debug(`>>> Entering startClient(factory=${factory},parser=${parser})`);
 
 	const mdFileGlob = `**/*.{${markdownFileExtensions.join(',')}}`;
+	logger.debug(`startClient(factory=${factory},parser=${parser}): mdFileGlob → ${mdFileGlob}`);
 
 	const clientOptions: lsp.LanguageClientOptions = {
 		documentSelector: markdownLanguageIds,
@@ -83,6 +94,8 @@ export async function startClient(factory: LanguageClientConstructor, parser: IM
 			onChange: true,
 			onTabs: true,
 			match(_documentSelector, resource) {
+				logger.debug(`>>> Entering match(_documentSelector=${_documentSelector},resource=${resource})`);
+				logger.debug(`<<< Exiting match(_documentSelector=${_documentSelector},resource=${resource})`);
 				return looksLikeMarkdownPath(resource);
 			},
 		},
@@ -156,7 +169,9 @@ export async function startClient(factory: LanguageClientConstructor, parser: IM
 		const uri = vscode.Uri.parse(params.uri);
 
 		const sendWatcherChange = (kind: 'create' | 'change' | 'delete') => {
+			logger.debug(`>>> Entering sendWatcherChange(kind=${kind})`);
 			client.sendRequest(proto.fs_watcher_onChange, { id, uri: params.uri, kind });
+			logger.debug(`<<< Exiting sendWatcherChange(kind=${kind})`);
 		};
 
 		watchers.create(id, uri, params.watchParentDirs, {

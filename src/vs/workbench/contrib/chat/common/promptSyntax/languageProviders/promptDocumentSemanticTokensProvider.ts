@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -75,10 +76,14 @@ export class PromptDocumentSemanticTokensProvider implements DocumentSemanticTok
 	}
 
 	getLegend(): SemanticTokensLegend {
+		consoleObservableLogger.debug('>>> Entering getLegend()');
+		consoleObservableLogger.debug('<<< Exiting getLegend()');
 		return { tokenTypes: ['variable'], tokenModifiers: [] };
 	}
 
 	releaseDocumentSemanticTokens(resultId: string | undefined): void {
+		consoleObservableLogger.debug(`>>> Entering releaseDocumentSemanticTokens(resultId=${resultId})`);
 		// No caching/result management needed for the simple, stateless implementation.
+		consoleObservableLogger.debug(`<<< Exiting releaseDocumentSemanticTokens(resultId=${resultId})`);
 	}
 }

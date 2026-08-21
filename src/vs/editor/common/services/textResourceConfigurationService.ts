@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -32,6 +33,8 @@ export class TextResourceConfigurationService extends Disposable implements ITex
 	getValue<T>(resource: URI | undefined, at?: IPosition, section?: string): T;
 	getValue<T>(resource: URI | undefined, arg2?: unknown, arg3?: unknown): T {
 		if (typeof arg3 === 'string') {
+			consoleObservableLogger.debug(`>>> Entering getValue(resource=${resource},arg2=${arg2},arg3=${arg3})`);
+			consoleObservableLogger.debug(`<<< Exiting getValue(resource=${resource},arg2=${arg2},arg3=${arg3})`);
 			return this._getValue(resource, Position.isIPosition(arg2) ? arg2 : null, arg3);
 		}
 		return this._getValue(resource, null, typeof arg2 === 'string' ? arg2 : undefined);
@@ -49,6 +52,7 @@ export class TextResourceConfigurationService extends Disposable implements ITex
 
 	private deriveConfigurationTarget(configurationValue: IConfigurationValue<unknown>, language: string | null): ConfigurationTarget {
 		if (language) {
+			consoleObservableLogger.debug(`>>> Entering deriveConfigurationTarget(configurationValue=${configurationValue},language=${language})`);
 			if (configurationValue.memory?.override !== undefined) {
 				return ConfigurationTarget.MEMORY;
 			}
@@ -63,6 +67,7 @@ export class TextResourceConfigurationService extends Disposable implements ITex
 			}
 			if (configurationValue.userLocal?.override !== undefined) {
 				return ConfigurationTarget.USER_LOCAL;
+			consoleObservableLogger.debug(`<<< Exiting deriveConfigurationTarget(configurationValue=${configurationValue},language=${language})`);
 			}
 		}
 		if (configurationValue.memory?.value !== undefined) {
@@ -83,19 +88,26 @@ export class TextResourceConfigurationService extends Disposable implements ITex
 	private _getValue<T>(resource: URI | undefined, position: IPosition | null, section: string | undefined): T {
 		const language = resource ? this.getLanguage(resource, position) : undefined;
 		if (typeof section === 'undefined') {
+			consoleObservableLogger.debug(`>>> Entering _getValue(resource=${resource},position=${position},section=${section})`);
 			return this.configurationService.getValue<T>({ resource, overrideIdentifier: language });
 		}
 		return this.configurationService.getValue<T>(section, { resource, overrideIdentifier: language });
 	}
 
 	inspect<T>(resource: URI | undefined, position: IPosition | null, section: string): IConfigurationValue<Readonly<T>> {
+		consoleObservableLogger.debug(`>>> Entering inspect(resource=${resource},position=${position},section=${section})`);
 		const language = resource ? this.getLanguage(resource, position) : undefined;
+		consoleObservableLogger.debug(`inspect(resource=${resource},position=${position},section=${section}): language → ${language}`);
+		consoleObservableLogger.debug(`<<< Exiting inspect(resource=${resource},position=${position},section=${section})`);
 		return this.configurationService.inspect<T>(section, { resource, overrideIdentifier: language });
 	}
 
 	private getLanguage(resource: URI, position: IPosition | null): string | null {
 		const model = this.modelService.getModel(resource);
+		consoleObservableLogger.debug(`getLanguage(resource=${resource},position=${position}): model → ${model}`);
 		if (model) {
+			consoleObservableLogger.debug(`>>> Entering getLanguage(resource=${resource},position=${position})`);
+		consoleObservableLogger.debug(`<<< Exiting getLanguage(resource=${resource},position=${position})`);
 			return position ? model.getLanguageIdAtPosition(position.lineNumber, position.column) : model.getLanguageId();
 		}
 		return this.languageService.guessLanguageIdByFilepathOrFirstLine(resource);
@@ -105,14 +117,17 @@ export class TextResourceConfigurationService extends Disposable implements ITex
 		return {
 			affectedKeys: configurationChangeEvent.affectedKeys,
 			affectsConfiguration: (resource: URI | undefined, configuration: string) => {
+				consoleObservableLogger.debug(`>>> Entering toResourceConfigurationChangeEvent(configurationChangeEvent=${configurationChangeEvent})`);
 				const overrideIdentifier = resource ? this.getLanguage(resource, null) : undefined;
 				if (configurationChangeEvent.affectsConfiguration(configuration, { resource, overrideIdentifier })) {
+					consoleObservableLogger.debug(`toResourceConfigurationChangeEvent(configurationChangeEvent=${configurationChangeEvent}): overrideIdentifier → ${overrideIdentifier}`);
 					return true;
 				}
 				if (overrideIdentifier) {
 					//TODO@sandy081 workaround for https://github.com/microsoft/vscode/issues/240410
 					return configurationChangeEvent.affectedKeys.has(`[${overrideIdentifier}]`);
 				}
+				consoleObservableLogger.debug(`<<< Exiting toResourceConfigurationChangeEvent(configurationChangeEvent=${configurationChangeEvent})`);
 				return false;
 			}
 		};

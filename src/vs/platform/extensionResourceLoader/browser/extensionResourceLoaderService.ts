@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -34,8 +35,11 @@ class ExtensionResourceLoaderService extends AbstractExtensionResourceLoaderServ
 	async readExtensionResource(uri: URI): Promise<string> {
 		uri = FileAccess.uriToBrowserUri(uri);
 
+		consoleObservableLogger.debug(`readExtensionResource(uri=${uri}): uri → ${uri}`);
 		if (uri.scheme !== Schemas.http && uri.scheme !== Schemas.https && uri.scheme !== Schemas.data) {
+			consoleObservableLogger.debug(`>>> Entering readExtensionResource(uri=${uri})`); const _start = Date.now();
 			const result = await this._fileService.readFile(uri);
+			consoleObservableLogger.debug(`readExtensionResource(uri=${uri}): result → ${result}`);
 			return result.value.toString();
 		}
 
@@ -44,10 +48,12 @@ class ExtensionResourceLoaderService extends AbstractExtensionResourceLoaderServ
 			requestInit.headers = await this.getExtensionGalleryRequestHeaders();
 			requestInit.mode = 'cors'; /* set mode to cors so that above headers are always passed */
 		}
+		consoleObservableLogger.debug(`readExtensionResource(uri=${uri}): requestInit.mode → ${requestInit.mode}`);
 
 		const response = await fetch(uri.toString(true), requestInit);
 		if (response.status !== 200) {
 			this._logService.info(`Request to '${uri.toString(true)}' failed with status code ${response.status}`);
+		consoleObservableLogger.debug(`readExtensionResource(uri=${uri}): response → ${response}`);
 			throw new Error(response.statusText);
 		}
 		return response.text();

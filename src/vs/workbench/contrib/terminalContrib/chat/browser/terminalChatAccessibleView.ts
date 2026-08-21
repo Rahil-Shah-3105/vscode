@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -20,12 +21,17 @@ export class TerminalInlineChatAccessibleView implements IAccessibleViewImplemen
 	readonly when = TerminalChatContextKeys.focused;
 
 	getProvider(accessor: ServicesAccessor) {
+		consoleObservableLogger.debug(`>>> Entering getProvider(accessor=${accessor})`);
 		const terminalService = accessor.get(ITerminalService);
 		const menuService = accessor.get(IMenuService);
+		consoleObservableLogger.debug(`getProvider(accessor=${accessor}): terminalService → ${terminalService}`);
+		consoleObservableLogger.debug(`getProvider(accessor=${accessor}): menuService → ${menuService}`);
 		const actions: IAction[] = [];
 		const contextKeyService = TerminalChatController.activeChatController?.scopedContextKeyService;
+		consoleObservableLogger.debug(`getProvider(accessor=${accessor}): contextKeyService → ${contextKeyService}`);
 		if (contextKeyService) {
 			const menuActions = menuService.getMenuActions(MENU_TERMINAL_CHAT_WIDGET_STATUS, contextKeyService);
+			consoleObservableLogger.debug(`getProvider(accessor=${accessor}): menuActions → ${menuActions}`);
 			for (const action of menuActions) {
 				for (const a of action[1]) {
 					if (a instanceof MenuItemAction) {
@@ -40,6 +46,8 @@ export class TerminalInlineChatAccessibleView implements IAccessibleViewImplemen
 			return;
 		}
 		const responseContent = controller.lastResponseContent;
+		consoleObservableLogger.debug(`getProvider(accessor=${accessor}): responseContent → ${responseContent}`);
+		consoleObservableLogger.debug(`<<< Exiting getProvider(accessor=${accessor})`);
 		return new AccessibleContentProvider(
 			AccessibleViewProviderId.TerminalChat,
 			{ type: AccessibleViewType.View },

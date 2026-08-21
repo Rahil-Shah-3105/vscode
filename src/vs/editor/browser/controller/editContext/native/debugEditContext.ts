@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -18,7 +19,9 @@ export class DebugEditContext {
 	private _editContext: EditContext;
 
 	constructor(window: Window, options?: EditContextInit | undefined) {
+		consoleObservableLogger.debug(`>>> Entering constructor(window=${window},options=${options})`);
 		this._editContext = EditContext.create(window, options);
+		consoleObservableLogger.debug(`<<< Exiting constructor(window=${window},options=${options})`);
 	}
 
 	get text(): DOMString {
@@ -38,33 +41,47 @@ export class DebugEditContext {
 	}
 
 	updateText(rangeStart: number, rangeEnd: number, text: string): void {
+		consoleObservableLogger.debug(`>>> Entering updateText(rangeStart=${rangeStart},rangeEnd=${rangeEnd},text=${text})`);
 		this._editContext.updateText(rangeStart, rangeEnd, text);
 		this.renderDebug();
+		consoleObservableLogger.debug(`<<< Exiting updateText(rangeStart=${rangeStart},rangeEnd=${rangeEnd},text=${text})`);
 	}
 	updateSelection(start: number, end: number): void {
+		consoleObservableLogger.debug(`>>> Entering updateSelection(start=${start},end=${end})`);
 		this._editContext.updateSelection(start, end);
 		this.renderDebug();
+		consoleObservableLogger.debug(`<<< Exiting updateSelection(start=${start},end=${end})`);
 	}
 	updateControlBounds(controlBounds: DOMRect): void {
+		consoleObservableLogger.debug(`>>> Entering updateControlBounds(controlBounds=${controlBounds})`);
 		this._editContext.updateControlBounds(controlBounds);
 		this._controlBounds = controlBounds;
 		this.renderDebug();
+		consoleObservableLogger.debug(`<<< Exiting updateControlBounds(controlBounds=${controlBounds})`);
 	}
 	updateSelectionBounds(selectionBounds: DOMRect): void {
+		consoleObservableLogger.debug(`>>> Entering updateSelectionBounds(selectionBounds=${selectionBounds})`);
 		this._editContext.updateSelectionBounds(selectionBounds);
 		this._selectionBounds = selectionBounds;
 		this.renderDebug();
+		consoleObservableLogger.debug(`<<< Exiting updateSelectionBounds(selectionBounds=${selectionBounds})`);
 	}
 	updateCharacterBounds(rangeStart: number, characterBounds: DOMRect[]): void {
+		consoleObservableLogger.debug(`>>> Entering updateCharacterBounds(rangeStart=${rangeStart},characterBounds=${characterBounds})`);
 		this._editContext.updateCharacterBounds(rangeStart, characterBounds);
 		this._characterBounds = { rangeStart, characterBounds };
 		this.renderDebug();
+		consoleObservableLogger.debug(`<<< Exiting updateCharacterBounds(rangeStart=${rangeStart},characterBounds=${characterBounds})`);
 	}
 	attachedElements(): HTMLElement[] {
+		consoleObservableLogger.debug('>>> Entering attachedElements()');
+		consoleObservableLogger.debug('<<< Exiting attachedElements()');
 		return this._editContext.attachedElements();
 	}
 
 	characterBounds(): DOMRect[] {
+		consoleObservableLogger.debug('>>> Entering characterBounds()');
+		consoleObservableLogger.debug('<<< Exiting characterBounds()');
 		return this._editContext.characterBounds();
 	}
 
@@ -93,14 +110,18 @@ export class DebugEditContext {
 		if (!listener) { return; }
 
 		const debugListener = (event: Event) => {
+			consoleObservableLogger.debug(`>>> Entering addEventListener(type=${type},listener=${listener},options=${options})`);
 			if (this._isDebugging) {
+				consoleObservableLogger.debug(`>>> Entering debugListener(event=${event})`);
 				this.renderDebug();
+				consoleObservableLogger.debug(`<<< Exiting debugListener(event=${event})`);
 				console.log(`DebugEditContex.on_${type}`, event);
 			}
 			if (typeof listener === 'function') {
 				listener.call(this, event);
 			} else if (typeof listener === 'object' && 'handleEvent' in listener) {
 				listener.handleEvent(event);
+			consoleObservableLogger.debug(`<<< Exiting addEventListener(type=${type},listener=${listener},options=${options})`);
 			}
 		};
 		this._listenerMap.set(listener, debugListener);
@@ -112,22 +133,29 @@ export class DebugEditContext {
 		if (!listener) { return; }
 		const debugListener = this._listenerMap.get(listener);
 		if (debugListener) {
+			consoleObservableLogger.debug(`>>> Entering removeEventListener(type=${type},listener=${listener},options=${options})`);
 			this._editContext.removeEventListener(type, debugListener, options);
+			consoleObservableLogger.debug(`<<< Exiting removeEventListener(type=${type},listener=${listener},options=${options})`);
 			this._listenerMap.delete(listener);
 		}
 		this.renderDebug();
 	}
 
 	dispatchEvent(event: Event): boolean {
+		consoleObservableLogger.debug(`>>> Entering dispatchEvent(event=${event})`);
+		consoleObservableLogger.debug(`<<< Exiting dispatchEvent(event=${event})`);
 		return this._editContext.dispatchEvent(event);
 	}
 
 	public startDebugging() {
+		consoleObservableLogger.debug('>>> Entering startDebugging()');
 		this._isDebugging = true;
 		this.renderDebug();
+		consoleObservableLogger.debug(`startDebugging(): this._isDebugging → ${this._isDebugging}`);
 	}
 
 	public endDebugging() {
+		consoleObservableLogger.debug('>>> Entering endDebugging()');
 		this._isDebugging = false;
 		this.renderDebug();
 	}
@@ -135,9 +163,11 @@ export class DebugEditContext {
 	private _disposables: { dispose(): void }[] = [];
 
 	public renderDebug() {
+		consoleObservableLogger.debug('>>> Entering renderDebug()');
 		this._disposables.forEach(d => d.dispose());
 		this._disposables = [];
 		if (!this._isDebugging || this._listenerMap.size === 0) {
+			consoleObservableLogger.debug(`renderDebug(): this._disposables → ${this._disposables}`);
 			return;
 		}
 		if (this._controlBounds) {
@@ -156,8 +186,11 @@ export class DebugEditContext {
 }
 
 function createDiv(text: string, selectionStart: number, selectionEnd: number) {
+	consoleObservableLogger.debug(`>>> Entering createDiv(text=${text},selectionStart=${selectionStart},selectionEnd=${selectionEnd})`);
 	const ret = document.createElement('div');
 	ret.className = 'debug-rect-marker';
+	consoleObservableLogger.debug(`createDiv(text=${text},selectionStart=${selectionStart},selectionEnd=${selectionEnd}): ret → ${ret}`);
+	consoleObservableLogger.debug(`createDiv(text=${text},selectionStart=${selectionStart},selectionEnd=${selectionEnd}): ret.className → ${ret.className}`);
 	ret.style.position = 'absolute';
 	ret.style.zIndex = '999999999';
 	ret.style.bottom = '50px';
@@ -170,13 +203,18 @@ function createDiv(text: string, selectionStart: number, selectionEnd: number) {
 	ret.style.pointerEvents = 'none';
 
 	const before = text.substring(0, selectionStart);
+	consoleObservableLogger.debug(`createDiv(text=${text},selectionStart=${selectionStart},selectionEnd=${selectionEnd}): before → ${before}`);
 	const selected = text.substring(selectionStart, selectionEnd) || '|';
+	consoleObservableLogger.debug(`createDiv(text=${text},selectionStart=${selectionStart},selectionEnd=${selectionEnd}): selected → ${selected}`);
 	const after = text.substring(selectionEnd) + ' ';
+	consoleObservableLogger.debug(`createDiv(text=${text},selectionStart=${selectionStart},selectionEnd=${selectionEnd}): after → ${after}`);
 
 	const beforeNode = document.createTextNode(before);
+	consoleObservableLogger.debug(`createDiv(text=${text},selectionStart=${selectionStart},selectionEnd=${selectionEnd}): beforeNode → ${beforeNode}`);
 	ret.appendChild(beforeNode);
 
 	const selectedNode = document.createElement('span');
+	consoleObservableLogger.debug(`createDiv(text=${text},selectionStart=${selectionStart},selectionEnd=${selectionEnd}): selectedNode → ${selectedNode}`);
 	selectedNode.style.backgroundColor = 'yellow';
 	selectedNode.appendChild(document.createTextNode(selected));
 
@@ -185,11 +223,13 @@ function createDiv(text: string, selectionStart: number, selectionEnd: number) {
 	ret.appendChild(selectedNode);
 
 	const afterNode = document.createTextNode(after);
+	consoleObservableLogger.debug(`createDiv(text=${text},selectionStart=${selectionStart},selectionEnd=${selectionEnd}): afterNode → ${afterNode}`);
 	ret.appendChild(afterNode);
 
 	// eslint-disable-next-line no-restricted-syntax
 	document.body.appendChild(ret);
 
+	consoleObservableLogger.debug(`<<< Exiting createDiv(text=${text},selectionStart=${selectionStart},selectionEnd=${selectionEnd})`);
 	return {
 		dispose: () => {
 			ret.remove();
@@ -198,8 +238,11 @@ function createDiv(text: string, selectionStart: number, selectionEnd: number) {
 }
 
 function createRect(rect: DOMRect, color: 'green' | 'blue' | 'red') {
+	consoleObservableLogger.debug(`>>> Entering createRect(rect=${rect},color=${color})`);
 	const ret = document.createElement('div');
 	ret.className = 'debug-rect-marker';
+	consoleObservableLogger.debug(`createRect(rect=${rect},color=${color}): ret → ${ret}`);
+	consoleObservableLogger.debug(`createRect(rect=${rect},color=${color}): ret.className → ${ret.className}`);
 	ret.style.position = 'absolute';
 	ret.style.zIndex = '999999999';
 	ret.style.outline = `2px solid ${color}`;
@@ -213,6 +256,7 @@ function createRect(rect: DOMRect, color: 'green' | 'blue' | 'red') {
 	// eslint-disable-next-line no-restricted-syntax
 	document.body.appendChild(ret);
 
+	consoleObservableLogger.debug(`<<< Exiting createRect(rect=${rect},color=${color})`);
 	return {
 		dispose: () => {
 			ret.remove();
@@ -227,9 +271,12 @@ class EventListenerWrapper {
 		private readonly _eventType: string,
 		private readonly _target: EventTarget,
 	) {
+	consoleObservableLogger.debug(`>>> Entering constructor(_eventType=${_eventType},_target=${_target})`);
 	}
 
 	get eventHandler(): EventHandler | null {
+		consoleObservableLogger.debug(`>>> Entering eventHandler(value=${value})`);
+		consoleObservableLogger.debug(`<<< Exiting eventHandler(value=${value})`);
 		return this._eventHandler;
 	}
 

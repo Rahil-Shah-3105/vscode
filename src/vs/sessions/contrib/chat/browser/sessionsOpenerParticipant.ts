@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -16,14 +17,21 @@ import { ISessionsService } from '../../../services/sessions/browser/sessionsSer
 class SessionsOpenerParticipant implements ISessionOpenerParticipant {
 
 	async handleOpenSession(accessor: ServicesAccessor, session: IAgentSession, openOptions?: ISessionOpenOptions): Promise<boolean> {
+		consoleObservableLogger.debug(`>>> Entering handleOpenSession(accessor=${accessor},session=${session},openOptions=${openOptions})`);
+		consoleObservableLogger.debug(`<<< Exiting handleOpenSession(accessor=${accessor},session=${session},openOptions=${openOptions})`);
 		return this.handleOpenSessionResource(accessor, session.resource, openOptions);
 	}
 
 	async handleOpenSessionResource(accessor: ServicesAccessor, resource: URI, openOptions?: ISessionOpenOptions): Promise<boolean> {
 		const sessionsManagementService = accessor.get(ISessionsManagementService);
+		consoleObservableLogger.debug(`handleOpenSessionResource(accessor=${accessor},resource=${resource},openOptions=${openOptions}): sessionsManagementService → ${sessionsManagementService}`);
 		const sessionsService = accessor.get(ISessionsService);
+		consoleObservableLogger.debug(`handleOpenSessionResource(accessor=${accessor},resource=${resource},openOptions=${openOptions}): sessionsService → ${sessionsService}`);
 		const target = sessionsManagementService.getSession(resource);
+		consoleObservableLogger.debug(`handleOpenSessionResource(accessor=${accessor},resource=${resource},openOptions=${openOptions}): target → ${target}`);
 		if (!target) {
+			consoleObservableLogger.debug(`>>> Entering handleOpenSessionResource(accessor=${accessor},resource=${resource},openOptions=${openOptions})`);
+			consoleObservableLogger.debug(`<<< Exiting handleOpenSessionResource(accessor=${accessor},resource=${resource},openOptions=${openOptions})`);
 			return false;
 		}
 
@@ -38,6 +46,8 @@ export class SessionsOpenerParticipantContribution extends Disposable implements
 
 	constructor() {
 		super();
+		consoleObservableLogger.debug('>>> Entering constructor()');
 		this._register(sessionOpenerRegistry.registerParticipant(new SessionsOpenerParticipant()));
+		consoleObservableLogger.debug('<<< Exiting constructor()');
 	}
 }

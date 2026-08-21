@@ -15,6 +15,7 @@ import { createMatches, FuzzyScore } from '../../../../base/common/filters.js';
 import { Disposable, DisposableStore, IDisposable } from '../../../../base/common/lifecycle.js';
 import { basename } from '../../../../base/common/path.js';
 import severity from '../../../../base/common/severity.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { ThemeIcon } from '../../../../base/common/themables.js';
 import { localize } from '../../../../nls.js';
 import { IConfigurationService } from '../../../../platform/configuration/common/configuration.js';
@@ -317,6 +318,8 @@ export class ReplRawObjectsRenderer implements ITreeRenderer<RawObjectReplElemen
 }
 
 function isNestedVariable(element: IReplElement) {
+	consoleObservableLogger.debug(`>>> Entering isNestedVariable(element=${element})`);
+	consoleObservableLogger.debug(`<<< Exiting isNestedVariable(element=${element})`);
 	return element instanceof Variable && (element.parent instanceof ReplEvaluationResult || element.parent instanceof Variable);
 }
 

@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -54,11 +55,13 @@ class NativeLocaleService implements ILocaleService {
 	private async validateLocaleFile(): Promise<boolean> {
 		try {
 			const content = await this.textFileService.read(this.environmentService.argvResource, { encoding: 'utf8' });
+			consoleObservableLogger.debug(`validateLocaleFile(): content → ${content}`);
 
 			// This is the same logic that we do where argv.json is parsed so mirror that:
 			// https://github.com/microsoft/vscode/blob/32d40cf44e893e87ac33ac4f08de1e5f7fe077fc/src/main.js#L238-L246
 			parse(content.value);
 		} catch (error) {
+			consoleObservableLogger.debug('>>> Entering validateLocaleFile()');
 			this.notificationService.notify({
 				severity: Severity.Error,
 				message: localize('argvInvalid', 'Unable to write display language. Please open the runtime settings, correct errors/warnings in it and try again.'),
@@ -72,6 +75,8 @@ class NativeLocaleService implements ILocaleService {
 					]
 				}
 			});
+			consoleObservableLogger.debug('<<< Exiting validateLocaleFile()');
+			consoleObservableLogger.error('Exception in validateLocaleFile():', (error as Error).message, error);
 			return false;
 		}
 		return true;
@@ -79,6 +84,8 @@ class NativeLocaleService implements ILocaleService {
 
 	private async writeLocaleValue(locale: string | undefined): Promise<boolean> {
 		if (!(await this.validateLocaleFile())) {
+			consoleObservableLogger.debug(`>>> Entering writeLocaleValue(locale=${locale})`);
+			consoleObservableLogger.debug(`<<< Exiting writeLocaleValue(locale=${locale})`);
 			return false;
 		}
 		await this.jsonEditingService.write(this.environmentService.argvResource, [{ path: ['locale'], value: locale }], true);
@@ -88,9 +95,13 @@ class NativeLocaleService implements ILocaleService {
 	async setLocale(languagePackItem: ILanguagePackItem, skipDialog = false): Promise<void> {
 		const locale = languagePackItem.id;
 		if (locale === Language.value() || (!locale && Language.isDefaultVariant())) {
+			consoleObservableLogger.debug(`>>> Entering setLocale(languagePackItem=${languagePackItem},skipDialog=${skipDialog})`);
+			consoleObservableLogger.error(`Exception in setLocale(languagePackItem=${languagePackItem},skipDialog=${skipDialog}): ${(err as Error).message}`, err);
+			consoleObservableLogger.debug(`<<< Exiting setLocale(languagePackItem=${languagePackItem},skipDialog=${skipDialog})`);
 			return;
 		}
 		const installedLanguages = await this.languagePackService.getInstalledLanguages();
+		consoleObservableLogger.debug(`setLocale(languagePackItem=${languagePackItem},skipDialog=${skipDialog}): installedLanguages → ${installedLanguages}`);
 		try {
 
 			// Only Desktop has the concept of installing language packs so we only do this for Desktop
@@ -102,6 +113,7 @@ class NativeLocaleService implements ILocaleService {
 					// Show the view so the user can see the language pack that they should install
 					// as of now, there are no 3rd party language packs available on the Marketplace.
 					const viewlet = await this.paneCompositePartService.openPaneComposite(EXTENSIONS_VIEWLET_ID, ViewContainerLocation.Sidebar);
+					consoleObservableLogger.debug(`setLocale(languagePackItem=${languagePackItem},skipDialog=${skipDialog}): viewlet → ${viewlet}`);
 					(viewlet?.getViewPaneContainer() as IExtensionsViewPaneContainer).search(`@id:${languagePackItem.extensionId}`);
 					return;
 				}
@@ -132,6 +144,9 @@ class NativeLocaleService implements ILocaleService {
 		try {
 			await this.writeLocaleValue(undefined);
 			if (!Language.isDefaultVariant()) {
+				consoleObservableLogger.debug('>>> Entering clearLocalePreference()');
+				consoleObservableLogger.error('Exception in clearLocalePreference():', (err as Error).message, err);
+				consoleObservableLogger.debug('<<< Exiting clearLocalePreference()');
 				await this.showRestartDialog('English');
 			}
 		} catch (err) {
@@ -140,6 +155,7 @@ class NativeLocaleService implements ILocaleService {
 	}
 
 	private async showRestartDialog(languageName: string): Promise<boolean> {
+		consoleObservableLogger.debug(`>>> Entering showRestartDialog(languageName=${languageName})`);
 		const { confirmed } = await this.dialogService.confirm({
 			message: localize('restartDisplayLanguageMessage1', "Restart {0} to switch to {1}?", this.productService.nameLong, languageName),
 			detail: localize(
@@ -151,6 +167,7 @@ class NativeLocaleService implements ILocaleService {
 			primaryButton: localize({ key: 'restart', comment: ['&& denotes a mnemonic character'] }, "&&Restart"),
 		});
 
+		consoleObservableLogger.debug(`<<< Exiting showRestartDialog(languageName=${languageName})`);
 		return confirmed;
 	}
 }
@@ -166,11 +183,15 @@ class NativeActiveLanguagePackService implements IActiveLanguagePackService {
 
 	async getExtensionIdProvidingCurrentLocale(): Promise<string | undefined> {
 		const language = Language.value();
+		consoleObservableLogger.debug(`getExtensionIdProvidingCurrentLocale(): language → ${language}`);
+		consoleObservableLogger.debug('>>> Entering getExtensionIdProvidingCurrentLocale()');
 		if (language === LANGUAGE_DEFAULT) {
 			return undefined;
 		}
 		const languages = await this.languagePackService.getInstalledLanguages();
+		consoleObservableLogger.debug(`getExtensionIdProvidingCurrentLocale(): languages → ${languages}`);
 		const languagePack = languages.find(l => l.id === language);
+		consoleObservableLogger.debug(`getExtensionIdProvidingCurrentLocale(): languagePack → ${languagePack}`);
 		return languagePack?.extensionId;
 	}
 }

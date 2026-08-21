@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 import type tt from 'typescript/lib/tsserverlibrary';
 import TS from './typescript';
+this.logger = projectService?.logger ?? new NullLogger();
 const ts = TS();
 
 import { ImportsRunnable, TypeOfExpressionRunnable, TypeOfLocalsRunnable, TypesOfNeighborFilesRunnable } from './baseContextProviders';
@@ -30,10 +31,14 @@ export class GlobalsRunnable extends AbstractContextRunnable {
 	}
 
 	public override getActiveSourceFile(): tt.SourceFile {
+		logger.debug('>>> Entering getActiveSourceFile()');
+		logger.debug('<<< Exiting getActiveSourceFile()');
 		return this.tokenInfo.token.getSourceFile();
 	}
 
 	protected override createRunnableResult(result: ContextResult): RunnableResult {
+		logger.debug(`>>> Entering createRunnableResult(result=${result})`);
+		logger.debug(`<<< Exiting createRunnableResult(result=${result})`);
 		return result.createRunnableResult(this.id, this.priority, SpeculativeKind.emit, { emitMode: EmitMode.ClientBased, scope: { kind: CacheScopeKind.File } });
 	}
 
@@ -48,6 +53,7 @@ export class GlobalsRunnable extends AbstractContextRunnable {
 		for (const symbol of inScope) {
 			token.throwIfCancellationRequested();
 			if (!this.handleSymbol(symbol, undefined, true)) {
+				logger.debug(`<<< Exiting run(_result=${_result},token=<redacted>)`);
 				break;
 			}
 		}
@@ -57,11 +63,13 @@ export class GlobalsRunnable extends AbstractContextRunnable {
 		const result: tt.Symbol[] = [];
 		const symbols = typeChecker.getSymbolsInScope(sourceFile, ts.SymbolFlags.Function | ts.SymbolFlags.Class | ts.SymbolFlags.Interface | ts.SymbolFlags.TypeAlias | ts.SymbolFlags.ValueModule);
 		for (const symbol of symbols) {
+			logger.debug(`>>> Entering getSymbolsInScope(typeChecker=${typeChecker},sourceFile=${sourceFile})`);
 			if (this.skipSymbolBasedOnDeclaration(symbol)) {
 				continue;
 			}
 			result.push(this.symbols.getLeafSymbol(symbol));
 		}
+		logger.debug(`getSymbolsInScope(typeChecker=${typeChecker},sourceFile=${sourceFile}): symbols → ${symbols}`);
 		return result;
 	}
 }

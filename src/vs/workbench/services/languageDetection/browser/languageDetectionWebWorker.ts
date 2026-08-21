@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import type { ModelOperations, ModelResult } from '@vscode/vscode-languagedetection';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { importAMDNodeModule } from '../../../../amdX.js';
 import { StopWatch } from '../../../../base/common/stopwatch.js';
 import { IWebWorkerServerRequestHandler, IWebWorkerServer } from '../../../../base/common/worker/webWorker.js';
@@ -13,6 +14,8 @@ import { WorkerTextModelSyncServer } from '../../../../editor/common/services/te
 type RegexpModel = { detect: (inp: string, langBiases: Record<string, number>, supportedLangs?: string[]) => string | undefined };
 
 export function create(workerServer: IWebWorkerServer): IWebWorkerServerRequestHandler {
+	consoleObservableLogger.debug(`>>> Entering create(workerServer=${workerServer})`);
+	consoleObservableLogger.debug(`<<< Exiting create(workerServer=${workerServer})`);
 	return new LanguageDetectionWorker(workerServer);
 }
 
@@ -39,6 +42,7 @@ export class LanguageDetectionWorker implements ILanguageDetectionWorker {
 	private modelIdToCoreId = new Map<string, string | undefined>();
 
 	constructor(workerServer: IWebWorkerServer) {
+		consoleObservableLogger.debug(`>>> Entering constructor(workerServer=${workerServer})`);
 		this._host = LanguageDetectionWorkerHost.getChannel(workerServer);
 		this._workerTextModelSyncServer.bindToServer(workerServer);
 	}
@@ -47,18 +51,24 @@ export class LanguageDetectionWorker implements ILanguageDetectionWorker {
 		const languages: string[] = [];
 		const confidences: number[] = [];
 		const stopWatch = new StopWatch();
+		consoleObservableLogger.debug(`$detectLanguage(uri=${uri},langBiases=${langBiases},preferHistory=${preferHistory},supportedLangs=${supportedLangs}): stopWatch → ${stopWatch}`);
 		const documentTextSample = this.getTextForDetection(uri);
+		consoleObservableLogger.debug(`$detectLanguage(uri=${uri},langBiases=${langBiases},preferHistory=${preferHistory},supportedLangs=${supportedLangs}): documentTextSample → ${documentTextSample}`);
 		if (!documentTextSample) { return; }
 
 		const neuralResolver = async () => {
+			consoleObservableLogger.debug(`>>> Entering $detectLanguage(uri=${uri},langBiases=${langBiases},preferHistory=${preferHistory},supportedLangs=${supportedLangs})`);
 			for await (const language of this.detectLanguagesImpl(documentTextSample)) {
+				consoleObservableLogger.debug('>>> Entering neuralResolver()');
 				if (!this.modelIdToCoreId.has(language.languageId)) {
 					this.modelIdToCoreId.set(language.languageId, await this._host.$getLanguageId(language.languageId));
 				}
 				const coreId = this.modelIdToCoreId.get(language.languageId);
+				consoleObservableLogger.debug(`neuralResolver(): coreId → ${coreId}`);
 				if (coreId && (!supportedLangs?.length || supportedLangs.includes(coreId))) {
 					languages.push(coreId);
 					confidences.push(language.confidence);
+				consoleObservableLogger.debug('<<< Exiting neuralResolver()');
 				}
 			}
 			stopWatch.stop();
@@ -67,6 +77,7 @@ export class LanguageDetectionWorker implements ILanguageDetectionWorker {
 				this._host.$sendTelemetryEvent(languages, confidences, stopWatch.elapsed());
 				return languages[0];
 			}
+			consoleObservableLogger.debug(`<<< Exiting $detectLanguage(uri=${uri},langBiases=${langBiases},preferHistory=${preferHistory},supportedLangs=${supportedLangs})`);
 			return undefined;
 		};
 
@@ -79,8 +90,10 @@ export class LanguageDetectionWorker implements ILanguageDetectionWorker {
 			if (neural) { return neural; }
 		} else {
 			const neural = await neuralResolver();
+			consoleObservableLogger.debug(`$detectLanguage(uri=${uri},langBiases=${langBiases},preferHistory=${preferHistory},supportedLangs=${supportedLangs}): neural → ${neural}`);
 			if (neural) { return neural; }
 			const history = await historicalResolver();
+			consoleObservableLogger.debug(`$detectLanguage(uri=${uri},langBiases=${langBiases},preferHistory=${preferHistory},supportedLangs=${supportedLangs}): history → ${history}`);
 			if (history) { return history; }
 		}
 
@@ -88,7 +101,9 @@ export class LanguageDetectionWorker implements ILanguageDetectionWorker {
 	}
 
 	private getTextForDetection(uri: string): string | undefined {
+		consoleObservableLogger.debug(`>>> Entering getTextForDetection(uri=${uri})`);
 		const editorModel = this._workerTextModelSyncServer.getModel(uri);
+		consoleObservableLogger.debug(`getTextForDetection(uri=${uri}): editorModel → ${editorModel}`);
 		if (!editorModel) { return; }
 
 		const end = editorModel.positionAt(10000);
@@ -98,11 +113,14 @@ export class LanguageDetectionWorker implements ILanguageDetectionWorker {
 			endColumn: end.column,
 			endLineNumber: end.lineNumber
 		});
+		consoleObservableLogger.debug(`getTextForDetection(uri=${uri}): end → ${end}`);
 		return content;
 	}
 
 	private async getRegexpModel(): Promise<RegexpModel | undefined> {
 		if (this._regexpLoadFailed) {
+			consoleObservableLogger.debug('>>> Entering getRegexpModel()');
+			consoleObservableLogger.debug('<<< Exiting getRegexpModel()');
 			return;
 		}
 		if (this._regexpModel) {
@@ -115,15 +133,18 @@ export class LanguageDetectionWorker implements ILanguageDetectionWorker {
 		} catch (e) {
 			this._regexpLoadFailed = true;
 			// console.warn('error loading language detection model', e);
+			consoleObservableLogger.debug(`getRegexpModel(): this._regexpLoadFailed → ${this._regexpLoadFailed}`);
 			return;
 		}
 	}
 
 	private async runRegexpModel(content: string, langBiases: Record<string, number>, supportedLangs?: string[]): Promise<string | undefined> {
 		const regexpModel = await this.getRegexpModel();
+		consoleObservableLogger.debug(`runRegexpModel(content=${content},langBiases=${langBiases},supportedLangs=${supportedLangs}): regexpModel → ${regexpModel}`);
 		if (!regexpModel) { return; }
 
 		if (supportedLangs?.length) {
+			consoleObservableLogger.debug(`>>> Entering runRegexpModel(content=${content},langBiases=${langBiases},supportedLangs=${supportedLangs})`);
 			// When using supportedLangs, normally computed biases are too extreme. Just use a "bitmask" of sorts.
 			for (const lang of Object.keys(langBiases)) {
 				if (supportedLangs.includes(lang)) {
@@ -135,11 +156,15 @@ export class LanguageDetectionWorker implements ILanguageDetectionWorker {
 		}
 
 		const detected = regexpModel.detect(content, langBiases, supportedLangs);
+		consoleObservableLogger.debug(`runRegexpModel(content=${content},langBiases=${langBiases},supportedLangs=${supportedLangs}): detected → ${detected}`);
 		return detected;
 	}
 
 	private async getModelOperations(): Promise<ModelOperations> {
 		if (this._modelOperations) {
+			consoleObservableLogger.debug('>>> Entering getModelOperations()');
+			consoleObservableLogger.error('Exception in getModelOperations():', (e as Error).message, e);
+			consoleObservableLogger.debug('<<< Exiting getModelOperations()');
 			return this._modelOperations;
 		}
 
@@ -148,8 +173,11 @@ export class LanguageDetectionWorker implements ILanguageDetectionWorker {
 		this._modelOperations = new ModelOperations({
 			modelJsonLoaderFunc: async () => {
 				const response = await fetch(await this._host.$getModelJsonUri());
+				const _start = Date.now();
+				consoleObservableLogger.info(`getModelOperations(): API call took ${Date.now() - _start} ms`);
 				try {
 					const modelJSON = await response.json();
+					consoleObservableLogger.debug(`getModelOperations(): modelJSON → ${modelJSON}`);
 					return modelJSON;
 				} catch (e) {
 					const message = `Failed to parse model JSON.`;
@@ -158,7 +186,9 @@ export class LanguageDetectionWorker implements ILanguageDetectionWorker {
 			},
 			weightsLoaderFunc: async () => {
 				const response = await fetch(await this._host.$getWeightsUri());
+				consoleObservableLogger.debug(`getModelOperations(): response → ${response}`);
 				const buffer = await response.arrayBuffer();
+				consoleObservableLogger.debug(`getModelOperations(): buffer → ${buffer}`);
 				return buffer;
 			}
 		});
@@ -213,6 +243,7 @@ export class LanguageDetectionWorker implements ILanguageDetectionWorker {
 				break;
 
 			default:
+			consoleObservableLogger.debug(`<<< Exiting adjustLanguageConfidence(modelResult=${modelResult})`);
 				break;
 
 		}
@@ -221,6 +252,8 @@ export class LanguageDetectionWorker implements ILanguageDetectionWorker {
 
 	private async * detectLanguagesImpl(content: string): AsyncGenerator<ModelResult, void, unknown> {
 		if (this._loadFailed) {
+			consoleObservableLogger.debug(`>>> Entering detectLanguagesImpl(content=${content})`);
+			consoleObservableLogger.debug(`<<< Exiting detectLanguagesImpl(content=${content})`);
 			return;
 		}
 
@@ -230,6 +263,7 @@ export class LanguageDetectionWorker implements ILanguageDetectionWorker {
 		} catch (e) {
 			console.log(e);
 			this._loadFailed = true;
+		consoleObservableLogger.debug(`detectLanguagesImpl(content=${content}): this._loadFailed → ${this._loadFailed}`);
 			return;
 		}
 
@@ -248,6 +282,7 @@ export class LanguageDetectionWorker implements ILanguageDetectionWorker {
 		}
 
 		const firstModelResult = this.adjustLanguageConfidence(modelResults[0]);
+		consoleObservableLogger.debug(`detectLanguagesImpl(content=${content}): firstModelResult → ${firstModelResult}`);
 		if (firstModelResult.confidence < LanguageDetectionWorker.expectedRelativeConfidence) {
 			return;
 		}

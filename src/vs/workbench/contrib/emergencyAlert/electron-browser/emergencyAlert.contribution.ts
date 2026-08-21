@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -50,6 +51,7 @@ export class EmergencyAlert extends Disposable implements IWorkbenchContribution
 		super();
 
 		const emergencyAlertUrl = productService.emergencyAlertUrl;
+		consoleObservableLogger.debug(`constructor(bannerService=${bannerService},requestService=${requestService},productService=${productService},logService=${logService}): emergencyAlertUrl → ${emergencyAlertUrl}`);
 		if (!emergencyAlertUrl) {
 			return; // no emergency alert configured
 		}
@@ -58,24 +60,33 @@ export class EmergencyAlert extends Disposable implements IWorkbenchContribution
 
 		const pollingTimer = this._register(new IntervalTimer());
 		pollingTimer.cancelAndSet(() => this.fetchAlerts(emergencyAlertUrl), POLLING_INTERVAL, mainWindow);
+		consoleObservableLogger.debug(`constructor(bannerService=${bannerService},requestService=${requestService},productService=${productService},logService=${logService}): pollingTimer → ${pollingTimer}`);
 	}
 
 	private async fetchAlerts(url: string): Promise<void> {
 		try {
 			await this.doFetchAlerts(url);
 		} catch (e) {
+			consoleObservableLogger.debug(`>>> Entering fetchAlerts(url=${url})`);
 			this.logService.error(e);
+			consoleObservableLogger.error(`Exception in fetchAlerts(url=${url}): ${(e as Error).message}`, e);
+			consoleObservableLogger.debug(`<<< Exiting fetchAlerts(url=${url})`);
 		}
 	}
 
 	private async doFetchAlerts(url: string): Promise<void> {
 		const requestResult = await this.requestService.request({ type: 'GET', url, disableCache: true, timeout: 20000, callSite: 'emergencyAlert.doFetchAlerts' }, CancellationToken.None);
+		consoleObservableLogger.debug(`doFetchAlerts(url=${url}): requestResult → ${requestResult}`);
+		consoleObservableLogger.info(`doFetchAlerts(url=${url}): API call took ${Date.now() - _startApi} ms`);
 
 		if (requestResult.res.statusCode !== 200) {
+			consoleObservableLogger.debug(`>>> Entering doFetchAlerts(url=${url})`); const _startApi = Date.now();
+			consoleObservableLogger.debug(`<<< Exiting doFetchAlerts(url=${url})`);
 			throw new Error(`Failed to fetch emergency alerts: HTTP ${requestResult.res.statusCode}`);
 		}
 
 		const emergencyAlerts = await asJson<IEmergencyAlerts>(requestResult);
+		consoleObservableLogger.debug(`doFetchAlerts(url=${url}): emergencyAlerts → ${emergencyAlerts}`);
 		if (!emergencyAlerts || !Array.isArray(emergencyAlerts.alerts)) {
 			this.dismissAlert();
 			return;
@@ -110,12 +121,15 @@ export class EmergencyAlert extends Disposable implements IWorkbenchContribution
 			message: matchingAlert.message,
 			actions: matchingAlert.actions
 		});
+		consoleObservableLogger.debug(`doFetchAlerts(url=${url}): this.currentAlertMessage → ${this.currentAlertMessage}`);
 	}
 
 	private dismissAlert(): void {
 		if (this.currentAlertMessage !== undefined) {
+			consoleObservableLogger.debug('>>> Entering dismissAlert()');
 			this.currentAlertMessage = undefined;
 			this.currentAlertActions = undefined;
+			consoleObservableLogger.debug(`dismissAlert(): this.currentAlertMessage → ${this.currentAlertMessage}`);
 			this.bannerService.hide(BANNER_ID);
 		}
 	}

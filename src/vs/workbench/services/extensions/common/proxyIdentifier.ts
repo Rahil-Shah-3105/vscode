@@ -5,6 +5,7 @@
 
 import type { VSBuffer } from '../../../../base/common/buffer.js';
 import type { CancellationToken } from '../../../../base/common/cancellation.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 
 export interface IRPCProtocol {
 	/**
@@ -38,8 +39,10 @@ export class ProxyIdentifier<T> {
 	public readonly nid: number;
 
 	constructor(sid: string) {
+		consoleObservableLogger.debug(`>>> Entering constructor(sid=${sid})`);
 		this.sid = sid;
 		this.nid = (++ProxyIdentifier.count);
+		consoleObservableLogger.debug(`<<< Exiting constructor(sid=${sid})`);
 	}
 }
 
@@ -72,6 +75,8 @@ export type Proxied<T> = { [K in keyof T]: T[K] extends (...args: infer A) => in
 };
 
 export function getStringIdentifierForProxy(nid: number): string {
+	consoleObservableLogger.debug(`>>> Entering getStringIdentifierForProxy(nid=${nid})`);
+	consoleObservableLogger.debug(`<<< Exiting getStringIdentifierForProxy(nid=${nid})`);
 	return identifiers[nid].sid;
 }
 

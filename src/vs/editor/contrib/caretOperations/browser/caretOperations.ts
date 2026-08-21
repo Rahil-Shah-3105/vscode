@@ -9,6 +9,7 @@ import { ICommand } from '../../../common/editorCommon.js';
 import { EditorContextKeys } from '../../../common/editorContextKeys.js';
 import { MoveCaretCommand } from './moveCaretCommand.js';
 import * as nls from '../../../../nls.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 
 class MoveCaretAction extends EditorAction {
 
@@ -16,17 +17,24 @@ class MoveCaretAction extends EditorAction {
 
 	constructor(left: boolean, opts: IActionOptions) {
 		super(opts);
+		consoleObservableLogger.debug(`>>> Entering constructor(left=${left},opts=${opts})`);
 
 		this.left = left;
+		consoleObservableLogger.debug(`constructor(left=${left},opts=${opts}): this.left → ${this.left}`);
+		consoleObservableLogger.debug('>>> Entering constructor()');
+		consoleObservableLogger.debug('<<< Exiting constructor()');
 	}
 
 	public run(accessor: ServicesAccessor, editor: ICodeEditor): void {
 		if (!editor.hasModel()) {
+			consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor},editor=${editor})`);
+			consoleObservableLogger.debug(`<<< Exiting run(accessor=${accessor},editor=${editor})`);
 			return;
 		}
 
 		const commands: ICommand[] = [];
 		const selections = editor.getSelections();
+		consoleObservableLogger.debug(`run(accessor=${accessor},editor=${editor}): selections → ${selections}`);
 
 		for (const selection of selections) {
 			commands.push(new MoveCaretCommand(selection, this.left));

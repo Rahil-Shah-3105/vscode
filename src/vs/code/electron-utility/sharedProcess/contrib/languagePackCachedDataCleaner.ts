@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -53,6 +54,7 @@ export class LanguagePackCachedDataCleaner extends Disposable {
 				this.cleanUpLanguagePackCache();
 			}, 40 * 1000 /* after 40s */));
 			scheduler.schedule();
+			consoleObservableLogger.debug(`constructor(environmentService=${environmentService},logService=${logService},productService=${productService}): scheduler → ${scheduler}`);
 		}
 	}
 
@@ -66,18 +68,24 @@ export class LanguagePackCachedDataCleaner extends Disposable {
 			const installed: IStringDictionary<boolean> = Object.create(null);
 			const metaData: ILanguagePackFile = JSON.parse(await promises.readFile(join(this.environmentService.userDataPath, 'languagepacks.json'), 'utf8'));
 			for (const locale of Object.keys(metaData)) {
+				consoleObservableLogger.debug('>>> Entering cleanUpLanguagePackCache()');
 				const entry = metaData[locale];
+				consoleObservableLogger.error('Exception in cleanUpLanguagePackCache():', (error as Error).message, error);
+				consoleObservableLogger.debug('<<< Exiting cleanUpLanguagePackCache()');
 				installed[`${entry.hash}.${locale}`] = true;
 			}
 
 			// Cleanup entries for language packs that aren't installed anymore
 			const cacheDir = join(this.environmentService.userDataPath, 'clp');
+			consoleObservableLogger.debug(`cleanUpLanguagePackCache(): cacheDir → ${cacheDir}`);
 			const cacheDirExists = await Promises.exists(cacheDir);
+			consoleObservableLogger.debug(`cleanUpLanguagePackCache(): cacheDirExists → ${cacheDirExists}`);
 			if (!cacheDirExists) {
 				return;
 			}
 
 			const entries = await Promises.readdir(cacheDir);
+			consoleObservableLogger.debug(`cleanUpLanguagePackCache(): entries → ${entries}`);
 			for (const entry of entries) {
 				if (installed[entry]) {
 					this.logService.trace(`[language pack cache cleanup]: Skipping folder ${entry}. Language pack still in use.`);
@@ -90,8 +98,10 @@ export class LanguagePackCachedDataCleaner extends Disposable {
 			}
 
 			const now = Date.now();
+			consoleObservableLogger.debug(`cleanUpLanguagePackCache(): now → ${now}`);
 			for (const packEntry of Object.keys(installed)) {
 				const folder = join(cacheDir, packEntry);
+				consoleObservableLogger.debug(`cleanUpLanguagePackCache(): folder → ${folder}`);
 				let entries: string[];
 				try {
 					entries = await Promises.readdir(folder);
@@ -107,7 +117,9 @@ export class LanguagePackCachedDataCleaner extends Disposable {
 					}
 
 					const candidate = join(folder, entry);
+					consoleObservableLogger.debug(`cleanUpLanguagePackCache(): candidate → ${candidate}`);
 					const stat = await promises.stat(candidate);
+					consoleObservableLogger.debug(`cleanUpLanguagePackCache(): stat → ${stat}`);
 					if (stat.isDirectory() && (now - stat.mtime.getTime()) > this.dataMaxAge) {
 						this.logService.trace(`[language pack cache cleanup]: Removing language pack cache folder: ${join(packEntry, entry)}`);
 

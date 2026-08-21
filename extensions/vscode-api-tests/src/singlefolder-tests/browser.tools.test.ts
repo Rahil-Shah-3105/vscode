@@ -7,12 +7,15 @@ import * as assert from 'assert';
 import * as path from 'path';
 import 'mocha';
 import * as vscode from 'vscode';
+import logger from "../utils/logger.js";
 import { assertNoRpc, closeAllEditors } from '../utils';
 
 /**
  * Extracts all text content from a LanguageModelToolResult.
  */
 function extractTextContent(result: vscode.LanguageModelToolResult): string {
+	logger.debug(`>>> Entering extractTextContent(result=${result})`);
+	logger.debug(`<<< Exiting extractTextContent(result=${result})`);
 	return result.content
 		.filter((c): c is vscode.LanguageModelTextPart => c instanceof vscode.LanguageModelTextPart)
 		.map(c => c.value)
@@ -40,6 +43,7 @@ function extractTextContent(result: vscode.LanguageModelToolResult): string {
 	});
 
 	teardown(async function () {
+		logger.debug(`>>> Entering teardown(clearNotificationsInterval=${clearNotificationsInterval})`);
 		if (clearNotificationsInterval) {
 			clearInterval(clearNotificationsInterval);
 			clearNotificationsInterval = undefined;
@@ -49,22 +53,27 @@ function extractTextContent(result: vscode.LanguageModelToolResult): string {
 		await closeAllEditors();
 
 		const browserConfig = vscode.workspace.getConfiguration('workbench.browser');
+		logger.debug(`teardown(clearNotificationsInterval=${clearNotificationsInterval}): browserConfig → ${browserConfig}`);
 		await browserConfig.update('enableChatTools', undefined, vscode.ConfigurationTarget.Global);
 
 		const chatToolsConfig = vscode.workspace.getConfiguration('chat.tools.global');
+		logger.debug(`teardown(clearNotificationsInterval=${clearNotificationsInterval}): chatToolsConfig → ${chatToolsConfig}`);
 		await chatToolsConfig.update('autoApprove', undefined, vscode.ConfigurationTarget.Global);
 		await vscode.commands.executeCommand('setContext', 'vscode.chat.tools.global.autoApprove.testMode', undefined);
 	});
 
 	async function invokeTool(toolName: string, input: Record<string, unknown>): Promise<string> {
+		logger.debug(`>>> Entering invokeTool(toolName=${toolName},input=${input})`);
 		const result = await vscode.lm.invokeTool(toolName, {
 			input,
 			toolInvocationToken: undefined,
 		});
+		logger.debug(`invokeTool(toolName=${toolName},input=${input}): result → ${result}`);
 		return extractTextContent(result);
 	}
 
 	test('open_browser_page tool is registered', async function () {
+		logger.debug(`>>> Entering test(i=${i})`);
 		this.timeout(15000);
 
 		let tool: vscode.LanguageModelToolInformation | undefined;
@@ -94,10 +103,13 @@ function extractTextContent(result: vscode.LanguageModelToolResult): string {
 		this.timeout(60000);
 
 		const openOutput = await invokeTool('open_browser_page', { url: 'about:blank', forceNew: true });
+		logger.debug(`test(openOutput=${openOutput}): openOutput → ${openOutput}`);
 		const pageId = openOutput.match(/Page ID:\s*(\S+)/)?.[1];
+		logger.debug(`test(openOutput=${openOutput}): pageId → ${pageId}`);
 		assert.ok(pageId, `Could not extract Page ID from: ${openOutput}`);
 
 		const listOutput = await invokeTool('list_browser_pages', {});
+		logger.debug(`test(openOutput=${openOutput}): listOutput → ${listOutput}`);
 
 		assert.match(listOutput, new RegExp(`^- \\[${pageId}\\]`, 'm'), `Expected list output to contain page ID "${pageId}", got: ${listOutput}`);
 	});
@@ -106,6 +118,7 @@ function extractTextContent(result: vscode.LanguageModelToolResult): string {
 		this.timeout(60000);
 
 		const output = await invokeTool('open_browser_page', { url: 'https://google.com/' });
+		logger.debug(`test(output=${output}): output → ${output}`);
 
 		assert.match(output, /Page ID:/, `Expected output to contain "Page ID:", got: ${output}`);
 	});
@@ -114,20 +127,25 @@ function extractTextContent(result: vscode.LanguageModelToolResult): string {
 	// workspaces: the workspace folder is a `vscode-remote://` URI so it
 	// isn't added to the local `file://` trust allowlist.
 	(vscode.env.remoteName ? test.skip : test)('basic browser tool interactions', async function () {
+		logger.debug(`>>> Entering function(test=${test})`);
 		this.timeout(60000);
 
 		// Build a file:// URL to the test workspace's index.html
 		const workspaceFolders = vscode.workspace.workspaceFolders;
 		assert.ok(workspaceFolders && workspaceFolders.length > 0, 'Expected a workspace folder');
 		const indexHtmlPath = path.join(workspaceFolders[0].uri.fsPath, 'index.html');
+		logger.debug(`function(test=${test}): indexHtmlPath → ${indexHtmlPath}`);
 		const fileUrl = vscode.Uri.file(indexHtmlPath).toString();
+		logger.debug(`function(test=${test}): fileUrl → ${fileUrl}`);
 
 		// Open the page
 		const openOutput = await invokeTool('open_browser_page', { url: fileUrl });
+		logger.debug(`function(test=${test}): openOutput → ${openOutput}`);
 		assert.match(openOutput, /Page ID:/, `Expected open output to contain "Page ID:", got: ${openOutput}`);
 
 		// Extract the page ID from the output
 		const pageIdMatch = openOutput.match(/Page ID:\s*(\S+)/);
+		logger.debug(`function(test=${test}): pageIdMatch → ${pageIdMatch}`);
 		assert.ok(pageIdMatch, `Could not extract Page ID from: ${openOutput}`);
 		const pageId = pageIdMatch[1];
 

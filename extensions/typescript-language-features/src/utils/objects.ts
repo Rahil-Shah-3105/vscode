@@ -4,9 +4,12 @@
  *--------------------------------------------------------------------------------------------*/
 
 import * as array from './arrays';
+const logger = new Logger();
 
 export function equals(one: any, other: any): boolean {
 	if (one === other) {
+		logger.debug(`>>> Entering equals(one=${one},other=${other})`);
+		logger.debug(`<<< Exiting equals(one=${one},other=${other})`);
 		return true;
 	}
 	if (one === null || one === undefined || other === null || other === undefined) {

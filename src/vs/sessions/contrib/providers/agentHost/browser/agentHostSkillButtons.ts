@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -45,13 +46,17 @@ export class IsAgentHostSessionContextContribution extends Disposable implements
 		@ISessionsProvidersService sessionsProvidersService: ISessionsProvidersService,
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(contextKeyService=${contextKeyService},sessionsService=${sessionsService},sessionsProvidersService=${sessionsProvidersService})`);
 
 		this._register(bindContextKey(IsAgentHostSession, contextKeyService, reader => {
 			const activeSession = sessionsService.activeSession.read(reader);
+			consoleObservableLogger.debug(`constructor(contextKeyService=${contextKeyService},sessionsService=${sessionsService},sessionsProvidersService=${sessionsProvidersService}): activeSession → ${activeSession}`);
 			if (!activeSession) {
 				return false;
 			}
 			const provider = sessionsProvidersService.getProvider(activeSession.providerId);
+			consoleObservableLogger.debug(`<<< Exiting constructor(contextKeyService=${contextKeyService},sessionsService=${sessionsService},sessionsProvidersService=${sessionsProvidersService})`);
+			consoleObservableLogger.debug(`constructor(contextKeyService=${contextKeyService},sessionsService=${sessionsService},sessionsProvidersService=${sessionsProvidersService}): provider → ${provider}`);
 			return provider instanceof BaseAgentHostSessionsProvider;
 		}));
 	}
@@ -163,6 +168,8 @@ export const AGENT_HOST_SKILL_BUTTON_UPDATE_PR_ID = `${AGENT_HOST_SKILL_BUTTON_I
  * view to apply primary-button styling.
  */
 export function isAgentHostSkillButtonId(actionId: string): boolean {
+	consoleObservableLogger.debug(`>>> Entering isAgentHostSkillButtonId(actionId=${actionId})`);
+	consoleObservableLogger.debug(`<<< Exiting isAgentHostSkillButtonId(actionId=${actionId})`);
 	return actionId.startsWith(AGENT_HOST_SKILL_BUTTON_ID_PREFIX);
 }
 
@@ -190,10 +197,15 @@ function registerAgentHostSkillButton(spec: IAgentHostSkillButtonSpec): void {
 
 		async run(accessor: ServicesAccessor): Promise<void> {
 			const sessionsService = accessor.get(ISessionsService);
+			consoleObservableLogger.debug(`run(accessor=${accessor}): sessionsService → ${sessionsService}`);
 			const chatService = accessor.get(IChatService);
+			consoleObservableLogger.debug(`run(accessor=${accessor}): chatService → ${chatService}`);
 
 			const activeSession = sessionsService.activeSession.get();
+			consoleObservableLogger.debug(`run(accessor=${accessor}): activeSession → ${activeSession}`);
 			if (!activeSession) {
+				consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor})`);
+				consoleObservableLogger.debug(`<<< Exiting run(accessor=${accessor})`);
 				return;
 			}
 
@@ -209,6 +221,7 @@ function registerAgentHostSkillButton(spec: IAgentHostSkillButtonSpec): void {
 			const ref = await chatService.acquireOrLoadSession(activeSession.resource, ChatAgentLocation.Chat, CancellationToken.None, 'AgentHostSkillButton');
 			try {
 				let result = await chatService.sendRequest(activeSession.resource, prompt, { agentIdSilent: agentId });
+				consoleObservableLogger.debug(`run(accessor=${accessor}): result → ${result}`);
 				if (ChatSendResult.isQueued(result)) {
 					result = await result.deferred;
 				}

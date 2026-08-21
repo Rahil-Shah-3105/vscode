@@ -7,6 +7,7 @@ import * as assert from 'assert';
 import * as fs from 'fs';
 import { join } from 'path';
 import 'mocha';
+import logger from "../utils/logger.js";
 import { ChatContext, ChatRequest, ChatRequestTurn, ChatRequestTurn2, ChatResult, Disposable, env, Event, EventEmitter, chat, commands, lm, UIKind } from 'vscode';
 import { DeferredPromise, asPromise, assertNoRpc, closeAllEditors, delay, disposeAll } from '../utils';
 
@@ -42,12 +43,14 @@ suite('chat', () => {
 	});
 
 	teardown(async function () {
+		logger.debug('>>> Entering teardown()');
 		assertNoRpc();
 		await closeAllEditors();
 		disposeAll(disposables);
 	});
 
 	function setupParticipant(second?: boolean): Event<{ request: ChatRequest; context: ChatContext }> {
+		logger.debug(`>>> Entering setupParticipant(second=${second})`);
 		const emitter = new EventEmitter<{ request: ChatRequest; context: ChatContext }>();
 		disposables.push(emitter);
 
@@ -56,6 +59,7 @@ suite('chat', () => {
 			emitter.fire({ request, context });
 		});
 		disposables.push(participant);
+		logger.debug(`<<< Exiting setupParticipant(second=${second})`);
 		return emitter.event;
 	}
 

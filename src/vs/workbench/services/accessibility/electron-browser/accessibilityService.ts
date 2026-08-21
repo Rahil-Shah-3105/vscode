@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -44,6 +45,7 @@ export class NativeAccessibilityService extends AccessibilityService implements 
 
 	override async alwaysUnderlineAccessKeys(): Promise<boolean> {
 		if (!isWindows) {
+			consoleObservableLogger.debug('>>> Entering alwaysUnderlineAccessKeys()');
 			return false;
 		}
 
@@ -59,8 +61,10 @@ export class NativeAccessibilityService extends AccessibilityService implements 
 		super.setAccessibilitySupport(accessibilitySupport);
 
 		if (!this.didSendTelemetry && accessibilitySupport === AccessibilitySupport.Enabled) {
+			consoleObservableLogger.debug(`>>> Entering setAccessibilitySupport(accessibilitySupport=${accessibilitySupport})`);
 			this._telemetryService.publicLog2<AccessibilityMetrics, AccessibilityMetricsClassification>('accessibility', { enabled: true });
 			this.didSendTelemetry = true;
+			consoleObservableLogger.debug(`setAccessibilitySupport(accessibilitySupport=${accessibilitySupport}): this.didSendTelemetry → ${this.didSendTelemetry}`);
 		}
 	}
 }
@@ -77,13 +81,17 @@ class LinuxAccessibilityContribution implements IWorkbenchContribution {
 		@IAccessibilityService accessibilityService: IAccessibilityService,
 		@INativeWorkbenchEnvironmentService environmentService: INativeWorkbenchEnvironmentService
 	) {
+		consoleObservableLogger.debug(`>>> Entering constructor(jsonEditingService=${jsonEditingService},accessibilityService=${accessibilityService},environmentService=${environmentService})`);
 		const forceRendererAccessibility = () => {
+			consoleObservableLogger.debug('>>> Entering forceRendererAccessibility()');
 			if (accessibilityService.isScreenReaderOptimized()) {
 				jsonEditingService.write(environmentService.argvResource, [{ path: ['force-renderer-accessibility'], value: true }], true);
+				consoleObservableLogger.debug('<<< Exiting forceRendererAccessibility()');
 			}
 		};
 		forceRendererAccessibility();
 		accessibilityService.onDidChangeScreenReaderOptimized(forceRendererAccessibility);
+		consoleObservableLogger.debug(`<<< Exiting constructor(jsonEditingService=${jsonEditingService},accessibilityService=${accessibilityService},environmentService=${environmentService})`);
 	}
 }
 

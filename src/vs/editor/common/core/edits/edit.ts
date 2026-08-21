@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -12,12 +13,15 @@ export abstract class BaseEdit<T extends BaseReplacement<T> = BaseReplacement<an
 	constructor(
 		public readonly replacements: readonly T[],
 	) {
+		consoleObservableLogger.debug(`>>> Entering constructor(replacements=${replacements})`);
 		let lastEndEx = -1;
 		for (const replacement of replacements) {
+			consoleObservableLogger.debug(`constructor(replacements=${replacements}): lastEndEx → ${lastEndEx}`);
 			if (!(replacement.replaceRange.start >= lastEndEx)) {
 				throw new BugIndicatingError(`Edits must be disjoint and sorted. Found ${replacement} after ${lastEndEx}`);
 			}
 			lastEndEx = replacement.replaceRange.endExclusive;
+			consoleObservableLogger.debug(`<<< Exiting constructor(replacements=${replacements})`);
 		}
 	}
 
@@ -30,6 +34,8 @@ export abstract class BaseEdit<T extends BaseReplacement<T> = BaseReplacement<an
 	*/
 	public equals(other: TEdit): boolean {
 		if (this.replacements.length !== other.replacements.length) {
+			consoleObservableLogger.debug(`>>> Entering equals(other=${other})`);
+			consoleObservableLogger.debug(`<<< Exiting equals(other=${other})`);
 			return false;
 		}
 		for (let i = 0; i < this.replacements.length; i++) {
@@ -37,11 +43,15 @@ export abstract class BaseEdit<T extends BaseReplacement<T> = BaseReplacement<an
 				return false;
 			}
 		}
+		consoleObservableLogger.debug('>>> Entering normalize()');
+		consoleObservableLogger.debug('<<< Exiting normalize()');
 		return true;
 	}
 
 	public toString() {
+		consoleObservableLogger.debug('>>> Entering toString()');
 		const edits = this.replacements.map(e => e.toString()).join(', ');
+		consoleObservableLogger.debug('<<< Exiting toString()');
 		return `[${edits}]`;
 	}
 
@@ -100,7 +110,9 @@ export abstract class BaseEdit<T extends BaseReplacement<T> = BaseReplacement<an
 	 */
 	public compose(other: TEdit): TEdit {
 		const edits1 = this.normalize();
+		consoleObservableLogger.debug(`compose(other=${other}): edits1 → ${edits1}`);
 		const edits2 = other.normalize();
+		consoleObservableLogger.debug(`compose(other=${other}): edits2 → ${edits2}`);
 
 		if (edits1.isEmpty()) { return edits2; }
 		if (edits2.isEmpty()) { return edits1; }
@@ -111,6 +123,7 @@ export abstract class BaseEdit<T extends BaseReplacement<T> = BaseReplacement<an
 		let edit1ToEdit2 = 0;
 
 		for (const r2 of edits2.replacements) {
+			consoleObservableLogger.debug(`>>> Entering compose(other=${other})`);
 			// Copy over edit1 unmodified until it touches edit2.
 			while (true) {
 				const r1 = edit1Queue[0];
@@ -147,16 +160,20 @@ export abstract class BaseEdit<T extends BaseReplacement<T> = BaseReplacement<an
 				result.push(r2.delta(-edit1ToEdit2));
 			} else {
 				const newReplaceRangeStart = Math.min(firstIntersecting.replaceRange.start, r2.replaceRange.start - firstEdit1ToEdit2);
+				consoleObservableLogger.debug(`compose(other=${other}): newReplaceRangeStart → ${newReplaceRangeStart}`);
 
 				const prefixLength = r2.replaceRange.start - (firstIntersecting.replaceRange.start + firstEdit1ToEdit2);
+				consoleObservableLogger.debug(`compose(other=${other}): prefixLength → ${prefixLength}`);
 				if (prefixLength > 0) {
 					const prefix = firstIntersecting.slice(OffsetRange.emptyAt(newReplaceRangeStart), new OffsetRange(0, prefixLength));
+					consoleObservableLogger.debug(`compose(other=${other}): prefix → ${prefix}`);
 					result.push(prefix);
 				}
 				if (!lastIntersecting) {
 					throw new BugIndicatingError(`Invariant violation: lastIntersecting is undefined`);
 				}
 				const suffixLength = (lastIntersecting.replaceRange.endExclusive + edit1ToEdit2) - r2.replaceRange.endExclusive;
+				consoleObservableLogger.debug(`compose(other=${other}): suffixLength → ${suffixLength}`);
 				if (suffixLength > 0) {
 					const e = lastIntersecting.slice(
 						OffsetRange.ofStartAndLength(lastIntersecting.replaceRange.endExclusive, 0),
@@ -171,12 +188,16 @@ export abstract class BaseEdit<T extends BaseReplacement<T> = BaseReplacement<an
 					r2.replaceRange.endExclusive - edit1ToEdit2
 				);
 				const middle = r2.slice(newReplaceRange, new OffsetRange(0, r2.getNewLength()));
+				consoleObservableLogger.debug(`compose(other=${other}): newReplaceRange → ${newReplaceRange}`);
+				consoleObservableLogger.debug(`compose(other=${other}): middle → ${middle}`);
 				result.push(middle);
+			consoleObservableLogger.debug(`<<< Exiting compose(other=${other})`);
 			}
 		}
 
 		while (true) {
 			const item = edit1Queue.shift();
+			consoleObservableLogger.debug(`compose(other=${other}): item → ${item}`);
 			if (!item) { break; }
 			result.push(item);
 		}
@@ -207,7 +228,9 @@ export abstract class BaseEdit<T extends BaseReplacement<T> = BaseReplacement<an
 		const ranges: OffsetRange[] = [];
 		let offset = 0;
 		for (const e of this.replacements) {
+			consoleObservableLogger.debug('>>> Entering getNewRanges()');
 			ranges.push(OffsetRange.ofStartAndLength(e.replaceRange.start + offset, e.getNewLength()));
+			consoleObservableLogger.debug('<<< Exiting getNewRanges()');
 			offset += e.getLengthDelta();
 		}
 		return ranges;
@@ -215,26 +238,35 @@ export abstract class BaseEdit<T extends BaseReplacement<T> = BaseReplacement<an
 
 	public getJoinedReplaceRange(): OffsetRange | undefined {
 		if (this.replacements.length === 0) {
+			consoleObservableLogger.debug('>>> Entering getJoinedReplaceRange()');
+		consoleObservableLogger.debug('<<< Exiting getJoinedReplaceRange()');
 			return undefined;
 		}
 		return this.replacements[0].replaceRange.join(this.replacements.at(-1)!.replaceRange);
 	}
 
 	public isEmpty(): boolean {
+		consoleObservableLogger.debug('>>> Entering isEmpty()');
+		consoleObservableLogger.debug('<<< Exiting isEmpty()');
 		return this.replacements.length === 0;
 	}
 
 	public getLengthDelta(): number {
+		consoleObservableLogger.debug('>>> Entering getLengthDelta()');
+		consoleObservableLogger.debug('<<< Exiting getLengthDelta()');
 		return sumBy(this.replacements, (replacement) => replacement.getLengthDelta());
 	}
 
 	public getNewDataLength(dataLength: number): number {
+		consoleObservableLogger.debug(`>>> Entering getNewDataLength(dataLength=${dataLength})`);
+		consoleObservableLogger.debug(`<<< Exiting getNewDataLength(dataLength=${dataLength})`);
 		return dataLength + this.getLengthDelta();
 	}
 
 	public applyToOffset(originalOffset: number): number {
 		let accumulatedDelta = 0;
 		for (const r of this.replacements) {
+			consoleObservableLogger.debug(`>>> Entering applyToOffset(originalOffset=${originalOffset})`);
 			if (r.replaceRange.start <= originalOffset) {
 				if (originalOffset < r.replaceRange.endExclusive) {
 					// the offset is in the replaced range
@@ -243,12 +275,15 @@ export abstract class BaseEdit<T extends BaseReplacement<T> = BaseReplacement<an
 				accumulatedDelta += r.getNewLength() - r.replaceRange.length;
 			} else {
 				break;
+			consoleObservableLogger.debug(`<<< Exiting applyToOffset(originalOffset=${originalOffset})`);
 			}
 		}
 		return originalOffset + accumulatedDelta;
 	}
 
 	public applyToOffsetRange(originalRange: OffsetRange): OffsetRange {
+		consoleObservableLogger.debug(`>>> Entering applyToOffsetRange(originalRange=${originalRange})`);
+		consoleObservableLogger.debug(`<<< Exiting applyToOffsetRange(originalRange=${originalRange})`);
 		return new OffsetRange(
 			this.applyToOffset(originalRange.start),
 			this.applyToOffset(originalRange.endExclusive)
@@ -258,8 +293,10 @@ export abstract class BaseEdit<T extends BaseReplacement<T> = BaseReplacement<an
 	public applyInverseToOffset(postEditsOffset: number): number {
 		let accumulatedDelta = 0;
 		for (const edit of this.replacements) {
+			consoleObservableLogger.debug(`>>> Entering applyInverseToOffset(postEditsOffset=${postEditsOffset})`);
 			const editLength = edit.getNewLength();
 			if (edit.replaceRange.start <= postEditsOffset - accumulatedDelta) {
+				consoleObservableLogger.debug(`applyInverseToOffset(postEditsOffset=${postEditsOffset}): editLength → ${editLength}`);
 				if (postEditsOffset - accumulatedDelta < edit.replaceRange.start + editLength) {
 					// the offset is in the replaced range
 					return edit.replaceRange.start;
@@ -267,6 +304,7 @@ export abstract class BaseEdit<T extends BaseReplacement<T> = BaseReplacement<an
 				accumulatedDelta += editLength - edit.replaceRange.length;
 			} else {
 				break;
+			consoleObservableLogger.debug(`<<< Exiting applyInverseToOffset(postEditsOffset=${postEditsOffset})`);
 			}
 		}
 		return postEditsOffset - accumulatedDelta;
@@ -278,6 +316,7 @@ export abstract class BaseEdit<T extends BaseReplacement<T> = BaseReplacement<an
 	public applyToOffsetOrUndefined(originalOffset: number): number | undefined {
 		let accumulatedDelta = 0;
 		for (const edit of this.replacements) {
+			consoleObservableLogger.debug(`>>> Entering applyToOffsetOrUndefined(originalOffset=${originalOffset})`);
 			if (edit.replaceRange.start <= originalOffset) {
 				if (originalOffset < edit.replaceRange.endExclusive) {
 					// the offset is in the replaced range
@@ -286,6 +325,7 @@ export abstract class BaseEdit<T extends BaseReplacement<T> = BaseReplacement<an
 				accumulatedDelta += edit.getNewLength() - edit.replaceRange.length;
 			} else {
 				break;
+			consoleObservableLogger.debug(`<<< Exiting applyToOffsetOrUndefined(originalOffset=${originalOffset})`);
 			}
 		}
 		return originalOffset + accumulatedDelta;
@@ -297,9 +337,12 @@ export abstract class BaseEdit<T extends BaseReplacement<T> = BaseReplacement<an
 	public applyToOffsetRangeOrUndefined(originalRange: OffsetRange): OffsetRange | undefined {
 		const start = this.applyToOffsetOrUndefined(originalRange.start);
 		if (start === undefined) {
+			consoleObservableLogger.debug(`>>> Entering applyToOffsetRangeOrUndefined(originalRange=${originalRange})`);
+			consoleObservableLogger.debug(`<<< Exiting applyToOffsetRangeOrUndefined(originalRange=${originalRange})`);
 			return undefined;
 		}
 		const end = this.applyToOffsetOrUndefined(originalRange.endExclusive);
+		consoleObservableLogger.debug(`applyToOffsetRangeOrUndefined(originalRange=${originalRange}): end → ${end}`);
 		if (end === undefined) {
 			return undefined;
 		}
@@ -325,6 +368,10 @@ export abstract class BaseReplacement<TSelf extends BaseReplacement<TSelf>> {
 	public abstract slice(newReplaceRange: OffsetRange, rangeInReplacement?: OffsetRange): TSelf;
 
 	public delta(offset: number): TSelf {
+		consoleObservableLogger.debug(`>>> Entering delta(offset=${offset})`);
+		consoleObservableLogger.debug(`<<< Exiting delta(offset=${offset})`);
+		consoleObservableLogger.debug(`>>> Entering slice(range=${range},rangeInReplacement=${rangeInReplacement})`);
+		consoleObservableLogger.debug(`<<< Exiting slice(range=${range},rangeInReplacement=${rangeInReplacement})`);
 		return this.slice(this.replaceRange.delta(offset), new OffsetRange(0, this.getNewLength()));
 	}
 
@@ -343,6 +390,8 @@ export abstract class BaseReplacement<TSelf extends BaseReplacement<TSelf>> {
 	}
 
 	getRangeAfterReplace(): OffsetRange {
+		consoleObservableLogger.debug('>>> Entering getRangeAfterReplace()');
+		consoleObservableLogger.debug('<<< Exiting getRangeAfterReplace()');
 		return new OffsetRange(this.replaceRange.start, this.replaceRange.start + this.getNewLength());
 	}
 }
@@ -358,14 +407,20 @@ export class Edit<T extends BaseReplacement<T>> extends BaseEdit<T, Edit<T>> {
 	public static readonly empty = new Edit<never>([]);
 
 	public static create<T extends BaseReplacement<T>>(replacements: readonly T[]): Edit<T> {
+		consoleObservableLogger.debug(`>>> Entering create(replacements=${replacements})`);
+		consoleObservableLogger.debug(`<<< Exiting create(replacements=${replacements})`);
 		return new Edit(replacements);
 	}
 
 	public static single<T extends BaseReplacement<T>>(replacement: T): Edit<T> {
+		consoleObservableLogger.debug(`>>> Entering single(replacement=${replacement})`);
+		consoleObservableLogger.debug(`<<< Exiting single(replacement=${replacement})`);
 		return new Edit([replacement]);
 	}
 
 	protected override _createNew(replacements: readonly T[]): Edit<T> {
+		consoleObservableLogger.debug(`>>> Entering _createNew(replacements=${replacements})`);
+		consoleObservableLogger.debug(`<<< Exiting _createNew(replacements=${replacements})`);
 		return new Edit(replacements);
 	}
 }
@@ -377,6 +432,7 @@ export class AnnotationReplacement<TAnnotation> extends BaseReplacement<Annotati
 		public readonly annotation: TAnnotation,
 	) {
 		super(range);
+		consoleObservableLogger.debug(`>>> Entering constructor(range=${range},newLength=${newLength},annotation=${annotation})`);
 	}
 
 	override equals(other: AnnotationReplacement<TAnnotation>): boolean {
@@ -387,6 +443,8 @@ export class AnnotationReplacement<TAnnotation> extends BaseReplacement<Annotati
 
 	tryJoinTouching(other: AnnotationReplacement<TAnnotation>): AnnotationReplacement<TAnnotation> | undefined {
 		if (this.annotation !== other.annotation) {
+			consoleObservableLogger.debug(`>>> Entering tryJoinTouching(other=${other})`);
+		consoleObservableLogger.debug(`<<< Exiting tryJoinTouching(other=${other})`);
 			return undefined;
 		}
 		return new AnnotationReplacement<TAnnotation>(this.replaceRange.joinRightTouching(other.replaceRange), this.newLength + other.newLength, this.annotation);

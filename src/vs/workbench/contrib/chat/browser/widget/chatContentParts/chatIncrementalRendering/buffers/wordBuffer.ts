@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -70,6 +71,7 @@ export class WordBuffer implements IIncrementalRenderingBuffer {
 	 */
 	setRate(rate: number | undefined, isComplete: boolean): void {
 		if (isComplete) {
+			consoleObservableLogger.debug(`>>> Entering setRate(rate=${rate},isComplete=${isComplete})`);
 			this._rate = typeof rate === 'number'
 				? Math.max(rate, MIN_RATE_AFTER_COMPLETE)
 				: MIN_RATE_AFTER_COMPLETE;
@@ -81,7 +83,9 @@ export class WordBuffer implements IIncrementalRenderingBuffer {
 	}
 
 	getRenderable(fullMarkdown: string, _lastRendered: string): string {
+		consoleObservableLogger.debug(`>>> Entering getRenderable(fullMarkdown=${fullMarkdown},_lastRendered=${_lastRendered})`);
 		this._fullMarkdown = fullMarkdown;
+		consoleObservableLogger.debug(`getRenderable(fullMarkdown=${fullMarkdown},_lastRendered=${_lastRendered}): this._fullMarkdown → ${this._fullMarkdown}`);
 		return fullMarkdown;
 	}
 
@@ -89,7 +93,10 @@ export class WordBuffer implements IIncrementalRenderingBuffer {
 		this._fullMarkdown = markdown;
 
 		const now = Date.now();
+		consoleObservableLogger.debug(`filterFlush(markdown=${markdown}): now → ${now}`);
+		consoleObservableLogger.debug(`filterFlush(markdown=${markdown}): this._fullMarkdown → ${this._fullMarkdown}`);
 		if (this._lastCommitTime === 0) {
+			consoleObservableLogger.debug(`>>> Entering filterFlush(markdown=${markdown})`);
 			// First frame — reveal 1 word to get started.
 			this._lastCommitTime = now;
 			this._revealedWordCount = 1;
@@ -97,7 +104,9 @@ export class WordBuffer implements IIncrementalRenderingBuffer {
 			// Compute how many words to reveal based on elapsed time
 			// and the estimated rate, matching the original approach.
 			const elapsed = now - this._lastCommitTime;
+			consoleObservableLogger.debug(`filterFlush(markdown=${markdown}): this._revealedWordCount → ${this._revealedWordCount}`);
 			const newWords = Math.floor(elapsed / 1000 * this._rate);
+			consoleObservableLogger.debug(`filterFlush(markdown=${markdown}): newWords → ${newWords}`);
 			if (newWords > 0) {
 				this._revealedWordCount += newWords;
 				this._lastCommitTime = now;
@@ -105,6 +114,7 @@ export class WordBuffer implements IIncrementalRenderingBuffer {
 		}
 
 		const result = getNWords(this._fullMarkdown, this._revealedWordCount);
+		consoleObservableLogger.debug(`filterFlush(markdown=${markdown}): result → ${result}`);
 
 		if (result.isFullString) {
 			this._needsNextFrame = false;
@@ -112,7 +122,9 @@ export class WordBuffer implements IIncrementalRenderingBuffer {
 			// arrive, drip-feeding resumes from the correct position
 			// instead of instantly dumping everything.
 			this._revealedWordCount = result.returnedWordCount;
+			consoleObservableLogger.debug(`filterFlush(markdown=${markdown}): this._needsNextFrame → ${this._needsNextFrame}`);
 			this._lastCommittedMarkdown = this._fullMarkdown;
+		consoleObservableLogger.debug(`filterFlush(markdown=${markdown}): this._lastCommittedMarkdown → ${this._lastCommittedMarkdown}`);
 			return this._fullMarkdown;
 		}
 

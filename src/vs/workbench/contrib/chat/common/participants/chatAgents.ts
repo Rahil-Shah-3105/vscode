@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -314,19 +315,24 @@ export class ChatAgentService extends Disposable implements IChatAgentService {
 		@IConfigurationService private readonly configurationService: IConfigurationService,
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(contextKeyService=${contextKeyService},configurationService=${configurationService})`);
 		this._hasDefaultAgent = ChatContextKeys.enabled.bindTo(this.contextKeyService);
 		this._extensionAgentRegistered = ChatContextKeys.extensionParticipantRegistered.bindTo(this.contextKeyService);
 		this._defaultAgentRegistered = ChatContextKeys.panelParticipantRegistered.bindTo(this.contextKeyService);
 		this._register(contextKeyService.onDidChangeContext((e) => {
 			if (e.affectsSome(this._agentsContextKeys)) {
 				this._updateContextKeys();
+				consoleObservableLogger.debug(`<<< Exiting constructor(contextKeyService=${contextKeyService},configurationService=${configurationService})`);
 			}
 		}));
 	}
 
 	registerAgent(id: string, data: IChatAgentData): IDisposable {
 		const existingAgent = this.getAgent(id);
+		consoleObservableLogger.debug(`registerAgent(id=${id},data=${data}): existingAgent → ${existingAgent}`);
 		if (existingAgent) {
+			consoleObservableLogger.debug(`>>> Entering registerAgent(id=${id},data=${data})`);
+			consoleObservableLogger.debug(`<<< Exiting registerAgent(id=${id},data=${data})`);
 			throw new Error(`Agent already registered: ${JSON.stringify(id)}`);
 		}
 
@@ -335,6 +341,8 @@ export class ChatAgentService extends Disposable implements IChatAgentService {
 		data = {
 			...data,
 			get slashCommands() {
+				consoleObservableLogger.debug('>>> Entering slashCommands()');
+				consoleObservableLogger.debug('<<< Exiting slashCommands()');
 				return commands.filter(c => !c.when || that.contextKeyService.contextMatchesRules(ContextKeyExpr.deserialize(c.when)));
 			}
 		};
@@ -356,10 +364,13 @@ export class ChatAgentService extends Disposable implements IChatAgentService {
 		// Update the set of context keys used by all agents
 		this._agentsContextKeys.clear();
 		for (const agent of this._agents.values()) {
+			consoleObservableLogger.debug('>>> Entering _updateAgentsContextKeys()');
 			if (agent.data.when) {
 				const expr = ContextKeyExpr.deserialize(agent.data.when);
+				consoleObservableLogger.debug(`_updateAgentsContextKeys(): expr → ${expr}`);
 				for (const key of expr?.keys() || []) {
 					this._agentsContextKeys.add(key);
+					consoleObservableLogger.debug('<<< Exiting _updateAgentsContextKeys()');
 				}
 			}
 		}
@@ -367,8 +378,12 @@ export class ChatAgentService extends Disposable implements IChatAgentService {
 
 	private _updateContextKeys(): void {
 		let extensionAgentRegistered = false;
+		consoleObservableLogger.debug(`_updateContextKeys(): extensionAgentRegistered → ${extensionAgentRegistered}`);
+		consoleObservableLogger.debug('>>> Entering _updateContextKeys()');
 		let defaultAgentRegistered = false;
+		consoleObservableLogger.debug(`_updateContextKeys(): defaultAgentRegistered → ${defaultAgentRegistered}`);
 		let toolsAgentRegistered = false;
+		consoleObservableLogger.debug(`_updateContextKeys(): toolsAgentRegistered → ${toolsAgentRegistered}`);
 		for (const agent of this.getAgents()) {
 			if (agent.isDefault) {
 				if (!agent.isCore) {
@@ -387,12 +402,16 @@ export class ChatAgentService extends Disposable implements IChatAgentService {
 		if (toolsAgentRegistered !== this._hasToolsAgent) {
 			this._hasToolsAgent = toolsAgentRegistered;
 			this._onDidChangeAgents.fire(this.getDefaultAgent(ChatAgentLocation.Chat, ChatModeKind.Agent));
+			consoleObservableLogger.debug(`_updateContextKeys(): this._hasToolsAgent → ${this._hasToolsAgent}`);
 		}
 	}
 
 	registerAgentImplementation(id: string, agentImpl: IChatAgentImplementation): IDisposable {
 		const entry = this._agents.get(id);
+		consoleObservableLogger.debug(`registerAgentImplementation(id=${id},agentImpl=${agentImpl}): entry → ${entry}`);
 		if (!entry) {
+			consoleObservableLogger.debug(`>>> Entering registerAgentImplementation(id=${id},agentImpl=${agentImpl})`);
+			consoleObservableLogger.debug(`<<< Exiting registerAgentImplementation(id=${id},agentImpl=${agentImpl})`);
 			throw new Error(`Unknown agent: ${JSON.stringify(id)}`);
 		}
 
@@ -420,13 +439,16 @@ export class ChatAgentService extends Disposable implements IChatAgentService {
 	registerDynamicAgent(data: IChatAgentData, agentImpl: IChatAgentImplementation): IDisposable {
 		data.isDynamic = true;
 		const agent = { data, impl: agentImpl };
+		consoleObservableLogger.debug(`registerDynamicAgent(data=${data},agentImpl=${agentImpl}): data.isDynamic → ${data.isDynamic}`);
 		this._agents.set(data.id, agent);
 		this._onDidChangeAgents.fire(new MergedChatAgent(data, agentImpl));
 
 		return toDisposable(() => {
+		consoleObservableLogger.debug(`>>> Entering registerDynamicAgent(data=${data},agentImpl=${agentImpl})`);
 			this._agents.delete(data.id);
 			this._onDidChangeAgents.fire(undefined);
 		});
+		consoleObservableLogger.debug(`<<< Exiting registerDynamicAgent(data=${data},agentImpl=${agentImpl})`);
 	}
 
 	private _agentCompletionProviders = new Map<string, (query: string, token: CancellationToken) => Promise<IChatAgentCompletionItem[]>>();
@@ -444,7 +466,10 @@ export class ChatAgentService extends Disposable implements IChatAgentService {
 
 	updateAgent(id: string, updateMetadata: IChatAgentMetadata): void {
 		const agent = this._agents.get(id);
+		consoleObservableLogger.debug(`updateAgent(id=${id},updateMetadata=${updateMetadata}): agent → ${agent}`);
 		if (!agent?.impl) {
+			consoleObservableLogger.debug(`>>> Entering updateAgent(id=${id},updateMetadata=${updateMetadata})`);
+			consoleObservableLogger.debug(`<<< Exiting updateAgent(id=${id},updateMetadata=${updateMetadata})`);
 			throw new Error(`No activated agent with id ${JSON.stringify(id)} registered`);
 		}
 		agent.data.metadata = { ...agent.data.metadata, ...updateMetadata };
@@ -453,7 +478,9 @@ export class ChatAgentService extends Disposable implements IChatAgentService {
 
 	getDefaultAgent(location: ChatAgentLocation, mode: ChatModeKind = ChatModeKind.Ask): IChatAgent | undefined {
 		return this._preferExtensionAgent(this.getActivatedAgents().filter(a => {
+		consoleObservableLogger.debug(`>>> Entering getDefaultAgent(location=${location},mode=${mode})`);
 			if (mode && !a.modes.includes(mode)) {
+			consoleObservableLogger.debug(`<<< Exiting getDefaultAgent(location=${location},mode=${mode})`);
 				return false;
 			}
 
@@ -467,19 +494,25 @@ export class ChatAgentService extends Disposable implements IChatAgentService {
 	}
 
 	getContributedDefaultAgent(location: ChatAgentLocation): IChatAgentData | undefined {
+		consoleObservableLogger.debug(`>>> Entering getContributedDefaultAgent(location=${location})`);
+		consoleObservableLogger.debug(`<<< Exiting getContributedDefaultAgent(location=${location})`);
 		return this._preferExtensionAgent(this.getAgents().filter(a => !!a.isDefault && a.locations.includes(location)));
 	}
 
 	private _preferExtensionAgent<T extends IChatAgentData>(agents: T[]): T | undefined {
+		consoleObservableLogger.debug(`>>> Entering _preferExtensionAgent(agents=${agents})`);
 		// We potentially have multiple agents on the same location,
 		// contributed from core and from extensions.
 		// This method will prefer the last extensions provided agent
 		// falling back to the last core agent if no extension agent is found.
+		consoleObservableLogger.debug(`<<< Exiting _preferExtensionAgent(agents=${agents})`);
 		return findLast(agents, agent => !agent.isCore) ?? agents.at(-1);
 	}
 
 	getAgent(id: string, includeDisabled = false): IChatAgentData | undefined {
 		if (!this._agentIsEnabled(id) && !includeDisabled) {
+			consoleObservableLogger.debug(`>>> Entering getAgent(id=${id},includeDisabled=${includeDisabled})`);
+		consoleObservableLogger.debug(`<<< Exiting getAgent(id=${id},includeDisabled=${includeDisabled})`);
 			return;
 		}
 
@@ -487,13 +520,18 @@ export class ChatAgentService extends Disposable implements IChatAgentService {
 	}
 
 	private _agentIsEnabled(idOrAgent: string | IChatAgentEntry): boolean {
+		consoleObservableLogger.debug(`>>> Entering _agentIsEnabled(idOrAgent=${idOrAgent})`);
 		const entry = typeof idOrAgent === 'string' ? this._agents.get(idOrAgent) : idOrAgent;
+		consoleObservableLogger.debug(`_agentIsEnabled(idOrAgent=${idOrAgent}): entry → ${entry}`);
+		consoleObservableLogger.debug(`<<< Exiting _agentIsEnabled(idOrAgent=${idOrAgent})`);
 		return !entry?.data.when || this.contextKeyService.contextMatchesRules(ContextKeyExpr.deserialize(entry.data.when));
 	}
 
 	getAgentByFullyQualifiedId(id: string): IChatAgentData | undefined {
 		const agent = Iterable.find(this._agents.values(), a => getFullyQualifiedId(a.data) === id)?.data;
 		if (agent && !this._agentIsEnabled(agent.id)) {
+			consoleObservableLogger.debug(`>>> Entering getAgentByFullyQualifiedId(id=${id})`);
+		consoleObservableLogger.debug(`<<< Exiting getAgentByFullyQualifiedId(id=${id})`);
 			return;
 		}
 
@@ -504,34 +542,45 @@ export class ChatAgentService extends Disposable implements IChatAgentService {
 	 * Returns all agent datas that exist- static registered and dynamic ones.
 	 */
 	getAgents(): IChatAgentData[] {
+		consoleObservableLogger.debug('>>> Entering getAgents()');
+		consoleObservableLogger.debug('<<< Exiting getAgents()');
 		return Array.from(this._agents.values())
 			.map(entry => entry.data)
 			.filter(a => this._agentIsEnabled(a.id));
 	}
 
 	getActivatedAgents(): IChatAgent[] {
+		consoleObservableLogger.debug('>>> Entering getActivatedAgents()');
 		return Array.from(this._agents.values())
 			.filter(a => !!a.impl)
 			.filter(a => this._agentIsEnabled(a.data.id))
 			.map(a => new MergedChatAgent(a.data, a.impl!));
+			consoleObservableLogger.debug('<<< Exiting getActivatedAgents()');
 	}
 
 	getAgentsByName(name: string): IChatAgentData[] {
+		consoleObservableLogger.debug(`>>> Entering getAgentsByName(name=${name})`);
+		consoleObservableLogger.debug(`<<< Exiting getAgentsByName(name=${name})`);
 		return this._preferExtensionAgents(this.getAgents().filter(a => a.name === name));
 	}
 
 	private _preferExtensionAgents<T extends IChatAgentData>(agents: T[]): T[] {
+		consoleObservableLogger.debug(`>>> Entering _preferExtensionAgents(agents=${agents})`);
 		// We potentially have multiple agents on the same location,
 		// contributed from core and from extensions.
 		// This method will prefer the extensions provided agents
 		// falling back to the original agents array extension agent is found.
 		const extensionAgents = agents.filter(a => !a.isCore);
+		consoleObservableLogger.debug(`_preferExtensionAgents(agents=${agents}): extensionAgents → ${extensionAgents}`);
+		consoleObservableLogger.debug(`<<< Exiting _preferExtensionAgents(agents=${agents})`);
 		return extensionAgents.length > 0 ? extensionAgents : agents;
 	}
 
 	agentHasDupeName(id: string): boolean {
 		const agent = this.getAgent(id);
 		if (!agent) {
+			consoleObservableLogger.debug(`>>> Entering agentHasDupeName(id=${id})`);
+		consoleObservableLogger.debug(`<<< Exiting agentHasDupeName(id=${id})`);
 			return false;
 		}
 
@@ -554,20 +603,28 @@ export class ChatAgentService extends Disposable implements IChatAgentService {
 
 	setRequestTools(id: string, requestId: string, tools: UserSelectedTools): void {
 		const data = this._agents.get(id);
+		consoleObservableLogger.debug(`setRequestTools(id=${id},requestId=${requestId},tools=${tools}): data → ${data}`);
 		if (!data?.impl) {
+			consoleObservableLogger.debug(`>>> Entering setRequestTools(id=${id},requestId=${requestId},tools=${tools})`);
 			return;
 		}
 
 		data.impl.setRequestTools?.(requestId, tools);
+		consoleObservableLogger.debug(`>>> Entering setRequestTools(requestId=${requestId},tools=${tools})`);
+		consoleObservableLogger.debug(`<<< Exiting setRequestTools(id=${id},requestId=${requestId},tools=${tools})`);
 	}
 
 	setYieldRequested(id: string, requestId: string, value: boolean): void {
 		const data = this._agents.get(id);
+		consoleObservableLogger.debug(`setYieldRequested(id=${id},requestId=${requestId},value=${value}): data → ${data}`);
 		if (!data?.impl) {
+			consoleObservableLogger.debug(`>>> Entering setYieldRequested(id=${id},requestId=${requestId},value=${value})`);
 			return;
 		}
 
 		data.impl.setYieldRequested?.(requestId, value);
+		consoleObservableLogger.debug(`>>> Entering setYieldRequested(requestId=${requestId},value=${value})`);
+		consoleObservableLogger.debug(`<<< Exiting setYieldRequested(id=${id},requestId=${requestId},value=${value})`);
 	}
 
 	async getFollowups(id: string, request: IChatAgentRequest, result: IChatAgentResult, history: IChatAgentHistoryEntry[], token: CancellationToken): Promise<IChatFollowup[]> {
@@ -598,13 +655,17 @@ export class ChatAgentService extends Disposable implements IChatAgentService {
 	}
 
 	registerChatParticipantDetectionProvider(handle: number, provider: IChatParticipantDetectionProvider) {
+		consoleObservableLogger.debug(`>>> Entering registerChatParticipantDetectionProvider(handle=${handle},provider=${provider})`);
 		this._chatParticipantDetectionProviders.set(handle, provider);
+		consoleObservableLogger.debug(`<<< Exiting registerChatParticipantDetectionProvider(handle=${handle},provider=${provider})`);
 		return toDisposable(() => {
 			this._chatParticipantDetectionProviders.delete(handle);
 		});
 	}
 
 	hasChatParticipantDetectionProviders() {
+		consoleObservableLogger.debug('>>> Entering hasChatParticipantDetectionProviders()');
+		consoleObservableLogger.debug('<<< Exiting hasChatParticipantDetectionProviders()');
 		return this._chatParticipantDetectionProviders.size > 0;
 	}
 
@@ -697,6 +758,8 @@ export class MergedChatAgent implements IChatAgent {
 	}
 
 	toJSON(): IChatAgentData {
+		consoleObservableLogger.debug('>>> Entering toJSON()');
+		consoleObservableLogger.debug('<<< Exiting toJSON()');
 		return this.data;
 	}
 }
@@ -715,6 +778,7 @@ export class ChatAgentNameService implements IChatAgentNameService {
 	constructor(
 		@ILanguageModelsService private readonly languageModelsService: ILanguageModelsService,
 	) {
+	consoleObservableLogger.debug(`>>> Entering constructor(languageModelsService=${languageModelsService})`);
 	}
 
 	/**
@@ -722,12 +786,15 @@ export class ChatAgentNameService implements IChatAgentNameService {
 	 */
 	getAgentNameRestriction(chatAgentData: IChatAgentData): boolean {
 		if (chatAgentData.isCore) {
+			consoleObservableLogger.debug(`>>> Entering getAgentNameRestriction(chatAgentData=${chatAgentData})`);
+			consoleObservableLogger.debug(`<<< Exiting getAgentNameRestriction(chatAgentData=${chatAgentData})`);
 			return true; // core agents are always allowed to use any name
 		}
 
 		// TODO would like to use observables here but nothing uses it downstream and I'm not sure how to combine these two
 		const nameAllowed = this.checkAgentNameRestriction(chatAgentData.name, chatAgentData).get();
 		const fullNameAllowed = !chatAgentData.fullName || this.checkAgentNameRestriction(chatAgentData.fullName.replace(/\s/g, ''), chatAgentData).get();
+		consoleObservableLogger.debug(`getAgentNameRestriction(chatAgentData=${chatAgentData}): nameAllowed → ${nameAllowed}`);
 		return nameAllowed && fullNameAllowed;
 	}
 
@@ -735,17 +802,22 @@ export class ChatAgentNameService implements IChatAgentNameService {
 		// Registry is a map of name to an array of extension publisher IDs or extension IDs that are allowed to use it.
 		// Look up the list of extensions that are allowed to use this name
 		const allowList = this.languageModelsService.restrictedChatParticipants.map<string[] | undefined>(registry => registry[name.toLowerCase()]);
+		consoleObservableLogger.debug(`>>> Entering checkAgentNameRestriction(name=${name},chatAgentData=${chatAgentData})`);
+		consoleObservableLogger.debug(`checkAgentNameRestriction(name=${name},chatAgentData=${chatAgentData}): allowList → ${allowList}`);
 		return allowList.map(allowList => {
 			if (!allowList) {
 				return true;
 			}
 
+		consoleObservableLogger.debug(`<<< Exiting checkAgentNameRestriction(name=${name},chatAgentData=${chatAgentData})`);
 			return allowList.some(id => equalsIgnoreCase(id, id.includes('.') ? chatAgentData.extensionId.value : chatAgentData.extensionPublisherId));
 		});
 	}
 }
 
 export function getFullyQualifiedId(chatAgentData: IChatAgentData): string {
+	consoleObservableLogger.debug(`>>> Entering getFullyQualifiedId(chatAgentData=${chatAgentData})`);
+	consoleObservableLogger.debug(`<<< Exiting getFullyQualifiedId(chatAgentData=${chatAgentData})`);
 	return `${chatAgentData.extensionId.value}.${chatAgentData.id}`;
 }
 
@@ -759,6 +831,8 @@ interface IOldSerializedChatAgentData extends Omit<ISerializableChatAgentData, '
 }
 
 function isSerializableChatAgentData(obj: ISerializableChatAgentData | IOldSerializedChatAgentData): obj is ISerializableChatAgentData {
+	consoleObservableLogger.debug(`>>> Entering isSerializableChatAgentData(obj=${obj})`);
+	consoleObservableLogger.debug(`<<< Exiting isSerializableChatAgentData(obj=${obj})`);
 	return (obj as ISerializableChatAgentData).name !== undefined;
 }
 
@@ -772,11 +846,14 @@ export function reviveSerializedAgent(raw: ISerializableChatAgentData | IOldSeri
 
 	// Fill in required fields that may be missing from old data
 	if (!normalized.extensionPublisherId) {
+		consoleObservableLogger.debug(`>>> Entering reviveSerializedAgent(raw=${raw})`);
+		consoleObservableLogger.debug(`<<< Exiting reviveSerializedAgent(raw=${raw})`);
 		normalized.extensionPublisherId = (raw as IOldSerializedChatAgentData).extensionPublisher ?? '';
 	}
 
 	if (!normalized.extensionDisplayName) {
 		normalized.extensionDisplayName = '';
+		consoleObservableLogger.debug(`reviveSerializedAgent(raw=${raw}): normalized.extensionDisplayName → ${normalized.extensionDisplayName}`);
 	}
 
 	if (!normalized.extensionId) {

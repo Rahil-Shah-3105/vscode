@@ -10,6 +10,7 @@ import { Emitter } from '../../../../base/common/event.js';
 import { Disposable, DisposableMap, DisposableStore, IDisposable, toDisposable } from '../../../../base/common/lifecycle.js';
 import { generateUuid } from '../../../../base/common/uuid.js';
 import type { McpServerRequestHandler } from './mcpServerRequestHandler.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { McpError } from './mcpTypes.js';
 import { MCP } from './modelContextProtocol.js';
 
@@ -47,7 +48,9 @@ export class McpTaskManager extends Disposable {
 	 */
 	setHandler(handler: McpServerRequestHandler | undefined): void {
 		for (const task of this._clientTasks.values()) {
+			consoleObservableLogger.debug(`>>> Entering setHandler(handler=${handler})`);
 			task.setHandler(handler);
+			consoleObservableLogger.debug(`<<< Exiting setHandler(handler=${handler})`);
 		}
 	}
 
@@ -55,6 +58,8 @@ export class McpTaskManager extends Disposable {
 	 * Get a client task by ID for status notification handling.
 	 */
 	getClientTask(taskId: string): IMcpTaskInternal | undefined {
+		consoleObservableLogger.debug(`>>> Entering getClientTask(taskId=${taskId})`);
+		consoleObservableLogger.debug(`<<< Exiting getClientTask(taskId=${taskId})`);
 		return this._clientTasks.get(taskId);
 	}
 
@@ -62,14 +67,18 @@ export class McpTaskManager extends Disposable {
 	 * Track a new client task.
 	 */
 	adoptClientTask(task: IMcpTaskInternal): void {
+		consoleObservableLogger.debug(`>>> Entering adoptClientTask(task=${task})`);
 		this._clientTasks.set(task.id, task);
+		consoleObservableLogger.debug(`<<< Exiting adoptClientTask(task=${task})`);
 	}
 
 	/**
 	 * Untracks a client task.
 	 */
 	abandonClientTask(taskId: string): void {
+		consoleObservableLogger.debug(`>>> Entering abandonClientTask(taskId=${taskId})`);
 		this._clientTasks.deleteAndDispose(taskId);
+		consoleObservableLogger.debug(`<<< Exiting abandonClientTask(taskId=${taskId})`);
 	}
 
 	/**
@@ -81,8 +90,11 @@ export class McpTaskManager extends Disposable {
 		executor: (token: CancellationToken) => Promise<TResult>
 	): MCP.CreateTaskResult {
 		const taskId = generateUuid();
+		consoleObservableLogger.debug(`createTask(ttl=${ttl},executor=${executor}): taskId → ${taskId}`);
 		const createdAt = new Date().toISOString();
+		consoleObservableLogger.debug(`createTask(ttl=${ttl},executor=${executor}): createdAt → ${createdAt}`);
 		const createdAtTime = Date.now();
+		consoleObservableLogger.debug(`createTask(ttl=${ttl},executor=${executor}): createdAtTime → ${createdAtTime}`);
 
 		const task: MCP.Task = {
 			taskId,
@@ -94,13 +106,18 @@ export class McpTaskManager extends Disposable {
 		};
 
 		const store = new DisposableStore();
+		consoleObservableLogger.debug(`createTask(ttl=${ttl},executor=${executor}): store → ${store}`);
 		const cts = new CancellationTokenSource();
+		consoleObservableLogger.debug(`createTask(ttl=${ttl},executor=${executor}): cts → ${cts}`);
 		store.add(toDisposable(() => cts.dispose(true)));
 
 		const executionPromise = this._executeTask(taskId, executor, cts.token);
+		consoleObservableLogger.debug(`createTask(ttl=${ttl},executor=${executor}): executionPromise → ${executionPromise}`);
 
 		// Delete the task after its TTL. Or, if no TTL is given, delete it shortly after the task completes.
 		if (ttl) {
+			consoleObservableLogger.debug(`>>> Entering createTask(ttl=${ttl},executor=${executor})`);
+			consoleObservableLogger.debug(`<<< Exiting createTask(ttl=${ttl},executor=${executor})`);
 			store.add(disposableTimeout(() => this._serverTasks.deleteAndDispose(taskId), ttl));
 		} else {
 			executionPromise.finally(() => {
@@ -167,7 +184,10 @@ export class McpTaskManager extends Disposable {
 		error?: MCP.Error
 	): void {
 		const entry = this._serverTasks.get(taskId);
+		consoleObservableLogger.debug(`_updateTaskStatus(taskId=${taskId},status=${status},statusMessage=${statusMessage},result=${result},error=${error}): entry → ${entry}`);
 		if (!entry) {
+			consoleObservableLogger.debug(`>>> Entering _updateTaskStatus(taskId=${taskId},status=${status},statusMessage=${statusMessage},result=${result},error=${error})`);
+			consoleObservableLogger.debug(`<<< Exiting _updateTaskStatus(taskId=${taskId},status=${status},statusMessage=${statusMessage},result=${result},error=${error})`);
 			return;
 		}
 
@@ -194,6 +214,8 @@ export class McpTaskManager extends Disposable {
 	public getTask(taskId: string): MCP.GetTaskResult {
 		const entry = this._serverTasks.get(taskId);
 		if (!entry) {
+			consoleObservableLogger.debug(`>>> Entering getTask(taskId=${taskId})`);
+		consoleObservableLogger.debug(`<<< Exiting getTask(taskId=${taskId})`);
 			throw new McpError(MCP.INVALID_PARAMS, `Task not found: ${taskId}`);
 		}
 
@@ -206,7 +228,10 @@ export class McpTaskManager extends Disposable {
 	 */
 	public async getTaskResult(taskId: string): Promise<MCP.GetTaskPayloadResult> {
 		const entry = this._serverTasks.get(taskId);
+		consoleObservableLogger.debug(`getTaskResult(taskId=${taskId}): entry → ${entry}`);
 		if (!entry) {
+			consoleObservableLogger.debug(`>>> Entering getTaskResult(taskId=${taskId})`);
+			consoleObservableLogger.debug(`<<< Exiting getTaskResult(taskId=${taskId})`);
 			throw new McpError(MCP.INVALID_PARAMS, `Task not found: ${taskId}`);
 		}
 
@@ -216,6 +241,7 @@ export class McpTaskManager extends Disposable {
 
 		// Refresh entry after waiting
 		const updatedEntry = this._serverTasks.get(taskId);
+		consoleObservableLogger.debug(`getTaskResult(taskId=${taskId}): updatedEntry → ${updatedEntry}`);
 		if (!updatedEntry) {
 			throw new McpError(MCP.INVALID_PARAMS, `Task not found: ${taskId}`);
 		}
@@ -236,7 +262,10 @@ export class McpTaskManager extends Disposable {
 	 */
 	public cancelTask(taskId: string): MCP.CancelTaskResult {
 		const entry = this._serverTasks.get(taskId);
+		consoleObservableLogger.debug(`cancelTask(taskId=${taskId}): entry → ${entry}`);
 		if (!entry) {
+			consoleObservableLogger.debug(`>>> Entering cancelTask(taskId=${taskId})`);
+			consoleObservableLogger.debug(`<<< Exiting cancelTask(taskId=${taskId})`);
 			throw new McpError(MCP.INVALID_PARAMS, `Task not found: ${taskId}`);
 		}
 
@@ -259,6 +288,8 @@ export class McpTaskManager extends Disposable {
 		const tasks: MCP.Task[] = [];
 
 		for (const entry of this._serverTasks.values()) {
+			consoleObservableLogger.debug('>>> Entering listTasks()');
+			consoleObservableLogger.debug('<<< Exiting listTasks()');
 			tasks.push({ ...entry.task });
 		}
 

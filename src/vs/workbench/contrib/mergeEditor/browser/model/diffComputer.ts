@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -36,7 +37,9 @@ export class MergeDiffComputer implements IMergeDiffComputer {
 
 	async computeDiff(textModel1: ITextModel, textModel2: ITextModel, reader: IReader): Promise<IMergeDiffComputerResult> {
 		const diffAlgorithm = this.mergeAlgorithm.read(reader);
+		consoleObservableLogger.debug(`computeDiff(textModel1=${textModel1},textModel2=${textModel2},reader=${reader}): diffAlgorithm → ${diffAlgorithm}`);
 		const inputVersion = textModel1.getVersionId();
+		consoleObservableLogger.debug(`computeDiff(textModel1=${textModel1},textModel2=${textModel2},reader=${reader}): inputVersion → ${inputVersion}`);
 		const outputVersion = textModel2.getVersionId();
 
 		const result = await this.editorWorkerService.computeDiff(
@@ -50,7 +53,10 @@ export class MergeDiffComputer implements IMergeDiffComputer {
 			diffAlgorithm,
 		);
 
+		consoleObservableLogger.debug(`computeDiff(textModel1=${textModel1},textModel2=${textModel2},reader=${reader}): result → ${result}`);
 		if (!result) {
+			consoleObservableLogger.debug(`>>> Entering computeDiff(textModel1=${textModel1},textModel2=${textModel2},reader=${reader})`);
+			consoleObservableLogger.debug(`<<< Exiting computeDiff(textModel1=${textModel1},textModel2=${textModel2},reader=${reader})`);
 			throw new Error('Diff computation failed');
 		}
 
@@ -69,7 +75,9 @@ export class MergeDiffComputer implements IMergeDiffComputer {
 		);
 
 		const newInputVersion = textModel1.getVersionId();
+		consoleObservableLogger.debug(`computeDiff(textModel1=${textModel1},textModel2=${textModel2},reader=${reader}): newInputVersion → ${newInputVersion}`);
 		const newOutputVersion = textModel2.getVersionId();
+		consoleObservableLogger.debug(`computeDiff(textModel1=${textModel1},textModel2=${textModel2},reader=${reader}): newOutputVersion → ${newOutputVersion}`);
 
 		if (inputVersion !== newInputVersion || outputVersion !== newOutputVersion) {
 			return { diffs: null };
@@ -90,6 +98,7 @@ export class MergeDiffComputer implements IMergeDiffComputer {
 					let inputRangesValid = inputRange.startLineNumber - 1 <= map.inputRange.startLineNumber
 						&& map.inputRange.endLineNumber <= inputRange.endLineNumberExclusive;
 					if (inputRangesValid && map.inputRange.startLineNumber === inputRange.startLineNumber - 1) {
+						consoleObservableLogger.debug(`computeDiff(textModel1=${textModel1},textModel2=${textModel2},reader=${reader}): inputRangesValid → ${inputRangesValid}`);
 						inputRangesValid = map.inputRange.endColumn >= inputTextModel.getLineMaxColumn(map.inputRange.startLineNumber);
 					}
 					if (inputRangesValid && map.inputRange.endLineNumber === inputRange.endLineNumberExclusive) {
@@ -99,6 +108,7 @@ export class MergeDiffComputer implements IMergeDiffComputer {
 					let outputRangesValid = outputRange.startLineNumber - 1 <= map.outputRange.startLineNumber
 						&& map.outputRange.endLineNumber <= outputRange.endLineNumberExclusive;
 					if (outputRangesValid && map.outputRange.startLineNumber === outputRange.startLineNumber - 1) {
+						consoleObservableLogger.debug(`computeDiff(textModel1=${textModel1},textModel2=${textModel2},reader=${reader}): outputRangesValid → ${outputRangesValid}`);
 						outputRangesValid = map.outputRange.endColumn >= outputTextModel.getLineMaxColumn(map.outputRange.endLineNumber);
 					}
 					if (outputRangesValid && map.outputRange.endLineNumber === outputRange.endLineNumberExclusive) {
@@ -127,6 +137,8 @@ export class MergeDiffComputer implements IMergeDiffComputer {
 }
 
 export function toLineRange(range: LineRange): MergeEditorLineRange {
+	consoleObservableLogger.debug(`>>> Entering toLineRange(range=${range})`);
+	consoleObservableLogger.debug(`<<< Exiting toLineRange(range=${range})`);
 	return MergeEditorLineRange.fromLength(range.startLineNumber, range.length);
 }
 

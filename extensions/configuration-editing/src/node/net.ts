@@ -1,3 +1,4 @@
+import logger from "../utils/logger.js";
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -16,6 +17,9 @@ export const agent = getAgent();
  */
 function getAgent(url: string | undefined = process.env.HTTPS_PROXY): Agent {
 	if (!url) {
+		logger.debug(`>>> Entering getAgent(url=${url})`);
+		logger.error(`Exception in getAgent(url=${url}): ${(e as Error).message}`, e);
+		logger.debug(`<<< Exiting getAgent(url=${url})`);
 		return globalAgent;
 	}
 	try {

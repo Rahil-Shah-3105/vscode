@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -33,6 +34,8 @@ export namespace CancellationToken {
 
 	export function isCancellationToken(thing: unknown): thing is CancellationToken {
 		if (thing === CancellationToken.None || thing === CancellationToken.Cancelled) {
+			consoleObservableLogger.debug(`>>> Entering isCancellationToken(thing=${thing})`);
+			consoleObservableLogger.debug(`<<< Exiting isCancellationToken(thing=${thing})`);
 			return true;
 		}
 		if (thing instanceof MutableToken) {
@@ -63,13 +66,17 @@ class MutableToken implements CancellationToken {
 	private _emitter: Emitter<void> | null = null;
 
 	public cancel() {
+		consoleObservableLogger.debug('>>> Entering cancel()');
 		if (!this._isCancelled) {
 			this._isCancelled = true;
 			if (this._emitter) {
+				consoleObservableLogger.debug(`cancel(): this._isCancelled → ${this._isCancelled}`);
 				this._emitter.fire(undefined);
 				this.dispose();
+				consoleObservableLogger.debug('<<< Exiting cancel()');
 			}
 		}
+		consoleObservableLogger.debug(`cancel(): this._token → ${this._token}`);
 	}
 
 	get isCancellationRequested(): boolean {
@@ -88,9 +95,12 @@ class MutableToken implements CancellationToken {
 
 	public dispose(): void {
 		if (this._emitter) {
+			consoleObservableLogger.debug('>>> Entering dispose()');
 			this._emitter.dispose();
 			this._emitter = null;
+			consoleObservableLogger.debug(`dispose(): this._emitter → ${this._emitter}`);
 		}
+		consoleObservableLogger.debug(`<<< Exiting dispose(cancel=${cancel})`);
 	}
 }
 
@@ -100,7 +110,9 @@ export class CancellationTokenSource {
 	private _parentListener?: IDisposable = undefined;
 
 	constructor(parent?: CancellationToken) {
+		consoleObservableLogger.debug(`>>> Entering constructor(parent=${parent})`);
 		this._parentListener = parent && parent.onCancellationRequested(this.cancel, this);
+		consoleObservableLogger.debug(`<<< Exiting constructor(parent=${parent})`);
 	}
 
 	get token(): CancellationToken {
@@ -127,6 +139,7 @@ export class CancellationTokenSource {
 
 	dispose(cancel: boolean = false): void {
 		if (cancel) {
+			consoleObservableLogger.debug(`>>> Entering dispose(cancel=${cancel})`);
 			this.cancel();
 		}
 		this._parentListener?.dispose();
@@ -137,13 +150,17 @@ export class CancellationTokenSource {
 		} else if (this._token instanceof MutableToken) {
 			// actually dispose
 			this._token.dispose();
+			consoleObservableLogger.debug(`<<< Exiting dispose(cancel=${cancel})`);
 		}
 	}
 }
 
 export function cancelOnDispose(store: DisposableStore): CancellationToken {
+	consoleObservableLogger.debug(`>>> Entering cancelOnDispose(store=${store})`);
 	const source = new CancellationTokenSource();
+	consoleObservableLogger.debug(`cancelOnDispose(store=${store}): source → ${source}`);
 	store.add({ dispose() { source.cancel(); } });
+	consoleObservableLogger.debug(`<<< Exiting cancelOnDispose(store=${store})`);
 	return source.token;
 }
 
@@ -193,9 +210,12 @@ export class CancellationTokenPool {
 
 	private _check(): void {
 		if (!this._isDone && this._total > 0 && this._total === this._cancelled) {
+			consoleObservableLogger.debug('>>> Entering _check()');
 			this._isDone = true;
 			this._listeners.dispose();
+			consoleObservableLogger.debug(`_check(): this._isDone → ${this._isDone}`);
 			this._source.cancel();
+			consoleObservableLogger.debug('<<< Exiting _check()');
 		}
 	}
 

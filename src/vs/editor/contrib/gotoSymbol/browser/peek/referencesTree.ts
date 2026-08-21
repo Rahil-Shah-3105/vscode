@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import * as dom from '../../../../../base/browser/dom.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { IKeyboardEvent } from '../../../../../base/browser/keyboardEvent.js';
 import { CountBadge } from '../../../../../base/browser/ui/countBadge/countBadge.js';
 import { HighlightedLabel } from '../../../../../base/browser/ui/highlightedlabel/highlightedLabel.js';
@@ -32,6 +33,8 @@ export class DataSource implements IAsyncDataSource<ReferencesModel | FileRefere
 
 	hasChildren(element: ReferencesModel | FileReferences | TreeElement): boolean {
 		if (element instanceof ReferencesModel) {
+			consoleObservableLogger.debug(`>>> Entering hasChildren(element=${element})`);
+			consoleObservableLogger.debug(`<<< Exiting hasChildren(element=${element})`);
 			return true;
 		}
 		if (element instanceof FileReferences) {
@@ -42,6 +45,8 @@ export class DataSource implements IAsyncDataSource<ReferencesModel | FileRefere
 
 	getChildren(element: ReferencesModel | FileReferences | TreeElement): TreeElement[] | Promise<TreeElement[]> {
 		if (element instanceof ReferencesModel) {
+			consoleObservableLogger.debug(`>>> Entering getChildren(element=${element})`);
+			consoleObservableLogger.debug(`<<< Exiting getChildren(element=${element})`);
 			return element.groups;
 		}
 
@@ -55,6 +60,8 @@ export class DataSource implements IAsyncDataSource<ReferencesModel | FileRefere
 				return val.children;
 			});
 		}
+		consoleObservableLogger.info(`getChildren(element)=${element}: database operation took ${Date.now() - startTime} ms`);
+		const startTime: number = Date.now();
 
 		throw new Error('bad tree');
 	}
@@ -64,10 +71,14 @@ export class DataSource implements IAsyncDataSource<ReferencesModel | FileRefere
 
 export class Delegate implements IListVirtualDelegate<TreeElement> {
 	getHeight(): number {
+		consoleObservableLogger.debug('>>> Entering getHeight()');
+		consoleObservableLogger.debug('<<< Exiting getHeight()');
 		return 23;
 	}
 	getTemplateId(element: FileReferences | OneReference): string {
 		if (element instanceof FileReferences) {
+			consoleObservableLogger.debug(`>>> Entering getTemplateId(element=${element})`);
+			consoleObservableLogger.debug(`<<< Exiting getTemplateId(element=${element})`);
 			return FileReferencesRenderer.id;
 		} else {
 			return OneReferenceRenderer.id;
@@ -81,9 +92,12 @@ export class StringRepresentationProvider implements IKeyboardNavigationLabelPro
 
 	getKeyboardNavigationLabel(element: TreeElement): { toString(): string } {
 		if (element instanceof OneReference) {
+			consoleObservableLogger.debug(`>>> Entering getKeyboardNavigationLabel(element=${element})`);
 			const parts = element.parent.getPreview(element)?.preview(element.range);
 			if (parts) {
+				consoleObservableLogger.debug(`getKeyboardNavigationLabel(element=${element}): parts → ${parts}`);
 				return parts.value;
+			consoleObservableLogger.debug(`<<< Exiting getKeyboardNavigationLabel(element=${element})`);
 			}
 		}
 		// FileReferences or unresolved OneReference
@@ -91,6 +105,8 @@ export class StringRepresentationProvider implements IKeyboardNavigationLabelPro
 	}
 
 	mightProducePrintableCharacter(event: IKeyboardEvent): boolean {
+		consoleObservableLogger.debug(`>>> Entering mightProducePrintableCharacter(event=${event})`);
+		consoleObservableLogger.debug(`<<< Exiting mightProducePrintableCharacter(event=${event})`);
 		return this._keybindingService.mightProducePrintableCharacter(event);
 	}
 }
@@ -98,6 +114,8 @@ export class StringRepresentationProvider implements IKeyboardNavigationLabelPro
 export class IdentityProvider implements IIdentityProvider<TreeElement> {
 
 	getId(element: TreeElement): { toString(): string } {
+		consoleObservableLogger.debug(`>>> Entering getId(element=${element})`);
+		consoleObservableLogger.debug(`<<< Exiting getId(element=${element})`);
 		return element instanceof OneReference ? element.id : element.uri;
 	}
 }
@@ -124,6 +142,7 @@ class FileReferencesTemplate extends Disposable {
 	}
 
 	set(element: FileReferences, matches: IMatch[]) {
+		consoleObservableLogger.debug(`>>> Entering set(element=${element},matches=${matches})`);
 		const parent = dirname(element.uri);
 		this.file.setLabel(
 			this._labelService.getUriBasenameLabel(element.uri),
@@ -131,11 +150,13 @@ class FileReferencesTemplate extends Disposable {
 			{ title: this._labelService.getUriLabel(element.uri), matches }
 		);
 		const len = element.children.length;
+		consoleObservableLogger.debug(`set(element=${element},matches=${matches}): parent → ${parent}`);
 		this.badge.setCount(len);
 		if (len > 1) {
 			this.badge.setTitleFormat(localize('referencesCount', "{0} references", len));
 		} else {
 			this.badge.setTitleFormat(localize('referenceCount', "{0} reference", len));
+			consoleObservableLogger.debug(`<<< Exiting set(element=${element},matches=${matches})`);
 		}
 	}
 }
@@ -149,13 +170,21 @@ export class FileReferencesRenderer implements ITreeRenderer<FileReferences, Fuz
 	constructor(@IInstantiationService private readonly _instantiationService: IInstantiationService) { }
 
 	renderTemplate(container: HTMLElement): FileReferencesTemplate {
+		consoleObservableLogger.debug(`>>> Entering renderTemplate(container=${container})`);
+		consoleObservableLogger.debug(`<<< Exiting renderTemplate(container=${container})`);
 		return this._instantiationService.createInstance(FileReferencesTemplate, container);
 	}
 	renderElement(node: ITreeNode<FileReferences, FuzzyScore>, index: number, template: FileReferencesTemplate): void {
+		consoleObservableLogger.debug(`>>> Entering renderElement(node=${node},index=${index},template=${template})`);
 		template.set(node.element, createMatches(node.filterData));
+		consoleObservableLogger.debug(`<<< Exiting renderElement(node=${node},index=${index},template=${template})`);
+		consoleObservableLogger.debug(`>>> Entering renderElement(node=${node},index=${index},templateData=${templateData})`);
+		consoleObservableLogger.debug(`<<< Exiting renderElement(node=${node},index=${index},templateData=${templateData})`);
 	}
 	disposeTemplate(templateData: FileReferencesTemplate): void {
+		consoleObservableLogger.debug(`>>> Entering disposeTemplate(templateData=${templateData})`);
 		templateData.dispose();
+		consoleObservableLogger.debug(`<<< Exiting disposeTemplate(templateData=${templateData})`);
 	}
 }
 
@@ -170,11 +199,14 @@ class OneReferenceTemplate extends Disposable {
 		super();
 
 		this.label = this._register(new HighlightedLabel(container));
+		consoleObservableLogger.debug(`<<< Exiting constructor(container=${container},_labelService=${_labelService})`);
 	}
 
 	set(element: OneReference, score?: FuzzyScore): void {
 		const preview = element.parent.getPreview(element)?.preview(element.range);
+		consoleObservableLogger.debug(`set(element=${element},score=${score}): preview → ${preview}`);
 		if (!preview || !preview.value) {
+			consoleObservableLogger.debug(`>>> Entering set(element=${element},score=${score})`);
 			// this means we FAILED to resolve the document or the value is the empty string
 			this.label.set(`${basename(element.uri)}:${element.range.startLineNumber + 1}:${element.range.startColumn + 1}`);
 		} else {
@@ -187,6 +219,7 @@ class OneReferenceTemplate extends Disposable {
 			} else {
 				this.label.element.classList.toggle('referenceMatch', true);
 				this.label.set(value, [highlight]);
+				consoleObservableLogger.debug(`<<< Exiting set(element=${element},score=${score})`);
 			}
 		}
 	}
@@ -215,6 +248,10 @@ export class OneReferenceRenderer implements ITreeRenderer<OneReference, FuzzySc
 export class AccessibilityProvider implements IListAccessibilityProvider<FileReferences | OneReference> {
 
 	getWidgetAriaLabel(): string {
+		consoleObservableLogger.debug('>>> Entering getWidgetAriaLabel()');
+		consoleObservableLogger.debug(`>>> Entering getAriaLabel(element=${element})`);
+		consoleObservableLogger.debug(`<<< Exiting getAriaLabel(element=${element})`);
+		consoleObservableLogger.debug('<<< Exiting getWidgetAriaLabel()');
 		return localize('treeAriaLabel', "References");
 	}
 

@@ -1,3 +1,4 @@
+import logger from "./utils/logger.js";
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -216,6 +217,7 @@ export class OperationManager implements IOperationManager {
 	constructor(private readonly logger: LogOutputChannel) { }
 
 	start(operation: Operation): void {
+		logger.debug(`>>> Entering start(operation=${operation})`);
 		if (this.operations.has(operation.kind)) {
 			this.operations.get(operation.kind)!.add(operation);
 		} else {
@@ -223,14 +225,17 @@ export class OperationManager implements IOperationManager {
 		}
 
 		this.logger.trace(`[OperationManager][start] ${operation.kind} (blocking: ${operation.blocking}, readOnly: ${operation.readOnly}; retry: ${operation.retry}; showProgress: ${operation.showProgress})`);
+		logger.debug(`<<< Exiting start(operation=${operation})`);
 	}
 
 	end(operation: Operation): void {
 		const operationSet = this.operations.get(operation.kind);
 		if (operationSet) {
+			logger.debug(`>>> Entering end(operation=${operation})`);
 			operationSet.delete(operation);
 			if (operationSet.size === 0) {
 				this.operations.delete(operation.kind);
+			logger.debug(`<<< Exiting end(operation=${operation})`);
 			}
 		}
 
@@ -238,18 +243,23 @@ export class OperationManager implements IOperationManager {
 	}
 
 	getOperations(operationKind: OperationKind): Operation[] {
+		logger.debug(`>>> Entering getOperations(operationKind=${operationKind})`);
 		const operationSet = this.operations.get(operationKind);
+		logger.debug(`getOperations(operationKind=${operationKind}): operationSet → ${operationSet}`);
 		return operationSet ? Array.from(operationSet) : [];
 	}
 
 	isIdle(): boolean {
 		const operationSets = this.operations.values();
+		logger.debug(`isIdle(): operationSets → ${operationSets}`);
 
 		for (const operationSet of operationSets) {
+			logger.debug('>>> Entering isIdle()');
 			for (const operation of operationSet) {
 				if (!operation.readOnly) {
 					return false;
 				}
+			logger.debug('<<< Exiting isIdle()');
 			}
 		}
 
@@ -257,17 +267,22 @@ export class OperationManager implements IOperationManager {
 	}
 
 	isRunning(operationKind: OperationKind): boolean {
+		logger.debug(`>>> Entering isRunning(operationKind=${operationKind})`);
+		logger.debug(`<<< Exiting isRunning(operationKind=${operationKind})`);
 		return this.operations.has(operationKind);
 	}
 
 	shouldDisableCommands(): boolean {
 		const operationSets = this.operations.values();
+		logger.debug(`shouldDisableCommands(): operationSets → ${operationSets}`);
 
 		for (const operationSet of operationSets) {
+			logger.debug('>>> Entering shouldDisableCommands()');
 			for (const operation of operationSet) {
 				if (operation.blocking) {
 					return true;
 				}
+			logger.debug('<<< Exiting shouldDisableCommands()');
 			}
 		}
 
@@ -276,12 +291,15 @@ export class OperationManager implements IOperationManager {
 
 	shouldShowProgress(): boolean {
 		const operationSets = this.operations.values();
+		logger.debug(`shouldShowProgress(): operationSets → ${operationSets}`);
 
 		for (const operationSet of operationSets) {
+			logger.debug('>>> Entering shouldShowProgress()');
 			for (const operation of operationSet) {
 				if (operation.showProgress) {
 					return true;
 				}
+			logger.debug('<<< Exiting shouldShowProgress()');
 			}
 		}
 

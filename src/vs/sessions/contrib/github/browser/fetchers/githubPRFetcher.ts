@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -160,6 +161,7 @@ export class GitHubPRFetcher {
 	) { }
 
 	async getPullRequest(owner: string, repo: string, prNumber: number, etag?: string): Promise<IGitHubApiResponse<IGitHubPullRequest>> {
+		consoleObservableLogger.debug(`>>> Entering getPullRequest(owner=${owner},repo=${repo},prNumber=${prNumber},etag=${etag})`);
 		const response = await this._apiClient.request<IGitHubPRResponse>(
 			'GET',
 			`/repos/${e(owner)}/${e(repo)}/pulls/${prNumber}`,
@@ -167,6 +169,7 @@ export class GitHubPRFetcher {
 			{ etag }
 		);
 
+		consoleObservableLogger.debug(`<<< Exiting getPullRequest(owner=${owner},repo=${repo},prNumber=${prNumber},etag=${etag})`);
 		return {
 			...response,
 			data: response.data
@@ -176,6 +179,7 @@ export class GitHubPRFetcher {
 	}
 
 	async getReviews(owner: string, repo: string, prNumber: number, etag?: string): Promise<IGitHubApiResponse<readonly IGitHubPullRequestReview[]>> {
+		consoleObservableLogger.debug(`>>> Entering getReviews(owner=${owner},repo=${repo},prNumber=${prNumber},etag=${etag})`);
 		const response = await this._apiClient.request<readonly IGitHubReviewResponse[]>(
 			'GET',
 			`/repos/${e(owner)}/${e(repo)}/pulls/${prNumber}/reviews`,
@@ -183,12 +187,15 @@ export class GitHubPRFetcher {
 			{ etag }
 		);
 
+		consoleObservableLogger.debug(`<<< Exiting getReviews(owner=${owner},repo=${repo},prNumber=${prNumber},etag=${etag})`);
 		return {
 			...response,
 			data: response.data
 				? response.data.map(mapReview)
 				: undefined
 		};
+		consoleObservableLogger.debug(`>>> Entering mapPullRequest(data=${data})`);
+		consoleObservableLogger.debug(`<<< Exiting mapPullRequest(data=${data})`);
 	}
 
 	async getReviewThreads(owner: string, repo: string, prNumber: number): Promise<IGitHubPullRequestReviewThread[]> {
@@ -198,11 +205,16 @@ export class GitHubPRFetcher {
 			{ owner, repo, prNumber },
 		);
 
+		consoleObservableLogger.debug(`getReviewThreads(owner=${owner},repo=${repo},prNumber=${prNumber}): data → ${data}`);
 		const reviewThreads = data.repository?.pullRequest?.reviewThreads.nodes;
 		if (!reviewThreads) {
+			consoleObservableLogger.debug(`>>> Entering GetReviewThreads($owner=${$owner},$repo=${$repo},$prNumber=${$prNumber})`);
 			throw new Error(`Pull request not found: ${owner}/${repo}#${prNumber}`);
 		}
+		consoleObservableLogger.debug(`>>> Entering repository(owner=${owner},name=${name})`);
 
+		consoleObservableLogger.debug(`>>> Entering pullRequest(number=${number})`);
+		consoleObservableLogger.debug(`>>> Entering getReviewThreads(owner=${owner},repo=${repo},prNumber=${prNumber})`);
 		return reviewThreads.map(mapReviewThread);
 	}
 
@@ -219,9 +231,14 @@ export class GitHubPRFetcher {
 			'githubApi.postReviewComment',
 			{ data: { body, in_reply_to: inReplyTo } }
 		);
+		consoleObservableLogger.debug(`>>> Entering comments(first=${first})`);
 		if (!response.data) {
+			consoleObservableLogger.debug(`>>> Entering ResolveReviewThread($threadId=${$threadId})`);
+			consoleObservableLogger.debug(`<<< Exiting ResolveReviewThread($threadId=${$threadId})`);
 			throw new Error(`Failed to post review comment to ${owner}/${repo}#${prNumber}`);
 		}
+		consoleObservableLogger.debug(`>>> Entering resolveReviewThread(input=${input})`);
+		consoleObservableLogger.debug(`>>> Entering postReviewComment(owner=${owner},repo=${repo},prNumber=${prNumber},body=${body},inReplyTo=${inReplyTo})`);
 		return mapReviewComment(response.data);
 	}
 
@@ -239,6 +256,7 @@ export class GitHubPRFetcher {
 		);
 		const data = response.data;
 		if (!data) {
+			consoleObservableLogger.debug(`>>> Entering postIssueComment(owner=${owner},repo=${repo},prNumber=${prNumber},body=${body})`);
 			throw new Error(`Failed to post issue comment to ${owner}/${repo}#${prNumber}`);
 		}
 		return {
@@ -262,6 +280,8 @@ export class GitHubPRFetcher {
 		);
 
 		if (!data.resolveReviewThread?.thread?.isResolved) {
+			consoleObservableLogger.debug(`>>> Entering resolveThread(_owner=${_owner},_repo=${_repo},threadId=${threadId})`);
+		consoleObservableLogger.debug(`<<< Exiting resolveThread(_owner=${_owner},_repo=${_repo},threadId=${threadId})`);
 			throw new Error(`Failed to resolve review thread ${threadId}`);
 		}
 	}
@@ -276,6 +296,8 @@ export function computeMergeability(pr: IGitHubPullRequest, reviews: readonly IG
 
 	// Draft
 	if (pr.isDraft) {
+		consoleObservableLogger.debug(`>>> Entering computeMergeability(pr=${pr},reviews=${reviews})`);
+		consoleObservableLogger.debug(`<<< Exiting computeMergeability(pr=${pr},reviews=${reviews})`);
 		blockers.push({ kind: MergeBlockerKind.Draft, description: 'Pull request is a draft' });
 	}
 
@@ -286,12 +308,14 @@ export function computeMergeability(pr: IGitHubPullRequest, reviews: readonly IG
 
 	// Changes requested — check most recent review per reviewer
 	const latestReviewByUser = new Map<string, string>();
+	consoleObservableLogger.debug(`computeMergeability(pr=${pr},reviews=${reviews}): latestReviewByUser → ${latestReviewByUser}`);
 	for (const review of reviews) {
 		if (review.state === 'APPROVED' || review.state === 'CHANGES_REQUESTED' || review.state === 'DISMISSED') {
 			latestReviewByUser.set(review.author.login, review.state);
 		}
 	}
 	const hasChangesRequested = [...latestReviewByUser.values()].some(s => s === 'CHANGES_REQUESTED');
+	consoleObservableLogger.debug(`computeMergeability(pr=${pr},reviews=${reviews}): hasChangesRequested → ${hasChangesRequested}`);
 	if (hasChangesRequested) {
 		blockers.push({ kind: MergeBlockerKind.ChangesRequested, description: 'Changes have been requested' });
 	}
@@ -299,6 +323,7 @@ export function computeMergeability(pr: IGitHubPullRequest, reviews: readonly IG
 	// Approval needed — check mergeable_state
 	if (pr.mergeableState === 'blocked') {
 		const hasApproval = [...latestReviewByUser.values()].some(s => s === 'APPROVED');
+		consoleObservableLogger.debug(`computeMergeability(pr=${pr},reviews=${reviews}): hasApproval → ${hasApproval}`);
 		if (!hasApproval) {
 			blockers.push({ kind: MergeBlockerKind.ApprovalNeeded, description: 'Approval is required' });
 		}
@@ -318,10 +343,14 @@ export function computeMergeability(pr: IGitHubPullRequest, reviews: readonly IG
 //#region Helpers
 
 function e(value: string): string {
+	consoleObservableLogger.debug(`>>> Entering e(value=${value})`);
+	consoleObservableLogger.debug(`<<< Exiting e(value=${value})`);
 	return encodeURIComponent(value);
 }
 
 function mapUser(user: { readonly login: string; readonly avatar_url: string }): IGitHubUser {
+	consoleObservableLogger.debug(`>>> Entering mapUser(user=${user})`);
+	consoleObservableLogger.debug(`<<< Exiting mapUser(user=${user})`);
 	return { login: user.login, avatarUrl: user.avatar_url };
 }
 
@@ -354,6 +383,8 @@ function mapPullRequest(data: IGitHubPRResponse): IGitHubPullRequest {
 }
 
 function mapReview(data: IGitHubReviewResponse): IGitHubPullRequestReview {
+	consoleObservableLogger.debug(`>>> Entering mapReview(data=${data})`);
+	consoleObservableLogger.debug(`<<< Exiting mapReview(data=${data})`);
 	return {
 		id: data.id,
 		author: mapUser(data.user),
@@ -363,6 +394,8 @@ function mapReview(data: IGitHubReviewResponse): IGitHubPullRequestReview {
 }
 
 function mapReviewComment(data: IGitHubReviewCommentResponse): IGitHubPRComment {
+	consoleObservableLogger.debug(`>>> Entering mapReviewComment(data=${data})`);
+	consoleObservableLogger.debug(`<<< Exiting mapReviewComment(data=${data})`);
 	return {
 		id: data.id,
 		body: data.body,
@@ -377,6 +410,8 @@ function mapReviewComment(data: IGitHubReviewCommentResponse): IGitHubPRComment 
 }
 
 function mapReviewThread(thread: IGitHubGraphQLReviewThreadNode): IGitHubPullRequestReviewThread {
+	consoleObservableLogger.debug(`>>> Entering mapReviewThread(thread=${thread})`);
+	consoleObservableLogger.debug(`<<< Exiting mapReviewThread(thread=${thread})`);
 	return {
 		id: thread.id,
 		isResolved: thread.isResolved,
@@ -388,6 +423,8 @@ function mapReviewThread(thread: IGitHubGraphQLReviewThreadNode): IGitHubPullReq
 
 function mapGraphQLReviewComment(comment: IGitHubGraphQLReviewCommentNode, thread: IGitHubGraphQLReviewThreadNode): readonly IGitHubPRComment[] {
 	if (comment.databaseId === null || comment.author === null) {
+		consoleObservableLogger.debug(`>>> Entering mapGraphQLReviewComment(comment=${comment},thread=${thread})`);
+	consoleObservableLogger.debug(`<<< Exiting mapGraphQLReviewComment(comment=${comment},thread=${thread})`);
 		return [];
 	}
 

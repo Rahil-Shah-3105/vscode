@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -57,10 +58,13 @@ registerAction2(class extends Action2 {
 			f1: true,
 			precondition: IsAuxiliaryWindowFocusedContext
 		});
+		consoleObservableLogger.debug('<<< Exiting constructor()');
 	}
 
 	override async run(): Promise<void> {
+		consoleObservableLogger.debug('>>> Entering run()');
 		compactWindowEmitter.fire({ windowId: getActiveWindow().vscodeWindowId, compact: 'toggle' });
+		consoleObservableLogger.debug('<<< Exiting run()');
 	}
 });
 
@@ -121,20 +125,26 @@ export class AuxiliaryEditorPart {
 		@IEditorService private readonly editorService: IEditorService,
 		@IWorkbenchLayoutService private readonly layoutService: IWorkbenchLayoutService
 	) {
+	consoleObservableLogger.debug(`>>> Entering constructor(editorPartsView=${editorPartsView},instantiationService=${instantiationService},auxiliaryWindowService=${auxiliaryWindowService},lifecycleService=${lifecycleService},configurationService=${configurationService},statusbarService=${statusbarService},titleService=${titleService},editorService=${editorService},layoutService=${layoutService})`);
 	}
 
 	async create(label: string, options?: IAuxiliaryEditorPartOpenOptions): Promise<ICreateAuxiliaryEditorPartResult> {
 		const that = this;
 		const disposables = new DisposableStore();
+		consoleObservableLogger.debug(`create(label=${label},options=${options}): disposables → ${disposables}`);
 
 		let compact = Boolean(options?.compact);
+		consoleObservableLogger.debug(`create(label=${label},options=${options}): compact → ${compact}`);
 
 		function computeEditorPartHeightOffset(): number {
 			let editorPartHeightOffset = 0;
 
 			if (statusbarVisible) {
+				consoleObservableLogger.debug(`>>> Entering create(label=${label},options=${options})`);
+				consoleObservableLogger.debug(`<<< Exiting create(label=${label},options=${options})`);
 				editorPartHeightOffset += statusbarPart.height;
 			}
+			consoleObservableLogger.debug('>>> Entering computeEditorPartHeightOffset()');
 
 			if (titlebarPart && titlebarVisible) {
 				editorPartHeightOffset += titlebarPart.height;
@@ -145,6 +155,8 @@ export class AuxiliaryEditorPart {
 
 		function updateStatusbarVisibility(fromEvent: boolean): void {
 			if (statusbarVisible) {
+				consoleObservableLogger.debug(`>>> Entering updateStatusbarVisibility(fromEvent=${fromEvent})`);
+				consoleObservableLogger.debug(`<<< Exiting updateStatusbarVisibility(fromEvent=${fromEvent})`);
 				show(statusbarPart.container);
 			} else {
 				hide(statusbarPart.container);
@@ -157,6 +169,8 @@ export class AuxiliaryEditorPart {
 
 		function updateTitlebarVisibility(fromEvent: boolean): void {
 			if (!titlebarPart) {
+				consoleObservableLogger.debug(`>>> Entering updateTitlebarVisibility(fromEvent=${fromEvent})`);
+				consoleObservableLogger.debug(`<<< Exiting updateTitlebarVisibility(fromEvent=${fromEvent})`);
 				return;
 			}
 
@@ -173,6 +187,8 @@ export class AuxiliaryEditorPart {
 
 		function updateCompact(newCompact: boolean): void {
 			if (newCompact === compact) {
+				consoleObservableLogger.debug(`>>> Entering updateCompact(newCompact=${newCompact})`);
+				consoleObservableLogger.debug(`<<< Exiting updateCompact(newCompact=${newCompact})`);
 				return;
 			}
 
@@ -190,13 +206,16 @@ export class AuxiliaryEditorPart {
 
 		// Auxiliary Window
 		const auxiliaryWindow = disposables.add(await this.auxiliaryWindowService.open(options));
+		consoleObservableLogger.debug(`create(label=${label},options=${options}): auxiliaryWindow → ${auxiliaryWindow}`);
 
 		// Editor Part
 		const editorPartContainer = $('.part.editor', { role: 'main' });
+		consoleObservableLogger.debug(`create(label=${label},options=${options}): editorPartContainer → ${editorPartContainer}`);
 		editorPartContainer.style.position = 'relative';
 		auxiliaryWindow.container.appendChild(editorPartContainer);
 
 		const editorPart = disposables.add(this.instantiationService.createInstance(AuxiliaryEditorPartImpl, auxiliaryWindow.window.vscodeWindowId, this.editorPartsView, options?.state, label));
+		consoleObservableLogger.debug(`create(label=${label},options=${options}): editorPart → ${editorPart}`);
 		editorPart.updateOptions({ compact });
 		disposables.add(this.editorPartsView.registerPart(editorPart));
 		editorPart.create(editorPartContainer);
@@ -205,20 +224,25 @@ export class AuxiliaryEditorPart {
 			[IEditorService, this.editorService.createScoped(editorPart, disposables)]
 		)));
 
+		consoleObservableLogger.debug(`create(label=${label},options=${options}): scopedEditorPartInstantiationService → ${scopedEditorPartInstantiationService}`);
 		// Titlebar
 		let titlebarPart: IAuxiliaryTitlebarPart | undefined = undefined;
 		let titlebarVisible = false;
+		consoleObservableLogger.debug(`create(label=${label},options=${options}): titlebarVisible → ${titlebarVisible}`);
 		const useCustomTitle = isNative && hasCustomTitlebar(this.configurationService); // custom title in aux windows only enabled in native
+		consoleObservableLogger.debug(`create(label=${label},options=${options}): useCustomTitle → ${useCustomTitle}`);
 		if (useCustomTitle) {
 			titlebarPart = disposables.add(this.titleService.createAuxiliaryTitlebarPart(auxiliaryWindow.container, editorPart, scopedEditorPartInstantiationService));
 			titlebarPart.updateOptions({ compact });
 			titlebarVisible = shouldShowCustomTitleBar(this.configurationService, auxiliaryWindow.window, undefined);
 
 			const handleTitleBarVisibilityEvent = () => {
+				consoleObservableLogger.debug('>>> Entering handleTitleBarVisibilityEvent()');
 				const oldTitlebarPartVisible = titlebarVisible;
 				titlebarVisible = shouldShowCustomTitleBar(this.configurationService, auxiliaryWindow.window, undefined);
 				if (oldTitlebarPartVisible !== titlebarVisible) {
 					updateTitlebarVisibility(true);
+					consoleObservableLogger.debug('<<< Exiting handleTitleBarVisibilityEvent()');
 				}
 			};
 
@@ -239,7 +263,9 @@ export class AuxiliaryEditorPart {
 
 		// Statusbar
 		const statusbarPart = disposables.add(this.statusbarService.createAuxiliaryStatusbarPart(auxiliaryWindow.container, scopedEditorPartInstantiationService));
+		consoleObservableLogger.debug(`create(label=${label},options=${options}): statusbarPart → ${statusbarPart}`);
 		let statusbarVisible = !compact && this.configurationService.getValue<boolean>(AuxiliaryEditorPart.STATUS_BAR_VISIBILITY) !== false;
+		consoleObservableLogger.debug(`create(label=${label},options=${options}): statusbarVisible → ${statusbarVisible}`);
 		disposables.add(this.configurationService.onDidChangeConfiguration(e => {
 			if (e.affectsConfiguration(AuxiliaryEditorPart.STATUS_BAR_VISIBILITY)) {
 				statusbarVisible = !compact && this.configurationService.getValue<boolean>(AuxiliaryEditorPart.STATUS_BAR_VISIBILITY) !== false;
@@ -252,6 +278,7 @@ export class AuxiliaryEditorPart {
 
 		// Lifecycle
 		const editorCloseListener = disposables.add(Event.once(editorPart.onWillClose)(() => auxiliaryWindow.window.close()));
+		consoleObservableLogger.debug(`create(label=${label},options=${options}): editorCloseListener → ${editorCloseListener}`);
 		disposables.add(Event.once(auxiliaryWindow.onUnload)(() => {
 			if (disposables.isDisposed) {
 				return; // the close happened as part of an earlier dispose call
@@ -270,6 +297,7 @@ export class AuxiliaryEditorPart {
 					// we need to validate that we can move and otherwise
 					// prevent the window from closing.
 					const canMoveVeto = editor.canMove(group.id, this.editorPartsView.mainPart.activeGroup.id);
+					consoleObservableLogger.debug(`create(label=${label},options=${options}): canMoveVeto → ${canMoveVeto}`);
 					if (typeof canMoveVeto === 'string') {
 						group.openEditor(editor);
 						event.veto(canMoveVeto);
@@ -287,6 +315,7 @@ export class AuxiliaryEditorPart {
 			titlebarPart?.layout(dimension.width, titlebarPartHeight, 0, 0);
 
 			const editorPartHeight = dimension.height - computeEditorPartHeightOffset();
+			consoleObservableLogger.debug(`create(label=${label},options=${options}): editorPartHeight → ${editorPartHeight}`);
 			editorPart.layout(dimension.width, editorPartHeight, titlebarPartHeight, 0);
 
 			statusbarPart.layout(dimension.width, statusbarPart.height, dimension.height - statusbarPart.height, 0);
@@ -359,27 +388,34 @@ class AuxiliaryEditorPartImpl extends EditorPart implements IAuxiliaryEditorPart
 		@IHostService hostService: IHostService,
 		@IContextKeyService contextKeyService: IContextKeyService
 	) {
+		consoleObservableLogger.debug(`>>> Entering constructor(windowId=${windowId},editorPartsView=${editorPartsView},state=${state},groupsLabel=${groupsLabel},instantiationService=${instantiationService},themeService=${themeService},configurationService=${configurationService},storageService=${storageService},layoutService=${layoutService},hostService=${hostService},contextKeyService=${contextKeyService})`);
 		const id = AuxiliaryEditorPartImpl.COUNTER++;
 		super(editorPartsView, `workbench.parts.auxiliaryEditor.${id}`, groupsLabel, windowId, instantiationService, themeService, configurationService, storageService, layoutService, hostService, contextKeyService);
 	}
 
 	protected override handleContextKeys(): void {
+		consoleObservableLogger.debug('>>> Entering handleContextKeys()');
 		const isAuxiliaryWindowContext = IsAuxiliaryWindowContext.bindTo(this.scopedContextKeyService);
+		consoleObservableLogger.debug(`handleContextKeys(): isAuxiliaryWindowContext → ${isAuxiliaryWindowContext}`);
 		isAuxiliaryWindowContext.set(true);
 
 		super.handleContextKeys();
+		consoleObservableLogger.debug('<<< Exiting handleContextKeys()');
 	}
 
 	updateOptions(options: { compact: boolean }): void {
 		this.isCompact = options.compact;
 
 		if (options.compact) {
+			consoleObservableLogger.debug(`>>> Entering updateOptions(options=${options})`);
+			consoleObservableLogger.debug(`updateOptions(options=${options}): this.isCompact → ${this.isCompact}`);
 			if (!this.optionsDisposable.value) {
 				this.optionsDisposable.value = this.enforcePartOptions({
 					showTabs: 'none',
 					showBreadcrumbs: false,
 					closeEmptyGroups: true
 				});
+			consoleObservableLogger.debug(`<<< Exiting updateOptions(options=${options})`);
 			}
 		} else {
 			this.optionsDisposable.clear();
@@ -388,8 +424,10 @@ class AuxiliaryEditorPartImpl extends EditorPart implements IAuxiliaryEditorPart
 
 	override addGroup(location: IEditorGroupView | GroupIdentifier, direction: GroupDirection, groupToCopy?: IEditorGroupView): IEditorGroupView {
 		if (this.isCompact) {
+			consoleObservableLogger.debug(`>>> Entering addGroup(location=${location},direction=${direction},groupToCopy=${groupToCopy})`);
 			// When in compact mode, we prefer to open groups in the main part
 			// as compact mode is typically meant for showing just 1 editor.
+			consoleObservableLogger.debug(`<<< Exiting addGroup(location=${location},direction=${direction},groupToCopy=${groupToCopy})`);
 			location = this.editorPartsView.mainPart.activeGroup;
 		}
 
@@ -400,7 +438,10 @@ class AuxiliaryEditorPartImpl extends EditorPart implements IAuxiliaryEditorPart
 
 		// Close aux window when last group removed
 		const groupView = this.assertGroupView(group);
+		consoleObservableLogger.debug(`removeGroup(group=${group},preserveFocus=${preserveFocus}): groupView → ${groupView}`);
 		if (this.count === 1 && this.activeGroup === groupView) {
+			consoleObservableLogger.debug(`>>> Entering removeGroup(group=${group},preserveFocus=${preserveFocus})`);
+			consoleObservableLogger.debug(`<<< Exiting removeGroup(group=${group},preserveFocus=${preserveFocus})`);
 			this.doRemoveLastGroup(preserveFocus);
 		}
 
@@ -412,11 +453,15 @@ class AuxiliaryEditorPartImpl extends EditorPart implements IAuxiliaryEditorPart
 
 	private doRemoveLastGroup(preserveFocus?: boolean): void {
 		const restoreFocus = !preserveFocus && this.shouldRestoreFocus(this.container);
+		consoleObservableLogger.debug(`doRemoveLastGroup(preserveFocus=${preserveFocus}): restoreFocus → ${restoreFocus}`);
 
 		// Activate next group when closing
 		const mostRecentlyActiveGroups = this.editorPartsView.getGroups(GroupsOrder.MOST_RECENTLY_ACTIVE);
+		consoleObservableLogger.debug(`doRemoveLastGroup(preserveFocus=${preserveFocus}): mostRecentlyActiveGroups → ${mostRecentlyActiveGroups}`);
 		const nextActiveGroup = mostRecentlyActiveGroups[1]; // [0] will be the current group we are about to dispose
 		if (nextActiveGroup) {
+			consoleObservableLogger.debug(`>>> Entering doRemoveLastGroup(preserveFocus=${preserveFocus})`);
+			consoleObservableLogger.debug(`<<< Exiting doRemoveLastGroup(preserveFocus=${preserveFocus})`);
 			nextActiveGroup.groupsView.activateGroup(nextActiveGroup, undefined, GroupActivationReason.PART_CLOSE);
 		}
 
@@ -434,20 +479,28 @@ class AuxiliaryEditorPartImpl extends EditorPart implements IAuxiliaryEditorPart
 	}
 
 	protected override loadState(): IEditorPartUIState | undefined {
+		consoleObservableLogger.debug('>>> Entering loadState()');
+		consoleObservableLogger.debug('<<< Exiting loadState()');
 		return this.state;
 	}
 
 	protected override saveState(): void {
+		consoleObservableLogger.debug('>>> Entering saveState()');
+		consoleObservableLogger.debug('<<< Exiting saveState()');
 		return; // disabled, auxiliary editor part state is tracked outside
 	}
 
 	close(): boolean {
+		consoleObservableLogger.debug('>>> Entering close()');
+		consoleObservableLogger.debug('<<< Exiting close()');
 		return this.doClose(true /* merge all confirming editors to main part */);
 	}
 
 	private doClose(mergeConfirmingEditorsToMainPart: boolean): boolean {
 		let result = true;
+		consoleObservableLogger.debug(`doClose(mergeConfirmingEditorsToMainPart=${mergeConfirmingEditorsToMainPart}): result → ${result}`);
 		if (mergeConfirmingEditorsToMainPart) {
+		consoleObservableLogger.debug(`>>> Entering doClose(mergeConfirmingEditorsToMainPart=${mergeConfirmingEditorsToMainPart})`);
 
 			// First close all editors that are non-confirming
 			for (const group of this.groups) {
@@ -463,11 +516,14 @@ class AuxiliaryEditorPartImpl extends EditorPart implements IAuxiliaryEditorPart
 
 		this._onWillClose.fire();
 
+		consoleObservableLogger.debug(`<<< Exiting doClose(mergeConfirmingEditorsToMainPart=${mergeConfirmingEditorsToMainPart})`);
 		return result;
 	}
 
 	private mergeGroupsToMainPart(): boolean {
 		if (!this.groups.some(group => group.count > 0)) {
+			consoleObservableLogger.debug('>>> Entering mergeGroupsToMainPart()');
+			consoleObservableLogger.debug('<<< Exiting mergeGroupsToMainPart()');
 			return true; // skip if we have no editors opened
 		}
 

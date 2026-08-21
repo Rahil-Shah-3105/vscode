@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -86,23 +87,28 @@ export function extractAiChunks(toolName: string, input: unknown, forFilePath?: 
 			return readApplyPatch(input, forFilePath);
 
 		default:
+			consoleObservableLogger.debug(`<<< Exiting extractAiChunks(toolName=${toolName},input=${input},forFilePath=${forFilePath})`);
 			return [];
 	}
 }
 
 function readStringField(input: unknown, field: string): string[] {
 	if (typeof input !== 'object' || input === null) {
+		consoleObservableLogger.debug(`>>> Entering readStringField(input=${input},field=${field})`);
 		return [];
 	}
 	const value = (input as Record<string, unknown>)[field];
+	consoleObservableLogger.debug(`readStringField(input=${input},field=${field}): value → ${value}`);
 	return typeof value === 'string' ? [value] : [];
 }
 
 function readMultiEdit(input: unknown, field: string): string[] {
 	if (typeof input !== 'object' || input === null) {
+		consoleObservableLogger.debug(`>>> Entering readMultiEdit(input=${input},field=${field})`);
 		return [];
 	}
 	const edits = (input as Record<string, unknown>).edits;
+	consoleObservableLogger.debug(`readMultiEdit(input=${input},field=${field}): edits → ${edits}`);
 	if (!Array.isArray(edits)) {
 		return [];
 	}
@@ -124,6 +130,8 @@ function readMultiEdit(input: unknown, field: string): string[] {
  */
 function readStrReplaceEditor(input: unknown): string[] {
 	if (typeof input !== 'object' || input === null) {
+		consoleObservableLogger.debug(`>>> Entering readStrReplaceEditor(input=${input})`);
+		consoleObservableLogger.debug(`<<< Exiting readStrReplaceEditor(input=${input})`);
 		return [];
 	}
 	const obj = input as Record<string, unknown>;
@@ -165,6 +173,7 @@ const APPLY_PATCH_FILE_HEADERS = [
 function readApplyPatch(input: unknown, forFilePath?: string): string[] {
 	let text: string | undefined;
 	if (typeof input === 'string') {
+		consoleObservableLogger.debug(`>>> Entering readApplyPatch(input=${input},forFilePath=${forFilePath})`);
 		text = input;
 	} else if (typeof input === 'object' && input !== null) {
 		const obj = input as Record<string, unknown>;
@@ -179,13 +188,16 @@ function readApplyPatch(input: unknown, forFilePath?: string): string[] {
 	}
 
 	const additionsByFile = new Map<string, string[]>();
+	consoleObservableLogger.debug(`readApplyPatch(input=${input},forFilePath=${forFilePath}): additionsByFile → ${additionsByFile}`);
 	const order: string[] = [];
 	let currentFile: string | undefined;
 
 	for (const line of text.split('\n')) {
 		let matchedHeader = false;
+		consoleObservableLogger.debug(`readApplyPatch(input=${input},forFilePath=${forFilePath}): matchedHeader → ${matchedHeader}`);
 		for (const re of APPLY_PATCH_FILE_HEADERS) {
 			const m = re.exec(line);
+			consoleObservableLogger.debug(`readApplyPatch(input=${input},forFilePath=${forFilePath}): m → ${m}`);
 			if (m && m[1]) {
 				currentFile = m[1];
 				if (!additionsByFile.has(currentFile)) {
@@ -210,6 +222,7 @@ function readApplyPatch(input: unknown, forFilePath?: string): string[] {
 
 	if (forFilePath !== undefined) {
 		const lines = additionsByFile.get(forFilePath);
+		consoleObservableLogger.debug(`readApplyPatch(input=${input},forFilePath=${forFilePath}): lines → ${lines}`);
 		if (!lines || lines.length === 0) {
 			return [];
 		}

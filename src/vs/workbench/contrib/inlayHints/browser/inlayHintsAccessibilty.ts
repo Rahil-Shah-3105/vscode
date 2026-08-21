@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import * as dom from '../../../../base/browser/dom.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { CancellationTokenSource } from '../../../../base/common/cancellation.js';
 import { KeyCode } from '../../../../base/common/keyCodes.js';
 import { DisposableStore } from '../../../../base/common/lifecycle.js';
@@ -29,6 +30,8 @@ export class InlayHintsAccessibility implements IEditorContribution {
 	static readonly ID: string = 'editor.contrib.InlayHintsAccessibility';
 
 	static get(editor: ICodeEditor): InlayHintsAccessibility | undefined {
+		consoleObservableLogger.debug(`>>> Entering get(editor=${editor})`);
+		consoleObservableLogger.debug(`<<< Exiting get(editor=${editor})`);
 		return editor.getContribution<InlayHintsAccessibility>(InlayHintsAccessibility.ID) ?? undefined;
 	}
 
@@ -43,6 +46,7 @@ export class InlayHintsAccessibility implements IEditorContribution {
 		@IAccessibilitySignalService private readonly _accessibilitySignalService: IAccessibilitySignalService,
 		@IInstantiationService private readonly _instaService: IInstantiationService,
 	) {
+		consoleObservableLogger.debug(`>>> Entering constructor(_editor=${_editor},contextKeyService=${contextKeyService},_accessibilitySignalService=${_accessibilitySignalService},_instaService=${_instaService})`);
 		this._ariaElement = document.createElement('span');
 		this._ariaElement.style.position = 'fixed';
 		this._ariaElement.className = 'inlayhint-accessibility-element';
@@ -50,21 +54,27 @@ export class InlayHintsAccessibility implements IEditorContribution {
 		this._ariaElement.setAttribute('aria-description', localize('description', "Code with Inlay Hint Information"));
 
 		this._ctxIsReading = InlayHintsAccessibility.IsReading.bindTo(contextKeyService);
+		consoleObservableLogger.debug(`<<< Exiting constructor(_editor=${_editor},contextKeyService=${contextKeyService},_accessibilitySignalService=${_accessibilitySignalService},_instaService=${_instaService})`);
 	}
 
 	dispose(): void {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		this._sessionDispoosables.dispose();
 		this._ctxIsReading.reset();
 		this._ariaElement.remove();
+		consoleObservableLogger.debug('<<< Exiting dispose()');
 	}
 
 	private _reset(): void {
+		consoleObservableLogger.debug('>>> Entering _reset()');
 		dom.clearNode(this._ariaElement);
 		this._sessionDispoosables.clear();
 		this._ctxIsReading.reset();
+		consoleObservableLogger.debug('<<< Exiting _reset()');
 	}
 
 	private async _read(line: number, hints: InlayHintItem[]) {
+	consoleObservableLogger.debug(`>>> Entering _read(line=${line},hints=${hints})`);
 
 		this._sessionDispoosables.clear();
 
@@ -78,6 +88,7 @@ export class InlayHintsAccessibility implements IEditorContribution {
 		}
 
 		const cts = new CancellationTokenSource();
+		consoleObservableLogger.debug(`_read(line=${line},hints=${hints}): cts → ${cts}`);
 		this._sessionDispoosables.add(cts);
 
 		for (const hint of hints) {
@@ -88,16 +99,19 @@ export class InlayHintsAccessibility implements IEditorContribution {
 			return;
 		}
 		const model = this._editor.getModel();
+		consoleObservableLogger.debug(`_read(line=${line},hints=${hints}): model → ${model}`);
 		// const text = this._editor.getModel().getLineContent(line);
 		const newChildren: (string | HTMLElement)[] = [];
 
 		let start = 0;
 		let tooLongToRead = false;
+		consoleObservableLogger.debug(`_read(line=${line},hints=${hints}): tooLongToRead → ${tooLongToRead}`);
 
 		for (const item of hints) {
 
 			// text
 			const part = model.getValueInRange({ startLineNumber: line, startColumn: start + 1, endLineNumber: line, endColumn: item.hint.position.column });
+			consoleObservableLogger.debug(`_read(line=${line},hints=${hints}): part → ${part}`);
 			if (part.length > 0) {
 				newChildren.push(part);
 				start = item.hint.position.column - 1;
@@ -112,6 +126,7 @@ export class InlayHintsAccessibility implements IEditorContribution {
 
 			// hint
 			const em = document.createElement('em');
+			consoleObservableLogger.debug(`_read(line=${line},hints=${hints}): em → ${em}`);
 			const { label } = item.hint;
 			if (typeof label === 'string') {
 				em.innerText = label;
@@ -145,16 +160,21 @@ export class InlayHintsAccessibility implements IEditorContribution {
 		this._sessionDispoosables.add(dom.addDisposableListener(this._ariaElement, 'focusout', () => {
 			this._reset();
 		}));
+		consoleObservableLogger.debug(`<<< Exiting _read(line=${line},hints=${hints})`);
 	}
 
 
 
 	startInlayHintsReading(): void {
 		if (!this._editor.hasModel()) {
+			consoleObservableLogger.debug('>>> Entering startInlayHintsReading()');
+			consoleObservableLogger.debug('<<< Exiting startInlayHintsReading()');
 			return;
 		}
 		const line = this._editor.getPosition().lineNumber;
+		consoleObservableLogger.debug(`startInlayHintsReading(): line → ${line}`);
 		const hints = InlayHintsController.get(this._editor)?.getInlayHintsForLine(line);
+		consoleObservableLogger.debug(`startInlayHintsReading(): hints → ${hints}`);
 		if (!hints || hints.length === 0) {
 			this._accessibilitySignalService.playSignal(AccessibilitySignal.noInlayHints);
 		} else {
@@ -163,8 +183,10 @@ export class InlayHintsAccessibility implements IEditorContribution {
 	}
 
 	stopInlayHintsReading(): void {
+		consoleObservableLogger.debug('>>> Entering stopInlayHintsReading()');
 		this._reset();
 		this._editor.focus();
+		consoleObservableLogger.debug('<<< Exiting stopInlayHintsReading()');
 	}
 }
 
@@ -181,8 +203,10 @@ registerAction2(class StartReadHints extends EditorAction2 {
 	}
 
 	runEditorCommand(_accessor: ServicesAccessor, editor: ICodeEditor) {
+		consoleObservableLogger.debug(`>>> Entering runEditorCommand(_accessor=${_accessor},editor=${editor})`);
 		const ctrl = InlayHintsAccessibility.get(editor);
 		ctrl?.startInlayHintsReading();
+		consoleObservableLogger.debug(`<<< Exiting runEditorCommand(_accessor=${_accessor},editor=${editor})`);
 	}
 });
 
@@ -204,6 +228,7 @@ registerAction2(class StopReadHints extends EditorAction2 {
 	runEditorCommand(_accessor: ServicesAccessor, editor: ICodeEditor) {
 		const ctrl = InlayHintsAccessibility.get(editor);
 		ctrl?.stopInlayHintsReading();
+		consoleObservableLogger.debug(`runEditorCommand(_accessor=${_accessor},editor=${editor}): ctrl → ${ctrl}`);
 	}
 });
 

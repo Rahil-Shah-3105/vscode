@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -108,6 +109,8 @@ interface WebviewResolver {
 }
 
 function canRevive(reviver: WebviewResolver, webview: WebviewInput): boolean {
+	consoleObservableLogger.debug(`>>> Entering canRevive(reviver=${reviver},webview=${webview})`);
+	consoleObservableLogger.debug(`<<< Exiting canRevive(reviver=${reviver},webview=${webview})`);
 	return reviver.canResolve(webview);
 }
 
@@ -123,22 +126,28 @@ export class LazilyResolvedWebviewEditorInput extends WebviewInput {
 		@IWebviewWorkbenchService private readonly _webviewWorkbenchService: IWebviewWorkbenchService,
 	) {
 		super(init, webview, themeService);
+		consoleObservableLogger.debug(`>>> Entering constructor(init=${init},webview=${webview},themeService=${themeService},_webviewWorkbenchService=${_webviewWorkbenchService})`);
 	}
 
 	override dispose() {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		super.dispose();
 		this._resolvePromise?.cancel();
 		this._resolvePromise = undefined;
+		consoleObservableLogger.debug(`dispose(): this._resolvePromise → ${this._resolvePromise}`);
 	}
 
 	@memoize
 	public override async resolve() {
+		consoleObservableLogger.debug('>>> Entering resolve()');
 		if (!this._resolved) {
 			this._resolved = true;
 			this._resolvePromise = createCancelablePromise(token => this._webviewWorkbenchService.resolveWebview(this, token));
+			consoleObservableLogger.debug(`resolve(): this._resolved → ${this._resolved}`);
 			try {
 				await this._resolvePromise;
 			} catch (e) {
+				consoleObservableLogger.error('Exception in resolve():', (e as Error).message, e);
 				if (!isCancellationError(e)) {
 					throw e;
 				}
@@ -149,10 +158,13 @@ export class LazilyResolvedWebviewEditorInput extends WebviewInput {
 
 	protected override transfer(other: LazilyResolvedWebviewEditorInput): WebviewInput | undefined {
 		if (!super.transfer(other)) {
+			consoleObservableLogger.debug(`>>> Entering transfer(other=${other})`);
+			consoleObservableLogger.debug(`<<< Exiting transfer(other=${other})`);
 			return;
 		}
 
 		other._resolved = this._resolved;
+		consoleObservableLogger.debug(`transfer(other=${other}): other._resolved → ${other._resolved}`);
 		return other;
 	}
 }
@@ -170,8 +182,10 @@ class RevivalPool {
 
 		const remove = () => {
 			const index = this._awaitingRevival.findIndex(entry => input === entry.input);
+			consoleObservableLogger.debug('>>> Entering remove()');
 			if (index >= 0) {
 				this._awaitingRevival.splice(index, 1);
+				consoleObservableLogger.debug('<<< Exiting remove()');
 			}
 		};
 
@@ -214,6 +228,7 @@ export class WebviewEditorService extends Disposable implements IWebviewWorkbenc
 		@IWebviewService private readonly _webviewService: IWebviewService,
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(editorGroupsService=${editorGroupsService},_editorService=${_editorService},_instantiationService=${_instantiationService},_webviewService=${_webviewService})`);
 
 		this._register(editorGroupsService.registerContextKeyProvider({
 			contextKey: CONTEXT_ACTIVE_WEBVIEW_PANEL_ID,
@@ -230,6 +245,7 @@ export class WebviewEditorService extends Disposable implements IWebviewWorkbenc
 		}));
 
 		this.updateActiveWebview();
+		consoleObservableLogger.debug(`<<< Exiting constructor(editorGroupsService=${editorGroupsService},_editorService=${_editorService},_instantiationService=${_instantiationService},_webviewService=${_webviewService})`);
 	}
 
 	private _activeWebview: WebviewInput | undefined;
@@ -240,6 +256,8 @@ export class WebviewEditorService extends Disposable implements IWebviewWorkbenc
 	private getWebviewId(input: EditorInput | null): string {
 		let webviewInput: WebviewInput | undefined;
 		if (input instanceof WebviewInput) {
+			consoleObservableLogger.debug(`>>> Entering getWebviewId(input=${input})`);
+			consoleObservableLogger.debug(`<<< Exiting getWebviewId(input=${input})`);
 			webviewInput = input;
 		} else if (input instanceof DiffEditorInput) {
 			if (input.primary instanceof WebviewInput) {
@@ -253,8 +271,10 @@ export class WebviewEditorService extends Disposable implements IWebviewWorkbenc
 	}
 
 	private updateActiveWebview() {
+		consoleObservableLogger.debug('>>> Entering updateActiveWebview()');
 		const activeInput = this._editorService.activeEditor;
 
+		consoleObservableLogger.debug(`updateActiveWebview(): activeInput → ${activeInput}`);
 		let newActiveWebview: WebviewInput | undefined;
 		if (activeInput instanceof WebviewInput) {
 			newActiveWebview = activeInput;
@@ -279,6 +299,7 @@ export class WebviewEditorService extends Disposable implements IWebviewWorkbenc
 		showOptions: IWebViewShowOptions,
 	): WebviewInput {
 		const webview = this._webviewService.createWebviewOverlay(webviewInitInfo);
+		consoleObservableLogger.debug(`openWebview(webviewInitInfo=${webviewInitInfo},viewType=${viewType},title=${title},iconPath=${iconPath},showOptions=${showOptions}): webview → ${webview}`);
 		const webviewInput = this._instantiationService.createInstance(WebviewInput, { viewType, name: title, providedId: webviewInitInfo.providedViewType, iconPath }, webview);
 		this._editorService.openEditor(webviewInput, {
 			pinned: true,
@@ -303,10 +324,12 @@ export class WebviewEditorService extends Disposable implements IWebviewWorkbenc
 			// but make sure to restore the editor to fix https://github.com/microsoft/vscode/issues/79633
 			activation: preserveFocus ? EditorActivation.RESTORE : undefined
 		}, group);
+		consoleObservableLogger.debug(`<<< Exiting revealWebview(webview=${webview},group=${group},preserveFocus=${preserveFocus})`);
 	}
 
 	private findTopLevelEditorForWebview(webview: WebviewInput): EditorInput {
 		for (const editor of this._editorService.editors) {
+			consoleObservableLogger.debug(`>>> Entering findTopLevelEditorForWebview(webview=${webview})`);
 			if (editor === webview) {
 				return editor;
 			}
@@ -314,6 +337,7 @@ export class WebviewEditorService extends Disposable implements IWebviewWorkbenc
 				if (webview === editor.primary || webview === editor.secondary) {
 					return editor;
 				}
+			consoleObservableLogger.debug(`<<< Exiting findTopLevelEditorForWebview(webview=${webview})`);
 			}
 		}
 		return webview;
@@ -339,6 +363,8 @@ export class WebviewEditorService extends Disposable implements IWebviewWorkbenc
 		webviewInput.iconPath = options.iconPath;
 
 		if (typeof options.group === 'number') {
+			consoleObservableLogger.debug(`>>> Entering openRevivedWebview(options=${options})`);
+			consoleObservableLogger.debug(`<<< Exiting openRevivedWebview(options=${options})`);
 			webviewInput.updateGroup(options.group);
 		}
 		return webviewInput;
@@ -348,18 +374,23 @@ export class WebviewEditorService extends Disposable implements IWebviewWorkbenc
 		this._revivers.add(reviver);
 
 		const cts = new CancellationTokenSource();
+		consoleObservableLogger.debug(`registerResolver(reviver=${reviver}): cts → ${cts}`);
 		this._revivalPool.reviveFor(reviver, cts.token);
 
 		return toDisposable(() => {
+		consoleObservableLogger.debug(`>>> Entering registerResolver(reviver=${reviver})`);
 			this._revivers.delete(reviver);
 			cts.dispose(true);
 		});
+		consoleObservableLogger.debug(`<<< Exiting registerResolver(reviver=${reviver})`);
 	}
 
 	public shouldPersist(webview: WebviewInput): boolean {
 		// Revived webviews may not have an actively registered reviver but we still want to persist them
 		// since a reviver should exist when it is actually needed.
 		if (webview instanceof LazilyResolvedWebviewEditorInput) {
+			consoleObservableLogger.debug(`>>> Entering shouldPersist(webview=${webview})`);
+		consoleObservableLogger.debug(`<<< Exiting shouldPersist(webview=${webview})`);
 			return true;
 		}
 

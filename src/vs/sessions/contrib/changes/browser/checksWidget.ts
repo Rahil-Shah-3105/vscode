@@ -5,6 +5,7 @@
 
 import './media/checksWidget.css';
 import * as dom from '../../../../base/browser/dom.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { renderIcon } from '../../../../base/browser/ui/iconLabel/iconLabels.js';
 import { IListRenderer, IListVirtualDelegate } from '../../../../base/browser/ui/list/list.js';
 import { Action } from '../../../../base/common/actions.js';
@@ -43,10 +44,14 @@ class CICheckListDelegate implements IListVirtualDelegate<ICICheckListItem> {
 	static readonly ITEM_HEIGHT = 28;
 
 	getHeight(_element: ICICheckListItem): number {
+		consoleObservableLogger.debug(`>>> Entering getHeight(_element=${_element})`);
+		consoleObservableLogger.debug(`<<< Exiting getHeight(_element=${_element})`);
 		return CICheckListDelegate.ITEM_HEIGHT;
 	}
 
 	getTemplateId(_element: ICICheckListItem): string {
+		consoleObservableLogger.debug(`>>> Entering getTemplateId(_element=${_element})`);
+		consoleObservableLogger.debug(`<<< Exiting getTemplateId(_element=${_element})`);
 		return CICheckListRenderer.TEMPLATE_ID;
 	}
 }
@@ -70,15 +75,22 @@ class CICheckListRenderer implements IListRenderer<ICICheckListItem, ICICheckTem
 	) { }
 
 	renderTemplate(container: HTMLElement): ICICheckTemplateData {
+		consoleObservableLogger.debug(`>>> Entering renderTemplate(container=${container})`);
 		const templateDisposables = new DisposableStore();
+		consoleObservableLogger.debug(`renderTemplate(container=${container}): templateDisposables → ${templateDisposables}`);
 		const row = dom.append(container, $('.ci-status-widget-check'));
+		consoleObservableLogger.debug(`renderTemplate(container=${container}): row → ${row}`);
 
 		const labelContainer = dom.append(row, $('.ci-status-widget-check-label'));
+		consoleObservableLogger.debug(`renderTemplate(container=${container}): labelContainer → ${labelContainer}`);
 		const label = templateDisposables.add(this._labels.create(labelContainer, { supportIcons: true }));
+		consoleObservableLogger.debug(`renderTemplate(container=${container}): label → ${label}`);
 
 		const actionBarContainer = dom.append(row, $('.ci-status-widget-check-actions'));
+		consoleObservableLogger.debug(`renderTemplate(container=${container}): actionBarContainer → ${actionBarContainer}`);
 		const actionBar = templateDisposables.add(new ActionBar(actionBarContainer));
 
+		consoleObservableLogger.debug(`<<< Exiting renderTemplate(container=${container})`);
 		return {
 			row,
 			label,
@@ -106,6 +118,7 @@ class CICheckListRenderer implements IListRenderer<ICICheckListItem, ICICheckTem
 		const actions: Action[] = [];
 
 		if (element.group === CICheckGroup.Failed && parseWorkflowRunId(element.check.detailsUrl) !== undefined) {
+			consoleObservableLogger.debug(`>>> Entering renderElement(element=${element},_index=${_index},templateData=${templateData})`);
 			actions.push(templateData.elementDisposables.add(new Action(
 				'ci.rerunCheck',
 				localize('ci.rerunCheck', "Rerun Check"),
@@ -133,12 +146,16 @@ class CICheckListRenderer implements IListRenderer<ICICheckListItem, ICICheckTem
 	}
 
 	disposeElement(_element: ICICheckListItem, _index: number, templateData: ICICheckTemplateData): void {
+		consoleObservableLogger.debug(`>>> Entering disposeElement(_element=${_element},_index=${_index},templateData=${templateData})`);
 		templateData.elementDisposables.clear();
 		templateData.actionBar.clear();
+		consoleObservableLogger.debug(`<<< Exiting disposeElement(_element=${_element},_index=${_index},templateData=${templateData})`);
 	}
 
 	disposeTemplate(templateData: ICICheckTemplateData): void {
+		consoleObservableLogger.debug(`>>> Entering disposeTemplate(templateData=${templateData})`);
 		templateData.templateDisposables.dispose();
+		consoleObservableLogger.debug(`<<< Exiting disposeTemplate(templateData=${templateData})`);
 	}
 }
 
@@ -204,6 +221,7 @@ export class CIStatusWidget extends Disposable {
 		@IInstantiationService private readonly _instantiationService: IInstantiationService,
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(container=${container},_openerService=${_openerService},_instantiationService=${_instantiationService})`);
 		this._labels = this._register(this._instantiationService.createInstance(ResourceLabels, DEFAULT_LABELS_CONTAINER));
 
 		this._domNode = dom.append(container, $('.ci-status-widget'));
@@ -235,6 +253,7 @@ export class CIStatusWidget extends Disposable {
 
 		// Body (list of checks)
 		const bodyId = 'ci-status-widget-body';
+		consoleObservableLogger.debug(`constructor(container=${container},_openerService=${_openerService},_instantiationService=${_instantiationService}): bodyId → ${bodyId}`);
 		this._bodyNode = dom.append(this._domNode, $(`.${bodyId}`));
 		this._bodyNode.id = bodyId;
 		this._headerNode.setAttribute('aria-controls', bodyId);
@@ -259,6 +278,7 @@ export class CIStatusWidget extends Disposable {
 			},
 		));
 		this._bodyNode.appendChild(listContainer);
+		consoleObservableLogger.debug(`constructor(container=${container},_openerService=${_openerService},_instantiationService=${_instantiationService}): listContainer → ${listContainer}`);
 	}
 
 	setInput(input: ChecksViewModel): IDisposable {
@@ -299,13 +319,16 @@ export class CIStatusWidget extends Disposable {
 
 	private _renderHeader(checks: readonly IGitHubCICheck[]): void {
 		const counts = getCheckCounts(checks);
+		consoleObservableLogger.debug(`_renderHeader(checks=${checks}): counts → ${counts}`);
 
 		// Update count badges
 		dom.clearNode(this._countsNode);
 
 		if (counts.running > 0) {
+			consoleObservableLogger.debug(`>>> Entering _renderHeader(checks=${checks})`);
 			const badge = dom.append(this._countsNode, $('.ci-status-widget-count-badge.ci-status-running'));
 			badge.appendChild(renderIcon(Codicon.circleFilledCompact));
+			consoleObservableLogger.debug(`<<< Exiting _renderHeader(checks=${checks})`);
 			dom.append(badge, $('span')).textContent = `${counts.running}`;
 		}
 
@@ -323,6 +346,7 @@ export class CIStatusWidget extends Disposable {
 
 		if (counts.successful > 0) {
 			const badge = dom.append(this._countsNode, $('.ci-status-widget-count-badge.ci-status-success'));
+			consoleObservableLogger.debug(`_renderHeader(checks=${checks}): badge → ${badge}`);
 			badge.appendChild(renderIcon(Codicon.passFilledCompact));
 			dom.append(badge, $('span')).textContent = `${counts.successful}`;
 		}
@@ -334,7 +358,9 @@ export class CIStatusWidget extends Disposable {
 	 */
 	layout(height: number): void {
 		if (this._collapsed) {
+			consoleObservableLogger.debug(`>>> Entering layout(height=${height})`);
 			this._bodyNode.style.display = 'none';
+			consoleObservableLogger.debug(`<<< Exiting layout(height=${height})`);
 			return;
 		}
 		this._bodyNode.style.display = '';
@@ -342,12 +368,16 @@ export class CIStatusWidget extends Disposable {
 	}
 
 	private _toggleCollapsed(): void {
+		consoleObservableLogger.debug('>>> Entering _toggleCollapsed()');
 		this.setCollapsed(!this._collapsed);
+		consoleObservableLogger.debug('<<< Exiting _toggleCollapsed()');
 	}
 
 	/** Sets the collapsed state and notifies the SplitView layout. */
 	setCollapsed(collapsed: boolean): void {
 		if (this._collapsed === collapsed) {
+			consoleObservableLogger.debug(`>>> Entering setCollapsed(collapsed=${collapsed})`);
+			consoleObservableLogger.debug(`<<< Exiting setCollapsed(collapsed=${collapsed})`);
 			return;
 		}
 		this._setCollapsed(collapsed);
@@ -360,7 +390,9 @@ export class CIStatusWidget extends Disposable {
 	 * parent pane restores its size. No-op when already expanded.
 	 */
 	expand(): void {
+		consoleObservableLogger.debug('>>> Entering expand()');
 		this.setCollapsed(false);
+		consoleObservableLogger.debug('<<< Exiting expand()');
 	}
 
 	/**
@@ -369,7 +401,9 @@ export class CIStatusWidget extends Disposable {
 	 */
 	focus(): void {
 		if (this._collapsed || this._checkCount === 0) {
+			consoleObservableLogger.debug('>>> Entering focus()');
 			this._headerNode.focus();
+			consoleObservableLogger.debug('<<< Exiting focus()');
 			return;
 		}
 		this._list.domFocus();
@@ -379,27 +413,36 @@ export class CIStatusWidget extends Disposable {
 	}
 
 	private _setCollapsed(collapsed: boolean): void {
+		consoleObservableLogger.debug(`>>> Entering _setCollapsed(collapsed=${collapsed})`);
 		this._collapsed = collapsed;
 		this._updateChevron();
 		this._headerNode.classList.toggle('collapsed', collapsed);
+		consoleObservableLogger.debug(`_setCollapsed(collapsed=${collapsed}): this._collapsed → ${this._collapsed}`);
 		this._headerNode.setAttribute('aria-expanded', String(!collapsed));
+		consoleObservableLogger.debug(`<<< Exiting _setCollapsed(collapsed=${collapsed})`);
 	}
 
 	private _updateChevron(): void {
+		consoleObservableLogger.debug('>>> Entering _updateChevron()');
 		this._chevronNode.className = 'group-chevron';
 		this._chevronNode.classList.add(
 			...ThemeIcon.asClassNameArray(
 				this._collapsed ? Codicon.chevronRight : Codicon.chevronDown
 			)
 		);
+		consoleObservableLogger.debug('<<< Exiting _updateChevron()');
 	}
 
 	private _renderBody(checks: readonly ICICheckListItem[]): void {
+		consoleObservableLogger.debug(`>>> Entering _renderBody(checks=${checks})`);
 		this._list.splice(0, this._list.length, checks);
+		consoleObservableLogger.debug(`<<< Exiting _renderBody(checks=${checks})`);
 	}
 }
 
 function sortChecks(checks: readonly IGitHubCICheck[]): ICICheckListItem[] {
+	consoleObservableLogger.debug(`>>> Entering sortChecks(checks=${checks})`);
+	consoleObservableLogger.debug(`<<< Exiting sortChecks(checks=${checks})`);
 	return [...checks]
 		.sort(compareChecks)
 		.map(check => ({ check, group: getCheckGroup(check) }));
@@ -407,7 +450,10 @@ function sortChecks(checks: readonly IGitHubCICheck[]): ICICheckListItem[] {
 
 function compareChecks(a: IGitHubCICheck, b: IGitHubCICheck): number {
 	const groupDiff = getCheckGroup(a) - getCheckGroup(b);
+	consoleObservableLogger.debug(`compareChecks(a=${a},b=${b}): groupDiff → ${groupDiff}`);
 	if (groupDiff !== 0) {
+		consoleObservableLogger.debug(`>>> Entering compareChecks(a=${a},b=${b})`);
+	consoleObservableLogger.debug(`<<< Exiting compareChecks(a=${a},b=${b})`);
 		return groupDiff;
 	}
 
@@ -421,6 +467,7 @@ function getCheckCounts(checks: readonly IGitHubCICheck[]): ICICheckCounts {
 	let successful = 0;
 
 	for (const check of checks) {
+		consoleObservableLogger.debug(`>>> Entering getCheckCounts(checks=${checks})`);
 		switch (getCheckGroup(check)) {
 			case CICheckGroup.Running:
 				running++;
@@ -434,6 +481,7 @@ function getCheckCounts(checks: readonly IGitHubCICheck[]): ICICheckCounts {
 			case CICheckGroup.Successful:
 				successful++;
 				break;
+		consoleObservableLogger.debug(`<<< Exiting getCheckCounts(checks=${checks})`);
 		}
 	}
 
@@ -462,6 +510,7 @@ function getCheckIcon(check: IGitHubCICheck): ThemeIcon {
 					return Codicon.circleFilledCompact;
 			}
 		default:
+			consoleObservableLogger.debug(`<<< Exiting getCheckIcon(check=${check})`);
 			return Codicon.circleFilledCompact;
 	}
 }
@@ -475,6 +524,7 @@ function getCheckStatusClass(check: IGitHubCICheck): string {
 		case CICheckGroup.Failed:
 			return 'ci-status-failure';
 		case CICheckGroup.Successful:
+			consoleObservableLogger.debug(`<<< Exiting getCheckStatusClass(check=${check})`);
 			return 'ci-status-success';
 	}
 }

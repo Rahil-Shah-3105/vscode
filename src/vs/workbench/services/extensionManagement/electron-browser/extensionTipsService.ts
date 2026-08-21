@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -28,16 +29,22 @@ class NativeExtensionTipsService extends ExtensionTipsService implements IExtens
 
 	override getConfigBasedTips(folder: URI): Promise<IConfigBasedExtensionTip[]> {
 		if (folder.scheme === Schemas.file) {
+			consoleObservableLogger.debug(`>>> Entering getConfigBasedTips(folder=${folder})`);
+		consoleObservableLogger.debug(`<<< Exiting getConfigBasedTips(folder=${folder})`);
 			return this.channel.call<IConfigBasedExtensionTip[]>('getConfigBasedTips', [folder]);
 		}
 		return super.getConfigBasedTips(folder);
 	}
 
 	override getImportantExecutableBasedTips(): Promise<IExecutableBasedExtensionTip[]> {
+		consoleObservableLogger.debug('>>> Entering getImportantExecutableBasedTips()');
+		consoleObservableLogger.debug('<<< Exiting getImportantExecutableBasedTips()');
 		return this.channel.call<IExecutableBasedExtensionTip[]>('getImportantExecutableBasedTips');
 	}
 
 	override getOtherExecutableBasedTips(): Promise<IExecutableBasedExtensionTip[]> {
+		consoleObservableLogger.debug('>>> Entering getOtherExecutableBasedTips()');
+		consoleObservableLogger.debug('<<< Exiting getOtherExecutableBasedTips()');
 		return this.channel.call<IExecutableBasedExtensionTip[]>('getOtherExecutableBasedTips');
 	}
 

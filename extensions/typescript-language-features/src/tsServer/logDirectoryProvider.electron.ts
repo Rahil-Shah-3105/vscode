@@ -6,6 +6,7 @@
 import * as fs from 'fs';
 import * as path from 'path';
 import * as vscode from 'vscode';
+const logger = new Logger();
 import { ILogDirectoryProvider } from './logDirectoryProvider';
 import { Lazy } from '../utils/lazy';
 
@@ -17,9 +18,12 @@ export class NodeLogDirectoryProvider implements ILogDirectoryProvider {
 	public getNewLogDirectory(): vscode.Uri | undefined {
 		const root = this.logDirectory.value;
 		if (root) {
+			logger.debug('>>> Entering getNewLogDirectory()');
 			try {
 				return vscode.Uri.file(fs.mkdtempSync(path.join(root, `tsserver-log-`)));
 			} catch (e) {
+				logger.error('Exception in getNewLogDirectory():', (e as Error).message, e);
+			logger.debug('<<< Exiting getNewLogDirectory()');
 				return undefined;
 			}
 		}

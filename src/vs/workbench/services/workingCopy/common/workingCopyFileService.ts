@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -497,6 +498,8 @@ export class WorkingCopyFileService extends Disposable implements IWorkingCopyFi
 	private readonly fileOperationParticipants: WorkingCopyFileOperationParticipant;
 
 	addFileOperationParticipant(participant: IWorkingCopyFileOperationParticipant): IDisposable {
+		consoleObservableLogger.debug(`>>> Entering addFileOperationParticipant(participant=${participant})`);
+		consoleObservableLogger.debug(`<<< Exiting addFileOperationParticipant(participant=${participant})`);
 		return this.fileOperationParticipants.addFileOperationParticipant(participant);
 	}
 
@@ -513,6 +516,8 @@ export class WorkingCopyFileService extends Disposable implements IWorkingCopyFi
 	get hasSaveParticipants(): boolean { return this.saveParticipants.length > 0; }
 
 	addSaveParticipant(participant: IStoredFileWorkingCopySaveParticipant): IDisposable {
+		consoleObservableLogger.debug(`>>> Entering addSaveParticipant(participant=${participant})`);
+		consoleObservableLogger.debug(`<<< Exiting addSaveParticipant(participant=${participant})`);
 		return this.saveParticipants.addSaveParticipant(participant);
 	}
 
@@ -528,18 +533,24 @@ export class WorkingCopyFileService extends Disposable implements IWorkingCopyFi
 	private readonly workingCopyProviders: WorkingCopyProvider[] = [];
 
 	registerWorkingCopyProvider(provider: WorkingCopyProvider): IDisposable {
+		consoleObservableLogger.debug(`>>> Entering registerWorkingCopyProvider(provider=${provider})`);
 		const remove = insert(this.workingCopyProviders, provider);
+		consoleObservableLogger.debug(`registerWorkingCopyProvider(provider=${provider}): remove → ${remove}`);
 
+		consoleObservableLogger.debug(`<<< Exiting registerWorkingCopyProvider(provider=${provider})`);
 		return toDisposable(remove);
 	}
 
 	getDirty(resource: URI): IWorkingCopy[] {
 		const dirtyWorkingCopies = new Set<IWorkingCopy>();
+		consoleObservableLogger.debug(`getDirty(resource=${resource}): dirtyWorkingCopies → ${dirtyWorkingCopies}`);
 		for (const provider of this.workingCopyProviders) {
+			consoleObservableLogger.debug(`>>> Entering getDirty(resource=${resource})`);
 			for (const workingCopy of provider(resource)) {
 				if (workingCopy.isDirty()) {
 					dirtyWorkingCopies.add(workingCopy);
 				}
+			consoleObservableLogger.debug(`<<< Exiting getDirty(resource=${resource})`);
 			}
 		}
 

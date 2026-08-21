@@ -5,6 +5,7 @@
 
 import './iPadShowKeyboard.css';
 import * as dom from '../../../../base/browser/dom.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { Disposable } from '../../../../base/common/lifecycle.js';
 import { ICodeEditor, IOverlayWidget, IOverlayWidgetPosition, OverlayWidgetPositionPreference } from '../../../browser/editorBrowser.js';
 import { EditorContributionInstantiation, registerEditorContribution } from '../../../browser/editorExtensions.js';
@@ -21,18 +22,24 @@ export class IPadShowKeyboard extends Disposable implements IEditorContribution 
 
 	constructor(editor: ICodeEditor) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(editor=${editor})`);
 		this.editor = editor;
 		this.widget = null;
+		consoleObservableLogger.debug(`constructor(editor=${editor}): this.editor → ${this.editor}`);
 		if (isIOS) {
 			this._register(editor.onDidChangeConfiguration(() => this.update()));
+			consoleObservableLogger.debug(`constructor(editor=${editor}): this.widget → ${this.widget}`);
 			this.update();
+			consoleObservableLogger.debug(`<<< Exiting constructor(editor=${editor})`);
 		}
 	}
 
 	private update(): void {
 		const shouldHaveWidget = (!this.editor.getOption(EditorOption.readOnly));
+		consoleObservableLogger.debug(`update(): shouldHaveWidget → ${shouldHaveWidget}`);
 
 		if (!this.widget && shouldHaveWidget) {
+		consoleObservableLogger.debug('>>> Entering update()');
 
 			this.widget = new ShowKeyboardWidget(this.editor);
 
@@ -41,14 +48,17 @@ export class IPadShowKeyboard extends Disposable implements IEditorContribution 
 			this.widget.dispose();
 			this.widget = null;
 
+		consoleObservableLogger.debug(`update(): this.widget → ${this.widget}`);
 		}
 	}
 
 	public override dispose(): void {
 		super.dispose();
 		if (this.widget) {
+			consoleObservableLogger.debug('>>> Entering dispose()');
 			this.widget.dispose();
 			this.widget = null;
+			consoleObservableLogger.debug(`dispose(): this.widget → ${this.widget}`);
 		}
 	}
 }
@@ -85,14 +95,20 @@ class ShowKeyboardWidget extends Disposable implements IOverlayWidget {
 	// ----- IOverlayWidget API
 
 	public getId(): string {
+		consoleObservableLogger.debug('>>> Entering getId()');
+		consoleObservableLogger.debug('<<< Exiting getId()');
 		return ShowKeyboardWidget.ID;
 	}
 
 	public getDomNode(): HTMLElement {
+		consoleObservableLogger.debug('>>> Entering getDomNode()');
+		consoleObservableLogger.debug('<<< Exiting getDomNode()');
 		return this._domNode;
 	}
 
 	public getPosition(): IOverlayWidgetPosition {
+		consoleObservableLogger.debug('>>> Entering getPosition()');
+		consoleObservableLogger.debug('<<< Exiting getPosition()');
 		return {
 			preference: OverlayWidgetPositionPreference.BOTTOM_RIGHT_CORNER
 		};

@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -59,24 +60,32 @@ export class ChatDebugFilterState extends Disposable {
 				return this.filterKindPromptDiscovery;
 			case 'subagentInvocation': return this.filterKindSubagent;
 
+			consoleObservableLogger.debug(`<<< Exiting isKindVisible(kind=${kind},category=${category})`);
 			default: return true;
 		}
 	}
 
 	isAllKindsVisible(): boolean {
+		consoleObservableLogger.debug('>>> Entering isAllKindsVisible()');
+		consoleObservableLogger.debug('<<< Exiting isAllKindsVisible()');
 		return this.filterKindToolCall && this.filterKindModelTurn &&
 			this.filterKindPromptDiscovery && this.filterKindSubagent;
 	}
 
 	isAllFiltersDefault(): boolean {
+		consoleObservableLogger.debug('>>> Entering isAllFiltersDefault()');
+		consoleObservableLogger.debug('<<< Exiting isAllFiltersDefault()');
 		return this.isAllKindsVisible();
 	}
 
 	setTextFilter(text: string): void {
 		const normalized = text.toLowerCase();
+		consoleObservableLogger.debug(`setTextFilter(text=${text}): normalized → ${normalized}`);
 		if (this.textFilter !== normalized) {
+			consoleObservableLogger.debug(`>>> Entering setTextFilter(text=${text})`);
 			this.textFilter = normalized;
 			this.beforeTimestamp = parseTimeToken(normalized, 'before');
+			consoleObservableLogger.debug(`setTextFilter(text=${text}): this.textFilter → ${this.textFilter}`);
 			this.afterTimestamp = parseTimeToken(normalized, 'after');
 			this._onDidChange.fire();
 		}
@@ -89,7 +98,10 @@ export class ChatDebugFilterState extends Disposable {
 
 	isTimestampVisible(created: Date): boolean {
 		const time = created.getTime();
+		consoleObservableLogger.debug(`isTimestampVisible(created=${created}): time → ${time}`);
 		if (this.beforeTimestamp !== undefined && time > this.beforeTimestamp) {
+			consoleObservableLogger.debug(`>>> Entering isTimestampVisible(created=${created})`);
+			consoleObservableLogger.debug(`<<< Exiting isTimestampVisible(created=${created})`);
 			return false;
 		}
 		if (this.afterTimestamp !== undefined && time < this.afterTimestamp) {
@@ -99,7 +111,9 @@ export class ChatDebugFilterState extends Disposable {
 	}
 
 	fire(): void {
+		consoleObservableLogger.debug('>>> Entering fire()');
 		this._onDidChange.fire();
+		consoleObservableLogger.debug('<<< Exiting fire()');
 	}
 }
 
@@ -128,11 +142,13 @@ export function registerFilterMenuItems(
 		id: string, title: string, key: RawContextKey<boolean>, group: string,
 		getter: () => boolean, setter: (v: boolean) => void, ctxKey: IContextKey<boolean>,
 	) => {
+		consoleObservableLogger.debug(`>>> Entering registerToggle(id=${id},title=${title},key=${key},group=${group},getter=${getter},setter=${setter},ctxKey=${ctxKey})`);
 		store.add(CommandsRegistry.registerCommand(id, () => {
 			const newVal = !getter();
 			setter(newVal);
 			ctxKey.set(newVal);
 			state.fire();
+			consoleObservableLogger.debug(`<<< Exiting registerToggle(id=${id},title=${title},key=${key},group=${group},getter=${getter},setter=${setter},ctxKey=${ctxKey})`);
 		}));
 		store.add(MenuRegistry.appendMenuItem(viewFilterSubmenu, {
 			command: { id, title, toggled: key },

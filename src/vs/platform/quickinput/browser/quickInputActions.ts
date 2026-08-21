@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -15,6 +16,7 @@ import { endOfQuickInputBoxContext, inQuickInputContext, quickInputTypeContextKe
 import { IInputBox, IQuickInputService, IQuickPick, IQuickTree, QuickInputType, QuickPickFocus } from '../common/quickInput.js';
 
 function registerQuickInputCommandAndKeybindingRule(rule: PartialExcept<ICommandAndKeybindingRule, 'id' | 'handler'>, options: { withAltMod?: boolean; withCtrlMod?: boolean; withCmdMod?: boolean } = {}) {
+	consoleObservableLogger.debug(`>>> Entering registerQuickInputCommandAndKeybindingRule(rule=${rule},options=${options})`);
 	KeybindingsRegistry.registerCommandAndKeybindingRule({
 		weight: KeybindingWeight.WorkbenchContrib,
 		when: inQuickInputContext,
@@ -22,9 +24,11 @@ function registerQuickInputCommandAndKeybindingRule(rule: PartialExcept<ICommand
 		...rule,
 		secondary: getSecondary(rule.primary!, rule.secondary ?? [], options)
 	});
+	consoleObservableLogger.debug(`<<< Exiting registerQuickInputCommandAndKeybindingRule(rule=${rule},options=${options})`);
 }
 
 function registerQuickPickCommandAndKeybindingRule(rule: PartialExcept<ICommandAndKeybindingRule, 'id' | 'handler'>, options: { withAltMod?: boolean; withCtrlMod?: boolean; withCmdMod?: boolean } = {}) {
+	consoleObservableLogger.debug(`>>> Entering registerQuickPickCommandAndKeybindingRule(rule=${rule},options=${options})`);
 	KeybindingsRegistry.registerCommandAndKeybindingRule({
 		weight: KeybindingWeight.WorkbenchContrib,
 		when: ContextKeyExpr.and(
@@ -39,6 +43,7 @@ function registerQuickPickCommandAndKeybindingRule(rule: PartialExcept<ICommandA
 		...rule,
 		secondary: getSecondary(rule.primary!, rule.secondary ?? [], options)
 	});
+	consoleObservableLogger.debug(`<<< Exiting registerQuickPickCommandAndKeybindingRule(rule=${rule},options=${options})`);
 }
 
 const ctrlKeyMod = isMacintosh ? KeyMod.WinCtrl : KeyMod.CtrlCmd;
@@ -46,6 +51,8 @@ const ctrlKeyMod = isMacintosh ? KeyMod.WinCtrl : KeyMod.CtrlCmd;
 // This function will generate all the combinations of keybindings for the given primary keybinding
 function getSecondary(primary: number, secondary: number[], options: { withAltMod?: boolean; withCtrlMod?: boolean; withCmdMod?: boolean; withShiftMod?: boolean } = {}): number[] {
 	if (options.withAltMod) {
+		consoleObservableLogger.debug(`>>> Entering getSecondary(primary=${primary},secondary=${secondary},options=${options})`);
+		consoleObservableLogger.debug(`<<< Exiting getSecondary(primary=${primary},secondary=${secondary},options=${options})`);
 		secondary.push(KeyMod.Alt + primary);
 	}
 	if (options.withCtrlMod) {
@@ -86,10 +93,13 @@ function getSecondary(primary: number, secondary: number[], options: { withAltMo
 //#region Navigation
 
 function focusHandler(focus: QuickPickFocus, focusOnQuickNatigate?: QuickPickFocus): ICommandHandler {
+	consoleObservableLogger.debug(`>>> Entering focusHandler(focus=${focus},focusOnQuickNatigate=${focusOnQuickNatigate})`);
 	return accessor => {
 		// Assuming this is a quick pick due to above when clause
 		const currentQuickPick = accessor.get(IQuickInputService).currentQuickInput as IQuickPick<any> | IQuickTree<any> | undefined;
 		if (!currentQuickPick) {
+			consoleObservableLogger.debug(`focusHandler(focus=${focus},focusOnQuickNatigate=${focusOnQuickNatigate}): currentQuickPick → ${currentQuickPick}`);
+			consoleObservableLogger.debug(`<<< Exiting focusHandler(focus=${focus},focusOnQuickNatigate=${focusOnQuickNatigate})`);
 			return;
 		}
 		if (focusOnQuickNatigate && (currentQuickPick as IQuickPick<any>).quickNavigate) {

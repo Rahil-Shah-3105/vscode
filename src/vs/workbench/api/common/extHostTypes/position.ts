@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import type * as vscode from 'vscode';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { illegalArgument } from '../../../../base/common/errors.js';
 import { es5ClassCompat } from './es5ClassCompat.js';
 
@@ -73,6 +74,7 @@ export class Position {
 	}
 
 	constructor(line: number, character: number) {
+		consoleObservableLogger.debug(`>>> Entering constructor(line=${line},character=${character})`);
 		if (line < 0) {
 			throw illegalArgument('line must be non-negative');
 		}

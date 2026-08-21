@@ -8,6 +8,7 @@ import { IObservable, observableFromEvent } from '../../base/common/observable.j
 import { isWeb } from '../../base/common/platform.js';
 import { AgentHostAllowSignedOutWhenUsableSettingId } from '../../platform/agentHost/common/agentService.js';
 import type { IConfigurationService } from '../../platform/configuration/common/configuration.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { SessionTypeAuthRequirement } from '../services/sessions/common/session.js';
 
 /**
@@ -39,6 +40,8 @@ import { SessionTypeAuthRequirement } from '../services/sessions/common/session.
  * is enabled in a desktop window. Web always requires sign-in.
  */
 export function isAllowSignedOutWhenUsableEnabled(configurationService: IConfigurationService): boolean {
+	consoleObservableLogger.debug(`>>> Entering isAllowSignedOutWhenUsableEnabled(configurationService=${configurationService})`);
+	consoleObservableLogger.debug(`<<< Exiting isAllowSignedOutWhenUsableEnabled(configurationService=${configurationService})`);
 	return !isWeb && configurationService.getValue<boolean>(AgentHostAllowSignedOutWhenUsableSettingId) === true;
 }
 
@@ -58,6 +61,8 @@ export const enum SignedOutWindowGate {
 
 export function resolveSignedOutWindowGate(allowSignedOutWhenUsable: boolean, authRequirements: readonly SessionTypeAuthRequirement[]): SignedOutWindowGate {
 	if (!allowSignedOutWhenUsable) {
+		consoleObservableLogger.debug(`>>> Entering resolveSignedOutWindowGate(allowSignedOutWhenUsable=${allowSignedOutWhenUsable},authRequirements=${authRequirements})`);
+		consoleObservableLogger.debug(`<<< Exiting resolveSignedOutWindowGate(allowSignedOutWhenUsable=${allowSignedOutWhenUsable},authRequirements=${authRequirements})`);
 		return SignedOutWindowGate.ForceGitHubSignIn;
 	}
 	if (authRequirements.length === 0) {
@@ -70,6 +75,8 @@ export function resolveSignedOutWindowGate(allowSignedOutWhenUsable: boolean, au
 
 /** Whether the GitHub workspace group should offer sign-in. */
 export function shouldShowGitHubWorkspaceGroupSignIn(signedIn: boolean, allowSignedOutWhenUsable: boolean): boolean {
+	consoleObservableLogger.debug(`>>> Entering shouldShowGitHubWorkspaceGroupSignIn(signedIn=${signedIn},allowSignedOutWhenUsable=${allowSignedOutWhenUsable})`);
+	consoleObservableLogger.debug(`<<< Exiting shouldShowGitHubWorkspaceGroupSignIn(signedIn=${signedIn},allowSignedOutWhenUsable=${allowSignedOutWhenUsable})`);
 	return !signedIn && allowSignedOutWhenUsable;
 }
 
@@ -100,6 +107,8 @@ export const enum ConditionalAuthState {
  */
 export function conditionalAuthState(accountResolved: boolean, signedIn: boolean): ConditionalAuthState {
 	if (!accountResolved) {
+		consoleObservableLogger.debug(`>>> Entering conditionalAuthState(accountResolved=${accountResolved},signedIn=${signedIn})`);
+	consoleObservableLogger.debug(`<<< Exiting conditionalAuthState(accountResolved=${accountResolved},signedIn=${signedIn})`);
 		return ConditionalAuthState.Unresolved;
 	}
 	return signedIn ? ConditionalAuthState.SignedIn : ConditionalAuthState.SignedOut;
@@ -110,6 +119,8 @@ export function conditionalAuthState(accountResolved: boolean, signedIn: boolean
  * GitHub sign-in when a session type can operate that way.
  */
 export function observeAllowSignedOutWhenUsable(configurationService: IConfigurationService): IObservable<boolean> {
+	consoleObservableLogger.debug(`>>> Entering observeAllowSignedOutWhenUsable(configurationService=${configurationService})`);
+	consoleObservableLogger.debug(`<<< Exiting observeAllowSignedOutWhenUsable(configurationService=${configurationService})`);
 	return observableFromEvent(
 		Event.filter(configurationService.onDidChangeConfiguration, e => e.affectsConfiguration(AgentHostAllowSignedOutWhenUsableSettingId)),
 		() => isAllowSignedOutWhenUsableEnabled(configurationService));
@@ -147,5 +158,7 @@ export interface IDiscoveredConfigNudgeContext {
  * has muted it, it is always false.
  */
 export function shouldShowDiscoveredConfigNudge(context: IDiscoveredConfigNudgeContext): boolean {
+	consoleObservableLogger.debug(`>>> Entering shouldShowDiscoveredConfigNudge(context=${context})`);
+	consoleObservableLogger.debug(`<<< Exiting shouldShowDiscoveredConfigNudge(context=${context})`);
 	return !context.signedIn && context.allowSignedOutWhenUsable && context.usableWithoutGitHub && !context.muted;
 }

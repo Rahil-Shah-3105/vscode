@@ -43,6 +43,7 @@ import { IActiveSession } from '../../../../services/sessions/common/sessionsMan
 import { ISessionContext } from '../../../../services/sessions/browser/sessionContext.js';
 import { ISessionsService } from '../../../../services/sessions/browser/sessionsService.js';
 import type { ISessionsProvider } from '../../../../services/sessions/common/sessionsProvider.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { type IAgentHostSessionsProvider, isAgentHostProvider, LOCAL_AGENT_HOST_PROVIDER_ID, REMOTE_AGENT_HOST_PROVIDER_RE } from '../../../../common/agentHostSessionsProvider.js';
 import { PermissionPicker } from '../../copilotChatSessions/browser/permissionPicker.js';
 import { MobilePermissionPicker } from '../../copilotChatSessions/browser/mobilePermissionPicker.js';
@@ -64,13 +65,16 @@ const IsActiveSessionLocalAgentHost = ContextKeyExpr.equals(SessionProviderIdCon
 
 function showActiveSessionModePicker(accessor: ServicesAccessor): void {
 	const activeElement = dom.getActiveElement();
+	consoleObservableLogger.debug(`showActiveSessionModePicker(accessor=${accessor}): activeElement → ${activeElement}`);
 	const anchor = dom.isHTMLElement(activeElement) ? activeElement : dom.getActiveDocument().body;
 	const picker = accessor.get(IInstantiationService).createInstance(
 		isPhoneLayout(accessor.get(IWorkbenchLayoutService)) ? MobileAgentHostModePicker : AgentHostModePicker,
 		accessor.get(ISessionsService).activeSession,
 	);
 	if (!picker.showPicker(anchor, () => picker.dispose())) {
+		consoleObservableLogger.debug(`>>> Entering showActiveSessionModePicker(accessor=${accessor})`);
 		picker.dispose();
+		consoleObservableLogger.debug(`<<< Exiting showActiveSessionModePicker(accessor=${accessor})`);
 	}
 }
 
@@ -90,6 +94,7 @@ registerAction2(class extends Action2 {
 				),
 			}],
 		});
+		consoleObservableLogger.debug('<<< Exiting constructor()');
 	}
 
 	override async run(): Promise<void> { }
@@ -104,11 +109,13 @@ export interface IConfigPickerItem {
 
 export function getConfigIcon(property: string, value: unknown | undefined): ThemeIcon | undefined {
 	if (property === SessionConfigKey.Isolation) {
+		consoleObservableLogger.debug(`>>> Entering getConfigIcon(property=${property},value=${value})`);
 		if (value === 'folder') {
 			return Codicon.folder;
 		}
 		if (value === 'worktree') {
 			return Codicon.worktree;
+		consoleObservableLogger.debug(`<<< Exiting getConfigIcon(property=${property},value=${value})`);
 		}
 	}
 	if (property === SessionConfigKey.Branch) {
@@ -130,6 +137,7 @@ export function getConfigIcon(property: string, value: unknown | undefined): The
 }
 
 function toActionItems(property: string, items: readonly IConfigPickerItem[], currentValue: unknown | undefined, policyRestricted?: boolean): IActionListItem<IConfigPickerItem>[] {
+	consoleObservableLogger.debug(`>>> Entering toActionItems(property=${property},items=${items},currentValue=${currentValue},policyRestricted=${policyRestricted})`);
 	return items.map(item => {
 		const disabled = property === SessionConfigKey.AutoApprove && isAutoApproveValuePolicyRestricted(item.value, policyRestricted === true);
 		return {
@@ -143,10 +151,13 @@ function toActionItems(property: string, items: readonly IConfigPickerItem[], cu
 			item: { ...item, checked: isSelectedValue(currentValue, item.value) },
 		};
 	});
+	consoleObservableLogger.debug(`<<< Exiting toActionItems(property=${property},items=${items},currentValue=${currentValue},policyRestricted=${policyRestricted})`);
 }
 
 function isSelectedValue(currentValue: unknown | undefined, itemValue: string): boolean {
 	if (typeof currentValue === 'boolean') {
+		consoleObservableLogger.debug(`>>> Entering isSelectedValue(currentValue=${currentValue},itemValue=${itemValue})`);
+	consoleObservableLogger.debug(`<<< Exiting isSelectedValue(currentValue=${currentValue},itemValue=${itemValue})`);
 		return currentValue === (itemValue === 'true');
 	}
 	return itemValue === currentValue;
@@ -154,10 +165,13 @@ function isSelectedValue(currentValue: unknown | undefined, itemValue: string): 
 
 function renderPickerTrigger(slot: HTMLElement, disabled: boolean, disposables: DisposableStore, onOpen: () => void): HTMLElement {
 	const trigger = dom.append(slot, disabled ? dom.$('span.action-label') : dom.$('a.action-label'));
+	consoleObservableLogger.debug(`renderPickerTrigger(slot=${slot},disabled=${disabled},disposables=${disposables},onOpen=${onOpen}): trigger → ${trigger}`);
 	if (disabled) {
 		trigger.setAttribute('aria-readonly', 'true');
 	} else {
 		trigger.role = 'button';
+		consoleObservableLogger.debug(`renderPickerTrigger(slot=${slot},disabled=${disabled},disposables=${disposables},onOpen=${onOpen}): trigger.role → ${trigger.role}`);
+		consoleObservableLogger.debug(`renderPickerTrigger(slot=${slot},disabled=${disabled},disposables=${disposables},onOpen=${onOpen}): trigger.tabIndex → ${trigger.tabIndex}`);
 		trigger.tabIndex = 0;
 		trigger.setAttribute('aria-haspopup', 'listbox');
 		disposables.add(Gesture.addTarget(trigger));
@@ -206,6 +220,8 @@ function applyAutoApproveFiltering(
  */
 async function confirmAutoApproveLevel(value: string, label: string, dialogService: IDialogService, storageService: IStorageService): Promise<boolean> {
 	if (!isChatPermissionLevel(value)) {
+		consoleObservableLogger.debug(`>>> Entering confirmAutoApproveLevel(value=${value},label=${label},dialogService=${dialogService},storageService=${storageService})`);
+	consoleObservableLogger.debug(`<<< Exiting confirmAutoApproveLevel(value=${value},label=${label},dialogService=${dialogService},storageService=${storageService})`);
 		return true;
 	}
 	return maybeConfirmElevatedPermissionLevel(value, dialogService, storageService, { defaultSettingKey: ChatConfiguration.DefaultConfiguration, levelLabel: label });
@@ -216,8 +232,10 @@ async function confirmAutoApproveLevel(value: string, label: string, dialogServi
  */
 function applyAutoApproveTriggerStyles(trigger: HTMLElement, property: string | undefined, value: unknown | undefined): void {
 	if (property === SessionConfigKey.AutoApprove) {
+		consoleObservableLogger.debug(`>>> Entering applyAutoApproveTriggerStyles(trigger=${trigger},property=${property},value=${value})`);
 		trigger.classList.toggle('warning', value === 'autopilot' || value === 'assisted');
 		trigger.classList.toggle('info', value === 'autoApprove');
+		consoleObservableLogger.debug(`<<< Exiting applyAutoApproveTriggerStyles(trigger=${trigger},property=${property},value=${value})`);
 	}
 }
 
@@ -263,6 +281,8 @@ class IsolationCheckboxControl extends Disposable {
 		this._enabled = !readOnly && !resolving;
 		this.checkbox.checked = checked;
 		if (readOnly) {
+			consoleObservableLogger.debug(`>>> Entering update(checked=${checked},readOnly=${readOnly},resolving=${resolving},tooltip=${tooltip})`);
+			consoleObservableLogger.debug(`update(checked=${checked},readOnly=${readOnly},resolving=${resolving},tooltip=${tooltip}): this._enabled → ${this._enabled}`);
 			this.checkbox.disable();
 		} else {
 			this.checkbox.enable();
@@ -274,12 +294,15 @@ class IsolationCheckboxControl extends Disposable {
 		if (this._tooltip !== tooltip) {
 			this._tooltip = tooltip;
 			this._hover.value = tooltip ? this._hoverService.setupDelayedHover(this._row, { content: tooltip }) : undefined;
+			consoleObservableLogger.debug(`update(checked=${checked},readOnly=${readOnly},resolving=${resolving},tooltip=${tooltip}): this._tooltip → ${this._tooltip}`);
 		}
 	}
 
 	override dispose(): void {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		this.slot.remove();
 		super.dispose();
+		consoleObservableLogger.debug('<<< Exiting dispose()');
 	}
 }
 
@@ -325,6 +348,7 @@ export class AgentHostSessionConfigPicker extends Disposable {
 		@IStorageService protected readonly _storageService: IStorageService,
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(_session=${_session},_actionWidgetService=${_actionWidgetService},_configurationService=${_configurationService},_contextKeyService=${_contextKeyService},_dialogService=${_dialogService},_hoverService=${_hoverService},_sessionsProvidersService=${_sessionsProvidersService},_telemetryService=${_telemetryService},_layoutService=${_layoutService},_storageService=${_storageService})`);
 
 		this._register(autorun(reader => {
 			this._session.read(reader);
@@ -346,27 +370,34 @@ export class AgentHostSessionConfigPicker extends Disposable {
 		this._register(this._contextKeyService.onDidChangeContext(e => {
 			if (e.affectsSome(new Set([IsPhoneLayoutContext.key]))) {
 				this._renderConfigPickers();
+				consoleObservableLogger.debug(`<<< Exiting constructor(_session=${_session},_actionWidgetService=${_actionWidgetService},_configurationService=${_configurationService},_contextKeyService=${_contextKeyService},_dialogService=${_dialogService},_hoverService=${_hoverService},_sessionsProvidersService=${_sessionsProvidersService},_telemetryService=${_telemetryService},_layoutService=${_layoutService},_storageService=${_storageService})`);
 			}
 		}));
 	}
 
 	private _watchProviders(providers: readonly ISessionsProvider[]): void {
 		for (const provider of providers) {
+			consoleObservableLogger.debug(`>>> Entering _watchProviders(providers=${providers})`);
 			if (!isAgentHostProvider(provider) || this._providerListeners.has(provider.id)) {
 				continue;
 			}
 			this._providerListeners.set(provider.id, provider.onDidChangeSessionConfig(() => this._renderConfigPickers()));
+			consoleObservableLogger.debug(`<<< Exiting _watchProviders(providers=${providers})`);
 		}
 	}
 
 	render(container: HTMLElement): void {
+		consoleObservableLogger.debug(`>>> Entering render(container=${container})`);
 		this._isolationCheckbox.clear();
 		this._container = dom.append(container, dom.$('.sessions-chat-agent-host-config'));
 		this._renderConfigPickers();
+		consoleObservableLogger.debug(`<<< Exiting render(container=${container})`);
 	}
 
 	private _renderConfigPickers(): void {
 		if (!this._container) {
+			consoleObservableLogger.debug('>>> Entering _renderConfigPickers()');
+			consoleObservableLogger.debug('<<< Exiting _renderConfigPickers()');
 			return;
 		}
 
@@ -379,9 +410,12 @@ export class AgentHostSessionConfigPicker extends Disposable {
 		}
 
 		const session = this._session.get();
+		consoleObservableLogger.debug(`_renderConfigPickers(): session → ${session}`);
 		this._evictDynamicValueLabelsForOtherSessions(session?.sessionId);
 		const provider = session ? this._getProvider(session.providerId) : undefined;
+		consoleObservableLogger.debug(`_renderConfigPickers(): provider → ${provider}`);
 		const resolvedConfig = session && provider?.getSessionConfig(session.sessionId);
+		consoleObservableLogger.debug(`_renderConfigPickers(): resolvedConfig → ${resolvedConfig}`);
 		if (!session || !provider || !resolvedConfig) {
 			this._isolationCheckbox.clear();
 			return;
@@ -394,14 +428,18 @@ export class AgentHostSessionConfigPicker extends Disposable {
 		// non-mutable properties like `isolation` must remain visible and
 		// interactive there.
 		const isNewSession = provider.getCreateSessionConfig(session.sessionId) !== undefined;
+		consoleObservableLogger.debug(`_renderConfigPickers(): isNewSession → ${isNewSession}`);
 		// Disable interactions while a resolve is in flight. Schema is
 		// preserved so chips stay visible. Not `session.loading` —
 		// that also covers the required-values-missing state where
 		// chips must remain interactive.
 		const isLoading = provider.isSessionConfigResolving(session.sessionId).get();
+		consoleObservableLogger.debug(`_renderConfigPickers(): isLoading → ${isLoading}`);
 
 		const properties = this._orderProperties(Object.entries(resolvedConfig.schema.properties));
+		consoleObservableLogger.debug(`_renderConfigPickers(): properties → ${properties}`);
 		let renderedIsolationCheckbox = false;
+		consoleObservableLogger.debug(`_renderConfigPickers(): renderedIsolationCheckbox → ${renderedIsolationCheckbox}`);
 
 		for (const [property, schema] of properties) {
 			if (!this._isPickable(schema)) {
@@ -450,6 +488,7 @@ export class AgentHostSessionConfigPicker extends Disposable {
 			}
 			const value = resolvedConfig.values[property] ?? schema.default;
 			const isReadOnly = this._isReadOnlyChip(property, schema, isNewSession);
+			consoleObservableLogger.debug(`_renderConfigPickers(): isReadOnly → ${isReadOnly}`);
 			// Isolation renders as a Worktree checkbox on desktop; the phone layout keeps the chip for the unified repo sheet.
 			if (property === SessionConfigKey.Isolation && this._shouldRenderIsolationAsCheckbox(schema)) {
 				this._renderIsolationCheckbox(session.sessionId, schema, value, isReadOnly, !isReadOnly && isLoading);
@@ -457,6 +496,7 @@ export class AgentHostSessionConfigPicker extends Disposable {
 				continue;
 			}
 			const slot = dom.append(this._container, dom.$('.sessions-chat-picker-slot'));
+			consoleObservableLogger.debug(`_renderConfigPickers(): slot → ${slot}`);
 			if (property === SessionConfigKey.Isolation) {
 				this._renderDisposables.add(markOnboardingTarget(slot, 'sessions.newSession.isolation'));
 			}
@@ -466,12 +506,14 @@ export class AgentHostSessionConfigPicker extends Disposable {
 			// the trigger's appearance. The click handler bails when resolving
 			// in `_showPicker`.
 			const trigger = renderPickerTrigger(slot, isReadOnly, this._renderDisposables, () => this._showPicker(provider, session.sessionId, property, schema, trigger));
+			consoleObservableLogger.debug(`_renderConfigPickers(): trigger → ${trigger}`);
 			// The read-only Branch chip skips the hover: it just mirrors the
 			// current/default branch name (already visible as the label),
 			// and the schema description reads awkwardly as a hover for a
 			// fixed value. The editable Branch chip (worktree isolation)
 			// keeps its description, which is useful context there.
 			const tooltip = (property === SessionConfigKey.Branch && isReadOnly) ? undefined : (schema.description ?? schema.title);
+			consoleObservableLogger.debug(`_renderConfigPickers(): tooltip → ${tooltip}`);
 			if (tooltip) {
 				this._renderDisposables.add(this._hoverService.setupDelayedHover(trigger, { content: tooltip }));
 			}
@@ -489,6 +531,8 @@ export class AgentHostSessionConfigPicker extends Disposable {
 
 	private _isPickable(schema: SessionConfigPropertySchema): boolean {
 		if (schema.type === 'boolean') {
+			consoleObservableLogger.debug(`>>> Entering _isPickable(schema=${schema})`);
+			consoleObservableLogger.debug(`<<< Exiting _isPickable(schema=${schema})`);
 			return true;
 		}
 		if (schema.type !== 'string') {
@@ -510,6 +554,7 @@ export class AgentHostSessionConfigPicker extends Disposable {
 			[SessionConfigKey.Isolation, 0],
 			[SessionConfigKey.Branch, 1],
 		]);
+		consoleObservableLogger.debug(`>>> Entering _orderProperties(properties=${properties})`);
 		return properties
 			.map(([key, schema], index) => ({ key, schema, index }))
 			.sort((a, b) => {
@@ -528,6 +573,8 @@ export class AgentHostSessionConfigPicker extends Disposable {
 	 * see {@link _isReadOnlyChip}.
 	 */
 	protected _shouldRenderProperty(property: string, schema: SessionConfigPropertySchema, isNewSession: boolean): boolean {
+		consoleObservableLogger.debug(`>>> Entering _shouldRenderProperty(property=${property},schema=${schema},isNewSession=${isNewSession})`);
+		consoleObservableLogger.debug(`<<< Exiting _shouldRenderProperty(property=${property},schema=${schema},isNewSession=${isNewSession})`);
 		return isNewSession || !!schema.sessionMutable;
 	}
 
@@ -539,6 +586,8 @@ export class AgentHostSessionConfigPicker extends Disposable {
 	 * override this to also mark them readonly at runtime.
 	 */
 	protected _isReadOnlyChip(property: string, schema: SessionConfigPropertySchema, isNewSession: boolean): boolean {
+		consoleObservableLogger.debug(`>>> Entering _isReadOnlyChip(property=${property},schema=${schema},isNewSession=${isNewSession})`);
+		consoleObservableLogger.debug(`<<< Exiting _isReadOnlyChip(property=${property},schema=${schema},isNewSession=${isNewSession})`);
 		return !!schema.readOnly;
 	}
 
@@ -564,6 +613,8 @@ export class AgentHostSessionConfigPicker extends Disposable {
 	 * layouts and only when the schema offers both folder and worktree.
 	 */
 	protected _shouldRenderIsolationAsCheckbox(schema: SessionConfigPropertySchema): boolean {
+		consoleObservableLogger.debug(`>>> Entering _shouldRenderIsolationAsCheckbox(schema=${schema})`);
+		consoleObservableLogger.debug(`<<< Exiting _shouldRenderIsolationAsCheckbox(schema=${schema})`);
 		return !isPhoneLayout(this._layoutService)
 			&& Array.isArray(schema.enum)
 			&& schema.enum.includes('worktree')
@@ -709,6 +760,8 @@ export class AgentHostSessionConfigPicker extends Disposable {
 	}
 
 	private _fromCompletionItem(item: SessionConfigValueItem): IConfigPickerItem {
+		consoleObservableLogger.debug(`>>> Entering _fromCompletionItem(item=${item})`);
+		consoleObservableLogger.debug(`<<< Exiting _fromCompletionItem(item=${item})`);
 		return {
 			value: item.value,
 			label: item.label,
@@ -777,7 +830,10 @@ export class AgentHostSessionConfigPicker extends Disposable {
 	}
 
 	protected _getProvider(providerId: string): IAgentHostSessionsProvider | undefined {
+		consoleObservableLogger.debug(`>>> Entering _getProvider(providerId=${providerId})`);
 		const provider = this._sessionsProvidersService.getProvider(providerId);
+		consoleObservableLogger.debug(`_getProvider(providerId=${providerId}): provider → ${provider}`);
+		consoleObservableLogger.debug(`<<< Exiting _getProvider(providerId=${providerId})`);
 		return provider && isAgentHostProvider(provider) ? provider : undefined;
 	}
 }
@@ -891,8 +947,11 @@ class MobileAgentHostSessionConfigPicker extends AgentHostSessionConfigPicker {
 
 		const idToConfig = new Map<string, { property: string; value: string; label: string; isPII: boolean }>();
 		const registerId = (property: string, value: string, label: string, isPII: boolean): string => {
+			consoleObservableLogger.debug(`>>> Entering registerId(property=${property},value=${value},label=${label},isPII=${isPII})`);
 			const id = `repo-row-${idToConfig.size}`;
 			idToConfig.set(id, { property, value, label, isPII });
+			consoleObservableLogger.debug(`registerId(property=${property},value=${value},label=${label},isPII=${isPII}): id → ${id}`);
+			consoleObservableLogger.debug(`<<< Exiting registerId(property=${property},value=${value},label=${label},isPII=${isPII})`);
 			return id;
 		};
 
@@ -991,8 +1050,12 @@ interface IConfigPickerWidget extends IDisposable {
 export class PickerActionViewItem extends BaseActionViewItem {
 	constructor(private readonly _picker: IConfigPickerWidget, disposable?: IDisposable) {
 		super(undefined, { id: '', label: '', enabled: true, class: undefined, tooltip: '', run: () => { } });
+		consoleObservableLogger.debug(`>>> Entering constructor(IConfigPickerWidget=${IConfigPickerWidget},disposable=${disposable})`);
 		if (disposable) {
 			this._register(disposable);
+			consoleObservableLogger.debug(`<<< Exiting constructor(IConfigPickerWidget=${IConfigPickerWidget},disposable=${disposable})`);
+			consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor})`);
+			consoleObservableLogger.debug(`<<< Exiting run(accessor=${accessor})`);
 		}
 	}
 
@@ -1014,6 +1077,7 @@ class AgentHostSessionConfigPickerContribution extends Disposable implements IWo
 		@IWorkbenchLayoutService private readonly _layoutService: IWorkbenchLayoutService,
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(actionViewItemService=${actionViewItemService},_layoutService=${_layoutService})`);
 		// The mode-picker factories below pick the mobile subclass at
 		// view-item construction time when the viewport is phone, and
 		// the desktop class otherwise. The session-config picker
@@ -1094,6 +1158,7 @@ class AgentHostSessionConfigPickerContribution extends Disposable implements IWo
 			RUNNING_SESSION_CODEX_APPROVALS_PICKER_ID,
 			(_action, _options, scopedInstantiationService) => {
 				const { session } = scopedInstantiationService.invokeFunction(accessor => accessor.get(ISessionContext));
+				consoleObservableLogger.debug(`<<< Exiting constructor(actionViewItemService=${actionViewItemService},_layoutService=${_layoutService})`);
 				return new PickerActionViewItem(scopedInstantiationService.createInstance(AgentHostCodexApprovalsPicker, session));
 			},
 		));
@@ -1105,9 +1170,13 @@ class AgentHostSessionConfigPickerContribution extends Disposable implements IWo
 	 * pickers (font size, padding, icon size).
 	 */
 	private _createNewSessionPermissionPicker(instantiationService: IInstantiationService): PickerActionViewItem {
+		consoleObservableLogger.debug(`>>> Entering _createNewSessionPermissionPicker(instantiationService=${instantiationService})`);
 		const { session } = instantiationService.invokeFunction(accessor => accessor.get(ISessionContext));
 		const delegate = instantiationService.createInstance(AgentHostPermissionPickerDelegate, session);
+		consoleObservableLogger.debug(`_createNewSessionPermissionPicker(instantiationService=${instantiationService}): delegate → ${delegate}`);
 		const picker = instantiationService.createInstance(MobilePermissionPicker, delegate);
+		consoleObservableLogger.debug(`_createNewSessionPermissionPicker(instantiationService=${instantiationService}): picker → ${picker}`);
+		consoleObservableLogger.debug(`<<< Exiting _createNewSessionPermissionPicker(instantiationService=${instantiationService})`);
 		return new PickerActionViewItem(picker, delegate);
 	}
 
@@ -1119,10 +1188,12 @@ class AgentHostSessionConfigPickerContribution extends Disposable implements IWo
 	 */
 	private _createRunningSessionPermissionPickerFactory(): IActionViewItemFactory {
 		return (action, _options, instantiationService) => {
+		consoleObservableLogger.debug('>>> Entering _createRunningSessionPermissionPickerFactory()');
 			if (!(action instanceof MenuItemAction)) {
 				return undefined;
 			}
 			const { session } = instantiationService.invokeFunction(accessor => accessor.get(ISessionContext));
+			consoleObservableLogger.debug('<<< Exiting _createRunningSessionPermissionPickerFactory()');
 			const pickerOptions: IChatInputPickerOptions = {
 				compact: constObservable(true),
 				listOptions: { minWidth: 255 },
@@ -1323,6 +1394,7 @@ registerAction2(class extends Action2 {
 	}
 
 	override async run(accessor: ServicesAccessor): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor})`);
 		showActiveSessionModePicker(accessor);
 	}
 });

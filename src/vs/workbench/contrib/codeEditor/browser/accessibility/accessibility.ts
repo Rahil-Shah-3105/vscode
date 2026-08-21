@@ -5,6 +5,7 @@
 
 import './accessibility.css';
 import * as nls from '../../../../../nls.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { ConfigurationTarget, IConfigurationService } from '../../../../../platform/configuration/common/configuration.js';
 import { ServicesAccessor } from '../../../../../platform/instantiation/common/instantiation.js';
 import { CONTEXT_ACCESSIBILITY_MODE_ENABLED, IAccessibilityService } from '../../../../../platform/accessibility/common/accessibility.js';
@@ -40,14 +41,20 @@ class ToggleScreenReaderMode extends Action2 {
 				weight: KeybindingWeight.WorkbenchContrib + 10,
 			}]
 		});
+		consoleObservableLogger.debug('<<< Exiting constructor()');
 	}
 
 	async run(accessor: ServicesAccessor): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor})`);
 		const accessibiiltyService = accessor.get(IAccessibilityService);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): accessibiiltyService → ${accessibiiltyService}`);
 		const configurationService = accessor.get(IConfigurationService);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): configurationService → ${configurationService}`);
 		const isScreenReaderOptimized = accessibiiltyService.isScreenReaderOptimized();
+		consoleObservableLogger.debug(`run(accessor=${accessor}): isScreenReaderOptimized → ${isScreenReaderOptimized}`);
 		configurationService.updateValue('editor.accessibilitySupport', isScreenReaderOptimized ? 'off' : 'on', ConfigurationTarget.USER);
 		alert(isScreenReaderOptimized ? AccessibilityHelpNLS.screenReaderModeDisabled : AccessibilityHelpNLS.screenReaderModeEnabled);
+		consoleObservableLogger.debug(`<<< Exiting run(accessor=${accessor})`);
 	}
 }
 
@@ -72,20 +79,27 @@ class AnnounceCursorPosition extends Action2 {
 
 	async run(accessor: ServicesAccessor): Promise<void> {
 		const codeEditorService = accessor.get(ICodeEditorService);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): codeEditorService → ${codeEditorService}`);
 		const editor = codeEditorService.getFocusedCodeEditor();
+		consoleObservableLogger.debug(`run(accessor=${accessor}): editor → ${editor}`);
 		if (!editor) {
 			return;
 		}
 		const position = editor.getPosition();
+		consoleObservableLogger.debug(`run(accessor=${accessor}): position → ${position}`);
 		const model = editor.getModel();
+		consoleObservableLogger.debug(`run(accessor=${accessor}): model → ${model}`);
 		if (!position || !model) {
 			return;
 		}
 		// Use visible column to match status bar display (accounts for tabs)
 		const tabSize = model.getOptions().tabSize;
+		consoleObservableLogger.debug(`run(accessor=${accessor}): tabSize → ${tabSize}`);
 		const lineContent = model.getLineContent(position.lineNumber);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): lineContent → ${lineContent}`);
 		const visibleColumn = CursorColumns.visibleColumnFromColumn(lineContent, position.column, tabSize) + 1;
 		alert(nls.localize('screenReader.lineColPosition', "Line {0}, Column {1}", position.lineNumber, visibleColumn));
+		consoleObservableLogger.debug(`run(accessor=${accessor}): visibleColumn → ${visibleColumn}`);
 	}
 }
 

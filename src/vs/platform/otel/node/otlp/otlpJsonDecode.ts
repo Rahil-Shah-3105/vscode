@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -42,6 +43,9 @@ export interface IDecodeResult {
 
 export function decodeExportTraceRequest(request: IOtlpExportTraceServiceRequest | undefined): IDecodeResult {
 	if (!request || !Array.isArray(request.resourceSpans)) {
+		consoleObservableLogger.debug(`>>> Entering decodeExportTraceRequest(request=${request})`);
+		consoleObservableLogger.error(`Exception in decodeExportTraceRequest(request=${request}): ${(e as Error).message}`, e);
+		consoleObservableLogger.debug(`<<< Exiting decodeExportTraceRequest(request=${request})`);
 		return { spans: [], rejected: 0, errors: [] };
 	}
 
@@ -54,6 +58,7 @@ export function decodeExportTraceRequest(request: IOtlpExportTraceServiceRequest
 			continue;
 		}
 		const resourceAttrs = decodeAttributes(rs.resource?.attributes);
+		consoleObservableLogger.debug(`decodeExportTraceRequest(request=${request}): resourceAttrs → ${resourceAttrs}`);
 
 		for (const ss of rs.scopeSpans ?? []) {
 			if (!ss) {
@@ -62,6 +67,7 @@ export function decodeExportTraceRequest(request: IOtlpExportTraceServiceRequest
 			for (const span of ss.spans ?? []) {
 				try {
 					const decoded = decodeSpan(span, resourceAttrs);
+					consoleObservableLogger.debug(`decodeExportTraceRequest(request=${request}): decoded → ${decoded}`);
 					if (decoded) {
 						spans.push(decoded);
 					} else {
@@ -80,11 +86,15 @@ export function decodeExportTraceRequest(request: IOtlpExportTraceServiceRequest
 
 function decodeSpan(span: IOtlpSpan | undefined, resourceAttrs: Record<string, AttrValue>): ICompletedSpanData | undefined {
 	if (!span) {
+		consoleObservableLogger.debug(`>>> Entering decodeSpan(span=${span},resourceAttrs=${resourceAttrs})`);
+		consoleObservableLogger.debug(`<<< Exiting decodeSpan(span=${span},resourceAttrs=${resourceAttrs})`);
 		return undefined;
 	}
 
 	const traceId = (span.traceId ?? '').toLowerCase();
+	consoleObservableLogger.debug(`decodeSpan(span=${span},resourceAttrs=${resourceAttrs}): traceId → ${traceId}`);
 	const spanId = (span.spanId ?? '').toLowerCase();
+	consoleObservableLogger.debug(`decodeSpan(span=${span},resourceAttrs=${resourceAttrs}): spanId → ${spanId}`);
 	if (!isValidHex(traceId, 32) || traceId === ALL_ZERO_TRACE_ID) {
 		throw new Error(`invalid traceId: ${span.traceId}`);
 	}
@@ -95,6 +105,7 @@ function decodeSpan(span: IOtlpSpan | undefined, resourceAttrs: Record<string, A
 	let parentSpanId: string | undefined;
 	if (span.parentSpanId) {
 		const ps = span.parentSpanId.toLowerCase();
+		consoleObservableLogger.debug(`decodeSpan(span=${span},resourceAttrs=${resourceAttrs}): ps → ${ps}`);
 		if (isValidHex(ps, 16) && ps !== ALL_ZERO_SPAN_ID) {
 			parentSpanId = ps;
 		}
@@ -102,6 +113,7 @@ function decodeSpan(span: IOtlpSpan | undefined, resourceAttrs: Record<string, A
 
 	const startTime = nanosToMillis(span.startTimeUnixNano);
 	const endTime = nanosToMillis(span.endTimeUnixNano);
+	consoleObservableLogger.debug(`decodeSpan(span=${span},resourceAttrs=${resourceAttrs}): endTime → ${endTime}`);
 	if (startTime === undefined || endTime === undefined) {
 		throw new Error(`missing span time bounds`);
 	}
@@ -114,6 +126,7 @@ function decodeSpan(span: IOtlpSpan | undefined, resourceAttrs: Record<string, A
 	const events: ISpanEventRecord[] = [];
 	for (const ev of span.events ?? []) {
 		const decoded = decodeEvent(ev);
+		consoleObservableLogger.debug(`decodeSpan(span=${span},resourceAttrs=${resourceAttrs}): decoded → ${decoded}`);
 		if (decoded) {
 			events.push(decoded);
 		}
@@ -136,9 +149,12 @@ function decodeSpan(span: IOtlpSpan | undefined, resourceAttrs: Record<string, A
 
 function decodeEvent(ev: IOtlpEvent | undefined): ISpanEventRecord | undefined {
 	if (!ev) {
+		consoleObservableLogger.debug(`>>> Entering decodeEvent(ev=${ev})`);
+		consoleObservableLogger.debug(`<<< Exiting decodeEvent(ev=${ev})`);
 		return undefined;
 	}
 	const timestamp = nanosToMillis(ev.timeUnixNano);
+	consoleObservableLogger.debug(`decodeEvent(ev=${ev}): timestamp → ${timestamp}`);
 	if (timestamp === undefined) {
 		return undefined;
 	}
@@ -161,6 +177,7 @@ function decodeStatus(code: OtlpStatusCode | undefined, message: string | undefi
 			return { code: SpanStatusCode.ERROR, message };
 		case OtlpStatusCode.UNSET:
 		default:
+			consoleObservableLogger.debug(`<<< Exiting decodeStatus(code=${code},message=${message})`);
 			return { code: SpanStatusCode.UNSET, message };
 	}
 }
@@ -168,6 +185,8 @@ function decodeStatus(code: OtlpStatusCode | undefined, message: string | undefi
 function decodeAttributes(kvs: readonly IOtlpKeyValue[] | undefined): Record<string, AttrValue> {
 	const out: Record<string, AttrValue> = {};
 	if (!kvs) {
+		consoleObservableLogger.debug(`>>> Entering decodeAttributes(kvs=${kvs})`);
+		consoleObservableLogger.debug(`<<< Exiting decodeAttributes(kvs=${kvs})`);
 		return out;
 	}
 	for (const kv of kvs) {
@@ -178,9 +197,12 @@ function decodeAttributes(kvs: readonly IOtlpKeyValue[] | undefined): Record<str
 
 function setAttribute(target: Record<string, AttrValue>, kv: IOtlpKeyValue | undefined): void {
 	if (!kv || typeof kv.key !== 'string' || kv.key.length === 0) {
+		consoleObservableLogger.debug(`>>> Entering setAttribute(target=${target},kv=${kv})`);
+		consoleObservableLogger.debug(`<<< Exiting setAttribute(target=${target},kv=${kv})`);
 		return;
 	}
 	const value = decodeAnyValue(kv.value);
+	consoleObservableLogger.debug(`setAttribute(target=${target},kv=${kv}): value → ${value}`);
 	if (value !== undefined) {
 		target[kv.key] = value;
 	}
@@ -188,6 +210,8 @@ function setAttribute(target: Record<string, AttrValue>, kv: IOtlpKeyValue | und
 
 function decodeAnyValue(v: IOtlpAnyValue | undefined): AttrValue | undefined {
 	if (!v) {
+		consoleObservableLogger.debug(`>>> Entering decodeAnyValue(v=${v})`);
+		consoleObservableLogger.debug(`<<< Exiting decodeAnyValue(v=${v})`);
 		return undefined;
 	}
 	if (typeof v.stringValue === 'string') {
@@ -199,6 +223,7 @@ function decodeAnyValue(v: IOtlpAnyValue | undefined): AttrValue | undefined {
 	if (v.intValue !== undefined) {
 		// intValue is a stringified int64; precision beyond Number.MAX_SAFE_INTEGER is lost
 		const n = typeof v.intValue === 'string' ? Number(v.intValue) : v.intValue;
+		consoleObservableLogger.debug(`decodeAnyValue(v=${v}): n → ${n}`);
 		return Number.isFinite(n) ? n : undefined;
 	}
 	if (typeof v.doubleValue === 'number') {
@@ -208,6 +233,7 @@ function decodeAnyValue(v: IOtlpAnyValue | undefined): AttrValue | undefined {
 		// Only flat arrays of strings are first-class in ICompletedSpanData.attributes.
 		// For mixed/numeric/nested arrays, fall back to JSON for fidelity.
 		const items = v.arrayValue.values.map(decodeAnyValue);
+		consoleObservableLogger.debug(`decodeAnyValue(v=${v}): items → ${items}`);
 		if (items.every((x): x is string => typeof x === 'string')) {
 			return items;
 		}
@@ -231,12 +257,15 @@ function decodeAnyValue(v: IOtlpAnyValue | undefined): AttrValue | undefined {
 
 function nanosToMillis(s: string | undefined): number | undefined {
 	if (s === undefined || s === '' || s === '0') {
+		consoleObservableLogger.debug(`>>> Entering nanosToMillis(s=${s})`);
 		return undefined;
 	}
 	// Avoid BigInt churn: parse as decimal string, truncate the last 6 digits (ns → ms).
 	// `s` is a non-negative integer per the spec.
 	const trimmed = s.length <= 6 ? '0' : s.slice(0, -6);
+	consoleObservableLogger.debug(`nanosToMillis(s=${s}): trimmed → ${trimmed}`);
 	const n = Number(trimmed);
+	consoleObservableLogger.debug(`nanosToMillis(s=${s}): n → ${n}`);
 	return Number.isFinite(n) ? n : undefined;
 }
 

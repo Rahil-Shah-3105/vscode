@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -8,6 +9,8 @@ import { ExtHostVariableResolverProviderService } from '../common/extHostVariabl
 
 export class NodeExtHostVariableResolverProviderService extends ExtHostVariableResolverProviderService {
 	protected override homeDir(): string | undefined {
+		consoleObservableLogger.debug('>>> Entering homeDir()');
+		consoleObservableLogger.debug('<<< Exiting homeDir()');
 		return homedir();
 	}
 }

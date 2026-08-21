@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -90,12 +91,15 @@ export class PolicyTelemetryContribution extends Disposable implements IWorkbenc
 
 	private report(): void {
 		const event = this.buildEvent();
+		consoleObservableLogger.debug(`report(): event → ${event}`);
+		consoleObservableLogger.debug('>>> Entering report()');
 		const signature = JSON.stringify(event);
 		if (signature === this.lastSignature) {
 			return;
 		}
 		this.lastSignature = signature;
 		this.telemetryService.publicLog2<PolicyAppliedEvent, PolicyAppliedClassification>('policy.applied', event);
+		consoleObservableLogger.debug(`report(): this.lastSignature → ${this.lastSignature}`);
 	}
 
 	private buildEvent(): PolicyAppliedEvent {
@@ -108,6 +112,7 @@ export class PolicyTelemetryContribution extends Disposable implements IWorkbenc
 		let accountPolicyCount = 0;
 		let accountGatePolicyCount = 0;
 		for (const name in this.policyService.policyDefinitions) {
+			consoleObservableLogger.debug('>>> Entering buildEvent()');
 			if (value(name) !== undefined) {
 				switch (this.policyService.getPolicyValueSource(name) ?? PolicyValueSource.Device) {
 					case PolicyValueSource.Device:
@@ -132,13 +137,18 @@ export class PolicyTelemetryContribution extends Disposable implements IWorkbenc
 						accountGatePolicyCount++;
 						break;
 				}
+			consoleObservableLogger.debug('<<< Exiting buildEvent()');
 			}
 		}
 
 		const defaultModel = value(PolicyNames.DefaultModel);
+		consoleObservableLogger.debug(`buildEvent(): defaultModel → ${defaultModel}`);
 		const toolsAutoApprove = value(PolicyNames.ToolsAutoApprove);
+		consoleObservableLogger.debug(`buildEvent(): toolsAutoApprove → ${toolsAutoApprove}`);
 		const strictMarketplaces = value(PolicyNames.StrictMarketplaces);
+		consoleObservableLogger.debug(`buildEvent(): strictMarketplaces → ${strictMarketplaces}`);
 		const otel = value(PolicyNames.OtelEnabled);
+		consoleObservableLogger.debug(`buildEvent(): otel → ${otel}`);
 		const telemetryLevel = value(PolicyNames.TelemetryLevel);
 
 		return {
@@ -169,10 +179,14 @@ export class PolicyTelemetryContribution extends Disposable implements IWorkbenc
 
 function isEmptyMarketplaceAllowlist(rawValue: PolicyValue | undefined): boolean {
 	if (typeof rawValue !== 'string') {
+		consoleObservableLogger.debug(`>>> Entering isEmptyMarketplaceAllowlist(rawValue=${rawValue})`);
+		consoleObservableLogger.error(`Exception in isEmptyMarketplaceAllowlist(rawValue=${rawValue}): (no error binding)`);
+		consoleObservableLogger.debug(`<<< Exiting isEmptyMarketplaceAllowlist(rawValue=${rawValue})`);
 		return false;
 	}
 	try {
 		const parsed = JSON.parse(rawValue);
+		consoleObservableLogger.debug(`isEmptyMarketplaceAllowlist(rawValue=${rawValue}): parsed → ${parsed}`);
 		return Array.isArray(parsed) && parsed.length === 0;
 	} catch {
 		return false;
@@ -183,6 +197,8 @@ const KNOWN_TELEMETRY_LEVELS: ReadonlySet<string> = new Set(['off', 'crash', 'er
 
 function telemetryLevelBucket(rawValue: PolicyValue | undefined): string | undefined {
 	if (rawValue === undefined) {
+		consoleObservableLogger.debug(`>>> Entering telemetryLevelBucket(rawValue=${rawValue})`);
+	consoleObservableLogger.debug(`<<< Exiting telemetryLevelBucket(rawValue=${rawValue})`);
 		return undefined;
 	}
 	return typeof rawValue === 'string' && KNOWN_TELEMETRY_LEVELS.has(rawValue) ? rawValue : 'unknown';

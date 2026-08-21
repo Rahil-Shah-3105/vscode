@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -45,6 +46,7 @@ Registry.as<IEditorPaneRegistry>(EditorExtensions.EditorPane).registerEditorPane
 );
 
 const getWorkspaceKind = (workspaceContextService: IWorkspaceContextService) => {
+	consoleObservableLogger.debug(`>>> Entering getWorkspaceKind(workspaceContextService=${workspaceContextService})`);
 	const state = workspaceContextService.getWorkbenchState();
 	switch (state) {
 		case WorkbenchState.EMPTY:
@@ -54,6 +56,7 @@ const getWorkspaceKind = (workspaceContextService: IWorkspaceContextService) => 
 		case WorkbenchState.WORKSPACE:
 			return 'workspace';
 		default:
+			consoleObservableLogger.debug(`<<< Exiting getWorkspaceKind(workspaceContextService=${workspaceContextService})`);
 			return 'empty';
 
 	}
@@ -105,11 +108,18 @@ registerAction2(class OpenAgentSessionsWelcomeAction extends Action2 {
 	}
 
 	async run(accessor: ServicesAccessor): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor})`);
 		const editorService = accessor.get(IEditorService);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): editorService → ${editorService}`);
 		const instantiationService = accessor.get(IInstantiationService);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): instantiationService → ${instantiationService}`);
 		const workspaceContextService = accessor.get(IWorkspaceContextService);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): workspaceContextService → ${workspaceContextService}`);
 		const input = instantiationService.createInstance(AgentSessionsWelcomeInput, { initiator: 'command', workspaceKind: getWorkspaceKind(workspaceContextService) });
 		await editorService.openEditor(input, { pinned: true });
+		consoleObservableLogger.debug(`<<< Exiting run(accessor=${accessor})`);
+		consoleObservableLogger.debug('>>> Entering run()'); const _start = Date.now();
+		consoleObservableLogger.info(`run(): API call took ${Date.now() - _start} ms`);
 	}
 });
 
@@ -139,6 +149,7 @@ class AgentSessionsWelcomeRunnerContribution extends Disposable implements IWork
 
 		// Get startup editor configuration
 		const startupEditor = this.configurationService.getValue<string>('workbench.startupEditor');
+		consoleObservableLogger.debug(`run(): startupEditor → ${startupEditor}`);
 
 		// Only proceed if configured to show agent sessions welcome page
 		if (startupEditor !== 'agentSessionsWelcomePage') {
@@ -155,15 +166,18 @@ class AgentSessionsWelcomeRunnerContribution extends Disposable implements IWork
 
 		// Check if there's prefill data from a workspace transfer - always show welcome page in that case
 		const hasPrefillData = !!this.storageService.get('chat.welcomeViewPrefill', StorageScope.APPLICATION);
+		consoleObservableLogger.debug(`run(): hasPrefillData → ${hasPrefillData}`);
 
 		// Don't open if there are already editors open (unless we have prefill data)
 		if (this.editorService.activeEditor && !hasPrefillData) {
+			consoleObservableLogger.info(`run(): API call took ${Date.now() - _start} ms`);
 			return;
 		}
 
 		// Open the agent sessions welcome page
 		const input = this.instantiationService.createInstance(AgentSessionsWelcomeInput, { initiator: 'startup', workspaceKind: getWorkspaceKind(this.workspaceContextService) });
 		await this.editorService.openEditor(input, { pinned: false });
+		consoleObservableLogger.debug(`run(accessor=${accessor}): input → ${input}`);
 	}
 }
 

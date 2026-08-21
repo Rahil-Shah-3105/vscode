@@ -5,6 +5,7 @@
 
 import * as vscode from 'vscode';
 import * as tas from 'vscode-tas-client';
+const logger = new Logger();
 
 import { IExperimentationTelemetryReporter } from './experimentTelemetryReporter';
 
@@ -17,16 +18,22 @@ export class ExperimentationService {
 	private readonly _telemetryReporter: IExperimentationTelemetryReporter;
 
 	constructor(telemetryReporter: IExperimentationTelemetryReporter, id: string, version: string, globalState: vscode.Memento) {
+		logger.debug(`>>> Entering constructor(telemetryReporter=${telemetryReporter},id=${id},version=${version},globalState=${globalState})`);
 		this._telemetryReporter = telemetryReporter;
 		this._experimentationServicePromise = createTasExperimentationService(this._telemetryReporter, id, version, globalState);
 	}
 
 	public async getTreatmentVariable<K extends keyof ExperimentTypes>(name: K, defaultValue: ExperimentTypes[K]): Promise<ExperimentTypes[K]> {
+		logger.debug(`>>> Entering getTreatmentVariable(name=${name},defaultValue=${defaultValue})`);
 		const experimentationService = await this._experimentationServicePromise;
+		logger.debug(`getTreatmentVariable(name=${name},defaultValue=${defaultValue}): experimentationService → ${experimentationService}`);
 		try {
 			const treatmentVariable = await experimentationService.getTreatmentVariableAsync('vscode', name, /*checkCache*/ true) as ExperimentTypes[K];
+			logger.debug(`getTreatmentVariable(name=${name},defaultValue=${defaultValue}): treatmentVariable → ${treatmentVariable}`);
 			return treatmentVariable ?? defaultValue;
 		} catch {
+			logger.error(`Exception in getTreatmentVariable(name=${name},defaultValue=${defaultValue}): (no error binding)`);
+		logger.debug(`<<< Exiting getTreatmentVariable(name=${name},defaultValue=${defaultValue})`);
 			return defaultValue;
 		}
 	}

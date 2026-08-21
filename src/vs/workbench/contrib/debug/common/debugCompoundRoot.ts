@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -12,9 +13,11 @@ export class DebugCompoundRoot {
 	onDidSessionStop = this.stopEmitter.event;
 
 	sessionStopped(): void {
+		consoleObservableLogger.debug('>>> Entering sessionStopped()');
 		if (!this.stopped) { // avoid sending extranous terminate events
 			this.stopped = true;
 			this.stopEmitter.fire();
 		}
+		consoleObservableLogger.debug('<<< Exiting sessionStopped()');
 	}
 }

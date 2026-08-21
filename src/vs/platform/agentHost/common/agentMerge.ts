@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -192,6 +193,8 @@ const successfulCheckConclusions = new Set(['SUCCESS', 'NEUTRAL', 'SKIPPED']);
 const mergeableStates = new Set(['CLEAN', 'HAS_HOOKS', 'UNSTABLE']);
 
 export function resolveAgentMergeConfiguration(defaults: AgentMergeConfiguration, overrides: AgentMergeSessionOverrides | undefined): AgentMergeConfiguration {
+	consoleObservableLogger.debug(`>>> Entering resolveAgentMergeConfiguration(defaults=${defaults},overrides=${overrides})`);
+	consoleObservableLogger.debug(`<<< Exiting resolveAgentMergeConfiguration(defaults=${defaults},overrides=${overrides})`);
 	return {
 		...defaults,
 		...overrides,
@@ -201,11 +204,16 @@ export function resolveAgentMergeConfiguration(defaults: AgentMergeConfiguration
 export function readAgentMergeSessionState(values: Record<string, unknown> | undefined): AgentMergeSessionState | undefined {
 	const value = values?.[SessionConfigKey.AgentMerge];
 	if (!isRecord(value) || typeof value.enabled !== 'boolean') {
+		consoleObservableLogger.debug(`>>> Entering readAgentMergeSessionState(values=${values})`);
+		consoleObservableLogger.debug(`<<< Exiting readAgentMergeSessionState(values=${values})`);
 		return undefined;
 	}
 	const controller = isRecord(values?.[SessionConfigKey.AgentMergeController]) ? values[SessionConfigKey.AgentMergeController] : {};
+	consoleObservableLogger.debug(`readAgentMergeSessionState(values=${values}): controller → ${controller}`);
 	const overrides = readOverrides(value.overrides);
+	consoleObservableLogger.debug(`readAgentMergeSessionState(values=${values}): overrides → ${overrides}`);
 	const target = readTarget(controller.target);
+	consoleObservableLogger.debug(`readAgentMergeSessionState(values=${values}): target → ${target}`);
 	const injectedConfiguration = readInjectedConfiguration(controller.injectedConfiguration);
 	return {
 		enabled: value.enabled,
@@ -221,6 +229,8 @@ export function readAgentMergeSessionState(values: Record<string, unknown> | und
 
 export function isAgentMergeFeedbackAuthor(actor: GitHubActor | undefined): boolean {
 	if (!actor) {
+		consoleObservableLogger.debug(`>>> Entering isAgentMergeFeedbackAuthor(actor=${actor})`);
+	consoleObservableLogger.debug(`<<< Exiting isAgentMergeFeedbackAuthor(actor=${actor})`);
 		return false;
 	}
 	return maintainerAssociations.has(actor.association?.toUpperCase() ?? '')
@@ -230,6 +240,8 @@ export function isAgentMergeFeedbackAuthor(actor: GitHubActor | undefined): bool
 
 function readOverrides(value: unknown): AgentMergeSessionOverrides | undefined {
 	if (!isRecord(value)) {
+		consoleObservableLogger.debug(`>>> Entering readOverrides(value=${value})`);
+		consoleObservableLogger.debug(`<<< Exiting readOverrides(value=${value})`);
 		return undefined;
 	}
 	const result: Record<string, boolean> = {};
@@ -247,6 +259,8 @@ function readTarget(value: unknown): AgentMergeTarget | undefined {
 		|| typeof value.enabledAt !== 'string'
 		|| typeof value.commentWatermark !== 'string'
 		|| (value.pullRequestUrl !== undefined && typeof value.pullRequestUrl !== 'string')) {
+		consoleObservableLogger.debug(`>>> Entering readTarget(value=${value})`);
+	consoleObservableLogger.debug(`<<< Exiting readTarget(value=${value})`);
 		return undefined;
 	}
 	return {
@@ -259,12 +273,16 @@ function readTarget(value: unknown): AgentMergeTarget | undefined {
 
 function readInjectedConfiguration(value: unknown): AgentMergeInjectedConfiguration | undefined {
 	if (!isRecord(value) || !isRecord(value.previous) || !isRecord(value.applied)) {
+		consoleObservableLogger.debug(`>>> Entering readInjectedConfiguration(value=${value})`);
+	consoleObservableLogger.debug(`<<< Exiting readInjectedConfiguration(value=${value})`);
 		return undefined;
 	}
 	return { previous: value.previous, applied: value.applied };
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
+	consoleObservableLogger.debug(`>>> Entering isRecord(value=${value})`);
+	consoleObservableLogger.debug(`<<< Exiting isRecord(value=${value})`);
 	return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
@@ -277,12 +295,17 @@ class FeedbackBudget {
 	private _remaining: number;
 
 	constructor(budget: number) {
+		consoleObservableLogger.debug(`>>> Entering constructor(budget=${budget})`);
+		consoleObservableLogger.debug(`constructor(budget=${budget}): this._remaining → ${this._remaining}`);
 		this._remaining = budget;
 	}
 
 	take(author: string | undefined, body: string | undefined): AgentMergeFeedbackComment {
+		consoleObservableLogger.debug(`>>> Entering take(author=${author},body=${body})`);
 		const text = (body ?? '').slice(0, Math.max(0, Math.min(maximumFeedbackBodyLength, this._remaining)));
+		consoleObservableLogger.debug(`take(author=${author},body=${body}): text → ${text}`);
 		this._remaining -= text.length;
+		consoleObservableLogger.debug(`<<< Exiting take(author=${author},body=${body})`);
 		return {
 			...(author ? { author } : {}),
 			body: text,
@@ -293,6 +316,8 @@ class FeedbackBudget {
 export function evaluateAgentMerge(snapshot: PullRequestSnapshot, configuration: AgentMergeConfiguration, commentWatermark: string): AgentMergeGateResult {
 	const core = snapshot.core;
 	if (core.status !== 'ready' || !core.complete || !core.value) {
+		consoleObservableLogger.debug(`>>> Entering evaluateAgentMerge(snapshot=${snapshot},configuration=${configuration},commentWatermark=${commentWatermark})`);
+		consoleObservableLogger.debug(`<<< Exiting evaluateAgentMerge(snapshot=${snapshot},configuration=${configuration},commentWatermark=${commentWatermark})`);
 		return { kind: 'indeterminate', reason: 'Pull request core state is incomplete' };
 	}
 	if (core.value.state !== 'open') {
@@ -303,10 +328,13 @@ export function evaluateAgentMerge(snapshot: PullRequestSnapshot, configuration:
 		|| !isCompleteFragment(snapshot, 'reviewThreads')
 		|| !isCompleteHeadFragment(snapshot, 'checks', core.value.headSha)
 		|| !isCompleteHeadFragment(snapshot, 'mergeability', core.value.headSha)) {
+		consoleObservableLogger.debug(`>>> Entering isCompleteHeadFragment(snapshot=${snapshot},fragment=${fragment},headSha=${headSha})`);
+		consoleObservableLogger.debug(`<<< Exiting isCompleteHeadFragment(snapshot=${snapshot},fragment=${fragment},headSha=${headSha})`);
 		return { kind: 'indeterminate', reason: 'Pull request state is incomplete or stale' };
 	}
 
 	const checks = classifyAgentMergeRequiredChecks(snapshot.checks.value!);
+	consoleObservableLogger.debug(`evaluateAgentMerge(snapshot=${snapshot},configuration=${configuration},commentWatermark=${commentWatermark}): checks → ${checks}`);
 	if (checks.kind === 'indeterminate') {
 		return { kind: 'indeterminate', reason: checks.reason };
 	}
@@ -314,7 +342,9 @@ export function evaluateAgentMerge(snapshot: PullRequestSnapshot, configuration:
 	const reviewThreads = snapshot.reviewThreads.value!
 		.filter(thread => !thread.isResolved && thread.comments.some(comment => isAgentMergeFeedbackAuthor(comment.author)));
 	const latestReviews = latestReviewsByAuthor(snapshot.submittedReviews.value!);
+	consoleObservableLogger.debug(`evaluateAgentMerge(snapshot=${snapshot},configuration=${configuration},commentWatermark=${commentWatermark}): latestReviews → ${latestReviews}`);
 	const changesRequested = latestReviews.filter(review => review.state.toUpperCase() === 'CHANGES_REQUESTED' && isAgentMergeFeedbackAuthor(review.author));
+	consoleObservableLogger.debug(`evaluateAgentMerge(snapshot=${snapshot},configuration=${configuration},commentWatermark=${commentWatermark}): changesRequested → ${changesRequested}`);
 	const watermark = Date.parse(commentWatermark);
 	const newComments = snapshot.topLevelComments.value!.filter(comment =>
 		isAgentMergeFeedbackAuthor(comment.author)
@@ -322,8 +352,11 @@ export function evaluateAgentMerge(snapshot: PullRequestSnapshot, configuration:
 		&& Date.parse(comment.createdAt) > watermark
 	);
 	const mergeability = snapshot.mergeability.value!;
+	consoleObservableLogger.debug(`evaluateAgentMerge(snapshot=${snapshot},configuration=${configuration},commentWatermark=${commentWatermark}): watermark → ${watermark}`);
 	const behind = mergeability.mergeStateStatus?.toUpperCase() === 'BEHIND';
+	consoleObservableLogger.debug(`evaluateAgentMerge(snapshot=${snapshot},configuration=${configuration},commentWatermark=${commentWatermark}): behind → ${behind}`);
 	const conflicting = mergeability.mergeable === 'CONFLICTING';
+	consoleObservableLogger.debug(`evaluateAgentMerge(snapshot=${snapshot},configuration=${configuration},commentWatermark=${commentWatermark}): conflicting → ${conflicting}`);
 	const actions: AgentMergeRepairAction[] = [];
 	if (configuration.addressReviews && (reviewThreads.length > 0 || changesRequested.length > 0 || newComments.length > 0)) {
 		actions.push('addressReviews');
@@ -336,6 +369,7 @@ export function evaluateAgentMerge(snapshot: PullRequestSnapshot, configuration:
 	}
 
 	const budget = new FeedbackBudget(maximumFeedbackBudget);
+	consoleObservableLogger.debug(`evaluateAgentMerge(snapshot=${snapshot},configuration=${configuration},commentWatermark=${commentWatermark}): budget → ${budget}`);
 	const context: AgentMergePromptContext = {
 		pullRequestUrl: core.value.url,
 		title: core.value.title,
@@ -363,11 +397,13 @@ export function evaluateAgentMerge(snapshot: PullRequestSnapshot, configuration:
 		commentWatermark: newComments.reduce((latest, comment) => comment.createdAt && comment.createdAt > latest ? comment.createdAt : latest, commentWatermark),
 	};
 	const fingerprint = JSON.stringify({ actions, context });
+	consoleObservableLogger.debug(`evaluateAgentMerge(snapshot=${snapshot},configuration=${configuration},commentWatermark=${commentWatermark}): fingerprint → ${fingerprint}`);
 	if (actions.length > 0) {
 		return { kind: 'prompt', actions, fingerprint, context };
 	}
 
 	const reviewsReady = !configuration.addressReviews || (reviewThreads.length === 0 && changesRequested.length === 0 && newComments.length === 0);
+	consoleObservableLogger.debug(`evaluateAgentMerge(snapshot=${snapshot},configuration=${configuration},commentWatermark=${commentWatermark}): reviewsReady → ${reviewsReady}`);
 	const mergeReady = !core.value.draft
 		&& reviewsReady
 		&& checks.failed.length === 0
@@ -384,7 +420,9 @@ export function evaluateAgentMerge(snapshot: PullRequestSnapshot, configuration:
 }
 
 function isCompleteFragment(snapshot: PullRequestSnapshot, fragment: 'topLevelComments' | 'submittedReviews' | 'reviewThreads'): boolean {
+	consoleObservableLogger.debug(`>>> Entering isCompleteFragment(snapshot=${snapshot},fragment=${fragment})`);
 	const state = snapshot[fragment];
+	consoleObservableLogger.debug(`<<< Exiting isCompleteFragment(snapshot=${snapshot},fragment=${fragment})`);
 	return state.status === 'ready' && state.complete && state.value !== undefined;
 }
 
@@ -396,10 +434,12 @@ function isCompleteHeadFragment(snapshot: PullRequestSnapshot, fragment: 'checks
 function latestReviewsByAuthor(reviews: PullRequestSnapshot['submittedReviews']['value']): NonNullable<typeof reviews> {
 	const latest = new Map<string, NonNullable<typeof reviews>[number]>();
 	for (const review of reviews ?? []) {
+		consoleObservableLogger.debug(`>>> Entering latestReviewsByAuthor(reviews=${reviews})`);
 		if (review.state.toUpperCase() === 'COMMENTED' || review.state.toUpperCase() === 'PENDING') {
 			continue;
 		}
 		const key = review.author?.id ?? review.author?.login.toLowerCase() ?? review.id;
+		consoleObservableLogger.warn(`latestReviewsByAuthor(reviews=${reviews}): key → ${key}`);
 		const current = latest.get(key);
 		if (!current || (review.submittedAt ?? '') >= (current.submittedAt ?? '')) {
 			latest.set(key, review);
@@ -410,14 +450,17 @@ function latestReviewsByAuthor(reviews: PullRequestSnapshot['submittedReviews'][
 
 export function classifyAgentMergeRequiredChecks(checks: PullRequestChecks): AgentMergeRequiredChecks {
 	if (!checks.requirednessComplete) {
+		consoleObservableLogger.debug(`>>> Entering classifyAgentMergeRequiredChecks(checks=${checks})`);
 		return { kind: 'indeterminate', reason: 'Required check classification is incomplete' };
 	}
 	const required = checks.checks.filter(check => check.required === true);
+	consoleObservableLogger.debug(`classifyAgentMergeRequiredChecks(checks=${checks}): required → ${required}`);
 	if (checks.checks.some(check => check.required === undefined)) {
 		return { kind: 'indeterminate', reason: 'A check has unknown requiredness' };
 	}
 	const failed: PullRequestCheck[] = [];
 	let pending = false;
+	consoleObservableLogger.debug(`classifyAgentMergeRequiredChecks(checks=${checks}): pending → ${pending}`);
 	for (const check of required) {
 		const status = check.status?.toUpperCase();
 		if (check.type === 'statusContext') {

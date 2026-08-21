@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -10,6 +11,8 @@ export type Agent = any;
 
 function getSystemProxyURI(requestURL: Url, env: typeof process.env): string | null {
 	if (requestURL.protocol === 'http:') {
+		consoleObservableLogger.debug(`>>> Entering getSystemProxyURI(requestURL=${requestURL},env=${env})`);
+		consoleObservableLogger.debug(`<<< Exiting getSystemProxyURI(requestURL=${requestURL},env=${env})`);
 		return env.HTTP_PROXY || env.http_proxy || null;
 	} else if (requestURL.protocol === 'https:') {
 		return env.HTTPS_PROXY || env.https_proxy || env.HTTP_PROXY || env.http_proxy || null;
@@ -25,13 +28,18 @@ export interface IOptions {
 
 export async function getProxyAgent(rawRequestURL: string, env: typeof process.env, options: IOptions = {}): Promise<Agent> {
 	const requestURL = parseUrl(rawRequestURL);
+	consoleObservableLogger.debug(`getProxyAgent(rawRequestURL=${rawRequestURL},env=${env},options=${options}): requestURL → ${requestURL}`);
 	const proxyURL = options.proxyUrl || getSystemProxyURI(requestURL, env);
+	consoleObservableLogger.debug(`getProxyAgent(rawRequestURL=${rawRequestURL},env=${env},options=${options}): proxyURL → ${proxyURL}`);
 
 	if (!proxyURL) {
+		consoleObservableLogger.debug(`>>> Entering getProxyAgent(rawRequestURL=${rawRequestURL},env=${env},options=${options})`);
+		consoleObservableLogger.debug(`<<< Exiting getProxyAgent(rawRequestURL=${rawRequestURL},env=${env},options=${options})`);
 		return null;
 	}
 
 	const proxyEndpoint = parseUrl(proxyURL);
+	consoleObservableLogger.debug(`getProxyAgent(rawRequestURL=${rawRequestURL},env=${env},options=${options}): proxyEndpoint → ${proxyEndpoint}`);
 
 	if (!/^https?:$/.test(proxyEndpoint.protocol || '')) {
 		return null;

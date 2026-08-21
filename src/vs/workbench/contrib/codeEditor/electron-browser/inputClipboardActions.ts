@@ -5,6 +5,7 @@
 
 import { KeybindingsRegistry } from '../../../../platform/keybinding/common/keybindingsRegistry.js';
 import * as platform from '../../../../base/common/platform.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { KeyCode, KeyMod } from '../../../../base/common/keyCodes.js';
 import { getActiveWindow } from '../../../../base/browser/dom.js';
 
@@ -37,6 +38,8 @@ if (platform.isMacintosh) {
 	});
 
 	function bindExecuteCommand(command: 'cut' | 'copy' | 'paste') {
+		consoleObservableLogger.debug(`>>> Entering bindExecuteCommand(command=${command})`);
+		consoleObservableLogger.debug(`<<< Exiting bindExecuteCommand(command=${command})`);
 		return () => {
 			getActiveWindow().document.execCommand(command);
 		};

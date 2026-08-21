@@ -5,6 +5,7 @@
 
 import type { AnyZodRawShape, ForkSessionOptions, ForkSessionResult, GetSessionMessagesOptions, GetSubagentMessagesOptions, InferShape, ListSessionsOptions, ListSubagentsOptions, McpSdkServerConfigWithInstance, Options, Query, SDKSessionInfo, SDKUserMessage, SdkMcpToolDefinition, SessionMessage, SessionMutationOptions, WarmQuery } from '@anthropic-ai/claude-agent-sdk';
 import type { CallToolResult } from '@modelcontextprotocol/sdk/types.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { pathToFileURL } from 'url';
 import { CancellationToken } from '../../../../base/common/cancellation.js';
 import { join } from '../../../../base/common/path.js';
@@ -163,7 +164,9 @@ export class ClaudeAgentSdkService implements IClaudeAgentSdkService {
 	}
 
 	async listSessions(): Promise<readonly SDKSessionInfo[]> {
+		consoleObservableLogger.debug('>>> Entering listSessions()');
 		const sdk = await this._getSdk();
+		consoleObservableLogger.debug(`listSessions(): sdk → ${sdk}`);
 		return sdk.listSessions(undefined);
 	}
 
@@ -173,6 +176,8 @@ export class ClaudeAgentSdkService implements IClaudeAgentSdkService {
 		// `isAvailable` is false exactly in that case. Otherwise the SDK comes
 		// from the downloader, which is only local once it has been cached.
 		if (process.env[AgentHostClaudeSdkRootEnvVar] || !this._downloader.isAvailable(ClaudeSdkPackage)) {
+			consoleObservableLogger.debug('>>> Entering canLoadWithoutDownload()');
+		consoleObservableLogger.debug('<<< Exiting canLoadWithoutDownload()');
 			return true;
 		}
 		return this._downloader.isSdkResolvableWithoutDownload(ClaudeSdkPackage);
@@ -180,7 +185,9 @@ export class ClaudeAgentSdkService implements IClaudeAgentSdkService {
 
 	async ensureAvailableForDiscovery(): Promise<void> {
 		if (!(await this.canLoadWithoutDownload())) {
+			consoleObservableLogger.debug('>>> Entering ensureAvailableForDiscovery()');
 			await this._downloader.loadSdkRoot(ClaudeSdkPackage, CancellationToken.None);
+			consoleObservableLogger.debug('<<< Exiting ensureAvailableForDiscovery()');
 		}
 	}
 
@@ -190,12 +197,17 @@ export class ClaudeAgentSdkService implements IClaudeAgentSdkService {
 	}
 
 	async startup(params: { options: Options; initializeTimeoutMs?: number }): Promise<WarmQuery> {
+		consoleObservableLogger.debug(`>>> Entering startup(params=${params})`);
 		const sdk = await this._getSdk();
+		consoleObservableLogger.debug(`startup(params=${params}): sdk → ${sdk}`);
+		consoleObservableLogger.debug(`<<< Exiting startup(params=${params})`);
 		return sdk.startup(params);
 	}
 
 	async query(params: { prompt: string | AsyncIterable<SDKUserMessage>; options?: Options }): Promise<Query> {
+		consoleObservableLogger.debug(`>>> Entering query(params=${params})`);
 		const sdk = await this._getSdk();
+		consoleObservableLogger.debug(`query(params=${params}): sdk → ${sdk}`);
 		return sdk.query(params);
 	}
 
@@ -230,6 +242,7 @@ export class ClaudeAgentSdkService implements IClaudeAgentSdkService {
 		// eslint-disable-next-line @typescript-eslint/no-explicit-any
 		tools?: Array<SdkMcpToolDefinition<any>>;
 	}): Promise<McpSdkServerConfigWithInstance> {
+		consoleObservableLogger.debug(`>>> Entering createSdkMcpServer(options=${options})`);
 		const sdk = await this._getSdk();
 		return sdk.createSdkMcpServer(options);
 	}
@@ -240,16 +253,22 @@ export class ClaudeAgentSdkService implements IClaudeAgentSdkService {
 		inputSchema: Schema,
 		handler: (args: InferShape<Schema>, extra: unknown) => Promise<CallToolResult>
 	): Promise<SdkMcpToolDefinition<Schema>> {
+		consoleObservableLogger.debug(`>>> Entering tool(name=${name},description=${description},inputSchema=${inputSchema},handler=${handler})`);
 		const sdk = await this._getSdk();
+		consoleObservableLogger.debug(`tool(name=${name},description=${description},inputSchema=${inputSchema},handler=${handler}): sdk → ${sdk}`);
+		consoleObservableLogger.debug(`<<< Exiting tool(name=${name},description=${description},inputSchema=${inputSchema},handler=${handler})`);
 		return sdk.tool(name, description, inputSchema, handler);
 	}
 
 	private async _getSdk(): Promise<IClaudeSdkBindings> {
 		if (this._sdkModule) {
+			consoleObservableLogger.debug('>>> Entering _getSdk()');
+			consoleObservableLogger.debug('<<< Exiting _getSdk()');
 			return this._sdkModule;
 		}
 		try {
 			this._sdkModule = await this._loadSdk();
+			consoleObservableLogger.debug(`_getSdk(): this._firstLoadFailureLogged → ${this._firstLoadFailureLogged}`);
 			return this._sdkModule;
 		} catch (err) {
 			if (!this._firstLoadFailureLogged) {
@@ -266,7 +285,9 @@ export class ClaudeAgentSdkService implements IClaudeAgentSdkService {
 		//    at an out-of-tree SDK build without touching `node_modules`.
 		const override = process.env[AgentHostClaudeSdkRootEnvVar];
 		if (override) {
+			consoleObservableLogger.debug('>>> Entering _loadSdk()');
 			const entry = join(override, 'node_modules', '@anthropic-ai', 'claude-agent-sdk', 'sdk.mjs');
+			consoleObservableLogger.debug('<<< Exiting _loadSdk()');
 			return import(pathToFileURL(entry).href);
 		}
 
@@ -284,7 +305,9 @@ export class ClaudeAgentSdkService implements IClaudeAgentSdkService {
 		//    and the downloader is the correct path.
 		if (this._downloader.isAvailable(ClaudeSdkPackage)) {
 			const root = await this._downloader.loadSdkRoot(ClaudeSdkPackage, CancellationToken.None);
+			consoleObservableLogger.warn(`_loadSdk(): root → ${root}`);
 			const entry = join(root, 'node_modules', '@anthropic-ai', 'claude-agent-sdk', 'sdk.mjs');
+			consoleObservableLogger.debug(`_loadSdk(): entry → ${entry}`);
 			return import(pathToFileURL(entry).href);
 		}
 

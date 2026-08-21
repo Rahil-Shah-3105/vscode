@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -84,15 +85,21 @@ export class CallHierarchyModel {
 		readonly roots: CallHierarchyItem[],
 		readonly ref: RefCountedDisposable,
 	) {
+		consoleObservableLogger.debug(`>>> Entering constructor(id=${id},provider=${provider},roots=${roots},ref=${ref})`);
 		this.root = roots[0];
+		consoleObservableLogger.debug(`<<< Exiting constructor(id=${id},provider=${provider},roots=${roots},ref=${ref})`);
 	}
 
 	dispose(): void {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		this.ref.release();
+		consoleObservableLogger.debug('<<< Exiting dispose()');
 	}
 
 	fork(item: CallHierarchyItem): CallHierarchyModel {
 		const that = this;
+		consoleObservableLogger.debug(`>>> Entering fork(item=${item})`);
+		consoleObservableLogger.debug(`<<< Exiting fork(item=${item})`);
 		return new class extends CallHierarchyModel {
 			constructor() {
 				super(that.id, that.provider, [item], that.ref.acquire());
@@ -165,6 +172,8 @@ CommandsRegistry.registerCommand('_executePrepareCallHierarchy', async (accessor
 });
 
 function isCallHierarchyItemDto(obj: unknown): obj is CallHierarchyItem {
+	consoleObservableLogger.debug(`>>> Entering isCallHierarchyItemDto(obj=${obj})`);
+	consoleObservableLogger.debug(`<<< Exiting isCallHierarchyItemDto(obj=${obj})`);
 	return true;
 }
 

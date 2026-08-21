@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -23,20 +24,28 @@ export class NullLocalTranscriptionService implements ILocalTranscriptionService
 	readonly onDidTranscribe: Event<ILocalTranscriptionResult> = Event.None;
 
 	async getModelStatus(): Promise<ILocalTranscriptionModelStatus> {
+		consoleObservableLogger.debug('>>> Entering getModelStatus()');
+		consoleObservableLogger.debug('<<< Exiting getModelStatus()');
 		return { state: LocalTranscriptionModelState.Error, error: 'unsupported' };
 	}
 
 	async importModel(): Promise<never> {
+		consoleObservableLogger.debug('>>> Entering importModel()');
+		consoleObservableLogger.debug('<<< Exiting importModel()');
 		throw new Error('On-device transcription is not supported in this environment.');
 	}
 
 	async start(): Promise<void> {
+		consoleObservableLogger.debug('>>> Entering start()');
+		consoleObservableLogger.debug('<<< Exiting start()');
 		throw new Error('On-device transcription is not supported in this environment.');
 	}
 
 	async pushAudio(_chunk: VSBuffer): Promise<void> { }
 
 	async stop(): Promise<string> {
+		consoleObservableLogger.debug('>>> Entering stop()');
+		consoleObservableLogger.debug('<<< Exiting stop()');
 		return '';
 	}
 

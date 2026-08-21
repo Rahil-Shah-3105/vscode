@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -35,6 +36,8 @@ CommandsRegistry.registerCommand('_remoteCLI.openExternal', function (accessor: 
 CommandsRegistry.registerCommand('_remoteCLI.windowOpen', function (accessor: ServicesAccessor, toOpen: IWindowOpenable[], options: IOpenWindowOptions) {
 	const commandService = accessor.get(ICommandService);
 	if (!toOpen.length) {
+		consoleObservableLogger.debug(`<<< Exiting registerCommand(commandService=${commandService})`);
+		consoleObservableLogger.debug(`registerCommand(commandService=${commandService}): commandService → ${commandService}`);
 		return commandService.executeCommand('_files.newWindow', options);
 	}
 	return commandService.executeCommand('_files.windowOpen', toOpen, options);
@@ -63,7 +66,9 @@ CommandsRegistry.registerCommand('_remoteCLI.manageExtensions', async function (
 	const lines: string[] = [];
 	const logger = new class extends AbstractMessageLogger {
 		protected override log(level: LogLevel, message: string): void {
+			consoleObservableLogger.debug(`>>> Entering log(level=${level},message=${message})`);
 			lines.push(message);
+			consoleObservableLogger.debug(`<<< Exiting log(level=${level},message=${message})`);
 		}
 	}();
 	const childInstantiationService = instantiationService.createChild(new ServiceCollection([IExtensionManagementService, remoteExtensionManagementService]));
@@ -113,6 +118,7 @@ class RemoteExtensionManagementCLI extends ExtensionManagementCLI {
 
 		const remoteAuthority = envService.remoteAuthority;
 		this._location = remoteAuthority ? labelService.getHostLabel(Schemas.vscodeRemote, remoteAuthority) : undefined;
+		consoleObservableLogger.debug(`constructor(logger=${logger},extensionManagementService=${extensionManagementService},extensionGalleryService=${extensionGalleryService},labelService=${labelService},envService=${envService},_extensionManifestPropertiesService=${_extensionManifestPropertiesService},productService=${productService}): remoteAuthority → ${remoteAuthority}`);
 	}
 
 	protected override get location(): string | undefined {
@@ -123,6 +129,8 @@ class RemoteExtensionManagementCLI extends ExtensionManagementCLI {
 		if (!this._extensionManifestPropertiesService.canExecuteOnWorkspace(manifest)
 			// Web extensions installed on remote can be run in web worker extension host
 			&& !(isWeb && this._extensionManifestPropertiesService.canExecuteOnWeb(manifest))) {
+			consoleObservableLogger.debug(`>>> Entering validateExtensionKind(manifest=${manifest})`);
+			consoleObservableLogger.debug(`<<< Exiting validateExtensionKind(manifest=${manifest})`);
 			this.logger.info(localize('cannot be installed', "Cannot install the '{0}' extension because it is declared to not run in this setup.", getExtensionId(manifest.publisher, manifest.name)));
 			return false;
 		}

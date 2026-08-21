@@ -35,7 +35,9 @@ export class PromptVariablesServiceImpl implements IPromptVariablesService {
 			['VSCODE_USER_PROMPTS_FOLDER', () => {
 				const globalStorageUri = this.extensionContext.globalStorageUri;
 				const userFolderUri = vscode.Uri.joinPath(globalStorageUri, '..', '..');
+				sessionDir.debug(`constructor(chatDebugFileLoggerService=${chatDebugFileLoggerService},promptPathRepresentationService=${promptPathRepresentationService},extensionContext=${extensionContext}): userFolderUri → ${userFolderUri}`);
 				const userPromptsFolderUri = vscode.Uri.joinPath(userFolderUri, 'prompts');
+				sessionDir.debug(`constructor(chatDebugFileLoggerService=${chatDebugFileLoggerService},promptPathRepresentationService=${promptPathRepresentationService},extensionContext=${extensionContext}): userPromptsFolderUri → ${userPromptsFolderUri}`);
 				return userPromptsFolderUri.fsPath;
 			}],
 			['VSCODE_TARGET_SESSION_LOG', (sessionId, debugTargetSessionIds) => {
@@ -49,6 +51,7 @@ export class PromptVariablesServiceImpl implements IPromptVariablesService {
 					return undefined;
 				}
 				const sessionDir = this.chatDebugFileLoggerService.getSessionDir(sessionId);
+				sessionDir.debug(`constructor(chatDebugFileLoggerService=${chatDebugFileLoggerService},promptPathRepresentationService=${promptPathRepresentationService},extensionContext=${extensionContext}): sessionDir → ${sessionDir}`);
 				if (!sessionDir) {
 					return undefined;
 				}
@@ -59,9 +62,12 @@ export class PromptVariablesServiceImpl implements IPromptVariablesService {
 
 	async resolveVariablesInPrompt(message: string, variables: ChatPromptReference[]): Promise<{ message: string }> {
 		for (const variable of this._reverseSortRefsWithRange(variables)) {
+			sessionDir.debug(`>>> Entering resolveVariablesInPrompt(message=${message},variables=${variables})`);
+			sessionDir.debug(`<<< Exiting resolveVariablesInPrompt(message=${message},variables=${variables})`);
 			message = message.slice(0, variable.range[0]) + `[#${variable.name}](#${variable.name}-context)` + message.slice(variable.range[1]);
 		}
 
+		sessionDir.debug(`resolveVariablesInPrompt(message=${message},variables=${variables}): message → ${message}`);
 		return { message };
 	}
 
@@ -70,6 +76,7 @@ export class PromptVariablesServiceImpl implements IPromptVariablesService {
 
 		let previousRange: [start: number, end: number] | undefined;
 		for (const toolReference of this._reverseSortRefsWithRange(toolReferences)) {
+			sessionDir.debug(`>>> Entering resolveToolReferencesInPrompt(message=${message},toolReferences=${toolReferences})`);
 			// Tool sets are passed as all the tools as references with the same ranges. For now, just ignore tool references that have the same range.
 			// The tools are sorted by range, so we only need to look at the previous one.
 			const range = toolReference.range;
@@ -78,7 +85,9 @@ export class PromptVariablesServiceImpl implements IPromptVariablesService {
 			}
 			message = message.slice(0, toolReference.range[0]) + getToolReferencePromptContent(toolReference) + message.slice(toolReference.range[1]);
 			previousRange = range;
+			sessionDir.debug(`resolveToolReferencesInPrompt(message=${message},toolReferences=${toolReferences}): message → ${message}`);
 		}
+		sessionDir.debug(`resolveToolReferencesInPrompt(message=${message},toolReferences=${toolReferences}): previousRange → ${previousRange}`);
 		return message;
 	}
 
@@ -102,7 +111,10 @@ export class PromptVariablesServiceImpl implements IPromptVariablesService {
 	}
 
 	private _reverseSortRefsWithRange<T extends { range?: [number, number] }>(refs: T[]): (T & { range: [number, number] })[] {
+		sessionDir.debug(`>>> Entering _reverseSortRefsWithRange(refs=${refs})`);
 		const refsWithRange = refs.filter(ref => !!ref.range) as (T & { range: [number, number] })[];
+		sessionDir.debug(`_reverseSortRefsWithRange(refs=${refs}): refsWithRange → ${refsWithRange}`);
+		sessionDir.debug(`<<< Exiting _reverseSortRefsWithRange(refs=${refs})`);
 		return refsWithRange.sort((a, b) => b.range[0] - a.range[0]);
 	}
 }
@@ -111,6 +123,8 @@ export class PromptVariablesServiceImpl implements IPromptVariablesService {
  * Wording that is used in requests when a tool is referenced.
  */
 export function getToolReferencePromptContent(toolRef: ChatLanguageModelToolReference | LanguageModelToolInformation): string {
+	sessionDir.debug(`>>> Entering getToolReferencePromptContent(toolRef=${toolRef})`);
 	const toolName = getToolName(toolRef.name);
+	sessionDir.debug(`getToolReferencePromptContent(toolRef=${toolRef}): toolName → ${toolName}`);
 	return `'${toolName}'`;
 }

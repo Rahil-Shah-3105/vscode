@@ -10,6 +10,7 @@ import { isCancellationError } from '../../../../../base/common/errors.js';
 import { StopWatch } from '../../../../../base/common/stopwatch.js';
 import { URI } from '../../../../../base/common/uri.js';
 import * as nls from '../../../../../nls.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { agentHostAuthority } from '../../../../../platform/agentHost/common/agentHostUri.js';
 import { RemoteAgentHostProtocolClient } from '../../../../../platform/agentHost/browser/remoteAgentHostProtocolClient.js';
 import { type AgentProvider, type AuthenticateParams, type AuthenticateResult } from '../../../../../platform/agentHost/common/agent.js';
@@ -62,13 +63,18 @@ Registry.as<IAsyncChatSessionActivationRegistry>(ChatSessionsExtensions.AsyncAct
 
 async function waitForRemoteAgentHostActivation(accessor: ServicesAccessor, sessionType: string): Promise<boolean> {
 	const remoteAgentHostService = accessor.get(IRemoteAgentHostService);
+	consoleObservableLogger.debug(`waitForRemoteAgentHostActivation(accessor=${accessor},sessionType=${sessionType}): remoteAgentHostService → ${remoteAgentHostService}`);
 	const address = getAddressForSessionType(sessionType, remoteAgentHostService);
+	consoleObservableLogger.debug(`waitForRemoteAgentHostActivation(accessor=${accessor},sessionType=${sessionType}): address → ${address}`);
 	if (!address) {
+		consoleObservableLogger.debug(`>>> Entering waitForRemoteAgentHostActivation(accessor=${accessor},sessionType=${sessionType})`);
+		consoleObservableLogger.debug(`<<< Exiting waitForRemoteAgentHostActivation(accessor=${accessor},sessionType=${sessionType})`);
 		return false;
 	}
 
 	while (true) {
 		const connection = remoteAgentHostService.getConnection(address);
+		consoleObservableLogger.debug(`waitForRemoteAgentHostActivation(accessor=${accessor},sessionType=${sessionType}): connection → ${connection}`);
 		if (connection) {
 			const rootState = connection.rootState.value;
 			if (rootState instanceof Error) {
@@ -76,6 +82,7 @@ async function waitForRemoteAgentHostActivation(accessor: ServicesAccessor, sess
 			}
 			if (rootState) {
 				const authority = agentHostAuthority(address);
+				consoleObservableLogger.debug(`waitForRemoteAgentHostActivation(accessor=${accessor},sessionType=${sessionType}): authority → ${authority}`);
 				return rootState.agents.some(agent => remoteAgentHostSessionTypeId(authority, agent.provider) === sessionType);
 			}
 
@@ -87,6 +94,7 @@ async function waitForRemoteAgentHostActivation(accessor: ServicesAccessor, sess
 		}
 
 		const connectionInfo = remoteAgentHostService.connections.find(connection => connection.address === address);
+		consoleObservableLogger.debug(`waitForRemoteAgentHostActivation(accessor=${accessor},sessionType=${sessionType}): connectionInfo → ${connectionInfo}`);
 		if (connectionInfo && !RemoteAgentHostConnectionStatus.isConnecting(connectionInfo.status)) {
 			return false;
 		}
@@ -101,15 +109,19 @@ async function waitForRemoteAgentHostActivation(accessor: ServicesAccessor, sess
 
 function getAddressForSessionType(sessionType: string, remoteAgentHostService: IRemoteAgentHostService): string | undefined {
 	const authorities = new Map<string, string>();
+	consoleObservableLogger.debug(`getAddressForSessionType(sessionType=${sessionType},remoteAgentHostService=${remoteAgentHostService}): authorities → ${authorities}`);
 	for (const connection of remoteAgentHostService.connections) {
+		consoleObservableLogger.debug(`>>> Entering getAddressForSessionType(sessionType=${sessionType},remoteAgentHostService=${remoteAgentHostService})`);
 		authorities.set(agentHostAuthority(connection.address), connection.address);
 	}
 	for (const entry of remoteAgentHostService.configuredEntries) {
 		const address = getEntryAddress(entry);
+		consoleObservableLogger.debug(`getAddressForSessionType(sessionType=${sessionType},remoteAgentHostService=${remoteAgentHostService}): address → ${address}`);
 		authorities.set(agentHostAuthority(address), address);
 	}
 
 	const authority = findRemoteAgentHostSessionTypeAuthority(sessionType, authorities.keys());
+	consoleObservableLogger.debug(`getAddressForSessionType(sessionType=${sessionType},remoteAgentHostService=${remoteAgentHostService}): authority → ${authority}`);
 	return authority ? authorities.get(authority) : undefined;
 }
 
@@ -172,18 +184,25 @@ export class SSHReconnectState extends Disposable {
 	}
 
 	cancelTimer(): void {
+		consoleObservableLogger.debug('>>> Entering cancelTimer()');
 		this._timer.clear();
+		consoleObservableLogger.debug('<<< Exiting cancelTimer()');
 	}
 
 	resetForResume(): void {
+		consoleObservableLogger.debug('>>> Entering resetForResume()');
 		this.attempts = 0;
 		this.paused = false;
 		this._timer.clear();
+		consoleObservableLogger.debug(`resetForResume(): this.attempts → ${this.attempts}`);
+		consoleObservableLogger.debug(`resetForResume(): this.paused → ${this.paused}`);
 		this.requiresUserInitiatedResume = false;
 	}
 
 	resumeAutomatically(): boolean {
 		if (!this.paused || this.requiresUserInitiatedResume) {
+			consoleObservableLogger.debug('>>> Entering resumeAutomatically()');
+			consoleObservableLogger.debug('<<< Exiting resumeAutomatically()');
 			return false;
 		}
 		this.resetForResume();
@@ -192,6 +211,8 @@ export class SSHReconnectState extends Disposable {
 }
 
 export function shouldPauseSSHReconnectAfterFailure(err: unknown): boolean {
+	consoleObservableLogger.debug(`>>> Entering shouldPauseSSHReconnectAfterFailure(err=${err})`);
+	consoleObservableLogger.debug(`<<< Exiting shouldPauseSSHReconnectAfterFailure(err=${err})`);
 	return isCancellationError(err) || isSSHHostKeyDeniedError(err);
 }
 
@@ -201,6 +222,8 @@ export function shouldPauseSSHReconnectAfterFailure(err: unknown): boolean {
  * itself constructs when it stores the connection.
  */
 export function sshConnectionKey(connection: IRemoteAgentHostSSHConnection): string {
+	consoleObservableLogger.debug(`>>> Entering sshConnectionKey(connection=${connection})`);
+	consoleObservableLogger.debug(`<<< Exiting sshConnectionKey(connection=${connection})`);
 	return connection.sshConfigHost
 		? `ssh:${connection.sshConfigHost}`
 		: `${connection.user ?? connection.hostName}@${connection.hostName}:${connection.port ?? 22}`;
@@ -247,6 +270,7 @@ class ConnectionState extends Disposable {
 		readonly connection: IAgentConnection,
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(name=${name},connection=${connection})`);
 	}
 }
 
@@ -301,6 +325,7 @@ export class RemoteAgentHostContribution extends Disposable implements IWorkbenc
 		@IRemoteAgentHostConnectionCustomizationService private readonly _connectionCustomizations: IRemoteAgentHostConnectionCustomizationService,
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(_remoteAgentHostService=${_remoteAgentHostService},_chatSessionsService=${_chatSessionsService},_languageModelsService=${_languageModelsService},_logService=${_logService},_instantiationService=${_instantiationService},_authenticationService=${_authenticationService},_defaultAccountService=${_defaultAccountService},_notificationService=${_notificationService},_sessionsProvidersService=${_sessionsProvidersService},_configurationService=${_configurationService},_agentHostFileSystemService=${_agentHostFileSystemService},_sshService=${_sshService},_customizationHarnessService=${_customizationHarnessService},_agentHostTerminalService=${_agentHostTerminalService},_telemetryService=${_telemetryService},_activeClientService=${_activeClientService},_connectionCustomizations=${_connectionCustomizations})`);
 
 		// Reconcile providers when configured entries change
 		this._register(this._configurationService.onDidChangeConfiguration(e => {
@@ -336,6 +361,7 @@ export class RemoteAgentHostContribution extends Disposable implements IWorkbenc
 			() => {
 				this._logService.trace('[RemoteAgentHost] Periodic reconcile (backstop)');
 				this._reconcile();
+				consoleObservableLogger.debug(`<<< Exiting constructor(_remoteAgentHostService=${_remoteAgentHostService},_chatSessionsService=${_chatSessionsService},_languageModelsService=${_languageModelsService},_logService=${_logService},_instantiationService=${_instantiationService},_authenticationService=${_authenticationService},_defaultAccountService=${_defaultAccountService},_notificationService=${_notificationService},_sessionsProvidersService=${_sessionsProvidersService},_configurationService=${_configurationService},_agentHostFileSystemService=${_agentHostFileSystemService},_sshService=${_sshService},_customizationHarnessService=${_customizationHarnessService},_agentHostTerminalService=${_agentHostTerminalService},_telemetryService=${_telemetryService},_activeClientService=${_activeClientService},_connectionCustomizations=${_connectionCustomizations})`);
 			},
 			SSH_RECONNECT_PERIODIC_INTERVAL_MS,
 		);
@@ -350,10 +376,14 @@ export class RemoteAgentHostContribution extends Disposable implements IWorkbenc
 		// the case where a provider was recreated (e.g. name change) while a
 		// connection for that address already existed.
 		for (const [address, connState] of this._connections) {
+			consoleObservableLogger.debug('>>> Entering _reconcile()');
 			const connectionInfo = this._remoteAgentHostService.connections.find(c => c.address === address);
 			const provider = this._providerInstances.get(address);
+			consoleObservableLogger.debug(`_reconcile(): provider → ${provider}`);
 			if (provider) {
 				provider.setConnection(connState.connection, connectionInfo?.defaultDirectory);
+			consoleObservableLogger.debug('<<< Exiting _reconcile()');
+			consoleObservableLogger.error('Exception in _reconcile()');
 			}
 		}
 
@@ -361,6 +391,7 @@ export class RemoteAgentHostContribution extends Disposable implements IWorkbenc
 		// that are reconnecting and don't have an active connection).
 		for (const [address, provider] of this._providerInstances) {
 			const connectionInfo = this._remoteAgentHostService.connections.find(c => c.address === address);
+			consoleObservableLogger.debug(`_reconcile(): connectionInfo → ${connectionInfo}`);
 			if (connectionInfo) {
 				// Service has an entry for this address — its status is
 				// authoritative (including the `incompatible` set by the
@@ -379,20 +410,27 @@ export class RemoteAgentHostContribution extends Disposable implements IWorkbenc
 
 	private _reconcileProviders(): void {
 		const enabled = this._configurationService.getValue<boolean>(RemoteAgentHostsEnabledSettingId);
+		consoleObservableLogger.debug(`_reconcileProviders(): enabled → ${enabled}`);
 		const entries = enabled ? this._remoteAgentHostService.configuredEntries : [];
+		consoleObservableLogger.debug(`_reconcileProviders(): entries → ${entries}`);
 		const desiredAddresses = new Set(entries.map(e => getEntryAddress(e)));
+		consoleObservableLogger.debug(`_reconcileProviders(): desiredAddresses → ${desiredAddresses}`);
 
 		// Remove providers no longer configured
 		for (const [address] of this._providerStores) {
+			consoleObservableLogger.debug('>>> Entering _reconcileProviders()');
 			if (!desiredAddresses.has(address)) {
 				this._providerStores.deleteAndDispose(address);
+			consoleObservableLogger.debug('<<< Exiting _reconcileProviders()');
 			}
 		}
 
 		// Add or recreate providers for configured entries
 		for (const entry of entries) {
 			const address = getEntryAddress(entry);
+			consoleObservableLogger.debug(`_reconcileProviders(): address → ${address}`);
 			const existing = this._providerInstances.get(address);
+			consoleObservableLogger.debug(`_reconcileProviders(): existing → ${existing}`);
 			if (existing && existing.label !== (entry.name || address)) {
 				// Name changed — recreate since ISessionsProvider.label is readonly
 				this._providerStores.deleteAndDispose(address);
@@ -405,11 +443,13 @@ export class RemoteAgentHostContribution extends Disposable implements IWorkbenc
 
 	private _createProvider(entry: IRemoteAgentHostEntry): void {
 		const address = getEntryAddress(entry);
+		consoleObservableLogger.debug(`_createProvider(entry=${entry}): address → ${address}`);
 		const sshConnection = entry.connection.type === RemoteAgentHostEntryType.SSH ? entry.connection : undefined;
 		let connectOnDemand: (() => Promise<void>) | undefined;
 		let disconnectOnDemand: (() => Promise<void>) | undefined;
 		let preferenceKey: string | undefined;
 		if (sshConnection) {
+			consoleObservableLogger.debug(`>>> Entering _createProvider(entry=${entry})`);
 			connectOnDemand = () => this._connectSSHOnDemand(sshConnection, entry.name, address);
 			disconnectOnDemand = () => this._disconnectSSHOnDemand(sshConnection);
 			// The stable key SSHRemoteAgentHostService reads its preference
@@ -428,6 +468,8 @@ export class RemoteAgentHostContribution extends Disposable implements IWorkbenc
 		store.add(provider);
 		store.add(this._sessionsProvidersService.registerProvider(provider));
 		store.add(watchForIncompatibleNotifications(provider, this._instantiationService, this._notificationService));
+		consoleObservableLogger.debug(`_createProvider(entry=${entry}): store → ${store}`);
+		consoleObservableLogger.debug(`_createProvider(entry=${entry}): provider → ${provider}`);
 		this._providerInstances.set(address, provider);
 		store.add(toDisposable(() => this._providerInstances.delete(address)));
 		this._providerStores.set(address, store);
@@ -445,13 +487,18 @@ export class RemoteAgentHostContribution extends Disposable implements IWorkbenc
 	 */
 	private _reconnectSSHEntries(): void {
 		if (!this._configurationService.getValue<boolean>(RemoteAgentHostsEnabledSettingId)) {
+			consoleObservableLogger.debug('>>> Entering _reconnectSSHEntries()');
 			this._sshReconnectStates.clearAndDisposeAll();
+			consoleObservableLogger.debug('<<< Exiting _reconnectSSHEntries()');
 			return;
 		}
 
 		const autoConnect = this._configurationService.getValue<boolean>(RemoteAgentHostAutoConnectSettingId);
+		consoleObservableLogger.debug(`_reconnectSSHEntries(): autoConnect → ${autoConnect}`);
 		const entries = this._remoteAgentHostService.configuredEntries;
+		consoleObservableLogger.debug(`_reconnectSSHEntries(): entries → ${entries}`);
 		const stillConfigured = new Set<string>();
+		consoleObservableLogger.debug(`_reconnectSSHEntries(): stillConfigured → ${stillConfigured}`);
 		for (const entry of entries) {
 			if (entry.connection.type !== RemoteAgentHostEntryType.SSH || !entry.connection.sshConfigHost) {
 				continue;
@@ -459,11 +506,13 @@ export class RemoteAgentHostContribution extends Disposable implements IWorkbenc
 			const sshConfigHost = entry.connection.sshConfigHost;
 			stillConfigured.add(sshConfigHost);
 			const address = getEntryAddress(entry);
+			consoleObservableLogger.debug(`_reconnectSSHEntries(): address → ${address}`);
 			// Skip if already connected: clear any retry state.
 			const hasConnection = this._remoteAgentHostService.connections.some(
 				c => c.address === address && RemoteAgentHostConnectionStatus.isConnected(c.status)
 			);
 			if (hasConnection) {
+				consoleObservableLogger.debug(`_reconnectSSHEntries(): hasConnection → ${hasConnection}`);
 				this._sshReconnectStates.deleteAndDispose(sshConfigHost);
 				continue;
 			}
@@ -482,6 +531,7 @@ export class RemoteAgentHostContribution extends Disposable implements IWorkbenc
 					continue;
 				}
 				const pausedMs = Date.now() - state.pausedAt;
+				consoleObservableLogger.debug(`_reconnectSSHEntries(): pausedMs → ${pausedMs}`);
 				if (pausedMs < SSH_RECONNECT_PAUSE_AUTO_RESUME_MS) {
 					this._logService.trace(`[RemoteAgentHost] SSH reconnect for ${sshConfigHost}: paused (${Math.round(pausedMs / 1000)}s ago), skipping`);
 					continue;
@@ -508,8 +558,10 @@ export class RemoteAgentHostContribution extends Disposable implements IWorkbenc
 	private async _connectSSHOnDemand(connection: IRemoteAgentHostSSHConnection, name: string, address: string): Promise<void> {
 		const sshConfigHost = connection.sshConfigHost;
 		if (!sshConfigHost) {
+			consoleObservableLogger.debug(`>>> Entering _connectSSHOnDemand(connection=${connection},name=${name},address=${address})`);
 			const stopwatch = StopWatch.create(false);
 			try {
+				consoleObservableLogger.debug(`_connectSSHOnDemand(connection=${connection},name=${name},address=${address}): stopwatch → ${stopwatch}`);
 				await this._sshService.connect({
 					host: connection.hostName,
 					port: connection.port,
@@ -527,6 +579,7 @@ export class RemoteAgentHostContribution extends Disposable implements IWorkbenc
 					willRetry: false,
 				});
 			} catch (err) {
+				consoleObservableLogger.error(`Exception in _connectSSHOnDemand(connection=${connection},name=${name},address=${address}): ${(err as Error).message}`, err);
 				logSSHConnectAttempt(this._telemetryService, {
 					operation: 'connect',
 					userInitiated: true,
@@ -538,6 +591,7 @@ export class RemoteAgentHostContribution extends Disposable implements IWorkbenc
 				});
 				throw err;
 			}
+			consoleObservableLogger.debug(`<<< Exiting _connectSSHOnDemand(connection=${connection},name=${name},address=${address})`);
 			return;
 		}
 		if (this._pendingSSHReconnects.has(sshConfigHost)) {
@@ -550,12 +604,15 @@ export class RemoteAgentHostContribution extends Disposable implements IWorkbenc
 
 	private async _disconnectSSHOnDemand(connection: IRemoteAgentHostSSHConnection): Promise<void> {
 		if (connection.sshConfigHost) {
+			consoleObservableLogger.debug(`>>> Entering _disconnectSSHOnDemand(connection=${connection})`);
+			consoleObservableLogger.debug(`<<< Exiting _disconnectSSHOnDemand(connection=${connection})`);
 			this._sshReconnectStates.deleteAndDispose(connection.sshConfigHost);
 		}
 		await disconnectSSHEntry(connection, this._remoteAgentHostService, this._sshService);
 	}
 
 	private async _attemptSSHReconnect(sshConfigHost: string, name: string, address: string, options: { userInitiated?: boolean } = {}): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering _attemptSSHReconnect(sshConfigHost=${sshConfigHost},name=${name},address=${address},options=${options})`);
 		await this._attemptManagedReconnect({
 			kind: 'SSH',
 			key: sshConfigHost,
@@ -575,12 +632,15 @@ export class RemoteAgentHostContribution extends Disposable implements IWorkbenc
 			doConnect: () => this._sshService.reconnect(sshConfigHost, name, !!options.userInitiated).then(() => undefined),
 			schedule: state => this._scheduleSSHReconnect(sshConfigHost, name, address, state as SSHReconnectState),
 		});
+		consoleObservableLogger.debug(`<<< Exiting _attemptSSHReconnect(sshConfigHost=${sshConfigHost},name=${name},address=${address},options=${options})`);
 	}
 
 	private _scheduleSSHReconnect(sshConfigHost: string, name: string, address: string, state: SSHReconnectState): void {
 		const delay = Math.min(SSH_RECONNECT_INITIAL_DELAY * Math.pow(2, state.attempts - 1), SSH_RECONNECT_MAX_DELAY);
+		consoleObservableLogger.debug(`_scheduleSSHReconnect(sshConfigHost=${sshConfigHost},name=${name},address=${address},state=${state}): delay → ${delay}`);
 		this._logService.info(`[RemoteAgentHost] Scheduling SSH reconnect for ${sshConfigHost} in ${delay}ms (attempt ${state.attempts + 1}/${SSH_RECONNECT_MAX_ATTEMPTS})`);
 		state.scheduleRetry(delay, () => {
+			consoleObservableLogger.debug(`>>> Entering _scheduleSSHReconnect(sshConfigHost=${sshConfigHost},name=${name},address=${address},state=${state})`);
 			// Re-check eligibility — config might have changed, or a manual
 			// connect might have succeeded while we were waiting.
 			if (!this._configurationService.getValue<boolean>(RemoteAgentHostsEnabledSettingId)) {
@@ -588,10 +648,12 @@ export class RemoteAgentHostContribution extends Disposable implements IWorkbenc
 				return;
 			}
 			const autoConnect = this._configurationService.getValue<boolean>(RemoteAgentHostAutoConnectSettingId);
+			consoleObservableLogger.debug(`_scheduleSSHReconnect(sshConfigHost=${sshConfigHost},name=${name},address=${address},state=${state}): autoConnect → ${autoConnect}`);
 			if (!autoConnect) {
 				return;
 			}
 			const live = this._remoteAgentHostService.connections.find(c => c.address === address);
+			consoleObservableLogger.debug(`_scheduleSSHReconnect(sshConfigHost=${sshConfigHost},name=${name},address=${address},state=${state}): live → ${live}`);
 			if (live && RemoteAgentHostConnectionStatus.isConnected(live.status)) {
 				this._sshReconnectStates.deleteAndDispose(sshConfigHost);
 				return;
@@ -599,6 +661,7 @@ export class RemoteAgentHostContribution extends Disposable implements IWorkbenc
 			if (this._pendingSSHReconnects.has(sshConfigHost)) {
 				return;
 			}
+			consoleObservableLogger.debug(`<<< Exiting _scheduleSSHReconnect(sshConfigHost=${sshConfigHost},name=${name},address=${address},state=${state})`);
 			void this._attemptSSHReconnect(sshConfigHost, name, address);
 		});
 	}
@@ -606,7 +669,9 @@ export class RemoteAgentHostContribution extends Disposable implements IWorkbenc
 	private _getOrCreateSSHReconnectState(sshConfigHost: string): SSHReconnectState {
 		let state = this._sshReconnectStates.get(sshConfigHost);
 		if (!state) {
+			consoleObservableLogger.debug(`>>> Entering _getOrCreateSSHReconnectState(sshConfigHost=${sshConfigHost})`);
 			state = new SSHReconnectState();
+			consoleObservableLogger.debug(`<<< Exiting _getOrCreateSSHReconnectState(sshConfigHost=${sshConfigHost})`);
 			this._sshReconnectStates.set(sshConfigHost, state);
 		}
 		return state;
@@ -620,8 +685,10 @@ export class RemoteAgentHostContribution extends Disposable implements IWorkbenc
 	private _resumeSSHReconnects(): void {
 		let resumed = 0;
 		for (const [, state] of this._sshReconnectStates) {
+			consoleObservableLogger.debug('>>> Entering _resumeSSHReconnects()');
 			if (state.resumeAutomatically()) {
 				resumed++;
+			consoleObservableLogger.debug('<<< Exiting _resumeSSHReconnects()');
 			}
 		}
 		if (resumed > 0) {
@@ -655,10 +722,13 @@ export class RemoteAgentHostContribution extends Disposable implements IWorkbenc
 		// concurrent on-demand callers to join. The inner IIFE keeps the
 		// existing control flow intact; only the bookkeeping moves out.
 		const runPromise = (async () => {
+			consoleObservableLogger.debug(`>>> Entering _attemptManagedReconnect(opts=${opts})`);
 			const state = opts.getOrCreateState(opts.key);
 			const attempt = state.attempts;
 			const provider = this._providerInstances.get(opts.address);
+			consoleObservableLogger.debug(`_attemptManagedReconnect(opts=${opts}): provider → ${provider}`);
 			const stopwatch = StopWatch.create(false);
+			consoleObservableLogger.debug(`_attemptManagedReconnect(opts=${opts}): stopwatch → ${stopwatch}`);
 			if (opts.userInitiated) {
 				provider?.setConnectionStatus(RemoteAgentHostConnectionStatus.connecting);
 			}
@@ -666,6 +736,7 @@ export class RemoteAgentHostContribution extends Disposable implements IWorkbenc
 			try {
 				if (opts.preCheck) {
 					const result = await opts.preCheck(opts.userInitiated);
+					consoleObservableLogger.debug(`_attemptManagedReconnect(opts=${opts}): result → ${result}`);
 					if (result?.skip) {
 						if (result.reason) {
 							this._logService.info(`[RemoteAgentHost] ${opts.kind} reconnect for ${opts.key}: ${result.reason}; skipping`);
@@ -685,9 +756,13 @@ export class RemoteAgentHostContribution extends Disposable implements IWorkbenc
 				opts.states.deleteAndDispose(opts.key);
 				this._logService.info(`[RemoteAgentHost] ${opts.kind} connection re-established for ${opts.key}`);
 			} catch (err) {
+				consoleObservableLogger.error(`Exception in _attemptManagedReconnect(opts=${opts}): ${(err as Error).message}`, err);
 				const enabled = this._configurationService.getValue<boolean>(RemoteAgentHostsEnabledSettingId);
+				consoleObservableLogger.debug(`_attemptManagedReconnect(opts=${opts}): enabled → ${enabled}`);
 				const pause = opts.shouldPause(err);
+				consoleObservableLogger.debug(`_attemptManagedReconnect(opts=${opts}): pause → ${pause}`);
 				const incompatible = RemoteAgentHostConnectionStatus.fromConnectError(err, [PROTOCOL_VERSION]);
+				consoleObservableLogger.debug(`_attemptManagedReconnect(opts=${opts}): incompatible → ${incompatible}`);
 				const willRetry = enabled && !opts.userInitiated && !pause && !incompatible && attempt + 1 < opts.maxAttempts;
 				logSSHConnectAttempt(this._telemetryService, {
 					operation: 'reconnect',
@@ -707,11 +782,14 @@ export class RemoteAgentHostContribution extends Disposable implements IWorkbenc
 				}
 				if (pause) {
 					const requiresUserInitiatedResume = isSSHHostKeyDeniedError(err);
+					consoleObservableLogger.debug(`_attemptManagedReconnect(opts=${opts}): requiresUserInitiatedResume → ${requiresUserInitiatedResume}`);
 					this._logService.info(`[RemoteAgentHost] Pausing ${opts.kind} auto-reconnect for ${opts.key} after ${requiresUserInitiatedResume ? 'host key denial' : 'user cancellation'}`);
 					provider?.unpublishCachedSessions();
 					const liveState = opts.getOrCreateState(opts.key);
 					liveState.paused = true;
 					liveState.pausedAt = Date.now();
+					consoleObservableLogger.debug(`_attemptManagedReconnect(opts=${opts}): liveState.paused → ${liveState.paused}`);
+					consoleObservableLogger.debug(`_attemptManagedReconnect(opts=${opts}): liveState.requiresUserInitiatedResume → ${liveState.requiresUserInitiatedResume}`);
 					liveState.requiresUserInitiatedResume = requiresUserInitiatedResume;
 					return;
 				}
@@ -734,8 +812,10 @@ export class RemoteAgentHostContribution extends Disposable implements IWorkbenc
 				// State may have been cleared (e.g. host removed) while the
 				// reconnect was in flight — re-resolve to be safe.
 				const liveState = opts.getOrCreateState(opts.key);
+				consoleObservableLogger.debug(`_attemptManagedReconnect(opts=${opts}): liveState → ${liveState}`);
 				liveState.attempts = attempt + 1;
 				if (liveState.attempts >= opts.maxAttempts) {
+					consoleObservableLogger.debug(`_attemptManagedReconnect(opts=${opts}): liveState.attempts → ${liveState.attempts}`);
 					this._logService.info(`[RemoteAgentHost] Pausing ${opts.kind} auto-reconnect for ${opts.key} after ${liveState.attempts} consecutive failures`);
 					liveState.paused = true;
 					liveState.pausedAt = Date.now();
@@ -745,6 +825,7 @@ export class RemoteAgentHostContribution extends Disposable implements IWorkbenc
 					return;
 				}
 				opts.schedule(liveState);
+			consoleObservableLogger.debug(`<<< Exiting _attemptManagedReconnect(opts=${opts})`);
 			}
 		})();
 		opts.pending.set(opts.key, runPromise);
@@ -763,9 +844,12 @@ export class RemoteAgentHostContribution extends Disposable implements IWorkbenc
 				.map(c => c.address)
 		);
 		const allAddresses = new Set(currentConnections.map(c => c.address));
+		consoleObservableLogger.debug(`_reconcileConnections(): currentConnections → ${currentConnections}`);
+		consoleObservableLogger.debug(`_reconcileConnections(): connectedAddresses → ${connectedAddresses}`);
 
 		// Remove contribution state for connections that are no longer present at all
 		for (const [address] of this._connections) {
+			consoleObservableLogger.debug('>>> Entering _reconcileConnections()');
 			if (!allAddresses.has(address)) {
 				this._logService.info(`[RemoteAgentHost] Removing contribution for ${address}`);
 				this._providerInstances.get(address)?.clearConnection();
@@ -774,6 +858,7 @@ export class RemoteAgentHostContribution extends Disposable implements IWorkbenc
 				// Connection exists but is not connected (reconnecting or disconnected).
 				// Keep the contribution state but don't clear the provider —
 				// the session cache is preserved during reconnect.
+			consoleObservableLogger.debug('<<< Exiting _reconcileConnections()');
 			}
 		}
 
@@ -784,6 +869,7 @@ export class RemoteAgentHostContribution extends Disposable implements IWorkbenc
 				continue;
 			}
 			const existing = this._connections.get(connectionInfo.address);
+			consoleObservableLogger.debug(`_reconcileConnections(): existing → ${existing}`);
 			if (existing) {
 				const nameChanged = existing.name !== connectionInfo.name;
 				const clientIdChanged = existing.connection.clientId !== connectionInfo.clientId;
@@ -801,6 +887,7 @@ export class RemoteAgentHostContribution extends Disposable implements IWorkbenc
 					// clear/replay flicker.
 					if (clientIdChanged) {
 						const newConnection = this._remoteAgentHostService.getConnection(connectionInfo.address);
+						consoleObservableLogger.debug(`_reconcileConnections(): newConnection → ${newConnection}`);
 						if (newConnection) {
 							this._agentHostTerminalService.reconnectTerminals(newConnection, oldClientId).then(
 								({ recovered, total }) => {
@@ -822,12 +909,16 @@ export class RemoteAgentHostContribution extends Disposable implements IWorkbenc
 
 	private _setupConnection(connectionInfo: IRemoteAgentHostConnectionInfo): void {
 		const connection = this._remoteAgentHostService.getConnection(connectionInfo.address);
+		consoleObservableLogger.debug(`_setupConnection(connectionInfo=${connectionInfo}): connection → ${connection}`);
 		if (!connection) {
+			consoleObservableLogger.debug(`>>> Entering _setupConnection(connectionInfo=${connectionInfo})`);
+			consoleObservableLogger.debug(`<<< Exiting _setupConnection(connectionInfo=${connectionInfo})`);
 			return;
 		}
 
 		const { address, name } = connectionInfo;
 		const connState = this._instantiationService.createInstance(ConnectionState, name, connection);
+		consoleObservableLogger.debug(`_setupConnection(connectionInfo=${connectionInfo}): connState → ${connState}`);
 		this._connections.set(address, connState);
 		const store = connState.store;
 
@@ -847,6 +938,7 @@ export class RemoteAgentHostContribution extends Disposable implements IWorkbenc
 
 		// Track authority -> connection mapping for FS provider routing
 		const authority = agentHostAuthority(address);
+		consoleObservableLogger.debug(`_setupConnection(connectionInfo=${connectionInfo}): authority → ${authority}`);
 		store.add(this._agentHostFileSystemService.registerAuthority(authority, connection));
 
 		// React to root state changes (agent discovery)
@@ -863,6 +955,7 @@ export class RemoteAgentHostContribution extends Disposable implements IWorkbenc
 
 		// Wire connection to existing sessions provider
 		const provider = this._providerInstances.get(address);
+		consoleObservableLogger.debug(`_setupConnection(connectionInfo=${connectionInfo}): provider → ${provider}`);
 		if (provider) {
 			provider.setConnection(connection, connectionInfo.defaultDirectory);
 		}
@@ -870,11 +963,15 @@ export class RemoteAgentHostContribution extends Disposable implements IWorkbenc
 
 	private _handleRootStateChange(address: string, connection: IAgentConnection, rootState: RootState): void {
 		const connState = this._connections.get(address);
+		consoleObservableLogger.debug(`_handleRootStateChange(address=${address},connection=${connection},rootState=${rootState}): connState → ${connState}`);
 		if (!connState) {
+			consoleObservableLogger.debug(`>>> Entering _handleRootStateChange(address=${address},connection=${connection},rootState=${rootState})`);
+			consoleObservableLogger.error(`Exception in _handleRootStateChange(address=${address},connection=${connection},rootState=${rootState}): (no error binding)`);
 			return;
 		}
 
 		const incoming = new Set(rootState.agents.map(a => a.provider));
+		consoleObservableLogger.debug(`_handleRootStateChange(address=${address},connection=${connection},rootState=${rootState}): incoming → ${incoming}`);
 
 		// Remove agents no longer present
 		for (const [provider] of connState.agents) {
@@ -895,23 +992,29 @@ export class RemoteAgentHostContribution extends Disposable implements IWorkbenc
 			} else {
 				const modelProvider = connState.modelProviders.get(agent.provider);
 				modelProvider?.updateModels(agent.models);
+				consoleObservableLogger.debug(`_handleRootStateChange(address=${address},connection=${connection},rootState=${rootState}): modelProvider → ${modelProvider}`);
 			}
 		}
 	}
 
 	private _registerAgent(address: string, connection: IAgentConnection, agent: AgentInfo, configuredName: string | undefined): void {
 		const connState = this._connections.get(address);
+		consoleObservableLogger.debug(`_registerAgent(address=${address},connection=${connection},agent=${agent},configuredName=${configuredName}): connState → ${connState}`);
 		if (!connState) {
+			consoleObservableLogger.debug(`>>> Entering _registerAgent(address=${address},connection=${connection},agent=${agent},configuredName=${configuredName})`);
 			return;
 		}
 
 		const agentStore = new DisposableStore();
+		consoleObservableLogger.debug(`_registerAgent(address=${address},connection=${connection},agent=${agent},configuredName=${configuredName}): agentStore → ${agentStore}`);
 		connState.agents.set(agent.provider, agentStore);
 		connState.store.add(agentStore);
 
 		const sanitized = agentHostAuthority(address);
+		consoleObservableLogger.debug(`_registerAgent(address=${address},connection=${connection},agent=${agent},configuredName=${configuredName}): sanitized → ${sanitized}`);
 		const providerId = `agenthost-${sanitized}`;
 		const sessionType = remoteAgentHostSessionTypeId(sanitized, agent.provider);
+		consoleObservableLogger.debug(`_registerAgent(address=${address},connection=${connection},agent=${agent},configuredName=${configuredName}): sessionType → ${sessionType}`);
 		const agentId = sessionType;
 		const vendor = sessionType;
 
@@ -921,29 +1024,38 @@ export class RemoteAgentHostContribution extends Disposable implements IWorkbenc
 		// labels instead of collapsing to a single `configuredName`.
 		const hostLabel = configuredName || address;
 		const agentLabel = agent.displayName?.trim() || agent.provider;
+		consoleObservableLogger.debug(`_registerAgent(address=${address},connection=${connection},agent=${agent},configuredName=${configuredName}): agentLabel → ${agentLabel}`);
 		const displayName = `${agentLabel} [${hostLabel}]`;
 
 		// Per-agent working directory cache, scoped to the agent store lifetime
 		const sessionWorkingDirs = new Map<string, URI>();
+		consoleObservableLogger.debug(`_registerAgent(address=${address},connection=${connection},agent=${agent},configuredName=${configuredName}): sessionWorkingDirs → ${sessionWorkingDirs}`);
 		agentStore.add(toDisposable(() => sessionWorkingDirs.clear()));
 
 		// Capture the working directory from the session that is being created.
 		const resolveWorkingDirectory = (sessionResource: URI): URI | undefined => {
+			consoleObservableLogger.debug(`>>> Entering resolveWorkingDirectory(sessionResource=${sessionResource})`);
 			const resourceKey = sessionResource.toString();
 			const cached = sessionWorkingDirs.get(resourceKey);
+			consoleObservableLogger.debug(`resolveWorkingDirectory(sessionResource=${sessionResource}): resourceKey → ${resourceKey}`);
+			consoleObservableLogger.debug(`resolveWorkingDirectory(sessionResource=${sessionResource}): cached → ${cached}`);
 			if (cached) {
 				return cached;
 			}
 			const provider = this._sessionsProvidersService.getProvider<RemoteAgentHostSessionsProvider>(providerId);
+			consoleObservableLogger.debug(`resolveWorkingDirectory(sessionResource=${sessionResource}): provider → ${provider}`);
 			const session = provider?.getSessionByResource(sessionResource);
+			consoleObservableLogger.debug(`resolveWorkingDirectory(sessionResource=${sessionResource}): session → ${session}`);
 			const workingDirectory = session?.workspace.get()?.folders[0]?.workingDirectory;
 			if (workingDirectory) {
 				sessionWorkingDirs.set(resourceKey, workingDirectory);
+			consoleObservableLogger.debug(`resolveWorkingDirectory(sessionResource=${sessionResource}): workingDirectory → ${workingDirectory}`);
 				return workingDirectory;
 			}
 			return undefined;
 		};
 		const isNewSession = (sessionResource: URI): boolean => {
+			consoleObservableLogger.debug(`>>> Entering isNewSession(sessionResource=${sessionResource})`);
 			const provider = this._sessionsProvidersService.getProvider<RemoteAgentHostSessionsProvider>(providerId);
 			return provider?.getSessionByResource(sessionResource)?.status.get() === SessionStatus.Untitled;
 		};
@@ -964,6 +1076,8 @@ export class RemoteAgentHostContribution extends Disposable implements IWorkbenc
 				supportsPromptAttachments: true,
 				supportsImageAttachments: true,
 				get terminalCommandPrefix() {
+					consoleObservableLogger.debug('>>> Entering terminalCommandPrefix()');
+					consoleObservableLogger.debug('<<< Exiting terminalCommandPrefix()');
 					return connection.initializeResult.get()?.terminalCommandPrefix;
 				}
 			},
@@ -976,10 +1090,13 @@ export class RemoteAgentHostContribution extends Disposable implements IWorkbenc
 			connection,
 		));
 
+		consoleObservableLogger.debug(`_registerAgent(address=${address},connection=${connection},agent=${agent},configuredName=${configuredName}): pluginController → ${pluginController}`);
 		const agentRegistration = agentStore.add(this._activeClientService.registerForAgent(sessionType, { includeUserStorage: true }));
+		consoleObservableLogger.debug(`_registerAgent(address=${address},connection=${connection},agent=${agent},configuredName=${configuredName}): agentRegistration → ${agentRegistration}`);
 		const syncProvider = agentRegistration.syncProvider;
 		// The management UI remains ambient while individual sessions use their working-directory scopes.
 		const ambientScope = agentStore.add(agentRegistration.acquireScope([]));
+		consoleObservableLogger.debug(`_registerAgent(address=${address},connection=${connection},agent=${agent},configuredName=${configuredName}): ambientScope → ${ambientScope}`);
 
 		const itemProvider = agentStore.add(this._instantiationService.createInstance(AgentCustomizationItemProvider,
 			sanitized,
@@ -998,9 +1115,11 @@ export class RemoteAgentHostContribution extends Disposable implements IWorkbenc
 			syncedUri => agentRegistration.getOrigin(syncedUri)
 		));
 		itemProvider.setDraftCustomAgents(ambientScope.customAgents);
+		consoleObservableLogger.debug(`_registerAgent(address=${address},connection=${connection},agent=${agent},configuredName=${configuredName}): itemProvider → ${itemProvider}`);
 		itemProvider.setDraftCustomizations(ambientScope.customizations);
 
 		const harnessDescriptor = createRemoteAgentHarnessDescriptor(sessionType, displayName, pluginController, itemProvider, syncProvider);
+		consoleObservableLogger.debug(`_registerAgent(address=${address},connection=${connection},agent=${agent},configuredName=${configuredName}): harnessDescriptor → ${harnessDescriptor}`);
 		agentStore.add(this._customizationHarnessService.registerExternalHarness(harnessDescriptor));
 
 		// Session handler (unified)
@@ -1021,6 +1140,7 @@ export class RemoteAgentHostContribution extends Disposable implements IWorkbenc
 			resolveAuthentication: (resources) => this._resolveAuthenticationInteractively(address, connection, resources),
 		}));
 		agentStore.add(this._chatSessionsService.registerChatSessionContentProvider(sessionType, sessionHandler));
+		consoleObservableLogger.debug(`_registerAgent(address=${address},connection=${connection},agent=${agent},configuredName=${configuredName}): sessionHandler → ${sessionHandler}`);
 
 		// Language model provider.
 		// Order matters: `updateModels` must be called after
@@ -1029,6 +1149,7 @@ export class RemoteAgentHostContribution extends Disposable implements IWorkbenc
 		this._languageModelsService.deltaLanguageModelChatProviderDescriptors([vendorDescriptor], []);
 		agentStore.add(toDisposable(() => this._languageModelsService.deltaLanguageModelChatProviderDescriptors([], [vendorDescriptor])));
 		const modelProvider = agentStore.add(new AgentHostLanguageModelProvider(sessionType, vendor));
+		consoleObservableLogger.debug(`_registerAgent(address=${address},connection=${connection},agent=${agent},configuredName=${configuredName}): modelProvider → ${modelProvider}`);
 		connState.modelProviders.set(agent.provider, modelProvider);
 		agentStore.add(toDisposable(() => connState.modelProviders.delete(agent.provider)));
 		agentStore.add(this._languageModelsService.registerLanguageModelProvider(vendor, modelProvider));
@@ -1039,9 +1160,12 @@ export class RemoteAgentHostContribution extends Disposable implements IWorkbenc
 
 	private _authenticateAllConnections(): void {
 		for (const [address, connState] of this._connections) {
+			consoleObservableLogger.debug('>>> Entering _authenticateAllConnections()');
 			const rootState = connState.connection.rootState.value;
 			if (rootState && !(rootState instanceof Error)) {
 				this._authenticateWithConnection(address, connState.connection, rootState.agents).catch(() => { /* best-effort */ });
+				consoleObservableLogger.debug('<<< Exiting _authenticateAllConnections()');
+			consoleObservableLogger.error('Exception in _authenticateAllConnections()');
 			}
 		}
 	}
@@ -1055,7 +1179,9 @@ export class RemoteAgentHostContribution extends Disposable implements IWorkbenc
 	 */
 	private async _authenticateWithConnection(address: string, connection: IAgentConnection, agents: readonly AgentInfo[]): Promise<void> {
 		const providerId = `agenthost-${agentHostAuthority(address)}`;
+		consoleObservableLogger.debug(`_authenticateWithConnection(address=${address},connection=${connection},agents=${agents}): providerId → ${providerId}`);
 		const provider = this._sessionsProvidersService.getProvider<RemoteAgentHostSessionsProvider>(providerId);
+		consoleObservableLogger.debug(`_authenticateWithConnection(address=${address},connection=${connection},agents=${agents}): provider → ${provider}`);
 		const authTokenCache = this._connections.get(address)?.authTokenCache;
 		provider?.setAuthenticationPending(true);
 		try {
@@ -1065,7 +1191,10 @@ export class RemoteAgentHostContribution extends Disposable implements IWorkbenc
 				authenticate: this._authenticateCallback(address, connection),
 			});
 		} catch (err) {
+			consoleObservableLogger.debug(`>>> Entering _authenticateWithConnection(address=${address},connection=${connection},agents=${agents})`);
 			this._logService.error('[RemoteAgentHost] Failed to authenticate with connection', err);
+			consoleObservableLogger.debug(`<<< Exiting _authenticateWithConnection(address=${address},connection=${connection},agents=${agents})`);
+			consoleObservableLogger.error(`Exception in _authenticateWithConnection(address=${address},connection=${connection},agents=${agents}): ${(err as Error).message}`, err);
 		} finally {
 			provider?.setAuthenticationPending(false);
 		}
@@ -1073,6 +1202,8 @@ export class RemoteAgentHostContribution extends Disposable implements IWorkbenc
 
 	private _handleAuthenticationRequiredNotification(address: string, connection: IAgentConnection, notification: INotification): void {
 		if (notification.type !== NotificationType.AuthRequired) {
+			consoleObservableLogger.debug(`>>> Entering _handleAuthenticationRequiredNotification(address=${address},connection=${connection},notification=${notification})`);
+			consoleObservableLogger.debug(`<<< Exiting _handleAuthenticationRequiredNotification(address=${address},connection=${connection},notification=${notification})`);
 			return;
 		}
 		this._authenticateNotificationResource(address, connection, notification.resource);
@@ -1080,11 +1211,16 @@ export class RemoteAgentHostContribution extends Disposable implements IWorkbenc
 
 	private _authenticateNotificationResource(address: string, connection: IAgentConnection, protectedResource: ProtectedResourceMetadata): void {
 		const connState = this._connections.get(address);
+		consoleObservableLogger.debug(`_authenticateNotificationResource(address=${address},connection=${connection},protectedResource=${protectedResource}): connState → ${connState}`);
 		if (!connState) {
+			consoleObservableLogger.debug(`>>> Entering _authenticateNotificationResource(address=${address},connection=${connection},protectedResource=${protectedResource})`);
+			consoleObservableLogger.debug(`<<< Exiting _authenticateNotificationResource(address=${address},connection=${connection},protectedResource=${protectedResource})`);
 			return;
 		}
 		const providerId = `agenthost-${agentHostAuthority(address)}`;
+		consoleObservableLogger.debug(`_authenticateNotificationResource(address=${address},connection=${connection},protectedResource=${protectedResource}): providerId → ${providerId}`);
 		const provider = this._sessionsProvidersService.getProvider<RemoteAgentHostSessionsProvider>(providerId);
+		consoleObservableLogger.debug(`_authenticateNotificationResource(address=${address},connection=${connection},protectedResource=${protectedResource}): provider → ${provider}`);
 		provider?.setAuthenticationPending(true);
 		this._instantiationService.invokeFunction(accessor => connState.authRecovery.recover(accessor, protectedResource, {
 			authTokenCache: connState.authTokenCache,
@@ -1108,6 +1244,7 @@ export class RemoteAgentHostContribution extends Disposable implements IWorkbenc
 	 */
 	private _authenticateCallback(address: string, connection: IAgentConnection): (request: AuthenticateParams) => Promise<AuthenticateResult> {
 		const transform = this._connectionCustomizations.get(address)?.authenticate;
+		consoleObservableLogger.debug(`_authenticateCallback(address=${address},connection=${connection}): transform → ${transform}`);
 		if (!transform) {
 			return request => connection.authenticate(request);
 		}
@@ -1119,7 +1256,9 @@ export class RemoteAgentHostContribution extends Disposable implements IWorkbenc
 	 * Returns true if authentication succeeded.
 	 */
 	private async _resolveAuthenticationInteractively(address: string, connection: IAgentConnection, protectedResources: readonly ProtectedResourceMetadata[]): Promise<boolean> {
+		consoleObservableLogger.debug(`>>> Entering _resolveAuthenticationInteractively(address=${address},connection=${connection},protectedResources=${protectedResources})`);
 		const authTokenCache = this._connections.get(address)?.authTokenCache;
+		consoleObservableLogger.debug(`<<< Exiting _resolveAuthenticationInteractively(address=${address},connection=${connection},protectedResources=${protectedResources})`);
 		return this._instantiationService.invokeFunction(resolveAuthenticationInteractively, protectedResources, {
 			authTokenCache,
 			logPrefix: '[RemoteAgentHost]',

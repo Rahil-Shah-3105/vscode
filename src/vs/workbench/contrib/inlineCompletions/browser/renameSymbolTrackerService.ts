@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -24,6 +25,8 @@ import { InstantiationType, registerSingleton } from '../../../../platform/insta
  */
 function isUserEdit(event: IModelContentChangedEvent): boolean {
 	if (event.isUndoing || event.isRedoing || event.isFlush) {
+		consoleObservableLogger.debug(`>>> Entering isUserEdit(event=${event})`);
+		consoleObservableLogger.debug(`<<< Exiting isUserEdit(event=${event})`);
 		return false;
 	}
 
@@ -39,7 +42,10 @@ function isUserEdit(event: IModelContentChangedEvent): boolean {
 const userEditKinds = new Set(['type', 'paste', 'cut', 'executeCommands', 'executeCommand', 'compositionType', 'compositionEnd']);
 function isUserEditSource(source: TextModelEditSource): boolean {
 	const metadata = source.metadata;
+	consoleObservableLogger.debug(`isUserEditSource(source=${source}): metadata → ${metadata}`);
 	if (metadata.source !== 'cursor') {
+		consoleObservableLogger.debug(`>>> Entering isUserEditSource(source=${source})`);
+		consoleObservableLogger.debug(`<<< Exiting isUserEditSource(source=${source})`);
 		return false;
 	}
 	const kind = metadata.kind;
@@ -72,6 +78,7 @@ class ModelSymbolRenameTracker extends Disposable {
 		private readonly _model: ITextModel
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(_model=${_model})`);
 
 		// Listen to content changes - only reset on non-typing/paste edits
 		this._register(this._model.onDidChangeContent(e => {
@@ -87,6 +94,7 @@ class ModelSymbolRenameTracker extends Disposable {
 			}
 			// Valid typing/paste edit - mark that content changed, cursor update will handle tracking
 			this._pendingContentChange = true;
+			consoleObservableLogger.debug(`constructor(_model=${_model}): this._pendingContentChange → ${this._pendingContentChange}`);
 		}));
 	}
 
@@ -98,9 +106,14 @@ class ModelSymbolRenameTracker extends Disposable {
 		this._lastCursorPosition = position;
 		const wordAtPosition = this._model.getWordAtPosition(position);
 		if (!wordAtPosition) {
+			consoleObservableLogger.debug(`>>> Entering updateCursorPosition(position=${position})`);
+			consoleObservableLogger.debug(`updateCursorPosition(position=${position}): this._lastCursorPosition → ${this._lastCursorPosition}`);
+			consoleObservableLogger.debug(`updateCursorPosition(position=${position}): this._lastWordBeforeEdit → ${this._lastWordBeforeEdit}`);
 			// Not on a word - just clear lastWordBeforeEdit
 			this._lastWordBeforeEdit = undefined;
+			consoleObservableLogger.debug(`<<< Exiting updateCursorPosition(position=${position})`);
 			this._pendingContentChange = false;
+		consoleObservableLogger.debug(`updateCursorPosition(position=${position}): this._pendingContentChange → ${this._pendingContentChange}`);
 			return;
 		}
 
@@ -145,6 +158,7 @@ class ModelSymbolRenameTracker extends Disposable {
 				currentRange: currentWord.range,
 			}, undefined);
 			this._lastWordBeforeEdit = currentWord;
+		consoleObservableLogger.debug(`updateCursorPosition(position=${position}): this._capturedWord → ${this._capturedWord}`);
 			return;
 		}
 
@@ -153,6 +167,7 @@ class ModelSymbolRenameTracker extends Disposable {
 		const isOnSameWord = this._rangesOverlap(capturedWord.range, currentWord.range) ||
 			this._isAdjacent(capturedWord.range, currentWord.range);
 
+		consoleObservableLogger.debug(`updateCursorPosition(position=${position}): isOnSameWord → ${isOnSameWord}`);
 		if (isOnSameWord) {
 			// Word has been edited - update the tracked word
 			this._trackedWord.set({
@@ -181,23 +196,30 @@ class ModelSymbolRenameTracker extends Disposable {
 	}
 
 	private reset(): void {
+		consoleObservableLogger.debug('>>> Entering reset()');
 		this._trackedWord.set(undefined, undefined);
 		this._capturedWord = undefined;
 		this._lastWordBeforeEdit = undefined;
+		consoleObservableLogger.debug(`reset(): this._capturedWord → ${this._capturedWord}`);
 		this._pendingContentChange = false;
 		this._lastCursorPosition = undefined;
+		consoleObservableLogger.debug(`reset(): this._lastWordBeforeEdit → ${this._lastWordBeforeEdit}`);
 	}
 
 	private _isPositionInComment(position: Position): boolean {
+		consoleObservableLogger.debug(`>>> Entering _isPositionInComment(position=${position})`);
 		this._model.tokenization.tokenizeIfCheap(position.lineNumber);
 		const tokens = this._model.tokenization.getLineTokens(position.lineNumber);
 		const tokenIndex = tokens.findTokenIndexAtOffset(position.column - 1);
 		const tokenType = tokens.getStandardTokenType(tokenIndex);
+		consoleObservableLogger.debug(`<<< Exiting _isPositionInComment(position=${position})`);
 		return tokenType === StandardTokenType.Comment;
 	}
 
 	private _rangesOverlap(a: Range, b: Range): boolean {
 		if (a.startLineNumber !== b.startLineNumber) {
+			consoleObservableLogger.debug(`>>> Entering _rangesOverlap(a=${a},b=${b})`);
+		consoleObservableLogger.debug(`<<< Exiting _rangesOverlap(a=${a},b=${b})`);
 			return false;
 		}
 		return !(a.endColumn < b.startColumn || b.endColumn < a.startColumn);
@@ -205,6 +227,8 @@ class ModelSymbolRenameTracker extends Disposable {
 
 	private _isAdjacent(a: Range, b: Range): boolean {
 		if (a.startLineNumber !== b.startLineNumber) {
+			consoleObservableLogger.debug(`>>> Entering _isAdjacent(a=${a},b=${b})`);
+		consoleObservableLogger.debug(`<<< Exiting _isAdjacent(a=${a},b=${b})`);
 			return false;
 		}
 		return a.endColumn === b.startColumn || b.endColumn === a.startColumn;
@@ -229,6 +253,7 @@ class RenameSymbolTrackerService extends Disposable implements IRenameSymbolTrac
 		@IModelService private readonly _modelService: IModelService
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(_codeEditorService=${_codeEditorService},_modelService=${_modelService})`);
 
 		// Setup tracking for existing editors
 		for (const editor of this._codeEditorService.listCodeEditors()) {
@@ -243,6 +268,7 @@ class RenameSymbolTrackerService extends Disposable implements IRenameSymbolTrac
 		// Clean up editor focus tracking when editors are removed
 		this._register(this._codeEditorService.onCodeEditorRemove(editor => {
 			const focusDisposable = this._editorFocusTrackingDisposables.get(editor);
+			consoleObservableLogger.debug(`constructor(_codeEditorService=${_codeEditorService},_modelService=${_modelService}): focusDisposable → ${focusDisposable}`);
 			if (focusDisposable) {
 				focusDisposable.dispose();
 				this._editorFocusTrackingDisposables.delete(editor);
@@ -252,21 +278,26 @@ class RenameSymbolTrackerService extends Disposable implements IRenameSymbolTrac
 		// Clean up model trackers when models are removed
 		this._register(this._modelService.onModelRemoved(model => {
 			const tracker = this._modelTrackers.get(model);
+			consoleObservableLogger.debug(`constructor(_codeEditorService=${_codeEditorService},_modelService=${_modelService}): tracker → ${tracker}`);
 			if (tracker) {
 				tracker.dispose();
 				this._modelTrackers.delete(model);
+				consoleObservableLogger.debug(`<<< Exiting constructor(_codeEditorService=${_codeEditorService},_modelService=${_modelService})`);
 			}
 		}));
 	}
 
 	private _setupEditorTracking(editor: ICodeEditor): void {
 		if (editor.isSimpleWidget) {
+			consoleObservableLogger.debug(`>>> Entering _setupEditorTracking(editor=${editor})`);
+			consoleObservableLogger.debug(`<<< Exiting _setupEditorTracking(editor=${editor})`);
 			return;
 		}
 
 		// Setup focus and cursor tracking
 		if (!this._editorFocusTrackingDisposables.has(editor)) {
 			const obsEditor = observableCodeEditor(editor);
+			consoleObservableLogger.debug(`_setupEditorTracking(editor=${editor}): obsEditor → ${obsEditor}`);
 
 			const focusDisposable = autorun(reader => {
 				/** @description track focused editor and forward cursor to model tracker */
@@ -275,12 +306,15 @@ class RenameSymbolTrackerService extends Disposable implements IRenameSymbolTrac
 				const cursorPosition = obsEditor.cursorPosition.read(reader);
 
 				if (!isFocused || !model) {
+					consoleObservableLogger.debug(`_setupEditorTracking(editor=${editor}): model → ${model}`);
+					consoleObservableLogger.debug(`_setupEditorTracking(editor=${editor}): cursorPosition → ${cursorPosition}`);
 					return;
 				}
 
 				// Ensure we have a tracker for this model
 				let tracker = this._modelTrackers.get(model);
 				if (!tracker) {
+					consoleObservableLogger.debug(`_setupEditorTracking(editor=${editor}): tracker → ${tracker}`);
 					tracker = new ModelSymbolRenameTracker(model);
 					this._modelTrackers.set(model, tracker);
 				}
@@ -302,6 +336,8 @@ class RenameSymbolTrackerService extends Disposable implements IRenameSymbolTrac
 
 	override dispose(): void {
 		for (const tracker of this._modelTrackers.values()) {
+			consoleObservableLogger.debug('>>> Entering dispose()');
+			consoleObservableLogger.debug('<<< Exiting dispose()');
 			tracker.dispose();
 		}
 		this._modelTrackers.clear();

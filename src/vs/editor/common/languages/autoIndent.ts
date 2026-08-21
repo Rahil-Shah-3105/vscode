@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import * as strings from '../../../base/common/strings.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { Range } from '../core/range.js';
 import { ITextModel } from '../model.js';
 import { IndentAction } from './languageConfiguration.js';
@@ -38,16 +39,20 @@ export interface IIndentConverter {
  * else: nearest preceding line of the same language
  */
 function getPrecedingValidLine(model: IVirtualModel, lineNumber: number, processedIndentRulesSupport: ProcessedIndentRulesSupport) {
+	consoleObservableLogger.debug(`>>> Entering getPrecedingValidLine(model=${model},lineNumber=${lineNumber},processedIndentRulesSupport=${processedIndentRulesSupport})`);
 	const languageId = model.tokenization.getLanguageIdAtPosition(lineNumber, 0);
 	if (lineNumber > 1) {
+		consoleObservableLogger.debug(`getPrecedingValidLine(model=${model},lineNumber=${lineNumber},processedIndentRulesSupport=${processedIndentRulesSupport}): languageId → ${languageId}`);
 		let lastLineNumber: number;
 		let resultLineNumber = -1;
+		consoleObservableLogger.debug(`getPrecedingValidLine(model=${model},lineNumber=${lineNumber},processedIndentRulesSupport=${processedIndentRulesSupport}): resultLineNumber → ${resultLineNumber}`);
 
 		for (lastLineNumber = lineNumber - 1; lastLineNumber >= 1; lastLineNumber--) {
 			if (model.tokenization.getLanguageIdAtPosition(lastLineNumber, 0) !== languageId) {
 				return resultLineNumber;
 			}
 			const text = model.getLineContent(lastLineNumber);
+			consoleObservableLogger.debug(`getPrecedingValidLine(model=${model},lineNumber=${lineNumber},processedIndentRulesSupport=${processedIndentRulesSupport}): text → ${text}`);
 			if (processedIndentRulesSupport.shouldIgnore(lastLineNumber) || /^\s+$/.test(text) || text === '') {
 				resultLineNumber = lastLineNumber;
 				continue;
@@ -57,6 +62,7 @@ function getPrecedingValidLine(model: IVirtualModel, lineNumber: number, process
 		}
 	}
 
+	consoleObservableLogger.debug(`<<< Exiting getPrecedingValidLine(model=${model},lineNumber=${lineNumber},processedIndentRulesSupport=${processedIndentRulesSupport})`);
 	return -1;
 }
 

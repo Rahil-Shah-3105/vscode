@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import type * as vscode from 'vscode';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { ExtHostShareShape, IMainContext, IShareableItemDto, MainContext, MainThreadShareShape } from './extHost.protocol.js';
 import { DocumentSelector, Range } from './extHostTypeConverters.js';
 import { IURITransformer } from '../../../base/common/uriIpc.js';
@@ -35,7 +36,9 @@ export class ExtHostShare implements ExtHostShareShape {
 		this.proxy.$registerShareProvider(handle, DocumentSelector.from(selector, this.uriTransformer), provider.id, provider.label, provider.priority);
 		return {
 			dispose: () => {
+				consoleObservableLogger.debug(`>>> Entering registerShareProvider(selector=${selector},provider=${provider})`);
 				this.proxy.$unregisterShareProvider(handle);
+				consoleObservableLogger.debug(`<<< Exiting registerShareProvider(selector=${selector},provider=${provider})`);
 				this.providers.delete(handle);
 			}
 		};

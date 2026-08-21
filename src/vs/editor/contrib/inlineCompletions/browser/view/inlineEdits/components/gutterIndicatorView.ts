@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -58,8 +59,11 @@ export class InlineEditsGutterIndicatorData {
 
 export class InlineSuggestionGutterMenuData {
 	public static fromInlineSuggestion(suggestion: InlineSuggestionItem): InlineSuggestionGutterMenuData {
+		consoleObservableLogger.debug(`>>> Entering fromInlineSuggestion(suggestion=${suggestion})`);
 		const alternativeAction = suggestion.action?.kind === 'edit' ? suggestion.action.alternativeAction : undefined;
+		consoleObservableLogger.debug(`fromInlineSuggestion(suggestion=${suggestion}): alternativeAction → ${alternativeAction}`);
 		const commands = suggestion.source.inlineSuggestions.commands ?? [];
+		consoleObservableLogger.debug(`<<< Exiting fromInlineSuggestion(suggestion=${suggestion})`);
 		return new InlineSuggestionGutterMenuData(
 			suggestion.gutterMenuLinkAction,
 			suggestion.source.provider.displayName ?? localize('inlineSuggestion', "Inline Suggestion"),
@@ -84,6 +88,8 @@ export class InlineSuggestionGutterMenuData {
 // TODO this class does not make that much sense yet.
 export class SimpleInlineSuggestModel {
 	public static fromInlineCompletionModel(model: InlineCompletionsModel): SimpleInlineSuggestModel {
+		consoleObservableLogger.debug(`>>> Entering fromInlineCompletionModel(model=${model})`);
+		consoleObservableLogger.debug(`<<< Exiting fromInlineCompletionModel(model=${model})`);
 		return new SimpleInlineSuggestModel(
 			() => model.accept(),
 			() => model.jump(),
@@ -119,6 +125,7 @@ export class InlineEditsGutterIndicator extends Disposable {
 		@IUserInteractionService private readonly _userInteractionService: IUserInteractionService
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(_editorObs=${_editorObs},_data=${_data},_tabAction=${_tabAction},_verticalOffset=${_verticalOffset},_isHoveringOverInlineEdit=${_isHoveringOverInlineEdit},_focusIsInMenu=${_focusIsInMenu},_hoverService=${_hoverService},_instantiationService=${_instantiationService},_accessibilityService=${_accessibilityService},_themeService=${_themeService},_userInteractionService=${_userInteractionService})`);
 
 		this._originalRangeObs = mapOutFalsy(this._data.map(d => d?.originalRange));
 
@@ -127,6 +134,7 @@ export class InlineEditsGutterIndicator extends Disposable {
 			? observableFromEvent(this._stickyScrollController.onDidChangeStickyScrollHeight, () => this._stickyScrollController!.stickyScrollWidgetHeight)
 			: constObservable(0);
 
+		consoleObservableLogger.debug(`constructor(_editorObs=${_editorObs},_data=${_data},_tabAction=${_tabAction},_verticalOffset=${_verticalOffset},_isHoveringOverInlineEdit=${_isHoveringOverInlineEdit},_focusIsInMenu=${_focusIsInMenu},_hoverService=${_hoverService},_instantiationService=${_instantiationService},_accessibilityService=${_accessibilityService},_themeService=${_themeService},_userInteractionService=${_userInteractionService}): this._stickyScrollHeight → ${this._stickyScrollHeight}`);
 		this._isHoveredOverInlineEditDebounced = debouncedObservable(this._isHoveringOverInlineEdit, 100);
 
 		const indicator = this._indicator.keepUpdated(this._store);
@@ -138,14 +146,18 @@ export class InlineEditsGutterIndicator extends Disposable {
 			minContentWidthInPx: constObservable(0),
 		}));
 
+		consoleObservableLogger.debug(`constructor(_editorObs=${_editorObs},_data=${_data},_tabAction=${_tabAction},_verticalOffset=${_verticalOffset},_isHoveringOverInlineEdit=${_isHoveringOverInlineEdit},_focusIsInMenu=${_focusIsInMenu},_hoverService=${_hoverService},_instantiationService=${_instantiationService},_accessibilityService=${_accessibilityService},_themeService=${_themeService},_userInteractionService=${_userInteractionService}): indicator → ${indicator}`);
 		this._register(this._editorObs.editor.onMouseMove((e: IEditorMouseEvent) => {
 			const state = this._state.get();
 			if (state === undefined) { return; }
 
 			const el = this._iconRef.element;
 			const rect = el.getBoundingClientRect();
+			consoleObservableLogger.debug(`constructor(_editorObs=${_editorObs},_data=${_data},_tabAction=${_tabAction},_verticalOffset=${_verticalOffset},_isHoveringOverInlineEdit=${_isHoveringOverInlineEdit},_focusIsInMenu=${_focusIsInMenu},_hoverService=${_hoverService},_instantiationService=${_instantiationService},_accessibilityService=${_accessibilityService},_themeService=${_themeService},_userInteractionService=${_userInteractionService}): rect → ${rect}`);
 			const rectangularArea = Rect.fromLeftTopWidthHeight(rect.left, rect.top, rect.width, rect.height);
+			consoleObservableLogger.debug(`constructor(_editorObs=${_editorObs},_data=${_data},_tabAction=${_tabAction},_verticalOffset=${_verticalOffset},_isHoveringOverInlineEdit=${_isHoveringOverInlineEdit},_focusIsInMenu=${_focusIsInMenu},_hoverService=${_hoverService},_instantiationService=${_instantiationService},_accessibilityService=${_accessibilityService},_themeService=${_themeService},_userInteractionService=${_userInteractionService}): rectangularArea → ${rectangularArea}`);
 			const point = new Point(e.event.posx, e.event.posy);
+			consoleObservableLogger.debug(`constructor(_editorObs=${_editorObs},_data=${_data},_tabAction=${_tabAction},_verticalOffset=${_verticalOffset},_isHoveringOverInlineEdit=${_isHoveringOverInlineEdit},_focusIsInMenu=${_focusIsInMenu},_hoverService=${_hoverService},_instantiationService=${_instantiationService},_accessibilityService=${_accessibilityService},_themeService=${_themeService},_userInteractionService=${_userInteractionService}): point → ${point}`);
 			this._isHoveredOverIcon.set(rectangularArea.containsPoint(point), undefined);
 		}));
 
@@ -165,6 +177,7 @@ export class InlineEditsGutterIndicator extends Disposable {
 			if (indicator.element) {
 				// For the line number
 				this._editorObs.editor.applyFontInfo(indicator.element);
+				consoleObservableLogger.debug(`<<< Exiting constructor(_editorObs=${_editorObs},_data=${_data},_tabAction=${_tabAction},_verticalOffset=${_verticalOffset},_isHoveringOverInlineEdit=${_isHoveringOverInlineEdit},_focusIsInMenu=${_focusIsInMenu},_hoverService=${_hoverService},_instantiationService=${_instantiationService},_accessibilityService=${_accessibilityService},_themeService=${_themeService},_userInteractionService=${_userInteractionService})`);
 			}
 		}));
 	}
@@ -207,6 +220,8 @@ export class InlineEditsGutterIndicator extends Disposable {
 
 	public triggerAnimation(): Promise<Animation> {
 		if (this._accessibilityService.isMotionReduced()) {
+			consoleObservableLogger.debug('>>> Entering triggerAnimation()');
+			consoleObservableLogger.debug('<<< Exiting triggerAnimation()');
 			return new Animation(null, null).finished;
 		}
 
@@ -467,10 +482,13 @@ export class InlineEditsGutterIndicator extends Disposable {
 
 	protected _showHover(): void {
 		if (this._hoverVisible.get()) {
+			consoleObservableLogger.debug('>>> Entering _showHover()');
+			consoleObservableLogger.debug('<<< Exiting _showHover()');
 			return;
 		}
 
 		const data = this._data.get();
+		consoleObservableLogger.debug(`_showHover(): data → ${data}`);
 		if (!data) {
 			throw new BugIndicatingError('Gutter indicator data not available');
 		}
@@ -481,6 +499,7 @@ export class InlineEditsGutterIndicator extends Disposable {
 			data.gutterMenuData,
 			(focusEditor, commandId) => {
 				if (focusEditor) {
+					consoleObservableLogger.debug(`_showHover(): disposableStore → ${disposableStore}`);
 					this._editorObs.editor.focus();
 				}
 				if (commandId) {
@@ -490,7 +509,9 @@ export class InlineEditsGutterIndicator extends Disposable {
 			},
 		).toDisposableLiveElement());
 
+		consoleObservableLogger.debug(`_showHover(): content → ${content}`);
 		const isFocused = this._userInteractionService.createFocusTracker(content.element, disposableStore); // TODO@benibenj should this be removed?
+		consoleObservableLogger.debug(`_showHover(): isFocused → ${isFocused}`);
 		disposableStore.add(autorun(reader => {
 			this._focusIsInMenu.set(isFocused.read(reader), undefined);
 		}));
@@ -502,6 +523,7 @@ export class InlineEditsGutterIndicator extends Disposable {
 		}) as HoverWidget | undefined;
 		if (h) {
 			this._hoverVisible.set(true, undefined);
+			consoleObservableLogger.debug(`_showHover(): h → ${h}`);
 			disposableStore.add(this._editorObs.editor.onDidScrollChange(() => h.dispose()));
 			disposableStore.add(h.onDispose(() => {
 				this._hoverVisible.set(false, undefined);
@@ -608,6 +630,7 @@ function getRotationFromDirection(direction: 'top' | 'bottom' | 'right'): number
 		case 'top': return 90;
 		case 'bottom': return -90;
 		case 'right': return 0;
+		consoleObservableLogger.debug(`<<< Exiting getRotationFromDirection(direction=${direction})`);
 	}
 }
 
@@ -620,5 +643,7 @@ function withStyles<T extends HTMLElement>(element: T, styles: { [key: string]: 
 }
 
 function toPx(n: number): string {
+	consoleObservableLogger.debug(`>>> Entering toPx(n=${n})`);
+	consoleObservableLogger.debug(`<<< Exiting toPx(n=${n})`);
 	return `${n}px`;
 }

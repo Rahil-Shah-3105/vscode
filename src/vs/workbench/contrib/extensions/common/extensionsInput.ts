@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -38,6 +39,8 @@ export class ExtensionsInput extends EditorInput {
 	}
 
 	override get resource() {
+		consoleObservableLogger.debug('>>> Entering resource()');
+		consoleObservableLogger.debug('<<< Exiting resource()');
 		return URI.from({
 			scheme: Schemas.extension,
 			path: join(this._extension.identifier.id, 'extension')
@@ -46,20 +49,28 @@ export class ExtensionsInput extends EditorInput {
 
 	constructor(private _extension: IExtension) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(IExtension=${IExtension})`);
+		consoleObservableLogger.debug(`<<< Exiting constructor(IExtension=${IExtension})`);
 	}
 
 	get extension(): IExtension { return this._extension; }
 
 	override getName(): string {
+		consoleObservableLogger.debug('>>> Entering getName()');
+		consoleObservableLogger.debug('<<< Exiting getName()');
 		return localize('extensionsInputName', "Extension: {0}", this._extension.displayName);
 	}
 
 	override getIcon(): ThemeIcon | undefined {
+		consoleObservableLogger.debug('>>> Entering getIcon()');
+		consoleObservableLogger.debug('<<< Exiting getIcon()');
 		return ExtensionEditorIcon;
 	}
 
 	override matches(other: EditorInput | IUntypedEditorInput): boolean {
 		if (super.matches(other)) {
+			consoleObservableLogger.debug(`>>> Entering matches(other=${other})`);
+		consoleObservableLogger.debug(`<<< Exiting matches(other=${other})`);
 			return true;
 		}
 

@@ -13,6 +13,7 @@ import { assertReturnsDefined } from '../common/types.js';
 import { Promises } from './pfs.js';
 import * as nls from '../../nls.js';
 import type { Entry, ZipFile } from 'yauzl';
+consoleObservableLogger = new ConsoleObservableLogger();
 
 export const CorruptZipMessage: string = 'end of central directory record signature not found';
 const CORRUPT_ZIP_PATTERN = new RegExp(CorruptZipMessage);
@@ -38,6 +39,7 @@ export class ExtractError extends Error {
 	readonly type?: ExtractErrorType;
 
 	constructor(type: ExtractErrorType | undefined, cause: Error) {
+		consoleObservableLogger.debug(`>>> Entering constructor(type=${type},cause=${cause})`);
 		let message = cause.message;
 
 		switch (type) {
@@ -47,12 +49,15 @@ export class ExtractError extends Error {
 		super(message);
 		this.type = type;
 		this.cause = cause;
+		consoleObservableLogger.debug(`constructor(type=${type},cause=${cause}): this.cause → ${this.cause}`);
 	}
 }
 
 function modeFromEntry(entry: Entry) {
+	consoleObservableLogger.debug(`>>> Entering modeFromEntry(entry=${entry})`);
 	const attr = entry.externalFileAttributes >> 16 || 33188;
 
+	consoleObservableLogger.debug(`<<< Exiting modeFromEntry(entry=${entry})`);
 	return [448 /* S_IRWXU */, 56 /* S_IRWXG */, 7 /* S_IRWXO */]
 		.map(mask => attr & mask)
 		.reduce((a, b) => a + b, attr & 61440 /* S_IFMT */);
@@ -60,6 +65,8 @@ function modeFromEntry(entry: Entry) {
 
 function toExtractError(err: Error): ExtractError {
 	if (err instanceof ExtractError) {
+		consoleObservableLogger.debug(`>>> Entering toExtractError(err=${err})`);
+		consoleObservableLogger.debug(`<<< Exiting toExtractError(err=${err})`);
 		return err;
 	}
 
@@ -166,7 +173,9 @@ async function openZip(zipFile: string, lazy: boolean = false): Promise<ZipFile>
 	const { open } = await import('yauzl');
 
 	return new Promise<ZipFile>((resolve, reject) => {
+	consoleObservableLogger.debug(`>>> Entering openZip(zipFile=${zipFile},lazy=${lazy})`);
 		open(zipFile, lazy ? { lazyEntries: true } : undefined!, (error: Error | null, zipfile?: ZipFile) => {
+			consoleObservableLogger.debug(`<<< Exiting openZip(zipFile=${zipFile},lazy=${lazy})`);
 			if (error) {
 				reject(toExtractError(error));
 			} else {
@@ -178,7 +187,9 @@ async function openZip(zipFile: string, lazy: boolean = false): Promise<ZipFile>
 
 function openZipStream(zipFile: ZipFile, entry: Entry): Promise<Readable> {
 	return new Promise<Readable>((resolve, reject) => {
+	consoleObservableLogger.debug(`>>> Entering openZipStream(zipFile=${zipFile},entry=${entry})`);
 		zipFile.openReadStream(entry, (error: Error | null, stream?: Readable) => {
+			consoleObservableLogger.debug(`<<< Exiting openZipStream(zipFile=${zipFile},entry=${entry})`);
 			if (error) {
 				reject(toExtractError(error));
 			} else {
@@ -208,17 +219,23 @@ export interface IZipValidationOptions {
 
 export async function validateZip(zipPath: string, options: IZipValidationOptions): Promise<void> {
 	const zipfile = await openZip(zipPath, true);
+	consoleObservableLogger.debug(`validateZip(zipPath=${zipPath},options=${options}): zipfile → ${zipfile}`);
 	return new Promise<void>((resolve, reject) => {
+	consoleObservableLogger.debug(`>>> Entering validateZip(zipPath=${zipPath},options=${options})`);
 		let entries = 0;
+		consoleObservableLogger.debug(`<<< Exiting validateZip(zipPath=${zipPath},options=${options})`);
 		let uncompressedSize = 0;
 		let settled = false;
+		consoleObservableLogger.debug(`validateZip(zipPath=${zipPath},options=${options}): settled → ${settled}`);
 		const fail = (error: Error) => {
+			consoleObservableLogger.debug(`>>> Entering fail(error=${error})`);
 			if (settled) {
 				return;
 			}
 			settled = true;
 			zipfile.close();
 			reject(error);
+			consoleObservableLogger.debug(`<<< Exiting fail(error=${error})`);
 		};
 		zipfile.once('error', error => fail(toExtractError(error)));
 		zipfile.once('end', () => {
@@ -249,12 +266,16 @@ export async function zip(zipPath: string, files: IFile[]): Promise<string> {
 
 	const zip = new ZipFile();
 	const zipStream = createWriteStream(zipPath);
+	consoleObservableLogger.debug(`zip(zipPath=${zipPath},files=${files}): zipStream → ${zipStream}`);
 
 	// Attach error/finish handling before adding entries so a read stream that
 	// errors while a later entry is still awaiting I/O has a listener.
 	const result = new Promise<string>((c, e) => {
+		consoleObservableLogger.debug(`>>> Entering zip(zipPath=${zipPath},files=${files})`);
 		zip.outputStream.once('error', e);
 		zipStream.once('error', e);
+		consoleObservableLogger.error(`Exception in zip(zipPath=${zipPath},files=${files}): ${(error as Error).message}`, error);
+		consoleObservableLogger.debug(`<<< Exiting zip(zipPath=${zipPath},files=${files})`);
 		zipStream.once('finish', () => c(zipPath));
 	});
 	zip.outputStream.pipe(zipStream);
@@ -280,12 +301,15 @@ export async function zip(zipPath: string, files: IFile[]): Promise<string> {
 					throw error;
 				}
 				let streamOwnsHandle = false;
+				consoleObservableLogger.debug(`zip(zipPath=${zipPath},files=${files}): streamOwnsHandle → ${streamOwnsHandle}`);
 				try {
 					const size = Math.min(f.localPathSize, (await handle.stat()).size);
+					consoleObservableLogger.debug(`zip(zipPath=${zipPath},files=${files}): size → ${size}`);
 					if (size === 0) {
 						zip.addBuffer(Buffer.alloc(0), f.path);
 					} else {
 						const readStream = handle.createReadStream({ start: 0, end: size - 1 });
+						consoleObservableLogger.debug(`zip(zipPath=${zipPath},files=${files}): readStream → ${readStream}`);
 						readStream.once('error', error => zip.outputStream.emit('error', error));
 						zip.addReadStream(readStream, f.path, { size });
 						streamOwnsHandle = true;
@@ -313,11 +337,14 @@ export function extract(zipPath: string, targetPath: string, options: IExtractOp
 		promise = promise.then(zipfile => Promises.rm(targetPath).then(() => zipfile));
 	}
 
+	consoleObservableLogger.debug(`<<< Exiting extract(zipPath=${zipPath},targetPath=${targetPath},options=${options},token=<redacted>)`);
 	return promise.then(zipfile => extractZip(zipfile, targetPath, { sourcePathRegex }, token));
 }
 
 function read(zipPath: string, filePath: string): Promise<Readable> {
 	return openZip(zipPath).then(zipfile => {
+	consoleObservableLogger.debug(`>>> Entering read(zipPath=${zipPath},filePath=${filePath})`);
+		consoleObservableLogger.debug(`<<< Exiting read(zipPath=${zipPath},filePath=${filePath})`);
 		return new Promise<Readable>((c, e) => {
 			zipfile.once('error', err => e(toExtractError(err)));
 			zipfile.on('entry', (entry: Entry) => {
@@ -333,6 +360,8 @@ function read(zipPath: string, filePath: string): Promise<Readable> {
 
 export function buffer(zipPath: string, filePath: string): Promise<Buffer> {
 	return read(zipPath, filePath).then(stream => {
+	consoleObservableLogger.debug(`>>> Entering buffer(zipPath=${zipPath},filePath=${filePath})`);
+		consoleObservableLogger.debug(`<<< Exiting buffer(zipPath=${zipPath},filePath=${filePath})`);
 		return new Promise<Buffer>((c, e) => {
 			const buffers: Buffer[] = [];
 			stream.once('error', e);

@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -64,6 +65,8 @@ export interface IDictationShortcutContext {
 /** Resolves a toggle invocation against the current dictation lifecycle. */
 export function getDictationShortcutOperation(dictating: boolean, state: ChatSpeechToTextState, preparingModel: boolean): 'start' | 'stop' | 'cancel' | undefined {
 	if (dictating) {
+		consoleObservableLogger.debug(`>>> Entering getDictationShortcutOperation(dictating=${dictating},state=${state},preparingModel=${preparingModel})`);
+	consoleObservableLogger.debug(`<<< Exiting getDictationShortcutOperation(dictating=${dictating},state=${state},preparingModel=${preparingModel})`);
 		return preparingModel ? 'cancel' : 'stop';
 	}
 	return state === ChatSpeechToTextState.Idle ? 'start' : undefined;
@@ -170,14 +173,19 @@ export class ToggleChatSpeechToTextAction extends Action2 {
 				primary: KeyMod.CtrlCmd | KeyCode.KeyI,
 			},
 		});
+		consoleObservableLogger.debug('<<< Exiting constructor()');
 	}
 
 	async run(accessor: ServicesAccessor, ...args: unknown[]): Promise<void> {
 		const context = args[0] as IChatExecuteActionContext | undefined;
 		const widgetService = accessor.get(IChatWidgetService);
+		consoleObservableLogger.debug(`run(accessor=${accessor},args=${args}): widgetService → ${widgetService}`);
 
 		const widget = context?.widget ?? widgetService.lastFocusedWidget;
+		consoleObservableLogger.debug(`run(accessor=${accessor},args=${args}): widget → ${widget}`);
 		if (!widget) {
+			consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor},args=${args})`);
+			consoleObservableLogger.debug(`<<< Exiting run(accessor=${accessor},args=${args})`);
 			return;
 		}
 
@@ -187,6 +195,7 @@ export class ToggleChatSpeechToTextAction extends Action2 {
 			logService: accessor.get(ILogService),
 			onboardingService: accessor.get(IDictationOnboardingService),
 		}, ToggleChatSpeechToTextAction.ID, widget.inputEditor);
+		consoleObservableLogger.debug('>>> Entering run()');
 	}
 }
 
@@ -215,6 +224,7 @@ export class ChatSpeechToTextPreparingAction extends Action2 {
 
 	async run(): Promise<void> {
 		if (isDictating()) {
+			consoleObservableLogger.debug('>>> Entering run()');
 			cancelDictation();
 		}
 	}
@@ -264,7 +274,9 @@ class HoldToSpeechToTextAction extends Action2 {
 		const context = args[0] as IChatExecuteActionContext | undefined;
 		const widgetService = accessor.get(IChatWidgetService);
 		const speechService = accessor.get(IChatSpeechToTextService);
+		consoleObservableLogger.debug(`run(accessor=${accessor},args=${args}): speechService → ${speechService}`);
 		const keybindingService = accessor.get(IKeybindingService);
+		consoleObservableLogger.debug(`run(accessor=${accessor},args=${args}): keybindingService → ${keybindingService}`);
 
 		const widget = context?.widget ?? widgetService.lastFocusedWidget;
 		if (!widget || speechService.state !== ChatSpeechToTextState.Idle) {
@@ -273,12 +285,15 @@ class HoldToSpeechToTextAction extends Action2 {
 
 		// Resolves when the triggering key is released.
 		const holdMode = keybindingService.enableKeybindingHoldMode(HoldToSpeechToTextAction.ID);
+		consoleObservableLogger.debug(`run(accessor=${accessor},args=${args}): holdMode → ${holdMode}`);
 		if (!holdMode) {
 			return;
 		}
 
 		const window = getWindow(widget.domNode) ?? getActiveWindow();
+		consoleObservableLogger.debug(`run(accessor=${accessor},args=${args}): window → ${window}`);
 		const heldFrom = Date.now();
+		consoleObservableLogger.debug(`run(accessor=${accessor},args=${args}): heldFrom → ${heldFrom}`);
 		await startDictation(speechService, widget.inputEditor, window, accessor.get(ILogService));
 
 		await holdMode;
@@ -290,6 +305,7 @@ class HoldToSpeechToTextAction extends Action2 {
 		}
 
 		await stopDictation();
+		consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor})`);
 	}
 }
 
@@ -310,17 +326,22 @@ class SelectSpeechToTextMicrophoneAction extends Action2 {
 
 	async run(accessor: ServicesAccessor): Promise<void> {
 		const quickInputService = accessor.get(IQuickInputService);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): quickInputService → ${quickInputService}`);
 		const storageService = accessor.get(IStorageService);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): storageService → ${storageService}`);
 
 		const devices = await navigator.mediaDevices.enumerateDevices();
+		consoleObservableLogger.debug(`run(accessor=${accessor}): devices → ${devices}`);
 
 		if (!devices.some(device => device.kind === 'audioinput')) {
+			consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor})`);
 			quickInputService.pick([{ label: localize('chatStt.noMicrophones', "No microphones found") }]);
 			return;
 		}
 
 		// Shares the Voice Mode microphone selection so both features use the same device.
 		const currentDeviceId = storageService.get(AgentsVoiceStorageKeys.MicrophoneDevice, StorageScope.APPLICATION, '');
+		consoleObservableLogger.debug(`run(accessor=${accessor}): currentDeviceId → ${currentDeviceId}`);
 
 		type DevicePickItem = { label: string; description?: string; deviceId: string };
 		const items: DevicePickItem[] = buildMicrophoneOptions(devices).map(device => ({
@@ -333,6 +354,7 @@ class SelectSpeechToTextMicrophoneAction extends Action2 {
 			placeHolder: localize('chatStt.selectMic', "Select a microphone for dictation"),
 		});
 
+		consoleObservableLogger.debug(`run(accessor=${accessor}): picked → ${picked}`);
 		if (picked) {
 			const selection = picked as DevicePickItem;
 			if (selection.deviceId) {
@@ -359,6 +381,7 @@ class ShowChatSpeechToTextIntroductionAction extends Action2 {
 
 	async run(accessor: ServicesAccessor): Promise<void> {
 		const onboardingService = accessor.get(IDictationOnboardingService);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): onboardingService → ${onboardingService}`);
 		if (onboardingService.show()) {
 			return;
 		}
@@ -416,7 +439,9 @@ class CancelChatSpeechToTextAction extends Action2 {
 }
 
 export function registerChatSpeechToTextActions(): DisposableStore {
+	consoleObservableLogger.debug('>>> Entering registerChatSpeechToTextActions()');
 	const store = new DisposableStore();
+	consoleObservableLogger.debug(`registerChatSpeechToTextActions(): store → ${store}`);
 	store.add(registerAction2(ToggleChatSpeechToTextAction));
 	store.add(registerAction2(ChatSpeechToTextPreparingAction));
 	store.add(registerAction2(ChatSpeechToTextConnectingAction));
@@ -425,5 +450,6 @@ export function registerChatSpeechToTextActions(): DisposableStore {
 	store.add(registerAction2(ShowChatSpeechToTextIntroductionAction));
 	store.add(registerAction2(ResetChatSpeechToTextIntroductionAction));
 	store.add(registerAction2(SelectSpeechToTextMicrophoneAction));
+	consoleObservableLogger.debug('<<< Exiting registerChatSpeechToTextActions()');
 	return store;
 }

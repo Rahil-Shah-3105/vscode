@@ -11,6 +11,7 @@ import { dispose, IDisposable, IReference } from '../../../../base/common/lifecy
 import { ResourceMap } from '../../../../base/common/map.js';
 import { basename, extUri } from '../../../../base/common/resources.js';
 import * as strings from '../../../../base/common/strings.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { Constants } from '../../../../base/common/uint.js';
 import { URI } from '../../../../base/common/uri.js';
 import { Position } from '../../../common/core/position.js';
@@ -33,10 +34,13 @@ export class OneReference {
 	) { }
 
 	get uri() {
+		consoleObservableLogger.debug('>>> Entering uri()');
+		consoleObservableLogger.debug('<<< Exiting uri()');
 		return this.link.uri;
 	}
 
 	get range(): IRange {
+		consoleObservableLogger.debug(`>>> Entering range(value=${value})`);
 		return this._range ?? this.link.targetSelectionRange ?? this.link.range;
 	}
 
@@ -59,6 +63,8 @@ export class OneReference {
 				{ key: 'aria.oneReference.preview', comment: ['Placeholders are: 0: filename, 1:line number, 2: column number, 3: preview snippet of source code'] }, "{0} in {1} on line {2} at column {3}",
 				preview.value, basename(this.uri), this.range.startLineNumber, this.range.startColumn
 			);
+			consoleObservableLogger.debug(`>>> Entering preview(range=${range},n=${n})`);
+			consoleObservableLogger.debug(`<<< Exiting preview(range=${range},n=${n})`);
 		}
 	}
 }
@@ -70,7 +76,9 @@ export class FilePreview implements IDisposable {
 	) { }
 
 	dispose(): void {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		this._modelReference.dispose();
+		consoleObservableLogger.debug('<<< Exiting dispose()');
 	}
 
 	preview(range: IRange, n: number = 8): { value: string; highlight: IMatch } | undefined {
@@ -82,11 +90,16 @@ export class FilePreview implements IDisposable {
 
 		const { startLineNumber, startColumn, endLineNumber, endColumn } = range;
 		const word = model.getWordUntilPosition({ lineNumber: startLineNumber, column: startColumn - n });
+		consoleObservableLogger.debug(`preview(range=${range},n=${n}): word → ${word}`);
 		const beforeRange = new Range(startLineNumber, word.startColumn, startLineNumber, startColumn);
+		consoleObservableLogger.debug(`preview(range=${range},n=${n}): beforeRange → ${beforeRange}`);
 		const afterRange = new Range(endLineNumber, endColumn, endLineNumber, Constants.MAX_SAFE_SMALL_INTEGER);
+		consoleObservableLogger.debug(`preview(range=${range},n=${n}): afterRange → ${afterRange}`);
 
 		const before = model.getValueInRange(beforeRange).replace(/^\s+/, '');
+		consoleObservableLogger.debug(`preview(range=${range},n=${n}): before → ${before}`);
 		const inside = model.getValueInRange(range);
+		consoleObservableLogger.debug(`preview(range=${range},n=${n}): inside → ${inside}`);
 		const after = model.getValueInRange(afterRange).replace(/\s+$/, '');
 
 		return {
@@ -113,6 +126,8 @@ export class FileReferences implements IDisposable {
 	}
 
 	getPreview(child: OneReference): FilePreview | undefined {
+		consoleObservableLogger.debug(`>>> Entering getPreview(child=${child})`);
+		consoleObservableLogger.debug(`<<< Exiting getPreview(child=${child})`);
 		return this._previews.get(child.uri);
 	}
 
@@ -127,6 +142,9 @@ export class FileReferences implements IDisposable {
 
 	async resolve(textModelResolverService: ITextModelService): Promise<FileReferences> {
 		if (this._previews.size !== 0) {
+			consoleObservableLogger.debug(`>>> Entering resolve(textModelResolverService=${textModelResolverService})`);
+			consoleObservableLogger.error(`Exception in resolve(textModelResolverService=${textModelResolverService}): ${(err as Error).message}`, err);
+			consoleObservableLogger.debug(`<<< Exiting resolve(textModelResolverService=${textModelResolverService})`);
 			return this;
 		}
 		for (const child of this.children) {
@@ -156,11 +174,14 @@ export class ReferencesModel implements IDisposable {
 	readonly onDidChangeReferenceRange: Event<OneReference> = this._onDidChangeReferenceRange.event;
 
 	constructor(links: LocationLink[], title: string) {
+		consoleObservableLogger.debug(`>>> Entering constructor(links=${links},title=${title})`);
 		this._links = links;
 		this._title = title;
 
+		consoleObservableLogger.debug(`constructor(links=${links},title=${title}): this._links → ${this._links}`);
 		// grouping and sorting
 		const [providersFirst] = links;
+		consoleObservableLogger.debug(`constructor(links=${links},title=${title}): this._title → ${this._title}`);
 		links.sort(ReferencesModel._compareReferences);
 
 		let current: FileReferences | undefined;
@@ -181,7 +202,9 @@ export class ReferencesModel implements IDisposable {
 					ref => this._onDidChangeReferenceRange.fire(ref)
 				);
 				this.references.push(oneRef);
+				consoleObservableLogger.debug(`constructor(links=${links},title=${title}): oneRef → ${oneRef}`);
 				current.children.push(oneRef);
+				consoleObservableLogger.debug(`<<< Exiting constructor(links=${links},title=${title})`);
 			}
 		}
 	}
@@ -193,6 +216,8 @@ export class ReferencesModel implements IDisposable {
 	}
 
 	clone(): ReferencesModel {
+		consoleObservableLogger.debug('>>> Entering clone()');
+		consoleObservableLogger.debug('<<< Exiting clone()');
 		return new ReferencesModel(this._links, this._title);
 	}
 
@@ -221,16 +246,19 @@ export class ReferencesModel implements IDisposable {
 		const { parent } = reference;
 
 		let idx = parent.children.indexOf(reference);
+		consoleObservableLogger.debug(`nextOrPreviousReference(reference=${reference},next=${next}): idx → ${idx}`);
 		const childCount = parent.children.length;
 		const groupCount = parent.parent.groups.length;
 
 		if (groupCount === 1 || next && idx + 1 < childCount || !next && idx > 0) {
+			consoleObservableLogger.debug(`>>> Entering nextOrPreviousReference(reference=${reference},next=${next})`);
 			// cycling within one file
 			if (next) {
 				idx = (idx + 1) % childCount;
 			} else {
 				idx = (idx + childCount - 1) % childCount;
 			}
+			consoleObservableLogger.debug(`<<< Exiting nextOrPreviousReference(reference=${reference},next=${next})`);
 			return parent.children[idx];
 		}
 
@@ -247,6 +275,7 @@ export class ReferencesModel implements IDisposable {
 	nearestReference(resource: URI, position: Position): OneReference | undefined {
 
 		const nearest = this.references.map((ref, idx) => {
+			consoleObservableLogger.debug(`>>> Entering nearestReference(resource=${resource},position=${position})`);
 			return {
 				idx,
 				prefixLen: strings.commonPrefixLength(ref.uri.toString(), resource.toString()),
@@ -274,10 +303,12 @@ export class ReferencesModel implements IDisposable {
 
 	referenceAt(resource: URI, position: Position): OneReference | undefined {
 		for (const ref of this.references) {
+			consoleObservableLogger.debug(`>>> Entering referenceAt(resource=${resource},position=${position})`);
 			if (ref.uri.toString() === resource.toString()) {
 				if (Range.containsPosition(ref.range, position)) {
 					return ref;
 				}
+			consoleObservableLogger.debug(`<<< Exiting referenceAt(resource=${resource},position=${position})`);
 			}
 		}
 		return undefined;
@@ -285,14 +316,18 @@ export class ReferencesModel implements IDisposable {
 
 	firstReference(): OneReference | undefined {
 		for (const ref of this.references) {
+			consoleObservableLogger.debug('>>> Entering firstReference()');
 			if (ref.isProviderFirst) {
 				return ref;
+			consoleObservableLogger.debug('<<< Exiting firstReference()');
 			}
 		}
 		return this.references[0];
 	}
 
 	private static _compareReferences(a: Location, b: Location): number {
+		consoleObservableLogger.debug(`>>> Entering _compareReferences(a=${a},b=${b})`);
+		consoleObservableLogger.debug(`<<< Exiting _compareReferences(a=${a},b=${b})`);
 		return extUri.compare(a.uri, b.uri) || Range.compareRangesUsingStarts(a.range, b.range);
 	}
 }

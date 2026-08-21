@@ -9,6 +9,7 @@ import { CLAUDE_PROVIDER_ANTHROPIC, CLAUDE_PROVIDER_COPILOT } from '../../common
 import type { ModelSelection } from '../../common/state/protocol/state.js';
 import { toSdkModelId } from './claudeModelId.js';
 import type { ClaudeTransportMode } from './claudeTransportMode.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 
 /**
  * Prefix that marks a {@link ModelSelection.id} as carrying an explicit
@@ -28,6 +29,8 @@ const CLAUDE_MODEL_SELECTION_PREFIX = '@provider=';
  * separately selectable picker rows.
  */
 export function toClaudeModelSelectionId(provider: string, modelId: string): string {
+	consoleObservableLogger.debug(`>>> Entering toClaudeModelSelectionId(provider=${provider},modelId=${modelId})`);
+	consoleObservableLogger.debug(`<<< Exiting toClaudeModelSelectionId(provider=${provider},modelId=${modelId})`);
 	return `${CLAUDE_MODEL_SELECTION_PREFIX}${encodeURIComponent(provider)}:${encodeURIComponent(modelId)}`;
 }
 
@@ -47,9 +50,13 @@ export function toClaudeModelSelectionId(provider: string, modelId: string): str
 export function parseClaudeModelSelection(selection: ModelSelection): { readonly provider: string; readonly modelId: string; readonly explicitProvider: boolean } {
 	const { id } = selection;
 	if (!id.startsWith(CLAUDE_MODEL_SELECTION_PREFIX)) {
+		consoleObservableLogger.debug(`>>> Entering parseClaudeModelSelection(selection=${selection})`);
+		consoleObservableLogger.error(`Exception in parseClaudeModelSelection(selection=${selection}): (no error binding)`);
+		consoleObservableLogger.debug(`<<< Exiting parseClaudeModelSelection(selection=${selection})`);
 		return { provider: CLAUDE_PROVIDER_COPILOT, modelId: id, explicitProvider: false };
 	}
 	const separator = id.indexOf(':', CLAUDE_MODEL_SELECTION_PREFIX.length);
+	consoleObservableLogger.debug(`parseClaudeModelSelection(selection=${selection}): separator → ${separator}`);
 	if (separator < CLAUDE_MODEL_SELECTION_PREFIX.length) {
 		// No `:` after the prefix — not a well-formed provider-qualified id.
 		return { provider: CLAUDE_PROVIDER_COPILOT, modelId: id, explicitProvider: false };
@@ -81,6 +88,8 @@ export function toClaudeSdkModelId(model: ModelSelection): string;
 export function toClaudeSdkModelId(model: ModelSelection | undefined): string | undefined;
 export function toClaudeSdkModelId(model: ModelSelection | undefined): string | undefined {
 	if (!model) {
+		consoleObservableLogger.debug(`>>> Entering toClaudeSdkModelId(model=${model})`);
+	consoleObservableLogger.debug(`<<< Exiting toClaudeSdkModelId(model=${model})`);
 		return undefined;
 	}
 	return toSdkModelId(parseClaudeModelSelection(model).modelId);
@@ -94,6 +103,8 @@ export function toClaudeSdkModelId(model: ModelSelection | undefined): string | 
  * rather than silently attempting a native run without a credential.
  */
 export function claudeTransportForProvider(provider: string): ClaudeTransportMode {
+	consoleObservableLogger.debug(`>>> Entering claudeTransportForProvider(provider=${provider})`);
+	consoleObservableLogger.debug(`<<< Exiting claudeTransportForProvider(provider=${provider})`);
 	return provider === CLAUDE_PROVIDER_ANTHROPIC ? 'native' : 'proxy';
 }
 
@@ -158,6 +169,8 @@ export function resolveClaudeSessionTransport(inputs: {
  * so merging an empty side just yields the other side's qualified models.
  */
 export function mergeClaudeModelCatalogs(proxy: readonly IAgentModelInfo[], native: readonly IAgentModelInfo[]): IAgentModelInfo[] {
+	consoleObservableLogger.debug(`>>> Entering mergeClaudeModelCatalogs(proxy=${proxy},native=${native})`);
+	consoleObservableLogger.debug(`<<< Exiting mergeClaudeModelCatalogs(proxy=${proxy},native=${native})`);
 	return [
 		...withQualifiedProvider(proxy, CLAUDE_PROVIDER_COPILOT),
 		...withQualifiedProvider(native, CLAUDE_PROVIDER_ANTHROPIC),
@@ -170,6 +183,8 @@ export function mergeClaudeModelCatalogs(proxy: readonly IAgentModelInfo[], nati
  * (the routing owner) and every other field intact.
  */
 function withQualifiedProvider(models: readonly IAgentModelInfo[], provider: string): IAgentModelInfo[] {
+	consoleObservableLogger.debug(`>>> Entering withQualifiedProvider(models=${models},provider=${provider})`);
+	consoleObservableLogger.debug(`<<< Exiting withQualifiedProvider(models=${models},provider=${provider})`);
 	return models.map(model => ({
 		...model,
 		id: toClaudeModelSelectionId(provider, model.id),

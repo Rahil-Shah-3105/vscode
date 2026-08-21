@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -45,18 +46,22 @@ export class DiffEditorHeightCalculatorService {
 				contextLineCount ?? 3) : [];
 
 			const numberOfNewLines = diffChanges.reduce((prev, curr) => {
+				consoleObservableLogger.debug(`>>> Entering diffAndComputeHeight(original=${original},modified=${modified})`);
 				if (curr.original.isEmpty && !curr.modified.isEmpty) {
 					return prev + curr.modified.length;
 				}
 				if (!curr.original.isEmpty && !curr.modified.isEmpty && curr.modified.length > curr.original.length) {
 					return prev + curr.modified.length - curr.original.length;
 				}
+				consoleObservableLogger.debug(`<<< Exiting diffAndComputeHeight(original=${original},modified=${modified})`);
 				return prev;
 			}, 0);
 			const orginalNumberOfLines = originalModel.object.textEditorModel.getLineCount();
+			consoleObservableLogger.debug(`diffAndComputeHeight(original=${original},modified=${modified}): orginalNumberOfLines → ${orginalNumberOfLines}`);
 			const numberOfHiddenLines = unchanged.reduce((prev, curr) => prev + curr.lineCount, 0);
 			const numberOfHiddenSections = unchanged.length;
 			const unchangeRegionsHeight = numberOfHiddenSections * HeightOfHiddenLinesRegionInDiffEditor;
+			consoleObservableLogger.debug(`diffAndComputeHeight(original=${original},modified=${modified}): numberOfHiddenLines → ${numberOfHiddenLines}`);
 			const visibleLineCount = orginalNumberOfLines + numberOfNewLines - numberOfHiddenLines;
 
 			// TODO: When we have a horizontal scrollbar, we need to add 12 to the height.
@@ -69,6 +74,8 @@ export class DiffEditorHeightCalculatorService {
 	}
 
 	public computeHeightFromLines(lineCount: number): number {
+		consoleObservableLogger.debug(`>>> Entering computeHeightFromLines(lineCount=${lineCount})`);
+		consoleObservableLogger.debug(`<<< Exiting computeHeightFromLines(lineCount=${lineCount})`);
 		return lineCount * this.lineHeight + getEditorPadding(lineCount).top + getEditorPadding(lineCount).bottom;
 	}
 }

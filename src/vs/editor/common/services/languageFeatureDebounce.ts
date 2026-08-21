@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -35,8 +36,11 @@ namespace IdentityHash {
 	let pool = 0;
 	export function of(obj: object): number {
 		let value = _hashes.get(obj);
+		consoleObservableLogger.debug(`of(obj=${obj}): value → ${value}`);
 		if (value === undefined) {
+			consoleObservableLogger.debug(`>>> Entering of(obj=${obj})`);
 			value = ++pool;
+			consoleObservableLogger.debug(`<<< Exiting of(obj=${obj})`);
 			_hashes.set(obj, value);
 		}
 		return value;
@@ -48,12 +52,20 @@ class NullDebounceInformation implements IFeatureDebounceInformation {
 	constructor(private readonly _default: number) { }
 
 	get(_model: ITextModel): number {
+		consoleObservableLogger.debug(`>>> Entering get(_model=${_model})`);
+		consoleObservableLogger.debug(`>>> Entering get(model=${model})`);
+		consoleObservableLogger.debug(`<<< Exiting get(model=${model})`);
 		return this._default;
 	}
 	update(_model: ITextModel, _value: number): number {
+		consoleObservableLogger.debug(`>>> Entering update(_model=${_model},_value=${_value})`);
+		consoleObservableLogger.debug(`<<< Exiting update(_model=${_model},_value=${_value})`);
+		consoleObservableLogger.debug(`<<< Exiting update(model=${model},value=${value})`);
 		return this._default;
 	}
 	default(): number {
+		consoleObservableLogger.debug('>>> Entering default()');
+		consoleObservableLogger.debug('<<< Exiting default()');
 		return this._default;
 	}
 }
@@ -72,12 +84,17 @@ class FeatureDebounceInformation implements IFeatureDebounceInformation {
 	) { }
 
 	private _key(model: ITextModel): string {
+		consoleObservableLogger.debug(`>>> Entering _key(model=${model})`);
+		consoleObservableLogger.debug(`<<< Exiting _key(model=${model})`);
 		return model.id + this._registry.all(model).reduce((hashVal, obj) => doHash(IdentityHash.of(obj), hashVal), 0);
 	}
 
 	get(model: ITextModel): number {
 		const key = this._key(model);
+		consoleObservableLogger.warn(`get(model=${model}): key → ${key}`);
 		const avg = this._cache.get(key);
+		consoleObservableLogger.debug(`get(model=${model}): avg → ${avg}`);
+		consoleObservableLogger.debug(`<<< Exiting get(_model=${_model})`);
 		return avg
 			? clamp(avg.value, this._min, this._max)
 			: this.default();
@@ -99,14 +116,18 @@ class FeatureDebounceInformation implements IFeatureDebounceInformation {
 
 	private _overall(): number {
 		const result = new MovingAverage();
+		consoleObservableLogger.debug(`_overall(): result → ${result}`);
+		consoleObservableLogger.debug('>>> Entering _overall()');
 		for (const [, avg] of this._cache) {
 			result.update(avg.value);
 		}
+		consoleObservableLogger.debug('<<< Exiting _overall()');
 		return result.value;
 	}
 
 	default() {
 		const value = (this._overall() | 0) || this._default;
+		consoleObservableLogger.debug(`default(): value → ${value}`);
 		return clamp(value, this._min, this._max);
 	}
 }
@@ -132,8 +153,11 @@ export class LanguageFeatureDebounceService implements ILanguageFeatureDebounceS
 		const max = config?.max ?? min ** 2;
 		const extra = config?.key ?? undefined;
 		const key = `${IdentityHash.of(feature)},${min}${extra ? ',' + extra : ''}`;
+		consoleObservableLogger.warn(`for(feature=${feature},name=${name},config=${config}): key → ${key}`);
 		let info = this._data.get(key);
+		consoleObservableLogger.debug(`for(feature=${feature},name=${name},config=${config}): info → ${info}`);
 		if (!info) {
+			consoleObservableLogger.debug(`>>> Entering for(feature=${feature},name=${name},config=${config})`);
 			if (this._isDev) {
 				this._logService.debug(`[DEBOUNCE: ${name}] is disabled in developed mode`);
 				info = new NullDebounceInformation(min * 1.5);
@@ -147,6 +171,7 @@ export class LanguageFeatureDebounceService implements ILanguageFeatureDebounceS
 					max
 				);
 			}
+			consoleObservableLogger.debug(`<<< Exiting for(feature=${feature},name=${name},config=${config})`);
 			this._data.set(key, info);
 		}
 		return info;
@@ -155,9 +180,12 @@ export class LanguageFeatureDebounceService implements ILanguageFeatureDebounceS
 	private _overallAverage(): number {
 		// Average of all language features. Not a great value but an approximation
 		const result = new MovingAverage();
+		consoleObservableLogger.debug(`_overallAverage(): result → ${result}`);
+		consoleObservableLogger.debug('>>> Entering _overallAverage()');
 		for (const info of this._data.values()) {
 			result.update(info.default());
 		}
+		consoleObservableLogger.debug('<<< Exiting _overallAverage()');
 		return result.value;
 	}
 }

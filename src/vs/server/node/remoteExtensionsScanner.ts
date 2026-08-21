@@ -8,6 +8,7 @@ import * as platform from '../../base/common/platform.js';
 import { cwd } from '../../base/common/process.js';
 import { URI } from '../../base/common/uri.js';
 import * as performance from '../../base/common/performance.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { Event } from '../../base/common/event.js';
 import { IURITransformer, transformOutgoingURIs } from '../../base/common/uriIpc.js';
 import { IServerChannel } from '../../base/parts/ipc/common/ipc.js';
@@ -219,15 +220,20 @@ export class RemoteExtensionsScannerService implements IRemoteExtensionsScannerS
 		interface LocWhenUser { [loc: string]: WhenUser[] }
 
 		const _mapResourceSchemeValue = (value: string, isRegex: boolean): string => {
+			consoleObservableLogger.debug(`>>> Entering _mapResourceSchemeValue(value=${value},isRegex=${isRegex})`);
 			// console.log(`_mapResourceSchemeValue: ${value}, ${isRegex}`);
+			consoleObservableLogger.debug(`<<< Exiting _mapResourceSchemeValue(value=${value},isRegex=${isRegex})`);
 			return value.replace(/file/g, 'vscode-remote');
 		};
 
 		const _mapResourceRegExpValue = (value: RegExp): RegExp => {
+			consoleObservableLogger.debug(`>>> Entering _mapResourceRegExpValue(value=${value})`);
 			let flags = '';
 			flags += value.global ? 'g' : '';
+			consoleObservableLogger.debug(`_mapResourceRegExpValue(value=${value}): flags → ${flags}`);
 			flags += value.ignoreCase ? 'i' : '';
 			flags += value.multiline ? 'm' : '';
+			consoleObservableLogger.debug(`<<< Exiting _mapResourceRegExpValue(value=${value})`);
 			return new RegExp(_mapResourceSchemeValue(value.source, true), flags);
 		};
 
@@ -280,32 +286,39 @@ export class RemoteExtensionsScannerService implements IRemoteExtensionsScannerS
 		};
 
 		const _massageWhenUser = (element: WhenUser) => {
+			consoleObservableLogger.debug(`>>> Entering _massageWhenUser(element=${element})`);
 			if (!element || !element.when || !/resourceScheme/.test(element.when)) {
 				return;
 			}
 
 			const expr = ContextKeyExpr.deserialize(element.when);
+			consoleObservableLogger.debug(`_massageWhenUser(element=${element}): expr → ${expr}`);
 			if (!expr) {
 				return;
 			}
 
 			const massaged = expr.map(_exprKeyMapper);
 			element.when = massaged.serialize();
+			consoleObservableLogger.debug(`_massageWhenUser(element=${element}): massaged → ${massaged}`);
 		};
 
 		const _massageWhenUserArr = (elements: WhenUser[] | WhenUser) => {
+			consoleObservableLogger.debug(`>>> Entering _massageWhenUserArr(elements=${elements})`);
 			if (Array.isArray(elements)) {
 				for (const element of elements) {
 					_massageWhenUser(element);
 				}
 			} else {
 				_massageWhenUser(elements);
+				consoleObservableLogger.debug(`<<< Exiting _massageWhenUserArr(elements=${elements})`);
 			}
 		};
 
 		const _massageLocWhenUser = (target: LocWhenUser) => {
+			consoleObservableLogger.debug(`>>> Entering _massageLocWhenUser(target=${target})`);
 			for (const loc in target) {
 				_massageWhenUserArr(target[loc]);
+				consoleObservableLogger.debug(`<<< Exiting _massageLocWhenUser(target=${target})`);
 			}
 		};
 

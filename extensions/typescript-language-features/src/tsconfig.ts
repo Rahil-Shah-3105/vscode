@@ -7,6 +7,7 @@ import * as vscode from 'vscode';
 import { TypeScriptServiceConfiguration } from './configuration/configuration';
 import { API } from './tsServer/api';
 import type * as Proto from './tsServer/protocol/protocol';
+const logger = new Logger();
 import { ITypeScriptServiceClient, ServerResponse } from './typescriptService';
 import { nulToken } from './utils/cancellation';
 
@@ -17,6 +18,8 @@ export const enum ProjectType {
 }
 
 export function isImplicitProjectConfigFile(configFileName: string) {
+	logger.debug(`>>> Entering isImplicitProjectConfigFile(configFileName=${configFileName})`);
+	logger.debug(`<<< Exiting isImplicitProjectConfigFile(configFileName=${configFileName})`);
 	return configFileName.startsWith('/dev/null/');
 }
 

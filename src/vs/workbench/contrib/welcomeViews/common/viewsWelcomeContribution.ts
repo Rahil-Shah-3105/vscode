@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import * as nls from '../../../../nls.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { Disposable, IDisposable } from '../../../../base/common/lifecycle.js';
 import { ContextKeyExpr } from '../../../../platform/contextkey/common/contextkey.js';
 import { IWorkbenchContribution } from '../../../common/contributions.js';
@@ -21,25 +22,31 @@ export class ViewsWelcomeContribution extends Disposable implements IWorkbenchCo
 
 	constructor(extensionPoint: IExtensionPoint<ViewsWelcomeExtensionPoint>) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(extensionPoint=${extensionPoint})`);
 
 		extensionPoint.setHandler((_, { added, removed }) => {
 			for (const contribution of removed) {
 				for (const welcome of contribution.value) {
 					const disposable = this.viewWelcomeContents.get(welcome);
+					consoleObservableLogger.debug(`constructor(extensionPoint=${extensionPoint}): disposable → ${disposable}`);
 
 					disposable?.dispose();
 				}
 			}
 
 			const welcomesByViewId = new Map<string, Map<ViewWelcome, IViewContentDescriptor>>();
+			consoleObservableLogger.debug(`constructor(extensionPoint=${extensionPoint}): welcomesByViewId → ${welcomesByViewId}`);
 
 			for (const contribution of added) {
 				for (const welcome of contribution.value) {
 					const { group, order } = parseGroupAndOrder(welcome, contribution);
 					const precondition = ContextKeyExpr.deserialize(welcome.enablement);
+					consoleObservableLogger.debug(`constructor(extensionPoint=${extensionPoint}): precondition → ${precondition}`);
 
 					const id = ViewIdentifierMap[welcome.view] ?? welcome.view;
+					consoleObservableLogger.debug(`constructor(extensionPoint=${extensionPoint}): id → ${id}`);
 					let viewContentMap = welcomesByViewId.get(id);
+					consoleObservableLogger.debug(`constructor(extensionPoint=${extensionPoint}): viewContentMap → ${viewContentMap}`);
 					if (!viewContentMap) {
 						viewContentMap = new Map();
 						welcomesByViewId.set(id, viewContentMap);
@@ -57,9 +64,11 @@ export class ViewsWelcomeContribution extends Disposable implements IWorkbenchCo
 
 			for (const [id, viewContentMap] of welcomesByViewId) {
 				const disposables = viewsRegistry.registerViewWelcomeContent2(id, viewContentMap);
+				consoleObservableLogger.debug(`constructor(extensionPoint=${extensionPoint}): disposables → ${disposables}`);
 
 				for (const [welcome, disposable] of disposables) {
 					this.viewWelcomeContents.set(welcome, disposable);
+					consoleObservableLogger.debug(`<<< Exiting constructor(extensionPoint=${extensionPoint})`);
 				}
 			}
 		});
@@ -71,6 +80,7 @@ function parseGroupAndOrder(welcome: ViewWelcome, contribution: IExtensionPointU
 	let group: string | undefined;
 	let order: number | undefined;
 	if (welcome.group) {
+		consoleObservableLogger.debug(`>>> Entering parseGroupAndOrder(welcome=${welcome},contribution=${contribution})`);
 		if (!isProposedApiEnabled(contribution.description, 'contribViewsWelcome')) {
 			contribution.collector.warn(nls.localize('ViewsWelcomeExtensionPoint.proposedAPI', "The viewsWelcome contribution in '{0}' requires 'enabledApiProposals: [\"contribViewsWelcome\"]' in order to use the 'group' proposed property.", contribution.description.identifier.value));
 			return { group, order };

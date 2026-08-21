@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -22,10 +23,13 @@ export class CharacterClassifier<T extends number> {
 	protected readonly _defaultValue: number;
 
 	constructor(_defaultValue: T) {
+		consoleObservableLogger.debug(`>>> Entering constructor(_defaultValue=${_defaultValue})`);
 		const defaultValue = toUint8(_defaultValue);
 
+		consoleObservableLogger.debug(`constructor(_defaultValue=${_defaultValue}): defaultValue → ${defaultValue}`);
 		this._defaultValue = defaultValue;
 		this._asciiMap = CharacterClassifier._createAsciiMap(defaultValue);
+		consoleObservableLogger.debug(`constructor(_defaultValue=${_defaultValue}): this._defaultValue → ${this._defaultValue}`);
 		this._map = new Map<number, number>();
 	}
 

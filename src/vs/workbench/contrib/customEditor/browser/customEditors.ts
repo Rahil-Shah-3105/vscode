@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import './media/customEditor.css';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { coalesce } from '../../../../base/common/arrays.js';
 import { Emitter, Event } from '../../../../base/common/event.js';
 import { Disposable, DisposableStore, IDisposable, toDisposable } from '../../../../base/common/lifecycle.js';
@@ -137,13 +138,17 @@ export class CustomEditorService extends Disposable implements ICustomEditorServ
 	}
 
 	getEditorTypes(): IEditorType[] {
+		consoleObservableLogger.debug('>>> Entering getEditorTypes()');
+		consoleObservableLogger.debug('<<< Exiting getEditorTypes()');
 		return [...this._contributedEditors];
 	}
 
 	private withActiveCustomEditor(f: (editor: CustomEditorUndoRedoInput) => void | Promise<void>): boolean | Promise<void> {
 		const editor = this.getActiveCustomEditorUndoRedoInput();
+		consoleObservableLogger.debug(`withActiveCustomEditor(f=${f}): editor → ${editor}`);
 		if (editor) {
 			const result = f(editor);
+			consoleObservableLogger.debug(`withActiveCustomEditor(f=${f}): result → ${result}`);
 			if (result) {
 				return result;
 			}
@@ -154,10 +159,13 @@ export class CustomEditorService extends Disposable implements ICustomEditorServ
 
 	private getActiveCustomEditorUndoRedoInput(): CustomEditorUndoRedoInput | undefined {
 		const activeEditor = this.editorService.activeEditor;
+		consoleObservableLogger.debug(`getActiveCustomEditorUndoRedoInput(): activeEditor → ${activeEditor}`);
+		consoleObservableLogger.debug('>>> Entering getActiveCustomEditorUndoRedoInput()');
 		if (activeEditor instanceof CustomEditorInput || activeEditor instanceof CustomEditorDiffInput || activeEditor instanceof CustomEditorSideBySideDiffInput) {
 			return activeEditor;
 		}
 		if (activeEditor instanceof DiffEditorInput && activeEditor.modified instanceof CustomEditorSideBySideDiffInput) {
+		consoleObservableLogger.debug('<<< Exiting getActiveCustomEditorUndoRedoInput()');
 			return activeEditor.modified;
 		}
 		return undefined;
@@ -168,6 +176,7 @@ export class CustomEditorService extends Disposable implements ICustomEditorServ
 		this._editorResolverDisposables.clear();
 
 		for (const contributedEditor of this._contributedEditors) {
+			consoleObservableLogger.debug('>>> Entering registerContributionPoints()');
 			for (const globPattern of contributedEditor.selector) {
 				if (!globPattern.filenamePattern) {
 					continue;
@@ -193,6 +202,8 @@ export class CustomEditorService extends Disposable implements ICustomEditorServ
 						},
 						createDiffEditorInput: async (diffEditorInput, group) => {
 							await this.extensionService.activateByEvent(`onCustomEditor:${contributedEditor.id}`);
+							consoleObservableLogger.debug('<<< Exiting registerContributionPoints()');
+							consoleObservableLogger.debug(`<<< Exiting createDiffEditorInput(editor=${editor},contributedEditor=${contributedEditor},group=${group})`);
 							return { editor: this.createDiffEditorInput(diffEditorInput, contributedEditor, group) };
 						},
 					}
@@ -253,10 +264,13 @@ export class CustomEditorService extends Disposable implements ICustomEditorServ
 
 	private getDiffEditorLayout(contributedEditor: CustomEditorInfo, modifiedResource: URI): CustomEditorDiffEditorLayout | undefined {
 		const capabilities = this.getCustomEditorCapabilities(contributedEditor.id);
+		consoleObservableLogger.debug(`getDiffEditorLayout(contributedEditor=${contributedEditor},modifiedResource=${modifiedResource}): capabilities → ${capabilities}`);
 		const supportsInlineDiff = capabilities?.supportsInlineDiff === true;
 		const supportsSideBySideDiff = capabilities?.supportsSideBySideDiff === true;
 
 		if (supportsInlineDiff && supportsSideBySideDiff) {
+			consoleObservableLogger.debug(`>>> Entering getDiffEditorLayout(contributedEditor=${contributedEditor},modifiedResource=${modifiedResource})`);
+		consoleObservableLogger.debug(`<<< Exiting getDiffEditorLayout(contributedEditor=${contributedEditor},modifiedResource=${modifiedResource})`);
 			return this.textResourceConfigurationService.getValue<boolean>(modifiedResource, 'diffEditor.renderSideBySide') ? CustomEditorDiffEditorLayout.SideBySide : CustomEditorDiffEditorLayout.Inline;
 		}
 
@@ -265,10 +279,13 @@ export class CustomEditorService extends Disposable implements ICustomEditorServ
 
 	private async updateCustomDiffEditorsForDiffConfigurationChange(e: ITextResourceConfigurationChangeEvent): Promise<void> {
 		for (const group of this.editorGroupService.groups) {
+			consoleObservableLogger.debug(`>>> Entering updateCustomDiffEditorsForDiffConfigurationChange(e=${e})`);
 			const replacements: IUntypedEditorReplacement[] = [];
 			for (const editor of group.editors) {
 				const diffInfo = this.getCustomEditorDiffInputInfo(editor);
+				consoleObservableLogger.debug(`updateCustomDiffEditorsForDiffConfigurationChange(e=${e}): diffInfo → ${diffInfo}`);
 				const contributedEditor = diffInfo ? this._contributedEditors.get(diffInfo.viewType) : undefined;
+				consoleObservableLogger.debug(`updateCustomDiffEditorsForDiffConfigurationChange(e=${e}): contributedEditor → ${contributedEditor}`);
 				if (!diffInfo
 					|| !contributedEditor
 					|| !e.affectsConfiguration(diffInfo.modifiedResource, 'diffEditor.renderSideBySide')
@@ -297,12 +314,14 @@ export class CustomEditorService extends Disposable implements ICustomEditorServ
 
 			if (replacements.length) {
 				await this.editorService.replaceEditors(replacements, group);
+				consoleObservableLogger.debug(`<<< Exiting updateCustomDiffEditorsForDiffConfigurationChange(e=${e})`);
 			}
 		}
 	}
 
 	private getCustomEditorDiffInputInfo(input: EditorInput | undefined): CustomEditorDiffInputInfo | undefined {
 		if (input instanceof CustomEditorDiffInput) {
+			consoleObservableLogger.debug(`>>> Entering getCustomEditorDiffInputInfo(input=${input})`);
 			return {
 				viewType: input.viewType,
 				originalResource: input.originalResource,
@@ -332,21 +351,30 @@ export class CustomEditorService extends Disposable implements ICustomEditorServ
 	public get models() { return this._models; }
 
 	public getCustomEditor(viewType: string): CustomEditorInfo | undefined {
+		consoleObservableLogger.debug(`>>> Entering getCustomEditor(viewType=${viewType})`);
+		consoleObservableLogger.debug(`<<< Exiting getCustomEditor(viewType=${viewType})`);
 		return this._contributedEditors.get(viewType);
 	}
 
 	public getContributedCustomEditors(resource: URI): CustomEditorInfoCollection {
+		consoleObservableLogger.debug(`>>> Entering getContributedCustomEditors(resource=${resource})`);
+		consoleObservableLogger.debug(`<<< Exiting getContributedCustomEditors(resource=${resource})`);
 		return new CustomEditorInfoCollection(this._contributedEditors.getContributedEditors(resource));
 	}
 
 	public getUserConfiguredCustomEditors(resource: URI): CustomEditorInfoCollection {
+		consoleObservableLogger.debug(`>>> Entering getUserConfiguredCustomEditors(resource=${resource})`);
 		const resourceAssocations = this.editorResolverService.getAssociationsForResource(resource);
+		consoleObservableLogger.debug(`getUserConfiguredCustomEditors(resource=${resource}): resourceAssocations → ${resourceAssocations}`);
+		consoleObservableLogger.debug(`<<< Exiting getUserConfiguredCustomEditors(resource=${resource})`);
 		return new CustomEditorInfoCollection(
 			coalesce(resourceAssocations
 				.map(association => this._contributedEditors.get(association.viewType))));
 	}
 
 	public getAllCustomEditors(resource: URI): CustomEditorInfoCollection {
+		consoleObservableLogger.debug(`>>> Entering getAllCustomEditors(resource=${resource})`);
+		consoleObservableLogger.debug(`<<< Exiting getAllCustomEditors(resource=${resource})`);
 		return new CustomEditorInfoCollection([
 			...this.getUserConfiguredCustomEditors(resource).allEditors,
 			...this.getContributedCustomEditors(resource).allEditors,
@@ -355,6 +383,8 @@ export class CustomEditorService extends Disposable implements ICustomEditorServ
 
 	public registerCustomEditorCapabilities(viewType: string, options: CustomEditorCapabilities): IDisposable {
 		if (this._editorCapabilities.has(viewType)) {
+			consoleObservableLogger.debug(`>>> Entering registerCustomEditorCapabilities(viewType=${viewType},options=${options})`);
+			consoleObservableLogger.debug(`<<< Exiting registerCustomEditorCapabilities(viewType=${viewType},options=${options})`);
 			throw new Error(`Capabilities for ${viewType} already set`);
 		}
 		this._editorCapabilities.set(viewType, options);
@@ -366,6 +396,8 @@ export class CustomEditorService extends Disposable implements ICustomEditorServ
 	}
 
 	public getCustomEditorCapabilities(viewType: string): CustomEditorCapabilities | undefined {
+		consoleObservableLogger.debug(`>>> Entering getCustomEditorCapabilities(viewType=${viewType})`);
+		consoleObservableLogger.debug(`<<< Exiting getCustomEditorCapabilities(viewType=${viewType})`);
 		return this._editorCapabilities.get(viewType);
 	}
 
@@ -374,6 +406,8 @@ export class CustomEditorService extends Disposable implements ICustomEditorServ
 		const input = activeEditorPane?.input;
 		const diffInfo = this.getCustomEditorDiffInputInfo(input);
 		if (diffInfo) {
+			consoleObservableLogger.debug(`>>> Entering getActiveCustomEditorId(group=${group})`);
+		consoleObservableLogger.debug(`<<< Exiting getActiveCustomEditorId(group=${group})`);
 			return diffInfo.viewType;
 		}
 
@@ -381,13 +415,20 @@ export class CustomEditorService extends Disposable implements ICustomEditorServ
 	}
 
 	private getActiveCustomEditorDiffCanToggleLayout(group: IEditorGroup): boolean {
+		consoleObservableLogger.debug(`>>> Entering getActiveCustomEditorDiffCanToggleLayout(group=${group})`);
 		const diffInfo = this.getCustomEditorDiffInputInfo(group.activeEditorPane?.input);
+		consoleObservableLogger.debug(`getActiveCustomEditorDiffCanToggleLayout(group=${group}): diffInfo → ${diffInfo}`);
 		const capabilities = diffInfo ? this.getCustomEditorCapabilities(diffInfo.viewType) : undefined;
+		consoleObservableLogger.debug(`getActiveCustomEditorDiffCanToggleLayout(group=${group}): capabilities → ${capabilities}`);
+		consoleObservableLogger.debug(`<<< Exiting getActiveCustomEditorDiffCanToggleLayout(group=${group})`);
 		return capabilities?.supportsInlineDiff === true && capabilities.supportsSideBySideDiff === true;
 	}
 
 	private getActiveCustomEditorTextDiff(group: IEditorGroup): boolean {
+		consoleObservableLogger.debug(`>>> Entering getActiveCustomEditorTextDiff(group=${group})`);
 		const diffInfo = this.getCustomEditorDiffInputInfo(group.activeEditorPane?.input);
+		consoleObservableLogger.debug(`getActiveCustomEditorTextDiff(group=${group}): diffInfo → ${diffInfo}`);
+		consoleObservableLogger.debug(`<<< Exiting getActiveCustomEditorTextDiff(group=${group})`);
 		return !!diffInfo && this.getCustomEditorCapabilities(diffInfo.viewType)?.isTextEditor === true;
 	}
 
@@ -395,6 +436,8 @@ export class CustomEditorService extends Disposable implements ICustomEditorServ
 		const activeEditorPane = group.activeEditorPane;
 		const resource = activeEditorPane?.input?.resource;
 		if (!resource) {
+			consoleObservableLogger.debug(`>>> Entering getCustomEditorIsEditable(group=${group})`);
+		consoleObservableLogger.debug(`<<< Exiting getCustomEditorIsEditable(group=${group})`);
 			return false;
 		}
 
@@ -402,17 +445,22 @@ export class CustomEditorService extends Disposable implements ICustomEditorServ
 	}
 
 	private handleDeletedFile(resource: URI): void {
+		consoleObservableLogger.debug(`>>> Entering handleDeletedFile(resource=${resource})`);
 		// Dispose all custom editor models associated with the deleted resource
 		// to prevent stale references that can cause issues when recreating files with the same name
 		this._models.disposeAllModelsForResource(resource);
+		consoleObservableLogger.debug(`<<< Exiting handleDeletedFile(resource=${resource})`);
 	}
 
 	private async handleMovedFileInOpenedFileEditors(oldResource: URI, newResource: URI): Promise<void> {
 		if (extname(oldResource).toLowerCase() === extname(newResource).toLowerCase()) {
+			consoleObservableLogger.debug(`>>> Entering handleMovedFileInOpenedFileEditors(oldResource=${oldResource},newResource=${newResource})`);
+			consoleObservableLogger.debug(`<<< Exiting handleMovedFileInOpenedFileEditors(oldResource=${oldResource},newResource=${newResource})`);
 			return;
 		}
 
 		const possibleEditors = this.getAllCustomEditors(newResource);
+		consoleObservableLogger.debug(`handleMovedFileInOpenedFileEditors(oldResource=${oldResource},newResource=${newResource}): possibleEditors → ${possibleEditors}`);
 
 		// See if we have any non-optional custom editor for this resource
 		if (!possibleEditors.allEditors.some(editor => editor.priority.editor !== RegisteredEditorPriority.option)) {
@@ -421,6 +469,7 @@ export class CustomEditorService extends Disposable implements ICustomEditorServ
 
 		// If so, check all editors to see if there are any file editors open for the new resource
 		const editorsToReplace = new Map<GroupIdentifier, EditorInput[]>();
+		consoleObservableLogger.debug(`handleMovedFileInOpenedFileEditors(oldResource=${oldResource},newResource=${newResource}): editorsToReplace → ${editorsToReplace}`);
 		for (const group of this.editorGroupService.groups) {
 			for (const editor of group.editors) {
 				if (this._fileEditorFactory.isFileEditor(editor)
@@ -428,6 +477,7 @@ export class CustomEditorService extends Disposable implements ICustomEditorServ
 					&& isEqual(editor.resource, newResource)
 				) {
 					let entry = editorsToReplace.get(group.id);
+					consoleObservableLogger.debug(`handleMovedFileInOpenedFileEditors(oldResource=${oldResource},newResource=${newResource}): entry → ${entry}`);
 					if (!entry) {
 						entry = [];
 						editorsToReplace.set(group.id, entry);

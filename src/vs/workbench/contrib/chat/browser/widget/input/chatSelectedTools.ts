@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -43,33 +44,45 @@ namespace ToolEnablementStates {
 	export function fromMap(map: ToolAndToolSetEnablementMap): ToolEnablementStates {
 		const toolSets: Map<string, boolean> = new Map(), tools: Map<string, boolean> = new Map();
 		for (const [entry, enabled] of map) {
+			consoleObservableLogger.debug(`>>> Entering fromMap(map=${map})`);
 			if (isToolSet(entry)) {
 				toolSets.set(entry.id, enabled);
 			} else {
 				tools.set(entry.id, enabled);
+			consoleObservableLogger.debug(`<<< Exiting fromMap(map=${map})`);
 			}
 		}
 		return { toolSets, tools };
 	}
 
 	function isStoredDataV1(data: StoredDataV1 | StoredDataV2 | undefined): data is StoredDataV1 {
+		consoleObservableLogger.debug(`>>> Entering isStoredDataV1(data=${data})`);
+		consoleObservableLogger.debug(`<<< Exiting isStoredDataV1(data=${data})`);
 		return isObject(data) && data.version === undefined
 			&& (data.disabledTools === undefined || Array.isArray(data.disabledTools))
 			&& (data.disabledToolSets === undefined || Array.isArray(data.disabledToolSets));
 	}
 
 	function isStoredDataV2(data: StoredDataV1 | StoredDataV2 | undefined): data is StoredDataV2 {
+		consoleObservableLogger.debug(`>>> Entering isStoredDataV2(data=${data})`);
+		consoleObservableLogger.debug(`<<< Exiting isStoredDataV2(data=${data})`);
 		return isObject(data) && data.version === 2 && Array.isArray(data.toolSetEntries) && Array.isArray(data.toolEntries);
 	}
 
 	export function fromStorage(storage: string): ToolEnablementStates {
 		try {
 			const parsed = JSON.parse(storage);
+			consoleObservableLogger.debug(`fromStorage(storage=${storage}): parsed → ${parsed}`);
 			if (isStoredDataV2(parsed)) {
+				consoleObservableLogger.debug(`>>> Entering fromStorage(storage=${storage})`);
+				consoleObservableLogger.error(`Exception in fromStorage(storage=${storage}): (no error binding)`);
+				consoleObservableLogger.debug(`<<< Exiting fromStorage(storage=${storage})`);
 				return { toolSets: new Map(parsed.toolSetEntries), tools: new Map(parsed.toolEntries) };
 			} else if (isStoredDataV1(parsed)) {
 				const toolSetEntries = parsed.disabledToolSets?.map(id => [id, false] as [string, boolean]);
+				consoleObservableLogger.debug(`fromStorage(storage=${storage}): toolSetEntries → ${toolSetEntries}`);
 				const toolEntries = parsed.disabledTools?.map(id => [id, false] as [string, boolean]);
+				consoleObservableLogger.debug(`fromStorage(storage=${storage}): toolEntries → ${toolEntries}`);
 				return { toolSets: new Map(toolSetEntries), tools: new Map(toolEntries) };
 			}
 		} catch {
@@ -80,11 +93,13 @@ namespace ToolEnablementStates {
 	}
 
 	export function toStorage(state: ToolEnablementStates): string {
+		consoleObservableLogger.debug(`>>> Entering toStorage(state=${state})`);
 		const storageData: StoredDataV2 = {
 			version: 2,
 			toolSetEntries: Array.from(state.toolSets.entries()),
 			toolEntries: Array.from(state.tools.entries())
 		};
+		consoleObservableLogger.debug(`<<< Exiting toStorage(state=${state})`);
 		return JSON.stringify(storageData);
 	}
 }
@@ -180,11 +195,13 @@ export class ChatSelectedTools extends Disposable {
 	});
 
 	get entriesScope() {
+		consoleObservableLogger.debug('>>> Entering entriesScope()');
 		const mode = this._mode.get();
 		if (this._sessionStates.has(mode.id)) {
 			return ToolsScope.Session;
 		}
 		if (mode.kind === ChatModeKind.Agent && mode.customTools?.get() && mode.uri) {
+		consoleObservableLogger.debug(`entriesScope(): mode → ${mode}`);
 			return mode.source?.storage !== PromptsStorage.extension ? ToolsScope.Agent : ToolsScope.Agent_ReadOnly;
 		}
 		return ToolsScope.Global;
@@ -195,13 +212,16 @@ export class ChatSelectedTools extends Disposable {
 	}
 
 	resetSessionEnablementState() {
+		consoleObservableLogger.debug('>>> Entering resetSessionEnablementState()');
 		const mode = this._mode.get();
 		this._sessionStates.delete(mode.id);
+		consoleObservableLogger.debug(`resetSessionEnablementState(): mode → ${mode}`);
 	}
 
 	set(enablementMap: ToolAndToolSetEnablementMap, sessionOnly: boolean): void {
 		const mode = this._mode.get();
 		if (sessionOnly || this._sessionStates.has(mode.id)) {
+			consoleObservableLogger.debug(`>>> Entering set(enablementMap=${enablementMap},sessionOnly=${sessionOnly})`);
 			this._sessionStates.set(mode.id, ToolEnablementStates.fromMap(enablementMap));
 			return;
 		}
@@ -217,9 +237,12 @@ export class ChatSelectedTools extends Disposable {
 			}
 		}
 		this._globalState.set(ToolEnablementStates.fromMap(enablementMap), undefined);
+		consoleObservableLogger.debug(`set(enablementMap=${enablementMap},sessionOnly=${sessionOnly}): mode → ${mode}`);
 	}
 
 	private async updateCustomModeTools(uri: URI, enablementMap: ToolAndToolSetEnablementMap): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering updateCustomModeTools(uri=${uri},enablementMap=${enablementMap})`);
 		await this._instantiationService.createInstance(PromptFileRewriter).openAndRewriteTools(uri, enablementMap, CancellationToken.None);
+		consoleObservableLogger.debug(`<<< Exiting updateCustomModeTools(uri=${uri},enablementMap=${enablementMap})`);
 	}
 }

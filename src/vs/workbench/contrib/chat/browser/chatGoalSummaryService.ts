@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -108,6 +109,7 @@ export class ChatGoalSummaryService implements IChatGoalSummaryService {
 
 		let text = '';
 		for await (const part of response.stream) {
+			consoleObservableLogger.debug('>>> Entering await()');
 			if (token.isCancellationRequested) {
 				return undefined;
 			}
@@ -119,6 +121,7 @@ export class ChatGoalSummaryService implements IChatGoalSummaryService {
 				}
 			} else if (part.type === 'text') {
 				text += part.value;
+				consoleObservableLogger.debug('<<< Exiting await()');
 			}
 		}
 		await response.result;
@@ -141,6 +144,7 @@ export class ChatGoalSummaryService implements IChatGoalSummaryService {
 export function cleanGoalSummary(raw: string): string | undefined {
 	let s = raw.trim();
 	if (!s) {
+		consoleObservableLogger.debug(`>>> Entering cleanGoalSummary(raw=${raw})`);
 		return undefined;
 	}
 	// Strip surrounding quotes and any leading "Goal:" the model may have added.

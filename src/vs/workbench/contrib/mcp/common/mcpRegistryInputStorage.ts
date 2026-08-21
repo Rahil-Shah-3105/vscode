@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -89,45 +90,58 @@ export class McpRegistryInputStorage extends Disposable {
 
 	/** Deletes all collection data from storage. */
 	public clearAll() {
+		consoleObservableLogger.debug('>>> Entering clearAll()');
 		this._record.value.values = {};
 		this._record.value.secrets = undefined;
 		this._record.value.unsealedSecrets = undefined;
 		this._didChange = true;
+		consoleObservableLogger.debug(`clearAll(): this._didChange → ${this._didChange}`);
 	}
 
 	/** Delete a single collection data from the storage. */
 	public async clear(inputKey: string) {
+		consoleObservableLogger.debug(`>>> Entering clear(inputKey=${inputKey})`);
 		const secrets = await this._unsealSecrets();
 		delete this._record.value.values[inputKey];
 		this._didChange = true;
 
+		consoleObservableLogger.debug(`clear(inputKey=${inputKey}): this._didChange → ${this._didChange}`);
 		if (secrets.hasOwnProperty(inputKey)) {
 			delete secrets[inputKey];
 			await this._sealSecrets();
+			consoleObservableLogger.debug(`<<< Exiting clear(inputKey=${inputKey})`);
 		}
 	}
 
 	/** Gets a mapping of saved input data. */
 	public async getMap() {
+		consoleObservableLogger.debug('>>> Entering getMap()');
 		const secrets = await this._unsealSecrets();
 		return { ...this._record.value.values, ...secrets };
 	}
 
 	/** Updates the input data mapping. */
 	public async setPlainText(values: Record<string, IResolvedValue>) {
+		consoleObservableLogger.debug(`>>> Entering setPlainText(values=${values})`);
 		Object.assign(this._record.value.values, values);
 		this._didChange = true;
+		consoleObservableLogger.debug(`setPlainText(values=${values}): this._didChange → ${this._didChange}`);
 	}
 
 	/** Updates the input secrets mapping. */
 	public async setSecrets(values: Record<string, IResolvedValue>) {
+		consoleObservableLogger.debug(`>>> Entering setSecrets(values=${values})`);
 		const unsealed = await this._unsealSecrets();
 		Object.assign(unsealed, values);
+		consoleObservableLogger.debug(`setSecrets(values=${values}): unsealed → ${unsealed}`);
 		await this._sealSecrets();
+		consoleObservableLogger.debug(`<<< Exiting setSecrets(values=${values})`);
 	}
 
 	private async _sealSecrets() {
+		consoleObservableLogger.debug('>>> Entering _sealSecrets()');
 		const key = await this._getEncryptionKey.value;
+		consoleObservableLogger.debug('<<< Exiting _sealSecrets()');
 		return this._secretsSealerSequencer.queue(async () => {
 			if (!this._record.value.unsealedSecrets || isEmptyObject(this._record.value.unsealedSecrets)) {
 				this._record.value.secrets = undefined;
@@ -135,6 +149,7 @@ export class McpRegistryInputStorage extends Disposable {
 			}
 
 			const toSeal = JSON.stringify(this._record.value.unsealedSecrets);
+			consoleObservableLogger.debug(`_sealSecrets(): toSeal → ${toSeal}`);
 			const iv = crypto.getRandomValues(new Uint8Array(MCP_ENCRYPTION_IV_LENGTH));
 			const encrypted = await crypto.subtle.encrypt(
 				{ name: MCP_ENCRYPTION_KEY_ALGORITHM, iv: iv.buffer },
@@ -142,7 +157,9 @@ export class McpRegistryInputStorage extends Disposable {
 				new TextEncoder().encode(toSeal).buffer as ArrayBuffer,
 			);
 
+			consoleObservableLogger.debug(`_sealSecrets(): iv → ${iv}`);
 			const enc = encodeBase64(VSBuffer.wrap(new Uint8Array(encrypted)));
+			consoleObservableLogger.debug(`_sealSecrets(): enc → ${enc}`);
 			this._record.value.secrets = { iv: encodeBase64(VSBuffer.wrap(iv)), value: enc };
 			this._didChange = true;
 		});
@@ -150,6 +167,9 @@ export class McpRegistryInputStorage extends Disposable {
 
 	private async _unsealSecrets(): Promise<Record<string, IResolvedValue>> {
 		if (!this._record.value.secrets) {
+			consoleObservableLogger.debug('>>> Entering _unsealSecrets()');
+			consoleObservableLogger.error('Exception in _unsealSecrets():', (e as Error).message, e);
+			consoleObservableLogger.debug('<<< Exiting _unsealSecrets()');
 			return this._record.value.unsealedSecrets ??= {};
 		}
 
@@ -159,7 +179,9 @@ export class McpRegistryInputStorage extends Disposable {
 
 		try {
 			const key = await this._getEncryptionKey.value;
+			consoleObservableLogger.warn(`_unsealSecrets(): key → ${key}`);
 			const iv = decodeBase64(this._record.value.secrets.iv);
+			consoleObservableLogger.debug(`_unsealSecrets(): iv → ${iv}`);
 			const encrypted = decodeBase64(this._record.value.secrets.value);
 
 			const decrypted = await crypto.subtle.decrypt(
@@ -168,6 +190,7 @@ export class McpRegistryInputStorage extends Disposable {
 				encrypted.buffer as Uint8Array<ArrayBuffer>,
 			);
 
+			consoleObservableLogger.debug(`_unsealSecrets(): encrypted → ${encrypted}`);
 			const unsealedSecrets = JSON.parse(new TextDecoder().decode(decrypted));
 			this._record.value.unsealedSecrets = unsealedSecrets;
 			return unsealedSecrets;

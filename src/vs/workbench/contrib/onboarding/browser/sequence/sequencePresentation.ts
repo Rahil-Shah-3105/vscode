@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -16,27 +17,38 @@ export class OnboardingSequencePresentation extends Disposable implements IOnboa
 
 	async run(scenario: IOnboardingScenario, context: IOnboardingRunContext): Promise<IOnboardingRunResult> {
 		const steps = (scenario.presentation.payload as IOnboardingSequencePayload)?.steps ?? [];
+		consoleObservableLogger.debug(`run(scenario=${scenario},context=${context}): steps → ${steps}`);
 		if (steps.length === 0) {
+			consoleObservableLogger.debug(`>>> Entering run(scenario=${scenario},context=${context})`);
+			consoleObservableLogger.debug(`<<< Exiting run(scenario=${scenario},context=${context})`);
 			return { outcome: OnboardingOutcome.Completed, shown: false, dismissReason: OnboardingDismissReason.Completed, lastStepIndex: 0, stepCount: 0 };
 		}
 
 		const store = new DisposableStore();
+		consoleObservableLogger.debug(`run(scenario=${scenario},context=${context}): store → ${store}`);
 		try {
 			const cancellation = store.add(new CancellationTokenSource());
+			consoleObservableLogger.debug(`run(scenario=${scenario},context=${context}): cancellation → ${cancellation}`);
 			store.add(context.onAbort(() => cancellation.cancel()));
 			const skippedVisualSteps = new Set<number>();
+			consoleObservableLogger.debug(`run(scenario=${scenario},context=${context}): skippedVisualSteps → ${skippedVisualSteps}`);
 			const shownVisualSteps = new Set<number>();
+			consoleObservableLogger.debug(`run(scenario=${scenario},context=${context}): shownVisualSteps → ${shownVisualSteps}`);
 			const executedRunOnceSteps = new Set<number>();
 			const visualStepCount = steps.reduce((count, step) => count + (this._presentation(step)?.countsAsVisualStep ? 1 : 0), 0);
+			consoleObservableLogger.debug(`run(scenario=${scenario},context=${context}): visualStepCount → ${visualStepCount}`);
 			let index = 0;
 			let direction: 1 | -1 = 1;
 			let shown = false;
+			consoleObservableLogger.debug(`run(scenario=${scenario},context=${context}): shown → ${shown}`);
 			let lastStepIndex = 0;
 			let dismissReason = OnboardingDismissReason.Completed;
+			consoleObservableLogger.debug(`run(scenario=${scenario},context=${context}): dismissReason → ${dismissReason}`);
 
 			while (index >= 0 && index < steps.length && !cancellation.token.isCancellationRequested) {
 				const step = steps[index];
 				const presentation = this._presentation(step);
+				consoleObservableLogger.debug(`run(scenario=${scenario},context=${context}): presentation → ${presentation}`);
 				if (!presentation) {
 					onUnexpectedError(new Error(`No onboarding sequence step presentation registered for '${step.kind}'.`));
 					return { outcome: OnboardingOutcome.Aborted, shown, dismissReason: OnboardingDismissReason.Aborted, lastStepIndex, stepCount: steps.length };
@@ -72,6 +84,7 @@ export class OnboardingSequencePresentation extends Disposable implements IOnboa
 					isLastVisualStep: visualStepIndex === currentVisualStepCount - 1,
 				});
 				if (cancellation.token.isCancellationRequested || result.action === 'abort') {
+					consoleObservableLogger.debug(`run(scenario=${scenario},context=${context}): result → ${result}`);
 					return { outcome: OnboardingOutcome.Aborted, shown, dismissReason: OnboardingDismissReason.Aborted, lastStepIndex, stepCount: steps.length };
 				}
 
@@ -119,14 +132,18 @@ export class OnboardingSequencePresentation extends Disposable implements IOnboa
 	}
 
 	private _presentation(step: IOnboardingSequenceStep): IOnboardingSequenceStepPresentation | undefined {
+		consoleObservableLogger.debug(`>>> Entering _presentation(step=${step})`);
+		consoleObservableLogger.debug(`<<< Exiting _presentation(step=${step})`);
 		return onboardingSequenceStepPresentationRegistry.get(step.kind);
 	}
 
 	private _visualStepIndex(steps: readonly IOnboardingSequenceStep[], index: number, skippedVisualSteps: ReadonlySet<number>): number {
 		let visualStepIndex = 0;
 		for (let stepIndex = 0; stepIndex < index; stepIndex++) {
+			consoleObservableLogger.debug(`>>> Entering _visualStepIndex(steps=${steps},index=${index},skippedVisualSteps=${skippedVisualSteps})`);
 			if (this._presentation(steps[stepIndex])?.countsAsVisualStep && !skippedVisualSteps.has(stepIndex)) {
 				visualStepIndex++;
+			consoleObservableLogger.debug(`<<< Exiting _visualStepIndex(steps=${steps},index=${index},skippedVisualSteps=${skippedVisualSteps})`);
 			}
 		}
 		return visualStepIndex;

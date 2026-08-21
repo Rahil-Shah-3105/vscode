@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import './media/agentsessionsviewer.css';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { clearNode, h, isHTMLElement } from '../../../../../base/browser/dom.js';
 import { localize } from '../../../../../nls.js';
 import { IIdentityProvider, IListVirtualDelegate, NotSelectableGroupId, NotSelectableGroupIdType } from '../../../../../base/browser/ui/list/list.js';
@@ -111,23 +112,30 @@ class AgentSessionStatusIcon extends Disposable {
 		private readonly accessibilityService: IAccessibilityService,
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(container=${container},getIcon=${getIcon},accessibilityService=${accessibilityService})`);
 
 		this._register(this.accessibilityService.onDidChangeReducedMotion(() => {
 			if (this._lastSession) {
 				this.render(this._lastSession);
+				consoleObservableLogger.debug(`<<< Exiting constructor(container=${container},getIcon=${getIcon},accessibilityService=${accessibilityService})`);
 			}
 		}));
 	}
 
 	setStatus(session: IAgentSession): void {
+		consoleObservableLogger.debug(`>>> Entering setStatus(session=${session})`);
 		this._lastSession = session;
 		this.render(session);
+		consoleObservableLogger.debug(`setStatus(session=${session}): this._lastSession → ${this._lastSession}`);
 	}
 
 	reset(): void {
+		consoleObservableLogger.debug('>>> Entering reset()');
 		this._currentCacheKey = undefined;
 		this._lastSession = undefined;
 		this.spinner.clear();
+		consoleObservableLogger.debug(`reset(): this._currentCacheKey → ${this._currentCacheKey}`);
+		consoleObservableLogger.debug(`reset(): this._lastSession → ${this._lastSession}`);
 		clearNode(this.container);
 	}
 
@@ -136,6 +144,7 @@ class AgentSessionStatusIcon extends Disposable {
 		this.container.style.color = '';
 
 		if ((session.status === AgentSessionStatus.InProgress || session.status === AgentSessionStatus.NeedsInput) && !this.accessibilityService.isMotionReduced()) {
+			consoleObservableLogger.debug(`>>> Entering render(session=${session})`);
 			const isNeedsInput = session.status === AgentSessionStatus.NeedsInput;
 			const cacheKey = isNeedsInput ? AgentSessionStatusIcon.PIXEL_SPINNER_RING_KEY : AgentSessionStatusIcon.PIXEL_SPINNER_GRID_KEY;
 			const color = isNeedsInput ? asCssVariable('list.warningForeground') : asCssVariable('textLink.foreground');
@@ -146,6 +155,7 @@ class AgentSessionStatusIcon extends Disposable {
 
 			this._currentCacheKey = cacheKey;
 			this.spinner.clear();
+			consoleObservableLogger.debug(`render(session=${session}): this._currentCacheKey → ${this._currentCacheKey}`);
 			clearNode(this.container);
 			const spinner = createPixelSpinner(undefined, { variant: isNeedsInput ? 'ring' : 'grid' });
 			this.spinner.value = spinner;
@@ -155,7 +165,9 @@ class AgentSessionStatusIcon extends Disposable {
 		}
 
 		const icon = this.getIcon(session);
+		consoleObservableLogger.debug(`render(session=${session}): icon → ${icon}`);
 		const cacheKey = ThemeIcon.asCSSSelector(icon);
+		consoleObservableLogger.debug(`render(session=${session}): cacheKey → ${cacheKey}`);
 		const color = icon.color ? asCssVariable(icon.color.id) : '';
 		if (this._currentCacheKey === cacheKey) {
 			this.updateActiveIconColor(color);
@@ -166,20 +178,26 @@ class AgentSessionStatusIcon extends Disposable {
 		this.spinner.clear();
 		clearNode(this.container);
 		const iconElement = h(`span${cacheKey}`).root;
+		consoleObservableLogger.debug(`render(session=${session}): iconElement → ${iconElement}`);
 		iconElement.style.color = color;
 		this.container.appendChild(iconElement);
+		consoleObservableLogger.debug(`render(session=${session}): color → ${color}`);
 	}
 
 	private updateActiveIconColor(color: string): void {
 		const activeIcon = this.container.firstElementChild;
 		if (isHTMLElement(activeIcon)) {
+			consoleObservableLogger.debug(`>>> Entering updateActiveIconColor(color=${color})`);
 			activeIcon.style.color = color;
+			consoleObservableLogger.debug(`<<< Exiting updateActiveIconColor(color=${color})`);
 		}
 	}
 }
 
 export function getAgentSessionStatusIcon(session: IAgentSession): ThemeIcon {
 	if (session.status === AgentSessionStatus.InProgress) {
+		consoleObservableLogger.debug(`>>> Entering getAgentSessionStatusIcon(session=${session})`);
+		consoleObservableLogger.debug(`<<< Exiting getAgentSessionStatusIcon(session=${session})`);
 		return { ...Codicon.sessionInProgress, color: themeColorFromId('textLink.foreground') };
 	}
 
@@ -228,7 +246,10 @@ export class AgentSessionRenderer extends Disposable implements ICompressibleTre
 	private static readonly _APPROVAL_ROW_OVERHEAD = 14; // 4px margin-top + 4px padding-top + 4px padding-bottom + 2px border
 
 	static getApprovalRowHeight(label: string): number {
+		consoleObservableLogger.debug(`>>> Entering getApprovalRowHeight(label=${label})`);
 		const lineCount = Math.min(label.split(/\r?\n/).length, AgentSessionRenderer.APPROVAL_ROW_MAX_LINES);
+		consoleObservableLogger.debug(`getApprovalRowHeight(label=${label}): lineCount → ${lineCount}`);
+		consoleObservableLogger.debug(`<<< Exiting getApprovalRowHeight(label=${label})`);
 		return lineCount * AgentSessionRenderer._APPROVAL_ROW_LINE_HEIGHT + AgentSessionRenderer._APPROVAL_ROW_OVERHEAD;
 	}
 
@@ -256,8 +277,10 @@ export class AgentSessionRenderer extends Disposable implements ICompressibleTre
 	}
 
 	renderTemplate(container: HTMLElement): IAgentSessionItemTemplate {
+		consoleObservableLogger.debug(`>>> Entering renderTemplate(container=${container})`);
 		const disposables = new DisposableStore();
 		const elementDisposable = disposables.add(new DisposableStore());
+		consoleObservableLogger.debug(`renderTemplate(container=${container}): elementDisposable → ${elementDisposable}`);
 		container.closest('.monaco-list-row')?.classList.add('agent-session-list-row', 'agent-session-item-row');
 
 		const elements = h(
@@ -296,13 +319,16 @@ export class AgentSessionRenderer extends Disposable implements ICompressibleTre
 		);
 
 		const contextKeyService = disposables.add(this.contextKeyService.createScoped(elements.item));
+		consoleObservableLogger.debug(`renderTemplate(container=${container}): contextKeyService → ${contextKeyService}`);
 		const scopedInstantiationService = disposables.add(this.instantiationService.createChild(new ServiceCollection([IContextKeyService, contextKeyService])));
 		const titleToolbar = disposables.add(scopedInstantiationService.createInstance(MenuWorkbenchToolBar, elements.titleToolbar, MenuId.AgentSessionItemToolbar, {
 			menuOptions: { shouldForwardArgs: true },
 		}));
 
+		consoleObservableLogger.debug(`renderTemplate(container=${container}): scopedInstantiationService → ${scopedInstantiationService}`);
 		container.appendChild(elements.item);
 
+		consoleObservableLogger.debug(`<<< Exiting renderTemplate(container=${container})`);
 		return {
 			element: elements.item,
 			icon: elements.icon,
@@ -343,8 +369,10 @@ export class AgentSessionRenderer extends Disposable implements ICompressibleTre
 
 		// Section label for group hover detection
 		if (this.options.isGroupedByRepository?.()) {
+			consoleObservableLogger.debug(`>>> Entering renderElement(session=${session},index=${index},template=${template},details=${details})`);
 			const repoName = getRepositoryName(session.element);
 			if (repoName) {
+				consoleObservableLogger.debug(`renderElement(session=${session},index=${index},template=${template},details=${details}): repoName → ${repoName}`);
 				template.element.setAttribute('data-section-label', repoName);
 			} else {
 				template.element.removeAttribute('data-section-label');
@@ -369,6 +397,7 @@ export class AgentSessionRenderer extends Disposable implements ICompressibleTre
 
 		// Title
 		const markdownTitle = new MarkdownString(session.element.label);
+		consoleObservableLogger.debug(`renderElement(session=${session},index=${index},template=${template},details=${details}): markdownTitle → ${markdownTitle}`);
 		template.title.setLabel(renderAsPlaintext(markdownTitle), undefined, { matches: createMatches(session.filterData) });
 
 		// Title Actions - Update context keys
@@ -389,7 +418,9 @@ export class AgentSessionRenderer extends Disposable implements ICompressibleTre
 		template.pendingVoiceIndicator.className = 'agent-session-pending-voice-indicator ' + ThemeIcon.asClassName(Codicon.unmute);
 		template.pendingVoiceIndicator.title = localize('pendingVoiceResponse', "Voice response ready");
 		const updatePendingVoice = () => {
+			consoleObservableLogger.debug('>>> Entering updatePendingVoice()');
 			template.pendingVoiceIndicator.classList.toggle('visible', this.voicePlaybackService.hasPendingResponse(sessionResource));
+			consoleObservableLogger.debug('<<< Exiting updatePendingVoice()');
 		};
 		template.elementDisposable.add(autorun(reader => {
 			this.voicePlaybackService.pendingResponseVersion.read(reader);
@@ -398,9 +429,11 @@ export class AgentSessionRenderer extends Disposable implements ICompressibleTre
 
 		// Badge
 		const hasBadge = this.renderBadge(session, template);
+		consoleObservableLogger.debug(`renderElement(session=${session},index=${index},template=${template},details=${details}): hasBadge → ${hasBadge}`);
 
 		// Diff information
 		let hasDiff = false;
+		consoleObservableLogger.debug(`renderElement(session=${session},index=${index},template=${template},details=${details}): hasDiff → ${hasDiff}`);
 		const { changes: diff } = session.element;
 		if (!isSessionInProgressStatus(session.element.status) && diff && hasValidDiff(diff)) {
 			if (this.renderDiff(session, template)) {
@@ -413,6 +446,7 @@ export class AgentSessionRenderer extends Disposable implements ICompressibleTre
 			session.element.providerType === AgentSessionProviders.Background ||
 			session.element.providerType === AgentSessionProviders.Cloud
 		) {
+			consoleObservableLogger.debug(`renderElement(session=${session},index=${index},template=${template},details=${details}): hasAgentSessionChanges → ${hasAgentSessionChanges}`);
 			// Background and Cloud agents provide the list of changes directly,
 			// so we have to use the list of changes to determine whether to show
 			// the "View All Changes" action
@@ -426,12 +460,15 @@ export class AgentSessionRenderer extends Disposable implements ICompressibleTre
 
 		// Description
 		const hasDescription = this.renderDescription(session, template);
+		consoleObservableLogger.debug(`renderElement(session=${session},index=${index},template=${template},details=${details}): hasDescription → ${hasDescription}`);
 
 		// Status
 		const hasStatus = this.renderStatus(session, template);
+		consoleObservableLogger.debug(`renderElement(session=${session},index=${index},template=${template},details=${details}): hasStatus → ${hasStatus}`);
 
 		// When in progress with a description, only show description in the details row
 		const hideDetails = hasDescription && isSessionInProgressStatus(session.element.status);
+		consoleObservableLogger.debug(`renderElement(session=${session},index=${index},template=${template},details=${details}): hideDetails → ${hideDetails}`);
 		template.badge.classList.toggle('has-badge', hasBadge && !hideDetails);
 		template.diffContainer.classList.toggle('has-diff', hasDiff && !hideDetails);
 		template.statusContainer.classList.toggle('hidden', hideDetails);
@@ -449,19 +486,27 @@ export class AgentSessionRenderer extends Disposable implements ICompressibleTre
 
 		// Lazily resolve item details (timing, changes, badge, etc.)
 		this.triggerResolve(session, template);
+		consoleObservableLogger.debug(`<<< Exiting renderElement(session=${session},index=${index},template=${template},details=${details})`);
+		consoleObservableLogger.debug(`>>> Entering renderElement(element=${element},index=${index},template=${template},details=${details})`);
+		consoleObservableLogger.debug(`<<< Exiting renderElement(element=${element},index=${index},template=${template},details=${details})`);
 	}
 
 	private triggerResolve(session: ITreeNode<IAgentSession, FuzzyScore>, template: IAgentSessionItemTemplate): void {
 		const cts = new CancellationTokenSource();
+		consoleObservableLogger.debug(`triggerResolve(session=${session},template=${template}): cts → ${cts}`);
 		template.elementDisposable.add({ dispose() { cts.dispose(true); } });
 
 		this.chatSessionsService.resolveChatSessionItem(session.element.providerType, session.element.resource, cts.token).catch(() => {
+			consoleObservableLogger.debug(`>>> Entering triggerResolve(session=${session},template=${template})`);
+			consoleObservableLogger.error(`Exception in triggerResolve(session=${session},template=${template}): (no error binding)`);
 			// Resolve failures are non-fatal — the item continues to display with whatever data is available
 		});
 	}
 
 	private renderBadge(session: ITreeNode<IAgentSession, FuzzyScore>, template: IAgentSessionItemTemplate): boolean {
 		if (this.options.hideSessionBadge) {
+			consoleObservableLogger.debug(`>>> Entering renderBadge(session=${session},template=${template})`);
+			consoleObservableLogger.debug(`<<< Exiting renderBadge(session=${session},template=${template})`);
 			return false;
 		}
 
@@ -481,10 +526,14 @@ export class AgentSessionRenderer extends Disposable implements ICompressibleTre
 			!session.element.isPinned()
 		) {
 			const raw = typeof badge === 'string' ? badge : badge.value;
+			consoleObservableLogger.debug(`renderBadge(session=${session},template=${template}): raw → ${raw}`);
 			const match = raw.match(/^\$\((?:repo|folder|worktree)\)\s*(.+)/);
+			consoleObservableLogger.debug(`renderBadge(session=${session},template=${template}): match → ${match}`);
 			if (match) {
 				const badgeName = match[1].trim();
+				consoleObservableLogger.debug(`renderBadge(session=${session},template=${template}): badgeName → ${badgeName}`);
 				const repoName = getRepositoryName(session.element);
+				consoleObservableLogger.debug(`renderBadge(session=${session},template=${template}): repoName → ${repoName}`);
 				if (badgeName === repoName) {
 					return false;
 				}
@@ -492,7 +541,9 @@ export class AgentSessionRenderer extends Disposable implements ICompressibleTre
 		}
 
 		const normalisedBadge = this.stripCodicons(badge);
+		consoleObservableLogger.debug(`renderBadge(session=${session},template=${template}): normalisedBadge → ${normalisedBadge}`);
 		const badgeValue = typeof normalisedBadge === 'string' ? normalisedBadge : normalisedBadge.value;
+		consoleObservableLogger.debug(`renderBadge(session=${session},template=${template}): badgeValue → ${badgeValue}`);
 		if (!badgeValue) {
 			return false;
 		}
@@ -504,8 +555,11 @@ export class AgentSessionRenderer extends Disposable implements ICompressibleTre
 
 	private stripCodicons(content: string | IMarkdownString): string | IMarkdownString {
 		const raw = typeof content === 'string' ? content : content.value;
+		consoleObservableLogger.debug(`stripCodicons(content=${content}): raw → ${raw}`);
 		const stripped = raw.replace(/\$\([a-z0-9\-]+\)\s*/gi, '').trim();
 		if (typeof content === 'string') {
+			consoleObservableLogger.debug(`>>> Entering stripCodicons(content=${content})`);
+		consoleObservableLogger.debug(`<<< Exiting stripCodicons(content=${content})`);
 			return stripped;
 		}
 
@@ -514,6 +568,8 @@ export class AgentSessionRenderer extends Disposable implements ICompressibleTre
 
 	private renderMarkdownOrText(content: string | IMarkdownString, container: HTMLElement, disposables: DisposableStore): void {
 		if (typeof content === 'string') {
+			consoleObservableLogger.debug(`>>> Entering renderMarkdownOrText(content=${content},container=${container},disposables=${disposables})`);
+			consoleObservableLogger.debug(`<<< Exiting renderMarkdownOrText(content=${content},container=${container},disposables=${disposables})`);
 			container.textContent = content;
 		} else {
 			disposables.add(this.markdownRendererService.render(content, {
@@ -526,11 +582,15 @@ export class AgentSessionRenderer extends Disposable implements ICompressibleTre
 				},
 			}, container));
 		}
+		consoleObservableLogger.debug(`renderMarkdownOrText(content=${content},container=${container},disposables=${disposables}): container.textContent → ${container.textContent}`);
 	}
 
 	private renderDiff(session: ITreeNode<IAgentSession, FuzzyScore>, template: IAgentSessionItemTemplate): boolean {
 		const diff = getAgentChangesSummary(session.element.changes);
+		consoleObservableLogger.debug(`renderDiff(session=${session},template=${template}): diff → ${diff}`);
 		if (!diff) {
+			consoleObservableLogger.debug(`>>> Entering renderDiff(session=${session},template=${template})`);
+			consoleObservableLogger.debug(`<<< Exiting renderDiff(session=${session},template=${template})`);
 			return false;
 		}
 
@@ -550,13 +610,17 @@ export class AgentSessionRenderer extends Disposable implements ICompressibleTre
 	}
 
 	private getIcon(session: IAgentSession): ThemeIcon {
+		consoleObservableLogger.debug(`>>> Entering getIcon(session=${session})`);
+		consoleObservableLogger.debug(`<<< Exiting getIcon(session=${session})`);
 		return getAgentSessionStatusIcon(session);
 	}
 
 	private renderDescription(session: ITreeNode<IAgentSession, FuzzyScore>, template: IAgentSessionItemTemplate): boolean {
 		const description = session.element.description;
 		if (description) {
+			consoleObservableLogger.debug(`>>> Entering renderDescription(session=${session},template=${template})`);
 			this.renderMarkdownOrText(description, template.description, template.elementDisposable);
+			consoleObservableLogger.debug(`<<< Exiting renderDescription(session=${session},template=${template})`);
 			return true;
 		}
 
@@ -579,6 +643,8 @@ export class AgentSessionRenderer extends Disposable implements ICompressibleTre
 	private toDuration(startTime: number, endTime: number, useFullTimeWords: boolean, disallowNow: boolean): string {
 		const elapsed = Math.max(Math.round((endTime - startTime) / 1000) * 1000, 1000 /* clamp to 1s */);
 		if (!disallowNow && elapsed < 60000) {
+			consoleObservableLogger.debug(`>>> Entering toDuration(startTime=${startTime},endTime=${endTime},useFullTimeWords=${useFullTimeWords},disallowNow=${disallowNow})`);
+		consoleObservableLogger.debug(`<<< Exiting toDuration(startTime=${startTime},endTime=${endTime},useFullTimeWords=${useFullTimeWords},disallowNow=${disallowNow})`);
 			return localize('secondsDuration', "now");
 		}
 
@@ -594,8 +660,11 @@ export class AgentSessionRenderer extends Disposable implements ICompressibleTre
 			: undefined;
 
 		const getStatusText = (session: IAgentSession) => {
+			consoleObservableLogger.debug(`>>> Entering renderStatus(session=${session},template=${template})`);
 			let timeLabel: string | undefined;
 			if (session.status === AgentSessionStatus.InProgress && session.timing.lastRequestStarted) {
+				consoleObservableLogger.debug(`>>> Entering getStatusText(session=${session})`);
+				consoleObservableLogger.debug(`<<< Exiting getStatusText(session=${session})`);
 				timeLabel = this.toDuration(session.timing.lastRequestStarted, Date.now(), false, false);
 			}
 
@@ -604,6 +673,8 @@ export class AgentSessionRenderer extends Disposable implements ICompressibleTre
 					? session.timing.lastRequestEnded ?? session.timing.created
 					: session.timing.created;
 				const seconds = Math.round((new Date().getTime() - date) / 1000);
+				consoleObservableLogger.debug(`getStatusText(session=${session}): date → ${date}`);
+				consoleObservableLogger.debug(`getStatusText(session=${session}): seconds → ${seconds}`);
 				if (seconds < 60) {
 					timeLabel = localize('secondsDuration', "now");
 				} else {
@@ -611,12 +682,16 @@ export class AgentSessionRenderer extends Disposable implements ICompressibleTre
 				}
 			}
 
+			consoleObservableLogger.debug(`>>> Entering getRepositoryName(session=${session})`);
+			consoleObservableLogger.debug(`<<< Exiting getRepositoryName(session=${session})`);
+			consoleObservableLogger.debug(`<<< Exiting renderStatus(session=${session},template=${template})`);
 			return repoPrefix ? `${repoPrefix} \u00B7 ${timeLabel}` : timeLabel;
 		};
 
 		// Time label
 		template.statusTime.textContent = getStatusText(session.element);
 		const timer = template.elementDisposable.add(new IntervalTimer());
+		consoleObservableLogger.debug(`renderStatus(session=${session},template=${template}): timer → ${timer}`);
 		timer.cancelAndSet(() => template.statusTime.textContent = getStatusText(session.element), session.element.status === AgentSessionStatus.InProgress ? 1000 /* every second */ : 60 * 1000 /* every minute */);
 
 		return true;
@@ -624,6 +699,8 @@ export class AgentSessionRenderer extends Disposable implements ICompressibleTre
 
 	private renderHover(session: ITreeNode<IAgentSession, FuzzyScore>, template: IAgentSessionItemTemplate): void {
 		if (this.options.disableHover) {
+			consoleObservableLogger.debug(`>>> Entering renderHover(session=${session},template=${template})`);
+			consoleObservableLogger.debug(`<<< Exiting renderHover(session=${session},template=${template})`);
 			return;
 		}
 
@@ -639,8 +716,10 @@ export class AgentSessionRenderer extends Disposable implements ICompressibleTre
 
 	private buildHoverContent(session: IAgentSession): IDelayedHoverOptions {
 		if (this.sessionHover.value?.session.resource.toString() !== session.resource.toString()) {
+			consoleObservableLogger.debug(`>>> Entering buildHoverContent(session=${session})`);
 			// note: hover service use mouseover which triggers again if the mouse moves
 			// within the element. Only recreate the hover widget if the session changed.
+			consoleObservableLogger.debug(`<<< Exiting buildHoverContent(session=${session})`);
 			this.sessionHover.value = this.instantiationService.createInstance(AgentSessionHoverWidget, session);
 		}
 
@@ -671,21 +750,25 @@ export class AgentSessionRenderer extends Disposable implements ICompressibleTre
 
 	private renderApprovalRow(session: ITreeNode<IAgentSession, FuzzyScore>, template: IAgentSessionItemTemplate): void {
 		if (this._approvalModel === undefined) {
+			consoleObservableLogger.debug(`>>> Entering renderApprovalRow(session=${session},template=${template})`);
 			throw new BugIndicatingError('Approval model is required to render approval row');
 		}
 
 		const approvalModel = this._approvalModel;
 		// Initialize from current model state to avoid unnecessary height changes on first render
 		const initialInfo = approvalModel.getApproval(session.element.resource).get();
+		consoleObservableLogger.debug(`renderApprovalRow(session=${session},template=${template}): initialInfo → ${initialInfo}`);
 		let wasVisible = !!initialInfo;
 		template.approvalRow.classList.toggle('visible', wasVisible);
 
 		const buttonStore = template.elementDisposable.add(new DisposableStore());
+		consoleObservableLogger.debug(`renderApprovalRow(session=${session},template=${template}): buttonStore → ${buttonStore}`);
 
 		template.elementDisposable.add(autorun(reader => {
 			buttonStore.clear();
 
 			const info = approvalModel.getApproval(session.element.resource).read(reader);
+			consoleObservableLogger.debug(`renderApprovalRow(session=${session},template=${template}): info → ${info}`);
 			const visible = !!info;
 
 			template.approvalRow.classList.toggle('visible', visible);
@@ -693,13 +776,17 @@ export class AgentSessionRenderer extends Disposable implements ICompressibleTre
 			if (info) {
 				// Render up to 3 lines, each as a separate code block so CSS can truncate per-line
 				const lines = info.label.split('\n');
+				consoleObservableLogger.debug(`renderApprovalRow(session=${session},template=${template}): lines → ${lines}`);
 				const maxLines = AgentSessionRenderer.APPROVAL_ROW_MAX_LINES;
 				const visibleLines = lines.slice(0, maxLines);
+				consoleObservableLogger.debug(`renderApprovalRow(session=${session},template=${template}): visibleLines → ${visibleLines}`);
 				if (lines.length > maxLines) {
 					visibleLines[maxLines - 1] = `${visibleLines[maxLines - 1]} \u2026`;
 				}
 				const langId = info.languageId ?? 'json';
+				consoleObservableLogger.debug(`renderApprovalRow(session=${session},template=${template}): langId → ${langId}`);
 				const labelContent = new MarkdownString();
+				consoleObservableLogger.debug(`renderApprovalRow(session=${session},template=${template}): labelContent → ${labelContent}`);
 				for (const line of visibleLines) {
 					labelContent.appendCodeblock(langId, line);
 				}
@@ -713,6 +800,7 @@ export class AgentSessionRenderer extends Disposable implements ICompressibleTre
 					position: { hoverPosition: HoverPosition.BELOW },
 				}));
 
+				consoleObservableLogger.debug(`renderApprovalRow(session=${session},template=${template}): fullContent → ${fullContent}`);
 				template.approvalButtonContainer.textContent = '';
 				const isActive = this._activeSessionResource.read(reader)?.toString() === session.element.resource.toString();
 				const button = buttonStore.add(new Button(template.approvalButtonContainer, {
@@ -721,26 +809,35 @@ export class AgentSessionRenderer extends Disposable implements ICompressibleTre
 					...defaultButtonStyles
 				}));
 				button.label = localize('allowAction', "Allow");
+				consoleObservableLogger.debug(`renderApprovalRow(session=${session},template=${template}): isActive → ${isActive}`);
+				consoleObservableLogger.debug(`renderApprovalRow(session=${session},template=${template}): button → ${button}`);
 				buttonStore.add(button.onDidClick(() => info.confirm()));
 			}
 
 			if (wasVisible !== visible) {
 				wasVisible = visible;
 				this._onDidChangeItemHeight.fire(session.element);
+				consoleObservableLogger.debug(`renderApprovalRow(session=${session},template=${template}): wasVisible → ${wasVisible}`);
 			}
 		}));
 	}
 
 	renderCompressedElements(node: ITreeNode<ICompressedTreeNode<IAgentSession>, FuzzyScore>, index: number, templateData: IAgentSessionItemTemplate, details?: ITreeElementRenderDetails): void {
+		consoleObservableLogger.debug(`>>> Entering renderCompressedElements(node=${node},index=${index},templateData=${templateData},details=${details})`);
+		consoleObservableLogger.debug(`<<< Exiting renderCompressedElements(node=${node},index=${index},templateData=${templateData},details=${details})`);
 		throw new Error('Should never happen since session is incompressible');
 	}
 
 	disposeElement(element: ITreeNode<IAgentSession, FuzzyScore>, index: number, template: IAgentSessionItemTemplate, details?: ITreeElementRenderDetails): void {
+		consoleObservableLogger.debug(`>>> Entering disposeElement(element=${element},index=${index},template=${template},details=${details})`);
 		template.elementDisposable.clear();
+		consoleObservableLogger.debug('<<< Exiting disposeElement()');
 	}
 
 	disposeTemplate(templateData: IAgentSessionItemTemplate): void {
+		consoleObservableLogger.debug(`>>> Entering disposeTemplate(templateData=${templateData})`);
 		templateData.disposables.dispose();
+		consoleObservableLogger.debug(`<<< Exiting disposeTemplate(templateData=${templateData})`);
 	}
 }
 
@@ -757,6 +854,7 @@ export function toStatusLabel(status: AgentSessionStatus): string {
 			statusLabel = localize('agentSessionFailed', "Failed");
 			break;
 		default:
+		consoleObservableLogger.debug(`<<< Exiting toStatusLabel(status=${status})`);
 			statusLabel = localize('agentSessionCompleted', "Completed");
 	}
 
@@ -830,6 +928,7 @@ export class AgentSessionSectionRenderer implements ICompressibleTreeRenderer<IA
 
 		// Count
 		if (this.sectionOptions.hideSectionCount) {
+			consoleObservableLogger.debug(`>>> Entering renderElement(element=${element},index=${index},template=${template},details=${details})`);
 			template.count.textContent = '';
 		} else {
 			template.count.textContent = String(element.element.sessions.length);
@@ -838,9 +937,13 @@ export class AgentSessionSectionRenderer implements ICompressibleTreeRenderer<IA
 		// Toolbar
 		ChatContextKeys.agentSessionSection.bindTo(template.contextKeyService).set(element.element.section);
 		template.toolbar.context = element.element;
+		consoleObservableLogger.debug(`>>> Entering renderElement(element=${element},_index=${_index},template=${template})`);
+		consoleObservableLogger.debug(`<<< Exiting renderElement(element=${element},_index=${_index},template=${template})`);
 	}
 
 	renderCompressedElements(node: ITreeNode<ICompressedTreeNode<IAgentSessionSection>, FuzzyScore>, index: number, templateData: IAgentSessionSectionTemplate, details?: ITreeElementRenderDetails): void {
+		consoleObservableLogger.debug('>>> Entering renderCompressedElements()');
+		consoleObservableLogger.debug('<<< Exiting renderCompressedElements()');
 		throw new Error('Should never happen since section header is incompressible');
 	}
 
@@ -969,6 +1072,8 @@ export class AgentSessionsListDelegate implements IListVirtualDelegate<AgentSess
 
 	getHeight(element: AgentSessionListItem): number {
 		if (isAgentSessionSection(element)) {
+			consoleObservableLogger.debug(`>>> Entering getHeight(element=${element})`);
+			consoleObservableLogger.debug(`<<< Exiting getHeight(element=${element})`);
 			return this._getSectionHeight();
 		}
 
@@ -977,7 +1082,9 @@ export class AgentSessionsListDelegate implements IListVirtualDelegate<AgentSess
 		}
 
 		let height = this._getItemHeight();
+		consoleObservableLogger.debug(`getHeight(element=${element}): height → ${height}`);
 		const approval = this._approvalModel?.getApproval(element.resource).get();
+		consoleObservableLogger.debug(`getHeight(element=${element}): approval → ${approval}`);
 		if (approval) {
 			height += AgentSessionRenderer.getApprovalRowHeight(approval.label);
 		}
@@ -986,6 +1093,8 @@ export class AgentSessionsListDelegate implements IListVirtualDelegate<AgentSess
 
 	hasDynamicHeight(element: AgentSessionListItem): boolean {
 		if (isAgentSessionShowMore(element) || isAgentSessionShowLess(element)) {
+			consoleObservableLogger.debug(`>>> Entering hasDynamicHeight(element=${element})`);
+		consoleObservableLogger.debug(`<<< Exiting hasDynamicHeight(element=${element})`);
 			return true;
 		}
 		return !!this._approvalModel && isAgentSession(element);
@@ -993,6 +1102,8 @@ export class AgentSessionsListDelegate implements IListVirtualDelegate<AgentSess
 
 	getTemplateId(element: AgentSessionListItem): string {
 		if (isAgentSessionSection(element)) {
+			consoleObservableLogger.debug(`>>> Entering getTemplateId(element=${element})`);
+			consoleObservableLogger.debug(`<<< Exiting getTemplateId(element=${element})`);
 			return AgentSessionSectionRenderer.TEMPLATE_ID;
 		}
 
@@ -1011,6 +1122,10 @@ export class AgentSessionsListDelegate implements IListVirtualDelegate<AgentSess
 export class AgentSessionsAccessibilityProvider implements IListAccessibilityProvider<AgentSessionListItem> {
 
 	getWidgetRole(): AriaRole {
+		consoleObservableLogger.debug('>>> Entering getWidgetRole()');
+		consoleObservableLogger.debug(`>>> Entering getRole(element=${element})`);
+		consoleObservableLogger.debug(`<<< Exiting getRole(element=${element})`);
+		consoleObservableLogger.debug('<<< Exiting getWidgetRole()');
 		return 'list';
 	}
 
@@ -1019,6 +1134,10 @@ export class AgentSessionsAccessibilityProvider implements IListAccessibilityPro
 	}
 
 	getWidgetAriaLabel(): string {
+		consoleObservableLogger.debug('>>> Entering getWidgetAriaLabel()');
+		consoleObservableLogger.debug(`>>> Entering getAriaLabel(element=${element})`);
+		consoleObservableLogger.debug(`<<< Exiting getAriaLabel(element=${element})`);
+		consoleObservableLogger.debug('<<< Exiting getWidgetAriaLabel()');
 		return localize('agentSessions', "Agent Sessions");
 	}
 
@@ -1138,19 +1257,25 @@ export class AgentSessionsDataSource extends Disposable implements IAsyncDataSou
 	}
 
 	expandRepositoryGroup(sectionLabel: string): void {
+		consoleObservableLogger.debug(`>>> Entering expandRepositoryGroup(sectionLabel=${sectionLabel})`);
 		this.expandedRepositoryGroups.add(sectionLabel);
 		this._onDidExpandRepositoryGroup.fire();
+		consoleObservableLogger.debug(`<<< Exiting expandRepositoryGroup(sectionLabel=${sectionLabel})`);
 	}
 
 	collapseRepositoryGroup(sectionLabel: string): void {
+		consoleObservableLogger.debug(`>>> Entering collapseRepositoryGroup(sectionLabel=${sectionLabel})`);
 		this.expandedRepositoryGroups.delete(sectionLabel);
 		this._onDidExpandRepositoryGroup.fire();
+		consoleObservableLogger.debug(`<<< Exiting collapseRepositoryGroup(sectionLabel=${sectionLabel})`);
 	}
 
 	hasChildren(element: IAgentSessionsModel | AgentSessionListItem): boolean {
 
 		// Sessions model
 		if (isAgentSessionsModel(element)) {
+			consoleObservableLogger.debug(`>>> Entering hasChildren(element=${element})`);
+			consoleObservableLogger.debug(`<<< Exiting hasChildren(element=${element})`);
 			return true;
 		}
 
@@ -1169,12 +1294,15 @@ export class AgentSessionsDataSource extends Disposable implements IAsyncDataSou
 
 		// Sessions model
 		if (isAgentSessionsModel(element)) {
+		consoleObservableLogger.debug(`>>> Entering getChildren(element=${element})`);
 
 			// Apply filter if configured
 			let filteredSessions = element.sessions.filter(session => !this.filter?.exclude(session));
+			consoleObservableLogger.debug(`getChildren(element=${element}): filteredSessions → ${filteredSessions}`);
 
 			// Apply sorter unless we group into sections or we are to limit results
 			const limitResultsCount = this.filter?.limitResults?.();
+			consoleObservableLogger.debug(`getChildren(element=${element}): limitResultsCount → ${limitResultsCount}`);
 			if (!this.filter?.groupResults?.() || typeof limitResultsCount === 'number') {
 				filteredSessions.sort(this.sorter.compare.bind(this.sorter));
 			}
@@ -1204,6 +1332,7 @@ export class AgentSessionsDataSource extends Disposable implements IAsyncDataSou
 				if (!this.expandedRepositoryGroups.has(element.label)) {
 					// Collapsed: show limited sessions + "show more"
 					const visible = element.sessions.slice(0, this.repositoryGroupLimit);
+					consoleObservableLogger.debug(`getChildren(element=${element}): visible → ${visible}`);
 					const remainingCount = element.sessions.length - this.repositoryGroupLimit;
 					return [...visible, { showMore: true as const, sectionLabel: element.label, remainingCount }];
 				} else {
@@ -1222,6 +1351,7 @@ export class AgentSessionsDataSource extends Disposable implements IAsyncDataSou
 
 	private groupSessionsIntoSections(sessions: IAgentSession[]): AgentSessionListItem[] {
 		const isCapped = this.filter?.groupResults?.() === AgentSessionsGrouping.Capped;
+		consoleObservableLogger.debug(`groupSessionsIntoSections(sessions=${sessions}): isCapped → ${isCapped}`);
 
 		const sorter = this.sorter;
 		const sortedSessions = sorter instanceof AgentSessionsSorter
@@ -1229,10 +1359,12 @@ export class AgentSessionsDataSource extends Disposable implements IAsyncDataSou
 			: sessions.sort(sorter.compare.bind(sorter));
 
 		if (isCapped) {
+			consoleObservableLogger.debug(`>>> Entering groupSessionsIntoSections(sessions=${sessions})`);
 			if (this.filter?.getExcludes().read) {
 				return sortedSessions; // When filtering to show only unread sessions, show a flat list
 			}
 
+			consoleObservableLogger.debug(`<<< Exiting groupSessionsIntoSections(sessions=${sessions})`);
 			return this.groupSessionsCapped(sortedSessions);
 		} else if (this.filter?.groupResults?.() === AgentSessionsGrouping.Repository) {
 			return this.groupSessionsByRepository(sortedSessions);
@@ -1245,9 +1377,12 @@ export class AgentSessionsDataSource extends Disposable implements IAsyncDataSou
 		const result: AgentSessionListItem[] = [];
 
 		const firstArchivedIndex = sortedSessions.findIndex(session => session.isArchived());
+		consoleObservableLogger.debug(`groupSessionsCapped(sortedSessions=${sortedSessions}): firstArchivedIndex → ${firstArchivedIndex}`);
 		const nonArchivedCount = firstArchivedIndex === -1 ? sortedSessions.length : firstArchivedIndex;
 		const nonArchivedSessions = sortedSessions.slice(0, nonArchivedCount);
+		consoleObservableLogger.debug(`groupSessionsCapped(sortedSessions=${sortedSessions}): nonArchivedSessions → ${nonArchivedSessions}`);
 		const archivedSessions = sortedSessions.slice(nonArchivedCount);
+		consoleObservableLogger.debug(`groupSessionsCapped(sortedSessions=${sortedSessions}): archivedSessions → ${archivedSessions}`);
 
 		// All pinned sessions are always visible
 		const pinnedSessions = nonArchivedSessions.filter(session => session.isPinned());
@@ -1263,6 +1398,7 @@ export class AgentSessionsDataSource extends Disposable implements IAsyncDataSou
 		// Add "More" section for the rest (remaining unpinned + archived)
 		const othersSessions = [...remainingUnpinned, ...archivedSessions];
 		if (othersSessions.length > 0) {
+			consoleObservableLogger.debug(`>>> Entering groupSessionsCapped(sortedSessions=${sortedSessions})`);
 			result.push({
 				section: AgentSessionSection.More,
 				label: AgentSessionSectionLabels[AgentSessionSection.More],
@@ -1276,13 +1412,17 @@ export class AgentSessionsDataSource extends Disposable implements IAsyncDataSou
 	private groupSessionsByDate(sortedSessions: IAgentSession[]): AgentSessionListItem[] {
 		const result: AgentSessionListItem[] = [];
 		const sortBy = this.filter?.sortResults?.();
+		consoleObservableLogger.debug(`groupSessionsByDate(sortedSessions=${sortedSessions}): sortBy → ${sortBy}`);
 		const groupedSessions = groupAgentSessionsByDate(sortedSessions, sortBy);
+		consoleObservableLogger.debug(`groupSessionsByDate(sortedSessions=${sortedSessions}): groupedSessions → ${groupedSessions}`);
 
 		for (const { sessions, section, label } of groupedSessions.values()) {
+			consoleObservableLogger.debug(`>>> Entering groupSessionsByDate(sortedSessions=${sortedSessions})`);
 			if (sessions.length === 0) {
 				continue;
 			}
 
+			consoleObservableLogger.debug(`<<< Exiting groupSessionsByDate(sortedSessions=${sortedSessions})`);
 			result.push({ section, label, sessions });
 		}
 
@@ -1291,11 +1431,13 @@ export class AgentSessionsDataSource extends Disposable implements IAsyncDataSou
 
 	private groupSessionsByRepository(sortedSessions: IAgentSession[]): AgentSessionListItem[] {
 		const repoMap = new Map<string, { label: string; sessions: IAgentSession[] }>();
+		consoleObservableLogger.debug(`groupSessionsByRepository(sortedSessions=${sortedSessions}): repoMap → ${repoMap}`);
 		const pinnedSessions: IAgentSession[] = [];
 		const archivedSessions: IAgentSession[] = [];
 		const otherSessions: IAgentSession[] = [];
 
 		for (const session of sortedSessions) {
+			consoleObservableLogger.debug(`>>> Entering groupSessionsByRepository(sortedSessions=${sortedSessions})`);
 			if (session.isArchived()) {
 				archivedSessions.push(session);
 				continue;
@@ -1307,8 +1449,10 @@ export class AgentSessionsDataSource extends Disposable implements IAsyncDataSou
 			}
 
 			const repoName = getRepositoryName(session);
+			consoleObservableLogger.debug(`groupSessionsByRepository(sortedSessions=${sortedSessions}): repoName → ${repoName}`);
 			if (repoName) {
 				let group = repoMap.get(repoName);
+				consoleObservableLogger.debug(`groupSessionsByRepository(sortedSessions=${sortedSessions}): group → ${group}`);
 				if (!group) {
 					group = { label: repoName, sessions: [] };
 					repoMap.set(repoName, group);
@@ -1316,6 +1460,7 @@ export class AgentSessionsDataSource extends Disposable implements IAsyncDataSou
 				group.sessions.push(session);
 			} else {
 				otherSessions.push(session);
+			consoleObservableLogger.debug(`<<< Exiting groupSessionsByRepository(sortedSessions=${sortedSessions})`);
 			}
 		}
 
@@ -1326,6 +1471,7 @@ export class AgentSessionsDataSource extends Disposable implements IAsyncDataSou
 		result.push(...pinnedSessions);
 
 		const sortedRepoGroups = [...repoMap.values()].sort((a, b) => compareIgnoreCase(a.label, b.label));
+		consoleObservableLogger.debug(`groupSessionsByRepository(sortedSessions=${sortedSessions}): sortedRepoGroups → ${sortedRepoGroups}`);
 
 		for (const { label, sessions } of sortedRepoGroups) {
 			result.push({
@@ -1362,13 +1508,16 @@ export class AgentSessionsDataSource extends Disposable implements IAsyncDataSou
  */
 export function getRepositoryName(session: IAgentSession): string | undefined {
 	const metadata = session.metadata;
+	consoleObservableLogger.debug(`getRepositoryName(session=${session}): metadata → ${metadata}`);
 	if (metadata) {
+		consoleObservableLogger.debug(`>>> Entering getRepositoryName(session=${session})`);
 		// Remote agent host sessions: group by folder + remote name (e.g. "myproject [dev-box]")
 		const remoteAgentHost = metadata.remoteAgentHost as string | undefined;
 		if (remoteAgentHost) {
 			const workingDir = metadata.workingDirectoryPath as string | undefined;
 			if (workingDir) {
 				const folderName = extractRepoNameFromPath(workingDir);
+				consoleObservableLogger.debug(`getRepositoryName(session=${session}): folderName → ${folderName}`);
 				if (folderName) {
 					return `${folderName} [${remoteAgentHost}]`;
 				}
@@ -1379,6 +1528,7 @@ export function getRepositoryName(session: IAgentSession): string | undefined {
 		// Cloud sessions: metadata.owner + metadata.name
 		const owner = metadata.owner as string | undefined;
 		const name = metadata.name as string | undefined;
+		consoleObservableLogger.debug(`getRepositoryName(session=${session}): name → ${name}`);
 		if (owner && name) {
 			return name;
 		}
@@ -1429,6 +1579,7 @@ export function getRepositoryName(session: IAgentSession): string | undefined {
 		const workingDirectoryPath = metadata.workingDirectoryPath as string | undefined;
 		if (workingDirectoryPath) {
 			const repoName = extractRepoNameFromPath(workingDirectoryPath);
+			consoleObservableLogger.debug(`getRepositoryName(session=${session}): repoName → ${repoName}`);
 			if (repoName) {
 				return repoName;
 			}
@@ -1439,12 +1590,15 @@ export function getRepositoryName(session: IAgentSession): string | undefined {
 	const badge = session.badge;
 	if (badge) {
 		const raw = typeof badge === 'string' ? badge : badge.value;
+		consoleObservableLogger.debug(`getRepositoryName(session=${session}): raw → ${raw}`);
 		const badgeMatch = raw.match(/\$\((?:repo|folder|worktree)\)\s*(.+)/);
+		consoleObservableLogger.debug(`getRepositoryName(session=${session}): badgeMatch → ${badgeMatch}`);
 		if (badgeMatch) {
 			return badgeMatch[1].trim();
 		}
 	}
 
+	consoleObservableLogger.debug(`<<< Exiting getRepositoryName(session=${session})`);
 	return undefined;
 }
 
@@ -1455,17 +1609,22 @@ export function getRepositoryName(session: IAgentSession): string | undefined {
 function parseRepositoryName(value: string): string | undefined {
 	// Direct "owner/repo" style (no scheme, no git@ prefix)
 	if (value.includes('/') && !value.includes('://') && !value.startsWith('git@')) {
+		consoleObservableLogger.debug(`>>> Entering parseRepositoryName(value=${value})`);
 		let repoSegment = value.split('/').filter(Boolean).pop();
 		if (repoSegment?.endsWith('.git')) {
 			repoSegment = repoSegment.slice(0, -4);
 		}
+		consoleObservableLogger.error(`Exception in parseRepositoryName(value=${value}): (no error binding)`);
+		consoleObservableLogger.debug(`<<< Exiting parseRepositoryName(value=${value})`);
 		return repoSegment || undefined;
 	}
 
 	// Standard URL formats (https://..., ssh://..., etc.)
 	try {
 		const url = new URL(value);
+		consoleObservableLogger.debug(`parseRepositoryName(value=${value}): url → ${url}`);
 		const parts = url.pathname.split('/').filter(Boolean);
+		consoleObservableLogger.debug(`parseRepositoryName(value=${value}): parts → ${parts}`);
 		if (parts.length >= 2) {
 			let repoSegment = parts[1];
 			if (repoSegment.endsWith('.git')) {
@@ -1480,9 +1639,12 @@ function parseRepositoryName(value: string): string | undefined {
 	// git@host:owner/repo(.git) style URLs
 	if (value.startsWith('git@')) {
 		const colonIndex = value.indexOf(':');
+		consoleObservableLogger.debug(`parseRepositoryName(value=${value}): colonIndex → ${colonIndex}`);
 		if (colonIndex !== -1 && colonIndex < value.length - 1) {
 			const pathPart = value.substring(colonIndex + 1);
+			consoleObservableLogger.debug(`parseRepositoryName(value=${value}): pathPart → ${pathPart}`);
 			let repoSegment = pathPart.split('/').filter(Boolean).pop();
+			consoleObservableLogger.debug(`parseRepositoryName(value=${value}): repoSegment → ${repoSegment}`);
 			if (repoSegment?.endsWith('.git')) {
 				repoSegment = repoSegment.slice(0, -4);
 			}
@@ -1499,7 +1661,10 @@ function parseRepositoryName(value: string): string | undefined {
  */
 function extractRepoNameFromPath(dirPath: string): string | undefined {
 	const segments = dirPath.split(/[/\\]/).filter(Boolean);
+	consoleObservableLogger.debug(`extractRepoNameFromPath(dirPath=${dirPath}): segments → ${segments}`);
 	if (segments.length < 2) {
+		consoleObservableLogger.debug(`>>> Entering extractRepoNameFromPath(dirPath=${dirPath})`);
+		consoleObservableLogger.debug(`<<< Exiting extractRepoNameFromPath(dirPath=${dirPath})`);
 		return segments[0];
 	}
 
@@ -1527,7 +1692,9 @@ const WEEK_THRESHOLD = 7 * DAY_THRESHOLD;
 
 export function groupAgentSessionsByDate(sessions: IAgentSession[], sortBy?: AgentSessionsSorting): Map<AgentSessionSection, IAgentSessionSection> {
 	const now = Date.now();
+	consoleObservableLogger.debug(`groupAgentSessionsByDate(sessions=${sessions},sortBy=${sortBy}): now → ${now}`);
 	const startOfToday = new Date(now).setHours(0, 0, 0, 0);
+	consoleObservableLogger.debug(`groupAgentSessionsByDate(sessions=${sessions},sortBy=${sortBy}): startOfToday → ${startOfToday}`);
 	const startOfYesterday = startOfToday - DAY_THRESHOLD;
 	const weekThreshold = now - WEEK_THRESHOLD;
 
@@ -1539,6 +1706,7 @@ export function groupAgentSessionsByDate(sessions: IAgentSession[], sortBy?: Age
 	const archivedSessions: IAgentSession[] = [];
 
 	for (const session of sessions) {
+		consoleObservableLogger.debug(`>>> Entering groupAgentSessionsByDate(sessions=${sessions},sortBy=${sortBy})`);
 		if (session.isArchived()) {
 			archivedSessions.push(session);
 		} else if (session.isPinned()) {
@@ -1556,6 +1724,7 @@ export function groupAgentSessionsByDate(sessions: IAgentSession[], sortBy?: Age
 			} else {
 				olderSessions.push(session);
 			}
+		consoleObservableLogger.debug(`<<< Exiting groupAgentSessionsByDate(sessions=${sessions},sortBy=${sortBy})`);
 		}
 	}
 
@@ -1571,7 +1740,9 @@ export function groupAgentSessionsByDate(sessions: IAgentSession[], sortBy?: Age
 
 export function sessionDateFromNow(sessionTime: number, appendAgoLabel?: boolean): string {
 	const now = Date.now();
+	consoleObservableLogger.debug(`sessionDateFromNow(sessionTime=${sessionTime},appendAgoLabel=${appendAgoLabel}): now → ${now}`);
 	const startOfToday = new Date(now).setHours(0, 0, 0, 0);
+	consoleObservableLogger.debug(`sessionDateFromNow(sessionTime=${sessionTime},appendAgoLabel=${appendAgoLabel}): startOfToday → ${startOfToday}`);
 	const startOfYesterday = startOfToday - DAY_THRESHOLD;
 	const startOfTwoDaysAgo = startOfYesterday - DAY_THRESHOLD;
 
@@ -1582,6 +1753,7 @@ export function sessionDateFromNow(sessionTime: number, appendAgoLabel?: boolean
 	// normalization logic.
 
 	if (sessionTime < startOfToday && sessionTime >= startOfYesterday) {
+		consoleObservableLogger.debug(`>>> Entering sessionDateFromNow(sessionTime=${sessionTime},appendAgoLabel=${appendAgoLabel})`);
 		return appendAgoLabel
 			? localize('date.fromNow.days.singular.ago', '1 day ago')
 			: localize('date.fromNow.days.singular', '1 day');
@@ -1600,6 +1772,8 @@ export class AgentSessionsIdentityProvider implements IIdentityProvider<IAgentSe
 
 	getId(element: IAgentSessionsModel | AgentSessionListItem): string {
 		if (isAgentSessionSection(element)) {
+			consoleObservableLogger.debug(`>>> Entering getId(element=${element})`);
+			consoleObservableLogger.debug(`<<< Exiting getId(element=${element})`);
 			return `section-${element.section}-${element.label}`;
 		}
 
@@ -1620,6 +1794,8 @@ export class AgentSessionsIdentityProvider implements IIdentityProvider<IAgentSe
 
 	getGroupId(element: IAgentSessionsModel | AgentSessionListItem): number | NotSelectableGroupIdType {
 		if (isAgentSessionSection(element) || isAgentSessionsModel(element)) {
+			consoleObservableLogger.debug(`>>> Entering getGroupId(element=${element})`);
+		consoleObservableLogger.debug(`<<< Exiting getGroupId(element=${element})`);
 			return NotSelectableGroupId;
 		}
 		return 1;
@@ -1629,6 +1805,8 @@ export class AgentSessionsIdentityProvider implements IIdentityProvider<IAgentSe
 export class AgentSessionsCompressionDelegate implements ITreeCompressionDelegate<AgentSessionListItem> {
 
 	isIncompressible(element: AgentSessionListItem): boolean {
+		consoleObservableLogger.debug(`>>> Entering isIncompressible(element=${element})`);
+		consoleObservableLogger.debug(`<<< Exiting isIncompressible(element=${element})`);
 		return true;
 	}
 }
@@ -1645,6 +1823,7 @@ export class AgentSessionsSorter implements ITreeSorter<IAgentSession> {
 
 		// Special sorting if enabled
 		if (prioritizeActiveSessions) {
+			consoleObservableLogger.debug(`>>> Entering compare(sessionA=${sessionA},sessionB=${sessionB},prioritizeActiveSessions=${prioritizeActiveSessions})`);
 			const aNeedsInput = sessionA.status === AgentSessionStatus.NeedsInput;
 			const bNeedsInput = sessionB.status === AgentSessionStatus.NeedsInput;
 
@@ -1653,12 +1832,15 @@ export class AgentSessionsSorter implements ITreeSorter<IAgentSession> {
 			}
 			if (!aNeedsInput && bNeedsInput) {
 				return 1; // a (other) comes after b (needs input)
+			consoleObservableLogger.debug(`<<< Exiting compare(sessionA=${sessionA},sessionB=${sessionB},prioritizeActiveSessions=${prioritizeActiveSessions})`);
 			}
 		}
 
 		// Archived
 		const aArchived = sessionA.isArchived();
+		consoleObservableLogger.debug(`compare(sessionA=${sessionA},sessionB=${sessionB},prioritizeActiveSessions=${prioritizeActiveSessions}): aArchived → ${aArchived}`);
 		const bArchived = sessionB.isArchived();
+		consoleObservableLogger.debug(`compare(sessionA=${sessionA},sessionB=${sessionB},prioritizeActiveSessions=${prioritizeActiveSessions}): bArchived → ${bArchived}`);
 
 		if (!aArchived && bArchived) {
 			return -1; // a (non-archived) comes before b (archived)
@@ -1690,6 +1872,7 @@ export class AgentSessionsSorter implements ITreeSorter<IAgentSession> {
 				? sessionB.timing.lastRequestStarted ?? sessionB.timing.created
 				: sessionB.timing.lastRequestEnded ?? sessionB.timing.created)
 			: sessionB.timing.created;
+		consoleObservableLogger.debug(`compare(sessionA=${sessionA},sessionB=${sessionB},prioritizeActiveSessions=${prioritizeActiveSessions}): sortBy → ${sortBy}`);
 		return timeB - timeA;
 	}
 }
@@ -1698,6 +1881,8 @@ export class AgentSessionsKeyboardNavigationLabelProvider implements ICompressib
 
 	getKeyboardNavigationLabel(element: AgentSessionListItem): string {
 		if (isAgentSessionSection(element)) {
+			consoleObservableLogger.debug(`>>> Entering getKeyboardNavigationLabel(element=${element})`);
+			consoleObservableLogger.debug(`<<< Exiting getKeyboardNavigationLabel(element=${element})`);
 			return element.label;
 		}
 
@@ -1713,6 +1898,8 @@ export class AgentSessionsKeyboardNavigationLabelProvider implements ICompressib
 	}
 
 	getCompressedNodeKeyboardNavigationLabel(elements: AgentSessionListItem[]): { toString(): string | undefined } | undefined {
+		consoleObservableLogger.debug(`>>> Entering getCompressedNodeKeyboardNavigationLabel(elements=${elements})`);
+		consoleObservableLogger.debug(`<<< Exiting getCompressedNodeKeyboardNavigationLabel(elements=${elements})`);
 		return undefined; // not enabled
 	}
 }
@@ -1723,16 +1910,23 @@ export class AgentSessionsDragAndDrop extends Disposable implements ITreeDragAnd
 		@IInstantiationService private readonly instantiationService: IInstantiationService
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(instantiationService=${instantiationService})`);
 	}
 
 	onDragStart(data: IDragAndDropData, originalEvent: DragEvent): void {
+		consoleObservableLogger.debug(`>>> Entering onDragStart(data=${data},originalEvent=${originalEvent})`);
 		const elements = (data.getData() as AgentSessionListItem[]).filter(e => isAgentSession(e));
+		consoleObservableLogger.debug(`onDragStart(data=${data},originalEvent=${originalEvent}): elements → ${elements}`);
 		const uris = coalesce(elements.map(e => e.resource));
+		consoleObservableLogger.debug(`onDragStart(data=${data},originalEvent=${originalEvent}): uris → ${uris}`);
 		this.instantiationService.invokeFunction(accessor => fillEditorsDragData(accessor, uris, originalEvent));
+		consoleObservableLogger.debug(`<<< Exiting onDragStart(data=${data},originalEvent=${originalEvent})`);
 	}
 
 	getDragURI(element: AgentSessionListItem): string | null {
 		if (isAgentSessionSection(element) || isAgentSessionShowMore(element) || isAgentSessionShowLess(element)) {
+			consoleObservableLogger.debug(`>>> Entering getDragURI(element=${element})`);
+		consoleObservableLogger.debug(`<<< Exiting getDragURI(element=${element})`);
 			return null; // section headers, show-more and show-less items are not draggable
 		}
 
@@ -1749,6 +1943,8 @@ export class AgentSessionsDragAndDrop extends Disposable implements ITreeDragAnd
 	}
 
 	onDragOver(data: IDragAndDropData, targetElement: AgentSessionListItem | undefined, targetIndex: number | undefined, targetSector: ListViewTargetSector | undefined, originalEvent: DragEvent): boolean | ITreeDragOverReaction {
+		consoleObservableLogger.debug(`>>> Entering onDragOver(data=${data},targetElement=${targetElement},targetIndex=${targetIndex},targetSector=${targetSector},originalEvent=${originalEvent})`);
+		consoleObservableLogger.debug(`<<< Exiting onDragOver(data=${data},targetElement=${targetElement},targetIndex=${targetIndex},targetSector=${targetSector},originalEvent=${originalEvent})`);
 		return false;
 	}
 

@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -58,12 +59,17 @@ class MonacoWebWorkerImpl<T extends object> extends EditorWorkerClient implement
 
 	constructor(modelService: IModelService, webWorkerService: IWebWorkerService, opts: IInternalWebWorkerOptions) {
 		super(opts.worker, opts.keepIdleModels || false, modelService, webWorkerService);
+		consoleObservableLogger.debug(`>>> Entering constructor(modelService=${modelService},webWorkerService=${webWorkerService},opts=${opts})`);
 		this._foreignModuleHost = opts.host || null;
 		this._foreignProxy = this._getProxy().then(proxy => {
+			consoleObservableLogger.debug(`constructor(modelService=${modelService},webWorkerService=${webWorkerService},opts=${opts}): this._foreignModuleHost → ${this._foreignModuleHost}`);
 			return new Proxy({}, {
 				get(target, prop, receiver) {
+					consoleObservableLogger.debug(`<<< Exiting constructor(modelService=${modelService},webWorkerService=${webWorkerService},opts=${opts})`);
 					if (prop === 'then') {
+						consoleObservableLogger.debug(`>>> Entering get(target=${target},prop=${prop},receiver=${receiver})`);
 						// Don't forward the call when the proxy is returned in an async function and the runtime tries to .then it.
+						consoleObservableLogger.debug(`<<< Exiting get(target=${target},prop=${prop},receiver=${receiver})`);
 						return undefined;
 					}
 					if (typeof prop !== 'string') {
@@ -80,6 +86,8 @@ class MonacoWebWorkerImpl<T extends object> extends EditorWorkerClient implement
 	// foreign host request
 	public override fhr(method: string, args: unknown[]): Promise<unknown> {
 		if (!this._foreignModuleHost || typeof this._foreignModuleHost[method] !== 'function') {
+			consoleObservableLogger.debug(`>>> Entering fhr(method=${method},args=${args})`);
+			consoleObservableLogger.debug(`<<< Exiting fhr(method=${method},args=${args})`);
 			return Promise.reject(new Error('Missing method ' + method + ' or missing main thread foreign host.'));
 		}
 
@@ -91,10 +99,14 @@ class MonacoWebWorkerImpl<T extends object> extends EditorWorkerClient implement
 	}
 
 	public getProxy(): Promise<T> {
+		consoleObservableLogger.debug('>>> Entering getProxy()');
+		consoleObservableLogger.debug('<<< Exiting getProxy()');
 		return this._foreignProxy;
 	}
 
 	public withSyncedResources(resources: URI[]): Promise<T> {
+		consoleObservableLogger.debug(`>>> Entering withSyncedResources(resources=${resources})`);
+		consoleObservableLogger.debug(`<<< Exiting withSyncedResources(resources=${resources})`);
 		return this.workerWithSyncedResources(resources).then(_ => this.getProxy());
 	}
 }

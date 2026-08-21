@@ -5,6 +5,7 @@
 
 import { PixelRatio } from '../../../../../../base/browser/pixelRatio.js';
 import * as DOM from '../../../../../../base/browser/dom.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { FastDomNode } from '../../../../../../base/browser/fastDomNode.js';
 import { IListElementRenderDetails, IListRenderer, IListVirtualDelegate } from '../../../../../../base/browser/ui/list/list.js';
 import { Disposable, DisposableStore } from '../../../../../../base/common/lifecycle.js';
@@ -62,21 +63,29 @@ export class NotebookCellListDelegate extends Disposable implements IListVirtual
 		@IConfigurationService private readonly configurationService: IConfigurationService
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(targetWindow=${targetWindow},configurationService=${configurationService})`);
 
 		const editorOptions = this.configurationService.getValue<IEditorOptions>('editor');
+		consoleObservableLogger.debug(`constructor(targetWindow=${targetWindow},configurationService=${configurationService}): editorOptions → ${editorOptions}`);
 		this.lineHeight = createBareFontInfoFromRawSettings(editorOptions, PixelRatio.getInstance(targetWindow).value).lineHeight;
 	}
 
 	getHeight(element: CellViewModel): number {
+		consoleObservableLogger.debug(`>>> Entering getHeight(element=${element})`);
+		consoleObservableLogger.debug(`<<< Exiting getHeight(element=${element})`);
 		return element.getHeight(this.lineHeight);
 	}
 
 	getDynamicHeight(element: CellViewModel): number | null {
+		consoleObservableLogger.debug(`>>> Entering getDynamicHeight(element=${element})`);
+		consoleObservableLogger.debug(`<<< Exiting getDynamicHeight(element=${element})`);
 		return element.getDynamicHeight();
 	}
 
 	getTemplateId(element: CellViewModel): string {
 		if (element.cellKind === CellKind.Markup) {
+			consoleObservableLogger.debug(`>>> Entering getTemplateId(element=${element})`);
+			consoleObservableLogger.debug(`<<< Exiting getTemplateId(element=${element})`);
 			return MarkupCellRenderer.TEMPLATE_ID;
 		} else {
 			return CodeCellRenderer.TEMPLATE_ID;
@@ -100,12 +109,16 @@ abstract class AbstractCellRenderer extends Disposable {
 		protected dndController: CellDragAndDropController | undefined
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(instantiationService=${instantiationService},notebookEditor=${notebookEditor},contextMenuService=${contextMenuService},menuService=${menuService},configurationService=${configurationService},keybindingService=${keybindingService},notificationService=${notificationService},contextKeyServiceProvider=${contextKeyServiceProvider},language=${language},dndController=${dndController})`);
 		this.editorOptions = this._register(new CellEditorOptions(this.notebookEditor.getBaseCellEditorOptions(language), this.notebookEditor.notebookOptions, configurationService));
+		consoleObservableLogger.debug(`<<< Exiting constructor(instantiationService=${instantiationService},notebookEditor=${notebookEditor},contextMenuService=${contextMenuService},menuService=${menuService},configurationService=${configurationService},keybindingService=${keybindingService},notificationService=${notificationService},contextKeyServiceProvider=${contextKeyServiceProvider},language=${language},dndController=${dndController})`);
 	}
 
 	override dispose() {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		super.dispose();
 		this.dndController = undefined;
+		consoleObservableLogger.debug(`dispose(): this.dndController → ${this.dndController}`);
 	}
 }
 
@@ -128,14 +141,19 @@ export class MarkupCellRenderer extends AbstractCellRenderer implements IListRen
 		@INotebookExecutionStateService notebookExecutionStateService: INotebookExecutionStateService
 	) {
 		super(instantiationService, notebookEditor, contextMenuService, menuService, configurationService, keybindingService, notificationService, contextKeyServiceProvider, 'markdown', dndController);
+		consoleObservableLogger.debug(`>>> Entering constructor(notebookEditor=${notebookEditor},dndController=${dndController},renderedEditors=${renderedEditors},contextKeyServiceProvider=${contextKeyServiceProvider},configurationService=${configurationService},instantiationService=${instantiationService},contextMenuService=${contextMenuService},menuService=${menuService},keybindingService=${keybindingService},notificationService=${notificationService},notebookExecutionStateService=${notebookExecutionStateService})`);
 		this._notebookExecutionStateService = notebookExecutionStateService;
+		consoleObservableLogger.debug(`constructor(notebookEditor=${notebookEditor},dndController=${dndController},renderedEditors=${renderedEditors},contextKeyServiceProvider=${contextKeyServiceProvider},configurationService=${configurationService},instantiationService=${instantiationService},contextMenuService=${contextMenuService},menuService=${menuService},keybindingService=${keybindingService},notificationService=${notificationService},notebookExecutionStateService=${notebookExecutionStateService}): this._notebookExecutionStateService → ${this._notebookExecutionStateService}`);
 	}
 
 	get templateId() {
+		consoleObservableLogger.debug('>>> Entering templateId()');
+		consoleObservableLogger.debug('<<< Exiting templateId()');
 		return MarkupCellRenderer.TEMPLATE_ID;
 	}
 
 	renderTemplate(rootContainer: HTMLElement): MarkdownCellRenderTemplate {
+		consoleObservableLogger.debug(`>>> Entering renderTemplate(rootContainer=${rootContainer})`);
 		rootContainer.classList.add('markdown-cell-row');
 		const container = DOM.append(rootContainer, DOM.$('.cell-inner-container'));
 		const templateDisposables = new DisposableStore();
@@ -146,9 +164,11 @@ export class MarkupCellRenderer extends AbstractCellRenderer implements IListRen
 		const focusIndicatorTop = new FastDomNode(DOM.append(container, $('.cell-focus-indicator.cell-focus-indicator-top')));
 		const focusIndicatorLeft = new FastDomNode(DOM.append(container, DOM.$('.cell-focus-indicator.cell-focus-indicator-side.cell-focus-indicator-left')));
 		const foldingIndicator = DOM.append(focusIndicatorLeft.domNode, DOM.$('.notebook-folding-indicator'));
+		consoleObservableLogger.debug(`renderTemplate(rootContainer=${rootContainer}): foldingIndicator → ${foldingIndicator}`);
 		const focusIndicatorRight = new FastDomNode(DOM.append(container, DOM.$('.cell-focus-indicator.cell-focus-indicator-side.cell-focus-indicator-right')));
 
 		const codeInnerContent = DOM.append(container, $('.cell.code'));
+		consoleObservableLogger.debug(`renderTemplate(rootContainer=${rootContainer}): codeInnerContent → ${codeInnerContent}`);
 		const editorPart = DOM.append(codeInnerContent, $('.cell-editor-part'));
 		const cellChatPart = DOM.append(editorPart, $('.cell-chat-part'));
 		const cellInputCollapsedContainer = DOM.append(codeInnerContent, $('.input-collapse-container'));
@@ -157,7 +177,9 @@ export class MarkupCellRenderer extends AbstractCellRenderer implements IListRen
 		editorPart.style.display = 'none';
 		const cellCommentPartContainer = DOM.append(container, $('.cell-comment-container'));
 		const innerContent = DOM.append(container, $('.cell.markdown'));
+		consoleObservableLogger.debug(`renderTemplate(rootContainer=${rootContainer}): innerContent → ${innerContent}`);
 		const bottomCellContainer = DOM.append(container, $('.cell-bottom-toolbar-container'));
+		consoleObservableLogger.debug(`renderTemplate(rootContainer=${rootContainer}): bottomCellContainer → ${bottomCellContainer}`);
 
 		const scopedInstaService = templateDisposables.add(this.instantiationService.createChild(new ServiceCollection([IContextKeyService, contextKeyService])));
 		const rootClassDelegate = {
@@ -205,15 +227,20 @@ export class MarkupCellRenderer extends AbstractCellRenderer implements IListRen
 			toJSON: () => { return {}; }
 		};
 
+		consoleObservableLogger.debug(`<<< Exiting renderTemplate(rootContainer=${rootContainer})`);
 		return templateData;
 	}
 
 	renderElement(element: MarkupCellViewModel, index: number, templateData: MarkdownCellRenderTemplate, details?: IListElementRenderDetails): void {
 		if (!this.notebookEditor.hasModel()) {
+			consoleObservableLogger.debug(`>>> Entering renderElement(element=${element},index=${index},templateData=${templateData},details=${details})`);
+			consoleObservableLogger.debug(`<<< Exiting renderElement(element=${element},index=${index},templateData=${templateData},details=${details})`);
 			throw new Error('The notebook editor is not attached with view model yet.');
 		}
 
 		templateData.currentRenderedCell = element;
+		consoleObservableLogger.debug(`renderElement(element=${element},index=${index},templateData=${templateData},details=${details}): templateData.currentRenderedCell → ${templateData.currentRenderedCell}`);
+		consoleObservableLogger.debug(`renderElement(element=${element},index=${index},templateData=${templateData},details=${details}): templateData.currentEditor → ${templateData.currentEditor}`);
 		templateData.currentEditor = undefined;
 		templateData.editorPart.style.display = 'none';
 		templateData.cellContainer.innerText = '';
@@ -226,11 +253,17 @@ export class MarkupCellRenderer extends AbstractCellRenderer implements IListRen
 	}
 
 	disposeTemplate(templateData: MarkdownCellRenderTemplate): void {
+		consoleObservableLogger.debug(`>>> Entering disposeTemplate(templateData=${templateData})`);
 		templateData.templateDisposables.dispose();
+		consoleObservableLogger.debug(`<<< Exiting disposeTemplate(templateData=${templateData})`);
 	}
 
 	disposeElement(_element: ICellViewModel, _index: number, templateData: MarkdownCellRenderTemplate): void {
+		consoleObservableLogger.debug(`>>> Entering disposeElement(_element=${_element},_index=${_index},templateData=${templateData})`);
 		templateData.elementDisposables.clear();
+		consoleObservableLogger.debug(`<<< Exiting disposeElement(_element=${_element},_index=${_index},templateData=${templateData})`);
+		consoleObservableLogger.debug(`>>> Entering disposeElement(element=${element},index=${index},templateData=${templateData})`);
+		consoleObservableLogger.debug(`<<< Exiting disposeElement(element=${element},index=${index},templateData=${templateData})`);
 	}
 }
 
@@ -251,6 +284,7 @@ export class CodeCellRenderer extends AbstractCellRenderer implements IListRende
 		@INotificationService notificationService: INotificationService,
 	) {
 		super(instantiationService, notebookEditor, contextMenuService, menuService, configurationService, keybindingService, notificationService, contextKeyServiceProvider, PLAINTEXT_LANGUAGE_ID, dndController);
+		consoleObservableLogger.debug(`>>> Entering constructor(notebookEditor=${notebookEditor},renderedEditors=${renderedEditors},editorPool=${editorPool},dndController=${dndController},contextKeyServiceProvider=${contextKeyServiceProvider},configurationService=${configurationService},contextMenuService=${contextMenuService},menuService=${menuService},instantiationService=${instantiationService},keybindingService=${keybindingService},notificationService=${notificationService})`);
 	}
 
 	get templateId() {
@@ -376,6 +410,7 @@ export class CodeCellRenderer extends AbstractCellRenderer implements IListRende
 		// code/outputFocusIndicator need to be registered as drag handlers so their click handlers don't take over
 		const dragHandles = [focusIndicatorLeft.domNode, focusIndicatorPart.codeFocusIndicator.domNode, focusIndicatorPart.outputFocusIndicator.domNode];
 		this.dndController?.registerDragHandle(templateData, rootContainer, dragHandles, () => new CodeCellDragImageRenderer().getDragImage(templateData, templateData.editor, 'code'));
+		consoleObservableLogger.debug(`renderTemplate(rootContainer=${rootContainer}): bottomCellToolbarContainer → ${bottomCellToolbarContainer}`);
 		return templateData;
 	}
 

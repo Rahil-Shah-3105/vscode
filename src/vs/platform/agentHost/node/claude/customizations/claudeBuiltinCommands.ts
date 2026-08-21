@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -103,6 +104,8 @@ interface IBuiltinSkillEntry {
  */
 function buildBuiltinSkillsContainer(entries: readonly IBuiltinSkillEntry[]): DirectoryCustomization | undefined {
 	if (entries.length === 0) {
+		consoleObservableLogger.debug(`>>> Entering buildBuiltinSkillsContainer(entries=${entries})`);
+		consoleObservableLogger.debug(`<<< Exiting buildBuiltinSkillsContainer(entries=${entries})`);
 		return undefined;
 	}
 
@@ -146,6 +149,8 @@ function buildBuiltinSkillsContainer(entries: readonly IBuiltinSkillEntry[]): Di
  * @param diskSkillNames Names of skills discovered on disk, to exclude.
  */
 export function buildClaudeBuiltinSkillsContainer(diskSkillNames: ReadonlySet<string>): DirectoryCustomization | undefined {
+	consoleObservableLogger.debug(`>>> Entering buildClaudeBuiltinSkillsContainer(diskSkillNames=${diskSkillNames})`);
+	consoleObservableLogger.debug(`<<< Exiting buildClaudeBuiltinSkillsContainer(diskSkillNames=${diskSkillNames})`);
 	return buildBuiltinSkillsContainer(
 		CLAUDE_BUILTIN_COMMANDS
 			.filter(cmd => !diskSkillNames.has(cmd.name))

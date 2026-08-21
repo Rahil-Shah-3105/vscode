@@ -6,6 +6,7 @@
 import * as nls from '../../../../nls.js';
 import { URI } from '../../../../base/common/uri.js';
 import * as json from '../../../../base/common/json.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { setProperty } from '../../../../base/common/jsonEdit.js';
 import { Queue } from '../../../../base/common/async.js';
 import { Edit, FormattingOptions } from '../../../../base/common/jsonFormatter.js';
@@ -107,6 +108,8 @@ export const enum ConfigurationEditingErrorCode {
 export class ConfigurationEditingError extends ErrorNoTelemetry {
 	constructor(message: string, public code: ConfigurationEditingErrorCode) {
 		super(message);
+		consoleObservableLogger.debug(`>>> Entering constructor(message=${message},ConfigurationEditingErrorCode=${ConfigurationEditingErrorCode})`);
+		consoleObservableLogger.debug(`<<< Exiting constructor(message=${message},ConfigurationEditingErrorCode=${ConfigurationEditingErrorCode})`);
 	}
 }
 

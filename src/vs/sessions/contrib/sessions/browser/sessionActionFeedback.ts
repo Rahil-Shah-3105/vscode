@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -33,7 +34,9 @@ export class SessionActionFeedback extends Disposable {
 
 	/** Report that a session's pending action was approved. Restarts the window. */
 	notifyApproved(): void {
+		consoleObservableLogger.debug('>>> Entering notifyApproved()');
 		this._approvedCount.set(this._approvedCount.get() + 1, undefined);
 		this._resetScheduler.schedule();
+		consoleObservableLogger.debug('<<< Exiting notifyApproved()');
 	}
 }

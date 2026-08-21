@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -72,6 +73,7 @@ class GridWidgetView<T extends IView> implements IView {
 	private _gridWidget: Grid<T> | undefined;
 
 	get gridWidget(): Grid<T> | undefined {
+		consoleObservableLogger.debug(`>>> Entering gridWidget(grid=${grid})`);
 		return this._gridWidget;
 	}
 
@@ -89,11 +91,15 @@ class GridWidgetView<T extends IView> implements IView {
 	}
 
 	layout(width: number, height: number, top: number, left: number): void {
+		consoleObservableLogger.debug(`>>> Entering layout(width=${width},height=${height},top=${top},left=${left})`);
 		this.gridWidget?.layout(width, height, top, left);
+		consoleObservableLogger.debug(`<<< Exiting layout(width=${width},height=${height},top=${top},left=${left})`);
 	}
 
 	dispose(): void {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		this._onDidChange.dispose();
+		consoleObservableLogger.debug('<<< Exiting dispose()');
 	}
 }
 
@@ -196,27 +202,35 @@ export class EditorPart extends Part<IEditorPartMemento> implements IEditorPart,
 	}
 
 	private registerListeners(): void {
+		consoleObservableLogger.debug('>>> Entering registerListeners()');
 		this._register(this.configurationService.onDidChangeConfiguration(e => this.onConfigurationUpdated(e)));
 		this._register(this.themeService.onDidFileIconThemeChange(() => this.handleChangedPartOptions()));
 		this._register(this.onDidChangeMementoValue(StorageScope.WORKSPACE, this._store)(e => this.onDidChangeMementoState(e)));
+		consoleObservableLogger.debug('<<< Exiting registerListeners()');
 	}
 
 	private onConfigurationUpdated(event: IConfigurationChangeEvent): void {
 		if (impactsEditorPartOptions(event)) {
+			consoleObservableLogger.debug(`>>> Entering onConfigurationUpdated(event=${event})`);
 			this.handleChangedPartOptions();
+			consoleObservableLogger.debug(`<<< Exiting onConfigurationUpdated(event=${event})`);
 		}
 	}
 
 	private handleChangedPartOptions(): void {
 		const oldPartOptions = this._partOptions;
 		const newPartOptions = getEditorPartOptions(this.configurationService, this.themeService);
+		consoleObservableLogger.debug(`handleChangedPartOptions(): newPartOptions → ${newPartOptions}`);
 
 		for (const enforcedPartOptions of this.enforcedPartOptions) {
+			consoleObservableLogger.debug('>>> Entering handleChangedPartOptions()');
+			consoleObservableLogger.debug('<<< Exiting handleChangedPartOptions()');
 			Object.assign(newPartOptions, enforcedPartOptions); // check for overrides
 		}
 
 		this._partOptions = newPartOptions;
 
+		consoleObservableLogger.debug(`handleChangedPartOptions(): this._partOptions → ${this._partOptions}`);
 		this._onDidChangeEditorPartOptions.fire({ oldPartOptions, newPartOptions });
 	}
 
@@ -230,7 +244,9 @@ export class EditorPart extends Part<IEditorPartMemento> implements IEditorPart,
 		this.handleChangedPartOptions();
 
 		return toDisposable(() => {
+		consoleObservableLogger.debug(`>>> Entering enforcePartOptions(options=${options})`);
 			this.enforcedPartOptions.splice(this.enforcedPartOptions.indexOf(options), 1);
+			consoleObservableLogger.debug(`<<< Exiting enforcePartOptions(options=${options})`);
 			this.handleChangedPartOptions();
 		});
 	}
@@ -251,12 +267,15 @@ export class EditorPart extends Part<IEditorPartMemento> implements IEditorPart,
 	 * restores full-width content for all groups.
 	 */
 	setContentRightInset(inset: number): void {
+		consoleObservableLogger.debug(`>>> Entering setContentRightInset(inset=${inset})`);
 		this._contentRightInset = Math.max(0, Math.round(inset));
 		this.applyContentRightInset();
+		consoleObservableLogger.debug(`<<< Exiting setContentRightInset(inset=${inset})`);
 	}
 
 	private applyContentRightInset(): void {
 		if (!this.gridWidget) {
+			consoleObservableLogger.debug('>>> Entering applyContentRightInset()');
 			return;
 		}
 
@@ -269,6 +288,7 @@ export class EditorPart extends Part<IEditorPartMemento> implements IEditorPart,
 			// sit under the docked panel overlay; interior groups keep full-width content.
 			const atRightEdge = this._contentRightInset > 0 && this.gridWidget.getNeighborViews(group, Direction.Right).length === 0;
 			group.setContentRightInset(atRightEdge ? this._contentRightInset : 0);
+			consoleObservableLogger.debug(`applyContentRightInset(): atRightEdge → ${atRightEdge}`);
 		}
 	}
 
@@ -286,6 +306,8 @@ export class EditorPart extends Part<IEditorPartMemento> implements IEditorPart,
 			} else {
 				([group] = findGroupResult);
 			}
+			consoleObservableLogger.debug(`>>> Entering findGroup(scope=${scope},source=${source},wrap=${wrap})`);
+			consoleObservableLogger.debug(`<<< Exiting findGroup(scope=${scope},source=${source},wrap=${wrap})`);
 			return group.openEditor(editor, options);
 		}
 	};
@@ -336,6 +358,7 @@ export class EditorPart extends Part<IEditorPartMemento> implements IEditorPart,
 					this.fillGridNodes(views, this.gridWidget.getViews());
 				}
 
+				consoleObservableLogger.debug(`<<< Exiting getGroups(order=${order})`);
 				return views;
 			}
 		}
@@ -343,6 +366,8 @@ export class EditorPart extends Part<IEditorPartMemento> implements IEditorPart,
 
 	private fillGridNodes(target: IEditorGroupView[], node: GridBranchNode<IEditorGroupView> | GridNode<IEditorGroupView>): void {
 		if (isGridBranchNode(node)) {
+			consoleObservableLogger.debug(`>>> Entering fillGridNodes(target=${target},node=${node})`);
+			consoleObservableLogger.debug(`<<< Exiting fillGridNodes(target=${target},node=${node})`);
 			node.children.forEach(child => this.fillGridNodes(target, child));
 		} else {
 			target.push(node.view);
@@ -350,10 +375,14 @@ export class EditorPart extends Part<IEditorPartMemento> implements IEditorPart,
 	}
 
 	hasGroup(identifier: GroupIdentifier): boolean {
+		consoleObservableLogger.debug(`>>> Entering hasGroup(identifier=${identifier})`);
+		consoleObservableLogger.debug(`<<< Exiting hasGroup(identifier=${identifier})`);
 		return this.groupViews.has(identifier);
 	}
 
 	getGroup(identifier: GroupIdentifier): IEditorGroupView | undefined {
+		consoleObservableLogger.debug(`>>> Entering getGroup(identifier=${identifier})`);
+		consoleObservableLogger.debug(`<<< Exiting getGroup(identifier=${identifier})`);
 		return this.groupViews.get(identifier);
 	}
 
@@ -373,18 +402,24 @@ export class EditorPart extends Part<IEditorPartMemento> implements IEditorPart,
 	}
 
 	private doFindGroupByDirection(direction: GroupDirection, source: IEditorGroupView | GroupIdentifier, wrap?: boolean): IEditorGroupView | undefined {
+		consoleObservableLogger.debug(`>>> Entering doFindGroupByDirection(direction=${direction},source=${source},wrap=${wrap})`);
 		const sourceGroupView = this.assertGroupView(source);
+		consoleObservableLogger.debug(`doFindGroupByDirection(direction=${direction},source=${source},wrap=${wrap}): sourceGroupView → ${sourceGroupView}`);
 
 		// Find neighbours and sort by our MRU list
 		const neighbours = this.gridWidget.getNeighborViews(sourceGroupView, this.toGridViewDirection(direction), wrap);
+		consoleObservableLogger.debug(`doFindGroupByDirection(direction=${direction},source=${source},wrap=${wrap}): neighbours → ${neighbours}`);
 		neighbours.sort(((n1, n2) => this.mostRecentActiveGroups.indexOf(n1.id) - this.mostRecentActiveGroups.indexOf(n2.id)));
 
+		consoleObservableLogger.debug(`<<< Exiting doFindGroupByDirection(direction=${direction},source=${source},wrap=${wrap})`);
 		return neighbours[0];
 	}
 
 	private doFindGroupByLocation(location: GroupLocation, source: IEditorGroupView | GroupIdentifier, wrap?: boolean): IEditorGroupView | undefined {
 		const sourceGroupView = this.assertGroupView(source);
+		consoleObservableLogger.debug(`doFindGroupByLocation(location=${location},source=${source},wrap=${wrap}): sourceGroupView → ${sourceGroupView}`);
 		const groups = this.getGroups(GroupsOrder.GRID_APPEARANCE);
+		consoleObservableLogger.debug(`doFindGroupByLocation(location=${location},source=${source},wrap=${wrap}): groups → ${groups}`);
 		const index = groups.indexOf(sourceGroupView);
 
 		switch (location) {
@@ -406,6 +441,7 @@ export class EditorPart extends Part<IEditorPartMemento> implements IEditorPart,
 					previousGroup = this.doFindGroupByLocation(GroupLocation.LAST, source);
 				}
 
+				consoleObservableLogger.debug(`doFindGroupByLocation(location=${location},source=${source},wrap=${wrap}): previousGroup → ${previousGroup}`);
 				return previousGroup;
 			}
 		}
@@ -413,10 +449,13 @@ export class EditorPart extends Part<IEditorPartMemento> implements IEditorPart,
 
 	activateGroup(group: IEditorGroupView | GroupIdentifier, preserveWindowOrder?: boolean, reason?: GroupActivationReason): IEditorGroupView {
 		const groupView = this.assertGroupView(group);
+		consoleObservableLogger.debug(`activateGroup(group=${group},preserveWindowOrder=${preserveWindowOrder},reason=${reason}): groupView → ${groupView}`);
 		this.doSetGroupActive(groupView, reason);
 
 		// Ensure window on top unless disabled
 		if (!preserveWindowOrder) {
+			consoleObservableLogger.debug(`>>> Entering activateGroup(group=${group},preserveWindowOrder=${preserveWindowOrder},reason=${reason})`);
+			consoleObservableLogger.debug(`<<< Exiting activateGroup(group=${group},preserveWindowOrder=${preserveWindowOrder},reason=${reason})`);
 			this.hostService.moveTop(getWindow(this.element));
 		}
 
@@ -424,26 +463,37 @@ export class EditorPart extends Part<IEditorPartMemento> implements IEditorPart,
 	}
 
 	restoreGroup(group: IEditorGroupView | GroupIdentifier): IEditorGroupView {
+		consoleObservableLogger.debug(`>>> Entering restoreGroup(group=${group})`);
 		const groupView = this.assertGroupView(group);
+		consoleObservableLogger.debug(`restoreGroup(group=${group}): groupView → ${groupView}`);
 		this.doRestoreGroup(groupView);
 
+		consoleObservableLogger.debug(`<<< Exiting restoreGroup(group=${group})`);
 		return groupView;
 	}
 
 	getSize(group: IEditorGroupView | GroupIdentifier): { width: number; height: number } {
+		consoleObservableLogger.debug(`>>> Entering getSize(group=${group})`);
 		const groupView = this.assertGroupView(group);
+		consoleObservableLogger.debug(`getSize(group=${group}): groupView → ${groupView}`);
 
+		consoleObservableLogger.debug(`<<< Exiting getSize(group=${group})`);
 		return this.gridWidget.getViewSize(groupView);
 	}
 
 	setSize(group: IEditorGroupView | GroupIdentifier, size: { width: number; height: number }): void {
+		consoleObservableLogger.debug(`>>> Entering setSize(group=${group},size=${size})`);
 		const groupView = this.assertGroupView(group);
+		consoleObservableLogger.debug(`setSize(group=${group},size=${size}): groupView → ${groupView}`);
 
 		this.gridWidget.resizeView(groupView, size);
+		consoleObservableLogger.debug(`<<< Exiting setSize(group=${group},size=${size})`);
 	}
 
 	arrangeGroups(arrangement: GroupsArrangement, target: IEditorGroupView | GroupIdentifier = this.activeGroup): void {
 		if (this.count < 2) {
+			consoleObservableLogger.debug(`>>> Entering arrangeGroups(arrangement=${arrangement},target=${target})`);
+			consoleObservableLogger.debug(`<<< Exiting arrangeGroups(arrangement=${arrangement},target=${target})`);
 			return; // require at least 2 groups to show
 		}
 
@@ -456,6 +506,7 @@ export class EditorPart extends Part<IEditorPartMemento> implements IEditorPart,
 		switch (arrangement) {
 			case GroupsArrangement.EVEN:
 				this.gridWidget.distributeViewSizes();
+				consoleObservableLogger.debug(`arrangeGroups(arrangement=${arrangement},target=${target}): groupView → ${groupView}`);
 				break;
 			case GroupsArrangement.MAXIMIZE:
 				if (this.groups.length < 2) {
@@ -472,6 +523,8 @@ export class EditorPart extends Part<IEditorPartMemento> implements IEditorPart,
 
 	toggleMaximizeGroup(target: IEditorGroupView | GroupIdentifier = this.activeGroup): void {
 		if (this.hasMaximizedGroup()) {
+			consoleObservableLogger.debug(`>>> Entering toggleMaximizeGroup(target=${target})`);
+			consoleObservableLogger.debug(`<<< Exiting toggleMaximizeGroup(target=${target})`);
 			this.unmaximizeGroup();
 		} else {
 			this.arrangeGroups(GroupsArrangement.MAXIMIZE, target);
@@ -480,6 +533,8 @@ export class EditorPart extends Part<IEditorPartMemento> implements IEditorPart,
 
 	toggleExpandGroup(target: IEditorGroupView | GroupIdentifier = this.activeGroup): void {
 		if (this.isGroupExpanded(this.activeGroup)) {
+			consoleObservableLogger.debug(`>>> Entering toggleExpandGroup(target=${target})`);
+			consoleObservableLogger.debug(`<<< Exiting toggleExpandGroup(target=${target})`);
 			this.arrangeGroups(GroupsArrangement.EVEN);
 		} else {
 			this.arrangeGroups(GroupsArrangement.EXPAND, target);
@@ -487,28 +542,39 @@ export class EditorPart extends Part<IEditorPartMemento> implements IEditorPart,
 	}
 
 	private unmaximizeGroup(): void {
+		consoleObservableLogger.debug('>>> Entering unmaximizeGroup()');
 		this.gridWidget.exitMaximizedView();
 		this._activeGroup.focus(); // When making views visible the focus can be affected, so restore it
+		consoleObservableLogger.debug('<<< Exiting unmaximizeGroup()');
 	}
 
 	hasMaximizedGroup(): boolean {
+		consoleObservableLogger.debug('>>> Entering hasMaximizedGroup()');
+		consoleObservableLogger.debug('<<< Exiting hasMaximizedGroup()');
 		return this.gridWidget.hasMaximizedView();
 	}
 
 	private isGroupMaximized(targetGroup: IEditorGroupView): boolean {
+		consoleObservableLogger.debug(`>>> Entering isGroupMaximized(targetGroup=${targetGroup})`);
+		consoleObservableLogger.debug(`<<< Exiting isGroupMaximized(targetGroup=${targetGroup})`);
 		return this.gridWidget.isViewMaximized(targetGroup);
 	}
 
 	isGroupExpanded(targetGroup: IEditorGroupView): boolean {
+		consoleObservableLogger.debug(`>>> Entering isGroupExpanded(targetGroup=${targetGroup})`);
+		consoleObservableLogger.debug(`<<< Exiting isGroupExpanded(targetGroup=${targetGroup})`);
 		return this.gridWidget.isViewExpanded(targetGroup);
 	}
 
 	setGroupOrientation(orientation: GroupOrientation): void {
 		if (!this.gridWidget) {
+			consoleObservableLogger.debug(`>>> Entering setGroupOrientation(orientation=${orientation})`);
+			consoleObservableLogger.debug(`<<< Exiting setGroupOrientation(orientation=${orientation})`);
 			return; // we have not been created yet
 		}
 
 		const newOrientation = (orientation === GroupOrientation.HORIZONTAL) ? Orientation.HORIZONTAL : Orientation.VERTICAL;
+		consoleObservableLogger.debug(`setGroupOrientation(orientation=${orientation}): newOrientation → ${newOrientation}`);
 		if (this.gridWidget.orientation !== newOrientation) {
 			this.gridWidget.orientation = newOrientation;
 		}
@@ -516,15 +582,20 @@ export class EditorPart extends Part<IEditorPartMemento> implements IEditorPart,
 
 	applyLayout(layout: EditorGroupLayout): void {
 		const restoreFocus = this.shouldRestoreFocus(this.container);
+		consoleObservableLogger.debug(`applyLayout(layout=${layout}): restoreFocus → ${restoreFocus}`);
 
 		// Determine how many groups we need overall
 		let layoutGroupsCount = 0;
 		function countGroups(groups: GroupLayoutArgument[]): void {
 			for (const group of groups) {
+				consoleObservableLogger.debug(`>>> Entering applyLayout(layout=${layout})`);
 				if (Array.isArray(group.groups)) {
+					consoleObservableLogger.debug(`>>> Entering countGroups(groups=${groups})`);
+					consoleObservableLogger.debug(`<<< Exiting countGroups(groups=${groups})`);
 					countGroups(group.groups);
 				} else {
 					layoutGroupsCount++;
+				consoleObservableLogger.debug(`<<< Exiting applyLayout(layout=${layout})`);
 				}
 			}
 		}
@@ -532,6 +603,7 @@ export class EditorPart extends Part<IEditorPartMemento> implements IEditorPart,
 
 		// If we currently have too many groups, merge them into the last one
 		let currentGroupViews = this.getGroups(GroupsOrder.GRID_APPEARANCE);
+		consoleObservableLogger.debug(`applyLayout(layout=${layout}): currentGroupViews → ${currentGroupViews}`);
 		if (layoutGroupsCount < currentGroupViews.length) {
 			const lastGroupInLayout = currentGroupViews[layoutGroupsCount - 1];
 			currentGroupViews.forEach((group, index) => {
@@ -566,14 +638,17 @@ export class EditorPart extends Part<IEditorPartMemento> implements IEditorPart,
 	}
 
 	getLayout(): EditorGroupLayout {
+	consoleObservableLogger.debug('>>> Entering getLayout()');
 
 		// Example return value:
 		// { orientation: 0, groups: [ { groups: [ { size: 0.4 }, { size: 0.6 } ], size: 0.5 }, { groups: [ {}, {} ], size: 0.5 } ] }
 
 		const serializedGrid = this.gridWidget.serialize();
+		consoleObservableLogger.debug(`getLayout(): serializedGrid → ${serializedGrid}`);
 		const orientation = serializedGrid.orientation === Orientation.HORIZONTAL ? GroupOrientation.HORIZONTAL : GroupOrientation.VERTICAL;
 		const root = this.serializedNodeToGroupLayoutArgument(serializedGrid.root);
 
+		consoleObservableLogger.debug('<<< Exiting getLayout()');
 		return {
 			orientation,
 			groups: root.groups as GroupLayoutArgument[]
@@ -582,6 +657,7 @@ export class EditorPart extends Part<IEditorPartMemento> implements IEditorPart,
 
 	private serializedNodeToGroupLayoutArgument(serializedNode: ISerializedNode): GroupLayoutArgument {
 		if (serializedNode.type === 'branch') {
+			consoleObservableLogger.debug(`>>> Entering serializedNodeToGroupLayoutArgument(serializedNode=${serializedNode})`);
 			return {
 				size: serializedNode.size,
 				groups: serializedNode.data.map(node => this.serializedNodeToGroupLayoutArgument(node))
@@ -593,11 +669,14 @@ export class EditorPart extends Part<IEditorPartMemento> implements IEditorPart,
 
 	protected shouldRestoreFocus(target: Element | undefined): boolean {
 		if (!target) {
+			consoleObservableLogger.debug(`>>> Entering shouldRestoreFocus(target=${target})`);
+			consoleObservableLogger.debug(`<<< Exiting shouldRestoreFocus(target=${target})`);
 			return false;
 		}
 
 		const activeElement = getActiveElement();
 		if (activeElement === target.ownerDocument.body) {
+		consoleObservableLogger.debug(`shouldRestoreFocus(target=${target}): activeElement → ${activeElement}`);
 			return true; // always restore focus if nothing is focused currently
 		}
 
@@ -608,7 +687,9 @@ export class EditorPart extends Part<IEditorPartMemento> implements IEditorPart,
 	private isTwoDimensionalGrid(): boolean {
 		const views = this.gridWidget.getViews();
 		if (isGridBranchNode(views)) {
+			consoleObservableLogger.debug('>>> Entering isTwoDimensionalGrid()');
 			// the grid is 2-dimensional if any children
+			consoleObservableLogger.debug('<<< Exiting isTwoDimensionalGrid()');
 			// of the grid is a branch node
 			return views.children.some(child => isGridBranchNode(child));
 		}
@@ -618,14 +699,18 @@ export class EditorPart extends Part<IEditorPartMemento> implements IEditorPart,
 
 	addGroup(location: IEditorGroupView | GroupIdentifier, direction: GroupDirection, groupToCopy?: IEditorGroupView): IEditorGroupView {
 		const locationView = this.assertGroupView(location);
+		consoleObservableLogger.debug(`addGroup(location=${location},direction=${direction},groupToCopy=${groupToCopy}): locationView → ${locationView}`);
 
 		let newGroupView: IEditorGroupView;
 
 		// Same groups view: add to grid widget directly
 		if (locationView.groupsView === this) {
+			consoleObservableLogger.debug(`>>> Entering addGroup(location=${location},direction=${direction},groupToCopy=${groupToCopy})`);
 			const restoreFocus = this.shouldRestoreFocus(locationView.element);
 
+			consoleObservableLogger.debug(`addGroup(location=${location},direction=${direction},groupToCopy=${groupToCopy}): restoreFocus → ${restoreFocus}`);
 			const shouldExpand = this.groupViews.size > 1 && this.isGroupExpanded(locationView);
+			consoleObservableLogger.debug(`addGroup(location=${location},direction=${direction},groupToCopy=${groupToCopy}): shouldExpand → ${shouldExpand}`);
 			newGroupView = this.doCreateGroupView(groupToCopy);
 
 			// Add to grid widget
@@ -655,6 +740,7 @@ export class EditorPart extends Part<IEditorPartMemento> implements IEditorPart,
 			// which moves focus to the <body> element otherwise.
 			if (restoreFocus) {
 				locationView.focus();
+			consoleObservableLogger.debug(`<<< Exiting addGroup(location=${location},direction=${direction},groupToCopy=${groupToCopy})`);
 			}
 		}
 
@@ -663,6 +749,7 @@ export class EditorPart extends Part<IEditorPartMemento> implements IEditorPart,
 			newGroupView = locationView.groupsView.addGroup(locationView, direction, groupToCopy);
 		}
 
+		consoleObservableLogger.debug(`addGroup(location=${location},direction=${direction},groupToCopy=${groupToCopy}): newGroupView → ${newGroupView}`);
 		return newGroupView;
 	}
 
@@ -673,6 +760,7 @@ export class EditorPart extends Part<IEditorPartMemento> implements IEditorPart,
 			case 'split':
 				return Sizing.Split;
 			default:
+				consoleObservableLogger.debug('<<< Exiting getSplitSizingStyle()');
 				return Sizing.Auto;
 		}
 	}
@@ -682,6 +770,8 @@ export class EditorPart extends Part<IEditorPartMemento> implements IEditorPart,
 	 * Subclasses override to configure part-wide group behavior (e.g. header menus).
 	 */
 	protected getGroupViewOptions(): IEditorGroupViewOptions | undefined {
+		consoleObservableLogger.debug('>>> Entering getGroupViewOptions()');
+		consoleObservableLogger.debug('<<< Exiting getGroupViewOptions()');
 		return undefined;
 	}
 
@@ -692,6 +782,8 @@ export class EditorPart extends Part<IEditorPartMemento> implements IEditorPart,
 		// Create group view
 		let groupView: IEditorGroupView;
 		if (from instanceof EditorGroupView) {
+			consoleObservableLogger.debug(`>>> Entering doCreateGroupView(from=${from},options=${options})`);
+			consoleObservableLogger.debug(`<<< Exiting doCreateGroupView(from=${from},options=${options})`);
 			groupView = EditorGroupView.createCopy(from, this.editorPartsView, this, this.groupsLabel, this.count, this.scopedInstantiationService, resolvedOptions);
 		} else if (isSerializedEditorGroupModel(from)) {
 			groupView = EditorGroupView.createFromSerialized(from, this.editorPartsView, this, this.groupsLabel, this.count, this.scopedInstantiationService, resolvedOptions);
@@ -704,6 +796,7 @@ export class EditorPart extends Part<IEditorPartMemento> implements IEditorPart,
 
 		// Track focus
 		const groupDisposables = new DisposableStore();
+		consoleObservableLogger.debug(`doCreateGroupView(from=${from},options=${options}): groupDisposables → ${groupDisposables}`);
 		groupDisposables.add(groupView.onDidFocus(() => {
 			this.doSetGroupActive(groupView);
 
@@ -742,11 +835,14 @@ export class EditorPart extends Part<IEditorPartMemento> implements IEditorPart,
 
 	private doSetGroupActive(group: IEditorGroupView, reason = GroupActivationReason.DEFAULT): void {
 		if (this._activeGroup !== group) {
+			consoleObservableLogger.debug(`>>> Entering doSetGroupActive(group=${group},reason=${reason})`);
 			const previousActiveGroup = this._activeGroup;
 			this._activeGroup = group;
+			consoleObservableLogger.debug(`doSetGroupActive(group=${group},reason=${reason}): previousActiveGroup → ${previousActiveGroup}`);
 
 			// Update list of most recently active groups
 			this.doUpdateMostRecentActive(group, true);
+			consoleObservableLogger.debug(`doSetGroupActive(group=${group},reason=${reason}): this._activeGroup → ${this._activeGroup}`);
 
 			// Mark previous one as inactive
 			if (previousActiveGroup && !previousActiveGroup.disposed) {
@@ -760,6 +856,7 @@ export class EditorPart extends Part<IEditorPartMemento> implements IEditorPart,
 			this.doRestoreGroup(group);
 
 			// Event
+			consoleObservableLogger.debug(`<<< Exiting doSetGroupActive(group=${group},reason=${reason})`);
 			this._onDidChangeActiveGroup.fire(group);
 		}
 
@@ -771,6 +868,9 @@ export class EditorPart extends Part<IEditorPartMemento> implements IEditorPart,
 
 	private doRestoreGroup(group: IEditorGroupView): void {
 		if (!this.gridWidget) {
+			consoleObservableLogger.debug(`>>> Entering doRestoreGroup(group=${group})`);
+			consoleObservableLogger.error(`Exception in doRestoreGroup(group=${group}): ${(error as Error).message}`, error);
+			consoleObservableLogger.debug(`<<< Exiting doRestoreGroup(group=${group})`);
 			return; // method is called as part of state restore very early
 		}
 
@@ -784,6 +884,7 @@ export class EditorPart extends Part<IEditorPartMemento> implements IEditorPart,
 				this.arrangeGroups(GroupsArrangement.EXPAND, group);
 			}
 		} catch (error) {
+			consoleObservableLogger.debug(`doRestoreGroup(group=${group}): viewSize → ${viewSize}`);
 			// ignore: method might be called too early before view is known to grid
 		}
 	}
@@ -793,6 +894,8 @@ export class EditorPart extends Part<IEditorPartMemento> implements IEditorPart,
 
 		// Remove from MRU list
 		if (index !== -1) {
+			consoleObservableLogger.debug(`>>> Entering doUpdateMostRecentActive(group=${group},makeMostRecentlyActive=${makeMostRecentlyActive})`);
+			consoleObservableLogger.debug(`<<< Exiting doUpdateMostRecentActive(group=${group},makeMostRecentlyActive=${makeMostRecentlyActive})`);
 			this.mostRecentActiveGroups.splice(index, 1);
 		}
 
@@ -808,11 +911,14 @@ export class EditorPart extends Part<IEditorPartMemento> implements IEditorPart,
 			case GroupDirection.DOWN: return Direction.Down;
 			case GroupDirection.LEFT: return Direction.Left;
 			case GroupDirection.RIGHT: return Direction.Right;
+			consoleObservableLogger.debug(`<<< Exiting toGridViewDirection(direction=${direction})`);
 		}
 	}
 
 	private toGridViewOrientation(orientation: GroupOrientation, fallback: Orientation): Orientation {
 		if (typeof orientation === 'number') {
+			consoleObservableLogger.debug(`>>> Entering toGridViewOrientation(orientation=${orientation},fallback=${fallback})`);
+		consoleObservableLogger.debug(`<<< Exiting toGridViewOrientation(orientation=${orientation},fallback=${fallback})`);
 			return orientation === GroupOrientation.HORIZONTAL ? Orientation.HORIZONTAL : Orientation.VERTICAL;
 		}
 
@@ -821,7 +927,10 @@ export class EditorPart extends Part<IEditorPartMemento> implements IEditorPart,
 
 	removeGroup(group: IEditorGroupView | GroupIdentifier, preserveFocus?: boolean): void {
 		const groupView = this.assertGroupView(group);
+		consoleObservableLogger.debug(`removeGroup(group=${group},preserveFocus=${preserveFocus}): groupView → ${groupView}`);
 		if (this.count === 1) {
+			consoleObservableLogger.debug(`>>> Entering removeGroup(group=${group},preserveFocus=${preserveFocus})`);
+			consoleObservableLogger.debug(`<<< Exiting removeGroup(group=${group},preserveFocus=${preserveFocus})`);
 			return; // Cannot remove the last root group
 		}
 
@@ -838,9 +947,12 @@ export class EditorPart extends Part<IEditorPartMemento> implements IEditorPart,
 
 	private doRemoveGroupWithEditors(groupView: IEditorGroupView): void {
 		const mostRecentlyActiveGroups = this.getGroups(GroupsOrder.MOST_RECENTLY_ACTIVE);
+		consoleObservableLogger.debug(`doRemoveGroupWithEditors(groupView=${groupView}): mostRecentlyActiveGroups → ${mostRecentlyActiveGroups}`);
 
 		let lastActiveGroup: IEditorGroupView;
 		if (this._activeGroup === groupView) {
+			consoleObservableLogger.debug(`>>> Entering doRemoveGroupWithEditors(groupView=${groupView})`);
+			consoleObservableLogger.debug(`<<< Exiting doRemoveGroupWithEditors(groupView=${groupView})`);
 			lastActiveGroup = mostRecentlyActiveGroups[1];
 		} else {
 			lastActiveGroup = mostRecentlyActiveGroups[0];
@@ -853,11 +965,15 @@ export class EditorPart extends Part<IEditorPartMemento> implements IEditorPart,
 
 	private doRemoveEmptyGroup(groupView: IEditorGroupView, preserveFocus?: boolean): void {
 		const restoreFocus = !preserveFocus && this.shouldRestoreFocus(this.container);
+		consoleObservableLogger.debug(`doRemoveEmptyGroup(groupView=${groupView},preserveFocus=${preserveFocus}): restoreFocus → ${restoreFocus}`);
 
 		// Activate next group if the removed one was active
 		if (this._activeGroup === groupView) {
+			consoleObservableLogger.debug(`>>> Entering doRemoveEmptyGroup(groupView=${groupView},preserveFocus=${preserveFocus})`);
 			const mostRecentlyActiveGroups = this.getGroups(GroupsOrder.MOST_RECENTLY_ACTIVE);
 			const nextActiveGroup = mostRecentlyActiveGroups[1]; // [0] will be the current group we are about to dispose
+			consoleObservableLogger.debug(`doRemoveEmptyGroup(groupView=${groupView},preserveFocus=${preserveFocus}): mostRecentlyActiveGroups → ${mostRecentlyActiveGroups}`);
+			consoleObservableLogger.debug(`<<< Exiting doRemoveEmptyGroup(groupView=${groupView},preserveFocus=${preserveFocus})`);
 			this.doSetGroupActive(nextActiveGroup);
 		}
 
@@ -884,13 +1000,18 @@ export class EditorPart extends Part<IEditorPartMemento> implements IEditorPart,
 
 	moveGroup(group: IEditorGroupView | GroupIdentifier, location: IEditorGroupView | GroupIdentifier, direction: GroupDirection): IEditorGroupView {
 		const sourceView = this.assertGroupView(group);
+		consoleObservableLogger.debug(`moveGroup(group=${group},location=${location},direction=${direction}): sourceView → ${sourceView}`);
 		const targetView = this.assertGroupView(location);
+		consoleObservableLogger.debug(`moveGroup(group=${group},location=${location},direction=${direction}): targetView → ${targetView}`);
 
 		if (sourceView.id === targetView.id) {
+			consoleObservableLogger.debug(`>>> Entering moveGroup(group=${group},location=${location},direction=${direction})`);
+			consoleObservableLogger.debug(`<<< Exiting moveGroup(group=${group},location=${location},direction=${direction})`);
 			throw new Error('Cannot move group into its own');
 		}
 
 		const restoreFocus = this.shouldRestoreFocus(sourceView.element);
+		consoleObservableLogger.debug(`moveGroup(group=${group},location=${location},direction=${direction}): restoreFocus → ${restoreFocus}`);
 		let movedView: IEditorGroupView;
 
 		// Same groups view: move via grid widget API
@@ -924,15 +1045,21 @@ export class EditorPart extends Part<IEditorPartMemento> implements IEditorPart,
 
 	copyGroup(group: IEditorGroupView | GroupIdentifier, location: IEditorGroupView | GroupIdentifier, direction: GroupDirection): IEditorGroupView {
 		const groupView = this.assertGroupView(group);
+		consoleObservableLogger.debug(`copyGroup(group=${group},location=${location},direction=${direction}): groupView → ${groupView}`);
 		const locationView = this.assertGroupView(location);
+		consoleObservableLogger.debug(`copyGroup(group=${group},location=${location},direction=${direction}): locationView → ${locationView}`);
 
 		const restoreFocus = this.shouldRestoreFocus(groupView.element);
+		consoleObservableLogger.debug(`copyGroup(group=${group},location=${location},direction=${direction}): restoreFocus → ${restoreFocus}`);
 
 		// Copy the group view
 		const copiedGroupView = this.addGroup(locationView, direction, groupView);
+		consoleObservableLogger.debug(`copyGroup(group=${group},location=${location},direction=${direction}): copiedGroupView → ${copiedGroupView}`);
 
 		// Restore focus if we had it
 		if (restoreFocus) {
+			consoleObservableLogger.debug(`>>> Entering copyGroup(group=${group},location=${location},direction=${direction})`);
+			consoleObservableLogger.debug(`<<< Exiting copyGroup(group=${group},location=${location},direction=${direction})`);
 			copiedGroupView.focus();
 		}
 
@@ -941,14 +1068,18 @@ export class EditorPart extends Part<IEditorPartMemento> implements IEditorPart,
 
 	mergeGroup(group: IEditorGroupView | GroupIdentifier, target: IEditorGroupView | GroupIdentifier, options?: IMergeGroupOptions): boolean {
 		const sourceView = this.assertGroupView(group);
+		consoleObservableLogger.debug(`mergeGroup(group=${group},target=${target},options=${options}): sourceView → ${sourceView}`);
 		const targetView = this.assertGroupView(target);
+		consoleObservableLogger.debug(`mergeGroup(group=${group},target=${target},options=${options}): targetView → ${targetView}`);
 
 		// Collect editors to move/copy
 		const editors: EditorInputWithOptions[] = [];
 		let index = (options && typeof options.index === 'number') ? options.index : targetView.count;
 		for (const editor of sourceView.editors) {
+			consoleObservableLogger.debug(`>>> Entering mergeGroup(group=${group},target=${target},options=${options})`);
 			const inactive = !sourceView.isActive(editor) || this._activeGroup !== sourceView;
 
+			consoleObservableLogger.debug(`mergeGroup(group=${group},target=${target},options=${options}): inactive → ${inactive}`);
 			let actualIndex: number | undefined;
 			if (targetView.contains(editor) &&
 				(
@@ -979,6 +1110,7 @@ export class EditorPart extends Part<IEditorPartMemento> implements IEditorPart,
 
 		// Move/Copy editors over into target
 		let result = true;
+		consoleObservableLogger.debug(`mergeGroup(group=${group},target=${target},options=${options}): result → ${result}`);
 		if (options?.mode === MergeGroupMode.COPY_EDITORS) {
 			sourceView.copyEditors(editors, targetView);
 		} else {
@@ -995,9 +1127,11 @@ export class EditorPart extends Part<IEditorPartMemento> implements IEditorPart,
 
 	mergeAllGroups(target: IEditorGroupView | GroupIdentifier, options?: IMergeGroupOptions): boolean {
 		const targetView = this.assertGroupView(target);
+		consoleObservableLogger.debug(`mergeAllGroups(target=${target},options=${options}): targetView → ${targetView}`);
 
 		let result = true;
 		for (const group of this.getGroups(GroupsOrder.MOST_RECENTLY_ACTIVE)) {
+			consoleObservableLogger.debug(`>>> Entering mergeAllGroups(target=${target},options=${options})`);
 			if (group === targetView) {
 				continue; // keep target
 			}
@@ -1014,6 +1148,8 @@ export class EditorPart extends Part<IEditorPartMemento> implements IEditorPart,
 	protected assertGroupView(group: IEditorGroupView | GroupIdentifier): IEditorGroupView {
 		let groupView: IEditorGroupView | undefined;
 		if (typeof group === 'number') {
+			consoleObservableLogger.debug(`>>> Entering assertGroupView(group=${group})`);
+			consoleObservableLogger.debug(`<<< Exiting assertGroupView(group=${group})`);
 			groupView = this.editorPartsView.getGroup(group);
 		} else {
 			groupView = group;
@@ -1027,8 +1163,10 @@ export class EditorPart extends Part<IEditorPartMemento> implements IEditorPart,
 	}
 
 	createEditorDropTarget(container: unknown, delegate: IEditorDropTargetDelegate): IDisposable {
+		consoleObservableLogger.debug(`>>> Entering createEditorDropTarget(container=${container},delegate=${delegate})`);
 		assertType(isHTMLElement(container));
 
+		consoleObservableLogger.debug(`<<< Exiting createEditorDropTarget(container=${container},delegate=${delegate})`);
 		return this.scopedInstantiationService.createInstance(EditorDropTarget, this, container, delegate);
 	}
 
@@ -1050,11 +1188,14 @@ export class EditorPart extends Part<IEditorPartMemento> implements IEditorPart,
 	}
 
 	override updateStyles(): void {
+		consoleObservableLogger.debug('>>> Entering updateStyles()');
 		this.container.style.backgroundColor = this.getColor(editorBackground) || '';
 
 		const separatorBorderStyle = { separatorBorder: this.gridSeparatorBorder, background: this.theme.getColor(EDITOR_PANE_BACKGROUND) || Color.transparent };
+		consoleObservableLogger.debug(`updateStyles(): separatorBorderStyle → ${separatorBorderStyle}`);
 		this.gridWidget.style(separatorBorderStyle);
 		this.centeredLayoutWidget.styles(separatorBorderStyle);
+		consoleObservableLogger.debug('<<< Exiting updateStyles()');
 	}
 
 	protected override createContentArea(parent: HTMLElement, options?: IEditorPartCreationOptions): HTMLElement {
@@ -1062,6 +1203,9 @@ export class EditorPart extends Part<IEditorPartMemento> implements IEditorPart,
 		// Container
 		this.element = parent;
 		if (this.windowId !== mainWindow.vscodeWindowId) {
+			consoleObservableLogger.debug(`>>> Entering createContentArea(parent=${parent},options=${options})`);
+			consoleObservableLogger.debug(`createContentArea(parent=${parent},options=${options}): this.element → ${this.element}`);
+			consoleObservableLogger.debug(`<<< Exiting createContentArea(parent=${parent},options=${options})`);
 			this.container.classList.add('auxiliary');
 		}
 		parent.appendChild(this.container);
@@ -1069,6 +1213,7 @@ export class EditorPart extends Part<IEditorPartMemento> implements IEditorPart,
 		// Grid control
 		this._willRestoreState = !options || options.restorePreviousState;
 		this.doCreateGridControl();
+		consoleObservableLogger.debug(`createContentArea(parent=${parent},options=${options}): this._willRestoreState → ${this._willRestoreState}`);
 
 		// Centered layout widget
 		this.centeredLayoutWidget = this._register(new CenteredViewLayout(this.container, this.gridWidgetView, this.profileMemento[EditorPart.EDITOR_PART_CENTERED_VIEW_STORAGE_KEY], this._partOptions.centeredLayoutFixedWidth));
@@ -1084,6 +1229,7 @@ export class EditorPart extends Part<IEditorPartMemento> implements IEditorPart,
 		this.whenReadyPromise.complete();
 		this._isReady = true;
 
+		consoleObservableLogger.debug(`createContentArea(parent=${parent},options=${options}): this._isReady → ${this._isReady}`);
 		// Signal restored
 		Promises.settled(this.groups.map(group => group.whenRestored)).finally(() => {
 			this.whenRestoredPromise.complete();
@@ -1100,11 +1246,16 @@ export class EditorPart extends Part<IEditorPartMemento> implements IEditorPart,
 		EditorAreaFocusContext.bindTo(this.scopedContextKeyService).set(true);
 
 		const multipleEditorGroupsContext = EditorPartMultipleEditorGroupsContext.bindTo(this.scopedContextKeyService);
+		consoleObservableLogger.debug(`handleContextKeys(): multipleEditorGroupsContext → ${multipleEditorGroupsContext}`);
 		const maximizedEditorGroupContext = EditorPartMaximizedEditorGroupContext.bindTo(this.scopedContextKeyService);
+		consoleObservableLogger.debug(`handleContextKeys(): maximizedEditorGroupContext → ${maximizedEditorGroupContext}`);
 		const editorTabsVisibleContext = EditorTabsVisibleContext.bindTo(this.scopedContextKeyService);
+		consoleObservableLogger.debug(`handleContextKeys(): editorTabsVisibleContext → ${editorTabsVisibleContext}`);
 
 		const updateContextKeys = () => {
+			consoleObservableLogger.debug('>>> Entering handleContextKeys()');
 			const groupCount = this.count;
+			consoleObservableLogger.debug('>>> Entering updateContextKeys()');
 			if (groupCount > 1) {
 				multipleEditorGroupsContext.set(true);
 			} else {
@@ -1115,14 +1266,19 @@ export class EditorPart extends Part<IEditorPartMemento> implements IEditorPart,
 				maximizedEditorGroupContext.set(true);
 			} else {
 				maximizedEditorGroupContext.reset();
+				consoleObservableLogger.debug('<<< Exiting updateContextKeys()');
+			consoleObservableLogger.debug('<<< Exiting handleContextKeys()');
 			}
 		};
 
 		const updateEditorTabsVisibleContext = () => {
+			consoleObservableLogger.debug('>>> Entering updateEditorTabsVisibleContext()');
 			editorTabsVisibleContext.set(this.partOptions.showTabs === 'multiple');
+			consoleObservableLogger.debug('<<< Exiting updateEditorTabsVisibleContext()');
 		};
 
 		const updateTopRightGroupContextKey = () => {
+			consoleObservableLogger.debug('>>> Entering updateTopRightGroupContextKey()');
 			if (!this.gridWidget || !this._contentDimension) {
 				return;
 			}
@@ -1141,6 +1297,7 @@ export class EditorPart extends Part<IEditorPartMemento> implements IEditorPart,
 			for (const group of this.groups) {
 				const contextKey = this.editorPartsView.bind(IsTopRightEditorGroupContext, group);
 				contextKey.set(group === topRightGroup);
+				consoleObservableLogger.debug(`updateTopRightGroupContextKey(): contextKey → ${contextKey}`);
 			}
 		};
 
@@ -1177,6 +1334,7 @@ export class EditorPart extends Part<IEditorPartMemento> implements IEditorPart,
 
 		// No drop in the editor
 		const overlay = $('.drop-block-overlay');
+		consoleObservableLogger.debug(`setupDragAndDropSupport(parent=${parent},container=${container}): overlay → ${overlay}`);
 		parent.appendChild(overlay);
 
 		// Hide the block if a mouse down event occurs #99065
@@ -1192,14 +1350,19 @@ export class EditorPart extends Part<IEditorPartMemento> implements IEditorPart,
 		let lastOpenHorizontalPosition: Position | undefined;
 		let lastOpenVerticalPosition: Position | undefined;
 		const openPartAtPosition = (position: Position) => {
+			consoleObservableLogger.debug(`>>> Entering setupDragAndDropSupport(parent=${parent},container=${container})`);
 			if (!this.layoutService.isVisible(Parts.PANEL_PART) && position === this.layoutService.getPanelPosition()) {
+				consoleObservableLogger.debug(`>>> Entering openPartAtPosition(position=${position})`);
+				consoleObservableLogger.debug(`<<< Exiting openPartAtPosition(position=${position})`);
 				this.layoutService.setPartHidden(false, Parts.PANEL_PART);
 			} else if (!this.layoutService.isVisible(Parts.AUXILIARYBAR_PART) && position === (this.layoutService.getSideBarPosition() === Position.RIGHT ? Position.LEFT : Position.RIGHT)) {
 				this.layoutService.setPartHidden(false, Parts.AUXILIARYBAR_PART);
+			consoleObservableLogger.debug(`<<< Exiting setupDragAndDropSupport(parent=${parent},container=${container})`);
 			}
 		};
 
 		const clearAllTimeouts = () => {
+			consoleObservableLogger.debug('>>> Entering clearAllTimeouts()');
 			if (horizontalOpenerTimeout) {
 				clearTimeout(horizontalOpenerTimeout);
 				horizontalOpenerTimeout = undefined;
@@ -1208,6 +1371,7 @@ export class EditorPart extends Part<IEditorPartMemento> implements IEditorPart,
 			if (verticalOpenerTimeout) {
 				clearTimeout(verticalOpenerTimeout);
 				verticalOpenerTimeout = undefined;
+				consoleObservableLogger.debug('<<< Exiting clearAllTimeouts()');
 			}
 		};
 
@@ -1224,6 +1388,7 @@ export class EditorPart extends Part<IEditorPartMemento> implements IEditorPart,
 				let openVerticalPosition: Position | undefined = undefined;
 				const proximity = 100;
 				if (e.eventData.clientX < boundingRect.left + proximity) {
+					consoleObservableLogger.debug(`setupDragAndDropSupport(parent=${parent},container=${container}): boundingRect → ${boundingRect}`);
 					openHorizontalPosition = Position.LEFT;
 				}
 
@@ -1269,11 +1434,15 @@ export class EditorPart extends Part<IEditorPartMemento> implements IEditorPart,
 	}
 
 	centerLayout(active: boolean): void {
+		consoleObservableLogger.debug(`>>> Entering centerLayout(active=${active})`);
 		this.centeredLayoutWidget.activate(active);
+		consoleObservableLogger.debug(`<<< Exiting centerLayout(active=${active})`);
 	}
 
 	isLayoutCentered(): boolean {
 		if (this.centeredLayoutWidget) {
+			consoleObservableLogger.debug('>>> Entering isLayoutCentered()');
+		consoleObservableLogger.debug('<<< Exiting isLayoutCentered()');
 			return this.centeredLayoutWidget.isActive();
 		}
 
@@ -1284,6 +1453,8 @@ export class EditorPart extends Part<IEditorPartMemento> implements IEditorPart,
 
 		// Grid Widget (with previous UI state)
 		let restoreError = false;
+		consoleObservableLogger.debug(`doCreateGridControl(): restoreError → ${restoreError}`);
+		consoleObservableLogger.debug('>>> Entering doCreateGridControl()');
 		if (this._willRestoreState) {
 			restoreError = !this.doCreateGridControlWithPreviousState();
 		}
@@ -1291,6 +1462,7 @@ export class EditorPart extends Part<IEditorPartMemento> implements IEditorPart,
 		// Grid Widget (no previous UI state or failed to restore)
 		if (!this.gridWidget || restoreError) {
 			const initialGroup = this.doCreateGroupView();
+			consoleObservableLogger.debug(`doCreateGridControl(): initialGroup → ${initialGroup}`);
 			this.doSetGridWidget(new SerializableGrid(initialGroup));
 
 			// Ensure a group is active
@@ -1302,19 +1474,23 @@ export class EditorPart extends Part<IEditorPartMemento> implements IEditorPart,
 
 		// Notify group index change we created the entire grid
 		this.notifyGroupIndexChange();
+		consoleObservableLogger.debug('<<< Exiting doCreateGridControl()');
 	}
 
 	private doCreateGridControlWithPreviousState(): boolean {
 		const state: IEditorPartUIState | undefined = this.loadState();
 		if (state?.serializedGrid) {
+			consoleObservableLogger.debug('>>> Entering doCreateGridControlWithPreviousState()');
 			try {
 
 				// MRU
 				this.mostRecentActiveGroups = state.mostRecentActiveGroups;
 
+				consoleObservableLogger.debug(`doCreateGridControlWithPreviousState(): this.mostRecentActiveGroups → ${this.mostRecentActiveGroups}`);
 				// Grid Widget
 				this.doCreateGridControlWithState(state.serializedGrid, state.activeGroup);
 			} catch (error) {
+			consoleObservableLogger.error('Exception in doCreateGridControlWithPreviousState():', (error as Error).message, error);
 
 				// Log error
 				onUnexpectedError(new Error(`Error restoring editor grid widget: ${error} (with state: ${JSON.stringify(state)})`));
@@ -1323,6 +1499,7 @@ export class EditorPart extends Part<IEditorPartMemento> implements IEditorPart,
 				this.disposeGroups();
 
 				return false; // failure
+			consoleObservableLogger.debug('<<< Exiting doCreateGridControlWithPreviousState()');
 			}
 		}
 
@@ -1334,6 +1511,8 @@ export class EditorPart extends Part<IEditorPartMemento> implements IEditorPart,
 		// Determine group views to reuse if any
 		let reuseGroupViews: IEditorGroupView[];
 		if (editorGroupViewsToReuse) {
+			consoleObservableLogger.debug(`>>> Entering doCreateGridControlWithState(serializedGrid=${serializedGrid},activeGroupId=${activeGroupId},editorGroupViewsToReuse=${editorGroupViewsToReuse},options=${options})`);
+			consoleObservableLogger.debug(`<<< Exiting doCreateGridControlWithState(serializedGrid=${serializedGrid},activeGroupId=${activeGroupId},editorGroupViewsToReuse=${editorGroupViewsToReuse},options=${options})`);
 			reuseGroupViews = editorGroupViewsToReuse.slice(0); // do not modify original array
 		} else {
 			reuseGroupViews = [];
@@ -1380,12 +1559,15 @@ export class EditorPart extends Part<IEditorPartMemento> implements IEditorPart,
 		let boundarySashes: IBoundarySashes = {};
 
 		if (this.gridWidget) {
+			consoleObservableLogger.debug(`>>> Entering doSetGridWidget(gridWidget=${gridWidget})`);
 			boundarySashes = this.gridWidget.boundarySashes;
+			consoleObservableLogger.debug(`<<< Exiting doSetGridWidget(gridWidget=${gridWidget})`);
 			this.gridWidget.dispose();
 		}
 
 		this.gridWidget = gridWidget;
 		this.gridWidget.boundarySashes = boundarySashes;
+		consoleObservableLogger.debug(`doSetGridWidget(gridWidget=${gridWidget}): this.gridWidget → ${this.gridWidget}`);
 		this.gridWidgetView.gridWidget = gridWidget;
 
 		this._onDidChangeSizeConstraints.input = gridWidget.onDidChange;
@@ -1397,16 +1579,22 @@ export class EditorPart extends Part<IEditorPartMemento> implements IEditorPart,
 	}
 
 	private updateContainer(): void {
+		consoleObservableLogger.debug('>>> Entering updateContainer()');
 		this.container.classList.toggle('empty', this.isEmpty);
+		consoleObservableLogger.debug('<<< Exiting updateContainer()');
 	}
 
 	private notifyGroupIndexChange(): void {
+		consoleObservableLogger.debug('>>> Entering notifyGroupIndexChange()');
 		this.getGroups(GroupsOrder.GRID_APPEARANCE).forEach((group, index) => group.notifyIndexChanged(index));
+		consoleObservableLogger.debug('<<< Exiting notifyGroupIndexChange()');
 	}
 
 	notifyGroupsLabelChange(newLabel: string) {
+		consoleObservableLogger.debug(`>>> Entering notifyGroupsLabelChange(newLabel=${newLabel})`);
 		for (const group of this.groups) {
 			group.notifyLabelChanged(newLabel);
+			consoleObservableLogger.debug(`<<< Exiting notifyGroupsLabelChange(newLabel=${newLabel})`);
 		}
 	}
 
@@ -1415,8 +1603,10 @@ export class EditorPart extends Part<IEditorPartMemento> implements IEditorPart,
 	}
 
 	setBoundarySashes(sashes: IBoundarySashes): void {
+		consoleObservableLogger.debug(`>>> Entering setBoundarySashes(sashes=${sashes})`);
 		this.gridWidget.boundarySashes = sashes;
 		this.centeredLayoutWidget.boundarySashes = sashes;
+		consoleObservableLogger.debug(`<<< Exiting setBoundarySashes(sashes=${sashes})`);
 	}
 
 	override layout(width: number, height: number, top: number, left: number): void {
@@ -1427,12 +1617,15 @@ export class EditorPart extends Part<IEditorPartMemento> implements IEditorPart,
 		// main editor so it floats like the side bar and panel cards. Scope to the main
 		// window (auxiliary editor windows do not apply the matching CSS).
 		if (this.windowId === mainWindow.vscodeWindowId && this.layoutService.isFloatingPanelsEnabled()) {
+		consoleObservableLogger.debug(`layout(width=${width},height=${height},top=${top},left=${left}): this.top → ${this.top}`);
 
 			// When the editor becomes the outermost card on a side (no floating part
 			// sits between it and the window edge) it adopts the same doubled gutter the
 			// side/aux bars use, so its contents do not hug the window edge. The matching
 			// margins are applied in CSS via the toggled classes below.
 			const owners = getFloatingOuterEdgeOwners(this.layoutService);
+			consoleObservableLogger.debug(`layout(width=${width},height=${height},top=${top},left=${left}): owners → ${owners}`);
+			consoleObservableLogger.debug(`layout(width=${width},height=${height},top=${top},left=${left}): this.left → ${this.left}`);
 			const outerLeft = owners.left === Parts.EDITOR_PART;
 			const outerRight = owners.right === Parts.EDITOR_PART;
 
@@ -1447,8 +1640,10 @@ export class EditorPart extends Part<IEditorPartMemento> implements IEditorPart,
 			if (!this.element.classList.contains('modal-editor-part')) {
 				width = Math.max(0, width - EDITOR_FRAME_BORDER_WIDTH * 2);
 				height = Math.max(0, height - EDITOR_FRAME_BORDER_WIDTH * 2);
+				consoleObservableLogger.debug(`layout(width=${width},height=${height},top=${top},left=${left}): width → ${width}`);
 			}
 
+			consoleObservableLogger.debug(`layout(width=${width},height=${height},top=${top},left=${left}): height → ${height}`);
 			this.element.classList.toggle('floating-editor-outer-left', outerLeft);
 			this.element.classList.toggle('floating-editor-outer-right', outerRight);
 		} else {
@@ -1457,29 +1652,35 @@ export class EditorPart extends Part<IEditorPartMemento> implements IEditorPart,
 
 		// Layout contents
 		const contentAreaSize = super.layoutContents(width, height).contentSize;
+		consoleObservableLogger.debug(`layout(width=${width},height=${height},top=${top},left=${left}): contentAreaSize → ${contentAreaSize}`);
 
 		// Layout editor container
 		this.doLayout(Dimension.lift(contentAreaSize), top, left);
 	}
 
 	private doLayout(dimension: Dimension, top = this.top, left = this.left): void {
+		consoleObservableLogger.debug(`>>> Entering doLayout(dimension=${dimension},top=${top},left=${left})`);
 		this._contentDimension = dimension;
 
 		// Layout Grid
 		this.centeredLayoutWidget.layout(this._contentDimension.width, this._contentDimension.height, top, left);
+		consoleObservableLogger.debug(`doLayout(dimension=${dimension},top=${top},left=${left}): this._contentDimension → ${this._contentDimension}`);
 
 		// Event
 		this._onDidLayout.fire(dimension);
+		consoleObservableLogger.debug(`<<< Exiting doLayout(dimension=${dimension},top=${top},left=${left})`);
 	}
 
 	protected override saveState(): void {
 
 		// Persist grid UI state
 		if (this.gridWidget) {
+			consoleObservableLogger.debug('>>> Entering saveState()');
 			if (this.isEmpty) {
 				delete this.workspaceMemento[EditorPart.EDITOR_PART_UI_STATE_STORAGE_KEY];
 			} else {
 				this.workspaceMemento[EditorPart.EDITOR_PART_UI_STATE_STORAGE_KEY] = this.createState();
+			consoleObservableLogger.debug('<<< Exiting saveState()');
 			}
 		}
 
@@ -1497,10 +1698,14 @@ export class EditorPart extends Part<IEditorPartMemento> implements IEditorPart,
 	}
 
 	protected loadState(): IEditorPartUIState | undefined {
+		consoleObservableLogger.debug('>>> Entering loadState()');
+		consoleObservableLogger.debug('<<< Exiting loadState()');
 		return this.workspaceMemento[EditorPart.EDITOR_PART_UI_STATE_STORAGE_KEY];
 	}
 
 	createState(): IEditorPartUIState {
+		consoleObservableLogger.debug('>>> Entering createState()');
+		consoleObservableLogger.debug('<<< Exiting createState()');
 		return {
 			serializedGrid: this.gridWidget.serialize(),
 			activeGroup: this._activeGroup.id,
@@ -1510,6 +1715,8 @@ export class EditorPart extends Part<IEditorPartMemento> implements IEditorPart,
 
 	applyState(state: IEditorPartUIState | 'empty', options?: IEditorGroupViewOptions): Promise<void> {
 		if (state === 'empty') {
+			consoleObservableLogger.debug(`>>> Entering applyState(state=${state},options=${options})`);
+			consoleObservableLogger.debug(`<<< Exiting applyState(state=${state},options=${options})`);
 			return this.doApplyEmptyState();
 		} else {
 			return this.doApplyState(state, options);
@@ -1517,7 +1724,9 @@ export class EditorPart extends Part<IEditorPartMemento> implements IEditorPart,
 	}
 
 	private async doApplyState(state: IEditorPartUIState, options?: IEditorGroupViewOptions): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering doApplyState(state=${state},options=${options})`);
 		const groups = await this.doPrepareApplyState();
+		consoleObservableLogger.debug(`doApplyState(state=${state},options=${options}): groups → ${groups}`);
 
 		// Pause add/remove events for groups during the duration of applying the state
 		// This ensures that we can do this transition atomically with the new state
@@ -1533,6 +1742,7 @@ export class EditorPart extends Part<IEditorPartMemento> implements IEditorPart,
 		// MRU
 		this.mostRecentActiveGroups = state.mostRecentActiveGroups;
 
+		consoleObservableLogger.debug(`doApplyState(state=${state},options=${options}): this.mostRecentActiveGroups → ${this.mostRecentActiveGroups}`);
 		// Grid Widget
 		try {
 			this.doApplyGridState(state.serializedGrid, state.activeGroup, undefined, options);
@@ -1554,12 +1764,15 @@ export class EditorPart extends Part<IEditorPartMemento> implements IEditorPart,
 					editor, options: { pinned: true, preserveFocus: true, inactive: true }
 				}))
 		);
+		consoleObservableLogger.debug(`<<< Exiting doApplyState(state=${state},options=${options})`);
 	}
 
 	private async doApplyEmptyState(): Promise<void> {
+		consoleObservableLogger.debug('>>> Entering doApplyEmptyState()');
 		await this.doPrepareApplyState();
 
 		this.mergeAllGroups(this.activeGroup);
+		consoleObservableLogger.debug('<<< Exiting doApplyEmptyState()');
 	}
 
 	private async doPrepareApplyState(): Promise<IEditorGroupView[]> {
@@ -1571,6 +1784,8 @@ export class EditorPart extends Part<IEditorPartMemento> implements IEditorPart,
 
 		const groups = this.getGroups(GroupsOrder.MOST_RECENTLY_ACTIVE);
 		for (const group of groups) {
+			consoleObservableLogger.debug('>>> Entering doPrepareApplyState()');
+			consoleObservableLogger.debug('<<< Exiting doPrepareApplyState()');
 			await group.closeAllEditors({ excludeConfirming: true, force: true });
 		}
 
@@ -1590,6 +1805,8 @@ export class EditorPart extends Part<IEditorPartMemento> implements IEditorPart,
 		// unregistered with the editor service). The grid is laid out later when
 		// the part is first shown.
 		if (this._contentDimension) {
+			consoleObservableLogger.debug(`>>> Entering doApplyGridState(gridState=${gridState},activeGroupId=${activeGroupId},editorGroupViewsToReuse=${editorGroupViewsToReuse},options=${options})`);
+			consoleObservableLogger.debug(`<<< Exiting doApplyGridState(gridState=${gridState},activeGroupId=${activeGroupId},editorGroupViewsToReuse=${editorGroupViewsToReuse},options=${options})`);
 			this.doLayout(this._contentDimension);
 		}
 
@@ -1609,16 +1826,20 @@ export class EditorPart extends Part<IEditorPartMemento> implements IEditorPart,
 
 	private onDidChangeMementoState(e: IStorageValueChangeEvent): void {
 		if (e.external && e.scope === StorageScope.WORKSPACE) {
+			consoleObservableLogger.debug(`>>> Entering onDidChangeMementoState(e=${e})`);
 			this.reloadMemento(e.scope);
 
 			const state = this.loadState();
 			if (state) {
 				this.applyState(state);
+				consoleObservableLogger.debug(`<<< Exiting onDidChangeMementoState(e=${e})`);
 			}
 		}
 	}
 
 	toJSON(): object {
+		consoleObservableLogger.debug('>>> Entering toJSON()');
+		consoleObservableLogger.debug('<<< Exiting toJSON()');
 		return {
 			type: Parts.EDITOR_PART
 		};
@@ -1626,6 +1847,7 @@ export class EditorPart extends Part<IEditorPartMemento> implements IEditorPart,
 
 	private disposeGroups(): void {
 		for (const group of this.groups) {
+			consoleObservableLogger.debug('>>> Entering disposeGroups()');
 			group.dispose();
 
 			this._onDidRemoveGroup.fire(group);
@@ -1633,6 +1855,7 @@ export class EditorPart extends Part<IEditorPartMemento> implements IEditorPart,
 
 		this.groupViews.clear();
 		this.mostRecentActiveGroups = [];
+		consoleObservableLogger.debug(`disposeGroups(): this.mostRecentActiveGroups → ${this.mostRecentActiveGroups}`);
 	}
 
 	override dispose(): void {

@@ -19,6 +19,7 @@ import { IInstantiationService } from '../../../../../platform/instantiation/com
 import { ServiceCollection } from '../../../../../platform/instantiation/common/serviceCollection.js';
 import { IMarkdownRendererService } from '../../../../../platform/markdown/browser/markdownRenderer.js';
 import product from '../../../../../platform/product/common/product.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { IQuickInputService, IQuickWidget } from '../../../../../platform/quickinput/common/quickInput.js';
 import { editorBackground, inputBackground, quickInputBackground, quickInputForeground } from '../../../../../platform/theme/common/colorRegistry.js';
 import { EDITOR_DRAG_AND_DROP_BACKGROUND } from '../../../../common/theme.js';
@@ -49,6 +50,7 @@ export class QuickChatService extends Disposable implements IQuickChatService {
 		@IInstantiationService private readonly instantiationService: IInstantiationService,
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(quickInputService=${quickInputService},chatService=${chatService},instantiationService=${instantiationService})`);
 	}
 
 	get enabled(): boolean {
@@ -64,6 +66,7 @@ export class QuickChatService extends Disposable implements IQuickChatService {
 	}
 
 	get sessionResource(): URI | undefined {
+		consoleObservableLogger.debug('<<< Exiting sessionResource()');
 		return this._input && this._currentChat?.sessionResource;
 	}
 
@@ -71,6 +74,8 @@ export class QuickChatService extends Disposable implements IQuickChatService {
 		// If the input is already shown, hide it. This provides a toggle behavior of the quick
 		// pick. This should not happen when there is a query.
 		if (this.focused && !options?.query) {
+			consoleObservableLogger.debug(`>>> Entering toggle(options=${options})`);
+			consoleObservableLogger.debug(`<<< Exiting toggle(options=${options})`);
 			this.close();
 		} else {
 			this.open(options);
@@ -87,6 +92,7 @@ export class QuickChatService extends Disposable implements IQuickChatService {
 
 	open(options?: IQuickChatOpenOptions): void {
 		if (this._input) {
+			consoleObservableLogger.debug(`>>> Entering open(options=${options})`);
 			if (this._currentChat && options?.query) {
 				this._currentChat.focus();
 				this._currentChat.setValue(options.query, options.selection);
@@ -95,10 +101,12 @@ export class QuickChatService extends Disposable implements IQuickChatService {
 				}
 				return;
 			}
+			consoleObservableLogger.debug(`<<< Exiting open(options=${options})`);
 			return this.focus();
 		}
 
 		const disposableStore = new DisposableStore();
+		consoleObservableLogger.debug(`open(options=${options}): disposableStore → ${disposableStore}`);
 
 		this._input = this.quickInputService.createQuickWidget();
 		this._input.contextKey = 'chatInputVisible';
@@ -123,6 +131,7 @@ export class QuickChatService extends Disposable implements IQuickChatService {
 			this._currentChat!.hide();
 			this._input = undefined;
 			this._onDidClose.fire();
+			consoleObservableLogger.debug(`open(options=${options}): this._input → ${this._input}`);
 		}));
 
 		this._currentChat.focus();
@@ -135,15 +144,23 @@ export class QuickChatService extends Disposable implements IQuickChatService {
 		}
 	}
 	focus(): void {
+		consoleObservableLogger.debug('>>> Entering focus()');
 		this._currentChat?.focus();
+		consoleObservableLogger.debug('<<< Exiting focus()');
+		consoleObservableLogger.debug(`>>> Entering focus(selection=${selection})`);
+		consoleObservableLogger.debug(`<<< Exiting focus(selection=${selection})`);
 	}
 	close(): void {
+		consoleObservableLogger.debug('>>> Entering close()');
 		this._input?.dispose();
 		this._input = undefined;
+		consoleObservableLogger.debug(`close(): this._input → ${this._input}`);
 	}
 	async openInChatView(): Promise<void> {
+		consoleObservableLogger.debug('>>> Entering openInChatView()');
 		await this._currentChat?.openChatView();
 		this.close();
+		consoleObservableLogger.debug('<<< Exiting openInChatView()');
 	}
 }
 
@@ -172,13 +189,17 @@ class QuickChat extends Disposable {
 		@IMarkdownRendererService private readonly markdownRendererService: IMarkdownRendererService,
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(instantiationService=${instantiationService},contextKeyService=${contextKeyService},chatService=${chatService},layoutService=${layoutService},chatWidgetService=${chatWidgetService},chatEntitlementService=${chatEntitlementService},markdownRendererService=${markdownRendererService})`);
 	}
 
 	private clear() {
+		consoleObservableLogger.debug('>>> Entering clear()');
 		this.modelRef?.dispose();
 		this.modelRef = undefined;
 		this.updateModel();
+		consoleObservableLogger.debug(`clear(): this.modelRef → ${this.modelRef}`);
 		this.widget.inputEditor.setValue('');
+		consoleObservableLogger.debug('<<< Exiting clear()');
 		return Promise.resolve();
 	}
 
@@ -186,6 +207,7 @@ class QuickChat extends Disposable {
 		if (this.widget) {
 			this.widget.focusInput();
 			const value = this.widget.inputEditor.getValue();
+			consoleObservableLogger.debug(`focus(selection=${selection}): value → ${value}`);
 			if (value) {
 				this.widget.inputEditor.setSelection(selection ?? {
 					startLineNumber: 1,
@@ -202,8 +224,10 @@ class QuickChat extends Disposable {
 		// Maintain scroll position for a short time so that if the user re-shows the chat
 		// the same scroll position will be used.
 		this.maintainScrollTimer.value = disposableTimeout(() => {
+			consoleObservableLogger.debug('>>> Entering hide()');
 			// At this point, clear this mutable disposable which will be our signal that
 			// the timer has expired and we should stop maintaining scroll position
+			consoleObservableLogger.debug('<<< Exiting hide()');
 			this.maintainScrollTimer.clear();
 		}, 30 * 1000); // 30 seconds
 	}
@@ -213,8 +237,11 @@ class QuickChat extends Disposable {
 		// If the mutable disposable is set, then we are keeping the existing scroll position
 		// so we should not update the layout.
 		if (this._deferUpdatingDynamicLayout) {
+			consoleObservableLogger.debug('>>> Entering show()');
 			this._deferUpdatingDynamicLayout = false;
 			this.widget.updateDynamicChatTreeItemLayout(2, this.maxHeight);
+			consoleObservableLogger.debug('<<< Exiting show()');
+			consoleObservableLogger.debug(`show(): this._deferUpdatingDynamicLayout → ${this._deferUpdatingDynamicLayout}`);
 		}
 		if (!this.maintainScrollTimer.value) {
 			this.widget.layoutDynamicChatTreeItemMode();
@@ -223,7 +250,9 @@ class QuickChat extends Disposable {
 
 	render(parent: HTMLElement): void {
 		if (this.widget) {
+			consoleObservableLogger.debug(`>>> Entering render(parent=${parent})`);
 			// NOTE: if this changes, we need to make sure disposables in this function are tracked differently.
+			consoleObservableLogger.debug(`<<< Exiting render(parent=${parent})`);
 			throw new Error('Cannot render quick chat twice');
 		}
 		const scopedInstantiationService = this._register(this.instantiationService.createChild(
@@ -264,15 +293,21 @@ class QuickChat extends Disposable {
 
 	private setupDisclaimer(parent: HTMLElement): void {
 		const disclaimerElement = dom.append(parent, dom.$('.disclaimer.hidden'));
+		consoleObservableLogger.debug(`setupDisclaimer(parent=${parent}): disclaimerElement → ${disclaimerElement}`);
 		const disposables = this._store.add(new DisposableStore());
+		consoleObservableLogger.debug(`setupDisclaimer(parent=${parent}): disposables → ${disposables}`);
 
 		this._register(autorun(reader => {
+			consoleObservableLogger.debug(`>>> Entering setupDisclaimer(parent=${parent})`);
 			disposables.clear();
 			dom.reset(disclaimerElement);
 
 			const sentiment = this.chatEntitlementService.sentimentObs.read(reader);
+			consoleObservableLogger.debug(`setupDisclaimer(parent=${parent}): sentiment → ${sentiment}`);
 			const anonymous = this.chatEntitlementService.anonymousObs.read(reader);
+			consoleObservableLogger.debug(`setupDisclaimer(parent=${parent}): anonymous → ${anonymous}`);
 			const requestInProgress = this.chatService.requestInProgressObs.read(reader);
+			consoleObservableLogger.debug(`setupDisclaimer(parent=${parent}): requestInProgress → ${requestInProgress}`);
 
 			const showDisclaimer = !sentiment.completed && anonymous && !requestInProgress;
 			disclaimerElement.classList.toggle('hidden', !showDisclaimer);
@@ -280,6 +315,7 @@ class QuickChat extends Disposable {
 			if (showDisclaimer) {
 				const renderedMarkdown = disposables.add(this.markdownRendererService.render(new MarkdownString(localize({ key: 'termsDisclaimer', comment: ['{Locked="]({2})"}', '{Locked="]({3})"}'] }, "By continuing with {0} Copilot, you agree to {1}'s [Terms]({2}) and [Privacy Statement]({3})", product.defaultChatAgent?.provider?.default?.name ?? '', product.defaultChatAgent?.provider?.default?.name ?? '', product.defaultChatAgent?.termsStatementUrl ?? '', product.defaultChatAgent?.privacyStatementUrl ?? ''), { isTrusted: true })));
 				disclaimerElement.appendChild(renderedMarkdown.element);
+				consoleObservableLogger.debug(`setupDisclaimer(parent=${parent}): renderedMarkdown → ${renderedMarkdown}`);
 			}
 		}));
 	}
@@ -290,6 +326,7 @@ class QuickChat extends Disposable {
 
 	private registerListeners(parent: HTMLElement): void {
 		this._register(this.layoutService.onDidLayoutMainContainer(() => {
+			consoleObservableLogger.debug(`>>> Entering registerListeners(parent=${parent})`);
 			if (this.widget.visible) {
 				this.widget.updateDynamicChatTreeItemLayout(2, this.maxHeight);
 			} else {
@@ -297,9 +334,11 @@ class QuickChat extends Disposable {
 				// because it relies on offsetHeight which only works correctly
 				// when the chat is visible.
 				this._deferUpdatingDynamicLayout = true;
+			consoleObservableLogger.debug(`<<< Exiting registerListeners(parent=${parent})`);
 			}
 		}));
 		this._register(this.widget.onDidChangeHeight((e) => this.sash.layout()));
+		consoleObservableLogger.debug(`registerListeners(parent=${parent}): this._deferUpdatingDynamicLayout → ${this._deferUpdatingDynamicLayout}`);
 		const width = parent.offsetWidth;
 		this._register(this.sash.onDidStart(() => {
 			this.widget.isDynamicChatTreeItemLayoutEnabled = false;
@@ -318,13 +357,17 @@ class QuickChat extends Disposable {
 	}
 
 	async acceptInput() {
+		consoleObservableLogger.debug('>>> Entering acceptInput()');
+		consoleObservableLogger.debug('<<< Exiting acceptInput()');
 		return this.widget.acceptInput();
 	}
 
 	async openChatView(): Promise<void> {
 		const widget = await this.chatWidgetService.revealWidget();
+		consoleObservableLogger.debug(`openChatView(): widget → ${widget}`);
 		const model = this.modelRef?.object;
 		if (!widget?.viewModel || !model) {
+			consoleObservableLogger.debug('>>> Entering openChatView()');
 			return;
 		}
 
@@ -382,6 +425,7 @@ class QuickChat extends Disposable {
 			widget.viewModel.model.inputModel.setState(value);
 		}
 		widget.focusInput();
+		consoleObservableLogger.debug(`openChatView(): value → ${value}`);
 	}
 
 	setValue(value: string, selection?: Selection): void {
@@ -390,13 +434,17 @@ class QuickChat extends Disposable {
 	}
 
 	clearValue(): void {
+		consoleObservableLogger.debug('>>> Entering clearValue()');
 		this.widget.inputEditor.setValue('');
+		consoleObservableLogger.debug('<<< Exiting clearValue()');
 	}
 
 	private updateModel(): void {
 		this.modelRef ??= this.chatService.startNewLocalSession(ChatAgentLocation.Chat, { disableBackgroundKeepAlive: true, debugOwner: 'ChatQuick#updateModel' });
 		const model = this.modelRef?.object;
 		if (!model) {
+			consoleObservableLogger.debug('>>> Entering updateModel()');
+			consoleObservableLogger.debug('<<< Exiting updateModel()');
 			throw new Error('Could not start chat session');
 		}
 
@@ -405,8 +453,10 @@ class QuickChat extends Disposable {
 	}
 
 	override dispose(): void {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		this.modelRef?.dispose();
 		this.modelRef = undefined;
 		super.dispose();
+		consoleObservableLogger.debug('<<< Exiting dispose()');
 	}
 }

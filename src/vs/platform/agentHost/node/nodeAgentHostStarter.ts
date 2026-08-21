@@ -19,6 +19,7 @@ import { IAgentHostConnection, IAgentHostStarter } from '../common/agent.js';
 import { AgentHostLaunchKind, AgentHostLaunchKindEnvVar, telemetryLevelToAgentHostValue } from '../common/agentHostTelemetry.js';
 import { AgentHostClaudeAgentEnabledSettingId, AgentHostCodexAgentBinaryArgsSettingId, AgentHostCodexAgentEnabledSettingId, AgentHostCodexAgentSdkRootSettingId, AgentHostCodexAgentCodexHomeSettingId, AgentHostIpcChannels, AgentHostOTelCaptureContentSettingId, AgentHostOTelDbSpanExporterEnabledSettingId, AgentHostOTelEnabledSettingId, AgentHostOTelExporterTypeSettingId, AgentHostOTelOtlpEndpointSettingId, AgentHostOTelOtlpProtocolSettingId, AgentHostOTelOutfileSettingId, AgentHostOTelResourceAttributesSettingId, AgentHostOTelServiceNameSettingId, buildAgentHostOTelEnv, buildAgentSdkEnv, IAgentHostManagementService } from '../common/agentService.js';
 import '../common/agentHostStarter.config.contribution.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 
 /**
  * Options for configuring the agent host WebSocket server in the child process.
@@ -57,6 +58,8 @@ export class NodeAgentHostStarter extends Disposable implements IAgentHostStarte
 	 * Must be called before {@link start}.
 	 */
 	setWebSocketConfig(config: IAgentHostWebSocketConfig): void {
+		consoleObservableLogger.debug(`>>> Entering setWebSocketConfig(config=${config})`);
+		consoleObservableLogger.debug(`setWebSocketConfig(config=${config}): this._wsConfig → ${this._wsConfig}`);
 		this._wsConfig = config;
 	}
 
@@ -64,6 +67,7 @@ export class NodeAgentHostStarter extends Disposable implements IAgentHostStarte
 		// Resolve user shell environment so spawned tools/terminals inherit
 		// PATH and other vars from the user's login shell (macOS/Linux).
 		const shellEnv = await this._resolveShellEnv();
+		consoleObservableLogger.debug(`start(): shellEnv → ${shellEnv}`);
 
 		const env: Record<string, string> = {
 			...shellEnv as Record<string, string>,
@@ -115,6 +119,7 @@ export class NodeAgentHostStarter extends Disposable implements IAgentHostStarte
 
 		// Forward WebSocket server configuration to the child process via env vars
 		if (this._wsConfig) {
+			consoleObservableLogger.debug('>>> Entering start()');
 			if (this._wsConfig.port) {
 				env['VSCODE_AGENT_HOST_PORT'] = this._wsConfig.port;
 			}
@@ -126,6 +131,7 @@ export class NodeAgentHostStarter extends Disposable implements IAgentHostStarte
 			}
 			if (this._wsConfig.connectionToken) {
 				env['VSCODE_AGENT_HOST_CONNECTION_TOKEN'] = this._wsConfig.connectionToken;
+			consoleObservableLogger.debug('<<< Exiting start()');
 			}
 		}
 
@@ -143,11 +149,13 @@ export class NodeAgentHostStarter extends Disposable implements IAgentHostStarte
 		};
 
 		const agentHostDebug = parseAgentHostDebugPort(this._environmentService.args, this._environmentService.isBuilt);
+		consoleObservableLogger.debug(`start(): agentHostDebug → ${agentHostDebug}`);
 		if (agentHostDebug) {
 			if (agentHostDebug.break && agentHostDebug.port) {
 				opts.debugBrk = agentHostDebug.port;
 			} else if (!agentHostDebug.break && agentHostDebug.port) {
 				opts.debug = agentHostDebug.port;
+				consoleObservableLogger.debug(`start(): opts.debug → ${opts.debug}`);
 			}
 		}
 
@@ -155,6 +163,7 @@ export class NodeAgentHostStarter extends Disposable implements IAgentHostStarte
 
 		const client = new Client(FileAccess.asFileUri('bootstrap-fork').fsPath, opts);
 		const store = new DisposableStore();
+		consoleObservableLogger.debug(`start(): client → ${client}`);
 		store.add(client);
 
 		return {
@@ -175,6 +184,9 @@ export class NodeAgentHostStarter extends Disposable implements IAgentHostStarte
 	private async _removeStaleSocket(): Promise<void> {
 		const socketPath = this._wsConfig?.socketPath;
 		if (!socketPath || process.platform === 'win32') {
+			consoleObservableLogger.debug('>>> Entering _removeStaleSocket()');
+			consoleObservableLogger.error('Exception in _removeStaleSocket():', (error as Error).message, error);
+			consoleObservableLogger.debug('<<< Exiting _removeStaleSocket()');
 			return;
 		}
 
@@ -193,7 +205,10 @@ export class NodeAgentHostStarter extends Disposable implements IAgentHostStarte
 		try {
 			return await getResolvedShellEnv(this._configurationService, this._logService, this._environmentService.args, process.env);
 		} catch (error) {
+			consoleObservableLogger.debug('>>> Entering _resolveShellEnv()');
 			this._logService.error('AgentHostStarter was unable to resolve shell environment', error);
+			consoleObservableLogger.error('Exception in _resolveShellEnv():', (error as Error).message, error);
+			consoleObservableLogger.debug('<<< Exiting _resolveShellEnv()');
 			return {};
 		}
 	}

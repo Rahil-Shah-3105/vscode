@@ -22,6 +22,7 @@ import type { ClaudeTransport } from './claudeProxyService.js';
 import { SessionClientToolsDiff } from './clientTools/claudeSessionClientToolsModel.js';
 import { McpServerType } from '../../../mcp/common/mcpPlatformTypes.js';
 import type { IMcpServerDefinition } from '../../../agentPlugins/common/pluginParsers.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { isEqual } from '../../../../base/common/resources.js';
 import { resolveMcpServerWorkingDirectory } from '../shared/mcpServerWorkingDirectory.js';
 
@@ -270,6 +271,8 @@ export function toClaudeMcpServers(
  * aborts the returned `abortController` during teardown, alongside `query.close()`.
  */
 export function buildModelEnumerationOptions(): Options {
+	consoleObservableLogger.debug('>>> Entering buildModelEnumerationOptions()');
+	consoleObservableLogger.debug('<<< Exiting buildModelEnumerationOptions()');
 	return {
 		cwd: tmpdir(),
 		executable: process.execPath as 'node',
@@ -316,6 +319,8 @@ export function buildModelEnumerationOptions(): Options {
  */
 export function buildClaudeTelemetryEnv(config: IAgentHostNativeOTelConfig | undefined, traceContext?: IAgentHostTraceContext): Record<string, string> {
 	if (!config) {
+		consoleObservableLogger.debug(`>>> Entering buildClaudeTelemetryEnv(config=${config},traceContext=${traceContext})`);
+		consoleObservableLogger.debug(`<<< Exiting buildClaudeTelemetryEnv(config=${config},traceContext=${traceContext})`);
 		return {};
 	}
 	const env: Record<string, string> = {
@@ -333,36 +338,48 @@ export function buildClaudeTelemetryEnv(config: IAgentHostNativeOTelConfig | und
 	};
 	if (config.traces) {
 		env.OTEL_EXPORTER_OTLP_TRACES_ENDPOINT = config.traces.endpoint;
+		consoleObservableLogger.debug(`buildClaudeTelemetryEnv(config=${config},traceContext=${traceContext}): env.OTEL_EXPORTER_OTLP_TRACES_ENDPOINT → ${env.OTEL_EXPORTER_OTLP_TRACES_ENDPOINT}`);
+		consoleObservableLogger.debug(`buildClaudeTelemetryEnv(config=${config},traceContext=${traceContext}): env.OTEL_EXPORTER_OTLP_TRACES_PROTOCOL → ${env.OTEL_EXPORTER_OTLP_TRACES_PROTOCOL}`);
 		env.OTEL_EXPORTER_OTLP_TRACES_PROTOCOL = config.traces.protocol;
 	}
 	if (config.external) {
 		env.OTEL_EXPORTER_OTLP_LOGS_ENDPOINT = resolveSignalEndpoint(config.external.endpoint, 'logs', config.external.protocol);
 		env.OTEL_EXPORTER_OTLP_LOGS_PROTOCOL = config.external.protocol;
+		consoleObservableLogger.debug(`buildClaudeTelemetryEnv(config=${config},traceContext=${traceContext}): env.OTEL_EXPORTER_OTLP_LOGS_PROTOCOL → ${env.OTEL_EXPORTER_OTLP_LOGS_PROTOCOL}`);
 		env.OTEL_EXPORTER_OTLP_METRICS_ENDPOINT = resolveSignalEndpoint(config.external.endpoint, 'metrics', config.external.protocol);
 		env.OTEL_EXPORTER_OTLP_METRICS_PROTOCOL = config.external.protocol;
+		consoleObservableLogger.debug(`buildClaudeTelemetryEnv(config=${config},traceContext=${traceContext}): env.OTEL_EXPORTER_OTLP_METRICS_PROTOCOL → ${env.OTEL_EXPORTER_OTLP_METRICS_PROTOCOL}`);
 		if (config.external.headers && Object.keys(config.external.headers).length > 0) {
 			env.OTEL_EXPORTER_OTLP_HEADERS = Object.entries(config.external.headers).map(([key, value]) => `${encodeURIComponent(key)}=${encodeURIComponent(value)}`).join(',');
 		}
 	}
 	if (traceContext) {
 		env.TRACEPARENT = traceContext.traceparent;
+		consoleObservableLogger.debug(`buildClaudeTelemetryEnv(config=${config},traceContext=${traceContext}): env.TRACEPARENT → ${env.TRACEPARENT}`);
 		if (traceContext.tracestate) {
 			env.TRACESTATE = traceContext.tracestate;
+			consoleObservableLogger.debug(`buildClaudeTelemetryEnv(config=${config},traceContext=${traceContext}): env.TRACESTATE → ${env.TRACESTATE}`);
 		}
 	}
 	return env;
 }
 
 function serializeResourceAttributes(attributes: Readonly<Record<string, string>>): string {
+	consoleObservableLogger.debug(`>>> Entering serializeResourceAttributes(attributes=${attributes})`);
+	consoleObservableLogger.debug(`<<< Exiting serializeResourceAttributes(attributes=${attributes})`);
 	return Object.entries(attributes).map(([key, value]) => `${key}=${encodeURIComponent(value)}`).join(',');
 }
 
 function resolveSignalEndpoint(endpoint: string, signal: 'logs' | 'metrics', protocol: 'http/json' | 'http/protobuf' | 'grpc'): string {
 	if (protocol === 'grpc') {
+		consoleObservableLogger.debug(`>>> Entering resolveSignalEndpoint(endpoint=${endpoint},signal=${signal},protocol=${protocol})`);
+		consoleObservableLogger.error(`Exception in resolveSignalEndpoint(endpoint=${endpoint},signal=${signal},protocol=${protocol}): (no error binding)`);
+		consoleObservableLogger.debug(`<<< Exiting resolveSignalEndpoint(endpoint=${endpoint},signal=${signal},protocol=${protocol})`);
 		return endpoint;
 	}
 	try {
 		const url = new URL(endpoint);
+		consoleObservableLogger.debug(`resolveSignalEndpoint(endpoint=${endpoint},signal=${signal},protocol=${protocol}): url → ${url}`);
 		if (url.pathname === '' || url.pathname === '/') {
 			url.pathname = `/v1/${signal}`;
 		} else if (url.pathname.endsWith('/v1/traces')) {
@@ -394,9 +411,11 @@ export function buildSubprocessEnv(proxied: boolean = true): Record<string, stri
 	// agent host's own marker, so set it in both modes. See `AiAgentEnvVar`.
 	env[AiAgentEnvVar] = AiAgentEnvValue;
 	for (const key of Object.keys(process.env)) {
+		consoleObservableLogger.debug(`>>> Entering buildSubprocessEnv(proxied=${proxied})`);
 		if (key === 'ELECTRON_RUN_AS_NODE') { continue; }
 		if (key.startsWith('VSCODE_') || key.startsWith('ELECTRON_')) {
 			env[key] = undefined;
+		consoleObservableLogger.debug(`<<< Exiting buildSubprocessEnv(proxied=${proxied})`);
 		}
 	}
 	return env;

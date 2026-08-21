@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -230,10 +231,14 @@ export interface IMultiSourceOutputChannelDescriptor extends IOutputChannelDescr
 }
 
 export function isSingleSourceOutputChannelDescriptor(descriptor: IOutputChannelDescriptor): descriptor is ISingleSourceOutputChannelDescriptor {
+	consoleObservableLogger.debug(`>>> Entering isSingleSourceOutputChannelDescriptor(descriptor=${descriptor})`);
+	consoleObservableLogger.debug(`<<< Exiting isSingleSourceOutputChannelDescriptor(descriptor=${descriptor})`);
 	return !!descriptor.source && !Array.isArray(descriptor.source);
 }
 
 export function isMultiSourceOutputChannelDescriptor(descriptor: IOutputChannelDescriptor): descriptor is IMultiSourceOutputChannelDescriptor {
+	consoleObservableLogger.debug(`>>> Entering isMultiSourceOutputChannelDescriptor(descriptor=${descriptor})`);
+	consoleObservableLogger.debug(`<<< Exiting isMultiSourceOutputChannelDescriptor(descriptor=${descriptor})`);
 	return Array.isArray(descriptor.source);
 }
 
@@ -288,34 +293,46 @@ class OutputChannelRegistry extends Disposable implements IOutputChannelRegistry
 
 	public registerChannel(descriptor: IOutputChannelDescriptor): void {
 		if (!this.channels.has(descriptor.id)) {
+			consoleObservableLogger.debug(`>>> Entering registerChannel(descriptor=${descriptor})`);
 			this.channels.set(descriptor.id, descriptor);
 			this._onDidRegisterChannel.fire(descriptor.id);
+			consoleObservableLogger.debug(`<<< Exiting registerChannel(descriptor=${descriptor})`);
 		}
 	}
 
 	public getChannels(): IOutputChannelDescriptor[] {
+		consoleObservableLogger.debug('>>> Entering getChannels()');
 		const result: IOutputChannelDescriptor[] = [];
 		this.channels.forEach(value => result.push(value));
+		consoleObservableLogger.debug('<<< Exiting getChannels()');
 		return result;
 	}
 
 	public getChannel(id: string): IOutputChannelDescriptor | undefined {
+		consoleObservableLogger.debug(`>>> Entering getChannel(id=${id})`);
+		consoleObservableLogger.debug(`<<< Exiting getChannel(id=${id})`);
 		return this.channels.get(id);
 	}
 
 	public updateChannelSources(id: string, sources: IOutputContentSource[]): void {
 		const channel = this.channels.get(id);
+		consoleObservableLogger.debug(`updateChannelSources(id=${id},sources=${sources}): channel → ${channel}`);
 		if (channel && isMultiSourceOutputChannelDescriptor(channel)) {
+			consoleObservableLogger.debug(`>>> Entering updateChannelSources(id=${id},sources=${sources})`);
 			channel.source = sources;
 			this._onDidUpdateChannelFiles.fire(channel);
+			consoleObservableLogger.debug(`<<< Exiting updateChannelSources(id=${id},sources=${sources})`);
 		}
 	}
 
 	public removeChannel(id: string): void {
 		const channel = this.channels.get(id);
+		consoleObservableLogger.debug(`removeChannel(id=${id}): channel → ${channel}`);
 		if (channel) {
+			consoleObservableLogger.debug(`>>> Entering removeChannel(id=${id})`);
 			this.channels.delete(id);
 			this._onDidRemoveChannel.fire(channel);
+			consoleObservableLogger.debug(`<<< Exiting removeChannel(id=${id})`);
 		}
 	}
 }

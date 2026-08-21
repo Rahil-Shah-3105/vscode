@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -39,16 +40,22 @@ export class ChatPlanReviewData implements IChatPlanReview {
 	/** Dismiss without a user choice (e.g. the response was cancelled). */
 	dismiss(): void {
 		if (this.isUsed) {
+			consoleObservableLogger.debug('>>> Entering dismiss()');
 			return;
 		}
 		this.isUsed = true;
 		this.draftFeedback = undefined;
+		consoleObservableLogger.debug(`dismiss(): this.isUsed → ${this.isUsed}`);
 		this.draftCollapsed = undefined;
 		void this.completion.complete(undefined);
+		consoleObservableLogger.debug(`dismiss(): this.draftFeedback → ${this.draftFeedback}`);
+		consoleObservableLogger.debug(`dismiss(): this.draftCollapsed → ${this.draftCollapsed}`);
 		this._onDidDismiss.fire();
 	}
 
 	toJSON(): IChatPlanReview {
+		consoleObservableLogger.debug('>>> Entering toJSON()');
+		consoleObservableLogger.debug('<<< Exiting toJSON()');
 		return {
 			kind: this.kind,
 			title: this.title,

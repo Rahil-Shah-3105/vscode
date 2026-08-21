@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -29,6 +30,8 @@ export interface ISingleEditOperation {
 export class EditOperation {
 
 	public static insert(position: Position, text: string): ISingleEditOperation {
+		consoleObservableLogger.debug(`>>> Entering insert(position=${position},text=${text})`);
+		consoleObservableLogger.debug(`<<< Exiting insert(position=${position},text=${text})`);
 		return {
 			range: new Range(position.lineNumber, position.column, position.lineNumber, position.column),
 			text: text,
@@ -37,6 +40,8 @@ export class EditOperation {
 	}
 
 	public static delete(range: Range): ISingleEditOperation {
+		consoleObservableLogger.debug(`>>> Entering delete(range=${range})`);
+		consoleObservableLogger.debug(`<<< Exiting delete(range=${range})`);
 		return {
 			range: range,
 			text: null
@@ -44,6 +49,8 @@ export class EditOperation {
 	}
 
 	public static replace(range: Range, text: string | null): ISingleEditOperation {
+		consoleObservableLogger.debug(`>>> Entering replace(range=${range},text=${text})`);
+		consoleObservableLogger.debug(`<<< Exiting replace(range=${range},text=${text})`);
 		return {
 			range: range,
 			text: text
@@ -51,6 +58,8 @@ export class EditOperation {
 	}
 
 	public static replaceMove(range: Range, text: string | null): ISingleEditOperation {
+		consoleObservableLogger.debug(`>>> Entering replaceMove(range=${range},text=${text})`);
+		consoleObservableLogger.debug(`<<< Exiting replaceMove(range=${range},text=${text})`);
 		return {
 			range: range,
 			text: text,

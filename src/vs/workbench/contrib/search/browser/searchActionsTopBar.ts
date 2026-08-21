@@ -10,6 +10,7 @@ import { WorkbenchCompressibleAsyncDataTree, WorkbenchListFocusContextKey } from
 import { IViewsService } from '../../../services/views/common/viewsService.js';
 import { searchClearIcon, searchCollapseAllIcon, searchExpandAllIcon, searchRefreshIcon, searchShowAsList, searchShowAsTree, searchStopIcon } from './searchIcons.js';
 import * as Constants from '../common/constants.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { ISearchHistoryService } from '../common/searchHistoryService.js';
 import { VIEW_ID } from '../../../services/search/common/search.js';
 import { ContextKeyExpr } from '../../../../platform/contextkey/common/contextkey.js';
@@ -35,7 +36,11 @@ registerAction2(class ClearSearchHistoryCommandAction extends Action2 {
 	}
 
 	override async run(accessor: ServicesAccessor): Promise<any> {
+		consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor})`);
 		clearHistoryCommand(accessor);
+		consoleObservableLogger.debug(`<<< Exiting run(accessor=${accessor})`);
+		consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor},args=${args})`);
+		consoleObservableLogger.debug(`<<< Exiting run(accessor=${accessor},args=${args})`);
 	}
 });
 
@@ -224,6 +229,7 @@ registerAction2(class SearchWithAIAction extends Action2 {
 	async run(accessor: ServicesAccessor, ...args: unknown[]) {
 		const searchView = getSearchView(accessor.get(IViewsService));
 		if (searchView) {
+			consoleObservableLogger.debug(`run(accessor=${accessor},args=${args}): searchView → ${searchView}`);
 			searchView.requestAIResults();
 		}
 	}
@@ -238,11 +244,15 @@ const clearHistoryCommand: ICommandHandler = accessor => {
 };
 
 async function expandAll(accessor: ServicesAccessor) {
+	consoleObservableLogger.debug(`>>> Entering expandAll(accessor=${accessor})`);
 	const viewsService = accessor.get(IViewsService);
 	const searchView = getSearchView(viewsService);
+	consoleObservableLogger.debug(`expandAll(accessor=${accessor}): viewsService → ${viewsService}`);
+	consoleObservableLogger.debug(`expandAll(accessor=${accessor}): searchView → ${searchView}`);
 	if (searchView) {
 		const viewer = searchView.getControl();
 		await forcedExpandRecursively(viewer, undefined);
+		consoleObservableLogger.debug(`expandAll(accessor=${accessor}): viewer → ${viewer}`);
 	}
 }
 
@@ -274,38 +284,55 @@ export async function forcedExpandRecursively(
 }
 
 function clearSearchResults(accessor: ServicesAccessor) {
+	consoleObservableLogger.debug(`>>> Entering clearSearchResults(accessor=${accessor})`);
 	const viewsService = accessor.get(IViewsService);
 	const searchView = getSearchView(viewsService);
+	consoleObservableLogger.debug(`clearSearchResults(accessor=${accessor}): viewsService → ${viewsService}`);
+	consoleObservableLogger.debug(`clearSearchResults(accessor=${accessor}): searchView → ${searchView}`);
 	searchView?.clearSearchResults();
 }
 
 function cancelSearch(accessor: ServicesAccessor) {
+	consoleObservableLogger.debug(`>>> Entering cancelSearch(accessor=${accessor})`);
 	const viewsService = accessor.get(IViewsService);
 	const searchView = getSearchView(viewsService);
+	consoleObservableLogger.debug(`cancelSearch(accessor=${accessor}): viewsService → ${viewsService}`);
+	consoleObservableLogger.debug(`cancelSearch(accessor=${accessor}): searchView → ${searchView}`);
 	searchView?.cancelSearch();
 }
 
 function refreshSearch(accessor: ServicesAccessor) {
+	consoleObservableLogger.debug(`>>> Entering refreshSearch(accessor=${accessor})`);
 	const viewsService = accessor.get(IViewsService);
 	const searchView = getSearchView(viewsService);
+	consoleObservableLogger.debug(`refreshSearch(accessor=${accessor}): viewsService → ${viewsService}`);
+	consoleObservableLogger.debug(`refreshSearch(accessor=${accessor}): searchView → ${searchView}`);
 	searchView?.triggerQueryChange({ preserveFocus: false, shouldUpdateAISearch: !searchView.model.searchResult.aiTextSearchResult.hidden });
 }
 
 function collapseDeepestExpandedLevel(accessor: ServicesAccessor) {
+consoleObservableLogger.debug(`>>> Entering collapseDeepestExpandedLevel(accessor=${accessor})`);
 
 	const viewsService = accessor.get(IViewsService);
+	consoleObservableLogger.debug(`collapseDeepestExpandedLevel(accessor=${accessor}): viewsService → ${viewsService}`);
 	const searchView = getSearchView(viewsService);
+	consoleObservableLogger.debug(`collapseDeepestExpandedLevel(accessor=${accessor}): searchView → ${searchView}`);
 	if (searchView) {
 		const viewer = searchView.getControl();
+		consoleObservableLogger.debug(`collapseDeepestExpandedLevel(accessor=${accessor}): viewer → ${viewer}`);
 
 		/**
 		 * one level to collapse so collapse everything. If FolderMatch, check if there are visible grandchildren,
 		 * i.e. if Matches are returned by the navigator, and if so, collapse to them, otherwise collapse all levels.
 		 */
 		const navigator = viewer.navigate();
+		consoleObservableLogger.debug(`collapseDeepestExpandedLevel(accessor=${accessor}): navigator → ${navigator}`);
 		let node = navigator.first();
+		consoleObservableLogger.debug(`collapseDeepestExpandedLevel(accessor=${accessor}): node → ${node}`);
 		let canCollapseFileMatchLevel = false;
+		consoleObservableLogger.debug(`collapseDeepestExpandedLevel(accessor=${accessor}): canCollapseFileMatchLevel → ${canCollapseFileMatchLevel}`);
 		let canCollapseFirstLevel = false;
+		consoleObservableLogger.debug(`collapseDeepestExpandedLevel(accessor=${accessor}): canCollapseFirstLevel → ${canCollapseFirstLevel}`);
 
 		do {
 			node = navigator.next();
@@ -352,13 +379,16 @@ function collapseDeepestExpandedLevel(accessor: ServicesAccessor) {
 				do {
 
 					let nodeToTest = node;
+					consoleObservableLogger.debug(`collapseDeepestExpandedLevel(accessor=${accessor}): nodeToTest → ${nodeToTest}`);
 
 					if (isSearchTreeFolderMatch(node)) {
 						const compressionStartNode = viewer.getCompressedTreeNode(node)?.elements[0].element;
+						consoleObservableLogger.debug(`collapseDeepestExpandedLevel(accessor=${accessor}): compressionStartNode → ${compressionStartNode}`);
 						// Match elements should never be compressed, so !(compressionStartNode instanceof Match) should always be true here
 						nodeToTest = (compressionStartNode && !(isSearchTreeMatch(compressionStartNode)) && !(isSearchResult(compressionStartNode)) ? compressionStartNode : node);
 					}
 					const immediateParent = nodeToTest.parent();
+					consoleObservableLogger.debug(`collapseDeepestExpandedLevel(accessor=${accessor}): immediateParent → ${immediateParent}`);
 
 					if (isSearchTreeFolderMatchWorkspaceRoot(immediateParent) || isSearchTreeFolderMatchNoRoot(immediateParent)) {
 						if (viewer.hasNode(node)) {
@@ -388,12 +418,14 @@ function collapseDeepestExpandedLevel(accessor: ServicesAccessor) {
 		}
 
 		const firstFocusParent = viewer.getFocus()[0]?.parent();
+		consoleObservableLogger.debug(`collapseDeepestExpandedLevel(accessor=${accessor}): firstFocusParent → ${firstFocusParent}`);
 
 		if (firstFocusParent && (isSearchTreeFolderMatch(firstFocusParent) || isSearchTreeFileMatch(firstFocusParent)) &&
 			viewer.hasNode(firstFocusParent) && viewer.isCollapsed(firstFocusParent)) {
 			viewer.domFocus();
 			viewer.focusFirst();
 			viewer.setSelection(viewer.getFocus());
+			consoleObservableLogger.debug(`<<< Exiting collapseDeepestExpandedLevel(accessor=${accessor})`);
 		}
 	}
 }

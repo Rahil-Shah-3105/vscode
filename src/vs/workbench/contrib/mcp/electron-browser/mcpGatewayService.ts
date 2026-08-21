@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -36,6 +37,8 @@ export class WorkbenchMcpGatewayService implements IWorkbenchMcpGatewayService {
 	async createGateway(inRemote: boolean, chatSessionResource?: URI): Promise<IMcpGatewayResult | undefined> {
 		this._logService.debug(`[McpGateway][Workbench] createGateway requested (inRemote=${inRemote})`);
 		if (inRemote) {
+			consoleObservableLogger.debug(`>>> Entering createGateway(inRemote=${inRemote},chatSessionResource=${chatSessionResource})`);
+			consoleObservableLogger.debug(`<<< Exiting createGateway(inRemote=${inRemote},chatSessionResource=${chatSessionResource})`);
 			return this._createRemoteGateway(chatSessionResource);
 		} else {
 			return this._createLocalGateway(chatSessionResource);
@@ -49,6 +52,7 @@ export class WorkbenchMcpGatewayService implements IWorkbenchMcpGatewayService {
 			chatSessionResource ? { chatSessionResource: chatSessionResource.toString() } : undefined
 		);
 		const servers = reviveServers(info.servers);
+		consoleObservableLogger.debug(`_createLocalGateway(chatSessionResource=${chatSessionResource}): servers → ${servers}`);
 		this._logService.info(`[McpGateway][Workbench] Local gateway created with ${servers.length} server(s)`);
 
 		const onDidChangeServers = Event.map(
@@ -63,7 +67,9 @@ export class WorkbenchMcpGatewayService implements IWorkbenchMcpGatewayService {
 			servers,
 			onDidChangeServers,
 			dispose: () => {
+				consoleObservableLogger.debug(`>>> Entering _createLocalGateway(chatSessionResource=${chatSessionResource})`);
 				this._logService.info(`[McpGateway][Workbench] Disposing local gateway: ${info.gatewayId}`);
+				consoleObservableLogger.debug(`<<< Exiting _createLocalGateway(chatSessionResource=${chatSessionResource})`);
 				this._localPlatformService.disposeGateway(info.gatewayId);
 			}
 		};
@@ -71,8 +77,12 @@ export class WorkbenchMcpGatewayService implements IWorkbenchMcpGatewayService {
 
 	private async _createRemoteGateway(chatSessionResource?: URI): Promise<IMcpGatewayResult | undefined> {
 		const connection = this._remoteAgentService.getConnection();
+		consoleObservableLogger.debug(`_createRemoteGateway(chatSessionResource=${chatSessionResource}): connection → ${connection}`);
 		if (!connection) {
+			consoleObservableLogger.debug(`>>> Entering _createRemoteGateway(chatSessionResource=${chatSessionResource})`);
 			this._logService.info('[McpGateway][Workbench] No remote connection available for remote gateway');
+			consoleObservableLogger.error(`Exception in _createRemoteGateway(chatSessionResource=${chatSessionResource}): (no error binding)`);
+			consoleObservableLogger.debug(`<<< Exiting _createRemoteGateway(chatSessionResource=${chatSessionResource})`);
 			return undefined;
 		}
 
@@ -97,6 +107,7 @@ export class WorkbenchMcpGatewayService implements IWorkbenchMcpGatewayService {
 				servers,
 				onDidChangeServers,
 				dispose: () => {
+					consoleObservableLogger.debug(`_createRemoteGateway(chatSessionResource=${chatSessionResource}): servers → ${servers}`);
 					this._logService.info(`[McpGateway][Workbench] Disposing remote gateway: ${info.gatewayId}`);
 					void channel.call('disposeGateway', info.gatewayId).catch(error => {
 						this._logService.warn(`[McpGateway][Workbench] Failed to dispose remote gateway: ${info.gatewayId}`, error);
@@ -108,5 +119,7 @@ export class WorkbenchMcpGatewayService implements IWorkbenchMcpGatewayService {
 }
 
 function reviveServers(servers: readonly IMcpGatewayServerInfo[]): IMcpGatewayResultServer[] {
+	consoleObservableLogger.debug(`>>> Entering reviveServers(servers=${servers})`);
+	consoleObservableLogger.debug(`<<< Exiting reviveServers(servers=${servers})`);
 	return servers.map(s => ({ label: s.label, address: URI.revive(s.address) }));
 }

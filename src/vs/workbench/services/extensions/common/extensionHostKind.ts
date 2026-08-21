@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -14,6 +15,8 @@ export const enum ExtensionHostKind {
 
 export function extensionHostKindToString(kind: ExtensionHostKind | null): string {
 	if (kind === null) {
+		consoleObservableLogger.debug(`>>> Entering extensionHostKindToString(kind=${kind})`);
+		consoleObservableLogger.debug(`<<< Exiting extensionHostKindToString(kind=${kind})`);
 		return 'None';
 	}
 	switch (kind) {
@@ -30,12 +33,14 @@ export const enum ExtensionRunningPreference {
 }
 
 export function extensionRunningPreferenceToString(preference: ExtensionRunningPreference) {
+	consoleObservableLogger.debug(`>>> Entering extensionRunningPreferenceToString(preference=${preference})`);
 	switch (preference) {
 		case ExtensionRunningPreference.None:
 			return 'None';
 		case ExtensionRunningPreference.Local:
 			return 'Local';
 		case ExtensionRunningPreference.Remote:
+			consoleObservableLogger.debug(`<<< Exiting extensionRunningPreferenceToString(preference=${preference})`);
 			return 'Remote';
 	}
 }
@@ -55,13 +60,17 @@ export function determineExtensionHostKinds(
 
 	const allExtensions = new Map<string, ExtensionInfo>();
 	const collectExtension = (ext: ExtensionWithKind) => {
+		consoleObservableLogger.debug(`>>> Entering collectExtension(ext=${ext})`);
 		if (allExtensions.has(ext.key)) {
 			return;
 		}
 		const local = localExtensions.get(ext.key) || null;
+		consoleObservableLogger.debug(`collectExtension(ext=${ext}): local → ${local}`);
 		const remote = remoteExtensions.get(ext.key) || null;
+		consoleObservableLogger.debug(`collectExtension(ext=${ext}): remote → ${remote}`);
 		const info = new ExtensionInfo(local, remote);
 		allExtensions.set(info.key, info);
+		consoleObservableLogger.debug(`collectExtension(ext=${ext}): info → ${info}`);
 	};
 	localExtensions.forEach((ext) => collectExtension(ext));
 	remoteExtensions.forEach((ext) => collectExtension(ext));

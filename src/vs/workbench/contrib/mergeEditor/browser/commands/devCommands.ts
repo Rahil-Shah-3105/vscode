@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -33,14 +34,18 @@ export class MergeEditorCopyContentsToJSON extends Action2 {
 			f1: true,
 			precondition: ctxIsMergeEditor,
 		});
+		consoleObservableLogger.debug('<<< Exiting constructor()');
 	}
 
 	run(accessor: ServicesAccessor): void {
 		const { activeEditorPane } = accessor.get(IEditorService);
 		const clipboardService = accessor.get(IClipboardService);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): clipboardService → ${clipboardService}`);
 		const notificationService = accessor.get(INotificationService);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): notificationService → ${notificationService}`);
 
 		if (!(activeEditorPane instanceof MergeEditor)) {
+			consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor})`);
 			notificationService.info({
 				name: localize('mergeEditor.name', 'Merge Editor'),
 				message: localize('mergeEditor.noActiveMergeEditor', "No active merge editor")
@@ -87,6 +92,7 @@ export class MergeEditorSaveContentsToFolder extends Action2 {
 		const dialogService = accessor.get(IFileDialogService);
 		const fileService = accessor.get(IFileService);
 		const languageService = accessor.get(ILanguageService);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): languageService → ${languageService}`);
 
 		if (!(activeEditorPane instanceof MergeEditor)) {
 			notificationService.info({
@@ -113,8 +119,11 @@ export class MergeEditorSaveContentsToFolder extends Action2 {
 
 		const extension = languageService.getExtensions(model.resultTextModel.getLanguageId())[0] || '';
 
+		consoleObservableLogger.debug(`run(accessor=${accessor}): extension → ${extension}`);
 		async function write(fileName: string, source: string) {
+			consoleObservableLogger.debug(`>>> Entering write(fileName=${fileName},source=${source})`);
 			await fileService.writeFile(URI.joinPath(targetDir, fileName + extension), VSBuffer.fromString(source), {});
+			consoleObservableLogger.debug(`<<< Exiting write(fileName=${fileName},source=${source})`);
 		}
 
 		await Promise.all([
@@ -129,6 +138,7 @@ export class MergeEditorSaveContentsToFolder extends Action2 {
 			name: localize('mergeEditor.name', 'Merge Editor'),
 			message: localize('mergeEditor.successfullySavedMergeEditorContentsToFolder', "Successfully saved merge editor state to folder"),
 		});
+		consoleObservableLogger.debug(`<<< Exiting run(accessor=${accessor})`);
 	}
 }
 
@@ -144,13 +154,20 @@ export class MergeEditorLoadContentsFromFolder extends Action2 {
 	}
 
 	async run(accessor: ServicesAccessor, args?: { folderUri?: URI; resultState?: 'initial' | 'current' }) {
+		consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor},args=${args})`);
 		const dialogService = accessor.get(IFileDialogService);
 		const editorService = accessor.get(IEditorService);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): dialogService → ${dialogService}`);
 		const fileService = accessor.get(IFileService);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): fileService → ${fileService}`);
+		consoleObservableLogger.debug(`run(accessor=${accessor},args=${args}): dialogService → ${dialogService}`);
+		consoleObservableLogger.debug(`run(accessor=${accessor},args=${args}): editorService → ${editorService}`);
+		consoleObservableLogger.debug(`run(accessor=${accessor},args=${args}): fileService → ${fileService}`);
 		const quickInputService = accessor.get(IQuickInputService);
 
 		if (!args) {
 			args = {};
+			consoleObservableLogger.debug(`run(accessor=${accessor},args=${args}): quickInputService → ${quickInputService}`);
 		}
 
 		let targetDir: URI;
@@ -162,6 +179,7 @@ export class MergeEditorLoadContentsFromFolder extends Action2 {
 				title: localize('mergeEditor.selectFolderToSaveTo', 'Select folder to save to')
 			});
 			if (!result) {
+				consoleObservableLogger.debug(`run(accessor=${accessor}): result → ${result}`);
 				return;
 			}
 			targetDir = result[0];
@@ -170,8 +188,11 @@ export class MergeEditorLoadContentsFromFolder extends Action2 {
 		}
 
 		const targetDirInfo = await fileService.resolve(targetDir);
+		consoleObservableLogger.debug(`run(accessor=${accessor},args=${args}): targetDirInfo → ${targetDirInfo}`);
 
 		function findFile(name: string) {
+			consoleObservableLogger.debug(`>>> Entering findFile(name=${name})`);
+			consoleObservableLogger.debug(`<<< Exiting findFile(name=${name})`);
 			return targetDirInfo.children!.find(c => c.name.startsWith(name))?.resource!;
 		}
 
@@ -193,9 +214,11 @@ export class MergeEditorLoadContentsFromFolder extends Action2 {
 }
 
 async function promptOpenInitial(quickInputService: IQuickInputService, resultStateOverride?: 'initial' | 'current') {
+	consoleObservableLogger.debug(`>>> Entering promptOpenInitial(quickInputService=${quickInputService},resultStateOverride=${resultStateOverride})`);
 	if (resultStateOverride) {
 		return resultStateOverride === 'initial';
 	}
 	const result = await quickInputService.pick([{ label: 'result', result: false }, { label: 'initial result', result: true }], { canPickMany: false });
+	consoleObservableLogger.debug(`promptOpenInitial(quickInputService=${quickInputService},resultStateOverride=${resultStateOverride}): result → ${result}`);
 	return result?.result;
 }

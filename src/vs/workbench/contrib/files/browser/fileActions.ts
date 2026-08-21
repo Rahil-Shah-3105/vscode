@@ -7,6 +7,7 @@ import * as nls from '../../../../nls.js';
 import { isWindows, OperatingSystem, OS } from '../../../../base/common/platform.js';
 import { extname, basename, isAbsolute } from '../../../../base/common/path.js';
 import * as resources from '../../../../base/common/resources.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { URI } from '../../../../base/common/uri.js';
 import { toErrorMessage } from '../../../../base/common/errorMessage.js';
 import { Action } from '../../../../base/common/actions.js';
@@ -80,14 +81,18 @@ const MAX_UNDO_FILE_SIZE = 5000000; // 5mb
 
 async function refreshIfSeparator(value: string, explorerService: IExplorerService): Promise<void> {
 	if (value && ((value.indexOf('/') >= 0) || (value.indexOf('\\') >= 0))) {
+		consoleObservableLogger.debug(`>>> Entering refreshIfSeparator(value=${value},explorerService=${explorerService})`);
 		// New input contains separator, multiple resources will get created workaround for #68204
 		await explorerService.refresh();
+		consoleObservableLogger.debug(`<<< Exiting refreshIfSeparator(value=${value},explorerService=${explorerService})`);
 	}
 }
 
 async function deleteFiles(explorerService: IExplorerService, workingCopyFileService: IWorkingCopyFileService, dialogService: IDialogService, configurationService: IConfigurationService, filesConfigurationService: IFilesConfigurationService, elements: ExplorerItem[], useTrash: boolean, skipConfirm = false, ignoreIfNotExists = false): Promise<void> {
 	let primaryButton: string;
 	if (useTrash) {
+		consoleObservableLogger.debug(`>>> Entering deleteFiles(explorerService=${explorerService},workingCopyFileService=${workingCopyFileService},dialogService=${dialogService},configurationService=${configurationService},filesConfigurationService=${filesConfigurationService},elements=${elements},useTrash=${useTrash},skipConfirm=${skipConfirm},ignoreIfNotExists=${ignoreIfNotExists})`);
+		consoleObservableLogger.debug(`<<< Exiting deleteFiles(explorerService=${explorerService},workingCopyFileService=${workingCopyFileService},dialogService=${dialogService},configurationService=${configurationService},filesConfigurationService=${filesConfigurationService},elements=${elements},useTrash=${useTrash},skipConfirm=${skipConfirm},ignoreIfNotExists=${ignoreIfNotExists})`);
 		primaryButton = isWindows ? nls.localize('deleteButtonLabelRecycleBin', "&&Move to Recycle Bin") : nls.localize({ key: 'deleteButtonLabelTrash', comment: ['&& denotes a mnemonic'] }, "&&Move to Trash");
 	} else {
 		primaryButton = nls.localize({ key: 'deleteButtonLabel', comment: ['&& denotes a mnemonic'] }, "&&Delete");
@@ -95,7 +100,9 @@ async function deleteFiles(explorerService: IExplorerService, workingCopyFileSer
 
 	// Handle dirty
 	const distinctElements = resources.distinctParents(elements, e => e.resource);
+	consoleObservableLogger.debug(`deleteFiles(explorerService=${explorerService},workingCopyFileService=${workingCopyFileService},dialogService=${dialogService},configurationService=${configurationService},filesConfigurationService=${filesConfigurationService},elements=${elements},useTrash=${useTrash},skipConfirm=${skipConfirm},ignoreIfNotExists=${ignoreIfNotExists}): distinctElements → ${distinctElements}`);
 	const dirtyWorkingCopies = new Set<IWorkingCopy>();
+	consoleObservableLogger.debug(`deleteFiles(explorerService=${explorerService},workingCopyFileService=${workingCopyFileService},dialogService=${dialogService},configurationService=${configurationService},filesConfigurationService=${filesConfigurationService},elements=${elements},useTrash=${useTrash},skipConfirm=${skipConfirm},ignoreIfNotExists=${ignoreIfNotExists}): dirtyWorkingCopies → ${dirtyWorkingCopies}`);
 	for (const distinctElement of distinctElements) {
 		for (const dirtyWorkingCopy of workingCopyFileService.getDirty(distinctElement.resource)) {
 			dirtyWorkingCopies.add(dirtyWorkingCopy);
@@ -133,6 +140,7 @@ async function deleteFiles(explorerService: IExplorerService, workingCopyFileSer
 	// Handle readonly
 	if (!skipConfirm) {
 		const readonlyResources = distinctElements.filter(e => filesConfigurationService.isReadonly(e.resource));
+		consoleObservableLogger.debug(`deleteFiles(explorerService=${explorerService},workingCopyFileService=${workingCopyFileService},dialogService=${dialogService},configurationService=${configurationService},filesConfigurationService=${filesConfigurationService},elements=${elements},useTrash=${useTrash},skipConfirm=${skipConfirm},ignoreIfNotExists=${ignoreIfNotExists}): readonlyResources → ${readonlyResources}`);
 		if (readonlyResources.length) {
 			let message: string;
 			if (readonlyResources.length > 1) {
@@ -160,6 +168,7 @@ async function deleteFiles(explorerService: IExplorerService, workingCopyFileSer
 
 	// We do not support undo of folders, so in that case the delete action is irreversible
 	const deleteDetail = distinctElements.some(e => e.isDirectory) ? nls.localize('irreversible', "This action is irreversible!") :
+		consoleObservableLogger.debug(`deleteFiles(explorerService=${explorerService},workingCopyFileService=${workingCopyFileService},dialogService=${dialogService},configurationService=${configurationService},filesConfigurationService=${filesConfigurationService},elements=${elements},useTrash=${useTrash},skipConfirm=${skipConfirm},ignoreIfNotExists=${ignoreIfNotExists}): deleteDetail → ${deleteDetail}`);
 		distinctElements.length > 1 ? nls.localize('restorePlural', "You can restore these files using the Undo command.") : nls.localize('restore', "You can restore this file using the Undo command.");
 
 	// Check if we need to ask for confirmation at all
@@ -255,6 +264,7 @@ async function deleteFiles(explorerService: IExplorerService, workingCopyFileSer
 
 function getMoveToTrashMessage(distinctElements: ExplorerItem[]): { message: string; detail: string } {
 	if (containsBothDirectoryAndFile(distinctElements)) {
+		consoleObservableLogger.debug(`>>> Entering getMoveToTrashMessage(distinctElements=${distinctElements})`);
 		return {
 			message: nls.localize('confirmMoveTrashMessageFilesAndDirectories', "Are you sure you want to delete the following {0} files/directories and their contents?", distinctElements.length),
 			detail: getFileNamesMessage(distinctElements.map(e => e.resource))
@@ -284,6 +294,7 @@ function getMoveToTrashMessage(distinctElements: ExplorerItem[]): { message: str
 
 function getDeleteMessage(distinctElements: ExplorerItem[]): { message: string; detail: string } {
 	if (containsBothDirectoryAndFile(distinctElements)) {
+		consoleObservableLogger.debug(`>>> Entering getDeleteMessage(distinctElements=${distinctElements})`);
 		return {
 			message: nls.localize('confirmDeleteMessageFilesAndDirectories', "Are you sure you want to permanently delete the following {0} files/directories and their contents?", distinctElements.length),
 			detail: getFileNamesMessage(distinctElements.map(e => e.resource))
@@ -312,9 +323,13 @@ function getDeleteMessage(distinctElements: ExplorerItem[]): { message: string; 
 }
 
 function containsBothDirectoryAndFile(distinctElements: ExplorerItem[]): boolean {
+	consoleObservableLogger.debug(`>>> Entering containsBothDirectoryAndFile(distinctElements=${distinctElements})`);
 	const directory = distinctElements.find(element => element.isDirectory);
+	consoleObservableLogger.debug(`containsBothDirectoryAndFile(distinctElements=${distinctElements}): directory → ${directory}`);
 	const file = distinctElements.find(element => !element.isDirectory);
+	consoleObservableLogger.debug(`containsBothDirectoryAndFile(distinctElements=${distinctElements}): file → ${file}`);
 
+	consoleObservableLogger.debug(`<<< Exiting containsBothDirectoryAndFile(distinctElements=${distinctElements})`);
 	return !!directory && !!file;
 }
 
@@ -335,6 +350,8 @@ export async function findValidPasteFileTarget(
 	if (incrementalNaming === 'disabled') {
 		const canOverwrite = await askForOverwrite(fileService, dialogService, candidate);
 		if (!canOverwrite) {
+			consoleObservableLogger.debug(`>>> Entering askForOverwrite(fileService=${fileService},dialogService=${dialogService},targetResource=${targetResource})`);
+			consoleObservableLogger.debug(`<<< Exiting askForOverwrite(fileService=${fileService},dialogService=${dialogService},targetResource=${targetResource})`);
 			return;
 		}
 	}
@@ -355,8 +372,11 @@ export async function findValidPasteFileTarget(
 
 export function incrementFileName(name: string, isFolder: boolean, incrementalNaming: 'simple' | 'smart'): string {
 	if (incrementalNaming === 'simple') {
+		consoleObservableLogger.debug(`>>> Entering incrementFileName(name=${name},isFolder=${isFolder},incrementalNaming=${incrementalNaming})`);
 		let namePrefix = name;
 		let extSuffix = '';
+		consoleObservableLogger.debug(`incrementFileName(name=${name},isFolder=${isFolder},incrementalNaming=${incrementalNaming}): namePrefix → ${namePrefix}`);
+		consoleObservableLogger.debug(`incrementFileName(name=${name},isFolder=${isFolder},incrementalNaming=${incrementalNaming}): extSuffix → ${extSuffix}`);
 		if (!isFolder) {
 			extSuffix = extname(name);
 			namePrefix = basename(name, extSuffix);
@@ -365,6 +385,7 @@ export function incrementFileName(name: string, isFolder: boolean, incrementalNa
 		// name copy 5(.txt) => name copy 6(.txt)
 		// name copy(.txt) => name copy 2(.txt)
 		const suffixRegex = /^(.+ copy)( \d+)?$/;
+		consoleObservableLogger.debug(`incrementFileName(name=${name},isFolder=${isFolder},incrementalNaming=${incrementalNaming}): suffixRegex → ${suffixRegex}`);
 		if (suffixRegex.test(namePrefix)) {
 			return namePrefix.replace(suffixRegex, (match, g1?, g2?) => {
 				const number = (g2 ? parseInt(g2) : 1);
@@ -377,14 +398,17 @@ export function incrementFileName(name: string, isFolder: boolean, incrementalNa
 		}
 
 		// name(.txt) => name copy(.txt)
+		consoleObservableLogger.debug(`<<< Exiting incrementFileName(name=${name},isFolder=${isFolder},incrementalNaming=${incrementalNaming})`);
 		return `${namePrefix} copy${extSuffix}`;
 	}
 
 	const separators = '[\\.\\-_]';
+	consoleObservableLogger.debug(`incrementFileName(name=${name},isFolder=${isFolder},incrementalNaming=${incrementalNaming}): separators → ${separators}`);
 	const maxNumber = Constants.MAX_SAFE_SMALL_INTEGER;
 
 	// file.1.txt=>file.2.txt
 	const suffixFileRegex = RegExp('(.*' + separators + ')(\\d+)(\\..*)$');
+	consoleObservableLogger.debug(`incrementFileName(name=${name},isFolder=${isFolder},incrementalNaming=${incrementalNaming}): suffixFileRegex → ${suffixFileRegex}`);
 	if (!isFolder && name.match(suffixFileRegex)) {
 		return name.replace(suffixFileRegex, (match, g1?, g2?, g3?) => {
 			const number = parseInt(g2);
@@ -396,6 +420,7 @@ export function incrementFileName(name: string, isFolder: boolean, incrementalNa
 
 	// 1.file.txt=>2.file.txt
 	const prefixFileRegex = RegExp('(\\d+)(' + separators + '.*)(\\..*)$');
+	consoleObservableLogger.debug(`incrementFileName(name=${name},isFolder=${isFolder},incrementalNaming=${incrementalNaming}): prefixFileRegex → ${prefixFileRegex}`);
 	if (!isFolder && name.match(prefixFileRegex)) {
 		return name.replace(prefixFileRegex, (match, g1?, g2?, g3?) => {
 			const number = parseInt(g1);
@@ -407,6 +432,7 @@ export function incrementFileName(name: string, isFolder: boolean, incrementalNa
 
 	// 1.txt=>2.txt
 	const prefixFileNoNameRegex = RegExp('(\\d+)(\\..*)$');
+	consoleObservableLogger.debug(`incrementFileName(name=${name},isFolder=${isFolder},incrementalNaming=${incrementalNaming}): prefixFileNoNameRegex → ${prefixFileNoNameRegex}`);
 	if (!isFolder && name.match(prefixFileNoNameRegex)) {
 		return name.replace(prefixFileNoNameRegex, (match, g1?, g2?) => {
 			const number = parseInt(g1);
@@ -418,12 +444,14 @@ export function incrementFileName(name: string, isFolder: boolean, incrementalNa
 
 	// file.txt=>file.1.txt
 	const lastIndexOfDot = name.lastIndexOf('.');
+	consoleObservableLogger.debug(`incrementFileName(name=${name},isFolder=${isFolder},incrementalNaming=${incrementalNaming}): lastIndexOfDot → ${lastIndexOfDot}`);
 	if (!isFolder && lastIndexOfDot >= 0) {
 		return `${name.substr(0, lastIndexOfDot)}.1${name.substr(lastIndexOfDot)}`;
 	}
 
 	// 123 => 124
 	const noNameNoExtensionRegex = RegExp('(\\d+)$');
+	consoleObservableLogger.debug(`incrementFileName(name=${name},isFolder=${isFolder},incrementalNaming=${incrementalNaming}): noNameNoExtensionRegex → ${noNameNoExtensionRegex}`);
 	if (!isFolder && lastIndexOfDot === -1 && name.match(noNameNoExtensionRegex)) {
 		return name.replace(noNameNoExtensionRegex, (match, g1?) => {
 			const number = parseInt(g1);
@@ -436,6 +464,7 @@ export function incrementFileName(name: string, isFolder: boolean, incrementalNa
 	// file => file1
 	// file1 => file2
 	const noExtensionRegex = RegExp('(.*)(\\d*)$');
+	consoleObservableLogger.debug(`incrementFileName(name=${name},isFolder=${isFolder},incrementalNaming=${incrementalNaming}): noExtensionRegex → ${noExtensionRegex}`);
 	if (!isFolder && lastIndexOfDot === -1 && name.match(noExtensionRegex)) {
 		return name.replace(noExtensionRegex, (match, g1?, g2?) => {
 			let number = parseInt(g2);
@@ -462,6 +491,7 @@ export function incrementFileName(name: string, isFolder: boolean, incrementalNa
 	if (isFolder && name.match(/^(\d+)/)) {
 		return name.replace(/^(\d+)(.*)$/, (match, ...groups) => {
 			const number = parseInt(groups[0]);
+			consoleObservableLogger.debug(`incrementFileName(name=${name},isFolder=${isFolder},incrementalNaming=${incrementalNaming}): number → ${number}`);
 			return number < maxNumber
 				? String(number + 1).padStart(groups[0].length, '0') + groups[1]
 				: `${groups[0]}${groups[1]}.1`;
@@ -481,7 +511,9 @@ export function incrementFileName(name: string, isFolder: boolean, incrementalNa
  */
 async function askForOverwrite(fileService: IFileService, dialogService: IDialogService, targetResource: URI): Promise<boolean> {
 	const exists = await fileService.exists(targetResource);
+	consoleObservableLogger.debug(`askForOverwrite(fileService=${fileService},dialogService=${dialogService},targetResource=${targetResource}): exists → ${exists}`);
 	if (!exists) {
+		consoleObservableLogger.debug(`>>> Entering askForOverwrite(fileService=${fileService},dialogService=${dialogService},targetResource=${targetResource})`);
 		return true;
 	}
 	// Ask for overwrite confirmation
@@ -490,6 +522,7 @@ async function askForOverwrite(fileService: IFileService, dialogService: IDialog
 		message: nls.localize('confirmOverwrite', "A file or folder with the name '{0}' already exists in the destination folder. Do you want to replace it?", basename(targetResource.path)),
 		primaryButton: nls.localize('replaceButtonLabel', "&&Replace")
 	});
+	consoleObservableLogger.debug(`<<< Exiting askForOverwrite(fileService=${fileService},dialogService=${dialogService},targetResource=${targetResource})`);
 	return confirmed;
 }
 
@@ -510,20 +543,29 @@ export class GlobalCompareResourcesAction extends Action2 {
 				description: nls.localize2('compareFileWithMeta', "Opens a picker to select a file to diff with the active editor.")
 			}
 		});
+		consoleObservableLogger.debug(`<<< Exiting constructor(id=${id},label=${label},commandService=${commandService},notificationService=${notificationService},workingCopyService=${workingCopyService})`);
 	}
 
 	override async run(accessor: ServicesAccessor): Promise<void> {
 		const editorService = accessor.get(IEditorService);
 		const textModelService = accessor.get(ITextModelService);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): textModelService → ${textModelService}`);
 		const quickInputService = accessor.get(IQuickInputService);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): quickInputService → ${quickInputService}`);
 
 		const activeInput = editorService.activeEditor;
+		consoleObservableLogger.debug(`run(accessor=${accessor}): activeInput → ${activeInput}`);
 		const activeResource = EditorResourceAccessor.getOriginalUri(activeInput);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): activeResource → ${activeResource}`);
 		if (activeResource && textModelService.canHandleResource(activeResource)) {
+			consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor})`);
 			const picks = await quickInputService.quickAccess.pick('', { itemActivation: ItemActivation.SECOND });
 			if (picks?.length === 1) {
+				consoleObservableLogger.debug(`run(accessor=${accessor}): picks → ${picks}`);
 				const resource = (picks[0] as unknown as { resource: unknown }).resource;
+				consoleObservableLogger.debug(`run(accessor=${accessor}): resource → ${resource}`);
 				if (URI.isUri(resource) && textModelService.canHandleResource(resource)) {
+					consoleObservableLogger.debug(`<<< Exiting run(accessor=${accessor})`);
 					editorService.openEditor({
 						original: { resource: activeResource },
 						modified: { resource: resource },
@@ -532,6 +574,7 @@ export class GlobalCompareResourcesAction extends Action2 {
 				}
 			}
 		}
+		consoleObservableLogger.debug(`run(accessor=${accessor}): this.registrationDisposal → ${this.registrationDisposal}`);
 	}
 }
 
@@ -551,6 +594,8 @@ export class ToggleAutoSaveAction extends Action2 {
 
 	override run(accessor: ServicesAccessor): Promise<void> {
 		const filesConfigurationService = accessor.get(IFilesConfigurationService);
+		consoleObservableLogger.debug(`>>> Entering run(context=${context})`);
+		consoleObservableLogger.error(`Exception in run(context=${context}): ${(error as Error).message}`, error);
 		return filesConfigurationService.toggleAutoSave();
 	}
 }
@@ -576,16 +621,21 @@ abstract class BaseSaveAllAction extends Action {
 	protected abstract doRun(context: unknown): Promise<void>;
 
 	private registerListeners(): void {
+	consoleObservableLogger.debug('>>> Entering registerListeners()');
 
 		// update enablement based on working copy changes
 		this._register(this.workingCopyService.onDidChangeDirty(workingCopy => this.updateEnablement(workingCopy)));
+		consoleObservableLogger.debug('<<< Exiting registerListeners()');
 	}
 
 	private updateEnablement(workingCopy: IWorkingCopy): void {
 		const hasDirty = workingCopy.isDirty() || this.workingCopyService.hasDirty;
+		consoleObservableLogger.debug(`updateEnablement(workingCopy=${workingCopy}): hasDirty → ${hasDirty}`);
 		if (this.lastDirtyState !== hasDirty) {
+			consoleObservableLogger.debug(`>>> Entering updateEnablement(workingCopy=${workingCopy})`);
 			this.enabled = hasDirty;
 			this.lastDirtyState = this.enabled;
+			consoleObservableLogger.debug(`updateEnablement(workingCopy=${workingCopy}): this.enabled → ${this.enabled}`);
 		}
 	}
 
@@ -593,7 +643,9 @@ abstract class BaseSaveAllAction extends Action {
 		try {
 			await this.doRun(context);
 		} catch (error) {
+			consoleObservableLogger.debug(`>>> Entering run(context=${context})`);
 			this.notificationService.error(toErrorMessage(error, false));
+			consoleObservableLogger.error(`Exception in run(context=${context}): ${(error as Error).message}`, error);
 		}
 	}
 }
@@ -608,6 +660,8 @@ export class SaveAllInGroupAction extends BaseSaveAllAction {
 	}
 
 	protected doRun(context: unknown): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering doRun(context=${context})`);
+		consoleObservableLogger.debug(`<<< Exiting doRun(context=${context})`);
 		return this.commandService.executeCommand(SAVE_ALL_IN_GROUP_COMMAND_ID, {}, context);
 	}
 }
@@ -619,6 +673,7 @@ export class CloseGroupAction extends Action {
 
 	constructor(id: string, label: string, @ICommandService private readonly commandService: ICommandService) {
 		super(id, label, ThemeIcon.asClassName(Codicon.closeAll));
+		consoleObservableLogger.debug(`>>> Entering constructor(id=${id},label=${label},ICommandService=${ICommandService})`);
 	}
 
 	override run(context?: unknown): Promise<void> {
@@ -646,6 +701,7 @@ export class FocusFilesExplorer extends Action2 {
 
 	override async run(accessor: ServicesAccessor): Promise<void> {
 		const paneCompositeService = accessor.get(IPaneCompositePartService);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): paneCompositeService → ${paneCompositeService}`);
 		await paneCompositeService.openPaneComposite(VIEWLET_ID, ViewContainerLocation.Sidebar, true);
 	}
 }
@@ -670,6 +726,7 @@ export class ShowActiveFileInExplorer extends Action2 {
 
 	override async run(accessor: ServicesAccessor): Promise<void> {
 		const commandService = accessor.get(ICommandService);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): commandService → ${commandService}`);
 		const editorService = accessor.get(IEditorService);
 		const resource = EditorResourceAccessor.getOriginalUri(editorService.activeEditor, { supportSideBySide: SideBySideEditor.PRIMARY });
 		if (resource) {
@@ -700,8 +757,11 @@ export class OpenActiveFileInEmptyWorkspace extends Action2 {
 	override async run(accessor: ServicesAccessor): Promise<void> {
 		const editorService = accessor.get(IEditorService);
 		const hostService = accessor.get(IHostService);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): hostService → ${hostService}`);
 		const dialogService = accessor.get(IDialogService);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): dialogService → ${dialogService}`);
 		const fileService = accessor.get(IFileService);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): fileService → ${fileService}`);
 
 		const fileResource = EditorResourceAccessor.getOriginalUri(editorService.activeEditor, { supportSideBySide: SideBySideEditor.PRIMARY });
 		if (fileResource && fileService.hasProvider(fileResource)) {
@@ -716,8 +776,10 @@ export function validateFileName(pathService: IPathService, item: ExplorerItem, 
 	// Produce a well formed file name
 	name = getWellFormedFileName(name);
 
+	consoleObservableLogger.debug(`validateFileName(pathService=${pathService},item=${item},name=${name},os=${os}): name → ${name}`);
 	// Name not provided
 	if (!name || name.length === 0 || /^\s+$/.test(name)) {
+		consoleObservableLogger.debug(`>>> Entering validateFileName(pathService=${pathService},item=${item},name=${name},os=${os})`);
 		return {
 			content: nls.localize('emptyFileNameError', "A file or folder name must be provided."),
 			severity: Severity.Error
@@ -768,6 +830,8 @@ export function validateFileName(pathService: IPathService, item: ExplorerItem, 
 
 function trimLongName(name: string): string {
 	if (name?.length > 255) {
+		consoleObservableLogger.debug(`>>> Entering trimLongName(name=${name})`);
+	consoleObservableLogger.debug(`<<< Exiting trimLongName(name=${name})`);
 		return `${name.substr(0, 255)}...`;
 	}
 
@@ -776,6 +840,8 @@ function trimLongName(name: string): string {
 
 function getWellFormedFileName(filename: string): string {
 	if (!filename) {
+		consoleObservableLogger.debug(`>>> Entering getWellFormedFileName(filename=${filename})`);
+		consoleObservableLogger.debug(`<<< Exiting getWellFormedFileName(filename=${filename})`);
 		return filename;
 	}
 
@@ -786,6 +852,7 @@ function getWellFormedFileName(filename: string): string {
 	filename = rtrim(filename, '/');
 	filename = rtrim(filename, '\\');
 
+	consoleObservableLogger.debug(`getWellFormedFileName(filename=${filename}): filename → ${filename}`);
 	return filename;
 }
 
@@ -843,6 +910,7 @@ export class CompareWithClipboardAction extends Action2 {
 	override async run(accessor: ServicesAccessor): Promise<void> {
 		const editorService = accessor.get(IEditorService);
 		const instantiationService = accessor.get(IInstantiationService);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): instantiationService → ${instantiationService}`);
 		const textModelService = accessor.get(ITextModelService);
 		const fileService = accessor.get(IFileService);
 
@@ -851,10 +919,12 @@ export class CompareWithClipboardAction extends Action2 {
 		if (resource && (fileService.hasProvider(resource) || resource.scheme === Schemas.untitled)) {
 			if (!this.registrationDisposal) {
 				const provider = instantiationService.createInstance(ClipboardContentProvider);
+				consoleObservableLogger.debug(`run(accessor=${accessor}): provider → ${provider}`);
 				this.registrationDisposal = textModelService.registerTextModelContentProvider(scheme, provider);
 			}
 
 			const name = resources.basename(resource);
+			consoleObservableLogger.debug(`run(accessor=${accessor}): name → ${name}`);
 			const editorLabel = nls.localize('clipboardComparisonLabel', "Clipboard ↔ {0}", name);
 
 			await editorService.openEditor({
@@ -864,14 +934,18 @@ export class CompareWithClipboardAction extends Action2 {
 				options: { pinned: true }
 			}).finally(() => {
 				dispose(this.registrationDisposal);
+				consoleObservableLogger.debug(`run(accessor=${accessor}): editorLabel → ${editorLabel}`);
 				this.registrationDisposal = undefined;
 			});
 		}
+		consoleObservableLogger.debug(`run(accessor=${accessor}): editorService → ${editorService}`);
 	}
 
 	dispose(): void {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		dispose(this.registrationDisposal);
 		this.registrationDisposal = undefined;
+		consoleObservableLogger.debug(`dispose(): this.registrationDisposal → ${this.registrationDisposal}`);
 	}
 }
 
@@ -883,9 +957,13 @@ class ClipboardContentProvider implements ITextModelContentProvider {
 	) { }
 
 	async provideTextContent(resource: URI): Promise<ITextModel> {
+		consoleObservableLogger.debug(`>>> Entering provideTextContent(resource=${resource})`);
 		const text = await this.clipboardService.readText();
+		consoleObservableLogger.debug(`provideTextContent(resource=${resource}): text → ${text}`);
 		const model = this.modelService.createModel(text, this.languageService.createByFilepathOrFirstLine(resource), resource);
+		consoleObservableLogger.debug(`provideTextContent(resource=${resource}): model → ${model}`);
 
+		consoleObservableLogger.debug(`<<< Exiting provideTextContent(resource=${resource})`);
 		return model;
 	}
 }
@@ -901,21 +979,37 @@ function onErrorWithRetry(notificationService: INotificationService, error: unkn
 
 async function openExplorerAndCreate(accessor: ServicesAccessor, isFolder: boolean): Promise<void> {
 	const explorerService = accessor.get(IExplorerService);
+	consoleObservableLogger.debug(`openExplorerAndCreate(accessor=${accessor},isFolder=${isFolder}): explorerService → ${explorerService}`);
 	const fileService = accessor.get(IFileService);
+	consoleObservableLogger.debug(`openExplorerAndCreate(accessor=${accessor},isFolder=${isFolder}): fileService → ${fileService}`);
 	const configService = accessor.get(IConfigurationService);
+	consoleObservableLogger.debug(`openExplorerAndCreate(accessor=${accessor},isFolder=${isFolder}): configService → ${configService}`);
 	const filesConfigService = accessor.get(IFilesConfigurationService);
+	consoleObservableLogger.debug(`openExplorerAndCreate(accessor=${accessor},isFolder=${isFolder}): filesConfigService → ${filesConfigService}`);
 	const editorService = accessor.get(IEditorService);
+	consoleObservableLogger.debug(`openExplorerAndCreate(accessor=${accessor},isFolder=${isFolder}): editorService → ${editorService}`);
 	const viewsService = accessor.get(IViewsService);
+	consoleObservableLogger.debug(`openExplorerAndCreate(accessor=${accessor},isFolder=${isFolder}): viewsService → ${viewsService}`);
 	const notificationService = accessor.get(INotificationService);
+	consoleObservableLogger.debug(`openExplorerAndCreate(accessor=${accessor},isFolder=${isFolder}): notificationService → ${notificationService}`);
 	const remoteAgentService = accessor.get(IRemoteAgentService);
+	consoleObservableLogger.debug(`openExplorerAndCreate(accessor=${accessor},isFolder=${isFolder}): remoteAgentService → ${remoteAgentService}`);
 	const commandService = accessor.get(ICommandService);
+	consoleObservableLogger.debug(`openExplorerAndCreate(accessor=${accessor},isFolder=${isFolder}): commandService → ${commandService}`);
 	const pathService = accessor.get(IPathService);
+	consoleObservableLogger.debug(`openExplorerAndCreate(accessor=${accessor},isFolder=${isFolder}): pathService → ${pathService}`);
 
 	const explorerViewId = explorerService.getViewId() ?? VIEW_ID;
+	consoleObservableLogger.debug(`openExplorerAndCreate(accessor=${accessor},isFolder=${isFolder}): explorerViewId → ${explorerViewId}`);
 	const wasHidden = !viewsService.isViewVisible(explorerViewId);
+	consoleObservableLogger.debug(`openExplorerAndCreate(accessor=${accessor},isFolder=${isFolder}): wasHidden → ${wasHidden}`);
 	const view = await viewsService.openView(explorerViewId, true);
+	consoleObservableLogger.debug(`openExplorerAndCreate(accessor=${accessor},isFolder=${isFolder}): view → ${view}`);
 	if (wasHidden) {
+		consoleObservableLogger.debug(`>>> Entering openExplorerAndCreate(accessor=${accessor},isFolder=${isFolder})`);
 		// Give explorer some time to resolve itself #111218
+		consoleObservableLogger.debug(`<<< Exiting openExplorerAndCreate(accessor=${accessor},isFolder=${isFolder})`);
+		consoleObservableLogger.error(`Exception in openExplorerAndCreate(accessor=${accessor},isFolder=${isFolder}): ${(error as Error).message}`, error);
 		await timeout(500);
 	}
 	if (!view) {
@@ -929,6 +1023,7 @@ async function openExplorerAndCreate(accessor: ServicesAccessor, isFolder: boole
 	}
 
 	const stats = explorerService.getContext(false);
+	consoleObservableLogger.debug(`openExplorerAndCreate(accessor=${accessor},isFolder=${isFolder}): stats → ${stats}`);
 	const stat = stats.length > 0 ? stats[0] : undefined;
 	let folder: ExplorerItem;
 	if (stat) {
@@ -942,11 +1037,14 @@ async function openExplorerAndCreate(accessor: ServicesAccessor, isFolder: boole
 	}
 
 	const newStat = new NewExplorerItem(fileService, configService, filesConfigService, folder, isFolder);
+	consoleObservableLogger.debug(`openExplorerAndCreate(accessor=${accessor},isFolder=${isFolder}): newStat → ${newStat}`);
 	folder.addChild(newStat);
 
 	const onSuccess = async (value: string): Promise<void> => {
+		consoleObservableLogger.debug(`>>> Entering onSuccess(value=${value})`);
 		try {
 			const resourceToCreate = resources.joinPath(folder.resource, value);
+			consoleObservableLogger.debug(`onSuccess(value=${value}): resourceToCreate → ${resourceToCreate}`);
 			if (value.endsWith('/')) {
 				isFolder = true;
 			}
@@ -964,7 +1062,9 @@ async function openExplorerAndCreate(accessor: ServicesAccessor, isFolder: boole
 			}
 		} catch (error) {
 			onErrorWithRetry(notificationService, error, () => onSuccess(value));
+			consoleObservableLogger.debug(`<<< Exiting onSuccess(value=${value})`);
 		}
+		consoleObservableLogger.error(`Exception in onSuccess(value=${value}): ${(error as Error).message}`, error);
 	};
 
 	const os = (await remoteAgentService.getEnvironment())?.os ?? OS;
@@ -973,6 +1073,7 @@ async function openExplorerAndCreate(accessor: ServicesAccessor, isFolder: boole
 		validationMessage: value => validateFileName(pathService, newStat, value, os),
 		onFinish: async (value, success) => {
 			folder.removeChild(newStat);
+			consoleObservableLogger.debug(`openExplorerAndCreate(accessor=${accessor},isFolder=${isFolder}): os → ${os}`);
 			await explorerService.setEditable(newStat, null);
 			if (success) {
 				onSuccess(value);
@@ -996,13 +1097,20 @@ CommandsRegistry.registerCommand({
 });
 
 export const renameHandler = async (accessor: ServicesAccessor) => {
+	consoleObservableLogger.debug(`>>> Entering renameHandler(accessor=${accessor})`);
 	const explorerService = accessor.get(IExplorerService);
 	const notificationService = accessor.get(INotificationService);
+	consoleObservableLogger.debug(`renameHandler(accessor=${accessor}): explorerService → ${explorerService}`);
+	consoleObservableLogger.debug(`renameHandler(accessor=${accessor}): notificationService → ${notificationService}`);
 	const remoteAgentService = accessor.get(IRemoteAgentService);
 	const pathService = accessor.get(IPathService);
+	consoleObservableLogger.debug(`renameHandler(accessor=${accessor}): remoteAgentService → ${remoteAgentService}`);
+	consoleObservableLogger.debug(`renameHandler(accessor=${accessor}): pathService → ${pathService}`);
 	const configurationService = accessor.get(IConfigurationService);
 
+	consoleObservableLogger.debug(`renameHandler(accessor=${accessor}): configurationService → ${configurationService}`);
 	const stats = explorerService.getContext(false);
+	consoleObservableLogger.debug(`renameHandler(accessor=${accessor}): stats → ${stats}`);
 	const stat = stats.length > 0 ? stats[0] : undefined;
 	if (!stat) {
 		return;
@@ -1014,6 +1122,7 @@ export const renameHandler = async (accessor: ServicesAccessor) => {
 		validationMessage: value => validateFileName(pathService, stat, value, os),
 		onFinish: async (value, success) => {
 			if (success) {
+				consoleObservableLogger.debug(`renameHandler(accessor=${accessor}): os → ${os}`);
 				const parentResource = stat.parent!.resource;
 				const targetResource = resources.joinPath(parentResource, value);
 				if (stat.resource.toString() !== targetResource.toString()) {
@@ -1025,6 +1134,7 @@ export const renameHandler = async (accessor: ServicesAccessor) => {
 						});
 						await refreshIfSeparator(value, explorerService);
 					} catch (e) {
+						consoleObservableLogger.error(`Exception in renameHandler(accessor=${accessor}): ${(e as Error).message}`, e);
 						notificationService.error(e);
 					}
 				}
@@ -1032,59 +1142,85 @@ export const renameHandler = async (accessor: ServicesAccessor) => {
 			await explorerService.setEditable(stat, null);
 		}
 	});
+	consoleObservableLogger.debug(`<<< Exiting renameHandler(accessor=${accessor})`);
 };
 
 export const moveFileToTrashHandler = async (accessor: ServicesAccessor) => {
+	consoleObservableLogger.debug(`>>> Entering moveFileToTrashHandler(accessor=${accessor})`);
 	const explorerService = accessor.get(IExplorerService);
 	const stats = explorerService.getContext(true).filter(s => !s.isRoot);
+	consoleObservableLogger.debug(`moveFileToTrashHandler(accessor=${accessor}): explorerService → ${explorerService}`);
+	consoleObservableLogger.debug(`moveFileToTrashHandler(accessor=${accessor}): stats → ${stats}`);
 	if (stats.length) {
 		await deleteFiles(accessor.get(IExplorerService), accessor.get(IWorkingCopyFileService), accessor.get(IDialogService), accessor.get(IConfigurationService), accessor.get(IFilesConfigurationService), stats, true);
+		consoleObservableLogger.debug(`<<< Exiting moveFileToTrashHandler(accessor=${accessor})`);
 	}
 };
 
 export const deleteFileHandler = async (accessor: ServicesAccessor) => {
+	consoleObservableLogger.debug(`>>> Entering deleteFileHandler(accessor=${accessor})`);
 	const explorerService = accessor.get(IExplorerService);
 	const stats = explorerService.getContext(true).filter(s => !s.isRoot);
+	consoleObservableLogger.debug(`deleteFileHandler(accessor=${accessor}): explorerService → ${explorerService}`);
+	consoleObservableLogger.debug(`deleteFileHandler(accessor=${accessor}): stats → ${stats}`);
 
 	if (stats.length) {
 		await deleteFiles(accessor.get(IExplorerService), accessor.get(IWorkingCopyFileService), accessor.get(IDialogService), accessor.get(IConfigurationService), accessor.get(IFilesConfigurationService), stats, false);
+		consoleObservableLogger.debug(`<<< Exiting deleteFileHandler(accessor=${accessor})`);
 	}
 };
 
 let pasteShouldMove = false;
 export const copyFileHandler = async (accessor: ServicesAccessor) => {
+	consoleObservableLogger.debug(`>>> Entering copyFileHandler(accessor=${accessor})`);
 	const explorerService = accessor.get(IExplorerService);
 	const stats = explorerService.getContext(true);
+	consoleObservableLogger.debug(`copyFileHandler(accessor=${accessor}): explorerService → ${explorerService}`);
+	consoleObservableLogger.debug(`copyFileHandler(accessor=${accessor}): stats → ${stats}`);
 	if (stats.length > 0) {
 		await explorerService.setToCopy(stats, false);
 		pasteShouldMove = false;
+		consoleObservableLogger.debug(`<<< Exiting copyFileHandler(accessor=${accessor})`);
 	}
 };
 
 export const cutFileHandler = async (accessor: ServicesAccessor) => {
+	consoleObservableLogger.debug(`>>> Entering cutFileHandler(accessor=${accessor})`);
 	const explorerService = accessor.get(IExplorerService);
 	const stats = explorerService.getContext(true);
+	consoleObservableLogger.debug(`cutFileHandler(accessor=${accessor}): explorerService → ${explorerService}`);
+	consoleObservableLogger.debug(`cutFileHandler(accessor=${accessor}): stats → ${stats}`);
 	if (stats.length > 0) {
 		await explorerService.setToCopy(stats, true);
 		pasteShouldMove = true;
+		consoleObservableLogger.debug(`<<< Exiting cutFileHandler(accessor=${accessor})`);
 	}
 };
 
 const downloadFileHandler = async (accessor: ServicesAccessor) => {
+	consoleObservableLogger.debug(`>>> Entering downloadFileHandler(accessor=${accessor})`);
 	const explorerService = accessor.get(IExplorerService);
 	const notificationService = accessor.get(INotificationService);
+	consoleObservableLogger.debug(`downloadFileHandler(accessor=${accessor}): explorerService → ${explorerService}`);
+	consoleObservableLogger.debug(`downloadFileHandler(accessor=${accessor}): notificationService → ${notificationService}`);
 	const instantiationService = accessor.get(IInstantiationService);
 
+	consoleObservableLogger.debug(`downloadFileHandler(accessor=${accessor}): instantiationService → ${instantiationService}`);
 	const context = explorerService.getContext(true);
+	consoleObservableLogger.debug(`downloadFileHandler(accessor=${accessor}): context → ${context}`);
 	const explorerItems = context.length ? context : explorerService.roots;
+	consoleObservableLogger.debug(`downloadFileHandler(accessor=${accessor}): explorerItems → ${explorerItems}`);
 
 	const downloadHandler = instantiationService.createInstance(FileDownload);
+	consoleObservableLogger.debug(`downloadFileHandler(accessor=${accessor}): downloadHandler → ${downloadHandler}`);
 
 	try {
 		await downloadHandler.download(explorerItems);
 	} catch (error) {
+		consoleObservableLogger.error(`Exception in downloadFileHandler(accessor=${accessor}): ${(error as Error).message}`, error);
 		notificationService.error(error);
 
+		consoleObservableLogger.debug(`<<< Exiting downloadFileHandler(accessor=${accessor})`);
 		throw error;
 	}
 };
@@ -1095,22 +1231,32 @@ CommandsRegistry.registerCommand({
 });
 
 const uploadFileHandler = async (accessor: ServicesAccessor) => {
+	consoleObservableLogger.debug(`>>> Entering uploadFileHandler(accessor=${accessor})`);
 	const explorerService = accessor.get(IExplorerService);
 	const notificationService = accessor.get(INotificationService);
+	consoleObservableLogger.debug(`uploadFileHandler(accessor=${accessor}): explorerService → ${explorerService}`);
+	consoleObservableLogger.debug(`uploadFileHandler(accessor=${accessor}): notificationService → ${notificationService}`);
 	const instantiationService = accessor.get(IInstantiationService);
 
+	consoleObservableLogger.debug(`uploadFileHandler(accessor=${accessor}): instantiationService → ${instantiationService}`);
 	const context = explorerService.getContext(false);
+	consoleObservableLogger.debug(`uploadFileHandler(accessor=${accessor}): context → ${context}`);
 	const element = context.length ? context[0] : explorerService.roots[0];
+	consoleObservableLogger.debug(`uploadFileHandler(accessor=${accessor}): element → ${element}`);
 
 	try {
 		const files = await triggerUpload();
+		consoleObservableLogger.debug(`uploadFileHandler(accessor=${accessor}): files → ${files}`);
 		if (files) {
 			const browserUpload = instantiationService.createInstance(BrowserFileUpload);
+			consoleObservableLogger.debug(`uploadFileHandler(accessor=${accessor}): browserUpload → ${browserUpload}`);
 			await browserUpload.upload(element, files);
 		}
 	} catch (error) {
+		consoleObservableLogger.error(`Exception in uploadFileHandler(accessor=${accessor}): ${(error as Error).message}`, error);
 		notificationService.error(error);
 
+		consoleObservableLogger.debug(`<<< Exiting uploadFileHandler(accessor=${accessor})`);
 		throw error;
 	}
 };
@@ -1121,21 +1267,34 @@ CommandsRegistry.registerCommand({
 });
 
 export const pasteFileHandler = async (accessor: ServicesAccessor, fileList?: FileList) => {
+	consoleObservableLogger.debug(`>>> Entering pasteFileHandler(accessor=${accessor},fileList=${fileList})`);
 	const clipboardService = accessor.get(IClipboardService);
 	const explorerService = accessor.get(IExplorerService);
+	consoleObservableLogger.debug(`pasteFileHandler(accessor=${accessor},fileList=${fileList}): clipboardService → ${clipboardService}`);
+	consoleObservableLogger.debug(`pasteFileHandler(accessor=${accessor},fileList=${fileList}): explorerService → ${explorerService}`);
 	const fileService = accessor.get(IFileService);
 	const notificationService = accessor.get(INotificationService);
+	consoleObservableLogger.debug(`pasteFileHandler(accessor=${accessor},fileList=${fileList}): fileService → ${fileService}`);
+	consoleObservableLogger.debug(`pasteFileHandler(accessor=${accessor},fileList=${fileList}): notificationService → ${notificationService}`);
 	const editorService = accessor.get(IEditorService);
 	const configurationService = accessor.get(IConfigurationService);
+	consoleObservableLogger.debug(`pasteFileHandler(accessor=${accessor},fileList=${fileList}): editorService → ${editorService}`);
+	consoleObservableLogger.debug(`pasteFileHandler(accessor=${accessor},fileList=${fileList}): configurationService → ${configurationService}`);
 	const uriIdentityService = accessor.get(IUriIdentityService);
 	const dialogService = accessor.get(IDialogService);
+	consoleObservableLogger.debug(`pasteFileHandler(accessor=${accessor},fileList=${fileList}): uriIdentityService → ${uriIdentityService}`);
+	consoleObservableLogger.debug(`pasteFileHandler(accessor=${accessor},fileList=${fileList}): dialogService → ${dialogService}`);
 	const hostService = accessor.get(IHostService);
 
+	consoleObservableLogger.debug(`pasteFileHandler(accessor=${accessor},fileList=${fileList}): hostService → ${hostService}`);
 	const context = explorerService.getContext(false);
+	consoleObservableLogger.debug(`pasteFileHandler(accessor=${accessor},fileList=${fileList}): context → ${context}`);
 	const hasNativeFilesToPaste = fileList && fileList.length > 0;
 	const confirmPasteNative = hasNativeFilesToPaste && configurationService.getValue<boolean>('explorer.confirmPasteNative');
+	consoleObservableLogger.debug(`pasteFileHandler(accessor=${accessor},fileList=${fileList}): confirmPasteNative → ${confirmPasteNative}`);
 
 	const toPaste = await getFilesToPaste(fileList, clipboardService, hostService);
+	consoleObservableLogger.debug(`pasteFileHandler(accessor=${accessor},fileList=${fileList}): toPaste → ${toPaste}`);
 
 	if (confirmPasteNative && toPaste.files.length >= 1) {
 		const message = toPaste.files.length > 1 ?
@@ -1164,6 +1323,7 @@ export const pasteFileHandler = async (accessor: ServicesAccessor, fileList?: Fi
 			primaryButton: nls.localize({ key: 'pasteButtonLabel', comment: ['&& denotes a mnemonic'] }, "&&Paste")
 		});
 
+		consoleObservableLogger.debug(`pasteFileHandler(accessor=${accessor},fileList=${fileList}): confirmation → ${confirmation}`);
 		if (!confirmation.confirmed) {
 			return;
 		}
@@ -1174,9 +1334,12 @@ export const pasteFileHandler = async (accessor: ServicesAccessor, fileList?: Fi
 		}
 	}
 	const element = context.length ? context[0] : explorerService.roots[0];
+	consoleObservableLogger.debug(`pasteFileHandler(accessor=${accessor},fileList=${fileList}): element → ${element}`);
 	const incrementalNaming = configurationService.getValue<IFilesConfiguration>().explorer.incrementalNaming;
+	consoleObservableLogger.debug(`pasteFileHandler(accessor=${accessor},fileList=${fileList}): incrementalNaming → ${incrementalNaming}`);
 
 	const editableItem = explorerService.getEditable();
+	consoleObservableLogger.debug(`pasteFileHandler(accessor=${accessor},fileList=${fileList}): editableItem → ${editableItem}`);
 	// If it's an editable item, just do nothing
 	if (editableItem) {
 		return;
@@ -1232,6 +1395,7 @@ export const pasteFileHandler = async (accessor: ServicesAccessor, fileList?: Fi
 					await explorerService.applyBulkEdit(resourceFileEdits, options);
 				} else {
 					const resourceFileEdits = sourceTargetPairs.map(pair => new ResourceFileEdit(pair.source, pair.target, { copy: true, overwrite: incrementalNaming === 'disabled' }));
+					consoleObservableLogger.debug(`pasteFileHandler(accessor=${accessor},fileList=${fileList}): resourceFileEdits → ${resourceFileEdits}`);
 					await applyCopyResourceEdit(sourceTargetPairs.map(pair => pair.target), resourceFileEdits);
 				}
 			}
@@ -1264,6 +1428,7 @@ export const pasteFileHandler = async (accessor: ServicesAccessor, fileList?: Fi
 
 			await applyCopyResourceEdit(targetAndEdits.map(pair => pair.target), targetAndEdits.map(pair => pair.edit));
 			targets = targetAndEdits.map(pair => pair.target);
+			consoleObservableLogger.debug(`>>> Entering applyCopyResourceEdit(targets=${targets},resourceFileEdits=${resourceFileEdits})`);
 		}
 
 		if (targets.length) {
@@ -1271,12 +1436,14 @@ export const pasteFileHandler = async (accessor: ServicesAccessor, fileList?: Fi
 			await explorerService.select(firstTarget);
 			if (targets.length === 1) {
 				const item = explorerService.findClosest(firstTarget);
+				consoleObservableLogger.debug(`pasteFileHandler(accessor=${accessor},fileList=${fileList}): item → ${item}`);
 				if (item && !item.isDirectory) {
 					await editorService.openEditor({ resource: item.resource, options: { pinned: true, preserveFocus: true } });
 				}
 			}
 		}
 	} catch (e) {
+		consoleObservableLogger.error(`Exception in pasteFileHandler(accessor=${accessor},fileList=${fileList}): ${(e as Error).message}`, e);
 		notificationService.error(toErrorMessage(new Error(nls.localize('fileDeleted', "The file(s) to paste have been deleted or moved since you copied them. {0}", getErrorMessage(e))), false));
 	} finally {
 		if (pasteShouldMove) {
@@ -1287,6 +1454,7 @@ export const pasteFileHandler = async (accessor: ServicesAccessor, fileList?: Fi
 	}
 
 	async function applyCopyResourceEdit(targets: readonly URI[], resourceFileEdits: ResourceFileEdit[]) {
+		consoleObservableLogger.debug(`>>> Entering applyCopyResourceEdit(targets=${targets},resourceFileEdits=${resourceFileEdits})`);
 		const undoLevel = configurationService.getValue<IFilesConfiguration>().explorer.confirmUndo;
 		const options = {
 			confirmBeforeUndo: undoLevel === UndoConfirmLevel.Default || undoLevel === UndoConfirmLevel.Verbose,
@@ -1296,7 +1464,9 @@ export const pasteFileHandler = async (accessor: ServicesAccessor, fileList?: Fi
 				: nls.localize({ key: 'copyFileBulkEdit', comment: ['Placeholder will be replaced by the name of the file copied.'] }, "Paste {0}", resources.basenameOrAuthority(targets[0]))
 		};
 		await explorerService.applyBulkEdit(resourceFileEdits, options);
+		consoleObservableLogger.debug(`applyCopyResourceEdit(targets=${targets},resourceFileEdits=${resourceFileEdits}): undoLevel → ${undoLevel}`);
 	}
+	consoleObservableLogger.debug(`<<< Exiting pasteFileHandler(accessor=${accessor},fileList=${fileList})`);
 };
 
 type FilesToPaste =
@@ -1305,13 +1475,16 @@ type FilesToPaste =
 
 async function getFilesToPaste(fileList: FileList | undefined, clipboardService: IClipboardService, hostService: IHostService): Promise<FilesToPaste> {
 	if (fileList && fileList.length > 0) {
+		consoleObservableLogger.debug(`>>> Entering getFilesToPaste(fileList=${fileList},clipboardService=${clipboardService},hostService=${hostService})`);
 		// with a `fileList` we support natively pasting file from disk from clipboard
 		const resources = [...fileList].map(file => getPathForFile(file)).filter(filePath => !!filePath && isAbsolute(filePath)).map((filePath) => URI.file(filePath!));
+		consoleObservableLogger.debug(`getFilesToPaste(fileList=${fileList},clipboardService=${clipboardService},hostService=${hostService}): resources → ${resources}`);
 		if (resources.length) {
 			return { type: 'paths', files: resources, };
 		}
 
 		// Support pasting files that we can't read from disk
+		consoleObservableLogger.debug(`<<< Exiting getFilesToPaste(fileList=${fileList},clipboardService=${clipboardService},hostService=${hostService})`);
 		return { type: 'data', files: [...fileList].filter(file => !getPathForFile(file)) };
 	} else {
 		// otherwise we fallback to reading resources from our clipboard service
@@ -1320,9 +1493,12 @@ async function getFilesToPaste(fileList: FileList | undefined, clipboardService:
 }
 
 export const openFilePreserveFocusHandler = async (accessor: ServicesAccessor) => {
+	consoleObservableLogger.debug(`>>> Entering openFilePreserveFocusHandler(accessor=${accessor})`);
 	const editorService = accessor.get(IEditorService);
 	const explorerService = accessor.get(IExplorerService);
+	consoleObservableLogger.debug(`openFilePreserveFocusHandler(accessor=${accessor}): editorService → ${editorService}`);
 	const stats = explorerService.getContext(true);
+	consoleObservableLogger.debug(`<<< Exiting openFilePreserveFocusHandler(accessor=${accessor})`);
 
 	await editorService.openEditors(stats.filter(s => !s.isDirectory).map(s => ({
 		resource: s.resource,
@@ -1344,13 +1520,16 @@ class BaseSetActiveEditorReadonlyInSession extends Action2 {
 			category: Categories.File,
 			precondition: ContextKeyExpr.and(ActiveEditorCanToggleReadonlyContext, IsSessionsWindowContext.negate())
 		});
+			consoleObservableLogger.debug(`<<< Exiting constructor(id=${id},title=${title},newReadonlyState=${newReadonlyState})`);
 	}
 
 	override async run(accessor: ServicesAccessor): Promise<void> {
 		const editorService = accessor.get(IEditorService);
 		const filesConfigurationService = accessor.get(IFilesConfigurationService);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): filesConfigurationService → ${filesConfigurationService}`);
 
 		const fileResource = EditorResourceAccessor.getOriginalUri(editorService.activeEditor, { supportSideBySide: SideBySideEditor.PRIMARY });
+		consoleObservableLogger.debug(`run(accessor=${accessor}): fileResource → ${fileResource}`);
 		if (!fileResource) {
 			return;
 		}

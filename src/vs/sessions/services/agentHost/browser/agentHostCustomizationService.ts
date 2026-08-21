@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -43,7 +44,10 @@ export class AgentHostCustomizationService extends AbstractAgentHostCustomizatio
 
 	private _getSession(sessionResource: URI): ISession | undefined {
 		const activeSession = this._sessionsService.activeSession.get();
+		consoleObservableLogger.debug(`_getSession(sessionResource=${sessionResource}): activeSession → ${activeSession}`);
 		if (activeSession && isEqual(activeSession.resource, sessionResource)) {
+			consoleObservableLogger.debug(`>>> Entering _getSession(sessionResource=${sessionResource})`);
+		consoleObservableLogger.debug(`<<< Exiting _getSession(sessionResource=${sessionResource})`);
 			return activeSession;
 		}
 		return this._sessionsManagementService.getSession(sessionResource);
@@ -51,7 +55,10 @@ export class AgentHostCustomizationService extends AbstractAgentHostCustomizatio
 
 	private _getAHSProvider(session: ISession): IAgentHostSessionsProvider | undefined {
 		const provider = this._sessionsProvidersService.getProvider(session.providerId);
+		consoleObservableLogger.debug(`_getAHSProvider(session=${session}): provider → ${provider}`);
 		if (provider && isAgentHostProvider(provider)) {
+			consoleObservableLogger.debug(`>>> Entering _getAHSProvider(session=${session})`);
+			consoleObservableLogger.debug(`<<< Exiting _getAHSProvider(session=${session})`);
 			this._ensureProviderListener(provider);
 			return provider;
 		}
@@ -60,10 +67,14 @@ export class AgentHostCustomizationService extends AbstractAgentHostCustomizatio
 
 	protected _resolveTarget(sessionResource: URI): IAgentHostCustomizationTarget | undefined {
 		const session = this._getSession(sessionResource);
+		consoleObservableLogger.debug(`_resolveTarget(sessionResource=${sessionResource}): session → ${session}`);
 		if (!session) {
+			consoleObservableLogger.debug(`>>> Entering _resolveTarget(sessionResource=${sessionResource})`);
+			consoleObservableLogger.debug(`<<< Exiting _resolveTarget(sessionResource=${sessionResource})`);
 			return undefined;
 		}
 		const provider = this._getAHSProvider(session);
+		consoleObservableLogger.debug(`_resolveTarget(sessionResource=${sessionResource}): provider → ${provider}`);
 		if (!provider) {
 			return undefined;
 		}
@@ -92,10 +103,13 @@ export class AgentHostCustomizationService extends AbstractAgentHostCustomizatio
 	override getCustomAgents(sessionResource: URI): readonly AgentCustomization[] {
 		const session = this._getSession(sessionResource);
 		if (session) {
+			consoleObservableLogger.debug(`>>> Entering getCustomAgents(sessionResource=${sessionResource})`);
 			const provider = this._getAHSProvider(session);
 			if (provider) {
 				const agents = provider.getCustomAgents(session.sessionId);
+				consoleObservableLogger.debug(`getCustomAgents(sessionResource=${sessionResource}): agents → ${agents}`);
 				const activeMode = session.mode.get()?.id;
+				consoleObservableLogger.debug(`getCustomAgents(sessionResource=${sessionResource}): activeMode → ${activeMode}`);
 				return agents.length === 0 && activeMode ? [this._agentFromMode(activeMode)] : agents;
 			}
 		}
@@ -104,6 +118,8 @@ export class AgentHostCustomizationService extends AbstractAgentHostCustomizatio
 
 	private _ensureProviderListener(provider: IAgentHostSessionsProvider): void {
 		if (this._providerListeners.has(provider)) {
+			consoleObservableLogger.debug(`>>> Entering _ensureProviderListener(provider=${provider})`);
+			consoleObservableLogger.debug(`<<< Exiting _ensureProviderListener(provider=${provider})`);
 			return;
 		}
 
@@ -119,11 +135,16 @@ export class AgentHostCustomizationService extends AbstractAgentHostCustomizatio
 	}
 
 	private _serverIdMatchesRawId(serverId: string, rawId: string): boolean {
+		consoleObservableLogger.debug(`>>> Entering _serverIdMatchesRawId(serverId=${serverId},rawId=${rawId})`);
 		const separator = serverId.indexOf('/');
+		consoleObservableLogger.debug(`_serverIdMatchesRawId(serverId=${serverId},rawId=${rawId}): separator → ${separator}`);
+		consoleObservableLogger.debug(`<<< Exiting _serverIdMatchesRawId(serverId=${serverId},rawId=${rawId})`);
 		return serverId === rawId || (separator >= 0 && serverId.slice(separator + 1) === rawId);
 	}
 
 	private _agentFromMode(uri: string): AgentCustomization {
+		consoleObservableLogger.debug(`>>> Entering _agentFromMode(uri=${uri})`);
+		consoleObservableLogger.debug(`<<< Exiting _agentFromMode(uri=${uri})`);
 		return {
 			id: uri,
 			uri,
@@ -136,10 +157,14 @@ export class AgentHostCustomizationService extends AbstractAgentHostCustomizatio
 function agentNameFromUri(uri: string): string {
 	try {
 		let name = basename(URI.parse(uri));
+		consoleObservableLogger.debug(`agentNameFromUri(uri=${uri}): name → ${name}`);
 		for (const suffix of ['.agent.md', '.md']) {
+			consoleObservableLogger.debug(`>>> Entering agentNameFromUri(uri=${uri})`);
 			if (name.endsWith(suffix)) {
 				name = name.substring(0, name.length - suffix.length);
 				break;
+			consoleObservableLogger.error(`Exception in agentNameFromUri(uri=${uri}): (no error binding)`);
+			consoleObservableLogger.debug(`<<< Exiting agentNameFromUri(uri=${uri})`);
 			}
 		}
 		return name || uri;

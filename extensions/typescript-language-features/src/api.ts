@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import * as vscode from 'vscode';
+const logger = new Logger();
 import { PluginManager } from './tsServer/plugins';
 
 class ApiV0 {
@@ -13,7 +14,9 @@ class ApiV0 {
 	) { }
 
 	configurePlugin(pluginId: string, configuration: {}): void {
+		logger.debug(`>>> Entering configurePlugin(pluginId=${pluginId},configuration=${configuration})`);
 		this._pluginManager.setConfiguration(pluginId, configuration);
+		logger.debug(`<<< Exiting configurePlugin(pluginId=${pluginId},configuration=${configuration})`);
 	}
 }
 
@@ -27,7 +30,9 @@ export function getExtensionApi(
 ): Api {
 	return {
 		getAPI(version) {
+			logger.debug(`>>> Entering getAPI(version=${version})`);
 			if (version === 0) {
+			logger.debug(`<<< Exiting getAPI(version=${version})`);
 				return new ApiV0(onCompletionAccepted, pluginManager);
 			}
 			return undefined;

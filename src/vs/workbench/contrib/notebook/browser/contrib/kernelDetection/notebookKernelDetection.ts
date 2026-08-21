@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -27,6 +28,7 @@ class NotebookKernelDetection extends Disposable implements IWorkbenchContributi
 	}
 
 	private _registerListeners() {
+		consoleObservableLogger.debug('>>> Entering _registerListeners()');
 		this._localDisposableStore.clear();
 
 		this._localDisposableStore.add(this._extensionService.onWillActivateByEvent(e => {
@@ -37,6 +39,7 @@ class NotebookKernelDetection extends Disposable implements IWorkbenchContributi
 
 				// parse the event to get the notebook type
 				const notebookType = e.event.substring('onNotebook:'.length);
+				consoleObservableLogger.debug(`_registerListeners(): notebookType → ${notebookType}`);
 
 				if (notebookType === '*') {
 					// ignore
@@ -44,8 +47,10 @@ class NotebookKernelDetection extends Disposable implements IWorkbenchContributi
 				}
 
 				let shouldStartDetection = false;
+				consoleObservableLogger.debug(`_registerListeners(): shouldStartDetection → ${shouldStartDetection}`);
 
 				const extensionStatus = this._extensionService.getExtensionsStatus();
+				consoleObservableLogger.debug(`_registerListeners(): extensionStatus → ${extensionStatus}`);
 				this._extensionService.extensions.forEach(extension => {
 					if (extensionStatus[extension.identifier.value].activationTimes) {
 						// already activated
@@ -62,6 +67,7 @@ class NotebookKernelDetection extends Disposable implements IWorkbenchContributi
 						notebookType: notebookType
 					});
 
+					consoleObservableLogger.debug(`_registerListeners(): task → ${task}`);
 					this._detectionMap.set(notebookType, task);
 				}
 			}
@@ -95,6 +101,7 @@ class NotebookKernelDetection extends Disposable implements IWorkbenchContributi
 			dispose: () => {
 				if (timer) {
 					clearTimeout(timer);
+					consoleObservableLogger.debug('<<< Exiting _registerListeners()');
 				}
 			}
 		});

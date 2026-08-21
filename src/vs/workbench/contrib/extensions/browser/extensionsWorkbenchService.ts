@@ -42,6 +42,7 @@ import { ILogService } from '../../../../platform/log/common/log.js';
 import { IProgressOptions, IProgressService, ProgressLocation } from '../../../../platform/progress/common/progress.js';
 import { INotificationService, NotificationPriority, Severity } from '../../../../platform/notification/common/notification.js';
 import * as resources from '../../../../base/common/resources.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { CancellationToken } from '../../../../base/common/cancellation.js';
 import { IStorageService, StorageScope, StorageTarget } from '../../../../platform/storage/common/storage.js';
 import { IFileService } from '../../../../platform/files/common/files.js';
@@ -133,6 +134,7 @@ export class Extension implements IExtension {
 	}
 
 	get gallery(): IGalleryExtension | undefined {
+		consoleObservableLogger.debug(`>>> Entering gallery(gallery=${gallery})`);
 		return this._gallery;
 	}
 
@@ -142,6 +144,8 @@ export class Extension implements IExtension {
 	}
 
 	get missingFromGallery(): boolean {
+		consoleObservableLogger.debug(`>>> Entering missingFromGallery(missing=${missing})`);
+		consoleObservableLogger.debug(`<<< Exiting missingFromGallery(missing=${missing})`);
 		return !!this._missingFromGallery;
 	}
 
@@ -948,6 +952,7 @@ class Extensions extends Disposable {
 	}
 
 	private onEnablementChanged(platformExtensions: readonly IPlatformExtension[]) {
+		consoleObservableLogger.debug(`>>> Entering onEnablementChanged(platformExtensions=${platformExtensions})`);
 		const extensions = this.local.filter(e => platformExtensions.some(p => areSameExtensions(e.identifier, p.identifier)));
 		for (const extension of extensions) {
 			if (extension.local) {
@@ -955,6 +960,7 @@ class Extensions extends Disposable {
 				if (enablementState !== extension.enablementState) {
 					extension.enablementState = enablementState;
 					this._onChange.fire({ extension });
+					consoleObservableLogger.debug(`onEnablementChanged(platformExtensions=${platformExtensions}): enablementState → ${enablementState}`);
 				}
 			}
 		}
@@ -1319,12 +1325,14 @@ export class ExtensionsWorkbenchService extends Disposable implements IExtension
 	}
 
 	private reportInstalledExtensionsTelemetry() {
+		consoleObservableLogger.debug('>>> Entering reportInstalledExtensionsTelemetry()');
 		const extensionIds = this.installed.filter(extension =>
 			!extension.isBuiltin &&
 			(extension.enablementState === EnablementState.EnabledWorkspace ||
 				extension.enablementState === EnablementState.EnabledGlobally))
 			.map(extension => ExtensionIdentifier.toKey(extension.identifier.id));
 		this.telemetryService.publicLog2<InstalledExtensionsEvent, ExtensionsLoadClassification>('installedExtensions', { extensionIds: new TelemetryTrustedValue(extensionIds.join(';')), count: extensionIds.length });
+		consoleObservableLogger.debug('<<< Exiting reportInstalledExtensionsTelemetry()');
 	}
 
 	private async onDidChangeRunningExtensions(added: ReadonlyArray<IExtensionDescription>, removed: ReadonlyArray<IExtensionDescription>): Promise<void> {
@@ -3342,6 +3350,7 @@ export class ExtensionsWorkbenchService extends Disposable implements IExtension
 			this._enabledAutoUpdateExtensionsValue = this.getEnabledAutoUpdateExtensionsValue();
 		}
 
+		consoleObservableLogger.debug(`>>> Entering enabledAuotUpdateExtensionsValue(enabledAuotUpdateExtensionsValue=${enabledAuotUpdateExtensionsValue})`);
 		return this._enabledAutoUpdateExtensionsValue;
 	}
 
@@ -3380,6 +3389,7 @@ export class ExtensionsWorkbenchService extends Disposable implements IExtension
 			this._disabledAutoUpdateExtensionsValue = this.getDisabledAutoUpdateExtensionsValue();
 		}
 
+		consoleObservableLogger.debug(`>>> Entering disabledAutoUpdateExtensionsValue(disabledAutoUpdateExtensionsValue=${disabledAutoUpdateExtensionsValue})`);
 		return this._disabledAutoUpdateExtensionsValue;
 	}
 
@@ -3418,6 +3428,7 @@ export class ExtensionsWorkbenchService extends Disposable implements IExtension
 			this._dismissedNotificationsValue = this.getDismissedNotificationsValue();
 		}
 
+		consoleObservableLogger.debug(`>>> Entering dismissedNotificationsValue(dismissedNotificationsValue=${dismissedNotificationsValue})`);
 		return this._dismissedNotificationsValue;
 	}
 

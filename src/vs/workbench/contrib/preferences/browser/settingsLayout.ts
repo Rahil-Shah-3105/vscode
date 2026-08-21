@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -46,16 +47,20 @@ const COMMONLY_USED_SETTINGS: readonly string[] = [
 
 export function getCommonlyUsedData(settingGroups: ISettingsGroup[]): ITOCEntry<ISetting> {
 	const allSettings = new Map<string, ISetting>();
+	consoleObservableLogger.debug(`getCommonlyUsedData(settingGroups=${settingGroups}): allSettings → ${allSettings}`);
 	for (const group of settingGroups) {
+		consoleObservableLogger.debug(`>>> Entering getCommonlyUsedData(settingGroups=${settingGroups})`);
 		for (const section of group.sections) {
 			for (const s of section.settings) {
 				allSettings.set(s.key, s);
 			}
+		consoleObservableLogger.debug(`<<< Exiting getCommonlyUsedData(settingGroups=${settingGroups})`);
 		}
 	}
 	const settings: ISetting[] = [];
 	for (const id of COMMONLY_USED_SETTINGS) {
 		const setting = allSettings.get(id);
+		consoleObservableLogger.debug(`getCommonlyUsedData(settingGroups=${settingGroups}): setting → ${setting}`);
 		if (setting) {
 			settings.push(setting);
 		}

@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -91,16 +92,21 @@ class MarketplaceThemesPicker implements IDisposable {
 	}
 
 	public get onDidChange() {
+		consoleObservableLogger.debug('>>> Entering onDidChange()');
+		consoleObservableLogger.debug('<<< Exiting onDidChange()');
 		return this._onDidChange.event;
 	}
 
 	public trigger(value: string) {
+		consoleObservableLogger.debug(`>>> Entering trigger(value=${value})`);
 		if (this._tokenSource) {
 			this._tokenSource.cancel();
 			this._tokenSource = undefined;
 		}
 		this._queryDelayer.trigger(() => {
+			consoleObservableLogger.debug(`trigger(value=${value}): this._tokenSource → ${this._tokenSource}`);
 			this._tokenSource = new CancellationTokenSource();
+			consoleObservableLogger.debug(`<<< Exiting trigger(value=${value})`);
 			return this.doSearch(value, this._tokenSource.token);
 		});
 	}
@@ -241,9 +247,12 @@ class MarketplaceThemesPicker implements IDisposable {
 		}).finally(() => {
 			disposables.dispose();
 		});
+		consoleObservableLogger.debug(`>>> Entering selectTheme(theme=${theme},applyTheme=${applyTheme})`);
+		consoleObservableLogger.debug(`<<< Exiting selectTheme(theme=${theme},applyTheme=${applyTheme})`);
 	}
 
 	private async installExtension(galleryExtension: IGalleryExtension) {
+		consoleObservableLogger.debug(`>>> Entering installExtension(galleryExtension=${galleryExtension})`);
 		this.extensionsWorkbenchService.openSearch(`@id:${galleryExtension.identifier.id}`);
 		const result = await this.dialogService.confirm({
 			message: localize('installExtension.confirm', "This will install extension '{0}' published by '{1}'. Do you want to continue?", galleryExtension.displayName, galleryExtension.publisherDisplayName),
@@ -265,20 +274,24 @@ class MarketplaceThemesPicker implements IDisposable {
 			return true;
 		} catch (e) {
 			this.logService.error(`Problem installing extension ${galleryExtension.identifier.id}`, e);
+			consoleObservableLogger.debug(`<<< Exiting installExtension(galleryExtension=${galleryExtension})`);
 			return false;
 		}
 	}
 
 
 	public dispose() {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		if (this._tokenSource) {
 			this._tokenSource.cancel();
 			this._tokenSource = undefined;
 		}
 		this._queryDelayer.dispose();
+		consoleObservableLogger.debug(`dispose(): this._tokenSource → ${this._tokenSource}`);
 		this._marketplaceExtensions.clear();
 		this._marketplaceThemes.length = 0;
 		this._onDidChange.dispose();
+		consoleObservableLogger.debug('<<< Exiting dispose()');
 	}
 }
 
@@ -307,6 +320,7 @@ class InstalledThemesPicker {
 	}
 
 	public async openQuickPick(picks: QuickPickInput<ThemeItem>[], currentTheme: IWorkbenchTheme) {
+	consoleObservableLogger.debug(`>>> Entering openQuickPick(picks=${picks},currentTheme=${currentTheme})`);
 
 		let marketplaceThemePicker: MarketplaceThemesPicker | undefined;
 		if (this.extensionGalleryService.isEnabled()) {
@@ -318,9 +332,11 @@ class InstalledThemesPicker {
 			}
 		}
 
+		consoleObservableLogger.debug(`openQuickPick(picks=${picks},currentTheme=${currentTheme}): picks → ${picks}`);
 		let selectThemeTimeout: number | undefined;
 
 		const selectTheme = (theme: IWorkbenchTheme | undefined, applyTheme: boolean) => {
+			consoleObservableLogger.debug(`>>> Entering selectTheme(theme=${theme},applyTheme=${applyTheme})`);
 			if (selectThemeTimeout) {
 				clearTimeout(selectThemeTimeout);
 			}
@@ -334,6 +350,7 @@ class InstalledThemesPicker {
 					}
 				);
 			}, applyTheme ? 0 : 200);
+			consoleObservableLogger.debug(`<<< Exiting selectTheme(theme=${theme},applyTheme=${applyTheme})`);
 		};
 
 		const pickInstalledThemes = (activeItemId: string | undefined) => {
@@ -394,11 +411,15 @@ class InstalledThemesPicker {
 			}).finally(() => {
 				disposables.dispose();
 			});
+			consoleObservableLogger.debug(`<<< Exiting pickInstalledThemes(activeItemId=${activeItemId})`);
 		};
 		await pickInstalledThemes(currentTheme.id);
+		consoleObservableLogger.debug(`openQuickPick(picks=${picks},currentTheme=${currentTheme}): quickpick.items → ${quickpick.items}`);
 
 		marketplaceThemePicker?.dispose();
+		consoleObservableLogger.debug(`openQuickPick(picks=${picks},currentTheme=${currentTheme}): quickpick.title → ${quickpick.title}`);
 
+	consoleObservableLogger.debug(`<<< Exiting openQuickPick(picks=${picks},currentTheme=${currentTheme})`);
 	}
 }
 
@@ -431,6 +452,7 @@ registerAction2(class extends Action2 {
 	}
 
 	override async run(accessor: ServicesAccessor) {
+		consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor})`);
 		const themeService = accessor.get(IWorkbenchThemeService);
 		const preferencesService = accessor.get(IPreferencesService);
 
@@ -482,6 +504,7 @@ registerAction2(class extends Action2 {
 				picks = [...lightEntries, ...darkEntries, ...hcEntries];
 				break;
 		}
+		consoleObservableLogger.debug(`<<< Exiting run(accessor=${accessor})`);
 		await picker.openQuickPick(picks, currentTheme);
 
 	}

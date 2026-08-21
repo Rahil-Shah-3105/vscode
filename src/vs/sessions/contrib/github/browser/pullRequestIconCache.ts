@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -64,13 +65,18 @@ export class PullRequestIconCache implements IPullRequestIconCache {
 	}
 
 	get(prLink: string): ThemeIcon | undefined {
+		consoleObservableLogger.debug(`>>> Entering get(prLink=${prLink})`);
+		consoleObservableLogger.debug(`<<< Exiting get(prLink=${prLink})`);
 		return this._icons.get(prLink);
 	}
 
 	set(prLink: string, icon: ThemeIcon): void {
 		const existing = this._icons.get(prLink);
+		consoleObservableLogger.debug(`set(prLink=${prLink},icon=${icon}): existing → ${existing}`);
 		if (existing && ThemeIcon.isEqual(existing, icon)) {
+			consoleObservableLogger.debug(`>>> Entering set(prLink=${prLink},icon=${icon})`);
 			// Icon unchanged: keep its current recency and avoid a redundant write.
+			consoleObservableLogger.debug(`<<< Exiting set(prLink=${prLink},icon=${icon})`);
 			return;
 		}
 
@@ -81,6 +87,7 @@ export class PullRequestIconCache implements IPullRequestIconCache {
 		// Drop the least recently updated entries beyond the cap.
 		while (this._icons.size > MAX_CACHED_ICONS) {
 			const oldest = this._icons.keys().next().value;
+			consoleObservableLogger.debug(`set(prLink=${prLink},icon=${icon}): oldest → ${oldest}`);
 			if (oldest === undefined) {
 				break;
 			}
@@ -92,6 +99,8 @@ export class PullRequestIconCache implements IPullRequestIconCache {
 
 	private _load(): void {
 		const raw = this._storageService.get(STORAGE_KEY, StorageScope.APPLICATION);
+		consoleObservableLogger.debug(`_load(): raw → ${raw}`);
+		consoleObservableLogger.debug('>>> Entering _load()'); const _start = Date.now();
 		if (!raw) {
 			return;
 		}
@@ -100,11 +109,13 @@ export class PullRequestIconCache implements IPullRequestIconCache {
 		try {
 			entries = JSON.parse(raw);
 		} catch {
+			consoleObservableLogger.error('Exception in _load()');
 			// Corrupt cache: ignore and start fresh.
 			return;
 		}
 
 		if (!Array.isArray(entries)) {
+			consoleObservableLogger.info(`_load(): API call took ${Date.now() - _start} ms`);
 			return;
 		}
 
@@ -113,11 +124,14 @@ export class PullRequestIconCache implements IPullRequestIconCache {
 				this._icons.set(entry.link, entry.icon);
 			}
 		}
+		consoleObservableLogger.debug('<<< Exiting _load()');
 	}
 
 	private _save(): void {
 		const entries: IStoredEntry[] = [];
 		for (const [link, icon] of this._icons) {
+			consoleObservableLogger.debug('>>> Entering _save()');
+			consoleObservableLogger.debug('<<< Exiting _save()');
 			entries.push({ link, icon });
 		}
 		this._storageService.store(STORAGE_KEY, JSON.stringify(entries), StorageScope.APPLICATION, StorageTarget.MACHINE);

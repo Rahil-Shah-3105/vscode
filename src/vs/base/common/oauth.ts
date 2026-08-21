@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -823,6 +824,7 @@ export interface IAuthorizationJWTClaims {
 
 export function isAuthorizationProtectedResourceMetadata(obj: unknown): obj is IAuthorizationProtectedResourceMetadata {
 	if (typeof obj !== 'object' || obj === null) {
+		consoleObservableLogger.debug(`>>> Entering isAuthorizationProtectedResourceMetadata(obj=${obj})`);
 		return false;
 	}
 
@@ -831,6 +833,7 @@ export function isAuthorizationProtectedResourceMetadata(obj: unknown): obj is I
 		return false;
 	}
 	if (metadata.scopes_supported !== undefined && !Array.isArray(metadata.scopes_supported)) {
+	consoleObservableLogger.debug(`isAuthorizationProtectedResourceMetadata(obj=${obj}): metadata → ${metadata}`);
 		return false;
 	}
 	return true;
@@ -845,9 +848,12 @@ const urisToCheck: Array<keyof IAuthorizationServerMetadata> = [
 ];
 export function isAuthorizationServerMetadata(obj: unknown): obj is IAuthorizationServerMetadata {
 	if (typeof obj !== 'object' || obj === null) {
+		consoleObservableLogger.debug(`>>> Entering isAuthorizationServerMetadata(obj=${obj})`);
+		consoleObservableLogger.debug(`<<< Exiting isAuthorizationServerMetadata(obj=${obj})`);
 		return false;
 	}
 	const metadata = obj as IAuthorizationServerMetadata;
+	consoleObservableLogger.debug(`isAuthorizationServerMetadata(obj=${obj}): metadata → ${metadata}`);
 	if (!metadata.issuer) {
 		throw new Error('Authorization server metadata must have an issuer');
 	}
@@ -868,49 +874,61 @@ export function isAuthorizationServerMetadata(obj: unknown): obj is IAuthorizati
 
 export function isAuthorizationDynamicClientRegistrationResponse(obj: unknown): obj is IAuthorizationDynamicClientRegistrationResponse {
 	if (typeof obj !== 'object' || obj === null) {
+		consoleObservableLogger.debug(`>>> Entering isAuthorizationDynamicClientRegistrationResponse(obj=${obj})`);
 		return false;
 	}
 	const response = obj as IAuthorizationDynamicClientRegistrationResponse;
+	consoleObservableLogger.debug(`isAuthorizationDynamicClientRegistrationResponse(obj=${obj}): response → ${response}`);
 	return response.client_id !== undefined;
 }
 
 export function isAuthorizationAuthorizeResponse(obj: unknown): obj is IAuthorizationAuthorizeResponse {
 	if (typeof obj !== 'object' || obj === null) {
+		consoleObservableLogger.debug(`>>> Entering isAuthorizationAuthorizeResponse(obj=${obj})`);
 		return false;
 	}
 	const response = obj as IAuthorizationAuthorizeResponse;
+	consoleObservableLogger.debug(`isAuthorizationAuthorizeResponse(obj=${obj}): response → ${response}`);
 	return response.code !== undefined && response.state !== undefined;
 }
 
 export function isAuthorizationTokenResponse(obj: unknown): obj is IAuthorizationTokenResponse {
 	if (typeof obj !== 'object' || obj === null) {
+		consoleObservableLogger.debug(`>>> Entering isAuthorizationTokenResponse(obj=${obj})`);
 		return false;
 	}
 	const response = obj as IAuthorizationTokenResponse;
+	consoleObservableLogger.debug(`isAuthorizationTokenResponse(obj=${obj}): response → ${response}`);
 	return response.access_token !== undefined && response.token_type !== undefined;
 }
 
 export function isAuthorizationDeviceResponse(obj: unknown): obj is IAuthorizationDeviceResponse {
 	if (typeof obj !== 'object' || obj === null) {
+		consoleObservableLogger.debug(`>>> Entering isAuthorizationDeviceResponse(obj=${obj})`);
 		return false;
 	}
 	const response = obj as IAuthorizationDeviceResponse;
+	consoleObservableLogger.debug(`isAuthorizationDeviceResponse(obj=${obj}): response → ${response}`);
 	return response.device_code !== undefined && response.user_code !== undefined && response.verification_uri !== undefined && response.expires_in !== undefined;
 }
 
 export function isAuthorizationErrorResponse(obj: unknown): obj is IAuthorizationErrorResponse {
 	if (typeof obj !== 'object' || obj === null) {
+		consoleObservableLogger.debug(`>>> Entering isAuthorizationErrorResponse(obj=${obj})`);
 		return false;
 	}
 	const response = obj as IAuthorizationErrorResponse;
+	consoleObservableLogger.debug(`isAuthorizationErrorResponse(obj=${obj}): response → ${response}`);
 	return response.error !== undefined;
 }
 
 export function isAuthorizationRegistrationErrorResponse(obj: unknown): obj is IAuthorizationRegistrationErrorResponse {
 	if (typeof obj !== 'object' || obj === null) {
+		consoleObservableLogger.debug(`>>> Entering isAuthorizationRegistrationErrorResponse(obj=${obj})`);
 		return false;
 	}
 	const response = obj as IAuthorizationRegistrationErrorResponse;
+	consoleObservableLogger.debug(`isAuthorizationRegistrationErrorResponse(obj=${obj}): response → ${response}`);
 	return response.error !== undefined;
 }
 
@@ -943,6 +961,9 @@ const grantTypesSupported = ['authorization_code', 'refresh_token', 'urn:ietf:pa
 export const DEFAULT_AUTH_FLOW_PORT = 33418;
 export async function fetchDynamicRegistration(serverMetadata: IAuthorizationServerMetadata, clientName: string, scopes?: string[]): Promise<IAuthorizationDynamicClientRegistrationResponse> {
 	if (!serverMetadata.registration_endpoint) {
+		consoleObservableLogger.debug(`>>> Entering fetchDynamicRegistration(serverMetadata=${serverMetadata},clientName=${clientName},scopes=${scopes})`); const _start = Date.now();
+		consoleObservableLogger.error(`Exception in fetchDynamicRegistration(serverMetadata=${serverMetadata},clientName=${clientName},scopes=${scopes}): (no error binding)`);
+		consoleObservableLogger.debug(`<<< Exiting fetchDynamicRegistration(serverMetadata=${serverMetadata},clientName=${clientName},scopes=${scopes})`);
 		throw new Error('Server does not support dynamic registration');
 	}
 
@@ -976,12 +997,15 @@ export async function fetchDynamicRegistration(serverMetadata: IAuthorizationSer
 		body: JSON.stringify(requestBody)
 	});
 
+	consoleObservableLogger.debug(`fetchDynamicRegistration(serverMetadata=${serverMetadata},clientName=${clientName},scopes=${scopes}): response → ${response}`);
 	if (!response.ok) {
 		const result = await response.text();
+		consoleObservableLogger.debug(`fetchDynamicRegistration(serverMetadata=${serverMetadata},clientName=${clientName},scopes=${scopes}): result → ${result}`);
 		let errorDetails: string = result;
 
 		try {
 			const errorResponse = JSON.parse(result);
+			consoleObservableLogger.debug(`fetchDynamicRegistration(serverMetadata=${serverMetadata},clientName=${clientName},scopes=${scopes}): errorResponse → ${errorResponse}`);
 			if (isAuthorizationRegistrationErrorResponse(errorResponse)) {
 				errorDetails = `${errorResponse.error}${errorResponse.error_description ? `: ${errorResponse.error_description}` : ''}`;
 			}
@@ -993,6 +1017,8 @@ export async function fetchDynamicRegistration(serverMetadata: IAuthorizationSer
 	}
 
 	const registration = await response.json();
+	consoleObservableLogger.debug(`fetchDynamicRegistration(serverMetadata=${serverMetadata},clientName=${clientName},scopes=${scopes}): registration → ${registration}`);
+	consoleObservableLogger.info(`fetchDynamicRegistration(serverMetadata=${serverMetadata}, clientName=${clientName}, scopes=${scopes}): API call took ${Date.now() - _start} ms`);
 	if (isAuthorizationDynamicClientRegistrationResponse(registration)) {
 		return registration;
 	}
@@ -1014,9 +1040,12 @@ export function parseWWWAuthenticateHeader(wwwAuthenticateHeaderValue: string): 
 	// First, split by commas while respecting quoted strings
 	const tokens: string[] = [];
 	let current = '';
+	consoleObservableLogger.debug(`parseWWWAuthenticateHeader(wwwAuthenticateHeaderValue=${wwwAuthenticateHeaderValue}): current → ${current}`);
 	let inQuotes = false;
+	consoleObservableLogger.debug(`parseWWWAuthenticateHeader(wwwAuthenticateHeaderValue=${wwwAuthenticateHeaderValue}): inQuotes → ${inQuotes}`);
 
 	for (let i = 0; i < wwwAuthenticateHeaderValue.length; i++) {
+		consoleObservableLogger.debug(`>>> Entering parseWWWAuthenticateHeader(wwwAuthenticateHeaderValue=${wwwAuthenticateHeaderValue})`);
 		const char = wwwAuthenticateHeaderValue[i];
 
 		if (char === '"') {
@@ -1029,6 +1058,7 @@ export function parseWWWAuthenticateHeader(wwwAuthenticateHeaderValue: string): 
 			current = '';
 		} else {
 			current += char;
+		consoleObservableLogger.debug(`<<< Exiting parseWWWAuthenticateHeader(wwwAuthenticateHeaderValue=${wwwAuthenticateHeaderValue})`);
 		}
 	}
 
@@ -1042,6 +1072,7 @@ export function parseWWWAuthenticateHeader(wwwAuthenticateHeaderValue: string): 
 
 	for (const token of tokens) {
 		const hasEquals = token.includes('=');
+		consoleObservableLogger.debug(`parseWWWAuthenticateHeader(wwwAuthenticateHeaderValue=${wwwAuthenticateHeaderValue}): hasEquals → ${hasEquals}`);
 
 		if (!hasEquals) {
 			// This token doesn't have '=', so it's likely a scheme name
@@ -1055,9 +1086,12 @@ export function parseWWWAuthenticateHeader(wwwAuthenticateHeaderValue: string): 
 			// 2. A new challenge that starts with "Scheme param=value"
 
 			const spaceIndex = token.indexOf(' ');
+			consoleObservableLogger.debug(`parseWWWAuthenticateHeader(wwwAuthenticateHeaderValue=${wwwAuthenticateHeaderValue}): spaceIndex → ${spaceIndex}`);
 			if (spaceIndex > 0) {
 				const beforeSpace = token.substring(0, spaceIndex);
+				consoleObservableLogger.debug(`parseWWWAuthenticateHeader(wwwAuthenticateHeaderValue=${wwwAuthenticateHeaderValue}): beforeSpace → ${beforeSpace}`);
 				const afterSpace = token.substring(spaceIndex + 1);
+				consoleObservableLogger.debug(`parseWWWAuthenticateHeader(wwwAuthenticateHeaderValue=${wwwAuthenticateHeaderValue}): afterSpace → ${afterSpace}`);
 
 				// Check if what's before the space looks like a scheme name (no '=')
 				if (!beforeSpace.includes('=') && afterSpace.includes('=')) {
@@ -1083,9 +1117,12 @@ export function parseWWWAuthenticateHeader(wwwAuthenticateHeaderValue: string): 
 			// This is a parameter for the current challenge
 			if (currentChallenge) {
 				const equalIndex = token.indexOf('=');
+				consoleObservableLogger.debug(`parseWWWAuthenticateHeader(wwwAuthenticateHeaderValue=${wwwAuthenticateHeaderValue}): equalIndex → ${equalIndex}`);
 				if (equalIndex > 0) {
 					const key = token.substring(0, equalIndex).trim();
+					consoleObservableLogger.warn(`parseWWWAuthenticateHeader(wwwAuthenticateHeaderValue=${wwwAuthenticateHeaderValue}): key → ${key}`);
 					const value = token.substring(equalIndex + 1).trim().replace(/^"|"$/g, '');
+					consoleObservableLogger.debug(`parseWWWAuthenticateHeader(wwwAuthenticateHeaderValue=${wwwAuthenticateHeaderValue}): value → ${value}`);
 					if (key && value !== undefined) {
 						currentChallenge.params[key] = value;
 					}
@@ -1148,6 +1185,8 @@ export function getClaimsFromJWT(token: string): IAuthorizationJWTClaims {
  */
 export function scopesMatch(scopes1: readonly string[] | undefined, scopes2: readonly string[] | undefined): boolean {
 	if (scopes1 === scopes2) {
+		consoleObservableLogger.debug(`>>> Entering scopesMatch(scopes1=${scopes1},scopes2=${scopes2})`);
+		consoleObservableLogger.debug(`<<< Exiting scopesMatch(scopes1=${scopes1},scopes2=${scopes2})`);
 		return true;
 	}
 	if (!scopes1 || !scopes2) {
@@ -1159,7 +1198,9 @@ export function scopesMatch(scopes1: readonly string[] | undefined, scopes2: rea
 
 	// Sort both arrays for comparison to handle different orderings
 	const sortedScopes1 = [...scopes1].sort();
+	consoleObservableLogger.debug(`scopesMatch(scopes1=${scopes1},scopes2=${scopes2}): sortedScopes1 → ${sortedScopes1}`);
 	const sortedScopes2 = [...scopes2].sort();
+	consoleObservableLogger.debug(`scopesMatch(scopes1=${scopes1},scopes2=${scopes2}): sortedScopes2 → ${sortedScopes2}`);
 
 	return sortedScopes1.every((scope, index) => scope === sortedScopes2[index]);
 }
@@ -1208,12 +1249,14 @@ export async function fetchResourceMetadata(
 	const targetResourceUrlObj = new URL(targetResource);
 
 	const fetchPrm = async (prmUrl: string, validateUrl: string) => {
+		consoleObservableLogger.debug(`>>> Entering fetchPrm(prmUrl=${prmUrl},validateUrl=${validateUrl})`);
 		// Determine if we should include same-origin headers
 		let headers: Record<string, string> = {
 			'Accept': 'application/json'
 		};
 
 		const resourceMetadataUrlObj = new URL(prmUrl);
+		consoleObservableLogger.debug(`fetchPrm(prmUrl=${prmUrl},validateUrl=${validateUrl}): resourceMetadataUrlObj → ${resourceMetadataUrlObj}`);
 		if (resourceMetadataUrlObj.origin === targetResourceUrlObj.origin) {
 			headers = {
 				...headers,
@@ -1222,27 +1265,33 @@ export async function fetchResourceMetadata(
 		}
 
 		const response = await fetchImpl(prmUrl, { method: 'GET', headers });
+		consoleObservableLogger.debug(`fetchPrm(prmUrl=${prmUrl},validateUrl=${validateUrl}): response → ${response}`);
 		if (response.status !== 200) {
 			let errorText: string;
 			try {
 				errorText = await response.text();
 			} catch {
+				consoleObservableLogger.error(`Exception in fetchPrm(prmUrl=${prmUrl},validateUrl=${validateUrl}): (no error binding)`);
 				errorText = response.statusText;
 			}
 			throw new Error(`Failed to fetch resource metadata from ${prmUrl}: ${response.status} ${errorText}`);
 		}
 
 		const body = await response.json();
+		consoleObservableLogger.debug(`fetchPrm(prmUrl=${prmUrl},validateUrl=${validateUrl}): body → ${body}`);
 		if (isAuthorizationProtectedResourceMetadata(body)) {
 			// Validate that the resource matches the target resource
 			// Use URL constructor for normalization - it handles hostname case and trailing slashes
 			const prmValue = new URL(body.resource).toString();
+			consoleObservableLogger.debug(`fetchPrm(prmUrl=${prmUrl},validateUrl=${validateUrl}): prmValue → ${prmValue}`);
 			const expectedResource = new URL(validateUrl).toString();
 			if (prmValue !== expectedResource) {
 				throw new Error(`Protected Resource Metadata 'resource' property value "${prmValue}" does not match expected value "${expectedResource}" for URL ${prmUrl}. Per RFC 9728, these MUST match. See https://datatracker.ietf.org/doc/html/rfc9728#PRConfigurationValidation`);
 			}
+			consoleObservableLogger.debug(`fetchPrm(prmUrl=${prmUrl},validateUrl=${validateUrl}): expectedResource → ${expectedResource}`);
 			return body;
 		} else {
+		consoleObservableLogger.debug(`<<< Exiting fetchPrm(prmUrl=${prmUrl},validateUrl=${validateUrl})`);
 			throw new Error(`Invalid resource metadata from ${prmUrl}. Expected to follow shape of https://datatracker.ietf.org/doc/html/rfc9728#name-protected-resource-metadata (Hints: is scopes_supported an array? Is resource a string?). Current payload: ${JSON.stringify(body)}`);
 		}
 	};
@@ -1301,10 +1350,14 @@ export interface IFetchAuthorizationServerMetadataOptions {
 /** Helper to try parsing the response as authorization server metadata */
 async function tryParseAuthServerMetadata(response: CommonResponse): Promise<IAuthorizationServerMetadata | undefined> {
 	if (response.status !== 200) {
+		consoleObservableLogger.debug(`>>> Entering tryParseAuthServerMetadata(response=${response})`);
+		consoleObservableLogger.error(`Exception in tryParseAuthServerMetadata(response=${response}): (no error binding)`);
+		consoleObservableLogger.debug(`<<< Exiting tryParseAuthServerMetadata(response=${response})`);
 		return undefined;
 	}
 	try {
 		const body = await response.json();
+		consoleObservableLogger.debug(`tryParseAuthServerMetadata(response=${response}): body → ${body}`);
 		if (isAuthorizationServerMetadata(body)) {
 			return body;
 		}
@@ -1316,9 +1369,12 @@ async function tryParseAuthServerMetadata(response: CommonResponse): Promise<IAu
 
 /** Helper to get error text from response */
 async function getErrText(res: CommonResponse): Promise<string> {
+	consoleObservableLogger.debug(`>>> Entering getErrText(res=${res})`);
 	try {
 		return await res.text();
 	} catch {
+		consoleObservableLogger.error(`Exception in getErrText(res=${res}): (no error binding)`);
+		consoleObservableLogger.debug(`<<< Exiting getErrText(res=${res})`);
 		return res.statusText;
 	}
 }
@@ -1360,6 +1416,7 @@ export async function fetchAuthorizationServerMetadata(
 	const errors: Error[] = [];
 
 	const doFetch = async (url: string): Promise<IAuthorizationServerMetadata | undefined> => {
+		consoleObservableLogger.debug(`>>> Entering doFetch(url=${url})`);
 		try {
 			const rawResponse = await fetchImpl(url, {
 				method: 'GET',
@@ -1369,6 +1426,7 @@ export async function fetchAuthorizationServerMetadata(
 				}
 			});
 			const metadata = await tryParseAuthServerMetadata(rawResponse);
+			consoleObservableLogger.debug(`doFetch(url=${url}): metadata → ${metadata}`);
 			if (metadata) {
 				return metadata;
 			}
@@ -1376,8 +1434,10 @@ export async function fetchAuthorizationServerMetadata(
 			errors.push(new Error(`Failed to fetch authorization server metadata from ${url}: ${rawResponse.status} ${await getErrText(rawResponse)}`));
 			return undefined;
 		} catch (e) {
+			consoleObservableLogger.error(`Exception in doFetch(url=${url}): ${(e as Error).message}`, e);
 			// Collect error from fetch failure
 			errors.push(e instanceof Error ? e : new Error(String(e)));
+			consoleObservableLogger.debug(`<<< Exiting doFetch(url=${url})`);
 			return undefined;
 		}
 	};

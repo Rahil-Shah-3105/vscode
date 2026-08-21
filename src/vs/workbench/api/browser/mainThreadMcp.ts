@@ -13,6 +13,7 @@ import Severity from '../../../base/common/severity.js';
 import { URI, UriComponents } from '../../../base/common/uri.js';
 import { generateUuid } from '../../../base/common/uuid.js';
 import * as nls from '../../../nls.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { ContextKeyExpr, IContextKeyService } from '../../../platform/contextkey/common/contextkey.js';
 import { IConfigurationService } from '../../../platform/configuration/common/configuration.js';
 import { IDialogService, IPromptButton } from '../../../platform/dialogs/common/dialogs.js';
@@ -74,19 +75,25 @@ export class MainThreadMcp extends Disposable implements MainThreadMcpShape {
 			// Prefer Node.js extension hosts when they're available. No CORS issues etc.
 			priority: _extHostContext.extensionHostKind === ExtensionHostKind.LocalWebWorker ? 0 : 1,
 			waitForInitialProviderPromises() {
+				consoleObservableLogger.debug('>>> Entering waitForInitialProviderPromises()');
+				consoleObservableLogger.debug('<<< Exiting waitForInitialProviderPromises()');
 				return proxy.$waitForInitialCollectionProviders();
 			},
 			canStart(collection, serverDefinition) {
+				consoleObservableLogger.debug(`>>> Entering canStart(collection=${collection},serverDefinition=${serverDefinition})`);
 				if (collection.remoteAuthority !== _extHostContext.remoteAuthority) {
 					return false;
 				}
 				if (serverDefinition.launch.type === McpServerTransportType.Stdio && _extHostContext.extensionHostKind === ExtensionHostKind.LocalWebWorker) {
+				consoleObservableLogger.debug(`<<< Exiting canStart(collection=${collection},serverDefinition=${serverDefinition})`);
 					return false;
 				}
 				return true;
 			},
 			async substituteVariables(serverDefinition, launch) {
+				consoleObservableLogger.debug(`>>> Entering substituteVariables(serverDefinition=${serverDefinition},launch=${launch})`);
 				const ser = await proxy.$substituteVariables(serverDefinition.variableReplacement?.folder?.uri, McpServerLaunch.toSerialized(launch));
+				consoleObservableLogger.debug(`substituteVariables(serverDefinition=${serverDefinition},launch=${launch}): ser → ${ser}`);
 				return McpServerLaunch.fromSerialized(ser);
 			},
 			start: (_collection, serverDefiniton, resolveLaunch, options) => {
@@ -126,8 +133,10 @@ export class MainThreadMcp extends Disposable implements MainThreadMcpShape {
 	}
 
 	private _publishServerDefinitions() {
+		consoleObservableLogger.debug('>>> Entering _publishServerDefinitions()');
 		const collections = this._mcpRegistry.collections.get();
 		const allServers: McpServerDefinition.Serialized[] = [];
+		consoleObservableLogger.debug(`_publishServerDefinitions(): collections → ${collections}`);
 
 		for (const collection of collections) {
 			const servers = collection.serverDefinitions.get();
@@ -137,25 +146,36 @@ export class MainThreadMcp extends Disposable implements MainThreadMcpShape {
 		}
 
 		this._proxy.$onDidChangeMcpServerDefinitions(allServers);
+		consoleObservableLogger.debug('<<< Exiting _publishServerDefinitions()');
 	}
 
 	$upsertMcpCollection(collection: McpCollectionDefinition.FromExtHost, serversDto: McpServerDefinition.Serialized[]): void {
 		const servers = serversDto.map(McpServerDefinition.fromSerialized);
+		consoleObservableLogger.debug(`$upsertMcpCollection(collection=${collection},serversDto=${serversDto}): servers → ${servers}`);
 		const existing = this._collectionDefinitions.get(collection.id);
+		consoleObservableLogger.debug(`$upsertMcpCollection(collection=${collection},serversDto=${serversDto}): existing → ${existing}`);
 		if (existing) {
+			consoleObservableLogger.debug(`>>> Entering $upsertMcpCollection(collection=${collection},serversDto=${serversDto})`);
+			consoleObservableLogger.debug(`<<< Exiting $upsertMcpCollection(collection=${collection},serversDto=${serversDto})`);
 			existing.servers.set(servers, undefined);
 		} else {
 			const serverDefinitions = observableValue<readonly McpServerDefinition[]>('mcpServers', servers);
+			consoleObservableLogger.debug(`$upsertMcpCollection(collection=${collection},serversDto=${serversDto}): serverDefinitions → ${serverDefinitions}`);
 			const extensionId = new ExtensionIdentifier(collection.extensionId);
+			consoleObservableLogger.debug(`$upsertMcpCollection(collection=${collection},serversDto=${serversDto}): extensionId → ${extensionId}`);
 			const store = new DisposableStore();
+			consoleObservableLogger.debug(`$upsertMcpCollection(collection=${collection},serversDto=${serversDto}): store → ${store}`);
 			const handle = store.add(new MutableDisposable());
+			consoleObservableLogger.debug(`$upsertMcpCollection(collection=${collection},serversDto=${serversDto}): handle → ${handle}`);
 			const register = () => {
+				consoleObservableLogger.debug('>>> Entering register()');
 				handle.value ??= this._mcpRegistry.registerCollection({
 					...collection,
 					source: extensionId,
 					order: McpCollectionSortOrder.Extension,
 					resolveServerLanch: collection.canResolveLaunch ? (async def => {
 						const r = await this._proxy.$resolveMcpLaunch(collection.id, def.label);
+				consoleObservableLogger.debug('<<< Exiting register()');
 						return r ? McpServerLaunch.fromSerialized(r) : undefined;
 					}) : undefined,
 					trustBehavior: collection.isTrustedByDefault ? McpServerTrust.Kind.Trusted : McpServerTrust.Kind.TrustedOnNonce,
@@ -169,15 +189,19 @@ export class MainThreadMcp extends Disposable implements MainThreadMcpShape {
 					? e.contributes?.mcpServerDefinitionProviders?.find(p => extensionPrefixedIdentifier(extensionId, p.id) === collection.id)?.when
 					: undefined);
 			const whenClause = whenClauseStr && ContextKeyExpr.deserialize(whenClauseStr);
+			consoleObservableLogger.debug(`$upsertMcpCollection(collection=${collection},serversDto=${serversDto}): whenClauseStr → ${whenClauseStr}`);
+			consoleObservableLogger.debug(`$upsertMcpCollection(collection=${collection},serversDto=${serversDto}): whenClause → ${whenClause}`);
 
 			if (!whenClause) {
 				register();
 			} else {
 				const evaluate = () => {
+					consoleObservableLogger.debug('>>> Entering evaluate()');
 					if (this._contextKeyService.contextMatchesRules(whenClause)) {
 						register();
 					} else {
 						handle.clear();
+						consoleObservableLogger.debug('<<< Exiting evaluate()');
 					}
 				};
 
@@ -193,7 +217,11 @@ export class MainThreadMcp extends Disposable implements MainThreadMcpShape {
 	}
 
 	$deleteMcpCollection(collectionId: string): void {
+		consoleObservableLogger.debug(`>>> Entering $deleteMcpCollection(collectionId=${collectionId})`);
 		this._collectionDefinitions.deleteAndDispose(collectionId);
+		consoleObservableLogger.debug(`<<< Exiting $deleteMcpCollection(collectionId=${collectionId})`);
+		consoleObservableLogger.debug('>>> Entering dispose()');
+		consoleObservableLogger.debug('<<< Exiting dispose()');
 	}
 
 	$onDidChangeState(id: number, update: McpConnectionState): void {
@@ -209,6 +237,7 @@ export class MainThreadMcp extends Disposable implements MainThreadMcpShape {
 			this._serverDefinitions.delete(id);
 			this._serverAuthTracking.untrack(id);
 		}
+		consoleObservableLogger.debug(`<<< Exiting $onDidChangeState(id=${id},update=${update})`);
 	}
 
 	$onDidPublishLog(id: number, level: LogLevel, log: string): void {
@@ -218,10 +247,12 @@ export class MainThreadMcp extends Disposable implements MainThreadMcpShape {
 		}
 
 		this._servers.get(id)?.pushLog(level, log);
+		consoleObservableLogger.debug(`<<< Exiting $onDidPublishLog(id=${id},level=${level},log=${log})`);
 	}
 
 	$onDidReceiveMessage(id: number, message: string): void {
 		this._servers.get(id)?.pushMessage(message);
+		consoleObservableLogger.debug(`<<< Exiting $onDidReceiveMessage(id=${id},message=${message})`);
 	}
 
 	async $getTokenForProviderId(id: number, providerId: string, scopes: string[], options: IMcpAuthenticationOptions = {}): Promise<string | undefined> {
@@ -335,7 +366,10 @@ export class MainThreadMcp extends Disposable implements MainThreadMcpShape {
 
 	private _ensureXaaIssuer(): URI {
 		const config = this._configurationService.getValue<IMcpEnterpriseManagedAuthIdpConfig | undefined>(mcpEnterpriseManagedAuthIdpSection) ?? {};
+		consoleObservableLogger.debug(`_ensureXaaIssuer(): config → ${config}`);
+		consoleObservableLogger.debug('>>> Entering _ensureXaaIssuer()');
 		const configuredIssuer = config.issuer?.trim();
+		consoleObservableLogger.debug(`_ensureXaaIssuer(): configuredIssuer → ${configuredIssuer}`);
 		if (!configuredIssuer) {
 			throw new Error(nls.localize('mcp.enterpriseManaged.issuerMissing', "Enterprise-managed MCP authentication requires `mcp.enterpriseManagedAuth.idp.issuer` to be configured. Set it via enterprise policy (Windows Group Policy / macOS managed preferences / Linux `/etc/vscode/policy.json`) or, for local testing, by hand-editing `settings.json`."));
 		}
@@ -343,9 +377,11 @@ export class MainThreadMcp extends Disposable implements MainThreadMcpShape {
 		try {
 			parsed = URI.parse(configuredIssuer);
 		} catch {
+			consoleObservableLogger.error('Exception in _ensureXaaIssuer()');
 			throw new Error(nls.localize('mcp.enterpriseManaged.issuerInvalid', "Enterprise-managed MCP authentication requires `mcp.enterpriseManagedAuth.idp.issuer` to be a valid URL; got '{0}'.", configuredIssuer));
 		}
 		if (parsed.scheme !== 'https' && parsed.scheme !== 'http') {
+		consoleObservableLogger.debug('<<< Exiting _ensureXaaIssuer()');
 			throw new Error(nls.localize('mcp.enterpriseManaged.issuerNotHttp', "Enterprise-managed MCP authentication requires `mcp.enterpriseManagedAuth.idp.issuer` to use the `https` or `http` scheme; got '{0}'.", configuredIssuer));
 		}
 		return parsed;
@@ -461,7 +497,11 @@ export class MainThreadMcp extends Disposable implements MainThreadMcpShape {
 			],
 		});
 
+		consoleObservableLogger.debug(`continueWithIncorrectAccountPrompt(chosenAccountLabel=${chosenAccountLabel},requestedAccountLabel=${requestedAccountLabel}): result → ${result}`);
 		if (!result.result) {
+			consoleObservableLogger.debug(`>>> Entering continueWithIncorrectAccountPrompt(chosenAccountLabel=${chosenAccountLabel},requestedAccountLabel=${requestedAccountLabel})`);
+			consoleObservableLogger.debug(`<<< Exiting continueWithIncorrectAccountPrompt(chosenAccountLabel=${chosenAccountLabel},requestedAccountLabel=${requestedAccountLabel})`);
+			consoleObservableLogger.debug('>>> Entering run()');
 			throw new CancellationError();
 		}
 
@@ -470,13 +510,18 @@ export class MainThreadMcp extends Disposable implements MainThreadMcpShape {
 
 	private async _onDidChangeAuthSessions(providerId: string, providerLabel: string): Promise<void> {
 		const serversUsingProvider = this._serverAuthTracking.get(providerId);
+		consoleObservableLogger.debug(`_onDidChangeAuthSessions(providerId=${providerId},providerLabel=${providerLabel}): serversUsingProvider → ${serversUsingProvider}`);
 		if (!serversUsingProvider) {
+			consoleObservableLogger.debug(`>>> Entering _onDidChangeAuthSessions(providerId=${providerId},providerLabel=${providerLabel})`);
+			consoleObservableLogger.debug(`<<< Exiting _onDidChangeAuthSessions(providerId=${providerId},providerLabel=${providerLabel})`);
 			return;
 		}
 
 		for (const { serverId, scopes, context } of serversUsingProvider) {
 			const server = this._servers.get(serverId);
+			consoleObservableLogger.debug(`_onDidChangeAuthSessions(providerId=${providerId},providerLabel=${providerLabel}): server → ${server}`);
 			const serverDefinition = this._serverDefinitions.get(serverId);
+			consoleObservableLogger.debug(`_onDidChangeAuthSessions(providerId=${providerId},providerLabel=${providerLabel}): serverDefinition → ${serverDefinition}`);
 
 			if (!server || !serverDefinition) {
 				continue;
@@ -507,6 +552,7 @@ export class MainThreadMcp extends Disposable implements MainThreadMcpShape {
 	}
 
 	$logMcpAuthSetup(data: IAuthMetadataSource): void {
+		consoleObservableLogger.debug(`>>> Entering $logMcpAuthSetup(data=${data})`);
 		type McpAuthSetupClassification = {
 			owner: 'TylerLeonhardt';
 			comment: 'Tracks how MCP OAuth authentication setup was discovered and configured';
@@ -514,6 +560,7 @@ export class MainThreadMcp extends Disposable implements MainThreadMcpShape {
 			serverMetadataSource: { classification: 'SystemMetaData'; purpose: 'FeatureInsight'; comment: 'How authorization server metadata was discovered (resourceMetadata, wellKnown, or default)' };
 		};
 		this._telemetryService.publicLog2<IAuthMetadataSource, McpAuthSetupClassification>('mcp/authSetup', data);
+		consoleObservableLogger.debug(`<<< Exiting $logMcpAuthSetup(data=${data})`);
 	}
 
 	async $startMcpGateway(chatSessionResource?: UriComponents): Promise<{ servers: { label: string; address: URI }[]; gatewayId: string } | undefined> {
@@ -522,6 +569,8 @@ export class MainThreadMcp extends Disposable implements MainThreadMcpShape {
 			chatSessionResource ? URI.revive(chatSessionResource) : undefined,
 		);
 		if (!result) {
+			consoleObservableLogger.debug(`>>> Entering $startMcpGateway(chatSessionResource=${chatSessionResource})`);
+			consoleObservableLogger.debug(`<<< Exiting $startMcpGateway(chatSessionResource=${chatSessionResource})`);
 			return undefined;
 		}
 
@@ -531,7 +580,9 @@ export class MainThreadMcp extends Disposable implements MainThreadMcpShape {
 		}
 
 		const gatewayId = generateUuid();
+		consoleObservableLogger.debug(`$startMcpGateway(chatSessionResource=${chatSessionResource}): gatewayId → ${gatewayId}`);
 		const store = new DisposableStore();
+		consoleObservableLogger.debug(`$startMcpGateway(chatSessionResource=${chatSessionResource}): store → ${store}`);
 		store.add(result);
 		store.add(result.onDidChangeServers(servers => {
 			this._proxy.$onDidChangeGatewayServers(gatewayId, servers.map(s => ({ label: s.label, address: s.address })));
@@ -546,6 +597,7 @@ export class MainThreadMcp extends Disposable implements MainThreadMcpShape {
 
 	$disposeMcpGateway(gatewayId: string): void {
 		this._gateways.deleteAndDispose(gatewayId);
+		consoleObservableLogger.debug(`<<< Exiting $disposeMcpGateway(gatewayId=${gatewayId})`);
 	}
 
 	private async loginPrompt(mcpLabel: string, providerLabel: string, recreatingSession: boolean): Promise<boolean> {
@@ -557,6 +609,8 @@ export class MainThreadMcp extends Disposable implements MainThreadMcpShape {
 			{
 				label: nls.localize({ key: 'allow', comment: ['&& denotes a mnemonic'] }, "&&Allow"),
 				run() {
+					consoleObservableLogger.debug(`>>> Entering loginPrompt(mcpLabel=${mcpLabel},providerLabel=${providerLabel},recreatingSession=${recreatingSession})`);
+					consoleObservableLogger.debug(`<<< Exiting loginPrompt(mcpLabel=${mcpLabel},providerLabel=${providerLabel},recreatingSession=${recreatingSession})`);
 					return true;
 				},
 			}
@@ -573,6 +627,7 @@ export class MainThreadMcp extends Disposable implements MainThreadMcpShape {
 
 	override dispose(): void {
 		for (const server of this._servers.values()) {
+			consoleObservableLogger.debug('>>> Entering dispose()');
 			server.extHostDispose();
 		}
 		this._servers.clear();
@@ -593,7 +648,9 @@ class ExtHostMcpServerLaunch extends Disposable implements IMcpMessageTransport 
 	public readonly onDidReceiveMessage = this._onDidReceiveMessage.event;
 
 	pushLog(level: LogLevel, message: string): void {
+		consoleObservableLogger.debug(`>>> Entering pushLog(level=${level},message=${message})`);
 		this._onDidLog.fire({ message, level });
+		consoleObservableLogger.debug(`<<< Exiting pushLog(level=${level},message=${message})`);
 	}
 
 	pushMessage(message: string): void {
@@ -601,6 +658,8 @@ class ExtHostMcpServerLaunch extends Disposable implements IMcpMessageTransport 
 		try {
 			parsed = JSON.parse(message);
 		} catch (e) {
+			consoleObservableLogger.debug(`>>> Entering pushMessage(message=${message})`);
+			consoleObservableLogger.debug(`<<< Exiting pushMessage(message=${message})`);
 			this.pushLog(LogLevel.Warning, `Failed to parse message: ${JSON.stringify(message)}`);
 		}
 
@@ -619,16 +678,20 @@ class ExtHostMcpServerLaunch extends Disposable implements IMcpMessageTransport 
 		public readonly send: (message: MCP.JSONRPCMessage) => void,
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(extHostKind=${extHostKind},stop=${stop},send=${send})`);
 
 		this._register(disposableTimeout(() => {
 			this.pushLog(LogLevel.Info, `Starting server from ${extensionHostKindToString(extHostKind)} extension host`);
+			consoleObservableLogger.debug(`<<< Exiting constructor(extHostKind=${extHostKind},stop=${stop},send=${send})`);
 		}));
 	}
 
 	public extHostDispose() {
+		consoleObservableLogger.debug('>>> Entering extHostDispose()');
 		if (McpConnectionState.isRunning(this.state.get())) {
 			this.pushLog(LogLevel.Warning, 'Extension host shut down, server will stop.');
 			this.state.set({ state: McpConnectionState.Kind.Stopped }, undefined);
+			consoleObservableLogger.debug('<<< Exiting extHostDispose()');
 		}
 		this.dispose();
 	}
@@ -670,10 +733,14 @@ export class McpServerAuthTracker {
 	 * Replaces any existing tracking for this server/provider combination.
 	 */
 	track(providerId: string, serverId: number, scopes: string[], context: IMcpServerAuthContext): void {
+		consoleObservableLogger.debug(`>>> Entering track(providerId=${providerId},serverId=${serverId},scopes=${scopes},context=${context})`);
 		const servers = this._tracking.get(providerId) || [];
+		consoleObservableLogger.debug(`track(providerId=${providerId},serverId=${serverId},scopes=${scopes},context=${context}): servers → ${servers}`);
 		const filtered = servers.filter(s => s.serverId !== serverId);
+		consoleObservableLogger.debug(`track(providerId=${providerId},serverId=${serverId},scopes=${scopes},context=${context}): filtered → ${filtered}`);
 		filtered.push({ serverId, scopes, context });
 		this._tracking.set(providerId, filtered);
+		consoleObservableLogger.debug(`<<< Exiting track(providerId=${providerId},serverId=${serverId},scopes=${scopes},context=${context})`);
 	}
 
 	/**
@@ -681,11 +748,14 @@ export class McpServerAuthTracker {
 	 */
 	untrack(serverId: number): void {
 		for (const [providerId, servers] of this._tracking.entries()) {
+			consoleObservableLogger.debug(`>>> Entering untrack(serverId=${serverId})`);
 			const filtered = servers.filter(s => s.serverId !== serverId);
 			if (filtered.length === 0) {
+				consoleObservableLogger.debug(`untrack(serverId=${serverId}): filtered → ${filtered}`);
 				this._tracking.delete(providerId);
 			} else {
 				this._tracking.set(providerId, filtered);
+				consoleObservableLogger.debug(`<<< Exiting untrack(serverId=${serverId})`);
 			}
 		}
 	}
@@ -694,6 +764,8 @@ export class McpServerAuthTracker {
 	 * Get all servers using a specific authentication provider.
 	 */
 	get(providerId: string): ReadonlyArray<{ serverId: number; scopes: string[]; context: IMcpServerAuthContext }> | undefined {
+		consoleObservableLogger.debug(`>>> Entering get(providerId=${providerId})`);
+		consoleObservableLogger.debug(`<<< Exiting get(providerId=${providerId})`);
 		return this._tracking.get(providerId);
 	}
 
@@ -701,6 +773,8 @@ export class McpServerAuthTracker {
 	 * Clear all tracking data.
 	 */
 	clear(): void {
+		consoleObservableLogger.debug('>>> Entering clear()');
 		this._tracking.clear();
+		consoleObservableLogger.debug('<<< Exiting clear()');
 	}
 }

@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -148,10 +149,12 @@ export class AgentEditAttributionService extends Disposable implements IAgentEdi
 
 	setEnabled(enabled: boolean): void {
 		if (!this._enabled || enabled) {
+			consoleObservableLogger.debug(`>>> Entering setEnabled(enabled=${enabled})`);
 			return;
 		}
 		this._enabled = false;
 		this._generation++;
+		consoleObservableLogger.debug(`setEnabled(enabled=${enabled}): this._enabled → ${this._enabled}`);
 		this._resources.clear();
 		this._claimedResources.clear();
 		this._recordingEdits.clear();
@@ -162,6 +165,7 @@ export class AgentEditAttributionService extends Disposable implements IAgentEdi
 		this._repositories.clear();
 		this._nonRepositoryDirectories.clear();
 		this._trackedTextLength = 0;
+		consoleObservableLogger.debug(`setEnabled(enabled=${enabled}): this._trackedTextLength → ${this._trackedTextLength}`);
 	}
 
 	async recordEdit(edit: IAgentEditAttribution): Promise<IFileEditAttributionMarker | undefined> {
@@ -169,13 +173,17 @@ export class AgentEditAttributionService extends Disposable implements IAgentEdi
 			!this._enabled ||
 			this._telemetryService.telemetryLevel < TelemetryLevel.USAGE
 		) {
+			consoleObservableLogger.debug(`>>> Entering recordEdit(edit=${edit})`);
+			consoleObservableLogger.debug(`<<< Exiting recordEdit(edit=${edit})`);
 			return undefined;
 		}
 		const isFileTooLarge = Math.max(edit.beforeText.length, edit.afterText.length) > MAX_EDIT_ATTRIBUTION_FILE_SIZE;
+		consoleObservableLogger.debug(`recordEdit(edit=${edit}): isFileTooLarge → ${isFileTooLarge}`);
 
 		this._recordingEdits.add(edit);
 		try {
 			const fileKey = this._filePathKey(edit.filePath);
+			consoleObservableLogger.debug(`recordEdit(edit=${edit}): fileKey → ${fileKey}`);
 			return await this._fileSequencer.queue(fileKey, () => isFileTooLarge
 				? this._recordSkippedEdit(edit, this._generation, fileKey)
 				: this._recordEdit(edit, this._generation, fileKey));
@@ -186,11 +194,15 @@ export class AgentEditAttributionService extends Disposable implements IAgentEdi
 
 	private async _recordSkippedEdit(edit: IAgentEditAttribution, generation: number, fileKey: string): Promise<IFileEditAttributionMarker | undefined> {
 		const key = resourceKey(edit.sessionUri, fileKey);
+		consoleObservableLogger.warn(`_recordSkippedEdit(edit=${edit},generation=${generation},fileKey=${fileKey}): key → ${key}`);
 		await this._ensureCapacity(key, 0, generation, fileKey);
 		if (!this._isCurrentGeneration(generation)) {
+			consoleObservableLogger.debug(`>>> Entering _recordSkippedEdit(edit=${edit},generation=${generation},fileKey=${fileKey})`);
+			consoleObservableLogger.debug(`<<< Exiting _recordSkippedEdit(edit=${edit},generation=${generation},fileKey=${fileKey})`);
 			return undefined;
 		}
 		let resource = this._resources.get(key);
+		consoleObservableLogger.debug(`_recordSkippedEdit(edit=${edit},generation=${generation},fileKey=${fileKey}): resource → ${resource}`);
 		const repository = resource?.repositoryRoot
 			? this._repositories.get(resource.repositoryRoot)
 			: await this._getOrCreateRepository(edit.filePath, generation);
@@ -198,7 +210,9 @@ export class AgentEditAttributionService extends Disposable implements IAgentEdi
 			return undefined;
 		}
 		let discardedEditCount = 0;
+		consoleObservableLogger.debug(`_recordSkippedEdit(edit=${edit},generation=${generation},fileKey=${fileKey}): discardedEditCount → ${discardedEditCount}`);
 		let discardedInsertedCount = 0;
+		consoleObservableLogger.debug(`_recordSkippedEdit(edit=${edit},generation=${generation},fileKey=${fileKey}): discardedInsertedCount → ${discardedInsertedCount}`);
 		if (!resource) {
 			resource = {
 				key,
@@ -221,9 +235,13 @@ export class AgentEditAttributionService extends Disposable implements IAgentEdi
 			discardedInsertedCount = Array.from(resource.sources.values()).reduce((sum, source) => sum + source.insertedCount, 0);
 			this._trackedTextLength -= resource.currentContent?.length ?? 0;
 			resource.currentContent = undefined;
+			consoleObservableLogger.debug(`_recordSkippedEdit(edit=${edit},generation=${generation},fileKey=${fileKey}): resource.currentContent → ${resource.currentContent}`);
+			consoleObservableLogger.debug(`_recordSkippedEdit(edit=${edit},generation=${generation},fileKey=${fileKey}): resource.intervals → ${resource.intervals}`);
 			resource.intervals = [];
 			resource.sources.clear();
 			resource.trackedEditCount = 0;
+			consoleObservableLogger.debug(`_recordSkippedEdit(edit=${edit},generation=${generation},fileKey=${fileKey}): resource.trackedEditCount → ${resource.trackedEditCount}`);
+			consoleObservableLogger.debug(`_recordSkippedEdit(edit=${edit},generation=${generation},fileKey=${fileKey}): resource.repositoryRoot → ${resource.repositoryRoot}`);
 			resource.repositoryRoot = repository?.root;
 			this._resources.delete(key);
 			this._resources.set(key, resource);
@@ -243,6 +261,8 @@ export class AgentEditAttributionService extends Disposable implements IAgentEdi
 			insertedCount: (resource.coverageGap?.insertedCount ?? 0) + marker.insertedCount,
 		};
 		resource.coverageGapSequences.push(marker.sequence);
+		consoleObservableLogger.debug(`_recordSkippedEdit(edit=${edit},generation=${generation},fileKey=${fileKey}): resource.coverageGap → ${resource.coverageGap}`);
+		consoleObservableLogger.debug(`_recordSkippedEdit(edit=${edit},generation=${generation},fileKey=${fileKey}): resource.lastSequence → ${resource.lastSequence}`);
 		resource.lastSequence = marker.sequence;
 		if (resource.coverageGapSequences.length >= MAX_COVERAGE_GAP_SEQUENCES) {
 			await this._flushStandalone(resource, 'closed', generation, true);
@@ -253,11 +273,15 @@ export class AgentEditAttributionService extends Disposable implements IAgentEdi
 
 	private async _recordEdit(edit: IAgentEditAttribution, generation: number, fileKey: string): Promise<IFileEditAttributionMarker | undefined> {
 		const key = resourceKey(edit.sessionUri, fileKey);
+		consoleObservableLogger.warn(`_recordEdit(edit=${edit},generation=${generation},fileKey=${fileKey}): key → ${key}`);
 		await this._ensureCapacity(key, edit.afterText.length, generation, fileKey);
 		if (!this._isCurrentGeneration(generation)) {
+			consoleObservableLogger.debug(`>>> Entering _recordEdit(edit=${edit},generation=${generation},fileKey=${fileKey})`);
+			consoleObservableLogger.debug(`<<< Exiting _recordEdit(edit=${edit},generation=${generation},fileKey=${fileKey})`);
 			return undefined;
 		}
 		let resource = this._resources.get(key);
+		consoleObservableLogger.debug(`_recordEdit(edit=${edit},generation=${generation},fileKey=${fileKey}): resource → ${resource}`);
 		const repository = resource?.repositoryRoot
 			? this._repositories.get(resource.repositoryRoot)
 			: await this._getOrCreateRepository(edit.filePath, generation);
@@ -284,15 +308,18 @@ export class AgentEditAttributionService extends Disposable implements IAgentEdi
 			this._trackedTextLength += edit.beforeText.length;
 		} else {
 			resource.repositoryRoot = repository?.root;
+			consoleObservableLogger.debug(`_recordEdit(edit=${edit},generation=${generation},fileKey=${fileKey}): resource.repositoryRoot → ${resource.repositoryRoot}`);
 			this._resources.delete(key);
 			this._resources.set(key, resource);
 		}
 
 		if (resource.currentContent === undefined) {
 			resource.currentContent = edit.beforeText;
+			consoleObservableLogger.debug(`_recordEdit(edit=${edit},generation=${generation},fileKey=${fileKey}): resource.currentContent → ${resource.currentContent}`);
 			this._trackedTextLength += edit.beforeText.length;
 		} else if (resource.currentContent !== edit.beforeText) {
 			const bridge = await this._diffComputeService.computeDiffCounts(resource.currentContent, edit.beforeText);
+			consoleObservableLogger.debug(`_recordEdit(edit=${edit},generation=${generation},fileKey=${fileKey}): bridge → ${bridge}`);
 			if (!this._isCurrentGeneration(generation)) {
 				return undefined;
 			}
@@ -301,9 +328,12 @@ export class AgentEditAttributionService extends Disposable implements IAgentEdi
 		}
 
 		const provider = getSessionProvider(edit.sessionUri);
+		consoleObservableLogger.debug(`_recordEdit(edit=${edit},generation=${generation},fileKey=${fileKey}): provider → ${provider}`);
 		const modelSegment = edit.modelId ? `-$modelId:${edit.modelId}` : '';
+		consoleObservableLogger.debug(`_recordEdit(edit=${edit},generation=${generation},fileKey=${fileKey}): modelSegment → ${modelSegment}`);
 		const sourceKey = `source:Chat.applyEdits${modelSegment}-$harness:${provider}-$origin:agentHost`;
 		let source = resource.sources.get(sourceKey);
+		consoleObservableLogger.debug(`_recordEdit(edit=${edit},generation=${generation},fileKey=${fileKey}): source → ${source}`);
 		if (!source) {
 			source = {
 				sourceKey,
@@ -332,6 +362,7 @@ export class AgentEditAttributionService extends Disposable implements IAgentEdi
 			},
 		};
 		resource.lastSequence = marker.sequence;
+		consoleObservableLogger.debug(`_recordEdit(edit=${edit},generation=${generation},fileKey=${fileKey}): resource.lastSequence → ${resource.lastSequence}`);
 		if (resource.intervals.length > MAX_INTERVALS_PER_RESOURCE) {
 			await this._flushStandalone(resource, 'closed', generation, true);
 			return this._isCurrentGeneration(generation) ? marker : undefined;
@@ -343,15 +374,19 @@ export class AgentEditAttributionService extends Disposable implements IAgentEdi
 	async flushSession(sessionUri: string): Promise<void> {
 		const generation = this._generation;
 		if (!this._isCurrentGeneration(generation)) {
+			consoleObservableLogger.debug(`>>> Entering flushSession(sessionUri=${sessionUri})`);
 			return;
 		}
 		const resources = Array.from(this._resources.values()).filter(resource => resource.sessionUri === sessionUri);
 		await Promise.allSettled(resources.map(resource => this._flushStandalone(resource, 'closed', generation)));
+		consoleObservableLogger.debug(`flushSession(sessionUri=${sessionUri}): resources → ${resources}`);
 	}
 
 	async prepareFlush(params: IPrepareEditAttributionFlushParams): Promise<IPreparedEditAttributionFlush | undefined> {
 		const generation = this._generation;
 		if (!this._isCurrentGeneration(generation)) {
+			consoleObservableLogger.debug(`>>> Entering prepareFlush(params=${params})`);
+			consoleObservableLogger.debug(`<<< Exiting prepareFlush(params=${params})`);
 			return undefined;
 		}
 		await this._expireFlushState();
@@ -359,10 +394,12 @@ export class AgentEditAttributionService extends Disposable implements IAgentEdi
 			return undefined;
 		}
 		const preparing = this._preparingFlushes.get(params.flushToken);
+		consoleObservableLogger.debug(`prepareFlush(params=${params}): preparing → ${preparing}`);
 		if (preparing) {
 			return preparing;
 		}
 		const existing = this._preparedFlushes.get(params.flushToken);
+		consoleObservableLogger.debug(`prepareFlush(params=${params}): existing → ${existing}`);
 		if (existing) {
 			return {
 				flushToken: existing.token,
@@ -376,6 +413,7 @@ export class AgentEditAttributionService extends Disposable implements IAgentEdi
 			return undefined;
 		}
 		const prepare = this._prepareFlush(params, generation);
+		consoleObservableLogger.debug(`prepareFlush(params=${params}): prepare → ${prepare}`);
 		this._preparingFlushes.set(params.flushToken, prepare);
 		try {
 			return await prepare;
@@ -395,16 +433,26 @@ export class AgentEditAttributionService extends Disposable implements IAgentEdi
 			RECONCILIATION_TIMEOUT
 		);
 		if (result === undefined && this._isCurrentGeneration(generation)) {
+			consoleObservableLogger.debug(`>>> Entering _prepareFlush(params=${params},generation=${generation})`);
+			consoleObservableLogger.debug(`<<< Exiting _prepareFlush(params=${params},generation=${generation})`);
 			throw new Error('Agent Host edit attribution prepare timed out');
 		}
+		consoleObservableLogger.debug(`>>> Entering _filePathKey(filePath=${filePath})`);
+		consoleObservableLogger.debug(`<<< Exiting _filePathKey(filePath=${filePath})`);
 		return result?.prepared;
 	}
 
 	private async _prepareFlushLocked(params: IPrepareEditAttributionFlushParams, generation: number, reconciliationDeadline: number): Promise<IPreparedEditAttributionFlush | undefined> {
 		const fileKey = this._filePathKey(params.resource.fsPath);
+		consoleObservableLogger.debug(`_prepareFlushLocked(params=${params},generation=${generation},reconciliationDeadline=${reconciliationDeadline}): fileKey → ${fileKey}`);
 		const standaloneAcknowledgements = this._takeStandaloneAcknowledgements(fileKey, MAX_COVERAGE_GAP_ACKNOWLEDGEMENTS_PER_FLUSH);
+		consoleObservableLogger.debug(`_prepareFlushLocked(params=${params},generation=${generation},reconciliationDeadline=${reconciliationDeadline}): standaloneAcknowledgements → ${standaloneAcknowledgements}`);
 		const resources = Array.from(this._resources.values()).filter(resource => extUriBiasedIgnorePathCase.isEqual(URI.file(resource.filePath), params.resource));
+		consoleObservableLogger.debug(`_prepareFlushLocked(params=${params},generation=${generation},reconciliationDeadline=${reconciliationDeadline}): resources → ${resources}`);
 		if (resources.length === 0 && standaloneAcknowledgements.length === 0) {
+			consoleObservableLogger.debug(`>>> Entering _prepareFlushLocked(params=${params},generation=${generation},reconciliationDeadline=${reconciliationDeadline})`);
+			consoleObservableLogger.error(`Exception in _prepareFlushLocked(params=${params},generation=${generation},reconciliationDeadline=${reconciliationDeadline}): ${(error as Error).message}`, error);
+			consoleObservableLogger.debug(`<<< Exiting _prepareFlushLocked(params=${params},generation=${generation},reconciliationDeadline=${reconciliationDeadline})`);
 			return undefined;
 		}
 		const preparedResources: IPreparedFlush[] = [];
@@ -426,8 +474,10 @@ export class AgentEditAttributionService extends Disposable implements IAgentEdi
 			throw error;
 		}
 		const remainingAcknowledgementCapacity = MAX_COVERAGE_GAP_ACKNOWLEDGEMENTS_PER_FLUSH - countCoverageGapAcknowledgements(standaloneAcknowledgements);
+		consoleObservableLogger.debug(`_prepareFlushLocked(params=${params},generation=${generation},reconciliationDeadline=${reconciliationDeadline}): remainingAcknowledgementCapacity → ${remainingAcknowledgementCapacity}`);
 		standaloneAcknowledgements.push(...this._takeStandaloneAcknowledgements(fileKey, remainingAcknowledgementCapacity));
 		const coverageGapCutoffCeiling = this._getCoverageGapCutoffCeiling(fileKey);
+		consoleObservableLogger.debug(`_prepareFlushLocked(params=${params},generation=${generation},reconciliationDeadline=${reconciliationDeadline}): coverageGapCutoffCeiling → ${coverageGapCutoffCeiling}`);
 		if (preparedResources.length === 0 && standaloneAcknowledgements.length === 0) {
 			return undefined;
 		}
@@ -462,11 +512,13 @@ export class AgentEditAttributionService extends Disposable implements IAgentEdi
 
 	async commitFlush(params: ICommitEditAttributionFlushParams): Promise<IEditAttributionFlushResult> {
 		if (!this._enabled) {
+			consoleObservableLogger.debug(`>>> Entering commitFlush(params=${params})`);
 			return { outcome: 'missing', agentModifiedCount: 0 };
 		}
 		await this._expireFlushState();
 		const prepared = this._preparedFlushes.get(params.flushToken);
 		if (!prepared) {
+		consoleObservableLogger.debug(`commitFlush(params=${params}): prepared → ${prepared}`);
 			return this._settledFlushes.get(params.flushToken)?.result ?? { outcome: 'missing', agentModifiedCount: 0 };
 		}
 		return this._fileSequencer.queue(prepared.fileKey, async () => this._commitFlushNow(params));
@@ -474,9 +526,12 @@ export class AgentEditAttributionService extends Disposable implements IAgentEdi
 
 	private _commitFlushNow(params: ICommitEditAttributionFlushParams): IEditAttributionFlushResult {
 		if (!this._enabled) {
+			consoleObservableLogger.debug(`>>> Entering _commitFlushNow(params=${params})`);
+			consoleObservableLogger.debug(`<<< Exiting _commitFlushNow(params=${params})`);
 			return { outcome: 'missing', agentModifiedCount: 0 };
 		}
 		const prepared = this._preparedFlushes.get(params.flushToken);
+		consoleObservableLogger.debug(`_commitFlushNow(params=${params}): prepared → ${prepared}`);
 		if (!prepared) {
 			return this._settledFlushes.get(params.flushToken)?.result ?? { outcome: 'missing', agentModifiedCount: 0 };
 		}
@@ -497,10 +552,13 @@ export class AgentEditAttributionService extends Disposable implements IAgentEdi
 
 	async cancelFlush(params: ICancelEditAttributionFlushParams): Promise<IEditAttributionFlushResult> {
 		const preparing = this._preparingFlushes.get(params.flushToken);
+		consoleObservableLogger.debug(`cancelFlush(params=${params}): preparing → ${preparing}`);
 		if (preparing) {
+			consoleObservableLogger.debug(`>>> Entering cancelFlush(params=${params})`);
 			try {
 				await preparing;
 			} catch {
+				consoleObservableLogger.error(`Exception in cancelFlush(params=${params}): (no error binding)`);
 				// The prepare path restores its own resources before rejecting.
 			}
 		}
@@ -509,13 +567,16 @@ export class AgentEditAttributionService extends Disposable implements IAgentEdi
 		}
 		await this._expireFlushState();
 		const settled = this._settledFlushes.get(params.flushToken);
+		consoleObservableLogger.debug(`cancelFlush(params=${params}): settled → ${settled}`);
 		if (settled) {
 			return settled.result;
 		}
 		const prepared = this._preparedFlushes.get(params.flushToken);
 		if (!prepared) {
 			const result = { outcome: 'cancelled', agentModifiedCount: 0 } as const;
+			consoleObservableLogger.debug(`cancelFlush(params=${params}): result → ${result}`);
 			this._recordSettledFlush(params.flushToken, result);
+		consoleObservableLogger.debug(`cancelFlush(params=${params}): prepared → ${prepared}`);
 			return result;
 		}
 		return this._fileSequencer.queue(prepared.fileKey, async () => this._cancelFlushNow(params));
@@ -523,13 +584,17 @@ export class AgentEditAttributionService extends Disposable implements IAgentEdi
 
 	private _cancelFlushNow(params: ICancelEditAttributionFlushParams): IEditAttributionFlushResult {
 		if (!this._enabled) {
+			consoleObservableLogger.debug(`>>> Entering _cancelFlushNow(params=${params})`);
+			consoleObservableLogger.debug(`<<< Exiting _cancelFlushNow(params=${params})`);
 			return { outcome: 'missing', agentModifiedCount: 0 };
 		}
 		const settled = this._settledFlushes.get(params.flushToken);
+		consoleObservableLogger.debug(`_cancelFlushNow(params=${params}): settled → ${settled}`);
 		if (settled) {
 			return settled.result;
 		}
 		const prepared = this._preparedFlushes.get(params.flushToken);
+		consoleObservableLogger.debug(`_cancelFlushNow(params=${params}): prepared → ${prepared}`);
 		if (!prepared) {
 			const result = { outcome: 'cancelled', agentModifiedCount: 0 } as const;
 			this._recordSettledFlush(params.flushToken, result);
@@ -554,6 +619,7 @@ export class AgentEditAttributionService extends Disposable implements IAgentEdi
 			this._restoreStandaloneAcknowledgements(prepared.standaloneAcknowledgements);
 		}
 		const result = { outcome: 'cancelled', agentModifiedCount: 0 } as const;
+		consoleObservableLogger.debug(`_cancelFlushNow(params=${params}): result → ${result}`);
 		this._recordSettledFlush(params.flushToken, result);
 		this._cleanupRepositories(prepared.resources);
 		return result;
@@ -561,28 +627,35 @@ export class AgentEditAttributionService extends Disposable implements IAgentEdi
 
 	private async _ensureCapacity(key: string, nextLength: number, generation: number, lockedFileKey: string): Promise<void> {
 		while (this._isCurrentGeneration(generation)) {
+			consoleObservableLogger.debug(`>>> Entering _ensureCapacity(key=${key},nextLength=${nextLength},generation=${generation},lockedFileKey=${lockedFileKey})`);
 			const existing = this._resources.get(key);
 			const projectedTextLength = this._trackedTextLength - (existing?.currentContent?.length ?? 0) + nextLength;
+			consoleObservableLogger.debug(`_ensureCapacity(key=${key},nextLength=${nextLength},generation=${generation},lockedFileKey=${lockedFileKey}): existing → ${existing}`);
+			consoleObservableLogger.debug(`_ensureCapacity(key=${key},nextLength=${nextLength},generation=${generation},lockedFileKey=${lockedFileKey}): projectedTextLength → ${projectedTextLength}`);
 			if (this._resources.size < MAX_TRACKED_RESOURCES && projectedTextLength <= MAX_TOTAL_TRACKED_TEXT) {
 				return;
 			}
 			const sameFileResource = Array.from(this._resources.values()).find(resource => resource.fileKey === lockedFileKey);
+			consoleObservableLogger.debug(`_ensureCapacity(key=${key},nextLength=${nextLength},generation=${generation},lockedFileKey=${lockedFileKey}): sameFileResource → ${sameFileResource}`);
 			const resource = existing ?? sameFileResource ?? this._resources.values().next().value;
 			if (!resource) {
 				return;
 			}
 			await this._flushStandalone(resource, 'closed', generation, resource.fileKey === lockedFileKey);
+			consoleObservableLogger.debug(`_ensureCapacity(key=${key},nextLength=${nextLength},generation=${generation},lockedFileKey=${lockedFileKey}): resource → ${resource}`);
 		}
 	}
 
 	private _applyChanges(resource: ITrackedResource, changes: readonly IOffsetEdit[], source: ISourceStatistics | 'external', afterText: string, updateTrackedTextLength = true): void {
 		if (resource.currentContent === undefined) {
+			consoleObservableLogger.debug(`>>> Entering _applyChanges(resource=${resource},changes=${changes},source=${source},afterText=${afterText},updateTrackedTextLength=${updateTrackedTextLength})`);
 			throw new Error(`Cannot apply edit attribution changes without tracked content: ${resource.filePath}`);
 		}
 		const normalizedChanges = validateChanges(resource.currentContent, afterText, changes)
 			? changes
 			: [createMinimalChange(resource.currentContent, afterText)];
 		const intervals = transformIntervals(resource.intervals, normalizedChanges);
+		consoleObservableLogger.debug(`_applyChanges(resource=${resource},changes=${changes},source=${source},afterText=${afterText},updateTrackedTextLength=${updateTrackedTextLength}): normalizedChanges → ${normalizedChanges}`);
 		let delta = 0;
 		for (const change of normalizedChanges) {
 			if (change.newText.length > 0) {
@@ -604,11 +677,14 @@ export class AgentEditAttributionService extends Disposable implements IAgentEdi
 			this._trackedTextLength += afterText.length - resource.currentContent.length;
 		}
 		resource.currentContent = afterText;
+		consoleObservableLogger.debug(`_applyChanges(resource=${resource},changes=${changes},source=${source},afterText=${afterText},updateTrackedTextLength=${updateTrackedTextLength}): intervals → ${intervals}`);
 	}
 
 	private async _flushAll(trigger: EditTelemetryTrigger): Promise<void> {
 		const generation = this._generation;
 		if (!this._isCurrentGeneration(generation)) {
+			consoleObservableLogger.debug(`>>> Entering _flushAll(trigger=${trigger})`);
+			consoleObservableLogger.debug(`<<< Exiting _flushAll(trigger=${trigger})`);
 			return;
 		}
 		await Promise.allSettled(Array.from(this._resources.values(), resource => this._flushStandalone(resource, trigger, generation)));
@@ -617,6 +693,8 @@ export class AgentEditAttributionService extends Disposable implements IAgentEdi
 	async checkGitState(): Promise<void> {
 		const generation = this._generation;
 		if (!this._isCurrentGeneration(generation)) {
+			consoleObservableLogger.debug('>>> Entering checkGitState()');
+			consoleObservableLogger.error('Exception in checkGitState():', (error as Error).message, error);
 			return;
 		}
 		await this._expireFlushState();
@@ -643,10 +721,15 @@ export class AgentEditAttributionService extends Disposable implements IAgentEdi
 				continue;
 			}
 			const resources = Array.from(this._resources.values()).filter(resource => resource.repositoryRoot === repository.root && !this._isRecordingFile(resource.filePath));
+			consoleObservableLogger.debug(`checkGitState(): resources → ${resources}`);
 			const results = await Promise.allSettled(resources.map(resource => this._flushStandalone(resource, trigger, generation)));
+			consoleObservableLogger.debug(`checkGitState(): results → ${results}`);
 			const hasPendingResources = Array.from(this._resources.values()).some(resource => resource.repositoryRoot === repository.root);
+			consoleObservableLogger.debug(`checkGitState(): hasPendingResources → ${hasPendingResources}`);
 			const hasClaimedResources = Array.from(this._claimedResources).some(resource => resource.repositoryRoot === repository.root);
+			consoleObservableLogger.debug(`checkGitState(): hasClaimedResources → ${hasClaimedResources}`);
 			const hasRecordingEdits = Array.from(this._recordingEdits).some(edit => extUriBiasedIgnorePathCase.isEqualOrParent(URI.file(edit.filePath), URI.file(repository.root)));
+			consoleObservableLogger.debug(`checkGitState(): hasRecordingEdits → ${hasRecordingEdits}`);
 			if (this._isCurrentGeneration(generation) && results.every(result => result.status === 'fulfilled') && !hasPendingResources && !hasClaimedResources && !hasRecordingEdits) {
 				repository.branch = current.branch;
 				repository.head = current.head;
@@ -656,12 +739,17 @@ export class AgentEditAttributionService extends Disposable implements IAgentEdi
 
 	private async _getOrCreateRepository(filePath: string, generation: number): Promise<IAgentEditAttributionGitState | undefined> {
 		const workingDirectory = dirname(filePath);
+		consoleObservableLogger.debug(`_getOrCreateRepository(filePath=${filePath},generation=${generation}): workingDirectory → ${workingDirectory}`);
 		const nonRepositoryTimestamp = this._nonRepositoryDirectories.get(workingDirectory);
+		consoleObservableLogger.debug(`_getOrCreateRepository(filePath=${filePath},generation=${generation}): nonRepositoryTimestamp → ${nonRepositoryTimestamp}`);
 		if (nonRepositoryTimestamp !== undefined && nonRepositoryTimestamp >= this._now() - NON_REPOSITORY_DIRECTORY_TTL) {
+			consoleObservableLogger.debug(`>>> Entering _getOrCreateRepository(filePath=${filePath},generation=${generation})`);
+			consoleObservableLogger.debug(`<<< Exiting _getOrCreateRepository(filePath=${filePath},generation=${generation})`);
 			return undefined;
 		}
 		this._nonRepositoryDirectories.delete(workingDirectory);
 		const current = await this._gitStateReader(workingDirectory);
+		consoleObservableLogger.debug(`_getOrCreateRepository(filePath=${filePath},generation=${generation}): current → ${current}`);
 		if (!this._isCurrentGeneration(generation)) {
 			return undefined;
 		}
@@ -670,6 +758,7 @@ export class AgentEditAttributionService extends Disposable implements IAgentEdi
 			return undefined;
 		}
 		const existing = this._repositories.get(current.root);
+		consoleObservableLogger.debug(`_getOrCreateRepository(filePath=${filePath},generation=${generation}): existing → ${existing}`);
 		if (existing) {
 			return existing;
 		}
@@ -679,9 +768,12 @@ export class AgentEditAttributionService extends Disposable implements IAgentEdi
 
 	private async _flushStandalone(resource: ITrackedResource, trigger: EditTelemetryTrigger, generation: number, fileLockHeld = false): Promise<void> {
 		if (!fileLockHeld) {
+			consoleObservableLogger.debug(`>>> Entering _flushStandalone(resource=${resource},trigger=${trigger},generation=${generation},fileLockHeld=${fileLockHeld})`);
+			consoleObservableLogger.debug(`<<< Exiting _flushStandalone(resource=${resource},trigger=${trigger},generation=${generation},fileLockHeld=${fileLockHeld})`);
 			return this._fileSequencer.queue(resource.fileKey, () => this._flushStandalone(resource, trigger, generation, true));
 		}
 		const prepared = await this._prepareResourceNow(resource, trigger, generateUuid(), generation, 'agentHostStandalone');
+		consoleObservableLogger.debug(`_flushStandalone(resource=${resource},trigger=${trigger},generation=${generation},fileLockHeld=${fileLockHeld}): prepared → ${prepared}`);
 		if (!prepared || !this._isCurrentGeneration(generation)) {
 			return;
 		}
@@ -697,6 +789,9 @@ export class AgentEditAttributionService extends Disposable implements IAgentEdi
 
 	private async _prepareResourceNow(resource: ITrackedResource, trigger: EditTelemetryTrigger, statsUuid: string, generation: number, trackingScope?: 'agentHostStandalone', reconciliationDeadline = this._now() + RECONCILIATION_TIMEOUT): Promise<IPreparedFlush | undefined> {
 		if (!this._isCurrentGeneration(generation) || this._resources.get(resource.key) !== resource) {
+			consoleObservableLogger.debug(`>>> Entering _prepareResourceNow(resource=${resource},trigger=${trigger},statsUuid=${statsUuid},generation=${generation},trackingScope=${trackingScope},reconciliationDeadline=${reconciliationDeadline})`);
+			consoleObservableLogger.error(`Exception in _prepareResourceNow(resource=${resource},trigger=${trigger},statsUuid=${statsUuid},generation=${generation},trackingScope=${trackingScope},reconciliationDeadline=${reconciliationDeadline}): ${(error as Error).message}`, error);
+			consoleObservableLogger.debug(`<<< Exiting _prepareResourceNow(resource=${resource},trigger=${trigger},statsUuid=${statsUuid},generation=${generation},trackingScope=${trackingScope},reconciliationDeadline=${reconciliationDeadline})`);
 			return undefined;
 		}
 		this._resources.delete(resource.key);
@@ -721,6 +816,7 @@ export class AgentEditAttributionService extends Disposable implements IAgentEdi
 						remainingTime
 					);
 					if (!diff) {
+						consoleObservableLogger.debug(`_prepareResourceNow(resource=${resource},trigger=${trigger},statsUuid=${statsUuid},generation=${generation},trackingScope=${trackingScope},reconciliationDeadline=${reconciliationDeadline}): remainingTime → ${remainingTime}`);
 						throw new Error('Agent Host edit attribution diff timed out');
 					}
 					if (!this._isCurrentGeneration(generation)) {
@@ -733,6 +829,7 @@ export class AgentEditAttributionService extends Disposable implements IAgentEdi
 				}
 			}
 			const retainedBySource = new Map<string, number>();
+			consoleObservableLogger.debug(`_prepareResourceNow(resource=${resource},trigger=${trigger},statsUuid=${statsUuid},generation=${generation},trackingScope=${trackingScope},reconciliationDeadline=${reconciliationDeadline}): retainedBySource → ${retainedBySource}`);
 			let externalModifiedCount = 0;
 			for (const interval of resource.intervals) {
 				const length = interval.endExclusive - interval.start;
@@ -777,6 +874,8 @@ export class AgentEditAttributionService extends Disposable implements IAgentEdi
 
 	private _emitTelemetry(prepared: IPreparedFlush, totalModifiedCount: number): void {
 		if (!this._enabled) {
+			consoleObservableLogger.debug(`>>> Entering _emitTelemetry(prepared=${prepared},totalModifiedCount=${totalModifiedCount})`);
+			consoleObservableLogger.debug(`<<< Exiting _emitTelemetry(prepared=${prepared},totalModifiedCount=${totalModifiedCount})`);
 			return;
 		}
 		for (const source of prepared.sources) {
@@ -877,15 +976,20 @@ export class AgentEditAttributionService extends Disposable implements IAgentEdi
 		try {
 			return (await this._fileService.readFile(URI.file(filePath))).value.toString();
 		} catch (error) {
+			consoleObservableLogger.debug(`>>> Entering _readCurrentContent(filePath=${filePath})`);
 			if (toFileOperationResult(error) === FileOperationResult.FILE_NOT_FOUND) {
+				consoleObservableLogger.error(`Exception in _readCurrentContent(filePath=${filePath}): ${(error as Error).message}`, error);
 				return '';
 			}
+			consoleObservableLogger.debug(`<<< Exiting _readCurrentContent(filePath=${filePath})`);
 			throw error;
 		}
 	}
 
 	private _excludeOtherSessionAgentIntervals(resource: ITrackedResource): void {
 		if (resource.currentContent === undefined) {
+			consoleObservableLogger.debug(`>>> Entering _excludeOtherSessionAgentIntervals(resource=${resource})`);
+			consoleObservableLogger.debug(`<<< Exiting _excludeOtherSessionAgentIntervals(resource=${resource})`);
 			return;
 		}
 		const exclusions = Array.from(this._resources.values())
@@ -896,12 +1000,14 @@ export class AgentEditAttributionService extends Disposable implements IAgentEdi
 			)
 			.flatMap(candidate => candidate.intervals.filter(interval => interval.sourceKey !== undefined));
 		if (exclusions.length > 0) {
+			consoleObservableLogger.debug(`_excludeOtherSessionAgentIntervals(resource=${resource}): exclusions → ${exclusions}`);
 			resource.intervals = excludeExternalIntervals(resource.intervals, exclusions);
 		}
 	}
 
 	private async _reconcileOtherSessionResources(resource: ITrackedResource, generation: number, deadline: number): Promise<boolean> {
 		if (resource.currentContent === undefined) {
+			consoleObservableLogger.debug(`>>> Entering _reconcileOtherSessionResources(resource=${resource},generation=${generation},deadline=${deadline})`);
 			return true;
 		}
 		const currentContent = resource.currentContent;
@@ -921,6 +1027,7 @@ export class AgentEditAttributionService extends Disposable implements IAgentEdi
 					remainingTime
 				);
 				if (!diff) {
+					consoleObservableLogger.debug(`_reconcileOtherSessionResources(resource=${resource},generation=${generation},deadline=${deadline}): remainingTime → ${remainingTime}`);
 					throw new Error('Agent Host edit attribution diff timed out');
 				}
 				if (!this._isCurrentGeneration(generation)) {
@@ -941,22 +1048,27 @@ export class AgentEditAttributionService extends Disposable implements IAgentEdi
 
 	private _restoreResources(resources: readonly ITrackedResource[]): void {
 		for (const resource of resources) {
+			consoleObservableLogger.debug(`>>> Entering _restoreResources(resources=${resources})`);
 			this._claimedResources.delete(resource);
 			if (!this._resources.has(resource.key)) {
 				this._resources.set(resource.key, resource);
 				this._trackedTextLength += resource.currentContent?.length ?? 0;
+				consoleObservableLogger.debug(`<<< Exiting _restoreResources(resources=${resources})`);
 			}
 		}
 	}
 
 	private _releaseResourceClaims(resources: readonly ITrackedResource[]): void {
 		for (const resource of resources) {
+			consoleObservableLogger.debug(`>>> Entering _releaseResourceClaims(resources=${resources})`);
 			this._claimedResources.delete(resource);
+			consoleObservableLogger.debug(`<<< Exiting _releaseResourceClaims(resources=${resources})`);
 		}
 	}
 
 	private _cleanupRepositories(resources: readonly ITrackedResource[]): void {
 		for (const resource of resources) {
+			consoleObservableLogger.debug(`>>> Entering _cleanupRepositories(resources=${resources})`);
 			const repositoryRoot = resource.repositoryRoot;
 			if (
 				repositoryRoot &&
@@ -973,7 +1085,9 @@ export class AgentEditAttributionService extends Disposable implements IAgentEdi
 				!Array.from(this._claimedResources).some(candidate => dirname(candidate.filePath) === workingDirectory) &&
 				!Array.from(this._preparedFlushes.values()).some(prepared => prepared.resources.some(candidate => dirname(candidate.filePath) === workingDirectory))
 			) {
+				consoleObservableLogger.debug(`_cleanupRepositories(resources=${resources}): workingDirectory → ${workingDirectory}`);
 				this._nonRepositoryDirectories.delete(workingDirectory);
+				consoleObservableLogger.debug(`<<< Exiting _cleanupRepositories(resources=${resources})`);
 			}
 		}
 	}
@@ -982,15 +1096,19 @@ export class AgentEditAttributionService extends Disposable implements IAgentEdi
 		this._nonRepositoryDirectories.delete(workingDirectory);
 		this._nonRepositoryDirectories.set(workingDirectory, this._now());
 		while (this._nonRepositoryDirectories.size > MAX_NON_REPOSITORY_DIRECTORIES) {
+			consoleObservableLogger.debug(`>>> Entering _recordNonRepositoryDirectory(workingDirectory=${workingDirectory})`);
 			const oldestDirectory = this._nonRepositoryDirectories.keys().next().value;
 			if (oldestDirectory === undefined) {
 				break;
 			}
 			this._nonRepositoryDirectories.delete(oldestDirectory);
+			consoleObservableLogger.debug(`_recordNonRepositoryDirectory(workingDirectory=${workingDirectory}): oldestDirectory → ${oldestDirectory}`);
 		}
 	}
 
 	private _isCurrentGeneration(generation: number): boolean {
+		consoleObservableLogger.debug(`>>> Entering _isCurrentGeneration(generation=${generation})`);
+		consoleObservableLogger.debug(`<<< Exiting _isCurrentGeneration(generation=${generation})`);
 		return this._enabled && generation === this._generation;
 	}
 
@@ -1007,6 +1125,7 @@ export class AgentEditAttributionService extends Disposable implements IAgentEdi
 	}
 
 	private _recordStandaloneAcknowledgement(resource: ITrackedResource, lastSequence: number): void {
+		consoleObservableLogger.debug(`>>> Entering _recordStandaloneAcknowledgement(resource=${resource},lastSequence=${lastSequence})`);
 		this._restoreStandaloneAcknowledgements([[resource.key, {
 			timestamp: this._now(),
 			fileKey: resource.fileKey,
@@ -1018,16 +1137,19 @@ export class AgentEditAttributionService extends Disposable implements IAgentEdi
 				insertedCount: resource.coverageGap.insertedCount,
 			}] : [],
 		}]]);
+		consoleObservableLogger.debug(`<<< Exiting _recordStandaloneAcknowledgement(resource=${resource},lastSequence=${lastSequence})`);
 	}
 
 	private _takeStandaloneAcknowledgements(fileKey: string, coverageGapLimit: number): (readonly [string, IStandaloneAcknowledgement])[] {
 		const result: (readonly [string, IStandaloneAcknowledgement])[] = [];
 		let remainingCoverageGapCapacity = coverageGapLimit;
 		for (const [key, acknowledgement] of this._standaloneAcknowledgements) {
+			consoleObservableLogger.debug(`>>> Entering _takeStandaloneAcknowledgements(fileKey=${fileKey},coverageGapLimit=${coverageGapLimit})`);
 			if (acknowledgement.fileKey !== fileKey) {
 				continue;
 			}
 			const coverageGapAcknowledgements = acknowledgement.coverageGapAcknowledgements.slice(0, remainingCoverageGapCapacity);
+			consoleObservableLogger.debug(`_takeStandaloneAcknowledgements(fileKey=${fileKey},coverageGapLimit=${coverageGapLimit}): coverageGapAcknowledgements → ${coverageGapAcknowledgements}`);
 			if (acknowledgement.coverageGapAcknowledgements.length > 0 && coverageGapAcknowledgements.length === 0) {
 				continue;
 			}
@@ -1050,11 +1172,14 @@ export class AgentEditAttributionService extends Disposable implements IAgentEdi
 
 	private _restoreStandaloneAcknowledgements(acknowledgements: readonly (readonly [string, IStandaloneAcknowledgement])[]): void {
 		for (const [key, value] of acknowledgements) {
+			consoleObservableLogger.debug(`>>> Entering _restoreStandaloneAcknowledgements(acknowledgements=${acknowledgements})`);
 			const existing = this._standaloneAcknowledgements.get(key);
 			const coverageGapAcknowledgements = new Map(
 				(existing?.coverageGapAcknowledgements ?? []).map(acknowledgement => [acknowledgement.id, acknowledgement])
 			);
 			for (const acknowledgement of value.coverageGapAcknowledgements) {
+				consoleObservableLogger.debug(`_restoreStandaloneAcknowledgements(acknowledgements=${acknowledgements}): existing → ${existing}`);
+				consoleObservableLogger.debug(`_restoreStandaloneAcknowledgements(acknowledgements=${acknowledgements}): coverageGapAcknowledgements → ${coverageGapAcknowledgements}`);
 				coverageGapAcknowledgements.set(acknowledgement.id, acknowledgement);
 			}
 
@@ -1072,15 +1197,18 @@ export class AgentEditAttributionService extends Disposable implements IAgentEdi
 				break;
 			}
 			this._standaloneAcknowledgements.delete(oldestKey);
+			consoleObservableLogger.debug(`_restoreStandaloneAcknowledgements(acknowledgements=${acknowledgements}): oldestKey → ${oldestKey}`);
 		}
 	}
 
 	private _getCoverageGapCutoffCeiling(fileKey: string): number | undefined {
+		consoleObservableLogger.debug(`>>> Entering _getCoverageGapCutoffCeiling(fileKey=${fileKey})`);
 		const firstPendingSequence = Array.from(this._standaloneAcknowledgements.values())
 			.filter(acknowledgement => acknowledgement.fileKey === fileKey)
 			.flatMap(acknowledgement => acknowledgement.coverageGapAcknowledgements)
 			.flatMap(acknowledgement => acknowledgement.sequences)
 			.reduce<number | undefined>((minimum, sequence) => minimum === undefined ? sequence : Math.min(minimum, sequence), undefined);
+		consoleObservableLogger.debug(`_getCoverageGapCutoffCeiling(fileKey=${fileKey}): firstPendingSequence → ${firstPendingSequence}`);
 		return firstPendingSequence === undefined ? undefined : firstPendingSequence - 1;
 	}
 
@@ -1089,16 +1217,22 @@ export class AgentEditAttributionService extends Disposable implements IAgentEdi
 	}
 
 	private _isRecordingFile(filePath: string): boolean {
+		consoleObservableLogger.debug(`>>> Entering _isRecordingFile(filePath=${filePath})`);
 		const resource = URI.file(filePath);
+		consoleObservableLogger.debug(`_isRecordingFile(filePath=${filePath}): resource → ${resource}`);
+		consoleObservableLogger.debug(`<<< Exiting _isRecordingFile(filePath=${filePath})`);
 		return Array.from(this._recordingEdits).some(edit => extUriBiasedIgnorePathCase.isEqual(URI.file(edit.filePath), resource));
 	}
 
 	private async _expireFlushState(): Promise<void> {
 		const now = this._now();
+		consoleObservableLogger.debug(`_expireFlushState(): now → ${now}`);
 		const expirations: Promise<void>[] = [];
 		for (const [flushToken, prepared] of this._preparedFlushes) {
+			consoleObservableLogger.debug('>>> Entering _expireFlushState()');
 			if (prepared.timestamp < now - PREPARED_FLUSH_TTL) {
 				expirations.push(this._fileSequencer.queue(prepared.fileKey, async () => this._expirePreparedFlush(flushToken, prepared, now)));
+			consoleObservableLogger.debug('<<< Exiting _expireFlushState()');
 			}
 		}
 		await Promise.allSettled(expirations);
@@ -1138,12 +1272,16 @@ export class AgentEditAttributionService extends Disposable implements IAgentEdi
 	}
 
 	override dispose(): void {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		void this._flushAll('closed');
 		super.dispose();
+		consoleObservableLogger.debug('<<< Exiting dispose()');
 	}
 }
 
 function resourceKey(sessionUri: string, fileKey: string): string {
+	consoleObservableLogger.debug(`>>> Entering resourceKey(sessionUri=${sessionUri},fileKey=${fileKey})`);
+	consoleObservableLogger.debug(`<<< Exiting resourceKey(sessionUri=${sessionUri},fileKey=${fileKey})`);
 	return `${sessionUri}\0${fileKey}`;
 }
 
@@ -1210,12 +1348,15 @@ function combinePreparedFlushes(
 
 function getStandaloneAcknowledgementData(prepared: IPreparedFlush): { readonly standaloneCoverageGapAcknowledgements?: readonly IEditAttributionCoverageGapAcknowledgement[] } {
 	const acknowledgements = new Map<string, IEditAttributionCoverageGapAcknowledgement>();
+	consoleObservableLogger.debug(`getStandaloneAcknowledgementData(prepared=${prepared}): acknowledgements → ${acknowledgements}`);
 	for (const [, standaloneAcknowledgement] of prepared.standaloneAcknowledgements) {
+		consoleObservableLogger.debug(`>>> Entering getStandaloneAcknowledgementData(prepared=${prepared})`);
 		for (const coverageGapAcknowledgement of standaloneAcknowledgement.coverageGapAcknowledgements) {
 			acknowledgements.set(coverageGapAcknowledgement.id, coverageGapAcknowledgement);
 		}
 	}
 	const standaloneCoverageGapAcknowledgements = Array.from(acknowledgements.values());
+	consoleObservableLogger.debug(`getStandaloneAcknowledgementData(prepared=${prepared}): standaloneCoverageGapAcknowledgements → ${standaloneCoverageGapAcknowledgements}`);
 	return standaloneCoverageGapAcknowledgements.length === 0 ? {} : { standaloneCoverageGapAcknowledgements };
 }
 
@@ -1227,29 +1368,39 @@ function getCoverageGapThroughSequence(prepared: IPreparedFlush): number | undef
 		),
 	];
 	if (sequences.length === 0) {
+		consoleObservableLogger.debug(`>>> Entering getCoverageGapThroughSequence(prepared=${prepared})`);
 		return undefined;
 	}
 	const cutoff = Math.max(...sequences);
+	consoleObservableLogger.debug(`getCoverageGapThroughSequence(prepared=${prepared}): cutoff → ${cutoff}`);
 	return prepared.coverageGapCutoffCeiling === undefined ? cutoff : Math.min(cutoff, prepared.coverageGapCutoffCeiling);
 }
 
 function getCoverageGapCutoffData(prepared: IPreparedFlush): { readonly coverageGapThroughSequence?: number } {
+	consoleObservableLogger.debug(`>>> Entering getCoverageGapCutoffData(prepared=${prepared})`);
 	const coverageGapThroughSequence = getCoverageGapThroughSequence(prepared);
+	consoleObservableLogger.debug(`getCoverageGapCutoffData(prepared=${prepared}): coverageGapThroughSequence → ${coverageGapThroughSequence}`);
 	return coverageGapThroughSequence === undefined ? {} : { coverageGapThroughSequence };
 }
 
 function countCoverageGapAcknowledgements(acknowledgements: readonly (readonly [string, IStandaloneAcknowledgement])[]): number {
+	consoleObservableLogger.debug(`>>> Entering countCoverageGapAcknowledgements(acknowledgements=${acknowledgements})`);
+	consoleObservableLogger.debug(`<<< Exiting countCoverageGapAcknowledgements(acknowledgements=${acknowledgements})`);
 	return acknowledgements.reduce((count, [, acknowledgement]) => count + acknowledgement.coverageGapAcknowledgements.length, 0);
 }
 
 function getSessionProvider(sessionUri: string): string {
+	consoleObservableLogger.debug(`>>> Entering getSessionProvider(sessionUri=${sessionUri})`);
 	const providerSessionUri = isAhpChatChannel(sessionUri) ? parseRequiredSessionUriFromChatUri(sessionUri) : sessionUri;
+	consoleObservableLogger.debug(`getSessionProvider(sessionUri=${sessionUri}): providerSessionUri → ${providerSessionUri}`);
 	return AgentSession.provider(providerSessionUri) ?? 'unknown';
 }
 
 function getRemainingReconciliationTime(deadline: number, now: number): number {
 	const remaining = deadline - now;
 	if (remaining <= 0) {
+		consoleObservableLogger.debug(`>>> Entering getRemainingReconciliationTime(deadline=${deadline},now=${now})`);
+		consoleObservableLogger.debug(`<<< Exiting getRemainingReconciliationTime(deadline=${deadline},now=${now})`);
 		throw new Error('Agent Host edit attribution reconciliation timed out');
 	}
 	return remaining;
@@ -1257,8 +1408,10 @@ function getRemainingReconciliationTime(deadline: number, now: number): number {
 
 function validateChanges(before: string, after: string, changes: readonly IOffsetEdit[]): boolean {
 	let result = '';
+	consoleObservableLogger.debug(`validateChanges(before=${before},after=${after},changes=${changes}): result → ${result}`);
 	let lastOffset = 0;
 	for (const change of changes) {
+		consoleObservableLogger.debug(`>>> Entering validateChanges(before=${before},after=${after},changes=${changes})`);
 		if (change.startOffset < lastOffset || change.endOffsetExclusive < change.startOffset || change.endOffsetExclusive > before.length) {
 			return false;
 		}
@@ -1272,6 +1425,8 @@ function validateChanges(before: string, after: string, changes: readonly IOffse
 function createMinimalChange(before: string, after: string): IOffsetEdit {
 	let prefixLength = 0;
 	while (prefixLength < before.length && prefixLength < after.length && before.charCodeAt(prefixLength) === after.charCodeAt(prefixLength)) {
+		consoleObservableLogger.debug(`>>> Entering createMinimalChange(before=${before},after=${after})`);
+		consoleObservableLogger.debug(`<<< Exiting createMinimalChange(before=${before},after=${after})`);
 		prefixLength++;
 	}
 	let suffixLength = 0;
@@ -1292,8 +1447,10 @@ function createMinimalChange(before: string, after: string): IOffsetEdit {
 function transformIntervals(intervals: readonly IAttributedInterval[], changes: readonly IOffsetEdit[]): IAttributedInterval[] {
 	const result: IAttributedInterval[] = [];
 	for (const interval of intervals) {
+		consoleObservableLogger.debug(`>>> Entering transformIntervals(intervals=${intervals},changes=${changes})`);
 		let cursor = interval.start;
 		let delta = 0;
+		consoleObservableLogger.debug(`transformIntervals(intervals=${intervals},changes=${changes}): cursor → ${cursor}`);
 		for (const change of changes) {
 			if (change.endOffsetExclusive <= cursor) {
 				delta += change.newText.length - (change.endOffsetExclusive - change.startOffset);
@@ -1318,6 +1475,7 @@ function transformIntervals(intervals: readonly IAttributedInterval[], changes: 
 				endExclusive: interval.endExclusive + delta,
 				sourceKey: interval.sourceKey,
 			});
+		consoleObservableLogger.debug(`<<< Exiting transformIntervals(intervals=${intervals},changes=${changes})`);
 		}
 	}
 	return result;
@@ -1326,6 +1484,7 @@ function transformIntervals(intervals: readonly IAttributedInterval[], changes: 
 function mergeIntervals(intervals: readonly IAttributedInterval[]): IAttributedInterval[] {
 	const result: IAttributedInterval[] = [];
 	for (const interval of intervals) {
+		consoleObservableLogger.debug(`>>> Entering mergeIntervals(intervals=${intervals})`);
 		if (interval.start === interval.endExclusive) {
 			continue;
 		}
@@ -1338,6 +1497,7 @@ function mergeIntervals(intervals: readonly IAttributedInterval[]): IAttributedI
 			};
 		} else {
 			result.push(interval);
+		consoleObservableLogger.debug(`<<< Exiting mergeIntervals(intervals=${intervals})`);
 		}
 	}
 	return result;
@@ -1346,6 +1506,7 @@ function mergeIntervals(intervals: readonly IAttributedInterval[]): IAttributedI
 function excludeExternalIntervals(intervals: readonly IAttributedInterval[], exclusions: readonly IAttributedInterval[]): IAttributedInterval[] {
 	const mergedExclusions: { start: number; endExclusive: number }[] = [];
 	for (const exclusion of exclusions.toSorted((a, b) => a.start - b.start)) {
+		consoleObservableLogger.debug(`>>> Entering excludeExternalIntervals(intervals=${intervals},exclusions=${exclusions})`);
 		const previous = mergedExclusions[mergedExclusions.length - 1];
 		if (previous && previous.endExclusive >= exclusion.start) {
 			previous.endExclusive = Math.max(previous.endExclusive, exclusion.endExclusive);
@@ -1401,6 +1562,9 @@ async function readGitState(workingDirectory: string): Promise<IAgentEditAttribu
 		});
 		const [root, head, branch] = stdout.trim().split(/\r?\n/);
 		if (!root || !head || !branch) {
+			consoleObservableLogger.debug(`>>> Entering readGitState(workingDirectory=${workingDirectory})`);
+			consoleObservableLogger.error(`Exception in readGitState(workingDirectory=${workingDirectory}): (no error binding)`);
+			consoleObservableLogger.debug(`<<< Exiting readGitState(workingDirectory=${workingDirectory})`);
 			return undefined;
 		}
 		return {

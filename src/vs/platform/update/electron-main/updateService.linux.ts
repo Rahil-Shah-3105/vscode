@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -35,17 +36,23 @@ export class LinuxUpdateService extends AbstractUpdateService {
 	}
 
 	protected buildUpdateFeedUrl(quality: string, commit: string, options?: IUpdateURLOptions): string {
+		consoleObservableLogger.debug(`>>> Entering buildUpdateFeedUrl(quality=${quality},commit=${commit},options=${options})`);
+		consoleObservableLogger.debug(`<<< Exiting buildUpdateFeedUrl(quality=${quality},commit=${commit},options=${options})`);
 		return createUpdateURL(this.productService.updateUrl!, `linux-${process.arch}`, quality, commit, options);
 	}
 
 	protected doCheckForUpdates(explicit: boolean, _pendingCommit?: string): void {
 		if (!this.quality) {
+			consoleObservableLogger.debug(`>>> Entering doCheckForUpdates(explicit=${explicit},_pendingCommit=${_pendingCommit})`); const _start = Date.now();
+			consoleObservableLogger.debug(`<<< Exiting doCheckForUpdates(explicit=${explicit},_pendingCommit=${_pendingCommit})`);
 			return;
 		}
 
 		const internalOrg = this.getInternalOrg();
+		consoleObservableLogger.debug(`doCheckForUpdates(explicit=${explicit},_pendingCommit=${_pendingCommit}): internalOrg → ${internalOrg}`);
 		const background = !explicit && !internalOrg;
 		const url = this.buildUpdateFeedUrl(this.quality, this.productService.commit!, { background, internalOrg });
+		consoleObservableLogger.debug(`doCheckForUpdates(explicit=${explicit},_pendingCommit=${_pendingCommit}): url → ${url}`);
 		this.setState(State.CheckingForUpdates(explicit));
 
 		this.requestService.request({ url, callSite: 'updateService.linux.checkForUpdates' }, CancellationToken.None)
@@ -64,6 +71,7 @@ export class LinuxUpdateService extends AbstractUpdateService {
 			})
 			.then(undefined, err => {
 				if (this.state.type !== StateType.CheckingForUpdates) {
+					consoleObservableLogger.info(`doCheckForUpdates(explicit=${explicit}, _pendingCommit=${_pendingCommit}): API call took ${Date.now() - _start} ms`);
 					return;
 				}
 
@@ -78,6 +86,8 @@ export class LinuxUpdateService extends AbstractUpdateService {
 		// Use the download URL if available as we don't currently detect the package type that was
 		// installed and the website download page is more useful than the tarball generally.
 		if (this.productService.downloadUrl && this.productService.downloadUrl.length > 0) {
+			consoleObservableLogger.debug(`>>> Entering doDownloadUpdate(state=${state})`);
+			consoleObservableLogger.debug(`<<< Exiting doDownloadUpdate(state=${state})`);
 			this.nativeHostMainService.openExternal(undefined, this.productService.downloadUrl);
 		} else if (state.update.url) {
 			this.nativeHostMainService.openExternal(undefined, state.update.url);

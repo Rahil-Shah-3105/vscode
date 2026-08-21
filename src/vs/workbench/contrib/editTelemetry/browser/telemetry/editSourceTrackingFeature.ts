@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -52,17 +53,24 @@ export class EditTrackingFeature extends Disposable {
 		this._editSourceTrackingShowStatusBar = observableConfigValue(EDIT_TELEMETRY_SHOW_STATUS_BAR, false, this._configurationService);
 		const editSourceDetailsEnabled = observableConfigValue(EDIT_TELEMETRY_DETAILS_SETTING_ID, false, this._configurationService);
 
+		consoleObservableLogger.debug(`constructor(_workspace=${_workspace},_annotatedDocuments=${_annotatedDocuments},_configurationService=${_configurationService},_instantiationService=${_instantiationService},_statusbarService=${_statusbarService},_editorService=${_editorService},_extensionService=${_extensionService}): editSourceDetailsEnabled → ${editSourceDetailsEnabled}`);
 		const extensions = observableFromEvent(this._extensionService.onDidChangeExtensions, () => {
 			return this._extensionService.extensions;
 		});
 		const extensionIds = derived(reader => new Set(extensions.read(reader).map(e => e.identifier.value.toLowerCase())));
+		consoleObservableLogger.debug(`constructor(_workspace=${_workspace},_annotatedDocuments=${_annotatedDocuments},_configurationService=${_configurationService},_instantiationService=${_instantiationService},_statusbarService=${_statusbarService},_editorService=${_editorService},_extensionService=${_extensionService}): extensions → ${extensions}`);
 		function getExtensionInfoObs(extensionId: string) {
+			consoleObservableLogger.debug(`>>> Entering getExtensionInfoObs(extensionId=${extensionId})`);
 			const extIdLowerCase = extensionId.toLowerCase();
+			consoleObservableLogger.debug(`constructor(_workspace=${_workspace},_annotatedDocuments=${_annotatedDocuments},_configurationService=${_configurationService},_instantiationService=${_instantiationService},_statusbarService=${_statusbarService},_editorService=${_editorService},_extensionService=${_extensionService}): extensionIds → ${extensionIds}`);
+			consoleObservableLogger.debug(`getExtensionInfoObs(extensionId=${extensionId}): extIdLowerCase → ${extIdLowerCase}`);
 			return derived(reader => extensionIds.read(reader).has(extIdLowerCase));
 		}
 
 		const copilotInstalled = getExtensionInfoObs('GitHub.copilot');
+		consoleObservableLogger.debug(`constructor(_workspace=${_workspace},_annotatedDocuments=${_annotatedDocuments},_configurationService=${_configurationService},_instantiationService=${_instantiationService},_statusbarService=${_statusbarService},_editorService=${_editorService},_extensionService=${_extensionService}): copilotInstalled → ${copilotInstalled}`);
 		const copilotChatInstalled = getExtensionInfoObs('GitHub.copilot-chat');
+		consoleObservableLogger.debug(`constructor(_workspace=${_workspace},_annotatedDocuments=${_annotatedDocuments},_configurationService=${_configurationService},_instantiationService=${_instantiationService},_statusbarService=${_statusbarService},_editorService=${_editorService},_extensionService=${_extensionService}): copilotChatInstalled → ${copilotChatInstalled}`);
 
 		const shouldSendDetails = derived(reader => editSourceDetailsEnabled.read(reader) || !!copilotInstalled.read(reader) || !!copilotChatInstalled.read(reader));
 
@@ -70,14 +78,19 @@ export class EditTrackingFeature extends Disposable {
 			[ITelemetryService, this._instantiationService.createInstance(DataChannelForwardingTelemetryService)]
 		));
 		const markerService = this._register(instantiationServiceWithInterceptedTelemetry.createInstance(AgentHostEditMarkerService));
+		consoleObservableLogger.debug(`constructor(_workspace=${_workspace},_annotatedDocuments=${_annotatedDocuments},_configurationService=${_configurationService},_instantiationService=${_instantiationService},_statusbarService=${_statusbarService},_editorService=${_editorService},_extensionService=${_extensionService}): shouldSendDetails → ${shouldSendDetails}`);
+		consoleObservableLogger.debug(`constructor(_workspace=${_workspace},_annotatedDocuments=${_annotatedDocuments},_configurationService=${_configurationService},_instantiationService=${_instantiationService},_statusbarService=${_statusbarService},_editorService=${_editorService},_extensionService=${_extensionService}): instantiationServiceWithInterceptedTelemetry → ${instantiationServiceWithInterceptedTelemetry}`);
+		consoleObservableLogger.debug(`constructor(_workspace=${_workspace},_annotatedDocuments=${_annotatedDocuments},_configurationService=${_configurationService},_instantiationService=${_instantiationService},_statusbarService=${_statusbarService},_editorService=${_editorService},_extensionService=${_extensionService}): markerService → ${markerService}`);
 		const impl = this._register(instantiationServiceWithInterceptedTelemetry.createInstance(EditSourceTrackingImpl, shouldSendDetails, this._annotatedDocuments, markerService));
 
 		this._register(autorun((reader) => {
+			consoleObservableLogger.debug(`constructor(_workspace=${_workspace},_annotatedDocuments=${_annotatedDocuments},_configurationService=${_configurationService},_instantiationService=${_instantiationService},_statusbarService=${_statusbarService},_editorService=${_editorService},_extensionService=${_extensionService}): impl → ${impl}`);
 			if (!this._editSourceTrackingShowDecorations.read(reader)) {
 				return;
 			}
 
 			const visibleEditors = observableFromEvent(this, this._editorService.onDidVisibleEditorsChange, () => this._editorService.visibleTextEditorControls);
+			consoleObservableLogger.debug(`constructor(_workspace=${_workspace},_annotatedDocuments=${_annotatedDocuments},_configurationService=${_configurationService},_instantiationService=${_instantiationService},_statusbarService=${_statusbarService},_editorService=${_editorService},_extensionService=${_extensionService}): visibleEditors → ${visibleEditors}`);
 
 			mapObservableArrayCached(this, visibleEditors, (editor, store) => {
 				if (editor instanceof CodeEditorWidget) {
@@ -131,6 +144,7 @@ export class EditTrackingFeature extends Disposable {
 				100
 			));
 
+			consoleObservableLogger.debug(`constructor(_workspace=${_workspace},_annotatedDocuments=${_annotatedDocuments},_configurationService=${_configurationService},_instantiationService=${_instantiationService},_statusbarService=${_statusbarService},_editorService=${_editorService},_extensionService=${_extensionService}): statusBarItem → ${statusBarItem}`);
 			const sumChangedCharacters = derived(reader => {
 				const docs = impl.docsState.read(reader);
 				let sum = 0;
@@ -213,11 +227,14 @@ export class EditTrackingFeature extends Disposable {
 	private _createEditSourceAgenda(editSources: EditSource[]): string {
 		// Collect all edit sources from the tracked documents
 		const editSourcesSeen = new Set<string>();
+		consoleObservableLogger.debug(`_createEditSourceAgenda(editSources=${editSources}): editSourcesSeen → ${editSourcesSeen}`);
 		const editSourceInfo = [];
 		for (const editSource of editSources) {
+			consoleObservableLogger.debug(`>>> Entering _createEditSourceAgenda(editSources=${editSources})`);
 			if (!editSourcesSeen.has(editSource.toString())) {
 				editSourcesSeen.add(editSource.toString());
 				editSourceInfo.push({ name: editSource.toString(), color: editSource.getColor() });
+			consoleObservableLogger.debug(`<<< Exiting _createEditSourceAgenda(editSources=${editSources})`);
 			}
 		}
 

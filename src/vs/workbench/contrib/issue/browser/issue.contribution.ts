@@ -14,6 +14,7 @@ import { Extensions, IWorkbenchContributionsRegistry } from '../../../common/con
 import { IssueFormService } from './issueFormService.js';
 import { BrowserIssueService } from './issueService.js';
 import './issueTroubleshoot.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { IIssueFormService, IWorkbenchIssueService } from '../common/issue.js';
 import { BaseIssueContribution } from '../common/issue.contribution.js';
 import { LifecyclePhase } from '../../../services/lifecycle/common/lifecycle.js';
@@ -25,6 +26,7 @@ import { BrowserGitHubUploadService, IGitHubUploadService } from './githubUpload
 class WebIssueContribution extends BaseIssueContribution {
 	constructor(@IProductService productService: IProductService, @IConfigurationService configurationService: IConfigurationService) {
 		super(productService, configurationService);
+		consoleObservableLogger.debug(`>>> Entering constructor(IProductService=${IProductService},IConfigurationService=${IConfigurationService})`);
 		Registry.as<IConfigurationRegistry>(ConfigurationExtensions.Configuration).registerConfiguration({
 			properties: {
 				'issueReporter.experimental.webReporter': {
@@ -34,6 +36,7 @@ class WebIssueContribution extends BaseIssueContribution {
 				},
 			}
 		});
+		consoleObservableLogger.debug(`<<< Exiting constructor(IProductService=${IProductService},IConfigurationService=${IConfigurationService})`);
 	}
 }
 

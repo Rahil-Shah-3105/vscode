@@ -96,6 +96,7 @@ export class ExpectedEditCaptureController extends Disposable {
 		trigger: 'rejection' | 'manual',
 		nesMetadata?: CaptureState['originalNesMetadata']
 	): Promise<void> {
+		_logger.debug(`>>> Entering startCapture(trigger=${trigger},nesMetadata=${nesMetadata})`);
 		if (!this.isEnabled) {
 			this._logger.trace('Feature disabled, ignoring start request');
 			return;
@@ -125,6 +126,7 @@ export class ExpectedEditCaptureController extends Disposable {
 			originalNesMetadata: nesMetadata
 		};
 
+		_logger.debug(`startCapture(trigger=${trigger},nesMetadata=${nesMetadata}): this._state → ${this._state}`);
 		// Set context key to enable keybindings
 		await commands.executeCommand('setContext', copilotNesCaptureMode, true);
 
@@ -132,6 +134,7 @@ export class ExpectedEditCaptureController extends Disposable {
 		this._createStatusBarItem();
 
 		this._logger.info(`Started capture session: trigger=${trigger}, documentUri=${editor.document.uri.toString()}, hasMetadata=${!!nesMetadata}`);
+		_logger.debug(`<<< Exiting startCapture(trigger=${trigger},nesMetadata=${nesMetadata})`);
 	}
 
 	/**
@@ -139,18 +142,23 @@ export class ExpectedEditCaptureController extends Disposable {
 	 */
 	public async confirmCapture(): Promise<void> {
 		if (!this._state?.active) {
+			_logger.debug('>>> Entering confirmCapture()');
 			this._logger.trace('No active capture to confirm');
+			_logger.debug('<<< Exiting confirmCapture()');
 			return;
 		}
 
 		try {
 			// Create end bookmark
 			const endBookmark = this._debugRecorder.createBookmark();
+			_logger.debug(`confirmCapture(): endBookmark → ${endBookmark}`);
 			this._state.endBookmark = endBookmark;
 
 			// Get log slices
 			const logUpToStart = this._debugRecorder.getRecentLog(this._state.startBookmark);
+			_logger.debug(`confirmCapture(): logUpToStart → ${logUpToStart}`);
 			const logUpToEnd = this._debugRecorder.getRecentLog(endBookmark);
+			_logger.debug(`confirmCapture(): logUpToEnd → ${logUpToEnd}`);
 
 			if (!logUpToStart || !logUpToEnd) {
 				this._logger.warn('Failed to retrieve logs from debug recorder');
@@ -168,6 +176,7 @@ export class ExpectedEditCaptureController extends Disposable {
 			// Build recording
 			// Filter out both non-interacted documents and sensitive files (settings.json, .env)
 			const filteredLog = filterLogForSensitiveFiles(this._filterLogForNonInteractedDocuments(logUpToStart));
+			_logger.debug(`confirmCapture(): filteredLog → ${filteredLog}`);
 			const recording = {
 				log: filteredLog,
 				nextUserEdit: nextUserEdit
@@ -175,9 +184,11 @@ export class ExpectedEditCaptureController extends Disposable {
 
 			// Save to disk
 			const noEditExpected = nextUserEdit?.edit && typeof nextUserEdit.edit === 'object' && '__marker__' in nextUserEdit.edit && nextUserEdit.edit.__marker__ === 'NO_EDIT_EXPECTED';
+			_logger.debug(`confirmCapture(): noEditExpected → ${noEditExpected}`);
 			await this._saveRecording(recording, this._state, noEditExpected);
 
 			const durationMs = Date.now() - this._state.startTime;
+			_logger.debug(`confirmCapture(): durationMs → ${durationMs}`);
 			this._logger.info(`Capture confirmed and saved: durationMs=${durationMs}, hasEdit=${!noEditExpected}, noEditExpected=${noEditExpected}, trigger=${this._state.trigger}`);
 
 			if (noEditExpected) {
@@ -198,6 +209,8 @@ export class ExpectedEditCaptureController extends Disposable {
 	 */
 	public async abortCapture(): Promise<void> {
 		if (!this._state?.active) {
+			_logger.debug('>>> Entering abortCapture()');
+			_logger.debug('<<< Exiting abortCapture()');
 			return;
 		}
 
@@ -209,9 +222,11 @@ export class ExpectedEditCaptureController extends Disposable {
 	 * Clean up capture state and UI.
 	 */
 	private async cleanup(): Promise<void> {
+		_logger.debug('>>> Entering cleanup()');
 		this._state = undefined;
 		await commands.executeCommand('setContext', copilotNesCaptureMode, false);
 		this._disposeStatusBarItem();
+		_logger.debug(`cleanup(): this._state → ${this._state}`);
 	}
 
 	/**
@@ -219,6 +234,8 @@ export class ExpectedEditCaptureController extends Disposable {
 	 */
 	private _createStatusBarItem(): void {
 		if (this._statusBarItem) {
+			_logger.debug('>>> Entering _createStatusBarItem()');
+			_logger.debug('<<< Exiting _createStatusBarItem()');
 			this._statusBarItem.dispose();
 		}
 		if (this._statusBarAnimationInterval) {
@@ -230,21 +247,28 @@ export class ExpectedEditCaptureController extends Disposable {
 
 		// Rich markdown tooltip
 		const ctrlOrCmd = process.platform === 'darwin' ? 'Cmd' : 'Ctrl';
+		_logger.debug(`_createStatusBarItem(): ctrlOrCmd → ${ctrlOrCmd}`);
 		const tooltip = new MarkdownString();
+		_logger.debug(`_createStatusBarItem(): tooltip → ${tooltip}`);
 		tooltip.appendMarkdown('### 🔴 NES CAPTURE MODE ACTIVE\n\n');
 		tooltip.appendMarkdown('Type your expected edit, then:\n\n');
 		tooltip.appendMarkdown(`- **${ctrlOrCmd}+Enter** — Save your edits\n`);
 		tooltip.appendMarkdown(`- **${ctrlOrCmd}+Enter (empty)** — No edit expected\n`);
 		tooltip.appendMarkdown('- **Esc** — Cancel capture\n');
 		tooltip.isTrusted = true;
+		_logger.debug(`_createStatusBarItem(): tooltip.isTrusted → ${tooltip.isTrusted}`);
 		this._statusBarItem.tooltip = tooltip;
 
 		// Animated icons and text for attention
 		const icons = ['$(record)', '$(alert)', '$(warning)', '$(zap)'];
+		_logger.debug(`_createStatusBarItem(): icons → ${icons}`);
 		let iconIndex = 0;
+		_logger.debug(`_createStatusBarItem(): iconIndex → ${iconIndex}`);
 		let isExpanded = false;
+		_logger.debug(`_createStatusBarItem(): isExpanded → ${isExpanded}`);
 
 		const updateText = () => {
+			_logger.debug('>>> Entering updateText()');
 			if (!this._statusBarItem) {
 				return;
 			}
@@ -256,6 +280,7 @@ export class ExpectedEditCaptureController extends Disposable {
 			}
 			iconIndex = (iconIndex + 1) % icons.length;
 			isExpanded = !isExpanded;
+			_logger.debug(`updateText(): iconIndex → ${iconIndex}`);
 		};
 
 		updateText(); // Initial text
@@ -269,12 +294,15 @@ export class ExpectedEditCaptureController extends Disposable {
 	 */
 	private _disposeStatusBarItem(): void {
 		if (this._statusBarAnimationInterval) {
+			_logger.debug('>>> Entering _disposeStatusBarItem()');
 			clearInterval(this._statusBarAnimationInterval);
 			this._statusBarAnimationInterval = undefined;
 		}
 		if (this._statusBarItem) {
+			_logger.debug(`_disposeStatusBarItem(): this._statusBarAnimationInterval → ${this._statusBarAnimationInterval}`);
 			this._statusBarItem.dispose();
 			this._statusBarItem = undefined;
+			_logger.debug(`_disposeStatusBarItem(): this._statusBarItem → ${this._statusBarItem}`);
 		}
 	}
 
@@ -292,6 +320,7 @@ export class ExpectedEditCaptureController extends Disposable {
 		let relativePath: string | undefined;
 
 		for (const entry of logBefore) {
+			_logger.debug(`>>> Entering _extractEditsBetweenBookmarks(logBefore=${logBefore},logAfter=${logAfter},targetDocId=${targetDocId})`);
 			if (entry.kind === 'documentEncountered') {
 				const entryPath = entry.relativePath;
 				// Check if this is our document by comparing paths
@@ -300,6 +329,7 @@ export class ExpectedEditCaptureController extends Disposable {
 					relativePath = entry.relativePath;
 					break;
 				}
+			_logger.debug(`<<< Exiting _extractEditsBetweenBookmarks(logBefore=${logBefore},logAfter=${logAfter},targetDocId=${targetDocId})`);
 			}
 		}
 
@@ -310,6 +340,7 @@ export class ExpectedEditCaptureController extends Disposable {
 
 		// Get only the new entries (diff between logs)
 		const newEntries = logAfter.slice(logBefore.length);
+		_logger.debug(`_extractEditsBetweenBookmarks(logBefore=${logBefore},logAfter=${logAfter},targetDocId=${targetDocId}): newEntries → ${newEntries}`);
 
 		// Filter for 'changed' entries on target document
 		const editEntries = newEntries.filter(e =>
@@ -342,9 +373,11 @@ export class ExpectedEditCaptureController extends Disposable {
 	 * Check if a relative path from the log matches a DocumentId.
 	 */
 	private _pathMatchesDocument(logPath: string, documentId: DocumentId): boolean {
+		_logger.debug(`>>> Entering _pathMatchesDocument(logPath=${logPath},documentId=${documentId})`);
 		// Simple comparison - both should be relative paths
 		// For notebook cells, the log path includes the fragment (e.g., "file.ipynb#cell0")
 		const docPath = documentId.path;
+		_logger.debug(`<<< Exiting _pathMatchesDocument(logPath=${logPath},documentId=${documentId})`);
 		return logPath.endsWith(docPath) || docPath.endsWith(logPath);
 	}
 
@@ -355,9 +388,14 @@ export class ExpectedEditCaptureController extends Disposable {
 		first: ISerializedEdit,
 		second: ISerializedEdit
 	): ISerializedEdit {
+		_logger.debug(`>>> Entering _composeSerializedEdits(first=${first},second=${second})`);
 		const firstEdit = deserializeEdit(first);
+		_logger.debug(`_composeSerializedEdits(first=${first},second=${second}): firstEdit → ${firstEdit}`);
 		const secondEdit = deserializeEdit(second);
+		_logger.debug(`_composeSerializedEdits(first=${first},second=${second}): secondEdit → ${secondEdit}`);
 		const composed = firstEdit.compose(secondEdit);
+		_logger.debug(`_composeSerializedEdits(first=${first},second=${second}): composed → ${composed}`);
+		_logger.debug(`<<< Exiting _composeSerializedEdits(first=${first},second=${second})`);
 		return serializeEdit(composed);
 	}
 
@@ -369,6 +407,7 @@ export class ExpectedEditCaptureController extends Disposable {
 	 */
 	private _filterLogForNonInteractedDocuments(log: LogEntry[]): LogEntry[] {
 		// Collect document IDs that had actual user interaction
+		_logger.debug(`>>> Entering _filterLogForNonInteractedDocuments(log=${log})`);
 		const interactedDocIds = new Set<number>();
 
 		for (const entry of log) {
@@ -395,6 +434,7 @@ export class ExpectedEditCaptureController extends Disposable {
 		// Filter the log to exclude non-interactive documents
 		return log.filter(entry => {
 			if (entry.kind === 'header') {
+				_logger.debug(`<<< Exiting _filterLogForNonInteractedDocuments(log=${log})`);
 				return true;
 			}
 			if ('id' in entry && typeof entry.id === 'number') {
@@ -414,6 +454,9 @@ export class ExpectedEditCaptureController extends Disposable {
 	): Promise<void> {
 		const workspaceFolder = workspace.workspaceFolders?.[0];
 		if (!workspaceFolder) {
+			_logger.debug(`>>> Entering _saveRecording(recording=${recording},state=${state},noEditExpected=${noEditExpected})`);
+			_logger.error(`Exception in _saveRecording(recording=${recording},state=${state},noEditExpected=${noEditExpected}): ${(error as Error).message}`, error);
+			_logger.debug(`<<< Exiting _saveRecording(recording=${recording},state=${state},noEditExpected=${noEditExpected})`);
 			throw new Error('No workspace folder found');
 		}
 
@@ -449,8 +492,11 @@ export class ExpectedEditCaptureController extends Disposable {
 		state: CaptureState,
 		noEditExpected: boolean = false
 	): Promise<void> {
+		_logger.debug(`>>> Entering _saveMetadata(folderUri=${folderUri},recordingFilename=${recordingFilename},state=${state},noEditExpected=${noEditExpected})`);
 		const metadataFilename = recordingFilename.replace('.recording.w.json', '.metadata.json');
+		_logger.debug(`_saveMetadata(folderUri=${folderUri},recordingFilename=${recordingFilename},state=${state},noEditExpected=${noEditExpected}): metadataFilename → ${metadataFilename}`);
 		const metadataUri = Uri.joinPath(folderUri, metadataFilename);
+		_logger.debug(`_saveMetadata(folderUri=${folderUri},recordingFilename=${recordingFilename},state=${state},noEditExpected=${noEditExpected}): metadataUri → ${metadataUri}`);
 
 		const metadata = {
 			captureTimestamp: new Date(state.startTime).toISOString(),
@@ -460,8 +506,11 @@ export class ExpectedEditCaptureController extends Disposable {
 			originalNesContext: state.originalNesMetadata
 		};
 
+		_logger.debug(`_saveMetadata(folderUri=${folderUri},recordingFilename=${recordingFilename},state=${state},noEditExpected=${noEditExpected}): metadata → ${metadata}`);
 		const content = JSON.stringify(metadata, null, 2);
+		_logger.debug(`_saveMetadata(folderUri=${folderUri},recordingFilename=${recordingFilename},state=${state},noEditExpected=${noEditExpected}): content → ${content}`);
 		await workspace.fs.writeFile(metadataUri, Buffer.from(content, 'utf8'));
+		_logger.debug(`<<< Exiting _saveMetadata(folderUri=${folderUri},recordingFilename=${recordingFilename},state=${state},noEditExpected=${noEditExpected})`);
 	}
 
 	/**
@@ -471,20 +520,25 @@ export class ExpectedEditCaptureController extends Disposable {
 	public async submitCaptures(): Promise<void> {
 		const workspaceFolder = workspace.workspaceFolders?.[0];
 		if (!workspaceFolder) {
+			_logger.debug('>>> Entering submitCaptures()');
 			window.showErrorMessage('No workspace folder found');
 			return;
 		}
 
 		const feedbackFolderUri = Uri.joinPath(workspaceFolder.uri, ExpectedEditCaptureController.CAPTURE_FOLDER);
 		await this._feedbackSubmitter.submitFromFolder(feedbackFolderUri);
+		_logger.debug(`submitCaptures(): feedbackFolderUri → ${feedbackFolderUri}`);
 	}
 
 	override dispose(): void {
 		// Ensure complete cleanup if disposed during active capture
 		if (this._state?.active) {
+			_logger.debug('>>> Entering dispose()');
 			this._state = undefined;
 			// Note: Can't await in dispose, but this is best-effort cleanup
 			void commands.executeCommand('setContext', copilotNesCaptureMode, false);
+			_logger.debug('<<< Exiting dispose()');
+			_logger.debug(`dispose(): this._state → ${this._state}`);
 		}
 		this._disposeStatusBarItem();
 		super.dispose();

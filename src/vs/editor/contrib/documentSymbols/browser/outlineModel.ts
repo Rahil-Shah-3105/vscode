@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -30,7 +31,9 @@ export abstract class TreeElement {
 	abstract parent: TreeElement | undefined;
 
 	remove(): void {
+		consoleObservableLogger.debug('>>> Entering remove()');
 		this.parent?.children.delete(this.id);
+		consoleObservableLogger.debug('<<< Exiting remove()');
 	}
 
 	static findId(candidate: DocumentSymbol | string, container: TreeElement): string {
@@ -38,6 +41,8 @@ export abstract class TreeElement {
 		// the parent path, and some dedupe logic when names collide
 		let candidateId: string;
 		if (typeof candidate === 'string') {
+			consoleObservableLogger.debug(`>>> Entering findId(candidate=${candidate},container=${container})`);
+			consoleObservableLogger.debug(`<<< Exiting findId(candidate=${candidate},container=${container})`);
 			candidateId = `${container.id}/${candidate}`;
 		} else {
 			candidateId = `${container.id}/${candidate.name}`;
@@ -51,14 +56,18 @@ export abstract class TreeElement {
 			id = `${candidateId}_${i}`;
 		}
 
+		consoleObservableLogger.debug(`findId(candidate=${candidate},container=${container}): id → ${id}`);
 		return id;
 	}
 
 	static getElementById(id: string, element: TreeElement): TreeElement | undefined {
 		if (!id) {
+			consoleObservableLogger.debug(`>>> Entering getElementById(id=${id},element=${element})`);
+			consoleObservableLogger.debug(`<<< Exiting getElementById(id=${id},element=${element})`);
 			return undefined;
 		}
 		const len = commonPrefixLength(id, element.id);
+		consoleObservableLogger.debug(`getElementById(id=${id},element=${element}): len → ${len}`);
 		if (len === id.length) {
 			return element;
 		}
@@ -68,6 +77,7 @@ export abstract class TreeElement {
 		for (const [, child] of element.children) {
 			// eslint-disable-next-line no-restricted-syntax
 			const candidate = TreeElement.getElementById(id, child);
+			consoleObservableLogger.debug(`getElementById(id=${id},element=${element}): candidate → ${candidate}`);
 			if (candidate) {
 				return candidate;
 			}
@@ -78,12 +88,16 @@ export abstract class TreeElement {
 	static size(element: TreeElement): number {
 		let res = 1;
 		for (const [, child] of element.children) {
+			consoleObservableLogger.debug(`>>> Entering size(element=${element})`);
+			consoleObservableLogger.debug(`<<< Exiting size(element=${element})`);
 			res += TreeElement.size(child);
 		}
 		return res;
 	}
 
 	static empty(element: TreeElement): boolean {
+		consoleObservableLogger.debug(`>>> Entering empty(element=${element})`);
+		consoleObservableLogger.debug(`<<< Exiting empty(element=${element})`);
 		return element.children.size === 0;
 	}
 }
@@ -107,6 +121,7 @@ export class OutlineElement extends TreeElement {
 		readonly symbol: DocumentSymbol
 	) {
 		super();
+		consoleObservableLogger.debug(`constructor(URI=${URI}): this.id → ${this.id}`);
 	}
 }
 
@@ -124,13 +139,18 @@ export class OutlineGroup extends TreeElement {
 	}
 
 	getItemEnclosingPosition(position: IPosition): OutlineElement | undefined {
+		consoleObservableLogger.debug(`>>> Entering getItemEnclosingPosition(position=${position})`);
+		consoleObservableLogger.debug(`<<< Exiting getItemEnclosingPosition(position=${position})`);
+		consoleObservableLogger.debug(`<<< Exiting getItemEnclosingPosition(position=${position},context=${context})`);
 		return position ? this._getItemEnclosingPosition(position, this.children) : undefined;
 	}
 
 	private _getItemEnclosingPosition(position: IPosition, children: Map<string, OutlineElement>): OutlineElement | undefined {
 		for (const [, item] of children) {
+			consoleObservableLogger.debug(`>>> Entering _getItemEnclosingPosition(position=${position},children=${children})`);
 			if (!item.symbol.range || !Range.containsPosition(item.symbol.range, position)) {
 				continue;
+			consoleObservableLogger.debug(`<<< Exiting _getItemEnclosingPosition(position=${position},children=${children})`);
 			}
 			return this._getItemEnclosingPosition(position, item.children) || item;
 		}
@@ -139,20 +159,26 @@ export class OutlineGroup extends TreeElement {
 
 	updateMarker(marker: IOutlineMarker[]): void {
 		for (const [, child] of this.children) {
+			consoleObservableLogger.debug(`>>> Entering updateMarker(marker=${marker})`);
 			this._updateMarker(marker, child);
+			consoleObservableLogger.debug(`<<< Exiting updateMarker(marker=${marker})`);
 		}
 	}
 
 	private _updateMarker(markers: IOutlineMarker[], item: OutlineElement): void {
 		item.marker = undefined;
 
+		consoleObservableLogger.debug(`_updateMarker(markers=${markers},item=${item}): item.marker → ${item.marker}`);
 		// find the proper start index to check for item/marker overlap.
 		const idx = binarySearch<IRange>(markers, item.symbol.range, Range.compareRangesUsingStarts);
+		consoleObservableLogger.debug(`_updateMarker(markers=${markers},item=${item}): idx → ${idx}`);
 		let start: number;
 		if (idx < 0) {
+			consoleObservableLogger.debug(`>>> Entering _updateMarker(markers=${markers},item=${item})`);
 			start = ~idx;
 			if (start > 0 && Range.areIntersecting(markers[start - 1], item.symbol.range)) {
 				start -= 1;
+			consoleObservableLogger.debug(`<<< Exiting _updateMarker(markers=${markers},item=${item})`);
 			}
 		} else {
 			start = idx;
@@ -243,20 +269,25 @@ export class OutlineModel extends TreeElement {
 
 	private static _makeOutlineElement(info: DocumentSymbol, container: OutlineGroup | OutlineElement): void {
 		const id = TreeElement.findId(info, container);
+		consoleObservableLogger.debug(`_makeOutlineElement(info=${info},container=${container}): id → ${id}`);
 		const res = new OutlineElement(id, container, info);
 		if (info.children) {
+			consoleObservableLogger.debug(`>>> Entering _makeOutlineElement(info=${info},container=${container})`);
 			for (const childInfo of info.children) {
 				OutlineModel._makeOutlineElement(childInfo, res);
 			}
 		}
 		container.children.set(res.id, res);
+		consoleObservableLogger.debug(`_makeOutlineElement(info=${info},container=${container}): res → ${res}`);
 	}
 
 	static get(element: TreeElement | undefined): OutlineModel | undefined {
 		while (element) {
+			consoleObservableLogger.debug(`>>> Entering get(element=${element})`);
 			if (element instanceof OutlineModel) {
 				return element;
 			}
+			consoleObservableLogger.debug(`<<< Exiting get(element=${element})`);
 			element = element.parent;
 		}
 		return undefined;
@@ -270,13 +301,18 @@ export class OutlineModel extends TreeElement {
 
 	protected constructor(readonly uri: URI) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(URI=${URI})`);
 
 		this.id = 'root';
 		this.parent = undefined;
+		consoleObservableLogger.debug(`constructor(URI=${URI}): this.parent → ${this.parent}`);
+		consoleObservableLogger.debug(`<<< Exiting constructor(id=${id},parent=${parent},label=${label},order=${order})`);
 	}
 
 	private _compact(): this {
 		let count = 0;
+		consoleObservableLogger.debug(`_compact(): count → ${count}`);
+		consoleObservableLogger.debug('>>> Entering _compact()');
 		for (const [key, group] of this._groups) {
 			if (group.children.size === 0) { // empty
 				this._groups.delete(key);
@@ -288,18 +324,23 @@ export class OutlineModel extends TreeElement {
 			//
 			this.children = this._groups;
 		} else {
+			consoleObservableLogger.debug(`_compact(): this.children → ${this.children}`);
 			// adopt all elements of the first group
 			const group = Iterable.first(this._groups.values())!;
+			consoleObservableLogger.debug(`_compact(): group → ${group}`);
 			for (const [, child] of group.children) {
 				child.parent = this;
+				consoleObservableLogger.debug(`_compact(): child.parent → ${child.parent}`);
 				this.children.set(child.id, child);
 			}
 		}
+		consoleObservableLogger.debug('<<< Exiting _compact()');
 		return this;
 	}
 
 	merge(other: OutlineModel): boolean {
 		if (this.uri.toString() !== other.uri.toString()) {
+			consoleObservableLogger.debug(`>>> Entering merge(other=${other})`);
 			return false;
 		}
 		if (this._groups.size !== other._groups.size) {
@@ -307,6 +348,7 @@ export class OutlineModel extends TreeElement {
 		}
 		this._groups = other._groups;
 		this.children = other.children;
+		consoleObservableLogger.debug(`merge(other=${other}): this._groups → ${this._groups}`);
 		return true;
 	}
 
@@ -334,7 +376,9 @@ export class OutlineModel extends TreeElement {
 	}
 
 	getItemById(id: string): TreeElement | undefined {
+		consoleObservableLogger.debug(`>>> Entering getItemById(id=${id})`);
 		// eslint-disable-next-line no-restricted-syntax
+		consoleObservableLogger.debug(`<<< Exiting getItemById(id=${id})`);
 		return TreeElement.getElementById(id, this);
 	}
 
@@ -351,19 +395,24 @@ export class OutlineModel extends TreeElement {
 	getTopLevelSymbols(): DocumentSymbol[] {
 		const roots: DocumentSymbol[] = [];
 		for (const child of this.children.values()) {
+			consoleObservableLogger.debug('>>> Entering getTopLevelSymbols()');
 			if (child instanceof OutlineElement) {
 				roots.push(child.symbol);
 			} else {
 				roots.push(...Iterable.map(child.children.values(), child => child.symbol));
+			consoleObservableLogger.debug('<<< Exiting getTopLevelSymbols()');
 			}
 		}
 		return roots.sort((a, b) => Range.compareRangesUsingStarts(a.range, b.range));
 	}
 
 	asListOfDocumentSymbols(): DocumentSymbol[] {
+		consoleObservableLogger.debug('>>> Entering asListOfDocumentSymbols()');
 		const roots = this.getTopLevelSymbols();
+		consoleObservableLogger.debug(`asListOfDocumentSymbols(): roots → ${roots}`);
 		const bucket: DocumentSymbol[] = [];
 		OutlineModel._flattenDocumentSymbols(bucket, roots, '');
+		consoleObservableLogger.debug('<<< Exiting asListOfDocumentSymbols()');
 		return bucket.sort((a, b) =>
 			Position.compare(Range.getStartPosition(a.range), Range.getStartPosition(b.range)) || Position.compare(Range.getEndPosition(b.range), Range.getEndPosition(a.range))
 		);
@@ -371,6 +420,7 @@ export class OutlineModel extends TreeElement {
 
 	private static _flattenDocumentSymbols(bucket: DocumentSymbol[], entries: DocumentSymbol[], overrideContainerLabel: string): void {
 		for (const entry of entries) {
+			consoleObservableLogger.debug(`>>> Entering _flattenDocumentSymbols(bucket=${bucket},entries=${entries},overrideContainerLabel=${overrideContainerLabel})`);
 			bucket.push({
 				kind: entry.kind,
 				tags: entry.tags,
@@ -385,6 +435,7 @@ export class OutlineModel extends TreeElement {
 			// Recurse over children
 			if (entry.children) {
 				OutlineModel._flattenDocumentSymbols(bucket, entry.children, entry.name);
+				consoleObservableLogger.debug(`<<< Exiting _flattenDocumentSymbols(bucket=${bucket},entries=${entries},overrideContainerLabel=${overrideContainerLabel})`);
 			}
 		}
 	}
@@ -423,16 +474,20 @@ export class OutlineModelService implements IOutlineModelService {
 		@ILanguageFeatureDebounceService debounces: ILanguageFeatureDebounceService,
 		@IModelService modelService: IModelService
 	) {
+		consoleObservableLogger.debug(`>>> Entering constructor(_languageFeaturesService=${_languageFeaturesService},debounces=${debounces},modelService=${modelService})`);
 		this._debounceInformation = debounces.for(_languageFeaturesService.documentSymbolProvider, 'DocumentSymbols', { min: 350 });
 
 		// don't cache outline models longer than their text model
 		this._disposables.add(modelService.onModelRemoved(textModel => {
 			this._cache.delete(textModel.id);
+			consoleObservableLogger.debug(`<<< Exiting constructor(_languageFeaturesService=${_languageFeaturesService},debounces=${debounces},modelService=${modelService})`);
 		}));
 	}
 
 	dispose(): void {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		this._disposables.dispose();
+		consoleObservableLogger.debug('<<< Exiting dispose()');
 	}
 
 	async getOrCreate(textModel: ITextModel, token: CancellationToken): Promise<OutlineModel> {
@@ -486,10 +541,14 @@ export class OutlineModelService implements IOutlineModelService {
 	}
 
 	getDebounceValue(textModel: ITextModel): number {
+		consoleObservableLogger.debug(`>>> Entering getDebounceValue(textModel=${textModel})`);
+		consoleObservableLogger.debug(`<<< Exiting getDebounceValue(textModel=${textModel})`);
 		return this._debounceInformation.get(textModel);
 	}
 
 	getCachedModels(): Iterable<OutlineModel> {
+		consoleObservableLogger.debug('>>> Entering getCachedModels()');
+		consoleObservableLogger.debug('<<< Exiting getCachedModels()');
 		return Iterable.filter<OutlineModel | undefined, OutlineModel>(Iterable.map(this._cache.values(), entry => entry.model), model => model !== undefined);
 	}
 }

@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import './media/userDataProfilesEditor.css';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { $, addDisposableListener, append, clearNode, Dimension, EventHelper, EventType, IDomPosition, trackFocus } from '../../../../base/browser/dom.js';
 import { Action, IAction, IActionChangeEvent, Separator, SubmenuAction, toAction } from '../../../../base/common/actions.js';
 import { Emitter, Event } from '../../../../base/common/event.js';
@@ -207,9 +208,12 @@ export class UserDataProfilesEditor extends EditorPane implements IUserDataProfi
 				openOnSingleClick: true,
 				identityProvider: {
 					getId(e) {
+						consoleObservableLogger.debug(`>>> Entering getId(e=${e})`);
 						if (e instanceof UserDataProfileElement) {
+						consoleObservableLogger.debug(`<<< Exiting getId(e=${e})`);
 							return e.profile.id;
 						}
+						consoleObservableLogger.debug(`<<< Exiting getId(element=${element})`);
 						return e.name;
 					}
 				},
@@ -309,6 +313,7 @@ export class UserDataProfilesEditor extends EditorPane implements IUserDataProfi
 		const quickPick = disposables.add(this.quickInputService.createQuickPick());
 
 		const updateQuickPickItems = (value?: string) => {
+			consoleObservableLogger.debug(`>>> Entering updateQuickPickItems(value=${value})`);
 			const quickPickItems: IQuickPickItem[] = [];
 			if (value) {
 				quickPickItems.push({ label: quickPick.value, description: localize('import from url', "Import from URL") });
@@ -422,6 +427,7 @@ interface IProfileElementTemplateData {
 
 class ProfileElementDelegate implements IListVirtualDelegate<AbstractUserDataProfileElement> {
 	getHeight(element: AbstractUserDataProfileElement) {
+		consoleObservableLogger.debug(`>>> Entering getHeight(element=${element})`);
 		return 22;
 	}
 	getTemplateId() { return 'profileListElement'; }
@@ -460,6 +466,7 @@ class ProfileElementRenderer implements IListRenderer<AbstractUserDataProfileEle
 	}
 
 	renderElement(element: AbstractUserDataProfileElement, index: number, templateData: IProfileElementTemplateData) {
+		consoleObservableLogger.debug(`>>> Entering renderElement(element=${element},index=${index},templateData=${templateData})`);
 		templateData.elementDisposables.clear();
 		templateData.label.textContent = element.name;
 		templateData.label.classList.toggle('new-profile', element instanceof NewProfileElement);
@@ -493,6 +500,7 @@ class ProfileElementRenderer implements IListRenderer<AbstractUserDataProfileEle
 			if (e.enabled !== undefined) {
 				setActions();
 			}
+		consoleObservableLogger.debug(`<<< Exiting renderElement(element=${element},index=${index},templateData=${templateData})`);
 		}));
 
 	}
@@ -521,8 +529,10 @@ class ProfileWidget extends Disposable {
 	private readonly layoutParticipants: { layout: () => void }[] = [];
 
 	public set templates(templates: readonly IProfileTemplateInfo[]) {
+		consoleObservableLogger.debug(`>>> Entering templates(templates=${templates})`);
 		this.copyFromProfileRenderer.setTemplates(templates);
 		this.profileTree.rerender();
+		consoleObservableLogger.debug(`<<< Exiting templates(templates=${templates})`);
 	}
 
 	constructor(
@@ -718,6 +728,7 @@ interface ProfileTreeElement {
 class ProfileTreeDelegate extends CachedListVirtualDelegate<ProfileTreeElement> {
 
 	getTemplateId({ element }: ProfileTreeElement) {
+		consoleObservableLogger.debug(`>>> Entering getTemplateId(element=${element})`);
 		return element;
 	}
 

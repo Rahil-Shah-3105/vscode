@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -88,13 +89,17 @@ export class LanguageDetectionService extends Disposable implements ILanguageDet
 				: FileAccess.asBrowserUri(`${regexpModuleLocation}/dist/index.js`).toString(true),
 		));
 
+		consoleObservableLogger.debug(`constructor(_environmentService=${_environmentService},languageService=${languageService},_configurationService=${_configurationService},_diagnosticsService=${_diagnosticsService},_workspaceContextService=${_workspaceContextService},modelService=${modelService},_editorService=${_editorService},telemetryService=${telemetryService},storageService=${storageService},_logService=${_logService},webWorkerService=${webWorkerService}): useAsar → ${useAsar}`);
 		this.initEditorOpenedListeners(storageService);
 	}
 
 	private async resolveWorkspaceLanguageIds() {
+		consoleObservableLogger.debug('>>> Entering resolveWorkspaceLanguageIds()');
 		if (this.hasResolvedWorkspaceLanguageIds) { return; }
 		this.hasResolvedWorkspaceLanguageIds = true;
 		const fileExtensions = await this._diagnosticsService.getWorkspaceFileExtensions(this._workspaceContextService.getWorkspace());
+		consoleObservableLogger.debug(`resolveWorkspaceLanguageIds(): this.hasResolvedWorkspaceLanguageIds → ${this.hasResolvedWorkspaceLanguageIds}`);
+		consoleObservableLogger.debug(`resolveWorkspaceLanguageIds(): fileExtensions → ${fileExtensions}`);
 
 		let count = 0;
 		for (const ext of fileExtensions.extensions) {
@@ -106,14 +111,18 @@ export class LanguageDetectionService extends Disposable implements ILanguageDet
 			}
 		}
 		this.dirtyBiases = true;
+		consoleObservableLogger.debug(`resolveWorkspaceLanguageIds(): count → ${count}`);
 	}
 
 	public isEnabledForLanguage(languageId: string): boolean {
+		consoleObservableLogger.debug(`>>> Entering isEnabledForLanguage(languageId=${languageId})`);
+		consoleObservableLogger.debug(`<<< Exiting isEnabledForLanguage(languageId=${languageId})`);
 		return !!languageId && this._configurationService.getValue<boolean>(LanguageDetectionService.enablementSettingKey, { overrideIdentifier: languageId });
 	}
 
 
 	private getLanguageBiases(): Record<string, number> {
+		consoleObservableLogger.debug('>>> Entering getLanguageBiases()');
 		if (!this.dirtyBiases) { return this.langBiases; }
 
 		const biases: Record<string, number> = {};
@@ -138,16 +147,24 @@ export class LanguageDetectionService extends Disposable implements ILanguageDet
 		this._logService.trace('Computed Language Detection Biases:', JSON.stringify(biases));
 		this.dirtyBiases = false;
 		this.langBiases = biases;
+		consoleObservableLogger.debug(`getLanguageBiases(): this.dirtyBiases → ${this.dirtyBiases}`);
+		consoleObservableLogger.debug(`getLanguageBiases(): this.langBiases → ${this.langBiases}`);
 		return biases;
 	}
 
 	async detectLanguage(resource: URI, supportedLangs?: string[]): Promise<string | undefined> {
 		const useHistory = this._configurationService.getValue<string[]>(LanguageDetectionService.historyBasedEnablementConfig);
+		consoleObservableLogger.debug(`detectLanguage(resource=${resource},supportedLangs=${supportedLangs}): useHistory → ${useHistory}`);
 		const preferHistory = this._configurationService.getValue<boolean>(LanguageDetectionService.preferHistoryConfig);
+		consoleObservableLogger.debug(`detectLanguage(resource=${resource},supportedLangs=${supportedLangs}): preferHistory → ${preferHistory}`);
 		if (useHistory) {
+			consoleObservableLogger.debug(`>>> Entering detectLanguage(resource=${resource},supportedLangs=${supportedLangs})`);
+			consoleObservableLogger.debug(`<<< Exiting detectLanguage(resource=${resource},supportedLangs=${supportedLangs})`);
+			consoleObservableLogger.debug(`<<< Exiting detectLanguage(resource=${resource},langBiases=${langBiases},preferHistory=${preferHistory},supportedLangs=${supportedLangs})`);
 			await this.resolveWorkspaceLanguageIds();
 		}
 		const biases = useHistory ? this.getLanguageBiases() : undefined;
+		consoleObservableLogger.debug(`detectLanguage(resource=${resource},supportedLangs=${supportedLangs}): biases → ${biases}`);
 		return this._languageDetectionWorkerClient.detectLanguage(resource, biases, preferHistory, supportedLangs);
 	}
 
@@ -155,18 +172,22 @@ export class LanguageDetectionService extends Disposable implements ILanguageDet
 	// so this service can support delayed instantiation. This may be tricky since it seems the IHistoryService
 	// only gives history for a workspace... where this takes advantage of history at a global level as well.
 	private initEditorOpenedListeners(storageService: IStorageService) {
+		consoleObservableLogger.debug(`>>> Entering initEditorOpenedListeners(storageService=${storageService})`);
 		try {
 			const globalLangHistoryData = JSON.parse(storageService.get(LanguageDetectionService.globalOpenedLanguagesStorageKey, StorageScope.PROFILE, '[]'));
+			consoleObservableLogger.debug(`initEditorOpenedListeners(storageService=${storageService}): globalLangHistoryData → ${globalLangHistoryData}`);
 			this.historicalGlobalOpenedLanguageIds.fromJSON(globalLangHistoryData);
 		} catch (e) { console.error(e); }
 
 		try {
 			const workspaceLangHistoryData = JSON.parse(storageService.get(LanguageDetectionService.workspaceOpenedLanguagesStorageKey, StorageScope.WORKSPACE, '[]'));
+			consoleObservableLogger.debug(`initEditorOpenedListeners(storageService=${storageService}): workspaceLangHistoryData → ${workspaceLangHistoryData}`);
 			this.historicalWorkspaceOpenedLanguageIds.fromJSON(workspaceLangHistoryData);
 		} catch (e) { console.error(e); }
 
 		this._register(this._editorService.onDidActiveEditorChange(() => {
 			const activeLanguage = this._editorService.activeTextEditorLanguageId;
+			consoleObservableLogger.debug(`initEditorOpenedListeners(storageService=${storageService}): activeLanguage → ${activeLanguage}`);
 			if (activeLanguage && this._editorService.activeEditor?.resource?.scheme !== Schemas.untitled) {
 				this.sessionOpenedLanguageIds.add(activeLanguage);
 				this.historicalGlobalOpenedLanguageIds.set(activeLanguage, true);
@@ -174,6 +195,7 @@ export class LanguageDetectionService extends Disposable implements ILanguageDet
 				storageService.store(LanguageDetectionService.globalOpenedLanguagesStorageKey, JSON.stringify(this.historicalGlobalOpenedLanguageIds.toJSON()), StorageScope.PROFILE, StorageTarget.MACHINE);
 				storageService.store(LanguageDetectionService.workspaceOpenedLanguagesStorageKey, JSON.stringify(this.historicalWorkspaceOpenedLanguageIds.toJSON()), StorageScope.WORKSPACE, StorageTarget.MACHINE);
 				this.dirtyBiases = true;
+				consoleObservableLogger.debug(`<<< Exiting initEditorOpenedListeners(storageService=${storageService})`);
 			}
 		}));
 	}
@@ -203,6 +225,7 @@ export class LanguageDetectionWorkerClient extends Disposable {
 		workerTextModelSyncClient: WorkerTextModelSyncClient;
 	} {
 		if (!this.worker) {
+			consoleObservableLogger.debug('>>> Entering _getOrCreateLanguageDetectionWorker()');
 			const workerClient = this._register(this._webWorkerService.createWorkerClient<ILanguageDetectionWorker>(
 				new WebWorkerDescriptor({
 					esmModuleLocation: FileAccess.asBrowserUri('vs/workbench/services/languageDetection/browser/languageDetectionWebWorkerMain.js'),
@@ -218,24 +241,33 @@ export class LanguageDetectionWorkerClient extends Disposable {
 				$getWeightsUri: async () => this.getWeightsUri(),
 			});
 			const workerTextModelSyncClient = this._register(WorkerTextModelSyncClient.create(workerClient, this._modelService));
+			consoleObservableLogger.debug(`_getOrCreateLanguageDetectionWorker(): workerClient → ${workerClient}`);
+			consoleObservableLogger.debug(`_getOrCreateLanguageDetectionWorker(): workerTextModelSyncClient → ${workerTextModelSyncClient}`);
 			this.worker = { workerClient, workerTextModelSyncClient };
 		}
+		consoleObservableLogger.debug(`_getOrCreateLanguageDetectionWorker(): this.worker → ${this.worker}`);
 		return this.worker;
 	}
 
 	private _guessLanguageIdByUri(uri: URI): string | undefined {
 		const guess = this._languageService.guessLanguageIdByFilepathOrFirstLine(uri);
+		consoleObservableLogger.debug(`_guessLanguageIdByUri(uri=${uri}): guess → ${guess}`);
 		if (guess && guess !== 'unknown') {
+			consoleObservableLogger.debug(`>>> Entering _guessLanguageIdByUri(uri=${uri})`);
+		consoleObservableLogger.debug(`<<< Exiting _guessLanguageIdByUri(uri=${uri})`);
 			return guess;
 		}
 		return undefined;
 	}
 
 	async getIndexJsUri() {
+		consoleObservableLogger.debug('>>> Entering getIndexJsUri()');
+		consoleObservableLogger.debug('<<< Exiting getIndexJsUri()');
 		return this._indexJsUri;
 	}
 
 	getLanguageId(languageIdOrExt: string | undefined) {
+		consoleObservableLogger.debug(`>>> Entering getLanguageId(languageIdOrExt=${languageIdOrExt})`);
 		if (!languageIdOrExt) {
 			return undefined;
 		}
@@ -244,29 +276,38 @@ export class LanguageDetectionWorkerClient extends Disposable {
 		}
 		const guessed = this._guessLanguageIdByUri(URI.file(`file.${languageIdOrExt}`));
 		if (!guessed || guessed === 'unknown') {
+		consoleObservableLogger.debug(`getLanguageId(languageIdOrExt=${languageIdOrExt}): guessed → ${guessed}`);
 			return undefined;
 		}
 		return guessed;
 	}
 
 	async getModelJsonUri() {
+		consoleObservableLogger.debug('>>> Entering getModelJsonUri()');
+		consoleObservableLogger.debug('<<< Exiting getModelJsonUri()');
 		return this._modelJsonUri;
 	}
 
 	async getWeightsUri() {
+		consoleObservableLogger.debug('>>> Entering getWeightsUri()');
+		consoleObservableLogger.debug('<<< Exiting getWeightsUri()');
 		return this._weightsUri;
 	}
 
 	async getRegexpModelUri() {
+		consoleObservableLogger.debug('>>> Entering getRegexpModelUri()');
+		consoleObservableLogger.debug('<<< Exiting getRegexpModelUri()');
 		return this._regexpModelUri;
 	}
 
 	async sendTelemetryEvent(languages: string[], confidences: number[], timeSpent: number): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering sendTelemetryEvent(languages=${languages},confidences=${confidences},timeSpent=${timeSpent})`);
 		this._telemetryService.publicLog2<ILanguageDetectionStats, LanguageDetectionStatsClassification>(LanguageDetectionStatsId, {
 			languages: languages.join(','),
 			confidences: confidences.join(','),
 			timeSpent
 		});
+		consoleObservableLogger.debug(`<<< Exiting sendTelemetryEvent(languages=${languages},confidences=${confidences},timeSpent=${timeSpent})`);
 	}
 
 	public async detectLanguage(resource: URI, langBiases: Record<string, number> | undefined, preferHistory: boolean, supportedLangs?: string[]): Promise<string | undefined> {

@@ -18,27 +18,38 @@ import type { IAgentHostClientTelemetryContext } from './agentHostTelemetry.js';
 import type { ResolveSessionConfigResult, SessionConfigCompletionsResult } from './state/protocol/commands.js';
 import { ProtectedResourceMetadata, type Changeset, type ChatOrigin, type ConfigSchema, type MessageAttachment, type ModelSelection, type AgentSelection, type SessionActiveClient, type ToolCallPendingConfirmationState, type ToolDefinition, ChangesSummary } from './state/protocol/state.js';
 import type { AuthRequiredParams, SessionAction, ChatAction } from './state/sessionActions.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { ChatInputResponseKind, ChatOriginKind, SessionStatus, buildSubagentChatUri, parseRequiredSessionUriFromChatUri, type AgentCapabilities, type ClientPluginCustomization, type Customization, type ISessionFolderPickerDecision, type Message, type PendingMessage, type ChatInputAnswer, type SessionMeta, type ToolCallResult, type Turn, type PolicyState } from './state/sessionState.js';
 
 /** Error returned when the Agent Host process cannot be started. */
 export class AgentHostStartError extends Error {
 	constructor(message: string, readonly fatal = false) {
 		super(message);
+		consoleObservableLogger.debug(`>>> Entering constructor(message=${message},fatal=${fatal})`);
+		consoleObservableLogger.debug(`<<< Exiting constructor(message=${message},fatal=${fatal})`);
 	}
 }
 
 export function isInvalidUtilityProcessConfigurationMessage(message: string): boolean {
+	consoleObservableLogger.debug(`>>> Entering isInvalidUtilityProcessConfigurationMessage(message=${message})`);
+	consoleObservableLogger.debug(`<<< Exiting isInvalidUtilityProcessConfigurationMessage(message=${message})`);
 	return /^Invalid value for (?:args|env|execArgv)$/.test(message);
 }
 
 export function isFatalAgentHostStartError(error: unknown): error is TypeError {
+	consoleObservableLogger.debug(`>>> Entering isFatalAgentHostStartError(error=${error})`);
+	consoleObservableLogger.debug(`<<< Exiting isFatalAgentHostStartError(error=${error})`);
 	return error instanceof TypeError && isInvalidUtilityProcessConfigurationMessage(error.message);
 }
 
 export function toFatalAgentHostStartError(error: Error): AgentHostStartError {
+	consoleObservableLogger.debug(`>>> Entering toFatalAgentHostStartError(error=${error})`);
 	const startError = new AgentHostStartError(error.message, true);
+	consoleObservableLogger.debug(`toFatalAgentHostStartError(error=${error}): startError → ${startError}`);
 	startError.name = error.name;
 	startError.stack = error.stack;
+	consoleObservableLogger.debug(`toFatalAgentHostStartError(error=${error}): startError.name → ${startError.name}`);
+	consoleObservableLogger.debug(`toFatalAgentHostStartError(error=${error}): startError.stack → ${startError.stack}`);
 	return startError;
 }
 
@@ -325,6 +336,8 @@ export const GITHUB_REPO_PROTECTED_RESOURCE: ProtectedResourceMetadata = {
  * {@link ProtectedResourceMetadata.required}).
  */
 export function protectedResourcesRequireGitHubCopilotSignIn(resources: readonly ProtectedResourceMetadata[]): boolean {
+	consoleObservableLogger.debug(`>>> Entering protectedResourcesRequireGitHubCopilotSignIn(resources=${resources})`);
+	consoleObservableLogger.debug(`<<< Exiting protectedResourcesRequireGitHubCopilotSignIn(resources=${resources})`);
 	return resources.some(resource =>
 		resource.resource === GITHUB_COPILOT_PROTECTED_RESOURCE.resource && resource.required !== false);
 }
@@ -455,6 +468,8 @@ export function resolveAgentChatContext(configurationResourceOrContext: AgentCha
 		? { configurationResource: configurationResourceOrContext, resource }
 		: configurationResourceOrContext;
 	if (!isEqual(context.resource, context.configurationResource) && !isEqual(context.resource, resource)) {
+		consoleObservableLogger.debug(`>>> Entering resolveAgentChatContext(configurationResourceOrContext=${configurationResourceOrContext},resource=${resource})`);
+	consoleObservableLogger.debug(`<<< Exiting resolveAgentChatContext(configurationResourceOrContext=${configurationResourceOrContext},resource=${resource})`);
 		throw new Error(`Chat context resource must be the configuration resource or addressed chat: ${context.resource.toString()}`);
 	}
 	return context;
@@ -465,6 +480,8 @@ export function resolveAgentChatContext(configurationResourceOrContext: AgentCha
  * chat operation. See {@link IAgentChatContext.origin} for absence semantics.
  */
 export function resolveAgentChatOrigin(context?: URI | IAgentChatContext): ChatOrigin | undefined {
+	consoleObservableLogger.debug(`>>> Entering resolveAgentChatOrigin(context=${context})`);
+	consoleObservableLogger.debug(`<<< Exiting resolveAgentChatOrigin(context=${context})`);
 	return context && !URI.isUri(context) ? context.origin : undefined;
 }
 
@@ -475,7 +492,9 @@ export function resolveAgentChatOrigin(context?: URI | IAgentChatContext): ChatO
  * to the spawning chat without consulting shared host state.
  */
 export function resolveSubagentChatParent(context?: URI | IAgentChatContext): IAgentSpawnedChatParent | undefined {
+	consoleObservableLogger.debug(`>>> Entering resolveSubagentChatParent(context=${context})`);
 	const origin = resolveAgentChatOrigin(context);
+	consoleObservableLogger.debug(`resolveSubagentChatParent(context=${context}): origin → ${origin}`);
 	return origin?.kind === ChatOriginKind.Tool ? { chat: URI.parse(origin.chat), toolCallId: origin.toolCallId } : undefined;
 }
 
@@ -485,10 +504,14 @@ export function resolveSubagentChatParent(context?: URI | IAgentChatContext): IA
  * for absence semantics.
  */
 export function resolveAgentHostCustomizations(context?: URI | IAgentChatContext): readonly Customization[] | undefined {
+	consoleObservableLogger.debug(`>>> Entering resolveAgentHostCustomizations(context=${context})`);
+	consoleObservableLogger.debug(`<<< Exiting resolveAgentHostCustomizations(context=${context})`);
 	return context && !URI.isUri(context) ? context.customizations : undefined;
 }
 
 export function resolveAgentHostInstructions(context?: URI | IAgentChatContext): readonly string[] | undefined {
+	consoleObservableLogger.debug(`>>> Entering resolveAgentHostInstructions(context=${context})`);
+	consoleObservableLogger.debug(`<<< Exiting resolveAgentHostInstructions(context=${context})`);
 	return context && !URI.isUri(context) ? context.hostInstructions : undefined;
 }
 
@@ -648,6 +671,7 @@ const SUBAGENT_CHAT_TITLE_MAX_LENGTH = 60;
 export function subagentChatTitle(taskDescription: string | undefined, agentDisplayName: string | undefined): string {
 	const task = taskDescription?.trim();
 	if (task) {
+		consoleObservableLogger.debug(`>>> Entering subagentChatTitle(taskDescription=${taskDescription},agentDisplayName=${agentDisplayName})`);
 		return truncate(task, SUBAGENT_CHAT_TITLE_MAX_LENGTH);
 	}
 	return agentDisplayName?.trim() || 'Subagent';
@@ -668,6 +692,9 @@ export namespace SubagentChatSignal {
 	 */
 	export function toSpawnEvent(signal: AgentSignal): IAgentSpawnChatEvent | undefined {
 		if (signal.kind !== 'subagent_started') {
+			consoleObservableLogger.debug(`>>> Entering toSpawnEvent(signal=${signal})`);
+			consoleObservableLogger.error(`Exception in toSpawnEvent(signal=${signal}): (no error binding)`);
+			consoleObservableLogger.debug(`<<< Exiting toSpawnEvent(signal=${signal})`);
 			return undefined;
 		}
 		let session: string;
@@ -969,7 +996,9 @@ export namespace AgentSession {
 	 * Accepts both a URI object and a URI string.
 	 */
 	export function id(session: URI | string): string {
+		consoleObservableLogger.debug(`>>> Entering id(session=${session})`);
 		const parsed = typeof session === 'string' ? URI.parse(session) : session;
+		consoleObservableLogger.debug(`id(session=${session}): parsed → ${parsed}`);
 		return parsed.path.substring(1);
 	}
 
@@ -978,7 +1007,9 @@ export namespace AgentSession {
 	 * Accepts both a URI object and a URI string.
 	 */
 	export function provider(session: URI | string): AgentProvider | undefined {
+		consoleObservableLogger.debug(`>>> Entering provider(session=${session})`);
 		const parsed = typeof session === 'string' ? URI.parse(session) : session;
+		consoleObservableLogger.debug(`provider(session=${session}): parsed → ${parsed}`);
 		return parsed.scheme || undefined;
 	}
 }

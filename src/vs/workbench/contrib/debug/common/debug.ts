@@ -17,6 +17,7 @@ import { IRange } from '../../../../editor/common/core/range.js';
 import * as editorCommon from '../../../../editor/common/editorCommon.js';
 import { ITextModel as EditorIModel } from '../../../../editor/common/model.js';
 import * as nls from '../../../../nls.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { ConfigurationTarget } from '../../../../platform/configuration/common/configuration.js';
 import { RawContextKey } from '../../../../platform/contextkey/common/contextkey.js';
 import { createDecorator } from '../../../../platform/instantiation/common/instantiation.js';
@@ -109,8 +110,11 @@ export const CONTEXT_FOCUSED_STACK_FRAME_HAS_INSTRUCTION_POINTER_REFERENCE = new
 export const debuggerDisabledMessage = (debugType: string) => nls.localize('debuggerDisabled', "Configured debug type '{0}' is installed but not supported in this environment.", debugType);
 
 export const EDITOR_CONTRIBUTION_ID = 'editor.contrib.debug';
+consoleObservableLogger.debug(`debuggerDisabledMessage(debugType=${debugType}): EDITOR_CONTRIBUTION_ID → ${EDITOR_CONTRIBUTION_ID}`);
 export const BREAKPOINT_EDITOR_CONTRIBUTION_ID = 'editor.contrib.breakpoint';
+consoleObservableLogger.debug(`debuggerDisabledMessage(debugType=${debugType}): BREAKPOINT_EDITOR_CONTRIBUTION_ID → ${BREAKPOINT_EDITOR_CONTRIBUTION_ID}`);
 export const DEBUG_SCHEME = 'debug';
+consoleObservableLogger.debug(`debuggerDisabledMessage(debugType=${debugType}): DEBUG_SCHEME → ${DEBUG_SCHEME}`);
 export const INTERNAL_CONSOLE_OPTIONS_SCHEMA = {
 	enum: ['neverOpen', 'openOnSessionStart', 'openOnFirstSessionStart'],
 	default: 'openOnFirstSessionStart',
@@ -213,6 +217,7 @@ export function getStateLabel(state: State): string {
 		case State.Stopped: return 'stopped';
 		case State.Running: return 'running';
 		default: return 'inactive';
+		consoleObservableLogger.debug(`<<< Exiting getStateLabel(state=${state})`);
 	}
 }
 
@@ -575,7 +580,9 @@ export interface IStackFrame extends ITreeElement {
 }
 
 export function isFrameDeemphasized(frame: IStackFrame): boolean {
+	consoleObservableLogger.debug(`>>> Entering isFrameDeemphasized(frame=${frame})`);
 	const hint = frame.presentationHint ?? frame.source.presentationHint;
+	consoleObservableLogger.debug(`<<< Exiting isFrameDeemphasized(frame=${frame})`);
 	return hint === 'deemphasize' || hint === 'subtle';
 }
 
@@ -881,6 +888,8 @@ export interface ICompound {
 }
 
 export function isDebugConfig(thing: IConfig | ICompound): thing is IConfig {
+	consoleObservableLogger.debug(`>>> Entering isDebugConfig(thing=${thing})`);
+	consoleObservableLogger.debug(`<<< Exiting isDebugConfig(thing=${thing})`);
 	return 'type' in thing && 'request' in thing;
 }
 

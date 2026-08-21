@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -45,13 +46,16 @@ export class FoldingModel implements IDisposable {
 	public get decorationProvider() { return this._decorationProvider; }
 
 	constructor(textModel: ITextModel, decorationProvider: IDecorationProvider) {
+		consoleObservableLogger.debug(`>>> Entering constructor(textModel=${textModel},decorationProvider=${decorationProvider})`);
 		this._textModel = textModel;
 		this._decorationProvider = decorationProvider;
 		this._regions = new FoldingRegions(new Uint32Array(0), new Uint32Array(0));
+		consoleObservableLogger.debug(`constructor(textModel=${textModel},decorationProvider=${decorationProvider}): this._textModel → ${this._textModel}`);
 		this._editorDecorationIds = [];
 	}
 
 	public toggleCollapseState(toggledRegions: FoldingRegion[]) {
+		consoleObservableLogger.debug(`>>> Entering toggleCollapseState(toggledRegions=${toggledRegions})`);
 		if (!toggledRegions.length) {
 			return;
 		}
@@ -61,19 +65,25 @@ export class FoldingModel implements IDisposable {
 		this._decorationProvider.changeDecorations(accessor => {
 			let k = 0; // index from [0 ... this.regions.length]
 			let dirtyRegionEndLine = -1; // end of the range where decorations need to be updated
+			consoleObservableLogger.debug(`toggleCollapseState(toggledRegions=${toggledRegions}): dirtyRegionEndLine → ${dirtyRegionEndLine}`);
 			let lastHiddenLine = -1; // the end of the last hidden lines
+			consoleObservableLogger.debug(`toggleCollapseState(toggledRegions=${toggledRegions}): lastHiddenLine → ${lastHiddenLine}`);
 			const updateDecorationsUntil = (index: number) => {
+				consoleObservableLogger.debug(`>>> Entering updateDecorationsUntil(index=${index})`);
 				while (k < index) {
 					const endLineNumber = this._regions.getEndLineNumber(k);
+					consoleObservableLogger.debug(`updateDecorationsUntil(index=${index}): endLineNumber → ${endLineNumber}`);
 					const isCollapsed = this._regions.isCollapsed(k);
 					if (endLineNumber <= dirtyRegionEndLine) {
 						const isManual = this.regions.getSource(k) !== FoldSource.provider;
+						consoleObservableLogger.debug(`updateDecorationsUntil(index=${index}): isManual → ${isManual}`);
 						accessor.changeDecorationOptions(this._editorDecorationIds[k], this._decorationProvider.getDecorationOption(isCollapsed, endLineNumber <= lastHiddenLine, isManual));
 					}
 					if (isCollapsed && endLineNumber > lastHiddenLine) {
 						lastHiddenLine = endLineNumber;
 					}
 					k++;
+					consoleObservableLogger.debug(`updateDecorationsUntil(index=${index}): isCollapsed → ${isCollapsed}`);
 				}
 			};
 			for (const region of toggledRegions) {
@@ -85,6 +95,7 @@ export class FoldingModel implements IDisposable {
 					updateDecorationsUntil(index); // update all decorations up to current index using the old dirtyRegionEndLine
 
 					const newCollapseState = !this._regions.isCollapsed(index);
+					consoleObservableLogger.debug(`toggleCollapseState(toggledRegions=${toggledRegions}): newCollapseState → ${newCollapseState}`);
 					this._regions.setCollapsed(index, newCollapseState);
 
 					dirtyRegionEndLine = Math.max(dirtyRegionEndLine, this._regions.getEndLineNumber(index));
@@ -93,11 +104,15 @@ export class FoldingModel implements IDisposable {
 			updateDecorationsUntil(this._regions.length);
 		});
 		this._updateEventEmitter.fire({ model: this, collapseStateChanged: toggledRegions });
+		consoleObservableLogger.debug(`<<< Exiting toggleCollapseState(toggledRegions=${toggledRegions})`);
 	}
 
 	public removeManualRanges(ranges: readonly IRange[]) {
+		consoleObservableLogger.debug(`>>> Entering removeManualRanges(ranges=${ranges})`);
 		const rangeIndexesToRemove = new Set<number>();
 		let removeAll = false;
+		consoleObservableLogger.debug(`removeManualRanges(ranges=${ranges}): rangeIndexesToRemove → ${rangeIndexesToRemove}`);
+		consoleObservableLogger.debug(`removeManualRanges(ranges=${ranges}): removeAll → ${removeAll}`);
 		for (const range of ranges) {
 			if (Range.isEmpty(range)) {
 				let index = this._regions.findRange(range.startLineNumber);
@@ -113,11 +128,13 @@ export class FoldingModel implements IDisposable {
 		}
 		const newFoldingRanges: FoldRange[] = new Array();
 		const intersectsSelection = (foldRange: FoldRange) => {
+			consoleObservableLogger.debug(`>>> Entering intersectsSelection(foldRange=${foldRange})`);
 			for (const range of ranges) {
 				if (!Range.isEmpty(range) && !(range.startLineNumber > foldRange.endLineNumber || foldRange.startLineNumber > range.endLineNumber)) {
 					return true;
 				}
 			}
+			consoleObservableLogger.debug(`<<< Exiting intersectsSelection(foldRange=${foldRange})`);
 			return false;
 		};
 		for (let i = 0; i < this._regions.length; i++) {
@@ -130,19 +147,29 @@ export class FoldingModel implements IDisposable {
 	}
 
 	public update(newRegions: FoldingRegions, selection?: SelectedLines): void {
+		consoleObservableLogger.debug(`>>> Entering update(newRegions=${newRegions},selection=${selection})`);
 		const foldedOrManualRanges = this._currentFoldedOrManualRanges(selection);
+		consoleObservableLogger.debug(`update(newRegions=${newRegions},selection=${selection}): foldedOrManualRanges → ${foldedOrManualRanges}`);
 		const newRanges = FoldingRegions.sanitizeAndMerge(newRegions, foldedOrManualRanges, this._textModel.getLineCount(), selection);
+		consoleObservableLogger.debug(`update(newRegions=${newRegions},selection=${selection}): newRanges → ${newRanges}`);
 		this.updatePost(FoldingRegions.fromFoldRanges(newRanges));
+		consoleObservableLogger.debug(`<<< Exiting update(newRegions=${newRegions},selection=${selection})`);
 	}
 
 	public updatePost(newRegions: FoldingRegions) {
+		consoleObservableLogger.debug(`>>> Entering updatePost(newRegions=${newRegions})`);
 		const newEditorDecorations: IModelDeltaDecoration[] = [];
 		let lastHiddenLine = -1;
+		consoleObservableLogger.debug(`updatePost(newRegions=${newRegions}): lastHiddenLine → ${lastHiddenLine}`);
 		for (let index = 0, limit = newRegions.length; index < limit; index++) {
 			const startLineNumber = newRegions.getStartLineNumber(index);
+			consoleObservableLogger.debug(`updatePost(newRegions=${newRegions}): startLineNumber → ${startLineNumber}`);
 			const endLineNumber = newRegions.getEndLineNumber(index);
+			consoleObservableLogger.debug(`updatePost(newRegions=${newRegions}): endLineNumber → ${endLineNumber}`);
 			const isCollapsed = newRegions.isCollapsed(index);
+			consoleObservableLogger.debug(`updatePost(newRegions=${newRegions}): isCollapsed → ${isCollapsed}`);
 			const isManual = newRegions.getSource(index) !== FoldSource.provider;
+			consoleObservableLogger.debug(`updatePost(newRegions=${newRegions}): isManual → ${isManual}`);
 			const decorationRange = {
 				startLineNumber: startLineNumber,
 				startColumn: this._textModel.getLineMaxColumn(startLineNumber),
@@ -157,16 +184,22 @@ export class FoldingModel implements IDisposable {
 		this._decorationProvider.changeDecorations(accessor => this._editorDecorationIds = accessor.deltaDecorations(this._editorDecorationIds, newEditorDecorations));
 		this._regions = newRegions;
 		this._updateEventEmitter.fire({ model: this });
+		consoleObservableLogger.debug(`updatePost(newRegions=${newRegions}): this._regions → ${this._regions}`);
 	}
 
 	private _currentFoldedOrManualRanges(selection?: SelectedLines): FoldRange[] {
 		const foldedRanges: FoldRange[] = [];
 		for (let i = 0, limit = this._regions.length; i < limit; i++) {
+			consoleObservableLogger.debug(`>>> Entering _currentFoldedOrManualRanges(selection=${selection})`);
 			let isCollapsed = this.regions.isCollapsed(i);
 			const source = this.regions.getSource(i);
+			consoleObservableLogger.debug(`_currentFoldedOrManualRanges(selection=${selection}): isCollapsed → ${isCollapsed}`);
+			consoleObservableLogger.debug(`_currentFoldedOrManualRanges(selection=${selection}): source → ${source}`);
 			if (isCollapsed || source !== FoldSource.provider) {
 				const foldRange = this._regions.toFoldRange(i);
+				consoleObservableLogger.debug(`_currentFoldedOrManualRanges(selection=${selection}): foldRange → ${foldRange}`);
 				const decRange = this._textModel.getDecorationRange(this._editorDecorationIds[i]);
+				consoleObservableLogger.debug(`_currentFoldedOrManualRanges(selection=${selection}): decRange → ${decRange}`);
 				if (decRange) {
 					if (isCollapsed && selection?.startsInside(decRange.startLineNumber + 1, decRange.endLineNumber)) {
 						isCollapsed = false; // uncollapse is the range is blocked
@@ -179,6 +212,7 @@ export class FoldingModel implements IDisposable {
 						source
 					});
 				}
+			consoleObservableLogger.debug(`<<< Exiting _currentFoldedOrManualRanges(selection=${selection})`);
 			}
 		}
 
@@ -190,9 +224,11 @@ export class FoldingModel implements IDisposable {
 	 */
 	public getMemento(): CollapseMemento | undefined {
 		const foldedOrManualRanges = this._currentFoldedOrManualRanges();
+		consoleObservableLogger.debug(`getMemento(): foldedOrManualRanges → ${foldedOrManualRanges}`);
 		const result: ILineMemento[] = [];
 		const maxLineNumber = this._textModel.getLineCount();
 		for (let i = 0, limit = foldedOrManualRanges.length; i < limit; i++) {
+			consoleObservableLogger.debug('>>> Entering getMemento()');
 			const range = foldedOrManualRanges[i];
 			if (range.startLineNumber >= range.endLineNumber || range.startLineNumber < 1 || range.endLineNumber > maxLineNumber) {
 				continue;
@@ -213,16 +249,19 @@ export class FoldingModel implements IDisposable {
 	 * Apply persisted state, for persistence only
 	 */
 	public applyMemento(state: CollapseMemento) {
+		consoleObservableLogger.debug(`>>> Entering applyMemento(state=${state})`);
 		if (!Array.isArray(state)) {
 			return;
 		}
 		const rangesToRestore: FoldRange[] = [];
 		const maxLineNumber = this._textModel.getLineCount();
+		consoleObservableLogger.debug(`applyMemento(state=${state}): maxLineNumber → ${maxLineNumber}`);
 		for (const range of state) {
 			if (range.startLineNumber >= range.endLineNumber || range.startLineNumber < 1 || range.endLineNumber > maxLineNumber) {
 				continue;
 			}
 			const checksum = this._getLinesChecksum(range.startLineNumber + 1, range.endLineNumber);
+			consoleObservableLogger.debug(`applyMemento(state=${state}): checksum → ${checksum}`);
 			if (!range.checksum || checksum === range.checksum) {
 				rangesToRestore.push({
 					startLineNumber: range.startLineNumber,
@@ -236,17 +275,22 @@ export class FoldingModel implements IDisposable {
 
 		const newRanges = FoldingRegions.sanitizeAndMerge(this._regions, rangesToRestore, maxLineNumber);
 		this.updatePost(FoldingRegions.fromFoldRanges(newRanges));
+		consoleObservableLogger.debug(`applyMemento(state=${state}): newRanges → ${newRanges}`);
 	}
 
 	private _getLinesChecksum(lineNumber1: number, lineNumber2: number): number {
+		consoleObservableLogger.debug(`>>> Entering _getLinesChecksum(lineNumber1=${lineNumber1},lineNumber2=${lineNumber2})`);
 		const h = hash(this._textModel.getLineContent(lineNumber1)
 			+ this._textModel.getLineContent(lineNumber2));
+		consoleObservableLogger.debug(`_getLinesChecksum(lineNumber1=${lineNumber1},lineNumber2=${lineNumber2}): h → ${h}`);
 		return h % 1000000; // 6 digits is plenty
 	}
 
 	public dispose() {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		this._decorationProvider.removeDecorations(this._editorDecorationIds);
 		this._updateEventEmitter.dispose();
+		consoleObservableLogger.debug('<<< Exiting dispose()');
 	}
 
 	getAllRegionsAtLine(lineNumber: number, filter?: (r: FoldingRegion, level: number) => boolean): FoldingRegion[] {
@@ -256,6 +300,7 @@ export class FoldingModel implements IDisposable {
 			let level = 1;
 			while (index >= 0) {
 				const current = this._regions.toRegion(index);
+				consoleObservableLogger.debug(`getAllRegionsAtLine(lineNumber=${lineNumber},filter=${filter}): current → ${current}`);
 				if (!filter || filter(current, level)) {
 					result.push(current);
 				}
@@ -268,9 +313,11 @@ export class FoldingModel implements IDisposable {
 
 	getRegionAtLine(lineNumber: number): FoldingRegion | null {
 		if (this._regions) {
+			consoleObservableLogger.debug(`>>> Entering getRegionAtLine(lineNumber=${lineNumber})`);
 			const index = this._regions.findRange(lineNumber);
 			if (index >= 0) {
 				return this._regions.toRegion(index);
+			consoleObservableLogger.debug(`<<< Exiting getRegionAtLine(lineNumber=${lineNumber})`);
 			}
 		}
 		return null;
@@ -282,6 +329,7 @@ export class FoldingModel implements IDisposable {
 		const endLineNumber = region ? region.endLineNumber : Number.MAX_VALUE;
 
 		if (filter && filter.length === 2) {
+			consoleObservableLogger.debug(`>>> Entering getRegionsInside(region=${region},filter=${filter})`);
 			const levelStack: FoldingRegion[] = [];
 			for (let i = index, len = this._regions.length; i < len; i++) {
 				const current = this._regions.toRegion(i);
@@ -324,6 +372,7 @@ type RegionFilterWithLevel = (r: FoldingRegion, level: number) => boolean;
  * @param lineNumbers the location of the regions to collapse or expand, or if not set, all regions in the model.
  */
 export function toggleCollapseState(foldingModel: FoldingModel, levels: number, lineNumbers: number[]) {
+	consoleObservableLogger.debug(`>>> Entering toggleCollapseState(foldingModel=${foldingModel},levels=${levels},lineNumbers=${lineNumbers})`);
 	const toToggle: FoldingRegion[] = [];
 	for (const lineNumber of lineNumbers) {
 		const region = foldingModel.getRegionAtLine(lineNumber);
@@ -332,6 +381,7 @@ export function toggleCollapseState(foldingModel: FoldingModel, levels: number, 
 			toToggle.push(region);
 			if (levels > 1) {
 				const regionsInside = foldingModel.getRegionsInside(region, (r, level: number) => r.isCollapsed !== doCollapse && level < levels);
+				consoleObservableLogger.debug(`toggleCollapseState(foldingModel=${foldingModel},levels=${levels},lineNumbers=${lineNumbers}): regionsInside → ${regionsInside}`);
 				toToggle.push(...regionsInside);
 			}
 		}
@@ -349,8 +399,10 @@ export function toggleCollapseState(foldingModel: FoldingModel, levels: number, 
 export function setCollapseStateLevelsDown(foldingModel: FoldingModel, doCollapse: boolean, levels = Number.MAX_VALUE, lineNumbers?: number[]): void {
 	const toToggle: FoldingRegion[] = [];
 	if (lineNumbers && lineNumbers.length > 0) {
+		consoleObservableLogger.debug(`>>> Entering setCollapseStateLevelsDown(foldingModel=${foldingModel},doCollapse=${doCollapse},levels=${levels},lineNumbers=${lineNumbers})`);
 		for (const lineNumber of lineNumbers) {
 			const region = foldingModel.getRegionAtLine(lineNumber);
+			consoleObservableLogger.debug(`setCollapseStateLevelsDown(foldingModel=${foldingModel},doCollapse=${doCollapse},levels=${levels},lineNumbers=${lineNumbers}): region → ${region}`);
 			if (region) {
 				if (region.isCollapsed !== doCollapse) {
 					toToggle.push(region);
@@ -360,9 +412,11 @@ export function setCollapseStateLevelsDown(foldingModel: FoldingModel, doCollaps
 					toToggle.push(...regionsInside);
 				}
 			}
+		consoleObservableLogger.debug(`<<< Exiting setCollapseStateLevelsDown(foldingModel=${foldingModel},doCollapse=${doCollapse},levels=${levels},lineNumbers=${lineNumbers})`);
 		}
 	} else {
 		const regionsInside = foldingModel.getRegionsInside(null, (r, level: number) => r.isCollapsed !== doCollapse && level < levels);
+		consoleObservableLogger.debug(`setCollapseStateLevelsDown(foldingModel=${foldingModel},doCollapse=${doCollapse},levels=${levels},lineNumbers=${lineNumbers}): regionsInside → ${regionsInside}`);
 		toToggle.push(...regionsInside);
 	}
 	foldingModel.toggleCollapseState(toToggle);
@@ -377,8 +431,11 @@ export function setCollapseStateLevelsDown(foldingModel: FoldingModel, doCollaps
 export function setCollapseStateLevelsUp(foldingModel: FoldingModel, doCollapse: boolean, levels: number, lineNumbers: number[]): void {
 	const toToggle: FoldingRegion[] = [];
 	for (const lineNumber of lineNumbers) {
+		consoleObservableLogger.debug(`>>> Entering setCollapseStateLevelsUp(foldingModel=${foldingModel},doCollapse=${doCollapse},levels=${levels},lineNumbers=${lineNumbers})`);
 		const regions = foldingModel.getAllRegionsAtLine(lineNumber, (region, level) => region.isCollapsed !== doCollapse && level <= levels);
 		toToggle.push(...regions);
+		consoleObservableLogger.debug(`<<< Exiting setCollapseStateLevelsUp(foldingModel=${foldingModel},doCollapse=${doCollapse},levels=${levels},lineNumbers=${lineNumbers})`);
+		consoleObservableLogger.debug(`setCollapseStateLevelsUp(foldingModel=${foldingModel},doCollapse=${doCollapse},levels=${levels},lineNumbers=${lineNumbers}): regions → ${regions}`);
 	}
 	foldingModel.toggleCollapseState(toToggle);
 }
@@ -391,6 +448,7 @@ export function setCollapseStateLevelsUp(foldingModel: FoldingModel, doCollapse:
 export function setCollapseStateUp(foldingModel: FoldingModel, doCollapse: boolean, lineNumbers: number[]): void {
 	const toToggle: FoldingRegion[] = [];
 	for (const lineNumber of lineNumbers) {
+		consoleObservableLogger.debug(`>>> Entering setCollapseStateUp(foldingModel=${foldingModel},doCollapse=${doCollapse},lineNumbers=${lineNumbers})`);
 		const regions = foldingModel.getAllRegionsAtLine(lineNumber, (region,) => region.isCollapsed !== doCollapse);
 		if (regions.length > 0) {
 			toToggle.push(regions[0]);
@@ -405,9 +463,12 @@ export function setCollapseStateUp(foldingModel: FoldingModel, doCollapse: boole
  * @param doCollapse Whether to collapse or expand
 */
 export function setCollapseStateAtLevel(foldingModel: FoldingModel, foldLevel: number, doCollapse: boolean, blockedLineNumbers: number[]): void {
+	consoleObservableLogger.debug(`>>> Entering setCollapseStateAtLevel(foldingModel=${foldingModel},foldLevel=${foldLevel},doCollapse=${doCollapse},blockedLineNumbers=${blockedLineNumbers})`);
 	const filter = (region: FoldingRegion, level: number) => level === foldLevel && region.isCollapsed !== doCollapse && !blockedLineNumbers.some(line => region.containsLine(line));
 	const toToggle = foldingModel.getRegionsInside(null, filter);
+	consoleObservableLogger.debug(`setCollapseStateAtLevel(foldingModel=${foldingModel},foldLevel=${foldLevel},doCollapse=${doCollapse},blockedLineNumbers=${blockedLineNumbers}): toToggle → ${toToggle}`);
 	foldingModel.toggleCollapseState(toToggle);
+	consoleObservableLogger.debug(`<<< Exiting setCollapseStateAtLevel(foldingModel=${foldingModel},foldLevel=${foldLevel},doCollapse=${doCollapse},blockedLineNumbers=${blockedLineNumbers})`);
 }
 
 /**
@@ -418,14 +479,17 @@ export function setCollapseStateAtLevel(foldingModel: FoldingModel, foldLevel: n
 export function setCollapseStateForRest(foldingModel: FoldingModel, doCollapse: boolean, blockedLineNumbers: number[]): void {
 	const filteredRegions: FoldingRegion[] = [];
 	for (const lineNumber of blockedLineNumbers) {
+		consoleObservableLogger.debug(`>>> Entering setCollapseStateForRest(foldingModel=${foldingModel},doCollapse=${doCollapse},blockedLineNumbers=${blockedLineNumbers})`);
 		const regions = foldingModel.getAllRegionsAtLine(lineNumber, undefined);
 		if (regions.length > 0) {
+			consoleObservableLogger.debug(`setCollapseStateForRest(foldingModel=${foldingModel},doCollapse=${doCollapse},blockedLineNumbers=${blockedLineNumbers}): regions → ${regions}`);
 			filteredRegions.push(regions[0]);
 		}
 	}
 	const filter = (region: FoldingRegion) => filteredRegions.every((filteredRegion) => !filteredRegion.containedBy(region) && !region.containedBy(filteredRegion)) && region.isCollapsed !== doCollapse;
 	const toToggle = foldingModel.getRegionsInside(null, filter);
 	foldingModel.toggleCollapseState(toToggle);
+	consoleObservableLogger.debug(`setCollapseStateForRest(foldingModel=${foldingModel},doCollapse=${doCollapse},blockedLineNumbers=${blockedLineNumbers}): toToggle → ${toToggle}`);
 }
 
 /**
@@ -437,6 +501,7 @@ export function setCollapseStateForMatchingLines(foldingModel: FoldingModel, reg
 	const regions = foldingModel.regions;
 	const toToggle: FoldingRegion[] = [];
 	for (let i = regions.length - 1; i >= 0; i--) {
+		consoleObservableLogger.debug(`>>> Entering setCollapseStateForMatchingLines(foldingModel=${foldingModel},regExp=${regExp},doCollapse=${doCollapse})`);
 		if (doCollapse !== regions.isCollapsed(i)) {
 			const startLineNumber = regions.getStartLineNumber(i);
 			if (regExp.test(editorModel.getLineContent(startLineNumber))) {
@@ -455,8 +520,10 @@ export function setCollapseStateForType(foldingModel: FoldingModel, type: string
 	const regions = foldingModel.regions;
 	const toToggle: FoldingRegion[] = [];
 	for (let i = regions.length - 1; i >= 0; i--) {
+		consoleObservableLogger.debug(`>>> Entering setCollapseStateForType(foldingModel=${foldingModel},type=${type},doCollapse=${doCollapse})`);
 		if (doCollapse !== regions.isCollapsed(i) && type === regions.getType(i)) {
 			toToggle.push(regions.toRegion(i));
+		consoleObservableLogger.debug(`<<< Exiting setCollapseStateForType(foldingModel=${foldingModel},type=${type},doCollapse=${doCollapse})`);
 		}
 	}
 	foldingModel.toggleCollapseState(toToggle);
@@ -473,6 +540,7 @@ export function getParentFoldLine(lineNumber: number, foldingModel: FoldingModel
 	let startLineNumber: number | null = null;
 	const foldingRegion = foldingModel.getRegionAtLine(lineNumber);
 	if (foldingRegion !== null) {
+		consoleObservableLogger.debug(`>>> Entering getParentFoldLine(lineNumber=${lineNumber},foldingModel=${foldingModel})`);
 		startLineNumber = foldingRegion.startLineNumber;
 		// If current line is not the start of the current fold, go to top line of current fold. If not, go to parent fold
 		if (lineNumber === startLineNumber) {
@@ -498,6 +566,7 @@ export function getPreviousFoldLine(lineNumber: number, foldingModel: FoldingMod
 	let foldingRegion = foldingModel.getRegionAtLine(lineNumber);
 	// If on the folding range start line, go to previous sibling.
 	if (foldingRegion !== null && foldingRegion.startLineNumber === lineNumber) {
+		consoleObservableLogger.debug(`>>> Entering getPreviousFoldLine(lineNumber=${lineNumber},foldingModel=${foldingModel})`);
 		// If current line is not the start of the current fold, go to top line of current fold. If not, go to previous fold.
 		if (lineNumber !== foldingRegion.startLineNumber) {
 			return foldingRegion.startLineNumber;
@@ -505,6 +574,7 @@ export function getPreviousFoldLine(lineNumber: number, foldingModel: FoldingMod
 			// Find min line number to stay within parent.
 			const expectedParentIndex = foldingRegion.parentIndex;
 			let minLineNumber = 0;
+			consoleObservableLogger.debug(`getPreviousFoldLine(lineNumber=${lineNumber},foldingModel=${foldingModel}): minLineNumber → ${minLineNumber}`);
 			if (expectedParentIndex !== -1) {
 				minLineNumber = foldingModel.regions.getStartLineNumber(foldingRegion.parentIndex);
 			}
@@ -556,9 +626,11 @@ export function getNextFoldLine(lineNumber: number, foldingModel: FoldingModel):
 	let foldingRegion = foldingModel.getRegionAtLine(lineNumber);
 	// If on the folding range start line, go to next sibling.
 	if (foldingRegion !== null && foldingRegion.startLineNumber === lineNumber) {
+		consoleObservableLogger.debug(`>>> Entering getNextFoldLine(lineNumber=${lineNumber},foldingModel=${foldingModel})`);
 		// Find max line number to stay within parent.
 		const expectedParentIndex = foldingRegion.parentIndex;
 		let maxLineNumber = 0;
+		consoleObservableLogger.debug(`getNextFoldLine(lineNumber=${lineNumber},foldingModel=${foldingModel}): maxLineNumber → ${maxLineNumber}`);
 		if (expectedParentIndex !== -1) {
 			maxLineNumber = foldingModel.regions.getEndLineNumber(foldingRegion.parentIndex);
 		} else if (foldingModel.regions.length === 0) {

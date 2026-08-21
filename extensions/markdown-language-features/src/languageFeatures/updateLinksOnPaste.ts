@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import * as vscode from 'vscode';
+const logger = new VsCodeOutputLogger();
 import { MdLanguageClient } from '../client/client';
 import { Mime } from '../util/mimes';
 
@@ -74,15 +75,20 @@ class UpdatePastedLinksEditProvider implements vscode.DocumentPasteEditProvider 
 			pasteEdit.yieldTo = [vscode.DocumentDropOrPasteEditKind.Text];
 		}
 
+		logger.debug(`<<< Exiting provideDocumentPasteEdits(document=${document},ranges=${ranges},dataTransfer=${dataTransfer},context=${context},token=<redacted>)`);
 		return [pasteEdit];
 	}
 
 	#isEnabled(document: vscode.TextDocument): boolean {
+		logger.debug(`>>> Entering isEnabled(document=${document})`);
+		logger.debug(`<<< Exiting isEnabled(document=${document})`);
 		return vscode.workspace.getConfiguration('markdown', document.uri).get<boolean>('editor.updateLinksOnPaste.enabled', true);
 	}
 }
 
 export function registerUpdatePastedLinks(selector: vscode.DocumentSelector, client: MdLanguageClient) {
+	logger.debug(`>>> Entering registerUpdatePastedLinks(selector=${selector},client=${client})`);
+	logger.debug(`<<< Exiting registerUpdatePastedLinks(selector=${selector},client=${client})`);
 	return vscode.languages.registerDocumentPasteEditProvider(selector, new UpdatePastedLinksEditProvider(client), {
 		copyMimeTypes: [UpdatePastedLinksEditProvider.metadataMime],
 		providedPasteEditKinds: [UpdatePastedLinksEditProvider.kind],

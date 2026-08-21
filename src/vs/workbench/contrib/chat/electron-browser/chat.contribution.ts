@@ -32,6 +32,7 @@ import { IWorkbenchLayoutService } from '../../../services/layout/browser/layout
 import { ILifecycleService, ShutdownReason } from '../../../services/lifecycle/common/lifecycle.js';
 import { ACTION_ID_NEW_CHAT, CHAT_OPEN_ACTION_ID, IChatViewOpenOptions } from '../browser/actions/chatActions.js';
 import './codexCustomizationSettings.contribution.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { AgentSessionProviders, getAgentSessionProviderName } from '../browser/agentSessions/agentSessions.js';
 import { IAgentSessionsService } from '../browser/agentSessions/agentSessionsService.js';
 import { ChatViewPaneTarget, IChatWidgetService } from '../browser/chat.js';
@@ -77,29 +78,39 @@ class ChatCommandLineHandler extends Disposable {
 	}
 
 	private registerListeners() {
+		consoleObservableLogger.debug('>>> Entering registerListeners()');
 		const handleChatRequest = (_: unknown, ...args: unknown[]) => {
+			consoleObservableLogger.debug(`>>> Entering handleChatRequest(_=${_},args=${args})`);
 			const chatArgs = args[0] as typeof this.environmentService.args.chat;
 			this.logService.trace('vscode:handleChatRequest', chatArgs);
+			consoleObservableLogger.debug(`handleChatRequest(_=${_},args=${args}): chatArgs → ${chatArgs}`);
 
 			this.prompt(chatArgs).catch(err => this.logService.error('vscode:handleChatRequest failed', err));
+			consoleObservableLogger.debug(`<<< Exiting handleChatRequest(_=${_},args=${args})`);
 		};
 		ipcRenderer.on('vscode:handleChatRequest', handleChatRequest);
+		consoleObservableLogger.error('Exception in registerListeners()');
 		this._register({ dispose: () => ipcRenderer.removeListener('vscode:handleChatRequest', handleChatRequest) });
 
 		const handleOpenChatSession = (_: unknown, ...args: unknown[]) => {
+			consoleObservableLogger.debug(`>>> Entering handleOpenChatSession(_=${_},args=${args})`);
 			const sessionUriString = args[0] as string;
 			this.logService.trace('vscode:openChatSession', sessionUriString);
 
 			const sessionResource = URI.parse(sessionUriString);
+			consoleObservableLogger.debug(`<<< Exiting handleOpenChatSession(_=${_},args=${args})`);
 			Promise.resolve(this.chatWidgetService.openSession(sessionResource, ChatViewPaneTarget))
 				.catch(err => this.logService.error('vscode:openChatSession failed', err));
 		};
 		ipcRenderer.on('vscode:openChatSession', handleOpenChatSession);
 		this._register({ dispose: () => ipcRenderer.removeListener('vscode:openChatSession', handleOpenChatSession) });
+		consoleObservableLogger.debug('<<< Exiting registerListeners()');
 	}
 
 	private async prompt(args: typeof this.environmentService.args.chat): Promise<void> {
 		if (!Array.isArray(args?._)) {
+			consoleObservableLogger.debug(`>>> Entering prompt(args=${args})`);
+			consoleObservableLogger.debug(`<<< Exiting prompt(args=${args})`);
 			return;
 		}
 
@@ -107,6 +118,7 @@ class ChatCommandLineHandler extends Disposable {
 			message: localize('copilotWorkspaceTrust', "AI features are currently only supported in trusted workspaces.")
 		});
 
+		consoleObservableLogger.debug(`prompt(args=${args}): trusted → ${trusted}`);
 		if (!trusted) {
 			return;
 		}
@@ -140,14 +152,17 @@ class ChatSuspendThrottlingHandler extends Disposable {
 		@IChatService chatService: IChatService,
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(nativeHostService=${nativeHostService},chatService=${chatService})`);
 
 		this._register(autorun(reader => {
 			const running = chatService.requestInProgressObs.read(reader);
+			consoleObservableLogger.debug(`constructor(nativeHostService=${nativeHostService},chatService=${chatService}): running → ${running}`);
 
 			// When a chat request is in progress, we must ensure that background
 			// throttling is not applied so that the chat session can continue
 			// even when the window is not in focus.
 			nativeHostService.setBackgroundThrottling(!running);
+			consoleObservableLogger.debug(`<<< Exiting constructor(nativeHostService=${nativeHostService},chatService=${chatService})`);
 		}));
 	}
 }
@@ -167,6 +182,7 @@ class ChatLifecycleHandler extends Disposable {
 		@IChatEntitlementService private readonly chatEntitlementService: IChatEntitlementService,
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(lifecycleService=${lifecycleService},agentSessionsService=${agentSessionsService},dialogService=${dialogService},widgetService=${widgetService},contextKeyService=${contextKeyService},extensionService=${extensionService},environmentService=${environmentService},chatEntitlementService=${chatEntitlementService})`);
 
 		this._register(lifecycleService.onBeforeShutdown(e => {
 			e.veto(this.shouldVetoShutdown(e.reason), 'veto.chat');
@@ -174,11 +190,14 @@ class ChatLifecycleHandler extends Disposable {
 
 		this._register(extensionService.onWillStop(e => {
 			e.veto(this.hasSessionThatWillStop(ShutdownReason.CLOSE), localize('chatRequestInProgress', "A session is in progress."));
+			consoleObservableLogger.debug(`<<< Exiting constructor(lifecycleService=${lifecycleService},agentSessionsService=${agentSessionsService},dialogService=${dialogService},widgetService=${widgetService},contextKeyService=${contextKeyService},extensionService=${extensionService},environmentService=${environmentService},chatEntitlementService=${chatEntitlementService})`);
 		}));
 	}
 
 	private hasSessionThatWillStop(reason: ShutdownReason): boolean {
 		if (this.chatEntitlementService.sentiment.hidden) {
+			consoleObservableLogger.debug(`>>> Entering hasSessionThatWillStop(reason=${reason})`);
+		consoleObservableLogger.debug(`<<< Exiting hasSessionThatWillStop(reason=${reason})`);
 			return false; // AI features are disabled
 		}
 
@@ -187,6 +206,8 @@ class ChatLifecycleHandler extends Disposable {
 
 	private shouldVetoShutdown(reason: ShutdownReason): boolean | Promise<boolean> {
 		if (this.environmentService.enableSmokeTestDriver) {
+			consoleObservableLogger.debug(`>>> Entering shouldVetoShutdown(reason=${reason})`);
+			consoleObservableLogger.debug(`<<< Exiting shouldVetoShutdown(reason=${reason})`);
 			return false;
 		}
 
@@ -223,10 +244,12 @@ class ChatLifecycleHandler extends Disposable {
 			default:
 				message = isMacintosh ? localize('quit.message', "A session is in progress. Are you sure you want to quit?") : localize('exit.message', "A session is in progress. Are you sure you want to exit?");
 				detail = isMacintosh ? localize('quit.detail', "The session will stop if you quit.") : localize('exit.detail', "The session will stop if you exit.");
+			consoleObservableLogger.debug(`<<< Exiting doShouldVetoShutdown(reason=${reason})`);
 				break;
 		}
 
 		const result = await this.dialogService.confirm({ message, detail });
+		consoleObservableLogger.debug(`doShouldVetoShutdown(reason=${reason}): result → ${result}`);
 
 		return !result.confirmed;
 	}
@@ -273,6 +296,8 @@ const AGENT_HOST_REGISTRATION_TIMEOUT_MS = 30_000;
 
 function getCopilotAgentInfo(rootState: RootState | Error | undefined): AgentInfo | undefined {
 	if (!rootState || rootState instanceof Error) {
+		consoleObservableLogger.debug(`>>> Entering getCopilotAgentInfo(rootState=${rootState})`);
+	consoleObservableLogger.debug(`<<< Exiting getCopilotAgentInfo(rootState=${rootState})`);
 		return undefined;
 	}
 	return rootState.agents.find(a => a.provider === 'copilotcli');
@@ -289,7 +314,9 @@ function getCopilotAgentInfo(rootState: RootState | Error | undefined): AgentInf
  */
 async function resolveAgentHostSessionType(agentHostService: IAgentHostService): Promise<string> {
 	const agent = getCopilotAgentInfo(agentHostService.rootState.value);
+	consoleObservableLogger.debug(`resolveAgentHostSessionType(agentHostService=${agentHostService}): agent → ${agent}`);
 	if (agent) {
+		consoleObservableLogger.debug(`>>> Entering resolveAgentHostSessionType(agentHostService=${agentHostService})`);
 		return `agent-host-${agent.provider}`;
 	}
 
@@ -318,6 +345,7 @@ async function resolveAgentHostSessionType(agentHostService: IAgentHostService):
 		}),
 	]);
 	if (!resolved) {
+	consoleObservableLogger.debug(`resolveAgentHostSessionType(agentHostService=${agentHostService}): waitForAgent → ${waitForAgent}`);
 		throw new Error('Agent host did not register a copilotcli agent within the timeout period. Ensure the agent host is enabled and running.');
 	}
 	return `agent-host-${resolved.provider}`;
@@ -328,12 +356,16 @@ async function resolveAgentHostSessionType(agentHostService: IAgentHostService):
 // Delegates to `openChatSession` so the session type picker, context keys,
 // and welcome flows all stay in sync with the dynamic per-agent path.
 async function openNewAgentHostSession(accessor: ServicesAccessor, position: ChatSessionPosition): Promise<void> {
+	consoleObservableLogger.debug(`>>> Entering openNewAgentHostSession(accessor=${accessor},position=${position})`);
 	// Snapshot the services we need synchronously — `accessor` is only valid
 	// before the first `await`. Use the instantiation service to mint a fresh
 	// accessor for the downstream `openChatSession` call.
 	const agentHostService = accessor.get(IAgentHostService);
+	consoleObservableLogger.debug(`openNewAgentHostSession(accessor=${accessor},position=${position}): agentHostService → ${agentHostService}`);
 	const instantiationService = accessor.get(IInstantiationService);
+	consoleObservableLogger.debug(`openNewAgentHostSession(accessor=${accessor},position=${position}): instantiationService → ${instantiationService}`);
 	const sessionType = await resolveAgentHostSessionType(agentHostService);
+	consoleObservableLogger.debug(`<<< Exiting openNewAgentHostSession(accessor=${accessor},position=${position})`);
 	return instantiationService.invokeFunction(innerAccessor => openChatSession(innerAccessor, {
 		type: sessionType,
 		displayName: getAgentSessionProviderName(sessionType),

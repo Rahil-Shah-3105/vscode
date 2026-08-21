@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -63,6 +64,7 @@ export class SSEParser {
 	 * @param onEvent The callback to invoke when an event is dispatched.
 	 */
 	constructor(onEvent: SSEEventHandler) {
+		consoleObservableLogger.debug(`>>> Entering constructor(onEvent=${onEvent})`);
 		this.onEventHandler = onEvent;
 		this.decoder = new TextDecoder('utf-8');
 	}
@@ -71,12 +73,16 @@ export class SSEParser {
 	 * Gets the last event ID received by this parser.
 	 */
 	public getLastEventId(): string | undefined {
+		consoleObservableLogger.debug('>>> Entering getLastEventId()');
+		consoleObservableLogger.debug('<<< Exiting getLastEventId()');
 		return this.lastEventIdBuffer;
 	}
 	/**
 	 * Gets the reconnection time in milliseconds, if one was specified by the server.
 	 */
 	public getReconnectionTime(): number | undefined {
+		consoleObservableLogger.debug('>>> Entering getReconnectionTime()');
+		consoleObservableLogger.debug('<<< Exiting getReconnectionTime()');
 		return this.reconnectionTime;
 	}
 
@@ -86,10 +92,13 @@ export class SSEParser {
 	 */
 	public feed(chunk: Uint8Array): void {
 		if (chunk.length === 0) {
+			consoleObservableLogger.debug(`>>> Entering feed(chunk=${chunk})`);
+			consoleObservableLogger.debug(`<<< Exiting feed(chunk=${chunk})`);
 			return;
 		}
 
 		let offset = 0;
+		consoleObservableLogger.debug(`feed(chunk=${chunk}): offset → ${offset}`);
 
 		// If the data stream was bifurcated between a CR and LF, avoid processing the CR as an extra newline
 		if (this.endedOnCR && chunk[0] === Chr.LF) {
@@ -97,16 +106,20 @@ export class SSEParser {
 		}
 		this.endedOnCR = false;
 
+		consoleObservableLogger.debug(`feed(chunk=${chunk}): this.endedOnCR → ${this.endedOnCR}`);
 		// Process complete lines from the buffer
 		while (offset < chunk.length) {
 			const indexCR = chunk.indexOf(Chr.CR, offset);
+			consoleObservableLogger.debug(`feed(chunk=${chunk}): indexCR → ${indexCR}`);
 			const indexLF = chunk.indexOf(Chr.LF, offset);
+			consoleObservableLogger.debug(`feed(chunk=${chunk}): indexLF → ${indexLF}`);
 			const index = indexCR === -1 ? indexLF : (indexLF === -1 ? indexCR : Math.min(indexCR, indexLF));
 			if (index === -1) {
 				break;
 			}
 
 			let str = '';
+			consoleObservableLogger.debug(`feed(chunk=${chunk}): str → ${str}`);
 			for (const buf of this.buffer) {
 				str += this.decoder.decode(buf, { stream: true });
 			}
@@ -129,7 +142,9 @@ export class SSEParser {
 	 */
 	private processLine(line: string): void {
 		if (!line.length) {
+			consoleObservableLogger.debug(`>>> Entering processLine(line=${line})`);
 			this.dispatchEvent();
+			consoleObservableLogger.debug(`<<< Exiting processLine(line=${line})`);
 			return;
 		}
 
@@ -142,6 +157,7 @@ export class SSEParser {
 		let value: string;
 
 		const colonIndex = line.indexOf(':');
+		consoleObservableLogger.debug(`processLine(line=${line}): colonIndex → ${colonIndex}`);
 		if (colonIndex === -1) {
 			// Line with no colon - the entire line is the field name, value is empty
 			field = line;
@@ -166,6 +182,7 @@ export class SSEParser {
 		switch (field) {
 			case 'event':
 				this.eventTypeBuffer = value;
+				consoleObservableLogger.debug(`processField(field=${field},value=${value}): this.eventTypeBuffer → ${this.eventTypeBuffer}`);
 				break;
 
 			case 'data':
@@ -179,6 +196,7 @@ export class SSEParser {
 				if (!value.includes('\0')) {
 					this.currentEventId = this.lastEventIdBuffer = value;
 				} else {
+					consoleObservableLogger.debug(`processField(field=${field},value=${value}): this.currentEventId → ${this.currentEventId}`);
 					this.currentEventId = undefined;
 				}
 				break;
@@ -190,6 +208,7 @@ export class SSEParser {
 				}
 				break;
 
+			consoleObservableLogger.debug(`<<< Exiting processField(field=${field},value=${value})`);
 			// Ignore any other fields
 		}
 	}
@@ -199,13 +218,17 @@ export class SSEParser {
 	private dispatchEvent(): void {
 		// If the data buffer is empty, reset the buffers and return
 		if (this.dataBuffer === '') {
+			consoleObservableLogger.debug('>>> Entering dispatchEvent()');
 			this.dataBuffer = '';
+			consoleObservableLogger.debug('<<< Exiting dispatchEvent()');
 			this.eventTypeBuffer = '';
+		consoleObservableLogger.debug(`dispatchEvent(): this.dataBuffer → ${this.dataBuffer}`);
 			return;
 		}
 
 		// If the data buffer's last character is a newline, remove it
 		if (this.dataBuffer.endsWith('\n')) {
+			consoleObservableLogger.debug(`dispatchEvent(): this.eventTypeBuffer → ${this.eventTypeBuffer}`);
 			this.dataBuffer = this.dataBuffer.substring(0, this.dataBuffer.length - 1);
 		}
 
@@ -218,10 +241,12 @@ export class SSEParser {
 		// Add optional fields if they exist
 		if (this.currentEventId !== undefined) {
 			event.id = this.currentEventId;
+			consoleObservableLogger.debug(`dispatchEvent(): event.id → ${event.id}`);
 		}
 
 		if (this.reconnectionTime !== undefined) {
 			event.retry = this.reconnectionTime;
+			consoleObservableLogger.debug(`dispatchEvent(): event.retry → ${event.retry}`);
 		}
 
 		// Dispatch the event
@@ -235,10 +260,12 @@ export class SSEParser {
 	 * Resets the parser state.
 	 */
 	public reset(): void {
+		consoleObservableLogger.debug('>>> Entering reset()');
 		this.dataBuffer = '';
 		this.eventTypeBuffer = '';
 		this.currentEventId = undefined;
 		// Note: lastEventIdBuffer is not reset as it's used for reconnection
+		consoleObservableLogger.debug('<<< Exiting reset()');
 	}
 }
 

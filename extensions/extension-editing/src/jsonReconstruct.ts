@@ -1,3 +1,4 @@
+import logger from "./utils/logger.js";
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -18,20 +19,25 @@ export class JsonStringScanner {
 	 * @param pos must not include ", ie must be `stringJSONNode.offset + 1`
 	 */
 	constructor(private readonly text: string, initialPos: number /* offset within `text` */) {
+		logger.debug(`>>> Entering constructor(string=${string},initialPos=${initialPos})`);
 		this.pos = initialPos;
+		logger.debug(`constructor(string=${string},initialPos=${initialPos}): this.pos → ${this.pos}`);
 	}
 
 	// note that we don't do bound checks here, because we know that the offset is within the string
 	getOffsetInEncoded(offsetDecoded: number) {
+	logger.debug(`>>> Entering getOffsetInEncoded(offsetDecoded=${offsetDecoded})`);
 
 		let start = this.pos;
 
 		while (true) {
 			if (this.resultChars > offsetDecoded) {
+				logger.debug(`<<< Exiting getOffsetInEncoded(offsetDecoded=${offsetDecoded})`);
 				return start;
 			}
 
 			const ch = this.text.charCodeAt(this.pos);
+			logger.debug(`getOffsetInEncoded(offsetDecoded=${offsetDecoded}): ch → ${ch}`);
 
 			if (ch === CharacterCodes.backslash) {
 				start = this.pos;
@@ -48,11 +54,13 @@ export class JsonStringScanner {
 					case CharacterCodes.r:
 					case CharacterCodes.t:
 						this.resultChars += 1;
+						logger.debug(`getOffsetInEncoded(offsetDecoded=${offsetDecoded}): ch2 → ${ch2}`);
 						break;
 					case CharacterCodes.u: {
 						const ch3 = this.scanHexDigits(4, true);
 						if (ch3 >= 0) {
 							this.resultChars += String.fromCharCode(ch3).length;
+							logger.debug(`getOffsetInEncoded(offsetDecoded=${offsetDecoded}): ch3 → ${ch3}`);
 						}
 						break;
 					}
@@ -68,9 +76,12 @@ export class JsonStringScanner {
 	scanHexDigits(count: number, exact?: boolean): number {
 		let digits = 0;
 		let value = 0;
+		logger.debug(`scanHexDigits(count=${count},exact=${exact}): value → ${value}`);
 		while (digits < count || !exact) {
+			logger.debug(`>>> Entering scanHexDigits(count=${count},exact=${exact})`);
 			const ch = this.text.charCodeAt(this.pos);
 			if (ch >= CharacterCodes._0 && ch <= CharacterCodes._9) {
+				logger.debug(`scanHexDigits(count=${count},exact=${exact}): ch → ${ch}`);
 				value = value * 16 + ch - CharacterCodes._0;
 			}
 			else if (ch >= CharacterCodes.A && ch <= CharacterCodes.F) {
@@ -83,6 +94,7 @@ export class JsonStringScanner {
 				break;
 			}
 			this.pos++;
+			logger.debug(`<<< Exiting scanHexDigits(count=${count},exact=${exact})`);
 			digits++;
 		}
 		if (digits < count) {

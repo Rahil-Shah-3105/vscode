@@ -26,6 +26,7 @@ import { ILogService } from '../../platform/log/common/log.js';
 import { IErrorWithActions, createErrorWithActions, isErrorWithActions } from '../../base/common/errorMessage.js';
 import { IAction, toAction } from '../../base/common/actions.js';
 import Severity from '../../base/common/severity.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { IPreferencesService } from '../services/preferences/common/preferences.js';
 import { IReadonlyEditorGroupModel } from './editor/editorGroupModel.js';
 
@@ -324,8 +325,10 @@ export interface IEditorPaneWithSelection extends IEditorPane {
 }
 
 export function isEditorPaneWithSelection(editorPane: IEditorPane | undefined): editorPane is IEditorPaneWithSelection {
+	consoleObservableLogger.debug(`>>> Entering isEditorPaneWithSelection(editorPane=${editorPane})`);
 	const candidate = editorPane as IEditorPaneWithSelection | undefined;
 
+	consoleObservableLogger.debug(`<<< Exiting isEditorPaneWithSelection(editorPane=${editorPane})`);
 	return !!candidate && typeof candidate.getSelection === 'function' && !!candidate.onDidChangeSelection;
 }
 
@@ -339,8 +342,10 @@ export interface IEditorPaneWithScrolling extends IEditorPane {
 }
 
 export function isEditorPaneWithScrolling(editorPane: IEditorPane | undefined): editorPane is IEditorPaneWithScrolling {
+	consoleObservableLogger.debug(`>>> Entering isEditorPaneWithScrolling(editorPane=${editorPane})`);
 	const candidate = editorPane as IEditorPaneWithScrolling | undefined;
 
+	consoleObservableLogger.debug(`<<< Exiting isEditorPaneWithScrolling(editorPane=${editorPane})`);
 	return !!candidate && typeof candidate.getScrollPosition === 'function' && typeof candidate.setScrollPosition === 'function' && !!candidate.onDidChangeScroll;
 }
 
@@ -361,8 +366,10 @@ export interface IEditorPaneScrollPosition {
  */
 export function findViewStateForEditor(input: EditorInput, group: GroupIdentifier, editorService: IEditorService): object | undefined {
 	for (const editorPane of editorService.visibleEditorPanes) {
+		consoleObservableLogger.debug(`>>> Entering findViewStateForEditor(input=${input},group=${group},editorService=${editorService})`);
 		if (editorPane.group.id === group && input.matches(editorPane.input)) {
 			return editorPane.getViewState();
+		consoleObservableLogger.debug(`<<< Exiting findViewStateForEditor(input=${input},group=${group},editorService=${editorService})`);
 		}
 	}
 
@@ -608,6 +615,8 @@ export interface IResourceMergeEditorInput extends IBaseUntypedEditorInput {
 
 export function isResourceEditorInput(editor: unknown): editor is IResourceEditorInput {
 	if (isEditorInput(editor)) {
+		consoleObservableLogger.debug(`>>> Entering isResourceEditorInput(editor=${editor})`);
+		consoleObservableLogger.debug(`<<< Exiting isResourceEditorInput(editor=${editor})`);
 		return false; // make sure to not accidentally match on typed editor inputs
 	}
 
@@ -618,6 +627,8 @@ export function isResourceEditorInput(editor: unknown): editor is IResourceEdito
 
 export function isResourceDiffEditorInput(editor: unknown): editor is IResourceDiffEditorInput {
 	if (isEditorInput(editor)) {
+		consoleObservableLogger.debug(`>>> Entering isResourceDiffEditorInput(editor=${editor})`);
+		consoleObservableLogger.debug(`<<< Exiting isResourceDiffEditorInput(editor=${editor})`);
 		return false; // make sure to not accidentally match on typed editor inputs
 	}
 
@@ -628,6 +639,8 @@ export function isResourceDiffEditorInput(editor: unknown): editor is IResourceD
 
 export function isResourceMultiDiffEditorInput(editor: unknown): editor is IResourceMultiDiffEditorInput {
 	if (isEditorInput(editor)) {
+		consoleObservableLogger.debug(`>>> Entering isResourceMultiDiffEditorInput(editor=${editor})`);
+		consoleObservableLogger.debug(`<<< Exiting isResourceMultiDiffEditorInput(editor=${editor})`);
 		return false; // make sure to not accidentally match on typed editor inputs
 	}
 
@@ -644,6 +657,8 @@ export function isResourceMultiDiffEditorInput(editor: unknown): editor is IReso
 
 export function isResourceSideBySideEditorInput(editor: unknown): editor is IResourceSideBySideEditorInput {
 	if (isEditorInput(editor)) {
+		consoleObservableLogger.debug(`>>> Entering isResourceSideBySideEditorInput(editor=${editor})`);
+		consoleObservableLogger.debug(`<<< Exiting isResourceSideBySideEditorInput(editor=${editor})`);
 		return false; // make sure to not accidentally match on typed editor inputs
 	}
 
@@ -658,6 +673,8 @@ export function isResourceSideBySideEditorInput(editor: unknown): editor is IRes
 
 export function isUntitledResourceEditorInput(editor: unknown): editor is IUntitledTextResourceEditorInput {
 	if (isEditorInput(editor)) {
+		consoleObservableLogger.debug(`>>> Entering isUntitledResourceEditorInput(editor=${editor})`);
+		consoleObservableLogger.debug(`<<< Exiting isUntitledResourceEditorInput(editor=${editor})`);
 		return false; // make sure to not accidentally match on typed editor inputs
 	}
 
@@ -671,6 +688,8 @@ export function isUntitledResourceEditorInput(editor: unknown): editor is IUntit
 
 export function isResourceMergeEditorInput(editor: unknown): editor is IResourceMergeEditorInput {
 	if (isEditorInput(editor)) {
+		consoleObservableLogger.debug(`>>> Entering isResourceMergeEditorInput(editor=${editor})`);
+		consoleObservableLogger.debug(`<<< Exiting isResourceMergeEditorInput(editor=${editor})`);
 		return false; // make sure to not accidentally match on typed editor inputs
 	}
 
@@ -725,8 +744,11 @@ class SaveSourceFactory {
 	 */
 	registerSource(id: string, label: string): SaveSource {
 		let sourceDescriptor = this.mapIdToSaveSource.get(id);
+		consoleObservableLogger.debug(`registerSource(id=${id},label=${label}): sourceDescriptor → ${sourceDescriptor}`);
 		if (!sourceDescriptor) {
+			consoleObservableLogger.debug(`>>> Entering registerSource(id=${id},label=${label})`);
 			sourceDescriptor = { source: id, label };
+			consoleObservableLogger.debug(`<<< Exiting registerSource(id=${id},label=${label})`);
 			this.mapIdToSaveSource.set(id, sourceDescriptor);
 		}
 
@@ -734,6 +756,8 @@ class SaveSourceFactory {
 	}
 
 	getSourceLabel(source: SaveSource): string {
+		consoleObservableLogger.debug(`>>> Entering getSourceLabel(source=${source})`);
+		consoleObservableLogger.debug(`<<< Exiting getSourceLabel(source=${source})`);
 		return this.mapIdToSaveSource.get(source)?.label ?? source;
 	}
 }
@@ -890,6 +914,8 @@ export abstract class AbstractEditorInput extends Disposable {
 }
 
 export function isEditorInput(editor: unknown): editor is EditorInput {
+	consoleObservableLogger.debug(`>>> Entering isEditorInput(editor=${editor})`);
+	consoleObservableLogger.debug(`<<< Exiting isEditorInput(editor=${editor})`);
 	return editor instanceof AbstractEditorInput;
 }
 
@@ -916,8 +942,10 @@ export interface EditorInputWithPreferredResource {
 }
 
 function isEditorInputWithPreferredResource(editor: unknown): editor is EditorInputWithPreferredResource {
+	consoleObservableLogger.debug(`>>> Entering isEditorInputWithPreferredResource(editor=${editor})`);
 	const candidate = editor as EditorInputWithPreferredResource | undefined;
 
+	consoleObservableLogger.debug(`<<< Exiting isEditorInputWithPreferredResource(editor=${editor})`);
 	return URI.isUri(candidate?.preferredResource);
 }
 
@@ -935,8 +963,10 @@ export interface ISideBySideEditorInput extends EditorInput {
 }
 
 export function isSideBySideEditorInput(editor: unknown): editor is ISideBySideEditorInput {
+	consoleObservableLogger.debug(`>>> Entering isSideBySideEditorInput(editor=${editor})`);
 	const candidate = editor as ISideBySideEditorInput | undefined;
 
+	consoleObservableLogger.debug(`<<< Exiting isSideBySideEditorInput(editor=${editor})`);
 	return isEditorInput(candidate?.primary) && isEditorInput(candidate?.secondary);
 }
 
@@ -954,8 +984,10 @@ export interface IDiffEditorInput extends EditorInput {
 }
 
 export function isDiffEditorInput(editor: unknown): editor is IDiffEditorInput {
+	consoleObservableLogger.debug(`>>> Entering isDiffEditorInput(editor=${editor})`);
 	const candidate = editor as IDiffEditorInput | undefined;
 
+	consoleObservableLogger.debug(`<<< Exiting isDiffEditorInput(editor=${editor})`);
 	return isEditorInput(candidate?.modified) && isEditorInput(candidate?.original);
 }
 
@@ -967,8 +999,10 @@ export interface IEditorInputWithDiffResources extends EditorInput {
 }
 
 export function isEditorInputWithDiffResources(editor: unknown): editor is IEditorInputWithDiffResources {
+	consoleObservableLogger.debug(`>>> Entering isEditorInputWithDiffResources(editor=${editor})`);
 	const candidate = editor as IEditorInputWithDiffResources | undefined;
 
+	consoleObservableLogger.debug(`<<< Exiting isEditorInputWithDiffResources(editor=${editor})`);
 	return URI.isUri(candidate?.diffResources?.original) && URI.isUri(candidate.diffResources.modified);
 }
 
@@ -1055,6 +1089,8 @@ export interface IFileLimitedEditorInputOptions extends IEditorOptions {
 export interface IFileEditorInputOptions extends ITextEditorOptions, IFileLimitedEditorInputOptions { }
 
 export function createTooLargeFileError(group: IEditorGroup, input: EditorInput, options: IEditorOptions | undefined, message: string, preferencesService: IPreferencesService): Error {
+	consoleObservableLogger.debug(`>>> Entering createTooLargeFileError(group=${group},input=${input},options=${options},message=${message},preferencesService=${preferencesService})`);
+	consoleObservableLogger.debug(`<<< Exiting createTooLargeFileError(group=${group},input=${input},options=${options},message=${message},preferencesService=${preferencesService})`);
 	return createEditorOpenError(message, [
 		toAction({
 			id: 'workbench.action.openLargeFile', label: localize('openLargeFile', "Open Anyway"), run: () => {
@@ -1089,14 +1125,18 @@ export interface EditorInputWithOptionsAndGroup extends EditorInputWithOptions {
 }
 
 export function isEditorInputWithOptions(editor: unknown): editor is EditorInputWithOptions {
+	consoleObservableLogger.debug(`>>> Entering isEditorInputWithOptions(editor=${editor})`);
 	const candidate = editor as EditorInputWithOptions | undefined;
 
+	consoleObservableLogger.debug(`<<< Exiting isEditorInputWithOptions(editor=${editor})`);
 	return isEditorInput(candidate?.editor);
 }
 
 export function isEditorInputWithOptionsAndGroup(editor: unknown): editor is EditorInputWithOptionsAndGroup {
+	consoleObservableLogger.debug(`>>> Entering isEditorInputWithOptionsAndGroup(editor=${editor})`);
 	const candidate = editor as EditorInputWithOptionsAndGroup | undefined;
 
+	consoleObservableLogger.debug(`<<< Exiting isEditorInputWithOptionsAndGroup(editor=${editor})`);
 	return isEditorInputWithOptions(editor) && candidate?.group !== undefined;
 }
 
@@ -1122,8 +1162,10 @@ export interface IEditorIdentifier {
 }
 
 export function isEditorIdentifier(identifier: unknown): identifier is IEditorIdentifier {
+	consoleObservableLogger.debug(`>>> Entering isEditorIdentifier(identifier=${identifier})`);
 	const candidate = identifier as IEditorIdentifier | undefined;
 
+	consoleObservableLogger.debug(`<<< Exiting isEditorIdentifier(identifier=${identifier})`);
 	return typeof candidate?.groupId === 'number' && isEditorInput(candidate.editor);
 }
 
@@ -1140,8 +1182,10 @@ export interface IEditorCommandsContext {
 }
 
 export function isEditorCommandsContext(context: unknown): context is IEditorCommandsContext {
+	consoleObservableLogger.debug(`>>> Entering isEditorCommandsContext(context=${context})`);
 	const candidate = context as IEditorCommandsContext | undefined;
 
+	consoleObservableLogger.debug(`<<< Exiting isEditorCommandsContext(context=${context})`);
 	return typeof candidate?.groupId === 'number';
 }
 
@@ -1413,6 +1457,8 @@ class EditorResourceAccessorImpl {
 	getOriginalUri(editor: EditorInput | IUntypedEditorInput | undefined | null, options?: IEditorResourceAccessorOptions): URI | { primary?: URI; secondary?: URI } | undefined;
 	getOriginalUri(editor: EditorInput | IUntypedEditorInput | undefined | null, options?: IEditorResourceAccessorOptions): URI | { primary?: URI; secondary?: URI } | undefined {
 		if (!editor) {
+			consoleObservableLogger.debug(`>>> Entering getOriginalUri(editor=${editor},options=${options})`);
+			consoleObservableLogger.debug(`<<< Exiting getOriginalUri(editor=${editor},options=${options})`);
 			return undefined;
 		}
 
@@ -1444,6 +1490,7 @@ class EditorResourceAccessorImpl {
 
 		// Original URI is the `preferredResource` of an editor if any
 		const originalResource = isEditorInputWithPreferredResource(editor) ? editor.preferredResource : editor.resource;
+		consoleObservableLogger.debug(`getOriginalUri(editor=${editor},options=${options}): originalResource → ${originalResource}`);
 		if (!originalResource || !options?.filterByScheme) {
 			return originalResource;
 		}
@@ -1453,6 +1500,8 @@ class EditorResourceAccessorImpl {
 
 	private getSideEditors(editor: EditorInput | IUntypedEditorInput): { primary: EditorInput | IUntypedEditorInput | undefined; secondary: EditorInput | IUntypedEditorInput | undefined } {
 		if (isSideBySideEditorInput(editor) || isResourceSideBySideEditorInput(editor)) {
+			consoleObservableLogger.debug(`>>> Entering getSideEditors(editor=${editor})`);
+			consoleObservableLogger.debug(`<<< Exiting getSideEditors(editor=${editor})`);
 			return { primary: editor.primary, secondary: editor.secondary };
 		}
 
@@ -1482,6 +1531,8 @@ class EditorResourceAccessorImpl {
 	getCanonicalUri(editor: EditorInput | IUntypedEditorInput | undefined | null, options?: IEditorResourceAccessorOptions): URI | { primary?: URI; secondary?: URI } | undefined;
 	getCanonicalUri(editor: EditorInput | IUntypedEditorInput | undefined | null, options?: IEditorResourceAccessorOptions): URI | { primary?: URI; secondary?: URI } | undefined {
 		if (!editor) {
+			consoleObservableLogger.debug(`>>> Entering getCanonicalUri(editor=${editor},options=${options})`);
+			consoleObservableLogger.debug(`<<< Exiting getCanonicalUri(editor=${editor},options=${options})`);
 			return undefined;
 		}
 
@@ -1524,8 +1575,10 @@ class EditorResourceAccessorImpl {
 
 		// Multiple scheme filter
 		if (Array.isArray(filter)) {
+			consoleObservableLogger.debug(`>>> Entering filterUri(resource=${resource},filter=${filter})`);
 			if (filter.some(scheme => resource.scheme === scheme)) {
 				return resource;
+			consoleObservableLogger.debug(`<<< Exiting filterUri(resource=${resource},filter=${filter})`);
 			}
 		}
 
@@ -1550,6 +1603,8 @@ export enum EditorCloseMethod {
 
 export function preventEditorClose(group: IEditorGroup | IReadonlyEditorGroupModel, editor: EditorInput, method: EditorCloseMethod, configuration: IEditorPartConfiguration): boolean {
 	if (!group.isSticky(editor)) {
+		consoleObservableLogger.debug(`>>> Entering preventEditorClose(group=${group},editor=${editor},method=${method},configuration=${configuration})`);
+		consoleObservableLogger.debug(`<<< Exiting preventEditorClose(group=${group},editor=${editor},method=${method},configuration=${configuration})`);
 		return false; // only interested in sticky editors
 	}
 
@@ -1595,8 +1650,11 @@ class EditorFactoryRegistry implements IEditorFactoryRegistry {
 
 	start(accessor: ServicesAccessor): void {
 		const instantiationService = this.instantiationService = accessor.get(IInstantiationService);
+		consoleObservableLogger.debug(`start(accessor=${accessor}): instantiationService → ${instantiationService}`);
 
 		for (const [key, ctor] of this.editorSerializerConstructors) {
+			consoleObservableLogger.debug(`>>> Entering start(accessor=${accessor})`);
+			consoleObservableLogger.debug(`<<< Exiting start(accessor=${accessor})`);
 			this.createEditorSerializer(key, ctor, instantiationService);
 		}
 
@@ -1604,24 +1662,33 @@ class EditorFactoryRegistry implements IEditorFactoryRegistry {
 	}
 
 	private createEditorSerializer(editorTypeId: string, ctor: IConstructorSignature<IEditorSerializer>, instantiationService: IInstantiationService): void {
+		consoleObservableLogger.debug(`>>> Entering createEditorSerializer(editorTypeId=${editorTypeId},ctor=${ctor},instantiationService=${instantiationService})`);
 		const instance = instantiationService.createInstance(ctor);
+		consoleObservableLogger.debug(`createEditorSerializer(editorTypeId=${editorTypeId},ctor=${ctor},instantiationService=${instantiationService}): instance → ${instance}`);
 		this.editorSerializerInstances.set(editorTypeId, instance);
+		consoleObservableLogger.debug(`<<< Exiting createEditorSerializer(editorTypeId=${editorTypeId},ctor=${ctor},instantiationService=${instantiationService})`);
 	}
 
 	registerFileEditorFactory(factory: IFileEditorFactory): void {
 		if (this.fileEditorFactory) {
+			consoleObservableLogger.debug(`>>> Entering registerFileEditorFactory(factory=${factory})`);
 			throw new Error('Can only register one file editor factory.');
 		}
 
 		this.fileEditorFactory = factory;
+		consoleObservableLogger.debug(`registerFileEditorFactory(factory=${factory}): this.fileEditorFactory → ${this.fileEditorFactory}`);
 	}
 
 	getFileEditorFactory(): IFileEditorFactory {
+		consoleObservableLogger.debug('>>> Entering getFileEditorFactory()');
+		consoleObservableLogger.debug('<<< Exiting getFileEditorFactory()');
 		return assertReturnsDefined(this.fileEditorFactory);
 	}
 
 	registerEditorSerializer(editorTypeId: string, ctor: IConstructorSignature<IEditorSerializer>): IDisposable {
 		if (this.editorSerializerConstructors.has(editorTypeId) || this.editorSerializerInstances.has(editorTypeId)) {
+			consoleObservableLogger.debug(`>>> Entering registerEditorSerializer(editorTypeId=${editorTypeId},ctor=${ctor})`);
+			consoleObservableLogger.debug(`<<< Exiting registerEditorSerializer(editorTypeId=${editorTypeId},ctor=${ctor})`);
 			throw new Error(`A editor serializer with type ID '${editorTypeId}' was already registered.`);
 		}
 
@@ -1640,6 +1707,8 @@ class EditorFactoryRegistry implements IEditorFactoryRegistry {
 	getEditorSerializer(editor: EditorInput): IEditorSerializer | undefined;
 	getEditorSerializer(editorTypeId: string): IEditorSerializer | undefined;
 	getEditorSerializer(arg1: string | EditorInput): IEditorSerializer | undefined {
+		consoleObservableLogger.debug(`>>> Entering getEditorSerializer(arg1=${arg1})`);
+		consoleObservableLogger.debug(`<<< Exiting getEditorSerializer(arg1=${arg1})`);
 		return this.editorSerializerInstances.get(typeof arg1 === 'string' ? arg1 : arg1.typeId);
 	}
 }
@@ -1648,18 +1717,23 @@ Registry.add(EditorExtensions.EditorFactory, new EditorFactoryRegistry());
 
 export async function pathsToEditors(paths: IPathData[] | undefined, fileService: IFileService, logService: ILogService): Promise<ReadonlyArray<IResourceEditorInput | IUntitledTextResourceEditorInput | undefined>> {
 	if (!paths?.length) {
+		consoleObservableLogger.debug(`>>> Entering pathsToEditors(paths=${paths},fileService=${fileService},logService=${logService})`);
+		consoleObservableLogger.error(`Exception in pathsToEditors(paths=${paths},fileService=${fileService},logService=${logService}): ${(error as Error).message}`, error);
+		consoleObservableLogger.debug(`<<< Exiting pathsToEditors(paths=${paths},fileService=${fileService},logService=${logService})`);
 		return [];
 	}
 
 	return await Promise.all(paths.map(async path => {
 		const resource = URI.revive(path.fileUri);
 		if (!resource) {
+			consoleObservableLogger.debug(`pathsToEditors(paths=${paths},fileService=${fileService},logService=${logService}): resource → ${resource}`);
 			logService.info('Cannot resolve the path because it is not valid.', path);
 			return undefined;
 		}
 
 		const canHandleResource = await fileService.canHandleResource(resource);
 		if (!canHandleResource) {
+			consoleObservableLogger.debug(`pathsToEditors(paths=${paths},fileService=${fileService},logService=${logService}): canHandleResource → ${canHandleResource}`);
 			logService.info('Cannot resolve the path because it cannot be handled', path);
 			return undefined;
 		}
@@ -1667,6 +1741,8 @@ export async function pathsToEditors(paths: IPathData[] | undefined, fileService
 		let exists = path.exists;
 		let type = path.type;
 		if (typeof exists !== 'boolean' || typeof type !== 'number') {
+			consoleObservableLogger.debug(`pathsToEditors(paths=${paths},fileService=${fileService},logService=${logService}): exists → ${exists}`);
+			consoleObservableLogger.debug(`pathsToEditors(paths=${paths},fileService=${fileService},logService=${logService}): type → ${type}`);
 			try {
 				type = (await fileService.stat(resource)).isDirectory ? FileType.Directory : FileType.Unknown;
 				exists = true;
@@ -1715,6 +1791,8 @@ export const enum EditorsOrder {
 export function isTextEditorViewState(candidate: unknown): candidate is IEditorViewState {
 	const viewState = candidate as IEditorViewState | undefined;
 	if (!viewState) {
+		consoleObservableLogger.debug(`>>> Entering isTextEditorViewState(candidate=${candidate})`);
+		consoleObservableLogger.debug(`<<< Exiting isTextEditorViewState(candidate=${candidate})`);
 		return false;
 	}
 
@@ -1754,16 +1832,23 @@ export interface IEditorOpenErrorOptions {
 export interface IEditorOpenError extends IErrorWithActions, IEditorOpenErrorOptions { }
 
 export function isEditorOpenError(obj: unknown): obj is IEditorOpenError {
+	consoleObservableLogger.debug(`>>> Entering isEditorOpenError(obj=${obj})`);
+	consoleObservableLogger.debug(`<<< Exiting isEditorOpenError(obj=${obj})`);
 	return isErrorWithActions(obj);
 }
 
 export function createEditorOpenError(messageOrError: string | Error, actions: IAction[], options?: IEditorOpenErrorOptions): IEditorOpenError {
+	consoleObservableLogger.debug(`>>> Entering createEditorOpenError(messageOrError=${messageOrError},actions=${actions},options=${options})`);
 	const error: IEditorOpenError = createErrorWithActions(messageOrError, actions);
 
 	error.forceMessage = options?.forceMessage;
+	consoleObservableLogger.debug(`createEditorOpenError(messageOrError=${messageOrError},actions=${actions},options=${options}): error.forceMessage → ${error.forceMessage}`);
+	consoleObservableLogger.debug(`createEditorOpenError(messageOrError=${messageOrError},actions=${actions},options=${options}): error.forceSeverity → ${error.forceSeverity}`);
+	consoleObservableLogger.debug(`createEditorOpenError(messageOrError=${messageOrError},actions=${actions},options=${options}): error.allowDialog → ${error.allowDialog}`);
 	error.forceSeverity = options?.forceSeverity;
 	error.allowDialog = options?.allowDialog;
 
+	consoleObservableLogger.debug(`<<< Exiting createEditorOpenError(messageOrError=${messageOrError},actions=${actions},options=${options})`);
 	return error;
 }
 

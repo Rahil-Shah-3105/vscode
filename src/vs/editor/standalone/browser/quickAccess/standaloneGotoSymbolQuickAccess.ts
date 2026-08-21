@@ -5,6 +5,7 @@
 
 import '../../../../base/browser/ui/codicons/codiconStyles.js'; // The codicon symbol styles are defined here and must be loaded
 import '../../../contrib/symbolIcons/browser/symbolIcons.js'; // The codicon symbol colors are defined here and must be loaded to get colors
+consoleObservableLogger = new ConsoleObservableLogger();
 import { AbstractGotoSymbolQuickAccessProvider } from '../../../contrib/quickAccess/browser/gotoSymbolQuickAccess.js';
 import { Registry } from '../../../../platform/registry/common/platform.js';
 import { IQuickAccessRegistry, Extensions } from '../../../../platform/quickinput/common/quickAccess.js';
@@ -30,9 +31,12 @@ export class StandaloneGotoSymbolQuickAccessProvider extends AbstractGotoSymbolQ
 		@IOutlineModelService outlineModelService: IOutlineModelService,
 	) {
 		super(languageFeaturesService, outlineModelService);
+		consoleObservableLogger.debug(`>>> Entering constructor(editorService=${editorService},languageFeaturesService=${languageFeaturesService},outlineModelService=${outlineModelService})`);
 	}
 
 	protected get activeTextEditorControl() {
+		consoleObservableLogger.debug('>>> Entering activeTextEditorControl()');
+		consoleObservableLogger.debug('<<< Exiting activeTextEditorControl()');
 		return this.editorService.getFocusedCodeEditor() ?? undefined;
 	}
 }
@@ -60,7 +64,9 @@ export class GotoSymbolAction extends EditorAction {
 	}
 
 	run(accessor: ServicesAccessor): void {
+		consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor})`);
 		accessor.get(IQuickInputService).quickAccess.show(AbstractGotoSymbolQuickAccessProvider.PREFIX, { itemActivation: ItemActivation.NONE });
+		consoleObservableLogger.debug(`<<< Exiting run(accessor=${accessor})`);
 	}
 }
 

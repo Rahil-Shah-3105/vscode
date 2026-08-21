@@ -24,6 +24,7 @@ import { LifecyclePhase } from '../../../services/lifecycle/common/lifecycle.js'
 import { IssueQuickAccess } from '../browser/issueQuickAccess.js';
 import '../browser/issueTroubleshoot.js';
 import './issueReporterKeybindings.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { BaseIssueContribution } from '../common/issue.contribution.js';
 import { IIssueFormService, IWorkbenchIssueService, IssueType } from '../common/issue.js';
 import { NativeIssueService } from './issueService.js';
@@ -82,6 +83,7 @@ class NativeIssueContribution extends BaseIssueContribution {
 		@IConfigurationService configurationService: IConfigurationService
 	) {
 		super(productService, configurationService);
+		consoleObservableLogger.debug(`>>> Entering constructor(productService=${productService},configurationService=${configurationService})`);
 
 		if (!configurationService.getValue<boolean>('telemetry.feedback.enabled')) {
 			return;
@@ -94,6 +96,7 @@ class NativeIssueContribution extends BaseIssueContribution {
 		let disposable: IDisposable | undefined;
 
 		const registerQuickAccessProvider = () => {
+			consoleObservableLogger.debug('>>> Entering registerQuickAccessProvider()');
 			disposable = Registry.as<IQuickAccessRegistry>(QuickAccessExtensions.Quickaccess).registerQuickAccessProvider({
 				ctor: IssueQuickAccess,
 				prefix: IssueQuickAccess.PREFIX,
@@ -104,6 +107,7 @@ class NativeIssueContribution extends BaseIssueContribution {
 					commandId: 'workbench.action.openIssueReporter'
 				}]
 			});
+			consoleObservableLogger.debug('<<< Exiting registerQuickAccessProvider()');
 		};
 
 		this._register(configurationService.onDidChangeConfiguration(e => {
@@ -117,6 +121,7 @@ class NativeIssueContribution extends BaseIssueContribution {
 
 		if (configurationService.getValue<boolean>('extensions.experimental.issueQuickAccess')) {
 			registerQuickAccessProvider();
+			consoleObservableLogger.debug(`<<< Exiting constructor(productService=${productService},configurationService=${configurationService})`);
 		}
 	}
 }
@@ -136,8 +141,11 @@ class ReportPerformanceIssueUsingReporterAction extends Action2 {
 	}
 
 	override async run(accessor: ServicesAccessor): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor})`);
 		const issueService = accessor.get(IWorkbenchIssueService); // later can just get IIssueFormService
+		consoleObservableLogger.debug(`run(accessor=${accessor}): issueService → ${issueService}`);
 
+		consoleObservableLogger.debug(`<<< Exiting run(accessor=${accessor})`);
 		return issueService.openReporter({ issueType: IssueType.PerformanceIssue });
 	}
 }

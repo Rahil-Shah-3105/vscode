@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -39,22 +40,29 @@ class Uint8Matrix {
 	public readonly cols: number;
 
 	constructor(rows: number, cols: number, defaultValue: number) {
+		consoleObservableLogger.debug(`>>> Entering constructor(rows=${rows},cols=${cols},defaultValue=${defaultValue})`);
 		const data = new Uint8Array(rows * cols);
 		for (let i = 0, len = rows * cols; i < len; i++) {
+			consoleObservableLogger.debug(`constructor(rows=${rows},cols=${cols},defaultValue=${defaultValue}): data → ${data}`);
 			data[i] = defaultValue;
 		}
 
 		this._data = data;
 		this.rows = rows;
 		this.cols = cols;
+		consoleObservableLogger.debug(`constructor(rows=${rows},cols=${cols},defaultValue=${defaultValue}): this._data → ${this._data}`);
 	}
 
 	public get(row: number, col: number): number {
+		consoleObservableLogger.debug(`>>> Entering get(row=${row},col=${col})`);
+		consoleObservableLogger.debug(`<<< Exiting get(row=${row},col=${col})`);
 		return this._data[row * this.cols + col];
 	}
 
 	public set(row: number, col: number, value: number): void {
+		consoleObservableLogger.debug(`>>> Entering set(row=${row},col=${col},value=${value})`);
 		this._data[row * this.cols + col] = value;
+		consoleObservableLogger.debug(`<<< Exiting set(row=${row},col=${col},value=${value})`);
 	}
 }
 
@@ -64,8 +72,11 @@ export class StateMachine {
 	private readonly _maxCharCode: number;
 
 	constructor(edges: Edge[]) {
+		consoleObservableLogger.debug(`>>> Entering constructor(edges=${edges})`);
 		let maxCharCode = 0;
 		let maxState = State.Invalid;
+		consoleObservableLogger.debug(`constructor(edges=${edges}): maxCharCode → ${maxCharCode}`);
+		consoleObservableLogger.debug(`constructor(edges=${edges}): maxState → ${maxState}`);
 		for (let i = 0, len = edges.length; i < len; i++) {
 			const [from, chCode, to] = edges[i];
 			if (chCode > maxCharCode) {
@@ -83,6 +94,7 @@ export class StateMachine {
 		maxState++;
 
 		const states = new Uint8Matrix(maxState, maxCharCode, State.Invalid);
+		consoleObservableLogger.debug(`constructor(edges=${edges}): states → ${states}`);
 		for (let i = 0, len = edges.length; i < len; i++) {
 			const [from, chCode, to] = edges[i];
 			states.set(from, chCode, to);
@@ -94,6 +106,8 @@ export class StateMachine {
 
 	public nextState(currentState: State, chCode: number): State {
 		if (chCode < 0 || chCode >= this._maxCharCode) {
+			consoleObservableLogger.debug(`>>> Entering nextState(currentState=${currentState},chCode=${chCode})`);
+		consoleObservableLogger.debug(`<<< Exiting nextState(currentState=${currentState},chCode=${chCode})`);
 			return State.Invalid;
 		}
 		return this._states.get(currentState, chCode);
@@ -104,6 +118,7 @@ export class StateMachine {
 let _stateMachine: StateMachine | null = null;
 function getStateMachine(): StateMachine {
 	if (_stateMachine === null) {
+		consoleObservableLogger.debug('>>> Entering getStateMachine()');
 		_stateMachine = new StateMachine([
 			[State.Start, CharCode.h, State.H],
 			[State.Start, CharCode.H, State.H],
@@ -152,10 +167,12 @@ const enum CharacterClass {
 let _classifier: CharacterClassifier<CharacterClass> | null = null;
 function getClassifier(): CharacterClassifier<CharacterClass> {
 	if (_classifier === null) {
+		consoleObservableLogger.debug('>>> Entering getClassifier()');
 		_classifier = new CharacterClassifier<CharacterClass>(CharacterClass.None);
 
 		// allow-any-unicode-next-line
 		const FORCE_TERMINATION_CHARACTERS = ' \t<>\'\"、。｡､，．：；‘〈「『〔（［｛｢｣｝］）〕』」〉’｀～…|';
+		consoleObservableLogger.debug(`getClassifier(): FORCE_TERMINATION_CHARACTERS → ${FORCE_TERMINATION_CHARACTERS}`);
 		for (let i = 0; i < FORCE_TERMINATION_CHARACTERS.length; i++) {
 			_classifier.set(FORCE_TERMINATION_CHARACTERS.charCodeAt(i), CharacterClass.ForceTermination);
 		}
@@ -175,8 +192,12 @@ export class LinkComputer {
 		let lastIncludedCharIndex = linkEndIndex - 1;
 		do {
 			const chCode = line.charCodeAt(lastIncludedCharIndex);
+			consoleObservableLogger.debug(`_createLink(classifier=${classifier},line=${line},lineNumber=${lineNumber},linkBeginIndex=${linkBeginIndex},linkEndIndex=${linkEndIndex}): chCode → ${chCode}`);
 			const chClass = classifier.get(chCode);
+			consoleObservableLogger.debug(`_createLink(classifier=${classifier},line=${line},lineNumber=${lineNumber},linkBeginIndex=${linkBeginIndex},linkEndIndex=${linkEndIndex}): chClass → ${chClass}`);
 			if (chClass !== CharacterClass.CannotEndIn) {
+				consoleObservableLogger.debug(`>>> Entering _createLink(classifier=${classifier},line=${line},lineNumber=${lineNumber},linkBeginIndex=${linkBeginIndex},linkEndIndex=${linkEndIndex})`);
+				consoleObservableLogger.debug(`<<< Exiting _createLink(classifier=${classifier},line=${line},lineNumber=${lineNumber},linkBeginIndex=${linkBeginIndex},linkEndIndex=${linkEndIndex})`);
 				break;
 			}
 			lastIncludedCharIndex--;
@@ -185,6 +206,7 @@ export class LinkComputer {
 		// Handle links enclosed in parens, square brackets and curlys.
 		if (linkBeginIndex > 0) {
 			const charCodeBeforeLink = line.charCodeAt(linkBeginIndex - 1);
+			consoleObservableLogger.debug(`_createLink(classifier=${classifier},line=${line},lineNumber=${lineNumber},linkBeginIndex=${linkBeginIndex},linkEndIndex=${linkEndIndex}): charCodeBeforeLink → ${charCodeBeforeLink}`);
 			const lastCharCodeInLink = line.charCodeAt(lastIncludedCharIndex);
 
 			if (
@@ -192,6 +214,7 @@ export class LinkComputer {
 				|| (charCodeBeforeLink === CharCode.OpenSquareBracket && lastCharCodeInLink === CharCode.CloseSquareBracket)
 				|| (charCodeBeforeLink === CharCode.OpenCurlyBrace && lastCharCodeInLink === CharCode.CloseCurlyBrace)
 			) {
+				consoleObservableLogger.debug(`_createLink(classifier=${classifier},line=${line},lineNumber=${lineNumber},linkBeginIndex=${linkBeginIndex},linkEndIndex=${linkEndIndex}): lastCharCodeInLink → ${lastCharCodeInLink}`);
 				// Do not end in ) if ( is before the link start
 				// Do not end in ] if [ is before the link start
 				// Do not end in } if { is before the link start
@@ -212,25 +235,36 @@ export class LinkComputer {
 
 	public static computeLinks(model: ILinkComputerTarget, stateMachine: StateMachine = getStateMachine()): ILink[] {
 		const classifier = getClassifier();
+		consoleObservableLogger.debug(`computeLinks(model=${model},stateMachine=${stateMachine}): classifier → ${classifier}`);
 
 		const result: ILink[] = [];
 		for (let i = 1, lineCount = model.getLineCount(); i <= lineCount; i++) {
+			consoleObservableLogger.debug(`>>> Entering computeLinks(model=${model},stateMachine=${stateMachine})`);
 			const line = model.getLineContent(i);
+			consoleObservableLogger.debug(`>>> Entering computeLinks(model=${model})`);
 			const len = line.length;
 
 			let j = 0;
 			let linkBeginIndex = 0;
+			consoleObservableLogger.debug(`computeLinks(model=${model},stateMachine=${stateMachine}): linkBeginIndex → ${linkBeginIndex}`);
 			let linkBeginChCode = 0;
+			consoleObservableLogger.debug(`computeLinks(model=${model},stateMachine=${stateMachine}): linkBeginChCode → ${linkBeginChCode}`);
 			let state = State.Start;
 			let hasOpenParens = false;
+			consoleObservableLogger.debug(`computeLinks(model=${model},stateMachine=${stateMachine}): hasOpenParens → ${hasOpenParens}`);
 			let hasOpenSquareBracket = false;
+			consoleObservableLogger.debug(`computeLinks(model=${model},stateMachine=${stateMachine}): hasOpenSquareBracket → ${hasOpenSquareBracket}`);
 			let inSquareBrackets = false;
+			consoleObservableLogger.debug(`computeLinks(model=${model},stateMachine=${stateMachine}): inSquareBrackets → ${inSquareBrackets}`);
 			let hasOpenCurlyBracket = false;
+			consoleObservableLogger.debug(`computeLinks(model=${model},stateMachine=${stateMachine}): hasOpenCurlyBracket → ${hasOpenCurlyBracket}`);
 
 			while (j < len) {
 
 				let resetStateMachine = false;
+				consoleObservableLogger.debug(`computeLinks(model=${model},stateMachine=${stateMachine}): resetStateMachine → ${resetStateMachine}`);
 				const chCode = line.charCodeAt(j);
+				consoleObservableLogger.debug(`computeLinks(model=${model},stateMachine=${stateMachine}): chCode → ${chCode}`);
 
 				if (state === State.Accept) {
 					let chClass: CharacterClass;

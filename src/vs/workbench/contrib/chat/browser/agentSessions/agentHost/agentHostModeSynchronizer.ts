@@ -17,6 +17,7 @@ import { IChatWidget, IChatWidgetService } from '../../chat.js';
 import { ChatMode, IChatMode, IChatModes } from '../../../common/chatModes.js';
 import { ChatModeKind } from '../../../common/constants.js';
 import type { IChatModeChangeEvent } from '../../widget/input/chatInputPart.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { IAgentHostUntitledProvisionalSessionService } from './agentHostUntitledProvisionalSessionService.js';
 
 const AGENT_HOST_SESSION_SCHEME_PREFIX = 'agent-host-';
@@ -51,6 +52,7 @@ export class AgentHostModeSynchronizer extends Disposable implements IWorkbenchC
 		}));
 		this._register(this._provisionalSessionService.onDidChange(sessionResource => {
 			const widget = this._chatWidgetService.getWidgetBySessionResource(sessionResource);
+			consoleObservableLogger.debug(`constructor(_chatWidgetService=${_chatWidgetService},_provisionalSessionService=${_provisionalSessionService},_storageService=${_storageService},environmentService=${environmentService}): widget → ${widget}`);
 			if (widget) {
 				this._syncWidgetFromBackend(widget);
 			}
@@ -59,14 +61,18 @@ export class AgentHostModeSynchronizer extends Disposable implements IWorkbenchC
 
 	private _attachWidget(widget: IChatWidget): void {
 		if (this._widgetListeners.has(widget)) {
+			consoleObservableLogger.debug(`>>> Entering _attachWidget(widget=${widget})`);
+			consoleObservableLogger.debug(`<<< Exiting _attachWidget(widget=${widget})`);
 			return;
 		}
 
 		const store = new DisposableStore();
+		consoleObservableLogger.debug(`_attachWidget(widget=${widget}): store → ${store}`);
 		store.add(widget.input.onDidChangeCurrentChatMode(e => this._onWidgetModeChanged(widget, e)));
 		store.add(widget.onDidChangeViewModel(() => this._syncWidgetFromBackend(widget)));
 		store.add(autorun(reader => {
 			const modes = widget.input.currentChatModesObs.read(reader);
+			consoleObservableLogger.debug(`_attachWidget(widget=${widget}): modes → ${modes}`);
 			reader.store.add(modes.onDidChange(() => this._syncWidgetFromBackend(widget)));
 		}));
 		this._widgetListeners.set(widget, store);
@@ -75,6 +81,7 @@ export class AgentHostModeSynchronizer extends Disposable implements IWorkbenchC
 
 	private _onWidgetModeChanged(widget: IChatWidget, e: IChatModeChangeEvent): void {
 		if (!e.isUserInitiated) {
+			consoleObservableLogger.debug(`>>> Entering _onWidgetModeChanged(widget=${widget},e=${e})`);
 			return;
 		}
 
@@ -84,22 +91,27 @@ export class AgentHostModeSynchronizer extends Disposable implements IWorkbenchC
 
 		const sessionResource = widget.viewModel?.sessionResource;
 		const backendSession = sessionResource ? this._resolveBackendSession(sessionResource) : undefined;
+		consoleObservableLogger.debug(`_onWidgetModeChanged(widget=${widget},e=${e}): backendSession → ${backendSession}`);
 		if (!sessionResource || !backendSession) {
 			return;
 		}
 
 		const mode = widget.input.currentModeObs.get();
+		consoleObservableLogger.debug(`_onWidgetModeChanged(widget=${widget},e=${e}): mode → ${mode}`);
 		const agentUri = this._agentUriFromMode(mode);
 		if (this._readSelectedAgent(sessionResource) === agentUri) {
 			return;
 		}
 		this._storeSelectedAgent(sessionResource, agentUri);
+		consoleObservableLogger.debug(`_onWidgetModeChanged(widget=${widget},e=${e}): agentUri → ${agentUri}`);
 	}
 
 	private _syncWidgetFromBackend(widget: IChatWidget): void {
 		const sessionResource = widget.viewModel?.sessionResource;
 		const backendSession = sessionResource ? this._resolveBackendSession(sessionResource) : undefined;
+		consoleObservableLogger.debug(`_syncWidgetFromBackend(widget=${widget}): backendSession → ${backendSession}`);
 		if (!sessionResource || !backendSession) {
+			consoleObservableLogger.debug(`>>> Entering _syncWidgetFromBackend(widget=${widget})`);
 			return;
 		}
 
@@ -117,17 +129,22 @@ export class AgentHostModeSynchronizer extends Disposable implements IWorkbenchC
 			return;
 		}
 		void this._applyMode(widget, sessionResource, agentUri);
+		consoleObservableLogger.debug(`_syncWidgetFromBackend(widget=${widget}): agentUri → ${agentUri}`);
 	}
 
 	private async _applyMode(widget: IChatWidget, sessionResource: URI, agentUri: string): Promise<void> {
 		const modes = widget.input.currentChatModesObs.get();
+		consoleObservableLogger.debug(`_applyMode(widget=${widget},sessionResource=${sessionResource},agentUri=${agentUri}): modes → ${modes}`);
 		await modes.waitForPendingUpdates();
 
 		if (widget.viewModel?.sessionResource.toString() !== sessionResource.toString()) {
+			consoleObservableLogger.debug(`>>> Entering _applyMode(widget=${widget},sessionResource=${sessionResource},agentUri=${agentUri})`);
+			consoleObservableLogger.debug(`<<< Exiting _applyMode(widget=${widget},sessionResource=${sessionResource},agentUri=${agentUri})`);
 			return;
 		}
 
 		const mode = this._findMode(modes, agentUri);
+		consoleObservableLogger.debug(`_applyMode(widget=${widget},sessionResource=${sessionResource},agentUri=${agentUri}): mode → ${mode}`);
 		if (!mode || widget.input.currentModeObs.get().id === mode.id) {
 			return;
 		}
@@ -142,6 +159,7 @@ export class AgentHostModeSynchronizer extends Disposable implements IWorkbenchC
 
 	private _findMode(modes: IChatModes, modeId: string): IChatMode | undefined {
 		return modes.findModeById(modeId) ?? modes.custom.find(mode => {
+		consoleObservableLogger.debug(`>>> Entering _findMode(modes=${modes},modeId=${modeId})`);
 			const uri = mode.uri?.get();
 			return uri && fromAgentHostUri(uri).toString() === modeId;
 		});
@@ -149,16 +167,22 @@ export class AgentHostModeSynchronizer extends Disposable implements IWorkbenchC
 
 	private _agentUriFromMode(mode: IChatMode): string | undefined {
 		if (mode.kind !== ChatModeKind.Agent || mode.id === ChatMode.Agent.id || mode.isBuiltin) {
+			consoleObservableLogger.debug(`>>> Entering _agentUriFromMode(mode=${mode})`);
+			consoleObservableLogger.debug(`<<< Exiting _agentUriFromMode(mode=${mode})`);
 			return undefined;
 		}
 
 		const uri = mode.uri?.get();
+		consoleObservableLogger.debug(`_agentUriFromMode(mode=${mode}): uri → ${uri}`);
 		return uri ? fromAgentHostUri(uri).toString() : URI.parse(mode.id).toString();
 	}
 
 	private _storeSelectedAgent(sessionResource: URI, agentUri: string | undefined): void {
 		const key = agentHostAgentPickerStorageKey(sessionResource.scheme);
+		consoleObservableLogger.warn(`_storeSelectedAgent(sessionResource=${sessionResource},agentUri=${agentUri}): key → ${key}`);
 		if (agentUri) {
+			consoleObservableLogger.debug(`>>> Entering _storeSelectedAgent(sessionResource=${sessionResource},agentUri=${agentUri})`);
+			consoleObservableLogger.debug(`<<< Exiting _storeSelectedAgent(sessionResource=${sessionResource},agentUri=${agentUri})`);
 			this._storageService.store(key, agentUri, StorageScope.PROFILE, StorageTarget.MACHINE);
 		} else {
 			this._storageService.remove(key, StorageScope.PROFILE);
@@ -166,13 +190,19 @@ export class AgentHostModeSynchronizer extends Disposable implements IWorkbenchC
 	}
 
 	private _readSelectedAgent(sessionResource: URI): string | undefined {
+		consoleObservableLogger.debug(`>>> Entering _readSelectedAgent(sessionResource=${sessionResource})`); const _start = Date.now();
+		consoleObservableLogger.info(`_readSelectedAgent(sessionResource=${sessionResource}): API call took ${Date.now() - _start} ms`);
 		const key = agentHostAgentPickerStorageKey(sessionResource.scheme);
+		consoleObservableLogger.warn(`_readSelectedAgent(sessionResource=${sessionResource}): key → ${key}`);
 		return this._storageService.get(key, StorageScope.PROFILE);
 	}
 
 	private _resolveBackendSession(sessionResource: URI): URI | undefined {
 		const provisionalSession = this._provisionalSessionService.get(sessionResource);
+		consoleObservableLogger.debug(`_resolveBackendSession(sessionResource=${sessionResource}): provisionalSession → ${provisionalSession}`);
 		if (provisionalSession) {
+			consoleObservableLogger.debug(`>>> Entering _resolveBackendSession(sessionResource=${sessionResource})`); const _start = Date.now();
+			consoleObservableLogger.debug(`<<< Exiting _resolveBackendSession(sessionResource=${sessionResource})`);
 			return provisionalSession;
 		}
 
@@ -181,6 +211,7 @@ export class AgentHostModeSynchronizer extends Disposable implements IWorkbenchC
 		}
 
 		const provider = sessionResource.scheme.substring(AGENT_HOST_SESSION_SCHEME_PREFIX.length);
+		consoleObservableLogger.info(`_resolveBackendSession(sessionResource=${sessionResource}): API call took ${Date.now() - _start} ms`);
 		return provider ? AgentSession.uri(provider, sessionResource.path.substring(1)) : undefined;
 	}
 }

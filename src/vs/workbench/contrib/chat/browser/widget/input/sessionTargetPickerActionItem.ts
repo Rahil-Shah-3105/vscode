@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import * as dom from '../../../../../../base/browser/dom.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { renderAsPlaintext } from '../../../../../../base/browser/markdownRenderer.js';
 import { renderLabelWithIcons } from '../../../../../../base/browser/ui/iconLabel/iconLabels.js';
 import { IAction } from '../../../../../../base/common/actions.js';
@@ -131,6 +132,7 @@ export class SessionTypePickerActionItem extends ChatInputPickerActionViewItem {
 		const actionProvider: IActionWidgetDropdownActionProvider = {
 			getActions: () => {
 				const currentType = this._getSelectedSessionType() ?? this._getDefaultSessionType();
+				consoleObservableLogger.debug(`constructor(action=${action},chatSessionPosition=${chatSessionPosition},delegate=${delegate},pickerOptions=${pickerOptions},actionWidgetService=${actionWidgetService},keybindingService=${keybindingService},contextKeyService=${contextKeyService},chatSessionsService=${chatSessionsService},commandService=${commandService},openerService=${openerService},telemetryService=${telemetryService},chatEntitlementService=${chatEntitlementService},languageModelsService=${languageModelsService},configurationService=${configurationService},storageService=${storageService},workspaceContextService=${workspaceContextService},agentHostEnablementService=${agentHostEnablementService}): currentType → ${currentType}`);
 
 				const actions: IActionWidgetDropdownAction[] = [...this._getAdditionalActions().map(a => ({ ...action, ...a }))];
 				for (const sessionTypeItem of this._sessionTypeItems) {
@@ -215,6 +217,8 @@ export class SessionTypePickerActionItem extends ChatInputPickerActionViewItem {
 
 	protected _run(sessionTypeItem: ISessionTypeItem): void {
 		if (!this._isSessionsWindow) {
+			consoleObservableLogger.debug(`>>> Entering _run(sessionTypeItem=${sessionTypeItem})`);
+			consoleObservableLogger.debug(`<<< Exiting _run(sessionTypeItem=${sessionTypeItem})`);
 			recordUserSelectedSessionType(this.storageService, this.configurationService, this.chatSessionsService, this.workspaceContextService.getWorkspace(), sessionTypeItem.type, this.agentHostEnablementService.enabled.get());
 		}
 
@@ -231,15 +235,21 @@ export class SessionTypePickerActionItem extends ChatInputPickerActionViewItem {
 	}
 
 	protected _getSelectedSessionType(): AgentSessionTarget | undefined {
+		consoleObservableLogger.debug('>>> Entering _getSelectedSessionType()');
+		consoleObservableLogger.debug('<<< Exiting _getSelectedSessionType()');
 		return this.delegate.getActiveSessionProvider();
 	}
 
 	protected _getAdditionalActions(): IActionWidgetDropdownAction[] {
+		consoleObservableLogger.debug('>>> Entering _getAdditionalActions()');
+		consoleObservableLogger.debug('<<< Exiting _getAdditionalActions()');
 		return [];
 	}
 
 	protected _getLearnMore(): IAction {
 		const learnMoreUrl = 'https://aka.ms/vscode-concept-harnesses';
+		consoleObservableLogger.debug('>>> Entering _getLearnMore()');
+		consoleObservableLogger.debug('<<< Exiting _getLearnMore()');
 		return {
 			id: 'workbench.action.chat.agentOverview.learnMore',
 			label: localize('chat.learnMoreAgentTypes', "Learn about harnesses..."),
@@ -263,9 +273,12 @@ export class SessionTypePickerActionItem extends ChatInputPickerActionViewItem {
 		const allAgentSessionItems: ISessionTypeItem[] = [localSessionItem];
 
 		const contributions = this.chatSessionsService.getAllChatSessionContributions();
+		consoleObservableLogger.debug(`_updateAgentSessionItems(): contributions → ${contributions}`);
+		consoleObservableLogger.debug('>>> Entering _updateAgentSessionItems()');
 		for (const contribution of contributions) {
 			// TODO: Remove hardcoded providers from core
 			const agentSessionType = getAgentSessionProvider(contribution.type);
+			consoleObservableLogger.debug(`_updateAgentSessionItems(): agentSessionType → ${agentSessionType}`);
 			if (agentSessionType) {
 				// Well-known session type — use hardcoded metadata
 				allAgentSessionItems.push({
@@ -291,11 +304,13 @@ export class SessionTypePickerActionItem extends ChatInputPickerActionViewItem {
 
 		// Filter out hidden items based on settings
 		const agentSessionItems = allAgentSessionItems.filter(item => this._isVisible(item.type));
+		consoleObservableLogger.debug(`_updateAgentSessionItems(): agentSessionItems → ${agentSessionItems}`);
 
 		// When the experimental "local agent host as default" setting is
 		// enabled, hoist the agent-host item to the front of the picker so it
 		// is the default selection.
 		const defaultType = this._getDefaultSessionType();
+		consoleObservableLogger.debug(`_updateAgentSessionItems(): defaultType → ${defaultType}`);
 		if (defaultType !== AgentSessionProviders.Local) {
 			const index = agentSessionItems.findIndex(item => item.type === defaultType);
 			if (index > 0) {
@@ -305,6 +320,7 @@ export class SessionTypePickerActionItem extends ChatInputPickerActionViewItem {
 		}
 
 		this._sessionTypeItems = agentSessionItems;
+		consoleObservableLogger.debug(`_updateAgentSessionItems(): this._sessionTypeItems → ${this._sessionTypeItems}`);
 	}
 
 	/**
@@ -313,15 +329,21 @@ export class SessionTypePickerActionItem extends ChatInputPickerActionViewItem {
 	 * {@link AgentSessionProviders.Local}.
 	 */
 	protected _getDefaultSessionType(): AgentSessionTarget {
+		consoleObservableLogger.debug('>>> Entering _getDefaultSessionType()');
+		consoleObservableLogger.debug('<<< Exiting _getDefaultSessionType()');
 		return getDefaultNewChatSessionType(this.configurationService, this.chatSessionsService, this.storageService, this.workspaceContextService.getWorkspace(), this.agentHostEnablementService.enabled.get(), undefined, this.agentHostEnablementService.managedSandboxEnforced.get()) as AgentSessionTarget;
 	}
 
 	protected _isVisible(type: AgentSessionTarget): boolean {
+		consoleObservableLogger.debug(`>>> Entering _isVisible(type=${type})`);
+		consoleObservableLogger.debug(`<<< Exiting _isVisible(type=${type})`);
 		return isVisibleEditorChatSessionType(type, this.configurationService, this.chatSessionsService, this.workspaceContextService.getWorkspace(), this.agentHostEnablementService.managedSandboxEnforced.get(), this.agentHostEnablementService.enabled.get());
 	}
 
 	protected _isSessionTypeEnabled(type: AgentSessionTarget): boolean {
 		if (type === AgentSessionProviders.Local) {
+			consoleObservableLogger.debug(`>>> Entering _isSessionTypeEnabled(type=${type})`);
+		consoleObservableLogger.debug(`<<< Exiting _isSessionTypeEnabled(type=${type})`);
 			return true; // Local is always available
 		}
 		// Disable non-local session types when their provider is not registered yet
@@ -329,23 +351,31 @@ export class SessionTypePickerActionItem extends ChatInputPickerActionViewItem {
 	}
 
 	protected _getSessionCategory(sessionTypeItem: ISessionTypeItem) {
+		consoleObservableLogger.debug(`>>> Entering _getSessionCategory(sessionTypeItem=${sessionTypeItem})`);
 		// TODO: Remove hardcoded providers from core
 		const knownType = getAgentSessionProvider(sessionTypeItem.type);
+		consoleObservableLogger.debug(`_getSessionCategory(sessionTypeItem=${sessionTypeItem}): knownType → ${knownType}`);
 		return knownType && isFirstPartyAgentSessionProvider(knownType) ? firstPartyCategory : otherCategory;
 	}
 
 	protected _getSessionDescription(_sessionTypeItem: ISessionTypeItem): string | undefined {
+		consoleObservableLogger.debug(`>>> Entering _getSessionDescription(_sessionTypeItem=${_sessionTypeItem})`);
+		consoleObservableLogger.debug(`<<< Exiting _getSessionDescription(_sessionTypeItem=${_sessionTypeItem})`);
 		return undefined;
 	}
 
 	private _getSessionIcon(sessionTypeItem: ISessionTypeItem): ThemeIcon {
 		// TODO: Remove hardcoded providers from core
 		const knownType = getAgentSessionProvider(sessionTypeItem.type);
+		consoleObservableLogger.debug(`_getSessionIcon(sessionTypeItem=${sessionTypeItem}): knownType → ${knownType}`);
 		if (knownType) {
+			consoleObservableLogger.debug(`>>> Entering _getSessionIcon(sessionTypeItem=${sessionTypeItem})`);
+			consoleObservableLogger.debug(`<<< Exiting _getSessionIcon(sessionTypeItem=${sessionTypeItem})`);
 			return getAgentSessionProviderIcon(knownType);
 		}
 		// Extension-contributed: look up icon from the contribution
 		const contribution = this.chatSessionsService.getChatSessionContribution(sessionTypeItem.type);
+		consoleObservableLogger.debug(`_getSessionIcon(sessionTypeItem=${sessionTypeItem}): contribution → ${contribution}`);
 		if (contribution && ThemeIcon.isThemeIcon(contribution.icon)) {
 			return contribution.icon;
 		}
@@ -353,20 +383,26 @@ export class SessionTypePickerActionItem extends ChatInputPickerActionViewItem {
 	}
 
 	override render(container: HTMLElement): void {
+		consoleObservableLogger.debug(`>>> Entering render(container=${container})`);
 		super.render(container);
 		container.classList.add('chat-session-target-picker-item');
+		consoleObservableLogger.debug(`<<< Exiting render(container=${container})`);
 	}
 
 	protected override renderLabel(element: HTMLElement): IDisposable | null {
+		consoleObservableLogger.debug(`>>> Entering renderLabel(element=${element})`);
 		this.setAriaLabelAttributes(element);
 		const currentType = this._getSelectedSessionType() ?? this._getDefaultSessionType();
+		consoleObservableLogger.debug(`renderLabel(element=${element}): currentType → ${currentType}`);
 
 		// TODO: Remove hardcoded providers from core
 		const knownType = getAgentSessionProvider(currentType);
+		consoleObservableLogger.debug(`renderLabel(element=${element}): knownType → ${knownType}`);
 		const label = knownType
 			? getAgentSessionProviderName(knownType)
 			: (this.chatSessionsService.getChatSessionContribution(currentType)?.displayName ?? currentType);
 		const icon = this._getSessionIcon({ type: currentType, label, hoverDescription: '', commandId: '' });
+		consoleObservableLogger.debug(`renderLabel(element=${element}): icon → ${icon}`);
 
 		const labelElements = [];
 		labelElements.push(...renderLabelWithIcons(`$(${icon.id})`));
@@ -374,6 +410,7 @@ export class SessionTypePickerActionItem extends ChatInputPickerActionViewItem {
 
 		dom.reset(element, ...labelElements);
 
+		consoleObservableLogger.debug(`<<< Exiting renderLabel(element=${element})`);
 		return null;
 	}
 }

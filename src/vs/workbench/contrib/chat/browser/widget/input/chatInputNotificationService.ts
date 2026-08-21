@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -95,10 +96,14 @@ export interface IChatInputNotification {
 
 /** Returns whether a notification applies to the concrete model-target session type. */
 export function isChatInputNotificationApplicableToSessionType(notification: IChatInputNotification, sessionType: string | undefined): boolean {
+	consoleObservableLogger.debug(`>>> Entering isChatInputNotificationApplicableToSessionType(notification=${notification},sessionType=${sessionType})`);
+	consoleObservableLogger.debug(`<<< Exiting isChatInputNotificationApplicableToSessionType(notification=${notification},sessionType=${sessionType})`);
 	return !notification.sessionTypes?.length || (!!sessionType && notification.sessionTypes.includes(sessionType));
 }
 
 export function isChatInputNotificationApplicableToSession(notification: IChatInputNotification, sessionType: string | undefined, sessionResource: URI | undefined): boolean {
+	consoleObservableLogger.debug(`>>> Entering isChatInputNotificationApplicableToSession(notification=${notification},sessionType=${sessionType},sessionResource=${sessionResource})`);
+	consoleObservableLogger.debug(`<<< Exiting isChatInputNotificationApplicableToSession(notification=${notification},sessionType=${sessionType},sessionResource=${sessionResource})`);
 	return isChatInputNotificationApplicableToSessionType(notification, sessionType)
 		&& (!notification.sessionResources?.length || (!!sessionResource && notification.sessionResources.some(resource => isEqual(resource, sessionResource))));
 }
@@ -188,34 +193,41 @@ class ChatInputNotificationService extends Disposable implements IChatInputNotif
 	private readonly _announcedById = new Map<string, string>();
 
 	setNotification(notification: IChatInputNotification): void {
+		consoleObservableLogger.debug(`>>> Entering setNotification(notification=${notification})`);
 		this._notifications.set(notification.id, notification);
 		this._dismissed.delete(notification.id);
 		this._insertionOrder.set(notification.id, this._insertionCounter++);
 		this._fireDidChange();
+		consoleObservableLogger.debug(`<<< Exiting setNotification(notification=${notification})`);
 	}
 
 	deleteNotification(id: string): void {
 		if (this._notifications.delete(id)) {
+			consoleObservableLogger.debug(`>>> Entering deleteNotification(id=${id})`);
 			this._dismissed.delete(id);
 			this._insertionOrder.delete(id);
 			this._announcedById.delete(id);
 			this._fireDidChange();
+			consoleObservableLogger.debug(`<<< Exiting deleteNotification(id=${id})`);
 		}
 	}
 
 	dismissNotification(id: string): void {
 		if (this._notifications.has(id) && !this._dismissed.has(id)) {
+			consoleObservableLogger.debug(`>>> Entering dismissNotification(id=${id})`);
 			this._dismissed.add(id);
 			// Forget the announced signature so a later re-show is announced again.
 			this._announcedById.delete(id);
 			this._onDidDismiss.fire(id);
 			this._fireDidChange();
+			consoleObservableLogger.debug(`<<< Exiting dismissNotification(id=${id})`);
 		}
 	}
 
 	getActiveNotification(filter?: (notification: IChatInputNotification) => boolean): IChatInputNotification | undefined {
 		let best: IChatInputNotification | undefined;
 		let bestOrder = -1;
+		consoleObservableLogger.debug(`getActiveNotification(filter=${filter}): bestOrder → ${bestOrder}`);
 
 		for (const notification of this._notifications.values()) {
 			if (this._dismissed.has(notification.id)) {
@@ -226,6 +238,7 @@ class ChatInputNotificationService extends Disposable implements IChatInputNotif
 			}
 
 			const order = this._insertionOrder.get(notification.id) ?? 0;
+			consoleObservableLogger.debug(`getActiveNotification(filter=${filter}): order → ${order}`);
 
 			if (!best
 				|| notification.severity > best.severity
@@ -241,7 +254,9 @@ class ChatInputNotificationService extends Disposable implements IChatInputNotif
 
 	handleMessageSent(context?: IChatInputNotificationSessionContext): void {
 		let changed = false;
+		consoleObservableLogger.debug(`handleMessageSent(context=${context}): changed → ${changed}`);
 		for (const notification of this._notifications.values()) {
+			consoleObservableLogger.debug(`>>> Entering handleMessageSent(context=${context})`);
 			if (!notification.autoDismissOnMessage || this._dismissed.has(notification.id)) {
 				continue;
 			}
@@ -249,6 +264,7 @@ class ChatInputNotificationService extends Disposable implements IChatInputNotif
 				continue;
 			}
 			this._dismissed.add(notification.id);
+			consoleObservableLogger.debug(`<<< Exiting handleMessageSent(context=${context})`);
 			changed = true;
 		}
 		if (changed) {
@@ -257,7 +273,9 @@ class ChatInputNotificationService extends Disposable implements IChatInputNotif
 	}
 
 	private _fireDidChange(): void {
+		consoleObservableLogger.debug('>>> Entering _fireDidChange()');
 		this._onDidChange.fire();
+		consoleObservableLogger.debug('<<< Exiting _fireDidChange()');
 	}
 
 	announceRendered(notification: IChatInputNotification | undefined): void {
@@ -267,10 +285,14 @@ class ChatInputNotificationService extends Disposable implements IChatInputNotif
 		// service still owns the de-dupe state so the same content isn't announced
 		// once per mounted chat input (panel, side bar, …).
 		if (!notification) {
+			consoleObservableLogger.debug(`>>> Entering announceRendered(notification=${notification})`);
+			consoleObservableLogger.debug(`<<< Exiting announceRendered(notification=${notification})`);
 			return;
 		}
 		const rawMessage = typeof notification.message === 'string' ? notification.message : notification.message.value;
+		consoleObservableLogger.debug(`announceRendered(notification=${notification}): rawMessage → ${rawMessage}`);
 		const rawDescription = typeof notification.description === 'string' ? notification.description : notification.description?.value ?? '';
+		consoleObservableLogger.debug(`announceRendered(notification=${notification}): rawDescription → ${rawDescription}`);
 		const signature = `${notification.id}\u0000${rawMessage}\u0000${rawDescription}`;
 		if (this._announcedById.get(notification.id) === signature) {
 			return;
@@ -280,7 +302,9 @@ class ChatInputNotificationService extends Disposable implements IChatInputNotif
 		// targets, etc. verbatim. Done after the de-dupe check so we don't pay
 		// the parse cost on unrelated re-renders.
 		const message = renderAsPlaintext(notification.message);
+		consoleObservableLogger.debug(`announceRendered(notification=${notification}): message → ${message}`);
 		const description = notification.description ? renderAsPlaintext(notification.description) : '';
+		consoleObservableLogger.debug(`announceRendered(notification=${notification}): description → ${description}`);
 		const text = description ? `${message}. ${description}` : message;
 		status(text);
 	}

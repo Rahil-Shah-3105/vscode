@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -18,8 +19,10 @@ let localHistoryDateFormatter: ILocalHistoryDateFormatter | undefined = undefine
 
 export function getLocalHistoryDateFormatter(): ILocalHistoryDateFormatter {
 	if (!localHistoryDateFormatter) {
+		consoleObservableLogger.debug('>>> Entering getLocalHistoryDateFormatter()');
 		const options: Intl.DateTimeFormatOptions = { year: 'numeric', month: 'long', day: 'numeric', hour: 'numeric', minute: 'numeric' };
 		const formatter = safeIntl.DateTimeFormat(language, options).value;
+		consoleObservableLogger.debug(`getLocalHistoryDateFormatter(): formatter → ${formatter}`);
 		localHistoryDateFormatter = {
 			format: date => formatter.format(date)
 		};

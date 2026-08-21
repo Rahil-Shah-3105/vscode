@@ -7,6 +7,7 @@ import * as nls from '../../nls.js';
 import { isFirefox } from '../../base/browser/browser.js';
 import { KeyCode, KeyMod } from '../../base/common/keyCodes.js';
 import * as types from '../../base/common/types.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { status } from '../../base/browser/ui/aria/aria.js';
 import { ICodeEditor } from './editorBrowser.js';
 import { Command, EditorCommand, ICommandOptions, registerEditorCommand, MultiCommand, UndoCommand, RedoCommand, SelectAllCommand } from './editorExtensions.js';
@@ -305,10 +306,12 @@ export namespace RevealLine_ {
 abstract class EditorOrNativeTextInputCommand {
 
 	constructor(target: MultiCommand) {
+		consoleObservableLogger.debug(`>>> Entering constructor(target=${target})`);
 		// 1. handle case when focus is in editor.
 		target.addImplementation(10000, 'code-editor', (accessor: ServicesAccessor, args: unknown) => {
 			// Only if editor text focus (i.e. not if editor has widget focus).
 			const focusedEditor = accessor.get(ICodeEditorService).getFocusedCodeEditor();
+			consoleObservableLogger.debug(`constructor(target=${target}): focusedEditor → ${focusedEditor}`);
 			if (focusedEditor && focusedEditor.hasTextFocus()) {
 				return this._runEditorCommand(accessor, focusedEditor, args);
 			}
@@ -319,6 +322,7 @@ abstract class EditorOrNativeTextInputCommand {
 		target.addImplementation(1000, 'generic-dom-input-textarea', (accessor: ServicesAccessor, args: unknown) => {
 			// Only if focused on an element that allows for entering text
 			const activeElement = getActiveElement();
+			consoleObservableLogger.debug(`constructor(target=${target}): activeElement → ${activeElement}`);
 			if (activeElement && isEditableElement(activeElement)) {
 				this.runDOMCommand(activeElement);
 				return true;
@@ -330,8 +334,10 @@ abstract class EditorOrNativeTextInputCommand {
 		target.addImplementation(0, 'generic-dom', (accessor: ServicesAccessor, args: unknown) => {
 			// Redirecting to active editor
 			const activeEditor = accessor.get(ICodeEditorService).getActiveCodeEditor();
+			consoleObservableLogger.debug(`constructor(target=${target}): activeEditor → ${activeEditor}`);
 			if (activeEditor) {
 				activeEditor.focus();
+				consoleObservableLogger.debug(`<<< Exiting constructor(target=${target})`);
 				return this._runEditorCommand(accessor, activeEditor, args);
 			}
 			return false;
@@ -383,7 +389,11 @@ export namespace CoreNavigationCommands {
 
 		constructor(opts: ICommandOptions & { inSelectionMode: boolean }) {
 			super(opts);
+			consoleObservableLogger.debug(`>>> Entering constructor(opts=${opts})`);
 			this._inSelectionMode = opts.inSelectionMode;
+			consoleObservableLogger.debug(`constructor(opts=${opts}): this._inSelectionMode → ${this._inSelectionMode}`);
+			consoleObservableLogger.debug('>>> Entering constructor()');
+			consoleObservableLogger.debug('<<< Exiting constructor()');
 		}
 
 		public runCoreEditorCommand(viewModel: IViewModel, args: Partial<MoveCommandOptions>): void {
@@ -517,6 +527,7 @@ export namespace CoreNavigationCommands {
 		constructor(opts: ICommandOptions & { isPaged: boolean }) {
 			super(opts);
 			this._isPaged = opts.isPaged;
+			consoleObservableLogger.debug(`constructor(opts=${opts}): this._isPaged → ${this._isPaged}`);
 		}
 
 		protected _getColumnSelectResult(viewModel: IViewModel, primary: CursorState, prevColumnSelectData: IColumnSelectData, args: Partial<BaseCommandOptions>): IColumnSelectResult {
@@ -663,6 +674,7 @@ export namespace CoreNavigationCommands {
 		constructor(opts: ICommandOptions & { args: CursorMove_.SimpleMoveArguments }) {
 			super(opts);
 			this._staticArgs = opts.args;
+			consoleObservableLogger.debug(`constructor(opts=${opts}): this._staticArgs → ${this._staticArgs}`);
 		}
 
 		public runCoreEditorCommand(viewModel: IViewModel, dynamicArgs: Partial<CursorMoveCommandOptions>): void {
@@ -1317,6 +1329,7 @@ export namespace CoreNavigationCommands {
 		}
 
 		determineScrollMethod(args: EditorScroll_.ParsedArguments) {
+			consoleObservableLogger.debug(`>>> Entering determineScrollMethod(args=${args})`);
 			const horizontalUnits = [EditorScroll_.Unit.Column];
 			const verticalUnits = [
 				EditorScroll_.Unit.Line,
@@ -1332,6 +1345,7 @@ export namespace CoreNavigationCommands {
 				return this._runHorizontalEditorScroll.bind(this);
 			}
 			if (verticalUnits.includes(args.unit) && verticalDirections.includes(args.direction)) {
+			consoleObservableLogger.debug(`<<< Exiting determineScrollMethod(args=${args})`);
 				return this._runVerticalEditorScroll.bind(this);
 			}
 			return null;
@@ -1419,7 +1433,9 @@ export namespace CoreNavigationCommands {
 		}
 
 		_computeDesiredScrollLeft(viewModel: IViewModel, args: EditorScroll_.ParsedArguments) {
+			consoleObservableLogger.debug(`>>> Entering _computeDesiredScrollLeft(viewModel=${viewModel},args=${args})`);
 			const deltaColumns = (args.direction === EditorScroll_.Direction.Left ? -1 : 1) * args.value;
+			consoleObservableLogger.debug(`_computeDesiredScrollLeft(viewModel=${viewModel},args=${args}): deltaColumns → ${deltaColumns}`);
 			return viewModel.viewLayout.getCurrentScrollLeft() + deltaColumns * viewModel.cursorConfig.typicalHalfwidthCharacterWidth;
 		}
 	}

@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -26,11 +27,14 @@ export class TerminalChatEnabler {
 		this._store.add(Event.runAndSubscribe(chatAgentService.onDidChangeAgents, () => {
 			const hasTerminalAgent = Boolean(chatAgentService.getDefaultAgent(ChatAgentLocation.Terminal));
 			this._ctxHasProvider.set(hasTerminalAgent);
+			consoleObservableLogger.debug(`constructor(chatAgentService=${chatAgentService},contextKeyService=${contextKeyService}): hasTerminalAgent → ${hasTerminalAgent}`);
 		}));
 	}
 
 	dispose() {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		this._ctxHasProvider.reset();
 		this._store.dispose();
+		consoleObservableLogger.debug('<<< Exiting dispose()');
 	}
 }

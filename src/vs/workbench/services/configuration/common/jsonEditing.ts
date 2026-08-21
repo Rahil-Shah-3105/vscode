@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -20,6 +21,8 @@ export const enum JSONEditingErrorCode {
 export class JSONEditingError extends Error {
 	constructor(message: string, public code: JSONEditingErrorCode) {
 		super(message);
+		consoleObservableLogger.debug(`>>> Entering constructor(message=${message},JSONEditingErrorCode=${JSONEditingErrorCode})`);
+		consoleObservableLogger.debug(`<<< Exiting constructor(message=${message},JSONEditingErrorCode=${JSONEditingErrorCode})`);
 	}
 }
 

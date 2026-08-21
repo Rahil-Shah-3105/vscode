@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -62,9 +63,11 @@ export class NativeMenubarControl extends MenubarControl {
 		super.setupMainMenu();
 
 		for (const topLevelMenuName of Object.keys(this.topLevelTitles)) {
+			consoleObservableLogger.debug('>>> Entering setupMainMenu()');
 			const menu = this.menus[topLevelMenuName];
 			if (menu) {
 				this.mainMenuDisposables.add(menu.onDidChange(() => this.updateMenubar()));
+				consoleObservableLogger.debug('<<< Exiting setupMainMenu()');
 			}
 		}
 	}
@@ -73,6 +76,8 @@ export class NativeMenubarControl extends MenubarControl {
 		// Since the native menubar is shared between windows (main process)
 		// only allow the focused window to update the menubar
 		if (!this.hostService.hasFocus) {
+			consoleObservableLogger.debug('>>> Entering doUpdateMenubar()');
+			consoleObservableLogger.debug('<<< Exiting doUpdateMenubar()');
 			return;
 		}
 
@@ -85,6 +90,8 @@ export class NativeMenubarControl extends MenubarControl {
 
 	private getMenubarMenus(menubarData: IMenubarData): boolean {
 		if (!menubarData) {
+			consoleObservableLogger.debug(`>>> Entering getMenubarMenus(menubarData=${menubarData})`);
+			consoleObservableLogger.debug(`<<< Exiting getMenubarMenus(menubarData=${menubarData})`);
 			return false;
 		}
 
@@ -94,6 +101,7 @@ export class NativeMenubarControl extends MenubarControl {
 			if (menu) {
 				const menubarMenu: IMenubarMenu = { items: [] };
 				const menuActions = getFlatContextMenuActions(menu.getActions({ shouldForwardArgs: true }));
+				consoleObservableLogger.debug(`getMenubarMenus(menubarData=${menubarData}): menuActions → ${menuActions}`);
 				this.populateMenuItems(menuActions, menubarMenu, menubarData.keybindings);
 				if (menubarMenu.items.length === 0) {
 					return false; // Menus are incomplete
@@ -106,6 +114,7 @@ export class NativeMenubarControl extends MenubarControl {
 	}
 
 	private populateMenuItems(menuActions: readonly IAction[], menuToPopulate: IMenubarMenu, keybindings: { [id: string]: IMenubarKeybinding | undefined }) {
+		consoleObservableLogger.debug(`>>> Entering populateMenuItems(menuActions=${menuActions},menuToPopulate=${menuToPopulate},keybindings=${keybindings})`);
 		for (const menuItem of menuActions) {
 			if (menuItem instanceof Separator) {
 				menuToPopulate.items.push({ id: 'vscode.menubar.separator' });
@@ -116,6 +125,7 @@ export class NativeMenubarControl extends MenubarControl {
 					? menuItem.item.title
 					: menuItem.item.title.mnemonicTitle ?? menuItem.item.title.value;
 
+				consoleObservableLogger.debug(`populateMenuItems(menuActions=${menuActions},menuToPopulate=${menuToPopulate},keybindings=${keybindings}): title → ${title}`);
 				if (menuItem instanceof SubmenuItemAction) {
 					const submenu = { items: [] };
 
@@ -133,6 +143,7 @@ export class NativeMenubarControl extends MenubarControl {
 				} else {
 					if (menuItem.id === OpenRecentAction.ID) {
 						const actions = this.getOpenRecentActions().map(this.transformOpenRecentAction);
+						consoleObservableLogger.debug(`populateMenuItems(menuActions=${menuActions},menuToPopulate=${menuToPopulate},keybindings=${keybindings}): actions → ${actions}`);
 						menuToPopulate.items.push(...actions);
 					}
 
@@ -143,18 +154,22 @@ export class NativeMenubarControl extends MenubarControl {
 
 					if (isICommandActionToggleInfo(menuItem.item.toggled)) {
 						menubarMenuItem.label = menuItem.item.toggled.mnemonicTitle ?? menuItem.item.toggled.title ?? title;
+						consoleObservableLogger.debug(`populateMenuItems(menuActions=${menuActions},menuToPopulate=${menuToPopulate},keybindings=${keybindings}): menubarMenuItem.label → ${menubarMenuItem.label}`);
 					}
 
 					if (menuItem.checked) {
 						menubarMenuItem.checked = true;
+						consoleObservableLogger.debug(`populateMenuItems(menuActions=${menuActions},menuToPopulate=${menuToPopulate},keybindings=${keybindings}): menubarMenuItem.checked → ${menubarMenuItem.checked}`);
 					}
 
 					if (!menuItem.enabled) {
 						menubarMenuItem.enabled = false;
+						consoleObservableLogger.debug(`populateMenuItems(menuActions=${menuActions},menuToPopulate=${menuToPopulate},keybindings=${keybindings}): menubarMenuItem.enabled → ${menubarMenuItem.enabled}`);
 					}
 
 					keybindings[menuItem.id] = this.getMenubarKeybinding(menuItem.id);
 					menuToPopulate.items.push(menubarMenuItem);
+					consoleObservableLogger.debug(`<<< Exiting populateMenuItems(menuActions=${menuActions},menuToPopulate=${menuToPopulate},keybindings=${keybindings})`);
 				}
 			}
 		}
@@ -162,6 +177,8 @@ export class NativeMenubarControl extends MenubarControl {
 
 	private transformOpenRecentAction(action: Separator | IOpenRecentAction): MenubarMenuItem {
 		if (action instanceof Separator) {
+			consoleObservableLogger.debug(`>>> Entering transformOpenRecentAction(action=${action})`);
+		consoleObservableLogger.debug(`<<< Exiting transformOpenRecentAction(action=${action})`);
 			return { id: 'vscode.menubar.separator' };
 		}
 
@@ -177,9 +194,11 @@ export class NativeMenubarControl extends MenubarControl {
 	private getAdditionalKeybindings(): { [id: string]: IMenubarKeybinding } {
 		const keybindings: { [id: string]: IMenubarKeybinding } = {};
 		if (isMacintosh) {
+			consoleObservableLogger.debug('>>> Entering getAdditionalKeybindings()');
 			const keybinding = this.getMenubarKeybinding('workbench.action.quit');
 			if (keybinding) {
 				keybindings['workbench.action.quit'] = keybinding;
+			consoleObservableLogger.debug('<<< Exiting getAdditionalKeybindings()');
 			}
 		}
 
@@ -188,12 +207,16 @@ export class NativeMenubarControl extends MenubarControl {
 
 	private getMenubarKeybinding(id: string): IMenubarKeybinding | undefined {
 		const binding = this.keybindingService.lookupKeybinding(id);
+		consoleObservableLogger.debug(`getMenubarKeybinding(id=${id}): binding → ${binding}`);
 		if (!binding) {
+			consoleObservableLogger.debug(`>>> Entering getMenubarKeybinding(id=${id})`);
+			consoleObservableLogger.debug(`<<< Exiting getMenubarKeybinding(id=${id})`);
 			return undefined;
 		}
 
 		// first try to resolve a native accelerator
 		const electronAccelerator = binding.getElectronAccelerator();
+		consoleObservableLogger.debug(`getMenubarKeybinding(id=${id}): electronAccelerator → ${electronAccelerator}`);
 		if (electronAccelerator) {
 			return { label: electronAccelerator, userSettingsLabel: binding.getUserSettingsLabel() ?? undefined };
 		}
@@ -201,6 +224,7 @@ export class NativeMenubarControl extends MenubarControl {
 		// we need this fallback to support keybindings that cannot show in electron menus (e.g. chords)
 		const acceleratorLabel = binding.getLabel();
 		if (acceleratorLabel) {
+		consoleObservableLogger.debug(`getMenubarKeybinding(id=${id}): acceleratorLabel → ${acceleratorLabel}`);
 			return { label: acceleratorLabel, isNative: false, userSettingsLabel: binding.getUserSettingsLabel() ?? undefined };
 		}
 

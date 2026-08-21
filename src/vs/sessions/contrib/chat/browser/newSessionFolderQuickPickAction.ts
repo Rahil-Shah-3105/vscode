@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -74,14 +75,20 @@ class NewSessionPickFolderQuickPickAction extends Action2 {
 				primary: KeyMod.CtrlCmd | KeyCode.KeyO,
 			},
 		});
+		consoleObservableLogger.debug('<<< Exiting constructor()');
 	}
 
 	override async run(accessor: ServicesAccessor): Promise<void> {
 		const quickInputService = accessor.get(IQuickInputService);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): quickInputService → ${quickInputService}`);
 		const sessionsService = accessor.get(ISessionsService);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): sessionsService → ${sessionsService}`);
 		const recentWorkspacesService = accessor.get(ISessionsRecentWorkspacesService);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): recentWorkspacesService → ${recentWorkspacesService}`);
 		const labelService = accessor.get(ILabelService);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): labelService → ${labelService}`);
 		const fileDialogService = accessor.get(IFileDialogService);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): fileDialogService → ${fileDialogService}`);
 
 		const items = buildFolderQuickPickItems(recentWorkspacesService, labelService);
 
@@ -90,11 +97,15 @@ class NewSessionPickFolderQuickPickAction extends Action2 {
 			matchOnDescription: true,
 		});
 		if (!picked) {
+			consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor})`);
+			consoleObservableLogger.debug(`<<< Exiting run(accessor=${accessor})`);
 			return;
 		}
 
 		let folderUri = picked.folderUri;
+		consoleObservableLogger.debug(`run(accessor=${accessor}): folderUri → ${folderUri}`);
 		let providerId = picked.providerId;
+		consoleObservableLogger.debug(`run(accessor=${accessor}): providerId → ${providerId}`);
 		if (picked.browse) {
 			const result = await fileDialogService.showOpenDialog({
 				canSelectFolders: true,
@@ -102,6 +113,7 @@ class NewSessionPickFolderQuickPickAction extends Action2 {
 				canSelectMany: false,
 			});
 			folderUri = result?.[0];
+			consoleObservableLogger.debug(`run(accessor=${accessor}): result → ${result}`);
 			providerId = undefined;
 		}
 		if (!folderUri) {

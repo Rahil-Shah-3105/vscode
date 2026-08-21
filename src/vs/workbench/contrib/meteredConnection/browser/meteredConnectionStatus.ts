@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -30,6 +31,7 @@ export class MeteredConnectionStatusContribution extends Disposable implements I
 
 	private updateStatusBarEntry(isMetered: boolean): void {
 		if (isMetered) {
+			consoleObservableLogger.debug(`>>> Entering updateStatusBarEntry(isMetered=${isMetered})`);
 			if (!this.statusBarEntry.value) {
 				this.statusBarEntry.value = this.statusbarService.addEntry(
 					this.getStatusBarEntry(),
@@ -37,6 +39,7 @@ export class MeteredConnectionStatusContribution extends Disposable implements I
 					StatusbarAlignment.RIGHT,
 					-Number.MAX_VALUE // Show at the far right
 				);
+			consoleObservableLogger.debug(`<<< Exiting updateStatusBarEntry(isMetered=${isMetered})`);
 			}
 		} else {
 			this.statusBarEntry.clear();
@@ -44,6 +47,8 @@ export class MeteredConnectionStatusContribution extends Disposable implements I
 	}
 
 	private getStatusBarEntry(): IStatusbarEntry {
+		consoleObservableLogger.debug('>>> Entering getStatusBarEntry()');
+		consoleObservableLogger.debug('<<< Exiting getStatusBarEntry()');
 		return {
 			name: localize('status.meteredConnection', "Metered Connection"),
 			text: '$(radio-tower)',

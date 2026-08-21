@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -85,13 +86,18 @@ class RunSessionCodeReviewAction extends Action2 {
 				},
 			],
 		});
+		consoleObservableLogger.debug('<<< Exiting constructor()');
 	}
 
 	override async run(accessor: ServicesAccessor, sessionResource?: URI): Promise<void> {
 		const sessionManagementService = accessor.get(ISessionsManagementService);
+		consoleObservableLogger.debug(`run(accessor=${accessor},sessionResource=${sessionResource}): sessionManagementService → ${sessionManagementService}`);
 		const sessionsService = accessor.get(ISessionsService);
+		consoleObservableLogger.debug(`run(accessor=${accessor},sessionResource=${sessionResource}): sessionsService → ${sessionsService}`);
 		const chatWidgetService = accessor.get(IChatWidgetService);
+		consoleObservableLogger.debug(`run(accessor=${accessor},sessionResource=${sessionResource}): chatWidgetService → ${chatWidgetService}`);
 		const sessionChangesService = accessor.get(ISessionChangesService);
+		consoleObservableLogger.debug(`run(accessor=${accessor},sessionResource=${sessionResource}): sessionChangesService → ${sessionChangesService}`);
 
 		const candidateResource = URI.isUri(sessionResource)
 			? sessionResource
@@ -100,10 +106,13 @@ class RunSessionCodeReviewAction extends Action2 {
 			? sessionChangesService.getSessionResource(candidateResource) ?? candidateResource
 			: undefined;
 		if (!resource) {
+			consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor},sessionResource=${sessionResource})`);
+			consoleObservableLogger.debug(`<<< Exiting run(accessor=${accessor},sessionResource=${sessionResource})`);
 			return;
 		}
 
 		const session = sessionManagementService.getSession(resource);
+		consoleObservableLogger.debug(`run(accessor=${accessor},sessionResource=${sessionResource}): session → ${session}`);
 		if (!session) {
 			return;
 		}

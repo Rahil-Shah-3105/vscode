@@ -8,6 +8,7 @@ import { Disposable, IDisposable, MutableDisposable } from '../../../base/common
 import { BrowserElementSelectionMode, IBrowserElementCommentsUpdate, IBrowserElementSelectionOptions, IBrowserElementSelectionState, IElementData, IBrowserViewTheme, IBrowserViewRect, IBrowserViewPreloadLocalizedStrings } from '../common/browserView.js';
 import { ICDPConnection } from '../common/cdp/types.js';
 import type { BrowserView } from './browserView.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { BrowserViewFrameInspector } from './browserViewFrameInspector.js';
 import { localize } from '../../../nls.js';
 
@@ -104,6 +105,7 @@ export class BrowserViewInspector extends Disposable {
 
 	constructor(private readonly browser: BrowserView) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(BrowserView=${BrowserView})`);
 
 		const webContents = this.browser.webContents;
 
@@ -112,16 +114,20 @@ export class BrowserViewInspector extends Disposable {
 
 		// Navigation destroys preload overlays and CDP state
 		const onNavigated = () => {
+			consoleObservableLogger.debug('>>> Entering onNavigated()');
 			this._activeSelection.clear();
 			this._activeAreaSelection.clear();
+			consoleObservableLogger.debug('<<< Exiting onNavigated()');
 		};
 		webContents.on('did-navigate', onNavigated);
 		this._register({ dispose: () => webContents.removeListener('did-navigate', onNavigated) });
 
 		// Preload ready — the key correlation point between WebFrameMain and CDP target
 		const onIpcMessage = (_event: Electron.Event, channel: string, ...args: unknown[]) => {
+			consoleObservableLogger.debug(`>>> Entering onIpcMessage(_event=${_event},channel=${channel},args=${args})`);
 			const senderFrame = (_event as { senderFrame?: Electron.WebFrameMain }).senderFrame;
 			if (channel === 'vscode:browserView:preloadReady') {
+				consoleObservableLogger.debug(`onIpcMessage(_event=${_event},channel=${channel},args=${args}): senderFrame → ${senderFrame}`);
 				if (!senderFrame) {
 					return;
 				}
@@ -145,10 +151,12 @@ export class BrowserViewInspector extends Disposable {
 					try {
 						senderFrame.postMessage('vscode:browserView:startAreaPicker', undefined);
 					} catch {
+						consoleObservableLogger.error(`Exception in constructor(BrowserView=${BrowserView}): (no error binding)`);
 						// Frame may be gone — ignore.
 					}
 				}
 			} else if (channel === 'vscode:browserView:areaPicked') {
+				consoleObservableLogger.error(`Exception in onIpcMessage(_event=${_event},channel=${channel},args=${args}): (no error binding)`);
 				// Area selection is scoped to the top frame — the user-drawn
 				// rectangle is in main-frame viewport coordinates.
 				if (senderFrame !== webContents.mainFrame) {
@@ -163,6 +171,7 @@ export class BrowserViewInspector extends Disposable {
 				}
 				this._finishAreaPick(undefined);
 			}
+			consoleObservableLogger.debug('<<< Exiting dispose()');
 		};
 		webContents.on('ipc-message', onIpcMessage);
 		this._register({ dispose: () => webContents.removeListener('ipc-message', onIpcMessage) });
@@ -172,6 +181,7 @@ export class BrowserViewInspector extends Disposable {
 			if (type === 'iframe') {
 				try {
 					const session = await this.browser.debugger.attachToTarget(targetId);
+					consoleObservableLogger.debug(`constructor(BrowserView=${BrowserView}): session → ${session}`);
 					this._watchSession(session);
 				} catch {
 					return;
@@ -181,6 +191,7 @@ export class BrowserViewInspector extends Disposable {
 
 		// Attach the main debugger session and watch it for contexts
 		this.browser.debugger.attach().then(conn => this._watchSession(conn)).catch(() => { });
+		consoleObservableLogger.debug(`<<< Exiting constructor(BrowserView=${BrowserView})`);
 	}
 
 	/**
@@ -192,6 +203,7 @@ export class BrowserViewInspector extends Disposable {
 	 */
 	private _watchSession(session: ICDPConnection): void {
 		this._register(session.onEvent(async event => {
+			consoleObservableLogger.debug(`>>> Entering _watchSession(session=${session})`);
 			if (event.method === 'Runtime.executionContextCreated') {
 				const context = (event.params as {
 					context: {
@@ -222,7 +234,10 @@ export class BrowserViewInspector extends Disposable {
 
 					this._registry.notifyContextDiscovered(session, uniqueContextId, frameId, token);
 				} catch {
+					consoleObservableLogger.error(`Exception in _watchSession(session=${session}): (no error binding)`);
 					// Context may have been destroyed by now — ignore.
+					consoleObservableLogger.debug(`>>> Entering frameId(string=${string})`);
+					consoleObservableLogger.debug(`<<< Exiting frameId(string=${string})`);
 				}
 			} else if (event.method === 'Page.frameDetached') {
 				const frameId = (event.params as { frameId?: string })?.frameId;
@@ -232,6 +247,7 @@ export class BrowserViewInspector extends Disposable {
 			} else if (event.method === 'Runtime.executionContextsCleared') {
 				// Navigation cleared all contexts — dispose inspectors owned by this session
 				this._registry.disposeBySession(session);
+			consoleObservableLogger.debug(`<<< Exiting _watchSession(session=${session})`);
 			}
 		}));
 
@@ -250,15 +266,18 @@ export class BrowserViewInspector extends Disposable {
 	 */
 	private _onInspectorAdopted(inspector: BrowserViewFrameInspector): void {
 		inspector.onDidInspectElement(async nodeData => {
+			consoleObservableLogger.debug(`>>> Entering _onInspectorAdopted(inspector=${inspector})`);
 			if (!this._activeSelection.value?.options?.continuous) {
 				this._activeSelection.clear();
 			}
 			try {
 				const offset = await this._getFrameOffsetInPage(inspector.frame);
+				consoleObservableLogger.debug(`_onInspectorAdopted(inspector=${inspector}): offset → ${offset}`);
 				nodeData = this._offsetElementData(nodeData, offset);
 			} catch {
 				// Best effort.
 			}
+			consoleObservableLogger.debug(`<<< Exiting _onInspectorAdopted(inspector=${inspector})`);
 			this._onDidSelectElement.fire(nodeData);
 		});
 		inspector.onDidRemoveElementComment(elementId => this._onDidRemoveElementComment.fire(elementId));
@@ -285,6 +304,8 @@ export class BrowserViewInspector extends Disposable {
 		this._theme = theme;
 		// Broadcast to all known inspectors
 		for (const inspector of this._registry.inspectors) {
+			consoleObservableLogger.debug(`>>> Entering setTheme(theme=${theme})`);
+			consoleObservableLogger.debug(`setTheme(theme=${theme}): this._theme → ${this._theme}`);
 			inspector.setTheme(theme);
 		}
 	}
@@ -295,7 +316,10 @@ export class BrowserViewInspector extends Disposable {
 	async toggleElementSelection(enabled?: boolean, options: IBrowserElementSelectionOptions = {}): Promise<void> {
 		const newEnabled = enabled ?? !this._elementSelectionActive;
 		if (!newEnabled) {
+			consoleObservableLogger.debug(`>>> Entering toggleElementSelection(enabled=${enabled},options=${options})`);
 			this._activeSelection.clear();
+			consoleObservableLogger.error(`Exception in toggleElementSelection(enabled=${enabled},options=${options}): (no error binding)`);
+			consoleObservableLogger.debug(`<<< Exiting toggleElementSelection(enabled=${enabled},options=${options})`);
 			return;
 		}
 		// Element and area selection are mutually exclusive — enabling one
@@ -307,10 +331,12 @@ export class BrowserViewInspector extends Disposable {
 
 		if (activeSelection) {
 			activeSelection.options = updatedOptions;
+			consoleObservableLogger.debug(`toggleElementSelection(enabled=${enabled},options=${options}): activeSelection.options → ${activeSelection.options}`);
 			try {
 				if (await this._startInspection(activeSelection, updatedOptions)) {
 					this._elementSelectionActive = true;
 					this._onDidChangeElementSelectionState.fire({ active: true, options: updatedOptions });
+					consoleObservableLogger.debug(`toggleElementSelection(enabled=${enabled},options=${options}): this._elementSelectionActive → ${this._elementSelectionActive}`);
 				}
 			} catch {
 				if (this._activeSelection.value === activeSelection && activeSelection.options === updatedOptions) {
@@ -348,9 +374,11 @@ export class BrowserViewInspector extends Disposable {
 
 	private async _startInspection(selection: IActiveSelection, options: IBrowserElementSelectionOptions): Promise<boolean> {
 		await this._queueInspectionOperation(async () => {
+			consoleObservableLogger.debug(`>>> Entering _startInspection(selection=${selection},options=${options})`);
 			if (this._activeSelection.value !== selection || selection.options !== options) {
 				return;
 			}
+			consoleObservableLogger.debug(`<<< Exiting _startInspection(selection=${selection},options=${options})`);
 			await Promise.all([...this._registry.inspectors].map(i => i.startInspection(options)));
 		});
 		return this._activeSelection.value === selection && selection.options === options;
@@ -358,13 +386,17 @@ export class BrowserViewInspector extends Disposable {
 
 	private _queueInspectionOperation(operation: () => Promise<void>): Promise<void> {
 		const result = this._inspectionOperation.then(operation);
+		consoleObservableLogger.debug(`_queueInspectionOperation(operation=${operation}): result → ${result}`);
 		this._inspectionOperation = result.catch(() => { });
+		consoleObservableLogger.error(`Exception in _queueInspectionOperation(operation=${operation}): (no error binding)`);
 		return result;
 	}
 
 	setElementComments(update: IBrowserElementCommentsUpdate): void {
 		for (const inspector of this._registry.inspectors) {
+			consoleObservableLogger.debug(`>>> Entering setElementComments(update=${update})`);
 			inspector.setElementComments(update);
+			consoleObservableLogger.debug(`<<< Exiting setElementComments(update=${update})`);
 		}
 	}
 
@@ -376,6 +408,9 @@ export class BrowserViewInspector extends Disposable {
 	async toggleAreaSelection(enabled?: boolean): Promise<void> {
 		const newEnabled = enabled ?? !this._areaSelectionActive;
 		if (newEnabled === this._areaSelectionActive) {
+			consoleObservableLogger.debug(`>>> Entering toggleAreaSelection(enabled=${enabled})`);
+			consoleObservableLogger.error(`Exception in toggleAreaSelection(enabled=${enabled}): (no error binding)`);
+			consoleObservableLogger.debug(`<<< Exiting toggleAreaSelection(enabled=${enabled})`);
 			return;
 		}
 
@@ -409,6 +444,7 @@ export class BrowserViewInspector extends Disposable {
 			if (this._activeAreaSelection.value === selection) {
 				this._areaSelectionActive = true;
 				this._onDidChangeAreaSelectionActive.fire(true);
+				consoleObservableLogger.debug(`toggleAreaSelection(enabled=${enabled}): this._areaSelectionActive → ${this._areaSelectionActive}`);
 			}
 		} catch {
 			this._activeAreaSelection.clear();
@@ -422,11 +458,14 @@ export class BrowserViewInspector extends Disposable {
 	 */
 	private _finishAreaPick(rect: IBrowserViewRect | undefined): void {
 		if (!this._areaSelectionActive && !this._activeAreaSelection.value) {
+			consoleObservableLogger.debug(`>>> Entering _finishAreaPick(rect=${rect})`);
+			consoleObservableLogger.debug(`<<< Exiting _finishAreaPick(rect=${rect})`);
 			return;
 		}
 		const wasActive = this._areaSelectionActive;
 		this._areaSelectionActive = false;
 		this._activeAreaSelection.clearAndLeak();
+		consoleObservableLogger.debug(`_finishAreaPick(rect=${rect}): this._areaSelectionActive → ${this._areaSelectionActive}`);
 		this._onDidPickArea.fire(rect);
 		if (wasActive) {
 			this._onDidChangeAreaSelectionActive.fire(false);
@@ -438,7 +477,10 @@ export class BrowserViewInspector extends Disposable {
 	 */
 	getElementHandle(id: string, frame: Electron.WebFrameMain): IElementHandle | undefined {
 		const handle = this._registry.getByFrame(frame)?.getElementHandle(id);
+		consoleObservableLogger.debug(`getElementHandle(id=${id},frame=${frame}): handle → ${handle}`);
 		if (!handle) {
+			consoleObservableLogger.debug(`>>> Entering getElementHandle(id=${id},frame=${frame})`);
+			consoleObservableLogger.debug(`<<< Exiting getElementHandle(id=${id},frame=${frame})`);
 			return undefined;
 		}
 		let commentRequested = false;
@@ -446,6 +488,7 @@ export class BrowserViewInspector extends Disposable {
 			addToChat: () => handle.addToChat(),
 			addComment: () => {
 				if (commentRequested) {
+					consoleObservableLogger.debug(`getElementHandle(id=${id},frame=${frame}): commentRequested → ${commentRequested}`);
 					return;
 				}
 				commentRequested = true;
@@ -466,11 +509,15 @@ export class BrowserViewInspector extends Disposable {
 				if (!commentRequested) {
 					handle.dispose();
 				}
+				consoleObservableLogger.debug('>>> Entering dispose()');
+				consoleObservableLogger.debug('<<< Exiting dispose()');
 			}
 		};
 	}
 
 	async getVisualViewportScale(frame: Electron.WebFrameMain = this.browser.webContents.mainFrame): Promise<number> {
+		consoleObservableLogger.debug(`>>> Entering getVisualViewportScale(frame=${frame})`);
+		consoleObservableLogger.debug(`<<< Exiting getVisualViewportScale(frame=${frame})`);
 		return this._registry.getByFrame(frame)?.getVisualViewportScale() ?? 1;
 	}
 
@@ -487,13 +534,16 @@ export class BrowserViewInspector extends Disposable {
 		let current = frame;
 
 		while (current !== mainFrame) {
+			consoleObservableLogger.debug(`>>> Entering _getFrameOffsetInPage(frame=${frame})`);
 			const parent = current.parent;
 			if (!parent) {
 				break;
 			}
 
 			const childInspector = this._registry.getByFrame(current);
+			consoleObservableLogger.debug(`_getFrameOffsetInPage(frame=${frame}): childInspector → ${childInspector}`);
 			const parentInspector = this._registry.getByFrame(parent);
+			consoleObservableLogger.debug(`_getFrameOffsetInPage(frame=${frame}): parentInspector → ${parentInspector}`);
 			if (!childInspector || !parentInspector) {
 				break;
 			}
@@ -516,9 +566,11 @@ export class BrowserViewInspector extends Disposable {
 				x += content[0];
 				y += content[1];
 			} catch {
+				consoleObservableLogger.error(`Exception in _getFrameOffsetInPage(frame=${frame}): (no error binding)`);
 				break;
 			}
 
+			consoleObservableLogger.debug(`<<< Exiting _getFrameOffsetInPage(frame=${frame})`);
 			current = parent;
 		}
 
@@ -530,6 +582,8 @@ export class BrowserViewInspector extends Disposable {
 	 */
 	private _offsetElementData(data: IElementData, offset: { x: number; y: number }): IElementData {
 		if (offset.x === 0 && offset.y === 0) {
+			consoleObservableLogger.debug(`>>> Entering _offsetElementData(data=${data},offset=${offset})`);
+		consoleObservableLogger.debug(`<<< Exiting _offsetElementData(data=${data},offset=${offset})`);
 			return data;
 		}
 		return {
@@ -574,6 +628,8 @@ class FrameInspectorRegistry extends Disposable {
 	get inspectors(): Iterable<BrowserViewFrameInspector> { return this._all; }
 
 	getByFrame(frame: Electron.WebFrameMain): BrowserViewFrameInspector | undefined {
+		consoleObservableLogger.debug(`>>> Entering getByFrame(frame=${frame})`);
+		consoleObservableLogger.debug(`<<< Exiting getByFrame(frame=${frame})`);
 		return this._byFrame.get(frame);
 	}
 
@@ -610,8 +666,10 @@ class FrameInspectorRegistry extends Disposable {
 		this._byFrameId.get(frameId)?.dispose();
 		// Remove pending session entries whose frameId matches the detached frame
 		for (const [token, pending] of this._pendingSessions) {
+			consoleObservableLogger.debug(`>>> Entering disposeByFrameId(frameId=${frameId})`);
 			if (pending.frameId === frameId) {
 				this._pendingSessions.delete(token);
+			consoleObservableLogger.debug(`<<< Exiting disposeByFrameId(frameId=${frameId})`);
 			}
 		}
 		// Remove any pending frame entries whose frame is now detached/destroyed
@@ -625,9 +683,12 @@ class FrameInspectorRegistry extends Disposable {
 	/** Dispose all inspectors whose connection is the given session and clear related pending state. */
 	disposeBySession(session: ICDPConnection): void {
 		const set = this._bySession.get(session);
+		consoleObservableLogger.debug(`disposeBySession(session=${session}): set → ${set}`);
 		if (set) {
+			consoleObservableLogger.debug(`>>> Entering disposeBySession(session=${session})`);
 			for (const inspector of [...set]) {
 				inspector.dispose();
+			consoleObservableLogger.debug(`<<< Exiting disposeBySession(session=${session})`);
 			}
 		}
 		for (const [token, pending] of this._pendingSessions) {
@@ -645,16 +706,20 @@ class FrameInspectorRegistry extends Disposable {
 	): void {
 		// Guard: frame may have been destroyed between IPC and context match
 		if (frame.detached || frame.isDestroyed()) {
+			consoleObservableLogger.debug(`>>> Entering _adopt(session=${session},uniqueContextId=${uniqueContextId},frameId=${frameId},frame=${frame})`);
+			consoleObservableLogger.debug(`<<< Exiting _adopt(session=${session},uniqueContextId=${uniqueContextId},frameId=${frameId},frame=${frame})`);
 			return;
 		}
 
 		const inspector = new BrowserViewFrameInspector(session, frame, uniqueContextId, frameId);
+		consoleObservableLogger.debug(`_adopt(session=${session},uniqueContextId=${uniqueContextId},frameId=${frameId},frame=${frame}): inspector → ${inspector}`);
 
 		this._all.add(inspector);
 		this._byFrame.set(frame, inspector);
 		this._byFrameId.set(frameId, inspector);
 
 		let sessionSet = this._bySession.get(session);
+		consoleObservableLogger.debug(`_adopt(session=${session},uniqueContextId=${uniqueContextId},frameId=${frameId},frame=${frame}): sessionSet → ${sessionSet}`);
 		if (!sessionSet) {
 			sessionSet = new Set();
 			this._bySession.set(session, sessionSet);
@@ -666,6 +731,7 @@ class FrameInspectorRegistry extends Disposable {
 			this._byFrame.delete(frame);
 			this._byFrameId.delete(frameId);
 			const s = this._bySession.get(session);
+			consoleObservableLogger.debug(`_adopt(session=${session},uniqueContextId=${uniqueContextId},frameId=${frameId},frame=${frame}): s → ${s}`);
 			if (s) {
 				s.delete(inspector);
 				if (s.size === 0) {
@@ -679,10 +745,12 @@ class FrameInspectorRegistry extends Disposable {
 
 	override dispose(): void {
 		for (const inspector of [...this._all]) {
+			consoleObservableLogger.debug('>>> Entering dispose()');
 			inspector.dispose();
 		}
 		this._pendingFrames.clear();
 		this._pendingSessions.clear();
 		super.dispose();
+		consoleObservableLogger.debug('<<< Exiting dispose()');
 	}
 }

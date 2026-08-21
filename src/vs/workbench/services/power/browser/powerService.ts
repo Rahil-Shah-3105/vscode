@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -27,31 +28,45 @@ export class BrowserPowerService extends Disposable implements IPowerService {
 	readonly onDidUnlockScreen = Event.None;
 
 	async getSystemIdleState(_idleThreshold: number): Promise<SystemIdleState> {
+		consoleObservableLogger.debug(`>>> Entering getSystemIdleState(_idleThreshold=${_idleThreshold})`);
+		consoleObservableLogger.debug(`<<< Exiting getSystemIdleState(_idleThreshold=${_idleThreshold})`);
 		return 'unknown';
 	}
 
 	async getSystemIdleTime(): Promise<number> {
+		consoleObservableLogger.debug('>>> Entering getSystemIdleTime()');
+		consoleObservableLogger.debug('<<< Exiting getSystemIdleTime()');
 		return 0;
 	}
 
 	async getCurrentThermalState(): Promise<ThermalState> {
+		consoleObservableLogger.debug('>>> Entering getCurrentThermalState()');
+		consoleObservableLogger.debug('<<< Exiting getCurrentThermalState()');
 		return 'unknown';
 	}
 
 	async isOnBatteryPower(): Promise<boolean> {
+		consoleObservableLogger.debug('>>> Entering isOnBatteryPower()');
+		consoleObservableLogger.debug('<<< Exiting isOnBatteryPower()');
 		return false;
 	}
 
 	async startPowerSaveBlocker(_type: PowerSaveBlockerType): Promise<number> {
+		consoleObservableLogger.debug(`>>> Entering startPowerSaveBlocker(_type=${_type})`);
 		// Return a fake ID (no-op in browser)
+		consoleObservableLogger.debug(`<<< Exiting startPowerSaveBlocker(_type=${_type})`);
 		return -1;
 	}
 
 	async stopPowerSaveBlocker(_id: number): Promise<boolean> {
+		consoleObservableLogger.debug(`>>> Entering stopPowerSaveBlocker(_id=${_id})`);
+		consoleObservableLogger.debug(`<<< Exiting stopPowerSaveBlocker(_id=${_id})`);
 		return false;
 	}
 
 	async isPowerSaveBlockerStarted(_id: number): Promise<boolean> {
+		consoleObservableLogger.debug(`>>> Entering isPowerSaveBlockerStarted(_id=${_id})`);
+		consoleObservableLogger.debug(`<<< Exiting isPowerSaveBlockerStarted(_id=${_id})`);
 		return false;
 	}
 }

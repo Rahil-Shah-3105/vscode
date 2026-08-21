@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -75,10 +76,12 @@ export class WorkbenchButtonBar extends ButtonBar {
 	}
 
 	override dispose() {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		this._onDidChange.dispose();
 		this._updateStore.dispose();
 		this._store.dispose();
 		super.dispose();
+		consoleObservableLogger.debug('<<< Exiting dispose()');
 	}
 
 	update(actions: IAction[], secondary: IAction[]): void {
@@ -151,6 +154,7 @@ export class WorkbenchButtonBar extends ButtonBar {
 			}
 
 			const composeLabel = (labelValue: string | IMarkdownString): string | IMarkdownString => {
+				consoleObservableLogger.debug(`>>> Entering composeLabel(labelValue=${labelValue})`);
 				if (showIcon && action instanceof MenuItemAction && ThemeIcon.isThemeIcon(action.item.icon) && showLabel) {
 					// this is REALLY hacky but combining a codicon and normal text is ugly because
 					// the former define a font which doesn't work for text
@@ -160,19 +164,24 @@ export class WorkbenchButtonBar extends ButtonBar {
 						})
 						: `$(${action.item.icon.id}) ${labelValue}`;
 				}
+				consoleObservableLogger.debug(`<<< Exiting composeLabel(labelValue=${labelValue})`);
 				return labelValue;
 			};
 
 			const applyLabel = (labelValue: string | IMarkdownString) => {
+				consoleObservableLogger.debug(`>>> Entering applyLabel(labelValue=${labelValue})`);
 				if (showLabel) {
 					btn.label = composeLabel(labelValue);
 				}
 
 				const labelStringValue = stripIcons(renderAsPlaintext(labelValue));
+				consoleObservableLogger.debug(`applyLabel(labelValue=${labelValue}): labelStringValue → ${labelStringValue}`);
 				const ariaLabelWithKeybinding = this._keybindingService.appendKeybinding(labelStringValue, action.id);
+				consoleObservableLogger.debug(`applyLabel(labelValue=${labelValue}): ariaLabelWithKeybinding → ${ariaLabelWithKeybinding}`);
 
 				btn.setTitle(ariaLabelWithKeybinding);
 				btn.setAriaLabel(ariaLabelWithKeybinding);
+				consoleObservableLogger.debug(`<<< Exiting applyLabel(labelValue=${labelValue})`);
 			};
 
 			if (showLabel) {
@@ -266,6 +275,7 @@ export class MenuWorkbenchButtonBar extends WorkbenchButtonBar {
 		this._store.add(menu);
 
 		const update = () => {
+		consoleObservableLogger.debug('>>> Entering update()');
 
 			this.clear();
 
@@ -275,6 +285,7 @@ export class MenuWorkbenchButtonBar extends WorkbenchButtonBar {
 			);
 
 			super.update(actions.primary, actions.secondary);
+			consoleObservableLogger.debug('<<< Exiting update()');
 		};
 		this._store.add(menu.onDidChange(update));
 		update();

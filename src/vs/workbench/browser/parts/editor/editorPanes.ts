@@ -7,6 +7,7 @@ import { localize } from '../../../../nls.js';
 import { IAction } from '../../../../base/common/actions.js';
 import { Emitter } from '../../../../base/common/event.js';
 import Severity from '../../../../base/common/severity.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { Disposable, DisposableStore } from '../../../../base/common/lifecycle.js';
 import { EditorExtensions, EditorInputCapabilities, IEditorOpenContext, IVisibleEditorPane, isEditorOpenError } from '../../../common/editor.js';
 import { EditorInput } from '../../../common/editor/editorInput.js';
@@ -114,10 +115,13 @@ export class EditorPanes extends Disposable {
 	}
 
 	private registerListeners(): void {
+		consoleObservableLogger.debug('>>> Entering registerListeners()');
 		this._register(this.workspaceTrustService.onDidChangeTrust(() => this.onDidChangeWorkspaceTrust()));
+		consoleObservableLogger.debug('<<< Exiting registerListeners()');
 	}
 
 	private onDidChangeWorkspaceTrust() {
+	consoleObservableLogger.debug('>>> Entering onDidChangeWorkspaceTrust()');
 
 		// If the active editor pane requires workspace trust
 		// we need to re-open it anytime trust changes to
@@ -128,6 +132,7 @@ export class EditorPanes extends Disposable {
 		const options = this._activeEditorPane?.options;
 		if (editor?.hasCapability(EditorInputCapabilities.RequiresTrust)) {
 			this.groupView.openEditor(editor, options);
+			consoleObservableLogger.debug('<<< Exiting onDidChangeWorkspaceTrust()');
 		}
 	}
 
@@ -135,9 +140,12 @@ export class EditorPanes extends Disposable {
 		try {
 			return await this.doOpenEditor(this.getEditorPaneDescriptor(editor), editor, options, internalOptions, context);
 		} catch (error) {
+		consoleObservableLogger.debug(`>>> Entering openEditor(editor=${editor},options=${options},internalOptions=${internalOptions},context=${context})`);
 
+			consoleObservableLogger.error(`Exception in openEditor(editor=${editor},options=${options},internalOptions=${internalOptions},context=${context}): ${(error as Error).message}`, error);
 			// First check if caller instructed us to ignore error handling
 			if (options?.ignoreError) {
+			consoleObservableLogger.debug(`<<< Exiting openEditor(editor=${editor},options=${options},internalOptions=${internalOptions},context=${context})`);
 				return { error };
 			}
 
@@ -159,7 +167,10 @@ export class EditorPanes extends Disposable {
 
 		// Show as modal dialog when explicit user action unless disabled
 		let errorHandled = false;
+		consoleObservableLogger.debug(`doShowError(error=${error},editor=${editor},options=${options},internalOptions=${internalOptions},context=${context}): errorHandled → ${errorHandled}`);
 		if (options?.source === EditorOpenSource.USER && (!isEditorOpenError(error) || error.allowDialog)) {
+			consoleObservableLogger.debug(`>>> Entering doShowError(error=${error},editor=${editor},options=${options},internalOptions=${internalOptions},context=${context})`);
+			consoleObservableLogger.debug(`<<< Exiting doShowError(error=${error},editor=${editor},options=${options},internalOptions=${internalOptions},context=${context})`);
 			errorHandled = await this.doShowErrorDialog(error, editor);
 		}
 
@@ -172,6 +183,7 @@ export class EditorPanes extends Disposable {
 		const editorPlaceholderOptions: IErrorEditorPlaceholderOptions = { ...options };
 		if (!isCancellationError(error)) {
 			editorPlaceholderOptions.error = error;
+			consoleObservableLogger.debug(`doShowError(error=${error},editor=${editor},options=${options},internalOptions=${internalOptions},context=${context}): editorPlaceholderOptions.error → ${editorPlaceholderOptions.error}`);
 		}
 
 		return {
@@ -182,16 +194,20 @@ export class EditorPanes extends Disposable {
 
 	private async doShowErrorDialog(error: Error, editor: EditorInput): Promise<boolean> {
 		let severity = Severity.Error;
+		consoleObservableLogger.debug(`doShowErrorDialog(error=${error},editor=${editor}): severity → ${severity}`);
 		let message: string | undefined = undefined;
 		let detail: string | undefined = toErrorMessage(error);
 		let errorActions: readonly IAction[] | undefined = undefined;
 
 		if (isEditorOpenError(error)) {
+			consoleObservableLogger.debug(`>>> Entering doShowErrorDialog(error=${error},editor=${editor})`);
 			errorActions = error.actions;
 			severity = error.forceSeverity ?? Severity.Error;
 			if (error.forceMessage) {
 				message = error.message;
 				detail = undefined;
+			consoleObservableLogger.error(`Exception in doShowErrorDialog(error=${error},editor=${editor}): (no error binding)`);
+			consoleObservableLogger.debug(`<<< Exiting doShowErrorDialog(error=${error},editor=${editor})`);
 			}
 		}
 
@@ -235,8 +251,10 @@ export class EditorPanes extends Disposable {
 			cancelButton
 		});
 
+		consoleObservableLogger.debug(`doShowErrorDialog(error=${error},editor=${editor}): errorHandled → ${errorHandled}`);
 		if (result) {
 			const errorActionResult = result.run();
+			consoleObservableLogger.debug(`doShowErrorDialog(error=${error},editor=${editor}): errorActionResult → ${errorActionResult}`);
 			if (errorActionResult instanceof Promise) {
 				errorActionResult.catch(error => this.dialogService.error(toErrorMessage(error)));
 			}
@@ -251,9 +269,11 @@ export class EditorPanes extends Disposable {
 
 		// Editor pane
 		const pane = this.doShowEditorPane(descriptor);
+		consoleObservableLogger.debug(`doOpenEditor(descriptor=${descriptor},editor=${editor},options=${options},internalOptions=${internalOptions},context=${context}): pane → ${pane}`);
 
 		// Remember current active element for deciding to restore focus later
 		const activeElement = getActiveElement();
+		consoleObservableLogger.debug(`doOpenEditor(descriptor=${descriptor},editor=${editor},options=${options},internalOptions=${internalOptions},context=${context}): activeElement → ${activeElement}`);
 
 		// Apply input to pane
 		const { changed, cancelled } = await this.doSetInput(pane, editor, options, context);
@@ -262,11 +282,13 @@ export class EditorPanes extends Disposable {
 		// make sure that the pane window is visible unless
 		// this has been explicitly disabled.
 		if (!cancelled) {
+			consoleObservableLogger.debug(`>>> Entering doOpenEditor(descriptor=${descriptor},editor=${editor},options=${options},internalOptions=${internalOptions},context=${context})`);
 			const focus = !options?.preserveFocus;
 			if (focus && this.shouldRestoreFocus(activeElement)) {
 				pane.focus();
 			} else if (!internalOptions?.preserveWindowOrder) {
 				this.hostService.moveTop(getWindowById(this.groupView.windowId, true).window);
+			consoleObservableLogger.debug(`<<< Exiting doOpenEditor(descriptor=${descriptor},editor=${editor},options=${options},internalOptions=${internalOptions},context=${context})`);
 			}
 		}
 
@@ -275,6 +297,8 @@ export class EditorPanes extends Disposable {
 
 	private shouldRestoreFocus(expectedActiveElement: Element | null): boolean {
 		if (!this.layoutService.isRestored()) {
+			consoleObservableLogger.debug(`>>> Entering shouldRestoreFocus(expectedActiveElement=${expectedActiveElement})`);
+			consoleObservableLogger.debug(`<<< Exiting shouldRestoreFocus(expectedActiveElement=${expectedActiveElement})`);
 			return true; // restore focus if we are not restored yet on startup
 		}
 
@@ -283,6 +307,7 @@ export class EditorPanes extends Disposable {
 		}
 
 		const activeElement = getActiveElement();
+		consoleObservableLogger.debug(`shouldRestoreFocus(expectedActiveElement=${expectedActiveElement}): activeElement → ${activeElement}`);
 		if (!activeElement || activeElement === expectedActiveElement.ownerDocument.body) {
 			return true; // restore focus if nothing is focused currently
 		}
@@ -310,9 +335,11 @@ export class EditorPanes extends Disposable {
 
 	private getEditorPaneDescriptor(editor: EditorInput): IEditorPaneDescriptor {
 		if (editor.hasCapability(EditorInputCapabilities.RequiresTrust) && !this.workspaceTrustService.isWorkspaceTrusted()) {
+			consoleObservableLogger.debug(`>>> Entering getEditorPaneDescriptor(editor=${editor})`);
 			// Workspace trust: if an editor signals it needs workspace trust
 			// but the current workspace is untrusted, we fallback to a generic
 			// editor descriptor to indicate this an do NOT load the registered
+			consoleObservableLogger.debug(`<<< Exiting getEditorPaneDescriptor(editor=${editor})`);
 			// editor.
 			return WorkspaceTrustRequiredPlaceholderEditor.DESCRIPTOR;
 		}
@@ -324,6 +351,8 @@ export class EditorPanes extends Disposable {
 
 		// Return early if the currently active editor pane can handle the input
 		if (this._activeEditorPane && descriptor.describes(this._activeEditorPane)) {
+			consoleObservableLogger.debug(`>>> Entering doShowEditorPane(descriptor=${descriptor})`);
+			consoleObservableLogger.debug(`<<< Exiting doShowEditorPane(descriptor=${descriptor})`);
 			return this._activeEditorPane;
 		}
 
@@ -332,12 +361,14 @@ export class EditorPanes extends Disposable {
 
 		// Create editor pane
 		const editorPane = this.doCreateEditorPane(descriptor);
+		consoleObservableLogger.debug(`doShowEditorPane(descriptor=${descriptor}): editorPane → ${editorPane}`);
 
 		// Set editor as active
 		this.doSetActiveEditorPane(editorPane);
 
 		// Show editor
 		const container = assertReturnsDefined(editorPane.getContainer());
+		consoleObservableLogger.debug(`doShowEditorPane(descriptor=${descriptor}): container → ${container}`);
 		this.editorPanesParent.appendChild(container);
 		show(container);
 
@@ -361,11 +392,14 @@ export class EditorPanes extends Disposable {
 
 		// Instantiate editor
 		const editorPane = this.doInstantiateEditorPane(descriptor);
+		consoleObservableLogger.debug(`doCreateEditorPane(descriptor=${descriptor}): editorPane → ${editorPane}`);
 
 		// Create editor container as needed
 		if (!editorPane.getContainer()) {
+			consoleObservableLogger.debug(`>>> Entering doCreateEditorPane(descriptor=${descriptor})`);
 			const editorPaneContainer = $('.editor-instance');
 
+			consoleObservableLogger.debug(`doCreateEditorPane(descriptor=${descriptor}): editorPaneContainer → ${editorPaneContainer}`);
 			// It is cruicial to append the container to its parent before
 			// passing on to the create() method of the pane so that the
 			// right `window` can be determined in floating window cases.
@@ -374,6 +408,7 @@ export class EditorPanes extends Disposable {
 			try {
 				editorPane.create(editorPaneContainer);
 			} catch (error) {
+			consoleObservableLogger.error(`Exception in doCreateEditorPane(descriptor=${descriptor}): ${(error as Error).message}`, error);
 
 				// At this point the editor pane container is not healthy
 				// and as such, we remove it from the pane parent and hide
@@ -385,6 +420,7 @@ export class EditorPanes extends Disposable {
 				hide(editorPaneContainer);
 
 				throw error;
+			consoleObservableLogger.debug(`<<< Exiting doCreateEditorPane(descriptor=${descriptor})`);
 			}
 		}
 
@@ -395,22 +431,28 @@ export class EditorPanes extends Disposable {
 
 		// Return early if already instantiated
 		const existingEditorPane = this.editorPanes.find(editorPane => descriptor.describes(editorPane));
+		consoleObservableLogger.debug(`doInstantiateEditorPane(descriptor=${descriptor}): existingEditorPane → ${existingEditorPane}`);
 		if (existingEditorPane) {
+			consoleObservableLogger.debug(`>>> Entering doInstantiateEditorPane(descriptor=${descriptor})`);
+			consoleObservableLogger.debug(`<<< Exiting doInstantiateEditorPane(descriptor=${descriptor})`);
 			return existingEditorPane;
 		}
 
 		// Otherwise instantiate new
 		const editorPane = this._register(descriptor.instantiate(this.instantiationService, this.groupView));
+		consoleObservableLogger.debug(`doInstantiateEditorPane(descriptor=${descriptor}): editorPane → ${editorPane}`);
 		this.editorPanes.push(editorPane);
 
 		return editorPane;
 	}
 
 	private doSetActiveEditorPane(editorPane: EditorPane | null) {
+		consoleObservableLogger.debug(`>>> Entering doSetActiveEditorPane(editorPane=${editorPane})`);
 		this._activeEditorPane = editorPane;
 
 		// Clear out previous active editor pane listeners
 		this.activeEditorPaneDisposables.clear();
+		consoleObservableLogger.debug(`doSetActiveEditorPane(editorPane=${editorPane}): this._activeEditorPane → ${this._activeEditorPane}`);
 
 		// Listen to editor pane changes
 		if (editorPane) {
@@ -420,6 +462,7 @@ export class EditorPanes extends Disposable {
 
 		// Indicate that size constraints could have changed due to new editor
 		this._onDidChangeSizeConstraints.fire(undefined);
+		consoleObservableLogger.debug(`<<< Exiting doSetActiveEditorPane(editorPane=${editorPane})`);
 	}
 
 	private async doSetInput(editorPane: EditorPane, editor: EditorInput, options: IEditorOptions | undefined, context: IEditorOpenContext): Promise<{ changed: boolean; cancelled: boolean }> {
@@ -428,7 +471,9 @@ export class EditorPanes extends Disposable {
 		// apply the options unless the options instruct us to
 		// force open it even if it is the same
 		let inputMatches = editorPane.input?.matches(editor);
+		consoleObservableLogger.debug(`doSetInput(editorPane=${editorPane},editor=${editor},options=${options},context=${context}): inputMatches → ${inputMatches}`);
 		if (inputMatches && !options?.forceReload) {
+		consoleObservableLogger.debug(`>>> Entering doSetInput(editorPane=${editorPane},editor=${editor},options=${options},context=${context})`);
 
 			// We have to await a pending `setInput()` call for this
 			// pane before we can call into `setOptions()`, otherwise
@@ -450,8 +495,10 @@ export class EditorPanes extends Disposable {
 		// and to support cancellation. Any new operation that is
 		// started will cancel the previous one.
 		const operation = this.editorOperation.start(this.layoutService.isRestored() ? 800 : 3200);
+		consoleObservableLogger.debug(`doSetInput(editorPane=${editorPane},editor=${editor},options=${options},context=${context}): operation → ${operation}`);
 
 		let cancelled = false;
+		consoleObservableLogger.debug(`doSetInput(editorPane=${editorPane},editor=${editor},options=${options},context=${context}): cancelled → ${cancelled}`);
 		try {
 
 			// Clear the current input before setting new input
@@ -462,6 +509,7 @@ export class EditorPanes extends Disposable {
 
 			// Set the input to the editor pane and keep track of it
 			const pendingSetInput = editorPane.setInput(editor, options, context, operation.token);
+			consoleObservableLogger.debug(`doSetInput(editorPane=${editorPane},editor=${editor},options=${options},context=${context}): pendingSetInput → ${pendingSetInput}`);
 			this.mapEditorPaneToPendingSetInput.set(editorPane, pendingSetInput);
 			await pendingSetInput;
 
@@ -469,6 +517,7 @@ export class EditorPanes extends Disposable {
 				cancelled = true;
 			}
 		} catch (error) {
+			consoleObservableLogger.error(`Exception in doSetInput(editorPane=${editorPane},editor=${editor},options=${options},context=${context}): ${(error as Error).message}`, error);
 			if (!operation.isCurrent()) {
 				cancelled = true;
 			} else {
@@ -481,11 +530,14 @@ export class EditorPanes extends Disposable {
 			operation.stop();
 		}
 
+		consoleObservableLogger.debug(`<<< Exiting doSetInput(editorPane=${editorPane},editor=${editor},options=${options},context=${context})`);
 		return { changed: !inputMatches, cancelled };
 	}
 
 	private doHideActiveEditorPane(): void {
 		if (!this._activeEditorPane) {
+			consoleObservableLogger.debug('>>> Entering doHideActiveEditorPane()');
+			consoleObservableLogger.debug('<<< Exiting doHideActiveEditorPane()');
 			return;
 		}
 
@@ -503,6 +555,7 @@ export class EditorPanes extends Disposable {
 
 		// Remove editor pane from parent
 		const editorPaneContainer = this._activeEditorPane.getContainer();
+		consoleObservableLogger.debug(`doHideActiveEditorPane(): editorPaneContainer → ${editorPaneContainer}`);
 		if (editorPaneContainer) {
 			editorPaneContainer.remove();
 			hide(editorPaneContainer);
@@ -514,24 +567,32 @@ export class EditorPanes extends Disposable {
 
 	closeEditor(editor: EditorInput): void {
 		if (this._activeEditorPane?.input && editor.matches(this._activeEditorPane.input)) {
+			consoleObservableLogger.debug(`>>> Entering closeEditor(editor=${editor})`);
 			this.doHideActiveEditorPane();
+			consoleObservableLogger.debug(`<<< Exiting closeEditor(editor=${editor})`);
 		}
 	}
 
 	setVisible(visible: boolean): void {
+		consoleObservableLogger.debug(`>>> Entering setVisible(visible=${visible})`);
 		this.safeRun(() => this._activeEditorPane?.setVisible(visible));
+		consoleObservableLogger.debug(`<<< Exiting setVisible(visible=${visible})`);
 	}
 
 	layout(pagePosition: IDomNodePagePosition): void {
+		consoleObservableLogger.debug(`>>> Entering layout(pagePosition=${pagePosition})`);
 		this.pagePosition = pagePosition;
 
+		consoleObservableLogger.debug(`layout(pagePosition=${pagePosition}): this.pagePosition → ${this.pagePosition}`);
 		this.safeRun(() => this._activeEditorPane?.layout(new Dimension(pagePosition.width, pagePosition.height), pagePosition));
 	}
 
 	setBoundarySashes(sashes: IBoundarySashes): void {
+		consoleObservableLogger.debug(`>>> Entering setBoundarySashes(sashes=${sashes})`);
 		this.boundarySashes = sashes;
 
 		this.safeRun(() => this._activeEditorPane?.setBoundarySashes(sashes));
+		consoleObservableLogger.debug(`setBoundarySashes(sashes=${sashes}): this.boundarySashes → ${this.boundarySashes}`);
 	}
 
 	private safeRun(fn: () => void): void {
@@ -544,6 +605,7 @@ export class EditorPanes extends Disposable {
 		try {
 			fn();
 		} catch (error) {
+			consoleObservableLogger.error(`Exception in safeRun(fn=${fn}): ${(error as Error).message}`, error);
 			this.logService.error(error);
 		}
 	}

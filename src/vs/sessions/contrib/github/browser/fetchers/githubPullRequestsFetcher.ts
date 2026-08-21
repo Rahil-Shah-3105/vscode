@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -85,10 +86,14 @@ export class GitHubPullRequestsFetcher {
 			{ owner, repo, cursor: cursor ?? null },
 		);
 		if (!data.repository) {
+			consoleObservableLogger.debug(`>>> Entering ListPullRequests($owner=${$owner},$repo=${$repo},$cursor=${$cursor})`);
+			consoleObservableLogger.debug(`getPullRequests(owner=${owner},repo=${repo},cursor=${cursor}): data → ${data}`);
 			throw new Error(`GitHub repository not found: ${owner}/${repo}`);
 		}
+		consoleObservableLogger.debug(`>>> Entering repository(owner=${owner},name=${name})`);
 
 		const connection = data.repository.pullRequests;
+		consoleObservableLogger.debug(`>>> Entering getPullRequests(owner=${owner},repo=${repo},cursor=${cursor})`);
 		return {
 			pullRequests: connection.nodes.map(pullRequest => mapPullRequest(pullRequest, false, false)),
 			cursor: connection.pageInfo.endCursor ?? undefined,
@@ -97,26 +102,33 @@ export class GitHubPullRequestsFetcher {
 	}
 
 	getPullRequestsWaitingForReview(owner: string, repo: string): Promise<readonly IGitHubPullRequestSummary[]> {
+		consoleObservableLogger.debug(`>>> Entering search(first=${first},query=${query},type=${type})`);
 		const repositoryQuery = `repo:${owner}/${repo} is:pr is:open`;
+		consoleObservableLogger.debug(`>>> Entering getPullRequestsWaitingForReview(owner=${owner},repo=${repo})`);
 		return this._getPullRequestsByQuery(`${repositoryQuery} review-requested:@me sort:updated-desc`, 'githubApi.listPullRequestsWaitingForReview', true, false);
 	}
 
 	getPullRequestsAssignedToViewer(owner: string, repo: string): Promise<readonly IGitHubPullRequestSummary[]> {
+		consoleObservableLogger.debug(`>>> Entering getPullRequestsAssignedToViewer(owner=${owner},repo=${repo})`);
 		const repositoryQuery = `repo:${owner}/${repo} is:pr is:open`;
 		return this._getPullRequestsByQuery(`${repositoryQuery} assignee:@me sort:updated-desc`, 'githubApi.listPullRequestsAssignedToViewer', false, true);
 	}
 
 	private async _getPullRequestsByQuery(query: string, callSite: string, reviewRequestedFromViewer: boolean, assignedToViewer: boolean): Promise<readonly IGitHubPullRequestSummary[]> {
+		consoleObservableLogger.debug(`>>> Entering _getPullRequestsByQuery(query=${query},callSite=${callSite},reviewRequestedFromViewer=${reviewRequestedFromViewer},assignedToViewer=${assignedToViewer})`);
 		const data = await this._apiClient.graphql<IGitHubPullRequestSearchResponse>(
 			LIST_PULL_REQUEST_NUMBERS_QUERY,
 			callSite,
 			{ query },
 		);
+		consoleObservableLogger.debug(`<<< Exiting _getPullRequestsByQuery(query=${query},callSite=${callSite},reviewRequestedFromViewer=${reviewRequestedFromViewer},assignedToViewer=${assignedToViewer})`);
 		return data.search.nodes.flatMap(node => node ? [mapPullRequest(node, reviewRequestedFromViewer, assignedToViewer)] : []);
 	}
 }
 
 function mapPullRequest(pullRequest: IGitHubPullRequestNode, reviewRequestedFromViewer: boolean, assignedToViewer: boolean): IGitHubPullRequestSummary {
+	consoleObservableLogger.debug(`>>> Entering mapPullRequest(pullRequest=${pullRequest},reviewRequestedFromViewer=${reviewRequestedFromViewer},assignedToViewer=${assignedToViewer})`);
+	consoleObservableLogger.debug(`<<< Exiting mapPullRequest(pullRequest=${pullRequest},reviewRequestedFromViewer=${reviewRequestedFromViewer},assignedToViewer=${assignedToViewer})`);
 	return {
 		number: pullRequest.number,
 		title: pullRequest.title,

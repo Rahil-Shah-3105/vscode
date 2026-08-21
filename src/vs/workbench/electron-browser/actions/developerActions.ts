@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -40,11 +41,14 @@ export class ToggleDevToolsAction extends Action2 {
 				order: 1
 			}
 		});
+		consoleObservableLogger.debug('<<< Exiting constructor()');
 	}
 
 	async run(accessor: ServicesAccessor): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor})`);
 		const nativeHostService = accessor.get(INativeHostService);
 
+		consoleObservableLogger.debug(`<<< Exiting run(accessor=${accessor})`);
 		return nativeHostService.toggleDevTools({ targetWindowId: getActiveWindow().vscodeWindowId });
 	}
 }
@@ -163,10 +167,14 @@ const tracingCategories = [
 
 async function startTracingSession(accessor: ServicesAccessor, options: { readonly enableHeapProfiling: boolean }): Promise<void> {
 	const nativeHostService = accessor.get(INativeHostService);
+	consoleObservableLogger.debug(`startTracingSession(accessor=${accessor},options=${options}): nativeHostService → ${nativeHostService}`);
 	const statusbarService = accessor.get(IStatusbarService);
+	consoleObservableLogger.debug(`startTracingSession(accessor=${accessor},options=${options}): statusbarService → ${statusbarService}`);
 
 	const categories = [...tracingCategories];
 	if (options.enableHeapProfiling) {
+		consoleObservableLogger.debug(`>>> Entering startTracingSession(accessor=${accessor},options=${options})`);
+		consoleObservableLogger.debug(`<<< Exiting startTracingSession(accessor=${accessor},options=${options})`);
 		categories.push('disabled-by-default-memory-infra');
 	}
 

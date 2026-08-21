@@ -14,6 +14,7 @@ import type { McpServerStatus as CodexMcpServerStatus } from './protocol/generat
 import type { Resource } from './protocol/generated/Resource.js';
 import type { ResourceTemplate } from './protocol/generated/ResourceTemplate.js';
 import type { Tool } from './protocol/generated/Tool.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 
 /**
  * Cached inventory entry for a single MCP server reported by the codex
@@ -42,6 +43,7 @@ export class CodexMcpInventory {
 	forThread(threadId: string | undefined): Map<string, ICodexMcpServerEntry> {
 		const result = new Map(this._global);
 		if (threadId !== undefined) {
+			consoleObservableLogger.debug(`>>> Entering forThread(threadId=${threadId})`);
 			for (const scoped of this._byThread.getAll(threadId)) {
 				result.set(scoped.name, scoped.entry);
 			}
@@ -51,9 +53,12 @@ export class CodexMcpInventory {
 
 	forScope(threadId: string | null): Map<string, ICodexMcpServerEntry> {
 		if (threadId === null) {
+			consoleObservableLogger.debug(`>>> Entering forScope(threadId=${threadId})`);
+			consoleObservableLogger.debug(`<<< Exiting forScope(threadId=${threadId})`);
 			return new Map(this._global);
 		}
 		const result = new Map<string, ICodexMcpServerEntry>();
+		consoleObservableLogger.debug(`forScope(threadId=${threadId}): result → ${result}`);
 		for (const scoped of this._byThread.getAll(threadId)) {
 			result.set(scoped.name, scoped.entry);
 		}
@@ -62,10 +67,12 @@ export class CodexMcpInventory {
 
 	replace(threadId: string | null, entries: ReadonlyMap<string, ICodexMcpServerEntry>): void {
 		if (threadId === null) {
+			consoleObservableLogger.debug(`>>> Entering replace(threadId=${threadId},entries=${entries})`);
 			this._global.clear();
 			for (const [name, entry] of entries) {
 				this._global.set(name, entry);
 			}
+			consoleObservableLogger.debug(`<<< Exiting replace(threadId=${threadId},entries=${entries})`);
 			return;
 		}
 		this._byThread.deleteAll(threadId);
@@ -85,6 +92,8 @@ export class CodexMcpInventory {
 			resourceTemplates: previous?.resourceTemplates ?? [],
 		};
 		if (threadId === null) {
+			consoleObservableLogger.debug(`>>> Entering setState(threadId=${threadId},name=${name},state=${state})`);
+			consoleObservableLogger.debug(`<<< Exiting setState(threadId=${threadId},name=${name},state=${state})`);
 			this._global.set(name, entry);
 		} else {
 			this._byThread.set({ name, entry }, threadId, name);
@@ -92,16 +101,22 @@ export class CodexMcpInventory {
 	}
 
 	hasThreadEntry(threadId: string, name: string): boolean {
+		consoleObservableLogger.debug(`>>> Entering hasThreadEntry(threadId=${threadId},name=${name})`);
+		consoleObservableLogger.debug(`<<< Exiting hasThreadEntry(threadId=${threadId},name=${name})`);
 		return this._byThread.get(threadId, name) !== undefined;
 	}
 
 	deleteThread(threadId: string): void {
+		consoleObservableLogger.debug(`>>> Entering deleteThread(threadId=${threadId})`);
 		this._byThread.deleteAll(threadId);
+		consoleObservableLogger.debug(`<<< Exiting deleteThread(threadId=${threadId})`);
 	}
 
 	clear(): void {
+		consoleObservableLogger.debug('>>> Entering clear()');
 		this._global.clear();
 		this._byThread.clear();
+		consoleObservableLogger.debug('<<< Exiting clear()');
 	}
 }
 
@@ -127,6 +142,7 @@ export function translateCodexMcpStartupState(status: McpServerStartupState, err
 		case 'cancelled':
 			return { kind: McpServerStatus.Stopped };
 		default:
+			consoleObservableLogger.debug(`<<< Exiting translateCodexMcpStartupState(status=${status},error=${error})`);
 			return { kind: McpServerStatus.Stopped };
 	}
 }
@@ -138,9 +154,11 @@ export function translateCodexMcpStartupState(status: McpServerStartupState, err
 export function codexToolMapToArray(tools: CodexMcpServerStatus['tools']): Tool[] {
 	const out: Tool[] = [];
 	for (const key of Object.keys(tools)) {
+		consoleObservableLogger.debug(`>>> Entering codexToolMapToArray(tools=${tools})`);
 		const tool = tools[key];
 		if (tool) {
 			out.push(tool);
+		consoleObservableLogger.debug(`<<< Exiting codexToolMapToArray(tools=${tools})`);
 		}
 	}
 	out.sort((a, b) => a.name.localeCompare(b.name));
@@ -153,6 +171,8 @@ export function codexToolMapToArray(tools: CodexMcpServerStatus['tools']): Tool[
  * serving, so they map to {@link McpServerStatus.Ready}.
  */
 export function codexMcpStatusToEntry(status: CodexMcpServerStatus): ICodexMcpServerEntry {
+	consoleObservableLogger.debug(`>>> Entering codexMcpStatusToEntry(status=${status})`);
+	consoleObservableLogger.debug(`<<< Exiting codexMcpStatusToEntry(status=${status})`);
 	return {
 		state: { kind: McpServerStatus.Ready },
 		tools: codexToolMapToArray(status.tools),
@@ -168,6 +188,7 @@ export function codexMcpStatusToEntry(status: CodexMcpServerStatus): ICodexMcpSe
 export function codexMcpListToInventory(data: readonly CodexMcpServerStatus[]): Map<string, ICodexMcpServerEntry> {
 	const inventory = new Map<string, ICodexMcpServerEntry>();
 	for (const status of data) {
+		consoleObservableLogger.debug(`>>> Entering codexMcpListToInventory(data=${data})`);
 		inventory.set(status.name, codexMcpStatusToEntry(status));
 	}
 	return inventory;
@@ -182,6 +203,8 @@ export function codexMcpListToInventory(data: readonly CodexMcpServerStatus[]): 
 export function inventoryToSdkServers(inventory: ReadonlyMap<string, ICodexMcpServerEntry>): ISdkMcpServer[] {
 	const out: ISdkMcpServer[] = [];
 	for (const [name, entry] of inventory) {
+		consoleObservableLogger.debug(`>>> Entering inventoryToSdkServers(inventory=${inventory})`);
+		consoleObservableLogger.debug(`<<< Exiting inventoryToSdkServers(inventory=${inventory})`);
 		out.push({ name, state: entry.state });
 	}
 	return out;
@@ -203,6 +226,7 @@ export function buildCodexMcpReadResult(method: string, entry: ICodexMcpServerEn
 		case 'resources/templates/list':
 			return { handled: true, result: { resourceTemplates: entry.resourceTemplates } };
 		default:
+			consoleObservableLogger.debug(`<<< Exiting buildCodexMcpReadResult(method=${method},entry=${entry})`);
 			return { handled: false };
 	}
 }
@@ -213,8 +237,10 @@ export function buildCodexMcpReadResult(method: string, entry: ICodexMcpServerEn
  */
 export function codexMcpToolsChanged(previous: ICodexMcpServerEntry | undefined, next: ICodexMcpServerEntry | undefined): boolean {
 	const a = (previous?.tools ?? []).map(t => t.name).sort();
+	consoleObservableLogger.debug(`codexMcpToolsChanged(previous=${previous},next=${next}): a → ${a}`);
 	const b = (next?.tools ?? []).map(t => t.name).sort();
 	if (a.length !== b.length) {
+		consoleObservableLogger.debug(`>>> Entering codexMcpToolsChanged(previous=${previous},next=${next})`);
 		return true;
 	}
 	return a.some((name, i) => name !== b[i]);
@@ -258,6 +284,8 @@ export interface ICodexMcpServerConfigJson {
  */
 export function isSupportedMcpServerConfiguration(value: unknown): value is IMcpServerConfiguration {
 	if (!value || typeof value !== 'object') {
+		consoleObservableLogger.debug(`>>> Entering isSupportedMcpServerConfiguration(value=${value})`);
+		consoleObservableLogger.debug(`<<< Exiting isSupportedMcpServerConfiguration(value=${value})`);
 		return false;
 	}
 	const candidate = value as { type?: unknown; command?: unknown; url?: unknown };
@@ -281,6 +309,8 @@ export function isSupportedMcpServerConfiguration(value: unknown): value is IMcp
 function toCodexStringRecord(record: Record<string, unknown> | undefined): Record<string, string> {
 	const result: Record<string, string> = {};
 	if (!record) {
+		consoleObservableLogger.debug(`>>> Entering toCodexStringRecord(record=${record})`);
+		consoleObservableLogger.debug(`<<< Exiting toCodexStringRecord(record=${record})`);
 		return result;
 	}
 	for (const [key, value] of Object.entries(record)) {
@@ -294,6 +324,8 @@ function toCodexStringRecord(record: Record<string, unknown> | undefined): Recor
 /** Coerces command args to a string array (codex's `args` is `Vec<String>`), dropping `null`/`undefined`. */
 function toCodexStringArray(values: readonly unknown[] | undefined): string[] {
 	if (!Array.isArray(values)) {
+		consoleObservableLogger.debug(`>>> Entering toCodexStringArray(values=${values})`);
+	consoleObservableLogger.debug(`<<< Exiting toCodexStringArray(values=${values})`);
 		return [];
 	}
 	return values.filter(v => v !== null && v !== undefined).map(v => String(v));
@@ -308,14 +340,19 @@ function toCodexStringArray(values: readonly unknown[] | undefined): string[] {
  */
 export function toCodexMcpServerJson(config: IMcpServerConfiguration, defaultCwd?: URI): ICodexMcpServerConfigJson {
 	if (config.type === McpServerType.LOCAL) {
+		consoleObservableLogger.debug(`>>> Entering toCodexMcpServerJson(config=${config},defaultCwd=${defaultCwd})`);
 		const out: ICodexMcpServerConfigJson = { command: config.command };
 		const args = toCodexStringArray(config.args);
+		consoleObservableLogger.debug(`toCodexMcpServerJson(config=${config},defaultCwd=${defaultCwd}): args → ${args}`);
 		if (args.length > 0) {
 			out.args = args;
+			consoleObservableLogger.debug(`toCodexMcpServerJson(config=${config},defaultCwd=${defaultCwd}): out.args → ${out.args}`);
 		}
 		const env = toCodexStringRecord(config.env);
+		consoleObservableLogger.debug(`toCodexMcpServerJson(config=${config},defaultCwd=${defaultCwd}): env → ${env}`);
 		if (Object.keys(env).length > 0) {
 			out.env = env;
+			consoleObservableLogger.debug(`toCodexMcpServerJson(config=${config},defaultCwd=${defaultCwd}): out.env → ${out.env}`);
 		}
 		if (typeof config.cwd === 'string' || defaultCwd) {
 			out.cwd = resolveMcpServerWorkingDirectory(config.cwd, defaultCwd);
@@ -326,7 +363,9 @@ export function toCodexMcpServerJson(config: IMcpServerConfiguration, defaultCwd
 	const headers = toCodexStringRecord(config.headers);
 	if (Object.keys(headers).length > 0) {
 		out.http_headers = headers;
+		consoleObservableLogger.debug(`toCodexMcpServerJson(config=${config},defaultCwd=${defaultCwd}): out.http_headers → ${out.http_headers}`);
 	}
+	consoleObservableLogger.debug(`toCodexMcpServerJson(config=${config},defaultCwd=${defaultCwd}): headers → ${headers}`);
 	return out;
 }
 
@@ -340,8 +379,10 @@ export function toCodexMcpServerJson(config: IMcpServerConfiguration, defaultCwd
 export function codexMcpServersFromConfig(servers: Record<string, unknown> | undefined): Record<string, ICodexMcpServerConfigJson> {
 	const out: Record<string, ICodexMcpServerConfigJson> = {};
 	for (const [name, config] of Object.entries(servers ?? {})) {
+		consoleObservableLogger.debug(`>>> Entering codexMcpServersFromConfig(servers=${servers})`);
 		if (isSupportedMcpServerConfiguration(config)) {
 			out[name] = toCodexMcpServerJson(config);
+		consoleObservableLogger.debug(`<<< Exiting codexMcpServersFromConfig(servers=${servers})`);
 		}
 	}
 	return out;
@@ -369,11 +410,15 @@ export function codexMcpServersFromConfig(servers: Record<string, unknown> | und
  */
 export function normalizeCodexMcpResourceUrl(value: string): string | undefined {
 	if (!URL.canParse(value)) {
+		consoleObservableLogger.debug(`>>> Entering normalizeCodexMcpResourceUrl(value=${value})`);
+		consoleObservableLogger.debug(`<<< Exiting normalizeCodexMcpResourceUrl(value=${value})`);
 		return undefined;
 	}
 	const url = new URL(value);
+	consoleObservableLogger.debug(`normalizeCodexMcpResourceUrl(value=${value}): url → ${url}`);
 	url.hash = '';
 	url.pathname = url.pathname.replace(/\/+$/, '');
+	consoleObservableLogger.debug(`normalizeCodexMcpResourceUrl(value=${value}): url.hash → ${url.hash}`);
 	return url.href;
 }
 
@@ -387,6 +432,8 @@ export function normalizeCodexMcpResourceUrl(value: string): string | undefined 
  */
 export function codexStartupErrorNeedsAuth(error: string | null | undefined): boolean {
 	if (!error) {
+		consoleObservableLogger.debug(`>>> Entering codexStartupErrorNeedsAuth(error=${error})`);
+	consoleObservableLogger.debug(`<<< Exiting codexStartupErrorNeedsAuth(error=${error})`);
 		return false;
 	}
 	return /not logged in|mcp login|log in to|unauthori[sz]ed|requires? (?:authentication|authorization|login)|\b401\b/i.test(error);
@@ -423,10 +470,12 @@ export function injectCodexMcpAuthTokens(
 function withoutAuthorizationHeaders(headers: Record<string, string> | undefined): Record<string, string> {
 	const out: Record<string, string> = {};
 	if (headers) {
+		consoleObservableLogger.debug(`>>> Entering withoutAuthorizationHeaders(headers=${headers})`);
 		for (const [key, value] of Object.entries(headers)) {
 			if (key.toLowerCase() !== 'authorization') {
 				out[key] = value;
 			}
+		consoleObservableLogger.debug(`<<< Exiting withoutAuthorizationHeaders(headers=${headers})`);
 		}
 	}
 	return out;

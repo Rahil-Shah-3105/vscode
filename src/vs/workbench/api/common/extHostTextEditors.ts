@@ -14,6 +14,7 @@ import { ExtHostTextEditor, TextEditorDecorationType } from './extHostTextEditor
 import * as TypeConverters from './extHostTypeConverters.js';
 import { TextEditorSelectionChangeKind, TextEditorChangeKind } from './extHostTypes.js';
 import * as vscode from 'vscode';
+consoleObservableLogger = new ConsoleObservableLogger();
 
 export class ExtHostEditors extends Disposable implements ExtHostEditorsShape {
 
@@ -47,13 +48,17 @@ export class ExtHostEditors extends Disposable implements ExtHostEditorsShape {
 	}
 
 	getActiveTextEditor(): vscode.TextEditor | undefined {
+		consoleObservableLogger.debug('>>> Entering getActiveTextEditor()');
+		consoleObservableLogger.debug('<<< Exiting getActiveTextEditor()');
 		return this._extHostDocumentsAndEditors.activeEditor();
 	}
 
 	getVisibleTextEditors(): vscode.TextEditor[];
 	getVisibleTextEditors(internal: true): ExtHostTextEditor[];
 	getVisibleTextEditors(internal?: true): ExtHostTextEditor[] | vscode.TextEditor[] {
+		consoleObservableLogger.debug(`>>> Entering getVisibleTextEditors(internal=${internal})`);
 		const editors = this._extHostDocumentsAndEditors.allEditors();
+		consoleObservableLogger.debug(`getVisibleTextEditors(internal=${internal}): editors → ${editors}`);
 		return internal
 			? editors
 			: editors.map(editor => editor.value);
@@ -65,6 +70,7 @@ export class ExtHostEditors extends Disposable implements ExtHostEditorsShape {
 	async showTextDocument(document: vscode.TextDocument, columnOrOptions: vscode.ViewColumn | vscode.TextDocumentShowOptions | undefined, preserveFocus?: boolean): Promise<vscode.TextEditor> {
 		let options: ITextDocumentShowOptions;
 		if (typeof columnOrOptions === 'number') {
+			consoleObservableLogger.debug(`>>> Entering showTextDocument(document=${document},columnOrOptions=${columnOrOptions},preserveFocus=${preserveFocus})`);
 			options = {
 				position: TypeConverters.ViewColumn.from(columnOrOptions),
 				preserveFocus
@@ -83,7 +89,9 @@ export class ExtHostEditors extends Disposable implements ExtHostEditorsShape {
 		}
 
 		const editorId = await this._proxy.$tryShowTextDocument(document.uri, options);
+		consoleObservableLogger.debug(`showTextDocument(document=${document},columnOrOptions=${columnOrOptions},preserveFocus=${preserveFocus}): editorId → ${editorId}`);
 		const editor = editorId && this._extHostDocumentsAndEditors.getEditor(editorId);
+		consoleObservableLogger.debug(`showTextDocument(document=${document},columnOrOptions=${columnOrOptions},preserveFocus=${preserveFocus}): editor → ${editor}`);
 		if (editor) {
 			return editor.value;
 		}
@@ -97,6 +105,8 @@ export class ExtHostEditors extends Disposable implements ExtHostEditorsShape {
 	}
 
 	createTextEditorDecorationType(extension: IExtensionDescription, options: vscode.DecorationRenderOptions): vscode.TextEditorDecorationType {
+		consoleObservableLogger.debug(`>>> Entering createTextEditorDecorationType(extension=${extension},options=${options})`);
+		consoleObservableLogger.debug(`<<< Exiting createTextEditorDecorationType(extension=${extension},options=${options})`);
 		return new TextEditorDecorationType(this._proxy, extension, options).value;
 	}
 
@@ -104,7 +114,10 @@ export class ExtHostEditors extends Disposable implements ExtHostEditorsShape {
 
 	$acceptEditorPropertiesChanged(id: string, data: IEditorPropertiesChangeData): void {
 		const textEditor = this._extHostDocumentsAndEditors.getEditor(id);
+		consoleObservableLogger.debug(`$acceptEditorPropertiesChanged(id=${id},data=${data}): textEditor → ${textEditor}`);
 		if (!textEditor) {
+			consoleObservableLogger.debug(`>>> Entering $acceptEditorPropertiesChanged(id=${id},data=${data})`);
+			consoleObservableLogger.debug(`<<< Exiting $acceptEditorPropertiesChanged(id=${id},data=${data})`);
 			throw new Error('unknown text editor');
 		}
 
@@ -130,6 +143,7 @@ export class ExtHostEditors extends Disposable implements ExtHostEditorsShape {
 		}
 		if (data.selections) {
 			const kind = TextEditorSelectionChangeKind.fromValue(data.selections.source);
+			consoleObservableLogger.debug(`$acceptEditorPropertiesChanged(id=${id},data=${data}): kind → ${kind}`);
 			const selections = data.selections.selections.map(TypeConverters.Selection.to);
 			this._onDidChangeTextEditorSelection.fire({
 				textEditor: textEditor.value,
@@ -148,21 +162,28 @@ export class ExtHostEditors extends Disposable implements ExtHostEditorsShape {
 
 	$acceptEditorPositionData(data: ITextEditorPositionData): void {
 		for (const id in data) {
+			consoleObservableLogger.debug(`>>> Entering $acceptEditorPositionData(data=${data})`);
 			const textEditor = this._extHostDocumentsAndEditors.getEditor(id);
 			if (!textEditor) {
+				consoleObservableLogger.debug(`$acceptEditorPositionData(data=${data}): textEditor → ${textEditor}`);
 				throw new Error('Unknown text editor');
 			}
 			const viewColumn = TypeConverters.ViewColumn.to(data[id]);
+			consoleObservableLogger.debug(`$acceptEditorPositionData(data=${data}): viewColumn → ${viewColumn}`);
 			if (textEditor.value.viewColumn !== viewColumn) {
 				textEditor._acceptViewColumn(viewColumn);
 				this._onDidChangeTextEditorViewColumn.fire({ textEditor: textEditor.value, viewColumn });
+				consoleObservableLogger.debug(`<<< Exiting $acceptEditorPositionData(data=${data})`);
 			}
 		}
 	}
 
 	$acceptEditorDiffInformation(id: string, diffInformation: ITextEditorDiffInformation[] | undefined): void {
 		const textEditor = this._extHostDocumentsAndEditors.getEditor(id);
+		consoleObservableLogger.debug(`$acceptEditorDiffInformation(id=${id},diffInformation=${diffInformation}): textEditor → ${textEditor}`);
 		if (!textEditor) {
+			consoleObservableLogger.debug(`>>> Entering $acceptEditorDiffInformation(id=${id},diffInformation=${diffInformation})`);
+			consoleObservableLogger.debug(`<<< Exiting $acceptEditorDiffInformation(id=${id},diffInformation=${diffInformation})`);
 			throw new Error('unknown text editor');
 		}
 
@@ -185,6 +206,8 @@ export class ExtHostEditors extends Disposable implements ExtHostEditorsShape {
 
 				let kind: vscode.TextEditorChangeKind;
 				if (originalStartLineNumber === originalEndLineNumberExclusive) {
+					consoleObservableLogger.debug(`$acceptEditorDiffInformation(id=${id},diffInformation=${diffInformation}): original → ${original}`);
+					consoleObservableLogger.debug(`$acceptEditorDiffInformation(id=${id},diffInformation=${diffInformation}): modified → ${modified}`);
 					kind = TextEditorChangeKind.Addition;
 				} else if (modifiedStartLineNumber === modifiedEndLineNumberExclusive) {
 					kind = TextEditorChangeKind.Deletion;
@@ -212,11 +235,13 @@ export class ExtHostEditors extends Disposable implements ExtHostEditorsShape {
 				changes,
 				get isStale(): boolean {
 					const document = that._extHostDocumentsAndEditors.getDocument(modified);
+					consoleObservableLogger.debug(`$acceptEditorDiffInformation(id=${id},diffInformation=${diffInformation}): document → ${document}`);
 					return document?.version !== diff.documentVersion;
 				}
 			});
 		});
 
+		consoleObservableLogger.debug(`$acceptEditorDiffInformation(id=${id},diffInformation=${diffInformation}): result → ${result}`);
 		textEditor._acceptDiffInformation(result);
 		this._onDidChangeTextEditorDiffInformation.fire({
 			textEditor: textEditor.value,
@@ -225,6 +250,8 @@ export class ExtHostEditors extends Disposable implements ExtHostEditorsShape {
 	}
 
 	getDiffInformation(id: string): Promise<vscode.LineChange[]> {
+		consoleObservableLogger.debug(`>>> Entering getDiffInformation(id=${id})`);
+		consoleObservableLogger.debug(`<<< Exiting getDiffInformation(id=${id})`);
 		return Promise.resolve(this._proxy.$getDiffInformation(id));
 	}
 }

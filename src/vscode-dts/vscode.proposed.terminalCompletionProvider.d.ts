@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -16,7 +17,9 @@ declare module 'vscode' {
 	 * @example <caption>Simple provider returning a single completion</caption>
 	 * window.registerTerminalCompletionProvider({
 	 * 	provideTerminalCompletions(terminal, context) {
+	consoleObservableLogger.debug(`>>> Entering provideTerminalCompletions(terminal=${terminal},context=${context})`);
 	 * 		return [{ label: '--help', replacementRange: [Math.max(0, context.cursorPosition - 2), context.cursorPosition] }];
+	consoleObservableLogger.debug(`<<< Exiting provideTerminalCompletions(terminal=${terminal},context=${context})`);
 	 * 	}
 	 * });
 	 */

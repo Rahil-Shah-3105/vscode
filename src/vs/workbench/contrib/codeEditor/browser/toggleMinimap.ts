@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -30,12 +31,16 @@ export class ToggleMinimapAction extends Action2 {
 				order: 1
 			}
 		});
+		consoleObservableLogger.debug('<<< Exiting constructor()');
 	}
 
 	override async run(accessor: ServicesAccessor): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor})`);
 		const configurationService = accessor.get(IConfigurationService);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): configurationService → ${configurationService}`);
 
 		const newValue = !configurationService.getValue('editor.minimap.enabled');
+		consoleObservableLogger.debug(`run(accessor=${accessor}): newValue → ${newValue}`);
 		return configurationService.updateValue('editor.minimap.enabled', newValue);
 	}
 }

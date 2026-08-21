@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import * as dom from '../../../../base/browser/dom.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { IChatWidget } from '../../../../workbench/contrib/chat/browser/chat.js';
 import { IChatResponseViewModel, isResponseVM } from '../../../../workbench/contrib/chat/common/model/chatViewModel.js';
 
@@ -20,12 +21,15 @@ const markdownScopeSelector = '.chat-markdown-part';
 const excludedAncestorSelectors = ['.monaco-editor', '.chat-tool-invocation-part'];
 
 function closestElement(node: Node): HTMLElement | undefined {
+	consoleObservableLogger.debug(`>>> Entering closestElement(node=${node})`);
+	consoleObservableLogger.debug(`<<< Exiting closestElement(node=${node})`);
 	return node.nodeType === Node.ELEMENT_NODE ? node as HTMLElement : node.parentElement ?? undefined;
 }
 
 function isAssistantMarkdownEndpoint(node: Node, widgetDomNode: HTMLElement): boolean {
 	const element = closestElement(node);
 	if (!element || !widgetDomNode.contains(element) || !element.closest(markdownScopeSelector)) {
+		consoleObservableLogger.debug(`>>> Entering isAssistantMarkdownEndpoint(node=${node},widgetDomNode=${widgetDomNode})`);
 		return false;
 	}
 	return !excludedAncestorSelectors.some(selector => element.closest(selector));
@@ -44,6 +48,8 @@ function contributingTextEndpoints(range: Range): { first: Text; last: Text } | 
 	const scope = container.nodeType === Node.TEXT_NODE ? container.parentNode : container;
 	const doc = scope?.ownerDocument;
 	if (!scope || !doc) {
+		consoleObservableLogger.debug(`>>> Entering contributingTextEndpoints(range=${range})`);
+		consoleObservableLogger.debug(`<<< Exiting contributingTextEndpoints(range=${range})`);
 		return undefined;
 	}
 
@@ -96,12 +102,17 @@ function contributingTextEndpoints(range: Range): { first: Text; last: Text } | 
  */
 export function resolveResponseSelection(widget: IChatWidget): IResolvedResponseSelection | undefined {
 	const nativeSelection = dom.getWindow(widget.domNode).getSelection();
+	consoleObservableLogger.debug(`resolveResponseSelection(widget=${widget}): nativeSelection → ${nativeSelection}`);
 	if (!nativeSelection || nativeSelection.isCollapsed || !nativeSelection.rangeCount || !nativeSelection.toString().trim()) {
+		consoleObservableLogger.debug(`>>> Entering resolveResponseSelection(widget=${widget})`);
+		consoleObservableLogger.debug(`<<< Exiting resolveResponseSelection(widget=${widget})`);
 		return undefined;
 	}
 
 	const range = nativeSelection.getRangeAt(0);
+	consoleObservableLogger.debug(`resolveResponseSelection(widget=${widget}): range → ${range}`);
 	const endpoints = contributingTextEndpoints(range);
+	consoleObservableLogger.debug(`resolveResponseSelection(widget=${widget}): endpoints → ${endpoints}`);
 	if (!endpoints
 		|| !isAssistantMarkdownEndpoint(endpoints.first, widget.domNode)
 		|| !isAssistantMarkdownEndpoint(endpoints.last, widget.domNode)) {
@@ -109,12 +120,16 @@ export function resolveResponseSelection(widget: IChatWidget): IResolvedResponse
 	}
 
 	const firstElement = closestElement(endpoints.first);
+	consoleObservableLogger.debug(`resolveResponseSelection(widget=${widget}): firstElement → ${firstElement}`);
 	const lastElement = closestElement(endpoints.last);
+	consoleObservableLogger.debug(`resolveResponseSelection(widget=${widget}): lastElement → ${lastElement}`);
 	if (!firstElement || !lastElement) {
 		return undefined;
 	}
 	const firstItem = widget.getElementFromNode(firstElement);
+	consoleObservableLogger.debug(`resolveResponseSelection(widget=${widget}): firstItem → ${firstItem}`);
 	const lastItem = widget.getElementFromNode(lastElement);
+	consoleObservableLogger.debug(`resolveResponseSelection(widget=${widget}): lastItem → ${lastItem}`);
 	if (!firstItem || firstItem !== lastItem || !isResponseVM(firstItem)) {
 		return undefined;
 	}

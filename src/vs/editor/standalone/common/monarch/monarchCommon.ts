@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -54,18 +55,26 @@ export interface IBracket {
 export type FuzzyAction = IAction | string;
 
 export function isFuzzyActionArr(what: FuzzyAction | FuzzyAction[]): what is FuzzyAction[] {
+	consoleObservableLogger.debug(`>>> Entering isFuzzyActionArr(what=${what})`);
+	consoleObservableLogger.debug(`<<< Exiting isFuzzyActionArr(what=${what})`);
 	return (Array.isArray(what));
 }
 
 export function isFuzzyAction(what: FuzzyAction | FuzzyAction[]): what is FuzzyAction {
+	consoleObservableLogger.debug(`>>> Entering isFuzzyAction(what=${what})`);
+	consoleObservableLogger.debug(`<<< Exiting isFuzzyAction(what=${what})`);
 	return !isFuzzyActionArr(what);
 }
 
 export function isString(what: FuzzyAction): what is string {
+	consoleObservableLogger.debug(`>>> Entering isString(what=${what})`);
+	consoleObservableLogger.debug(`<<< Exiting isString(what=${what})`);
 	return (typeof what === 'string');
 }
 
 export function isIAction(what: FuzzyAction): what is IAction {
+	consoleObservableLogger.debug(`>>> Entering isIAction(what=${what})`);
+	consoleObservableLogger.debug(`<<< Exiting isIAction(what=${what})`);
 	return !isString(what);
 }
 
@@ -108,6 +117,8 @@ export interface IBranch {
  * Is a string null, undefined, or empty?
  */
 export function empty(s: string): boolean {
+	consoleObservableLogger.debug(`>>> Entering empty(s=${s})`);
+	consoleObservableLogger.debug(`<<< Exiting empty(s=${s})`);
 	return (s ? false : true);
 }
 
@@ -115,6 +126,8 @@ export function empty(s: string): boolean {
  * Puts a string to lower case if 'ignoreCase' is set.
  */
 export function fixCase(lexer: ILexerMin, str: string): string {
+	consoleObservableLogger.debug(`>>> Entering fixCase(lexer=${lexer},str=${str})`);
+	consoleObservableLogger.debug(`<<< Exiting fixCase(lexer=${lexer},str=${str})`);
 	return (lexer.ignoreCase && str ? str.toLowerCase() : str);
 }
 
@@ -122,6 +135,7 @@ export function fixCase(lexer: ILexerMin, str: string): string {
  * Ensures there are no bad characters in a CSS token class.
  */
 export function sanitize(s: string) {
+	consoleObservableLogger.debug(`>>> Entering sanitize(s=${s})`);
 	return s.replace(/[&<>'"_]/g, '-'); // used on all output token CSS classes
 }
 
@@ -131,12 +145,16 @@ export function sanitize(s: string) {
  * Logs a message.
  */
 export function log(lexer: ILexerMin, msg: string) {
+	consoleObservableLogger.debug(`>>> Entering log(lexer=${lexer},msg=${msg})`);
 	console.log(`${lexer.languageId}: ${msg}`);
+	consoleObservableLogger.debug(`<<< Exiting log(lexer=${lexer},msg=${msg})`);
 }
 
 // Throwing errors
 
 export function createError(lexer: ILexerMin, msg: string): Error {
+	consoleObservableLogger.debug(`>>> Entering createError(lexer=${lexer},msg=${msg})`);
+	consoleObservableLogger.debug(`<<< Exiting createError(lexer=${lexer},msg=${msg})`);
 	return new Error(`${lexer.languageId}: ${msg}`);
 }
 
@@ -155,7 +173,9 @@ export function substituteMatches(lexer: ILexerMin, str: string, id: string, mat
 	const re = /\$((\$)|(#)|(\d\d?)|[sS](\d\d?)|@(\w+))/g;
 	let stateMatches: string[] | null = null;
 	return str.replace(re, function (full, sub?, dollar?, hash?, n?, s?, attr?, ofs?, total?) {
+	consoleObservableLogger.debug(`>>> Entering substituteMatches(lexer=${lexer},str=${str},id=${id},matches=${matches},state=${state})`);
 		if (!empty(dollar)) {
+			consoleObservableLogger.debug('<<< Exiting replace()');
 			return '$'; // $$
 		}
 		if (!empty(hash)) {
@@ -174,6 +194,7 @@ export function substituteMatches(lexer: ILexerMin, str: string, id: string, mat
 		if (!empty(s) && s < stateMatches.length) {
 			return fixCase(lexer, stateMatches[s]); //$Sn
 		}
+	consoleObservableLogger.debug(`<<< Exiting substituteMatches(lexer=${lexer},str=${str},id=${id},matches=${matches},state=${state})`);
 		return '';
 	});
 }
@@ -185,8 +206,10 @@ export function substituteMatches(lexer: ILexerMin, str: string, id: string, mat
  */
 export function substituteMatchesRe(lexer: ILexerMin, str: string, state: string): string {
 	const re = /\$[sS](\d\d?)/g;
+	consoleObservableLogger.debug(`substituteMatchesRe(lexer=${lexer},str=${str},state=${state}): re → ${re}`);
 	let stateMatches: string[] | null = null;
 	return str.replace(re, function (full, s) {
+	consoleObservableLogger.debug(`>>> Entering substituteMatchesRe(lexer=${lexer},str=${str},state=${state})`);
 		if (stateMatches === null) { // split state on demand
 			stateMatches = state.split('.');
 			stateMatches.unshift(state);
@@ -194,6 +217,7 @@ export function substituteMatchesRe(lexer: ILexerMin, str: string, state: string
 		if (!empty(s) && s < stateMatches.length) {
 			return escapeRegExpCharacters(fixCase(lexer, stateMatches[s])); //$Sn
 		}
+	consoleObservableLogger.debug(`<<< Exiting substituteMatchesRe(lexer=${lexer},str=${str},state=${state})`);
 		return '';
 	});
 }
@@ -204,6 +228,7 @@ export function substituteMatchesRe(lexer: ILexerMin, str: string, state: string
 export function findRules(lexer: ILexer, inState: string): IRule[] | null {
 	let state: string | null = inState;
 	while (state && state.length > 0) {
+		consoleObservableLogger.debug(`>>> Entering findRules(lexer=${lexer},inState=${inState})`);
 		const rules = lexer.tokenizer[state];
 		if (rules) {
 			return rules;
@@ -227,6 +252,7 @@ export function findRules(lexer: ILexer, inState: string): IRule[] | null {
 export function stateExists(lexer: ILexerMin, inState: string): boolean {
 	let state: string | null = inState;
 	while (state && state.length > 0) {
+		consoleObservableLogger.debug(`>>> Entering stateExists(lexer=${lexer},inState=${inState})`);
 		const exist = lexer.stateNames[state];
 		if (exist) {
 			return true;

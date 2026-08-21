@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import * as vscode from 'vscode';
+const logger = new VsCodeOutputLogger();
 import { IMdParser } from '../../markdownEngine';
 import { coalesce } from '../../util/arrays';
 import { getParentDocumentUri } from '../../util/document';
@@ -96,8 +97,11 @@ class ResourcePasteOrDropProvider implements vscode.DocumentPasteEditProvider, v
 
 	#getEnabled(document: vscode.TextDocument, settingName: string): InsertMarkdownLink {
 		const setting = vscode.workspace.getConfiguration('markdown', document).get<boolean | InsertMarkdownLink>(settingName, true);
+		logger.debug(`getEnabled(document=${document},settingName=${settingName}): setting → ${setting}`);
 		// Convert old boolean values to new enum setting
 		if (setting === false) {
+			logger.debug(`>>> Entering getEnabled(document=${document},settingName=${settingName})`);
+			logger.debug(`<<< Exiting getEnabled(document=${document},settingName=${settingName})`);
 			return InsertMarkdownLink.Never;
 		} else if (setting === true) {
 			return InsertMarkdownLink.Smart;
@@ -172,6 +176,9 @@ class ResourcePasteOrDropProvider implements vscode.DocumentPasteEditProvider, v
 			}
 
 			if (text && textMatchesUriList(text, uriList)) {
+				logger.debug(`>>> Entering textMatchesUriList(text=${text},uriList=${uriList})`);
+				logger.error(`Exception in textMatchesUriList(text=${text},uriList=${uriList}): (no error binding)`);
+				logger.debug(`<<< Exiting textMatchesUriList(text=${text},uriList=${uriList})`);
 				return;
 			}
 		}
@@ -272,18 +279,23 @@ class ResourcePasteOrDropProvider implements vscode.DocumentPasteEditProvider, v
 
 function textMatchesUriList(text: string, uriList: UriList): boolean {
 	if (text === uriList.entries[0].str) {
+		logger.debug(`>>> Entering textMatchesUriList(text=${text},uriList=${uriList})`);
 		return true;
 	}
 
 	try {
 		const uri = vscode.Uri.parse(text);
+		logger.debug(`textMatchesUriList(text=${text},uriList=${uriList}): uri → ${uri}`);
 		return uriList.entries.some(entry => entry.uri.toString() === uri.toString());
 	} catch {
+		logger.error(`Exception in textMatchesUriList(text=${text},uriList=${uriList}): (no error binding)`);
+		logger.debug(`<<< Exiting textMatchesUriList(text=${text},uriList=${uriList})`);
 		return false;
 	}
 }
 
 export function registerResourceDropOrPasteSupport(selector: vscode.DocumentSelector, parser: IMdParser): vscode.Disposable {
+	logger.debug(`>>> Entering registerResourceDropOrPasteSupport(selector=${selector},parser=${parser})`);
 	const providedEditKinds = [
 		baseLinkEditKind,
 		linkEditKind,
@@ -292,6 +304,7 @@ export function registerResourceDropOrPasteSupport(selector: vscode.DocumentSele
 		videoEditKind,
 	];
 
+	logger.debug(`<<< Exiting registerResourceDropOrPasteSupport(selector=${selector},parser=${parser})`);
 	return vscode.Disposable.from(
 		vscode.languages.registerDocumentPasteEditProvider(selector, new ResourcePasteOrDropProvider(parser), {
 			providedPasteEditKinds: providedEditKinds,

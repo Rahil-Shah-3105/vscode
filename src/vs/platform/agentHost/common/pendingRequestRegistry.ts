@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -34,10 +35,12 @@ export class PendingRequestRegistry<TResult, TMeta = void> {
 	registerAndFire(key: string, fire: () => void, ...metadata: MetadataArgument<TMeta>): Promise<TResult> {
 		if (this._earlyResults.has(key)) {
 			const buffered = this._earlyResults.get(key) as TResult;
+			consoleObservableLogger.debug(`registerAndFire(key=${key},fire=${fire},metadata=${metadata}): buffered → ${buffered}`);
 			this._earlyResults.delete(key);
 			return Promise.resolve(buffered);
 		}
 		const deferred = new DeferredPromise<TResult>();
+		consoleObservableLogger.debug(`registerAndFire(key=${key},fire=${fire},metadata=${metadata}): deferred → ${deferred}`);
 		this._entries.set(key, { deferred, metadata: metadata[0] as TMeta });
 		fire();
 		return deferred.p;
@@ -57,15 +60,20 @@ export class PendingRequestRegistry<TResult, TMeta = void> {
 	 */
 	register(key: string, ...metadata: MetadataArgument<TMeta>): Promise<TResult> {
 		if (this._earlyResults.has(key)) {
+			consoleObservableLogger.debug(`>>> Entering register(key=${key},metadata=${metadata})`);
 			const buffered = this._earlyResults.get(key) as TResult;
 			this._earlyResults.delete(key);
+			consoleObservableLogger.debug(`register(key=${key},metadata=${metadata}): buffered → ${buffered}`);
+			consoleObservableLogger.debug(`<<< Exiting register(key=${key},metadata=${metadata})`);
 			return Promise.resolve(buffered);
 		}
 		const existing = this._entries.get(key);
+		consoleObservableLogger.debug(`register(key=${key},metadata=${metadata}): existing → ${existing}`);
 		if (existing && !existing.deferred.isSettled) {
 			existing.deferred.error(new CancellationError());
 		}
 		const deferred = new DeferredPromise<TResult>();
+		consoleObservableLogger.debug(`register(key=${key},metadata=${metadata}): deferred → ${deferred}`);
 		this._entries.set(key, { deferred, metadata: metadata[0] as TMeta });
 		return deferred.p;
 	}
@@ -73,7 +81,10 @@ export class PendingRequestRegistry<TResult, TMeta = void> {
 	/** Resolve the deferred parked under `key`, returning whether an entry was found. */
 	respond(key: string, value: TResult): boolean {
 		const entry = this._entries.get(key);
+		consoleObservableLogger.debug(`respond(key=${key},value=${value}): entry → ${entry}`);
 		if (!entry) {
+			consoleObservableLogger.debug(`>>> Entering respond(key=${key},value=${value})`);
+			consoleObservableLogger.debug(`<<< Exiting respond(key=${key},value=${value})`);
 			return false;
 		}
 		this._entries.delete(key);
@@ -83,24 +94,31 @@ export class PendingRequestRegistry<TResult, TMeta = void> {
 
 	/** Return the metadata associated with the request parked under `key`. */
 	getMetadata(key: string): TMeta | undefined {
+		consoleObservableLogger.debug(`>>> Entering getMetadata(key=${key})`);
+		consoleObservableLogger.debug(`<<< Exiting getMetadata(key=${key})`);
 		return this._entries.get(key)?.metadata;
 	}
 
 	/** Whether a request is currently parked under `key`. */
 	has(key: string): boolean {
+		consoleObservableLogger.debug(`>>> Entering has(key=${key})`);
+		consoleObservableLogger.debug(`<<< Exiting has(key=${key})`);
 		return this._entries.has(key);
 	}
 
 	/** Iterate the keys and metadata of all currently parked requests. */
 	*entries(): IterableIterator<readonly [key: string, metadata: TMeta]> {
 		for (const [key, entry] of this._entries) {
+			consoleObservableLogger.debug('>>> Entering entries()');
 			yield [key, entry.metadata];
+			consoleObservableLogger.debug('<<< Exiting entries()');
 		}
 	}
 
 	/** Resolve every parked request whose metadata matches `predicate`, returning the number resolved. */
 	respondWhere(predicate: (metadata: TMeta, key: string) => boolean, value: TResult): number {
 		let count = 0;
+		consoleObservableLogger.debug(`respondWhere(predicate=${predicate},value=${value}): count → ${count}`);
 		for (const [key, entry] of this._entries) {
 			if (predicate(entry.metadata, key) && this.respond(key, value)) {
 				count++;
@@ -119,12 +137,16 @@ export class PendingRequestRegistry<TResult, TMeta = void> {
 	 */
 	respondOrBuffer(key: string, value: TResult): void {
 		if (!this.respond(key, value)) {
+			consoleObservableLogger.debug(`>>> Entering respondOrBuffer(key=${key},value=${value})`);
 			this._earlyResults.set(key, value);
+			consoleObservableLogger.debug(`<<< Exiting respondOrBuffer(key=${key},value=${value})`);
 		}
 	}
 
 	/** Whether a result arrived before a request registered under `key`. */
 	hasBufferedResult(key: string): boolean {
+		consoleObservableLogger.debug(`>>> Entering hasBufferedResult(key=${key})`);
+		consoleObservableLogger.debug(`<<< Exiting hasBufferedResult(key=${key})`);
 		return this._earlyResults.has(key);
 	}
 
@@ -138,8 +160,10 @@ export class PendingRequestRegistry<TResult, TMeta = void> {
 	 */
 	denyAll(denyValue: TResult): void {
 		for (const [, entry] of this._entries) {
+			consoleObservableLogger.debug(`>>> Entering denyAll(denyValue=${denyValue})`);
 			if (!entry.deferred.isSettled) {
 				entry.deferred.complete(denyValue);
+			consoleObservableLogger.debug(`<<< Exiting denyAll(denyValue=${denyValue})`);
 			}
 		}
 		this._entries.clear();
@@ -158,8 +182,10 @@ export class PendingRequestRegistry<TResult, TMeta = void> {
 	 */
 	rejectAll(error: Error): void {
 		for (const [, entry] of this._entries) {
+			consoleObservableLogger.debug(`>>> Entering rejectAll(error=${error})`);
 			if (!entry.deferred.isSettled) {
 				entry.deferred.error(error);
+			consoleObservableLogger.debug(`<<< Exiting rejectAll(error=${error})`);
 			}
 		}
 		this._entries.clear();

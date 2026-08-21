@@ -18,6 +18,7 @@ import { ContentHoverController } from './contentHoverController.js';
 import { HoverVerbosityAction } from '../../../common/languages.js';
 import * as nls from '../../../../nls.js';
 import './hover.css';
+consoleObservableLogger = new ConsoleObservableLogger();
 
 enum HoverFocusBehavior {
 	NoAutoFocus = 'noAutoFocus',
@@ -66,20 +67,24 @@ export class ShowOrFocusHoverAction extends EditorAction {
 				weight: KeybindingWeight.EditorContrib
 			}
 		});
+		consoleObservableLogger.debug('<<< Exiting constructor()');
 	}
 
 	public run(accessor: ServicesAccessor, editor: ICodeEditor, args: any): void {
 		if (!editor.hasModel()) {
+			consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor},editor=${editor},args=${args})`);
 			return;
 		}
 
 		const controller = ContentHoverController.get(editor);
+		consoleObservableLogger.debug(`run(accessor=${accessor},editor=${editor},args=${args}): controller → ${controller}`);
 		if (!controller) {
 			return;
 		}
 
 		const focusArgument = args?.focus;
 		let focusOption = HoverFocusBehavior.FocusIfVisible;
+		consoleObservableLogger.debug(`run(accessor=${accessor},editor=${editor},args=${args}): focusOption → ${focusOption}`);
 		if (Object.values(HoverFocusBehavior).includes(focusArgument)) {
 			focusOption = focusArgument;
 		} else if (typeof focusArgument === 'boolean' && focusArgument) {
@@ -87,12 +92,16 @@ export class ShowOrFocusHoverAction extends EditorAction {
 		}
 
 		const showContentHover = (focus: boolean) => {
+			consoleObservableLogger.debug(`>>> Entering showContentHover(focus=${focus})`);
 			const position = editor.getPosition();
 			const range = new Range(position.lineNumber, position.column, position.lineNumber, position.column);
+			consoleObservableLogger.debug(`showContentHover(focus=${focus}): position → ${position}`);
+			consoleObservableLogger.debug(`showContentHover(focus=${focus}): range → ${range}`);
 			controller.showContentHover(range, HoverStartMode.Immediate, HoverStartSource.Keyboard, focus);
 		};
 
 		const accessibilitySupportEnabled = editor.getOption(EditorOption.accessibilitySupport) === AccessibilitySupport.Enabled;
+		consoleObservableLogger.debug(`run(accessor=${accessor},editor=${editor},args=${args}): accessibilitySupportEnabled → ${accessibilitySupportEnabled}`);
 
 		if (controller.isHoverVisible) {
 			if (focusOption !== HoverFocusBehavior.NoAutoFocus) {
@@ -103,6 +112,9 @@ export class ShowOrFocusHoverAction extends EditorAction {
 		} else {
 			showContentHover(accessibilitySupportEnabled || focusOption === HoverFocusBehavior.AutoFocusImmediately);
 		}
+		consoleObservableLogger.debug(`run(accessor=${accessor},editor=${editor}): controller → ${controller}`);
+		consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor},editor=${editor})`);
+		consoleObservableLogger.debug(`<<< Exiting run(accessor=${accessor},editor=${editor},args=${args})`);
 	}
 }
 
@@ -128,21 +140,26 @@ export class ShowDefinitionPreviewHoverAction extends EditorAction {
 	public run(accessor: ServicesAccessor, editor: ICodeEditor): void {
 		const controller = ContentHoverController.get(editor);
 		if (!controller) {
+			consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor},editor=${editor})`);
 			return;
 		}
 		const position = editor.getPosition();
+		consoleObservableLogger.debug(`run(accessor=${accessor},editor=${editor}): position → ${position}`);
 
 		if (!position) {
 			return;
 		}
 
 		const range = new Range(position.lineNumber, position.column, position.lineNumber, position.column);
+		consoleObservableLogger.debug(`run(accessor=${accessor},editor=${editor}): range → ${range}`);
 		const goto = GotoDefinitionAtPositionEditorContribution.get(editor);
+		consoleObservableLogger.debug(`run(accessor=${accessor},editor=${editor}): goto → ${goto}`);
 		if (!goto) {
 			return;
 		}
 
 		const promise = goto.startFindDefinitionFromCursor(position);
+		consoleObservableLogger.debug(`run(accessor=${accessor},editor=${editor}): promise → ${promise}`);
 		promise.then(() => {
 			controller.showContentHover(range, HoverStartMode.Immediate, HoverStartSource.Keyboard, true);
 		});
@@ -447,6 +464,7 @@ export class IncreaseHoverVerbosityLevel extends EditorAction {
 		}
 		const index = args?.index !== undefined ? args.index : hoverController.focusedHoverPartIndex();
 		hoverController.updateHoverVerbosityLevel(HoverVerbosityAction.Increase, index, args?.focus);
+		consoleObservableLogger.debug(`run(accessor=${accessor},editor=${editor},args=${args}): hoverController → ${hoverController}`);
 	}
 }
 

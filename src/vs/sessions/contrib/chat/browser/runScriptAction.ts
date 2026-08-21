@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -56,6 +57,8 @@ const closeQuickWidgetButton: IQuickInputButton = {
 
 function getTaskDisplayLabel(task: ITaskEntry): string {
 	if (task.label && task.label.length > 0) {
+		consoleObservableLogger.debug(`>>> Entering getTaskDisplayLabel(task=${task})`);
+		consoleObservableLogger.debug(`<<< Exiting getTaskDisplayLabel(task=${task})`);
 		return task.label;
 	}
 	if (task.script && task.script.length > 0) {
@@ -72,6 +75,8 @@ function getTaskDisplayLabel(task: ITaskEntry): string {
 
 function getTaskCommandPreview(task: ITaskEntry): string {
 	if (task.command && task.command.length > 0) {
+		consoleObservableLogger.debug(`>>> Entering getTaskCommandPreview(task=${task})`);
+		consoleObservableLogger.debug(`<<< Exiting getTaskCommandPreview(task=${task})`);
 		return task.command;
 	}
 	if (task.script && task.script.length > 0) {
@@ -85,10 +90,13 @@ function getTaskCommandPreview(task: ITaskEntry): string {
 
 function formatBrowserUrlDescription(url: string | undefined, maxLength: number): string | undefined {
 	if (!url) {
+		consoleObservableLogger.debug(`>>> Entering formatBrowserUrlDescription(url=${url},maxLength=${maxLength})`);
+		consoleObservableLogger.debug(`<<< Exiting formatBrowserUrlDescription(url=${url},maxLength=${maxLength})`);
 		return undefined;
 	}
 	const stripped = url.replace(/^https?:\/\//i, '').replace(/^www\./i, '');
 	if (stripped.length <= maxLength) {
+	consoleObservableLogger.debug(`formatBrowserUrlDescription(url=${url},maxLength=${maxLength}): stripped → ${stripped}`);
 		return stripped;
 	}
 	return `${stripped.substring(0, maxLength - 3)}...`;
@@ -161,6 +169,7 @@ export class RunScriptContribution extends Disposable implements IWorkbenchContr
 		}, reader => {
 			const activeSession = this._sessionsService.activeSession.read(reader);
 			if (!activeSession) {
+				consoleObservableLogger.debug(`constructor(_sessionManagementService=${_sessionManagementService},_sessionsService=${_sessionsService},_keybindingService=${_keybindingService},_quickInputService=${_quickInputService},_sessionsConfigService=${_sessionsConfigService},_actionViewItemService=${_actionViewItemService},_layoutService=${_layoutService},_telemetryService=${_telemetryService},_chatWidgetService=${_chatWidgetService},_commandService=${_commandService}): activeSession → ${activeSession}`);
 				return undefined;
 			}
 
@@ -182,6 +191,7 @@ export class RunScriptContribution extends Disposable implements IWorkbenchContr
 			Menus.TitleBarCenterRight,
 			RunScriptDropdownMenuId,
 			(action, options, instantiationService) => {
+				consoleObservableLogger.debug('>>> Entering _registerActionViewItemProvider()');
 				if (!(action instanceof SubmenuItemAction)) {
 					return undefined;
 				}
@@ -211,11 +221,16 @@ export class RunScriptContribution extends Disposable implements IWorkbenchContr
 					category: SessionsCategories.Sessions,
 					f1: true,
 				});
+				consoleObservableLogger.debug('<<< Exiting _registerActions()');
+				consoleObservableLogger.debug('>>> Entering constructor()');
 			}
 
 			async run(): Promise<void> {
 				const activeState = that._activeRunState.get();
+				consoleObservableLogger.debug(`run(): activeState → ${activeState}`);
+				consoleObservableLogger.debug('>>> Entering run()');
 				if (!activeState) {
+					consoleObservableLogger.debug('<<< Exiting run()');
 					return;
 				}
 
@@ -229,6 +244,7 @@ export class RunScriptContribution extends Disposable implements IWorkbenchContr
 
 				if (tasks.length === 0) {
 					const task = await that._showConfigureQuickPick(session);
+					consoleObservableLogger.debug(`run(): task → ${task}`);
 					if (task) {
 						await that._sessionsConfigService.runTask(task, session);
 					}
@@ -236,6 +252,7 @@ export class RunScriptContribution extends Disposable implements IWorkbenchContr
 				}
 
 				const primaryTask = getPrimaryTask(tasks, activeState.pinnedTaskLabel);
+				consoleObservableLogger.debug(`run(): primaryTask → ${primaryTask}`);
 				if (!primaryTask) {
 					return;
 				}
@@ -245,13 +262,16 @@ export class RunScriptContribution extends Disposable implements IWorkbenchContr
 
 		this._register(autorun(reader => {
 			const activeState = this._activeRunState.read(reader);
+			consoleObservableLogger.debug(`_registerActions(): activeState → ${activeState}`);
 			if (!activeState) {
 				return;
 			}
 
 			const { session, tasks } = activeState;
 			const folder = session.workspace.read(reader)?.folders[0];
+			consoleObservableLogger.debug(`_registerActions(): folder → ${folder}`);
 			const configureScriptPrecondition = folder?.workingDirectory ? ContextKeyExpr.true() : ContextKeyExpr.false();
+			consoleObservableLogger.debug(`_registerActions(): configureScriptPrecondition → ${configureScriptPrecondition}`);
 
 			reader.store.add(registerAction2(class extends Action2 {
 				constructor() {
@@ -303,10 +323,14 @@ export class RunScriptContribution extends Disposable implements IWorkbenchContr
 
 	private async _generateNewTask(session: ISession): Promise<void> {
 		const query = '/generate-run-commands';
+		consoleObservableLogger.debug(`_generateNewTask(session=${session}): query → ${query}`);
 		// Prefer sending to the already-open chat widget for the session;
 		// fall back to sendRequest for untitled sessions or when no widget is loaded.
 		const widget = this._chatWidgetService.getWidgetBySessionResource(session.mainChat.get().resource);
+		consoleObservableLogger.debug(`_generateNewTask(session=${session}): widget → ${widget}`);
 		if (widget) {
+			consoleObservableLogger.debug(`>>> Entering _generateNewTask(session=${session})`);
+			consoleObservableLogger.debug(`<<< Exiting _generateNewTask(session=${session})`);
 			await widget.acceptInput(query);
 		} else {
 			await this._sessionManagementService.sendNewChatRequest(session, { query });
@@ -315,7 +339,9 @@ export class RunScriptContribution extends Disposable implements IWorkbenchContr
 
 	private async _configureBrowserUrl(session: ISession): Promise<void> {
 		const folder = session.workspace.get()?.folders[0];
+		consoleObservableLogger.debug(`_configureBrowserUrl(session=${session}): folder → ${folder}`);
 		if (!folder?.root) {
+			consoleObservableLogger.debug(`>>> Entering _configureBrowserUrl(session=${session})`);
 			return;
 		}
 		const currentUrl = this._sessionsConfigService.getBrowserUrl(folder.root).get();
@@ -330,12 +356,16 @@ export class RunScriptContribution extends Disposable implements IWorkbenchContr
 			return;
 		}
 		this._sessionsConfigService.setBrowserUrl(folder.root, url);
+		consoleObservableLogger.debug(`_configureBrowserUrl(session=${session}): url → ${url}`);
 	}
 
 	private async _showConfigureQuickPick(session: ISession): Promise<ITaskEntry | undefined> {
 		const nonSessionTasks = await this._sessionsConfigService.getNonSessionTasks(session);
+		consoleObservableLogger.debug(`_showConfigureQuickPick(session=${session}): nonSessionTasks → ${nonSessionTasks}`);
 		if (nonSessionTasks.length === 0) {
+			consoleObservableLogger.debug(`>>> Entering _showConfigureQuickPick(session=${session})`);
 			// No existing tasks, go straight to custom command input
+			consoleObservableLogger.debug(`<<< Exiting _showConfigureQuickPick(session=${session})`);
 			return this._showCustomCommandInput(session);
 		}
 
@@ -368,6 +398,7 @@ export class RunScriptContribution extends Disposable implements IWorkbenchContr
 			placeHolder: localize('pickRunAction', "Select or create a task"),
 		});
 
+		consoleObservableLogger.debug(`_showConfigureQuickPick(session=${session}): picked → ${picked}`);
 		if (!picked) {
 			return undefined;
 		}
@@ -383,7 +414,10 @@ export class RunScriptContribution extends Disposable implements IWorkbenchContr
 
 	private async _showCustomCommandInput(session: ISession, existingTask?: INonSessionTaskEntry, mode: TaskConfigurationMode = 'add', allowBackNavigation = false): Promise<ITaskEntry | undefined> {
 		const taskConfiguration = await this._showCustomCommandWidget(session, existingTask, mode, allowBackNavigation);
+		consoleObservableLogger.debug(`_showCustomCommandInput(session=${session},existingTask=${existingTask},mode=${mode},allowBackNavigation=${allowBackNavigation}): taskConfiguration → ${taskConfiguration}`);
 		if (!taskConfiguration) {
+			consoleObservableLogger.debug(`>>> Entering _showCustomCommandInput(session=${session},existingTask=${existingTask},mode=${mode},allowBackNavigation=${allowBackNavigation})`);
+			consoleObservableLogger.debug(`<<< Exiting _showCustomCommandInput(session=${session},existingTask=${existingTask},mode=${mode},allowBackNavigation=${allowBackNavigation})`);
 			return undefined;
 		}
 		if (taskConfiguration === 'back') {
@@ -393,6 +427,7 @@ export class RunScriptContribution extends Disposable implements IWorkbenchContr
 		if (existingTask) {
 			if (mode === 'configure') {
 				const newLabel = taskConfiguration.label?.trim() || existingTask.task.label || taskConfiguration.command;
+				consoleObservableLogger.debug(`_showCustomCommandInput(session=${session},existingTask=${existingTask},mode=${mode},allowBackNavigation=${allowBackNavigation}): newLabel → ${newLabel}`);
 
 				let updatedTask: ITaskEntry = {
 					...existingTask.task,
@@ -440,11 +475,15 @@ export class RunScriptContribution extends Disposable implements IWorkbenchContr
 
 	private _showCustomCommandWidget(session: ISession, existingTask?: INonSessionTaskEntry, mode: TaskConfigurationMode = 'add', allowBackNavigation = false): Promise<IRunScriptCustomTaskWidgetResult | 'back' | undefined> {
 		const folder = session.workspace.get()?.folders[0];
+		consoleObservableLogger.debug(`_showCustomCommandWidget(session=${session},existingTask=${existingTask},mode=${mode},allowBackNavigation=${allowBackNavigation}): folder → ${folder}`);
 		const workspaceTargetDisabledReason = !(folder?.workingDirectory ?? folder?.root)
 			? localize('workspaceStorageUnavailableTooltip', "Workspace storage is unavailable for this session")
 			: undefined;
 		const isConfigureMode = mode === 'configure';
+		consoleObservableLogger.debug(`_showCustomCommandWidget(session=${session},existingTask=${existingTask},mode=${mode},allowBackNavigation=${allowBackNavigation}): workspaceTargetDisabledReason → ${workspaceTargetDisabledReason}`);
+		consoleObservableLogger.debug(`_showCustomCommandWidget(session=${session},existingTask=${existingTask},mode=${mode},allowBackNavigation=${allowBackNavigation}): isConfigureMode → ${isConfigureMode}`);
 
+		consoleObservableLogger.debug(`>>> Entering _showCustomCommandWidget(session=${session},existingTask=${existingTask},mode=${mode},allowBackNavigation=${allowBackNavigation})`);
 		return new Promise<IRunScriptCustomTaskWidgetResult | 'back' | undefined>(resolve => {
 			const disposables = new DisposableStore();
 			let settled = false;
@@ -478,6 +517,10 @@ export class RunScriptContribution extends Disposable implements IWorkbenchContr
 			this._layoutService.mainContainer.classList.add(RUN_SCRIPT_ACTION_MODAL_VISIBLE_CLASS);
 			const backdrop = append(this._layoutService.mainContainer, $('.run-script-action-modal-backdrop'));
 			disposables.add(addDisposableGenericMouseDownListener(backdrop, e => {
+				consoleObservableLogger.debug(`_showCustomCommandWidget(session=${session},existingTask=${existingTask},mode=${mode},allowBackNavigation=${allowBackNavigation}): disposables → ${disposables}`);
+				consoleObservableLogger.debug(`_showCustomCommandWidget(session=${session},existingTask=${existingTask},mode=${mode},allowBackNavigation=${allowBackNavigation}): settled → ${settled}`);
+				consoleObservableLogger.debug(`_showCustomCommandWidget(session=${session},existingTask=${existingTask},mode=${mode},allowBackNavigation=${allowBackNavigation}): quickWidget → ${quickWidget}`);
+				consoleObservableLogger.debug(`_showCustomCommandWidget(session=${session},existingTask=${existingTask},mode=${mode},allowBackNavigation=${allowBackNavigation}): backdrop → ${backdrop}`);
 				e.preventDefault();
 				e.stopPropagation();
 				complete(undefined);
@@ -486,12 +529,14 @@ export class RunScriptContribution extends Disposable implements IWorkbenchContr
 			disposables.add({ dispose: () => this._layoutService.mainContainer.classList.remove(RUN_SCRIPT_ACTION_MODAL_VISIBLE_CLASS) });
 
 			const complete = (result: IRunScriptCustomTaskWidgetResult | undefined) => {
+				consoleObservableLogger.debug(`>>> Entering complete(result=${result})`);
 				if (settled) {
 					return;
 				}
 				settled = true;
 				resolve(result);
 				quickWidget.hide();
+				consoleObservableLogger.debug(`<<< Exiting complete(result=${result})`);
 			};
 
 			disposables.add(widget.onDidSubmit(result => complete(result)));
@@ -549,9 +594,11 @@ class RunScriptActionViewItem extends BaseActionViewItem {
 		@ITelemetryService private readonly _telemetryService: ITelemetryService,
 	) {
 		super(undefined, action);
+		consoleObservableLogger.debug(`>>> Entering constructor(action=${action},_options=${_options},_activeRunState=${_activeRunState},_showConfigureQuickPick=${_showConfigureQuickPick},_showCustomCommandInput=${_showCustomCommandInput},_generateNewTask=${_generateNewTask},_configureBrowserUrl=${_configureBrowserUrl},_commandService=${_commandService},_sessionsConfigService=${_sessionsConfigService},_keybindingService=${_keybindingService},_actionWidgetService=${_actionWidgetService},contextKeyService=${contextKeyService},_telemetryService=${_telemetryService})`);
 
 		const state = this._activeRunState.get();
 		const isPrimaryEnabled = !!state && (state.tasks.length > 0 || state.pinnedBrowser);
+		consoleObservableLogger.debug(`constructor(action=${action},_options=${_options},_activeRunState=${_activeRunState},_showConfigureQuickPick=${_showConfigureQuickPick},_showCustomCommandInput=${_showCustomCommandInput},_generateNewTask=${_generateNewTask},_configureBrowserUrl=${_configureBrowserUrl},_commandService=${_commandService},_sessionsConfigService=${_sessionsConfigService},_keybindingService=${_keybindingService},_actionWidgetService=${_actionWidgetService},contextKeyService=${contextKeyService},_telemetryService=${_telemetryService}): isPrimaryEnabled → ${isPrimaryEnabled}`);
 
 		// Primary action button - runs the pinned task (or first task when none is pinned)
 		this._primaryActionAction = this._register(new Action(
@@ -566,6 +613,7 @@ class RunScriptActionViewItem extends BaseActionViewItem {
 		// Update enabled state when tasks change
 		this._register(autorun(reader => {
 			const runState = this._activeRunState.read(reader);
+			consoleObservableLogger.debug(`constructor(action=${action},_options=${_options},_activeRunState=${_activeRunState},_showConfigureQuickPick=${_showConfigureQuickPick},_showCustomCommandInput=${_showCustomCommandInput},_generateNewTask=${_generateNewTask},_configureBrowserUrl=${_configureBrowserUrl},_commandService=${_commandService},_sessionsConfigService=${_sessionsConfigService},_keybindingService=${_keybindingService},_actionWidgetService=${_actionWidgetService},contextKeyService=${contextKeyService},_telemetryService=${_telemetryService}): runState → ${runState}`);
 			this._primaryActionAction.enabled = !!runState && (runState.tasks.length > 0 || runState.pinnedBrowser);
 			this._primaryActionAction.label = this._getPrimaryActionTooltip(runState);
 		}));
@@ -592,21 +640,26 @@ class RunScriptActionViewItem extends BaseActionViewItem {
 
 		// Primary action button
 		const primaryContainer = $('.action-container');
+		consoleObservableLogger.debug(`render(container=${container}): primaryContainer → ${primaryContainer}`);
 		this._primaryAction.render(append(container, primaryContainer));
 		this._register(addDisposableListener(primaryContainer, EventType.KEY_DOWN, (e: KeyboardEvent) => {
+			consoleObservableLogger.debug(`>>> Entering render(container=${container})`);
 			const event = new StandardKeyboardEvent(e);
 			if (event.equals(KeyCode.RightArrow)) {
 				this._primaryAction.blur();
 				this._dropdown.focus();
 				event.stopPropagation();
+			consoleObservableLogger.debug(`<<< Exiting render(container=${container})`);
 			}
 		}));
 
 		// Dropdown arrow button
 		const dropdownContainer = $('.dropdown-action-container');
+		consoleObservableLogger.debug(`render(container=${container}): dropdownContainer → ${dropdownContainer}`);
 		this._dropdown.render(append(container, dropdownContainer));
 		this._register(addDisposableListener(dropdownContainer, EventType.KEY_DOWN, (e: KeyboardEvent) => {
 			const event = new StandardKeyboardEvent(e);
+			consoleObservableLogger.debug(`render(container=${container}): event → ${event}`);
 			if (event.equals(KeyCode.LeftArrow)) {
 				this._dropdown.setFocusable(false);
 				this._primaryAction.focus();
@@ -617,6 +670,8 @@ class RunScriptActionViewItem extends BaseActionViewItem {
 
 	override focus(fromRight?: boolean): void {
 		if (fromRight) {
+			consoleObservableLogger.debug(`>>> Entering focus(fromRight=${fromRight})`);
+			consoleObservableLogger.debug(`<<< Exiting focus(fromRight=${fromRight})`);
 			this._dropdown.focus();
 		} else {
 			this._primaryAction.focus();
@@ -624,24 +679,31 @@ class RunScriptActionViewItem extends BaseActionViewItem {
 	}
 
 	override blur(): void {
+		consoleObservableLogger.debug('>>> Entering blur()');
 		this._primaryAction.blur();
 		this._dropdown.blur();
+		consoleObservableLogger.debug('<<< Exiting blur()');
 	}
 
 	override setFocusable(focusable: boolean): void {
 		this._primaryAction.setFocusable(focusable);
 		if (!focusable) {
+			consoleObservableLogger.debug(`>>> Entering setFocusable(focusable=${focusable})`);
 			this._dropdown.setFocusable(false);
+			consoleObservableLogger.debug(`<<< Exiting setFocusable(focusable=${focusable})`);
 		}
 	}
 
 	private _getPrimaryActionTooltip(state: IRunScriptActionContext | undefined): string {
 		const keybindingLabel = this._keybindingService.lookupKeybinding(RUN_SCRIPT_ACTION_PRIMARY_ID)?.getLabel();
+		consoleObservableLogger.debug(`_getPrimaryActionTooltip(state=${state}): keybindingLabel → ${keybindingLabel}`);
 		const withKeybinding = (label: string) => keybindingLabel
 			? localize('runActionTooltipKeybinding', "{0} ({1})", label, keybindingLabel)
 			: label;
 
 		if (state?.pinnedBrowser) {
+			consoleObservableLogger.debug(`>>> Entering _getPrimaryActionTooltip(state=${state})`);
+			consoleObservableLogger.debug(`<<< Exiting _getPrimaryActionTooltip(state=${state})`);
 			return withKeybinding(localize('openBrowserAction', "Open Browser"));
 		}
 
@@ -651,6 +713,7 @@ class RunScriptActionViewItem extends BaseActionViewItem {
 
 		const primaryTask = getPrimaryTask(state.tasks, state.pinnedTaskLabel)?.task;
 		if (!primaryTask) {
+		consoleObservableLogger.debug(`_getPrimaryActionTooltip(state=${state}): primaryTask → ${primaryTask}`);
 			return localize('runPrimaryTaskTooltip', "Run Primary Task");
 		}
 
@@ -660,24 +723,31 @@ class RunScriptActionViewItem extends BaseActionViewItem {
 	private _getDropdownActions(): IActionWidgetDropdownAction[] {
 		const state = this._activeRunState.get();
 		if (!state) {
+			consoleObservableLogger.debug('>>> Entering _getDropdownActions()');
+			consoleObservableLogger.debug('<<< Exiting _getDropdownActions()');
 			return [];
 		}
 
 		const { tasks, session, pinnedTaskLabel } = state;
 		const folder = session.workspace.get()?.folders[0];
+		consoleObservableLogger.debug(`_getDropdownActions(): folder → ${folder}`);
 		const actions: IActionWidgetDropdownAction[] = [];
 
 		// Category for normal tasks (no header shown)
 		const defaultCategory = { label: '', order: 0, showHeader: false };
+		consoleObservableLogger.debug(`_getDropdownActions(): defaultCategory → ${defaultCategory}`);
 		// Category for worktree-creation tasks
 		const worktreeCategory = { label: localize('worktreeCreationCategory', "Run on Worktree Creation"), order: 1, showHeader: true };
+		consoleObservableLogger.debug(`_getDropdownActions(): worktreeCategory → ${worktreeCategory}`);
 		// Category for task creation and management
 		const tasksCategory = { label: localize('tasksActionsCategory', "Tasks"), order: 2, showHeader: true };
+		consoleObservableLogger.debug(`_getDropdownActions(): tasksCategory → ${tasksCategory}`);
 
 		for (let i = 0; i < tasks.length; i++) {
 			const entry = tasks[i];
 			const task = entry.task;
 			const isWorktreeTask = task.runOptions?.runOn === 'worktreeCreated';
+			consoleObservableLogger.debug(`_getDropdownActions(): isWorktreeTask → ${isWorktreeTask}`);
 			const isPinned = task.label === pinnedTaskLabel;
 
 			const toolbarActions: IAction[] = [
@@ -751,7 +821,9 @@ class RunScriptActionViewItem extends BaseActionViewItem {
 			category: tasksCategory,
 			run: async () => {
 				logSessionsInteraction(this._telemetryService, 'addTask', 'actionWidget');
+				consoleObservableLogger.debug(`_getDropdownActions(): canConfigure → ${canConfigure}`);
 				const task = await this._showConfigureQuickPick(session);
+				consoleObservableLogger.debug(`_getDropdownActions(): task → ${task}`);
 				if (task) {
 					await this._sessionsConfigService.runTask(task, session);
 				}
@@ -778,8 +850,10 @@ class RunScriptActionViewItem extends BaseActionViewItem {
 
 		// Browser category - Open Browser action
 		const browserCategory = { label: localize('browserActionsCategory', "Browser"), order: 3, showHeader: true };
+		consoleObservableLogger.debug(`_getDropdownActions(): browserCategory → ${browserCategory}`);
 		const browserUrl = state.browserUrl;
 		const browserUrlDescription = formatBrowserUrlDescription(browserUrl, 20);
+		consoleObservableLogger.debug(`_getDropdownActions(): browserUrlDescription → ${browserUrlDescription}`);
 		const canConfigureBrowser = !!folder?.root;
 		const isBrowserPinned = state.pinnedBrowser;
 		actions.push({
@@ -835,7 +909,9 @@ class RunScriptActionViewItem extends BaseActionViewItem {
  */
 class ChevronActionWidgetDropdown extends ActionWidgetDropdownActionViewItem {
 	protected override renderLabel(element: HTMLElement): IDisposable | null {
+		consoleObservableLogger.debug(`>>> Entering renderLabel(element=${element})`);
 		element.classList.add('codicon', 'codicon-chevron-down');
+		consoleObservableLogger.debug(`<<< Exiting renderLabel(element=${element})`);
 		return null;
 	}
 }

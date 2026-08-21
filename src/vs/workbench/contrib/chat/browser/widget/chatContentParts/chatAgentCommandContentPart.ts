@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -33,9 +34,11 @@ export class ChatAgentCommandContentPart extends Disposable implements IChatCont
 		this.domNode.setAttribute('role', 'button');
 
 		const groupId = generateUuid();
+		consoleObservableLogger.debug(`constructor(cmd=${cmd},onClick=${onClick},_hoverService=${_hoverService}): groupId → ${groupId}`);
 
 		const commandSpan = document.createElement('span');
 		this.domNode.appendChild(commandSpan);
+		consoleObservableLogger.debug(`constructor(cmd=${cmd},onClick=${onClick},_hoverService=${_hoverService}): commandSpan → ${commandSpan}`);
 		commandSpan.innerText = chatSubcommandLeader + cmd.name;
 		this._store.add(this._hoverService.setupDelayedHover(commandSpan, {
 			content: cmd.description,
@@ -54,6 +57,8 @@ export class ChatAgentCommandContentPart extends Disposable implements IChatCont
 	}
 
 	hasSameContent(other: IChatRendererContent, followingContent: IChatRendererContent[], element: ChatTreeItem): boolean {
+		consoleObservableLogger.debug(`>>> Entering hasSameContent(other=${other},followingContent=${followingContent},element=${element})`);
+		consoleObservableLogger.debug(`<<< Exiting hasSameContent(other=${other},followingContent=${followingContent},element=${element})`);
 		return false;
 	}
 }

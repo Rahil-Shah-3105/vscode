@@ -10,6 +10,7 @@ import { ITextModel, DefaultEndOfLine, EndOfLinePreference, ITextBufferFactory }
 import { ILanguageService } from '../../../../editor/common/languages/language.js';
 import { IWorkbenchContribution } from '../../../common/contributions.js';
 import * as marked from '../../../../base/common/marked/marked.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { Schemas } from '../../../../base/common/network.js';
 import { Range } from '../../../../editor/common/core/range.js';
 import { createTextBufferFactory } from '../../../../editor/common/model/textModel.js';
@@ -25,10 +26,14 @@ class WalkThroughContentProviderRegistry {
 	private readonly providers = new Map<string, IWalkThroughContentProvider>();
 
 	registerProvider(moduleId: string, provider: IWalkThroughContentProvider): void {
+		consoleObservableLogger.debug(`>>> Entering registerProvider(moduleId=${moduleId},provider=${provider})`);
 		this.providers.set(moduleId, provider);
+		consoleObservableLogger.debug(`<<< Exiting registerProvider(moduleId=${moduleId},provider=${provider})`);
 	}
 
 	getProvider(moduleId: string): IWalkThroughContentProvider | undefined {
+		consoleObservableLogger.debug(`>>> Entering getProvider(moduleId=${moduleId})`);
+		consoleObservableLogger.debug(`<<< Exiting getProvider(moduleId=${moduleId})`);
 		return this.providers.get(moduleId);
 	}
 }
@@ -36,15 +41,19 @@ export const walkThroughContentRegistry = new WalkThroughContentProviderRegistry
 
 export async function moduleToContent(instantiationService: IInstantiationService, resource: URI): Promise<string> {
 	if (!resource.query) {
+		consoleObservableLogger.debug(`>>> Entering moduleToContent(instantiationService=${instantiationService},resource=${resource})`);
+		consoleObservableLogger.debug(`<<< Exiting moduleToContent(instantiationService=${instantiationService},resource=${resource})`);
 		throw new Error('Walkthrough: invalid resource');
 	}
 
 	const query = JSON.parse(resource.query);
+	consoleObservableLogger.debug(`moduleToContent(instantiationService=${instantiationService},resource=${resource}): query → ${query}`);
 	if (!query.moduleId) {
 		throw new Error('Walkthrough: invalid resource');
 	}
 
 	const provider = walkThroughContentRegistry.getProvider(query.moduleId);
+	consoleObservableLogger.debug(`moduleToContent(instantiationService=${instantiationService},resource=${resource}): provider → ${provider}`);
 	if (!provider) {
 		throw new Error(`Walkthrough: no provider registered for ${query.moduleId}`);
 	}
@@ -70,6 +79,7 @@ export class WalkThroughSnippetContentProvider implements ITextModelContentProvi
 	private async textBufferFactoryFromResource(resource: URI): Promise<ITextBufferFactory> {
 		let ongoing = this.loads.get(resource.toString());
 		if (!ongoing) {
+			consoleObservableLogger.debug(`>>> Entering textBufferFactoryFromResource(resource=${resource})`);
 			ongoing = moduleToContent(this.instantiationService, resource)
 				.then(content => createTextBufferFactory(content))
 				.finally(() => this.loads.delete(resource.toString()));
@@ -80,24 +90,36 @@ export class WalkThroughSnippetContentProvider implements ITextModelContentProvi
 
 	public async provideTextContent(resource: URI): Promise<ITextModel> {
 		const factory = await this.textBufferFactoryFromResource(resource.with({ fragment: '' }));
+		consoleObservableLogger.debug(`provideTextContent(resource=${resource}): factory → ${factory}`);
 		let codeEditorModel = this.modelService.getModel(resource);
+		consoleObservableLogger.debug(`provideTextContent(resource=${resource}): codeEditorModel → ${codeEditorModel}`);
 		if (!codeEditorModel) {
+			consoleObservableLogger.debug(`>>> Entering provideTextContent(resource=${resource})`);
 			const j = parseInt(resource.fragment);
 			let i = 0;
 			const renderer = new marked.marked.Renderer();
+			consoleObservableLogger.debug(`provideTextContent(resource=${resource}): renderer → ${renderer}`);
 			renderer.code = ({ text, lang }: marked.Tokens.Code) => {
 				i++;
 				const languageId = typeof lang === 'string' ? this.languageService.getLanguageIdByLanguageName(lang) || '' : '';
+				consoleObservableLogger.debug(`provideTextContent(resource=${resource}): languageId → ${languageId}`);
 				const languageSelection = this.languageService.createById(languageId);
+				consoleObservableLogger.debug(`provideTextContent(resource=${resource}): languageSelection → ${languageSelection}`);
 				// Create all models for this resource in one go... we'll need them all and we don't want to re-parse markdown each time
 				const model = this.modelService.createModel(text, languageSelection, resource.with({ fragment: `${i}.${lang}` }));
+				consoleObservableLogger.debug(`provideTextContent(resource=${resource}): model → ${model}`);
 				if (i === j) { codeEditorModel = model; }
 				return '';
 			};
 			const textBuffer = factory.create(DefaultEndOfLine.LF).textBuffer;
+			consoleObservableLogger.debug(`provideTextContent(resource=${resource}): textBuffer → ${textBuffer}`);
 			const lineCount = textBuffer.getLineCount();
+			consoleObservableLogger.debug(`provideTextContent(resource=${resource}): lineCount → ${lineCount}`);
 			const range = new Range(1, 1, lineCount, textBuffer.getLineLength(lineCount) + 1);
+			consoleObservableLogger.debug(`provideTextContent(resource=${resource}): range → ${range}`);
 			const markdown = textBuffer.getValueInRange(range, EndOfLinePreference.TextDefined);
+			consoleObservableLogger.debug(`provideTextContent(resource=${resource}): markdown → ${markdown}`);
+			consoleObservableLogger.debug(`<<< Exiting provideTextContent(resource=${resource})`);
 			marked.marked(markdown, { renderer });
 		}
 		return assertReturnsDefined(codeEditorModel);

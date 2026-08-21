@@ -46,6 +46,7 @@ import { isNewUser } from './chatStatus.js';
 import { IChatStatusItemService, ChatStatusEntry } from './chatStatusItemService.js';
 import { GitHubPaths, IDefaultAccountService } from '../../../../../platform/defaultAccount/common/defaultAccount.js';
 import product from '../../../../../platform/product/common/product.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { isCompletionsEnabled } from '../../../../../editor/common/services/completionsEnablement.js';
 
 const defaultChat = product.defaultChatAgent;
@@ -149,7 +150,9 @@ export class ChatStatusDashboard extends DomWidget {
 
 		const { chat, premiumChat, completions } = this.chatEntitlementService.quotas;
 		const hasQuotas = !!(chat || premiumChat);
+		consoleObservableLogger.debug(`render(): hasQuotas → ${hasQuotas}`);
 		const isAnonymousWithSentiment = this.chatEntitlementService.anonymous && this.chatEntitlementService.sentiment.completed;
+		consoleObservableLogger.debug(`render(): isAnonymousWithSentiment → ${isAnonymousWithSentiment}`);
 		const isPooledQuotaDepleted = premiumChat?.unlimited && premiumChat.hasQuota === false;
 		const hasUsageSection = hasQuotas || isAnonymousWithSentiment;
 		const hasVisibleUsageContent = chat?.unlimited === false ||
@@ -158,6 +161,7 @@ export class ChatStatusDashboard extends DomWidget {
 			isAnonymousWithSentiment ||
 			isPooledQuotaDepleted;
 		const contributedEntries = [...this.chatStatusItemService.getEntries()];
+		consoleObservableLogger.debug(`render(): contributedEntries → ${contributedEntries}`);
 		const hasQuickSettingsContent =
 			!this.options?.disableInlineSuggestionsSettings ||
 			!this.options?.disableModelSelection ||
@@ -168,6 +172,7 @@ export class ChatStatusDashboard extends DomWidget {
 		let headerAdditionalSpendButton: Button | undefined;
 		let headerUpgradeButton: Button | undefined;
 		if (hasUsageSection && !this.options?.compactQuotaLayout) {
+			consoleObservableLogger.debug('>>> Entering render()');
 			const planName = getChatPlanName(this.chatEntitlementService.entitlement);
 			const headerHost = this.options?.titleHeaderContainer ?? this.element;
 			const header = this.renderHeader(headerHost, this._store, planName, toAction({
@@ -205,6 +210,7 @@ export class ChatStatusDashboard extends DomWidget {
 				if (actionBarElement) {
 					header.insertBefore(headerUpgradeButton.element, actionBarElement);
 				}
+			consoleObservableLogger.debug('<<< Exiting render()');
 			}
 		}
 
@@ -212,7 +218,9 @@ export class ChatStatusDashboard extends DomWidget {
 		if (hasUsageSection && this.options?.compactQuotaLayout && this.options.ctaButtonsContainer) {
 			const ctaContainer = this.options.ctaButtonsContainer;
 			const canConfigureAdditionalSpend = this.chatEntitlementService.entitlement === ChatEntitlement.EDU || this.chatEntitlementService.entitlement === ChatEntitlement.Pro || this.chatEntitlementService.entitlement === ChatEntitlement.ProPlus || this.chatEntitlementService.entitlement === ChatEntitlement.Max;
+			consoleObservableLogger.debug(`render(): canConfigureAdditionalSpend → ${canConfigureAdditionalSpend}`);
 			const showUpgrade = this.chatEntitlementService.quotas.canUpgradePlan ?? false;
+			consoleObservableLogger.debug(`render(): showUpgrade → ${showUpgrade}`);
 
 			if (canConfigureAdditionalSpend) {
 				headerAdditionalSpendButton = this._store.add(new Button(ctaContainer, { ...defaultButtonStyles, hoverDelegate: nativeHoverDelegate, secondary: true }));
@@ -237,6 +245,7 @@ export class ChatStatusDashboard extends DomWidget {
 
 		// Always trigger a fresh quota fetch when the dashboard opens
 		const updatePromise = this.chatEntitlementService.update(token);
+		consoleObservableLogger.debug(`render(): updatePromise → ${updatePromise}`);
 
 		// Usage section — always shown inline
 		if (hasVisibleUsageContent) {
@@ -246,6 +255,7 @@ export class ChatStatusDashboard extends DomWidget {
 		// Premium chat included indicator (shown when premium chat is unlimited)
 		const hasPremiumUnlimited = !!premiumChat?.unlimited;
 		const premiumChatUsage = getQuotaUsage(premiumChat);
+		consoleObservableLogger.debug(`render(): premiumChatUsage → ${premiumChatUsage}`);
 		if (premiumChatUsage?.kind === QuotaUsageKind.CreditsUsed) {
 			this.createCreditsUsedIndicator(this.element, premiumChatUsage.creditsUsed, this.formatQuotaResetLabel(premiumChat));
 		} else if (hasPremiumUnlimited) {
@@ -253,13 +263,16 @@ export class ChatStatusDashboard extends DomWidget {
 				? localize('includedTitleTBB', "Credits")
 				: localize('includedTitle', "Premium Requests");
 			const getIncludedDescription = () => {
+				consoleObservableLogger.debug('>>> Entering getIncludedDescription()');
 				if (isPooledQuotaDepleted) {
+					consoleObservableLogger.debug(`render(): includedTitle → ${includedTitle}`);
 					return {
 						compact: localize('premiumLimitReachedCompact', "{0} limit reached.", includedTitle),
 						default: localize('premiumLimitReached', "Organization limit reached.")
 					};
 				}
 
+				consoleObservableLogger.debug('<<< Exiting getIncludedDescription()');
 				return {
 					compact: localize('premiumIncludedCompact', "{0} included with your organization's plan.", includedTitle),
 					default: localize('premiumIncluded', "Included with your organization's plan.")
@@ -267,8 +280,11 @@ export class ChatStatusDashboard extends DomWidget {
 			};
 			const includedDescription = getIncludedDescription();
 			const includedContainer = this.element.appendChild($('div.quota-indicator.included'));
+			consoleObservableLogger.debug(`render(): includedDescription → ${includedDescription}`);
+			consoleObservableLogger.debug(`render(): includedContainer → ${includedContainer}`);
 			if (this.options?.compactQuotaLayout) {
 				const planName = getChatPlanName(this.chatEntitlementService.entitlement);
+				consoleObservableLogger.debug(`render(): planName → ${planName}`);
 				includedContainer.classList.add('compact');
 				includedContainer.appendChild($('div.quota-title', undefined, planName));
 				includedContainer.appendChild($('div.description', undefined, includedDescription.compact));
@@ -363,6 +379,7 @@ export class ChatStatusDashboard extends DomWidget {
 
 			// Update indicators from current quota state
 			const updateIndicators = () => {
+				consoleObservableLogger.debug('>>> Entering updateIndicators()');
 				const { chat: chatQuota, premiumChat: premiumChatQuota, completions: completionsQuota } = this.chatEntitlementService.quotas;
 				if (chatQuota) {
 					chatQuotaIndicator?.(chatQuota);
@@ -375,7 +392,9 @@ export class ChatStatusDashboard extends DomWidget {
 				}
 				if (additionalBudgetIndicator && additionalBudgetElement) {
 					const overageEntitlement = this.chatEntitlementService.quotas.additionalUsageEntitlement ?? 0;
+					consoleObservableLogger.debug(`updateIndicators(): overageEntitlement → ${overageEntitlement}`);
 					const overageCount = this.chatEntitlementService.quotas.additionalUsageCount ?? 0;
+					consoleObservableLogger.debug(`updateIndicators(): overageCount → ${overageCount}`);
 					if (overageEntitlement > 0) {
 						const overagePercentRemaining = Math.max(0, Math.min(100, ((overageEntitlement - overageCount) / overageEntitlement) * 100));
 						additionalBudgetIndicator({
@@ -395,6 +414,7 @@ export class ChatStatusDashboard extends DomWidget {
 				}
 				if (headerUpgradeButton) {
 					headerUpgradeButton.element.style.display = (headerAdditionalSpendButton && calloutVisible) ? 'none' : '';
+					consoleObservableLogger.debug('<<< Exiting updateIndicators()');
 				}
 			};
 
@@ -421,11 +441,16 @@ export class ChatStatusDashboard extends DomWidget {
 	private renderInlineSuggestionsSection(hasContentAbove: boolean): void {
 		const nonCollapsible = !!this.options?.disableQuickSettingsCollapsible;
 		const collapsed = !nonCollapsible && this.storageService.getBoolean(ChatStatusDashboard.QUICK_SETTINGS_COLLAPSED_KEY, StorageScope.PROFILE, true);
+		consoleObservableLogger.debug(`renderInlineSuggestionsSection(hasContentAbove=${hasContentAbove}): collapsed → ${collapsed}`);
 
 		// Compute status based on effective enablement for the active editor's language
 		const activeLanguageId = this.editorService.activeTextEditorLanguageId;
+		consoleObservableLogger.debug(`renderInlineSuggestionsSection(hasContentAbove=${hasContentAbove}): activeLanguageId → ${activeLanguageId}`);
 		const getStatusText = () => {
+			consoleObservableLogger.debug(`>>> Entering renderInlineSuggestionsSection(hasContentAbove=${hasContentAbove})`);
 			if (!this.canUseChat()) {
+				consoleObservableLogger.debug('>>> Entering getStatusText()');
+				consoleObservableLogger.debug('<<< Exiting getStatusText()');
 				return localize('inlineSuggestionsDisabled', "Disabled");
 			}
 			const enabled = activeLanguageId
@@ -455,20 +480,26 @@ export class ChatStatusDashboard extends DomWidget {
 		}
 
 		const collapsibleContent = this.element.appendChild($('div.collapsible-content'));
+		consoleObservableLogger.debug(`renderInlineSuggestionsSection(hasContentAbove=${hasContentAbove}): collapsibleContent → ${collapsibleContent}`);
 		const collapsibleInner = collapsibleContent.appendChild($('div.collapsible-inner'));
+		consoleObservableLogger.debug(`renderInlineSuggestionsSection(hasContentAbove=${hasContentAbove}): collapsibleInner → ${collapsibleInner}`);
 		if (collapsed) {
 			collapsibleContent.classList.add('collapsed');
 			collapsibleInner.inert = true;
+			consoleObservableLogger.debug(`renderInlineSuggestionsSection(hasContentAbove=${hasContentAbove}): collapsibleInner.inert → ${collapsibleInner.inert}`);
 		}
 
 		if (disclosureHeader && chevron) {
 			const toggle = () => {
+				consoleObservableLogger.debug('>>> Entering toggle()');
 				const isCollapsed = collapsibleContent.classList.toggle('collapsed');
 				collapsibleInner.inert = isCollapsed;
+				consoleObservableLogger.debug(`toggle(): isCollapsed → ${isCollapsed}`);
 				disclosureHeader!.setAttribute('aria-expanded', String(!isCollapsed));
 				chevron!.className = 'collapsible-chevron';
 				chevron!.classList.add(...ThemeIcon.asClassNameArray(isCollapsed ? Codicon.chevronRight : Codicon.chevronDown));
 				this.storageService.store(ChatStatusDashboard.QUICK_SETTINGS_COLLAPSED_KEY, isCollapsed, StorageScope.PROFILE, StorageTarget.USER);
+				consoleObservableLogger.debug('<<< Exiting toggle()');
 			};
 
 			this._store.add(addDisposableListener(disclosureHeader, EventType.CLICK, () => toggle()));
@@ -488,22 +519,30 @@ export class ChatStatusDashboard extends DomWidget {
 
 	private renderContributedSections(contributedEntries: ChatStatusEntry[]): void {
 		for (const item of contributedEntries) {
+			consoleObservableLogger.debug(`>>> Entering renderContributedSections(contributedEntries=${contributedEntries})`);
 			const headerLabel = typeof item.label === 'string' ? item.label : item.label.label;
 			let headerLink = typeof item.label === 'string' ? undefined : item.label.link;
+			consoleObservableLogger.debug(`renderContributedSections(contributedEntries=${contributedEntries}): headerLabel → ${headerLabel}`);
+			consoleObservableLogger.debug(`renderContributedSections(contributedEntries=${contributedEntries}): headerLink → ${headerLink}`);
 			let linkDescription = typeof item.label === 'string' ? undefined : item.label.helpText;
 			const section = this.element.appendChild($('div.contributed-section'));
+			consoleObservableLogger.debug(`renderContributedSections(contributedEntries=${contributedEntries}): linkDescription → ${linkDescription}`);
+			consoleObservableLogger.debug(`renderContributedSections(contributedEntries=${contributedEntries}): section → ${section}`);
 
 			// Single non-collapsible header row
 			const header = section.appendChild($('div.collapsible-header.non-collapsible'));
+			consoleObservableLogger.debug(`renderContributedSections(contributedEntries=${contributedEntries}): header → ${header}`);
 			header.appendChild($('span.collapsible-label', undefined, headerLabel));
 
 			// Info icon (replaces chevron) — shows helpText in a nested hover
 			if (linkDescription || headerLink) {
 				const infoIcon = header.appendChild($('span.contributed-info-icon'));
+				consoleObservableLogger.debug(`renderContributedSections(contributedEntries=${contributedEntries}): infoIcon → ${infoIcon}`);
 				infoIcon.classList.add(...ThemeIcon.asClassNameArray(Codicon.info));
 
 				this._store.add(this.hoverService.setupDelayedHover(infoIcon, () => {
 					const hoverContent = new MarkdownString('', { isTrusted: true });
+					consoleObservableLogger.debug(`renderContributedSections(contributedEntries=${contributedEntries}): hoverContent → ${hoverContent}`);
 					if (linkDescription) {
 						hoverContent.appendText(linkDescription);
 					}
@@ -519,16 +558,23 @@ export class ChatStatusDashboard extends DomWidget {
 
 			// Status text (right-aligned via margin-left: auto)
 			const statusEl = header.appendChild($('span.collapsible-status'));
+			consoleObservableLogger.debug(`renderContributedSections(contributedEntries=${contributedEntries}): statusEl → ${statusEl}`);
 			const statusDisposables = this._store.add(new MutableDisposable<DisposableStore>());
+			consoleObservableLogger.debug(`renderContributedSections(contributedEntries=${contributedEntries}): statusDisposables → ${statusDisposables}`);
 			const renderStatus = (text: string): void => {
+				consoleObservableLogger.debug(`>>> Entering renderStatus(text=${text})`);
 				const newStore = new DisposableStore();
 				statusDisposables.value = newStore;
+				consoleObservableLogger.debug(`renderStatus(text=${text}): newStore → ${newStore}`);
 				this.renderTextPlus(statusEl, text, newStore);
+				consoleObservableLogger.debug(`<<< Exiting renderStatus(text=${text})`);
 			};
 			renderStatus(item.description);
+			consoleObservableLogger.debug(`renderContributedSections(contributedEntries=${contributedEntries}): statusDisposables.value → ${statusDisposables.value}`);
 
 			// Show tooltip on hover of the status text
 			let currentTooltip = item.tooltip;
+			consoleObservableLogger.debug(`renderContributedSections(contributedEntries=${contributedEntries}): currentTooltip → ${currentTooltip}`);
 			if (currentTooltip) {
 				this._store.add(this.hoverService.setupDelayedHover(statusEl, () => ({
 					content: currentTooltip ?? '',
@@ -537,9 +583,12 @@ export class ChatStatusDashboard extends DomWidget {
 
 			// Detail (action link) rendered inline
 			const sectionDisposables = this._store.add(new MutableDisposable());
+			consoleObservableLogger.debug(`renderContributedSections(contributedEntries=${contributedEntries}): sectionDisposables → ${sectionDisposables}`);
 			const sectionStore = new DisposableStore();
+			consoleObservableLogger.debug(`renderContributedSections(contributedEntries=${contributedEntries}): sectionStore → ${sectionStore}`);
 			sectionDisposables.value = sectionStore;
 
+			consoleObservableLogger.debug(`renderContributedSections(contributedEntries=${contributedEntries}): sectionDisposables.value → ${sectionDisposables.value}`);
 			let detailEl: HTMLElement | undefined;
 			if (item.detail) {
 				detailEl = section.appendChild($('div.contributed-detail'));
@@ -551,6 +600,7 @@ export class ChatStatusDashboard extends DomWidget {
 				if (e.entry.id === item.id) {
 					// Update status in header
 					statusEl.textContent = '';
+					consoleObservableLogger.debug(`renderContributedSections(contributedEntries=${contributedEntries}): statusEl.textContent → ${statusEl.textContent}`);
 					renderStatus(e.entry.description);
 					currentTooltip = e.entry.tooltip;
 
@@ -560,11 +610,13 @@ export class ChatStatusDashboard extends DomWidget {
 
 					// Re-render detail content
 					const newStore = new DisposableStore();
+					consoleObservableLogger.debug(`renderContributedSections(contributedEntries=${contributedEntries}): newStore → ${newStore}`);
 					sectionDisposables.value = newStore;
 
 					if (detailEl) {
 						if (e.entry.detail) {
 							detailEl.textContent = '';
+							consoleObservableLogger.debug(`renderContributedSections(contributedEntries=${contributedEntries}): detailEl.textContent → ${detailEl.textContent}`);
 							this.renderTextPlus(detailEl, e.entry.detail, newStore);
 						} else {
 							detailEl.remove();
@@ -573,6 +625,7 @@ export class ChatStatusDashboard extends DomWidget {
 					} else if (e.entry.detail) {
 						detailEl = section.appendChild($('div.contributed-detail'));
 						this.renderTextPlus(detailEl, e.entry.detail, newStore);
+						consoleObservableLogger.debug(`renderContributedSections(contributedEntries=${contributedEntries}): detailEl → ${detailEl}`);
 					}
 				}
 			}));
@@ -581,12 +634,18 @@ export class ChatStatusDashboard extends DomWidget {
 
 	private renderSetupSection(): void {
 		const hasByokModels = this.chatEntitlementService.hasByokModels;
+		consoleObservableLogger.debug(`renderSetupSection(): hasByokModels → ${hasByokModels}`);
 		const newUser = isNewUser(this.chatEntitlementService) && !hasByokModels;
+		consoleObservableLogger.debug(`renderSetupSection(): newUser → ${newUser}`);
 		const anonymousUser = this.chatEntitlementService.anonymous;
+		consoleObservableLogger.debug(`renderSetupSection(): anonymousUser → ${anonymousUser}`);
 		const disabled = this.chatEntitlementService.sentiment.disabled || this.chatEntitlementService.sentiment.untrusted;
+		consoleObservableLogger.debug(`renderSetupSection(): disabled → ${disabled}`);
 		// Keep the Sign-in entry visible even when BYOK models are present so air-gapped
 		// users can still authenticate to unlock the full Copilot experience.
 		const signedOut = this.chatEntitlementService.entitlement === ChatEntitlement.Unknown;
+		consoleObservableLogger.debug(`renderSetupSection(): signedOut → ${signedOut}`);
+		consoleObservableLogger.debug('>>> Entering renderSetupSection()');
 		if (!(newUser || signedOut || disabled)) {
 			return;
 		}
@@ -595,6 +654,7 @@ export class ChatStatusDashboard extends DomWidget {
 
 		let descriptionText: string | MarkdownString;
 		let descriptionClass = '.description';
+		consoleObservableLogger.debug(`renderSetupSection(): descriptionClass → ${descriptionClass}`);
 		if (newUser && anonymousUser) {
 			descriptionText = new MarkdownString(localize({ key: 'activeDescriptionAnonymous', comment: ['{Locked="]({2})"}', '{Locked="]({3})"}'] }, "By continuing with {0} Copilot, you agree to {1}'s [Terms]({2}) and [Privacy Statement]({3})", defaultChat.provider.default.name, defaultChat.provider.default.name, defaultChat.termsStatementUrl, defaultChat.privacyStatementUrl), { isTrusted: true });
 			descriptionClass = `${descriptionClass}.terms`;
@@ -633,28 +693,35 @@ export class ChatStatusDashboard extends DomWidget {
 		}
 
 		const button = this._store.add(new Button(this.element, { ...defaultButtonStyles, hoverDelegate: nativeHoverDelegate }));
+		consoleObservableLogger.debug(`renderSetupSection(): button → ${button}`);
 		button.label = buttonLabel;
 		this._store.add(button.onDidClick(() => this.runCommandAndClose(commandId)));
+		consoleObservableLogger.debug(`renderSetupSection(): button.label → ${button.label}`);
 	}
 
 	private renderInlineSuggestionsContent(container: HTMLElement): void {
 		// Settings (editor-specific)
 		if (!this.options?.disableInlineSuggestionsSettings) {
+			consoleObservableLogger.debug(`>>> Entering renderInlineSuggestionsContent(container=${container})`);
 			this.createSettings(container);
 		}
 
 		const providers = (!this.options?.disableModelSelection || !this.options?.disableProviderOptions) ? this.languageFeaturesService.inlineCompletionsProvider.allNoModel() : undefined;
+		consoleObservableLogger.debug(`renderInlineSuggestionsContent(container=${container}): providers → ${providers}`);
 
 		// Model Selection (editor-specific)
 		if (!this.options?.disableModelSelection && providers) {
 			const provider = providers.find(p => p.modelInfo && p.modelInfo.models.length > 0);
+			consoleObservableLogger.debug(`renderInlineSuggestionsContent(container=${container}): provider → ${provider}`);
 
 			if (provider) {
 				const modelInfo = provider.modelInfo!;
 				const currentModel = modelInfo.models.find(m => m.id === modelInfo.currentModelId);
+				consoleObservableLogger.debug(`renderInlineSuggestionsContent(container=${container}): currentModel → ${currentModel}`);
 
 				if (currentModel) {
 					const modelContainer = container.appendChild($('div.model-selection'));
+					consoleObservableLogger.debug(`renderInlineSuggestionsContent(container=${container}): modelContainer → ${modelContainer}`);
 
 					modelContainer.appendChild($('span.model-text', undefined, localize('modelLabel', "Model")));
 
@@ -679,15 +746,21 @@ export class ChatStatusDashboard extends DomWidget {
 				if (provider.providerOptions && provider.providerOptions.length > 0) {
 					for (const option of provider.providerOptions) {
 						const currentValue = option.values.find(v => v.id === option.currentValueId);
+						consoleObservableLogger.debug(`renderInlineSuggestionsContent(container=${container}): currentValue → ${currentValue}`);
 						if (currentValue) {
 							const optionContainer = container.appendChild($('div.suggest-option-selection'));
+							consoleObservableLogger.debug(`renderInlineSuggestionsContent(container=${container}): optionContainer → ${optionContainer}`);
 
 							optionContainer.appendChild($('span.suggest-option-text', undefined, option.label));
 
 							const selectOptions = option.values.map(v => ({ text: v.label }));
+							consoleObservableLogger.debug(`renderInlineSuggestionsContent(container=${container}): selectOptions → ${selectOptions}`);
 							const selectedIndex = option.values.findIndex(v => v.id === option.currentValueId);
+							consoleObservableLogger.debug(`renderInlineSuggestionsContent(container=${container}): selectedIndex → ${selectedIndex}`);
 							const selectBox = this._store.add(new SelectBox(selectOptions, Math.max(0, selectedIndex), this.contextViewService, defaultSelectBoxStyles, { ariaLabel: localize('selectOption', "Select {0}", option.label), optionsAsChildren: true }));
+							consoleObservableLogger.debug(`renderInlineSuggestionsContent(container=${container}): selectBox → ${selectBox}`);
 							const selectContainer = optionContainer.appendChild($('div.suggest-option-select-container'));
+							consoleObservableLogger.debug(`renderInlineSuggestionsContent(container=${container}): selectContainer → ${selectContainer}`);
 							selectBox.render(selectContainer);
 							this._store.add(selectBox.onDidSelect(async e => {
 								const selectedValue = option.values[e.index];
@@ -705,11 +778,14 @@ export class ChatStatusDashboard extends DomWidget {
 		if (!this.options?.disableCompletionsSnooze && this.canUseChat()) {
 			const snooze = append(container, $('div.snooze-completions'));
 			this.createCompletionsSnooze(snooze, localize('settings.snooze', "Snooze"));
+			consoleObservableLogger.debug(`renderInlineSuggestionsContent(container=${container}): snooze → ${snooze}`);
 		}
 	}
 
 	private canUseChat(): boolean {
 		if (!this.chatEntitlementService.sentiment.completed || this.chatEntitlementService.sentiment.disabled || this.chatEntitlementService.sentiment.untrusted) {
+			consoleObservableLogger.debug('>>> Entering canUseChat()');
+			consoleObservableLogger.debug('<<< Exiting canUseChat()');
 			return false; // chat not completed or not enabled
 		}
 
@@ -726,11 +802,15 @@ export class ChatStatusDashboard extends DomWidget {
 
 	private renderHeader(container: HTMLElement, disposables: DisposableStore, label: string, action?: IAction): HTMLElement {
 		const header = container.appendChild($('div.header'));
+		consoleObservableLogger.debug(`renderHeader(container=${container},disposables=${disposables},label=${label},action=${action}): header → ${header}`);
 		header.appendChild($('span.header-label', undefined, label));
 
 		if (action) {
+			consoleObservableLogger.debug(`>>> Entering renderHeader(container=${container},disposables=${disposables},label=${label},action=${action})`);
 			const toolbar = disposables.add(new ActionBar(header, { hoverDelegate: nativeHoverDelegate }));
 			toolbar.push([action], { icon: true, label: false });
+			consoleObservableLogger.debug(`<<< Exiting renderHeader(container=${container},disposables=${disposables},label=${label},action=${action})`);
+			consoleObservableLogger.debug(`renderHeader(container=${container},disposables=${disposables},label=${label},action=${action}): toolbar → ${toolbar}`);
 		}
 
 		return header;
@@ -738,11 +818,14 @@ export class ChatStatusDashboard extends DomWidget {
 
 	private renderTextPlus(target: HTMLElement, text: string, store: DisposableStore): void {
 		for (const node of parseLinkedText(text).nodes) {
+			consoleObservableLogger.debug(`>>> Entering renderTextPlus(target=${target},text=${text},store=${store})`);
 			if (typeof node === 'string') {
 				const parts = renderLabelWithIcons(node);
+				consoleObservableLogger.debug(`renderTextPlus(target=${target},text=${text},store=${store}): parts → ${parts}`);
 				target.append(...parts);
 			} else {
 				store.add(new Link(target, node, undefined, this.hoverService, this.openerService));
+				consoleObservableLogger.debug(`<<< Exiting renderTextPlus(target=${target},text=${text},store=${store})`);
 			}
 		}
 	}
@@ -761,6 +844,8 @@ export class ChatStatusDashboard extends DomWidget {
 	private formatQuotaResetLabel(quota: IQuotaSnapshot | undefined): string | undefined {
 		const reset = getQuotaReset(quota, this.chatEntitlementService.quotas);
 		if (!reset) {
+			consoleObservableLogger.debug(`>>> Entering formatQuotaResetLabel(quota=${quota})`);
+		consoleObservableLogger.debug(`<<< Exiting formatQuotaResetLabel(quota=${quota})`);
 			return undefined;
 		}
 
@@ -773,7 +858,10 @@ export class ChatStatusDashboard extends DomWidget {
 		const isCompact = !!this.options?.compactQuotaLayout;
 
 		const resetValue = $('span.quota-reset');
+		consoleObservableLogger.debug(`createCreditsUsedIndicator(container=${container},creditsUsed=${creditsUsed},resetLabel=${resetLabel}): resetValue → ${resetValue}`);
 		if (resetLabel) {
+			consoleObservableLogger.debug(`>>> Entering createCreditsUsedIndicator(container=${container},creditsUsed=${creditsUsed},resetLabel=${resetLabel})`);
+			consoleObservableLogger.debug(`<<< Exiting createCreditsUsedIndicator(container=${container},creditsUsed=${creditsUsed},resetLabel=${resetLabel})`);
 			resetValue.textContent = resetLabel;
 		}
 
@@ -801,13 +889,19 @@ export class ChatStatusDashboard extends DomWidget {
 	private createQuotaIndicator(container: HTMLElement, quota: IQuotaSnapshot | string, label: string, resetLabel?: string, compactTitle?: string): (quota: IQuotaSnapshot | string) => void {
 		const isCompact = !!compactTitle;
 		const quotaValue = $('span.quota-value');
+		consoleObservableLogger.debug(`createQuotaIndicator(container=${container},quota=${quota},label=${label},resetLabel=${resetLabel},compactTitle=${compactTitle}): quotaValue → ${quotaValue}`);
 		const quotaValueText = isCompact ? quotaValue.appendChild($('span.quota-value-text')) : quotaValue;
+		consoleObservableLogger.debug(`createQuotaIndicator(container=${container},quota=${quota},label=${label},resetLabel=${resetLabel},compactTitle=${compactTitle}): quotaValueText → ${quotaValueText}`);
 		const quotaValueSuffix = $('span.quota-value-suffix');
+		consoleObservableLogger.debug(`createQuotaIndicator(container=${container},quota=${quota},label=${label},resetLabel=${resetLabel},compactTitle=${compactTitle}): quotaValueSuffix → ${quotaValueSuffix}`);
 		const quotaBit = $('div.quota-bit');
+		consoleObservableLogger.debug(`createQuotaIndicator(container=${container},quota=${quota},label=${label},resetLabel=${resetLabel},compactTitle=${compactTitle}): quotaBit → ${quotaBit}`);
 		const resetValue = $('span.quota-reset');
+		consoleObservableLogger.debug(`createQuotaIndicator(container=${container},quota=${quota},label=${label},resetLabel=${resetLabel},compactTitle=${compactTitle}): resetValue → ${resetValue}`);
 
 		if (resetLabel) {
 			resetValue.textContent = resetLabel;
+			consoleObservableLogger.debug(`createQuotaIndicator(container=${container},quota=${quota},label=${label},resetLabel=${resetLabel},compactTitle=${compactTitle}): resetValue.textContent → ${resetValue.textContent}`);
 		}
 
 		const quotaPercentage = $('div.quota-percentage', undefined,
@@ -815,6 +909,7 @@ export class ChatStatusDashboard extends DomWidget {
 			quotaValueSuffix
 		);
 		quotaPercentage.tabIndex = isCompact ? -1 : 0;
+		consoleObservableLogger.debug(`createQuotaIndicator(container=${container},quota=${quota},label=${label},resetLabel=${resetLabel},compactTitle=${compactTitle}): quotaPercentage.tabIndex → ${quotaPercentage.tabIndex}`);
 
 		const indicatorElement = $('div.quota-indicator', undefined,
 			$('div.quota-title', undefined,
@@ -836,11 +931,15 @@ export class ChatStatusDashboard extends DomWidget {
 		let isHovered = false;
 
 		const showPercentage = () => {
+			consoleObservableLogger.debug('>>> Entering showPercentage()');
 			if (typeof currentQuota === 'string') {
 				quotaValueText.textContent = currentQuota;
+				consoleObservableLogger.debug(`createQuotaIndicator(container=${container},quota=${quota},label=${label},resetLabel=${resetLabel},compactTitle=${compactTitle}): quotaValueText.textContent → ${quotaValueText.textContent}`);
+				consoleObservableLogger.debug(`createQuotaIndicator(container=${container},quota=${quota},label=${label},resetLabel=${resetLabel},compactTitle=${compactTitle}): quotaValueSuffix.textContent → ${quotaValueSuffix.textContent}`);
 				quotaValueSuffix.textContent = '';
 			} else {
 				const usedPercentage = Math.max(0, 100 - currentQuota.percentRemaining);
+				consoleObservableLogger.debug(`showPercentage(): usedPercentage → ${usedPercentage}`);
 				quotaValueText.textContent = localize('quotaDisplay', "{0}%", this.quotaPercentageFormatter.value.format(Math.floor(usedPercentage)));
 				quotaValueSuffix.textContent = isCompact
 					? localize('quotaLabelUsed', "{0} used", label)
@@ -849,21 +948,26 @@ export class ChatStatusDashboard extends DomWidget {
 		};
 
 		const showCredits = () => {
+			consoleObservableLogger.debug('>>> Entering showCredits()');
 			if (typeof currentQuota === 'string') {
 				return;
 			}
 
 			const usage = getQuotaUsage(currentQuota);
+			consoleObservableLogger.debug(`showCredits(): usage → ${usage}`);
 			if (usage?.kind !== QuotaUsageKind.Percentage || usage.used === undefined || usage.total === undefined) {
 				return;
 			}
 
 			const usedFormatted = this.quotaCreditsFormatter.value.format(usage.used);
+			consoleObservableLogger.debug(`showCredits(): usedFormatted → ${usedFormatted}`);
 			const totalFormatted = this.quotaCreditsFormatter.value.format(usage.total);
 			quotaValueText.textContent = localize('quotaCreditsDisplay', "{0} / {1}", usedFormatted, totalFormatted);
+			consoleObservableLogger.debug(`showCredits(): totalFormatted → ${totalFormatted}`);
 			quotaValueSuffix.textContent = isCompact
 				? localize('quotaLabelUsed', "{0} used", label)
 				: ` ${localize('quotaUsed', "used")}`;
+				consoleObservableLogger.debug('<<< Exiting showCredits()');
 		};
 
 		const hoverTarget = isCompact ? quotaValueText : quotaPercentage;
@@ -873,6 +977,7 @@ export class ChatStatusDashboard extends DomWidget {
 		this._store.add(addDisposableListener(hoverTarget, EventType.BLUR, () => { isHovered = false; showPercentage(); }));
 
 		const update = (quota: IQuotaSnapshot | string) => {
+			consoleObservableLogger.debug(`>>> Entering update(quota=${quota})`);
 			currentQuota = quota;
 
 			let usedPercentage: number;
@@ -888,6 +993,9 @@ export class ChatStatusDashboard extends DomWidget {
 				showPercentage();
 			}
 			quotaBit.style.width = `${usedPercentage}%`;
+			consoleObservableLogger.debug(`<<< Exiting update(quota=${quota})`);
+			consoleObservableLogger.debug('>>> Entering update()');
+			consoleObservableLogger.debug('<<< Exiting update()');
 		};
 
 		update(quota);
@@ -897,14 +1005,20 @@ export class ChatStatusDashboard extends DomWidget {
 
 	private createGlobalQuotaCallout(container: HTMLElement): () => { calloutVisible: boolean; additionalUsageEnabled: boolean } {
 		const calloutIcon = $('span.callout-icon');
+		consoleObservableLogger.debug(`createGlobalQuotaCallout(container=${container}): calloutIcon → ${calloutIcon}`);
 		const calloutText = $('span.callout-text');
+		consoleObservableLogger.debug(`createGlobalQuotaCallout(container=${container}): calloutText → ${calloutText}`);
 		const quotaCallout = container.appendChild($('div.quota-callout', undefined, calloutIcon, calloutText));
+		consoleObservableLogger.debug(`createGlobalQuotaCallout(container=${container}): quotaCallout → ${quotaCallout}`);
 		quotaCallout.style.display = 'none';
 
 		const update = () => {
+			consoleObservableLogger.debug(`>>> Entering createGlobalQuotaCallout(container=${container})`);
 			const quotas = this.chatEntitlementService.quotas;
 			const additionalUsageEnabled = quotas.additionalUsageEnabled ?? false;
 			const isEnterpriseUser = this.chatEntitlementService.entitlement === ChatEntitlement.Enterprise || this.chatEntitlementService.entitlement === ChatEntitlement.Business;
+			consoleObservableLogger.debug(`update(): quotas → ${quotas}`);
+			consoleObservableLogger.debug(`update(): isEnterpriseUser → ${isEnterpriseUser}`);
 			const isUsageBasedBilling = quotas.usageBasedBilling === true;
 
 			// Only chat quotas drive the global callout. Reaching the inline
@@ -915,6 +1029,7 @@ export class ChatStatusDashboard extends DomWidget {
 			if (quotas.premiumChat && !quotas.premiumChat.unlimited) { allQuotas.push(quotas.premiumChat); }
 
 			const maxUsedPercentage = allQuotas.length > 0 ? Math.max(...allQuotas.map(q => Math.max(0, 100 - q.percentRemaining))) : 0;
+			consoleObservableLogger.debug(`update(): maxUsedPercentage → ${maxUsedPercentage}`);
 			const isPooledQuotaExhausted = quotas.premiumChat?.unlimited && quotas.premiumChat.hasQuota === false;
 
 			// Business/Enterprise: hasQuota === false is the authoritative signal
@@ -923,6 +1038,7 @@ export class ChatStatusDashboard extends DomWidget {
 				quotaCallout.style.display = '';
 				quotaCallout.className = 'quota-callout info';
 				calloutIcon.className = `callout-icon ${ThemeIcon.asClassName(Codicon.info)}`;
+				consoleObservableLogger.debug(`update(): quotaCallout.className → ${quotaCallout.className}`);
 				calloutText.textContent = localize('quotaBudgetExceededEnterprise', "Your organization or enterprise has exceeded its Copilot budget. Contact your admin to resume usage.");
 			} else if (maxUsedPercentage >= 100 && additionalUsageEnabled) {
 				quotaCallout.style.display = '';
@@ -935,6 +1051,7 @@ export class ChatStatusDashboard extends DomWidget {
 						: localize('quotaBudgetActive', "Premium request budget is configured. Usage will continue until limits reset.");
 			} else if (maxUsedPercentage >= 75 && maxUsedPercentage < 100 && additionalUsageEnabled) {
 				quotaCallout.style.display = '';
+				consoleObservableLogger.debug(`update(): calloutText.textContent → ${calloutText.textContent}`);
 				quotaCallout.className = 'quota-callout info';
 				calloutIcon.className = `callout-icon ${ThemeIcon.asClassName(Codicon.info)}`;
 				calloutText.textContent = isEnterpriseUser
@@ -960,6 +1077,9 @@ export class ChatStatusDashboard extends DomWidget {
 				quotaCallout.style.display = 'none';
 			}
 
+			consoleObservableLogger.debug(`>>> Entering update(isEnabled=${isEnabled})`);
+			consoleObservableLogger.debug(`<<< Exiting update(isEnabled=${isEnabled})`);
+			consoleObservableLogger.debug(`<<< Exiting createGlobalQuotaCallout(container=${container})`);
 			return { calloutVisible: quotaCallout.style.display !== 'none', additionalUsageEnabled };
 		};
 
@@ -970,25 +1090,34 @@ export class ChatStatusDashboard extends DomWidget {
 
 	private createSettings(container: HTMLElement): void {
 		const modeId = this.editorService.activeTextEditorLanguageId;
+		consoleObservableLogger.debug(`createSettings(container=${container}): modeId → ${modeId}`);
 		const settings = container.appendChild($('div.settings'));
+		consoleObservableLogger.debug(`createSettings(container=${container}): settings → ${settings}`);
 
 		// --- Inline Suggestions
 		{
 			const globalSetting = append(settings, $('div.setting'));
+			consoleObservableLogger.debug(`createSettings(container=${container}): globalSetting → ${globalSetting}`);
 			this.createInlineSuggestionsSetting(globalSetting, localize('settings.codeCompletions.allFiles', "Ghost text suggestions"), '*');
 
 			const overriddenHint = globalSetting.appendChild($('span.setting-overridden'));
+			consoleObservableLogger.debug(`createSettings(container=${container}): overriddenHint → ${overriddenHint}`);
 			const updateOverriddenHint = () => {
+				consoleObservableLogger.debug(`>>> Entering createSettings(container=${container})`);
 				const obj = this.configurationService.getValue<Record<string, boolean>>(defaultChat.completionsEnablementSetting);
+				consoleObservableLogger.debug('>>> Entering updateOverriddenHint()');
 				const configuredValue = modeId ? this.findConfiguredCompletionsValue(modeId) : undefined;
 				const hasOverride = modeId && configuredValue && isObject(obj) && Boolean(configuredValue.value[modeId]) !== Boolean(obj['*']);
+				consoleObservableLogger.debug(`updateOverriddenHint(): hasOverride → ${hasOverride}`);
 				overriddenHint.textContent = hasOverride ? localize('settings.overridden', "(overridden)") : '';
 			};
 			updateOverriddenHint();
 
 			if (modeId) {
 				const languageSetting = append(settings, $('div.setting'));
+				consoleObservableLogger.debug(`createSettings(container=${container}): languageSetting → ${languageSetting}`);
 				const languageName = this.languageService.getLanguageName(modeId) ?? modeId;
+				consoleObservableLogger.debug(`createSettings(container=${container}): languageName → ${languageName}`);
 				this.createTriStateLanguageSetting(languageSetting, localize('settings.codeCompletions.language', "Ghost text suggestions for {0}", languageName), modeId, updateOverriddenHint);
 			}
 		}
@@ -997,16 +1126,20 @@ export class ChatStatusDashboard extends DomWidget {
 		{
 			const setting = append(settings, $('div.setting'));
 			this.createNextEditSuggestionsSetting(setting, localize('settings.nextEditSuggestions', "Next edit suggestions"), this.getCompletionsSettingAccessor(modeId));
+			consoleObservableLogger.debug(`createSettings(container=${container}): setting → ${setting}`);
 		}
 	}
 
 	private createSetting(container: HTMLElement, settingIdsToReEvaluate: string[], label: string, accessor: ISettingsAccessor): Checkbox {
 		const checkbox = this._store.add(new Checkbox(label, Boolean(accessor.readSetting()), { ...defaultCheckboxStyles }));
+		consoleObservableLogger.debug(`createSetting(container=${container},settingIdsToReEvaluate=${settingIdsToReEvaluate},label=${label},accessor=${accessor}): checkbox → ${checkbox}`);
 		container.appendChild(checkbox.domNode);
 
 		const settingLabel = append(container, $('span.setting-label', undefined, label));
+		consoleObservableLogger.debug(`createSetting(container=${container},settingIdsToReEvaluate=${settingIdsToReEvaluate},label=${label},accessor=${accessor}): settingLabel → ${settingLabel}`);
 		this._store.add(Gesture.addTarget(settingLabel));
 		[EventType.CLICK, TouchEventType.Tap].forEach(eventType => {
+			consoleObservableLogger.debug(`>>> Entering createSetting(container=${container},settingIdsToReEvaluate=${settingIdsToReEvaluate},label=${label},accessor=${accessor})`);
 			this._store.add(addDisposableListener(settingLabel, eventType, e => {
 				if (checkbox?.enabled) {
 					EventHelper.stop(e, true);
@@ -1015,6 +1148,7 @@ export class ChatStatusDashboard extends DomWidget {
 					accessor.writeSetting(checkbox.checked);
 					checkbox.focus();
 				}
+			consoleObservableLogger.debug(`<<< Exiting createSetting(container=${container},settingIdsToReEvaluate=${settingIdsToReEvaluate},label=${label},accessor=${accessor})`);
 			}));
 		});
 
@@ -1038,33 +1172,45 @@ export class ChatStatusDashboard extends DomWidget {
 	}
 
 	private createInlineSuggestionsSetting(container: HTMLElement, label: string, modeId: string | undefined): void {
+		consoleObservableLogger.debug(`>>> Entering createInlineSuggestionsSetting(container=${container},label=${label},modeId=${modeId})`);
 		this.createSetting(container, [defaultChat.completionsEnablementSetting], label, this.getCompletionsSettingAccessor(modeId));
+		consoleObservableLogger.debug(`<<< Exiting createInlineSuggestionsSetting(container=${container},label=${label},modeId=${modeId})`);
 	}
 
 	private createTriStateLanguageSetting(container: HTMLElement, label: string, modeId: string, onStateChange: () => void): void {
 		const settingId = defaultChat.completionsEnablementSetting;
 
 		const getState = (): boolean | 'mixed' => {
+			consoleObservableLogger.debug('>>> Entering getState()');
 			const configuredValue = this.findConfiguredCompletionsValue(modeId);
+			consoleObservableLogger.debug(`getState(): configuredValue → ${configuredValue}`);
 			return configuredValue ? Boolean(configuredValue.value[modeId]) : 'mixed';
 		};
 
 		let requestedState = getState();
+		consoleObservableLogger.debug(`createTriStateLanguageSetting(container=${container},label=${label},modeId=${modeId},onStateChange=${onStateChange}): requestedState → ${requestedState}`);
 		let pendingWrites = 0;
 		const checkbox = this._store.add(new TriStateCheckbox(label, requestedState, { ...defaultCheckboxStyles }));
+		consoleObservableLogger.debug(`createTriStateLanguageSetting(container=${container},label=${label},modeId=${modeId},onStateChange=${onStateChange}): checkbox → ${checkbox}`);
 		container.appendChild(checkbox.domNode);
 
 		const settingLabel = append(container, $('span.setting-label', undefined, label));
+		consoleObservableLogger.debug(`createTriStateLanguageSetting(container=${container},label=${label},modeId=${modeId},onStateChange=${onStateChange}): settingLabel → ${settingLabel}`);
 		this._store.add(Gesture.addTarget(settingLabel));
 		const writeSequencer = new Sequencer();
+		consoleObservableLogger.debug(`createTriStateLanguageSetting(container=${container},label=${label},modeId=${modeId},onStateChange=${onStateChange}): writeSequencer → ${writeSequencer}`);
 		const renderState = (state: boolean | 'mixed') => {
+			consoleObservableLogger.debug(`>>> Entering renderState(state=${state})`);
 			requestedState = state;
 			checkbox.checked = state;
 			checkbox.domNode.setAttribute('aria-checked', state === 'mixed' ? 'mixed' : String(state));
+			consoleObservableLogger.debug(`<<< Exiting renderState(state=${state})`);
 		};
 		const getNextState = () => requestedState === true ? false : requestedState === false ? 'mixed' : true;
+		consoleObservableLogger.debug(`createTriStateLanguageSetting(container=${container},label=${label},modeId=${modeId},onStateChange=${onStateChange}): checkbox.checked → ${checkbox.checked}`);
 
 		const writeState = async (state: boolean | 'mixed') => {
+			consoleObservableLogger.debug(`>>> Entering writeState(state=${state})`);
 			const configuredValue = this.findConfiguredCompletionsValue(modeId) ?? this.findConfiguredCompletionsValue();
 			if (state === 'mixed') {
 				for (const configuredValue of this.findConfiguredCompletionsValues(modeId)) {
@@ -1080,7 +1226,9 @@ export class ChatStatusDashboard extends DomWidget {
 				}
 			}
 
+			consoleObservableLogger.debug(`writeState(state=${state}): configuredValue → ${configuredValue}`);
 			const enabled = isCompletionsEnabled(this.configurationService, modeId);
+			consoleObservableLogger.debug(`<<< Exiting writeState(state=${state})`);
 			this.telemetryService.publicLog2<ChatSettingChangedEvent, ChatSettingChangedClassification>('chatStatus.settingChanged', {
 				settingIdentifier: settingId,
 				settingMode: modeId,
@@ -1088,6 +1236,7 @@ export class ChatStatusDashboard extends DomWidget {
 			});
 		};
 		const requestStateChange = () => {
+			consoleObservableLogger.debug('>>> Entering requestStateChange()');
 			const state = getNextState();
 			renderState(state);
 			pendingWrites++;
@@ -1098,12 +1247,15 @@ export class ChatStatusDashboard extends DomWidget {
 					pendingWrites--;
 				}
 			}).catch(error => {
+				consoleObservableLogger.error(`Exception in createTriStateLanguageSetting(container=${container},label=${label},modeId=${modeId},onStateChange=${onStateChange}): (no error binding)`);
 				if (pendingWrites === 0) {
+					consoleObservableLogger.error('Exception in requestStateChange()');
 					renderState(getState());
 					onStateChange();
 				}
 				this.notificationService.error(error);
 			});
+			consoleObservableLogger.debug('<<< Exiting requestStateChange()');
 		};
 		renderState(requestedState);
 
@@ -1140,16 +1292,22 @@ export class ChatStatusDashboard extends DomWidget {
 	}
 
 	private findConfiguredCompletionsValue(modeId?: string): { target: ConfigurationTarget; value: Record<string, boolean> } | undefined {
+		consoleObservableLogger.debug(`>>> Entering findConfiguredCompletionsValue(modeId=${modeId})`);
+		consoleObservableLogger.debug(`<<< Exiting findConfiguredCompletionsValue(modeId=${modeId})`);
 		return this.findConfiguredCompletionsValues(modeId)[0];
 	}
 
 	private findConfiguredCompletionsValues(modeId?: string): { target: ConfigurationTarget; value: Record<string, boolean> }[] {
 		const inspected = this.configurationService.inspect<Record<string, boolean>>(defaultChat.completionsEnablementSetting);
+		consoleObservableLogger.debug(`findConfiguredCompletionsValues(modeId=${modeId}): inspected → ${inspected}`);
 		const result: { target: ConfigurationTarget; value: Record<string, boolean> }[] = [];
 		for (const target of completionsConfigurationTargets) {
+			consoleObservableLogger.debug(`>>> Entering findConfiguredCompletionsValues(modeId=${modeId})`);
 			const value = getConfigValueInTarget(inspected, target);
 			if (isObject(value) && (!modeId || Object.prototype.hasOwnProperty.call(value, modeId))) {
+				consoleObservableLogger.debug(`findConfiguredCompletionsValues(modeId=${modeId}): value → ${value}`);
 				result.push({ target, value });
+			consoleObservableLogger.debug(`<<< Exiting findConfiguredCompletionsValues(modeId=${modeId})`);
 			}
 		}
 		return result;
@@ -1161,6 +1319,7 @@ export class ChatStatusDashboard extends DomWidget {
 		return {
 			readSetting: () => isCompletionsEnabled(this.configurationService, modeId),
 			writeSetting: (value: boolean) => {
+				consoleObservableLogger.debug(`>>> Entering getCompletionsSettingAccessor(modeId=${modeId})`);
 				this.telemetryService.publicLog2<ChatSettingChangedEvent, ChatSettingChangedClassification>('chatStatus.settingChanged', {
 					settingIdentifier: settingId,
 					settingMode: modeId,
@@ -1172,6 +1331,8 @@ export class ChatStatusDashboard extends DomWidget {
 					result = Object.create(null);
 				}
 
+				consoleObservableLogger.debug(`getCompletionsSettingAccessor(modeId=${modeId}): result → ${result}`);
+				consoleObservableLogger.debug(`<<< Exiting getCompletionsSettingAccessor(modeId=${modeId})`);
 				return this.configurationService.updateValue(settingId, { ...result, [modeId]: value });
 			}
 		};
@@ -1185,11 +1346,13 @@ export class ChatStatusDashboard extends DomWidget {
 		const checkbox = this.createSetting(container, [nesSettingId, completionsSettingId], label, {
 			readSetting: () => completionsSettingAccessor.readSetting() && this.textResourceConfigurationService.getValue<boolean>(resource, nesSettingId),
 			writeSetting: (value: boolean) => {
+				consoleObservableLogger.debug(`>>> Entering createNextEditSuggestionsSetting(container=${container},label=${label},completionsSettingAccessor=${completionsSettingAccessor})`);
 				this.telemetryService.publicLog2<ChatSettingChangedEvent, ChatSettingChangedClassification>('chatStatus.settingChanged', {
 					settingIdentifier: nesSettingId,
 					settingEnablement: value ? 'enabled' : 'disabled'
 				});
 
+				consoleObservableLogger.debug(`<<< Exiting createNextEditSuggestionsSetting(container=${container},label=${label},completionsSettingAccessor=${completionsSettingAccessor})`);
 				return this.textResourceConfigurationService.updateValue(resource, nesSettingId, value);
 			}
 		});
@@ -1216,16 +1379,22 @@ export class ChatStatusDashboard extends DomWidget {
 
 	private createCompletionsSnooze(container: HTMLElement, label: string): void {
 		const isEnabled = () => {
+			consoleObservableLogger.debug(`>>> Entering createCompletionsSnooze(container=${container},label=${label})`);
 			const completionsEnabled = isCompletionsEnabled(this.configurationService);
+			consoleObservableLogger.debug('>>> Entering isEnabled()');
 			const completionsEnabledActiveLanguage = isCompletionsEnabled(this.configurationService, this.editorService.activeTextEditorLanguageId);
+			consoleObservableLogger.debug(`<<< Exiting createCompletionsSnooze(container=${container},label=${label})`);
 			return completionsEnabled || completionsEnabledActiveLanguage;
 		};
 
 		const button = this._store.add(new Button(container, { disabled: !isEnabled(), ...defaultButtonStyles, hoverDelegate: nativeHoverDelegate, secondary: true }));
+		consoleObservableLogger.debug(`createCompletionsSnooze(container=${container},label=${label}): button → ${button}`);
 
 		const timerDisplay = container.appendChild($('span.snooze-label'));
+		consoleObservableLogger.debug(`createCompletionsSnooze(container=${container},label=${label}): timerDisplay → ${timerDisplay}`);
 
 		const actionBar = container.appendChild($('div.snooze-action-bar'));
+		consoleObservableLogger.debug(`createCompletionsSnooze(container=${container},label=${label}): actionBar → ${actionBar}`);
 		const toolbar = this._store.add(new ActionBar(actionBar, { hoverDelegate: nativeHoverDelegate }));
 		const cancelAction = toAction({
 			id: 'workbench.action.cancelSnoozeStatusBarLink',
@@ -1234,21 +1403,29 @@ export class ChatStatusDashboard extends DomWidget {
 			class: ThemeIcon.asClassName(Codicon.stopCircle)
 		});
 
+		consoleObservableLogger.debug(`createCompletionsSnooze(container=${container},label=${label}): toolbar → ${toolbar}`);
 		const update = (isEnabled: boolean) => {
 			container.classList.toggle('disabled', !isEnabled);
 			toolbar.clear();
 
 			const timeLeftMs = this.inlineCompletionsService.snoozeTimeLeft;
+			consoleObservableLogger.debug(`update(isEnabled=${isEnabled}): timeLeftMs → ${timeLeftMs}`);
 			if (!isEnabled || timeLeftMs <= 0) {
 				timerDisplay.textContent = localize('completions.snooze5minutesTitle', "Hide suggestions for 5 min");
 				timerDisplay.title = '';
+				consoleObservableLogger.debug(`createCompletionsSnooze(container=${container},label=${label}): timerDisplay.title → ${timerDisplay.title}`);
+				consoleObservableLogger.debug(`createCompletionsSnooze(container=${container},label=${label}): button.label → ${button.label}`);
 				button.label = label;
 				button.setTitle(localize('completions.snooze5minutes', "Hide inline suggestions for 5 min"));
+				consoleObservableLogger.debug(`update(isEnabled=${isEnabled}): timerDisplay.title → ${timerDisplay.title}`);
+				consoleObservableLogger.debug(`update(isEnabled=${isEnabled}): button.label → ${button.label}`);
 				return true;
 			}
 
 			const timeLeftSeconds = Math.ceil(timeLeftMs / 1000);
+			consoleObservableLogger.debug(`update(isEnabled=${isEnabled}): timeLeftSeconds → ${timeLeftSeconds}`);
 			const minutes = Math.floor(timeLeftSeconds / 60);
+			consoleObservableLogger.debug(`update(isEnabled=${isEnabled}): minutes → ${minutes}`);
 			const seconds = timeLeftSeconds % 60;
 
 			timerDisplay.textContent = `${minutes}:${seconds < 10 ? '0' : ''}${seconds} ${localize('completions.remainingTime', "remaining")}`;
@@ -1262,9 +1439,12 @@ export class ChatStatusDashboard extends DomWidget {
 
 		// Update every second if there's time remaining
 		const timerDisposables = this._store.add(new DisposableStore());
+		consoleObservableLogger.debug(`createCompletionsSnooze(container=${container},label=${label}): timerDisposables → ${timerDisposables}`);
 		function updateIntervalTimer() {
+			consoleObservableLogger.debug('>>> Entering updateIntervalTimer()');
 			timerDisposables.clear();
 			const enabled = isEnabled();
+			consoleObservableLogger.debug(`updateIntervalTimer(): enabled → ${enabled}`);
 
 			if (update(enabled)) {
 				return;
@@ -1275,6 +1455,7 @@ export class ChatStatusDashboard extends DomWidget {
 				() => update(enabled),
 				1000
 			));
+			consoleObservableLogger.debug('<<< Exiting updateIntervalTimer()');
 		}
 		updateIntervalTimer();
 

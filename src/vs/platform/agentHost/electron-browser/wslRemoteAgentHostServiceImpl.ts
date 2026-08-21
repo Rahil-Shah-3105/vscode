@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -48,12 +49,16 @@ export class WSLRelayClientFactory implements IWSLRelayClientFactory {
 	) { }
 
 	createClient(mainService: IWSLRemoteAgentHostMainService, connectionId: string, address: string): RemoteAgentHostProtocolClient {
+		consoleObservableLogger.debug(`>>> Entering createClient(mainService=${mainService},connectionId=${connectionId},address=${address})`);
 		const ahpLoggingEnabled = !!this._configurationService.getValue<boolean>(AgentHostAhpJsonlLoggingSettingId);
 		const logger = ahpLoggingEnabled ? this._instantiationService.createInstance(
 			AhpJsonlLogger,
 			{ logsHome: this._environmentService.logsHome, connectionId, transport: 'wsl' },
 		) : undefined;
+		consoleObservableLogger.debug(`createClient(mainService=${mainService},connectionId=${connectionId},address=${address}): ahpLoggingEnabled → ${ahpLoggingEnabled}`);
+		consoleObservableLogger.debug(`createClient(mainService=${mainService},connectionId=${connectionId},address=${address}): logger → ${logger}`);
 		const transport = this._instantiationService.createInstance(WSLRelayTransport, connectionId, mainService, logger);
+		consoleObservableLogger.debug(`createClient(mainService=${mainService},connectionId=${connectionId},address=${address}): transport → ${transport}`);
 		return this._instantiationService.createInstance(RemoteAgentHostProtocolClient, address, transport, undefined, undefined, agentsWindowAgentHostClientInfo);
 	}
 }
@@ -92,6 +97,7 @@ export class WSLRemoteAgentHostService extends Disposable implements IWSLRemoteA
 		@IStorageService private readonly _storageService: IStorageService,
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(sharedProcessService=${sharedProcessService},_remoteAgentHostService=${_remoteAgentHostService},_logService=${_logService},_configurationService=${_configurationService},_relayClientFactory=${_relayClientFactory},_storageService=${_storageService})`);
 
 		this._mainService = ProxyChannel.toService<IWSLRemoteAgentHostMainService>(
 			sharedProcessService.getChannel(WSL_REMOTE_AGENT_HOST_CHANNEL),
@@ -102,6 +108,7 @@ export class WSLRemoteAgentHostService extends Disposable implements IWSLRemoteA
 		this._register(this._mainService.onDidCloseConnection(connectionId => {
 			this._logService.info(`[WSLRemoteAgentHost] onDidCloseConnection: connectionId=${connectionId}`);
 			const handle = this._connections.get(connectionId);
+			consoleObservableLogger.debug(`constructor(sharedProcessService=${sharedProcessService},_remoteAgentHostService=${_remoteAgentHostService},_logService=${_logService},_configurationService=${_configurationService},_relayClientFactory=${_relayClientFactory},_storageService=${_storageService}): handle → ${handle}`);
 			if (handle) {
 				this._connections.delete(connectionId);
 				handle.fireClose();
@@ -117,6 +124,7 @@ export class WSLRemoteAgentHostService extends Disposable implements IWSLRemoteA
 				// watchdog fires — which can take hours when the renderer
 				// is backgrounded and Chromium throttles `setTimeout`.
 				this._remoteAgentHostService.notifyConnectionClosed(handle.localAddress);
+				consoleObservableLogger.debug(`<<< Exiting constructor(sharedProcessService=${sharedProcessService},_remoteAgentHostService=${_remoteAgentHostService},_logService=${_logService},_configurationService=${_configurationService},_relayClientFactory=${_relayClientFactory},_storageService=${_storageService})`);
 			}
 		}));
 	}
@@ -126,44 +134,61 @@ export class WSLRemoteAgentHostService extends Disposable implements IWSLRemoteA
 	}
 
 	async isWSLAvailable(): Promise<boolean> {
+		consoleObservableLogger.debug('>>> Entering isWSLAvailable()');
+		consoleObservableLogger.debug('<<< Exiting isWSLAvailable()');
 		return this._mainService.isWSLAvailable();
 	}
 
 	async listDistros(): Promise<IWSLDistro[]> {
+		consoleObservableLogger.debug('>>> Entering listDistros()');
 		const distros = await this._mainService.listDistros();
+		consoleObservableLogger.debug(`listDistros(): distros → ${distros}`);
 		this._evictMissingCachedDistros(distros);
+		consoleObservableLogger.debug('<<< Exiting listDistros()');
 		return distros;
 	}
 
 	async listRunningDistros(): Promise<string[]> {
+		consoleObservableLogger.debug('>>> Entering listRunningDistros()');
+		consoleObservableLogger.debug('<<< Exiting listRunningDistros()');
 		return this._mainService.listRunningDistros();
 	}
 
 	async connect(config: IWSLAgentHostConfig): Promise<IWSLAgentHostConnection> {
 		if (!this._configurationService.getValue<boolean>(RemoteAgentHostsEnabledSettingId)) {
+			consoleObservableLogger.debug(`>>> Entering connect(config=${config})`);
+			consoleObservableLogger.debug(`<<< Exiting connect(config=${config})`);
 			throw new Error('Remote agent host connections are not enabled.');
 		}
 
 		const augmentedConfig = this._augmentConfig(config);
+		consoleObservableLogger.debug(`connect(config=${config}): augmentedConfig → ${augmentedConfig}`);
 		this._logService.info(`[WSLRemoteAgentHost] Connecting to distro ${config.distro}`);
 		const result = await this._mainService.connect(augmentedConfig);
 		this._logService.trace(`[WSLRemoteAgentHost] WSL relay established, connectionId=${result.connectionId}`);
+		consoleObservableLogger.debug(`connect(config=${config}): result → ${result}`);
 		return this._setupConnection(result);
 	}
 
 	async disconnect(distro: string): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering disconnect(distro=${distro})`);
 		this._removeCachedDistro(distro);
 		await this._mainService.disconnect(distro);
+		consoleObservableLogger.debug(`<<< Exiting disconnect(distro=${distro})`);
 	}
 
 	async reconnect(distro: string, name: string): Promise<IWSLAgentHostConnection> {
 		if (!this._configurationService.getValue<boolean>(RemoteAgentHostsEnabledSettingId)) {
+			consoleObservableLogger.debug(`>>> Entering reconnect(distro=${distro},name=${name})`);
+			consoleObservableLogger.debug(`<<< Exiting reconnect(distro=${distro},name=${name})`);
 			throw new Error('Remote agent host connections are not enabled.');
 		}
 
 		const commandOverride = this._getRemoteAgentHostCommand();
+		consoleObservableLogger.debug(`reconnect(distro=${distro},name=${name}): commandOverride → ${commandOverride}`);
 		this._logService.info(`[WSLRemoteAgentHost] Reconnecting to distro ${distro}`);
 		const result = await this._mainService.reconnect(distro, name, commandOverride);
+		consoleObservableLogger.debug(`reconnect(distro=${distro},name=${name}): result → ${result}`);
 		return this._setupConnection(result);
 	}
 
@@ -174,7 +199,9 @@ export class WSLRemoteAgentHostService extends Disposable implements IWSLRemoteA
 	 */
 	private async _setupConnection(result: IWSLConnectResult): Promise<IWSLAgentHostConnection> {
 		const existing = this._connections.get(result.connectionId);
+		consoleObservableLogger.debug(`_setupConnection(result=${result}): existing → ${existing}`);
 		if (existing) {
+			consoleObservableLogger.debug(`>>> Entering _setupConnection(result=${result})`);
 			if (this._remoteAgentHostService.getConnection(result.address)) {
 				this._logService.trace(`[WSLRemoteAgentHost] Returning existing connection handle for ${result.address}, connectionId=${result.connectionId}`);
 				return existing;
@@ -183,12 +210,14 @@ export class WSLRemoteAgentHostService extends Disposable implements IWSLRemoteA
 			this._connections.delete(result.connectionId);
 			existing.fireClose();
 			existing.dispose();
+			consoleObservableLogger.debug(`<<< Exiting _setupConnection(result=${result})`);
 			this._onDidChangeConnections.fire();
 		}
 
 		let protocolClient: RemoteAgentHostProtocolClient | undefined;
 		let handle: WSLAgentHostConnectionHandle | undefined;
 		let registeredHandle = false;
+		consoleObservableLogger.debug(`_setupConnection(result=${result}): registeredHandle → ${registeredHandle}`);
 		try {
 			this._onDidReportLocalConnectProgress.fire({
 				connectionKey: result.address,
@@ -244,6 +273,8 @@ export class WSLRemoteAgentHostService extends Disposable implements IWSLRemoteA
 
 	getCachedDistros(): readonly IWSLCachedDistro[] {
 		const raw = this._storageService.get(CACHED_WSL_DISTROS_KEY, StorageScope.APPLICATION);
+		consoleObservableLogger.debug(`getCachedDistros(): raw → ${raw}`);
+		consoleObservableLogger.debug('>>> Entering getCachedDistros()'); const _start = Date.now();
 		if (!raw) {
 			return [];
 		}
@@ -255,20 +286,29 @@ export class WSLRemoteAgentHostService extends Disposable implements IWSLRemoteA
 			return parsed.filter((item): item is IWSLCachedDistro =>
 				!!item && typeof item.distro === 'string' && typeof item.name === 'string');
 		} catch {
+			consoleObservableLogger.info(`getCachedDistros(): API call took ${Date.now() - _start} ms`);
+			consoleObservableLogger.debug('<<< Exiting getCachedDistros()');
 			return [];
 		}
 	}
 
 	private _cacheDistro(distro: string, name: string): void {
+		consoleObservableLogger.debug(`>>> Entering _cacheDistro(distro=${distro},name=${name})`);
 		const cached = this.getCachedDistros().filter(d => d.distro !== distro);
+		consoleObservableLogger.debug(`_cacheDistro(distro=${distro},name=${name}): cached → ${cached}`);
 		this._storeCachedDistros([{ distro, name }, ...cached]);
+		consoleObservableLogger.debug(`<<< Exiting _cacheDistro(distro=${distro},name=${name})`);
 	}
 
 	private _removeCachedDistro(distro: string): void {
 		const cached = this.getCachedDistros();
+		consoleObservableLogger.debug(`_removeCachedDistro(distro=${distro}): cached → ${cached}`);
 		const filtered = cached.filter(d => d.distro !== distro);
+		consoleObservableLogger.debug(`_removeCachedDistro(distro=${distro}): filtered → ${filtered}`);
 		if (filtered.length !== cached.length) {
+			consoleObservableLogger.debug(`>>> Entering _removeCachedDistro(distro=${distro})`);
 			this._storeCachedDistros(filtered);
+			consoleObservableLogger.debug(`<<< Exiting _removeCachedDistro(distro=${distro})`);
 		}
 	}
 
@@ -279,11 +319,16 @@ export class WSLRemoteAgentHostService extends Disposable implements IWSLRemoteA
 	 */
 	private _evictMissingCachedDistros(distros: readonly IWSLDistro[]): void {
 		if (distros.length === 0) {
+			consoleObservableLogger.debug(`>>> Entering _evictMissingCachedDistros(distros=${distros})`);
+			consoleObservableLogger.debug(`<<< Exiting _evictMissingCachedDistros(distros=${distros})`);
 			return;
 		}
 		const existing = new Set(distros.map(d => d.name));
+		consoleObservableLogger.debug(`_evictMissingCachedDistros(distros=${distros}): existing → ${existing}`);
 		const cached = this.getCachedDistros();
+		consoleObservableLogger.debug(`_evictMissingCachedDistros(distros=${distros}): cached → ${cached}`);
 		const filtered = cached.filter(d => existing.has(d.distro));
+		consoleObservableLogger.debug(`_evictMissingCachedDistros(distros=${distros}): filtered → ${filtered}`);
 		if (filtered.length !== cached.length) {
 			this._storeCachedDistros(filtered);
 		}
@@ -291,6 +336,8 @@ export class WSLRemoteAgentHostService extends Disposable implements IWSLRemoteA
 
 	private _storeCachedDistros(distros: readonly IWSLCachedDistro[]): void {
 		if (distros.length === 0) {
+			consoleObservableLogger.debug(`>>> Entering _storeCachedDistros(distros=${distros})`);
+			consoleObservableLogger.debug(`<<< Exiting _storeCachedDistros(distros=${distros})`);
 			this._storageService.remove(CACHED_WSL_DISTROS_KEY, StorageScope.APPLICATION);
 		} else {
 			this._storageService.store(CACHED_WSL_DISTROS_KEY, JSON.stringify(distros), StorageScope.APPLICATION, StorageTarget.USER);
@@ -305,6 +352,7 @@ export class WSLRemoteAgentHostService extends Disposable implements IWSLRemoteA
 	 */
 	private _createTransportDisposable(connectionId: string, distro: string, handle: WSLAgentHostConnectionHandle): IDisposable {
 		return toDisposable(() => {
+		consoleObservableLogger.debug(`>>> Entering _createTransportDisposable(connectionId=${connectionId},distro=${distro},handle=${handle})`);
 			if (this._connections.get(connectionId) === handle) {
 				this._connections.delete(connectionId);
 				this._onDidChangeConnections.fire();
@@ -313,17 +361,23 @@ export class WSLRemoteAgentHostService extends Disposable implements IWSLRemoteA
 			handle.dispose();
 			this._mainService.disconnect(distro).catch(() => { /* best effort */ });
 		});
+		consoleObservableLogger.error(`Exception in _createTransportDisposable(connectionId=${connectionId},distro=${distro},handle=${handle}): (no error binding)`);
 	}
 
 	private _augmentConfig(config: IWSLAgentHostConfig): IWSLAgentHostConfig {
 		const commandOverride = this._getRemoteAgentHostCommand();
+		consoleObservableLogger.debug(`_augmentConfig(config=${config}): commandOverride → ${commandOverride}`);
 		if (commandOverride) {
+			consoleObservableLogger.debug(`>>> Entering _augmentConfig(config=${config})`);
+		consoleObservableLogger.debug(`<<< Exiting _augmentConfig(config=${config})`);
 			return { ...config, remoteAgentHostCommand: commandOverride };
 		}
 		return config;
 	}
 
 	private _getRemoteAgentHostCommand(): string | undefined {
+		consoleObservableLogger.debug('>>> Entering _getRemoteAgentHostCommand()');
+		consoleObservableLogger.debug('<<< Exiting _getRemoteAgentHostCommand()');
 		return this._configurationService.getValue<string>('chat.wslRemoteAgentHostCommand') || undefined;
 	}
 }
@@ -345,17 +399,21 @@ class WSLAgentHostConnectionHandle extends Disposable implements IWSLAgentHostCo
 		disconnectFn: () => Promise<void>,
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(distro=${distro},localAddress=${localAddress},name=${name},disconnectFn=${disconnectFn})`);
 
 		this._register(toDisposable(() => {
 			if (!this._closedByMain) {
 				disconnectFn().catch(() => { /* best effort */ });
+				consoleObservableLogger.debug(`<<< Exiting constructor(distro=${distro},localAddress=${localAddress},name=${name},disconnectFn=${disconnectFn})`);
 			}
 		}));
 	}
 
 	/** Called by the service when the main process signals connection closure. */
 	fireClose(): void {
+		consoleObservableLogger.debug('>>> Entering fireClose()');
 		this._closedByMain = true;
 		this._onDidClose.fire();
+		consoleObservableLogger.debug('<<< Exiting fireClose()');
 	}
 }

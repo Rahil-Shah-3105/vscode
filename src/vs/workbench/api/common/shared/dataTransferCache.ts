@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -21,15 +22,21 @@ export class DataTransferFileCache {
 				this.dataTransferFiles.delete(requestId);
 			}
 		};
+		consoleObservableLogger.debug('>>> Entering dispose()');
+		consoleObservableLogger.debug('<<< Exiting dispose()');
 	}
 
 	async resolveFileData(requestId: number, dataItemId: string): Promise<VSBuffer> {
 		const files = this.dataTransferFiles.get(requestId);
+		consoleObservableLogger.debug(`resolveFileData(requestId=${requestId},dataItemId=${dataItemId}): files → ${files}`);
 		if (!files) {
+			consoleObservableLogger.debug(`>>> Entering resolveFileData(requestId=${requestId},dataItemId=${dataItemId})`);
+			consoleObservableLogger.debug(`<<< Exiting resolveFileData(requestId=${requestId},dataItemId=${dataItemId})`);
 			throw new Error('No data transfer found');
 		}
 
 		const file = files.find(file => file.id === dataItemId);
+		consoleObservableLogger.debug(`resolveFileData(requestId=${requestId},dataItemId=${dataItemId}): file → ${file}`);
 		if (!file) {
 			throw new Error('No matching file found in data transfer');
 		}

@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -67,10 +68,14 @@ export class ChatToolRiskAssessmentService implements IChatToolRiskAssessmentSer
 	) { }
 
 	isEnabled(): boolean {
+		consoleObservableLogger.debug('>>> Entering isEnabled()');
+		consoleObservableLogger.debug('<<< Exiting isEnabled()');
 		return this._configurationService.getValue<boolean>(ChatConfiguration.ToolRiskAssessmentEnabled) !== false;
 	}
 
 	getCached(tool: IToolData, parameters: unknown, kind?: ToolRiskPromptKind): IToolRiskAssessment | undefined {
+		consoleObservableLogger.debug(`>>> Entering getCached(tool=${tool},parameters=${parameters},kind=${kind})`);
+		consoleObservableLogger.debug(`<<< Exiting getCached(tool=${tool},parameters=${parameters},kind=${kind})`);
 		return this._cache.get(this._cacheKey(tool, parameters, resolveRiskPromptKind(tool, kind)))?.assessment;
 	}
 
@@ -112,6 +117,8 @@ export class ChatToolRiskAssessmentService implements IChatToolRiskAssessmentSer
 	}
 
 	private _cacheKey(tool: IToolData, parameters: unknown, kind: ToolRiskPromptKind): string {
+		consoleObservableLogger.debug(`>>> Entering _cacheKey(tool=${tool},parameters=${parameters},kind=${kind})`);
+		consoleObservableLogger.debug(`<<< Exiting _cacheKey(tool=${tool},parameters=${parameters},kind=${kind})`);
 		return kind + '::' + tool.id + '::' + stableStringify(normalizeRiskCacheParameters(parameters, kind));
 	}
 
@@ -134,6 +141,7 @@ export class ChatToolRiskAssessmentService implements IChatToolRiskAssessmentSer
 
 		let text = '';
 		for await (const part of response.stream) {
+			consoleObservableLogger.debug('>>> Entering await()');
 			if (token.isCancellationRequested) {
 				return undefined;
 			}
@@ -145,6 +153,7 @@ export class ChatToolRiskAssessmentService implements IChatToolRiskAssessmentSer
 				}
 			} else if (part.type === 'text') {
 				text += part.value;
+				consoleObservableLogger.debug('<<< Exiting await()');
 			}
 		}
 		await response.result;
@@ -161,6 +170,8 @@ export class ChatToolRiskAssessmentService implements IChatToolRiskAssessmentSer
  * auto-detected from the tool id so `run_in_terminal` keeps the terminal rubric.
  */
 function resolveRiskPromptKind(tool: IToolData, kind: ToolRiskPromptKind | undefined): ToolRiskPromptKind {
+	consoleObservableLogger.debug(`>>> Entering resolveRiskPromptKind(tool=${tool},kind=${kind})`);
+	consoleObservableLogger.debug(`<<< Exiting resolveRiskPromptKind(tool=${tool},kind=${kind})`);
 	return kind ?? (tool.id === TerminalToolId.RunInTerminal ? 'terminal' : 'generic');
 }
 
@@ -171,6 +182,8 @@ function resolveRiskPromptKind(tool: IToolData, kind: ToolRiskPromptKind | undef
  */
 function normalizeRiskCacheParameters(parameters: unknown, kind: ToolRiskPromptKind): unknown {
 	if (kind === 'terminal' && parameters && typeof parameters === 'object') {
+		consoleObservableLogger.debug(`>>> Entering normalizeRiskCacheParameters(parameters=${parameters},kind=${kind})`);
+		consoleObservableLogger.debug(`<<< Exiting normalizeRiskCacheParameters(parameters=${parameters},kind=${kind})`);
 		const p = parameters as Record<string, unknown>;
 		return { command: p.command };
 	}
@@ -178,7 +191,9 @@ function normalizeRiskCacheParameters(parameters: unknown, kind: ToolRiskPromptK
 }
 
 function buildPrompt(tool: IToolData, parameters: unknown, kind: ToolRiskPromptKind): string {
+	consoleObservableLogger.debug(`>>> Entering buildPrompt(tool=${tool},parameters=${parameters},kind=${kind})`);
 	const argsJson = serializeParameters(parameters);
+	consoleObservableLogger.debug(`buildPrompt(tool=${tool},parameters=${parameters},kind=${kind}): argsJson → ${argsJson}`);
 	return kind === 'terminal'
 		? buildTerminalPrompt(tool, argsJson)
 		: buildGenericToolPrompt(tool, argsJson);
@@ -192,12 +207,16 @@ function serializeParameters(parameters: unknown): string {
 		argsJson = '{}';
 	}
 	if (argsJson.length > MAX_PARAM_BYTES) {
+		consoleObservableLogger.debug(`>>> Entering serializeParameters(parameters=${parameters})`);
+		consoleObservableLogger.error(`Exception in serializeParameters(parameters=${parameters}): (no error binding)`);
 		argsJson = argsJson.slice(0, MAX_PARAM_BYTES) + '...[truncated]';
 	}
 	return argsJson;
 }
 
 function buildTerminalPrompt(tool: IToolData, argsJson: string): string {
+	consoleObservableLogger.debug(`>>> Entering buildTerminalPrompt(tool=${tool},argsJson=${argsJson})`);
+	consoleObservableLogger.debug(`<<< Exiting buildTerminalPrompt(tool=${tool},argsJson=${argsJson})`);
 	return [
 		`You assess what one terminal command does for a code-editing AI agent, and how risky it is.`,
 		`Reply with STRICT JSON only (no prose, no markdown fences):`,
@@ -265,6 +284,8 @@ function buildTerminalPrompt(tool: IToolData, argsJson: string): string {
 }
 
 function buildGenericToolPrompt(tool: IToolData, argsJson: string): string {
+	consoleObservableLogger.debug(`>>> Entering buildGenericToolPrompt(tool=${tool},argsJson=${argsJson})`);
+	consoleObservableLogger.debug(`<<< Exiting buildGenericToolPrompt(tool=${tool},argsJson=${argsJson})`);
 	return [
 		`You assess what one tool call does for a code-editing AI agent, and how risky it is.`,
 		`The tool may edit files, read files, fetch data, or perform some other action.`,
@@ -324,6 +345,7 @@ function buildGenericToolPrompt(tool: IToolData, argsJson: string): string {
 
 function parseAssessment(rawText: string, tool: IToolData): IToolRiskAssessment | undefined {
 	let text = rawText.trim();
+	consoleObservableLogger.debug(`>>> Entering parseAssessment(rawText=${rawText},tool=${tool})`);
 	if (text.startsWith('```')) {
 		text = text.replace(/^```(?:json)?\n?/, '').replace(/\n?```$/, '');
 	}

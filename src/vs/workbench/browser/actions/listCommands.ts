@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -30,8 +31,11 @@ function ensureDOMFocus(widget: ListWidget | undefined): void {
 	// list/tree item. therefor we should ensure that the
 	// list/tree has DOM focus again after the command ran.
 	const element = widget?.getHTMLElement();
+	consoleObservableLogger.debug(`ensureDOMFocus(widget=${widget}): element → ${element}`);
 	if (element && !isActiveElement(element)) {
+		consoleObservableLogger.debug(`>>> Entering ensureDOMFocus(widget=${widget})`);
 		widget?.domFocus();
+		consoleObservableLogger.debug(`<<< Exiting ensureDOMFocus(widget=${widget})`);
 	}
 }
 
@@ -41,17 +45,21 @@ async function updateFocus(widget: WorkbenchListWidget, updateFocusFn: (widget: 
 	}
 
 	const focus = widget.getFocus();
+	consoleObservableLogger.debug(`updateFocus(widget=${widget},updateFocusFn=${updateFocusFn}): focus → ${focus}`);
 	const selection = widget.getSelection();
+	consoleObservableLogger.debug(`updateFocus(widget=${widget},updateFocusFn=${updateFocusFn}): selection → ${selection}`);
 
 	await updateFocusFn(widget);
 
 	const newFocus = widget.getFocus();
+	consoleObservableLogger.debug(`updateFocus(widget=${widget},updateFocusFn=${updateFocusFn}): newFocus → ${newFocus}`);
 
 	if (selection.length > 1 || !equals(focus, selection) || equals(focus, newFocus)) {
 		return;
 	}
 
 	const fakeKeyboardEvent = new KeyboardEvent('keydown');
+	consoleObservableLogger.debug(`updateFocus(widget=${widget},updateFocusFn=${updateFocusFn}): fakeKeyboardEvent → ${fakeKeyboardEvent}`);
 	widget.setSelection(newFocus, fakeKeyboardEvent);
 }
 
@@ -63,6 +71,7 @@ async function navigate(widget: WorkbenchListWidget | undefined, updateFocusFn: 
 	await updateFocus(widget, updateFocusFn);
 
 	const listFocus = widget.getFocus();
+	consoleObservableLogger.debug(`navigate(widget=${widget},updateFocusFn=${updateFocusFn}): listFocus → ${listFocus}`);
 
 	if (listFocus.length) {
 		widget.reveal(listFocus[0]);
@@ -222,8 +231,10 @@ function expandMultiSelection(focused: WorkbenchListWidget, previousFocus: unkno
 
 	// List
 	if (focused instanceof List || focused instanceof PagedList || focused instanceof Table) {
+		consoleObservableLogger.debug(`>>> Entering expandMultiSelection(focused=${focused},previousFocus=${previousFocus})`);
 		const list = focused;
 
+		consoleObservableLogger.debug(`expandMultiSelection(focused=${focused},previousFocus=${previousFocus}): list → ${list}`);
 		const focus = list.getFocus() ? list.getFocus()[0] : undefined;
 		const selection = list.getSelection();
 		if (selection && typeof focus === 'number' && selection.indexOf(focus) >= 0) {
@@ -232,6 +243,7 @@ function expandMultiSelection(focused: WorkbenchListWidget, previousFocus: unkno
 			if (typeof focus === 'number') {
 				list.setSelection(selection.concat(focus));
 			}
+		consoleObservableLogger.debug(`<<< Exiting expandMultiSelection(focused=${focused},previousFocus=${previousFocus})`);
 		}
 	}
 
@@ -258,6 +270,7 @@ function expandMultiSelection(focused: WorkbenchListWidget, previousFocus: unkno
 
 function revealFocusedStickyScroll(tree: ObjectTree<unknown, unknown> | DataTree<unknown, unknown> | AsyncDataTree<unknown, unknown>, postRevealAction?: (focus: unknown) => void): void {
 	const focus = tree.getStickyScrollFocus();
+	consoleObservableLogger.debug(`revealFocusedStickyScroll(tree=${tree},postRevealAction=${postRevealAction}): focus → ${focus}`);
 
 	if (focus.length === 0) {
 		throw new Error(`StickyScroll has no focus`);
@@ -524,11 +537,16 @@ KeybindingsRegistry.registerCommandAndKeybindingRule({
 
 function selectElement(accessor: ServicesAccessor, retainCurrentFocus: boolean): void {
 	const focused = accessor.get(IListService).lastFocusedList;
+	consoleObservableLogger.debug(`selectElement(accessor=${accessor},retainCurrentFocus=${retainCurrentFocus}): focused → ${focused}`);
 	const fakeKeyboardEvent = getSelectionKeyboardEvent('keydown', retainCurrentFocus);
+	consoleObservableLogger.debug(`selectElement(accessor=${accessor},retainCurrentFocus=${retainCurrentFocus}): fakeKeyboardEvent → ${fakeKeyboardEvent}`);
 	// List
 	if (focused instanceof List || focused instanceof PagedList || focused instanceof Table) {
+		consoleObservableLogger.debug(`>>> Entering selectElement(accessor=${accessor},retainCurrentFocus=${retainCurrentFocus})`);
 		const list = focused;
 		list.setAnchor(list.getFocus()[0]);
+		consoleObservableLogger.debug(`selectElement(accessor=${accessor},retainCurrentFocus=${retainCurrentFocus}): list → ${list}`);
+		consoleObservableLogger.debug(`<<< Exiting selectElement(accessor=${accessor},retainCurrentFocus=${retainCurrentFocus})`);
 		list.setSelection(list.getFocus(), fakeKeyboardEvent);
 	}
 
@@ -650,6 +668,7 @@ KeybindingsRegistry.registerCommandAndKeybindingRule({
 						}
 					}
 				}
+				consoleObservableLogger.debug(`<<< Exiting visit(node=${node})`);
 			};
 
 			// Add the whole scope subtree to the new selection
@@ -736,6 +755,8 @@ KeybindingsRegistry.registerCommandAndKeybindingRule({
 function getCustomHoverForElement(element: HTMLElement): HTMLElement | undefined {
 	// Check if the element itself has a hover
 	if (element.matches('[custom-hover="true"]')) {
+		consoleObservableLogger.debug(`>>> Entering getCustomHoverForElement(element=${element})`);
+		consoleObservableLogger.debug(`<<< Exiting getCustomHoverForElement(element=${element})`);
 		return element;
 	}
 
@@ -743,6 +764,7 @@ function getCustomHoverForElement(element: HTMLElement): HTMLElement | undefined
 	// as these element are focusable and the user is able to trigger them already
 	// eslint-disable-next-line no-restricted-syntax
 	const noneFocusableElementWithHover = element.querySelector('[custom-hover="true"]:not([tabindex]):not(.action-item)');
+	consoleObservableLogger.debug(`getCustomHoverForElement(element=${element}): noneFocusableElementWithHover → ${noneFocusableElementWithHover}`);
 	if (noneFocusableElementWithHover) {
 		return noneFocusableElementWithHover as HTMLElement;
 	}
@@ -976,11 +998,15 @@ registerAction2(class ToggleStickyScroll extends Action2 {
 			metadata: { description: localize('toggleTreeStickyScrollDescription', "Toggles Sticky Scroll widget at the top of tree structures such as the File Explorer and Debug variables View.") },
 			f1: true
 		});
+		consoleObservableLogger.debug('<<< Exiting constructor()');
 	}
 
 	run(accessor: ServicesAccessor) {
+		consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor})`);
 		const configurationService = accessor.get(IConfigurationService);
 		const newValue = !configurationService.getValue<boolean>('workbench.tree.enableStickyScroll');
+		consoleObservableLogger.debug(`run(accessor=${accessor}): configurationService → ${configurationService}`);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): newValue → ${newValue}`);
 		configurationService.updateValue('workbench.tree.enableStickyScroll', newValue);
 	}
 });

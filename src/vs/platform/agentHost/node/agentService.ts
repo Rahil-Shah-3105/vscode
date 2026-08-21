@@ -37,6 +37,7 @@ import type { InvokeChangesetOperationParams, InvokeChangesetOperationResult } f
 import { AhpErrorCodes, AHP_SESSION_NOT_FOUND, ContentEncoding, JSON_RPC_INTERNAL_ERROR, ProtocolError, ResourceChangeType, ResourceType, ResourceWriteMode, type CreateResourceWatchParams, type CreateResourceWatchResult, type DirectoryEntry, type ResourceCopyParams, type ResourceCopyResult, type ResourceDeleteParams, type ResourceDeleteResult, type ResourceListResult, type ResourceMkdirParams, type ResourceMkdirResult, type ResourceMoveParams, type ResourceMoveResult, type ResourceReadResult, type ResourceResolveParams, type ResourceResolveResult, type ResourceWatchState, type ResourceWriteParams, type ResourceWriteResult, type IStateSnapshot } from '../common/state/sessionProtocol.js';
 import { ChangesSummary, ChatInteractivity, ChatOriginKind, MessageAttachmentKind, type Annotation, type AnnotationEntry, type AnnotationsState, type ChatOrigin, type Customization, type Message, type MessageAttachment, type MessageResourceAttachment } from '../common/state/protocol/state.js';
 import type { ChatPendingMessageSetAction, ChatTurnStartedAction, SessionConfigChangedAction } from '../common/state/protocol/actions.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { ISessionGitHubState, ISessionGitState, MessageKind, ResponsePartKind, SESSION_META_GITHUB_KEY, SESSION_META_GIT_KEY, SESSION_META_MULTI_ROOT_KEY, SESSION_META_SOURCE_CONTROL_KEY, AH_META_ORCHESTRATION_DB_KEY, readSessionSpawnDepth, parseSessionOrchestration, withSessionSpawnDepth, withSessionOrchestration, SessionLifecycle, SessionStatus, ToolCallStatus, ToolResultContentType, AH_META_WORKSPACELESS_DB_KEY, AH_META_IS_ARCHIVED_DB_KEY, AH_META_IS_DONE_DB_KEY, AH_META_IS_READ_DB_KEY, buildChatUri, buildDefaultChatUri, buildResourceWatchChannelUri, buildSubagentChatUri, buildSubagentSessionUriPrefix, hostBuildInfoFromProduct, isAhpChatChannel, isDefaultChatUri, isSubagentChatUri, isSubagentSession, parseChatUri, parseDefaultChatUri, parseRequiredSessionUriFromChatUri, parseResourceWatchChannelUri, parseSessionMultiRootMetadata, parseSubagentSessionUri, readSessionExternal, readSessionGitHubState, readSessionGitState, readSessionMultiRootMetadata, readSessionSourceControlState, readSessionWorkspaceless, withSessionExternal, withSessionGitHubState, withSessionGitState, withSessionMultiRootMetadata, withSessionSourceControlState, withSessionStatusFlag, withSessionWorkspaceless, withSessionFolderPickerDecision, readSessionFolderPickerDecision, parseSessionFolderPickerDecision, SESSION_META_FOLDER_PICKER_KEY, readSessionEhcliAdoptable, type ISessionSourceControlState, type SessionConfigState, type SessionSummary, type ToolResultSubagentContent, type Turn, type UsageInfo, chatStorageUri, hasReportedUsage } from '../common/state/sessionState.js';
 import { readToolCallMeta } from '../common/meta/agentToolCallMeta.js';
 import { IProductService } from '../../product/common/productService.js';
@@ -836,10 +837,13 @@ export class AgentService extends Disposable implements IAgentService {
 	 * have been wired.
 	 */
 	setWorktreeIsolation(worktree: WorktreeIsolation): void {
+		consoleObservableLogger.debug(`>>> Entering setWorktreeIsolation(worktree=${worktree})`);
 		this._worktree = worktree;
 		this._configurationService.setWorktreeIsolation(worktree);
 		this._sideEffects.setWorktreeIsolation(worktree);
+		consoleObservableLogger.debug(`setWorktreeIsolation(worktree=${worktree}): this._worktree → ${this._worktree}`);
 		this._customizationEnablementService.setWorktreeIsolation(worktree);
+		consoleObservableLogger.debug(`<<< Exiting setWorktreeIsolation(worktree=${worktree})`);
 	}
 
 	private _toProviderConfig<T extends { readonly config?: Record<string, unknown> }>(request: T): T {
@@ -863,41 +867,53 @@ export class AgentService extends Disposable implements IAgentService {
 	private async _resolveWorkingDirectoryBeforeSend(params: { session: string; chat: string; turnId: string; prompt: string }): Promise<readonly URI[] | undefined> {
 		const sessionId = AgentSession.id(params.session);
 		const pickedFolders = this._configurationService.getEffectiveWorkingDirectories(params.session);
+		consoleObservableLogger.debug(`_resolveWorkingDirectoryBeforeSend(params=${params}): pickedFolders → ${pickedFolders}`);
 		const pickedFolderUri = pickedFolders?.[0] ? URI.parse(pickedFolders[0]) : undefined;
+		consoleObservableLogger.debug(`_resolveWorkingDirectoryBeforeSend(params=${params}): pickedFolderUri → ${pickedFolderUri}`);
 		const tail = (pickedFolders ?? []).slice(1).map(d => URI.parse(d));
+		consoleObservableLogger.debug(`_resolveWorkingDirectoryBeforeSend(params=${params}): tail → ${tail}`);
 
 		// Only worktree-isolation sessions defer directory resolution to the first
 		// send (so the prompt can name the branch); folder / workspace-less
 		// sessions run directly in the picked folder.
 		if (!this._worktree?.isWorkingDirectoryPending(sessionId)) {
+			consoleObservableLogger.debug(`>>> Entering _resolveWorkingDirectoryBeforeSend(params=${params})`);
 			if (!pickedFolderUri) {
 				return undefined;
 			}
 			const resolved = await this._configurationService.resolveWorkingDirectoryForResume(params.session, pickedFolderUri);
+			consoleObservableLogger.debug(`<<< Exiting _resolveWorkingDirectoryBeforeSend(params=${params})`);
 			return [resolved, ...tail];
 		}
 
 		// Fall back to the picked folder when worktree creation failed so the
 		// session still materializes in the user's folder rather than nowhere.
 		const resolved = await this._resolveWorktreeBeforeSend({ ...params, sessionId, pickedFolderUri }) ?? pickedFolderUri;
+		consoleObservableLogger.debug(`_resolveWorkingDirectoryBeforeSend(params=${params}): resolved → ${resolved}`);
 		return resolved ? [resolved, ...tail] : undefined;
 	}
 
 	private async _resolveChatAttachmentTurns(resource: string): Promise<readonly Turn[]> {
 		const readTurns = () => {
+			consoleObservableLogger.debug(`>>> Entering _resolveChatAttachmentTurns(resource=${resource})`);
 			const state = this._stateManager.getChatState(resource) ?? this._stateManager.getDefaultChatState(resource);
+			consoleObservableLogger.debug('>>> Entering readTurns()');
+			consoleObservableLogger.debug('<<< Exiting readTurns()');
 			return state?.turns;
 		};
 		const existing = readTurns();
+		consoleObservableLogger.debug(`_resolveChatAttachmentTurns(resource=${resource}): existing → ${existing}`);
 		if (existing) {
 			return existing;
 		}
 
 		const sessionUri = URI.parse(isAhpChatChannel(resource) ? parseRequiredSessionUriFromChatUri(resource) : resource);
+		consoleObservableLogger.debug(`_resolveChatAttachmentTurns(resource=${resource}): sessionUri → ${sessionUri}`);
 		if (!this._stateManager.getSessionState(sessionUri.toString())) {
 			await this.restoreSession(sessionUri);
 		} else {
 			const provider = this._findProviderForSession(sessionUri);
+			consoleObservableLogger.debug(`_resolveChatAttachmentTurns(resource=${resource}): provider → ${provider}`);
 			if (provider) {
 				await this._restorePeerChats(provider, sessionUri);
 			}
@@ -913,6 +929,7 @@ export class AgentService extends Disposable implements IAgentService {
 		if (resolved) {
 			return resolved;
 		}
+		consoleObservableLogger.debug(`_resolveChatAttachmentTurns(resource=${resource}): resolved → ${resolved}`);
 		return [];
 	}
 
@@ -929,9 +946,13 @@ export class AgentService extends Disposable implements IAgentService {
 		const { sessionId, pickedFolderUri } = params;
 		const worktree = this._worktree;
 		if (!worktree) {
+			consoleObservableLogger.debug(`>>> Entering _resolveWorktreeBeforeSend(params=${params})`);
+			consoleObservableLogger.error(`Exception in _resolveWorktreeBeforeSend(params=${params}): ${(err as Error).message}`, err);
+			consoleObservableLogger.debug(`<<< Exiting _resolveWorktreeBeforeSend(params=${params})`);
 			return undefined;
 		}
 		let reportedActivity = false;
+		consoleObservableLogger.debug(`_resolveWorktreeBeforeSend(params=${params}): reportedActivity → ${reportedActivity}`);
 		let failureDiagnostic: string | undefined;
 		try {
 			await worktree.resolveOnFirstSend({
@@ -959,6 +980,7 @@ export class AgentService extends Disposable implements IAgentService {
 			this._stateManager.dispatchServerAction(params.chat, { type: ActionType.ChatActivityChanged, activity: undefined });
 		}
 		const resolvedWorktree = worktree.getResolvedWorktree(sessionId);
+		consoleObservableLogger.debug(`_resolveWorktreeBeforeSend(params=${params}): resolvedWorktree → ${resolvedWorktree}`);
 		if (!resolvedWorktree) {
 			try {
 				await worktree.persistCreationFailure(URI.parse(params.session), sessionId, failureDiagnostic);
@@ -980,11 +1002,15 @@ export class AgentService extends Disposable implements IAgentService {
 				part: { kind: ResponsePartKind.Markdown, id: generateUuid(), content: announcement },
 			});
 		}
+		consoleObservableLogger.debug(`_resolveWorktreeBeforeSend(params=${params}): announcement → ${announcement}`);
 		return resolvedWorktree;
 	}
 
 	registerProvider(provider: IAgent): void {
 		if (this._providers.has(provider.id)) {
+			consoleObservableLogger.debug(`>>> Entering registerProvider(provider=${provider})`);
+			consoleObservableLogger.error(`Exception in registerProvider(provider=${provider}): (no error binding)`);
+			consoleObservableLogger.debug(`<<< Exiting registerProvider(provider=${provider})`);
 			throw new Error(`Agent provider already registered: ${provider.id}`);
 		}
 		this._logService.info(`Registering agent provider: ${provider.id}`);
@@ -1014,6 +1040,7 @@ export class AgentService extends Disposable implements IAgentService {
 		this._providerSubscriptions.add(provider.onDidSpawnChat(e => this._onChatSpawned(e)));
 		this._registerSkillCompletionProvider();
 		const initialMigration = this._ensureLegacyChatsMigrated(provider);
+		consoleObservableLogger.debug(`registerProvider(provider=${provider}): initialMigration → ${initialMigration}`);
 		this._initialProviderMigrations.set(provider.id, initialMigration);
 		void initialMigration.catch(err =>
 			this._logService.warn(`[AgentService] registry migration: failed for late-registered provider ${provider.id}`, err));
@@ -1021,12 +1048,14 @@ export class AgentService extends Disposable implements IAgentService {
 			this._defaultProvider = provider.id;
 		}
 
+		consoleObservableLogger.debug(`registerProvider(provider=${provider}): this._defaultProvider → ${this._defaultProvider}`);
 		// Update root state with current agents list
 		this._updateAgents();
 	}
 
 	private _registerSkillCompletionProvider(): void {
 		if (this._skillCompletionProviderRegistered) {
+			consoleObservableLogger.debug('>>> Entering _registerSkillCompletionProvider()');
 			return;
 		}
 		this._skillCompletionProviderRegistered = true;
@@ -1035,25 +1064,34 @@ export class AgentService extends Disposable implements IAgentService {
 			session => this._hostCustomizations(URI.isUri(session) ? session : URI.parse(session)),
 		));
 		this._register(this._completions.registerProvider(provider));
+		consoleObservableLogger.debug(`_registerSkillCompletionProvider(): provider → ${provider}`);
 	}
 
 	// ---- auth ---------------------------------------------------------------
 
 	async authenticate(params: AuthenticateParams): Promise<AuthenticateResult> {
 		const result = await this._authService.authenticate(params, this._providers.values());
+		consoleObservableLogger.debug(`authenticate(params=${params}): result → ${result}`);
 		if (result.authenticated) {
+			consoleObservableLogger.debug(`>>> Entering authenticate(params=${params})`);
+			consoleObservableLogger.debug(`<<< Exiting authenticate(params=${params})`);
 			this._agentMergeController.refresh();
 		}
+		const startTime: number = Date.now();
 		return result;
 	}
 
 	getAuthToken(request: IAgentHostAuthTokenRequest): string | undefined {
+		consoleObservableLogger.debug(`>>> Entering getAuthToken(request=${request})`);
+		consoleObservableLogger.debug(`<<< Exiting getAuthToken(request=${request})`);
 		return this._authService.getAuthToken(request);
 	}
 
 	// ---- Changeset operation handlers --------------------------------------
 
 	async invokeChangesetOperation(params: InvokeChangesetOperationParams): Promise<InvokeChangesetOperationResult> {
+		consoleObservableLogger.debug(`>>> Entering invokeChangesetOperation(params=${params})`);
+		consoleObservableLogger.debug(`<<< Exiting invokeChangesetOperation(params=${params})`);
 		return this._changesetOperationService.invokeChangesetOperation(params);
 	}
 
@@ -1061,11 +1099,14 @@ export class AgentService extends Disposable implements IAgentService {
 
 	async handleMcpRequest(channel: string, method: string, params: Record<string, unknown> | undefined): Promise<unknown> {
 		const route = parseMcpChannelUri(channel);
+		consoleObservableLogger.debug(`handleMcpRequest(channel=${channel},method=${method},params=${params}): route → ${route}`);
 		if (!route) {
+			consoleObservableLogger.debug(`>>> Entering handleMcpRequest(channel=${channel},method=${method},params=${params})`);
 			throw new Error(`Method not found: invalid mcp:// channel ${channel}`);
 		}
 		const provider = this._providers.get(route.providerId);
 		if (!provider || !provider.handleMcpRequest) {
+		consoleObservableLogger.debug(`handleMcpRequest(channel=${channel},method=${method},params=${params}): provider → ${provider}`);
 			throw new Error(`Method not found: no provider for mcp:// channel ${channel}`);
 		}
 		return provider.handleMcpRequest(route.chatUri, route.serverName, method, params);
@@ -1084,10 +1125,13 @@ export class AgentService extends Disposable implements IAgentService {
 			getSession: session => this._getSessionMetadata(session),
 			createSession: config => this.createSession(config),
 			getModels: () => {
+				consoleObservableLogger.debug('>>> Entering _createSessionServerToolAccessor()');
 				const models: IAgentModelInfo[] = [];
 				for (const provider of this._providers.values()) {
 					models.push(...provider.models.get());
 				}
+				consoleObservableLogger.debug(`<<< Exiting createSession(config=${config})`);
+				consoleObservableLogger.debug('<<< Exiting _createSessionServerToolAccessor()');
 				return models;
 			},
 			getCreationDefaults: source => this._getServerToolCreationDefaults(source),
@@ -1111,12 +1155,16 @@ export class AgentService extends Disposable implements IAgentService {
 	}
 
 	private _isActiveAgentTitleGenerationEnabled(): boolean {
+		consoleObservableLogger.debug('>>> Entering _isActiveAgentTitleGenerationEnabled()');
+		consoleObservableLogger.debug('<<< Exiting _isActiveAgentTitleGenerationEnabled()');
 		return this._configurationService.getRootValue(platformRootSchema, AgentHostActiveAgentTitleGenerationConfigKey) === true;
 	}
 
 	private _getServerToolCreationDefaults(source: URI): ISessionCreationDefaults | undefined {
 		const session = this._stateManager.getSessionState(source.toString());
 		if (!session) {
+			consoleObservableLogger.debug(`>>> Entering _getServerToolCreationDefaults(source=${source})`);
+			consoleObservableLogger.debug(`<<< Exiting _getServerToolCreationDefaults(source=${source})`);
 			return undefined;
 		}
 
@@ -1139,22 +1187,29 @@ export class AgentService extends Disposable implements IAgentService {
 	 * client-initiated turn takes (which sends the message to the provider).
 	 */
 	private async _startSessionPrompt(session: URI, chat: URI, prompt: string): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering _startSessionPrompt(session=${session},chat=${chat},prompt=${prompt})`);
 		const message: Message = { text: prompt, origin: { kind: MessageKind.User } };
 		const action = { type: ActionType.ChatTurnStarted, turnId: generateUuid(), startedAt: new Date().toISOString(), message } as const;
+		consoleObservableLogger.debug(`_startSessionPrompt(session=${session},chat=${chat},prompt=${prompt}): action → ${action}`);
 		this._stateManager.dispatchServerAction(chat.toString(), action);
 		this._sideEffects.handleAction(chat.toString(), action);
+		consoleObservableLogger.debug(`<<< Exiting _startSessionPrompt(session=${session},chat=${chat},prompt=${prompt})`);
 	}
 
 	private _startAgentMergePrompt(session: string, turnId: string, prompt: string): boolean {
 		if (this._stateManager.hasActiveTurn(session)) {
+			consoleObservableLogger.debug(`>>> Entering _startAgentMergePrompt(session=${session},turnId=${turnId},prompt=${prompt})`);
+			consoleObservableLogger.debug(`<<< Exiting _startAgentMergePrompt(session=${session},turnId=${turnId},prompt=${prompt})`);
 			return false;
 		}
 		const chat = buildDefaultChatUri(session).toString();
+		consoleObservableLogger.debug(`_startAgentMergePrompt(session=${session},turnId=${turnId},prompt=${prompt}): chat → ${chat}`);
 		const message: Message = {
 			text: prompt,
 			origin: { kind: MessageKind.SystemNotification },
 		};
 		const action = { type: ActionType.ChatTurnStarted, turnId, startedAt: new Date().toISOString(), message } as const;
+		consoleObservableLogger.debug(`_startAgentMergePrompt(session=${session},turnId=${turnId},prompt=${prompt}): action → ${action}`);
 		this._stateManager.dispatchServerAction(chat, action);
 		this._sideEffects.handleAction(chat, action);
 		return true;
@@ -1165,10 +1220,13 @@ export class AgentService extends Disposable implements IAgentService {
 	 * revoked controller cannot leave an autonomous turn running.
 	 */
 	private _cancelAgentMergePrompt(session: string, turnId: string): void {
+		consoleObservableLogger.debug(`>>> Entering _cancelAgentMergePrompt(session=${session},turnId=${turnId})`);
 		const chat = buildDefaultChatUri(session).toString();
+		consoleObservableLogger.debug(`_cancelAgentMergePrompt(session=${session},turnId=${turnId}): chat → ${chat}`);
 		const action = { type: ActionType.ChatTurnCancelled, turnId, duration: 0 } as const;
 		this._stateManager.dispatchServerAction(chat, action);
 		this._sideEffects.handleAction(chat, action);
+		consoleObservableLogger.debug(`<<< Exiting _cancelAgentMergePrompt(session=${session},turnId=${turnId})`);
 	}
 
 	/**
@@ -1182,6 +1240,8 @@ export class AgentService extends Disposable implements IAgentService {
 			? await this._stateManager.resolveChatState(buildChatUri(session.toString(), chatId))
 			: this._stateManager.getDefaultChatState(session.toString());
 		if (!chatState) {
+			consoleObservableLogger.debug(`>>> Entering _getChatContext(session=${session},chatId=${chatId})`);
+		consoleObservableLogger.debug(`<<< Exiting _getChatContext(session=${session},chatId=${chatId})`);
 			return undefined;
 		}
 		return {
@@ -1194,7 +1254,9 @@ export class AgentService extends Disposable implements IAgentService {
 	private async _renameChatFromTool(session: URI, chat: URI, title: string): Promise<IRenameTitleResult> {
 		validateRenameTitle(title, SessionServerToolName.RenameChat);
 		const isDefaultChat = isDefaultChatUri(chat.toString());
+		consoleObservableLogger.debug(`_renameChatFromTool(session=${session},chat=${chat},title=${title}): isDefaultChat → ${isDefaultChat}`);
 		if (isDefaultChat && await this._isOnlySessionChat(session)) {
+			consoleObservableLogger.debug(`>>> Entering _renameChatFromTool(session=${session},chat=${chat},title=${title})`);
 			await persistSessionMetadataValues(this._sessionDataService, session.toString(), {
 				[SESSION_CUSTOM_TITLE_KEY]: title,
 				[SESSION_CUSTOM_TITLE_SOURCE_KEY]: AGENT_HOST_TITLE_SOURCE_AGENT,
@@ -1203,6 +1265,7 @@ export class AgentService extends Disposable implements IAgentService {
 				this._stateManager.dispatchServerAction(session.toString(), { type: ActionType.SessionTitleChanged, title });
 			}
 			this._sideEffects.markTitleRenamed(session.toString());
+			consoleObservableLogger.debug(`<<< Exiting _renameChatFromTool(session=${session},chat=${chat},title=${title})`);
 			return { title };
 		}
 		if (!isDefaultChat && !await this._peerChatExists(session, chat)) {
@@ -1223,22 +1286,29 @@ export class AgentService extends Disposable implements IAgentService {
 	private async _isOnlySessionChat(session: URI): Promise<boolean> {
 		const state = this._stateManager.getSessionState(session.toString());
 		if (state) {
+			consoleObservableLogger.debug(`>>> Entering _isOnlySessionChat(session=${session})`);
 			return state.chats.length === 1;
 		}
 		const persisted = await this._readPersistedPeerChatCatalog(session);
+		consoleObservableLogger.debug(`_isOnlySessionChat(session=${session}): persisted → ${persisted}`);
 		return persisted?.length === 0;
 	}
 
 	private async _peerChatExists(session: URI, chat: URI): Promise<boolean> {
 		if (this._stateManager.getSessionState(session.toString())?.chats.some(candidate => candidate.resource === chat.toString())) {
+			consoleObservableLogger.debug(`>>> Entering _peerChatExists(session=${session},chat=${chat})`);
+			consoleObservableLogger.debug(`<<< Exiting _peerChatExists(session=${session},chat=${chat})`);
 			return true;
 		}
 		const persisted = await this._readPersistedPeerChatCatalog(session);
+		consoleObservableLogger.debug(`_peerChatExists(session=${session},chat=${chat}): persisted → ${persisted}`);
 		return persisted?.some(candidate => candidate.uri === chat.toString()) === true;
 	}
 
 	private _toSessionMetadata(metadata: IAgentChatMetadata): IAgentSessionMetadata {
+		consoleObservableLogger.debug(`>>> Entering _toSessionMetadata(metadata=${metadata})`);
 		const { chat, ...rest } = metadata;
+		consoleObservableLogger.debug(`<<< Exiting _toSessionMetadata(metadata=${metadata})`);
 		return {
 			...rest,
 			session: URI.parse(parseRequiredSessionUriFromChatUri(chat)),
@@ -1247,7 +1317,9 @@ export class AgentService extends Disposable implements IAgentService {
 
 	/** `undefined` means the provider cannot enumerate its native chats yet. */
 	private async _enumerateLegacyProviderSessions(provider: IAgent): Promise<readonly IAgentSessionMetadata[] | undefined> {
+		consoleObservableLogger.debug(`>>> Entering _enumerateLegacyProviderSessions(provider=${provider})`);
 		const chats = await provider.listChatsToMigrate();
+		consoleObservableLogger.debug(`_enumerateLegacyProviderSessions(provider=${provider}): chats → ${chats}`);
 		return chats?.map(metadata => this._toSessionMetadata(metadata));
 	}
 
@@ -1258,8 +1330,12 @@ export class AgentService extends Disposable implements IAgentService {
 	 */
 	private async _registeredSessionMetadata(agent: IAgent, session: URI, external: boolean): Promise<IAgentSessionMetadata | undefined> {
 		const chat = URI.parse(buildDefaultChatUri(session));
+		consoleObservableLogger.debug(`_registeredSessionMetadata(agent=${agent},session=${session},external=${external}): chat → ${chat}`);
 		const metadata = await agent.getChatMetadata(chat, this._chatContext(session, chat), await this._readDefaultChatProviderData(session));
+		consoleObservableLogger.debug(`_registeredSessionMetadata(agent=${agent},session=${session},external=${external}): metadata → ${metadata}`);
 		if (!metadata) {
+			consoleObservableLogger.debug(`>>> Entering _registeredSessionMetadata(agent=${agent},session=${session},external=${external})`);
+			consoleObservableLogger.debug(`<<< Exiting _registeredSessionMetadata(agent=${agent},session=${session},external=${external})`);
 			return undefined;
 		}
 		const sessionMetadata = this._toSessionMetadata(metadata);
@@ -1271,11 +1347,16 @@ export class AgentService extends Disposable implements IAgentService {
 
 	private async _getSessionMetadata(session: URI): Promise<IAgentSessionMetadata | undefined> {
 		const registered = await this._sessionRegistry.get(session, entry => this._migrateRegisteredSession(entry));
+		consoleObservableLogger.debug(`_getSessionMetadata(session=${session}): registered → ${registered}`);
 		if (!registered) {
+			consoleObservableLogger.debug(`>>> Entering _getSessionMetadata(session=${session})`);
+			consoleObservableLogger.debug(`<<< Exiting _getSessionMetadata(session=${session})`);
 			return undefined;
 		}
 		const agent = this._providers.get(registered.provider);
+		consoleObservableLogger.debug(`_getSessionMetadata(session=${session}): agent → ${agent}`);
 		const liveSummary = this._stateManager.getSessionSummary(session.toString());
+		consoleObservableLogger.debug(`_getSessionMetadata(session=${session}): liveSummary → ${liveSummary}`);
 		if (liveSummary) {
 			const metadata = (liveSummary.workingDirectories === undefined && agent
 				? await this._registeredSessionMetadata(agent, session, registered.external)
@@ -1284,6 +1365,7 @@ export class AgentService extends Disposable implements IAgentService {
 				startTime: registered.startTime,
 				modifiedTime: Date.parse(liveSummary.modifiedAt),
 			};
+			consoleObservableLogger.debug(`_getSessionMetadata(session=${session}): metadata → ${metadata}`);
 			return this._withLiveSessionMetadata(metadata, liveSummary);
 		}
 		if (!agent) {
@@ -1293,10 +1375,12 @@ export class AgentService extends Disposable implements IAgentService {
 	}
 
 	private _withLiveSessionMetadata(metadata: IAgentSessionMetadata, liveSummary: SessionSummary): IAgentSessionMetadata {
+		consoleObservableLogger.debug(`>>> Entering _withLiveSessionMetadata(metadata=${metadata},liveSummary=${liveSummary})`);
 		let _meta = liveSummary._meta !== undefined || metadata._meta !== undefined
 			? { ...metadata._meta, ...liveSummary._meta }
 			: undefined;
 		_meta = withSessionMultiRootMetadata(_meta, readSessionMultiRootMetadata(liveSummary._meta) ?? readSessionMultiRootMetadata(metadata._meta));
+		consoleObservableLogger.debug(`<<< Exiting _withLiveSessionMetadata(metadata=${metadata},liveSummary=${liveSummary})`);
 		return {
 			...metadata,
 			summary: liveSummary.title || metadata.summary,
@@ -1321,14 +1405,18 @@ export class AgentService extends Disposable implements IAgentService {
 	 */
 	private async _awaitInitialProviderMigration(): Promise<void> {
 		const providers = [...this._providers.values()];
+		consoleObservableLogger.debug(`_awaitInitialProviderMigration(): providers → ${providers}`);
 		const results = await Promise.allSettled(providers.map(provider => this._initialProviderMigrations.get(provider.id) ?? Promise.resolve()));
+		consoleObservableLogger.debug(`_awaitInitialProviderMigration(): results → ${results}`);
 		const retries: Promise<void>[] = [];
 		for (let index = 0; index < results.length; index++) {
+			consoleObservableLogger.debug('>>> Entering _awaitInitialProviderMigration()');
 			const result = results[index];
 			if (result.status === 'rejected') {
 				const provider = providers[index];
 				this._logService.warn(`[AgentService] initial provider catalog for ${provider.id} was unavailable; retrying before listing sessions`, result.reason);
 				const retry = this._ensureLegacyChatsMigrated(provider, true);
+				consoleObservableLogger.debug(`_awaitInitialProviderMigration(): retry → ${retry}`);
 				this._initialProviderMigrations.set(provider.id, retry);
 				retries.push(retry);
 			}
@@ -1359,6 +1447,8 @@ export class AgentService extends Disposable implements IAgentService {
 	 * coalesced away as a supposed duplicate.
 	 */
 	private _ensureLegacyChatsMigrated(provider: IAgent, force = false): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering _ensureLegacyChatsMigrated(provider=${provider},force=${force})`);
+		consoleObservableLogger.debug(`<<< Exiting _ensureLegacyChatsMigrated(provider=${provider},force=${force})`);
 		return this._ensureProviderCatalog(provider, this._providerMigrations, force, runForce => this._migrateLegacyProviderChats(provider, runForce));
 	}
 
@@ -1406,8 +1496,12 @@ export class AgentService extends Disposable implements IAgentService {
 	 */
 	private _armProviderCatalogCleanup(provider: IAgent, states: Map<AgentProvider, IProviderDiscoveryState>, state: IProviderDiscoveryState, promise: Promise<void>): void {
 		const clear = () => {
+			consoleObservableLogger.debug(`>>> Entering _armProviderCatalogCleanup(provider=${provider},states=${states},state=${state},promise=${promise})`);
 			if (state.promise === promise && states.get(provider.id) === state) {
+				consoleObservableLogger.debug('>>> Entering clear()');
 				states.delete(provider.id);
+				consoleObservableLogger.debug('<<< Exiting clear()');
+			consoleObservableLogger.debug(`<<< Exiting _armProviderCatalogCleanup(provider=${provider},states=${states},state=${state},promise=${promise})`);
 			}
 		};
 		void promise.then(clear, clear);
@@ -1429,17 +1523,24 @@ export class AgentService extends Disposable implements IAgentService {
 
 	private async _registerDiscoveredChats(provider: IAgent, chats: readonly IAgentDiscoveredChat[]): Promise<boolean> {
 		const existing = new Map((await this._listRegisteredSessions()).map(session => [session.session.toString(), session.external]));
+		consoleObservableLogger.debug(`_registerDiscoveredChats(provider=${provider},chats=${chats}): existing → ${existing}`);
 		const discoveryLimiter = new Limiter<boolean>(4);
+		consoleObservableLogger.debug(`_registerDiscoveredChats(provider=${provider},chats=${chats}): discoveryLimiter → ${discoveryLimiter}`);
 		let suppressed = 0;
 		let registeredExternal = false;
+		consoleObservableLogger.debug(`_registerDiscoveredChats(provider=${provider},chats=${chats}): registeredExternal → ${registeredExternal}`);
 		let alreadyRegistered = 0;
 		let registryChanged = false;
+		consoleObservableLogger.debug(`_registerDiscoveredChats(provider=${provider},chats=${chats}): registryChanged → ${registryChanged}`);
 		const results = await Promise.all(chats.map(({ external, ...metadata }) => discoveryLimiter.queue(async () => {
+			consoleObservableLogger.debug(`>>> Entering _registerDiscoveredChats(provider=${provider},chats=${chats})`);
 			const sessionMetadata = this._toSessionMetadata(metadata);
 			const session = sessionMetadata.session;
+			consoleObservableLogger.debug(`_registerDiscoveredChats(provider=${provider},chats=${chats}): sessionMetadata → ${sessionMetadata}`);
 			try {
 				// Matching registry entries need no per-session I/O.
 				const known = existing.get(session.toString());
+				consoleObservableLogger.debug(`_registerDiscoveredChats(provider=${provider},chats=${chats}): known → ${known}`);
 				if (known !== undefined) {
 					alreadyRegistered++;
 					return false;
@@ -1471,9 +1572,12 @@ export class AgentService extends Disposable implements IAgentService {
 			} catch (err) {
 				this._logService.warn(`[AgentService] Failed to register discovered chat ${session.toString()} for provider ${provider.id}`, err);
 				return false;
+			consoleObservableLogger.error(`Exception in _registerDiscoveredChats(provider=${provider},chats=${chats}): ${(err as Error).message}`, err);
+			consoleObservableLogger.debug(`<<< Exiting _registerDiscoveredChats(provider=${provider},chats=${chats})`);
 			}
 		})));
 		const registered = results.filter(changed => changed).length;
+		consoleObservableLogger.debug(`_registerDiscoveredChats(provider=${provider},chats=${chats}): registered → ${registered}`);
 		if (registryChanged) {
 			this._invalidateSessionList();
 		}
@@ -1486,37 +1590,47 @@ export class AgentService extends Disposable implements IAgentService {
 
 	private async _migrateLegacyProviderChats(provider: IAgent, force = false): Promise<void> {
 		if (!force) {
+			consoleObservableLogger.debug(`>>> Entering _migrateLegacyProviderChats(provider=${provider},force=${force})`);
 			if (await this._sessionRegistry.isProviderBackfilled(provider.id)) {
 				return;
 			}
 			if (await this._sessionRegistry.isBackfilled()) {
 				await this._sessionRegistry.markProviderBackfilled(provider.id);
 				return;
+			consoleObservableLogger.debug(`<<< Exiting _migrateLegacyProviderChats(provider=${provider},force=${force})`);
 			}
 		}
 		const sessions = await this._enumerateLegacyProviderSessions(provider);
+		consoleObservableLogger.debug(`_migrateLegacyProviderChats(provider=${provider},force=${force}): sessions → ${sessions}`);
 		if (sessions === undefined) {
 			throw new Error(`Provider ${provider.id} cannot enumerate its native session catalog yet`);
 		}
 		const existing = new Map((await this._listRegisteredSessions()).map(session => [session.session.toString(), session.external]));
+		consoleObservableLogger.debug(`_migrateLegacyProviderChats(provider=${provider},force=${force}): existing → ${existing}`);
 		const migrationLimiter = new Limiter<IRegisteredSession | undefined>(4);
+		consoleObservableLogger.debug(`_migrateLegacyProviderChats(provider=${provider},force=${force}): migrationLimiter → ${migrationLimiter}`);
 		const identities = await Promise.all(sessions.map(s => migrationLimiter.queue(async (): Promise<IRegisteredSession | undefined> => {
 			if (isSubagentSession(s.session.toString()) || await this._isChatBacking(s.session)) {
 				return undefined;
 			}
 			const external = await this._isExternalProviderChat(s.session);
+			consoleObservableLogger.debug(`_migrateLegacyProviderChats(provider=${provider},force=${force}): external → ${external}`);
 			return { session: s.session, provider: provider.id, startTime: s.startTime, external, source: external ? 'discovery' : 'restore' };
 		})));
 		let registeredExternal = false;
+		consoleObservableLogger.debug(`_migrateLegacyProviderChats(provider=${provider},force=${force}): identities → ${identities}`);
+		consoleObservableLogger.debug(`_migrateLegacyProviderChats(provider=${provider},force=${force}): registeredExternal → ${registeredExternal}`);
 		for (let index = 0; index < identities.length; index++) {
 			const identity = identities[index];
 			if (!identity) {
 				continue;
 			}
 			const registered = await this._sessionRegistry.register(identity.session, identity, { checkTombstone: true });
+			consoleObservableLogger.debug(`_migrateLegacyProviderChats(provider=${provider},force=${force}): registered → ${registered}`);
 			if (registered) {
 				this._invalidateSessionList();
 				const metadata = sessions[index];
+				consoleObservableLogger.debug(`_migrateLegacyProviderChats(provider=${provider},force=${force}): metadata → ${metadata}`);
 				if (identity.external && existing.get(identity.session.toString()) !== true) {
 					await this._initializeExternalSessionReadState(identity.session);
 				}
@@ -1536,17 +1650,21 @@ export class AgentService extends Disposable implements IAgentService {
 
 	/** Seeds external sessions as read. Avoiding this DB requires a durable registry default. */
 	private async _initializeExternalSessionReadState(session: URI): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering _initializeExternalSessionReadState(session=${session})`);
 		const ref = this._sessionDataService.openDatabase(session);
 		try {
 			await ref.object.setMetadata(AH_META_IS_READ_DB_KEY, 'true');
 		} finally {
 			ref.dispose();
 		}
+		consoleObservableLogger.debug(`<<< Exiting _initializeExternalSessionReadState(session=${session})`);
 	}
 
 	private async _isExternalProviderChat(session: URI): Promise<boolean> {
 		const ref = await this._sessionDataService.tryOpenDatabase(session);
 		if (!ref) {
+			consoleObservableLogger.debug(`>>> Entering _isExternalProviderChat(session=${session})`);
+			consoleObservableLogger.debug(`<<< Exiting _isExternalProviderChat(session=${session})`);
 			return true;
 		}
 
@@ -1559,6 +1677,8 @@ export class AgentService extends Disposable implements IAgentService {
 
 	private async _migrateRegisteredSession(entry: IStoredRegisteredSession): Promise<IRegisteredSession | undefined> {
 		if (entry.external !== undefined) {
+			consoleObservableLogger.debug(`>>> Entering _migrateRegisteredSession(entry=${entry})`);
+			consoleObservableLogger.debug(`<<< Exiting _migrateRegisteredSession(entry=${entry})`);
 			return undefined;
 		}
 		const external = await this._isExternalProviderChat(entry.session);
@@ -1570,6 +1690,8 @@ export class AgentService extends Disposable implements IAgentService {
 	}
 
 	private _listRegisteredSessions(): Promise<readonly IRegisteredSession[]> {
+		consoleObservableLogger.debug('>>> Entering _listRegisteredSessions()');
+		consoleObservableLogger.debug('<<< Exiting _listRegisteredSessions()');
 		return this._sessionRegistry.list(entry => this._migrateRegisteredSession(entry));
 	}
 
@@ -1585,8 +1707,10 @@ export class AgentService extends Disposable implements IAgentService {
 	/** Returns registered candidates. Tombstones remain candidates so registration can reject them atomically. */
 	private async _filterKnownSessions(sessions: readonly URI[]): Promise<ReadonlySet<string>> {
 		const registered = await this._sessionRegistry.listSessionKeys();
+		consoleObservableLogger.debug(`_filterKnownSessions(sessions=${sessions}): registered → ${registered}`);
 		const known = new Set<string>();
 		for (const session of sessions) {
+			consoleObservableLogger.debug(`>>> Entering _filterKnownSessions(sessions=${sessions})`);
 			const key = session.toString();
 			if (registered.has(key)) {
 				known.add(key);
@@ -1601,6 +1725,8 @@ export class AgentService extends Disposable implements IAgentService {
 	 */
 	private async _isChatBacking(session: URI): Promise<boolean> {
 		if (this._unpersistedChatBackings.has(session.toString())) {
+			consoleObservableLogger.debug(`>>> Entering _isChatBacking(session=${session})`);
+			consoleObservableLogger.debug(`<<< Exiting _isChatBacking(session=${session})`);
 			return true;
 		}
 		try {
@@ -1623,18 +1749,24 @@ export class AgentService extends Disposable implements IAgentService {
 	private _registryEpoch = 0;
 
 	private _invalidateSessionList(): void {
+		consoleObservableLogger.debug('>>> Entering _invalidateSessionList()');
 		this._registryEpoch++;
 		this._inFlightListSessions.clear();
+		consoleObservableLogger.debug('<<< Exiting _invalidateSessionList()');
 	}
 
 	async listSessions(mode = this._getExternalSessionsMode()): Promise<IAgentSessionMetadata[]> {
 		const epoch = this._registryEpoch;
 		const inFlight = this._inFlightListSessions.get(mode);
+		consoleObservableLogger.debug(`listSessions(mode=${mode}): inFlight → ${inFlight}`);
 		if (inFlight && inFlight.epoch === epoch) {
+			consoleObservableLogger.debug(`>>> Entering listSessions(mode=${mode})`);
 			// Callers own their array; the shared result must not be mutable by one of them.
+			consoleObservableLogger.debug(`<<< Exiting listSessions(mode=${mode})`);
 			return [...await inFlight.promise];
 		}
 		const promise = this._computeSessions(mode);
+		consoleObservableLogger.debug(`listSessions(mode=${mode}): promise → ${promise}`);
 		const entry = { epoch, promise };
 		this._inFlightListSessions.set(mode, entry);
 		const clear = () => {
@@ -1649,14 +1781,18 @@ export class AgentService extends Disposable implements IAgentService {
 	private async _computeSessions(mode: AgentHostExternalSessionsMode): Promise<readonly IAgentSessionMetadata[]> {
 		this._logService.trace('[AgentService] listSessions computation started');
 		const startedAt = Date.now();
+		consoleObservableLogger.debug(`_computeSessions(mode=${mode}): startedAt → ${startedAt}`);
 		// The first list waits for registration-time legacy migration if it is still in flight.
 		await this._awaitInitialProviderMigration();
 		// The registry is the source of truth for top-level sessions. Internal
 		// chat backings and subagent sessions never enter it, and a transiently
 		// missing provider snapshot no longer evicts a session.
 		const registered = await this._listRegisteredSessions();
+		consoleObservableLogger.debug(`_computeSessions(mode=${mode}): registered → ${registered}`);
 		const metadataLimiter = new Limiter<IAgentSessionMetadata | undefined>(4);
+		consoleObservableLogger.debug(`_computeSessions(mode=${mode}): metadataLimiter → ${metadataLimiter}`);
 		const results = await Promise.all(registered.map(registeredSession => metadataLimiter.queue(async (): Promise<IAgentSessionMetadata | undefined> => {
+			consoleObservableLogger.debug(`>>> Entering _computeSessions(mode=${mode})`);
 			const { session, provider, external } = registeredSession;
 			// Idle provisional sessions stay hidden until they materialize or gain
 			// turn activity (#321269). The state-manager overlay below re-surfaces
@@ -1666,6 +1802,7 @@ export class AgentService extends Disposable implements IAgentService {
 			}
 
 			const agent = this._providers.get(provider);
+			consoleObservableLogger.debug(`_computeSessions(mode=${mode}): agent → ${agent}`);
 			if (!agent) {
 				return undefined;
 			}
@@ -1674,14 +1811,18 @@ export class AgentService extends Disposable implements IAgentService {
 			} catch (err) {
 				this._logService.warn(`[AgentService] listSessions: failed to read metadata for ${session}`, err);
 				return undefined;
+			consoleObservableLogger.error(`Exception in _computeSessions(mode=${mode}): ${(err as Error).message}`, err);
 			}
 		})));
 		const flat = results.filter((s): s is IAgentSessionMetadata => s !== undefined);
 
 		// Overlay persisted custom titles from per-session databases.
 		const overlayLimiter = new Limiter<IAgentSessionMetadata | undefined>(4);
+		consoleObservableLogger.debug(`_computeSessions(mode=${mode}): flat → ${flat}`);
+		consoleObservableLogger.debug(`_computeSessions(mode=${mode}): overlayLimiter → ${overlayLimiter}`);
 		const overlaid = await Promise.all(flat.map(s => overlayLimiter.queue(async (): Promise<IAgentSessionMetadata | undefined> => {
 			const sanitized = { ...s, _meta: withSessionMultiRootMetadata(s._meta, undefined) };
+			consoleObservableLogger.debug(`_computeSessions(mode=${mode}): sanitized → ${sanitized}`);
 			// A backing session whose durable marker write kept failing is
 			// suppressed in-process (see `_unpersistedChatBackings`); check
 			// this before touching the DB so it is filtered the same way
@@ -1702,11 +1843,14 @@ export class AgentService extends Disposable implements IAgentService {
 					// answer the catalogue question, avoiding the
 					// potentially-large persisted blobs entirely.
 					const sessionStr = s.session.toString();
+					consoleObservableLogger.debug(`_computeSessions(mode=${mode}): sessionStr → ${sessionStr}`);
 					const changesetKeys = this._changesetCoordinator.getListMetadataKeys(sessionStr);
+					consoleObservableLogger.debug(`_computeSessions(mode=${mode}): changesetKeys → ${changesetKeys}`);
 					const metadataKeys: Record<string, true> = changesetKeys
 						? { customTitle: true, [AH_META_IS_READ_DB_KEY]: true, [AH_META_IS_ARCHIVED_DB_KEY]: true, [AH_META_IS_DONE_DB_KEY]: true, [AH_META_ORCHESTRATION_DB_KEY]: true, [AH_META_WORKSPACELESS_DB_KEY]: true, [SESSION_META_MULTI_ROOT_KEY]: true, [SESSION_META_FOLDER_PICKER_KEY]: true, [CHAT_BACKING_METADATA_KEY]: true, [WORKTREE_META_REPOSITORY_ROOT]: true, ...GIT_DB_METADATA_KEYS, ...changesetKeys }
 						: { customTitle: true, [AH_META_IS_READ_DB_KEY]: true, [AH_META_IS_ARCHIVED_DB_KEY]: true, [AH_META_IS_DONE_DB_KEY]: true, [AH_META_ORCHESTRATION_DB_KEY]: true, [AH_META_WORKSPACELESS_DB_KEY]: true, [SESSION_META_MULTI_ROOT_KEY]: true, [SESSION_META_FOLDER_PICKER_KEY]: true, [CHAT_BACKING_METADATA_KEY]: true, [WORKTREE_META_REPOSITORY_ROOT]: true, ...GIT_DB_METADATA_KEYS };
 					const m = await ref.object.getMetadataObject(metadataKeys);
+					consoleObservableLogger.debug(`_computeSessions(mode=${mode}): m → ${m}`);
 					// This session is an internal peer-chat backing (e.g. a
 					// Claude peer chat's SDK session, enumerated by the agent's
 					// own `listSessions`). Drop it so it never leaks as a
@@ -1716,6 +1860,7 @@ export class AgentService extends Disposable implements IAgentService {
 						return undefined;
 					}
 					let updated = sanitized;
+					consoleObservableLogger.debug(`_computeSessions(mode=${mode}): updated → ${updated}`);
 					if (m.customTitle) {
 						updated = { ...updated, summary: m.customTitle };
 					}
@@ -1728,12 +1873,14 @@ export class AgentService extends Disposable implements IAgentService {
 						updated = { ...updated, status: withSessionStatusFlag(updated.status ?? SessionStatus.Idle, SessionStatus.IsArchived, persistedArchived === 'true') };
 					}
 					const orchestration = parseSessionOrchestration(m[AH_META_ORCHESTRATION_DB_KEY]);
+					consoleObservableLogger.debug(`_computeSessions(mode=${mode}): orchestration → ${orchestration}`);
 					if (orchestration) {
 						updated = { ...updated, _meta: withSessionOrchestration(updated._meta, orchestration) };
 					}
 					if (m[META_GIT_STATE]) {
 						try {
 							const gitState = JSON.parse(m[META_GIT_STATE]) as ISessionGitState;
+							consoleObservableLogger.debug(`_computeSessions(mode=${mode}): gitState → ${gitState}`);
 							updated = { ...updated, _meta: withSessionGitState(updated._meta, gitState) };
 						} catch (e) {
 							this._logService.warn(`[AgentService][listSessions] Failed to parse Git state for ${s.session}`, e);
@@ -1742,6 +1889,7 @@ export class AgentService extends Disposable implements IAgentService {
 					if (m[META_GITHUB_STATE]) {
 						try {
 							const gitHubState = JSON.parse(m[META_GITHUB_STATE]) as ISessionGitHubState;
+							consoleObservableLogger.debug(`_computeSessions(mode=${mode}): gitHubState → ${gitHubState}`);
 							updated = { ...updated, _meta: withSessionGitHubState(updated._meta, gitHubState) };
 						} catch (e) {
 							this._logService.warn(`[AgentService][listSessions] Failed to parse GitHub state for ${s.session}`, e);
@@ -1750,6 +1898,7 @@ export class AgentService extends Disposable implements IAgentService {
 					if (m[META_SOURCE_CONTROL_STATE]) {
 						try {
 							const sourceControlState = parsePersistedSourceControlState(m[META_SOURCE_CONTROL_STATE]);
+							consoleObservableLogger.debug(`_computeSessions(mode=${mode}): sourceControlState → ${sourceControlState}`);
 							updated = { ...updated, _meta: withSessionSourceControlState(updated._meta, sourceControlState) };
 						} catch (e) {
 							this._logService.warn(`[AgentService][listSessions] Failed to parse source-control state for ${s.session}`, e);
@@ -1760,16 +1909,19 @@ export class AgentService extends Disposable implements IAgentService {
 						updated = { ...updated, _meta: withSessionWorkspaceless(updated._meta, m[AH_META_WORKSPACELESS_DB_KEY] === 'true') };
 					}
 					const multiRoot = parseSessionMultiRootMetadata(m[SESSION_META_MULTI_ROOT_KEY]);
+					consoleObservableLogger.debug(`_computeSessions(mode=${mode}): multiRoot → ${multiRoot}`);
 					if (multiRoot) {
 						updated = { ...updated, _meta: withSessionMultiRootMetadata(updated._meta, multiRoot) };
 					}
 					const folderPickerDecision = parseSessionFolderPickerDecision(m[SESSION_META_FOLDER_PICKER_KEY]);
+					consoleObservableLogger.debug(`_computeSessions(mode=${mode}): folderPickerDecision → ${folderPickerDecision}`);
 					if (folderPickerDecision) {
 						updated = { ...updated, _meta: withSessionFolderPickerDecision(updated._meta, folderPickerDecision) };
 					}
 
 					// Use the persisted root as-is to keep listing off Git; the metadata reader re-canonicalizes it on open.
 					const worktreeProject = worktreeProjectFromRepositoryRoot(m[WORKTREE_META_REPOSITORY_ROOT]);
+					consoleObservableLogger.debug(`_computeSessions(mode=${mode}): worktreeProject → ${worktreeProject}`);
 					if (worktreeProject) {
 						updated = { ...updated, project: worktreeProject };
 					}
@@ -1798,6 +1950,8 @@ export class AgentService extends Disposable implements IAgentService {
 		const withStatus = result.map(s => {
 			const liveSummary = this._stateManager.getSessionSummary(s.session.toString());
 			if (liveSummary) {
+				consoleObservableLogger.debug(`_computeSessions(mode=${mode}): overlaid → ${overlaid}`);
+				consoleObservableLogger.debug(`_computeSessions(mode=${mode}): result → ${result}`);
 				return this._withLiveSessionMetadata(s, liveSummary);
 			}
 			return s;
@@ -1815,6 +1969,7 @@ export class AgentService extends Disposable implements IAgentService {
 		// new-session composer's eagerly-created session doesn't leak into the
 		// list before its first message (#321269).
 		const known = new Set(withStatus.map(s => s.session.toString()));
+		consoleObservableLogger.debug(`_computeSessions(mode=${mode}): known → ${known}`);
 		const additions: IAgentSessionMetadata[] = [];
 		for (const summary of this._stateManager.getOverlaySessionSummaries()) {
 			if (known.has(summary.resource)) {
@@ -1848,6 +2003,7 @@ export class AgentService extends Disposable implements IAgentService {
 		}
 		const combined = additions.length > 0 ? [...withStatus, ...additions] : withStatus;
 		const now = this._now();
+		consoleObservableLogger.debug(`_computeSessions(mode=${mode}): now → ${now}`);
 		const recentSessionKeys = mode === AgentHostExternalSessionsMode.Recent
 			? this._getRecentSessionKeys(combined, now)
 			: undefined;
@@ -1865,12 +2021,14 @@ export class AgentService extends Disposable implements IAgentService {
 
 		// A catalog pass opens every registered session's database, so it can be slow.
 		const duration = Date.now() - startedAt;
+		consoleObservableLogger.debug(`_computeSessions(mode=${mode}): duration → ${duration}`);
 		const message = `[AgentService] listSessions computed ${visible.length} of ${combined.length} session(s) for mode '${mode}' in ${duration}ms (${additions.length} state-manager fallback)`;
 		if (duration >= SLOW_LIST_SESSIONS_THRESHOLD_MS) {
 			this._logService.info(message);
 		} else {
 			this._logService.trace(message);
 		}
+		consoleObservableLogger.debug(`_computeSessions(mode=${mode}): message → ${message}`);
 		return visible;
 	}
 
@@ -1887,15 +2045,20 @@ export class AgentService extends Disposable implements IAgentService {
 	private _logHiddenSessions(hidden: number, total: number, mode: AgentHostExternalSessionsMode): void {
 		const signature = `${hidden}/${total}/${mode}`;
 		if (signature === this._lastHiddenSessionsLog) {
+			consoleObservableLogger.debug(`>>> Entering _logHiddenSessions(hidden=${hidden},total=${total},mode=${mode})`);
+			consoleObservableLogger.debug(`<<< Exiting _logHiddenSessions(hidden=${hidden},total=${total},mode=${mode})`);
 			return;
 		}
 		this._lastHiddenSessionsLog = signature;
 		if (hidden > 0) {
+			consoleObservableLogger.debug(`_logHiddenSessions(hidden=${hidden},total=${total},mode=${mode}): this._lastHiddenSessionsLog → ${this._lastHiddenSessionsLog}`);
 			this._logService.info(`[AgentService] listSessions hid ${hidden} of ${total} session(s) (${AgentHostShowExternalSessionsConfigKey}: '${mode}')`);
 		}
 	}
 
 	private _getExternalSessionsMode(): AgentHostExternalSessionsMode {
+		consoleObservableLogger.debug('>>> Entering _getExternalSessionsMode()');
+		consoleObservableLogger.debug('<<< Exiting _getExternalSessionsMode()');
 		return this._configurationService.getRootValue(platformRootSchema, AgentHostShowExternalSessionsConfigKey) ?? AgentHostExternalSessionsMode.None;
 	}
 
@@ -1905,12 +2068,14 @@ export class AgentService extends Disposable implements IAgentService {
 				&& !readSessionEhcliAdoptable(session._meta)
 				&& session.modifiedTime >= now - 7 * DAY_MS)
 			.sort((a, b) => {
+				consoleObservableLogger.debug(`>>> Entering _getRecentSessionKeys(sessions=${sessions},now=${now})`);
 				const timeDifference = b.modifiedTime - a.modifiedTime;
 				if (timeDifference !== 0) {
 					return timeDifference;
 				}
 				const aKey = a.session.toString();
 				const bKey = b.session.toString();
+				consoleObservableLogger.debug(`_getRecentSessionKeys(sessions=${sessions},now=${now}): aKey → ${aKey}`);
 				return aKey < bKey ? -1 : aKey > bKey ? 1 : 0;
 			})
 			.slice(0, RECENT_EXTERNAL_SESSION_LIMIT);
@@ -1950,11 +2115,15 @@ export class AgentService extends Disposable implements IAgentService {
 	 * orchestrator-owned {@link AgentSessionRegistry}.
 	 */
 	async getRegisteredSessions(): Promise<URI[]> {
+		consoleObservableLogger.debug('>>> Entering getRegisteredSessions()');
+		consoleObservableLogger.debug('<<< Exiting getRegisteredSessions()');
 		return (await this._listRegisteredSessions()).map(s => s.session);
 	}
 
 	/** Test surface for the durable per-provider discovery marker. */
 	async isProviderRegistryBackfilled(provider: AgentProvider): Promise<boolean> {
+		consoleObservableLogger.debug(`>>> Entering isProviderRegistryBackfilled(provider=${provider})`);
+		consoleObservableLogger.debug(`<<< Exiting isProviderRegistryBackfilled(provider=${provider})`);
 		return this._sessionRegistry.isProviderBackfilled(provider);
 	}
 
@@ -1964,6 +2133,8 @@ export class AgentService extends Disposable implements IAgentService {
 	 * {@link AgentSessionRegistry}'s class doc comment.
 	 */
 	async isLegacyRegistryBackfilled(): Promise<boolean> {
+		consoleObservableLogger.debug('>>> Entering isLegacyRegistryBackfilled()');
+		consoleObservableLogger.debug('<<< Exiting isLegacyRegistryBackfilled()');
 		return this._sessionRegistry.isBackfilled();
 	}
 
@@ -1976,21 +2147,28 @@ export class AgentService extends Disposable implements IAgentService {
 	private _lastMigrateLegacyEnabled = false;
 
 	private _isMigrateLegacyEnabled(): boolean {
+		consoleObservableLogger.debug('>>> Entering _isMigrateLegacyEnabled()');
+		consoleObservableLogger.debug('<<< Exiting _isMigrateLegacyEnabled()');
 		return this._configurationService.getRootValue(platformRootSchema, AgentHostMigrateLegacyCopilotCliEnabledConfigKey) === true;
 	}
 
 	private _isAgentMergeEnabled(): boolean {
+		consoleObservableLogger.debug('>>> Entering _isAgentMergeEnabled()');
+		consoleObservableLogger.debug('<<< Exiting _isAgentMergeEnabled()');
 		return this._configurationService.getRootValue(agentMergeRootConfigSchema, AgentMergeConfigKey.Enabled) === true;
 	}
 
 	/** Retracts un-opened adoptable-legacy entries when migration is turned off (deletes no data). */
 	private _onMigrateLegacySettingChanged(): void {
 		const enabled = this._isMigrateLegacyEnabled();
+		consoleObservableLogger.debug(`_onMigrateLegacySettingChanged(): enabled → ${enabled}`);
+		consoleObservableLogger.debug('>>> Entering _onMigrateLegacySettingChanged()');
 		if (enabled === this._lastMigrateLegacyEnabled) {
 			return;
 		}
 		this._lastMigrateLegacyEnabled = enabled;
 		if (enabled) {
+			consoleObservableLogger.debug(`_onMigrateLegacySettingChanged(): this._lastMigrateLegacyEnabled → ${this._lastMigrateLegacyEnabled}`);
 			return; // turning on re-surfaces through the normal discovery / list path
 		}
 		for (const key of [...this._announcedSurfacedKeys]) {
@@ -2004,27 +2182,35 @@ export class AgentService extends Disposable implements IAgentService {
 			this._broadcastExternalSessions.delete(key);
 			this._stateManager.retractSurfacedSession(key);
 		}
+		consoleObservableLogger.debug('<<< Exiting _onMigrateLegacySettingChanged()');
 	}
 
 	private _queueSessionListReconciliation(previousMode?: AgentHostExternalSessionsMode): void {
+		consoleObservableLogger.debug(`>>> Entering _queueSessionListReconciliation(previousMode=${previousMode})`);
 		this._sessionListReconciliation = this._sessionListReconciliation
 			.then(() => this._reconcileExternalSessions(previousMode))
 			.catch(error => this._logService.warn('[AgentService] External session reconciliation failed', error));
+			consoleObservableLogger.debug(`<<< Exiting _queueSessionListReconciliation(previousMode=${previousMode})`);
 	}
 
 	private async _reconcileExternalSessions(previousMode?: AgentHostExternalSessionsMode): Promise<void> {
 		const startedAt = Date.now();
+		consoleObservableLogger.debug(`_reconcileExternalSessions(previousMode=${previousMode}): startedAt → ${startedAt}`);
 		const previouslyBroadcast = new Set(this._broadcastExternalSessions);
+		consoleObservableLogger.debug(`_reconcileExternalSessions(previousMode=${previousMode}): previouslyBroadcast → ${previouslyBroadcast}`);
 		const listed = previousMode !== undefined
 			? this._resolveModeChangeVisibility(await this.listSessions(AgentHostExternalSessionsMode.All), previousMode, previouslyBroadcast)
 			: await this.listSessions();
 		const visible = new Set<string>();
+		consoleObservableLogger.debug(`_reconcileExternalSessions(previousMode=${previousMode}): visible → ${visible}`);
 		let published = 0;
 		for (const metadata of listed) {
+			consoleObservableLogger.debug(`>>> Entering _reconcileExternalSessions(previousMode=${previousMode})`);
 			if (!readSessionExternal(metadata._meta)) {
 				continue;
 			}
 			const key = metadata.session.toString();
+			consoleObservableLogger.warn(`_reconcileExternalSessions(previousMode=${previousMode}): key → ${key}`);
 			visible.add(key);
 			if (!previouslyBroadcast.has(key)) {
 				published++;
@@ -2032,10 +2218,12 @@ export class AgentService extends Disposable implements IAgentService {
 					this._stateManager.setSessionSummaryPublished(key, true);
 				} else {
 					const provider = AgentSession.provider(metadata.session);
+					consoleObservableLogger.debug(`_reconcileExternalSessions(previousMode=${previousMode}): provider → ${provider}`);
 					if (provider) {
 						await this._announceSurfacedSession(metadata, provider);
 					}
 				}
+			consoleObservableLogger.debug(`<<< Exiting _reconcileExternalSessions(previousMode=${previousMode})`);
 			}
 		}
 		let retracted = 0;
@@ -2055,7 +2243,9 @@ export class AgentService extends Disposable implements IAgentService {
 			this._broadcastExternalSessions.add(key);
 		}
 		const duration = Date.now() - startedAt;
+		consoleObservableLogger.debug(`_reconcileExternalSessions(previousMode=${previousMode}): duration → ${duration}`);
 		const message = `[AgentService] External session reconciliation done in ${duration}ms (mode: '${this._getExternalSessionsMode()}'${previousMode !== undefined ? `, previous: '${previousMode}'` : ''}): ${published} published, ${retracted} retracted, ${visible.size} visible`;
+		consoleObservableLogger.debug(`_reconcileExternalSessions(previousMode=${previousMode}): message → ${message}`);
 		// A prompt no-op pass is steady-state noise.
 		if (published > 0 || retracted > 0 || duration >= SLOW_LIST_SESSIONS_THRESHOLD_MS) {
 			this._logService.info(message);
@@ -2097,7 +2287,10 @@ export class AgentService extends Disposable implements IAgentService {
 
 	private async _announceSurfacedSession(meta: IAgentSessionMetadata, provider: string): Promise<void> {
 		const key = meta.session.toString();
+		consoleObservableLogger.warn(`_announceSurfacedSession(meta=${meta},provider=${provider}): key → ${key}`);
 		if (!this._shouldIncludeSession(meta) || this._announcedSurfacedKeys.has(key) || this._stateManager.getSessionState(key)) {
+			consoleObservableLogger.debug(`>>> Entering _announceSurfacedSession(meta=${meta},provider=${provider})`);
+			consoleObservableLogger.debug(`<<< Exiting _announceSurfacedSession(meta=${meta},provider=${provider})`);
 			return;
 		}
 		this._announcedSurfacedKeys.add(key);
@@ -2123,6 +2316,8 @@ export class AgentService extends Disposable implements IAgentService {
 
 	/** Synthesizes the minimal {@link SessionSummary} for a provider session surfaced outside the normal list response. */
 	private _surfacedSessionSummary(meta: IAgentSessionMetadata, provider: string): SessionSummary {
+		consoleObservableLogger.debug(`>>> Entering _surfacedSessionSummary(meta=${meta},provider=${provider})`);
+		consoleObservableLogger.debug(`<<< Exiting _surfacedSessionSummary(meta=${meta},provider=${provider})`);
 		return {
 			resource: meta.session.toString(),
 			provider,
@@ -2425,12 +2620,15 @@ export class AgentService extends Disposable implements IAgentService {
 		const workingDirectory = created.resolvedWorkingDirectory ?? config?.workingDirectories?.[0];
 		void this._gitStateService.refreshSessionGitState(session.toString(), workingDirectory);
 
+		consoleObservableLogger.debug(`>>> Entering _hostCustomizations(session=${session})`);
+		consoleObservableLogger.debug(`<<< Exiting _hostCustomizations(session=${session})`);
 		return session;
 	}
 
 	async createChat(session: URI, chat: URI, options?: IAgentCreateChatOptions): Promise<void> {
 		const sessionKey = session.toString();
 		const provider = this._findProviderForSession(session);
+		consoleObservableLogger.debug(`createChat(session=${session},chat=${chat},options=${options}): provider → ${provider}`);
 		if (!provider) {
 			throw new Error(`[AgentService] createChat: no provider for session ${sessionKey}`);
 		}
@@ -2445,11 +2643,13 @@ export class AgentService extends Disposable implements IAgentService {
 		let forkedTitle: string | undefined;
 		let forkedSourceTitle: string | undefined;
 		let createOptions = options;
+		consoleObservableLogger.debug(`createChat(session=${session},chat=${chat},options=${options}): createOptions → ${createOptions}`);
 		// Persist exhaustive provenance for peer chats. Fresh user-created chats
 		// leave this undefined and default to `ChatOriginKind.User`.
 		let peerChatOrigin: ChatOrigin | undefined;
 		if (options?.sideChat) {
 			const resolvedSideChat = await this._resolveSideChatOrigin(session, options.sideChat);
+			consoleObservableLogger.debug(`createChat(session=${session},chat=${chat},options=${options}): resolvedSideChat → ${resolvedSideChat}`);
 			peerChatOrigin = resolvedSideChat.origin;
 			createOptions = {
 				...options,
@@ -2469,6 +2669,7 @@ export class AgentService extends Disposable implements IAgentService {
 			}
 			const sourceTurns = sourceState?.turns ?? [];
 			const forkIndex = sourceTurns.findIndex(t => t.id === options.fork!.turnId);
+			consoleObservableLogger.debug(`createChat(session=${session},chat=${chat},options=${options}): forkIndex → ${forkIndex}`);
 			if (forkIndex < 0) {
 				// The fork point is unknown, so a fork is indistinguishable from a
 				// fresh chat. Drop the fork to avoid the provider inheriting the
@@ -2476,6 +2677,7 @@ export class AgentService extends Disposable implements IAgentService {
 				createOptions = { ...options, fork: undefined };
 			} else {
 				const slice = sourceTurns.slice(0, forkIndex + 1);
+				consoleObservableLogger.debug(`createChat(session=${session},chat=${chat},options=${options}): slice → ${slice}`);
 				const turnIdMapping = new Map<string, string>();
 				for (const t of slice) {
 					turnIdMapping.set(t.id, generateUuid());
@@ -2493,6 +2695,7 @@ export class AgentService extends Disposable implements IAgentService {
 				this._persistForkedLocalTurns(sessionKey, sourceChatKey, chat.toString(), slice, forkedTurns, turnIdMapping);
 
 				const forkedTitlePrefix = localize('agentHost.forkedTitlePrefix', "Forked: ");
+				consoleObservableLogger.debug(`createChat(session=${session},chat=${chat},options=${options}): forkedTitlePrefix → ${forkedTitlePrefix}`);
 				forkedSourceTitle = sourceState?.title || this._stateManager.getSessionState(sourceSessionKey)?.title;
 				forkedTitle = forkedSourceTitle
 					? (forkedSourceTitle.startsWith(forkedTitlePrefix) ? forkedSourceTitle : `${forkedTitlePrefix}${forkedSourceTitle}`)
@@ -2517,6 +2720,7 @@ export class AgentService extends Disposable implements IAgentService {
 		// Create the backing chat before publishing `session/chatAdded` so
 		// subscribers only see a chat that can already receive messages.
 		const createResult = await this._createChat(provider, chat, session, createOptions);
+		consoleObservableLogger.debug(`createChat(session=${session},chat=${chat},options=${options}): createResult → ${createResult}`);
 		const providerData = createResult?.providerData;
 		try {
 			await this._persistPeerChat(session, chat, providerData, peerChatOrigin);
@@ -2619,11 +2823,15 @@ export class AgentService extends Disposable implements IAgentService {
 	async disposeChat(session: URI, chat: URI): Promise<void> {
 		const sessionKey = session.toString();
 		const chatKey = chat.toString();
+		consoleObservableLogger.debug(`disposeChat(session=${session},chat=${chat}): chatKey → ${chatKey}`);
 		const provider = this._findProviderForSession(session);
+		consoleObservableLogger.debug(`disposeChat(session=${session},chat=${chat}): provider → ${provider}`);
 		this._disposingPeerChats.add(chatKey);
 		try {
 			await this._checkpointService.discardChatTurnStartCheckpoints(session, chat);
 			if (provider) {
+				consoleObservableLogger.debug(`>>> Entering disposeChat(session=${session},chat=${chat})`);
+				consoleObservableLogger.debug(`<<< Exiting disposeChat(session=${session},chat=${chat})`);
 				await this._disposeChat(provider, chat);
 			}
 			await this._removePersistedPeerChat(session, chat);
@@ -2645,12 +2853,16 @@ export class AgentService extends Disposable implements IAgentService {
 
 	/** Whether `provider` can host additional (peer) chats. */
 	private _supportsChats(provider: IAgent): boolean {
+		consoleObservableLogger.debug(`>>> Entering _supportsChats(provider=${provider})`);
 		// Gate additional chats on the advertised `multipleChats` capability,
 		// not merely on the presence of a `chats` surface.
+		consoleObservableLogger.debug(`<<< Exiting _supportsChats(provider=${provider})`);
 		return !!provider.getDescriptor().capabilities?.multipleChats;
 	}
 
 	private _chatContext(session: URI, chat: URI): IAgentChatContext {
+		consoleObservableLogger.debug(`>>> Entering _chatContext(session=${session},chat=${chat})`);
+		consoleObservableLogger.debug(`<<< Exiting _chatContext(session=${session},chat=${chat})`);
 		return createAgentChatContext(this._stateManager, session, chat);
 	}
 
@@ -2665,22 +2877,30 @@ export class AgentService extends Disposable implements IAgentService {
 
 	/** Mints the session URI before the collapsed `createChat` path derives its default-chat URI. */
 	private _mintSessionUri(provider: IAgent): URI {
+		consoleObservableLogger.debug(`>>> Entering _mintSessionUri(provider=${provider})`);
+		consoleObservableLogger.debug(`<<< Exiting _mintSessionUri(provider=${provider})`);
 		return AgentSession.uri(provider.id, generateUuid());
 	}
 
 	private async _createProviderSession(provider: IAgent, config: IAgentCreateSessionConfig | undefined, deferWorktreeCreation: boolean): Promise<IAgentCreateSessionResult> {
 		const requestedSessionId = deferWorktreeCreation && config?.session ? AgentSession.id(config.session) : undefined;
 		if (requestedSessionId) {
+			consoleObservableLogger.debug(`>>> Entering _createProviderSession(provider=${provider},config=${config},deferWorktreeCreation=${deferWorktreeCreation})`);
+			consoleObservableLogger.debug(`<<< Exiting _createProviderSession(provider=${provider},config=${config},deferWorktreeCreation=${deferWorktreeCreation})`);
 			this._worktree?.notePending(requestedSessionId);
 		}
 
 		let created: IAgentCreateSessionResult | undefined;
 		try {
 			const providerConfig = config ? this._toProviderConfig(config) : undefined;
+			consoleObservableLogger.debug(`_createProviderSession(provider=${provider},config=${config},deferWorktreeCreation=${deferWorktreeCreation}): providerConfig → ${providerConfig}`);
 			const session = config?.session ?? this._mintSessionUri(provider);
+			consoleObservableLogger.debug(`_createProviderSession(provider=${provider},config=${config},deferWorktreeCreation=${deferWorktreeCreation}): session → ${session}`);
 			const defaultChatUri = URI.parse(buildDefaultChatUri(session));
+			consoleObservableLogger.debug(`_createProviderSession(provider=${provider},config=${config},deferWorktreeCreation=${deferWorktreeCreation}): defaultChatUri → ${defaultChatUri}`);
 			const boundConfig: IAgentCreateSessionConfig = { ...(providerConfig ?? {}), session };
 			const result = await provider.chats.createChat(defaultChatUri, this._chatContext(session, defaultChatUri), this._toCreateChatOptions(boundConfig));
+			consoleObservableLogger.debug(`_createProviderSession(provider=${provider},config=${config},deferWorktreeCreation=${deferWorktreeCreation}): result → ${result}`);
 			created = {
 				session,
 				...(result?.project ? { project: result.project } : {}),
@@ -2716,16 +2936,20 @@ export class AgentService extends Disposable implements IAgentService {
 		try {
 			await provider.chats.disposeChat(defaultChatUri, this._chatContext(session, defaultChatUri));
 		} catch (disposeError) {
+			consoleObservableLogger.debug(`>>> Entering _rollbackProviderSession(provider=${provider},session=${session})`);
 			this._logService.error(disposeError, `[AgentService] Failed to roll back default chat of provider session ${session.toString()}`);
+			consoleObservableLogger.debug(`<<< Exiting _rollbackProviderSession(provider=${provider},session=${session})`);
 		}
 	}
 
 	private _getSessionChatsInTeardownOrder(session: URI): URI[] {
 		const state = this._stateManager.getSessionState(session.toString());
 		const defaultChat = state?.defaultChat ?? buildDefaultChatUri(session.toString());
+		consoleObservableLogger.debug(`_getSessionChatsInTeardownOrder(session=${session}): defaultChat → ${defaultChat}`);
 		const result: URI[] = [];
 		const seen = new Set<string>();
 		for (const summary of state?.chats ?? []) {
+			consoleObservableLogger.debug(`>>> Entering _getSessionChatsInTeardownOrder(session=${session})`);
 			if (summary.resource !== defaultChat && !seen.has(summary.resource)) {
 				seen.add(summary.resource);
 				result.push(URI.parse(summary.resource));
@@ -2745,10 +2969,13 @@ export class AgentService extends Disposable implements IAgentService {
 		await this._defaultChatBackingWrites.get(session.toString())?.catch(() => { });
 		let firstError: unknown;
 		for (const chat of this._getSessionChatsInTeardownOrder(session)) {
+			consoleObservableLogger.debug(`>>> Entering _disposeSession(provider=${provider},session=${session})`);
 			try {
 				await provider.chats.disposeChat(chat, this._chatContext(session, chat));
 			} catch (err) {
 				firstError ??= err;
+			consoleObservableLogger.error(`Exception in _disposeSession(provider=${provider},session=${session}): ${(err as Error).message}`, err);
+			consoleObservableLogger.debug(`<<< Exiting _disposeSession(provider=${provider},session=${session})`);
 			}
 		}
 		if (firstError !== undefined) {
@@ -2763,8 +2990,10 @@ export class AgentService extends Disposable implements IAgentService {
 	 */
 	private async _canReleaseSession(provider: IAgent, session: URI, chats: readonly URI[]): Promise<boolean> {
 		for (const chat of chats) {
+			consoleObservableLogger.debug(`>>> Entering _canReleaseSession(provider=${provider},session=${session},chats=${chats})`);
 			if (provider.chats.canReleaseChat && !await provider.chats.canReleaseChat(chat, this._chatContext(session, chat))) {
 				return false;
+			consoleObservableLogger.debug(`<<< Exiting _canReleaseSession(provider=${provider},session=${session},chats=${chats})`);
 			}
 		}
 		return true;
@@ -2776,10 +3005,13 @@ export class AgentService extends Disposable implements IAgentService {
 		// session could leave a chat resident indefinitely.
 		let firstError: unknown;
 		for (const chat of chats) {
+			consoleObservableLogger.debug(`>>> Entering _releaseSession(provider=${provider},session=${session},chats=${chats})`);
 			try {
 				await provider.chats.releaseChat(chat, this._chatContext(session, chat));
 			} catch (err) {
 				firstError ??= err;
+			consoleObservableLogger.error(`Exception in _releaseSession(provider=${provider},session=${session},chats=${chats}): ${(err as Error).message}`, err);
+			consoleObservableLogger.debug(`<<< Exiting _releaseSession(provider=${provider},session=${session},chats=${chats})`);
 			}
 		}
 		if (firstError !== undefined) {
@@ -2799,12 +3031,16 @@ export class AgentService extends Disposable implements IAgentService {
 	 */
 	private async _getChatMessages(provider: IAgent, chat: URI, session: URI, origin?: ChatOrigin): Promise<readonly Turn[]> {
 		const context = { ...this._chatContext(session, chat), ...(origin ? { origin } : {}) };
+		consoleObservableLogger.debug(`_getChatMessages(provider=${provider},chat=${chat},session=${session},origin=${origin}): context → ${context}`);
 		const turns = await this._applyPersistedTurnUsage(chat, await provider.chats.getMessages(chat, context));
+		consoleObservableLogger.debug(`_getChatMessages(provider=${provider},chat=${chat},session=${session},origin=${origin}): turns → ${turns}`);
 		// Host-owned worktree restore announcement: re-inject the "Created isolated
 		// worktree" message at the top of the default chat's first turn from
 		// persisted metadata. No-op for folder sessions and non-default chats (peer
 		// / subagent). Agents stay unaware of worktrees.
 		if (this._worktree && isDefaultChatUri(chat)) {
+			consoleObservableLogger.debug(`>>> Entering _getChatMessages(provider=${provider},chat=${chat},session=${session},origin=${origin})`);
+		consoleObservableLogger.debug(`<<< Exiting _getChatMessages(provider=${provider},chat=${chat},session=${session},origin=${origin})`);
 			return this._worktree.applyRestoreAnnouncement(URI.parse(parseRequiredSessionUriFromChatUri(chat.toString())), turns);
 		}
 		return turns;
@@ -2830,10 +3066,14 @@ export class AgentService extends Disposable implements IAgentService {
 	 */
 	private async _applyPersistedTurnUsage(chat: URI, turns: readonly Turn[]): Promise<readonly Turn[]> {
 		if (turns.length === 0 || turns.every(turn => hasReportedUsage(turn.usage)) || isSubagentChatUri(chat.toString())) {
+			consoleObservableLogger.debug(`>>> Entering _applyPersistedTurnUsage(chat=${chat},turns=${turns})`);
+			consoleObservableLogger.error(`Exception in _applyPersistedTurnUsage(chat=${chat},turns=${turns}): ${(err as Error).message}`, err);
+			consoleObservableLogger.debug(`<<< Exiting _applyPersistedTurnUsage(chat=${chat},turns=${turns})`);
 			return turns;
 		}
 		// Same storage the writer used; see `chatStorageUri`.
 		const storage = chatStorageUri(chat);
+		consoleObservableLogger.debug(`_applyPersistedTurnUsage(chat=${chat},turns=${turns}): storage → ${storage}`);
 		if (!storage) {
 			return turns;
 		}
@@ -2897,11 +3137,16 @@ export class AgentService extends Disposable implements IAgentService {
 	 */
 	private async _interleaveLocalTurns(sessionStr: string, chatUri: string, turns: readonly Turn[]): Promise<Turn[]> {
 		const records = await this._localTurns.loadForChat(sessionStr, chatUri);
+		consoleObservableLogger.debug(`_interleaveLocalTurns(sessionStr=${sessionStr},chatUri=${chatUri},turns=${turns}): records → ${records}`);
 		if (records.length === 0) {
+			consoleObservableLogger.debug(`>>> Entering _interleaveLocalTurns(sessionStr=${sessionStr},chatUri=${chatUri},turns=${turns})`);
+			consoleObservableLogger.error(`Exception in _interleaveLocalTurns(sessionStr=${sessionStr},chatUri=${chatUri},turns=${turns}): (no error binding)`);
 			return [...turns];
 		}
 		const knownIds = new Set(turns.map(t => t.id));
+		consoleObservableLogger.debug(`_interleaveLocalTurns(sessionStr=${sessionStr},chatUri=${chatUri},turns=${turns}): knownIds → ${knownIds}`);
 		const byAnchor = new Map<string, Turn[]>();
+		consoleObservableLogger.debug(`_interleaveLocalTurns(sessionStr=${sessionStr},chatUri=${chatUri},turns=${turns}): byAnchor → ${byAnchor}`);
 		const head: Turn[] = [];
 		for (const record of records) {
 			let turn: Turn;
@@ -2914,6 +3159,7 @@ export class AgentService extends Disposable implements IAgentService {
 				head.push(turn);
 			} else if (knownIds.has(record.anchorTurnId)) {
 				const list = byAnchor.get(record.anchorTurnId) ?? [];
+				consoleObservableLogger.debug(`_interleaveLocalTurns(sessionStr=${sessionStr},chatUri=${chatUri},turns=${turns}): list → ${list}`);
 				list.push(turn);
 				byAnchor.set(record.anchorTurnId, list);
 			}
@@ -2960,7 +3206,9 @@ export class AgentService extends Disposable implements IAgentService {
 	 * the session), so no default-chat resolution is needed.
 	 */
 	private async _createChat(provider: IAgent, chat: URI, session: URI, options: IAgentCreateChatOptions | undefined): Promise<IAgentCreateChatResult | void> {
+		consoleObservableLogger.debug(`>>> Entering _createChat(provider=${provider},chat=${chat},session=${session},options=${options})`);
 		const placement = this._buildChatPlacement(session);
+		consoleObservableLogger.debug(`_createChat(provider=${provider},chat=${chat},session=${session},options=${options}): placement → ${placement}`);
 		const convOptions: IAgentCreateChatOptions | undefined = (options?.title !== undefined || options?.model !== undefined || options?.sideChat !== undefined || placement)
 			? {
 				...(options?.title !== undefined ? { title: options.title } : {}),
@@ -2972,11 +3220,15 @@ export class AgentService extends Disposable implements IAgentService {
 			}
 			: undefined;
 		const context = this._chatContext(session, chat);
+		consoleObservableLogger.debug(`_createChat(provider=${provider},chat=${chat},session=${session},options=${options}): context → ${context}`);
 		const result = await provider.chats.createChat(chat, context, options?.fork ? { ...convOptions, fork: options.fork } : convOptions);
+		consoleObservableLogger.debug(`_createChat(provider=${provider},chat=${chat},session=${session},options=${options}): result → ${result}`);
 		return result;
 	}
 
 	private _toCreateChatOptions(config: IAgentCreateSessionConfig): IAgentCreateChatOptions {
+		consoleObservableLogger.debug(`>>> Entering _toCreateChatOptions(config=${config})`);
+		consoleObservableLogger.debug(`<<< Exiting _toCreateChatOptions(config=${config})`);
 		return {
 			...(config.model ? { model: config.model } : {}),
 			...(config.agent ? { agent: config.agent } : {}),
@@ -3016,8 +3268,11 @@ export class AgentService extends Disposable implements IAgentService {
 	}
 
 	private async _disposeChat(provider: IAgent, chat: URI): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering _disposeChat(provider=${provider},chat=${chat})`);
 		const session = URI.parse(parseRequiredSessionUriFromChatUri(chat));
+		consoleObservableLogger.debug(`_disposeChat(provider=${provider},chat=${chat}): session → ${session}`);
 		await provider.chats.disposeChat(chat, this._chatContext(session, chat));
+		consoleObservableLogger.debug(`<<< Exiting _disposeChat(provider=${provider},chat=${chat})`);
 	}
 
 	/**
@@ -3033,6 +3288,8 @@ export class AgentService extends Disposable implements IAgentService {
 	private _buildImportedTitle(turns: readonly Turn[]): string {
 		const firstText = turns.find(t => t.message?.text?.trim())?.message.text.trim();
 		if (!firstText) {
+			consoleObservableLogger.debug(`>>> Entering _buildImportedTitle(turns=${turns})`);
+			consoleObservableLogger.debug(`<<< Exiting _buildImportedTitle(turns=${turns})`);
 			return localize('agentHost.importedSessionFallback', "New Session");
 		}
 		const MAX = 60;
@@ -3040,18 +3297,24 @@ export class AgentService extends Disposable implements IAgentService {
 	}
 
 	private _buildInitialSummary(provider: IAgent, session: URI, config: IAgentCreateSessionConfig | undefined, created: { project?: { uri: URI; displayName: string }; resolvedWorkingDirectory?: URI }, title: string): SessionSummary {
+		consoleObservableLogger.debug(`>>> Entering _buildInitialSummary(provider=${provider},session=${session},config=${config},created=${created},title=${title})`);
 		const now = new Date().toISOString();
+		consoleObservableLogger.debug(`_buildInitialSummary(provider=${provider},session=${session},config=${config},created=${created},title=${title}): now → ${now}`);
 		const explicitGitHubState = readSessionGitHubState(config?._meta);
+		consoleObservableLogger.debug(`_buildInitialSummary(provider=${provider},session=${session},config=${config},created=${created},title=${title}): explicitGitHubState → ${explicitGitHubState}`);
 		const explicitMultiRoot = readSessionMultiRootMetadata(config?._meta);
+		consoleObservableLogger.debug(`_buildInitialSummary(provider=${provider},session=${session},config=${config},created=${created},title=${title}): explicitMultiRoot → ${explicitMultiRoot}`);
 		const inheritedMultiRoot = config?.fork
 			? readSessionMultiRootMetadata(this._stateManager.getSessionSummary(config.fork.session.toString())?._meta)
 			: undefined;
 		let _meta = withSessionGitHubState(undefined, explicitGitHubState);
+		consoleObservableLogger.debug(`_buildInitialSummary(provider=${provider},session=${session},config=${config},created=${created},title=${title}): _meta → ${_meta}`);
 		_meta = withSessionMultiRootMetadata(_meta, explicitMultiRoot ?? inheritedMultiRoot);
 		_meta = withSessionExternal(_meta, false);
 		_meta = !config?.fork && !config?.workingDirectories
 			? withSessionWorkspaceless(_meta, true)
 			: _meta;
+		consoleObservableLogger.debug(`<<< Exiting _buildInitialSummary(provider=${provider},session=${session},config=${config},created=${created},title=${title})`);
 		return {
 			resource: session.toString(),
 			provider: provider.id,
@@ -3089,16 +3352,21 @@ export class AgentService extends Disposable implements IAgentService {
 	 */
 	private _onDidMaterializeChat(e: IAgentMaterializeChatEvent): void {
 		const session = URI.parse(parseRequiredSessionUriFromChatUri(e.chat));
+		consoleObservableLogger.debug(`_onDidMaterializeChat(e=${e}): session → ${session}`);
 		const sessionKey = session.toString();
 		// The session is now materialized — its SDK is resolved (any cold
 		// download already finished), so no further progress is expected for it.
 		this._clearDownloadProgressInterest(sessionKey);
 		const state = this._stateManager.getSessionState(sessionKey);
 		if (!state) {
+			consoleObservableLogger.debug(`>>> Entering _onDidMaterializeChat(e=${e})`);
 			this._logService.warn(`[AgentService] onDidMaterializeChat for unknown session: ${sessionKey}`);
+			consoleObservableLogger.error(`Exception in _onDidMaterializeChat(e=${e}): (no error binding)`);
+			consoleObservableLogger.debug(`<<< Exiting _onDidMaterializeChat(e=${e})`);
 			return;
 		}
 		const currentSummary = this._stateManager.getSessionSummary(sessionKey);
+		consoleObservableLogger.debug(`_onDidMaterializeChat(e=${e}): currentSummary → ${currentSummary}`);
 		if (!currentSummary) {
 			this._logService.warn(`[AgentService] onDidMaterializeChat missing summary for session: ${sessionKey}`);
 			return;
@@ -3111,17 +3379,23 @@ export class AgentService extends Disposable implements IAgentService {
 			this._defaultChatBackingWrites.set(sessionKey, write);
 			void write.catch(err => this._logService.error(err, `[AgentService] Failed to persist materialized default-chat backing for ${sessionKey}`));
 			const clearWrite = () => {
+				consoleObservableLogger.debug('>>> Entering clearWrite()');
 				if (this._defaultChatBackingWrites.get(sessionKey) === write) {
 					this._defaultChatBackingWrites.delete(sessionKey);
+					consoleObservableLogger.debug('<<< Exiting clearWrite()');
 				}
 			};
 			void write.then(clearWrite, clearWrite);
+			consoleObservableLogger.debug('>>> Entering write()');
+			consoleObservableLogger.debug('<<< Exiting write()');
 		}
 		// The agent no longer knows about worktrees; the host's worktree project
 		// (created in the first-send hook) wins for worktree-isolated sessions, and
 		// falls back to whatever the agent reported for folder sessions.
 		const project = this._worktree?.sessionWorktreeProject(AgentSession.id(session)) ?? e.project;
+		consoleObservableLogger.debug(`_onDidMaterializeChat(e=${e}): project → ${project}`);
 		const currentSet = currentSummary.workingDirectories?.map(d => URI.parse(d));
+		consoleObservableLogger.debug(`_onDidMaterializeChat(e=${e}): currentSet → ${currentSet}`);
 		const summary: SessionSummary = {
 			...currentSummary,
 			...(project ? { project: { uri: project.uri.toString(), displayName: project.displayName } } : {}),
@@ -3147,6 +3421,7 @@ export class AgentService extends Disposable implements IAgentService {
 		this._stateManager.markSessionPersisted(sessionKey, summary);
 		this._stateManager.dispatchServerAction(sessionKey, { type: ActionType.SessionReady });
 		const gitHubState = readSessionGitHubState(summary._meta);
+		consoleObservableLogger.debug(`_onDidMaterializeChat(e=${e}): gitHubState → ${gitHubState}`);
 		if (gitHubState) {
 			void this._gitStateService.setSessionGitHubState(sessionKey, gitHubState);
 		}
@@ -3191,13 +3466,18 @@ export class AgentService extends Disposable implements IAgentService {
 	 */
 	emitDownloadProgress(packageId: string, displayName: string, receivedBytes: number, totalBytes: number | undefined, terminal: boolean, explicitlyRequested = false): void {
 		const sessions = this._downloadProgressInterest.get(packageId);
+		consoleObservableLogger.debug(`emitDownloadProgress(packageId=${packageId},displayName=${displayName},receivedBytes=${receivedBytes},totalBytes=${totalBytes},terminal=${terminal},explicitlyRequested=${explicitlyRequested}): sessions → ${sessions}`);
 		if ((!sessions || sessions.size === 0) && !explicitlyRequested) {
+			consoleObservableLogger.debug(`>>> Entering emitDownloadProgress(packageId=${packageId},displayName=${displayName},receivedBytes=${receivedBytes},totalBytes=${totalBytes},terminal=${terminal},explicitlyRequested=${explicitlyRequested})`);
+			consoleObservableLogger.debug(`<<< Exiting emitDownloadProgress(packageId=${packageId},displayName=${displayName},receivedBytes=${receivedBytes},totalBytes=${totalBytes},terminal=${terminal},explicitlyRequested=${explicitlyRequested})`);
 			return;
 		}
 		// On terminal frames force `progress === total` so clients dismiss the
 		// indicator in both determinate and indeterminate cases.
 		const total = terminal ? receivedBytes : totalBytes;
+		consoleObservableLogger.debug(`emitDownloadProgress(packageId=${packageId},displayName=${displayName},receivedBytes=${receivedBytes},totalBytes=${totalBytes},terminal=${terminal},explicitlyRequested=${explicitlyRequested}): total → ${total}`);
 		const message = localize('agentHost.download.agentSdkTitle', "Downloading {0} agent", displayName);
+		consoleObservableLogger.debug(`emitDownloadProgress(packageId=${packageId},displayName=${displayName},receivedBytes=${receivedBytes},totalBytes=${totalBytes},terminal=${terminal},explicitlyRequested=${explicitlyRequested}): message → ${message}`);
 		// `progressToken` is the download's own stable identity (the package id),
 		// shared by every session of the provider, so the client coalesces all
 		// frames into one indicator and dismisses it on the terminal frame.
@@ -3212,7 +3492,10 @@ export class AgentService extends Disposable implements IAgentService {
 		try {
 			ref = this._sessionDataService.openDatabase(session);
 		} catch (err) {
+			consoleObservableLogger.debug(`>>> Entering _persistWorkspaceless(session=${session},workspaceless=${workspaceless})`);
 			this._logService.warn(`[AgentService] Failed to open session database to persist workspaceless for ${session.toString()}: ${toErrorMessage(err)}`);
+			consoleObservableLogger.error(`Exception in _persistWorkspaceless(session=${session},workspaceless=${workspaceless}): ${(err as Error).message}`, err);
+			consoleObservableLogger.debug(`<<< Exiting _persistWorkspaceless(session=${session},workspaceless=${workspaceless})`);
 			return;
 		}
 		ref.object.setMetadata(AH_META_WORKSPACELESS_DB_KEY, workspaceless ? 'true' : 'false').catch(err => {
@@ -3224,6 +3507,9 @@ export class AgentService extends Disposable implements IAgentService {
 
 	private _persistMultiRoot(session: URI, multiRoot: ReturnType<typeof readSessionMultiRootMetadata>): void {
 		if (!multiRoot) {
+			consoleObservableLogger.debug(`>>> Entering _persistMultiRoot(session=${session},multiRoot=${multiRoot})`);
+			consoleObservableLogger.error(`Exception in _persistMultiRoot(session=${session},multiRoot=${multiRoot}): ${(err as Error).message}`, err);
+			consoleObservableLogger.debug(`<<< Exiting _persistMultiRoot(session=${session},multiRoot=${multiRoot})`);
 			return;
 		}
 		let ref;
@@ -3249,6 +3535,9 @@ export class AgentService extends Disposable implements IAgentService {
 	 */
 	private _persistFolderPickerDecision(session: URI, decision: ReturnType<typeof readSessionFolderPickerDecision>): void {
 		if (!decision) {
+			consoleObservableLogger.debug(`>>> Entering _persistFolderPickerDecision(session=${session},decision=${decision})`);
+			consoleObservableLogger.error(`Exception in _persistFolderPickerDecision(session=${session},decision=${decision}): ${(err as Error).message}`, err);
+			consoleObservableLogger.debug(`<<< Exiting _persistFolderPickerDecision(session=${session},decision=${decision})`);
 			return;
 		}
 		let ref;
@@ -3270,7 +3559,10 @@ export class AgentService extends Disposable implements IAgentService {
 		try {
 			ref = this._sessionDataService.openDatabase(session);
 		} catch (err) {
+			consoleObservableLogger.debug(`>>> Entering _persistConfigValues(session=${session},values=${values})`);
 			this._logService.warn(`[AgentService] Failed to open session database to persist configValues for ${session.toString()}: ${toErrorMessage(err)}`);
+			consoleObservableLogger.error(`Exception in _persistConfigValues(session=${session},values=${values}): ${(err as Error).message}`, err);
+			consoleObservableLogger.debug(`<<< Exiting _persistConfigValues(session=${session},values=${values})`);
 			return;
 		}
 		ref.object.setMetadata('configValues', JSON.stringify(values)).catch(err => {
@@ -3282,18 +3574,23 @@ export class AgentService extends Disposable implements IAgentService {
 
 	private _persistAnnotations(envelope: ActionEnvelope): void {
 		if (!isAnnotationsAction(envelope.action)) {
+			consoleObservableLogger.debug(`>>> Entering _persistAnnotations(envelope=${envelope})`);
+			consoleObservableLogger.debug(`<<< Exiting _persistAnnotations(envelope=${envelope})`);
 			return;
 		}
 		const parsed = parseAnnotationsUri(envelope.channel);
+		consoleObservableLogger.debug(`_persistAnnotations(envelope=${envelope}): parsed → ${parsed}`);
 		const state = this._stateManager.getAnnotationsState(envelope.channel);
 		if (!parsed || !state) {
 			return;
 		}
 
 		const session = URI.parse(parsed.sessionUri);
+		consoleObservableLogger.debug(`_persistAnnotations(envelope=${envelope}): session → ${session}`);
 		const storage = this._annotationsStorage(session);
 		try {
 			const serialized = JSON.stringify(state);
+			consoleObservableLogger.debug(`_persistAnnotations(envelope=${envelope}): serialized → ${serialized}`);
 			const ref = this._sessionDataService.openDatabase(storage.session);
 			ref.object.setMetadata(storage.key, serialized).catch(err => {
 				this._logService.warn(`[AgentService] Failed to persist annotations for ${parsed.sessionUri}: ${toErrorMessage(err)}`);
@@ -3314,6 +3611,8 @@ export class AgentService extends Disposable implements IAgentService {
 
 	private async _resolveCreatedSessionConfig(provider: IAgent, config: IAgentCreateSessionConfig | undefined): Promise<SessionConfigState | undefined> {
 		if (!config?.config && config?.workingDirectories === undefined) {
+			consoleObservableLogger.debug(`>>> Entering _resolveCreatedSessionConfig(provider=${provider},config=${config})`);
+			consoleObservableLogger.debug(`<<< Exiting _resolveCreatedSessionConfig(provider=${provider},config=${config})`);
 			return undefined;
 		}
 		const params: IAgentResolveSessionConfigParams = {
@@ -3325,6 +3624,7 @@ export class AgentService extends Disposable implements IAgentService {
 		};
 		try {
 			const resolved = await this._withHostSessionConfigContributions(await provider.resolveChatConfig(this._toProviderConfig(params)), params);
+			consoleObservableLogger.debug(`_resolveCreatedSessionConfig(provider=${provider},config=${config}): resolved → ${resolved}`);
 			return { schema: resolved.schema, values: resolved.values };
 		} catch (err) {
 			this._logService.error(`[AgentService] Failed to resolve created session config for provider ${provider.id}`, err);
@@ -3336,6 +3636,7 @@ export class AgentService extends Disposable implements IAgentService {
 		const providerId = params.provider ?? this._defaultProvider;
 		const provider = providerId ? this._providers.get(providerId) : undefined;
 		if (!provider) {
+			consoleObservableLogger.debug(`>>> Entering resolveSessionConfig(params=${params})`);
 			throw new Error(`No agent provider registered for: ${providerId ?? '(none)'}`);
 		}
 		return this._withHostSessionConfigContributions(await provider.resolveChatConfig(this._toProviderConfig(params)), params);
@@ -3346,16 +3647,21 @@ export class AgentService extends Disposable implements IAgentService {
 	 * resolves its configuration.
 	 */
 	private async _withHostSessionConfigContributions(result: ResolveSessionConfigResult, params: IAgentResolveSessionConfigParams): Promise<ResolveSessionConfigResult> {
+		consoleObservableLogger.debug(`>>> Entering _withHostSessionConfigContributions(result=${result},params=${params})`);
 		result = await this._withWorktreeConfigContribution(result, params);
 		result = this._withAgentMergeConfigContribution(result, params.config);
+		consoleObservableLogger.debug(`_withHostSessionConfigContributions(result=${result},params=${params}): result → ${result}`);
 		return result;
 	}
 
 	private async _withWorktreeConfigContribution(result: ResolveSessionConfigResult, params: IAgentResolveSessionConfigParams): Promise<ResolveSessionConfigResult> {
 		if (!this._worktree) {
+			consoleObservableLogger.debug(`>>> Entering _withWorktreeConfigContribution(result=${result},params=${params})`);
+			consoleObservableLogger.debug(`<<< Exiting _withWorktreeConfigContribution(result=${result},params=${params})`);
 			return result;
 		}
 		const iso = await this._worktree.resolveIsolationConfig({ workingDirectory: params.workingDirectory, config: params.config });
+		consoleObservableLogger.debug(`_withWorktreeConfigContribution(result=${result},params=${params}): iso → ${iso}`);
 		const properties: Record<string, SessionConfigPropertySchema> = {
 			[SessionConfigKey.Isolation]: iso.isolationProperty.protocol,
 			...omitHostOwnedSessionConfig(result.schema.properties),
@@ -3373,6 +3679,7 @@ export class AgentService extends Disposable implements IAgentService {
 			properties[SessionConfigKey.WorktreeIncludeFiles] = iso.worktreeIncludeFilesProperty.protocol;
 		}
 		const values = omitHostOwnedSessionConfig(result.values);
+		consoleObservableLogger.debug(`_withWorktreeConfigContribution(result=${result},params=${params}): values → ${values}`);
 		values[SessionConfigKey.Isolation] = iso.isolationValue;
 		if (iso.branchProperty && iso.branchValue !== undefined) {
 			values[SessionConfigKey.Branch] = iso.branchValue;
@@ -3394,8 +3701,10 @@ export class AgentService extends Disposable implements IAgentService {
 	private _withAgentMergeConfigContribution(result: ResolveSessionConfigResult, config: Record<string, unknown> | undefined): ResolveSessionConfigResult {
 		const values = { ...result.values };
 		for (const key of [SessionConfigKey.AgentMerge, SessionConfigKey.AgentMergeController]) {
+			consoleObservableLogger.debug(`>>> Entering _withAgentMergeConfigContribution(result=${result},config=${config})`);
 			if (config && Object.hasOwn(config, key)) {
 				values[key] = config[key];
+			consoleObservableLogger.debug(`<<< Exiting _withAgentMergeConfigContribution(result=${result},config=${config})`);
 			}
 		}
 		return { ...result, values };
@@ -3405,10 +3714,13 @@ export class AgentService extends Disposable implements IAgentService {
 		// The host owns branch completions for every agent (they share the same
 		// git-backed branch list); all other properties stay provider-specific.
 		if (params.property === SessionConfigKey.Branch && this._worktree) {
+			consoleObservableLogger.debug(`>>> Entering sessionConfigCompletions(params=${params})`);
+			consoleObservableLogger.debug(`<<< Exiting sessionConfigCompletions(params=${params})`);
 			return this._worktree.branchCompletions(params.workingDirectory, params.query);
 		}
 		const providerId = params.provider ?? this._defaultProvider;
 		const provider = providerId ? this._providers.get(providerId) : undefined;
+		consoleObservableLogger.debug(`sessionConfigCompletions(params=${params}): provider → ${provider}`);
 		if (!provider) {
 			throw new Error(`No agent provider registered for: ${providerId ?? '(none)'}`);
 		}
@@ -3416,10 +3728,14 @@ export class AgentService extends Disposable implements IAgentService {
 	}
 
 	async completions(params: CompletionsParams): Promise<CompletionsResult> {
+		consoleObservableLogger.debug(`>>> Entering completions(params=${params})`);
+		consoleObservableLogger.debug(`<<< Exiting completions(params=${params})`);
 		return this._completions.completions(params);
 	}
 
 	async getCompletionTriggerCharacters(): Promise<readonly string[]> {
+		consoleObservableLogger.debug('>>> Entering getCompletionTriggerCharacters()');
+		consoleObservableLogger.debug('<<< Exiting getCompletionTriggerCharacters()');
 		return this._completions.triggerCharacters;
 	}
 
@@ -3427,7 +3743,10 @@ export class AgentService extends Disposable implements IAgentService {
 		this._logService.trace(`[AgentService] disposeSession: ${session.toString()}`);
 		this._stateManager.invalidateSessionChatResolutions(session.toString());
 		const sessionChats = this._stateManager.getSessionState(session.toString())?.chats ?? [];
+		consoleObservableLogger.debug(`disposeSession(session=${session}): sessionChats → ${sessionChats}`);
 		for (const chat of sessionChats) {
+			consoleObservableLogger.debug(`>>> Entering disposeSession(session=${session})`);
+			consoleObservableLogger.debug(`<<< Exiting disposeSession(session=${session})`);
 			this._sideEffects.clearChannelTelemetry(chat.resource);
 		}
 		this._sideEffects.clearChannelTelemetry(session.toString());
@@ -3437,9 +3756,12 @@ export class AgentService extends Disposable implements IAgentService {
 		// session state would silently break the moment `deleteSession` below
 		// is reordered ahead of the data deletion.
 		const workingDirectories = this._configurationService.getEffectiveWorkingDirectories(session.toString());
+		consoleObservableLogger.debug(`disposeSession(session=${session}): workingDirectories → ${workingDirectories}`);
 		const sessionId = AgentSession.id(session);
 		const worktree = await this._worktree?.prepareSessionDeletion(session, sessionId);
+		consoleObservableLogger.debug(`disposeSession(session=${session}): worktree → ${worktree}`);
 		const provider = this._findProviderForSession(session);
+		consoleObservableLogger.debug(`disposeSession(session=${session}): provider → ${provider}`);
 		if (provider) {
 			await this._disposeSession(provider, session);
 		}
@@ -3475,22 +3797,28 @@ export class AgentService extends Disposable implements IAgentService {
 	}
 
 	private async _whenSessionDataIdle(session: URI): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering _whenSessionDataIdle(session=${session})`);
 		const ref = this._sessionDataService.openDatabase(session);
 		try {
 			await ref.object.whenIdle();
 		} finally {
 			ref.dispose();
 		}
+		consoleObservableLogger.debug(`<<< Exiting _whenSessionDataIdle(session=${session})`);
 	}
 
 	// ---- Protocol methods ---------------------------------------------------
 
 	async createTerminal(params: CreateTerminalParams): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering createTerminal(params=${params})`);
 		await this._terminalManager.createTerminal(params);
+		consoleObservableLogger.debug(`<<< Exiting createTerminal(params=${params})`);
 	}
 
 	async disposeTerminal(terminal: URI): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering disposeTerminal(terminal=${terminal})`);
 		this._terminalManager.disposeTerminal(terminal.toString());
+		consoleObservableLogger.debug(`<<< Exiting disposeTerminal(terminal=${terminal})`);
 	}
 
 	async subscribe(resource: URI, clientId: string): Promise<IStateSnapshot> {
@@ -3505,17 +3833,22 @@ export class AgentService extends Disposable implements IAgentService {
 			this.addSubscriber(resource, clientId);
 			// Check for terminal state
 			const terminalState = this._terminalManager.getTerminalState(resourceStr);
+			consoleObservableLogger.debug(`subscribe(resource=${resource},clientId=${clientId}): terminalState → ${terminalState}`);
 			if (terminalState) {
+				consoleObservableLogger.debug(`>>> Entering subscribe(resource=${resource},clientId=${clientId})`);
 				return { resource: resourceStr, state: terminalState, fromSeq: this._stateManager.serverSeq };
 			}
 
 			let snapshot = this._stateManager.getSnapshot(resourceStr);
+			consoleObservableLogger.debug(`subscribe(resource=${resource},clientId=${clientId}): snapshot → ${snapshot}`);
 			const parsedChangeset = parseChangesetUri(resourceStr);
+			consoleObservableLogger.debug(`subscribe(resource=${resource},clientId=${clientId}): parsedChangeset → ${parsedChangeset}`);
 			if (snapshot && parsedChangeset && !this._stateManager.getSessionState(parsedChangeset.sessionUri)) {
 				await this._changesetCoordinator.restoreSessionIfChangesetSubscription(resource, s => this.restoreSession(s));
 				snapshot = this._stateManager.getSnapshot(resourceStr);
 			}
 			const parsedAnnotations = parseAnnotationsUri(resourceStr);
+			consoleObservableLogger.debug(`subscribe(resource=${resource},clientId=${clientId}): parsedAnnotations → ${parsedAnnotations}`);
 			if (snapshot && parsedAnnotations) {
 				await this._ensureAnnotationsRestored(parsedAnnotations.sessionUri);
 				snapshot = this._stateManager.getSnapshot(resourceStr);
@@ -3528,10 +3861,13 @@ export class AgentService extends Disposable implements IAgentService {
 				// chat-channel subscribe self-sufficient and independent of
 				// whether the session channel was subscribed first.
 				const parsedChatSession = parseDefaultChatUri(resourceStr);
+				consoleObservableLogger.debug(`subscribe(resource=${resource},clientId=${clientId}): parsedChatSession → ${parsedChatSession}`);
 				if (parsedChatSession !== undefined) {
 					if (!this._stateManager.getSessionState(parsedChatSession)) {
 						const parentUri = URI.parse(parsedChatSession);
+						consoleObservableLogger.debug(`subscribe(resource=${resource},clientId=${clientId}): parentUri → ${parentUri}`);
 						const parsedSubagentParent = parseSubagentSessionUri(parentUri);
+						consoleObservableLogger.debug(`subscribe(resource=${resource},clientId=${clientId}): parsedSubagentParent → ${parsedSubagentParent}`);
 						if (parsedSubagentParent) {
 							await this._restoreSubagentSession(parsedChatSession, parsedSubagentParent.parentSession);
 						} else {
@@ -3550,6 +3886,7 @@ export class AgentService extends Disposable implements IAgentService {
 					snapshot = await this._awaitPendingSubagentChat(resourceStr);
 					if (!snapshot) {
 						const parsed = parseChatUri(resource);
+						consoleObservableLogger.debug(`subscribe(resource=${resource},clientId=${clientId}): parsed → ${parsed}`);
 						if (parsed?.chatId.startsWith('subagent/')) {
 							await this._restoreSubagentChat(resourceStr, URI.parse(parsed.session), parsed.chatId.slice('subagent/'.length));
 							snapshot = this._stateManager.getSnapshot(resourceStr);
@@ -3561,11 +3898,13 @@ export class AgentService extends Disposable implements IAgentService {
 					// / static seeding). Other URIs fall through to the
 					// subagent / session-default path below.
 					const handled = await this._changesetCoordinator.tryHandleSubscribe(resource, s => this.restoreSession(s));
+					consoleObservableLogger.debug(`subscribe(resource=${resource},clientId=${clientId}): handled → ${handled}`);
 					if (handled) {
 						snapshot = this._stateManager.getSnapshot(resourceStr);
 					} else {
 						// Try subagent restore before regular session restore
 						const parsedSubagent = parseSubagentSessionUri(resource);
+						consoleObservableLogger.debug(`subscribe(resource=${resource},clientId=${clientId}): parsedSubagent → ${parsedSubagent}`);
 						if (parsedSubagent) {
 							await this._restoreSubagentSession(resourceStr, parsedSubagent.parentSession);
 						} else {
@@ -3586,6 +3925,7 @@ export class AgentService extends Disposable implements IAgentService {
 			// is async and updates `_meta.git` once ready, which clients see via
 			// the normal state-update stream.
 			const sessionState = this._stateManager.getSessionState(resourceStr);
+			consoleObservableLogger.debug(`subscribe(resource=${resource},clientId=${clientId}): sessionState → ${sessionState}`);
 			if (!isAhpChatChannel(resourceStr) && sessionState && readSessionGitState(sessionState._meta) === undefined) {
 				const workingDirectory = sessionState.workingDirectories?.[0]
 					? URI.parse(sessionState.workingDirectories[0])
@@ -3602,11 +3942,17 @@ export class AgentService extends Disposable implements IAgentService {
 
 	private _sessionReleaseKey(resource: URI): string {
 		const resourceString = resource.toString();
+		consoleObservableLogger.debug(`_sessionReleaseKey(resource=${resource}): resourceString → ${resourceString}`);
 		const changesetSession = parseChangesetUri(resourceString)?.sessionUri;
+		consoleObservableLogger.debug(`_sessionReleaseKey(resource=${resource}): changesetSession → ${changesetSession}`);
 		const chatSession = parseDefaultChatUri(resourceString);
+		consoleObservableLogger.debug(`_sessionReleaseKey(resource=${resource}): chatSession → ${chatSession}`);
 		let session = URI.parse(changesetSession ?? chatSession ?? resourceString);
+		consoleObservableLogger.debug(`_sessionReleaseKey(resource=${resource}): session → ${session}`);
 		let subagent;
 		while ((subagent = parseSubagentSessionUri(session))) {
+			consoleObservableLogger.debug(`>>> Entering _sessionReleaseKey(resource=${resource})`);
+			consoleObservableLogger.debug(`<<< Exiting _sessionReleaseKey(resource=${resource})`);
 			session = subagent.parentSession;
 		}
 		return session.toString();
@@ -3615,7 +3961,10 @@ export class AgentService extends Disposable implements IAgentService {
 	/** Waits for an armed subagent chat to register (or its wait to time out); returns `undefined` if not armed or never registered. */
 	private async _awaitPendingSubagentChat(subagentChatUri: string): Promise<IStateSnapshot | undefined> {
 		const pending = this._pendingSubagentChats.get(subagentChatUri);
+		consoleObservableLogger.debug(`_awaitPendingSubagentChat(subagentChatUri=${subagentChatUri}): pending → ${pending}`);
 		if (!pending) {
+			consoleObservableLogger.debug(`>>> Entering _awaitPendingSubagentChat(subagentChatUri=${subagentChatUri})`);
+			consoleObservableLogger.debug(`<<< Exiting _awaitPendingSubagentChat(subagentChatUri=${subagentChatUri})`);
 			return undefined;
 		}
 		await pending.p;
@@ -3624,9 +3973,12 @@ export class AgentService extends Disposable implements IAgentService {
 
 	addSubscriber(resource: URI, clientId: string): void {
 		let set = this._resourceSubscribers.get(resource);
+		consoleObservableLogger.debug(`addSubscriber(resource=${resource},clientId=${clientId}): set → ${set}`);
 		const wasUnsubscribed = !set || set.size === 0;
 		if (!set) {
+			consoleObservableLogger.debug(`>>> Entering addSubscriber(resource=${resource},clientId=${clientId})`);
 			set = new Set();
+			consoleObservableLogger.debug(`<<< Exiting addSubscriber(resource=${resource},clientId=${clientId})`);
 			this._resourceSubscribers.set(resource, set);
 		}
 		set.add(clientId);
@@ -3645,7 +3997,10 @@ export class AgentService extends Disposable implements IAgentService {
 
 	unsubscribe(resource: URI, clientId: string): void {
 		const set = this._resourceSubscribers.get(resource);
+		consoleObservableLogger.debug(`unsubscribe(resource=${resource},clientId=${clientId}): set → ${set}`);
 		if (!set) {
+			consoleObservableLogger.debug(`>>> Entering unsubscribe(resource=${resource},clientId=${clientId})`);
+			consoleObservableLogger.debug(`<<< Exiting unsubscribe(resource=${resource},clientId=${clientId})`);
 			return;
 		}
 		set.delete(clientId);
@@ -3675,20 +4030,26 @@ export class AgentService extends Disposable implements IAgentService {
 	}
 
 	private _cancelPendingSessionRelease(resource: URI): void {
+		consoleObservableLogger.debug(`>>> Entering _cancelPendingSessionRelease(resource=${resource})`);
 		this._pendingSessionRelease.deleteAndDispose(this._sessionReleaseResource(resource));
+		consoleObservableLogger.debug(`<<< Exiting _cancelPendingSessionRelease(resource=${resource})`);
 	}
 
 	private _scheduleSessionRelease(resource: URI): void {
 		const session = this._sessionReleaseResource(resource);
 		this._pendingSessionRelease.set(session, disposableTimeout(() => {
+			consoleObservableLogger.debug(`>>> Entering _scheduleSessionRelease(resource=${resource})`);
 			this._pendingSessionRelease.deleteAndDispose(session);
 			void this._maybeEvictIdleSession(session).catch(err => {
 				this._logService.error(err, `[AgentService] Failed to evict idle session ${session.toString()}`);
+			consoleObservableLogger.debug(`<<< Exiting _scheduleSessionRelease(resource=${resource})`);
 			});
 		}, SESSION_RELEASE_GRACE_MS));
 	}
 
 	private _sessionReleaseResource(resource: URI): URI {
+		consoleObservableLogger.debug(`>>> Entering _sessionReleaseResource(resource=${resource})`);
+		consoleObservableLogger.debug(`<<< Exiting _sessionReleaseResource(resource=${resource})`);
 		return URI.parse(this._sessionReleaseKey(resource));
 	}
 
@@ -3717,9 +4078,12 @@ export class AgentService extends Disposable implements IAgentService {
 		// Subagent URIs are backed by the parent session; the parent's GC is
 		// scheduled when its own subscriber count reaches zero.
 		if (parseSubagentSessionUri(resource)) {
+			consoleObservableLogger.debug(`>>> Entering _maybeScheduleSessionGc(resource=${resource})`);
+			consoleObservableLogger.debug(`<<< Exiting _maybeScheduleSessionGc(resource=${resource})`);
 			return false;
 		}
 		const key = resource.toString();
+		consoleObservableLogger.warn(`_maybeScheduleSessionGc(resource=${resource}): key → ${key}`);
 		const state = this._stateManager.getSessionState(key);
 		if (!state) {
 			return false;
@@ -3737,11 +4101,15 @@ export class AgentService extends Disposable implements IAgentService {
 				this._logService.error(err, `[AgentService] GC failed for ${key}`);
 			});
 		}, SESSION_GC_GRACE_MS));
+		consoleObservableLogger.debug(`>>> Entering _runSessionGc(resource=${resource})`);
+		consoleObservableLogger.debug(`<<< Exiting _runSessionGc(resource=${resource})`);
 		return true;
 	}
 
 	private _cancelPendingSessionGc(resource: URI): void {
+		consoleObservableLogger.debug(`>>> Entering _cancelPendingSessionGc(resource=${resource})`);
 		this._pendingSessionGc.deleteAndDispose(resource);
+		consoleObservableLogger.debug(`<<< Exiting _cancelPendingSessionGc(resource=${resource})`);
 	}
 
 	/**
@@ -3780,9 +4148,15 @@ export class AgentService extends Disposable implements IAgentService {
 	 */
 	private async _maybeEvictIdleSession(resource: URI): Promise<void> {
 		const key = resource.toString();
+		consoleObservableLogger.warn(`_maybeEvictIdleSession(resource=${resource}): key → ${key}`);
 		const evictionTarget = this._sessionReleaseResource(resource);
+		consoleObservableLogger.debug(`_maybeEvictIdleSession(resource=${resource}): evictionTarget → ${evictionTarget}`);
 		const evictionTargetKey = evictionTarget.toString();
+		consoleObservableLogger.debug(`_maybeEvictIdleSession(resource=${resource}): evictionTargetKey → ${evictionTargetKey}`);
 		if (this._hasSessionSubscribers(evictionTarget)) {
+			consoleObservableLogger.debug(`>>> Entering _maybeEvictIdleSession(resource=${resource})`);
+			consoleObservableLogger.error(`Exception in _maybeEvictIdleSession(resource=${resource}): ${(err as Error).message}`, err);
+			consoleObservableLogger.debug(`<<< Exiting _maybeEvictIdleSession(resource=${resource})`);
 			return;
 		}
 		// A restore/resume racing this unsubscribe means a client is about to
@@ -3792,6 +4166,7 @@ export class AgentService extends Disposable implements IAgentService {
 			return;
 		}
 		const targetState = this._stateManager.getSessionState(evictionTargetKey);
+		consoleObservableLogger.debug(`_maybeEvictIdleSession(resource=${resource}): targetState → ${targetState}`);
 		if (!targetState) {
 			return;
 		}
@@ -3803,11 +4178,13 @@ export class AgentService extends Disposable implements IAgentService {
 			return;
 		}
 		const chats = this._getSessionChatsInTeardownOrder(evictionTarget);
+		consoleObservableLogger.debug(`_maybeEvictIdleSession(resource=${resource}): chats → ${chats}`);
 		await this._whenSessionDataIdle(evictionTarget);
 		if (this._hasSessionSubscribers(evictionTarget) || this._restoreSessionInFlight.has(evictionTargetKey) || this._releaseSessionInFlight.has(evictionTargetKey)) {
 			return;
 		}
 		const settledState = this._stateManager.getSessionState(evictionTargetKey);
+		consoleObservableLogger.debug(`_maybeEvictIdleSession(resource=${resource}): settledState → ${settledState}`);
 		if (!settledState) {
 			return;
 		}
@@ -3816,6 +4193,7 @@ export class AgentService extends Disposable implements IAgentService {
 			return;
 		}
 		const provider = this._findProviderForSession(evictionTarget);
+		consoleObservableLogger.debug(`_maybeEvictIdleSession(resource=${resource}): provider → ${provider}`);
 		if (!provider) {
 			return;
 		}
@@ -3828,6 +4206,7 @@ export class AgentService extends Disposable implements IAgentService {
 					return;
 				}
 				const currentState = this._stateManager.getSessionState(evictionTargetKey);
+				consoleObservableLogger.debug(`_maybeEvictIdleSession(resource=${resource}): currentState → ${currentState}`);
 				if (this._hasSessionSubscribers(evictionTarget)) {
 					return;
 				}
@@ -3857,8 +4236,10 @@ export class AgentService extends Disposable implements IAgentService {
 	private _hasSessionSubscribers(session: URI): boolean {
 		const sessionKey = this._sessionReleaseKey(session);
 		for (const subscribedUri of this._resourceSubscribers.keys()) {
+			consoleObservableLogger.debug(`>>> Entering _hasSessionSubscribers(session=${session})`);
 			if (this._sessionReleaseKey(subscribedUri) === sessionKey) {
 				return true;
+			consoleObservableLogger.debug(`<<< Exiting _hasSessionSubscribers(session=${session})`);
 			}
 		}
 		return false;
@@ -3867,7 +4248,10 @@ export class AgentService extends Disposable implements IAgentService {
 	private _evictSessionState(evictionTarget: URI, evictionTargetKey: string, triggerKey: string, chats: readonly string[]): void {
 		this._logService.info(`[AgentService] Evicting idle session: ${evictionTargetKey} (triggered by unsubscribe of ${triggerKey})`);
 		const subagentPrefix = buildSubagentSessionUriPrefix(evictionTarget);
+		consoleObservableLogger.debug(`_evictSessionState(evictionTarget=${evictionTarget},evictionTargetKey=${evictionTargetKey},triggerKey=${triggerKey},chats=${chats}): subagentPrefix → ${subagentPrefix}`);
 		for (const cachedKey of this._stateManager.getSessionUrisWithPrefix(subagentPrefix)) {
+			consoleObservableLogger.debug(`>>> Entering _evictSessionState(evictionTarget=${evictionTarget},evictionTargetKey=${evictionTargetKey},triggerKey=${triggerKey},chats=${chats})`);
+			consoleObservableLogger.debug(`<<< Exiting _evictSessionState(evictionTarget=${evictionTarget},evictionTargetKey=${evictionTargetKey},triggerKey=${triggerKey},chats=${chats})`);
 			this._stateManager.removeSession(cachedKey);
 		}
 		this._sideEffects.clearSessionTitleState(evictionTargetKey, chats);
@@ -3877,17 +4261,22 @@ export class AgentService extends Disposable implements IAgentService {
 	// Returns true when a changeset is safe to drop from the in-memory cache.
 	private _isChangesetEvictable(changeset: string): boolean {
 		const changesetUri = URI.parse(changeset);
+		consoleObservableLogger.debug(`_isChangesetEvictable(changeset=${changeset}): changesetUri → ${changesetUri}`);
 		// A direct changeset subscriber is rendering this expanded URI. Keep
 		// the state alive so future envelopes still target an existing object.
 		if (this._resourceSubscribers.has(changesetUri)) {
+			consoleObservableLogger.debug(`>>> Entering _isChangesetEvictable(changeset=${changeset})`);
+			consoleObservableLogger.debug(`<<< Exiting _isChangesetEvictable(changeset=${changeset})`);
 			return false;
 		}
 		const parsed = parseChangesetUri(changeset);
+		consoleObservableLogger.debug(`_isChangesetEvictable(changeset=${changeset}): parsed → ${parsed}`);
 		// This guard only handles recognized changeset URIs; leave anything else alone.
 		if (!parsed) {
 			return false;
 		}
 		const sessionUri = URI.parse(parsed.sessionUri);
+		consoleObservableLogger.debug(`_isChangesetEvictable(changeset=${changeset}): sessionUri → ${sessionUri}`);
 		// A parent-session subscriber can still receive catalogue count updates
 		// from this changeset, so keep the backing state while the session is observed.
 		if (this._resourceSubscribers.has(sessionUri)) {
@@ -3908,10 +4297,13 @@ export class AgentService extends Disposable implements IAgentService {
 
 	private _isSubagentDescendantOf(resource: URI, parent: URI): boolean {
 		let parsed = parseSubagentSessionUri(resource);
+		consoleObservableLogger.debug(`_isSubagentDescendantOf(resource=${resource},parent=${parent}): parsed → ${parsed}`);
 		while (parsed) {
+			consoleObservableLogger.debug(`>>> Entering _isSubagentDescendantOf(resource=${resource},parent=${parent})`);
 			if (isEqual(parsed.parentSession, parent)) {
 				return true;
 			}
+			consoleObservableLogger.debug(`<<< Exiting _isSubagentDescendantOf(resource=${resource},parent=${parent})`);
 			parsed = parseSubagentSessionUri(parsed.parentSession);
 		}
 		return false;
@@ -3931,6 +4323,7 @@ export class AgentService extends Disposable implements IAgentService {
 
 	/** A read/archive toggle carries no intent to open, so it must not trigger legacy adoption on an un-loaded session. */
 	private _isPassiveMetadataAction(action: SessionAction | ChatAction | TerminalAction | ClientChangesetAction | ClientAnnotationsAction | IRootConfigChangedAction): boolean {
+		consoleObservableLogger.debug(`>>> Entering _isPassiveMetadataAction(action=${action})`);
 		return action.type === ActionType.SessionIsReadChanged || action.type === ActionType.SessionIsArchivedChanged;
 	}
 
@@ -3939,6 +4332,7 @@ export class AgentService extends Disposable implements IAgentService {
 			? createUnknownAgentHostClientTelemetryContext(clientContextOrType)
 			: clientContextOrType;
 		this._logService.trace(`[AgentService] dispatchAction: type=${action.type}, clientId=${clientId}, clientSeq=${clientSeq}`, action);
+		consoleObservableLogger.debug(`dispatchAction(channel=${channel},action=${action},clientId=${clientId},clientSeq=${clientSeq},clientContextOrType=${clientContextOrType}): clientContext → ${clientContext}`);
 
 		// Clients dispatch chat (chat) actions against a chat channel
 		// URI. Keep that chat channel for the optimistic state apply and for
@@ -3946,22 +4340,34 @@ export class AgentService extends Disposable implements IAgentService {
 		// URI for all session-scoped work (attachment snapshotting, agent
 		// lookup, telemetry, permissions — all keyed by session).
 		const chatChannel = isAhpChatChannel(channel) ? channel : undefined;
+		consoleObservableLogger.debug(`dispatchAction(channel=${channel},action=${action},clientId=${clientId},clientSeq=${clientSeq},clientContextOrType=${clientContextOrType}): chatChannel → ${chatChannel}`);
 		const sessionChannel = chatChannel ? parseRequiredSessionUriFromChatUri(chatChannel) : channel;
+		consoleObservableLogger.debug(`dispatchAction(channel=${channel},action=${action},clientId=${clientId},clientSeq=${clientSeq},clientContextOrType=${clientContextOrType}): sessionChannel → ${sessionChannel}`);
 		const requiresSessionRestore = (chatChannel !== undefined || isSessionAction(action)) && !this._stateManager.getSessionState(sessionChannel);
+		consoleObservableLogger.debug(`dispatchAction(channel=${channel},action=${action},clientId=${clientId},clientSeq=${clientSeq},clientContextOrType=${clientContextOrType}): requiresSessionRestore → ${requiresSessionRestore}`);
 		const requiresPeerResolution = chatChannel !== undefined && !this._stateManager.getChatState(chatChannel);
+		consoleObservableLogger.debug(`dispatchAction(channel=${channel},action=${action},clientId=${clientId},clientSeq=${clientSeq},clientContextOrType=${clientContextOrType}): requiresPeerResolution → ${requiresPeerResolution}`);
 		const requiresTurnOwnerResolution = action.type === ActionType.ChatTurnStarted && (requiresSessionRestore || (this._getUnresolvedPeerChats(sessionChannel)?.length ?? 0) > 0);
+		consoleObservableLogger.debug(`dispatchAction(channel=${channel},action=${action},clientId=${clientId},clientSeq=${clientSeq},clientContextOrType=${clientContextOrType}): requiresTurnOwnerResolution → ${requiresTurnOwnerResolution}`);
 		const requiresAttachmentRewrite = this._needsAsyncRewrite(sessionChannel, action);
+		consoleObservableLogger.debug(`dispatchAction(channel=${channel},action=${action},clientId=${clientId},clientSeq=${clientSeq},clientContextOrType=${clientContextOrType}): requiresAttachmentRewrite → ${requiresAttachmentRewrite}`);
 		const requiresReviewStateUpdate = action.type === ActionType.ChangesetFilesReviewChanged;
 
 		const pending = this._clientDispatchQueues.get(clientId);
+		consoleObservableLogger.debug(`dispatchAction(channel=${channel},action=${action},clientId=${clientId},clientSeq=${clientSeq},clientContextOrType=${clientContextOrType}): pending → ${pending}`);
 		if (!pending && !requiresSessionRestore && !requiresPeerResolution && !requiresTurnOwnerResolution && !requiresAttachmentRewrite && !requiresReviewStateUpdate) {
+			consoleObservableLogger.debug(`>>> Entering dispatchAction(channel=${channel},action=${action},clientId=${clientId},clientSeq=${clientSeq},clientContextOrType=${clientContextOrType})`);
 			this._dispatchActionNow(channel, sessionChannel, action, clientId, clientSeq, clientContext);
+			consoleObservableLogger.error(`Exception in dispatchAction(channel=${channel},action=${action},clientId=${clientId},clientSeq=${clientSeq},clientContextOrType=${clientContextOrType}): (no error binding)`);
+			consoleObservableLogger.debug(`<<< Exiting dispatchAction(channel=${channel},action=${action},clientId=${clientId},clientSeq=${clientSeq},clientContextOrType=${clientContextOrType})`);
 			return;
 		}
 		const next = (pending ?? Promise.resolve()).then(async () => {
 			if (requiresSessionRestore) {
 				const sessionUri = URI.parse(sessionChannel);
+				consoleObservableLogger.debug(`dispatchAction(channel=${channel},action=${action},clientId=${clientId},clientSeq=${clientSeq},clientContextOrType=${clientContextOrType}): sessionUri → ${sessionUri}`);
 				const subagent = parseSubagentSessionUri(sessionUri);
+				consoleObservableLogger.debug(`dispatchAction(channel=${channel},action=${action},clientId=${clientId},clientSeq=${clientSeq},clientContextOrType=${clientContextOrType}): subagent → ${subagent}`);
 				if (subagent) {
 					await this._restoreSubagentSession(sessionChannel, subagent.parentSession);
 				} else if (this._isPassiveMetadataAction(action) && readSessionEhcliAdoptable(this._stateManager.getSurfacedSessionSummary(sessionChannel)?._meta)) {
@@ -3983,6 +4389,7 @@ export class AgentService extends Disposable implements IAgentService {
 			if (rewritten.type === ActionType.ChangesetFilesReviewChanged) {
 				await this._reviewService.setReviewState(channel, rewritten.files, rewritten.reviewed);
 				const changeset = parseChangesetUri(channel);
+				consoleObservableLogger.debug(`dispatchAction(channel=${channel},action=${action},clientId=${clientId},clientSeq=${clientSeq},clientContextOrType=${clientContextOrType}): changeset → ${changeset}`);
 				if (!changeset) {
 					throw new Error(`Invalid changeset URI: ${channel}`);
 				}
@@ -4010,6 +4417,8 @@ export class AgentService extends Disposable implements IAgentService {
 	private _prepareWorkingDirectoryAction(session: string, action: SessionWorkingDirectoryAction): SessionWorkingDirectoryAction {
 		const state = this._stateManager.getSessionState(session);
 		if (!state || state.lifecycle !== SessionLifecycle.Ready || !state.workingDirectories?.length) {
+			consoleObservableLogger.debug(`>>> Entering _prepareWorkingDirectoryAction(session=${session},action=${action})`);
+			consoleObservableLogger.debug(`<<< Exiting _prepareWorkingDirectoryAction(session=${session},action=${action})`);
 			throw new Error(`Session is not ready for working-directory changes: ${session}`);
 		}
 		if (!readSessionMultiRootMetadata(state._meta)
@@ -4022,9 +4431,12 @@ export class AgentService extends Disposable implements IAgentService {
 		}
 
 		const sessionUri = URI.parse(session);
+		consoleObservableLogger.debug(`_prepareWorkingDirectoryAction(session=${session},action=${action}): sessionUri → ${sessionUri}`);
 		const provider = this._findProviderForSession(sessionUri);
+		consoleObservableLogger.debug(`_prepareWorkingDirectoryAction(session=${session},action=${action}): provider → ${provider}`);
 		const capability = provider?.getDescriptor().capabilities?.multipleWorkingDirectories;
 		if (!provider || !capability) {
+		consoleObservableLogger.debug(`_prepareWorkingDirectoryAction(session=${session},action=${action}): capability → ${capability}`);
 			throw new Error(`Provider does not support dynamic working-directory changes: ${AgentSession.provider(sessionUri) ?? '(unknown)'}`);
 		}
 
@@ -4038,7 +4450,10 @@ export class AgentService extends Disposable implements IAgentService {
 	 */
 	private _withPreservedHostWrittenSessionConfig(session: string, action: SessionConfigChangedAction): SessionConfigChangedAction {
 		const values = this._stateManager.getSessionState(session)?.config?.values;
+		consoleObservableLogger.debug(`_withPreservedHostWrittenSessionConfig(session=${session},action=${action}): values → ${values}`);
 		if (!values) {
+			consoleObservableLogger.debug(`>>> Entering _withPreservedHostWrittenSessionConfig(session=${session},action=${action})`);
+			consoleObservableLogger.debug(`<<< Exiting _withPreservedHostWrittenSessionConfig(session=${session},action=${action})`);
 			return action;
 		}
 		let preserved: Record<string, unknown> | undefined;
@@ -4054,7 +4469,9 @@ export class AgentService extends Disposable implements IAgentService {
 	private _dispatchActionNow(channel: string, sessionChannel: string, action: SessionAction | ChatAction | TerminalAction | ClientChangesetAction | ClientAnnotationsAction | IRootConfigChangedAction, clientId: string, clientSeq: number, clientContext: IAgentHostClientTelemetryContext): void {
 		const origin = { clientId, clientSeq };
 		if (action.type === ActionType.ChatTurnStarted && this._isTurnIdUsedByAnotherChat(sessionChannel, channel, action.turnId)) {
+			consoleObservableLogger.debug(`>>> Entering _dispatchActionNow(channel=${channel},sessionChannel=${sessionChannel},action=${action},clientId=${clientId},clientSeq=${clientSeq},clientContext=${clientContext})`);
 			this._stateManager.rejectClientAction(channel, action, origin, 'Turn id is already used by another chat in this session.');
+			consoleObservableLogger.debug(`<<< Exiting _dispatchActionNow(channel=${channel},sessionChannel=${sessionChannel},action=${action},clientId=${clientId},clientSeq=${clientSeq},clientContext=${clientContext})`);
 			return;
 		}
 		// Host-owned session config carries merge authorization (bound pull request,
@@ -4063,6 +4480,7 @@ export class AgentService extends Disposable implements IAgentService {
 		if (action.type === ActionType.SessionConfigChanged) {
 			const configAction = action as SessionConfigChangedAction;
 			const forbidden = HOST_WRITTEN_SESSION_CONFIG_KEYS.filter(key => Object.hasOwn(configAction.config, key));
+			consoleObservableLogger.debug(`_dispatchActionNow(channel=${channel},sessionChannel=${sessionChannel},action=${action},clientId=${clientId},clientSeq=${clientSeq},clientContext=${clientContext}): forbidden → ${forbidden}`);
 			if (forbidden.length > 0) {
 				this._stateManager.rejectClientAction(channel, action, origin, `Session config keys are host-owned and cannot be set by a client: ${forbidden.join(', ')}.`);
 				return;
@@ -4083,6 +4501,7 @@ export class AgentService extends Disposable implements IAgentService {
 			try {
 				action = this._prepareWorkingDirectoryAction(sessionChannel, action);
 			} catch (error) {
+				consoleObservableLogger.debug(`_dispatchActionNow(channel=${channel},sessionChannel=${sessionChannel},action=${action},clientId=${clientId},clientSeq=${clientSeq},clientContext=${clientContext}): action → ${action}`);
 				this._stateManager.rejectClientAction(channel, action, origin, toErrorMessage(error));
 				return;
 			}
@@ -4098,40 +4517,55 @@ export class AgentService extends Disposable implements IAgentService {
 		this._sideEffects.handleAction(channel, action, clientId, clientContext);
 	}
 	private _getUnresolvedPeerChats(sessionChannel: string): readonly string[] | undefined {
+		consoleObservableLogger.debug(`>>> Entering _getUnresolvedPeerChats(sessionChannel=${sessionChannel})`);
+		consoleObservableLogger.debug(`<<< Exiting _getUnresolvedPeerChats(sessionChannel=${sessionChannel})`);
 		return this._stateManager.getSessionState(sessionChannel)?.chats.filter(chat => !isDefaultChatUri(chat.resource) && !this._stateManager.getChatState(chat.resource)).map(chat => chat.resource);
 	}
 
 	private async _resolvePeerChatsForTurnValidation(sessionChannel: string): Promise<void> {
 		while (true) {
+			consoleObservableLogger.debug(`>>> Entering _resolvePeerChatsForTurnValidation(sessionChannel=${sessionChannel})`);
 			const unresolvedChats = this._getUnresolvedPeerChats(sessionChannel);
 			if (!unresolvedChats) { throw new Error('Cannot validate turn id for unknown session'); }
+			consoleObservableLogger.debug(`_resolvePeerChatsForTurnValidation(sessionChannel=${sessionChannel}): unresolvedChats → ${unresolvedChats}`);
 			if (unresolvedChats.length === 0) { return; }
 			await Promise.all(unresolvedChats.map(async chat => {
 				if (!await this._stateManager.resolveChatState(chat)) { throw new Error('Cannot resolve peer chat for turn id validation'); }
+				consoleObservableLogger.debug(`<<< Exiting _resolvePeerChatsForTurnValidation(sessionChannel=${sessionChannel})`);
 			}));
 		}
 	}
 	private _isTurnIdUsedByAnotherChat(sessionChannel: string, chatChannel: string, turnId: string): boolean {
 		const sessionState = this._stateManager.getSessionState(sessionChannel);
+		consoleObservableLogger.debug(`_isTurnIdUsedByAnotherChat(sessionChannel=${sessionChannel},chatChannel=${chatChannel},turnId=${turnId}): sessionState → ${sessionState}`);
 		if (!sessionState) { return false; }
 		if (sessionState.defaultChat !== chatChannel && (sessionState.activeTurn?.id === turnId || (sessionState.turns ?? []).some(turn => turn.id === turnId))) { return true; }
 		for (const chat of sessionState.chats ?? []) {
+			consoleObservableLogger.debug(`>>> Entering _isTurnIdUsedByAnotherChat(sessionChannel=${sessionChannel},chatChannel=${chatChannel},turnId=${turnId})`);
 			if (chat.resource === chatChannel || isDefaultChatUri(chat.resource)) { continue; }
 			const chatState = this._stateManager.getChatState(chat.resource);
 			if (chatState?.activeTurn?.id === turnId || chatState?.turns.some(turn => turn.id === turnId)) { return true; }
+			consoleObservableLogger.debug(`_isTurnIdUsedByAnotherChat(sessionChannel=${sessionChannel},chatChannel=${chatChannel},turnId=${turnId}): chatState → ${chatState}`);
 		}
 		return false;
 	}
 
 	private _needsAsyncRewrite(sessionURI: string, action: SessionAction | ChatAction | TerminalAction | ClientChangesetAction | ClientAnnotationsAction | IRootConfigChangedAction): action is ChatTurnStartedAction | ChatPendingMessageSetAction {
 		if (action.type !== ActionType.ChatTurnStarted && action.type !== ActionType.ChatPendingMessageSet) {
+			consoleObservableLogger.debug(`>>> Entering _needsAsyncRewrite(sessionURI=${sessionURI},action=${action})`);
+			consoleObservableLogger.debug(`<<< Exiting _needsAsyncRewrite(sessionURI=${sessionURI},action=${action})`);
 			return false;
 		}
 		const attachmentsRootStr = this._attachmentsRoot(sessionURI).toString();
+		consoleObservableLogger.debug(`_needsAsyncRewrite(sessionURI=${sessionURI},action=${action}): attachmentsRootStr → ${attachmentsRootStr}`);
+		consoleObservableLogger.debug('>>> Entering write()');
+		consoleObservableLogger.debug('<<< Exiting write()');
 		return !!action.message.attachments?.some(a => this._isRewritableAttachment(a, attachmentsRootStr));
 	}
 	private _isRewritableAttachment(attachment: MessageAttachment, attachmentsRootStr: string): boolean {
 		if (attachment.type === MessageAttachmentKind.EmbeddedResource) {
+			consoleObservableLogger.debug(`>>> Entering _isRewritableAttachment(attachment=${attachment},attachmentsRootStr=${attachmentsRootStr})`);
+			consoleObservableLogger.debug(`<<< Exiting _isRewritableAttachment(attachment=${attachment},attachmentsRootStr=${attachmentsRootStr})`);
 			return true;
 		}
 		if (attachment.type === MessageAttachmentKind.Resource) {
@@ -4149,6 +4583,8 @@ export class AgentService extends Disposable implements IAgentService {
 	}
 
 	private _attachmentsRoot(sessionURI: string): URI {
+		consoleObservableLogger.debug(`>>> Entering _attachmentsRoot(sessionURI=${sessionURI})`);
+		consoleObservableLogger.debug(`<<< Exiting _attachmentsRoot(sessionURI=${sessionURI})`);
 		return joinPath(this._sessionDataService.getSessionDataDir(URI.parse(sessionURI)), SESSION_ATTACHMENTS_DIRNAME);
 	}
 
@@ -4182,12 +4618,15 @@ export class AgentService extends Disposable implements IAgentService {
 	private async _rewriteSingleAttachment(attachment: MessageAttachment, attachmentsRoot: URI, attachmentsRootStr: string, clientId: string): Promise<MessageAttachment> {
 		try {
 			if (attachment.type === MessageAttachmentKind.EmbeddedResource) {
+				consoleObservableLogger.debug(`>>> Entering _rewriteSingleAttachment(attachment=${attachment},attachmentsRoot=${attachmentsRoot},attachmentsRootStr=${attachmentsRootStr},clientId=${clientId})`);
 				const bytes = decodeBase64(attachment.data).buffer;
 				const basename = this._attachmentBasename(attachment.label, attachment.contentType);
+				consoleObservableLogger.debug(`<<< Exiting _rewriteSingleAttachment(attachment=${attachment},attachmentsRoot=${attachmentsRoot},attachmentsRootStr=${attachmentsRootStr},clientId=${clientId})`);
 				return this._writeAndRewrite(attachment, bytes, basename, attachmentsRoot);
 			}
 			if (attachment.type === MessageAttachmentKind.Resource && this._isRewritableAttachment(attachment, attachmentsRootStr)) {
 				const originalUri = URI.parse(attachment.uri);
+				consoleObservableLogger.debug(`_rewriteSingleAttachment(attachment=${attachment},attachmentsRoot=${attachmentsRoot},attachmentsRootStr=${attachmentsRootStr},clientId=${clientId}): originalUri → ${originalUri}`);
 				// If the attachment references a file that already exists on the agent
 				// host side, leave it untouched rather than snapshotting a client copy (#319314).
 				if (originalUri.scheme === Schemas.file && await this._fileExistsSafe(originalUri)) {
@@ -4195,7 +4634,9 @@ export class AgentService extends Disposable implements IAgentService {
 				}
 
 				const bytes = await this._readClientResource(originalUri, clientId);
+				consoleObservableLogger.debug(`_rewriteSingleAttachment(attachment=${attachment},attachmentsRoot=${attachmentsRoot},attachmentsRootStr=${attachmentsRootStr},clientId=${clientId}): bytes → ${bytes}`);
 				const basename = this._attachmentBasename(attachment.label, getMediaMime(originalUri.path));
+				consoleObservableLogger.debug(`_rewriteSingleAttachment(attachment=${attachment},attachmentsRoot=${attachmentsRoot},attachmentsRootStr=${attachmentsRootStr},clientId=${clientId}): basename → ${basename}`);
 				return this._writeAndRewrite(attachment, bytes, basename, attachmentsRoot);
 			}
 		} catch (err) {
@@ -4209,9 +4650,11 @@ export class AgentService extends Disposable implements IAgentService {
 	 * is registered for the URI scheme), returning `false` in that case.
 	 */
 	private async _fileExistsSafe(uri: URI): Promise<boolean> {
+		consoleObservableLogger.debug(`>>> Entering _fileExistsSafe(uri=${uri})`);
 		try {
 			return await this._fileService.exists(uri);
 		} catch {
+			consoleObservableLogger.debug(`<<< Exiting _fileExistsSafe(uri=${uri})`);
 			return false;
 		}
 	}
@@ -4229,14 +4672,17 @@ export class AgentService extends Disposable implements IAgentService {
 			const contents = await this._fileService.readFile(proxiedUri);
 			return contents.value.buffer;
 		} catch (err) {
+			consoleObservableLogger.debug(`>>> Entering _readClientResource(originalUri=${originalUri},clientId=${clientId})`);
 			if (proxiedUri !== originalUri) {
 				try {
 					const contents = await this._fileService.readFile(originalUri);
+					consoleObservableLogger.debug(`_readClientResource(originalUri=${originalUri},clientId=${clientId}): contents → ${contents}`);
 					return contents.value.buffer;
 				} catch {
 					// ignore
 				}
 			}
+			consoleObservableLogger.debug(`<<< Exiting _readClientResource(originalUri=${originalUri},clientId=${clientId})`);
 			throw err;
 		}
 	}
@@ -4272,6 +4718,7 @@ export class AgentService extends Disposable implements IAgentService {
 	private _attachmentBasename(label: string, contentType: string | undefined): string {
 		const safeLabel = (label || 'attachment').replace(/[\\/:*?"<>|\u0000-\u001f]/g, '_');
 		if (resourcesExtname(URI.file(safeLabel))) {
+			consoleObservableLogger.debug(`>>> Entering _attachmentBasename(label=${label},contentType=${contentType})`);
 			return safeLabel;
 		}
 		const ext = contentType ? getExtensionForMimeType(contentType) : undefined;
@@ -4283,10 +4730,14 @@ export class AgentService extends Disposable implements IAgentService {
 		try {
 			stat = await this._fileService.resolve(uri);
 		} catch {
+			consoleObservableLogger.debug(`resourceList(uri=${uri}): stat → ${stat}`);
 			throw new ProtocolError(AhpErrorCodes.NotFound, `Directory not found: ${uri.toString()}`);
 		}
 
 		if (!stat.isDirectory) {
+			consoleObservableLogger.debug(`>>> Entering resourceList(uri=${uri})`);
+			consoleObservableLogger.error(`Exception in resourceList(uri=${uri}): (no error binding)`);
+			consoleObservableLogger.debug(`<<< Exiting resourceList(uri=${uri})`);
 			throw new ProtocolError(AhpErrorCodes.NotFound, `Not a directory: ${uri.toString()}`);
 		}
 
@@ -4299,12 +4750,16 @@ export class AgentService extends Disposable implements IAgentService {
 
 	async restoreSession(session: URI): Promise<void> {
 		const sessionStr = session.toString();
+		consoleObservableLogger.debug(`restoreSession(session=${session}): sessionStr → ${sessionStr}`);
 		this._cancelPendingSessionGc(session);
 		this._cancelPendingSessionRelease(session);
 		await this._releaseSessionInFlight.get(sessionStr);
 
 		const inFlight = this._restoreSessionInFlight.get(sessionStr);
+		consoleObservableLogger.debug(`restoreSession(session=${session}): inFlight → ${inFlight}`);
 		if (inFlight) {
+			consoleObservableLogger.debug(`>>> Entering restoreSession(session=${session})`);
+			consoleObservableLogger.debug(`<<< Exiting restoreSession(session=${session})`);
 			return inFlight;
 		}
 
@@ -4313,6 +4768,7 @@ export class AgentService extends Disposable implements IAgentService {
 		}
 
 		const restore = this._doRestoreSession(session, sessionStr);
+		consoleObservableLogger.debug(`restoreSession(session=${session}): restore → ${restore}`);
 		this._restoreSessionInFlight.set(sessionStr, restore);
 		try {
 			await restore;
@@ -4345,9 +4801,13 @@ export class AgentService extends Disposable implements IAgentService {
 
 	private async _doRestoreSession(session: URI, sessionStr: string): Promise<void> {
 		if (this._stateManager.getSessionState(sessionStr)) {
+			consoleObservableLogger.debug(`>>> Entering _doRestoreSession(session=${session},sessionStr=${sessionStr})`);
+			consoleObservableLogger.error(`Exception in _doRestoreSession(session=${session},sessionStr=${sessionStr}): ${(err as Error).message}`, err);
+			consoleObservableLogger.debug(`<<< Exiting _doRestoreSession(session=${session},sessionStr=${sessionStr})`);
 			return;
 		}
 		const agent = this._findProviderForSession(session);
+		consoleObservableLogger.debug(`_doRestoreSession(session=${session},sessionStr=${sessionStr}): agent → ${agent}`);
 		if (!agent) {
 			throw new ProtocolError(AHP_SESSION_NOT_FOUND, `No agent for session: ${sessionStr}`);
 		}
@@ -4361,15 +4821,19 @@ export class AgentService extends Disposable implements IAgentService {
 			throw new ProtocolError(AHP_SESSION_NOT_FOUND, `Session was explicitly deleted: ${sessionStr}`);
 		}
 		const registeredSession = (await this._listRegisteredSessions()).find(entry => entry.session.toString() === sessionStr);
+		consoleObservableLogger.debug(`_doRestoreSession(session=${session},sessionStr=${sessionStr}): registeredSession → ${registeredSession}`);
 		const external = registeredSession?.external ?? false;
 
 		// Adopt-on-open for a surfaced un-adopted legacy Copilot CLI session, strictly gated on the live migrate setting (a no-op for native / already-adopted sessions).
 		const migrateLegacyEnabled = this._configurationService.getRootValue(platformRootSchema, AgentHostMigrateLegacyCopilotCliEnabledConfigKey) === true;
+		consoleObservableLogger.debug(`_doRestoreSession(session=${session},sessionStr=${sessionStr}): migrateLegacyEnabled → ${migrateLegacyEnabled}`);
 		const migrationStartTime = Date.now();
+		consoleObservableLogger.debug(`_doRestoreSession(session=${session},sessionStr=${sessionStr}): migrationStartTime → ${migrationStartTime}`);
 		let adoption: IAgentChatAdoptionResult = { adopted: false, eligible: false };
 		if (!external && migrateLegacyEnabled && agent.ensureChatAdopted) {
 			try {
 				const defaultChat = URI.parse(buildDefaultChatUri(session));
+				consoleObservableLogger.debug(`_doRestoreSession(session=${session},sessionStr=${sessionStr}): defaultChat → ${defaultChat}`);
 				adoption = await agent.ensureChatAdopted(defaultChat, this._chatContext(session, defaultChat));
 			} catch (err) {
 				// Adoption itself threw — a genuine migration failure worth surfacing.
@@ -4384,6 +4848,7 @@ export class AgentService extends Disposable implements IAgentService {
 		// adoption is surfaced as a migration failure.
 		try {
 			const facts = await this._restoreSessionState(agent, session, sessionStr, adopted, external, registeredSession?.source ?? 'restore');
+			consoleObservableLogger.debug(`_doRestoreSession(session=${session},sessionStr=${sessionStr}): facts → ${facts}`);
 			await this._restoreAnnotations(session);
 			if (adopted) {
 				this._reportLegacyMigration(agent.id, 'migrated', migrationStartTime, facts);
@@ -4402,15 +4867,20 @@ export class AgentService extends Disposable implements IAgentService {
 
 	private async _restoreAnnotations(session: URI): Promise<void> {
 		const sessionStr = session.toString();
+		consoleObservableLogger.debug(`_restoreAnnotations(session=${session}): sessionStr → ${sessionStr}`);
 		if (this._stateManager.getAnnotationsState(buildAnnotationsUri(sessionStr))) {
+			consoleObservableLogger.debug(`>>> Entering _restoreAnnotations(session=${session})`);
+			consoleObservableLogger.debug(`<<< Exiting _restoreAnnotations(session=${session})`);
 			return;
 		}
 		const inFlight = this._restoreAnnotationsInFlight.get(sessionStr);
+		consoleObservableLogger.debug(`_restoreAnnotations(session=${session}): inFlight → ${inFlight}`);
 		if (inFlight) {
 			await inFlight;
 			return;
 		}
 		const restore = this._doRestoreAnnotations(session);
+		consoleObservableLogger.debug(`_restoreAnnotations(session=${session}): restore → ${restore}`);
 		this._restoreAnnotationsInFlight.set(sessionStr, restore);
 		try {
 			await restore;
@@ -4428,6 +4898,7 @@ export class AgentService extends Disposable implements IAgentService {
 	 */
 	private async _ensureAnnotationsRestored(sessionUri: string): Promise<void> {
 		if (this._stateManager.getAnnotationsState(buildAnnotationsUri(sessionUri))) {
+			consoleObservableLogger.debug(`>>> Entering _ensureAnnotationsRestored(sessionUri=${sessionUri})`);
 			return;
 		}
 		await this._restoreSessionInFlight.get(sessionUri);
@@ -4447,8 +4918,11 @@ export class AgentService extends Disposable implements IAgentService {
 	/** Reads persisted annotations into state. */
 	private async _doRestoreAnnotations(session: URI): Promise<void> {
 		const storage = this._annotationsStorage(session);
+		consoleObservableLogger.debug(`_doRestoreAnnotations(session=${session}): storage → ${storage}`);
 		const refPromise = this._sessionDataService.tryOpenDatabase?.(storage.session);
 		if (!refPromise) {
+			consoleObservableLogger.debug(`>>> Entering _doRestoreAnnotations(session=${session})`);
+			consoleObservableLogger.debug(`<<< Exiting _doRestoreAnnotations(session=${session})`);
 			return;
 		}
 		try {
@@ -4458,6 +4932,7 @@ export class AgentService extends Disposable implements IAgentService {
 			}
 			try {
 				const raw = await ref.object.getMetadata(storage.key);
+				consoleObservableLogger.debug(`_doRestoreAnnotations(session=${session}): raw → ${raw}`);
 				if (!raw) {
 					return;
 				}
@@ -4808,9 +5283,12 @@ export class AgentService extends Disposable implements IAgentService {
 	 */
 	private async _restorePeerChats(agent: IAgent, session: URI): Promise<void> {
 		const persisted = await this._readPersistedPeerChatCatalog(session);
+		consoleObservableLogger.debug(`_restorePeerChats(agent=${agent},session=${session}): persisted → ${persisted}`);
 		if (persisted !== undefined) {
+			consoleObservableLogger.debug(`>>> Entering _restorePeerChats(agent=${agent},session=${session})`);
 			// The orchestrator owns the catalog: enumerate from it.
 			await this._restorePeerChatsFromCatalog(session, persisted);
+			consoleObservableLogger.debug(`<<< Exiting _restorePeerChats(agent=${agent},session=${session})`);
 			return;
 		}
 		// No orchestrator catalog yet: one-time migration from legacy `*.chats`.
@@ -4828,10 +5306,13 @@ export class AgentService extends Disposable implements IAgentService {
 	 */
 	private async _migrateLegacyPeerChats(agent: IAgent, session: URI): Promise<void> {
 		const legacy = await agent.listLegacyChatBackings?.(session);
+		consoleObservableLogger.debug(`_migrateLegacyPeerChats(agent=${agent},session=${session}): legacy → ${legacy}`);
 		if (!legacy || legacy.length === 0) {
+			consoleObservableLogger.debug(`>>> Entering _migrateLegacyPeerChats(agent=${agent},session=${session})`);
 			// Write an empty catalog sentinel so `_readPersistedPeerChatCatalog`
 			// returns `[]` on subsequent restores and this migration never re-runs.
 			await this._enqueuePeerChatCatalogWrite(session, () => []);
+			consoleObservableLogger.debug(`<<< Exiting _migrateLegacyPeerChats(agent=${agent},session=${session})`);
 			return;
 		}
 		const entries: IPersistedPeerChat[] = legacy.map(chat => ({
@@ -4854,6 +5335,7 @@ export class AgentService extends Disposable implements IAgentService {
 	 */
 	private async _restorePeerChatsFromCatalog(session: URI, entries: readonly IPersistedPeerChat[]): Promise<void> {
 		const restored = await Promise.all(entries.map(async (entry) => {
+			consoleObservableLogger.debug(`>>> Entering _restorePeerChatsFromCatalog(session=${session},entries=${entries})`);
 			let chatUri: URI;
 			try {
 				chatUri = URI.parse(entry.uri);
@@ -4865,6 +5347,8 @@ export class AgentService extends Disposable implements IAgentService {
 				this._readPersistedChatTitle(session, chatUri),
 				this._getChatDraft(session, chatUri),
 			]);
+			consoleObservableLogger.error(`Exception in _restorePeerChatsFromCatalog(session=${session},entries=${entries}): ${(err as Error).message}`, err);
+			consoleObservableLogger.debug(`<<< Exiting _restorePeerChatsFromCatalog(session=${session},entries=${entries})`);
 			return { chatUri, title, draft, providerData: entry.providerData, origin: entry.origin };
 		}));
 		for (const item of restored) {
@@ -4920,8 +5404,12 @@ export class AgentService extends Disposable implements IAgentService {
 	 */
 	private _onChatDataChanged(e: IAgentChatDataChange): void {
 		const sessionStr = parseDefaultChatUri(e.chat);
+		consoleObservableLogger.debug(`_onChatDataChanged(e=${e}): sessionStr → ${sessionStr}`);
 		if (sessionStr === undefined) {
+			consoleObservableLogger.debug(`>>> Entering _onChatDataChanged(e=${e})`);
 			this._logService.warn(`[AgentService] onDidChangeChatData for malformed chat URI: ${e.chat.toString()}`);
+			consoleObservableLogger.error(`Exception in _onChatDataChanged(e=${e}): (no error binding)`);
+			consoleObservableLogger.debug(`<<< Exiting _onChatDataChanged(e=${e})`);
 			return;
 		}
 		if (isDefaultChatUri(e.chat)) {
@@ -4934,6 +5422,7 @@ export class AgentService extends Disposable implements IAgentService {
 			return;
 		}
 		this._stateManager.updateChatProviderData(e.chat.toString(), e.providerData);
+		consoleObservableLogger.debug(`_onChatDataChanged(e=${e}): session → ${session}`);
 		void this._persistPeerChat(URI.parse(sessionStr), e.chat, e.providerData)
 			.catch(err => this._logService.error(err, `[AgentService] Failed to persist peer-chat backing for ${e.chat.toString()}`));
 	}
@@ -4948,7 +5437,9 @@ export class AgentService extends Disposable implements IAgentService {
 	private _sequenceSpawnedChat(signal: AgentSignal): void {
 		const spawn = SubagentChatSignal.toSpawnEvent(signal);
 		if (spawn) {
+			consoleObservableLogger.debug(`>>> Entering _sequenceSpawnedChat(signal=${signal})`);
 			this._onChatSpawned(spawn);
+			consoleObservableLogger.debug(`<<< Exiting _sequenceSpawnedChat(signal=${signal})`);
 		}
 	}
 
@@ -4956,6 +5447,7 @@ export class AgentService extends Disposable implements IAgentService {
 	private _trackPendingSubagentChatFromEnvelope(envelope: ActionEnvelope): void {
 		const { channel, action } = envelope;
 		if (action.type === ActionType.ChatToolCallStart || action.type === ActionType.ChatToolCallDelta || action.type === ActionType.ChatToolCallReady) {
+			consoleObservableLogger.debug(`>>> Entering _trackPendingSubagentChatFromEnvelope(envelope=${envelope})`);
 			const key = `${channel}:${action.toolCallId}`;
 			// Providers stamp `toolKind`/`subagentChatUri` on whichever action
 			// first reveals it (Copilot at Start, Claude at Ready) — later
@@ -4975,11 +5467,14 @@ export class AgentService extends Disposable implements IAgentService {
 			// later ChatToolCallConfirmed can arm the wait once (if ever)
 			// confirmed, without timing out while the user is still deciding.
 			this._pendingSubagentToolCalls.set(key, subagentChatUri);
+			consoleObservableLogger.debug(`<<< Exiting _trackPendingSubagentChatFromEnvelope(envelope=${envelope})`);
 			return;
 		}
 		if (action.type === ActionType.ChatToolCallConfirmed) {
 			const key = `${channel}:${action.toolCallId}`;
+			consoleObservableLogger.warn(`_trackPendingSubagentChatFromEnvelope(envelope=${envelope}): key → ${key}`);
 			const subagentChatUri = this._pendingSubagentToolCalls.get(key);
+			consoleObservableLogger.debug(`_trackPendingSubagentChatFromEnvelope(envelope=${envelope}): subagentChatUri → ${subagentChatUri}`);
 			if (subagentChatUri === undefined) {
 				return;
 			}
@@ -5000,9 +5495,12 @@ export class AgentService extends Disposable implements IAgentService {
 
 	private _armPendingSubagentChat(subagentChatUri: string): void {
 		if (this._pendingSubagentChats.has(subagentChatUri) || this._stateManager.getSnapshot(subagentChatUri)) {
+			consoleObservableLogger.debug(`>>> Entering _armPendingSubagentChat(subagentChatUri=${subagentChatUri})`);
+			consoleObservableLogger.debug(`<<< Exiting _armPendingSubagentChat(subagentChatUri=${subagentChatUri})`);
 			return;
 		}
 		const deferred = new DeferredPromise<void>();
+		consoleObservableLogger.debug(`_armPendingSubagentChat(subagentChatUri=${subagentChatUri}): deferred → ${deferred}`);
 		this._pendingSubagentChats.set(subagentChatUri, deferred);
 		this._pendingSubagentChatTimeouts.set(subagentChatUri, disposableTimeout(() => {
 			this._pendingSubagentChats.delete(subagentChatUri);
@@ -5013,7 +5511,10 @@ export class AgentService extends Disposable implements IAgentService {
 
 	private _resolvePendingSubagentChat(resource: string): void {
 		const deferred = this._pendingSubagentChats.get(resource);
+		consoleObservableLogger.debug(`_resolvePendingSubagentChat(resource=${resource}): deferred → ${deferred}`);
 		if (!deferred) {
+			consoleObservableLogger.debug(`>>> Entering _resolvePendingSubagentChat(resource=${resource})`);
+			consoleObservableLogger.debug(`<<< Exiting _resolvePendingSubagentChat(resource=${resource})`);
 			return;
 		}
 		this._pendingSubagentChats.delete(resource);
@@ -5031,6 +5532,7 @@ export class AgentService extends Disposable implements IAgentService {
 	 * transient children re-derived from the parent's event log on restore.
 	 */
 	private _onChatSpawned(e: IAgentSpawnChatEvent): void {
+		consoleObservableLogger.debug(`>>> Entering _onChatSpawned(e=${e})`);
 		this._stateManager.addChat(e.session.toString(), e.chat.toString(), {
 			...(e.title !== undefined ? { title: e.title } : {}),
 			...(e.parent ? {
@@ -5042,6 +5544,7 @@ export class AgentService extends Disposable implements IAgentService {
 			} : {}),
 		});
 		this._resolvePendingSubagentChat(e.chat.toString());
+		consoleObservableLogger.debug(`<<< Exiting _onChatSpawned(e=${e})`);
 	}
 
 	/**
@@ -5059,6 +5562,7 @@ export class AgentService extends Disposable implements IAgentService {
 		const providerData = created.chat?.providerData;
 		let providerDataError: Error | undefined;
 		if (providerData !== undefined) {
+			consoleObservableLogger.debug(`>>> Entering _persistDefaultChatBacking(created=${created})`);
 			const ref = this._sessionDataService.openDatabase(created.session);
 			try {
 				await ref.object.setMetadata(DEFAULT_CHAT_PROVIDER_DATA_METADATA_KEY, providerData);
@@ -5067,6 +5571,8 @@ export class AgentService extends Disposable implements IAgentService {
 				providerDataError = err instanceof Error ? err : new Error(String(err));
 			} finally {
 				ref.dispose();
+			consoleObservableLogger.error(`Exception in _persistDefaultChatBacking(created=${created}): ${(err as Error).message}`, err);
+			consoleObservableLogger.debug(`<<< Exiting _persistDefaultChatBacking(created=${created})`);
 			}
 		}
 		if (created.chat?.backingSession) {
@@ -5080,6 +5586,8 @@ export class AgentService extends Disposable implements IAgentService {
 	private async _readDefaultChatProviderData(session: URI): Promise<string | undefined> {
 		const ref = await this._sessionDataService.tryOpenDatabase?.(session);
 		if (!ref) {
+			consoleObservableLogger.debug(`>>> Entering _readDefaultChatProviderData(session=${session})`);
+			consoleObservableLogger.debug(`<<< Exiting _readDefaultChatProviderData(session=${session})`);
 			return undefined;
 		}
 		try {
@@ -5101,14 +5609,18 @@ export class AgentService extends Disposable implements IAgentService {
 	private async _readPersistedPeerChatCatalog(session: URI): Promise<IPersistedPeerChat[] | undefined> {
 		const ref = await this._sessionDataService.tryOpenDatabase?.(session);
 		if (!ref) {
+			consoleObservableLogger.debug(`>>> Entering _readPersistedPeerChatCatalog(session=${session})`);
+			consoleObservableLogger.debug(`<<< Exiting _readPersistedPeerChatCatalog(session=${session})`);
 			return undefined;
 		}
 		try {
 			const raw = await ref.object.getMetadata(PEER_CHATS_METADATA_KEY);
+			consoleObservableLogger.debug(`_readPersistedPeerChatCatalog(session=${session}): raw → ${raw}`);
 			if (raw === undefined) {
 				return undefined;
 			}
 			const parsed = JSON.parse(raw);
+			consoleObservableLogger.debug(`_readPersistedPeerChatCatalog(session=${session}): parsed → ${parsed}`);
 			if (!Array.isArray(parsed)) {
 				this._logService.warn(`[AgentService] Ignoring malformed peer-chat catalog for ${session.toString()}`);
 				return undefined;
@@ -5142,11 +5654,13 @@ export class AgentService extends Disposable implements IAgentService {
 	private async _markChatBacking(backingSession: URI, chat: URI): Promise<void> {
 		const backingSessionStr = backingSession.toString();
 		const write = async (): Promise<void> => {
+			consoleObservableLogger.debug(`>>> Entering _markChatBacking(backingSession=${backingSession},chat=${chat})`);
 			const ref = this._sessionDataService.openDatabase(backingSession);
 			try {
 				await ref.object.setMetadata(CHAT_BACKING_METADATA_KEY, chat.toString());
 			} finally {
 				ref.dispose();
+			consoleObservableLogger.debug(`<<< Exiting _markChatBacking(backingSession=${backingSession},chat=${chat})`);
 			}
 		};
 		try {
@@ -5175,6 +5689,7 @@ export class AgentService extends Disposable implements IAgentService {
 	 */
 	private _persistPeerChat(session: URI, chat: URI, providerData: string | undefined, origin?: ChatOrigin): Promise<void> {
 		const chatUri = chat.toString();
+		consoleObservableLogger.debug(`>>> Entering _persistPeerChat(session=${session},chat=${chat},providerData=${providerData},origin=${origin})`);
 		return this._enqueuePeerChatCatalogWrite(session, entries => {
 			const existing = entries.find(entry => entry.uri === chatUri);
 			const effectiveOrigin = origin ?? existing?.origin;
@@ -5193,7 +5708,9 @@ export class AgentService extends Disposable implements IAgentService {
 	 * per session via {@link _enqueuePeerChatCatalogWrite}.
 	 */
 	private _removePersistedPeerChat(session: URI, chat: URI): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering _removePersistedPeerChat(session=${session},chat=${chat})`);
 		const chatUri = chat.toString();
+		consoleObservableLogger.debug(`_removePersistedPeerChat(session=${session},chat=${chat}): chatUri → ${chatUri}`);
 		return this._enqueuePeerChatCatalogWrite(session, entries => entries.filter(entry => entry.uri !== chatUri));
 	}
 
@@ -5253,6 +5770,8 @@ export class AgentService extends Disposable implements IAgentService {
 	private async _readPersistedChatTitle(session: URI, chatUri: URI): Promise<string | undefined> {
 		const ref = await this._sessionDataService.tryOpenDatabase?.(session);
 		if (!ref) {
+			consoleObservableLogger.debug(`>>> Entering _readPersistedChatTitle(session=${session},chatUri=${chatUri})`);
+			consoleObservableLogger.debug(`<<< Exiting _readPersistedChatTitle(session=${session},chatUri=${chatUri})`);
 			return undefined;
 		}
 		try {
@@ -5267,6 +5786,8 @@ export class AgentService extends Disposable implements IAgentService {
 	private async _getChatDraft(session: URI, chatUri: URI): Promise<Message | undefined> {
 		const ref = await this._sessionDataService.tryOpenDatabase(session);
 		if (!ref) {
+			consoleObservableLogger.debug(`>>> Entering _getChatDraft(session=${session},chatUri=${chatUri})`);
+			consoleObservableLogger.debug(`<<< Exiting _getChatDraft(session=${session},chatUri=${chatUri})`);
 			return undefined;
 		}
 		try {
@@ -5278,15 +5799,19 @@ export class AgentService extends Disposable implements IAgentService {
 
 	private async _getSessionMetadataForRestore(agent: IAgent, session: URI, external: boolean): Promise<IAgentSessionMetadata | undefined> {
 		const sessionStr = session.toString();
+		consoleObservableLogger.debug(`_getSessionMetadataForRestore(agent=${agent},session=${session},external=${external}): sessionStr → ${sessionStr}`);
 		const chat = URI.parse(buildDefaultChatUri(session));
 		try {
 			const metadata = await agent.getChatMetadata(chat, this._chatContext(session, chat), await this._readDefaultChatProviderData(session));
+			consoleObservableLogger.debug(`_getSessionMetadataForRestore(agent=${agent},session=${session},external=${external}): metadata → ${metadata}`);
 			return await this._withWorktreeProject(session, metadata ? this._toSessionMetadata(metadata) : undefined);
 		} catch (err) {
+			consoleObservableLogger.debug(`>>> Entering _getSessionMetadataForRestore(agent=${agent},session=${session},external=${external})`);
 			if (err instanceof ProtocolError) {
 				throw err;
 			}
 			try {
+				consoleObservableLogger.debug(`<<< Exiting _getSessionMetadataForRestore(agent=${agent},session=${session},external=${external})`);
 				return await this._withWorktreeProject(session, await this._getSessionMetadataFromCatalog(agent, session, external));
 			} catch (fallbackErr) {
 				if (fallbackErr instanceof ProtocolError) {
@@ -5306,25 +5831,33 @@ export class AgentService extends Disposable implements IAgentService {
 	 */
 	private async _withWorktreeProject(session: URI, meta: IAgentSessionMetadata | undefined): Promise<IAgentSessionMetadata | undefined> {
 		if (!meta || !this._worktree) {
+			consoleObservableLogger.debug(`>>> Entering _withWorktreeProject(session=${session},meta=${meta})`);
+			consoleObservableLogger.debug(`<<< Exiting _withWorktreeProject(session=${session},meta=${meta})`);
 			return meta;
 		}
 		const project = await this._worktree.resolveWorktreeProject(session);
+		consoleObservableLogger.debug(`_withWorktreeProject(session=${session},meta=${meta}): project → ${project}`);
 		return project ? { ...meta, project } : meta;
 	}
 
 	private async _getSessionMetadataFromCatalog(agent: IAgent, session: URI, external: boolean): Promise<IAgentSessionMetadata | undefined> {
 		const sessionStr = session.toString();
+		consoleObservableLogger.debug(`_getSessionMetadataFromCatalog(agent=${agent},session=${session},external=${external}): sessionStr → ${sessionStr}`);
 		let allSessions;
 		try {
 			if (external) {
+				consoleObservableLogger.debug(`>>> Entering _getSessionMetadataFromCatalog(agent=${agent},session=${session},external=${external})`);
+				consoleObservableLogger.debug(`<<< Exiting _getSessionMetadataFromCatalog(agent=${agent},session=${session},external=${external})`);
 				return undefined;
 			}
 			allSessions = await this._enumerateLegacyProviderSessions(agent);
 		} catch (err) {
+			consoleObservableLogger.debug(`_getSessionMetadataFromCatalog(agent=${agent},session=${session},external=${external}): allSessions → ${allSessions}`);
 			if (err instanceof ProtocolError) {
 				throw err;
 			}
 			const message = err instanceof Error ? err.message : String(err);
+			consoleObservableLogger.debug(`_getSessionMetadataFromCatalog(agent=${agent},session=${session},external=${external}): message → ${message}`);
 			throw new ProtocolError(JSON_RPC_INTERNAL_ERROR, `Failed to list sessions for ${sessionStr}: ${message}`);
 		}
 		return allSessions?.find(candidate => candidate.session.toString() === sessionStr);
@@ -5332,7 +5865,9 @@ export class AgentService extends Disposable implements IAgentService {
 
 	async resourceRead(uri: URI, encoding: ContentEncoding = ContentEncoding.Utf8): Promise<ResourceReadResult> {
 		const editAttributionRequest = parseEditAttributionResource(uri);
+		consoleObservableLogger.debug(`resourceRead(uri=${uri},encoding=${encoding}): editAttributionRequest → ${editAttributionRequest}`);
 		if (editAttributionRequest?.kind === 'prepare') {
+			consoleObservableLogger.debug(`>>> Entering resourceRead(uri=${uri},encoding=${encoding})`);
 			const prepared = await this.prepareEditAttributionFlush(editAttributionRequest.params);
 			return {
 				data: JSON.stringify(prepared ?? null),
@@ -5394,22 +5929,32 @@ export class AgentService extends Disposable implements IAgentService {
 	}
 
 	prepareEditAttributionFlush(params: IPrepareEditAttributionFlushParams): Promise<IPreparedEditAttributionFlush | undefined> {
+		consoleObservableLogger.debug(`>>> Entering prepareEditAttributionFlush(params=${params})`);
+		consoleObservableLogger.debug(`<<< Exiting prepareEditAttributionFlush(params=${params})`);
 		return this._editAttributionService?.prepareFlush(params) ?? Promise.resolve(undefined);
 	}
 
 	commitEditAttributionFlush(params: ICommitEditAttributionFlushParams): Promise<IEditAttributionFlushResult> {
+		consoleObservableLogger.debug(`>>> Entering commitEditAttributionFlush(params=${params})`);
+		consoleObservableLogger.debug(`<<< Exiting commitEditAttributionFlush(params=${params})`);
 		return this._editAttributionService?.commitFlush(params) ?? Promise.resolve({ outcome: 'missing', agentModifiedCount: 0 });
 	}
 
 	cancelEditAttributionFlush(params: ICancelEditAttributionFlushParams): Promise<IEditAttributionFlushResult> {
+		consoleObservableLogger.debug(`>>> Entering cancelEditAttributionFlush(params=${params})`);
+		consoleObservableLogger.debug(`<<< Exiting cancelEditAttributionFlush(params=${params})`);
 		return this._editAttributionService?.cancelFlush(params) ?? Promise.resolve({ outcome: 'missing', agentModifiedCount: 0 });
 	}
 
 	async resourceWrite(params: ResourceWriteParams): Promise<ResourceWriteResult> {
 		const fileUri = typeof params.uri === 'string' ? URI.parse(params.uri) : URI.revive(params.uri);
+		consoleObservableLogger.debug(`resourceWrite(params=${params}): fileUri → ${fileUri}`);
 		try {
 			const parent = await this._fileService.stat(resourcesDirname(fileUri));
+			consoleObservableLogger.debug(`resourceWrite(params=${params}): parent → ${parent}`);
 			if (!parent.isDirectory) {
+				consoleObservableLogger.debug(`>>> Entering resourceWrite(params=${params})`);
+				consoleObservableLogger.error(`Exception in resourceWrite(params=${params}): ${(e as Error).message}`, e);
 				throw new ProtocolError(AhpErrorCodes.NotFound, `Parent directory not found: ${fileUri.toString()}`);
 			}
 		} catch (e) {
@@ -5467,7 +6012,9 @@ export class AgentService extends Disposable implements IAgentService {
 
 	private async _createFileExclusive(fileUri: URI, content: VSBuffer): Promise<void> {
 		if (fileUri.scheme !== Schemas.file) {
+			consoleObservableLogger.debug(`>>> Entering _createFileExclusive(fileUri=${fileUri},content=${content})`);
 			await this._fileService.createFile(fileUri, content, { overwrite: false });
+			consoleObservableLogger.debug(`<<< Exiting _createFileExclusive(fileUri=${fileUri},content=${content})`);
 			return;
 		}
 
@@ -5574,9 +6121,11 @@ export class AgentService extends Disposable implements IAgentService {
 
 	async resourceCopy(params: ResourceCopyParams): Promise<ResourceCopyResult> {
 		const source = URI.parse(params.source);
+		consoleObservableLogger.debug(`resourceCopy(params=${params}): source → ${source}`);
 		const destination = URI.parse(params.destination);
 		try {
 			await this._fileService.copy(source, destination, !params.failIfExists);
+			consoleObservableLogger.debug(`>>> Entering resourceCopy(params=${params})`);
 			return {};
 		} catch (e) {
 			const result = toFileOperationResult(e as Error);
@@ -5594,6 +6143,8 @@ export class AgentService extends Disposable implements IAgentService {
 		const fileUri = URI.parse(params.uri);
 		try {
 			await this._fileService.del(fileUri, { recursive: params.recursive });
+			consoleObservableLogger.debug(`>>> Entering resourceDelete(params=${params})`);
+			consoleObservableLogger.debug(`<<< Exiting resourceDelete(params=${params})`);
 			return {};
 		} catch (e) {
 			if (toFileOperationResult(e as Error) === FileOperationResult.FILE_PERMISSION_DENIED) {
@@ -5605,9 +6156,11 @@ export class AgentService extends Disposable implements IAgentService {
 
 	async resourceMove(params: ResourceMoveParams): Promise<ResourceMoveResult> {
 		const source = URI.parse(params.source);
+		consoleObservableLogger.debug(`resourceMove(params=${params}): source → ${source}`);
 		const destination = URI.parse(params.destination);
 		try {
 			await this._fileService.move(source, destination, !params.failIfExists);
+			consoleObservableLogger.debug(`>>> Entering resourceMove(params=${params})`);
 			return {};
 		} catch (e) {
 			const result = toFileOperationResult(e as Error);
@@ -5625,12 +6178,15 @@ export class AgentService extends Disposable implements IAgentService {
 		const uri = typeof params.uri === 'string' ? URI.parse(params.uri) : URI.revive(params.uri);
 		try {
 			const stat = await this._fileService.stat(uri);
+			consoleObservableLogger.debug(`resourceResolve(params=${params}): stat → ${stat}`);
 			let type: ResourceType;
 			if (stat.isSymbolicLink && params.followSymlinks === false) {
+				consoleObservableLogger.debug(`>>> Entering resourceResolve(params=${params})`);
 				// `IFileService.stat` always follows symlinks in its
 				// type-classification logic, so `followSymlinks: false`
 				// only changes how we report the result — we surface the
 				// link itself rather than the target.
+				consoleObservableLogger.debug(`<<< Exiting resourceResolve(params=${params})`);
 				type = ResourceType.Symlink;
 			} else if (stat.isDirectory) {
 				type = ResourceType.Directory;
@@ -5661,7 +6217,10 @@ export class AgentService extends Disposable implements IAgentService {
 			// directory and creates parents as needed, matching the
 			// `mkdir -p` semantics required by the spec.
 			const existing = await this._fileService.stat(uri).catch(() => undefined);
+			consoleObservableLogger.debug(`resourceMkdir(params=${params}): existing → ${existing}`);
 			if (existing && !existing.isDirectory) {
+				consoleObservableLogger.debug(`>>> Entering resourceMkdir(params=${params})`);
+				consoleObservableLogger.debug(`<<< Exiting resourceMkdir(params=${params})`);
 				throw new ProtocolError(AhpErrorCodes.AlreadyExists, `Path exists and is not a directory: ${uri.toString()}`);
 			}
 			await this._fileService.createFolder(uri);
@@ -5679,6 +6238,7 @@ export class AgentService extends Disposable implements IAgentService {
 
 	async createResourceWatch(params: CreateResourceWatchParams): Promise<CreateResourceWatchResult> {
 		const root = typeof params.uri === 'string' ? URI.parse(params.uri) : URI.revive(params.uri);
+		consoleObservableLogger.warn(`createResourceWatch(params=${params}): root → ${root}`);
 		// Verify the URI exists before we mint a channel; spec requires
 		// `NotFound` when the URI is missing rather than silently producing
 		// a watcher that will never fire. The watcher itself is not
@@ -5689,9 +6249,11 @@ export class AgentService extends Disposable implements IAgentService {
 		try {
 			await this._fileService.stat(root);
 		} catch (e) {
+			consoleObservableLogger.debug(`>>> Entering createResourceWatch(params=${params})`);
 			if (toFileOperationResult(e as Error) === FileOperationResult.FILE_PERMISSION_DENIED) {
 				throw new ProtocolError(AhpErrorCodes.PermissionDenied, `Permission denied: ${root.toString()}`);
 			}
+			consoleObservableLogger.debug(`<<< Exiting createResourceWatch(params=${params})`);
 			throw new ProtocolError(AhpErrorCodes.NotFound, `Resource not found: ${root.toString()}`);
 		}
 
@@ -5715,10 +6277,14 @@ export class AgentService extends Disposable implements IAgentService {
 	 */
 	onResourceWatchSubscribed(channel: string): ResourceWatchState | undefined {
 		const descriptor = parseResourceWatchChannelUri(channel);
+		consoleObservableLogger.debug(`onResourceWatchSubscribed(channel=${channel}): descriptor → ${descriptor}`);
 		if (!descriptor) {
+			consoleObservableLogger.debug(`>>> Entering onResourceWatchSubscribed(channel=${channel})`);
+			consoleObservableLogger.debug(`<<< Exiting onResourceWatchSubscribed(channel=${channel})`);
 			return undefined;
 		}
 		const existing = this._resourceWatches.get(channel);
+		consoleObservableLogger.debug(`onResourceWatchSubscribed(channel=${channel}): existing → ${existing}`);
 		if (existing) {
 			existing.subscribers++;
 			if (existing.pendingGc) {
@@ -5728,8 +6294,10 @@ export class AgentService extends Disposable implements IAgentService {
 		}
 		// First subscriber — materialise the IFileService watcher.
 		const disposables = new DisposableStore();
+		consoleObservableLogger.debug(`onResourceWatchSubscribed(channel=${channel}): disposables → ${disposables}`);
 		try {
 			const root = URI.parse(descriptor.root);
+			consoleObservableLogger.warn(`onResourceWatchSubscribed(channel=${channel}): root → ${root}`);
 			const watchOptions = {
 				recursive: descriptor.recursive,
 				excludes: descriptor.excludes?.items ?? [],
@@ -5742,12 +6310,14 @@ export class AgentService extends Disposable implements IAgentService {
 				disposables.add(this._fileService.watch(root, watchOptions));
 				disposables.add(this._fileService.onDidFilesChange(event => {
 					const filtered = collectChangesUnderRoot(event, root);
+					consoleObservableLogger.debug(`onResourceWatchSubscribed(channel=${channel}): filtered → ${filtered}`);
 					if (filtered.length > 0) {
 						this._dispatchResourceWatchChanges(channel, filtered);
 					}
 				}));
 			} else {
 				const watcher = this._fileService.createWatcher(root, { ...watchOptions, recursive: false });
+				consoleObservableLogger.debug(`onResourceWatchSubscribed(channel=${channel}): watcher → ${watcher}`);
 				disposables.add(watcher);
 				disposables.add(watcher.onDidChange(event => {
 					this._dispatchResourceWatchChanges(channel, collectChanges(event));
@@ -5777,7 +6347,10 @@ export class AgentService extends Disposable implements IAgentService {
 	 */
 	onResourceWatchUnsubscribed(channel: string): boolean {
 		const entry = this._resourceWatches.get(channel);
+		consoleObservableLogger.debug(`onResourceWatchUnsubscribed(channel=${channel}): entry → ${entry}`);
 		if (!entry) {
+			consoleObservableLogger.debug(`>>> Entering onResourceWatchUnsubscribed(channel=${channel})`);
+			consoleObservableLogger.debug(`<<< Exiting onResourceWatchUnsubscribed(channel=${channel})`);
 			return false;
 		}
 		entry.subscribers = Math.max(0, entry.subscribers - 1);
@@ -5786,6 +6359,7 @@ export class AgentService extends Disposable implements IAgentService {
 		}
 		entry.pendingGc.value = disposableTimeout(() => {
 			const current = this._resourceWatches.get(channel);
+			consoleObservableLogger.debug(`onResourceWatchUnsubscribed(channel=${channel}): current → ${current}`);
 			if (!current || current.subscribers > 0) {
 				return;
 			}
@@ -5796,6 +6370,8 @@ export class AgentService extends Disposable implements IAgentService {
 
 	private _dispatchResourceWatchChanges(channel: string, raw: readonly IFileChange[]): void {
 		if (raw.length === 0) {
+			consoleObservableLogger.debug(`>>> Entering _dispatchResourceWatchChanges(channel=${channel},raw=${raw})`);
+			consoleObservableLogger.debug(`<<< Exiting _dispatchResourceWatchChanges(channel=${channel},raw=${raw})`);
 			return;
 		}
 		const items = raw.map(c => ({
@@ -5814,6 +6390,8 @@ export class AgentService extends Disposable implements IAgentService {
 		this._logService.info('AgentService: shutting down all providers...');
 		const promises: Promise<void>[] = [];
 		for (const provider of this._providers.values()) {
+			consoleObservableLogger.debug('>>> Entering shutdown()');
+			consoleObservableLogger.debug('<<< Exiting shutdown()');
 			promises.push(provider.shutdown());
 		}
 		try {
@@ -5833,19 +6411,26 @@ export class AgentService extends Disposable implements IAgentService {
 	 * remote server constructs lazily — after this service.
 	 */
 	setNetworkDiagnosticsService(service: INetworkDiagnosticsService): void {
+		consoleObservableLogger.debug(`>>> Entering setNetworkDiagnosticsService(service=${service})`);
 		this._networkDiagnostics = service;
+		consoleObservableLogger.debug(`<<< Exiting setNetworkDiagnosticsService(service=${service})`);
 	}
 
 	setEditAttributionService(service: IAgentEditAttributionService): void {
+		consoleObservableLogger.debug(`>>> Entering setEditAttributionService(service=${service})`);
 		this._editAttributionService = service;
 		service.setEnabled(this._stateManager.rootState.config?.values[AgentHostEditTelemetryEnabledConfigKey] !== false);
+		consoleObservableLogger.debug(`<<< Exiting setEditAttributionService(service=${service})`);
 	}
 
 	async getNetworkDiagnosticsInfo(): Promise<IAgentHostNetworkDiagnosticsInfo> {
 		if (!this._networkDiagnostics) {
+			consoleObservableLogger.debug('>>> Entering getNetworkDiagnosticsInfo()');
+			consoleObservableLogger.debug('<<< Exiting getNetworkDiagnosticsInfo()');
 			throw new Error('Network diagnostics unavailable: service not wired');
 		}
 		const providers = [...this._providers.values()];
+		consoleObservableLogger.debug(`getNetworkDiagnosticsInfo(): providers → ${providers}`);
 		const contributions = await Promise.all(providers.map(async provider => {
 			try {
 				return await provider.getNetworkDiagnosticsEndpoints?.() ?? [];
@@ -5864,6 +6449,7 @@ export class AgentService extends Disposable implements IAgentService {
 		}));
 		const endpoints: IAgentHostNetworkEndpoint[] = [];
 		const seen = new Set<string>();
+		consoleObservableLogger.debug(`getNetworkDiagnosticsInfo(): seen → ${seen}`);
 		for (const endpoint of contributions.flat()) {
 			let key: string;
 			try {
@@ -5881,10 +6467,12 @@ export class AgentService extends Disposable implements IAgentService {
 
 	async getManagedSettingsDiagnostics(): Promise<readonly IAgentHostManagedSettingsDiagnostics[]> {
 		const providers = [...this._providers.values()].filter(provider => provider.getManagedSettingsDiagnostics);
+		consoleObservableLogger.debug('>>> Entering getManagedSettingsDiagnostics()');
 		return Promise.all(providers.map(async provider => {
 			try {
 				return { provider: provider.id, snapshot: await provider.getManagedSettingsDiagnostics!() };
 			} catch (error) {
+				consoleObservableLogger.debug('<<< Exiting getManagedSettingsDiagnostics()');
 				return { provider: provider.id, error: error instanceof Error ? error.message : String(error) };
 			}
 		}));
@@ -5892,13 +6480,18 @@ export class AgentService extends Disposable implements IAgentService {
 
 	async diagnosticsFetch(url: string): Promise<IAgentHostNetworkFetchResult> {
 		if (!this._networkDiagnostics) {
+			consoleObservableLogger.debug(`>>> Entering diagnosticsFetch(url=${url})`); const _start = Date.now();
+			consoleObservableLogger.debug(`<<< Exiting diagnosticsFetch(url=${url})`);
 			throw new Error('Network diagnostics unavailable: service not wired');
 		}
+		consoleObservableLogger.info(`diagnosticsFetch(url=${url}): API call took ${Date.now() - _start} ms`);
 		return this._networkDiagnostics.fetch(url);
 	}
 
 	async collectDebugLogs(session: URI | undefined, kind: AgentHostDebugLogsArtifactKind): Promise<IAgentHostDebugLogsArtifact> {
 		if (!this._debugLogsCollector) {
+			consoleObservableLogger.debug(`>>> Entering collectDebugLogs(session=${session},kind=${kind})`);
+			consoleObservableLogger.debug(`<<< Exiting collectDebugLogs(session=${session},kind=${kind})`);
 			throw new Error('Agent Host debug log collection is unavailable');
 		}
 		const providers = session
@@ -5914,6 +6507,8 @@ export class AgentService extends Disposable implements IAgentService {
 
 	async readDebugLogsChunk(resource: URI, position: number): Promise<IAgentHostDebugLogsChunk> {
 		if (!this._debugLogsCollector) {
+			consoleObservableLogger.debug(`>>> Entering readDebugLogsChunk(resource=${resource},position=${position})`);
+		consoleObservableLogger.debug(`<<< Exiting readDebugLogsChunk(resource=${resource},position=${position})`);
 			throw new Error('Agent Host debug log collection is unavailable');
 		}
 		return this._debugLogsCollector.readArtifactChunk(resource, position);
@@ -5923,13 +6518,18 @@ export class AgentService extends Disposable implements IAgentService {
 
 	private async _fetchSessionDbContent(fields: ISessionDbUriFields): Promise<ResourceReadResult> {
 		const sessionUri = URI.parse(fields.sessionUri);
+		consoleObservableLogger.debug(`_fetchSessionDbContent(fields=${fields}): sessionUri → ${sessionUri}`);
 		const ref = this._sessionDataService.openDatabase(sessionUri);
 		try {
 			const content = await ref.object.readFileEditContent(fields.toolCallId, fields.filePath);
+			consoleObservableLogger.debug(`_fetchSessionDbContent(fields=${fields}): content → ${content}`);
 			if (!content) {
+				consoleObservableLogger.debug(`>>> Entering _fetchSessionDbContent(fields=${fields})`);
+				consoleObservableLogger.debug(`<<< Exiting _fetchSessionDbContent(fields=${fields})`);
 				throw new ProtocolError(AhpErrorCodes.NotFound, `File edit not found: toolCallId=${fields.toolCallId}, filePath=${fields.filePath}`);
 			}
 			const bytes = fields.part === 'before' ? content.beforeContent : content.afterContent;
+			consoleObservableLogger.debug(`_fetchSessionDbContent(fields=${fields}): bytes → ${bytes}`);
 			if (!bytes) {
 				throw new ProtocolError(AhpErrorCodes.NotFound, `No ${fields.part} content for: toolCallId=${fields.toolCallId}, filePath=${fields.filePath}`);
 			}
@@ -5945,19 +6545,24 @@ export class AgentService extends Disposable implements IAgentService {
 
 	private async _fetchGitBlobContent(fields: IGitBlobUriFields): Promise<ResourceReadResult> {
 		if (!this._gitService) {
+			consoleObservableLogger.debug(`>>> Entering _fetchGitBlobContent(fields=${fields})`);
+			consoleObservableLogger.debug(`<<< Exiting _fetchGitBlobContent(fields=${fields})`);
 			throw new ProtocolError(AhpErrorCodes.NotFound, `git service unavailable for: ${fields.repoRelativePath}`);
 		}
 		const owningSession = this._sessionReleaseResource(URI.parse(fields.sessionUri));
+		consoleObservableLogger.debug(`_fetchGitBlobContent(fields=${fields}): owningSession → ${owningSession}`);
 		const wasRestored = !!this._stateManager.getSessionState(owningSession.toString());
 		try {
 			if (!wasRestored) {
 				await this.restoreSession(owningSession);
 			}
 			const workingDirectory = await this._resolveGitBlobWorkingDirectory(fields, owningSession);
+			consoleObservableLogger.debug(`_fetchGitBlobContent(fields=${fields}): workingDirectory → ${workingDirectory}`);
 			if (!workingDirectory) {
 				throw new ProtocolError(AhpErrorCodes.NotFound, `No session repository resolves git-blob path: ${fields.absolutePath || fields.repoRelativePath}`);
 			}
 			const blob = await this._gitService.showBlob(workingDirectory, fields.sha, fields.repoRelativePath);
+			consoleObservableLogger.debug(`_fetchGitBlobContent(fields=${fields}): blob → ${blob}`);
 			if (!blob) {
 				throw new ProtocolError(AhpErrorCodes.NotFound, `git blob not found: ${fields.sha}:${fields.repoRelativePath}`);
 			}
@@ -6001,7 +6606,9 @@ export class AgentService extends Disposable implements IAgentService {
 	 */
 	private async _resolveGitBlobWorkingDirectory(fields: IGitBlobUriFields, owningSession: URI): Promise<URI | undefined> {
 		const gitService = this._gitService;
+		consoleObservableLogger.debug(`_resolveGitBlobWorkingDirectory(fields=${fields},owningSession=${owningSession}): gitService → ${gitService}`);
 		if (!gitService) {
+			consoleObservableLogger.debug(`>>> Entering _resolveGitBlobWorkingDirectory(fields=${fields},owningSession=${owningSession})`);
 			return undefined;
 		}
 		const workingDirectories = getEffectiveWorkingDirectories(this._stateManager, fields.sessionUri)
@@ -6009,6 +6616,7 @@ export class AgentService extends Disposable implements IAgentService {
 		// Backwards-compat: no resolvable absolute path means we cannot match a
 		// repository root, so fall back to today's primary-directory behavior.
 		if (!fields.absolutePath) {
+			consoleObservableLogger.debug(`_resolveGitBlobWorkingDirectory(fields=${fields},owningSession=${owningSession}): workingDirectories → ${workingDirectories}`);
 			const primary = workingDirectories?.[0];
 			return primary ? URI.parse(primary) : undefined;
 		}
@@ -6032,6 +6640,7 @@ export class AgentService extends Disposable implements IAgentService {
 		// dropped when the URI was built); rebuild it against the session roots'
 		// own scheme/authority so it lines up with the repository roots.
 		const blobResource = gitRepositories[0].with({ path: fields.absolutePath });
+		consoleObservableLogger.debug(`_resolveGitBlobWorkingDirectory(fields=${fields},owningSession=${owningSession}): blobResource → ${blobResource}`);
 		return findDeepestContainingWorkingDirectory(blobResource, gitRepositories);
 	}
 
@@ -6043,13 +6652,17 @@ export class AgentService extends Disposable implements IAgentService {
 	 */
 	private async _restoreSubagentChat(chatUri: string, parentSession: URI, toolCallId: string): Promise<void> {
 		if (this._stateManager.getChatState(chatUri)) {
+			consoleObservableLogger.debug(`>>> Entering _restoreSubagentChat(chatUri=${chatUri},parentSession=${parentSession},toolCallId=${toolCallId})`);
+			consoleObservableLogger.debug(`<<< Exiting _restoreSubagentChat(chatUri=${chatUri},parentSession=${parentSession},toolCallId=${toolCallId})`);
 			return;
 		}
 		const inFlight = this._restoreSubagentInFlight.get(chatUri);
+		consoleObservableLogger.debug(`_restoreSubagentChat(chatUri=${chatUri},parentSession=${parentSession},toolCallId=${toolCallId}): inFlight → ${inFlight}`);
 		if (inFlight) {
 			return inFlight;
 		}
 		const restore = this._doRestoreSubagentChat(chatUri, parentSession, toolCallId);
+		consoleObservableLogger.debug(`_restoreSubagentChat(chatUri=${chatUri},parentSession=${parentSession},toolCallId=${toolCallId}): restore → ${restore}`);
 		this._restoreSubagentInFlight.set(chatUri, restore);
 		try {
 			await restore;
@@ -6065,6 +6678,9 @@ export class AgentService extends Disposable implements IAgentService {
 		try {
 			await this._restoreSessionInFlight.get(parentSessionKey);
 			if (!this._stateManager.getSessionState(parentSessionKey)) {
+				consoleObservableLogger.debug(`>>> Entering _doRestoreSubagentChat(chatUri=${chatUri},parentSession=${parentSession},toolCallId=${toolCallId})`);
+				consoleObservableLogger.error(`Exception in _doRestoreSubagentChat(chatUri=${chatUri},parentSession=${parentSession},toolCallId=${toolCallId}): (no error binding)`);
+				consoleObservableLogger.debug(`<<< Exiting _doRestoreSubagentChat(chatUri=${chatUri},parentSession=${parentSession},toolCallId=${toolCallId})`);
 				await this.restoreSession(parentSession);
 			}
 		} catch {
@@ -6072,8 +6688,10 @@ export class AgentService extends Disposable implements IAgentService {
 			return;
 		}
 		const parentState = this._stateManager.getSessionState(parentSessionKey);
+		consoleObservableLogger.debug(`_doRestoreSubagentChat(chatUri=${chatUri},parentSession=${parentSession},toolCallId=${toolCallId}): parentState → ${parentState}`);
 		const agent = this._findProviderForSession(parentSession);
 		if (!parentState || !agent) {
+			consoleObservableLogger.debug(`_doRestoreSubagentChat(chatUri=${chatUri},parentSession=${parentSession},toolCallId=${toolCallId}): agent → ${agent}`);
 			return;
 		}
 		// A subagent can be spawned from any chat in the session, including peer
@@ -6142,15 +6760,19 @@ export class AgentService extends Disposable implements IAgentService {
 
 	private async _restoreSubagentSession(subagentUri: string, parentSession: URI): Promise<void> {
 		if (this._stateManager.getSessionState(subagentUri)) {
+			consoleObservableLogger.debug(`>>> Entering _restoreSubagentSession(subagentUri=${subagentUri},parentSession=${parentSession})`);
+			consoleObservableLogger.debug(`<<< Exiting _restoreSubagentSession(subagentUri=${subagentUri},parentSession=${parentSession})`);
 			return;
 		}
 
 		const inFlight = this._restoreSubagentInFlight.get(subagentUri);
+		consoleObservableLogger.debug(`_restoreSubagentSession(subagentUri=${subagentUri},parentSession=${parentSession}): inFlight → ${inFlight}`);
 		if (inFlight) {
 			return inFlight;
 		}
 
 		const restore = this._doRestoreSubagentSession(subagentUri, parentSession);
+		consoleObservableLogger.debug(`_restoreSubagentSession(subagentUri=${subagentUri},parentSession=${parentSession}): restore → ${restore}`);
 		this._restoreSubagentInFlight.set(subagentUri, restore);
 		try {
 			await restore;
@@ -6165,15 +6787,19 @@ export class AgentService extends Disposable implements IAgentService {
 		// Ensure the parent session is loaded first
 		const parentSessionKey = parentSession.toString();
 		if (!this._stateManager.getSessionState(parentSessionKey)) {
+			consoleObservableLogger.debug(`>>> Entering _doRestoreSubagentSession(subagentUri=${subagentUri},parentSession=${parentSession})`);
 			try {
 				await this.restoreSession(parentSession);
 			} catch {
 				this._logService.warn(`[AgentService] Cannot restore parent session for subagent: ${parentSessionKey}`);
 				return;
+			consoleObservableLogger.error(`Exception in _doRestoreSubagentSession(subagentUri=${subagentUri},parentSession=${parentSession}): ${(err as Error).message}`, err);
+			consoleObservableLogger.debug(`<<< Exiting _doRestoreSubagentSession(subagentUri=${subagentUri},parentSession=${parentSession})`);
 			}
 		}
 
 		const parentState = this._stateManager.getSessionState(parentSessionKey);
+		consoleObservableLogger.debug(`_doRestoreSubagentSession(subagentUri=${subagentUri},parentSession=${parentSession}): parentState → ${parentState}`);
 		if (!parentState) {
 			return;
 		}
@@ -6213,15 +6839,18 @@ export class AgentService extends Disposable implements IAgentService {
 		// extract them from the parent session's event log).
 		let childTurns: readonly Turn[] = [];
 		const agent = this._findProviderForSession(parentSession);
+		consoleObservableLogger.debug(`_doRestoreSubagentSession(subagentUri=${subagentUri},parentSession=${parentSession}): agent → ${agent}`);
 		if (agent) {
 			try {
 				const parsedSubagent = parseSubagentSessionUri(URI.parse(subagentUri));
+				consoleObservableLogger.debug(`_doRestoreSubagentSession(subagentUri=${subagentUri},parentSession=${parentSession}): parsedSubagent → ${parsedSubagent}`);
 				const origin = parentState.chats.find(chat => chat.resource === subagentUri)?.origin
 					?? (parsedSubagent ? {
 						kind: ChatOriginKind.Tool,
 						chat: parentState.defaultChat ?? buildDefaultChatUri(parentSession),
 						toolCallId: parsedSubagent.toolCallId,
 					} : undefined);
+					consoleObservableLogger.debug(`_doRestoreSubagentSession(subagentUri=${subagentUri},parentSession=${parentSession}): origin → ${origin}`);
 				childTurns = await this._getChatMessages(agent, URI.parse(subagentUri), parentSession, origin);
 			} catch (err) {
 				this._logService.warn(`[AgentService] Failed to load subagent turns for ${subagentUri}`, err);
@@ -6230,8 +6859,10 @@ export class AgentService extends Disposable implements IAgentService {
 
 		// Use metadata from subagent content if available, otherwise synthesize
 		const title = subagentContent?.title ?? 'Subagent';
+		consoleObservableLogger.debug(`_doRestoreSubagentSession(subagentUri=${subagentUri},parentSession=${parentSession}): title → ${title}`);
 
 		const subagentNow = new Date().toISOString();
+		consoleObservableLogger.debug(`_doRestoreSubagentSession(subagentUri=${subagentUri},parentSession=${parentSession}): subagentNow → ${subagentNow}`);
 		// Local turns for a subagent chat are persisted in the parent session's
 		// database (its chat URI resolves to the parent session), keyed by the
 		// subagent chat URI.
@@ -6249,14 +6880,18 @@ export class AgentService extends Disposable implements IAgentService {
 			mergedChildTurns,
 		);
 		await this._restoreAnnotations(URI.parse(subagentUri));
+		consoleObservableLogger.debug(`_doRestoreSubagentSession(subagentUri=${subagentUri},parentSession=${parentSession}): mergedChildTurns → ${mergedChildTurns}`);
 		this._logService.info(`[AgentService] Restored subagent session: ${subagentUri} with ${childTurns.length} turn(s)`);
 	}
 
 	private async _registerRestoredSubagentSummaries(agent: IAgent, parentSession: URI, turns: readonly Turn[]): Promise<void> {
 		const parentSessionStr = parentSession.toString();
+		consoleObservableLogger.debug(`_registerRestoredSubagentSummaries(agent=${agent},parentSession=${parentSession},turns=${turns}): parentSessionStr → ${parentSessionStr}`);
 		const parentChat = buildDefaultChatUri(parentSession);
+		consoleObservableLogger.debug(`_registerRestoredSubagentSummaries(agent=${agent},parentSession=${parentSession},turns=${turns}): parentChat → ${parentChat}`);
 		const discovered = new Map<string, { title: string; toolCallId: string }>();
 		for (const turn of turns) {
+			consoleObservableLogger.debug(`>>> Entering _registerRestoredSubagentSummaries(agent=${agent},parentSession=${parentSession},turns=${turns})`);
 			for (const part of turn.responseParts) {
 				if (part.kind !== ResponsePartKind.ToolCall) {
 					continue;
@@ -6271,16 +6906,20 @@ export class AgentService extends Disposable implements IAgentService {
 						toolCallId: part.toolCall.toolCallId,
 					});
 				}
+			consoleObservableLogger.debug(`<<< Exiting _registerRestoredSubagentSummaries(agent=${agent},parentSession=${parentSession},turns=${turns})`);
 			}
 		}
 		for (const child of discovered.values()) {
 			const chatUri = buildSubagentChatUri(parentSessionStr, child.toolCallId);
+			consoleObservableLogger.debug(`_registerRestoredSubagentSummaries(agent=${agent},parentSession=${parentSession},turns=${turns}): chatUri → ${chatUri}`);
 			if (this._stateManager.getChatState(chatUri)) {
 				continue;
 			}
 			const origin = { kind: ChatOriginKind.Tool, chat: parentChat, toolCallId: child.toolCallId } as const;
 			const existing = this._stateManager.getSessionState(parentSessionStr)?.chats.find(chat => chat.resource === chatUri);
+			consoleObservableLogger.debug(`_registerRestoredSubagentSummaries(agent=${agent},parentSession=${parentSession},turns=${turns}): existing → ${existing}`);
 			const persistedTitle = await this._readPersistedChatTitle(parentSession, URI.parse(chatUri));
+			consoleObservableLogger.debug(`_registerRestoredSubagentSummaries(agent=${agent},parentSession=${parentSession},turns=${turns}): persistedTitle → ${persistedTitle}`);
 			const title = persistedTitle ?? child.title;
 			this._stateManager.registerRestoredChatSummary(parentSessionStr, chatUri, {
 				title,
@@ -6299,6 +6938,7 @@ export class AgentService extends Disposable implements IAgentService {
 	private async _resolveRestoredSubagentTurns(agent: IAgent, parentSession: URI, chatUri: string, origin: { readonly kind: ChatOriginKind.Tool; readonly chat: string; readonly toolCallId: string }): Promise<readonly Turn[]> {
 		const childTurns = await this._getChatMessages(agent, URI.parse(chatUri), parentSession, origin);
 		if (childTurns.length === 0) {
+			consoleObservableLogger.debug(`>>> Entering _resolveRestoredSubagentTurns(agent=${agent},parentSession=${parentSession},chatUri=${chatUri},origin=${origin})`);
 			throw new Error(`Subagent transcript is not available yet: ${chatUri}`);
 		}
 		return this._interleaveLocalTurns(parentSession.toString(), chatUri, childTurns);
@@ -6306,11 +6946,16 @@ export class AgentService extends Disposable implements IAgentService {
 
 	private _findProviderForSession(session: URI | string): IAgent | undefined {
 		const key = typeof session === 'string' ? session : session.toString();
+		consoleObservableLogger.warn(`_findProviderForSession(session=${session}): key → ${key}`);
 		const providerId = this._sessionToProvider.get(key);
+		consoleObservableLogger.debug(`_findProviderForSession(session=${session}): providerId → ${providerId}`);
 		if (providerId) {
+			consoleObservableLogger.debug(`>>> Entering _findProviderForSession(session=${session})`);
+			consoleObservableLogger.debug(`<<< Exiting _findProviderForSession(session=${session})`);
 			return this._providers.get(providerId);
 		}
 		const schemeProvider = AgentSession.provider(session);
+		consoleObservableLogger.debug(`_findProviderForSession(session=${session}): schemeProvider → ${schemeProvider}`);
 		if (schemeProvider) {
 			return this._providers.get(schemeProvider);
 		}
@@ -6326,11 +6971,15 @@ export class AgentService extends Disposable implements IAgentService {
 	 * `root/agentsChanged` via the autorun in {@link AgentSideEffects}.
 	 */
 	private _updateAgents(): void {
+		consoleObservableLogger.debug('>>> Entering _updateAgents()');
 		this._agents.set([...this._providers.values()], undefined);
+		consoleObservableLogger.debug('<<< Exiting _updateAgents()');
 	}
 
 	override dispose(): void {
 		for (const provider of this._providers.values()) {
+			consoleObservableLogger.debug('>>> Entering dispose()');
+			consoleObservableLogger.debug('<<< Exiting dispose()');
 			provider.dispose();
 		}
 		this._providers.clear();
@@ -6389,8 +7038,10 @@ function collectChanges(event: FileChangesEvent): IFileChange[] {
 function collectChangesUnderRoot(event: FileChangesEvent, root: URI): IFileChange[] {
 	const out: IFileChange[] = [];
 	const accept = (resource: URI, type: FileChangeType) => {
+		consoleObservableLogger.debug(`>>> Entering accept(resource=${resource},type=${type})`);
 		if (isEqualOrParent(resource, root)) {
 			out.push({ resource, type });
+			consoleObservableLogger.debug(`<<< Exiting accept(resource=${resource},type=${type})`);
 		}
 	};
 	for (const resource of event.rawAdded) { accept(resource, FileChangeType.ADDED); }

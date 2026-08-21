@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -21,6 +22,7 @@ export class ExtHostDownloadService extends Disposable {
 		super();
 
 		const proxy = extHostRpc.getProxy(MainContext.MainThreadDownloadService);
+		consoleObservableLogger.debug(`constructor(extHostRpc=${extHostRpc},commands=${commands}): proxy → ${proxy}`);
 
 		commands.registerCommand(false, '_workbench.downloadResource', async (resource: URI): Promise<any> => {
 			const location = URI.file(join(tmpdir(), generateUuid()));

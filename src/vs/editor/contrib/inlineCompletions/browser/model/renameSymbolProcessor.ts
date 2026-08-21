@@ -29,6 +29,7 @@ import { Codicon } from '../../../../../base/common/codicons.js';
 import { IRenameSymbolTrackerService } from '../../../../browser/services/renameSymbolTrackerService.js';
 import type { URI } from '../../../../../base/common/uri.js';
 import type { ICodeEditor } from '../../../../browser/editorBrowser.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { ICodeEditorService } from '../../../../browser/services/codeEditorService.js';
 import { TextModelValueReference } from './textModelValueReference.js';
 
@@ -45,6 +46,7 @@ namespace RenameKind {
 			case 'yes': return RenameKind.yes;
 			case 'maybe': return RenameKind.maybe;
 			default: return RenameKind.no;
+			consoleObservableLogger.debug(`<<< Exiting fromString(value=${value})`);
 		}
 	}
 }
@@ -87,16 +89,20 @@ export type RenameEdits = {
 export class RenameInferenceEngine {
 
 	public constructor() {
+	consoleObservableLogger.debug('>>> Entering constructor()');
+	consoleObservableLogger.debug(`<<< Exiting constructor(languageFeaturesService=${languageFeaturesService},commandService=${commandService},requestUuid=${requestUuid},textModel=${textModel},state=${state},position=${position},newName=${newName},lastSymbolRename=${lastSymbolRename},oldName=${oldName})`);
 	}
 
 	public inferRename(textModel: ITextModel, editRange: Range, insertText: string, wordDefinition: RegExp): RenameEdits | undefined {
 
 		// Extend the edit range to full lines to capture prefix/suffix renames
 		const extendedRange = new Range(editRange.startLineNumber, 1, editRange.endLineNumber, textModel.getLineMaxColumn(editRange.endLineNumber));
+		consoleObservableLogger.debug(`inferRename(textModel=${textModel},editRange=${editRange},insertText=${insertText},wordDefinition=${wordDefinition}): extendedRange → ${extendedRange}`);
 		const startDiff = editRange.startColumn - extendedRange.startColumn;
 		const endDiff = extendedRange.endColumn - editRange.endColumn;
 
 		const originalText = textModel.getValueInRange(extendedRange);
+		consoleObservableLogger.debug(`inferRename(textModel=${textModel},editRange=${editRange},insertText=${insertText},wordDefinition=${wordDefinition}): originalText → ${originalText}`);
 		const modifiedText =
 			textModel.getValueInRange(new Range(extendedRange.startLineNumber, extendedRange.startColumn, extendedRange.startLineNumber, extendedRange.startColumn + startDiff)) +
 			insertText +
@@ -110,9 +116,12 @@ export class RenameInferenceEngine {
 		let position: Position | undefined = undefined;
 
 		const nesOffset = textModel.getOffsetAt(extendedRange.getStartPosition());
+		consoleObservableLogger.debug(`inferRename(textModel=${textModel},editRange=${editRange},insertText=${insertText},wordDefinition=${wordDefinition}): nesOffset → ${nesOffset}`);
 
 		const { changes: originalChanges } = (new LcsDiff(new StringDiffSequence(originalText), new StringDiffSequence(modifiedText))).ComputeDiff(true);
 		if (originalChanges.length === 0) {
+			consoleObservableLogger.debug(`>>> Entering inferRename(textModel=${textModel},editRange=${editRange},insertText=${insertText},wordDefinition=${wordDefinition})`);
+			consoleObservableLogger.debug(`<<< Exiting inferRename(textModel=${textModel},editRange=${editRange},insertText=${insertText},wordDefinition=${wordDefinition})`);
 			return undefined;
 		}
 
@@ -127,15 +136,19 @@ export class RenameInferenceEngine {
 
 			const lastChange = changes[changes.length - 1];
 			const gapOriginalLength = change.originalStart - (lastChange.originalStart + lastChange.originalLength);
+			consoleObservableLogger.debug(`inferRename(textModel=${textModel},editRange=${editRange},insertText=${insertText},wordDefinition=${wordDefinition}): gapOriginalLength → ${gapOriginalLength}`);
 
 			if (gapOriginalLength > 0) {
 				const gapStartOffset = nesOffset + lastChange.originalStart + lastChange.originalLength;
 				const gapStartPos = textModel.getPositionAt(gapStartOffset);
+				consoleObservableLogger.debug(`inferRename(textModel=${textModel},editRange=${editRange},insertText=${insertText},wordDefinition=${wordDefinition}): gapStartPos → ${gapStartPos}`);
 				const wordRange = textModel.getWordAtPosition(gapStartPos);
 
 				if (wordRange) {
 					const wordStartOffset = textModel.getOffsetAt(new Position(gapStartPos.lineNumber, wordRange.startColumn));
+					consoleObservableLogger.debug(`inferRename(textModel=${textModel},editRange=${editRange},insertText=${insertText},wordDefinition=${wordDefinition}): wordStartOffset → ${wordStartOffset}`);
 					const wordEndOffset = textModel.getOffsetAt(new Position(gapStartPos.lineNumber, wordRange.endColumn));
+					consoleObservableLogger.debug(`inferRename(textModel=${textModel},editRange=${editRange},insertText=${insertText},wordDefinition=${wordDefinition}): wordEndOffset → ${wordEndOffset}`);
 					const gapEndOffset = gapStartOffset + gapOriginalLength;
 
 					if (wordStartOffset <= gapStartOffset && gapEndOffset <= wordEndOffset && wordStartOffset <= gapEndOffset && gapEndOffset <= wordEndOffset) {
@@ -152,15 +165,20 @@ export class RenameInferenceEngine {
 		let tokenDiff: number = 0;
 		for (const change of changes) {
 			const originalTextSegment = originalText.substring(change.originalStart, change.originalStart + change.originalLength);
+			consoleObservableLogger.debug(`inferRename(textModel=${textModel},editRange=${editRange},insertText=${insertText},wordDefinition=${wordDefinition}): originalTextSegment → ${originalTextSegment}`);
 			const insertedTextSegment = modifiedText.substring(change.modifiedStart, change.modifiedStart + change.modifiedLength);
+			consoleObservableLogger.debug(`inferRename(textModel=${textModel},editRange=${editRange},insertText=${insertText},wordDefinition=${wordDefinition}): insertedTextSegment → ${insertedTextSegment}`);
 
 			const startOffset = nesOffset + change.originalStart;
 			const startPos = textModel.getPositionAt(startOffset);
+			consoleObservableLogger.debug(`inferRename(textModel=${textModel},editRange=${editRange},insertText=${insertText},wordDefinition=${wordDefinition}): startPos → ${startPos}`);
 
 			const endOffset = startOffset + change.originalLength;
 			const endPos = textModel.getPositionAt(endOffset);
+			consoleObservableLogger.debug(`inferRename(textModel=${textModel},editRange=${editRange},insertText=${insertText},wordDefinition=${wordDefinition}): endPos → ${endPos}`);
 
 			const range = Range.fromPositions(startPos, endPos);
+			consoleObservableLogger.debug(`inferRename(textModel=${textModel},editRange=${editRange},insertText=${insertText},wordDefinition=${wordDefinition}): range → ${range}`);
 
 			const diff = insertedTextSegment.length - change.originalLength;
 
@@ -173,6 +191,7 @@ export class RenameInferenceEngine {
 			}
 			if (originalTextSegment.length > 0) {
 				wordDefinition.lastIndex = 0;
+				consoleObservableLogger.debug(`inferRename(textModel=${textModel},editRange=${editRange},insertText=${insertText},wordDefinition=${wordDefinition}): wordDefinition.lastIndex → ${wordDefinition.lastIndex}`);
 				const match = wordDefinition.exec(originalTextSegment);
 				if (match === null || match.index !== 0 || match[0].length !== originalTextSegment.length) {
 					others.push(new TextReplacement(range, insertedTextSegment));
@@ -198,6 +217,7 @@ export class RenameInferenceEngine {
 			}
 
 			const wordRange = textModel.getWordAtPosition(startPos);
+			consoleObservableLogger.debug(`inferRename(textModel=${textModel},editRange=${editRange},insertText=${insertText},wordDefinition=${wordDefinition}): wordRange → ${wordRange}`);
 			// If we don't have a word range at the start position of the current document then we
 			// don't treat it as a rename assuming that the rename refactoring will fail as well since
 			// there can't be an identifier at that position.
@@ -224,6 +244,7 @@ export class RenameInferenceEngine {
 			if (tokenInfo.type === StandardTokenType.Other) {
 
 				let identifier = textModel.getValueInRange(tokenInfo.range);
+				consoleObservableLogger.debug(`inferRename(textModel=${textModel},editRange=${editRange},insertText=${insertText},wordDefinition=${wordDefinition}): identifier → ${identifier}`);
 				if (identifier.length === 0) {
 					others.push(new TextReplacement(range, insertedTextSegment));
 					tokenDiff += diff;
@@ -276,6 +297,7 @@ export class RenameInferenceEngine {
 
 		wordDefinition.lastIndex = 0;
 		let match = wordDefinition.exec(oldName);
+		consoleObservableLogger.debug(`inferRename(textModel=${textModel},editRange=${editRange},insertText=${insertText},wordDefinition=${wordDefinition}): match → ${match}`);
 		if (match === null || match.index !== 0 || match[0].length !== oldName.length) {
 			return undefined;
 		}
@@ -294,9 +316,11 @@ export class RenameInferenceEngine {
 
 
 	protected getTokenAtPosition(textModel: ITextModel, position: Position): { type: StandardTokenType; range: Range } {
+		consoleObservableLogger.debug(`>>> Entering getTokenAtPosition(textModel=${textModel},position=${position})`);
 		textModel.tokenization.tokenizeIfCheap(position.lineNumber);
 		const tokens = textModel.tokenization.getLineTokens(position.lineNumber);
 		const idx = tokens.findTokenIndexAtOffset(position.column - 1);
+		consoleObservableLogger.debug(`<<< Exiting getTokenAtPosition(textModel=${textModel},position=${position})`);
 		return {
 			type: tokens.getStandardTokenType(idx),
 			range: new Range(position.lineNumber, 1 + tokens.getStartOffset(idx), position.lineNumber, 1 + tokens.getEndOffset(idx))
@@ -308,7 +332,10 @@ class EditorState {
 
 	public static create(codeEditorService: ICodeEditorService, textModel: ITextModel): EditorState | undefined {
 		const editor = codeEditorService.getFocusedCodeEditor();
+		consoleObservableLogger.debug(`create(codeEditorService=${codeEditorService},textModel=${textModel}): editor → ${editor}`);
 		if (editor === null) {
+			consoleObservableLogger.debug(`>>> Entering create(codeEditorService=${codeEditorService},textModel=${textModel})`);
+			consoleObservableLogger.debug(`<<< Exiting create(codeEditorService=${codeEditorService},textModel=${textModel})`);
 			return undefined;
 		}
 
@@ -326,6 +353,8 @@ class EditorState {
 
 	public equals(other: EditorState | undefined): boolean {
 		if (other === undefined) {
+			consoleObservableLogger.debug(`>>> Entering equals(other=${other})`);
+		consoleObservableLogger.debug(`<<< Exiting equals(other=${other})`);
 			return false;
 		}
 		return this.editor === other.editor && this.versionId === other.versionId;
@@ -343,16 +372,21 @@ class RenameSymbolRunnable {
 	private _result: WorkspaceEdit & Rejection | undefined = undefined;
 
 	constructor(languageFeaturesService: ILanguageFeaturesService, commandService: ICommandService, requestUuid: string, textModel: ITextModel, state: EditorState, position: Position, newName: string, lastSymbolRename: IRange | undefined, oldName: string | undefined) {
+		consoleObservableLogger.debug(`>>> Entering constructor(languageFeaturesService=${languageFeaturesService},commandService=${commandService},requestUuid=${requestUuid},textModel=${textModel},state=${state},position=${position},newName=${newName},lastSymbolRename=${lastSymbolRename},oldName=${oldName})`);
 		this._commandService = commandService;
 		this._textModel = textModel;
 		this._state = state;
+		consoleObservableLogger.debug(`constructor(languageFeaturesService=${languageFeaturesService},commandService=${commandService},requestUuid=${requestUuid},textModel=${textModel},state=${state},position=${position},newName=${newName},lastSymbolRename=${lastSymbolRename},oldName=${oldName}): this._commandService → ${this._commandService}`);
 		this._requestUuid = requestUuid;
 		this._cancellationTokenSource = new CancellationTokenSource();
+		consoleObservableLogger.debug(`constructor(languageFeaturesService=${languageFeaturesService},commandService=${commandService},requestUuid=${requestUuid},textModel=${textModel},state=${state},position=${position},newName=${newName},lastSymbolRename=${lastSymbolRename},oldName=${oldName}): this._textModel → ${this._textModel}`);
 		if (lastSymbolRename === undefined || oldName === undefined) {
 			this._promise = rawRename(languageFeaturesService.renameProvider, textModel, position, newName, this._cancellationTokenSource.token);
 			return;
 		} else {
+			consoleObservableLogger.debug(`constructor(languageFeaturesService=${languageFeaturesService},commandService=${commandService},requestUuid=${requestUuid},textModel=${textModel},state=${state},position=${position},newName=${newName},lastSymbolRename=${lastSymbolRename},oldName=${oldName}): this._state → ${this._state}`);
 			this._promise = this.sendNesRenameRequest(textModel, position, oldName, newName, lastSymbolRename);
+			consoleObservableLogger.debug(`<<< Exiting constructor(languageFeaturesService=${languageFeaturesService},commandService=${commandService},requestUuid=${requestUuid},textModel=${textModel},state=${state},position=${position},newName=${newName},lastSymbolRename=${lastSymbolRename},oldName=${oldName})`);
 		}
 	}
 
@@ -365,14 +399,19 @@ class RenameSymbolRunnable {
 	}
 
 	public cancel(): void {
+		consoleObservableLogger.debug('>>> Entering cancel()');
 		this._cancellationTokenSource.cancel();
+		consoleObservableLogger.debug('<<< Exiting cancel()');
 	}
 
 	public async getCount(): Promise<number> {
 		if (this._cancellationTokenSource.token.isCancellationRequested) {
+			consoleObservableLogger.debug('>>> Entering getCount()');
+			consoleObservableLogger.debug('<<< Exiting getCount()');
 			return 0;
 		}
 		const result = await this.getResult();
+		consoleObservableLogger.debug(`getCount(): result → ${result}`);
 		if (result === undefined || this._cancellationTokenSource.token.isCancellationRequested) {
 			return 0;
 		}
@@ -381,17 +420,22 @@ class RenameSymbolRunnable {
 	}
 
 	public async getWorkspaceEdit(): Promise<WorkspaceEdit | undefined> {
+		consoleObservableLogger.debug('>>> Entering getWorkspaceEdit()');
+		consoleObservableLogger.debug('<<< Exiting getWorkspaceEdit()');
 		return this.getResult();
 	}
 
 	private async getResult(): Promise<WorkspaceEdit | undefined> {
 		if (this._cancellationTokenSource.token.isCancellationRequested) {
+			consoleObservableLogger.debug('>>> Entering getResult()');
+			consoleObservableLogger.debug('<<< Exiting getResult()');
 			return undefined;
 		}
 		if (this._result === undefined) {
 			this._result = await this._promise;
 		}
 		if (this._result.rejectReason || this._cancellationTokenSource.token.isCancellationRequested) {
+			consoleObservableLogger.debug(`getResult(): this._result → ${this._result}`);
 			return undefined;
 		}
 		return this._result;
@@ -400,14 +444,20 @@ class RenameSymbolRunnable {
 	private async sendNesRenameRequest(textModel: ITextModel, position: Position, oldName: string, newName: string, lastSymbolRename: IRange | undefined): Promise<WorkspaceEdit & Rejection> {
 		try {
 			const result = await this._commandService.executeCommand<RenameGroup[]>('github.copilot.nes.postRename', textModel.uri, position, oldName, newName, lastSymbolRename);
+			consoleObservableLogger.debug(`sendNesRenameRequest(textModel=${textModel},position=${position},oldName=${oldName},newName=${newName},lastSymbolRename=${lastSymbolRename}): result → ${result}`);
 			if (result === undefined) {
+				consoleObservableLogger.debug(`>>> Entering sendNesRenameRequest(textModel=${textModel},position=${position},oldName=${oldName},newName=${newName},lastSymbolRename=${lastSymbolRename})`);
+				consoleObservableLogger.error(`Exception in sendNesRenameRequest(textModel=${textModel},position=${position},oldName=${oldName},newName=${newName},lastSymbolRename=${lastSymbolRename}): ${(error as Error).message}`, error);
+				consoleObservableLogger.debug(`<<< Exiting sendNesRenameRequest(textModel=${textModel},position=${position},oldName=${oldName},newName=${newName},lastSymbolRename=${lastSymbolRename})`);
 				return { rejectReason: 'Rename failed', edits: [] };
 			}
 			const edits: ResourceTextEdit[] = [];
 			for (const item of result) {
 				for (const change of item.changes) {
 					const range = new Range(change.range.start.line + 1, change.range.start.character + 1, change.range.end.line + 1, change.range.end.character + 1);
+					consoleObservableLogger.debug(`sendNesRenameRequest(textModel=${textModel},position=${position},oldName=${oldName},newName=${newName},lastSymbolRename=${lastSymbolRename}): range → ${range}`);
 					const edit = new ResourceTextEdit(item.file, new TextReplacement(range, change.newText ?? newName));
+					consoleObservableLogger.debug(`sendNesRenameRequest(textModel=${textModel},position=${position},oldName=${oldName},newName=${newName},lastSymbolRename=${lastSymbolRename}): edit → ${edit}`);
 					edits.push(edit);
 				}
 			}
@@ -433,6 +483,7 @@ export class RenameSymbolProcessor extends Disposable {
 		@ICodeEditorService private readonly _codeEditorService: ICodeEditorService,
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(_commandService=${_commandService},_languageFeaturesService=${_languageFeaturesService},_languageConfigurationService=${_languageConfigurationService},bulkEditService=${bulkEditService},_renameSymbolTrackerService=${_renameSymbolTrackerService},_codeEditorService=${_codeEditorService})`);
 		this._register(CommandsRegistry.registerCommand(renameSymbolCommandId, async (_: ServicesAccessor, source: TextModelEditSource, renameRunnable: RenameSymbolRunnable | undefined) => {
 			if (renameRunnable === undefined || !renameRunnable.isValid(this._codeEditorService)) {
 				return;
@@ -440,6 +491,7 @@ export class RenameSymbolProcessor extends Disposable {
 
 			try {
 				const workspaceEdit = await renameRunnable.getWorkspaceEdit();
+				consoleObservableLogger.debug(`constructor(_commandService=${_commandService},_languageFeaturesService=${_languageFeaturesService},_languageConfigurationService=${_languageConfigurationService},bulkEditService=${bulkEditService},_renameSymbolTrackerService=${_renameSymbolTrackerService},_codeEditorService=${_codeEditorService}): workspaceEdit → ${workspaceEdit}`);
 				if (workspaceEdit === undefined) {
 					return;
 				}
@@ -447,6 +499,7 @@ export class RenameSymbolProcessor extends Disposable {
 			} finally {
 				if (this._renameRunnable === renameRunnable) {
 					this._renameRunnable = undefined;
+					consoleObservableLogger.debug(`<<< Exiting constructor(_commandService=${_commandService},_languageFeaturesService=${_languageFeaturesService},_languageConfigurationService=${_languageConfigurationService},bulkEditService=${bulkEditService},_renameSymbolTrackerService=${_renameSymbolTrackerService},_codeEditorService=${_codeEditorService})`);
 				}
 			}
 		}));
@@ -454,6 +507,8 @@ export class RenameSymbolProcessor extends Disposable {
 
 	public async proposeRenameRefactoring(textModel: ITextModel, suggestItem: InlineSuggestionItem, context: InlineCompletionContextWithoutUuid): Promise<InlineSuggestionItem> {
 		if (!suggestItem.supportsRename || suggestItem.action?.kind !== 'edit' || context.selectedSuggestionInfo) {
+			consoleObservableLogger.debug(`>>> Entering proposeRenameRefactoring(textModel=${textModel},suggestItem=${suggestItem},context=${context})`);
+			consoleObservableLogger.debug(`<<< Exiting proposeRenameRefactoring(textModel=${textModel},suggestItem=${suggestItem},context=${context})`);
 			return suggestItem;
 		}
 
@@ -469,6 +524,7 @@ export class RenameSymbolProcessor extends Disposable {
 		const start = Date.now();
 		const edit = suggestItem.action.textReplacement;
 		const languageConfiguration = this._languageConfigurationService.getLanguageConfiguration(textModel.getLanguageId());
+		consoleObservableLogger.debug(`proposeRenameRefactoring(textModel=${textModel},suggestItem=${suggestItem},context=${context}): languageConfiguration → ${languageConfiguration}`);
 
 		// Check synchronously if a rename is possible
 		const edits = this._renameInferenceEngine.inferRename(textModel, edit.range, edit.text, languageConfiguration.wordDefinition);
@@ -477,8 +533,10 @@ export class RenameSymbolProcessor extends Disposable {
 		}
 
 		const { oldName, newName, position, edits: renameEdits } = edits.renames;
+		consoleObservableLogger.debug(`proposeRenameRefactoring(textModel=${textModel},suggestItem=${suggestItem},context=${context}): edits → ${edits}`);
 
 		const trackedWord = this._renameSymbolTrackerService.trackedWord.get();
+		consoleObservableLogger.debug(`proposeRenameRefactoring(textModel=${textModel},suggestItem=${suggestItem},context=${context}): trackedWord → ${trackedWord}`);
 		let lastSymbolRename: IRange | undefined = undefined;
 		if (trackedWord !== undefined && trackedWord.model === textModel && trackedWord.originalWord === oldName && trackedWord.currentWord === newName) {
 			lastSymbolRename = trackedWord.currentRange;
@@ -487,6 +545,7 @@ export class RenameSymbolProcessor extends Disposable {
 		// Check asynchronously if a rename is possible
 		let timedOut = false;
 		const check = await raceTimeout<PrepareNesRenameResult>(this.checkRenamePrecondition(suggestItem, textModel, position, oldName, newName, lastSymbolRename), 100, () => { timedOut = true; });
+		consoleObservableLogger.debug(`proposeRenameRefactoring(textModel=${textModel},suggestItem=${suggestItem},context=${context}): check → ${check}`);
 		const renamePossible = this.isRenamePossible(suggestItem, check, state, textModel);
 
 		suggestItem.setRenameProcessingInfo({
@@ -497,6 +556,7 @@ export class RenameSymbolProcessor extends Disposable {
 			droppedRenameEdits: renamePossible ? renameEdits.length - 1 : undefined,
 		});
 
+		consoleObservableLogger.debug(`proposeRenameRefactoring(textModel=${textModel},suggestItem=${suggestItem},context=${context}): renamePossible → ${renamePossible}`);
 		if (!renamePossible) {
 			return suggestItem;
 		}
@@ -542,10 +602,14 @@ export class RenameSymbolProcessor extends Disposable {
 		const no: PrepareNesRenameResult.No = { canRename: RenameKind.no, timedOut: false };
 		try {
 			const result = await this._commandService.executeCommand<RenameKind | PrepareNesRenameResult>('github.copilot.nes.prepareRename', textModel.uri, position, oldName, newName, suggestItem.requestUuid, lastSymbolRename);
+			consoleObservableLogger.debug(`checkRenamePrecondition(suggestItem=${suggestItem},textModel=${textModel},position=${position},oldName=${oldName},newName=${newName},lastSymbolRename=${lastSymbolRename}): result → ${result}`);
 			if (result === undefined) {
+				consoleObservableLogger.debug(`>>> Entering checkRenamePrecondition(suggestItem=${suggestItem},textModel=${textModel},position=${position},oldName=${oldName},newName=${newName},lastSymbolRename=${lastSymbolRename})`);
+				consoleObservableLogger.debug(`<<< Exiting checkRenamePrecondition(suggestItem=${suggestItem},textModel=${textModel},position=${position},oldName=${oldName},newName=${newName},lastSymbolRename=${lastSymbolRename})`);
 				return no;
 			} else if (typeof result === 'string') {
 				const canRename = RenameKind.fromString(result);
+				consoleObservableLogger.debug(`checkRenamePrecondition(suggestItem=${suggestItem},textModel=${textModel},position=${position},oldName=${oldName},newName=${newName},lastSymbolRename=${lastSymbolRename}): canRename → ${canRename}`);
 				if (canRename === RenameKind.yes || canRename === RenameKind.maybe) {
 					return {
 						canRename,
@@ -568,6 +632,8 @@ export class RenameSymbolProcessor extends Disposable {
 
 	private isRenamePossible(suggestItem: InlineSuggestionItem, check: PrepareNesRenameResult | undefined, state: EditorState, textModel: ITextModel): boolean {
 		if (check === undefined || check.canRename === RenameKind.no) {
+			consoleObservableLogger.debug(`>>> Entering isRenamePossible(suggestItem=${suggestItem},check=${check},state=${state},textModel=${textModel})`);
+			consoleObservableLogger.debug(`<<< Exiting isRenamePossible(suggestItem=${suggestItem},check=${check},state=${state},textModel=${textModel})`);
 			return false;
 		}
 		if (!state.equals(EditorState.create(this._codeEditorService, textModel))) {

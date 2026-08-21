@@ -31,6 +31,7 @@ import { BrowserViewEditorId } from '../../../browserView/common/browserView.js'
 import { ChatConfiguration } from '../../common/constants.js';
 import { getEditorOverrideForChatResource } from './chatEditorAssociations.js';
 import '../media/chatTurnPills.css';
+consoleObservableLogger = new ConsoleObservableLogger();
 
 const CHANGES_PILL_ACTION_ID = 'chat.turnPills.changes';
 const PREVIEW_PILL_ACTION_ID = 'chat.turnPills.preview';
@@ -72,6 +73,7 @@ export interface IPreviewFile {
 export function previewKind(uri: URI, htmlPreviewAvailable = !isWeb): IPreviewFile['kind'] | undefined {
 	const path = uri.path.toLowerCase();
 	if (path.endsWith('.md') || path.endsWith('.markdown')) {
+		consoleObservableLogger.debug(`>>> Entering previewKind(uri=${uri},htmlPreviewAvailable=${htmlPreviewAvailable})`);
 		return 'markdown';
 	}
 	if (htmlPreviewAvailable && uri.scheme === Schemas.file && (path.endsWith('.html') || path.endsWith('.htm'))) {
@@ -81,11 +83,15 @@ export function previewKind(uri: URI, htmlPreviewAvailable = !isWeb): IPreviewFi
 }
 
 export function diffStatsEqual(a: IDiffStats, b: IDiffStats): boolean {
+	consoleObservableLogger.debug(`>>> Entering diffStatsEqual(a=${a},b=${b})`);
+	consoleObservableLogger.debug(`<<< Exiting diffStatsEqual(a=${a},b=${b})`);
 	return a.files === b.files && a.insertions === b.insertions && a.deletions === b.deletions;
 }
 
 export function previewFilesEqual(a: readonly IPreviewFile[], b: readonly IPreviewFile[]): boolean {
 	if (a.length !== b.length) {
+		consoleObservableLogger.debug(`>>> Entering previewFilesEqual(a=${a},b=${b})`);
+		consoleObservableLogger.debug(`<<< Exiting previewFilesEqual(a=${a},b=${b})`);
 		return false;
 	}
 	for (let i = 0; i < a.length; i++) {
@@ -98,6 +104,7 @@ export function previewFilesEqual(a: readonly IPreviewFile[], b: readonly IPrevi
 
 /** Opens a turn file with the editor configured for resources opened from chat. */
 export async function openChatTurnFile(file: IPreviewFile, openerService: IOpenerService, configurationService: IConfigurationService): Promise<void> {
+	consoleObservableLogger.debug(`>>> Entering openChatTurnFile(file=${file},openerService=${openerService},configurationService=${configurationService})`);
 	const configuredOverride = getEditorOverrideForChatResource(file.uri, configurationService);
 	await openerService.open(file.uri, {
 		fromUserGesture: true,
@@ -105,6 +112,7 @@ export async function openChatTurnFile(file: IPreviewFile, openerService: IOpene
 			override: configuredOverride ?? (file.kind === 'html' ? BrowserViewEditorId : undefined),
 		},
 	});
+	consoleObservableLogger.debug(`<<< Exiting openChatTurnFile(file=${file},openerService=${openerService},configurationService=${configurationService})`);
 }
 
 /** The data and interactions a {@link ChatTurnPillsWidget} reflects. */
@@ -130,12 +138,16 @@ export type ChatTurnStatusPillsSetting = boolean | IChatTurnStatusPillsLegacyCon
 
 /** Normalize the boolean setting and its legacy per-pill object form. */
 export function isChatTurnStatusPillsEnabled(value: ChatTurnStatusPillsSetting | undefined): boolean {
+	consoleObservableLogger.debug(`>>> Entering isChatTurnStatusPillsEnabled(value=${value})`);
+	consoleObservableLogger.debug(`<<< Exiting isChatTurnStatusPillsEnabled(value=${value})`);
 	return typeof value === 'boolean' ? value : !!(value?.changes || value?.preview || value?.browser);
 }
 
 /** Observe whether agent turn status pills are enabled. */
 export function observeTurnStatusPillsEnabled(configurationService: IConfigurationService): IObservable<boolean> {
+	consoleObservableLogger.debug(`>>> Entering observeTurnStatusPillsEnabled(configurationService=${configurationService})`);
 	const value = observableConfigValue<ChatTurnStatusPillsSetting>(ChatConfiguration.TurnStatusPills, true, configurationService);
+	consoleObservableLogger.debug(`observeTurnStatusPillsEnabled(configurationService=${configurationService}): value → ${value}`);
 	return derived(reader => isChatTurnStatusPillsEnabled(value.read(reader)));
 }
 
@@ -155,17 +167,22 @@ class ChangesPillActionViewItem extends BaseActionViewItem {
 		private readonly _instantiationService: IInstantiationService,
 	) {
 		super(undefined, action, options);
+		consoleObservableLogger.debug(`>>> Entering constructor(action=${action},options=${options},_statsObs=${_statsObs},_instantiationService=${_instantiationService})`);
 	}
 
 	override render(container: HTMLElement): void {
 		this.element = container;
 		container.classList.add('chat-turn-pill-changes');
 
+		consoleObservableLogger.debug(`render(container=${container}): this.element → ${this.element}`);
 		const button = this._button = this._register(new Button(container, { secondary: true, small: true, ...defaultButtonStyles }));
+		consoleObservableLogger.debug(`render(container=${container}): button → ${button}`);
 		button.element.classList.add('monaco-text-button', 'chat-turn-pill-changes-button');
 		this._register(button.onDidClick(() => {
+			consoleObservableLogger.debug(`>>> Entering render(container=${container})`);
 			if (this._action.enabled) {
 				this.actionRunner.run(this._action, this._context);
+			consoleObservableLogger.debug(`<<< Exiting render(container=${container})`);
 			}
 		}));
 
@@ -199,6 +216,8 @@ class ChangesPillActionViewItem extends BaseActionViewItem {
 
 	private _updateLabel(stats: IDiffStats): void {
 		if (!this._button || !this._filesLabel) {
+			consoleObservableLogger.debug(`>>> Entering _updateLabel(stats=${stats})`);
+			consoleObservableLogger.debug(`<<< Exiting _updateLabel(stats=${stats})`);
 			return;
 		}
 		const { files, insertions, deletions } = stats;
@@ -211,7 +230,9 @@ class ChangesPillActionViewItem extends BaseActionViewItem {
 	}
 
 	override focus(): void {
+		consoleObservableLogger.debug('>>> Entering focus()');
 		this._button?.focus();
+		consoleObservableLogger.debug('<<< Exiting focus()');
 	}
 }
 
@@ -234,6 +255,7 @@ class PreviewPillActionViewItem extends BaseActionViewItem {
 		private readonly _showAll: (anchor: HTMLElement) => void,
 	) {
 		super(undefined, action, options);
+		consoleObservableLogger.debug(`>>> Entering constructor(action=${action},options=${options},_previewFilesObs=${_previewFilesObs},_resourceLabels=${_resourceLabels},_openFile=${_openFile},_showAll=${_showAll})`);
 	}
 
 	override render(container: HTMLElement): void {
@@ -241,8 +263,10 @@ class PreviewPillActionViewItem extends BaseActionViewItem {
 		container.classList.add('chat-turn-pill-preview');
 
 		const primary = this._primary = this._register(new Button(container, { ...TRANSPARENT_BUTTON_STYLES }));
+		consoleObservableLogger.debug(`render(container=${container}): primary → ${primary}`);
 		primary.element.classList.add('chat-turn-pill-preview-primary');
 		const label = this._register(this._resourceLabels.create(primary.element));
+		consoleObservableLogger.debug(`render(container=${container}): label → ${label}`);
 		this._register(primary.onDidClick(() => {
 			const primaryFile = this._previewFilesObs.get().at(0);
 			if (primaryFile) {
@@ -251,27 +275,33 @@ class PreviewPillActionViewItem extends BaseActionViewItem {
 		}));
 
 		const separator = append(container, $('.chat-turn-pill-preview-separator'));
+		consoleObservableLogger.debug(`render(container=${container}): separator → ${separator}`);
 
 		const chevron = this._register(new Button(container, { ...TRANSPARENT_BUTTON_STYLES }));
+		consoleObservableLogger.debug(`render(container=${container}): chevron → ${chevron}`);
 		chevron.element.classList.add('chat-turn-pill-preview-chevron');
 		// Render the chevron as a child element (not via `chevron.icon`, which puts a
 		// fixed-height codicon class on the button itself) so the button can stretch
 		// to the pill's full height and its hover background spans top to bottom.
 		append(chevron.element, $(`span${ThemeIcon.asCSSSelector(Codicon.chevronDown)}`));
 		const moreLabel = localize('chatTurnPills.preview.more', "Show All Previewable Files");
+		consoleObservableLogger.debug(`render(container=${container}): moreLabel → ${moreLabel}`);
 		chevron.setTitle(moreLabel);
 		chevron.setAriaLabel(moreLabel);
 		this._register(chevron.onDidClick(() => this._showAll(chevron.element)));
 
 		this._register(autorun(reader => {
 			const files = this._previewFilesObs.read(reader);
+			consoleObservableLogger.debug(`render(container=${container}): files → ${files}`);
 			const primaryFile = files.at(0);
+			consoleObservableLogger.debug(`render(container=${container}): primaryFile → ${primaryFile}`);
 			if (primaryFile) {
 				label.setResource(
 					{ resource: primaryFile.uri, name: basename(primaryFile.uri) },
 					{ fileKind: FileKind.FILE },
 				);
 				const tooltip = localize('chatTurnPills.preview.tooltipOne', "Open Preview: {0}", basename(primaryFile.uri));
+				consoleObservableLogger.debug(`render(container=${container}): tooltip → ${tooltip}`);
 				primary.setTitle(tooltip);
 				primary.setAriaLabel(tooltip);
 			}
@@ -321,6 +351,7 @@ export class ChatTurnPillsWidget extends Disposable {
 		@IInstantiationService private readonly _instantiationService: IInstantiationService,
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(_model=${_model},_contextMenuService=${_contextMenuService},_instantiationService=${_instantiationService})`);
 
 		// `show-file-icons` lets the preview pill's resource label render the file's
 		// themed icon — the label always computes the file-icon classes, but they
@@ -349,20 +380,26 @@ export class ChatTurnPillsWidget extends Disposable {
 
 		this._register(autorun(reader => {
 			this._updateVisibleActions(this._showChanges(reader), this._showPreview(reader));
+			consoleObservableLogger.debug(`<<< Exiting constructor(_model=${_model},_contextMenuService=${_contextMenuService},_instantiationService=${_instantiationService})`);
 		}));
 	}
 
 	private _showChanges(reader: IReader): boolean {
+		consoleObservableLogger.debug(`>>> Entering _showChanges(reader=${reader})`);
+		consoleObservableLogger.debug(`<<< Exiting _showChanges(reader=${reader})`);
 		return this._model.changesEnabled.read(reader) && this._model.stats.read(reader).files > 0;
 	}
 
 	private _showPreview(reader: IReader): boolean {
+		consoleObservableLogger.debug(`>>> Entering _showPreview(reader=${reader})`);
+		consoleObservableLogger.debug(`<<< Exiting _showPreview(reader=${reader})`);
 		return this._model.previewEnabled.read(reader) && this._model.previewFiles.read(reader).length > 0;
 	}
 
 	private _updateVisibleActions(showChanges: boolean, showPreview: boolean): void {
 		const actions: IAction[] = [];
 		if (showChanges) {
+			consoleObservableLogger.debug(`>>> Entering _updateVisibleActions(showChanges=${showChanges},showPreview=${showPreview})`);
 			actions.push(this._changesAction);
 		}
 		if (showPreview) {
@@ -372,20 +409,27 @@ export class ChatTurnPillsWidget extends Disposable {
 		if (signature !== this._visibleSignature) {
 			this._visibleSignature = signature;
 			this._toolbar.setActions(actions);
+			consoleObservableLogger.debug(`_updateVisibleActions(showChanges=${showChanges},showPreview=${showPreview}): this._visibleSignature → ${this._visibleSignature}`);
 		}
 		this.element.classList.toggle('hidden', actions.length === 0);
 	}
 
 	private _openPrimaryFile(): void {
 		const primaryFile = this._model.previewFiles.get().at(0);
+		consoleObservableLogger.debug(`_openPrimaryFile(): primaryFile → ${primaryFile}`);
+		consoleObservableLogger.debug('>>> Entering _openPrimaryFile()');
 		if (primaryFile) {
 			this._model.openFile(primaryFile);
+			consoleObservableLogger.debug('<<< Exiting _openPrimaryFile()');
 		}
 	}
 
 	private _showAllFiles(anchor: HTMLElement): void {
 		const files = this._model.previewFiles.get();
+		consoleObservableLogger.debug(`_showAllFiles(anchor=${anchor}): files → ${files}`);
 		if (files.length === 0) {
+			consoleObservableLogger.debug(`>>> Entering _showAllFiles(anchor=${anchor})`);
+			consoleObservableLogger.debug(`<<< Exiting _showAllFiles(anchor=${anchor})`);
 			return;
 		}
 		this._contextMenuService.showContextMenu({

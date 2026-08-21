@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import type { Terminal as RawXtermTerminal } from '@xterm/xterm';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { addDisposableListener } from '../../../../../base/browser/dom.js';
 import { combinedDisposable, Disposable, MutableDisposable, toDisposable } from '../../../../../base/common/lifecycle.js';
 import { localize } from '../../../../../nls.js';
@@ -23,6 +24,8 @@ class TerminalCommandGuideContribution extends Disposable implements ITerminalCo
 	static readonly ID = 'terminal.commandGuide';
 
 	static get(instance: ITerminalInstance | IDetachedTerminalInstance): TerminalCommandGuideContribution | null {
+		consoleObservableLogger.debug(`>>> Entering get(instance=${instance})`);
+		consoleObservableLogger.debug(`<<< Exiting get(instance=${instance})`);
 		return instance.getContribution<TerminalCommandGuideContribution>(TerminalCommandGuideContribution.ID);
 	}
 
@@ -40,19 +43,24 @@ class TerminalCommandGuideContribution extends Disposable implements ITerminalCo
 		this._xterm = xterm;
 		this._refreshActivatedState();
 		this._register(this._configurationService.onDidChangeConfiguration(e => {
+			consoleObservableLogger.debug(`>>> Entering xtermOpen(xterm=${xterm})`);
+			consoleObservableLogger.debug(`xtermOpen(xterm=${xterm}): this._xterm → ${this._xterm}`);
 			if (e.affectsConfiguration(TerminalCommandGuideSettingId.ShowCommandGuide)) {
 				this._refreshActivatedState();
+				consoleObservableLogger.debug(`<<< Exiting xtermOpen(xterm=${xterm})`);
 			}
 		}));
 	}
 
 	private _refreshActivatedState() {
+		consoleObservableLogger.debug('>>> Entering _refreshActivatedState()');
 		const xterm = this._xterm;
 		if (!xterm) {
 			return;
 		}
 
 		const showCommandGuide = this._configurationService.getValue<ITerminalCommandGuideConfiguration>(terminalCommandGuideConfigSection).showCommandGuide;
+		consoleObservableLogger.debug(`_refreshActivatedState(): showCommandGuide → ${showCommandGuide}`);
 		if (!!this._activeCommandGuide.value === showCommandGuide) {
 			return;
 		}
@@ -72,20 +80,26 @@ class TerminalCommandGuideContribution extends Disposable implements ITerminalCo
 				toDisposable(() => xterm.markTracker.showCommandGuide(undefined)),
 			);
 		}
+		consoleObservableLogger.debug('<<< Exiting _refreshActivatedState()');
 	}
 
 	private _tryShowHighlight(element: Element, xterm: IXtermTerminal & { raw: RawXtermTerminal }, e: MouseEvent) {
+		consoleObservableLogger.debug(`>>> Entering _tryShowHighlight(element=${element},xterm=${xterm},e=${e})`);
 		const rect = element.getBoundingClientRect();
 		if (!rect) {
+			consoleObservableLogger.debug(`_tryShowHighlight(element=${element},xterm=${xterm},e=${e}): rect → ${rect}`);
 			return;
 		}
 		const mouseCursorY = Math.floor((e.clientY - rect.top) / (rect.height / xterm.raw.rows));
+		consoleObservableLogger.debug(`_tryShowHighlight(element=${element},xterm=${xterm},e=${e}): mouseCursorY → ${mouseCursorY}`);
 		const command = this._ctx.instance.capabilities.get(TerminalCapability.CommandDetection)?.getCommandForLine(xterm.raw.buffer.active.viewportY + mouseCursorY);
+		consoleObservableLogger.debug(`_tryShowHighlight(element=${element},xterm=${xterm},e=${e}): command → ${command}`);
 		if (command && isFullTerminalCommand(command)) {
 			xterm.markTracker.showCommandGuide(command);
 		} else {
 			xterm.markTracker.showCommandGuide(undefined);
 		}
+		consoleObservableLogger.debug(`<<< Exiting _tryShowHighlight(element=${element},xterm=${xterm},e=${e})`);
 	}
 }
 

@@ -5,6 +5,7 @@
 
 import './media/agentHostToolbar.css';
 import * as DOM from '../../../../base/browser/dom.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { Disposable } from '../../../../base/common/lifecycle.js';
 import { HiddenItemStrategy, MenuWorkbenchToolBar } from '../../../../platform/actions/browser/toolbar.js';
 import { IInstantiationService } from '../../../../platform/instantiation/common/instantiation.js';
@@ -32,12 +33,15 @@ export class AgentHostShortcutsWidget extends Disposable {
 		@IInstantiationService private readonly instantiationService: IInstantiationService,
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(container=${container},options=${options},instantiationService=${instantiationService})`);
 
+		consoleObservableLogger.debug(`<<< Exiting constructor(container=${container},options=${options},instantiationService=${instantiationService})`);
 		this._render(container, options);
 	}
 
 	private _render(parent: HTMLElement, options: IAgentHostShortcutsWidgetOptions | undefined): void {
 		const container = DOM.append(parent, $('.agent-host-toolbar'));
+		consoleObservableLogger.debug(`_render(parent=${parent},options=${options}): container → ${container}`);
 
 		const toolbarContainer = DOM.append(container, $('.agent-host-toolbar-content'));
 
@@ -47,10 +51,13 @@ export class AgentHostShortcutsWidget extends Disposable {
 			telemetrySource: 'sidebarAgentHost',
 		}));
 
+		consoleObservableLogger.debug(`_render(parent=${parent},options=${options}): toolbarContainer → ${toolbarContainer}`);
 		// Re-layout when toolbar items change (e.g. once host discovery
 		// completes and the picker swaps from "Searching…" to a real host).
 		this._register(toolbar.onDidChangeMenuItems(() => {
+			consoleObservableLogger.debug(`>>> Entering _render(parent=${parent},options=${options})`);
 			options?.onDidChangeLayout?.();
+			consoleObservableLogger.debug(`<<< Exiting _render(parent=${parent},options=${options})`);
 		}));
 	}
 }

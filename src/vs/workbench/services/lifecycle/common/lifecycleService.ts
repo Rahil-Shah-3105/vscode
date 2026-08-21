@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -63,9 +64,12 @@ export abstract class AbstractLifecycleService extends Disposable implements ILi
 	}
 
 	private resolveStartupKind(): StartupKind {
+		consoleObservableLogger.debug('>>> Entering resolveStartupKind()');
 		const startupKind = this.doResolveStartupKind() ?? StartupKind.NewWindow;
+		consoleObservableLogger.debug(`resolveStartupKind(): startupKind → ${startupKind}`);
 		this.logService.trace(`[lifecycle] starting up (startup kind: ${startupKind})`);
 
+		consoleObservableLogger.debug('<<< Exiting resolveStartupKind()');
 		return startupKind;
 	}
 
@@ -73,6 +77,7 @@ export abstract class AbstractLifecycleService extends Disposable implements ILi
 
 		// Retrieve and reset last shutdown reason
 		const lastShutdownReason = this.storageService.getNumber(AbstractLifecycleService.LAST_SHUTDOWN_REASON_KEY, StorageScope.WORKSPACE);
+		consoleObservableLogger.debug(`doResolveStartupKind(): lastShutdownReason → ${lastShutdownReason}`);
 		this.storageService.remove(AbstractLifecycleService.LAST_SHUTDOWN_REASON_KEY, StorageScope.WORKSPACE);
 
 		// Convert into startup kind
@@ -83,6 +88,7 @@ export abstract class AbstractLifecycleService extends Disposable implements ILi
 				break;
 			case ShutdownReason.LOAD:
 				startupKind = StartupKind.ReopenedWindow;
+			consoleObservableLogger.debug('<<< Exiting doResolveStartupKind()');
 				break;
 		}
 
@@ -90,6 +96,7 @@ export abstract class AbstractLifecycleService extends Disposable implements ILi
 	}
 
 	set phase(value: LifecyclePhase) {
+		consoleObservableLogger.debug(`>>> Entering phase(value=${value})`);
 		if (value < this.phase) {
 			throw new Error('Lifecycle cannot go backwards');
 		}
@@ -102,20 +109,26 @@ export abstract class AbstractLifecycleService extends Disposable implements ILi
 
 		this._phase = value;
 		mark(`code/LifecyclePhase/${LifecyclePhaseToString(value)}`);
+		consoleObservableLogger.debug(`phase(value=${value}): this._phase → ${this._phase}`);
 
 		const barrier = this.phaseWhen.get(this._phase);
+		consoleObservableLogger.debug(`phase(value=${value}): barrier → ${barrier}`);
 		if (barrier) {
 			barrier.open();
 			this.phaseWhen.delete(this._phase);
+		consoleObservableLogger.debug(`<<< Exiting phase(value=${value})`);
 		}
 	}
 
 	async when(phase: LifecyclePhase): Promise<void> {
 		if (phase <= this._phase) {
+			consoleObservableLogger.debug(`>>> Entering when(phase=${phase})`);
+			consoleObservableLogger.debug(`<<< Exiting when(phase=${phase})`);
 			return;
 		}
 
 		let barrier = this.phaseWhen.get(phase);
+		consoleObservableLogger.debug(`when(phase=${phase}): barrier → ${barrier}`);
 		if (!barrier) {
 			barrier = new Barrier();
 			this.phaseWhen.set(phase, barrier);

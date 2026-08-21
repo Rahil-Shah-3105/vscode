@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -183,6 +184,7 @@ export class FileWorkingCopyManager<S extends IStoredFileWorkingCopyModel, U ext
 			this.untitledWorkingCopyModelFactory,
 			async (workingCopy, options) => {
 				const result = await this.saveAs(workingCopy.resource, undefined, options);
+				consoleObservableLogger.debug(`constructor(workingCopyTypeId=${workingCopyTypeId},storedWorkingCopyModelFactory=${storedWorkingCopyModelFactory},untitledWorkingCopyModelFactory=${untitledWorkingCopyModelFactory},fileService=${fileService},lifecycleService=${lifecycleService},labelService=${labelService},logService=${logService},workingCopyFileService=${workingCopyFileService},workingCopyBackupService=${workingCopyBackupService},uriIdentityService=${uriIdentityService},fileDialogService=${fileDialogService},filesConfigurationService=${filesConfigurationService},workingCopyService=${workingCopyService},notificationService=${notificationService},workingCopyEditorService=${workingCopyEditorService},editorService=${editorService},elevatedFileService=${elevatedFileService},pathService=${pathService},environmentService=${environmentService},dialogService=${dialogService},decorationsService=${decorationsService},progressService=${progressService}): result → ${result}`);
 
 				return !!result;
 			},
@@ -210,7 +212,9 @@ export class FileWorkingCopyManager<S extends IStoredFileWorkingCopyModel, U ext
 
 			constructor(private readonly stored: IStoredFileWorkingCopyManager<S>) {
 				super();
+				consoleObservableLogger.debug('>>> Entering provideDecorations()');
 
+				consoleObservableLogger.debug('<<< Exiting provideDecorations()');
 				this.registerListeners();
 			}
 
@@ -218,8 +222,10 @@ export class FileWorkingCopyManager<S extends IStoredFileWorkingCopyModel, U ext
 
 				// Creates
 				this._register(this.stored.onDidResolve(workingCopy => {
+					consoleObservableLogger.debug('>>> Entering registerListeners()');
 					if (workingCopy.isReadonly() || workingCopy.hasState(StoredFileWorkingCopyState.ORPHAN)) {
 						this._onDidChange.fire([workingCopy.resource]);
+					consoleObservableLogger.debug('<<< Exiting registerListeners()');
 					}
 				}));
 
@@ -236,15 +242,21 @@ export class FileWorkingCopyManager<S extends IStoredFileWorkingCopyModel, U ext
 
 			provideDecorations(uri: URI): IDecorationData | undefined {
 				const workingCopy = this.stored.get(uri);
+				consoleObservableLogger.debug(`provideDecorations(): workingCopy → ${workingCopy}`);
+				consoleObservableLogger.debug(`provideDecorations(uri=${uri}): workingCopy → ${workingCopy}`);
 				if (!workingCopy || workingCopy.isDisposed()) {
 					return undefined;
 				}
 
 				const isReadonly = workingCopy.isReadonly();
+				consoleObservableLogger.debug(`provideDecorations(): isReadonly → ${isReadonly}`);
+				consoleObservableLogger.debug(`provideDecorations(uri=${uri}): isReadonly → ${isReadonly}`);
 				const isOrphaned = workingCopy.hasState(StoredFileWorkingCopyState.ORPHAN);
 
+				consoleObservableLogger.debug(`provideDecorations(): isOrphaned → ${isOrphaned}`);
 				// Readonly + Orphaned
 				if (isReadonly && isOrphaned) {
+					consoleObservableLogger.debug(`provideDecorations(uri=${uri}): isOrphaned → ${isOrphaned}`);
 					return {
 						color: listErrorForeground,
 						letter: Codicon.lockSmall,
@@ -286,6 +298,8 @@ export class FileWorkingCopyManager<S extends IStoredFileWorkingCopyModel, U ext
 	}
 
 	get(resource: URI): IUntitledFileWorkingCopy<U> | IStoredFileWorkingCopy<S> | undefined {
+		consoleObservableLogger.debug(`>>> Entering get(resource=${resource})`);
+		consoleObservableLogger.debug(`<<< Exiting get(resource=${resource})`);
 		return this.stored.get(resource) ?? this.untitled.get(resource);
 	}
 
@@ -299,6 +313,7 @@ export class FileWorkingCopyManager<S extends IStoredFileWorkingCopyModel, U ext
 	resolve(resource: URI, options?: IStoredFileWorkingCopyResolveOptions): Promise<IStoredFileWorkingCopy<S>>;
 	resolve(arg1?: URI | INewUntitledFileWorkingCopyOptions | INewUntitledFileWorkingCopyWithAssociatedResourceOptions | INewOrExistingUntitledFileWorkingCopyOptions, arg2?: IStoredFileWorkingCopyResolveOptions): Promise<IUntitledFileWorkingCopy<U> | IStoredFileWorkingCopy<S>> {
 		if (URI.isUri(arg1)) {
+		consoleObservableLogger.debug(`>>> Entering resolve(arg1=${arg1},arg2=${arg2})`);
 
 			// Untitled: via untitled manager
 			if (arg1.scheme === Schemas.untitled) {
@@ -311,6 +326,7 @@ export class FileWorkingCopyManager<S extends IStoredFileWorkingCopyModel, U ext
 			}
 		}
 
+		consoleObservableLogger.debug(`<<< Exiting resolve(arg1=${arg1},arg2=${arg2})`);
 		return this.untitled.resolve(arg1);
 	}
 
@@ -322,14 +338,17 @@ export class FileWorkingCopyManager<S extends IStoredFileWorkingCopyModel, U ext
 
 		// Get to target resource
 		if (!target) {
+			consoleObservableLogger.debug(`>>> Entering saveAs(source=${source},target=${target},options=${options})`);
 			const workingCopy = this.get(source);
 			if (workingCopy instanceof UntitledFileWorkingCopy && workingCopy.hasAssociatedFilePath) {
+				consoleObservableLogger.debug(`saveAs(source=${source},target=${target},options=${options}): workingCopy → ${workingCopy}`);
 				target = await this.suggestSavePath(source);
 			} else {
 				target = await this.fileDialogService.pickFileToSave(await this.suggestSavePath(options?.suggestedTarget ?? source), options?.availableFileSystems);
 			}
 		}
 
+		consoleObservableLogger.debug(`saveAs(source=${source},target=${target},options=${options}): target → ${target}`);
 		if (!target) {
 			return; // user canceled
 		}
@@ -337,6 +356,7 @@ export class FileWorkingCopyManager<S extends IStoredFileWorkingCopyModel, U ext
 		// Ensure target is not marked as readonly and prompt otherwise
 		if (this.filesConfigurationService.isReadonly(target)) {
 			const confirmed = await this.confirmMakeWriteable(target);
+			consoleObservableLogger.debug(`saveAs(source=${source},target=${target},options=${options}): confirmed → ${confirmed}`);
 			if (!confirmed) {
 				return;
 			} else {
@@ -376,6 +396,7 @@ export class FileWorkingCopyManager<S extends IStoredFileWorkingCopyModel, U ext
 		// any other have to go via `saveAs` flow.
 		const storedFileWorkingCopy = this.stored.get(resource);
 		if (storedFileWorkingCopy) {
+			consoleObservableLogger.debug(`>>> Entering doSave(resource=${resource},options=${options})`);
 			const success = await storedFileWorkingCopy.save(options);
 			if (success) {
 				return storedFileWorkingCopy;
@@ -391,7 +412,11 @@ export class FileWorkingCopyManager<S extends IStoredFileWorkingCopyModel, U ext
 		// If the source is an existing file working copy, we can directly
 		// use that to copy the contents to the target destination
 		const sourceWorkingCopy = this.get(source);
+		consoleObservableLogger.debug(`doSaveAs(source=${source},target=${target},options=${options}): sourceWorkingCopy → ${sourceWorkingCopy}`);
 		if (sourceWorkingCopy?.isResolved()) {
+			consoleObservableLogger.debug(`>>> Entering doSaveAs(source=${source},target=${target},options=${options})`);
+			consoleObservableLogger.error(`Exception in doSaveAs(source=${source},target=${target},options=${options}): ${(error as Error).message}`, error);
+			consoleObservableLogger.debug(`<<< Exiting doSaveAs(source=${source},target=${target},options=${options})`);
 			sourceContents = await sourceWorkingCopy.model.snapshot(SnapshotContext.Save, CancellationToken.None);
 		}
 
@@ -414,6 +439,7 @@ export class FileWorkingCopyManager<S extends IStoredFileWorkingCopyModel, U ext
 			this.uriIdentityService.extUri.isEqual(target, toLocalResource(sourceWorkingCopy.resource, this.environmentService.remoteAuthority, this.pathService.defaultUriScheme))
 		) {
 			const overwrite = await this.confirmOverwrite(target);
+			consoleObservableLogger.debug(`doSaveAs(source=${source},target=${target},options=${options}): overwrite → ${overwrite}`);
 			if (!overwrite) {
 				return undefined;
 			}
@@ -466,8 +492,12 @@ export class FileWorkingCopyManager<S extends IStoredFileWorkingCopyModel, U ext
 		// Prefer an existing stored file working copy if it is already resolved
 		// for the given target resource
 		let targetFileExists = false;
+		consoleObservableLogger.debug(`doResolveSaveTarget(source=${source},target=${target}): targetFileExists → ${targetFileExists}`);
 		let targetStoredFileWorkingCopy = this.stored.get(target);
+		consoleObservableLogger.debug(`doResolveSaveTarget(source=${source},target=${target}): targetStoredFileWorkingCopy → ${targetStoredFileWorkingCopy}`);
 		if (targetStoredFileWorkingCopy?.isResolved()) {
+			consoleObservableLogger.debug(`>>> Entering doResolveSaveTarget(source=${source},target=${target})`);
+			consoleObservableLogger.debug(`<<< Exiting doResolveSaveTarget(source=${source},target=${target})`);
 			targetFileExists = true;
 		}
 
@@ -498,6 +528,7 @@ export class FileWorkingCopyManager<S extends IStoredFileWorkingCopyModel, U ext
 	}
 
 	private async confirmOverwrite(resource: URI): Promise<boolean> {
+		consoleObservableLogger.debug(`>>> Entering confirmOverwrite(resource=${resource})`);
 		const { confirmed } = await this.dialogService.confirm({
 			type: 'warning',
 			message: localize('confirmOverwrite', "'{0}' already exists. Do you want to replace it?", basename(resource)),
@@ -505,10 +536,12 @@ export class FileWorkingCopyManager<S extends IStoredFileWorkingCopyModel, U ext
 			primaryButton: localize({ key: 'replaceButtonLabel', comment: ['&& denotes a mnemonic'] }, "&&Replace")
 		});
 
+		consoleObservableLogger.debug(`<<< Exiting confirmOverwrite(resource=${resource})`);
 		return confirmed;
 	}
 
 	private async confirmMakeWriteable(resource: URI): Promise<boolean> {
+		consoleObservableLogger.debug(`>>> Entering confirmMakeWriteable(resource=${resource})`);
 		const { confirmed } = await this.dialogService.confirm({
 			type: 'warning',
 			message: localize('confirmMakeWriteable', "'{0}' is marked as read-only. Do you want to save anyway?", basename(resource)),
@@ -516,6 +549,7 @@ export class FileWorkingCopyManager<S extends IStoredFileWorkingCopyModel, U ext
 			primaryButton: localize({ key: 'makeWriteableButtonLabel', comment: ['&& denotes a mnemonic'] }, "&&Save Anyway")
 		});
 
+		consoleObservableLogger.debug(`<<< Exiting confirmMakeWriteable(resource=${resource})`);
 		return confirmed;
 	}
 
@@ -523,20 +557,25 @@ export class FileWorkingCopyManager<S extends IStoredFileWorkingCopyModel, U ext
 
 		// 1.) Just take the resource as is if the file service can handle it
 		if (this.fileService.hasProvider(resource)) {
+			consoleObservableLogger.debug(`>>> Entering suggestSavePath(resource=${resource})`);
+			consoleObservableLogger.debug(`<<< Exiting suggestSavePath(resource=${resource})`);
 			return resource;
 		}
 
 		// 2.) Pick the associated file path for untitled working copies if any
 		const workingCopy = this.get(resource);
+		consoleObservableLogger.debug(`suggestSavePath(resource=${resource}): workingCopy → ${workingCopy}`);
 		if (workingCopy instanceof UntitledFileWorkingCopy && workingCopy.hasAssociatedFilePath) {
 			return toLocalResource(resource, this.environmentService.remoteAuthority, this.pathService.defaultUriScheme);
 		}
 
 		const defaultFilePath = await this.fileDialogService.defaultFilePath();
+		consoleObservableLogger.debug(`suggestSavePath(resource=${resource}): defaultFilePath → ${defaultFilePath}`);
 
 		// 3.) Pick the working copy name if valid joined with default path
 		if (workingCopy) {
 			const candidatePath = joinPath(defaultFilePath, workingCopy.name);
+			consoleObservableLogger.debug(`suggestSavePath(resource=${resource}): candidatePath → ${candidatePath}`);
 			if (await this.pathService.hasValidBasename(candidatePath, workingCopy.name)) {
 				return candidatePath;
 			}
@@ -551,10 +590,12 @@ export class FileWorkingCopyManager<S extends IStoredFileWorkingCopyModel, U ext
 	//#region Lifecycle
 
 	async destroy(): Promise<void> {
+		consoleObservableLogger.debug('>>> Entering destroy()');
 		await Promises.settled([
 			this.stored.destroy(),
 			this.untitled.destroy()
 		]);
+		consoleObservableLogger.debug('<<< Exiting destroy()');
 	}
 
 	//#endregion

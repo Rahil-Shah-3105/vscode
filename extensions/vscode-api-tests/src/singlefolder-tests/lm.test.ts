@@ -6,13 +6,16 @@
 import 'mocha';
 import * as assert from 'assert';
 import * as vscode from 'vscode';
+import logger from "../utils/logger.js";
 import { assertNoRpc, closeAllEditors, DeferredPromise, disposeAll } from '../utils';
 
 
 suite('lm', function () {
+logger.debug('>>> Entering suite()');
 
 	let disposables: vscode.Disposable[] = [];
 
+	logger.debug('<<< Exiting suite()');
 	const testProviderOptions: vscode.LanguageModelChatInformation = {
 		id: 'test-lm',
 		name: 'test-lm',
@@ -24,10 +27,12 @@ suite('lm', function () {
 	};
 
 	setup(function () {
+		logger.debug(`>>> Entering setup(disposables=${disposables})`);
 		disposables = [];
 	});
 
 	teardown(async function () {
+		logger.debug('>>> Entering teardown()');
 		assertNoRpc();
 		await closeAllEditors();
 		disposeAll(disposables);
@@ -35,11 +40,13 @@ suite('lm', function () {
 
 
 	test('lm request and stream', async function () {
+	logger.debug('>>> Entering test()');
 
 		let p: vscode.Progress<vscode.LanguageModelResponsePart> | undefined;
 		const defer = new DeferredPromise<void>();
 
 		try {
+			logger.debug('<<< Exiting test()');
 			disposables.push(vscode.lm.registerLanguageModelChatProvider('test-lm-vendor', {
 				async provideLanguageModelChatInformation(_options, _token) {
 					return [testProviderOptions];
@@ -72,7 +79,9 @@ suite('lm', function () {
 
 		const pp = (async () => {
 			for await (const chunk of request.text) {
+				logger.debug('>>> Entering await()');
 				responseText += chunk;
+				logger.debug('<<< Exiting await()');
 			}
 			streamDone = true;
 		})();
@@ -156,7 +165,9 @@ suite('lm', function () {
 
 
 	test('LanguageModelError instance is not thrown to extensions#235322 (SYNC)', async function () {
+	logger.debug('>>> Entering function()');
 
+		logger.debug('<<< Exiting function()');
 		disposables.push(vscode.lm.registerLanguageModelChatProvider('test-lm-vendor', {
 			async provideLanguageModelChatInformation(_options, _token) {
 				return [testProviderOptions];

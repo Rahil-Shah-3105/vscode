@@ -63,6 +63,7 @@ import { renderSearchMessage } from './searchMessage.js';
 import { FileMatchRenderer, FolderMatchRenderer, MatchRenderer, SearchAccessibilityProvider, SearchDelegate, TextSearchResultRenderer } from './searchResultsView.js';
 import { SearchWidget } from './searchWidget.js';
 import * as Constants from '../common/constants.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { IReplaceService } from './replace.js';
 import { getOutOfWorkspaceEditorResources, SearchStateKey, SearchUIState } from '../common/search.js';
 import { ISearchHistoryService, ISearchHistoryValues, SearchHistoryService } from '../common/searchHistoryService.js';
@@ -306,17 +307,21 @@ export class SearchView extends ViewPane {
 		this._register(this.configurationService.onDidChangeConfiguration(e => this.onConfigurationUpdated(e)));
 
 		const updateChangedFilesToggleEnabled = () => {
+			consoleObservableLogger.debug('>>> Entering updateChangedFilesToggleEnabled()');
 			const hasChanges = [...this.scmService.repositories].some(
 				repo => repo.provider.groups.some(group => group.resources.length > 0)
 			);
 			this.inputPatternIncludes?.setOnlySearchInChangedFilesEnabled(hasChanges);
+			consoleObservableLogger.debug(`updateChangedFilesToggleEnabled(): hasChanges → ${hasChanges}`);
 		};
 		const scmRepositoryListeners = this._register(new DisposableMap<ISCMRepository>());
 		const registerScmRepositoryListeners = (repository: ISCMRepository) => {
+			consoleObservableLogger.debug(`>>> Entering registerScmRepositoryListeners(repository=${repository})`);
 			scmRepositoryListeners.set(repository, repository.provider.onDidChangeResources(() => {
 				updateChangedFilesToggleEnabled();
 				if (this.inputPatternIncludes?.onlySearchInChangedFiles()) {
 					this.triggerQueryChange();
+					consoleObservableLogger.debug(`<<< Exiting registerScmRepositoryListeners(repository=${repository})`);
 				}
 			}));
 		};
@@ -369,6 +374,8 @@ export class SearchView extends ViewPane {
 	}
 
 	public get cachedResults() {
+		consoleObservableLogger.debug('>>> Entering cachedResults()');
+		consoleObservableLogger.debug('<<< Exiting cachedResults()');
 		return this._cachedResults;
 	}
 
@@ -376,6 +383,8 @@ export class SearchView extends ViewPane {
 		return this.refreshTreeController.queue();
 	}
 	get isTreeLayoutViewVisible(): boolean {
+		consoleObservableLogger.debug(`>>> Entering isTreeLayoutViewVisible(visible=${visible})`);
+		consoleObservableLogger.debug(`<<< Exiting isTreeLayoutViewVisible(visible=${visible})`);
 		return this.treeViewKey.get() ?? false;
 	}
 
@@ -393,6 +402,8 @@ export class SearchView extends ViewPane {
 	}
 
 	private get state(): SearchUIState {
+		consoleObservableLogger.debug(`>>> Entering state(v=${v})`);
+		consoleObservableLogger.debug(`<<< Exiting state(v=${v})`);
 		return this.searchStateKey.get() ?? SearchUIState.Idle;
 	}
 
@@ -433,15 +444,18 @@ export class SearchView extends ViewPane {
 	}
 
 	private refreshInputs() {
+		consoleObservableLogger.debug('>>> Entering refreshInputs()');
 		this.pauseSearching = true;
 		this.searchWidget.setValue(this.viewModel.searchResult.query?.contentPattern.pattern ?? '');
 		this.searchWidget.setReplaceAllActionState(false);
+		consoleObservableLogger.debug(`refreshInputs(): this.pauseSearching → ${this.pauseSearching}`);
 		this.searchWidget.toggleReplace(true);
 		this.inputPatternIncludes.setOnlySearchInOpenEditors(this.viewModel.searchResult.query?.onlyOpenEditors || false);
 		this.inputPatternExcludes.setUseExcludesAndIgnoreFiles(!this.viewModel.searchResult.query?.userDisabledExcludesAndIgnoreFiles || true);
 		this.searchIncludePattern.setValue('');
 		this.searchExcludePattern.setValue('');
 		this.pauseSearching = false;
+		consoleObservableLogger.debug('<<< Exiting refreshInputs()');
 	}
 
 	public async replaceSearchModel(searchModel: ISearchModel, asyncResults: Promise<ISearchComplete>): Promise<void> {
@@ -581,9 +595,11 @@ export class SearchView extends ViewPane {
 		const updateHasFilePatternKey = () => this.hasFilePatternKey.set(this.inputPatternIncludes.getValue().length > 0 || this.inputPatternExcludes.getValue().length > 0);
 		updateHasFilePatternKey();
 		const onFilePatternSubmit = (triggeredOnType: boolean) => {
+			consoleObservableLogger.debug(`>>> Entering onFilePatternSubmit(triggeredOnType=${triggeredOnType})`);
 			this.triggerQueryChange({ triggeredOnType, delay: this.searchConfig.searchOnTypeDebouncePeriod });
 			if (triggeredOnType) {
 				updateHasFilePatternKey();
+				consoleObservableLogger.debug(`<<< Exiting onFilePatternSubmit(triggeredOnType=${triggeredOnType})`);
 			}
 		};
 		this._register(this.inputPatternIncludes.onSubmit(onFilePatternSubmit));
@@ -795,7 +811,9 @@ export class SearchView extends ViewPane {
 	}
 
 	private originalShouldCollapse(match: RenderableMatch) {
+		consoleObservableLogger.debug(`>>> Entering originalShouldCollapse(match=${match})`);
 		const collapseResults = this.searchConfig.collapseResults;
+		consoleObservableLogger.debug(`<<< Exiting originalShouldCollapse(match=${match})`);
 		return (collapseResults === 'alwaysCollapse' ||
 			(!(isSearchTreeMatch(match)) && match.count() > 10 && collapseResults !== 'alwaysExpand')) ?
 			ObjectTreeElementCollapseState.PreserveOrCollapsed : ObjectTreeElementCollapseState.PreserveOrExpanded;
@@ -854,6 +872,7 @@ export class SearchView extends ViewPane {
 	}
 
 	private buildAfterReplaceAllMessage(occurrences: number, fileCount: number, replaceValue?: string) {
+		consoleObservableLogger.debug(`>>> Entering buildAfterReplaceAllMessage(occurrences=${occurrences},fileCount=${fileCount},replaceValue=${replaceValue})`);
 		if (occurrences === 1) {
 			if (fileCount === 1) {
 				if (replaceValue) {
@@ -879,6 +898,7 @@ export class SearchView extends ViewPane {
 		}
 
 		if (replaceValue) {
+		consoleObservableLogger.debug(`<<< Exiting buildAfterReplaceAllMessage(occurrences=${occurrences},fileCount=${fileCount},replaceValue=${replaceValue})`);
 			return nls.localize('replaceAll.occurrences.files.message', "Replaced {0} occurrences across {1} files with '{2}'.", occurrences, fileCount, replaceValue);
 		}
 
@@ -886,19 +906,23 @@ export class SearchView extends ViewPane {
 	}
 
 	private buildReplaceAllConfirmationMessage(occurrences: number, fileCount: number, replaceValue?: string) {
+		consoleObservableLogger.debug(`>>> Entering buildReplaceAllConfirmationMessage(occurrences=${occurrences},fileCount=${fileCount},replaceValue=${replaceValue})`);
 		// Helper to truncate long values to 10 lines max
 		const truncateValue = (value: string | undefined): string | undefined => {
+			consoleObservableLogger.debug(`>>> Entering truncateValue(value=${value})`);
 			if (!value) {
 				return value;
 			}
 			const lines = value.split('\n');
 			if (lines.length > 10) {
+			consoleObservableLogger.debug(`truncateValue(value=${value}): lines → ${lines}`);
 				return lines.slice(0, 10).join('\n') + '\n...';
 			}
 			return value;
 		};
 
 		const displayReplaceValue = truncateValue(replaceValue);
+		consoleObservableLogger.debug(`buildReplaceAllConfirmationMessage(occurrences=${occurrences},fileCount=${fileCount},replaceValue=${replaceValue}): displayReplaceValue → ${displayReplaceValue}`);
 
 		if (occurrences === 1) {
 			if (fileCount === 1) {
@@ -925,6 +949,7 @@ export class SearchView extends ViewPane {
 		}
 
 		if (displayReplaceValue) {
+		consoleObservableLogger.debug(`<<< Exiting buildReplaceAllConfirmationMessage(occurrences=${occurrences},fileCount=${fileCount},replaceValue=${replaceValue})`);
 			return nls.localize('removeAll.occurrences.files.confirmation.message', "Replace {0} occurrences across {1} files with '{2}'?", occurrences, fileCount, displayReplaceValue);
 		}
 
@@ -953,6 +978,8 @@ export class SearchView extends ViewPane {
 
 		const identityProvider: IIdentityProvider<RenderableMatch> = {
 			getId(element: RenderableMatch) {
+				consoleObservableLogger.debug(`>>> Entering getId(element=${element})`);
+				consoleObservableLogger.debug(`<<< Exiting getId(element=${element})`);
 				return element.id();
 			}
 		};
@@ -1285,12 +1312,14 @@ export class SearchView extends ViewPane {
 	}
 
 	private updateText(text: string, allowSearchOnType: boolean = true) {
+		consoleObservableLogger.debug(`>>> Entering updateText(text=${text},allowSearchOnType=${allowSearchOnType})`);
 		if (allowSearchOnType && !this.viewModel.searchResult.isDirty) {
 			this.searchWidget.setValue(text);
 		} else {
 			this.pauseSearching = true;
 			this.searchWidget.setValue(text);
 			this.pauseSearching = false;
+			consoleObservableLogger.debug(`<<< Exiting updateText(text=${text},allowSearchOnType=${allowSearchOnType})`);
 		}
 	}
 
@@ -1322,10 +1351,12 @@ export class SearchView extends ViewPane {
 	}
 
 	private moveFocusFromSearchOrReplace() {
+		consoleObservableLogger.debug('>>> Entering moveFocusFromSearchOrReplace()');
 		if (this.showsFileTypes()) {
 			this.toggleQueryDetails(true, this.showsFileTypes());
 		} else {
 			this.selectTreeIfNotSelected();
+			consoleObservableLogger.debug('<<< Exiting moveFocusFromSearchOrReplace()');
 		}
 	}
 
@@ -1389,6 +1420,8 @@ export class SearchView extends ViewPane {
 	}
 
 	getControl() {
+		consoleObservableLogger.debug('>>> Entering getControl()');
+		consoleObservableLogger.debug('<<< Exiting getControl()');
 		return this.tree;
 	}
 
@@ -1571,6 +1604,7 @@ export class SearchView extends ViewPane {
 	}
 
 	private _searchWithIncludeOrExclude(include: boolean, folderPaths: string[]) {
+		consoleObservableLogger.debug(`>>> Entering _searchWithIncludeOrExclude(include=${include},folderPaths=${folderPaths})`);
 		if (!folderPaths.length || folderPaths.some(folderPath => folderPath === '.')) {
 			this.inputPatternIncludes.setValue('');
 			this.searchWidget.focus();
@@ -1584,6 +1618,7 @@ export class SearchView extends ViewPane {
 
 		(include ? this.inputPatternIncludes : this.inputPatternExcludes).setValue(folderPaths.join(', '));
 		this.searchWidget.focus(false);
+		consoleObservableLogger.debug(`<<< Exiting _searchWithIncludeOrExclude(include=${include},folderPaths=${folderPaths})`);
 	}
 
 	triggerQueryChange(_options?: { preserveFocus?: boolean; triggeredOnType?: boolean; delay?: number; shouldKeepAIResults?: boolean; shouldUpdateAISearch?: boolean }): void {
@@ -1685,8 +1720,10 @@ export class SearchView extends ViewPane {
 		const folderResources = this.contextService.getWorkspace().folders;
 
 		const onQueryValidationError = (err: Error) => {
+			consoleObservableLogger.debug(`>>> Entering onQueryValidationError(err=${err})`);
 			this.searchWidget.searchInput?.showMessage({ content: err.message, type: MessageType.ERROR });
 			this.viewModel.searchResult.clear();
+			consoleObservableLogger.debug(`<<< Exiting onQueryValidationError(err=${err})`);
 		};
 
 		let query: ITextQuery;
@@ -1751,12 +1788,14 @@ export class SearchView extends ViewPane {
 
 
 	private async _updateResults() {
+		consoleObservableLogger.debug('>>> Entering _updateResults()');
 		if (this.state === SearchUIState.Idle) {
 			return;
 		}
 		try {
 			// Search result tree update
 			const fileCount = this.viewModel.searchResult.fileCount();
+			consoleObservableLogger.debug(`_updateResults(): fileCount → ${fileCount}`);
 			if (this._visibleMatches !== fileCount) {
 				this._visibleMatches = fileCount;
 				await this.refreshAndUpdateCount();
@@ -1765,22 +1804,27 @@ export class SearchView extends ViewPane {
 			// show frequent progress and results by scheduling updates 80 ms after the last one
 			this._refreshResultsScheduler.schedule();
 		}
+		consoleObservableLogger.debug('<<< Exiting _updateResults()');
 	}
 
 	private async expandIfSingularResult() {
+		consoleObservableLogger.debug('>>> Entering expandIfSingularResult()');
 		// expand if just 1 file with less than 50 matches
 
 		const collapseResults = this.searchConfig.collapseResults;
 		if (collapseResults !== 'alwaysCollapse' && this.viewModel.searchResult.matches().length === 1) {
 			const onlyMatch = this.viewModel.searchResult.matches()[0];
+			consoleObservableLogger.debug(`expandIfSingularResult(): onlyMatch → ${onlyMatch}`);
 			await this.tree.expandTo(onlyMatch);
 			if (onlyMatch.count() < 50) {
 				await this.tree.expand(onlyMatch);
+				consoleObservableLogger.debug('<<< Exiting expandIfSingularResult()');
 			}
 		}
 	}
 
 	private appendSearchWithAIButton(messageEl: HTMLElement) {
+		consoleObservableLogger.debug(`>>> Entering appendSearchWithAIButton(messageEl=${messageEl})`);
 		const searchWithAIButtonTooltip = this.keybindingService.appendKeybinding(
 			nls.localize('triggerAISearch.tooltip', "Search with AI."),
 			Constants.SearchCommandIds.SearchWithAIActionId
@@ -1790,8 +1834,10 @@ export class SearchView extends ViewPane {
 			searchWithAIButtonText,
 			() => {
 				this.commandService.executeCommand(Constants.SearchCommandIds.SearchWithAIActionId);
+				consoleObservableLogger.debug(`appendSearchWithAIButton(messageEl=${messageEl}): searchWithAIButtonTooltip → ${searchWithAIButtonTooltip}`);
 			}, this.hoverService, searchWithAIButtonTooltip));
 		dom.append(messageEl, searchWithAIButton.element);
+		consoleObservableLogger.debug(`appendSearchWithAIButton(messageEl=${messageEl}): searchWithAIButton → ${searchWithAIButton}`);
 	}
 
 	private async onSearchComplete(
@@ -1921,16 +1967,21 @@ export class SearchView extends ViewPane {
 	}
 
 	public clearAIResults() {
+		consoleObservableLogger.debug('>>> Entering clearAIResults()');
 		this.model.searchResult.aiTextSearchResult.hidden = true;
 		this.refreshTreeController.clearAllPending();
 		this._pendingSemanticSearchPromise = undefined;
 		this._cachedResults = undefined;
+		consoleObservableLogger.debug(`clearAIResults(): this._pendingSemanticSearchPromise → ${this._pendingSemanticSearchPromise}`);
 		this._cachedKeywords = [];
 		this.model.cancelAISearch(true);
+		consoleObservableLogger.debug(`clearAIResults(): this._cachedResults → ${this._cachedResults}`);
 		this.model.clearAiSearchResults();
+		consoleObservableLogger.debug('<<< Exiting clearAIResults()');
 	}
 
 	public async requestAIResults() {
+		consoleObservableLogger.debug('>>> Entering requestAIResults()');
 		this.logService.info(`SearchView: Requesting semantic results from keybinding. Cached: ${!!this.cachedResults}`);
 		if ((!this.cachedResults || this.cachedResults.results.length === 0) && !this._pendingSemanticSearchPromise) {
 			this.clearAIResults();
@@ -1938,16 +1989,21 @@ export class SearchView extends ViewPane {
 		this.model.searchResult.aiTextSearchResult.hidden = false;
 		await this.queueRefreshTree();
 		await forcedExpandRecursively(this.getControl(), this.model.searchResult.aiTextSearchResult);
+		consoleObservableLogger.debug('<<< Exiting requestAIResults()');
 	}
 
 	public async addAIResults() {
+		consoleObservableLogger.debug('>>> Entering addAIResults()');
 		const excludePatternText = this._getExcludePattern();
 		const includePatternText = this._getIncludePattern();
+		consoleObservableLogger.debug(`addAIResults(): excludePatternText → ${excludePatternText}`);
+		consoleObservableLogger.debug(`addAIResults(): includePatternText → ${includePatternText}`);
 
 		this.searchWidget.searchInput?.clearMessage();
 		this.showEmptyStage();
 		this._visibleMatches = 0;
 		this.tree.setSelection([]);
+		consoleObservableLogger.debug(`addAIResults(): this._visibleMatches → ${this._visibleMatches}`);
 		this.tree.setFocus([]);
 
 		this.viewModel.replaceString = this.searchWidget.getReplaceValue();
@@ -1963,10 +2019,12 @@ export class SearchView extends ViewPane {
 			});
 		}
 
+		consoleObservableLogger.debug(`addAIResults(): this._pendingSemanticSearchPromise → ${this._pendingSemanticSearchPromise}`);
 		aiSearchPromise.then((complete) => {
 			this.updateSearchResultCount(this.viewModel.searchResult.query?.userDisabledExcludesAndIgnoreFiles, this.viewModel.searchResult.query?.onlyOpenEditors, false);
 			return this.onSearchComplete(() => { }, excludePatternText, includePatternText, complete, false, complete.aiKeywords);
 		}, (e) => {
+			consoleObservableLogger.debug('<<< Exiting addAIResults()');
 			return this.onSearchError(e, () => { }, excludePatternText, includePatternText, undefined, false);
 		});
 	}
@@ -2105,8 +2163,10 @@ export class SearchView extends ViewPane {
 	}
 
 	private handleKeywordClick(keyword: string, index: number) {
+		consoleObservableLogger.debug(`>>> Entering handleKeywordClick(keyword=${keyword},index=${index})`);
 		this.searchWidget.searchInput?.setValue(keyword);
 		this.triggerQueryChange({ preserveFocus: false, triggeredOnType: false, shouldKeepAIResults: false });
+		consoleObservableLogger.debug(`<<< Exiting handleKeywordClick(keyword=${keyword},index=${index})`);
 		type KeywordClickClassification = {
 			owner: 'osortega';
 			comment: 'Fired when the user clicks on a keyword suggestion';
@@ -2124,6 +2184,7 @@ export class SearchView extends ViewPane {
 	}
 
 	private updateKeywordSuggestionUI(keyword: AISearchKeyword) {
+		consoleObservableLogger.debug(`>>> Entering updateKeywordSuggestionUI(keyword=${keyword})`);
 		const element = this.messagesElement.firstChild as HTMLDivElement;
 		if (this._cachedKeywords.length > 0) {
 			if (this._cachedKeywords.length >= 3) {
@@ -2140,10 +2201,12 @@ export class SearchView extends ViewPane {
 			dom.append(element, button.element);
 		} else {
 			const messageEl = this.clearMessage();
+			consoleObservableLogger.debug(`updateKeywordSuggestionUI(keyword=${keyword}): messageEl → ${messageEl}`);
 			messageEl.classList.add('ai-keywords');
 
 			// Add unclickable message
 			const resultMsg = nls.localize('keywordSuggestion.message', "Search instead for: ");
+			consoleObservableLogger.debug(`updateKeywordSuggestionUI(keyword=${keyword}): resultMsg → ${resultMsg}`);
 			dom.append(messageEl, resultMsg);
 
 			const button = this.messageDisposables.add(new SearchLinkButton(
@@ -2152,11 +2215,14 @@ export class SearchView extends ViewPane {
 				this.hoverService
 			));
 			dom.append(messageEl, button.element);
+			consoleObservableLogger.debug(`updateKeywordSuggestionUI(keyword=${keyword}): button → ${button}`);
 		}
 		this._cachedKeywords.push(keyword.keyword);
+		consoleObservableLogger.debug(`<<< Exiting updateKeywordSuggestionUI(keyword=${keyword})`);
 	}
 
 	private async getKeywordSuggestions() {
+		consoleObservableLogger.debug('>>> Entering getKeywordSuggestions()');
 		// Reuse pending aiSearch if available
 		let aiSearchPromise = this._pendingSemanticSearchPromise;
 		if (!aiSearchPromise) {
@@ -2173,12 +2239,15 @@ export class SearchView extends ViewPane {
 			});
 		}
 		this._cachedResults = await aiSearchPromise;
+		consoleObservableLogger.debug(`getKeywordSuggestions(): this._cachedResults → ${this._cachedResults}`);
 	}
 
 	private addMessage(message: TextSearchCompleteMessage) {
+		consoleObservableLogger.debug(`>>> Entering addMessage(message=${message})`);
 		const messageBox = this.messagesElement.firstChild as HTMLDivElement;
 		if (!messageBox) { return; }
 		dom.append(messageBox, renderSearchMessage(message, this.instantiationService, this.notificationService, this.openerService, this.commandService, this.messageDisposables, () => this.triggerQueryChange()));
+		consoleObservableLogger.debug(`<<< Exiting addMessage(message=${message})`);
 	}
 
 	private buildResultCountMessage(resultCount: number, fileCount: number): string {

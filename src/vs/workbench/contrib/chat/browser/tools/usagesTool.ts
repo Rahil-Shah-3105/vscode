@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -60,9 +61,12 @@ export class UsagesTool extends Disposable implements IToolImpl {
 		@IWorkspaceContextService private readonly _workspaceContextService: IWorkspaceContextService,
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(_languageFeaturesService=${_languageFeaturesService},_modelService=${_modelService},_searchService=${_searchService},_textModelService=${_textModelService},_workspaceContextService=${_workspaceContextService})`);
 	}
 
 	getToolData(): IToolData {
+		consoleObservableLogger.debug('>>> Entering getToolData()');
+		consoleObservableLogger.debug('<<< Exiting getToolData()');
 		return this._buildToolData(
 			StaticModelDescription,
 			localize('tool.usages.userDescription', 'Find references, definitions, and implementations of a symbol'),
@@ -70,6 +74,8 @@ export class UsagesTool extends Disposable implements IToolImpl {
 	}
 
 	private _buildToolData(modelDescription: string, userDescription: string): IToolData {
+		consoleObservableLogger.debug(`>>> Entering _buildToolData(modelDescription=${modelDescription},userDescription=${userDescription})`);
+		consoleObservableLogger.debug(`<<< Exiting _buildToolData(modelDescription=${modelDescription},userDescription=${userDescription})`);
 		return {
 			id: UsagesToolId,
 			toolReferenceName: 'usages',
@@ -280,6 +286,8 @@ export class UsagesTool extends Disposable implements IToolImpl {
 
 	private _classifyReference(ref: LocationLink, definitions: LocationLink[], implementations: LocationLink[]): string {
 		if (definitions.some(d => this._overlaps(ref, d))) {
+			consoleObservableLogger.debug(`>>> Entering _classifyReference(ref=${ref},definitions=${definitions},implementations=${implementations})`);
+			consoleObservableLogger.debug(`<<< Exiting _classifyReference(ref=${ref},definitions=${definitions},implementations=${implementations})`);
 			return 'definition';
 		}
 		if (implementations.some(d => this._overlaps(ref, d))) {
@@ -290,6 +298,8 @@ export class UsagesTool extends Disposable implements IToolImpl {
 
 	private _overlaps(a: LocationLink, b: LocationLink): boolean {
 		if (!isEqual(a.uri, b.uri)) {
+			consoleObservableLogger.debug(`>>> Entering _overlaps(a=${a},b=${b})`);
+		consoleObservableLogger.debug(`<<< Exiting _overlaps(a=${a},b=${b})`);
 			return false;
 		}
 		return Range.areIntersectingOrTouching(a.range, b.range);
@@ -306,8 +316,10 @@ export class UsagesToolContribution extends Disposable implements IWorkbenchCont
 		@IInstantiationService instantiationService: IInstantiationService,
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(toolsService=${toolsService},instantiationService=${instantiationService})`);
 
 		const usagesTool = this._store.add(instantiationService.createInstance(UsagesTool));
 		this._store.add(toolsService.registerTool(usagesTool.getToolData(), usagesTool));
+		consoleObservableLogger.debug(`constructor(toolsService=${toolsService},instantiationService=${instantiationService}): usagesTool → ${usagesTool}`);
 	}
 }

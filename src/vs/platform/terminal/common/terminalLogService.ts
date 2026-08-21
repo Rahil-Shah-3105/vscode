@@ -44,7 +44,9 @@ export class TerminalLogService extends Disposable implements ITerminalLogServic
 	warn(message: string, ...args: unknown[]): void { this._logger.warn(this._formatMessage(message), args); }
 	error(message: string | Error, ...args: unknown[]): void {
 		if (message instanceof Error) {
+			_logger.debug(`>>> Entering error(message=${message},args=${args})`);
 			this._logger.error(this._formatMessage(''), message, args);
+			_logger.debug(`<<< Exiting error(message=${message},args=${args})`);
 			return;
 		}
 		this._logger.error(this._formatMessage(message), args);
@@ -52,6 +54,8 @@ export class TerminalLogService extends Disposable implements ITerminalLogServic
 
 	private _formatMessage(message: string): string {
 		if (this._logger.getLevel() === LogLevel.Trace) {
+			_logger.debug(`>>> Entering _formatMessage(message=${message})`);
+			_logger.debug(`<<< Exiting _formatMessage(message=${message})`);
 			return `[${this._workspaceId}] ${message}`;
 		}
 		return message;

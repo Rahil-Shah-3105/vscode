@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -75,6 +76,7 @@ class MobileChatPhoneInputPresenter extends Disposable implements IChatPhonePres
 		// for "is this viewport phone-classified" — the layout policy
 		// updates it through the workbench's main `layout()` pass.
 		const isPhoneCtx = observableContextKey<boolean>('sessionsIsPhoneLayout', contextKeyService);
+		consoleObservableLogger.debug(`constructor(contextKeyService=${contextKeyService},_commandService=${_commandService},_layoutService=${_layoutService},_sessionsService=${_sessionsService},_sessionsProvidersService=${_sessionsProvidersService},_uriIdentityService=${_uriIdentityService}): isPhoneCtx → ${isPhoneCtx}`);
 		this.enabled = derived(this, reader => isPhoneCtx.read(reader) === true);
 	}
 
@@ -88,16 +90,23 @@ class MobileChatPhoneInputPresenter extends Disposable implements IChatPhonePres
 		// (e.g. model identifiers like `copilot:gpt-4o`) round-trip
 		// safely through the sheet's string id contract.
 		const idToAction = new Map<string, ChatPhonePickerAction>();
+		consoleObservableLogger.debug(`showCombinedModeAndModelSheet(_target=${_target},request=${request}): idToAction → ${idToAction}`);
 		const registerAction = (action: ChatPhonePickerAction): string => {
+			consoleObservableLogger.debug(`>>> Entering showCombinedModeAndModelSheet(_target=${_target},request=${request})`);
 			const id = `chat-phone-picker-row-${idToAction.size}`;
 			idToAction.set(id, action);
+			consoleObservableLogger.debug(`<<< Exiting showCombinedModeAndModelSheet(_target=${_target},request=${request})`);
 			return id;
 		};
 
 		const sessionContext = this._getSessionContext(request);
+		consoleObservableLogger.debug(`showCombinedModeAndModelSheet(_target=${_target},request=${request}): sessionContext → ${sessionContext}`);
 		const target = createChatPhoneInputTarget(sessionContext, this._uriIdentityService);
+		consoleObservableLogger.debug(`showCombinedModeAndModelSheet(_target=${_target},request=${request}): target → ${target}`);
 		const rawProvider = sessionContext ? this._sessionsProvidersService.getProvider(sessionContext.providerId) : undefined;
+		consoleObservableLogger.debug(`showCombinedModeAndModelSheet(_target=${_target},request=${request}): rawProvider → ${rawProvider}`);
 		const agentHostProvider = rawProvider && isAgentHostProvider(rawProvider) ? rawProvider : undefined;
+		consoleObservableLogger.debug(`showCombinedModeAndModelSheet(_target=${_target},request=${request}): agentHostProvider → ${agentHostProvider}`);
 		let sheetItems: IMobilePickerSheetItem[];
 		if (sessionContext && agentHostProvider) {
 			sheetItems = this._buildAgentHostSheetItems(sessionContext, agentHostProvider, registerAction);
@@ -126,6 +135,7 @@ class MobileChatPhoneInputPresenter extends Disposable implements IChatPhonePres
 				onDidSelect: id => {
 					const action = idToAction.get(id);
 					if (action) {
+						consoleObservableLogger.debug(`showCombinedModeAndModelSheet(_target=${_target},request=${request}): action → ${action}`);
 						this._performAction(action, target, request);
 					}
 				},
@@ -191,8 +201,11 @@ class MobileChatPhoneInputPresenter extends Disposable implements IChatPhonePres
 	): IMobilePickerSheetItem[] {
 		const items: IMobilePickerSheetItem[] = [];
 		const modes = modeDelegate.currentChatModes.get();
+		consoleObservableLogger.debug(`_buildDelegateSheetItems(modeDelegate=${modeDelegate},modelDelegate=${modelDelegate},registerAction=${registerAction}): modes → ${modes}`);
 		const currentMode = modeDelegate.currentMode.get();
+		consoleObservableLogger.debug(`_buildDelegateSheetItems(modeDelegate=${modeDelegate},modelDelegate=${modelDelegate},registerAction=${registerAction}): currentMode → ${currentMode}`);
 		[...modes.builtin, ...modes.custom].forEach((mode, index) => {
+			consoleObservableLogger.debug(`>>> Entering _buildDelegateSheetItems(modeDelegate=${modeDelegate},modelDelegate=${modelDelegate},registerAction=${registerAction})`);
 			const icon = mode.icon.get();
 			items.push({
 				id: registerAction({ kind: 'mode', mode }),
@@ -211,6 +224,7 @@ class MobileChatPhoneInputPresenter extends Disposable implements IChatPhonePres
 			checked: model.identifier === currentModel?.identifier,
 			sectionTitle: index === 0 ? localize('chatPhoneInput.modelSection', "Model") : undefined,
 		}));
+		consoleObservableLogger.debug(`_buildDelegateSheetItems(modeDelegate=${modeDelegate},modelDelegate=${modelDelegate},registerAction=${registerAction}): currentModel → ${currentModel}`);
 		return items;
 	}
 
@@ -220,15 +234,21 @@ class MobileChatPhoneInputPresenter extends Disposable implements IChatPhonePres
 		request: ChatPhoneInputPresenterRequest,
 	): void {
 		const session = this._getSessionContext(request);
+		consoleObservableLogger.debug(`_performAction(action=${action},target=${target},request=${request}): session → ${session}`);
 		if (!matchesChatPhoneInputTarget(target, session, this._uriIdentityService)) {
+			consoleObservableLogger.debug(`>>> Entering _performAction(action=${action},target=${target},request=${request})`);
+			consoleObservableLogger.error(`Exception in _performAction(action=${action},target=${target},request=${request}): (no error binding)`);
+			consoleObservableLogger.debug(`<<< Exiting _performAction(action=${action},target=${target},request=${request})`);
 			return;
 		}
 		const provider = session ? this._sessionsProvidersService.getProvider(session.providerId) : undefined;
+		consoleObservableLogger.debug(`_performAction(action=${action},target=${target},request=${request}): provider → ${provider}`);
 		const agentHostProvider = provider && isAgentHostProvider(provider) ? provider : undefined;
 
 		switch (action.kind) {
 			case 'mode':
 				if (request.kind === 'delegates') {
+					consoleObservableLogger.debug(`_performAction(action=${action},target=${target},request=${request}): agentHostProvider → ${agentHostProvider}`);
 					this._commandService.executeCommand(
 						ToggleAgentModeActionId,
 						{ modeId: action.mode.id, sessionResource: request.modeDelegate.sessionResource() } satisfies IToggleChatModeArgs,
@@ -243,6 +263,7 @@ class MobileChatPhoneInputPresenter extends Disposable implements IChatPhonePres
 			case 'agentHostMode':
 				if (session && agentHostProvider) {
 					const schema = agentHostProvider.getSessionConfig(session.sessionId)?.schema.properties[SessionConfigKey.Mode];
+					consoleObservableLogger.debug(`_performAction(action=${action},target=${target},request=${request}): schema → ${schema}`);
 					if (schema && isWellKnownModeValue(schema, action.value)) {
 						agentHostProvider.setSessionConfigValue(session.sessionId, SessionConfigKey.Mode, action.value).catch(() => { });
 					}
@@ -261,6 +282,8 @@ class MobileChatPhoneInputPresenter extends Disposable implements IChatPhonePres
 	}
 
 	private _getSessionContext(request: ChatPhoneInputPresenterRequest): IChatPhoneInputSessionContext | undefined {
+		consoleObservableLogger.debug(`>>> Entering _getSessionContext(request=${request})`);
+		consoleObservableLogger.debug(`<<< Exiting _getSessionContext(request=${request})`);
 		return request.kind === 'session'
 			? request.getSessionContext()
 			: createChatPhoneInputSessionContext(this._sessionsService.activeSession.get());
@@ -278,14 +301,17 @@ class MobileChatPhoneInputPresenterContribution extends Disposable implements IW
 		@IInstantiationService instantiationService: IInstantiationService,
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(presenter=${presenter},instantiationService=${instantiationService})`);
 
 		const impl = this._register(instantiationService.createInstance(MobileChatPhoneInputPresenter));
+		consoleObservableLogger.debug(`constructor(presenter=${presenter},instantiationService=${instantiationService}): impl → ${impl}`);
 
 		// Keep the registration mounted for the lifetime of the
 		// contribution. The workbench presenter's `enabled` observable
 		// already gates the actual sheet path on phone layout, so no
 		// dynamic mount/unmount is needed here.
 		this._registration.value = presenter.setImpl(impl);
+		consoleObservableLogger.debug(`<<< Exiting constructor(presenter=${presenter},instantiationService=${instantiationService})`);
 	}
 }
 

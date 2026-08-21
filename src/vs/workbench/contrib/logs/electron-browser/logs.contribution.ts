@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -17,8 +18,11 @@ registerAction2(class extends Action2 {
 			category: Categories.Developer,
 			f1: true
 		});
+		consoleObservableLogger.debug('<<< Exiting constructor()');
 	}
 	run(servicesAccessor: ServicesAccessor): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering run(servicesAccessor=${servicesAccessor})`);
+		consoleObservableLogger.debug(`<<< Exiting run(servicesAccessor=${servicesAccessor})`);
 		return servicesAccessor.get(IInstantiationService).createInstance(OpenLogsFolderAction, OpenLogsFolderAction.ID, OpenLogsFolderAction.TITLE.value).run();
 	}
 });

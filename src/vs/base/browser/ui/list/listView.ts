@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -126,6 +127,8 @@ export class ElementsDragAndDropData<T, TContext = void> implements IDragAndDrop
 
 	private _context: TContext | undefined;
 	public get context(): TContext | undefined {
+		consoleObservableLogger.debug(`>>> Entering context(value=${value})`);
+		consoleObservableLogger.debug(`context(value=${value}): this._context → ${this._context}`);
 		return this._context;
 	}
 	public set context(value: TContext | undefined) {
@@ -133,12 +136,19 @@ export class ElementsDragAndDropData<T, TContext = void> implements IDragAndDrop
 	}
 
 	constructor(elements: T[]) {
+		consoleObservableLogger.debug(`>>> Entering constructor(elements=${elements})`);
+		consoleObservableLogger.debug(`constructor(): this.types → ${this.types}`);
 		this.elements = elements;
+		consoleObservableLogger.debug(`<<< Exiting constructor(container=${container},virtualDelegate=${virtualDelegate},renderers=${renderers},options=${options})`);
 	}
 
 	update(): void { }
 
 	getData(): T[] {
+		consoleObservableLogger.debug('>>> Entering getData()');
+		consoleObservableLogger.debug(`>>> Entering update(dataTransfer=${dataTransfer})`);
+		consoleObservableLogger.debug(`<<< Exiting update(dataTransfer=${dataTransfer})`);
+		consoleObservableLogger.debug('<<< Exiting getData()');
 		return this.elements;
 	}
 }
@@ -149,6 +159,8 @@ export class ExternalElementsDragAndDropData<T> implements IDragAndDropData {
 
 	constructor(elements: T[]) {
 		this.elements = elements;
+		consoleObservableLogger.debug('>>> Entering constructor()');
+		consoleObservableLogger.debug(`constructor(): this.files → ${this.files}`);
 	}
 
 	update(): void { }
@@ -196,6 +208,8 @@ export class NativeDragAndDropData implements IDragAndDropData {
 
 function equalsDragFeedback(f1: number[] | undefined, f2: number[] | undefined): boolean {
 	if (Array.isArray(f1) && Array.isArray(f2)) {
+		consoleObservableLogger.debug(`>>> Entering equalsDragFeedback(f1=${f1},f2=${f2})`);
+	consoleObservableLogger.debug(`<<< Exiting equalsDragFeedback(f1=${f1},f2=${f2})`);
 		return equals(f1, f2);
 	}
 
@@ -210,6 +224,7 @@ class ListViewAccessibilityProvider<T> implements Required<IListViewAccessibilit
 	readonly isChecked: (element: T) => CheckBoxAccessibleState | IValueWithChangeEvent<CheckBoxAccessibleState> | undefined;
 
 	constructor(accessibilityProvider?: IListViewAccessibilityProvider<T>) {
+		consoleObservableLogger.debug(`>>> Entering constructor(accessibilityProvider=${accessibilityProvider})`);
 		if (accessibilityProvider?.getSetSize) {
 			this.getSetSize = accessibilityProvider.getSetSize.bind(accessibilityProvider);
 		} else {
@@ -228,10 +243,12 @@ class ListViewAccessibilityProvider<T> implements Required<IListViewAccessibilit
 			this.getRole = _ => 'listitem';
 		}
 
+		consoleObservableLogger.debug(`constructor(accessibilityProvider=${accessibilityProvider}): this.getRole → ${this.getRole}`);
 		if (accessibilityProvider?.isChecked) {
 			this.isChecked = accessibilityProvider.isChecked.bind(accessibilityProvider);
 		} else {
 			this.isChecked = _ => undefined;
+			consoleObservableLogger.debug(`constructor(accessibilityProvider=${accessibilityProvider}): this.isChecked → ${this.isChecked}`);
 		}
 	}
 }
@@ -355,6 +372,7 @@ export class ListView<T> implements IListView<T> {
 	private _horizontalScrolling: boolean = false;
 	private get horizontalScrolling(): boolean { return this._horizontalScrolling; }
 	private set horizontalScrolling(value: boolean) {
+		consoleObservableLogger.debug(`>>> Entering horizontalScrolling(value=${value})`);
 		if (value === this._horizontalScrolling) {
 			return;
 		}
@@ -365,6 +383,7 @@ export class ListView<T> implements IListView<T> {
 
 		this._horizontalScrolling = value;
 		this.domNode.classList.toggle('horizontal-scrolling', this._horizontalScrolling);
+		consoleObservableLogger.debug(`horizontalScrolling(value=${value}): this._horizontalScrolling → ${this._horizontalScrolling}`);
 
 		if (this._horizontalScrolling) {
 			this.measureItemWidths(this.items);
@@ -378,6 +397,7 @@ export class ListView<T> implements IListView<T> {
 			this.rowsContainer.style.width = '';
 			this.domNode.style.removeProperty('--list-scroll-right-offset');
 		}
+		consoleObservableLogger.debug(`<<< Exiting horizontalScrolling(value=${value})`);
 	}
 
 	constructor(
@@ -386,15 +406,18 @@ export class ListView<T> implements IListView<T> {
 		renderers: IListRenderer<any /* TODO@joao */, any>[],
 		options: IListViewOptions<T> = DefaultOptions
 	) {
+		consoleObservableLogger.debug(`>>> Entering constructor(container=${container},virtualDelegate=${virtualDelegate},renderers=${renderers},options=${options})`);
 		if (options.horizontalScrolling && options.supportDynamicHeights) {
 			throw new Error('Horizontal scrolling and dynamic heights not supported simultaneously');
 		}
 
 		this.items = [];
 		this.itemId = 0;
+		consoleObservableLogger.debug(`constructor(container=${container},virtualDelegate=${virtualDelegate},renderers=${renderers},options=${options}): this.items → ${this.items}`);
 		this.rangeMap = this.createRangeMap(options.paddingTop ?? 0);
 
 		for (const renderer of renderers) {
+			consoleObservableLogger.debug(`constructor(container=${container},virtualDelegate=${virtualDelegate},renderers=${renderers},options=${options}): this.itemId → ${this.itemId}`);
 			this.renderers.set(renderer.templateId, renderer);
 		}
 
@@ -402,8 +425,10 @@ export class ListView<T> implements IListView<T> {
 
 		this.lastRenderTop = 0;
 		this.lastRenderHeight = 0;
+		consoleObservableLogger.debug(`constructor(container=${container},virtualDelegate=${virtualDelegate},renderers=${renderers},options=${options}): this.lastRenderTop → ${this.lastRenderTop}`);
 
 		this.domNode = document.createElement('div');
+		consoleObservableLogger.debug(`constructor(container=${container},virtualDelegate=${virtualDelegate},renderers=${renderers},options=${options}): this.lastRenderHeight → ${this.lastRenderHeight}`);
 		this.domNode.className = 'monaco-list';
 
 		this.domNode.classList.add(this.domId);
@@ -413,6 +438,7 @@ export class ListView<T> implements IListView<T> {
 
 		this._horizontalScrolling = options.horizontalScrolling ?? DefaultOptions.horizontalScrolling;
 		this.domNode.classList.toggle('horizontal-scrolling', this._horizontalScrolling);
+		consoleObservableLogger.debug(`constructor(container=${container},virtualDelegate=${virtualDelegate},renderers=${renderers},options=${options}): this._horizontalScrolling → ${this._horizontalScrolling}`);
 
 		this.paddingBottom = typeof options.paddingBottom === 'undefined' ? 0 : options.paddingBottom;
 
@@ -456,8 +482,10 @@ export class ListView<T> implements IListView<T> {
 			const element = (e.target as HTMLElement);
 			const scrollValue = element.scrollTop;
 			element.scrollTop = 0;
+			consoleObservableLogger.debug(`constructor(container=${container},virtualDelegate=${virtualDelegate},renderers=${renderers},options=${options}): element.scrollTop → ${element.scrollTop}`);
 			if (options.scrollToActiveElement) {
 				this.setScrollTop(this.scrollTop + scrollValue);
+				consoleObservableLogger.debug(`<<< Exiting element(index=${index})`);
 			}
 		}));
 
@@ -474,43 +502,57 @@ export class ListView<T> implements IListView<T> {
 
 		this.setRowLineHeight = options.setRowLineHeight ?? DefaultOptions.setRowLineHeight;
 		this.setRowHeight = options.setRowHeight ?? DefaultOptions.setRowHeight;
+		consoleObservableLogger.debug(`constructor(container=${container},virtualDelegate=${virtualDelegate},renderers=${renderers},options=${options}): this.setRowLineHeight → ${this.setRowLineHeight}`);
 		this.supportDynamicHeights = options.supportDynamicHeights ?? DefaultOptions.supportDynamicHeights;
 		this.dnd = options.dnd ?? this.disposables.add(DefaultOptions.dnd);
+		consoleObservableLogger.debug(`constructor(container=${container},virtualDelegate=${virtualDelegate},renderers=${renderers},options=${options}): this.setRowHeight → ${this.setRowHeight}`);
 
 		this.layout(options.initialSize?.height, options.initialSize?.width);
 		if (options.scrollToActiveElement) {
+			consoleObservableLogger.debug(`constructor(container=${container},virtualDelegate=${virtualDelegate},renderers=${renderers},options=${options}): this.supportDynamicHeights → ${this.supportDynamicHeights}`);
 			this._setupFocusObserver(container);
+			consoleObservableLogger.debug(`<<< Exiting constructor(container=${container},virtualDelegate=${virtualDelegate},renderers=${renderers},options=${options})`);
 		}
 	}
 
 	private _setupFocusObserver(container: HTMLElement): void {
 		this.disposables.add(addDisposableListener(container, 'focus', () => {
+			consoleObservableLogger.debug(`>>> Entering _setupFocusObserver(container=${container})`);
 			const element = getActiveElement() as HTMLElement | null;
 			if (this.activeElement !== element && element !== null) {
 				this.activeElement = element;
 				this._scrollToActiveElement(this.activeElement, container);
+				consoleObservableLogger.debug(`_setupFocusObserver(container=${container}): this.activeElement → ${this.activeElement}`);
+				consoleObservableLogger.debug(`>>> Entering element(index=${index})`);
+			consoleObservableLogger.debug(`<<< Exiting _setupFocusObserver(container=${container})`);
 			}
 		}, true));
 	}
 
 	private _scrollToActiveElement(element: HTMLElement, container: HTMLElement) {
+		consoleObservableLogger.debug(`>>> Entering _scrollToActiveElement(element=${element},container=${container})`);
 		// The scroll event on the list only fires when scrolling down.
 		// If the active element is above the viewport, we need to scroll up.
 		const containerRect = container.getBoundingClientRect();
+		consoleObservableLogger.debug(`_scrollToActiveElement(element=${element},container=${container}): containerRect → ${containerRect}`);
 		const elementRect = element.getBoundingClientRect();
+		consoleObservableLogger.debug(`_scrollToActiveElement(element=${element},container=${container}): elementRect → ${elementRect}`);
 
 		const topOffset = elementRect.top - containerRect.top;
 
 		if (topOffset < 0) {
 			// Scroll up
 			this.setScrollTop(this.scrollTop + topOffset);
+			consoleObservableLogger.debug(`<<< Exiting _scrollToActiveElement(element=${element},container=${container})`);
 		}
 	}
 
 	updateOptions(options: IListViewOptionsUpdate) {
+		consoleObservableLogger.debug(`>>> Entering updateOptions(options=${options})`);
 		if (options.paddingBottom !== undefined) {
 			this.paddingBottom = options.paddingBottom;
 			this.scrollableElement.setScrollDimensions({ scrollHeight: this.scrollHeight });
+			consoleObservableLogger.debug(`updateOptions(options=${options}): this.paddingBottom → ${this.paddingBottom}`);
 		}
 
 		if (options.smoothScrolling !== undefined) {
@@ -521,6 +563,7 @@ export class ListView<T> implements IListView<T> {
 			this.horizontalScrolling = options.horizontalScrolling;
 		}
 
+		consoleObservableLogger.debug(`updateOptions(options=${options}): this.horizontalScrolling → ${this.horizontalScrolling}`);
 		let scrollableOptions: ScrollableElementChangeOptions | undefined;
 
 		if (options.scrollByPage !== undefined) {
@@ -542,6 +585,7 @@ export class ListView<T> implements IListView<T> {
 		if (options.paddingTop !== undefined && options.paddingTop !== this.rangeMap.paddingTop) {
 			// trigger a rerender
 			const lastRenderRange = this.getRenderRange(this.lastRenderTop, this.lastRenderHeight);
+			consoleObservableLogger.debug(`updateOptions(options=${options}): lastRenderRange → ${lastRenderRange}`);
 			const offset = options.paddingTop - this.rangeMap.paddingTop;
 			this.rangeMap.paddingTop = options.paddingTop;
 
@@ -552,20 +596,27 @@ export class ListView<T> implements IListView<T> {
 
 			if (this.supportDynamicHeights) {
 				this._rerender(this.lastRenderTop, this.lastRenderHeight);
+				consoleObservableLogger.debug(`<<< Exiting updateOptions(options=${options})`);
 			}
 		}
 	}
 
 	delegateScrollFromMouseWheelEvent(browserEvent: IMouseWheelEvent) {
+		consoleObservableLogger.debug(`>>> Entering delegateScrollFromMouseWheelEvent(browserEvent=${browserEvent})`);
 		this.scrollableElement.delegateScrollFromMouseWheelEvent(browserEvent);
+		consoleObservableLogger.debug(`<<< Exiting delegateScrollFromMouseWheelEvent(browserEvent=${browserEvent})`);
 	}
 
 	delegateVerticalScrollbarPointerDown(browserEvent: PointerEvent) {
+		consoleObservableLogger.debug(`>>> Entering delegateVerticalScrollbarPointerDown(browserEvent=${browserEvent})`);
 		this.scrollableElement.delegateVerticalScrollbarPointerDown(browserEvent);
+		consoleObservableLogger.debug(`<<< Exiting delegateVerticalScrollbarPointerDown(browserEvent=${browserEvent})`);
 	}
 
 	updateElementHeight(index: number, size: number | undefined, anchorIndex: number | null): void {
 		if (index < 0 || index >= this.items.length) {
+			consoleObservableLogger.debug(`>>> Entering updateElementHeight(index=${index},size=${size},anchorIndex=${anchorIndex})`);
+			consoleObservableLogger.debug(`<<< Exiting updateElementHeight(index=${index},size=${size},anchorIndex=${anchorIndex})`);
 			return;
 		}
 
@@ -586,8 +637,10 @@ export class ListView<T> implements IListView<T> {
 		}
 
 		const lastRenderRange = this.getRenderRange(this.lastRenderTop, this.lastRenderHeight);
+		consoleObservableLogger.debug(`updateElementHeight(index=${index},size=${size},anchorIndex=${anchorIndex}): lastRenderRange → ${lastRenderRange}`);
 
 		let heightDiff = 0;
+		consoleObservableLogger.debug(`updateElementHeight(index=${index},size=${size},anchorIndex=${anchorIndex}): heightDiff → ${heightDiff}`);
 
 		if (index < lastRenderRange.start) {
 			// do not scroll the viewport if resized element is out of viewport
@@ -605,6 +658,7 @@ export class ListView<T> implements IListView<T> {
 		this.rangeMap.splice(index, 1, [{ size: size }]);
 		this.items[index].size = size;
 
+		consoleObservableLogger.debug(`updateElementHeight(index=${index},size=${size},anchorIndex=${anchorIndex}): size → ${size}`);
 		this.render(lastRenderRange, Math.max(0, this.lastRenderTop + heightDiff), this.lastRenderHeight, undefined, undefined, true);
 		this.setScrollTop(this.lastRenderTop);
 
@@ -618,16 +672,22 @@ export class ListView<T> implements IListView<T> {
 	}
 
 	protected createRangeMap(paddingTop: number): IRangeMap {
+		consoleObservableLogger.debug(`>>> Entering createRangeMap(paddingTop=${paddingTop})`);
+		consoleObservableLogger.debug(`<<< Exiting createRangeMap(paddingTop=${paddingTop})`);
+		consoleObservableLogger.debug(`>>> Entering _rerender(renderTop=${renderTop},renderHeight=${renderHeight},inSmoothScrolling=${inSmoothScrolling})`);
+		consoleObservableLogger.debug(`<<< Exiting _rerender(renderTop=${renderTop},renderHeight=${renderHeight},inSmoothScrolling=${inSmoothScrolling})`);
 		return new RangeMap(paddingTop);
 	}
 
 	splice(start: number, deleteCount: number, elements: readonly T[] = []): T[] {
 		if (this.splicing) {
+			consoleObservableLogger.debug(`>>> Entering splice(start=${start},deleteCount=${deleteCount},elements=${elements})`);
 			throw new Error('Can\'t run recursive splices.');
 		}
 
 		this.splicing = true;
 
+		consoleObservableLogger.debug(`splice(start=${start},deleteCount=${deleteCount},elements=${elements}): this.splicing → ${this.splicing}`);
 		try {
 			return this._splice(start, deleteCount, elements);
 		} finally {
@@ -638,12 +698,16 @@ export class ListView<T> implements IListView<T> {
 
 	private _splice(start: number, deleteCount: number, elements: readonly T[] = []): T[] {
 		const previousRenderRange = this.getRenderRange(this.lastRenderTop, this.lastRenderHeight);
+		consoleObservableLogger.debug(`_splice(start=${start},deleteCount=${deleteCount},elements=${elements}): previousRenderRange → ${previousRenderRange}`);
 		const deleteRange = { start, end: start + deleteCount };
 		const removeRange = Range.intersect(previousRenderRange, deleteRange);
+		consoleObservableLogger.debug(`_splice(start=${start},deleteCount=${deleteCount},elements=${elements}): removeRange → ${removeRange}`);
 
 		// try to reuse rows, avoid removing them from DOM
 		const rowsToDispose = new Map<string, IRow[]>();
+		consoleObservableLogger.debug(`_splice(start=${start},deleteCount=${deleteCount},elements=${elements}): rowsToDispose → ${rowsToDispose}`);
 		for (let i = removeRange.end - 1; i >= removeRange.start; i--) {
+			consoleObservableLogger.debug(`>>> Entering _splice(start=${start},deleteCount=${deleteCount},elements=${elements})`);
 			const item = this.items[i];
 			item.dragStartDisposable.dispose();
 			item.checkedDisposable.dispose();
@@ -657,6 +721,7 @@ export class ListView<T> implements IListView<T> {
 				}
 
 				const renderer = this.renderers.get(item.templateId);
+				consoleObservableLogger.debug(`_splice(start=${start},deleteCount=${deleteCount},elements=${elements}): renderer → ${renderer}`);
 
 				if (renderer && renderer.disposeElement) {
 					renderer.disposeElement(item.element, i, item.row.templateData, { height: item.size });
@@ -666,11 +731,14 @@ export class ListView<T> implements IListView<T> {
 			}
 
 			item.row = null;
+			consoleObservableLogger.debug(`_splice(start=${start},deleteCount=${deleteCount},elements=${elements}): item.row → ${item.row}`);
+			consoleObservableLogger.debug(`<<< Exiting _splice(start=${start},deleteCount=${deleteCount},elements=${elements})`);
 			item.stale = true;
 		}
 
 		const previousRestRange: IRange = { start: start + deleteCount, end: this.items.length };
 		const previousRenderedRestRange = Range.intersect(previousRestRange, previousRenderRange);
+		consoleObservableLogger.debug(`_splice(start=${start},deleteCount=${deleteCount},elements=${elements}): previousRenderedRestRange → ${previousRenderedRestRange}`);
 		const previousUnrenderedRestRanges = Range.relativeComplement(previousRestRange, previousRenderRange);
 
 		const inserted = elements.map<IItem<T>>(element => ({
@@ -689,6 +757,7 @@ export class ListView<T> implements IListView<T> {
 			stale: false
 		}));
 
+		consoleObservableLogger.debug(`_splice(start=${start},deleteCount=${deleteCount},elements=${elements}): previousUnrenderedRestRanges → ${previousUnrenderedRestRanges}`);
 		let deleted: IItem<T>[];
 
 		// TODO@joao: improve this optimization to catch even more cases
@@ -699,13 +768,17 @@ export class ListView<T> implements IListView<T> {
 			this.items = inserted;
 		} else {
 			this.rangeMap.splice(start, deleteCount, inserted);
+			consoleObservableLogger.debug(`_splice(start=${start},deleteCount=${deleteCount},elements=${elements}): this.items → ${this.items}`);
 			deleted = splice(this.items, start, deleteCount, inserted);
 		}
 
 		const delta = elements.length - deleteCount;
 		const renderRange = this.getRenderRange(this.lastRenderTop, this.lastRenderHeight);
+		consoleObservableLogger.debug(`_splice(start=${start},deleteCount=${deleteCount},elements=${elements}): renderRange → ${renderRange}`);
 		const renderedRestRange = shift(previousRenderedRestRange, delta);
+		consoleObservableLogger.debug(`_splice(start=${start},deleteCount=${deleteCount},elements=${elements}): renderedRestRange → ${renderedRestRange}`);
 		const updateRange = Range.intersect(renderRange, renderedRestRange);
+		consoleObservableLogger.debug(`_splice(start=${start},deleteCount=${deleteCount},elements=${elements}): updateRange → ${updateRange}`);
 
 		for (let i = updateRange.start; i < updateRange.end; i++) {
 			if (this.items[i].row) {
@@ -714,6 +787,7 @@ export class ListView<T> implements IListView<T> {
 		}
 
 		const removeRanges = Range.relativeComplement(renderedRestRange, renderRange);
+		consoleObservableLogger.debug(`_splice(start=${start},deleteCount=${deleteCount},elements=${elements}): removeRanges → ${removeRanges}`);
 
 		for (const range of removeRanges) {
 			for (let i = range.start; i < range.end; i++) {
@@ -722,15 +796,19 @@ export class ListView<T> implements IListView<T> {
 		}
 
 		const unrenderedRestRanges = previousUnrenderedRestRanges.map(r => shift(r, delta));
+		consoleObservableLogger.debug(`_splice(start=${start},deleteCount=${deleteCount},elements=${elements}): unrenderedRestRanges → ${unrenderedRestRanges}`);
 		const elementsRange = { start, end: start + elements.length };
 		const insertRanges = [elementsRange, ...unrenderedRestRanges].map(r => Range.intersect(renderRange, r)).reverse();
+		consoleObservableLogger.debug(`_splice(start=${start},deleteCount=${deleteCount},elements=${elements}): insertRanges → ${insertRanges}`);
 		const insertedItems: IItem<T>[] = [];
 
 		for (const range of insertRanges) {
 			for (let i = range.end - 1; i >= range.start; i--) {
 				const item = this.items[i];
 				const rows = rowsToDispose.get(item.templateId);
+				consoleObservableLogger.debug(`_splice(start=${start},deleteCount=${deleteCount},elements=${elements}): rows → ${rows}`);
 				const row = rows?.pop();
+				consoleObservableLogger.debug(`_splice(start=${start},deleteCount=${deleteCount},elements=${elements}): row → ${row}`);
 				this.insertItemInDOM(i, row);
 				insertedItems.push(item);
 			}
@@ -760,18 +838,24 @@ export class ListView<T> implements IListView<T> {
 		this._scrollHeight = this.contentHeight;
 		this.rowsContainer.style.height = `${this._scrollHeight}px`;
 
+		consoleObservableLogger.debug(`eventuallyUpdateScrollDimensions(): this._scrollHeight → ${this._scrollHeight}`);
+		consoleObservableLogger.debug('>>> Entering eventuallyUpdateScrollDimensions()');
 		if (!this.scrollableElementUpdateDisposable) {
 			this.scrollableElementUpdateDisposable = scheduleAtNextAnimationFrame(getWindow(this.domNode), () => {
 				this.scrollableElement.setScrollDimensions({ scrollHeight: this.scrollHeight });
 				this.updateScrollWidth();
 				this.scrollableElementUpdateDisposable = null;
 			});
+			consoleObservableLogger.debug('<<< Exiting eventuallyUpdateScrollDimensions()');
+			consoleObservableLogger.debug(`eventuallyUpdateScrollDimensions(): this.scrollableElementUpdateDisposable → ${this.scrollableElementUpdateDisposable}`);
 		}
 	}
 
 	private eventuallyUpdateScrollWidth(): void {
 		if (!this.horizontalScrolling) {
+			consoleObservableLogger.debug('>>> Entering eventuallyUpdateScrollWidth()');
 			this.scrollableElementWidthDelayer.cancel();
+			consoleObservableLogger.debug('<<< Exiting eventuallyUpdateScrollWidth()');
 			return;
 		}
 
@@ -780,6 +864,7 @@ export class ListView<T> implements IListView<T> {
 
 	private updateScrollWidth(): void {
 		if (!this.horizontalScrolling) {
+			consoleObservableLogger.debug('>>> Entering updateScrollWidth()');
 			return;
 		}
 
@@ -793,11 +878,15 @@ export class ListView<T> implements IListView<T> {
 
 		this.scrollWidth = scrollWidth;
 		this.scrollableElement.setScrollDimensions({ scrollWidth: scrollWidth === 0 ? 0 : (scrollWidth + 10) });
+		consoleObservableLogger.debug(`updateScrollWidth(): this.scrollWidth → ${this.scrollWidth}`);
+		consoleObservableLogger.debug(`updateScrollWidth(): scrollWidth → ${scrollWidth}`);
 		this._onDidChangeContentWidth.fire(this.scrollWidth);
 	}
 
 	updateWidth(index: number): void {
 		if (!this.horizontalScrolling || typeof this.scrollWidth === 'undefined') {
+			consoleObservableLogger.debug(`>>> Entering updateWidth(index=${index})`);
+			consoleObservableLogger.debug(`<<< Exiting updateWidth(index=${index})`);
 			return;
 		}
 
@@ -807,12 +896,15 @@ export class ListView<T> implements IListView<T> {
 		if (typeof item.width !== 'undefined' && item.width > this.scrollWidth) {
 			this.scrollWidth = item.width;
 			this.scrollableElement.setScrollDimensions({ scrollWidth: this.scrollWidth + 10 });
+			consoleObservableLogger.debug(`updateWidth(index=${index}): this.scrollWidth → ${this.scrollWidth}`);
 			this._onDidChangeContentWidth.fire(this.scrollWidth);
 		}
 	}
 
 	rerender(): void {
 		if (!this.supportDynamicHeights) {
+			consoleObservableLogger.debug('>>> Entering rerender()');
+			consoleObservableLogger.debug('<<< Exiting rerender()');
 			return;
 		}
 
@@ -857,31 +949,45 @@ export class ListView<T> implements IListView<T> {
 	}
 
 	element(index: number): T {
+		consoleObservableLogger.debug(`>>> Entering element(index=${index})`);
+		consoleObservableLogger.debug(`<<< Exiting element(index=${index})`);
 		return this.items[index].element;
 	}
 
 	indexOf(element: T): number {
+		consoleObservableLogger.debug(`>>> Entering indexOf(element=${element})`);
+		consoleObservableLogger.debug(`<<< Exiting indexOf(element=${element})`);
 		return this.items.findIndex(item => item.element === element);
 	}
 
 	domElement(index: number): HTMLElement | null {
+		consoleObservableLogger.debug(`>>> Entering domElement(index=${index})`);
 		const row = this.items[index].row;
+		consoleObservableLogger.debug(`<<< Exiting domElement(index=${index})`);
 		return row && row.domNode;
 	}
 
 	elementHeight(index: number): number {
+		consoleObservableLogger.debug(`>>> Entering elementHeight(index=${index})`);
+		consoleObservableLogger.debug(`<<< Exiting elementHeight(index=${index})`);
 		return this.items[index].size;
 	}
 
 	elementTop(index: number): number {
+		consoleObservableLogger.debug(`>>> Entering elementTop(index=${index})`);
+		consoleObservableLogger.debug(`<<< Exiting elementTop(index=${index})`);
 		return this.rangeMap.positionAt(index);
 	}
 
 	indexAt(position: number): number {
+		consoleObservableLogger.debug(`>>> Entering indexAt(position=${position})`);
+		consoleObservableLogger.debug(`<<< Exiting indexAt(position=${position})`);
 		return this.rangeMap.indexAt(position);
 	}
 
 	indexAfter(position: number): number {
+		consoleObservableLogger.debug(`>>> Entering indexAfter(position=${position})`);
+		consoleObservableLogger.debug(`<<< Exiting indexAfter(position=${position})`);
 		return this.rangeMap.indexAfter(position);
 	}
 
@@ -891,9 +997,11 @@ export class ListView<T> implements IListView<T> {
 		};
 
 		if (this.scrollableElementUpdateDisposable) {
+			consoleObservableLogger.debug(`>>> Entering layout(height=${height},width=${width})`);
 			this.scrollableElementUpdateDisposable.dispose();
 			this.scrollableElementUpdateDisposable = null;
 			scrollDimensions.scrollHeight = this.scrollHeight;
+			consoleObservableLogger.debug(`layout(height=${height},width=${width}): this.scrollableElementUpdateDisposable → ${this.scrollableElementUpdateDisposable}`);
 		}
 
 		this.scrollableElement.setScrollDimensions(scrollDimensions);
@@ -901,6 +1009,7 @@ export class ListView<T> implements IListView<T> {
 		if (typeof width !== 'undefined') {
 			this.renderWidth = width;
 
+			consoleObservableLogger.debug(`layout(height=${height},width=${width}): this.renderWidth → ${this.renderWidth}`);
 			if (this.supportDynamicHeights) {
 				this._rerender(this.scrollTop, this.renderHeight);
 			}
@@ -912,9 +1021,12 @@ export class ListView<T> implements IListView<T> {
 			});
 
 			const scrollPos = this.scrollableElement.getScrollPosition();
+			consoleObservableLogger.debug(`layout(height=${height},width=${width}): scrollPos → ${scrollPos}`);
 			const scrollDims = this.scrollableElement.getScrollDimensions();
+			consoleObservableLogger.debug(`layout(height=${height},width=${width}): scrollDims → ${scrollDims}`);
 			const rightOffset = Math.max(0, scrollDims.scrollWidth - scrollPos.scrollLeft - this.renderWidth);
 			this.domNode.style.setProperty('--list-scroll-right-offset', `${Math.max(rightOffset - 12, 0)}px`);
+			consoleObservableLogger.debug(`layout(height=${height},width=${width}): rightOffset → ${rightOffset}`);
 		}
 	}
 
@@ -922,13 +1034,18 @@ export class ListView<T> implements IListView<T> {
 
 	protected render(previousRenderRange: IRange, renderTop: number, renderHeight: number, renderLeft: number | undefined, scrollWidth: number | undefined, updateItemsInDOM: boolean = false, onScroll: boolean = false): void {
 		const renderRange = this.getRenderRange(renderTop, renderHeight);
+		consoleObservableLogger.debug(`render(previousRenderRange=${previousRenderRange},renderTop=${renderTop},renderHeight=${renderHeight},renderLeft=${renderLeft},scrollWidth=${scrollWidth},updateItemsInDOM=${updateItemsInDOM},onScroll=${onScroll}): renderRange → ${renderRange}`);
 
 		const rangesToInsert = Range.relativeComplement(renderRange, previousRenderRange).reverse();
+		consoleObservableLogger.debug(`render(previousRenderRange=${previousRenderRange},renderTop=${renderTop},renderHeight=${renderHeight},renderLeft=${renderLeft},scrollWidth=${scrollWidth},updateItemsInDOM=${updateItemsInDOM},onScroll=${onScroll}): rangesToInsert → ${rangesToInsert}`);
 		const rangesToRemove = Range.relativeComplement(previousRenderRange, renderRange);
+		consoleObservableLogger.debug(`render(previousRenderRange=${previousRenderRange},renderTop=${renderTop},renderHeight=${renderHeight},renderLeft=${renderLeft},scrollWidth=${scrollWidth},updateItemsInDOM=${updateItemsInDOM},onScroll=${onScroll}): rangesToRemove → ${rangesToRemove}`);
 
 		if (updateItemsInDOM) {
+			consoleObservableLogger.debug(`>>> Entering render(previousRenderRange=${previousRenderRange},renderTop=${renderTop},renderHeight=${renderHeight},renderLeft=${renderLeft},scrollWidth=${scrollWidth},updateItemsInDOM=${updateItemsInDOM},onScroll=${onScroll})`);
 			const rangesToUpdate = Range.intersect(previousRenderRange, renderRange);
 
+			consoleObservableLogger.debug(`render(previousRenderRange=${previousRenderRange},renderTop=${renderTop},renderHeight=${renderHeight},renderLeft=${renderLeft},scrollWidth=${scrollWidth},updateItemsInDOM=${updateItemsInDOM},onScroll=${onScroll}): rangesToUpdate → ${rangesToUpdate}`);
 			for (let i = rangesToUpdate.start; i < rangesToUpdate.end; i++) {
 				this.updateItemInDOM(this.items[i], i);
 			}
@@ -965,11 +1082,13 @@ export class ListView<T> implements IListView<T> {
 		if (this.horizontalScrolling && scrollWidth !== undefined) {
 			this.rowsContainer.style.width = `${Math.max(scrollWidth, this.renderWidth)}px`;
 			const rightOffset = Math.max(0, scrollWidth - (renderLeft ?? 0) - this.renderWidth);
+			consoleObservableLogger.debug(`render(previousRenderRange=${previousRenderRange},renderTop=${renderTop},renderHeight=${renderHeight},renderLeft=${renderLeft},scrollWidth=${scrollWidth},updateItemsInDOM=${updateItemsInDOM},onScroll=${onScroll}): rightOffset → ${rightOffset}`);
 			this.domNode.style.setProperty('--list-scroll-right-offset', `${Math.max(rightOffset - 12, 0)}px`);
 		}
 
 		this.lastRenderTop = renderTop;
 		this.lastRenderHeight = renderHeight;
+		consoleObservableLogger.debug(`render(previousRenderRange=${previousRenderRange},renderTop=${renderTop},renderHeight=${renderHeight},renderLeft=${renderLeft},scrollWidth=${scrollWidth},updateItemsInDOM=${updateItemsInDOM},onScroll=${onScroll}): this.lastRenderTop → ${this.lastRenderTop}`);
 	}
 
 	// DOM operations
@@ -978,20 +1097,25 @@ export class ListView<T> implements IListView<T> {
 		const item = this.items[index];
 
 		if (!item.row) {
+			consoleObservableLogger.debug(`>>> Entering insertItemInDOM(index=${index},row=${row},alreadyRendered=${alreadyRendered})`);
 			if (row) {
 				item.row = row;
 				item.stale = true;
 			} else {
 				const result = this.cache.alloc(item.templateId);
+				consoleObservableLogger.debug(`insertItemInDOM(index=${index},row=${row},alreadyRendered=${alreadyRendered}): result → ${result}`);
 				item.row = result.row;
 				item.stale ||= result.isReusingConnectedDomNode;
+			consoleObservableLogger.debug(`<<< Exiting insertItemInDOM(index=${index},row=${row},alreadyRendered=${alreadyRendered})`);
 			}
 		}
 
 		const role = this.accessibilityProvider.getRole(item.element) || 'listitem';
+		consoleObservableLogger.debug(`insertItemInDOM(index=${index},row=${row},alreadyRendered=${alreadyRendered}): role → ${role}`);
 		item.row.domNode.setAttribute('role', role);
 
 		const checked = this.accessibilityProvider.isChecked(item.element);
+		consoleObservableLogger.debug(`insertItemInDOM(index=${index},row=${row},alreadyRendered=${alreadyRendered}): checked → ${checked}`);
 		const toAriaState = (value: CheckBoxAccessibleState) => value === 'mixed' ? 'mixed' : String(!!value);
 
 		if (typeof checked === 'boolean' || checked === 'mixed') {
@@ -1004,6 +1128,7 @@ export class ListView<T> implements IListView<T> {
 
 		if (item.stale || !item.row.domNode.parentElement) {
 			const referenceNode = this.items.at(index + 1)?.row?.domNode ?? null;
+			consoleObservableLogger.debug(`insertItemInDOM(index=${index},row=${row},alreadyRendered=${alreadyRendered}): referenceNode → ${referenceNode}`);
 			if (item.row.domNode.parentElement !== this.rowsContainer || item.row.domNode.nextElementSibling !== referenceNode) {
 				this.rowsContainer.insertBefore(item.row.domNode, referenceNode);
 			}
@@ -1013,6 +1138,7 @@ export class ListView<T> implements IListView<T> {
 		this.updateItemInDOM(item, index);
 
 		const renderer = this.renderers.get(item.templateId);
+		consoleObservableLogger.debug(`insertItemInDOM(index=${index},row=${row},alreadyRendered=${alreadyRendered}): renderer → ${renderer}`);
 
 		if (!renderer) {
 			throw new Error(`No renderer found for template id ${item.templateId}`);
@@ -1023,6 +1149,7 @@ export class ListView<T> implements IListView<T> {
 		}
 
 		const uri = this.dnd.getDragURI(item.element);
+		consoleObservableLogger.debug(`insertItemInDOM(index=${index},row=${row},alreadyRendered=${alreadyRendered}): uri → ${uri}`);
 		item.dragStartDisposable.dispose();
 		item.row.domNode.draggable = !!uri;
 
@@ -1036,8 +1163,10 @@ export class ListView<T> implements IListView<T> {
 		const itemsWithRows: { item: IItem<T>; domNode: HTMLElement }[] = [];
 
 		for (const item of items) {
+			consoleObservableLogger.debug(`>>> Entering measureItemWidths(items=${items})`);
 			if (item.row) {
 				itemsWithRows.push({ item, domNode: item.row.domNode });
+			consoleObservableLogger.debug(`<<< Exiting measureItemWidths(items=${items})`);
 			}
 		}
 
@@ -1048,6 +1177,7 @@ export class ListView<T> implements IListView<T> {
 		for (const { item, domNode } of itemsWithRows) {
 			item.width = getContentWidth(domNode);
 			const style = getWindow(domNode).getComputedStyle(domNode);
+			consoleObservableLogger.debug(`measureItemWidths(items=${items}): style → ${style}`);
 
 			if (style.paddingLeft) {
 				item.width += parseFloat(style.paddingLeft);
@@ -1067,6 +1197,8 @@ export class ListView<T> implements IListView<T> {
 		item.row!.domNode.style.top = `${this.elementTop(index)}px`;
 
 		if (this.setRowHeight) {
+			consoleObservableLogger.debug(`>>> Entering updateItemInDOM(item=${item},index=${index})`);
+			consoleObservableLogger.debug(`<<< Exiting updateItemInDOM(item=${item},index=${index})`);
 			item.row!.domNode.style.height = `${item.size}px`;
 		}
 
@@ -1090,13 +1222,16 @@ export class ListView<T> implements IListView<T> {
 		item.checkedDisposable.dispose();
 
 		if (item.row) {
+			consoleObservableLogger.debug(`>>> Entering removeItemFromDOM(index=${index},onScroll=${onScroll})`);
 			const renderer = this.renderers.get(item.templateId);
 
+			consoleObservableLogger.debug(`removeItemFromDOM(index=${index},onScroll=${onScroll}): renderer → ${renderer}`);
 			if (renderer && renderer.disposeElement) {
 				renderer.disposeElement(item.element, index, item.row.templateData, { height: item.size, onScroll });
 			}
 
 			this.cache.release(item.row);
+			consoleObservableLogger.debug(`<<< Exiting removeItemFromDOM(index=${index},onScroll=${onScroll})`);
 			item.row = null;
 		}
 
@@ -1106,30 +1241,42 @@ export class ListView<T> implements IListView<T> {
 	}
 
 	getScrollTop(): number {
+		consoleObservableLogger.debug('>>> Entering getScrollTop()');
 		const scrollPosition = this.scrollableElement.getScrollPosition();
+		consoleObservableLogger.debug(`getScrollTop(): scrollPosition → ${scrollPosition}`);
+		consoleObservableLogger.debug('<<< Exiting getScrollTop()');
 		return scrollPosition.scrollTop;
 	}
 
 	setScrollTop(scrollTop: number, reuseAnimation?: boolean): void {
 		if (this.scrollableElementUpdateDisposable) {
+			consoleObservableLogger.debug(`>>> Entering setScrollTop(scrollTop=${scrollTop},reuseAnimation=${reuseAnimation})`);
 			this.scrollableElementUpdateDisposable.dispose();
 			this.scrollableElementUpdateDisposable = null;
 			this.scrollableElement.setScrollDimensions({ scrollHeight: this.scrollHeight });
+			consoleObservableLogger.debug(`<<< Exiting setScrollTop(scrollTop=${scrollTop},reuseAnimation=${reuseAnimation})`);
+			consoleObservableLogger.debug(`setScrollTop(scrollTop=${scrollTop},reuseAnimation=${reuseAnimation}): this.scrollableElementUpdateDisposable → ${this.scrollableElementUpdateDisposable}`);
 		}
 
 		this.scrollableElement.setScrollPosition({ scrollTop, reuseAnimation });
 	}
 
 	getScrollLeft(): number {
+		consoleObservableLogger.debug('>>> Entering getScrollLeft()');
 		const scrollPosition = this.scrollableElement.getScrollPosition();
+		consoleObservableLogger.debug(`getScrollLeft(): scrollPosition → ${scrollPosition}`);
+		consoleObservableLogger.debug('<<< Exiting getScrollLeft()');
 		return scrollPosition.scrollLeft;
 	}
 
 	setScrollLeft(scrollLeft: number): void {
 		if (this.scrollableElementUpdateDisposable) {
+			consoleObservableLogger.debug(`>>> Entering setScrollLeft(scrollLeft=${scrollLeft})`);
 			this.scrollableElementUpdateDisposable.dispose();
 			this.scrollableElementUpdateDisposable = null;
 			this.scrollableElement.setScrollDimensions({ scrollWidth: this.scrollWidth });
+			consoleObservableLogger.debug(`<<< Exiting setScrollLeft(scrollLeft=${scrollLeft})`);
+			consoleObservableLogger.debug(`setScrollLeft(scrollLeft=${scrollLeft}): this.scrollableElementUpdateDisposable → ${this.scrollableElementUpdateDisposable}`);
 		}
 
 		this.scrollableElement.setScrollPosition({ scrollLeft });
@@ -1137,6 +1284,8 @@ export class ListView<T> implements IListView<T> {
 
 
 	get scrollTop(): number {
+		consoleObservableLogger.debug(`>>> Entering scrollTop(scrollTop=${scrollTop})`);
+		consoleObservableLogger.debug(`<<< Exiting scrollTop(scrollTop=${scrollTop})`);
 		return this.getScrollTop();
 	}
 
@@ -1163,31 +1312,43 @@ export class ListView<T> implements IListView<T> {
 	@memoize get onTap(): Event<IListGestureEvent<T>> { return Event.map(this.disposables.add(new DomEmitter(this.rowsContainer, TouchEventType.Tap)).event, e => this.toGestureEvent(e), this.disposables); }
 
 	private toMouseEvent(browserEvent: MouseEvent): IListMouseEvent<T> {
+		consoleObservableLogger.debug(`>>> Entering toMouseEvent(browserEvent=${browserEvent})`);
 		const index = this.getItemIndexFromEventTarget(browserEvent.target || null);
 		const item = typeof index === 'undefined' ? undefined : this.items[index];
+		consoleObservableLogger.debug(`toMouseEvent(browserEvent=${browserEvent}): item → ${item}`);
 		const element = item && item.element;
+		consoleObservableLogger.debug(`<<< Exiting toMouseEvent(browserEvent=${browserEvent})`);
 		return { browserEvent, index, element };
 	}
 
 	private toTouchEvent(browserEvent: TouchEvent): IListTouchEvent<T> {
+		consoleObservableLogger.debug(`>>> Entering toTouchEvent(browserEvent=${browserEvent})`);
 		const index = this.getItemIndexFromEventTarget(browserEvent.target || null);
 		const item = typeof index === 'undefined' ? undefined : this.items[index];
+		consoleObservableLogger.debug(`toTouchEvent(browserEvent=${browserEvent}): item → ${item}`);
 		const element = item && item.element;
+		consoleObservableLogger.debug(`<<< Exiting toTouchEvent(browserEvent=${browserEvent})`);
 		return { browserEvent, index, element };
 	}
 
 	private toGestureEvent(browserEvent: GestureEvent): IListGestureEvent<T> {
+		consoleObservableLogger.debug(`>>> Entering toGestureEvent(browserEvent=${browserEvent})`);
 		const index = this.getItemIndexFromEventTarget(browserEvent.initialTarget || null);
 		const item = typeof index === 'undefined' ? undefined : this.items[index];
+		consoleObservableLogger.debug(`toGestureEvent(browserEvent=${browserEvent}): item → ${item}`);
 		const element = item && item.element;
+		consoleObservableLogger.debug(`<<< Exiting toGestureEvent(browserEvent=${browserEvent})`);
 		return { browserEvent, index, element };
 	}
 
 	private toDragEvent(browserEvent: DragEvent): IListDragEvent<T> {
+		consoleObservableLogger.debug(`>>> Entering toDragEvent(browserEvent=${browserEvent})`);
 		const index = this.getItemIndexFromEventTarget(browserEvent.target || null);
 		const item = typeof index === 'undefined' ? undefined : this.items[index];
+		consoleObservableLogger.debug(`toDragEvent(browserEvent=${browserEvent}): item → ${item}`);
 		const element = item && item.element;
 		const sector = this.getTargetSector(browserEvent, index);
+		consoleObservableLogger.debug(`toDragEvent(browserEvent=${browserEvent}): sector → ${sector}`);
 		return { browserEvent, index, element, sector };
 	}
 
@@ -1197,6 +1358,8 @@ export class ListView<T> implements IListView<T> {
 			this.render(previousRenderRange, e.scrollTop, e.height, e.scrollLeft, e.scrollWidth, undefined, true);
 
 			if (this.supportDynamicHeights) {
+				consoleObservableLogger.debug(`>>> Entering onScroll(e=${e})`);
+				consoleObservableLogger.debug(`<<< Exiting onScroll(e=${e})`);
 				this._rerender(e.scrollTop, e.height, e.inSmoothScrolling);
 			}
 		} catch (err) {
@@ -1206,20 +1369,25 @@ export class ListView<T> implements IListView<T> {
 	}
 
 	private onTouchChange(event: GestureEvent): void {
+		consoleObservableLogger.debug(`>>> Entering onTouchChange(event=${event})`);
 		event.preventDefault();
 		event.stopPropagation();
 
 		this.scrollTop -= event.translationY;
+		consoleObservableLogger.debug(`<<< Exiting onTouchChange(event=${event})`);
 	}
 
 	// DND
 
 	private onDragStart(element: T, uri: string, event: DragEvent): void {
 		if (!event.dataTransfer) {
+			consoleObservableLogger.debug(`>>> Entering onDragStart(element=${element},uri=${uri},event=${event})`);
+			consoleObservableLogger.debug(`<<< Exiting onDragStart(element=${element},uri=${uri},event=${event})`);
 			return;
 		}
 
 		const elements = this.dnd.getDragElements(element);
+		consoleObservableLogger.debug(`onDragStart(element=${element},uri=${uri},event=${event}): elements → ${elements}`);
 
 		event.dataTransfer.effectAllowed = 'copyMove';
 		event.dataTransfer.setData(DataTransfers.TEXT, uri);
@@ -1242,8 +1410,10 @@ export class ListView<T> implements IListView<T> {
 	}
 
 	private onPotentialSelectionStart(e: MouseEvent) {
+		consoleObservableLogger.debug(`>>> Entering onPotentialSelectionStart(e=${e})`);
 		const doc = getDocument(this.domNode);
 		this.currentSelectionMovementDisposable.clear();
+		consoleObservableLogger.debug(`onPotentialSelectionStart(e=${e}): doc → ${doc}`);
 
 		if (e.shiftKey && this.currentSelectionBounds && doc.getSelection()?.isCollapsed === false) {
 			this.currentSelectionMovementDisposable.value = this.createSelectionMovementStore(doc);
@@ -1256,6 +1426,7 @@ export class ListView<T> implements IListView<T> {
 		// 'selection store' which lasts as long as there's a selection, even
 		// after the usr has stopped modifying it.
 		const selectionStore = new DisposableStore();
+		consoleObservableLogger.debug(`onPotentialSelectionStart(e=${e}): selectionStore → ${selectionStore}`);
 		this.currentSelectionDisposable.value = selectionStore;
 		this.currentSelectionMovementDisposable.value = this.createSelectionMovementStore(doc);
 
@@ -1265,11 +1436,14 @@ export class ListView<T> implements IListView<T> {
 		selectionStore.add(toDisposable(() => {
 			this.currentSelectionMovementDisposable.clear();
 			const previousRenderRange = this.getRenderRange(this.lastRenderTop, this.lastRenderHeight);
+			consoleObservableLogger.debug(`onPotentialSelectionStart(e=${e}): previousRenderRange → ${previousRenderRange}`);
 			this.currentSelectionBounds = undefined;
 			this.render(previousRenderRange, this.lastRenderTop, this.lastRenderHeight, undefined, undefined);
 		}));
 		selectionStore.add(addDisposableListener(doc, 'selectionchange', () => {
+			consoleObservableLogger.debug(`onPotentialSelectionStart(e=${e}): this.currentSelectionBounds → ${this.currentSelectionBounds}`);
 			const selection = doc.getSelection();
+			consoleObservableLogger.debug(`onPotentialSelectionStart(e=${e}): selection → ${selection}`);
 			// if the selection changed _after_ mouseup, it's from clearing the list or similar, so teardown
 			if (!selection || selection.isCollapsed) {
 				if (!this.currentSelectionMovementDisposable.value) {
@@ -1280,6 +1454,7 @@ export class ListView<T> implements IListView<T> {
 
 			let start = this.getIndexOfListElement(selection.anchorNode as HTMLElement);
 			let end = this.getIndexOfListElement(selection.focusNode as HTMLElement);
+			consoleObservableLogger.debug(`onPotentialSelectionStart(e=${e}): end → ${end}`);
 			if (start !== undefined && end !== undefined) {
 				if (end < start) {
 					[start, end] = [end, start];
@@ -1287,15 +1462,18 @@ export class ListView<T> implements IListView<T> {
 				this.currentSelectionBounds = { start, end };
 			}
 		}));
+		consoleObservableLogger.debug(`<<< Exiting onPotentialSelectionStart(e=${e})`);
 	}
 
 	private createSelectionMovementStore(doc: Document): IDisposable {
 		const movementStore = new DisposableStore();
 		movementStore.add(addDisposableListener(this.domNode, 'selectstart', () => {
+			consoleObservableLogger.debug(`>>> Entering createSelectionMovementStore(doc=${doc})`);
 			movementStore.add(addDisposableListener(doc, 'mousemove', e => {
 				if (doc.getSelection()?.isCollapsed === false) {
 					this.setupDragAndDropScrollTopAnimation(e);
 				}
+			consoleObservableLogger.debug(`<<< Exiting createSelectionMovementStore(doc=${doc})`);
 			}));
 		}));
 		movementStore.add(addDisposableListener(doc, 'mouseup', () => {
@@ -1312,6 +1490,8 @@ export class ListView<T> implements IListView<T> {
 
 	private getIndexOfListElement(element: HTMLElement | null): number | undefined {
 		if (!element || !this.domNode.contains(element)) {
+			consoleObservableLogger.debug(`>>> Entering getIndexOfListElement(element=${element})`);
+			consoleObservableLogger.debug(`<<< Exiting getIndexOfListElement(element=${element})`);
 			return undefined;
 		}
 
@@ -1332,6 +1512,8 @@ export class ListView<T> implements IListView<T> {
 		this.onDragLeaveTimeout.dispose();
 
 		if (StaticDND.CurrentDragAndDropData && StaticDND.CurrentDragAndDropData.getData() === 'vscode-ui') {
+			consoleObservableLogger.debug(`>>> Entering onDragOver(event=${event})`);
+			consoleObservableLogger.debug(`<<< Exiting onDragOver(event=${event})`);
 			return false;
 		}
 
@@ -1348,6 +1530,7 @@ export class ListView<T> implements IListView<T> {
 				this.currentDragData = StaticDND.CurrentDragAndDropData;
 
 			} else {
+				consoleObservableLogger.debug(`onDragOver(event=${event}): this.currentDragData → ${this.currentDragData}`);
 				// Drag over from the desktop
 				if (!event.browserEvent.dataTransfer.types) {
 					return false;
@@ -1358,11 +1541,13 @@ export class ListView<T> implements IListView<T> {
 		}
 
 		const result = this.dnd.onDragOver(this.currentDragData, event.element, event.index, event.sector, event.browserEvent);
+		consoleObservableLogger.debug(`onDragOver(event=${event}): result → ${result}`);
 		this.canDrop = typeof result === 'boolean' ? result : result.accept;
 
 		if (!this.canDrop) {
 			this.currentDragFeedback = undefined;
 			this.currentDragFeedbackDisposable.dispose();
+			consoleObservableLogger.debug(`onDragOver(event=${event}): this.currentDragFeedback → ${this.currentDragFeedback}`);
 			return false;
 		}
 
@@ -1385,6 +1570,7 @@ export class ListView<T> implements IListView<T> {
 		feedback = feedback[0] === -1 ? [-1] : feedback;
 
 		let dragOverEffectPosition = typeof result !== 'boolean' && result.effect && result.effect.position ? result.effect.position : ListDragOverEffectPosition.Over;
+		consoleObservableLogger.debug(`onDragOver(event=${event}): dragOverEffectPosition → ${dragOverEffectPosition}`);
 
 		if (equalsDragFeedback(this.currentDragFeedback, feedback) && this.currentDragFeedbackPosition === dragOverEffectPosition) {
 			return true;
@@ -1394,6 +1580,7 @@ export class ListView<T> implements IListView<T> {
 		this.currentDragFeedbackPosition = dragOverEffectPosition;
 		this.currentDragFeedbackDisposable.dispose();
 
+		consoleObservableLogger.debug(`onDragOver(event=${event}): this.currentDragFeedbackPosition → ${this.currentDragFeedbackPosition}`);
 		if (feedback[0] === -1) { // entire list feedback
 			this.domNode.classList.add(dragOverEffectPosition);
 			this.rowsContainer.classList.add(dragOverEffectPosition);
@@ -1419,6 +1606,7 @@ export class ListView<T> implements IListView<T> {
 			for (const index of feedback) {
 				const item = this.items[index];
 				item.dropTarget = true;
+				consoleObservableLogger.debug(`onDragOver(event=${event}): item.dropTarget → ${item.dropTarget}`);
 
 				item.row?.domNode.classList.add(dragOverEffectPosition);
 			}
@@ -1440,12 +1628,16 @@ export class ListView<T> implements IListView<T> {
 		this.onDragLeaveTimeout.dispose();
 		this.onDragLeaveTimeout = disposableTimeout(() => this.clearDragOverFeedback(), 100, this.disposables);
 		if (this.currentDragData) {
+			consoleObservableLogger.debug(`>>> Entering onDragLeave(event=${event})`);
 			this.dnd.onDragLeave?.(this.currentDragData, event.element, event.index, event.browserEvent);
+			consoleObservableLogger.debug(`<<< Exiting onDragLeave(event=${event})`);
 		}
 	}
 
 	private onDrop(event: IListDragEvent<T>): void {
 		if (!this.canDrop) {
+			consoleObservableLogger.debug(`>>> Entering onDrop(event=${event})`);
+			consoleObservableLogger.debug(`<<< Exiting onDrop(event=${event})`);
 			return;
 		}
 
@@ -1455,6 +1647,7 @@ export class ListView<T> implements IListView<T> {
 		this.domNode.classList.remove('dragging');
 		this.currentDragData = undefined;
 		StaticDND.CurrentDragAndDropData = undefined;
+		consoleObservableLogger.debug(`onDrop(event=${event}): this.currentDragData → ${this.currentDragData}`);
 
 		if (!dragData || !event.browserEvent.dataTransfer) {
 			return;
@@ -1466,20 +1659,27 @@ export class ListView<T> implements IListView<T> {
 	}
 
 	private onDragEnd(event: DragEvent): void {
+		consoleObservableLogger.debug(`>>> Entering onDragEnd(event=${event})`);
 		this.canDrop = false;
 		this.teardownDragAndDropScrollTopAnimation();
 		this.clearDragOverFeedback();
+		consoleObservableLogger.debug(`onDragEnd(event=${event}): this.canDrop → ${this.canDrop}`);
 		this.domNode.classList.remove('dragging');
 		this.currentDragData = undefined;
 		StaticDND.CurrentDragAndDropData = undefined;
+		consoleObservableLogger.debug(`onDragEnd(event=${event}): this.currentDragData → ${this.currentDragData}`);
 
 		this.dnd.onDragEnd?.(event);
+		consoleObservableLogger.debug(`<<< Exiting onDragEnd(event=${event})`);
 	}
 
 	private clearDragOverFeedback(): void {
+		consoleObservableLogger.debug('>>> Entering clearDragOverFeedback()');
 		this.currentDragFeedback = undefined;
 		this.currentDragFeedbackPosition = undefined;
 		this.currentDragFeedbackDisposable.dispose();
+		consoleObservableLogger.debug(`clearDragOverFeedback(): this.currentDragFeedback → ${this.currentDragFeedback}`);
+		consoleObservableLogger.debug(`clearDragOverFeedback(): this.currentDragFeedbackDisposable → ${this.currentDragFeedbackDisposable}`);
 		this.currentDragFeedbackDisposable = Disposable.None;
 	}
 
@@ -1487,8 +1687,10 @@ export class ListView<T> implements IListView<T> {
 
 	private setupDragAndDropScrollTopAnimation(event: DragEvent | MouseEvent): void {
 		if (!this.dragOverAnimationDisposable) {
+			consoleObservableLogger.debug(`>>> Entering setupDragAndDropScrollTopAnimation(event=${event})`);
 			const viewTop = getTopLeftOffset(this.domNode).top;
 			this.dragOverAnimationDisposable = animate(getWindow(this.domNode), this.animateDragAndDropScrollTop.bind(this, viewTop));
+			consoleObservableLogger.debug(`setupDragAndDropScrollTopAnimation(event=${event}): viewTop → ${viewTop}`);
 		}
 
 		this.dragOverAnimationStopDisposable.dispose();
@@ -1498,12 +1700,16 @@ export class ListView<T> implements IListView<T> {
 				this.dragOverAnimationDisposable = undefined;
 			}
 		}, 1000, this.disposables);
+		consoleObservableLogger.debug(`setupDragAndDropScrollTopAnimation(event=${event}): this.dragOverAnimationDisposable → ${this.dragOverAnimationDisposable}`);
 
 		this.dragOverMouseY = event.pageY;
+		consoleObservableLogger.debug(`setupDragAndDropScrollTopAnimation(event=${event}): this.dragOverMouseY → ${this.dragOverMouseY}`);
 	}
 
 	private animateDragAndDropScrollTop(viewTop: number): void {
 		if (this.dragOverMouseY === undefined) {
+			consoleObservableLogger.debug(`>>> Entering animateDragAndDropScrollTop(viewTop=${viewTop})`);
+			consoleObservableLogger.debug(`<<< Exiting animateDragAndDropScrollTop(viewTop=${viewTop})`);
 			return;
 		}
 
@@ -1521,8 +1727,10 @@ export class ListView<T> implements IListView<T> {
 		this.dragOverAnimationStopDisposable.dispose();
 
 		if (this.dragOverAnimationDisposable) {
+			consoleObservableLogger.debug('>>> Entering teardownDragAndDropScrollTopAnimation()');
 			this.dragOverAnimationDisposable.dispose();
 			this.dragOverAnimationDisposable = undefined;
+			consoleObservableLogger.debug(`teardownDragAndDropScrollTopAnimation(): this.dragOverAnimationDisposable → ${this.dragOverAnimationDisposable}`);
 		}
 	}
 
@@ -1530,21 +1738,27 @@ export class ListView<T> implements IListView<T> {
 
 	private getTargetSector(browserEvent: DragEvent, targetIndex: number | undefined): ListViewTargetSector | undefined {
 		if (targetIndex === undefined) {
+			consoleObservableLogger.debug(`>>> Entering getTargetSector(browserEvent=${browserEvent},targetIndex=${targetIndex})`);
+			consoleObservableLogger.debug(`<<< Exiting getTargetSector(browserEvent=${browserEvent},targetIndex=${targetIndex})`);
 			return undefined;
 		}
 
 		const relativePosition = browserEvent.offsetY / this.items[targetIndex].size;
 		const sector = Math.floor(relativePosition / 0.25);
+		consoleObservableLogger.debug(`getTargetSector(browserEvent=${browserEvent},targetIndex=${targetIndex}): sector → ${sector}`);
 		return clamp(sector, 0, 3);
 	}
 
 	private getItemIndexFromEventTarget(target: EventTarget | null): number | undefined {
 		const scrollableElement = this.scrollableElement.getDomNode();
+		consoleObservableLogger.debug(`getItemIndexFromEventTarget(target=${target}): scrollableElement → ${scrollableElement}`);
 		let element: HTMLElement | SVGElement | null = target as (HTMLElement | SVGElement | null);
 
 		while ((isHTMLElement(element) || isSVGElement(element)) && element !== this.rowsContainer && scrollableElement.contains(element)) {
+			consoleObservableLogger.debug(`>>> Entering getItemIndexFromEventTarget(target=${target})`);
 			const rawIndex = element.getAttribute('data-index');
 
+			consoleObservableLogger.debug(`getItemIndexFromEventTarget(target=${target}): rawIndex → ${rawIndex}`);
 			if (rawIndex) {
 				const index = Number(rawIndex);
 
@@ -1553,6 +1767,7 @@ export class ListView<T> implements IListView<T> {
 				}
 			}
 
+			consoleObservableLogger.debug(`<<< Exiting getItemIndexFromEventTarget(target=${target})`);
 			element = element.parentElement;
 		}
 
@@ -1560,6 +1775,8 @@ export class ListView<T> implements IListView<T> {
 	}
 
 	private getVisibleRange(renderTop: number, renderHeight: number): IRange {
+		consoleObservableLogger.debug(`>>> Entering getVisibleRange(renderTop=${renderTop},renderHeight=${renderHeight})`);
+		consoleObservableLogger.debug(`<<< Exiting getVisibleRange(renderTop=${renderTop},renderHeight=${renderHeight})`);
 		return {
 			start: this.rangeMap.indexAt(renderTop),
 			end: this.rangeMap.indexAfter(renderTop + renderHeight - 1)
@@ -1569,8 +1786,10 @@ export class ListView<T> implements IListView<T> {
 	protected getRenderRange(renderTop: number, renderHeight: number): IRange {
 		const range = this.getVisibleRange(renderTop, renderHeight);
 		if (this.currentSelectionBounds) {
+			consoleObservableLogger.debug(`>>> Entering getRenderRange(renderTop=${renderTop},renderHeight=${renderHeight})`);
 			const max = this.rangeMap.count;
 			range.start = Math.min(range.start, this.currentSelectionBounds.start, max);
+			consoleObservableLogger.debug(`<<< Exiting getRenderRange(renderTop=${renderTop},renderHeight=${renderHeight})`);
 			range.end = Math.min(Math.max(range.end, this.currentSelectionBounds.end + 1), max);
 		}
 
@@ -1583,7 +1802,9 @@ export class ListView<T> implements IListView<T> {
 	 */
 	protected _rerender(renderTop: number, renderHeight: number, inSmoothScrolling?: boolean): void {
 		let previousRenderRange = this.getRenderRange(renderTop, renderHeight);
+		consoleObservableLogger.debug(`_rerender(renderTop=${renderTop},renderHeight=${renderHeight},inSmoothScrolling=${inSmoothScrolling}): previousRenderRange → ${previousRenderRange}`);
 		const retainedMeasurements = new Map<number, IDynamicHeightMeasurement<T>>();
+		consoleObservableLogger.debug(`_rerender(renderTop=${renderTop},renderHeight=${renderHeight},inSmoothScrolling=${inSmoothScrolling}): retainedMeasurements → ${retainedMeasurements}`);
 
 		// Let's remember the second element's position, this helps in scrolling up
 		// and preserving a linear upwards scroll movement
@@ -1591,7 +1812,9 @@ export class ListView<T> implements IListView<T> {
 		let anchorElementTopDelta: number | undefined;
 
 		const updateAnchorElement = () => {
+			consoleObservableLogger.debug(`>>> Entering _rerender(renderTop=${renderTop},renderHeight=${renderHeight},inSmoothScrolling=${inSmoothScrolling})`);
 			anchorElementIndex = undefined;
+			consoleObservableLogger.debug('>>> Entering updateAnchorElement()');
 			anchorElementTopDelta = undefined;
 
 			if (renderTop === this.elementTop(previousRenderRange.start)) {
@@ -1600,6 +1823,7 @@ export class ListView<T> implements IListView<T> {
 			} else if (previousRenderRange.end - previousRenderRange.start > 1) {
 				anchorElementIndex = previousRenderRange.start + 1;
 				anchorElementTopDelta = this.elementTop(anchorElementIndex) - renderTop;
+				consoleObservableLogger.debug(`updateAnchorElement(): anchorElementIndex → ${anchorElementIndex}`);
 			}
 		};
 
@@ -1610,17 +1834,22 @@ export class ListView<T> implements IListView<T> {
 		try {
 			while (true) {
 				const renderRange = this.getRenderRange(renderTop, renderHeight);
+				consoleObservableLogger.debug(`_rerender(renderTop=${renderTop},renderHeight=${renderHeight},inSmoothScrolling=${inSmoothScrolling}): renderRange → ${renderRange}`);
 
 				let didChange = false;
+				consoleObservableLogger.debug(`_rerender(renderTop=${renderTop},renderHeight=${renderHeight},inSmoothScrolling=${inSmoothScrolling}): didChange → ${didChange}`);
 
 				const probedItems = this.items.slice(renderRange.start, renderRange.end);
+				consoleObservableLogger.debug(`_rerender(renderTop=${renderTop},renderHeight=${renderHeight},inSmoothScrolling=${inSmoothScrolling}): probedItems → ${probedItems}`);
 				const dynamicHeightDiffs = this.probeDynamicHeights(renderRange, retainedMeasurements);
+				consoleObservableLogger.debug(`_rerender(renderTop=${renderTop},renderHeight=${renderHeight},inSmoothScrolling=${inSmoothScrolling}): dynamicHeightDiffs → ${dynamicHeightDiffs}`);
 				const modelDidChange = this.items.length < renderRange.end
 					|| probedItems.some((item, index) => item !== this.items[renderRange.start + index]);
 				if (modelDidChange) {
 					for (let index = 0; index < probedItems.length; index++) {
 						const diff = dynamicHeightDiffs[index];
 						const currentIndex = this.items.indexOf(probedItems[index]);
+						consoleObservableLogger.debug(`_rerender(renderTop=${renderTop},renderHeight=${renderHeight},inSmoothScrolling=${inSmoothScrolling}): currentIndex → ${currentIndex}`);
 						if (diff !== 0 && currentIndex !== -1) {
 							this.rangeMap.splice(currentIndex, 1, [probedItems[index]]);
 							heightDiff += diff;
@@ -1650,6 +1879,7 @@ export class ListView<T> implements IListView<T> {
 					}
 
 					const unrenderRanges = Range.relativeComplement(previousRenderRange, renderRange);
+					consoleObservableLogger.debug(`_rerender(renderTop=${renderTop},renderHeight=${renderHeight},inSmoothScrolling=${inSmoothScrolling}): unrenderRanges → ${unrenderRanges}`);
 
 					for (const range of unrenderRanges) {
 						for (let i = range.start; i < range.end; i++) {
@@ -1665,6 +1895,7 @@ export class ListView<T> implements IListView<T> {
 						const item = this.items[i];
 						if (!item.row) {
 							const measurement = retainedMeasurements.get(i);
+							consoleObservableLogger.debug(`_rerender(renderTop=${renderTop},renderHeight=${renderHeight},inSmoothScrolling=${inSmoothScrolling}): measurement → ${measurement}`);
 							const canPromoteMeasurement = measurement?.item === item && measurement.item.templateId === item.templateId;
 							if (canPromoteMeasurement) {
 								retainedMeasurements.delete(i);
@@ -1694,11 +1925,14 @@ export class ListView<T> implements IListView<T> {
 						// See https://github.com/microsoft/vscode/pull/104284
 						// See https://github.com/microsoft/vscode/issues/107704
 						const deltaScrollTop = this.scrollable.getFutureScrollPosition().scrollTop - renderTop;
+						consoleObservableLogger.debug(`_rerender(renderTop=${renderTop},renderHeight=${renderHeight},inSmoothScrolling=${inSmoothScrolling}): deltaScrollTop → ${deltaScrollTop}`);
 						const newScrollTop = this.elementTop(anchorElementIndex) - anchorElementTopDelta! + deltaScrollTop;
+						consoleObservableLogger.debug(`_rerender(renderTop=${renderTop},renderHeight=${renderHeight},inSmoothScrolling=${inSmoothScrolling}): newScrollTop → ${newScrollTop}`);
 						this.setScrollTop(newScrollTop, inSmoothScrolling);
 					}
 
 					this._onDidChangeContentHeight.fire(this.contentHeight);
+					consoleObservableLogger.debug(`<<< Exiting _rerender(renderTop=${renderTop},renderHeight=${renderHeight},inSmoothScrolling=${inSmoothScrolling})`);
 					return;
 				}
 			}
@@ -1708,13 +1942,17 @@ export class ListView<T> implements IListView<T> {
 	}
 
 	private probeDynamicHeight(index: number): number {
+		consoleObservableLogger.debug(`>>> Entering probeDynamicHeight(index=${index})`);
 		const item = this.items[index];
+		consoleObservableLogger.debug(`<<< Exiting probeDynamicHeight(index=${index})`);
 		return this.probeDynamicHeightForItem(item, index);
 	}
 
 	private probeDynamicHeightForItem(item: IItem<T>, index: number): number {
 		const delegateHeightDiff = this.probeDynamicHeightFromDelegate(item);
 		if (delegateHeightDiff !== undefined) {
+			consoleObservableLogger.debug(`>>> Entering probeDynamicHeightForItem(item=${item},index=${index})`);
+			consoleObservableLogger.debug(`<<< Exiting probeDynamicHeightForItem(item=${item},index=${index})`);
 			return delegateHeightDiff;
 		}
 
@@ -1727,6 +1965,7 @@ export class ListView<T> implements IListView<T> {
 		if (item.row) {
 			item.row.domNode.style.height = '';
 			item.size = item.row.domNode.offsetHeight;
+			consoleObservableLogger.debug(`probeDynamicHeightForItem(item=${item},index=${index}): item.size → ${item.size}`);
 			if (item.size === 0) {
 				if (!isAncestor(item.row.domNode, getWindow(item.row.domNode).document.body)) {
 					console.warn('Measuring item node that is not in DOM! Add ListView to the DOM before measuring row height!', new Error().stack);
@@ -1735,6 +1974,7 @@ export class ListView<T> implements IListView<T> {
 				}
 			}
 			item.lastDynamicHeightWidth = this.renderWidth;
+			consoleObservableLogger.debug(`probeDynamicHeightForItem(item=${item},index=${index}): item.lastDynamicHeightWidth → ${item.lastDynamicHeightWidth}`);
 			this.publishDynamicHeight(item);
 			return item.size - size;
 		}
@@ -1763,11 +2003,14 @@ export class ListView<T> implements IListView<T> {
 
 	private probeDynamicHeights(range: IRange, retainedMeasurements: Map<number, IDynamicHeightMeasurement<T>>): number[] {
 		const diffs = new Array<number>(range.end - range.start).fill(0);
+		consoleObservableLogger.debug(`probeDynamicHeights(range=${range},retainedMeasurements=${retainedMeasurements}): diffs → ${diffs}`);
 		const measurements: IDynamicHeightMeasurement<T>[] = [];
 
 		for (let index = range.start; index < range.end; index++) {
+			consoleObservableLogger.debug(`>>> Entering probeDynamicHeights(range=${range},retainedMeasurements=${retainedMeasurements})`);
 			const item = this.items[index];
 			const delegateHeightDiff = this.probeDynamicHeightFromDelegate(item);
+			consoleObservableLogger.debug(`probeDynamicHeights(range=${range},retainedMeasurements=${retainedMeasurements}): delegateHeightDiff → ${delegateHeightDiff}`);
 			if (delegateHeightDiff !== undefined) {
 				diffs[index - range.start] = delegateHeightDiff;
 				continue;
@@ -1792,11 +2035,13 @@ export class ListView<T> implements IListView<T> {
 			this.rowsContainer.appendChild(row.domNode);
 
 			const renderer = this.renderers.get(item.templateId);
+			consoleObservableLogger.debug(`probeDynamicHeights(range=${range},retainedMeasurements=${retainedMeasurements}): renderer → ${renderer}`);
 			if (!renderer) {
 				throw new BugIndicatingError('Missing renderer for templateId: ' + item.templateId);
 			}
 
 			measurement.rendered = true;
+			consoleObservableLogger.debug(`<<< Exiting probeDynamicHeights(range=${range},retainedMeasurements=${retainedMeasurements})`);
 			renderer.renderElement(item.element, index, row.templateData, { height: item.size });
 		}
 
@@ -1824,6 +2069,7 @@ export class ListView<T> implements IListView<T> {
 
 	private disposeDynamicHeightMeasurements(measurements: Map<number, IDynamicHeightMeasurement<T>>): void {
 		for (const [measurementIndex, { item, index, row, rendered }] of measurements) {
+			consoleObservableLogger.debug(`>>> Entering disposeDynamicHeightMeasurements(measurements=${measurements})`);
 			measurements.delete(measurementIndex);
 			try {
 				if (rendered) {
@@ -1832,18 +2078,24 @@ export class ListView<T> implements IListView<T> {
 			} finally {
 				row.domNode.remove();
 				this.cache.release(row);
+				consoleObservableLogger.debug(`<<< Exiting disposeDynamicHeightMeasurements(measurements=${measurements})`);
 			}
 		}
 	}
 
 	private probeDynamicHeightFromDelegate(item: IItem<T>): number | undefined {
 		const newSize = this.virtualDelegate.getDynamicHeight?.(item.element);
+		consoleObservableLogger.debug(`probeDynamicHeightFromDelegate(item=${item}): newSize → ${newSize}`);
 		if (newSize === undefined || newSize === null) {
+			consoleObservableLogger.debug(`>>> Entering probeDynamicHeightFromDelegate(item=${item})`);
+			consoleObservableLogger.debug(`<<< Exiting probeDynamicHeightFromDelegate(item=${item})`);
 			return undefined;
 		}
 
 		const size = item.size;
 		item.size = newSize;
+		consoleObservableLogger.debug(`probeDynamicHeightFromDelegate(item=${item}): item.size → ${item.size}`);
+		consoleObservableLogger.debug(`probeDynamicHeightFromDelegate(item=${item}): item.lastDynamicHeightWidth → ${item.lastDynamicHeightWidth}`);
 		item.lastDynamicHeightWidth = this.renderWidth;
 		this.publishDynamicHeight(item);
 		return newSize - size;
@@ -1851,6 +2103,8 @@ export class ListView<T> implements IListView<T> {
 
 	private shouldProbeDynamicHeight(item: IItem<T>): boolean {
 		if (!item.hasDynamicHeight || item.lastDynamicHeightWidth === this.renderWidth) {
+			consoleObservableLogger.debug(`>>> Entering shouldProbeDynamicHeight(item=${item})`);
+		consoleObservableLogger.debug(`<<< Exiting shouldProbeDynamicHeight(item=${item})`);
 			return false;
 		}
 
@@ -1859,17 +2113,22 @@ export class ListView<T> implements IListView<T> {
 
 	private publishDynamicHeight(item: IItem<T>): void {
 		if (item.size > 0) {
+			consoleObservableLogger.debug(`>>> Entering publishDynamicHeight(item=${item})`);
 			this.virtualDelegate.setDynamicHeight?.(item.element, item.size);
+			consoleObservableLogger.debug(`<<< Exiting publishDynamicHeight(item=${item})`);
 		}
 	}
 
 	getElementDomId(index: number): string {
+		consoleObservableLogger.debug(`>>> Entering getElementDomId(index=${index})`);
+		consoleObservableLogger.debug(`<<< Exiting getElementDomId(index=${index})`);
 		return `${this.domId}_${index}`;
 	}
 
 	// Dispose
 
 	dispose() {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		this.currentSelectionDisposable.clear();
 
 		for (const item of this.items) {
@@ -1878,6 +2137,7 @@ export class ListView<T> implements IListView<T> {
 
 			if (item.row) {
 				const renderer = this.renderers.get(item.row.templateId);
+				consoleObservableLogger.debug(`dispose(): renderer → ${renderer}`);
 				if (renderer) {
 					renderer.disposeElement?.(item.element, -1, item.row.templateData, undefined);
 					renderer.disposeTemplate(item.row.templateData);
@@ -1887,9 +2147,11 @@ export class ListView<T> implements IListView<T> {
 
 		this.items = [];
 
+		consoleObservableLogger.debug(`dispose(): this.items → ${this.items}`);
 		this.domNode?.remove();
 
 		this.dragOverAnimationDisposable?.dispose();
 		this.disposables.dispose();
+		consoleObservableLogger.debug('<<< Exiting dispose()');
 	}
 }

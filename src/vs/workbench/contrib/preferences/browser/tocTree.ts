@@ -5,6 +5,7 @@
 
 import * as DOM from '../../../../base/browser/dom.js';
 import * as domStylesheetsJs from '../../../../base/browser/domStylesheets.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { IListVirtualDelegate } from '../../../../base/browser/ui/list/list.js';
 import { DefaultStyleController, IListAccessibilityProvider } from '../../../../base/browser/ui/list/listWidget.js';
 import { RenderIndentGuides } from '../../../../base/browser/ui/tree/abstractTree.js';
@@ -38,6 +39,7 @@ export class TOCTreeModel {
 	}
 
 	get settingsTreeRoot(): SettingsTreeGroupElement {
+		consoleObservableLogger.debug(`>>> Entering settingsTreeRoot(value=${value})`);
 		return this._settingsTreeRoot;
 	}
 
@@ -47,6 +49,7 @@ export class TOCTreeModel {
 	}
 
 	get currentSearchModel(): SearchResultModel | null {
+		consoleObservableLogger.debug(`>>> Entering currentSearchModel(model=${model})`);
 		return this._currentSearchModel;
 	}
 

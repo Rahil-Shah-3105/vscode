@@ -100,9 +100,11 @@ export class JointCompletionsProviderContribution extends Disposable implements 
 		super();
 
 		const useJointCompletionsProviderObs = _configurationService.getExperimentBasedConfigObservable(ConfigKey.TeamInternal.InlineEditsJointCompletionsProviderEnabled, _expService);
+		_logger.debug(`constructor(_vscodeExtensionContext=${_vscodeExtensionContext},_instantiationService=${_instantiationService},_copilotInlineCompletionItemProviderService=${_copilotInlineCompletionItemProviderService},_configurationService=${_configurationService},_expService=${_expService},_authenticationService=${_authenticationService},_envService=${_envService}): useJointCompletionsProviderObs → ${useJointCompletionsProviderObs}`);
 
 		this._register(autorun((reader) => { // FX
 			const useJointCompletionsProvider = useJointCompletionsProviderObs.read(reader);
+			_logger.debug(`constructor(_vscodeExtensionContext=${_vscodeExtensionContext},_instantiationService=${_instantiationService},_copilotInlineCompletionItemProviderService=${_copilotInlineCompletionItemProviderService},_configurationService=${_configurationService},_expService=${_expService},_authenticationService=${_authenticationService},_envService=${_envService}): useJointCompletionsProvider → ${useJointCompletionsProvider}`);
 			if (!useJointCompletionsProvider) {
 				reader.store.add(_instantiationService.createInstance(InlineEditProviderFeatureContribution));
 				reader.store.add(_instantiationService.createInstance(CompletionsCoreContribution));
@@ -110,9 +112,11 @@ export class JointCompletionsProviderContribution extends Disposable implements 
 			}
 
 			const inlineEditFeature = _instantiationService.createInstance(InlineEditProviderFeature);
+			_logger.debug(`constructor(_vscodeExtensionContext=${_vscodeExtensionContext},_instantiationService=${_instantiationService},_copilotInlineCompletionItemProviderService=${_copilotInlineCompletionItemProviderService},_configurationService=${_configurationService},_expService=${_expService},_authenticationService=${_authenticationService},_envService=${_envService}): inlineEditFeature → ${inlineEditFeature}`);
 			inlineEditFeature.setContext();
 
 			const unificationState = unificationStateObservable(this);
+			_logger.debug(`constructor(_vscodeExtensionContext=${_vscodeExtensionContext},_instantiationService=${_instantiationService},_copilotInlineCompletionItemProviderService=${_copilotInlineCompletionItemProviderService},_configurationService=${_configurationService},_expService=${_expService},_authenticationService=${_authenticationService},_envService=${_envService}): unificationState → ${unificationState}`);
 
 			reader.store.add(autorun((reader) => {
 				const unificationStateValue = unificationState.read(reader);
@@ -246,6 +250,7 @@ export class JointCompletionsProviderContribution extends Disposable implements 
 					})
 				);
 
+			_logger.debug(`<<< Exiting constructor(_vscodeExtensionContext=${_vscodeExtensionContext},_instantiationService=${_instantiationService},_copilotInlineCompletionItemProviderService=${_copilotInlineCompletionItemProviderService},_configurationService=${_configurationService},_expService=${_expService},_authenticationService=${_authenticationService},_envService=${_envService})`);
 			}));
 		}));
 	}
@@ -262,10 +267,14 @@ type SingularCompletionList =
 	;
 
 function toCompletionsList(list: GhostTextCompletionList): SingularCompletionList {
+	_logger.debug(`>>> Entering toCompletionsList(list=${list})`);
+	_logger.debug(`<<< Exiting toCompletionsList(list=${list})`);
 	return { ...list, items: list.items.map(item => ({ ...item, source: 'completions' })), source: 'completions' };
 }
 
 function toInlineEditsList(list: NesCompletionList): SingularCompletionList {
+	_logger.debug(`>>> Entering toInlineEditsList(list=${list})`);
+	_logger.debug(`<<< Exiting toInlineEditsList(list=${list})`);
 	return { ...list, items: list.items.map(item => ({ ...item, source: 'inlineEdits' })), source: 'inlineEdits' };
 }
 
@@ -318,6 +327,7 @@ class JointCompletionsProvider extends Disposable implements vscode.InlineComple
 		@ILogService logService: ILogService,
 	) {
 		super();
+		_logger.debug(`>>> Entering constructor(_completionsProvider=${_completionsProvider},_inlineEditProvider=${_inlineEditProvider},_configService=${_configService},_expService=${_expService},logService=${logService})`);
 
 		this._logger = logService.createSubLogger(['NES', 'JointCompletionsProvider']);
 
@@ -327,11 +337,13 @@ class JointCompletionsProvider extends Disposable implements vscode.InlineComple
 			this.onDidChange = this._onDidChangeEmitter.event;
 
 			this._register(this._inlineEditProvider.onDidChange((changeHint) => {
+				_logger.debug(`constructor(_completionsProvider=${_completionsProvider},_inlineEditProvider=${_inlineEditProvider},_configService=${_configService},_expService=${_expService},logService=${logService}): this.onDidChange → ${this.onDidChange}`);
 				const strategy = this._configService.getExperimentBasedConfig(ConfigKey.TeamInternal.InlineEditsJointCompletionsProviderTriggerChangeStrategy, this._expService);
 				switch (strategy) {
 					case JointCompletionsProviderTriggerChangeStrategy.AlwaysTrigger:
 						break;
 					case JointCompletionsProviderTriggerChangeStrategy.NoTriggerOnRequestInFlight:
+						_logger.debug(`constructor(_completionsProvider=${_completionsProvider},_inlineEditProvider=${_inlineEditProvider},_configService=${_configService},_expService=${_expService},logService=${logService}): strategy → ${strategy}`);
 						if (this._isRequestInFlight) {
 							this._logger.trace('Skipping onDidChange event firing because request is in flight');
 							return;
@@ -592,10 +604,12 @@ class JointCompletionsProvider extends Disposable implements vscode.InlineComple
 		}
 
 		logger.trace('falling back to the default because completions came first or NES disagreed');
+		_logger.debug(`<<< Exiting _provideInlineCompletionItemsRegular(position=${position},lastNesSuggestion=${lastNesSuggestion},context=${context},logger=${logger},tokens=<redacted>)`);
 		return this._returnCompletionsOrOtherwiseNES(completionsP, nesP, docSnapshot, sw, logger, tokens);
 	}
 
 	private _invokeNESProvider(logger: ILogger, document: vscode.TextDocument, position: vscode.Position, enforceCacheDelay: boolean, context: vscode.InlineCompletionContext, ct: CancellationToken, sw: StopWatch) {
+		_logger.debug(`>>> Entering _invokeNESProvider(logger=${logger},document=${document},position=${position},enforceCacheDelay=${enforceCacheDelay},context=${context},ct=${ct},sw=${sw})`);
 		const changeHint = context.changeHint === undefined || NesChangeHint.is(context.changeHint) ? context.changeHint as NesChangeHint | undefined : undefined;
 		const nesContext: NESInlineCompletionContext = { ...context, enforceCacheDelay, changeHint };
 		let nesP: Promise<NesCompletionList | undefined> | undefined;
@@ -615,13 +629,16 @@ class JointCompletionsProvider extends Disposable implements vscode.InlineComple
 	}
 
 	private _invokeCompletionsProvider(logger: ILogger, document: vscode.TextDocument, position: vscode.Position, context: vscode.InlineCompletionContext, ct: CancellationToken, sw: StopWatch) {
+		_logger.debug(`>>> Entering _invokeCompletionsProvider(logger=${logger},document=${document},position=${position},context=${context},ct=${ct},sw=${sw})`);
 		let completionsP: Promise<GhostTextCompletionList | undefined> | undefined;
 		if (this._completionsProvider) {
 			this._completionsRequestsInFlight.add(ct);
 			const disp = ct.onCancellationRequested(() => this._completionsRequestsInFlight.delete(ct));
 			const cleanup = () => {
+				_logger.debug('>>> Entering cleanup()');
 				this._completionsRequestsInFlight.delete(ct);
 				disp.dispose();
+				_logger.debug('<<< Exiting cleanup()');
 			};
 			try { // in case the provider throws synchronously
 				logger.trace(`- requesting completions provideInlineCompletionItems`);
@@ -697,6 +714,7 @@ class JointCompletionsProvider extends Disposable implements vscode.InlineComple
 		tokens.nesCts.cancel(); // cancel NES request if still pending
 		if (completionsR === undefined) {
 			logger.trace(`Return: no completions to return in ${sw.elapsed()}ms`);
+			_logger.debug(`>>> Entering setEndOfLifeReason(provider=${provider},promise=${promise},reason=${reason})`);
 			return undefined;
 		}
 		const list: SingularCompletionList = toCompletionsList(completionsR);
@@ -721,9 +739,11 @@ class JointCompletionsProvider extends Disposable implements vscode.InlineComple
 
 	private doesNesSuggestionAgree(doc: StringText, docWithNesEditApplied: StringText, nesEdit: NesCompletionItem | undefined): boolean {
 		if (nesEdit === undefined || nesEdit.range === undefined || typeof nesEdit.insertText !== 'string') {
+			_logger.debug(`>>> Entering doesNesSuggestionAgree(doc=${doc},docWithNesEditApplied=${docWithNesEditApplied},nesEdit=${nesEdit})`);
 			return false;
 		}
 		const applied = applyTextEdit(doc, nesEdit.range, nesEdit.insertText);
+		_logger.debug(`doesNesSuggestionAgree(doc=${doc},docWithNesEditApplied=${docWithNesEditApplied},nesEdit=${nesEdit}): applied → ${applied}`);
 		return applied === docWithNesEditApplied.getValue();
 	}
 
@@ -741,6 +761,7 @@ class JointCompletionsProvider extends Disposable implements vscode.InlineComple
 				item.range.end.line + 1,
 				item.range.end.character + 1,
 			));
+			_logger.debug(`>>> Entering isMeaningfulEdit(item=${item})`);
 			return originalSnippet !== item.insertText;
 		}
 		const filteredEdits = list.items.filter(isMeaningfulEdit);
@@ -760,6 +781,7 @@ class JointCompletionsProvider extends Disposable implements vscode.InlineComple
 				break;
 			default:
 				assertNever(completionItem);
+				_logger.debug(`<<< Exiting handleDidShowCompletionItem(completionItem=${completionItem},updatedInsertText=${updatedInsertText})`);
 		}
 	}
 
@@ -773,6 +795,7 @@ class JointCompletionsProvider extends Disposable implements vscode.InlineComple
 				break;
 			default:
 				assertNever(completionItem);
+				_logger.debug(`<<< Exiting handleDidPartiallyAcceptCompletionItem(completionItem=${completionItem},acceptedLength=${acceptedLength})`);
 		}
 	}
 
@@ -786,6 +809,7 @@ class JointCompletionsProvider extends Disposable implements vscode.InlineComple
 				break;
 			default:
 				assertNever(completionItem);
+				_logger.debug(`<<< Exiting handleEndOfLifetime(completionItem=${completionItem},reason=${reason})`);
 		}
 	}
 
@@ -807,14 +831,20 @@ class JointCompletionsProvider extends Disposable implements vscode.InlineComple
 }
 
 function applyTextEdit(doc: StringText, range: vscode.Range, insertText: string): string {
+	_logger.debug(`>>> Entering applyTextEdit(doc=${doc},range=${range},insertText=${insertText})`);
 	const rangeOneBased = new Range(range.start.line + 1, range.start.character + 1, range.end.line + 1, range.end.character + 1);
+	_logger.debug(`applyTextEdit(doc=${doc},range=${range},insertText=${insertText}): rangeOneBased → ${rangeOneBased}`);
 	const offsetRange = doc.getTransformer().getOffsetRange(rangeOneBased);
+	_logger.debug(`applyTextEdit(doc=${doc},range=${range},insertText=${insertText}): offsetRange → ${offsetRange}`);
 	const edit = new StringReplacement(offsetRange, insertText);
+	_logger.debug(`applyTextEdit(doc=${doc},range=${range},insertText=${insertText}): edit → ${edit}`);
 	const bigEdit = edit.toEdit();
+	_logger.debug(`applyTextEdit(doc=${doc},range=${range},insertText=${insertText}): bigEdit → ${bigEdit}`);
 	return bigEdit.apply(doc.getValue());
 }
 
 async function setEndOfLifeReason(provider: vscode.InlineCompletionItemProvider | undefined, promise: Promise<vscode.InlineCompletionList | undefined> | undefined, reason: vscode.InlineCompletionsDisposeReason) {
+	_logger.debug(`>>> Entering setEndOfLifeReason(provider=${provider},promise=${promise},reason=${reason})`);
 	if (promise === undefined) {
 		return;
 	}
@@ -826,4 +856,5 @@ async function setEndOfLifeReason(provider: vscode.InlineCompletionItemProvider 
 		provider?.handleEndOfLifetime?.(item, { kind: vscode.InlineCompletionEndOfLifeReasonKind.Ignored, userTypingDisagreed: false });
 	}
 	provider?.handleListEndOfLifetime?.(result, reason);
+	_logger.debug(`setEndOfLifeReason(provider=${provider},promise=${promise},reason=${reason}): result → ${result}`);
 }

@@ -7,6 +7,7 @@ import { promises as fs } from 'fs';
 import { createServer, Server } from 'net';
 import { dirname } from 'path';
 import * as vscode from 'vscode';
+import logger from "./utils/logger.js";
 
 const enum State {
 	Disabled = 'disabled',
@@ -69,6 +70,7 @@ export function activate(context: vscode.ExtensionContext): void {
 
 	context.subscriptions.push(
 		vscode.workspace.onDidChangeConfiguration(e => {
+			logger.debug(`>>> Entering activate(context=${context})`);
 			// Whenever a setting is changed, disable auto attach, and re-enable
 			// it (if necessary) to refresh variables.
 			if (
@@ -76,6 +78,7 @@ export function activate(context: vscode.ExtensionContext): void {
 				[...SETTINGS_CAUSE_REFRESH].some(setting => e.affectsConfiguration(setting))
 			) {
 				refreshAutoAttachVars();
+			logger.debug(`<<< Exiting activate(context=${context})`);
 			}
 		}),
 	);
@@ -84,15 +87,21 @@ export function activate(context: vscode.ExtensionContext): void {
 }
 
 export async function deactivate(): Promise<void> {
+	logger.debug('>>> Entering deactivate()');
 	await destroyAttachServer();
+	logger.debug('<<< Exiting deactivate()');
 }
 
 function refreshAutoAttachVars() {
+	logger.debug('>>> Entering refreshAutoAttachVars()');
 	updateAutoAttach(State.Disabled);
 	updateAutoAttach(readCurrentState());
+	logger.debug('<<< Exiting refreshAutoAttachVars()');
+	logger.debug('<<< Exiting destroyAttachServer()');
 }
 
 function getDefaultScope(info: ReturnType<vscode.WorkspaceConfiguration['inspect']>) {
+	logger.debug(`>>> Entering getDefaultScope(info=${info})`);
 	if (!info) {
 		return vscode.ConfigurationTarget.Global;
 	} else if (info.workspaceFolderValue) {
@@ -100,6 +109,7 @@ function getDefaultScope(info: ReturnType<vscode.WorkspaceConfiguration['inspect
 	} else if (info.workspaceValue) {
 		return vscode.ConfigurationTarget.Workspace;
 	} else if (info.globalValue) {
+	logger.debug(`<<< Exiting getDefaultScope(info=${info})`);
 		return vscode.ConfigurationTarget.Global;
 	}
 
@@ -111,10 +121,12 @@ type PickItem = vscode.QuickPickItem & ({ state: State } | { setTempDisabled: bo
 
 async function toggleAutoAttachSetting(context: vscode.ExtensionContext, scope?: vscode.ConfigurationTarget): Promise<void> {
 	const section = vscode.workspace.getConfiguration(SETTING_SECTION);
+	logger.debug(`toggleAutoAttachSetting(context=${context},scope=${scope}): section → ${section}`);
 	scope = scope || getDefaultScope(section.inspect(SETTING_STATE));
 
 	const isGlobalScope = scope === vscode.ConfigurationTarget.Global;
 	const quickPick = vscode.window.createQuickPick<PickItem>();
+	logger.debug(`toggleAutoAttachSetting(context=${context},scope=${scope}): scope → ${scope}`);
 	const current = readCurrentState();
 
 	const items: PickItem[] = [State.Always, State.Smart, State.OnlyWithFlag, State.Disabled].map(state => ({
@@ -124,7 +136,9 @@ async function toggleAutoAttachSetting(context: vscode.ExtensionContext, scope?:
 		alwaysShow: true,
 	}));
 
+	logger.debug(`toggleAutoAttachSetting(context=${context},scope=${scope}): quickPick → ${quickPick}`);
 	if (current !== State.Disabled) {
+		logger.debug(`>>> Entering toggleAutoAttachSetting(context=${context},scope=${scope})`);
 		items.unshift({
 			setTempDisabled: !isTemporarilyDisabled,
 			label: isTemporarilyDisabled ? TEXT_TEMP_ENABLE : TEXT_TEMP_DISABLE,
@@ -159,6 +173,7 @@ async function toggleAutoAttachSetting(context: vscode.ExtensionContext, scope?:
 		});
 	});
 
+	logger.debug(`toggleAutoAttachSetting(context=${context},scope=${scope}): result → ${result}`);
 	quickPick.dispose();
 
 	if (!result) {
@@ -184,21 +199,29 @@ async function toggleAutoAttachSetting(context: vscode.ExtensionContext, scope?:
 			await destroyAttachServer();
 		} else {
 			await createAttachServer(context); // unsets temp disabled var internally
+			logger.debug('>>> Entering destroyAttachServer()');
+			logger.debug('<<< Exiting destroyAttachServer()');
 		}
 		updateStatusBar(context, current, false);
 	}
 }
 
 function readCurrentState(): State {
+	logger.debug('>>> Entering readCurrentState()');
 	const section = vscode.workspace.getConfiguration(SETTING_SECTION);
+	logger.debug(`readCurrentState(): section → ${section}`);
+	logger.debug(`>>> Entering createAttachServer(context=${context})`);
+	logger.debug(`<<< Exiting createAttachServer(context=${context})`);
 	return section.get<State>(SETTING_STATE) ?? State.Disabled;
 }
 
 async function clearJsDebugAttachState(context: vscode.ExtensionContext) {
+	logger.debug(`>>> Entering clearJsDebugAttachState(context=${context})`);
 	if (server || await context.workspaceState.get(STORAGE_IPC)) {
 		await context.workspaceState.update(STORAGE_IPC, undefined);
 		await vscode.commands.executeCommand('extension.js-debug.clearAutoAttachVariables');
 		await destroyAttachServer();
+		logger.debug(`<<< Exiting clearJsDebugAttachState(context=${context})`);
 	}
 }
 
@@ -231,6 +254,8 @@ async function createAttachServer(context: vscode.ExtensionContext) {
 		return undefined;
 	});
 
+	logger.debug(`>>> Entering createServerInner(ipcAddress=${ipcAddress})`);
+	logger.debug(`<<< Exiting createServerInner(ipcAddress=${ipcAddress})`);
 	return await server;
 }
 
@@ -278,9 +303,11 @@ const createServerInstance = (ipcAddress: string) =>
  * Destroys the auto-attach server, if it's running.
  */
 async function destroyAttachServer() {
+	logger.debug('>>> Entering destroyAttachServer()');
 	const instance = await server;
 	if (instance) {
 		await new Promise(r => instance.close(r));
+		logger.debug('<<< Exiting destroyAttachServer()');
 	}
 }
 
@@ -316,6 +343,7 @@ const transitions: { [S in State]: (context: vscode.ExtensionContext) => Promise
  * Ensures the status bar text reflects the current state.
  */
 function updateStatusBar(context: vscode.ExtensionContext, state: State, busy = false) {
+	logger.debug(`>>> Entering updateStatusBar(context=${context},state=${state},busy=${busy})`);
 	if (state === State.Disabled && !busy) {
 		statusItem?.hide();
 		return;
@@ -325,6 +353,7 @@ function updateStatusBar(context: vscode.ExtensionContext, state: State, busy = 
 		statusItem = vscode.window.createStatusBarItem('status.debug.autoAttach', vscode.StatusBarAlignment.Left);
 		statusItem.name = vscode.l10n.t("Debug Auto Attach");
 		statusItem.command = TOGGLE_COMMAND;
+		logger.debug(`updateStatusBar(context=${context},state=${state},busy=${busy}): statusItem.command → ${statusItem.command}`);
 		statusItem.tooltip = vscode.l10n.t("Automatically attach to node.js processes in debug mode");
 		context.subscriptions.push(statusItem);
 	}
@@ -332,6 +361,8 @@ function updateStatusBar(context: vscode.ExtensionContext, state: State, busy = 
 	let text = busy ? '$(loading) ' : '';
 	text += isTemporarilyDisabled ? TEXT_TEMP_DISABLE_LABEL : TEXT_STATUSBAR_LABEL[state];
 	statusItem.text = text;
+	logger.debug(`updateStatusBar(context=${context},state=${state},busy=${busy}): statusItem.text → ${statusItem.text}`);
+	logger.debug(`updateStatusBar(context=${context},state=${state},busy=${busy}): text → ${text}`);
 	statusItem.show();
 }
 
@@ -339,6 +370,7 @@ function updateStatusBar(context: vscode.ExtensionContext, state: State, busy = 
  * Updates the auto attach feature based on the user or workspace setting
  */
 function updateAutoAttach(newState: State) {
+	logger.debug(`>>> Entering updateAutoAttach(newState=${newState})`);
 	currentState = currentState.then(async ({ context, state: oldState }) => {
 		if (newState === oldState) {
 			return { context, state: oldState };
@@ -351,6 +383,7 @@ function updateAutoAttach(newState: State) {
 		await transitions[newState](context);
 		isTemporarilyDisabled = false;
 		updateStatusBar(context, newState, false);
+		logger.debug(`updateAutoAttach(newState=${newState}): isTemporarilyDisabled → ${isTemporarilyDisabled}`);
 		return { context, state: newState };
 	});
 }
@@ -360,10 +393,12 @@ function updateAutoAttach(newState: State) {
  * is cached such that we can reuse the address of previous activations.
  */
 async function getIpcAddress(context: vscode.ExtensionContext) {
+	logger.debug(`>>> Entering getIpcAddress(context=${context})`);
 	// Iff the `cachedData` is present, the js-debug registered environment
 	// variables for this workspace--cachedData is set after successfully
 	// invoking the attachment command.
 	const cachedIpc = context.workspaceState.get<CachedIpcState>(STORAGE_IPC);
+	logger.debug(`getIpcAddress(context=${context}): cachedIpc → ${cachedIpc}`);
 
 	// We invalidate the IPC data if the js-debug path changes, since that
 	// indicates the extension was updated or reinstalled and the
@@ -374,6 +409,7 @@ async function getIpcAddress(context: vscode.ExtensionContext) {
 		vscode.extensions.getExtension('ms-vscode.js-debug')?.extensionPath;
 
 	const settingsValue = getJsDebugSettingKey();
+	logger.debug(`getIpcAddress(context=${context}): settingsValue → ${settingsValue}`);
 	if (cachedIpc?.jsDebugPath === jsDebugPath && cachedIpc?.settingsValue === settingsValue) {
 		return cachedIpc.ipcAddress;
 	}
@@ -383,6 +419,7 @@ async function getIpcAddress(context: vscode.ExtensionContext) {
 		cachedIpc?.ipcAddress,
 	);
 	if (!result) {
+		logger.debug(`getIpcAddress(context=${context}): result → ${result}`);
 		return;
 	}
 
@@ -393,15 +430,19 @@ async function getIpcAddress(context: vscode.ExtensionContext) {
 		settingsValue,
 	} satisfies CachedIpcState);
 
+	logger.debug(`<<< Exiting getIpcAddress(context=${context})`);
 	return ipcAddress;
 }
 
 function getJsDebugSettingKey() {
+	logger.debug('>>> Entering getJsDebugSettingKey()');
 	const o: { [key: string]: unknown } = {};
 	const config = vscode.workspace.getConfiguration(SETTING_SECTION);
+	logger.debug(`getJsDebugSettingKey(): config → ${config}`);
 	for (const setting of SETTINGS_CAUSE_REFRESH) {
 		o[setting] = config.get(setting);
 	}
 
+	logger.debug('<<< Exiting getJsDebugSettingKey()');
 	return JSON.stringify(o);
 }

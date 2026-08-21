@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -36,9 +37,12 @@ class AgentSessionSettingsContribution extends Disposable implements IWorkbenchC
 		@ILabelService labelService: ILabelService,
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(fileService=${fileService},instantiationService=${instantiationService},labelService=${labelService})`);
 
 		const schemaRegistrar = this._register(instantiationService.createInstance(AgentSessionSettingsSchemaRegistrar));
+		consoleObservableLogger.debug(`constructor(fileService=${fileService},instantiationService=${instantiationService},labelService=${labelService}): schemaRegistrar → ${schemaRegistrar}`);
 		const provider = this._register(instantiationService.createInstance(AgentSessionSettingsFileSystemProvider, schemaRegistrar));
+		consoleObservableLogger.debug(`<<< Exiting constructor(fileService=${fileService},instantiationService=${instantiationService},labelService=${labelService})`);
 		this._register(fileService.registerProvider(AGENT_SESSION_SETTINGS_SCHEME, provider));
 
 		this._register(labelService.registerFormatter({
@@ -69,6 +73,8 @@ const agentSessionSettingsPrecondition = ContextKeyExpr.and(
  */
 function resolveSelectedSession(context: IAgentSession | IMarshalledAgentSessionContext | undefined): IAgentSession | undefined {
 	if (isMarshalledAgentSessionContext(context)) {
+		consoleObservableLogger.debug(`>>> Entering resolveSelectedSession(context=${context})`);
+		consoleObservableLogger.debug(`<<< Exiting resolveSelectedSession(context=${context})`);
 		return context.session;
 	}
 	if (isAgentSession(context)) {
@@ -96,14 +102,18 @@ registerAction2(class OpenAgentSessionSettingsAction extends Action2 {
 
 	async run(accessor: ServicesAccessor, context?: IAgentSession | IMarshalledAgentSessionContext): Promise<void> {
 		const session = resolveSelectedSession(context);
+		consoleObservableLogger.debug(`run(accessor=${accessor},context=${context}): session → ${session}`);
 		if (!session) {
+			consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor},context=${context})`);
 			return;
 		}
 		const backendSession = toAgentHostBackendSessionUri(session.resource);
+		consoleObservableLogger.debug(`run(accessor=${accessor},context=${context}): backendSession → ${backendSession}`);
 		if (!backendSession) {
 			return;
 		}
 		const editorService = accessor.get(IEditorService);
 		await editorService.openEditor({ resource: agentSessionSettingsUri(backendSession), options: { pinned: true } });
+		consoleObservableLogger.debug(`run(accessor=${accessor},context=${context}): editorService → ${editorService}`);
 	}
 });

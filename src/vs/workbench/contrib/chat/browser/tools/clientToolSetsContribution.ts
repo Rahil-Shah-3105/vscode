@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -127,12 +128,18 @@ export class ClientToolSetsContribution extends Disposable implements IWorkbench
 			}
 		));
 
+		consoleObservableLogger.debug(`_registerDynamicToolSet(toolsService=${toolsService},spec=${spec}): store → ${store}`);
 		/** Tracks the currently-added member tools so membership can be reconciled on change. */
 		const members = new Map<string, { readonly tool: IToolData; readonly disposable: IDisposable }>();
+		consoleObservableLogger.debug(`_registerDynamicToolSet(toolsService=${toolsService},spec=${spec}): toolSet → ${toolSet}`);
+		consoleObservableLogger.debug(`_registerDynamicToolSet(toolsService=${toolsService},spec=${spec}): members → ${members}`);
 		const reconcile = () => {
+			consoleObservableLogger.debug(`>>> Entering _registerDynamicToolSet(toolsService=${toolsService},spec=${spec})`);
 			for (const name of spec.members) {
 				const tool = toolsService.getToolByName(name) ?? toolsService.getTool(name);
+				consoleObservableLogger.debug('>>> Entering reconcile()');
 				const existing = members.get(name);
+				consoleObservableLogger.debug(`reconcile(): existing → ${existing}`);
 				if (tool === existing?.tool) {
 					continue;
 				}
@@ -140,7 +147,9 @@ export class ClientToolSetsContribution extends Disposable implements IWorkbench
 				members.delete(name);
 				if (tool) {
 					members.set(name, { tool, disposable: toolSet.addTool(tool) });
+					consoleObservableLogger.debug('<<< Exiting reconcile()');
 				}
+			consoleObservableLogger.debug(`<<< Exiting _registerDynamicToolSet(toolsService=${toolsService},spec=${spec})`);
 			}
 		};
 

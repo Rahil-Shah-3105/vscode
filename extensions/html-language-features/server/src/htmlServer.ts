@@ -1,3 +1,4 @@
+import logger from "./utils/logger.js";
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -86,9 +87,11 @@ export interface CustomDataRequestService {
 
 
 export function startServer(connection: Connection, runtime: RuntimeEnvironment) {
+logger.debug(`>>> Entering startServer(connection=${connection},runtime=${runtime})`);
 
 	// Create a text document manager.
 	const documents = new TextDocuments(TextDocument);
+	logger.debug(`startServer(connection=${connection},runtime=${runtime}): documents → ${documents}`);
 	// Make the text document manager listen on the connection
 	// for open, change and close text document events
 	documents.listen(connection);
@@ -108,6 +111,8 @@ export function startServer(connection: Connection, runtime: RuntimeEnvironment)
 
 	const customDataRequestService: CustomDataRequestService = {
 		getContent(uri: string) {
+			logger.debug(`>>> Entering getContent(uri=${uri})`);
+			logger.debug(`<<< Exiting getContent(uri=${uri})`);
 			return connection.sendRequest(CustomDataContent.type, uri);
 		}
 	};
@@ -122,9 +127,11 @@ export function startServer(connection: Connection, runtime: RuntimeEnvironment)
 	function getDocumentSettings(textDocument: TextDocument, needsDocumentSettings: () => boolean): Thenable<Settings | undefined> {
 		if (scopedSettingsSupport && needsDocumentSettings()) {
 			let promise = documentSettings[textDocument.uri];
+			logger.debug(`getDocumentSettings(textDocument=${textDocument},needsDocumentSettings=${needsDocumentSettings}): promise → ${promise}`);
 			if (!promise) {
 				const scopeUri = textDocument.uri;
 				const sections = ['css', 'html', 'javascript', 'js/ts'];
+				logger.debug(`getDocumentSettings(textDocument=${textDocument},needsDocumentSettings=${needsDocumentSettings}): sections → ${sections}`);
 				const configRequestParam: ConfigurationParams = { items: sections.map(section => ({ scopeUri, section })) };
 				promise = connection.sendRequest(ConfigurationRequest.type, configRequestParam).then(s => ({ css: s[0], html: s[1], javascript: s[2], 'js/ts': s[3] }));
 				documentSettings[textDocument.uri] = promise;
@@ -286,6 +293,7 @@ export function startServer(connection: Connection, runtime: RuntimeEnvironment)
 			const version = textDocument.version;
 			const diagnostics: Diagnostic[] = [];
 			if (textDocument.languageId === 'html') {
+				logger.debug(`>>> Entering validateTextDocument(textDocument=${textDocument})`);
 				const modes = languageModes.getAllModesInDocument(textDocument);
 				const settings = await getDocumentSettings(textDocument, () => modes.some(m => !!m.doValidation));
 				const latestTextDocument = documents.get(textDocument.uri);
@@ -295,6 +303,7 @@ export function startServer(connection: Connection, runtime: RuntimeEnvironment)
 							pushAll(diagnostics, await mode.doValidation(latestTextDocument, settings));
 						}
 					}
+				logger.debug(`<<< Exiting validateTextDocument(textDocument=${textDocument})`);
 					return diagnostics;
 				}
 			}
@@ -407,6 +416,7 @@ export function startServer(connection: Connection, runtime: RuntimeEnvironment)
 	async function onFormat(textDocument: TextDocumentIdentifier, range: Range | undefined, options: FormattingOptions): Promise<TextEdit[]> {
 		const document = documents.get(textDocument.uri);
 		if (document) {
+			logger.debug(`>>> Entering onFormat(textDocument=${textDocument},range=${range},options=${options})`);
 			let settings = await getDocumentSettings(document, () => true);
 			if (!settings) {
 				settings = globalSettings;
@@ -417,6 +427,7 @@ export function startServer(connection: Connection, runtime: RuntimeEnvironment)
 			const edits = await format(languageModes, document, range ?? getFullRange(document), options, settings, enabledModes);
 			if (edits.length > formatterMaxNumberOfEdits) {
 				const newText = TextDocument.applyEdits(document, edits);
+			logger.debug(`<<< Exiting onFormat(textDocument=${textDocument},range=${range},options=${options})`);
 				return [TextEdit.replace(getFullRange(document), newText)];
 			}
 			return edits;

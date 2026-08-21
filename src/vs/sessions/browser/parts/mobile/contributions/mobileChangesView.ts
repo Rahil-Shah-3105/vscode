@@ -6,6 +6,7 @@
 import './media/mobileOverlayViews.css';
 import './mobileDiffColors.js';
 import * as DOM from '../../../../../base/browser/dom.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { Disposable, DisposableStore, toDisposable } from '../../../../../base/common/lifecycle.js';
 import { Emitter, Event } from '../../../../../base/common/event.js';
 import { Gesture, EventType as TouchEventType } from '../../../../../base/browser/touch.js';
@@ -58,6 +59,7 @@ interface IMobileChangesRow {
 export type MobileChangesOpenHandler = (diff: IFileDiffViewData, siblings: readonly IFileDiffViewData[], index: number) => void;
 
 export function toRow(change: ISessionFileChange): IMobileChangesRow {
+	consoleObservableLogger.debug(`>>> Entering toRow(change=${change})`);
 	// `IChatSessionFileChange2` carries `uri` as the canonical identity; the
 	// legacy `IChatSessionFileChange` only has `modifiedUri` (required, never
 	// absent). We detect v2 by the presence of `uri` (it's a non-optional
@@ -65,9 +67,11 @@ export function toRow(change: ISessionFileChange): IMobileChangesRow {
 	// file inside the `vs/sessions/browser` layering rule — workbench/contrib
 	// imports are not allowed here.
 	const v2Uri = (change as { uri?: URI }).uri;
+	consoleObservableLogger.debug(`toRow(change=${change}): v2Uri → ${v2Uri}`);
 	const displayUri: URI = v2Uri ?? (change as { modifiedUri: URI }).modifiedUri;
 	const originalUri = change.originalUri;
 	const modifiedUri = (change as { modifiedUri?: URI }).modifiedUri;
+	consoleObservableLogger.debug(`toRow(change=${change}): modifiedUri → ${modifiedUri}`);
 
 	const changeType: MobileChangeType = originalUri === undefined
 		? 'added'
@@ -75,6 +79,7 @@ export function toRow(change: ISessionFileChange): IMobileChangesRow {
 			? 'deleted'
 			: 'modified';
 
+	consoleObservableLogger.debug(`<<< Exiting toRow(change=${change})`);
 	return {
 		displayUri,
 		originalUri,
@@ -86,6 +91,8 @@ export function toRow(change: ISessionFileChange): IMobileChangesRow {
 }
 
 export function rowToDiffData(row: IMobileChangesRow): IFileDiffViewData {
+	consoleObservableLogger.debug(`>>> Entering rowToDiffData(row=${row})`);
+	consoleObservableLogger.debug(`<<< Exiting rowToDiffData(row=${row})`);
 	return {
 		originalURI: row.originalUri,
 		modifiedURI: row.modifiedUri,
@@ -96,6 +103,8 @@ export function rowToDiffData(row: IMobileChangesRow): IFileDiffViewData {
 }
 
 function compareRows(a: IMobileChangesRow, b: IMobileChangesRow): number {
+	consoleObservableLogger.debug(`>>> Entering compareRows(a=${a},b=${b})`);
+	consoleObservableLogger.debug(`<<< Exiting compareRows(a=${a},b=${b})`);
 	return comparePaths(a.displayUri.fsPath, b.displayUri.fsPath);
 }
 
@@ -147,13 +156,16 @@ export class MobileChangesView extends Disposable {
 
 		// -- Root overlay -----------------------------------------
 		const overlay = DOM.append(workbenchContainer, $('div.mobile-overlay-view'));
+		consoleObservableLogger.debug(`constructor(workbenchContainer=${workbenchContainer},onOpen=${onOpen},_instantiationService=${_instantiationService},sessionsService=${sessionsService}): overlay → ${overlay}`);
 		this.viewStore.add(DOM.addDisposableListener(overlay, DOM.EventType.CONTEXT_MENU, e => e.preventDefault()));
 		this.viewStore.add(toDisposable(() => overlay.remove()));
 
 		// -- Header -----------------------------------------------
 		const header = DOM.append(overlay, $('div.mobile-overlay-header'));
+		consoleObservableLogger.debug(`constructor(workbenchContainer=${workbenchContainer},onOpen=${onOpen},_instantiationService=${_instantiationService},sessionsService=${sessionsService}): header → ${header}`);
 
 		const backBtn = DOM.append(header, $('button.mobile-overlay-back-btn', { type: 'button' })) as HTMLButtonElement;
+		consoleObservableLogger.debug(`constructor(workbenchContainer=${workbenchContainer},onOpen=${onOpen},_instantiationService=${_instantiationService},sessionsService=${sessionsService}): backBtn → ${backBtn}`);
 		backBtn.setAttribute('aria-label', localize('changesView.back', "Back"));
 		DOM.append(backBtn, $('span')).classList.add(...ThemeIcon.asClassNameArray(Codicon.chevronLeft));
 		DOM.append(backBtn, $('span.back-btn-label')).textContent = localize('changesView.backLabel', "Back");
@@ -162,12 +174,15 @@ export class MobileChangesView extends Disposable {
 		this.viewStore.add(DOM.addDisposableListener(backBtn, TouchEventType.Tap, () => this.dispose()));
 
 		const info = DOM.append(header, $('div.mobile-overlay-header-info'));
+		consoleObservableLogger.debug(`constructor(workbenchContainer=${workbenchContainer},onOpen=${onOpen},_instantiationService=${_instantiationService},sessionsService=${sessionsService}): info → ${info}`);
 		DOM.append(info, $('div.mobile-overlay-header-title')).textContent = localize('changesView.title', "Session Changes");
 		this.subtitleEl = DOM.append(info, $('div.mobile-overlay-header-subtitle'));
 
 		// -- Body -------------------------------------------------
 		const body = DOM.append(overlay, $('div.mobile-overlay-body'));
+		consoleObservableLogger.debug(`constructor(workbenchContainer=${workbenchContainer},onOpen=${onOpen},_instantiationService=${_instantiationService},sessionsService=${sessionsService}): body → ${body}`);
 		const scrollWrapper = DOM.append(body, $('div.mobile-overlay-scroll'));
+		consoleObservableLogger.debug(`constructor(workbenchContainer=${workbenchContainer},onOpen=${onOpen},_instantiationService=${_instantiationService},sessionsService=${sessionsService}): scrollWrapper → ${scrollWrapper}`);
 		this.listContainer = DOM.append(scrollWrapper, $('div.mobile-changes-list'));
 
 		this.emptyEl = DOM.append(body, $('div.mobile-overlay-empty-state'));
@@ -177,8 +192,10 @@ export class MobileChangesView extends Disposable {
 		// -- Subscribe to live changes -----------------------------
 		this.viewStore.add(autorun(reader => {
 			const session = this.sessionsService.activeSession.read(reader);
+			consoleObservableLogger.debug(`constructor(workbenchContainer=${workbenchContainer},onOpen=${onOpen},_instantiationService=${_instantiationService},sessionsService=${sessionsService}): session → ${session}`);
 			const rows = (session?.changes.read(reader) ?? []).map(toRow).sort(compareRows);
 			this.renderList(rows);
+			consoleObservableLogger.debug(`constructor(workbenchContainer=${workbenchContainer},onOpen=${onOpen},_instantiationService=${_instantiationService},sessionsService=${sessionsService}): rows → ${rows}`);
 		}));
 	}
 
@@ -193,7 +210,9 @@ export class MobileChangesView extends Disposable {
 		let totalAdded = 0;
 		let totalRemoved = 0;
 		for (const row of rows) {
+			consoleObservableLogger.debug(`>>> Entering renderList(rows=${rows})`);
 			totalAdded += row.added;
+			consoleObservableLogger.debug(`<<< Exiting renderList(rows=${rows})`);
 			totalRemoved += row.removed;
 		}
 		if (rows.length === 0) {
@@ -223,6 +242,7 @@ export class MobileChangesView extends Disposable {
 		// reference to the open-handler — keeps prev/next navigation
 		// consistent regardless of which row was tapped.
 		const siblings = rows.map(rowToDiffData);
+		consoleObservableLogger.debug(`renderList(rows=${rows}): siblings → ${siblings}`);
 
 		for (let i = 0; i < rows.length; i++) {
 			this.renderRow(rows[i], siblings, i);
@@ -231,6 +251,7 @@ export class MobileChangesView extends Disposable {
 
 	private renderRow(row: IMobileChangesRow, siblings: readonly IFileDiffViewData[], index: number): void {
 		const button = DOM.append(this.listContainer, $('button.mobile-changes-row', { type: 'button' })) as HTMLButtonElement;
+		consoleObservableLogger.debug(`renderRow(row=${row},siblings=${siblings},index=${index}): button → ${button}`);
 		button.classList.add(`change-${row.changeType}`);
 		button.setAttribute('aria-label', localize(
 			'changesView.rowAria',
@@ -243,28 +264,37 @@ export class MobileChangesView extends Disposable {
 
 		// File icon (codicon, varies by change type) + filename + directory path
 		const labelHost = DOM.append(button, $('div.mobile-changes-row-label'));
+		consoleObservableLogger.debug(`renderRow(row=${row},siblings=${siblings},index=${index}): labelHost → ${labelHost}`);
 
 		const iconEl = DOM.append(labelHost, $('span.mobile-changes-row-icon'));
+		consoleObservableLogger.debug(`renderRow(row=${row},siblings=${siblings},index=${index}): iconEl → ${iconEl}`);
 		iconEl.classList.add(...ThemeIcon.asClassNameArray(changeTypeIcon(row.changeType)));
 
 		const textHost = DOM.append(labelHost, $('div.mobile-changes-row-text'));
+		consoleObservableLogger.debug(`renderRow(row=${row},siblings=${siblings},index=${index}): textHost → ${textHost}`);
 		DOM.append(textHost, $('span.mobile-changes-row-filename')).textContent = basename(row.displayUri);
 		// Show only the directory portion relative to the tunnel root — strip
 		// the scheme-specific `/file/-` prefix if present so the user sees a
 		// clean path like `/Users/osvaldortega/project` rather than noise.
 		const rawDir = dirname(row.displayUri).path.replace(/^\/file\/-/, '');
+		consoleObservableLogger.debug(`renderRow(row=${row},siblings=${siblings},index=${index}): rawDir → ${rawDir}`);
 		if (rawDir && rawDir !== '/') {
+			consoleObservableLogger.debug(`>>> Entering renderRow(row=${row},siblings=${siblings},index=${index})`);
+			consoleObservableLogger.debug(`<<< Exiting renderRow(row=${row},siblings=${siblings},index=${index})`);
 			DOM.append(textHost, $('span.mobile-changes-row-dir')).textContent = rawDir;
 		}
 
 		// Trailing pill (A/M/D) + numeric counters.
 		const meta = DOM.append(button, $('div.mobile-changes-row-meta'));
+		consoleObservableLogger.debug(`renderRow(row=${row},siblings=${siblings},index=${index}): meta → ${meta}`);
 		const pill = DOM.append(meta, $('span.mobile-changes-row-pill'));
+		consoleObservableLogger.debug(`renderRow(row=${row},siblings=${siblings},index=${index}): pill → ${pill}`);
 		pill.classList.add(`change-${row.changeType}`);
 		pill.textContent = changeTypeGlyph(row.changeType);
 		pill.setAttribute('aria-hidden', 'true');
 
 		const counts = DOM.append(meta, $('span.mobile-changes-row-counts'));
+		consoleObservableLogger.debug(`renderRow(row=${row},siblings=${siblings},index=${index}): counts → ${counts}`);
 		if (row.added > 0) {
 			DOM.append(counts, $('span.mobile-changes-row-added')).textContent = `+${row.added}`;
 		}
@@ -283,10 +313,12 @@ export class MobileChangesView extends Disposable {
 	}
 
 	override dispose(): void {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		// Fire before the registered emitter is itself disposed. Listeners
 		// are notified that the view has gone away — see `onDidDispose`.
 		this._onDidDispose.fire();
 		super.dispose();
+		consoleObservableLogger.debug('<<< Exiting dispose()');
 	}
 }
 
@@ -295,6 +327,7 @@ function changeTypeGlyph(type: MobileChangeType): string {
 		case 'added': return 'A';
 		case 'modified': return 'M';
 		case 'deleted': return 'D';
+		consoleObservableLogger.debug(`<<< Exiting changeTypeGlyph(type=${type})`);
 	}
 }
 
@@ -303,6 +336,7 @@ function changeTypeIcon(type: MobileChangeType): ThemeIcon {
 		case 'added': return Codicon.diffAdded;
 		case 'modified': return Codicon.diffModified;
 		case 'deleted': return Codicon.diffRemoved;
+		consoleObservableLogger.debug(`<<< Exiting changeTypeIcon(type=${type})`);
 	}
 }
 
@@ -311,6 +345,7 @@ function localizeChangeType(type: MobileChangeType): string {
 		case 'added': return localize('changesView.changeAdded', "added");
 		case 'modified': return localize('changesView.changeModified', "modified");
 		case 'deleted': return localize('changesView.changeDeleted', "deleted");
+		consoleObservableLogger.debug(`<<< Exiting localizeChangeType(type=${type})`);
 	}
 }
 

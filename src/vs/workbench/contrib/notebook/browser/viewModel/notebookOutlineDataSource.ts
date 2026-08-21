@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -51,6 +52,8 @@ export class NotebookCellOutlineDataSource implements INotebookCellOutlineDataSo
 		return this._entries.length === 0;
 	}
 	get uri() {
+		consoleObservableLogger.debug('>>> Entering uri()');
+		consoleObservableLogger.debug('<<< Exiting uri()');
 		return this._uri;
 	}
 
@@ -81,8 +84,12 @@ export class NotebookCellOutlineDataSource implements INotebookCellOutlineDataSo
 		this._disposables.clear();
 		this._activeEntry = undefined;
 		this._uri = undefined;
+		consoleObservableLogger.debug(`recomputeState(): this._activeEntry → ${this._activeEntry}`);
 
 		if (!this._editor.hasModel()) {
+			consoleObservableLogger.debug('>>> Entering recomputeState()');
+			consoleObservableLogger.debug(`recomputeState(): this._uri → ${this._uri}`);
+			consoleObservableLogger.debug('<<< Exiting recomputeState()');
 			return;
 		}
 
@@ -95,6 +102,7 @@ export class NotebookCellOutlineDataSource implements INotebookCellOutlineDataSo
 		}
 
 		const notebookCells = notebookEditorWidget.getViewModel().viewCells;
+		consoleObservableLogger.debug(`recomputeState(): notebookCells → ${notebookCells}`);
 
 		const entries: OutlineEntry[] = [];
 		for (const cell of notebookCells) {
@@ -132,29 +140,36 @@ export class NotebookCellOutlineDataSource implements INotebookCellOutlineDataSo
 			this._entries = result;
 		}
 
+		consoleObservableLogger.debug(`recomputeState(): this._entries → ${this._entries}`);
 		// feature: show markers with each cell
 		const markerServiceListener = new MutableDisposable();
+		consoleObservableLogger.debug(`recomputeState(): markerServiceListener → ${markerServiceListener}`);
 		this._disposables.add(markerServiceListener);
 		const updateMarkerUpdater = () => {
+			consoleObservableLogger.debug('>>> Entering updateMarkerUpdater()');
 			if (notebookEditorWidget.isDisposed) {
 				return;
 			}
 
 			const doUpdateMarker = (clear: boolean) => {
+				consoleObservableLogger.debug(`>>> Entering doUpdateMarker(clear=${clear})`);
 				for (const entry of this._entries) {
 					if (clear) {
 						entry.clearMarkers();
 					} else {
 						entry.updateMarkers(this._markerService);
+						consoleObservableLogger.debug(`<<< Exiting doUpdateMarker(clear=${clear})`);
 					}
 				}
 			};
 			const problem = this._configurationService.getValue('problems.visibility');
+			consoleObservableLogger.debug(`updateMarkerUpdater(): problem → ${problem}`);
 			if (problem === undefined) {
 				return;
 			}
 
 			const config = this._configurationService.getValue(OutlineConfigKeys.problemsEnabled);
+			consoleObservableLogger.debug(`updateMarkerUpdater(): config → ${config}`);
 
 			if (problem && config) {
 				markerServiceListener.value = this._markerService.onMarkerChanged(e => {
@@ -173,6 +188,7 @@ export class NotebookCellOutlineDataSource implements INotebookCellOutlineDataSo
 				markerServiceListener.clear();
 				doUpdateMarker(true);
 			}
+			consoleObservableLogger.debug('<<< Exiting updateMarkerUpdater()');
 		};
 		updateMarkerUpdater();
 		this._disposables.add(this._configurationService.onDidChangeConfiguration(e => {
@@ -194,8 +210,10 @@ export class NotebookCellOutlineDataSource implements INotebookCellOutlineDataSo
 
 		if (notebookEditorWidget) {//TODO don't check for widget, only here if we do have
 			if (notebookEditorWidget.hasModel() && notebookEditorWidget.getLength() > 0) {
+				consoleObservableLogger.debug('>>> Entering recomputeActive()');
 				const cell = notebookEditorWidget.cellAt(notebookEditorWidget.getFocus().start);
 				if (cell) {
+					consoleObservableLogger.debug(`recomputeActive(): cell → ${cell}`);
 					for (const entry of this._entries) {
 						newActive = entry.find(cell, []);
 						if (newActive) {
@@ -209,15 +227,19 @@ export class NotebookCellOutlineDataSource implements INotebookCellOutlineDataSo
 		if (newActive !== this._activeEntry) {
 			this._activeEntry = newActive;
 			this._onDidChange.fire({ affectOnlyActiveElement: true });
+			consoleObservableLogger.debug(`recomputeActive(): this._activeEntry → ${this._activeEntry}`);
 			return { changeEventTriggered: true };
 		}
 		return { changeEventTriggered: false };
 	}
 
 	dispose(): void {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		this._entries.length = 0;
 		this._activeEntry = undefined;
 		this._disposables.dispose();
+		consoleObservableLogger.debug(`dispose(): this._activeEntry → ${this._activeEntry}`);
 		this._onDidChange.dispose();
+		consoleObservableLogger.debug('<<< Exiting dispose()');
 	}
 }

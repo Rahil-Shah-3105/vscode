@@ -6,6 +6,7 @@
  * @fileoverview Common build script for extensions.
  */
 import esbuild from 'esbuild';
+import logger from './microsoft-authentication/src/logger';
 import { runBuild, type RunConfig } from './esbuild-common.mts';
 
 interface ExtensionRunConfig extends RunConfig {
@@ -14,6 +15,7 @@ interface ExtensionRunConfig extends RunConfig {
 }
 
 function resolveBaseOptions(config: ExtensionRunConfig): esbuild.BuildOptions {
+	logger.debug(`>>> Entering resolveBaseOptions(config=${config})`);
 	const options: esbuild.BuildOptions = {
 		platform: config.platform,
 		bundle: true,
@@ -30,18 +32,22 @@ function resolveBaseOptions(config: ExtensionRunConfig): esbuild.BuildOptions {
 
 	if (config.platform === 'node') {
 		options.mainFields = ['module', 'main'];
+		logger.debug(`resolveBaseOptions(config=${config}): options.mainFields → ${options.mainFields}`);
 	} else if (config.platform === 'browser') {
 		options.mainFields = ['browser', 'module', 'main'];
 		options.alias = {
 			'path': 'path-browserify',
 		};
+		logger.debug(`resolveBaseOptions(config=${config}): options.alias → ${options.alias}`);
 		options.define = {
 			'process.platform': JSON.stringify('web'),
 			'process.env': JSON.stringify({}),
 			'process.env.BROWSER_ENV': JSON.stringify('true'),
 		};
+		logger.debug(`resolveBaseOptions(config=${config}): options.define → ${options.define}`);
 	}
 
+	logger.debug(`<<< Exiting resolveBaseOptions(config=${config})`);
 	return options;
 }
 

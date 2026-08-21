@@ -10,6 +10,7 @@ import { Disposable, MutableDisposable } from '../../../../base/common/lifecycle
 import { noBreakWhitespace } from '../../../../base/common/strings.js';
 import { ThemeIcon } from '../../../../base/common/themables.js';
 import './inlineProgressWidget.css';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { ContentWidgetPositionPreference, ICodeEditor, IContentWidget, IContentWidgetPosition } from '../../../browser/editorBrowser.js';
 import { EditorOption } from '../../../common/config/editorOptions.js';
 import { IPosition } from '../../../common/core/position.js';
@@ -47,6 +48,7 @@ class InlineProgressWidget extends Disposable implements IContentWidget {
 		private readonly delegate: InlineProgressDelegate,
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(typeId=${typeId},editor=${editor},range=${range},title=${title},delegate=${delegate})`);
 
 		this.create(title);
 
@@ -60,13 +62,17 @@ class InlineProgressWidget extends Disposable implements IContentWidget {
 		this.domNode.title = title;
 
 		const iconElement = dom.$('span.icon');
+		consoleObservableLogger.debug(`create(title=${title}): iconElement → ${iconElement}`);
 		this.domNode.append(iconElement);
 
 		iconElement.classList.add(...ThemeIcon.asClassNameArray(Codicon.loading), 'codicon-modifier-spin');
 
 		const updateSize = () => {
+			consoleObservableLogger.debug(`>>> Entering create(title=${title})`);
 			const lineHeight = this.editor.getOption(EditorOption.lineHeight);
+			consoleObservableLogger.debug('>>> Entering updateSize()');
 			this.domNode.style.height = `${lineHeight}px`;
+			consoleObservableLogger.debug(`<<< Exiting create(title=${title})`);
 			this.domNode.style.width = `${Math.ceil(0.8 * lineHeight)}px`;
 		};
 		updateSize();
@@ -83,14 +89,20 @@ class InlineProgressWidget extends Disposable implements IContentWidget {
 	}
 
 	getId(): string {
+		consoleObservableLogger.debug('>>> Entering getId()');
+		consoleObservableLogger.debug('<<< Exiting getId()');
 		return InlineProgressWidget.baseId + '.' + this.typeId;
 	}
 
 	getDomNode(): HTMLElement {
+		consoleObservableLogger.debug('>>> Entering getDomNode()');
+		consoleObservableLogger.debug('<<< Exiting getDomNode()');
 		return this.domNode;
 	}
 
 	getPosition(): IContentWidgetPosition | null {
+		consoleObservableLogger.debug('>>> Entering getPosition()');
+		consoleObservableLogger.debug('<<< Exiting getPosition()');
 		return {
 			position: { lineNumber: this.range.startLineNumber, column: this.range.startColumn },
 			preference: [ContentWidgetPositionPreference.EXACT]
@@ -98,8 +110,10 @@ class InlineProgressWidget extends Disposable implements IContentWidget {
 	}
 
 	override dispose(): void {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		super.dispose();
 		this.editor.removeContentWidget(this);
+		consoleObservableLogger.debug('<<< Exiting dispose()');
 	}
 }
 
@@ -125,8 +139,10 @@ export class InlineProgressManager extends Disposable {
 		@IInstantiationService private readonly _instantiationService: IInstantiationService,
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(id=${id},_editor=${_editor},_instantiationService=${_instantiationService})`);
 
 		this._currentDecorations = _editor.createDecorationsCollection();
+		consoleObservableLogger.debug(`<<< Exiting constructor(id=${id},_editor=${_editor},_instantiationService=${_instantiationService})`);
 	}
 
 	public override dispose(): void {
@@ -138,17 +154,21 @@ export class InlineProgressManager extends Disposable {
 		const operationId = this._operationIdPool++;
 		this._currentOperation = operationId;
 
+		consoleObservableLogger.debug(`showWhile(position=${position},title=${title},promise=${promise},delegate=${delegate},delayOverride=${delayOverride}): this._currentOperation → ${this._currentOperation}`);
 		this.clear();
 
 		this._showPromise.value = disposableTimeout(() => {
+			consoleObservableLogger.debug(`>>> Entering showWhile(position=${position},title=${title},promise=${promise},delegate=${delegate},delayOverride=${delayOverride})`);
 			const range = Range.fromPositions(position);
 			const decorationIds = this._currentDecorations.set([{
 				range: range,
 				options: inlineProgressDecoration,
 			}]);
 
+			consoleObservableLogger.debug(`showWhile(position=${position},title=${title},promise=${promise},delegate=${delegate},delayOverride=${delayOverride}): range → ${range}`);
 			if (decorationIds.length > 0) {
 				this._currentWidget.value = this._instantiationService.createInstance(InlineProgressWidget, this.id, this._editor, range, title, delegate);
+			consoleObservableLogger.debug(`<<< Exiting showWhile(position=${position},title=${title},promise=${promise},delegate=${delegate},delayOverride=${delayOverride})`);
 			}
 		}, delayOverride ?? this._showDelay);
 
@@ -163,8 +183,10 @@ export class InlineProgressManager extends Disposable {
 	}
 
 	private clear() {
+		consoleObservableLogger.debug('>>> Entering clear()');
 		this._showPromise.clear();
 		this._currentDecorations.clear();
 		this._currentWidget.clear();
+		consoleObservableLogger.debug('<<< Exiting clear()');
 	}
 }

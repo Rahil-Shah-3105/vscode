@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -23,8 +24,11 @@ export class WorkingCopyFileOperationParticipant extends Disposable {
 	}
 
 	addFileOperationParticipant(participant: IWorkingCopyFileOperationParticipant): IDisposable {
+		consoleObservableLogger.debug(`>>> Entering addFileOperationParticipant(participant=${participant})`);
 		const remove = this.participants.push(participant);
+		consoleObservableLogger.debug(`addFileOperationParticipant(participant=${participant}): remove → ${remove}`);
 
+		consoleObservableLogger.debug(`<<< Exiting addFileOperationParticipant(participant=${participant})`);
 		return toDisposable(() => remove());
 	}
 
@@ -45,8 +49,10 @@ export class WorkingCopyFileOperationParticipant extends Disposable {
 	}
 
 	override dispose(): void {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		this.participants.clear();
 
 		super.dispose();
+		consoleObservableLogger.debug('<<< Exiting dispose()');
 	}
 }

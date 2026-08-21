@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import './share.css';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { CancellationToken } from '../../../../base/common/cancellation.js';
 import { Codicon } from '../../../../base/common/codicons.js';
 import { MarkdownString } from '../../../../base/common/htmlContent.js';
@@ -72,11 +73,14 @@ class ShareWorkbenchContribution extends Disposable {
 	}
 
 	override dispose(): void {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		super.dispose();
 		this._disposables?.dispose();
+		consoleObservableLogger.debug('<<< Exiting dispose()');
 	}
 
 	private registerActions() {
+		consoleObservableLogger.debug('>>> Entering registerActions()');
 		if (!this._disposables) {
 			this._disposables = new DisposableStore();
 		}
@@ -101,16 +105,23 @@ class ShareWorkbenchContribution extends Disposable {
 							{ id: MenuId.CommandCenter, order: 3 }
 						]
 					});
+					consoleObservableLogger.debug('<<< Exiting constructor()');
 				}
 
 				override async run(accessor: ServicesAccessor, ...args: unknown[]): Promise<void> {
 					const shareService = accessor.get(IShareService);
+					consoleObservableLogger.debug(`run(accessor=${accessor},args=${args}): shareService → ${shareService}`);
 					const activeEditor = accessor.get(IEditorService)?.activeEditor;
+					consoleObservableLogger.debug(`run(accessor=${accessor},args=${args}): activeEditor → ${activeEditor}`);
 					const resourceUri = (activeEditor && EditorResourceAccessor.getOriginalUri(activeEditor, { supportSideBySide: SideBySideEditor.PRIMARY }))
 						?? accessor.get(IWorkspaceContextService).getWorkspace().folders[0].uri;
 					const clipboardService = accessor.get(IClipboardService);
+					consoleObservableLogger.debug(`run(accessor=${accessor},args=${args}): resourceUri → ${resourceUri}`);
+					consoleObservableLogger.debug(`run(accessor=${accessor},args=${args}): clipboardService → ${clipboardService}`);
 					const dialogService = accessor.get(IDialogService);
 					const urlService = accessor.get(IOpenerService);
+					consoleObservableLogger.debug(`run(accessor=${accessor},args=${args}): dialogService → ${dialogService}`);
+					consoleObservableLogger.debug(`run(accessor=${accessor},args=${args}): urlService → ${urlService}`);
 					const progressService = accessor.get(IProgressService);
 					const selection = accessor.get(ICodeEditorService).getActiveCodeEditor()?.getSelection() ?? undefined;
 
@@ -120,6 +131,7 @@ class ShareWorkbenchContribution extends Disposable {
 					}, async () => shareService.provideShare({ resourceUri, selection }, CancellationToken.None));
 
 					if (result) {
+						consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor},args=${args})`);
 						const uriText = result.toString();
 						const isResultText = typeof result === 'string';
 						await clipboardService.writeText(uriText);

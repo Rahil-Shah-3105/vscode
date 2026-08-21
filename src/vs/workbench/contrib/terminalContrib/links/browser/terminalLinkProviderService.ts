@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -25,10 +26,12 @@ export class TerminalLinkProviderService implements ITerminalLinkProviderService
 		this._onDidAddLinkProvider.fire(linkProvider);
 		return {
 			dispose: () => {
+				consoleObservableLogger.debug(`>>> Entering registerLinkProvider(linkProvider=${linkProvider})`);
 				for (const disposable of disposables) {
 					disposable.dispose();
 				}
 				this._linkProviders.delete(linkProvider);
+				consoleObservableLogger.debug(`<<< Exiting registerLinkProvider(linkProvider=${linkProvider})`);
 				this._onDidRemoveLinkProvider.fire(linkProvider);
 			}
 		};

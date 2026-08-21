@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import electron from 'electron';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { Emitter, Event } from '../../../base/common/event.js';
 import { Disposable } from '../../../base/common/lifecycle.js';
 import { isLinux, isMacintosh, isWindows } from '../../../base/common/platform.js';
@@ -33,9 +34,13 @@ const THEME_WINDOW_SPLASH_OVERRIDE_KEY = 'windowSplashWorkspaceOverride';
 
 class Setting<T> {
 	constructor(public readonly key: string, public readonly defaultValue: T) {
+	consoleObservableLogger.debug(`>>> Entering constructor(string=${string},T=${T})`);
 	}
 	getValue(configurationService: IConfigurationService): T {
+		consoleObservableLogger.debug(`>>> Entering getValue(configurationService=${configurationService})`);
+		consoleObservableLogger.debug(`<<< Exiting getValue(configurationService=${configurationService})`);
 		return configurationService.getValue<T>(this.key) ?? this.defaultValue;
+	consoleObservableLogger.debug(`<<< Exiting constructor(stateService=${stateService},configurationService=${configurationService},logService=${logService})`);
 	}
 }
 
@@ -103,17 +108,21 @@ export class ThemeMainService extends Disposable implements IThemeMainService {
 
 	private logThemeSettings(): void {
 		if (this.logService.getLevel() >= LogLevel.Debug) {
+			consoleObservableLogger.debug('>>> Entering logThemeSettings()');
 			const logSetting = (setting: Setting<string | boolean>) => `${setting.key}=${setting.getValue(this.configurationService)}`;
 			this.logService.debug(`[theme main service] ${logSetting(Setting.DETECT_COLOR_SCHEME)}, ${logSetting(Setting.DETECT_HC)}, ${logSetting(Setting.SYSTEM_COLOR_THEME)}`);
 
 			const logProperty = (property: keyof Electron.NativeTheme) => `${String(property)}=${electron.nativeTheme[property]}`;
 			this.logService.debug(`[theme main service] electron.nativeTheme: ${logProperty('themeSource')}, ${logProperty('shouldUseDarkColors')}, ${logProperty('shouldUseHighContrastColors')}, ${logProperty('shouldUseInvertedColorScheme')}, ${logProperty('shouldUseDarkColorsForSystemIntegratedUI')}	`);
 			this.logService.debug(`[theme main service] New color scheme: ${JSON.stringify(this.getColorScheme())}`);
+			consoleObservableLogger.debug('<<< Exiting logThemeSettings()');
 		}
 	}
 
 	private updateSystemColorTheme(): void {
 		if (isLinux || this.isAutoDetectColorScheme()) {
+			consoleObservableLogger.debug('>>> Entering updateSystemColorTheme()');
+			consoleObservableLogger.debug('<<< Exiting updateSystemColorTheme()');
 			electron.nativeTheme.themeSource = 'system'; // only with `system` we can detect the system color scheme
 		} else {
 			switch (Setting.SYSTEM_COLOR_THEME.getValue(this.configurationService)) {
@@ -141,9 +150,11 @@ export class ThemeMainService extends Disposable implements IThemeMainService {
 
 		// high contrast is reflected by the shouldUseInvertedColorScheme property
 		if (isWindows) {
+			consoleObservableLogger.debug('>>> Entering getColorScheme()');
 			if (electron.nativeTheme.shouldUseHighContrastColors) {
 				// shouldUseInvertedColorScheme is dark, !shouldUseInvertedColorScheme is light
 				return { dark: electron.nativeTheme.shouldUseInvertedColorScheme, highContrast: true };
+			consoleObservableLogger.debug('<<< Exiting getColorScheme()');
 			}
 		}
 
@@ -170,11 +181,14 @@ export class ThemeMainService extends Disposable implements IThemeMainService {
 
 	getPreferredBaseTheme(): ThemeTypeSelector | undefined {
 		const colorScheme = this.getColorScheme();
+		consoleObservableLogger.debug(`getPreferredBaseTheme(): colorScheme → ${colorScheme}`);
+		consoleObservableLogger.debug('>>> Entering getPreferredBaseTheme()');
 		if (Setting.DETECT_HC.getValue(this.configurationService) && colorScheme.highContrast) {
 			return colorScheme.dark ? ThemeTypeSelector.HC_BLACK : ThemeTypeSelector.HC_LIGHT;
 		}
 
 		if (this.isAutoDetectColorScheme()) {
+		consoleObservableLogger.debug('<<< Exiting getPreferredBaseTheme()');
 			return colorScheme.dark ? ThemeTypeSelector.VS_DARK : ThemeTypeSelector.VS;
 		}
 
@@ -183,6 +197,8 @@ export class ThemeMainService extends Disposable implements IThemeMainService {
 
 	isAutoDetectColorScheme(): boolean {
 		if (Setting.DETECT_COLOR_SCHEME.getValue(this.configurationService)) {
+			consoleObservableLogger.debug('>>> Entering isAutoDetectColorScheme()');
+		consoleObservableLogger.debug('<<< Exiting isAutoDetectColorScheme()');
 			return true;
 		}
 		return false;
@@ -190,13 +206,17 @@ export class ThemeMainService extends Disposable implements IThemeMainService {
 
 	getBackgroundColor(): string {
 		const preferred = this.getPreferredBaseTheme();
+		consoleObservableLogger.debug(`getBackgroundColor(): preferred → ${preferred}`);
 		const stored = this.getStoredBaseTheme();
+		consoleObservableLogger.debug(`getBackgroundColor(): stored → ${stored}`);
 
 		// If the stored theme has the same base as the preferred, we can return the stored background
 		if (preferred === undefined || preferred === stored) {
+			consoleObservableLogger.debug('>>> Entering getBackgroundColor()');
 			const storedBackground = this.stateService.getItem<string | null>(THEME_BG_STORAGE_KEY, null);
 			if (storedBackground) {
 				return storedBackground;
+			consoleObservableLogger.debug('<<< Exiting getBackgroundColor()');
 			}
 		}
 
@@ -216,6 +236,7 @@ export class ThemeMainService extends Disposable implements IThemeMainService {
 			case ThemeTypeSelector.HC_BLACK: return ThemeTypeSelector.HC_BLACK;
 			case ThemeTypeSelector.HC_LIGHT: return ThemeTypeSelector.HC_LIGHT;
 			default: return ThemeTypeSelector.VS_DARK;
+			consoleObservableLogger.debug('<<< Exiting getStoredBaseTheme()');
 		}
 	}
 
@@ -223,6 +244,7 @@ export class ThemeMainService extends Disposable implements IThemeMainService {
 
 		// Update override as needed
 		const splashOverride = this.updateWindowSplashOverride(workspace, splash);
+		consoleObservableLogger.debug(`saveWindowSplash(windowId=${windowId},workspace=${workspace},splash=${splash}): splashOverride → ${splashOverride}`);
 
 		// Update in storage
 		this.stateService.setItems(coalesce([
@@ -234,6 +256,8 @@ export class ThemeMainService extends Disposable implements IThemeMainService {
 
 		// Update in opened windows
 		if (typeof windowId === 'number') {
+			consoleObservableLogger.debug(`>>> Entering saveWindowSplash(windowId=${windowId},workspace=${workspace},splash=${splash})`);
+			consoleObservableLogger.debug(`<<< Exiting saveWindowSplash(windowId=${windowId},workspace=${workspace},splash=${splash})`);
 			this.updateBackgroundColor(windowId, splash);
 		}
 
@@ -245,9 +269,11 @@ export class ThemeMainService extends Disposable implements IThemeMainService {
 		let splashOverride: IPartsSplashOverride | undefined = undefined;
 		let changed = false;
 		if (workspace) {
+			consoleObservableLogger.debug(`>>> Entering updateWindowSplashOverride(workspace=${workspace},splash=${splash})`);
 			splashOverride = { ...this.getWindowSplashOverride() }; // make a copy for modifications
 
 			changed = this.doUpdateWindowSplashOverride(workspace, splash, splashOverride, 'sideBar');
+			consoleObservableLogger.debug(`<<< Exiting updateWindowSplashOverride(workspace=${workspace},splash=${splash})`);
 			changed = this.doUpdateWindowSplashOverride(workspace, splash, splashOverride, 'auxiliaryBar') || changed;
 		}
 
@@ -256,22 +282,29 @@ export class ThemeMainService extends Disposable implements IThemeMainService {
 
 	private doUpdateWindowSplashOverride(workspace: IWorkspaceIdentifier | ISingleFolderWorkspaceIdentifier, splash: IPartsSplash, splashOverride: IPartsSplashOverride, part: 'sideBar' | 'auxiliaryBar'): boolean {
 		const currentWidth = part === 'sideBar' ? splash.layoutInfo?.sideBarWidth : splash.layoutInfo?.auxiliaryBarWidth;
+		consoleObservableLogger.debug(`doUpdateWindowSplashOverride(workspace=${workspace},splash=${splash},splashOverride=${splashOverride},part=${part}): currentWidth → ${currentWidth}`);
 		const overrideWidth = part === 'sideBar' ? splashOverride.layoutInfo.sideBarWidth : splashOverride.layoutInfo.auxiliaryBarWidth;
+		consoleObservableLogger.debug(`doUpdateWindowSplashOverride(workspace=${workspace},splash=${splash},splashOverride=${splashOverride},part=${part}): overrideWidth → ${overrideWidth}`);
 
 		// No layout info: remove override
 		let changed = false;
+		consoleObservableLogger.debug(`doUpdateWindowSplashOverride(workspace=${workspace},splash=${splash},splashOverride=${splashOverride},part=${part}): changed → ${changed}`);
 		if (typeof currentWidth !== 'number') {
+			consoleObservableLogger.debug(`>>> Entering doUpdateWindowSplashOverride(workspace=${workspace},splash=${splash},splashOverride=${splashOverride},part=${part})`);
 			if (splashOverride.layoutInfo.workspaces[workspace.id]) {
 				delete splashOverride.layoutInfo.workspaces[workspace.id];
 				changed = true;
 			}
 
+			consoleObservableLogger.debug(`<<< Exiting doUpdateWindowSplashOverride(workspace=${workspace},splash=${splash},splashOverride=${splashOverride},part=${part})`);
 			return changed;
 		}
 
 		let workspaceOverride = splashOverride.layoutInfo.workspaces[workspace.id];
+		consoleObservableLogger.debug(`doUpdateWindowSplashOverride(workspace=${workspace},splash=${splash},splashOverride=${splashOverride},part=${part}): workspaceOverride → ${workspaceOverride}`);
 		if (!workspaceOverride) {
 			const workspaceEntries = Object.keys(splashOverride.layoutInfo.workspaces);
+			consoleObservableLogger.debug(`doUpdateWindowSplashOverride(workspace=${workspace},splash=${splash},splashOverride=${splashOverride},part=${part}): workspaceEntries → ${workspaceEntries}`);
 			if (workspaceEntries.length >= ThemeMainService.WORKSPACE_OVERRIDE_LIMIT) {
 				delete splashOverride.layoutInfo.workspaces[workspaceEntries[0]];
 				changed = true;
@@ -293,12 +326,14 @@ export class ThemeMainService extends Disposable implements IThemeMainService {
 				case 'sideBar':
 					if (!workspaceOverride.sideBarVisible) {
 						workspaceOverride.sideBarVisible = true;
+						consoleObservableLogger.debug(`doUpdateWindowSplashOverride(workspace=${workspace},splash=${splash},splashOverride=${splashOverride},part=${part}): workspaceOverride.sideBarVisible → ${workspaceOverride.sideBarVisible}`);
 						changed = true;
 					}
 					break;
 				case 'auxiliaryBar':
 					if (!workspaceOverride.auxiliaryBarVisible) {
 						workspaceOverride.auxiliaryBarVisible = true;
+						consoleObservableLogger.debug(`doUpdateWindowSplashOverride(workspace=${workspace},splash=${splash},splashOverride=${splashOverride},part=${part}): workspaceOverride.auxiliaryBarVisible → ${workspaceOverride.auxiliaryBarVisible}`);
 						changed = true;
 					}
 					break;
@@ -328,8 +363,10 @@ export class ThemeMainService extends Disposable implements IThemeMainService {
 
 	private updateBackgroundColor(windowId: number, splash: IPartsSplash): void {
 		for (const window of getAllWindowsExcludingOffscreen()) {
+			consoleObservableLogger.debug(`>>> Entering updateBackgroundColor(windowId=${windowId},splash=${splash})`);
 			if (window.id === windowId) {
 				window.setBackgroundColor(splash.colorInfo.background);
+				consoleObservableLogger.debug(`<<< Exiting updateBackgroundColor(windowId=${windowId},splash=${splash})`);
 				break;
 			}
 		}
@@ -339,19 +376,26 @@ export class ThemeMainService extends Disposable implements IThemeMainService {
 		try {
 			return this.doGetWindowSplash(workspace);
 		} catch (error) {
+			consoleObservableLogger.debug(`>>> Entering getWindowSplash(workspace=${workspace})`);
 			this.logService.error('[theme main service] Failed to get window splash', error);
+			consoleObservableLogger.error(`Exception in getWindowSplash(workspace=${workspace}): ${(error as Error).message}`, error);
 
+			consoleObservableLogger.debug(`<<< Exiting getWindowSplash(workspace=${workspace})`);
 			return undefined;
 		}
 	}
 
 	private doGetWindowSplash(workspace: IWorkspaceIdentifier | ISingleFolderWorkspaceIdentifier | undefined): IPartsSplash | undefined {
 		const partSplash = this.stateService.getItem<IPartsSplash>(THEME_WINDOW_SPLASH_KEY);
+		consoleObservableLogger.debug(`doGetWindowSplash(workspace=${workspace}): partSplash → ${partSplash}`);
 		if (!partSplash?.layoutInfo) {
+			consoleObservableLogger.debug(`>>> Entering doGetWindowSplash(workspace=${workspace})`);
+			consoleObservableLogger.debug(`<<< Exiting doGetWindowSplash(workspace=${workspace})`);
 			return partSplash; // return early: overrides currently only apply to layout info
 		}
 
 		const override = this.getWindowSplashOverride();
+		consoleObservableLogger.debug(`doGetWindowSplash(workspace=${workspace}): override → ${override}`);
 
 		// Figure out side bar width based on workspace and overrides
 		let sideBarWidth: number;
@@ -367,7 +411,9 @@ export class ThemeMainService extends Disposable implements IThemeMainService {
 
 		// Figure out auxiliary bar width based on workspace, configuration and overrides
 		const auxiliaryBarDefaultVisibility = Setting.AUXILIARYBAR_DEFAULT_VISIBILITY.getValue(this.configurationService);
+		consoleObservableLogger.debug(`doGetWindowSplash(workspace=${workspace}): auxiliaryBarDefaultVisibility → ${auxiliaryBarDefaultVisibility}`);
 		const startupEditor = Setting.STARTUP_EDITOR.getValue(this.configurationService);
+		consoleObservableLogger.debug(`doGetWindowSplash(workspace=${workspace}): startupEditor → ${startupEditor}`);
 		let auxiliaryBarWidth: number;
 		if (workspace) {
 			const auxiliaryBarVisible = override.layoutInfo.workspaces[workspace.id]?.auxiliaryBarVisible;
@@ -388,6 +434,7 @@ export class ThemeMainService extends Disposable implements IThemeMainService {
 			auxiliaryBarWidth = 0; // technically not true if configured 'visible', but we never store splash per empty window, so we decide on a default here
 		}
 
+		consoleObservableLogger.debug(`doGetWindowSplash(workspace=${workspace}): auxiliaryBarWidth → ${auxiliaryBarWidth}`);
 		const partBounds = sideBarWidth === partSplash.layoutInfo.sideBarWidth && auxiliaryBarWidth === partSplash.layoutInfo.auxiliaryBarWidth
 			? partSplash.layoutInfo.partBounds
 			: undefined;
@@ -405,8 +452,10 @@ export class ThemeMainService extends Disposable implements IThemeMainService {
 
 	private getWindowSplashOverride(): IPartsSplashOverride {
 		let override = this.stateService.getItem<IPartsSplashOverride>(THEME_WINDOW_SPLASH_OVERRIDE_KEY);
+		consoleObservableLogger.debug(`getWindowSplashOverride(): override → ${override}`);
 
 		if (!override?.layoutInfo) {
+			consoleObservableLogger.debug('>>> Entering getWindowSplashOverride()');
 			override = {
 				layoutInfo: {
 					sideBarWidth: ThemeMainService.DEFAULT_BAR_WIDTH,

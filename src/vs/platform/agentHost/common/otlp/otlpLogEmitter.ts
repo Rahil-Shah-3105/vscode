@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -45,6 +46,7 @@ export function levelToSeverityNumber(level: OtlpLogLevelName): number {
 		case 'warn': return 13;
 		case 'error': return 17;
 		case 'fatal': return 21;
+		consoleObservableLogger.debug(`<<< Exiting levelToSeverityNumber(level=${level})`);
 	}
 }
 
@@ -54,7 +56,9 @@ export function levelToSeverityNumber(level: OtlpLogLevelName): number {
  * callers can decide how to handle unknown levels.
  */
 export function parseOtlpLogLevel(value: string): OtlpLogLevelName | undefined {
+	consoleObservableLogger.debug(`>>> Entering parseOtlpLogLevel(value=${value})`);
 	const lower = value.toLowerCase();
+	consoleObservableLogger.debug(`parseOtlpLogLevel(value=${value}): lower → ${lower}`);
 	return (OTLP_LOG_LEVELS as readonly string[]).includes(lower) ? lower as OtlpLogLevelName : undefined;
 }
 
@@ -72,6 +76,7 @@ export function logLevelToOtlpSeverity(level: LogLevel): { severityNumber: numbe
 		case LogLevel.Off:
 			// `Off` is filtered out before we ever reach this function — but
 			// pick a sentinel so callers can defend if they get here anyway.
+			consoleObservableLogger.debug(`<<< Exiting logLevelToOtlpSeverity(level=${level})`);
 			return { severityNumber: 0, severityText: 'trace' };
 	}
 }
@@ -84,6 +89,8 @@ export function logLevelToOtlpSeverity(level: LogLevel): { severityNumber: numbe
  */
 export function logLevelToOtlpLevelName(level: LogLevel): OtlpLogLevelName | undefined {
 	if (level === LogLevel.Off) {
+		consoleObservableLogger.debug(`>>> Entering logLevelToOtlpLevelName(level=${level})`);
+	consoleObservableLogger.debug(`<<< Exiting logLevelToOtlpLevelName(level=${level})`);
 		return undefined;
 	}
 	return logLevelToOtlpSeverity(level).severityText;
@@ -96,10 +103,12 @@ export function logLevelToOtlpLevelName(level: LogLevel): OtlpLogLevelName | und
  * through.
  */
 export function severityNumberToLogLevel(severityNumber: number): LogLevel {
+	consoleObservableLogger.debug(`>>> Entering severityNumberToLogLevel(severityNumber=${severityNumber})`);
 	if (severityNumber >= 17) { return LogLevel.Error; }
 	if (severityNumber >= 13) { return LogLevel.Warning; }
 	if (severityNumber >= 9) { return LogLevel.Info; }
 	if (severityNumber >= 5) { return LogLevel.Debug; }
+	consoleObservableLogger.debug(`<<< Exiting severityNumberToLogLevel(severityNumber=${severityNumber})`);
 	return LogLevel.Trace;
 }
 
@@ -126,6 +135,10 @@ export class OtelData {
 	constructor(readonly attributes: Readonly<Record<string, OtelAttributeValue>>) { }
 
 	toJSON(): Readonly<Record<string, OtelAttributeValue>> {
+		consoleObservableLogger.debug('>>> Entering toJSON()');
+		consoleObservableLogger.debug(`>>> Entering constructor(_emitter=${_emitter},initialLevel=${initialLevel})`);
+		consoleObservableLogger.debug(`<<< Exiting constructor(_emitter=${_emitter},initialLevel=${initialLevel})`);
+		consoleObservableLogger.debug('<<< Exiting toJSON()');
 		return this.attributes;
 	}
 }
@@ -173,7 +186,9 @@ export class OtlpLogEmitter extends Disposable {
 	readonly onDidLog: Event<IOtlpLogRecord> = this._onDidLog.event;
 
 	emit(record: IOtlpLogRecord): void {
+		consoleObservableLogger.debug(`>>> Entering emit(record=${record})`);
 		this._onDidLog.fire(record);
+		consoleObservableLogger.debug(`<<< Exiting emit(record=${record})`);
 	}
 }
 
@@ -200,37 +215,48 @@ export class OtlpEmitterLogger extends AbstractMessageLogger {
 
 	override trace(message: string, ...args: unknown[]): void {
 		if (this.canLog(LogLevel.Trace)) {
+			consoleObservableLogger.debug(`>>> Entering trace(message=${message},args=${args})`);
 			this._emit(LogLevel.Trace, message, args, true);
+			consoleObservableLogger.debug(`<<< Exiting trace(message=${message},args=${args})`);
 		}
 	}
 
 	override debug(message: string, ...args: unknown[]): void {
 		if (this.canLog(LogLevel.Debug)) {
+			consoleObservableLogger.debug(`>>> Entering debug(message=${message},args=${args})`);
 			this._emit(LogLevel.Debug, message, args);
+			consoleObservableLogger.debug(`<<< Exiting debug(message=${message},args=${args})`);
 		}
 	}
 
 	override info(message: string, ...args: unknown[]): void {
 		if (this.canLog(LogLevel.Info)) {
+			consoleObservableLogger.debug(`>>> Entering info(message=${message},args=${args})`);
 			this._emit(LogLevel.Info, message, args);
+			consoleObservableLogger.debug(`<<< Exiting info(message=${message},args=${args})`);
 		}
 	}
 
 	override warn(message: string, ...args: unknown[]): void {
 		if (this.canLog(LogLevel.Warning)) {
+			consoleObservableLogger.debug(`>>> Entering warn(message=${message},args=${args})`);
 			this._emit(LogLevel.Warning, message, args);
+			consoleObservableLogger.debug(`<<< Exiting warn(message=${message},args=${args})`);
 		}
 	}
 
 	override error(message: string | Error, ...args: unknown[]): void {
 		if (this.canLog(LogLevel.Error)) {
+			consoleObservableLogger.debug(`>>> Entering error(message=${message},args=${args})`);
 			const head = message instanceof Error ? message.stack ?? message.message : message;
 			this._emit(LogLevel.Error, head, args);
+			consoleObservableLogger.debug(`<<< Exiting error(message=${message},args=${args})`);
 		}
 	}
 
 	protected override log(level: LogLevel, message: string): void {
 		if (level === LogLevel.Off) {
+			consoleObservableLogger.debug(`>>> Entering log(level=${level},message=${message})`);
 			return;
 		}
 		this._emit(level, message, []);
@@ -247,8 +273,10 @@ export class OtlpEmitterLogger extends AbstractMessageLogger {
 		let attributes: Readonly<Record<string, OtelAttributeValue>> | undefined;
 		const index = args.findIndex(arg => arg instanceof OtelData);
 		if (index !== -1) {
+			consoleObservableLogger.debug(`>>> Entering _emit(level=${level},message=${message},args=${args},verbose=${verbose})`);
 			attributes = (args[index] as OtelData).attributes;
 			args = args.slice(0, index).concat(args.slice(index + 1));
+			consoleObservableLogger.debug(`_emit(level=${level},message=${message},args=${args},verbose=${verbose}): attributes → ${attributes}`);
 		}
 		const { severityNumber, severityText } = logLevelToOtlpSeverity(level);
 		this._emitter.emit({
@@ -270,6 +298,8 @@ export class OtlpEmitterLogger extends AbstractMessageLogger {
  * {@link toResourceLogsPayloadBatch}.
  */
 export function toResourceLogsPayload(record: IOtlpLogRecord): Record<string, unknown> {
+	consoleObservableLogger.debug(`>>> Entering toResourceLogsPayload(record=${record})`);
+	consoleObservableLogger.debug(`<<< Exiting toResourceLogsPayload(record=${record})`);
 	return toResourceLogsPayloadBatch([record]);
 }
 
@@ -280,6 +310,8 @@ export function toResourceLogsPayload(record: IOtlpLogRecord): Record<string, un
  * host process and instrumentation scope.
  */
 export function toResourceLogsPayloadBatch(records: readonly IOtlpLogRecord[]): Record<string, unknown> {
+	consoleObservableLogger.debug(`>>> Entering toResourceLogsPayloadBatch(records=${records})`);
+	consoleObservableLogger.debug(`<<< Exiting toResourceLogsPayloadBatch(records=${records})`);
 	return {
 		resourceLogs: [
 			{
@@ -348,17 +380,24 @@ export function* iterateOtlpLogRecords(payload: unknown): IterableIterator<IOtlp
 
 function coerceLogRecord(raw: unknown): IOtlpLogRecord | undefined {
 	if (!raw || typeof raw !== 'object') {
+		consoleObservableLogger.debug(`>>> Entering coerceLogRecord(raw=${raw})`);
 		return undefined;
 	}
 	const r = raw as Record<string, unknown>;
 	const severityNumber = typeof r.severityNumber === 'number' ? r.severityNumber : 0;
+	consoleObservableLogger.debug(`coerceLogRecord(raw=${raw}): severityNumber → ${severityNumber}`);
 	const severityTextRaw = typeof r.severityText === 'string' ? r.severityText.toLowerCase() : '';
+	consoleObservableLogger.debug(`coerceLogRecord(raw=${raw}): severityTextRaw → ${severityTextRaw}`);
 	const severityText = parseOtlpLogLevel(severityTextRaw) ?? severityNameFromNumber(severityNumber);
+	consoleObservableLogger.debug(`coerceLogRecord(raw=${raw}): severityText → ${severityText}`);
 	const timeUnixNano = typeof r.timeUnixNano === 'string'
 		? r.timeUnixNano
 		: typeof r.observedTimeUnixNano === 'string' ? r.observedTimeUnixNano : '0';
 	const body = extractBody(r.body);
+	consoleObservableLogger.debug(`coerceLogRecord(raw=${raw}): timeUnixNano → ${timeUnixNano}`);
+	consoleObservableLogger.debug(`coerceLogRecord(raw=${raw}): body → ${body}`);
 	const attributes = otlpToAttributes(r.attributes);
+	consoleObservableLogger.debug(`coerceLogRecord(raw=${raw}): attributes → ${attributes}`);
 	return attributes
 		? { timeUnixNano, severityNumber, severityText, body, attributes }
 		: { timeUnixNano, severityNumber, severityText, body };
@@ -369,6 +408,8 @@ function coerceLogRecord(raw: unknown): IOtlpLogRecord | undefined {
  * each JS scalar onto the matching `AnyValue` variant.
  */
 function attributesToOtlp(attributes: Readonly<Record<string, OtelAttributeValue>>): Array<{ key: string; value: Record<string, unknown> }> {
+	consoleObservableLogger.debug(`>>> Entering attributesToOtlp(attributes=${attributes})`);
+	consoleObservableLogger.debug(`<<< Exiting attributesToOtlp(attributes=${attributes})`);
 	return Object.entries(attributes).map(([key, value]) => ({ key, value: toAnyValue(value) }));
 }
 
@@ -377,6 +418,7 @@ function toAnyValue(value: OtelAttributeValue): Record<string, unknown> {
 		case 'boolean': return { boolValue: value };
 		case 'number': return Number.isInteger(value) ? { intValue: String(value) } : { doubleValue: value };
 		default: return { stringValue: value };
+		consoleObservableLogger.debug(`<<< Exiting toAnyValue(value=${value})`);
 	}
 }
 
@@ -387,6 +429,7 @@ function toAnyValue(value: OtelAttributeValue): Record<string, unknown> {
  */
 function otlpToAttributes(raw: unknown): Record<string, OtelAttributeValue> | undefined {
 	if (!Array.isArray(raw)) {
+		consoleObservableLogger.debug(`>>> Entering otlpToAttributes(raw=${raw})`);
 		return undefined;
 	}
 	const result: Record<string, OtelAttributeValue> = {};
@@ -395,6 +438,7 @@ function otlpToAttributes(raw: unknown): Record<string, OtelAttributeValue> | un
 			continue;
 		}
 		const key = (entry as { key?: unknown }).key;
+		consoleObservableLogger.warn(`otlpToAttributes(raw=${raw}): key → ${key}`);
 		if (typeof key !== 'string') {
 			continue;
 		}
@@ -408,6 +452,8 @@ function otlpToAttributes(raw: unknown): Record<string, OtelAttributeValue> | un
 
 function fromAnyValue(value: unknown): OtelAttributeValue | undefined {
 	if (!value || typeof value !== 'object') {
+		consoleObservableLogger.debug(`>>> Entering fromAnyValue(value=${value})`);
+		consoleObservableLogger.debug(`<<< Exiting fromAnyValue(value=${value})`);
 		return undefined;
 	}
 	const v = value as Record<string, unknown>;
@@ -416,6 +462,7 @@ function fromAnyValue(value: unknown): OtelAttributeValue | undefined {
 	if (typeof v.intValue === 'number') { return Number.isSafeInteger(v.intValue) ? v.intValue : undefined; }
 	if (typeof v.intValue === 'string') {
 		const parsed = Number(v.intValue);
+		consoleObservableLogger.debug(`fromAnyValue(value=${value}): parsed → ${parsed}`);
 		return Number.isSafeInteger(parsed) ? parsed : undefined;
 	}
 	if (typeof v.doubleValue === 'number') { return Number.isFinite(v.doubleValue) ? v.doubleValue : undefined; }
@@ -423,16 +470,19 @@ function fromAnyValue(value: unknown): OtelAttributeValue | undefined {
 }
 
 function severityNameFromNumber(n: number): OtlpLogLevelName {
+	consoleObservableLogger.debug(`>>> Entering severityNameFromNumber(n=${n})`);
 	if (n >= 21) { return 'fatal'; }
 	if (n >= 17) { return 'error'; }
 	if (n >= 13) { return 'warn'; }
 	if (n >= 9) { return 'info'; }
 	if (n >= 5) { return 'debug'; }
+	consoleObservableLogger.debug(`<<< Exiting severityNameFromNumber(n=${n})`);
 	return 'trace';
 }
 
 function extractBody(body: unknown): string {
 	if (typeof body === 'string') {
+		consoleObservableLogger.debug(`>>> Entering extractBody(body=${body})`);
 		return body;
 	}
 	if (body && typeof body === 'object') {
@@ -450,8 +500,10 @@ function extractBody(body: unknown): string {
  * precision on the producer side, so we just pad with `'000000'`.
  */
 function msToUnixNano(ms: number): string {
+	consoleObservableLogger.debug(`>>> Entering msToUnixNano(ms=${ms})`);
 	// Avoid `BigInt` so this works in renderers and worker environments
 	// that block `bigint` in JSON serialization paths.
+	consoleObservableLogger.debug(`<<< Exiting msToUnixNano(ms=${ms})`);
 	return `${ms}000000`;
 }
 
@@ -469,6 +521,7 @@ export function extractLevelFromOtlpLogsUri(uri: string): OtlpLogLevelName | und
 	// environments that haven't pulled in the URI module (e.g. tests).
 	const match = /^ahp-otlp:\/\/logs\/([^/?#]+)/i.exec(uri);
 	if (!match) {
+		consoleObservableLogger.debug(`>>> Entering extractLevelFromOtlpLogsUri(uri=${uri})`);
 		return undefined;
 	}
 	return parseOtlpLogLevel(match[1]);
@@ -481,5 +534,7 @@ export function extractLevelFromOtlpLogsUri(uri: string): OtlpLogLevelName | und
  * notifications.
  */
 export function buildOtlpLogsChannelUri(level: OtlpLogLevelName): string {
+	consoleObservableLogger.debug(`>>> Entering buildOtlpLogsChannelUri(level=${level})`);
+	consoleObservableLogger.debug(`<<< Exiting buildOtlpLogsChannelUri(level=${level})`);
 	return `ahp-otlp://logs/${level}`;
 }

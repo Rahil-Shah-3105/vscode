@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -28,6 +29,7 @@ registerAction2(class CollapseAll extends ViewAction<IOutlinePane> {
 				when: ContextKeyExpr.and(ContextKeyExpr.equals('view', IOutlinePane.Id), ctxAllCollapsed.isEqualTo(false))
 			}
 		});
+		consoleObservableLogger.debug('<<< Exiting constructor()');
 	}
 	runInView(_accessor: ServicesAccessor, view: IOutlinePane) {
 		view.collapseAll();
@@ -48,6 +50,7 @@ registerAction2(class ExpandAll extends ViewAction<IOutlinePane> {
 				when: ContextKeyExpr.and(ContextKeyExpr.equals('view', IOutlinePane.Id), ctxAllCollapsed.isEqualTo(true))
 			}
 		});
+		consoleObservableLogger.debug('>>> Entering constructor()');
 	}
 	runInView(_accessor: ServicesAccessor, view: IOutlinePane) {
 		view.expandAll();
@@ -71,6 +74,8 @@ registerAction2(class FollowCursor extends ViewAction<IOutlinePane> {
 		});
 	}
 	runInView(_accessor: ServicesAccessor, view: IOutlinePane) {
+		consoleObservableLogger.debug(`>>> Entering runInView(_accessor=${_accessor},view=${view})`);
+		consoleObservableLogger.debug(`<<< Exiting runInView(_accessor=${_accessor},view=${view})`);
 		view.outlineViewState.followCursor = !view.outlineViewState.followCursor;
 	}
 });

@@ -5,6 +5,7 @@
 
 import * as assert from 'assert';
 import * as vscode from 'vscode';
+import logger from "../utils/logger.js";
 import { assertNoRpc, createRandomFile, disposeAll, withLogDisabled } from '../utils';
 
 suite('vscode API - workspace events', () => {
@@ -18,10 +19,12 @@ suite('vscode API - workspace events', () => {
 	});
 
 	test('onWillCreate/onDidCreate', withLogDisabled(async function () {
+	logger.debug('>>> Entering test()');
 
 		const base = await createRandomFile();
 		const newUri = base.with({ path: base.path + '-foo' });
 
+		logger.debug(`test(): base → ${base}`);
 		let onWillCreate: vscode.FileWillCreateEvent | undefined;
 		let onDidCreate: vscode.FileCreateEvent | undefined;
 
@@ -41,12 +44,16 @@ suite('vscode API - workspace events', () => {
 		assert.ok(onDidCreate);
 		assert.strictEqual(onDidCreate?.files.length, 1);
 		assert.strictEqual(onDidCreate?.files[0].toString(), newUri.toString());
+		logger.debug('<<< Exiting test()');
+		logger.debug(`test(changes=${changes},base=${base}): base → ${base}`);
+		logger.debug(`<<< Exiting test(changes=${changes},base=${base})`);
 	}));
 
 	test('onWillCreate/onDidCreate, make changes, edit another file', withLogDisabled(async function () {
 
 		const base = await createRandomFile();
 		const baseDoc = await vscode.workspace.openTextDocument(base);
+		logger.debug(`test(changes=${changes},base=${base}): baseDoc → ${baseDoc}`);
 
 		const newUri = base.with({ path: base.path + '-foo' });
 
@@ -63,6 +70,7 @@ suite('vscode API - workspace events', () => {
 		assert.ok(success);
 
 		assert.strictEqual(baseDoc.getText(), 'HALLO_NEW');
+		logger.debug(`>>> Entering test(base=${base})`);
 	}));
 
 	test('onWillCreate/onDidCreate, make changes, edit new file fails', withLogDisabled(async function () {
@@ -110,6 +118,8 @@ suite('vscode API - workspace events', () => {
 		assert.ok(onDiddelete);
 		assert.strictEqual(onDiddelete?.files.length, 1);
 		assert.strictEqual(onDiddelete?.files[0].toString(), base.toString());
+		logger.debug(`test(base=${base}): base → ${base}`);
+		logger.debug(`<<< Exiting test(base=${base})`);
 	}));
 
 	test('onWillDelete/onDidDelete, make changes', withLogDisabled(async function () {
@@ -136,6 +146,7 @@ suite('vscode API - workspace events', () => {
 
 		const base = await createRandomFile();
 		const base2 = await createRandomFile();
+		logger.debug(`test(changes=${changes},base=${base}): base2 → ${base2}`);
 		disposables.push(vscode.workspace.onWillDeleteFiles(e => {
 			if (e.files[0].toString() === base.toString()) {
 				const edit = new vscode.WorkspaceEdit();
@@ -170,12 +181,20 @@ suite('vscode API - workspace events', () => {
 
 		const success = await vscode.workspace.applyEdit(edit);
 		assert.ok(success);
+		logger.debug(`test(): edit → ${edit}`);
+		logger.debug(`test(changes=${changes},base=${base}): edit → ${edit}`);
+		logger.debug(`test(base=${base}): edit → ${edit}`);
+		logger.debug(`test(): success → ${success}`);
+		logger.debug(`test(changes=${changes},base=${base}): success → ${success}`);
+		logger.debug(`test(base=${base}): success → ${success}`);
 	}));
 
 	test('onWillRename/onDidRename', withLogDisabled(async function () {
 
 		const oldUri = await createRandomFile();
+		logger.debug(`test(): oldUri → ${oldUri}`);
 		const newUri = oldUri.with({ path: oldUri.path + '-NEW' });
+		logger.debug(`test(): newUri → ${newUri}`);
 
 		let onWillRename: vscode.FileWillRenameEvent | undefined;
 		let onDidRename: vscode.FileRenameEvent | undefined;
@@ -201,6 +220,8 @@ suite('vscode API - workspace events', () => {
 	}));
 
 	test('onWillRename - make changes (saved file)', withLogDisabled(function () {
+		logger.debug('>>> Entering withLogDisabled()');
+		logger.debug('<<< Exiting withLogDisabled()');
 		return testOnWillRename(false);
 	}));
 
@@ -211,8 +232,10 @@ suite('vscode API - workspace events', () => {
 	async function testOnWillRename(withDirtyFile: boolean): Promise<void> {
 
 		const oldUri = await createRandomFile('BAR');
+		logger.debug(`testOnWillRename(withDirtyFile=${withDirtyFile}): oldUri → ${oldUri}`);
 
 		if (withDirtyFile) {
+			logger.debug(`>>> Entering testOnWillRename(withDirtyFile=${withDirtyFile})`);
 			const edit = new vscode.WorkspaceEdit();
 			edit.insert(oldUri, new vscode.Position(0, 0), 'BAR');
 
@@ -220,12 +243,16 @@ suite('vscode API - workspace events', () => {
 			assert.ok(success);
 
 			const oldDocument = await vscode.workspace.openTextDocument(oldUri);
+			logger.debug(`testOnWillRename(withDirtyFile=${withDirtyFile}): oldDocument → ${oldDocument}`);
+			logger.debug(`<<< Exiting testOnWillRename(withDirtyFile=${withDirtyFile})`);
 			assert.ok(oldDocument.isDirty);
 		}
 
 		const newUri = oldUri.with({ path: oldUri.path + '-NEW' });
+		logger.debug(`testOnWillRename(withDirtyFile=${withDirtyFile}): newUri → ${newUri}`);
 
 		const anotherFile = await createRandomFile('BAR');
+		logger.debug(`testOnWillRename(withDirtyFile=${withDirtyFile}): anotherFile → ${anotherFile}`);
 
 		let onWillRename: vscode.FileWillRenameEvent | undefined;
 
@@ -238,9 +265,11 @@ suite('vscode API - workspace events', () => {
 		}));
 
 		const edit = new vscode.WorkspaceEdit();
+		logger.debug(`testOnWillRename(withDirtyFile=${withDirtyFile}): edit → ${edit}`);
 		edit.renameFile(oldUri, newUri);
 
 		const success = await vscode.workspace.applyEdit(edit);
+		logger.debug(`testOnWillRename(withDirtyFile=${withDirtyFile}): success → ${success}`);
 		assert.ok(success);
 
 		assert.ok(onWillRename);
@@ -249,7 +278,9 @@ suite('vscode API - workspace events', () => {
 		assert.strictEqual(onWillRename?.files[0].newUri.toString(), newUri.toString());
 
 		const newDocument = await vscode.workspace.openTextDocument(newUri);
+		logger.debug(`testOnWillRename(withDirtyFile=${withDirtyFile}): newDocument → ${newDocument}`);
 		const anotherDocument = await vscode.workspace.openTextDocument(anotherFile);
+		logger.debug(`testOnWillRename(withDirtyFile=${withDirtyFile}): anotherDocument → ${anotherDocument}`);
 
 		assert.strictEqual(newDocument.getText(), withDirtyFile ? 'FOOBARBAR' : 'FOOBAR');
 		assert.strictEqual(anotherDocument.getText(), 'FARBOO');

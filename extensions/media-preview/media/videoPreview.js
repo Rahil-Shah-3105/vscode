@@ -1,3 +1,4 @@
+const logger = require('../../microsoft-authentication/src/logger');
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -6,14 +7,21 @@
 "use strict";
 
 (function () {
+	logger.debug('>>> Entering function()');
 	// @ts-ignore
 	const vscode = acquireVsCodeApi();
+	logger.debug('<<< Exiting function()');
+	logger.debug(`function(): vscode → ${vscode}`);
 
 	function getSettings() {
+		logger.debug('>>> Entering getSettings()');
 		const element = document.getElementById('settings');
 		if (element) {
+			logger.debug(`getSettings(): element → ${element}`);
 			const data = element.getAttribute('data-settings');
+			logger.debug(`getSettings(): data → ${data}`);
 			if (data) {
+				logger.debug('<<< Exiting getSettings()');
 				return JSON.parse(data);
 			}
 		}
@@ -38,6 +46,7 @@
 	video.loop = settings.loop;
 
 	function onLoaded() {
+		logger.debug('>>> Entering onLoaded()');
 		if (hasLoadedMedia) {
 			return;
 		}
@@ -46,6 +55,7 @@
 		document.body.classList.remove('loading');
 		document.body.classList.add('ready');
 		document.body.append(video);
+		logger.debug('<<< Exiting onLoaded()');
 	}
 
 	video.addEventListener('error', e => {

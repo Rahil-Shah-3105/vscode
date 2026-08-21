@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -64,20 +65,25 @@ export function computeStats(
 }
 
 function alignTextColumns(lines: string[]) {
+	consoleObservableLogger.debug(`>>> Entering alignTextColumns(lines=${lines})`);
 	let maxLength = 0;
 	for (const line of lines) {
+		consoleObservableLogger.debug(`alignTextColumns(lines=${lines}): maxLength → ${maxLength}`);
 		maxLength = Math.max(maxLength, line.split('\t')[0].length);
 	}
 
 	for (let i = 0; i < lines.length; i++) {
 		const line = lines[i];
 		const parts = line.split('\t');
+		consoleObservableLogger.debug(`alignTextColumns(lines=${lines}): parts → ${parts}`);
 		if (parts.length === 2) {
 			const padding = ' '.repeat(maxLength - parts[0].length);
+			consoleObservableLogger.debug(`alignTextColumns(lines=${lines}): padding → ${padding}`);
 			lines[i] = `${parts[0]}${padding}\t${parts[1]}`;
 		}
 	}
 
+	consoleObservableLogger.debug(`<<< Exiting alignTextColumns(lines=${lines})`);
 	return lines;
 }
 
@@ -86,8 +92,10 @@ function computeRequestStatus(requests: IUniversalWatchRequest[], watcher: Parce
 	let suspended = 0;
 
 	for (const request of requests) {
+		consoleObservableLogger.debug(`>>> Entering computeRequestStatus(requests=${requests},watcher=${watcher})`);
 		const isSuspended = watcher.isSuspended(request);
 		if (isSuspended === false) {
+			consoleObservableLogger.debug(`computeRequestStatus(requests=${requests},watcher=${watcher}): isSuspended → ${isSuspended}`);
 			continue;
 		}
 
@@ -95,6 +103,7 @@ function computeRequestStatus(requests: IUniversalWatchRequest[], watcher: Parce
 
 		if (isSuspended === 'polling') {
 			polling++;
+		consoleObservableLogger.debug(`<<< Exiting computeRequestStatus(requests=${requests},watcher=${watcher})`);
 		}
 	}
 
@@ -107,6 +116,7 @@ function computeRecursiveWatchStatus(recursiveWatcher: ParcelWatcher): { active:
 	let stopped = 0;
 
 	for (const watcher of recursiveWatcher.watchers) {
+		consoleObservableLogger.debug(`>>> Entering computeRecursiveWatchStatus(recursiveWatcher=${recursiveWatcher})`);
 		if (!watcher.failed && !watcher.stopped) {
 			active++;
 		}
@@ -115,6 +125,7 @@ function computeRecursiveWatchStatus(recursiveWatcher: ParcelWatcher): { active:
 		}
 		if (watcher.stopped) {
 			stopped++;
+		consoleObservableLogger.debug(`<<< Exiting computeRecursiveWatchStatus(recursiveWatcher=${recursiveWatcher})`);
 		}
 	}
 
@@ -127,6 +138,7 @@ function computeNonRecursiveWatchStatus(nonRecursiveWatcher: NodeJSWatcher): { a
 	let reusing = 0;
 
 	for (const watcher of nonRecursiveWatcher.watchers) {
+		consoleObservableLogger.debug(`>>> Entering computeNonRecursiveWatchStatus(nonRecursiveWatcher=${nonRecursiveWatcher})`);
 		if (!watcher.instance.failed && !watcher.instance.isReusingRecursiveWatcher) {
 			active++;
 		}
@@ -135,6 +147,7 @@ function computeNonRecursiveWatchStatus(nonRecursiveWatcher: NodeJSWatcher): { a
 		}
 		if (watcher.instance.isReusingRecursiveWatcher) {
 			reusing++;
+		consoleObservableLogger.debug(`<<< Exiting computeNonRecursiveWatchStatus(nonRecursiveWatcher=${nonRecursiveWatcher})`);
 		}
 	}
 
@@ -148,14 +161,19 @@ function sortByPathPrefix(requests: INodeJSWatcherInstance[]): INodeJSWatcherIns
 function sortByPathPrefix(requests: ParcelWatcherInstance[]): ParcelWatcherInstance[];
 function sortByPathPrefix(requests: IUniversalWatchRequest[] | INodeJSWatcherInstance[] | ParcelWatcherInstance[]): IUniversalWatchRequest[] | INodeJSWatcherInstance[] | ParcelWatcherInstance[] {
 	requests.sort((r1, r2) => {
+		consoleObservableLogger.debug(`>>> Entering sortByPathPrefix(requests=${requests})`);
 		const p1 = isUniversalWatchRequest(r1) ? r1.path : r1.request.path;
 		const p2 = isUniversalWatchRequest(r2) ? r2.path : r2.request.path;
+		consoleObservableLogger.debug(`sortByPathPrefix(requests=${requests}): p1 → ${p1}`);
+		consoleObservableLogger.debug(`sortByPathPrefix(requests=${requests}): p2 → ${p2}`);
 
 		const minLength = Math.min(p1.length, p2.length);
+		consoleObservableLogger.debug(`sortByPathPrefix(requests=${requests}): minLength → ${minLength}`);
 		for (let i = 0; i < minLength; i++) {
 			if (p1[i] !== p2[i]) {
 				return (p1[i] < p2[i]) ? -1 : 1;
 			}
+		consoleObservableLogger.debug(`<<< Exiting sortByPathPrefix(requests=${requests})`);
 		}
 
 		return p1.length - p2.length;
@@ -165,19 +183,24 @@ function sortByPathPrefix(requests: IUniversalWatchRequest[] | INodeJSWatcherIns
 }
 
 function isUniversalWatchRequest(obj: unknown): obj is IUniversalWatchRequest {
+	consoleObservableLogger.debug(`>>> Entering isUniversalWatchRequest(obj=${obj})`);
 	const candidate = obj as IUniversalWatchRequest | undefined;
 
+	consoleObservableLogger.debug(`<<< Exiting isUniversalWatchRequest(obj=${obj})`);
 	return typeof candidate?.path === 'string';
 }
 
 function fillRequestStats(lines: string[], request: IUniversalWatchRequest, watcher: ParcelWatcher | NodeJSWatcher): void {
 	const decorations = [];
 	const suspended = watcher.isSuspended(request);
+	consoleObservableLogger.debug(`fillRequestStats(lines=${lines},request=${request},watcher=${watcher}): suspended → ${suspended}`);
 	if (suspended !== false) {
+		consoleObservableLogger.debug(`>>> Entering fillRequestStats(lines=${lines},request=${request},watcher=${watcher})`);
 		if (suspended === 'polling') {
 			decorations.push('[SUSPENDED <polling>]');
 		} else {
 			decorations.push('[SUSPENDED <non-polling>]');
+		consoleObservableLogger.debug(`<<< Exiting fillRequestStats(lines=${lines},request=${request},watcher=${watcher})`);
 		}
 	}
 
@@ -185,16 +208,20 @@ function fillRequestStats(lines: string[], request: IUniversalWatchRequest, watc
 }
 
 function requestDetailsToString(request: IUniversalWatchRequest): string {
+	consoleObservableLogger.debug(`>>> Entering requestDetailsToString(request=${request})`);
+	consoleObservableLogger.debug(`<<< Exiting requestDetailsToString(request=${request})`);
 	return `excludes: ${request.excludes.length > 0 ? request.excludes : '<none>'}, includes: ${request.includes && request.includes.length > 0 ? JSON.stringify(request.includes) : '<all>'}, filter: ${requestFilterToString(request.filter)}, correlationId: ${typeof request.correlationId === 'number' ? request.correlationId : '<none>'}`;
 }
 
 function fillRecursiveWatcherStats(lines: string[], recursiveWatcher: ParcelWatcher): void {
 	const watchers = sortByPathPrefix(Array.from(recursiveWatcher.watchers));
+	consoleObservableLogger.debug(`fillRecursiveWatcherStats(lines=${lines},recursiveWatcher=${recursiveWatcher}): watchers → ${watchers}`);
 
 	const { active, failed, stopped } = computeRecursiveWatchStatus(recursiveWatcher);
 	lines.push(`\n[Recursive Watchers (${watchers.length}, active: ${active}, failed: ${failed}, stopped: ${stopped})]:`);
 
 	for (const watcher of watchers) {
+		consoleObservableLogger.debug(`>>> Entering fillRecursiveWatcherStats(lines=${lines},recursiveWatcher=${recursiveWatcher})`);
 		const decorations = [];
 		if (watcher.failed) {
 			decorations.push('[FAILED]');
@@ -209,19 +236,25 @@ function fillRecursiveWatcherStats(lines: string[], recursiveWatcher: ParcelWatc
 			decorations.push(`[RESTARTED:${watcher.restarts}]`);
 		}
 		lines.push(` ${watcher.request.path}\t${decorations.length > 0 ? decorations.join(' ') + ' ' : ''}(${requestDetailsToString(watcher.request)})`);
+		consoleObservableLogger.debug(`<<< Exiting fillRecursiveWatcherStats(lines=${lines},recursiveWatcher=${recursiveWatcher})`);
 	}
 }
 
 function fillNonRecursiveWatcherStats(lines: string[], nonRecursiveWatcher: NodeJSWatcher): void {
 	const allWatchers = sortByPathPrefix(Array.from(nonRecursiveWatcher.watchers));
+	consoleObservableLogger.debug(`fillNonRecursiveWatcherStats(lines=${lines},nonRecursiveWatcher=${nonRecursiveWatcher}): allWatchers → ${allWatchers}`);
 	const activeWatchers = allWatchers.filter(watcher => !watcher.instance.failed && !watcher.instance.isReusingRecursiveWatcher);
+	consoleObservableLogger.debug(`fillNonRecursiveWatcherStats(lines=${lines},nonRecursiveWatcher=${nonRecursiveWatcher}): activeWatchers → ${activeWatchers}`);
 	const failedWatchers = allWatchers.filter(watcher => watcher.instance.failed);
+	consoleObservableLogger.debug(`fillNonRecursiveWatcherStats(lines=${lines},nonRecursiveWatcher=${nonRecursiveWatcher}): failedWatchers → ${failedWatchers}`);
 	const reusingWatchers = allWatchers.filter(watcher => watcher.instance.isReusingRecursiveWatcher);
+	consoleObservableLogger.debug(`fillNonRecursiveWatcherStats(lines=${lines},nonRecursiveWatcher=${nonRecursiveWatcher}): reusingWatchers → ${reusingWatchers}`);
 
 	const { active, failed, reusing } = computeNonRecursiveWatchStatus(nonRecursiveWatcher);
 	lines.push(`\n[Non-Recursive Watchers (${allWatchers.length}, active: ${active}, failed: ${failed}, reusing: ${reusing})]:`);
 
 	for (const watcher of [activeWatchers, failedWatchers, reusingWatchers].flat()) {
+		consoleObservableLogger.debug(`>>> Entering fillNonRecursiveWatcherStats(lines=${lines},nonRecursiveWatcher=${nonRecursiveWatcher})`);
 		const decorations = [];
 		if (watcher.instance.failed) {
 			decorations.push('[FAILED]');
@@ -230,5 +263,6 @@ function fillNonRecursiveWatcherStats(lines: string[], nonRecursiveWatcher: Node
 			decorations.push('[REUSING]');
 		}
 		lines.push(` ${watcher.request.path}\t${decorations.length > 0 ? decorations.join(' ') + ' ' : ''}(${requestDetailsToString(watcher.request)})`);
+		consoleObservableLogger.debug(`<<< Exiting fillNonRecursiveWatcherStats(lines=${lines},nonRecursiveWatcher=${nonRecursiveWatcher})`);
 	}
 }

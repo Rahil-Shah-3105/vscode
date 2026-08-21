@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -42,6 +43,7 @@ export class VisibleViewContainersTracker extends Disposable {
 	private registerListeners(): void {
 		// Track view container additions/removals
 		this._register(this.viewDescriptorService.onDidChangeViewContainers(({ added, removed }) => {
+			consoleObservableLogger.debug('>>> Entering registerListeners()');
 			// Add listeners for new view containers
 			for (const { container, location } of added) {
 				if (location === this.location) {
@@ -56,8 +58,10 @@ export class VisibleViewContainersTracker extends Disposable {
 			}
 
 			const relevantChange = [...added, ...removed].some(({ location }) => location === this.location);
+			consoleObservableLogger.debug(`registerListeners(): relevantChange → ${relevantChange}`);
 			if (relevantChange) {
 				this.updateVisibleCount();
+			consoleObservableLogger.debug('<<< Exiting registerListeners()');
 			}
 		}));
 
@@ -80,15 +84,21 @@ export class VisibleViewContainersTracker extends Disposable {
 	private initializeViewContainerListeners(): void {
 		// Initialize listeners for existing view containers
 		for (const container of this.viewDescriptorService.getViewContainersByLocation(this.location)) {
+			consoleObservableLogger.debug('>>> Entering initializeViewContainerListeners()');
 			this.addViewContainerModelListener(container.id);
+			consoleObservableLogger.debug('<<< Exiting initializeViewContainerListeners()');
 		}
 	}
 
 	private addViewContainerModelListener(containerId: string): void {
 		const container = this.viewDescriptorService.getViewContainerById(containerId);
+		consoleObservableLogger.debug(`addViewContainerModelListener(containerId=${containerId}): container → ${container}`);
 		if (container) {
+			consoleObservableLogger.debug(`>>> Entering addViewContainerModelListener(containerId=${containerId})`);
 			const model = this.viewDescriptorService.getViewContainerModel(container);
 			const listener = model.onDidChangeActiveViewDescriptors(() => this.updateVisibleCount());
+			consoleObservableLogger.debug(`addViewContainerModelListener(containerId=${containerId}): model → ${model}`);
+			consoleObservableLogger.debug(`addViewContainerModelListener(containerId=${containerId}): listener → ${listener}`);
 			this.viewContainerModelListeners.set(containerId, listener);
 		}
 	}
@@ -98,9 +108,11 @@ export class VisibleViewContainersTracker extends Disposable {
 		const visibleViewContainers = viewContainers.filter(container =>
 			this.viewDescriptorService.getViewContainerModel(container).activeViewDescriptors.length > 0
 		);
+		consoleObservableLogger.debug(`updateVisibleCount(): viewContainers → ${viewContainers}`);
 
 		const newCount = visibleViewContainers.length;
 		if (this._visibleCount !== newCount) {
+			consoleObservableLogger.debug('>>> Entering updateVisibleCount()');
 			const before = this._visibleCount;
 			this._visibleCount = newCount;
 			this._onDidChange.fire({ before, after: newCount });

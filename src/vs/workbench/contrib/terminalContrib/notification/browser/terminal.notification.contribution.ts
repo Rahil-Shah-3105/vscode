@@ -10,6 +10,7 @@ import { IConfigurationService } from '../../../../../platform/configuration/com
 import { INotificationService } from '../../../../../platform/notification/common/notification.js';
 import { ITerminalLogService } from '../../../../../platform/terminal/common/terminal.js';
 import type { ITerminalContribution, ITerminalInstance, IXtermTerminal } from '../../../terminal/browser/terminal.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { registerTerminalContribution, type ITerminalContributionContext } from '../../../terminal/browser/terminalExtensions.js';
 import { TerminalOscNotificationsSettingId } from '../common/terminalNotificationConfiguration.js';
 import { TerminalNotificationHandler } from './terminalNotificationHandler.js';
@@ -40,12 +41,16 @@ class TerminalOscNotificationsContribution extends Disposable implements ITermin
 	}
 
 	xtermReady(xterm: IXtermTerminal & { raw: RawXtermTerminal }): void {
+		consoleObservableLogger.debug(`>>> Entering xtermReady(xterm=${xterm})`);
 		this._register(xterm.raw.parser.registerOscHandler(99, data => this._handler.handleSequence(data)));
+		consoleObservableLogger.debug(`<<< Exiting xtermReady(xterm=${xterm})`);
 	}
 }
 
 registerTerminalContribution(TerminalOscNotificationsContribution.ID, TerminalOscNotificationsContribution);
 
 export function getTerminalOscNotifications(instance: ITerminalInstance): TerminalOscNotificationsContribution | null {
+	consoleObservableLogger.debug(`>>> Entering getTerminalOscNotifications(instance=${instance})`);
+	consoleObservableLogger.debug(`<<< Exiting getTerminalOscNotifications(instance=${instance})`);
 	return instance.getContribution<TerminalOscNotificationsContribution>(TerminalOscNotificationsContribution.ID);
 }

@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -40,6 +41,7 @@ export class MovedBlocksLinesFeature extends Disposable {
 		private readonly _editors: DiffEditorEditors,
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(_rootElement=${_rootElement},_diffModel=${_diffModel},_originalEditorLayoutInfo=${_originalEditorLayoutInfo},_modifiedEditorLayoutInfo=${_modifiedEditorLayoutInfo},_editors=${_editors})`);
 		this._originalScrollTop = observableFromEvent(this, this._editors.original.onDidScrollChange, () => this._editors.original.getScrollTop());
 		this._modifiedScrollTop = observableFromEvent(this, this._editors.modified.onDidScrollChange, () => this._editors.modified.getScrollTop());
 		this._viewZonesChanged = observableSignalFromEvent('onDidChangeViewZones', this._editors.modified.onDidChangeViewZones);
@@ -51,7 +53,9 @@ export class MovedBlocksLinesFeature extends Disposable {
 
 			this._element.replaceChildren();
 			const model = this._diffModel.read(reader);
+			consoleObservableLogger.debug(`constructor(_rootElement=${_rootElement},_diffModel=${_diffModel},_originalEditorLayoutInfo=${_originalEditorLayoutInfo},_modifiedEditorLayoutInfo=${_modifiedEditorLayoutInfo},_editors=${_editors}): model → ${model}`);
 			const moves = model?.diff.read(reader)?.movedTexts;
+			consoleObservableLogger.debug(`constructor(_rootElement=${_rootElement},_diffModel=${_diffModel},_originalEditorLayoutInfo=${_originalEditorLayoutInfo},_modifiedEditorLayoutInfo=${_modifiedEditorLayoutInfo},_editors=${_editors}): moves → ${moves}`);
 			if (!moves || moves.length === 0) {
 				this.width.set(0, undefined);
 				return;
@@ -60,7 +64,9 @@ export class MovedBlocksLinesFeature extends Disposable {
 			this._viewZonesChanged.read(reader);
 
 			const infoOrig = this._originalEditorLayoutInfo.read(reader);
+			consoleObservableLogger.debug(`constructor(_rootElement=${_rootElement},_diffModel=${_diffModel},_originalEditorLayoutInfo=${_originalEditorLayoutInfo},_modifiedEditorLayoutInfo=${_modifiedEditorLayoutInfo},_editors=${_editors}): infoOrig → ${infoOrig}`);
 			const infoMod = this._modifiedEditorLayoutInfo.read(reader);
+			consoleObservableLogger.debug(`constructor(_rootElement=${_rootElement},_diffModel=${_diffModel},_originalEditorLayoutInfo=${_originalEditorLayoutInfo},_modifiedEditorLayoutInfo=${_modifiedEditorLayoutInfo},_editors=${_editors}): infoMod → ${infoMod}`);
 			if (!infoOrig || !infoMod) {
 				this.width.set(0, undefined);
 				return;
@@ -71,8 +77,11 @@ export class MovedBlocksLinesFeature extends Disposable {
 
 			const lines = moves.map((move) => {
 				function computeLineStart(range: LineRange, editor: ICodeEditor) {
+					consoleObservableLogger.debug(`>>> Entering computeLineStart(range=${range},editor=${editor})`);
 					const t1 = editor.getTopForLineNumber(range.startLineNumber, true);
 					const t2 = editor.getTopForLineNumber(range.endLineNumberExclusive, true);
+					consoleObservableLogger.debug(`computeLineStart(range=${range},editor=${editor}): t1 → ${t1}`);
+					consoleObservableLogger.debug(`computeLineStart(range=${range},editor=${editor}): t2 → ${t2}`);
 					return (t1 + t2) / 2;
 				}
 
@@ -95,16 +104,21 @@ export class MovedBlocksLinesFeature extends Disposable {
 				compareBy(l => l.fromWithoutScroll > l.toWithoutScroll ? l.fromWithoutScroll : -l.toWithoutScroll, numberComparator)
 			));
 
+			consoleObservableLogger.debug(`constructor(_rootElement=${_rootElement},_diffModel=${_diffModel},_originalEditorLayoutInfo=${_originalEditorLayoutInfo},_modifiedEditorLayoutInfo=${_modifiedEditorLayoutInfo},_editors=${_editors}): lines → ${lines}`);
 			const layout = LinesLayout.compute(lines.map(l => l.range));
+			consoleObservableLogger.debug(`constructor(_rootElement=${_rootElement},_diffModel=${_diffModel},_originalEditorLayoutInfo=${_originalEditorLayoutInfo},_modifiedEditorLayoutInfo=${_modifiedEditorLayoutInfo},_editors=${_editors}): layout → ${layout}`);
 
 			const padding = 10;
 			const lineAreaLeft = infoOrig.verticalScrollbarWidth;
 			const lineAreaWidth = (layout.getTrackCount() - 1) * 10 + padding * 2;
+			consoleObservableLogger.debug(`constructor(_rootElement=${_rootElement},_diffModel=${_diffModel},_originalEditorLayoutInfo=${_originalEditorLayoutInfo},_modifiedEditorLayoutInfo=${_modifiedEditorLayoutInfo},_editors=${_editors}): lineAreaWidth → ${lineAreaWidth}`);
 			const width = lineAreaLeft + lineAreaWidth + (infoMod.contentLeft - MovedBlocksLinesFeature.movedCodeBlockPadding);
+			consoleObservableLogger.debug(`constructor(_rootElement=${_rootElement},_diffModel=${_diffModel},_originalEditorLayoutInfo=${_originalEditorLayoutInfo},_modifiedEditorLayoutInfo=${_modifiedEditorLayoutInfo},_editors=${_editors}): width → ${width}`);
 
 			let idx = 0;
 			for (const line of lines) {
 				const track = layout.getTrack(idx);
+				consoleObservableLogger.debug(`constructor(_rootElement=${_rootElement},_diffModel=${_diffModel},_originalEditorLayoutInfo=${_originalEditorLayoutInfo},_modifiedEditorLayoutInfo=${_modifiedEditorLayoutInfo},_editors=${_editors}): track → ${track}`);
 				const verticalY = lineAreaLeft + padding + track * 10;
 
 				const arrowHeight = 15;
@@ -114,6 +128,7 @@ export class MovedBlocksLinesFeature extends Disposable {
 				const rectWidth = infoMod.glyphMarginWidth + infoMod.lineNumbersWidth;
 				const rectHeight = 18;
 				const rect = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+				consoleObservableLogger.debug(`constructor(_rootElement=${_rootElement},_diffModel=${_diffModel},_originalEditorLayoutInfo=${_originalEditorLayoutInfo},_modifiedEditorLayoutInfo=${_modifiedEditorLayoutInfo},_editors=${_editors}): rect → ${rect}`);
 				rect.classList.add('arrow-rectangle');
 				rect.setAttribute('x', `${right - rectWidth}`);
 				rect.setAttribute('y', `${line.to - rectHeight / 2}`);
@@ -122,14 +137,17 @@ export class MovedBlocksLinesFeature extends Disposable {
 				this._element.appendChild(rect);
 
 				const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+				consoleObservableLogger.debug(`constructor(_rootElement=${_rootElement},_diffModel=${_diffModel},_originalEditorLayoutInfo=${_originalEditorLayoutInfo},_modifiedEditorLayoutInfo=${_modifiedEditorLayoutInfo},_editors=${_editors}): g → ${g}`);
 
 				const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+				consoleObservableLogger.debug(`constructor(_rootElement=${_rootElement},_diffModel=${_diffModel},_originalEditorLayoutInfo=${_originalEditorLayoutInfo},_modifiedEditorLayoutInfo=${_modifiedEditorLayoutInfo},_editors=${_editors}): path → ${path}`);
 
 				path.setAttribute('d', `M ${0} ${line.from} L ${verticalY} ${line.from} L ${verticalY} ${line.to} L ${right - arrowWidth} ${line.to}`);
 				path.setAttribute('fill', 'none');
 				g.appendChild(path);
 
 				const arrowRight = document.createElementNS('http://www.w3.org/2000/svg', 'polygon');
+				consoleObservableLogger.debug(`constructor(_rootElement=${_rootElement},_diffModel=${_diffModel},_originalEditorLayoutInfo=${_originalEditorLayoutInfo},_modifiedEditorLayoutInfo=${_modifiedEditorLayoutInfo},_editors=${_editors}): arrowRight → ${arrowRight}`);
 				arrowRight.classList.add('arrow');
 
 				reader.store.add(autorun(reader => {
@@ -165,7 +183,9 @@ export class MovedBlocksLinesFeature extends Disposable {
 		this._register(autorun(reader => {
 			/** @description update moved blocks lines positioning */
 			const info = this._originalEditorLayoutInfo.read(reader);
+			consoleObservableLogger.debug(`constructor(_rootElement=${_rootElement},_diffModel=${_diffModel},_originalEditorLayoutInfo=${_originalEditorLayoutInfo},_modifiedEditorLayoutInfo=${_modifiedEditorLayoutInfo},_editors=${_editors}): info → ${info}`);
 			const info2 = this._modifiedEditorLayoutInfo.read(reader);
+			consoleObservableLogger.debug(`constructor(_rootElement=${_rootElement},_diffModel=${_diffModel},_originalEditorLayoutInfo=${_originalEditorLayoutInfo},_modifiedEditorLayoutInfo=${_modifiedEditorLayoutInfo},_editors=${_editors}): info2 → ${info2}`);
 			if (!info || !info2) {
 				return;
 			}
@@ -187,12 +207,14 @@ export class MovedBlocksLinesFeature extends Disposable {
 				modified: new PlaceholderViewZone(constObservable(move.lineRangeMapping.modified.startLineNumber - 1), 18),
 			}));
 		});
+		consoleObservableLogger.debug(`constructor(_rootElement=${_rootElement},_diffModel=${_diffModel},_originalEditorLayoutInfo=${_originalEditorLayoutInfo},_modifiedEditorLayoutInfo=${_modifiedEditorLayoutInfo},_editors=${_editors}): d → ${d}`);
 
 		this._register(applyViewZones(this._editors.original, movedBlockViewZones.map(zones => /** @description movedBlockViewZones.original */ zones.map(z => z.original))));
 		this._register(applyViewZones(this._editors.modified, movedBlockViewZones.map(zones => /** @description movedBlockViewZones.modified */ zones.map(z => z.modified))));
 
 		this._register(autorunWithStore((reader, store) => {
 			const blocks = movedBlockViewZones.read(reader);
+			consoleObservableLogger.debug(`constructor(_rootElement=${_rootElement},_diffModel=${_diffModel},_originalEditorLayoutInfo=${_originalEditorLayoutInfo},_modifiedEditorLayoutInfo=${_modifiedEditorLayoutInfo},_editors=${_editors}): blocks → ${blocks}`);
 			for (const b of blocks) {
 				store.add(new MovedBlockOverlayWidget(this._editors.original, b.original, b.move, 'original', this._diffModel.get()!));
 				store.add(new MovedBlockOverlayWidget(this._editors.modified, b.modified, b.move, 'modified', this._diffModel.get()!));
@@ -231,14 +253,18 @@ export class MovedBlocksLinesFeature extends Disposable {
 			let movedText: MovedText | undefined = undefined;
 
 			if (diff && lastChangedEditor === 'original') {
+				consoleObservableLogger.debug(`constructor(_rootElement=${_rootElement},_diffModel=${_diffModel},_originalEditorLayoutInfo=${_originalEditorLayoutInfo},_modifiedEditorLayoutInfo=${_modifiedEditorLayoutInfo},_editors=${_editors}): m → ${m}`);
+				consoleObservableLogger.debug(`constructor(_rootElement=${_rootElement},_diffModel=${_diffModel},_originalEditorLayoutInfo=${_originalEditorLayoutInfo},_modifiedEditorLayoutInfo=${_modifiedEditorLayoutInfo},_editors=${_editors}): diff → ${diff}`);
 				const originalPos = this._editors.originalCursor.read(reader);
 				if (originalPos) {
+					consoleObservableLogger.debug(`constructor(_rootElement=${_rootElement},_diffModel=${_diffModel},_originalEditorLayoutInfo=${_originalEditorLayoutInfo},_modifiedEditorLayoutInfo=${_modifiedEditorLayoutInfo},_editors=${_editors}): originalPos → ${originalPos}`);
 					movedText = diff.movedTexts.find(m => m.lineRangeMapping.original.contains(originalPos.lineNumber));
 				}
 			}
 
 			if (diff && lastChangedEditor === 'modified') {
 				const modifiedPos = this._editors.modifiedCursor.read(reader);
+				consoleObservableLogger.debug(`constructor(_rootElement=${_rootElement},_diffModel=${_diffModel},_originalEditorLayoutInfo=${_originalEditorLayoutInfo},_modifiedEditorLayoutInfo=${_modifiedEditorLayoutInfo},_editors=${_editors}): modifiedPos → ${modifiedPos}`);
 				if (modifiedPos) {
 					movedText = diff.movedTexts.find(m => m.lineRangeMapping.modified.contains(modifiedPos.lineNumber));
 				}
@@ -263,8 +289,10 @@ class LinesLayout {
 		const trackPerLineIdx: number[] = [];
 
 		for (const line of lines) {
+			consoleObservableLogger.debug(`>>> Entering compute(lines=${lines})`);
 			let trackIdx = setsPerTrack.findIndex(set => !set.intersectsStrict(line));
 			if (trackIdx === -1) {
+				consoleObservableLogger.debug(`compute(lines=${lines}): trackIdx → ${trackIdx}`);
 				const maxTrackCount = 6;
 				if (setsPerTrack.length >= maxTrackCount) {
 					trackIdx = findMaxIdx(setsPerTrack, compareBy(set => set.intersectWithRangeLength(line), numberComparator));
@@ -274,6 +302,7 @@ class LinesLayout {
 				}
 			}
 			setsPerTrack[trackIdx].addRange(line);
+			consoleObservableLogger.debug(`<<< Exiting compute(lines=${lines})`);
 			trackPerLineIdx.push(trackIdx);
 		}
 
@@ -286,10 +315,14 @@ class LinesLayout {
 	) { }
 
 	getTrack(lineIdx: number): number {
+		consoleObservableLogger.debug(`>>> Entering getTrack(lineIdx=${lineIdx})`);
+		consoleObservableLogger.debug(`<<< Exiting getTrack(lineIdx=${lineIdx})`);
 		return this.trackPerLineIdx[lineIdx];
 	}
 
 	getTrackCount(): number {
+		consoleObservableLogger.debug('>>> Entering getTrackCount()');
+		consoleObservableLogger.debug('<<< Exiting getTrackCount()');
 		return this._trackCount;
 	}
 }
@@ -307,6 +340,7 @@ class MovedBlockOverlayWidget extends ViewZoneOverlayWidget {
 		private readonly _kind: 'original' | 'modified',
 		private readonly _diffModel: DiffEditorViewModel,
 	) {
+		consoleObservableLogger.debug(`>>> Entering constructor(_editor=${_editor},_viewZone=${_viewZone},_move=${_move},_kind=${_kind},_diffModel=${_diffModel})`);
 		const root = h('div.diff-hidden-lines-widget');
 		super(_editor, _viewZone, root.root);
 		root.root.appendChild(this._nodes.root);
@@ -317,6 +351,7 @@ class MovedBlockOverlayWidget extends ViewZoneOverlayWidget {
 			paddingRight: editorLayout.map(l => l.verticalScrollbarWidth)
 		}));
 
+		consoleObservableLogger.debug(`constructor(_editor=${_editor},_viewZone=${_viewZone},_move=${_move},_kind=${_kind},_diffModel=${_diffModel}): editorLayout → ${editorLayout}`);
 		let text: string;
 
 		if (_move.changes.length > 0) {
@@ -364,14 +399,20 @@ class MovedBlockOverlayWidget extends ViewZoneOverlayWidget {
 			true,
 			() => {
 				this._editor.focus();
+				consoleObservableLogger.debug(`constructor(_editor=${_editor},_viewZone=${_viewZone},_move=${_move},_kind=${_kind},_diffModel=${_diffModel}): actionBar → ${actionBar}`);
+				consoleObservableLogger.debug(`constructor(_editor=${_editor},_viewZone=${_viewZone},_move=${_move},_kind=${_kind},_diffModel=${_diffModel}): caption → ${caption}`);
 				this._diffModel.movedTextToCompare.set(this._diffModel.movedTextToCompare.get() === _move ? undefined : this._move, undefined);
 			},
 		));
 		this._register(autorun(reader => {
+			consoleObservableLogger.debug(`constructor(_editor=${_editor},_viewZone=${_viewZone},_move=${_move},_kind=${_kind},_diffModel=${_diffModel}): actionCompare → ${actionCompare}`);
 			const isActive = this._diffModel.movedTextToCompare.read(reader) === _move;
+			consoleObservableLogger.debug(`constructor(_editor=${_editor},_viewZone=${_viewZone},_move=${_move},_kind=${_kind},_diffModel=${_diffModel}): isActive → ${isActive}`);
 			actionCompare.checked = isActive;
 		}));
 
+		consoleObservableLogger.debug(`constructor(_editor=${_editor},_viewZone=${_viewZone},_move=${_move},_kind=${_kind},_diffModel=${_diffModel}): actionCompare.checked → ${actionCompare.checked}`);
 		actionBar.push(actionCompare, { icon: false, label: true });
+		consoleObservableLogger.debug(`<<< Exiting constructor(_editor=${_editor},_viewZone=${_viewZone},_move=${_move},_kind=${_kind},_diffModel=${_diffModel})`);
 	}
 }

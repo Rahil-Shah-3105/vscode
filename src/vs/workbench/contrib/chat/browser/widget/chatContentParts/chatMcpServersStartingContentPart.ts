@@ -16,6 +16,7 @@ import { ChatTreeItem } from '../../chat.js';
 import { IChatRendererContent } from '../../../common/model/chatViewModel.js';
 import { IChatContentPart } from './chatContentParts.js';
 import './media/chatMcpServersInteractionContent.css';
+consoleObservableLogger = new ConsoleObservableLogger();
 
 /**
  * Renders a lightweight "Starting MCP servers …" progress hint for agent-host
@@ -53,15 +54,19 @@ export class ChatMcpServersStartingContentPart extends Disposable implements ICh
 		this.spinner.clear();
 
 		if (!servers.length) {
+			consoleObservableLogger.debug(`>>> Entering render(servers=${servers})`);
 			this.domNode.style.display = 'none';
 			if (this.hadStartingServers && !this.didNotifyFinished) {
 				this.didNotifyFinished = true;
 				this.options?.onDidFinishStarting?.();
+				consoleObservableLogger.debug(`render(servers=${servers}): this.didNotifyFinished → ${this.didNotifyFinished}`);
 			}
+			consoleObservableLogger.debug(`<<< Exiting render(servers=${servers})`);
 			return;
 		}
 		this.hadStartingServers = true;
 		this.domNode.style.display = '';
+		consoleObservableLogger.debug(`render(servers=${servers}): this.hadStartingServers → ${this.hadStartingServers}`);
 
 		const links = servers
 			.map(server => '`' + escapeMarkdownSyntaxTokens(server.name) + '`')
@@ -72,23 +77,33 @@ export class ChatMcpServersStartingContentPart extends Disposable implements ICh
 	}
 
 	private _renderMessage(content: string): void {
+		consoleObservableLogger.debug(`>>> Entering _renderMessage(content=${content})`);
 		const container = dom.$('.chat-mcp-servers-interaction-hint');
+		consoleObservableLogger.debug(`_renderMessage(content=${content}): container → ${container}`);
 		const messageContainer = dom.$('.chat-mcp-servers-message');
+		consoleObservableLogger.debug(`_renderMessage(content=${content}): messageContainer → ${messageContainer}`);
 		const iconElement = dom.$('.chat-mcp-servers-icon');
+		consoleObservableLogger.debug(`_renderMessage(content=${content}): iconElement → ${iconElement}`);
 		this.spinner.value = (this.options?.createSpinner ?? createPixelSpinner)(iconElement);
 
 		const rendered = this.rendered.value = this.markdownRendererService.render(new MarkdownString(content));
+		consoleObservableLogger.debug(`_renderMessage(content=${content}): rendered → ${rendered}`);
 		messageContainer.appendChild(iconElement);
 		messageContainer.appendChild(rendered.element);
 		container.appendChild(messageContainer);
 		this.domNode.appendChild(container);
+		consoleObservableLogger.debug(`<<< Exiting _renderMessage(content=${content})`);
 	}
 
 	hasSameContent(other: IChatRendererContent, _followingContent: IChatRendererContent[], _element: ChatTreeItem): boolean {
+		consoleObservableLogger.debug(`>>> Entering hasSameContent(other=${other},_followingContent=${_followingContent},_element=${_element})`);
+		consoleObservableLogger.debug(`<<< Exiting hasSameContent(other=${other},_followingContent=${_followingContent},_element=${_element})`);
 		return other.kind === 'mcpServersStartingSlow';
 	}
 
 	addDisposable(disposable: IDisposable): void {
+		consoleObservableLogger.debug(`>>> Entering addDisposable(disposable=${disposable})`);
 		this._register(disposable);
+		consoleObservableLogger.debug(`<<< Exiting addDisposable(disposable=${disposable})`);
 	}
 }

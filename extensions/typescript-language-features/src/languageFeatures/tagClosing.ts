@@ -8,6 +8,7 @@ import { DocumentSelector } from '../configuration/documentSelector';
 import { LanguageDescription } from '../configuration/languageDescription';
 import type * as Proto from '../tsServer/protocol/protocol';
 import * as typeConverters from '../typeConverters';
+const logger = new Logger();
 import { ITypeScriptServiceClient } from '../typescriptService';
 import { Disposable } from '../utils/dispose';
 import { readUnifiedConfig } from '../utils/configuration';
@@ -30,24 +31,29 @@ class TagClosing extends Disposable {
 	}
 
 	public override dispose() {
+		logger.debug('>>> Entering dispose()');
 		super.dispose();
 		this._disposed = true;
 
+		logger.debug(`dispose(): this._disposed → ${this._disposed}`);
 		if (this._timeout) {
 			clearTimeout(this._timeout);
 			this._timeout = undefined;
 		}
 
+		logger.debug(`dispose(): this._timeout → ${this._timeout}`);
 		if (this._cancel) {
 			this._cancel.cancel();
 			this._cancel.dispose();
 			this._cancel = undefined;
+			logger.debug(`dispose(): this._cancel → ${this._cancel}`);
 		}
 	}
 
 	private onDidChangeTextDocument(
 		{ document, contentChanges, reason }: vscode.TextDocumentChangeEvent
 	) {
+		logger.debug('>>> Entering onDidChangeTextDocument()');
 		if (contentChanges.length === 0 || reason === vscode.TextDocumentChangeReason.Undo || reason === vscode.TextDocumentChangeReason.Redo) {
 			return;
 		}
@@ -58,6 +64,7 @@ class TagClosing extends Disposable {
 		}
 
 		const filepath = this.client.toOpenTsFilePath(document);
+		logger.debug(`onDidChangeTextDocument(): filepath → ${filepath}`);
 		if (!filepath) {
 			return;
 		}
@@ -72,6 +79,7 @@ class TagClosing extends Disposable {
 			this._cancel = undefined;
 		}
 
+		logger.debug(`onDidChangeTextDocument(): this._cancel → ${this._cancel}`);
 		const lastChange = contentChanges[contentChanges.length - 1];
 		const lastCharacter = lastChange.text[lastChange.text.length - 1];
 		if (lastChange.rangeLength > 0 || lastCharacter !== '>' && lastCharacter !== '/') {
@@ -89,11 +97,13 @@ class TagClosing extends Disposable {
 		this._timeout = setTimeout(async () => {
 			this._timeout = undefined;
 
+			logger.debug(`onDidChangeTextDocument(): this._timeout → ${this._timeout}`);
 			if (this._disposed) {
 				return;
 			}
 
 			const addedLines = lastChange.text.split(/\r\n|\n/g);
+			logger.debug(`onDidChangeTextDocument(): addedLines → ${addedLines}`);
 			const position = addedLines.length <= 1
 				? lastChange.range.start.translate({ characterDelta: lastChange.text.length })
 				: new vscode.Position(lastChange.range.start.line + addedLines.length - 1, addedLines[addedLines.length - 1].length);
@@ -102,6 +112,7 @@ class TagClosing extends Disposable {
 			this._cancel = new vscode.CancellationTokenSource();
 			const response = await this.client.execute('jsxClosingTag', args, this._cancel.token);
 			if (response.type !== 'response' || !response.body) {
+				logger.debug(`onDidChangeTextDocument(): response → ${response}`);
 				return;
 			}
 
@@ -122,17 +133,23 @@ class TagClosing extends Disposable {
 					this.getInsertionPositions(activeEditor, position));
 			}
 		}, 100);
+		logger.debug('<<< Exiting onDidChangeTextDocument()');
 	}
 
 	private getTagSnippet(closingTag: Proto.TextInsertion): vscode.SnippetString {
+		logger.debug(`>>> Entering getTagSnippet(closingTag=${closingTag})`);
 		const snippet = new vscode.SnippetString();
+		logger.debug(`getTagSnippet(closingTag=${closingTag}): snippet → ${snippet}`);
 		snippet.appendPlaceholder('', 0);
 		snippet.appendText(closingTag.newText);
+		logger.debug(`<<< Exiting getTagSnippet(closingTag=${closingTag})`);
 		return snippet;
 	}
 
 	private getInsertionPositions(editor: vscode.TextEditor, position: vscode.Position) {
+		logger.debug(`>>> Entering getInsertionPositions(editor=${editor},position=${position})`);
 		const activeSelectionPositions = editor.selections.map(s => s.active);
+		logger.debug(`<<< Exiting getInsertionPositions(editor=${editor},position=${position})`);
 		return activeSelectionPositions.some(p => p.isEqual(position))
 			? activeSelectionPositions
 			: position;

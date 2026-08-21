@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -38,42 +39,62 @@ export class SessionsWorkspaceContextService extends Disposable implements IWork
 		private readonly uriIdentityService: IUriIdentityService,
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(workspaceIdentifier=${workspaceIdentifier},uriIdentityService=${uriIdentityService})`);
+		consoleObservableLogger.debug(`<<< Exiting constructor(workspaceIdentifier=${workspaceIdentifier},uriIdentityService=${uriIdentityService})`);
 		this.workspace = new Workspace(workspaceIdentifier.id, [], false, workspaceIdentifier.configPath, uri => uriIdentityService.extUri.ignorePathCasing(uri), localize('agentsWindow', "Agents Window"));
 	}
 
 	getCompleteWorkspace(): Promise<IWorkspace> {
+		consoleObservableLogger.debug('>>> Entering getCompleteWorkspace()');
+		consoleObservableLogger.debug('<<< Exiting getCompleteWorkspace()');
 		return Promise.resolve(this.workspace);
 	}
 
 	getWorkspace(): IWorkspace {
+		consoleObservableLogger.debug('>>> Entering getWorkspace()');
+		consoleObservableLogger.debug('<<< Exiting getWorkspace()');
 		return this.workspace;
 	}
 
 	getWorkbenchState(): WorkbenchState {
+		consoleObservableLogger.debug('>>> Entering getWorkbenchState()');
+		consoleObservableLogger.debug('<<< Exiting getWorkbenchState()');
 		return WorkbenchState.WORKSPACE;
 	}
 
 	hasWorkspaceData(): boolean {
+		consoleObservableLogger.debug('>>> Entering hasWorkspaceData()');
+		consoleObservableLogger.debug('<<< Exiting hasWorkspaceData()');
 		return true;
 	}
 
 	getWorkspaceFolder(resource: URI): IWorkspaceFolder | null {
+		consoleObservableLogger.debug(`>>> Entering getWorkspaceFolder(resource=${resource})`);
+		consoleObservableLogger.debug(`<<< Exiting getWorkspaceFolder(resource=${resource})`);
 		return this.workspace.getFolder(resource);
 	}
 
 	public isInsideWorkspace(resource: URI): boolean {
+		consoleObservableLogger.debug(`>>> Entering isInsideWorkspace(resource=${resource})`);
+		consoleObservableLogger.debug(`<<< Exiting isInsideWorkspace(resource=${resource})`);
 		return !!this.getWorkspaceFolder(resource);
 	}
 
 	public isCurrentWorkspace(workspaceIdOrFolder: IWorkspaceIdentifier | ISingleFolderWorkspaceIdentifier | URI): boolean {
+		consoleObservableLogger.debug(`>>> Entering isCurrentWorkspace(workspaceIdOrFolder=${workspaceIdOrFolder})`);
+		consoleObservableLogger.debug(`<<< Exiting isCurrentWorkspace(workspaceIdOrFolder=${workspaceIdOrFolder})`);
 		return false;
 	}
 
 	public addFolders(foldersToAdd: IWorkspaceFolderCreationData[]): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering addFolders(foldersToAdd=${foldersToAdd})`);
+		consoleObservableLogger.debug(`<<< Exiting addFolders(foldersToAdd=${foldersToAdd})`);
 		return this.doUpdateFolders(foldersToAdd, []);
 	}
 
 	public removeFolders(foldersToRemove: URI[]): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering removeFolders(foldersToRemove=${foldersToRemove})`);
+		consoleObservableLogger.debug(`<<< Exiting removeFolders(foldersToRemove=${foldersToRemove})`);
 		return this.doUpdateFolders([], foldersToRemove);
 	}
 
@@ -82,6 +103,8 @@ export class SessionsWorkspaceContextService extends Disposable implements IWork
 
 		let foldersToDelete: URI[] = [];
 		if (typeof deleteCount === 'number') {
+			consoleObservableLogger.debug(`>>> Entering updateFolders(index=${index},deleteCount=${deleteCount},foldersToAddCandidates=${foldersToAddCandidates})`);
+			consoleObservableLogger.debug(`<<< Exiting updateFolders(index=${index},deleteCount=${deleteCount},foldersToAddCandidates=${foldersToAddCandidates})`);
 			foldersToDelete = folders.slice(index, index + deleteCount).map(folder => folder.uri);
 		}
 
@@ -104,11 +127,14 @@ export class SessionsWorkspaceContextService extends Disposable implements IWork
 	async pickNewWorkspacePath(): Promise<URI | undefined> { return undefined; }
 
 	private doUpdateFolders(foldersToAdd: IWorkspaceFolderCreationData[], foldersToRemove: URI[], index?: number): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering doUpdateFolders(foldersToAdd=${foldersToAdd},foldersToRemove=${foldersToRemove},index=${index})`);
 		return this._updateFoldersQueue.queue(() => this._doUpdateFolders(foldersToAdd, foldersToRemove, index));
 	}
 
 	private async _doUpdateFolders(foldersToAdd: IWorkspaceFolderCreationData[], foldersToRemove: URI[], index?: number): Promise<void> {
 		if (foldersToAdd.length === 0 && foldersToRemove.length === 0) {
+			consoleObservableLogger.debug(`>>> Entering _doUpdateFolders(foldersToAdd=${foldersToAdd},foldersToRemove=${foldersToRemove},index=${index})`);
+			consoleObservableLogger.debug(`<<< Exiting _doUpdateFolders(foldersToAdd=${foldersToAdd},foldersToRemove=${foldersToRemove},index=${index})`);
 			return;
 		}
 
@@ -119,6 +145,7 @@ export class SessionsWorkspaceContextService extends Disposable implements IWork
 			!foldersToRemove.some(toRemove => this.uriIdentityService.extUri.isEqual(folder.uri, toRemove))
 		);
 
+		consoleObservableLogger.debug(`_doUpdateFolders(foldersToAdd=${foldersToAdd},foldersToRemove=${foldersToRemove},index=${index}): newFolders → ${newFolders}`);
 		// Add folders
 		const foldersToAddWorkspaceFolders = foldersToAdd
 			.filter(folderToAdd => !newFolders.some(existing => this.uriIdentityService.extUri.isEqual(existing.uri, folderToAdd.uri)))
@@ -140,7 +167,9 @@ export class SessionsWorkspaceContextService extends Disposable implements IWork
 
 		// Compute change event
 		const added = newFolders.filter(folder => !currentFolders.some(existing => this.uriIdentityService.extUri.isEqual(existing.uri, folder.uri)));
+		consoleObservableLogger.debug(`_doUpdateFolders(foldersToAdd=${foldersToAdd},foldersToRemove=${foldersToRemove},index=${index}): added → ${added}`);
 		const removed = currentFolders.filter(folder => !newFolders.some(existing => this.uriIdentityService.extUri.isEqual(existing.uri, folder.uri)));
+		consoleObservableLogger.debug(`_doUpdateFolders(foldersToAdd=${foldersToAdd},foldersToRemove=${foldersToRemove},index=${index}): removed → ${removed}`);
 		const changed: IWorkspaceFolder[] = [];
 		const changes: IWorkspaceFoldersChangeEvent = { added, removed, changed };
 
@@ -159,7 +188,9 @@ export class SessionsWorkspaceContextService extends Disposable implements IWork
 
 		// Update workspace
 		const workspaceIdentifier = getWorkspaceIdentifier(this.workspace.configuration!);
+		consoleObservableLogger.debug(`_doUpdateFolders(foldersToAdd=${foldersToAdd},foldersToRemove=${foldersToRemove},index=${index}): workspaceIdentifier → ${workspaceIdentifier}`);
 		const workspace = new Workspace(workspaceIdentifier.id, newFolders, false, workspaceIdentifier.configPath, uri => this.uriIdentityService.extUri.ignorePathCasing(uri), this.workspace.name);
+		consoleObservableLogger.debug(`_doUpdateFolders(foldersToAdd=${foldersToAdd},foldersToRemove=${foldersToRemove},index=${index}): workspace → ${workspace}`);
 		this.workspace.update(workspace);
 
 		// Fire did change event

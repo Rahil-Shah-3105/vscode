@@ -5,6 +5,7 @@
 
 import './media/preferencesEditor.css';
 import * as DOM from '../../../../base/browser/dom.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { localize } from '../../../../nls.js';
 import { IContextKey, IContextKeyService } from '../../../../platform/contextkey/common/contextkey.js';
 import { IInstantiationService } from '../../../../platform/instantiation/common/instantiation.js';
@@ -60,12 +61,14 @@ export class PreferencesEditor extends EditorPane {
 		@IContextKeyService contextKeyService: IContextKeyService,
 	) {
 		super(PreferencesEditor.ID, group, telemetryService, themeService, storageService);
+		consoleObservableLogger.debug(`>>> Entering constructor(group=${group},telemetryService=${telemetryService},themeService=${themeService},storageService=${storageService},instantiationService=${instantiationService},contextKeyService=${contextKeyService})`);
 
 		this.searchFocusContextKey = CONTEXT_PREFERENCES_SEARCH_FOCUS.bindTo(contextKeyService);
 
 		this.element = DOM.$('.preferences-editor');
 		const headerContainer = DOM.append(this.element, DOM.$('.preferences-editor-header'));
 
+		consoleObservableLogger.debug(`constructor(group=${group},telemetryService=${telemetryService},themeService=${themeService},storageService=${storageService},instantiationService=${instantiationService},contextKeyService=${contextKeyService}): headerContainer → ${headerContainer}`);
 		const searchContainer = DOM.append(headerContainer, DOM.$('.search-container'));
 		this.searchWidget = this._register(this.instantiationService.createInstance(SearchWidget, searchContainer, {
 			focusKey: this.searchFocusContextKey,
@@ -74,6 +77,7 @@ export class PreferencesEditor extends EditorPane {
 			})
 		}));
 		this._register(Event.debounce(this.searchWidget.onDidChange, () => undefined, 300)(() => {
+			consoleObservableLogger.debug(`constructor(group=${group},telemetryService=${telemetryService},themeService=${themeService},storageService=${storageService},instantiationService=${instantiationService},contextKeyService=${contextKeyService}): searchContainer → ${searchContainer}`);
 			this.preferencesEditorPane.value?.search(this.searchWidget.getValue());
 		}));
 
@@ -85,22 +89,29 @@ export class PreferencesEditor extends EditorPane {
 			ariaRole: 'tablist',
 		}));
 		this.onDidChangePreferencesEditorPane(this.editorPanesRegistry.getPreferencesEditorPanes(), []);
+		consoleObservableLogger.debug(`constructor(group=${group},telemetryService=${telemetryService},themeService=${themeService},storageService=${storageService},instantiationService=${instantiationService},contextKeyService=${contextKeyService}): preferencesTabsContainer → ${preferencesTabsContainer}`);
 		this._register(this.editorPanesRegistry.onDidRegisterPreferencesEditorPanes(descriptors => this.onDidChangePreferencesEditorPane(descriptors, [])));
 		this._register(this.editorPanesRegistry.onDidDeregisterPreferencesEditorPanes(descriptors => this.onDidChangePreferencesEditorPane([], descriptors)));
 
+		consoleObservableLogger.debug(`<<< Exiting constructor(group=${group},telemetryService=${telemetryService},themeService=${themeService},storageService=${storageService},instantiationService=${instantiationService},contextKeyService=${contextKeyService})`);
 		this.bodyElement = DOM.append(this.element, DOM.$('.preferences-editor-body'));
 	}
 
 	protected createEditor(parent: HTMLElement): void {
+		consoleObservableLogger.debug(`>>> Entering createEditor(parent=${parent})`);
 		DOM.append(parent, this.element);
+		consoleObservableLogger.debug(`<<< Exiting createEditor(parent=${parent})`);
 	}
 
 	layout(dimension: DOM.Dimension): void {
+		consoleObservableLogger.debug(`>>> Entering layout(dimension=${dimension})`);
 		this.dimension = dimension;
 		this.searchWidget.layout(dimension);
+		consoleObservableLogger.debug(`layout(dimension=${dimension}): this.dimension → ${this.dimension}`);
 		this.searchWidget.inputBox.inputElement.style.paddingRight = `12px`;
 
 		this.preferencesEditorPane.value?.layout(new DOM.Dimension(this.bodyElement.clientWidth, dimension.height - 87 /* header height */));
+		consoleObservableLogger.debug(`<<< Exiting layout(dimension=${dimension})`);
 	}
 
 	override async setInput(input: EditorInput, options: IEditorOptions | undefined, context: IEditorOpenContext, token: CancellationToken): Promise<void> {
@@ -112,19 +123,23 @@ export class PreferencesEditor extends EditorPane {
 
 	private onDidChangePreferencesEditorPane(toAdd: readonly IPreferencesEditorPaneDescriptor[], toRemove: readonly IPreferencesEditorPaneDescriptor[]): void {
 		for (const desc of toRemove) {
+			consoleObservableLogger.debug(`>>> Entering onDidChangePreferencesEditorPane(toAdd=${toAdd},toRemove=${toRemove})`);
 			const index = this.preferencesTabActions.findIndex(action => action.id === desc.id);
 			if (index !== -1) {
 				this.preferencesTabActionBar.pull(index);
 				this.preferencesTabActions[index].dispose();
 				this.preferencesTabActions.splice(index, 1);
+			consoleObservableLogger.debug(`<<< Exiting onDidChangePreferencesEditorPane(toAdd=${toAdd},toRemove=${toRemove})`);
 			}
 		}
 		if (toAdd.length > 0) {
 			const all = this.editorPanesRegistry.getPreferencesEditorPanes();
+			consoleObservableLogger.debug(`onDidChangePreferencesEditorPane(toAdd=${toAdd},toRemove=${toRemove}): all → ${all}`);
 			for (const desc of toAdd) {
 				const index = all.findIndex(action => action.id === desc.id);
 				if (index !== -1) {
 					const action = new PreferenceTabAction(desc, () => this.onDidSelectPreferencesEditorPane(desc.id));
+					consoleObservableLogger.debug(`onDidChangePreferencesEditorPane(toAdd=${toAdd},toRemove=${toRemove}): action → ${action}`);
 					this.preferencesTabActions.splice(index, 0, action);
 					this.preferencesTabActionBar.push(action, { index });
 				}
@@ -135,11 +150,13 @@ export class PreferencesEditor extends EditorPane {
 	private onDidSelectPreferencesEditorPane(id: string): void {
 		let selectedAction: PreferenceTabAction | undefined;
 		for (const action of this.preferencesTabActions) {
+			consoleObservableLogger.debug(`>>> Entering onDidSelectPreferencesEditorPane(id=${id})`);
 			if (action.id === id) {
 				action.checked = true;
 				selectedAction = action;
 			} else {
 				action.checked = false;
+			consoleObservableLogger.debug(`<<< Exiting onDidSelectPreferencesEditorPane(id=${id})`);
 			}
 		}
 
@@ -160,15 +177,20 @@ export class PreferencesEditor extends EditorPane {
 		DOM.clearNode(this.bodyElement);
 
 		if (descriptor) {
+			consoleObservableLogger.debug(`>>> Entering renderBody(descriptor=${descriptor})`);
 			const editorPane = this.instantiationService.createInstance<IPreferencesEditorPane>(descriptor.ctorDescriptor.ctor);
 			this.preferencesEditorPane.value = editorPane;
+			consoleObservableLogger.debug(`renderBody(descriptor=${descriptor}): editorPane → ${editorPane}`);
 			this.bodyElement.appendChild(editorPane.getDomNode());
+			consoleObservableLogger.debug(`<<< Exiting renderBody(descriptor=${descriptor})`);
 		}
 	}
 
 	override dispose(): void {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		super.dispose();
 		this.preferencesTabActions.forEach(action => action.dispose());
+		consoleObservableLogger.debug('<<< Exiting dispose()');
 	}
 }
 

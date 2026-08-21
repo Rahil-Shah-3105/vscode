@@ -12,6 +12,7 @@ import * as strings from '../../../../base/common/strings.js';
 import * as languages from '../../../../editor/common/languages.js';
 import { IRange } from '../../../../editor/common/core/range.js';
 import * as nls from '../../../../nls.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { createActionViewItem } from '../../../../platform/actions/browser/menuEntryActionViewItem.js';
 import { IMenu, MenuItemAction, SubmenuItemAction } from '../../../../platform/actions/common/actions.js';
 import { IContextKeyService } from '../../../../platform/contextkey/common/contextkey.js';
@@ -30,6 +31,8 @@ const COLLAPSE_ACTION_CLASS = 'expand-review-action ' + ThemeIcon.asClassName(co
 const DELETE_ACTION_CLASS = 'expand-review-action ' + ThemeIcon.asClassName(Codicon.trashcan);
 
 function threadHasComments(comments: ReadonlyArray<languages.Comment> | undefined): comments is ReadonlyArray<languages.Comment> {
+	consoleObservableLogger.debug(`>>> Entering threadHasComments(comments=${comments})`);
+	consoleObservableLogger.debug(`<<< Exiting threadHasComments(comments=${comments})`);
 	return !!comments && comments.length > 0;
 }
 
@@ -104,13 +107,17 @@ export class CommentThreadHeader<T = IRange> extends Disposable {
 	}
 
 	updateCommentThread(commentThread: languages.CommentThread<T>) {
+		consoleObservableLogger.debug(`>>> Entering updateCommentThread(commentThread=${commentThread})`);
 		this._commentThread = commentThread;
 
 		this._actionbarWidget.context = this._commentThread;
+		consoleObservableLogger.debug(`updateCommentThread(commentThread=${commentThread}): this._commentThread → ${this._commentThread}`);
 		this.createThreadLabel();
+		consoleObservableLogger.debug(`<<< Exiting updateCommentThread(commentThread=${commentThread})`);
 	}
 
 	createThreadLabel() {
+		consoleObservableLogger.debug('>>> Entering createThreadLabel()');
 		let label: string | undefined;
 		label = this._commentThread.label;
 
@@ -123,20 +130,26 @@ export class CommentThreadHeader<T = IRange> extends Disposable {
 		if (label) {
 			this._headingLabel.textContent = strings.escape(label);
 			this._headingLabel.setAttribute('aria-label', label);
+			consoleObservableLogger.debug('<<< Exiting createThreadLabel()');
 		}
 	}
 
 	updateHeight(headHeight: number) {
+		consoleObservableLogger.debug(`>>> Entering updateHeight(headHeight=${headHeight})`);
 		this._headElement.style.height = `${headHeight}px`;
 		this._headElement.style.lineHeight = this._headElement.style.height;
+		consoleObservableLogger.debug(`<<< Exiting updateHeight(headHeight=${headHeight})`);
 	}
 
 	private onContextMenu(e: MouseEvent) {
+		consoleObservableLogger.debug(`>>> Entering onContextMenu(e=${e})`);
 		const actions = this._commentMenus.getCommentThreadTitleContextActions(this._contextKeyService);
 		if (!actions.length) {
+			consoleObservableLogger.debug(`onContextMenu(e=${e}): actions → ${actions}`);
 			return;
 		}
 		const event = new StandardMouseEvent(dom.getWindow(this._headElement), e);
+		consoleObservableLogger.debug(`onContextMenu(e=${e}): event → ${event}`);
 		if (!this._contextMenuActionRunner) {
 			this._contextMenuActionRunner = this._register(new ActionRunner());
 		}
@@ -152,5 +165,6 @@ export class CommentThreadHeader<T = IRange> extends Disposable {
 				};
 			},
 		});
+		consoleObservableLogger.debug(`<<< Exiting onContextMenu(e=${e})`);
 	}
 }

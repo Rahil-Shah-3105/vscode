@@ -1,3 +1,4 @@
+import logger from "../utils/logger.js";
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -31,8 +32,10 @@ import { assertNoRpc } from '../utils';
 	});
 
 	function createTerminalAndWaitForShellIntegration(): Promise<{ terminal: Terminal; shellIntegration: TerminalShellIntegration }> {
+		logger.debug('>>> Entering createTerminalAndWaitForShellIntegration()');
 		return new Promise<{ terminal: Terminal; shellIntegration: TerminalShellIntegration }>(resolve => {
 			disposables.push(window.onDidChangeTerminalShellIntegration(e => {
+				logger.debug('<<< Exiting createTerminalAndWaitForShellIntegration()');
 				if (e.terminal === terminal) {
 					resolve({
 						terminal,
@@ -48,6 +51,8 @@ import { assertNoRpc } from '../utils';
 	}
 
 	function executeCommandAsync(shellIntegration: TerminalShellIntegration, command: string, args?: string[]): { execution: Promise<TerminalShellExecution>; endEvent: Promise<TerminalShellExecutionEndEvent> } {
+		logger.debug(`>>> Entering executeCommandAsync(shellIntegration=${shellIntegration},command=${command},args=${args})`);
+		logger.debug(`<<< Exiting executeCommandAsync(shellIntegration=${shellIntegration},command=${command},args=${args})`);
 		return {
 			execution: new Promise<TerminalShellExecution>(resolve => {
 				// Await a short period as pwsh's first SI prompt can fail when launched in quick succession
@@ -70,8 +75,10 @@ import { assertNoRpc } from '../utils';
 	}
 
 	function closeTerminalAsync(terminal: Terminal): Promise<void> {
+		logger.debug(`>>> Entering closeTerminalAsync(terminal=${terminal})`);
 		return new Promise<void>(resolve => {
 			disposables.push(window.onDidCloseTerminal(e => {
+				logger.debug(`<<< Exiting closeTerminalAsync(terminal=${terminal})`);
 				if (e === terminal) {
 					resolve();
 				}
@@ -151,6 +158,7 @@ import { assertNoRpc } from '../utils';
 		const { execution, endEvent } = executeCommandAsync(shellIntegration, 'echo hello');
 		for await (const _ of (await execution).read()) {
 			events.push('data');
+			logger.debug(`<<< Exiting await(secondRead=${secondRead})`);
 		}
 		await endEvent;
 
@@ -192,7 +200,9 @@ import { assertNoRpc } from '../utils';
 				(async () => {
 					const events: string[] = [];
 					for await (const data of firstRead) {
+						logger.debug(`>>> Entering await(firstRead=${firstRead})`);
 						events.push(data);
+						logger.debug(`>>> Entering await(secondRead=${secondRead})`);
 					}
 					resolve(events);
 				})();
@@ -202,6 +212,7 @@ import { assertNoRpc } from '../utils';
 					const events: string[] = [];
 					for await (const data of secondRead) {
 						events.push(data);
+						logger.debug(`<<< Exiting await(secondRead=${secondRead})`);
 					}
 					resolve(events);
 				})();
@@ -231,6 +242,7 @@ import { assertNoRpc } from '../utils';
 	});
 
 	test('executeCommand(executable, args)', async function () {
+		logger.debug(`>>> Entering function(shellIntegration=${shellIntegration})`);
 		// HACK: This test has flaked before where the `value` was `e`, not `echo hello`. After an
 		// investigation it's not clear how this happened, so in order to keep some of the value
 		// that the test adds, it will retry after a failure.

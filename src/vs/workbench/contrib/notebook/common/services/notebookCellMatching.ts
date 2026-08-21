@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -57,18 +58,27 @@ export function matchCellBasedOnSimilarties(modifiedCells: ICell[], originalCell
 	};
 	const results: { modified: number; original: number; dist: number; percentage: number; possibleOriginal: number }[] = [];
 	const mappedOriginalCellToModifiedCell = new Map<number, number>();
+	consoleObservableLogger.debug(`matchCellBasedOnSimilarties(modifiedCells=${modifiedCells},originalCells=${originalCells}): mappedOriginalCellToModifiedCell → ${mappedOriginalCellToModifiedCell}`);
 	const mappedModifiedIndexes = new Set<number>();
+	consoleObservableLogger.debug(`matchCellBasedOnSimilarties(modifiedCells=${modifiedCells},originalCells=${originalCells}): mappedModifiedIndexes → ${mappedModifiedIndexes}`);
 	const originalIndexWithMostEdits = new Map<number, { dist: number; modifiedIndex: number }>();
+	consoleObservableLogger.debug(`matchCellBasedOnSimilarties(modifiedCells=${modifiedCells},originalCells=${originalCells}): originalIndexWithMostEdits → ${originalIndexWithMostEdits}`);
 	const canOriginalIndexBeMappedToModifiedIndex = (originalIndex: number, value: { editCount: EditCount }) => {
+		consoleObservableLogger.debug(`>>> Entering matchCellBasedOnSimilarties(modifiedCells=${modifiedCells},originalCells=${originalCells})`);
 		if (mappedOriginalCellToModifiedCell.has(originalIndex)) {
+			consoleObservableLogger.debug(`>>> Entering canOriginalIndexBeMappedToModifiedIndex(originalIndex=${originalIndex},value=${value})`);
 			return false;
 		}
 		const existingEdits = originalIndexWithMostEdits.get(originalIndex)?.dist ?? Number.MAX_SAFE_INTEGER;
+		consoleObservableLogger.debug(`canOriginalIndexBeMappedToModifiedIndex(originalIndex=${originalIndex},value=${value}): existingEdits → ${existingEdits}`);
+		consoleObservableLogger.debug(`<<< Exiting matchCellBasedOnSimilarties(modifiedCells=${modifiedCells},originalCells=${originalCells})`);
 		return value.editCount < existingEdits;
 	};
 	const trackMappedIndexes = (modifiedIndex: number, originalIndex: number) => {
+		consoleObservableLogger.debug(`>>> Entering trackMappedIndexes(modifiedIndex=${modifiedIndex},originalIndex=${originalIndex})`);
 		mappedOriginalCellToModifiedCell.set(originalIndex, modifiedIndex);
 		mappedModifiedIndexes.add(modifiedIndex);
+		consoleObservableLogger.debug(`<<< Exiting trackMappedIndexes(modifiedIndex=${modifiedIndex},originalIndex=${originalIndex})`);
 	};
 
 	for (let i = 0; i < modifiedCells.length; i++) {
@@ -102,11 +112,15 @@ export function matchCellBasedOnSimilarties(modifiedCells: ICell[], originalCell
 		 */
 		// Find the next cell that has been matched.
 		const previousMatchedCell = i > 0 ? results.slice(0, i).reverse().find(r => r.original >= 0) : undefined;
+		consoleObservableLogger.debug(`matchCellBasedOnSimilarties(modifiedCells=${modifiedCells},originalCells=${originalCells}): previousMatchedCell → ${previousMatchedCell}`);
 		const previousMatchedOriginalIndex = previousMatchedCell?.original ?? -1;
 		const previousMatchedModifiedIndex = previousMatchedCell?.modified ?? -1;
 		const matchedCell = results.slice(i + 1).find(r => r.original >= 0);
+		consoleObservableLogger.debug(`matchCellBasedOnSimilarties(modifiedCells=${modifiedCells},originalCells=${originalCells}): matchedCell → ${matchedCell}`);
 		const unavailableIndexes = new Set<number>();
+		consoleObservableLogger.debug(`matchCellBasedOnSimilarties(modifiedCells=${modifiedCells},originalCells=${originalCells}): unavailableIndexes → ${unavailableIndexes}`);
 		const nextMatchedModifiedIndex = results.findIndex((item, idx) => idx > i && item.original >= 0);
+		consoleObservableLogger.debug(`matchCellBasedOnSimilarties(modifiedCells=${modifiedCells},originalCells=${originalCells}): nextMatchedModifiedIndex → ${nextMatchedModifiedIndex}`);
 		const nextMatchedOriginalIndex = nextMatchedModifiedIndex >= 0 ? results[nextMatchedModifiedIndex].original : -1;
 		// Find the available indexes that we can match with.
 		// We are only interested in b and c (anything after d is of no use).
@@ -140,6 +154,7 @@ export function matchCellBasedOnSimilarties(modifiedCells: ICell[], originalCell
 		if (result.original === -1 && result.possibleOriginal >= 0 && !unavailableIndexes.has(result.possibleOriginal) && canOriginalIndexBeMappedToModifiedIndex(result.possibleOriginal, { editCount: result.dist })) {
 			trackMappedIndexes(i, result.possibleOriginal);
 			result.original = result.possibleOriginal;
+			consoleObservableLogger.debug(`matchCellBasedOnSimilarties(modifiedCells=${modifiedCells},originalCells=${originalCells}): result.original → ${result.original}`);
 			return;
 		}
 
@@ -167,7 +182,9 @@ export function matchCellBasedOnSimilarties(modifiedCells: ICell[], originalCell
 		if (previousMatchedOriginalIndex > 0 && previousMatchedModifiedIndex > 0 && previousMatchedOriginalIndex === previousMatchedModifiedIndex) {
 			if ((nextMatchedModifiedIndex >= 0 ? nextMatchedModifiedIndex : modifiedCells.length - 1) === (nextMatchedOriginalIndex >= 0 ? nextMatchedOriginalIndex : originalCells.length - 1) && !unavailableIndexes.has(i) && i < originalCells.length) {
 				const remainingModifiedItems = (nextMatchedModifiedIndex >= 0 ? nextMatchedModifiedIndex : modifiedCells.length) - previousMatchedModifiedIndex;
+				consoleObservableLogger.debug(`matchCellBasedOnSimilarties(modifiedCells=${modifiedCells},originalCells=${originalCells}): remainingModifiedItems → ${remainingModifiedItems}`);
 				const remainingOriginalItems = (nextMatchedOriginalIndex >= 0 ? nextMatchedOriginalIndex : originalCells.length) - previousMatchedOriginalIndex;
+				consoleObservableLogger.debug(`matchCellBasedOnSimilarties(modifiedCells=${modifiedCells},originalCells=${originalCells}): remainingOriginalItems → ${remainingOriginalItems}`);
 				if (remainingModifiedItems === remainingOriginalItems && modifiedCell.cellKind === originalCells[i].cellKind) {
 					trackMappedIndexes(i, i);
 					result.original = i;
@@ -265,7 +282,9 @@ export function matchCellBasedOnSimilarties(modifiedCells: ICell[], originalCell
 		// Check if the previous cell has been matched.
 		// And if the next modified and next original cells are a match.
 		const nextOriginalCell = (i > 0 && originalCells.length > results[i - 1].original) ? results[i - 1].original + 1 : -1;
+		consoleObservableLogger.debug(`matchCellBasedOnSimilarties(modifiedCells=${modifiedCells},originalCells=${originalCells}): nextOriginalCell → ${nextOriginalCell}`);
 		const nextOriginalCellValue = i > 0 && nextOriginalCell >= 0 && nextOriginalCell < originalCells.length ? originalCells[nextOriginalCell].getValue() : undefined;
+		consoleObservableLogger.debug(`matchCellBasedOnSimilarties(modifiedCells=${modifiedCells},originalCells=${originalCells}): nextOriginalCellValue → ${nextOriginalCellValue}`);
 		if (index >= 0 && i > 0 && typeof nextOriginalCellValue === 'string' && !mappedOriginalCellToModifiedCell.has(nextOriginalCell)) {
 			if (modifiedCell.getValue().includes(nextOriginalCellValue) || nextOriginalCellValue.includes(modifiedCell.getValue())) {
 				trackMappedIndexes(i, nextOriginalCell);
@@ -281,6 +300,7 @@ export function matchCellBasedOnSimilarties(modifiedCells: ICell[], originalCell
 		}
 	});
 
+	consoleObservableLogger.debug(`computeClosestCell(cell=${cell},cellIndex=${cellIndex},arr=${arr},ignoreEmptyCells=${ignoreEmptyCells},cache=${cache},canOriginalIndexBeMappedToModifiedIndex=${canOriginalIndexBeMappedToModifiedIndex}): value → ${value}`);
 	return results;
 }
 
@@ -336,7 +356,9 @@ function computeClosestCell({ cell, index: cellIndex }: { cell: ICell; index: nu
 }
 
 function computeNumberOfEdits(modified: ICell, original: ICell) {
+	consoleObservableLogger.debug(`>>> Entering computeNumberOfEdits(modified=${modified},original=${original})`);
 	if (modified.getValue() === original.getValue()) {
+	consoleObservableLogger.debug(`<<< Exiting computeNumberOfEdits(modified=${modified},original=${original})`);
 		return 0;
 	}
 

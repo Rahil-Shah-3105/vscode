@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -26,25 +27,36 @@ export class ViewModelEventDispatcher extends Disposable {
 
 	constructor() {
 		super();
+		consoleObservableLogger.debug('>>> Entering constructor()');
 		this._eventHandlers = [];
 		this._viewEventQueue = null;
+		consoleObservableLogger.debug(`constructor(): this._eventHandlers → ${this._eventHandlers}`);
 		this._isConsumingViewEventQueue = false;
 		this._collector = null;
+		consoleObservableLogger.debug(`constructor(): this._viewEventQueue → ${this._viewEventQueue}`);
 		this._collectorCnt = 0;
 		this._outgoingEvents = [];
+		consoleObservableLogger.debug(`constructor(oldHasFocus=${oldHasFocus},hasFocus=${hasFocus}): this.oldHasFocus → ${this.oldHasFocus}`);
+		consoleObservableLogger.debug(`constructor(): this.outgoingEvents → ${this.outgoingEvents}`);
+		consoleObservableLogger.debug('<<< Exiting constructor()');
 	}
 
 	public emitOutgoingEvent(e: OutgoingViewModelEvent): void {
+		consoleObservableLogger.debug(`>>> Entering emitOutgoingEvent(e=${e})`);
 		this._addOutgoingEvent(e);
 		this._emitOutgoingEvents();
+		consoleObservableLogger.debug(`<<< Exiting emitOutgoingEvent(e=${e})`);
 	}
 
 	private _addOutgoingEvent(e: OutgoingViewModelEvent): void {
 		for (let i = 0, len = this._outgoingEvents.length; i < len; i++) {
+			consoleObservableLogger.debug(`>>> Entering _addOutgoingEvent(e=${e})`);
 			const mergeResult = (this._outgoingEvents[i].kind === e.kind ? this._outgoingEvents[i].attemptToMerge(e) : null);
 			if (mergeResult) {
+				consoleObservableLogger.debug(`_addOutgoingEvent(e=${e}): mergeResult → ${mergeResult}`);
 				this._outgoingEvents[i] = mergeResult;
 				return;
+			consoleObservableLogger.debug(`<<< Exiting _addOutgoingEvent(e=${e})`);
 			}
 		}
 		// not merged
@@ -53,6 +65,7 @@ export class ViewModelEventDispatcher extends Disposable {
 
 	private _emitOutgoingEvents(): void {
 		while (this._outgoingEvents.length > 0) {
+			consoleObservableLogger.debug('>>> Entering _emitOutgoingEvents()');
 			if (this._collector || this._isConsumingViewEventQueue) {
 				// right now collecting or emitting view events, so let's postpone emitting
 				return;
@@ -62,13 +75,16 @@ export class ViewModelEventDispatcher extends Disposable {
 				continue;
 			}
 			this._onEvent.fire(event);
+			consoleObservableLogger.debug(`_emitOutgoingEvents(): event → ${event}`);
 		}
 	}
 
 	public addViewEventHandler(eventHandler: ViewEventHandler): void {
 		for (let i = 0, len = this._eventHandlers.length; i < len; i++) {
+			consoleObservableLogger.debug(`>>> Entering addViewEventHandler(eventHandler=${eventHandler})`);
 			if (this._eventHandlers[i] === eventHandler) {
 				console.warn('Detected duplicate listener in ViewEventDispatcher', eventHandler);
+			consoleObservableLogger.debug(`<<< Exiting addViewEventHandler(eventHandler=${eventHandler})`);
 			}
 		}
 		this._eventHandlers.push(eventHandler);
@@ -76,8 +92,10 @@ export class ViewModelEventDispatcher extends Disposable {
 
 	public removeViewEventHandler(eventHandler: ViewEventHandler): void {
 		for (let i = 0; i < this._eventHandlers.length; i++) {
+			consoleObservableLogger.debug(`>>> Entering removeViewEventHandler(eventHandler=${eventHandler})`);
 			if (this._eventHandlers[i] === eventHandler) {
 				this._eventHandlers.splice(i, 1);
+				consoleObservableLogger.debug(`<<< Exiting removeViewEventHandler(eventHandler=${eventHandler})`);
 				break;
 			}
 		}
@@ -86,6 +104,7 @@ export class ViewModelEventDispatcher extends Disposable {
 	public beginEmitViewEvents(): ViewModelEventsCollector {
 		this._collectorCnt++;
 		if (this._collectorCnt === 1) {
+			consoleObservableLogger.debug('>>> Entering beginEmitViewEvents()');
 			this._collector = new ViewModelEventsCollector();
 		}
 		return this._collector!;
@@ -94,61 +113,77 @@ export class ViewModelEventDispatcher extends Disposable {
 	public endEmitViewEvents(): void {
 		this._collectorCnt--;
 		if (this._collectorCnt === 0) {
+			consoleObservableLogger.debug('>>> Entering endEmitViewEvents()');
 			const outgoingEvents = this._collector!.outgoingEvents;
 			const viewEvents = this._collector!.viewEvents;
 			this._collector = null;
 
+			consoleObservableLogger.debug(`endEmitViewEvents(): this._collector → ${this._collector}`);
 			for (const outgoingEvent of outgoingEvents) {
 				this._addOutgoingEvent(outgoingEvent);
 			}
 
 			if (viewEvents.length > 0) {
 				this._emitMany(viewEvents);
+			consoleObservableLogger.debug('<<< Exiting endEmitViewEvents()');
 			}
 		}
 		this._emitOutgoingEvents();
 	}
 
 	public emitSingleViewEvent(event: ViewEvent): void {
+		consoleObservableLogger.debug(`>>> Entering emitSingleViewEvent(event=${event})`);
 		try {
 			const eventsCollector = this.beginEmitViewEvents();
+			consoleObservableLogger.debug(`emitSingleViewEvent(event=${event}): eventsCollector → ${eventsCollector}`);
 			eventsCollector.emitViewEvent(event);
 		} finally {
 			this.endEmitViewEvents();
 		}
+		consoleObservableLogger.debug(`<<< Exiting emitSingleViewEvent(event=${event})`);
 	}
 
 	private _emitMany(events: ViewEvent[]): void {
 		if (this._viewEventQueue) {
+			consoleObservableLogger.debug(`>>> Entering _emitMany(events=${events})`);
+			consoleObservableLogger.debug(`<<< Exiting _emitMany(events=${events})`);
 			this._viewEventQueue = this._viewEventQueue.concat(events);
 		} else {
 			this._viewEventQueue = events;
 		}
 
+		consoleObservableLogger.debug(`_emitMany(events=${events}): this._viewEventQueue → ${this._viewEventQueue}`);
 		if (!this._isConsumingViewEventQueue) {
 			this._consumeViewEventQueue();
 		}
 	}
 
 	private _consumeViewEventQueue(): void {
+		consoleObservableLogger.debug('>>> Entering _consumeViewEventQueue()');
 		try {
 			this._isConsumingViewEventQueue = true;
 			this._doConsumeQueue();
+			consoleObservableLogger.debug(`_consumeViewEventQueue(): this._isConsumingViewEventQueue → ${this._isConsumingViewEventQueue}`);
 		} finally {
 			this._isConsumingViewEventQueue = false;
 		}
+		consoleObservableLogger.debug('<<< Exiting _consumeViewEventQueue()');
 	}
 
 	private _doConsumeQueue(): void {
 		while (this._viewEventQueue) {
+			consoleObservableLogger.debug('>>> Entering _doConsumeQueue()');
 			// Empty event queue, as events might come in while sending these off
 			const events = this._viewEventQueue;
 			this._viewEventQueue = null;
 
+			consoleObservableLogger.debug(`_doConsumeQueue(): this._viewEventQueue → ${this._viewEventQueue}`);
 			// Use a clone of the event handlers list, as they might remove themselves
 			const eventHandlers = this._eventHandlers.slice(0);
+			consoleObservableLogger.debug(`_doConsumeQueue(): eventHandlers → ${eventHandlers}`);
 			for (const eventHandler of eventHandlers) {
 				eventHandler.handleEvents(events);
+				consoleObservableLogger.debug('<<< Exiting _doConsumeQueue()');
 			}
 		}
 	}
@@ -165,7 +200,9 @@ export class ViewModelEventsCollector {
 	}
 
 	public emitViewEvent(event: ViewEvent) {
+		consoleObservableLogger.debug(`>>> Entering emitViewEvent(event=${event})`);
 		this.viewEvents.push(event);
+		consoleObservableLogger.debug(`<<< Exiting emitViewEvent(event=${event})`);
 	}
 
 	public emitOutgoingEvent(e: OutgoingViewModelEvent): void {
@@ -224,20 +261,28 @@ export class ContentSizeChangedEvent implements IContentSizeChangedEvent {
 	readonly contentHeightChanged: boolean;
 
 	constructor(oldContentWidth: number, oldContentHeight: number, contentWidth: number, contentHeight: number) {
+		consoleObservableLogger.debug(`>>> Entering constructor(oldContentWidth=${oldContentWidth},oldContentHeight=${oldContentHeight},contentWidth=${contentWidth},contentHeight=${contentHeight})`);
 		this._oldContentWidth = oldContentWidth;
 		this._oldContentHeight = oldContentHeight;
 		this.contentWidth = contentWidth;
+		consoleObservableLogger.debug(`constructor(oldContentWidth=${oldContentWidth},oldContentHeight=${oldContentHeight},contentWidth=${contentWidth},contentHeight=${contentHeight}): this._oldContentWidth → ${this._oldContentWidth}`);
 		this.contentHeight = contentHeight;
 		this.contentWidthChanged = (this._oldContentWidth !== this.contentWidth);
+		consoleObservableLogger.debug(`constructor(oldContentWidth=${oldContentWidth},oldContentHeight=${oldContentHeight},contentWidth=${contentWidth},contentHeight=${contentHeight}): this._oldContentHeight → ${this._oldContentHeight}`);
 		this.contentHeightChanged = (this._oldContentHeight !== this.contentHeight);
+		consoleObservableLogger.debug(`<<< Exiting constructor(oldContentWidth=${oldContentWidth},oldContentHeight=${oldContentHeight},contentWidth=${contentWidth},contentHeight=${contentHeight})`);
 	}
 
 	public isNoOp(): boolean {
+		consoleObservableLogger.debug('>>> Entering isNoOp()');
+		consoleObservableLogger.debug('<<< Exiting isNoOp()');
 		return (!this.contentWidthChanged && !this.contentHeightChanged);
 	}
 
 	public attemptToMerge(other: OutgoingViewModelEvent): OutgoingViewModelEvent | null {
 		if (other.kind !== this.kind) {
+			consoleObservableLogger.debug(`>>> Entering attemptToMerge(other=${other})`);
+		consoleObservableLogger.debug(`<<< Exiting attemptToMerge(other=${other})`);
 			return null;
 		}
 		return new ContentSizeChangedEvent(this._oldContentWidth, this._oldContentHeight, other.contentWidth, other.contentHeight);
@@ -252,8 +297,10 @@ export class FocusChangedEvent {
 	readonly hasFocus: boolean;
 
 	constructor(oldHasFocus: boolean, hasFocus: boolean) {
+		consoleObservableLogger.debug(`>>> Entering constructor(oldHasFocus=${oldHasFocus},hasFocus=${hasFocus})`);
 		this.oldHasFocus = oldHasFocus;
 		this.hasFocus = hasFocus;
+		consoleObservableLogger.debug(`constructor(oldHasFocus=${oldHasFocus},hasFocus=${hasFocus}): this.hasFocus → ${this.hasFocus}`);
 	}
 
 	public isNoOp(): boolean {
@@ -315,20 +362,27 @@ export class ScrollChangedEvent {
 		oldScrollWidth: number, oldScrollLeft: number, oldScrollHeight: number, oldScrollTop: number,
 		scrollWidth: number, scrollLeft: number, scrollHeight: number, scrollTop: number,
 	) {
+		consoleObservableLogger.debug(`>>> Entering constructor(oldScrollWidth=${oldScrollWidth},oldScrollLeft=${oldScrollLeft},oldScrollHeight=${oldScrollHeight},oldScrollTop=${oldScrollTop},scrollWidth=${scrollWidth},scrollLeft=${scrollLeft},scrollHeight=${scrollHeight},scrollTop=${scrollTop})`);
 		this._oldScrollWidth = oldScrollWidth;
 		this._oldScrollLeft = oldScrollLeft;
 		this._oldScrollHeight = oldScrollHeight;
+		consoleObservableLogger.debug(`constructor(oldScrollWidth=${oldScrollWidth},oldScrollLeft=${oldScrollLeft},oldScrollHeight=${oldScrollHeight},oldScrollTop=${oldScrollTop},scrollWidth=${scrollWidth},scrollLeft=${scrollLeft},scrollHeight=${scrollHeight},scrollTop=${scrollTop}): this._oldScrollWidth → ${this._oldScrollWidth}`);
 		this._oldScrollTop = oldScrollTop;
 
+		consoleObservableLogger.debug(`constructor(oldScrollWidth=${oldScrollWidth},oldScrollLeft=${oldScrollLeft},oldScrollHeight=${oldScrollHeight},oldScrollTop=${oldScrollTop},scrollWidth=${scrollWidth},scrollLeft=${scrollLeft},scrollHeight=${scrollHeight},scrollTop=${scrollTop}): this._oldScrollLeft → ${this._oldScrollLeft}`);
 		this.scrollWidth = scrollWidth;
 		this.scrollLeft = scrollLeft;
+		consoleObservableLogger.debug(`constructor(oldScrollWidth=${oldScrollWidth},oldScrollLeft=${oldScrollLeft},oldScrollHeight=${oldScrollHeight},oldScrollTop=${oldScrollTop},scrollWidth=${scrollWidth},scrollLeft=${scrollLeft},scrollHeight=${scrollHeight},scrollTop=${scrollTop}): this._oldScrollHeight → ${this._oldScrollHeight}`);
 		this.scrollHeight = scrollHeight;
 		this.scrollTop = scrollTop;
+		consoleObservableLogger.debug(`constructor(oldScrollWidth=${oldScrollWidth},oldScrollLeft=${oldScrollLeft},oldScrollHeight=${oldScrollHeight},oldScrollTop=${oldScrollTop},scrollWidth=${scrollWidth},scrollLeft=${scrollLeft},scrollHeight=${scrollHeight},scrollTop=${scrollTop}): this._oldScrollTop → ${this._oldScrollTop}`);
 
 		this.scrollWidthChanged = (this._oldScrollWidth !== this.scrollWidth);
+		consoleObservableLogger.debug(`constructor(oldScrollWidth=${oldScrollWidth},oldScrollLeft=${oldScrollLeft},oldScrollHeight=${oldScrollHeight},oldScrollTop=${oldScrollTop},scrollWidth=${scrollWidth},scrollLeft=${scrollLeft},scrollHeight=${scrollHeight},scrollTop=${scrollTop}): this.scrollWidth → ${this.scrollWidth}`);
 		this.scrollLeftChanged = (this._oldScrollLeft !== this.scrollLeft);
 		this.scrollHeightChanged = (this._oldScrollHeight !== this.scrollHeight);
 		this.scrollTopChanged = (this._oldScrollTop !== this.scrollTop);
+		consoleObservableLogger.debug(`<<< Exiting constructor(oldScrollWidth=${oldScrollWidth},oldScrollLeft=${oldScrollLeft},oldScrollHeight=${oldScrollHeight},oldScrollTop=${oldScrollTop},scrollWidth=${scrollWidth},scrollLeft=${scrollLeft},scrollHeight=${scrollHeight},scrollTop=${scrollTop})`);
 	}
 
 	public isNoOp(): boolean {
@@ -397,17 +451,23 @@ export class CursorStateChangedEvent {
 	public readonly reachedMaxCursorCount: boolean;
 
 	constructor(oldSelections: Selection[] | null, selections: Selection[], oldModelVersionId: number, modelVersionId: number, source: string, reason: CursorChangeReason, reachedMaxCursorCount: boolean) {
+		consoleObservableLogger.debug(`>>> Entering constructor(oldSelections=${oldSelections},selections=${selections},oldModelVersionId=${oldModelVersionId},modelVersionId=${modelVersionId},source=${source},reason=${reason},reachedMaxCursorCount=${reachedMaxCursorCount})`);
 		this.oldSelections = oldSelections;
 		this.selections = selections;
 		this.oldModelVersionId = oldModelVersionId;
+		consoleObservableLogger.debug(`constructor(oldSelections=${oldSelections},selections=${selections},oldModelVersionId=${oldModelVersionId},modelVersionId=${modelVersionId},source=${source},reason=${reason},reachedMaxCursorCount=${reachedMaxCursorCount}): this.oldSelections → ${this.oldSelections}`);
 		this.modelVersionId = modelVersionId;
 		this.source = source;
+		consoleObservableLogger.debug(`constructor(oldSelections=${oldSelections},selections=${selections},oldModelVersionId=${oldModelVersionId},modelVersionId=${modelVersionId},source=${source},reason=${reason},reachedMaxCursorCount=${reachedMaxCursorCount}): this.selections → ${this.selections}`);
 		this.reason = reason;
 		this.reachedMaxCursorCount = reachedMaxCursorCount;
+		consoleObservableLogger.debug(`constructor(oldSelections=${oldSelections},selections=${selections},oldModelVersionId=${oldModelVersionId},modelVersionId=${modelVersionId},source=${source},reason=${reason},reachedMaxCursorCount=${reachedMaxCursorCount}): this.reachedMaxCursorCount → ${this.reachedMaxCursorCount}`);
 	}
 
 	private static _selectionsAreEqual(a: Selection[] | null, b: Selection[] | null): boolean {
 		if (!a && !b) {
+			consoleObservableLogger.debug(`>>> Entering _selectionsAreEqual(a=${a},b=${b})`);
+			consoleObservableLogger.debug(`<<< Exiting _selectionsAreEqual(a=${a},b=${b})`);
 			return true;
 		}
 		if (!a || !b) {

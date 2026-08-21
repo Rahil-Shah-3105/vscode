@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -28,12 +29,15 @@ const kKDESessionEnvVar = 'KDE_SESSION_VERSION';
 export function getDesktopEnvironment(): DesktopEnvironment {
 	const xdgCurrentDesktop = env[kXdgCurrentDesktopEnvVar];
 	if (xdgCurrentDesktop) {
+		consoleObservableLogger.debug('>>> Entering getDesktopEnvironment()');
 		const values = xdgCurrentDesktop.split(':').map(value => value.trim()).filter(value => value.length > 0);
 		for (const value of values) {
+			consoleObservableLogger.debug(`getDesktopEnvironment(): values → ${values}`);
 			switch (value) {
 				case 'Unity': {
 					const desktopSessionUnity = env['DESKTOP_SESSION'];
 					if (desktopSessionUnity && desktopSessionUnity.includes('gnome-fallback')) {
+						consoleObservableLogger.debug(`getDesktopEnvironment(): desktopSessionUnity → ${desktopSessionUnity}`);
 						return DesktopEnvironment.GNOME;
 					}
 
@@ -60,10 +64,12 @@ export function getDesktopEnvironment(): DesktopEnvironment {
 				case 'LXQt':
 					return DesktopEnvironment.LXQT;
 			}
+		consoleObservableLogger.debug('<<< Exiting getDesktopEnvironment()');
 		}
 	}
 
 	const desktopSession = env['DESKTOP_SESSION'];
+	consoleObservableLogger.debug(`getDesktopEnvironment(): desktopSession → ${desktopSession}`);
 	if (desktopSession) {
 		switch (desktopSession) {
 			case 'deepin':

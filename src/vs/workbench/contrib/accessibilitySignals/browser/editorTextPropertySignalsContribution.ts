@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -32,6 +33,7 @@ export class EditorTextPropertySignalsContribution extends Disposable implements
 		@IAccessibilitySignalService private readonly _accessibilitySignalService: IAccessibilitySignalService
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(_editorService=${_editorService},_instantiationService=${_instantiationService},_accessibilitySignalService=${_accessibilitySignalService})`);
 		this._textProperties = [
 			this._instantiationService.createInstance(MarkerTextProperty, AccessibilitySignal.errorAtPosition, AccessibilitySignal.errorOnLine, MarkerSeverity.Error),
 			this._instantiationService.createInstance(MarkerTextProperty, AccessibilitySignal.warningAtPosition, AccessibilitySignal.warningOnLine, MarkerSeverity.Warning),
@@ -47,7 +49,9 @@ export class EditorTextPropertySignalsContribution extends Disposable implements
 		this._activeEditorObservable = observableFromEvent(this,
 			this._editorService.onDidActiveEditorChange,
 			(_) => {
+				consoleObservableLogger.debug(`constructor(_editorService=${_editorService},_instantiationService=${_instantiationService},_accessibilitySignalService=${_accessibilitySignalService}): this._textProperties → ${this._textProperties}`);
 				const activeTextEditorControl = this._editorService.activeTextEditorControl;
+				consoleObservableLogger.debug(`constructor(_editorService=${_editorService},_instantiationService=${_instantiationService},_accessibilitySignalService=${_accessibilitySignalService}): activeTextEditorControl → ${activeTextEditorControl}`);
 
 				const editor = isDiffEditor(activeTextEditorControl)
 					? activeTextEditorControl.getOriginalEditor()
@@ -55,6 +59,7 @@ export class EditorTextPropertySignalsContribution extends Disposable implements
 						? activeTextEditorControl
 						: undefined;
 
+				consoleObservableLogger.debug(`constructor(_editorService=${_editorService},_instantiationService=${_instantiationService},_accessibilitySignalService=${_accessibilitySignalService}): editor → ${editor}`);
 				return editor && editor.hasModel() ? { editor, model: editor.getModel() } : undefined;
 			}
 		);
@@ -65,23 +70,31 @@ export class EditorTextPropertySignalsContribution extends Disposable implements
 				return;
 			}
 			const activeEditor = this._activeEditorObservable.read(reader);
+			consoleObservableLogger.debug(`constructor(_editorService=${_editorService},_instantiationService=${_instantiationService},_accessibilitySignalService=${_accessibilitySignalService}): activeEditor → ${activeEditor}`);
 			if (activeEditor) {
 				this._registerAccessibilitySignalsForEditor(activeEditor.editor, activeEditor.model, store);
+				consoleObservableLogger.debug(`<<< Exiting constructor(_editorService=${_editorService},_instantiationService=${_instantiationService},_accessibilitySignalService=${_accessibilitySignalService})`);
 			}
 		}));
 	}
 
 	private _registerAccessibilitySignalsForEditor(editor: ICodeEditor, editorModel: ITextModel, store: DisposableStore): void {
 		let lastLine = -1;
+		consoleObservableLogger.debug(`_registerAccessibilitySignalsForEditor(editor=${editor},editorModel=${editorModel},store=${store}): lastLine → ${lastLine}`);
 		const ignoredLineSignalsForCurrentLine = new Set<TextProperty>();
+		consoleObservableLogger.debug(`_registerAccessibilitySignalsForEditor(editor=${editor},editorModel=${editorModel},store=${store}): ignoredLineSignalsForCurrentLine → ${ignoredLineSignalsForCurrentLine}`);
 
 		const timeouts = store.add(new DisposableStore());
+		consoleObservableLogger.debug(`_registerAccessibilitySignalsForEditor(editor=${editor},editorModel=${editorModel},store=${store}): timeouts → ${timeouts}`);
 
 		const propertySources = this._textProperties.map(p => ({ source: p.createSource(editor, editorModel), property: p }));
+		consoleObservableLogger.debug(`_registerAccessibilitySignalsForEditor(editor=${editor},editorModel=${editorModel},store=${store}): propertySources → ${propertySources}`);
 
 		const didType = wasEventTriggeredRecently(editor.onDidChangeModelContent, 100, store);
+		consoleObservableLogger.debug(`_registerAccessibilitySignalsForEditor(editor=${editor},editorModel=${editorModel},store=${store}): didType → ${didType}`);
 
 		store.add(editor.onDidChangeCursorPosition(args => {
+			consoleObservableLogger.debug(`>>> Entering _registerAccessibilitySignalsForEditor(editor=${editor},editorModel=${editorModel},store=${store})`);
 			timeouts.clear();
 
 			if (
@@ -95,18 +108,23 @@ export class EditorTextPropertySignalsContribution extends Disposable implements
 			}
 
 			const trigger = (property: TextProperty, source: TextPropertySource, mode: 'line' | 'positional') => {
+				consoleObservableLogger.debug(`>>> Entering trigger(property=${property},source=${source},mode=${mode})`);
 				const signal = mode === 'line' ? property.lineSignal : property.positionSignal;
 				if (
 					!signal
 					|| !this._accessibilitySignalService.getEnabledState(signal, false).value
 					|| !source.isPresent(position, mode, undefined)
 				) {
+					consoleObservableLogger.debug(`trigger(property=${property},source=${source},mode=${mode}): signal → ${signal}`);
+					consoleObservableLogger.debug(`>>> Entering isPresent(position=${position},mode=${mode},reader=${reader})`);
+					consoleObservableLogger.debug(`<<< Exiting isPresent(position=${position},mode=${mode},reader=${reader})`);
 					return;
 				}
 
 				for (const modality of ['sound', 'announcement'] as AccessibilityModality[]) {
 					if (this._accessibilitySignalService.getEnabledState(signal, false, modality).value) {
 						const delay = this._accessibilitySignalService.getDelayMs(signal, modality, mode) + (didType.get() ? 1000 : 0);
+						consoleObservableLogger.debug(`trigger(property=${property},source=${source},mode=${mode}): delay → ${delay}`);
 
 						timeouts.add(disposableTimeout(() => {
 							if (source.isPresent(position, mode, undefined)) {
@@ -118,6 +136,7 @@ export class EditorTextPropertySignalsContribution extends Disposable implements
 						}, delay));
 					}
 				}
+				consoleObservableLogger.debug(`<<< Exiting trigger(property=${property},source=${source},mode=${mode})`);
 			};
 
 			// React to cursor changes
@@ -160,6 +179,7 @@ export class EditorTextPropertySignalsContribution extends Disposable implements
 
 					lastValueAtPosition = newValueAtPosition;
 					lastValueOnLine = newValueOnLine;
+					consoleObservableLogger.debug(`_registerAccessibilitySignalsForEditor(editor=${editor},editorModel=${editorModel},store=${store}): lastValueAtPosition → ${lastValueAtPosition}`);
 				}));
 			}
 		}));
@@ -183,8 +203,11 @@ class TextPropertySource {
 		isPresentOnLine: (lineNumber: number, reader: IReader | undefined) => boolean;
 		isPresentAtPosition?: (position: Position, reader: IReader | undefined) => boolean;
 	}) {
+		consoleObservableLogger.debug(`>>> Entering constructor(options=${options})`);
 		this.isPresentOnLine = options.isPresentOnLine;
+		consoleObservableLogger.debug(`>>> Entering constructor(positionSignal=${positionSignal},lineSignal=${lineSignal},severity=${severity},markerService=${markerService})`);
 		this.isPresentAtPosition = options.isPresentAtPosition ?? (() => false);
+		consoleObservableLogger.debug(`<<< Exiting constructor(options=${options})`);
 	}
 
 	public isPresent(position: Position, mode: 'line' | 'positional', reader: IReader | undefined): boolean {
@@ -204,6 +227,8 @@ class MarkerTextProperty implements TextProperty {
 
 	createSource(editor: ICodeEditor, model: ITextModel): TextPropertySource {
 		const obs = observableSignalFromEvent('onMarkerChanged', this.markerService.onMarkerChanged);
+		consoleObservableLogger.debug(`>>> Entering createSource(editor=${editor},model=${model})`);
+		consoleObservableLogger.debug(`>>> Entering createSource(editor=${editor},_model=${_model})`);
 		return new TextPropertySource({
 			isPresentAtPosition: (position, reader) => {
 				obs.read(reader);
@@ -229,6 +254,7 @@ class MarkerTextProperty implements TextProperty {
 							m.startLineNumber <= lineNumber &&
 							lineNumber <= m.endLineNumber
 					);
+				consoleObservableLogger.debug(`>>> Entering isPresentOnLine(lineNumber=${lineNumber},reader=${reader})`);
 				return hasMarker;
 			}
 		});
@@ -247,13 +273,16 @@ class FoldedAreaTextProperty implements TextProperty {
 			isPresentOnLine(lineNumber, reader): boolean {
 				const m = foldingModel.read(reader);
 				const regionAtLine = m.value?.getRegionAtLine(lineNumber);
+				consoleObservableLogger.debug(`isPresentOnLine(lineNumber=${lineNumber},reader=${reader}): m → ${m}`);
 				const hasFolding = !regionAtLine
 					? false
 					: regionAtLine.isCollapsed &&
 					regionAtLine.startLineNumber === lineNumber;
+				consoleObservableLogger.debug(`isPresentOnLine(lineNumber=${lineNumber},reader=${reader}): regionAtLine → ${regionAtLine}`);
 				return hasFolding;
 			}
 		});
+		consoleObservableLogger.debug(`<<< Exiting createSource(editor=${editor},model=${model})`);
 	}
 }
 

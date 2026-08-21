@@ -5,6 +5,7 @@
 
 import './media/mobilePickerSheet.css';
 import * as DOM from '../../../../base/browser/dom.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { Codicon } from '../../../../base/common/codicons.js';
 import { ThemeIcon } from '../../../../base/common/themables.js';
 import { Gesture, EventType as TouchEventType } from '../../../../base/browser/touch.js';
@@ -16,6 +17,8 @@ const $ = DOM.$;
 
 /** Returns whether the target belongs to a mobile picker sheet mounted at the workbench root. */
 export function isMobilePickerSheetTarget(target: HTMLElement): boolean {
+	consoleObservableLogger.debug(`>>> Entering isMobilePickerSheetTarget(target=${target})`);
+	consoleObservableLogger.debug(`<<< Exiting isMobilePickerSheetTarget(target=${target})`);
 	return !!target.closest('.mobile-picker-sheet');
 }
 
@@ -245,11 +248,13 @@ export function showMobilePickerSheet(
 		let resolved = false;
 
 		const finish = (id: string | undefined) => {
+			consoleObservableLogger.debug(`>>> Entering finish(id=${id})`);
 			if (resolved) {
 				return;
 			}
 			resolved = true;
 			shell.close(() => resolve(id));
+			consoleObservableLogger.debug(`finish(id=${id}): resolved → ${resolved}`);
 		};
 
 		const shell: IMobileSheetShell = buildMobileSheetShell(workbenchContainer, title, {
@@ -285,6 +290,7 @@ export function showMobilePickerSheet(
 		pinnedContainer.style.display = 'none';
 		const pinnedStore = disposables.add(new DisposableStore());
 		const setPrimaryAction = (action: IMobilePickerSheetPrimaryAction | undefined) => {
+			consoleObservableLogger.debug(`>>> Entering setPrimaryAction(action=${action})`);
 			pinnedStore.clear();
 			DOM.clearNode(pinnedContainer);
 			if (!action) {
@@ -293,13 +299,17 @@ export function showMobilePickerSheet(
 			}
 			pinnedContainer.style.display = '';
 			const btn = DOM.append(pinnedContainer, $('button.mobile-picker-sheet-primary-action', { type: 'button' })) as HTMLButtonElement;
+			consoleObservableLogger.debug(`setPrimaryAction(action=${action}): btn → ${btn}`);
 			btn.setAttribute('aria-label', action.label);
 			if (action.icon) {
 				const iconSlot = DOM.append(btn, $('span.mobile-picker-sheet-primary-action-icon'));
+				consoleObservableLogger.debug(`setPrimaryAction(action=${action}): iconSlot → ${iconSlot}`);
 				const iconGlyph = DOM.append(iconSlot, $('span.mobile-picker-sheet-primary-action-icon-glyph'));
+				consoleObservableLogger.debug(`setPrimaryAction(action=${action}): iconGlyph → ${iconGlyph}`);
 				iconGlyph.classList.add(...ThemeIcon.asClassNameArray(action.icon));
 			}
 			const textCol = DOM.append(btn, $('span.mobile-picker-sheet-primary-action-text'));
+			consoleObservableLogger.debug(`setPrimaryAction(action=${action}): textCol → ${textCol}`);
 			DOM.append(textCol, $('span.mobile-picker-sheet-primary-action-label')).textContent = action.label;
 			// Plain `click` only (no Gesture/Tap) so the action runs
 			// exactly once on touch-tap; `run` is not idempotent.
@@ -308,6 +318,7 @@ export function showMobilePickerSheet(
 				action.run();
 				finish(undefined);
 			}));
+			consoleObservableLogger.debug(`<<< Exiting setPrimaryAction(action=${action})`);
 		};
 
 		// -- Items list ------------------------------------------------
@@ -383,9 +394,11 @@ export function showMobilePickerSheet(
 			let debounceTimer: ReturnType<typeof setTimeout> | undefined;
 			const searchSectionBase = renderState.sectionCount + 1;
 			const pruneSearchRows = () => {
+				consoleObservableLogger.debug('>>> Entering pruneSearchRows()');
 				for (const key of [...rowsBySection.keys()]) {
 					if (key >= searchSectionBase) {
 						rowsBySection.delete(key);
+						consoleObservableLogger.debug('<<< Exiting pruneSearchRows()');
 					}
 				}
 			};
@@ -395,17 +408,20 @@ export function showMobilePickerSheet(
 			const searchRowsStore = disposables.add(new DisposableStore());
 
 			const cancelInflight = () => {
+				consoleObservableLogger.debug('>>> Entering cancelInflight()');
 				currentQueryTokens?.cancel();
 				currentQueryTokens?.dispose();
 				currentQueryTokens = undefined;
 				if (debounceTimer !== undefined) {
 					clearTimeout(debounceTimer);
 					debounceTimer = undefined;
+					consoleObservableLogger.debug('<<< Exiting cancelInflight()');
 				}
 			};
 			disposables.add(toDisposable(cancelInflight));
 
 			const renderResults = async (query: string): Promise<void> => {
+				consoleObservableLogger.debug(`>>> Entering renderResults(query=${query})`);
 				cancelInflight();
 				// Recents (static items) are only relevant at the root.
 				// Once the user types or drills into a path, hide them so
@@ -417,12 +433,14 @@ export function showMobilePickerSheet(
 				pruneSearchRows();
 				searchRowsStore.clear();
 				const status = DOM.append(resultsContainer, $('div.mobile-picker-sheet-search-status'));
+				consoleObservableLogger.debug(`renderResults(query=${query}): status → ${status}`);
 				status.textContent = localize('mobilePickerSheet.searching', "Searching…");
 
 				let results: readonly IMobilePickerSheetItem[];
 				try {
 					results = await search.loadItems(query, tokens.token);
 				} catch {
+					consoleObservableLogger.error(`Exception in renderResults(query=${query}): (no error binding)`);
 					results = [];
 				}
 				if (tokens.token.isCancellationRequested || resolved) {
@@ -437,16 +455,19 @@ export function showMobilePickerSheet(
 				const localState: IRenderState = { firstRow: undefined, firstCheckedRow: undefined, sectionCount: searchSectionBase };
 				if (search.resultsSectionTitle) {
 					const sectionTitle = DOM.append(resultsContainer, $('div.mobile-picker-sheet-section-title'));
+					consoleObservableLogger.debug(`renderResults(query=${query}): sectionTitle → ${sectionTitle}`);
 					sectionTitle.textContent = search.resultsSectionTitle;
 				}
 				if (results.length === 0) {
 					const empty = DOM.append(resultsContainer, $('div.mobile-picker-sheet-search-empty'));
+					consoleObservableLogger.debug(`renderResults(query=${query}): empty → ${empty}`);
 					empty.textContent = search.emptyMessage ?? localize('mobilePickerSheet.noResults', "No results");
 					return;
 				}
 				for (const item of results) {
 					renderRow(resultsContainer, item, localState, handleRowTap, searchRowsStore, rowsBySection);
 				}
+				consoleObservableLogger.debug(`<<< Exiting renderResults(query=${query})`);
 			};
 
 			// Debounce input changes to avoid hammering the network on
@@ -541,11 +562,13 @@ export function showMobileContentSheet(
 		let resolved = false;
 
 		const close = () => {
+			consoleObservableLogger.debug('>>> Entering close()');
 			if (resolved) {
 				return;
 			}
 			resolved = true;
 			shell.close(() => resolve());
+			consoleObservableLogger.debug('<<< Exiting close()');
 		};
 
 		const shell: IMobileSheetShell = buildMobileSheetShell(workbenchContainer, title, {
@@ -565,6 +588,7 @@ export function showMobileContentSheet(
 			shell.disposables.add(bodyDisposable);
 		}
 	});
+	consoleObservableLogger.debug(`>>> Entering close(onAnimationEnd=${onAnimationEnd})`);
 }
 
 /** Options consumed by {@link buildMobileSheetShell}. */
@@ -649,10 +673,12 @@ function buildMobileSheetShell(
 			const btnGesture = Gesture.addTarget(btn);
 			disposables.add(btnGesture);
 			const onActivate = () => {
+				consoleObservableLogger.debug('>>> Entering onActivate()');
 				if (options.onHeaderAction) {
 					options.onHeaderAction(action.id);
 				} else {
 					options.onDismiss();
+					consoleObservableLogger.debug('<<< Exiting onActivate()');
 				}
 			};
 			const btnClick = DOM.addDisposableListener(btn, DOM.EventType.CLICK, (e: MouseEvent) => {
@@ -718,11 +744,13 @@ function buildMobileSheetShell(
 	const vv = win.visualViewport;
 	if (vv) {
 		const adjustForKeyboard = () => {
+			consoleObservableLogger.debug('>>> Entering adjustForKeyboard()');
 			// The keyboard height is the difference between the
 			// layout viewport height and the visual viewport height.
 			const keyboardHeight = win.innerHeight - vv.height;
 			overlay.style.bottom = `${Math.max(0, keyboardHeight)}px`;
 			overlay.style.height = `${vv.height}px`;
+			consoleObservableLogger.debug('<<< Exiting adjustForKeyboard()');
 		};
 		vv.addEventListener('resize', adjustForKeyboard);
 		vv.addEventListener('scroll', adjustForKeyboard);
@@ -738,6 +766,7 @@ function buildMobileSheetShell(
 	}
 
 	const close = (onAnimationEnd?: () => void) => {
+		consoleObservableLogger.debug(`>>> Entering close(onAnimationEnd=${onAnimationEnd})`);
 		if (closed) {
 			return;
 		}

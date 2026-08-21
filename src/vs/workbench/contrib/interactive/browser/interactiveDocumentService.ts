@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -27,20 +28,26 @@ export class InteractiveDocumentService extends Disposable implements IInteracti
 
 	constructor() {
 		super();
+		consoleObservableLogger.debug('>>> Entering constructor()');
+		consoleObservableLogger.debug('<<< Exiting constructor()');
 	}
 
 	willCreateInteractiveDocument(notebookUri: URI, inputUri: URI, languageId: string) {
+		consoleObservableLogger.debug(`>>> Entering willCreateInteractiveDocument(notebookUri=${notebookUri},inputUri=${inputUri},languageId=${languageId})`);
 		this._onWillAddInteractiveDocument.fire({
 			notebookUri,
 			inputUri,
 			languageId
 		});
+		consoleObservableLogger.debug(`<<< Exiting willCreateInteractiveDocument(notebookUri=${notebookUri},inputUri=${inputUri},languageId=${languageId})`);
 	}
 
 	willRemoveInteractiveDocument(notebookUri: URI, inputUri: URI) {
+		consoleObservableLogger.debug(`>>> Entering willRemoveInteractiveDocument(notebookUri=${notebookUri},inputUri=${inputUri})`);
 		this._onWillRemoveInteractiveDocument.fire({
 			notebookUri,
 			inputUri
 		});
+		consoleObservableLogger.debug(`<<< Exiting willRemoveInteractiveDocument(notebookUri=${notebookUri},inputUri=${inputUri})`);
 	}
 }

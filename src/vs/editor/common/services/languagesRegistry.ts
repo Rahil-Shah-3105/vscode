@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -36,9 +37,11 @@ export class LanguageIdCodec implements ILanguageIdCodec {
 	private readonly _languageToLanguageId = new Map<string, number>();
 
 	constructor() {
+		consoleObservableLogger.debug('>>> Entering constructor()');
 		this._register(NULL_LANGUAGE_ID, LanguageId.Null);
 		this._register(PLAINTEXT_LANGUAGE_ID, LanguageId.PlainText);
 		this._nextLanguageId = 2;
+		consoleObservableLogger.debug(`constructor(): this._nextLanguageId → ${this._nextLanguageId}`);
 	}
 
 	private _register(language: string, languageId: LanguageId): void {
@@ -80,27 +83,35 @@ export class LanguagesRegistry extends Disposable {
 
 	constructor(useModesRegistry = true, warnOnOverwrite = false) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(useModesRegistry=${useModesRegistry},warnOnOverwrite=${warnOnOverwrite})`);
 		LanguagesRegistry.instanceCount++;
 
 		this._warnOnOverwrite = warnOnOverwrite;
 		this.languageIdCodec = new LanguageIdCodec();
+		consoleObservableLogger.debug(`constructor(useModesRegistry=${useModesRegistry},warnOnOverwrite=${warnOnOverwrite}): this._warnOnOverwrite → ${this._warnOnOverwrite}`);
 		this._dynamicLanguages = [];
 		this._languages = {};
 		this._mimeTypesMap = {};
 		this._nameMap = {};
+		consoleObservableLogger.debug(`constructor(useModesRegistry=${useModesRegistry},warnOnOverwrite=${warnOnOverwrite}): this._dynamicLanguages → ${this._dynamicLanguages}`);
 		this._lowercaseNameMap = {};
 
+		consoleObservableLogger.debug(`constructor(useModesRegistry=${useModesRegistry},warnOnOverwrite=${warnOnOverwrite}): this._languages → ${this._languages}`);
 		if (useModesRegistry) {
 			this._initializeFromRegistry();
+			consoleObservableLogger.debug(`constructor(useModesRegistry=${useModesRegistry},warnOnOverwrite=${warnOnOverwrite}): this._mimeTypesMap → ${this._mimeTypesMap}`);
 			this._register(ModesRegistry.onDidChangeLanguages((m) => {
 				this._initializeFromRegistry();
+				consoleObservableLogger.debug(`constructor(useModesRegistry=${useModesRegistry},warnOnOverwrite=${warnOnOverwrite}): this._nameMap → ${this._nameMap}`);
 			}));
 		}
 	}
 
 	override dispose() {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		LanguagesRegistry.instanceCount--;
 		super.dispose();
+		consoleObservableLogger.debug('<<< Exiting dispose()');
 	}
 
 	public setDynamicLanguages(def: ILanguageExtensionPoint[]): void {

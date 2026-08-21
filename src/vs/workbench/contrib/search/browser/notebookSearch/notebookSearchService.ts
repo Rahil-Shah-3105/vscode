@@ -15,6 +15,7 @@ import { INotebookSearchService } from '../../common/notebookSearch.js';
 import { INotebookCellMatchWithModel, INotebookFileMatchWithModel, contentMatchesToTextSearchMatches, webviewMatchesToTextSearchMatches } from './searchNotebookHelpers.js';
 import { ITextQuery, QueryType, ISearchProgressItem, ISearchComplete, ISearchConfigurationProperties, pathIncludedInQuery, ISearchService, IFolderQuery, DEFAULT_MAX_SEARCH_RESULTS } from '../../../../services/search/common/search.js';
 import * as arrays from '../../../../../base/common/arrays.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { isNumber } from '../../../../../base/common/types.js';
 import { IEditorResolverService } from '../../../../services/editor/common/editorResolverService.js';
 import { INotebookFileMatchNoModel } from '../../common/searchNotebookHelpers.js';
@@ -69,12 +70,17 @@ export class NotebookSearchService implements INotebookSearchService {
 		const localNotebookWidgets = this.getLocalNotebookWidgets();
 		const localNotebookFiles = localNotebookWidgets.map(widget => widget.viewModel!.uri);
 		const getAllResults = (): { completeData: Promise<ISearchComplete>; allScannedFiles: Promise<ResourceSet> } => {
+			consoleObservableLogger.debug('>>> Entering getAllResults()');
 			const searchStart = Date.now();
 
+			consoleObservableLogger.debug(`getAllResults(): searchStart → ${searchStart}`);
 			const localResultPromise = this.getLocalNotebookResults(query, token ?? CancellationToken.None, localNotebookWidgets, searchInstanceID);
+			consoleObservableLogger.debug(`getAllResults(): localResultPromise → ${localResultPromise}`);
 			const searchLocalEnd = Date.now();
+			consoleObservableLogger.debug(`getAllResults(): searchLocalEnd → ${searchLocalEnd}`);
 
 			const experimentalNotebooksEnabled = this.configurationService.getValue<ISearchConfigurationProperties>('search').experimental?.closedNotebookRichContentResults ?? false;
+			consoleObservableLogger.debug(`getAllResults(): experimentalNotebooksEnabled → ${experimentalNotebooksEnabled}`);
 
 			let closedResultsPromise: Promise<IClosedNotebookSearchResults | undefined> = Promise.resolve(undefined);
 			if (experimentalNotebooksEnabled) {
@@ -82,6 +88,8 @@ export class NotebookSearchService implements INotebookSearchService {
 			}
 
 			const promise = Promise.all([localResultPromise, closedResultsPromise]);
+			consoleObservableLogger.debug(`getAllResults(): promise → ${promise}`);
+			consoleObservableLogger.debug('<<< Exiting getAllResults()');
 			return {
 				completeData: promise.then((resolvedPromise): ISearchComplete => {
 					const openNotebookResult = resolvedPromise[0];
@@ -283,7 +291,10 @@ export class NotebookSearchService implements INotebookSearchService {
 
 
 	private getLocalNotebookWidgets(): Array<NotebookEditorWidget> {
+		consoleObservableLogger.debug('>>> Entering getLocalNotebookWidgets()');
 		const notebookWidgets = this.notebookEditorService.retrieveAllExistingWidgets();
+		consoleObservableLogger.debug(`getLocalNotebookWidgets(): notebookWidgets → ${notebookWidgets}`);
+		consoleObservableLogger.debug('<<< Exiting getLocalNotebookWidgets()');
 		return notebookWidgets
 			.map(widget => widget.value)
 			.filter((val): val is NotebookEditorWidget => !!val && val.hasModel());

@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import * as eslint from 'eslint';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { TSESTree } from '@typescript-eslint/utils';
 
 /**
@@ -39,14 +40,19 @@ export default new class NoUntypedMetaAccess implements eslint.Rule.RuleModule {
 	create(context: eslint.Rule.RuleContext): eslint.Rule.RuleListener {
 
 		function unwrap(node: TSESTree.Node | null | undefined): TSESTree.Node | null | undefined {
+			consoleObservableLogger.debug(`>>> Entering unwrap(node=${node})`);
+			consoleObservableLogger.debug(`<<< Exiting unwrap(node=${node})`);
 			return node?.type === 'ChainExpression' ? node.expression : node;
 		}
 
 		function isMetaAccess(node: TSESTree.Node | null | undefined): boolean {
 			const n = unwrap(node);
 			if (!n || n.type !== 'MemberExpression') {
+				consoleObservableLogger.debug(`>>> Entering create(context=${context})`);
+				consoleObservableLogger.debug(`<<< Exiting create(context=${context})`);
 				return false;
 			}
+			consoleObservableLogger.debug(`>>> Entering isMetaAccess(node=${node})`);
 			if (!n.computed && n.property.type === 'Identifier') {
 				return n.property.name === '_meta';
 			}

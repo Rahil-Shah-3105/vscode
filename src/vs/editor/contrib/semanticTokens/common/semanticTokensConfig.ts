@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -16,6 +17,7 @@ export interface IEditorSemanticHighlightingOptions {
 export function isSemanticColoringEnabled(model: ITextModel, themeService: IThemeService, configurationService: IConfigurationService): boolean {
 	const setting = configurationService.getValue<IEditorSemanticHighlightingOptions>(SEMANTIC_HIGHLIGHTING_SETTING_ID, { overrideIdentifier: model.getLanguageId(), resource: model.uri })?.enabled;
 	if (typeof setting === 'boolean') {
+		consoleObservableLogger.debug(`>>> Entering isSemanticColoringEnabled(model=${model},themeService=${themeService},configurationService=${configurationService})`);
 		return setting;
 	}
 	return themeService.getColorTheme().semanticHighlighting;

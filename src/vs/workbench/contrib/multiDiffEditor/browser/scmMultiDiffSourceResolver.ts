@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -22,6 +23,9 @@ export class ScmMultiDiffSourceResolver implements IMultiDiffSourceResolver {
 	private static readonly _scheme = 'scm-multi-diff-source';
 
 	public static getMultiDiffSourceUri(repositoryUri: string, groupId: string): URI {
+		consoleObservableLogger.debug(`>>> Entering getMultiDiffSourceUri(repositoryUri=${repositoryUri},groupId=${groupId})`);
+		consoleObservableLogger.debug(`<<< Exiting getMultiDiffSourceUri(repositoryUri=${repositoryUri},groupId=${groupId})`);
+		consoleObservableLogger.debug(`<<< Exiting getMultiDiffSourceUri(provider=${provider},historyItemId=${historyItemId},historyItemParentId=${historyItemParentId},historyItemDisplayId=${historyItemDisplayId})`);
 		return URI.from({
 			scheme: ScmMultiDiffSourceResolver._scheme,
 			query: JSON.stringify({ repositoryUri, groupId } satisfies UriFields),
@@ -30,6 +34,9 @@ export class ScmMultiDiffSourceResolver implements IMultiDiffSourceResolver {
 
 	private static parseUri(uri: URI): { repositoryUri: URI; groupId: string } | undefined {
 		if (uri.scheme !== ScmMultiDiffSourceResolver._scheme) {
+			consoleObservableLogger.debug(`>>> Entering parseUri(uri=${uri})`);
+			consoleObservableLogger.error(`Exception in parseUri(uri=${uri}): ${(e as Error).message}`, e);
+			consoleObservableLogger.debug(`<<< Exiting parseUri(uri=${uri})`);
 			return undefined;
 		}
 
@@ -56,13 +63,17 @@ export class ScmMultiDiffSourceResolver implements IMultiDiffSourceResolver {
 		@ISCMService private readonly _scmService: ISCMService,
 		@IActivityService private readonly _activityService: IActivityService,
 	) {
+	consoleObservableLogger.debug(`>>> Entering constructor(_scmService=${_scmService},_activityService=${_activityService})`);
 	}
 
 	canHandleUri(uri: URI): boolean {
+		consoleObservableLogger.debug(`>>> Entering canHandleUri(uri=${uri})`);
+		consoleObservableLogger.debug(`<<< Exiting canHandleUri(uri=${uri})`);
 		return ScmMultiDiffSourceResolver.parseUri(uri) !== undefined;
 	}
 
 	async resolveDiffSource(uri: URI): Promise<IResolvedMultiDiffSource> {
+		consoleObservableLogger.debug(`>>> Entering resolveDiffSource(uri=${uri})`);
 		const { repositoryUri, groupId } = ScmMultiDiffSourceResolver.parseUri(uri)!;
 
 		const repository = await waitForState(observableFromEvent(this,
@@ -79,8 +90,10 @@ export class ScmMultiDiffSourceResolver implements IMultiDiffSourceResolver {
 			() => [...this._activityService.getViewContainerActivities('workbench.view.scm')],
 		);
 		const scmViewHasNoProgressBadge = scmActivities.map(activities => !activities.some(a => a.badge instanceof ProgressBadge));
+		consoleObservableLogger.debug(`resolveDiffSource(uri=${uri}): scmViewHasNoProgressBadge → ${scmViewHasNoProgressBadge}`);
 		await waitForState(scmViewHasNoProgressBadge, v => v);
 
+		consoleObservableLogger.debug(`<<< Exiting resolveDiffSource(uri=${uri})`);
 		return new ScmResolvedMultiDiffSource(group, repository);
 	}
 }
@@ -171,6 +184,7 @@ class ScmResolvedMultiDiffSource implements IResolvedMultiDiffSource {
 		private readonly _group: ISCMResourceGroup,
 		private readonly _repository: ISCMRepository,
 	) {
+		consoleObservableLogger.debug(`>>> Entering constructor(_group=${_group},_repository=${_repository})`);
 		this._resources = observableFromEvent<MultiDiffEditorItem[]>(
 			this._group.onDidChangeResources,
 			() => /** @description resources */ this._group.resources.map(e => new MultiDiffEditorItem(e.multiDiffEditorOriginalUri, e.multiDiffEditorModifiedUri, e.sourceUri))
@@ -197,9 +211,11 @@ export class ScmMultiDiffSourceResolverContribution extends Disposable {
 		@IMultiDiffSourceResolverService multiDiffSourceResolverService: IMultiDiffSourceResolverService,
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(instantiationService=${instantiationService},multiDiffSourceResolverService=${multiDiffSourceResolverService})`);
 
 		this._register(multiDiffSourceResolverService.registerResolver(instantiationService.createInstance(ScmHistoryItemResolver)));
 		this._register(multiDiffSourceResolverService.registerResolver(instantiationService.createInstance(ScmMultiDiffSourceResolver)));
+		consoleObservableLogger.debug(`<<< Exiting constructor(instantiationService=${instantiationService},multiDiffSourceResolverService=${multiDiffSourceResolverService})`);
 	}
 }
 
@@ -211,11 +227,13 @@ interface OpenScmGroupActionOptions {
 
 export class OpenScmGroupAction extends Action2 {
 	public static async openMultiFileDiffEditor(editorService: IEditorService, label: string, repositoryRootUri: URI | undefined, resourceGroupId: string, options?: IMultiDiffEditorOptions) {
+		consoleObservableLogger.debug(`>>> Entering openMultiFileDiffEditor(editorService=${editorService},label=${label},repositoryRootUri=${repositoryRootUri},resourceGroupId=${resourceGroupId},options=${options})`);
 		if (!repositoryRootUri) {
 			return;
 		}
 
 		const multiDiffSource = ScmMultiDiffSourceResolver.getMultiDiffSourceUri(repositoryRootUri.toString(), resourceGroupId);
+		consoleObservableLogger.debug(`openMultiFileDiffEditor(editorService=${editorService},label=${label},repositoryRootUri=${repositoryRootUri},resourceGroupId=${resourceGroupId},options=${options}): multiDiffSource → ${multiDiffSource}`);
 		return await editorService.openEditor({ label, multiDiffSource, options });
 	}
 
@@ -228,7 +246,10 @@ export class OpenScmGroupAction extends Action2 {
 	}
 
 	async run(accessor: ServicesAccessor, options: OpenScmGroupActionOptions): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor},options=${options})`);
 		const editorService = accessor.get(IEditorService);
+		consoleObservableLogger.debug(`run(accessor=${accessor},options=${options}): editorService → ${editorService}`);
 		await OpenScmGroupAction.openMultiFileDiffEditor(editorService, options.title, URI.revive(options.repositoryUri), options.resourceGroupId);
+		consoleObservableLogger.debug(`<<< Exiting run(accessor=${accessor},options=${options})`);
 	}
 }

@@ -91,6 +91,7 @@ import { IChatService } from '../../chat/common/chatService/chatService.js';
 import { configureTaskIcon, isWorkspaceFolder, ITaskQuickPickEntry, QUICKOPEN_DETAIL_CONFIG, QUICKOPEN_SKIP_CONFIG, TaskQuickPick } from './taskQuickPick.js';
 import { IHostService } from '../../../services/host/browser/host.js';
 import * as dom from '../../../../base/browser/dom.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { FocusMode } from '../../../../platform/native/common/native.js';
 
 const QUICKOPEN_HISTORY_LIMIT_CONFIG = 'task.quickOpen.history';
@@ -113,7 +114,9 @@ class ProblemReporter implements TaskConfig.IProblemReporter {
 	public readonly onDidError: Event<string> = this._onDidError.event;
 
 	constructor(private _outputChannel: IOutputChannel) {
+		consoleObservableLogger.debug(`>>> Entering constructor(IOutputChannel=${IOutputChannel})`);
 		this._validationStatus = new ValidationStatus();
+		consoleObservableLogger.debug(`<<< Exiting constructor(IOutputChannel=${IOutputChannel})`);
 	}
 
 	public info(message: string): void {
@@ -465,24 +468,31 @@ export abstract class AbstractTaskService extends Disposable implements ITaskSer
 	}
 
 	public registerSupportedExecutions(custom?: boolean, shell?: boolean, process?: boolean) {
+		consoleObservableLogger.debug(`>>> Entering registerSupportedExecutions(custom=${custom},shell=${shell},process=${process})`);
 		if (custom !== undefined) {
 			const customContext = CustomExecutionSupportedContext.bindTo(this._contextKeyService);
+			consoleObservableLogger.debug(`registerSupportedExecutions(custom=${custom},shell=${shell},process=${process}): customContext → ${customContext}`);
 			customContext.set(custom);
 		}
 		const isVirtual = !!VirtualWorkspaceContext.getValue(this._contextKeyService);
+		consoleObservableLogger.debug(`registerSupportedExecutions(custom=${custom},shell=${shell},process=${process}): isVirtual → ${isVirtual}`);
 		if (shell !== undefined) {
 			const shellContext = ShellExecutionSupportedContext.bindTo(this._contextKeyService);
+			consoleObservableLogger.debug(`registerSupportedExecutions(custom=${custom},shell=${shell},process=${process}): shellContext → ${shellContext}`);
 			shellContext.set(shell && !isVirtual);
 		}
 		if (process !== undefined) {
 			const processContext = ProcessExecutionSupportedContext.bindTo(this._contextKeyService);
+			consoleObservableLogger.debug(`registerSupportedExecutions(custom=${custom},shell=${shell},process=${process}): processContext → ${processContext}`);
 			processContext.set(process && !isVirtual);
 		}
 		// update tasks so an incomplete list isn't returned when getWorkspaceTasks is called
 		this._workspaceTasksPromise = undefined;
 		this._onDidRegisterSupportedExecutions.fire();
+		consoleObservableLogger.debug(`registerSupportedExecutions(custom=${custom},shell=${shell},process=${process}): this._workspaceTasksPromise → ${this._workspaceTasksPromise}`);
 		if (ServerlessWebContext.getValue(this._contextKeyService) || (custom && shell && process)) {
 			this._onDidRegisterAllSupportedExecutions.fire();
+			consoleObservableLogger.debug(`<<< Exiting registerSupportedExecutions(custom=${custom},shell=${shell},process=${process})`);
 		}
 	}
 
@@ -2877,6 +2887,7 @@ export abstract class AbstractTaskService extends Disposable implements ITaskSer
 		return new class extends Action {
 			constructor() {
 				super(ConfigureTaskAction.ID, ConfigureTaskAction.TEXT.value, undefined, true, () => { thisCapture._runConfigureTasks(); return Promise.resolve(undefined); });
+				consoleObservableLogger.debug('>>> Entering constructor()');
 			}
 		};
 	}

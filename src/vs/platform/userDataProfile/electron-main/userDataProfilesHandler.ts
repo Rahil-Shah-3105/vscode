@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -30,31 +31,41 @@ export class UserDataProfilesHandler extends Disposable {
 
 	private async unsetProfileForWorkspace(window: ICodeWindow): Promise<void> {
 		const workspace = this.getWorkspace(window);
+		consoleObservableLogger.debug(`unsetProfileForWorkspace(window=${window}): workspace → ${workspace}`);
 		const profile = this.userDataProfilesService.getProfileForWorkspace(workspace);
+		consoleObservableLogger.debug(`unsetProfileForWorkspace(window=${window}): profile → ${profile}`);
 		if (profile?.isTransient) {
+			consoleObservableLogger.debug(`>>> Entering unsetProfileForWorkspace(window=${window})`);
 			this.userDataProfilesService.unsetWorkspace(workspace, profile.isTransient);
 			if (profile.isTransient) {
 				await this.userDataProfilesService.cleanUpTransientProfiles();
+				consoleObservableLogger.debug(`<<< Exiting unsetProfileForWorkspace(window=${window})`);
 			}
 		}
 	}
 
 	private getWorkspace(window: ICodeWindow): IAnyWorkspaceIdentifier {
+		consoleObservableLogger.debug(`>>> Entering getWorkspace(window=${window})`);
+		consoleObservableLogger.debug(`<<< Exiting getWorkspace(window=${window})`);
 		return window.openedWorkspace ?? toWorkspaceIdentifier(window.backupPath, window.isExtensionDevelopmentHost);
 	}
 
 	private cleanUpEmptyWindowAssociations(): void {
 		const associatedEmptyWindows = this.userDataProfilesService.getAssociatedEmptyWindows();
+		consoleObservableLogger.debug(`cleanUpEmptyWindowAssociations(): associatedEmptyWindows → ${associatedEmptyWindows}`);
+		consoleObservableLogger.debug('>>> Entering cleanUpEmptyWindowAssociations()');
 		if (associatedEmptyWindows.length === 0) {
 			return;
 		}
 		const openedWorkspaces = this.windowsMainService.getWindows().map(window => this.getWorkspace(window));
+		consoleObservableLogger.debug(`cleanUpEmptyWindowAssociations(): openedWorkspaces → ${openedWorkspaces}`);
 		for (const associatedEmptyWindow of associatedEmptyWindows) {
 			if (openedWorkspaces.some(openedWorkspace => openedWorkspace.id === associatedEmptyWindow.id)) {
 				continue;
 			}
 			this.userDataProfilesService.unsetWorkspace(associatedEmptyWindow, false);
 		}
+		consoleObservableLogger.debug('<<< Exiting cleanUpEmptyWindowAssociations()');
 	}
 
 }

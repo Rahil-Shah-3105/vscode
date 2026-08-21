@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -15,11 +16,14 @@ export class SmallImmutableSet<T> {
 
 	private static create<T>(items: number, additionalItems: readonly number[]): SmallImmutableSet<T> {
 		if (items <= 128 && additionalItems.length === 0) {
+			consoleObservableLogger.debug(`>>> Entering create(items=${items},additionalItems=${additionalItems})`);
 			// We create a cache of 128=2^7 elements to cover all sets with up to 7 (dense) elements.
 			let cached = SmallImmutableSet.cache[items];
+			consoleObservableLogger.debug(`create(items=${items},additionalItems=${additionalItems}): cached → ${cached}`);
 			if (!cached) {
 				cached = new SmallImmutableSet(items, additionalItems);
 				SmallImmutableSet.cache[items] = cached;
+			consoleObservableLogger.debug(`<<< Exiting create(items=${items},additionalItems=${additionalItems})`);
 			}
 			return cached;
 		}
@@ -30,6 +34,8 @@ export class SmallImmutableSet<T> {
 	// eslint-disable-next-line @typescript-eslint/no-explicit-any
 	private static empty = SmallImmutableSet.create<any>(0, emptyArr);
 	public static getEmpty<T>(): SmallImmutableSet<T> {
+		consoleObservableLogger.debug('>>> Entering getEmpty()');
+		consoleObservableLogger.debug('<<< Exiting getEmpty()');
 		return this.empty;
 	}
 
@@ -37,22 +43,28 @@ export class SmallImmutableSet<T> {
 		private readonly items: number,
 		private readonly additionalItems: readonly number[]
 	) {
+	consoleObservableLogger.debug(`>>> Entering constructor(items=${items},additionalItems=${additionalItems})`);
 	}
 
 	public add(value: T, keyProvider: IDenseKeyProvider<T>): SmallImmutableSet<T> {
 		const key = keyProvider.getKey(value);
+		consoleObservableLogger.warn(`add(value=${value},keyProvider=${keyProvider}): key → ${key}`);
 		let idx = key >> 5; // divided by 32
 		if (idx === 0) {
+			consoleObservableLogger.debug(`>>> Entering add(value=${value},keyProvider=${keyProvider})`);
 			// fast path
 			const newItem = (1 << key) | this.items;
+			consoleObservableLogger.debug(`add(value=${value},keyProvider=${keyProvider}): newItem → ${newItem}`);
 			if (newItem === this.items) {
 				return this;
 			}
+			consoleObservableLogger.debug(`<<< Exiting add(value=${value},keyProvider=${keyProvider})`);
 			return SmallImmutableSet.create(newItem, this.additionalItems);
 		}
 		idx--;
 
 		const newItems = this.additionalItems.slice(0);
+		consoleObservableLogger.debug(`add(value=${value},keyProvider=${keyProvider}): newItems → ${newItems}`);
 		while (newItems.length < idx) {
 			newItems.push(0);
 		}
@@ -63,9 +75,12 @@ export class SmallImmutableSet<T> {
 
 	public has(value: T, keyProvider: IDenseKeyProvider<T>): boolean {
 		const key = keyProvider.getKey(value);
+		consoleObservableLogger.warn(`has(value=${value},keyProvider=${keyProvider}): key → ${key}`);
 		let idx = key >> 5; // divided by 32
 		if (idx === 0) {
+			consoleObservableLogger.debug(`>>> Entering has(value=${value},keyProvider=${keyProvider})`);
 			// fast path
+			consoleObservableLogger.debug(`<<< Exiting has(value=${value},keyProvider=${keyProvider})`);
 			return (this.items & (1 << key)) !== 0;
 		}
 		idx--;
@@ -77,6 +92,7 @@ export class SmallImmutableSet<T> {
 		const merged = this.items | other.items;
 
 		if (this.additionalItems === emptyArr && other.additionalItems === emptyArr) {
+			consoleObservableLogger.debug(`>>> Entering merge(other=${other})`);
 			// fast path
 			if (merged === this.items) {
 				return this;
@@ -84,6 +100,7 @@ export class SmallImmutableSet<T> {
 			if (merged === other.items) {
 				return other;
 			}
+			consoleObservableLogger.debug(`<<< Exiting merge(other=${other})`);
 			return SmallImmutableSet.create(merged, emptyArr);
 		}
 
@@ -100,6 +117,8 @@ export class SmallImmutableSet<T> {
 
 	public intersects(other: SmallImmutableSet<T>): boolean {
 		if ((this.items & other.items) !== 0) {
+			consoleObservableLogger.debug(`>>> Entering intersects(other=${other})`);
+			consoleObservableLogger.debug(`<<< Exiting intersects(other=${other})`);
 			return true;
 		}
 
@@ -114,6 +133,8 @@ export class SmallImmutableSet<T> {
 
 	public equals(other: SmallImmutableSet<T>): boolean {
 		if (this.items !== other.items) {
+			consoleObservableLogger.debug(`>>> Entering equals(other=${other})`);
+			consoleObservableLogger.debug(`<<< Exiting equals(other=${other})`);
 			return false;
 		}
 
@@ -137,6 +158,7 @@ export interface IDenseKeyProvider<T> {
 
 export const identityKeyProvider: IDenseKeyProvider<number> = {
 	getKey(value: number) {
+		consoleObservableLogger.debug(`>>> Entering getKey(value=${value})`);
 		return value;
 	}
 };
@@ -157,20 +179,26 @@ export class DenseKeyProvider<T> {
 	}
 
 	reverseLookup(value: number): T | undefined {
+		consoleObservableLogger.debug(`>>> Entering reverseLookup(value=${value})`);
+		consoleObservableLogger.debug(`<<< Exiting reverseLookup(value=${value})`);
 		return [...this.items].find(([_key, v]) => v === value)?.[0];
 	}
 
 	reverseLookupSet(set: SmallImmutableSet<T>): T[] {
 		const result: T[] = [];
 		for (const [key] of this.items) {
+			consoleObservableLogger.debug(`>>> Entering reverseLookupSet(set=${set})`);
 			if (set.has(key, this)) {
 				result.push(key);
+			consoleObservableLogger.debug(`<<< Exiting reverseLookupSet(set=${set})`);
 			}
 		}
 		return result;
 	}
 
 	keys(): IterableIterator<T> {
+		consoleObservableLogger.debug('>>> Entering keys()');
+		consoleObservableLogger.debug('<<< Exiting keys()');
 		return this.items.keys();
 	}
 }

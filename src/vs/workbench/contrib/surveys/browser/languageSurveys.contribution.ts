@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -44,11 +45,13 @@ class LanguageSurvey extends Disposable {
 		const EDITED_LANGUAGE_DATE_KEY = `${data.surveyId}.editedDate`;
 
 		const skipVersion = storageService.get(SKIP_VERSION_KEY, StorageScope.APPLICATION, '');
+		consoleObservableLogger.debug(`constructor(data=${data},storageService=${storageService},notificationService=${notificationService},telemetryService=${telemetryService},languageService=${languageService},textFileService=${textFileService},openerService=${openerService},productService=${productService}): skipVersion → ${skipVersion}`);
 		if (skipVersion) {
 			return;
 		}
 
 		const date = new Date().toDateString();
+		consoleObservableLogger.debug(`constructor(data=${data},storageService=${storageService},notificationService=${notificationService},telemetryService=${telemetryService},languageService=${languageService},textFileService=${textFileService},openerService=${openerService},productService=${productService}): date → ${date}`);
 
 		if (storageService.getNumber(EDITED_LANGUAGE_COUNT_KEY, StorageScope.APPLICATION, 0) < data.editCount) {
 
@@ -63,15 +66,18 @@ class LanguageSurvey extends Disposable {
 				});
 			}, 250));
 
+			consoleObservableLogger.debug(`constructor(data=${data},storageService=${storageService},notificationService=${notificationService},telemetryService=${telemetryService},languageService=${languageService},textFileService=${textFileService},openerService=${openerService},productService=${productService}): onModelsSavedWorker → ${onModelsSavedWorker}`);
 			this._register(textFileService.files.onDidSave(e => onModelsSavedWorker.work(e.model)));
 		}
 
 		const lastSessionDate = storageService.get(LAST_SESSION_DATE_KEY, StorageScope.APPLICATION, new Date(0).toDateString());
+		consoleObservableLogger.debug(`constructor(data=${data},storageService=${storageService},notificationService=${notificationService},telemetryService=${telemetryService},languageService=${languageService},textFileService=${textFileService},openerService=${openerService},productService=${productService}): lastSessionDate → ${lastSessionDate}`);
 		if (date === lastSessionDate) {
 			return;
 		}
 
 		const sessionCount = storageService.getNumber(SESSION_COUNT_KEY, StorageScope.APPLICATION, 0) + 1;
+		consoleObservableLogger.debug(`constructor(data=${data},storageService=${storageService},notificationService=${notificationService},telemetryService=${telemetryService},languageService=${languageService},textFileService=${textFileService},openerService=${openerService},productService=${productService}): sessionCount → ${sessionCount}`);
 		storageService.store(LAST_SESSION_DATE_KEY, date, StorageScope.APPLICATION, StorageTarget.USER);
 		storageService.store(SESSION_COUNT_KEY, sessionCount, StorageScope.APPLICATION, StorageTarget.USER);
 
@@ -86,6 +92,7 @@ class LanguageSurvey extends Disposable {
 		const isCandidate = storageService.getBoolean(IS_CANDIDATE_KEY, StorageScope.APPLICATION, false)
 			|| Math.random() < data.userProbability;
 
+		consoleObservableLogger.debug(`constructor(data=${data},storageService=${storageService},notificationService=${notificationService},telemetryService=${telemetryService},languageService=${languageService},textFileService=${textFileService},openerService=${openerService},productService=${productService}): isCandidate → ${isCandidate}`);
 		storageService.store(IS_CANDIDATE_KEY, isCandidate, StorageScope.APPLICATION, StorageTarget.USER);
 
 		if (!isCandidate) {
@@ -117,6 +124,7 @@ class LanguageSurvey extends Disposable {
 					telemetryService.publicLog(`${data.surveyId}.survey/dontShowAgain`);
 					storageService.store(IS_CANDIDATE_KEY, false, StorageScope.APPLICATION, StorageTarget.USER);
 					storageService.store(SKIP_VERSION_KEY, productService.version, StorageScope.APPLICATION, StorageTarget.USER);
+					consoleObservableLogger.debug(`<<< Exiting constructor(data=${data},storageService=${storageService},notificationService=${notificationService},telemetryService=${telemetryService},languageService=${languageService},textFileService=${textFileService},openerService=${openerService},productService=${productService})`);
 				}
 			}],
 			{ priority: NotificationPriority.OPTIONAL }
@@ -140,6 +148,7 @@ class LanguageSurveysContribution implements IWorkbenchContribution {
 	}
 
 	private async handleSurveys() {
+		consoleObservableLogger.debug('>>> Entering handleSurveys()');
 		if (!this.productService.surveys) {
 			return;
 		}
@@ -153,6 +162,7 @@ class LanguageSurveysContribution implements IWorkbenchContribution {
 		this.productService.surveys
 			.filter(surveyData => surveyData.surveyId && surveyData.editCount && surveyData.languageId && surveyData.surveyUrl && surveyData.userProbability)
 			.map(surveyData => new LanguageSurvey(surveyData, this.storageService, this.notificationService, this.telemetryService, this.languageService, this.textFileService, this.openerService, this.productService));
+			consoleObservableLogger.debug('<<< Exiting handleSurveys()');
 	}
 }
 

@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -67,9 +68,11 @@ export class InlineEditsCustomView extends Disposable implements IInlineEditsVie
 			};
 		});
 
+		consoleObservableLogger.debug(`constructor(_editor=${_editor},displayLocation=${displayLocation},tabAction=${tabAction},editorType=${editorType},themeService=${themeService},_languageService=${_languageService}): styles → ${styles}`);
 		const state = displayLocation.map(dl => dl ? this.getState(dl) : undefined);
 
 		const view = state.map(s => s ? this.getRendering(s, styles) : undefined);
+		consoleObservableLogger.debug(`constructor(_editor=${_editor},displayLocation=${displayLocation},tabAction=${tabAction},editorType=${editorType},themeService=${themeService},_languageService=${_languageService}): view → ${view}`);
 
 		this.minEditorScrollHeight = derived(this, reader => {
 			const s = state.read(reader);
@@ -96,18 +99,21 @@ export class InlineEditsCustomView extends Disposable implements IInlineEditsVie
 			allowEditorOverflow: false,
 			minContentWidthInPx: derivedObservableWithCache<number>(this, (reader, prev) => {
 				const s = state.read(reader);
+				consoleObservableLogger.debug(`constructor(_editor=${_editor},displayLocation=${displayLocation},tabAction=${tabAction},editorType=${editorType},themeService=${themeService},_languageService=${_languageService}): s → ${s}`);
 				if (!s) { return prev ?? 0; }
 
 				const current = s.rect.map(rect => rect.right).read(reader)
 					+ this._editorObs.layoutInfoVerticalScrollbarWidth.read(reader)
 					+ PADDING_HORIZONTALLY
 					- this._editorObs.layoutInfoContentLeft.read(reader);
+					consoleObservableLogger.debug(`constructor(_editor=${_editor},displayLocation=${displayLocation},tabAction=${tabAction},editorType=${editorType},themeService=${themeService},_languageService=${_languageService}): current → ${current}`);
 				return Math.max(prev ?? 0, current); // will run into infinite loop otherwise TODO: fix this
 			}).recomputeInitiallyAndOnChange(this._store),
 		}));
 
 		this._register(autorun((reader) => {
 			const v = view.read(reader);
+			consoleObservableLogger.debug(`constructor(_editor=${_editor},displayLocation=${displayLocation},tabAction=${tabAction},editorType=${editorType},themeService=${themeService},_languageService=${_languageService}): v → ${v}`);
 			if (!v) { this._isHovered.set(false, undefined); return; }
 			this._isHovered.set(overlay.isHovered.read(reader), undefined);
 		}));
@@ -115,26 +121,36 @@ export class InlineEditsCustomView extends Disposable implements IInlineEditsVie
 
 	// TODO: this is very similar to side by side `fitsInsideViewport`, try to use the same function
 	private fitsInsideViewport(range: LineRange, displayLabel: string, reader: IReader | undefined): boolean {
+		consoleObservableLogger.debug(`>>> Entering fitsInsideViewport(range=${range},displayLabel=${displayLabel},reader=${reader})`);
 		const editorWidth = this._editorObs.layoutInfoWidth.read(reader);
+		consoleObservableLogger.debug(`fitsInsideViewport(range=${range},displayLabel=${displayLabel},reader=${reader}): editorWidth → ${editorWidth}`);
 		const editorContentLeft = this._editorObs.layoutInfoContentLeft.read(reader);
+		consoleObservableLogger.debug(`fitsInsideViewport(range=${range},displayLabel=${displayLabel},reader=${reader}): editorContentLeft → ${editorContentLeft}`);
 		const editorVerticalScrollbar = this._editor.getLayoutInfo().verticalScrollbarWidth;
+		consoleObservableLogger.debug(`fitsInsideViewport(range=${range},displayLabel=${displayLabel},reader=${reader}): editorVerticalScrollbar → ${editorVerticalScrollbar}`);
 		const minimapWidth = this._editorObs.layoutInfoMinimap.read(reader).minimapLeft !== 0 ? this._editorObs.layoutInfoMinimap.read(reader).minimapWidth : 0;
+		consoleObservableLogger.debug(`fitsInsideViewport(range=${range},displayLabel=${displayLabel},reader=${reader}): minimapWidth → ${minimapWidth}`);
 
 		const maxOriginalContent = maxContentWidthInRange(this._editorObs, range, undefined);
+		consoleObservableLogger.debug(`fitsInsideViewport(range=${range},displayLabel=${displayLabel},reader=${reader}): maxOriginalContent → ${maxOriginalContent}`);
 		const maxModifiedContent = getContentRenderWidth(displayLabel, this._editor, this._editor.getModel()!);
+		consoleObservableLogger.debug(`fitsInsideViewport(range=${range},displayLabel=${displayLabel},reader=${reader}): maxModifiedContent → ${maxModifiedContent}`);
 		const padding = PADDING_HORIZONTALLY + MIN_END_OF_LINE_PADDING;
 
+		consoleObservableLogger.debug(`<<< Exiting fitsInsideViewport(range=${range},displayLabel=${displayLabel},reader=${reader})`);
 		return maxOriginalContent + maxModifiedContent + padding < editorWidth - editorContentLeft - editorVerticalScrollbar - minimapWidth;
 	}
 
 	private getState(displayLocation: InlineSuggestHint): { rect: IObservable<Rect>; label: string; kind: InlineCompletionHintStyle } {
 
 		const contentState = derived(this, (reader) => {
+			consoleObservableLogger.debug(`>>> Entering getState(displayLocation=${displayLocation})`);
 			const startLineNumber = displayLocation.range.startLineNumber;
 			const endLineNumber = displayLocation.range.endLineNumber;
 			const startColumn = displayLocation.range.startColumn;
 			const endColumn = displayLocation.range.endColumn;
 			const lineCount = this._editor.getModel()?.getLineCount() ?? 0;
+			consoleObservableLogger.debug(`getState(displayLocation=${displayLocation}): lineCount → ${lineCount}`);
 
 			const lineWidth = maxContentWidthInRange(this._editorObs, new LineRange(startLineNumber, startLineNumber + 1), reader);
 			const lineWidthBelow = startLineNumber + 1 <= lineCount ? maxContentWidthInRange(this._editorObs, new LineRange(startLineNumber + 1, startLineNumber + 2), reader) : undefined;
@@ -168,6 +184,9 @@ export class InlineEditsCustomView extends Disposable implements IInlineEditsVie
 
 			let position: 'end' | 'below' | 'above';
 			if (startLineNumber === endLineNumber && endContentLeftOffset + 5 * w >= lineWidth && fitsInsideViewport) {
+				consoleObservableLogger.debug(`getState(displayLocation=${displayLocation}): scrollTop → ${scrollTop}`);
+				consoleObservableLogger.debug(`getState(displayLocation=${displayLocation}): scrollLeft → ${scrollLeft}`);
+				consoleObservableLogger.debug(`getState(displayLocation=${displayLocation}): w → ${w}`);
 				position = 'end'; // Render at the end of the line if the range ends almost at the end of the line
 			} else if (lineWidthBelow !== undefined && lineWidthBelow + MIN_END_OF_LINE_PADDING - HORIZONTAL_OFFSET_WHEN_ABOVE_BELOW - PADDING_HORIZONTALLY < startContentLeftOffset) {
 				position = 'below'; // Render Below if possible
@@ -184,6 +203,7 @@ export class InlineEditsCustomView extends Disposable implements IInlineEditsVie
 
 			switch (position) {
 				case 'end': {
+					consoleObservableLogger.debug(`getState(displayLocation=${displayLocation}): deltaX → ${deltaX}`);
 					topOfLine = this._editorObs.editor.getTopForLineNumber(startLineNumber);
 					contentStartOffset = lineWidth;
 					deltaX = PADDING_HORIZONTALLY + MIN_END_OF_LINE_PADDING;
@@ -212,6 +232,7 @@ export class InlineEditsCustomView extends Disposable implements IInlineEditsVie
 				lineHeight
 			);
 
+		consoleObservableLogger.debug(`getState(displayLocation=${displayLocation}): topOfLine → ${topOfLine}`);
 			return textRect.withMargin(PADDING_VERTICALLY, PADDING_HORIZONTALLY).translateX(deltaX).translateY(deltaY);
 		});
 
@@ -223,9 +244,12 @@ export class InlineEditsCustomView extends Disposable implements IInlineEditsVie
 	}
 
 	private getRendering(state: { rect: IObservable<Rect>; label: string; kind: InlineCompletionHintStyle }, styles: IObservable<{ background: string; border: string }>) {
+	consoleObservableLogger.debug(`>>> Entering getRendering(state=${state},styles=${styles})`);
 
 		const line = document.createElement('div');
+		consoleObservableLogger.debug(`getRendering(state=${state},styles=${styles}): line → ${line}`);
 		const t = this._editor.getModel()!.tokenization.tokenizeLinesAt(1, [state.label])?.[0];
+		consoleObservableLogger.debug(`getRendering(state=${state},styles=${styles}): t → ${t}`);
 		let tokens: LineTokens;
 		if (t && state.kind === InlineCompletionHintStyle.Code) {
 			tokens = TokenArray.fromLineTokens(t).toLineTokens(state.label, this._languageService.languageIdCodec);
@@ -234,10 +258,12 @@ export class InlineEditsCustomView extends Disposable implements IInlineEditsVie
 		}
 
 		const result = renderLines(new LineSource([tokens]), RenderOptions.fromEditor(this._editor).withSetWidth(false).withScrollBeyondLastColumn(0), [], line, true);
+		consoleObservableLogger.debug(`getRendering(state=${state},styles=${styles}): result → ${result}`);
 		line.style.width = `${result.minWidthInPx}px`;
 
 		const rect = state.rect.map(r => r.withMargin(0, PADDING_HORIZONTALLY));
 
+		consoleObservableLogger.debug(`getRendering(state=${state},styles=${styles}): rect → ${rect}`);
 		return n.div({
 			class: 'collapsedView',
 			ref: this._viewRef,

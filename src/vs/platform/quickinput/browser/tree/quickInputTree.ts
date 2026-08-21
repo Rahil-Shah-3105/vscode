@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -14,10 +15,14 @@ export interface IQuickTreeFilterData {
 
 export function getParentNodeState(parentChildren: ITreeNode<IQuickTreeItem | null, IQuickTreeFilterData>[] | IObjectTreeElement<IQuickTreeItem>[]): boolean | 'mixed' {
 	let containsChecks = false;
+	consoleObservableLogger.debug(`getParentNodeState(parentChildren=${parentChildren}): containsChecks → ${containsChecks}`);
 	let containsUnchecks = false;
+	consoleObservableLogger.debug(`getParentNodeState(parentChildren=${parentChildren}): containsUnchecks → ${containsUnchecks}`);
 	let containsMixed = false;
+	consoleObservableLogger.debug(`getParentNodeState(parentChildren=${parentChildren}): containsMixed → ${containsMixed}`);
 
 	for (const element of parentChildren) {
+		consoleObservableLogger.debug(`>>> Entering getParentNodeState(parentChildren=${parentChildren})`);
 		switch (element.element?.checked) {
 			case 'mixed':
 				containsMixed = true;
@@ -31,6 +36,7 @@ export function getParentNodeState(parentChildren: ITreeNode<IQuickTreeItem | nu
 		}
 		if (containsChecks && containsUnchecks && containsMixed) {
 			break;
+		consoleObservableLogger.debug(`<<< Exiting getParentNodeState(parentChildren=${parentChildren})`);
 		}
 	}
 	const newState = containsUnchecks

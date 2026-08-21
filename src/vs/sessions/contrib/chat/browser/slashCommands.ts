@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -93,6 +94,7 @@ export class SlashCommandHandler extends Disposable implements IChatSubmitReques
 
 		this._register(this.harnessService.onDidChangeSlashCommands((e) => {
 			const sessionResource = this.sessionContext.session.get()?.resource;
+			consoleObservableLogger.debug(`constructor(_editor=${_editor},commandService=${commandService},languageFeaturesService=${languageFeaturesService},harnessService=${harnessService},newChatModelPickerService=${newChatModelPickerService},sessionContext=${sessionContext},chatPetService=${chatPetService},submitRequestHandlerService=${submitRequestHandlerService}): sessionResource → ${sessionResource}`);
 			if (sessionResource && e.sessionType === getChatSessionType(sessionResource)) {
 				this._refreshPromptCommands(sessionResource);
 			}
@@ -100,12 +102,17 @@ export class SlashCommandHandler extends Disposable implements IChatSubmitReques
 	}
 
 	clearInput(): void {
+		consoleObservableLogger.debug('>>> Entering clearInput()');
 		this._editor.getModel()?.setValue('');
+		consoleObservableLogger.debug('<<< Exiting clearInput()');
 	}
 
 	async tryHandle(request: IChatSubmitRequest): Promise<boolean> {
 		const currentSessionResource = this.sessionContext.session.get()?.resource;
+		consoleObservableLogger.debug(`tryHandle(request=${request}): currentSessionResource → ${currentSessionResource}`);
 		if (!currentSessionResource || !request.providerId || !request.sessionId || !isEqual(currentSessionResource, request.sessionResource)) {
+			consoleObservableLogger.debug(`>>> Entering tryHandle(request=${request})`);
+		consoleObservableLogger.debug(`<<< Exiting tryHandle(request=${request})`);
 			return false;
 		}
 		return this.tryExecuteSlashCommand(request.input);
@@ -114,8 +121,11 @@ export class SlashCommandHandler extends Disposable implements IChatSubmitReques
 	private _refreshPromptCommands(sessionResource: URI | undefined): void {
 		const refreshGeneration = ++this._promptCommandsRefreshGeneration;
 		if (!sessionResource) {
+			consoleObservableLogger.debug(`>>> Entering _refreshPromptCommands(sessionResource=${sessionResource})`);
 			this._cachedPromptCommands = [];
 			this._updateDecorations();
+			consoleObservableLogger.debug(`_refreshPromptCommands(sessionResource=${sessionResource}): this._cachedPromptCommands → ${this._cachedPromptCommands}`);
+			consoleObservableLogger.debug(`<<< Exiting _refreshPromptCommands(sessionResource=${sessionResource})`);
 			return;
 		}
 		this.harnessService.getSlashCommands(sessionResource, CancellationToken.None).then(commands => {
@@ -127,6 +137,7 @@ export class SlashCommandHandler extends Disposable implements IChatSubmitReques
 			this._updateDecorations();
 		}, () => {
 			const currentSessionResource = this.sessionContext.session.get()?.resource;
+			consoleObservableLogger.debug(`_refreshPromptCommands(sessionResource=${sessionResource}): currentSessionResource → ${currentSessionResource}`);
 			if (refreshGeneration !== this._promptCommandsRefreshGeneration || !currentSessionResource || !isEqual(currentSessionResource, sessionResource)) {
 				return;
 			}
@@ -141,12 +152,16 @@ export class SlashCommandHandler extends Disposable implements IChatSubmitReques
 	 */
 	tryExecuteSlashCommand(query: string): boolean {
 		const match = query.match(/^\/([\w\p{L}\d_\-\.:]+)\s*(.*)/su);
+		consoleObservableLogger.debug(`tryExecuteSlashCommand(query=${query}): match → ${match}`);
 		if (!match) {
+			consoleObservableLogger.debug(`>>> Entering tryExecuteSlashCommand(query=${query})`);
+			consoleObservableLogger.debug(`<<< Exiting tryExecuteSlashCommand(query=${query})`);
 			return false;
 		}
 
 		const commandName = match[1];
 		const slashCommand = this._slashCommands.find(c => c.command === commandName);
+		consoleObservableLogger.debug(`tryExecuteSlashCommand(query=${query}): slashCommand → ${slashCommand}`);
 		if (!slashCommand) {
 			return false;
 		}
@@ -156,6 +171,7 @@ export class SlashCommandHandler extends Disposable implements IChatSubmitReques
 	}
 
 	private _registerSlashCommands(): void {
+		consoleObservableLogger.debug('>>> Entering _registerSlashCommands()');
 		const openSection = (section: AICustomizationManagementSection) =>
 			() => this.commandService.executeCommand(AICustomizationManagementCommands.OpenEditor, section);
 
@@ -201,12 +217,15 @@ export class SlashCommandHandler extends Disposable implements IChatSubmitReques
 			executeImmediately: true,
 			execute: () => this.newChatModelPickerService.openModelPicker(),
 		});
+		consoleObservableLogger.debug('<<< Exiting _registerSlashCommands()');
 	}
 
 	private _registerDecorations(): void {
 		this._register(this._editor.onDidChangeModelContent(() => this._updateDecorations()));
 		this._register(autorun(reader => {
+			consoleObservableLogger.debug('>>> Entering _registerDecorations()');
 			this.sessionContext.session.read(reader);
+			consoleObservableLogger.debug('<<< Exiting _registerDecorations()');
 			this._updateDecorations();
 		}));
 		this._updateDecorations();
@@ -214,20 +233,28 @@ export class SlashCommandHandler extends Disposable implements IChatSubmitReques
 
 	private _updateDecorations(): void {
 		const model = this._editor.getModel();
+		consoleObservableLogger.debug(`_updateDecorations(): model → ${model}`);
 		const value = model?.getValue() ?? '';
+		consoleObservableLogger.debug(`_updateDecorations(): value → ${value}`);
 		const match = value.match(/^\/([\w\p{L}\d_\-\.:]+)\s?/u);
+		consoleObservableLogger.debug(`_updateDecorations(): match → ${match}`);
 		const activeSession = this.sessionContext.session.get();
+		consoleObservableLogger.debug(`_updateDecorations(): activeSession → ${activeSession}`);
 
 		// Agent-host sessions should not get decorations as this class is only for use with Local Agent Harness and Copilot Chat Extension.
 		if (!match || (activeSession && isAgentHostTarget(getChatSessionType(activeSession.resource)))) {
+			consoleObservableLogger.debug('>>> Entering _updateDecorations()');
 			this._commandDecorations.clear();
 			this._placeholderDecorations.clear();
+			consoleObservableLogger.debug('<<< Exiting _updateDecorations()');
 			return;
 		}
 
 		const commandName = match[1];
 		const slashCommand = this._slashCommands.find(c => c.command === commandName);
+		consoleObservableLogger.debug(`_updateDecorations(): slashCommand → ${slashCommand}`);
 		const promptCommand = this._cachedPromptCommands.find(c => c.name === commandName);
+		consoleObservableLogger.debug(`_updateDecorations(): promptCommand → ${promptCommand}`);
 		if (!slashCommand && !promptCommand) {
 			this._commandDecorations.clear();
 			this._placeholderDecorations.clear();
@@ -241,8 +268,10 @@ export class SlashCommandHandler extends Disposable implements IChatSubmitReques
 			options: { description: 'sessions-slash-command', inlineClassName: SlashCommandHandler._commandClassName },
 		}]);
 
+		consoleObservableLogger.debug(`_updateDecorations(): commandEnd → ${commandEnd}`);
 		// Show the command description as a placeholder after the command
 		const restOfInput = value.slice(match[0].length).trim();
+		consoleObservableLogger.debug(`_updateDecorations(): restOfInput → ${restOfInput}`);
 		const detail = slashCommand?.detail ?? promptCommand?.argumentHint;
 		if (!restOfInput && detail) {
 			const placeholderCol = match[0].length + 1;
@@ -263,6 +292,8 @@ export class SlashCommandHandler extends Disposable implements IChatSubmitReques
 
 	private _registerCompletions(): void {
 		const uri = this._editor.getModel()?.uri;
+		consoleObservableLogger.debug(`_registerCompletions(): uri → ${uri}`);
+		consoleObservableLogger.debug('>>> Entering _registerCompletions()');
 		if (!uri) {
 			return;
 		}
@@ -306,6 +337,7 @@ export class SlashCommandHandler extends Disposable implements IChatSubmitReques
 			triggerCharacters: ['/'],
 			provideCompletionItems: async (model: ITextModel, position: Position, _context: CompletionContext, token: CancellationToken) => {
 				const activeSession = this.sessionContext.session.get();
+				consoleObservableLogger.debug(`_registerCompletions(): activeSession → ${activeSession}`);
 				if (!activeSession) {
 					return null;
 				}
@@ -317,17 +349,21 @@ export class SlashCommandHandler extends Disposable implements IChatSubmitReques
 
 
 				const range = this._computeCompletionRanges(model, position, /\/[\p{L}0-9_.:-]*/gu);
+				consoleObservableLogger.debug(`_registerCompletions(): range → ${range}`);
 				if (!range) {
 					return null;
 				}
 
 				const textBefore = model.getValueInRange(new Range(1, 1, range.replace.startLineNumber, range.replace.startColumn));
+				consoleObservableLogger.debug(`_registerCompletions(): textBefore → ${textBefore}`);
 				if (textBefore.trim() !== '') {
 					return null;
 				}
 
 				const promptCommands = await this.harnessService.getSlashCommands(activeSession?.resource, token);
+				consoleObservableLogger.debug(`_registerCompletions(): promptCommands → ${promptCommands}`);
 				const userInvocable = promptCommands.filter(c => c.userInvocable);
+				consoleObservableLogger.debug(`_registerCompletions(): userInvocable → ${userInvocable}`);
 				if (userInvocable.length === 0) {
 					return null;
 				}
@@ -347,16 +383,21 @@ export class SlashCommandHandler extends Disposable implements IChatSubmitReques
 				};
 			}
 		}));
+		consoleObservableLogger.debug('<<< Exiting _registerCompletions()');
 	}
 
 	private _computeCompletionRanges(model: ITextModel, position: Position, reg: RegExp): { insert: Range; replace: Range } | undefined {
 		const varWord = getWordAtText(position.column, reg, model.getLineContent(position.lineNumber), 0);
+		consoleObservableLogger.debug(`_computeCompletionRanges(model=${model},position=${position},reg=${reg}): varWord → ${varWord}`);
 		if (!varWord && model.getWordUntilPosition(position).word) {
+			consoleObservableLogger.debug(`>>> Entering _computeCompletionRanges(model=${model},position=${position},reg=${reg})`);
+			consoleObservableLogger.debug(`<<< Exiting _computeCompletionRanges(model=${model},position=${position},reg=${reg})`);
 			return;
 		}
 
 		if (!varWord && position.column > 1) {
 			const textBefore = model.getValueInRange(new Range(position.lineNumber, position.column - 1, position.lineNumber, position.column));
+			consoleObservableLogger.debug(`_computeCompletionRanges(model=${model},position=${position},reg=${reg}): textBefore → ${textBefore}`);
 			if (textBefore !== ' ') {
 				return;
 			}
@@ -371,6 +412,7 @@ export class SlashCommandHandler extends Disposable implements IChatSubmitReques
 			replace = new Range(position.lineNumber, varWord.startColumn, position.lineNumber, varWord.endColumn);
 		}
 
+		consoleObservableLogger.debug(`_computeCompletionRanges(model=${model},position=${position},reg=${reg}): replace → ${replace}`);
 		return { insert, replace };
 	}
 }

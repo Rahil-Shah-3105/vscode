@@ -12,6 +12,7 @@ import { Codicon } from '../../../../base/common/codicons.js';
 import { KeyCode } from '../../../../base/common/keyCodes.js';
 import { Disposable, DisposableStore, IDisposable } from '../../../../base/common/lifecycle.js';
 import * as marked from '../../../../base/common/marked/marked.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { Schemas } from '../../../../base/common/network.js';
 import { isMacintosh, isWindows } from '../../../../base/common/platform.js';
 import { ThemeIcon } from '../../../../base/common/themables.js';
@@ -141,19 +142,23 @@ export class AccessibleView extends Disposable {
 				.filter(c => c.id !== CodeActionController.ID && c.id !== FloatingEditorClickMenu.ID && c.id !== FloatingEditorToolbar.ID)
 		};
 		const titleBar = document.createElement('div');
+		consoleObservableLogger.debug(`constructor(_openerService=${_openerService},_instantiationService=${_instantiationService},_configurationService=${_configurationService},_modelService=${_modelService},_contextViewService=${_contextViewService},_contextKeyService=${_contextKeyService},_accessibilityService=${_accessibilityService},_keybindingService=${_keybindingService},_layoutService=${_layoutService},_menuService=${_menuService},_commandService=${_commandService},_codeBlockContextProviderService=${_codeBlockContextProviderService},_storageService=${_storageService},_quickInputService=${_quickInputService},_accessibilitySignalService=${_accessibilitySignalService}): titleBar → ${titleBar}`);
 		titleBar.classList.add('accessible-view-title-bar');
 		this._title = document.createElement('div');
 		this._title.classList.add('accessible-view-title');
 		titleBar.appendChild(this._title);
 		const actionBar = document.createElement('div');
+		consoleObservableLogger.debug(`constructor(_openerService=${_openerService},_instantiationService=${_instantiationService},_configurationService=${_configurationService},_modelService=${_modelService},_contextViewService=${_contextViewService},_contextKeyService=${_contextKeyService},_accessibilityService=${_accessibilityService},_keybindingService=${_keybindingService},_layoutService=${_layoutService},_menuService=${_menuService},_commandService=${_commandService},_codeBlockContextProviderService=${_codeBlockContextProviderService},_storageService=${_storageService},_quickInputService=${_quickInputService},_accessibilitySignalService=${_accessibilitySignalService}): actionBar → ${actionBar}`);
 		actionBar.classList.add('accessible-view-action-bar');
 		titleBar.appendChild(actionBar);
 		this._container.appendChild(titleBar);
 		this._toolbar = this._register(_instantiationService.createInstance(WorkbenchToolBar, actionBar, { orientation: ActionsOrientation.HORIZONTAL }));
 		this._toolbar.context = { viewId: 'accessibleView' };
 		const toolbarElt = this._toolbar.getElement();
+		consoleObservableLogger.debug(`constructor(_openerService=${_openerService},_instantiationService=${_instantiationService},_configurationService=${_configurationService},_modelService=${_modelService},_contextViewService=${_contextViewService},_contextKeyService=${_contextKeyService},_accessibilityService=${_accessibilityService},_keybindingService=${_keybindingService},_layoutService=${_layoutService},_menuService=${_menuService},_commandService=${_commandService},_codeBlockContextProviderService=${_codeBlockContextProviderService},_storageService=${_storageService},_quickInputService=${_quickInputService},_accessibilitySignalService=${_accessibilitySignalService}): toolbarElt → ${toolbarElt}`);
 		toolbarElt.tabIndex = 0;
 
+		consoleObservableLogger.debug(`constructor(_openerService=${_openerService},_instantiationService=${_instantiationService},_configurationService=${_configurationService},_modelService=${_modelService},_contextViewService=${_contextViewService},_contextKeyService=${_contextKeyService},_accessibilityService=${_accessibilityService},_keybindingService=${_keybindingService},_layoutService=${_layoutService},_menuService=${_menuService},_commandService=${_commandService},_codeBlockContextProviderService=${_codeBlockContextProviderService},_storageService=${_storageService},_quickInputService=${_quickInputService},_accessibilitySignalService=${_accessibilitySignalService}): toolbarElt.tabIndex → ${toolbarElt.tabIndex}`);
 		const editorOptions: IEditorConstructionOptions = {
 			...getSimpleEditorOptions(this._configurationService),
 			lineDecorationsWidth: 6,
@@ -192,24 +197,32 @@ export class AccessibleView extends Disposable {
 		this._register(this._editorWidget.onDidChangeCursorPosition(() => {
 			this._onLastLine.set(this._editorWidget.getPosition()?.lineNumber === this._editorWidget.getModel()?.getLineCount());
 			const cursorPosition = this._editorWidget.getPosition()?.lineNumber;
+			consoleObservableLogger.debug(`constructor(_openerService=${_openerService},_instantiationService=${_instantiationService},_configurationService=${_configurationService},_modelService=${_modelService},_contextViewService=${_contextViewService},_contextKeyService=${_contextKeyService},_accessibilityService=${_accessibilityService},_keybindingService=${_keybindingService},_layoutService=${_layoutService},_menuService=${_menuService},_commandService=${_commandService},_codeBlockContextProviderService=${_codeBlockContextProviderService},_storageService=${_storageService},_quickInputService=${_quickInputService},_accessibilitySignalService=${_accessibilitySignalService}): cursorPosition → ${cursorPosition}`);
 			if (this._codeBlocks && cursorPosition !== undefined) {
 				const inCodeBlock = this._codeBlocks.find(c => c.startLine <= cursorPosition && c.endLine >= cursorPosition) !== undefined;
+				consoleObservableLogger.debug(`constructor(_openerService=${_openerService},_instantiationService=${_instantiationService},_configurationService=${_configurationService},_modelService=${_modelService},_contextViewService=${_contextViewService},_contextKeyService=${_contextKeyService},_accessibilityService=${_accessibilityService},_keybindingService=${_keybindingService},_layoutService=${_layoutService},_menuService=${_menuService},_commandService=${_commandService},_codeBlockContextProviderService=${_codeBlockContextProviderService},_storageService=${_storageService},_quickInputService=${_quickInputService},_accessibilitySignalService=${_accessibilitySignalService}): inCodeBlock → ${inCodeBlock}`);
 				this._accessibleViewInCodeBlock.set(inCodeBlock);
 			}
 			this._playDiffSignals();
+			consoleObservableLogger.debug(`<<< Exiting constructor(_openerService=${_openerService},_instantiationService=${_instantiationService},_configurationService=${_configurationService},_modelService=${_modelService},_contextViewService=${_contextViewService},_contextKeyService=${_contextKeyService},_accessibilityService=${_accessibilityService},_keybindingService=${_keybindingService},_layoutService=${_layoutService},_menuService=${_menuService},_commandService=${_commandService},_codeBlockContextProviderService=${_codeBlockContextProviderService},_storageService=${_storageService},_quickInputService=${_quickInputService},_accessibilitySignalService=${_accessibilitySignalService})`);
 		}));
 	}
 
 	private _playDiffSignals(): void {
 		if (this._currentProvider?.id !== AccessibleViewProviderId.DiffEditor && this._currentProvider?.id !== AccessibleViewProviderId.InlineCompletions) {
+			consoleObservableLogger.debug('>>> Entering _playDiffSignals()');
+			consoleObservableLogger.debug('<<< Exiting _playDiffSignals()');
 			return;
 		}
 		const position = this._editorWidget.getPosition();
+		consoleObservableLogger.debug(`_playDiffSignals(): position → ${position}`);
 		const model = this._editorWidget.getModel();
+		consoleObservableLogger.debug(`_playDiffSignals(): model → ${model}`);
 		if (!position || !model) {
 			return undefined;
 		}
 		const lineContent = model.getLineContent(position.lineNumber);
+		consoleObservableLogger.debug(`_playDiffSignals(): lineContent → ${lineContent}`);
 		if (lineContent?.startsWith('+')) {
 			this._accessibilitySignalService.playSignal(AccessibilitySignal.diffLineInserted);
 		} else if (lineContent?.startsWith('-')) {
@@ -218,6 +231,7 @@ export class AccessibleView extends Disposable {
 	}
 
 	private _resetContextKeys(): void {
+		consoleObservableLogger.debug('>>> Entering _resetContextKeys()');
 		this._accessiblityHelpIsShown.reset();
 		this._accessibleViewIsShown.reset();
 		this._accessibleViewSupportsNavigation.reset();
@@ -226,10 +240,13 @@ export class AccessibleView extends Disposable {
 		this._accessibleViewCurrentProviderId.reset();
 		this._hasAssignedKeybindings.reset();
 		this._hasUnassignedKeybindings.reset();
+		consoleObservableLogger.debug('<<< Exiting _resetContextKeys()');
 	}
 
 	getPosition(id?: AccessibleViewProviderId): Position | undefined {
 		if (!id || !this._lastProvider || this._lastProvider.id !== id) {
+			consoleObservableLogger.debug(`>>> Entering getPosition(id=${id})`);
+		consoleObservableLogger.debug(`<<< Exiting getPosition(id=${id})`);
 			return undefined;
 		}
 		return this._editorWidget.getPosition() || undefined;
@@ -238,10 +255,13 @@ export class AccessibleView extends Disposable {
 	setPosition(position: Position, reveal?: boolean, select?: boolean): void {
 		this._editorWidget.setPosition(position);
 		if (reveal) {
+			consoleObservableLogger.debug(`>>> Entering setPosition(position=${position},reveal=${reveal},select=${select})`);
+			consoleObservableLogger.debug(`<<< Exiting setPosition(position=${position},reveal=${reveal},select=${select})`);
 			this._editorWidget.revealPosition(position);
 		}
 		if (select) {
 			const lineLength = this._editorWidget.getModel()?.getLineLength(position.lineNumber) ?? 0;
+			consoleObservableLogger.debug(`setPosition(position=${position},reveal=${reveal},select=${select}): lineLength → ${lineLength}`);
 			if (lineLength) {
 				this._editorWidget.setSelection({ startLineNumber: position.lineNumber, startColumn: 1, endLineNumber: position.lineNumber, endColumn: lineLength + 1 });
 			}
@@ -250,12 +270,16 @@ export class AccessibleView extends Disposable {
 
 	getCodeBlockContext(): ICodeBlockActionContext | undefined {
 		const position = this._editorWidget.getPosition();
+		consoleObservableLogger.debug(`getCodeBlockContext(): position → ${position}`);
+		consoleObservableLogger.debug('>>> Entering getCodeBlockContext()');
 		if (!this._codeBlocks?.length || !position) {
 			return;
 		}
 		const codeBlockIndex = this._codeBlocks?.findIndex(c => c.startLine <= position?.lineNumber && c.endLine >= position?.lineNumber);
+		consoleObservableLogger.debug(`getCodeBlockContext(): codeBlockIndex → ${codeBlockIndex}`);
 		const codeBlock = codeBlockIndex !== undefined && codeBlockIndex > -1 ? this._codeBlocks[codeBlockIndex] : undefined;
 		if (!codeBlock || codeBlockIndex === undefined) {
+		consoleObservableLogger.debug('<<< Exiting getCodeBlockContext()');
 			return;
 		}
 		return { code: codeBlock.code, languageId: codeBlock.languageId, codeBlockIndex, element: undefined, chatSessionResource: codeBlock.chatSessionResource };
@@ -263,11 +287,15 @@ export class AccessibleView extends Disposable {
 
 	navigateToCodeBlock(type: 'next' | 'previous'): void {
 		const position = this._editorWidget.getPosition();
+		consoleObservableLogger.debug(`navigateToCodeBlock(type=${type}): position → ${position}`);
 		if (!this._codeBlocks?.length || !position) {
+			consoleObservableLogger.debug(`>>> Entering navigateToCodeBlock(type=${type})`);
+			consoleObservableLogger.debug(`<<< Exiting navigateToCodeBlock(type=${type})`);
 			return;
 		}
 		let codeBlock;
 		const codeBlocks = this._codeBlocks.slice();
+		consoleObservableLogger.debug(`navigateToCodeBlock(type=${type}): codeBlocks → ${codeBlocks}`);
 		if (type === 'previous') {
 			codeBlock = codeBlocks.reverse().find(c => c.endLine < position.lineNumber);
 		} else {
@@ -281,12 +309,16 @@ export class AccessibleView extends Disposable {
 
 	showLastProvider(id: AccessibleViewProviderId): void {
 		if (!this._lastProvider || this._lastProvider.options.id !== id) {
+			consoleObservableLogger.debug(`>>> Entering showLastProvider(id=${id})`);
+			consoleObservableLogger.debug(`<<< Exiting showLastProvider(id=${id})`);
 			return;
 		}
 		this.show(this._lastProvider);
 	}
 
 	public getAccessibilityStatus(): { providerId: string | undefined; isInCodeBlock: boolean; onLastLine: boolean } {
+		consoleObservableLogger.debug('>>> Entering getAccessibilityStatus()');
+		consoleObservableLogger.debug('<<< Exiting getAccessibilityStatus()');
 		return {
 			providerId: this._currentProvider?.id,
 			isInCodeBlock: this._accessibleViewInCodeBlock.get() ?? false,
@@ -297,6 +329,7 @@ export class AccessibleView extends Disposable {
 	show(provider?: AccesibleViewContentProvider, symbol?: IAccessibleViewSymbol, showAccessibleViewHelp?: boolean, position?: IPosition): void {
 		provider = provider ?? this._currentProvider;
 		if (!provider) {
+			consoleObservableLogger.debug(`>>> Entering show(provider=${provider},symbol=${symbol},showAccessibleViewHelp=${showAccessibleViewHelp},position=${position})`);
 			return;
 		}
 		provider.onOpen?.();
@@ -305,6 +338,7 @@ export class AccessibleView extends Disposable {
 			render: (container) => {
 				this._viewContainer = container;
 				this._viewContainer.classList.add('accessible-view-container');
+				consoleObservableLogger.debug(`show(provider=${provider},symbol=${symbol},showAccessibleViewHelp=${showAccessibleViewHelp},position=${position}): this._viewContainer → ${this._viewContainer}`);
 				return this._render(provider, container, showAccessibleViewHelp);
 			},
 			onHide: () => {
@@ -313,6 +347,7 @@ export class AccessibleView extends Disposable {
 					// Save cursor position before disposing so it can be restored on reopen
 					if (this._currentProvider) {
 						const currentPosition = this._editorWidget.getPosition();
+						consoleObservableLogger.debug(`show(provider=${provider},symbol=${symbol},showAccessibleViewHelp=${showAccessibleViewHelp},position=${position}): currentPosition → ${currentPosition}`);
 						if (currentPosition) {
 							this._lastProviderPosition.set(this._currentProvider.id, currentPosition);
 						}
@@ -320,6 +355,7 @@ export class AccessibleView extends Disposable {
 					this._currentProvider?.dispose();
 					this._currentProvider = undefined;
 					this._resetContextKeys();
+					consoleObservableLogger.debug(`show(provider=${provider},symbol=${symbol},showAccessibleViewHelp=${showAccessibleViewHelp},position=${position}): this._currentProvider → ${this._currentProvider}`);
 				}
 			}
 		};
@@ -342,6 +378,7 @@ export class AccessibleView extends Disposable {
 					this._lastProvider = undefined;
 				}
 				this._lastProviderPosition.delete(id);
+				consoleObservableLogger.debug(`show(provider=${provider},symbol=${symbol},showAccessibleViewHelp=${showAccessibleViewHelp},position=${position}): this._lastProvider → ${this._lastProvider}`);
 			}));
 		}
 		if (provider.options.id) {
@@ -359,26 +396,35 @@ export class AccessibleView extends Disposable {
 				if (this._viewContainer) { this._render(provider, this._viewContainer, showAccessibleViewHelp); }
 			}));
 		}
+		consoleObservableLogger.debug(`>>> Entering show(provider=${provider},position=${position})`);
 	}
 
 	previous(): void {
 		const newContent = this._currentProvider?.providePreviousContent?.();
+		consoleObservableLogger.debug(`previous(): newContent → ${newContent}`);
+		consoleObservableLogger.debug('>>> Entering previous()');
 		if (!this._currentProvider || !this._viewContainer || !newContent) {
 			return;
 		}
 		this._render(this._currentProvider, this._viewContainer, undefined, newContent);
+		consoleObservableLogger.debug('<<< Exiting previous()');
 	}
 
 	next(): void {
 		const newContent = this._currentProvider?.provideNextContent?.();
+		consoleObservableLogger.debug(`next(): newContent → ${newContent}`);
+		consoleObservableLogger.debug('>>> Entering next()');
 		if (!this._currentProvider || !this._viewContainer || !newContent) {
 			return;
 		}
 		this._render(this._currentProvider, this._viewContainer, undefined, newContent);
+		consoleObservableLogger.debug('<<< Exiting next()');
 	}
 
 	private _verbosityEnabled(): boolean {
 		if (!this._currentProvider) {
+			consoleObservableLogger.debug('>>> Entering _verbosityEnabled()');
+		consoleObservableLogger.debug('<<< Exiting _verbosityEnabled()');
 			return false;
 		}
 		return isIAccessibleViewContentProvider(this._currentProvider) ? this._configurationService.getValue(this._currentProvider.verbositySettingKey) === true : this._storageService.getBoolean(`${ACCESSIBLE_VIEW_SHOWN_STORAGE_PREFIX}${this._currentProvider.id}`, StorageScope.APPLICATION, false);
@@ -386,14 +432,18 @@ export class AccessibleView extends Disposable {
 
 	goToSymbol(): void {
 		if (!this._currentProvider) {
+			consoleObservableLogger.debug('>>> Entering goToSymbol()');
 			return;
 		}
 		this._isInQuickPick = true;
 		this._instantiationService.createInstance(AccessibleViewSymbolQuickPick, this).show(this._currentProvider);
+		consoleObservableLogger.debug(`goToSymbol(): this._isInQuickPick → ${this._isInQuickPick}`);
 	}
 
 	calculateCodeBlocks(markdown?: string): void {
 		if (!markdown) {
+			consoleObservableLogger.debug(`>>> Entering calculateCodeBlocks(markdown=${markdown})`);
+			consoleObservableLogger.debug(`<<< Exiting calculateCodeBlocks(markdown=${markdown})`);
 			return;
 		}
 		if (this._currentProvider?.id !== AccessibleViewProviderId.PanelChat && this._currentProvider?.id !== AccessibleViewProviderId.QuickChat) {
@@ -404,9 +454,13 @@ export class AccessibleView extends Disposable {
 			return;
 		}
 		const lines = markdown.split('\n');
+		consoleObservableLogger.debug(`calculateCodeBlocks(markdown=${markdown}): lines → ${lines}`);
 		this._codeBlocks = [];
 		let inBlock = false;
 		let startLine = 0;
+		consoleObservableLogger.debug(`calculateCodeBlocks(markdown=${markdown}): inBlock → ${inBlock}`);
+		consoleObservableLogger.debug(`calculateCodeBlocks(markdown=${markdown}): startLine → ${startLine}`);
+		consoleObservableLogger.debug(`calculateCodeBlocks(markdown=${markdown}): this._codeBlocks → ${this._codeBlocks}`);
 
 		let languageId: string | undefined;
 		lines.forEach((line, i) => {
@@ -418,6 +472,7 @@ export class AccessibleView extends Disposable {
 				inBlock = false;
 				const endLine = i;
 				const code = lines.slice(startLine, endLine).join('\n');
+				consoleObservableLogger.debug(`calculateCodeBlocks(markdown=${markdown}): code → ${code}`);
 				this._codeBlocks?.push({ startLine, endLine, code, languageId, chatSessionResource: undefined });
 			}
 		});
@@ -427,6 +482,8 @@ export class AccessibleView extends Disposable {
 	getSymbols(): IAccessibleViewSymbol[] | undefined {
 		const provider = this._currentProvider ? this._currentProvider : undefined;
 		if (!this._currentContent || !provider) {
+			consoleObservableLogger.debug('>>> Entering getSymbols()');
+			consoleObservableLogger.debug('<<< Exiting getSymbols()');
 			return;
 		}
 		const symbols: IAccessibleViewSymbol[] = 'getSymbols' in provider ? provider.getSymbols?.() || [] : [];
@@ -447,6 +504,8 @@ export class AccessibleView extends Disposable {
 
 	openHelpLink(): void {
 		if (!this._currentProvider?.options.readMoreUrl) {
+			consoleObservableLogger.debug('>>> Entering openHelpLink()');
+			consoleObservableLogger.debug('<<< Exiting openHelpLink()');
 			return;
 		}
 		this._openerService.open(URI.parse(this._currentProvider.options.readMoreUrl));
@@ -455,11 +514,16 @@ export class AccessibleView extends Disposable {
 	configureKeybindings(unassigned: boolean): void {
 		this._isInQuickPick = true;
 		const provider = this._updateLastProvider();
+		consoleObservableLogger.debug(`configureKeybindings(unassigned=${unassigned}): provider → ${provider}`);
 		const items = unassigned ? provider?.options?.configureKeybindingItems : provider?.options?.configuredKeybindingItems;
 		if (!items) {
+			consoleObservableLogger.debug(`>>> Entering configureKeybindings(unassigned=${unassigned})`);
+			consoleObservableLogger.debug(`configureKeybindings(unassigned=${unassigned}): this._isInQuickPick → ${this._isInQuickPick}`);
+			consoleObservableLogger.debug(`<<< Exiting configureKeybindings(unassigned=${unassigned})`);
 			return;
 		}
 		const disposables = this._register(new DisposableStore());
+		consoleObservableLogger.debug(`configureKeybindings(unassigned=${unassigned}): disposables → ${disposables}`);
 		const quickPick: IQuickPick<IQuickPickItem> = disposables.add(this._quickInputService.createQuickPick());
 		quickPick.items = items;
 		quickPick.title = localize('keybindings', 'Configure keybindings');
@@ -495,6 +559,7 @@ export class AccessibleView extends Disposable {
 					case 'list': {
 						const firstItem = (token as marked.Tokens.List).items[0];
 						if (!firstItem) {
+							consoleObservableLogger.debug(`_convertTokensToSymbols(tokens=<redacted>,symbols=${symbols}): firstItem → ${firstItem}`);
 							break;
 						}
 						firstListItem = `- ${firstItem.text}`;
@@ -512,6 +577,8 @@ export class AccessibleView extends Disposable {
 
 	showSymbol(provider: AccesibleViewContentProvider, symbol: IAccessibleViewSymbol): void {
 		if (!this._currentContent) {
+			consoleObservableLogger.debug(`>>> Entering showSymbol(provider=${provider},symbol=${symbol})`);
+			consoleObservableLogger.debug(`<<< Exiting showSymbol(provider=${provider},symbol=${symbol})`);
 			return;
 		}
 		let lineNumber: number | undefined = symbol.lineNumber;
@@ -534,11 +601,14 @@ export class AccessibleView extends Disposable {
 		}
 		this._isInQuickPick = false;
 		this.show(provider, undefined, undefined, { lineNumber, column: 1 });
+		consoleObservableLogger.debug(`showSymbol(provider=${provider},symbol=${symbol}): this._isInQuickPick → ${this._isInQuickPick}`);
 		this._updateContextKeys(provider, true);
 	}
 
 	disableHint(): void {
 		if (!isIAccessibleViewContentProvider(this._currentProvider)) {
+			consoleObservableLogger.debug('>>> Entering disableHint()');
+			consoleObservableLogger.debug('<<< Exiting disableHint()');
 			return;
 		}
 		this._configurationService.updateValue(this._currentProvider?.verbositySettingKey, false);
@@ -547,7 +617,9 @@ export class AccessibleView extends Disposable {
 
 	private _updateContextKeys(provider: AccesibleViewContentProvider, shown: boolean): void {
 		if (provider.options.type === AccessibleViewType.Help) {
+			consoleObservableLogger.debug(`>>> Entering _updateContextKeys(provider=${provider},shown=${shown})`);
 			this._accessiblityHelpIsShown.set(shown);
+			consoleObservableLogger.debug(`<<< Exiting _updateContextKeys(provider=${provider},shown=${shown})`);
 			this._accessibleViewIsShown.reset();
 		} else {
 			this._accessibleViewIsShown.set(shown);
@@ -559,23 +631,33 @@ export class AccessibleView extends Disposable {
 	}
 
 	private _getStableUri(providerId: string): URI {
+		consoleObservableLogger.debug(`>>> Entering _getStableUri(providerId=${providerId})`);
+		consoleObservableLogger.debug(`<<< Exiting _getStableUri(providerId=${providerId})`);
 		return URI.from({ path: `accessible-view-${providerId}`, scheme: Schemas.accessibleView });
 	}
 
 	private _updateContent(provider: AccesibleViewContentProvider, updatedContent?: string): void {
 		let content = updatedContent ?? provider.provideContent();
 		if (provider.options.type === AccessibleViewType.View) {
+			consoleObservableLogger.debug(`>>> Entering _updateContent(provider=${provider},updatedContent=${updatedContent})`);
 			this._currentContent = content;
 			this._hasUnassignedKeybindings.reset();
+			consoleObservableLogger.debug(`_updateContent(provider=${provider},updatedContent=${updatedContent}): this._currentContent → ${this._currentContent}`);
 			this._hasAssignedKeybindings.reset();
 			return;
 		}
 		const readMoreLinkHint = this._readMoreHint(provider);
+		consoleObservableLogger.debug(`_updateContent(provider=${provider},updatedContent=${updatedContent}): readMoreLinkHint → ${readMoreLinkHint}`);
 		const disableHelpHint = this._disableVerbosityHint(provider);
+		consoleObservableLogger.debug(`_updateContent(provider=${provider},updatedContent=${updatedContent}): disableHelpHint → ${disableHelpHint}`);
 		const screenReaderModeHint = this._screenReaderModeHint(provider);
+		consoleObservableLogger.debug(`_updateContent(provider=${provider},updatedContent=${updatedContent}): screenReaderModeHint → ${screenReaderModeHint}`);
 		const exitThisDialogHint = this._exitDialogHint(provider);
+		consoleObservableLogger.debug(`_updateContent(provider=${provider},updatedContent=${updatedContent}): exitThisDialogHint → ${exitThisDialogHint}`);
 		let configureKbHint = '';
+		consoleObservableLogger.debug(`_updateContent(provider=${provider},updatedContent=${updatedContent}): configureKbHint → ${configureKbHint}`);
 		let configureAssignedKbHint = '';
+		consoleObservableLogger.debug(`_updateContent(provider=${provider},updatedContent=${updatedContent}): configureAssignedKbHint → ${configureAssignedKbHint}`);
 		const resolvedContent = resolveContentAndKeybindingItems(this._keybindingService, screenReaderModeHint + content + readMoreLinkHint + disableHelpHint + exitThisDialogHint);
 		if (resolvedContent) {
 			content = resolvedContent.content.value;
@@ -595,27 +677,36 @@ export class AccessibleView extends Disposable {
 			}
 		}
 		this._currentContent = content + configureKbHint + configureAssignedKbHint;
+		consoleObservableLogger.debug(`_updateContent(provider=${provider},updatedContent=${updatedContent}): resolvedContent → ${resolvedContent}`);
 	}
 
 	private _render(provider: AccesibleViewContentProvider, container: HTMLElement, showAccessibleViewHelp?: boolean, updatedContent?: string): IDisposable {
 		const isSameProvider = this._currentProvider?.id === provider.id;
 		const previousPosition = isSameProvider ? this._editorWidget.getPosition() : undefined;
+		consoleObservableLogger.debug(`_render(provider=${provider},container=${container},showAccessibleViewHelp=${showAccessibleViewHelp},updatedContent=${updatedContent}): previousPosition → ${previousPosition}`);
 		const previousScrollTop = isSameProvider ? this._editorWidget.getScrollTop() : undefined;
+		consoleObservableLogger.debug(`_render(provider=${provider},container=${container},showAccessibleViewHelp=${showAccessibleViewHelp},updatedContent=${updatedContent}): previousScrollTop → ${previousScrollTop}`);
 		this._currentProvider = provider;
 		this._accessibleViewCurrentProviderId.set(provider.id);
 		const verbose = this._verbosityEnabled();
+		consoleObservableLogger.debug(`_render(provider=${provider},container=${container},showAccessibleViewHelp=${showAccessibleViewHelp},updatedContent=${updatedContent}): verbose → ${verbose}`);
+		consoleObservableLogger.debug(`_render(provider=${provider},container=${container},showAccessibleViewHelp=${showAccessibleViewHelp},updatedContent=${updatedContent}): this._currentProvider → ${this._currentProvider}`);
 		this._updateContent(provider, updatedContent);
 		this.calculateCodeBlocks(this._currentContent);
 		this._updateContextKeys(provider, true);
 		const widgetIsFocused = this._editorWidget.hasTextFocus() || this._editorWidget.hasWidgetFocus();
+		consoleObservableLogger.debug(`_render(provider=${provider},container=${container},showAccessibleViewHelp=${showAccessibleViewHelp},updatedContent=${updatedContent}): widgetIsFocused → ${widgetIsFocused}`);
 		const stableUri = this._getStableUri(provider.id);
+		consoleObservableLogger.debug(`_render(provider=${provider},container=${container},showAccessibleViewHelp=${showAccessibleViewHelp},updatedContent=${updatedContent}): stableUri → ${stableUri}`);
 		this._getTextModel(stableUri).then((model) => {
+			consoleObservableLogger.debug(`>>> Entering _render(provider=${provider},container=${container},showAccessibleViewHelp=${showAccessibleViewHelp},updatedContent=${updatedContent})`);
 			if (!model) {
 				return;
 			}
 			// Update the content of the existing model instead of creating a new one
 			// This preserves the cursor position when content changes
 			const currentContent = this._currentContent ?? '';
+			consoleObservableLogger.debug(`_render(provider=${provider},container=${container},showAccessibleViewHelp=${showAccessibleViewHelp},updatedContent=${updatedContent}): currentContent → ${currentContent}`);
 			if (model.getValue() !== currentContent) {
 				model.setValue(currentContent);
 			}
@@ -623,17 +714,21 @@ export class AccessibleView extends Disposable {
 				this._editorWidget.setModel(model);
 			}
 			const domNode = this._editorWidget.getDomNode();
+			consoleObservableLogger.debug(`_render(provider=${provider},container=${container},showAccessibleViewHelp=${showAccessibleViewHelp},updatedContent=${updatedContent}): domNode → ${domNode}`);
 			if (!domNode) {
 				return;
 			}
 			model.setLanguage(provider.options.language ?? 'markdown');
 			container.appendChild(this._container);
 			let actionsHint = '';
+			consoleObservableLogger.debug(`_render(provider=${provider},container=${container},showAccessibleViewHelp=${showAccessibleViewHelp},updatedContent=${updatedContent}): actionsHint → ${actionsHint}`);
 			const hasActions = this._accessibleViewSupportsNavigation.get() || this._accessibleViewVerbosityEnabled.get() || this._accessibleViewGoToSymbolSupported.get() || provider.actions?.length;
+			consoleObservableLogger.debug(`_render(provider=${provider},container=${container},showAccessibleViewHelp=${showAccessibleViewHelp},updatedContent=${updatedContent}): hasActions → ${hasActions}`);
 			if (verbose && !showAccessibleViewHelp && hasActions) {
 				actionsHint = provider.options.position ? localize('ariaAccessibleViewActionsBottom', 'Explore actions such as disabling this hint (Shift+Tab), use Escape to exit this dialog.') : localize('ariaAccessibleViewActions', 'Explore actions such as disabling this hint (Shift+Tab).');
 			}
 			let ariaLabel = provider.options.type === AccessibleViewType.Help ? localize('accessibility-help', "Accessibility Help") : localize('accessible-view', "Accessible View");
+			consoleObservableLogger.debug(`_render(provider=${provider},container=${container},showAccessibleViewHelp=${showAccessibleViewHelp},updatedContent=${updatedContent}): ariaLabel → ${ariaLabel}`);
 			this._title.textContent = ariaLabel;
 			if (actionsHint && provider.options.type === AccessibleViewType.View) {
 				ariaLabel = localize('accessible-view-hint', "Accessible View, {0}", actionsHint);
@@ -656,6 +751,7 @@ export class AccessibleView extends Disposable {
 					? previousPosition ?? savedPosition
 					: this._currentProvider.options.position === 'initial-bottom' && !isSameProvider ? savedPosition : undefined;
 				if (preservedPosition && preservedPosition.lineNumber <= (lineCount ?? 0)) {
+					consoleObservableLogger.debug(`_render(provider=${provider},container=${container},showAccessibleViewHelp=${showAccessibleViewHelp},updatedContent=${updatedContent}): preservedPosition → ${preservedPosition}`);
 					this._editorWidget.setPosition(preservedPosition);
 					// When always preserving the cursor position, keep the current scroll
 					// position on content updates instead of revealing the cursor, which
@@ -668,6 +764,7 @@ export class AccessibleView extends Disposable {
 				} else if (this._currentProvider.options.position === 'bottom' || this._currentProvider.options.position === 'initial-bottom-preserve' || this._currentProvider.options.position === 'initial-bottom' && isDefaultPosition) {
 					const lastLine = lineCount;
 					const position = lastLine !== undefined && lastLine > 0 ? new Position(lastLine, 1) : undefined;
+					consoleObservableLogger.debug(`_render(provider=${provider},container=${container},showAccessibleViewHelp=${showAccessibleViewHelp},updatedContent=${updatedContent}): position → ${position}`);
 					if (position) {
 						this._editorWidget.setPosition(position);
 						this._editorWidget.revealLine(position.lineNumber);
@@ -678,21 +775,26 @@ export class AccessibleView extends Disposable {
 			} else {
 				// Restore the saved position for this provider if available (e.g., after close and reopen)
 				const savedPosition = this._lastProviderPosition.get(provider.id);
+				consoleObservableLogger.debug(`_render(provider=${provider},container=${container},showAccessibleViewHelp=${showAccessibleViewHelp},updatedContent=${updatedContent}): savedPosition → ${savedPosition}`);
 				if (savedPosition) {
 					const lineCount = this._editorWidget.getModel()?.getLineCount() ?? 0;
+					consoleObservableLogger.debug(`_render(provider=${provider},container=${container},showAccessibleViewHelp=${showAccessibleViewHelp},updatedContent=${updatedContent}): lineCount → ${lineCount}`);
 					// Only restore if the saved position is still valid within the current content
 					if (savedPosition.lineNumber <= lineCount) {
 						this._editorWidget.setPosition(savedPosition);
 						this._editorWidget.revealPosition(savedPosition);
 					}
 				}
+			consoleObservableLogger.debug(`<<< Exiting _render(provider=${provider},container=${container},showAccessibleViewHelp=${showAccessibleViewHelp},updatedContent=${updatedContent})`);
 			}
 		});
 		this._updateToolbar(this._currentProvider.actions, provider.options.type);
 
 		const hide = (e?: KeyboardEvent | IKeyboardEvent): void => {
+			consoleObservableLogger.debug(`>>> Entering hide(e=${e})`);
 			const thisWindowIsFocused = getWindow(this._editorWidget.getDomNode()).document.hasFocus();
 			if (!thisWindowIsFocused) {
+				consoleObservableLogger.debug(`hide(e=${e}): thisWindowIsFocused → ${thisWindowIsFocused}`);
 				// When switching windows, keep accessible view open
 				e?.preventDefault();
 				e?.stopPropagation();
@@ -709,15 +811,20 @@ export class AccessibleView extends Disposable {
 			this._updateContextKeys(provider, false);
 			// Save the cursor position for this provider so it can be restored on reopen
 			const currentPosition = this._editorWidget.getPosition();
+			consoleObservableLogger.debug(`hide(e=${e}): currentPosition → ${currentPosition}`);
 			if (currentPosition) {
 				this._lastProviderPosition.set(provider.id, currentPosition);
 			}
 			this._lastProvider = undefined;
 			this._currentContent = undefined;
+			consoleObservableLogger.debug(`_render(provider=${provider},container=${container},showAccessibleViewHelp=${showAccessibleViewHelp},updatedContent=${updatedContent}): this._lastProvider → ${this._lastProvider}`);
 			this._currentProvider?.dispose();
 			this._currentProvider = undefined;
+			consoleObservableLogger.debug(`<<< Exiting hide(e=${e})`);
 		};
 		const disposableStore = new DisposableStore();
+		consoleObservableLogger.debug(`_render(provider=${provider},container=${container},showAccessibleViewHelp=${showAccessibleViewHelp},updatedContent=${updatedContent}): this._currentContent → ${this._currentContent}`);
+		consoleObservableLogger.debug(`_render(provider=${provider},container=${container},showAccessibleViewHelp=${showAccessibleViewHelp},updatedContent=${updatedContent}): disposableStore → ${disposableStore}`);
 		disposableStore.add(this._editorWidget.onKeyDown((e) => {
 			if (e.keyCode === KeyCode.Enter) {
 				this._commandService.executeCommand('editor.action.openLink');
@@ -736,6 +843,7 @@ export class AccessibleView extends Disposable {
 		}));
 		disposableStore.add(addDisposableListener(this._toolbar.getElement(), EventType.KEY_DOWN, (e: KeyboardEvent) => {
 			const keyboardEvent = new StandardKeyboardEvent(e);
+			consoleObservableLogger.debug(`_render(provider=${provider},container=${container},showAccessibleViewHelp=${showAccessibleViewHelp},updatedContent=${updatedContent}): keyboardEvent → ${keyboardEvent}`);
 			if (keyboardEvent.equals(KeyCode.Escape)) {
 				hide(e);
 			}
@@ -747,18 +855,25 @@ export class AccessibleView extends Disposable {
 		}));
 		disposableStore.add(this._editorWidget.onDidContentSizeChange(() => this._layout()));
 		disposableStore.add(this._layoutService.onDidLayoutActiveContainer(() => this._layout()));
+		consoleObservableLogger.debug(`>>> Entering _getTextModel(resource=${resource})`);
+		consoleObservableLogger.debug(`<<< Exiting _getTextModel(resource=${resource})`);
 		return disposableStore;
 	}
 
 	private _updateToolbar(providedActions?: IAction[], type?: AccessibleViewType): void {
 		this._toolbar.setAriaLabel(type === AccessibleViewType.Help ? localize('accessibleHelpToolbar', 'Accessibility Help') : localize('accessibleViewToolbar', "Accessible View"));
 		const toolbarMenu = this._register(this._menuService.createMenu(MenuId.AccessibleView, this._contextKeyService));
+		consoleObservableLogger.debug(`_updateToolbar(providedActions=${providedActions},type=${type}): toolbarMenu → ${toolbarMenu}`);
 		const menuActions = getFlatActionBarActions(toolbarMenu.getActions({}));
+		consoleObservableLogger.debug(`_updateToolbar(providedActions=${providedActions},type=${type}): menuActions → ${menuActions}`);
 		if (providedActions) {
+			consoleObservableLogger.debug(`>>> Entering _updateToolbar(providedActions=${providedActions},type=${type})`);
 			for (const providedAction of providedActions) {
 				providedAction.class = providedAction.class || ThemeIcon.asClassName(Codicon.primitiveSquare);
 				providedAction.checked = undefined;
+				consoleObservableLogger.debug(`_updateToolbar(providedActions=${providedActions},type=${type}): providedAction.checked → ${providedAction.checked}`);
 			}
+			consoleObservableLogger.debug(`<<< Exiting _updateToolbar(providedActions=${providedActions},type=${type})`);
 			this._toolbar.setActions([...providedActions, ...menuActions]);
 		} else {
 			this._toolbar.setActions(menuActions);
@@ -766,11 +881,16 @@ export class AccessibleView extends Disposable {
 	}
 
 	private _layout(): void {
+		consoleObservableLogger.debug('>>> Entering _layout()');
 		const dimension = this._layoutService.activeContainerDimension;
+		consoleObservableLogger.debug(`_layout(): dimension → ${dimension}`);
 		const maxHeight = dimension.height && dimension.height * DIMENSIONS.MAX_HEIGHT_RATIO;
 		const height = Math.min(maxHeight, this._editorWidget.getContentHeight());
+		consoleObservableLogger.debug(`_layout(): height → ${height}`);
 		const width = Math.min(dimension.width * DIMENSIONS.WIDTH_RATIO, DIMENSIONS.MAX_WIDTH);
+		consoleObservableLogger.debug(`_layout(): width → ${width}`);
 		this._editorWidget.layout({ width, height });
+		consoleObservableLogger.debug('<<< Exiting _layout()');
 	}
 
 	private async _getTextModel(resource: URI): Promise<ITextModel | null> {
@@ -784,6 +904,8 @@ export class AccessibleView extends Disposable {
 
 	private _goToSymbolsSupported(): boolean {
 		if (!this._currentProvider) {
+			consoleObservableLogger.debug('>>> Entering _goToSymbolsSupported()');
+		consoleObservableLogger.debug('<<< Exiting _goToSymbolsSupported()');
 			return false;
 		}
 		return this._currentProvider.options.type === AccessibleViewType.Help || this._currentProvider.options.language === 'markdown' || this._currentProvider.options.language === undefined || (this._currentProvider instanceof AccessibleContentProvider && !!this._currentProvider.getSymbols?.());
@@ -792,6 +914,7 @@ export class AccessibleView extends Disposable {
 	private _updateLastProvider(): AccesibleViewContentProvider | undefined {
 		const provider = this._currentProvider;
 		if (!provider) {
+			consoleObservableLogger.debug('>>> Entering _updateLastProvider()');
 			return;
 		}
 		const lastProvider = provider instanceof AccessibleContentProvider ? new AccessibleContentProvider(
@@ -818,11 +941,14 @@ export class AccessibleView extends Disposable {
 			provider.actions,
 			provider.onDidChangeContent?.bind(provider),
 		);
+		consoleObservableLogger.debug(`_updateLastProvider(): lastProvider → ${lastProvider}`);
 		return lastProvider;
 	}
 
 	public showAccessibleViewHelp(): void {
 		const lastProvider = this._updateLastProvider();
+		consoleObservableLogger.debug(`showAccessibleViewHelp(): lastProvider → ${lastProvider}`);
+		consoleObservableLogger.debug('>>> Entering showAccessibleViewHelp()');
 		if (!lastProvider) {
 			return;
 		}
@@ -856,16 +982,24 @@ export class AccessibleView extends Disposable {
 		if (accessibleViewHelpProvider) {
 			queueMicrotask(() => this.show(accessibleViewHelpProvider, undefined, true));
 		}
+		consoleObservableLogger.debug('<<< Exiting showAccessibleViewHelp()');
 	}
 
 	private _accessibleViewHelpDialogContent(providerHasSymbols?: boolean): string {
 		const navigationHint = this._navigationHint();
+		consoleObservableLogger.debug(`_accessibleViewHelpDialogContent(providerHasSymbols=${providerHasSymbols}): navigationHint → ${navigationHint}`);
 		const goToSymbolHint = this._goToSymbolHint(providerHasSymbols);
+		consoleObservableLogger.debug(`_accessibleViewHelpDialogContent(providerHasSymbols=${providerHasSymbols}): goToSymbolHint → ${goToSymbolHint}`);
 		const toolbarHint = localize('toolbar', "Navigate to the toolbar (Shift+Tab).");
+		consoleObservableLogger.debug(`_accessibleViewHelpDialogContent(providerHasSymbols=${providerHasSymbols}): toolbarHint → ${toolbarHint}`);
 		const chatHints = this._getChatHints();
+		consoleObservableLogger.debug(`_accessibleViewHelpDialogContent(providerHasSymbols=${providerHasSymbols}): chatHints → ${chatHints}`);
 
 		let hint = localize('intro', "In the accessible view, you can:\n");
+		consoleObservableLogger.debug(`_accessibleViewHelpDialogContent(providerHasSymbols=${providerHasSymbols}): hint → ${hint}`);
 		if (navigationHint) {
+			consoleObservableLogger.debug(`>>> Entering _accessibleViewHelpDialogContent(providerHasSymbols=${providerHasSymbols})`);
+			consoleObservableLogger.debug(`<<< Exiting _accessibleViewHelpDialogContent(providerHasSymbols=${providerHasSymbols})`);
 			hint += ' - ' + navigationHint + '\n';
 		}
 		if (goToSymbolHint) {
@@ -882,19 +1016,25 @@ export class AccessibleView extends Disposable {
 
 	private _getChatHints(): string | undefined {
 		if (this._currentProvider?.id !== AccessibleViewProviderId.PanelChat && this._currentProvider?.id !== AccessibleViewProviderId.QuickChat) {
+			consoleObservableLogger.debug('>>> Entering _getChatHints()');
 			return;
 		}
+		const startTime: number = Date.now();
 		return [localize('insertAtCursor', " - Insert the code block at the cursor{0}.", '<keybinding:workbench.action.chat.insertCodeBlock>'),
 		localize('insertIntoNewFile', " - Insert the code block into a new file{0}.", '<keybinding:workbench.action.chat.insertIntoNewFile>'),
 		localize('runInTerminal', " - Run the code block in the terminal{0}.\n", '<keybinding:workbench.action.chat.runInTerminal>')].join('\n');
 	}
 
 	private _navigationHint(): string {
+		consoleObservableLogger.debug('>>> Entering _navigationHint()');
+		consoleObservableLogger.debug('<<< Exiting _navigationHint()');
 		return localize('accessibleViewNextPreviousHint', "Show the next item{0} or previous item{1}.", `<keybinding:${AccessibilityCommandId.ShowNext}>`, `<keybinding:${AccessibilityCommandId.ShowPrevious}>`);
 	}
 
 	private _disableVerbosityHint(provider: AccesibleViewContentProvider): string {
 		if (provider.options.type === AccessibleViewType.Help && this._verbosityEnabled()) {
+			consoleObservableLogger.debug(`>>> Entering _disableVerbosityHint(provider=${provider})`);
+		consoleObservableLogger.debug(`<<< Exiting _disableVerbosityHint(provider=${provider})`);
 			return localize('acessibleViewDisableHint', "\nDisable accessibility verbosity for this feature{0}.", `<keybinding:${AccessibilityCommandId.DisableVerbosityHint}>`);
 		}
 		return '';
@@ -902,25 +1042,36 @@ export class AccessibleView extends Disposable {
 
 	private _goToSymbolHint(providerHasSymbols?: boolean): string | undefined {
 		if (!providerHasSymbols) {
+			consoleObservableLogger.debug(`>>> Entering _goToSymbolHint(providerHasSymbols=${providerHasSymbols})`);
+		consoleObservableLogger.debug(`<<< Exiting _goToSymbolHint(providerHasSymbols=${providerHasSymbols})`);
 			return;
 		}
 		return localize('goToSymbolHint', 'Go to a symbol{0}.', `<keybinding:${AccessibilityCommandId.GoToSymbol}>`);
 	}
 
 	private _configureUnassignedKbHint(): string {
+		consoleObservableLogger.debug('>>> Entering _configureUnassignedKbHint()');
 		const configureKb = this._keybindingService.lookupKeybinding(AccessibilityCommandId.AccessibilityHelpConfigureKeybindings)?.getAriaLabel();
+		consoleObservableLogger.debug(`_configureUnassignedKbHint(): configureKb → ${configureKb}`);
 		const keybindingToConfigureQuickPick = configureKb ? '(' + configureKb + ')' : 'by assigning a keybinding to the command Accessibility Help Configure Unassigned Keybindings.';
+		consoleObservableLogger.debug(`_configureUnassignedKbHint(): keybindingToConfigureQuickPick → ${keybindingToConfigureQuickPick}`);
+		consoleObservableLogger.debug('<<< Exiting _configureUnassignedKbHint()');
 		return localize('configureKb', '\nConfigure keybindings for commands that lack them {0}.', keybindingToConfigureQuickPick);
 	}
 
 	private _configureAssignedKbHint(): string {
+		consoleObservableLogger.debug('>>> Entering _configureAssignedKbHint()');
 		const configureKb = this._keybindingService.lookupKeybinding(AccessibilityCommandId.AccessibilityHelpConfigureAssignedKeybindings)?.getAriaLabel();
+		consoleObservableLogger.debug(`_configureAssignedKbHint(): configureKb → ${configureKb}`);
 		const keybindingToConfigureQuickPick = configureKb ? '(' + configureKb + ')' : 'by assigning a keybinding to the command Accessibility Help Configure Assigned Keybindings.';
+		consoleObservableLogger.debug(`_configureAssignedKbHint(): keybindingToConfigureQuickPick → ${keybindingToConfigureQuickPick}`);
+		consoleObservableLogger.debug('<<< Exiting _configureAssignedKbHint()');
 		return localize('configureKbAssigned', '\nConfigure keybindings for commands that already have assignments {0}.', keybindingToConfigureQuickPick);
 	}
 
 	private _screenReaderModeHint(provider: AccesibleViewContentProvider): string {
 		const accessibilitySupport = this._accessibilityService.isScreenReaderOptimized();
+		consoleObservableLogger.debug(`_screenReaderModeHint(provider=${provider}): accessibilitySupport → ${accessibilitySupport}`);
 		let screenReaderModeHint = '';
 		const turnOnMessage = (
 			isMacintosh
@@ -928,20 +1079,26 @@ export class AccessibleView extends Disposable {
 				: AccessibilityHelpNLS.changeConfigToOnWinLinux
 		);
 		if (accessibilitySupport && provider.id === AccessibleViewProviderId.Editor) {
+			consoleObservableLogger.debug(`>>> Entering _screenReaderModeHint(provider=${provider})`);
 			screenReaderModeHint = AccessibilityHelpNLS.auto_on;
 			screenReaderModeHint += '\n';
 		} else if (!accessibilitySupport) {
 			screenReaderModeHint = AccessibilityHelpNLS.auto_off + '\n' + turnOnMessage;
 			screenReaderModeHint += '\n';
+			consoleObservableLogger.debug(`_screenReaderModeHint(provider=${provider}): screenReaderModeHint → ${screenReaderModeHint}`);
 		}
 		return screenReaderModeHint;
 	}
 
 	private _exitDialogHint(provider: AccesibleViewContentProvider): string {
+		consoleObservableLogger.debug(`>>> Entering _exitDialogHint(provider=${provider})`);
+		consoleObservableLogger.debug(`<<< Exiting _exitDialogHint(provider=${provider})`);
 		return this._verbosityEnabled() && !provider.options.position ? localize('exit', '\nExit this dialog (Escape).') : '';
 	}
 
 	private _readMoreHint(provider: AccesibleViewContentProvider): string {
+		consoleObservableLogger.debug(`>>> Entering _readMoreHint(provider=${provider})`);
+		consoleObservableLogger.debug(`<<< Exiting _readMoreHint(provider=${provider})`);
 		return provider.options.readMoreUrl ? localize("openDoc", "\nOpen a browser window with more information related to accessibility{0}.", `<keybinding:${AccessibilityCommandId.AccessibilityHelpOpenHelpLink}>`) : '';
 	}
 }
@@ -956,10 +1113,12 @@ export class AccessibleViewService extends Disposable implements IAccessibleView
 		@IKeybindingService private readonly _keybindingService: IKeybindingService
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(_instantiationService=${_instantiationService},_configurationService=${_configurationService},_keybindingService=${_keybindingService})`);
 	}
 
 	show(provider: AccesibleViewContentProvider, position?: Position): void {
 		if (!this._accessibleView) {
+			consoleObservableLogger.debug(`>>> Entering show(provider=${provider},position=${position})`);
 			this._accessibleView = this._register(this._instantiationService.createInstance(AccessibleView));
 		}
 		this._accessibleView.show(provider, undefined, undefined, position);
@@ -984,10 +1143,14 @@ export class AccessibleViewService extends Disposable implements IAccessibleView
 	}
 	getOpenAriaHint(verbositySettingKey: AccessibilityVerbositySettingId): string | null {
 		if (!this._configurationService.getValue(verbositySettingKey)) {
+			consoleObservableLogger.debug(`>>> Entering getOpenAriaHint(verbositySettingKey=${verbositySettingKey})`);
+			consoleObservableLogger.debug(`<<< Exiting getOpenAriaHint(verbositySettingKey=${verbositySettingKey})`);
 			return null;
 		}
 		const keybinding = this._keybindingService.lookupKeybinding(AccessibilityCommandId.OpenAccessibleView)?.getAriaLabel();
+		consoleObservableLogger.debug(`getOpenAriaHint(verbositySettingKey=${verbositySettingKey}): keybinding → ${keybinding}`);
 		let hint = null;
+		consoleObservableLogger.debug(`getOpenAriaHint(verbositySettingKey=${verbositySettingKey}): hint → ${hint}`);
 		if (keybinding) {
 			hint = localize('acessibleViewHint', "Inspect this in the accessible view with {0}", keybinding);
 		} else {
@@ -1005,7 +1168,9 @@ export class AccessibleViewService extends Disposable implements IAccessibleView
 		return this._accessibleView?.getPosition(id) ?? undefined;
 	}
 	getLastPosition(): Position | undefined {
+		consoleObservableLogger.debug('>>> Entering getLastPosition()');
 		const lastLine = this._accessibleView?.editorWidget.getModel()?.getLineCount();
+		consoleObservableLogger.debug(`getLastPosition(): lastLine → ${lastLine}`);
 		return lastLine !== undefined && lastLine > 0 ? new Position(lastLine, 1) : undefined;
 	}
 	setPosition(position: Position, reveal?: boolean, select?: boolean): void {
@@ -1025,11 +1190,14 @@ class AccessibleViewSymbolQuickPick {
 	}
 	show(provider: AccesibleViewContentProvider): void {
 		const disposables = new DisposableStore();
+		consoleObservableLogger.debug(`show(provider=${provider}): disposables → ${disposables}`);
 		const quickPick = disposables.add(this._quickInputService.createQuickPick<IAccessibleViewSymbol>());
+		consoleObservableLogger.debug(`show(provider=${provider}): quickPick → ${quickPick}`);
 		quickPick.placeholder = localize('accessibleViewSymbolQuickPickPlaceholder', "Type to search symbols");
 		quickPick.title = localize('accessibleViewSymbolQuickPickTitle', "Go to Symbol Accessible View");
 		const picks = [];
 		const symbols = this._accessibleView.getSymbols();
+		consoleObservableLogger.debug(`show(provider=${provider}): symbols → ${symbols}`);
 		if (!symbols) {
 			return;
 		}
@@ -1044,6 +1212,8 @@ class AccessibleViewSymbolQuickPick {
 			});
 		}
 		quickPick.canSelectMany = false;
+		consoleObservableLogger.debug(`show(provider=${provider}): quickPick.canSelectMany → ${quickPick.canSelectMany}`);
+		consoleObservableLogger.debug(`show(provider=${provider}): quickPick.items → ${quickPick.items}`);
 		quickPick.items = picks;
 		quickPick.show();
 		disposables.add(quickPick.onDidAccept(() => {
@@ -1063,10 +1233,14 @@ class AccessibleViewSymbolQuickPick {
 
 function shouldHide(event: KeyboardEvent, keybindingService: IKeybindingService, configurationService: IConfigurationService): boolean {
 	if (!configurationService.getValue(AccessibilityWorkbenchSettingId.AccessibleViewCloseOnKeyPress)) {
+		consoleObservableLogger.debug(`>>> Entering shouldHide(event=${event},keybindingService=${keybindingService},configurationService=${configurationService})`);
+		consoleObservableLogger.debug(`<<< Exiting shouldHide(event=${event},keybindingService=${keybindingService},configurationService=${configurationService})`);
 		return false;
 	}
 	const standardKeyboardEvent = new StandardKeyboardEvent(event);
+	consoleObservableLogger.debug(`shouldHide(event=${event},keybindingService=${keybindingService},configurationService=${configurationService}): standardKeyboardEvent → ${standardKeyboardEvent}`);
 	const resolveResult = keybindingService.softDispatch(standardKeyboardEvent, standardKeyboardEvent.target);
+	consoleObservableLogger.debug(`shouldHide(event=${event},keybindingService=${keybindingService},configurationService=${configurationService}): resolveResult → ${resolveResult}`);
 
 	const isValidChord = resolveResult.kind === ResultKind.MoreChordsNeeded;
 	if (keybindingService.inChordMode || isValidChord) {
@@ -1076,5 +1250,7 @@ function shouldHide(event: KeyboardEvent, keybindingService: IKeybindingService,
 }
 
 function shouldHandleKey(event: KeyboardEvent): boolean {
+	consoleObservableLogger.debug(`>>> Entering shouldHandleKey(event=${event})`);
+	consoleObservableLogger.debug(`<<< Exiting shouldHandleKey(event=${event})`);
 	return !!event.code.match(/^(Key[A-Z]|Digit[0-9]|Equal|Comma|Period|Slash|Quote|Backquote|Backslash|Minus|Semicolon|Space|Enter)$/);
 }

@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -43,17 +44,24 @@ class ChatStatusItemService implements IChatStatusItemService {
 
 	setOrUpdateEntry(entry: ChatStatusEntry): void {
 		const isUpdate = this._entries.has(entry.id);
+		consoleObservableLogger.debug(`setOrUpdateEntry(entry=${entry}): isUpdate → ${isUpdate}`);
 		this._entries.set(entry.id, entry);
 		if (isUpdate) {
+			consoleObservableLogger.debug(`>>> Entering setOrUpdateEntry(entry=${entry})`);
 			this._onDidChange.fire({ entry });
+			consoleObservableLogger.debug(`<<< Exiting setOrUpdateEntry(entry=${entry})`);
 		}
 	}
 
 	deleteEntry(id: string): void {
+		consoleObservableLogger.debug(`>>> Entering deleteEntry(id=${id})`);
 		this._entries.delete(id);
+		consoleObservableLogger.debug(`<<< Exiting deleteEntry(id=${id})`);
 	}
 
 	getEntries(): Iterable<ChatStatusEntry> {
+		consoleObservableLogger.debug('>>> Entering getEntries()');
+		consoleObservableLogger.debug('<<< Exiting getEntries()');
 		return this._entries.values();
 	}
 }

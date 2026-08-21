@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import * as vscode from 'vscode';
+const logger = new VsCodeOutputLogger();
 import { Disposable } from '../util/dispose';
 
 const suppressedStorageKey = 'markdown.preview.renderedDiffWarning.suppressed';
@@ -20,18 +21,22 @@ export class RenderedDiffWarningManager extends Disposable {
 
 	constructor(workspaceState: vscode.Memento) {
 		super();
+		logger.debug(`>>> Entering constructor(workspaceState=${workspaceState})`);
 
 		this.#workspaceState = workspaceState;
 
 		this._register(vscode.commands.registerCommand(this.#showWarningCommandId, () => {
 			void this.#showWarningNotification();
+			logger.debug(`<<< Exiting constructor(workspaceState=${workspaceState})`);
 		}));
 	}
 
 	override dispose(): void {
+		logger.debug('>>> Entering dispose()');
 		this.#statusBarItem?.dispose();
 		this.#statusBarItem = undefined;
 		super.dispose();
+		logger.debug('<<< Exiting dispose()');
 	}
 
 	/**
@@ -42,6 +47,8 @@ export class RenderedDiffWarningManager extends Disposable {
 	 */
 	public setActiveDiffPreview(active: boolean): void {
 		if (this.#isSuppressed() || this.#hasActiveDiffPreview === active) {
+			logger.debug(`>>> Entering setActiveDiffPreview(active=${active})`);
+			logger.debug(`<<< Exiting setActiveDiffPreview(active=${active})`);
 			return;
 		}
 
@@ -56,8 +63,10 @@ export class RenderedDiffWarningManager extends Disposable {
 
 	#updateStatusBar(): void {
 		if (this.#isSuppressed() || !this.#hasActiveDiffPreview) {
+			logger.debug('>>> Entering updateStatusBar()');
 			this.#statusBarItem?.dispose();
 			this.#statusBarItem = undefined;
+			logger.debug('<<< Exiting updateStatusBar()');
 			return;
 		}
 
@@ -79,13 +88,17 @@ export class RenderedDiffWarningManager extends Disposable {
 			dontShowAgain,
 		);
 		if (selected === dontShowAgain) {
+			logger.debug('>>> Entering showWarningNotification()');
 			await this.#workspaceState.update(suppressedStorageKey, true);
 			this.#hasActiveDiffPreview = false;
 			this.#updateStatusBar();
+			logger.debug('<<< Exiting showWarningNotification()');
 		}
 	}
 
 	#isSuppressed(): boolean {
+		logger.debug('>>> Entering isSuppressed()');
+		logger.debug('<<< Exiting isSuppressed()');
 		return this.#workspaceState.get<boolean>(suppressedStorageKey, false);
 	}
 }

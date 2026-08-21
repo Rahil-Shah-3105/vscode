@@ -13,6 +13,7 @@ import { MainContext, MainThreadSCMShape, SCMRawResource, SCMRawResourceSplice, 
 import { sortedDiff, equals } from '../../../base/common/arrays.js';
 import { comparePaths } from '../../../base/common/comparers.js';
 import type * as vscode from 'vscode';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { ISplice } from '../../../base/common/sequence.js';
 import { ILogService } from '../../../platform/log/common/log.js';
 import { CancellationToken } from '../../../base/common/cancellation.js';
@@ -33,11 +34,15 @@ type GroupHandle = number;
 type ResourceStateHandle = number;
 
 function isUri(thing: any): thing is vscode.Uri {
+	consoleObservableLogger.debug(`>>> Entering isUri(thing=${thing})`);
+	consoleObservableLogger.debug(`<<< Exiting isUri(thing=${thing})`);
 	return thing instanceof URI;
 }
 
 function uriEquals(a: vscode.Uri, b: vscode.Uri): boolean {
 	if (a.scheme === Schemas.file && b.scheme === Schemas.file && isLinux) {
+		consoleObservableLogger.debug(`>>> Entering uriEquals(a=${a},b=${b})`);
+	consoleObservableLogger.debug(`<<< Exiting uriEquals(a=${a},b=${b})`);
 		return a.toString() === b.toString();
 	}
 
@@ -46,6 +51,8 @@ function uriEquals(a: vscode.Uri, b: vscode.Uri): boolean {
 
 function getIconResource(decorations?: vscode.SourceControlResourceThemableDecorations): UriComponents | ThemeIcon | undefined {
 	if (!decorations) {
+		consoleObservableLogger.debug(`>>> Entering getIconResource(decorations=${decorations})`);
+		consoleObservableLogger.debug(`<<< Exiting getIconResource(decorations=${decorations})`);
 		return undefined;
 	} else if (typeof decorations.iconPath === 'string') {
 		return URI.file(decorations.iconPath);
@@ -60,6 +67,8 @@ function getIconResource(decorations?: vscode.SourceControlResourceThemableDecor
 
 function getHistoryItemIconDto(icon: vscode.Uri | { light: vscode.Uri; dark: vscode.Uri } | vscode.ThemeIcon | undefined): UriComponents | { light: UriComponents; dark: UriComponents } | ThemeIcon | undefined {
 	if (!icon) {
+		consoleObservableLogger.debug(`>>> Entering getHistoryItemIconDto(icon=${icon})`);
+		consoleObservableLogger.debug(`<<< Exiting getHistoryItemIconDto(icon=${icon})`);
 		return undefined;
 	} else if (URI.isUri(icon)) {
 		return icon;
@@ -72,7 +81,9 @@ function getHistoryItemIconDto(icon: vscode.Uri | { light: vscode.Uri; dark: vsc
 }
 
 function toSCMHistoryItemDto(historyItem: vscode.SourceControlHistoryItem): SCMHistoryItemDto {
+	consoleObservableLogger.debug(`>>> Entering toSCMHistoryItemDto(historyItem=${historyItem})`);
 	const authorIcon = getHistoryItemIconDto(historyItem.authorIcon);
+	consoleObservableLogger.debug(`toSCMHistoryItemDto(historyItem=${historyItem}): authorIcon → ${authorIcon}`);
 	const tooltip = Array.isArray(historyItem.tooltip)
 		? MarkdownString.fromMany(historyItem.tooltip)
 		: historyItem.tooltip ? MarkdownString.from(historyItem.tooltip) : undefined;
@@ -81,15 +92,20 @@ function toSCMHistoryItemDto(historyItem: vscode.SourceControlHistoryItem): SCMH
 		...r, icon: getHistoryItemIconDto(r.icon)
 	}));
 
+	consoleObservableLogger.debug(`toSCMHistoryItemDto(historyItem=${historyItem}): tooltip → ${tooltip}`);
+	consoleObservableLogger.debug(`<<< Exiting toSCMHistoryItemDto(historyItem=${historyItem})`);
 	return { ...historyItem, authorIcon, references, tooltip };
 }
 
 function toSCMHistoryItemRefDto(historyItemRef?: vscode.SourceControlHistoryItemRef): SCMHistoryItemRefDto | undefined {
+	consoleObservableLogger.debug(`>>> Entering toSCMHistoryItemRefDto(historyItemRef=${historyItemRef})`);
+	consoleObservableLogger.debug(`<<< Exiting toSCMHistoryItemRefDto(historyItemRef=${historyItemRef})`);
 	return historyItemRef ? { ...historyItemRef, icon: getHistoryItemIconDto(historyItemRef.icon) } : undefined;
 }
 
 function compareResourceThemableDecorations(a: vscode.SourceControlResourceThemableDecorations, b: vscode.SourceControlResourceThemableDecorations): number {
 	if (!a.iconPath && !b.iconPath) {
+		consoleObservableLogger.debug(`>>> Entering compareResourceThemableDecorations(a=${a},b=${b})`);
 		return 0;
 	} else if (!a.iconPath) {
 		return -1;
@@ -98,14 +114,19 @@ function compareResourceThemableDecorations(a: vscode.SourceControlResourceThema
 	}
 
 	const aPath = typeof a.iconPath === 'string' ? a.iconPath : URI.isUri(a.iconPath) ? a.iconPath.fsPath : (a.iconPath as vscode.ThemeIcon).id;
+	consoleObservableLogger.debug(`compareResourceThemableDecorations(a=${a},b=${b}): aPath → ${aPath}`);
 	const bPath = typeof b.iconPath === 'string' ? b.iconPath : URI.isUri(b.iconPath) ? b.iconPath.fsPath : (b.iconPath as vscode.ThemeIcon).id;
+	consoleObservableLogger.debug(`compareResourceThemableDecorations(a=${a},b=${b}): bPath → ${bPath}`);
 	return comparePaths(aPath, bPath);
 }
 
 function compareResourceStatesDecorations(a: vscode.SourceControlResourceDecorations, b: vscode.SourceControlResourceDecorations): number {
 	let result = 0;
+	consoleObservableLogger.debug(`compareResourceStatesDecorations(a=${a},b=${b}): result → ${result}`);
 
 	if (a.strikeThrough !== b.strikeThrough) {
+		consoleObservableLogger.debug(`>>> Entering compareResourceStatesDecorations(a=${a},b=${b})`);
+		consoleObservableLogger.debug(`<<< Exiting compareResourceStatesDecorations(a=${a},b=${b})`);
 		return a.strikeThrough ? 1 : -1;
 	}
 
@@ -148,6 +169,8 @@ function compareResourceStatesDecorations(a: vscode.SourceControlResourceDecorat
 
 function compareCommands(a: vscode.Command, b: vscode.Command): number {
 	if (a.command !== b.command) {
+		consoleObservableLogger.debug(`>>> Entering compareCommands(a=${a},b=${b})`);
+		consoleObservableLogger.debug(`<<< Exiting compareCommands(a=${a},b=${b})`);
 		return a.command < b.command ? -1 : 1;
 	}
 
@@ -195,8 +218,11 @@ function compareCommands(a: vscode.Command, b: vscode.Command): number {
 
 function compareResourceStates(a: vscode.SourceControlResourceState, b: vscode.SourceControlResourceState): number {
 	let result = comparePaths(a.resourceUri.fsPath, b.resourceUri.fsPath, true);
+	consoleObservableLogger.debug(`compareResourceStates(a=${a},b=${b}): result → ${result}`);
 
 	if (result !== 0) {
+		consoleObservableLogger.debug(`>>> Entering compareResourceStates(a=${a},b=${b})`);
+		consoleObservableLogger.debug(`<<< Exiting compareResourceStates(a=${a},b=${b})`);
 		return result;
 	}
 
@@ -249,8 +275,10 @@ function compareResourceStates(a: vscode.SourceControlResourceState, b: vscode.S
 
 function compareArgs(a: any[], b: any[]): boolean {
 	for (let i = 0; i < a.length; i++) {
+		consoleObservableLogger.debug(`>>> Entering compareArgs(a=${a},b=${b})`);
 		if (a[i] !== b[i]) {
 			return false;
+		consoleObservableLogger.debug(`<<< Exiting compareArgs(a=${a},b=${b})`);
 		}
 	}
 
@@ -258,6 +286,8 @@ function compareArgs(a: any[], b: any[]): boolean {
 }
 
 function commandEquals(a: vscode.Command, b: vscode.Command): boolean {
+	consoleObservableLogger.debug(`>>> Entering commandEquals(a=${a},b=${b})`);
+	consoleObservableLogger.debug(`<<< Exiting commandEquals(a=${a},b=${b})`);
 	return a.command === b.command
 		&& a.title === b.title
 		&& a.tooltip === b.tooltip
@@ -265,6 +295,8 @@ function commandEquals(a: vscode.Command, b: vscode.Command): boolean {
 }
 
 function commandListEquals(a: readonly vscode.Command[], b: readonly vscode.Command[]): boolean {
+	consoleObservableLogger.debug(`>>> Entering commandListEquals(a=${a},b=${b})`);
+	consoleObservableLogger.debug(`<<< Exiting commandListEquals(a=${a},b=${b})`);
 	return equals(a, b, commandEquals);
 }
 
@@ -280,6 +312,8 @@ export class ExtHostSCMInputBox implements vscode.SourceControlInputBox {
 	private _value: string = '';
 
 	get value(): string {
+		consoleObservableLogger.debug(`>>> Entering value(value=${value})`);
+		consoleObservableLogger.debug(`<<< Exiting value(value=${value})`);
 		return this._value;
 	}
 
@@ -298,6 +332,7 @@ export class ExtHostSCMInputBox implements vscode.SourceControlInputBox {
 	private _placeholder: string = '';
 
 	get placeholder(): string {
+		consoleObservableLogger.debug(`>>> Entering placeholder(placeholder=${placeholder})`);
 		return this._placeholder;
 	}
 
@@ -328,6 +363,7 @@ export class ExtHostSCMInputBox implements vscode.SourceControlInputBox {
 	private _enabled: boolean = true;
 
 	get enabled(): boolean {
+		consoleObservableLogger.debug(`>>> Entering enabled(enabled=${enabled})`);
 		return this._enabled;
 	}
 
@@ -345,6 +381,7 @@ export class ExtHostSCMInputBox implements vscode.SourceControlInputBox {
 	private _visible: boolean = true;
 
 	get visible(): boolean {
+		consoleObservableLogger.debug(`>>> Entering visible(visible=${visible})`);
 		return this._visible;
 	}
 
@@ -366,17 +403,25 @@ export class ExtHostSCMInputBox implements vscode.SourceControlInputBox {
 	}
 
 	constructor(private _extension: IExtensionDescription, _extHostDocuments: ExtHostDocuments, proxy: MainThreadSCMShape, private _sourceControlHandle: number, private _documentUri: URI) {
+		consoleObservableLogger.debug(`>>> Entering constructor(IExtensionDescription=${IExtensionDescription},_extHostDocuments=${_extHostDocuments},proxy=${proxy},number=${number},URI=${URI})`);
 		this.#extHostDocuments = _extHostDocuments;
 		this.#proxy = proxy;
+		consoleObservableLogger.debug(`<<< Exiting constructor(IExtensionDescription=${IExtensionDescription},_extHostDocuments=${_extHostDocuments},proxy=${proxy},number=${number},URI=${URI})`);
 	}
 
 	showValidationMessage(message: string | vscode.MarkdownString, type: vscode.SourceControlInputBoxValidationType) {
+		consoleObservableLogger.debug(`>>> Entering showValidationMessage(message=${message},type=${type})`);
 		checkProposedApiEnabled(this._extension, 'scmValidation');
 		this.#proxy.$showValidationMessage(this._sourceControlHandle, message, SourceControlInputBoxValidationType.from(type));
+		consoleObservableLogger.debug(`<<< Exiting showValidationMessage(message=${message},type=${type})`);
 	}
 
 	$onInputBoxValueChange(value: string): void {
+		consoleObservableLogger.debug(`>>> Entering $onInputBoxValueChange(value=${value})`);
 		this.updateValue(value);
+		consoleObservableLogger.debug(`<<< Exiting $onInputBoxValueChange(value=${value})`);
+		consoleObservableLogger.debug(`>>> Entering $onInputBoxValueChange(sourceControlHandle=${sourceControlHandle},value=${value})`);
+		consoleObservableLogger.debug(`<<< Exiting $onInputBoxValueChange(sourceControlHandle=${sourceControlHandle},value=${value})`);
 	}
 
 	private updateValue(value: string): void {
@@ -410,12 +455,15 @@ class ExtHostSourceControlResourceGroup implements vscode.SourceControlResourceG
 
 	get label(): string { return this._label; }
 	set label(label: string) {
+		consoleObservableLogger.debug(`>>> Entering label(label=${label})`);
 		this._label = label;
 		this._proxy.$updateGroupLabel(this._sourceControlHandle, this.handle, label);
+		consoleObservableLogger.debug(`label(label=${label}): this._label → ${this._label}`);
 	}
 
 	private _contextValue: string | undefined = undefined;
 	get contextValue(): string | undefined {
+		consoleObservableLogger.debug(`>>> Entering contextValue(contextValue=${contextValue})`);
 		return this._contextValue;
 	}
 	set contextValue(contextValue: string | undefined) {
@@ -426,8 +474,10 @@ class ExtHostSourceControlResourceGroup implements vscode.SourceControlResourceG
 	private _hideWhenEmpty: boolean | undefined = undefined;
 	get hideWhenEmpty(): boolean | undefined { return this._hideWhenEmpty; }
 	set hideWhenEmpty(hideWhenEmpty: boolean | undefined) {
+		consoleObservableLogger.debug(`>>> Entering hideWhenEmpty(hideWhenEmpty=${hideWhenEmpty})`);
 		this._hideWhenEmpty = hideWhenEmpty;
 		this._proxy.$updateGroup(this._sourceControlHandle, this.handle, this.features);
+		consoleObservableLogger.debug(`hideWhenEmpty(hideWhenEmpty=${hideWhenEmpty}): this._hideWhenEmpty → ${this._hideWhenEmpty}`);
 	}
 
 	get features(): SCMGroupFeatures {
@@ -439,6 +489,7 @@ class ExtHostSourceControlResourceGroup implements vscode.SourceControlResourceG
 
 	get resourceStates(): vscode.SourceControlResourceState[] { return [...this._resourceStates]; }
 	set resourceStates(resources: vscode.SourceControlResourceState[]) {
+		consoleObservableLogger.debug(`>>> Entering resourceStates(resources=${resources})`);
 		this._resourceStates = [...resources];
 		this._onDidUpdateResourceStates.fire();
 	}
@@ -456,6 +507,8 @@ class ExtHostSourceControlResourceGroup implements vscode.SourceControlResourceG
 	) { }
 
 	getResourceState(handle: number): vscode.SourceControlResourceState | undefined {
+		consoleObservableLogger.debug(`>>> Entering getResourceState(handle=${handle})`);
+		consoleObservableLogger.debug(`<<< Exiting getResourceState(handle=${handle})`);
 		return this._resourceStatesMap.get(handle);
 	}
 
@@ -471,7 +524,10 @@ class ExtHostSourceControlResourceGroup implements vscode.SourceControlResourceG
 
 	_takeResourceStateSnapshot(): SCMRawResourceSplice[] {
 		const snapshot = [...this._resourceStates].sort(compareResourceStates);
+		consoleObservableLogger.debug(`_takeResourceStateSnapshot(): snapshot → ${snapshot}`);
+		consoleObservableLogger.debug('>>> Entering _takeResourceStateSnapshot()');
 		const diffs = sortedDiff(this._resourceSnapshot, snapshot, compareResourceStates);
+		consoleObservableLogger.debug(`_takeResourceStateSnapshot(): diffs → ${diffs}`);
 
 		const splices = diffs.map<ISplice<{ rawResource: SCMRawResource; handle: number }>>(diff => {
 			const toInsert = diff.toInsert.map(r => {
@@ -517,10 +573,13 @@ class ExtHostSourceControlResourceGroup implements vscode.SourceControlResourceG
 			.map(({ start, deleteCount, toInsert }) => [start, deleteCount, toInsert.map(i => i.rawResource)] as SCMRawResourceSplice);
 
 		const reverseSplices = splices.reverse();
+		consoleObservableLogger.debug(`_takeResourceStateSnapshot(): reverseSplices → ${reverseSplices}`);
 
 		for (const { start, deleteCount, toInsert } of reverseSplices) {
 			const handles = toInsert.map(i => i.handle);
+			consoleObservableLogger.debug(`_takeResourceStateSnapshot(): handles → ${handles}`);
 			const handlesToDelete = this._handlesSnapshot.splice(start, deleteCount, ...handles);
+			consoleObservableLogger.debug(`_takeResourceStateSnapshot(): handlesToDelete → ${handlesToDelete}`);
 
 			for (const handle of handlesToDelete) {
 				this._resourceStatesMap.delete(handle);
@@ -531,14 +590,18 @@ class ExtHostSourceControlResourceGroup implements vscode.SourceControlResourceG
 		}
 
 		this._resourceSnapshot = snapshot;
+		consoleObservableLogger.debug(`_takeResourceStateSnapshot(): this._resourceSnapshot → ${this._resourceSnapshot}`);
 		return rawResourceSplices;
 	}
 
 	dispose(): void {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		this._disposed = true;
 		this._onDidDispose.fire();
 		this._onDidUpdateResourceStates.dispose();
+		consoleObservableLogger.debug(`dispose(): this._disposed → ${this._disposed}`);
 		this._onDidDispose.dispose();
+		consoleObservableLogger.debug('<<< Exiting dispose()');
 	}
 }
 
@@ -592,6 +655,7 @@ class ExtHostSourceControl implements vscode.SourceControl {
 	private _count: number | undefined = undefined;
 
 	get count(): number | undefined {
+		consoleObservableLogger.debug(`>>> Entering count(count=${count})`);
 		return this._count;
 	}
 
@@ -607,6 +671,7 @@ class ExtHostSourceControl implements vscode.SourceControl {
 	private _quickDiffProvider: vscode.QuickDiffProvider | undefined = undefined;
 
 	get quickDiffProvider(): vscode.QuickDiffProvider | undefined {
+		consoleObservableLogger.debug(`>>> Entering quickDiffProvider(quickDiffProvider=${quickDiffProvider})`);
 		return this._quickDiffProvider;
 	}
 
@@ -623,6 +688,8 @@ class ExtHostSourceControl implements vscode.SourceControl {
 
 	get secondaryQuickDiffProvider(): vscode.QuickDiffProvider | undefined {
 		checkProposedApiEnabled(this._extension, 'quickDiffProvider');
+		consoleObservableLogger.debug(`>>> Entering secondaryQuickDiffProvider(secondaryQuickDiffProvider=${secondaryQuickDiffProvider})`);
+		consoleObservableLogger.debug(`<<< Exiting secondaryQuickDiffProvider(secondaryQuickDiffProvider=${secondaryQuickDiffProvider})`);
 		return this._secondaryQuickDiffProvider;
 	}
 
@@ -639,6 +706,8 @@ class ExtHostSourceControl implements vscode.SourceControl {
 
 	get historyProvider(): vscode.SourceControlHistoryProvider | undefined {
 		checkProposedApiEnabled(this._extension, 'scmHistoryProvider');
+		consoleObservableLogger.debug(`>>> Entering historyProvider(historyProvider=${historyProvider})`);
+		consoleObservableLogger.debug(`<<< Exiting historyProvider(historyProvider=${historyProvider})`);
 		return this._historyProvider;
 	}
 
@@ -677,6 +746,8 @@ class ExtHostSourceControl implements vscode.SourceControl {
 
 	get artifactProvider(): vscode.SourceControlArtifactProvider | undefined {
 		checkProposedApiEnabled(this._extension, 'scmArtifactProvider');
+		consoleObservableLogger.debug(`>>> Entering artifactProvider(artifactProvider=${artifactProvider})`);
+		consoleObservableLogger.debug(`<<< Exiting artifactProvider(artifactProvider=${artifactProvider})`);
 		return this._artifactProvider;
 	}
 
@@ -700,6 +771,7 @@ class ExtHostSourceControl implements vscode.SourceControl {
 	private _commitTemplate: string | undefined = undefined;
 
 	get commitTemplate(): string | undefined {
+		consoleObservableLogger.debug(`>>> Entering commitTemplate(commitTemplate=${commitTemplate})`);
 		return this._commitTemplate;
 	}
 
@@ -716,6 +788,7 @@ class ExtHostSourceControl implements vscode.SourceControl {
 	private _acceptInputCommand: vscode.Command | undefined = undefined;
 
 	get acceptInputCommand(): vscode.Command | undefined {
+		consoleObservableLogger.debug(`>>> Entering acceptInputCommand(acceptInputCommand=${acceptInputCommand})`);
 		return this._acceptInputCommand;
 	}
 
@@ -734,6 +807,8 @@ class ExtHostSourceControl implements vscode.SourceControl {
 	private _actionButton: vscode.SourceControlActionButton | undefined;
 	get actionButton(): vscode.SourceControlActionButton | undefined {
 		checkProposedApiEnabled(this._extension, 'scmActionButton');
+		consoleObservableLogger.debug(`>>> Entering actionButton(actionButton=${actionButton})`);
+		consoleObservableLogger.debug(`<<< Exiting actionButton(actionButton=${actionButton})`);
 		return this._actionButton;
 	}
 
@@ -776,6 +851,8 @@ class ExtHostSourceControl implements vscode.SourceControl {
 	private _statusBarCommands: vscode.Command[] | undefined = undefined;
 
 	get statusBarCommands(): vscode.Command[] | undefined {
+		consoleObservableLogger.debug(`>>> Entering statusBarCommands(statusBarCommands=${statusBarCommands})`);
+		consoleObservableLogger.debug(`<<< Exiting statusBarCommands(statusBarCommands=${statusBarCommands})`);
 		return this._statusBarCommands;
 	}
 
@@ -822,6 +899,7 @@ class ExtHostSourceControl implements vscode.SourceControl {
 		_isHidden?: boolean,
 		_parent?: ExtHostSourceControl
 	) {
+		consoleObservableLogger.debug(`>>> Entering constructor(_extension=${_extension},_extHostDocuments=${_extHostDocuments},proxy=${proxy},_commands=${_commands},_id=${_id},_label=${_label},_rootUri=${_rootUri},_iconPath=${_iconPath},_isHidden=${_isHidden},_parent=${_parent})`);
 		this.#proxy = proxy;
 
 		const inputBoxDocumentUri = URI.from({
@@ -834,17 +912,23 @@ class ExtHostSourceControl implements vscode.SourceControl {
 		this.#proxy.$registerSourceControl(this.handle, _parent?.handle, _id, _label, _rootUri, getHistoryItemIconDto(_iconPath), _isHidden, inputBoxDocumentUri);
 
 		this.onDidDisposeParent = _parent ? _parent.onDidDispose : Event.None;
+		consoleObservableLogger.debug(`constructor(_extension=${_extension},_extHostDocuments=${_extHostDocuments},proxy=${proxy},_commands=${_commands},_id=${_id},_label=${_label},_rootUri=${_rootUri},_iconPath=${_iconPath},_isHidden=${_isHidden},_parent=${_parent}): this.onDidDisposeParent → ${this.onDidDisposeParent}`);
 	}
 
 	private createdResourceGroups = new Map<ExtHostSourceControlResourceGroup, IDisposable>();
 	private updatedResourceGroups = new Set<ExtHostSourceControlResourceGroup>();
 
 	createResourceGroup(id: string, label: string, options?: { multiDiffEditorEnableViewChanges?: boolean }): ExtHostSourceControlResourceGroup {
+		consoleObservableLogger.debug(`>>> Entering createResourceGroup(id=${id},label=${label},options=${options})`);
 		const multiDiffEditorEnableViewChanges = isProposedApiEnabled(this._extension, 'scmMultiDiffEditor') && options?.multiDiffEditorEnableViewChanges === true;
+		consoleObservableLogger.debug(`createResourceGroup(id=${id},label=${label},options=${options}): multiDiffEditorEnableViewChanges → ${multiDiffEditorEnableViewChanges}`);
 		const group = new ExtHostSourceControlResourceGroup(this.#proxy, this._commands, this.handle, id, label, multiDiffEditorEnableViewChanges, this._extension);
+		consoleObservableLogger.debug(`createResourceGroup(id=${id},label=${label},options=${options}): group → ${group}`);
 		const disposable = Event.once(group.onDidDispose)(() => this.createdResourceGroups.delete(group));
+		consoleObservableLogger.debug(`createResourceGroup(id=${id},label=${label},options=${options}): disposable → ${disposable}`);
 		this.createdResourceGroups.set(group, disposable);
 		this.eventuallyAddResourceGroups();
+		consoleObservableLogger.debug(`<<< Exiting createResourceGroup(id=${id},label=${label},options=${options})`);
 		return group;
 	}
 
@@ -854,6 +938,7 @@ class ExtHostSourceControl implements vscode.SourceControl {
 		const splices: SCMRawResourceSplices[] = [];
 
 		for (const [group, disposable] of this.createdResourceGroups) {
+			consoleObservableLogger.debug('>>> Entering eventuallyAddResourceGroups()');
 			disposable.dispose();
 
 			const updateListener = group.onDidUpdateResourceStates(() => {
@@ -861,6 +946,7 @@ class ExtHostSourceControl implements vscode.SourceControl {
 				this.eventuallyUpdateResourceStates();
 			});
 
+			consoleObservableLogger.debug(`eventuallyAddResourceGroups(): updateListener → ${updateListener}`);
 			Event.once(group.onDidDispose)(() => {
 				this.updatedResourceGroups.delete(group);
 				updateListener.dispose();
@@ -871,11 +957,13 @@ class ExtHostSourceControl implements vscode.SourceControl {
 			groups.push([group.handle, group.id, group.label, group.features, group.multiDiffEditorEnableViewChanges]);
 
 			const snapshot = group._takeResourceStateSnapshot();
+			consoleObservableLogger.debug(`eventuallyAddResourceGroups(): snapshot → ${snapshot}`);
 
 			if (snapshot.length > 0) {
 				splices.push([group.handle, snapshot]);
 			}
 
+			consoleObservableLogger.debug('<<< Exiting eventuallyAddResourceGroups()');
 			this._groups.set(group.handle, group);
 		}
 
@@ -888,12 +976,15 @@ class ExtHostSourceControl implements vscode.SourceControl {
 		const splices: SCMRawResourceSplices[] = [];
 
 		this.updatedResourceGroups.forEach(group => {
+			consoleObservableLogger.debug('>>> Entering eventuallyUpdateResourceStates()');
 			const snapshot = group._takeResourceStateSnapshot();
 
+			consoleObservableLogger.debug(`eventuallyUpdateResourceStates(): snapshot → ${snapshot}`);
 			if (snapshot.length === 0) {
 				return;
 			}
 
+			consoleObservableLogger.debug('<<< Exiting eventuallyUpdateResourceStates()');
 			splices.push([group.handle, snapshot]);
 		});
 
@@ -905,12 +996,16 @@ class ExtHostSourceControl implements vscode.SourceControl {
 	}
 
 	getResourceGroup(handle: GroupHandle): ExtHostSourceControlResourceGroup | undefined {
+		consoleObservableLogger.debug(`>>> Entering getResourceGroup(handle=${handle})`);
+		consoleObservableLogger.debug(`<<< Exiting getResourceGroup(handle=${handle})`);
 		return this._groups.get(handle);
 	}
 
 	setSelectionState(selected: boolean): void {
+		consoleObservableLogger.debug(`>>> Entering setSelectionState(selected=${selected})`);
 		this._selected = selected;
 		this._onDidChangeSelection.fire(selected);
+		consoleObservableLogger.debug(`setSelectionState(selected=${selected}): this._selected → ${this._selected}`);
 	}
 
 	async provideArtifacts(group: string, token: CancellationToken): Promise<SCMArtifactDto[] | undefined> {
@@ -963,6 +1058,7 @@ export class ExtHostSCM implements ExtHostSCMShape {
 		private _extHostDocuments: ExtHostDocuments,
 		@ILogService private readonly logService: ILogService
 	) {
+		consoleObservableLogger.debug(`>>> Entering constructor(mainContext=${mainContext},_commands=${_commands},_extHostDocuments=${_extHostDocuments},logService=${logService})`);
 		this._proxy = mainContext.getProxy(MainContext.MainThreadSCM);
 		this._telemetry = mainContext.getProxy(MainContext.MainThreadTelemetry);
 
@@ -976,6 +1072,7 @@ export class ExtHostSCM implements ExtHostSCMShape {
 					}
 
 					const group = sourceControl.getResourceGroup(arg.groupHandle);
+					consoleObservableLogger.debug(`constructor(mainContext=${mainContext},_commands=${_commands},_extHostDocuments=${_extHostDocuments},logService=${logService}): group → ${group}`);
 
 					if (!group) {
 						return arg;
@@ -992,6 +1089,7 @@ export class ExtHostSCM implements ExtHostSCMShape {
 					return sourceControl.getResourceGroup(arg.groupHandle);
 				} else if (arg && arg.$mid === MarshalledId.ScmProvider) {
 					const sourceControl = this._sourceControls.get(arg.handle);
+					consoleObservableLogger.debug(`constructor(mainContext=${mainContext},_commands=${_commands},_extHostDocuments=${_extHostDocuments},logService=${logService}): sourceControl → ${sourceControl}`);
 
 					if (!sourceControl) {
 						return arg;
@@ -1003,6 +1101,7 @@ export class ExtHostSCM implements ExtHostSCMShape {
 				return arg;
 			}
 		});
+		consoleObservableLogger.debug(`<<< Exiting constructor(mainContext=${mainContext},_commands=${_commands},_extHostDocuments=${_extHostDocuments},logService=${logService})`);
 	}
 
 	createSourceControl(extension: IExtensionDescription, id: string, label: string, rootUri: vscode.Uri | undefined, iconPath: vscode.IconPath | undefined, isHidden: boolean | undefined, parent: vscode.SourceControl | undefined): vscode.SourceControl {
@@ -1019,7 +1118,9 @@ export class ExtHostSCM implements ExtHostSCMShape {
 		});
 
 		const parentSourceControl = parent ? Iterable.find(this._sourceControls.values(), s => s === parent) : undefined;
+		consoleObservableLogger.debug(`createSourceControl(extension=${extension},id=${id},label=${label},rootUri=${rootUri},iconPath=${iconPath},isHidden=${isHidden},parent=${parent}): parentSourceControl → ${parentSourceControl}`);
 		const sourceControl = new ExtHostSourceControl(extension, this._extHostDocuments, this._proxy, this._commands, id, label, rootUri, iconPath, isHidden, parentSourceControl);
+		consoleObservableLogger.debug(`createSourceControl(extension=${extension},id=${id},label=${label},rootUri=${rootUri},iconPath=${iconPath},isHidden=${isHidden},parent=${parent}): sourceControl → ${sourceControl}`);
 		this._sourceControls.set(sourceControl.handle, sourceControl);
 
 		const sourceControls = this._sourceControlsByExtension.get(extension.identifier) || [];
@@ -1027,11 +1128,13 @@ export class ExtHostSCM implements ExtHostSCMShape {
 		this._sourceControlsByExtension.set(extension.identifier, sourceControls);
 
 		Event.once(sourceControl.onDidDispose)(() => {
+			consoleObservableLogger.debug(`>>> Entering createSourceControl(extension=${extension},id=${id},label=${label},rootUri=${rootUri},iconPath=${iconPath},isHidden=${isHidden},parent=${parent})`);
 			this.logService.trace('ExtHostSCM#disposeSourceControl', extension.identifier.value, id, label, rootUri);
 
 			this._sourceControls.delete(sourceControl.handle);
 
 			const sourceControls = this._sourceControlsByExtension.get(extension.identifier);
+			consoleObservableLogger.debug(`createSourceControl(extension=${extension},id=${id},label=${label},rootUri=${rootUri},iconPath=${iconPath},isHidden=${isHidden},parent=${parent}): sourceControls → ${sourceControls}`);
 			if (sourceControls) {
 				const index = sourceControls.indexOf(sourceControl);
 				if (index !== -1) {
@@ -1041,6 +1144,7 @@ export class ExtHostSCM implements ExtHostSCMShape {
 				if (sourceControls.length === 0) {
 					this._sourceControlsByExtension.delete(extension.identifier);
 				}
+			consoleObservableLogger.debug(`<<< Exiting createSourceControl(extension=${extension},id=${id},label=${label},rootUri=${rootUri},iconPath=${iconPath},isHidden=${isHidden},parent=${parent})`);
 			}
 		});
 
@@ -1049,10 +1153,13 @@ export class ExtHostSCM implements ExtHostSCMShape {
 
 	// Deprecated
 	getLastInputBox(extension: IExtensionDescription): ExtHostSCMInputBox | undefined {
+		consoleObservableLogger.debug(`>>> Entering getLastInputBox(extension=${extension})`);
 		this.logService.trace('ExtHostSCM#getLastInputBox', extension.identifier.value);
 
 		const sourceControls = this._sourceControlsByExtension.get(extension.identifier);
+		consoleObservableLogger.debug(`getLastInputBox(extension=${extension}): sourceControls → ${sourceControls}`);
 		const sourceControl = sourceControls && sourceControls[sourceControls.length - 1];
+		consoleObservableLogger.debug(`<<< Exiting getLastInputBox(extension=${extension})`);
 		return sourceControl && sourceControl.inputBox;
 	}
 
@@ -1088,6 +1195,7 @@ export class ExtHostSCM implements ExtHostSCMShape {
 		this.logService.trace('ExtHostSCM#$onInputBoxValueChange', sourceControlHandle);
 
 		const sourceControl = this._sourceControls.get(sourceControlHandle);
+		consoleObservableLogger.debug(`$onInputBoxValueChange(sourceControlHandle=${sourceControlHandle},value=${value}): sourceControl → ${sourceControl}`);
 
 		if (!sourceControl) {
 			return Promise.resolve(undefined);
@@ -1119,8 +1227,11 @@ export class ExtHostSCM implements ExtHostSCMShape {
 		this.logService.trace('ExtHostSCM#$validateInput', sourceControlHandle);
 
 		const sourceControl = this._sourceControls.get(sourceControlHandle);
+		consoleObservableLogger.debug(`$validateInput(sourceControlHandle=${sourceControlHandle},value=${value},cursorPosition=${cursorPosition}): sourceControl → ${sourceControl}`);
 
 		if (!sourceControl) {
+			consoleObservableLogger.debug(`>>> Entering $validateInput(sourceControlHandle=${sourceControlHandle},value=${value},cursorPosition=${cursorPosition})`);
+			consoleObservableLogger.debug(`<<< Exiting $validateInput(sourceControlHandle=${sourceControlHandle},value=${value},cursorPosition=${cursorPosition})`);
 			return Promise.resolve(undefined);
 		}
 
@@ -1134,6 +1245,7 @@ export class ExtHostSCM implements ExtHostSCMShape {
 			}
 
 			const message = MarkdownString.fromStrict(result.message);
+			consoleObservableLogger.debug(`$validateInput(sourceControlHandle=${sourceControlHandle},value=${value},cursorPosition=${cursorPosition}): message → ${message}`);
 			if (!message) {
 				return Promise.resolve(undefined);
 			}
@@ -1145,6 +1257,7 @@ export class ExtHostSCM implements ExtHostSCMShape {
 	$setSelectedSourceControl(selectedSourceControlHandle: number | undefined): Promise<void> {
 		this.logService.trace('ExtHostSCM#$setSelectedSourceControl', selectedSourceControlHandle);
 		if (this._selectedSourceControlHandle === selectedSourceControlHandle) {
+			consoleObservableLogger.debug(`>>> Entering $setSelectedSourceControl(selectedSourceControlHandle=${selectedSourceControlHandle})`);
 			return Promise.resolve(undefined);
 		}
 
@@ -1157,6 +1270,7 @@ export class ExtHostSCM implements ExtHostSCMShape {
 		}
 
 		this._selectedSourceControlHandle = selectedSourceControlHandle;
+		consoleObservableLogger.debug(`$setSelectedSourceControl(selectedSourceControlHandle=${selectedSourceControlHandle}): this._selectedSourceControlHandle → ${this._selectedSourceControlHandle}`);
 		return Promise.resolve(undefined);
 	}
 

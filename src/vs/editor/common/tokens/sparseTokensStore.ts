@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import * as arrays from '../../../base/common/arrays.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { IRange, Range } from '../core/range.js';
 import { LineTokens } from './lineTokens.js';
 import { SparseMultilineTokens } from './sparseMultilineTokens.js';
@@ -21,17 +22,23 @@ export class SparseTokensStore {
 	private readonly _languageIdCodec: ILanguageIdCodec;
 
 	constructor(languageIdCodec: ILanguageIdCodec) {
+		consoleObservableLogger.debug(`>>> Entering constructor(languageIdCodec=${languageIdCodec})`);
 		this._pieces = [];
 		this._isComplete = false;
 		this._languageIdCodec = languageIdCodec;
+		consoleObservableLogger.debug(`constructor(languageIdCodec=${languageIdCodec}): this._pieces → ${this._pieces}`);
 	}
 
 	public flush(): void {
+		consoleObservableLogger.debug('>>> Entering flush()');
 		this._pieces = [];
 		this._isComplete = false;
+		consoleObservableLogger.debug(`flush(): this._pieces → ${this._pieces}`);
 	}
 
 	public isEmpty(): boolean {
+		consoleObservableLogger.debug('>>> Entering isEmpty()');
+		consoleObservableLogger.debug('<<< Exiting isEmpty()');
 		return (this._pieces.length === 0);
 	}
 
@@ -39,11 +46,15 @@ export class SparseTokensStore {
 		this._pieces = pieces || [];
 		this._isComplete = isComplete;
 
+		consoleObservableLogger.debug(`set(pieces=${pieces},isComplete=${isComplete},textModel=${textModel}): this._pieces → ${this._pieces}`);
 		if (textModel) {
+			consoleObservableLogger.debug(`>>> Entering set(pieces=${pieces},isComplete=${isComplete},textModel=${textModel})`);
 			for (const p of this._pieces) {
 				p.reportIfInvalid(textModel);
+				consoleObservableLogger.debug(`<<< Exiting set(pieces=${pieces},isComplete=${isComplete},textModel=${textModel})`);
 			}
 		}
+		consoleObservableLogger.debug(`set(pieces=${pieces},isComplete=${isComplete},textModel=${textModel}): this._isComplete → ${this._isComplete}`);
 	}
 
 	public setPartial(_range: Range, pieces: SparseMultilineTokens[]): Range {
@@ -51,11 +62,13 @@ export class SparseTokensStore {
 
 		let range = _range;
 		if (pieces.length > 0) {
+			consoleObservableLogger.debug(`>>> Entering setPartial(_range=${_range},pieces=${pieces})`);
 			const _firstRange = pieces[0].getRange();
 			const _lastRange = pieces[pieces.length - 1].getRange();
 			if (!_firstRange || !_lastRange) {
 				return _range;
 			}
+			consoleObservableLogger.debug(`<<< Exiting setPartial(_range=${_range},pieces=${pieces})`);
 			range = _range.plusRange(_firstRange).plusRange(_lastRange);
 		}
 
@@ -127,6 +140,8 @@ export class SparseTokensStore {
 	}
 
 	public isComplete(): boolean {
+		consoleObservableLogger.debug('>>> Entering isComplete()');
+		consoleObservableLogger.debug('<<< Exiting isComplete()');
 		return this._isComplete;
 	}
 
@@ -158,12 +173,14 @@ export class SparseTokensStore {
 		let lastEndOffset = 0;
 
 		const emitToken = (endOffset: number, metadata: number) => {
+			consoleObservableLogger.debug(`>>> Entering emitToken(endOffset=${endOffset},metadata=${metadata})`);
 			if (endOffset <= lastEndOffset) {
 				return;
 			}
 			lastEndOffset = endOffset;
 			result[resultLen++] = endOffset;
 			result[resultLen++] = metadata;
+			consoleObservableLogger.debug(`<<< Exiting emitToken(endOffset=${endOffset},metadata=${metadata})`);
 		};
 
 		for (let bIndex = 0; bIndex < bLen; bIndex++) {
@@ -225,11 +242,15 @@ export class SparseTokensStore {
 
 	private static _findFirstPieceWithLine(pieces: SparseMultilineTokens[], lineNumber: number): number {
 		let low = 0;
+		consoleObservableLogger.debug(`_findFirstPieceWithLine(pieces=${pieces},lineNumber=${lineNumber}): low → ${low}`);
 		let high = pieces.length - 1;
+		consoleObservableLogger.debug(`_findFirstPieceWithLine(pieces=${pieces},lineNumber=${lineNumber}): high → ${high}`);
 
 		while (low < high) {
+			consoleObservableLogger.debug(`>>> Entering _findFirstPieceWithLine(pieces=${pieces},lineNumber=${lineNumber})`);
 			let mid = low + Math.floor((high - low) / 2);
 
+			consoleObservableLogger.debug(`_findFirstPieceWithLine(pieces=${pieces},lineNumber=${lineNumber}): mid → ${mid}`);
 			if (pieces[mid].endLineNumber < lineNumber) {
 				low = mid + 1;
 			} else if (pieces[mid].startLineNumber > lineNumber) {
@@ -239,6 +260,7 @@ export class SparseTokensStore {
 					mid--;
 				}
 				return mid;
+			consoleObservableLogger.debug(`<<< Exiting _findFirstPieceWithLine(pieces=${pieces},lineNumber=${lineNumber})`);
 			}
 		}
 
@@ -247,6 +269,7 @@ export class SparseTokensStore {
 
 	public acceptEdit(range: IRange, eolCount: number, firstLineLength: number, lastLineLength: number, firstCharCode: number): void {
 		for (let i = 0; i < this._pieces.length; i++) {
+			consoleObservableLogger.debug(`>>> Entering acceptEdit(range=${range},eolCount=${eolCount},firstLineLength=${firstLineLength},lastLineLength=${lastLineLength},firstCharCode=${firstCharCode})`);
 			const piece = this._pieces[i];
 			piece.acceptEdit(range, eolCount, firstLineLength, lastLineLength, firstCharCode);
 
@@ -254,6 +277,7 @@ export class SparseTokensStore {
 				// Remove empty pieces
 				this._pieces.splice(i, 1);
 				i--;
+				consoleObservableLogger.debug(`<<< Exiting acceptEdit(range=${range},eolCount=${eolCount},firstLineLength=${firstLineLength},lastLineLength=${lastLineLength},firstCharCode=${firstCharCode})`);
 			}
 		}
 	}

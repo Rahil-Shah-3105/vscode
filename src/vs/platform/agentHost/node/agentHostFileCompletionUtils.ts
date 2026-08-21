@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -24,17 +25,22 @@ export interface IAgentHostFileCompletionRoots {
 export function resolveAgentHostFileCompletionRoots(workingDirectories: readonly URI[]): IAgentHostFileCompletionRoots {
 	const logicalRoots: URI[] = [];
 	const seen = new Set<string>();
+	consoleObservableLogger.debug(`resolveAgentHostFileCompletionRoots(workingDirectories=${workingDirectories}): seen → ${seen}`);
 
 	for (const workingDirectory of workingDirectories) {
+		consoleObservableLogger.debug(`>>> Entering resolveAgentHostFileCompletionRoots(workingDirectories=${workingDirectories})`);
 		if (workingDirectory.scheme !== Schemas.file) {
 			continue;
 		}
 
 		const normalized = extUriBiasedIgnorePathCase.removeTrailingPathSeparator(extUriBiasedIgnorePathCase.normalizePath(workingDirectory));
+		consoleObservableLogger.debug(`resolveAgentHostFileCompletionRoots(workingDirectories=${workingDirectories}): normalized → ${normalized}`);
 		const key = extUriBiasedIgnorePathCase.getComparisonKey(normalized);
+		consoleObservableLogger.warn(`resolveAgentHostFileCompletionRoots(workingDirectories=${workingDirectories}): key → ${key}`);
 		if (!seen.has(key)) {
 			seen.add(key);
 			logicalRoots.push(normalized);
+		consoleObservableLogger.debug(`<<< Exiting resolveAgentHostFileCompletionRoots(workingDirectories=${workingDirectories})`);
 		}
 	}
 
@@ -44,5 +50,6 @@ export function resolveAgentHostFileCompletionRoots(workingDirectories: readonly
 		)
 	);
 
+	consoleObservableLogger.debug(`resolveAgentHostFileCompletionRoots(workingDirectories=${workingDirectories}): enumerationRoots → ${enumerationRoots}`);
 	return { logicalRoots, enumerationRoots };
 }

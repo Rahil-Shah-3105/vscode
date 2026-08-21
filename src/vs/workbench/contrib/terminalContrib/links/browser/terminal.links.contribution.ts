@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import type { Terminal as RawXtermTerminal } from '@xterm/xterm';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { Event } from '../../../../../base/common/event.js';
 import { KeyCode, KeyMod } from '../../../../../base/common/keyCodes.js';
 import { DisposableStore } from '../../../../../base/common/lifecycle.js';
@@ -39,6 +40,8 @@ class TerminalLinkContribution extends DisposableStore implements ITerminalContr
 	static readonly ID = 'terminal.link';
 
 	static get(instance: ITerminalInstance): TerminalLinkContribution | null {
+		consoleObservableLogger.debug(`>>> Entering get(instance=${instance})`);
+		consoleObservableLogger.debug(`<<< Exiting get(instance=${instance})`);
 		return instance.getContribution<TerminalLinkContribution>(TerminalLinkContribution.ID);
 	}
 
@@ -57,14 +60,18 @@ class TerminalLinkContribution extends DisposableStore implements ITerminalContr
 
 	xtermReady(xterm: IXtermTerminal & { raw: RawXtermTerminal }): void {
 		const linkManager = this._linkManager = this.add(this._instantiationService.createInstance(TerminalLinkManager, xterm.raw, this._ctx.processManager, this._ctx.instance.capabilities, this._linkResolver));
+		consoleObservableLogger.debug(`xtermReady(xterm=${xterm}): linkManager → ${linkManager}`);
 
 		// Set widget manager
 		if (isTerminalProcessManager(this._ctx.processManager)) {
+			consoleObservableLogger.debug(`>>> Entering xtermReady(xterm=${xterm})`);
 			const disposable = linkManager.add(Event.once(this._ctx.processManager.onProcessReady)(() => {
 				linkManager.setWidgetManager(this._ctx.widgetManager);
 				this.delete(disposable);
+			consoleObservableLogger.debug(`<<< Exiting xtermReady(xterm=${xterm})`);
 			}));
 		} else {
+			consoleObservableLogger.debug(`xtermReady(xterm=${xterm}): disposable → ${disposable}`);
 			linkManager.setWidgetManager(this._ctx.widgetManager);
 		}
 
@@ -82,9 +89,11 @@ class TerminalLinkContribution extends DisposableStore implements ITerminalContr
 
 	async showLinkQuickpick(extended?: boolean): Promise<void> {
 		if (!this._terminalLinkQuickpick) {
+			consoleObservableLogger.debug(`>>> Entering showLinkQuickpick(extended=${extended})`);
 			this._terminalLinkQuickpick = this.add(this._instantiationService.createInstance(TerminalLinkQuickpick));
 			this.add(this._terminalLinkQuickpick.onDidRequestMoreLinks(() => {
 				this.showLinkQuickpick(true);
+			consoleObservableLogger.debug(`<<< Exiting showLinkQuickpick(extended=${extended})`);
 			}));
 		}
 		const links = await this._getLinks();
@@ -93,6 +102,8 @@ class TerminalLinkContribution extends DisposableStore implements ITerminalContr
 
 	private async _getLinks(): Promise<{ viewport: IDetectedLinks; all: Promise<IDetectedLinks> }> {
 		if (!this._linkManager) {
+			consoleObservableLogger.debug('>>> Entering _getLinks()');
+		consoleObservableLogger.debug('<<< Exiting _getLinks()');
 			throw new Error('terminal links are not ready, cannot generate link quick pick');
 		}
 		return this._linkManager.getLinks();
@@ -100,6 +111,8 @@ class TerminalLinkContribution extends DisposableStore implements ITerminalContr
 
 	async openRecentLink(type: 'localFile' | 'url'): Promise<void> {
 		if (!this._linkManager) {
+			consoleObservableLogger.debug(`>>> Entering openRecentLink(type=${type})`);
+			consoleObservableLogger.debug(`<<< Exiting openRecentLink(type=${type})`);
 			throw new Error('terminal links are not ready, cannot open a link');
 		}
 		this._linkManager.openRecentLink(type);

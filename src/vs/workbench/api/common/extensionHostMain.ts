@@ -5,6 +5,7 @@
 
 import * as errors from '../../../base/common/errors.js';
 import * as performance from '../../../base/common/performance.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { URI } from '../../../base/common/uri.js';
 import { IURITransformer } from '../../../base/common/uriIpc.js';
 import { IMessagePassingProtocol } from '../../../base/parts/ipc/common/ipc.js';
@@ -73,10 +74,12 @@ export abstract class ErrorHandler {
 		// set the prepareStackTrace-handle and use it as a side-effect to associate errors
 		// with extensions - this works by looking up callsites in the extension path index
 		function prepareStackTraceAndFindExtension(error: Error, stackTrace: errors.V8CallSite[]) {
+			consoleObservableLogger.debug(`>>> Entering prepareStackTraceAndFindExtension(error=${error},stackTrace=${stackTrace})`);
 			if (extensionErrors.has(error)) {
 				return extensionErrors.get(error)!.stack;
 			}
 			let stackTraceMessage = '';
+			consoleObservableLogger.debug(`prepareStackTraceAndFindExtension(error=${error},stackTrace=${stackTrace}): stackTraceMessage → ${stackTraceMessage}`);
 			let extension: IExtensionDescription | undefined;
 			let fileName: string | null;
 			for (const call of stackTrace) {
@@ -88,6 +91,8 @@ export abstract class ErrorHandler {
 			}
 			const result = `${error.name || 'Error'}: ${error.message || ''}${stackTraceMessage}`;
 			extensionErrors.set(error, { extensionIdentifier: extension?.identifier, stack: result });
+			consoleObservableLogger.debug(`prepareStackTraceAndFindExtension(error=${error},stackTrace=${stackTrace}): result → ${result}`);
+			consoleObservableLogger.debug(`<<< Exiting prepareStackTraceAndFindExtension(error=${error},stackTrace=${stackTrace})`);
 			return result;
 		}
 
@@ -97,20 +102,26 @@ export abstract class ErrorHandler {
 		Object.defineProperty(Error, 'prepareStackTrace', {
 			configurable: false,
 			get() {
+				consoleObservableLogger.debug('>>> Entering get()');
+				consoleObservableLogger.debug('<<< Exiting get()');
 				return _prepareStackTrace;
 			},
 			set(v) {
+				consoleObservableLogger.debug(`>>> Entering set(v=${v})`);
 				if (v === prepareStackTraceAndFindExtension || !v || v[_wasWrapped]) {
 					_prepareStackTrace = v || prepareStackTraceAndFindExtension;
 					return;
 				}
 
 				_prepareStackTrace = function (error, stackTrace) {
+					consoleObservableLogger.debug(`>>> Entering function(error=${error},stackTrace=${stackTrace})`);
 					prepareStackTraceAndFindExtension(error, stackTrace);
+					consoleObservableLogger.debug(`<<< Exiting function(error=${error},stackTrace=${stackTrace})`);
 					return v.call(Error, error, stackTrace);
 				};
 
 				Object.assign(_prepareStackTrace, { [_wasWrapped]: true });
+				consoleObservableLogger.debug(`<<< Exiting set(v=${v})`);
 			},
 		});
 

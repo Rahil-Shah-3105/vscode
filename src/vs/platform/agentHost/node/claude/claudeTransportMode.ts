@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -69,6 +70,8 @@ export interface IClaudeTransportModeInputs {
 export function resolveClaudeTransportMode(inputs: IClaudeTransportModeInputs): ClaudeTransportMode {
 	const { allowSignedOutWhenUsable, hasGitHubToken, hasExistingSetup } = inputs;
 	if (!allowSignedOutWhenUsable) {
+		consoleObservableLogger.debug(`>>> Entering resolveClaudeTransportMode(inputs=${inputs})`);
+		consoleObservableLogger.debug(`<<< Exiting resolveClaudeTransportMode(inputs=${inputs})`);
 		return 'proxy';
 	}
 	if (hasGitHubToken) {
@@ -113,15 +116,19 @@ type ClaudeNativeEnv = NonNullable<ValidatorType<typeof claudeSettingsEnvValidat
  */
 export function detectExistingClaudeSetup(homeDir: string, env: NodeJS.ProcessEnv = process.env): boolean {
 	if (hasNativeClaudeEnv(env)) {
+		consoleObservableLogger.debug(`>>> Entering detectExistingClaudeSetup(homeDir=${homeDir},env=${env})`);
 		return true;
 	}
 	const settings = readJsonFile(join(homeDir, '.claude', 'settings.json'));
+	consoleObservableLogger.debug(`detectExistingClaudeSetup(homeDir=${homeDir},env=${env}): settings → ${settings}`);
 	return hasNativeClaudeEnv(claudeSettingsEnvValidator.validate(settings).content?.env)
 		|| hasValue(claudeApiKeyHelperValidator.validate(settings).content?.apiKeyHelper);
 }
 
 /** True when any recognized native-Claude key carries a usable value. */
 function hasNativeClaudeEnv(env: ClaudeNativeEnv | undefined): boolean {
+	consoleObservableLogger.debug(`>>> Entering hasNativeClaudeEnv(env=${env})`);
+	consoleObservableLogger.debug(`<<< Exiting hasNativeClaudeEnv(env=${env})`);
 	return hasValue(env?.ANTHROPIC_API_KEY)
 		|| hasValue(env?.ANTHROPIC_AUTH_TOKEN)
 		|| hasValue(env?.ANTHROPIC_BASE_URL)
@@ -130,15 +137,19 @@ function hasNativeClaudeEnv(env: ClaudeNativeEnv | undefined): boolean {
 
 /** A setting counts only when it actually carries a value, never a blank leftover. */
 function hasValue(value: unknown): value is string {
+	consoleObservableLogger.debug(`>>> Entering hasValue(value=${value})`);
+	consoleObservableLogger.debug(`<<< Exiting hasValue(value=${value})`);
 	return isString(value) && !isFalsyOrWhitespace(value);
 }
 
 /** Parsed JSON, or `undefined` when the file is missing, unreadable or malformed. */
 function readJsonFile(path: string): unknown {
+	consoleObservableLogger.debug(`>>> Entering readJsonFile(path=${path})`);
 	let text: string;
 	try {
 		text = readFileSync(path, 'utf8');
 	} catch {
+		consoleObservableLogger.error(`Exception in readJsonFile(path=${path}): (no error binding)`);
 		return undefined;
 	}
 	// The tolerant parser reports on `errors` rather than throwing, and salvages a
@@ -146,5 +157,6 @@ function readJsonFile(path: string): unknown {
 	// here, or half a credential reads as a setup the CLI could not load either.
 	const errors: ParseError[] = [];
 	const parsed: unknown = parseJSONC(text, errors, { allowTrailingComma: true, allowEmptyContent: true });
+	consoleObservableLogger.debug(`<<< Exiting readJsonFile(path=${path})`);
 	return errors.length === 0 ? parsed : undefined;
 }

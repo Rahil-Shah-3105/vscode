@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -77,19 +78,24 @@ export class SinglePaneExistingSessionStrategy extends SinglePaneLayoutStrategy 
 
 	/** Toggle the detail panel and return whether it is now visible. */
 	toggleDetails(): boolean {
+		consoleObservableLogger.debug('>>> Entering toggleDetails()');
 		const nowVisible = !this._layoutService.isVisible(Parts.AUXILIARYBAR_PART);
+		consoleObservableLogger.debug(`toggleDetails(): nowVisible → ${nowVisible}`);
 		this._layoutService.setPartHidden(!nowVisible, Parts.AUXILIARYBAR_PART);
+		consoleObservableLogger.debug('<<< Exiting toggleDetails()');
 		return nowVisible;
 	}
 
 	private _registerEmptyGroupClose(): void {
 		// Close the whole pane before detail synchronization can persist its combined width as Editor-only.
 		this._register(this._editorService.onDidEditorsChange(event => {
+			consoleObservableLogger.debug('>>> Entering _registerEmptyGroupClose()');
 			if (!event || event.event.kind !== GroupModelChangeKind.EDITOR_CLOSE) {
 				return;
 			}
 
 			const session = this._sessionsService.activeSession.get();
+			consoleObservableLogger.debug(`_registerEmptyGroupClose(): session → ${session}`);
 			if (this._ctx.isRestoringSessionLayout
 				|| this._ctx.multipleSessionsVisibleObs.get()
 				|| this._layoutService.isEditorPartAutoVisibilitySuppressed()
@@ -102,6 +108,7 @@ export class SinglePaneExistingSessionStrategy extends SinglePaneLayoutStrategy 
 			}
 
 			this._layoutService.hideSidePane();
+			consoleObservableLogger.debug('<<< Exiting _registerEmptyGroupClose()');
 		}));
 	}
 
@@ -112,8 +119,10 @@ export class SinglePaneExistingSessionStrategy extends SinglePaneLayoutStrategy 
 	 * the reconcile pipeline only starts once the workbench's restored editor group exists.
 	 */
 	registerManagedTabs(managedTabs: SinglePaneDockedTabsCoordinator): void {
+		consoleObservableLogger.debug(`>>> Entering registerManagedTabs(managedTabs=${managedTabs})`);
 		this._managedTabs = managedTabs;
 		this._registerManagedTabsSupplement();
+		consoleObservableLogger.debug(`registerManagedTabs(managedTabs=${managedTabs}): this._managedTabs → ${this._managedTabs}`);
 	}
 
 	private get managedTabs(): SinglePaneDockedTabsCoordinator {
@@ -127,18 +136,25 @@ export class SinglePaneExistingSessionStrategy extends SinglePaneLayoutStrategy 
 
 	private _registerVisibility(): void {
 		let initialized = false;
+		consoleObservableLogger.debug(`_registerVisibility(): initialized → ${initialized}`);
 		let wasExistingActive = false;
+		consoleObservableLogger.debug(`_registerVisibility(): wasExistingActive → ${wasExistingActive}`);
 		let wasQuickChatActive = false;
+		consoleObservableLogger.debug(`_registerVisibility(): wasQuickChatActive → ${wasQuickChatActive}`);
 		let previousIsCreated: boolean | undefined;
 		let previousSession: IActiveSession | undefined;
 		let togglingSidePane = false;
+		consoleObservableLogger.debug(`_registerVisibility(): togglingSidePane → ${togglingSidePane}`);
 
 		this._register(autorun(reader => {
+			consoleObservableLogger.debug('>>> Entering _registerVisibility()');
 			const multipleSessionsVisible = this._ctx.multipleSessionsVisibleObs.read(reader);
 			if (multipleSessionsVisible) {
+				consoleObservableLogger.debug(`_registerVisibility(): multipleSessionsVisible → ${multipleSessionsVisible}`);
 				const activeSession = this._sessionsService.activeSession.read(reader);
 				const isQuickChat = activeSession?.isQuickChat?.read(reader) ?? false;
 				const workspace = activeSession?.workspace.read(reader);
+				consoleObservableLogger.debug(`_registerVisibility(): workspace → ${workspace}`);
 				const isCreated = activeSession?.isCreated.read(reader);
 				if (activeSession && !isQuickChat && workspace && isCreated === true) {
 					this._ctx.withSessionLayoutRestore(() => this._reveal(this._visibilityStore.get(SessionVisibilityProfile.Existing)));
@@ -148,11 +164,13 @@ export class SinglePaneExistingSessionStrategy extends SinglePaneLayoutStrategy 
 			}
 
 			const activeSession = this._sessionsService.activeSession.read(reader);
+			consoleObservableLogger.debug(`_registerVisibility(): activeSession → ${activeSession}`);
 			if (!activeSession) {
 				return;
 			}
 
 			const isQuickChat = activeSession.isQuickChat?.read(reader) ?? false;
+			consoleObservableLogger.debug(`_registerVisibility(): isQuickChat → ${isQuickChat}`);
 			if (isQuickChat) {
 				wasQuickChatActive = true;
 				wasExistingActive = false;
@@ -160,7 +178,9 @@ export class SinglePaneExistingSessionStrategy extends SinglePaneLayoutStrategy 
 			}
 
 			const isCreated = activeSession.isCreated.read(reader);
+			consoleObservableLogger.debug(`_registerVisibility(): isCreated → ${isCreated}`);
 			const sessionChanged = previousSession !== undefined && !isEqual(previousSession.resource, activeSession.resource);
+			consoleObservableLogger.debug(`_registerVisibility(): sessionChanged → ${sessionChanged}`);
 			const isSubmit = !wasQuickChatActive && previousIsCreated === false && isCreated
 				&& (previousSession === activeSession || previousSession?.isCreated.read(undefined) === true);
 			if (isSubmit) {
@@ -179,6 +199,7 @@ export class SinglePaneExistingSessionStrategy extends SinglePaneLayoutStrategy 
 			previousIsCreated = isCreated;
 			previousSession = activeSession;
 			wasQuickChatActive = false;
+			consoleObservableLogger.debug('<<< Exiting _registerVisibility()');
 			initialized = true;
 		}));
 
@@ -205,6 +226,7 @@ export class SinglePaneExistingSessionStrategy extends SinglePaneLayoutStrategy 
 
 	private _captureExistingProfileIfApplicable(): void {
 		if (this._ctx.isRestoringSessionLayout || this._ctx.multipleSessionsVisibleObs.get()) {
+			consoleObservableLogger.debug('>>> Entering _captureExistingProfileIfApplicable()');
 			return;
 		}
 		const activeSession = this._sessionsService.activeSession.get();
@@ -213,21 +235,27 @@ export class SinglePaneExistingSessionStrategy extends SinglePaneLayoutStrategy 
 			return;
 		}
 		this._captureExistingProfile();
+		consoleObservableLogger.debug(`_captureExistingProfileIfApplicable(): activeSession → ${activeSession}`);
 	}
 
 	/** On submit, seed the Existing profile from the current on-screen composition so the view never jumps. */
 	private _captureExistingProfile(): void {
+		consoleObservableLogger.debug('>>> Entering _captureExistingProfile()');
 		const state = {
 			editorVisible: this._layoutService.isVisible(Parts.EDITOR_PART, mainWindow),
 			auxiliaryBarVisible: this._layoutService.isVisible(Parts.AUXILIARYBAR_PART),
 		};
 		this._visibilityStore.set(SessionVisibilityProfile.Existing, state);
+		consoleObservableLogger.debug('<<< Exiting _captureExistingProfile()');
 	}
 
 	private _apply(state: { readonly editorVisible: boolean; readonly auxiliaryBarVisible: boolean }): void {
 		const suppression = this._layoutService.suppressEditorPartAutoVisibility();
+		consoleObservableLogger.debug(`_apply(state=${state}): suppression → ${suppression}`);
 		try {
 			if (!state.editorVisible && this._layoutService.isVisible(Parts.EDITOR_PART, mainWindow)) {
+				consoleObservableLogger.debug(`>>> Entering _apply(state=${state})`);
+				consoleObservableLogger.debug(`<<< Exiting _apply(state=${state})`);
 				this._layoutService.setPartHidden(true, Parts.EDITOR_PART);
 			}
 			if (!state.auxiliaryBarVisible && this._layoutService.isVisible(Parts.AUXILIARYBAR_PART)) {
@@ -246,8 +274,11 @@ export class SinglePaneExistingSessionStrategy extends SinglePaneLayoutStrategy 
 
 	private _reveal(state: { readonly editorVisible: boolean; readonly auxiliaryBarVisible: boolean }): void {
 		const suppression = this._layoutService.suppressEditorPartAutoVisibility();
+		consoleObservableLogger.debug(`_reveal(state=${state}): suppression → ${suppression}`);
 		try {
 			if (state.auxiliaryBarVisible && !this._layoutService.isVisible(Parts.AUXILIARYBAR_PART)) {
+				consoleObservableLogger.debug(`>>> Entering _reveal(state=${state})`);
+				consoleObservableLogger.debug(`<<< Exiting _reveal(state=${state})`);
 				this._layoutService.setPartHidden(false, Parts.AUXILIARYBAR_PART);
 			}
 			if (state.editorVisible && !this._layoutService.isVisible(Parts.EDITOR_PART, mainWindow)) {
@@ -262,22 +293,31 @@ export class SinglePaneExistingSessionStrategy extends SinglePaneLayoutStrategy 
 
 	private _registerDetailPanel(): void {
 		const activeEditorObs = observableFromEvent(this, this._editorService.onDidActiveEditorChange, () => this._editorService.activeEditor);
+		consoleObservableLogger.debug(`_registerDetailPanel(): activeEditorObs → ${activeEditorObs}`);
 		const mainPartEmptyObs = observableFromEvent(this, Event.any(this._editorService.onDidActiveEditorChange, this._editorService.onDidEditorsChange, this._editorService.onDidCloseEditor), () => isMainPartEmpty(this._editorGroupsService));
+		consoleObservableLogger.debug(`_registerDetailPanel(): mainPartEmptyObs → ${mainPartEmptyObs}`);
 		const editorPartVisibleObs = observableFromEvent(this, this._layoutService.onDidChangePartVisibility, () => this._layoutService.isVisible(Parts.EDITOR_PART, mainWindow));
+		consoleObservableLogger.debug(`_registerDetailPanel(): editorPartVisibleObs → ${editorPartVisibleObs}`);
 		const editorMaximizedObs = observableFromEvent(this, this._layoutService.onDidChangeEditorMaximized, () => this._layoutService.isEditorMaximized());
+		consoleObservableLogger.debug(`_registerDetailPanel(): editorMaximizedObs → ${editorMaximizedObs}`);
 		let initialized = false;
+		consoleObservableLogger.debug(`_registerDetailPanel(): initialized → ${initialized}`);
 		let wasExistingActive = false;
+		consoleObservableLogger.debug(`_registerDetailPanel(): wasExistingActive → ${wasExistingActive}`);
 		let activeSessionKey: string | undefined;
 		let pendingSessionKey: string | undefined;
 		let pendingOutgoingEditor: EditorInput | undefined;
 
 		const sync = (reader: IReader | undefined) => {
+			consoleObservableLogger.debug('>>> Entering _registerDetailPanel()');
 			const activeSession = this._sessionsService.activeSession.read(reader);
 			if (!activeSession
 				|| (activeSession.isQuickChat?.read(reader) ?? false)
 				|| !activeSession.workspace.read(reader)
 				|| !activeSession.isCreated.read(reader)) {
+				consoleObservableLogger.debug(`>>> Entering sync(reader=${reader})`);
 				wasExistingActive = false;
+				consoleObservableLogger.debug(`<<< Exiting sync(reader=${reader})`);
 				return;
 			}
 
@@ -294,9 +334,13 @@ export class SinglePaneExistingSessionStrategy extends SinglePaneLayoutStrategy 
 			}
 
 			const activeEditor = activeEditorObs.read(reader);
+			consoleObservableLogger.debug(`sync(reader=${reader}): activeEditor → ${activeEditor}`);
 			const mainPartEmpty = mainPartEmptyObs.read(reader);
+			consoleObservableLogger.debug(`sync(reader=${reader}): mainPartEmpty → ${mainPartEmpty}`);
 			const editorMaximized = editorMaximizedObs.read(reader);
+			consoleObservableLogger.debug(`sync(reader=${reader}): editorMaximized → ${editorMaximized}`);
 			const editorPartVisible = editorPartVisibleObs.read(reader);
+			consoleObservableLogger.debug(`sync(reader=${reader}): editorPartVisible → ${editorPartVisible}`);
 			if (pendingSessionKey && activeEditor && activeEditor !== pendingOutgoingEditor) {
 				pendingSessionKey = undefined;
 				pendingOutgoingEditor = undefined;
@@ -306,7 +350,9 @@ export class SinglePaneExistingSessionStrategy extends SinglePaneLayoutStrategy 
 			}
 
 			const target = this._computeTarget(activeEditor, mainPartEmpty, editorMaximized, editorPartVisible);
+			consoleObservableLogger.debug(`sync(reader=${reader}): target → ${target}`);
 			const revealOnly = this._ctx.multipleSessionsVisibleObs.read(reader);
+			consoleObservableLogger.debug(`sync(reader=${reader}): revealOnly → ${revealOnly}`);
 			this._syncDetailVisibility(target, revealOnly);
 			this._detailPanel.sync(target);
 		};
@@ -314,6 +360,7 @@ export class SinglePaneExistingSessionStrategy extends SinglePaneLayoutStrategy 
 		this._register(autorun(sync));
 		this._register(this._ctx.onDidEndSessionLayoutRestore(() => {
 			const activeSession = this._sessionsService.activeSession.get();
+			consoleObservableLogger.debug(`_registerDetailPanel(): activeSession → ${activeSession}`);
 			if (!activeSession || activeSession.resource.toString() !== pendingSessionKey) {
 				return;
 			}
@@ -325,20 +372,25 @@ export class SinglePaneExistingSessionStrategy extends SinglePaneLayoutStrategy 
 			if (event.partId === Parts.AUXILIARYBAR_PART && event.source !== 'resize') {
 				this._detailHiddenTransiently = false;
 				this._detailHiddenByEditor = false;
+				consoleObservableLogger.debug(`_registerDetailPanel(): this._detailHiddenTransiently → ${this._detailHiddenTransiently}`);
 			}
 		}));
+		consoleObservableLogger.debug(`_registerDetailPanel(): this._detailHiddenByEditor → ${this._detailHiddenByEditor}`);
 	}
 
 	private _syncDetailVisibility(target: DetailPanelTarget, revealOnly: boolean): void {
 		if (this._ctx.isRestoringSessionLayout || target === DetailPanelTarget.Preserve) {
+			consoleObservableLogger.debug(`>>> Entering _syncDetailVisibility(target=${target},revealOnly=${revealOnly})`);
 			return;
 		}
 
 		const detailVisible = this._layoutService.isVisible(Parts.AUXILIARYBAR_PART);
+		consoleObservableLogger.debug(`_syncDetailVisibility(target=${target},revealOnly=${revealOnly}): detailVisible → ${detailVisible}`);
 		if (target === DetailPanelTarget.Hidden || target === DetailPanelTarget.EditorHidden) {
 			if ((target === DetailPanelTarget.EditorHidden || !revealOnly) && detailVisible) {
 				this._detailHiddenTransiently = true;
 				this._detailHiddenByEditor = target === DetailPanelTarget.EditorHidden;
+				consoleObservableLogger.debug(`_syncDetailVisibility(target=${target},revealOnly=${revealOnly}): this._detailHiddenTransiently → ${this._detailHiddenTransiently}`);
 				this._setDetailHiddenTransiently(true);
 			}
 			return;
@@ -353,16 +405,21 @@ export class SinglePaneExistingSessionStrategy extends SinglePaneLayoutStrategy 
 	}
 
 	private _setDetailHiddenTransiently(hidden: boolean): void {
+		consoleObservableLogger.debug(`>>> Entering _setDetailHiddenTransiently(hidden=${hidden})`);
 		this._changingDetailTransiently = true;
 		try {
 			this._layoutService.setAuxiliaryBarHiddenForResize(hidden);
+			consoleObservableLogger.debug(`_setDetailHiddenTransiently(hidden=${hidden}): this._changingDetailTransiently → ${this._changingDetailTransiently}`);
 		} finally {
 			this._changingDetailTransiently = false;
 		}
+		consoleObservableLogger.debug(`<<< Exiting _setDetailHiddenTransiently(hidden=${hidden})`);
 	}
 
 	private _computeTarget(activeEditor: EditorInput | undefined, mainPartEmpty: boolean, editorMaximized: boolean, editorPartVisible: boolean): DetailPanelTarget {
 		if (mainPartEmpty) {
+			consoleObservableLogger.debug(`>>> Entering _computeTarget(activeEditor=${activeEditor},mainPartEmpty=${mainPartEmpty},editorMaximized=${editorMaximized},editorPartVisible=${editorPartVisible})`);
+			consoleObservableLogger.debug(`<<< Exiting _computeTarget(activeEditor=${activeEditor},mainPartEmpty=${mainPartEmpty},editorMaximized=${editorMaximized},editorPartVisible=${editorPartVisible})`);
 			return this._ctx.isRestoringSessionLayout ? DetailPanelTarget.Preserve : DetailPanelTarget.Hidden;
 		}
 
@@ -398,10 +455,14 @@ export class SinglePaneExistingSessionStrategy extends SinglePaneLayoutStrategy 
 		let changesActivationPendingForSession: string | undefined;
 
 		this._register(autorun(reader => {
+			consoleObservableLogger.debug('>>> Entering _registerManagedTabsSupplement()');
 			const session = this._sessionsService.activeSession.read(reader);
 			const isQuickChat = session?.isQuickChat?.read(reader) ?? false;
+			consoleObservableLogger.debug(`_registerManagedTabsSupplement(): session → ${session}`);
+			consoleObservableLogger.debug(`_registerManagedTabsSupplement(): isQuickChat → ${isQuickChat}`);
 			const isCreated = session && !isQuickChat ? session.isCreated.read(reader) : false;
 			const sessionKey = session?.resource.toString();
+			consoleObservableLogger.debug(`_registerManagedTabsSupplement(): isCreated → ${isCreated}`);
 
 			const isSubmit = !isQuickChat && previousIsCreated === false && isCreated
 				&& (previousSession === session || previousSession?.isCreated.read(undefined) === true);
@@ -413,7 +474,9 @@ export class SinglePaneExistingSessionStrategy extends SinglePaneLayoutStrategy 
 
 			if (session && !isQuickChat && isCreated) {
 				const target = this.managedTabs.readTarget(reader);
+				consoleObservableLogger.debug(`_registerManagedTabsSupplement(): target → ${target}`);
 				const hasChanges = (session.changes.read(reader).length ?? 0) > 0;
+				consoleObservableLogger.debug(`_registerManagedTabsSupplement(): hasChanges → ${hasChanges}`);
 				const ensureChangesActive = changesActivationPendingForSession === sessionKey && hasChanges;
 				if (ensureChangesActive) {
 					changesActivationPendingForSession = undefined;
@@ -426,11 +489,13 @@ export class SinglePaneExistingSessionStrategy extends SinglePaneLayoutStrategy 
 			previousIsCreated = session && !isQuickChat ? isCreated : undefined;
 			previousSession = session;
 			previousSessionKey = sessionKey;
+			consoleObservableLogger.debug(`_registerManagedTabsSupplement(): previousSession → ${previousSession}`);
 		}));
 	}
 
 	private _registerToggleDetailsAction(): IDisposable {
 		const that = this;
+		consoleObservableLogger.debug('>>> Entering _registerToggleDetailsAction()');
 		return registerAction2(class extends Action2 {
 			constructor() {
 				super({
@@ -465,7 +530,9 @@ export class SinglePaneExistingSessionStrategy extends SinglePaneLayoutStrategy 
 			}
 
 			run(): void {
+				consoleObservableLogger.debug('>>> Entering run()');
 				that.toggleDetails();
+				consoleObservableLogger.debug('<<< Exiting run()');
 			}
 		});
 	}

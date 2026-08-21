@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -26,18 +27,24 @@ class BrowserEditorDevToolsContribution extends BrowserEditorContribution {
 		@IContextKeyService contextKeyService: IContextKeyService,
 	) {
 		super(editor);
+		consoleObservableLogger.debug(`>>> Entering constructor(editor=${editor},contextKeyService=${contextKeyService})`);
 		this._devToolsOpenContext = CONTEXT_BROWSER_DEVTOOLS_OPEN.bindTo(contextKeyService);
+		consoleObservableLogger.debug(`<<< Exiting constructor(editor=${editor},contextKeyService=${contextKeyService})`);
 	}
 
 	protected override onModelAttached(model: IBrowserViewModel, store: DisposableStore): void {
 		this._devToolsOpenContext.set(model.isDevToolsOpen);
 		store.add(model.onDidChangeDevToolsState(e => {
+			consoleObservableLogger.debug(`>>> Entering onModelAttached(model=${model},store=${store})`);
 			this._devToolsOpenContext.set(e.isDevToolsOpen);
+			consoleObservableLogger.debug(`<<< Exiting onModelAttached(model=${model},store=${store})`);
 		}));
 	}
 
 	override onModelDetached(): void {
+		consoleObservableLogger.debug('>>> Entering onModelDetached()');
 		this._devToolsOpenContext.reset();
+		consoleObservableLogger.debug('<<< Exiting onModelDetached()');
 	}
 }
 
@@ -69,7 +76,9 @@ class ToggleDevToolsAction extends Action2 {
 
 	async run(accessor: ServicesAccessor, browserEditor = accessor.get(IEditorService).activeEditorPane): Promise<void> {
 		if (browserEditor instanceof BrowserEditor) {
+			consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor},browserEditor=${browserEditor})`);
 			await browserEditor.model?.toggleDevTools();
+			consoleObservableLogger.debug(`<<< Exiting run(accessor=${accessor},browserEditor=${browserEditor})`);
 		}
 	}
 }

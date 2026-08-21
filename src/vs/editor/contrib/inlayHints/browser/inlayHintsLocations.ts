@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import * as dom from '../../../../base/browser/dom.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { Action, IAction, Separator } from '../../../../base/common/actions.js';
 import { CancellationToken } from '../../../../base/common/cancellation.js';
 import { generateUuid } from '../../../../base/common/uuid.js';
@@ -24,12 +25,18 @@ import { IInstantiationService, ServicesAccessor } from '../../../../platform/in
 import { INotificationService, Severity } from '../../../../platform/notification/common/notification.js';
 
 export async function showGoToContextMenu(accessor: ServicesAccessor, editor: ICodeEditor, anchor: HTMLElement, part: RenderedInlayHintLabelPart) {
+consoleObservableLogger.debug(`>>> Entering showGoToContextMenu(accessor=${accessor},editor=${editor},anchor=${anchor},part=${part})`);
 
 	const resolverService = accessor.get(ITextModelService);
+	consoleObservableLogger.debug(`showGoToContextMenu(accessor=${accessor},editor=${editor},anchor=${anchor},part=${part}): resolverService → ${resolverService}`);
 	const contextMenuService = accessor.get(IContextMenuService);
+	consoleObservableLogger.debug(`showGoToContextMenu(accessor=${accessor},editor=${editor},anchor=${anchor},part=${part}): contextMenuService → ${contextMenuService}`);
 	const commandService = accessor.get(ICommandService);
+	consoleObservableLogger.debug(`showGoToContextMenu(accessor=${accessor},editor=${editor},anchor=${anchor},part=${part}): commandService → ${commandService}`);
 	const instaService = accessor.get(IInstantiationService);
+	consoleObservableLogger.debug(`showGoToContextMenu(accessor=${accessor},editor=${editor},anchor=${anchor},part=${part}): instaService → ${instaService}`);
 	const notificationService = accessor.get(INotificationService);
+	consoleObservableLogger.debug(`showGoToContextMenu(accessor=${accessor},editor=${editor},anchor=${anchor},part=${part}): notificationService → ${notificationService}`);
 
 	await part.item.resolve(CancellationToken.None);
 
@@ -45,6 +52,7 @@ export async function showGoToContextMenu(accessor: ServicesAccessor, editor: IC
 	const filter = new Set(MenuRegistry.getMenuItems(MenuId.EditorContext)
 		.map(item => isIMenuItem(item) ? item.command.id : generateUuid()));
 
+	consoleObservableLogger.debug(`showGoToContextMenu(accessor=${accessor},editor=${editor},anchor=${anchor},part=${part}): filter → ${filter}`);
 	for (const delegate of SymbolNavigationAction.all()) {
 		if (filter.has(delegate.desc.id)) {
 			menuActions.push(new Action(delegate.desc.id, MenuItemAction.label(delegate.desc, { renderShortTitle: true }), undefined, true, async () => {
@@ -68,6 +76,7 @@ export async function showGoToContextMenu(accessor: ServicesAccessor, editor: IC
 			try {
 				await commandService.executeCommand(command.id, ...(command.arguments ?? []));
 			} catch (err) {
+				consoleObservableLogger.error(`Exception in showGoToContextMenu(accessor=${accessor},editor=${editor},anchor=${anchor},part=${part}): ${(err as Error).message}`, err);
 				notificationService.notify({
 					severity: Severity.Error,
 					source: part.item.provider.displayName,
@@ -92,11 +101,14 @@ export async function showGoToContextMenu(accessor: ServicesAccessor, editor: IC
 		autoSelectFirstItem: true,
 	});
 
+consoleObservableLogger.debug(`showGoToContextMenu(accessor=${accessor},editor=${editor},anchor=${anchor},part=${part}): useShadowDOM → ${useShadowDOM}`);
 }
 
 export async function goToDefinitionWithLocation(accessor: ServicesAccessor, event: ClickLinkMouseEvent, editor: IActiveCodeEditor, location: Location) {
+consoleObservableLogger.debug(`>>> Entering goToDefinitionWithLocation(accessor=${accessor},event=${event},editor=${editor},location=${location})`);
 
 	const resolverService = accessor.get(ITextModelService);
+	consoleObservableLogger.debug(`goToDefinitionWithLocation(accessor=${accessor},event=${event},editor=${editor},location=${location}): resolverService → ${resolverService}`);
 	const ref = await resolverService.createModelReference(location.uri);
 
 	await editor.invokeWithinContext(async (accessor) => {
@@ -112,4 +124,5 @@ export async function goToDefinitionWithLocation(accessor: ServicesAccessor, eve
 	});
 
 	ref.dispose();
+	consoleObservableLogger.debug(`<<< Exiting goToDefinitionWithLocation(accessor=${accessor},event=${event},editor=${editor},location=${location})`);
 }

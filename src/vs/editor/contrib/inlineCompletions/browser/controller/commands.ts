@@ -8,6 +8,7 @@ import { asyncTransaction, transaction } from '../../../../../base/common/observ
 import { splitLines } from '../../../../../base/common/strings.js';
 import { vBoolean, vObj, vOptionalProp, vString, vUnchecked, vUndefined, vUnion, vWithJsonSchemaRef } from '../../../../../base/common/validation.js';
 import * as nls from '../../../../../nls.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { CONTEXT_ACCESSIBILITY_MODE_ENABLED } from '../../../../../platform/accessibility/common/accessibility.js';
 import { Action2, MenuId } from '../../../../../platform/actions/common/actions.js';
 import { IClipboardService } from '../../../../../platform/clipboard/common/clipboardService.js';
@@ -37,11 +38,14 @@ export class ShowNextInlineSuggestionAction extends EditorAction {
 				primary: KeyMod.Alt | KeyCode.BracketRight,
 			},
 		});
+		consoleObservableLogger.debug('<<< Exiting constructor()');
 	}
 
 	public async run(accessor: ServicesAccessor, editor: ICodeEditor): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor},editor=${editor})`);
 		const controller = InlineCompletionsController.get(editor);
 		controller?.model.get()?.next();
+		consoleObservableLogger.debug(`<<< Exiting run(accessor=${accessor},editor=${editor})`);
 	}
 }
 
@@ -62,6 +66,8 @@ export class ShowPreviousInlineSuggestionAction extends EditorAction {
 	public async run(accessor: ServicesAccessor, editor: ICodeEditor): Promise<void> {
 		const controller = InlineCompletionsController.get(editor);
 		controller?.model.get()?.previous();
+		consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor},editor=${editor},args=${args})`);
+		consoleObservableLogger.debug(`<<< Exiting run(accessor=${accessor},editor=${editor},args=${args})`);
 	}
 }
 
@@ -70,7 +76,9 @@ export const providerIdSchemaUri = 'vscode://schemas/inlineCompletionProviderIdA
 export function inlineCompletionProviderGetMatcher(provider: InlineCompletionsProvider): string[] {
 	const result: string[] = [];
 	if (provider.providerId) {
+		consoleObservableLogger.debug(`>>> Entering inlineCompletionProviderGetMatcher(provider=${provider})`);
 		result.push(provider.providerId.toStringWithoutVersion());
+		consoleObservableLogger.debug(`<<< Exiting inlineCompletionProviderGetMatcher(provider=${provider})`);
 		result.push(provider.providerId.extensionId + ':*');
 	}
 	return result;
@@ -103,11 +111,14 @@ export class TriggerInlineSuggestionAction extends EditorAction {
 
 	public override async run(accessor: ServicesAccessor, editor: ICodeEditor, args: unknown): Promise<void> {
 		const notificationService = accessor.get(INotificationService);
+		consoleObservableLogger.debug(`run(accessor=${accessor},editor=${editor},args=${args}): notificationService → ${notificationService}`);
 		const languageFeaturesService = accessor.get(ILanguageFeaturesService);
+		consoleObservableLogger.debug(`run(accessor=${accessor},editor=${editor},args=${args}): languageFeaturesService → ${languageFeaturesService}`);
 
 		const controller = InlineCompletionsController.get(editor);
 
 		const validatedArgs = argsValidator.validateOrThrow(args);
+		consoleObservableLogger.debug(`run(accessor=${accessor},editor=${editor},args=${args}): validatedArgs → ${validatedArgs}`);
 
 		const provider = validatedArgs?.providerId ?
 			languageFeaturesService.inlineCompletionsProvider.all(editor.getModel()!)
@@ -115,6 +126,7 @@ export class TriggerInlineSuggestionAction extends EditorAction {
 			: undefined;
 
 		await asyncTransaction(async tx => {
+			consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor},editor=${editor},args=${args})`);
 			/** @description triggerExplicitly from command */
 			await controller?.model.get()?.trigger(tx, {
 				provider: provider,
@@ -126,6 +138,7 @@ export class TriggerInlineSuggestionAction extends EditorAction {
 
 		if (validatedArgs?.showNoResultNotification) {
 			if (!controller?.model.get()?.state.get()) {
+				consoleObservableLogger.debug(`<<< Exiting run(accessor=${accessor},editor=${editor},args=${args})`);
 				notificationService.notify({
 					severity: Severity.Info,
 					message: nls.localize('noInlineSuggestionAvailable', "No inline suggestion is available.")
@@ -355,8 +368,12 @@ export class ToggleInlineCompletionShowCollapsed extends EditorAction {
 
 	public async run(accessor: ServicesAccessor, editor: ICodeEditor): Promise<void> {
 		const configurationService = accessor.get(IConfigurationService);
+		consoleObservableLogger.debug(`run(accessor=${accessor},editor=${editor}): configurationService → ${configurationService}`);
 		const showCollapsed = configurationService.getValue<boolean>('editor.inlineSuggest.edits.showCollapsed');
+		consoleObservableLogger.debug(`run(accessor=${accessor},editor=${editor}): showCollapsed → ${showCollapsed}`);
 		configurationService.updateValue('editor.inlineSuggest.edits.showCollapsed', !showCollapsed);
+		consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor})`);
+		consoleObservableLogger.debug(`<<< Exiting run(accessor=${accessor})`);
 	}
 }
 
@@ -388,8 +405,11 @@ export class ToggleAlwaysShowInlineSuggestionToolbar extends Action2 {
 
 	public async run(accessor: ServicesAccessor): Promise<void> {
 		const configService = accessor.get(IConfigurationService);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): configService → ${configService}`);
 		const currentValue = configService.getValue<'always' | 'onHover'>('editor.inlineSuggest.showToolbar');
+		consoleObservableLogger.debug(`run(accessor=${accessor}): currentValue → ${currentValue}`);
 		const newValue = currentValue === 'always' ? 'onHover' : 'always';
+		consoleObservableLogger.debug(`run(accessor=${accessor}): newValue → ${newValue}`);
 		configService.updateValue('editor.inlineSuggest.showToolbar', newValue);
 	}
 }
@@ -406,15 +426,22 @@ export class DevExtractReproSample extends EditorAction {
 
 	public override async run(accessor: ServicesAccessor, editor: ICodeEditor): Promise<any> {
 		const clipboardService = accessor.get(IClipboardService);
+		consoleObservableLogger.debug(`run(accessor=${accessor},editor=${editor}): clipboardService → ${clipboardService}`);
 
 		const controller = InlineCompletionsController.get(editor);
+		consoleObservableLogger.debug(`run(accessor=${accessor},editor=${editor}): controller → ${controller}`);
+		consoleObservableLogger.debug(`run(accessor=${accessor},editor=${editor},args=${args}): controller → ${controller}`);
 		const m = controller?.model.get();
 		if (!m) { return; }
+		consoleObservableLogger.debug(`run(accessor=${accessor},editor=${editor}): m → ${m}`);
 		const repro = m.extractReproSample();
+		consoleObservableLogger.debug(`run(accessor=${accessor},editor=${editor}): repro → ${repro}`);
 
 		const inlineCompletionLines = splitLines(JSON.stringify({ inlineCompletion: repro.inlineCompletion }, null, 4));
+		consoleObservableLogger.debug(`run(accessor=${accessor},editor=${editor}): inlineCompletionLines → ${inlineCompletionLines}`);
 
 		const json = inlineCompletionLines.map(l => '// ' + l).join('\n');
+		consoleObservableLogger.debug(`run(accessor=${accessor},editor=${editor}): json → ${json}`);
 
 		const reproStr = `${repro.documentValue}\n\n// <json>\n${json}\n// </json>\n`;
 

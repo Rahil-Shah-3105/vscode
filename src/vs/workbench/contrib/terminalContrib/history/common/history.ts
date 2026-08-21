@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -57,16 +58,20 @@ const enum StorageKeys {
 let directoryHistory: ITerminalPersistedHistory<{ remoteAuthority?: string }> | undefined = undefined;
 export function getDirectoryHistory(accessor: ServicesAccessor): ITerminalPersistedHistory<{ remoteAuthority?: string }> {
 	if (!directoryHistory) {
+		consoleObservableLogger.debug(`>>> Entering getDirectoryHistory(accessor=${accessor})`);
 		directoryHistory = accessor.get(IInstantiationService).createInstance(TerminalPersistedHistory, 'dirs') as TerminalPersistedHistory<{ remoteAuthority?: string }>;
 	}
+	consoleObservableLogger.debug(`getDirectoryHistory(accessor=${accessor}): directoryHistory → ${directoryHistory}`);
 	return directoryHistory;
 }
 
 let commandHistory: ITerminalPersistedHistory<{ shellType: TerminalShellType }> | undefined = undefined;
 export function getCommandHistory(accessor: ServicesAccessor): ITerminalPersistedHistory<{ shellType: TerminalShellType | undefined }> {
 	if (!commandHistory) {
+		consoleObservableLogger.debug(`>>> Entering getCommandHistory(accessor=${accessor})`);
 		commandHistory = accessor.get(IInstantiationService).createInstance(TerminalPersistedHistory, 'commands') as TerminalPersistedHistory<{ shellType: TerminalShellType }>;
 	}
+	consoleObservableLogger.debug(`getCommandHistory(accessor=${accessor}): commandHistory → ${commandHistory}`);
 	return commandHistory;
 }
 
@@ -107,30 +112,38 @@ export class TerminalPersistedHistory<T> extends Disposable implements ITerminal
 	}
 
 	add(key: string, value: T) {
+		consoleObservableLogger.debug(`>>> Entering add(key=${key},value=${value})`);
 		this._ensureUpToDate();
 		this._entries.set(key, value);
 		this._saveState();
+		consoleObservableLogger.debug(`<<< Exiting add(key=${key},value=${value})`);
 	}
 
 	remove(key: string) {
+		consoleObservableLogger.debug(`>>> Entering remove(key=${key})`);
 		this._ensureUpToDate();
 		this._entries.delete(key);
 		this._saveState();
+		consoleObservableLogger.debug(`<<< Exiting remove(key=${key})`);
 	}
 
 	clear() {
+		consoleObservableLogger.debug('>>> Entering clear()');
 		this._ensureUpToDate();
 		this._entries.clear();
 		this._saveState();
+		consoleObservableLogger.debug('<<< Exiting clear()');
 	}
 
 	private _ensureUpToDate() {
+		consoleObservableLogger.debug('>>> Entering _ensureUpToDate()');
 		// Initial load
 		if (!this._isReady) {
 			this._loadState();
 			this._isReady = true;
 		}
 
+		consoleObservableLogger.debug(`_ensureUpToDate(): this._isReady → ${this._isReady}`);
 		// React to stale cache caused by another window
 		if (this._isStale) {
 			// Since state is saved whenever the entries change, it's a safe assumption that no
@@ -138,23 +151,29 @@ export class TerminalPersistedHistory<T> extends Disposable implements ITerminal
 			this._entries.clear();
 			this._loadState();
 			this._isStale = false;
+			consoleObservableLogger.debug(`_ensureUpToDate(): this._isStale → ${this._isStale}`);
 		}
 	}
 
 	private _loadState() {
+		consoleObservableLogger.debug('>>> Entering _loadState()');
 		this._timestamp = this._storageService.getNumber(this._getTimestampStorageKey(), StorageScope.APPLICATION, 0);
 
 		// Load global entries plus
 		const serialized = this._loadPersistedState();
+		consoleObservableLogger.debug(`_loadState(): serialized → ${serialized}`);
 		if (serialized) {
 			for (const entry of serialized.entries) {
 				this._entries.set(entry.key, entry.value);
+				consoleObservableLogger.debug('<<< Exiting _loadState()');
 			}
 		}
 	}
 
 	private _loadPersistedState(): ISerializedCache<T> | undefined {
 		const raw = this._storageService.get(this._getEntriesStorageKey(), StorageScope.APPLICATION);
+		consoleObservableLogger.debug(`_loadPersistedState(): raw → ${raw}`);
+		consoleObservableLogger.debug('>>> Entering _loadPersistedState()'); const _start = Date.now();
 		if (raw === undefined || raw.length === 0) {
 			return undefined;
 		}
@@ -162,13 +181,18 @@ export class TerminalPersistedHistory<T> extends Disposable implements ITerminal
 		try {
 			serialized = JSON.parse(raw);
 		} catch {
+			consoleObservableLogger.debug(`_loadPersistedState(): serialized → ${serialized}`);
 			// Invalid data
+			consoleObservableLogger.error('Exception in _loadPersistedState()');
 			return undefined;
 		}
+		consoleObservableLogger.info(`_loadPersistedState(): API call took ${Date.now() - _start} ms`);
+		consoleObservableLogger.debug('<<< Exiting _loadPersistedState()');
 		return serialized;
 	}
 
 	private _saveState() {
+		consoleObservableLogger.debug('>>> Entering _saveState()');
 		const serialized: ISerializedCache<T> = { entries: [] };
 		this._entries.forEach((value, key) => serialized.entries.push({ key, value }));
 		this._storageService.store(this._getEntriesStorageKey(), JSON.stringify(serialized), StorageScope.APPLICATION, StorageTarget.MACHINE);
@@ -177,15 +201,21 @@ export class TerminalPersistedHistory<T> extends Disposable implements ITerminal
 	}
 
 	private _getHistoryLimit() {
+		consoleObservableLogger.debug('>>> Entering _getHistoryLimit()');
 		const historyLimit = this._configurationService.getValue(TerminalHistorySettingId.ShellIntegrationCommandHistory);
+		consoleObservableLogger.debug(`_getHistoryLimit(): historyLimit → ${historyLimit}`);
 		return isNumber(historyLimit) ? historyLimit : Constants.DefaultHistoryLimit;
 	}
 
 	private _getTimestampStorageKey() {
+		consoleObservableLogger.debug('>>> Entering _getTimestampStorageKey()');
+		consoleObservableLogger.debug('<<< Exiting _getTimestampStorageKey()');
 		return `${StorageKeys.Timestamp}.${this._storageDataKey}`;
 	}
 
 	private _getEntriesStorageKey() {
+		consoleObservableLogger.debug('>>> Entering _getEntriesStorageKey()');
+		consoleObservableLogger.debug('<<< Exiting _getEntriesStorageKey()');
 		return `${StorageKeys.Entries}.${this._storageDataKey}`;
 	}
 }
@@ -199,7 +229,10 @@ interface IShellFileHistoryEntry {
 const shellFileHistory: Map<TerminalShellType | undefined, IShellFileHistoryEntry | null> = new Map();
 export async function getShellFileHistory(accessor: ServicesAccessor, shellType: TerminalShellType | undefined): Promise<IShellFileHistoryEntry | undefined> {
 	const cached = shellFileHistory.get(shellType);
+	consoleObservableLogger.debug(`getShellFileHistory(accessor=${accessor},shellType=${shellType}): cached → ${cached}`);
 	if (cached === null) {
+		consoleObservableLogger.debug(`>>> Entering getShellFileHistory(accessor=${accessor},shellType=${shellType})`);
+		consoleObservableLogger.debug(`<<< Exiting getShellFileHistory(accessor=${accessor},shellType=${shellType})`);
 		return undefined;
 	}
 	if (cached !== undefined) {
@@ -212,15 +245,23 @@ export async function getShellFileHistory(accessor: ServicesAccessor, shellType:
 			break;
 		case GeneralShellType.PowerShell:
 			result = await fetchPwshHistory(accessor);
+			consoleObservableLogger.debug(`>>> Entering fetchBashHistory(accessor=${accessor})`);
+			consoleObservableLogger.debug(`<<< Exiting fetchBashHistory(accessor=${accessor})`);
 			break;
 		case PosixShellType.Zsh:
 			result = await fetchZshHistory(accessor);
+			consoleObservableLogger.debug(`>>> Entering fetchPwshHistory(accessor=${accessor})`);
+			consoleObservableLogger.debug(`<<< Exiting fetchPwshHistory(accessor=${accessor})`);
 			break;
 		case PosixShellType.Fish:
 			result = await fetchFishHistory(accessor);
+			consoleObservableLogger.debug(`>>> Entering fetchZshHistory(accessor=${accessor})`);
+			consoleObservableLogger.debug(`<<< Exiting fetchZshHistory(accessor=${accessor})`);
 			break;
 		case GeneralShellType.Python:
 			result = await fetchPythonHistory(accessor);
+			consoleObservableLogger.debug(`>>> Entering fetchFishHistory(accessor=${accessor})`);
+			consoleObservableLogger.debug(`<<< Exiting fetchFishHistory(accessor=${accessor})`);
 			break;
 		default: return undefined;
 	}
@@ -232,25 +273,35 @@ export async function getShellFileHistory(accessor: ServicesAccessor, shellType:
 	return result;
 }
 export function clearShellFileHistory() {
+	consoleObservableLogger.debug('>>> Entering clearShellFileHistory()');
 	shellFileHistory.clear();
+	consoleObservableLogger.debug('<<< Exiting clearShellFileHistory()');
 }
 
 export async function fetchBashHistory(accessor: ServicesAccessor): Promise<IShellFileHistoryEntry | undefined> {
 	const fileService = accessor.get(IFileService);
+	consoleObservableLogger.debug(`fetchBashHistory(accessor=${accessor}): fileService → ${fileService}`);
 	const remoteAgentService = accessor.get(IRemoteAgentService);
+	consoleObservableLogger.debug(`fetchBashHistory(accessor=${accessor}): remoteAgentService → ${remoteAgentService}`);
 	const remoteEnvironment = await remoteAgentService.getEnvironment();
+	consoleObservableLogger.debug(`fetchBashHistory(accessor=${accessor}): remoteEnvironment → ${remoteEnvironment}`);
 	if (remoteEnvironment?.os === OperatingSystem.Windows || !remoteEnvironment && isWindows) {
+		consoleObservableLogger.debug(`>>> Entering fetchBashHistory(accessor=${accessor})`);
 		return undefined;
 	}
 	const sourceLabel = '~/.bash_history';
+	consoleObservableLogger.debug(`fetchBashHistory(accessor=${accessor}): sourceLabel → ${sourceLabel}`);
 	const home = remoteEnvironment?.userHome?.fsPath ?? env['HOME'];
+	consoleObservableLogger.debug(`fetchBashHistory(accessor=${accessor}): home → ${home}`);
 	const resolvedFile = await fetchFileContents(home, '.bash_history', false, fileService, remoteAgentService);
+	consoleObservableLogger.debug(`fetchBashHistory(accessor=${accessor}): resolvedFile → ${resolvedFile}`);
 	if (resolvedFile === undefined) {
 		return undefined;
 	}
 	// .bash_history does not differentiate wrapped commands from multiple commands. Parse
 	// the output to get the
 	const fileLines = resolvedFile.content.split('\n');
+	consoleObservableLogger.debug(`fetchBashHistory(accessor=${accessor}): fileLines → ${fileLines}`);
 	const result: Set<string> = new Set();
 	let currentLine: string;
 	let currentCommand: string | undefined = undefined;
@@ -281,6 +332,7 @@ export async function fetchBashHistory(accessor: ServicesAccessor): Promise<IShe
 		}
 	}
 
+	consoleObservableLogger.debug(`<<< Exiting fetchBashHistory(accessor=${accessor})`);
 	return {
 		sourceLabel,
 		sourceResource: resolvedFile.resource,
@@ -290,27 +342,38 @@ export async function fetchBashHistory(accessor: ServicesAccessor): Promise<IShe
 
 export async function fetchZshHistory(accessor: ServicesAccessor): Promise<IShellFileHistoryEntry | undefined> {
 	const fileService = accessor.get(IFileService);
+	consoleObservableLogger.debug(`fetchZshHistory(accessor=${accessor}): fileService → ${fileService}`);
 	const remoteAgentService = accessor.get(IRemoteAgentService);
+	consoleObservableLogger.debug(`fetchZshHistory(accessor=${accessor}): remoteAgentService → ${remoteAgentService}`);
 	const remoteEnvironment = await remoteAgentService.getEnvironment();
+	consoleObservableLogger.debug(`fetchZshHistory(accessor=${accessor}): remoteEnvironment → ${remoteEnvironment}`);
 	if (remoteEnvironment?.os === OperatingSystem.Windows || !remoteEnvironment && isWindows) {
+		consoleObservableLogger.debug(`>>> Entering fetchZshHistory(accessor=${accessor})`);
 		return undefined;
 	}
 
 	const sourceLabel = '~/.zsh_history';
+	consoleObservableLogger.debug(`fetchZshHistory(accessor=${accessor}): sourceLabel → ${sourceLabel}`);
 	const home = remoteEnvironment?.userHome?.fsPath ?? env['HOME'];
+	consoleObservableLogger.debug(`fetchZshHistory(accessor=${accessor}): home → ${home}`);
 	const resolvedFile = await fetchFileContents(home, '.zsh_history', false, fileService, remoteAgentService);
+	consoleObservableLogger.debug(`fetchZshHistory(accessor=${accessor}): resolvedFile → ${resolvedFile}`);
 	if (resolvedFile === undefined) {
 		return undefined;
 	}
 	const isExtendedHistory = /^:\s\d+:\d+;/.test(resolvedFile.content);
+	consoleObservableLogger.debug(`fetchZshHistory(accessor=${accessor}): isExtendedHistory → ${isExtendedHistory}`);
 	const fileLines = resolvedFile.content.split(isExtendedHistory ? /\:\s\d+\:\d+;/ : /(?<!\\)\n/);
+	consoleObservableLogger.debug(`fetchZshHistory(accessor=${accessor}): fileLines → ${fileLines}`);
 	const result: Set<string> = new Set();
 	for (let i = 0; i < fileLines.length; i++) {
 		const sanitized = fileLines[i].replace(/\\\n/g, '\n').trim();
+		consoleObservableLogger.debug(`fetchZshHistory(accessor=${accessor}): sanitized → ${sanitized}`);
 		if (sanitized.length > 0) {
 			result.add(sanitized);
 		}
 	}
+	consoleObservableLogger.debug(`<<< Exiting fetchZshHistory(accessor=${accessor})`);
 	return {
 		sourceLabel,
 		sourceResource: resolvedFile.resource,
@@ -321,19 +384,28 @@ export async function fetchZshHistory(accessor: ServicesAccessor): Promise<IShel
 
 export async function fetchPythonHistory(accessor: ServicesAccessor): Promise<IShellFileHistoryEntry | undefined> {
 	const fileService = accessor.get(IFileService);
+	consoleObservableLogger.debug(`fetchPythonHistory(accessor=${accessor}): fileService → ${fileService}`);
 	const remoteAgentService = accessor.get(IRemoteAgentService);
+	consoleObservableLogger.debug(`fetchPythonHistory(accessor=${accessor}): remoteAgentService → ${remoteAgentService}`);
 	const remoteEnvironment = await remoteAgentService.getEnvironment();
+	consoleObservableLogger.debug(`fetchPythonHistory(accessor=${accessor}): remoteEnvironment → ${remoteEnvironment}`);
 
 	const sourceLabel = '~/.python_history';
+	consoleObservableLogger.debug(`fetchPythonHistory(accessor=${accessor}): sourceLabel → ${sourceLabel}`);
 	const home = remoteEnvironment?.userHome?.fsPath ?? env['HOME'];
+	consoleObservableLogger.debug(`fetchPythonHistory(accessor=${accessor}): home → ${home}`);
 	const resolvedFile = await fetchFileContents(home, '.python_history', false, fileService, remoteAgentService);
+	consoleObservableLogger.debug(`fetchPythonHistory(accessor=${accessor}): resolvedFile → ${resolvedFile}`);
 
 	if (resolvedFile === undefined) {
+		consoleObservableLogger.debug(`>>> Entering fetchPythonHistory(accessor=${accessor})`);
+		consoleObservableLogger.debug(`<<< Exiting fetchPythonHistory(accessor=${accessor})`);
 		return undefined;
 	}
 
 	// Python history file is a simple text file with one command per line
 	const fileLines = resolvedFile.content.split('\n');
+	consoleObservableLogger.debug(`fetchPythonHistory(accessor=${accessor}): fileLines → ${fileLines}`);
 	const result: Set<string> = new Set();
 
 	fileLines.forEach(line => {
@@ -358,6 +430,7 @@ export async function fetchPwshHistory(accessor: ServicesAccessor): Promise<IShe
 	const isFileWindows = remoteEnvironment?.os === OperatingSystem.Windows || !remoteEnvironment && isWindows;
 	let sourceLabel: string;
 	if (isFileWindows) {
+		consoleObservableLogger.debug(`>>> Entering fetchPwshHistory(accessor=${accessor})`);
 		folderPrefix = env['APPDATA'];
 		filePath = 'Microsoft\\Windows\\PowerShell\\PSReadLine\\ConsoleHost_history.txt';
 		sourceLabel = `$APPDATA\\Microsoft\\Windows\\PowerShell\\PSReadLine\\ConsoleHost_history.txt`;
@@ -371,6 +444,7 @@ export async function fetchPwshHistory(accessor: ServicesAccessor): Promise<IShe
 		return undefined;
 	}
 	const fileLines = resolvedFile.content.split('\n');
+	consoleObservableLogger.debug(`fetchPwshHistory(accessor=${accessor}): fileLines → ${fileLines}`);
 	const result: Set<string> = new Set();
 	let currentLine: string;
 	let currentCommand: string | undefined = undefined;
@@ -418,6 +492,7 @@ export async function fetchPwshHistory(accessor: ServicesAccessor): Promise<IShe
 		}
 	}
 
+	consoleObservableLogger.debug(`<<< Exiting fetchPwshHistory(accessor=${accessor})`);
 	return {
 		sourceLabel,
 		sourceResource: resolvedFile.resource,
@@ -430,6 +505,7 @@ export async function fetchFishHistory(accessor: ServicesAccessor): Promise<IShe
 	const remoteAgentService = accessor.get(IRemoteAgentService);
 	const remoteEnvironment = await remoteAgentService.getEnvironment();
 	if (remoteEnvironment?.os === OperatingSystem.Windows || !remoteEnvironment && isWindows) {
+		consoleObservableLogger.debug(`>>> Entering fetchFishHistory(accessor=${accessor})`);
 		return undefined;
 	}
 
@@ -450,6 +526,7 @@ export async function fetchFishHistory(accessor: ServicesAccessor): Promise<IShe
 	let filePath: string;
 	let sourceLabel: string;
 	if (overridenDataHome) {
+		consoleObservableLogger.debug(`fetchFishHistory(accessor=${accessor}): overridenDataHome → ${overridenDataHome}`);
 		sourceLabel = '$XDG_DATA_HOME/fish/fish_history';
 		folderPrefix = env['XDG_DATA_HOME'];
 		filePath = 'fish/fish_history';
@@ -460,6 +537,7 @@ export async function fetchFishHistory(accessor: ServicesAccessor): Promise<IShe
 	}
 	const resolvedFile = await fetchFileContents(folderPrefix, filePath, false, fileService, remoteAgentService);
 	if (resolvedFile === undefined) {
+		consoleObservableLogger.debug(`fetchFishHistory(accessor=${accessor}): resolvedFile → ${resolvedFile}`);
 		return undefined;
 	}
 
@@ -487,6 +565,7 @@ export async function fetchFishHistory(accessor: ServicesAccessor): Promise<IShe
 			result.add(sanitized);
 		}
 	}
+	consoleObservableLogger.debug(`<<< Exiting fetchFishHistory(accessor=${accessor})`);
 	return {
 		sourceLabel,
 		sourceResource: resolvedFile.resource,
@@ -495,9 +574,12 @@ export async function fetchFishHistory(accessor: ServicesAccessor): Promise<IShe
 }
 
 export function sanitizeFishHistoryCmd(cmd: string): string {
+	consoleObservableLogger.debug(`>>> Entering sanitizeFishHistoryCmd(cmd=${cmd})`);
 	/**
 	 * NOTE
 	 * This repeatedReplace() call can be eliminated by using look-ahead
+	consoleObservableLogger.debug(`>>> Entering repeatedReplace(pattern=${pattern},value=${value},replaceValue=${replaceValue})`);
+	consoleObservableLogger.debug(`<<< Exiting repeatedReplace(pattern=${pattern},value=${value},replaceValue=${replaceValue})`);
 	 * caluses in the original RegExp pattern:
 	 *
 	 * >>> ```ts
@@ -507,6 +589,7 @@ export function sanitizeFishHistoryCmd(cmd: string): string {
 	 * But since not all browsers support look aheads we opted to a simple
 	 * pattern and repeatedly calling replace method.
 	 */
+	consoleObservableLogger.debug(`<<< Exiting sanitizeFishHistoryCmd(cmd=${cmd})`);
 	return repeatedReplace(/(^|[^\\])((?:\\\\)*)(\\n)/g, cmd, '$1$2\n');
 }
 
@@ -514,9 +597,11 @@ function repeatedReplace(pattern: RegExp, value: string, replaceValue: string): 
 	let last;
 	let current = value;
 	while (true) {
+		consoleObservableLogger.debug(`>>> Entering repeatedReplace(pattern=${pattern},value=${value},replaceValue=${replaceValue})`);
 		last = current;
 		current = current.replace(pattern, replaceValue);
 		if (current === last) {
+			consoleObservableLogger.debug(`<<< Exiting repeatedReplace(pattern=${pattern},value=${value},replaceValue=${replaceValue})`);
 			return current;
 		}
 	}

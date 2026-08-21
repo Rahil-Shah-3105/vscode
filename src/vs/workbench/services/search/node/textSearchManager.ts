@@ -5,6 +5,7 @@
 
 import { toCanonicalName } from '../../textfile/common/encoding.js';
 import * as pfs from '../../../../base/node/pfs.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { ITextQuery, ITextSearchStats } from '../common/search.js';
 import { TextSearchProvider2 } from '../common/searchExtTypes.js';
 import { TextSearchManager } from '../common/textSearchManager.js';
@@ -16,5 +17,6 @@ export class NativeTextSearchManager extends TextSearchManager {
 			readdir: resource => _pfs.Promises.readdir(resource.fsPath),
 			toCanonicalName: name => toCanonicalName(name)
 		}, processType);
+		consoleObservableLogger.debug(`<<< Exiting constructor(query=${query},provider=${provider},_pfs=${_pfs},processType=${processType})`);
 	}
 }

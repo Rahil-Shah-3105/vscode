@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import * as vscode from 'vscode';
+import logger from "./utils/logger.js";
 import { BinarySizeStatusBarEntry } from './binarySizeStatusBarEntry';
 import { MediaPreview, isGitLfsPointer, reopenAsText } from './mediaPreview';
 import { escapeAttribute } from './util/dom';
@@ -20,11 +21,15 @@ class VideoPreviewProvider implements vscode.CustomReadonlyEditorProvider {
 	) { }
 
 	public async openCustomDocument(uri: vscode.Uri) {
+		logger.debug(`>>> Entering openCustomDocument(uri=${uri})`);
+		logger.debug(`<<< Exiting openCustomDocument(uri=${uri})`);
 		return { uri, dispose: () => { } };
 	}
 
 	public async resolveCustomEditor(document: vscode.CustomDocument, webviewEditor: vscode.WebviewPanel): Promise<void> {
+		logger.debug(`>>> Entering resolveCustomEditor(document=${document},webviewEditor=${webviewEditor})`);
 		new VideoPreview(this.extensionRoot, document.uri, webviewEditor, this.binarySizeStatusBarEntry);
+		logger.debug(`<<< Exiting resolveCustomEditor(document=${document},webviewEditor=${webviewEditor})`);
 	}
 }
 
@@ -38,6 +43,7 @@ class VideoPreview extends MediaPreview {
 		binarySizeStatusBarEntry: BinarySizeStatusBarEntry,
 	) {
 		super(extensionRoot, resource, webviewEditor, binarySizeStatusBarEntry);
+		logger.debug(`>>> Entering constructor(extensionRoot=${extensionRoot},resource=${resource},webviewEditor=${webviewEditor},binarySizeStatusBarEntry=${binarySizeStatusBarEntry})`);
 
 		this._register(webviewEditor.webview.onDidReceiveMessage(message => {
 			switch (message.type) {
@@ -50,13 +56,18 @@ class VideoPreview extends MediaPreview {
 
 		this.updateBinarySize();
 		this.render();
+		logger.debug(`<<< Exiting constructor(extensionRoot=${extensionRoot},resource=${resource},webviewEditor=${webviewEditor},binarySizeStatusBarEntry=${binarySizeStatusBarEntry})`);
 		this.updateState();
 	}
 
 	protected async getWebviewContents(): Promise<string> {
+		logger.debug('>>> Entering getWebviewContents()');
 		const version = Date.now().toString();
+		logger.debug(`getWebviewContents(): version → ${version}`);
 		const configurations = vscode.workspace.getConfiguration('mediaPreview.video');
+		logger.debug(`getWebviewContents(): configurations → ${configurations}`);
 		const src = await this.getResourcePath(this._webviewEditor, this._resource, version);
+		logger.debug(`getWebviewContents(): src → ${src}`);
 		const settings = {
 			src,
 			isGitLfs: src === null,
@@ -67,6 +78,7 @@ class VideoPreview extends MediaPreview {
 		const nonce = generateUuid();
 
 		const cspSource = this._webviewEditor.webview.cspSource;
+		logger.debug('<<< Exiting getWebviewContents()');
 		return /* html */`<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -100,6 +112,8 @@ class VideoPreview extends MediaPreview {
 
 	private async getResourcePath(webviewEditor: vscode.WebviewPanel, resource: vscode.Uri, version: string): Promise<string | null> {
 		if (await isGitLfsPointer(resource)) {
+			logger.debug(`>>> Entering getResourcePath(webviewEditor=${webviewEditor},resource=${resource},version=${version})`);
+			logger.debug(`<<< Exiting getResourcePath(webviewEditor=${webviewEditor},resource=${resource},version=${version})`);
 			return null;
 		}
 
@@ -111,12 +125,16 @@ class VideoPreview extends MediaPreview {
 	}
 
 	private extensionResource(...parts: string[]) {
+		logger.debug(`>>> Entering extensionResource(parts=${parts})`);
+		logger.debug(`<<< Exiting extensionResource(parts=${parts})`);
 		return this._webviewEditor.webview.asWebviewUri(vscode.Uri.joinPath(this.extensionRoot, ...parts));
 	}
 }
 
 export function registerVideoPreviewSupport(context: vscode.ExtensionContext, binarySizeStatusBarEntry: BinarySizeStatusBarEntry): vscode.Disposable {
+	logger.debug(`>>> Entering registerVideoPreviewSupport(context=${context},binarySizeStatusBarEntry=${binarySizeStatusBarEntry})`);
 	const provider = new VideoPreviewProvider(context.extensionUri, binarySizeStatusBarEntry);
+	logger.debug(`<<< Exiting registerVideoPreviewSupport(context=${context},binarySizeStatusBarEntry=${binarySizeStatusBarEntry})`);
 	return vscode.window.registerCustomEditorProvider(VideoPreviewProvider.viewType, provider, {
 		supportsMultipleEditorsPerDocument: true,
 		webviewOptions: {

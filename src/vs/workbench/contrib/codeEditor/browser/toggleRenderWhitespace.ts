@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -24,8 +25,10 @@ class RenderWhitespaceNoneAction extends Action2 {
 			toggled: ContextKeyExpr.equals(`config.${renderWhitespaceSetting}`, 'none'),
 			menu: { id: MenuId.EditorRenderWhitespaceSubmenu, group: '1_config', order: 1 },
 		});
+		consoleObservableLogger.debug('<<< Exiting constructor()');
 	}
 	override run(accessor: ServicesAccessor): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor})`);
 		return accessor.get(IConfigurationService).updateValue(renderWhitespaceSetting, 'none');
 	}
 }

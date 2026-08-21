@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -71,7 +72,9 @@ namespace OpenTimelineAction {
 
 	export function handler(): ICommandHandler {
 		return (accessor, arg) => {
+		consoleObservableLogger.debug('>>> Entering handler()');
 			const service = accessor.get(ITimelineService);
+			consoleObservableLogger.debug('<<< Exiting handler()');
 
 			if (URI.isUri(arg)) {
 				return service.setUri(arg);

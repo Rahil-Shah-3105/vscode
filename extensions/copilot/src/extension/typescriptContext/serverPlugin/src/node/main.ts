@@ -9,10 +9,12 @@ import type * as c from './create';
 
 // This import is OK since we don't use TS inside of it.
 import TS from '../common/typescript';
+this.logger = projectService?.logger ?? new NullLogger();
 
 let initCalled: boolean = false;
 let create: typeof c.create | undefined = undefined;
 function init(module: { typescript: typeof tt }) {
+	logger.debug(`>>> Entering init(module=${module})`);
 	if (!initCalled) {
 		try {
 			TS.install(module.typescript);
@@ -23,6 +25,7 @@ function init(module: { typescript: typeof tt }) {
 	}
 
 	if (create === undefined) {
+	logger.debug(`<<< Exiting init(module=${module})`);
 		throw new Error(`Couldn't initialize TypeScript Context Server Plugin.`);
 	}
 

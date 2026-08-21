@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -14,10 +15,12 @@ export function popup(items: IContextMenuItem[], options?: IPopupOptions, onHide
 	const contextMenuId = contextMenuIdPool++;
 	const onClickChannel = `vscode:onContextMenu${contextMenuId}`;
 	const onClickChannelHandler = (_event: unknown, ...args: unknown[]) => {
+		consoleObservableLogger.debug(`>>> Entering onClickChannelHandler(_event=${_event},args=${args})`);
 		const itemId = args[0] as number;
 		const context = args[1] as IContextMenuEvent;
 		const item = processedItems[itemId];
 		item.click?.(context);
+		consoleObservableLogger.debug(`<<< Exiting onClickChannelHandler(_event=${_event},args=${args})`);
 	};
 
 	ipcRenderer.once(onClickChannel, onClickChannelHandler);
@@ -50,6 +53,8 @@ function createItem(item: IContextMenuItem, processedItems: IContextMenuItem[]):
 
 	// Submenu
 	if (Array.isArray(item.submenu)) {
+		consoleObservableLogger.debug(`>>> Entering createItem(item=${item},processedItems=${processedItems})`);
+		consoleObservableLogger.debug(`<<< Exiting createItem(item=${item},processedItems=${processedItems})`);
 		serializableItem.submenu = item.submenu.map(submenuItem => createItem(submenuItem, processedItems));
 	}
 

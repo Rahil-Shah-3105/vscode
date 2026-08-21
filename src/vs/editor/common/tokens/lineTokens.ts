@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -31,12 +32,15 @@ export interface IViewLineTokens {
 
 export class LineTokens implements IViewLineTokens {
 	public static createEmpty(lineContent: string, decoder: ILanguageIdCodec): LineTokens {
+		consoleObservableLogger.debug(`>>> Entering createEmpty(lineContent=${lineContent},decoder=${decoder})`);
 		const defaultMetadata = LineTokens.defaultTokenMetadata;
+		consoleObservableLogger.debug(`createEmpty(lineContent=${lineContent},decoder=${decoder}): defaultMetadata → ${defaultMetadata}`);
 
 		const tokens = new Uint32Array(2);
 		tokens[0] = lineContent.length;
 		tokens[1] = defaultMetadata;
 
+		consoleObservableLogger.debug(`<<< Exiting createEmpty(lineContent=${lineContent},decoder=${decoder})`);
 		return new LineTokens(tokens, lineContent, decoder);
 	}
 
@@ -45,8 +49,10 @@ export class LineTokens implements IViewLineTokens {
 		let fullText: string = '';
 		const tokens = new Array<number>();
 		for (const { text, metadata } of data) {
+			consoleObservableLogger.debug(`>>> Entering createFromTextAndMetadata(data=${data},decoder=${decoder})`);
 			tokens.push(offset + text.length, metadata);
 			offset += text.length;
+			consoleObservableLogger.debug(`<<< Exiting createFromTextAndMetadata(data=${data},decoder=${decoder})`);
 			fullText += text;
 		}
 		return new LineTokens(new Uint32Array(tokens), fullText, decoder);
@@ -109,14 +115,19 @@ export class LineTokens implements IViewLineTokens {
 		this._tokensCount = (this._tokens.length >>> 1);
 		this._text = text;
 		this.languageIdCodec = decoder;
+		consoleObservableLogger.debug(`constructor(source=${source},startOffset=${startOffset},endOffset=${endOffset},deltaOffset=${deltaOffset}): this.languageIdCodec → ${this.languageIdCodec}`);
 	}
 
 	public getTextLength(): number {
+		consoleObservableLogger.debug('>>> Entering getTextLength()');
+		consoleObservableLogger.debug('<<< Exiting getTextLength()');
 		return this._text.length;
 	}
 
 	public equals(other: IViewLineTokens): boolean {
 		if (other instanceof LineTokens) {
+			consoleObservableLogger.debug(`>>> Entering equals(other=${other})`);
+		consoleObservableLogger.debug(`<<< Exiting equals(other=${other})`);
 			return this.slicedEquals(other, 0, this._tokensCount);
 		}
 		return false;
@@ -140,10 +151,14 @@ export class LineTokens implements IViewLineTokens {
 	}
 
 	public getLineContent(): string {
+		consoleObservableLogger.debug('>>> Entering getLineContent()');
+		consoleObservableLogger.debug('<<< Exiting getLineContent()');
 		return this._text;
 	}
 
 	public getCount(): number {
+		consoleObservableLogger.debug('>>> Entering getCount()');
+		consoleObservableLogger.debug('<<< Exiting getCount()');
 		return this._tokensCount;
 	}
 
@@ -200,18 +215,26 @@ export class LineTokens implements IViewLineTokens {
 	 * @return The index of the token containing the offset.
 	 */
 	public findTokenIndexAtOffset(offset: number): number {
+		consoleObservableLogger.debug(`>>> Entering findTokenIndexAtOffset(offset=${offset})`);
+		consoleObservableLogger.debug(`<<< Exiting findTokenIndexAtOffset(offset=${offset})`);
 		return LineTokens.findIndexInTokensArray(this._tokens, offset);
 	}
 
 	public inflate(): IViewLineTokens {
+		consoleObservableLogger.debug('>>> Entering inflate()');
+		consoleObservableLogger.debug('<<< Exiting inflate()');
 		return this;
 	}
 
 	public sliceAndInflate(startOffset: number, endOffset: number, deltaOffset: number): IViewLineTokens {
+		consoleObservableLogger.debug(`>>> Entering sliceAndInflate(startOffset=${startOffset},endOffset=${endOffset},deltaOffset=${deltaOffset})`);
+		consoleObservableLogger.debug(`<<< Exiting sliceAndInflate(startOffset=${startOffset},endOffset=${endOffset},deltaOffset=${deltaOffset})`);
 		return new SliceLineTokens(this, startOffset, endOffset, deltaOffset);
 	}
 
 	public sliceZeroCopy(range: OffsetRange): IViewLineTokens {
+		consoleObservableLogger.debug(`>>> Entering sliceZeroCopy(range=${range})`);
+		consoleObservableLogger.debug(`<<< Exiting sliceZeroCopy(range=${range})`);
 		return this.sliceAndInflate(range.start, range.endExclusive, 0);
 	}
 
@@ -264,15 +287,18 @@ export class LineTokens implements IViewLineTokens {
 
 	public getTokensInRange(range: OffsetRange): TokenArray {
 		const builder = new TokenArrayBuilder();
+		consoleObservableLogger.debug(`getTokensInRange(range=${range}): builder → ${builder}`);
 
 		const startTokenIndex = this.findTokenIndexAtOffset(range.start);
 		const endTokenIndex = this.findTokenIndexAtOffset(range.endExclusive);
 
 		for (let tokenIndex = startTokenIndex; tokenIndex <= endTokenIndex; tokenIndex++) {
+			consoleObservableLogger.debug(`>>> Entering getTokensInRange(range=${range})`);
 			const tokenRange = new OffsetRange(this.getStartOffset(tokenIndex), this.getEndOffset(tokenIndex));
 			const length = tokenRange.intersectionLength(range);
 			if (length > 0) {
 				builder.add(length, this.getMetadata(tokenIndex));
+			consoleObservableLogger.debug(`<<< Exiting getTokensInRange(range=${range})`);
 			}
 		}
 
@@ -295,6 +321,8 @@ export class LineTokens implements IViewLineTokens {
 
 	toString(): string {
 		let result = '';
+		consoleObservableLogger.debug(`toString(): result → ${result}`);
+		consoleObservableLogger.debug('>>> Entering toString()');
 		this.forEach((i) => {
 			result += `[${this.getTokenText(i)}]{${this.getClassName(i)}}`;
 		});
@@ -315,20 +343,26 @@ class SliceLineTokens implements IViewLineTokens {
 	public readonly languageIdCodec: ILanguageIdCodec;
 
 	constructor(source: LineTokens, startOffset: number, endOffset: number, deltaOffset: number) {
+		consoleObservableLogger.debug(`>>> Entering constructor(source=${source},startOffset=${startOffset},endOffset=${endOffset},deltaOffset=${deltaOffset})`);
 		this._source = source;
 		this._startOffset = startOffset;
 		this._endOffset = endOffset;
+		consoleObservableLogger.debug(`constructor(source=${source},startOffset=${startOffset},endOffset=${endOffset},deltaOffset=${deltaOffset}): this._source → ${this._source}`);
 		this._deltaOffset = deltaOffset;
 		this._firstTokenIndex = source.findTokenIndexAtOffset(startOffset);
+		consoleObservableLogger.debug(`constructor(source=${source},startOffset=${startOffset},endOffset=${endOffset},deltaOffset=${deltaOffset}): this._startOffset → ${this._startOffset}`);
 		this.languageIdCodec = source.languageIdCodec;
 
 		this._tokensCount = 0;
+		consoleObservableLogger.debug(`constructor(source=${source},startOffset=${startOffset},endOffset=${endOffset},deltaOffset=${deltaOffset}): this._endOffset → ${this._endOffset}`);
 		for (let i = this._firstTokenIndex, len = source.getCount(); i < len; i++) {
 			const tokenStartOffset = source.getStartOffset(i);
+			consoleObservableLogger.debug(`constructor(source=${source},startOffset=${startOffset},endOffset=${endOffset},deltaOffset=${deltaOffset}): this._deltaOffset → ${this._deltaOffset}`);
 			if (tokenStartOffset >= endOffset) {
 				break;
 			}
 			this._tokensCount++;
+			consoleObservableLogger.debug(`<<< Exiting constructor(source=${source},startOffset=${startOffset},endOffset=${endOffset},deltaOffset=${deltaOffset})`);
 		}
 	}
 
@@ -407,12 +441,14 @@ class SliceLineTokens implements IViewLineTokens {
 		for (let tokenIndex = 0; tokenIndex < this.getCount(); tokenIndex++) {
 			callback(tokenIndex);
 		}
+		consoleObservableLogger.debug(`forEach(cb=${cb}): range → ${range}`);
 	}
 }
 
 export function getStandardTokenTypeAtPosition(model: ITextModel, position: IPosition): StandardTokenType | undefined {
 	const lineNumber = position.lineNumber;
 	if (!model.tokenization.isCheapToTokenize(lineNumber)) {
+		consoleObservableLogger.debug(`>>> Entering getStandardTokenTypeAtPosition(model=${model},position=${position})`);
 		return undefined;
 	}
 	model.tokenization.forceTokenization(lineNumber);
@@ -450,6 +486,8 @@ export class TokenArray {
 	) { }
 
 	public toLineTokens(lineContent: string, decoder: ILanguageIdCodec): LineTokens {
+		consoleObservableLogger.debug(`>>> Entering toLineTokens(lineContent=${lineContent},decoder=${decoder})`);
+		consoleObservableLogger.debug(`<<< Exiting toLineTokens(lineContent=${lineContent},decoder=${decoder})`);
 		return LineTokens.createFromTextAndMetadata(this.map((r, t) => ({ text: r.substring(lineContent), metadata: t.metadata })), decoder);
 	}
 
@@ -467,6 +505,7 @@ export class TokenArray {
 		let lengthSum = 0;
 		for (const tokenInfo of this._tokenInfo) {
 			const range = new OffsetRange(lengthSum, lengthSum + tokenInfo.length);
+			consoleObservableLogger.debug(`map(cb=${cb}): range → ${range}`);
 			result.push(cb(range, tokenInfo));
 			lengthSum += tokenInfo.length;
 		}
@@ -477,6 +516,7 @@ export class TokenArray {
 		const result: TokenInfo[] = [];
 		let lengthSum = 0;
 		for (const tokenInfo of this._tokenInfo) {
+			consoleObservableLogger.debug(`>>> Entering slice(range=${range})`);
 			const tokenStart = lengthSum;
 			const tokenEndEx = tokenStart + tokenInfo.length;
 			if (tokenEndEx > range.start) {
@@ -485,18 +525,23 @@ export class TokenArray {
 				}
 
 				const deltaBefore = Math.max(0, range.start - tokenStart);
+				consoleObservableLogger.debug(`slice(range=${range}): deltaBefore → ${deltaBefore}`);
 				const deltaAfter = Math.max(0, tokenEndEx - range.endExclusive);
+				consoleObservableLogger.debug(`slice(range=${range}): deltaAfter → ${deltaAfter}`);
 
 				result.push(new TokenInfo(tokenInfo.length - deltaBefore - deltaAfter, tokenInfo.metadata));
 			}
 
+			consoleObservableLogger.debug(`<<< Exiting slice(range=${range})`);
 			lengthSum += tokenInfo.length;
 		}
 		return TokenArray.create(result);
 	}
 
 	public append(other: TokenArray): TokenArray {
+		consoleObservableLogger.debug(`>>> Entering append(other=${other})`);
 		const result: TokenInfo[] = this._tokenInfo.concat(other._tokenInfo);
+		consoleObservableLogger.debug(`<<< Exiting append(other=${other})`);
 		return TokenArray.create(result);
 	}
 }
@@ -517,10 +562,14 @@ export class TokenArrayBuilder {
 	private readonly _tokens: TokenInfo[] = [];
 
 	public add(length: number, metadata: ITokenMetadata): void {
+		consoleObservableLogger.debug(`>>> Entering add(length=${length},metadata=${metadata})`);
 		this._tokens.push(new TokenInfo(length, metadata));
+		consoleObservableLogger.debug(`<<< Exiting add(length=${length},metadata=${metadata})`);
 	}
 
 	public build(): TokenArray {
+		consoleObservableLogger.debug('>>> Entering build()');
+		consoleObservableLogger.debug('<<< Exiting build()');
 		return TokenArray.create(this._tokens);
 	}
 }

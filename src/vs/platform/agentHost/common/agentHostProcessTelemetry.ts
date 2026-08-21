@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -35,10 +36,12 @@ type AgentHostProcessErrorClassification = {
 };
 
 export function reportAgentHostProcessError(telemetryService: ITelemetryService, data: AgentHostProcessErrorData, error?: unknown): void {
+	consoleObservableLogger.debug(`>>> Entering reportAgentHostProcessError(telemetryService=${telemetryService},data=${data},error=${error})`);
 	const errorData = error === undefined ? undefined : packErrorForTelemetry(error);
 	telemetryService.publicLogError2<AgentHostProcessErrorEvent, AgentHostProcessErrorClassification>('agentHost.processError', {
 		...data,
 		isError: true,
 		...(errorData ? { callstack: errorData.callstack, msg: errorData.msg } : {}),
 	});
+	consoleObservableLogger.debug(`<<< Exiting reportAgentHostProcessError(telemetryService=${telemetryService},data=${data},error=${error})`);
 }

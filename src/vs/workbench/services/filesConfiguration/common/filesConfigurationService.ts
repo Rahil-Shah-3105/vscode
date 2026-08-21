@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -187,6 +188,7 @@ export class FilesConfigurationService extends Disposable implements IFilesConfi
 	}
 
 	private createReadonlyMatcher(config: string) {
+		consoleObservableLogger.debug(`>>> Entering createReadonlyMatcher(config=${config})`);
 		const matcher = this._register(new ResourceGlobMatcher(
 			resource => this.configurationService.getValue(config, { resource }),
 			event => event.affectsConfiguration(config),
@@ -194,8 +196,10 @@ export class FilesConfigurationService extends Disposable implements IFilesConfi
 			this.configurationService
 		));
 
+		consoleObservableLogger.debug(`createReadonlyMatcher(config=${config}): matcher → ${matcher}`);
 		this._register(matcher.onExpressionChange(() => this._onDidChangeReadonly.fire()));
 
+		consoleObservableLogger.debug(`<<< Exiting createReadonlyMatcher(config=${config})`);
 		return matcher;
 	}
 
@@ -205,12 +209,16 @@ export class FilesConfigurationService extends Disposable implements IFilesConfi
 		// and do not allow to change readonly. we take this as a hint that
 		// the provider has no capabilities of writing.
 		const provider = this.fileService.getProvider(resource.scheme);
+		consoleObservableLogger.debug(`isReadonly(resource=${resource},stat=${stat}): provider → ${provider}`);
 		if (provider && hasReadonlyCapability(provider)) {
+			consoleObservableLogger.debug(`>>> Entering isReadonly(resource=${resource},stat=${stat})`);
+			consoleObservableLogger.debug(`<<< Exiting isReadonly(resource=${resource},stat=${stat})`);
 			return provider.readOnlyMessage ?? FilesConfigurationService.READONLY_MESSAGES.providerReadonly;
 		}
 
 		// session override always wins over the others
 		const sessionReadonlyOverride = this.sessionReadonlyOverrides.get(resource);
+		consoleObservableLogger.debug(`isReadonly(resource=${resource},stat=${stat}): sessionReadonlyOverride → ${sessionReadonlyOverride}`);
 		if (typeof sessionReadonlyOverride === 'boolean') {
 			return sessionReadonlyOverride === true ? FilesConfigurationService.READONLY_MESSAGES.sessionReadonly : false;
 		}
@@ -242,12 +250,15 @@ export class FilesConfigurationService extends Disposable implements IFilesConfi
 
 	async updateReadonly(resource: URI | URI[], readonly: true | false | 'toggle' | 'reset'): Promise<void> {
 		if (Array.isArray(resource)) {
+			consoleObservableLogger.debug(`>>> Entering updateReadonly(resource=${resource},readonly=${readonly})`);
 			for (const r of resource) {
 				this.applyReadonly(r, readonly as true | false | 'reset');
 			}
 			if (resource.length > 0) {
 				this._onDidChangeReadonly.fire();
 			}
+			consoleObservableLogger.error(`Exception in updateReadonly(resource=${resource},readonly=${readonly}): ${(error as Error).message}`, error);
+			consoleObservableLogger.debug(`<<< Exiting updateReadonly(resource=${resource},readonly=${readonly})`);
 			return;
 		}
 
@@ -262,12 +273,15 @@ export class FilesConfigurationService extends Disposable implements IFilesConfi
 			readonly = !this.isReadonly(resource, stat);
 		}
 
+		consoleObservableLogger.debug(`updateReadonly(resource=${resource},readonly=${readonly}): readonly → ${readonly}`);
 		this.applyReadonly(resource, readonly);
 		this._onDidChangeReadonly.fire();
 	}
 
 	private applyReadonly(resource: URI, readonly: true | false | 'reset'): void {
 		if (readonly === 'reset') {
+			consoleObservableLogger.debug(`>>> Entering applyReadonly(resource=${resource},readonly=${readonly})`);
+			consoleObservableLogger.debug(`<<< Exiting applyReadonly(resource=${resource},readonly=${readonly})`);
 			this.sessionReadonlyOverrides.delete(resource);
 		} else {
 			this.sessionReadonlyOverrides.set(resource, readonly);
@@ -278,8 +292,10 @@ export class FilesConfigurationService extends Disposable implements IFilesConfi
 
 		// Files configuration changes
 		this._register(this.configurationService.onDidChangeConfiguration(e => {
+			consoleObservableLogger.debug('>>> Entering registerListeners()');
 			if (e.affectsConfiguration('files')) {
 				this.onFilesConfigurationChange(this.configurationService.getValue<IFilesConfiguration>(), true);
+				consoleObservableLogger.debug('<<< Exiting registerListeners()');
 			}
 		}));
 	}
@@ -291,6 +307,8 @@ export class FilesConfigurationService extends Disposable implements IFilesConfi
 		this.autoSaveConfigurationCache.clear();
 		this.autoSaveAfterShortDelayContext.set(this.getAutoSaveMode(undefined).mode === AutoSaveMode.AFTER_SHORT_DELAY);
 		if (fromEvent) {
+			consoleObservableLogger.debug(`>>> Entering onFilesConfigurationChange(configuration=${configuration},fromEvent=${fromEvent})`);
+			consoleObservableLogger.debug(`<<< Exiting onFilesConfigurationChange(configuration=${configuration},fromEvent=${fromEvent})`);
 			this._onDidChangeAutoSaveConfiguration.fire();
 		}
 
@@ -303,6 +321,7 @@ export class FilesConfigurationService extends Disposable implements IFilesConfi
 			}
 		}
 
+		consoleObservableLogger.debug(`onFilesConfigurationChange(configuration=${configuration},fromEvent=${fromEvent}): this.currentFilesAssociationConfiguration → ${this.currentFilesAssociationConfiguration}`);
 		// Hot exit
 		const hotExitMode = configuration?.files?.hotExit;
 		if (hotExitMode === HotExitConfiguration.OFF || hotExitMode === HotExitConfiguration.ON_EXIT_AND_WINDOW_CLOSE) {
@@ -311,6 +330,7 @@ export class FilesConfigurationService extends Disposable implements IFilesConfi
 			this.currentHotExitConfiguration = HotExitConfiguration.ON_EXIT;
 		}
 
+		consoleObservableLogger.debug(`onFilesConfigurationChange(configuration=${configuration},fromEvent=${fromEvent}): this.currentHotExitConfiguration → ${this.currentHotExitConfiguration}`);
 		// Readonly
 		const readonlyFromPermissions = Boolean(configuration?.files?.readonlyFromPermissions);
 		if (readonlyFromPermissions !== Boolean(this.configuredReadonlyFromPermissions)) {
@@ -324,12 +344,16 @@ export class FilesConfigurationService extends Disposable implements IFilesConfi
 	getAutoSaveConfiguration(resourceOrEditor: EditorInput | URI | undefined): ICachedAutoSaveConfiguration {
 		const resource = this.toResource(resourceOrEditor);
 		if (resource) {
+			consoleObservableLogger.debug(`>>> Entering getAutoSaveConfiguration(resourceOrEditor=${resourceOrEditor})`);
 			let resourceAutoSaveConfiguration = this.autoSaveConfigurationCache.get(resource);
 			if (!resourceAutoSaveConfiguration) {
+				consoleObservableLogger.debug(`getAutoSaveConfiguration(resourceOrEditor=${resourceOrEditor}): resourceAutoSaveConfiguration → ${resourceAutoSaveConfiguration}`);
 				resourceAutoSaveConfiguration = this.computeAutoSaveConfiguration(resource, this.textResourceConfigurationService.getValue<IFilesConfigurationNode>(resource, 'files'));
 				this.autoSaveConfigurationCache.set(resource, resourceAutoSaveConfiguration);
+			consoleObservableLogger.debug(`<<< Exiting getAutoSaveConfiguration(resourceOrEditor=${resourceOrEditor})`);
 			}
 
+		consoleObservableLogger.debug(`getAutoSaveConfiguration(resourceOrEditor=${resourceOrEditor}): resource → ${resource}`);
 			return resourceAutoSaveConfiguration;
 		}
 
@@ -374,6 +398,7 @@ export class FilesConfigurationService extends Disposable implements IFilesConfi
 		if (filesConfiguration?.autoSaveWhenNoErrors === true) {
 			autoSaveWhenNoErrors = true;
 			isShortAutoSaveDelay = undefined; // this configuration disables short auto save delay
+			consoleObservableLogger.debug(`computeAutoSaveConfiguration(resource=${resource},filesConfiguration=${filesConfiguration}): autoSaveWhenNoErrors → ${autoSaveWhenNoErrors}`);
 		}
 
 		return {
@@ -388,6 +413,8 @@ export class FilesConfigurationService extends Disposable implements IFilesConfi
 
 	private toResource(resourceOrEditor: EditorInput | URI | undefined): URI | undefined {
 		if (resourceOrEditor instanceof EditorInput) {
+			consoleObservableLogger.debug(`>>> Entering toResource(resourceOrEditor=${resourceOrEditor})`);
+		consoleObservableLogger.debug(`<<< Exiting toResource(resourceOrEditor=${resourceOrEditor})`);
 			return EditorResourceAccessor.getOriginalUri(resourceOrEditor, { supportSideBySide: SideBySideEditor.PRIMARY });
 		}
 
@@ -396,8 +423,11 @@ export class FilesConfigurationService extends Disposable implements IFilesConfi
 
 	hasShortAutoSaveDelay(resourceOrEditor: EditorInput | URI | undefined): boolean {
 		const resource = this.toResource(resourceOrEditor);
+		consoleObservableLogger.debug(`hasShortAutoSaveDelay(resourceOrEditor=${resourceOrEditor}): resource → ${resource}`);
 
 		if (resource && this.autoSaveAfterShortDelayOverrides.has(resource)) {
+			consoleObservableLogger.debug(`>>> Entering hasShortAutoSaveDelay(resourceOrEditor=${resourceOrEditor})`);
+			consoleObservableLogger.debug(`<<< Exiting hasShortAutoSaveDelay(resourceOrEditor=${resourceOrEditor})`);
 			return true; // overridden to be enabled after short delay
 		}
 
@@ -410,7 +440,10 @@ export class FilesConfigurationService extends Disposable implements IFilesConfi
 
 	getAutoSaveMode(resourceOrEditor: EditorInput | URI | undefined, saveReason?: SaveReason): IAutoSaveMode {
 		const resource = this.toResource(resourceOrEditor);
+		consoleObservableLogger.debug(`getAutoSaveMode(resourceOrEditor=${resourceOrEditor},saveReason=${saveReason}): resource → ${resource}`);
 		if (resource && this.autoSaveAfterShortDelayOverrides.has(resource)) {
+			consoleObservableLogger.debug(`>>> Entering getAutoSaveMode(resourceOrEditor=${resourceOrEditor},saveReason=${saveReason})`);
+			consoleObservableLogger.debug(`<<< Exiting getAutoSaveMode(resourceOrEditor=${resourceOrEditor},saveReason=${saveReason})`);
 			return { mode: AutoSaveMode.AFTER_SHORT_DELAY }; // overridden to be enabled after short delay
 		}
 
@@ -419,6 +452,7 @@ export class FilesConfigurationService extends Disposable implements IFilesConfi
 		}
 
 		const autoSaveConfiguration = this.getAutoSaveConfiguration(resource);
+		consoleObservableLogger.debug(`getAutoSaveMode(resourceOrEditor=${resourceOrEditor},saveReason=${saveReason}): autoSaveConfiguration → ${autoSaveConfiguration}`);
 		if (typeof autoSaveConfiguration.autoSave === 'undefined') {
 			return { mode: AutoSaveMode.OFF, reason: AutoSaveDisabledReason.SETTINGS };
 		}
@@ -463,9 +497,12 @@ export class FilesConfigurationService extends Disposable implements IFilesConfi
 
 	async toggleAutoSave(): Promise<void> {
 		const currentSetting = this.configurationService.getValue('files.autoSave');
+		consoleObservableLogger.debug(`toggleAutoSave(): currentSetting → ${currentSetting}`);
 
 		let newAutoSaveValue: string;
 		if ([AutoSaveConfiguration.AFTER_DELAY, AutoSaveConfiguration.ON_FOCUS_CHANGE, AutoSaveConfiguration.ON_WINDOW_CHANGE].some(setting => setting === currentSetting)) {
+			consoleObservableLogger.debug('>>> Entering toggleAutoSave()');
+			consoleObservableLogger.debug('<<< Exiting toggleAutoSave()');
 			newAutoSaveValue = AutoSaveConfiguration.OFF;
 		} else {
 			newAutoSaveValue = AutoSaveConfiguration.AFTER_DELAY;
@@ -476,7 +513,10 @@ export class FilesConfigurationService extends Disposable implements IFilesConfi
 
 	enableAutoSaveAfterShortDelay(resourceOrEditor: EditorInput | URI): IDisposable {
 		const resource = this.toResource(resourceOrEditor);
+		consoleObservableLogger.debug(`enableAutoSaveAfterShortDelay(resourceOrEditor=${resourceOrEditor}): resource → ${resource}`);
 		if (!resource) {
+			consoleObservableLogger.debug(`>>> Entering enableAutoSaveAfterShortDelay(resourceOrEditor=${resourceOrEditor})`);
+			consoleObservableLogger.debug(`<<< Exiting enableAutoSaveAfterShortDelay(resourceOrEditor=${resourceOrEditor})`);
 			return Disposable.None;
 		}
 
@@ -495,7 +535,10 @@ export class FilesConfigurationService extends Disposable implements IFilesConfi
 
 	disableAutoSave(resourceOrEditor: EditorInput | URI): IDisposable {
 		const resource = this.toResource(resourceOrEditor);
+		consoleObservableLogger.debug(`disableAutoSave(resourceOrEditor=${resourceOrEditor}): resource → ${resource}`);
 		if (!resource) {
+			consoleObservableLogger.debug(`>>> Entering disableAutoSave(resourceOrEditor=${resourceOrEditor})`);
+			consoleObservableLogger.debug(`<<< Exiting disableAutoSave(resourceOrEditor=${resourceOrEditor})`);
 			return Disposable.None;
 		}
 
@@ -532,6 +575,8 @@ export class FilesConfigurationService extends Disposable implements IFilesConfi
 	}
 
 	preventSaveConflicts(resource: URI, language?: string): boolean {
+		consoleObservableLogger.debug(`>>> Entering preventSaveConflicts(resource=${resource},language=${language})`);
+		consoleObservableLogger.debug(`<<< Exiting preventSaveConflicts(resource=${resource},language=${language})`);
 		return this.configurationService.getValue('files.saveConflictResolution', { resource, overrideIdentifier: language }) !== 'overwriteFileOnDisk';
 	}
 }

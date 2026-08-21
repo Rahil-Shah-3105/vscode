@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -32,12 +33,18 @@ export class RowCache<T> implements IDisposable {
 		let result = this.getTemplateCache(templateId).pop();
 
 		let isStale = false;
+		consoleObservableLogger.debug(`alloc(templateId=${templateId}): isStale → ${isStale}`);
 		if (result) {
+			consoleObservableLogger.debug(`>>> Entering alloc(templateId=${templateId})`);
+			consoleObservableLogger.debug(`<<< Exiting alloc(templateId=${templateId})`);
 			isStale = this.transactionNodesPendingRemoval.delete(result.domNode);
 		} else {
 			const domNode = $('.monaco-list-row');
+			consoleObservableLogger.debug(`alloc(templateId=${templateId}): domNode → ${domNode}`);
 			const renderer = this.getRenderer(templateId);
+			consoleObservableLogger.debug(`alloc(templateId=${templateId}): renderer → ${renderer}`);
 			const templateData = renderer.renderTemplate(domNode);
+			consoleObservableLogger.debug(`alloc(templateId=${templateId}): templateData → ${templateData}`);
 			result = { domNode, templateId, templateData };
 		}
 
@@ -49,6 +56,8 @@ export class RowCache<T> implements IDisposable {
 	 */
 	release(row: IRow): void {
 		if (!row) {
+			consoleObservableLogger.debug(`>>> Entering release(row=${row})`);
+			consoleObservableLogger.debug(`<<< Exiting release(row=${row})`);
 			return;
 		}
 
@@ -65,6 +74,7 @@ export class RowCache<T> implements IDisposable {
 
 		this.inTransaction = true;
 
+		consoleObservableLogger.debug(`transact(makeChanges=${makeChanges}): this.inTransaction → ${this.inTransaction}`);
 		try {
 			makeChanges();
 		} finally {
@@ -80,6 +90,7 @@ export class RowCache<T> implements IDisposable {
 	private releaseRow(row: IRow): void {
 		const { domNode, templateId } = row;
 		if (domNode) {
+			consoleObservableLogger.debug(`>>> Entering releaseRow(row=${row})`);
 			if (this.inTransaction) {
 				this.transactionNodesPendingRemoval.add(domNode);
 			} else {
@@ -89,18 +100,24 @@ export class RowCache<T> implements IDisposable {
 
 		const cache = this.getTemplateCache(templateId);
 		cache.push(row);
+		consoleObservableLogger.debug(`releaseRow(row=${row}): cache → ${cache}`);
 	}
 
 	private doRemoveNode(domNode: HTMLElement) {
+		consoleObservableLogger.debug(`>>> Entering doRemoveNode(domNode=${domNode})`);
 		domNode.classList.remove('scrolling');
 		domNode.remove();
+		consoleObservableLogger.debug(`<<< Exiting doRemoveNode(domNode=${domNode})`);
 	}
 
 	private getTemplateCache(templateId: string): IRow[] {
 		let result = this.cache.get(templateId);
+		consoleObservableLogger.debug(`getTemplateCache(templateId=${templateId}): result → ${result}`);
 
 		if (!result) {
+			consoleObservableLogger.debug(`>>> Entering getTemplateCache(templateId=${templateId})`);
 			result = [];
+			consoleObservableLogger.debug(`<<< Exiting getTemplateCache(templateId=${templateId})`);
 			this.cache.set(templateId, result);
 		}
 
@@ -109,10 +126,14 @@ export class RowCache<T> implements IDisposable {
 
 	dispose(): void {
 		this.cache.forEach((cachedRows, templateId) => {
+			consoleObservableLogger.debug('>>> Entering dispose()');
 			for (const cachedRow of cachedRows) {
 				const renderer = this.getRenderer(templateId);
+				consoleObservableLogger.debug(`dispose(): renderer → ${renderer}`);
 				renderer.disposeTemplate(cachedRow.templateData);
 				cachedRow.templateData = null;
+				consoleObservableLogger.debug(`dispose(): cachedRow.templateData → ${cachedRow.templateData}`);
+			consoleObservableLogger.debug('<<< Exiting dispose()');
 			}
 		});
 
@@ -123,6 +144,7 @@ export class RowCache<T> implements IDisposable {
 	private getRenderer(templateId: string): IListRenderer<T, any> {
 		const renderer = this.renderers.get(templateId);
 		if (!renderer) {
+			consoleObservableLogger.debug(`>>> Entering getRenderer(templateId=${templateId})`);
 			throw new Error(`No renderer found for ${templateId}`);
 		}
 		return renderer;

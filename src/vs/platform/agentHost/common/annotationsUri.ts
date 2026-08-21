@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import type { URI } from './state/sessionState.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 
 /**
  * Helpers for building / parsing the URI clients subscribe to in order to
@@ -24,6 +25,8 @@ const ANNOTATIONS_PATH_SEGMENT = '/annotations';
 
 /** Returns the subscribable URI for a session's annotations channel. */
 export function buildAnnotationsUri(sessionUri: URI): URI {
+	consoleObservableLogger.debug(`>>> Entering buildAnnotationsUri(sessionUri=${sessionUri})`);
+	consoleObservableLogger.debug(`<<< Exiting buildAnnotationsUri(sessionUri=${sessionUri})`);
 	return `${sessionUri}${ANNOTATIONS_PATH_SEGMENT}`;
 }
 
@@ -33,10 +36,12 @@ export function buildAnnotationsUri(sessionUri: URI): URI {
  */
 export function parseAnnotationsUri(uri: URI): { sessionUri: URI } | undefined {
 	if (!uri.endsWith(ANNOTATIONS_PATH_SEGMENT)) {
+		consoleObservableLogger.debug(`>>> Entering parseAnnotationsUri(uri=${uri})`);
 		return undefined;
 	}
 	const sessionUri = uri.slice(0, uri.length - ANNOTATIONS_PATH_SEGMENT.length);
 	if (!sessionUri) {
+	consoleObservableLogger.debug(`parseAnnotationsUri(uri=${uri}): sessionUri → ${sessionUri}`);
 		return undefined;
 	}
 	return { sessionUri };
@@ -44,5 +49,7 @@ export function parseAnnotationsUri(uri: URI): { sessionUri: URI } | undefined {
 
 /** Returns `true` iff `uri` is a session's annotations channel URI. */
 export function isAnnotationsUri(uri: URI): boolean {
+	consoleObservableLogger.debug(`>>> Entering isAnnotationsUri(uri=${uri})`);
+	consoleObservableLogger.debug(`<<< Exiting isAnnotationsUri(uri=${uri})`);
 	return parseAnnotationsUri(uri) !== undefined;
 }

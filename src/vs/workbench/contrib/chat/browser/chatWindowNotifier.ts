@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import * as dom from '../../../../base/browser/dom.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { mainWindow } from '../../../../base/browser/window.js';
 import { CancellationTokenSource } from '../../../../base/common/cancellation.js';
 import { Disposable, DisposableResourceMap, toDisposable } from '../../../../base/common/lifecycle.js';
@@ -44,6 +45,7 @@ export class ChatWindowNotifier extends Disposable implements IWorkbenchContribu
 			reader => this._chatService.chatModels.read(reader),
 			({ addedValues, removedValues }) => {
 				for (const model of addedValues) {
+					consoleObservableLogger.debug(`constructor(_chatService=${_chatService},_chatWidgetService=${_chatWidgetService},_hostService=${_hostService},_configurationService=${_configurationService}): modelTrackers → ${modelTrackers}`);
 					modelTrackers.set(model.sessionResource, this._trackModel(model));
 				}
 				for (const model of removedValues) {
@@ -54,6 +56,8 @@ export class ChatWindowNotifier extends Disposable implements IWorkbenchContribu
 	}
 
 	private _trackModel(model: IChatModel) {
+		consoleObservableLogger.debug(`>>> Entering _trackModel(model=${model})`);
+		consoleObservableLogger.debug(`<<< Exiting _trackModel(model=${model})`);
 		return autorunDelta(model.requestNeedsInput, ({ lastValue, newValue }) => {
 			const currentNeedsInput = !!newValue;
 			const previousNeedsInput = !!lastValue;
@@ -71,15 +75,20 @@ export class ChatWindowNotifier extends Disposable implements IWorkbenchContribu
 	private async _notifyIfNeeded(sessionResource: URI, info: IChatRequestNeedsInputInfo): Promise<void> {
 		// Check configuration
 		const mode = this._configurationService.getValue<ChatNotificationMode>(ChatConfiguration.NotifyWindowOnConfirmation);
+		consoleObservableLogger.debug(`_notifyIfNeeded(sessionResource=${sessionResource},info=${info}): mode → ${mode}`);
 		if (mode === ChatNotificationMode.Off) {
+			consoleObservableLogger.debug(`>>> Entering _notifyIfNeeded(sessionResource=${sessionResource},info=${info})`);
+			consoleObservableLogger.debug(`<<< Exiting _notifyIfNeeded(sessionResource=${sessionResource},info=${info})`);
 			return;
 		}
 
 		// Find the widget to determine the target window
 		const widget = this._chatWidgetService.getWidgetBySessionResource(sessionResource);
 		const targetWindow = widget ? dom.getWindow(widget.domNode) : mainWindow;
+		consoleObservableLogger.debug(`_notifyIfNeeded(sessionResource=${sessionResource},info=${info}): targetWindow → ${targetWindow}`);
 
 		const isFocused = targetWindow.document.hasFocus();
+		consoleObservableLogger.debug(`_notifyIfNeeded(sessionResource=${sessionResource},info=${info}): isFocused → ${isFocused}`);
 		if (mode !== ChatNotificationMode.Always && isFocused) {
 			return;
 		}
@@ -94,12 +103,15 @@ export class ChatWindowNotifier extends Disposable implements IWorkbenchContribu
 
 		// Create OS notification
 		const notificationTitle = info.title ? localize('chatTitle', "Session: {0}", info.title) : localize('chat.untitledChat', "Untitled Session");
+		consoleObservableLogger.debug(`_notifyIfNeeded(sessionResource=${sessionResource},info=${info}): notificationTitle → ${notificationTitle}`);
 
 		const cts = new CancellationTokenSource();
+		consoleObservableLogger.debug(`_notifyIfNeeded(sessionResource=${sessionResource},info=${info}): cts → ${cts}`);
 		this._activeNotifications.set(sessionResource, toDisposable(() => cts.dispose(true)));
 
 		// Determine if the pending input is for a question carousel
 		const isQuestionCarousel = this._isQuestionCarouselPending(sessionResource);
+		consoleObservableLogger.debug(`_notifyIfNeeded(sessionResource=${sessionResource},info=${info}): isQuestionCarousel → ${isQuestionCarousel}`);
 
 		try {
 			const actionLabel = isQuestionCarousel
@@ -113,6 +125,7 @@ export class ChatWindowNotifier extends Disposable implements IWorkbenchContribu
 			}, cts.token);
 
 			if (result.actionIndex === 0 && !isQuestionCarousel && this._confirmAllow(sessionResource)) {
+				consoleObservableLogger.debug(`_notifyIfNeeded(sessionResource=${sessionResource},info=${info}): result → ${result}`);
 				return; // skip focusing/opening chat if we successfully confirmed the tool invocation from the toast action
 			}
 
@@ -120,6 +133,7 @@ export class ChatWindowNotifier extends Disposable implements IWorkbenchContribu
 				await this._hostService.focus(targetWindow, { mode: FocusMode.Force });
 
 				const widget = await this._chatWidgetService.openSession(sessionResource);
+				consoleObservableLogger.debug(`_notifyIfNeeded(sessionResource=${sessionResource},info=${info}): widget → ${widget}`);
 				widget?.focusInput();
 			}
 		} finally {
@@ -129,8 +143,11 @@ export class ChatWindowNotifier extends Disposable implements IWorkbenchContribu
 
 	private _confirmAllow(sessionResource: URI): boolean {
 		const model = this._chatService.getSession(sessionResource);
+		consoleObservableLogger.debug(`_confirmAllow(sessionResource=${sessionResource}): model → ${model}`);
 		const lastResponse = model?.lastRequest?.response;
 		if (!lastResponse) {
+			consoleObservableLogger.debug(`>>> Entering _confirmAllow(sessionResource=${sessionResource})`);
+			consoleObservableLogger.debug(`<<< Exiting _confirmAllow(sessionResource=${sessionResource})`);
 			return false;
 		}
 		for (const part of lastResponse.response.value) {
@@ -145,9 +162,12 @@ export class ChatWindowNotifier extends Disposable implements IWorkbenchContribu
 
 	private _getNotificationBody(sessionResource: URI, info: IChatRequestNeedsInputInfo, isQuestionCarousel: boolean): string {
 		if (isQuestionCarousel) {
+			consoleObservableLogger.debug(`>>> Entering _getNotificationBody(sessionResource=${sessionResource},info=${info},isQuestionCarousel=${isQuestionCarousel})`);
+			consoleObservableLogger.debug(`<<< Exiting _getNotificationBody(sessionResource=${sessionResource},info=${info},isQuestionCarousel=${isQuestionCarousel})`);
 			return localize('questionCarouselDetail', "Questions need your input.");
 		}
 		const terminalCommand = this._getPendingTerminalCommand(sessionResource);
+		consoleObservableLogger.debug(`_getNotificationBody(sessionResource=${sessionResource},info=${info},isQuestionCarousel=${isQuestionCarousel}): terminalCommand → ${terminalCommand}`);
 		if (terminalCommand) {
 			return this._sanitizeOSToastText(terminalCommand);
 		}
@@ -159,8 +179,11 @@ export class ChatWindowNotifier extends Disposable implements IWorkbenchContribu
 
 	private _getPendingTerminalCommand(sessionResource: URI): string | undefined {
 		const model = this._chatService.getSession(sessionResource);
+		consoleObservableLogger.debug(`_getPendingTerminalCommand(sessionResource=${sessionResource}): model → ${model}`);
 		const lastResponse = model?.lastRequest?.response;
 		if (!lastResponse?.response?.value) {
+			consoleObservableLogger.debug(`>>> Entering _getPendingTerminalCommand(sessionResource=${sessionResource})`);
+			consoleObservableLogger.debug(`<<< Exiting _getPendingTerminalCommand(sessionResource=${sessionResource})`);
 			return undefined;
 		}
 		for (const part of lastResponse.response.value) {
@@ -170,6 +193,7 @@ export class ChatWindowNotifier extends Disposable implements IWorkbenchContribu
 					continue;
 				}
 				const terminalData = migrateLegacyTerminalToolSpecificData(part.toolSpecificData);
+				consoleObservableLogger.debug(`_getPendingTerminalCommand(sessionResource=${sessionResource}): terminalData → ${terminalData}`);
 				return terminalData.commandLine.forDisplay ?? terminalData.commandLine.userEdited ?? terminalData.commandLine.toolEdited ?? terminalData.commandLine.original;
 			}
 		}
@@ -178,8 +202,11 @@ export class ChatWindowNotifier extends Disposable implements IWorkbenchContribu
 
 	private _isQuestionCarouselPending(sessionResource: URI): boolean {
 		const model = this._chatService.getSession(sessionResource);
+		consoleObservableLogger.debug(`_isQuestionCarouselPending(sessionResource=${sessionResource}): model → ${model}`);
 		const lastResponse = model?.lastRequest?.response;
 		if (!lastResponse) {
+			consoleObservableLogger.debug(`>>> Entering _isQuestionCarouselPending(sessionResource=${sessionResource})`);
+		consoleObservableLogger.debug(`<<< Exiting _isQuestionCarouselPending(sessionResource=${sessionResource})`);
 			return false;
 		}
 		return lastResponse.response.value.some(
@@ -188,6 +215,7 @@ export class ChatWindowNotifier extends Disposable implements IWorkbenchContribu
 	}
 
 	private _sanitizeOSToastText(text: string): string {
+		consoleObservableLogger.debug(`>>> Entering _sanitizeOSToastText(text=${text})`);
 		return text.replace(/`/g, '\''); // convert backticks to single quotes
 	}
 

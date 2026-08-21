@@ -5,6 +5,7 @@
 
 import { localize } from '../../../../../../nls.js';
 import * as DOM from '../../../../../../base/browser/dom.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { ToolBar } from '../../../../../../base/browser/ui/toolbar/toolbar.js';
 import { IIconLabelValueOptions, IconLabel } from '../../../../../../base/browser/ui/iconLabel/iconLabel.js';
 import { IKeyboardNavigationLabelProvider, IListVirtualDelegate } from '../../../../../../base/browser/ui/list/list.js';
@@ -85,19 +86,28 @@ class NotebookOutlineRenderer implements ITreeRenderer<OutlineEntry, FuzzyScore,
 	) { }
 
 	renderTemplate(container: HTMLElement): NotebookOutlineTemplate {
+		consoleObservableLogger.debug(`>>> Entering renderTemplate(container=${container})`);
 		const elementDisposables = new DisposableStore();
+		consoleObservableLogger.debug(`renderTemplate(container=${container}): elementDisposables → ${elementDisposables}`);
 
 		container.classList.add('notebook-outline-element', 'show-file-icons');
 		const iconClass = document.createElement('div');
+		consoleObservableLogger.debug(`renderTemplate(container=${container}): iconClass → ${iconClass}`);
 		container.append(iconClass);
 		const iconLabel = new IconLabel(container, { supportHighlights: true });
+		consoleObservableLogger.debug(`renderTemplate(container=${container}): iconLabel → ${iconLabel}`);
 		const decoration = document.createElement('div');
+		consoleObservableLogger.debug(`renderTemplate(container=${container}): decoration → ${decoration}`);
 		decoration.className = 'element-decoration';
 		container.append(decoration);
+		consoleObservableLogger.debug(`renderTemplate(container=${container}): decoration.className → ${decoration.className}`);
 		const actionMenu = document.createElement('div');
+		consoleObservableLogger.debug(`renderTemplate(container=${container}): actionMenu → ${actionMenu}`);
 		actionMenu.className = 'action-menu';
 		container.append(actionMenu);
+		consoleObservableLogger.debug(`renderTemplate(container=${container}): actionMenu.className → ${actionMenu.className}`);
 
+		consoleObservableLogger.debug(`<<< Exiting renderTemplate(container=${container})`);
 		return new NotebookOutlineTemplate(container, iconClass, iconLabel, decoration, actionMenu, elementDisposables);
 	}
 
@@ -113,7 +123,9 @@ class NotebookOutlineRenderer implements ITreeRenderer<OutlineEntry, FuzzyScore,
 		if (node.element.level >= 8) { // symbol
 			template.iconClass.className = 'element-icon ' + ThemeIcon.asClassNameArray(node.element.icon).join(' ');
 		} else if (isCodeCell && this._themeService.getFileIconTheme().hasFileIcons && !node.element.isExecuting) {
+			consoleObservableLogger.debug(`>>> Entering renderElement(node=${node},_index=${_index},template=${template})`);
 			template.iconClass.className = '';
+			consoleObservableLogger.debug(`<<< Exiting renderElement(node=${node},_index=${_index},template=${template})`);
 			extraClasses.push(...getIconClassesForLanguageId(node.element.cell.language ?? ''));
 		} else {
 			template.iconClass.className = 'element-icon ' + ThemeIcon.asClassNameArray(node.element.icon).join(' ');
@@ -127,7 +139,9 @@ class NotebookOutlineRenderer implements ITreeRenderer<OutlineEntry, FuzzyScore,
 		template.decoration.innerText = '';
 		if (markerInfo) {
 			const problem = this._configurationService.getValue('problems.visibility');
+			consoleObservableLogger.debug(`renderElement(node=${node},_index=${_index},template=${template}): problem → ${problem}`);
 			const useBadges = this._configurationService.getValue(OutlineConfigKeys.problemsBadges);
+			consoleObservableLogger.debug(`renderElement(node=${node},_index=${_index},template=${template}): useBadges → ${useBadges}`);
 
 			if (!useBadges || !problem) {
 				template.decoration.classList.remove('bubble');
@@ -140,10 +154,12 @@ class NotebookOutlineRenderer implements ITreeRenderer<OutlineEntry, FuzzyScore,
 				template.decoration.innerText = markerInfo.count > 9 ? '9+' : String(markerInfo.count);
 			}
 			const color = this._themeService.getColorTheme().getColor(markerInfo.topSev === MarkerSeverity.Error ? listErrorForeground : listWarningForeground);
+			consoleObservableLogger.debug(`renderElement(node=${node},_index=${_index},template=${template}): color → ${color}`);
 			if (problem === undefined) {
 				return;
 			}
 			const useColors = this._configurationService.getValue(OutlineConfigKeys.problemsColors);
+			consoleObservableLogger.debug(`renderElement(node=${node},_index=${_index},template=${template}): useColors → ${useColors}`);
 			if (!useColors || !problem) {
 				template.container.style.removeProperty('--outline-element-color');
 				template.decoration.style.setProperty('--outline-element-color', color?.toString() ?? 'inherit');
@@ -159,13 +175,17 @@ class NotebookOutlineRenderer implements ITreeRenderer<OutlineEntry, FuzzyScore,
 
 			const nbCell = node.element.cell;
 			const nbViewModel = this._editor.getViewModel();
+			consoleObservableLogger.debug(`renderElement(node=${node},_index=${_index},template=${template}): nbViewModel → ${nbViewModel}`);
 			if (!nbViewModel) {
 				return;
 			}
 			const idx = nbViewModel.getCellIndex(nbCell);
+			consoleObservableLogger.debug(`renderElement(node=${node},_index=${_index},template=${template}): idx → ${idx}`);
 			const length = isCodeCell ? 0 : nbViewModel.getFoldedLength(idx);
+			consoleObservableLogger.debug(`renderElement(node=${node},_index=${_index},template=${template}): length → ${length}`);
 
 			const scopedContextKeyService = template.elementDisposables.add(this._contextKeyService.createScoped(template.container));
+			consoleObservableLogger.debug(`renderElement(node=${node},_index=${_index},template=${template}): scopedContextKeyService → ${scopedContextKeyService}`);
 			NotebookOutlineContext.CellKind.bindTo(scopedContextKeyService).set(isCodeCell ? CellKind.Code : CellKind.Markup);
 			NotebookOutlineContext.CellHasChildren.bindTo(scopedContextKeyService).set(length > 0);
 			NotebookOutlineContext.CellHasHeader.bindTo(scopedContextKeyService).set(node.element.level !== NotebookOutlineConstants.NonHeaderOutlineLevel);
@@ -177,12 +197,15 @@ class NotebookOutlineRenderer implements ITreeRenderer<OutlineEntry, FuzzyScore,
 					if (action instanceof MenuItemAction) {
 						return this._instantiationService.createInstance(MenuEntryActionViewItem, action, undefined);
 					}
+			consoleObservableLogger.debug(`renderElement(node=${node},_index=${_index},template=${template}): outlineEntryToolbar → ${outlineEntryToolbar}`);
 					return undefined;
 				},
 			}));
 
 			const menu = template.elementDisposables.add(this._menuService.createMenu(MenuId.NotebookOutlineActionMenu, scopedContextKeyService));
+			consoleObservableLogger.debug(`renderElement(node=${node},_index=${_index},template=${template}): menu → ${menu}`);
 			const actions = getOutlineToolbarActions(menu, { notebookEditor: this._editor, outlineEntry: node.element });
+			consoleObservableLogger.debug(`renderElement(node=${node},_index=${_index},template=${template}): actions → ${actions}`);
 			outlineEntryToolbar.setActions(actions.primary, actions.secondary);
 
 			this.setupToolbarListeners(this._editor, outlineEntryToolbar, menu, actions, node.element, template);
@@ -191,25 +214,33 @@ class NotebookOutlineRenderer implements ITreeRenderer<OutlineEntry, FuzzyScore,
 	}
 
 	disposeTemplate(templateData: NotebookOutlineTemplate): void {
+		consoleObservableLogger.debug(`>>> Entering disposeTemplate(templateData=${templateData})`);
 		templateData.iconLabel.dispose();
 		templateData.elementDisposables.dispose();
+		consoleObservableLogger.debug(`<<< Exiting disposeTemplate(templateData=${templateData})`);
 	}
 
 	disposeElement(element: ITreeNode<OutlineEntry, FuzzyScore>, index: number, templateData: NotebookOutlineTemplate): void {
+		consoleObservableLogger.debug(`>>> Entering disposeElement(element=${element},index=${index},templateData=${templateData})`);
 		templateData.elementDisposables.clear();
 		DOM.clearNode(templateData.actionMenu);
+		consoleObservableLogger.debug(`<<< Exiting disposeElement(element=${element},index=${index},templateData=${templateData})`);
 	}
 
 	private setupFolding(isCodeCell: boolean, nbViewModel: INotebookViewModel, scopedContextKeyService: IContextKeyService, template: NotebookOutlineTemplate, nbCell: ICellViewModel) {
+		consoleObservableLogger.debug(`>>> Entering setupFolding(isCodeCell=${isCodeCell},nbViewModel=${nbViewModel},scopedContextKeyService=${scopedContextKeyService},template=${template},nbCell=${nbCell})`);
 		const foldingState = isCodeCell ? CellFoldingState.None : ((nbCell as MarkupCellViewModel).foldingState);
 		const foldingStateCtx = NotebookOutlineContext.CellFoldingState.bindTo(scopedContextKeyService);
+		consoleObservableLogger.debug(`setupFolding(isCodeCell=${isCodeCell},nbViewModel=${nbViewModel},scopedContextKeyService=${scopedContextKeyService},template=${template},nbCell=${nbCell}): foldingStateCtx → ${foldingStateCtx}`);
 		foldingStateCtx.set(foldingState);
 
 		if (!isCodeCell) {
 			template.elementDisposables.add(nbViewModel.onDidFoldingStateChanged(() => {
 				const foldingState = (nbCell as MarkupCellViewModel).foldingState;
+				consoleObservableLogger.debug(`setupFolding(isCodeCell=${isCodeCell},nbViewModel=${nbViewModel},scopedContextKeyService=${scopedContextKeyService},template=${template},nbCell=${nbCell}): foldingState → ${foldingState}`);
 				NotebookOutlineContext.CellFoldingState.bindTo(scopedContextKeyService).set(foldingState);
 				foldingStateCtx.set(foldingState);
+				consoleObservableLogger.debug(`<<< Exiting setupFolding(isCodeCell=${isCodeCell},nbViewModel=${nbViewModel},scopedContextKeyService=${scopedContextKeyService},template=${template},nbCell=${nbCell})`);
 			}));
 		}
 	}
@@ -217,10 +248,12 @@ class NotebookOutlineRenderer implements ITreeRenderer<OutlineEntry, FuzzyScore,
 	private setupToolbarListeners(editor: INotebookEditor, toolbar: ToolBar, menu: IMenu, initActions: { primary: IAction[]; secondary: IAction[] }, entry: OutlineEntry, templateData: NotebookOutlineTemplate): void {
 		// same fix as in cellToolbars setupListeners re #103926
 		let dropdownIsVisible = false;
+		consoleObservableLogger.debug(`setupToolbarListeners(editor=${editor},toolbar=${toolbar},menu=${menu},initActions=${initActions},entry=${entry},templateData=${templateData}): dropdownIsVisible → ${dropdownIsVisible}`);
 		let deferredUpdate: (() => void) | undefined;
 
 		toolbar.setActions(initActions.primary, initActions.secondary);
 		templateData.elementDisposables.add(menu.onDidChange(() => {
+			consoleObservableLogger.debug(`>>> Entering setupToolbarListeners(editor=${editor},toolbar=${toolbar},menu=${menu},initActions=${initActions},entry=${entry},templateData=${templateData})`);
 			if (dropdownIsVisible) {
 				const actions = getOutlineToolbarActions(menu, { notebookEditor: editor, outlineEntry: entry });
 				deferredUpdate = () => toolbar.setActions(actions.primary, actions.secondary);
@@ -229,6 +262,7 @@ class NotebookOutlineRenderer implements ITreeRenderer<OutlineEntry, FuzzyScore,
 			}
 
 			const actions = getOutlineToolbarActions(menu, { notebookEditor: editor, outlineEntry: entry });
+			consoleObservableLogger.debug(`setupToolbarListeners(editor=${editor},toolbar=${toolbar},menu=${menu},initActions=${initActions},entry=${entry},templateData=${templateData}): actions → ${actions}`);
 			toolbar.setActions(actions.primary, actions.secondary);
 		}));
 
@@ -250,24 +284,33 @@ class NotebookOutlineRenderer implements ITreeRenderer<OutlineEntry, FuzzyScore,
 			}
 		}));
 
+	consoleObservableLogger.debug(`setupToolbarListeners(editor=${editor},toolbar=${toolbar},menu=${menu},initActions=${initActions},entry=${entry},templateData=${templateData}): deferredUpdate → ${deferredUpdate}`);
 	}
 }
 
 function getOutlineToolbarActions(menu: IMenu, args?: NotebookOutlineEntryArgs): { primary: IAction[]; secondary: IAction[] } {
+	consoleObservableLogger.debug(`>>> Entering getOutlineToolbarActions(menu=${menu},args=${args})`);
+	consoleObservableLogger.debug(`<<< Exiting getOutlineToolbarActions(menu=${menu},args=${args})`);
 	return getActionBarActions(menu.getActions({ shouldForwardArgs: true, arg: args }), g => /^inline/.test(g));
 }
 
 class NotebookOutlineAccessibility implements IListAccessibilityProvider<OutlineEntry> {
 	getAriaLabel(element: OutlineEntry): string | null {
+		consoleObservableLogger.debug(`>>> Entering getAriaLabel(element=${element})`);
+		consoleObservableLogger.debug(`<<< Exiting getAriaLabel(element=${element})`);
 		return element.label;
 	}
 	getWidgetAriaLabel(): string {
+		consoleObservableLogger.debug('>>> Entering getWidgetAriaLabel()');
+		consoleObservableLogger.debug('<<< Exiting getWidgetAriaLabel()');
 		return '';
 	}
 }
 
 class NotebookNavigationLabelProvider implements IKeyboardNavigationLabelProvider<OutlineEntry> {
 	getKeyboardNavigationLabel(element: OutlineEntry): { toString(): string | undefined } | { toString(): string | undefined }[] | undefined {
+		consoleObservableLogger.debug(`>>> Entering getKeyboardNavigationLabel(element=${element})`);
+		consoleObservableLogger.debug(`<<< Exiting getKeyboardNavigationLabel(element=${element})`);
 		return element.label;
 	}
 }
@@ -275,10 +318,14 @@ class NotebookNavigationLabelProvider implements IKeyboardNavigationLabelProvide
 class NotebookOutlineVirtualDelegate implements IListVirtualDelegate<OutlineEntry> {
 
 	getHeight(_element: OutlineEntry): number {
+		consoleObservableLogger.debug(`>>> Entering getHeight(_element=${_element})`);
+		consoleObservableLogger.debug(`<<< Exiting getHeight(_element=${_element})`);
 		return 22;
 	}
 
 	getTemplateId(_element: OutlineEntry): string {
+		consoleObservableLogger.debug(`>>> Entering getTemplateId(_element=${_element})`);
+		consoleObservableLogger.debug(`<<< Exiting getTemplateId(_element=${_element})`);
 		return NotebookOutlineTemplate.templateId;
 	}
 }
@@ -294,11 +341,13 @@ export class NotebookQuickPickProvider implements IQuickPickDataSource<OutlineEn
 		@IConfigurationService private readonly _configurationService: IConfigurationService,
 		@IThemeService private readonly _themeService: IThemeService
 	) {
+		consoleObservableLogger.debug(`>>> Entering constructor(notebookCellOutlineDataSourceRef=${notebookCellOutlineDataSourceRef},_configurationService=${_configurationService},_themeService=${_themeService})`);
 		this.gotoShowCodeCellSymbols = this._configurationService.getValue<boolean>(NotebookSetting.gotoSymbolsAllSymbols);
 
 		this._disposables.add(this._configurationService.onDidChangeConfiguration(e => {
 			if (e.affectsConfiguration(NotebookSetting.gotoSymbolsAllSymbols)) {
 				this.gotoShowCodeCellSymbols = this._configurationService.getValue<boolean>(NotebookSetting.gotoSymbolsAllSymbols);
+				consoleObservableLogger.debug(`<<< Exiting constructor(notebookCellOutlineDataSourceRef=${notebookCellOutlineDataSourceRef},_configurationService=${_configurationService},_themeService=${_themeService})`);
 			}
 		}));
 	}
@@ -306,6 +355,7 @@ export class NotebookQuickPickProvider implements IQuickPickDataSource<OutlineEn
 	getQuickPickElements(): IQuickPickOutlineElement<OutlineEntry>[] {
 		const bucket: OutlineEntry[] = [];
 		for (const entry of this.notebookCellOutlineDataSourceRef?.object?.entries ?? []) {
+			consoleObservableLogger.debug('>>> Entering getQuickPickElements()');
 			entry.asFlatList(bucket);
 		}
 		const result: IQuickPickOutlineElement<OutlineEntry>[] = [];
@@ -342,7 +392,9 @@ export class NotebookQuickPickProvider implements IQuickPickDataSource<OutlineEn
 	}
 
 	dispose(): void {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		this._disposables.dispose();
+		consoleObservableLogger.debug('<<< Exiting dispose()');
 	}
 }
 
@@ -362,6 +414,8 @@ function filterEntry(entry: OutlineEntry, showMarkdownHeadersOnly: boolean, show
 		(!showCodeCells && entry.cell.cellKind === CellKind.Code) ||																				// show code cells off + cell is code
 		(!showCodeCellSymbols && entry.cell.cellKind === CellKind.Code && entry.level > NotebookOutlineConstants.NonHeaderOutlineLevel)				// show symbols off    + cell is code + is level >7 (nb symbol levels)
 	) {
+		consoleObservableLogger.debug(`>>> Entering filterEntry(entry=${entry},showMarkdownHeadersOnly=${showMarkdownHeadersOnly},showCodeCells=${showCodeCells},showCodeCellSymbols=${showCodeCellSymbols})`);
+	consoleObservableLogger.debug(`<<< Exiting filterEntry(entry=${entry},showMarkdownHeadersOnly=${showMarkdownHeadersOnly},showCodeCells=${showCodeCells},showCodeCellSymbols=${showCodeCellSymbols})`);
 		return true;
 	}
 
@@ -380,6 +434,7 @@ export class NotebookOutlinePaneProvider implements IDataSource<NotebookCellOutl
 		private readonly outlineDataSourceRef: IReference<INotebookCellOutlineDataSource> | undefined,
 		@IConfigurationService private readonly _configurationService: IConfigurationService,
 	) {
+		consoleObservableLogger.debug(`>>> Entering constructor(outlineDataSourceRef=${outlineDataSourceRef},_configurationService=${_configurationService})`);
 		this.showCodeCells = this._configurationService.getValue<boolean>(NotebookSetting.outlineShowCodeCells);
 		this.showCodeCellSymbols = this._configurationService.getValue<boolean>(NotebookSetting.outlineShowCodeCellSymbols);
 		this.showMarkdownHeadersOnly = this._configurationService.getValue<boolean>(NotebookSetting.outlineShowMarkdownHeadersOnly);
@@ -393,6 +448,7 @@ export class NotebookOutlinePaneProvider implements IDataSource<NotebookCellOutl
 			}
 			if (e.affectsConfiguration(NotebookSetting.outlineShowMarkdownHeadersOnly)) {
 				this.showMarkdownHeadersOnly = this._configurationService.getValue<boolean>(NotebookSetting.outlineShowMarkdownHeadersOnly);
+				consoleObservableLogger.debug(`<<< Exiting constructor(outlineDataSourceRef=${outlineDataSourceRef},_configurationService=${_configurationService})`);
 			}
 		}));
 	}
@@ -400,6 +456,8 @@ export class NotebookOutlinePaneProvider implements IDataSource<NotebookCellOutl
 	public getActiveEntry(): OutlineEntry | undefined {
 		const newActive = this.outlineDataSourceRef?.object?.activeElement;
 		if (!newActive) {
+			consoleObservableLogger.debug('>>> Entering getActiveEntry()');
+			consoleObservableLogger.debug('<<< Exiting getActiveEntry()');
 			return undefined;
 		}
 
@@ -409,6 +467,7 @@ export class NotebookOutlinePaneProvider implements IDataSource<NotebookCellOutl
 
 		// find a valid parent
 		let parent = newActive.parent;
+		consoleObservableLogger.debug(`getActiveEntry(): parent → ${parent}`);
 		while (parent) {
 			if (filterEntry(parent, this.showMarkdownHeadersOnly, this.showCodeCells, this.showCodeCellSymbols)) {
 				parent = parent.parent;
@@ -426,6 +485,7 @@ export class NotebookOutlinePaneProvider implements IDataSource<NotebookCellOutl
 		const entries = isOutline ? this.outlineDataSourceRef?.object?.entries ?? [] : element.children;
 
 		for (const entry of entries) {
+			consoleObservableLogger.debug(`>>> Entering getChildren(element=${element})`);
 			if (entry.cell.cellKind === CellKind.Markup) {
 				if (!this.showMarkdownHeadersOnly) {
 					yield entry;
@@ -438,6 +498,7 @@ export class NotebookOutlinePaneProvider implements IDataSource<NotebookCellOutl
 					yield entry;
 				} else if (entry.level === NotebookOutlineConstants.NonHeaderOutlineLevel) {
 					yield entry;
+					consoleObservableLogger.debug(`<<< Exiting getChildren(element=${element})`);
 				}
 			}
 		}
@@ -469,12 +530,15 @@ export class NotebookBreadcrumbsProvider implements IBreadcrumbsDataSource<Outli
 	getBreadcrumbElements(): readonly IBreadcrumbsOutlineElement<OutlineEntry>[] {
 		const result: IBreadcrumbsOutlineElement<OutlineEntry>[] = [];
 		let candidate = this.outlineDataSourceRef?.object?.activeElement;
+		consoleObservableLogger.debug(`getBreadcrumbElements(): candidate → ${candidate}`);
+		consoleObservableLogger.debug('>>> Entering getBreadcrumbElements()');
 		while (candidate) {
 			if (this.showCodeCells || candidate.cell.cellKind !== CellKind.Code) {
 				result.unshift({ element: candidate, label: candidate.label });
 			}
 			candidate = candidate.parent;
 		}
+		consoleObservableLogger.debug('<<< Exiting getBreadcrumbElements()');
 		return result;
 	}
 
@@ -488,12 +552,18 @@ class NotebookComparator implements IOutlineComparator<OutlineEntry> {
 	private readonly _collator = safeIntl.Collator(undefined, { numeric: true });
 
 	compareByPosition(a: OutlineEntry, b: OutlineEntry): number {
+		consoleObservableLogger.debug(`>>> Entering compareByPosition(a=${a},b=${b})`);
+		consoleObservableLogger.debug(`<<< Exiting compareByPosition(a=${a},b=${b})`);
 		return a.index - b.index;
 	}
 	compareByType(a: OutlineEntry, b: OutlineEntry): number {
+		consoleObservableLogger.debug(`>>> Entering compareByType(a=${a},b=${b})`);
+		consoleObservableLogger.debug(`<<< Exiting compareByType(a=${a},b=${b})`);
 		return a.cell.cellKind - b.cell.cellKind || this._collator.value.compare(a.label, b.label);
 	}
 	compareByName(a: OutlineEntry, b: OutlineEntry): number {
+		consoleObservableLogger.debug(`>>> Entering compareByName(a=${a},b=${b})`);
+		consoleObservableLogger.debug(`<<< Exiting compareByName(a=${a},b=${b})`);
 		return this._collator.value.compare(a.label, b.label);
 	}
 }
@@ -553,9 +623,11 @@ export class NotebookCellOutline implements IOutline<OutlineEntry> {
 	}
 
 	private checkDelayer() {
+		consoleObservableLogger.debug('>>> Entering checkDelayer()');
 		if (this.delayerRecomputeState.isTriggered()) {
 			this.delayerRecomputeState.cancel();
 			this.recomputeState();
+			consoleObservableLogger.debug('<<< Exiting checkDelayer()');
 		}
 	}
 
@@ -569,6 +641,7 @@ export class NotebookCellOutline implements IOutline<OutlineEntry> {
 		@ILanguageFeaturesService private readonly _languageFeaturesService: ILanguageFeaturesService,
 		@INotebookExecutionStateService private readonly _notebookExecutionStateService: INotebookExecutionStateService,
 	) {
+		consoleObservableLogger.debug(`>>> Entering constructor(_editor=${_editor},_target=${_target},_themeService=${_themeService},_editorService=${_editorService},_instantiationService=${_instantiationService},_configurationService=${_configurationService},_languageFeaturesService=${_languageFeaturesService},_notebookExecutionStateService=${_notebookExecutionStateService})`);
 		this.outlineShowCodeCells = this._configurationService.getValue<boolean>(NotebookSetting.outlineShowCodeCells);
 		this.outlineShowCodeCellSymbols = this._configurationService.getValue<boolean>(NotebookSetting.outlineShowCodeCellSymbols);
 		this.outlineShowMarkdownHeadersOnly = this._configurationService.getValue<boolean>(NotebookSetting.outlineShowMarkdownHeadersOnly);
@@ -576,8 +649,11 @@ export class NotebookCellOutline implements IOutline<OutlineEntry> {
 		this.initializeOutline();
 
 		const delegate = new NotebookOutlineVirtualDelegate();
+		consoleObservableLogger.debug(`constructor(_editor=${_editor},_target=${_target},_themeService=${_themeService},_editorService=${_editorService},_instantiationService=${_instantiationService},_configurationService=${_configurationService},_languageFeaturesService=${_languageFeaturesService},_notebookExecutionStateService=${_notebookExecutionStateService}): delegate → ${delegate}`);
 		const renderers = [this._instantiationService.createInstance(NotebookOutlineRenderer, this._editor.getControl(), this._target)];
+		consoleObservableLogger.debug(`constructor(_editor=${_editor},_target=${_target},_themeService=${_themeService},_editorService=${_editorService},_instantiationService=${_instantiationService},_configurationService=${_configurationService},_languageFeaturesService=${_languageFeaturesService},_notebookExecutionStateService=${_notebookExecutionStateService}): renderers → ${renderers}`);
 		const comparator = new NotebookComparator();
+		consoleObservableLogger.debug(`constructor(_editor=${_editor},_target=${_target},_themeService=${_themeService},_editorService=${_editorService},_instantiationService=${_instantiationService},_configurationService=${_configurationService},_languageFeaturesService=${_languageFeaturesService},_notebookExecutionStateService=${_notebookExecutionStateService}): comparator → ${comparator}`);
 
 		const options: IWorkbenchDataTreeOptions<OutlineEntry, FuzzyScore> = {
 			collapseByDefault: this._target === OutlineTarget.Breadcrumbs || (this._target === OutlineTarget.OutlinePane && this._configurationService.getValue(OutlineConfigKeys.collapseItems) === OutlineConfigCollapseItemsValues.Collapsed),
@@ -588,6 +664,7 @@ export class NotebookCellOutline implements IOutline<OutlineEntry> {
 			keyboardNavigationLabelProvider: new NotebookNavigationLabelProvider()
 		};
 
+		consoleObservableLogger.debug(`<<< Exiting constructor(_editor=${_editor},_target=${_target},_themeService=${_themeService},_editorService=${_editorService},_instantiationService=${_instantiationService},_configurationService=${_configurationService},_languageFeaturesService=${_languageFeaturesService},_notebookExecutionStateService=${_notebookExecutionStateService})`);
 		this.config = {
 			treeDataSource: this._treeDataSource,
 			quickPickDataSource: this._quickPickDataSource,
@@ -600,6 +677,7 @@ export class NotebookCellOutline implements IOutline<OutlineEntry> {
 	}
 
 	private initializeOutline() {
+		consoleObservableLogger.debug('>>> Entering initializeOutline()');
 		// initial setup
 		this.setDataSources();
 		this.setModelListeners();
@@ -658,6 +736,7 @@ export class NotebookCellOutline implements IOutline<OutlineEntry> {
 
 		// finish with a recompute state
 		this.recomputeState();
+		consoleObservableLogger.debug('<<< Exiting initializeOutline()');
 	}
 
 	/**
@@ -665,13 +744,16 @@ export class NotebookCellOutline implements IOutline<OutlineEntry> {
 	 */
 	private setDataSources(): void {
 		const notebookEditor = this._editor.getControl();
+		consoleObservableLogger.debug(`setDataSources(): notebookEditor → ${notebookEditor}`);
 		this._outlineDataSourceReference?.dispose();
 		this._dataSourceDisposables.clear();
 
 		if (!notebookEditor?.hasModel()) {
+			consoleObservableLogger.debug('>>> Entering setDataSources()');
 			this._outlineDataSourceReference = undefined;
 		} else {
 			this._outlineDataSourceReference = this._dataSourceDisposables.add(this._instantiationService.invokeFunction((accessor) => accessor.get(INotebookCellOutlineDataSourceFactory).getOrCreate(notebookEditor)));
+			consoleObservableLogger.debug(`setDataSources(): this._outlineDataSourceReference → ${this._outlineDataSourceReference}`);
 			// escalate outline data source change events
 			this._dataSourceDisposables.add(this._outlineDataSourceReference.object.onDidChange(() => {
 				this._onDidChange.fire({});
@@ -690,6 +772,8 @@ export class NotebookCellOutline implements IOutline<OutlineEntry> {
 	private setModelListeners(): void {
 		this._modelDisposables.clear();
 		if (!this._editor.textModel) {
+			consoleObservableLogger.debug('>>> Entering setModelListeners()');
+			consoleObservableLogger.debug('<<< Exiting setModelListeners()');
 			return;
 		}
 
@@ -720,23 +804,30 @@ export class NotebookCellOutline implements IOutline<OutlineEntry> {
 		await this._outlineDataSourceReference?.object?.computeFullSymbols(cancelToken);
 	}
 	private async delayedComputeSymbols() {
+		consoleObservableLogger.debug('>>> Entering delayedComputeSymbols()');
 		this.delayerRecomputeState.cancel();
 		this.delayerRecomputeActive.cancel();
 		this.delayerRecomputeSymbols.trigger(() => { this.computeSymbols(); });
+		consoleObservableLogger.debug('<<< Exiting delayedComputeSymbols()');
 	}
 
 	private recomputeState() { this._outlineDataSourceReference?.object?.recomputeState(); }
 	private delayedRecomputeState() {
+		consoleObservableLogger.debug('>>> Entering delayedRecomputeState()');
 		this.delayerRecomputeActive.cancel(); // Active is always recomputed after a recomputing the State.
 		this.delayerRecomputeState.trigger(() => { this.recomputeState(); });
+		consoleObservableLogger.debug('<<< Exiting delayedRecomputeState()');
 	}
 
 	private recomputeActive() { this._outlineDataSourceReference?.object?.recomputeActive(); }
 	private delayedRecomputeActive() {
+		consoleObservableLogger.debug('>>> Entering delayedRecomputeActive()');
 		this.delayerRecomputeActive.trigger(() => { this.recomputeActive(); });
+		consoleObservableLogger.debug('<<< Exiting delayedRecomputeActive()');
 	}
 
 	async reveal(entry: OutlineEntry, options: IEditorOptions, sideBySide: boolean): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering reveal(entry=${entry},options=${options},sideBySide=${sideBySide})`);
 		const notebookEditorOptions: INotebookEditorOptions = {
 			...options,
 			override: this._editor.input?.editorId,
@@ -748,17 +839,22 @@ export class NotebookCellOutline implements IOutline<OutlineEntry> {
 			resource: entry.cell.uri,
 			options: notebookEditorOptions,
 		}, sideBySide ? SIDE_GROUP : undefined);
+		consoleObservableLogger.debug(`<<< Exiting reveal(entry=${entry},options=${options},sideBySide=${sideBySide})`);
 	}
 
 	preview(entry: OutlineEntry): IDisposable {
 		const widget = this._editor.getControl();
+		consoleObservableLogger.debug(`preview(entry=${entry}): widget → ${widget}`);
 		if (!widget) {
+			consoleObservableLogger.debug(`>>> Entering preview(entry=${entry})`);
+			consoleObservableLogger.debug(`<<< Exiting preview(entry=${entry})`);
 			return Disposable.None;
 		}
 
 
 		if (entry.range) {
 			const range = Range.lift(entry.range);
+			consoleObservableLogger.debug(`preview(entry=${entry}): range → ${range}`);
 			widget.revealRangeInCenterIfOutsideViewportAsync(entry.cell, range);
 		} else {
 			widget.revealInCenterIfOutsideViewport(entry.cell);
@@ -803,10 +899,14 @@ export class NotebookCellOutline implements IOutline<OutlineEntry> {
 
 	captureViewState(): IDisposable {
 		const widget = this._editor.getControl();
+		consoleObservableLogger.debug(`captureViewState(): widget → ${widget}`);
+		consoleObservableLogger.debug('>>> Entering captureViewState()');
 		const viewState = widget?.getEditorViewState();
+		consoleObservableLogger.debug(`captureViewState(): viewState → ${viewState}`);
 		return toDisposable(() => {
 			if (viewState) {
 				widget?.restoreListViewState(viewState);
+				consoleObservableLogger.debug('<<< Exiting captureViewState()');
 			}
 		});
 	}
@@ -828,11 +928,15 @@ export class NotebookOutlineCreator implements IOutlineCreator<NotebookEditor, O
 		@IOutlineService outlineService: IOutlineService,
 		@IInstantiationService private readonly _instantiationService: IInstantiationService
 	) {
+		consoleObservableLogger.debug(`>>> Entering constructor(outlineService=${outlineService},_instantiationService=${_instantiationService})`);
 		const reg = outlineService.registerOutlineCreator(this);
 		this.dispose = () => reg.dispose();
+		consoleObservableLogger.debug(`<<< Exiting constructor(outlineService=${outlineService},_instantiationService=${_instantiationService})`);
 	}
 
 	matches(candidate: IEditorPane): candidate is NotebookEditor {
+		consoleObservableLogger.debug(`>>> Entering matches(candidate=${candidate})`);
+		consoleObservableLogger.debug(`<<< Exiting matches(candidate=${candidate})`);
 		return candidate.getId() === NotebookEditor.ID;
 	}
 
@@ -916,9 +1020,12 @@ registerAction2(class ToggleShowMarkdownHeadersOnly extends Action2 {
 	}
 
 	run(accessor: ServicesAccessor, ...args: unknown[]) {
+		consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor},args=${args})`);
 		const configurationService = accessor.get(IConfigurationService);
 		const showMarkdownHeadersOnly = configurationService.getValue<boolean>(NotebookSetting.outlineShowMarkdownHeadersOnly);
+		consoleObservableLogger.debug(`run(accessor=${accessor},args=${args}): showMarkdownHeadersOnly → ${showMarkdownHeadersOnly}`);
 		configurationService.updateValue(NotebookSetting.outlineShowMarkdownHeadersOnly, !showMarkdownHeadersOnly);
+		consoleObservableLogger.debug(`<<< Exiting run(accessor=${accessor},args=${args})`);
 	}
 });
 
@@ -942,6 +1049,7 @@ registerAction2(class ToggleCodeCellEntries extends Action2 {
 	run(accessor: ServicesAccessor, ...args: unknown[]) {
 		const configurationService = accessor.get(IConfigurationService);
 		const showCodeCells = configurationService.getValue<boolean>(NotebookSetting.outlineShowCodeCells);
+		consoleObservableLogger.debug(`run(accessor=${accessor},args=${args}): showCodeCells → ${showCodeCells}`);
 		configurationService.updateValue(NotebookSetting.outlineShowCodeCells, !showCodeCells);
 	}
 });
@@ -966,6 +1074,8 @@ registerAction2(class ToggleCodeCellSymbolEntries extends Action2 {
 	run(accessor: ServicesAccessor, ...args: unknown[]) {
 		const configurationService = accessor.get(IConfigurationService);
 		const showCodeCellSymbols = configurationService.getValue<boolean>(NotebookSetting.outlineShowCodeCellSymbols);
+		consoleObservableLogger.debug(`run(accessor=${accessor},args=${args}): configurationService → ${configurationService}`);
+		consoleObservableLogger.debug(`run(accessor=${accessor},args=${args}): showCodeCellSymbols → ${showCodeCellSymbols}`);
 		configurationService.updateValue(NotebookSetting.outlineShowCodeCellSymbols, !showCodeCellSymbols);
 	}
 });

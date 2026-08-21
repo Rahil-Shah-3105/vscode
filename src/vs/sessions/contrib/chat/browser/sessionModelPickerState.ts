@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -33,6 +34,8 @@ export interface ISessionModelSelectionState {
 }
 
 export function normalizeModelPickerOptions(options: ISessionModelPickerOptions | undefined): INormalizedSessionModelPickerOptions {
+	consoleObservableLogger.debug(`>>> Entering normalizeModelPickerOptions(options=${options})`);
+	consoleObservableLogger.debug(`<<< Exiting normalizeModelPickerOptions(options=${options})`);
 	return {
 		...DEFAULT_MODEL_PICKER_OPTIONS,
 		...options,

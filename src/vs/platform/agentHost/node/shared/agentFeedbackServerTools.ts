@@ -12,6 +12,7 @@ import { ActionType } from '../../common/state/protocol/common/actions.js';
 import { parseChatUri, type Annotation, type AnnotationsState, type StringOrMarkdown, type TextRange, type ToolDefinition } from '../../common/state/sessionState.js';
 import type { AgentHostStateManager } from '../agentHostStateManager.js';
 import type { IServerToolDisplay, IServerToolDisplayResult, IServerToolGroup } from './agentServerToolHost.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 
 /**
  * Server-side implementation of the agent feedback ("comments") tools.
@@ -52,6 +53,8 @@ const feedbackConfirmationToolNames: ReadonlySet<string> = new Set([viewUnreview
 
 /** Whether the feedback server tool has a confirmation UI when not auto-approved. */
 export function feedbackToolRequiresConfirmation(toolName: string): boolean {
+	consoleObservableLogger.debug(`>>> Entering feedbackToolRequiresConfirmation(toolName=${toolName})`);
+	consoleObservableLogger.debug(`<<< Exiting feedbackToolRequiresConfirmation(toolName=${toolName})`);
 	return feedbackConfirmationToolNames.has(toolName);
 }
 
@@ -198,6 +201,8 @@ interface IResolveCommentsArgs {
 
 function getRequiredString(value: unknown, field: string, toolName: string): string {
 	if (typeof value !== 'string' || value.length === 0) {
+		consoleObservableLogger.debug(`>>> Entering getRequiredString(value=${value},field=${field},toolName=${toolName})`);
+	consoleObservableLogger.debug(`<<< Exiting getRequiredString(value=${value},field=${field},toolName=${toolName})`);
 		throw new Error(`Invalid ${toolName} input: ${field} must be a non-empty string.`);
 	}
 	return value;
@@ -205,6 +210,8 @@ function getRequiredString(value: unknown, field: string, toolName: string): str
 
 function getRequiredPositiveInteger(value: unknown, field: string, toolName: string): number {
 	if (typeof value !== 'number' || !Number.isInteger(value) || value < 1) {
+		consoleObservableLogger.debug(`>>> Entering getRequiredPositiveInteger(value=${value},field=${field},toolName=${toolName})`);
+	consoleObservableLogger.debug(`<<< Exiting getRequiredPositiveInteger(value=${value},field=${field},toolName=${toolName})`);
 		throw new Error(`Invalid ${toolName} input: ${field} must be a positive integer.`);
 	}
 	return value;
@@ -212,9 +219,14 @@ function getRequiredPositiveInteger(value: unknown, field: string, toolName: str
 
 function getAddCommentArgs(rawArgs: unknown): { resourceUri: string; range: IOneBasedRange; text: string } {
 	const args = (rawArgs ?? {}) as IAddCommentArgs;
+	consoleObservableLogger.debug(`getAddCommentArgs(rawArgs=${rawArgs}): args → ${args}`);
 	const resourceUri = getRequiredString(args.resourceUri, 'resourceUri', addCommentToolName);
+	consoleObservableLogger.debug(`getAddCommentArgs(rawArgs=${rawArgs}): resourceUri → ${resourceUri}`);
 	const text = getRequiredString(args.text, 'text', addCommentToolName);
+	consoleObservableLogger.debug(`getAddCommentArgs(rawArgs=${rawArgs}): text → ${text}`);
 	if (!args.range || typeof args.range !== 'object' || Array.isArray(args.range)) {
+		consoleObservableLogger.debug(`>>> Entering getAddCommentArgs(rawArgs=${rawArgs})`);
+		consoleObservableLogger.debug(`<<< Exiting getAddCommentArgs(rawArgs=${rawArgs})`);
 		throw new Error(`Invalid ${addCommentToolName} input: range must be an object.`);
 	}
 	const range = args.range as Partial<IOneBasedRange>;
@@ -232,6 +244,8 @@ function getAddCommentArgs(rawArgs: unknown): { resourceUri: string; range: IOne
 
 function getUniqueCommentIds(value: unknown, toolName: string): readonly string[] {
 	if (!Array.isArray(value) || value.length === 0) {
+		consoleObservableLogger.debug(`>>> Entering getUniqueCommentIds(value=${value},toolName=${toolName})`);
+		consoleObservableLogger.debug(`<<< Exiting getUniqueCommentIds(value=${value},toolName=${toolName})`);
 		throw new Error(`Invalid ${toolName} input: commentIds must be a non-empty string array.`);
 	}
 	const ids: string[] = [];
@@ -243,6 +257,8 @@ function getUniqueCommentIds(value: unknown, toolName: string): readonly string[
 
 function getResolvedFlag(value: unknown): boolean {
 	if (value === undefined) {
+		consoleObservableLogger.debug(`>>> Entering getResolvedFlag(value=${value})`);
+		consoleObservableLogger.debug(`<<< Exiting getResolvedFlag(value=${value})`);
 		return true;
 	}
 	if (typeof value !== 'boolean') {
@@ -253,6 +269,8 @@ function getResolvedFlag(value: unknown): boolean {
 
 function getIncludeResolvedFlag(value: unknown): boolean {
 	if (value === undefined) {
+		consoleObservableLogger.debug(`>>> Entering getIncludeResolvedFlag(value=${value})`);
+		consoleObservableLogger.debug(`<<< Exiting getIncludeResolvedFlag(value=${value})`);
 		return false;
 	}
 	if (typeof value !== 'boolean') {
@@ -264,6 +282,8 @@ function getIncludeResolvedFlag(value: unknown): boolean {
 // --- Annotation <-> feedback conversion ---------------------------------------
 
 function toTextRange(range: IOneBasedRange): TextRange {
+	consoleObservableLogger.debug(`>>> Entering toTextRange(range=${range})`);
+	consoleObservableLogger.debug(`<<< Exiting toTextRange(range=${range})`);
 	return {
 		start: { line: range.startLineNumber - 1, character: range.startColumn - 1 },
 		end: { line: range.endLineNumber - 1, character: range.endColumn - 1 },
@@ -272,6 +292,8 @@ function toTextRange(range: IOneBasedRange): TextRange {
 
 function fromTextRange(range: TextRange | undefined): IOneBasedRange {
 	if (!range) {
+		consoleObservableLogger.debug(`>>> Entering fromTextRange(range=${range})`);
+	consoleObservableLogger.debug(`<<< Exiting fromTextRange(range=${range})`);
 		return { startLineNumber: 1, startColumn: 1, endLineNumber: 1, endColumn: 1 };
 	}
 	return {
@@ -283,10 +305,14 @@ function fromTextRange(range: TextRange | undefined): IOneBasedRange {
 }
 
 function entryText(text: StringOrMarkdown): string {
+	consoleObservableLogger.debug(`>>> Entering entryText(text=${text})`);
+	consoleObservableLogger.debug(`<<< Exiting entryText(text=${text})`);
 	return typeof text === 'string' ? text : text.markdown;
 }
 
 function readMeta(annotation: Annotation): IFeedbackAnnotationMeta | undefined {
+	consoleObservableLogger.debug(`>>> Entering readMeta(annotation=${annotation})`);
+	consoleObservableLogger.debug(`<<< Exiting readMeta(annotation=${annotation})`);
 	return readFeedbackAnnotationMeta(annotation);
 }
 
@@ -307,12 +333,14 @@ interface ISerializedComment {
 }
 
 function serializeComment(annotation: Annotation): ISerializedComment {
+	consoleObservableLogger.debug(`>>> Entering serializeComment(annotation=${annotation})`);
 	const entries = annotation.entries ?? [];
 	const meta = readMeta(annotation);
 	const replies = entries.slice(1).map((entry, index): ISerializedReply => ({
 		author: resolveFeedbackEntryAuthor(entry, index + 1, meta?.kind),
 		text: entryText(entry.text),
 	}));
+	consoleObservableLogger.debug(`<<< Exiting serializeComment(annotation=${annotation})`);
 	return {
 		id: annotation.id,
 		resourceUri: annotation.resource,
@@ -331,6 +359,7 @@ function serializeComment(annotation: Annotation): ISerializedComment {
  * yet). Mirrors the client `getListableFeedback` behavior.
  */
 function listableAnnotations(state: AnnotationsState): Annotation[] {
+	consoleObservableLogger.debug(`>>> Entering listableAnnotations(state=${state})`);
 	return state.annotations.filter(annotation => {
 		const meta = readMeta(annotation);
 		// The annotations channel is generic and may carry annotations produced
@@ -338,6 +367,8 @@ function listableAnnotations(state: AnnotationsState): Annotation[] {
 		// feedback comments; the feedback tools must never list, delete, or
 		// resolve unrelated annotations.
 		if (!meta || !annotation.entries?.length) {
+			consoleObservableLogger.debug(`listableAnnotations(state=${state}): meta → ${meta}`);
+			consoleObservableLogger.debug(`<<< Exiting listableAnnotations(state=${state})`);
 			return false;
 		}
 		const effectiveState = annotation.resolved ? 'resolved' : (meta.state ?? 'accepted');
@@ -354,9 +385,12 @@ function listableAnnotations(state: AnnotationsState): Annotation[] {
  * or a manual accept) is excluded.
  */
 function pendingRevealAnnotations(state: AnnotationsState): Annotation[] {
+	consoleObservableLogger.debug(`>>> Entering pendingRevealAnnotations(state=${state})`);
 	return state.annotations.filter(annotation => {
 		const meta = readMeta(annotation);
 		if (!meta || !annotation.entries?.length) {
+			consoleObservableLogger.debug(`pendingRevealAnnotations(state=${state}): meta → ${meta}`);
+			consoleObservableLogger.debug(`<<< Exiting pendingRevealAnnotations(state=${state})`);
 			return false;
 		}
 		return REVIEWABLE_FEEDBACK_KINDS.has(meta.kind) && meta.pendingAgentReveal === true;
@@ -366,7 +400,10 @@ function pendingRevealAnnotations(state: AnnotationsState): Annotation[] {
 /** Returns a copy of {@link annotation} with the {@link IFeedbackAnnotationMeta.pendingAgentReveal} flag cleared. */
 function clearPendingReveal(annotation: Annotation): Annotation {
 	const meta = readMeta(annotation);
+	consoleObservableLogger.debug(`clearPendingReveal(annotation=${annotation}): meta → ${meta}`);
 	if (!meta) {
+		consoleObservableLogger.debug(`>>> Entering clearPendingReveal(annotation=${annotation})`);
+		consoleObservableLogger.debug(`<<< Exiting clearPendingReveal(annotation=${annotation})`);
 		return annotation;
 	}
 	const nextMeta: IFeedbackAnnotationMeta = { ...meta, pendingAgentReveal: undefined };
@@ -376,7 +413,10 @@ function clearPendingReveal(annotation: Annotation): Annotation {
 /** Returns a copy of {@link annotation} in the submitted state. */
 function markSubmitted(annotation: Annotation): Annotation {
 	const meta = readMeta(annotation);
+	consoleObservableLogger.debug(`markSubmitted(annotation=${annotation}): meta → ${meta}`);
 	if (!meta) {
+		consoleObservableLogger.debug(`>>> Entering markSubmitted(annotation=${annotation})`);
+		consoleObservableLogger.debug(`<<< Exiting markSubmitted(annotation=${annotation})`);
 		return annotation;
 	}
 	const nextMeta: IFeedbackAnnotationMeta = { ...meta, state: 'submitted', pendingAgentReveal: undefined };
@@ -389,9 +429,12 @@ function markSubmitted(annotation: Annotation): Annotation {
  * {@link listCommentsToolName} note.
  */
 function createdReviewableAnnotations(state: AnnotationsState): Annotation[] {
+	consoleObservableLogger.debug(`>>> Entering createdReviewableAnnotations(state=${state})`);
 	return state.annotations.filter(annotation => {
 		const meta = readMeta(annotation);
 		if (!meta || !annotation.entries?.length) {
+			consoleObservableLogger.debug(`createdReviewableAnnotations(state=${state}): meta → ${meta}`);
+			consoleObservableLogger.debug(`<<< Exiting createdReviewableAnnotations(state=${state})`);
 			return false;
 		}
 		return REVIEWABLE_FEEDBACK_KINDS.has(meta.kind) && !annotation.resolved && (meta.state ?? 'accepted') === 'created';
@@ -399,6 +442,8 @@ function createdReviewableAnnotations(state: AnnotationsState): Annotation[] {
 }
 
 function hasRevealableComments(state: AnnotationsState): boolean {
+	consoleObservableLogger.debug(`>>> Entering hasRevealableComments(state=${state})`);
+	consoleObservableLogger.debug(`<<< Exiting hasRevealableComments(state=${state})`);
 	return pendingRevealAnnotations(state).length > 0 || createdReviewableAnnotations(state).length > 0;
 }
 
@@ -410,13 +455,16 @@ function hasRevealableComments(state: AnnotationsState): boolean {
  */
 function buildUnreviewedCommentsNote(state: AnnotationsState): string | undefined {
 	const created = createdReviewableAnnotations(state);
+	consoleObservableLogger.debug(`buildUnreviewedCommentsNote(state=${state}): created → ${created}`);
 	if (!created.length) {
+		consoleObservableLogger.debug(`>>> Entering buildUnreviewedCommentsNote(state=${state})`);
 		return undefined;
 	}
 	let prCount = 0;
 	let codeReviewCount = 0;
 	for (const annotation of created) {
 		const kind = readMeta(annotation)?.kind;
+		consoleObservableLogger.debug(`buildUnreviewedCommentsNote(state=${state}): kind → ${kind}`);
 		if (kind === 'prReview') {
 			prCount++;
 		} else if (kind === 'codeReview') {
@@ -431,7 +479,9 @@ function buildUnreviewedCommentsNote(state: AnnotationsState): string | undefine
 		clauses.push(`${codeReviewCount} code review comment${codeReviewCount === 1 ? '' : 's'}`);
 	}
 	const subject = clauses.join(' and ');
+	consoleObservableLogger.debug(`buildUnreviewedCommentsNote(state=${state}): subject → ${subject}`);
 	const verb = created.length === 1 ? 'is' : 'are';
+	consoleObservableLogger.debug(`buildUnreviewedCommentsNote(state=${state}): verb → ${verb}`);
 	return `There ${verb} ${subject} which the user has not reviewed yet. If the user wants you to tackle them, call the \`${viewUnreviewedCommentsToolName}\` tool to view them.`;
 }
 
@@ -537,6 +587,7 @@ export function applyFeedbackTool(state: AnnotationsState, sessionResource: stri
 			const notFound: string[] = [];
 			for (const id of ids) {
 				if (existing.has(id)) {
+					consoleObservableLogger.debug(`applyFeedbackTool(state=${state},sessionResource=${sessionResource},toolName=${toolName},rawArgs=${rawArgs}): payload.note → ${payload.note}`);
 					actions.push({ type: ActionType.AnnotationsRemoved, annotationId: id });
 					deleted.push(id);
 				} else {
@@ -560,11 +611,16 @@ export function applyFeedbackTool(state: AnnotationsState, sessionResource: stri
 			const notFound: string[] = [];
 			for (const id of ids) {
 				const annotation = existing.get(id);
+				consoleObservableLogger.debug(`applyFeedbackTool(state=${state},sessionResource=${sessionResource},toolName=${toolName},rawArgs=${rawArgs}): args → ${args}`);
+				consoleObservableLogger.debug(`applyFeedbackTool(state=${state},sessionResource=${sessionResource},toolName=${toolName},rawArgs=${rawArgs}): annotation → ${annotation}`);
+				consoleObservableLogger.debug(`applyFeedbackTool(state=${state},sessionResource=${sessionResource},toolName=${toolName},rawArgs=${rawArgs}): ids → ${ids}`);
+				consoleObservableLogger.debug(`applyFeedbackTool(state=${state},sessionResource=${sessionResource},toolName=${toolName},rawArgs=${rawArgs}): listable → ${listable}`);
 				if (!annotation) {
 					notFound.push(id);
 					continue;
 				}
 				const meta = readMeta(annotation);
+				consoleObservableLogger.debug(`applyFeedbackTool(state=${state},sessionResource=${sessionResource},toolName=${toolName},rawArgs=${rawArgs}): existing → ${existing}`);
 				const nextMeta: IFeedbackAnnotationMeta = {
 					...meta,
 					kind: meta?.kind ?? 'user',
@@ -577,6 +633,7 @@ export function applyFeedbackTool(state: AnnotationsState, sessionResource: stri
 					_meta: { ...annotation._meta, [FEEDBACK_ANNOTATION_META_KEY]: nextMeta },
 				};
 				actions.push({ type: ActionType.AnnotationsSet, annotation: nextAnnotation });
+				consoleObservableLogger.debug(`applyFeedbackTool(state=${state},sessionResource=${sessionResource},toolName=${toolName},rawArgs=${rawArgs}): resolved → ${resolved}`);
 				updated.push(id);
 			}
 			const comments = listable.map(a => updated.includes(a.id) ? serializeComment({ ...a, resolved }) : serializeComment(a));
@@ -585,6 +642,7 @@ export function applyFeedbackTool(state: AnnotationsState, sessionResource: stri
 				result: JSON.stringify({ resolved, updatedCommentIds: updated, notFoundCommentIds: notFound, comments }, undefined, 2),
 			};
 		}
+		consoleObservableLogger.debug(`<<< Exiting applyFeedbackTool(state=${state},sessionResource=${sessionResource},toolName=${toolName},rawArgs=${rawArgs})`);
 		default:
 			throw new Error(`Unknown feedback server tool: ${toolName}`);
 	}
@@ -633,6 +691,7 @@ function getFeedbackToolDisplay(toolName: string, _args: unknown, _result?: ISer
 				invocationMessage: localize('toolInvoke.viewUnreviewedComments', "View comments"),
 			};
 		default:
+			consoleObservableLogger.debug(`<<< Exiting getFeedbackToolDisplay(toolName=${toolName},_args=${_args},_result=${_result})`);
 			return undefined;
 	}
 }
@@ -648,24 +707,35 @@ function getFeedbackToolDisplay(toolName: string, _args: unknown, _result?: ISer
 export const feedbackServerToolGroup: IServerToolGroup = {
 	definitions: feedbackServerToolDefinitions,
 	isEnabled(): boolean {
+		consoleObservableLogger.debug('>>> Entering isEnabled()');
+		consoleObservableLogger.debug('<<< Exiting isEnabled()');
 		return true;
 	},
 	canRequireConfirmation(toolName): boolean {
+		consoleObservableLogger.debug(`>>> Entering canRequireConfirmation(toolName=${toolName})`);
+		consoleObservableLogger.debug(`<<< Exiting canRequireConfirmation(toolName=${toolName})`);
 		return feedbackToolRequiresConfirmation(toolName);
 	},
 	requiresConfirmation(stateManager, context, toolName): boolean {
 		if (!feedbackToolRequiresConfirmation(toolName)) {
+			consoleObservableLogger.debug(`>>> Entering requiresConfirmation(stateManager=${stateManager},context=${context},toolName=${toolName})`);
+		consoleObservableLogger.debug(`<<< Exiting requiresConfirmation(stateManager=${stateManager},context=${context},toolName=${toolName})`);
 			return false;
 		}
 		return hasRevealableComments(getFeedbackToolState(stateManager, context.chatUri).state);
 	},
 	getDisplay(toolName, args, result): IServerToolDisplay | undefined {
+		consoleObservableLogger.debug(`>>> Entering getDisplay(toolName=${toolName},args=${args},result=${result})`);
+		consoleObservableLogger.debug(`<<< Exiting getDisplay(toolName=${toolName},args=${args},result=${result})`);
 		return getFeedbackToolDisplay(toolName, args, result);
 	},
 	execute(stateManager, context, toolName, rawArgs): string {
 		const { mainSessionUri, annotationsUri, state } = getFeedbackToolState(stateManager, context.chatUri);
 		const outcome = applyFeedbackTool(state, mainSessionUri, toolName, rawArgs);
+		consoleObservableLogger.debug(`execute(stateManager=${stateManager},context=${context},toolName=${toolName},rawArgs=${rawArgs}): outcome → ${outcome}`);
 		for (const action of outcome.actions) {
+			consoleObservableLogger.debug(`>>> Entering execute(stateManager=${stateManager},context=${context},toolName=${toolName},rawArgs=${rawArgs})`);
+			consoleObservableLogger.debug(`<<< Exiting execute(stateManager=${stateManager},context=${context},toolName=${toolName},rawArgs=${rawArgs})`);
 			stateManager.dispatchServerAction(annotationsUri, action);
 		}
 		return outcome.result;
@@ -673,10 +743,15 @@ export const feedbackServerToolGroup: IServerToolGroup = {
 };
 
 function getFeedbackToolState(stateManager: AgentHostStateManager, chatUri: string): { mainSessionUri: string; annotationsUri: string; state: AnnotationsState } {
+	consoleObservableLogger.debug(`>>> Entering getFeedbackToolState(stateManager=${stateManager},chatUri=${chatUri})`);
 	// Peer chats share feedback with their owning session.
 	const mainSessionUri = parseChatUri(chatUri)?.session ?? chatUri;
+	consoleObservableLogger.debug(`getFeedbackToolState(stateManager=${stateManager},chatUri=${chatUri}): mainSessionUri → ${mainSessionUri}`);
 	const annotationsUri = buildAnnotationsUri(mainSessionUri);
+	consoleObservableLogger.debug(`getFeedbackToolState(stateManager=${stateManager},chatUri=${chatUri}): annotationsUri → ${annotationsUri}`);
 	const snapshot = stateManager.getSnapshot(annotationsUri);
+	consoleObservableLogger.debug(`getFeedbackToolState(stateManager=${stateManager},chatUri=${chatUri}): snapshot → ${snapshot}`);
 	const state = (snapshot?.state as AnnotationsState | undefined) ?? { annotations: [] };
+	consoleObservableLogger.debug(`<<< Exiting getFeedbackToolState(stateManager=${stateManager},chatUri=${chatUri})`);
 	return { mainSessionUri, annotationsUri, state };
 }

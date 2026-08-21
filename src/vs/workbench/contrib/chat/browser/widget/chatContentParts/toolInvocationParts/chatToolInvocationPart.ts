@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import * as dom from '../../../../../../../base/browser/dom.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { Emitter } from '../../../../../../../base/common/event.js';
 import { Disposable, DisposableStore, IDisposable, MutableDisposable } from '../../../../../../../base/common/lifecycle.js';
 import { autorun, constObservable, derivedOpts, IObservable } from '../../../../../../../base/common/observable.js';
@@ -48,6 +49,8 @@ import { ChatOtherClientToolProgressPart } from './chatOtherClientToolProgressPa
  */
 function mcpAppRenderDataEquals(a: IMcpAppRenderData | undefined, b: IMcpAppRenderData | undefined): boolean {
 	if (a === b) {
+		consoleObservableLogger.debug(`>>> Entering mcpAppRenderDataEquals(a=${a},b=${b})`);
+		consoleObservableLogger.debug(`<<< Exiting mcpAppRenderDataEquals(a=${a},b=${b})`);
 		return true;
 	}
 	if (!a || !b) {
@@ -66,10 +69,14 @@ function mcpAppRenderDataEquals(a: IMcpAppRenderData | undefined, b: IMcpAppRend
 }
 
 export function shouldRenderSessionCreatedResult(toolSpecificDataKind: string | undefined, isResponseComplete: boolean): boolean {
+	consoleObservableLogger.debug(`>>> Entering shouldRenderSessionCreatedResult(toolSpecificDataKind=${toolSpecificDataKind},isResponseComplete=${isResponseComplete})`);
+	consoleObservableLogger.debug(`<<< Exiting shouldRenderSessionCreatedResult(toolSpecificDataKind=${toolSpecificDataKind},isResponseComplete=${isResponseComplete})`);
 	return toolSpecificDataKind === 'sessionCreated' && isResponseComplete;
 }
 
 export function shouldRenderGeneratedImageResult(toolSpecificDataKind: string | undefined, isResponseComplete: boolean): boolean {
+	consoleObservableLogger.debug(`>>> Entering shouldRenderGeneratedImageResult(toolSpecificDataKind=${toolSpecificDataKind},isResponseComplete=${isResponseComplete})`);
+	consoleObservableLogger.debug(`<<< Exiting shouldRenderGeneratedImageResult(toolSpecificDataKind=${toolSpecificDataKind},isResponseComplete=${isResponseComplete})`);
 	return toolSpecificDataKind === 'generatedImage' && isResponseComplete;
 }
 
@@ -134,6 +141,7 @@ export class ChatToolInvocationPart extends Disposable implements IChatContentPa
 			const sessionResource = context.element.sessionResource;
 			const todos = toolInvocation.toolSpecificData.todoList.map((todo, index) => {
 				const parsedId = parseInt(todo.id, 10);
+				consoleObservableLogger.debug(`constructor(toolInvocation=${toolInvocation},context=${context},renderer=${renderer},listPool=${listPool},editorPool=${editorPool},currentWidthDelegate=${currentWidthDelegate},announcedToolProgressKeys=${announcedToolProgressKeys},codeBlockStartIndex=${codeBlockStartIndex},instantiationService=${instantiationService},chatTodoListService=${chatTodoListService}): parsedId → ${parsedId}`);
 				const id = Number.isNaN(parsedId) ? index + 1 : parsedId;
 				return {
 					id,
@@ -147,15 +155,21 @@ export class ChatToolInvocationPart extends Disposable implements IChatContentPa
 		let appData: IObservable<IMcpAppRenderData | undefined> = constObservable(undefined);
 		if (toolInvocation.kind === 'toolInvocation') {
 			let previousState = toolInvocation.state.get();
+			consoleObservableLogger.debug(`constructor(toolInvocation=${toolInvocation},context=${context},renderer=${renderer},listPool=${listPool},editorPool=${editorPool},currentWidthDelegate=${currentWidthDelegate},announcedToolProgressKeys=${announcedToolProgressKeys},codeBlockStartIndex=${codeBlockStartIndex},instantiationService=${instantiationService},chatTodoListService=${chatTodoListService}): previousState → ${previousState}`);
 			let previousDataKind = toolInvocation.toolSpecificDataKind.get();
+			consoleObservableLogger.debug(`constructor(toolInvocation=${toolInvocation},context=${context},renderer=${renderer},listPool=${listPool},editorPool=${editorPool},currentWidthDelegate=${currentWidthDelegate},announcedToolProgressKeys=${announcedToolProgressKeys},codeBlockStartIndex=${codeBlockStartIndex},instantiationService=${instantiationService},chatTodoListService=${chatTodoListService}): previousDataKind → ${previousDataKind}`);
 			let previousToolSpecificData = toolInvocation.toolSpecificData;
+			consoleObservableLogger.debug(`constructor(toolInvocation=${toolInvocation},context=${context},renderer=${renderer},listPool=${listPool},editorPool=${editorPool},currentWidthDelegate=${currentWidthDelegate},announcedToolProgressKeys=${announcedToolProgressKeys},codeBlockStartIndex=${codeBlockStartIndex},instantiationService=${instantiationService},chatTodoListService=${chatTodoListService}): previousToolSpecificData → ${previousToolSpecificData}`);
 			this._register(autorun(reader => {
 				const state = toolInvocation.state.read(reader);
 				const dataKind = toolInvocation.toolSpecificDataKind.read(reader);
+				consoleObservableLogger.debug(`constructor(toolInvocation=${toolInvocation},context=${context},renderer=${renderer},listPool=${listPool},editorPool=${editorPool},currentWidthDelegate=${currentWidthDelegate},announcedToolProgressKeys=${announcedToolProgressKeys},codeBlockStartIndex=${codeBlockStartIndex},instantiationService=${instantiationService},chatTodoListService=${chatTodoListService}): dataKind → ${dataKind}`);
 				const toolSpecificData = toolInvocation.toolSpecificData;
 				const stateChanged = state.type !== previousState.type;
 				const dataKindChanged = dataKind !== previousDataKind;
+				consoleObservableLogger.debug(`constructor(toolInvocation=${toolInvocation},context=${context},renderer=${renderer},listPool=${listPool},editorPool=${editorPool},currentWidthDelegate=${currentWidthDelegate},announcedToolProgressKeys=${announcedToolProgressKeys},codeBlockStartIndex=${codeBlockStartIndex},instantiationService=${instantiationService},chatTodoListService=${chatTodoListService}): dataKindChanged → ${dataKindChanged}`);
 				const dataChanged = state !== previousState && toolSpecificData !== previousToolSpecificData;
+				consoleObservableLogger.debug(`constructor(toolInvocation=${toolInvocation},context=${context},renderer=${renderer},listPool=${listPool},editorPool=${editorPool},currentWidthDelegate=${currentWidthDelegate},announcedToolProgressKeys=${announcedToolProgressKeys},codeBlockStartIndex=${codeBlockStartIndex},instantiationService=${instantiationService},chatTodoListService=${chatTodoListService}): dataChanged → ${dataChanged}`);
 				const confirmationMessagesChanged = state.type === IChatToolInvocation.StateKind.WaitingForConfirmation
 					&& previousState.type === IChatToolInvocation.StateKind.WaitingForConfirmation
 					&& state.confirmationMessages !== previousState.confirmationMessages;
@@ -192,6 +206,7 @@ export class ChatToolInvocationPart extends Disposable implements IChatContentPa
 			const data = this.getMcpAppRenderData();
 			if (data) {
 				const outcome = IChatToolInvocation.executionConfirmedOrDenied(toolInvocation, undefined);
+				consoleObservableLogger.debug(`constructor(toolInvocation=${toolInvocation},context=${context},renderer=${renderer},listPool=${listPool},editorPool=${editorPool},currentWidthDelegate=${currentWidthDelegate},announcedToolProgressKeys=${announcedToolProgressKeys},codeBlockStartIndex=${codeBlockStartIndex},instantiationService=${instantiationService},chatTodoListService=${chatTodoListService}): outcome → ${outcome}`);
 				appData = constObservable(!!outcome && outcome.type !== ToolConfirmKind.Denied && outcome.type !== ToolConfirmKind.Skipped ? data : undefined);
 			}
 		}
@@ -201,10 +216,12 @@ export class ChatToolInvocationPart extends Disposable implements IChatContentPa
 		// when the model changes, or trying to make the model immutable and swap out one content part for a new one based on user actions in the view.
 		// Note that `node.replaceWith` is used to ensure order is preserved when an mpc app is present.
 		const partStore = this._register(new DisposableStore());
+		consoleObservableLogger.debug(`constructor(toolInvocation=${toolInvocation},context=${context},renderer=${renderer},listPool=${listPool},editorPool=${editorPool},currentWidthDelegate=${currentWidthDelegate},announcedToolProgressKeys=${announcedToolProgressKeys},codeBlockStartIndex=${codeBlockStartIndex},instantiationService=${instantiationService},chatTodoListService=${chatTodoListService}): partStore → ${partStore}`);
 		let subPartDomNode: HTMLElement = document.createElement('div');
 		this.domNode.appendChild(subPartDomNode);
 
 		const render = () => {
+			consoleObservableLogger.debug('>>> Entering render()');
 			partStore.clear();
 
 			if (toolInvocation.presentation === ToolInvocationPresentation.Hidden || (toolInvocation.presentation === ToolInvocationPresentation.HiddenAfterComplete && IChatToolInvocation.isComplete(toolInvocation))) {
@@ -231,6 +248,7 @@ export class ChatToolInvocationPart extends Disposable implements IChatContentPa
 			if (this.subPart instanceof ChatGeneratedImageResultSubPart) {
 				partStore.add(this.subPart.onDidChangeHeight(() => this._onDidChangeHeight.fire()));
 			}
+			consoleObservableLogger.debug('<<< Exiting render()');
 		};
 
 		let appDomNode: HTMLElement = document.createElement('div');
@@ -238,6 +256,7 @@ export class ChatToolInvocationPart extends Disposable implements IChatContentPa
 
 		this._register(autorun(r => {
 			const data = appData.read(r);
+			consoleObservableLogger.debug(`constructor(toolInvocation=${toolInvocation},context=${context},renderer=${renderer},listPool=${listPool},editorPool=${editorPool},currentWidthDelegate=${currentWidthDelegate},announcedToolProgressKeys=${announcedToolProgressKeys},codeBlockStartIndex=${codeBlockStartIndex},instantiationService=${instantiationService},chatTodoListService=${chatTodoListService}): data → ${data}`);
 			if (!data) {
 				this.mcpAppPart.clear();
 				dom.clearNode(appDomNode);
@@ -261,6 +280,7 @@ export class ChatToolInvocationPart extends Disposable implements IChatContentPa
 
 	private createToolInvocationSubPart(): BaseChatToolInvocationSubPart {
 		if (this.toolInvocation.kind === 'toolInvocation') {
+			consoleObservableLogger.debug('>>> Entering createToolInvocationSubPart()');
 			if (this.toolInvocation.otherClientToolCall && !IChatToolInvocation.isComplete(this.toolInvocation)) {
 				return this.instantiationService.createInstance(ChatOtherClientToolProgressPart, this.toolInvocation, this.renderer, this.announcedToolProgressKeys);
 			}
@@ -292,6 +312,7 @@ export class ChatToolInvocationPart extends Disposable implements IChatContentPa
 			}
 			if (state.type === IChatToolInvocation.StateKind.WaitingForPostApproval) {
 				return this.instantiationService.createInstance(ChatToolPostExecuteConfirmationPart, this.toolInvocation, this.context);
+			consoleObservableLogger.debug('<<< Exiting createToolInvocationSubPart()');
 			}
 		}
 
@@ -330,6 +351,7 @@ export class ChatToolInvocationPart extends Disposable implements IChatContentPa
 
 
 		const resultDetails = IChatToolInvocation.resultDetails(this.toolInvocation);
+		consoleObservableLogger.debug(`createToolInvocationSubPart(): resultDetails → ${resultDetails}`);
 		if (Array.isArray(resultDetails) && resultDetails.length) {
 			return this.instantiationService.createInstance(ChatResultListSubPart, this.toolInvocation, this.context, this.toolInvocation.pastTenseMessage ?? this.toolInvocation.invocationMessage, resultDetails, this.listPool);
 		}
@@ -380,6 +402,7 @@ export class ChatToolInvocationPart extends Disposable implements IChatContentPa
 	private getMcpAppRenderData(): IMcpAppRenderData | undefined {
 		const toolSpecificData = this.toolInvocation.toolSpecificData;
 		if (toolSpecificData?.kind === 'input' && toolSpecificData.mcpAppData) {
+			consoleObservableLogger.debug('>>> Entering getMcpAppRenderData()');
 			const rawInput = typeof toolSpecificData.rawInput === 'string'
 				? toolSpecificData.rawInput
 				: JSON.stringify(toolSpecificData.rawInput, null, 2);
@@ -395,13 +418,17 @@ export class ChatToolInvocationPart extends Disposable implements IChatContentPa
 	}
 
 	onDidRemount(): void {
+		consoleObservableLogger.debug('>>> Entering onDidRemount()');
 		this._onDidRemount.fire();
+		consoleObservableLogger.debug('<<< Exiting onDidRemount()');
 	}
 
 	hasSameContent(other: IChatRendererContent, followingContent: IChatRendererContent[], element: ChatTreeItem): boolean {
 		if ((other.kind === 'toolInvocation' || other.kind === 'toolInvocationSerialized')
 			&& other.toolSpecificData?.kind === 'subagent'
 			&& !other.subAgentInvocationId) {
+			consoleObservableLogger.debug(`>>> Entering hasSameContent(other=${other},followingContent=${followingContent},element=${element})`);
+			consoleObservableLogger.debug(`<<< Exiting hasSameContent(other=${other},followingContent=${followingContent},element=${element})`);
 			return false;
 		}
 		if ((other.kind === 'toolInvocation' || other.kind === 'toolInvocationSerialized')
@@ -416,6 +443,8 @@ export class ChatToolInvocationPart extends Disposable implements IChatContentPa
 	}
 
 	addDisposable(disposable: IDisposable): void {
+		consoleObservableLogger.debug(`>>> Entering addDisposable(disposable=${disposable})`);
 		this._register(disposable);
+		consoleObservableLogger.debug(`<<< Exiting addDisposable(disposable=${disposable})`);
 	}
 }

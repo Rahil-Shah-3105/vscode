@@ -1,3 +1,4 @@
+import logger from "./utils/logger.js";
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -22,7 +23,9 @@ export class GitQuickDiffProvider implements QuickDiffProvider {
 		this.logger.trace(`[Repository][provideOriginalResource] Resource: ${uri.toString()}`);
 
 		if (uri.scheme !== 'file') {
+			logger.debug(`>>> Entering provideOriginalResource(uri=${uri})`);
 			this.logger.trace(`[Repository][provideOriginalResource] Resource is not a file: ${uri.scheme}`);
+			logger.debug(`<<< Exiting provideOriginalResource(uri=${uri})`);
 			return undefined;
 		}
 
@@ -65,6 +68,7 @@ export class GitQuickDiffProvider implements QuickDiffProvider {
 		}
 
 		// Ignore path that is git ignored
+		const startTime: number = Date.now();
 		const ignored = await this.repository.checkIgnore([uri.fsPath]);
 		if (ignored.size > 0) {
 			this.logger.trace(`[Repository][provideOriginalResource] Resource is git ignored: ${uri.toString()}`);

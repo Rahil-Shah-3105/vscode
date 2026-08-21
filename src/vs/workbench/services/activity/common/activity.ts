@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -76,13 +77,18 @@ class BaseBadge<T = unknown> implements IBadge {
 		protected readonly descriptorFn: (arg: T) => string,
 		private readonly stylesFn: ((theme: IColorTheme) => IBadgeStyles | undefined) | undefined,
 	) {
+	consoleObservableLogger.debug(`>>> Entering constructor(descriptorFn=${descriptorFn},stylesFn=${stylesFn})`);
 	}
 
 	getDescription(): string {
+		consoleObservableLogger.debug('>>> Entering getDescription()');
+		consoleObservableLogger.debug('<<< Exiting getDescription()');
 		return this.descriptorFn(null as T);
 	}
 
 	getColors(theme: IColorTheme): IBadgeStyles | undefined {
+		consoleObservableLogger.debug(`>>> Entering getColors(theme=${theme})`);
+		consoleObservableLogger.debug(`<<< Exiting getColors(theme=${theme})`);
 		return this.stylesFn?.(theme);
 	}
 }
@@ -107,6 +113,7 @@ export class IconBadge extends BaseBadge<void> {
 		stylesFn?: (theme: IColorTheme) => IBadgeStyles | undefined,
 	) {
 		super(descriptorFn, stylesFn);
+		consoleObservableLogger.debug(`>>> Entering constructor(icon=${icon},descriptorFn=${descriptorFn},stylesFn=${stylesFn})`);
 	}
 }
 

@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -77,14 +78,20 @@ export class DiskFileSystemProviderClient extends Disposable implements
 	//#region File Metadata Resolving
 
 	stat(resource: URI): Promise<IStat> {
+		consoleObservableLogger.debug(`>>> Entering stat(resource=${resource})`);
+		consoleObservableLogger.debug(`<<< Exiting stat(resource=${resource})`);
 		return this.channel.call('stat', [resource]);
 	}
 
 	realpath(resource: URI): Promise<string> {
+		consoleObservableLogger.debug(`>>> Entering realpath(resource=${resource})`);
+		consoleObservableLogger.debug(`<<< Exiting realpath(resource=${resource})`);
 		return this.channel.call('realpath', [resource]);
 	}
 
 	readdir(resource: URI): Promise<[string, FileType][]> {
+		consoleObservableLogger.debug(`>>> Entering readdir(resource=${resource})`);
+		consoleObservableLogger.debug(`<<< Exiting readdir(resource=${resource})`);
 		return this.channel.call('readdir', [resource]);
 	}
 
@@ -93,8 +100,10 @@ export class DiskFileSystemProviderClient extends Disposable implements
 	//#region File Reading/Writing
 
 	async readFile(resource: URI, opts?: IFileAtomicReadOptions): Promise<Uint8Array> {
+		consoleObservableLogger.debug(`>>> Entering readFile(resource=${resource},opts=${opts})`);
 		const { buffer } = await this.channel.call('readFile', [resource, opts]) as VSBuffer;
 
+		consoleObservableLogger.debug(`<<< Exiting readFile(resource=${resource},opts=${opts})`);
 		return buffer;
 	}
 
@@ -158,18 +167,25 @@ export class DiskFileSystemProviderClient extends Disposable implements
 	}
 
 	writeFile(resource: URI, content: Uint8Array, opts: IFileWriteOptions): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering writeFile(resource=${resource},content=${content},opts=${opts})`);
+		consoleObservableLogger.debug(`<<< Exiting writeFile(resource=${resource},content=${content},opts=${opts})`);
 		return this.channel.call('writeFile', [resource, VSBuffer.wrap(content), opts]);
 	}
 
 	open(resource: URI, opts: IFileOpenOptions): Promise<number> {
+		consoleObservableLogger.debug(`>>> Entering open(resource=${resource},opts=${opts})`);
+		consoleObservableLogger.debug(`<<< Exiting open(resource=${resource},opts=${opts})`);
 		return this.channel.call('open', [resource, opts]);
 	}
 
 	close(fd: number): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering close(fd=${fd})`);
+		consoleObservableLogger.debug(`<<< Exiting close(fd=${fd})`);
 		return this.channel.call('close', [fd]);
 	}
 
 	async read(fd: number, pos: number, data: Uint8Array, offset: number, length: number): Promise<number> {
+		consoleObservableLogger.debug(`>>> Entering read(fd=${fd},pos=${pos},data=${data},offset=${offset},length=${length})`);
 		const [bytes, bytesRead]: [VSBuffer, number] = await this.channel.call('read', [fd, pos, length]);
 
 		// copy back the data that was written into the buffer on the remote
@@ -178,10 +194,13 @@ export class DiskFileSystemProviderClient extends Disposable implements
 		// to from the other process.
 		data.set(bytes.buffer.slice(0, bytesRead), offset);
 
+		consoleObservableLogger.debug(`<<< Exiting read(fd=${fd},pos=${pos},data=${data},offset=${offset},length=${length})`);
 		return bytesRead;
 	}
 
 	write(fd: number, pos: number, data: Uint8Array, offset: number, length: number): Promise<number> {
+		consoleObservableLogger.debug(`>>> Entering write(fd=${fd},pos=${pos},data=${data},offset=${offset},length=${length})`);
+		consoleObservableLogger.debug(`<<< Exiting write(fd=${fd},pos=${pos},data=${data},offset=${offset},length=${length})`);
 		return this.channel.call('write', [fd, pos, VSBuffer.wrap(data), offset, length]);
 	}
 
@@ -190,18 +209,26 @@ export class DiskFileSystemProviderClient extends Disposable implements
 	//#region Move/Copy/Delete/Create Folder
 
 	mkdir(resource: URI): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering mkdir(resource=${resource})`);
+		consoleObservableLogger.debug(`<<< Exiting mkdir(resource=${resource})`);
 		return this.channel.call('mkdir', [resource]);
 	}
 
 	delete(resource: URI, opts: IFileDeleteOptions): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering delete(resource=${resource},opts=${opts})`);
+		consoleObservableLogger.debug(`<<< Exiting delete(resource=${resource},opts=${opts})`);
 		return this.channel.call('delete', [resource, opts]);
 	}
 
 	rename(resource: URI, target: URI, opts: IFileOverwriteOptions): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering rename(resource=${resource},target=${target},opts=${opts})`);
+		consoleObservableLogger.debug(`<<< Exiting rename(resource=${resource},target=${target},opts=${opts})`);
 		return this.channel.call('rename', [resource, target, opts]);
 	}
 
 	copy(resource: URI, target: URI, opts: IFileOverwriteOptions): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering copy(resource=${resource},target=${target},opts=${opts})`);
+		consoleObservableLogger.debug(`<<< Exiting copy(resource=${resource},target=${target},opts=${opts})`);
 		return this.channel.call('copy', [resource, target, opts]);
 	}
 
@@ -210,6 +237,8 @@ export class DiskFileSystemProviderClient extends Disposable implements
 	//#region Clone File
 
 	cloneFile(resource: URI, target: URI): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering cloneFile(resource=${resource},target=${target})`);
+		consoleObservableLogger.debug(`<<< Exiting cloneFile(resource=${resource},target=${target})`);
 		return this.channel.call('cloneFile', [resource, target]);
 	}
 
@@ -237,24 +266,29 @@ export class DiskFileSystemProviderClient extends Disposable implements
 		// unwrap the event from the remote and emit through the proper
 		// emitter.
 		this._register(this.channel.listen<IFileChange[] | string>('fileChange', [this.sessionId])(eventsOrError => {
+			consoleObservableLogger.debug('>>> Entering registerFileChangeListeners()');
 			if (Array.isArray(eventsOrError)) {
 				const events = eventsOrError;
 				this._onDidChange.fire(reviveFileChanges(events));
 			} else {
 				const error = eventsOrError;
 				this._onDidWatchError.fire(error);
+				consoleObservableLogger.debug('<<< Exiting registerFileChangeListeners()');
 			}
 		}));
 	}
 
 	watch(resource: URI, opts: IWatchOptions): IDisposable {
+	consoleObservableLogger.debug(`>>> Entering watch(resource=${resource},opts=${opts})`);
 
 		// Generate a request UUID to correlate the watcher
 		// back to us when we ask to dispose the watcher later.
 		const req = generateUuid();
+		consoleObservableLogger.debug(`watch(resource=${resource},opts=${opts}): req → ${req}`);
 
 		this.channel.call('watch', [this.sessionId, req, resource, opts]);
 
+		consoleObservableLogger.debug(`<<< Exiting watch(resource=${resource},opts=${opts})`);
 		return toDisposable(() => this.channel.call('unwatch', [this.sessionId, req]));
 	}
 

@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -58,6 +59,7 @@ export class ChatImplicitContextContribution extends Disposable implements IWork
 			editorService.onDidActiveEditorChange,
 			(() => {
 				activeEditorDisposables.clear();
+				consoleObservableLogger.debug(`constructor(codeEditorService=${codeEditorService},editorService=${editorService},chatWidgetService=${chatWidgetService},chatService=${chatService},chatEditingService=${chatEditingService},configurationService=${configurationService},ignoredFilesService=${ignoredFilesService},chatContextService=${chatContextService}): activeEditorDisposables → ${activeEditorDisposables}`);
 				const codeEditor = this.findActiveCodeEditor();
 				if (codeEditor) {
 					activeEditorDisposables.add(Event.debounce(
@@ -71,8 +73,10 @@ export class ChatImplicitContextContribution extends Disposable implements IWork
 				}
 
 				const notebookEditor = this.findActiveNotebookEditor();
+				consoleObservableLogger.debug(`constructor(codeEditorService=${codeEditorService},editorService=${editorService},chatWidgetService=${chatWidgetService},chatService=${chatService},chatEditingService=${chatEditingService},configurationService=${configurationService},ignoredFilesService=${ignoredFilesService},chatContextService=${chatContextService}): notebookEditor → ${notebookEditor}`);
 				if (notebookEditor) {
 					const activeCellDisposables = activeEditorDisposables.add(new DisposableStore());
+					consoleObservableLogger.debug(`constructor(codeEditorService=${codeEditorService},editorService=${editorService},chatWidgetService=${chatWidgetService},chatService=${chatService},chatEditingService=${chatEditingService},configurationService=${configurationService},ignoredFilesService=${ignoredFilesService},chatContextService=${chatContextService}): activeCellDisposables → ${activeCellDisposables}`);
 					activeEditorDisposables.add(notebookEditor.onDidChangeActiveCell(() => {
 						activeCellDisposables.clear();
 						const codeEditor = this.codeEditorService.getActiveCodeEditor();
@@ -96,6 +100,7 @@ export class ChatImplicitContextContribution extends Disposable implements IWork
 						500)(() => this.updateImplicitContext()));
 				}
 				const webviewEditor = this.findActiveWebviewEditor();
+				consoleObservableLogger.debug(`constructor(codeEditorService=${codeEditorService},editorService=${editorService},chatWidgetService=${chatWidgetService},chatService=${chatService},chatEditingService=${chatEditingService},configurationService=${configurationService},ignoredFilesService=${ignoredFilesService},chatContextService=${chatContextService}): webviewEditor → ${webviewEditor}`);
 				if (webviewEditor) {
 					activeEditorDisposables.add(Event.debounce((webviewEditor.input as WebviewInput).webview.onMessage, () => undefined, 500)(() => {
 						this.updateImplicitContext();
@@ -116,6 +121,7 @@ export class ChatImplicitContextContribution extends Disposable implements IWork
 		}));
 		this._register(this.chatService.onDidSubmitRequest(({ chatSessionResource }) => {
 			const widget = this.chatWidgetService.getWidgetBySessionResource(chatSessionResource);
+			consoleObservableLogger.debug(`constructor(codeEditorService=${codeEditorService},editorService=${editorService},chatWidgetService=${chatWidgetService},chatService=${chatService},chatEditingService=${chatEditingService},configurationService=${configurationService},ignoredFilesService=${ignoredFilesService},chatContextService=${chatContextService}): widget → ${widget}`);
 			if (!widget?.input.implicitContext) {
 				return;
 			}
@@ -131,6 +137,7 @@ export class ChatImplicitContextContribution extends Disposable implements IWork
 	private findActiveCodeEditor(): ICodeEditor | undefined {
 		const codeEditor = this.codeEditorService.getActiveCodeEditor();
 		if (codeEditor) {
+			consoleObservableLogger.debug('>>> Entering findActiveCodeEditor()');
 			const model = codeEditor.getModel();
 			if (model?.uri.scheme === Schemas.vscodeNotebookCell) {
 				return undefined;
@@ -138,10 +145,12 @@ export class ChatImplicitContextContribution extends Disposable implements IWork
 
 			if (model && model.uri.scheme !== Schemas.vscodeChatResponseResource) {
 				return codeEditor;
+			consoleObservableLogger.debug('<<< Exiting findActiveCodeEditor()');
 			}
 		}
 		for (const codeOrDiffEditor of this.editorService.getVisibleTextEditorControls(EditorsOrder.MOST_RECENTLY_ACTIVE)) {
 			const codeEditor = getCodeEditor(codeOrDiffEditor);
+			consoleObservableLogger.debug(`findActiveCodeEditor(): codeEditor → ${codeEditor}`);
 			if (!codeEditor) {
 				continue;
 			}
@@ -150,6 +159,7 @@ export class ChatImplicitContextContribution extends Disposable implements IWork
 			// editor such as an opened pasted-text artifact is passed over rather
 			// than suggested back as an attachment.
 			const model = codeEditor.getModel();
+			consoleObservableLogger.debug(`findActiveCodeEditor(): model → ${model}`);
 			if (model && model.uri.scheme !== Schemas.vscodeChatResponseResource) {
 				return codeEditor;
 			}
@@ -159,7 +169,10 @@ export class ChatImplicitContextContribution extends Disposable implements IWork
 
 	private findActiveWebviewEditor(): WebviewEditor | undefined {
 		const activeEditorPane = this.editorService.activeEditorPane;
+		consoleObservableLogger.debug(`findActiveWebviewEditor(): activeEditorPane → ${activeEditorPane}`);
+		consoleObservableLogger.debug('>>> Entering findActiveWebviewEditor()');
 		if (activeEditorPane?.input instanceof WebviewInput) {
+		consoleObservableLogger.debug('<<< Exiting findActiveWebviewEditor()');
 			return activeEditorPane as WebviewEditor;
 		}
 		return undefined;
@@ -167,13 +180,18 @@ export class ChatImplicitContextContribution extends Disposable implements IWork
 
 	private findActiveBrowserEditor(): BrowserEditorInput | undefined {
 		const activeEditorPane = this.editorService.activeEditorPane;
+		consoleObservableLogger.debug(`findActiveBrowserEditor(): activeEditorPane → ${activeEditorPane}`);
+		consoleObservableLogger.debug('>>> Entering findActiveBrowserEditor()');
 		if (activeEditorPane?.input instanceof BrowserEditorInput) {
+		consoleObservableLogger.debug('<<< Exiting findActiveBrowserEditor()');
 			return activeEditorPane.input;
 		}
 		return undefined;
 	}
 
 	private findActiveNotebookEditor(): INotebookEditor | undefined {
+		consoleObservableLogger.debug('>>> Entering findActiveNotebookEditor()');
+		consoleObservableLogger.debug('<<< Exiting findActiveNotebookEditor()');
 		return getNotebookEditorFromEditorPane(this.editorService.activeEditorPane);
 	}
 
@@ -181,14 +199,18 @@ export class ChatImplicitContextContribution extends Disposable implements IWork
 		const cancelTokenSource = this._currentCancelTokenSource.value = new CancellationTokenSource();
 		const codeEditor = this.findActiveCodeEditor();
 		const model = codeEditor?.getModel();
+		consoleObservableLogger.debug(`updateImplicitContext(updateWidget=${updateWidget}): model → ${model}`);
 		const selection = codeEditor?.getSelection();
 		const useSuggestedContext = this.configurationService.getValue<boolean>('chat.implicitContext.suggestedContext');
+		consoleObservableLogger.debug(`updateImplicitContext(updateWidget=${updateWidget}): useSuggestedContext → ${useSuggestedContext}`);
 		let newValue: Location | URI | StringChatContextValue | undefined;
 		let isSelection = false;
+		consoleObservableLogger.debug(`updateImplicitContext(updateWidget=${updateWidget}): isSelection → ${isSelection}`);
 
 		let languageId: string | undefined;
 		let providerContext: StringChatContextValue | undefined;
 		if (model) {
+			consoleObservableLogger.debug(`>>> Entering updateImplicitContext(updateWidget=${updateWidget})`);
 			languageId = model.getLanguageId();
 			if (selection && !selection.isEmpty()) {
 				newValue = { uri: model.uri, range: selection } satisfies Location;
@@ -212,21 +234,28 @@ export class ChatImplicitContextContribution extends Disposable implements IWork
 				}
 			}
 			// Also check if a chat context provider can provide additional context for this text editor resource
+			consoleObservableLogger.debug(`<<< Exiting updateImplicitContext(updateWidget=${updateWidget})`);
 			providerContext = await this.chatContextService.contextForResource(model.uri, languageId);
 		}
 
 		const notebookEditor = this.findActiveNotebookEditor();
 		if (notebookEditor?.isReplHistory) {
+			consoleObservableLogger.debug(`updateImplicitContext(updateWidget=${updateWidget}): notebookEditor → ${notebookEditor}`);
 			// The chat APIs don't work well with Interactive Windows
 			newValue = undefined;
 		} else if (notebookEditor) {
 			const activeCell = notebookEditor.getActiveCell();
+			consoleObservableLogger.debug(`updateImplicitContext(updateWidget=${updateWidget}): activeCell → ${activeCell}`);
 			if (activeCell) {
 				const codeEditor = this.codeEditorService.getActiveCodeEditor();
+				consoleObservableLogger.debug(`updateImplicitContext(updateWidget=${updateWidget}): codeEditor → ${codeEditor}`);
 				const selection = codeEditor?.getSelection();
+				consoleObservableLogger.debug(`updateImplicitContext(updateWidget=${updateWidget}): selection → ${selection}`);
 				const visibleRanges = codeEditor?.getVisibleRanges() || [];
+				consoleObservableLogger.debug(`updateImplicitContext(updateWidget=${updateWidget}): visibleRanges → ${visibleRanges}`);
 				newValue = activeCell.uri;
 				const cellModel = codeEditor?.getModel();
+				consoleObservableLogger.debug(`updateImplicitContext(updateWidget=${updateWidget}): cellModel → ${cellModel}`);
 				if (cellModel && isEqual(cellModel.uri, activeCell.uri)) {
 					if (selection && !selection.isEmpty()) {
 						newValue = { uri: activeCell.uri, range: selection } satisfies Location;
@@ -237,6 +266,7 @@ export class ChatImplicitContextContribution extends Disposable implements IWork
 							// Merge visible ranges. Maybe the reference value could actually be an array of Locations?
 							// Something like a Location with an array of Ranges?
 							let range = visibleRanges[0];
+							consoleObservableLogger.debug(`updateImplicitContext(updateWidget=${updateWidget}): range → ${range}`);
 							visibleRanges.slice(1).forEach(r => {
 								range = range.plusRange(r);
 							});
@@ -250,14 +280,17 @@ export class ChatImplicitContextContribution extends Disposable implements IWork
 		}
 
 		const webviewEditor = this.findActiveWebviewEditor();
+		consoleObservableLogger.debug(`updateImplicitContext(updateWidget=${updateWidget}): webviewEditor → ${webviewEditor}`);
 		if (webviewEditor?.input instanceof WebviewInput && webviewEditor.input.resource) {
 			const webviewContext = await this.chatContextService.contextForResource(webviewEditor.input.resource, undefined, webviewEditor.input.viewType);
+			consoleObservableLogger.debug(`updateImplicitContext(updateWidget=${updateWidget}): webviewContext → ${webviewContext}`);
 			if (webviewContext) {
 				newValue = webviewContext;
 			}
 		}
 
 		const browser = this.findActiveBrowserEditor();
+		consoleObservableLogger.debug(`updateImplicitContext(updateWidget=${updateWidget}): browser → ${browser}`);
 		if (browser?.isSharingAvailable && useSuggestedContext) {
 			newValue = browser.resource;
 		}
@@ -267,6 +300,7 @@ export class ChatImplicitContextContribution extends Disposable implements IWork
 			await this.ignoredFilesService.fileIsIgnored(uri, cancelTokenSource.token) ||
 			uri.path.endsWith('.copilotmd'))
 		) {
+			consoleObservableLogger.debug(`updateImplicitContext(updateWidget=${updateWidget}): uri → ${uri}`);
 			newValue = undefined;
 		}
 
@@ -275,17 +309,21 @@ export class ChatImplicitContextContribution extends Disposable implements IWork
 		}
 
 		const widgets = updateWidget ? [updateWidget] : [...this.chatWidgetService.getWidgetsByLocations(ChatAgentLocation.Chat), ...this.chatWidgetService.getWidgetsByLocations(ChatAgentLocation.EditorInline)];
+		consoleObservableLogger.debug(`updateImplicitContext(updateWidget=${updateWidget}): widgets → ${widgets}`);
 		for (const widget of widgets) {
 			if (!widget.input.implicitContext) {
 				continue;
 			}
 			const setting = this._implicitContextEnablement[widget.location];
+			consoleObservableLogger.debug(`updateImplicitContext(updateWidget=${updateWidget}): setting → ${setting}`);
 			const isFirstInteraction = widget.viewModel?.getItems().length === 0;
+			consoleObservableLogger.debug(`updateImplicitContext(updateWidget=${updateWidget}): isFirstInteraction → ${isFirstInteraction}`);
 			if ((setting === 'always' || setting === 'first' && isFirstInteraction)) {
 				// When there's a non-code active editor (e.g. Settings is open), preserve
 				// existing values so the attachment bar stays visible.
 				// But when there's no active editor at all, clear the values.
 				const hasActiveEditor = !!this.editorService.activeEditor;
+				consoleObservableLogger.debug(`updateImplicitContext(updateWidget=${updateWidget}): hasActiveEditor → ${hasActiveEditor}`);
 				if (newValue !== undefined || !widget.input.implicitContext.hasValue || !hasActiveEditor) {
 					widget.input.implicitContext.setValues([{ value: newValue, isSelection }, { value: providerContext, isSelection: false }]);
 				}
@@ -298,6 +336,8 @@ export class ChatImplicitContextContribution extends Disposable implements IWork
 
 function isEntireCellVisible(cellModel: ITextModel, visibleRanges: IRange[]): boolean {
 	if (visibleRanges.length === 1 && visibleRanges[0].startLineNumber === 1 && visibleRanges[0].startColumn === 1 && visibleRanges[0].endLineNumber === cellModel.getLineCount() && visibleRanges[0].endColumn === cellModel.getLineMaxColumn(visibleRanges[0].endLineNumber)) {
+		consoleObservableLogger.debug(`>>> Entering isEntireCellVisible(cellModel=${cellModel},visibleRanges=${visibleRanges})`);
+	consoleObservableLogger.debug(`<<< Exiting isEntireCellVisible(cellModel=${cellModel},visibleRanges=${visibleRanges})`);
 		return true;
 	}
 	return false;
@@ -321,6 +361,7 @@ export class ChatImplicitContexts extends Disposable {
 		this._values.clearAndDisposeAll();
 
 		if (!values || values.length === 0) {
+			consoleObservableLogger.debug(`>>> Entering setValues(values=${values})`);
 			this._onDidChangeValue.fire();
 			return;
 		}
@@ -328,9 +369,12 @@ export class ChatImplicitContexts extends Disposable {
 		const definedValues = values.filter(value => value.value !== undefined);
 		for (const value of definedValues) {
 			const implicitContext = new ChatImplicitContext();
+			consoleObservableLogger.debug(`setValues(values=${values}): implicitContext → ${implicitContext}`);
 			implicitContext.setValue(value.value, value.isSelection);
 			implicitContext.enabled = this._enabled;
+			consoleObservableLogger.debug(`setValues(values=${values}): implicitContext.enabled → ${implicitContext.enabled}`);
 			const disposableStore = new DisposableStore();
+			consoleObservableLogger.debug(`setValues(values=${values}): disposableStore → ${disposableStore}`);
 			disposableStore.add(implicitContext.onDidChangeValue(() => {
 				this._onDidChangeValue.fire();
 			}));
@@ -338,6 +382,7 @@ export class ChatImplicitContexts extends Disposable {
 			this._values.set(implicitContext, disposableStore);
 		}
 		this._onDidChangeValue.fire();
+		consoleObservableLogger.debug(`setValues(values=${values}): definedValues → ${definedValues}`);
 	}
 
 	get values(): ChatImplicitContext[] {
@@ -349,8 +394,10 @@ export class ChatImplicitContexts extends Disposable {
 	}
 
 	setEnabled(enabled: boolean): void {
+		consoleObservableLogger.debug(`>>> Entering setEnabled(enabled=${enabled})`);
 		this._enabled = enabled;
 		this.values.forEach((v) => v.enabled = enabled);
+		consoleObservableLogger.debug(`setEnabled(enabled=${enabled}): this._enabled → ${this._enabled}`);
 	}
 
 	get hasValue(): boolean {
@@ -362,10 +409,14 @@ export class ChatImplicitContexts extends Disposable {
 	}
 
 	getLocations(): Location[] {
+		consoleObservableLogger.debug('>>> Entering getLocations()');
+		consoleObservableLogger.debug('<<< Exiting getLocations()');
 		return this.values.filter(v => isLocation(v.value)).map(v => v.value as Location);
 	}
 
 	getUris(): URI[] {
+		consoleObservableLogger.debug('>>> Entering getUris()');
+		consoleObservableLogger.debug('<<< Exiting getUris()');
 		return this.values.filter(v => URI.isUri(v.value)).map(v => v.value as URI);
 	}
 
@@ -374,10 +425,12 @@ export class ChatImplicitContexts extends Disposable {
 	}
 
 	enabledBaseEntries(includeAllLocations: boolean): IChatRequestVariableEntry[] {
+		consoleObservableLogger.debug(`>>> Entering enabledBaseEntries(includeAllLocations=${includeAllLocations})`);
 		return this.values.flatMap(v => {
 			if (v.enabled) {
 				return v.toBaseEntries();
 			} else if (includeAllLocations && isLocation(v.value)) {
+				consoleObservableLogger.debug(`<<< Exiting enabledBaseEntries(includeAllLocations=${includeAllLocations})`);
 				return v.toBaseEntries();
 			}
 			return [];
@@ -387,6 +440,7 @@ export class ChatImplicitContexts extends Disposable {
 
 export class ChatImplicitContext extends Disposable implements IChatRequestImplicitVariableEntry {
 	get id() {
+		consoleObservableLogger.debug('>>> Entering id()');
 		if (URI.isUri(this.value)) {
 			return 'vscode.implicit.file';
 		} else if (isStringImplicitContextValue(this.value)) {
@@ -398,6 +452,7 @@ export class ChatImplicitContext extends Disposable implements IChatRequestImpli
 				return 'vscode.implicit.viewport';
 			}
 		} else {
+			consoleObservableLogger.debug('<<< Exiting id()');
 			return 'vscode.implicit';
 		}
 	}
@@ -451,11 +506,15 @@ export class ChatImplicitContext extends Disposable implements IChatRequestImpli
 
 	private _value: Location | URI | StringChatContextValue | undefined;
 	get value() {
+		consoleObservableLogger.debug('>>> Entering value()');
+		consoleObservableLogger.debug('<<< Exiting value()');
 		return this._value;
 	}
 
 	private _enabled = false;
 	get enabled() {
+		consoleObservableLogger.debug('>>> Entering enabled()');
+		consoleObservableLogger.debug(`enabled(value=${value}): this._enabled → ${this._enabled}`);
 		return this._enabled;
 	}
 
@@ -492,6 +551,8 @@ export class ChatImplicitContext extends Disposable implements IChatRequestImpli
 
 	public toBaseEntries(): IChatRequestVariableEntry[] {
 		if (!this.value) {
+			consoleObservableLogger.debug('>>> Entering toBaseEntries()');
+			consoleObservableLogger.debug('<<< Exiting toBaseEntries()');
 			return [];
 		}
 

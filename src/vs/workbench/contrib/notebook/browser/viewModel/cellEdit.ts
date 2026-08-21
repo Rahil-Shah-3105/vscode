@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -35,11 +36,15 @@ export class JoinCellEdit implements IResourceUndoRedoElement {
 		private removedCell: BaseCellViewModel,
 		private editingDelegate: IViewCellEditingDelegate,
 	) {
+		consoleObservableLogger.debug(`>>> Entering constructor(resource=${resource},index=${index},direction=${direction},cell=${cell},selections=${selections},inverseRange=${inverseRange},insertContent=${insertContent},removedCell=${removedCell},editingDelegate=${editingDelegate})`);
+		consoleObservableLogger.debug(`<<< Exiting constructor(resource=${resource},index=${index},direction=${direction},cell=${cell},selections=${selections},inverseRange=${inverseRange},insertContent=${insertContent},removedCell=${removedCell},editingDelegate=${editingDelegate})`);
 		this._deletedRawCell = this.removedCell.model;
 	}
 
 	async undo(): Promise<void> {
 		if (!this.editingDelegate.insertCell || !this.editingDelegate.createCellViewModel) {
+			consoleObservableLogger.debug('>>> Entering undo()');
+			consoleObservableLogger.debug('<<< Exiting undo()');
 			throw new Error('Notebook Insert Cell not implemented for Undo/Redo');
 		}
 
@@ -52,6 +57,7 @@ export class JoinCellEdit implements IResourceUndoRedoElement {
 		this.cell.setSelections(this.selections);
 
 		const cell = this.editingDelegate.createCellViewModel(this._deletedRawCell);
+		consoleObservableLogger.debug(`undo(): cell → ${cell}`);
 		if (this.direction === 'above') {
 			this.editingDelegate.insertCell(this.index, this._deletedRawCell, { kind: SelectionStateType.Handle, primary: cell.handle, selections: [cell.handle] });
 			cell.focusMode = CellFocusMode.Editor;
@@ -63,6 +69,8 @@ export class JoinCellEdit implements IResourceUndoRedoElement {
 
 	async redo(): Promise<void> {
 		if (!this.editingDelegate.deleteCell) {
+			consoleObservableLogger.debug('>>> Entering redo()');
+			consoleObservableLogger.debug('<<< Exiting redo()');
 			throw new Error('Notebook Delete Cell not implemented for Undo/Redo');
 		}
 

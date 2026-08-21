@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -75,7 +76,9 @@ export abstract class AbstractChatView extends Disposable implements ISerializab
 	 * this to load the chat model and feed it into the widget.
 	 */
 	setChat(_chat: IChat, _historyKey?: string, _session?: ISession): void {
+		consoleObservableLogger.debug(`>>> Entering setChat(_chat=${_chat},_historyKey=${_historyKey},_session=${_session})`);
 		// no-op by default
+		consoleObservableLogger.debug(`<<< Exiting setChat(_chat=${_chat},_historyKey=${_historyKey},_session=${_session})`);
 	}
 
 	/**
@@ -84,7 +87,9 @@ export abstract class AbstractChatView extends Disposable implements ISerializab
 	 * (e.g. `NewChatView`) override this to forward the selection.
 	 */
 	selectWorkspace(_folderUri: URI, _providerId?: string): void {
+		consoleObservableLogger.debug(`>>> Entering selectWorkspace(_folderUri=${_folderUri},_providerId=${_providerId})`);
 		// no-op by default
+		consoleObservableLogger.debug(`<<< Exiting selectWorkspace(_folderUri=${_folderUri},_providerId=${_providerId})`);
 	}
 
 	/**
@@ -93,7 +98,9 @@ export abstract class AbstractChatView extends Disposable implements ISerializab
 	 * override this.
 	 */
 	prefillInput(_text: string): void {
+		consoleObservableLogger.debug(`>>> Entering prefillInput(_text=${_text})`);
 		// no-op by default
+		consoleObservableLogger.debug(`<<< Exiting prefillInput(_text=${_text})`);
 	}
 
 	/**
@@ -102,11 +109,15 @@ export abstract class AbstractChatView extends Disposable implements ISerializab
 	 * override this.
 	 */
 	sendQuery(_text: string): void {
+		consoleObservableLogger.debug(`>>> Entering sendQuery(_text=${_text})`);
 		// no-op by default
+		consoleObservableLogger.debug(`<<< Exiting sendQuery(_text=${_text})`);
 	}
 
 	/** Submit the current composer input, returning whether it was sent. */
 	submitInput(): Promise<boolean> {
+		consoleObservableLogger.debug('>>> Entering submitInput()');
+		consoleObservableLogger.debug('<<< Exiting submitInput()');
 		return Promise.resolve(false);
 	}
 
@@ -116,7 +127,9 @@ export abstract class AbstractChatView extends Disposable implements ISerializab
 	 * (e.g. `ChatView`) override this to add the attachments to the widget.
 	 */
 	attach(_uris: URI[]): void {
+		consoleObservableLogger.debug(`>>> Entering attach(_uris=${_uris})`);
 		// no-op by default
+		consoleObservableLogger.debug(`<<< Exiting attach(_uris=${_uris})`);
 	}
 
 	/**
@@ -126,7 +139,9 @@ export abstract class AbstractChatView extends Disposable implements ISerializab
 	 * is a no-op.
 	 */
 	setActive(_active: boolean): void {
+		consoleObservableLogger.debug(`>>> Entering setActive(_active=${_active})`);
 		// no-op by default
+		consoleObservableLogger.debug(`<<< Exiting setActive(_active=${_active})`);
 	}
 
 	/**
@@ -134,7 +149,9 @@ export abstract class AbstractChatView extends Disposable implements ISerializab
 	 * inactive sessions displayed side by side are still visible.
 	 */
 	setVisible(_visible: boolean): void {
+		consoleObservableLogger.debug(`>>> Entering setVisible(_visible=${_visible})`);
 		// no-op by default
+		consoleObservableLogger.debug(`<<< Exiting setVisible(_visible=${_visible})`);
 	}
 
 	/**
@@ -148,8 +165,10 @@ export abstract class AbstractChatView extends Disposable implements ISerializab
 	 */
 	protected showProgressWhile(promise: Promise<unknown>, delay?: number): void {
 		if (!this._progressIndicator) {
+			consoleObservableLogger.debug(`>>> Entering showProgressWhile(promise=${promise},delay=${delay})`);
 			// Created lazily and pinned to the top of the leaf via CSS.
 			const progressBar = this._register(new ProgressBar(this.element, defaultProgressBarStyles));
+			consoleObservableLogger.debug(`showProgressWhile(promise=${promise},delay=${delay}): progressBar → ${progressBar}`);
 			progressBar.hide();
 			// A chat leaf is always the active surface within its own grid leaf,
 			// so its progress scope is permanently active.
@@ -165,8 +184,10 @@ export abstract class AbstractChatView extends Disposable implements ISerializab
 	 * subclasses can forward sizing to their hosted widget.
 	 */
 	layout(width: number, height: number, top: number, left: number): void {
+		consoleObservableLogger.debug(`>>> Entering layout(width=${width},height=${height},top=${top},left=${left})`);
 		size(this.element, width, height);
 		this.doLayout(width, height, top, left);
+		consoleObservableLogger.debug(`<<< Exiting layout(width=${width},height=${height},top=${top},left=${left})`);
 	}
 
 	protected abstract doLayout(width: number, height: number, top: number, left: number): void;

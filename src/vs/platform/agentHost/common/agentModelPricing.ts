@@ -5,6 +5,7 @@
 
 import type { SessionModelInfo } from './state/protocol/state.js';
 import type { IAgentModelInfo } from './agent.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 
 /**
  * Well-known model picker metadata carried under a model's open `_meta` bag (see {@link IAgentModelInfo._meta} /
@@ -70,6 +71,7 @@ const NUMBER_KEYS = [
 export function readAgentModelPricingMeta(model: IAgentModelInfo | SessionModelInfo): IAgentModelPricingMeta {
 	const meta = model._meta;
 	if (!meta) {
+		consoleObservableLogger.debug(`>>> Entering readAgentModelPricingMeta(model=${model})`);
 		return {};
 	}
 	const result: { -readonly [K in keyof IAgentModelPricingMeta]: IAgentModelPricingMeta[K] } = {};
@@ -81,9 +83,11 @@ export function readAgentModelPricingMeta(model: IAgentModelInfo | SessionModelI
 	}
 	if (typeof meta.priceCategory === 'string') {
 		result.priceCategory = meta.priceCategory;
+		consoleObservableLogger.debug(`readAgentModelPricingMeta(model=${model}): result.priceCategory → ${result.priceCategory}`);
 	}
 	if (typeof meta.category === 'string') {
 		result.category = meta.category;
+		consoleObservableLogger.debug(`readAgentModelPricingMeta(model=${model}): result.category → ${result.category}`);
 	}
 	const rawPromo = meta.promo;
 	if (rawPromo && typeof rawPromo === 'object' && !Array.isArray(rawPromo)) {
@@ -97,6 +101,7 @@ export function readAgentModelPricingMeta(model: IAgentModelInfo | SessionModelI
 			};
 		}
 	}
+	consoleObservableLogger.debug(`readAgentModelPricingMeta(model=${model}): result.promo → ${result.promo}`);
 	return result;
 }
 
@@ -105,7 +110,9 @@ export function readAgentModelPricingMeta(model: IAgentModelInfo | SessionModelI
  * no model picker fields are known so callers can avoid attaching an empty `_meta` object.
  */
 export function createAgentModelPricingMeta(pricing: IAgentModelPricingMeta): Record<string, unknown> | undefined {
+	consoleObservableLogger.debug(`>>> Entering createAgentModelPricingMeta(pricing=${pricing})`);
 	const entries = Object.entries(pricing).filter(([, value]) => value !== undefined);
+	consoleObservableLogger.debug(`createAgentModelPricingMeta(pricing=${pricing}): entries → ${entries}`);
 	return entries.length > 0 ? Object.fromEntries(entries) : undefined;
 }
 
@@ -116,10 +123,13 @@ export function createAgentModelPricingMeta(pricing: IAgentModelPricingMeta): Re
  */
 export function normalizeCAPIBilling(raw: unknown): ICAPIModelBilling | undefined {
 	if (!raw || typeof raw !== 'object') {
+		consoleObservableLogger.debug(`>>> Entering normalizeCAPIBilling(raw=${raw})`);
+		consoleObservableLogger.debug(`<<< Exiting normalizeCAPIBilling(raw=${raw})`);
 		return undefined;
 	}
 	const billing = raw as Record<string, unknown>;
 	const multiplier = typeof billing.multiplier === 'number' ? billing.multiplier : undefined;
+	consoleObservableLogger.debug(`normalizeCAPIBilling(raw=${raw}): multiplier → ${multiplier}`);
 	const priceCategory = typeof billing.priceCategory === 'string' ? billing.priceCategory
 		: typeof (billing as Record<string, unknown>).price_category === 'string' ? (billing as Record<string, unknown>).price_category as string
 			: undefined;
@@ -127,28 +137,42 @@ export function normalizeCAPIBilling(raw: unknown): ICAPIModelBilling | undefine
 		: typeof (billing as Record<string, unknown>).discount_percent === 'number' ? (billing as Record<string, unknown>).discount_percent as number
 			: undefined;
 
+	consoleObservableLogger.debug(`normalizeCAPIBilling(raw=${raw}): priceCategory → ${priceCategory}`);
 	// Resolve token prices: prefer camelCase `tokenPrices`, fall back to snake_case `token_prices`.
 	const rawTokenPrices = (billing.tokenPrices ?? billing.token_prices) as Record<string, unknown> | undefined;
+	consoleObservableLogger.debug(`normalizeCAPIBilling(raw=${raw}): discountPercent → ${discountPercent}`);
 	let tokenPrices: ICAPIModelBilling['tokenPrices'] = undefined;
 	if (rawTokenPrices && typeof rawTokenPrices === 'object') {
 		// The CAPI snake_case format nests prices under `default` / `long_context` tiers;
 		// the camelCase format flattens them at the top level of `tokenPrices`.
 		const defaultTier = rawTokenPrices.default as Record<string, unknown> | undefined;
 		const hasDefault = defaultTier && typeof defaultTier === 'object';
+		consoleObservableLogger.debug(`normalizeCAPIBilling(raw=${raw}): hasDefault → ${hasDefault}`);
 		const batchSize = asNumber(rawTokenPrices.batchSize) ?? asNumber(rawTokenPrices.batch_size) ?? 1_000_000;
+		consoleObservableLogger.debug(`normalizeCAPIBilling(raw=${raw}): batchSize → ${batchSize}`);
 		const scale = batchSize > 0 ? 1_000_000 / batchSize : 1;
 		const price = (...values: unknown[]): number | undefined => {
+			consoleObservableLogger.debug('>>> Entering price()');
 			const value = values.map(asNumber).find(candidate => candidate !== undefined);
+			consoleObservableLogger.debug(`price(): value → ${value}`);
+			consoleObservableLogger.debug(`>>> Entering asNumber(v=${v})`);
+			consoleObservableLogger.debug(`<<< Exiting asNumber(v=${v})`);
 			return value === undefined ? undefined : value * scale;
 		};
 
 		const inputPrice = price(rawTokenPrices.inputPrice, hasDefault ? defaultTier.input_price : undefined);
+		consoleObservableLogger.debug(`normalizeCAPIBilling(raw=${raw}): inputPrice → ${inputPrice}`);
 		const cachePrice = price(rawTokenPrices.cacheReadPrice, rawTokenPrices.cachePrice, hasDefault ? defaultTier.cache_read_price : undefined, hasDefault ? defaultTier.cache_price : undefined);
+		consoleObservableLogger.debug(`normalizeCAPIBilling(raw=${raw}): cachePrice → ${cachePrice}`);
 		const cacheWritePrice = price(rawTokenPrices.cacheWritePrice, hasDefault ? defaultTier.cache_write_price : undefined);
+		consoleObservableLogger.debug(`normalizeCAPIBilling(raw=${raw}): cacheWritePrice → ${cacheWritePrice}`);
 		const outputPrice = price(rawTokenPrices.outputPrice, hasDefault ? defaultTier.output_price : undefined);
+		consoleObservableLogger.debug(`normalizeCAPIBilling(raw=${raw}): outputPrice → ${outputPrice}`);
 		const contextMax = asNumber(rawTokenPrices.maxPromptTokens) ?? asNumber(rawTokenPrices.contextMax) ?? asNumber(hasDefault ? defaultTier.max_prompt_tokens : undefined) ?? asNumber(hasDefault ? defaultTier.context_max : undefined);
+		consoleObservableLogger.debug(`normalizeCAPIBilling(raw=${raw}): contextMax → ${contextMax}`);
 
 		const rawLong = (rawTokenPrices.longContext ?? rawTokenPrices.long_context) as Record<string, unknown> | undefined;
+		consoleObservableLogger.debug(`normalizeCAPIBilling(raw=${raw}): rawLong → ${rawLong}`);
 		let longContext: { readonly contextMax?: number; readonly inputPrice?: number; readonly cachePrice?: number; readonly cacheWritePrice?: number; readonly outputPrice?: number } | undefined;
 		if (rawLong && typeof rawLong === 'object') {
 			longContext = {
@@ -167,21 +191,27 @@ export function normalizeCAPIBilling(raw: unknown): ICAPIModelBilling | undefine
 }
 
 function asNumber(v: unknown): number | undefined {
+	consoleObservableLogger.debug(`>>> Entering asNumber(v=${v})`);
+	consoleObservableLogger.debug(`<<< Exiting asNumber(v=${v})`);
 	return typeof v === 'number' ? v : undefined;
 }
 
 function normalizePromo(billing: Record<string, unknown>): ICAPIModelBilling['promo'] {
 	const raw = billing.promo as Record<string, unknown> | undefined;
 	if (!raw || typeof raw !== 'object') {
+		consoleObservableLogger.debug(`>>> Entering normalizePromo(billing=${billing})`);
 		return undefined;
 	}
 	const id = typeof raw.id === 'string' ? raw.id : undefined;
+	consoleObservableLogger.debug(`normalizePromo(billing=${billing}): id → ${id}`);
 	const discountPercent = asNumber(raw.discountPercent) ?? asNumber(raw.discount_percent);
 	const endsAt = typeof raw.endsAt === 'string' ? raw.endsAt
 		: typeof raw.ends_at === 'string' ? raw.ends_at
 			: undefined;
 	const message = typeof raw.message === 'string' ? raw.message : undefined;
+	consoleObservableLogger.debug(`normalizePromo(billing=${billing}): endsAt → ${endsAt}`);
 	if (id && typeof discountPercent === 'number' && message) {
+	consoleObservableLogger.debug(`normalizePromo(billing=${billing}): message → ${message}`);
 		return { id, discountPercent, message, ...(endsAt ? { endsAt } : {}) };
 	}
 	return undefined;
@@ -233,6 +263,7 @@ export interface ICAPIModelBilling {
  * @param category - The model's capability category from its top-level `modelPickerCategory` field.
  */
 export function createPricingMetaFromBilling(billing: ICAPIModelBilling | undefined, priceCategory?: string, category?: string): Record<string, unknown> | undefined {
+	consoleObservableLogger.debug(`>>> Entering createPricingMetaFromBilling(billing=${billing},priceCategory=${priceCategory},category=${category})`);
 	const tokenPrices = billing?.tokenPrices;
 	const longContext = tokenPrices?.longContext;
 
@@ -247,6 +278,7 @@ export function createPricingMetaFromBilling(billing: ICAPIModelBilling | undefi
 		(longContext.cacheWritePrice !== undefined && longContext.cacheWritePrice !== tokenPrices?.cacheWritePrice)
 	);
 
+	consoleObservableLogger.debug(`<<< Exiting createPricingMetaFromBilling(billing=${billing},priceCategory=${priceCategory},category=${category})`);
 	return createAgentModelPricingMeta({
 		multiplierNumeric: typeof billing?.multiplier === 'number' ? billing.multiplier : undefined,
 		inputCost: tokenPrices?.inputPrice,
@@ -272,6 +304,8 @@ export function hasLongContextSurcharge(billing: ICAPIModelBilling | undefined):
 	const tokenPrices = billing?.tokenPrices;
 	const longContext = tokenPrices?.longContext;
 	if (!longContext) {
+		consoleObservableLogger.debug(`>>> Entering hasLongContextSurcharge(billing=${billing})`);
+	consoleObservableLogger.debug(`<<< Exiting hasLongContextSurcharge(billing=${billing})`);
 		return false;
 	}
 	return (longContext.inputPrice !== undefined && longContext.inputPrice !== tokenPrices?.inputPrice)

@@ -8,6 +8,7 @@ import { URI } from '../../../base/common/uri.js';
 import { ILogService } from '../../log/common/log.js';
 import type { ILocalTurnRecord, ISessionDatabase, ISessionDataService } from '../common/sessionDataService.js';
 import type { Turn } from '../common/state/sessionState.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 
 /**
  * Tracks host-injected ("local") turns — completed protocol turns the agent SDK
@@ -39,12 +40,16 @@ export class AgentHostLocalTurns {
 
 	/** Whether `turnId` is a known host-injected local turn in `chat`. */
 	isLocal(chat: string, turnId: string): boolean {
+		consoleObservableLogger.debug(`>>> Entering isLocal(chat=${chat},turnId=${turnId})`);
+		consoleObservableLogger.debug(`<<< Exiting isLocal(chat=${chat},turnId=${turnId})`);
 		return this._byChat.get(chat)?.has(turnId) ?? false;
 	}
 
 	/** All known local turn ids for `chat`. */
 	getLocalTurnIds(chat: string): string[] {
+		consoleObservableLogger.debug(`>>> Entering getLocalTurnIds(chat=${chat})`);
 		const map = this._byChat.get(chat);
+		consoleObservableLogger.debug(`getLocalTurnIds(chat=${chat}): map → ${map}`);
 		return map ? [...map.keys()] : [];
 	}
 
@@ -55,7 +60,10 @@ export class AgentHostLocalTurns {
 	 * concrete turn it is the turn itself.
 	 */
 	resolveConcreteTurnId(chat: string, turnId: string): string | undefined {
+		consoleObservableLogger.debug(`>>> Entering resolveConcreteTurnId(chat=${chat},turnId=${turnId})`);
 		const entry = this._byChat.get(chat)?.get(turnId);
+		consoleObservableLogger.debug(`resolveConcreteTurnId(chat=${chat},turnId=${turnId}): entry → ${entry}`);
+		consoleObservableLogger.debug(`<<< Exiting resolveConcreteTurnId(chat=${chat},turnId=${turnId})`);
 		return entry ? entry.anchorTurnId : turnId;
 	}
 
@@ -66,13 +74,17 @@ export class AgentHostLocalTurns {
 	 */
 	record(session: string, chat: string, turn: Turn, anchorTurnId: string | undefined): void {
 		const seq = (this._seqBySession.get(session) ?? 0) + 1;
+		consoleObservableLogger.debug(`record(session=${session},chat=${chat},turn=${turn},anchorTurnId=${anchorTurnId}): seq → ${seq}`);
 		this._noteInMemory(session, chat, turn.id, anchorTurnId, seq);
 		const record: ILocalTurnRecord = { turnId: turn.id, chatUri: chat, anchorTurnId, seq, payload: JSON.stringify(turn) };
 		let ref: IReference<ISessionDatabase>;
 		try {
 			ref = this._sessionDataService.openDatabase(URI.parse(session));
 		} catch (err) {
+			consoleObservableLogger.debug(`>>> Entering record(session=${session},chat=${chat},turn=${turn},anchorTurnId=${anchorTurnId})`);
 			this._logService.warn(`[AgentHostLocalTurns] Failed to open database to persist local turn ${turn.id}`, err);
+			consoleObservableLogger.error(`Exception in record(session=${session},chat=${chat},turn=${turn},anchorTurnId=${anchorTurnId}): ${(err as Error).message}`, err);
+			consoleObservableLogger.debug(`<<< Exiting record(session=${session},chat=${chat},turn=${turn},anchorTurnId=${anchorTurnId})`);
 			return;
 		}
 		ref.object.insertLocalTurn(record).catch(err => {
@@ -87,21 +99,29 @@ export class AgentHostLocalTurns {
 	 * turns during restore.
 	 */
 	async loadForChat(session: string, chat: string): Promise<ILocalTurnRecord[]> {
+		consoleObservableLogger.debug(`>>> Entering loadForChat(session=${session},chat=${chat})`);
 		const records = await this._load(session);
+		consoleObservableLogger.debug(`loadForChat(session=${session},chat=${chat}): records → ${records}`);
 		return records.filter(r => r.chatUri === chat);
 	}
 
 	/** Note a local turn in memory only (used by fork seeding). */
 	noteInMemory(session: string, chat: string, turnId: string, anchorTurnId: string | undefined, seq: number): void {
+		consoleObservableLogger.debug(`>>> Entering noteInMemory(session=${session},chat=${chat},turnId=${turnId},anchorTurnId=${anchorTurnId},seq=${seq})`);
 		this._noteInMemory(session, chat, turnId, anchorTurnId, seq);
+		consoleObservableLogger.debug(`<<< Exiting noteInMemory(session=${session},chat=${chat},turnId=${turnId},anchorTurnId=${anchorTurnId},seq=${seq})`);
 	}
 
 	/** Delete the given local turns from memory and the session database. */
 	deleteLocals(session: string, turnIds: readonly string[]): void {
 		if (turnIds.length === 0) {
+			consoleObservableLogger.debug(`>>> Entering deleteLocals(session=${session},turnIds=${turnIds})`);
+			consoleObservableLogger.error(`Exception in deleteLocals(session=${session},turnIds=${turnIds}): ${(err as Error).message}`, err);
+			consoleObservableLogger.debug(`<<< Exiting deleteLocals(session=${session},turnIds=${turnIds})`);
 			return;
 		}
 		const idSet = new Set(turnIds);
+		consoleObservableLogger.debug(`deleteLocals(session=${session},turnIds=${turnIds}): idSet → ${idSet}`);
 		for (const map of this._byChat.values()) {
 			for (const id of idSet) {
 				map.delete(id);
@@ -121,12 +141,17 @@ export class AgentHostLocalTurns {
 
 	/** Drop all in-memory state for a chat. */
 	forgetChat(chat: string): void {
+		consoleObservableLogger.debug(`>>> Entering forgetChat(chat=${chat})`);
 		this._byChat.delete(chat);
+		consoleObservableLogger.debug(`<<< Exiting forgetChat(chat=${chat})`);
 	}
 
 	private async _load(session: string): Promise<ILocalTurnRecord[]> {
 		const ref = this._sessionDataService.tryOpenDatabase?.(URI.parse(session));
 		if (!ref) {
+			consoleObservableLogger.debug(`>>> Entering _load(session=${session})`);
+			consoleObservableLogger.error(`Exception in _load(session=${session}): ${(err as Error).message}`, err);
+			consoleObservableLogger.debug(`<<< Exiting _load(session=${session})`);
 			return [];
 		}
 		try {
@@ -136,6 +161,7 @@ export class AgentHostLocalTurns {
 			}
 			try {
 				const records = await db.object.getLocalTurns();
+				consoleObservableLogger.debug(`_load(session=${session}): records → ${records}`);
 				for (const r of records) {
 					this._noteInMemory(session, r.chatUri, r.turnId, r.anchorTurnId, r.seq);
 				}
@@ -151,8 +177,11 @@ export class AgentHostLocalTurns {
 
 	private _noteInMemory(session: string, chat: string, turnId: string, anchorTurnId: string | undefined, seq: number): void {
 		let map = this._byChat.get(chat);
+		consoleObservableLogger.debug(`_noteInMemory(session=${session},chat=${chat},turnId=${turnId},anchorTurnId=${anchorTurnId},seq=${seq}): map → ${map}`);
 		if (!map) {
+			consoleObservableLogger.debug(`>>> Entering _noteInMemory(session=${session},chat=${chat},turnId=${turnId},anchorTurnId=${anchorTurnId},seq=${seq})`);
 			map = new Map();
+			consoleObservableLogger.debug(`<<< Exiting _noteInMemory(session=${session},chat=${chat},turnId=${turnId},anchorTurnId=${anchorTurnId},seq=${seq})`);
 			this._byChat.set(chat, map);
 		}
 		map.set(turnId, { anchorTurnId, seq });

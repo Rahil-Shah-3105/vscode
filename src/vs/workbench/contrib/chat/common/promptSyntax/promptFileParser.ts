@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -13,18 +14,23 @@ import { PositionOffsetTransformer } from '../../../../../editor/common/core/tex
 
 export class PromptFileParser {
 	constructor() {
+	consoleObservableLogger.debug('>>> Entering constructor()');
 	}
 
 	public parse(uri: URI, content: string): ParsedPromptFile {
 		const linesWithEOL = splitLinesIncludeSeparators(content);
+		consoleObservableLogger.debug(`parse(uri=${uri},content=${content}): linesWithEOL → ${linesWithEOL}`);
 		if (linesWithEOL.length === 0) {
+			consoleObservableLogger.debug(`>>> Entering parse(uri=${uri},content=${content})`);
 			return new ParsedPromptFile(uri, undefined, undefined);
 		}
 		let header: PromptHeader | undefined = undefined;
 		let body: PromptBody | undefined = undefined;
 		let bodyStartLine = 0;
+		consoleObservableLogger.debug(`parse(uri=${uri},content=${content}): bodyStartLine → ${bodyStartLine}`);
 		if (linesWithEOL[0].match(/^---[\s\r\n]*$/)) {
 			let headerEndLine = linesWithEOL.findIndex((line, index) => index > 0 && line.match(/^---[\s\r\n]*$/));
+			consoleObservableLogger.debug(`parse(uri=${uri},content=${content}): headerEndLine → ${headerEndLine}`);
 			if (headerEndLine === -1) {
 				headerEndLine = linesWithEOL.length;
 				bodyStartLine = linesWithEOL.length;
@@ -39,6 +45,7 @@ export class PromptFileParser {
 			// range starts  on the line after the ---, and ends at the beginning of line after the last line
 			const range = new Range(bodyStartLine + 1, 1, linesWithEOL.length + 1, 1);
 			body = new PromptBody(range, linesWithEOL, uri);
+			consoleObservableLogger.debug(`parse(uri=${uri},content=${content}): range → ${range}`);
 		}
 		return new ParsedPromptFile(uri, header, body);
 	}
@@ -100,11 +107,15 @@ export class PromptHeader {
 			const node = parse(headerContent, yamlErrors);
 			const transformer = new PositionOffsetTransformer(headerContent);
 			const asRange = ({ startOffset, endOffset }: { startOffset: number; endOffset: number }): Range => {
+				consoleObservableLogger.debug(`>>> Entering asRange(startOffset=${startOffset},endOffset=${endOffset})`);
 				const startPos = transformer.getPosition(startOffset), endPos = transformer.getPosition(endOffset);
 				const headerDelta = this.range.startLineNumber - 1;
+				consoleObservableLogger.debug(`asRange(startOffset=${startOffset},endOffset=${endOffset}): startPos → ${startPos}`);
+				consoleObservableLogger.debug(`<<< Exiting asRange(startOffset=${startOffset},endOffset=${endOffset})`);
 				return new Range(startPos.lineNumber + headerDelta, startPos.column, endPos.lineNumber + headerDelta, endPos.column);
 			};
 			const asValue = (node: YamlNode): IValue => {
+				consoleObservableLogger.debug(`>>> Entering asValue(node=${node})`);
 				switch (node.type) {
 					case 'scalar':
 						return { type: 'scalar', value: node.value, range: asRange(node), format: node.format };
@@ -142,6 +153,8 @@ export class PromptHeader {
 	}
 
 	public getAttribute(key: string): IHeaderAttribute | undefined {
+		consoleObservableLogger.debug(`>>> Entering getAttribute(key=${key})`);
+		consoleObservableLogger.debug(`<<< Exiting getAttribute(key=${key})`);
 		return this._parsedHeader.attributes.find(attr => attr.key === key);
 	}
 
@@ -151,7 +164,10 @@ export class PromptHeader {
 
 	private getStringAttribute(key: string): string | undefined {
 		const attribute = this._parsedHeader.attributes.find(attr => attr.key === key);
+		consoleObservableLogger.debug(`getStringAttribute(key=${key}): attribute → ${attribute}`);
 		if (attribute?.value.type === 'scalar') {
+			consoleObservableLogger.debug(`>>> Entering getStringAttribute(key=${key})`);
+		consoleObservableLogger.debug(`<<< Exiting getStringAttribute(key=${key})`);
 			return attribute.value.value;
 		}
 		return undefined;
@@ -270,7 +286,10 @@ export class PromptHeader {
 
 	private getStringArrayAttribute(key: string): string[] | undefined {
 		const attribute = this._parsedHeader.attributes.find(attr => attr.key === key);
+		consoleObservableLogger.debug(`getStringArrayAttribute(key=${key}): attribute → ${attribute}`);
 		if (!attribute) {
+			consoleObservableLogger.debug(`>>> Entering getStringArrayAttribute(key=${key})`);
+			consoleObservableLogger.debug(`<<< Exiting getStringArrayAttribute(key=${key})`);
 			return undefined;
 		}
 		if (attribute.value.type === 'sequence') {
@@ -287,7 +306,10 @@ export class PromptHeader {
 
 	private getStringOrStringArrayAttribute(key: string): readonly string[] | undefined {
 		const attribute = this._parsedHeader.attributes.find(attr => attr.key === key);
+		consoleObservableLogger.debug(`getStringOrStringArrayAttribute(key=${key}): attribute → ${attribute}`);
 		if (!attribute) {
+			consoleObservableLogger.debug(`>>> Entering getStringOrStringArrayAttribute(key=${key})`);
+			consoleObservableLogger.debug(`<<< Exiting getStringOrStringArrayAttribute(key=${key})`);
 			return undefined;
 		}
 		if (attribute.value.type === 'scalar') {
@@ -337,7 +359,10 @@ export class PromptHeader {
 
 	private getBooleanAttribute(key: string): boolean | undefined {
 		const attribute = this._parsedHeader.attributes.find(attr => attr.key === key);
+		consoleObservableLogger.debug(`getBooleanAttribute(key=${key}): attribute → ${attribute}`);
 		if (attribute?.value.type === 'scalar') {
+			consoleObservableLogger.debug(`>>> Entering getBooleanAttribute(key=${key})`);
+		consoleObservableLogger.debug(`<<< Exiting getBooleanAttribute(key=${key})`);
 			return parseBoolean(attribute.value);
 		}
 		return undefined;
@@ -416,6 +441,7 @@ export class PromptBody {
 
 	private getParsedBody(): ParsedBody {
 		if (this._parsed === undefined) {
+			consoleObservableLogger.debug('>>> Entering getParsedBody()');
 			const markdownLinkRanges: Range[] = [];
 			const fileReferences: IBodyFileReference[] = [];
 			const variableReferences: IBodyVariableReference[] = [];

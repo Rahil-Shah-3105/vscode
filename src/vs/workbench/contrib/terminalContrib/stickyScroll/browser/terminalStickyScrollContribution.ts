@@ -16,12 +16,15 @@ import type { ITerminalContributionContext } from '../../../terminal/browser/ter
 import { TerminalInstance, TerminalInstanceColorProvider } from '../../../terminal/browser/terminalInstance.js';
 import { TerminalStickyScrollSettingId } from '../common/terminalStickyScrollConfiguration.js';
 import './media/stickyScroll.css';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { TerminalStickyScrollOverlay } from './terminalStickyScrollOverlay.js';
 
 export class TerminalStickyScrollContribution extends Disposable implements ITerminalContribution {
 	static readonly ID = 'terminal.stickyScroll';
 
 	static get(instance: ITerminalInstance): TerminalStickyScrollContribution | null {
+		consoleObservableLogger.debug(`>>> Entering get(instance=${instance})`);
+		consoleObservableLogger.debug(`<<< Exiting get(instance=${instance})`);
 		return instance.getContribution<TerminalStickyScrollContribution>(TerminalStickyScrollContribution.ID);
 	}
 
@@ -50,24 +53,34 @@ export class TerminalStickyScrollContribution extends Disposable implements ITer
 	}
 
 	xtermReady(xterm: IXtermTerminal & { raw: RawXtermTerminal }): void {
+		consoleObservableLogger.debug(`>>> Entering xtermReady(xterm=${xterm})`);
 		this._xterm = xterm;
 		this._refreshState();
+		consoleObservableLogger.debug(`xtermReady(xterm=${xterm}): this._xterm → ${this._xterm}`);
 	}
 
 	xtermOpen(xterm: IXtermTerminal & { raw: RawXtermTerminal }): void {
+		consoleObservableLogger.debug(`>>> Entering xtermOpen(xterm=${xterm})`);
 		this._refreshState();
+		consoleObservableLogger.debug(`<<< Exiting xtermOpen(xterm=${xterm})`);
 	}
 
 	hideLock() {
+		consoleObservableLogger.debug('>>> Entering hideLock()');
 		this._overlay.value?.lockHide();
+		consoleObservableLogger.debug('<<< Exiting hideLock()');
 	}
 
 	hideUnlock() {
+		consoleObservableLogger.debug('>>> Entering hideUnlock()');
 		this._overlay.value?.unlockHide();
+		consoleObservableLogger.debug('<<< Exiting hideUnlock()');
 	}
 
 	private _refreshState(): void {
 		if (this._overlay.value) {
+			consoleObservableLogger.debug('>>> Entering _refreshState()');
+			consoleObservableLogger.debug('<<< Exiting _refreshState()');
 			this._tryDisable();
 		} else {
 			this._tryEnable();
@@ -96,6 +109,8 @@ export class TerminalStickyScrollContribution extends Disposable implements ITer
 
 	private _tryEnable(): void {
 		const capability = this._ctx.instance.capabilities.get(TerminalCapability.CommandDetection);
+		consoleObservableLogger.debug(`_tryEnable(): capability → ${capability}`);
+		consoleObservableLogger.debug('>>> Entering _tryEnable()');
 		if (this._shouldBeEnabled()) {
 			const xtermCtorEventually = TerminalInstance.getXtermConstructor(this._keybindingService, this._contextKeyService);
 			this._overlay.value = this._instantiationService.createInstance(
@@ -114,19 +129,26 @@ export class TerminalStickyScrollContribution extends Disposable implements ITer
 		} else {
 			// No or Rich shell integration does not need listener
 			this._richCommandDetectionListeners.clear();
+			consoleObservableLogger.debug('<<< Exiting _tryEnable()');
 		}
 	}
 
 	private _tryDisable(): void {
 		if (!this._shouldBeEnabled()) {
+			consoleObservableLogger.debug('>>> Entering _tryDisable()');
 			this._overlay.clear();
 			this._richCommandDetectionListeners.clear();
+			consoleObservableLogger.debug('<<< Exiting _tryDisable()');
 		}
 	}
 
 	private _shouldBeEnabled(): boolean {
+		consoleObservableLogger.debug('>>> Entering _shouldBeEnabled()');
 		const capability = this._ctx.instance.capabilities.get(TerminalCapability.CommandDetection);
+		consoleObservableLogger.debug(`_shouldBeEnabled(): capability → ${capability}`);
 		const result = !!(this._configurationService.getValue(TerminalStickyScrollSettingId.Enabled) && capability && capability.hasRichCommandDetection && this._xterm?.raw?.element);
+		consoleObservableLogger.debug(`_shouldBeEnabled(): result → ${result}`);
+		consoleObservableLogger.debug('<<< Exiting _shouldBeEnabled()');
 		return result;
 	}
 }

@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -20,11 +21,15 @@ export class InternalEditorAction implements IEditorAction {
 	) { }
 
 	public isSupported(): boolean {
+		consoleObservableLogger.debug('>>> Entering isSupported()');
+		consoleObservableLogger.debug('<<< Exiting isSupported()');
 		return this._contextKeyService.contextMatchesRules(this._precondition);
 	}
 
 	public run(args: unknown): Promise<void> {
 		if (!this.isSupported()) {
+			consoleObservableLogger.debug(`>>> Entering run(args=${args})`);
+		consoleObservableLogger.debug(`<<< Exiting run(args=${args})`);
 			return Promise.resolve(undefined);
 		}
 

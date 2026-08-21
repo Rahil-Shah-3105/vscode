@@ -8,6 +8,7 @@ import * as dom from '../../../../base/browser/dom.js';
 import { renderLabelWithIcons } from '../../../../base/browser/ui/iconLabel/iconLabels.js';
 import { Disposable, DisposableStore, dispose, toDisposable } from '../../../../base/common/lifecycle.js';
 import Severity from '../../../../base/common/severity.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { getCodeEditor, ICodeEditor } from '../../../../editor/browser/editorBrowser.js';
 import { localize, localize2 } from '../../../../nls.js';
 import { ThemeIcon } from '../../../../base/common/themables.js';
@@ -42,6 +43,8 @@ class LanguageStatusViewModel {
 	) { }
 
 	isEqual(other: LanguageStatusViewModel) {
+		consoleObservableLogger.debug(`>>> Entering isEqual(other=${other})`);
+		consoleObservableLogger.debug(`<<< Exiting isEqual(other=${other})`);
 		return equals(this.combined, other.combined) && equals(this.dedicated, other.dedicated);
 	}
 }
@@ -51,6 +54,8 @@ class StoredCounter {
 	constructor(@IStorageService private readonly _storageService: IStorageService, private readonly _key: string) { }
 
 	get value() {
+		consoleObservableLogger.debug('>>> Entering value()');
+		consoleObservableLogger.debug('<<< Exiting value()');
 		return this._storageService.getNumber(this._key, StorageScope.PROFILE, 0);
 	}
 
@@ -140,8 +145,10 @@ class LanguageStatus {
 	// --- persisting dedicated items
 
 	private _handleStorageChange() {
+		consoleObservableLogger.debug('>>> Entering _handleStorageChange()');
 		this._restoreState();
 		this._update();
+		consoleObservableLogger.debug('<<< Exiting _handleStorageChange()');
 	}
 
 	private _restoreState(): void {
@@ -449,5 +456,7 @@ export class ResetAction extends Action2 {
 }
 
 function computeText(text: string, loading: boolean): string {
+	consoleObservableLogger.debug(`>>> Entering computeText(text=${text},loading=${loading})`);
+	consoleObservableLogger.debug(`<<< Exiting computeText(text=${text},loading=${loading})`);
 	return joinStrings([text !== '' && text, loading && '$(loading~spin)'], '\u00A0\u00A0');
 }

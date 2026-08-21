@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -41,19 +42,26 @@ export class InstalledMcpServersDiscovery extends Disposable implements IMcpDisc
 	}
 
 	public start(): void {
+		consoleObservableLogger.debug('>>> Entering start()');
 		const throttler = this._register(new Throttler());
+		consoleObservableLogger.debug(`start(): throttler → ${throttler}`);
 		this._register(this.mcpWorkbenchService.onChange(() => throttler.queue(() => this.sync())));
 		this.sync();
+		consoleObservableLogger.debug('<<< Exiting start()');
 	}
 
 	private async getServerIdMapping(resource: URI, pathToServers: string[]): Promise<Map<string, Location>> {
+		consoleObservableLogger.debug(`>>> Entering getServerIdMapping(resource=${resource},pathToServers=${pathToServers})`);
 		const store = new DisposableStore();
+		consoleObservableLogger.debug(`getServerIdMapping(resource=${resource},pathToServers=${pathToServers}): store → ${store}`);
 		try {
 			const ref = await this.textModelService.createModelReference(resource);
 			store.add(ref);
 			const serverIdMapping = getMcpServerMapping({ model: ref.object.textEditorModel, pathToServers });
 			return serverIdMapping;
 		} catch {
+			consoleObservableLogger.error(`Exception in getServerIdMapping(resource=${resource},pathToServers=${pathToServers}): (no error binding)`);
+			consoleObservableLogger.debug(`<<< Exiting getServerIdMapping(resource=${resource},pathToServers=${pathToServers})`);
 			return new Map();
 		} finally {
 			store.dispose();
@@ -63,23 +71,31 @@ export class InstalledMcpServersDiscovery extends Disposable implements IMcpDisc
 	private async sync(): Promise<void> {
 		try {
 			const collections = new Map<string, [IMcpConfigPath | undefined, McpServerDefinition[]]>();
+			consoleObservableLogger.debug(`sync(): collections → ${collections}`);
+			consoleObservableLogger.debug('>>> Entering sync()');
 			const mcpConfigPathInfos = new ResourceMap<Promise<IMcpConfigPath & { locations: Map<string, Location> } | undefined>>();
+			consoleObservableLogger.debug(`sync(): mcpConfigPathInfos → ${mcpConfigPathInfos}`);
 			for (const server of this.mcpWorkbenchService.getEnabledLocalMcpServers()) {
 				let mcpConfigPathPromise = mcpConfigPathInfos.get(server.mcpResource);
 				if (!mcpConfigPathPromise) {
+					consoleObservableLogger.debug(`sync(): mcpConfigPathPromise → ${mcpConfigPathPromise}`);
 					mcpConfigPathPromise = (async (local: IWorkbenchLocalMcpServer) => {
 						const mcpConfigPath = this.mcpWorkbenchService.getMcpConfigPath(local);
 						const locations = mcpConfigPath?.uri ? await this.getServerIdMapping(mcpConfigPath?.uri, mcpConfigPath.section ? [...mcpConfigPath.section, 'servers'] : ['servers']) : new Map();
+						consoleObservableLogger.debug(`sync(): locations → ${locations}`);
 						return mcpConfigPath ? { ...mcpConfigPath, locations } : undefined;
 					})(server);
 					mcpConfigPathInfos.set(server.mcpResource, mcpConfigPathPromise);
 				}
 
 				const config = server.config;
+				consoleObservableLogger.debug(`sync(): config → ${config}`);
 				const mcpConfigPath = await mcpConfigPathPromise;
 				const collectionId = `${MCP_CONFIGURATION_COLLECTION_ID_PREFIX}${mcpConfigPath ? mcpConfigPath.id : 'unknown'}`;
+				consoleObservableLogger.debug(`sync(): collectionId → ${collectionId}`);
 
 				let definitions = collections.get(collectionId);
+				consoleObservableLogger.debug(`sync(): definitions → ${definitions}`);
 				if (!definitions) {
 					definitions = [mcpConfigPath, []];
 					collections.set(collectionId, definitions);
@@ -130,6 +146,7 @@ export class InstalledMcpServersDiscovery extends Disposable implements IMcpDisc
 
 			for (const [id, [mcpConfigPath, serverDefinitions]] of collections) {
 				const newServerDefinitions = observableValue<readonly McpServerDefinition[]>(this, serverDefinitions);
+				consoleObservableLogger.debug(`sync(): newServerDefinitions → ${newServerDefinitions}`);
 				const newCollection: McpCollectionDefinition = {
 					id,
 					label: mcpConfigPath?.label ?? '',
@@ -144,10 +161,13 @@ export class InstalledMcpServersDiscovery extends Disposable implements IMcpDisc
 					scope: mcpConfigPath?.scope ?? StorageScope.PROFILE,
 				};
 				const existingCollection = this.collections.get(id);
+				consoleObservableLogger.debug(`sync(): existingCollection → ${existingCollection}`);
 
 				const collectionDefinitionsChanged = existingCollection ? !McpCollectionDefinition.equals(existingCollection.definition, newCollection) : true;
+				consoleObservableLogger.debug(`sync(): collectionDefinitionsChanged → ${collectionDefinitionsChanged}`);
 				if (!collectionDefinitionsChanged) {
 					const serverDefinitionsChanged = existingCollection ? !equals(existingCollection.definition.serverDefinitions.get(), newCollection.serverDefinitions.get(), McpServerDefinition.equals) : true;
+					consoleObservableLogger.debug(`sync(): serverDefinitionsChanged → ${serverDefinitionsChanged}`);
 					if (serverDefinitionsChanged) {
 						existingCollection?.serverDefinitions.set(serverDefinitions, undefined);
 					}
@@ -161,6 +181,8 @@ export class InstalledMcpServersDiscovery extends Disposable implements IMcpDisc
 					serverDefinitions: newServerDefinitions,
 					dispose: () => disposable.dispose()
 				});
+			consoleObservableLogger.error('Exception in sync():', (error as Error).message, error);
+			consoleObservableLogger.debug('<<< Exiting sync()');
 			}
 
 		} catch (error) {

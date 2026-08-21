@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -25,6 +26,7 @@ export class EditorGutter<T extends IGutterItemInfo = IGutterItemInfo> extends D
 		private readonly itemProvider: IGutterItemProvider<T>
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(_editor=${_editor},_domNode=${_domNode},itemProvider=${itemProvider})`);
 		this.scrollTop = observableFromEvent(this,
 			this._editor.onDidScrollChange,
 			(e) => /** @description editor.onDidScrollChange */ this._editor.getScrollTop()
@@ -51,6 +53,7 @@ export class EditorGutter<T extends IGutterItemInfo = IGutterItemInfo> extends D
 			});
 		});
 		o.observe(this._domNode);
+		consoleObservableLogger.debug(`constructor(_editor=${_editor},_domNode=${_domNode},itemProvider=${itemProvider}): o → ${o}`);
 		this._register(toDisposable(() => o.disconnect()));
 
 		this._register(autorun(reader => {
@@ -58,19 +61,24 @@ export class EditorGutter<T extends IGutterItemInfo = IGutterItemInfo> extends D
 			scrollDecoration.className = this.isScrollTopZero.read(reader) ? '' : 'scroll-decoration';
 		}));
 
+		consoleObservableLogger.debug(`<<< Exiting constructor(_editor=${_editor},_domNode=${_domNode},itemProvider=${itemProvider})`);
 		this._register(autorun(reader => /** @description EditorGutter.Render */ this.render(reader)));
 	}
 
 	override dispose(): void {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		super.dispose();
 
 		reset(this._domNode);
+		consoleObservableLogger.debug('<<< Exiting dispose()');
 	}
 
 	private readonly views;
 
 	private render(reader: IReader): void {
 		if (!this.modelAttached.read(reader)) {
+			consoleObservableLogger.debug(`>>> Entering render(reader=${reader})`);
+			consoleObservableLogger.debug(`<<< Exiting render(reader=${reader})`);
 			return;
 		}
 
@@ -79,11 +87,15 @@ export class EditorGutter<T extends IGutterItemInfo = IGutterItemInfo> extends D
 		this.editorOnDidContentSizeChange.read(reader);
 
 		const scrollTop = this.scrollTop.read(reader);
+		consoleObservableLogger.debug(`render(reader=${reader}): scrollTop → ${scrollTop}`);
 
 		const visibleRanges = this._editor.getVisibleRanges();
+		consoleObservableLogger.debug(`render(reader=${reader}): visibleRanges → ${visibleRanges}`);
 		const unusedIds = new Set(this.views.keys());
+		consoleObservableLogger.debug(`render(reader=${reader}): unusedIds → ${unusedIds}`);
 
 		const viewRange = OffsetRange.ofStartAndLength(0, this._domNode.clientHeight);
+		consoleObservableLogger.debug(`render(reader=${reader}): viewRange → ${viewRange}`);
 
 		if (!viewRange.isEmpty) {
 			for (const visibleRange of visibleRanges) {
@@ -97,6 +109,7 @@ export class EditorGutter<T extends IGutterItemInfo = IGutterItemInfo> extends D
 					reader
 				);
 
+				consoleObservableLogger.debug(`render(reader=${reader}): visibleRange2 → ${visibleRange2}`);
 				transaction(tx => {
 					/** EditorGutter.render */
 
@@ -107,8 +120,10 @@ export class EditorGutter<T extends IGutterItemInfo = IGutterItemInfo> extends D
 
 						unusedIds.delete(gutterItem.id);
 						let view = this.views.get(gutterItem.id);
+						consoleObservableLogger.debug(`render(reader=${reader}): view → ${view}`);
 						if (!view) {
 							const viewDomNode = document.createElement('div');
+							consoleObservableLogger.debug(`render(reader=${reader}): viewDomNode → ${viewDomNode}`);
 							this._domNode.appendChild(viewDomNode);
 							const gutterItemObs = observableValue('item', gutterItem);
 							const itemView = this.itemProvider.createView(
@@ -116,6 +131,7 @@ export class EditorGutter<T extends IGutterItemInfo = IGutterItemInfo> extends D
 								viewDomNode
 							);
 							view = new ManagedGutterItemView(gutterItemObs, itemView, viewDomNode);
+							consoleObservableLogger.debug(`render(reader=${reader}): gutterItemObs → ${gutterItemObs}`);
 							this.views.set(gutterItem.id, view);
 						} else {
 							view.item.set(gutterItem, tx);

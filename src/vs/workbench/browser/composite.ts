@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -56,18 +57,25 @@ export abstract class Composite<MementoType extends object = object> extends Com
 
 	private _hasFocus = false;
 	hasFocus(): boolean {
+		consoleObservableLogger.debug('>>> Entering hasFocus()');
+		consoleObservableLogger.debug('<<< Exiting hasFocus()');
 		return this._hasFocus;
 	}
 
 	private registerFocusTrackEvents(): { onDidFocus: Emitter<void>; onDidBlur: Emitter<void> } {
 		const container = assertReturnsDefined(this.getContainer());
+		consoleObservableLogger.debug(`registerFocusTrackEvents(): container → ${container}`);
 		const focusTracker = this._register(trackFocus(container));
+		consoleObservableLogger.debug(`registerFocusTrackEvents(): focusTracker → ${focusTracker}`);
 
 		const onDidFocus = this._onDidFocus = this._register(new Emitter<void>());
+		consoleObservableLogger.debug(`registerFocusTrackEvents(): onDidFocus → ${onDidFocus}`);
+		consoleObservableLogger.debug('>>> Entering registerFocusTrackEvents()');
 		this._register(focusTracker.onDidFocus(() => {
 			this._hasFocus = true;
 
 			onDidFocus.fire();
+			consoleObservableLogger.debug(`registerFocusTrackEvents(): this._hasFocus → ${this._hasFocus}`);
 		}));
 
 		const onDidBlur = this._onDidBlur = this._register(new Emitter<void>());
@@ -77,6 +85,7 @@ export abstract class Composite<MementoType extends object = object> extends Com
 			onDidBlur.fire();
 		}));
 
+		consoleObservableLogger.debug(`registerFocusTrackEvents(): onDidBlur → ${onDidBlur}`);
 		return { onDidFocus, onDidBlur };
 	}
 
@@ -92,9 +101,12 @@ export abstract class Composite<MementoType extends object = object> extends Com
 		storageService: IStorageService
 	) {
 		super(id, themeService, storageService);
+		consoleObservableLogger.debug(`>>> Entering constructor(id=${id},telemetryService=${telemetryService},themeService=${themeService},storageService=${storageService})`);
 	}
 
 	getTitle(): string | undefined {
+		consoleObservableLogger.debug('>>> Entering getTitle()');
+		consoleObservableLogger.debug('<<< Exiting getTitle()');
 		return undefined;
 	}
 
@@ -108,6 +120,7 @@ export abstract class Composite<MementoType extends object = object> extends Com
 	 * call. Only then the composite will be part of the DOM.
 	 */
 	create(parent: HTMLElement): void {
+		consoleObservableLogger.debug(`>>> Entering create(parent=${parent})`);
 		this.parent = parent;
 	}
 
@@ -115,6 +128,8 @@ export abstract class Composite<MementoType extends object = object> extends Com
 	 * Returns the container this composite is being build in.
 	 */
 	getContainer(): HTMLElement | undefined {
+		consoleObservableLogger.debug('>>> Entering getContainer()');
+		consoleObservableLogger.debug('<<< Exiting getContainer()');
 		return this.parent;
 	}
 
@@ -131,7 +146,10 @@ export abstract class Composite<MementoType extends object = object> extends Com
 	 */
 	setVisible(visible: boolean): void {
 		if (this.visible !== !!visible) {
+			consoleObservableLogger.debug(`>>> Entering setVisible(visible=${visible})`);
+			consoleObservableLogger.debug(`setVisible(visible=${visible}): this.visible → ${this.visible}`);
 			this.visible = visible;
+			consoleObservableLogger.debug(`<<< Exiting setVisible(visible=${visible})`);
 		}
 	}
 
@@ -139,7 +157,9 @@ export abstract class Composite<MementoType extends object = object> extends Com
 	 * Called when this composite should receive keyboard focus.
 	 */
 	focus(): void {
+		consoleObservableLogger.debug('>>> Entering focus()');
 		// Subclasses can implement
+		consoleObservableLogger.debug('<<< Exiting focus()');
 	}
 
 	/**
@@ -158,6 +178,8 @@ export abstract class Composite<MementoType extends object = object> extends Com
 	 * @returns the action runner for this composite
 	 */
 	getMenuIds(): readonly MenuId[] {
+		consoleObservableLogger.debug('>>> Entering getMenuIds()');
+		consoleObservableLogger.debug('<<< Exiting getMenuIds()');
 		return [];
 	}
 
@@ -165,6 +187,8 @@ export abstract class Composite<MementoType extends object = object> extends Com
 	 * Returns an array of actions to show in the action bar of the composite.
 	 */
 	getActions(): readonly IAction[] {
+		consoleObservableLogger.debug('>>> Entering getActions()');
+		consoleObservableLogger.debug('<<< Exiting getActions()');
 		return [];
 	}
 
@@ -173,6 +197,8 @@ export abstract class Composite<MementoType extends object = object> extends Com
 	 * in a less prominent way then action from getActions.
 	 */
 	getSecondaryActions(): readonly IAction[] {
+		consoleObservableLogger.debug('>>> Entering getSecondaryActions()');
+		consoleObservableLogger.debug('<<< Exiting getSecondaryActions()');
 		return [];
 	}
 
@@ -180,6 +206,8 @@ export abstract class Composite<MementoType extends object = object> extends Com
 	 * Returns an array of actions to show in the context menu of the composite
 	 */
 	getContextMenuActions(): readonly IAction[] {
+		consoleObservableLogger.debug('>>> Entering getContextMenuActions()');
+		consoleObservableLogger.debug('<<< Exiting getContextMenuActions()');
 		return [];
 	}
 
@@ -190,6 +218,8 @@ export abstract class Composite<MementoType extends object = object> extends Com
 	 * an action item.
 	 */
 	getActionViewItem(action: IAction, options: IBaseActionViewItemOptions): IActionViewItem | undefined {
+		consoleObservableLogger.debug(`>>> Entering getActionViewItem(action=${action},options=${options})`);
+		consoleObservableLogger.debug(`<<< Exiting getActionViewItem(action=${action},options=${options})`);
 		return undefined;
 	}
 
@@ -197,6 +227,8 @@ export abstract class Composite<MementoType extends object = object> extends Com
 	 * Provide a context to be passed to the toolbar.
 	 */
 	getActionsContext(): unknown {
+		consoleObservableLogger.debug('>>> Entering getActionsContext()');
+		consoleObservableLogger.debug('<<< Exiting getActionsContext()');
 		return null;
 	}
 
@@ -206,6 +238,8 @@ export abstract class Composite<MementoType extends object = object> extends Com
 	 */
 	getActionRunner(): IActionRunner {
 		if (!this.actionRunner) {
+			consoleObservableLogger.debug('>>> Entering getActionRunner()');
+			consoleObservableLogger.debug('<<< Exiting getActionRunner()');
 			this.actionRunner = this._register(new ActionRunner());
 		}
 
@@ -219,13 +253,17 @@ export abstract class Composite<MementoType extends object = object> extends Com
 	 * gets visible.
 	 */
 	protected updateTitleArea(): void {
+		consoleObservableLogger.debug('>>> Entering updateTitleArea()');
 		this._onTitleAreaUpdate.fire();
+		consoleObservableLogger.debug('<<< Exiting updateTitleArea()');
 	}
 
 	/**
 	 * Returns true if this composite is currently visible and false otherwise.
 	 */
 	isVisible(): boolean {
+		consoleObservableLogger.debug('>>> Entering isVisible()');
+		consoleObservableLogger.debug('<<< Exiting isVisible()');
 		return this.visible;
 	}
 
@@ -233,6 +271,8 @@ export abstract class Composite<MementoType extends object = object> extends Com
 	 * Returns the underlying composite control or `undefined` if it is not accessible.
 	 */
 	getControl(): ICompositeControl | undefined {
+		consoleObservableLogger.debug('>>> Entering getControl()');
+		consoleObservableLogger.debug('<<< Exiting getControl()');
 		return undefined;
 	}
 }
@@ -252,6 +292,8 @@ export abstract class CompositeDescriptor<T extends Composite> {
 	) { }
 
 	instantiate(instantiationService: IInstantiationService): T {
+		consoleObservableLogger.debug(`>>> Entering instantiate(instantiationService=${instantiationService})`);
+		consoleObservableLogger.debug(`<<< Exiting instantiate(instantiationService=${instantiationService})`);
 		return instantiationService.createInstance(this.ctor);
 	}
 }
@@ -268,6 +310,8 @@ export abstract class CompositeRegistry<T extends Composite> extends Disposable 
 
 	protected registerComposite(descriptor: CompositeDescriptor<T>): void {
 		if (this.compositeById(descriptor.id)) {
+			consoleObservableLogger.debug(`>>> Entering registerComposite(descriptor=${descriptor})`);
+			consoleObservableLogger.debug(`<<< Exiting registerComposite(descriptor=${descriptor})`);
 			return;
 		}
 
@@ -277,7 +321,10 @@ export abstract class CompositeRegistry<T extends Composite> extends Disposable 
 
 	protected deregisterComposite(id: string): void {
 		const descriptor = this.compositeById(id);
+		consoleObservableLogger.debug(`deregisterComposite(id=${id}): descriptor → ${descriptor}`);
 		if (!descriptor) {
+			consoleObservableLogger.debug(`>>> Entering deregisterComposite(id=${id})`);
+			consoleObservableLogger.debug(`<<< Exiting deregisterComposite(id=${id})`);
 			return;
 		}
 
@@ -286,14 +333,20 @@ export abstract class CompositeRegistry<T extends Composite> extends Disposable 
 	}
 
 	getComposite(id: string): CompositeDescriptor<T> | undefined {
+		consoleObservableLogger.debug(`>>> Entering getComposite(id=${id})`);
+		consoleObservableLogger.debug(`<<< Exiting getComposite(id=${id})`);
 		return this.compositeById(id);
 	}
 
 	protected getComposites(): CompositeDescriptor<T>[] {
+		consoleObservableLogger.debug('>>> Entering getComposites()');
+		consoleObservableLogger.debug('<<< Exiting getComposites()');
 		return this.composites.slice(0);
 	}
 
 	private compositeById(id: string): CompositeDescriptor<T> | undefined {
+		consoleObservableLogger.debug(`>>> Entering compositeById(id=${id})`);
+		consoleObservableLogger.debug(`<<< Exiting compositeById(id=${id})`);
 		return this.composites.find(composite => composite.id === id);
 	}
 }

@@ -46,6 +46,7 @@ import { ChatAgentVoteDirection, IChatService } from '../../chat/common/chatServ
 import { isResponseVM } from '../../chat/common/model/chatViewModel.js';
 import { CTX_INLINE_CHAT_FOCUSED, CTX_INLINE_CHAT_RESPONSE_FOCUSED, inlineChatBackground, inlineChatForeground } from '../common/inlineChat.js';
 import './media/inlineChat.css';
+consoleObservableLogger = new ConsoleObservableLogger();
 
 export interface InlineChatWidgetViewState {
 	editorViewState: ICodeEditorViewState;
@@ -160,6 +161,7 @@ export abstract class InlineChatWidget {
 				filter: item => {
 					if (!isResponseVM(item) || item.errorDetails) {
 						// show all requests and errors
+						consoleObservableLogger.debug(`constructor(location=${location},options=${options},_instantiationService=${_instantiationService},contextKeyService=${contextKeyService},keybindingService=${keybindingService},accessibilityService=${accessibilityService},configurationService=${configurationService},accessibleViewService=${accessibleViewService},_textModelResolverService=${_textModelResolverService},chatService=${chatService},hoverService=${hoverService},chatEntitlementService=${chatEntitlementService},markdownRendererService=${markdownRendererService}): scopedInstaService → ${scopedInstaService}`);
 						return true;
 					}
 					const emptyResponse = item.response.value.length === 0;
@@ -190,12 +192,18 @@ export abstract class InlineChatWidget {
 		this._store.add(this.chatWidget);
 
 		const ctxResponse = ChatContextKeys.isResponse.bindTo(this.scopedContextKeyService);
+		consoleObservableLogger.debug(`constructor(location=${location},options=${options},_instantiationService=${_instantiationService},contextKeyService=${contextKeyService},keybindingService=${keybindingService},accessibilityService=${accessibilityService},configurationService=${configurationService},accessibleViewService=${accessibleViewService},_textModelResolverService=${_textModelResolverService},chatService=${chatService},hoverService=${hoverService},chatEntitlementService=${chatEntitlementService},markdownRendererService=${markdownRendererService}): ctxResponse → ${ctxResponse}`);
 		const ctxResponseVote = ChatContextKeys.responseVote.bindTo(this.scopedContextKeyService);
+		consoleObservableLogger.debug(`constructor(location=${location},options=${options},_instantiationService=${_instantiationService},contextKeyService=${contextKeyService},keybindingService=${keybindingService},accessibilityService=${accessibilityService},configurationService=${configurationService},accessibleViewService=${accessibleViewService},_textModelResolverService=${_textModelResolverService},chatService=${chatService},hoverService=${hoverService},chatEntitlementService=${chatEntitlementService},markdownRendererService=${markdownRendererService}): ctxResponseVote → ${ctxResponseVote}`);
 		const ctxResponseSupportIssues = ChatContextKeys.responseSupportsIssueReporting.bindTo(this.scopedContextKeyService);
+		consoleObservableLogger.debug(`constructor(location=${location},options=${options},_instantiationService=${_instantiationService},contextKeyService=${contextKeyService},keybindingService=${keybindingService},accessibilityService=${accessibilityService},configurationService=${configurationService},accessibleViewService=${accessibleViewService},_textModelResolverService=${_textModelResolverService},chatService=${chatService},hoverService=${hoverService},chatEntitlementService=${chatEntitlementService},markdownRendererService=${markdownRendererService}): ctxResponseSupportIssues → ${ctxResponseSupportIssues}`);
 		const ctxResponseError = ChatContextKeys.responseHasError.bindTo(this.scopedContextKeyService);
+		consoleObservableLogger.debug(`constructor(location=${location},options=${options},_instantiationService=${_instantiationService},contextKeyService=${contextKeyService},keybindingService=${keybindingService},accessibilityService=${accessibilityService},configurationService=${configurationService},accessibleViewService=${accessibleViewService},_textModelResolverService=${_textModelResolverService},chatService=${chatService},hoverService=${hoverService},chatEntitlementService=${chatEntitlementService},markdownRendererService=${markdownRendererService}): ctxResponseError → ${ctxResponseError}`);
 		const ctxResponseErrorFiltered = ChatContextKeys.responseIsFiltered.bindTo(this.scopedContextKeyService);
+		consoleObservableLogger.debug(`constructor(location=${location},options=${options},_instantiationService=${_instantiationService},contextKeyService=${contextKeyService},keybindingService=${keybindingService},accessibilityService=${accessibilityService},configurationService=${configurationService},accessibleViewService=${accessibleViewService},_textModelResolverService=${_textModelResolverService},chatService=${chatService},hoverService=${hoverService},chatEntitlementService=${chatEntitlementService},markdownRendererService=${markdownRendererService}): ctxResponseErrorFiltered → ${ctxResponseErrorFiltered}`);
 
 		const viewModelStore = this._store.add(new DisposableStore());
+		consoleObservableLogger.debug(`constructor(location=${location},options=${options},_instantiationService=${_instantiationService},contextKeyService=${contextKeyService},keybindingService=${keybindingService},accessibilityService=${accessibilityService},configurationService=${configurationService},accessibleViewService=${accessibleViewService},_textModelResolverService=${_textModelResolverService},chatService=${chatService},hoverService=${hoverService},chatEntitlementService=${chatEntitlementService},markdownRendererService=${markdownRendererService}): viewModelStore → ${viewModelStore}`);
 		this._store.add(this.chatWidget.onDidChangeViewModel(() => {
 			viewModelStore.clear();
 
@@ -238,6 +246,7 @@ export abstract class InlineChatWidget {
 		// context keys
 		this.#ctxResponseFocused = CTX_INLINE_CHAT_RESPONSE_FOCUSED.bindTo(contextKeyService);
 		const tracker = this._store.add(trackFocus(this.domNode));
+		consoleObservableLogger.debug(`constructor(location=${location},options=${options},_instantiationService=${_instantiationService},contextKeyService=${contextKeyService},keybindingService=${keybindingService},accessibilityService=${accessibilityService},configurationService=${configurationService},accessibleViewService=${accessibleViewService},_textModelResolverService=${_textModelResolverService},chatService=${chatService},hoverService=${hoverService},chatEntitlementService=${chatEntitlementService},markdownRendererService=${markdownRendererService}): tracker → ${tracker}`);
 		this._store.add(tracker.onDidBlur(() => this.#ctxResponseFocused.set(false)));
 		this._store.add(tracker.onDidFocus(() => this.#ctxResponseFocused.set(true)));
 
@@ -256,6 +265,7 @@ export abstract class InlineChatWidget {
 				...statusMenuOptions,
 			});
 			this._store.add(statusButtonBar.onDidChange(() => this._onDidChangeHeight.fire()));
+			consoleObservableLogger.debug(`constructor(location=${location},options=${options},_instantiationService=${_instantiationService},contextKeyService=${contextKeyService},keybindingService=${keybindingService},accessibilityService=${accessibilityService},configurationService=${configurationService},accessibleViewService=${accessibleViewService},_textModelResolverService=${_textModelResolverService},chatService=${chatService},hoverService=${hoverService},chatEntitlementService=${chatEntitlementService},markdownRendererService=${markdownRendererService}): statusButtonBar → ${statusButtonBar}`);
 			this._store.add(statusButtonBar);
 		}
 
@@ -268,6 +278,7 @@ export abstract class InlineChatWidget {
 			}
 		});
 		this._store.add(toolbar2.onDidChangeMenuItems(() => this._onDidChangeHeight.fire()));
+		consoleObservableLogger.debug(`constructor(location=${location},options=${options},_instantiationService=${_instantiationService},contextKeyService=${contextKeyService},keybindingService=${keybindingService},accessibilityService=${accessibilityService},configurationService=${configurationService},accessibleViewService=${accessibleViewService},_textModelResolverService=${_textModelResolverService},chatService=${chatService},hoverService=${hoverService},chatEntitlementService=${chatEntitlementService},markdownRendererService=${markdownRendererService}): toolbar2 → ${toolbar2}`);
 		this._store.add(toolbar2);
 
 
@@ -289,6 +300,7 @@ export abstract class InlineChatWidget {
 		this._store.add(this.#chatService.onDidPerformUserAction(e => {
 			if (isEqual(e.sessionResource, this.chatWidget.viewModel?.model.sessionResource) && e.action.kind === 'vote') {
 				this.updateStatus(localize('feedbackThanks', "Thank you for your feedback!"), { resetAfter: 1250 });
+				consoleObservableLogger.debug(`<<< Exiting constructor(location=${location},options=${options},_instantiationService=${_instantiationService},contextKeyService=${contextKeyService},keybindingService=${keybindingService},accessibilityService=${accessibilityService},configurationService=${configurationService},accessibleViewService=${accessibleViewService},_textModelResolverService=${_textModelResolverService},chatService=${chatService},hoverService=${hoverService},chatEntitlementService=${chatEntitlementService},markdownRendererService=${markdownRendererService})`);
 			}
 		}));
 	}
@@ -298,42 +310,54 @@ export abstract class InlineChatWidget {
 		this._elements.root.ariaLabel = this.#accessibleViewService.getOpenAriaHint(AccessibilityVerbositySettingId.InlineChat);
 
 		if (this.#accessibilityService.isScreenReaderOptimized()) {
+			consoleObservableLogger.debug('>>> Entering updateAriaLabel()');
 			let label = defaultAriaLabel;
 			if (this.#configurationService.getValue<boolean>(AccessibilityVerbositySettingId.InlineChat)) {
 				const kbLabel = this.#keybindingService.lookupKeybinding(AccessibilityCommandId.OpenAccessibilityHelp)?.getLabel();
+				consoleObservableLogger.debug(`updateAriaLabel(): kbLabel → ${kbLabel}`);
 				label = kbLabel
 					? localize('inlineChat.accessibilityHelp', "Inline Chat Input, Use {0} for Inline Chat Accessibility Help.", kbLabel)
 					: localize('inlineChat.accessibilityHelpNoKb', "Inline Chat Input, Run the Inline Chat Accessibility Help command for more information.");
 			}
 			this.chatWidget.inputEditor.updateOptions({ ariaLabel: label });
+			consoleObservableLogger.debug('<<< Exiting updateAriaLabel()');
 		}
 	}
 
 	#setupDisclaimer(): void {
 		const disposables = this._store.add(new DisposableStore());
+		consoleObservableLogger.debug(`setupDisclaimer(): disposables → ${disposables}`);
 
 		this._store.add(autorun(reader => {
+			consoleObservableLogger.debug('>>> Entering setupDisclaimer()');
 			disposables.clear();
 			reset(this._elements.disclaimerLabel);
 
 			const sentiment = this.#chatEntitlementService.sentimentObs.read(reader);
+			consoleObservableLogger.debug(`setupDisclaimer(): sentiment → ${sentiment}`);
 			const anonymous = this.#chatEntitlementService.anonymousObs.read(reader);
+			consoleObservableLogger.debug(`setupDisclaimer(): anonymous → ${anonymous}`);
 			const requestInProgress = this.#chatService.requestInProgressObs.read(reader);
+			consoleObservableLogger.debug(`setupDisclaimer(): requestInProgress → ${requestInProgress}`);
 
 			const showDisclaimer = !sentiment.completed && anonymous && !requestInProgress;
 			this._elements.disclaimerLabel.classList.toggle('hidden', !showDisclaimer);
 
 			if (showDisclaimer) {
 				const renderedMarkdown = disposables.add(this.#markdownRendererService.render(new MarkdownString(localize({ key: 'termsDisclaimer', comment: ['{Locked="]({2})"}', '{Locked="]({3})"}'] }, "By continuing with {0} Copilot, you agree to {1}'s [Terms]({2}) and [Privacy Statement]({3})", product.defaultChatAgent?.provider?.default?.name ?? '', product.defaultChatAgent?.provider?.default?.name ?? '', product.defaultChatAgent?.termsStatementUrl ?? '', product.defaultChatAgent?.privacyStatementUrl ?? ''), { isTrusted: true })));
+				consoleObservableLogger.debug(`setupDisclaimer(): renderedMarkdown → ${renderedMarkdown}`);
 				this._elements.disclaimerLabel.appendChild(renderedMarkdown.element);
 			}
 
 			this._onDidChangeHeight.fire();
+			consoleObservableLogger.debug('<<< Exiting setupDisclaimer()');
 		}));
 	}
 
 	dispose(): void {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		this._store.dispose();
+		consoleObservableLogger.debug('<<< Exiting dispose()');
 	}
 
 	get domNode(): HTMLElement {
@@ -341,6 +365,7 @@ export abstract class InlineChatWidget {
 	}
 
 	layout(widgetDim: Dimension) {
+		consoleObservableLogger.debug(`>>> Entering layout(widgetDim=${widgetDim})`);
 		const contentHeight = this.contentHeight;
 		this.#isLayouting = true;
 		try {
@@ -350,11 +375,13 @@ export abstract class InlineChatWidget {
 
 			if (this.contentHeight !== contentHeight) {
 				this._onDidChangeHeight.fire();
+				consoleObservableLogger.debug(`<<< Exiting layout(widgetDim=${widgetDim})`);
 			}
 		}
 	}
 
 	protected _doLayout(dimension: Dimension): void {
+		consoleObservableLogger.debug(`>>> Entering _doLayout(dimension=${dimension})`);
 		const extraHeight = this._getExtraHeight();
 		const statusHeight = getTotalHeight(this._elements.status);
 
@@ -367,6 +394,7 @@ export abstract class InlineChatWidget {
 			dimension.height - statusHeight - extraHeight,
 			dimension.width
 		);
+		consoleObservableLogger.debug(`<<< Exiting _doLayout(dimension=${dimension})`);
 	}
 
 	/**
@@ -401,27 +429,37 @@ export abstract class InlineChatWidget {
 	}
 
 	protected _getExtraHeight(): number {
+		consoleObservableLogger.debug('>>> Entering _getExtraHeight()');
+		consoleObservableLogger.debug('<<< Exiting _getExtraHeight()');
 		return this.#options.inZoneWidget ? 1 : (2 /*border*/ + 4 /*shadow*/);
 	}
 
 	updateInfo(message: string): void {
+		consoleObservableLogger.debug(`>>> Entering updateInfo(message=${message})`);
 		this._elements.infoLabel.classList.toggle('hidden', !message);
 		const renderedMessage = renderLabelWithIcons(message);
+		consoleObservableLogger.debug(`updateInfo(message=${message}): renderedMessage → ${renderedMessage}`);
 		reset(this._elements.infoLabel, ...renderedMessage);
 		this._onDidChangeHeight.fire();
+		consoleObservableLogger.debug(`<<< Exiting updateInfo(message=${message})`);
 	}
 
 	updateStatus(message: string, ops: { classes?: string[]; resetAfter?: number; keepMessage?: boolean; title?: string } = {}) {
+		consoleObservableLogger.debug(`>>> Entering updateStatus(message=${message},ops=${ops})`);
 		const isTempMessage = typeof ops.resetAfter === 'number';
 		if (isTempMessage && !this._elements.statusLabel.dataset['state']) {
+			consoleObservableLogger.debug(`updateStatus(message=${message},ops=${ops}): isTempMessage → ${isTempMessage}`);
 			const statusLabel = this._elements.statusLabel.innerText;
 			const title = this._elements.statusLabel.dataset['title'];
+			consoleObservableLogger.debug(`updateStatus(message=${message},ops=${ops}): title → ${title}`);
 			const classes = Array.from(this._elements.statusLabel.classList.values());
+			consoleObservableLogger.debug(`updateStatus(message=${message},ops=${ops}): classes → ${classes}`);
 			setTimeout(() => {
 				this.updateStatus(statusLabel, { classes, keepMessage: true, title });
 			}, ops.resetAfter);
 		}
 		const renderedMessage = renderLabelWithIcons(message);
+		consoleObservableLogger.debug(`updateStatus(message=${message},ops=${ops}): renderedMessage → ${renderedMessage}`);
 		reset(this._elements.statusLabel, ...renderedMessage);
 		this._elements.statusLabel.className = `label status ${(ops.classes ?? []).join(' ')}`;
 		this._elements.statusLabel.classList.toggle('hidden', !message);
@@ -437,9 +475,11 @@ export abstract class InlineChatWidget {
 			delete this._elements.statusLabel.dataset['title'];
 		}
 		this._onDidChangeHeight.fire();
+		consoleObservableLogger.debug(`<<< Exiting updateStatus(message=${message},ops=${ops})`);
 	}
 
 	reset() {
+		consoleObservableLogger.debug('>>> Entering reset()');
 		this.chatWidget.attachmentModel.clear(true);
 		this.chatWidget.saveState();
 
@@ -451,13 +491,18 @@ export abstract class InlineChatWidget {
 
 		this._elements.accessibleViewer.classList.toggle('hidden', true);
 		this._onDidChangeHeight.fire();
+		consoleObservableLogger.debug('<<< Exiting reset()');
 	}
 
 	focus() {
+		consoleObservableLogger.debug('>>> Entering focus()');
 		this.chatWidget.focusInput();
+		consoleObservableLogger.debug('<<< Exiting focus()');
 	}
 
 	hasFocus() {
+		consoleObservableLogger.debug('>>> Entering hasFocus()');
+		consoleObservableLogger.debug('<<< Exiting hasFocus()');
 		return this.domNode.contains(getActiveElement());
 	}
 

@@ -11,6 +11,7 @@ import type { ITerminalSandboxPrecheckInputs } from '../../../../../platform/san
 import { IWorkspaceContextService } from '../../../../../platform/workspace/common/workspace.js';
 import type { IChatWidgetService } from '../chat.js';
 import type { IChatService } from '../../common/chatService/chatService.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { ChatPermissionLevel, isAutoApproveLevel } from '../../common/constants.js';
 import { IToolResult } from '../../common/tools/languageModelToolsService.js';
 import { createToolSimpleTextResult } from '../../common/tools/builtinTools/toolHelpers.js';
@@ -34,10 +35,13 @@ export interface ISymbolToolInput {
  */
 export function resolveSymbolToolFileUri(input: ISymbolToolInput, workspaceContextService: IWorkspaceContextService, workingDirectory?: URI): URI | undefined {
 	if (input.uri) {
+		consoleObservableLogger.debug(`>>> Entering resolveSymbolToolFileUri(input=${input},workspaceContextService=${workspaceContextService},workingDirectory=${workingDirectory})`);
+		consoleObservableLogger.debug(`<<< Exiting resolveSymbolToolFileUri(input=${input},workspaceContextService=${workspaceContextService},workingDirectory=${workingDirectory})`);
 		return URI.parse(input.uri);
 	}
 	if (input.filePath) {
 		const workingDir = new WorkingDirectory(workspaceContextService, workingDirectory);
+		consoleObservableLogger.debug(`resolveSymbolToolFileUri(input=${input},workspaceContextService=${workspaceContextService},workingDirectory=${workingDirectory}): workingDir → ${workingDir}`);
 		return workingDir.resolveRelativePath(input.filePath);
 	}
 	return undefined;
@@ -99,9 +103,12 @@ export function getSandboxPrecheckInputsForToolInvocation(
  */
 export function findLineNumber(model: ITextModel, lineContent: string): number | undefined {
 	const parts = lineContent.trim().split(/\s+/);
+	consoleObservableLogger.debug(`findLineNumber(model=${model},lineContent=${lineContent}): parts → ${parts}`);
 	const pattern = parts.map(escapeRegExpCharacters).join('\\s+');
+	consoleObservableLogger.debug(`findLineNumber(model=${model},lineContent=${lineContent}): pattern → ${pattern}`);
 	const matches = model.findMatches(pattern, false, true, false, null, false, 1);
 	if (matches.length === 0) {
+		consoleObservableLogger.debug(`>>> Entering findLineNumber(model=${model},lineContent=${lineContent})`);
 		return undefined;
 	}
 	return matches[0].range.startLineNumber;
@@ -115,8 +122,10 @@ export function findLineNumber(model: ITextModel, lineContent: string): number |
  */
 export function findSymbolColumn(lineText: string, symbol: string): number | undefined {
 	const pattern = new RegExp(`\\b${escapeRegExpCharacters(symbol)}\\b`);
+	consoleObservableLogger.debug(`findSymbolColumn(lineText=${lineText},symbol=${symbol}): pattern → ${pattern}`);
 	const match = pattern.exec(lineText);
 	if (match) {
+		consoleObservableLogger.debug(`>>> Entering findSymbolColumn(lineText=${lineText},symbol=${symbol})`);
 		return match.index + 1; // 1-based column
 	}
 	return undefined;
@@ -127,7 +136,10 @@ export function findSymbolColumn(lineText: string, symbol: string): number | und
  * and the tool result message.
  */
 export function errorResult(message: string): IToolResult {
+	consoleObservableLogger.debug(`>>> Entering errorResult(message=${message})`);
 	const result = createToolSimpleTextResult(message);
+	consoleObservableLogger.debug(`errorResult(message=${message}): result → ${result}`);
 	result.toolResultMessage = new MarkdownString(message);
+	consoleObservableLogger.debug(`<<< Exiting errorResult(message=${message})`);
 	return result;
 }

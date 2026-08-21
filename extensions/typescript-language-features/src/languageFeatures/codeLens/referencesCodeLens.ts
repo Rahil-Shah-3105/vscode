@@ -11,6 +11,7 @@ import type * as Proto from '../../tsServer/protocol/protocol';
 import * as PConst from '../../tsServer/protocol/protocol.const';
 import { ExecutionTarget } from '../../tsServer/server';
 import * as typeConverters from '../../typeConverters';
+const logger = new Logger();
 import { ClientCapability, ITypeScriptServiceClient } from '../../typescriptService';
 import { ResourceUnifiedConfigValue } from '../../utils/configuration';
 import { conditionalRegistration, requireHasModifiedUnifiedConfig, requireSomeCapability } from '../util/dependentRegistration';
@@ -31,6 +32,7 @@ export class TypeScriptReferencesCodeLensProvider extends TypeScriptBaseCodeLens
 		protected _cachedResponse: CachedResponse<Proto.NavTreeResponse>,
 	) {
 		super(client, _cachedResponse);
+		logger.debug(`>>> Entering constructor(client=${client},_cachedResponse=${_cachedResponse})`);
 
 		this._enabled = this._register(new ResourceUnifiedConfigValue<boolean>(Config.enabled, false));
 		this._register(this._enabled.onDidChange(() => this.changeEmitter.fire()));
@@ -59,6 +61,7 @@ export class TypeScriptReferencesCodeLensProvider extends TypeScriptBaseCodeLens
 			codeLens.command = response.type === 'cancelled'
 				? TypeScriptBaseCodeLensProvider.cancelledCommand
 				: TypeScriptBaseCodeLensProvider.errorCommand;
+			logger.debug(`resolveCodeLens(codeLens=${codeLens},token=<redacted>): response → ${response}`);
 			return codeLens;
 		}
 
@@ -76,6 +79,8 @@ export class TypeScriptReferencesCodeLensProvider extends TypeScriptBaseCodeLens
 	}
 
 	private getCodeLensLabel(locations: ReadonlyArray<vscode.Location>): string {
+		logger.debug(`>>> Entering getCodeLensLabel(locations=${locations})`);
+		logger.debug(`<<< Exiting getCodeLensLabel(locations=${locations})`);
 		return locations.length === 1
 			? vscode.l10n.t("1 reference")
 			: vscode.l10n.t("{0} references", locations.length);
@@ -87,6 +92,8 @@ export class TypeScriptReferencesCodeLensProvider extends TypeScriptBaseCodeLens
 		parent: Proto.NavigationTree | undefined
 	): vscode.Range | undefined {
 		if (parent?.kind === PConst.Kind.enum) {
+			logger.debug(`>>> Entering extractSymbol(document=${document},item=${item},parent=${parent})`);
+			logger.debug(`<<< Exiting extractSymbol(document=${document},item=${item},parent=${parent})`);
 			return getSymbolRange(document, item);
 		}
 
@@ -94,6 +101,7 @@ export class TypeScriptReferencesCodeLensProvider extends TypeScriptBaseCodeLens
 			case PConst.Kind.function: {
 				const showOnAllFunctions = this._showOnAllFunctions.getValue(document);
 				if (showOnAllFunctions && item.nameSpan) {
+					logger.debug(`extractSymbol(document=${document},item=${item},parent=${parent}): showOnAllFunctions → ${showOnAllFunctions}`);
 					return getSymbolRange(document, item);
 				}
 			}

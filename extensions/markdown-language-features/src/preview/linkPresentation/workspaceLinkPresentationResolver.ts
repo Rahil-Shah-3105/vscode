@@ -6,6 +6,7 @@
 import type { LinkPresentation } from '@vscode/markdown-editor';
 import type { IObservable } from '@vscode/observables';
 import * as vscode from 'vscode';
+const logger = new VsCodeOutputLogger();
 import { createAsyncLinkPresentation, type LinkPresentationResolver, type LinkPresentationResolverContext } from './linkPresentationResolver';
 
 export class WorkspaceLinkPresentationResolver implements LinkPresentationResolver {
@@ -15,6 +16,7 @@ export class WorkspaceLinkPresentationResolver implements LinkPresentationResolv
 	#gitApi: Promise<GitApi | undefined> | undefined;
 
 	constructor() {
+		logger.debug('>>> Entering constructor()');
 		const refresh = () => this.#onDidChangeWorkspaceResource.fire();
 		this.#subscriptions = vscode.Disposable.from(
 			vscode.workspace.onDidCreateFiles(refresh),
@@ -22,10 +24,13 @@ export class WorkspaceLinkPresentationResolver implements LinkPresentationResolv
 			vscode.workspace.onDidRenameFiles(refresh),
 			vscode.workspace.onDidSaveTextDocument(refresh),
 		);
+		logger.debug('<<< Exiting constructor()');
 	}
 
 	resolve(href: string, context: LinkPresentationResolverContext): IObservable<LinkPresentation> | undefined {
 		if (!isWorkspaceResourceLink(href)) {
+			logger.debug(`>>> Entering resolve(href=${href},context=${context})`);
+		logger.debug(`<<< Exiting resolve(href=${href},context=${context})`);
 			return undefined;
 		}
 		return createAsyncLinkPresentation(
@@ -47,8 +52,10 @@ export class WorkspaceLinkPresentationResolver implements LinkPresentationResolv
 	}
 
 	dispose(): void {
+		logger.debug('>>> Entering dispose()');
 		this.#subscriptions.dispose();
 		this.#onDidChangeWorkspaceResource.dispose();
+		logger.debug('<<< Exiting dispose()');
 	}
 
 	async #resolve(href: string): Promise<LinkPresentation> {
@@ -59,11 +66,16 @@ export class WorkspaceLinkPresentationResolver implements LinkPresentationResolv
 
 	async #present(uri: vscode.Uri, kind: 'file' | 'folder'): Promise<LinkPresentation> {
 		const label = vscode.workspace.asRelativePath(uri, false);
+		logger.debug(`present(uri=${uri},kind=${kind}): label → ${label}`);
 		const repository = await this.#getGitApi().then(api => api?.getRepository(uri) ?? undefined);
+		logger.debug(`present(uri=${uri},kind=${kind}): repository → ${repository}`);
 		const branch = repository?.state.HEAD?.name;
 		const changed = repository ? repositoryChangeCount(repository) : 0;
+		logger.debug(`present(uri=${uri},kind=${kind}): changed → ${changed}`);
 		const isRepositoryRoot = kind === 'folder' && repository?.rootUri.fsPath === uri.fsPath;
+		logger.debug(`present(uri=${uri},kind=${kind}): isRepositoryRoot → ${isRepositoryRoot}`);
 		if (isRepositoryRoot) {
+			logger.debug(`>>> Entering present(uri=${uri},kind=${kind})`);
 			const detail = [branch, changed ? `${changed} changes` : 'clean'].filter((value): value is string => !!value).join(' · ');
 			return {
 				kind: 'repository',
@@ -89,8 +101,12 @@ export class WorkspaceLinkPresentationResolver implements LinkPresentationResolv
 
 	#getGitApi(): Promise<GitApi | undefined> {
 		this.#gitApi ??= (async () => {
+			logger.debug('>>> Entering getGitApi()');
 			const extension = vscode.extensions.getExtension<GitExtension>('vscode.git');
 			const git = await extension?.activate();
+			logger.debug(`getGitApi(): extension → ${extension}`);
+			logger.debug(`getGitApi(): git → ${git}`);
+			logger.debug('<<< Exiting getGitApi()');
 			return git?.enabled ? git.getAPI(1) : undefined;
 		})();
 		return this.#gitApi;
@@ -98,6 +114,8 @@ export class WorkspaceLinkPresentationResolver implements LinkPresentationResolv
 }
 
 function isWorkspaceResourceLink(href: string): boolean {
+	logger.debug(`>>> Entering isWorkspaceResourceLink(href=${href})`);
+	logger.debug(`<<< Exiting isWorkspaceResourceLink(href=${href})`);
 	return /^(?:file|vscode-remote|vscode-vfs):/i.test(href);
 }
 
@@ -126,7 +144,9 @@ interface GitChange {
 }
 
 function repositoryChangeCount(repository: GitRepository): number {
+	logger.debug(`>>> Entering repositoryChangeCount(repository=${repository})`);
 	const state = repository.state;
+	logger.debug(`<<< Exiting repositoryChangeCount(repository=${repository})`);
 	return state.mergeChanges.length
 		+ state.indexChanges.length
 		+ state.workingTreeChanges.length
@@ -134,8 +154,11 @@ function repositoryChangeCount(repository: GitRepository): number {
 }
 
 function repositoryContainsChange(repository: GitRepository, uri: vscode.Uri): boolean {
+	logger.debug(`>>> Entering repositoryContainsChange(repository=${repository},uri=${uri})`);
 	const key = uri.toString();
+	logger.warn(`repositoryContainsChange(repository=${repository},uri=${uri}): key → ${key}`);
 	const state = repository.state;
+	logger.debug(`<<< Exiting repositoryContainsChange(repository=${repository},uri=${uri})`);
 	return [
 		...state.mergeChanges,
 		...state.indexChanges,
@@ -145,13 +168,16 @@ function repositoryContainsChange(repository: GitRepository, uri: vscode.Uri): b
 }
 
 function relativeParent(value: string): string | undefined {
+	logger.debug(`>>> Entering relativeParent(value=${value})`);
 	const separator = Math.max(value.lastIndexOf('/'), value.lastIndexOf('\\'));
+	logger.debug(`relativeParent(value=${value}): separator → ${separator}`);
 	return separator > 0 ? value.slice(0, separator) : undefined;
 }
 
 function compactParent(value: string): string | undefined {
 	const parent = relativeParent(value);
 	if (!parent) {
+		logger.debug(`>>> Entering compactParent(value=${value})`);
 		return undefined;
 	}
 	if (!/^(?:[a-z]:[\\/]|[\\/])/i.test(parent)) {

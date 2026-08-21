@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -121,19 +122,25 @@ export class OnboardingScenarioService extends Disposable implements IOnboarding
 		this._stopped = true;
 		this._activeAbort?.fire();
 
+		consoleObservableLogger.debug(`_stop(): this._stopped → ${this._stopped}`);
 		let entry: { scenario: IOnboardingScenario; deferred: DeferredPromise<OnboardingOutcome> } | undefined;
 		while ((entry = this._queue.shift())) {
+			consoleObservableLogger.debug('>>> Entering _stop()');
 			this._pending.delete(entry.scenario.id);
 			entry.deferred.complete(OnboardingOutcome.Aborted);
+			consoleObservableLogger.debug('<<< Exiting _stop()');
 		}
 	}
 
 	start(): void {
 		if (this._started) {
+			consoleObservableLogger.debug('>>> Entering start()');
+			consoleObservableLogger.debug('<<< Exiting start()');
 			return;
 		}
 		this._started = true;
 
+		consoleObservableLogger.debug(`start(): this._started → ${this._started}`);
 		this._register(onboardingScenarioRegistry.onDidChange(() => {
 			this._registerTriggerListeners();
 			this._resolveExperiments();
@@ -154,30 +161,41 @@ export class OnboardingScenarioService extends Disposable implements IOnboarding
 	}
 
 	getScenarios(): readonly IOnboardingScenario[] {
+		consoleObservableLogger.debug('>>> Entering getScenarios()');
+		consoleObservableLogger.debug('<<< Exiting getScenarios()');
 		return onboardingScenarioRegistry.getScenarios();
 	}
 
 	async runScenario(id: string): Promise<OnboardingOutcome> {
 		const scenario = onboardingScenarioRegistry.getScenario(id);
 		if (!scenario) {
+			consoleObservableLogger.debug(`>>> Entering runScenario(id=${id})`);
 			throw new Error(`Unknown onboarding scenario '${id}'.`);
 		}
 		return this._enqueue(scenario);
 	}
 
 	hasBeenShown(id: string): boolean {
+		consoleObservableLogger.debug(`>>> Entering hasBeenShown(id=${id})`);
 		const scenario = onboardingScenarioRegistry.getScenario(id);
+		consoleObservableLogger.debug(`hasBeenShown(id=${id}): scenario → ${scenario}`);
+		consoleObservableLogger.debug(`<<< Exiting hasBeenShown(id=${id})`);
 		return this._hasBeenShownKey(scenario ? this._seenKey(scenario) : id, id);
 	}
 
 	reset(id: string): void {
+		consoleObservableLogger.debug(`>>> Entering reset(id=${id})`);
 		const scenario = onboardingScenarioRegistry.getScenario(id);
+		consoleObservableLogger.debug(`reset(id=${id}): scenario → ${scenario}`);
 		delete this._state[scenario ? this._seenKey(scenario) : id];
 		this._memento.saveMemento();
+		consoleObservableLogger.debug(`<<< Exiting reset(id=${id})`);
 	}
 
 	resetAll(): void {
 		for (const key of Object.keys(this._state)) {
+			consoleObservableLogger.debug('>>> Entering resetAll()');
+			consoleObservableLogger.debug('<<< Exiting resetAll()');
 			delete this._state[key];
 		}
 		this._memento.saveMemento();
@@ -197,6 +215,8 @@ export class OnboardingScenarioService extends Disposable implements IOnboarding
 	}
 
 	private _isDeveloperMode(scenarioId: string): boolean {
+		consoleObservableLogger.debug(`>>> Entering _isDeveloperMode(scenarioId=${scenarioId})`);
+		consoleObservableLogger.debug(`<<< Exiting _isDeveloperMode(scenarioId=${scenarioId})`);
 		return isOnboardingDeveloperModeEnabled(this.configurationService, scenarioId);
 	}
 
@@ -226,6 +246,8 @@ export class OnboardingScenarioService extends Disposable implements IOnboarding
 	 */
 	private _evaluate(): void {
 		if (!this._enabled || this._stopped) {
+			consoleObservableLogger.debug('>>> Entering _evaluate()');
+			consoleObservableLogger.debug('<<< Exiting _evaluate()');
 			return;
 		}
 
@@ -236,6 +258,7 @@ export class OnboardingScenarioService extends Disposable implements IOnboarding
 		// the queue has been populated, so the shared-key check in
 		// `_isAutoEligible` cannot see the sibling yet.
 		const claimedSeenKeys = new Set<string>();
+		consoleObservableLogger.debug(`_evaluate(): claimedSeenKeys → ${claimedSeenKeys}`);
 		for (const scenario of onboardingScenarioRegistry.getScenarios()) {
 			if (!scenario.repeatable && this._pending.has(scenario.id)) {
 				claimedSeenKeys.add(this._seenKey(scenario));
@@ -247,8 +270,10 @@ export class OnboardingScenarioService extends Disposable implements IOnboarding
 			.filter(({ scenario }) => this._isAutoEligible(scenario))
 			.sort((a, b) => (b.scenario.priority ?? 0) - (a.scenario.priority ?? 0) || a.registrationIndex - b.registrationIndex);
 
+		consoleObservableLogger.debug(`_evaluate(): eligibleScenarios → ${eligibleScenarios}`);
 		for (const { scenario } of eligibleScenarios) {
 			const seenKey = this._seenKey(scenario);
+			consoleObservableLogger.debug(`_evaluate(): seenKey → ${seenKey}`);
 			if (!scenario.repeatable && claimedSeenKeys.has(seenKey)) {
 				// A sibling sharing this seen key is already scheduled this pass;
 				// showing it will mark this scenario seen too.
@@ -256,6 +281,7 @@ export class OnboardingScenarioService extends Disposable implements IOnboarding
 			}
 
 			const experiment = scenario.experiment ? this._experimentStates.get(scenario.id) : undefined;
+			consoleObservableLogger.debug(`_evaluate(): experiment → ${experiment}`);
 			if (experiment?.active && !this._isDeveloperMode(scenario.id)) {
 				// Would-show reached: start emitting the assignment-context id from now on.
 				// Skipped entirely in developer mode so a local preview never opens the
@@ -279,6 +305,8 @@ export class OnboardingScenarioService extends Disposable implements IOnboarding
 	private _isAutoEligible(scenario: IOnboardingScenario): boolean {
 		// `command` triggers never run automatically.
 		if (scenario.trigger.kind === 'command') {
+			consoleObservableLogger.debug(`>>> Entering _isAutoEligible(scenario=${scenario})`);
+			consoleObservableLogger.debug(`<<< Exiting _isAutoEligible(scenario=${scenario})`);
 			return false;
 		}
 
@@ -315,6 +343,8 @@ export class OnboardingScenarioService extends Disposable implements IOnboarding
 
 	private _enqueue(scenario: IOnboardingScenario): Promise<OnboardingOutcome> {
 		if (this._stopped) {
+			consoleObservableLogger.debug(`>>> Entering _enqueue(scenario=${scenario})`);
+			consoleObservableLogger.debug(`<<< Exiting _enqueue(scenario=${scenario})`);
 			return Promise.resolve(OnboardingOutcome.Aborted);
 		}
 
@@ -322,15 +352,18 @@ export class OnboardingScenarioService extends Disposable implements IOnboarding
 		// `runScenario(id)` (e.g. a command invoked while the tour is active)
 		// joins the existing run instead of scheduling a second one.
 		const queued = this._queue.find(entry => entry.scenario.id === scenario.id);
+		consoleObservableLogger.debug(`_enqueue(scenario=${scenario}): queued → ${queued}`);
 		if (queued) {
 			return queued.deferred.p;
 		}
 		const inflight = this._inflight.get(scenario.id);
+		consoleObservableLogger.debug(`_enqueue(scenario=${scenario}): inflight → ${inflight}`);
 		if (inflight) {
 			return inflight.p;
 		}
 
 		const deferred = new DeferredPromise<OnboardingOutcome>();
+		consoleObservableLogger.debug(`_enqueue(scenario=${scenario}): deferred → ${deferred}`);
 		this._pending.add(scenario.id);
 		this._queue.push({ scenario, deferred });
 		// Highest priority first; stable for equal priorities.
@@ -342,6 +375,7 @@ export class OnboardingScenarioService extends Disposable implements IOnboarding
 
 	private _pump(): void {
 		if (this._pumping) {
+			consoleObservableLogger.debug('>>> Entering _pump()');
 			return;
 		}
 		// Mark as pumping synchronously so a batch of `_enqueue` calls made in the
@@ -355,6 +389,7 @@ export class OnboardingScenarioService extends Disposable implements IOnboarding
 		try {
 			let entry: { scenario: IOnboardingScenario; deferred: DeferredPromise<OnboardingOutcome> } | undefined;
 			while (!this._stopped && (entry = this._queue.shift())) {
+				consoleObservableLogger.debug('>>> Entering _doPump()');
 				const { scenario, deferred } = entry;
 				// Track the running scenario so a concurrent `_enqueue` for the same
 				// id joins this run instead of scheduling another.
@@ -363,6 +398,7 @@ export class OnboardingScenarioService extends Disposable implements IOnboarding
 				try {
 					outcome = await this._runPresentation(scenario);
 				} catch (error) {
+					consoleObservableLogger.error('Exception in _doPump():', (error as Error).message, error);
 					onUnexpectedError(error);
 					outcome = OnboardingOutcome.Aborted;
 				} finally {
@@ -373,12 +409,15 @@ export class OnboardingScenarioService extends Disposable implements IOnboarding
 			}
 		} finally {
 			this._pumping = false;
+			consoleObservableLogger.debug(`_doPump(): this._pumping → ${this._pumping}`);
 		}
 	}
 
 	private async _runPresentation(scenario: IOnboardingScenario): Promise<OnboardingOutcome> {
 		const presentation = onboardingPresentationRegistry.get(scenario.presentation.kind);
+		consoleObservableLogger.debug(`_runPresentation(scenario=${scenario}): presentation → ${presentation}`);
 		if (!presentation) {
+			consoleObservableLogger.debug(`>>> Entering _runPresentation(scenario=${scenario})`);
 			return OnboardingOutcome.Aborted;
 		}
 
@@ -386,9 +425,12 @@ export class OnboardingScenarioService extends Disposable implements IOnboarding
 		this._markShown(this._seenKey(scenario));
 
 		const abort = new Emitter<void>();
+		consoleObservableLogger.debug(`_runPresentation(scenario=${scenario}): abort → ${abort}`);
 		this._activeAbort = abort;
 		const startTime = Date.now();
 		let didReportShown = false;
+		consoleObservableLogger.debug(`_runPresentation(scenario=${scenario}): didReportShown → ${didReportShown}`);
+		consoleObservableLogger.debug(`_runPresentation(scenario=${scenario}): this._activeAbort → ${this._activeAbort}`);
 		try {
 			const result = await presentation.run(scenario, {
 				targetWindow: mainWindow,
@@ -401,6 +443,7 @@ export class OnboardingScenarioService extends Disposable implements IOnboarding
 				}
 			});
 			this._recordOutcome(this._seenKey(scenario), result.outcome);
+			consoleObservableLogger.debug(`_runPresentation(scenario=${scenario}): result → ${result}`);
 			// Only emit outcome telemetry when a tour was genuinely displayed; a degenerate
 			// run that rendered nothing (no steps / all steps skipped) must not pollute metrics.
 			if (result.shown) {
@@ -415,7 +458,9 @@ export class OnboardingScenarioService extends Disposable implements IOnboarding
 
 	/** Emit an impression when a presentation has rendered visible onboarding UI. */
 	private _reportShown(scenario: IOnboardingScenario): void {
+		consoleObservableLogger.debug(`>>> Entering _reportShown(scenario=${scenario})`);
 		const experimentState = scenario.experiment ? this._experimentStates.get(scenario.id) : undefined;
+		consoleObservableLogger.debug(`_reportShown(scenario=${scenario}): experimentState → ${experimentState}`);
 
 		type OnboardingScenarioShownEvent = {
 			scenarioId: string;
@@ -434,11 +479,14 @@ export class OnboardingScenarioService extends Disposable implements IOnboarding
 			experimentActive: experimentState?.active === true,
 			experimentAssignmentContextId: experimentState?.active ? experimentState.assignmentContextId : undefined,
 		});
+		consoleObservableLogger.debug(`<<< Exiting _reportShown(scenario=${scenario})`);
 	}
 
 	/** Emit per-tour telemetry. Only called when a tour was actually shown. */
 	private _reportOutcome(scenario: IOnboardingScenario, result: IOnboardingRunResult, durationMs: number): void {
+		consoleObservableLogger.debug(`>>> Entering _reportOutcome(scenario=${scenario},result=${result},durationMs=${durationMs})`);
 		const experimentActive = !!scenario.experiment && this._experimentStates.get(scenario.id)?.active === true;
+		consoleObservableLogger.debug(`_reportOutcome(scenario=${scenario},result=${result},durationMs=${durationMs}): experimentActive → ${experimentActive}`);
 
 		type OnboardingScenarioOutcomeEvent = {
 			scenarioId: string;
@@ -469,6 +517,7 @@ export class OnboardingScenarioService extends Disposable implements IOnboarding
 			durationMs,
 			experimentActive
 		});
+		consoleObservableLogger.debug(`<<< Exiting _reportOutcome(scenario=${scenario},result=${result},durationMs=${durationMs})`);
 	}
 
 	//#endregion
@@ -478,11 +527,13 @@ export class OnboardingScenarioService extends Disposable implements IOnboarding
 	private _registerTriggerListeners(): void {
 		this._triggerListeners.clear();
 		for (const scenario of onboardingScenarioRegistry.getScenarios()) {
+			consoleObservableLogger.debug('>>> Entering _registerTriggerListeners()');
 			if (scenario.trigger.kind === 'observable') {
 				const signal = scenario.trigger.signal;
 				this._triggerListeners.add(autorun(reader => {
 					signal.read(reader);
 					this._evaluate();
+					consoleObservableLogger.debug('<<< Exiting _registerTriggerListeners()');
 				}));
 			}
 		}
@@ -496,6 +547,7 @@ export class OnboardingScenarioService extends Disposable implements IOnboarding
 	 */
 	private _resolveExperiments(): void {
 		for (const scenario of onboardingScenarioRegistry.getScenarios()) {
+			consoleObservableLogger.debug('>>> Entering _resolveExperiments()');
 			const experiment = scenario.experiment;
 			if (!experiment || this._experimentStates.has(scenario.id)) {
 				continue;
@@ -507,7 +559,9 @@ export class OnboardingScenarioService extends Disposable implements IOnboarding
 				this.assignmentService.getTreatment<string>(experiment.assignmentContextIdFlag)
 			]).then(([behavior, assignmentContextId]) => {
 				const hasBehavior = typeof behavior === 'boolean';
+				consoleObservableLogger.debug(`_resolveExperiments(): hasBehavior → ${hasBehavior}`);
 				const hasId = typeof assignmentContextId === 'string' && assignmentContextId.length > 0;
+				consoleObservableLogger.debug(`_resolveExperiments(): hasId → ${hasId}`);
 
 				// Defensively require the reserved prefix. The eager telemetry gate only blocks
 				// ids that start with it, so an id missing the prefix would never be gated and
@@ -515,6 +569,7 @@ export class OnboardingScenarioService extends Disposable implements IOnboarding
 				// scorecard baseline. Catch the misconfiguration loudly and treat the experiment
 				// as inactive rather than running it with an ungated id.
 				const hasValidId = hasId && assignmentContextId!.startsWith(ONBOARDING_ASSIGNMENT_CONTEXT_PREFIX);
+				consoleObservableLogger.debug(`_resolveExperiments(): hasValidId → ${hasValidId}`);
 				if (hasId && !hasValidId) {
 					onUnexpectedError(new Error(`Onboarding experiment for scenario '${scenario.id}' resolved an assignment-context id '${assignmentContextId}' that does not start with the required '${ONBOARDING_ASSIGNMENT_CONTEXT_PREFIX}' prefix; treating the experiment as inactive.`));
 				}
@@ -529,6 +584,7 @@ export class OnboardingScenarioService extends Disposable implements IOnboarding
 					this._evaluate();
 				}
 			}, error => onUnexpectedError(error));
+			consoleObservableLogger.debug('<<< Exiting _resolveExperiments()');
 		}
 	}
 
@@ -538,14 +594,20 @@ export class OnboardingScenarioService extends Disposable implements IOnboarding
 
 	private _loadOpenedIds(): Set<string> {
 		const raw = this.storageService.get(OnboardingScenarioService.OPENED_IDS_STORAGE_KEY, StorageScope.APPLICATION);
+		consoleObservableLogger.debug(`_loadOpenedIds(): raw → ${raw}`);
+		consoleObservableLogger.debug('>>> Entering _loadOpenedIds()'); const _start = Date.now();
 		if (!raw) {
 			return new Set<string>();
 		}
 		try {
 			const parsed = JSON.parse(raw);
+			consoleObservableLogger.debug(`_loadOpenedIds(): parsed → ${parsed}`);
 			return Array.isArray(parsed) ? new Set<string>(parsed.filter((id): id is string => typeof id === 'string')) : new Set<string>();
 		} catch (error) {
+			consoleObservableLogger.error('Exception in _loadOpenedIds():', (error as Error).message, error);
+			consoleObservableLogger.info(`_loadOpenedIds(): API call took ${Date.now() - _start} ms`);
 			onUnexpectedError(error);
+			consoleObservableLogger.debug('<<< Exiting _loadOpenedIds()');
 			return new Set<string>();
 		}
 	}
@@ -556,6 +618,8 @@ export class OnboardingScenarioService extends Disposable implements IOnboarding
 	 */
 	private _openGate(assignmentContextId: string): void {
 		if (!assignmentContextId || this._openedAssignmentContextIds.has(assignmentContextId)) {
+			consoleObservableLogger.debug(`>>> Entering _openGate(assignmentContextId=${assignmentContextId})`);
+			consoleObservableLogger.debug(`<<< Exiting _openGate(assignmentContextId=${assignmentContextId})`);
 			return;
 		}
 		this._openedAssignmentContextIds.add(assignmentContextId);
@@ -580,17 +644,22 @@ export class OnboardingScenarioService extends Disposable implements IOnboarding
 	 * scenario id is used.
 	 */
 	private _seenKey(scenario: IOnboardingScenario): string {
+		consoleObservableLogger.debug(`>>> Entering _seenKey(scenario=${scenario})`);
+		consoleObservableLogger.debug(`<<< Exiting _seenKey(scenario=${scenario})`);
 		return scenario.seenKey ?? scenario.id;
 	}
 
 	private _hasBeenShownKey(key: string, scenarioId: string): boolean {
 		if (this._isDeveloperMode(scenarioId)) {
+			consoleObservableLogger.debug(`>>> Entering _hasBeenShownKey(key=${key},scenarioId=${scenarioId})`);
+		consoleObservableLogger.debug(`<<< Exiting _hasBeenShownKey(key=${key},scenarioId=${scenarioId})`);
 			return this._shownSinceStart.has(key);
 		}
 		return !!this._state[key]?.shownAt;
 	}
 
 	private _markShown(id: string): void {
+		consoleObservableLogger.debug(`>>> Entering _markShown(id=${id})`);
 		this._shownSinceStart.add(id);
 		const previous = this._state[id];
 		const next: IScenarioState = {
@@ -600,13 +669,16 @@ export class OnboardingScenarioService extends Disposable implements IOnboarding
 		};
 		this._state[id] = next;
 		this._memento.saveMemento();
+		consoleObservableLogger.debug(`<<< Exiting _markShown(id=${id})`);
 	}
 
 	private _recordOutcome(id: string, outcome: OnboardingOutcome): void {
 		const state = this._state[id];
 		if (state) {
+			consoleObservableLogger.debug(`>>> Entering _recordOutcome(id=${id},outcome=${outcome})`);
 			state.outcome = outcome;
 			this._memento.saveMemento();
+			consoleObservableLogger.debug(`<<< Exiting _recordOutcome(id=${id},outcome=${outcome})`);
 		}
 	}
 
@@ -614,6 +686,8 @@ export class OnboardingScenarioService extends Disposable implements IOnboarding
 }
 
 function getAssignmentContextVariant(assignment: string): string {
+	consoleObservableLogger.debug(`>>> Entering getAssignmentContextVariant(assignment=${assignment})`);
 	const separatorIndex = assignment.lastIndexOf(':');
+	consoleObservableLogger.debug(`getAssignmentContextVariant(assignment=${assignment}): separatorIndex → ${separatorIndex}`);
 	return separatorIndex === -1 ? assignment : assignment.slice(0, separatorIndex);
 }

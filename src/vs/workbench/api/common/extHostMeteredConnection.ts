@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -27,6 +28,8 @@ export class ExtHostMeteredConnection extends Disposable implements IExtHostMete
 
 	constructor() {
 		super();
+		consoleObservableLogger.debug('>>> Entering constructor()');
+		consoleObservableLogger.debug('<<< Exiting constructor()');
 	}
 
 	get isConnectionMetered(): boolean {
@@ -34,11 +37,14 @@ export class ExtHostMeteredConnection extends Disposable implements IExtHostMete
 	}
 
 	$initializeIsConnectionMetered(isMetered: boolean): void {
+		consoleObservableLogger.debug(`>>> Entering $initializeIsConnectionMetered(isMetered=${isMetered})`);
+		consoleObservableLogger.debug(`$initializeIsConnectionMetered(isMetered=${isMetered}): this._isConnectionMetered → ${this._isConnectionMetered}`);
 		this._isConnectionMetered = isMetered;
 	}
 
 	$onDidChangeIsConnectionMetered(isMetered: boolean): void {
 		if (this._isConnectionMetered !== isMetered) {
+			consoleObservableLogger.debug(`>>> Entering $onDidChangeIsConnectionMetered(isMetered=${isMetered})`);
 			this._isConnectionMetered = isMetered;
 			this._onDidChangeIsConnectionMetered.fire(isMetered);
 		}

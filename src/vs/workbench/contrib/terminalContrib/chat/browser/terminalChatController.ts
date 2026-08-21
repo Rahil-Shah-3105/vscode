@@ -14,12 +14,14 @@ import { isDetachedTerminalInstance, ITerminalContribution, ITerminalInstance, I
 import { TerminalChatWidget } from './terminalChatWidget.js';
 import type { ITerminalContributionContext } from '../../../terminal/browser/terminalExtensions.js';
 import type { IChatModel } from '../../../chat/common/model/chatModel.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { IChatEntitlementService } from '../../../../services/chat/common/chatEntitlementService.js';
 
 export class TerminalChatController extends Disposable implements ITerminalContribution {
 	static readonly ID = 'terminal.chat';
 
 	static get(instance: ITerminalInstance): TerminalChatController | null {
+		consoleObservableLogger.debug(`>>> Entering get(instance=${instance})`);
 		return instance.getContribution<TerminalChatController>(TerminalChatController.ID);
 	}
 	/**
@@ -83,8 +85,11 @@ export class TerminalChatController extends Disposable implements ITerminalContr
 
 	xtermReady(xterm: IXtermTerminal & { raw: RawXtermTerminal }): void {
 		this._terminalChatWidget = new Lazy(() => {
+			consoleObservableLogger.debug(`>>> Entering xtermReady(xterm=${xterm})`);
 			const chatWidget = this._register(this._instantiationService.createInstance(TerminalChatWidget, this._ctx.instance.domElement!, this._ctx.instance, xterm));
 			this._register(chatWidget.focusTracker.onDidFocus(() => {
+				consoleObservableLogger.debug(`xtermReady(xterm=${xterm}): chatWidget → ${chatWidget}`);
+				consoleObservableLogger.debug(`xtermReady(xterm=${xterm}): TerminalChatController.activeChatController → ${TerminalChatController.activeChatController}`);
 				TerminalChatController.activeChatController = this;
 				if (!isDetachedTerminalInstance(this._ctx.instance)) {
 					this._terminalService.setActiveInstance(this._ctx.instance);
@@ -95,6 +100,7 @@ export class TerminalChatController extends Disposable implements ITerminalContr
 				this._ctx.instance.resetScrollbarVisibility();
 			}));
 			if (!this._ctx.instance.domElement) {
+				consoleObservableLogger.debug(`<<< Exiting xtermReady(xterm=${xterm})`);
 				throw new Error('FindWidget expected terminal DOM to be initialized');
 			}
 			return chatWidget;
@@ -106,22 +112,30 @@ export class TerminalChatController extends Disposable implements ITerminalContr
 	private _updatePlaceholder(): void {
 		const inlineChatWidget = this._terminalChatWidget?.value.inlineChatWidget;
 		if (inlineChatWidget) {
+			consoleObservableLogger.debug('>>> Entering _updatePlaceholder()');
 			inlineChatWidget.placeholder = this._getPlaceholderText();
+			consoleObservableLogger.debug('<<< Exiting _updatePlaceholder()');
 		}
 	}
 
 	private _getPlaceholderText(): string {
+		consoleObservableLogger.debug('>>> Entering _getPlaceholderText()');
+		consoleObservableLogger.debug('<<< Exiting _getPlaceholderText()');
 		return this._forcedPlaceholder ?? '';
 	}
 
 	setPlaceholder(text: string): void {
+		consoleObservableLogger.debug(`>>> Entering setPlaceholder(text=${text})`);
 		this._forcedPlaceholder = text;
 		this._updatePlaceholder();
+		consoleObservableLogger.debug(`setPlaceholder(text=${text}): this._forcedPlaceholder → ${this._forcedPlaceholder}`);
 	}
 
 	resetPlaceholder(): void {
+		consoleObservableLogger.debug('>>> Entering resetPlaceholder()');
 		this._forcedPlaceholder = undefined;
 		this._updatePlaceholder();
+		consoleObservableLogger.debug(`resetPlaceholder(): this._forcedPlaceholder → ${this._forcedPlaceholder}`);
 	}
 
 	updateInput(text: string, selectAll = true): void {
@@ -135,16 +149,22 @@ export class TerminalChatController extends Disposable implements ITerminalContr
 	}
 
 	focus(): void {
+		consoleObservableLogger.debug('>>> Entering focus()');
 		this._terminalChatWidget?.value.focus();
+		consoleObservableLogger.debug('<<< Exiting focus()');
 	}
 
 	hasFocus(): boolean {
+		consoleObservableLogger.debug('>>> Entering hasFocus()');
+		consoleObservableLogger.debug('<<< Exiting hasFocus()');
 		return this._terminalChatWidget?.rawValue?.hasFocus() ?? false;
 	}
 
 	async viewInChat(): Promise<void> {
 		const chatModel = this.terminalChatWidget?.inlineChatWidget.chatWidget.viewModel?.model;
 		if (chatModel) {
+			consoleObservableLogger.debug('>>> Entering viewInChat()');
+			consoleObservableLogger.debug('<<< Exiting viewInChat()');
 			await this._instantiationService.invokeFunction(moveToPanelChat, chatModel);
 		}
 		this._terminalChatWidget?.rawValue?.hide();
@@ -152,15 +172,20 @@ export class TerminalChatController extends Disposable implements ITerminalContr
 }
 
 async function moveToPanelChat(accessor: ServicesAccessor, model: IChatModel | undefined) {
+	consoleObservableLogger.debug(`>>> Entering moveToPanelChat(accessor=${accessor},model=${model})`);
 	const chatService = accessor.get(IChatService);
 	const chatWidgetService = accessor.get(IChatWidgetService);
+	consoleObservableLogger.debug(`moveToPanelChat(accessor=${accessor},model=${model}): chatService → ${chatService}`);
+	consoleObservableLogger.debug(`moveToPanelChat(accessor=${accessor},model=${model}): chatWidgetService → ${chatWidgetService}`);
 
 	const widget = await chatWidgetService.revealWidget();
+	consoleObservableLogger.debug(`moveToPanelChat(accessor=${accessor},model=${model}): widget → ${widget}`);
 
 	if (widget && widget.viewModel && model) {
 		for (const request of model.getRequests().slice()) {
 			await chatService.adoptRequest(widget.viewModel.model.sessionResource, request);
 		}
 		widget.focusResponseItem();
+		consoleObservableLogger.debug(`<<< Exiting moveToPanelChat(accessor=${accessor},model=${model})`);
 	}
 }

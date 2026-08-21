@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -14,6 +15,8 @@ export class NativeMcpDiscoveryHelperService implements INativeMcpDiscoveryHelpe
 	constructor() { }
 
 	load(): Promise<INativeMcpDiscoveryData> {
+		consoleObservableLogger.debug('>>> Entering load()');
+		consoleObservableLogger.debug('<<< Exiting load()');
 		return Promise.resolve({
 			platform,
 			homedir: URI.file(homedir()),
@@ -23,8 +26,10 @@ export class NativeMcpDiscoveryHelperService implements INativeMcpDiscoveryHelpe
 	}
 
 	private uriFromEnvVariable(varName: string) {
+		consoleObservableLogger.debug(`>>> Entering uriFromEnvVariable(varName=${varName})`);
 		const envVar = process.env[varName];
 		if (!envVar) {
+		consoleObservableLogger.debug(`<<< Exiting uriFromEnvVariable(varName=${varName})`);
 			return undefined;
 		}
 		return URI.file(envVar);

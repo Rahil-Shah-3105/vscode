@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -45,6 +46,8 @@ export class AnnotatedString<T> implements IAnnotatedString<T> {
 	private _annotations: IAnnotation<T>[] = [];
 
 	constructor(annotations: IAnnotation<T>[] = []) {
+		consoleObservableLogger.debug(`>>> Entering constructor(annotations=${annotations})`);
+		consoleObservableLogger.debug(`constructor(annotations=${annotations}): this._annotations → ${this._annotations}`);
 		this._annotations = annotations;
 	}
 
@@ -55,12 +58,16 @@ export class AnnotatedString<T> implements IAnnotatedString<T> {
 	 */
 	public setAnnotations(annotations: AnnotationsUpdate<T>): void {
 		for (const annotation of annotations.annotations) {
+			consoleObservableLogger.debug(`>>> Entering setAnnotations(annotations=${annotations})`);
 			const startIndex = this._getStartIndexOfIntersectingAnnotation(annotation.range.start);
 			const endIndexExclusive = this._getEndIndexOfIntersectingAnnotation(annotation.range.endExclusive);
+			consoleObservableLogger.debug(`setAnnotations(annotations=${annotations}): startIndex → ${startIndex}`);
+			consoleObservableLogger.debug(`setAnnotations(annotations=${annotations}): endIndexExclusive → ${endIndexExclusive}`);
 			if (annotation.annotation !== undefined) {
 				this._annotations.splice(startIndex, endIndexExclusive - startIndex, { range: annotation.range, annotation: annotation.annotation });
 			} else {
 				this._annotations.splice(startIndex, endIndexExclusive - startIndex);
+				consoleObservableLogger.debug(`<<< Exiting setAnnotations(annotations=${annotations})`);
 			}
 		}
 	}
@@ -69,14 +76,19 @@ export class AnnotatedString<T> implements IAnnotatedString<T> {
 	 * Returns all annotations that intersect with the given offset range.
 	 */
 	public getAnnotationsIntersecting(range: OffsetRange): IAnnotation<T>[] {
+		consoleObservableLogger.debug(`>>> Entering getAnnotationsIntersecting(range=${range})`);
 		const startIndex = this._getStartIndexOfIntersectingAnnotation(range.start);
+		consoleObservableLogger.debug(`getAnnotationsIntersecting(range=${range}): startIndex → ${startIndex}`);
 		const endIndexExclusive = this._getEndIndexOfIntersectingAnnotation(range.endExclusive);
+		consoleObservableLogger.debug(`getAnnotationsIntersecting(range=${range}): endIndexExclusive → ${endIndexExclusive}`);
 		return this._annotations.slice(startIndex, endIndexExclusive);
 	}
 
 	private _getStartIndexOfIntersectingAnnotation(offset: number): number {
 		// Find index to the left of the offset
 		const startIndexWhereToReplace = binarySearch2(this._annotations.length, (index) => {
+			consoleObservableLogger.debug(`>>> Entering _getStartIndexOfIntersectingAnnotation(offset=${offset})`);
+			consoleObservableLogger.debug(`<<< Exiting _getStartIndexOfIntersectingAnnotation(offset=${offset})`);
 			return this._annotations[index].range.start - offset;
 		});
 		let startIndex: number;
@@ -89,6 +101,7 @@ export class AnnotatedString<T> implements IAnnotatedString<T> {
 			}
 		} else {
 			const candidate = this._annotations[- (startIndexWhereToReplace + 2)]?.range;
+			consoleObservableLogger.debug(`_getStartIndexOfIntersectingAnnotation(offset=${offset}): candidate → ${candidate}`);
 			if (candidate && offset >= candidate.start && offset < candidate.endExclusive) {
 				startIndex = - (startIndexWhereToReplace + 2);
 			} else {
@@ -101,6 +114,8 @@ export class AnnotatedString<T> implements IAnnotatedString<T> {
 	private _getEndIndexOfIntersectingAnnotation(offset: number): number {
 		// Find index to the right of the offset
 		const endIndexWhereToReplace = binarySearch2(this._annotations.length, (index) => {
+			consoleObservableLogger.debug(`>>> Entering _getEndIndexOfIntersectingAnnotation(offset=${offset})`);
+			consoleObservableLogger.debug(`<<< Exiting _getEndIndexOfIntersectingAnnotation(offset=${offset})`);
 			return this._annotations[index].range.endExclusive - offset;
 		});
 		let endIndexExclusive: number;
@@ -113,6 +128,7 @@ export class AnnotatedString<T> implements IAnnotatedString<T> {
 			}
 		} else {
 			const candidate = this._annotations[-(endIndexWhereToReplace + 1)]?.range;
+			consoleObservableLogger.debug(`_getEndIndexOfIntersectingAnnotation(offset=${offset}): candidate → ${candidate}`);
 			if (candidate && offset >= candidate.start && offset <= candidate.endExclusive) {
 				endIndexExclusive = - endIndexWhereToReplace;
 			} else {
@@ -126,6 +142,8 @@ export class AnnotatedString<T> implements IAnnotatedString<T> {
 	 * Returns a copy of all annotations.
 	 */
 	public getAllAnnotations(): IAnnotation<T>[] {
+		consoleObservableLogger.debug('>>> Entering getAllAnnotations()');
+		consoleObservableLogger.debug('<<< Exiting getAllAnnotations()');
 		return this._annotations.slice();
 	}
 
@@ -136,6 +154,7 @@ export class AnnotatedString<T> implements IAnnotatedString<T> {
 	 */
 	public applyEdit(edit: StringEdit): IAnnotation<T>[] {
 		const annotations = this._annotations.slice();
+		consoleObservableLogger.debug(`applyEdit(edit=${edit}): annotations → ${annotations}`);
 
 		// treat edits as deletion of the replace range and then as insertion that extends the first range
 		const finalAnnotations: IAnnotation<T>[] = [];
@@ -144,6 +163,7 @@ export class AnnotatedString<T> implements IAnnotatedString<T> {
 		let offset = 0;
 
 		for (const e of edit.replacements) {
+			consoleObservableLogger.debug(`>>> Entering applyEdit(edit=${edit})`);
 			while (true) {
 				// ranges before the current edit
 				const annotation = annotations[0];
@@ -180,11 +200,14 @@ export class AnnotatedString<T> implements IAnnotatedString<T> {
 			for (let i = intersecting.length - 1; i >= 0; i--) {
 				const annotation = intersecting[i];
 				let r = annotation.range;
+				consoleObservableLogger.debug(`applyEdit(edit=${edit}): r → ${r}`);
 
 				// Inserted text will extend the first intersecting annotation, if the edit truly overlaps it
 				const shouldExtend = i === 0 && (e.replaceRange.endExclusive > r.start) && (e.replaceRange.start < r.endExclusive);
+				consoleObservableLogger.debug(`applyEdit(edit=${edit}): shouldExtend → ${shouldExtend}`);
 				// Annotation shrinks by the overlap then grows with the new text length
 				const overlap = r.intersect(e.replaceRange)!.length;
+				consoleObservableLogger.debug(`applyEdit(edit=${edit}): overlap → ${overlap}`);
 				r = r.deltaEnd(-overlap + (shouldExtend ? e.newText.length : 0));
 
 				// If the annotation starts after the edit start, shift left to the edit start position
@@ -206,6 +229,7 @@ export class AnnotatedString<T> implements IAnnotatedString<T> {
 				annotations.unshift({ annotation: annotation.annotation, range: r });
 			}
 
+			consoleObservableLogger.debug(`<<< Exiting applyEdit(edit=${edit})`);
 			offset += e.newText.length - e.replaceRange.length;
 		}
 
@@ -230,6 +254,8 @@ export class AnnotatedString<T> implements IAnnotatedString<T> {
 	 * Creates a shallow clone of this annotated string.
 	 */
 	public clone(): IAnnotatedString<T> {
+		consoleObservableLogger.debug('>>> Entering clone()');
+		consoleObservableLogger.debug('<<< Exiting clone()');
 		return new AnnotatedString<T>(this._annotations.slice());
 	}
 }
@@ -263,9 +289,12 @@ export class AnnotationsUpdate<T> {
 	}
 
 	public rebase(edit: StringEdit): void {
+		consoleObservableLogger.debug(`>>> Entering rebase(edit=${edit})`);
 		const annotatedString = new AnnotatedString<T | undefined>(this._annotations);
+		consoleObservableLogger.debug(`rebase(edit=${edit}): annotatedString → ${annotatedString}`);
 		annotatedString.applyEdit(edit);
 		this._annotations = annotatedString.getAllAnnotations();
+		consoleObservableLogger.debug(`<<< Exiting rebase(edit=${edit})`);
 	}
 
 	public serialize<TSerializedProperty extends DefinedValue>(serializingFunc: (annotation: T) => TSerializedProperty): ISerializedAnnotation<TSerializedProperty>[] {
@@ -282,6 +311,7 @@ export class AnnotationsUpdate<T> {
 		const annotations: IAnnotationUpdate<T>[] = serializedAnnotations.map(serializedAnnotation => {
 			const range = new OffsetRange(serializedAnnotation.range.start, serializedAnnotation.range.endExclusive);
 			if (!serializedAnnotation.annotation) {
+				consoleObservableLogger.debug(`deserialize(serializedAnnotations=${serializedAnnotations},deserializingFunc=${deserializingFunc}): range → ${range}`);
 				return { range, annotation: undefined };
 			}
 			return { range, annotation: deserializingFunc(serializedAnnotation.annotation) };

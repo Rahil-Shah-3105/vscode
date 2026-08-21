@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -29,9 +30,11 @@ export const AgentsPartCard = {
  * visual margins and border.
  */
 export function getAgentsPartCardContentSize(width: number, height: number, editorPaneVisible: boolean): { readonly width: number; readonly height: number } {
+	consoleObservableLogger.debug(`>>> Entering getAgentsPartCardContentSize(width=${width},height=${height},editorPaneVisible=${editorPaneVisible})`);
 	const borderTotal = AgentsPartCard.BORDER_WIDTH * 2;
 	const marginRight = editorPaneVisible ? AgentsPartCard.MARGIN_RIGHT : AgentsPartCard.MARGIN_RIGHT_NO_EDITOR_PANE;
 
+	consoleObservableLogger.debug(`<<< Exiting getAgentsPartCardContentSize(width=${width},height=${height},editorPaneVisible=${editorPaneVisible})`);
 	return {
 		width: width - AgentsPartCard.MARGIN_LEFT - marginRight - borderTotal,
 		height: height - AgentsPartCard.MARGIN_TOP - AgentsPartCard.MARGIN_BOTTOM - borderTotal
@@ -40,16 +43,20 @@ export function getAgentsPartCardContentSize(width: number, height: number, edit
 
 /** Publishes the themed card colors that `media/workbench.css` draws the card from. */
 export function applyAgentsPartCardStyles(container: HTMLElement, theme: IColorTheme): void {
+	consoleObservableLogger.debug(`>>> Entering applyAgentsPartCardStyles(container=${container},theme=${theme})`);
 	container.style.setProperty('--part-background', theme.getColor(agentsPanelBackground)?.toString() ?? '');
 	container.style.setProperty('--part-border-color', theme.getColor(agentsCardBorder)?.toString() ?? 'transparent');
 	container.style.setProperty('--part-foreground', theme.getColor(agentsPanelForeground)?.toString() ?? '');
 	container.style.backgroundColor = theme.getColor(agentsPanelBackground)?.toString() ?? '';
+	consoleObservableLogger.debug(`<<< Exiting applyAgentsPartCardStyles(container=${container},theme=${theme})`);
 }
 
 /** Clears the inline card colors so CSS can take over (phone layout). */
 export function clearAgentsPartCardStyles(container: HTMLElement): void {
+	consoleObservableLogger.debug(`>>> Entering clearAgentsPartCardStyles(container=${container})`);
 	container.style.backgroundColor = '';
 	container.style.removeProperty('--part-background');
 	container.style.removeProperty('--part-border-color');
 	container.style.color = '';
+	consoleObservableLogger.debug(`<<< Exiting clearAgentsPartCardStyles(container=${container})`);
 }

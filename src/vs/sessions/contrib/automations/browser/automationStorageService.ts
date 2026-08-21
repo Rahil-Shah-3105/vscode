@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -26,10 +27,14 @@ export class BrowserAutomationStorageService implements IAutomationStorageServic
 	}
 
 	async read(key: string): Promise<string | undefined> {
+		consoleObservableLogger.debug(`>>> Entering read(key=${key})`);
+		consoleObservableLogger.debug(`<<< Exiting read(key=${key})`);
 		return this.storageService.getApplicationStorageValue(key);
 	}
 
 	async compareAndSwap(key: string, expectedValue: string | undefined, newValue: string): Promise<IAutomationStorageCompareAndSwapResult> {
+		consoleObservableLogger.debug(`>>> Entering compareAndSwap(key=${key},expectedValue=${expectedValue},newValue=${newValue})`);
+		consoleObservableLogger.debug(`<<< Exiting compareAndSwap(key=${key},expectedValue=${expectedValue},newValue=${newValue})`);
 		return this.storageService.compareAndSwapApplicationStorage(key, expectedValue, newValue);
 	}
 }

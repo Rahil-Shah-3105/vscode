@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import * as DOM from '../../../../../base/browser/dom.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { Disposable, DisposableStore, MutableDisposable } from '../../../../../base/common/lifecycle.js';
 import { HiddenItemStrategy, MenuWorkbenchToolBar } from '../../../../../platform/actions/browser/toolbar.js';
 import { IMenuService, MenuItemAction } from '../../../../../platform/actions/common/actions.js';
@@ -44,8 +45,10 @@ export class ListTopCellToolbar extends Disposable {
 	}
 
 	private updateTopToolbar() {
+		consoleObservableLogger.debug('>>> Entering updateTopToolbar()');
 		const layoutInfo = this.notebookOptions.getLayoutConfiguration();
 		this.viewZone.value = new DisposableStore();
+		consoleObservableLogger.debug(`updateTopToolbar(): layoutInfo → ${layoutInfo}`);
 
 		if (layoutInfo.insertToolbarPosition === 'hidden' || layoutInfo.insertToolbarPosition === 'notebookToolbar') {
 			const height = this.notebookOptions.computeTopInsertToolbarHeight(this.notebookEditor.textModel?.viewType);
@@ -86,6 +89,8 @@ export class ListTopCellToolbar extends Disposable {
 			this.viewZone.value?.add({
 				dispose: () => {
 					if (!this.notebookEditor.isDisposed) {
+						consoleObservableLogger.debug(`updateTopToolbar(): height → ${height}`);
+						consoleObservableLogger.debug(`updateTopToolbar(): id → ${id}`);
 						this.notebookEditor.changeViewZones(accessor => {
 							accessor.removeZone(id);
 						});
@@ -113,12 +118,14 @@ export class ListTopCellToolbar extends Disposable {
 				hiddenItemStrategy: HiddenItemStrategy.Ignore,
 			});
 
+			consoleObservableLogger.debug(`updateTopToolbar(): toolbar → ${toolbar}`);
 			if (this.notebookEditor.hasModel()) {
 				toolbar.context = {
 					notebookEditor: this.notebookEditor
 				} satisfies INotebookActionContext;
 			}
 
+			consoleObservableLogger.debug(`updateTopToolbar(): toolbar.context → ${toolbar.context}`);
 			this.viewZone.value?.add(toolbar);
 
 			// update toolbar container css based on cell list length
@@ -136,13 +143,16 @@ export class ListTopCellToolbar extends Disposable {
 
 			this.updateClass();
 		});
+		consoleObservableLogger.debug('<<< Exiting updateTopToolbar()');
 	}
 
 	private updateClass() {
+		consoleObservableLogger.debug('>>> Entering updateClass()');
 		if (this.notebookEditor.hasModel() && this.notebookEditor.getLength() === 0) {
 			this.topCellToolbar.classList.add('emptyNotebook');
 		} else {
 			this.topCellToolbar.classList.remove('emptyNotebook');
+			consoleObservableLogger.debug('<<< Exiting updateClass()');
 		}
 	}
 }

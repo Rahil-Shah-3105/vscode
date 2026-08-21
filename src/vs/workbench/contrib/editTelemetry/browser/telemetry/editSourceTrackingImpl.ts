@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -28,6 +29,7 @@ const FOCUS_CORRELATION_DRAIN_TIMEOUT = 1_000;
 export type EditTelemetryCategory = 'nes' | 'inlineCompletionsCopilot' | 'inlineCompletionsNES' | 'inlineCompletionsOther' | 'otherAI' | 'agentHost' | 'user' | 'ide' | 'external' | 'unknown';
 
 export function getEditTelemetryCategory(source: EditSource): EditTelemetryCategory {
+	consoleObservableLogger.debug(`>>> Entering getEditTelemetryCategory(source=${source})`);
 	if (source.category === 'ai' && source.kind === 'nes') { return 'nes'; }
 
 	if (source.category === 'ai' && source.kind === 'completion' && source.extensionId === 'github.copilot') { return 'inlineCompletionsCopilot'; }
@@ -40,6 +42,7 @@ export function getEditTelemetryCategory(source: EditSource): EditTelemetryCateg
 	if (source.category === 'user') { return 'user'; }
 	if (source.category === 'ide') { return 'ide'; }
 	if (source.category === 'external') { return 'external'; }
+	consoleObservableLogger.debug(`<<< Exiting getEditTelemetryCategory(source=${source})`);
 	return 'unknown';
 }
 
@@ -54,8 +57,10 @@ export class EditSourceTrackingImpl extends Disposable {
 		@IInstantiationService private readonly _instantiationService: IInstantiationService,
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(_statsEnabled=${_statsEnabled},_annotatedDocuments=${_annotatedDocuments},_agentHostEditMarkerService=${_agentHostEditMarkerService},_instantiationService=${_instantiationService})`);
 
 		const scmBridge = this._instantiationService.createInstance(ScmAdapter);
+		consoleObservableLogger.debug(`constructor(_statsEnabled=${_statsEnabled},_annotatedDocuments=${_annotatedDocuments},_agentHostEditMarkerService=${_agentHostEditMarkerService},_instantiationService=${_instantiationService}): scmBridge → ${scmBridge}`);
 		this._states = mapObservableArrayCached(this, this._annotatedDocuments.documents, (doc, store) => {
 			return [doc.document, store.add(this._instantiationService.createInstance(TrackedDocumentInfo, doc, scmBridge, this._statsEnabled, this._agentHostEditMarkerService))] as const;
 		});
@@ -85,13 +90,17 @@ class TrackedDocumentInfo extends Disposable {
 		@ILogService private readonly _logService: ILogService,
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(_doc=${_doc},_scm=${_scm},_statsEnabled=${_statsEnabled},_agentHostEditMarkerService=${_agentHostEditMarkerService},_instantiationService=${_instantiationService},_telemetryService=${_telemetryService},_randomService=${_randomService},_userAttentionService=${_userAttentionService},_textFileService=${_textFileService},_logService=${_logService})`);
 
 		this._repo = derived(this, reader => this._scm.getRepo(_doc.document.uri, reader));
 
 		const docWithJustReason = createDocWithJustReason(_doc.documentWithAnnotations, this._store);
+		consoleObservableLogger.debug(`constructor(_doc=${_doc},_scm=${_scm},_statsEnabled=${_statsEnabled},_agentHostEditMarkerService=${_agentHostEditMarkerService},_instantiationService=${_instantiationService},_telemetryService=${_telemetryService},_randomService=${_randomService},_userAttentionService=${_userAttentionService},_textFileService=${_textFileService},_logService=${_logService}): docWithJustReason → ${docWithJustReason}`);
 		const externalEditCorrelation = this._agentHostEditMarkerService?.createCorrelation(_doc.document.uri);
+		consoleObservableLogger.debug(`constructor(_doc=${_doc},_scm=${_scm},_statsEnabled=${_statsEnabled},_agentHostEditMarkerService=${_agentHostEditMarkerService},_instantiationService=${_instantiationService},_telemetryService=${_telemetryService},_randomService=${_randomService},_userAttentionService=${_userAttentionService},_textFileService=${_textFileService},_logService=${_logService}): externalEditCorrelation → ${externalEditCorrelation}`);
 
 		const longtermResetSignal = observableSignal('resetSignal');
+		consoleObservableLogger.debug(`constructor(_doc=${_doc},_scm=${_scm},_statsEnabled=${_statsEnabled},_agentHostEditMarkerService=${_agentHostEditMarkerService},_instantiationService=${_instantiationService},_telemetryService=${_telemetryService},_randomService=${_randomService},_userAttentionService=${_userAttentionService},_textFileService=${_textFileService},_logService=${_logService}): longtermResetSignal → ${longtermResetSignal}`);
 
 		let longtermReason: EditTelemetryTrigger = 'closed';
 		this.longtermTracker = derived((reader) => {
@@ -119,6 +128,7 @@ class TrackedDocumentInfo extends Disposable {
 		// Reset on branch change or commit
 		this._store.add(autorun(reader => {
 			const repo = this._repo.read(reader);
+			consoleObservableLogger.debug(`constructor(_doc=${_doc},_scm=${_scm},_statsEnabled=${_statsEnabled},_agentHostEditMarkerService=${_agentHostEditMarkerService},_instantiationService=${_instantiationService},_telemetryService=${_telemetryService},_randomService=${_randomService},_userAttentionService=${_userAttentionService},_textFileService=${_textFileService},_logService=${_logService}): repo → ${repo}`);
 			if (repo) {
 				reader.store.add(runOnChange(repo.headCommitHashObs, () => {
 					longtermReason = 'hashChange';
@@ -139,6 +149,7 @@ class TrackedDocumentInfo extends Disposable {
 
 		// Focus time based 10-minute window tracker
 		const resetSignal = observableSignal('resetSignal');
+		consoleObservableLogger.debug(`constructor(_doc=${_doc},_scm=${_scm},_statsEnabled=${_statsEnabled},_agentHostEditMarkerService=${_agentHostEditMarkerService},_instantiationService=${_instantiationService},_telemetryService=${_telemetryService},_randomService=${_randomService},_userAttentionService=${_userAttentionService},_textFileService=${_textFileService},_logService=${_logService}): resetSignal → ${resetSignal}`);
 
 		this.windowedTracker = derived((reader) => {
 			if (!this._statsEnabled.read(reader)) { return undefined; }
@@ -167,6 +178,7 @@ class TrackedDocumentInfo extends Disposable {
 
 		// Focus time based 20-minute window tracker
 		const focusResetSignal = observableSignal('focusResetSignal');
+		consoleObservableLogger.debug(`constructor(_doc=${_doc},_scm=${_scm},_statsEnabled=${_statsEnabled},_agentHostEditMarkerService=${_agentHostEditMarkerService},_instantiationService=${_instantiationService},_telemetryService=${_telemetryService},_randomService=${_randomService},_userAttentionService=${_userAttentionService},_textFileService=${_textFileService},_logService=${_logService}): focusResetSignal → ${focusResetSignal}`);
 
 		this.windowedFocusTracker = derived((reader) => {
 			if (!this._statsEnabled.read(reader)) { return undefined; }
@@ -182,7 +194,9 @@ class TrackedDocumentInfo extends Disposable {
 			}));
 
 			const t = new DocumentEditSourceTracker(docWithJustReason, undefined, externalEditCorrelation, 'reattribute');
+			consoleObservableLogger.debug(`constructor(_doc=${_doc},_scm=${_scm},_statsEnabled=${_statsEnabled},_agentHostEditMarkerService=${_agentHostEditMarkerService},_instantiationService=${_instantiationService},_telemetryService=${_telemetryService},_randomService=${_randomService},_userAttentionService=${_userAttentionService},_textFileService=${_textFileService},_logService=${_logService}): t → ${t}`);
 			const startFocusTime = this._userAttentionService.totalFocusTimeMs;
+			consoleObservableLogger.debug(`constructor(_doc=${_doc},_scm=${_scm},_statsEnabled=${_statsEnabled},_agentHostEditMarkerService=${_agentHostEditMarkerService},_instantiationService=${_instantiationService},_telemetryService=${_telemetryService},_randomService=${_randomService},_userAttentionService=${_userAttentionService},_textFileService=${_textFileService},_logService=${_logService}): startFocusTime → ${startFocusTime}`);
 			const startTime = Date.now();
 			reader.store.add(toDisposable(() => {
 				// send focus-windowed document telemetry
@@ -190,6 +204,7 @@ class TrackedDocumentInfo extends Disposable {
 				this._sendTelemetryAndLog('20minFocusWindow', 'time', t, this._userAttentionService.totalFocusTimeMs - startFocusTime, Date.now() - startTime);
 			}));
 
+	consoleObservableLogger.debug(`<<< Exiting constructor(_doc=${_doc},_scm=${_scm},_statsEnabled=${_statsEnabled},_agentHostEditMarkerService=${_agentHostEditMarkerService},_instantiationService=${_instantiationService},_telemetryService=${_telemetryService},_randomService=${_randomService},_userAttentionService=${_userAttentionService},_textFileService=${_textFileService},_logService=${_logService})`);
 			return t;
 		}).recomputeInitiallyAndOnChange(this._store);
 
@@ -197,6 +212,9 @@ class TrackedDocumentInfo extends Disposable {
 
 	private _sendTelemetryAndLog(mode: EditTelemetryMode, trigger: EditTelemetryTrigger, tracker: DocumentEditSourceTracker, focusTime: number, actualTime: number): void {
 		void this.sendTelemetry(mode, trigger, tracker, focusTime, actualTime).catch(error => {
+			consoleObservableLogger.debug(`>>> Entering _sendTelemetryAndLog(mode=${mode},trigger=${trigger},tracker=${tracker},focusTime=${focusTime},actualTime=${actualTime})`);
+			consoleObservableLogger.error(`Exception in _sendTelemetryAndLog(mode=${mode},trigger=${trigger},tracker=${tracker},focusTime=${focusTime},actualTime=${actualTime}): (no error binding)`);
+			consoleObservableLogger.debug(`<<< Exiting _sendTelemetryAndLog(mode=${mode},trigger=${trigger},tracker=${tracker},focusTime=${focusTime},actualTime=${actualTime})`);
 			this._logService.error(`[EditSourceTrackingImpl] Failed to send ${mode} edit telemetry: ${error}`);
 		}).finally(() => {
 			tracker.releaseExternalEditCorrelations();
@@ -205,17 +223,24 @@ class TrackedDocumentInfo extends Disposable {
 	}
 
 	async sendTelemetry(mode: EditTelemetryMode, trigger: EditTelemetryTrigger, t: DocumentEditSourceTracker, focusTime: number, actualTime: number) {
+		consoleObservableLogger.debug(`>>> Entering sendTelemetry(mode=${mode},trigger=${trigger},t=${t},focusTime=${focusTime},actualTime=${actualTime})`);
 		if (mode !== 'longterm') {
 			await t.waitForExternalEditCorrelations(FOCUS_CORRELATION_DRAIN_TIMEOUT);
 		}
 		t.applyPendingExternalEdits();
 		let ranges = t.getTrackedRanges();
+		consoleObservableLogger.debug(`sendTelemetry(mode=${mode},trigger=${trigger},t=${t},focusTime=${focusTime},actualTime=${actualTime}): ranges → ${ranges}`);
 		let internalKeys = t.getAllKeys();
+		consoleObservableLogger.debug(`sendTelemetry(mode=${mode},trigger=${trigger},t=${t},focusTime=${focusTime},actualTime=${actualTime}): internalKeys → ${internalKeys}`);
 		let data = this.getTelemetryData(ranges);
+		consoleObservableLogger.debug(`sendTelemetry(mode=${mode},trigger=${trigger},t=${t},focusTime=${focusTime},actualTime=${actualTime}): data → ${data}`);
 		const statsUuid = this._randomService.generateUuid();
+		consoleObservableLogger.debug(`sendTelemetry(mode=${mode},trigger=${trigger},t=${t},focusTime=${focusTime},actualTime=${actualTime}): statsUuid → ${statsUuid}`);
 		let preparedAgentFlush: IPreparedAgentHostEditAttributionFlush | undefined;
 		let deferSuppressedExternal = false;
+		consoleObservableLogger.debug(`sendTelemetry(mode=${mode},trigger=${trigger},t=${t},focusTime=${focusTime},actualTime=${actualTime}): deferSuppressedExternal → ${deferSuppressedExternal}`);
 		const isDirty = this._textFileService.isDirty(this._doc.document.uri);
+		consoleObservableLogger.debug(`sendTelemetry(mode=${mode},trigger=${trigger},t=${t},focusTime=${focusTime},actualTime=${actualTime}): isDirty → ${isDirty}`);
 		if (mode === 'longterm' && this._agentHostEditMarkerService) {
 			try {
 				preparedAgentFlush = await this._agentHostEditMarkerService.prepareFlush(
@@ -226,6 +251,7 @@ class TrackedDocumentInfo extends Disposable {
 					this._doc.document.languageId.get(),
 				);
 			} catch (error) {
+				consoleObservableLogger.error(`Exception in sendTelemetry(mode=${mode},trigger=${trigger},t=${t},focusTime=${focusTime},actualTime=${actualTime}): ${(error as Error).message}`, error);
 				this._logService.error(`[EditSourceTrackingImpl] Failed to prepare Agent Host edit attribution: ${error}`);
 				deferSuppressedExternal = error instanceof AgentHostEditAttributionDeferredError || error instanceof AgentHostEditAttributionUnknownOutcomeError;
 			}
@@ -246,6 +272,7 @@ class TrackedDocumentInfo extends Disposable {
 			}
 		}
 		const includeSuppressedExternal = !preparedAgentFlush && !deferSuppressedExternal && !isDirty && mode === 'longterm' && !!this._agentHostEditMarkerService;
+		consoleObservableLogger.debug(`sendTelemetry(mode=${mode},trigger=${trigger},t=${t},focusTime=${focusTime},actualTime=${actualTime}): includeSuppressedExternal → ${includeSuppressedExternal}`);
 		if (includeSuppressedExternal) {
 			ranges = t.getTrackedRanges(undefined, true);
 			internalKeys = t.getAllKeys(true);
@@ -255,7 +282,9 @@ class TrackedDocumentInfo extends Disposable {
 			? this._agentHostEditMarkerService?.takeCoverageGap?.(this._doc.document.uri, preparedAgentFlush?.coverageGapThroughSequence ?? preparedAgentFlush?.lastSequence)
 			: undefined;
 		const agentModifiedCount = mode === 'longterm' ? preparedAgentFlush?.agentModifiedCount ?? 0 : data.agentHostModifiedCount;
+		consoleObservableLogger.debug(`sendTelemetry(mode=${mode},trigger=${trigger},t=${t},focusTime=${focusTime},actualTime=${actualTime}): coverageGap → ${coverageGap}`);
 		if (internalKeys.length === 0 && agentModifiedCount === 0 && !coverageGap) {
+			consoleObservableLogger.debug(`sendTelemetry(mode=${mode},trigger=${trigger},t=${t},focusTime=${focusTime},actualTime=${actualTime}): agentModifiedCount → ${agentModifiedCount}`);
 			return;
 		}
 		const totalModifiedCount = data.totalModifiedCharactersInFinalState + (preparedAgentFlush?.agentModifiedCount ?? 0);
@@ -267,30 +296,37 @@ class TrackedDocumentInfo extends Disposable {
 		}>();
 		for (const internalKey of internalKeys) {
 			const representative = t.getRepresentative(internalKey)!;
+			consoleObservableLogger.debug(`sendTelemetry(mode=${mode},trigger=${trigger},t=${t},focusTime=${focusTime},actualTime=${actualTime}): totalModifiedCount → ${totalModifiedCount}`);
 			const telemetryKey = representative.toKey(1);
 			const entry = telemetryKeys.get(telemetryKey) ?? {
 				representative,
 				modifiedCount: 0,
 				deltaModifiedCount: 0,
 			};
+			consoleObservableLogger.debug(`sendTelemetry(mode=${mode},trigger=${trigger},t=${t},focusTime=${focusTime},actualTime=${actualTime}): telemetryKey → ${telemetryKey}`);
 			entry.deltaModifiedCount += t.getTotalInsertedCharactersCount(internalKey, includeSuppressedExternal);
 			telemetryKeys.set(telemetryKey, entry);
 		}
 		for (const range of ranges) {
 			const representative = t.getRepresentative(range.sourceKey)!;
+			consoleObservableLogger.debug(`sendTelemetry(mode=${mode},trigger=${trigger},t=${t},focusTime=${focusTime},actualTime=${actualTime}): representative → ${representative}`);
 			const entry = telemetryKeys.get(representative.toKey(1));
+			consoleObservableLogger.debug(`sendTelemetry(mode=${mode},trigger=${trigger},t=${t},focusTime=${focusTime},actualTime=${actualTime}): entry → ${entry}`);
 			if (entry) {
 				entry.modifiedCount += range.range.length;
 			}
 		}
 		const sums = Object.fromEntries(Array.from(telemetryKeys, ([key, value]) => [key, value.modifiedCount]));
+		consoleObservableLogger.debug(`sendTelemetry(mode=${mode},trigger=${trigger},t=${t},focusTime=${focusTime},actualTime=${actualTime}): sums → ${sums}`);
 		const entries = Object.entries(sums)
 			.filter((entry): entry is [string, number] => entry[1] !== undefined)
 			.sort(reverseOrder(compareBy(([, value]) => value, numberComparator)))
 			.slice(0, mode === 'longterm' ? 30 : 10);
 
+		consoleObservableLogger.debug(`sendTelemetry(mode=${mode},trigger=${trigger},t=${t},focusTime=${focusTime},actualTime=${actualTime}): entries → ${entries}`);
 		for (const [key, value] of entries) {
 			const telemetryEntry = telemetryKeys.get(key)!;
+			consoleObservableLogger.debug(`sendTelemetry(mode=${mode},trigger=${trigger},t=${t},focusTime=${focusTime},actualTime=${actualTime}): telemetryEntry → ${telemetryEntry}`);
 			const repr = telemetryEntry.representative;
 			const deltaModifiedCount = telemetryEntry.deltaModifiedCount;
 
@@ -341,12 +377,15 @@ class TrackedDocumentInfo extends Disposable {
 				agentHostUntrackedInsertedCount: coverageGap?.insertedCount ?? 0,
 			} : {}),
 		});
+		consoleObservableLogger.debug(`<<< Exiting sendTelemetry(mode=${mode},trigger=${trigger},t=${t},focusTime=${focusTime},actualTime=${actualTime})`);
 	}
 
 	getTelemetryData(ranges: readonly TrackedEdit[]) {
+		consoleObservableLogger.debug(`>>> Entering getTelemetryData(ranges=${ranges})`);
 		const sums = sumByCategory(ranges, r => r.range.length, r => getEditTelemetryCategory(r.source));
 		const totalModifiedCharactersInFinalState = sumBy(ranges, r => r.range.length);
 
+		consoleObservableLogger.debug(`<<< Exiting getTelemetryData(ranges=${ranges})`);
 		return {
 			nesModifiedCount: sums.nes ?? 0,
 			inlineCompletionsCopilotModifiedCount: sums.inlineCompletionsCopilot ?? 0,

@@ -8,6 +8,7 @@ import { LRUCache } from './map.js';
 import { getKoreanAltChars } from './naturalLanguage/korean.js';
 import { tryNormalizeToBase } from './normalization.js';
 import * as strings from './strings.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 
 export interface IFilter {
 	// Returns null if word doesn't match.
@@ -30,9 +31,12 @@ export interface IMatch {
 export function or(...filter: IFilter[]): IFilter {
 	return function (word: string, wordToMatchAgainst: string): IMatch[] | null {
 		for (let i = 0, len = filter.length; i < len; i++) {
+			consoleObservableLogger.debug(`>>> Entering or(filter=${filter})`);
 			const match = filter[i](word, wordToMatchAgainst);
 			if (match) {
+				consoleObservableLogger.debug(`or(filter=${filter}): match → ${match}`);
 				return match;
+			consoleObservableLogger.debug(`<<< Exiting or(filter=${filter})`);
 			}
 		}
 		return null;
@@ -46,6 +50,8 @@ export const matchesPrefix: IFilter = _matchesPrefix.bind(undefined, true);
 
 function _matchesPrefix(ignoreCase: boolean, word: string, wordToMatchAgainst: string): IMatch[] | null {
 	if (!wordToMatchAgainst || wordToMatchAgainst.length < word.length) {
+		consoleObservableLogger.debug(`>>> Entering _matchesPrefix(ignoreCase=${ignoreCase},word=${word},wordToMatchAgainst=${wordToMatchAgainst})`);
+		consoleObservableLogger.debug(`<<< Exiting _matchesPrefix(ignoreCase=${ignoreCase},word=${word},wordToMatchAgainst=${wordToMatchAgainst})`);
 		return null;
 	}
 
@@ -67,6 +73,8 @@ function _matchesPrefix(ignoreCase: boolean, word: string, wordToMatchAgainst: s
 
 export function matchesContiguousSubString(word: string, wordToMatchAgainst: string): IMatch[] | null {
 	if (word.length > wordToMatchAgainst.length) {
+		consoleObservableLogger.debug(`>>> Entering matchesContiguousSubString(word=${word},wordToMatchAgainst=${wordToMatchAgainst})`);
+		consoleObservableLogger.debug(`<<< Exiting matchesContiguousSubString(word=${word},wordToMatchAgainst=${wordToMatchAgainst})`);
 		return null;
 	}
 
@@ -80,11 +88,15 @@ export function matchesContiguousSubString(word: string, wordToMatchAgainst: str
 
 export function matchesBaseContiguousSubString(word: string, wordToMatchAgainst: string): IMatch[] | null {
 	if (word.length > wordToMatchAgainst.length) {
+		consoleObservableLogger.debug(`>>> Entering matchesBaseContiguousSubString(word=${word},wordToMatchAgainst=${wordToMatchAgainst})`);
+		consoleObservableLogger.debug(`<<< Exiting matchesBaseContiguousSubString(word=${word},wordToMatchAgainst=${wordToMatchAgainst})`);
 		return null;
 	}
 
 	word = tryNormalizeToBase(word);
 	wordToMatchAgainst = tryNormalizeToBase(wordToMatchAgainst);
+	consoleObservableLogger.debug(`matchesBaseContiguousSubString(word=${word},wordToMatchAgainst=${wordToMatchAgainst}): word → ${word}`);
+	consoleObservableLogger.debug(`matchesBaseContiguousSubString(word=${word},wordToMatchAgainst=${wordToMatchAgainst}): wordToMatchAgainst → ${wordToMatchAgainst}`);
 	const index = wordToMatchAgainst.indexOf(word);
 	if (index === -1) {
 		return null;
@@ -97,6 +109,8 @@ export function matchesBaseContiguousSubString(word: string, wordToMatchAgainst:
 
 export function matchesSubString(word: string, wordToMatchAgainst: string): IMatch[] | null {
 	if (word.length > wordToMatchAgainst.length) {
+		consoleObservableLogger.debug(`>>> Entering matchesSubString(word=${word},wordToMatchAgainst=${wordToMatchAgainst})`);
+	consoleObservableLogger.debug(`<<< Exiting matchesSubString(word=${word},wordToMatchAgainst=${wordToMatchAgainst})`);
 		return null;
 	}
 
@@ -105,6 +119,8 @@ export function matchesSubString(word: string, wordToMatchAgainst: string): IMat
 
 function _matchesSubString(word: string, wordToMatchAgainst: string, i: number, j: number): IMatch[] | null {
 	if (i === word.length) {
+		consoleObservableLogger.debug(`>>> Entering _matchesSubString(word=${word},wordToMatchAgainst=${wordToMatchAgainst},i=${i},j=${j})`);
+		consoleObservableLogger.debug(`<<< Exiting _matchesSubString(word=${word},wordToMatchAgainst=${wordToMatchAgainst},i=${i},j=${j})`);
 		return [];
 	} else if (j === wordToMatchAgainst.length) {
 		return null;
@@ -124,18 +140,26 @@ function _matchesSubString(word: string, wordToMatchAgainst: string, i: number, 
 // CamelCase
 
 function isLower(code: number): boolean {
+	consoleObservableLogger.debug(`>>> Entering isLower(code=${code})`);
+	consoleObservableLogger.debug(`<<< Exiting isLower(code=${code})`);
 	return CharCode.a <= code && code <= CharCode.z;
 }
 
 export function isUpper(code: number): boolean {
+	consoleObservableLogger.debug(`>>> Entering isUpper(code=${code})`);
+	consoleObservableLogger.debug(`<<< Exiting isUpper(code=${code})`);
 	return CharCode.A <= code && code <= CharCode.Z;
 }
 
 function isNumber(code: number): boolean {
+	consoleObservableLogger.debug(`>>> Entering isNumber(code=${code})`);
+	consoleObservableLogger.debug(`<<< Exiting isNumber(code=${code})`);
 	return CharCode.Digit0 <= code && code <= CharCode.Digit9;
 }
 
 function isWhitespace(code: number): boolean {
+	consoleObservableLogger.debug(`>>> Entering isWhitespace(code=${code})`);
+	consoleObservableLogger.debug(`<<< Exiting isWhitespace(code=${code})`);
 	return (
 		code === CharCode.Space
 		|| code === CharCode.Tab
@@ -956,12 +980,15 @@ function fuzzyScoreWithPermutations(pattern: string, lowPattern: string, pattern
 		}
 	}
 
+	consoleObservableLogger.debug(`<<< Exiting fuzzyScoreWithPermutations(pattern=${pattern},lowPattern=${lowPattern},patternPos=${patternPos},word=${word},lowWord=${lowWord},wordPos=${wordPos},aggressive=${aggressive},options=${options})`);
 	return top;
 }
 
 function nextTypoPermutation(pattern: string, patternPos: number): string | undefined {
 
 	if (patternPos + 1 >= pattern.length) {
+		consoleObservableLogger.debug(`>>> Entering nextTypoPermutation(pattern=${pattern},patternPos=${patternPos})`);
+		consoleObservableLogger.debug(`<<< Exiting nextTypoPermutation(pattern=${pattern},patternPos=${patternPos})`);
 		return undefined;
 	}
 

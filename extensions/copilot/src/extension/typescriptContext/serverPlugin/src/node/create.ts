@@ -21,26 +21,36 @@ export class LanguageServerSession extends ComputeContextSession {
 
 	constructor(session: tt.server.Session, languageServiceHost: tt.LanguageServiceHost, host: Host) {
 		super(languageServiceHost, host, true);
+		logger.debug(`>>> Entering constructor(session=${session},languageServiceHost=${languageServiceHost},host=${host})`);
 		this.session = session;
 		const projectService = Sessions.getProjectService(this.session);
+		logger.debug(`constructor(session=${session},languageServiceHost=${languageServiceHost},host=${host}): projectService → ${projectService}`);
 		this.logger = projectService?.logger ?? new NullLogger();
 	}
 
 	public logError(error: Error, cmd: string): void {
+		logger.debug(`>>> Entering logError(error=${error},cmd=${cmd})`);
 		this.session.logError(error, cmd);
+		logger.debug(`<<< Exiting logError(error=${error},cmd=${cmd})`);
 	}
 
 	public getFileAndProject(args: tt.server.protocol.FileRequestArgs): Sessions.FileAndProject | undefined {
+		logger.debug(`>>> Entering getFileAndProject(args=${args})`);
+		logger.debug(`<<< Exiting getFileAndProject(args=${args})`);
 		return Sessions.getFileAndProject(this.session, args);
 	}
 
 	public getPositionInFile(args: tt.server.protocol.Location & { position?: number }, file: tt.server.NormalizedPath): number | undefined {
+		logger.debug(`>>> Entering getPositionInFile(args=${args},file=${file})`);
+		logger.debug(`<<< Exiting getPositionInFile(args=${args},file=${file})`);
 		return Sessions.getPositionInFile(this.session, args, file);
 	}
 
 	public *getLanguageServices(sourceFile?: tt.SourceFile): IterableIterator<tt.LanguageService> {
 		const projectService = Sessions.getProjectService(this.session);
+		logger.debug(`getLanguageServices(sourceFile=${sourceFile}): projectService → ${projectService}`);
 		if (projectService === undefined) {
+			logger.debug(`>>> Entering getLanguageServices(sourceFile=${sourceFile})`);
 			return;
 		}
 		if (sourceFile === undefined) {
@@ -54,22 +64,29 @@ export class LanguageServerSession extends ComputeContextSession {
 			}
 			for (const project of projectService.externalProjects) {
 				const languageService = project.getLanguageService();
+				logger.debug(`getLanguageServices(sourceFile=${sourceFile}): languageService → ${languageService}`);
 				yield languageService;
 			}
 		} else {
 			const file = ts.server.toNormalizedPath(sourceFile.fileName);
+			logger.debug(`getLanguageServices(sourceFile=${sourceFile}): file → ${file}`);
 			const scriptInfo = projectService.getScriptInfoForNormalizedPath(file)!;
 			yield* scriptInfo ? scriptInfo.containingProjects.map(p => p.getLanguageService()) : [];
+			logger.debug(`getLanguageServices(sourceFile=${sourceFile}): scriptInfo → ${scriptInfo}`);
 		}
 	}
 
 	public override getScriptVersion(sourceFile: tt.SourceFile): string | undefined {
 		const file = ts.server.toNormalizedPath(sourceFile.fileName);
+		logger.debug(`getScriptVersion(sourceFile=${sourceFile}): file → ${file}`);
 		const projectService = Sessions.getProjectService(this.session);
+		logger.debug(`getScriptVersion(sourceFile=${sourceFile}): projectService → ${projectService}`);
 		if (projectService === undefined) {
+			logger.debug(`>>> Entering getScriptVersion(sourceFile=${sourceFile})`);
 			return undefined;
 		}
 		const scriptInfo = projectService.getScriptInfoForNormalizedPath(file);
+		logger.debug(`getScriptVersion(sourceFile=${sourceFile}): scriptInfo → ${scriptInfo}`);
 		return scriptInfo?.getLatestVersion();
 	}
 }
@@ -83,6 +100,8 @@ namespace FailedHandlerResponse {
 	export function is(value: unknown): value is FailedHandlerResponse {
 		const candidate = value as FailedHandlerResponse;
 		if (candidate === undefined || candidate === null || typeof candidate !== 'object' || candidate.response === undefined || typeof candidate.response !== 'object' || typeof candidate.responseRequired !== 'boolean') {
+			logger.debug(`>>> Entering is(value=${value})`);
+		logger.debug(`<<< Exiting is(value=${value})`);
 			return false;
 		}
 		return candidate.response.error !== undefined && typeof candidate.response.message === 'string';
@@ -156,6 +175,7 @@ const resolveInput = <T extends tt.server.protocol.FileRequestArgs & tt.server.p
 
 const getLastSymbolRename = (args: { lastSymbolRename?: Range } | undefined): Range | undefined => {
 	if (args === undefined || args.lastSymbolRename === undefined) {
+	logger.debug(`<<< Exiting getLastSymbolRename(args=${args})`);
 		return undefined;
 	}
 	return {
@@ -165,16 +185,21 @@ const getLastSymbolRename = (args: { lastSymbolRename?: Range } | undefined): Ra
 };
 
 const computeContextHandler = (request: ComputeContextRequest): ComputeContextHandlerResponse => {
+	logger.debug(`>>> Entering computeContextHandler(request=${request})`);
 	const input = resolveInput(request.arguments, 100);
 	if (FailedHandlerResponse.is(input)) {
+		logger.debug(`computeContextHandler(request=${request}): input → ${input}`);
 		return input;
 	}
 	const { languageService, file, pos, timeBudget, startTime, requestStartTime } = input;
 	const args = request.arguments!;
 
 	const computeStart = Date.now();
+	logger.debug(`computeContextHandler(request=${request}): computeStart → ${computeStart}`);
 	const primaryCharacterBudget = new CharacterBudget(typeof args.primaryCharacterBudget === 'number' ? args.primaryCharacterBudget : 7 * 1024 * 4);
+	logger.debug(`computeContextHandler(request=${request}): primaryCharacterBudget → ${primaryCharacterBudget}`);
 	const secondaryCharacterBudget = new CharacterBudget(typeof args.secondaryCharacterBudget === 'number' ? args.secondaryCharacterBudget : 8 * 1024 * 4);
+	logger.debug(`computeContextHandler(request=${request}): secondaryCharacterBudget → ${secondaryCharacterBudget}`);
 	const normalizedPaths: tt.server.NormalizedPath[] = [];
 	if (args.neighborFiles !== undefined) {
 		for (const file of args.neighborFiles) {
@@ -184,10 +209,12 @@ const computeContextHandler = (request: ComputeContextRequest): ComputeContextHa
 	const clientSideRunnableResults: Map<ContextRunnableResultId, CachedContextRunnableResult> = args.clientSideRunnableResults !== undefined ? new Map(args.clientSideRunnableResults.map(item => [item.id, item])) : new Map();
 	const cancellationToken = new CancellationTokenWithTimer(languageServiceHost?.getCancellationToken ? languageServiceHost.getCancellationToken() : undefined, startTime, timeBudget, languageServerSession?.host.isDebugging() ?? false);
 	const requestContext = new RequestContext(languageServerSession!, normalizedPaths, clientSideRunnableResults, !!args.includeDocumentation);
+	logger.debug(`computeContextHandler(request=${request}): requestContext → ${requestContext}`);
 	const result: ContextResult = new ContextResult(primaryCharacterBudget, secondaryCharacterBudget, requestContext);
 	try {
 		computeContext(result, languageServerSession!, languageService, file, pos, cancellationToken);
 	} catch (error) {
+		logger.error(`Exception in computeContextHandler(request=${request}): ${(error as Error).message}`, error);
 		if (!(error instanceof ts.OperationCanceledException) && !(error instanceof TokenBudgetExhaustedError)) {
 			if (error instanceof Error) {
 				return { response: { error: ErrorCode.exception, message: error.message, stack: error.stack }, responseRequired: true };
@@ -197,14 +224,18 @@ const computeContextHandler = (request: ComputeContextRequest): ComputeContextHa
 		}
 	}
 	const endTime = Date.now();
+	logger.debug(`computeContextHandler(request=${request}): endTime → ${endTime}`);
 	result.addTimings(endTime - requestStartTime, endTime - computeStart);
 	result.setTimedOut(cancellationToken.isTimedOut());
+	logger.debug(`<<< Exiting computeContextHandler(request=${request})`);
 	return { response: result.toJson(), responseRequired: true };
 };
 
 const prepareNesRenameHandler = (request: PrepareNesRenameRequest): PrepareNesRenameHandlerResponse => {
+	logger.debug(`>>> Entering prepareNesRenameHandler(request=${request})`);
 	const input = resolveInput(request.arguments, 50);
 	if (FailedHandlerResponse.is(input)) {
+		logger.debug(`prepareNesRenameHandler(request=${request}): input → ${input}`);
 		return input;
 	}
 
@@ -212,12 +243,14 @@ const prepareNesRenameHandler = (request: PrepareNesRenameRequest): PrepareNesRe
 
 	// All the internal API is 0-based for both line and offset
 	const lastSymbolRename = getLastSymbolRename(request.arguments);
+	logger.debug(`prepareNesRenameHandler(request=${request}): lastSymbolRename → ${lastSymbolRename}`);
 
 	const cancellationToken = new CancellationTokenWithTimer(languageServiceHost?.getCancellationToken ? languageServiceHost.getCancellationToken() : undefined, startTime, timeBudget, languageServerSession?.host.isDebugging() ?? false);
 	const result: PrepareNesRenameResult = new PrepareNesRenameResult();
 	try {
 		prepareNesRename(result, languageServerSession!, languageService, file, pos, request.arguments?.oldName, request.arguments?.newName, lastSymbolRename, cancellationToken);
 	} catch (error) {
+		logger.error(`Exception in prepareNesRenameHandler(request=${request}): ${(error as Error).message}`, error);
 		if (error instanceof ts.OperationCanceledException) {
 			result.setCanRename(RenameKind.no, 'Operation canceled');
 		} else {
@@ -229,33 +262,42 @@ const prepareNesRenameHandler = (request: PrepareNesRenameRequest): PrepareNesRe
 		}
 	}
 	result.setTimedOut(cancellationToken.isTimedOut());
+	logger.debug(`<<< Exiting prepareNesRenameHandler(request=${request})`);
 	return { response: result.toJsonResponse(), responseRequired: true };
 };
 
 const nesRenameHandler = (request: NesRenameRequest): NesRenameHandlerResponse => {
+	logger.debug(`>>> Entering nesRenameHandler(request=${request})`);
 	const input = resolveInput(request.arguments, 0);
 	if (FailedHandlerResponse.is(input)) {
+		logger.debug(`nesRenameHandler(request=${request}): input → ${input}`);
 		return input;
 	}
 
 	const { languageService, file, pos } = input;
 
 	const lastSymbolRename = getLastSymbolRename(request.arguments);
+	logger.debug(`nesRenameHandler(request=${request}): lastSymbolRename → ${lastSymbolRename}`);
 	let result: RenameGroup[];
 	try {
 		result = nesRename(languageServerSession!, languageService, file, pos, request.arguments?.oldName, request.arguments?.newName, lastSymbolRename);
 	} catch (error) {
+		logger.error(`Exception in nesRenameHandler(request=${request}): ${(error as Error).message}`, error);
 		if (error instanceof Error) {
 			return { response: { error: ErrorCode.exception, message: error.message, stack: error.stack }, responseRequired: true };
 		} else {
 			return { response: { error: ErrorCode.exception, message: 'Unknown error' }, responseRequired: true };
 		}
 	}
+	logger.debug(`<<< Exiting nesRenameHandler(request=${request})`);
 	return { response: { groups: result }, responseRequired: true };
 };
 
 export function create(info: tt.server.PluginCreateInfo): tt.LanguageService {
 	if (installAttempted) {
+		logger.debug(`>>> Entering create(info=${info})`);
+		logger.error(`Exception in create(info=${info}): ${(e as Error).message}`, e);
+		logger.debug(`<<< Exiting create(info=${info})`);
 		return info.languageService;
 	}
 	if (info.session !== undefined) {
@@ -266,6 +308,7 @@ export function create(info: tt.server.PluginCreateInfo): tt.LanguageService {
 			});
 			try {
 				const versionSupported = isSupportedVersion();
+				logger.debug(`create(info=${info}): versionSupported → ${versionSupported}`);
 				pingResult = { kind: 'ok', session: true, supported: versionSupported, version: ts.version };
 				if (versionSupported) {
 					languageServerSession = new LanguageServerSession(info.session, info.languageServiceHost, new NodeHost());
@@ -301,11 +344,17 @@ export function create(info: tt.server.PluginCreateInfo): tt.LanguageService {
 function isSupportedVersion(): boolean {
 	try {
 		const version = ts.versionMajorMinor.split('.');
+		logger.debug(`isSupportedVersion(): version → ${version}`);
+		logger.debug('>>> Entering isSupportedVersion()');
 		if (version.length < 2) {
 			return false;
 		}
 		const major = parseInt(version[0]);
+		logger.debug(`isSupportedVersion(): major → ${major}`);
 		const minor = parseInt(version[1]);
+		logger.debug(`isSupportedVersion(): minor → ${minor}`);
+		logger.error('Exception in isSupportedVersion():', (e as Error).message, e);
+		logger.debug('<<< Exiting isSupportedVersion()');
 		return major > 5 || (major === 5 && minor >= 5);
 	} catch (e) {
 		return false;

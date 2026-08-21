@@ -7,11 +7,15 @@ import * as browser from './browser.js';
 import { EVENT_KEY_CODE_MAP, isModifierKey, KeyCode, KeyCodeUtils, KeyMod } from '../common/keyCodes.js';
 import { KeyCodeChord } from '../common/keybindings.js';
 import * as platform from '../common/platform.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 
 function extractKeyCode(e: KeyboardEvent): KeyCode {
 	if (e.charCode) {
+		consoleObservableLogger.debug(`>>> Entering extractKeyCode(e=${e})`);
 		// "keypress" events mostly
 		const char = String.fromCharCode(e.charCode).toUpperCase();
+		consoleObservableLogger.debug(`extractKeyCode(e=${e}): char → ${char}`);
+		consoleObservableLogger.debug(`<<< Exiting extractKeyCode(e=${e})`);
 		return KeyCodeUtils.fromString(char);
 	}
 
@@ -81,6 +85,8 @@ const metaKeyMod = (platform.isMacintosh ? KeyMod.CtrlCmd : KeyMod.WinCtrl);
 export function printKeyboardEvent(e: KeyboardEvent): string {
 	const modifiers: string[] = [];
 	if (e.ctrlKey) {
+		consoleObservableLogger.debug(`>>> Entering printKeyboardEvent(e=${e})`);
+		consoleObservableLogger.debug(`<<< Exiting printKeyboardEvent(e=${e})`);
 		modifiers.push(`ctrl`);
 	}
 	if (e.shiftKey) {
@@ -98,6 +104,8 @@ export function printKeyboardEvent(e: KeyboardEvent): string {
 export function printStandardKeyboardEvent(e: StandardKeyboardEvent): string {
 	const modifiers: string[] = [];
 	if (e.ctrlKey) {
+		consoleObservableLogger.debug(`>>> Entering printStandardKeyboardEvent(e=${e})`);
+		consoleObservableLogger.debug(`<<< Exiting printStandardKeyboardEvent(e=${e})`);
 		modifiers.push(`ctrl`);
 	}
 	if (e.shiftKey) {
@@ -140,16 +148,21 @@ export class StandardKeyboardEvent implements IKeyboardEvent {
 	private _asKeyCodeChord: KeyCodeChord;
 
 	constructor(source: KeyboardEvent) {
+		consoleObservableLogger.debug(`>>> Entering constructor(source=${source})`);
 		const e = source;
 
 		this.browserEvent = e;
 		this.target = <HTMLElement>e.target;
+		consoleObservableLogger.debug(`constructor(source=${source}): this.browserEvent → ${this.browserEvent}`);
 
 		this.ctrlKey = e.ctrlKey;
+		consoleObservableLogger.debug(`constructor(source=${source}): this.target → ${this.target}`);
 		this.shiftKey = e.shiftKey;
 		this.altKey = e.altKey;
+		consoleObservableLogger.debug(`constructor(source=${source}): this.ctrlKey → ${this.ctrlKey}`);
 		this.metaKey = e.metaKey;
 		this.altGraphKey = e.getModifierState?.('AltGraph');
+		consoleObservableLogger.debug(`constructor(source=${source}): this.shiftKey → ${this.shiftKey}`);
 		this.code = e.code;
 
 		// Browsers are inconsistent while an IME composition is in flight: most keystrokes arrive as
@@ -160,9 +173,12 @@ export class StandardKeyboardEvent implements IKeyboardEvent {
 		// that `equals()`, direct `keyCode` readers and keybinding resolution all understand,
 		// instead of acting on a key the user never directed at the application.
 		this.keyCode = e.isComposing ? KeyCode.KEY_IN_COMPOSITION : extractKeyCode(e);
+		consoleObservableLogger.debug(`constructor(source=${source}): this.altKey → ${this.altKey}`);
+		consoleObservableLogger.debug(`constructor(source=${source}): this.metaKey → ${this.metaKey}`);
 
 		// console.info(e.type + ": keyCode: " + e.keyCode + ", which: " + e.which + ", charCode: " + e.charCode + ", detail: " + e.detail + " ====> " + this.keyCode + ' -- ' + KeyCode[this.keyCode]);
 
+		consoleObservableLogger.debug(`constructor(source=${source}): this.code → ${this.code}`);
 		this.ctrlKey = this.ctrlKey || this.keyCode === KeyCode.Ctrl;
 		this.altKey = this.altKey || this.keyCode === KeyCode.Alt;
 		this.shiftKey = this.shiftKey || this.keyCode === KeyCode.Shift;
@@ -172,6 +188,7 @@ export class StandardKeyboardEvent implements IKeyboardEvent {
 		this._asKeyCodeChord = this._computeKeyCodeChord();
 
 		// console.log(`code: ${e.code}, keyCode: ${e.keyCode}, key: ${e.key}`);
+		consoleObservableLogger.debug(`<<< Exiting constructor(source=${source})`);
 	}
 
 	public preventDefault(): void {

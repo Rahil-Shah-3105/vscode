@@ -12,6 +12,7 @@ import { supportsReadableByteStreams } from '../utils/platform';
 import { FileWatcherManager } from './fileWatchingManager';
 import { NodeVersionManager } from './nodeManager';
 import type * as Proto from './protocol/protocol';
+const logger = new Logger();
 import { TsServerLog, TsServerProcess, TsServerProcessFactory, TsServerProcessKind } from './server';
 import { TypeScriptVersionManager } from './versionManager';
 import { TypeScriptVersion } from './versionProvider';
@@ -45,6 +46,7 @@ export class WorkerServerProcessFactory implements TsServerProcessFactory {
 		_nodeVersionManager: NodeVersionManager,
 		tsServerLog: TsServerLog | undefined,
 	) {
+		logger.debug(`>>> Entering fork(version=${version},args=${args},kind=${kind},configuration=${configuration},_versionManager=${_versionManager},_nodeVersionManager=${_nodeVersionManager},tsServerLog=${tsServerLog})`);
 		const tsServerPath = version.tsServerPath;
 		const launchArgs = [
 			...args,
@@ -54,6 +56,7 @@ export class WorkerServerProcessFactory implements TsServerProcessFactory {
 			(configuration.webTypeAcquisitionEnabled && supportsReadableByteStreams() ? '--experimentalTypeAcquisition' : '--disableAutomaticTypingAcquisition'),
 		];
 
+		logger.debug(`<<< Exiting fork(version=${version},args=${args},kind=${kind},configuration=${configuration},_versionManager=${_versionManager},_nodeVersionManager=${_nodeVersionManager},tsServerLog=${tsServerLog})`);
 		return new WorkerServerProcess(kind, tsServerPath, this._extensionUri, launchArgs, tsServerLog, this._logger);
 	}
 }
@@ -155,7 +158,9 @@ class WorkerServerProcess implements TsServerProcess {
 	}
 
 	write(serverRequest: Proto.Request): void {
+		logger.debug(`>>> Entering write(serverRequest=${serverRequest})`);
 		this._tsserver.postMessage(serverRequest);
+		logger.debug(`<<< Exiting write(serverRequest=${serverRequest})`);
 	}
 
 	onData(handler: (response: Proto.Response) => void): void {
@@ -172,16 +177,20 @@ class WorkerServerProcess implements TsServerProcess {
 	}
 
 	kill(): void {
+		logger.debug('>>> Entering kill()');
 		this._worker.terminate();
 		this._tsserver.close();
 		this._watcher.close();
 		this._syncFs.close();
 		this._watches.dispose();
+		logger.debug('<<< Exiting kill()');
 	}
 
 	private appendLog(msg: string) {
+		logger.debug(`>>> Entering appendLog(msg=${msg})`);
 		if (this.tsServerLog?.type === 'output') {
 			this.tsServerLog.output.appendLine(`(${this.id} - ${this.kind}) ${msg}`);
+			logger.debug(`<<< Exiting appendLog(msg=${msg})`);
 		}
 	}
 }

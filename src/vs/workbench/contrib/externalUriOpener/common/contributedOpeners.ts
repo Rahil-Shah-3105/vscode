@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -48,15 +49,20 @@ export class ContributedExternalUriOpenersStore extends Disposable {
 	}
 
 	public didRegisterOpener(id: string, extensionId: string): void {
+		consoleObservableLogger.debug(`>>> Entering didRegisterOpener(id=${id},extensionId=${extensionId})`);
 		this.add(id, extensionId, {
 			isCurrentlyRegistered: true
 		});
+		consoleObservableLogger.debug(`<<< Exiting didRegisterOpener(id=${id},extensionId=${extensionId})`);
 	}
 
 	private add(id: string, extensionId: string, options: { isCurrentlyRegistered: boolean }): void {
 		const existing = this._openers.get(id);
+		consoleObservableLogger.debug(`add(id=${id},extensionId=${extensionId},options=${options}): existing → ${existing}`);
 		if (existing) {
+			consoleObservableLogger.debug(`>>> Entering add(id=${id},extensionId=${extensionId},options=${options})`);
 			existing.isCurrentlyRegistered = existing.isCurrentlyRegistered || options.isCurrentlyRegistered;
+			consoleObservableLogger.debug(`<<< Exiting add(id=${id},extensionId=${extensionId},options=${options})`);
 			return;
 		}
 
@@ -73,20 +79,25 @@ export class ContributedExternalUriOpenersStore extends Disposable {
 	}
 
 	public delete(id: string): void {
+		consoleObservableLogger.debug(`>>> Entering delete(id=${id})`);
 		this._openers.delete(id);
 
 		delete this._mementoObject[id];
 		this._memento.saveMemento();
 
 		this.updateSchema();
+		consoleObservableLogger.debug(`<<< Exiting delete(id=${id})`);
 	}
 
 	private async invalidateOpenersOnExtensionsChanged() {
+		consoleObservableLogger.debug('>>> Entering invalidateOpenersOnExtensionsChanged()');
 		await this._extensionService.whenInstalledExtensionsRegistered();
 		const registeredExtensions = this._extensionService.extensions;
+		consoleObservableLogger.debug(`invalidateOpenersOnExtensionsChanged(): registeredExtensions → ${registeredExtensions}`);
 
 		for (const [id, entry] of this._openers) {
 			const extension = registeredExtensions.find(r => r.identifier.value === entry.extensionId);
+			consoleObservableLogger.debug(`invalidateOpenersOnExtensionsChanged(): extension → ${extension}`);
 			if (extension) {
 				if (!this._extensionService.canRemoveExtension(extension)) {
 					// The extension is running. We should have registered openers at this point
@@ -97,11 +108,13 @@ export class ContributedExternalUriOpenersStore extends Disposable {
 			} else {
 				// The opener came from an extension that is no longer enabled/installed
 				this.delete(id);
+				consoleObservableLogger.debug('<<< Exiting invalidateOpenersOnExtensionsChanged()');
 			}
 		}
 	}
 
 	private updateSchema() {
+		consoleObservableLogger.debug('>>> Entering updateSchema()');
 		const ids: string[] = [];
 		const descriptions: string[] = [];
 
@@ -111,5 +124,6 @@ export class ContributedExternalUriOpenersStore extends Disposable {
 		}
 
 		updateContributedOpeners(ids, descriptions);
+		consoleObservableLogger.debug('<<< Exiting updateSchema()');
 	}
 }

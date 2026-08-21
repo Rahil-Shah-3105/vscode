@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -66,6 +67,8 @@ export class NativeAuxiliaryWindow extends AuxiliaryWindow {
 
 	private handleMaximizedState(): void {
 		(async () => {
+			consoleObservableLogger.debug('>>> Entering handleMaximizedState()');
+			consoleObservableLogger.debug('<<< Exiting handleMaximizedState()');
 			this.maximized = await this.nativeHostService.isMaximized({ targetWindowId: this.window.vscodeWindowId });
 		})();
 
@@ -75,6 +78,7 @@ export class NativeAuxiliaryWindow extends AuxiliaryWindow {
 			}
 		}));
 
+		consoleObservableLogger.debug(`handleMaximizedState(): this.maximized → ${this.maximized}`);
 		this._register(this.nativeHostService.onDidUnmaximizeWindow(windowId => {
 			if (windowId === this.window.vscodeWindowId) {
 				this.maximized = false;
@@ -84,6 +88,8 @@ export class NativeAuxiliaryWindow extends AuxiliaryWindow {
 
 	private handleAlwaysOnTopState(): void {
 		(async () => {
+			consoleObservableLogger.debug('>>> Entering handleAlwaysOnTopState()');
+			consoleObservableLogger.debug('<<< Exiting handleAlwaysOnTopState()');
 			this.alwaysOnTop = await this.nativeHostService.isWindowAlwaysOnTop({ targetWindowId: this.window.vscodeWindowId });
 		})();
 
@@ -92,47 +98,62 @@ export class NativeAuxiliaryWindow extends AuxiliaryWindow {
 				this.alwaysOnTop = alwaysOnTop;
 			}
 		}));
+		consoleObservableLogger.debug(`handleAlwaysOnTopState(): this.alwaysOnTop → ${this.alwaysOnTop}`);
 	}
 
 	private async handleFullScreenState(): Promise<void> {
 		const fullscreen = await this.nativeHostService.isFullScreen({ targetWindowId: this.window.vscodeWindowId });
+		consoleObservableLogger.debug(`handleFullScreenState(): fullscreen → ${fullscreen}`);
+		consoleObservableLogger.debug('>>> Entering handleFullScreenState()');
 		if (fullscreen) {
 			setFullscreen(true, this.window);
+			consoleObservableLogger.debug('<<< Exiting handleFullScreenState()');
 		}
 	}
 
 	override setBounds(bounds: IRectangle): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering setBounds(bounds=${bounds})`);
+		consoleObservableLogger.debug(`<<< Exiting setBounds(bounds=${bounds})`);
 		return this.nativeHostService.positionWindow(bounds, { targetWindowId: this.window.vscodeWindowId });
 	}
 
 	protected override async handleVetoBeforeClose(e: BeforeUnloadEvent, veto: string): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering handleVetoBeforeClose(e=${e},veto=${veto})`);
 		this.preventUnload(e);
 
 		await this.dialogService.error(veto, localize('backupErrorDetails', "Try saving or reverting the editors with unsaved changes first and then try again."));
+		consoleObservableLogger.debug(`<<< Exiting handleVetoBeforeClose(e=${e},veto=${veto})`);
 	}
 
 	protected override async confirmBeforeClose(e: BeforeUnloadEvent): Promise<void> {
 		if (this.skipUnloadConfirmation) {
+			consoleObservableLogger.debug(`>>> Entering confirmBeforeClose(e=${e})`);
 			return;
 		}
 
 		this.preventUnload(e);
 
 		const confirmed = await this.instantiationService.invokeFunction(accessor => NativeAuxiliaryWindow.confirmOnShutdown(accessor, ShutdownReason.CLOSE));
+		consoleObservableLogger.debug(`confirmBeforeClose(e=${e}): confirmed → ${confirmed}`);
 		if (confirmed) {
 			this.skipUnloadConfirmation = true;
 			this.nativeHostService.closeWindow({ targetWindowId: this.window.vscodeWindowId });
+			consoleObservableLogger.debug(`confirmBeforeClose(e=${e}): this.skipUnloadConfirmation → ${this.skipUnloadConfirmation}`);
 		}
 	}
 
 	protected override preventUnload(e: BeforeUnloadEvent): void {
+		consoleObservableLogger.debug(`>>> Entering preventUnload(e=${e})`);
 		e.preventDefault();
 		e.returnValue = true;
+		consoleObservableLogger.debug(`preventUnload(e=${e}): e.returnValue → ${e.returnValue}`);
 	}
 
 	override createState(): IAuxiliaryWindowOpenOptions {
+		consoleObservableLogger.debug('>>> Entering createState()');
 		const state = super.createState();
 		const fullscreen = isFullscreen(this.window);
+		consoleObservableLogger.debug('<<< Exiting createState()');
 		return {
 			...state,
 			bounds: state.bounds,
@@ -159,15 +180,19 @@ export class NativeAuxiliaryWindowService extends BrowserAuxiliaryWindowService 
 	}
 
 	protected override async resolveWindowId(auxiliaryWindow: NativeCodeWindow): Promise<number> {
+		consoleObservableLogger.debug(`>>> Entering resolveWindowId(auxiliaryWindow=${auxiliaryWindow})`);
 		mark('code/auxiliaryWindow/willResolveWindowId');
 		const windowId = await auxiliaryWindow.vscode.ipcRenderer.invoke('vscode:registerAuxiliaryWindow', this.nativeHostService.windowId);
+		consoleObservableLogger.debug(`resolveWindowId(auxiliaryWindow=${auxiliaryWindow}): windowId → ${windowId}`);
 		mark('code/auxiliaryWindow/didResolveWindowId');
 		assert(typeof windowId === 'number');
 
+		consoleObservableLogger.debug(`<<< Exiting resolveWindowId(auxiliaryWindow=${auxiliaryWindow})`);
 		return windowId;
 	}
 
 	protected override createContainer(auxiliaryWindow: NativeCodeWindow, disposables: DisposableStore, options?: IAuxiliaryWindowOpenOptions) {
+	consoleObservableLogger.debug(`>>> Entering createContainer(auxiliaryWindow=${auxiliaryWindow},disposables=${disposables},options=${options})`);
 
 		// Zoom level (either explicitly provided or inherited from main window)
 		let windowZoomLevel: number;
@@ -179,10 +204,13 @@ export class NativeAuxiliaryWindowService extends BrowserAuxiliaryWindowService 
 
 		applyZoom(windowZoomLevel, auxiliaryWindow);
 
+		consoleObservableLogger.debug(`<<< Exiting createContainer(auxiliaryWindow=${auxiliaryWindow},disposables=${disposables},options=${options})`);
 		return super.createContainer(auxiliaryWindow, disposables);
 	}
 
 	protected override createAuxiliaryWindow(targetWindow: CodeWindow, container: HTMLElement, stylesHaveLoaded: Barrier): AuxiliaryWindow {
+		consoleObservableLogger.debug(`>>> Entering createAuxiliaryWindow(targetWindow=${targetWindow},container=${container},stylesHaveLoaded=${stylesHaveLoaded})`);
+		consoleObservableLogger.debug(`<<< Exiting createAuxiliaryWindow(targetWindow=${targetWindow},container=${container},stylesHaveLoaded=${stylesHaveLoaded})`);
 		return new NativeAuxiliaryWindow(targetWindow, container, stylesHaveLoaded, this.configurationService, this.nativeHostService, this.instantiationService, this.hostService, this.environmentService, this.dialogService, this.contextMenuService, this.layoutService);
 	}
 }

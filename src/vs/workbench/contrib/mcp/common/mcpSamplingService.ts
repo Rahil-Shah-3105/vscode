@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -87,6 +88,7 @@ export class McpSamplingService extends Disposable implements IMcpSamplingServic
 		// Ref https://github.com/modelcontextprotocol/modelcontextprotocol/issues/91
 		const streaming = (async () => {
 			for await (const part of response.stream) {
+				consoleObservableLogger.debug('>>> Entering await()');
 				if (Array.isArray(part)) {
 					for (const p of part) {
 						if (p.type === 'text') {
@@ -95,6 +97,7 @@ export class McpSamplingService extends Disposable implements IMcpSamplingServic
 					}
 				} else if (part.type === 'text') {
 					responseText += part.value;
+					consoleObservableLogger.debug('<<< Exiting await()');
 				}
 			}
 		})();
@@ -115,18 +118,25 @@ export class McpSamplingService extends Disposable implements IMcpSamplingServic
 	}
 
 	hasLogs(server: IMcpServer): boolean {
+		consoleObservableLogger.debug(`>>> Entering hasLogs(server=${server})`);
+		consoleObservableLogger.debug(`<<< Exiting hasLogs(server=${server})`);
 		return this._logs.has(server);
 	}
 
 	getLogText(server: IMcpServer): string {
+		consoleObservableLogger.debug(`>>> Entering getLogText(server=${server})`);
+		consoleObservableLogger.debug(`<<< Exiting getLogText(server=${server})`);
 		return this._logs.getAsText(server);
 	}
 
 	private async _getMatchingModel(opts: ISamplingOptions): Promise<string> {
 		const model = await this._getMatchingModelInner(opts.server, opts.isDuringToolCall, opts.params.modelPreferences);
+		consoleObservableLogger.debug(`_getMatchingModel(opts=${opts}): model → ${model}`);
 		const globalAutoApprove = this._configurationService.getValue<boolean>(ChatConfiguration.GlobalAutoApprove);
+		consoleObservableLogger.debug(`_getMatchingModel(opts=${opts}): globalAutoApprove → ${globalAutoApprove}`);
 
 		if (model === ModelMatch.UnsureAllowedDuringChat) {
+			consoleObservableLogger.debug(`>>> Entering _getMatchingModel(opts=${opts})`);
 			// In YOLO mode, auto-approve MCP sampling requests without prompting
 			if (globalAutoApprove) {
 				this._sessionSets.allowedDuringChat.set(opts.server.definition.id, true);
@@ -139,8 +149,11 @@ export class McpSamplingService extends Disposable implements IMcpSamplingServic
 				this.allowButtons(opts.server, 'allowedDuringChat')
 			);
 			if (retry) {
+				consoleObservableLogger.debug(`>>> Entering allowButtons(server=${server},key=${key})`);
+				consoleObservableLogger.debug(`<<< Exiting allowButtons(server=${server},key=${key})`);
 				return this._getMatchingModel(opts);
 			}
+			consoleObservableLogger.debug(`<<< Exiting _getMatchingModel(opts=${opts})`);
 			throw McpError.notAllowed();
 		} else if (model === ModelMatch.UnsureAllowedOutsideChat) {
 			// In YOLO mode, auto-approve MCP sampling requests without prompting
@@ -208,6 +221,7 @@ export class McpSamplingService extends Disposable implements IMcpSamplingServic
 				message,
 				buttons: Object.entries(buttons).map(([label, run]) => ({ label, run })),
 			});
+			consoleObservableLogger.debug(`_showContextual(isDuringToolCall=${isDuringToolCall},title=${title},message=${message},buttons=${buttons}): result → ${result}`);
 			return await result.result;
 		} else {
 			return await this._notify(message, buttons);
@@ -234,8 +248,11 @@ export class McpSamplingService extends Disposable implements IMcpSamplingServic
 	 */
 	private async _getMatchingModelInner(server: IMcpServer, isDuringToolCall: boolean, preferences: MCP.ModelPreferences | undefined): Promise<ModelMatch | string> {
 		const config = this.getConfig(server);
+		consoleObservableLogger.debug(`_getMatchingModelInner(server=${server},isDuringToolCall=${isDuringToolCall},preferences=${preferences}): config → ${config}`);
 		// 1. Ensure the server is allowed to sample in this context
 		if (isDuringToolCall && !config.allowedDuringChat && !this._sessionSets.allowedDuringChat.has(server.definition.id)) {
+			consoleObservableLogger.debug(`>>> Entering _getMatchingModelInner(server=${server},isDuringToolCall=${isDuringToolCall},preferences=${preferences})`);
+			consoleObservableLogger.debug(`<<< Exiting _getMatchingModelInner(server=${server},isDuringToolCall=${isDuringToolCall},preferences=${preferences})`);
 			return config.allowedDuringChat === undefined ? ModelMatch.UnsureAllowedDuringChat : ModelMatch.NotAllowed;
 		} else if (!isDuringToolCall && !config.allowedOutsideChat && !this._sessionSets.allowedOutsideChat.has(server.definition.id)) {
 			return config.allowedOutsideChat === undefined ? ModelMatch.UnsureAllowedOutsideChat : ModelMatch.NotAllowed;
@@ -243,6 +260,7 @@ export class McpSamplingService extends Disposable implements IMcpSamplingServic
 
 		// 2. Get the configured models, or the default free model(s)
 		const foundModelIds = config.allowedModels?.filter(m => !!this._languageModelsService.lookupLanguageModel(m)) || this._getDefaultModels();
+		consoleObservableLogger.debug(`_getMatchingModelInner(server=${server},isDuringToolCall=${isDuringToolCall},preferences=${preferences}): foundModelIds → ${foundModelIds}`);
 		if (!foundModelIds.length) {
 			return ModelMatch.NoMatchingModel;
 		}
@@ -250,6 +268,7 @@ export class McpSamplingService extends Disposable implements IMcpSamplingServic
 		// 3. If preferences are provided, try to match them from the allowed models
 		if (preferences?.hints) {
 			const found = mapFindFirst(preferences.hints, hint => foundModelIds.find(model => model.toLowerCase().includes(hint.name!.toLowerCase())));
+			consoleObservableLogger.debug(`_getMatchingModelInner(server=${server},isDuringToolCall=${isDuringToolCall},preferences=${preferences}): found → ${found}`);
 			if (found) {
 				return found;
 			}
@@ -259,24 +278,33 @@ export class McpSamplingService extends Disposable implements IMcpSamplingServic
 	}
 
 	private _getDefaultModels() {
+		consoleObservableLogger.debug('>>> Entering _getDefaultModels()');
 		const candidates = this._languageModelsService.getLanguageModelIds().map(m => {
 			const model = this._languageModelsService.lookupLanguageModel(m);
+			consoleObservableLogger.debug(`_getDefaultModels(): model → ${model}`);
 			return model && !model.multiplierNumeric && !model.targetChatSessionType ? { model, id: m } : undefined;
 		}).filter(isDefined);
 
 		const someDefault = candidates.findIndex(c => Object.values(c.model.isDefaultForLocation).some(Boolean));
+		consoleObservableLogger.debug(`_getDefaultModels(): candidates → ${candidates}`);
 		if (someDefault !== -1) {
 			[candidates[0], candidates[someDefault]] = [candidates[someDefault], candidates[0]];
 		}
 
+		consoleObservableLogger.debug(`_getDefaultModels(): someDefault → ${someDefault}`);
+		consoleObservableLogger.debug('<<< Exiting _getDefaultModels()');
 		return candidates.map(c => c.id);
 	}
 
 	private _configKey(server: IMcpServer) {
+		consoleObservableLogger.debug(`>>> Entering _configKey(server=${server})`);
+		consoleObservableLogger.debug(`<<< Exiting _configKey(server=${server})`);
 		return `${server.collection.label}: ${server.definition.label}`;
 	}
 
 	public getConfig(server: IMcpServer): IMcpServerSamplingConfiguration {
+		consoleObservableLogger.debug(`>>> Entering getConfig(server=${server})`);
+		consoleObservableLogger.debug(`<<< Exiting getConfig(server=${server})`);
 		return this._getConfig(server).value || {};
 	}
 
@@ -291,10 +319,12 @@ export class McpSamplingService extends Disposable implements IMcpSamplingServic
 	 * todo@connor4312: generalize this for other esttings when we have them
 	 */
 	private _getConfig(server: IMcpServer) {
+		consoleObservableLogger.debug(`>>> Entering _getConfig(server=${server})`);
 		const def = server.readDefinitions().get();
 		const mostSpecificConfig = ConfigurationTarget.MEMORY;
 		const leastSpecificConfig = def.collection?.configTarget || ConfigurationTarget.USER;
 		const key = this._configKey(server);
+		consoleObservableLogger.warn(`_getConfig(server=${server}): key → ${key}`);
 		const resource = def.collection?.presentation?.origin;
 
 		const configValue = this._configurationService.inspect<Record<string, IMcpServerSamplingConfiguration>>(mcpServerSamplingSection, { resource });
@@ -306,6 +336,7 @@ export class McpSamplingService extends Disposable implements IMcpSamplingServic
 			}
 		}
 
+		consoleObservableLogger.debug(`_getConfig(server=${server}): configValue → ${configValue}`);
 		return { value: undefined, mapping: getConfigValueInTarget(configValue, leastSpecificConfig), key, target: leastSpecificConfig, resource };
 	}
 

@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -41,7 +42,9 @@ export class ShareService implements IShareService {
 		@ICodeEditorService private readonly codeEditorService: ICodeEditorService,
 		@ITelemetryService private readonly telemetryService: ITelemetryService,
 	) {
+		consoleObservableLogger.debug(`>>> Entering constructor(contextKeyService=${contextKeyService},labelService=${labelService},quickInputService=${quickInputService},codeEditorService=${codeEditorService},telemetryService=${telemetryService})`);
 		this.providerCount = ShareProviderCountContext.bindTo(this.contextKeyService);
+		consoleObservableLogger.debug(`<<< Exiting constructor(contextKeyService=${contextKeyService},labelService=${labelService},quickInputService=${quickInputService},codeEditorService=${codeEditorService},telemetryService=${telemetryService})`);
 	}
 
 	registerShareProvider(provider: IShareProvider): IDisposable {
@@ -49,14 +52,18 @@ export class ShareService implements IShareService {
 		this.providerCount.set(this._providers.size);
 		return {
 			dispose: () => {
+				consoleObservableLogger.debug(`>>> Entering registerShareProvider(provider=${provider})`);
 				this._providers.delete(provider);
+				consoleObservableLogger.debug(`<<< Exiting registerShareProvider(provider=${provider})`);
 				this.providerCount.set(this._providers.size);
 			}
 		};
 	}
 
 	getShareActions(): ISubmenuItem[] {
+		consoleObservableLogger.debug('>>> Entering getShareActions()');
 		// todo@joyceerhl return share actions
+		consoleObservableLogger.debug('<<< Exiting getShareActions()');
 		return [];
 	}
 

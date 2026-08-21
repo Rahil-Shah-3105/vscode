@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -46,6 +47,7 @@ export class ViewModel extends Disposable implements IViewModel {
 
 	constructor(private contextKeyService: IContextKeyService) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(IContextKeyService=${IContextKeyService})`);
 		contextKeyService.bufferChangeEvents(() => {
 			this.expressionSelectedContextKey = CONTEXT_EXPRESSION_SELECTED.bindTo(contextKeyService);
 			this.loadedScriptsSupportedContextKey = CONTEXT_LOADED_SCRIPTS_SUPPORTED.bindTo(contextKeyService);
@@ -65,9 +67,12 @@ export class ViewModel extends Disposable implements IViewModel {
 			this.disassembleRequestSupported = CONTEXT_DISASSEMBLE_REQUEST_SUPPORTED.bindTo(contextKeyService);
 			this.focusedStackFrameHasInstructionPointerReference = CONTEXT_FOCUSED_STACK_FRAME_HAS_INSTRUCTION_POINTER_REFERENCE.bindTo(contextKeyService);
 		});
+		consoleObservableLogger.debug(`<<< Exiting constructor(IContextKeyService=${IContextKeyService})`);
 	}
 
 	getId(): string {
+		consoleObservableLogger.debug('>>> Entering getId()');
+		consoleObservableLogger.debug('<<< Exiting getId()');
 		return 'root';
 	}
 
@@ -91,11 +96,15 @@ export class ViewModel extends Disposable implements IViewModel {
 
 		this._focusedStackFrame = stackFrame;
 		this._focusedThread = thread;
+		consoleObservableLogger.debug(`setFocus(stackFrame=${stackFrame},thread=${thread},session=${session},explicit=${explicit}): this._focusedStackFrame → ${this._focusedStackFrame}`);
 		this._focusedSession = session;
 
+		consoleObservableLogger.debug(`setFocus(stackFrame=${stackFrame},thread=${thread},session=${session},explicit=${explicit}): this._focusedThread → ${this._focusedThread}`);
 		this.contextKeyService.bufferChangeEvents(() => {
+			consoleObservableLogger.debug(`>>> Entering setFocus(stackFrame=${stackFrame},thread=${thread},session=${session},explicit=${explicit})`);
 			this.loadedScriptsSupportedContextKey.set(!!session?.capabilities.supportsLoadedSourcesRequest);
 			this.stepBackSupportedContextKey.set(!!session?.capabilities.supportsStepBack);
+			consoleObservableLogger.debug(`setFocus(stackFrame=${stackFrame},thread=${thread},session=${session},explicit=${explicit}): this._focusedSession → ${this._focusedSession}`);
 			this.restartFrameSupportedContextKey.set(!!session?.capabilities.supportsRestartFrame);
 			this.stepIntoTargetsSupported.set(!!session?.capabilities.supportsStepInTargetsRequest);
 			this.jumpToCursorSupported.set(!!session?.capabilities.supportsGotoTargetsRequest);
@@ -108,7 +117,9 @@ export class ViewModel extends Disposable implements IViewModel {
 			this.disassembleRequestSupported.set(!!session?.capabilities.supportsDisassembleRequest);
 			this.focusedStackFrameHasInstructionPointerReference.set(!!stackFrame?.instructionPointerReference);
 			const attach = !!session && isSessionAttach(session);
+			consoleObservableLogger.debug(`setFocus(stackFrame=${stackFrame},thread=${thread},session=${session},explicit=${explicit}): attach → ${attach}`);
 			this.focusedSessionIsAttach.set(attach);
+			consoleObservableLogger.debug(`<<< Exiting setFocus(stackFrame=${stackFrame},thread=${thread},session=${session},explicit=${explicit})`);
 			this.focusedSessionIsNoDebug.set(!!session && !!session.configuration.noDebug);
 		});
 
@@ -137,17 +148,23 @@ export class ViewModel extends Disposable implements IViewModel {
 	}
 
 	get onDidChangeVisualization() {
+		consoleObservableLogger.debug('>>> Entering onDidChangeVisualization()');
+		consoleObservableLogger.debug('<<< Exiting onDidChangeVisualization()');
 		return this._onDidChangeVisualization.event;
 	}
 
 	getSelectedExpression(): { expression: IExpression; settingWatch: boolean } | undefined {
+		consoleObservableLogger.debug('>>> Entering getSelectedExpression()');
+		consoleObservableLogger.debug('<<< Exiting getSelectedExpression()');
 		return this.selectedExpression;
 	}
 
 	setSelectedExpression(expression: IExpression | undefined, settingWatch: boolean) {
+		consoleObservableLogger.debug(`>>> Entering setSelectedExpression(expression=${expression},settingWatch=${settingWatch})`);
 		this.selectedExpression = expression ? { expression, settingWatch: settingWatch } : undefined;
 		this.expressionSelectedContextKey.set(!!expression);
 		this._onDidSelectExpression.fire(this.selectedExpression);
+		consoleObservableLogger.debug(`setSelectedExpression(expression=${expression},settingWatch=${settingWatch}): this.selectedExpression → ${this.selectedExpression}`);
 	}
 
 	get onDidSelectExpression(): Event<{ expression: IExpression; settingWatch: boolean } | undefined> {
@@ -159,7 +176,9 @@ export class ViewModel extends Disposable implements IViewModel {
 	}
 
 	updateViews(): void {
+		consoleObservableLogger.debug('>>> Entering updateViews()');
 		this._onWillUpdateViews.fire();
+		consoleObservableLogger.debug('<<< Exiting updateViews()');
 	}
 
 	get onWillUpdateViews(): Event<void> {
@@ -167,17 +186,23 @@ export class ViewModel extends Disposable implements IViewModel {
 	}
 
 	isMultiSessionView(): boolean {
+		consoleObservableLogger.debug('>>> Entering isMultiSessionView()');
+		consoleObservableLogger.debug('<<< Exiting isMultiSessionView()');
 		return !!this.multiSessionDebug.get();
 	}
 
 	setMultiSessionView(isMultiSessionView: boolean): void {
+		consoleObservableLogger.debug(`>>> Entering setMultiSessionView(isMultiSessionView=${isMultiSessionView})`);
 		this.multiSessionDebug.set(isMultiSessionView);
+		consoleObservableLogger.debug(`<<< Exiting setMultiSessionView(isMultiSessionView=${isMultiSessionView})`);
 	}
 
 	setVisualizedExpression(original: IExpression, visualized: IExpression & { treeId: string } | undefined): void {
 		const current = this.visualized.get(original) || original;
+		consoleObservableLogger.debug(`setVisualizedExpression(original=${original},visualized=${visualized}): current → ${current}`);
 		const key = this.getPreferredVisualizedKey(original);
 		if (visualized) {
+			consoleObservableLogger.debug(`>>> Entering setVisualizedExpression(original=${original},visualized=${visualized})`);
 			this.visualized.set(original, visualized);
 			this.preferredVisualizers.set(key, visualized.treeId);
 		} else {
@@ -188,15 +213,21 @@ export class ViewModel extends Disposable implements IViewModel {
 	}
 
 	getVisualizedExpression(expression: IExpression): IExpression | string | undefined {
+		consoleObservableLogger.debug(`>>> Entering getVisualizedExpression(expression=${expression})`);
+		consoleObservableLogger.debug(`<<< Exiting getVisualizedExpression(expression=${expression})`);
 		return this.visualized.get(expression) || this.preferredVisualizers.get(this.getPreferredVisualizedKey(expression));
 	}
 
 	async evaluateLazyExpression(expression: IExpressionContainer): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering evaluateLazyExpression(expression=${expression})`);
 		await expression.evaluateLazy();
 		this._onDidEvaluateLazyExpression.fire(expression);
+		consoleObservableLogger.debug(`<<< Exiting evaluateLazyExpression(expression=${expression})`);
 	}
 
 	private getPreferredVisualizedKey(expr: IExpression) {
+		consoleObservableLogger.debug(`>>> Entering getPreferredVisualizedKey(expr=${expr})`);
+		consoleObservableLogger.debug(`<<< Exiting getPreferredVisualizedKey(expr=${expr})`);
 		return JSON.stringify([
 			expr.name,
 			expr.type,

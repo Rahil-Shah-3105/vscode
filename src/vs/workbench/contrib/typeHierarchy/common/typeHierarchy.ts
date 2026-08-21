@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -72,15 +73,21 @@ export class TypeHierarchyModel {
 		readonly roots: TypeHierarchyItem[],
 		readonly ref: RefCountedDisposable,
 	) {
+		consoleObservableLogger.debug(`>>> Entering constructor(id=${id},provider=${provider},roots=${roots},ref=${ref})`);
 		this.root = roots[0];
+		consoleObservableLogger.debug(`<<< Exiting constructor(id=${id},provider=${provider},roots=${roots},ref=${ref})`);
 	}
 
 	dispose(): void {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		this.ref.release();
+		consoleObservableLogger.debug('<<< Exiting dispose()');
 	}
 
 	fork(item: TypeHierarchyItem): TypeHierarchyModel {
 		const that = this;
+		consoleObservableLogger.debug(`>>> Entering fork(item=${item})`);
+		consoleObservableLogger.debug(`<<< Exiting fork(item=${item})`);
 		return new class extends TypeHierarchyModel {
 			constructor() {
 				super(that.id, that.provider, [item], that.ref.acquire());
@@ -157,7 +164,9 @@ CommandsRegistry.registerCommand('_executePrepareTypeHierarchy', async (accessor
 });
 
 function isTypeHierarchyItemDto(obj: unknown): obj is TypeHierarchyItem {
+	consoleObservableLogger.debug(`>>> Entering isTypeHierarchyItemDto(obj=${obj})`);
 	const item = obj as TypeHierarchyItem;
+	consoleObservableLogger.debug(`<<< Exiting isTypeHierarchyItemDto(obj=${obj})`);
 	return typeof obj === 'object'
 		&& typeof item.name === 'string'
 		&& typeof item.kind === 'number'

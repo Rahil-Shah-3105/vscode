@@ -11,6 +11,7 @@ import { isWeb } from '../../../../base/common/platform.js';
 import { URI } from '../../../../base/common/uri.js';
 import * as languages from '../../../../editor/common/languages.js';
 import * as nls from '../../../../nls.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { IConfigurationService } from '../../../../platform/configuration/common/configuration.js';
 import { createDecorator } from '../../../../platform/instantiation/common/instantiation.js';
 import { ILogService } from '../../../../platform/log/common/log.js';
@@ -69,7 +70,10 @@ export class ExternalUriOpenerService extends Disposable implements IExternalUri
 	}
 
 	registerExternalOpenerProvider(provider: IExternalOpenerProvider): IDisposable {
+		consoleObservableLogger.debug(`>>> Entering registerExternalOpenerProvider(provider=${provider})`);
 		const remove = this._providers.push(provider);
+		consoleObservableLogger.debug(`registerExternalOpenerProvider(provider=${provider}): remove → ${remove}`);
+		consoleObservableLogger.debug(`<<< Exiting registerExternalOpenerProvider(provider=${provider})`);
 		return { dispose: remove };
 	}
 
@@ -164,6 +168,7 @@ export class ExternalUriOpenerService extends Disposable implements IExternalUri
 	private async getAllOpenersForUri(targetUri: URI): Promise<Map<string, IExternalUriOpener>> {
 		const allOpeners = new Map<string, IExternalUriOpener>();
 		await Promise.all(Iterable.map(this._providers, async (provider) => {
+			consoleObservableLogger.debug(`>>> Entering getAllOpenersForUri(targetUri=${targetUri})`);
 			for await (const opener of provider.getOpeners(targetUri)) {
 				allOpeners.set(opener.id, opener);
 			}
@@ -173,16 +178,20 @@ export class ExternalUriOpenerService extends Disposable implements IExternalUri
 
 	private getConfiguredOpenerForUri(openers: Map<string, IExternalUriOpener>, targetUri: URI): IExternalUriOpener | 'default' | undefined {
 		const config = this.configurationService.getValue<ExternalUriOpenersConfiguration>(externalUriOpenersSettingId) || {};
+		consoleObservableLogger.debug(`getConfiguredOpenerForUri(openers=${openers},targetUri=${targetUri}): config → ${config}`);
 		for (const [uriGlob, id] of Object.entries(config)) {
+			consoleObservableLogger.debug(`>>> Entering getConfiguredOpenerForUri(openers=${openers},targetUri=${targetUri})`);
 			if (testUrlMatchesGlob(targetUri, uriGlob)) {
 				if (id === defaultExternalUriOpenerId) {
 					return 'default';
 				}
 
 				const entry = openers.get(id);
+				consoleObservableLogger.debug(`getConfiguredOpenerForUri(openers=${openers},targetUri=${targetUri}): entry → ${entry}`);
 				if (entry) {
 					return entry;
 				}
+			consoleObservableLogger.debug(`<<< Exiting getConfiguredOpenerForUri(openers=${openers},targetUri=${targetUri})`);
 			}
 		}
 		return undefined;

@@ -9,6 +9,7 @@ import { Disposable } from '../../../../base/common/lifecycle.js';
 import { StopWatch } from '../../../../base/common/stopwatch.js';
 import { ILogService } from '../../../log/common/log.js';
 import type { IAgentHostClientTelemetryContext } from '../../common/agentHostTelemetry.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 
 /**
  * One {@link SDKUserMessage} the queue has handed to (or is about to
@@ -102,8 +103,10 @@ export class ClaudePromptQueue extends Disposable {
 	 * consumer settles on `result` via {@link settleHead}).
 	 */
 	push(entry: IPendingSdkMessage): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering push(entry=${entry})`);
 		this._toYield.push(entry);
 		this._pendingPromptDeferred.complete();
+		consoleObservableLogger.debug(`<<< Exiting push(entry=${entry})`);
 		return entry.deferred.p;
 	}
 
@@ -114,6 +117,8 @@ export class ClaudePromptQueue extends Disposable {
 	 * in-progress protocol Turn).
 	 */
 	peekParent(): IPendingSdkMessage | undefined {
+		consoleObservableLogger.debug('>>> Entering peekParent()');
+		consoleObservableLogger.debug('<<< Exiting peekParent()');
 		return this._yielded[0] ?? this._toYield[this._toYield.length - 1];
 	}
 
@@ -128,6 +133,7 @@ export class ClaudePromptQueue extends Disposable {
 	settleHead(): IPendingSdkMessage | undefined {
 		const completed = this._yielded.shift();
 		if (!completed) {
+			consoleObservableLogger.debug('>>> Entering settleHead()');
 			return undefined;
 		}
 		if (this.isEmpty) {
@@ -139,6 +145,7 @@ export class ClaudePromptQueue extends Disposable {
 			}
 			this._popped = [];
 		} else {
+			consoleObservableLogger.debug(`settleHead(): this._popped → ${this._popped}`);
 			this._popped.push(completed);
 		}
 		return completed;
@@ -147,9 +154,12 @@ export class ClaudePromptQueue extends Disposable {
 	/** Reject every pending deferred with `err` and clear all lists. */
 	failAll(err: Error): void {
 		const rejectAll = (list: IPendingSdkMessage[]) => {
+			consoleObservableLogger.debug(`>>> Entering failAll(err=${err})`);
 			for (const entry of list) {
+				consoleObservableLogger.debug(`>>> Entering rejectAll(list=${list})`);
 				if (!entry.deferred.isSettled) {
 					entry.deferred.error(err);
+					consoleObservableLogger.debug(`<<< Exiting rejectAll(list=${list})`);
 				}
 			}
 		};
@@ -158,16 +168,22 @@ export class ClaudePromptQueue extends Disposable {
 		rejectAll(this._popped);
 		this._toYield = [];
 		this._yielded = [];
+		consoleObservableLogger.debug(`failAll(err=${err}): this._toYield → ${this._toYield}`);
+		consoleObservableLogger.debug(`failAll(err=${err}): this._popped → ${this._popped}`);
 		this._popped = [];
 	}
 
 	/** Wake any parked `next()` — call after the controller is aborted so the iterable returns `done`. */
 	notifyAborted(): void {
+		consoleObservableLogger.debug('>>> Entering notifyAborted()');
 		this._pendingPromptDeferred.complete();
+		consoleObservableLogger.debug('<<< Exiting notifyAborted()');
 	}
 
 	/** Re-create the parked deferred for a fresh Query binding. */
 	resetForRebind(): void {
+		consoleObservableLogger.debug('>>> Entering resetForRebind()');
 		this._pendingPromptDeferred = new DeferredPromise<void>();
+		consoleObservableLogger.debug('<<< Exiting resetForRebind()');
 	}
 }

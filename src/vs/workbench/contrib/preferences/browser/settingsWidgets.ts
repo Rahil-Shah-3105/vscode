@@ -34,6 +34,7 @@ import { validatePropertyName } from '../../../services/preferences/common/prefe
 import { IJSONSchema } from '../../../../base/common/jsonSchema.js';
 import { settingsSelectBackground, settingsSelectBorder, settingsSelectForeground, settingsSelectListBorder, settingsTextInputBackground, settingsTextInputBorder, settingsTextInputForeground } from '../common/settingsEditorColorRegistry.js';
 import './media/settingsWidgets.css';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { settingsDiscardIcon, settingsEditIcon, settingsRemoveIcon } from './preferencesIcons.js';
 
 const $ = DOM.$;
@@ -79,6 +80,8 @@ export class ListSettingListModel<TDataItem extends object> {
 	}
 
 	constructor(newItem: TDataItem) {
+		consoleObservableLogger.debug(`>>> Entering constructor(newItem=${newItem})`);
+		consoleObservableLogger.debug(`constructor(newItem=${newItem}): this._newDataItem → ${this._newDataItem}`);
 		this._newDataItem = newItem;
 	}
 
@@ -222,6 +225,7 @@ export abstract class AbstractListSettingWidget<TDataItem extends object> extend
 	};
 
 	protected renderHeader(): HTMLElement | undefined {
+		consoleObservableLogger.debug('<<< Exiting renderHeader()');
 		return;
 	}
 
@@ -284,6 +288,7 @@ export abstract class AbstractListSettingWidget<TDataItem extends object> extend
 	}
 
 	protected handleItemChange(originalItem: TDataItem, changedItem: TDataItem, idx: number) {
+		consoleObservableLogger.debug(`>>> Entering handleItemChange(originalItem=${originalItem},changedItem=${changedItem},idx=${idx})`);
 		this.model.setEditKey('none');
 
 		if (this.isItemNew(originalItem)) {
@@ -302,6 +307,7 @@ export abstract class AbstractListSettingWidget<TDataItem extends object> extend
 		}
 
 		this.renderList();
+		consoleObservableLogger.debug(`<<< Exiting handleItemChange(originalItem=${originalItem},changedItem=${changedItem},idx=${idx})`);
 	}
 
 	protected renderDataOrEditItem(item: IListViewItem<TDataItem>, idx: number, listFocused: boolean): HTMLElement {
@@ -489,6 +495,7 @@ export class ListSettingWidget<TListDataItem extends IListDataItem> extends Abst
 	}
 
 	protected getContainerClasses(): string[] {
+		consoleObservableLogger.debug('<<< Exiting getContainerClasses()');
 		return ['setting-list-widget'];
 	}
 
@@ -534,8 +541,10 @@ export class ListSettingWidget<TListDataItem extends IListDataItem> extends Abst
 	}
 
 	protected addDragAndDrop(rowElement: HTMLElement, item: TListDataItem, idx: number) {
+		consoleObservableLogger.debug(`>>> Entering addDragAndDrop(rowElement=${rowElement},item=${item},idx=${idx})`);
 		if (this.model.items.every(item => !item.editing)) {
 			rowElement.draggable = true;
+			consoleObservableLogger.debug(`addDragAndDrop(rowElement=${rowElement},item=${item},idx=${idx}): rowElement.draggable → ${rowElement.draggable}`);
 			rowElement.classList.add('draggable');
 		} else {
 			rowElement.draggable = false;
@@ -549,6 +558,7 @@ export class ListSettingWidget<TListDataItem extends IListDataItem> extends Abst
 				itemIndex: idx
 			};
 
+			consoleObservableLogger.debug(`addDragAndDrop(rowElement=${rowElement},item=${item},idx=${idx}): this.dragDetails → ${this.dragDetails}`);
 			applyDragImage(ev, rowElement, item.value.data);
 		}));
 		this.listDisposables.add(DOM.addDisposableListener(rowElement, DOM.EventType.DRAG_OVER, (ev) => {
@@ -596,6 +606,7 @@ export class ListSettingWidget<TListDataItem extends IListDataItem> extends Abst
 			ev.dataTransfer?.clearData();
 			if (this.dragDetails) {
 				this.dragDetails = undefined;
+				consoleObservableLogger.debug(`<<< Exiting addDragAndDrop(rowElement=${rowElement},item=${item},idx=${idx})`);
 			}
 		}));
 	}
@@ -633,8 +644,10 @@ export class ListSettingWidget<TListDataItem extends IListDataItem> extends Abst
 		}
 
 		const updatedInputBoxItem = (): TListDataItem => {
+			consoleObservableLogger.debug('>>> Entering updatedInputBoxItem()');
 			const inputBox = valueInput as InputBox;
 			// eslint-disable-next-line local/code-no-dangerous-type-assertions
+			consoleObservableLogger.debug('<<< Exiting updatedInputBoxItem()');
 			return {
 				value: {
 					type: 'string',
@@ -644,7 +657,9 @@ export class ListSettingWidget<TListDataItem extends IListDataItem> extends Abst
 			} as TListDataItem;
 		};
 		const updatedSelectBoxItem = (selectedValue: string): TListDataItem => {
+			consoleObservableLogger.debug(`>>> Entering updatedSelectBoxItem(selectedValue=${selectedValue})`);
 			// eslint-disable-next-line local/code-no-dangerous-type-assertions
+			consoleObservableLogger.debug(`<<< Exiting updatedSelectBoxItem(selectedValue=${selectedValue})`);
 			return {
 				value: {
 					type: 'enum',
@@ -734,13 +749,16 @@ export class ListSettingWidget<TListDataItem extends IListDataItem> extends Abst
 	}
 
 	protected addTooltipsToRow(rowElementGroup: RowElementGroup, { value, sibling }: TListDataItem) {
+		consoleObservableLogger.debug(`>>> Entering addTooltipsToRow(rowElementGroup=${rowElementGroup},value=${value},sibling=${sibling})`);
 		const title = isUndefinedOrNull(sibling)
 			? localize('listValueHintLabel', "List item `{0}`", value.data)
 			: localize('listSiblingHintLabel', "List item `{0}` with sibling `${1}`", value.data, sibling);
 
+		consoleObservableLogger.debug(`addTooltipsToRow(rowElementGroup=${rowElementGroup},value=${value},sibling=${sibling}): title → ${title}`);
 		const { rowElement } = rowElementGroup;
 		this.listDisposables.add(this.hoverService.setupDelayedHover(rowElement, { content: title }));
 		rowElement.setAttribute('aria-label', title);
+		consoleObservableLogger.debug(`<<< Exiting addTooltipsToRow(rowElementGroup=${rowElementGroup},value=${value},sibling=${sibling})`);
 	}
 
 	protected getLocalizedStrings() {
@@ -1057,14 +1075,17 @@ export class ObjectSettingDropdownWidget extends AbstractListSettingWidget<IObje
 
 		const changedItem = { ...item };
 		const onKeyChange = (key: ObjectKey) => {
+			consoleObservableLogger.debug(`>>> Entering onKeyChange(key=${key})`);
 			changedItem.key = key;
 			okButton.enabled = key.data !== '';
 
 			const suggestedValue = this.valueSuggester(key.data) ?? item.value;
+			consoleObservableLogger.debug(`onKeyChange(key=${key}): suggestedValue → ${suggestedValue}`);
 
 			if (this.shouldUseSuggestion(item.value, changedItem.value, suggestedValue)) {
 				onValueChange(suggestedValue);
 				renderLatestValue();
+				consoleObservableLogger.debug(`<<< Exiting onKeyChange(key=${key})`);
 			}
 		};
 		const onValueChange = (value: ObjectValue) => {
@@ -1103,6 +1124,7 @@ export class ObjectSettingDropdownWidget extends AbstractListSettingWidget<IObje
 		const valueContainer = $('.setting-list-object-value-container');
 
 		const renderLatestValue = () => {
+			consoleObservableLogger.debug('>>> Entering renderLatestValue()');
 			const { widget, element } = this.renderEditWidget(changedItem.value, {
 				idx,
 				isKey: false,
@@ -1115,6 +1137,7 @@ export class ObjectSettingDropdownWidget extends AbstractListSettingWidget<IObje
 
 			DOM.clearNode(valueContainer);
 			valueContainer.append(element);
+			consoleObservableLogger.debug('<<< Exiting renderLatestValue()');
 		};
 
 		renderLatestValue();

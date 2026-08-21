@@ -5,6 +5,7 @@
 
 import { AuthError, ClientAuthError } from '@azure/msal-node';
 import TelemetryReporter, { TelemetryEventProperties } from '@vscode/extension-telemetry';
+import Logger from "../utils/logger.js";
 import { IExperimentationTelemetry } from 'vscode-tas-client';
 
 export const enum MicrosoftAccountType {
@@ -17,7 +18,9 @@ export class MicrosoftAuthenticationTelemetryReporter implements IExperimentatio
 	private sharedProperties: Record<string, string> = {};
 	protected _telemetryReporter: TelemetryReporter;
 	constructor(aiKey: string) {
+		Logger.debug(`>>> Entering constructor(aiKey=${aiKey})`);
 		this._telemetryReporter = new TelemetryReporter(aiKey);
+		Logger.debug(`<<< Exiting constructor(aiKey=${aiKey})`);
 	}
 
 	get telemetryReporter(): TelemetryReporter {
@@ -25,25 +28,32 @@ export class MicrosoftAuthenticationTelemetryReporter implements IExperimentatio
 	}
 
 	setSharedProperty(name: string, value: string): void {
+		Logger.debug(`>>> Entering setSharedProperty(name=${name},value=${value})`);
 		this.sharedProperties[name] = value;
+		Logger.debug(`<<< Exiting setSharedProperty(name=${name},value=${value})`);
 	}
 
 	postEvent(eventName: string, props: Map<string, string>): void {
+		Logger.debug(`>>> Entering postEvent(eventName=${eventName},props=${props})`);
 		const eventProperties: TelemetryEventProperties = { ...this.sharedProperties, ...Object.fromEntries(props) };
 		this._telemetryReporter.sendTelemetryEvent(
 			eventName,
 			eventProperties
 		);
+		Logger.debug(`<<< Exiting postEvent(eventName=${eventName},props=${props})`);
 	}
 
 	sendActivatedWithMsalNoBrokerEvent(): void {
+		Logger.debug('>>> Entering sendActivatedWithMsalNoBrokerEvent()');
 		/* __GDPR__
 			"activatingMsalNoBroker" : { "owner": "TylerLeonhardt", "comment": "Used to determine how often users use the msal-no-broker login flow. This only fires if the user explictly opts in to this." }
 		*/
 		this._telemetryReporter.sendTelemetryEvent('activatingmsalnobroker');
+		Logger.debug('<<< Exiting sendActivatedWithMsalNoBrokerEvent()');
 	}
 
 	sendLoginEvent(scopes: readonly string[]): void {
+		Logger.debug(`>>> Entering sendLoginEvent(scopes=${scopes})`);
 		/* __GDPR__
 			"login" : {
 				"owner": "TylerLeonhardt",
@@ -55,24 +65,31 @@ export class MicrosoftAuthenticationTelemetryReporter implements IExperimentatio
 			// Get rid of guids from telemetry.
 			scopes: JSON.stringify(this._scrubGuids(scopes)),
 		});
+		Logger.debug(`<<< Exiting sendLoginEvent(scopes=${scopes})`);
 	}
 	sendLoginFailedEvent(): void {
+		Logger.debug('>>> Entering sendLoginFailedEvent()');
 		/* __GDPR__
 			"loginFailed" : { "owner": "TylerLeonhardt", "comment": "Used to determine how often users run into issues with the login flow." }
 		*/
 		this._telemetryReporter.sendTelemetryEvent('loginFailed');
+		Logger.debug('<<< Exiting sendLoginFailedEvent()');
 	}
 	sendLogoutEvent(): void {
+		Logger.debug('>>> Entering sendLogoutEvent()');
 		/* __GDPR__
 			"logout" : { "owner": "TylerLeonhardt", "comment": "Used to determine how often users log out." }
 		*/
 		this._telemetryReporter.sendTelemetryEvent('logout');
+		Logger.debug('<<< Exiting sendLogoutEvent()');
 	}
 	sendLogoutFailedEvent(): void {
+		Logger.debug('>>> Entering sendLogoutFailedEvent()');
 		/* __GDPR__
 			"logoutFailed" : { "owner": "TylerLeonhardt", "comment": "Used to determine how often fail to log out." }
 		*/
 		this._telemetryReporter.sendTelemetryEvent('logoutFailed');
+		Logger.debug('<<< Exiting sendLogoutFailedEvent()');
 	}
 
 	sendTelemetryErrorEvent(error: Error | string): void {
@@ -81,6 +98,8 @@ export class MicrosoftAuthenticationTelemetryReporter implements IExperimentatio
 		let errorCode: string | undefined;
 		let errorCorrelationId: string | undefined;
 		if (typeof error === 'string') {
+			Logger.debug(`>>> Entering sendTelemetryErrorEvent(error=${error})`);
+			Logger.debug(`<<< Exiting sendTelemetryErrorEvent(error=${error})`);
 			errorMessage = error;
 		} else {
 			const authError: AuthError = error as AuthError;
@@ -118,11 +137,14 @@ export class MicrosoftAuthenticationTelemetryReporter implements IExperimentatio
 
 		// Extract platform broker error information if available
 		if (error.platformBrokerError) {
+			Logger.debug(`>>> Entering sendTelemetryClientAuthErrorEvent(error=${error})`);
 			brokerErrorCode = error.platformBrokerError.errorCode;
 			brokerStatusCode = `${error.platformBrokerError.statusCode}`;
+			Logger.debug(`<<< Exiting sendTelemetryClientAuthErrorEvent(error=${error})`);
 			brokerTag = error.platformBrokerError.tag;
 		}
 
+		Logger.debug(`sendTelemetryClientAuthErrorEvent(error=${error}): brokerTag → ${brokerTag}`);
 		/* __GDPR__
 			"msalClientAuthError" : {
 				"owner": "TylerLeonhardt",
@@ -152,6 +174,7 @@ export class MicrosoftAuthenticationTelemetryReporter implements IExperimentatio
 	 * @todo Remove the scopes since we really don't care about them.
 	 */
 	sendAccountEvent(scopes: string[], accountType: MicrosoftAccountType): void {
+		Logger.debug(`>>> Entering sendAccountEvent(scopes=${scopes},accountType=${accountType})`);
 		/* __GDPR__
 			"account" : {
 				"owner": "TylerLeonhardt",
@@ -165,9 +188,12 @@ export class MicrosoftAuthenticationTelemetryReporter implements IExperimentatio
 			scopes: JSON.stringify(this._scrubGuids(scopes)),
 			accountType
 		});
+		Logger.debug(`<<< Exiting sendAccountEvent(scopes=${scopes},accountType=${accountType})`);
 	}
 
 	protected _scrubGuids(scopes: readonly string[]): string[] {
+		Logger.debug(`>>> Entering _scrubGuids(scopes=${scopes})`);
+		Logger.debug(`<<< Exiting _scrubGuids(scopes=${scopes})`);
 		return scopes.map(s => s.replace(/[0-9A-F]{8}-[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{12}/i, '{guid}'));
 	}
 }

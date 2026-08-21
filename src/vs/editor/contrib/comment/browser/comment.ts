@@ -5,6 +5,7 @@
 
 import { KeyChord, KeyCode, KeyMod } from '../../../../base/common/keyCodes.js';
 import * as nls from '../../../../nls.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { MenuId } from '../../../../platform/actions/common/actions.js';
 import { KeybindingWeight } from '../../../../platform/keybinding/common/keybindingsRegistry.js';
 import { ICodeEditor } from '../../../browser/editorBrowser.js';
@@ -23,19 +24,27 @@ abstract class CommentLineAction extends EditorAction {
 
 	constructor(type: Type, opts: IActionOptions) {
 		super(opts);
+		consoleObservableLogger.debug(`>>> Entering constructor(type=${type},opts=${opts})`);
 		this._type = type;
+		consoleObservableLogger.debug(`constructor(type=${type},opts=${opts}): this._type → ${this._type}`);
+		consoleObservableLogger.debug('>>> Entering constructor()');
+		consoleObservableLogger.debug('<<< Exiting constructor()');
 	}
 
 	public run(accessor: ServicesAccessor, editor: ICodeEditor): void {
 		const languageConfigurationService = accessor.get(ILanguageConfigurationService);
 
 		if (!editor.hasModel()) {
+			consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor},editor=${editor})`);
+			consoleObservableLogger.debug(`<<< Exiting run(accessor=${accessor},editor=${editor})`);
 			return;
 		}
 
 		const model = editor.getModel();
+		consoleObservableLogger.debug(`run(accessor=${accessor},editor=${editor}): model → ${model}`);
 		const commands: ICommand[] = [];
 		const modelOptions = model.getOptions();
+		consoleObservableLogger.debug(`run(accessor=${accessor},editor=${editor}): modelOptions → ${modelOptions}`);
 		const commentsOptions = editor.getOption(EditorOption.comments);
 
 		const selections = editor.getSelections().map((selection, index) => ({ selection, index, ignoreFirstLine: false }));
@@ -43,6 +52,7 @@ abstract class CommentLineAction extends EditorAction {
 
 		// Remove selections that would result in copying the same line
 		let prev = selections[0];
+		consoleObservableLogger.debug(`run(accessor=${accessor},editor=${editor}): prev → ${prev}`);
 		for (let i = 1; i < selections.length; i++) {
 			const curr = selections[i];
 			if (prev.selection.endLineNumber === curr.selection.startLineNumber) {
@@ -53,6 +63,7 @@ abstract class CommentLineAction extends EditorAction {
 				} else {
 					// curr wins
 					prev.ignoreFirstLine = true;
+					consoleObservableLogger.debug(`run(accessor=${accessor},editor=${editor}): prev.ignoreFirstLine → ${prev.ignoreFirstLine}`);
 					prev = curr;
 				}
 			}
@@ -74,6 +85,8 @@ abstract class CommentLineAction extends EditorAction {
 		editor.pushUndoStop();
 		editor.executeCommands(this.id, commands);
 		editor.pushUndoStop();
+		consoleObservableLogger.debug(`run(accessor=${accessor},editor=${editor}): commentsOptions → ${commentsOptions}`);
+		consoleObservableLogger.debug(`run(accessor=${accessor},editor=${editor}): selections → ${selections}`);
 	}
 
 }
@@ -157,6 +170,7 @@ class BlockCommentAction extends EditorAction {
 
 	public run(accessor: ServicesAccessor, editor: ICodeEditor): void {
 		const languageConfigurationService = accessor.get(ILanguageConfigurationService);
+		consoleObservableLogger.debug(`run(accessor=${accessor},editor=${editor}): languageConfigurationService → ${languageConfigurationService}`);
 
 		if (!editor.hasModel()) {
 			return;

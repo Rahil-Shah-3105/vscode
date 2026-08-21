@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -10,9 +11,11 @@ class NullSandboxHelperService implements ISandboxHelperService {
 	declare readonly _serviceBrand: undefined;
 
 	async checkSandboxDependencies(): Promise<ISandboxDependencyStatus> {
+		consoleObservableLogger.debug('>>> Entering checkSandboxDependencies()');
 		// Web targets cannot inspect host sandbox dependencies directly.
 		// Treat them as satisfied so browser workbench targets do not fail DI
 		// or block sandbox flows on an unavailable host-side capability.
+		consoleObservableLogger.debug('<<< Exiting checkSandboxDependencies()');
 		return {
 			bubblewrapInstalled: true,
 			bubblewrapUsable: true,
@@ -21,14 +24,20 @@ class NullSandboxHelperService implements ISandboxHelperService {
 	}
 
 	async getWindowsMxcFilesystemPolicy(): Promise<IWindowsMxcFilesystemPolicy | undefined> {
+		consoleObservableLogger.debug('>>> Entering getWindowsMxcFilesystemPolicy()');
+		consoleObservableLogger.debug('<<< Exiting getWindowsMxcFilesystemPolicy()');
 		return undefined;
 	}
 
 	async getWindowsMxcEnvironment(): Promise<string[] | undefined> {
+		consoleObservableLogger.debug('>>> Entering getWindowsMxcEnvironment()');
+		consoleObservableLogger.debug('<<< Exiting getWindowsMxcEnvironment()');
 		return undefined;
 	}
 
 	async buildWindowsMxcSandboxPayload(_commandLine: string, _policy: IWindowsMxcSandboxPolicy, _workingDirectory?: string, _containerName?: string, _containment?: IWindowsMxcPolicyContainment): Promise<IWindowsMxcConfig | undefined> {
+		consoleObservableLogger.debug(`>>> Entering buildWindowsMxcSandboxPayload(_commandLine=${_commandLine},_policy=${_policy},_workingDirectory=${_workingDirectory},_containerName=${_containerName},_containment=${_containment})`);
+		consoleObservableLogger.debug(`<<< Exiting buildWindowsMxcSandboxPayload(_commandLine=${_commandLine},_policy=${_policy},_workingDirectory=${_workingDirectory},_containerName=${_containerName},_containment=${_containment})`);
 		return undefined;
 	}
 }

@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -40,6 +41,8 @@ export const enum Constants {
 
 export function toUint8(v: number): number {
 	if (v < 0) {
+		consoleObservableLogger.debug(`>>> Entering toUint8(v=${v})`);
+		consoleObservableLogger.debug(`<<< Exiting toUint8(v=${v})`);
 		return 0;
 	}
 	if (v > Constants.MAX_UINT_8) {
@@ -50,6 +53,8 @@ export function toUint8(v: number): number {
 
 export function toUint32(v: number): number {
 	if (v < 0) {
+		consoleObservableLogger.debug(`>>> Entering toUint32(v=${v})`);
+		consoleObservableLogger.debug(`<<< Exiting toUint32(v=${v})`);
 		return 0;
 	}
 	if (v > Constants.MAX_UINT_32) {

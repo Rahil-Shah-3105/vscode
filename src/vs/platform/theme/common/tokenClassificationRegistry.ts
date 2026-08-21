@@ -11,6 +11,7 @@ import { Disposable } from '../../../base/common/lifecycle.js';
 import * as nls from '../../../nls.js';
 import { Extensions as JSONExtensions, IJSONContributionRegistry } from '../../jsonschemas/common/jsonContributionRegistry.js';
 import * as platform from '../../registry/common/platform.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { IColorTheme } from './themeService.js';
 
 const TOKEN_TYPE_WILDCARD = '*';
@@ -57,11 +58,15 @@ export class TokenStyle implements Readonly<TokenStyleData> {
 		public readonly strikethrough: boolean | undefined,
 		public readonly italic: boolean | undefined,
 	) {
+	consoleObservableLogger.debug(`>>> Entering constructor(foreground=${foreground},bold=${bold},underline=${underline},strikethrough=${strikethrough},italic=${italic})`);
 	}
 }
 
 export namespace TokenStyle {
 	export function toJSONObject(style: TokenStyle): any {
+		consoleObservableLogger.debug(`>>> Entering toJSONObject(style=${style})`);
+		consoleObservableLogger.debug(`<<< Exiting toJSONObject(style=${style})`);
+		consoleObservableLogger.debug(`<<< Exiting toJSONObject(rule=${rule})`);
 		return {
 			_foreground: style.foreground === undefined ? null : Color.Format.CSS.formatHexA(style.foreground, true),
 			_bold: style.bold === undefined ? null : style.bold,
@@ -72,7 +77,9 @@ export namespace TokenStyle {
 	}
 	export function fromJSONObject(obj: any): TokenStyle | undefined {
 		if (obj) {
+			consoleObservableLogger.debug(`>>> Entering fromJSONObject(obj=${obj})`);
 			const boolOrUndef = (b: any) => (typeof b === 'boolean') ? b : undefined;
+			consoleObservableLogger.debug(`<<< Exiting fromJSONObject(obj=${obj})`);
 			const colorOrUndef = (s: any) => (typeof s === 'string') ? Color.fromHex(s) : undefined;
 			return new TokenStyle(
 				colorOrUndef(obj._foreground),
@@ -86,6 +93,9 @@ export namespace TokenStyle {
 	}
 	export function equals(s1: any, s2: any): boolean {
 		if (s1 === s2) {
+			consoleObservableLogger.debug(`>>> Entering equals(s1=${s1},s2=${s2})`);
+		consoleObservableLogger.debug(`<<< Exiting equals(s1=${s1},s2=${s2})`);
+		consoleObservableLogger.debug(`<<< Exiting equals(r1=${r1},r2=${r2})`);
 			return true;
 		}
 		return s1 !== undefined && s2 !== undefined
@@ -96,9 +106,14 @@ export namespace TokenStyle {
 			&& s1.italic === s2.italic;
 	}
 	export function is(s: any): s is TokenStyle {
+		consoleObservableLogger.debug(`>>> Entering is(s=${s})`);
+		consoleObservableLogger.debug(`<<< Exiting is(s=${s})`);
+		consoleObservableLogger.debug(`<<< Exiting is(r=${r})`);
 		return s instanceof TokenStyle;
 	}
 	export function fromData(data: { foreground: Color | undefined; bold: boolean | undefined; underline: boolean | undefined; strikethrough: boolean | undefined; italic: boolean | undefined }): TokenStyle {
+		consoleObservableLogger.debug(`>>> Entering fromData(data=${data})`);
+		consoleObservableLogger.debug(`<<< Exiting fromData(data=${data})`);
 		return new TokenStyle(data.foreground, data.bold, data.underline, data.strikethrough, data.italic);
 	}
 	export function fromSettings(foreground: string | undefined, fontStyle: string | undefined): TokenStyle;
@@ -106,6 +121,7 @@ export namespace TokenStyle {
 	export function fromSettings(foreground: string | undefined, fontStyle: string | undefined, bold?: boolean, underline?: boolean, strikethrough?: boolean, italic?: boolean): TokenStyle {
 		let foregroundColor = undefined;
 		if (foreground !== undefined) {
+			consoleObservableLogger.debug(`>>> Entering fromSettings(foreground=${foreground},fontStyle=${fontStyle},bold=${bold},underline=${underline},strikethrough=${strikethrough},italic=${italic})`);
 			foregroundColor = Color.fromHex(foreground);
 		}
 		if (fontStyle !== undefined) {
@@ -356,6 +372,7 @@ class TokenClassificationRegistry extends Disposable implements ITokenClassifica
 
 	public registerTokenType(id: string, description: string, superType?: string, deprecationMessage?: string): void {
 		if (!id.match(typeAndModifierIdPattern)) {
+			consoleObservableLogger.debug(`>>> Entering registerTokenType(id=${id},description=${description},superType=${superType},deprecationMessage=${deprecationMessage})`);
 			throw new Error('Invalid token type id.');
 		}
 		if (superType && !superType.match(typeAndModifierIdPattern)) {
@@ -367,18 +384,25 @@ class TokenClassificationRegistry extends Disposable implements ITokenClassifica
 		this.tokenTypeById[id] = tokenStyleContribution;
 
 		const stylingSchemeEntry = getStylingSchemeEntry(description, deprecationMessage);
+		consoleObservableLogger.debug(`registerTokenType(id=${id},description=${description},superType=${superType},deprecationMessage=${deprecationMessage}): stylingSchemeEntry → ${stylingSchemeEntry}`);
 		this.tokenStylingSchema.properties[id] = stylingSchemeEntry;
 		this.typeHierarchy = Object.create(null);
+		consoleObservableLogger.debug(`<<< Exiting registerTokenType(id=${id},description=${description},superType=${superType},deprecationMessage=${deprecationMessage})`);
+		consoleObservableLogger.debug(`>>> Entering registerTokenType(id=${id},description=${description},scopesToProbe=${scopesToProbe},superType=${superType},deprecationMessage=${deprecationMessage})`);
+		consoleObservableLogger.debug(`<<< Exiting registerTokenType(id=${id},description=${description},scopesToProbe=${scopesToProbe},superType=${superType},deprecationMessage=${deprecationMessage})`);
 	}
 
 	public registerTokenModifier(id: string, description: string, deprecationMessage?: string): void {
 		if (!id.match(typeAndModifierIdPattern)) {
+			consoleObservableLogger.debug(`>>> Entering registerTokenModifier(id=${id},description=${description},deprecationMessage=${deprecationMessage})`);
+			consoleObservableLogger.debug(`<<< Exiting registerTokenModifier(id=${id},description=${description},deprecationMessage=${deprecationMessage})`);
 			throw new Error('Invalid token modifier id.');
 		}
 
 		const num = this.currentModifierBit;
 		this.currentModifierBit = this.currentModifierBit * 2;
 		const tokenStyleContribution: TokenTypeOrModifierContribution = { num, id, description, deprecationMessage };
+		consoleObservableLogger.debug(`registerTokenModifier(id=${id},description=${description},deprecationMessage=${deprecationMessage}): this.currentModifierBit → ${this.currentModifierBit}`);
 		this.tokenModifierById[id] = tokenStyleContribution;
 
 		this.tokenStylingSchema.properties[`*.${id}`] = getStylingSchemeEntry(description, deprecationMessage);
@@ -386,8 +410,10 @@ class TokenClassificationRegistry extends Disposable implements ITokenClassifica
 
 	public parseTokenSelector(selectorString: string, language?: string): TokenSelector {
 		const selector = parseClassifierString(selectorString, language);
+		consoleObservableLogger.debug(`parseTokenSelector(selectorString=${selectorString},language=${language}): selector → ${selector}`);
 
 		if (!selector.type) {
+			consoleObservableLogger.debug(`>>> Entering parseTokenSelector(selectorString=${selectorString},language=${language})`);
 			return {
 				match: () => -1,
 				id: '$invalid'
@@ -405,7 +431,9 @@ class TokenClassificationRegistry extends Disposable implements ITokenClassifica
 				}
 				if (selector.type !== TOKEN_TYPE_WILDCARD) {
 					const hierarchy = this.getTypeHierarchy(type);
+					consoleObservableLogger.debug(`parseTokenSelector(selectorString=${selectorString},language=${language}): hierarchy → ${hierarchy}`);
 					const level = hierarchy.indexOf(selector.type);
+					consoleObservableLogger.debug(`parseTokenSelector(selectorString=${selectorString},language=${language}): level → ${level}`);
 					if (level === -1) {
 						return -1;
 					}
@@ -424,44 +452,64 @@ class TokenClassificationRegistry extends Disposable implements ITokenClassifica
 	}
 
 	public registerTokenStyleDefault(selector: TokenSelector, defaults: TokenStyleDefaults): void {
+		consoleObservableLogger.debug(`>>> Entering registerTokenStyleDefault(selector=${selector},defaults=${defaults})`);
 		this.tokenStylingDefaultRules.push({ selector, defaults });
+		consoleObservableLogger.debug(`<<< Exiting registerTokenStyleDefault(selector=${selector},defaults=${defaults})`);
+		consoleObservableLogger.debug(`>>> Entering registerTokenStyleDefault(selectorString=${selectorString},scopesToProbe=${scopesToProbe})`);
+		consoleObservableLogger.debug(`registerTokenStyleDefault(selectorString=${selectorString},scopesToProbe=${scopesToProbe}): selector → ${selector}`);
+		consoleObservableLogger.debug(`<<< Exiting registerTokenStyleDefault(selectorString=${selectorString},scopesToProbe=${scopesToProbe})`);
 	}
 
 	public deregisterTokenStyleDefault(selector: TokenSelector): void {
+		consoleObservableLogger.debug(`>>> Entering deregisterTokenStyleDefault(selector=${selector})`);
 		const selectorString = selector.id;
 		this.tokenStylingDefaultRules = this.tokenStylingDefaultRules.filter(r => r.selector.id !== selectorString);
+		consoleObservableLogger.debug(`<<< Exiting deregisterTokenStyleDefault(selector=${selector})`);
 	}
 
 	public deregisterTokenType(id: string): void {
+		consoleObservableLogger.debug(`>>> Entering deregisterTokenType(id=${id})`);
 		delete this.tokenTypeById[id];
 		delete this.tokenStylingSchema.properties[id];
 		this.typeHierarchy = Object.create(null);
+		consoleObservableLogger.debug(`<<< Exiting deregisterTokenType(id=${id})`);
 	}
 
 	public deregisterTokenModifier(id: string): void {
+		consoleObservableLogger.debug(`>>> Entering deregisterTokenModifier(id=${id})`);
 		delete this.tokenModifierById[id];
 		delete this.tokenStylingSchema.properties[`*.${id}`];
+		consoleObservableLogger.debug(`<<< Exiting deregisterTokenModifier(id=${id})`);
 	}
 
 	public getTokenTypes(): TokenTypeOrModifierContribution[] {
+		consoleObservableLogger.debug('>>> Entering getTokenTypes()');
+		consoleObservableLogger.debug('<<< Exiting getTokenTypes()');
 		return Object.keys(this.tokenTypeById).map(id => this.tokenTypeById[id]);
 	}
 
 	public getTokenModifiers(): TokenTypeOrModifierContribution[] {
+		consoleObservableLogger.debug('>>> Entering getTokenModifiers()');
+		consoleObservableLogger.debug('<<< Exiting getTokenModifiers()');
 		return Object.keys(this.tokenModifierById).map(id => this.tokenModifierById[id]);
 	}
 
 	public getTokenStylingSchema(): IJSONSchema {
+		consoleObservableLogger.debug('>>> Entering getTokenStylingSchema()');
+		consoleObservableLogger.debug('<<< Exiting getTokenStylingSchema()');
 		return this.tokenStylingSchema;
 	}
 
 	public getTokenStylingDefaultRules(): SemanticTokenDefaultRule[] {
+		consoleObservableLogger.debug('>>> Entering getTokenStylingDefaultRules()');
+		consoleObservableLogger.debug('<<< Exiting getTokenStylingDefaultRules()');
 		return this.tokenStylingDefaultRules;
 	}
 
 	private getTypeHierarchy(typeId: string): string[] {
 		let hierarchy = this.typeHierarchy[typeId];
 		if (!hierarchy) {
+			consoleObservableLogger.debug(`>>> Entering getTypeHierarchy(typeId=${typeId})`);
 			this.typeHierarchy[typeId] = hierarchy = [typeId];
 			let type = this.tokenTypeById[typeId];
 			while (type && type.superType) {
@@ -469,20 +517,26 @@ class TokenClassificationRegistry extends Disposable implements ITokenClassifica
 				type = this.tokenTypeById[type.superType];
 			}
 		}
+		consoleObservableLogger.debug(`getTypeHierarchy(typeId=${typeId}): type → ${type}`);
 		return hierarchy;
 	}
 
 
 	public override toString() {
+		consoleObservableLogger.debug('>>> Entering toString()');
 		const sorter = (a: string, b: string) => {
+			consoleObservableLogger.debug(`>>> Entering sorter(a=${a},b=${b})`);
 			const cat1 = a.indexOf('.') === -1 ? 0 : 1;
 			const cat2 = b.indexOf('.') === -1 ? 0 : 1;
+			consoleObservableLogger.debug(`sorter(a=${a},b=${b}): cat1 → ${cat1}`);
 			if (cat1 !== cat2) {
+			consoleObservableLogger.debug(`sorter(a=${a},b=${b}): cat2 → ${cat2}`);
 				return cat1 - cat2;
 			}
 			return a.localeCompare(b);
 		};
 
+		consoleObservableLogger.debug('<<< Exiting toString()');
 		return Object.keys(this.tokenTypeById).sort(sorter).map(k => `- \`${k}\`: ${this.tokenTypeById[k].description}`).join('\n');
 	}
 
@@ -494,14 +548,17 @@ const CHAR_MODIFIER = CLASSIFIER_MODIFIER_SEPARATOR.charCodeAt(0);
 export function parseClassifierString(s: string, defaultLanguage: string): { type: string; modifiers: string[]; language: string };
 export function parseClassifierString(s: string, defaultLanguage?: string): { type: string; modifiers: string[]; language: string | undefined };
 export function parseClassifierString(s: string, defaultLanguage: string | undefined): { type: string; modifiers: string[]; language: string | undefined } {
+	consoleObservableLogger.debug(`>>> Entering parseClassifierString(s=${s},defaultLanguage=${defaultLanguage})`);
 	let k = s.length;
 	let language: string | undefined = defaultLanguage;
 	const modifiers = [];
 
 	for (let i = k - 1; i >= 0; i--) {
 		const ch = s.charCodeAt(i);
+		consoleObservableLogger.debug(`parseClassifierString(s=${s},defaultLanguage=${defaultLanguage}): ch → ${ch}`);
 		if (ch === CHAR_LANGUAGE || ch === CHAR_MODIFIER) {
 			const segment = s.substring(i + 1, k);
+			consoleObservableLogger.debug(`parseClassifierString(s=${s},defaultLanguage=${defaultLanguage}): segment → ${segment}`);
 			k = i;
 			if (ch === CHAR_LANGUAGE) {
 				language = segment;
@@ -511,6 +568,8 @@ export function parseClassifierString(s: string, defaultLanguage: string | undef
 		}
 	}
 	const type = s.substring(0, k);
+	consoleObservableLogger.debug(`parseClassifierString(s=${s},defaultLanguage=${defaultLanguage}): type → ${type}`);
+	consoleObservableLogger.debug(`<<< Exiting parseClassifierString(s=${s},defaultLanguage=${defaultLanguage})`);
 	return { type, modifiers, language };
 }
 
@@ -520,9 +579,11 @@ platform.Registry.add(Extensions.TokenClassificationContribution, tokenClassific
 
 
 function createDefaultTokenClassificationRegistry(): TokenClassificationRegistry {
+consoleObservableLogger.debug('>>> Entering createDefaultTokenClassificationRegistry()');
 
 	const registry = new TokenClassificationRegistry();
 
+	consoleObservableLogger.debug(`createDefaultTokenClassificationRegistry(): registry → ${registry}`);
 	function registerTokenType(id: string, description: string, scopesToProbe: ProbeScope[] = [], superType?: string, deprecationMessage?: string): string {
 		registry.registerTokenType(id, description, superType, deprecationMessage);
 		if (scopesToProbe) {
@@ -595,14 +656,19 @@ function createDefaultTokenClassificationRegistry(): TokenClassificationRegistry
 	registerTokenStyleDefault('property.defaultLibrary.readonly', [['support.constant.property']]);
 	registerTokenStyleDefault('function.defaultLibrary', [['support.function']]);
 	registerTokenStyleDefault('member.defaultLibrary', [['support.function']]);
+	consoleObservableLogger.debug('<<< Exiting createDefaultTokenClassificationRegistry()');
 	return registry;
 }
 
 export function getTokenClassificationRegistry(): ITokenClassificationRegistry {
+	consoleObservableLogger.debug('>>> Entering getTokenClassificationRegistry()');
+	consoleObservableLogger.debug('<<< Exiting getTokenClassificationRegistry()');
 	return tokenClassificationRegistry;
 }
 
 function getStylingSchemeEntry(description?: string, deprecationMessage?: string): IJSONSchema {
+	consoleObservableLogger.debug(`>>> Entering getStylingSchemeEntry(description=${description},deprecationMessage=${deprecationMessage})`);
+	consoleObservableLogger.debug(`<<< Exiting getStylingSchemeEntry(description=${description},deprecationMessage=${deprecationMessage})`);
 	return {
 		description,
 		deprecationMessage,

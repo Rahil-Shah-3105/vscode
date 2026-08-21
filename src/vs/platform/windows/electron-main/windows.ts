@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import electron, { Display, Rectangle } from 'electron';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { Color } from '../../../base/common/color.js';
 import { Event } from '../../../base/common/event.js';
 import { join } from '../../../base/common/path.js';
@@ -133,11 +134,16 @@ export interface IDefaultBrowserWindowOptionsOverrides {
 
 export function defaultBrowserWindowOptions(accessor: ServicesAccessor, windowState: IWindowState, overrides?: IDefaultBrowserWindowOptionsOverrides, webPreferences?: electron.WebPreferences): electron.BrowserWindowConstructorOptions & { experimentalDarkMode: boolean } {
 	const themeMainService = accessor.get(IThemeMainService);
+	consoleObservableLogger.debug(`defaultBrowserWindowOptions(accessor=${accessor},windowState=${windowState},overrides=${overrides},webPreferences=${webPreferences}): themeMainService → ${themeMainService}`);
 	const productService = accessor.get(IProductService);
+	consoleObservableLogger.debug(`defaultBrowserWindowOptions(accessor=${accessor},windowState=${windowState},overrides=${overrides},webPreferences=${webPreferences}): productService → ${productService}`);
 	const configurationService = accessor.get(IConfigurationService);
+	consoleObservableLogger.debug(`defaultBrowserWindowOptions(accessor=${accessor},windowState=${windowState},overrides=${overrides},webPreferences=${webPreferences}): configurationService → ${configurationService}`);
 	const environmentMainService = accessor.get(IEnvironmentMainService);
+	consoleObservableLogger.debug(`defaultBrowserWindowOptions(accessor=${accessor},windowState=${windowState},overrides=${overrides},webPreferences=${webPreferences}): environmentMainService → ${environmentMainService}`);
 
 	const windowSettings = configurationService.getValue<IWindowSettings | undefined>('window');
+	consoleObservableLogger.debug(`defaultBrowserWindowOptions(accessor=${accessor},windowState=${windowState},overrides=${overrides},webPreferences=${webPreferences}): windowSettings → ${windowSettings}`);
 
 	const options: electron.BrowserWindowConstructorOptions & { experimentalDarkMode: boolean; accentColor?: boolean | string } = {
 		backgroundColor: themeMainService.getBackgroundColor(),
@@ -167,8 +173,10 @@ export function defaultBrowserWindowOptions(accessor: ServicesAccessor, windowSt
 	};
 
 	if (isWindows) {
+		consoleObservableLogger.debug(`>>> Entering defaultBrowserWindowOptions(accessor=${accessor},windowState=${windowState},overrides=${overrides},webPreferences=${webPreferences})`);
 		let borderSetting = windowSettings?.border || 'default';
 		if (borderSetting === 'system') {
+			consoleObservableLogger.debug(`defaultBrowserWindowOptions(accessor=${accessor},windowState=${windowState},overrides=${overrides},webPreferences=${webPreferences}): borderSetting → ${borderSetting}`);
 			borderSetting = 'default';
 		}
 		if (borderSetting !== 'default') {
@@ -177,6 +185,7 @@ export function defaultBrowserWindowOptions(accessor: ServicesAccessor, windowSt
 			} else if (typeof borderSetting === 'string') {
 				options.accentColor = borderSetting;
 			}
+		consoleObservableLogger.debug(`<<< Exiting defaultBrowserWindowOptions(accessor=${accessor},windowState=${windowState},overrides=${overrides},webPreferences=${webPreferences})`);
 		}
 	}
 
@@ -190,6 +199,7 @@ export function defaultBrowserWindowOptions(accessor: ServicesAccessor, windowSt
 
 	if (isMacintosh) {
 		options.acceptFirstMouse = true; // enabled by default
+		consoleObservableLogger.debug(`defaultBrowserWindowOptions(accessor=${accessor},windowState=${windowState},overrides=${overrides},webPreferences=${webPreferences}): options.acceptFirstMouse → ${options.acceptFirstMouse}`);
 
 		if (windowSettings?.clickThroughInactive === false) {
 			options.acceptFirstMouse = false;
@@ -200,18 +210,23 @@ export function defaultBrowserWindowOptions(accessor: ServicesAccessor, windowSt
 		options.fullscreen = false;
 	} else if (isMacintosh && !useNativeFullScreen(configurationService)) {
 		options.fullscreenable = false; // enables simple fullscreen mode
+		consoleObservableLogger.debug(`defaultBrowserWindowOptions(accessor=${accessor},windowState=${windowState},overrides=${overrides},webPreferences=${webPreferences}): options.fullscreenable → ${options.fullscreenable}`);
 	}
 
 	const useNativeTabs = isMacintosh && windowSettings?.nativeTabs === true;
 	if (useNativeTabs) {
 		options.tabbingIdentifier = productService.nameShort; // this opts in to native macOS tabs
+		consoleObservableLogger.debug(`defaultBrowserWindowOptions(accessor=${accessor},windowState=${windowState},overrides=${overrides},webPreferences=${webPreferences}): options.tabbingIdentifier → ${options.tabbingIdentifier}`);
 	}
 
 	const hideNativeTitleBar = !hasNativeTitlebar(configurationService, overrides?.forceNativeTitlebar ? TitlebarStyle.NATIVE : undefined);
+	consoleObservableLogger.debug(`defaultBrowserWindowOptions(accessor=${accessor},windowState=${windowState},overrides=${overrides},webPreferences=${webPreferences}): hideNativeTitleBar → ${hideNativeTitleBar}`);
 	if (hideNativeTitleBar) {
 		options.titleBarStyle = 'hidden';
+		consoleObservableLogger.debug(`defaultBrowserWindowOptions(accessor=${accessor},windowState=${windowState},overrides=${overrides},webPreferences=${webPreferences}): options.titleBarStyle → ${options.titleBarStyle}`);
 		if (!isMacintosh) {
 			options.frame = false;
+			consoleObservableLogger.debug(`defaultBrowserWindowOptions(accessor=${accessor},windowState=${windowState},overrides=${overrides},webPreferences=${webPreferences}): options.frame → ${options.frame}`);
 		}
 
 		if (useWindowControlsOverlay(configurationService)) {
@@ -224,7 +239,9 @@ export function defaultBrowserWindowOptions(accessor: ServicesAccessor, windowSt
 				// simple as it is temporary and not noticeable
 
 				const titleBarColor = themeMainService.getWindowSplash(undefined)?.colorInfo.titleBarBackground ?? themeMainService.getBackgroundColor();
+				consoleObservableLogger.debug(`defaultBrowserWindowOptions(accessor=${accessor},windowState=${windowState},overrides=${overrides},webPreferences=${webPreferences}): titleBarColor → ${titleBarColor}`);
 				const symbolColor = Color.fromHex(titleBarColor).isDarker() ? '#FFFFFF' : '#000000';
+				consoleObservableLogger.debug(`defaultBrowserWindowOptions(accessor=${accessor},windowState=${windowState},overrides=${overrides},webPreferences=${webPreferences}): symbolColor → ${symbolColor}`);
 
 				options.titleBarOverlay = {
 					height: 29, // the smallest size of the title bar on windows accounting for the border on windows 11
@@ -237,6 +254,7 @@ export function defaultBrowserWindowOptions(accessor: ServicesAccessor, windowSt
 
 	if (overrides?.alwaysOnTop) {
 		options.alwaysOnTop = true;
+		consoleObservableLogger.debug(`defaultBrowserWindowOptions(accessor=${accessor},windowState=${windowState},overrides=${overrides},webPreferences=${webPreferences}): options.alwaysOnTop → ${options.alwaysOnTop}`);
 	}
 
 	if (overrides?.frameless) {
@@ -244,20 +262,25 @@ export function defaultBrowserWindowOptions(accessor: ServicesAccessor, windowSt
 		options.titleBarStyle = undefined;
 		options.titleBarOverlay = undefined;
 		options.minWidth = 1;
+		consoleObservableLogger.debug(`defaultBrowserWindowOptions(accessor=${accessor},windowState=${windowState},overrides=${overrides},webPreferences=${webPreferences}): options.minWidth → ${options.minWidth}`);
+		consoleObservableLogger.debug(`defaultBrowserWindowOptions(accessor=${accessor},windowState=${windowState},overrides=${overrides},webPreferences=${webPreferences}): options.minHeight → ${options.minHeight}`);
 		options.minHeight = 1;
 	}
 
 	if (overrides?.backgroundColor) {
 		options.backgroundColor = overrides.backgroundColor;
+		consoleObservableLogger.debug(`defaultBrowserWindowOptions(accessor=${accessor},windowState=${windowState},overrides=${overrides},webPreferences=${webPreferences}): options.backgroundColor → ${options.backgroundColor}`);
 	}
 
 	if (overrides?.transparent) {
 		options.transparent = true;
+		consoleObservableLogger.debug(`defaultBrowserWindowOptions(accessor=${accessor},windowState=${windowState},overrides=${overrides},webPreferences=${webPreferences}): options.transparent → ${options.transparent}`);
 		options.backgroundColor = undefined!; // transparent requires no background color
 	}
 
 	if (overrides?.notResizable) {
 		options.resizable = false;
+		consoleObservableLogger.debug(`defaultBrowserWindowOptions(accessor=${accessor},windowState=${windowState},overrides=${overrides},webPreferences=${webPreferences}): options.resizable → ${options.resizable}`);
 	}
 
 	if (overrides?.noBackgroundThrottling) {
@@ -267,6 +290,7 @@ export function defaultBrowserWindowOptions(accessor: ServicesAccessor, windowSt
 		};
 	}
 
+	consoleObservableLogger.debug(`defaultBrowserWindowOptions(accessor=${accessor},windowState=${windowState},overrides=${overrides},webPreferences=${webPreferences}): options.webPreferences → ${options.webPreferences}`);
 	return options;
 }
 
@@ -275,11 +299,14 @@ export function getLastFocused(windows: IAuxiliaryWindow[]): IAuxiliaryWindow | 
 export function getLastFocused(windows: ICodeWindow[] | IAuxiliaryWindow[]): ICodeWindow | IAuxiliaryWindow | undefined {
 	let lastFocusedWindow: ICodeWindow | IAuxiliaryWindow | undefined = undefined;
 	let maxLastFocusTime = Number.MIN_VALUE;
+	consoleObservableLogger.debug(`getLastFocused(windows=${windows}): maxLastFocusTime → ${maxLastFocusTime}`);
 
 	for (const window of windows) {
+		consoleObservableLogger.debug(`>>> Entering getLastFocused(windows=${windows})`);
 		if (window.lastFocusTime > maxLastFocusTime) {
 			maxLastFocusTime = window.lastFocusTime;
 			lastFocusedWindow = window;
+		consoleObservableLogger.debug(`<<< Exiting getLastFocused(windows=${windows})`);
 		}
 	}
 
@@ -297,8 +324,10 @@ export namespace WindowStateValidator {
 			typeof state.width !== 'number' ||
 			typeof state.height !== 'number'
 		) {
+			consoleObservableLogger.debug(`>>> Entering validateWindowState(logService=${logService},state=${state},displays=${displays})`);
 			logService.trace('window#validateWindowState: unexpected type of state values');
 
+			consoleObservableLogger.debug(`<<< Exiting validateWindowState(logService=${logService},state=${state},displays=${displays})`);
 			return undefined;
 		}
 
@@ -316,23 +345,27 @@ export namespace WindowStateValidator {
 		//          some pixels (128) visible on the screen for the user to drag it back.
 		if (displays.length === 1) {
 			const displayWorkingArea = getWorkingArea(displays[0]);
+			consoleObservableLogger.debug(`validateWindowState(logService=${logService},state=${state},displays=${displays}): displayWorkingArea → ${displayWorkingArea}`);
 			logService.trace('window#validateWindowState: single monitor working area', displayWorkingArea);
 
 			if (displayWorkingArea) {
 
 				function ensureStateInDisplayWorkingArea(): void {
 					if (!state || typeof state.x !== 'number' || typeof state.y !== 'number' || !displayWorkingArea) {
+						consoleObservableLogger.debug('>>> Entering ensureStateInDisplayWorkingArea()');
 						return;
 					}
 
 					if (state.x < displayWorkingArea.x) {
 						// prevent window from falling out of the screen to the left
 						state.x = displayWorkingArea.x;
+						consoleObservableLogger.debug(`ensureStateInDisplayWorkingArea(): state.x → ${state.x}`);
 					}
 
 					if (state.y < displayWorkingArea.y) {
 						// prevent window from falling out of the screen to the top
 						state.y = displayWorkingArea.y;
+						consoleObservableLogger.debug(`ensureStateInDisplayWorkingArea(): state.y → ${state.y}`);
 					}
 				}
 
@@ -401,6 +434,8 @@ export namespace WindowStateValidator {
 		}
 
 		if (display && validateWindowStateOnDisplay(state, display)) {
+			consoleObservableLogger.debug(`>>> Entering validateWindowStateOnDisplay(state=${state},display=${display})`);
+			consoleObservableLogger.debug(`<<< Exiting validateWindowStateOnDisplay(state=${state},display=${display})`);
 			return state;
 		}
 
@@ -421,6 +456,7 @@ export namespace WindowStateValidator {
 		}
 
 		const displayWorkingArea = getWorkingArea(display);
+		consoleObservableLogger.debug(`validateWindowStateOnDisplay(state=${state},display=${display}): displayWorkingArea → ${displayWorkingArea}`);
 		return Boolean(
 			displayWorkingArea &&											// we have valid working area bounds
 			state.x + state.width > displayWorkingArea.x &&					// prevent window from falling out of the screen to the left
@@ -438,6 +474,8 @@ export namespace WindowStateValidator {
 		// Linux X11 sessions sometimes report wrong display bounds, so we validate
 		// the reported sizes are positive.
 		if (display.workArea.width > 0 && display.workArea.height > 0) {
+			consoleObservableLogger.debug(`>>> Entering getWorkingArea(display=${display})`);
+			consoleObservableLogger.debug(`<<< Exiting getWorkingArea(display=${display})`);
 			return display.workArea;
 		}
 
@@ -457,5 +495,7 @@ export namespace WindowStateValidator {
  * @returns An array of all BrowserWindow instances that are not offscreen.
  */
 export function getAllWindowsExcludingOffscreen() {
+	consoleObservableLogger.debug('>>> Entering getAllWindowsExcludingOffscreen()');
+	consoleObservableLogger.debug('<<< Exiting getAllWindowsExcludingOffscreen()');
 	return electron.BrowserWindow.getAllWindows().filter(win => !win.webContents.isOffscreen());
 }

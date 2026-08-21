@@ -6,6 +6,7 @@
 import { mixin, deepClone } from '../../../base/common/objects.js';
 import { Event, Emitter } from '../../../base/common/event.js';
 import type * as vscode from 'vscode';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { ExtHostWorkspace, IExtHostWorkspace } from './extHostWorkspace.js';
 import { ExtHostConfigurationShape, MainThreadConfigurationShape, IConfigurationInitData, MainContext } from './extHost.protocol.js';
 import { ConfigurationTarget as ExtHostConfigurationTarget } from './extHostTypes.js';
@@ -22,12 +23,16 @@ import { Workspace } from '../../../platform/workspace/common/workspace.js';
 import { URI } from '../../../base/common/uri.js';
 
 function lookUp(tree: unknown, key: string) {
+	consoleObservableLogger.debug(`>>> Entering lookUp(tree=${tree},key=${key})`);
 	if (key) {
 		const parts = key.split('.');
+		consoleObservableLogger.debug(`lookUp(tree=${tree},key=${key}): parts → ${parts}`);
 		let node = tree;
+		consoleObservableLogger.debug(`lookUp(tree=${tree},key=${key}): node → ${node}`);
 		for (let i = 0; node && i < parts.length; i++) {
 			node = (node as Record<string, unknown>)[parts[i]];
 		}
+	consoleObservableLogger.debug(`<<< Exiting lookUp(tree=${tree},key=${key})`);
 		return node;
 	}
 	return undefined;
@@ -120,19 +125,25 @@ export class ExtHostConfiguration implements ExtHostConfigurationShape {
 	}
 
 	public getConfigProvider(): Promise<ExtHostConfigProvider> {
+		consoleObservableLogger.debug('>>> Entering getConfigProvider()');
+		consoleObservableLogger.debug('<<< Exiting getConfigProvider()');
 		return this._barrier.wait().then(_ => this._actual!);
 	}
 
 	$initializeConfiguration(data: IConfigurationInitData): void {
+		consoleObservableLogger.debug(`>>> Entering $initializeConfiguration(data=${data})`);
 		this._actual = new ExtHostConfigProvider(this._proxy, this._extHostWorkspace, data, this._logService);
 		// Push the config provider into ExtHostWorkspace so it can read settings synchronously
 		// (DI cycle: ExtHostConfiguration depends on ExtHostWorkspace, so we cannot inject the reverse).
 		this._extHostWorkspace.$setConfigProvider(this._actual);
 		this._barrier.open();
+		consoleObservableLogger.debug(`<<< Exiting $initializeConfiguration(data=${data})`);
 	}
 
 	$acceptConfigurationChanged(data: IConfigurationInitData, change: IConfigurationChange): void {
+		consoleObservableLogger.debug(`>>> Entering $acceptConfigurationChanged(data=${data},change=${change})`);
 		this.getConfigProvider().then(provider => provider.$acceptConfigurationChanged(data, change));
+		consoleObservableLogger.debug(`<<< Exiting $acceptConfigurationChanged(data=${data},change=${change})`);
 	}
 }
 
@@ -146,9 +157,11 @@ export class ExtHostConfigProvider {
 	private _logService: ILogService;
 
 	constructor(proxy: MainThreadConfigurationShape, extHostWorkspace: ExtHostWorkspace, data: IConfigurationInitData, logService: ILogService) {
+		consoleObservableLogger.debug(`>>> Entering constructor(proxy=${proxy},extHostWorkspace=${extHostWorkspace},data=${data},logService=${logService})`);
 		this._proxy = proxy;
 		this._logService = logService;
 		this._extHostWorkspace = extHostWorkspace;
+		consoleObservableLogger.debug(`constructor(proxy=${proxy},extHostWorkspace=${extHostWorkspace},data=${data},logService=${logService}): this._proxy → ${this._proxy}`);
 		this._configuration = Configuration.parse(data, logService);
 		this._configurationScopes = this._toMap(data.configurationScopes);
 	}
@@ -158,22 +171,29 @@ export class ExtHostConfigProvider {
 	}
 
 	$acceptConfigurationChanged(data: IConfigurationInitData, change: IConfigurationChange) {
+		consoleObservableLogger.debug(`>>> Entering acceptConfigurationChanged(data=${data},change=${change})`);
 		const previous = { data: this._configuration.toData(), workspace: this._extHostWorkspace.workspace };
 		this._configuration = Configuration.parse(data, this._logService);
+		consoleObservableLogger.debug(`acceptConfigurationChanged(data=${data},change=${change}): previous → ${previous}`);
 		this._configurationScopes = this._toMap(data.configurationScopes);
 		this._onDidChangeConfiguration.fire(this._toConfigurationChangeEvent(change, previous));
 	}
 
 	getConfiguration(section?: string, scope?: vscode.ConfigurationScope | null, extensionDescription?: IExtensionDescription): vscode.WorkspaceConfiguration {
 		const overrides = scopeToOverrides(scope) || {};
+		consoleObservableLogger.debug(`getConfiguration(section=${section},scope=${scope},extensionDescription=${extensionDescription}): overrides → ${overrides}`);
 		const config = this._toReadonlyValue(this._configuration.getValue(section, overrides, this._extHostWorkspace.workspace));
 
 		if (section) {
+			consoleObservableLogger.debug(`>>> Entering getConfiguration(section=${section},scope=${scope},extensionDescription=${extensionDescription})`);
+			consoleObservableLogger.debug(`<<< Exiting getConfiguration(section=${section},scope=${scope},extensionDescription=${extensionDescription})`);
 			this._validateConfigurationAccess(section, overrides, extensionDescription?.identifier);
 		}
 
 		function parseConfigurationTarget(arg: boolean | ExtHostConfigurationTarget): ConfigurationTarget | null {
 			if (arg === undefined || arg === null) {
+				consoleObservableLogger.debug(`>>> Entering parseConfigurationTarget(arg=${arg})`);
+				consoleObservableLogger.debug(`<<< Exiting parseConfigurationTarget(arg=${arg})`);
 				return null;
 			}
 			if (typeof arg === 'boolean') {
@@ -189,6 +209,8 @@ export class ExtHostConfigProvider {
 
 		const result: vscode.WorkspaceConfiguration = {
 			has(key: string): boolean {
+				consoleObservableLogger.debug(`>>> Entering has(key=${key})`);
+				consoleObservableLogger.debug(`<<< Exiting has(key=${key})`);
 				return typeof lookUp(config, key) !== 'undefined';
 			},
 			get: <T>(key: string, defaultValue?: T) => {

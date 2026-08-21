@@ -5,6 +5,7 @@
 
 import * as vscode from 'vscode';
 import * as URI from 'vscode-uri';
+const logger = new VsCodeOutputLogger();
 import { Schemes } from './schemes';
 
 export const markdownFileExtensions = Object.freeze<string[]>([
@@ -22,12 +23,17 @@ export const markdownFileExtensions = Object.freeze<string[]>([
 export const markdownLanguageIds = ['markdown', 'prompt', 'instructions', 'chatagent', 'skill'];
 
 export function isMarkdownFile(document: vscode.TextDocument) {
+	logger.debug(`>>> Entering isMarkdownFile(document=${document})`);
+	logger.debug(`<<< Exiting isMarkdownFile(document=${document})`);
 	return markdownLanguageIds.indexOf(document.languageId) !== -1;
 }
 
 export function looksLikeMarkdownPath(resolvedHrefPath: vscode.Uri): boolean {
 	const doc = vscode.workspace.textDocuments.find(doc => doc.uri.toString() === resolvedHrefPath.toString());
+	logger.debug(`looksLikeMarkdownPath(resolvedHrefPath=${resolvedHrefPath}): doc → ${doc}`);
 	if (doc) {
+		logger.debug(`>>> Entering looksLikeMarkdownPath(resolvedHrefPath=${resolvedHrefPath})`);
+		logger.debug(`<<< Exiting looksLikeMarkdownPath(resolvedHrefPath=${resolvedHrefPath})`);
 		return isMarkdownFile(doc);
 	}
 

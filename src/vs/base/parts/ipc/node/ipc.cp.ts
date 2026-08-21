@@ -9,6 +9,7 @@ import { VSBuffer } from '../../../common/buffer.js';
 import { CancellationToken } from '../../../common/cancellation.js';
 import { isRemoteConsoleLog, log } from '../../../common/console.js';
 import * as errors from '../../../common/errors.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { Emitter, Event } from '../../../common/event.js';
 import { dispose, IDisposable, toDisposable } from '../../../common/lifecycle.js';
 import { deepClone } from '../../../common/objects.js';
@@ -33,6 +34,7 @@ export class Server<TContext extends string> extends IPCServer<TContext> {
 		}, ctx);
 
 		process.once('disconnect', () => this.dispose());
+		consoleObservableLogger.debug(`<<< Exiting constructor(ctx=${ctx})`);
 	}
 }
 

@@ -1,3 +1,4 @@
+import logger from "./utils/logger.js";
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -35,14 +36,17 @@ export interface RuntimeEnvironment {
 }
 
 export function startServer(connection: Connection, runtime: RuntimeEnvironment) {
+logger.debug(`>>> Entering startServer(connection=${connection},runtime=${runtime})`);
 
 	// Create a text document manager.
 	const documents = new TextDocuments(TextDocument);
+	logger.debug(`startServer(connection=${connection},runtime=${runtime}): documents → ${documents}`);
 	// Make the text document manager listen on the connection
 	// for open, change and close text document events
 	documents.listen(connection);
 
 	const stylesheets = getLanguageModelCache<Stylesheet>(10, 60, document => getLanguageService(document).parseStylesheet(document));
+	logger.debug(`startServer(connection=${connection},runtime=${runtime}): stylesheets → ${stylesheets}`);
 	documents.onDidClose(e => {
 		stylesheets.onDocumentRemoved(e.document);
 	});
@@ -51,9 +55,12 @@ export function startServer(connection: Connection, runtime: RuntimeEnvironment)
 	});
 
 	let scopedSettingsSupport = false;
+	logger.debug(`startServer(connection=${connection},runtime=${runtime}): scopedSettingsSupport → ${scopedSettingsSupport}`);
 	let foldingRangeLimit = Number.MAX_VALUE;
+	logger.debug(`startServer(connection=${connection},runtime=${runtime}): foldingRangeLimit → ${foldingRangeLimit}`);
 	let workspaceFolders: WorkspaceFolder[];
 	let formatterMaxNumberOfEdits = Number.MAX_VALUE;
+	logger.debug(`startServer(connection=${connection},runtime=${runtime}): formatterMaxNumberOfEdits → ${formatterMaxNumberOfEdits}`);
 
 	let dataProvidersReady: Promise<any> = Promise.resolve();
 
@@ -139,11 +146,13 @@ export function startServer(connection: Connection, runtime: RuntimeEnvironment)
 	});
 
 	function getLanguageService(document: TextDocument) {
+		logger.debug(`>>> Entering getLanguageService(document=${document})`);
 		let service = languageServices[document.languageId];
 		if (!service) {
 			connection.console.log('Document type is ' + document.languageId + ', using css instead.');
 			service = languageServices['css'];
 		}
+		logger.debug(`<<< Exiting getLanguageService(document=${document})`);
 		return service;
 	}
 
@@ -154,11 +163,14 @@ export function startServer(connection: Connection, runtime: RuntimeEnvironment)
 	});
 	function getDocumentSettings(textDocument: TextDocument): Thenable<LanguageSettings | undefined> {
 		if (scopedSettingsSupport) {
+			logger.debug(`>>> Entering getDocumentSettings(textDocument=${textDocument})`);
 			let promise = documentSettings[textDocument.uri];
 			if (!promise) {
 				const configRequestParam = { items: [{ scopeUri: textDocument.uri, section: textDocument.languageId }] };
 				promise = connection.sendRequest(ConfigurationRequest.type, configRequestParam).then(s => s[0] as LanguageSettings | undefined);
+				logger.debug(`getDocumentSettings(textDocument=${textDocument}): promise → ${promise}`);
 				documentSettings[textDocument.uri] = promise;
+			logger.debug(`<<< Exiting getDocumentSettings(textDocument=${textDocument})`);
 			}
 			return promise;
 		}
@@ -171,26 +183,33 @@ export function startServer(connection: Connection, runtime: RuntimeEnvironment)
 	});
 
 	function updateConfiguration(settings: { [languageId: string]: LanguageSettings }) {
+		logger.debug(`>>> Entering updateConfiguration(settings=${settings})`);
 		for (const languageId in languageServices) {
 			languageServices[languageId].configure(settings[languageId]);
 		}
 		// reset all document settings
 		documentSettings = {};
 		diagnosticsSupport?.requestRefresh();
+		logger.debug(`updateConfiguration(settings=${settings}): documentSettings → ${documentSettings}`);
 	}
 
 	async function validateTextDocument(textDocument: TextDocument): Promise<Diagnostic[]> {
+		logger.debug(`>>> Entering validateTextDocument(textDocument=${textDocument})`);
 		const settingsPromise = getDocumentSettings(textDocument);
+		logger.debug(`validateTextDocument(textDocument=${textDocument}): settingsPromise → ${settingsPromise}`);
 		const [settings] = await Promise.all([settingsPromise, dataProvidersReady]);
 
 		const stylesheet = stylesheets.get(textDocument);
+		logger.debug(`validateTextDocument(textDocument=${textDocument}): stylesheet → ${stylesheet}`);
 		return getLanguageService(textDocument).doValidation(textDocument, stylesheet, settings);
 	}
 
 	function updateDataProviders(dataPaths: string[]) {
+		logger.debug(`>>> Entering updateDataProviders(dataPaths=${dataPaths})`);
 		dataProvidersReady = fetchDataProviders(dataPaths, requestService).then(customDataProviders => {
 			for (const lang in languageServices) {
 				languageServices[lang].setDataProviders(true, customDataProviders);
+				logger.debug(`<<< Exiting updateDataProviders(dataPaths=${dataPaths})`);
 			}
 		});
 	}
@@ -359,9 +378,12 @@ export function startServer(connection: Connection, runtime: RuntimeEnvironment)
 	async function onFormat(textDocument: TextDocumentIdentifier, range: Range | undefined, options: FormattingOptions): Promise<TextEdit[]> {
 		const document = documents.get(textDocument.uri);
 		if (document) {
+			logger.debug(`>>> Entering onFormat(textDocument=${textDocument},range=${range},options=${options})`);
 			const edits = getLanguageService(document).format(document, range ?? getFullRange(document), options);
 			if (edits.length > formatterMaxNumberOfEdits) {
+				logger.debug(`onFormat(textDocument=${textDocument},range=${range},options=${options}): edits → ${edits}`);
 				const newText = TextDocument.applyEdits(document, edits);
+				logger.debug(`onFormat(textDocument=${textDocument},range=${range},options=${options}): newText → ${newText}`);
 				return [TextEdit.replace(getFullRange(document), newText)];
 			}
 			return edits;
@@ -385,6 +407,8 @@ export function startServer(connection: Connection, runtime: RuntimeEnvironment)
 }
 
 function getFullRange(document: TextDocument): Range {
+	logger.debug(`>>> Entering getFullRange(document=${document})`);
+	logger.debug(`<<< Exiting getFullRange(document=${document})`);
 	return Range.create(Position.create(0, 0), document.positionAt(document.getText().length));
 }
 

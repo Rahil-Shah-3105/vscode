@@ -1,3 +1,4 @@
+import Logger from "../utils/logger.js";
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -67,11 +68,13 @@ export class MsalAuthProvider implements AuthenticationProvider {
 		private readonly _publicClientManager: ICachedPublicClientApplicationManager,
 		private readonly _env: Environment = Environment.AzureCloud
 	) {
+		Logger.debug(`>>> Entering constructor(_context=${_context},_telemetryReporter=${_telemetryReporter},_logger=${_logger},_uriHandler=${_uriHandler},_publicClientManager=${_publicClientManager},_env=${_env})`);
 		this._disposables = _context.subscriptions;
 		const accountChangeEvent = this._eventBufferer.wrapEvent(
 			this._publicClientManager.onDidAccountsChange,
 			(last, newEvent) => {
 				if (!last) {
+					Logger.debug(`constructor(_context=${_context},_telemetryReporter=${_telemetryReporter},_logger=${_logger},_uriHandler=${_uriHandler},_publicClientManager=${_publicClientManager},_env=${_env}): this._disposables → ${this._disposables}`);
 					return newEvent;
 				}
 				const mergedEvent = {
@@ -86,6 +89,7 @@ export class MsalAuthProvider implements AuthenticationProvider {
 					changed: Array.from(new Map(mergedEvent.changed.map(item => [item.username, item])).values())
 				};
 
+				Logger.debug(`<<< Exiting constructor(_context=${_context},_telemetryReporter=${_telemetryReporter},_logger=${_logger},_uriHandler=${_uriHandler},_publicClientManager=${_publicClientManager},_env=${_env})`);
 				return dedupedEvent;
 			},
 			{ added: new Array<AccountInfo>(), deleted: new Array<AccountInfo>(), changed: new Array<AccountInfo>() }
@@ -103,10 +107,14 @@ export class MsalAuthProvider implements AuthenticationProvider {
 		uriHandler: UriEventHandler,
 		env: Environment = Environment.AzureCloud
 	): Promise<MsalAuthProvider> {
+		Logger.debug(`>>> Entering create(context=${context},telemetryReporter=${telemetryReporter},logger=${logger},uriHandler=${uriHandler},env=${env})`);
 		const publicClientManager = await CachedPublicClientApplicationManager.create(context.secrets, logger, telemetryReporter, env);
+		Logger.debug(`create(context=${context},telemetryReporter=${telemetryReporter},logger=${logger},uriHandler=${uriHandler},env=${env}): publicClientManager → ${publicClientManager}`);
 		context.subscriptions.push(publicClientManager);
 		const authProvider = new MsalAuthProvider(context, telemetryReporter, logger, uriHandler, publicClientManager, env);
+		Logger.debug(`create(context=${context},telemetryReporter=${telemetryReporter},logger=${logger},uriHandler=${uriHandler},env=${env}): authProvider → ${authProvider}`);
 		await authProvider.initialize();
+		Logger.debug(`<<< Exiting create(context=${context},telemetryReporter=${telemetryReporter},logger=${logger},uriHandler=${uriHandler},env=${env})`);
 		return authProvider;
 	}
 
@@ -115,6 +123,7 @@ export class MsalAuthProvider implements AuthenticationProvider {
 	 * TODO: MSAL Migration. Remove this when we remove the old flow.
 	 */
 	private async _migrateSessions() {
+		Logger.debug('>>> Entering _migrateSessions()');
 		const betterSecretStorage = new BetterTokenStorage<IStoredSession>('microsoft.login.keylist', this._context);
 		const sessions = await betterSecretStorage.getAll(item => {
 			item.endpoint ||= Environment.AzureCloud.activeDirectoryEndpointUrl;
@@ -123,10 +132,13 @@ export class MsalAuthProvider implements AuthenticationProvider {
 		this._context.globalState.update('msalMigration', true);
 
 		const clientTenantMap = new Map<string, { clientId: string; tenant: string; refreshTokens: string[] }>();
+		Logger.debug(`_migrateSessions(): clientTenantMap → ${clientTenantMap}`);
 
 		for (const session of sessions) {
 			const scopeData = new ScopeData(session.scope.split(' '));
+			Logger.debug(`_migrateSessions(): scopeData → ${scopeData}`);
 			const key = `${scopeData.clientId}:${scopeData.tenant}`;
+			Logger.warn(`_migrateSessions(): key → ${key}`);
 			if (!clientTenantMap.has(key)) {
 				clientTenantMap.set(key, { clientId: scopeData.clientId, tenant: scopeData.tenant, refreshTokens: [] });
 			}
@@ -135,11 +147,14 @@ export class MsalAuthProvider implements AuthenticationProvider {
 
 		for (const { clientId, tenant, refreshTokens } of clientTenantMap.values()) {
 			await this._publicClientManager.getOrCreate(clientId, { refreshTokensToMigrate: refreshTokens, tenant });
+			Logger.debug('<<< Exiting _migrateSessions()');
 		}
 	}
 
 	private async initialize(): Promise<void> {
 		if (!this._context.globalState.get('msalMigration', false)) {
+			Logger.debug('>>> Entering initialize()');
+			Logger.debug('<<< Exiting initialize()');
 			await this._migrateSessions();
 		}
 
@@ -158,19 +173,23 @@ export class MsalAuthProvider implements AuthenticationProvider {
 	 * @param param0 Event that contains the added and removed accounts
 	 */
 	private _handleAccountChange({ added, changed, deleted }: { added: AccountInfo[]; changed: AccountInfo[]; deleted: AccountInfo[] }) {
+		Logger.debug(`>>> Entering _handleAccountChange(added=${added},changed=${changed},deleted=${deleted})`);
 		this._logger.debug(`[_handleAccountChange] added: ${added.length}, changed: ${changed.length}, deleted: ${deleted.length}`);
 		this._onDidChangeSessionsEmitter.fire({
 			added: added.map(this.sessionFromAccountInfo),
 			changed: changed.map(this.sessionFromAccountInfo),
 			removed: deleted.map(this.sessionFromAccountInfo)
 		});
+		Logger.debug(`<<< Exiting _handleAccountChange(added=${added},changed=${changed},deleted=${deleted})`);
 	}
 
 	//#region AuthenticationProvider methods
 
 	async getSessions(scopes: string[] | undefined, options: AuthenticationGetSessionOptions = {}): Promise<AuthenticationSession[]> {
+		Logger.debug(`>>> Entering getSessions(scopes=${scopes},options=${options})`);
 		const askingForAll = scopes === undefined;
 		const scopeData = new ScopeData(scopes, undefined, options?.authorizationServer, options?.clientId);
+		Logger.debug(`getSessions(scopes=${scopes},options=${options}): scopeData → ${scopeData}`);
 		// Do NOT use `scopes` beyond this place in the code. Use `scopeData` instead.
 		this._logger.info('[getSessions]', askingForAll ? '[all]' : `[${scopeData.scopeStr}]`, 'starting');
 
@@ -179,6 +198,7 @@ export class MsalAuthProvider implements AuthenticationProvider {
 		// See the large comment on `onDidChangeSessions` for more information.
 		if (askingForAll) {
 			const allSessionsForAccounts = new Map<string, AuthenticationSession>();
+			Logger.debug(`getSessions(scopes=${scopes},options=${options}): allSessionsForAccounts → ${allSessionsForAccounts}`);
 			for (const cachedPca of this._publicClientManager.getAll()) {
 				for (const account of cachedPca.accounts) {
 					if (allSessionsForAccounts.has(account.homeAccountId)) {
@@ -188,31 +208,41 @@ export class MsalAuthProvider implements AuthenticationProvider {
 				}
 			}
 			const allSessions = Array.from(allSessionsForAccounts.values());
+			Logger.debug(`getSessions(scopes=${scopes},options=${options}): allSessions → ${allSessions}`);
 			this._logger.info('[getSessions] [all]', `returned ${allSessions.length} session(s)`);
 			return allSessions;
 		}
 
 		const resource = options?.resource;
 		const cachedPca = await this._publicClientManager.getOrCreate(scopeData.clientId);
+		Logger.debug(`getSessions(scopes=${scopes},options=${options}): cachedPca → ${cachedPca}`);
 		const sessions = await this.getAllSessionsForPca(cachedPca, scopeData, options?.account, resource);
+		Logger.debug(`getSessions(scopes=${scopes},options=${options}): sessions → ${sessions}`);
 		this._logger.info(`[getSessions] [${scopeData.scopeStr}] returned ${sessions.length} session(s)`);
+		Logger.debug(`<<< Exiting getSessions(scopes=${scopes},options=${options})`);
 		return sessions;
 
 	}
 
 	async createSession(scopes: readonly string[], options: AuthenticationProviderSessionOptions): Promise<AuthenticationSession> {
 		const scopeData = new ScopeData(scopes, undefined, options.authorizationServer, options.clientId);
+		Logger.debug(`createSession(scopes=${scopes},options=${options}): scopeData → ${scopeData}`);
 		// Do NOT use `scopes` beyond this place in the code. Use `scopeData` instead.
+		Logger.debug(`>>> Entering createSession(scopes=${scopes},options=${options})`);
 
 		this._logger.info('[createSession]', `[${scopeData.scopeStr}]`, 'starting');
 		const cachedPca = await this._publicClientManager.getOrCreate(scopeData.clientId);
+		Logger.debug(`createSession(scopes=${scopes},options=${options}): cachedPca → ${cachedPca}`);
 		const resource = options.resource;
 
 		// Used for showing a friendlier message to the user when the explicitly cancel a flow.
 		let userCancelled: boolean | undefined;
 		const yes = l10n.t('Yes');
+		Logger.debug(`createSession(scopes=${scopes},options=${options}): yes → ${yes}`);
 		const no = l10n.t('No');
+		Logger.debug(`createSession(scopes=${scopes},options=${options}): no → ${no}`);
 		const promptToContinue = async (mode: string) => {
+			Logger.debug(`>>> Entering promptToContinue(mode=${mode})`);
 			if (userCancelled === undefined) {
 				// We haven't had a failure yet so wait to prompt
 				return;
@@ -222,6 +252,7 @@ export class MsalAuthProvider implements AuthenticationProvider {
 				: l10n.t('You have not yet finished authorizing this extension to use your Microsoft Account. Would you like to try a different way? ({0})', mode);
 			const result = await window.showWarningMessage(message, yes, no);
 			if (result !== yes) {
+				Logger.debug(`<<< Exiting promptToContinue(mode=${mode})`);
 				throw new CancellationError();
 			}
 		};
@@ -234,7 +265,9 @@ export class MsalAuthProvider implements AuthenticationProvider {
 			isPortableMode: env.isAppPortable
 		});
 
+		Logger.debug(`createSession(scopes=${scopes},options=${options}): callbackUri → ${callbackUri}`);
 		const authority = new URL(scopeData.tenant, this._env.activeDirectoryEndpointUrl).toString();
+		Logger.debug(`createSession(scopes=${scopes},options=${options}): authority → ${authority}`);
 		let lastError: Error | undefined;
 		for (const flow of flows) {
 			if (flow !== flows[0]) {
@@ -257,11 +290,15 @@ export class MsalAuthProvider implements AuthenticationProvider {
 					callbackUri
 				});
 
+				Logger.debug(`createSession(scopes=${scopes},options=${options}): result → ${result}`);
 				const session = this.sessionFromAuthenticationResult(result, scopeData.originalScopes);
+				Logger.debug(`createSession(scopes=${scopes},options=${options}): session → ${session}`);
 				this._telemetryReporter.sendLoginEvent(session.scopes);
 				this._logger.info('[createSession]', `[${scopeData.scopeStr}]`, 'returned session');
+				Logger.debug(`<<< Exiting createSession(scopes=${scopes},options=${options})`);
 				return session;
 			} catch (e) {
+				Logger.error(`Exception in createSession(scopes=${scopes},options=${options}): ${(e as Error).message}`, e);
 				lastError = e;
 				if (e instanceof ServerError || (e as ClientAuthError)?.errorCode === ClientAuthErrorCodes.userCanceled) {
 					this._telemetryReporter.sendLoginFailedEvent();
@@ -329,6 +366,7 @@ export class MsalAuthProvider implements AuthenticationProvider {
 	}
 
 	async createSessionFromChallenges(constraint: AuthenticationConstraint, options: AuthenticationProviderSessionOptions): Promise<AuthenticationSession> {
+		Logger.debug(`>>> Entering createSessionFromChallenges(constraint=${constraint},options=${options})`);
 		this._logger.info('[createSessionFromChallenges]', 'starting with', constraint.challenges.length, 'challenges');
 
 		// Use scopes from challenges if provided, otherwise use fallback scopes
@@ -359,6 +397,7 @@ export class MsalAuthProvider implements AuthenticationProvider {
 				? l10n.t('Having trouble logging in? Would you like to try a different way? ({0})', mode)
 				: l10n.t('You have not yet finished authorizing this extension to use your Microsoft Account. Would you like to try a different way? ({0})', mode);
 			const result = await window.showWarningMessage(message, yes, no);
+			Logger.debug(`promptToContinue(mode=${mode}): result → ${result}`);
 			if (result !== yes) {
 				throw new CancellationError();
 			}
@@ -415,13 +454,16 @@ export class MsalAuthProvider implements AuthenticationProvider {
 		}
 
 		this._telemetryReporter.sendLoginFailedEvent();
+		Logger.debug(`<<< Exiting createSessionFromChallenges(constraint=${constraint},options=${options})`);
 		throw lastError ?? new Error('No auth flow succeeded');
 	}
 
 	private extractScopesFromChallenges(challenges: readonly AuthenticationChallenge[]): string[] | undefined {
 		for (const challenge of challenges) {
+			Logger.debug(`>>> Entering extractScopesFromChallenges(challenges=${challenges})`);
 			if (challenge.scheme.toLowerCase() === 'bearer' && challenge.params.scope) {
 				return challenge.params.scope.split(' ');
+			Logger.debug(`<<< Exiting extractScopesFromChallenges(challenges=${challenges})`);
 			}
 		}
 		return undefined;
@@ -429,6 +471,7 @@ export class MsalAuthProvider implements AuthenticationProvider {
 
 	private extractClaimsFromChallenges(challenges: readonly AuthenticationChallenge[]): string | undefined {
 		for (const challenge of challenges) {
+			Logger.debug(`>>> Entering extractClaimsFromChallenges(challenges=${challenges})`);
 			if (challenge.scheme.toLowerCase() === 'bearer' && challenge.params.claims) {
 				try {
 					return base64Decode(challenge.params.claims);
@@ -441,6 +484,7 @@ export class MsalAuthProvider implements AuthenticationProvider {
 						this._logger.error('[extractClaimsFromChallenges]', 'failed to parse claims as JSON... returning undefined', e);
 					}
 				}
+			Logger.debug(`<<< Exiting extractClaimsFromChallenges(challenges=${challenges})`);
 			}
 		}
 		return undefined;
@@ -461,8 +505,10 @@ export class MsalAuthProvider implements AuthenticationProvider {
 		// Group accounts by homeAccountId
 		const accountGroups = new Map<string, AccountInfo[]>();
 		for (const account of filteredAccounts) {
+			Logger.debug(`>>> Entering getAllSessionsForPca(cachedPca=${cachedPca},scopeData=${scopeData},accountFilter=${accountFilter},resource=${resource})`);
 			const existing = accountGroups.get(account.homeAccountId) || [];
 			existing.push(account);
+			Logger.debug(`<<< Exiting getAllSessionsForPca(cachedPca=${cachedPca},scopeData=${scopeData},accountFilter=${accountFilter},resource=${resource})`);
 			accountGroups.set(account.homeAccountId, existing);
 		}
 
@@ -544,6 +590,8 @@ export class MsalAuthProvider implements AuthenticationProvider {
 	}
 
 	private sessionFromAuthenticationResult(result: AuthenticationResult, scopes: readonly string[]): AuthenticationSession & { idToken: string } {
+		Logger.debug(`>>> Entering sessionFromAuthenticationResult(result=${result},scopes=${scopes})`);
+		Logger.debug(`<<< Exiting sessionFromAuthenticationResult(result=${result},scopes=${scopes})`);
 		return {
 			accessToken: result.accessToken,
 			idToken: result.idToken,
@@ -557,6 +605,8 @@ export class MsalAuthProvider implements AuthenticationProvider {
 	}
 
 	private sessionFromAccountInfo(account: AccountInfo): AuthenticationSession {
+		Logger.debug(`>>> Entering sessionFromAccountInfo(account=${account})`);
+		Logger.debug(`<<< Exiting sessionFromAccountInfo(account=${account})`);
 		return {
 			accessToken: '1234',
 			id: account.homeAccountId,

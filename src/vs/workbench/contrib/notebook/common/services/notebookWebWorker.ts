@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -26,6 +27,8 @@ class MirrorCell {
 	private readonly textModel: MirrorModel;
 	private _hash?: number;
 	public get eol() {
+		consoleObservableLogger.debug('>>> Entering eol()');
+		consoleObservableLogger.debug('<<< Exiting eol()');
 		return this._eol === '\r\n' ? DefaultEndOfLine.CRLF : DefaultEndOfLine.LF;
 	}
 	constructor(
@@ -45,21 +48,30 @@ class MirrorCell {
 	}
 
 	onEvents(e: IModelChangedEvent) {
+		consoleObservableLogger.debug(`>>> Entering onEvents(e=${e})`);
 		this.textModel.onEvents(e);
 		this._hash = undefined;
+		consoleObservableLogger.debug(`onEvents(e=${e}): this._hash → ${this._hash}`);
 	}
 	getValue(): string {
+		consoleObservableLogger.debug('>>> Entering getValue()');
+		consoleObservableLogger.debug('<<< Exiting getValue()');
 		return this.textModel.getValue();
 	}
 
 	getLinesContent(): string[] {
+		consoleObservableLogger.debug('>>> Entering getLinesContent()');
+		consoleObservableLogger.debug('<<< Exiting getLinesContent()');
 		return this.textModel.getLinesContent();
 	}
 	getComparisonValue(): number {
+		consoleObservableLogger.debug('>>> Entering getComparisonValue()');
+		consoleObservableLogger.debug('<<< Exiting getComparisonValue()');
 		return this._hash ??= this._getHash();
 	}
 
 	private _getHash() {
+		consoleObservableLogger.debug('>>> Entering _getHash()');
 		let hashValue = numberHash(104579, 0);
 
 		hashValue = doHash(this.language, hashValue);
@@ -81,6 +93,7 @@ class MirrorCell {
 			hashValue = numberHash(digest, hashValue);
 		}
 
+		consoleObservableLogger.debug('<<< Exiting _getHash()');
 		return hashValue;
 	}
 }
@@ -95,6 +108,7 @@ class MirrorNotebookDocument {
 	}
 
 	acceptModelChanged(event: NotebookCellsChangedEventDto) {
+		consoleObservableLogger.debug(`>>> Entering acceptModelChanged(event=${event})`);
 		// note that the cell content change is not applied to the MirrorCell
 		// but it's fine as if a cell content is modified after the first diff, its position will not change any more
 		// TODO@rebornix, but it might lead to interesting bugs in the future.
@@ -103,6 +117,7 @@ class MirrorNotebookDocument {
 				this._spliceNotebookCells(e.changes);
 			} else if (e.kind === NotebookCellsChangeType.Move) {
 				const cells = this.cells.splice(e.index, 1);
+				consoleObservableLogger.debug(`acceptModelChanged(event=${event}): cells → ${cells}`);
 				this.cells.splice(e.newIdx, 0, ...cells);
 			} else if (e.kind === NotebookCellsChangeType.Output) {
 				const cell = this.cells[e.index];
@@ -121,17 +136,22 @@ class MirrorNotebookDocument {
 				cell.internalMetadata = e.internalMetadata;
 			} else if (e.kind === NotebookCellsChangeType.ChangeDocumentMetadata) {
 				this.metadata = e.metadata;
+				consoleObservableLogger.debug(`<<< Exiting acceptModelChanged(event=${event})`);
 			}
 		});
+		consoleObservableLogger.debug(`acceptModelChanged(event=${event}): this.metadata → ${this.metadata}`);
 	}
 
 	private _assertIndex(index: number): void {
 		if (index < 0 || index >= this.cells.length) {
+			consoleObservableLogger.debug(`>>> Entering _assertIndex(index=${index})`);
+			consoleObservableLogger.debug(`<<< Exiting _assertIndex(index=${index})`);
 			throw new Error(`Illegal index ${index}. Cells length: ${this.cells.length}`);
 		}
 	}
 
 	_spliceNotebookCells(splices: NotebookCellTextModelSplice<IMainCellDto>[]) {
+		consoleObservableLogger.debug(`>>> Entering _spliceNotebookCells(splices=${splices})`);
 		splices.reverse().forEach(splice => {
 			const cellDtos = splice[2];
 			const newCells = cellDtos.map(cell => {
@@ -150,16 +170,20 @@ class MirrorNotebookDocument {
 
 			this.cells.splice(splice[0], splice[1], ...newCells);
 		});
+		consoleObservableLogger.debug(`<<< Exiting _spliceNotebookCells(splices=${splices})`);
 	}
 }
 
 class CellSequence implements ISequence {
 
 	static create(textModel: MirrorNotebookDocument) {
+		consoleObservableLogger.debug(`>>> Entering create(textModel=${textModel})`);
 		const hashValue = textModel.cells.map(c => c.getComparisonValue());
+		consoleObservableLogger.debug('<<< Exiting create()');
 		return new CellSequence(hashValue);
 	}
 	static createWithCellId(cells: MirrorCell[], includeCellContents?: boolean) {
+		consoleObservableLogger.debug(`>>> Entering createWithCellId(cells=${cells},includeCellContents=${includeCellContents})`);
 		const hashValue = cells.map((c) => {
 			if (includeCellContents) {
 				return `${doHash(c.internalMetadata?.internalId, numberHash(104579, 0))}#${c.getComparisonValue()}`;
@@ -167,12 +191,15 @@ class CellSequence implements ISequence {
 				return `${doHash(c.internalMetadata?.internalId, numberHash(104579, 0))}}`;
 			}
 		});
+		consoleObservableLogger.debug(`<<< Exiting createWithCellId(cells=${cells},includeCellContents=${includeCellContents})`);
 		return new CellSequence(hashValue);
 	}
 
 	constructor(readonly hashValue: number[] | string[]) { }
 
 	getElements(): string[] | number[] | Int32Array {
+		consoleObservableLogger.debug('>>> Entering getElements()');
+		consoleObservableLogger.debug('<<< Exiting getElements()');
 		return this.hashValue;
 	}
 }
@@ -186,6 +213,7 @@ export class NotebookWorker implements IWebWorkerServerRequestHandler, IDisposab
 		this._models = Object.create(null);
 	}
 	dispose(): void {
+	consoleObservableLogger.debug('>>> Entering dispose()');
 	}
 
 	public $acceptNewModel(uri: string, metadata: NotebookDocumentMetadata, transientDocumentMetadata: TransientDocumentMetadata, cells: IMainCellDto[]): void {
@@ -209,12 +237,15 @@ export class NotebookWorker implements IWebWorkerServerRequestHandler, IDisposab
 	}
 
 	public $acceptCellModelChanged(strURL: string, handle: number, event: IModelChangedEvent) {
+		consoleObservableLogger.debug(`>>> Entering acceptCellModelChanged(strURL=${strURL},handle=${handle},event=${event})`);
 		const model = this._models[strURL];
 		model.cells.find(cell => cell.handle === handle)?.onEvents(event);
+		consoleObservableLogger.debug(`<<< Exiting acceptCellModelChanged(strURL=${strURL},handle=${handle},event=${event})`);
 	}
 
 	public $acceptRemovedModel(strURL: string): void {
 		if (!this._models[strURL]) {
+			consoleObservableLogger.debug(`>>> Entering $acceptRemovedModel(strURL=${strURL})`);
 			return;
 		}
 		delete this._models[strURL];
@@ -222,19 +253,28 @@ export class NotebookWorker implements IWebWorkerServerRequestHandler, IDisposab
 
 	async $computeDiff(originalUrl: string, modifiedUrl: string): Promise<INotebookDiffResult> {
 		const original = this._getModel(originalUrl);
+		consoleObservableLogger.debug(`$computeDiff(originalUrl=${originalUrl},modifiedUrl=${modifiedUrl}): original → ${original}`);
 		const modified = this._getModel(modifiedUrl);
+		consoleObservableLogger.debug(`$computeDiff(originalUrl=${originalUrl},modifiedUrl=${modifiedUrl}): modified → ${modified}`);
 
 		const originalModel = new NotebookTextModelFacade(original);
+		consoleObservableLogger.debug(`$computeDiff(originalUrl=${originalUrl},modifiedUrl=${modifiedUrl}): originalModel → ${originalModel}`);
 		const modifiedModel = new NotebookTextModelFacade(modified);
+		consoleObservableLogger.debug(`$computeDiff(originalUrl=${originalUrl},modifiedUrl=${modifiedUrl}): modifiedModel → ${modifiedModel}`);
 
 		const originalMetadata = filter(original.metadata, key => !original.transientDocumentMetadata[key]);
+		consoleObservableLogger.debug(`$computeDiff(originalUrl=${originalUrl},modifiedUrl=${modifiedUrl}): originalMetadata → ${originalMetadata}`);
 		const modifiedMetadata = filter(modified.metadata, key => !modified.transientDocumentMetadata[key]);
+		consoleObservableLogger.debug(`$computeDiff(originalUrl=${originalUrl},modifiedUrl=${modifiedUrl}): modifiedMetadata → ${modifiedMetadata}`);
 		const metadataChanged = JSON.stringify(originalMetadata) !== JSON.stringify(modifiedMetadata);
+		consoleObservableLogger.debug(`$computeDiff(originalUrl=${originalUrl},modifiedUrl=${modifiedUrl}): metadataChanged → ${metadataChanged}`);
 		// TODO@DonJayamanne
 		// In the future we might want to avoid computing LCS of outputs
 		// That will make this faster.
 		const originalDiff = new LcsDiff(CellSequence.create(original), CellSequence.create(modified)).ComputeDiff(false);
+		consoleObservableLogger.debug(`$computeDiff(originalUrl=${originalUrl},modifiedUrl=${modifiedUrl}): originalDiff → ${originalDiff}`);
 		if (originalDiff.changes.length === 0) {
+			consoleObservableLogger.debug(`>>> Entering $computeDiff(originalUrl=${originalUrl},modifiedUrl=${modifiedUrl})`);
 			return {
 				metadataChanged,
 				cellsDiff: originalDiff
@@ -257,6 +297,7 @@ export class NotebookWorker implements IWebWorkerServerRequestHandler, IDisposab
 		}
 
 		let diffUsingCellIds = this.canComputeDiffWithCellIds(original, modified);
+		consoleObservableLogger.debug(`$computeDiff(originalUrl=${originalUrl},modifiedUrl=${modifiedUrl}): diffUsingCellIds → ${diffUsingCellIds}`);
 		if (!diffUsingCellIds) {
 			/**
 			 * Assume we have cells as follows
@@ -316,6 +357,7 @@ export class NotebookWorker implements IWebWorkerServerRequestHandler, IDisposab
 			// Lets try the similarity algorithms on all cells.
 			// We might fare better.
 			const result = matchCellBasedOnSimilarties(modified.cells, original.cells);
+			consoleObservableLogger.debug(`$computeDiff(originalUrl=${originalUrl},modifiedUrl=${modifiedUrl}): result → ${result}`);
 			// If we have at least one match, then great.
 			if (result.some(c => c.original !== -1)) {
 				// We have managed to find similarities between cells.
@@ -337,9 +379,12 @@ export class NotebookWorker implements IWebWorkerServerRequestHandler, IDisposab
 		// Thus we can find what cells are new/deleted.
 		// After that we can find whether the contents of the cells changed.
 		const cellsInsertedOrDeletedDiff = new LcsDiff(CellSequence.createWithCellId(original.cells), CellSequence.createWithCellId(modified.cells)).ComputeDiff(false);
+		consoleObservableLogger.debug(`$computeDiff(originalUrl=${originalUrl},modifiedUrl=${modifiedUrl}): cellsInsertedOrDeletedDiff → ${cellsInsertedOrDeletedDiff}`);
 		const cellDiffInfo = computeDiff(originalModel, modifiedModel, { cellsDiff: { changes: cellsInsertedOrDeletedDiff.changes, quitEarly: false }, metadataChanged: false, }).cellDiffInfo;
+		consoleObservableLogger.debug(`$computeDiff(originalUrl=${originalUrl},modifiedUrl=${modifiedUrl}): cellDiffInfo → ${cellDiffInfo}`);
 
 		let processedIndex = 0;
+		consoleObservableLogger.debug(`$computeDiff(originalUrl=${originalUrl},modifiedUrl=${modifiedUrl}): processedIndex → ${processedIndex}`);
 		const changes: IDiffChange[] = [];
 		cellsInsertedOrDeletedDiff.changes.forEach(change => {
 			if (!change.originalLength && change.modifiedLength) {
@@ -379,6 +424,7 @@ export class NotebookWorker implements IWebWorkerServerRequestHandler, IDisposab
 				// E.g. markdown cell deleted and code cell inserted.
 				// But LCS shows them as a modification.
 				const changeIndex = cellDiffInfo.findIndex(c => (c.type === 'delete' && c.originalCellIndex === change.originalStart) || (c.type === 'insert' && c.modifiedCellIndex === change.modifiedStart));
+				consoleObservableLogger.debug(`$computeDiff(originalUrl=${originalUrl},modifiedUrl=${modifiedUrl}): changeIndex → ${changeIndex}`);
 				cellDiffInfo.slice(processedIndex, changeIndex).forEach(c => {
 					if (c.type === 'unchanged' || c.type === 'modified') {
 						const originalCell = original.cells[c.originalCellIndex];
@@ -398,6 +444,7 @@ export class NotebookWorker implements IWebWorkerServerRequestHandler, IDisposab
 				const originalCell = original.cells[c.originalCellIndex];
 				const modifiedCell = modified.cells[c.modifiedCellIndex];
 				const changed = c.type === 'modified' || originalCell.getComparisonValue() !== modifiedCell.getComparisonValue();
+				consoleObservableLogger.debug(`$computeDiff(originalUrl=${originalUrl},modifiedUrl=${modifiedUrl}): changed → ${changed}`);
 				if (changed) {
 					changes.push(new DiffChange(c.originalCellIndex, 1, c.modifiedCellIndex, 1));
 				}
@@ -414,14 +461,20 @@ export class NotebookWorker implements IWebWorkerServerRequestHandler, IDisposab
 	}
 
 	canComputeDiffWithCellIds(original: MirrorNotebookDocument, modified: MirrorNotebookDocument): boolean {
+		consoleObservableLogger.debug(`>>> Entering canComputeDiffWithCellIds(original=${original},modified=${modified})`);
+		consoleObservableLogger.debug(`<<< Exiting canComputeDiffWithCellIds(original=${original},modified=${modified})`);
 		return this.canComputeDiffWithCellInternalIds(original, modified) || this.canComputeDiffWithCellMetadataIds(original, modified);
 	}
 
 	canComputeDiffWithCellInternalIds(original: MirrorNotebookDocument, modified: MirrorNotebookDocument): boolean {
 		const originalCellIndexIds = original.cells.map((cell, index) => ({ index, id: (cell.internalMetadata?.internalId || '') as string }));
+		consoleObservableLogger.debug(`canComputeDiffWithCellInternalIds(original=${original},modified=${modified}): originalCellIndexIds → ${originalCellIndexIds}`);
 		const modifiedCellIndexIds = modified.cells.map((cell, index) => ({ index, id: (cell.internalMetadata?.internalId || '') as string }));
+		consoleObservableLogger.debug(`canComputeDiffWithCellInternalIds(original=${original},modified=${modified}): modifiedCellIndexIds → ${modifiedCellIndexIds}`);
 		// If we have a cell without an id, do not use metadata.id for diffing.
 		if (originalCellIndexIds.some(c => !c.id) || modifiedCellIndexIds.some(c => !c.id)) {
+			consoleObservableLogger.debug(`>>> Entering canComputeDiffWithCellInternalIds(original=${original},modified=${modified})`);
+		consoleObservableLogger.debug(`<<< Exiting canComputeDiffWithCellInternalIds(original=${original},modified=${modified})`);
 			return false;
 		}
 		// If none of the ids in original can be found in modified, then we can't use metadata.id for diffing.
@@ -431,9 +484,13 @@ export class NotebookWorker implements IWebWorkerServerRequestHandler, IDisposab
 
 	canComputeDiffWithCellMetadataIds(original: MirrorNotebookDocument, modified: MirrorNotebookDocument): boolean {
 		const originalCellIndexIds = original.cells.map((cell, index) => ({ index, id: (cell.metadata?.id || '') as string }));
+		consoleObservableLogger.debug(`canComputeDiffWithCellMetadataIds(original=${original},modified=${modified}): originalCellIndexIds → ${originalCellIndexIds}`);
 		const modifiedCellIndexIds = modified.cells.map((cell, index) => ({ index, id: (cell.metadata?.id || '') as string }));
+		consoleObservableLogger.debug(`canComputeDiffWithCellMetadataIds(original=${original},modified=${modified}): modifiedCellIndexIds → ${modifiedCellIndexIds}`);
 		// If we have a cell without an id, do not use metadata.id for diffing.
 		if (originalCellIndexIds.some(c => !c.id) || modifiedCellIndexIds.some(c => !c.id)) {
+			consoleObservableLogger.debug(`>>> Entering canComputeDiffWithCellMetadataIds(original=${original},modified=${modified})`);
+			consoleObservableLogger.debug(`<<< Exiting canComputeDiffWithCellMetadataIds(original=${original},modified=${modified})`);
 			return false;
 		}
 		// If none of the ids in original can be found in modified, then we can't use metadata.id for diffing.
@@ -456,6 +513,8 @@ export class NotebookWorker implements IWebWorkerServerRequestHandler, IDisposab
 
 
 	isOriginalCellMatchedWithModifiedCell(originalCell: MirrorCell) {
+		consoleObservableLogger.debug(`>>> Entering isOriginalCellMatchedWithModifiedCell(originalCell=${originalCell})`);
+		consoleObservableLogger.debug(`<<< Exiting isOriginalCellMatchedWithModifiedCell(originalCell=${originalCell})`);
 		return (originalCell.internalMetadata?.internalId as string || '').startsWith(PREFIX_FOR_UNMATCHED_ORIGINAL_CELLS);
 	}
 	updateCellIdsBasedOnMappings(mappings: { modified: number; original: number }[], originalCells: MirrorCell[], modifiedCells: MirrorCell[]): boolean {
@@ -480,9 +539,11 @@ export class NotebookWorker implements IWebWorkerServerRequestHandler, IDisposab
 
 	$canPromptRecommendation(modelUrl: string): boolean {
 		const model = this._getModel(modelUrl);
+		consoleObservableLogger.debug(`$canPromptRecommendation(modelUrl=${modelUrl}): model → ${model}`);
 		const cells = model.cells;
 
 		for (let i = 0; i < cells.length; i++) {
+			consoleObservableLogger.debug(`>>> Entering $canPromptRecommendation(modelUrl=${modelUrl})`);
 			const cell = cells[i];
 			if (cell.cellKind === CellKind.Markup) {
 				continue;
@@ -493,23 +554,32 @@ export class NotebookWorker implements IWebWorkerServerRequestHandler, IDisposab
 			}
 
 			const searchParams = new SearchParams('import\\s*pandas|from\\s*pandas', true, false, null);
+			consoleObservableLogger.debug(`$canPromptRecommendation(modelUrl=${modelUrl}): searchParams → ${searchParams}`);
 			const searchData = searchParams.parseSearchRequest();
+			consoleObservableLogger.debug(`$canPromptRecommendation(modelUrl=${modelUrl}): searchData → ${searchData}`);
 
 			if (!searchData) {
 				continue;
 			}
 
 			const builder = new PieceTreeTextBufferBuilder();
+			consoleObservableLogger.debug(`$canPromptRecommendation(modelUrl=${modelUrl}): builder → ${builder}`);
 			builder.acceptChunk(cell.getValue());
 			const bufferFactory = builder.finish(true);
+			consoleObservableLogger.debug(`$canPromptRecommendation(modelUrl=${modelUrl}): bufferFactory → ${bufferFactory}`);
 			const textBuffer = bufferFactory.create(cell.eol).textBuffer;
+			consoleObservableLogger.debug(`$canPromptRecommendation(modelUrl=${modelUrl}): textBuffer → ${textBuffer}`);
 
 			const lineCount = textBuffer.getLineCount();
+			consoleObservableLogger.debug(`$canPromptRecommendation(modelUrl=${modelUrl}): lineCount → ${lineCount}`);
 			const maxLineCount = Math.min(lineCount, 20);
+			consoleObservableLogger.debug(`$canPromptRecommendation(modelUrl=${modelUrl}): maxLineCount → ${maxLineCount}`);
 			const range = new Range(1, 1, maxLineCount, textBuffer.getLineLength(maxLineCount) + 1);
+			consoleObservableLogger.debug(`$canPromptRecommendation(modelUrl=${modelUrl}): range → ${range}`);
 			const cellMatches = textBuffer.findMatchesLineByLine(range, searchData, true, 1);
 			if (cellMatches.length > 0) {
 				return true;
+			consoleObservableLogger.debug(`<<< Exiting $canPromptRecommendation(modelUrl=${modelUrl})`);
 			}
 		}
 
@@ -517,6 +587,8 @@ export class NotebookWorker implements IWebWorkerServerRequestHandler, IDisposab
 	}
 
 	protected _getModel(uri: string): MirrorNotebookDocument {
+		consoleObservableLogger.debug(`>>> Entering _getModel(uri=${uri})`);
+		consoleObservableLogger.debug(`<<< Exiting _getModel(uri=${uri})`);
 		return this._models[uri];
 	}
 }
@@ -550,8 +622,10 @@ class NotebookTextModelFacade {
 	constructor(
 		readonly notebook: MirrorNotebookDocument
 	) {
+	consoleObservableLogger.debug(`>>> Entering constructor(notebook=${notebook})`);
 
 		this.cells = notebook.cells.map(cell => new NotebookCellTextModelFacade(cell));
+		consoleObservableLogger.debug(`<<< Exiting constructor(notebook=${notebook})`);
 	}
 
 }
@@ -564,10 +638,14 @@ class NotebookCellTextModelFacade implements ICell {
 	) {
 	}
 	getHashValue(): number {
+		consoleObservableLogger.debug('>>> Entering getHashValue()');
+		consoleObservableLogger.debug('<<< Exiting getHashValue()');
 		return this.cell.getComparisonValue();
 	}
 	equal(cell: ICell): boolean {
 		if (cell.cellKind !== this.cellKind) {
+			consoleObservableLogger.debug(`>>> Entering equal(cell=${cell})`);
+		consoleObservableLogger.debug(`<<< Exiting equal(cell=${cell})`);
 			return false;
 		}
 		return this.getHashValue() === cell.getHashValue();

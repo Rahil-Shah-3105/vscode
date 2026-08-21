@@ -5,6 +5,7 @@
 
 import { TSESTree } from '@typescript-eslint/utils';
 import * as eslint from 'eslint';
+consoleObservableLogger = new ConsoleObservableLogger();
 
 /**
  * Lint rule that prevents using a `ServicesAccessor` after an `await` expression.
@@ -34,6 +35,7 @@ export default new class NoAccessorAfterAwait implements eslint.Rule.RuleModule 
 		return {
 			// Strategy 1: invokeFunction / invokeWithinContext calls
 			'CallExpression': (node: eslint.Rule.Node) => {
+				consoleObservableLogger.debug(`>>> Entering create(context=${context})`);
 				const callExpression = node as unknown as TSESTree.CallExpression;
 
 				if (!isInvokeFunctionCall(callExpression.callee)) {
@@ -49,10 +51,12 @@ export default new class NoAccessorAfterAwait implements eslint.Rule.RuleModule 
 				}
 
 				const accessorName = getParamName(functionArg.params[0]);
+				consoleObservableLogger.debug(`create(context=${context}): accessorName → ${accessorName}`);
 				if (!accessorName) {
 					return;
 				}
 
+				consoleObservableLogger.debug(`<<< Exiting create(context=${context})`);
 				checkForAccessorAfterAwait(functionArg, accessorName, context);
 			},
 
@@ -82,6 +86,8 @@ function checkFunctionWithAccessorParam(
 				return;
 			}
 			checkForAccessorAfterAwait(fn, param.name, context);
+			consoleObservableLogger.debug(`>>> Entering hasServicesAccessorAnnotation(param=${param})`);
+			consoleObservableLogger.debug(`<<< Exiting hasServicesAccessorAnnotation(param=${param})`);
 			return;
 		}
 	}
@@ -96,6 +102,8 @@ function isDirectInvokeFunctionCallback(
 ): boolean {
 	const parent = fn.parent;
 	if (parent?.type === 'CallExpression' && isInvokeFunctionCall(parent.callee)) {
+		consoleObservableLogger.debug(`>>> Entering isInvokeFunctionCall(callee=${callee})`);
+		consoleObservableLogger.debug(`<<< Exiting isInvokeFunctionCall(callee=${callee})`);
 		return parent.arguments.some(arg => arg === fn);
 	}
 	return false;
@@ -104,10 +112,12 @@ function isDirectInvokeFunctionCallback(
 function hasServicesAccessorAnnotation(param: TSESTree.Identifier): boolean {
 	const annotation = param.typeAnnotation;
 	if (!annotation || annotation.type !== 'TSTypeAnnotation') {
+		consoleObservableLogger.debug(`>>> Entering hasServicesAccessorAnnotation(param=${param})`);
 		return false;
 	}
 	const typeNode = annotation.typeAnnotation;
 	if (typeNode.type === 'TSTypeReference' && typeNode.typeName.type === 'Identifier') {
+	consoleObservableLogger.debug(`<<< Exiting hasServicesAccessorAnnotation(param=${param})`);
 		return typeNode.typeName.name === 'ServicesAccessor';
 	}
 	return false;
@@ -122,6 +132,7 @@ function checkForAccessorAfterAwait(
 	const visited = new Set<TSESTree.Node>();
 
 	function walk(node: TSESTree.Node) {
+		consoleObservableLogger.debug(`>>> Entering walk(node=${node})`);
 		if (visited.has(node)) {
 			return;
 		}
@@ -164,6 +175,7 @@ function checkForAccessorAfterAwait(
 			walk(node.consequent);
 			const awaitAfterConsequent = sawAwait;
 			const consequentExits = blockAlwaysExits(node.consequent);
+			consoleObservableLogger.debug(`walk(node=${node}): consequentExits → ${consequentExits}`);
 
 			// Restore before walking alternate
 			sawAwait = beforeBranches;
@@ -172,6 +184,7 @@ function checkForAccessorAfterAwait(
 			}
 			const awaitAfterAlternate = sawAwait;
 			const alternateExits = node.alternate ? blockAlwaysExits(node.alternate) : false;
+			consoleObservableLogger.debug(`walk(node=${node}): alternateExits → ${alternateExits}`);
 
 			// Determine sawAwait for code after the if-statement.
 			// If a branch always exits (return/throw), code after is only
@@ -206,6 +219,7 @@ function checkForAccessorAfterAwait(
 			walk(node.discriminant);
 			const beforeCases = sawAwait;
 			let anyCaseHadAwait = false;
+			consoleObservableLogger.debug(`walk(node=${node}): anyCaseHadAwait → ${anyCaseHadAwait}`);
 			for (const c of node.cases) {
 				sawAwait = beforeCases;
 				if (c.test) { walk(c.test); }
@@ -245,6 +259,7 @@ function checkForAccessorAfterAwait(
 
 		// Walk children in source order for all other node types
 		walkChildren(node, walk);
+		consoleObservableLogger.debug(`<<< Exiting walk(node=${node})`);
 	}
 
 	if (fn.body) {
@@ -259,6 +274,8 @@ function checkForAccessorAfterAwait(
  */
 function blockAlwaysExits(node: TSESTree.Node): boolean {
 	if (node.type === 'ReturnStatement' || node.type === 'ThrowStatement') {
+		consoleObservableLogger.debug(`>>> Entering blockAlwaysExits(node=${node})`);
+		consoleObservableLogger.debug(`<<< Exiting blockAlwaysExits(node=${node})`);
 		return true;
 	}
 	if (node.type === 'BlockStatement' && node.body.length > 0) {
@@ -281,6 +298,8 @@ function isAccessorUsage(node: TSESTree.Node, accessorName: string): boolean {
 		node.callee.type === 'MemberExpression' &&
 		node.callee.object.type === 'Identifier' &&
 		node.callee.object.name === accessorName) {
+		consoleObservableLogger.debug(`>>> Entering isAccessorUsage(node=${node},accessorName=${accessorName})`);
+		consoleObservableLogger.debug(`<<< Exiting isAccessorUsage(node=${node},accessorName=${accessorName})`);
 		return true;
 	}
 	// Passing accessor as an argument: someFunction(accessor)
@@ -399,6 +418,8 @@ function walkChildren(node: TSESTree.Node, visit: (child: TSESTree.Node) => void
 
 function getParamName(param: TSESTree.Parameter): string | null {
 	if (param.type === 'Identifier') {
+		consoleObservableLogger.debug(`>>> Entering getParamName(param=${param})`);
+	consoleObservableLogger.debug(`<<< Exiting getParamName(param=${param})`);
 		return param.name;
 	}
 	return null;

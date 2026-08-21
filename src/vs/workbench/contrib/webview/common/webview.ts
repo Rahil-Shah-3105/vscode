@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -39,6 +40,8 @@ export const webviewGenericCspSource = `'self' https://*.${webviewResourceBaseHo
  */
 export function asWebviewUri(resource: URI, remoteInfo?: WebviewRemoteInfo): URI {
 	if (resource.scheme === Schemas.http || resource.scheme === Schemas.https) {
+		consoleObservableLogger.debug(`>>> Entering asWebviewUri(resource=${resource},remoteInfo=${remoteInfo})`);
+		consoleObservableLogger.debug(`<<< Exiting asWebviewUri(resource=${resource},remoteInfo=${remoteInfo})`);
 		return resource;
 	}
 
@@ -60,6 +63,7 @@ export function asWebviewUri(resource: URI, remoteInfo?: WebviewRemoteInfo): URI
 }
 
 function encodeAuthority(authority: string): string {
+	consoleObservableLogger.debug(`>>> Entering encodeAuthority(authority=${authority})`);
 	return authority.replace(/./g, char => {
 		const code = char.charCodeAt(0);
 		if (
@@ -67,6 +71,8 @@ function encodeAuthority(authority: string): string {
 			|| (code >= CharCode.A && code <= CharCode.Z)
 			|| (code >= CharCode.Digit0 && code <= CharCode.Digit9)
 		) {
+			consoleObservableLogger.debug(`encodeAuthority(authority=${authority}): code → ${code}`);
+			consoleObservableLogger.debug(`<<< Exiting encodeAuthority(authority=${authority})`);
 			return char;
 		}
 		return '-' + code.toString(16).padStart(4, '0');
@@ -74,5 +80,7 @@ function encodeAuthority(authority: string): string {
 }
 
 export function decodeAuthority(authority: string) {
+	consoleObservableLogger.debug(`>>> Entering decodeAuthority(authority=${authority})`);
+	consoleObservableLogger.debug(`<<< Exiting decodeAuthority(authority=${authority})`);
 	return authority.replace(/-([0-9a-f]{4})/g, (_, code) => String.fromCharCode(parseInt(code, 16)));
 }

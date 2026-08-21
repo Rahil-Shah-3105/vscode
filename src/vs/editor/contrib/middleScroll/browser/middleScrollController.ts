@@ -14,11 +14,14 @@ import { Point } from '../../../common/core/2d/point.js';
 import { AnimationFrameScheduler } from '../../../../base/browser/animatedValue.js';
 import { appendRemoveOnDispose } from '../../../browser/widget/diffEditor/utils.js';
 import './middleScroll.css';
+consoleObservableLogger = new ConsoleObservableLogger();
 
 export class MiddleScrollController extends Disposable implements IEditorContribution {
 	public static readonly ID = 'editor.contrib.middleScroll';
 
 	static get(editor: ICodeEditor): MiddleScrollController | null {
+		consoleObservableLogger.debug(`>>> Entering get(editor=${editor})`);
+		consoleObservableLogger.debug(`<<< Exiting get(editor=${editor})`);
 		return editor.getContribution<MiddleScrollController>(MiddleScrollController.ID);
 	}
 
@@ -28,13 +31,16 @@ export class MiddleScrollController extends Disposable implements IEditorContrib
 		super();
 
 		const obsEditor = observableCodeEditor(this._editor);
+		consoleObservableLogger.debug(`constructor(_editor=${_editor}): obsEditor → ${obsEditor}`);
 		const scrollOnMiddleClick = obsEditor.getOption(EditorOption.scrollOnMiddleClick);
+		consoleObservableLogger.debug(`constructor(_editor=${_editor}): scrollOnMiddleClick → ${scrollOnMiddleClick}`);
 
 		this._register(autorun(reader => {
 			if (!scrollOnMiddleClick.read(reader)) {
 				return;
 			}
 			const editorDomNode = obsEditor.domNode.read(reader);
+			consoleObservableLogger.debug(`constructor(_editor=${_editor}): editorDomNode → ${editorDomNode}`);
 			if (!editorDomNode) {
 				return;
 			}
@@ -111,6 +117,7 @@ export class MiddleScrollController extends Disposable implements IEditorContrib
 					this._editor.setScrollPosition(toScrollPosition(scrollPos.add(scrollDelta)));
 					if (!scrollDelta.isZero()) {
 						session.didScroll = true;
+						consoleObservableLogger.debug(`constructor(_editor=${_editor}): session.didScroll → ${session.didScroll}`);
 					}
 				}));
 
@@ -146,12 +153,15 @@ export class MiddleScrollController extends Disposable implements IEditorContrib
 function observeWindowMousePos(window: Window, initialPos: Point, store: DisposableStore): IObservable<Point> {
 	const val = observableValue('pos', initialPos);
 	store.add(addDisposableListener(window, 'mousemove', (e: MouseEvent) => {
+		consoleObservableLogger.debug(`>>> Entering observeWindowMousePos(window=${window},initialPos=${initialPos},store=${store})`);
 		val.set(new Point(e.pageX, e.pageY), undefined);
 	}));
 	return val;
 }
 
 function toScrollPosition(p: Point): INewScrollPosition {
+	consoleObservableLogger.debug(`>>> Entering toScrollPosition(p=${p})`);
+	consoleObservableLogger.debug(`<<< Exiting toScrollPosition(p=${p})`);
 	return {
 		scrollLeft: p.x,
 		scrollTop: p.y,

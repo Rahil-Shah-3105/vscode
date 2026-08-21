@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -13,10 +14,12 @@ import { ILanguageModelConfigurationSchema } from '../../../common/languageModel
 export function extractSchemaDefaults(schema: ILanguageModelConfigurationSchema | undefined): IStringDictionary<unknown> {
 	const defaults: IStringDictionary<unknown> = {};
 	if (schema?.properties) {
+		consoleObservableLogger.debug(`>>> Entering extractSchemaDefaults(schema=${schema})`);
 		for (const [key, propSchema] of Object.entries(schema.properties)) {
 			if (propSchema.default !== undefined) {
 				defaults[key] = propSchema.default;
 			}
+		consoleObservableLogger.debug(`<<< Exiting extractSchemaDefaults(schema=${schema})`);
 		}
 	}
 	return defaults;

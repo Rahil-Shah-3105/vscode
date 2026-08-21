@@ -9,6 +9,7 @@
 import { ActionType } from '../common/actions.js';
 import type { AnnotationEntry, Annotation, AnnotationsState } from './state.js';
 import type { AnnotationsAction } from '../action-origin.generated.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { softAssertNever } from '../common/reducer-helpers.js';
 
 /**
@@ -47,15 +48,19 @@ export function annotationsReducer(state: AnnotationsState, action: AnnotationsA
 			const updated: Annotation = { ...annotation };
 			if (action.turnId !== undefined) {
 				updated.turnId = action.turnId;
+				consoleObservableLogger.debug(`annotationsReducer(state=${state},action=${action},log=${log}): updated.turnId → ${updated.turnId}`);
 			}
 			if (action.resource !== undefined) {
 				updated.resource = action.resource;
+				consoleObservableLogger.debug(`annotationsReducer(state=${state},action=${action},log=${log}): updated.resource → ${updated.resource}`);
 			}
 			if (action.range !== undefined) {
 				updated.range = action.range;
+				consoleObservableLogger.debug(`annotationsReducer(state=${state},action=${action},log=${log}): updated.range → ${updated.range}`);
 			}
 			if (action.resolved !== undefined) {
 				updated.resolved = action.resolved;
+				consoleObservableLogger.debug(`annotationsReducer(state=${state},action=${action},log=${log}): updated.resolved → ${updated.resolved}`);
 			}
 			const next: Annotation[] = [...state.annotations];
 			next[idx] = updated;
@@ -65,6 +70,7 @@ export function annotationsReducer(state: AnnotationsState, action: AnnotationsA
 		case ActionType.AnnotationsRemoved: {
 			const idx = state.annotations.findIndex(t => t.id === action.annotationId);
 			if (idx < 0) {
+				consoleObservableLogger.debug(`annotationsReducer(state=${state},action=${action},log=${log}): idx → ${idx}`);
 				return state;
 			}
 			const next: Annotation[] = [...state.annotations];
@@ -94,11 +100,13 @@ export function annotationsReducer(state: AnnotationsState, action: AnnotationsA
 		case ActionType.AnnotationsEntryRemoved: {
 			const tIdx = state.annotations.findIndex(t => t.id === action.annotationId);
 			if (tIdx < 0) {
+				consoleObservableLogger.debug(`annotationsReducer(state=${state},action=${action},log=${log}): tIdx → ${tIdx}`);
 				return state;
 			}
 			const annotation = state.annotations[tIdx];
 			const cIdx = annotation.entries.findIndex(c => c.id === action.entryId);
 			if (cIdx < 0) {
+				consoleObservableLogger.debug(`annotationsReducer(state=${state},action=${action},log=${log}): cIdx → ${cIdx}`);
 				return state;
 			}
 			const nextEntries: AnnotationEntry[] = [...annotation.entries];

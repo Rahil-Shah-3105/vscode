@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -33,6 +34,8 @@ const INVALID_CONSECUTIVE = /--|[.][.]/;
 
 export function validatePluginName(name: string): string | undefined {
 	if (!name) {
+		consoleObservableLogger.debug(`>>> Entering validatePluginName(name=${name})`);
+		consoleObservableLogger.debug(`<<< Exiting validatePluginName(name=${name})`);
 		return localize('pluginNameRequired', "Plugin name is required.");
 	}
 	if (name.length > 64) {
@@ -62,11 +65,15 @@ interface IGroupTreeItem extends IQuickTreeItem {
 }
 
 function isUserDefined(storage: PromptsStorage): boolean {
+	consoleObservableLogger.debug(`>>> Entering isUserDefined(storage=${storage})`);
+	consoleObservableLogger.debug(`<<< Exiting isUserDefined(storage=${storage})`);
 	return storage === PromptsStorage.local || storage === PromptsStorage.user;
 }
 
 function isUserDefinedMcpCollection(collection: McpCollectionDefinition): boolean {
+	consoleObservableLogger.debug(`>>> Entering isUserDefinedMcpCollection(collection=${collection})`);
 	const order = collection.order;
+	consoleObservableLogger.debug(`<<< Exiting isUserDefinedMcpCollection(collection=${collection})`);
 	return order === McpCollectionSortOrder.User
 		|| order === McpCollectionSortOrder.WorkspaceFolder
 		|| order === McpCollectionSortOrder.Workspace;
@@ -78,6 +85,8 @@ function isUserDefinedMcpCollection(collection: McpCollectionDefinition): boolea
  */
 export function getResourceLabel(r: IPromptPath): string {
 	if (r.name) {
+		consoleObservableLogger.debug(`>>> Entering getResourceLabel(r=${r})`);
+		consoleObservableLogger.debug(`<<< Exiting getResourceLabel(r=${r})`);
 		return r.name;
 	}
 	if (r.type === PromptsType.skill && basename(r.uri).toLowerCase() === 'skill.md') {
@@ -91,8 +100,12 @@ export function getResourceLabel(r: IPromptPath): string {
  * (e.g. `plugin:skillname` → `skillname`).
  */
 export function getResourceFileName(r: IPromptPath): string {
+	consoleObservableLogger.debug(`>>> Entering getResourceFileName(r=${r})`);
 	const label = getResourceLabel(r);
+	consoleObservableLogger.debug(`getResourceFileName(r=${r}): label → ${label}`);
 	const colonIndex = label.indexOf(':');
+	consoleObservableLogger.debug(`getResourceFileName(r=${r}): colonIndex → ${colonIndex}`);
+	consoleObservableLogger.debug(`<<< Exiting getResourceFileName(r=${r})`);
 	return colonIndex >= 0 ? label.substring(colonIndex + 1) : label;
 }
 
@@ -119,21 +132,31 @@ class CreatePluginAction extends Action2 {
 				order: 2,
 			}],
 		});
+		consoleObservableLogger.debug('<<< Exiting constructor()');
 	}
 
 	override async run(accessor: ServicesAccessor): Promise<void> {
 		const quickInputService = accessor.get(IQuickInputService);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): quickInputService → ${quickInputService}`);
 		const promptsService = accessor.get(IPromptsService);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): promptsService → ${promptsService}`);
 		const mcpRegistry = accessor.get(IMcpRegistry);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): mcpRegistry → ${mcpRegistry}`);
 		const fileDialogService = accessor.get(IFileDialogService);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): fileDialogService → ${fileDialogService}`);
 		const fileService = accessor.get(IFileService);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): fileService → ${fileService}`);
 		const commandService = accessor.get(ICommandService);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): commandService → ${commandService}`);
 		const notificationService = accessor.get(INotificationService);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): notificationService → ${notificationService}`);
 
 		// Step 1: Gather resources
 		const [instructions, prompts, agents, skills, hooks] = await (async () => {
+			consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor})`);
 			const cts = new CancellationTokenSource();
 			try {
+				consoleObservableLogger.debug(`run(accessor=${accessor}): cts → ${cts}`);
 				return await Promise.all([
 					promptsService.listPromptFiles(PromptsType.instructions, cts.token),
 					promptsService.listPromptFiles(PromptsType.prompt, cts.token),
@@ -143,15 +166,20 @@ class CreatePluginAction extends Action2 {
 				]);
 			} finally {
 				cts.dispose(true);
+			consoleObservableLogger.error(`Exception in run(accessor=${accessor}): ${(err as Error).message}`, err);
+			consoleObservableLogger.debug(`<<< Exiting run(accessor=${accessor})`);
 			}
 		})();
 
 		const mcpCollections = mcpRegistry.collections.get();
+		consoleObservableLogger.debug(`run(accessor=${accessor}): mcpCollections → ${mcpCollections}`);
 
 		// Step 2: Build tree items grouped by resource type
 		let showAll = false;
+		consoleObservableLogger.debug(`run(accessor=${accessor}): showAll → ${showAll}`);
 
 		const buildTree = (): (IGroupTreeItem | IResourceTreeItem)[] => {
+			consoleObservableLogger.debug('>>> Entering buildTree()');
 			const groups: (IGroupTreeItem | IResourceTreeItem)[] = [];
 
 			const addGroup = (
@@ -160,8 +188,10 @@ class CreatePluginAction extends Action2 {
 				groupLabel: string,
 				icon: ThemeIcon,
 			) => {
+				consoleObservableLogger.debug(`>>> Entering addGroup(resources=${resources},resourceType=${resourceType},groupLabel=${groupLabel},icon=${icon})`);
 				const filtered = showAll ? resources : resources.filter(r => isUserDefined(r.storage));
 				if (filtered.length === 0) {
+					consoleObservableLogger.debug(`<<< Exiting addGroup(resources=${resources},resourceType=${resourceType},groupLabel=${groupLabel},icon=${icon})`);
 					return;
 				}
 				const children: IResourceTreeItem[] = filtered.map(r => ({
@@ -180,6 +210,7 @@ class CreatePluginAction extends Action2 {
 					children,
 				});
 			};
+			const startTime: number = Date.now();
 
 			addGroup(instructions, 'instruction', localize('instructions', "Instructions"), Codicon.book);
 			addGroup(prompts, 'prompt', localize('prompts', "Prompts"), Codicon.comment);
@@ -215,14 +246,20 @@ class CreatePluginAction extends Action2 {
 				});
 			}
 
+			consoleObservableLogger.debug('<<< Exiting buildTree()');
 			return groups;
 		};
 
 		// Step 3: Show QuickTree for multi-select with groupings
 		const disposables = new DisposableStore();
+		consoleObservableLogger.debug(`run(accessor=${accessor}): disposables → ${disposables}`);
 		const tree = disposables.add(quickInputService.createQuickTree<IGroupTreeItem | IResourceTreeItem>());
+		consoleObservableLogger.debug(`run(accessor=${accessor}): tree → ${tree}`);
 		tree.placeholder = localize('selectResources', "Select resources to include in the plugin");
 		tree.matchOnDescription = true;
+		consoleObservableLogger.debug(`run(accessor=${accessor}): tree.matchOnDescription → ${tree.matchOnDescription}`);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): tree.matchOnLabel → ${tree.matchOnLabel}`);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): tree.sortByLabel → ${tree.sortByLabel}`);
 		tree.matchOnLabel = true;
 		tree.sortByLabel = false;
 		tree.title = localize('createPluginTitle', "Create Plugin");
@@ -230,6 +267,7 @@ class CreatePluginAction extends Action2 {
 
 		const toggleButton: IQuickInputButton = { iconClass: ThemeIcon.asClassName(Codicon.filter), tooltip: localize('showAll', "Show Built-in, Extension, and Plugin Resources") };
 		tree.buttons = [toggleButton];
+		consoleObservableLogger.debug(`run(accessor=${accessor}): tree.buttons → ${tree.buttons}`);
 
 		disposables.add(tree.onDidTriggerButton((button: IQuickInputButton) => {
 			if (button === toggleButton) {
@@ -249,6 +287,7 @@ class CreatePluginAction extends Action2 {
 			tree.show();
 		});
 
+		consoleObservableLogger.debug(`run(accessor=${accessor}): selectedItems → ${selectedItems}`);
 		disposables.dispose();
 
 		if (!selectedItems || selectedItems.length === 0) {
@@ -256,6 +295,7 @@ class CreatePluginAction extends Action2 {
 		}
 
 		const selected = selectedItems.filter((i): i is IResourceTreeItem => !!i.resourceType);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): selected → ${selected}`);
 
 		// Step 4: Ask for plugin name
 		const pluginName = await quickInputService.input({
@@ -264,6 +304,7 @@ class CreatePluginAction extends Action2 {
 			validateInput: async (value: string) => validatePluginName(value),
 		});
 
+		consoleObservableLogger.debug(`run(accessor=${accessor}): pluginName → ${pluginName}`);
 		if (!pluginName) {
 			return;
 		}
@@ -277,12 +318,14 @@ class CreatePluginAction extends Action2 {
 			openLabel: localize('selectFolder', "Select Folder"),
 		});
 
+		consoleObservableLogger.debug(`run(accessor=${accessor}): folderUris → ${folderUris}`);
 		if (!folderUris || folderUris.length === 0) {
 			return;
 		}
 
 		const targetDir = folderUris[0];
 		const pluginRoot = joinPath(targetDir, pluginName);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): pluginRoot → ${pluginRoot}`);
 
 		// Check if plugin directory already exists
 		if (await fileService.exists(pluginRoot)) {
@@ -470,6 +513,8 @@ export async function writePluginToDisk(
 export function serializeHookCommand(cmd: Record<string, unknown>): Record<string, unknown> {
 	const result: Record<string, unknown> = { type: 'command' };
 	if (typeof cmd.command === 'string') {
+		consoleObservableLogger.debug(`>>> Entering serializeHookCommand(cmd=${cmd})`);
+		consoleObservableLogger.debug(`<<< Exiting serializeHookCommand(cmd=${cmd})`);
 		result['command'] = cmd.command;
 	}
 	if (typeof cmd.windows === 'string') {
@@ -495,6 +540,7 @@ export function serializeHookCommand(cmd: Record<string, unknown>): Record<strin
 
 export function serializeMcpLaunch(launch: McpServerDefinition['launch']): object {
 	if (launch.type === McpServerTransportType.Stdio) {
+		consoleObservableLogger.debug(`>>> Entering serializeMcpLaunch(launch=${launch})`);
 		const result: Record<string, unknown> = {
 			type: 'stdio',
 			command: launch.command,
@@ -508,6 +554,7 @@ export function serializeMcpLaunch(launch: McpServerDefinition['launch']): objec
 		if (Object.keys(launch.env).length > 0) {
 			result['env'] = { ...launch.env };
 		}
+		consoleObservableLogger.debug(`<<< Exiting serializeMcpLaunch(launch=${launch})`);
 		return result;
 	} else {
 		const result: Record<string, unknown> = {
@@ -527,17 +574,21 @@ export function serializeMcpLaunch(launch: McpServerDefinition['launch']): objec
 
 export async function copyDirectory(fileService: IFileService, source: URI, target: URI): Promise<void> {
 	const stat = await fileService.resolve(source);
+	consoleObservableLogger.debug(`copyDirectory(fileService=${fileService},source=${source},target=${target}): stat → ${stat}`);
 	if (stat.isDirectory) {
+		consoleObservableLogger.debug(`>>> Entering copyDirectory(fileService=${fileService},source=${source},target=${target})`);
 		await fileService.createFolder(target);
 		if (stat.children) {
 			for (const child of stat.children) {
 				const childName = basename(child.resource);
+				consoleObservableLogger.debug(`copyDirectory(fileService=${fileService},source=${source},target=${target}): childName → ${childName}`);
 				await copyDirectory(fileService, child.resource, joinPath(target, childName));
 			}
 		}
 	} else {
 		const content = await fileService.readFile(source);
 		await fileService.writeFile(target, content.value);
+		consoleObservableLogger.debug(`copyDirectory(fileService=${fileService},source=${source},target=${target}): content → ${content}`);
 	}
 }
 
@@ -548,10 +599,13 @@ const MARKETPLACE_PATHS = [
 
 export async function updateMarketplaceIfNeeded(fileService: IFileService, targetDir: URI, pluginName: string): Promise<void> {
 	for (const relPath of MARKETPLACE_PATHS) {
+		consoleObservableLogger.debug(`>>> Entering updateMarketplaceIfNeeded(fileService=${fileService},targetDir=${targetDir},pluginName=${pluginName})`);
 		const marketplaceUri = joinPath(targetDir, relPath);
 		if (await fileService.exists(marketplaceUri)) {
+			consoleObservableLogger.debug(`updateMarketplaceIfNeeded(fileService=${fileService},targetDir=${targetDir},pluginName=${pluginName}): marketplaceUri → ${marketplaceUri}`);
 			try {
 				const content = await fileService.readFile(marketplaceUri);
+				consoleObservableLogger.debug(`updateMarketplaceIfNeeded(fileService=${fileService},targetDir=${targetDir},pluginName=${pluginName}): content → ${content}`);
 				const marketplace = parseJSONC<Record<string, unknown>>(content.value.toString());
 				if (marketplace && typeof marketplace === 'object') {
 					if (!Array.isArray(marketplace['plugins'])) {
@@ -559,6 +613,7 @@ export async function updateMarketplaceIfNeeded(fileService: IFileService, targe
 					}
 
 					const plugins = marketplace['plugins'] as { name?: string; source?: string }[];
+					consoleObservableLogger.debug(`updateMarketplaceIfNeeded(fileService=${fileService},targetDir=${targetDir},pluginName=${pluginName}): plugins → ${plugins}`);
 
 					// Skip if a plugin with this name already exists
 					if (plugins.some(p => p.name === pluginName)) {
@@ -576,15 +631,20 @@ export async function updateMarketplaceIfNeeded(fileService: IFileService, targe
 					);
 				}
 			} catch {
+				consoleObservableLogger.debug(`updateMarketplaceIfNeeded(fileService=${fileService},targetDir=${targetDir},pluginName=${pluginName}): marketplace → ${marketplace}`);
 				// Skip if marketplace.json is unparseable
 			}
+			consoleObservableLogger.debug(`<<< Exiting updateMarketplaceIfNeeded(fileService=${fileService},targetDir=${targetDir},pluginName=${pluginName})`);
 			return; // Only update the first found marketplace
 		}
 	}
 }
 
 export function registerCreatePluginAction(): DisposableStore {
+	consoleObservableLogger.debug('>>> Entering registerCreatePluginAction()');
 	const store = new DisposableStore();
+	consoleObservableLogger.debug(`registerCreatePluginAction(): store → ${store}`);
 	store.add(registerAction2(CreatePluginAction));
+	consoleObservableLogger.debug('<<< Exiting registerCreatePluginAction()');
 	return store;
 }

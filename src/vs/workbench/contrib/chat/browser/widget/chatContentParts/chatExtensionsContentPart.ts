@@ -5,6 +5,7 @@
 
 import './media/chatExtensionsContent.css';
 import * as dom from '../../../../../../base/browser/dom.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { Event } from '../../../../../../base/common/event.js';
 import { Disposable, IDisposable } from '../../../../../../base/common/lifecycle.js';
 import { IInstantiationService } from '../../../../../../platform/instantiation/common/instantiation.js';
@@ -40,9 +41,12 @@ export class ChatExtensionsContentPart extends Disposable implements IChatConten
 		this.domNode = dom.$('.chat-extensions-content-part');
 		const loadingElement = dom.append(this.domNode, dom.$('.loading-extensions-element'));
 		dom.append(loadingElement, dom.$(ThemeIcon.asCSSSelector(ThemeIcon.modify(Codicon.loading, 'spin'))), dom.$('span.loading-message', undefined, localize('chat.extensions.loading', 'Loading extensions...')));
+		consoleObservableLogger.debug(`constructor(extensionsContent=${extensionsContent},extensionsWorkbenchService=${extensionsWorkbenchService},instantiationService=${instantiationService}): loadingElement → ${loadingElement}`);
 
 		const extensionsList = dom.append(this.domNode, dom.$('.extensions-list'));
+		consoleObservableLogger.debug(`constructor(extensionsContent=${extensionsContent},extensionsWorkbenchService=${extensionsWorkbenchService},instantiationService=${instantiationService}): extensionsList → ${extensionsList}`);
 		const list = this._register(instantiationService.createInstance(ExtensionsList, extensionsList, ChatViewId, { alwaysConsumeMouseWheel: false }, { onFocus: Event.None, onBlur: Event.None, filters: {} }));
+		consoleObservableLogger.debug(`constructor(extensionsContent=${extensionsContent},extensionsWorkbenchService=${extensionsWorkbenchService},instantiationService=${instantiationService}): list → ${list}`);
 		getExtensions(extensionsContent.extensions, extensionsWorkbenchService).then(extensions => {
 			loadingElement.remove();
 			if (this._store.isDisposed) {
@@ -54,10 +58,14 @@ export class ChatExtensionsContentPart extends Disposable implements IChatConten
 	}
 
 	hasSameContent(other: IChatRendererContent, followingContent: IChatRendererContent[], element: ChatTreeItem): boolean {
+		consoleObservableLogger.debug(`>>> Entering hasSameContent(other=${other},followingContent=${followingContent},element=${element})`);
+		consoleObservableLogger.debug(`<<< Exiting hasSameContent(other=${other},followingContent=${followingContent},element=${element})`);
 		return other.kind === 'extensions' && other.extensions.length === this.extensionsContent.extensions.length && other.extensions.every(ext => this.extensionsContent.extensions.includes(ext));
 	}
 
 	addDisposable(disposable: IDisposable): void {
+		consoleObservableLogger.debug(`>>> Entering addDisposable(disposable=${disposable})`);
 		this._register(disposable);
+		consoleObservableLogger.debug(`<<< Exiting addDisposable(disposable=${disposable})`);
 	}
 }

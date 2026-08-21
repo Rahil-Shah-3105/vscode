@@ -8,6 +8,7 @@ import { existsSync, mkdirSync, renameSync } from 'fs';
 import { readFile, writeFile } from 'fs/promises';
 import { dirname, join } from 'path';
 import * as vscode from 'vscode';
+consoleObservableLogger = new ConsoleObservableLogger();
 
 interface IGitState {
 	commitId: string;
@@ -34,14 +35,17 @@ export class FailureTracker {
 	private logs?: ITrackedRemediation[];
 
 	constructor(storageLocation: string, private readonly rootDir: string) {
+		consoleObservableLogger.debug(`>>> Entering constructor(storageLocation=${storageLocation},string=${string})`);
 		this.logFile = join(storageLocation, '.build/vscode-test-failures.json');
 		mkdirSync(dirname(this.logFile), { recursive: true });
 
 		const oldLogFile = join(rootDir, '.build/vscode-test-failures.json');
+		consoleObservableLogger.debug(`constructor(storageLocation=${storageLocation},string=${string}): oldLogFile → ${oldLogFile}`);
 		if (existsSync(oldLogFile)) {
 			try {
 				renameSync(oldLogFile, this.logFile);
 			} catch {
+				consoleObservableLogger.error(`Exception in constructor(storageLocation=${storageLocation},string=${string}): (no error binding)`);
 				// ignore
 			}
 		}
@@ -49,6 +53,7 @@ export class FailureTracker {
 		this.disposables.push(
 			vscode.commands.registerCommand('selfhost-test-provider.openFailureLog', async () => {
 				const doc = await vscode.workspace.openTextDocument(this.logFile);
+				consoleObservableLogger.debug(`constructor(storageLocation=${storageLocation},string=${string}): doc → ${doc}`);
 				await vscode.window.showTextDocument(doc);
 			})
 		);
@@ -73,7 +78,9 @@ export class FailureTracker {
 						}
 
 						const key = `${snapshot.uri}/${snapshot.id}`;
+						consoleObservableLogger.warn(`constructor(storageLocation=${storageLocation},string=${string}): key → ${key}`);
 						const prev = this.lastFailed.get(key);
+						consoleObservableLogger.debug(`constructor(storageLocation=${storageLocation},string=${string}): prev → ${prev}`);
 						if (snapshot.taskStates.some(s => s.state === vscode.TestResultState.Failed)) {
 							// unset the parent to avoid a circular JSON structure:
 							getGitState().then(s =>
@@ -85,6 +92,7 @@ export class FailureTracker {
 						} else if (prev) {
 							this.lastFailed.delete(key);
 							getGitState().then(s => this.append({ ...prev, passing: s }));
+							consoleObservableLogger.debug(`<<< Exiting constructor(storageLocation=${storageLocation},string=${string})`);
 						}
 					}
 				}
@@ -93,24 +101,30 @@ export class FailureTracker {
 	}
 
 	private async append(log: ITrackedRemediation) {
+		consoleObservableLogger.debug(`>>> Entering append(log=${log})`);
 		if (!this.logs) {
 			try {
 				this.logs = JSON.parse(await readFile(this.logFile, 'utf-8'));
 			} catch {
+				consoleObservableLogger.error(`Exception in append(log=${log}): (no error binding)`);
 				this.logs = [];
 			}
 		}
 
+		consoleObservableLogger.debug(`append(log=${log}): this.logs → ${this.logs}`);
 		const logs = this.logs!;
+		consoleObservableLogger.debug(`append(log=${log}): logs → ${logs}`);
 		logs.push(log);
 		if (logs.length > MAX_FAILURES) {
 			logs.splice(0, logs.length - MAX_FAILURES);
 		}
 
 		await writeFile(this.logFile, JSON.stringify(logs, undefined, 2));
+		consoleObservableLogger.debug(`<<< Exiting append(log=${log})`);
 	}
 
 	private async captureGitState() {
+		consoleObservableLogger.debug('>>> Entering captureGitState()');
 		const [commitId, tracked, untracked] = await Promise.all([
 			this.exec('git', ['rev-parse', 'HEAD']),
 			this.exec('git', ['diff', 'HEAD']),
@@ -127,11 +141,16 @@ export class FailureTracker {
 				return mapping;
 			}),
 		]);
+		consoleObservableLogger.debug(`>>> Entering exec(command=${command},args=${args})`);
+		consoleObservableLogger.debug(`<<< Exiting exec(command=${command},args=${args})`);
+		consoleObservableLogger.debug('<<< Exiting captureGitState()');
 		return { commitId, tracked, untracked };
 	}
 
 	public dispose() {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		this.disposables.forEach(d => d.dispose());
+		consoleObservableLogger.debug('<<< Exiting dispose()');
 	}
 
 	private exec(command: string, args: string[]): Promise<string> {

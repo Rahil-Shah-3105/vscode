@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -70,6 +71,7 @@ class NewSessionTourContribution extends Disposable implements IWorkbenchContrib
 	private _onWillSendRequest(session: ISession): void {
 		// Already triggered (or about to be shown) — nothing more to do.
 		if (this._trigger.get() || this.onboardingScenarioService.hasBeenShown(NEW_SESSION_TOUR_ID)) {
+			consoleObservableLogger.debug(`>>> Entering _onWillSendRequest(session=${session})`);
 			this._pendingCheck.clear();
 			this._pulse.clear();
 			return;
@@ -78,8 +80,10 @@ class NewSessionTourContribution extends Disposable implements IWorkbenchContrib
 		// The developer setting bypasses the usage-based "first few sessions"
 		// gate so the tour can be triggered on demand for testing.
 		const developerMode = isOnboardingDeveloperModeEnabled(this.configurationService, NEW_SESSION_TOUR_ID);
+		consoleObservableLogger.debug(`_onWillSendRequest(session=${session}): developerMode → ${developerMode}`);
 		if (!developerMode) {
 			const sessionsStarted = this.storageService.getNumber(TOTAL_SESSIONS_KEY, StorageScope.APPLICATION, 0);
+			consoleObservableLogger.debug(`_onWillSendRequest(session=${session}): sessionsStarted → ${sessionsStarted}`);
 			if (sessionsStarted > NewSessionTourContribution.MAX_SESSIONS_FOR_TOUR) {
 				return;
 			}
@@ -97,15 +101,19 @@ class NewSessionTourContribution extends Disposable implements IWorkbenchContrib
 
 	private _startNewSessionButtonPulse(): void {
 		if (this._pulse.value || this._trigger.get() || this.onboardingScenarioService.hasBeenShown(NEW_SESSION_TOUR_ID)) {
+			consoleObservableLogger.debug('>>> Entering _startNewSessionButtonPulse()');
+			consoleObservableLogger.debug('<<< Exiting _startNewSessionButtonPulse()');
 			return;
 		}
 
 		const target = findOnboardingTarget(mainWindow, NEW_SESSION_BUTTON_TARGET);
+		consoleObservableLogger.debug(`_startNewSessionButtonPulse(): target → ${target}`);
 		if (!target) {
 			return;
 		}
 
 		const pulse = new DisposableStore();
+		consoleObservableLogger.debug(`_startNewSessionButtonPulse(): pulse → ${pulse}`);
 		pulse.add(pulseOnboardingTarget(target));
 		pulse.add(addDisposableListener(target, EventType.CLICK, () => {
 			if (this._trigger.get()) {

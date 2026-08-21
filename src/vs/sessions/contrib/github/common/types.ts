@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -181,6 +182,7 @@ export function computePullRequestIcon(state: GitHubPullRequestState | 'draft', 
 				return { ...Codicon.gitPullRequestError, color: themeColorFromId('charts.orange') };
 			}
 			if (status?.hasUnresolvedComments) {
+			consoleObservableLogger.debug(`<<< Exiting computePullRequestIcon(state=${state},status=${status})`);
 				return { ...Codicon.gitPullRequestComment, color: themeColorFromId('charts.green') };
 			}
 			return { ...Codicon.gitPullRequest, color: themeColorFromId('charts.green') };
@@ -223,6 +225,8 @@ export interface IGitHubIssue {
  */
 export function computeIssueIcon(state: GitHubIssueState, stateReason: GitHubIssueStateReason | undefined): ThemeIcon {
 	if (state === GitHubIssueState.Open) {
+		consoleObservableLogger.debug(`>>> Entering computeIssueIcon(state=${state},stateReason=${stateReason})`);
+		consoleObservableLogger.debug(`<<< Exiting computeIssueIcon(state=${state},stateReason=${stateReason})`);
 		return { ...Codicon.issueOpened, color: themeColorFromId('charts.green') };
 	}
 	if (stateReason === GitHubIssueStateReason.NotPlanned || stateReason === GitHubIssueStateReason.Duplicate) {
@@ -239,6 +243,8 @@ export function computeIssueIcon(state: GitHubIssueState, stateReason: GitHubIss
  */
 export function computeAggregateIssueIcon(issues: readonly (IGitHubIssue | undefined)[]): ThemeIcon {
 	if (issues.length === 0 || issues.some(issue => !issue || issue.state === GitHubIssueState.Open)) {
+		consoleObservableLogger.debug(`>>> Entering computeAggregateIssueIcon(issues=${issues})`);
+		consoleObservableLogger.debug(`<<< Exiting computeAggregateIssueIcon(issues=${issues})`);
 		return computeIssueIcon(GitHubIssueState.Open, undefined);
 	}
 

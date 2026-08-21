@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -33,6 +34,8 @@ export function create(domElement: HTMLElement, options: IWorkbenchConstructionO
 	// Assert that the workbench is not created more than once. We currently
 	// do not support this and require a full context switch to clean-up.
 	if (created) {
+		consoleObservableLogger.debug(`>>> Entering create(domElement=${domElement},options=${options})`);
+		consoleObservableLogger.debug(`<<< Exiting create(domElement=${domElement},options=${options})`);
 		throw new Error('Unable to create the VSCode workbench more than once.');
 	} else {
 		created = true;
@@ -77,6 +80,7 @@ function asMenuId(menu: Menu): MenuId {
 	switch (menu) {
 		case Menu.CommandPalette: return MenuId.CommandPalette;
 		case Menu.StatusBarWindowIndicatorMenu: return MenuId.StatusBarWindowIndicatorMenu;
+		consoleObservableLogger.debug(`<<< Exiting asMenuId(menu=${menu})`);
 	}
 }
 
@@ -86,8 +90,10 @@ export namespace commands {
 	 * {@linkcode IWorkbench.commands IWorkbench.commands.executeCommand}
 	 */
 	export async function executeCommand(command: string, ...args: unknown[]): Promise<unknown> {
+		consoleObservableLogger.debug(`>>> Entering executeCommand(command=${command},args=${args})`);
 		const workbench = await workbenchPromise.p;
 
+		consoleObservableLogger.debug(`<<< Exiting executeCommand(command=${command},args=${args})`);
 		return workbench.commands.executeCommand(command, ...args);
 	}
 }
@@ -98,7 +104,9 @@ export namespace logger {
 	 * {@linkcode IWorkbench.logger IWorkbench.logger.log}
 	 */
 	export function log(level: LogLevel, message: string) {
+		consoleObservableLogger.debug(`>>> Entering log(level=${level},message=${message})`);
 		workbenchPromise.p.then(workbench => workbench.logger.log(level, message));
+		consoleObservableLogger.debug(`<<< Exiting log(level=${level},message=${message})`);
 	}
 }
 
@@ -108,8 +116,10 @@ export namespace env {
 	 * {@linkcode IWorkbench.env IWorkbench.env.retrievePerformanceMarks}
 	 */
 	export async function retrievePerformanceMarks(): Promise<[string, readonly PerformanceMark[]][]> {
+		consoleObservableLogger.debug('>>> Entering retrievePerformanceMarks()');
 		const workbench = await workbenchPromise.p;
 
+		consoleObservableLogger.debug('<<< Exiting retrievePerformanceMarks()');
 		return workbench.env.retrievePerformanceMarks();
 	}
 
@@ -117,8 +127,10 @@ export namespace env {
 	 * {@linkcode IWorkbench.env IWorkbench.env.getUriScheme}
 	 */
 	export async function getUriScheme(): Promise<string> {
+		consoleObservableLogger.debug('>>> Entering getUriScheme()');
 		const workbench = await workbenchPromise.p;
 
+		consoleObservableLogger.debug('<<< Exiting getUriScheme()');
 		return workbench.env.getUriScheme();
 	}
 
@@ -126,8 +138,10 @@ export namespace env {
 	 * {@linkcode IWorkbench.env IWorkbench.env.openUri}
 	 */
 	export async function openUri(target: URI | UriComponents): Promise<boolean> {
+		consoleObservableLogger.debug(`>>> Entering openUri(target=${target})`);
 		const workbench = await workbenchPromise.p;
 
+		consoleObservableLogger.debug(`<<< Exiting openUri(target=${target})`);
 		return workbench.env.openUri(URI.isUri(target) ? target : URI.from(target));
 	}
 }
@@ -147,8 +161,10 @@ export namespace window {
 	}
 
 	export async function createTerminal(options: IEmbedderTerminalOptions): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering createTerminal(options=${options})`);
 		const workbench = await workbenchPromise.p;
 		workbench.window.createTerminal(options);
+		consoleObservableLogger.debug(`<<< Exiting createTerminal(options=${options})`);
 	}
 
 	export async function showInformationMessage<T extends string>(message: string, ...items: T[]): Promise<T | undefined> {
@@ -163,16 +179,20 @@ export namespace workspace {
 	 * {@linkcode IWorkbench.workspace IWorkbench.workspace.didResolveRemoteAuthority}
 	 */
 	export async function didResolveRemoteAuthority() {
+		consoleObservableLogger.debug('>>> Entering didResolveRemoteAuthority()');
 		const workbench = await workbenchPromise.p;
 		await workbench.workspace.didResolveRemoteAuthority();
+		consoleObservableLogger.debug('<<< Exiting didResolveRemoteAuthority()');
 	}
 
 	/**
 	 * {@linkcode IWorkbench.workspace IWorkbench.workspace.openTunnel}
 	 */
 	export async function openTunnel(tunnelOptions: ITunnelOptions): Promise<ITunnel> {
+		consoleObservableLogger.debug(`>>> Entering openTunnel(tunnelOptions=${tunnelOptions})`);
 		const workbench = await workbenchPromise.p;
 
+		consoleObservableLogger.debug(`<<< Exiting openTunnel(tunnelOptions=${tunnelOptions})`);
 		return workbench.workspace.openTunnel(tunnelOptions);
 	}
 }

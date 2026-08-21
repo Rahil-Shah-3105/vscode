@@ -13,6 +13,7 @@ import { registerWorkbenchContribution2, WorkbenchPhase } from '../../../common/
 import { MeteredConnectionStatusContribution } from './meteredConnectionStatus.js';
 
 import '../../../../platform/meteredConnection/common/meteredConnection.config.contribution.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 
 registerWorkbenchContribution2(MeteredConnectionStatusContribution.ID, MeteredConnectionStatusContribution, WorkbenchPhase.AfterRestored);
 
@@ -26,13 +27,17 @@ registerAction2(class ConfigureMeteredConnectionAction extends Action2 {
 			title: localize2('configureMeteredConnection', 'Configure Metered Connection'),
 			f1: true
 		});
+		consoleObservableLogger.debug('<<< Exiting constructor()');
 	}
 
 	override async run(accessor: ServicesAccessor): Promise<void> {
 		const quickInputService = accessor.get(IQuickInputService);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): quickInputService → ${quickInputService}`);
 		const configurationService = accessor.get(IConfigurationService);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): configurationService → ${configurationService}`);
 
 		const currentValue = configurationService.getValue<MeteredConnectionSettingValue>(METERED_CONNECTION_SETTING_KEY);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): currentValue → ${currentValue}`);
 
 		const picks: (IQuickPickItem & { value: MeteredConnectionSettingValue })[] = [
 			{
@@ -60,8 +65,11 @@ registerAction2(class ConfigureMeteredConnectionAction extends Action2 {
 			activeItem: picks.find(p => p.picked)
 		});
 
+		consoleObservableLogger.debug(`run(accessor=${accessor}): pick → ${pick}`);
 		if (pick) {
+			consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor})`);
 			await configurationService.updateValue(METERED_CONNECTION_SETTING_KEY, pick.value);
+			consoleObservableLogger.debug(`<<< Exiting run(accessor=${accessor})`);
 		}
 	}
 });

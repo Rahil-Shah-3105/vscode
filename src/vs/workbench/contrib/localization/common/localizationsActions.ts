@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -26,6 +27,7 @@ export class ConfigureDisplayLanguageAction extends Action2 {
 				description: localize2('configureLocaleDescription', "Changes the locale of VS Code based on installed language packs. Common languages include French, Chinese, Spanish, Japanese, German, Korean, and more.")
 			}
 		});
+		consoleObservableLogger.debug('<<< Exiting constructor()');
 	}
 
 	public async run(accessor: ServicesAccessor): Promise<void> {
@@ -35,14 +37,20 @@ export class ConfigureDisplayLanguageAction extends Action2 {
 		const extensionWorkbenchService: IExtensionsWorkbenchService = accessor.get(IExtensionsWorkbenchService);
 
 		const installedLanguages = await languagePackService.getInstalledLanguages();
+		consoleObservableLogger.debug(`run(accessor=${accessor}): installedLanguages → ${installedLanguages}`);
 
 		const disposables = new DisposableStore();
+		consoleObservableLogger.debug(`run(accessor=${accessor}): disposables → ${disposables}`);
 		const qp = disposables.add(quickInputService.createQuickPick<ILanguagePackItem>({ useSeparators: true }));
+		consoleObservableLogger.debug(`run(accessor=${accessor}): qp → ${qp}`);
 		qp.matchOnDescription = true;
 		qp.placeholder = localize('chooseLocale', "Select Display Language");
+		consoleObservableLogger.debug(`run(accessor=${accessor}): qp.matchOnDescription → ${qp.matchOnDescription}`);
 
 		if (installedLanguages?.length) {
+			consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor})`);
 			const items: Array<ILanguagePackItem | IQuickPickSeparator> = [{ type: 'separator', label: localize('installed', "Installed") }];
+			consoleObservableLogger.debug(`<<< Exiting run(accessor=${accessor})`);
 			qp.items = items.concat(this.withMoreInfoButton(installedLanguages));
 		}
 
@@ -51,8 +59,10 @@ export class ConfigureDisplayLanguageAction extends Action2 {
 		}));
 
 		const installedSet = new Set<string>(installedLanguages?.map(language => language.id!) ?? []);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): installedSet → ${installedSet}`);
 		languagePackService.getAvailableLanguages().then(availableLanguages => {
 			const newLanguages = availableLanguages.filter(l => l.id && !installedSet.has(l.id));
+			consoleObservableLogger.debug(`run(accessor=${accessor}): newLanguages → ${newLanguages}`);
 			if (newLanguages.length) {
 				qp.items = [
 					...qp.items,
@@ -84,11 +94,13 @@ export class ConfigureDisplayLanguageAction extends Action2 {
 
 	private withMoreInfoButton(items: ILanguagePackItem[]): ILanguagePackItem[] {
 		for (const item of items) {
+			consoleObservableLogger.debug(`>>> Entering withMoreInfoButton(items=${items})`);
 			if (item.extensionId) {
 				item.buttons = [{
 					tooltip: localize('moreInfo', "More Info"),
 					iconClass: 'codicon-info'
 				}];
+			consoleObservableLogger.debug(`<<< Exiting withMoreInfoButton(items=${items})`);
 			}
 		}
 		return items;

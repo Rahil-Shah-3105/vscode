@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -16,6 +17,8 @@ export enum InlineEditTabAction {
 
 export class InlineEditClickEvent {
 	static create(event: PointerEvent | MouseEvent, alternativeAction: boolean = false) {
+		consoleObservableLogger.debug(`>>> Entering create(event=${event},alternativeAction=${alternativeAction})`);
+		consoleObservableLogger.debug(`<<< Exiting create(event=${event},alternativeAction=${alternativeAction})`);
 		return new InlineEditClickEvent(new StandardMouseEvent(getWindow(event), event), alternativeAction);
 	}
 	constructor(
@@ -66,11 +69,15 @@ export class InlineCompletionViewData {
 	) { }
 
 	setLongDistanceViewData(lineNumber: number, inlineEditLineNumber: number): void {
+		consoleObservableLogger.debug(`>>> Entering setLongDistanceViewData(lineNumber=${lineNumber},inlineEditLineNumber=${inlineEditLineNumber})`);
 		this.longDistanceHintVisible = true;
 		this.longDistanceHintDistance = Math.abs(inlineEditLineNumber - lineNumber);
+		consoleObservableLogger.debug(`<<< Exiting setLongDistanceViewData(lineNumber=${lineNumber},inlineEditLineNumber=${inlineEditLineNumber})`);
 	}
 
 	getData() {
+		consoleObservableLogger.debug('>>> Entering getData()');
+		consoleObservableLogger.debug('<<< Exiting getData()');
 		return {
 			cursorColumnDistance: this.cursorColumnDistance,
 			cursorLineDistance: this.cursorLineDistance,

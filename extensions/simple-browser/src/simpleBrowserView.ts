@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import * as vscode from 'vscode';
+import logger from "./utils/logger.js";
 import { Disposable } from './dispose';
 import { generateUuid } from './uuid';
 
@@ -19,12 +20,16 @@ export class SimpleBrowserView extends Disposable {
 	private static readonly title = vscode.l10n.t("Simple Browser");
 
 	private static getWebviewLocalResourceRoots(extensionUri: vscode.Uri): readonly vscode.Uri[] {
+		logger.debug(`>>> Entering getWebviewLocalResourceRoots(extensionUri=${extensionUri})`);
+		logger.debug(`<<< Exiting getWebviewLocalResourceRoots(extensionUri=${extensionUri})`);
 		return [
 			vscode.Uri.joinPath(extensionUri, 'media')
 		];
 	}
 
 	private static getWebviewOptions(extensionUri: vscode.Uri): vscode.WebviewOptions {
+		logger.debug(`>>> Entering getWebviewOptions(extensionUri=${extensionUri})`);
+		logger.debug(`<<< Exiting getWebviewOptions(extensionUri=${extensionUri})`);
 		return {
 			enableScripts: true,
 			enableForms: true,
@@ -49,6 +54,7 @@ export class SimpleBrowserView extends Disposable {
 			retainContextWhenHidden: true,
 			...SimpleBrowserView.getWebviewOptions(extensionUri)
 		});
+		logger.debug(`<<< Exiting create(extensionUri=${extensionUri},url=${url},showOptions=${showOptions})`);
 		return new SimpleBrowserView(extensionUri, url, webview);
 	}
 
@@ -57,6 +63,7 @@ export class SimpleBrowserView extends Disposable {
 		url: string,
 		webviewPanel: vscode.WebviewPanel,
 	): SimpleBrowserView {
+		logger.debug(`<<< Exiting restore(extensionUri=${extensionUri},url=${url},webviewPanel=${webviewPanel})`);
 		return new SimpleBrowserView(extensionUri, url, webviewPanel);
 	}
 
@@ -75,8 +82,10 @@ export class SimpleBrowserView extends Disposable {
 				case 'openExternal':
 					try {
 						const url = vscode.Uri.parse(e.url);
+						logger.debug(`constructor(extensionUri=${extensionUri},url=${url},webviewPanel=${webviewPanel}): url → ${url}`);
 						vscode.env.openExternal(url);
 					} catch {
+						logger.error(`Exception in constructor(extensionUri=${extensionUri},url=${url},webviewPanel=${webviewPanel}): (no error binding)`);
 						// Noop
 					}
 					break;
@@ -98,26 +107,36 @@ export class SimpleBrowserView extends Disposable {
 		}));
 
 		this.show(url);
+		logger.debug(`<<< Exiting constructor(extensionUri=${extensionUri},url=${url},webviewPanel=${webviewPanel})`);
 	}
 
 	public override dispose() {
+		logger.debug('>>> Entering dispose()');
 		this._onDidDispose.fire();
 		super.dispose();
+		logger.debug('<<< Exiting dispose()');
 	}
 
 	public show(url: string, options?: ShowOptions) {
+		logger.debug(`>>> Entering show(url=${url},options=${options})`);
 		this._webviewPanel.webview.html = this.getHtml(url);
 		this._webviewPanel.reveal(options?.viewColumn, options?.preserveFocus);
+		logger.debug(`<<< Exiting show(url=${url},options=${options})`);
 	}
 
 	private getHtml(url: string) {
+		logger.debug(`>>> Entering getHtml(url=${url})`);
 		const configuration = vscode.workspace.getConfiguration('simpleBrowser');
 
+		logger.debug(`getHtml(url=${url}): configuration → ${configuration}`);
 		const nonce = generateUuid();
 
 		const mainJs = this.extensionResourceUrl('media', 'index.js');
+		logger.debug(`getHtml(url=${url}): mainJs → ${mainJs}`);
 		const mainCss = this.extensionResourceUrl('media', 'main.css');
+		logger.debug(`getHtml(url=${url}): mainCss → ${mainCss}`);
 		const codiconsUri = this.extensionResourceUrl('media', 'codicon.css');
+		logger.debug(`getHtml(url=${url}): codiconsUri → ${codiconsUri}`);
 
 		return /* html */ `<!DOCTYPE html>
 			<html>
@@ -175,10 +194,14 @@ export class SimpleBrowserView extends Disposable {
 	}
 
 	private extensionResourceUrl(...parts: string[]): vscode.Uri {
+		logger.debug(`>>> Entering extensionResourceUrl(parts=${parts})`);
+		logger.debug(`<<< Exiting extensionResourceUrl(parts=${parts})`);
 		return this._webviewPanel.webview.asWebviewUri(vscode.Uri.joinPath(this.extensionUri, ...parts));
 	}
 }
 
 function escapeAttribute(value: string | vscode.Uri): string {
+	logger.debug(`>>> Entering escapeAttribute(value=${value})`);
+	logger.debug(`<<< Exiting escapeAttribute(value=${value})`);
 	return value.toString().replace(/"/g, '&quot;');
 }

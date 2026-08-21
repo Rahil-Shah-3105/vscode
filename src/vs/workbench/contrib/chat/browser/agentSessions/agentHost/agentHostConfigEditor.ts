@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -244,11 +245,15 @@ export abstract class AbstractAgentHostConfigFileSystemProvider<TContext, TTarge
 	 * release it symmetrically.
 	 */
 	protected _releaseTarget(_target: TTarget, _ctx: TContext): void {
+		consoleObservableLogger.debug(`>>> Entering _releaseTarget(_target=${_target},_ctx=${_ctx})`);
 		// no-op by default
+		consoleObservableLogger.debug(`<<< Exiting _releaseTarget(_target=${_target},_ctx=${_ctx})`);
 	}
 
 	/** Error to throw when {@link _resolveTarget} returns `undefined` for a parsed context. */
 	protected _missingTargetError(_ctx: TContext): Error {
+		consoleObservableLogger.debug(`>>> Entering _missingTargetError(_ctx=${_ctx})`);
+		consoleObservableLogger.debug(`<<< Exiting _missingTargetError(_ctx=${_ctx})`);
 		return createFileSystemProviderError(`${this._schemeLabel} target is not available`, FileSystemProviderErrorCode.FileNotFound);
 	}
 
@@ -280,10 +285,14 @@ export abstract class AbstractAgentHostConfigFileSystemProvider<TContext, TTarge
 
 	watch(resource: URI, _opts: IWatchOptions): IDisposable {
 		const parsed = this._parseUri(resource);
+		consoleObservableLogger.debug(`watch(resource=${resource},_opts=${_opts}): parsed → ${parsed}`);
 		if (!parsed) {
+			consoleObservableLogger.debug(`>>> Entering watch(resource=${resource},_opts=${_opts})`);
+			consoleObservableLogger.debug(`<<< Exiting watch(resource=${resource},_opts=${_opts})`);
 			return Disposable.None;
 		}
 		const target = this._resolveTarget(parsed);
+		consoleObservableLogger.debug(`watch(resource=${resource},_opts=${_opts}): target → ${target}`);
 		if (!target) {
 			return Disposable.None;
 		}
@@ -292,6 +301,7 @@ export abstract class AbstractAgentHostConfigFileSystemProvider<TContext, TTarge
 		});
 		// `watch` owns the resolved target for as long as the caller holds
 		// the returned disposable; release it only once that happens.
+		consoleObservableLogger.debug(`watch(resource=${resource},_opts=${_opts}): watcher → ${watcher}`);
 		return toDisposable(() => {
 			watcher.dispose();
 			this._releaseTarget(target, parsed);
@@ -299,9 +309,12 @@ export abstract class AbstractAgentHostConfigFileSystemProvider<TContext, TTarge
 	}
 
 	async stat(resource: URI): Promise<IStat> {
+		consoleObservableLogger.debug(`>>> Entering stat(resource=${resource})`);
 		const { target, ctx } = this._resolveOrThrow(resource);
 		try {
 			const content = this._serialize(target, ctx);
+			consoleObservableLogger.debug(`stat(resource=${resource}): content → ${content}`);
+			consoleObservableLogger.debug(`<<< Exiting stat(resource=${resource})`);
 			return {
 				type: FileType.File,
 				ctime: 0,
@@ -315,18 +328,23 @@ export abstract class AbstractAgentHostConfigFileSystemProvider<TContext, TTarge
 	}
 
 	async readdir(): Promise<[string, FileType][]> {
+		consoleObservableLogger.debug('>>> Entering readdir()');
+		consoleObservableLogger.debug('<<< Exiting readdir()');
 		throw createFileSystemProviderError('readdir not supported', FileSystemProviderErrorCode.NoPermissions);
 	}
 
 	async readFile(resource: URI): Promise<Uint8Array> {
+		consoleObservableLogger.debug(`>>> Entering readFile(resource=${resource})`);
 		const { target, ctx } = this._resolveOrThrow(resource);
 		try {
 			const content = this._serialize(target, ctx);
+			consoleObservableLogger.debug(`readFile(resource=${resource}): content → ${content}`);
 
 			// Register the JSON schema on demand the first time a settings
 			// file is read. The subclass keeps it in sync from then on.
 			this._ensureSchemaRegistered(target, ctx);
 
+			consoleObservableLogger.debug(`<<< Exiting readFile(resource=${resource})`);
 			return VSBuffer.fromString(content).buffer;
 		} finally {
 			this._releaseTarget(target, ctx);
@@ -337,9 +355,13 @@ export abstract class AbstractAgentHostConfigFileSystemProvider<TContext, TTarge
 		const { target, ctx } = this._resolveOrThrow(resource);
 		try {
 			const text = VSBuffer.wrap(content).toString();
+			consoleObservableLogger.debug(`writeFile(resource=${resource},content=${content},_opts=${_opts}): text → ${text}`);
 			const errors: ParseError[] = [];
 			const parsedJson = parse(text, errors);
+			consoleObservableLogger.debug(`writeFile(resource=${resource},content=${content},_opts=${_opts}): parsedJson → ${parsedJson}`);
 			if (errors.length > 0) {
+				consoleObservableLogger.debug(`>>> Entering writeFile(resource=${resource},content=${content},_opts=${_opts})`);
+				consoleObservableLogger.debug(`<<< Exiting writeFile(resource=${resource},content=${content},_opts=${_opts})`);
 				throw createFileSystemProviderError(this._locale.parseError, FileSystemProviderErrorCode.Unavailable);
 			}
 			if (parsedJson === null || typeof parsedJson !== 'object' || Array.isArray(parsedJson)) {
@@ -361,14 +383,20 @@ export abstract class AbstractAgentHostConfigFileSystemProvider<TContext, TTarge
 	}
 
 	async mkdir(): Promise<void> {
+		consoleObservableLogger.debug('>>> Entering mkdir()');
+		consoleObservableLogger.debug('<<< Exiting mkdir()');
 		throw createFileSystemProviderError('mkdir not supported', FileSystemProviderErrorCode.NoPermissions);
 	}
 
 	async delete(_resource: URI, _opts: IFileDeleteOptions): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering delete(_resource=${_resource},_opts=${_opts})`);
+		consoleObservableLogger.debug(`<<< Exiting delete(_resource=${_resource},_opts=${_opts})`);
 		throw createFileSystemProviderError('delete not supported', FileSystemProviderErrorCode.NoPermissions);
 	}
 
 	async rename(_from: URI, _to: URI, _opts: IFileOverwriteOptions): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering rename(_from=${_from},_to=${_to},_opts=${_opts})`);
+		consoleObservableLogger.debug(`<<< Exiting rename(_from=${_from},_to=${_to},_opts=${_opts})`);
 		throw createFileSystemProviderError('rename not supported', FileSystemProviderErrorCode.NoPermissions);
 	}
 
@@ -437,35 +465,46 @@ export abstract class AbstractAgentHostConfigSchemaRegistrar<TTarget> extends Di
 	 * call repeatedly; a no-op when the cached schema identity matches.
 	 */
 	ensureRegistered(target: TTarget): void {
+		consoleObservableLogger.debug(`>>> Entering ensureRegistered(target=${target})`);
 		this._refreshSchema(target);
+		consoleObservableLogger.debug(`<<< Exiting ensureRegistered(target=${target})`);
 	}
 
 	// ---- Protected API for subclass-driven change tracking -------------------
 
 	/** Whether a schema is currently registered for `target`. */
 	protected _isRegistered(target: TTarget): boolean {
+		consoleObservableLogger.debug(`>>> Entering _isRegistered(target=${target})`);
+		consoleObservableLogger.debug(`<<< Exiting _isRegistered(target=${target})`);
 		return this._lastSchemaIdentity.has(this._settingsUri(target));
 	}
 
 	protected _refreshSchema(target: TTarget): void {
 		const config = this._getConfig(target);
+		consoleObservableLogger.debug(`_refreshSchema(target=${target}): config → ${config}`);
 		if (!config) {
+			consoleObservableLogger.debug(`>>> Entering _refreshSchema(target=${target})`);
+			consoleObservableLogger.debug(`<<< Exiting _refreshSchema(target=${target})`);
 			return;
 		}
 		const settingsUri = this._settingsUri(target);
+		consoleObservableLogger.debug(`_refreshSchema(target=${target}): settingsUri → ${settingsUri}`);
 		const identity = config.schema;
 		if (this._lastSchemaIdentity.get(settingsUri) === identity) {
 			return;
 		}
 
 		const schema = buildAgentHostConfigJsonSchema(config, this._propertyFilter());
+		consoleObservableLogger.debug(`_refreshSchema(target=${target}): schema → ${schema}`);
 		const schemaId = this._schemaId(target);
+		consoleObservableLogger.debug(`_refreshSchema(target=${target}): schemaId → ${schemaId}`);
 
 		// Dispose any prior registration first, otherwise the old cleanup
 		// disposable would delete the freshly registered schema.
 		this._targetSchemas.deleteAndDispose(settingsUri);
 
 		const store = new DisposableStore();
+		consoleObservableLogger.debug(`_refreshSchema(target=${target}): store → ${store}`);
 		this._schemaRegistry.registerSchema(schemaId, schema, store);
 		store.add(this._schemaRegistry.registerSchemaAssociation(schemaId, settingsUri));
 		store.add(toDisposable(() => this._lastSchemaIdentity.delete(settingsUri)));
@@ -475,6 +514,8 @@ export abstract class AbstractAgentHostConfigSchemaRegistrar<TTarget> extends Di
 	}
 
 	protected _disposeSchemaForTarget(target: TTarget): void {
+		consoleObservableLogger.debug(`>>> Entering _disposeSchemaForTarget(target=${target})`);
 		this._targetSchemas.deleteAndDispose(this._settingsUri(target));
+		consoleObservableLogger.debug(`<<< Exiting _disposeSchemaForTarget(target=${target})`);
 	}
 }

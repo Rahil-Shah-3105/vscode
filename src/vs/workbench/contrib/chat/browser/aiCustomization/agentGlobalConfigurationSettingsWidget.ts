@@ -13,6 +13,7 @@ import { URI } from '../../../../../base/common/uri.js';
 import { localize } from '../../../../../nls.js';
 import { readAgentCustomizationSettings, type IAgentCustomizationSettingsDescriptor } from '../../../../../platform/agentHost/common/agentCustomizationSettings.js';
 import type { ConfigPropertySchema, RootState } from '../../../../../platform/agentHost/common/state/protocol/state.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { IContextViewService } from '../../../../../platform/contextview/browser/contextView.js';
 import { IHoverService } from '../../../../../platform/hover/browser/hover.js';
 import { INotificationService } from '../../../../../platform/notification/common/notification.js';
@@ -51,9 +52,11 @@ export class AHPAgentSettingsWidget extends Disposable {
 	focus(): void { this.focusTarget?.(); }
 
 	private connect(target: IAgentGlobalConfigurationSettingsTarget | undefined): void {
+		consoleObservableLogger.debug(`>>> Entering connect(target=${target})`);
 		if (this.target === target && target) { return; }
 		this.target = target;
 		this.targetListener.value = target?.onDidChange(() => this.render());
+		consoleObservableLogger.debug(`connect(target=${target}): this.target → ${this.target}`);
 		this.render();
 	}
 
@@ -62,12 +65,16 @@ export class AHPAgentSettingsWidget extends Disposable {
 		DOM.clearNode(this.container);
 		this.focusTarget = undefined;
 		const state = this.target?.getState();
+		consoleObservableLogger.debug(`render(): this.focusTarget → ${this.focusTarget}`);
+		consoleObservableLogger.debug('>>> Entering render()');
 		const descriptor = readAgentCustomizationSettings(state, this.agentProvider);
+		consoleObservableLogger.debug(`render(): descriptor → ${descriptor}`);
 		if (!state?.config || !descriptor) {
 			DOM.append(this.container, DOM.$('.agent-global-configuration-settings-status')).textContent = localize('agentSettings.unavailable', "These harness settings are not available from the connected agent host.");
 			return;
 		}
 		const content = DOM.append(this.container, DOM.$('.agent-global-configuration-settings-content'));
+		consoleObservableLogger.debug(`render(): content → ${content}`);
 		DOM.append(content, DOM.$('h1')).textContent = descriptor.title;
 		DOM.append(content, DOM.$('p.agent-global-configuration-settings-intro')).textContent = descriptor.description;
 		for (const group of new Set(descriptor.settings.map(setting => setting.group))) {
@@ -80,47 +87,66 @@ export class AHPAgentSettingsWidget extends Disposable {
 			}
 		}
 		this.renderConfigurationFile(content, descriptor);
+		consoleObservableLogger.debug('<<< Exiting render()');
 	}
 
 	private renderSetting(parent: HTMLElement, _descriptor: IAgentCustomizationSettingsDescriptor, key: string, kind: 'multiline' | undefined, saveLabel: string | undefined, schema: ConfigPropertySchema, value: unknown): void {
 		const row = DOM.append(parent, DOM.$('.agent-global-configuration-settings-row'));
+		consoleObservableLogger.debug(`renderSetting(parent=${parent},_descriptor=${_descriptor},key=${key},kind=${kind},saveLabel=${saveLabel},schema=${schema},value=${value}): row → ${row}`);
 		const labels = DOM.append(row, DOM.$('.agent-global-configuration-settings-labels'));
+		consoleObservableLogger.debug(`renderSetting(parent=${parent},_descriptor=${_descriptor},key=${key},kind=${kind},saveLabel=${saveLabel},schema=${schema},value=${value}): labels → ${labels}`);
 		DOM.append(labels, DOM.$('.agent-global-configuration-settings-label')).textContent = schema.title;
 		if (schema.description) { DOM.append(labels, DOM.$('.agent-global-configuration-settings-description')).textContent = schema.description; }
 		if (kind === 'multiline') {
+			consoleObservableLogger.debug(`>>> Entering renderSetting(parent=${parent},_descriptor=${_descriptor},key=${key},kind=${kind},saveLabel=${saveLabel},schema=${schema},value=${value})`);
 			row.classList.add('agent-global-configuration-settings-text-row');
 			const input = DOM.append(row, DOM.$('textarea.agent-global-configuration-settings-text')) as HTMLTextAreaElement;
+			consoleObservableLogger.debug(`renderSetting(parent=${parent},_descriptor=${_descriptor},key=${key},kind=${kind},saveLabel=${saveLabel},schema=${schema},value=${value}): input → ${input}`);
 			input.ariaLabel = schema.title;
 			input.value = typeof value === 'string' ? value : '';
+			consoleObservableLogger.debug(`renderSetting(parent=${parent},_descriptor=${_descriptor},key=${key},kind=${kind},saveLabel=${saveLabel},schema=${schema},value=${value}): input.ariaLabel → ${input.ariaLabel}`);
 			this.focusTarget ??= () => input.focus();
 			const actions = DOM.append(row, DOM.$('.agent-global-configuration-settings-actions'));
+			consoleObservableLogger.debug(`renderSetting(parent=${parent},_descriptor=${_descriptor},key=${key},kind=${kind},saveLabel=${saveLabel},schema=${schema},value=${value}): actions → ${actions}`);
 			const button = this.renderDisposables.add(new Button(actions, { ...defaultButtonStyles, secondary: true }));
+			consoleObservableLogger.debug(`renderSetting(parent=${parent},_descriptor=${_descriptor},key=${key},kind=${kind},saveLabel=${saveLabel},schema=${schema},value=${value}): button → ${button}`);
 			button.label = saveLabel ?? localize('agentSettings.save', "Save");
 			this.renderDisposables.add(button.onDidClick(() => void this.save(key, input.value.trim())));
+			consoleObservableLogger.debug(`<<< Exiting renderSetting(parent=${parent},_descriptor=${_descriptor},key=${key},kind=${kind},saveLabel=${saveLabel},schema=${schema},value=${value})`);
 			return;
 		}
 		const options = schema.enum?.map((option, index) => ({ text: schema.enumLabels?.[index] ?? String(option) })) ?? [];
+		consoleObservableLogger.debug(`renderSetting(parent=${parent},_descriptor=${_descriptor},key=${key},kind=${kind},saveLabel=${saveLabel},schema=${schema},value=${value}): options → ${options}`);
 		const selected = Math.max(0, schema.enum?.findIndex(option => option === value) ?? 0);
+		consoleObservableLogger.debug(`renderSetting(parent=${parent},_descriptor=${_descriptor},key=${key},kind=${kind},saveLabel=${saveLabel},schema=${schema},value=${value}): selected → ${selected}`);
 		const selectContainer = DOM.append(row, DOM.$('.agent-global-configuration-settings-select'));
+		consoleObservableLogger.debug(`renderSetting(parent=${parent},_descriptor=${_descriptor},key=${key},kind=${kind},saveLabel=${saveLabel},schema=${schema},value=${value}): selectContainer → ${selectContainer}`);
 		const select = this.renderDisposables.add(new SelectBox(options, selected, this.contextViewService, { ...defaultSelectBoxStyles }, { ariaLabel: schema.title }));
+		consoleObservableLogger.debug(`renderSetting(parent=${parent},_descriptor=${_descriptor},key=${key},kind=${kind},saveLabel=${saveLabel},schema=${schema},value=${value}): select → ${select}`);
 		select.render(selectContainer);
 		this.focusTarget ??= () => select.focus();
 		this.renderDisposables.add(select.onDidSelect(event => void this.save(key, schema.enum?.[event.index])));
 	}
 
 	private async save(key: string, value: unknown): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering save(key=${key},value=${value})`);
 		try { await this.target?.setValue(key, value); } catch (error) { this.notificationService.error(error); }
+		consoleObservableLogger.error(`Exception in save(key=${key},value=${value}): ${(error as Error).message}`, error);
 	}
 
 	private renderConfigurationFile(parent: HTMLElement, descriptor: IAgentCustomizationSettingsDescriptor): void {
+		consoleObservableLogger.debug(`>>> Entering renderConfigurationFile(parent=${parent},descriptor=${descriptor})`);
 		const file = descriptor.configurationFile;
 		if (!file) { return; }
 		const section = DOM.append(parent, DOM.$('.agent-global-configuration-settings-section'));
+		consoleObservableLogger.debug(`renderConfigurationFile(parent=${parent},descriptor=${descriptor}): section → ${section}`);
 		DOM.append(section, DOM.$('h2')).textContent = file.title;
 		DOM.append(section, DOM.$('p.agent-global-configuration-settings-section-description')).textContent = file.description;
 		if (file.documentationUrl && file.documentationLabel) { this.renderDisposables.add(new Link(section, { label: file.documentationLabel, href: file.documentationUrl }, {}, this.hoverService, this.openerService)); }
 		const button = this.renderDisposables.add(new Button(section, { ...defaultButtonStyles, secondary: true }));
+		consoleObservableLogger.debug(`renderConfigurationFile(parent=${parent},descriptor=${descriptor}): button → ${button}`);
 		button.label = file.openLabel;
 		this.renderDisposables.add(button.onDidClick(() => this.editorService.openEditor({ resource: this.target?.mapResource(URI.parse(file.resource)) ?? URI.parse(file.resource), options: { pinned: true } })));
+		consoleObservableLogger.debug(`<<< Exiting renderConfigurationFile(parent=${parent},descriptor=${descriptor})`);
 	}
 }

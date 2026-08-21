@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -23,6 +24,8 @@ export interface IPositionedMark {
 export function spaceMarkCenters(marks: readonly IPositionedMark[], height: number, minGap: number): void {
 	const n = marks.length;
 	if (n === 0) {
+		consoleObservableLogger.debug(`>>> Entering spaceMarkCenters(marks=${marks},height=${height},minGap=${minGap})`);
+		consoleObservableLogger.debug(`<<< Exiting spaceMarkCenters(marks=${marks},height=${height},minGap=${minGap})`);
 		return;
 	}
 	const lo = minGap / 2;
@@ -33,6 +36,7 @@ export function spaceMarkCenters(marks: readonly IPositionedMark[], height: numb
 	if ((n - 1) * minGap > hi - lo) {
 		// Too many marks to fit at full spacing (n >= 2 here): spread them evenly (spacing < minGap).
 		const step = (hi - lo) / (n - 1);
+		consoleObservableLogger.debug(`spaceMarkCenters(marks=${marks},height=${height},minGap=${minGap}): step → ${step}`);
 		for (let i = 0; i < n; i++) {
 			marks[i].center = lo + i * step;
 		}
@@ -40,11 +44,13 @@ export function spaceMarkCenters(marks: readonly IPositionedMark[], height: numb
 	}
 	// Forward pass: enforce the minimum gap and the top bound.
 	let prev = lo - minGap;
+	consoleObservableLogger.debug(`spaceMarkCenters(marks=${marks},height=${height},minGap=${minGap}): prev → ${prev}`);
 	for (let i = 0; i < n; i++) {
 		prev = marks[i].center = Math.max(marks[i].center, prev + minGap, lo);
 	}
 	// Backward pass: pull marks back within the bottom bound while preserving the gap.
 	let next = hi + minGap;
+	consoleObservableLogger.debug(`spaceMarkCenters(marks=${marks},height=${height},minGap=${minGap}): next → ${next}`);
 	for (let i = n - 1; i >= 0; i--) {
 		next = marks[i].center = Math.min(marks[i].center, next - minGap, hi);
 	}

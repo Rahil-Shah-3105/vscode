@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import * as dom from '../../../../../../base/browser/dom.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { Button } from '../../../../../../base/browser/ui/button/button.js';
 import { Disposable } from '../../../../../../base/common/lifecycle.js';
 import { localize } from '../../../../../../nls.js';
@@ -47,15 +48,20 @@ export class ChatCodeCitationContentPart extends Disposable implements IChatCont
 			buttonSeparator: undefined
 		}));
 		button.label = localize('viewMatches', "View matches");
+		consoleObservableLogger.debug(`constructor(citations=${citations},context=${context},editorService=${editorService},telemetryService=${telemetryService}): button → ${button}`);
 		this._register(button.onDidClick(() => {
 			const citationText = `# Code Citations\n\n` + citations.citations.map(c => `## License: ${c.license}\n${c.value.toString()}\n\n\`\`\`\n${c.snippet}\n\`\`\`\n\n`).join('\n');
+			consoleObservableLogger.debug(`constructor(citations=${citations},context=${context},editorService=${editorService},telemetryService=${telemetryService}): citationText → ${citationText}`);
 			this.editorService.openEditor({ resource: undefined, contents: citationText, languageId: 'markdown' });
 			this.telemetryService.publicLog2<{}, ChatCodeCitationOpenedClassification>('openedChatCodeCitations');
 		}));
 		this.domNode = elements.root;
+		consoleObservableLogger.debug(`constructor(citations=${citations},context=${context},editorService=${editorService},telemetryService=${telemetryService}): label → ${label}`);
 	}
 
 	hasSameContent(other: IChatRendererContent, followingContent: IChatRendererContent[], element: ChatTreeItem): boolean {
+		consoleObservableLogger.debug(`>>> Entering hasSameContent(other=${other},followingContent=${followingContent},element=${element})`);
+		consoleObservableLogger.debug(`<<< Exiting hasSameContent(other=${other},followingContent=${followingContent},element=${element})`);
 		return other.kind === 'codeCitations';
 	}
 }

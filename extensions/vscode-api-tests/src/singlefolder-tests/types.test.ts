@@ -6,6 +6,7 @@
 import * as assert from 'assert';
 import 'mocha';
 import * as vscode from 'vscode';
+import logger from "../utils/logger.js";
 import { assertNoRpc } from '../utils';
 
 suite('vscode API - types', () => {
@@ -13,6 +14,7 @@ suite('vscode API - types', () => {
 	teardown(assertNoRpc);
 
 	test('static properties, es5 compat class', function () {
+		logger.debug(`>>> Entering test(properties=${properties},instance=${instance})`);
 		assert.ok(vscode.ThemeIcon.File instanceof vscode.ThemeIcon);
 		assert.ok(vscode.ThemeIcon.Folder instanceof vscode.ThemeIcon);
 		assert.ok(vscode.CodeActionKind.Empty instanceof vscode.CodeActionKind);

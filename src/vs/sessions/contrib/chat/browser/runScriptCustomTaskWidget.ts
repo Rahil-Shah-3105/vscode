@@ -6,6 +6,7 @@
 import './media/runScriptAction.css';
 
 import * as dom from '../../../../base/browser/dom.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { StandardKeyboardEvent } from '../../../../base/browser/keyboardEvent.js';
 import { Button } from '../../../../base/browser/ui/button/button.js';
 import { InputBox } from '../../../../base/browser/ui/inputbox/inputBox.js';
@@ -67,11 +68,14 @@ export class RunScriptCustomTaskWidget extends Disposable {
 
 	constructor(state: IRunScriptCustomTaskWidgetState) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(state=${state})`);
 
 		this._labelLocked = !!state.labelDisabledReason;
 		this._commandLocked = !!state.commandDisabledReason;
+		consoleObservableLogger.debug(`constructor(state=${state}): this._labelLocked → ${this._labelLocked}`);
 		this._targetLocked = !!state.targetDisabledReason && state.target !== undefined;
 		this._isExistingTask = state.mode === 'configure';
+		consoleObservableLogger.debug(`constructor(state=${state}): this._commandLocked → ${this._commandLocked}`);
 		this._isAddExistingTask = state.mode === 'add-existing';
 		this._selectedTarget = state.target ?? (state.targetDisabledReason ? 'user' : 'workspace');
 		this._initialLabel = state.label ?? '';
@@ -80,8 +84,10 @@ export class RunScriptCustomTaskWidget extends Disposable {
 		this._initialTarget = this._selectedTarget;
 
 		this.domNode = dom.$('.run-script-action-widget');
+		consoleObservableLogger.debug(`constructor(state=${state}): this._initialLabel → ${this._initialLabel}`);
 
 		const labelSection = dom.append(this.domNode, dom.$('.run-script-action-section'));
+		consoleObservableLogger.debug(`constructor(state=${state}): labelSection → ${labelSection}`);
 		dom.append(labelSection, dom.$('label.run-script-action-label', undefined, localize('labelFieldLabel', "Name")));
 		const labelInputContainer = dom.append(labelSection, dom.$('.run-script-action-input'));
 		this._labelInput = this._register(new InputBox(labelInputContainer, undefined, {
@@ -91,11 +97,15 @@ export class RunScriptCustomTaskWidget extends Disposable {
 			inputBoxStyles: defaultInputBoxStyles,
 		}));
 		this._labelInput.value = state.label ?? '';
+		consoleObservableLogger.debug(`constructor(state=${state}): labelInputContainer → ${labelInputContainer}`);
+		consoleObservableLogger.debug(`constructor(state=${state}): this._initialCommand → ${this._initialCommand}`);
+		consoleObservableLogger.debug(`constructor(state=${state}): this._initialTarget → ${this._initialTarget}`);
 		if (state.labelDisabledReason) {
 			this._labelInput.disable();
 		}
 
 		const commandSection = dom.append(this.domNode, dom.$('.run-script-action-section'));
+		consoleObservableLogger.debug(`constructor(state=${state}): commandSection → ${commandSection}`);
 		dom.append(commandSection, dom.$('label.run-script-action-label', undefined, localize('commandFieldLabel', "Command")));
 		const commandInputContainer = dom.append(commandSection, dom.$('.run-script-action-input'));
 		this._commandInput = this._register(new InputBox(commandInputContainer, undefined, {
@@ -105,19 +115,24 @@ export class RunScriptCustomTaskWidget extends Disposable {
 			inputBoxStyles: defaultInputBoxStyles,
 		}));
 		this._commandInput.value = state.command ?? '';
+		consoleObservableLogger.debug(`constructor(state=${state}): commandInputContainer → ${commandInputContainer}`);
 		if (state.commandDisabledReason) {
 			this._commandInput.disable();
 		}
 
 		const runOnSection = dom.append(this.domNode, dom.$('.run-script-action-section'));
+		consoleObservableLogger.debug(`constructor(state=${state}): runOnSection → ${runOnSection}`);
 		dom.append(runOnSection, dom.$('div.run-script-action-label', undefined, localize('runOptionsLabel', "Run Options")));
 		const runOnRow = dom.append(runOnSection, dom.$('.run-script-action-option-row'));
+		consoleObservableLogger.debug(`constructor(state=${state}): runOnRow → ${runOnRow}`);
 		this._runOnCheckbox = this._register(new Checkbox(localize('runOnWorktreeCreated', "Run When Worktree Is Created"), state.runOn === WORKTREE_CREATED_RUN_ON, defaultCheckboxStyles));
 		runOnRow.appendChild(this._runOnCheckbox.domNode);
 		const runOnText = dom.append(runOnRow, dom.$('span.run-script-action-option-text', undefined, localize('runOnWorktreeCreatedDescription', "Automatically run this task when the session worktree is created")));
+		consoleObservableLogger.debug(`constructor(state=${state}): runOnText → ${runOnText}`);
 		this._register(dom.addDisposableListener(runOnText, dom.EventType.CLICK, () => this._runOnCheckbox.checked = !this._runOnCheckbox.checked));
 
 		const storageSection = dom.append(this.domNode, dom.$('.run-script-action-section'));
+		consoleObservableLogger.debug(`constructor(state=${state}): storageSection → ${storageSection}`);
 		dom.append(storageSection, dom.$('div.run-script-action-label', undefined, localize('storageLabel', "Save In")));
 		const storageDisabledReason = state.targetDisabledReason;
 		if (storageDisabledReason) {
@@ -146,6 +161,7 @@ export class RunScriptCustomTaskWidget extends Disposable {
 		storageSection.appendChild(this._storageOptions.domNode);
 
 		const buttonRow = dom.append(this.domNode, dom.$('.run-script-action-buttons'));
+		consoleObservableLogger.debug(`constructor(state=${state}): buttonRow → ${buttonRow}`);
 		this._cancelButton = this._register(new Button(buttonRow, { ...defaultButtonStyles, secondary: true }));
 		this._cancelButton.label = localize('cancelAddAction', "Cancel");
 		this._submitButton = this._register(new Button(buttonRow, defaultButtonStyles));
@@ -178,6 +194,7 @@ export class RunScriptCustomTaskWidget extends Disposable {
 		}));
 		this._register(dom.addDisposableListener(this.domNode, dom.EventType.KEY_DOWN, event => {
 			const keyboardEvent = new StandardKeyboardEvent(event);
+			consoleObservableLogger.debug(`constructor(state=${state}): keyboardEvent → ${keyboardEvent}`);
 			if (keyboardEvent.equals(KeyCode.Escape)) {
 				keyboardEvent.preventDefault();
 				keyboardEvent.stopPropagation();
@@ -186,11 +203,14 @@ export class RunScriptCustomTaskWidget extends Disposable {
 		}));
 
 		this._updateButtonState();
+		consoleObservableLogger.debug(`<<< Exiting constructor(state=${state})`);
 	}
 
 	focus(): void {
 		if (!this._labelLocked) {
+			consoleObservableLogger.debug('>>> Entering focus()');
 			this._labelInput.focus();
+			consoleObservableLogger.debug('<<< Exiting focus()');
 			return;
 		}
 		if (this._commandLocked) {
@@ -202,8 +222,12 @@ export class RunScriptCustomTaskWidget extends Disposable {
 
 	private _submit(): void {
 		const label = this._labelInput.value.trim();
+		consoleObservableLogger.debug(`_submit(): label → ${label}`);
+		consoleObservableLogger.debug('>>> Entering _submit()');
 		const command = this._commandInput.value.trim();
+		consoleObservableLogger.debug(`_submit(): command → ${command}`);
 		if (!command) {
+			consoleObservableLogger.debug('<<< Exiting _submit()');
 			return;
 		}
 
@@ -216,12 +240,16 @@ export class RunScriptCustomTaskWidget extends Disposable {
 	}
 
 	private _updateButtonState(): void {
+		consoleObservableLogger.debug('>>> Entering _updateButtonState()');
 		this._submitButton.enabled = this._commandInput.value.trim().length > 0;
 		this._submitButton.label = this._getSubmitLabel();
+		consoleObservableLogger.debug('<<< Exiting _updateButtonState()');
 	}
 
 	private _getSubmitLabel(): string {
 		if (this._isAddExistingTask) {
+			consoleObservableLogger.debug('>>> Entering _getSubmitLabel()');
+			consoleObservableLogger.debug('<<< Exiting _getSubmitLabel()');
 			return localize('confirmAddToAgents', "Add to Agents Window");
 		}
 		if (!this._isExistingTask) {

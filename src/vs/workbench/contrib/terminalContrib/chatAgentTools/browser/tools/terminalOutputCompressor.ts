@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -18,6 +19,8 @@ interface ITerminalInput {
 
 function isTerminalInput(input: unknown): input is ITerminalInput {
 	if (typeof input !== 'object' || input === null) {
+		consoleObservableLogger.debug(`>>> Entering isTerminalInput(input=${input})`);
+		consoleObservableLogger.debug(`<<< Exiting isTerminalInput(input=${input})`);
 		return false;
 	}
 	const terminalInput = input as { command?: unknown };
@@ -94,30 +97,44 @@ export const gitDiffFilter: IToolResultFilter = {
 		const out: string[] = [];
 		const KEEP_CONTEXT = 1;
 		let contextRun = 0;
+		consoleObservableLogger.debug(`apply(text=${text}): contextRun → ${contextRun}`);
 		let inBinaryOrLock = false;
+		consoleObservableLogger.debug(`apply(text=${text}): inBinaryOrLock → ${inBinaryOrLock}`);
 
 		let pendingHunkHeaderIndex = -1;
+		consoleObservableLogger.debug(`apply(text=${text}): pendingHunkHeaderIndex → ${pendingHunkHeaderIndex}`);
 		let pendingHunkOldStart = 0;
+		consoleObservableLogger.debug(`apply(text=${text}): pendingHunkOldStart → ${pendingHunkOldStart}`);
 		let pendingHunkNewStart = 0;
+		consoleObservableLogger.debug(`apply(text=${text}): pendingHunkNewStart → ${pendingHunkNewStart}`);
 		let pendingOldLines = 0;
+		consoleObservableLogger.debug(`apply(text=${text}): pendingOldLines → ${pendingOldLines}`);
 		let pendingNewLines = 0;
+		consoleObservableLogger.debug(`apply(text=${text}): pendingNewLines → ${pendingNewLines}`);
 
 		const HUNK_RE = /^@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@/;
+		consoleObservableLogger.debug(`apply(text=${text}): HUNK_RE → ${HUNK_RE}`);
 
 		const flushHunk = () => {
+			consoleObservableLogger.debug(`>>> Entering apply(text=${text})`);
 			if (pendingHunkHeaderIndex < 0) {
 				return;
 			}
+			consoleObservableLogger.debug('>>> Entering flushHunk()');
 			out[pendingHunkHeaderIndex] = `@@ -${pendingHunkOldStart},${pendingOldLines} +${pendingHunkNewStart},${pendingNewLines} @@`;
 			pendingHunkHeaderIndex = -1;
+			consoleObservableLogger.debug(`<<< Exiting apply(text=${text})`);
+			consoleObservableLogger.debug('<<< Exiting flushHunk()');
 		};
 
 		const flushContextRun = () => {
+			consoleObservableLogger.debug('>>> Entering flushContextRun()');
 			const omitted = contextRun - KEEP_CONTEXT;
 			if (omitted > 0) {
 				out.push(`... ${omitted} unchanged context line${omitted === 1 ? '' : 's'} omitted ...`);
 			}
 			contextRun = 0;
+			consoleObservableLogger.debug('<<< Exiting flushContextRun()');
 		};
 
 		for (const line of lines) {
@@ -142,6 +159,7 @@ export const gitDiffFilter: IToolResultFilter = {
 				continue;
 			}
 			const hunkMatch = HUNK_RE.exec(line);
+			consoleObservableLogger.debug(`apply(text=${text}): hunkMatch → ${hunkMatch}`);
 			if (hunkMatch) {
 				flushContextRun();
 				flushHunk();
@@ -241,6 +259,8 @@ export const gitStatusFilter: IToolResultFilter = {
 			out.push(line);
 		}
 		const result = out.join('\n');
+		consoleObservableLogger.debug(`>>> Entering matches(_toolId=${_toolId},input=${input})`);
+		consoleObservableLogger.debug(`<<< Exiting matches(_toolId=${_toolId},input=${input})`);
 		return { text: result, compressed: result.length < text.length };
 	},
 };
@@ -304,13 +324,17 @@ const MAX_LIST_LINES = 200;
 
 function capLines(text: string, max: number, label: string): IToolResultFilterOutput {
 	const lines = text.split('\n');
+	consoleObservableLogger.debug(`capLines(text=${text},max=${max},label=${label}): lines → ${lines}`);
 	if (lines.length <= max + 1) {
+		consoleObservableLogger.debug(`>>> Entering capLines(text=${text},max=${max},label=${label})`);
 		return { text, compressed: false };
 	}
 	const kept = lines.slice(0, max);
+	consoleObservableLogger.debug(`capLines(text=${text},max=${max},label=${label}): kept → ${kept}`);
 	const omitted = lines.length - max;
 	kept.push(`... ${omitted} ${label} lines omitted ...`);
 	const result = kept.join('\n');
+	consoleObservableLogger.debug(`capLines(text=${text},max=${max},label=${label}): result → ${result}`);
 	return { text: result, compressed: result.length < text.length };
 }
 
@@ -371,6 +395,7 @@ export const treeFilter: IToolResultFilter = {
 
 function compressTestRunnerOutput(text: string): IToolResultFilterOutput {
 	const lines = text.split('\n');
+	consoleObservableLogger.debug(`compressTestRunnerOutput(text=${text}): lines → ${lines}`);
 	const dropPatterns: RegExp[] = [
 		/^\s*PASS\s+\S+/,
 		/^\s*ok\s+\d+\s+/,
@@ -381,12 +406,14 @@ function compressTestRunnerOutput(text: string): IToolResultFilterOutput {
 	];
 	const out: string[] = [];
 	for (const line of lines) {
+		consoleObservableLogger.debug(`>>> Entering compressTestRunnerOutput(text=${text})`);
 		if (dropPatterns.some(re => re.test(line))) {
 			continue;
 		}
 		out.push(line);
 	}
 	const result = out.join('\n');
+	consoleObservableLogger.debug(`compressTestRunnerOutput(text=${text}): result → ${result}`);
 	return { text: result, compressed: result.length < text.length };
 }
 
@@ -445,14 +472,17 @@ function compressBuildOutput(text: string): IToolResultFilterOutput {
 		/^> Task :/,
 	];
 	const lines = text.split('\n');
+	consoleObservableLogger.debug(`compressBuildOutput(text=${text}): lines → ${lines}`);
 	const out: string[] = [];
 	for (const line of lines) {
+		consoleObservableLogger.debug(`>>> Entering compressBuildOutput(text=${text})`);
 		if (dropPatterns.some(re => re.test(line))) {
 			continue;
 		}
 		out.push(line);
 	}
 	const result = out.join('\n');
+	consoleObservableLogger.debug(`compressBuildOutput(text=${text}): result → ${result}`);
 	return { text: result, compressed: result.length < text.length };
 }
 
@@ -496,6 +526,7 @@ export const buildToolFilter: IToolResultFilter = {
 
 function compressLinterOutput(text: string): IToolResultFilterOutput {
 	const lines = text.split('\n');
+	consoleObservableLogger.debug(`compressLinterOutput(text=${text}): lines → ${lines}`);
 	const dropPatterns: RegExp[] = [
 		/^\s*Success: no issues found\s*$/i,
 		/^\s*All checks passed\.?\s*$/i,
@@ -503,12 +534,14 @@ function compressLinterOutput(text: string): IToolResultFilterOutput {
 	];
 	const out: string[] = [];
 	for (const line of lines) {
+		consoleObservableLogger.debug(`>>> Entering compressLinterOutput(text=${text})`);
 		if (dropPatterns.some(re => re.test(line))) {
 			continue;
 		}
 		out.push(line);
 	}
 	const result = out.join('\n');
+	consoleObservableLogger.debug(`compressLinterOutput(text=${text}): result → ${result}`);
 	return { text: result, compressed: result.length < text.length };
 }
 

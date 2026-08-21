@@ -6,6 +6,7 @@
 import { createTrustedTypesPolicy } from '../../../base/browser/trustedTypes.js';
 import { CharCode } from '../../../base/common/charCode.js';
 import * as strings from '../../../base/common/strings.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { assertReturnsDefined } from '../../../base/common/types.js';
 import { applyFontInfo } from '../config/domFontInfo.js';
 import { WrappingIndent } from '../../common/config/editorOptions.js';
@@ -24,6 +25,7 @@ export class DOMLineBreaksComputerFactory implements ILineBreaksComputerFactory 
 	}
 
 	constructor(private targetWindow: WeakRef<Window>) {
+	consoleObservableLogger.debug('>>> Entering constructor()');
 	}
 
 	public createLineBreaksComputer(context: ILineBreaksComputerContext, fontInfo: FontInfo, tabSize: number, wrappingColumn: number, wrappingIndent: WrappingIndent, wordBreak: 'normal' | 'keepAll', wrapOnEscapedLineFeeds: boolean): ILineBreaksComputer {
@@ -42,15 +44,22 @@ export class DOMLineBreaksComputerFactory implements ILineBreaksComputerFactory 
 function createLineBreaks(targetWindow: Window, context: ILineBreaksComputerContext, lineNumbers: number[], fontInfo: FontInfo, tabSize: number, firstLineBreakColumn: number, wrappingIndent: WrappingIndent, wordBreak: 'normal' | 'keepAll'): (ModelLineProjectionData | null)[] {
 	function createEmptyLineBreakWithPossiblyInjectedText(lineNumber: number): ModelLineProjectionData | null {
 		const injectedTexts = context.getLineInjectedText(lineNumber);
+		consoleObservableLogger.debug(`createEmptyLineBreakWithPossiblyInjectedText(lineNumber=${lineNumber}): injectedTexts → ${injectedTexts}`);
 		if (injectedTexts) {
+			consoleObservableLogger.debug(`>>> Entering createEmptyLineBreakWithPossiblyInjectedText(lineNumber=${lineNumber})`);
 			const lineContent = context.getLineContent(lineNumber);
 			const lineText = LineInjectedText.applyInjectedText(lineContent, injectedTexts);
+			consoleObservableLogger.debug(`createEmptyLineBreakWithPossiblyInjectedText(lineNumber=${lineNumber}): lineContent → ${lineContent}`);
+			consoleObservableLogger.debug(`createEmptyLineBreakWithPossiblyInjectedText(lineNumber=${lineNumber}): lineText → ${lineText}`);
 
 			const injectionOptions = injectedTexts.map(t => t.options);
+			consoleObservableLogger.debug(`createEmptyLineBreakWithPossiblyInjectedText(lineNumber=${lineNumber}): injectionOptions → ${injectionOptions}`);
 			const injectionOffsets = injectedTexts.map(text => text.column - 1);
+			consoleObservableLogger.debug(`createEmptyLineBreakWithPossiblyInjectedText(lineNumber=${lineNumber}): injectionOffsets → ${injectionOffsets}`);
 
 			// creating a `LineBreakData` with an invalid `breakOffsetsVisibleColumn` is OK
 			// because `breakOffsetsVisibleColumn` will never be used because it contains injected text
+			consoleObservableLogger.debug(`<<< Exiting createEmptyLineBreakWithPossiblyInjectedText(lineNumber=${lineNumber})`);
 			return new ModelLineProjectionData(injectionOffsets, injectionOptions, [lineText.length], [], 0);
 		} else {
 			return null;
@@ -299,9 +308,12 @@ function renderLine(lineContent: string, initialVisibleColumn: number, tabSize: 
 
 function readLineBreaks(range: Range, lineDomNode: HTMLDivElement, lineContent: string, charOffsets: number[]): number[] | null {
 	if (lineContent.length <= 1) {
+		consoleObservableLogger.debug(`>>> Entering readLineBreaks(range=${range},lineDomNode=${lineDomNode},lineContent=${lineContent},charOffsets=${charOffsets})`);
+		consoleObservableLogger.debug(`<<< Exiting readLineBreaks(range=${range},lineDomNode=${lineDomNode},lineContent=${lineContent},charOffsets=${charOffsets})`);
 		return null;
 	}
 	const spans = <HTMLSpanElement[]>Array.prototype.slice.call(lineDomNode.children, 0);
+	consoleObservableLogger.debug(`readLineBreaks(range=${range},lineDomNode=${lineDomNode},lineContent=${lineContent},charOffsets=${charOffsets}): spans → ${spans}`);
 
 	const breakOffsets: number[] = [];
 	try {
@@ -321,11 +333,15 @@ function readLineBreaks(range: Range, lineDomNode: HTMLDivElement, lineContent: 
 
 function discoverBreaks(range: Range, spans: HTMLSpanElement[], charOffsets: number[], low: number, lowRects: DOMRectList | null, high: number, highRects: DOMRectList | null, result: number[]): void {
 	if (low === high) {
+		consoleObservableLogger.debug(`>>> Entering discoverBreaks(range=${range},spans=${spans},charOffsets=${charOffsets},low=${low},lowRects=${lowRects},high=${high},highRects=${highRects},result=${result})`);
+		consoleObservableLogger.debug(`<<< Exiting discoverBreaks(range=${range},spans=${spans},charOffsets=${charOffsets},low=${low},lowRects=${lowRects},high=${high},highRects=${highRects},result=${result})`);
 		return;
 	}
 
 	lowRects = lowRects || readClientRect(range, spans, charOffsets[low], charOffsets[low + 1]);
 	highRects = highRects || readClientRect(range, spans, charOffsets[high], charOffsets[high + 1]);
+	consoleObservableLogger.debug(`discoverBreaks(range=${range},spans=${spans},charOffsets=${charOffsets},low=${low},lowRects=${lowRects},high=${high},highRects=${highRects},result=${result}): lowRects → ${lowRects}`);
+	consoleObservableLogger.debug(`discoverBreaks(range=${range},spans=${spans},charOffsets=${charOffsets},low=${low},lowRects=${lowRects},high=${high},highRects=${highRects},result=${result}): highRects → ${highRects}`);
 
 	if (Math.abs(lowRects[0].top - highRects[0].top) <= 0.1) {
 		// same line
@@ -340,13 +356,17 @@ function discoverBreaks(range: Range, spans: HTMLSpanElement[], charOffsets: num
 	}
 
 	const mid = low + ((high - low) / 2) | 0;
+	consoleObservableLogger.debug(`discoverBreaks(range=${range},spans=${spans},charOffsets=${charOffsets},low=${low},lowRects=${lowRects},high=${high},highRects=${highRects},result=${result}): mid → ${mid}`);
 	const midRects = readClientRect(range, spans, charOffsets[mid], charOffsets[mid + 1]);
+	consoleObservableLogger.debug(`discoverBreaks(range=${range},spans=${spans},charOffsets=${charOffsets},low=${low},lowRects=${lowRects},high=${high},highRects=${highRects},result=${result}): midRects → ${midRects}`);
 	discoverBreaks(range, spans, charOffsets, low, lowRects, mid, midRects, result);
 	discoverBreaks(range, spans, charOffsets, mid, midRects, high, highRects, result);
 }
 
 function readClientRect(range: Range, spans: HTMLSpanElement[], startOffset: number, endOffset: number): DOMRectList {
+	consoleObservableLogger.debug(`>>> Entering readClientRect(range=${range},spans=${spans},startOffset=${startOffset},endOffset=${endOffset})`);
 	range.setStart(spans[(startOffset / Constants.SPAN_MODULO_LIMIT) | 0].firstChild!, startOffset % Constants.SPAN_MODULO_LIMIT);
 	range.setEnd(spans[(endOffset / Constants.SPAN_MODULO_LIMIT) | 0].firstChild!, endOffset % Constants.SPAN_MODULO_LIMIT);
+	consoleObservableLogger.debug(`<<< Exiting readClientRect(range=${range},spans=${spans},startOffset=${startOffset},endOffset=${endOffset})`);
 	return range.getClientRects();
 }

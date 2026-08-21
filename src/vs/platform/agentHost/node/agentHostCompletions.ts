@@ -8,6 +8,7 @@ import { Disposable, IDisposable, toDisposable } from '../../../base/common/life
 import { ILogService } from '../../log/common/log.js';
 import { createDecorator } from '../../instantiation/common/instantiation.js';
 import type { CompletionItem, CompletionItemKind, CompletionsParams, CompletionsResult } from '../common/state/protocol/commands.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 
 export const IAgentHostCompletions = createDecorator<IAgentHostCompletions>('agentHostCompletions');
 
@@ -107,7 +108,9 @@ export class AgentHostCompletions extends Disposable implements IAgentHostComple
 	}
 
 	registerProvider(provider: IAgentHostCompletionItemProvider): IDisposable {
+		consoleObservableLogger.debug(`>>> Entering registerProvider(provider=${provider})`);
 		this._providers.add(provider);
+		consoleObservableLogger.debug(`<<< Exiting registerProvider(provider=${provider})`);
 		return toDisposable(() => this._providers.delete(provider));
 	}
 

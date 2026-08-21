@@ -8,6 +8,7 @@ import type { IAgentHostClientTelemetryContext } from '../common/agentHostTeleme
 import type { ChatInputCompletedAction } from '../common/state/sessionActions.js';
 import { ChatInputAnswerState, ChatInputAnswerValueKind, ChatInputQuestionKind, ChatInputRequestPurpose, ChatInputResponseKind, ResponsePartKind, isAhpChatChannel, parseRequiredSessionUriFromChatUri, type ChatInputAnswer, type ChatInputQuestion, type ChatInputRequest, type ChatState } from '../common/state/sessionState.js';
 import type { AgentHostTelemetryReporter } from './agentHostTelemetryReporter.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 
 interface IInputRequestTiming {
 	readonly stopWatch: Pick<StopWatch, 'elapsed'>;
@@ -32,14 +33,19 @@ export class AgentHostInputRequestTracker {
 
 	inputRequested(provider: string, session: string, turnId: string, request: ChatInputRequest): void {
 		const key = this._key(session, request.id);
+		consoleObservableLogger.warn(`inputRequested(provider=${provider},session=${session},turnId=${turnId},request=${request}): key → ${key}`);
 		if (request.purpose !== ChatInputRequestPurpose.AskUser) {
+			consoleObservableLogger.debug(`>>> Entering inputRequested(provider=${provider},session=${session},turnId=${turnId},request=${request})`);
 			this._pending.delete(key);
+			consoleObservableLogger.debug(`<<< Exiting inputRequested(provider=${provider},session=${session},turnId=${turnId},request=${request})`);
 			return;
 		}
 
 		const existing = this._pending.get(key);
+		consoleObservableLogger.debug(`inputRequested(provider=${provider},session=${session},turnId=${turnId},request=${request}): existing → ${existing}`);
 		if (existing) {
 			existing.request = request;
+			consoleObservableLogger.debug(`inputRequested(provider=${provider},session=${session},turnId=${turnId},request=${request}): existing.request → ${existing.request}`);
 			return;
 		}
 
@@ -54,8 +60,12 @@ export class AgentHostInputRequestTracker {
 
 	inputCompleted(session: string, action: ChatInputCompletedAction, state: ChatState | undefined): void {
 		const key = this._key(session, action.requestId);
+		consoleObservableLogger.warn(`inputCompleted(session=${session},action=${action},state=${state}): key → ${key}`);
 		const timing = this._pending.get(key);
+		consoleObservableLogger.debug(`inputCompleted(session=${session},action=${action},state=${state}): timing → ${timing}`);
 		if (!timing) {
+			consoleObservableLogger.debug(`>>> Entering inputCompleted(session=${session},action=${action},state=${state})`);
+			consoleObservableLogger.debug(`<<< Exiting inputCompleted(session=${session},action=${action},state=${state})`);
 			return;
 		}
 		this._pending.delete(key);
@@ -94,39 +104,52 @@ export class AgentHostInputRequestTracker {
 
 	clearTurn(session: string, turnId: string): void {
 		for (const [key, timing] of this._pending) {
+			consoleObservableLogger.debug(`>>> Entering clearTurn(session=${session},turnId=${turnId})`);
 			if (timing.session === session && timing.turnId === turnId) {
 				this._pending.delete(key);
+				consoleObservableLogger.debug(`<<< Exiting clearTurn(session=${session},turnId=${turnId})`);
 			}
 		}
 	}
 
 	clearChat(session: string): void {
 		for (const [key, timing] of this._pending) {
+			consoleObservableLogger.debug(`>>> Entering clearChat(session=${session})`);
 			if (timing.session === session) {
 				this._pending.delete(key);
+				consoleObservableLogger.debug(`<<< Exiting clearChat(session=${session})`);
 			}
 		}
 	}
 
 	clearAgentSession(session: string): void {
 		for (const [key, timing] of this._pending) {
+			consoleObservableLogger.debug(`>>> Entering clearAgentSession(session=${session})`);
 			const owningSession = isAhpChatChannel(timing.session) ? parseRequiredSessionUriFromChatUri(timing.session) : timing.session;
 			if (owningSession === session) {
+				consoleObservableLogger.debug(`clearAgentSession(session=${session}): owningSession → ${owningSession}`);
 				this._pending.delete(key);
+				consoleObservableLogger.debug(`<<< Exiting clearAgentSession(session=${session})`);
 			}
 		}
 	}
 
 	clear(): void {
+		consoleObservableLogger.debug('>>> Entering clear()');
 		this._pending.clear();
+		consoleObservableLogger.debug('<<< Exiting clear()');
 	}
 
 	private _isAnswered(answer: ChatInputAnswer | undefined): answer is Exclude<ChatInputAnswer, { state: ChatInputAnswerState.Skipped }> {
+		consoleObservableLogger.debug(`>>> Entering _isAnswered(answer=${answer})`);
+		consoleObservableLogger.debug(`<<< Exiting _isAnswered(answer=${answer})`);
 		return answer !== undefined && answer.state !== ChatInputAnswerState.Skipped;
 	}
 
 	private _isFreeTextAnswer(answer: ChatInputAnswer | undefined): boolean {
 		if (!this._isAnswered(answer)) {
+			consoleObservableLogger.debug(`>>> Entering _isFreeTextAnswer(answer=${answer})`);
+			consoleObservableLogger.debug(`<<< Exiting _isFreeTextAnswer(answer=${answer})`);
 			return false;
 		}
 		if (answer.value.kind === ChatInputAnswerValueKind.Text) {
@@ -138,6 +161,8 @@ export class AgentHostInputRequestTracker {
 
 	private _recommendedOptions(question: ChatInputQuestion): readonly string[] {
 		if (question.kind !== ChatInputQuestionKind.SingleSelect && question.kind !== ChatInputQuestionKind.MultiSelect) {
+			consoleObservableLogger.debug(`>>> Entering _recommendedOptions(question=${question})`);
+		consoleObservableLogger.debug(`<<< Exiting _recommendedOptions(question=${question})`);
 			return [];
 		}
 		return question.options.filter(option => option.recommended).map(option => option.id);
@@ -145,9 +170,12 @@ export class AgentHostInputRequestTracker {
 
 	private _isRecommendedSelected(question: ChatInputQuestion, answer: ChatInputAnswer | undefined): boolean {
 		if (!this._isAnswered(answer)) {
+			consoleObservableLogger.debug(`>>> Entering _isRecommendedSelected(question=${question},answer=${answer})`);
+			consoleObservableLogger.debug(`<<< Exiting _isRecommendedSelected(question=${question},answer=${answer})`);
 			return false;
 		}
 		const recommended = this._recommendedOptions(question);
+		consoleObservableLogger.debug(`_isRecommendedSelected(question=${question},answer=${answer}): recommended → ${recommended}`);
 		if (answer.value.kind === ChatInputAnswerValueKind.Selected) {
 			return recommended.includes(answer.value.value);
 		}
@@ -158,6 +186,8 @@ export class AgentHostInputRequestTracker {
 	}
 
 	private _key(session: string, requestId: string): string {
+		consoleObservableLogger.debug(`>>> Entering _key(session=${session},requestId=${requestId})`);
+		consoleObservableLogger.debug(`<<< Exiting _key(session=${session},requestId=${requestId})`);
 		return `${session}\0${requestId}`;
 	}
 }

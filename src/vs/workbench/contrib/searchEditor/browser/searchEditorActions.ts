@@ -6,6 +6,7 @@
 import { Schemas } from '../../../../base/common/network.js';
 import { URI } from '../../../../base/common/uri.js';
 import './media/searchEditor.css';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { ICodeEditor, isDiffEditor } from '../../../../editor/browser/editorBrowser.js';
 import { IEditorOptions } from '../../../../editor/common/config/editorOptions.js';
 import { IConfigurationService } from '../../../../platform/configuration/common/configuration.js';
@@ -28,58 +29,86 @@ import { ISearchConfigurationProperties } from '../../../services/search/common/
 import { ISearchResult } from '../../search/browser/searchTreeModel/searchTreeCommon.js';
 
 export const toggleSearchEditorCaseSensitiveCommand = (accessor: ServicesAccessor) => {
+	consoleObservableLogger.debug(`>>> Entering toggleSearchEditorCaseSensitiveCommand(accessor=${accessor})`);
 	const editorService = accessor.get(IEditorService);
 	const input = editorService.activeEditor;
+	consoleObservableLogger.debug(`toggleSearchEditorCaseSensitiveCommand(accessor=${accessor}): editorService → ${editorService}`);
+	consoleObservableLogger.debug(`toggleSearchEditorCaseSensitiveCommand(accessor=${accessor}): input → ${input}`);
 	if (input instanceof SearchEditorInput) {
 		(editorService.activeEditorPane as SearchEditor).toggleCaseSensitive();
+		consoleObservableLogger.debug(`<<< Exiting toggleSearchEditorCaseSensitiveCommand(accessor=${accessor})`);
 	}
 };
 
 export const toggleSearchEditorWholeWordCommand = (accessor: ServicesAccessor) => {
+	consoleObservableLogger.debug(`>>> Entering toggleSearchEditorWholeWordCommand(accessor=${accessor})`);
 	const editorService = accessor.get(IEditorService);
 	const input = editorService.activeEditor;
+	consoleObservableLogger.debug(`toggleSearchEditorWholeWordCommand(accessor=${accessor}): editorService → ${editorService}`);
+	consoleObservableLogger.debug(`toggleSearchEditorWholeWordCommand(accessor=${accessor}): input → ${input}`);
 	if (input instanceof SearchEditorInput) {
 		(editorService.activeEditorPane as SearchEditor).toggleWholeWords();
+		consoleObservableLogger.debug(`<<< Exiting toggleSearchEditorWholeWordCommand(accessor=${accessor})`);
 	}
 };
 
 export const toggleSearchEditorRegexCommand = (accessor: ServicesAccessor) => {
+	consoleObservableLogger.debug(`>>> Entering toggleSearchEditorRegexCommand(accessor=${accessor})`);
 	const editorService = accessor.get(IEditorService);
 	const input = editorService.activeEditor;
+	consoleObservableLogger.debug(`toggleSearchEditorRegexCommand(accessor=${accessor}): editorService → ${editorService}`);
+	consoleObservableLogger.debug(`toggleSearchEditorRegexCommand(accessor=${accessor}): input → ${input}`);
 	if (input instanceof SearchEditorInput) {
 		(editorService.activeEditorPane as SearchEditor).toggleRegex();
+		consoleObservableLogger.debug(`<<< Exiting toggleSearchEditorRegexCommand(accessor=${accessor})`);
 	}
 };
 
 export const toggleSearchEditorContextLinesCommand = (accessor: ServicesAccessor) => {
+	consoleObservableLogger.debug(`>>> Entering toggleSearchEditorContextLinesCommand(accessor=${accessor})`);
 	const editorService = accessor.get(IEditorService);
 	const input = editorService.activeEditor;
+	consoleObservableLogger.debug(`toggleSearchEditorContextLinesCommand(accessor=${accessor}): editorService → ${editorService}`);
+	consoleObservableLogger.debug(`toggleSearchEditorContextLinesCommand(accessor=${accessor}): input → ${input}`);
 	if (input instanceof SearchEditorInput) {
 		(editorService.activeEditorPane as SearchEditor).toggleContextLines();
+		consoleObservableLogger.debug(`<<< Exiting toggleSearchEditorContextLinesCommand(accessor=${accessor})`);
 	}
 };
 
 export const modifySearchEditorContextLinesCommand = (accessor: ServicesAccessor, increase: boolean) => {
+	consoleObservableLogger.debug(`>>> Entering modifySearchEditorContextLinesCommand(accessor=${accessor},increase=${increase})`);
 	const editorService = accessor.get(IEditorService);
 	const input = editorService.activeEditor;
+	consoleObservableLogger.debug(`modifySearchEditorContextLinesCommand(accessor=${accessor},increase=${increase}): editorService → ${editorService}`);
+	consoleObservableLogger.debug(`modifySearchEditorContextLinesCommand(accessor=${accessor},increase=${increase}): input → ${input}`);
 	if (input instanceof SearchEditorInput) {
 		(editorService.activeEditorPane as SearchEditor).modifyContextLines(increase);
+		consoleObservableLogger.debug(`<<< Exiting modifySearchEditorContextLinesCommand(accessor=${accessor},increase=${increase})`);
 	}
 };
 
 export const selectAllSearchEditorMatchesCommand = (accessor: ServicesAccessor) => {
+	consoleObservableLogger.debug(`>>> Entering selectAllSearchEditorMatchesCommand(accessor=${accessor})`);
 	const editorService = accessor.get(IEditorService);
 	const input = editorService.activeEditor;
+	consoleObservableLogger.debug(`selectAllSearchEditorMatchesCommand(accessor=${accessor}): editorService → ${editorService}`);
+	consoleObservableLogger.debug(`selectAllSearchEditorMatchesCommand(accessor=${accessor}): input → ${input}`);
 	if (input instanceof SearchEditorInput) {
 		(editorService.activeEditorPane as SearchEditor).focusAllResults();
+		consoleObservableLogger.debug(`<<< Exiting selectAllSearchEditorMatchesCommand(accessor=${accessor})`);
 	}
 };
 
 export async function openSearchEditor(accessor: ServicesAccessor): Promise<void> {
 	const viewsService = accessor.get(IViewsService);
+	consoleObservableLogger.debug(`openSearchEditor(accessor=${accessor}): viewsService → ${viewsService}`);
 	const instantiationService = accessor.get(IInstantiationService);
+	consoleObservableLogger.debug(`openSearchEditor(accessor=${accessor}): instantiationService → ${instantiationService}`);
 	const searchView = getSearchView(viewsService);
+	consoleObservableLogger.debug(`openSearchEditor(accessor=${accessor}): searchView → ${searchView}`);
 	if (searchView) {
+		consoleObservableLogger.debug(`>>> Entering openSearchEditor(accessor=${accessor})`);
 		await instantiationService.invokeFunction(openNewSearchEditor, {
 			filesToInclude: searchView.searchIncludePattern.getValue(),
 			onlyOpenEditors: searchView.searchIncludePattern.onlySearchInOpenEditors(),

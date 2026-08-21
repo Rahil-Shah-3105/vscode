@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -15,7 +16,10 @@ export async function resolveMachineId(stateService: IStateReadService, logServi
 	// We cache the machineId for faster lookups
 	// and resolve it only once initially if not cached or we need to replace the macOS iBridge device
 	let machineId = stateService.getItem<string>(machineIdKey);
+	consoleObservableLogger.debug(`resolveMachineId(stateService=${stateService},logService=${logService}): machineId → ${machineId}`);
 	if (typeof machineId !== 'string' || (isMacintosh && machineId === '6c9d2bc8f91b89624add29c0abeae7fb42bf539fa1cdb2e3e57cd668fa9bcead')) {
+		consoleObservableLogger.debug(`>>> Entering resolveMachineId(stateService=${stateService},logService=${logService})`);
+		consoleObservableLogger.debug(`<<< Exiting resolveMachineId(stateService=${stateService},logService=${logService})`);
 		machineId = await getMachineId(logService.error.bind(logService));
 	}
 
@@ -24,7 +28,10 @@ export async function resolveMachineId(stateService: IStateReadService, logServi
 
 export async function resolveSqmId(stateService: IStateReadService, logService: ILogService): Promise<string> {
 	let sqmId = stateService.getItem<string>(sqmIdKey);
+	consoleObservableLogger.debug(`resolveSqmId(stateService=${stateService},logService=${logService}): sqmId → ${sqmId}`);
 	if (typeof sqmId !== 'string') {
+		consoleObservableLogger.debug(`>>> Entering resolveSqmId(stateService=${stateService},logService=${logService})`);
+		consoleObservableLogger.debug(`<<< Exiting resolveSqmId(stateService=${stateService},logService=${logService})`);
 		sqmId = await getSqmMachineId(logService.error.bind(logService));
 	}
 
@@ -34,6 +41,7 @@ export async function resolveSqmId(stateService: IStateReadService, logService: 
 export async function resolveDevDeviceId(stateService: IStateReadService, logService: ILogService): Promise<string> {
 	let devDeviceId = stateService.getItem<string>(devDeviceIdKey);
 	if (typeof devDeviceId !== 'string') {
+		consoleObservableLogger.debug(`>>> Entering resolveDevDeviceId(stateService=${stateService},logService=${logService})`);
 		devDeviceId = await getDevDeviceId(logService.error.bind(logService));
 	}
 	return stripUTF8BOM(devDeviceId);

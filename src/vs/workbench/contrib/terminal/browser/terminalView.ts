@@ -7,6 +7,7 @@ import * as nls from '../../../../nls.js';
 import * as dom from '../../../../base/browser/dom.js';
 import * as domStylesheetsJs from '../../../../base/browser/domStylesheets.js';
 import * as cssJs from '../../../../base/browser/cssValue.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { Action, IAction } from '../../../../base/common/actions.js';
 import { IConfigurationService } from '../../../../platform/configuration/common/configuration.js';
 import { IContextMenuService, IContextViewService } from '../../../../platform/contextview/browser/contextView.js';
@@ -133,19 +134,26 @@ export class TerminalViewPane extends ViewPane {
 	}
 
 	private _updateForShellIntegration(container: HTMLElement) {
+		consoleObservableLogger.debug(`>>> Entering _updateForShellIntegration(container=${container})`);
 		container.classList.toggle('shell-integration', this._gutterDecorationsEnabled());
+		consoleObservableLogger.debug(`<<< Exiting _updateForShellIntegration(container=${container})`);
 	}
 
 	private _gutterDecorationsEnabled(): boolean {
+		consoleObservableLogger.debug('>>> Entering _gutterDecorationsEnabled()');
 		const decorationsEnabled = this._configurationService.getValue(TerminalSettingId.ShellIntegrationDecorationsEnabled);
+		consoleObservableLogger.debug(`_gutterDecorationsEnabled(): decorationsEnabled → ${decorationsEnabled}`);
+		consoleObservableLogger.debug('<<< Exiting _gutterDecorationsEnabled()');
 		return (decorationsEnabled === 'both' || decorationsEnabled === 'gutter') && this._configurationService.getValue(TerminalSettingId.ShellIntegrationEnabled);
 	}
 
 	private _initializeTerminal(checkRestoredTerminals: boolean) {
+		consoleObservableLogger.debug(`>>> Entering _initializeTerminal(checkRestoredTerminals=${checkRestoredTerminals})`);
 		if (this.isBodyVisible() && this._terminalService.isProcessSupportRegistered && this._terminalService.connectionState === TerminalConnectionState.Connected) {
 			const wasInitialized = this._isInitialized;
 			this._isInitialized = true;
 
+			consoleObservableLogger.debug(`_initializeTerminal(checkRestoredTerminals=${checkRestoredTerminals}): this._isInitialized → ${this._isInitialized}`);
 			let hideOnStartup: 'never' | 'whenEmpty' | 'always' = 'never';
 			if (!wasInitialized) {
 				hideOnStartup = this._configurationService.getValue(TerminalSettingId.HideOnStartup);
@@ -155,6 +163,7 @@ export class TerminalViewPane extends ViewPane {
 			}
 
 			let shouldCreate = this._terminalGroupService.groups.length === 0;
+			consoleObservableLogger.debug(`_initializeTerminal(checkRestoredTerminals=${checkRestoredTerminals}): shouldCreate → ${shouldCreate}`);
 			// When triggered just after reconnection, also check there are no groups that could be
 			// getting restored currently
 			if (checkRestoredTerminals) {
@@ -168,6 +177,7 @@ export class TerminalViewPane extends ViewPane {
 					case 'never':
 						this._isTerminalBeingCreated = true;
 						this._terminalService.createTerminal({ location: TerminalLocation.Panel }).finally(() => this._isTerminalBeingCreated = false);
+						consoleObservableLogger.debug(`_initializeTerminal(checkRestoredTerminals=${checkRestoredTerminals}): this._isTerminalBeingCreated → ${this._isTerminalBeingCreated}`);
 						break;
 					case 'whenEmpty':
 						if (this._terminalService.restoredGroupCount === 0) {
@@ -183,6 +193,7 @@ export class TerminalViewPane extends ViewPane {
 				this._terminalService.createTerminal({ location: TerminalLocation.Panel }).finally(() => this._isTerminalBeingCreated = false);
 			}
 		}
+		consoleObservableLogger.debug(`<<< Exiting _initializeTerminal(checkRestoredTerminals=${checkRestoredTerminals})`);
 	}
 
 	// eslint-disable-next-line @typescript-eslint/naming-convention
@@ -190,10 +201,13 @@ export class TerminalViewPane extends ViewPane {
 		super.renderBody(container);
 
 		if (!this._parentDomElement) {
+			consoleObservableLogger.debug(`>>> Entering renderBody(container=${container})`);
+			consoleObservableLogger.debug(`<<< Exiting renderBody(container=${container})`);
 			this._updateForShellIntegration(container);
 		}
 		this._parentDomElement = container;
 		this._parentDomElement.classList.add('integrated-terminal');
+		consoleObservableLogger.debug(`renderBody(container=${container}): this._parentDomElement → ${this._parentDomElement}`);
 		domStylesheetsJs.createStyleSheet(this._parentDomElement);
 		this._instantiationService.createInstance(TerminalThemeIconStyle, this._parentDomElement);
 
@@ -236,6 +250,8 @@ export class TerminalViewPane extends ViewPane {
 
 	private _createTabsView(): void {
 		if (!this._parentDomElement) {
+			consoleObservableLogger.debug('>>> Entering _createTabsView()');
+			consoleObservableLogger.debug('<<< Exiting _createTabsView()');
 			return;
 		}
 		this._terminalTabbedView = this._register(this.instantiationService.createInstance(TerminalTabbedView, this._parentDomElement));
@@ -243,8 +259,10 @@ export class TerminalViewPane extends ViewPane {
 
 	// eslint-disable-next-line @typescript-eslint/naming-convention
 	protected override layoutBody(height: number, width: number): void {
+		consoleObservableLogger.debug(`>>> Entering layoutBody(height=${height},width=${width})`);
 		super.layoutBody(height, width);
 		this._terminalTabbedView?.layout(width, height);
+		consoleObservableLogger.debug(`<<< Exiting layoutBody(height=${height},width=${width})`);
 	}
 
 	override createActionViewItem(action: Action, options: IBaseActionViewItemOptions): IActionViewItem | undefined {
@@ -256,13 +274,20 @@ export class TerminalViewPane extends ViewPane {
 				const panelOnlySplitAction = store.add(new class extends Action {
 					constructor() {
 						super(action.id, action.label, action.class, action.enabled);
+						consoleObservableLogger.debug('>>> Entering constructor()');
 						this.checked = action.checked;
+						consoleObservableLogger.debug(`createActionViewItem(action=${action},options=${options}): store → ${store}`);
 						this.tooltip = action.tooltip;
+						consoleObservableLogger.debug('<<< Exiting constructor()');
 					}
 					override async run() {
+						consoleObservableLogger.debug('>>> Entering run()');
 						const instance = that._terminalGroupService.activeInstance;
+						consoleObservableLogger.debug(`createActionViewItem(action=${action},options=${options}): this.checked → ${this.checked}`);
 						if (instance) {
+							consoleObservableLogger.debug(`run(): instance → ${instance}`);
 							const newInstance = await that._terminalService.createTerminal({ location: { parentTerminal: instance } });
+							consoleObservableLogger.debug(`run(): newInstance → ${newInstance}`);
 							return newInstance?.focusWhenReady();
 						}
 						return;
@@ -273,6 +298,7 @@ export class TerminalViewPane extends ViewPane {
 				return item;
 			}
 			case TerminalCommandId.SwitchTerminal: {
+				consoleObservableLogger.debug(`createActionViewItem(action=${action},options=${options}): this.tooltip → ${this.tooltip}`);
 				const item = this._instantiationService.createInstance(SwitchTerminalActionViewItem, action);
 				this._actionDisposables.set(action.id, item);
 				return item;
@@ -281,6 +307,7 @@ export class TerminalViewPane extends ViewPane {
 				if (action instanceof MenuItemAction) {
 					const actions = getFlatContextMenuActions(this._singleTabMenu.getActions({ shouldForwardArgs: true }));
 					const item = this._instantiationService.createInstance(SingleTerminalTabActionViewItem, action, actions);
+					consoleObservableLogger.debug(`createActionViewItem(action=${action},options=${options}): item → ${item}`);
 					this._actionDisposables.set(action.id, item);
 					return item;
 				}
@@ -295,8 +322,10 @@ export class TerminalViewPane extends ViewPane {
 						getKeyBinding: (action: IAction) => this._keybindingService.lookupKeybinding(action.id, this._contextKeyService)
 					});
 					this._newDropdown.value?.update(actions.dropdownAction, actions.dropdownMenuActions);
+					consoleObservableLogger.debug(`createActionViewItem(action=${action},options=${options}): actions → ${actions}`);
 					return this._newDropdown.value;
 				}
+			consoleObservableLogger.debug(`<<< Exiting createActionViewItem(action=${action},options=${options})`);
 			}
 		}
 		return super.createActionViewItem(action, options);
@@ -307,27 +336,37 @@ export class TerminalViewPane extends ViewPane {
 		try {
 			defaultProfileName = this._terminalProfileService.getDefaultProfileName();
 		} catch (e) {
+			consoleObservableLogger.debug('>>> Entering _getDefaultProfileName()');
+			consoleObservableLogger.debug('<<< Exiting _getDefaultProfileName()');
 			defaultProfileName = this._terminalProfileResolverService.defaultProfileName;
 		}
+		consoleObservableLogger.debug(`_getDefaultProfileName(): defaultProfileName → ${defaultProfileName}`);
 		return defaultProfileName!;
 	}
 
 	private _getKeybindingLabel(action: IAction): string | undefined {
+		consoleObservableLogger.debug(`>>> Entering _getKeybindingLabel(action=${action})`);
+		consoleObservableLogger.debug(`<<< Exiting _getKeybindingLabel(action=${action})`);
 		return this._keybindingService.lookupKeybinding(action.id)?.getLabel() ?? undefined;
 	}
 
 	private _updateTabActionBar(profiles: ITerminalProfile[]): void {
+		consoleObservableLogger.debug(`>>> Entering _updateTabActionBar(profiles=${profiles})`);
 		this._disposableStore.clear();
 		const actions = getTerminalActionBarArgs(TerminalLocation.Panel, profiles, this._getDefaultProfileName(), this._terminalProfileService.contributedProfiles, this._terminalService, this._dropdownMenu, this._disposableStore);
+		consoleObservableLogger.debug(`_updateTabActionBar(profiles=${profiles}): actions → ${actions}`);
 		this._newDropdown.value?.update(actions.dropdownAction, actions.dropdownMenuActions);
+		consoleObservableLogger.debug(`<<< Exiting _updateTabActionBar(profiles=${profiles})`);
 	}
 
 	override focus() {
+		consoleObservableLogger.debug('>>> Entering focus()');
 		super.focus();
 		if (this._terminalService.connectionState === TerminalConnectionState.Connected) {
 			if (this._terminalGroupService.instances.length === 0 && !this._isTerminalBeingCreated) {
 				this._isTerminalBeingCreated = true;
 				this._terminalService.createTerminal({ location: TerminalLocation.Panel }).finally(() => this._isTerminalBeingCreated = false);
+				consoleObservableLogger.debug(`focus(): this._isTerminalBeingCreated → ${this._isTerminalBeingCreated}`);
 			}
 			this._terminalGroupService.showPanel(true);
 			return;
@@ -345,13 +384,18 @@ export class TerminalViewPane extends ViewPane {
 				this._store.delete(listener);
 			}));
 		}
+		consoleObservableLogger.debug('<<< Exiting focus()');
 	}
 
 	private _hasWelcomeScreen(): boolean {
+		consoleObservableLogger.debug('>>> Entering _hasWelcomeScreen()');
+		consoleObservableLogger.debug('<<< Exiting _hasWelcomeScreen()');
 		return !this._terminalService.isProcessSupportRegistered;
 	}
 
 	override shouldShowWelcome(): boolean {
+		consoleObservableLogger.debug('>>> Entering shouldShowWelcome()');
+		consoleObservableLogger.debug('<<< Exiting shouldShowWelcome()');
 		return this._hasWelcomeScreen() && this._terminalService.instances.length === 0;
 	}
 }
@@ -366,6 +410,7 @@ class SwitchTerminalActionViewItem extends SelectActionViewItem {
 		@IConfigurationService configurationService: IConfigurationService,
 	) {
 		super(null, action, getTerminalSelectOpenItems(_terminalService, _terminalGroupService), _terminalGroupService.activeGroupIndex, contextViewService, defaultSelectBoxStyles, { ariaLabel: nls.localize('terminals', 'Open Terminals.'), optionsAsChildren: true, useCustomDrawn: !hasNativeContextMenu(configurationService) });
+		consoleObservableLogger.debug(`>>> Entering constructor(action=${action},_terminalService=${_terminalService},_terminalGroupService=${_terminalGroupService},contextViewService=${contextViewService},terminalProfileService=${terminalProfileService},configurationService=${configurationService})`);
 		this._register(_terminalService.onDidChangeInstances(() => this._updateItems(), this));
 		this._register(_terminalService.onDidChangeActiveGroup(() => this._updateItems(), this));
 		this._register(_terminalService.onDidChangeActiveInstance(() => this._updateItems(), this));
@@ -374,25 +419,33 @@ class SwitchTerminalActionViewItem extends SelectActionViewItem {
 		this._register(_terminalService.onDidChangeConnectionState(() => this._updateItems(), this));
 		this._register(terminalProfileService.onDidChangeAvailableProfiles(() => this._updateItems(), this));
 		this._register(_terminalService.onAnyInstancePrimaryStatusChange(() => this._updateItems(), this));
+		consoleObservableLogger.debug(`<<< Exiting constructor(action=${action},_terminalService=${_terminalService},_terminalGroupService=${_terminalGroupService},contextViewService=${contextViewService},terminalProfileService=${terminalProfileService},configurationService=${configurationService})`);
 	}
 
 	override render(container: HTMLElement): void {
+		consoleObservableLogger.debug(`>>> Entering render(container=${container})`);
 		super.render(container);
 		container.classList.add('switch-terminal');
 		container.style.borderColor = asCssVariable(selectBorder);
+		consoleObservableLogger.debug(`<<< Exiting render(container=${container})`);
 	}
 
 	private _updateItems(): void {
+		consoleObservableLogger.debug('>>> Entering _updateItems()');
 		const options = getTerminalSelectOpenItems(this._terminalService, this._terminalGroupService);
+		consoleObservableLogger.debug(`_updateItems(): options → ${options}`);
 		this.setOptions(options, this._terminalGroupService.activeGroupIndex);
+		consoleObservableLogger.debug('<<< Exiting _updateItems()');
 	}
 }
 
 function getTerminalSelectOpenItems(terminalService: ITerminalService, terminalGroupService: ITerminalGroupService): ISelectOptionItem[] {
 	let items: ISelectOptionItem[];
 	if (terminalService.connectionState === TerminalConnectionState.Connected) {
+		consoleObservableLogger.debug(`>>> Entering getTerminalSelectOpenItems(terminalService=${terminalService},terminalGroupService=${terminalGroupService})`);
 		items = terminalGroupService.getGroupLabels().map(label => {
 			return { text: label };
+		consoleObservableLogger.debug(`<<< Exiting getTerminalSelectOpenItems(terminalService=${terminalService},terminalGroupService=${terminalGroupService})`);
 		});
 	} else {
 		items = [{ text: nls.localize('terminalConnectingLabel', "Starting...") }];
@@ -451,11 +504,14 @@ class SingleTerminalTabActionViewItem extends MenuEntryActionViewItem {
 
 		// Clean up on dispose
 		this._register(toDisposable(() => dispose(this._elementDisposables)));
+		consoleObservableLogger.debug(`<<< Exiting constructor(action=${action},_actions=${_actions},keybindingService=${keybindingService},notificationService=${notificationService},contextKeyService=${contextKeyService},themeService=${themeService},_terminalService=${_terminalService},_terminaConfigurationService=${_terminaConfigurationService},_terminalGroupService=${_terminalGroupService},contextMenuService=${contextMenuService},_commandService=${_commandService},_instantiationService=${_instantiationService},_accessibilityService=${_accessibilityService})`);
 	}
 
 	override async onClick(event: MouseEvent): Promise<void> {
 		this._terminalGroupService.lastAccessedMenu = 'inline-tab';
 		if (event.altKey && this._menuItemAction.alt) {
+			consoleObservableLogger.debug(`>>> Entering onClick(event=${event})`);
+			consoleObservableLogger.debug(`<<< Exiting onClick(event=${event})`);
 			this._commandService.executeCommand(this._menuItemAction.alt.id, { location: TerminalLocation.Panel } satisfies ICreateTerminalOptions);
 		} else {
 			this._openContextMenu();
@@ -466,6 +522,7 @@ class SingleTerminalTabActionViewItem extends MenuEntryActionViewItem {
 	protected override updateLabel(e?: ITerminalInstance): void {
 		// Only update if it's the active instance
 		if (e && e !== this._terminalGroupService.activeInstance) {
+			consoleObservableLogger.debug(`>>> Entering updateLabel(e=${e})`);
 			return;
 		}
 
@@ -499,17 +556,21 @@ class SingleTerminalTabActionViewItem extends MenuEntryActionViewItem {
 		if (this.label) {
 			const label = this.label;
 			const instance = this._terminalGroupService.activeInstance;
+			consoleObservableLogger.debug(`updateLabel(e=${e}): instance → ${instance}`);
 			if (!instance) {
 				dom.reset(label, '');
 				return;
 			}
 			label.classList.add('single-terminal-tab');
 			let colorStyle = '';
+			consoleObservableLogger.debug(`updateLabel(e=${e}): colorStyle → ${colorStyle}`);
 			const primaryStatus = instance.statusList.primary;
 			if (primaryStatus) {
 				const colorKey = getColorForSeverity(primaryStatus.severity);
+				consoleObservableLogger.debug(`updateLabel(e=${e}): colorKey → ${colorKey}`);
 				this._themeService.getColorTheme();
 				const foundColor = this._themeService.getColorTheme().getColor(colorKey);
+				consoleObservableLogger.debug(`updateLabel(e=${e}): foundColor → ${foundColor}`);
 				if (foundColor) {
 					colorStyle = foundColor.toString();
 				}
@@ -522,15 +583,19 @@ class SingleTerminalTabActionViewItem extends MenuEntryActionViewItem {
 				this._altCommand = undefined;
 			}
 			if (this._color) {
+				consoleObservableLogger.debug(`updateLabel(e=${e}): this._altCommand → ${this._altCommand}`);
 				label.classList.remove(this._color);
 				this._color = undefined;
 			}
 			if (this._class) {
+				consoleObservableLogger.debug(`updateLabel(e=${e}): this._color → ${this._color}`);
 				label.classList.remove(this._class);
 				label.classList.remove('terminal-uri-icon');
 				this._class = undefined;
 			}
 			const colorClass = getColorClass(instance);
+			consoleObservableLogger.debug(`updateLabel(e=${e}): colorClass → ${colorClass}`);
+			consoleObservableLogger.debug(`updateLabel(e=${e}): this._class → ${this._class}`);
 			if (colorClass) {
 				this._color = colorClass;
 				label.classList.add(colorClass);
@@ -545,10 +610,12 @@ class SingleTerminalTabActionViewItem extends MenuEntryActionViewItem {
 				label.classList.add(this._altCommand);
 			}
 			this.updateTooltip();
+			consoleObservableLogger.debug(`updateLabel(e=${e}): uriClasses → ${uriClasses}`);
 		}
 	}
 
 	private _openContextMenu() {
+		consoleObservableLogger.debug('>>> Entering _openContextMenu()');
 		const actionRunner = new TerminalContextActionRunner();
 		this._contextMenuService.showContextMenu({
 			actionRunner,
@@ -557,6 +624,7 @@ class SingleTerminalTabActionViewItem extends MenuEntryActionViewItem {
 			// The context is always the active instance in the terminal view
 			getActionsContext: () => {
 				const instance = this._terminalGroupService.activeInstance;
+				consoleObservableLogger.debug('<<< Exiting _openContextMenu()');
 				return instance ? [new InstanceContext(instance)] : [];
 			},
 			onHide: () => actionRunner.dispose()
@@ -565,16 +633,20 @@ class SingleTerminalTabActionViewItem extends MenuEntryActionViewItem {
 }
 
 function getSingleTabLabel(accessor: ServicesAccessor, instance: ITerminalInstance | undefined, separator: string, icon?: ThemeIcon) {
+	consoleObservableLogger.debug(`>>> Entering getSingleTabLabel(accessor=${accessor},instance=${instance},separator=${separator},icon=${icon})`);
 	// Don't even show the icon if there is no title as the icon would shift around when the title
 	// is added
 	if (!instance || !instance.title) {
 		return '';
 	}
 	const iconId = ThemeIcon.isThemeIcon(instance.icon) ? instance.icon.id : accessor.get(ITerminalProfileResolverService).getDefaultIcon().id;
+	consoleObservableLogger.debug(`getSingleTabLabel(accessor=${accessor},instance=${instance},separator=${separator},icon=${icon}): iconId → ${iconId}`);
 	const label = `$(${icon?.id || iconId}) ${getSingleTabTitle(instance, separator)}`;
+	consoleObservableLogger.debug(`getSingleTabLabel(accessor=${accessor},instance=${instance},separator=${separator},icon=${icon}): label → ${label}`);
 
 	const primaryStatus = instance.statusList.primary;
 	if (!primaryStatus?.icon) {
+	consoleObservableLogger.debug(`<<< Exiting getSingleTabLabel(accessor=${accessor},instance=${instance},separator=${separator},icon=${icon})`);
 		return label;
 	}
 	return `${label} $(${primaryStatus.icon.id})`;
@@ -582,6 +654,8 @@ function getSingleTabLabel(accessor: ServicesAccessor, instance: ITerminalInstan
 
 function getSingleTabTitle(instance: ITerminalInstance | undefined, separator: string): string {
 	if (!instance) {
+		consoleObservableLogger.debug(`>>> Entering getSingleTabTitle(instance=${instance},separator=${separator})`);
+	consoleObservableLogger.debug(`<<< Exiting getSingleTabTitle(instance=${instance},separator=${separator})`);
 		return '';
 	}
 	return !instance.description ? instance.title : `${instance.title} ${separator} ${instance.description}`;
@@ -596,53 +670,65 @@ class TerminalThemeIconStyle extends Themable {
 		@ITerminalGroupService private readonly _terminalGroupService: ITerminalGroupService
 	) {
 		super(_themeService);
+		consoleObservableLogger.debug(`>>> Entering constructor(container=${container},_themeService=${_themeService},_terminalService=${_terminalService},_terminalGroupService=${_terminalGroupService})`);
 		this._registerListeners();
 		this._styleElement = domStylesheetsJs.createStyleSheet(container);
 		this._register(toDisposable(() => this._styleElement.remove()));
 		this.updateStyles();
+		consoleObservableLogger.debug(`<<< Exiting constructor(container=${container},_themeService=${_themeService},_terminalService=${_terminalService},_terminalGroupService=${_terminalGroupService})`);
 	}
 
 	private _registerListeners(): void {
+		consoleObservableLogger.debug('>>> Entering _registerListeners()');
 		this._register(this._terminalService.onAnyInstanceIconChange(() => this.updateStyles()));
 		this._register(this._terminalService.onDidChangeInstances(() => this.updateStyles()));
 		this._register(this._terminalGroupService.onDidChangeGroups(() => this.updateStyles()));
+		consoleObservableLogger.debug('<<< Exiting _registerListeners()');
 	}
 
 	override updateStyles(): void {
 		super.updateStyles();
 		const colorTheme = this._themeService.getColorTheme();
+		consoleObservableLogger.debug(`updateStyles(): colorTheme → ${colorTheme}`);
 
 		// TODO: add a rule collector to avoid duplication
 		let css = '';
+		consoleObservableLogger.debug(`updateStyles(): css → ${css}`);
 
 		// Add icons
 		for (const instance of this._terminalService.instances) {
+			consoleObservableLogger.debug('>>> Entering updateStyles()');
 			const icon = instance.icon;
 			if (!icon) {
 				continue;
 			}
 			let uri = undefined;
+			consoleObservableLogger.debug(`updateStyles(): uri → ${uri}`);
 			if (icon instanceof URI) {
 				uri = icon;
 			} else if (icon instanceof Object && hasKey(icon, { light: true, dark: true })) {
 				uri = isDark(colorTheme.type) ? icon.dark : icon.light;
 			}
 			const iconClasses = getUriClasses(instance, colorTheme.type);
+			consoleObservableLogger.debug(`updateStyles(): iconClasses → ${iconClasses}`);
 			if (uri instanceof URI && iconClasses && iconClasses.length > 1) {
 				css += (
 					`.monaco-workbench .${iconClasses[0]} .monaco-highlighted-label .codicon, .monaco-action-bar .terminal-uri-icon.single-terminal-tab.action-label:not(.alt-command) .codicon` +
 					`{background-image: ${cssJs.asCSSUrl(uri)};}`
 				);
+			consoleObservableLogger.debug('<<< Exiting updateStyles()');
 			}
 		}
 
 		// Add colors
 		for (const instance of this._terminalService.instances) {
 			const colorClass = getColorClass(instance);
+			consoleObservableLogger.debug(`updateStyles(): colorClass → ${colorClass}`);
 			if (!colorClass || !instance.color) {
 				continue;
 			}
 			const color = colorTheme.getColor(instance.color);
+			consoleObservableLogger.debug(`updateStyles(): color → ${color}`);
 			if (color) {
 				// exclude status icons (file-icon) and inline action icons (trashcan, horizontalSplit, rerunTask)
 				css += (
@@ -667,6 +753,7 @@ class SingleTabHoverDelegate implements IHoverDelegate {
 		@IStorageService private readonly _storageService: IStorageService,
 		@ITerminalGroupService private readonly _terminalGroupService: ITerminalGroupService,
 	) {
+	consoleObservableLogger.debug(`>>> Entering constructor(_configurationService=${_configurationService},_hoverService=${_hoverService},_storageService=${_storageService},_terminalGroupService=${_terminalGroupService})`);
 	}
 
 	get delay(): number {
@@ -676,11 +763,13 @@ class SingleTabHoverDelegate implements IHoverDelegate {
 	}
 
 	showHover(options: IHoverDelegateOptions, focus?: boolean) {
+		consoleObservableLogger.debug(`>>> Entering showHover(options=${options},focus=${focus})`);
 		const instance = this._terminalGroupService.activeInstance;
 		if (!instance) {
 			return;
 		}
 		const hoverInfo = getInstanceHoverInfo(instance, this._storageService);
+		consoleObservableLogger.debug(`<<< Exiting showHover(options=${options},focus=${focus})`);
 		return this._hoverService.showInstantHover({
 			...options,
 			content: hoverInfo.content,
@@ -689,6 +778,8 @@ class SingleTabHoverDelegate implements IHoverDelegate {
 	}
 
 	onDidHideHover() {
+		consoleObservableLogger.debug('>>> Entering onDidHideHover()');
 		this._lastHoverHideTime = Date.now();
+		consoleObservableLogger.debug('<<< Exiting onDidHideHover()');
 	}
 }

@@ -10,12 +10,15 @@ import { ActionType } from '../common/actions.js';
 import { TurnState, ToolCallStatus, ToolCallConfirmationReason, ToolCallCancellationReason, ToolCallContributorKind, ResponsePartKind, PendingMessageKind, type ChatState, type ToolCallState, type ResponsePart, type ToolCallResponsePart, type InputRequestResponsePart, type Turn, type PendingMessage, type ConfirmationOption, type ToolCallContributor } from './state.js';
 import { SessionStatus } from '../channels-session/state.js';
 import type { ChatAction } from '../action-origin.generated.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { softAssertNever } from '../common/reducer-helpers.js';
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
 
 /** Extracts the common base fields shared by all tool call lifecycle states. */
 function tcBase(tc: ToolCallState) {
+	consoleObservableLogger.debug(`>>> Entering tcBase(tc=${tc})`);
+	consoleObservableLogger.debug(`<<< Exiting tcBase(tc=${tc})`);
 	return {
 		toolCallId: tc.toolCallId,
 		toolName: tc.toolName,
@@ -27,6 +30,8 @@ function tcBase(tc: ToolCallState) {
 }
 
 function tcBaseWithMeta(tc: ToolCallState, meta: Record<string, unknown> | undefined) {
+	consoleObservableLogger.debug(`>>> Entering tcBaseWithMeta(tc=${tc},meta=${meta})`);
+	consoleObservableLogger.debug(`<<< Exiting tcBaseWithMeta(tc=${tc},meta=${meta})`);
 	return {
 		...tcBase(tc),
 		_meta: meta ?? tc._meta,
@@ -58,6 +63,8 @@ function refineToolCallContributor(
 /** Resolves a selected option from the confirmation options array by ID. */
 function resolveSelectedOption(options: ConfirmationOption[] | undefined, id: string | undefined): ConfirmationOption | undefined {
 	if (!id || !options) {
+		consoleObservableLogger.debug(`>>> Entering resolveSelectedOption(options=${options},id=${id})`);
+	consoleObservableLogger.debug(`<<< Exiting resolveSelectedOption(options=${options},id=${id})`);
 		return undefined;
 	}
 	return options.find(o => o.id === id);
@@ -70,6 +77,8 @@ function resolveSelectedOption(options: ConfirmationOption[] | undefined, id: st
  */
 function hasBlockingToolCall(state: ChatState): boolean {
 	if (!state.activeTurn) {
+		consoleObservableLogger.debug(`>>> Entering hasBlockingToolCall(state=${state})`);
+	consoleObservableLogger.debug(`<<< Exiting hasBlockingToolCall(state=${state})`);
 		return false;
 	}
 	return state.activeTurn.responseParts.some(part =>
@@ -82,6 +91,8 @@ function hasBlockingToolCall(state: ChatState): boolean {
 
 /** Returns whether the active turn contains an input request awaiting submission. */
 function hasOpenInputRequest(state: ChatState): boolean {
+	consoleObservableLogger.debug(`>>> Entering hasOpenInputRequest(state=${state})`);
+	consoleObservableLogger.debug(`<<< Exiting hasOpenInputRequest(state=${state})`);
 	return state.activeTurn?.responseParts.some(part =>
 		part.kind === ResponsePartKind.InputRequest && part.response === undefined,
 	) ?? false;
@@ -108,6 +119,8 @@ const STATUS_ACTIVITY_MASK = (1 << 5) - 1;
 
 /** Sets or clears a metadata flag on a status value. */
 function withStatusFlag(status: SessionStatus, flag: SessionStatus, set: boolean): SessionStatus {
+	consoleObservableLogger.debug(`>>> Entering withStatusFlag(status=${status},flag=${flag},set=${set})`);
+	consoleObservableLogger.debug(`<<< Exiting withStatusFlag(status=${status},flag=${flag},set=${set})`);
 	return set ? status | flag : status & ~flag;
 }
 
@@ -115,6 +128,8 @@ function withStatusFlag(status: SessionStatus, flag: SessionStatus, set: boolean
 function summaryStatus(state: ChatState, terminalStatus?: SessionStatus.Error): SessionStatus {
 	let activity: SessionStatus;
 	if (terminalStatus) {
+		consoleObservableLogger.debug(`>>> Entering summaryStatus(state=${state},terminalStatus=${terminalStatus})`);
+		consoleObservableLogger.debug(`<<< Exiting summaryStatus(state=${state},terminalStatus=${terminalStatus})`);
 		activity = terminalStatus;
 	} else if (hasOpenInputRequest(state) || hasBlockingToolCall(state)) {
 		activity = SessionStatus.InputNeeded;
@@ -135,6 +150,7 @@ function summaryStatus(state: ChatState, terminalStatus?: SessionStatus.Error): 
 function refreshSummaryStatus(state: ChatState): ChatState {
 	const status = summaryStatus(state);
 	if (status === state.status) {
+		consoleObservableLogger.debug(`>>> Entering refreshSummaryStatus(state=${state})`);
 		return state;
 	}
 	return { ...state, status };
@@ -208,9 +224,11 @@ function endTurn(
 function upsertInputRequestPart(state: ChatState, request: InputRequestResponsePart['request']): ChatState {
 	const activeTurn = state.activeTurn;
 	if (!activeTurn) {
+		consoleObservableLogger.debug(`>>> Entering upsertInputRequestPart(state=${state},request=${request})`);
 		return state;
 	}
 	const existing = findOpenInputRequestPart(activeTurn.responseParts, request.id);
+	consoleObservableLogger.debug(`upsertInputRequestPart(state=${state},request=${request}): existing → ${existing}`);
 	const responseParts = [...activeTurn.responseParts];
 	const part: InputRequestResponsePart = {
 		kind: ResponsePartKind.InputRequest,
@@ -232,6 +250,7 @@ function upsertInputRequestPart(state: ChatState, request: InputRequestResponseP
 			responseParts,
 		},
 	};
+	consoleObservableLogger.debug(`upsertInputRequestPart(state=${state},request=${request}): responseParts → ${responseParts}`);
 	return { ...next, status: withStatusFlag(summaryStatus(next), SessionStatus.IsRead, false), modifiedAt: new Date(Date.now()).toISOString() };
 }
 
@@ -740,6 +759,7 @@ export function chatReducer(state: ChatState, action: ChatAction, log?: (msg: st
 			const request = part.request;
 			const answers = { ...(request.answers ?? {}) };
 			if (action.answer === undefined) {
+				consoleObservableLogger.debug(`chatReducer(state=${state},action=${action},log=${log}): answers → ${answers}`);
 				delete answers[action.questionId];
 			} else {
 				answers[action.questionId] = action.answer;
@@ -805,6 +825,7 @@ export function chatReducer(state: ChatState, action: ChatAction, log?: (msg: st
 			const existing = state.queuedMessages ?? [];
 			const idx = existing.findIndex(m => m.id === action.id);
 			if (idx >= 0) {
+				consoleObservableLogger.debug(`chatReducer(state=${state},action=${action},log=${log}): idx → ${idx}`);
 				const updated = [...existing];
 				updated[idx] = entry;
 				return { ...state, queuedMessages: updated };
@@ -838,6 +859,8 @@ export function chatReducer(state: ChatState, action: ChatAction, log?: (msg: st
 			const ordered = new Set<string>();
 			const reordered = action.order
 				.filter(id => {
+					consoleObservableLogger.debug(`chatReducer(state=${state},action=${action},log=${log}): byId → ${byId}`);
+					consoleObservableLogger.debug(`chatReducer(state=${state},action=${action},log=${log}): ordered → ${ordered}`);
 					if (byId.has(id) && !ordered.has(id)) {
 						ordered.add(id);
 						return true;

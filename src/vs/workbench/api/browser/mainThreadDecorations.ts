@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -25,6 +26,7 @@ class DecorationRequestsQueue {
 		private readonly _proxy: ExtHostDecorationsShape,
 		private readonly _handle: number
 	) {
+		consoleObservableLogger.debug(`>>> Entering constructor(_proxy=${_proxy},_handle=${_handle})`);
 		//
 	}
 
@@ -46,6 +48,7 @@ class DecorationRequestsQueue {
 
 	private _processQueue(): void {
 		if (this._timer !== undefined) {
+			consoleObservableLogger.debug('>>> Entering _processQueue()');
 			// already queued
 			return;
 		}
@@ -77,23 +80,30 @@ export class MainThreadDecorations implements MainThreadDecorationsShape {
 		context: IExtHostContext,
 		@IDecorationsService private readonly _decorationsService: IDecorationsService
 	) {
+		consoleObservableLogger.debug(`>>> Entering constructor(context=${context},_decorationsService=${_decorationsService})`);
 		this._proxy = context.getProxy(ExtHostContext.ExtHostDecorations);
+		consoleObservableLogger.debug(`<<< Exiting constructor(context=${context},_decorationsService=${_decorationsService})`);
 	}
 
 	dispose() {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		this._provider.forEach(value => dispose(value));
 		this._provider.clear();
+		consoleObservableLogger.debug('<<< Exiting dispose()');
 	}
 
 	$registerDecorationProvider(handle: number, label: string): void {
 		const emitter = new Emitter<URI[]>();
+		consoleObservableLogger.debug(`$registerDecorationProvider(handle=${handle},label=${label}): emitter → ${emitter}`);
 		const queue = new DecorationRequestsQueue(this._proxy, handle);
 		const registration = this._decorationsService.registerDecorationsProvider({
 			label,
 			onDidChange: emitter.event,
 			provideDecorations: async (uri, token): Promise<IDecorationData | undefined> => {
+				consoleObservableLogger.debug(`>>> Entering $registerDecorationProvider(handle=${handle},label=${label})`);
 				const data = await queue.enqueue(uri, token);
 				if (!data) {
+					consoleObservableLogger.debug(`$registerDecorationProvider(handle=${handle},label=${label}): data → ${data}`);
 					return undefined;
 				}
 				const [bubble, tooltip, letter, themeColor] = data;
@@ -111,17 +121,23 @@ export class MainThreadDecorations implements MainThreadDecorationsShape {
 
 	$onDidChange(handle: number, resources: UriComponents[]): void {
 		const provider = this._provider.get(handle);
+		consoleObservableLogger.debug(`$onDidChange(handle=${handle},resources=${resources}): provider → ${provider}`);
 		if (provider) {
+			consoleObservableLogger.debug(`>>> Entering $onDidChange(handle=${handle},resources=${resources})`);
 			const [emitter] = provider;
 			emitter.fire(resources && resources.map(r => URI.revive(r)));
+			consoleObservableLogger.debug(`<<< Exiting $onDidChange(handle=${handle},resources=${resources})`);
 		}
 	}
 
 	$unregisterDecorationProvider(handle: number): void {
 		const provider = this._provider.get(handle);
+		consoleObservableLogger.debug(`$unregisterDecorationProvider(handle=${handle}): provider → ${provider}`);
 		if (provider) {
+			consoleObservableLogger.debug(`>>> Entering $unregisterDecorationProvider(handle=${handle})`);
 			dispose(provider);
 			this._provider.delete(handle);
+			consoleObservableLogger.debug(`<<< Exiting $unregisterDecorationProvider(handle=${handle})`);
 		}
 	}
 }

@@ -5,6 +5,7 @@
 
 import { Command, Disposable, Event, EventEmitter, SourceControlActionButton, Uri, workspace, l10n, LogOutputChannel } from 'vscode';
 import type { Branch } from './api/git';
+import logger from "./utils/logger.js";
 import { RefType, Status } from './api/git.constants';
 import { OperationKind } from './operation';
 import { CommitCommandsCenter } from './postCommitCommands';
@@ -12,6 +13,8 @@ import { Repository } from './repository';
 import { dispose } from './util';
 
 function isActionButtonStateEqual(state1: ActionButtonState, state2: ActionButtonState): boolean {
+	logger.debug(`>>> Entering isActionButtonStateEqual(state1=${state1},state2=${state2})`);
+	logger.debug(`<<< Exiting isActionButtonStateEqual(state1=${state1},state2=${state2})`);
 	return state1.HEAD?.name === state2.HEAD?.name &&
 		state1.HEAD?.commit === state2.HEAD?.commit &&
 		state1.HEAD?.remote === state2.HEAD?.remote &&
@@ -48,6 +51,7 @@ export class ActionButton {
 	private _state: ActionButtonState;
 	private get state() { return this._state; }
 	private set state(state: ActionButtonState) {
+		logger.debug(`>>> Entering state(state=${state})`);
 		if (isActionButtonStateEqual(this._state, state)) {
 			return;
 		}
@@ -56,6 +60,7 @@ export class ActionButton {
 
 		this._state = state;
 		this._onDidChange.fire();
+		logger.debug(`state(state=${state}): this._state → ${this._state}`);
 	}
 
 	private disposables: Disposable[] = [];
@@ -64,6 +69,7 @@ export class ActionButton {
 		private readonly repository: Repository,
 		private readonly postCommitCommandCenter: CommitCommandsCenter,
 		private readonly logger: LogOutputChannel) {
+		logger.debug(`>>> Entering constructor(repository=${repository},postCommitCommandCenter=${postCommitCommandCenter},logger=${logger})`);
 		this._state = {
 			HEAD: undefined,
 			isCheckoutInProgress: false,
@@ -74,19 +80,23 @@ export class ActionButton {
 			repositoryHasChangesToCommit: false,
 			repositoryHasUnresolvedConflicts: false
 		};
+		const startTime: number = Date.now();
 
 		repository.onDidRunGitStatus(this.onDidRunGitStatus, this, this.disposables);
 		repository.onDidChangeOperations(this.onDidChangeOperations, this, this.disposables);
+		logger.info(`constructor(repository,postCommitCommandCenter,logger)=${repository},${postCommitCommandCenter},${logger}: database operation took ${Date.now() - startTime} ms`);
 
 		this.disposables.push(repository.onDidChangeBranchProtection(() => this._onDidChange.fire()));
 		this.disposables.push(postCommitCommandCenter.onDidChange(() => this._onDidChange.fire()));
 
+		logger.debug(`constructor(repository=${repository},postCommitCommandCenter=${postCommitCommandCenter},logger=${logger}): this._state → ${this._state}`);
 		const root = Uri.file(repository.root);
 		this.disposables.push(workspace.onDidChangeConfiguration(e => {
 			if (e.affectsConfiguration('git.enableSmartCommit', root) ||
 				e.affectsConfiguration('git.smartCommitChanges', root) ||
 				e.affectsConfiguration('git.suggestSmartCommit', root)) {
 				this.onDidChangeSmartCommitSettings();
+				logger.warn(`constructor(repository=${repository},postCommitCommandCenter=${postCommitCommandCenter},logger=${logger}): root → ${root}`);
 			}
 
 			if (e.affectsConfiguration('git.branchProtectionPrompt', root) ||
@@ -94,6 +104,7 @@ export class ActionButton {
 				e.affectsConfiguration('git.rememberPostCommitCommand', root) ||
 				e.affectsConfiguration('git.showActionButton', root)) {
 				this._onDidChange.fire();
+				logger.debug(`<<< Exiting constructor(repository=${repository},postCommitCommandCenter=${postCommitCommandCenter},logger=${logger})`);
 			}
 		}));
 	}
@@ -121,14 +132,18 @@ export class ActionButton {
 	}
 
 	private getCommitActionButton(): SourceControlActionButton | undefined {
+		logger.debug('>>> Entering getCommitActionButton()');
 		const config = workspace.getConfiguration('git', Uri.file(this.repository.root));
+		logger.debug(`getCommitActionButton(): config → ${config}`);
 		const showActionButton = config.get<{ commit: boolean }>('showActionButton', { commit: true });
+		logger.debug(`getCommitActionButton(): showActionButton → ${showActionButton}`);
 
 		// The button is disabled
 		if (!showActionButton.commit) { return undefined; }
 
 		const primaryCommand = this.getCommitActionButtonPrimaryCommand();
 
+		logger.debug('<<< Exiting getCommitActionButton()');
 		return {
 			command: primaryCommand,
 			secondaryCommands: this.getCommitActionButtonSecondaryCommands(),
@@ -143,6 +158,7 @@ export class ActionButton {
 	private getCommitActionButtonPrimaryCommand(): Command {
 		// Rebase Continue
 		if (this.state.isRebaseInProgress) {
+			logger.debug('>>> Entering getCommitActionButtonPrimaryCommand()');
 			return {
 				command: 'git.commit',
 				title: l10n.t('{0} Continue', '$(check)'),
@@ -178,6 +194,8 @@ export class ActionButton {
 	private getCommitActionButtonSecondaryCommands(): Command[][] {
 		// Rebase Continue
 		if (this.state.isRebaseInProgress) {
+			logger.debug('>>> Entering getCommitActionButtonSecondaryCommands()');
+			logger.debug('<<< Exiting getCommitActionButtonSecondaryCommands()');
 			return [];
 		}
 
@@ -203,8 +221,11 @@ export class ActionButton {
 	}
 
 	private getPublishBranchActionButton(): SourceControlActionButton | undefined {
+		logger.debug('>>> Entering getPublishBranchActionButton()');
 		const config = workspace.getConfiguration('git', Uri.file(this.repository.root));
+		logger.debug(`getPublishBranchActionButton(): config → ${config}`);
 		const showActionButton = config.get<{ publish: boolean }>('showActionButton', { publish: true });
+		logger.debug(`getPublishBranchActionButton(): showActionButton → ${showActionButton}`);
 
 		// Not a branch (tag, detached), branch does have an upstream, commit/merge/rebase is in progress, or the button is disabled
 		if (this.state.HEAD?.type === RefType.Tag || !this.state.HEAD?.name || this.state.HEAD?.upstream || this.state.isCommitInProgress || this.state.isMergeInProgress || this.state.isRebaseInProgress || !showActionButton.publish) { return undefined; }
@@ -212,6 +233,7 @@ export class ActionButton {
 		// Button icon
 		const icon = this.state.isSyncInProgress ? '$(sync~spin)' : '$(cloud-upload)';
 
+		logger.debug('<<< Exiting getPublishBranchActionButton()');
 		return {
 			command: {
 				command: 'git.publish',
@@ -230,17 +252,24 @@ export class ActionButton {
 	}
 
 	private getSyncChangesActionButton(): SourceControlActionButton | undefined {
+		logger.debug('>>> Entering getSyncChangesActionButton()');
 		const config = workspace.getConfiguration('git', Uri.file(this.repository.root));
+		logger.debug(`getSyncChangesActionButton(): config → ${config}`);
 		const showActionButton = config.get<{ sync: boolean }>('showActionButton', { sync: true });
+		logger.debug(`getSyncChangesActionButton(): showActionButton → ${showActionButton}`);
 		const branchIsAheadOrBehind = (this.state.HEAD?.behind ?? 0) > 0 || (this.state.HEAD?.ahead ?? 0) > 0;
+		logger.debug(`getSyncChangesActionButton(): branchIsAheadOrBehind → ${branchIsAheadOrBehind}`);
 
 		// Branch does not have an upstream, branch is not ahead/behind the remote branch, commit/merge/rebase is in progress, or the button is disabled
 		if (!this.state.HEAD?.upstream || !branchIsAheadOrBehind || this.state.isCommitInProgress || this.state.isMergeInProgress || this.state.isRebaseInProgress || !showActionButton.sync) { return undefined; }
 
 		const ahead = this.state.HEAD.ahead ? ` ${this.state.HEAD.ahead}$(arrow-up)` : '';
+		logger.debug(`getSyncChangesActionButton(): ahead → ${ahead}`);
 		const behind = this.state.HEAD.behind ? ` ${this.state.HEAD.behind}$(arrow-down)` : '';
+		logger.debug(`getSyncChangesActionButton(): behind → ${behind}`);
 		const icon = this.state.isSyncInProgress ? '$(sync~spin)' : '$(sync)';
 
+		logger.debug('<<< Exiting getSyncChangesActionButton()');
 		return {
 			command: {
 				command: 'git.sync',
@@ -256,6 +285,7 @@ export class ActionButton {
 	}
 
 	private onDidChangeOperations(): void {
+		logger.debug('>>> Entering onDidChangeOperations()');
 		const isCheckoutInProgress
 			= this.repository.operations.isRunning(OperationKind.Checkout) ||
 			this.repository.operations.isRunning(OperationKind.CheckoutTracking);
@@ -271,16 +301,20 @@ export class ActionButton {
 			this.repository.operations.isRunning(OperationKind.Pull);
 
 		this.state = { ...this.state, isCheckoutInProgress, isCommitInProgress, isSyncInProgress };
+		logger.debug(`onDidChangeOperations(): this.state → ${this.state}`);
 	}
 
 	private onDidChangeSmartCommitSettings(): void {
+		logger.debug('>>> Entering onDidChangeSmartCommitSettings()');
 		this.state = {
 			...this.state,
 			repositoryHasChangesToCommit: this.repositoryHasChangesToCommit()
 		};
+		logger.debug(`onDidChangeSmartCommitSettings(): this.state → ${this.state}`);
 	}
 
 	private onDidRunGitStatus(): void {
+		logger.debug('>>> Entering onDidRunGitStatus()');
 		this.state = {
 			...this.state,
 			HEAD: this.repository.HEAD,
@@ -289,13 +323,18 @@ export class ActionButton {
 			repositoryHasChangesToCommit: this.repositoryHasChangesToCommit(),
 			repositoryHasUnresolvedConflicts: this.repository.mergeGroup.resourceStates.length > 0
 		};
+		logger.debug(`onDidRunGitStatus(): this.state → ${this.state}`);
 	}
 
 	private repositoryHasChangesToCommit(): boolean {
 		const config = workspace.getConfiguration('git', Uri.file(this.repository.root));
+		logger.debug(`repositoryHasChangesToCommit(): config → ${config}`);
 		const enableSmartCommit = config.get<boolean>('enableSmartCommit') === true;
+		logger.debug(`repositoryHasChangesToCommit(): enableSmartCommit → ${enableSmartCommit}`);
 		const suggestSmartCommit = config.get<boolean>('suggestSmartCommit') === true;
+		logger.debug(`repositoryHasChangesToCommit(): suggestSmartCommit → ${suggestSmartCommit}`);
 		const smartCommitChanges = config.get<'all' | 'tracked'>('smartCommitChanges', 'all');
+		logger.debug(`repositoryHasChangesToCommit(): smartCommitChanges → ${smartCommitChanges}`);
 
 		const resources = [...this.repository.indexGroup.resourceStates];
 
@@ -305,6 +344,8 @@ export class ActionButton {
 			// Smart commit disabled, smart suggestion enabled
 			(!enableSmartCommit && suggestSmartCommit)
 		) {
+			logger.debug('>>> Entering repositoryHasChangesToCommit()');
+			logger.debug('<<< Exiting repositoryHasChangesToCommit()');
 			resources.push(...this.repository.workingTreeGroup.resourceStates);
 		}
 
@@ -317,6 +358,8 @@ export class ActionButton {
 	}
 
 	dispose(): void {
+		logger.debug('>>> Entering dispose()');
 		this.disposables = dispose(this.disposables);
+		logger.debug('<<< Exiting dispose()');
 	}
 }

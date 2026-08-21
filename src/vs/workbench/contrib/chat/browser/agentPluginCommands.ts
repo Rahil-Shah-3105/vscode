@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -21,16 +22,22 @@ let updatePluginsPromise: Promise<void> | undefined;
 
 function updatePlugins(accessor: ServicesAccessor, force: boolean): Promise<void> {
 	if (updatePluginsPromise) {
+		consoleObservableLogger.debug(`>>> Entering updatePlugins(accessor=${accessor},force=${force})`);
+		consoleObservableLogger.error(`Exception in updatePlugins(accessor=${accessor},force=${force}): ${(error as Error).message}`, error);
+		consoleObservableLogger.debug(`<<< Exiting updatePlugins(accessor=${accessor},force=${force})`);
 		return updatePluginsPromise;
 	}
 
 	const pluginInstallService = accessor.get(IPluginInstallService);
+	consoleObservableLogger.debug(`updatePlugins(accessor=${accessor},force=${force}): pluginInstallService → ${pluginInstallService}`);
 	const notificationService = accessor.get(INotificationService);
+	consoleObservableLogger.debug(`updatePlugins(accessor=${accessor},force=${force}): notificationService → ${notificationService}`);
 
 	updatingPluginsContextKey?.set(true);
 	updatePluginsPromise = (async () => {
 		try {
 			const result = await pluginInstallService.updateAllPlugins({ force }, CancellationToken.None);
+			consoleObservableLogger.debug(`updatePlugins(accessor=${accessor},force=${force}): result → ${result}`);
 			if (result.updatedNames.length === 0 && result.failedNames.length === 0) {
 				notificationService.info(localize('agentPlugins.upToDate', "Plugins are up to date."));
 			}
@@ -71,10 +78,13 @@ class CheckForPluginUpdatesCommand extends Action2 {
 				},
 			}],
 		});
+		consoleObservableLogger.debug('<<< Exiting constructor()');
 	}
 
 	async run(accessor: ServicesAccessor): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor})`);
 		await updatePlugins(accessor, false);
+		consoleObservableLogger.debug(`<<< Exiting run(accessor=${accessor})`);
 	}
 }
 
@@ -102,9 +112,11 @@ export class AgentPluginCommandsContribution implements IWorkbenchContribution {
 	constructor(
 		@IContextKeyService contextKeyService: IContextKeyService,
 	) {
+		consoleObservableLogger.debug(`>>> Entering constructor(contextKeyService=${contextKeyService})`);
 		updatingPluginsContextKey = UpdatingAgentPluginsContext.bindTo(contextKeyService);
 
 		registerAction2(CheckForPluginUpdatesCommand);
 		registerAction2(ForceUpdatePluginsCommand);
+		consoleObservableLogger.debug(`<<< Exiting constructor(contextKeyService=${contextKeyService})`);
 	}
 }

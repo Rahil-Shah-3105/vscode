@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -42,8 +43,10 @@ export class OutlineEntry {
 	) { }
 
 	addChild(entry: OutlineEntry) {
+		consoleObservableLogger.debug(`>>> Entering addChild(entry=${entry})`);
 		this._children.push(entry);
 		entry._parent = this;
+		consoleObservableLogger.debug(`addChild(entry=${entry}): entry._parent → ${entry._parent}`);
 	}
 
 	get parent(): OutlineEntry | undefined {
@@ -59,7 +62,9 @@ export class OutlineEntry {
 	}
 
 	get position() {
+		consoleObservableLogger.debug('>>> Entering position()');
 		if (this.range) {
+		consoleObservableLogger.debug('<<< Exiting position()');
 			return { startLineNumber: this.range.startLineNumber, startColumn: this.range.startColumn };
 		}
 		return undefined;
@@ -67,12 +72,16 @@ export class OutlineEntry {
 
 	updateMarkers(markerService: IMarkerService): void {
 		if (this.cell.cellKind === CellKind.Code) {
+			consoleObservableLogger.debug(`>>> Entering updateMarkers(markerService=${markerService})`);
 			// a code cell can have marker
 			const marker = markerService.read({ resource: this.cell.uri, severities: MarkerSeverity.Error | MarkerSeverity.Warning });
+			consoleObservableLogger.debug(`updateMarkers(markerService=${markerService}): marker → ${marker}`);
 			if (marker.length === 0) {
 				this._markerInfo = undefined;
 			} else {
+				consoleObservableLogger.debug(`updateMarkers(markerService=${markerService}): this._markerInfo → ${this._markerInfo}`);
 				const topSev = marker.find(a => a.severity === MarkerSeverity.Error)?.severity ?? MarkerSeverity.Warning;
+				consoleObservableLogger.debug(`updateMarkers(markerService=${markerService}): topSev → ${topSev}`);
 				this._markerInfo = { topSev, count: marker.length };
 			}
 		} else {
@@ -85,18 +94,24 @@ export class OutlineEntry {
 				}
 			}
 			this._markerInfo = topChild && { topSev: topChild, count: 0 };
+			consoleObservableLogger.debug(`updateMarkers(markerService=${markerService}): topChild → ${topChild}`);
 		}
 	}
 
 	clearMarkers(): void {
 		this._markerInfo = undefined;
 		for (const child of this.children) {
+			consoleObservableLogger.debug('>>> Entering clearMarkers()');
+			consoleObservableLogger.debug(`clearMarkers(): this._markerInfo → ${this._markerInfo}`);
 			child.clearMarkers();
+			consoleObservableLogger.debug('<<< Exiting clearMarkers()');
 		}
 	}
 
 	find(cell: ICellViewModel, parents: OutlineEntry[]): OutlineEntry | undefined {
 		if (cell.id === this.cell.id) {
+			consoleObservableLogger.debug(`>>> Entering find(cell=${cell},parents=${parents})`);
+			consoleObservableLogger.debug(`<<< Exiting find(cell=${cell},parents=${parents})`);
 			return this;
 		}
 		parents.push(this);
@@ -113,7 +128,9 @@ export class OutlineEntry {
 	asFlatList(bucket: OutlineEntry[]): void {
 		bucket.push(this);
 		for (const child of this.children) {
+			consoleObservableLogger.debug(`>>> Entering asFlatList(bucket=${bucket})`);
 			child.asFlatList(bucket);
+			consoleObservableLogger.debug(`<<< Exiting asFlatList(bucket=${bucket})`);
 		}
 	}
 }

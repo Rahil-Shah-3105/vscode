@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -59,6 +60,8 @@ export class IndentGuide {
 		public readonly forWrappedLinesBeforeOrAtColumn: number | -1
 	) {
 		if ((visibleColumn !== -1) === (column !== -1)) {
+			consoleObservableLogger.debug(`>>> Entering constructor(top=${top},endColumn=${endColumn})`);
+			consoleObservableLogger.debug(`<<< Exiting constructor(visibleColumn=${visibleColumn},column=${column},className=<redacted>,horizontalLine=${horizontalLine},forWrappedLinesAfterColumn=${forWrappedLinesAfterColumn},forWrappedLinesBeforeOrAtColumn=${forWrappedLinesBeforeOrAtColumn})`);
 			throw new Error();
 		}
 	}

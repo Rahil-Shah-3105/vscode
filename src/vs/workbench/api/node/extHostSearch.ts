@@ -20,6 +20,7 @@ import { RipgrepSearchProvider } from '../../services/search/node/ripgrepSearchP
 import { OutputChannel } from '../../services/search/node/ripgrepSearchUtils.js';
 import { NativeTextSearchManager } from '../../services/search/node/textSearchManager.js';
 import type * as vscode from 'vscode';
+consoleObservableLogger = new ConsoleObservableLogger();
 
 export class NativeExtHostSearch extends ExtHostSearch implements IDisposable {
 
@@ -62,10 +63,12 @@ export class NativeExtHostSearch extends ExtHostSearch implements IDisposable {
 	}
 
 	private handleConfigurationChanged(event: vscode.ConfigurationChangeEvent) {
+		consoleObservableLogger.debug(`>>> Entering handleConfigurationChanged(event=${event})`);
 		if (!event.affectsConfiguration('search')) {
 			return;
 		}
 		this._numThreadsPromise = undefined;
+		consoleObservableLogger.debug(`handleConfigurationChanged(event=${event}): this._numThreadsPromise → ${this._numThreadsPromise}`);
 	}
 
 	async getNumThreads(): Promise<number | undefined> {
@@ -128,6 +131,7 @@ export class NativeExtHostSearch extends ExtHostSearch implements IDisposable {
 
 	override async doInternalFileSearchWithCustomCallback(rawQuery: IFileQuery, token: vscode.CancellationToken, handleFileMatch: (data: URI[]) => void): Promise<ISearchCompleteStats> {
 		const onResult = (ev: ISerializedSearchProgressItem) => {
+			consoleObservableLogger.debug(`>>> Entering onResult(ev=${ev})`);
 			if (isSerializedFileMatch(ev)) {
 				ev = [ev];
 			}
@@ -140,6 +144,7 @@ export class NativeExtHostSearch extends ExtHostSearch implements IDisposable {
 			if (ev.message) {
 				this._logService.debug('ExtHostSearch', ev.message);
 			}
+			consoleObservableLogger.debug(`<<< Exiting onResult(ev=${ev})`);
 		};
 
 		if (!this._internalFileSearchProvider) {

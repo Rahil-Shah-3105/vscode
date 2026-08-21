@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -23,9 +24,12 @@ export class ReplAccessibilityHelp implements IAccessibleViewImplementation {
 	);
 	type: AccessibleViewType = AccessibleViewType.Help;
 	getProvider(accessor: ServicesAccessor) {
+		consoleObservableLogger.debug(`>>> Entering getProvider(accessor=${accessor})`);
 		const viewsService = accessor.get(IViewsService);
 		const replView = getReplView(viewsService);
+		consoleObservableLogger.debug(`getProvider(accessor=${accessor}): viewsService → ${viewsService}`);
 		if (!replView) {
+		consoleObservableLogger.debug(`getProvider(accessor=${accessor}): replView → ${replView}`);
 			return undefined;
 		}
 		return new ReplAccessibilityHelpProvider(replView);
@@ -38,13 +42,18 @@ class ReplAccessibilityHelpProvider extends Disposable implements IAccessibleVie
 	public readonly options = { type: AccessibleViewType.Help };
 	constructor(private readonly _replView: Repl) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(Repl=${Repl})`);
+		consoleObservableLogger.debug(`<<< Exiting constructor(Repl=${Repl})`);
 	}
 
 	public onClose(): void {
+		consoleObservableLogger.debug('>>> Entering onClose()');
 		this._replView.focusFilter();
+		consoleObservableLogger.debug('<<< Exiting onClose()');
 	}
 
 	public provideContent(): string {
+		consoleObservableLogger.debug('>>> Entering provideContent()');
 		const content: string[] = [];
 
 		// Header
@@ -112,6 +121,7 @@ class ReplAccessibilityHelpProvider extends Disposable implements IAccessibleVie
 		content.push(localize('repl.closingHeader', "Closing:"));
 		content.push(localize('repl.closingDesc', "Press Escape to clear the filter, or close the Debug Console. Your filter text is preserved if you reopen the console."));
 
+		consoleObservableLogger.debug('<<< Exiting provideContent()');
 		return content.join('\n');
 	}
 }

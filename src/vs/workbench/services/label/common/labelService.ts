@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -80,6 +81,8 @@ const winPathSeparatorRegexp = /[\\\/]/g; // on Windows, neither slash nor backs
 const labelMatchingRegexp = /\$\{(scheme|authoritySuffix|authority|path|(query)\.(.+?))\}/g;
 
 function hasDriveLetterIgnorePlatform(path: string): boolean {
+	consoleObservableLogger.debug(`>>> Entering hasDriveLetterIgnorePlatform(path=${path})`);
+	consoleObservableLogger.debug(`<<< Exiting hasDriveLetterIgnorePlatform(path=${path})`);
 	return !!(path && path[2] === ':');
 }
 
@@ -88,6 +91,7 @@ class ResourceLabelFormattersHandler implements IWorkbenchContribution {
 	private readonly formattersDisposables = new Map<ResourceLabelFormatter, IDisposable>();
 
 	constructor(@ILabelService labelService: ILabelService) {
+		consoleObservableLogger.debug(`>>> Entering constructor(ILabelService=${ILabelService})`);
 		resourceLabelFormattersExtPoint.setHandler((extensions, delta) => {
 			for (const added of delta.added) {
 				for (const untrustedFormatter of added.value) {
@@ -115,6 +119,7 @@ class ResourceLabelFormattersHandler implements IWorkbenchContribution {
 			for (const removed of delta.removed) {
 				for (const formatter of removed.value) {
 					dispose(this.formattersDisposables.get(formatter));
+					consoleObservableLogger.debug(`<<< Exiting constructor(ILabelService=${ILabelService})`);
 				}
 			}
 		});
@@ -152,6 +157,7 @@ export class LabelService extends Disposable implements ILabelService {
 		@ILifecycleService lifecycleService: ILifecycleService,
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(environmentService=${environmentService},contextService=${contextService},pathService=${pathService},remoteAgentService=${remoteAgentService},storageService=${storageService},lifecycleService=${lifecycleService})`);
 
 		// Find some meaningful defaults until the remote environment
 		// is resolved, by taking the current OS we are running in
@@ -159,29 +165,36 @@ export class LabelService extends Disposable implements ILabelService {
 		// file scheme.
 		this.os = OS;
 		this.userHome = pathService.defaultUriScheme === Schemas.file ? this.pathService.userHome({ preferLocal: true }) : undefined;
+		consoleObservableLogger.debug(`constructor(environmentService=${environmentService},contextService=${contextService},pathService=${pathService},remoteAgentService=${remoteAgentService},storageService=${storageService},lifecycleService=${lifecycleService}): this.os → ${this.os}`);
 
 		const memento = this.storedFormattersMemento = new Memento('cachedResourceLabelFormatters2', storageService);
+		consoleObservableLogger.debug(`constructor(environmentService=${environmentService},contextService=${contextService},pathService=${pathService},remoteAgentService=${remoteAgentService},storageService=${storageService},lifecycleService=${lifecycleService}): memento → ${memento}`);
 		this.storedFormatters = memento.getMemento(StorageScope.PROFILE, StorageTarget.MACHINE);
 		this.formatters = this.storedFormatters?.formatters?.slice() || [];
 
 		// Remote environment is potentially long running
 		this.resolveRemoteEnvironment();
+		consoleObservableLogger.debug(`<<< Exiting constructor(environmentService=${environmentService},contextService=${contextService},pathService=${pathService},remoteAgentService=${remoteAgentService},storageService=${storageService},lifecycleService=${lifecycleService})`);
 	}
 
 	private async resolveRemoteEnvironment(): Promise<void> {
+	consoleObservableLogger.debug('>>> Entering resolveRemoteEnvironment()');
 
 		// OS
 		const env = await this.remoteAgentService.getEnvironment();
+		consoleObservableLogger.debug(`resolveRemoteEnvironment(): env → ${env}`);
 		this.os = env?.os ?? OS;
 
 		// User home
 		this.userHome = await this.pathService.userHome();
+		consoleObservableLogger.debug(`resolveRemoteEnvironment(): this.os → ${this.os}`);
 	}
 
 	findFormatting(resource: URI): ResourceLabelFormatting | undefined {
 		let bestResult: ResourceLabelFormatter | undefined;
 
 		for (const formatter of this.formatters) {
+			consoleObservableLogger.debug(`>>> Entering findFormatting(resource=${resource})`);
 			if (formatter.scheme === resource.scheme) {
 				if (!formatter.authority && (!bestResult || formatter.priority)) {
 					bestResult = formatter;
@@ -201,16 +214,21 @@ export class LabelService extends Disposable implements ILabelService {
 				) {
 					bestResult = formatter;
 				}
+			consoleObservableLogger.debug(`<<< Exiting findFormatting(resource=${resource})`);
 			}
 		}
 
+		consoleObservableLogger.debug(`findFormatting(resource=${resource}): bestResult → ${bestResult}`);
 		return bestResult ? bestResult.formatting : undefined;
 	}
 
 	getUriLabel(resource: URI, options: { relative?: boolean; noPrefix?: boolean; separator?: '/' | '\\'; appendWorkspaceSuffix?: boolean } = {}): string {
 		let formatting = this.findFormatting(resource);
+		consoleObservableLogger.debug(`getUriLabel(resource=${resource},options=${options}): formatting → ${formatting}`);
 		if (formatting && options.separator) {
+			consoleObservableLogger.debug(`>>> Entering getUriLabel(resource=${resource},options=${options})`);
 			// mixin separator if defined from the outside
+			consoleObservableLogger.debug(`<<< Exiting getUriLabel(resource=${resource},options=${options})`);
 			formatting = { ...formatting, separator: options.separator };
 		}
 
@@ -226,11 +244,13 @@ export class LabelService extends Disposable implements ILabelService {
 			label = this.appendWorkspaceSuffix(label, resource);
 		}
 
+		consoleObservableLogger.debug(`getUriLabel(resource=${resource},options=${options}): label → ${label}`);
 		return label;
 	}
 
 	private doGetUriLabel(resource: URI, formatting?: ResourceLabelFormatting, options: { relative?: boolean; noPrefix?: boolean } = {}): string {
 		if (!formatting) {
+			consoleObservableLogger.debug(`>>> Entering doGetUriLabel(resource=${resource},formatting=${formatting},options=${options})`);
 			return getPathLabel(resource, {
 				os: this.os,
 				tildify: this.userHome ? { userHome: this.userHome } : undefined,
@@ -245,6 +265,7 @@ export class LabelService extends Disposable implements ILabelService {
 		// Relative label
 		if (options.relative && this.contextService) {
 			let folder = this.contextService.getWorkspaceFolder(resource);
+			consoleObservableLogger.debug(`doGetUriLabel(resource=${resource},formatting=${formatting},options=${options}): folder → ${folder}`);
 			if (!folder) {
 
 				// It is possible that the resource we want to resolve the
@@ -254,7 +275,9 @@ export class LabelService extends Disposable implements ILabelService {
 				// scheme that is workspace contained.
 
 				const workspace = this.contextService.getWorkspace();
+				consoleObservableLogger.debug(`doGetUriLabel(resource=${resource},formatting=${formatting},options=${options}): workspace → ${workspace}`);
 				const firstFolder = workspace.folders.at(0);
+				consoleObservableLogger.debug(`doGetUriLabel(resource=${resource},formatting=${formatting},options=${options}): firstFolder → ${firstFolder}`);
 				if (firstFolder && resource.scheme !== firstFolder.uri.scheme && resource.path.startsWith(posix.sep)) {
 					folder = this.contextService.getWorkspaceFolder(firstFolder.uri.with({ path: resource.path }));
 				}
@@ -262,8 +285,10 @@ export class LabelService extends Disposable implements ILabelService {
 
 			if (folder) {
 				const folderLabel = this.formatUri(folder.uri, formatting, options.noPrefix);
+				consoleObservableLogger.debug(`doGetUriLabel(resource=${resource},formatting=${formatting},options=${options}): folderLabel → ${folderLabel}`);
 
 				let relativeLabel = this.formatUri(resource, formatting, options.noPrefix);
+				consoleObservableLogger.debug(`doGetUriLabel(resource=${resource},formatting=${formatting},options=${options}): relativeLabel → ${relativeLabel}`);
 				let overlap = 0;
 				while (relativeLabel[overlap] && relativeLabel[overlap] === folderLabel[overlap]) {
 					overlap++;
@@ -277,8 +302,10 @@ export class LabelService extends Disposable implements ILabelService {
 
 				// always show root basename if there are multiple folders
 				const hasMultipleRoots = this.contextService.getWorkspace().folders.length > 1;
+				consoleObservableLogger.debug(`doGetUriLabel(resource=${resource},formatting=${formatting},options=${options}): hasMultipleRoots → ${hasMultipleRoots}`);
 				if (hasMultipleRoots && !options.noPrefix) {
 					const rootName = folder?.name ?? basenameOrAuthority(folder.uri);
+					consoleObservableLogger.debug(`doGetUriLabel(resource=${resource},formatting=${formatting},options=${options}): rootName → ${rootName}`);
 					relativeLabel = relativeLabel ? `${rootName} • ${relativeLabel}` : rootName;
 				}
 
@@ -292,10 +319,14 @@ export class LabelService extends Disposable implements ILabelService {
 
 	getUriBasenameLabel(resource: URI): string {
 		const formatting = this.findFormatting(resource);
+		consoleObservableLogger.debug(`getUriBasenameLabel(resource=${resource}): formatting → ${formatting}`);
 		const label = this.doGetUriLabel(resource, formatting);
+		consoleObservableLogger.debug(`getUriBasenameLabel(resource=${resource}): label → ${label}`);
 
 		let pathLib: typeof win32 | typeof posix;
 		if (formatting?.separator === win32.sep) {
+			consoleObservableLogger.debug(`>>> Entering getUriBasenameLabel(resource=${resource})`);
+			consoleObservableLogger.debug(`<<< Exiting getUriBasenameLabel(resource=${resource})`);
 			pathLib = win32;
 		} else if (formatting?.separator === posix.sep) {
 			pathLib = posix;
@@ -303,16 +334,20 @@ export class LabelService extends Disposable implements ILabelService {
 			pathLib = (this.os === OperatingSystem.Windows) ? win32 : posix;
 		}
 
+		consoleObservableLogger.debug(`getUriBasenameLabel(resource=${resource}): pathLib → ${pathLib}`);
 		return pathLib.basename(label);
 	}
 
 	getWorkspaceLabel(workspace: IWorkspace | IWorkspaceIdentifier | ISingleFolderWorkspaceIdentifier | URI, options?: { verbose: Verbosity }): string {
 		if (isWorkspace(workspace)) {
+			consoleObservableLogger.debug(`>>> Entering getWorkspaceLabel(workspace=${workspace},options=${options})`);
 			const identifier = toWorkspaceIdentifier(workspace);
 			if (isSingleFolderWorkspaceIdentifier(identifier) || isWorkspaceIdentifier(identifier)) {
+				consoleObservableLogger.debug(`getWorkspaceLabel(workspace=${workspace},options=${options}): identifier → ${identifier}`);
 				return this.getWorkspaceLabel(identifier, options);
 			}
 
+			consoleObservableLogger.debug(`<<< Exiting getWorkspaceLabel(workspace=${workspace},options=${options})`);
 			return '';
 		}
 
@@ -338,6 +373,8 @@ export class LabelService extends Disposable implements ILabelService {
 
 		// Workspace: Untitled
 		if (isUntitledWorkspace(workspaceUri, this.environmentService)) {
+			consoleObservableLogger.debug(`>>> Entering doGetWorkspaceLabel(workspaceUri=${workspaceUri},options=${options})`);
+			consoleObservableLogger.debug(`<<< Exiting doGetWorkspaceLabel(workspaceUri=${workspaceUri},options=${options})`);
 			return localize('untitledWorkspace', "Untitled (Workspace)");
 		}
 
@@ -348,6 +385,7 @@ export class LabelService extends Disposable implements ILabelService {
 
 		// Workspace: Saved
 		let filename = basename(workspaceUri);
+		consoleObservableLogger.debug(`doGetWorkspaceLabel(workspaceUri=${workspaceUri},options=${options}): filename → ${filename}`);
 		if (filename.endsWith(WORKSPACE_EXTENSION)) {
 			filename = filename.substr(0, filename.length - WORKSPACE_EXTENSION.length - 1);
 		}
@@ -383,6 +421,7 @@ export class LabelService extends Disposable implements ILabelService {
 			case Verbosity.MEDIUM:
 			default:
 				label = basename(folderUri) || posix.sep;
+			consoleObservableLogger.debug(`<<< Exiting doGetSingleFolderWorkspaceLabel(folderUri=${folderUri},options=${options})`);
 				break;
 		}
 
@@ -394,20 +433,29 @@ export class LabelService extends Disposable implements ILabelService {
 	}
 
 	getSeparator(scheme: string, authority?: string): '/' | '\\' {
+		consoleObservableLogger.debug(`>>> Entering getSeparator(scheme=${scheme},authority=${authority})`);
 		const formatter = this.findFormatting(URI.from({ scheme, authority }));
+		consoleObservableLogger.debug(`getSeparator(scheme=${scheme},authority=${authority}): formatter → ${formatter}`);
 
+		consoleObservableLogger.debug(`<<< Exiting getSeparator(scheme=${scheme},authority=${authority})`);
 		return formatter?.separator || posix.sep;
 	}
 
 	getHostLabel(scheme: string, authority?: string): string {
+		consoleObservableLogger.debug(`>>> Entering getHostLabel(scheme=${scheme},authority=${authority})`);
 		const formatter = this.findFormatting(URI.from({ scheme, authority }));
+		consoleObservableLogger.debug(`getHostLabel(scheme=${scheme},authority=${authority}): formatter → ${formatter}`);
 
+		consoleObservableLogger.debug(`<<< Exiting getHostLabel(scheme=${scheme},authority=${authority})`);
 		return formatter?.workspaceSuffix || authority || '';
 	}
 
 	getHostTooltip(scheme: string, authority?: string): string | undefined {
+		consoleObservableLogger.debug(`>>> Entering getHostTooltip(scheme=${scheme},authority=${authority})`);
 		const formatter = this.findFormatting(URI.from({ scheme, authority }));
+		consoleObservableLogger.debug(`getHostTooltip(scheme=${scheme},authority=${authority}): formatter → ${formatter}`);
 
+		consoleObservableLogger.debug(`<<< Exiting getHostTooltip(scheme=${scheme},authority=${authority})`);
 		return formatter?.workspaceTooltip;
 	}
 
@@ -415,7 +463,10 @@ export class LabelService extends Disposable implements ILabelService {
 		const list = this.storedFormatters.formatters ??= [];
 
 		let replace = list.findIndex(f => f.scheme === formatter.scheme && f.authority === formatter.authority);
+		consoleObservableLogger.debug(`registerCachedFormatter(formatter=${formatter}): replace → ${replace}`);
 		if (replace === -1 && list.length >= FORMATTER_CACHE_SIZE) {
+			consoleObservableLogger.debug(`>>> Entering registerCachedFormatter(formatter=${formatter})`);
+			consoleObservableLogger.debug(`<<< Exiting registerCachedFormatter(formatter=${formatter})`);
 			replace = FORMATTER_CACHE_SIZE - 1; // at max capacity, replace the last element
 		}
 
@@ -439,6 +490,7 @@ export class LabelService extends Disposable implements ILabelService {
 
 		return {
 			dispose: () => {
+				consoleObservableLogger.debug(`>>> Entering registerFormatter(formatter=${formatter})`);
 				this.formatters = this.formatters.filter(f => f !== formatter);
 				this._onDidChangeFormatters.fire({ scheme: formatter.scheme });
 			}
@@ -447,6 +499,7 @@ export class LabelService extends Disposable implements ILabelService {
 
 	private formatUri(resource: URI, formatting: ResourceLabelFormatting, forceNoTildify?: boolean): string {
 		let label = formatting.label.replace(labelMatchingRegexp, (match, token, qsToken, qsValue) => {
+			consoleObservableLogger.debug(`>>> Entering formatUri(resource=${resource},formatting=${formatting},forceNoTildify=${forceNoTildify})`);
 			switch (token) {
 				case 'scheme': return resource.scheme;
 				case 'authority': return resource.authority;
@@ -458,8 +511,11 @@ export class LabelService extends Disposable implements ILabelService {
 					let pathValue = resource.path;
 					if (formatting.stripPathSegments) {
 						let pos = 0;
+						consoleObservableLogger.debug(`formatUri(resource=${resource},formatting=${formatting},forceNoTildify=${forceNoTildify}): pathValue → ${pathValue}`);
+						consoleObservableLogger.debug(`formatUri(resource=${resource},formatting=${formatting},forceNoTildify=${forceNoTildify}): pos → ${pos}`);
 						for (let i = 0; i < formatting.stripPathSegments; i++) {
 							const next = pathValue.indexOf('/', pos + 1);
+							consoleObservableLogger.debug(`formatUri(resource=${resource},formatting=${formatting},forceNoTildify=${forceNoTildify}): next → ${next}`);
 							if (next === -1) {
 								break;
 							}
@@ -478,11 +534,13 @@ export class LabelService extends Disposable implements ILabelService {
 							try {
 								return JSON.parse(query)[qsValue] || '';
 							} catch { }
+							consoleObservableLogger.error(`Exception in formatUri(resource=${resource},formatting=${formatting},forceNoTildify=${forceNoTildify}): (no error binding)`);
 						}
 					}
 
 					return '';
 				}
+			consoleObservableLogger.debug(`<<< Exiting formatUri(resource=${resource},formatting=${formatting},forceNoTildify=${forceNoTildify})`);
 			}
 		});
 
@@ -505,13 +563,19 @@ export class LabelService extends Disposable implements ILabelService {
 	}
 
 	private adjustPathSeparators(label: string, separator: '/' | '\\' | ''): string {
+		consoleObservableLogger.debug(`>>> Entering adjustPathSeparators(label=${label},separator=${separator})`);
+		consoleObservableLogger.debug(`<<< Exiting adjustPathSeparators(label=${label},separator=${separator})`);
 		return label.replace(this.os === OperatingSystem.Windows ? winPathSeparatorRegexp : posixPathSeparatorRegexp, separator);
 	}
 
 	private appendWorkspaceSuffix(label: string, uri: URI): string {
+		consoleObservableLogger.debug(`>>> Entering appendWorkspaceSuffix(label=${label},uri=${uri})`);
 		const formatting = this.findFormatting(uri);
+		consoleObservableLogger.debug(`appendWorkspaceSuffix(label=${label},uri=${uri}): formatting → ${formatting}`);
 		const suffix = formatting && (typeof formatting.workspaceSuffix === 'string') ? formatting.workspaceSuffix : undefined;
+		consoleObservableLogger.debug(`appendWorkspaceSuffix(label=${label},uri=${uri}): suffix → ${suffix}`);
 
+		consoleObservableLogger.debug(`<<< Exiting appendWorkspaceSuffix(label=${label},uri=${uri})`);
 		return suffix ? `${label} [${suffix}]` : label;
 	}
 }

@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -25,6 +26,7 @@ function createDecorator(mapFn: (fn: Function, key: string) => Function): Method
 }
 
 export function memoize(_target: Object, key: string, descriptor: PropertyDescriptor) {
+	consoleObservableLogger.debug(`>>> Entering memoize(_target=${_target},key=${key},descriptor=${descriptor})`);
 	let fnKey: 'value' | 'get' | null = null;
 	let fn: Function | null = null;
 
@@ -46,6 +48,7 @@ export function memoize(_target: Object, key: string, descriptor: PropertyDescri
 
 	const memoizeKey = `$memoize$${key}`;
 	descriptor[fnKey!] = function (this: any, ...args: unknown[]) {
+		consoleObservableLogger.debug(`>>> Entering function(this=${this},args=${args})`);
 		if (!this.hasOwnProperty(memoizeKey)) {
 			Object.defineProperty(this, memoizeKey, {
 				configurable: false,
@@ -54,6 +57,7 @@ export function memoize(_target: Object, key: string, descriptor: PropertyDescri
 				value: fn.apply(this, args)
 			});
 		}
+		consoleObservableLogger.debug(`<<< Exiting memoize(_target=${_target},key=${key},descriptor=${descriptor})`);
 		return this[memoizeKey];
 	};
 }

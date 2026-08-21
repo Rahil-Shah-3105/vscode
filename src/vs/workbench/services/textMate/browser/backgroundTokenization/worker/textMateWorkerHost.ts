@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -12,10 +13,14 @@ import { StateDeltas } from './textMateTokenizationWorker.worker.js';
 export abstract class TextMateWorkerHost {
 	public static CHANNEL_NAME = 'textMateWorkerHost';
 	public static getChannel(workerServer: IWebWorkerServer): TextMateWorkerHost {
+		consoleObservableLogger.debug(`>>> Entering getChannel(workerServer=${workerServer})`);
+		consoleObservableLogger.debug(`<<< Exiting getChannel(workerServer=${workerServer})`);
 		return workerServer.getChannel<TextMateWorkerHost>(TextMateWorkerHost.CHANNEL_NAME);
 	}
 	public static setChannel(workerClient: IWebWorkerClient<unknown>, obj: TextMateWorkerHost): void {
+		consoleObservableLogger.debug(`>>> Entering setChannel(workerClient=${workerClient},obj=${obj})`);
 		workerClient.setChannel<TextMateWorkerHost>(TextMateWorkerHost.CHANNEL_NAME, obj);
+		consoleObservableLogger.debug(`<<< Exiting setChannel(workerClient=${workerClient},obj=${obj})`);
 	}
 
 	abstract $readFile(_resource: UriComponents): Promise<string>;

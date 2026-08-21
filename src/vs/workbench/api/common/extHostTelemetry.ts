@@ -45,21 +45,28 @@ export class ExtHostTelemetry extends Disposable implements ExtHostTelemetryShap
 		@ILoggerService loggerService: ILoggerService,
 	) {
 		super();
+		_telemetryLoggers.debug(`>>> Entering constructor(isWorker=${isWorker},initData=${initData},loggerService=${loggerService})`);
 		this._inLoggingOnlyMode = this.initData.environment.isExtensionTelemetryLoggingOnly;
 		const id = initData.remote.isRemote ? 'remoteExtHostTelemetry' : isWorker ? 'workerExtHostTelemetry' : 'extHostTelemetry';
+		_telemetryLoggers.debug(`constructor(isWorker=${isWorker},initData=${initData},loggerService=${loggerService}): id → ${id}`);
 		this._outputLogger = this._register(loggerService.createLogger(id,
 			{
 				name: localize('extensionTelemetryLog', "Extension Telemetry{0}", this._inLoggingOnlyMode ? ' (Not Sent)' : ''),
 				hidden: true,
 				group: TelemetryLogGroup,
 			}));
+			_telemetryLoggers.debug(`constructor(sender=${sender},options=${options},_extension=${_extension},_logger=${_logger},_inLoggingOnlyMode=${_inLoggingOnlyMode},_commonProperties=${_commonProperties},telemetryEnablements=${telemetryEnablements}): this._ignoreBuiltinCommonProperties → ${this._ignoreBuiltinCommonProperties}`);
 	}
 
 	getTelemetryConfiguration(): boolean {
+		_telemetryLoggers.debug('>>> Entering getTelemetryConfiguration()');
+		_telemetryLoggers.debug('<<< Exiting getTelemetryConfiguration()');
 		return this._level === TelemetryLevel.USAGE;
 	}
 
 	getTelemetryDetails(): vscode.TelemetryConfiguration {
+		_telemetryLoggers.debug('>>> Entering getTelemetryDetails()');
+		_telemetryLoggers.debug('<<< Exiting getTelemetryDetails()');
 		return {
 			isCrashEnabled: this._level >= TelemetryLevel.CRASH,
 			isErrorsEnabled: this._productConfig.error ? this._level >= TelemetryLevel.ERROR : false,
@@ -68,6 +75,7 @@ export class ExtHostTelemetry extends Disposable implements ExtHostTelemetryShap
 	}
 
 	instantiateLogger(extension: IExtensionDescription, sender: vscode.TelemetrySender, options?: vscode.TelemetryLoggerOptions) {
+		_telemetryLoggers.debug(`>>> Entering instantiateLogger(extension=${extension},sender=${sender},options=${options})`);
 		const telemetryDetails = this.getTelemetryDetails();
 		const logger = new ExtHostTelemetryLogger(
 			sender,
@@ -79,13 +87,18 @@ export class ExtHostTelemetry extends Disposable implements ExtHostTelemetryShap
 			{ isUsageEnabled: telemetryDetails.isUsageEnabled, isErrorsEnabled: telemetryDetails.isErrorsEnabled }
 		);
 		const loggers = this._telemetryLoggers.get(extension.identifier.value) ?? [];
+		_telemetryLoggers.debug(`instantiateLogger(extension=${extension},sender=${sender},options=${options}): telemetryDetails → ${telemetryDetails}`);
+		_telemetryLoggers.debug(`instantiateLogger(extension=${extension},sender=${sender},options=${options}): loggers → ${loggers}`);
 		this._telemetryLoggers.set(extension.identifier.value, [...loggers, logger]);
+		_telemetryLoggers.debug(`<<< Exiting instantiateLogger(extension=${extension},sender=${sender},options=${options})`);
 		return logger.apiTelemetryLogger;
 	}
 
 	$initializeTelemetryLevel(level: TelemetryLevel, supportsTelemetry: boolean, productConfig?: { usage: boolean; error: boolean }): void {
+		_telemetryLoggers.debug(`>>> Entering $initializeTelemetryLevel(level=${level},supportsTelemetry=${supportsTelemetry},productConfig=${productConfig})`);
 		this._level = level;
 		this._productConfig = productConfig ?? { usage: true, error: true };
+		_telemetryLoggers.debug(`$initializeTelemetryLevel(level=${level},supportsTelemetry=${supportsTelemetry},productConfig=${productConfig}): this._productConfig → ${this._productConfig}`);
 	}
 
 	getBuiltInCommonProperties(extension: IExtensionDescription): ICommonProperties {
@@ -112,6 +125,7 @@ export class ExtHostTelemetry extends Disposable implements ExtHostTelemetryShap
 				commonProperties['common.uikind'] = 'desktop';
 				break;
 			default:
+			_telemetryLoggers.debug(`<<< Exiting getBuiltInCommonProperties(extension=${extension})`);
 				commonProperties['common.uikind'] = 'unknown';
 		}
 
@@ -131,11 +145,14 @@ export class ExtHostTelemetry extends Disposable implements ExtHostTelemetryShap
 		const telemetryDetails = this.getTelemetryDetails();
 		// Remove all disposed loggers
 		this._telemetryLoggers.forEach((loggers, key) => {
+			_telemetryLoggers.debug(`>>> Entering $onDidChangeTelemetryLevel(level=${level})`);
 			const newLoggers = loggers.filter(l => !l.isDisposed);
+			_telemetryLoggers.debug(`$onDidChangeTelemetryLevel(level=${level}): newLoggers → ${newLoggers}`);
 			if (newLoggers.length === 0) {
 				this._telemetryLoggers.delete(key);
 			} else {
 				this._telemetryLoggers.set(key, newLoggers);
+			_telemetryLoggers.debug(`<<< Exiting $onDidChangeTelemetryLevel(level=${level})`);
 			}
 		});
 		// Loop through all loggers and update their level
@@ -155,7 +172,9 @@ export class ExtHostTelemetry extends Disposable implements ExtHostTelemetryShap
 		const loggers = this._telemetryLoggers.get(extension.value);
 		const nonDisposedLoggers = loggers?.filter(l => !l.isDisposed);
 		if (!nonDisposedLoggers) {
+			_telemetryLoggers.debug(`>>> Entering onExtensionError(extension=${extension},error=${error})`);
 			this._telemetryLoggers.delete(extension.value);
+			_telemetryLoggers.debug(`<<< Exiting onExtensionError(extension=${extension},error=${error})`);
 			return false;
 		}
 		let errorEmitted = false;
@@ -174,6 +193,8 @@ export class ExtHostTelemetryLogger {
 
 	static validateSender(sender: vscode.TelemetrySender): void {
 		if (typeof sender !== 'object') {
+			_telemetryLoggers.debug(`>>> Entering validateSender(sender=${sender})`);
+			_telemetryLoggers.debug(`<<< Exiting validateSender(sender=${sender})`);
 			throw new TypeError('TelemetrySender argument is invalid');
 		}
 		if (typeof sender.sendEventData !== 'function') {
@@ -205,15 +226,19 @@ export class ExtHostTelemetryLogger {
 		private readonly _commonProperties: Record<string, any>,
 		telemetryEnablements: { isUsageEnabled: boolean; isErrorsEnabled: boolean }
 	) {
+		_telemetryLoggers.debug(`>>> Entering constructor(sender=${sender},options=${options},_extension=${_extension},_logger=${_logger},_inLoggingOnlyMode=${_inLoggingOnlyMode},_commonProperties=${_commonProperties},telemetryEnablements=${telemetryEnablements})`);
 		this.ignoreUnhandledExtHostErrors = options?.ignoreUnhandledErrors ?? false;
 		this._ignoreBuiltinCommonProperties = options?.ignoreBuiltInCommonProperties ?? false;
 		this._additionalCommonProperties = options?.additionalCommonProperties;
+		_telemetryLoggers.debug(`constructor(sender=${sender},options=${options},_extension=${_extension},_logger=${_logger},_inLoggingOnlyMode=${_inLoggingOnlyMode},_commonProperties=${_commonProperties},telemetryEnablements=${telemetryEnablements}): this.ignoreUnhandledExtHostErrors → ${this.ignoreUnhandledExtHostErrors}`);
 		this._sender = sender;
 		this._telemetryEnablements = { isUsageEnabled: telemetryEnablements.isUsageEnabled, isErrorsEnabled: telemetryEnablements.isErrorsEnabled };
+		_telemetryLoggers.debug(`constructor(sender=${sender},options=${options},_extension=${_extension},_logger=${_logger},_inLoggingOnlyMode=${_inLoggingOnlyMode},_commonProperties=${_commonProperties},telemetryEnablements=${telemetryEnablements}): this._telemetryEnablements → ${this._telemetryEnablements}`);
 	}
 
 	updateTelemetryEnablements(isUsageEnabled: boolean, isErrorsEnabled: boolean): void {
 		if (this._apiObject) {
+			_telemetryLoggers.debug(`>>> Entering updateTelemetryEnablements(isUsageEnabled=${isUsageEnabled},isErrorsEnabled=${isErrorsEnabled})`);
 			this._telemetryEnablements = { isUsageEnabled, isErrorsEnabled };
 			this._onDidChangeEnableStates.fire(this._apiObject);
 		}
@@ -223,11 +248,14 @@ export class ExtHostTelemetryLogger {
 		// Some telemetry modules prefer to break properties and measurmements up
 		// We mix common properties into the properties tab.
 		let updatedData = data.properties ? (data.properties ?? {}) : data;
+		_telemetryLoggers.debug(`mixInCommonPropsAndCleanData(data=${data}): updatedData → ${updatedData}`);
 
 		// We don't clean measurements since they are just numbers
 		updatedData = cleanData(updatedData, []);
 
 		if (this._additionalCommonProperties) {
+			_telemetryLoggers.debug(`>>> Entering mixInCommonPropsAndCleanData(data=${data})`);
+			_telemetryLoggers.debug(`<<< Exiting mixInCommonPropsAndCleanData(data=${data})`);
 			updatedData = mixin(updatedData, this._additionalCommonProperties);
 		}
 
@@ -241,12 +269,15 @@ export class ExtHostTelemetryLogger {
 			data = updatedData;
 		}
 
+		_telemetryLoggers.debug(`mixInCommonPropsAndCleanData(data=${data}): data → ${data}`);
 		return data;
 	}
 
 	private logEvent(eventName: string, data?: Record<string, any>): void {
 		// No sender means likely disposed of, we should no-op
 		if (!this._sender) {
+			_telemetryLoggers.debug(`>>> Entering logEvent(eventName=${eventName},data=${data})`);
+			_telemetryLoggers.debug(`<<< Exiting logEvent(eventName=${eventName},data=${data})`);
 			return;
 		}
 		// If it's a built-in extension (vscode publisher) we don't prefix the publisher and only the ext name
@@ -264,6 +295,8 @@ export class ExtHostTelemetryLogger {
 
 	logUsage(eventName: string, data?: Record<string, any>): void {
 		if (!this._telemetryEnablements.isUsageEnabled) {
+			_telemetryLoggers.debug(`>>> Entering logUsage(eventName=${eventName},data=${data})`);
+			_telemetryLoggers.debug(`<<< Exiting logUsage(eventName=${eventName},data=${data})`);
 			return;
 		}
 		this.logEvent(eventName, data);
@@ -271,6 +304,8 @@ export class ExtHostTelemetryLogger {
 
 	logError(eventNameOrException: Error | string, data?: Record<string, any>): void {
 		if (!this._telemetryEnablements.isErrorsEnabled || !this._sender) {
+			_telemetryLoggers.debug(`>>> Entering logError(eventNameOrException=${eventNameOrException},data=${data})`);
+			_telemetryLoggers.debug(`<<< Exiting logError(eventNameOrException=${eventNameOrException},data=${data})`);
 			return;
 		}
 		if (typeof eventNameOrException === 'string') {
@@ -303,9 +338,13 @@ export class ExtHostTelemetryLogger {
 			const obj: vscode.TelemetryLogger = {
 				logUsage: that.logUsage.bind(that),
 				get isUsageEnabled() {
+					_telemetryLoggers.debug('>>> Entering isUsageEnabled()');
+					_telemetryLoggers.debug('<<< Exiting isUsageEnabled()');
 					return that._telemetryEnablements.isUsageEnabled;
 				},
 				get isErrorsEnabled() {
+					_telemetryLoggers.debug('>>> Entering isErrorsEnabled()');
+					_telemetryLoggers.debug('<<< Exiting isErrorsEnabled()');
 					return that._telemetryEnablements.isErrorsEnabled;
 				},
 				logError: that.logError.bind(that),
@@ -323,11 +362,14 @@ export class ExtHostTelemetryLogger {
 
 	dispose(): void {
 		if (this._sender?.flush) {
+			_telemetryLoggers.debug('>>> Entering dispose()');
 			let tempSender: vscode.TelemetrySender | undefined = this._sender;
 			this._sender = undefined;
 			Promise.resolve(tempSender.flush!()).then(tempSender = undefined);
+			_telemetryLoggers.debug(`dispose(): this._sender → ${this._sender}`);
 			this._apiObject = undefined;
 		} else {
+			_telemetryLoggers.debug(`dispose(): this._apiObject → ${this._apiObject}`);
 			this._sender = undefined;
 		}
 		this._onDidChangeEnableStates.dispose();
@@ -335,7 +377,9 @@ export class ExtHostTelemetryLogger {
 }
 
 export function isNewAppInstall(firstSessionDate: string): boolean {
+	_telemetryLoggers.debug(`>>> Entering isNewAppInstall(firstSessionDate=${firstSessionDate})`);
 	const installAge = Date.now() - new Date(firstSessionDate).getTime();
+	_telemetryLoggers.debug(`isNewAppInstall(firstSessionDate=${firstSessionDate}): installAge → ${installAge}`);
 	return isNaN(installAge) ? false : installAge < 1000 * 60 * 60 * 24; // install age is less than a day
 }
 

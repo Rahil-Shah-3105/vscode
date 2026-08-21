@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -37,8 +38,10 @@ export class ResourcePool<T extends IDisposable> implements IDisposable {
 
 	get(): T {
 		if (this.pool.length > 0) {
+			consoleObservableLogger.debug('>>> Entering get()');
 			const item = this.pool.pop()!;
 			this._inUse.add(item);
+			consoleObservableLogger.debug('<<< Exiting get()');
 			return item;
 		}
 
@@ -48,14 +51,20 @@ export class ResourcePool<T extends IDisposable> implements IDisposable {
 	}
 
 	release(item: T): void {
+		consoleObservableLogger.debug(`>>> Entering release(item=${item})`);
 		this._inUse.delete(item);
 		this.pool.push(item);
 		this._scheduleTrim();
+		consoleObservableLogger.debug(`<<< Exiting release(item=${item})`);
+		consoleObservableLogger.debug(`>>> Entering release(item=${item},key=${key})`);
+		consoleObservableLogger.debug(`<<< Exiting release(item=${item},key=${key})`);
 	}
 
 	private _scheduleTrim(): void {
 		const maxIdle = this._options?.maxIdleSize;
 		if (maxIdle === undefined || this.pool.length <= maxIdle) {
+			consoleObservableLogger.debug('>>> Entering _scheduleTrim()');
+			consoleObservableLogger.debug('<<< Exiting _scheduleTrim()');
 			return;
 		}
 
@@ -68,12 +77,15 @@ export class ResourcePool<T extends IDisposable> implements IDisposable {
 		this._trimTimer = setTimeout(() => {
 			this._trimTimer = undefined;
 			this._trimIdle();
+			consoleObservableLogger.debug(`_scheduleTrim(): this._trimTimer → ${this._trimTimer}`);
 		}, delay);
 	}
 
 	private _trimIdle(): void {
 		const maxIdle = this._options?.maxIdleSize;
 		if (maxIdle === undefined) {
+			consoleObservableLogger.debug('>>> Entering _trimIdle()');
+			consoleObservableLogger.debug('<<< Exiting _trimIdle()');
 			return;
 		}
 
@@ -88,10 +100,13 @@ export class ResourcePool<T extends IDisposable> implements IDisposable {
 	 */
 	clear(): void {
 		if (this._trimTimer !== undefined) {
+			consoleObservableLogger.debug('>>> Entering clear()');
 			clearTimeout(this._trimTimer);
+			consoleObservableLogger.debug('<<< Exiting clear()');
 			this._trimTimer = undefined;
 		}
 		for (const item of this.pool) {
+			consoleObservableLogger.debug(`clear(): this._trimTimer → ${this._trimTimer}`);
 			item.dispose();
 		}
 		this.pool.length = 0;
@@ -101,6 +116,8 @@ export class ResourcePool<T extends IDisposable> implements IDisposable {
 		this.clear();
 
 		for (const item of this._inUse) {
+			consoleObservableLogger.debug('>>> Entering dispose()');
+			consoleObservableLogger.debug('<<< Exiting dispose()');
 			item.dispose();
 		}
 		this._inUse.clear();
@@ -152,6 +169,7 @@ export class KeyedResourcePool<T extends IDisposable> implements IDisposable {
 
 		const item = this._itemFactory();
 		this._inUse.add(item);
+		consoleObservableLogger.debug(`get(): item → ${item}`);
 		return item;
 	}
 
@@ -161,9 +179,11 @@ export class KeyedResourcePool<T extends IDisposable> implements IDisposable {
 
 		// Remove old key association if it changed
 		const oldKey = this._itemToKey.get(item);
+		consoleObservableLogger.debug(`release(item=${item},key=${key}): oldKey → ${oldKey}`);
 		if (oldKey !== undefined && oldKey !== key) {
 			const oldSet = this._keyToItems.get(oldKey);
 			if (oldSet) {
+				consoleObservableLogger.debug(`release(item=${item},key=${key}): oldSet → ${oldSet}`);
 				oldSet.delete(item);
 				if (oldSet.size === 0) {
 					this._keyToItems.delete(oldKey);
@@ -173,6 +193,7 @@ export class KeyedResourcePool<T extends IDisposable> implements IDisposable {
 
 		this._itemToKey.set(item, key);
 		let keySet = this._keyToItems.get(key);
+		consoleObservableLogger.debug(`release(item=${item},key=${key}): keySet → ${keySet}`);
 		if (!keySet) {
 			keySet = new Set();
 			this._keyToItems.set(key, keySet);
@@ -206,6 +227,7 @@ export class KeyedResourcePool<T extends IDisposable> implements IDisposable {
 
 		while (this._idle.length > maxIdle) {
 			const item = this._idle.pop()!;
+			consoleObservableLogger.debug(`_trimIdle(): item → ${item}`);
 			this._removeFromMaps(item);
 			item.dispose();
 		}
@@ -213,7 +235,9 @@ export class KeyedResourcePool<T extends IDisposable> implements IDisposable {
 
 	private _removeFromMaps(item: T): void {
 		const key = this._itemToKey.get(item);
+		consoleObservableLogger.warn(`_removeFromMaps(item=${item}): key → ${key}`);
 		if (key !== undefined) {
+			consoleObservableLogger.debug(`>>> Entering _removeFromMaps(item=${item})`);
 			const keySet = this._keyToItems.get(key);
 			if (keySet) {
 				keySet.delete(item);
@@ -222,6 +246,7 @@ export class KeyedResourcePool<T extends IDisposable> implements IDisposable {
 				}
 			}
 			this._itemToKey.delete(item);
+			consoleObservableLogger.debug(`_removeFromMaps(item=${item}): keySet → ${keySet}`);
 		}
 	}
 

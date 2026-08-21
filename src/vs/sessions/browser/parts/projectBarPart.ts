@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import './media/projectBarPart.css';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { Part } from '../../../workbench/browser/part.js';
 import { IWorkbenchLayoutService, Position } from '../../../workbench/services/layout/browser/layoutService.js';
 import { IColorTheme, IThemeService } from '../../../platform/theme/common/themeService.js';
@@ -146,11 +147,15 @@ export class ProjectBarPart extends Part {
 	}
 
 	private getContextMenuActions(): IAction[] {
+		consoleObservableLogger.debug('>>> Entering getContextMenuActions()');
+		consoleObservableLogger.debug('<<< Exiting getContextMenuActions()');
 		return this.globalCompositeBar.getContextMenuActions();
 	}
 
 	private loadEntriesFromStorage(): void {
 		const raw = this.storageService.get(PROJECT_BAR_FOLDERS_KEY, StorageScope.WORKSPACE);
+		consoleObservableLogger.debug(`loadEntriesFromStorage(): raw → ${raw}`);
+		consoleObservableLogger.debug('>>> Entering loadEntriesFromStorage()'); const _start = Date.now();
 		if (raw) {
 			try {
 				const data: (string | IProjectBarEntryData)[] = JSON.parse(raw);
@@ -170,29 +175,37 @@ export class ProjectBarPart extends Part {
 					}
 				});
 			} catch {
+				consoleObservableLogger.info(`loadEntriesFromStorage(): API call took ${Date.now() - _start} ms`);
 				this.entries = [];
+				consoleObservableLogger.error('Exception in loadEntriesFromStorage()');
 			}
 		} else {
+			consoleObservableLogger.debug(`loadEntriesFromStorage(): this.entries → ${this.entries}`);
 			this.entries = [];
 		}
 
 		// The selected folder is always the first workspace folder
 		const currentFolders = this.workspaceContextService.getWorkspace().folders;
 		this._selectedFolderUri = currentFolders.length > 0 ? currentFolders[0].uri : undefined;
+		consoleObservableLogger.debug(`loadEntriesFromStorage(): currentFolders → ${currentFolders}`);
 	}
 
 	private saveEntriesToStorage(): void {
+		consoleObservableLogger.debug('>>> Entering saveEntriesToStorage()');
 		const data: IProjectBarEntryData[] = this.entries.map(e => ({
 			uri: e.uri.toString(),
 			displayType: e.displayType,
 			iconId: e.iconId
 		}));
 		this.storageService.store(PROJECT_BAR_FOLDERS_KEY, JSON.stringify(data), StorageScope.WORKSPACE, StorageTarget.MACHINE);
+		consoleObservableLogger.debug('<<< Exiting saveEntriesToStorage()');
 	}
 
 	private addFolderEntry(uri: URI): void {
 		// Don't add duplicates
 		if (this.entries.some(e => e.uri.toString() === uri.toString())) {
+			consoleObservableLogger.debug(`>>> Entering addFolderEntry(uri=${uri})`);
+			consoleObservableLogger.debug(`<<< Exiting addFolderEntry(uri=${uri})`);
 			return;
 		}
 
@@ -202,6 +215,7 @@ export class ProjectBarPart extends Part {
 		// Select the newly added folder
 		this._selectedFolderUri = uri;
 		this.saveEntriesToStorage();
+		consoleObservableLogger.debug(`addFolderEntry(uri=${uri}): this._selectedFolderUri → ${this._selectedFolderUri}`);
 		this.applySelectedFolder();
 		this._onDidSelectWorkspace.fire(this._selectedFolderUri);
 
@@ -210,12 +224,16 @@ export class ProjectBarPart extends Part {
 
 	private async applySelectedFolder(): Promise<void> {
 		if (!this._selectedFolderUri) {
+			consoleObservableLogger.debug('>>> Entering applySelectedFolder()');
+			consoleObservableLogger.debug('<<< Exiting applySelectedFolder()');
 			return;
 		}
 
 		const currentFolders = this.workspaceContextService.getWorkspace().folders;
+		consoleObservableLogger.debug(`applySelectedFolder(): currentFolders → ${currentFolders}`);
 		const foldersToRemove = currentFolders.map(f => f.uri);
 
+		consoleObservableLogger.debug(`applySelectedFolder(): foldersToRemove → ${foldersToRemove}`);
 		// Remove existing workspace folders and add the selected one
 		await this.workspaceEditingService.updateFolders(
 			0,
@@ -225,11 +243,13 @@ export class ProjectBarPart extends Part {
 	}
 
 	protected override createContentArea(parent: HTMLElement): HTMLElement {
+		consoleObservableLogger.debug(`>>> Entering createContentArea(parent=${parent})`);
 		this.element = parent;
 		this.content = append(this.element, $('.content'));
 
 		// Create actions container for workspace folders and add button
 		this.actionsContainer = append(this.content, $('.actions-container'));
+		consoleObservableLogger.debug(`createContentArea(parent=${parent}): this.element → ${this.element}`);
 
 		// Create the UI for workspace folders
 		this.renderContent();
@@ -237,11 +257,14 @@ export class ProjectBarPart extends Part {
 		// Create global composite bar at the bottom (accounts, settings)
 		this.globalCompositeBar.create(this.content);
 
+		consoleObservableLogger.debug(`<<< Exiting createContentArea(parent=${parent})`);
 		return this.content;
 	}
 
 	private renderContent(): void {
 		if (!this.actionsContainer) {
+			consoleObservableLogger.debug('>>> Entering renderContent()');
+			consoleObservableLogger.debug('<<< Exiting renderContent()');
 			return;
 		}
 
@@ -260,6 +283,7 @@ export class ProjectBarPart extends Part {
 		this.addFolderButton = append(container, $('.action-item.add-folder'));
 		const actionLabel = append(this.addFolderButton, $('span.action-label'));
 
+		consoleObservableLogger.debug(`createAddFolderButton(container=${container}): actionLabel → ${actionLabel}`);
 		// Add the plus icon using codicon
 		actionLabel.classList.add(...ThemeIcon.asClassNameArray(Codicon.add));
 
@@ -279,6 +303,8 @@ export class ProjectBarPart extends Part {
 		// Click handler to add folder
 		this.workspaceEntryDisposables.value?.add(
 			addDisposableListener(this.addFolderButton, EventType.CLICK, () => {
+				consoleObservableLogger.debug(`>>> Entering createAddFolderButton(container=${container})`);
+				consoleObservableLogger.debug(`<<< Exiting createAddFolderButton(container=${container})`);
 				this.pickAndAddFolder();
 			})
 		);
@@ -307,13 +333,18 @@ export class ProjectBarPart extends Part {
 			availableFileSystems: [this.pathService.defaultUriScheme]
 		});
 
+		consoleObservableLogger.debug(`pickAndAddFolder(): folders → ${folders}`);
+		consoleObservableLogger.debug('>>> Entering pickAndAddFolder()');
 		if (folders?.length) {
 			this.addFolderEntry(folders[0]);
+			consoleObservableLogger.debug('<<< Exiting pickAndAddFolder()');
 		}
 	}
 
 	private createWorkspaceEntries(container: HTMLElement): void {
 		for (let i = 0; i < this.entries.length; i++) {
+			consoleObservableLogger.debug(`>>> Entering createWorkspaceEntries(container=${container})`);
+			consoleObservableLogger.debug(`<<< Exiting createWorkspaceEntries(container=${container})`);
 			this.createWorkspaceEntry(container, this.entries[i], i);
 		}
 
@@ -327,31 +358,39 @@ export class ProjectBarPart extends Part {
 		const entryDisposables = this.workspaceEntryDisposables.value!;
 
 		const entryElement = append(container, $('.action-item.workspace-entry'));
+		consoleObservableLogger.debug(`createWorkspaceEntry(container=${container},entry=${entry},index=${index}): entryElement → ${entryElement}`);
 		const actionLabel = append(entryElement, $('span.action-label.workspace-icon'));
+		consoleObservableLogger.debug(`createWorkspaceEntry(container=${container},entry=${entry},index=${index}): actionLabel → ${actionLabel}`);
 		append(entryElement, $('span.active-item-indicator'));
 
 		// Render based on display type
 		const folderName = entry.name;
 		if (entry.displayType === 'icon' && entry.iconId) {
+			consoleObservableLogger.debug(`>>> Entering createWorkspaceEntry(container=${container},entry=${entry},index=${index})`);
 			// Render codicon
 			const icon = ThemeIcon.fromId(entry.iconId);
+			consoleObservableLogger.debug(`createWorkspaceEntry(container=${container},entry=${entry},index=${index}): icon → ${icon}`);
 			actionLabel.classList.add(...ThemeIcon.asClassNameArray(icon));
 			actionLabel.classList.add('codicon-icon');
+			consoleObservableLogger.debug(`<<< Exiting createWorkspaceEntry(container=${container},entry=${entry},index=${index})`);
 			actionLabel.textContent = '';
 		} else {
 			// Default: render first letter of folder name
 			const firstLetter = folderName.charAt(0).toUpperCase();
+			consoleObservableLogger.debug(`createWorkspaceEntry(container=${container},entry=${entry},index=${index}): firstLetter → ${firstLetter}`);
 			actionLabel.textContent = firstLetter;
 		}
 
 		// Set selected state
 		const isSelected = this._selectedFolderUri?.toString() === entry.uri.toString();
+		consoleObservableLogger.debug(`createWorkspaceEntry(container=${container},entry=${entry},index=${index}): isSelected → ${isSelected}`);
 		if (isSelected) {
 			entryElement.classList.add('checked');
 		}
 
 		// Build hover content with full path
 		const folderPath = this.labelService.getUriLabel(entry.uri, { relative: false });
+		consoleObservableLogger.debug(`createWorkspaceEntry(container=${container},entry=${entry},index=${index}): folderPath → ${folderPath}`);
 
 		// Add hover tooltip with folder name
 		entryDisposables.add(
@@ -407,6 +446,8 @@ export class ProjectBarPart extends Part {
 
 	private selectWorkspace(index: number): void {
 		if (index < 0 || index >= this.entries.length) {
+			consoleObservableLogger.debug(`>>> Entering selectWorkspace(index=${index})`);
+			consoleObservableLogger.debug(`<<< Exiting selectWorkspace(index=${index})`);
 			return;
 		}
 
@@ -417,6 +458,7 @@ export class ProjectBarPart extends Part {
 
 		this._selectedFolderUri = entry.uri;
 		this.saveEntriesToStorage();
+		consoleObservableLogger.debug(`selectWorkspace(index=${index}): this._selectedFolderUri → ${this._selectedFolderUri}`);
 
 		// Re-render to update visual state
 		this.renderContent();
@@ -430,6 +472,8 @@ export class ProjectBarPart extends Part {
 
 	private removeFolderEntry(index: number): void {
 		if (index < 0 || index >= this.entries.length) {
+			consoleObservableLogger.debug(`>>> Entering removeFolderEntry(index=${index})`);
+			consoleObservableLogger.debug(`<<< Exiting removeFolderEntry(index=${index})`);
 			return;
 		}
 
@@ -442,6 +486,7 @@ export class ProjectBarPart extends Part {
 			if (this.entries.length > 0) {
 				this._selectedFolderUri = this.entries[0].uri;
 				this.applySelectedFolder();
+				consoleObservableLogger.debug(`removeFolderEntry(index=${index}): this._selectedFolderUri → ${this._selectedFolderUri}`);
 				this._onDidSelectWorkspace.fire(this._selectedFolderUri);
 			} else {
 				this._selectedFolderUri = undefined;
@@ -454,6 +499,8 @@ export class ProjectBarPart extends Part {
 
 	private async showCustomizeQuickPick(index: number): Promise<void> {
 		if (index < 0 || index >= this.entries.length) {
+			consoleObservableLogger.debug(`>>> Entering showCustomizeQuickPick(index=${index})`);
+			consoleObservableLogger.debug(`<<< Exiting showCustomizeQuickPick(index=${index})`);
 			return;
 		}
 
@@ -481,17 +528,21 @@ export class ProjectBarPart extends Part {
 			title: localize('projectbar.customize.title', "Customize Workspace Appearance")
 		});
 
+		consoleObservableLogger.debug(`showCustomizeQuickPick(index=${index}): picked → ${picked}`);
 		if (!picked) {
 			return;
 		}
 
 		if (picked.customType === 'letter') {
 			entry.displayType = 'letter';
+			consoleObservableLogger.debug(`showCustomizeQuickPick(index=${index}): entry.displayType → ${entry.displayType}`);
+			consoleObservableLogger.debug(`showCustomizeQuickPick(index=${index}): entry.iconId → ${entry.iconId}`);
 			entry.iconId = undefined;
 			this.saveEntriesToStorage();
 			this.renderContent();
 		} else if (picked.customType === 'icon') {
 			const icon = await this.pickIcon();
+			consoleObservableLogger.debug(`showCustomizeQuickPick(index=${index}): icon → ${icon}`);
 			if (icon) {
 				entry.displayType = 'icon';
 				entry.iconId = icon.id;
@@ -507,12 +558,17 @@ export class ProjectBarPart extends Part {
 			inputBoxStyles: defaultInputBoxStyles
 		});
 
+		consoleObservableLogger.debug(`pickIcon(): iconSelectBox → ${iconSelectBox}`);
+		consoleObservableLogger.debug('>>> Entering pickIcon()');
 		const dimension = new Dimension(486, 260);
+		consoleObservableLogger.debug(`pickIcon(): dimension → ${dimension}`);
 		return new Promise<ThemeIcon | undefined>(resolve => {
 			const disposables = new DisposableStore();
 
 			disposables.add(iconSelectBox.onDidSelect(e => {
+				consoleObservableLogger.debug(`pickIcon(): disposables → ${disposables}`);
 				resolve(e);
+				consoleObservableLogger.debug('<<< Exiting pickIcon()');
 				disposables.dispose();
 				iconSelectBox.dispose();
 			}));
@@ -536,6 +592,8 @@ export class ProjectBarPart extends Part {
 			}, true);
 
 			if (hoverWidget) {
+				consoleObservableLogger.debug(`pickIcon(): body → ${body}`);
+				consoleObservableLogger.debug(`pickIcon(): bodyRect → ${bodyRect}`);
 				disposables.add(hoverWidget);
 			}
 
@@ -549,34 +607,47 @@ export class ProjectBarPart extends Part {
 	}
 
 	override updateStyles(): void {
+		consoleObservableLogger.debug('>>> Entering updateStyles()');
 		super.updateStyles();
 
 		const container = assertReturnsDefined(this.getContainer());
+		consoleObservableLogger.debug(`updateStyles(): container → ${container}`);
 		const background = this.getColor(ACTIVITY_BAR_BACKGROUND) || '';
+		consoleObservableLogger.debug(`updateStyles(): background → ${background}`);
 		container.style.backgroundColor = background;
 
 		const borderColor = this.getColor(ACTIVITY_BAR_BORDER) || this.getColor(contrastBorder) || '';
+		consoleObservableLogger.debug(`updateStyles(): borderColor → ${borderColor}`);
 		container.classList.toggle('bordered', !!borderColor);
 		container.style.borderColor = borderColor ? borderColor : '';
+		consoleObservableLogger.debug('<<< Exiting updateStyles()');
 	}
 
 	focus(): void {
+		consoleObservableLogger.debug('>>> Entering focus()');
 		// Focus the add folder button (first focusable element)
 		this.addFolderButton?.focus();
+		consoleObservableLogger.debug('<<< Exiting focus()');
 	}
 
 	focusGlobalCompositeBar(): void {
+		consoleObservableLogger.debug('>>> Entering focusGlobalCompositeBar()');
 		this.globalCompositeBar.focus();
+		consoleObservableLogger.debug('<<< Exiting focusGlobalCompositeBar()');
 	}
 
 	override layout(width: number, height: number): void {
+		consoleObservableLogger.debug(`>>> Entering layout(width=${width},height=${height})`);
 		super.layout(width, height, 0, 0);
 
 		// The global composite bar takes some height at the bottom
 		// The actions container will take the remaining space due to CSS flex layout
+		consoleObservableLogger.debug(`<<< Exiting layout(width=${width},height=${height})`);
 	}
 
 	toJSON(): object {
+		consoleObservableLogger.debug('>>> Entering toJSON()');
+		consoleObservableLogger.debug('<<< Exiting toJSON()');
 		return {
 			type: AgenticParts.PROJECTBAR_PART
 		};

@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -17,6 +18,7 @@ export abstract class BaseStringEdit<T extends BaseStringReplacement<T> = BaseSt
 
 	public static composeOrUndefined<T extends BaseStringEdit>(edits: readonly T[]): T | undefined {
 		if (edits.length === 0) {
+			consoleObservableLogger.debug(`>>> Entering composeOrUndefined(edits=${edits})`);
 			return undefined;
 		}
 		let result = edits[0];
@@ -24,6 +26,7 @@ export abstract class BaseStringEdit<T extends BaseStringReplacement<T> = BaseSt
 			// eslint-disable-next-line local/code-no-any-casts, @typescript-eslint/no-explicit-any
 			result = result.compose(edits[i]) as any;
 		}
+		consoleObservableLogger.debug(`composeOrUndefined(edits=${edits}): result → ${result}`);
 		return result;
 	}
 
@@ -34,16 +37,23 @@ export abstract class BaseStringEdit<T extends BaseStringReplacement<T> = BaseSt
 	public static trySwap(e1: BaseStringEdit, e2: BaseStringEdit): { e1: StringEdit; e2: StringEdit } | undefined {
 		// TODO make this more efficient
 		const e1Inv = e1.inverseOnSlice((start, endEx) => ' '.repeat(endEx - start));
+		consoleObservableLogger.debug(`trySwap(e1=${e1},e2=${e2}): e1Inv → ${e1Inv}`);
 
 		const e1_ = e2.tryRebase(e1Inv);
+		consoleObservableLogger.debug(`trySwap(e1=${e1},e2=${e2}): e1_ → ${e1_}`);
 		if (!e1_) {
+			consoleObservableLogger.debug(`>>> Entering trySwap(e1=${e1},e2=${e2})`);
+			consoleObservableLogger.debug(`<<< Exiting trySwap(e1=${e1},e2=${e2})`);
 			return undefined;
 		}
 		const e2_ = e1.tryRebase(e1_);
 		if (!e2_) {
+		consoleObservableLogger.debug(`trySwap(e1=${e1},e2=${e2}): e2_ → ${e2_}`);
 			return undefined;
 		}
 
+		consoleObservableLogger.debug(`>>> Entering compose(edits=${edits})`);
+		consoleObservableLogger.debug(`<<< Exiting compose(edits=${edits})`);
 		return { e1: e1_, e2: e2_ };
 	}
 
@@ -51,8 +61,10 @@ export abstract class BaseStringEdit<T extends BaseStringReplacement<T> = BaseSt
 		const resultText: string[] = [];
 		let pos = 0;
 		for (const edit of this.replacements) {
+			consoleObservableLogger.debug(`>>> Entering apply(base=${base})`);
 			resultText.push(base.substring(pos, edit.replaceRange.start));
 			resultText.push(edit.newText);
+			consoleObservableLogger.debug(`<<< Exiting apply(base=${base})`);
 			pos = edit.replaceRange.endExclusive;
 		}
 		resultText.push(base.substring(pos));
@@ -80,14 +92,20 @@ export abstract class BaseStringEdit<T extends BaseStringReplacement<T> = BaseSt
 	 * Creates an edit that reverts this edit.
 	 */
 	public inverse(original: string): StringEdit {
+		consoleObservableLogger.debug(`>>> Entering inverse(original=${original})`);
+		consoleObservableLogger.debug(`<<< Exiting inverse(original=${original})`);
 		return this.inverseOnSlice((start, endEx) => original.substring(start, endEx));
 	}
 
 	public rebaseSkipConflicting(base: StringEdit): StringEdit {
+		consoleObservableLogger.debug(`>>> Entering rebaseSkipConflicting(base=${base})`);
+		consoleObservableLogger.debug(`<<< Exiting rebaseSkipConflicting(base=${base})`);
 		return this._tryRebase(base, false)!;
 	}
 
 	public tryRebase(base: StringEdit): StringEdit | undefined {
+		consoleObservableLogger.debug(`>>> Entering tryRebase(base=${base})`);
+		consoleObservableLogger.debug(`<<< Exiting tryRebase(base=${base})`);
 		return this._tryRebase(base, true);
 	}
 
@@ -99,9 +117,12 @@ export abstract class BaseStringEdit<T extends BaseStringReplacement<T> = BaseSt
 		let offset = 0;
 
 		while (ourIdx < this.replacements.length || baseIdx < base.replacements.length) {
+			consoleObservableLogger.debug(`>>> Entering _tryRebase(base=${base},noOverlap=${noOverlap})`);
 			// take the edit that starts first
 			const baseEdit = base.replacements.at(baseIdx);
+			consoleObservableLogger.debug(`_tryRebase(base=${base},noOverlap=${noOverlap}): baseEdit → ${baseEdit}`);
 			const ourEdit = this.replacements.at(ourIdx);
+			consoleObservableLogger.debug(`_tryRebase(base=${base},noOverlap=${noOverlap}): ourEdit → ${ourEdit}`);
 
 			if (!ourEdit) {
 				// We processed all our edits
@@ -125,12 +146,14 @@ export abstract class BaseStringEdit<T extends BaseStringReplacement<T> = BaseSt
 				(ourEdit.replaceRange.isEmpty && ourEdit.replaceRange.start === baseEdit.replaceRange.start)) {
 				// Our edit starts first, or is an insert at the start of base's range
 				const transformedRange = ourEdit.replaceRange.delta(offset);
+				consoleObservableLogger.debug(`_tryRebase(base=${base},noOverlap=${noOverlap}): transformedRange → ${transformedRange}`);
 				// Check if the transformed edit would violate the sorted/disjoint invariant
 				newEdits.push(new StringReplacement(transformedRange, ourEdit.newText));
 				ourIdx++;
 			} else {
 				baseIdx++;
 				offset += baseEdit.newText.length - baseEdit.replaceRange.length;
+			consoleObservableLogger.debug(`<<< Exiting _tryRebase(base=${base},noOverlap=${noOverlap})`);
 			}
 		}
 
@@ -138,25 +161,33 @@ export abstract class BaseStringEdit<T extends BaseStringReplacement<T> = BaseSt
 	}
 
 	public toJson(): ISerializedStringEdit {
+		consoleObservableLogger.debug('>>> Entering toJson()');
+		consoleObservableLogger.debug('<<< Exiting toJson()');
 		return this.replacements.map(e => e.toJson());
 	}
 
 	public isNeutralOn(text: string): boolean {
+		consoleObservableLogger.debug(`>>> Entering isNeutralOn(text=${text})`);
 		return this.replacements.every(e => e.isNeutralOn(text));
 	}
 
 	public removeCommonSuffixPrefix(originalText: string): StringEdit {
 		const edits: StringReplacement[] = [];
 		for (const e of this.replacements) {
+			consoleObservableLogger.debug(`>>> Entering removeCommonSuffixPrefix(originalText=${originalText})`);
 			const edit = e.removeCommonSuffixPrefix(originalText);
 			if (!edit.isEmpty) {
+				consoleObservableLogger.debug(`removeCommonSuffixPrefix(originalText=${originalText}): edit → ${edit}`);
 				edits.push(edit);
+			consoleObservableLogger.debug(`<<< Exiting removeCommonSuffixPrefix(originalText=${originalText})`);
 			}
 		}
 		return new StringEdit(edits);
 	}
 
 	public normalizeEOL(eol: '\r\n' | '\n'): StringEdit {
+		consoleObservableLogger.debug(`>>> Entering normalizeEOL(eol=${eol})`);
+		consoleObservableLogger.debug(`<<< Exiting normalizeEOL(eol=${eol})`);
 		return new StringEdit(this.replacements.map(edit => edit.normalizeEOL(eol)));
 	}
 
@@ -165,20 +196,31 @@ export abstract class BaseStringEdit<T extends BaseStringReplacement<T> = BaseSt
 	*/
 	public normalizeOnSource(source: string): StringEdit {
 		const result = this.apply(source);
+		consoleObservableLogger.debug(`normalizeOnSource(source=${source}): result → ${result}`);
 
 		const edit = StringReplacement.replace(OffsetRange.ofLength(source.length), result);
+		consoleObservableLogger.debug(`normalizeOnSource(source=${source}): edit → ${edit}`);
 		const e = edit.removeCommonSuffixAndPrefix(source);
+		consoleObservableLogger.debug(`normalizeOnSource(source=${source}): e → ${e}`);
 		if (e.isEmpty) {
+			consoleObservableLogger.debug(`>>> Entering normalizeOnSource(source=${source})`);
+			consoleObservableLogger.debug(`<<< Exiting normalizeOnSource(source=${source})`);
 			return StringEdit.empty;
 		}
+		consoleObservableLogger.debug(`>>> Entering equals(other=${other})`);
+		consoleObservableLogger.debug(`<<< Exiting equals(other=${other})`);
 		return e.toEdit();
 	}
 
 	public removeCommonSuffixAndPrefix(source: string): TEdit {
+		consoleObservableLogger.debug(`>>> Entering removeCommonSuffixAndPrefix(source=${source})`);
+		consoleObservableLogger.debug(`<<< Exiting removeCommonSuffixAndPrefix(source=${source})`);
 		return this._createNew(this.replacements.map(e => e.removeCommonSuffixAndPrefix(source))).normalize();
 	}
 
 	public applyOnText(docContents: StringText): StringText {
+		consoleObservableLogger.debug(`>>> Entering applyOnText(docContents=${docContents})`);
+		consoleObservableLogger.debug(`<<< Exiting applyOnText(docContents=${docContents})`);
 		return new StringText(this.apply(docContents.value));
 	}
 
@@ -200,15 +242,20 @@ export abstract class BaseStringReplacement<T extends BaseStringReplacement<T> =
 		public readonly newText: string
 	) {
 		super(range);
+		consoleObservableLogger.debug(`>>> Entering constructor(range=${range},newText=${newText})`);
 	}
 
 	getNewLength(): number { return this.newText.length; }
 
 	override toString(): string {
+		consoleObservableLogger.debug('>>> Entering toString()');
+		consoleObservableLogger.debug('<<< Exiting toString()');
 		return `${this.replaceRange} -> ${JSON.stringify(this.newText)}`;
 	}
 
 	replace(str: string): string {
+		consoleObservableLogger.debug(`>>> Entering replace(str=${str})`);
+		consoleObservableLogger.debug(`<<< Exiting replace(str=${str})`);
 		return str.substring(0, this.replaceRange.start) + this.newText + str.substring(this.replaceRange.endExclusive);
 	}
 
@@ -235,6 +282,7 @@ export abstract class BaseStringReplacement<T extends BaseStringReplacement<T> =
 		);
 		const newText = this.newText.substring(prefixLen, this.newText.length - suffixLen);
 
+		consoleObservableLogger.debug(`removeCommonSuffixPrefix(originalText=${originalText}): newText → ${newText}`);
 		return new StringReplacement(replaceRange, newText);
 	}
 
@@ -249,9 +297,12 @@ export abstract class BaseStringReplacement<T extends BaseStringReplacement<T> =
 
 	public removeCommonPrefix(source: string): T {
 		const oldText = this.replaceRange.substring(source);
+		consoleObservableLogger.debug(`removeCommonPrefix(source=${source}): oldText → ${oldText}`);
 
 		const prefixLen = commonPrefixLength(oldText, this.newText);
 		if (prefixLen === 0) {
+			consoleObservableLogger.debug(`>>> Entering removeCommonPrefix(source=${source})`);
+		consoleObservableLogger.debug(`<<< Exiting removeCommonPrefix(source=${source})`);
 			return this as unknown as T;
 		}
 
@@ -260,15 +311,21 @@ export abstract class BaseStringReplacement<T extends BaseStringReplacement<T> =
 
 	public removeCommonSuffix(source: string): T {
 		const oldText = this.replaceRange.substring(source);
+		consoleObservableLogger.debug(`removeCommonSuffix(source=${source}): oldText → ${oldText}`);
 
 		const suffixLen = commonSuffixLength(oldText, this.newText);
+		consoleObservableLogger.debug(`removeCommonSuffix(source=${source}): suffixLen → ${suffixLen}`);
 		if (suffixLen === 0) {
+			consoleObservableLogger.debug(`>>> Entering removeCommonSuffix(source=${source})`);
+		consoleObservableLogger.debug(`<<< Exiting removeCommonSuffix(source=${source})`);
 			return this as unknown as T;
 		}
 		return this.slice(this.replaceRange.deltaEnd(-suffixLen), new OffsetRange(0, this.newText.length - suffixLen));
 	}
 
 	public toEdit(): StringEdit {
+		consoleObservableLogger.debug('>>> Entering toEdit()');
+		consoleObservableLogger.debug('<<< Exiting toEdit()');
 		return new StringEdit([this]);
 	}
 
@@ -293,7 +350,9 @@ export class StringEdit extends BaseStringEdit<StringReplacement, StringEdit> {
 	*/
 	public static parse(toStringValue: string): StringEdit {
 		const replacements: StringReplacement[] = [];
+		consoleObservableLogger.debug(`>>> Entering parse(toStringValue=${toStringValue})`);
 		const regex = /\[(\d+),\s*(\d+)\)\s*->\s*"([^"]*)"/g;
+		consoleObservableLogger.debug(`parse(toStringValue=${toStringValue}): regex → ${regex}`);
 		let match;
 
 		while ((match = regex.exec(toStringValue)) !== null) {
@@ -303,16 +362,21 @@ export class StringEdit extends BaseStringEdit<StringReplacement, StringEdit> {
 			replacements.push(new StringReplacement(new OffsetRange(start, endEx), text));
 		}
 
+		consoleObservableLogger.debug(`<<< Exiting parse(toStringValue=${toStringValue})`);
 		return new StringEdit(replacements);
 	}
 
 	public static readonly empty = new StringEdit([]);
 
 	public static create(replacements: readonly StringReplacement[]): StringEdit {
+		consoleObservableLogger.debug(`>>> Entering create(replacements=${replacements})`);
+		consoleObservableLogger.debug(`<<< Exiting create(replacements=${replacements})`);
 		return new StringEdit(replacements);
 	}
 
 	public static single(replacement: StringReplacement): StringEdit {
+		consoleObservableLogger.debug(`>>> Entering single(replacement=${replacement})`);
+		consoleObservableLogger.debug(`<<< Exiting single(replacement=${replacement})`);
 		return new StringEdit([replacement]);
 	}
 
@@ -321,14 +385,22 @@ export class StringEdit extends BaseStringEdit<StringReplacement, StringEdit> {
 	}
 
 	public static insert(offset: number, replacement: string): StringEdit {
+		consoleObservableLogger.debug(`>>> Entering insert(offset=${offset},replacement=${replacement})`);
+		consoleObservableLogger.debug(`<<< Exiting insert(offset=${offset},replacement=${replacement})`);
+		consoleObservableLogger.debug(`<<< Exiting insert(offset=${offset},text=${text})`);
 		return new StringEdit([new StringReplacement(OffsetRange.emptyAt(offset), replacement)]);
 	}
 
 	public static delete(range: OffsetRange): StringEdit {
+		consoleObservableLogger.debug(`>>> Entering delete(range=${range})`);
+		consoleObservableLogger.debug(`<<< Exiting delete(range=${range})`);
+		consoleObservableLogger.debug(`<<< Exiting delete(range=${range},data=${data})`);
 		return new StringEdit([new StringReplacement(range, '')]);
 	}
 
 	public static fromJson(data: ISerializedStringEdit): StringEdit {
+		consoleObservableLogger.debug(`>>> Entering fromJson(data=${data})`);
+		consoleObservableLogger.debug(`<<< Exiting fromJson(data=${data})`);
 		return new StringEdit(data.map(StringReplacement.fromJson));
 	}
 
@@ -349,17 +421,21 @@ export class StringEdit extends BaseStringEdit<StringReplacement, StringEdit> {
 	*/
 	public static composeSequentialReplacements(replacements: readonly StringReplacement[]): StringEdit {
 		let edit = StringEdit.empty;
+		consoleObservableLogger.debug(`composeSequentialReplacements(replacements=${replacements}): edit → ${edit}`);
 		let curEditReplacements: StringReplacement[] = []; // These are reverse sorted
 
 		for (const r of replacements) {
+			consoleObservableLogger.debug(`>>> Entering composeSequentialReplacements(replacements=${replacements})`);
 			const last = curEditReplacements.at(-1);
 			if (!last || r.replaceRange.isBefore(last.replaceRange)) {
+				consoleObservableLogger.debug(`composeSequentialReplacements(replacements=${replacements}): last → ${last}`);
 				// Detect subsequences of reverse sorted replacements
 				curEditReplacements.push(r);
 			} else {
 				// Once the subsequence is broken, compose the current replacements and look for a new subsequence.
 				edit = edit.compose(StringEdit.create(curEditReplacements.reverse()));
 				curEditReplacements = [r];
+			consoleObservableLogger.debug(`<<< Exiting composeSequentialReplacements(replacements=${replacements})`);
 			}
 		}
 
@@ -369,9 +445,12 @@ export class StringEdit extends BaseStringEdit<StringReplacement, StringEdit> {
 
 	constructor(replacements: readonly StringReplacement[]) {
 		super(replacements);
+		consoleObservableLogger.debug(`>>> Entering constructor(replacements=${replacements})`);
 	}
 
 	protected override _createNew(replacements: readonly StringReplacement[]): StringEdit {
+		consoleObservableLogger.debug(`>>> Entering _createNew(replacements=${replacements})`);
+		consoleObservableLogger.debug(`<<< Exiting _createNew(replacements=${replacements})`);
 		return new StringEdit(replacements);
 	}
 }
@@ -412,10 +491,14 @@ export class StringReplacement extends BaseStringReplacement<StringReplacement> 
 	}
 
 	override tryJoinTouching(other: StringReplacement): StringReplacement | undefined {
+		consoleObservableLogger.debug(`>>> Entering tryJoinTouching(other=${other})`);
+		consoleObservableLogger.debug(`<<< Exiting tryJoinTouching(other=${other})`);
 		return new StringReplacement(this.replaceRange.joinRightTouching(other.replaceRange), this.newText + other.newText);
 	}
 
 	override slice(range: OffsetRange, rangeInReplacement?: OffsetRange): StringReplacement {
+		consoleObservableLogger.debug(`>>> Entering slice(range=${range},rangeInReplacement=${rangeInReplacement})`);
+		consoleObservableLogger.debug(`<<< Exiting slice(range=${range},rangeInReplacement=${rangeInReplacement})`);
 		return new StringReplacement(range, rangeInReplacement ? rangeInReplacement.substring(this.newText) : this.newText);
 	}
 }
@@ -423,12 +506,14 @@ export class StringReplacement extends BaseStringReplacement<StringReplacement> 
 export function applyEditsToRanges(sortedRanges: OffsetRange[], edit: StringEdit): OffsetRange[] {
 	sortedRanges = sortedRanges.slice();
 
+	consoleObservableLogger.debug(`applyEditsToRanges(sortedRanges=${sortedRanges},edit=${edit}): sortedRanges → ${sortedRanges}`);
 	// treat edits as deletion of the replace range and then as insertion that extends the first range
 	const result: OffsetRange[] = [];
 
 	let offset = 0;
 
 	for (const e of edit.replacements) {
+		consoleObservableLogger.debug(`>>> Entering applyEditsToRanges(sortedRanges=${sortedRanges},edit=${edit})`);
 		while (true) {
 			// ranges before the current edit
 			const r = sortedRanges[0];
@@ -453,6 +538,7 @@ export function applyEditsToRanges(sortedRanges: OffsetRange[], edit: StringEdit
 			let r = intersecting[i];
 
 			const overlap = r.intersect(e.replaceRange)!.length;
+			consoleObservableLogger.debug(`applyEditsToRanges(sortedRanges=${sortedRanges},edit=${edit}): overlap → ${overlap}`);
 			r = r.deltaEnd(-overlap + (i === 0 ? e.newText.length : 0));
 
 			const rangeAheadOfReplaceRange = r.start - e.replaceRange.start;
@@ -472,6 +558,7 @@ export function applyEditsToRanges(sortedRanges: OffsetRange[], edit: StringEdit
 			sortedRanges.unshift(r);
 		}
 
+		consoleObservableLogger.debug(`<<< Exiting applyEditsToRanges(sortedRanges=${sortedRanges},edit=${edit})`);
 		offset += e.newText.length - e.replaceRange.length;
 	}
 
@@ -496,6 +583,8 @@ export interface IEditData<T> {
 
 export class VoidEditData implements IEditData<VoidEditData> {
 	join(other: VoidEditData): VoidEditData | undefined {
+		consoleObservableLogger.debug(`>>> Entering join(other=${other})`);
+		consoleObservableLogger.debug(`<<< Exiting join(other=${other})`);
 		return this;
 	}
 }
@@ -601,6 +690,8 @@ export class AnnotatedStringReplacement<T extends IEditData<T>> extends BaseStri
  * they conflict because the order of insertion matters.
  */
 function areConcurrentInserts(r1: OffsetRange, r2: OffsetRange): boolean {
+	consoleObservableLogger.debug(`>>> Entering areConcurrentInserts(r1=${r1},r2=${r2})`);
+	consoleObservableLogger.debug(`<<< Exiting areConcurrentInserts(r1=${r1},r2=${r2})`);
 	return r1.isEmpty && r2.isEmpty && r1.start === r2.start;
 }
 
@@ -609,5 +700,7 @@ function areConcurrentInserts(r1: OffsetRange, r2: OffsetRange): boolean {
  * For example, insert at position 5 is inside [3, 7) but not inside [5, 7) or [3, 5).
  */
 function isInsertStrictlyInsideRange(insert: OffsetRange, range: OffsetRange): boolean {
+	consoleObservableLogger.debug(`>>> Entering isInsertStrictlyInsideRange(insert=${insert},range=${range})`);
+	consoleObservableLogger.debug(`<<< Exiting isInsertStrictlyInsideRange(insert=${insert},range=${range})`);
 	return insert.isEmpty && range.start < insert.start && insert.start < range.endExclusive;
 }

@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -94,7 +95,10 @@ const terminalAutomationProfileSchema: IJSONSchema = {
 };
 
 function createTerminalProfileMarkdownDescription(platform: Platform.Linux | Platform.Mac | Platform.Windows): string {
+	consoleObservableLogger.debug(`>>> Entering createTerminalProfileMarkdownDescription(platform=${platform})`);
 	const key = platform === Platform.Linux ? 'linux' : platform === Platform.Mac ? 'osx' : 'windows';
+	consoleObservableLogger.warn(`createTerminalProfileMarkdownDescription(platform=${platform}): key → ${key}`);
+	consoleObservableLogger.debug(`<<< Exiting createTerminalProfileMarkdownDescription(platform=${platform})`);
 	return localize(
 		{
 			key: 'terminal.integrated.profile',
@@ -433,18 +437,23 @@ const terminalPlatformConfiguration: IConfigurationNode = {
  * Registers terminal configurations required by shared process and remote server.
  */
 export function registerTerminalPlatformConfiguration() {
+	consoleObservableLogger.debug('>>> Entering registerTerminalPlatformConfiguration()');
 	Registry.as<IConfigurationRegistry>(Extensions.Configuration).registerConfiguration(terminalPlatformConfiguration);
 	registerTerminalDefaultProfileConfiguration();
+	consoleObservableLogger.debug('<<< Exiting registerTerminalPlatformConfiguration()');
 }
 
 let defaultProfilesConfiguration: IConfigurationNode | undefined;
 export function registerTerminalDefaultProfileConfiguration(detectedProfiles?: { os: OperatingSystem; profiles: ITerminalProfile[] }, extensionContributedProfiles?: readonly IExtensionTerminalProfile[]) {
+	consoleObservableLogger.debug(`>>> Entering registerTerminalDefaultProfileConfiguration(detectedProfiles=${detectedProfiles},extensionContributedProfiles=${extensionContributedProfiles})`);
 	const registry = Registry.as<IConfigurationRegistry>(Extensions.Configuration);
 	let profileEnum;
+	consoleObservableLogger.debug(`registerTerminalDefaultProfileConfiguration(detectedProfiles=${detectedProfiles},extensionContributedProfiles=${extensionContributedProfiles}): registry → ${registry}`);
 	if (detectedProfiles) {
 		profileEnum = createProfileSchemaEnums(detectedProfiles?.profiles, extensionContributedProfiles);
 	}
 	const oldDefaultProfilesConfiguration = defaultProfilesConfiguration;
+	consoleObservableLogger.debug(`registerTerminalDefaultProfileConfiguration(detectedProfiles=${detectedProfiles},extensionContributedProfiles=${extensionContributedProfiles}): profileEnum → ${profileEnum}`);
 	defaultProfilesConfiguration = {
 		id: 'terminal',
 		order: 100,
@@ -478,4 +487,5 @@ export function registerTerminalDefaultProfileConfiguration(detectedProfiles?: {
 		}
 	};
 	registry.updateConfigurations({ add: [defaultProfilesConfiguration], remove: oldDefaultProfilesConfiguration ? [oldDefaultProfilesConfiguration] : [] });
+	consoleObservableLogger.debug(`<<< Exiting registerTerminalDefaultProfileConfiguration(detectedProfiles=${detectedProfiles},extensionContributedProfiles=${extensionContributedProfiles})`);
 }

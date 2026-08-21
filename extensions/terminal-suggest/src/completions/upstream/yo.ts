@@ -1,4 +1,7 @@
+import logger from "../../utils/logger.js";
 function toTitleCase(str: string): string {
+	logger.debug(`>>> Entering toTitleCase(str=${str})`);
+	logger.debug(`<<< Exiting toTitleCase(str=${str})`);
 	return str
 		.trim()
 		.replace(
@@ -24,6 +27,7 @@ const suggestions: Fig.Suggestion[] = [
 const yeomanGeneratorList: Fig.Generator = {
 	script: ["yo", "--generators"],
 	postProcess: function (out) {
+		logger.debug(`>>> Entering postProcess(out=${out})`);
 		try {
 			return out
 				.split("\n")
@@ -46,6 +50,7 @@ const yeomanGeneratorList: Fig.Generator = {
 				) as Fig.Suggestion[];
 		} catch (e) {
 			console.error(e);
+			logger.debug(`<<< Exiting postProcess(out=${out})`);
 			return [];
 		}
 	},

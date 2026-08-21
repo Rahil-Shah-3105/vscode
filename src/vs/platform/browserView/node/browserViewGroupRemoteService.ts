@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -37,10 +38,12 @@ class RemoteBrowserViewGroup extends Disposable implements IBrowserViewGroup {
 		private readonly groupService: IBrowserViewGroupService,
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(id=${id},groupService=${groupService})`);
 
 		this._register(groupService.onDynamicDidDestroy(this.id)(() => {
 			// Avoid loops
 			this.dispose(true);
+			consoleObservableLogger.debug(`<<< Exiting constructor(id=${id},groupService=${groupService})`);
 		}));
 	}
 
@@ -49,6 +52,8 @@ class RemoteBrowserViewGroup extends Disposable implements IBrowserViewGroup {
 	}
 
 	async sendCDPMessage(msg: CDPRequest): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering sendCDPMessage(msg=${msg})`);
+		consoleObservableLogger.debug(`<<< Exiting sendCDPMessage(msg=${msg})`);
 		return this.groupService.sendCDPMessage(this.id, msg);
 	}
 
@@ -58,6 +63,8 @@ class RemoteBrowserViewGroup extends Disposable implements IBrowserViewGroup {
 
 	override dispose(fromService = false): void {
 		if (!fromService) {
+			consoleObservableLogger.debug(`>>> Entering dispose(fromService=${fromService})`);
+			consoleObservableLogger.debug(`<<< Exiting dispose(fromService=${fromService})`);
 			this.groupService.destroyGroup(this.id);
 		}
 		super.dispose();
@@ -71,20 +78,27 @@ export class BrowserViewGroupRemoteService implements IBrowserViewGroupRemoteSer
 	constructor(
 		mainProcessService: IMainProcessService,
 	) {
+		consoleObservableLogger.debug(`>>> Entering constructor(mainProcessService=${mainProcessService})`);
 		const channel = mainProcessService.getChannel(ipcBrowserViewGroupChannelName);
 		this._groupService = ProxyChannel.toService<IBrowserViewGroupService>(channel);
+		consoleObservableLogger.debug(`constructor(mainProcessService=${mainProcessService}): channel → ${channel}`);
 	}
 
 	async createGroup(owner: IBrowserViewOwner, filter?: IBrowserViewGroupFilter): Promise<IBrowserViewGroup> {
+		consoleObservableLogger.debug(`>>> Entering createGroup(owner=${owner},filter=${filter})`);
 		const id = await this._groupService.createGroup(owner, filter);
+		consoleObservableLogger.debug(`createGroup(owner=${owner},filter=${filter}): id → ${id}`);
 		return this._wrap(id);
 	}
 
 	private _wrap(id: string): IBrowserViewGroup {
 		const group = new RemoteBrowserViewGroup(id, this._groupService);
+		consoleObservableLogger.debug(`_wrap(id=${id}): group → ${group}`);
 		this._groups.set(id, group);
 
 		Event.once(group.onDidDestroy)(() => {
+			consoleObservableLogger.debug(`>>> Entering _wrap(id=${id})`);
+			consoleObservableLogger.debug(`<<< Exiting _wrap(id=${id})`);
 			this._groups.delete(id);
 		});
 

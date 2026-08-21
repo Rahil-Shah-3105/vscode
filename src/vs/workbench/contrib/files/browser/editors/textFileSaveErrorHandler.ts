@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -58,10 +59,12 @@ export class TextFileSaveErrorHandler extends Disposable implements ISaveErrorHa
 		@IStorageService private readonly storageService: IStorageService
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(notificationService=${notificationService},textFileService=${textFileService},contextKeyService=${contextKeyService},editorService=${editorService},textModelService=${textModelService},instantiationService=${instantiationService},storageService=${storageService})`);
 
 		this.conflictResolutionContext = new RawContextKey<boolean>(CONFLICT_RESOLUTION_CONTEXT, false, true).bindTo(contextKeyService);
 
 		const provider = this._register(instantiationService.createInstance(TextFileContentProvider));
+		consoleObservableLogger.debug(`constructor(notificationService=${notificationService},textFileService=${textFileService},contextKeyService=${contextKeyService},editorService=${editorService},textModelService=${textModelService},instantiationService=${instantiationService},storageService=${storageService}): provider → ${provider}`);
 		this._register(textModelService.registerTextModelContentProvider(CONFLICT_RESOLUTION_SCHEME, provider));
 
 		// Set as save error handler to service for text files
@@ -71,16 +74,21 @@ export class TextFileSaveErrorHandler extends Disposable implements ISaveErrorHa
 	}
 
 	private registerListeners(): void {
+		consoleObservableLogger.debug('>>> Entering registerListeners()');
 		this._register(this.textFileService.files.onDidSave(e => this.onFileSavedOrReverted(e.model.resource)));
 		this._register(this.textFileService.files.onDidRevert(model => this.onFileSavedOrReverted(model.resource)));
 		this._register(this.editorService.onDidActiveEditorChange(() => this.onActiveEditorChanged()));
+		consoleObservableLogger.debug('<<< Exiting registerListeners()');
 	}
 
 	private onActiveEditorChanged(): void {
 		let isActiveEditorSaveConflictResolution = false;
+		consoleObservableLogger.debug(`onActiveEditorChanged(): isActiveEditorSaveConflictResolution → ${isActiveEditorSaveConflictResolution}`);
 		let activeConflictResolutionResource: URI | undefined;
 
 		const activeInput = this.editorService.activeEditor;
+		consoleObservableLogger.debug(`onActiveEditorChanged(): activeInput → ${activeInput}`);
+		consoleObservableLogger.debug('>>> Entering onActiveEditorChanged()');
 		if (activeInput instanceof DiffEditorInput) {
 			const resource = activeInput.original.resource;
 			if (resource?.scheme === CONFLICT_RESOLUTION_SCHEME) {
@@ -91,13 +99,17 @@ export class TextFileSaveErrorHandler extends Disposable implements ISaveErrorHa
 
 		this.conflictResolutionContext.set(isActiveEditorSaveConflictResolution);
 		this.activeConflictResolutionResource = activeConflictResolutionResource;
+		consoleObservableLogger.debug(`onActiveEditorChanged(): this.activeConflictResolutionResource → ${this.activeConflictResolutionResource}`);
 	}
 
 	private onFileSavedOrReverted(resource: URI): void {
 		const messageHandle = this.messages.get(resource);
+		consoleObservableLogger.debug(`onFileSavedOrReverted(resource=${resource}): messageHandle → ${messageHandle}`);
 		if (messageHandle) {
+			consoleObservableLogger.debug(`>>> Entering onFileSavedOrReverted(resource=${resource})`);
 			messageHandle.close();
 			this.messages.delete(resource);
+			consoleObservableLogger.debug(`<<< Exiting onFileSavedOrReverted(resource=${resource})`);
 		}
 	}
 
@@ -111,6 +123,7 @@ export class TextFileSaveErrorHandler extends Disposable implements ISaveErrorHa
 
 		// Dirty write prevention
 		if (fileOperationError.fileOperationResult === FileOperationResult.FILE_MODIFIED_SINCE) {
+		consoleObservableLogger.debug(`>>> Entering onSaveError(error=${error},model=${model},options=${options})`);
 
 			// If the user tried to save from the opened conflict editor, show its message again
 			if (this.activeConflictResolutionResource && isEqual(this.activeConflictResolutionResource, model.resource)) {
@@ -139,9 +152,11 @@ export class TextFileSaveErrorHandler extends Disposable implements ISaveErrorHa
 		else {
 			const isWriteLocked = fileOperationError.fileOperationResult === FileOperationResult.FILE_WRITE_LOCKED;
 			const triedToUnlock = isWriteLocked && (fileOperationError.options as IWriteFileOptions | undefined)?.unlock;
+			consoleObservableLogger.debug(`onSaveError(error=${error},model=${model},options=${options}): triedToUnlock → ${triedToUnlock}`);
 			const isPermissionDenied = fileOperationError.fileOperationResult === FileOperationResult.FILE_PERMISSION_DENIED;
 			const canSaveElevated = resource.scheme === Schemas.file; // currently only supported for local schemes (https://github.com/microsoft/vscode/issues/48659)
 
+			consoleObservableLogger.debug(`onSaveError(error=${error},model=${model},options=${options}): canSaveElevated → ${canSaveElevated}`);
 			// Save Elevated
 			if (canSaveElevated && (isPermissionDenied || triedToUnlock)) {
 				primaryActions.push(this.instantiationService.createInstance(SaveModelElevatedAction, model, options, !!triedToUnlock));
@@ -186,21 +201,27 @@ export class TextFileSaveErrorHandler extends Disposable implements ISaveErrorHa
 			actions
 		});
 		Event.once(handle.onDidClose)(() => { dispose(primaryActions); dispose(secondaryActions); });
+		consoleObservableLogger.debug(`onSaveError(error=${error},model=${model},options=${options}): handle → ${handle}`);
 		this.messages.set(model.resource, handle);
+		consoleObservableLogger.debug(`<<< Exiting onSaveError(error=${error},model=${model},options=${options})`);
 	}
 
 	override dispose(): void {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		super.dispose();
 
 		this.messages.clear();
+		consoleObservableLogger.debug('<<< Exiting dispose()');
 	}
 }
 
 const pendingResolveSaveConflictMessages: INotificationHandle[] = [];
 function clearPendingResolveSaveConflictMessages(): void {
 	while (pendingResolveSaveConflictMessages.length > 0) {
+		consoleObservableLogger.debug('>>> Entering clearPendingResolveSaveConflictMessages()');
 		const item = pendingResolveSaveConflictMessages.pop();
 		item?.close();
+		consoleObservableLogger.debug(`clearPendingResolveSaveConflictMessages(): item → ${item}`);
 	}
 }
 
@@ -210,10 +231,15 @@ class ResolveConflictLearnMoreAction extends Action {
 		@IOpenerService private readonly openerService: IOpenerService
 	) {
 		super('workbench.files.action.resolveConflictLearnMore', localize('learnMore', "Learn More"));
+		consoleObservableLogger.debug(`>>> Entering constructor(openerService=${openerService})`);
 	}
 
 	override async run(): Promise<void> {
+		consoleObservableLogger.debug('>>> Entering run()');
 		await this.openerService.open(URI.parse('https://go.microsoft.com/fwlink/?linkid=868264'));
+		consoleObservableLogger.debug('<<< Exiting run()');
+		consoleObservableLogger.debug(`>>> Entering run(notification=${notification})`);
+		consoleObservableLogger.debug(`<<< Exiting run(notification=${notification})`);
 	}
 }
 
@@ -223,9 +249,11 @@ class DoNotShowResolveConflictLearnMoreAction extends Action {
 		@IStorageService private readonly storageService: IStorageService
 	) {
 		super('workbench.files.action.resolveConflictLearnMoreDoNotShowAgain', localize('dontShowAgain', "Don't Show Again"));
+		consoleObservableLogger.debug(`>>> Entering constructor(storageService=${storageService})`);
 	}
 
 	override async run(notification: IDisposable): Promise<void> {
+	consoleObservableLogger.debug(`>>> Entering run(notification=${notification})`);
 
 		// Remember this as application state
 		this.storageService.store(LEARN_MORE_DIRTY_WRITE_IGNORE_KEY, true, StorageScope.APPLICATION, StorageTarget.USER);
@@ -251,7 +279,9 @@ class ResolveSaveConflictAction extends Action {
 		if (!this.model.isDisposed()) {
 			const resource = this.model.resource;
 			const name = basename(resource);
+			consoleObservableLogger.debug(`run(): name → ${name}`);
 			const editorLabel = localize('saveConflictDiffLabel', "{0} (in file) ↔ {1} (in {2}) - Resolve save conflict", name, name, this.productService.nameLong);
+			consoleObservableLogger.debug(`run(): editorLabel → ${editorLabel}`);
 
 			await TextFileContentProvider.open(resource, CONFLICT_RESOLUTION_SCHEME, editorLabel, this.editorService, { pinned: true });
 
@@ -265,6 +295,7 @@ class ResolveSaveConflictAction extends Action {
 				neverShowAgain: { id: LEARN_MORE_DIRTY_WRITE_IGNORE_KEY, isSecondary: true }
 			});
 			Event.once(handle.onDidClose)(() => dispose(actions.primary));
+			consoleObservableLogger.debug(`run(): actions → ${actions}`);
 			pendingResolveSaveConflictMessages.push(handle);
 		}
 	}
@@ -299,6 +330,7 @@ class RetrySaveModelAction extends Action {
 		private options: ITextFileSaveOptions
 	) {
 		super('workbench.files.action.saveModel', localize('retry', "Retry"));
+		consoleObservableLogger.debug(`>>> Entering constructor(model=${model},options=${options})`);
 	}
 
 	override async run(): Promise<void> {
@@ -314,6 +346,7 @@ class RevertModelAction extends Action {
 		private model: ITextFileEditorModel
 	) {
 		super('workbench.files.action.revertModel', localize('revert', "Revert"));
+		consoleObservableLogger.debug(`>>> Entering constructor(model=${model})`);
 	}
 
 	override async run(): Promise<void> {
@@ -336,6 +369,7 @@ class SaveModelAsAction extends Action {
 		if (!this.model.isDisposed()) {
 			const editor = this.findEditor();
 			if (editor) {
+				consoleObservableLogger.debug(`run(): editor → ${editor}`);
 				await this.editorService.save(editor, { saveAs: true, reason: SaveReason.EXPLICIT });
 			}
 		}
@@ -346,6 +380,7 @@ class SaveModelAsAction extends Action {
 
 		const editors = this.editorService.findEditors(this.model.resource, { supportSideBySide: SideBySideEditor.PRIMARY });
 		for (const identifier of editors) {
+			consoleObservableLogger.debug('>>> Entering findEditor()');
 			if (identifier.editor instanceof FileEditorInput) {
 				// We prefer a `FileEditorInput` for "Save As", but it is possible
 				// that a custom editor is leveraging the text file model and as
@@ -358,6 +393,7 @@ class SaveModelAsAction extends Action {
 			}
 		}
 
+		consoleObservableLogger.debug(`findEditor(): preferredMatchingEditor → ${preferredMatchingEditor}`);
 		return preferredMatchingEditor;
 	}
 }
@@ -400,6 +436,7 @@ class ConfigureSaveConflictAction extends Action {
 		@IPreferencesService private readonly preferencesService: IPreferencesService
 	) {
 		super('workbench.files.action.configureSaveConflict', localize('configure', "Configure"));
+		consoleObservableLogger.debug(`>>> Entering constructor(preferencesService=${preferencesService})`);
 	}
 
 	override async run(): Promise<void> {
@@ -416,13 +453,16 @@ export const revertLocalChangesCommand = (accessor: ServicesAccessor, resource: 
 };
 
 async function acceptOrRevertLocalChangesCommand(accessor: ServicesAccessor, resource: unknown, accept: boolean) {
+	consoleObservableLogger.debug(`>>> Entering acceptOrRevertLocalChangesCommand(accessor=${accessor},resource=${resource},accept=${accept})`);
 	const editorService = accessor.get(IEditorService);
 
+	consoleObservableLogger.debug(`acceptOrRevertLocalChangesCommand(accessor=${accessor},resource=${resource},accept=${accept}): editorService → ${editorService}`);
 	if (!URI.isUri(resource)) {
 		return;
 	}
 
 	const editorPane = editorService.activeEditorPane;
+	consoleObservableLogger.debug(`acceptOrRevertLocalChangesCommand(accessor=${accessor},resource=${resource},accept=${accept}): editorPane → ${editorPane}`);
 	if (!editorPane) {
 		return;
 	}
@@ -445,5 +485,6 @@ async function acceptOrRevertLocalChangesCommand(accessor: ServicesAccessor, res
 	await editorService.openEditor({ resource }, group);
 
 	// Clean up
+	consoleObservableLogger.debug(`<<< Exiting acceptOrRevertLocalChangesCommand(accessor=${accessor},resource=${resource},accept=${accept})`);
 	return group.closeEditor(editor);
 }

@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -59,12 +60,16 @@ export const enum KnownStorageProvider {
 }
 
 export function isKwallet(backend: string): boolean {
+	consoleObservableLogger.debug(`>>> Entering isKwallet(backend=${backend})`);
+	consoleObservableLogger.debug(`<<< Exiting isKwallet(backend=${backend})`);
 	return backend === KnownStorageProvider.kwallet
 		|| backend === KnownStorageProvider.kwallet5
 		|| backend === KnownStorageProvider.kwallet6;
 }
 
 export function isGnome(backend: string): boolean {
+	consoleObservableLogger.debug(`>>> Entering isGnome(backend=${backend})`);
+	consoleObservableLogger.debug(`<<< Exiting isGnome(backend=${backend})`);
 	return backend === KnownStorageProvider.gnomeAny
 		|| backend === KnownStorageProvider.gnomeLibsecret
 		|| backend === KnownStorageProvider.gnomeKeyring;

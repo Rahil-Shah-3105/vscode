@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import type { IViewportRange, IBufferRange, IBufferLine, IBuffer, IBufferCellPosition } from '@xterm/xterm';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { IRange } from '../../../../../editor/common/core/range.js';
 import { OperatingSystem } from '../../../../../base/common/platform.js';
 import { IPath, posix, win32 } from '../../../../../base/common/path.js';
@@ -124,6 +125,8 @@ export function convertLinkRangeToBuffer(
 }
 
 export function convertBufferRangeToViewport(bufferRange: IBufferRange, viewportY: number): IViewportRange {
+	consoleObservableLogger.debug(`>>> Entering convertBufferRangeToViewport(bufferRange=${bufferRange},viewportY=${viewportY})`);
+	consoleObservableLogger.debug(`<<< Exiting convertBufferRangeToViewport(bufferRange=${bufferRange},viewportY=${viewportY})`);
 	return {
 		start: {
 			x: bufferRange.start.x - 1,
@@ -140,9 +143,12 @@ export function getXtermLineContent(buffer: IBuffer, lineStart: number, lineEnd:
 	// Cap the maximum number of lines generated to prevent potential performance problems. This is
 	// more of a sanity check as the wrapped line should already be trimmed down at this point.
 	const maxLineLength = Math.max(2048, cols * 2);
+	consoleObservableLogger.debug(`getXtermLineContent(buffer=${buffer},lineStart=${lineStart},lineEnd=${lineEnd},cols=${cols}): maxLineLength → ${maxLineLength}`);
 	lineEnd = Math.min(lineEnd, lineStart + maxLineLength);
 	let content = '';
+	consoleObservableLogger.debug(`getXtermLineContent(buffer=${buffer},lineStart=${lineStart},lineEnd=${lineEnd},cols=${cols}): lineEnd → ${lineEnd}`);
 	for (let i = lineStart; i <= lineEnd; i++) {
+		consoleObservableLogger.debug(`>>> Entering getXtermLineContent(buffer=${buffer},lineStart=${lineStart},lineEnd=${lineEnd},cols=${cols})`);
 		// Make sure only 0 to cols are considered as resizing when windows mode is enabled will
 		// retain buffer data outside of the terminal width as reflow is disabled.
 		const line = buffer.getLine(i);
@@ -159,12 +165,14 @@ export function getXtermRangesByAttr(buffer: IBuffer, lineStart: number, lineEnd
 	let lastBgAttr: number = -1;
 	const ranges: IBufferRange[] = [];
 	for (let y = lineStart; y <= lineEnd; y++) {
+		consoleObservableLogger.debug(`>>> Entering getXtermRangesByAttr(buffer=${buffer},lineStart=${lineStart},lineEnd=${lineEnd},cols=${cols})`);
 		const line = buffer.getLine(y);
 		if (!line) {
 			continue;
 		}
 		for (let x = 0; x < cols; x++) {
 			const cell = line.getCell(x);
+			consoleObservableLogger.debug(`getXtermRangesByAttr(buffer=${buffer},lineStart=${lineStart},lineEnd=${lineEnd},cols=${cols}): cell → ${cell}`);
 			if (!cell) {
 				break;
 			}
@@ -203,6 +211,7 @@ export function getXtermRangesByAttr(buffer: IBuffer, lineStart: number, lineEnd
 
 // export function positionIsInRange(position: IBufferCellPosition, range: IBufferRange): boolean {
 // 	if (position.y < range.start.y || position.y > range.end.y) {
+consoleObservableLogger.debug(`>>> Entering positionIsInRange(position=${position},range=${range})`);
 // 		return false;
 // 	}
 // 	if (position.y === range.start.y && position.x < range.start.x) {
@@ -220,8 +229,10 @@ export function getXtermRangesByAttr(buffer: IBuffer, lineStart: number, lineEnd
  */
 export function updateLinkWithRelativeCwd(capabilities: ITerminalCapabilityStore, y: number, text: string, osPath: IPath, logService: ITerminalLogService): string[] | undefined {
 	const cwd = capabilities.get(TerminalCapability.CommandDetection)?.getCwdForLine(y);
+	consoleObservableLogger.debug(`updateLinkWithRelativeCwd(capabilities=${capabilities},y=${y},text=${text},osPath=${osPath},logService=${logService}): cwd → ${cwd}`);
 	logService.trace('terminalLinkHelpers#updateLinkWithRelativeCwd cwd', cwd);
 	if (!cwd) {
+		consoleObservableLogger.debug(`>>> Entering updateLinkWithRelativeCwd(capabilities=${capabilities},y=${y},text=${text},osPath=${osPath},logService=${logService})`);
 		return undefined;
 	}
 	const result: string[] = [];
@@ -232,7 +243,9 @@ export function updateLinkWithRelativeCwd(capabilities: ITerminalCapabilityStore
 		let commonDirs = 0;
 		let i = 0;
 		const cwdPath = cwd.split(sep).reverse();
+		consoleObservableLogger.debug(`updateLinkWithRelativeCwd(capabilities=${capabilities},y=${y},text=${text},osPath=${osPath},logService=${logService}): cwdPath → ${cwdPath}`);
 		const linkPath = text.split(sep);
+		consoleObservableLogger.debug(`updateLinkWithRelativeCwd(capabilities=${capabilities},y=${y},text=${text},osPath=${osPath},logService=${logService}): linkPath → ${linkPath}`);
 		// Get all results as candidates, prioritizing the link with the most common directories.
 		// For example if in the directory /home/common and the link is common/file, the result
 		// should be: `['/home/common/common/file', '/home/common/file']`. The first is the most
@@ -251,5 +264,7 @@ export function updateLinkWithRelativeCwd(capabilities: ITerminalCapabilityStore
 }
 
 export function osPathModule(os: OperatingSystem): IPath {
+	consoleObservableLogger.debug(`>>> Entering osPathModule(os=${os})`);
+	consoleObservableLogger.debug(`<<< Exiting osPathModule(os=${os})`);
 	return os === OperatingSystem.Windows ? win32 : posix;
 }

@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -51,10 +52,14 @@ export interface ILocalFileSearchWorker {
 export abstract class LocalFileSearchWorkerHost {
 	public static CHANNEL_NAME = 'localFileSearchWorkerHost';
 	public static getChannel(workerServer: IWebWorkerServer): LocalFileSearchWorkerHost {
+		consoleObservableLogger.debug(`>>> Entering getChannel(workerServer=${workerServer})`);
+		consoleObservableLogger.debug(`<<< Exiting getChannel(workerServer=${workerServer})`);
 		return workerServer.getChannel<LocalFileSearchWorkerHost>(LocalFileSearchWorkerHost.CHANNEL_NAME);
 	}
 	public static setChannel(workerClient: IWebWorkerClient<unknown>, obj: LocalFileSearchWorkerHost): void {
+		consoleObservableLogger.debug(`>>> Entering setChannel(workerClient=${workerClient},obj=${obj})`);
 		workerClient.setChannel<LocalFileSearchWorkerHost>(LocalFileSearchWorkerHost.CHANNEL_NAME, obj);
+		consoleObservableLogger.debug(`<<< Exiting setChannel(workerClient=${workerClient},obj=${obj})`);
 	}
 
 	abstract $sendTextSearchMatch(match: IFileMatch<UriComponents>, queryId: number): void;

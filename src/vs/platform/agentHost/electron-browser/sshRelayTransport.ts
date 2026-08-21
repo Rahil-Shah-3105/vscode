@@ -8,6 +8,7 @@ import { AhpJsonlLogger } from '../common/ahpJsonlLogger.js';
 import { AgentHostClientConnectionKind } from '../common/agentHostTelemetry.js';
 import { RelayTransport } from '../common/relayTransport.js';
 import type { ISSHRemoteAgentHostMainService } from '../common/sshRemoteAgentHost.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 
 export class SSHRelayTransport extends RelayTransport {
 	constructor(

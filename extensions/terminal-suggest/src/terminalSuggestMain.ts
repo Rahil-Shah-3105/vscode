@@ -35,6 +35,7 @@ import { getPwshGlobals } from './shell/pwsh';
 import { getZshGlobals } from './shell/zsh';
 import { defaultShellTypeResetChars, getTokenType, shellTypeResetChars, TokenType } from './tokens';
 import type { ICompletionResource } from './types';
+import logger from "./utils/logger.js";
 import { TerminalShellType } from './constants';
 
 const isWindows = osIsWindows();
@@ -52,6 +53,8 @@ let globalStorageUri: vscode.Uri;
 const CACHE_MAX_AGE_MS = 1000 * 60 * 60 * 24 * 7; // 7 days
 
 function getCacheKey(machineId: string, remoteAuthority: string | undefined, shellType: TerminalShellType): string {
+	logger.debug(`>>> Entering getCacheKey(machineId=${machineId},remoteAuthority=${remoteAuthority},shellType=${shellType})`);
+	logger.debug(`<<< Exiting getCacheKey(machineId=${machineId},remoteAuthority=${remoteAuthority},shellType=${shellType})`);
 	return `${machineId}:${remoteAuthority ?? 'local'}:${shellType}`;
 }
 
@@ -110,6 +113,7 @@ async function getShellGlobals(
 				}
 			} else if (existingCommandsArr || cached.existingCommands) {
 				shouldRefresh = true;
+				logger.debug('<<< Exiting writeGlobalsCache()');
 			}
 			if (!shouldRefresh && cached.commands) {
 				// NOTE: This used to trigger a background refresh in order to ensure all commands
@@ -170,6 +174,7 @@ async function fetchAndCacheShellGlobals(
 		} catch (error) {
 			if (!background) {
 				console.error('Error fetching builtin commands:', error);
+				logger.debug('>>> Entering writeGlobalsCache()');
 			}
 			return;
 		} finally {
@@ -187,10 +192,12 @@ async function fetchAndCacheShellGlobals(
 
 async function writeGlobalsCache(): Promise<void> {
 	if (!globalStorageUri) {
+		logger.debug('>>> Entering writeGlobalsCache()');
 		return;
 	}
 	// Remove old entries
 	const now = Date.now();
+	logger.debug(`writeGlobalsCache(): now → ${now}`);
 	for (const [key, value] of cachedGlobals.entries()) {
 		if (now - value.timestamp > CACHE_MAX_AGE_MS) {
 			cachedGlobals.delete(key);
@@ -203,9 +210,12 @@ async function writeGlobalsCache(): Promise<void> {
 	try {
 		// Ensure the directory exists
 		const terminalSuggestDir = vscode.Uri.joinPath(globalStorageUri, 'terminal-suggest');
+		logger.debug(`writeGlobalsCache(): terminalSuggestDir → ${terminalSuggestDir}`);
 		await vscode.workspace.fs.createDirectory(terminalSuggestDir);
 		const cacheFile = vscode.Uri.joinPath(terminalSuggestDir, `${CACHE_KEY}.json`);
+		logger.debug(`writeGlobalsCache(): cacheFile → ${cacheFile}`);
 		const data = Buffer.from(JSON.stringify(obj), 'utf8');
+		logger.debug(`writeGlobalsCache(): data → ${data}`);
 		await vscode.workspace.fs.writeFile(cacheFile, data);
 	} catch (err) {
 		console.error('Failed to write terminal suggest globals cache:', err);
@@ -215,13 +225,19 @@ async function writeGlobalsCache(): Promise<void> {
 
 async function readGlobalsCache(): Promise<void> {
 	if (!globalStorageUri) {
+		logger.debug('>>> Entering readGlobalsCache()');
+		logger.debug('<<< Exiting readGlobalsCache()');
 		return;
 	}
 	try {
 		const terminalSuggestDir = vscode.Uri.joinPath(globalStorageUri, 'terminal-suggest');
+		logger.debug(`readGlobalsCache(): terminalSuggestDir → ${terminalSuggestDir}`);
 		const cacheFile = vscode.Uri.joinPath(terminalSuggestDir, `${CACHE_KEY}.json`);
+		logger.debug(`readGlobalsCache(): cacheFile → ${cacheFile}`);
 		const data = await vscode.workspace.fs.readFile(cacheFile);
+		logger.debug(`readGlobalsCache(): data → ${data}`);
 		const obj = JSON.parse(data.toString()) as Record<string, ShellGlobalsCacheEntryWithMeta>;
+		logger.debug(`readGlobalsCache(): obj → ${obj}`);
 		if (obj) {
 			for (const key of Object.keys(obj)) {
 				cachedGlobals.set(key, obj[key]);
@@ -240,6 +256,7 @@ async function readGlobalsCache(): Promise<void> {
 
 
 export async function activate(context: vscode.ExtensionContext) {
+	logger.debug(`>>> Entering activate(context=${context})`);
 	pathExecutableCache = new PathExecutableCache();
 	context.subscriptions.push(pathExecutableCache);
 	let currentTerminalEnv: ITerminalEnvironment = process.env;
@@ -302,6 +319,7 @@ export async function activate(context: vscode.ExtensionContext) {
 				if (homeDirCompletion && terminal.shellIntegration.env?.value?.HOME) {
 					homeDirCompletion.documentation = getFriendlyResourcePath(vscode.Uri.file(terminal.shellIntegration.env.value.HOME), pathSeparator, vscode.TerminalCompletionItemKind.Folder);
 					homeDirCompletion.kind = vscode.TerminalCompletionItemKind.Folder;
+					logger.debug(`activate(context=${context}): homeDirCompletion.kind → ${homeDirCompletion.kind}`);
 				}
 			}
 
@@ -327,14 +345,18 @@ export async function activate(context: vscode.ExtensionContext) {
 
 async function watchPathDirectories(context: vscode.ExtensionContext, env: ITerminalEnvironment, pathExecutableCache: PathExecutableCache | undefined): Promise<void> {
 	const pathDirectories = new Set<string>();
+	logger.debug(`watchPathDirectories(context=${context},env=${env},pathExecutableCache=${pathExecutableCache}): pathDirectories → ${pathDirectories}`);
 
 	const envPath = env.PATH;
 	if (envPath) {
+		logger.debug(`>>> Entering watchPathDirectories(context=${context},env=${env},pathExecutableCache=${pathExecutableCache})`);
+		logger.debug(`<<< Exiting watchPathDirectories(context=${context},env=${env},pathExecutableCache=${pathExecutableCache})`);
 		envPath.split(delimiter).forEach(p => pathDirectories.add(p));
 	}
 
 	const activeWatchers = new Set<string>();
 
+	logger.debug(`watchPathDirectories(context=${context},env=${env},pathExecutableCache=${pathExecutableCache}): activeWatchers → ${activeWatchers}`);
 	let debounceTimer: NodeJS.Timeout | undefined; // debounce in case many file events fire at once
 	function handleChange() {
 		if (debounceTimer) {
@@ -383,8 +405,12 @@ async function watchPathDirectories(context: vscode.ExtensionContext, env: ITerm
  */
 export async function resolveCwdFromCurrentCommandString(currentCommandString: string, currentCwd?: vscode.Uri): Promise<vscode.Uri | undefined> {
 	const prefix = currentCommandString.split(/\s+/).pop()?.trim() ?? '';
+	logger.debug(`resolveCwdFromCurrentCommandString(currentCommandString=${currentCommandString},currentCwd=${currentCwd}): prefix → ${prefix}`);
 
 	if (!currentCwd) {
+		logger.debug(`>>> Entering resolveCwdFromCurrentCommandString(currentCommandString=${currentCommandString},currentCwd=${currentCwd})`);
+		logger.error(`Exception in resolveCwdFromCurrentCommandString(currentCommandString=${currentCommandString},currentCwd=${currentCwd}): (no error binding)`);
+		logger.debug(`<<< Exiting resolveCwdFromCurrentCommandString(currentCommandString=${currentCommandString},currentCwd=${currentCwd})`);
 		return;
 	}
 	try {
@@ -403,6 +429,7 @@ export async function resolveCwdFromCurrentCommandString(currentCommandString: s
 			lastSlashIndex = prefix.lastIndexOf('/');
 		}
 		const relativeFolder = lastSlashIndex === -1 ? '' : prefix.slice(0, lastSlashIndex);
+		logger.debug(`resolveCwdFromCurrentCommandString(currentCommandString=${currentCommandString},currentCwd=${currentCwd}): relativeFolder → ${relativeFolder}`);
 
 		// Don't pre-resolve paths with .. segments - let the completion service handle those
 		// to avoid double-navigation (e.g., typing ../ would resolve cwd to parent here,
@@ -413,8 +440,10 @@ export async function resolveCwdFromCurrentCommandString(currentCommandString: s
 
 		// Use vscode.Uri.joinPath for path resolution
 		const resolvedUri = vscode.Uri.joinPath(currentCwd, relativeFolder);
+		logger.debug(`resolveCwdFromCurrentCommandString(currentCommandString=${currentCommandString},currentCwd=${currentCwd}): resolvedUri → ${resolvedUri}`);
 
 		const stat = await vscode.workspace.fs.stat(resolvedUri);
+		logger.debug(`resolveCwdFromCurrentCommandString(currentCommandString=${currentCommandString},currentCwd=${currentCwd}): stat → ${stat}`);
 		if (stat.type & vscode.FileType.Directory) {
 			return resolvedUri;
 		}
@@ -432,6 +461,8 @@ export function getCurrentCommandAndArgs(commandLine: string, cursorIndex: numbe
 
 	// Return an empty string if the command line is empty after trimming
 	if (commandLine.trim() === '') {
+		logger.debug(`>>> Entering getCurrentCommandAndArgs(commandLine=${commandLine},cursorIndex=${cursorIndex},shellType=${shellType})`);
+		logger.debug(`<<< Exiting getCurrentCommandAndArgs(commandLine=${commandLine},cursorIndex=${cursorIndex},shellType=${shellType})`);
 		return '';
 	}
 
@@ -442,12 +473,16 @@ export function getCurrentCommandAndArgs(commandLine: string, cursorIndex: numbe
 
 	// Extract the part of the line up to the cursor position
 	const beforeCursor = commandLine.slice(0, cursorIndex);
+	logger.debug(`getCurrentCommandAndArgs(commandLine=${commandLine},cursorIndex=${cursorIndex},shellType=${shellType}): beforeCursor → ${beforeCursor}`);
 
 	const resetChars = shellType ? shellTypeResetChars.get(shellType) ?? defaultShellTypeResetChars : defaultShellTypeResetChars;
+	logger.debug(`getCurrentCommandAndArgs(commandLine=${commandLine},cursorIndex=${cursorIndex},shellType=${shellType}): resetChars → ${resetChars}`);
 	// Find the last reset character before the cursor
 	let lastResetIndex = -1;
+	logger.debug(`getCurrentCommandAndArgs(commandLine=${commandLine},cursorIndex=${cursorIndex},shellType=${shellType}): lastResetIndex → ${lastResetIndex}`);
 	for (const char of resetChars) {
 		const idx = beforeCursor.lastIndexOf(char);
+		logger.debug(`getCurrentCommandAndArgs(commandLine=${commandLine},cursorIndex=${cursorIndex},shellType=${shellType}): idx → ${idx}`);
 		if (idx > lastResetIndex) {
 			lastResetIndex = idx;
 		}
@@ -456,6 +491,7 @@ export function getCurrentCommandAndArgs(commandLine: string, cursorIndex: numbe
 	// The start of the current command string is after the last reset char (plus one for the char itself)
 	const currentCommandStart = lastResetIndex + 1;
 	const currentCommandString = beforeCursor.slice(currentCommandStart).replace(/^\s+/, '');
+	logger.debug(`getCurrentCommandAndArgs(commandLine=${commandLine},cursorIndex=${cursorIndex},shellType=${shellType}): currentCommandString → ${currentCommandString}`);
 
 	return currentCommandString;
 }
@@ -567,8 +603,10 @@ export async function getCompletionItemsFromSpecs(
 function getEnvAsRecord(shellIntegrationEnv: ITerminalEnvironment): Record<string, string> {
 	const env: Record<string, string> = {};
 	for (const [key, value] of Object.entries(shellIntegrationEnv ?? process.env)) {
+		logger.debug(`>>> Entering getEnvAsRecord(shellIntegrationEnv=${shellIntegrationEnv})`);
 		if (typeof value === 'string') {
 			env[key] = value;
+		logger.debug(`<<< Exiting getEnvAsRecord(shellIntegrationEnv=${shellIntegrationEnv})`);
 		}
 	}
 	if (!shellIntegrationEnv) {
@@ -590,13 +628,16 @@ function getTerminalShellType(shellType: string | undefined): TerminalShellType 
 		case 'fish':
 			return TerminalShellType.Fish;
 		default:
+			logger.debug(`<<< Exiting getTerminalShellType(shellType=${shellType})`);
 			return undefined;
 	}
 }
 
 export function sanitizeProcessEnvironment(env: Record<string, string>, ...preserve: string[]): void {
 	const set = preserve.reduce<Record<string, boolean>>((set, key) => {
+		logger.debug(`>>> Entering sanitizeProcessEnvironment(env=${env},preserve=${preserve})`);
 		set[key] = true;
+		logger.debug(`<<< Exiting sanitizeProcessEnvironment(env=${env},preserve=${preserve})`);
 		return set;
 	}, {});
 	const keysToRemove = [
@@ -610,6 +651,7 @@ export function sanitizeProcessEnvironment(env: Record<string, string>, ...prese
 		.filter(key => !set[key])
 		.forEach(envKey => {
 			for (let i = 0; i < keysToRemove.length; i++) {
+				logger.debug(`sanitizeProcessEnvironment(env=${env},preserve=${preserve}): envKeys → ${envKeys}`);
 				if (envKey.search(keysToRemove[i]) !== -1) {
 					delete env[envKey];
 					break;
@@ -620,10 +662,12 @@ export function sanitizeProcessEnvironment(env: Record<string, string>, ...prese
 
 function createFileGlobPattern(fileExtensions?: string[]): string | undefined {
 	if (!fileExtensions || fileExtensions.length === 0) {
+		logger.debug(`>>> Entering createFileGlobPattern(fileExtensions=${fileExtensions})`);
 		return undefined;
 	}
 	const exts = fileExtensions.map(ext => ext.startsWith('.') ? ext.slice(1) : ext);
 	if (exts.length === 1) {
+	logger.debug(`createFileGlobPattern(fileExtensions=${fileExtensions}): exts → ${exts}`);
 		return `**/*.${exts[0]}`;
 	}
 	return `**/*.{${exts.join(',')}}`;

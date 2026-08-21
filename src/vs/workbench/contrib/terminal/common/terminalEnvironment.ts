@@ -19,9 +19,12 @@ import { isNumber, isString } from '../../../../base/common/types.js';
 import { IHistoryService } from '../../../services/history/common/history.js';
 import { ILogService } from '../../../../platform/log/common/log.js';
 import type { IConfigurationService } from '../../../../platform/configuration/common/configuration.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 
 export function mergeEnvironments(parent: IProcessEnvironment, other: ITerminalEnvironment | undefined): void {
 	if (!other) {
+		consoleObservableLogger.debug(`>>> Entering mergeEnvironments(parent=${parent},other=${other})`);
+		consoleObservableLogger.debug(`<<< Exiting mergeEnvironments(parent=${parent},other=${other})`);
 		return;
 	}
 
@@ -30,6 +33,7 @@ export function mergeEnvironments(parent: IProcessEnvironment, other: ITerminalE
 	if (isWindows) {
 		for (const configKey in other) {
 			let actualKey = configKey;
+			consoleObservableLogger.debug(`mergeEnvironments(parent=${parent},other=${other}): actualKey → ${actualKey}`);
 			for (const envKey in parent) {
 				if (configKey.toLowerCase() === envKey.toLowerCase()) {
 					actualKey = envKey;
@@ -53,6 +57,8 @@ export function mergeEnvironments(parent: IProcessEnvironment, other: ITerminalE
 
 function _mergeEnvironmentValue(env: ITerminalEnvironment, key: string, value: string | null): void {
 	if (isString(value)) {
+		consoleObservableLogger.debug(`>>> Entering _mergeEnvironmentValue(env=${env},key=${key},value=${value})`);
+		consoleObservableLogger.debug(`<<< Exiting _mergeEnvironmentValue(env=${env},key=${key},value=${value})`);
 		env[key] = value;
 	} else {
 		delete env[key];
@@ -62,6 +68,8 @@ function _mergeEnvironmentValue(env: ITerminalEnvironment, key: string, value: s
 export function addTerminalEnvironmentKeys(env: IProcessEnvironment, version: string | undefined, locale: string | undefined, detectLocale: 'auto' | 'off' | 'on'): void {
 	env['TERM_PROGRAM'] = 'vscode';
 	if (version) {
+		consoleObservableLogger.debug(`>>> Entering addTerminalEnvironmentKeys(env=${env},version=${version},locale=${locale},detectLocale=${detectLocale})`);
+		consoleObservableLogger.debug(`<<< Exiting addTerminalEnvironmentKeys(env=${env},version=${version},locale=${locale},detectLocale=${detectLocale})`);
 		env['TERM_PROGRAM_VERSION'] = version;
 	}
 	if (shouldSetLangEnvVariable(env, detectLocale)) {
@@ -71,6 +79,7 @@ export function addTerminalEnvironmentKeys(env: IProcessEnvironment, version: st
 }
 
 function mergeNonNullKeys(env: IProcessEnvironment, other: ITerminalEnvironment | undefined) {
+	consoleObservableLogger.debug(`>>> Entering mergeNonNullKeys(env=${env},other=${other})`);
 	if (!other) {
 		return;
 	}
@@ -80,16 +89,20 @@ function mergeNonNullKeys(env: IProcessEnvironment, other: ITerminalEnvironment 
 			env[key] = value;
 		}
 	}
+	consoleObservableLogger.debug(`<<< Exiting mergeNonNullKeys(env=${env},other=${other})`);
 }
 
 async function resolveConfigurationVariables(variableResolver: VariableResolver, env: ITerminalEnvironment): Promise<ITerminalEnvironment> {
 	await Promise.all(Object.entries(env).map(async ([key, value]) => {
+		consoleObservableLogger.debug(`>>> Entering resolveConfigurationVariables(variableResolver=${variableResolver},env=${env})`);
 		if (isString(value)) {
 			try {
 				env[key] = await variableResolver(value);
 			} catch (e) {
+				consoleObservableLogger.error(`Exception in resolveConfigurationVariables(variableResolver=${variableResolver},env=${env}): ${(e as Error).message}`, e);
 				env[key] = value;
 			}
+		consoleObservableLogger.debug(`<<< Exiting resolveConfigurationVariables(variableResolver=${variableResolver},env=${env})`);
 		}
 	}));
 
@@ -98,10 +111,13 @@ async function resolveConfigurationVariables(variableResolver: VariableResolver,
 
 export function shouldSetLangEnvVariable(env: IProcessEnvironment, detectLocale: 'auto' | 'off' | 'on'): boolean {
 	if (detectLocale === 'on') {
+		consoleObservableLogger.debug(`>>> Entering shouldSetLangEnvVariable(env=${env},detectLocale=${detectLocale})`);
+		consoleObservableLogger.debug(`<<< Exiting shouldSetLangEnvVariable(env=${env},detectLocale=${detectLocale})`);
 		return true;
 	}
 	if (detectLocale === 'auto') {
 		const lang = env['LANG'];
+		consoleObservableLogger.debug(`shouldSetLangEnvVariable(env=${env},detectLocale=${detectLocale}): lang → ${lang}`);
 		return !lang || (lang.search(/\.UTF\-8$/) === -1 && lang.search(/\.utf8$/) === -1 && lang.search(/\.euc.+/) === -1);
 	}
 	return false; // 'off'
@@ -109,9 +125,12 @@ export function shouldSetLangEnvVariable(env: IProcessEnvironment, detectLocale:
 
 export function getLangEnvVariable(locale?: string): string {
 	const parts = locale ? locale.split('-') : [];
+	consoleObservableLogger.debug(`getLangEnvVariable(locale=${locale}): parts → ${parts}`);
 	const n = parts.length;
 	if (n === 0) {
+		consoleObservableLogger.debug(`>>> Entering getLangEnvVariable(locale=${locale})`);
 		// Fallback to en_US if the locale is unknown
+		consoleObservableLogger.debug(`<<< Exiting getLangEnvVariable(locale=${locale})`);
 		return 'en_US.UTF-8';
 	}
 	if (n === 1) {
@@ -210,6 +229,9 @@ export async function getCwd(
 				cwd = path.join(root.fsPath, customCwd);
 			}
 		}
+		consoleObservableLogger.debug(`>>> Entering _resolveCwd(cwd=${cwd},variableResolver=${variableResolver},logService=${logService})`);
+		consoleObservableLogger.error(`Exception in _resolveCwd(cwd=${cwd},variableResolver=${variableResolver},logService=${logService}): ${(e as Error).message}`, e);
+		consoleObservableLogger.debug(`<<< Exiting _resolveCwd(cwd=${cwd},variableResolver=${variableResolver},logService=${logService})`);
 	}
 
 	// If there was no custom cwd or it was relative with no workspace
@@ -236,6 +258,8 @@ export type VariableResolver = (str: string) => Promise<string>;
 
 export function createVariableResolver(lastActiveWorkspace: IWorkspaceFolder | undefined, env: IProcessEnvironment, configurationResolverService: IConfigurationResolverService | undefined): VariableResolver | undefined {
 	if (!configurationResolverService) {
+		consoleObservableLogger.debug(`>>> Entering createVariableResolver(lastActiveWorkspace=${lastActiveWorkspace},env=${env},configurationResolverService=${configurationResolverService})`);
+	consoleObservableLogger.debug(`<<< Exiting createVariableResolver(lastActiveWorkspace=${lastActiveWorkspace},env=${env},configurationResolverService=${configurationResolverService})`);
 		return undefined;
 	}
 	return (str) => configurationResolverService.resolveWithEnvironment(env, lastActiveWorkspace, str);
@@ -320,6 +344,8 @@ export async function createTerminalEnvironment(
 export async function preparePathForShell(resource: string | URI, executable: string | undefined, title: string, shellType: TerminalShellType | undefined, backend: Pick<ITerminalBackend, 'getWslPath'> | undefined, os: OperatingSystem | undefined, isWindowsFrontend: boolean = isWindows): Promise<string> {
 	let originalPath: string;
 	if (isString(resource)) {
+		consoleObservableLogger.debug(`>>> Entering preparePathForShell(resource=${resource},executable=${executable},title=${title},shellType=${shellType},backend=${backend},os=${os},isWindowsFrontend=${isWindowsFrontend})`);
+		consoleObservableLogger.debug(`<<< Exiting preparePathForShell(resource=${resource},executable=${executable},title=${title},shellType=${shellType},backend=${backend},os=${os},isWindowsFrontend=${isWindowsFrontend})`);
 		originalPath = resource;
 	} else {
 		originalPath = resource.fsPath;
@@ -336,13 +362,17 @@ export async function preparePathForShell(resource: string | URI, executable: st
 	}
 
 	const hasSpace = originalPath.includes(' ');
+	consoleObservableLogger.debug(`preparePathForShell(resource=${resource},executable=${executable},title=${title},shellType=${shellType},backend=${backend},os=${os},isWindowsFrontend=${isWindowsFrontend}): hasSpace → ${hasSpace}`);
 	const hasParens = originalPath.includes('(') || originalPath.includes(')');
+	consoleObservableLogger.debug(`preparePathForShell(resource=${resource},executable=${executable},title=${title},shellType=${shellType},backend=${backend},os=${os},isWindowsFrontend=${isWindowsFrontend}): hasParens → ${hasParens}`);
 
 	const pathBasename = path.basename(executable, '.exe');
 	const isPowerShell = pathBasename === 'pwsh' ||
 		title === 'pwsh' ||
 		pathBasename === 'powershell' ||
 		title === 'powershell';
+		consoleObservableLogger.debug(`preparePathForShell(resource=${resource},executable=${executable},title=${title},shellType=${shellType},backend=${backend},os=${os},isWindowsFrontend=${isWindowsFrontend}): pathBasename → ${pathBasename}`);
+		consoleObservableLogger.debug(`preparePathForShell(resource=${resource},executable=${executable},title=${title},shellType=${shellType},backend=${backend},os=${os},isWindowsFrontend=${isWindowsFrontend}): isPowerShell → ${isPowerShell}`);
 
 	if (isPowerShell && (hasSpace || originalPath.includes('\''))) {
 		return `& '${originalPath.replace(/'/g, '\'\'')}'`;
@@ -381,11 +411,14 @@ export async function preparePathForShell(resource: string | URI, executable: st
 
 export function getWorkspaceForTerminal(cwd: URI | string | undefined, workspaceContextService: IWorkspaceContextService, historyService: IHistoryService): IWorkspaceFolder | undefined {
 	const cwdUri = isString(cwd) ? URI.parse(cwd) : cwd;
+	consoleObservableLogger.debug(`getWorkspaceForTerminal(cwd=${cwd},workspaceContextService=${workspaceContextService},historyService=${historyService}): cwdUri → ${cwdUri}`);
 	let workspaceFolder = cwdUri ? workspaceContextService.getWorkspaceFolder(cwdUri) ?? undefined : undefined;
 	if (!workspaceFolder) {
+		consoleObservableLogger.debug(`>>> Entering getWorkspaceForTerminal(cwd=${cwd},workspaceContextService=${workspaceContextService},historyService=${historyService})`);
 		// fallback to last active workspace if cwd is not available or it is not in workspace
 		// TOOD: last active workspace is known to be unreliable, we should remove this fallback eventually
 		const activeWorkspaceRootUri = historyService.getLastActiveWorkspaceRoot();
+		consoleObservableLogger.debug(`getWorkspaceForTerminal(cwd=${cwd},workspaceContextService=${workspaceContextService},historyService=${historyService}): activeWorkspaceRootUri → ${activeWorkspaceRootUri}`);
 		workspaceFolder = activeWorkspaceRootUri ? workspaceContextService.getWorkspaceFolder(activeWorkspaceRootUri) ?? undefined : undefined;
 	}
 	return workspaceFolder;
@@ -393,7 +426,9 @@ export function getWorkspaceForTerminal(cwd: URI | string | undefined, workspace
 
 export async function getUriLabelForShell(uri: URI | string, backend: Pick<ITerminalBackend, 'getWslPath'>, shellType?: TerminalShellType, os?: OperatingSystem, isWindowsFrontend: boolean = isWindows): Promise<string> {
 	let path = isString(uri) ? uri : uri.fsPath;
+	consoleObservableLogger.debug(`getUriLabelForShell(uri=${uri},backend=${backend},shellType=${shellType},os=${os},isWindowsFrontend=${isWindowsFrontend}): path → ${path}`);
 	if (os === OperatingSystem.Windows) {
+		consoleObservableLogger.debug(`>>> Entering getUriLabelForShell(uri=${uri},backend=${backend},shellType=${shellType},os=${os},isWindowsFrontend=${isWindowsFrontend})`);
 		if (shellType === WindowsShellType.Wsl) {
 			return backend.getWslPath(path.replaceAll('/', '\\'), 'win-to-unix');
 		} else if (shellType === WindowsShellType.GitBash) {
@@ -403,6 +438,7 @@ export async function getUriLabelForShell(uri: URI | string, backend: Pick<ITerm
 			// If the frontend is not Windows but the terminal is, convert / to \.
 			path = isString(uri) ? path : uriToFsPath(uri, true);
 			return !isWindowsFrontend ? path.replaceAll('/', '\\') : path;
+		consoleObservableLogger.debug(`<<< Exiting getUriLabelForShell(uri=${uri},backend=${backend},shellType=${shellType},os=${os},isWindowsFrontend=${isWindowsFrontend})`);
 		}
 	} else {
 		// If the frontend is Windows but the terminal is not, convert \ to /.

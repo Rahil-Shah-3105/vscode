@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -51,6 +52,8 @@ const profiles = {
 async function applyProfile(configService: IConfigurationService, profile: Record<string, any>): Promise<void> {
 	const promises = [];
 	for (const settingKey in profile) {
+		consoleObservableLogger.debug(`>>> Entering applyProfile(configService=${configService},profile=${profile})`);
+		consoleObservableLogger.debug(`<<< Exiting applyProfile(configService=${configService},profile=${profile})`);
 		promises.push(configService.updateValue(settingKey, profile[settingKey]));
 	}
 
@@ -67,20 +70,25 @@ registerAction2(class extends Action2 {
 			id: 'notebook.setProfile',
 			title: localize('setProfileTitle', "Set Profile")
 		});
+		consoleObservableLogger.debug('<<< Exiting constructor()');
 	}
 
 	async run(accessor: ServicesAccessor, args: unknown): Promise<void> {
 		if (!isSetProfileArgs(args)) {
+			consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor},args=${args})`);
 			return;
 		}
 
 		const configService = accessor.get(IConfigurationService);
+		consoleObservableLogger.debug(`run(accessor=${accessor},args=${args}): configService → ${configService}`);
 		return applyProfile(configService, profiles[args.profile]);
 	}
 });
 
 function isSetProfileArgs(args: unknown): args is ISetProfileArgs {
+	consoleObservableLogger.debug(`>>> Entering isSetProfileArgs(args=${args})`);
 	const setProfileArgs = args as ISetProfileArgs;
+	consoleObservableLogger.debug(`<<< Exiting isSetProfileArgs(args=${args})`);
 	return setProfileArgs.profile === NotebookProfileType.colab ||
 		setProfileArgs.profile === NotebookProfileType.default ||
 		setProfileArgs.profile === NotebookProfileType.jupyter;

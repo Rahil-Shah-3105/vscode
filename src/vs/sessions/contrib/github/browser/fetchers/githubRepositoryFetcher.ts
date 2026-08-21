@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -26,6 +27,7 @@ export class GitHubRepositoryFetcher {
 	) { }
 
 	async getRepository(owner: string, repo: string, etag?: string): Promise<IGitHubApiResponse<IGitHubRepository>> {
+		consoleObservableLogger.debug(`>>> Entering getRepository(owner=${owner},repo=${repo},etag=${etag})`);
 		const response = await this._apiClient.request<IGitHubRepoResponse>(
 			'GET',
 			`/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}`,
@@ -33,6 +35,8 @@ export class GitHubRepositoryFetcher {
 			{ etag }
 		);
 
+		consoleObservableLogger.debug(`getRepository(owner=${owner},repo=${repo},etag=${etag}): response → ${response}`);
+		consoleObservableLogger.debug(`<<< Exiting getRepository(owner=${owner},repo=${repo},etag=${etag})`);
 		return {
 			...response,
 			data: response.data

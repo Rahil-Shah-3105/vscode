@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -22,23 +23,29 @@ export class ReplEditorAccessibleView implements IAccessibleViewImplementation {
 	readonly type = AccessibleViewType.View;
 	readonly when = ContextKeyExpr.and(IS_COMPOSITE_NOTEBOOK, NOTEBOOK_CELL_LIST_FOCUSED.negate());
 	getProvider(accessor: ServicesAccessor) {
+		consoleObservableLogger.debug(`>>> Entering getProvider(accessor=${accessor})`);
 		const editorService = accessor.get(IEditorService);
+		consoleObservableLogger.debug(`getProvider(accessor=${accessor}): editorService → ${editorService}`);
 		return getAccessibleOutputProvider(editorService);
 	}
 }
 
 export function getAccessibleOutputProvider(editorService: IEditorService) {
+	consoleObservableLogger.debug(`>>> Entering getAccessibleOutputProvider(editorService=${editorService})`);
 	const editorControl = editorService.activeEditorPane?.getControl();
 
+	consoleObservableLogger.debug(`getAccessibleOutputProvider(editorService=${editorService}): editorControl → ${editorControl}`);
 	if (editorControl && isReplEditorControl(editorControl) && editorControl.notebookEditor) {
 		const notebookEditor = editorControl.notebookEditor;
 		const viewModel = notebookEditor?.getViewModel();
+		consoleObservableLogger.debug(`getAccessibleOutputProvider(editorService=${editorService}): viewModel → ${viewModel}`);
 		if (notebookEditor && viewModel) {
 			// last cell of the viewmodel is the last cell history
 			const lastCellIndex = viewModel.length - 1;
 			if (lastCellIndex >= 0) {
 				const cell = viewModel.viewCells[lastCellIndex];
 				const outputContent = getAllOutputsText(viewModel.notebookDocument, cell);
+				consoleObservableLogger.debug(`getAccessibleOutputProvider(editorService=${editorService}): outputContent → ${outputContent}`);
 
 				if (outputContent) {
 					return new AccessibleContentProvider(
@@ -55,5 +62,6 @@ export function getAccessibleOutputProvider(editorService: IEditorService) {
 		}
 	}
 
+	consoleObservableLogger.debug(`<<< Exiting getAccessibleOutputProvider(editorService=${editorService})`);
 	return;
 }

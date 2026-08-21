@@ -8,6 +8,7 @@ import { localize } from '../../../nls.js';
 import { IInstantiationService } from '../../instantiation/common/instantiation.js';
 import { ChangesetKind } from '../common/changesetUri.js';
 import type { IChangesetOperationContribution, IChangesetOperationContext, IChangesetOperationRegistry } from '../common/agentHostChangesetOperationService.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { ChangesetOperationScope, ChangesetOperationStatus, type ChangesetOperation } from '../common/state/sessionState.js';
 import { AgentHostDiscardChangesOperationHandler } from './agentHostDiscardChangesOperationHandler.js';
 import { AgentHostStateManager, IAgentHostStateManager } from './agentHostStateManager.js';
@@ -22,16 +23,22 @@ export class AgentHostDiscardChangesOperationContribution extends Disposable imp
 	}
 
 	registerHandlers(registry: IChangesetOperationRegistry): IDisposable {
+		consoleObservableLogger.debug(`>>> Entering registerHandlers(registry=${registry})`);
 		const store = new DisposableStore();
+		consoleObservableLogger.debug(`registerHandlers(registry=${registry}): store → ${store}`);
 		const getSessionState = (sessionKey: string) => this._stateManager.getSessionState(sessionKey);
 		const handler = this._instantiationService.createInstance(AgentHostDiscardChangesOperationHandler, getSessionState);
+		consoleObservableLogger.debug(`registerHandlers(registry=${registry}): handler → ${handler}`);
 		store.add(registry.registerChangesetOperationHandler(AgentHostDiscardChangesOperationHandler.OPERATION_DISCARD_CHANGES, handler));
 
+		consoleObservableLogger.debug(`<<< Exiting registerHandlers(registry=${registry})`);
 		return store;
 	}
 
 	getOperations({ changesetKind, gitState }: IChangesetOperationContext): ChangesetOperation[] {
 		if (changesetKind !== ChangesetKind.Uncommitted || (gitState?.uncommittedChanges ?? 0) <= 0) {
+			consoleObservableLogger.debug('>>> Entering getOperations()');
+		consoleObservableLogger.debug('<<< Exiting getOperations()');
 			return [];
 		}
 

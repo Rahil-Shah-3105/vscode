@@ -5,6 +5,7 @@
 
 import type * as http from 'http';
 import * as fs from 'fs';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { join } from '../../../../base/common/path.js';
 import { createDecorator } from '../../../instantiation/common/instantiation.js';
 import { ILogService } from '../../../log/common/log.js';
@@ -123,12 +124,17 @@ const DEBUG_DUMP_DIR_ENV = 'VSCODE_CODEX_PROXY_DUMP_DIR';
 
 let _dumpSeq = 0;
 function nextDumpSeq(): string {
+	consoleObservableLogger.debug('>>> Entering nextDumpSeq()');
+	consoleObservableLogger.debug('<<< Exiting nextDumpSeq()');
 	return String(++_dumpSeq).padStart(4, '0');
 }
 
 function getDumpDir(): string | undefined {
 	const dir = process.env[DEBUG_DUMP_DIR_ENV];
 	if (!dir) {
+		consoleObservableLogger.debug('>>> Entering getDumpDir()');
+		consoleObservableLogger.error('Exception in getDumpDir()');
+		consoleObservableLogger.debug('<<< Exiting getDumpDir()');
 		return undefined;
 	}
 	try {
@@ -141,6 +147,8 @@ function getDumpDir(): string | undefined {
 
 function writeJsonError(res: http.ServerResponse, status: number, type: string, message: string): void {
 	if (res.headersSent || res.writableEnded) {
+		consoleObservableLogger.debug(`>>> Entering writeJsonError(res=${res},status=${status},type=${type},message=${message})`);
+		consoleObservableLogger.debug(`<<< Exiting writeJsonError(res=${res},status=${status},type=${type},message=${message})`);
 		return;
 	}
 	res.writeHead(status, { 'Content-Type': 'application/json' });
@@ -207,13 +215,18 @@ export class CodexProxyService extends LoopbackProxyServer<ICodexProxyState, str
 		runtime: ICodexProxyRuntime,
 	): Promise<void> {
 		const method = req.method ?? 'GET';
+		consoleObservableLogger.debug(`handleRequest(req=${req},res=${res},runtime=${runtime}): method → ${method}`);
 		const pathname = new URL(req.url ?? '/', 'http://127.0.0.1').pathname;
+		consoleObservableLogger.debug(`handleRequest(req=${req},res=${res},runtime=${runtime}): pathname → ${pathname}`);
 		const incomingHeaders = Object.keys(req.headers).join(', ');
+		consoleObservableLogger.debug(`handleRequest(req=${req},res=${res},runtime=${runtime}): incomingHeaders → ${incomingHeaders}`);
 		this._logService.info(`[${PROXY_USER_FACING_NAME}] >>> ${method} ${pathname} (headers: ${incomingHeaders})`);
 
 		if (method === 'GET' && pathname === '/') {
+			consoleObservableLogger.debug(`>>> Entering handleRequest(req=${req},res=${res},runtime=${runtime})`);
 			res.writeHead(200, { 'Content-Type': 'text/plain' });
 			res.end('ok');
+			consoleObservableLogger.debug(`<<< Exiting handleRequest(req=${req},res=${res},runtime=${runtime})`);
 			return;
 		}
 
@@ -255,7 +268,10 @@ export class CodexProxyService extends LoopbackProxyServer<ICodexProxyState, str
 		try {
 			body = await readProxyRequestBody(req);
 		} catch (err) {
+			consoleObservableLogger.debug(`>>> Entering _handleResponses(req=${req},res=${res},runtime=${runtime})`);
 			writeJsonError(res, 400, 'invalid_request_error', `Failed to read request body: ${err instanceof Error ? err.message : String(err)}`);
+			consoleObservableLogger.error(`Exception in _handleResponses(req=${req},res=${res},runtime=${runtime}): ${(err as Error).message}`, err);
+			consoleObservableLogger.debug(`<<< Exiting _handleResponses(req=${req},res=${res},runtime=${runtime})`);
 			return;
 		}
 
@@ -265,15 +281,19 @@ export class CodexProxyService extends LoopbackProxyServer<ICodexProxyState, str
 		// All downstream handling (dump, logging, forward) uses the outbound
 		// body so logs reflect exactly what is sent upstream.
 		const remap = remapCodexReviewerModel(body, runtime.state);
+		consoleObservableLogger.debug(`_handleResponses(req=${req},res=${res},runtime=${runtime}): remap → ${remap}`);
 		if (remap.remappedFrom) {
 			this._logService.info(`[${PROXY_USER_FACING_NAME}] remapped unsupported reviewer model '${remap.remappedFrom}' -> '${remap.remappedTo}'`);
 		}
 		body = remap.body;
 
 		const dumpDir = getDumpDir();
+		consoleObservableLogger.debug(`_handleResponses(req=${req},res=${res},runtime=${runtime}): dumpDir → ${dumpDir}`);
 		const dumpSeq = dumpDir ? nextDumpSeq() : undefined;
+		consoleObservableLogger.debug(`_handleResponses(req=${req},res=${res},runtime=${runtime}): dumpSeq → ${dumpSeq}`);
 		if (dumpDir && dumpSeq) {
 			const reqFile = join(dumpDir, `req-${dumpSeq}-${Date.now()}.json`);
+			consoleObservableLogger.debug(`_handleResponses(req=${req},res=${res},runtime=${runtime}): reqFile → ${reqFile}`);
 			try {
 				fs.writeFileSync(reqFile, body);
 				this._logService.info(`[${PROXY_USER_FACING_NAME}] dumped request body to ${reqFile}`);
@@ -283,13 +303,17 @@ export class CodexProxyService extends LoopbackProxyServer<ICodexProxyState, str
 		}
 		try {
 			const parsed = JSON.parse(body);
+			consoleObservableLogger.debug(`_handleResponses(req=${req},res=${res},runtime=${runtime}): parsed → ${parsed}`);
 			this._logService.info(`[${PROXY_USER_FACING_NAME}] >>> /responses body: model=${parsed.model ?? '<none>'}, previous_response_id=${parsed.previous_response_id ?? '<none>'}, stream=${parsed.stream ?? '<none>'}, input_items=${Array.isArray(parsed.input) ? parsed.input.length : '<not-array>'}`);
 			if (Array.isArray(parsed.input)) {
 				for (let i = 0; i < parsed.input.length; i++) {
 					const item = parsed.input[i];
 					const type = item?.type ?? '<none>';
+					consoleObservableLogger.debug(`_handleResponses(req=${req},res=${res},runtime=${runtime}): type → ${type}`);
 					const keys = item && typeof item === 'object' ? Object.keys(item).join(',') : typeof item;
+					consoleObservableLogger.debug(`_handleResponses(req=${req},res=${res},runtime=${runtime}): keys → ${keys}`);
 					let detail = '';
+					consoleObservableLogger.debug(`_handleResponses(req=${req},res=${res},runtime=${runtime}): detail → ${detail}`);
 					if (type === 'message') {
 						const text: string = item?.content?.[0]?.text ?? '';
 						detail = `role=${item?.role ?? '?'} chars=${text.length}`;
@@ -297,6 +321,7 @@ export class CodexProxyService extends LoopbackProxyServer<ICodexProxyState, str
 						detail = `name=${item?.name ?? '?'} call_id=${item?.call_id ?? '?'}`;
 					} else if (type === 'function_call_output') {
 						const output = item?.output ?? '';
+						consoleObservableLogger.debug(`_handleResponses(req=${req},res=${res},runtime=${runtime}): output → ${output}`);
 						detail = `call_id=${item?.call_id ?? '?'} output_chars=${typeof output === 'string' ? output.length : 0}`;
 					} else if (type === 'reasoning') {
 						const summary = item?.summary ?? item?.content ?? '';
@@ -308,16 +333,19 @@ export class CodexProxyService extends LoopbackProxyServer<ICodexProxyState, str
 				}
 			}
 			const topLevelKeys = Object.keys(parsed).filter(k => k !== 'input').sort();
+			consoleObservableLogger.debug(`_handleResponses(req=${req},res=${res},runtime=${runtime}): topLevelKeys → ${topLevelKeys}`);
 			this._logService.info(`[${PROXY_USER_FACING_NAME}]   top-level keys (excl. input)=[${topLevelKeys.join(', ')}]`);
 			for (const k of topLevelKeys) {
 				if (k === 'instructions' || k === 'tools') {
 					const v = parsed[k];
 					const size = typeof v === 'string' ? v.length : JSON.stringify(v).length;
+					consoleObservableLogger.debug(`_handleResponses(req=${req},res=${res},runtime=${runtime}): size → ${size}`);
 					this._logService.info(`[${PROXY_USER_FACING_NAME}]     ${k}=<${size} chars elided>`);
 					continue;
 				}
 				const v = parsed[k];
 				const preview = typeof v === 'object' ? JSON.stringify(v).slice(0, 300) : String(v);
+				consoleObservableLogger.debug(`_handleResponses(req=${req},res=${res},runtime=${runtime}): preview → ${preview}`);
 				this._logService.info(`[${PROXY_USER_FACING_NAME}]     ${k}=${preview}`);
 			}
 		} catch {
@@ -327,23 +355,30 @@ export class CodexProxyService extends LoopbackProxyServer<ICodexProxyState, str
 		const entry: IProxyInFlight = { ac: new AbortController(), res, clientGone: false };
 		runtime.inFlight.add(entry);
 		const onClose = () => {
+			consoleObservableLogger.debug('>>> Entering onClose()');
 			entry.clientGone = true;
 			entry.ac.abort();
+			consoleObservableLogger.debug(`onClose(): entry.clientGone → ${entry.clientGone}`);
 		};
 		res.on('close', onClose);
 
+		consoleObservableLogger.debug(`_handleResponses(req=${req},res=${res},runtime=${runtime}): entry.clientGone → ${entry.clientGone}`);
 		// Snapshot the token at dispatch time so an in-flight request keeps
 		// using the value it started with; subsequent requests will pick up
 		// whatever `runtime.state.githubToken` has been rotated to.
 		const dispatchedToken = runtime.state.githubToken;
 
 		const headers = buildOutboundHeaders(req.headers);
+		consoleObservableLogger.debug(`_handleResponses(req=${req},res=${res},runtime=${runtime}): headers → ${headers}`);
 
 		try {
 			this._logService.info(`[${PROXY_USER_FACING_NAME}] forwarding to CAPI responses...`);
 			const upstream = await this._copilotApiService.responses(dispatchedToken, body, { headers, signal: entry.ac.signal, suppressIntegrationId: true });
+			consoleObservableLogger.debug(`_handleResponses(req=${req},res=${res},runtime=${runtime}): upstream → ${upstream}`);
 			const contentType = upstream.headers.get('content-type') ?? 'application/json';
+			consoleObservableLogger.debug(`_handleResponses(req=${req},res=${res},runtime=${runtime}): contentType → ${contentType}`);
 			const upstreamHeaders = [...upstream.headers.entries()].map(([k, v]) => `${k}: ${v}`).join(', ');
+			consoleObservableLogger.debug(`_handleResponses(req=${req},res=${res},runtime=${runtime}): upstreamHeaders → ${upstreamHeaders}`);
 			this._logService.info(`[${PROXY_USER_FACING_NAME}] <<< CAPI response: status=${upstream.status}, contentType=${contentType}, headers=[${upstreamHeaders}]`);
 			res.writeHead(upstream.status, { 'Content-Type': contentType });
 			if (!upstream.body) {
@@ -351,10 +386,12 @@ export class CodexProxyService extends LoopbackProxyServer<ICodexProxyState, str
 				return;
 			}
 			const reader = upstream.body.getReader();
+			consoleObservableLogger.debug(`_handleResponses(req=${req},res=${res},runtime=${runtime}): reader → ${reader}`);
 			const resDumpStream = dumpDir && dumpSeq
 				? fs.createWriteStream(join(dumpDir, `res-${dumpSeq}-${Date.now()}.txt`))
 				: undefined;
 			let sseBuf = '';
+			consoleObservableLogger.debug(`_handleResponses(req=${req},res=${res},runtime=${runtime}): sseBuf → ${sseBuf}`);
 			const eventCounts: Record<string, number> = {};
 			try {
 				while (true) {
@@ -367,6 +404,7 @@ export class CodexProxyService extends LoopbackProxyServer<ICodexProxyState, str
 					}
 					if (value && value.byteLength > 0) {
 						const buf = Buffer.from(value);
+						consoleObservableLogger.debug(`_handleResponses(req=${req},res=${res},runtime=${runtime}): buf → ${buf}`);
 						res.write(buf);
 						if (resDumpStream) {
 							resDumpStream.write(buf);
@@ -375,9 +413,11 @@ export class CodexProxyService extends LoopbackProxyServer<ICodexProxyState, str
 						let nl: number;
 						while ((nl = sseBuf.indexOf('\n')) >= 0) {
 							const line = sseBuf.slice(0, nl).trimEnd();
+							consoleObservableLogger.debug(`_handleResponses(req=${req},res=${res},runtime=${runtime}): line → ${line}`);
 							sseBuf = sseBuf.slice(nl + 1);
 							if (line.startsWith('event:')) {
 								const ev = line.slice('event:'.length).trim();
+								consoleObservableLogger.debug(`_handleResponses(req=${req},res=${res},runtime=${runtime}): ev → ${ev}`);
 								eventCounts[ev] = (eventCounts[ev] ?? 0) + 1;
 							}
 						}
@@ -389,6 +429,7 @@ export class CodexProxyService extends LoopbackProxyServer<ICodexProxyState, str
 			}
 			if (Object.keys(eventCounts).length) {
 				const summary = Object.entries(eventCounts).map(([k, v]) => `${k}=${v}`).join(', ');
+				consoleObservableLogger.debug(`_handleResponses(req=${req},res=${res},runtime=${runtime}): summary → ${summary}`);
 				this._logService.info(`[${PROXY_USER_FACING_NAME}] <<< SSE event counts: ${summary}`);
 			}
 			res.end();
@@ -400,6 +441,7 @@ export class CodexProxyService extends LoopbackProxyServer<ICodexProxyState, str
 			if (err instanceof CopilotApiError) {
 				this._logService.error(`[${PROXY_USER_FACING_NAME}] CAPI error: status=${err.status}, message=${err.message}`);
 				const marker = encodeForwardedChatError(buildForwardedChatError(err));
+				consoleObservableLogger.debug(`_handleResponses(req=${req},res=${res},runtime=${runtime}): marker → ${marker}`);
 				writeJsonError(res, err.status, 'api_error', `${err.message} ${marker}`);
 				return;
 			}
@@ -458,6 +500,7 @@ function buildOutboundHeaders(inbound: http.IncomingHttpHeaders): Record<string,
 	const out: Record<string, string> = {};
 	const userAgent = inbound['user-agent'];
 	if (typeof userAgent === 'string' && userAgent.length > 0) {
+		consoleObservableLogger.debug(`>>> Entering buildOutboundHeaders(inbound=${inbound})`);
 		out['User-Agent'] = transformUserAgent(userAgent);
 	}
 	return out;
@@ -478,6 +521,7 @@ function buildOutboundHeaders(inbound: http.IncomingHttpHeaders): Record<string,
 function transformUserAgent(userAgent: string): string {
 	const slashIndex = userAgent.indexOf('/');
 	if (slashIndex === -1) {
+		consoleObservableLogger.debug(`>>> Entering transformUserAgent(userAgent=${userAgent})`);
 		return `${USER_AGENT_PREFIX}/${userAgent}`;
 	}
 	return `${USER_AGENT_PREFIX}${userAgent.substring(slashIndex)}`;

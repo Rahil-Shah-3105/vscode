@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -45,6 +46,8 @@ export const enum ExtensionsProfileScanningErrorCode {
 export class ExtensionsProfileScanningError extends Error {
 	constructor(message: string, public code: ExtensionsProfileScanningErrorCode) {
 		super(message);
+		consoleObservableLogger.debug(`>>> Entering constructor(message=${message},ExtensionsProfileScanningErrorCode=${ExtensionsProfileScanningErrorCode})`);
+		consoleObservableLogger.debug(`<<< Exiting constructor(message=${message},ExtensionsProfileScanningErrorCode=${ExtensionsProfileScanningErrorCode})`);
 	}
 }
 
@@ -112,9 +115,12 @@ export abstract class AbstractExtensionsProfileScannerService extends Disposable
 		@ILogService private readonly logService: ILogService,
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(extensionsLocation=${extensionsLocation},fileService=${fileService},userDataProfilesService=${userDataProfilesService},uriIdentityService=${uriIdentityService},logService=${logService})`);
 	}
 
 	scanProfileExtensions(profileLocation: URI, options?: IProfileExtensionsScanOptions): Promise<IScannedProfileExtension[]> {
+		consoleObservableLogger.debug(`>>> Entering scanProfileExtensions(profileLocation=${profileLocation},options=${options})`);
+		consoleObservableLogger.debug(`<<< Exiting scanProfileExtensions(profileLocation=${profileLocation},options=${options})`);
 		return this.withProfileExtensions(profileLocation, undefined, options);
 	}
 
@@ -123,6 +129,7 @@ export abstract class AbstractExtensionsProfileScannerService extends Disposable
 		const extensionsToAdd: IScannedProfileExtension[] = [];
 		try {
 			await this.withProfileExtensions(profileLocation, existingExtensions => {
+				consoleObservableLogger.debug(`>>> Entering addExtensionsToProfile(extensions=${extensions},profileLocation=${profileLocation},keepExistingVersions=${keepExistingVersions})`);
 				const result: IScannedProfileExtension[] = [];
 				if (keepExistingVersions) {
 					result.push(...existingExtensions);
@@ -152,6 +159,8 @@ export abstract class AbstractExtensionsProfileScannerService extends Disposable
 				if (extensionsToRemove.length) {
 					this._onRemoveExtensions.fire({ extensions: extensionsToRemove, profileLocation });
 				}
+				consoleObservableLogger.error(`Exception in addExtensionsToProfile(extensions=${extensions},profileLocation=${profileLocation},keepExistingVersions=${keepExistingVersions}): ${(error as Error).message}`, error);
+				consoleObservableLogger.debug(`<<< Exiting addExtensionsToProfile(extensions=${extensions},profileLocation=${profileLocation},keepExistingVersions=${keepExistingVersions})`);
 				return result;
 			});
 			if (extensionsToAdd.length) {
@@ -160,6 +169,7 @@ export abstract class AbstractExtensionsProfileScannerService extends Disposable
 			if (extensionsToRemove.length) {
 				this._onDidRemoveExtensions.fire({ extensions: extensionsToRemove, profileLocation });
 			}
+			consoleObservableLogger.debug(`withProfileExtensions(file=${file},updateFn=${updateFn},options=${options}): e.relativeLocation → ${e.relativeLocation}`);
 			return extensionsToAdd;
 		} catch (error) {
 			if (extensionsToAdd.length) {
@@ -175,16 +185,20 @@ export abstract class AbstractExtensionsProfileScannerService extends Disposable
 	async updateMetadata(extensions: [IExtension, Metadata][], profileLocation: URI): Promise<IScannedProfileExtension[]> {
 		const updatedExtensions: IScannedProfileExtension[] = [];
 		await this.withProfileExtensions(profileLocation, profileExtensions => {
+			consoleObservableLogger.debug(`>>> Entering updateMetadata(extensions=${extensions},profileLocation=${profileLocation})`);
 			const result: IScannedProfileExtension[] = [];
 			for (const profileExtension of profileExtensions) {
 				const extension = extensions.find(([e]) => areSameExtensions({ id: e.identifier.id }, { id: profileExtension.identifier.id }) && e.manifest.version === profileExtension.version);
+				consoleObservableLogger.debug(`updateMetadata(extensions=${extensions},profileLocation=${profileLocation}): extension → ${extension}`);
 				if (extension) {
 					profileExtension.metadata = { ...profileExtension.metadata, ...extension[1] };
+					consoleObservableLogger.debug(`updateMetadata(extensions=${extensions},profileLocation=${profileLocation}): profileExtension.metadata → ${profileExtension.metadata}`);
 					updatedExtensions.push(profileExtension);
 					result.push(profileExtension);
 				} else {
 					result.push(profileExtension);
 				}
+			consoleObservableLogger.debug(`<<< Exiting updateMetadata(extensions=${extensions},profileLocation=${profileLocation})`);
 			}
 			return result;
 		});
@@ -195,6 +209,7 @@ export abstract class AbstractExtensionsProfileScannerService extends Disposable
 		const extensionsToRemove: IScannedProfileExtension[] = [];
 		try {
 			await this.withProfileExtensions(profileLocation, profileExtensions => {
+				consoleObservableLogger.debug(`>>> Entering removeExtensionsFromProfile(extensions=${extensions},profileLocation=${profileLocation})`);
 				const result: IScannedProfileExtension[] = [];
 				for (const e of profileExtensions) {
 					if (extensions.some(extension => areSameExtensions(e.identifier, extension))) {
@@ -206,6 +221,8 @@ export abstract class AbstractExtensionsProfileScannerService extends Disposable
 				if (extensionsToRemove.length) {
 					this._onRemoveExtensions.fire({ extensions: extensionsToRemove, profileLocation });
 				}
+				consoleObservableLogger.error(`Exception in removeExtensionsFromProfile(extensions=${extensions},profileLocation=${profileLocation}): ${(error as Error).message}`, error);
+				consoleObservableLogger.debug(`<<< Exiting removeExtensionsFromProfile(extensions=${extensions},profileLocation=${profileLocation})`);
 				return result;
 			});
 			if (extensionsToRemove.length) {
@@ -302,29 +319,39 @@ export abstract class AbstractExtensionsProfileScannerService extends Disposable
 	}
 
 	private throwInvalidConentError(file: URI): void {
+		consoleObservableLogger.debug(`>>> Entering throwInvalidConentError(file=${file})`);
+		consoleObservableLogger.debug(`<<< Exiting throwInvalidConentError(file=${file})`);
 		throw new ExtensionsProfileScanningError(`Invalid extensions content in ${file.toString()}`, ExtensionsProfileScanningErrorCode.ERROR_INVALID_CONTENT);
 	}
 
 	private toRelativePath(extensionLocation: URI): string | undefined {
+		consoleObservableLogger.debug(`>>> Entering toRelativePath(extensionLocation=${extensionLocation})`);
+		consoleObservableLogger.debug(`<<< Exiting toRelativePath(extensionLocation=${extensionLocation})`);
 		return this.uriIdentityService.extUri.isEqual(this.uriIdentityService.extUri.dirname(extensionLocation), this.extensionsLocation)
 			? this.uriIdentityService.extUri.basename(extensionLocation)
 			: undefined;
 	}
 
 	private resolveExtensionLocation(path: string): URI {
+		consoleObservableLogger.debug(`>>> Entering resolveExtensionLocation(path=${path})`);
+		consoleObservableLogger.debug(`<<< Exiting resolveExtensionLocation(path=${path})`);
 		return this.uriIdentityService.extUri.joinPath(this.extensionsLocation, path);
 	}
 
 	private _migrationPromise: Promise<IStoredProfileExtension[] | undefined> | undefined;
 	private async migrateFromOldDefaultProfileExtensionsLocation(): Promise<IStoredProfileExtension[] | undefined> {
 		if (!this._migrationPromise) {
+			consoleObservableLogger.debug('>>> Entering migrateFromOldDefaultProfileExtensionsLocation()');
 			this._migrationPromise = (async () => {
 				const oldDefaultProfileExtensionsLocation = this.uriIdentityService.extUri.joinPath(this.userDataProfilesService.defaultProfile.location, 'extensions.json');
+				consoleObservableLogger.debug(`migrateFromOldDefaultProfileExtensionsLocation(): oldDefaultProfileExtensionsLocation → ${oldDefaultProfileExtensionsLocation}`);
 				const oldDefaultProfileExtensionsInitLocation = this.uriIdentityService.extUri.joinPath(this.extensionsLocation, '.init-default-profile-extensions');
+				consoleObservableLogger.debug(`migrateFromOldDefaultProfileExtensionsLocation(): oldDefaultProfileExtensionsInitLocation → ${oldDefaultProfileExtensionsInitLocation}`);
 				let content: string;
 				try {
 					content = (await this.fileService.readFile(oldDefaultProfileExtensionsLocation)).value.toString();
 				} catch (error) {
+					consoleObservableLogger.error('Exception in migrateFromOldDefaultProfileExtensionsLocation():', (error as Error).message, error);
 					if (toFileOperationResult(error) === FileOperationResult.FILE_NOT_FOUND) {
 						return undefined;
 					}
@@ -335,10 +362,13 @@ export abstract class AbstractExtensionsProfileScannerService extends Disposable
 				let storedProfileExtensions: IStoredProfileExtension[] | undefined;
 				try {
 					const parsedData = JSON.parse(content);
+					consoleObservableLogger.debug(`migrateFromOldDefaultProfileExtensionsLocation(): parsedData → ${parsedData}`);
 					if (Array.isArray(parsedData) && parsedData.every(candidate => isStoredProfileExtension(candidate))) {
 						storedProfileExtensions = parsedData;
 					} else {
 						this.logService.warn('Skipping migrating from old default profile locaiton: Found invalid data', parsedData);
+						consoleObservableLogger.debug(`>>> Entering isStoredProfileExtension(obj=${obj})`);
+						consoleObservableLogger.debug(`<<< Exiting isStoredProfileExtension(obj=${obj})`);
 					}
 				} catch (error) {
 					/* Ignore */
@@ -372,6 +402,7 @@ export abstract class AbstractExtensionsProfileScannerService extends Disposable
 					if (toFileOperationResult(error) !== FileOperationResult.FILE_NOT_FOUND) {
 						this.logService.error(error);
 					}
+			consoleObservableLogger.debug('<<< Exiting migrateFromOldDefaultProfileExtensionsLocation()');
 				}
 
 				return storedProfileExtensions;
@@ -382,8 +413,11 @@ export abstract class AbstractExtensionsProfileScannerService extends Disposable
 
 	private getResourceAccessQueue(file: URI): Queue<IScannedProfileExtension[]> {
 		let resourceQueue = this.resourcesAccessQueueMap.get(file);
+		consoleObservableLogger.debug(`getResourceAccessQueue(file=${file}): resourceQueue → ${resourceQueue}`);
 		if (!resourceQueue) {
+			consoleObservableLogger.debug(`>>> Entering getResourceAccessQueue(file=${file})`);
 			resourceQueue = new Queue<IScannedProfileExtension[]>();
+			consoleObservableLogger.debug(`<<< Exiting getResourceAccessQueue(file=${file})`);
 			this.resourcesAccessQueueMap.set(file, resourceQueue);
 		}
 		return resourceQueue;
@@ -391,7 +425,9 @@ export abstract class AbstractExtensionsProfileScannerService extends Disposable
 }
 
 function isStoredProfileExtension(obj: unknown): obj is IStoredProfileExtension {
+	consoleObservableLogger.debug(`>>> Entering isStoredProfileExtension(obj=${obj})`);
 	const candidate = obj as IStoredProfileExtension | undefined;
+	consoleObservableLogger.debug(`<<< Exiting isStoredProfileExtension(obj=${obj})`);
 	return isObject(candidate)
 		&& isIExtensionIdentifier(candidate.identifier)
 		&& (isUriComponents(candidate.location) || (isString(candidate.location) && !!candidate.location))
@@ -402,6 +438,8 @@ function isStoredProfileExtension(obj: unknown): obj is IStoredProfileExtension 
 
 function isUriComponents(obj: unknown): obj is UriComponents {
 	if (!obj) {
+		consoleObservableLogger.debug(`>>> Entering isUriComponents(obj=${obj})`);
+		consoleObservableLogger.debug(`<<< Exiting isUriComponents(obj=${obj})`);
 		return false;
 	}
 	const thing = obj as UriComponents | undefined;

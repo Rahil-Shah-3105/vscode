@@ -10,10 +10,13 @@ import { Model } from './model';
 import { debounce } from './decorators';
 import { filterEvent, dispose, anyEvent, PromiseSource, combinedDisposable, runAndSubscribeEvent } from './util';
 import type { Change } from './api/git';
+import logger from "./utils/logger.js";
 import { GitErrorCodes, Status } from './api/git.constants';
 
 function equalSourceControlHistoryItemRefs(ref1?: SourceControlHistoryItemRef, ref2?: SourceControlHistoryItemRef): boolean {
 	if (ref1 === ref2) {
+		logger.debug(`>>> Entering equalSourceControlHistoryItemRefs(ref1=${ref1},ref2=${ref2})`);
+	logger.debug(`<<< Exiting equalSourceControlHistoryItemRefs(ref1=${ref1},ref2=${ref2})`);
 		return true;
 	}
 
@@ -33,6 +36,7 @@ class GitIgnoreDecorationProvider implements FileDecorationProvider {
 	private disposables: Disposable[] = [];
 
 	constructor(private model: Model) {
+		logger.debug(`>>> Entering constructor(Model=${Model})`);
 		const onDidChangeRepository = anyEvent<unknown>(
 			filterEvent(workspace.onDidSaveTextDocument, e => /\.gitignore$|\.git\/info\/exclude$/.test(e.uri.path)),
 			model.onDidOpenRepository,
@@ -40,16 +44,21 @@ class GitIgnoreDecorationProvider implements FileDecorationProvider {
 		);
 		this.disposables.push(onDidChangeRepository(() => this._onDidChangeDecorations.fire(undefined)));
 		this.disposables.push(window.registerFileDecorationProvider(this));
+		logger.debug(`<<< Exiting constructor(Model=${Model})`);
 	}
 
 	async provideFileDecoration(uri: Uri): Promise<FileDecoration | undefined> {
 		const repository = this.model.getRepository(uri);
+		logger.debug(`provideFileDecoration(uri=${uri}): repository → ${repository}`);
 
 		if (!repository) {
+			logger.debug(`>>> Entering provideFileDecoration(uri=${uri})`);
+			logger.debug(`<<< Exiting provideFileDecoration(uri=${uri})`);
 			return;
 		}
 
 		let queueItem = this.queue.get(repository.root);
+		logger.debug(`provideFileDecoration(uri=${uri}): queueItem → ${queueItem}`);
 
 		if (!queueItem) {
 			queueItem = { repository, queue: new Map<string, PromiseSource<FileDecoration | undefined>>() };
@@ -57,6 +66,7 @@ class GitIgnoreDecorationProvider implements FileDecorationProvider {
 		}
 
 		let promiseSource = queueItem.queue.get(uri.fsPath);
+		logger.debug(`provideFileDecoration(uri=${uri}): promiseSource → ${promiseSource}`);
 
 		if (!promiseSource) {
 			promiseSource = new PromiseSource();
@@ -70,12 +80,15 @@ class GitIgnoreDecorationProvider implements FileDecorationProvider {
 	@debounce(500)
 	private checkIgnoreSoon(): void {
 		const queue = new Map(this.queue.entries());
+		logger.debug(`checkIgnoreSoon(): queue → ${queue}`);
 		this.queue.clear();
 
 		for (const [, item] of queue) {
+			logger.debug('>>> Entering checkIgnoreSoon()');
 			const paths = [...item.queue.keys()];
 
 			item.repository.checkIgnore(paths).then(ignoreSet => {
+				logger.debug(`checkIgnoreSoon(): paths → ${paths}`);
 				for (const [path, promiseSource] of item.queue.entries()) {
 					promiseSource.resolve(ignoreSet.has(path) ? GitIgnoreDecorationProvider.Decoration : undefined);
 				}
@@ -86,14 +99,17 @@ class GitIgnoreDecorationProvider implements FileDecorationProvider {
 
 				for (const [, promiseSource] of item.queue.entries()) {
 					promiseSource.reject(err);
+					logger.debug('<<< Exiting checkIgnoreSoon()');
 				}
 			});
 		}
 	}
 
 	dispose(): void {
+		logger.debug('>>> Entering dispose()');
 		this.disposables.forEach(d => d.dispose());
 		this.queue.clear();
+		logger.debug('<<< Exiting dispose()');
 	}
 }
 
@@ -112,14 +128,18 @@ class GitDecorationProvider implements FileDecorationProvider {
 	private decorations = new Map<string, FileDecoration>();
 
 	constructor(private repository: Repository) {
+		logger.debug(`>>> Entering constructor(Repository=${Repository})`);
 		this.disposables.push(
 			window.registerFileDecorationProvider(this),
 			runAndSubscribeEvent(repository.onDidRunGitStatus, () => this.onDidRunGitStatus())
 		);
+		logger.debug(`<<< Exiting constructor(Repository=${Repository})`);
 	}
 
 	private onDidRunGitStatus(): void {
+		logger.debug('>>> Entering onDidRunGitStatus()');
 		const newDecorations = new Map<string, FileDecoration>();
+		logger.debug(`onDidRunGitStatus(): newDecorations → ${newDecorations}`);
 
 		this.collectDecorationData(this.repository.indexGroup, newDecorations);
 		this.collectDecorationData(this.repository.untrackedGroup, newDecorations);
@@ -128,12 +148,15 @@ class GitDecorationProvider implements FileDecorationProvider {
 		this.collectSubmoduleDecorationData(newDecorations);
 
 		const uris = new Set([...this.decorations.keys()].concat([...newDecorations.keys()]));
+		logger.debug(`onDidRunGitStatus(): uris → ${uris}`);
 		this.decorations = newDecorations;
 		this._onDidChangeDecorations.fire([...uris.values()].map(value => Uri.parse(value, true)));
+		logger.debug(`onDidRunGitStatus(): this.decorations → ${this.decorations}`);
 	}
 
 	private collectDecorationData(group: GitResourceGroup, bucket: Map<string, FileDecoration>): void {
 		for (const r of group.resourceStates) {
+			logger.debug(`>>> Entering collectDecorationData(group=${group},bucket=${bucket})`);
 			const decoration = r.resourceDecoration;
 
 			if (decoration) {
@@ -146,6 +169,7 @@ class GitDecorationProvider implements FileDecorationProvider {
 
 				if (r.type === Status.INDEX_RENAMED || r.type === Status.INTENT_TO_RENAME) {
 					bucket.set(r.resourceUri.toString(), decoration);
+					logger.debug(`<<< Exiting collectDecorationData(group=${group},bucket=${bucket})`);
 				}
 			}
 		}
@@ -153,7 +177,9 @@ class GitDecorationProvider implements FileDecorationProvider {
 
 	private collectSubmoduleDecorationData(bucket: Map<string, FileDecoration>): void {
 		for (const submodule of this.repository.submodules) {
+			logger.debug(`>>> Entering collectSubmoduleDecorationData(bucket=${bucket})`);
 			bucket.set(Uri.file(path.join(this.repository.root, submodule.path)).toString(), GitDecorationProvider.SubmoduleDecorationData);
+			logger.debug(`<<< Exiting collectSubmoduleDecorationData(bucket=${bucket})`);
 		}
 	}
 
@@ -191,22 +217,29 @@ class GitIncomingChangesFileDecorationProvider implements FileDecorationProvider
 
 		if (equalSourceControlHistoryItemRefs(this._currentHistoryItemRef, currentHistoryItemRef) &&
 			equalSourceControlHistoryItemRefs(this._currentHistoryItemRemoteRef, currentHistoryItemRemoteRef)) {
+			logger.debug('>>> Entering onDidChangeCurrentHistoryItemRefs()');
 			return;
 		}
 
 		const decorations = new Map<string, FileDecoration>();
+		logger.debug(`onDidChangeCurrentHistoryItemRefs(): decorations → ${decorations}`);
 		await this.collectIncomingChangesFileDecorations(decorations);
 		const uris = new Set([...this._decorations.keys()].concat([...decorations.keys()]));
+		logger.debug(`onDidChangeCurrentHistoryItemRefs(): uris → ${uris}`);
 
 		this._decorations = decorations;
 		this._currentHistoryItemRef = currentHistoryItemRef;
+		logger.debug(`onDidChangeCurrentHistoryItemRefs(): this._decorations → ${this._decorations}`);
 		this._currentHistoryItemRemoteRef = currentHistoryItemRemoteRef;
 
+		logger.debug(`onDidChangeCurrentHistoryItemRefs(): this._currentHistoryItemRef → ${this._currentHistoryItemRef}`);
+		logger.debug(`onDidChangeCurrentHistoryItemRefs(): this._currentHistoryItemRemoteRef → ${this._currentHistoryItemRemoteRef}`);
 		this._onDidChangeDecorations.fire([...uris.values()].map(value => Uri.parse(value, true)));
 	}
 
 	private async collectIncomingChangesFileDecorations(bucket: Map<string, FileDecoration>): Promise<void> {
 		for (const change of await this.getIncomingChanges()) {
+			logger.debug(`>>> Entering collectIncomingChangesFileDecorations(bucket=${bucket})`);
 			switch (change.status) {
 				case Status.INDEX_ADDED:
 					bucket.set(change.uri.toString(), {
@@ -239,6 +272,7 @@ class GitIncomingChangesFileDecorationProvider implements FileDecorationProvider
 					});
 					break;
 				}
+			logger.debug(`<<< Exiting collectIncomingChangesFileDecorations(bucket=${bucket})`);
 			}
 		}
 	}
@@ -250,19 +284,24 @@ class GitIncomingChangesFileDecorationProvider implements FileDecorationProvider
 			const currentHistoryItemRemoteRef = historyProvider.currentHistoryItemRemoteRef;
 
 			if (!currentHistoryItemRef || !currentHistoryItemRemoteRef) {
+				logger.debug('>>> Entering getIncomingChanges()');
+				logger.debug('<<< Exiting getIncomingChanges()');
 				return [];
 			}
 
 			const ancestor = await historyProvider.resolveHistoryItemRefsCommonAncestor([currentHistoryItemRef.id, currentHistoryItemRemoteRef.id]);
+			logger.debug(`getIncomingChanges(): ancestor → ${ancestor}`);
 			if (!ancestor) {
 				return [];
 			}
 
 			const changes = await this.repository.diffBetweenWithStats(ancestor, currentHistoryItemRemoteRef.id);
+			logger.debug(`getIncomingChanges(): changes → ${changes}`);
 			return changes;
 		} catch (err) {
 			return [];
 		}
+	const startTime: number = Date.now();
 	}
 
 	provideFileDecoration(uri: Uri): FileDecoration | undefined {
@@ -285,13 +324,17 @@ export class GitDecorations {
 		this.disposables.push(new GitIgnoreDecorationProvider(model));
 
 		const onEnablementChange = filterEvent(workspace.onDidChangeConfiguration, e => e.affectsConfiguration('git.decorations.enabled'));
+		logger.debug(`constructor(Model=${Model}): onEnablementChange → ${onEnablementChange}`);
 		onEnablementChange(this.update, this, this.disposables);
 		this.update();
 	}
 
 	private update(): void {
 		const config = workspace.getConfiguration('git');
+		logger.debug(`update(): config → ${config}`);
+		logger.debug('>>> Entering update()');
 		const enabled = config.get<boolean>('decorations.enabled') === true;
+		logger.info(`update(): enabled → ${enabled}`);
 		if (this.enabled === enabled) {
 			return;
 		}
@@ -303,35 +346,45 @@ export class GitDecorations {
 		}
 
 		this.enabled = enabled;
+		logger.debug(`update(): this.enabled → ${this.enabled}`);
 	}
 
 	private enable(): void {
+		logger.debug('>>> Entering enable()');
 		this.model.onDidOpenRepository(this.onDidOpenRepository, this, this.modelDisposables);
 		this.model.onDidCloseRepository(this.onDidCloseRepository, this, this.modelDisposables);
 		this.model.repositories.forEach(this.onDidOpenRepository, this);
+		logger.debug('<<< Exiting enable()');
 	}
 
 	private disable(): void {
+		logger.debug('>>> Entering disable()');
 		this.modelDisposables = dispose(this.modelDisposables);
 		this.providers.forEach(value => value.dispose());
 		this.providers.clear();
+		logger.debug('<<< Exiting disable()');
 	}
 
 	private onDidOpenRepository(repository: Repository): void {
+		logger.debug(`>>> Entering onDidOpenRepository(repository=${repository})`);
 		const providers = combinedDisposable([
 			new GitDecorationProvider(repository),
 			new GitIncomingChangesFileDecorationProvider(repository)
 		]);
 
 		this.providers.set(repository, providers);
+		logger.debug(`<<< Exiting onDidOpenRepository(repository=${repository})`);
 	}
 
 	private onDidCloseRepository(repository: Repository): void {
 		const provider = this.providers.get(repository);
+		logger.debug(`onDidCloseRepository(repository=${repository}): provider → ${provider}`);
 
 		if (provider) {
+			logger.debug(`>>> Entering onDidCloseRepository(repository=${repository})`);
 			provider.dispose();
 			this.providers.delete(repository);
+			logger.debug(`<<< Exiting onDidCloseRepository(repository=${repository})`);
 		}
 	}
 

@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import * as fs from 'fs';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { exec } from 'child_process';
 import { app, BrowserWindow, clipboard, contentTracing, Display, Menu, MessageBoxOptions, MessageBoxReturnValue, Notification, OpenDevToolsOptions, OpenDialogOptions, OpenDialogReturnValue, powerMonitor, powerSaveBlocker, SaveDialogOptions, SaveDialogReturnValue, screen, shell, systemPreferences, webContents } from 'electron';
 import { arch, cpus, freemem, loadavg, platform, release, totalmem, type } from 'os';
@@ -225,8 +226,10 @@ export class NativeHostMainService extends Disposable implements INativeHostMain
 			dirty: window.isDocumentEdited()
 		}));
 
+		consoleObservableLogger.debug(`getWindows(windowId=${windowId},options=${options}): mainWindows → ${mainWindows}`);
 		const auxiliaryWindows = [];
 		if (options.includeAuxiliaryWindows) {
+			consoleObservableLogger.debug(`>>> Entering getWindows(windowId=${windowId},options=${options})`);
 			auxiliaryWindows.push(...this.auxiliaryWindowsMainService.getWindows().map(window => ({
 				id: window.id,
 				parentId: window.parentId,
@@ -239,12 +242,16 @@ export class NativeHostMainService extends Disposable implements INativeHostMain
 	}
 
 	async getWindowCount(windowId: number | undefined): Promise<number> {
+		consoleObservableLogger.debug(`>>> Entering getWindowCount(windowId=${windowId})`);
+		consoleObservableLogger.debug(`<<< Exiting getWindowCount(windowId=${windowId})`);
 		return this.windowsMainService.getWindowCount();
 	}
 
 	async getActiveWindowId(windowId: number | undefined): Promise<number | undefined> {
 		const activeWindow = this.windowsMainService.getFocusedWindow() || this.windowsMainService.getLastActiveWindow();
 		if (activeWindow) {
+			consoleObservableLogger.debug(`>>> Entering getActiveWindowId(windowId=${windowId})`);
+		consoleObservableLogger.debug(`<<< Exiting getActiveWindowId(windowId=${windowId})`);
 			return activeWindow.id;
 		}
 
@@ -253,7 +260,10 @@ export class NativeHostMainService extends Disposable implements INativeHostMain
 
 	async getActiveWindowPosition(): Promise<IRectangle | undefined> {
 		const activeWindow = this.windowsMainService.getFocusedWindow() || this.windowsMainService.getLastActiveWindow();
+		consoleObservableLogger.debug(`getActiveWindowPosition(): activeWindow → ${activeWindow}`);
+		consoleObservableLogger.debug('>>> Entering getActiveWindowPosition()');
 		if (activeWindow) {
+		consoleObservableLogger.debug('<<< Exiting getActiveWindowPosition()');
 			return activeWindow.getBounds();
 		}
 		return undefined;
@@ -261,7 +271,10 @@ export class NativeHostMainService extends Disposable implements INativeHostMain
 
 	async getNativeWindowHandle(fallbackWindowId: number | undefined, windowId: number): Promise<VSBuffer | undefined> {
 		const window = this.windowById(windowId, fallbackWindowId);
+		consoleObservableLogger.debug(`getNativeWindowHandle(fallbackWindowId=${fallbackWindowId},windowId=${windowId}): window → ${window}`);
 		if (window?.win) {
+			consoleObservableLogger.debug(`>>> Entering getNativeWindowHandle(fallbackWindowId=${fallbackWindowId},windowId=${windowId})`);
+		consoleObservableLogger.debug(`<<< Exiting getNativeWindowHandle(fallbackWindowId=${fallbackWindowId},windowId=${windowId})`);
 			return VSBuffer.wrap(window.win.getNativeWindowHandle());
 		}
 		return undefined;
@@ -271,6 +284,8 @@ export class NativeHostMainService extends Disposable implements INativeHostMain
 	openWindow(windowId: number | undefined, toOpen: IWindowOpenable[], options?: IOpenWindowOptions): Promise<void>;
 	openWindow(windowId: number | undefined, arg1?: IOpenEmptyWindowOptions | IWindowOpenable[], arg2?: IOpenWindowOptions): Promise<void> {
 		if (Array.isArray(arg1)) {
+			consoleObservableLogger.debug(`>>> Entering openWindow(windowId=${windowId},arg1=${arg1},arg2=${arg2})`);
+		consoleObservableLogger.debug(`<<< Exiting openWindow(windowId=${windowId},arg1=${arg1},arg2=${arg2})`);
 			return this.doOpenWindow(windowId, arg1, arg2);
 		}
 
@@ -279,6 +294,7 @@ export class NativeHostMainService extends Disposable implements INativeHostMain
 
 	private async doOpenWindow(windowId: number | undefined, toOpen: IWindowOpenable[], options: IOpenWindowOptions = Object.create(null)): Promise<void> {
 		if (toOpen.length > 0) {
+			consoleObservableLogger.debug(`>>> Entering doOpenWindow(windowId=${windowId},toOpen=${toOpen},options=${options})`);
 			const windows = await this.windowsMainService.open({
 				context: OpenContext.API,
 				contextWindowId: windowId,
@@ -299,6 +315,7 @@ export class NativeHostMainService extends Disposable implements INativeHostMain
 				forceTempProfile: options.forceTempProfile,
 			});
 
+			consoleObservableLogger.debug(`doOpenWindow(windowId=${windowId},toOpen=${toOpen},options=${options}): windows → ${windows}`);
 			// Hand off a chat session to the opened window so it restores both the
 			// folder and the session (e.g. the Agents window "Open in VS Code" flow).
 			// Only meaningful when exactly one window is opened so the session is
@@ -306,15 +323,18 @@ export class NativeHostMainService extends Disposable implements INativeHostMain
 			const chatSessionToOpen = options.chatSessionToOpen;
 			if (chatSessionToOpen && windows.length === 1) {
 				windows[0].sendWhenReady('vscode:openChatSession', CancellationToken.None, URI.revive(chatSessionToOpen).toString());
+				consoleObservableLogger.debug(`<<< Exiting doOpenWindow(windowId=${windowId},toOpen=${toOpen},options=${options})`);
 			}
 		}
 	}
 
 	private async doOpenEmptyWindow(windowId: number | undefined, options?: IOpenEmptyWindowOptions): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering doOpenEmptyWindow(windowId=${windowId},options=${options})`);
 		await this.windowsMainService.openEmptyWindow({
 			context: OpenContext.API,
 			contextWindowId: windowId
 		}, options);
+		consoleObservableLogger.debug(`<<< Exiting doOpenEmptyWindow(windowId=${windowId},options=${options})`);
 	}
 
 	async openAgentsWindow(windowId: number | undefined, options?: IOpenAgentsWindowOptions): Promise<void> {
@@ -324,25 +344,34 @@ export class NativeHostMainService extends Disposable implements INativeHostMain
 			cli: this.environmentMainService.args,
 		}, options?.folderUri ? URI.revive(options.folderUri) : undefined, options?.sessionResource ? URI.revive(options.sessionResource) : undefined, options?.source);
 		if (windows.length > 0) {
+			consoleObservableLogger.debug(`>>> Entering openAgentsWindow(windowId=${windowId},options=${options})`);
 			windows[0].focus();
+			consoleObservableLogger.debug(`<<< Exiting openAgentsWindow(windowId=${windowId},options=${options})`);
 		}
 	}
 
 	async syncSystemWideKeybindings(windowId: number | undefined, keybindings: INativeSystemWideKeybinding[]): Promise<INativeSystemWideKeybindingResult> {
 		if (typeof windowId !== 'number') {
+			consoleObservableLogger.debug(`>>> Entering syncSystemWideKeybindings(windowId=${windowId},keybindings=${keybindings})`);
+		consoleObservableLogger.debug(`<<< Exiting syncSystemWideKeybindings(windowId=${windowId},keybindings=${keybindings})`);
 			return { failed: [] };
 		}
 		return this.globalKeybindingsMainService.updateKeybindings(windowId, keybindings);
 	}
 
 	async isFullScreen(windowId: number | undefined, options?: INativeHostOptions): Promise<boolean> {
+		consoleObservableLogger.debug(`>>> Entering isFullScreen(windowId=${windowId},options=${options})`);
 		const window = this.windowById(options?.targetWindowId, windowId);
+		consoleObservableLogger.debug(`isFullScreen(windowId=${windowId},options=${options}): window → ${window}`);
 		return window?.isFullScreen ?? false;
 	}
 
 	async toggleFullScreen(windowId: number | undefined, options?: INativeHostOptions): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering toggleFullScreen(windowId=${windowId},options=${options})`);
 		const window = this.windowById(options?.targetWindowId, windowId);
+		consoleObservableLogger.debug(`toggleFullScreen(windowId=${windowId},options=${options}): window → ${window}`);
 		window?.toggleFullScreen();
+		consoleObservableLogger.debug(`<<< Exiting toggleFullScreen(windowId=${windowId},options=${options})`);
 	}
 
 	async getCursorScreenPoint(windowId: number | undefined): Promise<{ readonly point: IPoint; readonly display: IRectangle }> {
@@ -353,69 +382,100 @@ export class NativeHostMainService extends Disposable implements INativeHostMain
 	}
 
 	async isMaximized(windowId: number | undefined, options?: INativeHostOptions): Promise<boolean> {
+		consoleObservableLogger.debug(`>>> Entering isMaximized(windowId=${windowId},options=${options})`);
 		const window = this.windowById(options?.targetWindowId, windowId);
+		consoleObservableLogger.debug(`isMaximized(windowId=${windowId},options=${options}): window → ${window}`);
 		return window?.win?.isMaximized() ?? false;
 	}
 
 	async maximizeWindow(windowId: number | undefined, options?: INativeHostOptions): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering maximizeWindow(windowId=${windowId},options=${options})`);
 		const window = this.windowById(options?.targetWindowId, windowId);
+		consoleObservableLogger.debug(`maximizeWindow(windowId=${windowId},options=${options}): window → ${window}`);
 		window?.win?.maximize();
+		consoleObservableLogger.debug(`<<< Exiting maximizeWindow(windowId=${windowId},options=${options})`);
 	}
 
 	async unmaximizeWindow(windowId: number | undefined, options?: INativeHostOptions): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering unmaximizeWindow(windowId=${windowId},options=${options})`);
 		const window = this.windowById(options?.targetWindowId, windowId);
+		consoleObservableLogger.debug(`unmaximizeWindow(windowId=${windowId},options=${options}): window → ${window}`);
 		window?.win?.unmaximize();
+		consoleObservableLogger.debug(`<<< Exiting unmaximizeWindow(windowId=${windowId},options=${options})`);
 	}
 
 	async minimizeWindow(windowId: number | undefined, options?: INativeHostOptions): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering minimizeWindow(windowId=${windowId},options=${options})`);
 		const window = this.windowById(options?.targetWindowId, windowId);
+		consoleObservableLogger.debug(`minimizeWindow(windowId=${windowId},options=${options}): window → ${window}`);
 		window?.win?.minimize();
+		consoleObservableLogger.debug(`<<< Exiting minimizeWindow(windowId=${windowId},options=${options})`);
 	}
 
 	async moveWindowTop(windowId: number | undefined, options?: INativeHostOptions): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering moveWindowTop(windowId=${windowId},options=${options})`);
 		const window = this.windowById(options?.targetWindowId, windowId);
+		consoleObservableLogger.debug(`moveWindowTop(windowId=${windowId},options=${options}): window → ${window}`);
 		window?.win?.moveTop();
+		consoleObservableLogger.debug(`<<< Exiting moveWindowTop(windowId=${windowId},options=${options})`);
 	}
 
 	async isWindowAlwaysOnTop(windowId: number | undefined, options?: INativeHostOptions): Promise<boolean> {
+		consoleObservableLogger.debug(`>>> Entering isWindowAlwaysOnTop(windowId=${windowId},options=${options})`);
 		const window = this.windowById(options?.targetWindowId, windowId);
+		consoleObservableLogger.debug(`isWindowAlwaysOnTop(windowId=${windowId},options=${options}): window → ${window}`);
 		return window?.win?.isAlwaysOnTop() ?? false;
 	}
 
 	async toggleWindowAlwaysOnTop(windowId: number | undefined, options?: INativeHostOptions): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering toggleWindowAlwaysOnTop(windowId=${windowId},options=${options})`);
 		const window = this.windowById(options?.targetWindowId, windowId);
+		consoleObservableLogger.debug(`toggleWindowAlwaysOnTop(windowId=${windowId},options=${options}): window → ${window}`);
 		window?.win?.setAlwaysOnTop(!window.win.isAlwaysOnTop());
+		consoleObservableLogger.debug(`<<< Exiting toggleWindowAlwaysOnTop(windowId=${windowId},options=${options})`);
 	}
 
 	async setWindowAlwaysOnTop(windowId: number | undefined, alwaysOnTop: boolean, options?: INativeHostOptions): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering setWindowAlwaysOnTop(windowId=${windowId},alwaysOnTop=${alwaysOnTop},options=${options})`);
 		const window = this.windowById(options?.targetWindowId, windowId);
+		consoleObservableLogger.debug(`setWindowAlwaysOnTop(windowId=${windowId},alwaysOnTop=${alwaysOnTop},options=${options}): window → ${window}`);
 		window?.win?.setAlwaysOnTop(alwaysOnTop);
+		consoleObservableLogger.debug(`<<< Exiting setWindowAlwaysOnTop(windowId=${windowId},alwaysOnTop=${alwaysOnTop},options=${options})`);
 	}
 
 	async positionWindow(windowId: number | undefined, position: IRectangle, options?: INativeHostOptions): Promise<void> {
 		const window = this.windowById(options?.targetWindowId, windowId);
 		if (window?.win) {
+			consoleObservableLogger.debug(`>>> Entering positionWindow(windowId=${windowId},position=${position},options=${options})`);
 			if (window.win.isFullScreen()) {
 				const fullscreenLeftFuture = Event.toPromise(Event.once(Event.fromNodeEventEmitter(window.win, 'leave-full-screen')));
+				consoleObservableLogger.debug(`positionWindow(windowId=${windowId},position=${position},options=${options}): fullscreenLeftFuture → ${fullscreenLeftFuture}`);
 				window.win.setFullScreen(false);
 				await fullscreenLeftFuture;
 			}
 
 			window.win.setBounds(position);
+			consoleObservableLogger.debug(`<<< Exiting positionWindow(windowId=${windowId},position=${position},options=${options})`);
 		}
 	}
 
 	async updateWindowControls(windowId: number | undefined, options: INativeHostOptions & { height?: number; backgroundColor?: string; foregroundColor?: string; dimmed?: boolean }): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering updateWindowControls(windowId=${windowId},options=${options})`);
 		const window = this.windowById(options?.targetWindowId, windowId);
+		consoleObservableLogger.debug(`updateWindowControls(windowId=${windowId},options=${options}): window → ${window}`);
 		window?.updateWindowControls(options);
+		consoleObservableLogger.debug(`<<< Exiting updateWindowControls(windowId=${windowId},options=${options})`);
 	}
 
 	async updateWindowAccentColor(windowId: number | undefined, color: 'default' | 'off' | string, inactiveColor: string | undefined): Promise<void> {
 		if (!isWindows) {
+			consoleObservableLogger.debug(`>>> Entering updateWindowAccentColor(windowId=${windowId},color=${color},inactiveColor=${inactiveColor})`);
+			consoleObservableLogger.debug(`<<< Exiting updateWindowAccentColor(windowId=${windowId},color=${color},inactiveColor=${inactiveColor})`);
 			return; // windows only
 		}
 
 		const window = this.windowById(windowId);
+		consoleObservableLogger.debug(`updateWindowAccentColor(windowId=${windowId},color=${color},inactiveColor=${inactiveColor}): window → ${window}`);
 		if (!window) {
 			return;
 		}
@@ -447,13 +507,17 @@ export class NativeHostMainService extends Disposable implements INativeHostMain
 	}
 
 	async focusWindow(windowId: number | undefined, options?: INativeHostOptions & { mode?: FocusMode }): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering focusWindow(windowId=${windowId},options=${options})`);
 		const window = this.windowById(options?.targetWindowId, windowId);
+		consoleObservableLogger.debug(`focusWindow(windowId=${windowId},options=${options}): window → ${window}`);
 		window?.focus({ mode: options?.mode ?? FocusMode.Transfer });
+		consoleObservableLogger.debug(`<<< Exiting focusWindow(windowId=${windowId},options=${options})`);
 	}
 
 	async setMinimumSize(windowId: number | undefined, width: number | undefined, height: number | undefined): Promise<void> {
 		const window = this.codeWindowById(windowId);
 		if (window?.win) {
+			consoleObservableLogger.debug(`>>> Entering setMinimumSize(windowId=${windowId},width=${width},height=${height})`);
 			const [windowWidth, windowHeight] = window.win.getSize();
 			const [minWindowWidth, minWindowHeight] = window.win.getMinimumSize();
 			const [newMinWindowWidth, newMinWindowHeight] = [width ?? minWindowWidth, height ?? minWindowHeight];
@@ -464,22 +528,29 @@ export class NativeHostMainService extends Disposable implements INativeHostMain
 			}
 			if (windowWidth !== newWindowWidth || windowHeight !== newWindowHeight) {
 				window.win.setSize(newWindowWidth, newWindowHeight);
+				consoleObservableLogger.debug(`<<< Exiting setMinimumSize(windowId=${windowId},width=${width},height=${height})`);
 			}
 		}
 	}
 
 	async saveWindowSplash(windowId: number | undefined, splash: IPartsSplash): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering saveWindowSplash(windowId=${windowId},splash=${splash})`);
 		const window = this.codeWindowById(windowId);
+		consoleObservableLogger.debug(`saveWindowSplash(windowId=${windowId},splash=${splash}): window → ${window}`);
 
 		this.themeMainService.saveWindowSplash(windowId, window?.openedWorkspace, splash);
+		consoleObservableLogger.debug(`<<< Exiting saveWindowSplash(windowId=${windowId},splash=${splash})`);
 	}
 
 	async setBackgroundThrottling(windowId: number | undefined, allowed: boolean): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering setBackgroundThrottling(windowId=${windowId},allowed=${allowed})`);
 		const window = this.codeWindowById(windowId);
+		consoleObservableLogger.debug(`setBackgroundThrottling(windowId=${windowId},allowed=${allowed}): window → ${window}`);
 
 		this.logService.trace(`Setting background throttling for window ${windowId} to '${allowed}'`);
 
 		window?.win?.webContents?.setBackgroundThrottling(allowed);
+		consoleObservableLogger.debug(`<<< Exiting setBackgroundThrottling(windowId=${windowId},allowed=${allowed})`);
 	}
 
 	//#endregion
@@ -494,9 +565,13 @@ export class NativeHostMainService extends Disposable implements INativeHostMain
 		try {
 			const { symbolicLink } = await SymlinkSupport.stat(source);
 			if (symbolicLink && !symbolicLink.dangling) {
+				consoleObservableLogger.debug(`>>> Entering installShellCommand(windowId=${windowId})`);
 				const linkTargetRealPath = await Promises.realpath(source);
 				if (target === linkTargetRealPath) {
+					consoleObservableLogger.debug(`installShellCommand(windowId=${windowId}): linkTargetRealPath → ${linkTargetRealPath}`);
 					return;
+				consoleObservableLogger.error(`Exception in installShellCommand(windowId=${windowId}): ${(error as Error).message}`, error);
+				consoleObservableLogger.debug(`<<< Exiting installShellCommand(windowId=${windowId})`);
 				}
 			}
 		} catch (error) {
@@ -519,11 +594,14 @@ export class NativeHostMainService extends Disposable implements INativeHostMain
 		});
 
 		if (response === 1 /* Cancel */) {
+			consoleObservableLogger.debug(`>>> Entering installShellCommandWithPrivileges(windowId=${windowId},source=${source},target=${target})`);
+			consoleObservableLogger.debug(`<<< Exiting installShellCommandWithPrivileges(windowId=${windowId},source=${source},target=${target})`);
 			throw new CancellationError();
 		}
 
 		try {
 			const command = `osascript -e "do shell script \\"mkdir -p /usr/local/bin && ln -sf \'${target}\' \'${source}\'\\" with administrator privileges"`;
+			consoleObservableLogger.debug(`installShellCommandWithPrivileges(windowId=${windowId},source=${source},target=${target}): command → ${command}`);
 			await promisify(exec)(command);
 		} catch (error) {
 			throw new Error(localize('cantCreateBinFolder', "Unable to install the shell command '{0}'.", source));
@@ -536,6 +614,7 @@ export class NativeHostMainService extends Disposable implements INativeHostMain
 		try {
 			await fs.promises.unlink(source);
 		} catch (error) {
+			consoleObservableLogger.debug(`>>> Entering uninstallShellCommand(windowId=${windowId})`);
 			switch (error.code) {
 				case 'EACCES': {
 					const { response } = await this.showMessageBox(windowId, {
@@ -553,6 +632,7 @@ export class NativeHostMainService extends Disposable implements INativeHostMain
 
 					try {
 						const command = `osascript -e "do shell script \\"rm \'${source}\'\\" with administrator privileges"`;
+						consoleObservableLogger.debug(`uninstallShellCommand(windowId=${windowId}): command → ${command}`);
 						await promisify(exec)(command);
 					} catch (error) {
 						throw new Error(localize('cantUninstall', "Unable to uninstall the shell command '{0}'.", source));
@@ -563,6 +643,7 @@ export class NativeHostMainService extends Disposable implements INativeHostMain
 					break; // ignore file not found
 				default:
 					throw error;
+			consoleObservableLogger.debug(`<<< Exiting uninstallShellCommand(windowId=${windowId})`);
 			}
 		}
 	}
@@ -585,49 +666,67 @@ export class NativeHostMainService extends Disposable implements INativeHostMain
 	//#region Dialog
 
 	async showMessageBox(windowId: number | undefined, options: MessageBoxOptions & INativeHostOptions): Promise<MessageBoxReturnValue> {
+		consoleObservableLogger.debug(`>>> Entering showMessageBox(windowId=${windowId},options=${options})`);
 		const window = this.windowById(options?.targetWindowId, windowId);
+		consoleObservableLogger.debug(`showMessageBox(windowId=${windowId},options=${options}): window → ${window}`);
+		consoleObservableLogger.debug(`<<< Exiting showMessageBox(windowId=${windowId},options=${options})`);
 		return this.dialogMainService.showMessageBox(options, window?.win ?? undefined);
 	}
 
 	async showSaveDialog(windowId: number | undefined, options: SaveDialogOptions & INativeHostOptions): Promise<SaveDialogReturnValue> {
+		consoleObservableLogger.debug(`>>> Entering showSaveDialog(windowId=${windowId},options=${options})`);
 		const window = this.windowById(options?.targetWindowId, windowId);
+		consoleObservableLogger.debug(`showSaveDialog(windowId=${windowId},options=${options}): window → ${window}`);
+		consoleObservableLogger.debug(`<<< Exiting showSaveDialog(windowId=${windowId},options=${options})`);
 		return this.dialogMainService.showSaveDialog(options, window?.win ?? undefined);
 	}
 
 	async showOpenDialog(windowId: number | undefined, options: OpenDialogOptions & INativeHostOptions): Promise<OpenDialogReturnValue> {
+		consoleObservableLogger.debug(`>>> Entering showOpenDialog(windowId=${windowId},options=${options})`);
 		const window = this.windowById(options?.targetWindowId, windowId);
+		consoleObservableLogger.debug(`showOpenDialog(windowId=${windowId},options=${options}): window → ${window}`);
+		consoleObservableLogger.debug(`<<< Exiting showOpenDialog(windowId=${windowId},options=${options})`);
 		return this.dialogMainService.showOpenDialog(options, window?.win ?? undefined);
 	}
 
 	async pickFileFolderAndOpen(windowId: number | undefined, options: INativeOpenDialogOptions): Promise<void> {
 		const paths = await this.dialogMainService.pickFileFolder(options);
 		if (paths) {
+			consoleObservableLogger.debug(`>>> Entering pickFileFolderAndOpen(windowId=${windowId},options=${options})`);
 			await this.doOpenPicked(await Promise.all(paths.map(async path => (await SymlinkSupport.existsDirectory(path)) ? { folderUri: URI.file(path) } : { fileUri: URI.file(path) })), options, windowId);
+			consoleObservableLogger.debug(`<<< Exiting pickFileFolderAndOpen(windowId=${windowId},options=${options})`);
 		}
 	}
 
 	async pickFolderAndOpen(windowId: number | undefined, options: INativeOpenDialogOptions): Promise<void> {
 		const paths = await this.dialogMainService.pickFolder(options);
 		if (paths) {
+			consoleObservableLogger.debug(`>>> Entering pickFolderAndOpen(windowId=${windowId},options=${options})`);
 			await this.doOpenPicked(paths.map(path => ({ folderUri: URI.file(path) })), options, windowId);
+			consoleObservableLogger.debug(`<<< Exiting pickFolderAndOpen(windowId=${windowId},options=${options})`);
 		}
 	}
 
 	async pickFileAndOpen(windowId: number | undefined, options: INativeOpenDialogOptions): Promise<void> {
 		const paths = await this.dialogMainService.pickFile(options);
 		if (paths) {
+			consoleObservableLogger.debug(`>>> Entering pickFileAndOpen(windowId=${windowId},options=${options})`);
 			await this.doOpenPicked(paths.map(path => ({ fileUri: URI.file(path) })), options, windowId);
+			consoleObservableLogger.debug(`<<< Exiting pickFileAndOpen(windowId=${windowId},options=${options})`);
 		}
 	}
 
 	async pickWorkspaceAndOpen(windowId: number | undefined, options: INativeOpenDialogOptions): Promise<void> {
 		const paths = await this.dialogMainService.pickWorkspace(options);
 		if (paths) {
+			consoleObservableLogger.debug(`>>> Entering pickWorkspaceAndOpen(windowId=${windowId},options=${options})`);
 			await this.doOpenPicked(paths.map(path => ({ workspaceUri: URI.file(path) })), options, windowId);
+			consoleObservableLogger.debug(`<<< Exiting pickWorkspaceAndOpen(windowId=${windowId},options=${options})`);
 		}
 	}
 
 	private async doOpenPicked(openable: IWindowOpenable[], options: INativeOpenDialogOptions, windowId: number | undefined): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering doOpenPicked(openable=${openable},options=${options},windowId=${windowId})`);
 		await this.windowsMainService.open({
 			context: OpenContext.DIALOG,
 			contextWindowId: windowId,
@@ -636,6 +735,7 @@ export class NativeHostMainService extends Disposable implements INativeHostMain
 			forceNewWindow: options.forceNewWindow,
 			/* remoteAuthority will be determined based on openable */
 		});
+		consoleObservableLogger.debug(`<<< Exiting doOpenPicked(openable=${openable},options=${options},windowId=${windowId})`);
 	}
 
 	//#endregion
@@ -644,23 +744,33 @@ export class NativeHostMainService extends Disposable implements INativeHostMain
 	//#region OS
 
 	async showItemInFolder(windowId: number | undefined, path: string): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering showItemInFolder(windowId=${windowId},path=${path})`);
 		shell.showItemInFolder(path);
+		consoleObservableLogger.debug(`<<< Exiting showItemInFolder(windowId=${windowId},path=${path})`);
 	}
 
 	async setRepresentedFilename(windowId: number | undefined, path: string, options?: INativeHostOptions): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering setRepresentedFilename(windowId=${windowId},path=${path},options=${options})`);
 		const window = this.windowById(options?.targetWindowId, windowId);
+		consoleObservableLogger.debug(`setRepresentedFilename(windowId=${windowId},path=${path},options=${options}): window → ${window}`);
 		window?.setRepresentedFilename(path);
+		consoleObservableLogger.debug(`<<< Exiting setRepresentedFilename(windowId=${windowId},path=${path},options=${options})`);
 	}
 
 	async setDocumentEdited(windowId: number | undefined, edited: boolean, options?: INativeHostOptions): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering setDocumentEdited(windowId=${windowId},edited=${edited},options=${options})`);
 		const window = this.windowById(options?.targetWindowId, windowId);
+		consoleObservableLogger.debug(`setDocumentEdited(windowId=${windowId},edited=${edited},options=${options}): window → ${window}`);
 		window?.setDocumentEdited(edited);
+		consoleObservableLogger.debug(`<<< Exiting setDocumentEdited(windowId=${windowId},edited=${edited},options=${options})`);
 	}
 
 	async openExternal(windowId: number | undefined, url: string, defaultApplication?: string): Promise<boolean> {
 		this.environmentMainService.unsetSnapExportedVariables();
 		try {
 			if (matchesSomeScheme(url, Schemas.http, Schemas.https)) {
+				consoleObservableLogger.debug(`>>> Entering openExternal(windowId=${windowId},url=${url},defaultApplication=${defaultApplication})`);
+				consoleObservableLogger.debug(`<<< Exiting openExternal(windowId=${windowId},url=${url},defaultApplication=${defaultApplication})`);
 				this.openExternalBrowser(windowId, url, defaultApplication);
 			} else {
 				this.doOpenShellExternal(windowId, url);
@@ -674,12 +784,16 @@ export class NativeHostMainService extends Disposable implements INativeHostMain
 
 	private async openExternalBrowser(windowId: number | undefined, url: string, defaultApplication?: string): Promise<void> {
 		const configuredBrowser = defaultApplication ?? this.configurationService.getValue<string>('workbench.externalBrowser');
+		consoleObservableLogger.debug(`openExternalBrowser(windowId=${windowId},url=${url},defaultApplication=${defaultApplication}): configuredBrowser → ${configuredBrowser}`);
 		if (!configuredBrowser) {
+			consoleObservableLogger.debug(`>>> Entering openExternalBrowser(windowId=${windowId},url=${url},defaultApplication=${defaultApplication})`);
+			consoleObservableLogger.debug(`<<< Exiting openExternalBrowser(windowId=${windowId},url=${url},defaultApplication=${defaultApplication})`);
 			return this.doOpenShellExternal(windowId, url);
 		}
 
 		if (configuredBrowser.includes(posix.sep) || configuredBrowser.includes(win32.sep)) {
 			const browserPathExists = await Promises.exists(configuredBrowser);
+			consoleObservableLogger.debug(`openExternalBrowser(windowId=${windowId},url=${url},defaultApplication=${defaultApplication}): browserPathExists → ${browserPathExists}`);
 			if (!browserPathExists) {
 				this.logService.error(`Configured external browser path does not exist: ${configuredBrowser}`);
 				return this.doOpenShellExternal(windowId, url);
@@ -718,6 +832,7 @@ export class NativeHostMainService extends Disposable implements INativeHostMain
 		try {
 			await shell.openExternal(url);
 		} catch (error) {
+			consoleObservableLogger.debug(`>>> Entering doOpenShellExternal(windowId=${windowId},url=${url})`);
 			let isLink: boolean;
 			let message: string;
 			if (matchesSomeScheme(url, Schemas.http, Schemas.https)) {
@@ -744,11 +859,14 @@ export class NativeHostMainService extends Disposable implements INativeHostMain
 				return;
 			}
 
+			consoleObservableLogger.debug(`<<< Exiting doOpenShellExternal(windowId=${windowId},url=${url})`);
 			this.writeClipboardText(windowId, url);
 		}
 	}
 
 	moveItemToTrash(windowId: number | undefined, fullPath: string): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering moveItemToTrash(windowId=${windowId},fullPath=${fullPath})`);
+		consoleObservableLogger.debug(`<<< Exiting moveItemToTrash(windowId=${windowId},fullPath=${fullPath})`);
 		return shell.trashItem(fullPath);
 	}
 
@@ -766,6 +884,8 @@ export class NativeHostMainService extends Disposable implements INativeHostMain
 	async isAdmin(): Promise<boolean> {
 		let isAdmin: boolean;
 		if (isWindows) {
+			consoleObservableLogger.debug('>>> Entering isAdmin()');
+			consoleObservableLogger.debug('<<< Exiting isAdmin()');
 			isAdmin = (await import('native-is-elevated')).default();
 		} else {
 			isAdmin = process.getuid?.() === 0;
@@ -776,12 +896,15 @@ export class NativeHostMainService extends Disposable implements INativeHostMain
 
 	async writeElevated(windowId: number | undefined, source: URI, target: URI, options?: { unlock?: boolean }): Promise<void> {
 		const sudoPrompt = await import('@vscode/sudo-prompt');
+		consoleObservableLogger.debug(`writeElevated(windowId=${windowId},source=${source},target=${target},options=${options}): sudoPrompt → ${sudoPrompt}`);
 
 		const argsFile = randomPath(this.environmentMainService.userDataPath, 'code-elevated');
+		consoleObservableLogger.debug(`writeElevated(windowId=${windowId},source=${source},target=${target},options=${options}): argsFile → ${argsFile}`);
 		await Promises.writeFile(argsFile, JSON.stringify({ source: source.fsPath, target: target.fsPath }));
 
 		try {
 			await new Promise<void>((resolve, reject) => {
+				consoleObservableLogger.debug(`>>> Entering writeElevated(windowId=${windowId},source=${source},target=${target},options=${options})`);
 				const sudoCommand: string[] = [`"${this.cliPath}"`];
 				if (options?.unlock) {
 					sudoCommand.push('--file-chmod');
@@ -810,6 +933,7 @@ export class NativeHostMainService extends Disposable implements INativeHostMain
 					} else {
 						resolve(undefined);
 					}
+				consoleObservableLogger.debug(`<<< Exiting writeElevated(windowId=${windowId},source=${source},target=${target},options=${options})`);
 				});
 			});
 		} finally {
@@ -819,6 +943,8 @@ export class NativeHostMainService extends Disposable implements INativeHostMain
 
 	async isRunningUnderARM64Translation(): Promise<boolean> {
 		if (isLinux || isWindows) {
+			consoleObservableLogger.debug('>>> Entering isRunningUnderARM64Translation()');
+		consoleObservableLogger.debug('<<< Exiting isRunningUnderARM64Translation()');
 			return false;
 		}
 
@@ -855,6 +981,8 @@ export class NativeHostMainService extends Disposable implements INativeHostMain
 	}
 
 	async getOSStatistics(): Promise<IOSStatistics> {
+		consoleObservableLogger.debug('>>> Entering getOSStatistics()');
+		consoleObservableLogger.debug('<<< Exiting getOSStatistics()');
 		return {
 			totalmem: totalmem(),
 			freemem: freemem(),
@@ -863,6 +991,8 @@ export class NativeHostMainService extends Disposable implements INativeHostMain
 	}
 
 	async getOSProperties(): Promise<IOSProperties> {
+		consoleObservableLogger.debug('>>> Entering getOSProperties()');
+		consoleObservableLogger.debug('<<< Exiting getOSProperties()');
 		return {
 			arch: arch(),
 			platform: platform(),
@@ -873,15 +1003,21 @@ export class NativeHostMainService extends Disposable implements INativeHostMain
 	}
 
 	async getOSVirtualMachineHint(): Promise<number> {
+		consoleObservableLogger.debug('>>> Entering getOSVirtualMachineHint()');
+		consoleObservableLogger.debug('<<< Exiting getOSVirtualMachineHint()');
 		return virtualMachineHint.value();
 	}
 
 	async getOSColorScheme(): Promise<IColorScheme> {
+		consoleObservableLogger.debug('>>> Entering getOSColorScheme()');
+		consoleObservableLogger.debug('<<< Exiting getOSColorScheme()');
 		return this.themeMainService.getColorScheme();
 	}
 
 	// WSL
 	async hasWSLFeatureInstalled(): Promise<boolean> {
+		consoleObservableLogger.debug('>>> Entering hasWSLFeatureInstalled()');
+		consoleObservableLogger.debug('<<< Exiting hasWSLFeatureInstalled()');
 		return isWindows && hasWSLFeatureInstalled();
 	}
 
@@ -891,10 +1027,14 @@ export class NativeHostMainService extends Disposable implements INativeHostMain
 	//#region Screenshots
 
 	async getScreenshot(windowId: number | undefined, rect?: IRectangle, options?: INativeHostOptions): Promise<VSBuffer | undefined> {
+		consoleObservableLogger.debug(`>>> Entering getScreenshot(windowId=${windowId},rect=${rect},options=${options})`);
 		const window = this.windowById(options?.targetWindowId, windowId);
+		consoleObservableLogger.debug(`getScreenshot(windowId=${windowId},rect=${rect},options=${options}): window → ${window}`);
 		const captured = await window?.win?.webContents.capturePage(rect);
+		consoleObservableLogger.debug(`getScreenshot(windowId=${windowId},rect=${rect},options=${options}): captured → ${captured}`);
 
 		const buf = captured?.toJPEG(95);
+		consoleObservableLogger.debug(`getScreenshot(windowId=${windowId},rect=${rect},options=${options}): buf → ${buf}`);
 		return buf && VSBuffer.wrap(buf);
 	}
 
@@ -980,12 +1120,16 @@ export class NativeHostMainService extends Disposable implements INativeHostMain
 	//#region Process
 
 	async getProcessId(windowId: number | undefined): Promise<number | undefined> {
+		consoleObservableLogger.debug(`>>> Entering getProcessId(windowId=${windowId})`);
 		const window = this.windowById(undefined, windowId);
+		consoleObservableLogger.debug(`getProcessId(windowId=${windowId}): window → ${window}`);
 		return window?.win?.webContents.getOSProcessId();
 	}
 
 	async killProcess(windowId: number | undefined, pid: number, code: string): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering killProcess(windowId=${windowId},pid=${pid},code=${code})`);
 		process.kill(pid, code);
+		consoleObservableLogger.debug(`<<< Exiting killProcess(windowId=${windowId},pid=${pid},code=${code})`);
 	}
 
 	//#endregion
@@ -994,43 +1138,62 @@ export class NativeHostMainService extends Disposable implements INativeHostMain
 	//#region Clipboard
 
 	async readClipboardText(windowId: number | undefined, type?: 'selection' | 'clipboard'): Promise<string> {
+		consoleObservableLogger.debug(`>>> Entering readClipboardText(windowId=${windowId},type=${type})`);
 		this.logService.trace(`readClipboardText in window ${windowId} with type:`, type);
 		const clipboardText = clipboard.readText(type);
+		consoleObservableLogger.debug(`readClipboardText(windowId=${windowId},type=${type}): clipboardText → ${clipboardText}`);
 		this.logService.trace(`clipboardText.length :`, clipboardText.length);
+		consoleObservableLogger.debug(`<<< Exiting readClipboardText(windowId=${windowId},type=${type})`);
 		return clipboardText;
 	}
 
 	async triggerPaste(windowId: number | undefined, options?: INativeHostOptions): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering triggerPaste(windowId=${windowId},options=${options})`);
 		this.logService.trace(`Triggering paste in window ${windowId} with options:`, options);
 		const window = this.windowById(options?.targetWindowId, windowId);
+		consoleObservableLogger.debug(`triggerPaste(windowId=${windowId},options=${options}): window → ${window}`);
 		return window?.win?.webContents.paste() ?? Promise.resolve();
 	}
 
 	async readImage(): Promise<Uint8Array> {
+		consoleObservableLogger.debug('>>> Entering readImage()');
+		consoleObservableLogger.debug('<<< Exiting readImage()');
 		return clipboard.readImage().toPNG();
 	}
 
 	async writeClipboardText(windowId: number | undefined, text: string, type?: 'selection' | 'clipboard'): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering writeClipboardText(windowId=${windowId},text=${text},type=${type})`);
+		consoleObservableLogger.debug(`<<< Exiting writeClipboardText(windowId=${windowId},text=${text},type=${type})`);
 		return clipboard.writeText(text, type);
 	}
 
 	async readClipboardFindText(windowId: number | undefined,): Promise<string> {
+		consoleObservableLogger.debug(`>>> Entering readClipboardFindText(windowId=${windowId})`);
+		consoleObservableLogger.debug(`<<< Exiting readClipboardFindText(windowId=${windowId})`);
 		return clipboard.readFindText();
 	}
 
 	async writeClipboardFindText(windowId: number | undefined, text: string): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering writeClipboardFindText(windowId=${windowId},text=${text})`);
+		consoleObservableLogger.debug(`<<< Exiting writeClipboardFindText(windowId=${windowId},text=${text})`);
 		return clipboard.writeFindText(text);
 	}
 
 	async writeClipboardBuffer(windowId: number | undefined, format: string, buffer: VSBuffer, type?: 'selection' | 'clipboard'): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering writeClipboardBuffer(windowId=${windowId},format=${format},buffer=${buffer},type=${type})`);
+		consoleObservableLogger.debug(`<<< Exiting writeClipboardBuffer(windowId=${windowId},format=${format},buffer=${buffer},type=${type})`);
 		return clipboard.writeBuffer(format, Buffer.from(buffer.buffer), type);
 	}
 
 	async readClipboardBuffer(windowId: number | undefined, format: string): Promise<VSBuffer> {
+		consoleObservableLogger.debug(`>>> Entering readClipboardBuffer(windowId=${windowId},format=${format})`);
+		consoleObservableLogger.debug(`<<< Exiting readClipboardBuffer(windowId=${windowId},format=${format})`);
 		return VSBuffer.wrap(clipboard.readBuffer(format));
 	}
 
 	async hasClipboard(windowId: number | undefined, format: string, type?: 'selection' | 'clipboard'): Promise<boolean> {
+		consoleObservableLogger.debug(`>>> Entering hasClipboard(windowId=${windowId},format=${format},type=${type})`);
+		consoleObservableLogger.debug(`<<< Exiting hasClipboard(windowId=${windowId},format=${format},type=${type})`);
 		return clipboard.has(format, type);
 	}
 
@@ -1040,6 +1203,7 @@ export class NativeHostMainService extends Disposable implements INativeHostMain
 	//#region macOS Touchbar
 
 	async newWindowTab(): Promise<void> {
+		consoleObservableLogger.debug('>>> Entering newWindowTab()');
 		await this.windowsMainService.open({
 			context: OpenContext.API,
 			cli: this.environmentMainService.args,
@@ -1047,31 +1211,45 @@ export class NativeHostMainService extends Disposable implements INativeHostMain
 			forceEmpty: true,
 			remoteAuthority: this.environmentMainService.args.remote || undefined
 		});
+		consoleObservableLogger.debug('<<< Exiting newWindowTab()');
 	}
 
 	async showPreviousWindowTab(): Promise<void> {
+		consoleObservableLogger.debug('>>> Entering showPreviousWindowTab()');
 		Menu.sendActionToFirstResponder('selectPreviousTab:');
+		consoleObservableLogger.debug('<<< Exiting showPreviousWindowTab()');
 	}
 
 	async showNextWindowTab(): Promise<void> {
+		consoleObservableLogger.debug('>>> Entering showNextWindowTab()');
 		Menu.sendActionToFirstResponder('selectNextTab:');
+		consoleObservableLogger.debug('<<< Exiting showNextWindowTab()');
 	}
 
 	async moveWindowTabToNewWindow(): Promise<void> {
+		consoleObservableLogger.debug('>>> Entering moveWindowTabToNewWindow()');
 		Menu.sendActionToFirstResponder('moveTabToNewWindow:');
+		consoleObservableLogger.debug('<<< Exiting moveWindowTabToNewWindow()');
 	}
 
 	async mergeAllWindowTabs(): Promise<void> {
+		consoleObservableLogger.debug('>>> Entering mergeAllWindowTabs()');
 		Menu.sendActionToFirstResponder('mergeAllWindows:');
+		consoleObservableLogger.debug('<<< Exiting mergeAllWindowTabs()');
 	}
 
 	async toggleWindowTabsBar(): Promise<void> {
+		consoleObservableLogger.debug('>>> Entering toggleWindowTabsBar()');
 		Menu.sendActionToFirstResponder('toggleTabBar:');
+		consoleObservableLogger.debug('<<< Exiting toggleWindowTabsBar()');
 	}
 
 	async updateTouchBar(windowId: number | undefined, items: ISerializableCommandAction[][]): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering updateTouchBar(windowId=${windowId},items=${items})`);
 		const window = this.codeWindowById(windowId);
+		consoleObservableLogger.debug(`updateTouchBar(windowId=${windowId},items=${items}): window → ${window}`);
 		window?.updateTouchBar(items);
+		consoleObservableLogger.debug(`<<< Exiting updateTouchBar(windowId=${windowId},items=${items})`);
 	}
 
 	//#endregion
@@ -1080,17 +1258,23 @@ export class NativeHostMainService extends Disposable implements INativeHostMain
 	//#region Lifecycle
 
 	async notifyReady(windowId: number | undefined): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering notifyReady(windowId=${windowId})`);
 		const window = this.codeWindowById(windowId);
+		consoleObservableLogger.debug(`notifyReady(windowId=${windowId}): window → ${window}`);
 		window?.setReady();
+		consoleObservableLogger.debug(`<<< Exiting notifyReady(windowId=${windowId})`);
 	}
 
 	async relaunch(windowId: number | undefined, options?: IRelaunchOptions): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering relaunch(windowId=${windowId},options=${options})`);
+		consoleObservableLogger.debug(`<<< Exiting relaunch(windowId=${windowId},options=${options})`);
 		return this.lifecycleMainService.relaunch(options);
 	}
 
 	async reload(windowId: number | undefined, options?: { disableExtensions?: boolean }): Promise<void> {
 		const window = this.codeWindowById(windowId);
 		if (window) {
+		consoleObservableLogger.debug(`>>> Entering reload(windowId=${windowId},options=${options})`);
 
 			// Special case: support `transient` workspaces by preventing
 			// the reload and rather go back to an empty window. Transient
@@ -1108,12 +1292,15 @@ export class NativeHostMainService extends Disposable implements INativeHostMain
 			}
 
 			// Proceed normally to reload the window
+			consoleObservableLogger.debug(`<<< Exiting reload(windowId=${windowId},options=${options})`);
 			return this.lifecycleMainService.reload(window, options?.disableExtensions !== undefined ? { _: [], 'disable-extensions': options.disableExtensions } : undefined);
 		}
 	}
 
 	async closeWindow(windowId: number | undefined, options?: INativeHostOptions): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering closeWindow(windowId=${windowId},options=${options})`);
 		const window = this.windowById(options?.targetWindowId, windowId);
+		consoleObservableLogger.debug(`closeWindow(windowId=${windowId},options=${options}): window → ${window}`);
 		return window?.win?.close();
 	}
 
@@ -1122,7 +1309,10 @@ export class NativeHostMainService extends Disposable implements INativeHostMain
 		// If the user selected to exit from an extension development host window, do not quit, but just
 		// close the window unless this is the last window that is opened.
 		const window = this.windowsMainService.getLastActiveWindow();
+		consoleObservableLogger.debug(`quit(windowId=${windowId}): window → ${window}`);
 		if (window?.isExtensionDevelopmentHost && this.windowsMainService.getWindowCount() > 1 && window.win) {
+			consoleObservableLogger.debug(`>>> Entering quit(windowId=${windowId})`);
+			consoleObservableLogger.debug(`<<< Exiting quit(windowId=${windowId})`);
 			window.win.close();
 		}
 
@@ -1133,7 +1323,9 @@ export class NativeHostMainService extends Disposable implements INativeHostMain
 	}
 
 	async exit(windowId: number | undefined, code: number): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering exit(windowId=${windowId},code=${code})`);
 		await this.lifecycleMainService.kill(code);
+		consoleObservableLogger.debug(`<<< Exiting exit(windowId=${windowId},code=${code})`);
 	}
 
 	//#endregion
@@ -1142,39 +1334,56 @@ export class NativeHostMainService extends Disposable implements INativeHostMain
 	//#region Connectivity
 
 	async resolveProxy(windowId: number | undefined, url: string): Promise<string | undefined> {
+		consoleObservableLogger.debug(`>>> Entering resolveProxy(windowId=${windowId},url=${url})`);
 		const window = this.codeWindowById(windowId);
+		consoleObservableLogger.debug(`resolveProxy(windowId=${windowId},url=${url}): window → ${window}`);
 		const session = window?.win?.webContents?.session;
 
+		consoleObservableLogger.debug(`<<< Exiting resolveProxy(windowId=${windowId},url=${url})`);
 		return session?.resolveProxy(url);
 	}
 
 	async resolveProxyWithPackage(_windowId: number | undefined, url: string): Promise<IOSProxy[]> {
+		consoleObservableLogger.debug(`>>> Entering resolveProxyWithPackage(_windowId=${_windowId},url=${url})`);
 		const { resolveProxy } = await import('@vscode/os-proxy-resolver');
+		consoleObservableLogger.debug(`<<< Exiting resolveProxyWithPackage(_windowId=${_windowId},url=${url})`);
 		return resolveProxy(url);
 	}
 
 	async readProxyConfigWithPackage(_windowId: number | undefined): Promise<IOSProxyConfig> {
+		consoleObservableLogger.debug(`>>> Entering readProxyConfigWithPackage(_windowId=${_windowId})`);
 		const { readProxyConfig } = await import('@vscode/os-proxy-resolver');
+		consoleObservableLogger.debug(`<<< Exiting readProxyConfigWithPackage(_windowId=${_windowId})`);
 		return readProxyConfig();
 	}
 
 	async lookupAuthorization(_windowId: number | undefined, authInfo: AuthInfo): Promise<Credentials | undefined> {
+		consoleObservableLogger.debug(`>>> Entering lookupAuthorization(_windowId=${_windowId},authInfo=${authInfo})`);
+		consoleObservableLogger.debug(`<<< Exiting lookupAuthorization(_windowId=${_windowId},authInfo=${authInfo})`);
 		return this.proxyAuthService.lookupAuthorization(authInfo);
 	}
 
 	async lookupKerberosAuthorization(_windowId: number | undefined, url: string): Promise<string | undefined> {
+		consoleObservableLogger.debug(`>>> Entering lookupKerberosAuthorization(_windowId=${_windowId},url=${url})`);
+		consoleObservableLogger.debug(`<<< Exiting lookupKerberosAuthorization(_windowId=${_windowId},url=${url})`);
 		return this.requestService.lookupKerberosAuthorization(url);
 	}
 
 	async loadCertificates(_windowId: number | undefined): Promise<string[]> {
+		consoleObservableLogger.debug(`>>> Entering loadCertificates(_windowId=${_windowId})`);
+		consoleObservableLogger.debug(`<<< Exiting loadCertificates(_windowId=${_windowId})`);
 		return this.requestService.loadCertificates();
 	}
 
 	isPortFree(windowId: number | undefined, port: number): Promise<boolean> {
+		consoleObservableLogger.debug(`>>> Entering isPortFree(windowId=${windowId},port=${port})`);
+		consoleObservableLogger.debug(`<<< Exiting isPortFree(windowId=${windowId},port=${port})`);
 		return isPortFree(port, 1_000);
 	}
 
 	findFreePort(windowId: number | undefined, startPort: number, giveUpAfter: number, timeout: number, stride = 1): Promise<number> {
+		consoleObservableLogger.debug(`>>> Entering findFreePort(windowId=${windowId},startPort=${startPort},giveUpAfter=${giveUpAfter},timeout=${timeout},stride=${stride})`);
+		consoleObservableLogger.debug(`<<< Exiting findFreePort(windowId=${windowId},startPort=${startPort},giveUpAfter=${giveUpAfter},timeout=${timeout},stride=${stride})`);
 		return findFreePort(startPort, giveUpAfter, timeout, stride);
 	}
 
@@ -1187,18 +1396,27 @@ export class NativeHostMainService extends Disposable implements INativeHostMain
 	private contentTracingWindowId: number | undefined;
 
 	async openDevTools(windowId: number | undefined, options?: Partial<OpenDevToolsOptions> & INativeHostOptions): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering openDevTools(windowId=${windowId},options=${options})`);
 		const window = this.windowById(options?.targetWindowId, windowId);
+		consoleObservableLogger.debug(`openDevTools(windowId=${windowId},options=${options}): window → ${window}`);
 		window?.win?.webContents.openDevTools(options?.mode ? { mode: options.mode, activate: options.activate } : undefined);
+		consoleObservableLogger.debug(`<<< Exiting openDevTools(windowId=${windowId},options=${options})`);
 	}
 
 	async toggleDevTools(windowId: number | undefined, options?: INativeHostOptions): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering toggleDevTools(windowId=${windowId},options=${options})`);
 		const window = this.windowById(options?.targetWindowId, windowId);
+		consoleObservableLogger.debug(`toggleDevTools(windowId=${windowId},options=${options}): window → ${window}`);
 		window?.win?.webContents.toggleDevTools();
+		consoleObservableLogger.debug(`<<< Exiting toggleDevTools(windowId=${windowId},options=${options})`);
 	}
 
 	async openDevToolsWindow(windowId: number | undefined, url: string): Promise<void> {
 		const parentWindow = this.codeWindowById(windowId);
+		consoleObservableLogger.debug(`openDevToolsWindow(windowId=${windowId},url=${url}): parentWindow → ${parentWindow}`);
 		if (!parentWindow) {
+			consoleObservableLogger.debug(`>>> Entering openDevToolsWindow(windowId=${windowId},url=${url})`);
+			consoleObservableLogger.debug(`<<< Exiting openDevToolsWindow(windowId=${windowId},url=${url})`);
 			return;
 		}
 
@@ -1206,7 +1424,9 @@ export class NativeHostMainService extends Disposable implements INativeHostMain
 	}
 
 	private openChildWindow(parentWindow: BrowserWindow | null, url: string, overrideWindowOptions: Electron.BrowserWindowConstructorOptions = {}): BrowserWindow {
+		consoleObservableLogger.debug(`>>> Entering openChildWindow(parentWindow=${parentWindow},url=${url},overrideWindowOptions=${overrideWindowOptions})`);
 		const options = this.instantiationService.invokeFunction(defaultBrowserWindowOptions, defaultWindowState(), { forceNativeTitlebar: true });
+		consoleObservableLogger.debug(`openChildWindow(parentWindow=${parentWindow},url=${url},overrideWindowOptions=${overrideWindowOptions}): options → ${options}`);
 
 		const windowOptions: Electron.BrowserWindowConstructorOptions = {
 			...options,
@@ -1215,38 +1435,46 @@ export class NativeHostMainService extends Disposable implements INativeHostMain
 		};
 
 		const window = new BrowserWindow(windowOptions);
+		consoleObservableLogger.debug(`openChildWindow(parentWindow=${parentWindow},url=${url},overrideWindowOptions=${overrideWindowOptions}): window → ${window}`);
 		window.setMenuBarVisibility(false);
 		window.loadURL(url);
 
 		window.once('ready-to-show', () => window.show());
 
+		consoleObservableLogger.debug(`<<< Exiting openChildWindow(parentWindow=${parentWindow},url=${url},overrideWindowOptions=${overrideWindowOptions})`);
 		return window;
 	}
 
 	async openGPUInfoWindow(windowId: number | undefined): Promise<void> {
 		const parentWindow = this.codeWindowById(windowId);
+		consoleObservableLogger.debug(`openGPUInfoWindow(windowId=${windowId}): parentWindow → ${parentWindow}`);
 		if (!parentWindow) {
+			consoleObservableLogger.debug(`>>> Entering openGPUInfoWindow(windowId=${windowId})`);
 			return;
 		}
 
 		if (typeof this.gpuInfoWindowId !== 'number') {
 			const gpuInfoWindow = this.openChildWindow(parentWindow.win, 'chrome://gpu');
+			consoleObservableLogger.debug(`openGPUInfoWindow(windowId=${windowId}): gpuInfoWindow → ${gpuInfoWindow}`);
 			gpuInfoWindow.once('close', () => this.gpuInfoWindowId = undefined);
 
 			this.gpuInfoWindowId = gpuInfoWindow.id;
 		}
 
 		if (typeof this.gpuInfoWindowId === 'number') {
+			consoleObservableLogger.debug(`openGPUInfoWindow(windowId=${windowId}): this.gpuInfoWindowId → ${this.gpuInfoWindowId}`);
 			const window = BrowserWindow.fromId(this.gpuInfoWindowId);
 			if (window?.isMinimized()) {
 				window?.restore();
 			}
 			window?.focus();
+			consoleObservableLogger.debug(`openGPUInfoWindow(windowId=${windowId}): window → ${window}`);
 		}
 	}
 
 	async openContentTracingWindow(): Promise<void> {
 		if (typeof this.contentTracingWindowId !== 'number') {
+			consoleObservableLogger.debug('>>> Entering openContentTracingWindow()');
 			// Disable ready-to-show event with paintWhenInitiallyHidden to
 			// customize content tracing window below.
 			const contentTracingWindow = this.openChildWindow(null, 'chrome://tracing', {
@@ -1271,11 +1499,13 @@ export class NativeHostMainService extends Disposable implements INativeHostMain
 		}
 
 		if (typeof this.contentTracingWindowId === 'number') {
+			consoleObservableLogger.debug(`openContentTracingWindow(): this.contentTracingWindowId → ${this.contentTracingWindowId}`);
 			const window = BrowserWindow.fromId(this.contentTracingWindowId);
 			if (window?.isMinimized()) {
 				window?.restore();
 			}
 			window?.focus();
+			consoleObservableLogger.debug(`openContentTracingWindow(): window → ${window}`);
 		}
 	}
 
@@ -1283,6 +1513,7 @@ export class NativeHostMainService extends Disposable implements INativeHostMain
 
 	async startTracing(windowId: number | undefined, categories: string, options?: IStartTracingOptions): Promise<void> {
 		if (this._isTracing) {
+			consoleObservableLogger.debug(`>>> Entering startTracing(windowId=${windowId},categories=${categories},options=${options})`);
 			throw new Error(localize('tracing.alreadyInProgress', 'A tracing session is already in progress. Use command `"{0}"` to stop it first.', 'workbench.action.stopTracing'));
 		}
 
@@ -1306,18 +1537,23 @@ export class NativeHostMainService extends Disposable implements INativeHostMain
 			});
 		}
 
+		consoleObservableLogger.debug(`startTracing(windowId=${windowId},categories=${categories},options=${options}): this._isTracing → ${this._isTracing}`);
 		this._isTracing = true;
 	}
 
 	async stopTracing(windowId: number | undefined): Promise<void> {
 		if (!this._isTracing && !this.environmentMainService.args.trace) {
+			consoleObservableLogger.debug(`>>> Entering stopTracing(windowId=${windowId})`);
+			consoleObservableLogger.debug(`<<< Exiting stopTracing(windowId=${windowId})`);
 			return; // no tracing in progress
 		}
 
 		this._isTracing = false;
 
+		consoleObservableLogger.debug(`stopTracing(windowId=${windowId}): this._isTracing → ${this._isTracing}`);
 		const path = await contentTracing.stopRecording(`${randomPath(this.environmentMainService.userHome.fsPath, this.productService.applicationName)}.trace.txt`);
 
+		consoleObservableLogger.debug(`stopTracing(windowId=${windowId}): path → ${path}`);
 		// Inform user to report an issue
 		await this.dialogMainService.showMessageBox({
 			type: 'info',
@@ -1336,12 +1572,16 @@ export class NativeHostMainService extends Disposable implements INativeHostMain
 
 	async profileRenderer(windowId: number | undefined, session: string, duration: number): Promise<IV8Profile> {
 		const window = this.codeWindowById(windowId);
+		consoleObservableLogger.debug(`profileRenderer(windowId=${windowId},session=${session},duration=${duration}): window → ${window}`);
 		if (!window?.win) {
+			consoleObservableLogger.debug(`>>> Entering profileRenderer(windowId=${windowId},session=${session},duration=${duration})`);
+			consoleObservableLogger.debug(`<<< Exiting profileRenderer(windowId=${windowId},session=${session},duration=${duration})`);
 			throw new Error();
 		}
 
 		const profiler = new WindowProfiler(window.win, session, this.logService);
 		const result = await profiler.inspect(duration);
+		consoleObservableLogger.debug(`profileRenderer(windowId=${windowId},session=${session},duration=${duration}): profiler → ${profiler}`);
 		return result;
 	}
 
@@ -1353,6 +1593,7 @@ export class NativeHostMainService extends Disposable implements INativeHostMain
 
 	async showToast(windowId: number | undefined, options: IToastOptions): Promise<IToastResult> {
 		if (!Notification.isSupported()) {
+			consoleObservableLogger.debug(`>>> Entering showToast(windowId=${windowId},options=${options})`);
 			return { supported: false, clicked: false };
 		}
 
@@ -1366,10 +1607,13 @@ export class NativeHostMainService extends Disposable implements INativeHostMain
 			}))
 		});
 
+		consoleObservableLogger.debug(`showToast(windowId=${windowId},options=${options}): toast → ${toast}`);
 		const disposables = new DisposableStore();
+		consoleObservableLogger.debug(`showToast(windowId=${windowId},options=${options}): disposables → ${disposables}`);
 		this.activeToasts.set(options.id, disposables);
 
 		const cts = new CancellationTokenSource();
+		consoleObservableLogger.debug(`showToast(windowId=${windowId},options=${options}): cts → ${cts}`);
 
 		disposables.add(toDisposable(() => {
 			this.activeToasts.deleteAndDispose(options.id);
@@ -1396,11 +1640,15 @@ export class NativeHostMainService extends Disposable implements INativeHostMain
 	}
 
 	async clearToast(windowId: number | undefined, toastId: string): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering clearToast(windowId=${windowId},toastId=${toastId})`);
 		this.activeToasts.deleteAndDispose(toastId);
+		consoleObservableLogger.debug(`<<< Exiting clearToast(windowId=${windowId},toastId=${toastId})`);
 	}
 
 	async clearToasts(): Promise<void> {
+		consoleObservableLogger.debug('>>> Entering clearToasts()');
 		this.activeToasts.clearAndDisposeAll();
+		consoleObservableLogger.debug('<<< Exiting clearToasts()');
 	}
 
 	//#endregion
@@ -1409,6 +1657,8 @@ export class NativeHostMainService extends Disposable implements INativeHostMain
 
 	async windowsGetStringRegKey(windowId: number | undefined, hive: 'HKEY_CURRENT_USER' | 'HKEY_LOCAL_MACHINE' | 'HKEY_CLASSES_ROOT' | 'HKEY_USERS' | 'HKEY_CURRENT_CONFIG', path: string, name: string): Promise<string | undefined> {
 		if (!isWindows) {
+			consoleObservableLogger.debug(`>>> Entering windowsGetStringRegKey(windowId=${windowId},hive=${hive},path=${path},name=${name})`);
+			consoleObservableLogger.debug(`<<< Exiting windowsGetStringRegKey(windowId=${windowId},hive=${hive},path=${path},name=${name})`);
 			return undefined;
 		}
 
@@ -1429,18 +1679,22 @@ export class NativeHostMainService extends Disposable implements INativeHostMain
 		const temporaryDirectories: string[] = [];
 		try {
 			for (const file of files) {
+				consoleObservableLogger.debug(`>>> Entering createZipFile(windowId=${windowId},zipPath=${zipPath},files=${files})`);
 				if (hasKey(file, { contents: true })) {
 					zipFiles.push(file);
 					continue;
 				}
 				if (hasKey(file, { sourceArchive: true })) {
 					const sourceArchive = URI.revive(file.sourceArchive);
+					consoleObservableLogger.debug(`createZipFile(windowId=${windowId},zipPath=${zipPath},files=${files}): sourceArchive → ${sourceArchive}`);
 					if (sourceArchive.scheme !== Schemas.file) {
 						throw new Error(`Cannot merge non-local archive '${sourceArchive.toString()}'`);
 					}
 					const temporaryDirectory = join(this.environmentMainService.tmpDir.fsPath, `vscode-zip-merge-${randomPath()}`);
+					consoleObservableLogger.debug(`createZipFile(windowId=${windowId},zipPath=${zipPath},files=${files}): temporaryDirectory → ${temporaryDirectory}`);
 					temporaryDirectories.push(temporaryDirectory);
 					const archiveSize = (await fs.promises.stat(sourceArchive.fsPath)).size;
+					consoleObservableLogger.debug(`createZipFile(windowId=${windowId},zipPath=${zipPath},files=${files}): archiveSize → ${archiveSize}`);
 					if (archiveSize > MAX_MERGED_ZIP_SIZE) {
 						throw new Error(`ZIP is too large to merge (${archiveSize} bytes; limit ${MAX_MERGED_ZIP_SIZE} bytes)`);
 					}
@@ -1453,13 +1707,16 @@ export class NativeHostMainService extends Disposable implements INativeHostMain
 					continue;
 				}
 				const source = URI.revive(file.source);
+				consoleObservableLogger.debug(`createZipFile(windowId=${windowId},zipPath=${zipPath},files=${files}): source → ${source}`);
 				if (source.scheme !== Schemas.file) {
 					throw new Error(`Cannot add non-local resource '${source.toString()}' to a zip file`);
 				}
+				consoleObservableLogger.debug(`<<< Exiting createZipFile(windowId=${windowId},zipPath=${zipPath},files=${files})`);
 				zipFiles.push({ path: file.path, localPath: source.fsPath, localPathSize: file.size });
 			}
 
 			const paths = new Set<string>();
+			consoleObservableLogger.debug(`createZipFile(windowId=${windowId},zipPath=${zipPath},files=${files}): paths → ${paths}`);
 			for (const file of zipFiles) {
 				if (paths.has(file.path)) {
 					throw new Error(`Duplicate ZIP entry '${file.path}'`);
@@ -1478,41 +1735,59 @@ export class NativeHostMainService extends Disposable implements INativeHostMain
 	//#region Power
 
 	async getSystemIdleState(windowId: number | undefined, idleThreshold: number): Promise<SystemIdleState> {
+		consoleObservableLogger.debug(`>>> Entering getSystemIdleState(windowId=${windowId},idleThreshold=${idleThreshold})`);
+		consoleObservableLogger.debug(`<<< Exiting getSystemIdleState(windowId=${windowId},idleThreshold=${idleThreshold})`);
 		return powerMonitor.getSystemIdleState(idleThreshold);
 	}
 
 	async getSystemIdleTime(windowId: number | undefined): Promise<number> {
+		consoleObservableLogger.debug(`>>> Entering getSystemIdleTime(windowId=${windowId})`);
+		consoleObservableLogger.debug(`<<< Exiting getSystemIdleTime(windowId=${windowId})`);
 		return powerMonitor.getSystemIdleTime();
 	}
 
 	async getCurrentThermalState(windowId: number | undefined): Promise<ThermalState> {
+		consoleObservableLogger.debug(`>>> Entering getCurrentThermalState(windowId=${windowId})`);
+		consoleObservableLogger.debug(`<<< Exiting getCurrentThermalState(windowId=${windowId})`);
 		return powerMonitor.getCurrentThermalState();
 	}
 
 	async isOnBatteryPower(windowId: number | undefined): Promise<boolean> {
+		consoleObservableLogger.debug(`>>> Entering isOnBatteryPower(windowId=${windowId})`);
+		consoleObservableLogger.debug(`<<< Exiting isOnBatteryPower(windowId=${windowId})`);
 		return powerMonitor.isOnBatteryPower();
 	}
 
 	async startPowerSaveBlocker(windowId: number | undefined, type: PowerSaveBlockerType): Promise<number> {
+		consoleObservableLogger.debug(`>>> Entering startPowerSaveBlocker(windowId=${windowId},type=${type})`);
+		consoleObservableLogger.debug(`<<< Exiting startPowerSaveBlocker(windowId=${windowId},type=${type})`);
 		return powerSaveBlocker.start(type);
 	}
 
 	async stopPowerSaveBlocker(windowId: number | undefined, id: number): Promise<boolean> {
+		consoleObservableLogger.debug(`>>> Entering stopPowerSaveBlocker(windowId=${windowId},id=${id})`);
+		consoleObservableLogger.debug(`<<< Exiting stopPowerSaveBlocker(windowId=${windowId},id=${id})`);
 		return powerSaveBlocker.stop(id);
 	}
 
 	async isPowerSaveBlockerStarted(windowId: number | undefined, id: number): Promise<boolean> {
+		consoleObservableLogger.debug(`>>> Entering isPowerSaveBlockerStarted(windowId=${windowId},id=${id})`);
+		consoleObservableLogger.debug(`<<< Exiting isPowerSaveBlockerStarted(windowId=${windowId},id=${id})`);
 		return powerSaveBlocker.isStarted(id);
 	}
 
 	//#endregion
 
 	private windowById(windowId: number | undefined, fallbackCodeWindowId?: number): ICodeWindow | IAuxiliaryWindow | undefined {
+		consoleObservableLogger.debug(`>>> Entering windowById(windowId=${windowId},fallbackCodeWindowId=${fallbackCodeWindowId})`);
+		consoleObservableLogger.debug(`<<< Exiting windowById(windowId=${windowId},fallbackCodeWindowId=${fallbackCodeWindowId})`);
 		return this.codeWindowById(windowId) ?? this.auxiliaryWindowById(windowId) ?? this.codeWindowById(fallbackCodeWindowId);
 	}
 
 	private codeWindowById(windowId: number | undefined): ICodeWindow | undefined {
 		if (typeof windowId !== 'number') {
+			consoleObservableLogger.debug(`>>> Entering codeWindowById(windowId=${windowId})`);
+		consoleObservableLogger.debug(`<<< Exiting codeWindowById(windowId=${windowId})`);
 			return undefined;
 		}
 
@@ -1521,11 +1796,14 @@ export class NativeHostMainService extends Disposable implements INativeHostMain
 
 	private auxiliaryWindowById(windowId: number | undefined): IAuxiliaryWindow | undefined {
 		if (typeof windowId !== 'number') {
+			consoleObservableLogger.debug(`>>> Entering auxiliaryWindowById(windowId=${windowId})`);
+			consoleObservableLogger.debug(`<<< Exiting auxiliaryWindowById(windowId=${windowId})`);
 			return undefined;
 		}
 
 		const contents = webContents.fromId(windowId);
 		if (!contents) {
+		consoleObservableLogger.debug(`auxiliaryWindowById(windowId=${windowId}): contents → ${contents}`);
 			return undefined;
 		}
 

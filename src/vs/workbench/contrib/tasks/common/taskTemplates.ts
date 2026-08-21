@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import * as nls from '../../../../nls.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 
 import { IQuickPickItem } from '../../../../platform/quickinput/common/quickInput.js';
 
@@ -135,9 +136,11 @@ const maven: ITaskEntry = {
 let _templates: ITaskEntry[] | null = null;
 export function getTemplates(): ITaskEntry[] {
 	if (!_templates) {
+		consoleObservableLogger.debug('>>> Entering getTemplates()');
 		_templates = [dotnetBuild, msbuild, maven].sort((a, b) => {
 			return (a.sort || a.label).localeCompare(b.sort || b.label);
 		});
+		consoleObservableLogger.debug('<<< Exiting getTemplates()');
 		_templates.push(command);
 	}
 	return _templates;

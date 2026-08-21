@@ -17,6 +17,7 @@ import { powershellAutoApproveRules } from '../../terminal/common/autoApprove/po
 import { SedFileWriteParser } from '../../terminal/common/autoApprove/sedFileWriteParser.js';
 import { sortAutoApproveRules } from '../../terminal/common/autoApprove/sortAutoApproveRules.js';
 import type { AgentHostTerminalAutoApproveRuleValue, AgentHostTerminalAutoApproveRules } from '../common/agentHostSchema.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 
 /**
  * Redirect destinations that do not result in a write to an arbitrary file
@@ -198,12 +199,16 @@ async function loadTreeSitterResources(): Promise<ITreeSitterResources> {
 
 	await TreeSitter.Parser.init({
 		locateFile() {
+			consoleObservableLogger.debug('>>> Entering locateFile()');
+			consoleObservableLogger.debug('<<< Exiting locateFile()');
 			return wasmPath;
 		}
 	});
 
 	const loadGrammar = async (fileName: string) => {
+		consoleObservableLogger.debug(`>>> Entering loadGrammar(fileName=${fileName})`);
 		const grammarWasm = await fs.promises.readFile(URI.joinPath(moduleRoot, fileName).fsPath);
+		consoleObservableLogger.debug(`loadGrammar(fileName=${fileName}): grammarWasm → ${grammarWasm}`);
 		return TreeSitter.Language.load(new Uint8Array(grammarWasm.buffer, grammarWasm.byteOffset, grammarWasm.byteLength));
 	};
 	const [bashLanguage, powershellLanguage] = await Promise.allSettled([
@@ -258,6 +263,8 @@ export class CommandAutoApprover extends Disposable {
 	 * {@link shouldAutoApprove} can parse commands synchronously.
 	 */
 	initialize(): Promise<void> {
+		consoleObservableLogger.debug('>>> Entering initialize()');
+		consoleObservableLogger.debug('<<< Exiting initialize()');
 		return this._initPromise;
 	}
 
@@ -270,24 +277,32 @@ export class CommandAutoApprover extends Disposable {
 	 * predicate, write redirections do not block auto-approval.
 	 */
 	shouldAutoApprove(commandLine: string, options?: IShouldAutoApproveOptions): CommandApprovalResult {
+		consoleObservableLogger.debug(`>>> Entering shouldAutoApprove(commandLine=${commandLine},options=${options})`);
+		consoleObservableLogger.debug(`<<< Exiting shouldAutoApprove(commandLine=${commandLine},options=${options})`);
 		return this.evaluate(commandLine, options).result;
 	}
 
 	/** Evaluates the command and reports whether adding a persistent allow rule could resolve the result. */
 	evaluate(commandLine: string, options?: IShouldAutoApproveOptions): ICommandApprovalEvaluation {
 		const trimmed = commandLine.trimStart();
+		consoleObservableLogger.debug(`evaluate(commandLine=${commandLine},options=${options}): trimmed → ${trimmed}`);
 		if (trimmed.length === 0) {
+			consoleObservableLogger.debug(`>>> Entering evaluate(commandLine=${commandLine},options=${options})`);
+			consoleObservableLogger.debug(`<<< Exiting evaluate(commandLine=${commandLine},options=${options})`);
 			return { result: 'approved', autoApproveRuleResolvable: false };
 		}
 
 		const rules = this._compileRules(options?.autoApproveRules);
+		consoleObservableLogger.debug(`evaluate(commandLine=${commandLine},options=${options}): rules → ${rules}`);
 		const isPowerShell = options?.language === 'powershell';
+		consoleObservableLogger.debug(`evaluate(commandLine=${commandLine},options=${options}): isPowerShell → ${isPowerShell}`);
 
 		if (this._matchesCommandLineRule(trimmed, rules.denyCommandLineRules)) {
 			return { result: 'denied', autoApproveRuleResolvable: false };
 		}
 
 		const parsed = this._extractSubCommands(trimmed, isPowerShell);
+		consoleObservableLogger.debug(`evaluate(commandLine=${commandLine},options=${options}): parsed → ${parsed}`);
 		if (!parsed) {
 			this._logService.trace('[CommandAutoApprover] Command line could not be analyzed, requiring confirmation');
 			return { result: 'noMatch', autoApproveRuleResolvable: false };
@@ -296,6 +311,7 @@ export class CommandAutoApprover extends Disposable {
 		const hasUnapprovedRedirect = () => parsed.unsafeWriteDests.some(dest => dest === undefined || !options?.isWriteDestApproved?.(dest));
 
 		let result = this._matchSubCommands(parsed.subCommands, rules, isPowerShell);
+		consoleObservableLogger.debug(`evaluate(commandLine=${commandLine},options=${options}): result → ${result}`);
 		if (result !== 'denied' && this._matchesCommandLineRule(trimmed, rules.allowCommandLineRules)) {
 			result = 'approved';
 		}
@@ -308,7 +324,9 @@ export class CommandAutoApprover extends Disposable {
 
 	private _matchSubCommands(subCommands: string[], rules: IAutoApproveRules, isPowerShell: boolean): CommandApprovalResult {
 		let allApproved = true;
+		consoleObservableLogger.debug(`_matchSubCommands(subCommands=${subCommands},rules=${rules},isPowerShell=${isPowerShell}): allApproved → ${allApproved}`);
 		for (const subCommand of subCommands) {
+			consoleObservableLogger.debug(`>>> Entering _matchSubCommands(subCommands=${subCommands},rules=${rules},isPowerShell=${isPowerShell})`);
 			if (sedFileWriteParser.canHandle(subCommand)) {
 				return 'denied';
 			}
@@ -318,11 +336,13 @@ export class CommandAutoApprover extends Disposable {
 			}
 
 			const result = this._matchSingleCommand(subCommand, rules, isPowerShell);
+			consoleObservableLogger.debug(`_matchSubCommands(subCommands=${subCommands},rules=${rules},isPowerShell=${isPowerShell}): result → ${result}`);
 			if (result === 'denied') {
 				return 'denied';
 			}
 			if (result !== 'approved') {
 				allApproved = false;
+			consoleObservableLogger.debug(`<<< Exiting _matchSubCommands(subCommands=${subCommands},rules=${rules},isPowerShell=${isPowerShell})`);
 			}
 		}
 		return allApproved ? 'approved' : 'noMatch';
@@ -331,6 +351,8 @@ export class CommandAutoApprover extends Disposable {
 	private _matchSingleCommand(command: string, rules: IAutoApproveRules, isPowerShell: boolean): CommandApprovalResult {
 		// Check deny rules first
 		if (this._matchesRule(command, rules.denyRules, isPowerShell)) {
+			consoleObservableLogger.debug(`>>> Entering _matchSingleCommand(command=${command},rules=${rules},isPowerShell=${isPowerShell})`);
+			consoleObservableLogger.debug(`<<< Exiting _matchSingleCommand(command=${command},rules=${rules},isPowerShell=${isPowerShell})`);
 			return 'denied';
 		}
 
@@ -343,11 +365,14 @@ export class CommandAutoApprover extends Disposable {
 	}
 
 	private _matchesCommandLineRule(commandLine: string, rules: readonly IAutoApproveRule[]): boolean {
+		consoleObservableLogger.debug(`>>> Entering _matchesCommandLineRule(commandLine=${commandLine},rules=${rules})`);
+		consoleObservableLogger.debug(`<<< Exiting _matchesCommandLineRule(commandLine=${commandLine},rules=${rules})`);
 		return rules.some(rule => rule.regex.test(commandLine));
 	}
 
 	private _matchesRule(command: string, rules: readonly IAutoApproveRule[], isPowerShell?: boolean): boolean {
 		for (const rule of rules) {
+			consoleObservableLogger.debug(`>>> Entering _matchesRule(command=${command},rules=${rules},isPowerShell=${isPowerShell})`);
 			// PowerShell rule matching is case-insensitive, like the shell itself.
 			if ((isPowerShell ? rule.regexCaseInsensitive : rule.regex).test(command)) {
 				return true;
@@ -356,6 +381,7 @@ export class CommandAutoApprover extends Disposable {
 			// operating on the output of a command, e.g. `(Get-Content README.md) ...`.
 			if (isPowerShell && command.startsWith('(') && rule.regexCaseInsensitive.test(command.slice(1))) {
 				return true;
+			consoleObservableLogger.debug(`<<< Exiting _matchesRule(command=${command},rules=${rules},isPowerShell=${isPowerShell})`);
 			}
 		}
 		return false;
@@ -432,6 +458,7 @@ export class CommandAutoApprover extends Disposable {
 	}
 
 	private async _initTreeSitter(): Promise<void> {
+		consoleObservableLogger.debug('>>> Entering _initTreeSitter()');
 		try {
 			const resources = await getTreeSitterResources();
 
@@ -467,11 +494,13 @@ export class CommandAutoApprover extends Disposable {
 		} catch (err) {
 			this._logService.warn('[CommandAutoApprover] Failed to initialize tree-sitter', err);
 		}
+		consoleObservableLogger.debug('<<< Exiting _initTreeSitter()');
 	}
 
 	// ---- Rules --------------------------------------------------------------
 
 	private _compileRules(ruleConfig: AgentHostTerminalAutoApproveRules | undefined): IAutoApproveRules {
+		consoleObservableLogger.debug(`>>> Entering _compileRules(ruleConfig=${ruleConfig})`);
 		if (!ruleConfig) {
 			if (!this._fallbackRules) {
 				this._fallbackRules = this._compileRuleEntries(DEFAULT_TERMINAL_AUTO_APPROVE_RULES);
@@ -485,10 +514,12 @@ export class CommandAutoApprover extends Disposable {
 
 		this._cachedRuleConfig = ruleConfig;
 		this._cachedRules = this._compileRuleEntries(ruleConfig);
+		consoleObservableLogger.debug(`<<< Exiting _compileRules(ruleConfig=${ruleConfig})`);
 		return this._cachedRules;
 	}
 
 	private _compileRuleEntries(ruleConfig: Readonly<Record<string, AgentHostTerminalAutoApproveRuleValue>>): IAutoApproveRules {
+		consoleObservableLogger.debug(`>>> Entering _compileRuleEntries(ruleConfig=${ruleConfig})`);
 		const allowRules: IAutoApproveRule[] = [];
 		const denyRules: IAutoApproveRule[] = [];
 		const allowCommandLineRules: IAutoApproveRule[] = [];
@@ -521,6 +552,7 @@ export class CommandAutoApprover extends Disposable {
 			}
 		}
 
+		consoleObservableLogger.debug(`<<< Exiting _compileRuleEntries(ruleConfig=${ruleConfig})`);
 		return { allowRules, denyRules, allowCommandLineRules, denyCommandLineRules };
 	}
 }

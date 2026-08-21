@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -18,10 +19,14 @@ export class GhostText {
 		public readonly lineNumber: number,
 		public readonly parts: GhostTextPart[],
 	) {
+		consoleObservableLogger.debug(`>>> Entering constructor(lineNumber=${lineNumber},parts=${parts})`);
+		consoleObservableLogger.debug(`<<< Exiting constructor(column=${column},text=${text},preview=${preview},_inlineDecorations=${_inlineDecorations})`);
 		assertFn(() => checkAdjacentItems(parts, (p1, p2) => p1.column <= p2.column));
 	}
 
 	equals(other: GhostText): boolean {
+		consoleObservableLogger.debug(`>>> Entering equals(other=${other})`);
+		consoleObservableLogger.debug(`<<< Exiting equals(other=${other})`);
 		return this.lineNumber === other.lineNumber &&
 			this.parts.length === other.parts.length &&
 			this.parts.every((part, index) => part.equals(other.parts[index]));
@@ -31,6 +36,8 @@ export class GhostText {
 	 * Only used for testing/debugging.
 	*/
 	render(documentText: string, debug: boolean = false): string {
+		consoleObservableLogger.debug(`>>> Entering render(documentText=${documentText},debug=${debug})`);
+		consoleObservableLogger.debug(`<<< Exiting render(documentText=${documentText},debug=${debug})`);
 		return new TextEdit([
 			...this.parts.map(p => new TextReplacement(
 				Range.fromPositions(new Position(this.lineNumber, p.column)),
@@ -41,11 +48,15 @@ export class GhostText {
 
 	renderForScreenReader(lineText: string): string {
 		if (this.parts.length === 0) {
+			consoleObservableLogger.debug(`>>> Entering renderForScreenReader(lineText=${lineText})`);
+			consoleObservableLogger.debug(`<<< Exiting renderForScreenReader(lineText=${lineText})`);
+			consoleObservableLogger.debug(`<<< Exiting renderForScreenReader(_lineText=${_lineText})`);
 			return '';
 		}
 		const lastPart = this.parts[this.parts.length - 1];
 
 		const cappedLineText = lineText.substr(0, lastPart.column - 1);
+		consoleObservableLogger.debug(`renderForScreenReader(lineText=${lineText}): cappedLineText → ${cappedLineText}`);
 		const text = new TextEdit([
 			...this.parts.map(p => new TextReplacement(
 				Range.fromPositions(new Position(1, p.column)),
@@ -53,10 +64,13 @@ export class GhostText {
 			)),
 		]).applyToString(cappedLineText);
 
+		consoleObservableLogger.debug(`renderForScreenReader(lineText=${lineText}): text → ${text}`);
 		return text.substring(this.parts[0].column - 1);
 	}
 
 	isEmpty(): boolean {
+		consoleObservableLogger.debug('>>> Entering isEmpty()');
+		consoleObservableLogger.debug('<<< Exiting isEmpty()');
 		return this.parts.every(p => p.lines.length === 0);
 	}
 
@@ -159,11 +173,15 @@ export class GhostTextReplacement {
 export type GhostTextOrReplacement = GhostText | GhostTextReplacement;
 
 export function ghostTextsOrReplacementsEqual(a: readonly GhostTextOrReplacement[] | undefined, b: readonly GhostTextOrReplacement[] | undefined): boolean {
+	consoleObservableLogger.debug(`>>> Entering ghostTextsOrReplacementsEqual(a=${a},b=${b})`);
+	consoleObservableLogger.debug(`<<< Exiting ghostTextsOrReplacementsEqual(a=${a},b=${b})`);
 	return equals(a, b, ghostTextOrReplacementEquals);
 }
 
 export function ghostTextOrReplacementEquals(a: GhostTextOrReplacement | undefined, b: GhostTextOrReplacement | undefined): boolean {
 	if (a === b) {
+		consoleObservableLogger.debug(`>>> Entering ghostTextOrReplacementEquals(a=${a},b=${b})`);
+		consoleObservableLogger.debug(`<<< Exiting ghostTextOrReplacementEquals(a=${a},b=${b})`);
 		return true;
 	}
 	if (!a || !b) {

@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -26,8 +27,11 @@ export function merge(local: IUserDataProfile[], remote: ISyncUserDataProfile[] 
 	let remoteResult: { added: IUserDataProfile[]; removed: ISyncUserDataProfile[]; updated: IUserDataProfile[] } | null = { added: [], removed: [], updated: [] };
 
 	if (!remote) {
+		consoleObservableLogger.debug(`>>> Entering merge(local=${local},remote=${remote},lastSync=${lastSync},ignored=${ignored})`);
 		const added = local.filter(({ id }) => !ignored.includes(id));
 		if (added.length) {
+			consoleObservableLogger.debug(`merge(local=${local},remote=${remote},lastSync=${lastSync},ignored=${ignored}): added → ${added}`);
+			consoleObservableLogger.debug(`merge(local=${local},remote=${remote},lastSync=${lastSync},ignored=${ignored}): remoteResult.added → ${remoteResult.added}`);
 			remoteResult.added = added;
 		} else {
 			remoteResult = null;
@@ -39,14 +43,18 @@ export function merge(local: IUserDataProfile[], remote: ISyncUserDataProfile[] 
 	}
 
 	const localToRemote = compare(local, remote, ignored);
+	consoleObservableLogger.debug(`merge(local=${local},remote=${remote},lastSync=${lastSync},ignored=${ignored}): localToRemote → ${localToRemote}`);
 	if (localToRemote.added.length > 0 || localToRemote.removed.length > 0 || localToRemote.updated.length > 0) {
 
 		const baseToLocal = compare(lastSync, local, ignored);
+		consoleObservableLogger.debug(`merge(local=${local},remote=${remote},lastSync=${lastSync},ignored=${ignored}): baseToLocal → ${baseToLocal}`);
 		const baseToRemote = compare(lastSync, remote, ignored);
+		consoleObservableLogger.debug(`merge(local=${local},remote=${remote},lastSync=${lastSync},ignored=${ignored}): baseToRemote → ${baseToRemote}`);
 
 		// Remotely removed profiles
 		for (const id of baseToRemote.removed) {
 			const e = local.find(profile => profile.id === id);
+			consoleObservableLogger.debug(`merge(local=${local},remote=${remote},lastSync=${lastSync},ignored=${ignored}): e → ${e}`);
 			if (e) {
 				localResult.removed.push(e);
 			}
@@ -55,6 +63,7 @@ export function merge(local: IUserDataProfile[], remote: ISyncUserDataProfile[] 
 		// Remotely added profiles
 		for (const id of baseToRemote.added) {
 			const remoteProfile = remote.find(profile => profile.id === id)!;
+			consoleObservableLogger.debug(`merge(local=${local},remote=${remote},lastSync=${lastSync},ignored=${ignored}): remoteProfile → ${remoteProfile}`);
 			// Got added in local
 			if (baseToLocal.added.includes(id)) {
 				// Is different from local to remote
@@ -97,6 +106,7 @@ export function merge(local: IUserDataProfile[], remote: ISyncUserDataProfile[] 
 		// Locally removed profiles
 		for (const id of baseToLocal.removed) {
 			const removedProfile = remote.find(profile => profile.id === id);
+			consoleObservableLogger.debug(`merge(local=${local},remote=${remote},lastSync=${lastSync},ignored=${ignored}): removedProfile → ${removedProfile}`);
 			if (removedProfile) {
 				remoteResult.removed.push(removedProfile);
 			}
@@ -114,22 +124,29 @@ function compare(from: IUserDataProfileInfo[] | null, to: IUserDataProfileInfo[]
 	from = from ? from.filter(({ id }) => !ignoredProfiles.includes(id)) : [];
 	to = to.filter(({ id }) => !ignoredProfiles.includes(id));
 	const fromKeys = from.map(({ id }) => id);
+	consoleObservableLogger.debug(`compare(from=${from},to=${to},ignoredProfiles=${ignoredProfiles}): fromKeys → ${fromKeys}`);
 	const toKeys = to.map(({ id }) => id);
 	const added = toKeys.filter(key => !fromKeys.includes(key));
+	consoleObservableLogger.debug(`compare(from=${from},to=${to},ignoredProfiles=${ignoredProfiles}): toKeys → ${toKeys}`);
+	consoleObservableLogger.debug(`compare(from=${from},to=${to},ignoredProfiles=${ignoredProfiles}): added → ${added}`);
 	const removed = fromKeys.filter(key => !toKeys.includes(key));
 	const updated: string[] = [];
+	consoleObservableLogger.debug(`compare(from=${from},to=${to},ignoredProfiles=${ignoredProfiles}): removed → ${removed}`);
 
 	for (const { id, name, icon, useDefaultFlags } of from) {
+		consoleObservableLogger.debug(`>>> Entering compare(from=${from},to=${to},ignoredProfiles=${ignoredProfiles})`);
 		if (removed.includes(id)) {
 			continue;
 		}
 		const toProfile = to.find(p => p.id === id);
+		consoleObservableLogger.debug(`compare(from=${from},to=${to},ignoredProfiles=${ignoredProfiles}): toProfile → ${toProfile}`);
 		if (!toProfile
 			|| toProfile.name !== name
 			|| toProfile.icon !== icon
 			|| !equals(toProfile.useDefaultFlags, useDefaultFlags)
 		) {
 			updated.push(id);
+		consoleObservableLogger.debug(`<<< Exiting compare(from=${from},to=${to},ignoredProfiles=${ignoredProfiles})`);
 		}
 	}
 

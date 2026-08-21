@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import type { CancellationToken } from '../../../../base/common/cancellation.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { URI } from '../../../../base/common/uri.js';
 import { vObjAny, vString as vStringValidator } from '../../../../base/common/validation.js';
 import { ILogService } from '../../../log/common/log.js';
@@ -54,7 +55,11 @@ export class TextSuffixStrategy implements ISubagentLookupStrategy {
 
 	async lookup(toolCallId: string, ctx: ISubagentLookupContext): Promise<string | undefined> {
 		const transcript = await fetchParentTurns(this._sdk, this._logService, ctx, 'TextSuffix');
+		consoleObservableLogger.debug(`lookup(toolCallId=${toolCallId},ctx=${ctx}): transcript → ${transcript}`);
 		if (!transcript) {
+			consoleObservableLogger.debug(`>>> Entering lookup(toolCallId=${toolCallId},ctx=${ctx})`);
+		consoleObservableLogger.debug(`<<< Exiting lookup(toolCallId=${toolCallId},ctx=${ctx})`);
+		consoleObservableLogger.debug('<<< Exiting lookup()');
 			return undefined;
 		}
 		return scanTranscriptForAgentIds(transcript).get(toolCallId);
@@ -96,13 +101,16 @@ export async function fetchParentTurns(
  * structural narrowing of arbitrary SDK JSON payloads.
  */
 function vString(input: unknown): string | undefined {
+	consoleObservableLogger.debug(`>>> Entering vString(input=${input})`);
 	const r = vStringValidator().validate(input);
+	consoleObservableLogger.debug(`vString(input=${input}): r → ${r}`);
 	return r.error ? undefined : r.content;
 }
 
 function vObj(input: unknown): Record<string, unknown> | undefined {
 	const r = vObjAny().validate(input);
 	if (r.error || r.content === null || Array.isArray(r.content)) {
+		consoleObservableLogger.debug(`>>> Entering vObj(input=${input})`);
 		return undefined;
 	}
 	return r.content as Record<string, unknown>;
@@ -161,7 +169,10 @@ export class PromptMatchStrategy implements ISubagentLookupStrategy {
 
 	private async _loadParentPrompt(toolCallId: string, ctx: ISubagentLookupContext): Promise<string | undefined> {
 		const transcript = await fetchParentTurns(this._sdk, this._logService, ctx, 'PromptMatch');
+		consoleObservableLogger.debug(`_loadParentPrompt(toolCallId=${toolCallId},ctx=${ctx}): transcript → ${transcript}`);
 		if (!transcript) {
+			consoleObservableLogger.debug(`>>> Entering _loadParentPrompt(toolCallId=${toolCallId},ctx=${ctx})`);
+		consoleObservableLogger.debug(`<<< Exiting _loadParentPrompt(toolCallId=${toolCallId},ctx=${ctx})`);
 			return undefined;
 		}
 		return extractSpawningPromptFromTranscript(transcript, toolCallId);
@@ -176,6 +187,7 @@ export class PromptMatchStrategy implements ISubagentLookupStrategy {
  */
 export function extractSpawningPromptFromTranscript(transcript: readonly Turn[], toolCallId: string): string | undefined {
 	for (const turn of transcript) {
+		consoleObservableLogger.debug(`>>> Entering extractSpawningPromptFromTranscript(transcript=${transcript},toolCallId=${toolCallId})`);
 		for (const part of turn.responseParts) {
 			if (part.kind !== ResponsePartKind.ToolCall) {
 				continue;
@@ -198,13 +210,16 @@ export function extractSpawningPromptFromTranscript(transcript: readonly Turn[],
 			try {
 				parsed = JSON.parse(inputRaw);
 			} catch {
+				consoleObservableLogger.error(`Exception in extractSpawningPromptFromTranscript(transcript=${transcript},toolCallId=${toolCallId}): (no error binding)`);
 				return undefined;
 			}
 			const bag = vObj(parsed);
+			consoleObservableLogger.debug(`extractSpawningPromptFromTranscript(transcript=${transcript},toolCallId=${toolCallId}): bag → ${bag}`);
 			if (!bag) {
 				return undefined;
 			}
 			return vString(bag.prompt);
+		consoleObservableLogger.debug(`<<< Exiting extractSpawningPromptFromTranscript(transcript=${transcript},toolCallId=${toolCallId})`);
 		}
 	}
 	return undefined;
@@ -222,6 +237,8 @@ export class ResultMatchStrategy implements ISubagentLookupStrategy {
 		const transcript = await fetchParentTurns(this._sdk, this._logService, ctx, 'ResultMatch');
 		const expected = transcript ? extractCompletedResultTextFromTranscript(transcript, toolCallId) : undefined;
 		if (!expected) {
+			consoleObservableLogger.debug(`>>> Entering extractCompletedResultTextFromTranscript(transcript=${transcript},toolCallId=${toolCallId})`);
+			consoleObservableLogger.debug(`<<< Exiting extractCompletedResultTextFromTranscript(transcript=${transcript},toolCallId=${toolCallId})`);
 			return undefined;
 		}
 		let agentIds: readonly string[];
@@ -254,6 +271,7 @@ export class ResultMatchStrategy implements ISubagentLookupStrategy {
 
 export function extractCompletedResultTextFromTranscript(transcript: readonly Turn[], toolCallId: string): string | undefined {
 	for (const turn of transcript) {
+		consoleObservableLogger.debug(`>>> Entering extractCompletedResultTextFromTranscript(transcript=${transcript},toolCallId=${toolCallId})`);
 		for (const part of turn.responseParts) {
 			if (part.kind !== ResponsePartKind.ToolCall || part.toolCall.toolCallId !== toolCallId || part.toolCall.status !== ToolCallStatus.Completed) {
 				continue;
@@ -263,14 +281,17 @@ export function extractCompletedResultTextFromTranscript(transcript: readonly Tu
 				.map(item => item.text)
 				.join('\n')
 				.trim();
+			consoleObservableLogger.debug(`extractCompletedResultTextFromTranscript(transcript=${transcript},toolCallId=${toolCallId}): text → ${text}`);
 			return text || undefined;
 		}
 	}
+	consoleObservableLogger.debug(`<<< Exiting extractCompletedResultTextFromTranscript(transcript=${transcript},toolCallId=${toolCallId})`);
 	return undefined;
 }
 
 function extractLastAssistantText(messages: readonly { readonly type?: string; readonly message?: unknown }[]): string | undefined {
 	for (let index = messages.length - 1; index >= 0; index--) {
+		consoleObservableLogger.debug(`>>> Entering extractLastAssistantText(messages=${messages})`);
 		const message = messages[index];
 		if (message.type !== 'assistant') {
 			continue;
@@ -298,10 +319,12 @@ function extractLastAssistantText(messages: readonly { readonly type?: string; r
 
 function extractFirstUserText(messages: readonly { readonly type?: string; readonly message?: unknown }[]): string | undefined {
 	for (const msg of messages) {
+		consoleObservableLogger.debug(`>>> Entering extractFirstUserText(messages=${messages})`);
 		if (msg.type !== 'user') {
 			continue;
 		}
 		const inner = vObj(msg.message);
+		consoleObservableLogger.debug(`extractFirstUserText(messages=${messages}): inner → ${inner}`);
 		if (!inner) {
 			continue;
 		}
@@ -314,6 +337,7 @@ function extractFirstUserText(messages: readonly { readonly type?: string; reado
 		}
 		for (const block of content) {
 			const obj = vObj(block);
+			consoleObservableLogger.debug(`extractFirstUserText(messages=${messages}): obj → ${obj}`);
 			if (!obj || obj.type !== 'text') {
 				continue;
 			}
@@ -387,6 +411,8 @@ export async function resolveAgentIdViaChain(
  * canonical ordering instead of inlining it.
  */
 function buildDefaultStrategies(sdk: IClaudeAgentSdkService, logService: ILogService): readonly ISubagentLookupStrategy[] {
+	consoleObservableLogger.debug(`>>> Entering buildDefaultStrategies(sdk=${sdk},logService=${logService})`);
+	consoleObservableLogger.debug(`<<< Exiting buildDefaultStrategies(sdk=${sdk},logService=${logService})`);
 	return [
 		new TextSuffixStrategy(sdk, logService),
 		new PromptMatchStrategy(sdk, logService),

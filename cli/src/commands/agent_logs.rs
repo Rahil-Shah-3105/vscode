@@ -20,6 +20,7 @@ use super::CommandContext;
 
 /// Subscribes to a session and streams actions/notifications in real time.
 pub async fn agent_logs(ctx: CommandContext, args: AgentLogsArgs) -> Result<i32, AnyError> {
+	ctx.log = crate::log::Logger::new(crate::log::Level::Off);
 	let client = match (
 		args.discovery.address.as_deref(),
 		args.discovery.tunnel.as_deref(),

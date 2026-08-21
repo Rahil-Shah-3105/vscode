@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -27,6 +28,8 @@ export const WORKER_TEXT_MODEL_SYNC_CHANNEL = 'workerTextModelSync';
 export class WorkerTextModelSyncClient extends Disposable {
 
 	public static create(workerClient: IWebWorkerClient<unknown>, modelService: IModelService): WorkerTextModelSyncClient {
+		consoleObservableLogger.debug(`>>> Entering create(workerClient=${workerClient},modelService=${modelService})`);
+		consoleObservableLogger.debug(`<<< Exiting create(workerClient=${workerClient},modelService=${modelService})`);
 		return new WorkerTextModelSyncClient(
 			workerClient.getChannel<IWorkerTextModelSyncChannelServer>(WORKER_TEXT_MODEL_SYNC_CHANNEL),
 			modelService
@@ -40,18 +43,26 @@ export class WorkerTextModelSyncClient extends Disposable {
 
 	constructor(proxy: IWorkerTextModelSyncChannelServer, modelService: IModelService, keepIdleModels: boolean = false) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(proxy=${proxy},modelService=${modelService},keepIdleModels=${keepIdleModels})`);
 		this._proxy = proxy;
 		this._modelService = modelService;
+		consoleObservableLogger.debug(`constructor(proxy=${proxy},modelService=${modelService},keepIdleModels=${keepIdleModels}): this._proxy → ${this._proxy}`);
 
 		if (!keepIdleModels) {
+			consoleObservableLogger.debug(`constructor(proxy=${proxy},modelService=${modelService},keepIdleModels=${keepIdleModels}): this._modelService → ${this._modelService}`);
 			const timer = new IntervalTimer();
+			consoleObservableLogger.debug(`constructor(proxy=${proxy},modelService=${modelService},keepIdleModels=${keepIdleModels}): timer → ${timer}`);
 			timer.cancelAndSet(() => this._checkStopModelSync(), Math.round(STOP_SYNC_MODEL_DELTA_TIME_MS / 2));
 			this._register(timer);
+			consoleObservableLogger.debug(`<<< Exiting constructor(proxy=${proxy},modelService=${modelService},keepIdleModels=${keepIdleModels})`);
 		}
+		consoleObservableLogger.debug('>>> Entering constructor()');
+		consoleObservableLogger.debug('<<< Exiting constructor()');
 	}
 
 	public override dispose(): void {
 		for (const modelUrl in this._syncedModels) {
+			consoleObservableLogger.debug('>>> Entering dispose()');
 			dispose(this._syncedModels[modelUrl]);
 		}
 		this._syncedModels = Object.create(null);
@@ -61,25 +72,31 @@ export class WorkerTextModelSyncClient extends Disposable {
 
 	public ensureSyncedResources(resources: URI[], forceLargeModels: boolean = false): void {
 		for (const resource of resources) {
+			consoleObservableLogger.debug(`>>> Entering ensureSyncedResources(resources=${resources},forceLargeModels=${forceLargeModels})`);
 			const resourceStr = resource.toString();
 
+			consoleObservableLogger.debug(`ensureSyncedResources(resources=${resources},forceLargeModels=${forceLargeModels}): resourceStr → ${resourceStr}`);
 			if (!this._syncedModels[resourceStr]) {
 				this._beginModelSync(resource, forceLargeModels);
 			}
 			if (this._syncedModels[resourceStr]) {
 				this._syncedModelsLastUsedTime[resourceStr] = (new Date()).getTime();
+				consoleObservableLogger.debug(`<<< Exiting ensureSyncedResources(resources=${resources},forceLargeModels=${forceLargeModels})`);
 			}
 		}
 	}
 
 	private _checkStopModelSync(): void {
 		const currentTime = (new Date()).getTime();
+		consoleObservableLogger.debug(`_checkStopModelSync(): currentTime → ${currentTime}`);
 
 		const toRemove: string[] = [];
 		for (const modelUrl in this._syncedModelsLastUsedTime) {
+			consoleObservableLogger.debug('>>> Entering _checkStopModelSync()');
 			const elapsedTime = currentTime - this._syncedModelsLastUsedTime[modelUrl];
 			if (elapsedTime > STOP_SYNC_MODEL_DELTA_TIME_MS) {
 				toRemove.push(modelUrl);
+			consoleObservableLogger.debug('<<< Exiting _checkStopModelSync()');
 			}
 		}
 
@@ -90,7 +107,10 @@ export class WorkerTextModelSyncClient extends Disposable {
 
 	private _beginModelSync(resource: URI, forceLargeModels: boolean): void {
 		const model = this._modelService.getModel(resource);
+		consoleObservableLogger.debug(`_beginModelSync(resource=${resource},forceLargeModels=${forceLargeModels}): model → ${model}`);
 		if (!model) {
+			consoleObservableLogger.debug(`>>> Entering _beginModelSync(resource=${resource},forceLargeModels=${forceLargeModels})`);
+			consoleObservableLogger.debug(`<<< Exiting _beginModelSync(resource=${resource},forceLargeModels=${forceLargeModels})`);
 			return;
 		}
 		if (!forceLargeModels && model.isTooLargeForSyncing()) {
@@ -106,7 +126,9 @@ export class WorkerTextModelSyncClient extends Disposable {
 			versionId: model.getVersionId()
 		});
 
+		consoleObservableLogger.debug(`_beginModelSync(resource=${resource},forceLargeModels=${forceLargeModels}): modelUrl → ${modelUrl}`);
 		const toDispose = new DisposableStore();
+		consoleObservableLogger.debug(`_beginModelSync(resource=${resource},forceLargeModels=${forceLargeModels}): toDispose → ${toDispose}`);
 		toDispose.add(model.onDidChangeContent((e) => {
 			this._proxy.$acceptModelChanged(modelUrl.toString(), e);
 		}));
@@ -121,10 +143,12 @@ export class WorkerTextModelSyncClient extends Disposable {
 	}
 
 	private _stopModelSync(modelUrl: string): void {
+		consoleObservableLogger.debug(`>>> Entering _stopModelSync(modelUrl=${modelUrl})`);
 		const toDispose = this._syncedModels[modelUrl];
 		delete this._syncedModels[modelUrl];
 		delete this._syncedModelsLastUsedTime[modelUrl];
 		dispose(toDispose);
+		consoleObservableLogger.debug(`<<< Exiting _stopModelSync(modelUrl=${modelUrl})`);
 	}
 }
 
@@ -137,25 +161,35 @@ export class WorkerTextModelSyncServer implements IWorkerTextModelSyncChannelSer
 	}
 
 	public bindToServer(workerServer: IWebWorkerServer): void {
+		consoleObservableLogger.debug(`>>> Entering bindToServer(workerServer=${workerServer})`);
 		workerServer.setChannel(WORKER_TEXT_MODEL_SYNC_CHANNEL, this);
+		consoleObservableLogger.debug(`<<< Exiting bindToServer(workerServer=${workerServer})`);
 	}
 
 	public getModel(uri: string): ICommonModel | undefined {
+		consoleObservableLogger.debug(`>>> Entering getModel(uri=${uri})`);
+		consoleObservableLogger.debug(`<<< Exiting getModel(uri=${uri})`);
 		return this._models[uri];
 	}
 
 	public getModels(): ICommonModel[] {
+		consoleObservableLogger.debug('>>> Entering getModels()');
 		const all: MirrorModel[] = [];
 		Object.keys(this._models).forEach((key) => all.push(this._models[key]));
+		consoleObservableLogger.debug('<<< Exiting getModels()');
 		return all;
 	}
 
 	$acceptNewModel(data: IRawModelData): void {
+		consoleObservableLogger.debug(`>>> Entering $acceptNewModel(data=${data})`);
 		this._models[data.url] = new MirrorModel(URI.parse(data.url), data.lines, data.EOL, data.versionId);
+		consoleObservableLogger.debug(`<<< Exiting $acceptNewModel(data=${data})`);
 	}
 
 	$acceptModelChanged(uri: string, e: IModelChangedEvent): void {
 		if (!this._models[uri]) {
+			consoleObservableLogger.debug(`>>> Entering $acceptModelChanged(uri=${uri},e=${e})`);
+			consoleObservableLogger.debug(`<<< Exiting $acceptModelChanged(uri=${uri},e=${e})`);
 			return;
 		}
 		const model = this._models[uri];
@@ -164,6 +198,8 @@ export class WorkerTextModelSyncServer implements IWorkerTextModelSyncChannelSer
 
 	$acceptRemovedModel(uri: string): void {
 		if (!this._models[uri]) {
+			consoleObservableLogger.debug(`>>> Entering $acceptRemovedModel(uri=${uri})`);
+			consoleObservableLogger.debug(`<<< Exiting $acceptRemovedModel(uri=${uri})`);
 			return;
 		}
 		delete this._models[uri];
@@ -181,18 +217,23 @@ export class MirrorModel extends BaseMirrorModel implements ICommonModel {
 	}
 
 	public getValue(): string {
+		consoleObservableLogger.debug('>>> Entering getValue()');
+		consoleObservableLogger.debug('<<< Exiting getValue()');
 		return this.getText();
 	}
 
 	public findMatches(regex: RegExp): RegExpMatchArray[] {
 		const matches = [];
 		for (let i = 0; i < this._lines.length; i++) {
+			consoleObservableLogger.debug(`>>> Entering findMatches(regex=${regex})`);
 			const line = this._lines[i];
 			const offsetToAdd = this.offsetAt(new Position(i + 1, 1));
+			consoleObservableLogger.debug(`findMatches(regex=${regex}): offsetToAdd → ${offsetToAdd}`);
 			const iteratorOverMatches = line.matchAll(regex);
 			for (const match of iteratorOverMatches) {
 				if (match.index || match.index === 0) {
 					match.index = match.index + offsetToAdd;
+					consoleObservableLogger.debug(`findMatches(regex=${regex}): match.index → ${match.index}`);
 				}
 				matches.push(match);
 			}
@@ -201,14 +242,20 @@ export class MirrorModel extends BaseMirrorModel implements ICommonModel {
 	}
 
 	public getLinesContent(): string[] {
+		consoleObservableLogger.debug('>>> Entering getLinesContent()');
+		consoleObservableLogger.debug('<<< Exiting getLinesContent()');
 		return this._lines.slice(0);
 	}
 
 	public getLineCount(): number {
+		consoleObservableLogger.debug('>>> Entering getLineCount()');
+		consoleObservableLogger.debug('<<< Exiting getLineCount()');
 		return this._lines.length;
 	}
 
 	public getLineContent(lineNumber: number): string {
+		consoleObservableLogger.debug(`>>> Entering getLineContent(lineNumber=${lineNumber})`);
+		consoleObservableLogger.debug(`<<< Exiting getLineContent(lineNumber=${lineNumber})`);
 		return this._lines[lineNumber - 1];
 	}
 
@@ -222,6 +269,8 @@ export class MirrorModel extends BaseMirrorModel implements ICommonModel {
 		);
 
 		if (wordAtText) {
+			consoleObservableLogger.debug(`>>> Entering getWordAtPosition(position=${position},wordDefinition=${wordDefinition})`);
+		consoleObservableLogger.debug(`<<< Exiting getWordAtPosition(position=${position},wordDefinition=${wordDefinition})`);
 			return new Range(position.lineNumber, wordAtText.startColumn, position.lineNumber, wordAtText.endColumn);
 		}
 
@@ -230,7 +279,9 @@ export class MirrorModel extends BaseMirrorModel implements ICommonModel {
 
 	public getWordUntilPosition(position: IPosition, wordDefinition: RegExp): IWordAtPosition {
 		const wordAtPosition = this.getWordAtPosition(position, wordDefinition);
+		consoleObservableLogger.debug(`getWordUntilPosition(position=${position},wordDefinition=${wordDefinition}): wordAtPosition → ${wordAtPosition}`);
 		if (!wordAtPosition) {
+			consoleObservableLogger.debug(`>>> Entering getWordUntilPosition(position=${position},wordDefinition=${wordDefinition})`);
 			return {
 				word: '',
 				startColumn: position.column,
@@ -249,17 +300,22 @@ export class MirrorModel extends BaseMirrorModel implements ICommonModel {
 
 		const lines = this._lines;
 		const wordenize = this._wordenize.bind(this);
+		consoleObservableLogger.debug(`words(wordDefinition=${wordDefinition}): wordenize → ${wordenize}`);
 
 		let lineNumber = 0;
 		let lineText = '';
+		consoleObservableLogger.debug(`words(wordDefinition=${wordDefinition}): lineText → ${lineText}`);
 		let wordRangesIdx = 0;
+		consoleObservableLogger.debug(`words(wordDefinition=${wordDefinition}): wordRangesIdx → ${wordRangesIdx}`);
 		let wordRanges: IWordRange[] = [];
 
 		return {
 			*[Symbol.iterator]() {
+				consoleObservableLogger.debug(`>>> Entering words(wordDefinition=${wordDefinition})`);
 				while (true) {
 					if (wordRangesIdx < wordRanges.length) {
 						const value = lineText.substring(wordRanges[wordRangesIdx].start, wordRanges[wordRangesIdx].end);
+						consoleObservableLogger.debug(`words(wordDefinition=${wordDefinition}): value → ${value}`);
 						wordRangesIdx += 1;
 						yield value;
 					} else {
@@ -272,6 +328,7 @@ export class MirrorModel extends BaseMirrorModel implements ICommonModel {
 							break;
 						}
 					}
+				consoleObservableLogger.debug(`<<< Exiting words(wordDefinition=${wordDefinition})`);
 				}
 			}
 		};
@@ -280,8 +337,10 @@ export class MirrorModel extends BaseMirrorModel implements ICommonModel {
 	public getLineWords(lineNumber: number, wordDefinition: RegExp): IWordAtPosition[] {
 		const content = this._lines[lineNumber - 1];
 		const ranges = this._wordenize(content, wordDefinition);
+		consoleObservableLogger.debug(`getLineWords(lineNumber=${lineNumber},wordDefinition=${wordDefinition}): ranges → ${ranges}`);
 		const words: IWordAtPosition[] = [];
 		for (const range of ranges) {
+			consoleObservableLogger.debug(`>>> Entering getLineWords(lineNumber=${lineNumber},wordDefinition=${wordDefinition})`);
 			words.push({
 				word: content.substring(range.start, range.end),
 				startColumn: range.start + 1,
@@ -296,12 +355,15 @@ export class MirrorModel extends BaseMirrorModel implements ICommonModel {
 		let match: RegExpExecArray | null;
 
 		wordDefinition.lastIndex = 0; // reset lastIndex just to be sure
+		consoleObservableLogger.debug(`_wordenize(content=${content},wordDefinition=${wordDefinition}): wordDefinition.lastIndex → ${wordDefinition.lastIndex}`);
 
 		while (match = wordDefinition.exec(content)) {
+			consoleObservableLogger.debug(`>>> Entering _wordenize(content=${content},wordDefinition=${wordDefinition})`);
 			if (match[0].length === 0) {
 				// it did match the empty string
 				break;
 			}
+			consoleObservableLogger.debug(`<<< Exiting _wordenize(content=${content},wordDefinition=${wordDefinition})`);
 			result.push({ start: match.index, end: match.index + match[0].length });
 		}
 		return result;
@@ -310,7 +372,10 @@ export class MirrorModel extends BaseMirrorModel implements ICommonModel {
 	public getValueInRange(range: IRange): string {
 		range = this._validateRange(range);
 
+		consoleObservableLogger.debug(`getValueInRange(range=${range}): range → ${range}`);
 		if (range.startLineNumber === range.endLineNumber) {
+			consoleObservableLogger.debug(`>>> Entering getValueInRange(range=${range})`);
+			consoleObservableLogger.debug(`<<< Exiting getValueInRange(range=${range})`);
 			return this._lines[range.startLineNumber - 1].substring(range.startColumn - 1, range.endColumn - 1);
 		}
 
@@ -329,20 +394,27 @@ export class MirrorModel extends BaseMirrorModel implements ICommonModel {
 	}
 
 	public offsetAt(position: IPosition): number {
+		consoleObservableLogger.debug(`>>> Entering offsetAt(position=${position})`);
 		position = this._validatePosition(position);
 		this._ensureLineStarts();
+		consoleObservableLogger.debug(`offsetAt(position=${position}): position → ${position}`);
+		consoleObservableLogger.debug(`<<< Exiting offsetAt(position=${position})`);
 		return this._lineStarts!.getPrefixSum(position.lineNumber - 2) + (position.column - 1);
 	}
 
 	public positionAt(offset: number): IPosition {
+		consoleObservableLogger.debug(`>>> Entering positionAt(offset=${offset})`);
 		offset = Math.floor(offset);
 		offset = Math.max(0, offset);
 
+		consoleObservableLogger.debug(`positionAt(offset=${offset}): offset → ${offset}`);
 		this._ensureLineStarts();
 		const out = this._lineStarts!.getIndexOf(offset);
+		consoleObservableLogger.debug(`positionAt(offset=${offset}): out → ${out}`);
 		const lineLength = this._lines[out.index].length;
 
 		// Ensure we return a valid position
+		consoleObservableLogger.debug(`<<< Exiting positionAt(offset=${offset})`);
 		return {
 			lineNumber: 1 + out.index,
 			column: 1 + Math.min(out.remainder, lineLength)
@@ -353,11 +425,13 @@ export class MirrorModel extends BaseMirrorModel implements ICommonModel {
 
 		const start = this._validatePosition({ lineNumber: range.startLineNumber, column: range.startColumn });
 		const end = this._validatePosition({ lineNumber: range.endLineNumber, column: range.endColumn });
+		consoleObservableLogger.debug(`_validateRange(range=${range}): end → ${end}`);
 
 		if (start.lineNumber !== range.startLineNumber
 			|| start.column !== range.startColumn
 			|| end.lineNumber !== range.endLineNumber
 			|| end.column !== range.endColumn) {
+			consoleObservableLogger.debug(`>>> Entering _validateRange(range=${range})`);
 
 			return {
 				startLineNumber: start.lineNumber,
@@ -372,10 +446,14 @@ export class MirrorModel extends BaseMirrorModel implements ICommonModel {
 
 	private _validatePosition(position: IPosition): IPosition {
 		if (!Position.isIPosition(position)) {
+			consoleObservableLogger.debug(`>>> Entering _validatePosition(position=${position})`);
+			consoleObservableLogger.debug(`<<< Exiting _validatePosition(position=${position})`);
 			throw new Error('bad position');
 		}
 		let { lineNumber, column } = position;
+		consoleObservableLogger.debug(`_validatePosition(position=${position}): lineNumber → ${lineNumber}`);
 		let hasChanged = false;
+		consoleObservableLogger.debug(`_validatePosition(position=${position}): hasChanged → ${hasChanged}`);
 
 		if (lineNumber < 1) {
 			lineNumber = 1;

@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -63,6 +64,8 @@ class OnboardingPresentationRegistry implements IOnboardingPresentationRegistry 
 	register(presentation: IOnboardingPresentation): IDisposable {
 		const kind = presentation.kind;
 		if (this._presentations.has(kind)) {
+			consoleObservableLogger.debug(`>>> Entering register(presentation=${presentation})`);
+			consoleObservableLogger.debug(`<<< Exiting register(presentation=${presentation})`);
 			throw new Error(`An onboarding presentation with kind '${kind}' is already registered.`);
 		}
 		this._presentations.set(kind, presentation);
@@ -76,6 +79,8 @@ class OnboardingPresentationRegistry implements IOnboardingPresentationRegistry 
 	}
 
 	get(kind: string): IOnboardingPresentation | undefined {
+		consoleObservableLogger.debug(`>>> Entering get(kind=${kind})`);
+		consoleObservableLogger.debug(`<<< Exiting get(kind=${kind})`);
 		return this._presentations.get(kind);
 	}
 }

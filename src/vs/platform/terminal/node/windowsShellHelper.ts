@@ -10,6 +10,7 @@ import { Disposable, IDisposable } from '../../../base/common/lifecycle.js';
 import { isWindows, platform } from '../../../base/common/platform.js';
 import { GeneralShellType, TerminalShellType, WindowsShellType } from '../common/terminal.js';
 import type * as WindowsProcessTreeType from '@vscode/windows-process-tree';
+consoleObservableLogger = new ConsoleObservableLogger();
 
 export interface IWindowsShellHelper extends IDisposable {
 	readonly onShellNameChanged: Event<string>;
@@ -80,6 +81,8 @@ export class WindowsShellHelper extends Disposable implements IWindowsShellHelpe
 
 	private async _startMonitoringShell(): Promise<void> {
 		if (this._store.isDisposed) {
+			consoleObservableLogger.debug('>>> Entering _startMonitoringShell()');
+			consoleObservableLogger.debug('<<< Exiting _startMonitoringShell()');
 			return;
 		}
 		this.checkShell();
@@ -88,24 +91,30 @@ export class WindowsShellHelper extends Disposable implements IWindowsShellHelpe
 	@debounce(500)
 	async checkShell(): Promise<void> {
 		if (isWindows) {
+			consoleObservableLogger.debug('>>> Entering checkShell()');
 			// Wait to give the shell some time to actually launch a process, this
 			// could lead to a race condition but it would be recovered from when
 			// data stops and should cover the majority of cases
 			await timeout(300);
 			this.getShellName().then(title => {
 				const type = this.getShellType(title);
+				consoleObservableLogger.debug(`checkShell(): type → ${type}`);
 				if (type !== this._shellType) {
 					this._onShellTypeChanged.fire(type);
 					this._onShellNameChanged.fire(title);
 					this._shellType = type;
 					this._shellTitle = title;
+					consoleObservableLogger.debug(`checkShell(): this._shellType → ${this._shellType}`);
 				}
 			});
 		}
+		consoleObservableLogger.debug(`checkShell(): this._shellTitle → ${this._shellTitle}`);
 	}
 
 	private traverseTree(tree: WindowsProcessTreeType.IProcessTreeNode | undefined): string {
 		if (!tree) {
+			consoleObservableLogger.debug(`>>> Entering traverseTree(tree=${tree})`);
+			consoleObservableLogger.debug(`<<< Exiting traverseTree(tree=${tree})`);
 			return '';
 		}
 		// Detect npm-installed agent CLIs running inside `node.exe` by inspecting the command line
@@ -149,6 +158,8 @@ export class WindowsShellHelper extends Disposable implements IWindowsShellHelpe
 	 */
 	async getShellName(): Promise<string> {
 		if (this._store.isDisposed) {
+			consoleObservableLogger.debug('>>> Entering getShellName()');
+			consoleObservableLogger.debug('<<< Exiting getShellName()');
 			return Promise.resolve('');
 		}
 		// Prevent multiple requests at once, instead return current request
@@ -163,6 +174,7 @@ export class WindowsShellHelper extends Disposable implements IWindowsShellHelpe
 				const name = this.traverseTree(tree);
 				this._currentRequest = undefined;
 				resolve(name);
+				consoleObservableLogger.debug(`getShellName(): this._currentRequest → ${this._currentRequest}`);
 			}, windowsProcessTree.ProcessDataFlag.CommandLine);
 		});
 		return this._currentRequest;
@@ -206,6 +218,7 @@ export class WindowsShellHelper extends Disposable implements IWindowsShellHelpe
 				return WindowsShellType.Wsl;
 			default:
 				if (executable.match(/python(\d(\.\d{0,2})?)?\.exe/)) {
+				consoleObservableLogger.debug(`<<< Exiting getShellType(executable=${executable})`);
 					return GeneralShellType.Python;
 				}
 				return undefined;

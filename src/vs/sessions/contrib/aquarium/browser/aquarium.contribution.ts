@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import './media/aquarium.css';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { localize, localize2 } from '../../../../nls.js';
 import { Categories } from '../../../../platform/action/common/actionCommonCategories.js';
 import { Action2, registerAction2 } from '../../../../platform/actions/common/actions.js';
@@ -44,20 +45,27 @@ class SimulateFishFeedingStreakAction extends Action2 {
 			f1: true,
 			category: Categories.Developer,
 		});
+		consoleObservableLogger.debug('<<< Exiting constructor()');
 	}
 
 	override async run(accessor: ServicesAccessor): Promise<void> {
 		const quickInputService = accessor.get(IQuickInputService);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): quickInputService → ${quickInputService}`);
 		const aquariumService = accessor.get(IAquariumService);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): aquariumService → ${aquariumService}`);
 
 		const aliveItem = { id: 'alive', label: localize('aquarium.simulateStreak.alive', "Alive streak"), detail: localize('aquarium.simulateStreak.aliveDetail', "Show a live feeding streak in the toggle tooltip.") };
+		consoleObservableLogger.debug(`run(accessor=${accessor}): aliveItem → ${aliveItem}`);
 		const diedItem = { id: 'died', label: localize('aquarium.simulateStreak.died', "Died streak (revivable)"), detail: localize('aquarium.simulateStreak.diedDetail', "Park a died streak and offer the revival prompt.") };
+		consoleObservableLogger.debug(`run(accessor=${accessor}): diedItem → ${diedItem}`);
 		const clearItem = { id: 'clear', label: localize('aquarium.simulateStreak.clear', "Clear streak"), detail: localize('aquarium.simulateStreak.clearDetail', "Remove all streak state.") };
 
 		const scenario = await quickInputService.pick([aliveItem, diedItem, clearItem], {
 			placeHolder: localize('aquarium.simulateStreak.placeholder', "Pick a streak scenario to simulate"),
 		});
 		if (!scenario) {
+			consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor})`);
+			consoleObservableLogger.debug(`<<< Exiting run(accessor=${accessor})`);
 			return;
 		}
 
@@ -71,12 +79,14 @@ class SimulateFishFeedingStreakAction extends Action2 {
 			prompt: localize('aquarium.simulateStreak.countPrompt', "How many days should the streak be?"),
 			validateInput: async (value) => {
 				const n = Number(value);
+				consoleObservableLogger.debug(`run(accessor=${accessor}): n → ${n}`);
 				return (!Number.isInteger(n) || n <= 0)
 					? localize('aquarium.simulateStreak.countInvalid', "Enter a whole number greater than 0.")
 					: undefined;
 			},
 		});
 		if (raw === undefined) {
+			consoleObservableLogger.debug(`run(accessor=${accessor}): raw → ${raw}`);
 			return;
 		}
 

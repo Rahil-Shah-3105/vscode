@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import * as strings from '../../../../base/common/strings.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { Range } from '../../core/range.js';
 import { ITextModel } from '../../model.js';
 import { ILanguageConfigurationService } from '../languageConfigurationRegistry.js';
@@ -29,6 +30,7 @@ export class ProcessedIndentRulesSupport {
 		indentRulesSupport: IndentRulesSupport,
 		languageConfigurationService: ILanguageConfigurationService
 	) {
+		consoleObservableLogger.debug(`>>> Entering constructor(model=${model},indentRulesSupport=${indentRulesSupport},languageConfigurationService=${languageConfigurationService})`);
 		this._indentRulesSupport = indentRulesSupport;
 		this._indentationLineProcessor = new IndentationLineProcessor(model, languageConfigurationService);
 	}
@@ -37,7 +39,10 @@ export class ProcessedIndentRulesSupport {
 	 * Apply the new indentation and return whether the indentation level should be increased after the given line number
 	 */
 	public shouldIncrease(lineNumber: number, newIndentation?: string): boolean {
+		consoleObservableLogger.debug(`>>> Entering shouldIncrease(lineNumber=${lineNumber},newIndentation=${newIndentation})`);
 		const processedLine = this._indentationLineProcessor.getProcessedLine(lineNumber, newIndentation);
+		consoleObservableLogger.debug(`shouldIncrease(lineNumber=${lineNumber},newIndentation=${newIndentation}): processedLine → ${processedLine}`);
+		consoleObservableLogger.debug(`<<< Exiting shouldIncrease(lineNumber=${lineNumber},newIndentation=${newIndentation})`);
 		return this._indentRulesSupport.shouldIncrease(processedLine);
 	}
 
@@ -45,7 +50,10 @@ export class ProcessedIndentRulesSupport {
 	 * Apply the new indentation and return whether the indentation level should be decreased after the given line number
 	 */
 	public shouldDecrease(lineNumber: number, newIndentation?: string): boolean {
+		consoleObservableLogger.debug(`>>> Entering shouldDecrease(lineNumber=${lineNumber},newIndentation=${newIndentation})`);
 		const processedLine = this._indentationLineProcessor.getProcessedLine(lineNumber, newIndentation);
+		consoleObservableLogger.debug(`shouldDecrease(lineNumber=${lineNumber},newIndentation=${newIndentation}): processedLine → ${processedLine}`);
+		consoleObservableLogger.debug(`<<< Exiting shouldDecrease(lineNumber=${lineNumber},newIndentation=${newIndentation})`);
 		return this._indentRulesSupport.shouldDecrease(processedLine);
 	}
 
@@ -53,7 +61,10 @@ export class ProcessedIndentRulesSupport {
 	 * Apply the new indentation and return whether the indentation level should remain unchanged at the given line number
 	 */
 	public shouldIgnore(lineNumber: number, newIndentation?: string): boolean {
+		consoleObservableLogger.debug(`>>> Entering shouldIgnore(lineNumber=${lineNumber},newIndentation=${newIndentation})`);
 		const processedLine = this._indentationLineProcessor.getProcessedLine(lineNumber, newIndentation);
+		consoleObservableLogger.debug(`shouldIgnore(lineNumber=${lineNumber},newIndentation=${newIndentation}): processedLine → ${processedLine}`);
+		consoleObservableLogger.debug(`<<< Exiting shouldIgnore(lineNumber=${lineNumber},newIndentation=${newIndentation})`);
 		return this._indentRulesSupport.shouldIgnore(processedLine);
 	}
 
@@ -61,7 +72,10 @@ export class ProcessedIndentRulesSupport {
 	 * Apply the new indentation and return whether the indentation level should increase on the line after the given line number
 	 */
 	public shouldIndentNextLine(lineNumber: number, newIndentation?: string): boolean {
+		consoleObservableLogger.debug(`>>> Entering shouldIndentNextLine(lineNumber=${lineNumber},newIndentation=${newIndentation})`);
 		const processedLine = this._indentationLineProcessor.getProcessedLine(lineNumber, newIndentation);
+		consoleObservableLogger.debug(`shouldIndentNextLine(lineNumber=${lineNumber},newIndentation=${newIndentation}): processedLine → ${processedLine}`);
+		consoleObservableLogger.debug(`<<< Exiting shouldIndentNextLine(lineNumber=${lineNumber},newIndentation=${newIndentation})`);
 		return this._indentRulesSupport.shouldIndentNextLine(processedLine);
 	}
 
@@ -83,8 +97,10 @@ export class IndentationContextProcessor {
 		model: ITextModel,
 		languageConfigurationService: ILanguageConfigurationService
 	) {
+		consoleObservableLogger.debug(`>>> Entering constructor(model=${model},languageConfigurationService=${languageConfigurationService})`);
 		this.model = model;
 		this.indentationLineProcessor = new IndentationLineProcessor(model, languageConfigurationService);
+		consoleObservableLogger.debug(`<<< Exiting constructor(model=${model},languageConfigurationService=${languageConfigurationService})`);
 	}
 
 	/**
@@ -107,9 +123,12 @@ export class IndentationContextProcessor {
 		const scopedLineTokens = createScopedLineTokens(lineTokens, range.startColumn - 1);
 		let slicedTokens: IViewLineTokens;
 		if (isLanguageDifferentFromLineStart(this.model, range.getStartPosition())) {
+			consoleObservableLogger.debug(`>>> Entering _getProcessedTokensBeforeRange(range=${range})`);
 			const columnIndexWithinScope = (range.startColumn - 1) - scopedLineTokens.firstCharOffset;
 			const firstCharacterOffset = scopedLineTokens.firstCharOffset;
+			consoleObservableLogger.debug(`_getProcessedTokensBeforeRange(range=${range}): columnIndexWithinScope → ${columnIndexWithinScope}`);
 			const lastCharacterOffset = firstCharacterOffset + columnIndexWithinScope;
+			consoleObservableLogger.debug(`<<< Exiting _getProcessedTokensBeforeRange(range=${range})`);
 			slicedTokens = lineTokens.sliceAndInflate(firstCharacterOffset, lastCharacterOffset, 0);
 		} else {
 			const columnWithinLine = range.startColumn - 1;
@@ -120,6 +139,7 @@ export class IndentationContextProcessor {
 	}
 
 	private _getProcessedTokensAfterRange(range: Range): IViewLineTokens {
+		consoleObservableLogger.debug(`>>> Entering _getProcessedTokensAfterRange(range=${range})`);
 		const position: Position = range.isEmpty() ? range.getStartPosition() : range.getEndPosition();
 		this.model.tokenization.forceTokenization(position.lineNumber);
 		const lineTokens = this.model.tokenization.getLineTokens(position.lineNumber);
@@ -127,17 +147,23 @@ export class IndentationContextProcessor {
 		const columnIndexWithinScope = position.column - 1 - scopedLineTokens.firstCharOffset;
 		const firstCharacterOffset = scopedLineTokens.firstCharOffset + columnIndexWithinScope;
 		const lastCharacterOffset = scopedLineTokens.firstCharOffset + scopedLineTokens.getLineLength();
+		consoleObservableLogger.debug(`_getProcessedTokensAfterRange(range=${range}): lastCharacterOffset → ${lastCharacterOffset}`);
 		const slicedTokens = lineTokens.sliceAndInflate(firstCharacterOffset, lastCharacterOffset, 0);
 		const processedTokens = this.indentationLineProcessor.getProcessedTokens(slicedTokens);
+		consoleObservableLogger.debug(`<<< Exiting _getProcessedTokensAfterRange(range=${range})`);
 		return processedTokens;
 	}
 
 	private _getProcessedPreviousLineTokens(range: Range): IViewLineTokens {
 		const getScopedLineTokensAtEndColumnOfLine = (lineNumber: number): ScopedLineTokens => {
+			consoleObservableLogger.debug(`>>> Entering _getProcessedPreviousLineTokens(range=${range})`);
 			this.model.tokenization.forceTokenization(lineNumber);
+			consoleObservableLogger.debug(`>>> Entering getScopedLineTokensAtEndColumnOfLine(lineNumber=${lineNumber})`);
 			const lineTokens = this.model.tokenization.getLineTokens(lineNumber);
 			const endColumnOfLine = this.model.getLineMaxColumn(lineNumber) - 1;
+			consoleObservableLogger.debug(`getScopedLineTokensAtEndColumnOfLine(lineNumber=${lineNumber}): endColumnOfLine → ${endColumnOfLine}`);
 			const scopedLineTokensAtEndColumn = createScopedLineTokens(lineTokens, endColumnOfLine);
+			consoleObservableLogger.debug(`<<< Exiting _getProcessedPreviousLineTokens(range=${range})`);
 			return scopedLineTokensAtEndColumn;
 		};
 
@@ -182,14 +208,19 @@ class IndentationLineProcessor {
 	 */
 	getProcessedLine(lineNumber: number, newIndentation?: string): string {
 		const replaceIndentation = (line: string, newIndentation: string): string => {
+			consoleObservableLogger.debug(`>>> Entering getProcessedLine(lineNumber=${lineNumber},newIndentation=${newIndentation})`);
 			const currentIndentation = strings.getLeadingWhitespace(line);
+			consoleObservableLogger.debug(`>>> Entering replaceIndentation(line=${line},newIndentation=${newIndentation})`);
 			const adjustedLine = newIndentation + line.substring(currentIndentation.length);
+			consoleObservableLogger.debug(`replaceIndentation(line=${line},newIndentation=${newIndentation}): adjustedLine → ${adjustedLine}`);
+			consoleObservableLogger.debug(`<<< Exiting getProcessedLine(lineNumber=${lineNumber},newIndentation=${newIndentation})`);
 			return adjustedLine;
 		};
 
 		this.model.tokenization.forceTokenization?.(lineNumber);
 		const tokens = this.model.tokenization.getLineTokens(lineNumber);
 		let processedLine = this.getProcessedTokens(tokens).getLineContent();
+		consoleObservableLogger.debug(`getProcessedLine(lineNumber=${lineNumber},newIndentation=${newIndentation}): processedLine → ${processedLine}`);
 		if (newIndentation !== undefined) {
 			processedLine = replaceIndentation(processedLine, newIndentation);
 		}
@@ -226,11 +257,14 @@ class IndentationLineProcessor {
 }
 
 export function isLanguageDifferentFromLineStart(model: ITextModel, position: Position): boolean {
+	consoleObservableLogger.debug(`>>> Entering isLanguageDifferentFromLineStart(model=${model},position=${position})`);
 	model.tokenization.forceTokenization(position.lineNumber);
 	const lineTokens = model.tokenization.getLineTokens(position.lineNumber);
 	const scopedLineTokens = createScopedLineTokens(lineTokens, position.column - 1);
 	const doesScopeStartAtOffsetZero = scopedLineTokens.firstCharOffset === 0;
 	const isScopedLanguageEqualToFirstLanguageOnLine = lineTokens.getLanguageId(0) === scopedLineTokens.languageId;
+	consoleObservableLogger.debug(`isLanguageDifferentFromLineStart(model=${model},position=${position}): isScopedLanguageEqualToFirstLanguageOnLine → ${isScopedLanguageEqualToFirstLanguageOnLine}`);
 	const languageIsDifferentFromLineStart = !doesScopeStartAtOffsetZero && !isScopedLanguageEqualToFirstLanguageOnLine;
+	consoleObservableLogger.debug(`<<< Exiting isLanguageDifferentFromLineStart(model=${model},position=${position})`);
 	return languageIsDifferentFromLineStart;
 }

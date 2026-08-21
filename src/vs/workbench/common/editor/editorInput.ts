@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -134,6 +135,8 @@ export abstract class EditorInput extends AbstractEditorInput {
 	 */
 	hasCapability(capability: EditorInputCapabilities): boolean {
 		if (capability === EditorInputCapabilities.None) {
+			consoleObservableLogger.debug(`>>> Entering hasCapability(capability=${capability})`);
+		consoleObservableLogger.debug(`<<< Exiting hasCapability(capability=${capability})`);
 			return this.capabilities === EditorInputCapabilities.None;
 		}
 
@@ -141,6 +144,8 @@ export abstract class EditorInput extends AbstractEditorInput {
 	}
 
 	isReadonly(): boolean | IMarkdownString {
+		consoleObservableLogger.debug('>>> Entering isReadonly()');
+		consoleObservableLogger.debug('<<< Exiting isReadonly()');
 		return this.hasCapability(EditorInputCapabilities.Readonly);
 	}
 
@@ -148,6 +153,8 @@ export abstract class EditorInput extends AbstractEditorInput {
 	 * Returns the display name of this input.
 	 */
 	getName(): string {
+		consoleObservableLogger.debug('>>> Entering getName()');
+		consoleObservableLogger.debug('<<< Exiting getName()');
 		return `Editor ${this.typeId}`;
 	}
 
@@ -155,6 +162,8 @@ export abstract class EditorInput extends AbstractEditorInput {
 	 * Returns the display description of this input.
 	 */
 	getDescription(verbosity?: Verbosity): string | undefined {
+		consoleObservableLogger.debug(`>>> Entering getDescription(verbosity=${verbosity})`);
+		consoleObservableLogger.debug(`<<< Exiting getDescription(verbosity=${verbosity})`);
 		return undefined;
 	}
 
@@ -162,6 +171,8 @@ export abstract class EditorInput extends AbstractEditorInput {
 	 * Returns the display title of this input.
 	 */
 	getTitle(verbosity?: Verbosity): string {
+		consoleObservableLogger.debug(`>>> Entering getTitle(verbosity=${verbosity})`);
+		consoleObservableLogger.debug(`<<< Exiting getTitle(verbosity=${verbosity})`);
 		return this.getName();
 	}
 
@@ -169,6 +180,8 @@ export abstract class EditorInput extends AbstractEditorInput {
 	 * Returns the extra classes to apply to the label of this input.
 	 */
 	getLabelExtraClasses(): string[] {
+		consoleObservableLogger.debug('>>> Entering getLabelExtraClasses()');
+		consoleObservableLogger.debug('<<< Exiting getLabelExtraClasses()');
 		return [];
 	}
 
@@ -176,6 +189,8 @@ export abstract class EditorInput extends AbstractEditorInput {
 	 * Returns the aria label to be read out by a screen reader.
 	 */
 	getAriaLabel(): string {
+		consoleObservableLogger.debug('>>> Entering getAriaLabel()');
+		consoleObservableLogger.debug('<<< Exiting getAriaLabel()');
 		return this.getTitle(Verbosity.SHORT);
 	}
 
@@ -184,6 +199,8 @@ export abstract class EditorInput extends AbstractEditorInput {
 	 * If undefined, the default icon will be used.
 	 */
 	getIcon(): ThemeIcon | URI | undefined {
+		consoleObservableLogger.debug('>>> Entering getIcon()');
+		consoleObservableLogger.debug('<<< Exiting getIcon()');
 		return undefined;
 	}
 
@@ -193,11 +210,13 @@ export abstract class EditorInput extends AbstractEditorInput {
 	 * Subclasses should extend if they can contribute.
 	 */
 	getTelemetryDescriptor(): { [key: string]: unknown } {
+		consoleObservableLogger.debug('>>> Entering getTelemetryDescriptor()');
 		/* __GDPR__FRAGMENT__
 			"EditorTelemetryDescriptor" : {
 				"typeId" : { "classification": "SystemMetaData", "purpose": "FeatureInsight" }
 			}
 		*/
+		consoleObservableLogger.debug('<<< Exiting getTelemetryDescriptor()');
 		return { typeId: this.typeId };
 	}
 
@@ -205,6 +224,8 @@ export abstract class EditorInput extends AbstractEditorInput {
 	 * Returns if this input is dirty or not.
 	 */
 	isDirty(): boolean {
+		consoleObservableLogger.debug('>>> Entering isDirty()');
+		consoleObservableLogger.debug('<<< Exiting isDirty()');
 		return false;
 	}
 
@@ -212,6 +233,8 @@ export abstract class EditorInput extends AbstractEditorInput {
 	 * Returns if the input has unsaved changes.
 	 */
 	isModified(): boolean {
+		consoleObservableLogger.debug('>>> Entering isModified()');
+		consoleObservableLogger.debug('<<< Exiting isModified()');
 		return this.isDirty();
 	}
 
@@ -222,6 +245,8 @@ export abstract class EditorInput extends AbstractEditorInput {
 	 * the save is scheduled to happen anyway.
 	 */
 	isSaving(): boolean {
+		consoleObservableLogger.debug('>>> Entering isSaving()');
+		consoleObservableLogger.debug('<<< Exiting isSaving()');
 		return false;
 	}
 
@@ -234,6 +259,8 @@ export abstract class EditorInput extends AbstractEditorInput {
 	 * input is resolved as part of it.
 	 */
 	async resolve(): Promise<IDisposable | null> {
+		consoleObservableLogger.debug('>>> Entering resolve()');
+		consoleObservableLogger.debug('<<< Exiting resolve()');
 		return null;
 	}
 
@@ -247,6 +274,8 @@ export abstract class EditorInput extends AbstractEditorInput {
 	 * failed or was canceled.
 	 */
 	async save(group: GroupIdentifier, options?: ISaveOptions): Promise<EditorInput | IUntypedEditorInput | undefined> {
+		consoleObservableLogger.debug(`>>> Entering save(group=${group},options=${options})`);
+		consoleObservableLogger.debug(`<<< Exiting save(group=${group},options=${options})`);
 		return this;
 	}
 
@@ -260,6 +289,8 @@ export abstract class EditorInput extends AbstractEditorInput {
 	 * failed or was canceled.
 	 */
 	async saveAs(group: GroupIdentifier, options?: ISaveOptions): Promise<EditorInput | IUntypedEditorInput | undefined> {
+		consoleObservableLogger.debug(`>>> Entering saveAs(group=${group},options=${options})`);
+		consoleObservableLogger.debug(`<<< Exiting saveAs(group=${group},options=${options})`);
 		return this;
 	}
 
@@ -277,6 +308,8 @@ export abstract class EditorInput extends AbstractEditorInput {
 	 * current one with that editor and optional options.
 	 */
 	async rename(group: GroupIdentifier, target: URI): Promise<IMoveResult | undefined> {
+		consoleObservableLogger.debug(`>>> Entering rename(group=${group},target=${target})`);
+		consoleObservableLogger.debug(`<<< Exiting rename(group=${group},target=${target})`);
 		return undefined;
 	}
 
@@ -284,6 +317,8 @@ export abstract class EditorInput extends AbstractEditorInput {
 	 * Returns a copy of the current editor input. Used when we can't just reuse the input
 	 */
 	copy(): EditorInput {
+		consoleObservableLogger.debug('>>> Entering copy()');
+		consoleObservableLogger.debug('<<< Exiting copy()');
 		return this;
 	}
 
@@ -297,6 +332,8 @@ export abstract class EditorInput extends AbstractEditorInput {
 	 * moved.
 	 */
 	canMove(sourceGroup: GroupIdentifier, targetGroup: GroupIdentifier): true | string {
+		consoleObservableLogger.debug(`>>> Entering canMove(sourceGroup=${sourceGroup},targetGroup=${targetGroup})`);
+		consoleObservableLogger.debug(`<<< Exiting canMove(sourceGroup=${sourceGroup},targetGroup=${targetGroup})`);
 		return true;
 	}
 
@@ -307,6 +344,8 @@ export abstract class EditorInput extends AbstractEditorInput {
 	 * @returns `true` if the editor can be reopened after being closed.
 	 */
 	canReopen(): boolean {
+		consoleObservableLogger.debug('>>> Entering canReopen()');
+		consoleObservableLogger.debug('<<< Exiting canReopen()');
 		return true;
 	}
 
@@ -317,6 +356,8 @@ export abstract class EditorInput extends AbstractEditorInput {
 
 		// Typed inputs: via  === check
 		if (isEditorInput(otherInput)) {
+			consoleObservableLogger.debug(`>>> Entering matches(otherInput=${otherInput})`);
+			consoleObservableLogger.debug(`<<< Exiting matches(otherInput=${otherInput})`);
 			return this === otherInput;
 		}
 
@@ -339,6 +380,8 @@ export abstract class EditorInput extends AbstractEditorInput {
 	 * for the editor to open in.
 	 */
 	prefersEditorPane<T extends IEditorDescriptor<IEditorPane>>(editorPanes: T[]): T | undefined {
+		consoleObservableLogger.debug(`>>> Entering prefersEditorPane(editorPanes=${editorPanes})`);
+		consoleObservableLogger.debug(`<<< Exiting prefersEditorPane(editorPanes=${editorPanes})`);
 		return editorPanes.at(0);
 	}
 
@@ -350,6 +393,8 @@ export abstract class EditorInput extends AbstractEditorInput {
 	 * May return `undefined` if an untyped representation is not supported.
 	 */
 	toUntyped(options?: IUntypedEditorOptions): IUntypedEditorInput | undefined {
+		consoleObservableLogger.debug(`>>> Entering toUntyped(options=${options})`);
+		consoleObservableLogger.debug(`<<< Exiting toUntyped(options=${options})`);
 		return undefined;
 	}
 
@@ -357,11 +402,15 @@ export abstract class EditorInput extends AbstractEditorInput {
 	 * Returns if this editor is disposed.
 	 */
 	isDisposed(): boolean {
+		consoleObservableLogger.debug('>>> Entering isDisposed()');
+		consoleObservableLogger.debug('<<< Exiting isDisposed()');
 		return this._store.isDisposed;
 	}
 
 	override dispose(): void {
 		if (!this.isDisposed()) {
+			consoleObservableLogger.debug('>>> Entering dispose()');
+			consoleObservableLogger.debug('<<< Exiting dispose()');
 			this._onWillDispose.fire();
 		}
 

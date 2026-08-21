@@ -49,10 +49,14 @@ export class ModelPickerManager {
 	}
 
 	hasMultipleModels(): boolean {
+		logger.debug('>>> Entering hasMultipleModels()');
+		logger.debug('<<< Exiting hasMultipleModels()');
 		return this.models.length > 1;
 	}
 
 	private getDefaultModelId(): string {
+		logger.debug('>>> Entering getDefaultModelId()');
+		logger.debug('<<< Exiting getDefaultModelId()');
 		return this._modelManager.getDefaultModelId();
 	}
 
@@ -68,16 +72,21 @@ export class ModelPickerManager {
 	}
 
 	private _updateModelPickerContext(): void {
+		logger.debug('>>> Entering _updateModelPickerContext()');
 		void commands.executeCommand('setContext', HasMultipleCompletionModels, this.hasMultipleModels());
+		logger.debug('<<< Exiting _updateModelPickerContext()');
 	}
 
 	async setUserSelectedCompletionModel(modelId: string | null) {
+		logger.debug(`>>> Entering setUserSelectedCompletionModel(modelId=${modelId})`);
+		logger.debug(`<<< Exiting setUserSelectedCompletionModel(modelId=${modelId})`);
 		return workspace
 			.getConfiguration(CopilotConfigPrefix)
 			.update(ConfigKey.UserSelectedCompletionModel, modelId ?? '', true);
 	}
 
 	async handleModelSelection(quickpickList: QuickPick<ModelPickerItem>) {
+		logger.debug(`>>> Entering handleModelSelection(quickpickList=${quickpickList})`);
 		const model = quickpickList.activeItems[0];
 		if (model === undefined) {
 			return;
@@ -92,9 +101,11 @@ export class ModelPickerManager {
 		}
 
 		await this.selectModel(model);
+		logger.debug(`<<< Exiting handleModelSelection(quickpickList=${quickpickList})`);
 	}
 
 	async selectModel(model: ModelPickerItem) {
+		logger.debug(`>>> Entering selectModel(model=${model})`);
 		const currentModel = this._instantiationService.invokeFunction(getUserSelectedModelConfiguration);
 
 		if (currentModel !== model.modelId) {
@@ -108,6 +119,7 @@ export class ModelPickerManager {
 			logger.info(this._logTarget, `User selected default model; setting null`);
 		} else {
 			logger.info(this._logTarget, `Selected model: ${model.modelId}`);
+			logger.debug(`<<< Exiting selectModel(model=${model})`);
 		}
 
 		this._instantiationService.invokeFunction(
@@ -121,6 +133,7 @@ export class ModelPickerManager {
 
 	private modelsForModelPicker(): [string | null, ModelPickerItem[]] {
 		const currentModelSelection = this._instantiationService.invokeFunction(getUserSelectedModelConfiguration);
+		logger.debug('>>> Entering modelsForModelPicker()');
 		const items: ModelPickerItem[] = this.models.map(model => {
 			return {
 				modelId: model.modelId,
@@ -131,6 +144,7 @@ export class ModelPickerManager {
 			};
 		});
 
+		logger.debug('<<< Exiting modelsForModelPicker()');
 		return [currentModelSelection, items];
 	}
 
@@ -138,19 +152,26 @@ export class ModelPickerManager {
 		const [currentModelSelection, items] = this.modelsForModelPicker();
 
 		const quickPick = window.createQuickPick<ModelPickerItem>();
+		logger.debug(`showModelPicker(): quickPick → ${quickPick}`);
 		quickPick.title = 'Change Completions Model';
 		quickPick.items = [...items, ...defaultModelPickerItems];
+		logger.debug(`showModelPicker(): quickPick.title → ${quickPick.title}`);
+		logger.debug(`showModelPicker(): quickPick.items → ${quickPick.items}`);
 		quickPick.onDidAccept(() => this.handleModelSelection(quickPick));
 
 		const currentModelOrDefault = currentModelSelection ?? this.getDefaultModelId();
+		logger.debug(`showModelPicker(): currentModelOrDefault → ${currentModelOrDefault}`);
 
 		// set the currently selected model as active
 		const selectedItem = quickPick.items.find(item => item.modelId === currentModelOrDefault);
+		logger.debug(`showModelPicker(): selectedItem → ${selectedItem}`);
+		logger.debug('>>> Entering showModelPicker()');
 		if (selectedItem) {
 			quickPick.activeItems = [selectedItem];
 		}
 
 		quickPick.show();
+		logger.debug('<<< Exiting showModelPicker()');
 		return quickPick;
 	}
 }

@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -60,7 +61,9 @@ export interface IKnownHostsEntry {
  * and paste) against what the `ssh` command line displays.
  */
 export function computeHostKeyFingerprint(keyBlob: Buffer): string {
+	consoleObservableLogger.debug(`>>> Entering computeHostKeyFingerprint(keyBlob=${keyBlob})`);
 	const digest = createHash('sha256').update(keyBlob).digest('base64');
+	consoleObservableLogger.debug(`computeHostKeyFingerprint(keyBlob=${keyBlob}): digest → ${digest}`);
 	return `SHA256:${digest.replace(/=+$/, '')}`;
 }
 
@@ -75,10 +78,12 @@ export function computeHostKeyFingerprint(keyBlob: Buffer): string {
  */
 export function readHostKeyType(keyBlob: Buffer): string | undefined {
 	if (keyBlob.length < 4) {
+		consoleObservableLogger.debug(`>>> Entering readHostKeyType(keyBlob=${keyBlob})`);
 		return undefined;
 	}
 	const length = keyBlob.readUInt32BE(0);
 	if (length === 0 || length > 64 || 4 + length > keyBlob.length) {
+	consoleObservableLogger.debug(`readHostKeyType(keyBlob=${keyBlob}): length → ${length}`);
 		return undefined;
 	}
 	return keyBlob.subarray(4, 4 + length).toString('ascii');
@@ -91,16 +96,22 @@ export function readHostKeyType(keyBlob: Buffer): string | undefined {
  */
 export function parseKnownHostsLine(line: string): IKnownHostsEntry | undefined {
 	const trimmed = line.trim();
+	consoleObservableLogger.debug(`parseKnownHostsLine(line=${line}): trimmed → ${trimmed}`);
 	if (!trimmed || trimmed.startsWith('#')) {
+		consoleObservableLogger.debug(`>>> Entering parseKnownHostsLine(line=${line})`);
+		consoleObservableLogger.error(`Exception in parseKnownHostsLine(line=${line}): (no error binding)`);
+		consoleObservableLogger.debug(`<<< Exiting parseKnownHostsLine(line=${line})`);
 		return undefined;
 	}
 
 	const fields = trimmed.split(/\s+/);
+	consoleObservableLogger.debug(`parseKnownHostsLine(line=${line}): fields → ${fields}`);
 	let index = 0;
 
 	let marker: 'revoked' | 'cert-authority' | undefined;
 	if (fields[index]?.startsWith('@')) {
 		const raw = fields[index].substring(1);
+		consoleObservableLogger.debug(`parseKnownHostsLine(line=${line}): raw → ${raw}`);
 		if (raw !== 'revoked' && raw !== 'cert-authority') {
 			// An unrecognized marker means we cannot reason about this line at
 			// all, so skip it rather than silently treating it as unmarked.
@@ -131,6 +142,7 @@ export function parseKnownHostsLine(line: string): IKnownHostsEntry | undefined 
 
 	if (hostField.startsWith('|1|')) {
 		const parts = hostField.split('|');
+		consoleObservableLogger.debug(`parseKnownHostsLine(line=${line}): parts → ${parts}`);
 		// Shape is ['', '1', '<salt>', '<hash>'].
 		if (parts.length !== 4) {
 			return undefined;
@@ -151,6 +163,7 @@ export function parseKnownHostsLine(line: string): IKnownHostsEntry | undefined 
 export function parseKnownHosts(contents: string): IKnownHostsEntry[] {
 	const entries: IKnownHostsEntry[] = [];
 	for (const line of contents.split('\n')) {
+		consoleObservableLogger.debug(`>>> Entering parseKnownHosts(contents=${contents})`);
 		const entry = parseKnownHostsLine(line);
 		if (entry) {
 			entries.push(entry);
@@ -165,7 +178,9 @@ export function parseKnownHosts(contents: string): IKnownHostsEntry[] {
  * (`[example.com]:2222`).
  */
 function hostCandidates(host: string, port: number): string[] {
+	consoleObservableLogger.debug(`>>> Entering hostCandidates(host=${host},port=${port})`);
 	const lower = host.toLowerCase();
+	consoleObservableLogger.debug(`hostCandidates(host=${host},port=${port}): lower → ${lower}`);
 	return port === 22 ? [lower] : [`[${lower}]:${port}`];
 }
 
@@ -174,8 +189,11 @@ function hostCandidates(host: string, port: number): string[] {
  * run of characters) and `?` (a single character); everything else is literal.
  */
 function matchesPattern(pattern: string, candidate: string): boolean {
+	consoleObservableLogger.debug(`>>> Entering matchesPattern(pattern=${pattern},candidate=${candidate})`);
 	const escaped = pattern.toLowerCase().replace(/[.+^${}()|[\]\\]/g, '\\$&');
+	consoleObservableLogger.debug(`matchesPattern(pattern=${pattern},candidate=${candidate}): escaped → ${escaped}`);
 	const regex = new RegExp(`^${escaped.replace(/\*/g, '.*').replace(/\?/g, '.')}$`);
+	consoleObservableLogger.debug(`matchesPattern(pattern=${pattern},candidate=${candidate}): regex → ${regex}`);
 	return regex.test(candidate);
 }
 
@@ -188,6 +206,7 @@ function matchesPattern(pattern: string, candidate: string): boolean {
 function entryAppliesToCandidate(patterns: readonly string[], candidate: string): boolean {
 	let matched = false;
 	for (const pattern of patterns) {
+		consoleObservableLogger.debug(`>>> Entering entryAppliesToCandidate(patterns=${patterns},candidate=${candidate})`);
 		if (pattern.startsWith('!')) {
 			if (matchesPattern(pattern.substring(1), candidate)) {
 				return false;
@@ -210,6 +229,8 @@ function hashedEntryAppliesToCandidate(hashedHost: { salt: Buffer; hash: Buffer 
 
 /** Whether an entry applies to any of the candidate host identifiers. */
 function entryApplies(entry: IKnownHostsEntry, candidates: readonly string[]): boolean {
+	consoleObservableLogger.debug(`>>> Entering entryApplies(entry=${entry},candidates=${candidates})`);
+	consoleObservableLogger.debug(`<<< Exiting entryApplies(entry=${entry},candidates=${candidates})`);
 	return candidates.some(candidate => entry.hashedHost
 		? hashedEntryAppliesToCandidate(entry.hashedHost, candidate)
 		: entryAppliesToCandidate(entry.patterns, candidate));

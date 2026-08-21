@@ -5,6 +5,7 @@
 
 import { join } from 'path';
 import * as vscode from 'vscode';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { bulkhead } from 'cockatiel';
 import { promises as fs } from 'fs';
 
@@ -113,8 +114,11 @@ export class ImportGraph implements vscode.TestRelatedCodeProvider {
 	}
 
 	public didChange(uri: vscode.Uri, deleted: boolean) {
+		consoleObservableLogger.debug(`>>> Entering didChange(uri=${uri},deleted=${deleted})`);
 		const rel = this.uriToImportPath(uri);
 		const node = rel && this.graph.get(rel);
+		consoleObservableLogger.debug(`didChange(uri=${uri},deleted=${deleted}): rel → ${rel}`);
+		consoleObservableLogger.debug(`didChange(uri=${uri},deleted=${deleted}): node → ${node}`);
 		if (!node) {
 			return;
 		}
@@ -126,11 +130,15 @@ export class ImportGraph implements vscode.TestRelatedCodeProvider {
 			}
 		} else {
 			node.isSynced = false;
+			consoleObservableLogger.debug(`didChange(uri=${uri},deleted=${deleted}): node.isSynced → ${node.isSynced}`);
 		}
 	}
 
 	private getNode(uri: vscode.Uri | undefined): FileNode | undefined {
+		consoleObservableLogger.debug(`>>> Entering getNode(uri=${uri})`);
 		const rel = this.uriToImportPath(uri);
+		consoleObservableLogger.debug(`getNode(uri=${uri}): rel → ${rel}`);
+		consoleObservableLogger.debug(`<<< Exiting getNode(uri=${uri})`);
 		return rel ? this.graph.get(rel) : undefined;
 	}
 
@@ -170,8 +178,10 @@ export class ImportGraph implements vscode.TestRelatedCodeProvider {
 	}
 
 	private async syncNode(node: FileNode) {
+		consoleObservableLogger.debug(`>>> Entering syncNode(node=${node})`);
 		node.isSynced = discoverLimiter.execute(async () => {
 			const doc = vscode.workspace.textDocuments.find(d => d.uri.toString() === node.uri.toString());
+			consoleObservableLogger.debug(`syncNode(node=${node}): doc → ${doc}`);
 
 			let text: string;
 			if (doc) {
@@ -180,6 +190,7 @@ export class ImportGraph implements vscode.TestRelatedCodeProvider {
 				try {
 					text = await fs.readFile(node.uri.fsPath, 'utf8');
 				} catch {
+					consoleObservableLogger.error(`Exception in syncNode(node=${node}): (no error binding)`);
 					text = '';
 				}
 			}
@@ -191,6 +202,7 @@ export class ImportGraph implements vscode.TestRelatedCodeProvider {
 
 			for (const [, importPath] of text.matchAll(IMPORT_RE)) {
 				let imp = this.graph.get(importPath);
+				consoleObservableLogger.debug(`syncNode(node=${node}): imp → ${imp}`);
 				if (!imp) {
 					imp = new FileNode(this.importPathToUri(importPath), importPath);
 					this.graph.set(importPath, imp);
@@ -204,15 +216,19 @@ export class ImportGraph implements vscode.TestRelatedCodeProvider {
 		});
 
 		await node.isSynced;
+		consoleObservableLogger.debug(`<<< Exiting syncNode(node=${node})`);
 	}
 
 	private uriToImportPath(uri: vscode.Uri | undefined) {
+		consoleObservableLogger.debug(`>>> Entering uriToImportPath(uri=${uri})`);
 		if (!uri) {
 			return undefined;
 		}
 
 		const relativePath = vscode.workspace.asRelativePath(uri).replaceAll('\\', '/');
+		consoleObservableLogger.debug(`uriToImportPath(uri=${uri}): relativePath → ${relativePath}`);
 		if (!relativePath.startsWith('src/vs/') || !relativePath.endsWith('.ts')) {
+		consoleObservableLogger.debug(`<<< Exiting uriToImportPath(uri=${uri})`);
 			return undefined;
 		}
 
@@ -220,6 +236,8 @@ export class ImportGraph implements vscode.TestRelatedCodeProvider {
 	}
 
 	private importPathToUri(importPath: string) {
+		consoleObservableLogger.debug(`>>> Entering importPathToUri(importPath=${importPath})`);
+		consoleObservableLogger.debug(`<<< Exiting importPathToUri(importPath=${importPath})`);
 		return vscode.Uri.file(join(this.root.fsPath, 'src', `${importPath}.ts`));
 	}
 }

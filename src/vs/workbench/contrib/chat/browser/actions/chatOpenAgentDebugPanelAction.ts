@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -32,6 +33,7 @@ import { LocalChatSessionUri } from '../../common/model/chatUri.js';
  * Registers the Open Agent Debug Logs and Show Agent Debug Logs actions.
  */
 export function registerChatOpenAgentDebugPanelAction() {
+	consoleObservableLogger.debug('>>> Entering registerChatOpenAgentDebugPanelAction()');
 	registerAction2(class OpenAgentDebugPanelAction extends Action2 {
 		constructor() {
 			super({
@@ -41,17 +43,24 @@ export function registerChatOpenAgentDebugPanelAction() {
 				category: Categories.Developer,
 				precondition: ChatContextKeys.enabled,
 			});
+			consoleObservableLogger.debug('<<< Exiting constructor()');
 		}
 
 		async run(accessor: ServicesAccessor): Promise<void> {
+			consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor})`);
 			const editorService = accessor.get(IEditorService);
 			const chatDebugService = accessor.get(IChatDebugService);
 
 			// Clear active session so the editor shows the home view
 			chatDebugService.activeSessionResource = undefined;
+			consoleObservableLogger.debug(`registerChatOpenAgentDebugPanelAction(): chatDebugService.activeSessionResource → ${chatDebugService.activeSessionResource}`);
 
+			consoleObservableLogger.debug(`run(accessor=${accessor}): chatDebugService.activeSessionResource → ${chatDebugService.activeSessionResource}`);
 			const options: IChatDebugEditorOptions = { pinned: true, viewHint: 'home' };
 			await editorService.openEditor(ChatDebugEditorInput.instance, options);
+			consoleObservableLogger.debug(`<<< Exiting run(accessor=${accessor})`);
+			consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor},context=${context},filter=${filter})`);
+			consoleObservableLogger.debug(`<<< Exiting run(accessor=${accessor},context=${context},filter=${filter})`);
 		}
 	});
 
@@ -85,6 +94,7 @@ export function registerChatOpenAgentDebugPanelAction() {
 		async run(accessor: ServicesAccessor, context?: URI | unknown, filter?: string): Promise<void> {
 			const editorService = accessor.get(IEditorService);
 			const chatWidgetService = accessor.get(IChatWidgetService);
+			consoleObservableLogger.debug(`run(accessor=${accessor},context=${context},filter=${filter}): chatWidgetService → ${chatWidgetService}`);
 			const chatDebugService = accessor.get(IChatDebugService);
 
 			// Extract session resource from context — may be a URI directly
@@ -99,17 +109,26 @@ export function registerChatOpenAgentDebugPanelAction() {
 			// Fall back to the last focused widget
 			if (!sessionResource) {
 				const widget = chatWidgetService.lastFocusedWidget;
+				consoleObservableLogger.debug(`run(accessor=${accessor},context=${context},filter=${filter}): widget → ${widget}`);
 				sessionResource = widget?.viewModel?.sessionResource;
+				consoleObservableLogger.debug(`run(accessor=${accessor},context=${context},filter=${filter}): sessionResource → ${sessionResource}`);
 			}
 			chatDebugService.activeSessionResource = sessionResource;
 
+			consoleObservableLogger.debug(`run(accessor=${accessor},context=${context},filter=${filter}): chatDebugService.activeSessionResource → ${chatDebugService.activeSessionResource}`);
 			const options: IChatDebugEditorOptions = { pinned: true, sessionResource, viewHint: 'logs', filter };
 			await editorService.openEditor(ChatDebugEditorInput.instance, options);
+			consoleObservableLogger.debug(`run(accessor=${accessor}): chatDebugService → ${chatDebugService}`);
+			consoleObservableLogger.debug(`run(accessor=${accessor},context=${context},filter=${filter}): chatDebugService → ${chatDebugService}`);
+			consoleObservableLogger.debug(`run(accessor=${accessor}): editorService → ${editorService}`);
+			consoleObservableLogger.debug(`run(accessor=${accessor},context=${context},filter=${filter}): editorService → ${editorService}`);
 		}
 	});
 
 	const defaultDebugLogFileName = 'agent-debug-log.json';
+	consoleObservableLogger.debug(`registerChatOpenAgentDebugPanelAction(): defaultDebugLogFileName → ${defaultDebugLogFileName}`);
 	const debugLogFilters = [{ name: localize('chatDebugLog.file.label', "Agent Debug Log"), extensions: ['json'] }];
+	consoleObservableLogger.debug(`registerChatOpenAgentDebugPanelAction(): debugLogFilters → ${debugLogFilters}`);
 
 	registerAction2(class ExportAgentDebugLogAction extends Action2 {
 		constructor() {
@@ -143,9 +162,11 @@ export function registerChatOpenAgentDebugPanelAction() {
 			const fileService = accessor.get(IFileService);
 			const notificationService = accessor.get(INotificationService);
 			const openerService = accessor.get(IOpenerService);
+			consoleObservableLogger.debug(`run(accessor=${accessor}): openerService → ${openerService}`);
 			const telemetryService = accessor.get(ITelemetryService);
 
 			const sessionResource = chatDebugService.activeSessionResource;
+			consoleObservableLogger.debug(`run(accessor=${accessor}): sessionResource → ${sessionResource}`);
 			if (!sessionResource) {
 				notificationService.notify({ severity: Severity.Info, message: localize('chatDebugLog.noSession', "No active debug session to export. Navigate to a session first.") });
 				return;
@@ -158,11 +179,13 @@ export function registerChatOpenAgentDebugPanelAction() {
 			const defaultUri = joinPath(await fileDialogService.defaultFilePath(), exportFileName);
 			const outputPath = await fileDialogService.showSaveDialog({ defaultUri, filters: debugLogFilters });
 			if (!outputPath) {
+				consoleObservableLogger.debug(`run(accessor=${accessor}): outputPath → ${outputPath}`);
 				return;
 			}
 
 			const data = await chatDebugService.exportLog(sessionResource);
 			if (!data) {
+				consoleObservableLogger.debug(`run(accessor=${accessor}): data → ${data}`);
 				notificationService.notify({ severity: Severity.Warning, message: localize('chatDebugLog.exportFailed', "Export is not supported by the current provider.") });
 				return;
 			}
@@ -207,10 +230,14 @@ export function registerChatOpenAgentDebugPanelAction() {
 			const dialogService = accessor.get(IDialogService);
 			const editorService = accessor.get(IEditorService);
 			const fileDialogService = accessor.get(IFileDialogService);
+			consoleObservableLogger.debug(`run(accessor=${accessor}): fileDialogService → ${fileDialogService}`);
 			const fileService = accessor.get(IFileService);
 			const notificationService = accessor.get(INotificationService);
+			consoleObservableLogger.debug(`run(accessor=${accessor}): fileService → ${fileService}`);
+			consoleObservableLogger.debug(`run(accessor=${accessor}): notificationService → ${notificationService}`);
 			const telemetryService = accessor.get(ITelemetryService);
 
+			consoleObservableLogger.debug(`run(accessor=${accessor}): telemetryService → ${telemetryService}`);
 			const defaultUri = joinPath(await fileDialogService.defaultFilePath(), defaultDebugLogFileName);
 			const result = await fileDialogService.showOpenDialog({
 				defaultUri,
@@ -218,11 +245,15 @@ export function registerChatOpenAgentDebugPanelAction() {
 				filters: debugLogFilters
 			});
 			if (!result) {
+				consoleObservableLogger.debug(`run(accessor=${accessor}): defaultUri → ${defaultUri}`);
+			consoleObservableLogger.debug(`run(accessor=${accessor}): dialogService → ${dialogService}`);
+			consoleObservableLogger.debug(`run(accessor=${accessor}): result → ${result}`);
 				return;
 			}
 
 			const maxImportSize = 50 * 1024 * 1024; // 50 MB
 			const stat = await fileService.stat(result[0]);
+			consoleObservableLogger.debug(`run(accessor=${accessor}): stat → ${stat}`);
 			if (stat.size !== undefined && stat.size > maxImportSize) {
 				telemetryService.publicLog2<ChatDebugImportEvent, ChatDebugImportClassification>('chatDebugLogImported', {
 					fileSizeBytes: stat.size,
@@ -236,7 +267,9 @@ export function registerChatOpenAgentDebugPanelAction() {
 			}
 
 			const content = await fileService.readFile(result[0]);
+			consoleObservableLogger.debug(`run(accessor=${accessor}): content → ${content}`);
 			const sessionUri = await chatDebugService.importLog(content.value.buffer);
+			consoleObservableLogger.debug(`run(accessor=${accessor}): sessionUri → ${sessionUri}`);
 			if (!sessionUri) {
 				telemetryService.publicLog2<ChatDebugImportEvent, ChatDebugImportClassification>('chatDebugLogImported', {
 					fileSizeBytes: content.value.byteLength,
@@ -255,6 +288,7 @@ export function registerChatOpenAgentDebugPanelAction() {
 			await editorService.openEditor(ChatDebugEditorInput.instance, options);
 		}
 	});
+	consoleObservableLogger.debug('<<< Exiting registerChatOpenAgentDebugPanelAction()');
 }
 
 // Telemetry types

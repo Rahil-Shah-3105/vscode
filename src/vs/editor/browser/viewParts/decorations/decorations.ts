@@ -9,6 +9,7 @@ import { HorizontalRange, RenderingContext } from '../../view/renderingContext.j
 import { EditorOption } from '../../../common/config/editorOptions.js';
 import { Range } from '../../../common/core/range.js';
 import * as viewEvents from '../../../common/viewEvents.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { ViewContext } from '../../../common/viewModel/viewContext.js';
 import { ViewModelDecoration } from '../../../common/viewModel/viewModelDecoration.js';
 
@@ -20,57 +21,80 @@ export class DecorationsOverlay extends DynamicViewOverlay {
 
 	constructor(context: ViewContext) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(context=${context})`);
 		this._context = context;
 		const options = this._context.configuration.options;
+		consoleObservableLogger.debug(`constructor(context=${context}): this._context → ${this._context}`);
 		this._typicalHalfwidthCharacterWidth = options.get(EditorOption.fontInfo).typicalHalfwidthCharacterWidth;
 		this._renderResult = null;
 
 		this._context.addEventHandler(this);
+		consoleObservableLogger.debug(`constructor(context=${context}): this._renderResult → ${this._renderResult}`);
 	}
 
 	public override dispose(): void {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		this._context.removeEventHandler(this);
 		this._renderResult = null;
 		super.dispose();
+		consoleObservableLogger.debug(`dispose(): this._renderResult → ${this._renderResult}`);
 	}
 
 	// --- begin event handlers
 
 	public override onConfigurationChanged(e: viewEvents.ViewConfigurationChangedEvent): boolean {
+		consoleObservableLogger.debug(`>>> Entering onConfigurationChanged(e=${e})`);
 		const options = this._context.configuration.options;
 		this._typicalHalfwidthCharacterWidth = options.get(EditorOption.fontInfo).typicalHalfwidthCharacterWidth;
+		consoleObservableLogger.debug(`<<< Exiting onConfigurationChanged(e=${e})`);
 		return true;
 	}
 	public override onDecorationsChanged(e: viewEvents.ViewDecorationsChangedEvent): boolean {
+		consoleObservableLogger.debug(`>>> Entering onDecorationsChanged(e=${e})`);
+		consoleObservableLogger.debug(`<<< Exiting onDecorationsChanged(e=${e})`);
 		return true;
 	}
 	public override onFlushed(e: viewEvents.ViewFlushedEvent): boolean {
+		consoleObservableLogger.debug(`>>> Entering onFlushed(e=${e})`);
+		consoleObservableLogger.debug(`<<< Exiting onFlushed(e=${e})`);
 		return true;
 	}
 	public override onLinesChanged(e: viewEvents.ViewLinesChangedEvent): boolean {
+		consoleObservableLogger.debug(`>>> Entering onLinesChanged(e=${e})`);
+		consoleObservableLogger.debug(`<<< Exiting onLinesChanged(e=${e})`);
 		return true;
 	}
 	public override onLinesDeleted(e: viewEvents.ViewLinesDeletedEvent): boolean {
+		consoleObservableLogger.debug(`>>> Entering onLinesDeleted(e=${e})`);
+		consoleObservableLogger.debug(`<<< Exiting onLinesDeleted(e=${e})`);
 		return true;
 	}
 	public override onLinesInserted(e: viewEvents.ViewLinesInsertedEvent): boolean {
+		consoleObservableLogger.debug(`>>> Entering onLinesInserted(e=${e})`);
+		consoleObservableLogger.debug(`<<< Exiting onLinesInserted(e=${e})`);
 		return true;
 	}
 	public override onScrollChanged(e: viewEvents.ViewScrollChangedEvent): boolean {
+		consoleObservableLogger.debug(`>>> Entering onScrollChanged(e=${e})`);
+		consoleObservableLogger.debug(`<<< Exiting onScrollChanged(e=${e})`);
 		return e.scrollTopChanged || e.scrollWidthChanged;
 	}
 	public override onZonesChanged(e: viewEvents.ViewZonesChangedEvent): boolean {
+		consoleObservableLogger.debug(`>>> Entering onZonesChanged(e=${e})`);
+		consoleObservableLogger.debug(`<<< Exiting onZonesChanged(e=${e})`);
 		return true;
 	}
 	// --- end event handlers
 
 	public prepareRender(ctx: RenderingContext): void {
 		const _decorations = ctx.getDecorationsInViewport();
+		consoleObservableLogger.debug(`prepareRender(ctx=${ctx}): _decorations → ${_decorations}`);
 
 		// Keep only decorations with `className`
 		let decorations: ViewModelDecoration[] = [];
 		let decorationsLen = 0;
 		for (let i = 0, len = _decorations.length; i < len; i++) {
+			consoleObservableLogger.debug(`>>> Entering prepareRender(ctx=${ctx})`);
 			const d = _decorations[i];
 			if (d.options.className) {
 				decorations[decorationsLen++] = d;
@@ -110,6 +134,7 @@ export class DecorationsOverlay extends DynamicViewOverlay {
 		this._renderWholeLineDecorations(ctx, decorations, output);
 		this._renderNormalDecorations(ctx, decorations, output);
 		this._renderResult = output;
+		consoleObservableLogger.debug(`prepareRender(ctx=${ctx}): this._renderResult → ${this._renderResult}`);
 	}
 
 	private _renderWholeLineDecorations(ctx: RenderingContext, decorations: ViewModelDecoration[], output: string[]): void {
@@ -117,6 +142,7 @@ export class DecorationsOverlay extends DynamicViewOverlay {
 		const visibleEndLineNumber = ctx.visibleRange.endLineNumber;
 
 		for (let i = 0, lenI = decorations.length; i < lenI; i++) {
+			consoleObservableLogger.debug(`>>> Entering _renderWholeLineDecorations(ctx=${ctx},decorations=${decorations},output=${output})`);
 			const d = decorations[i];
 
 			if (!d.options.isWholeLine) {
@@ -130,10 +156,13 @@ export class DecorationsOverlay extends DynamicViewOverlay {
 			);
 
 			const startLineNumber = Math.max(d.range.startLineNumber, visibleStartLineNumber);
+			consoleObservableLogger.debug(`_renderWholeLineDecorations(ctx=${ctx},decorations=${decorations},output=${output}): startLineNumber → ${startLineNumber}`);
 			const endLineNumber = Math.min(d.range.endLineNumber, visibleEndLineNumber);
+			consoleObservableLogger.debug(`_renderWholeLineDecorations(ctx=${ctx},decorations=${decorations},output=${output}): endLineNumber → ${endLineNumber}`);
 			for (let j = startLineNumber; j <= endLineNumber; j++) {
 				const lineIndex = j - visibleStartLineNumber;
 				output[lineIndex] += decorationOutput;
+				consoleObservableLogger.debug(`<<< Exiting _renderWholeLineDecorations(ctx=${ctx},decorations=${decorations},output=${output})`);
 			}
 		}
 	}
@@ -147,6 +176,7 @@ export class DecorationsOverlay extends DynamicViewOverlay {
 		let prevShouldFillLineOnLineBreak: boolean = false;
 
 		for (let i = 0, lenI = decorations.length; i < lenI; i++) {
+			consoleObservableLogger.debug(`>>> Entering _renderNormalDecorations(ctx=${ctx},decorations=${decorations},output=${output})`);
 			const d = decorations[i];
 
 			if (d.options.isWholeLine) {
@@ -155,8 +185,10 @@ export class DecorationsOverlay extends DynamicViewOverlay {
 
 			const className = d.options.className!;
 			const showIfCollapsed = Boolean(d.options.showIfCollapsed);
+			consoleObservableLogger.debug(`_renderNormalDecorations(ctx=${ctx},decorations=${decorations},output=${output}): showIfCollapsed → ${showIfCollapsed}`);
 
 			let range = d.range;
+			consoleObservableLogger.debug(`_renderNormalDecorations(ctx=${ctx},decorations=${decorations},output=${output}): range → ${range}`);
 			if (showIfCollapsed && range.endColumn === 1 && range.endLineNumber !== range.startLineNumber) {
 				range = new Range(range.startLineNumber, range.startColumn, range.endLineNumber - 1, this._context.viewModel.getLineMaxColumn(range.endLineNumber - 1));
 			}
@@ -175,6 +207,7 @@ export class DecorationsOverlay extends DynamicViewOverlay {
 			prevClassName = className;
 			prevShowIfCollapsed = showIfCollapsed;
 			prevRange = range;
+			consoleObservableLogger.debug(`<<< Exiting _renderNormalDecorations(ctx=${ctx},decorations=${decorations},output=${output})`);
 			prevShouldFillLineOnLineBreak = d.options.shouldFillLineOnLineBreak ?? false;
 		}
 
@@ -229,6 +262,8 @@ export class DecorationsOverlay extends DynamicViewOverlay {
 
 	public render(startLineNumber: number, lineNumber: number): string {
 		if (!this._renderResult) {
+			consoleObservableLogger.debug(`>>> Entering render(startLineNumber=${startLineNumber},lineNumber=${lineNumber})`);
+			consoleObservableLogger.debug(`<<< Exiting render(startLineNumber=${startLineNumber},lineNumber=${lineNumber})`);
 			return '';
 		}
 		const lineIndex = lineNumber - startLineNumber;

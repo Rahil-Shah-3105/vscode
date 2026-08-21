@@ -71,6 +71,7 @@ use crate::{
 
 impl From<AuthProvider> for crate::auth::AuthProvider {
 	fn from(auth_provider: AuthProvider) -> Self {
+		log::debug!(">>> Entering from()");
 		match auth_provider {
 			AuthProvider::Github => crate::auth::AuthProvider::Github,
 			AuthProvider::Microsoft => crate::auth::AuthProvider::Microsoft,
@@ -113,6 +114,7 @@ struct TunnelServiceContainer {
 
 impl TunnelServiceContainer {
 	fn new(core_args: CliCore, tunnel_args: TunnelArgs) -> Self {
+		log::debug!(">>> Entering new()");
 		Self {
 			core_args,
 			tunnel_args,
@@ -126,6 +128,7 @@ impl ServiceContainer for TunnelServiceContainer {
 		log: log::Logger,
 		launcher_paths: LauncherPaths,
 	) -> Result<(), AnyError> {
+		log::debug!(">>> Entering run_service()");
 		let mut csa = (&self.core_args).into();
 		self.tunnel_args.serve_args.server_args.apply_to(&mut csa);
 		serve_with_csa(
@@ -139,11 +142,13 @@ impl ServiceContainer for TunnelServiceContainer {
 			TUNNEL_SERVICE_LOCK_NAME,
 		)
 		.await?;
+		log::debug!("<<< Exiting run_service()");
 		Ok(())
 	}
 }
 
 pub async fn command_shell(ctx: CommandContext, args: CommandShellArgs) -> Result<i32, AnyError> {
+	log::debug!(">>> Entering command_shell()");
 	let platform = PreReqChecker::new().verify().await?;
 	let mut shutdown_reqs = vec![ShutdownRequest::CtrlC];
 	if let Some(p) = args.parent_process_id.and_then(|p| Pid::from_str(&p).ok()) {
@@ -258,8 +263,10 @@ pub async fn command_shell(ctx: CommandContext, args: CommandShellArgs) -> Resul
 }
 
 async fn find_unused_port(host: &IpAddr, start_port: u16, end_port: u16) -> Option<u16> {
+	log::debug!(">>> Entering find_unused_port(start_port={},end_port={})", start_port, end_port);
 	for port in start_port..=end_port {
 		if is_port_available(*host, port).await {
+			log::debug!(">>> Entering is_port_available(port={})", port);
 			return Some(port);
 		}
 	}
@@ -267,6 +274,7 @@ async fn find_unused_port(host: &IpAddr, start_port: u16, end_port: u16) -> Opti
 }
 
 async fn is_port_available(host: IpAddr, port: u16) -> bool {
+	log::debug!(">>> Entering is_port_available(port={})", port);
 	tokio::net::TcpListener::bind(SocketAddr::new(host, port))
 		.await
 		.is_ok()
@@ -316,6 +324,7 @@ pub async fn service(
 			let current_exe = canonical_exe().map_err(|e| wrap(e, "could not get current exe"))?;
 			let root_path = ctx.paths.root().as_os_str().to_string_lossy();
 			let args = make_service_args(&root_path, &tunnel_args);
+			log::debug!("service(): args → {:?}", args);
 
 			manager.register(current_exe, &args).await?;
 			ctx.log.result(format!("Service successfully installed! You can use `{APPLICATION_NAME} tunnel service log` to monitor it, and `{APPLICATION_NAME} tunnel service uninstall` to remove it."));
@@ -340,6 +349,7 @@ pub async fn service(
 }
 
 pub async fn user(ctx: CommandContext, user_args: TunnelUserSubCommands) -> Result<i32, AnyError> {
+	log::debug!(">>> Entering user()");
 	let auth = Auth::new(&ctx.paths, ctx.log.clone());
 	match user_args {
 		TunnelUserSubCommands::Login(mut login_args) => {
@@ -369,6 +379,7 @@ pub async fn user(ctx: CommandContext, user_args: TunnelUserSubCommands) -> Resu
 
 /// Remove the tunnel used by this tunnel, if any.
 pub async fn rename(ctx: CommandContext, rename_args: TunnelRenameArgs) -> Result<i32, AnyError> {
+	log::debug!(">>> Entering rename()");
 	let auth = Auth::new(&ctx.paths, ctx.log.clone());
 	let mut dt = dev_tunnels::DevTunnels::new_remote_tunnel(&ctx.log, auth, &ctx.paths);
 	dt.rename_tunnel(&rename_args.name).await?;
@@ -377,18 +388,22 @@ pub async fn rename(ctx: CommandContext, rename_args: TunnelRenameArgs) -> Resul
 		&rename_args.name
 	));
 
+	log::debug!("<<< Exiting rename()");
 	Ok(0)
 }
 
 /// Remove the tunnel used by this tunnel, if any.
 pub async fn unregister(ctx: CommandContext) -> Result<i32, AnyError> {
+	log::debug!(">>> Entering unregister()");
 	let auth = Auth::new(&ctx.paths, ctx.log.clone());
 	let mut dt = dev_tunnels::DevTunnels::new_remote_tunnel(&ctx.log, auth, &ctx.paths);
 	dt.remove_tunnel().await?;
+	log::debug!("<<< Exiting unregister()");
 	Ok(0)
 }
 
 pub async fn restart(ctx: CommandContext) -> Result<i32, AnyError> {
+	log::debug!(">>> Entering restart()");
 	do_single_rpc_call::<_, ()>(
 		&ctx.paths.tunnel_lockfile(),
 		ctx.log,
@@ -401,6 +416,7 @@ pub async fn restart(ctx: CommandContext) -> Result<i32, AnyError> {
 }
 
 pub async fn kill(ctx: CommandContext) -> Result<i32, AnyError> {
+	log::debug!(">>> Entering kill()");
 	do_single_rpc_call::<_, ()>(
 		&ctx.paths.tunnel_lockfile(),
 		ctx.log,
@@ -419,6 +435,7 @@ pub struct StatusOutput {
 }
 
 pub async fn status(ctx: CommandContext) -> Result<i32, AnyError> {
+	log::debug!(">>> Entering status()");
 	let tunnel = do_single_rpc_call::<_, protocol::singleton::StatusWithTunnelName>(
 		&ctx.paths.tunnel_lockfile(),
 		ctx.log.clone(),
@@ -444,11 +461,13 @@ pub async fn status(ctx: CommandContext) -> Result<i32, AnyError> {
 		.unwrap(),
 	);
 
+	log::debug!("<<< Exiting status()");
 	Ok(0)
 }
 
 /// Removes unused servers.
 pub async fn prune(ctx: CommandContext) -> Result<i32, AnyError> {
+	log::debug!(">>> Entering prune()");
 	get_all_servers(&ctx.paths)
 		.into_iter()
 		.map(|s| s.server_paths(&ctx.paths))
@@ -462,11 +481,13 @@ pub async fn prune(ctx: CommandContext) -> Result<i32, AnyError> {
 
 	ctx.log.result("Successfully removed all unused servers");
 
+	log::debug!("<<< Exiting prune()");
 	Ok(0)
 }
 
 /// Starts the gateway server.
 pub async fn serve(ctx: CommandContext, gateway_args: TunnelServeArgs) -> Result<i32, AnyError> {
+	log::debug!(">>> Entering serve()");
 	let CommandContext {
 		log, paths, args, ..
 	} = ctx;
@@ -475,6 +496,7 @@ pub async fn serve(ctx: CommandContext, gateway_args: TunnelServeArgs) -> Result
 		Some(i) => match i.await {
 			Ok(i) => Some(i),
 			Err(e) => {
+				log::error!("Exception in serve(): (unprintable)");
 				warning!(log, "Could not inhibit sleep: {}", e);
 				None
 			}
@@ -489,6 +511,7 @@ pub async fn serve(ctx: CommandContext, gateway_args: TunnelServeArgs) -> Result
 	let result = serve_with_csa(paths, log, gateway_args, csa, TUNNEL_CLI_LOCK_NAME).await;
 	drop(no_sleep);
 
+	log::debug!("<<< Exiting serve()");
 	result
 }
 
@@ -502,6 +525,7 @@ pub async fn forward(
 	ctx: CommandContext,
 	mut forward_args: TunnelForwardArgs,
 ) -> Result<i32, AnyError> {
+	log::debug!(">>> Entering forward()");
 	// Spooky: check IS_A_TTY before starting the stdin reader, since IS_A_TTY will
 	// access stdin but a lock will later be held on stdin by the line-reader.
 	if *IS_A_TTY {
@@ -516,6 +540,7 @@ pub async fn forward(
 		while let Ok(Some(line)) = lines.next_line().await {
 			match serde_json::from_str(&line) {
 				Ok(p) => {
+					log::error!("Exception in forward(): (unprintable)");
 					let _ = own_ports_tx.send(p);
 				}
 				Err(e) => warning!(ports_process_log, "error parsing ports: {}", e),
@@ -573,10 +598,12 @@ pub async fn forward(
 
 	local_forwarding::server(ctx.log, tunnel, server, own_ports_rx, shutdown).await?;
 
+	log::debug!("<<< Exiting forward()");
 	Ok(0)
 }
 
 fn get_connection_token(tunnel: &ActiveTunnel) -> String {
+	log::debug!(">>> Entering get_connection_token()");
 	let mut hash = Sha256::new();
 	hash.update(tunnel.id.as_bytes());
 	let result = hash.finalize();
@@ -585,6 +612,7 @@ fn get_connection_token(tunnel: &ActiveTunnel) -> String {
 		result.insert(0, 'a'); // avoid arg parsing issue
 	}
 
+	log::debug!("<<< Exiting get_connection_token()");
 	result
 }
 
@@ -595,6 +623,7 @@ async fn serve_with_csa(
 	mut csa: CodeServerArgs,
 	app_mutex_name: Option<&'static str>,
 ) -> Result<i32, AnyError> {
+	log::debug!(">>> Entering serve_with_csa(app_mutex_name={:?})", app_mutex_name);
 	machine_status::set_stdout_enabled(gateway_args.machine_status);
 
 	let log_broadcast = BroadcastLogSink::new();

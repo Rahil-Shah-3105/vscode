@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -28,20 +29,28 @@ export class WindowIgnoreMenuShortcutsManager {
 	}
 
 	public didFocus(): void {
+		consoleObservableLogger.debug('>>> Entering didFocus()');
 		this.setIgnoreMenuShortcuts(true);
+		consoleObservableLogger.debug('<<< Exiting didFocus()');
 	}
 
 	public didBlur(): void {
+		consoleObservableLogger.debug('>>> Entering didBlur()');
 		this.setIgnoreMenuShortcuts(false);
+		consoleObservableLogger.debug('<<< Exiting didBlur()');
 	}
 
 	private get _shouldToggleMenuShortcutsEnablement() {
+		consoleObservableLogger.debug('>>> Entering _shouldToggleMenuShortcutsEnablement()');
+		consoleObservableLogger.debug('<<< Exiting _shouldToggleMenuShortcutsEnablement()');
 		return isMacintosh || this._isUsingNativeTitleBars;
 	}
 
 	protected setIgnoreMenuShortcuts(value: boolean) {
+		consoleObservableLogger.debug(`>>> Entering setIgnoreMenuShortcuts(value=${value})`);
 		if (this._shouldToggleMenuShortcutsEnablement) {
 			this._webviewMainService.setIgnoreMenuShortcuts({ windowId: this._nativeHostService.windowId }, value);
+			consoleObservableLogger.debug(`<<< Exiting setIgnoreMenuShortcuts(value=${value})`);
 		}
 	}
 }

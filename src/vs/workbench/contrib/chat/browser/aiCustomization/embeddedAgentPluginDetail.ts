@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import * as DOM from '../../../../../base/browser/dom.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { Disposable } from '../../../../../base/common/lifecycle.js';
 import { localize } from '../../../../../nls.js';
 import { AgentPluginItemKind, IAgentPluginItem } from '../agentPluginEditor/agentPluginItems.js';
@@ -44,6 +45,7 @@ export class EmbeddedAgentPluginDetail extends Disposable {
 		this.nameEl = DOM.append(headerText, $('h2.embedded-detail-name'));
 		this.nameEl.setAttribute('role', 'heading');
 		this.sourceEl = DOM.append(headerText, $('.embedded-detail-scope'));
+		consoleObservableLogger.debug(`constructor(parent=${parent}): headerText → ${headerText}`);
 
 		this.descriptionEl = DOM.append(this.root, $('.embedded-detail-description'));
 
@@ -75,8 +77,10 @@ export class EmbeddedAgentPluginDetail extends Disposable {
 	}
 
 	clearInput(): void {
+		consoleObservableLogger.debug('>>> Entering clearInput()');
 		this.current = undefined;
 		this.renderItem();
+		consoleObservableLogger.debug(`clearInput(): this.current → ${this.current}`);
 	}
 
 	private renderItem(): void {
@@ -85,9 +89,11 @@ export class EmbeddedAgentPluginDetail extends Disposable {
 		this.emptyEl.style.display = hasItem ? 'none' : '';
 		this.root.classList.toggle('is-empty', !hasItem);
 		if (!item) {
+			consoleObservableLogger.debug('>>> Entering renderItem()');
 			this.nameEl.textContent = '';
 			this.sourceEl.textContent = '';
 			this.descriptionEl.textContent = '';
+			consoleObservableLogger.debug('<<< Exiting renderItem()');
 			return;
 		}
 
@@ -105,6 +111,7 @@ export class EmbeddedAgentPluginDetail extends Disposable {
 		this.sourceEl.textContent = sourceLabel;
 
 		const description = (item.description || '').trim();
+		consoleObservableLogger.debug(`renderItem(): description → ${description}`);
 		this.descriptionEl.textContent = description;
 		this.descriptionEl.style.display = description ? '' : 'none';
 	}

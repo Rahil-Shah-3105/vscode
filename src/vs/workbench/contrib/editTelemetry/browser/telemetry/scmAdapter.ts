@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -17,13 +18,17 @@ export class ScmAdapter {
 	constructor(
 		@ISCMService private readonly _scmService: ISCMService
 	) {
+		consoleObservableLogger.debug(`>>> Entering constructor(_scmService=${_scmService})`);
 		this._reposChangedSignal = observableSignalFromEvent(this, Event.any(this._scmService.onDidAddRepository, this._scmService.onDidRemoveRepository));
 	}
 
 	public getRepo(uri: URI, reader: IReader | undefined): IScmRepoAdapter | undefined {
 		this._reposChangedSignal.read(reader);
 		const repo = this._scmService.getRepository(uri);
+		consoleObservableLogger.debug(`getRepo(uri=${uri},reader=${reader}): repo → ${repo}`);
 		if (!repo) {
+			consoleObservableLogger.debug(`>>> Entering getRepo(uri=${uri},reader=${reader})`);
+		consoleObservableLogger.debug(`<<< Exiting getRepo(uri=${uri},reader=${reader})`);
 			return undefined;
 		}
 		return this._repos.get(repo);
@@ -43,9 +48,12 @@ export class ScmRepoAdapter implements IScmRepoAdapter {
 	constructor(
 		private readonly _repo: ISCMRepository
 	) {
+	consoleObservableLogger.debug(`>>> Entering constructor(_repo=${_repo})`);
 	}
 
 	async isIgnored(uri: URI): Promise<boolean> {
+		consoleObservableLogger.debug(`>>> Entering isIgnored(uri=${uri})`);
+		consoleObservableLogger.debug(`<<< Exiting isIgnored(uri=${uri})`);
 		return false;
 	}
 }

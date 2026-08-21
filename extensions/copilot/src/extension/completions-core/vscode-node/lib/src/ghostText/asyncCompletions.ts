@@ -90,7 +90,9 @@ export class AsyncCompletionManager implements ICompletionsAsyncManagerService {
 	) { }
 
 	clear() {
+		logger.debug('>>> Entering clear()');
 		this.requests.clear();
+		logger.debug('<<< Exiting clear()');
 	}
 
 	/**
@@ -106,7 +108,9 @@ export class AsyncCompletionManager implements ICompletionsAsyncManagerService {
 		// where we will queue more if the user's typing seems to be diverging
 		// from current speculation.
 		for (const [_, request] of this.requests) {
+			logger.debug(`>>> Entering shouldWaitForAsyncCompletions(prefix=${prefix},prompt=${prompt})`);
 			if (isCandidate(prefix, prompt, request)) {
+			logger.debug(`<<< Exiting shouldWaitForAsyncCompletions(prefix=${prefix},prompt=${prompt})`);
 				return true;
 			}
 		}
@@ -118,10 +122,13 @@ export class AsyncCompletionManager implements ICompletionsAsyncManagerService {
 	 * is streamed back from the server.
 	 */
 	updateCompletion(headerRequestId: string, text: string) {
+		logger.debug(`>>> Entering updateCompletion(headerRequestId=${headerRequestId},text=${text})`);
 		const request = this.requests.get(headerRequestId);
 		if (request === undefined) { return; }
+		logger.debug(`updateCompletion(headerRequestId=${headerRequestId},text=${text}): request → ${request}`);
 		request.partialCompletionText = text;
 		request.subject.next(request);
+		logger.debug(`updateCompletion(headerRequestId=${headerRequestId},text=${text}): request.partialCompletionText → ${request.partialCompletionText}`);
 	}
 
 	/**
@@ -188,10 +195,12 @@ export class AsyncCompletionManager implements ICompletionsAsyncManagerService {
 	): Promise<[APIChoice, Promise<void>] | undefined> {
 		const timeout = this.featuresService.asyncCompletionsTimeout(telemetryWithExp);
 		if (timeout < 0) {
+			logger.debug(`>>> Entering getFirstMatchingRequestWithTimeout(headerRequestId=${headerRequestId},prefix=${prefix},prompt=${prompt},isSpeculative=${isSpeculative},telemetryWithExp=${telemetryWithExp})`);
 			this.#logger.debug(this.logTarget, `[${headerRequestId}] Waiting for completions without timeout`);
 			return this.getFirstMatchingRequest(headerRequestId, prefix, prompt, isSpeculative);
 		}
 		this.#logger.debug(this.logTarget, `[${headerRequestId}] Waiting for completions with timeout of ${timeout}ms`);
+			logger.debug(`<<< Exiting getFirstMatchingRequestWithTimeout(headerRequestId=${headerRequestId},prefix=${prefix},prompt=${prompt},isSpeculative=${isSpeculative},telemetryWithExp=${telemetryWithExp})`);
 		return Promise.race([
 			this.getFirstMatchingRequest(headerRequestId, prefix, prompt, isSpeculative),
 			new Promise<null>(r => setTimeout(() => r(null), timeout)),
@@ -219,8 +228,10 @@ export class AsyncCompletionManager implements ICompletionsAsyncManagerService {
 		const deferred = new Deferred<[APIChoice, Promise<void>] | undefined>();
 		const subscriptions = new Map<string, () => void>();
 		const finishRequest = (id: string) => () => {
+			logger.debug(`>>> Entering getFirstMatchingRequest(headerRequestId=${headerRequestId},prefix=${prefix},prompt=${prompt},isSpeculative=${isSpeculative})`);
 			const subscription = subscriptions.get(id);
 			if (subscription === undefined) { return; }
+			logger.debug(`finishRequest(id=${id}): subscription → ${subscription}`);
 			subscription();
 			subscriptions.delete(id);
 			if (!resolved && subscriptions.size === 0) {
@@ -231,9 +242,11 @@ export class AsyncCompletionManager implements ICompletionsAsyncManagerService {
 			}
 		};
 		const next = (request: AsyncCompletionRequest) => {
+			logger.debug(`>>> Entering next(request=${request})`);
 			if (isCandidate(prefix, prompt, request)) {
 				if (request.state === AsyncCompletionRequestState.Completed) {
 					const remainingPrefix = prefix.substring(request.prefix.length);
+					logger.debug(`next(request=${request}): remainingPrefix → ${remainingPrefix}`);
 					let { completionText } = request.choice;
 					if (
 						!completionText.startsWith(remainingPrefix) ||
@@ -254,6 +267,7 @@ export class AsyncCompletionManager implements ICompletionsAsyncManagerService {
 				this.cancelRequest(headerRequestId, request);
 				finishRequest(request.headerRequestId)();
 			}
+			logger.debug(`<<< Exiting next(request=${request})`);
 		};
 		for (const [id, request] of this.requests) {
 			if (isCandidate(prefix, prompt, request)) {
@@ -286,11 +300,13 @@ export class AsyncCompletionManager implements ICompletionsAsyncManagerService {
 	 * @param request The request to cancel
 	 */
 	private cancelRequest(headerRequestId: string, request: AsyncCompletionRequest) {
+		logger.debug(`>>> Entering cancelRequest(headerRequestId=${headerRequestId},request=${request})`);
 		if (headerRequestId !== this.mostRecentRequestId) { return; }
 		if (request.state === AsyncCompletionRequestState.Completed) { return; }
 		this.#logger.debug(this.logTarget, `[${headerRequestId}] Cancelling request: ${request.headerRequestId}`);
 		request.cancellationTokenSource.cancel();
 		this.requests.delete(request.headerRequestId);
+		logger.debug(`<<< Exiting cancelRequest(headerRequestId=${headerRequestId},request=${request})`);
 	}
 }
 
@@ -298,7 +314,9 @@ function isCandidate(prefix: string, prompt: Prompt, request: AsyncCompletionReq
 	if (request.prompt.suffix !== prompt.suffix) { return false; }
 	if (!prefix.startsWith(request.prefix)) { return false; }
 	const remainingPrefix = prefix.substring(request.prefix.length);
+	logger.debug(`isCandidate(prefix=${prefix},prompt=${prompt},request=${request}): remainingPrefix → ${remainingPrefix}`);
 	if (request.state === AsyncCompletionRequestState.Completed) {
+		logger.debug(`>>> Entering isCandidate(prefix=${prefix},prompt=${prompt},request=${request})`);
 		return (
 			request.choice.completionText.startsWith(remainingPrefix) &&
 			request.choice.completionText.trimEnd().length > remainingPrefix.length

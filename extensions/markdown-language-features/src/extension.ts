@@ -13,17 +13,23 @@ import { getMarkdownExtensionContributions } from './markdownExtensions';
 import { githubSlugifier } from './slugify';
 
 export async function activate(context: vscode.ExtensionContext) {
+	logger.debug(`>>> Entering activate(context=${context})`);
 	const contributions = getMarkdownExtensionContributions(context);
 	context.subscriptions.push(contributions);
+	logger.debug(`activate(context=${context}): contributions → ${contributions}`);
 
 	const logger = new VsCodeOutputLogger();
+	logger.debug(`activate(context=${context}): logger → ${logger}`);
 	context.subscriptions.push(logger);
 
 	const engine = new MarkdownItEngine(contributions, githubSlugifier, logger);
+	logger.debug(`activate(context=${context}): engine → ${engine}`);
 
 	const client = await startServer(context, engine);
+	logger.debug(`activate(context=${context}): client → ${client}`);
 	context.subscriptions.push(client);
 	activateShared(context, client, engine, logger, contributions);
+	logger.debug(`<<< Exiting activate(context=${context})`);
 }
 
 function startServer(context: vscode.ExtensionContext, parser: IMdParser): Promise<MdLanguageClient> {
@@ -37,8 +43,10 @@ function startServer(context: vscode.ExtensionContext, parser: IMdParser): Promi
 			: './dist/serverWorkerMain'
 	);
 
+	logger.debug(`startServer(context=${context},parser=${parser}): isDebugBuild → ${isDebugBuild}`);
 	// The debug options for the server
 	const debugOptions = { execArgv: ['--nolazy', '--inspect=' + (7000 + Math.round(Math.random() * 999))] };
+	logger.debug(`startServer(context=${context},parser=${parser}): debugOptions → ${debugOptions}`);
 
 	// If the extension is launch in debug mode the debug server options are use
 	// Otherwise the run options are used
@@ -51,6 +59,8 @@ function startServer(context: vscode.ExtensionContext, parser: IMdParser): Promi
 	process.env['VSCODE_L10N_BUNDLE_LOCATION'] = vscode.l10n.uri?.toString() ?? '';
 
 	return startClient((id, name, clientOptions) => {
+	logger.debug(`>>> Entering startServer(context=${context},parser=${parser})`);
+		logger.debug(`<<< Exiting startServer(context=${context},parser=${parser})`);
 		return new LanguageClient(id, name, serverOptions, clientOptions);
 	}, parser);
 }

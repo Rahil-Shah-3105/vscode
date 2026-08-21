@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import type * as ts from 'typescript/lib/tsserverlibrary';
+const logger = new Logger();
 import { URI } from 'vscode-uri';
 import { Logger } from './logging';
 import { PathMapper, fromResource, looksLikeLibDtsPath, looksLikeNodeModules, mapUri } from './pathMapper';
@@ -46,7 +47,9 @@ export class FileWatcherManager {
 		try {
 			uri = this.pathMapper.toResource(path);
 		} catch (e) {
+			logger.debug(`>>> Entering watchFile(path=${path},callback=${callback},pollingInterval=${pollingInterval},options=${options})`);
 			console.error(e);
+			logger.debug(`<<< Exiting watchFile(path=${path},callback=${callback},pollingInterval=${pollingInterval},options=${options})`);
 			return FileWatcherManager.noopWatcher;
 		}
 
@@ -75,7 +78,9 @@ export class FileWatcherManager {
 		try {
 			uri = this.pathMapper.toResource(path);
 		} catch (e) {
+			logger.debug(`>>> Entering watchDirectory(path=${path},callback=${callback},recursive=${recursive},options=${options})`);
 			console.error(e);
+			logger.debug(`<<< Exiting watchDirectory(path=${path},callback=${callback},recursive=${recursive},options=${options})`);
 			return FileWatcherManager.noopWatcher;
 		}
 
@@ -95,10 +100,14 @@ export class FileWatcherManager {
 	}
 
 	private updateWatch(event: 'create' | 'change' | 'delete', uri: URI, extensionUri: URI) {
+		logger.debug(`>>> Entering updateWatch(event=${event},uri=${uri},extensionUri=${extensionUri})`);
 		const kind = this.toTsWatcherKind(event);
 		const path = fromResource(extensionUri, uri);
+		logger.debug(`updateWatch(event=${event},uri=${uri},extensionUri=${extensionUri}): kind → ${kind}`);
+		logger.debug(`updateWatch(event=${event},uri=${uri},extensionUri=${extensionUri}): path → ${path}`);
 
 		const fileWatcher = this.watchFiles.get(path);
+		logger.debug(`updateWatch(event=${event},uri=${uri},extensionUri=${extensionUri}): fileWatcher → ${fileWatcher}`);
 		if (fileWatcher) {
 			fileWatcher.callback(path, kind);
 			return;
@@ -110,14 +119,17 @@ export class FileWatcherManager {
 		}
 
 		console.error(`no watcher found for ${path}`);
+		logger.debug(`<<< Exiting updateWatch(event=${event},uri=${uri},extensionUri=${extensionUri})`);
 	}
 
 	private toTsWatcherKind(event: 'create' | 'change' | 'delete') {
+		logger.debug(`>>> Entering toTsWatcherKind(event=${event})`);
 		if (event === 'create') {
 			return FileWatcherEventKind.Created;
 		} else if (event === 'change') {
 			return FileWatcherEventKind.Changed;
 		} else if (event === 'delete') {
+			logger.debug(`<<< Exiting toTsWatcherKind(event=${event})`);
 			return FileWatcherEventKind.Deleted;
 		}
 		throw new Error(`Unknown event: ${event}`);

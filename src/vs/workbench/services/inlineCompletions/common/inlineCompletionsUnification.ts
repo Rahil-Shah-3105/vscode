@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -73,6 +74,7 @@ export class InlineCompletionsUnificationImpl extends Disposable implements IInl
 		this._chatExtensionId = productService.defaultChatAgent?.chatExtensionId.toLowerCase();
 		const relevantExtensions = [this._completionsExtensionId, this._chatExtensionId].filter((id): id is string => !!id);
 
+		consoleObservableLogger.debug(`constructor(_assignmentService=${_assignmentService},_contextKeyService=${_contextKeyService},_configurationService=${_configurationService},_extensionEnablementService=${_extensionEnablementService},_extensionManagementService=${_extensionManagementService},_extensionService=${_extensionService},productService=${productService}): relevantExtensions → ${relevantExtensions}`);
 		this.isRunningUnificationExperiment = isRunningUnificationExperiment.bindTo(this._contextKeyService);
 
 		this._assignmentService.addTelemetryAssignmentFilter({
@@ -109,6 +111,7 @@ export class InlineCompletionsUnificationImpl extends Disposable implements IInl
 		]);
 
 		const extensionStatesMatchUnificationSetting = this._configurationService.getValue<boolean>(ExtensionUnificationSetting) === extensionUnificationEnabled;
+		consoleObservableLogger.debug(`_update(): extensionStatesMatchUnificationSetting → ${extensionStatesMatchUnificationSetting}`);
 
 		// Intentionally read the current experiments after fetching the treatments
 		const currentExperiments = await this._assignmentService.getCurrentExperiments();
@@ -119,12 +122,15 @@ export class InlineCompletionsUnificationImpl extends Disposable implements IInl
 			currentExperiments?.filter(exp => exp.startsWith(CODE_UNIFICATION_PREFIX) || (extensionStatesMatchUnificationSetting && exp.startsWith(EXTENSION_UNIFICATION_PREFIX))) ?? []
 		);
 		if (this._state.equals(newState)) {
+			consoleObservableLogger.debug('>>> Entering _update()');
+			consoleObservableLogger.debug('<<< Exiting _update()');
 			return;
 		}
 
 		const previousState = this._state;
 		this._state = newState;
 		this.isRunningUnificationExperiment.set(this._state.codeUnification || this._state.modelUnification || this._state.extensionUnification);
+		consoleObservableLogger.debug(`_update(): this._state → ${this._state}`);
 		this._onDidStateChange.fire();
 
 		if (previousState.extensionUnification !== this._state.extensionUnification) {
@@ -134,6 +140,8 @@ export class InlineCompletionsUnificationImpl extends Disposable implements IInl
 
 	private async _isExtensionUnificationActive(): Promise<boolean> {
 		if (!this._configurationService.getValue<boolean>(ExtensionUnificationSetting)) {
+			consoleObservableLogger.debug('>>> Entering _isExtensionUnificationActive()');
+			consoleObservableLogger.debug('<<< Exiting _isExtensionUnificationActive()');
 			return false;
 		}
 
@@ -153,11 +161,13 @@ export class InlineCompletionsUnificationImpl extends Disposable implements IInl
 
 		// Extension might be installed on remote and local
 		const completionExtensionInstalled = installedExtensions.filter(ext => ext.identifier.id.toLowerCase() === this._completionsExtensionId);
+		consoleObservableLogger.debug(`_isExtensionUnificationActive(): completionExtensionInstalled → ${completionExtensionInstalled}`);
 		if (completionExtensionInstalled.length === 0) {
 			return true;
 		}
 
 		const completionsExtensionDisabledByUnification = completionExtensionInstalled.some(ext => this._extensionEnablementService.getEnablementState(ext) === EnablementState.DisabledByUnification);
+		consoleObservableLogger.debug(`_isExtensionUnificationActive(): completionsExtensionDisabledByUnification → ${completionsExtensionDisabledByUnification}`);
 
 		return !!chatExtension && completionsExtensionDisabledByUnification;
 	}
@@ -170,9 +180,12 @@ class InlineCompletionsUnificationState implements IInlineCompletionsUnification
 		public readonly extensionUnification: boolean,
 		public readonly expAssignments: string[]
 	) {
+	consoleObservableLogger.debug(`>>> Entering constructor(codeUnification=${codeUnification},modelUnification=${modelUnification},extensionUnification=${extensionUnification},expAssignments=${expAssignments})`);
 	}
 
 	equals(other: IInlineCompletionsUnificationState): boolean {
+		consoleObservableLogger.debug(`>>> Entering equals(other=${other})`);
+		consoleObservableLogger.debug(`<<< Exiting equals(other=${other})`);
 		return this.codeUnification === other.codeUnification
 			&& this.modelUnification === other.modelUnification
 			&& this.extensionUnification === other.extensionUnification

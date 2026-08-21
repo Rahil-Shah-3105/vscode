@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -51,12 +52,15 @@ export interface IMcpAppCallTransport extends IDisposable {
 
 function readResourceContentToHtml(contents: readonly (MCP.TextResourceContents | MCP.BlobResourceContents)[]): IMcpAppResourceContent {
 	if (!contents || contents.length === 0) {
+		consoleObservableLogger.debug(`>>> Entering readResourceContentToHtml(contents=${contents})`);
+		consoleObservableLogger.debug(`<<< Exiting readResourceContentToHtml(contents=${contents})`);
 		throw new Error('UI resource not found on server');
 	}
 
 	const content = contents[0];
 	let html: string;
 	const mimeType = content.mimeType || 'text/html';
+	consoleObservableLogger.debug(`readResourceContentToHtml(contents=${contents}): mimeType → ${mimeType}`);
 
 	if (hasKey(content, { text: true })) {
 		html = content.text;
@@ -89,6 +93,7 @@ class LocalMcpAppCallTransport extends Disposable implements IMcpAppCallTranspor
 		@IMcpSamplingService private readonly _samplingService: IMcpSamplingService,
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(_uiData=${_uiData},_mcpService=${_mcpService},_samplingService=${_samplingService})`);
 	}
 
 	private async _getServer(token: CancellationToken): Promise<IMcpServer | undefined> {
@@ -101,9 +106,13 @@ class LocalMcpAppCallTransport extends Disposable implements IMcpAppCallTranspor
 
 	async log(params: MCP.LoggingMessageNotificationParams): Promise<void> {
 		const server = await this._getServer(CancellationToken.None);
+		consoleObservableLogger.debug(`log(params=${params}): server → ${server}`);
 		if (server) {
+			consoleObservableLogger.debug(`>>> Entering log(params=${params})`);
 			translateMcpLogMessage((server as McpServer).logger, params, `[App UI]`);
+			consoleObservableLogger.debug(`<<< Exiting log(params=${params})`);
 		}
+		consoleObservableLogger.error(`Exception in log(params=${params}): (no error binding)`);
 	}
 
 	async loadResource(token: CancellationToken): Promise<IMcpAppResourceContent> {
@@ -144,6 +153,9 @@ class LocalMcpAppCallTransport extends Disposable implements IMcpAppCallTranspor
 			throw new Error('MCP server not found');
 		}
 
+		consoleObservableLogger.debug(`>>> Entering readResource(uri=${uri},_token=<redacted>)`);
+		consoleObservableLogger.debug(`<<< Exiting readResource(uri=${uri},_token=<redacted>)`);
+		consoleObservableLogger.debug(`<<< Exiting readResource(uri=${uri},token=<redacted>)`);
 		return await McpServer.callOn(server, h => h.readResource({ uri }, token), token);
 	}
 
@@ -178,10 +190,12 @@ class AhpMcpAppCallTransport extends Disposable implements IMcpAppCallTransport 
 		@IAgentHostService private readonly _agentHostService: IAgentHostService,
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(_uiData=${_uiData},_channel=${_channel},_agentHostService=${_agentHostService})`);
 
 		this._register(this._agentHostService.onMcpNotification(n => {
 			if (n.channel === this._channel) {
 				this._onNotification.fire({ method: n.method, params: n.params });
+				consoleObservableLogger.debug(`<<< Exiting constructor(_uiData=${_uiData},_channel=${_channel},_agentHostService=${_agentHostService})`);
 			}
 		}));
 	}
@@ -195,8 +209,11 @@ class AhpMcpAppCallTransport extends Disposable implements IMcpAppCallTransport 
 		try {
 			await this._agentHostService.handleMcpRequest(this._channel, 'notifications/message', params as unknown as Record<string, unknown>);
 		} catch {
+			consoleObservableLogger.error(`Exception in log(params=${params}): (no error binding)`);
 			// no-op
 		}
+		consoleObservableLogger.debug(`>>> Entering log(log=${log})`);
+		consoleObservableLogger.debug(`<<< Exiting log(log=${log})`);
 	}
 
 	async loadResource(_token: CancellationToken): Promise<IMcpAppResourceContent> {
@@ -246,6 +263,7 @@ export class McpToolCallUI extends Disposable {
 		@IThemeService themeService: IThemeService,
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(_uiData=${_uiData},instantiationService=${instantiationService},themeService=${themeService})`);
 
 		this._transport = this._register(
 			_uiData.kind === 'agentHost'
@@ -258,6 +276,8 @@ export class McpToolCallUI extends Disposable {
 			themeService.onDidColorThemeChange,
 			() => {
 				const type = themeService.getColorTheme().type;
+				consoleObservableLogger.debug(`constructor(_uiData=${_uiData},instantiationService=${instantiationService},themeService=${themeService}): this.onNotification → ${this.onNotification}`);
+				consoleObservableLogger.debug(`constructor(_uiData=${_uiData},instantiationService=${instantiationService},themeService=${themeService}): type → ${type}`);
 				return type === ColorScheme.DARK || type === ColorScheme.HIGH_CONTRAST_DARK ? 'dark' : 'light';
 			}
 		);

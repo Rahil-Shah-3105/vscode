@@ -5,6 +5,7 @@
 
 import './media/chatManagementEditor.css';
 import * as DOM from '../../../../../base/browser/dom.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { Dimension } from '../../../../../base/browser/dom.js';
 import { DisposableStore } from '../../../../../base/common/lifecycle.js';
 import { CancellationToken } from '../../../../../base/common/cancellation.js';
@@ -47,10 +48,12 @@ export class ModelsManagementEditor extends EditorPane {
 	}
 
 	protected override createEditor(parent: HTMLElement): void {
+		consoleObservableLogger.debug(`>>> Entering createEditor(parent=${parent})`);
 		this.editorDisposables.clear();
 		this.bodyContainer = DOM.append(parent, $('.ai-models-management-editor'));
 		this.modelsWidget = this.editorDisposables.add(this.instantiationService.createInstance(ChatModelsWidget));
 		this.bodyContainer.appendChild(this.modelsWidget.element);
+		consoleObservableLogger.debug(`<<< Exiting createEditor(parent=${parent})`);
 	}
 
 	override async setInput(input: ModelsManagementEditorInput, options: IEditorOptions | undefined, context: IEditorOpenContext, token: CancellationToken): Promise<void> {
@@ -65,25 +68,36 @@ export class ModelsManagementEditor extends EditorPane {
 	override layout(dimension: Dimension): void {
 		this.dimension = dimension;
 		if (this.bodyContainer) {
+			consoleObservableLogger.debug(`>>> Entering layout(dimension=${dimension})`);
+			consoleObservableLogger.debug(`layout(dimension=${dimension}): this.dimension → ${this.dimension}`);
 			this.modelsWidget?.layout(dimension.height - 15, this.bodyContainer!.clientWidth - 24);
+			consoleObservableLogger.debug(`<<< Exiting layout(dimension=${dimension})`);
 		}
 	}
 
 	override focus(): void {
+		consoleObservableLogger.debug('>>> Entering focus()');
 		super.focus();
 		this.modelsWidget?.focusSearch();
+		consoleObservableLogger.debug('<<< Exiting focus()');
 	}
 
 	override clearInput(): void {
+		consoleObservableLogger.debug('>>> Entering clearInput()');
 		this.inModelsEditorContextKey.set(false);
 		super.clearInput();
+		consoleObservableLogger.debug('<<< Exiting clearInput()');
 	}
 
 	clearSearch(): void {
+		consoleObservableLogger.debug('>>> Entering clearSearch()');
 		this.modelsWidget?.clearSearch();
+		consoleObservableLogger.debug('<<< Exiting clearSearch()');
 	}
 
 	search(query: string): void {
+		consoleObservableLogger.debug(`>>> Entering search(query=${query})`);
 		this.modelsWidget?.search(query);
+		consoleObservableLogger.debug(`<<< Exiting search(query=${query})`);
 	}
 }

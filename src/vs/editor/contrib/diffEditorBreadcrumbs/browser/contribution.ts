@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -40,7 +41,9 @@ class DiffEditorBreadcrumbsSource extends Disposable implements IDiffEditorBread
 			textModelChanged.read(reader);
 
 			const src = store.add(new DisposableCancellationTokenSource());
+			consoleObservableLogger.debug(`constructor(_textModel=${_textModel},_languageFeaturesService=${_languageFeaturesService},_outlineModelService=${_outlineModelService}): src → ${src}`);
 			const model = await this._outlineModelService.getOrCreate(this._textModel, src.token);
+			consoleObservableLogger.debug(`constructor(_textModel=${_textModel},_languageFeaturesService=${_languageFeaturesService},_outlineModelService=${_outlineModelService}): model → ${model}`);
 			if (store.isDisposed) { return; }
 
 			this._currentModel.set(model, undefined);
@@ -48,22 +51,30 @@ class DiffEditorBreadcrumbsSource extends Disposable implements IDiffEditorBread
 	}
 
 	public getBreadcrumbItems(startRange: LineRange, reader: IReader): { name: string; kind: SymbolKind; startLineNumber: number }[] {
+		consoleObservableLogger.debug(`>>> Entering getBreadcrumbItems(startRange=${startRange},reader=${reader})`);
 		const m = this._currentModel.read(reader);
+		consoleObservableLogger.debug(`getBreadcrumbItems(startRange=${startRange},reader=${reader}): m → ${m}`);
 		if (!m) { return []; }
 		const symbols = m.asListOfDocumentSymbols()
 			.filter(s => startRange.contains(s.range.startLineNumber) && !startRange.contains(s.range.endLineNumber));
 		symbols.sort(reverseOrder(compareBy(s => s.range.endLineNumber - s.range.startLineNumber, numberComparator)));
+		consoleObservableLogger.debug(`getBreadcrumbItems(startRange=${startRange},reader=${reader}): symbols → ${symbols}`);
+		consoleObservableLogger.debug(`<<< Exiting getBreadcrumbItems(startRange=${startRange},reader=${reader})`);
 		return symbols.map(s => ({ name: s.name, kind: s.kind, startLineNumber: s.range.startLineNumber }));
 	}
 
 	public getAt(lineNumber: number, reader: IReader): { name: string; kind: SymbolKind; startLineNumber: number }[] {
+		consoleObservableLogger.debug(`>>> Entering getAt(lineNumber=${lineNumber},reader=${reader})`);
 		const m = this._currentModel.read(reader);
+		consoleObservableLogger.debug(`getAt(lineNumber=${lineNumber},reader=${reader}): m → ${m}`);
 		if (!m) { return []; }
 		const symbols = m.asListOfDocumentSymbols()
 			.filter(s => new LineRange(s.range.startLineNumber, s.range.endLineNumber).contains(lineNumber));
 		if (symbols.length === 0) { return []; }
+		consoleObservableLogger.debug(`getAt(lineNumber=${lineNumber},reader=${reader}): symbols → ${symbols}`);
 		symbols.sort(reverseOrder(compareBy(s => s.range.endLineNumber - s.range.startLineNumber, numberComparator)));
 
+		consoleObservableLogger.debug(`<<< Exiting getAt(lineNumber=${lineNumber},reader=${reader})`);
 		return symbols.map(s => ({ name: s.name, kind: s.kind, startLineNumber: s.range.startLineNumber }));
 	}
 }

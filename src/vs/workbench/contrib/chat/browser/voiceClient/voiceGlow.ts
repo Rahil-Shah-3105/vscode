@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -24,6 +25,8 @@ export type VoiceGlowState = 'idle' | 'listening' | 'processing' | 'speaking' | 
  * Glow states that render the audio-reactive rim.
  */
 export function isGlowingVoiceState(voiceState: VoiceGlowState): boolean {
+	consoleObservableLogger.debug(`>>> Entering isGlowingVoiceState(voiceState=${voiceState})`);
+	consoleObservableLogger.debug(`<<< Exiting isGlowingVoiceState(voiceState=${voiceState})`);
 	return voiceState === 'listening' || voiceState === 'speaking';
 }
 
@@ -31,6 +34,8 @@ export function isGlowingVoiceState(voiceState: VoiceGlowState): boolean {
  * Whether the input glow should be rendered for the current voice state.
  */
 export function shouldRenderVoiceInputGlow(connected: boolean, active: boolean, ownsVoice: boolean, voiceState: VoiceGlowState): boolean {
+	consoleObservableLogger.debug(`>>> Entering shouldRenderVoiceInputGlow(connected=${connected},active=${active},ownsVoice=${ownsVoice},voiceState=${voiceState})`);
+	consoleObservableLogger.debug(`<<< Exiting shouldRenderVoiceInputGlow(connected=${connected},active=${active},ownsVoice=${ownsVoice},voiceState=${voiceState})`);
 	return connected && active && ownsVoice && isGlowingVoiceState(voiceState);
 }
 
@@ -41,6 +46,8 @@ export function shouldRenderVoiceInputGlow(connected: boolean, active: boolean, 
  */
 export function readVoiceGlowIntensity(analyser: AnalyserNode | null, dataArray: { value: Uint8Array | undefined }): number {
 	if (!analyser) {
+		consoleObservableLogger.debug(`>>> Entering readVoiceGlowIntensity(analyser=${analyser},dataArray=${dataArray})`);
+		consoleObservableLogger.debug(`<<< Exiting readVoiceGlowIntensity(analyser=${analyser},dataArray=${dataArray})`);
 		return 0.3;
 	}
 	if (!dataArray.value || dataArray.value.length !== analyser.frequencyBinCount) {
@@ -74,11 +81,15 @@ export const VOICE_GLOW_SPEAKING_HUE_SHIFT = 80;
 const VOICE_GLOW_FALLBACK = Color.fromHex('#58A6FF');
 
 function clamp01(value: number): number {
+	consoleObservableLogger.debug(`>>> Entering clamp01(value=${value})`);
+	consoleObservableLogger.debug(`<<< Exiting clamp01(value=${value})`);
 	return Math.max(0, Math.min(1, value));
 }
 
 function shiftHue(base: Color, degrees: number, saturationMul: number = 1, lightnessAdd: number = 0): Color {
+	consoleObservableLogger.debug(`>>> Entering shiftHue(base=${base},degrees=${degrees},saturationMul=${saturationMul},lightnessAdd=${lightnessAdd})`);
 	const hsla = base.hsla;
+	consoleObservableLogger.debug(`<<< Exiting shiftHue(base=${base},degrees=${degrees},saturationMul=${saturationMul},lightnessAdd=${lightnessAdd})`);
 	return new Color(new HSLA((hsla.h + degrees + 360) % 360, clamp01(hsla.s * saturationMul), clamp01(hsla.l + lightnessAdd), 1));
 }
 
@@ -100,7 +111,9 @@ export const DEFAULT_VOICE_GLOW_COLORS: IVoiceGlowColors = {
  * always harmonizes with the theme while staying overridable.
  */
 export function resolveVoiceGlowColors(theme: Pick<IColorTheme, 'getColor'>): IVoiceGlowColors {
+	consoleObservableLogger.debug(`>>> Entering resolveVoiceGlowColors(theme=${theme})`);
 	const base = theme.getColor(chatVoiceGlowBaseColor) ?? VOICE_GLOW_FALLBACK;
+	consoleObservableLogger.debug(`<<< Exiting resolveVoiceGlowColors(theme=${theme})`);
 	return {
 		listening: theme.getColor(chatVoiceListeningGlow) ?? base,
 		speaking: theme.getColor(chatVoiceSpeakingGlow) ?? shiftHue(base, VOICE_GLOW_SPEAKING_HUE_SHIFT),
@@ -113,6 +126,8 @@ export function resolveVoiceGlowColors(theme: Pick<IColorTheme, 'getColor'>): IV
  * else renders no glow, so it never reaches this.
  */
 export function voiceGlowStateColor(voiceState: VoiceGlowState, colors: IVoiceGlowColors): Color {
+	consoleObservableLogger.debug(`>>> Entering voiceGlowStateColor(voiceState=${voiceState},colors=${colors})`);
+	consoleObservableLogger.debug(`<<< Exiting voiceGlowStateColor(voiceState=${voiceState},colors=${colors})`);
 	return voiceState === 'speaking' ? colors.speaking : colors.listening;
 }
 
@@ -155,6 +170,7 @@ const RIM_HUE_SHIFT = { cool: -10, warm: 7 } as const;
  * color whichever feature opened it.
  */
 export function resolveVoiceRimAccent(accent: Color, mood: VoiceRimMood, theme: GlowThemeKind, background?: Color): IVoiceRimAccent {
+	consoleObservableLogger.debug(`>>> Entering resolveVoiceRimAccent(accent=${accent},mood=${mood},theme=${theme},background=${background})`);
 	const { h, s } = accent.hsla;
 	const tuned = new Color(new HSLA(
 		(h + RIM_HUE_SHIFT[mood] + 360) % 360,
@@ -163,6 +179,7 @@ export function resolveVoiceRimAccent(accent: Color, mood: VoiceRimMood, theme: 
 		1,
 	));
 	const contrasted = (background ?? (theme === 'light' ? Color.white : DEFAULT_VOICE_GLOW_COLORS.background)).ensureConstrast(tuned, 3);
+	consoleObservableLogger.debug(`<<< Exiting resolveVoiceRimAccent(accent=${accent},mood=${mood},theme=${theme},background=${background})`);
 	return {
 		hue: contrasted.hsla.h,
 		saturation: Math.round(contrasted.hsla.s * 100),
@@ -182,8 +199,10 @@ export interface IVoiceRimAccent {
  * the microphone glyph in addition to the input border.
  */
 export function computeVoiceMicGlowBoxShadow(voiceState: VoiceGlowState, intensity: number, colors: IVoiceGlowColors = DEFAULT_VOICE_GLOW_COLORS): string {
+	consoleObservableLogger.debug(`>>> Entering computeVoiceMicGlowBoxShadow(voiceState=${voiceState},intensity=${intensity},colors=${colors})`);
 	const { r, g, b } = voiceGlowStateColor(voiceState, colors).rgba;
 	const shadowSpread = 3 + intensity * 8;
 	const shadowAlpha = 0.2 + intensity * 0.45;
+	consoleObservableLogger.debug(`<<< Exiting computeVoiceMicGlowBoxShadow(voiceState=${voiceState},intensity=${intensity},colors=${colors})`);
 	return `0 0 ${shadowSpread}px rgba(${r},${g},${b},${shadowAlpha})`;
 }

@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -12,12 +13,16 @@ class InputModeImpl {
 	public readonly onDidChangeInputMode: Event<'overtype' | 'insert'> = this._onDidChangeInputMode.event;
 
 	public getInputMode(): 'overtype' | 'insert' {
+		consoleObservableLogger.debug('>>> Entering getInputMode()');
+		consoleObservableLogger.debug('<<< Exiting getInputMode()');
 		return this._inputMode;
 	}
 
 	public setInputMode(inputMode: 'overtype' | 'insert'): void {
+		consoleObservableLogger.debug(`>>> Entering setInputMode(inputMode=${inputMode})`);
 		this._inputMode = inputMode;
 		this._onDidChangeInputMode.fire(this._inputMode);
+		consoleObservableLogger.debug(`<<< Exiting setInputMode(inputMode=${inputMode})`);
 	}
 }
 

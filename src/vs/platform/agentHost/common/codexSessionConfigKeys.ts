@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -53,6 +54,8 @@ export const CODEX_DEFAULT_PERMISSIONS_PRESET: CodexPermissionsPreset = 'default
 
 /** Returns Codex's provider-native configuration for unattended Agent Merge turns. */
 export function getCodexAutonomousSessionConfig(policyRestricted: boolean): Record<string, unknown> | undefined {
+	consoleObservableLogger.debug(`>>> Entering getCodexAutonomousSessionConfig(policyRestricted=${policyRestricted})`);
+	consoleObservableLogger.debug(`<<< Exiting getCodexAutonomousSessionConfig(policyRestricted=${policyRestricted})`);
 	return policyRestricted ? undefined : { [CodexSessionConfigKey.PermissionsPreset]: 'auto-review' satisfies CodexPermissionsPreset };
 }
 
@@ -68,6 +71,7 @@ export function narrowCodexPermissionsPreset(raw: unknown): CodexPermissionsPres
 		case 'full-access':
 			return raw;
 		default:
+			consoleObservableLogger.debug(`<<< Exiting narrowCodexPermissionsPreset(raw=${raw})`);
 			return undefined;
 	}
 }
@@ -93,6 +97,7 @@ export function resolveCodexPermissionsPreset(preset: CodexPermissionsPreset): I
 			return { approvalPolicy: 'never', sandboxMode: 'danger-full-access', approvalsReviewer: 'user' };
 		case 'default':
 		default:
+			consoleObservableLogger.debug(`<<< Exiting resolveCodexPermissionsPreset(preset=${preset})`);
 			return { approvalPolicy: 'on-request', sandboxMode: 'workspace-write', approvalsReviewer: 'user' };
 	}
 }
@@ -110,6 +115,7 @@ export function resolveCodexPermissionsPreset(preset: CodexPermissionsPreset): I
  */
 export function presetForResolvedPermissions(resolved: ICodexResolvedPermissions): CodexPermissionsPreset | undefined {
 	for (const preset of CODEX_PERMISSIONS_PRESETS) {
+		consoleObservableLogger.debug(`>>> Entering presetForResolvedPermissions(resolved=${resolved})`);
 		const axes = resolveCodexPermissionsPreset(preset);
 		if (axes.approvalPolicy === resolved.approvalPolicy && axes.sandboxMode === resolved.sandboxMode && axes.approvalsReviewer === resolved.approvalsReviewer) {
 			return preset;

@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -54,9 +55,12 @@ export interface IExtensionResourceLoaderService {
 
 export function migratePlatformSpecificExtensionGalleryResourceURL(resource: URI, targetPlatform: TargetPlatform): URI | undefined {
 	if (resource.query !== `target=${targetPlatform}`) {
+		consoleObservableLogger.debug(`>>> Entering migratePlatformSpecificExtensionGalleryResourceURL(resource=${resource},targetPlatform=${targetPlatform})`);
+		consoleObservableLogger.debug(`<<< Exiting migratePlatformSpecificExtensionGalleryResourceURL(resource=${resource},targetPlatform=${targetPlatform})`);
 		return undefined;
 	}
 	const paths = resource.path.split('/');
+	consoleObservableLogger.debug(`migratePlatformSpecificExtensionGalleryResourceURL(resource=${resource},targetPlatform=${targetPlatform}): paths → ${paths}`);
 	if (!paths[3]) {
 		return undefined;
 	}
@@ -89,26 +93,35 @@ export abstract class AbstractExtensionResourceLoaderService extends Disposable 
 	private async _init(): Promise<void> {
 		try {
 			const manifest = await this._extensionGalleryManifestService.getExtensionGalleryManifest();
+			consoleObservableLogger.debug(`_init(): manifest → ${manifest}`);
 			this.resolve(manifest);
 			this._register(this._extensionGalleryManifestService.onDidChangeExtensionGalleryManifest(() => this.resolve(manifest)));
 		} catch (error) {
+			consoleObservableLogger.debug('>>> Entering _init()');
 			this._logService.error(error);
+			consoleObservableLogger.error('Exception in _init():', (error as Error).message, error);
+			consoleObservableLogger.debug('<<< Exiting _init()');
 		}
 	}
 
 	private resolve(manifest: IExtensionGalleryManifest | null): void {
+		consoleObservableLogger.debug(`>>> Entering resolve(manifest=${manifest})`);
 		this._extensionGalleryResourceUrlTemplate = manifest ? getExtensionGalleryManifestResourceUri(manifest, ExtensionGalleryResourceType.ExtensionResourceUri) : undefined;
 		this._extensionGalleryAuthority = this._extensionGalleryResourceUrlTemplate ? this._getExtensionGalleryAuthority(URI.parse(this._extensionGalleryResourceUrlTemplate)) : undefined;
+		consoleObservableLogger.debug(`<<< Exiting resolve(manifest=${manifest})`);
 	}
 
 	public async supportsExtensionGalleryResources(): Promise<boolean> {
+		consoleObservableLogger.debug('>>> Entering supportsExtensionGalleryResources()');
 		await this._initPromise;
+		consoleObservableLogger.debug('<<< Exiting supportsExtensionGalleryResources()');
 		return this._extensionGalleryResourceUrlTemplate !== undefined;
 	}
 
 	public async getExtensionGalleryResourceURL({ publisher, name, version, targetPlatform }: { publisher: string; name: string; version: string; targetPlatform?: TargetPlatform }, path?: string): Promise<URI | undefined> {
 		await this._initPromise;
 		if (this._extensionGalleryResourceUrlTemplate) {
+			consoleObservableLogger.debug(`>>> Entering getExtensionGalleryResourceURL(path=${path})`);
 			const uri = URI.parse(format2(this._extensionGalleryResourceUrlTemplate, {
 				publisher,
 				name,
@@ -128,7 +141,9 @@ export abstract class AbstractExtensionResourceLoaderService extends Disposable 
 	public abstract readExtensionResource(uri: URI): Promise<string>;
 
 	async isExtensionGalleryResource(uri: URI): Promise<boolean> {
+		consoleObservableLogger.debug(`>>> Entering isExtensionGalleryResource(uri=${uri})`);
 		await this._initPromise;
+		consoleObservableLogger.debug(`<<< Exiting isExtensionGalleryResource(uri=${uri})`);
 		return !!this._extensionGalleryAuthority && this._extensionGalleryAuthority === this._getExtensionGalleryAuthority(uri);
 	}
 
@@ -138,6 +153,8 @@ export abstract class AbstractExtensionResourceLoaderService extends Disposable 
 			'X-Client-Version': this._productService.version
 		};
 		if (supportsTelemetry(this._productService, this._environmentService) && getTelemetryLevel(this._configurationService) === TelemetryLevel.USAGE) {
+			consoleObservableLogger.debug('>>> Entering getExtensionGalleryRequestHeaders()');
+			consoleObservableLogger.debug('<<< Exiting getExtensionGalleryRequestHeaders()');
 			headers['X-Machine-Id'] = await this._getServiceMachineId();
 		}
 		if (this._productService.commit) {
@@ -149,6 +166,8 @@ export abstract class AbstractExtensionResourceLoaderService extends Disposable 
 	private _serviceMachineIdPromise: Promise<string> | undefined;
 	private _getServiceMachineId(): Promise<string> {
 		if (!this._serviceMachineIdPromise) {
+			consoleObservableLogger.debug('>>> Entering _getServiceMachineId()');
+			consoleObservableLogger.debug('<<< Exiting _getServiceMachineId()');
 			this._serviceMachineIdPromise = getServiceMachineId(this._environmentService, this._fileService, this._storageService);
 		}
 		return this._serviceMachineIdPromise;
@@ -156,6 +175,8 @@ export abstract class AbstractExtensionResourceLoaderService extends Disposable 
 
 	private _getExtensionGalleryAuthority(uri: URI): string | undefined {
 		if (this._isWebExtensionResourceEndPoint(uri)) {
+			consoleObservableLogger.debug(`>>> Entering _getExtensionGalleryAuthority(uri=${uri})`);
+			consoleObservableLogger.debug(`<<< Exiting _getExtensionGalleryAuthority(uri=${uri})`);
 			return uri.authority;
 		}
 		const index = uri.authority.indexOf('.');
@@ -163,8 +184,11 @@ export abstract class AbstractExtensionResourceLoaderService extends Disposable 
 	}
 
 	protected _isWebExtensionResourceEndPoint(uri: URI): boolean {
+		consoleObservableLogger.debug(`>>> Entering _isWebExtensionResourceEndPoint(uri=${uri})`);
 		const uriPath = uri.path, serverRootPath = RemoteAuthorities.getServerRootPath();
+		consoleObservableLogger.debug(`_isWebExtensionResourceEndPoint(uri=${uri}): uriPath → ${uriPath}`);
 		// test if the path starts with the server root path followed by the web extension resource end point segment
+		consoleObservableLogger.debug(`<<< Exiting _isWebExtensionResourceEndPoint(uri=${uri})`);
 		return uriPath.startsWith(serverRootPath) && uriPath.startsWith(WEB_EXTENSION_RESOURCE_END_POINT_SEGMENT, serverRootPath.length);
 	}
 

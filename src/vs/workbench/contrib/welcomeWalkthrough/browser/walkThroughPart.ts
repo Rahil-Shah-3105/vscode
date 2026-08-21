@@ -34,6 +34,7 @@ import { deepClone } from '../../../../base/common/objects.js';
 import { INotificationService } from '../../../../platform/notification/common/notification.js';
 import { addDisposableListener, Dimension, isHTMLAnchorElement, isHTMLButtonElement, isHTMLElement, size } from '../../../../base/browser/dom.js';
 import * as domSanitize from '../../../../base/browser/domSanitize.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { IEditorGroup, IEditorGroupsService } from '../../../services/editor/common/editorGroupsService.js';
 import { CancellationToken } from '../../../../base/common/cancellation.js';
 import { IExtensionService } from '../../../services/extensions/common/extensions.js';
@@ -87,6 +88,7 @@ export class WalkThroughPart extends EditorPane {
 	}
 
 	protected createEditor(container: HTMLElement): void {
+		consoleObservableLogger.debug(`>>> Entering createEditor(container=${container})`);
 		this.content = document.createElement('div');
 		this.content.classList.add('welcomePageFocusElement');
 		this.content.tabIndex = 0;
@@ -103,35 +105,45 @@ export class WalkThroughPart extends EditorPane {
 		this.registerClickHandler();
 
 		this.disposables.add(this.scrollbar.onScroll(e => this.updatedScrollPosition()));
+		consoleObservableLogger.debug(`<<< Exiting createEditor(container=${container})`);
 	}
 
 	private updatedScrollPosition() {
+		consoleObservableLogger.debug('>>> Entering updatedScrollPosition()');
 		const scrollDimensions = this.scrollbar.getScrollDimensions();
 		const scrollPosition = this.scrollbar.getScrollPosition();
+		consoleObservableLogger.debug(`updatedScrollPosition(): scrollDimensions → ${scrollDimensions}`);
+		consoleObservableLogger.debug(`updatedScrollPosition(): scrollPosition → ${scrollPosition}`);
 		const scrollHeight = scrollDimensions.scrollHeight;
 		if (scrollHeight && this.input instanceof WalkThroughInput) {
 			const scrollTop = scrollPosition.scrollTop;
 			const height = scrollDimensions.height;
 			this.input.relativeScrollPosition(scrollTop / scrollHeight, (scrollTop + height) / scrollHeight);
+			consoleObservableLogger.debug('<<< Exiting updatedScrollPosition()');
 		}
 	}
 
 	private onTouchChange(event: GestureEvent) {
+		consoleObservableLogger.debug(`>>> Entering onTouchChange(event=${event})`);
 		event.preventDefault();
 		event.stopPropagation();
 
 		const scrollPosition = this.scrollbar.getScrollPosition();
 		this.scrollbar.setScrollPosition({ scrollTop: scrollPosition.scrollTop - event.translationY });
+		consoleObservableLogger.debug(`onTouchChange(event=${event}): scrollPosition → ${scrollPosition}`);
 	}
 
 	private addEventListener<K extends keyof HTMLElementEventMap, E extends HTMLElement>(element: E, type: K, listener: (this: E, ev: HTMLElementEventMap[K]) => any, useCapture?: boolean): IDisposable;
 	private addEventListener<E extends HTMLElement>(element: E, type: string, listener: EventListenerOrEventListenerObject, useCapture?: boolean): IDisposable;
 	private addEventListener<E extends HTMLElement>(element: E, type: string, listener: EventListenerOrEventListenerObject, useCapture?: boolean): IDisposable {
+		consoleObservableLogger.debug(`>>> Entering addEventListener(element=${element},type=${type},listener=${listener},useCapture=${useCapture})`);
 		element.addEventListener(type, listener, useCapture);
+		consoleObservableLogger.debug(`<<< Exiting addEventListener(element=${element},type=${type},listener=${listener},useCapture=${useCapture})`);
 		return toDisposable(() => { element.removeEventListener(type, listener, useCapture); });
 	}
 
 	private registerFocusHandlers() {
+		consoleObservableLogger.debug('>>> Entering registerFocusHandlers()');
 		this.disposables.add(this.addEventListener(this.content, 'mousedown', e => {
 			this.focus();
 		}));
@@ -145,28 +157,36 @@ export class WalkThroughPart extends EditorPane {
 			// Work around scrolling as side-effect of setting focus on the offscreen zone widget (#18929)
 			if (isHTMLElement(e.target) && e.target.classList.contains('zone-widget-container')) {
 				const scrollPosition = this.scrollbar.getScrollPosition();
+				consoleObservableLogger.debug(`registerFocusHandlers(): scrollPosition → ${scrollPosition}`);
 				this.content.scrollTop = scrollPosition.scrollTop;
 				this.content.scrollLeft = scrollPosition.scrollLeft;
 			}
 			if (isHTMLElement(e.target)) {
 				this.lastFocus = e.target;
+				consoleObservableLogger.debug('<<< Exiting registerFocusHandlers()');
 			}
 		}));
+		consoleObservableLogger.debug(`registerFocusHandlers(): this.lastFocus → ${this.lastFocus}`);
 	}
 
 	private registerClickHandler() {
+		consoleObservableLogger.debug('>>> Entering registerClickHandler()');
 		this.disposables.add(this.addEventListener(this.content, 'click', event => {
 			for (let node = event.target as HTMLElement; node; node = node.parentNode as HTMLElement) {
 				if (isHTMLAnchorElement(node) && node.href) {
 					// eslint-disable-next-line no-restricted-syntax
 					const baseElement = node.ownerDocument.getElementsByTagName('base')[0] || this.window.location;
+					consoleObservableLogger.debug(`registerClickHandler(): baseElement → ${baseElement}`);
 					if (baseElement && node.href.indexOf(baseElement.href) >= 0 && node.hash) {
 						// eslint-disable-next-line no-restricted-syntax
 						const scrollTarget = this.content.querySelector(node.hash);
+						consoleObservableLogger.debug(`registerClickHandler(): scrollTarget → ${scrollTarget}`);
 						const innerContent = this.content.firstElementChild;
 						if (scrollTarget && innerContent) {
 							const targetTop = scrollTarget.getBoundingClientRect().top - 20;
+							consoleObservableLogger.debug(`registerClickHandler(): targetTop → ${targetTop}`);
 							const containerTop = innerContent.getBoundingClientRect().top;
+							consoleObservableLogger.debug(`registerClickHandler(): containerTop → ${containerTop}`);
 							this.scrollbar.setScrollPosition({ scrollTop: targetTop - containerTop });
 						}
 					} else {
@@ -176,11 +196,13 @@ export class WalkThroughPart extends EditorPane {
 					break;
 				} else if (isHTMLButtonElement(node)) {
 					const href = node.getAttribute('data-href');
+					consoleObservableLogger.debug(`registerClickHandler(): href → ${href}`);
 					if (href) {
 						this.open(URI.parse(href));
 					}
 					break;
 				} else if (node === event.currentTarget) {
+					consoleObservableLogger.debug('<<< Exiting registerClickHandler()');
 					break;
 				}
 			}
@@ -188,19 +210,24 @@ export class WalkThroughPart extends EditorPane {
 	}
 
 	private open(uri: URI) {
+		consoleObservableLogger.debug(`>>> Entering open(uri=${uri})`);
 		if (uri.scheme === 'command' && uri.path === 'git.clone' && !CommandsRegistry.getCommand('git.clone')) {
 			this.notificationService.info(localize('walkThrough.gitNotFound', "It looks like Git is not installed on your system."));
 			return;
 		}
 		this.openerService.open(this.addFrom(uri), { allowCommands: true });
+		consoleObservableLogger.debug(`<<< Exiting open(uri=${uri})`);
 	}
 
 	private addFrom(uri: URI) {
+		consoleObservableLogger.debug(`>>> Entering addFrom(uri=${uri})`);
 		if (uri.scheme !== 'command' || !(this.input instanceof WalkThroughInput)) {
 			return uri;
 		}
 		const query = uri.query ? JSON.parse(uri.query) : {};
+		consoleObservableLogger.debug(`addFrom(uri=${uri}): query → ${query}`);
 		query.from = this.input.getTelemetryFrom();
+		consoleObservableLogger.debug(`<<< Exiting addFrom(uri=${uri})`);
 		return uri.with({ query: JSON.stringify(query) });
 	}
 
@@ -208,9 +235,12 @@ export class WalkThroughPart extends EditorPane {
 		this.size = dimension;
 		size(this.content, dimension.width, dimension.height);
 		this.updateSizeClasses();
+		consoleObservableLogger.debug(`layout(dimension=${dimension}): this.size → ${this.size}`);
 		this.contentDisposables.forEach(disposable => {
+			consoleObservableLogger.debug(`>>> Entering layout(dimension=${dimension})`);
 			if (disposable instanceof CodeEditorWidget) {
 				disposable.layout();
+			consoleObservableLogger.debug(`<<< Exiting layout(dimension=${dimension})`);
 			}
 		});
 		const walkthroughInput = this.input instanceof WalkThroughInput && this.input;
@@ -221,9 +251,11 @@ export class WalkThroughPart extends EditorPane {
 	}
 
 	private updateSizeClasses() {
+		consoleObservableLogger.debug('>>> Entering updateSizeClasses()');
 		const innerContent = this.content.firstElementChild;
 		if (this.size && innerContent) {
 			innerContent.classList.toggle('max-height-685px', this.size.height <= 685);
+			consoleObservableLogger.debug('<<< Exiting updateSizeClasses()');
 		}
 	}
 
@@ -232,6 +264,7 @@ export class WalkThroughPart extends EditorPane {
 
 		let active = this.content.ownerDocument.activeElement;
 		while (active && active !== this.content) {
+			consoleObservableLogger.debug('>>> Entering focus()');
 			active = active.parentElement;
 		}
 		if (!active) {
@@ -241,32 +274,44 @@ export class WalkThroughPart extends EditorPane {
 	}
 
 	arrowUp() {
+		consoleObservableLogger.debug('>>> Entering arrowUp()');
 		const scrollPosition = this.scrollbar.getScrollPosition();
 		this.scrollbar.setScrollPosition({ scrollTop: scrollPosition.scrollTop - this.getArrowScrollHeight() });
+		consoleObservableLogger.debug(`arrowUp(): scrollPosition → ${scrollPosition}`);
 	}
 
 	arrowDown() {
+		consoleObservableLogger.debug('>>> Entering arrowDown()');
 		const scrollPosition = this.scrollbar.getScrollPosition();
 		this.scrollbar.setScrollPosition({ scrollTop: scrollPosition.scrollTop + this.getArrowScrollHeight() });
+		consoleObservableLogger.debug(`arrowDown(): scrollPosition → ${scrollPosition}`);
 	}
 
 	private getArrowScrollHeight() {
+		consoleObservableLogger.debug('>>> Entering getArrowScrollHeight()');
 		let fontSize = this.configurationService.getValue('editor.fontSize');
 		if (typeof fontSize !== 'number' || fontSize < 1) {
 			fontSize = 12;
 		}
+		consoleObservableLogger.debug(`getArrowScrollHeight(): fontSize → ${fontSize}`);
 		return 3 * (fontSize as number);
 	}
 
 	pageUp() {
+		consoleObservableLogger.debug('>>> Entering pageUp()');
 		const scrollDimensions = this.scrollbar.getScrollDimensions();
 		const scrollPosition = this.scrollbar.getScrollPosition();
+		consoleObservableLogger.debug(`pageUp(): scrollDimensions → ${scrollDimensions}`);
+		consoleObservableLogger.debug(`pageUp(): scrollPosition → ${scrollPosition}`);
 		this.scrollbar.setScrollPosition({ scrollTop: scrollPosition.scrollTop - scrollDimensions.height });
 	}
 
 	pageDown() {
+		consoleObservableLogger.debug('>>> Entering pageDown()');
 		const scrollDimensions = this.scrollbar.getScrollDimensions();
 		const scrollPosition = this.scrollbar.getScrollPosition();
+		consoleObservableLogger.debug(`pageDown(): scrollDimensions → ${scrollDimensions}`);
+		consoleObservableLogger.debug(`pageDown(): scrollPosition → ${scrollPosition}`);
 		this.scrollbar.setScrollPosition({ scrollTop: scrollPosition.scrollTop + scrollDimensions.height });
 	}
 
@@ -329,14 +374,19 @@ export class WalkThroughPart extends EditorPane {
 					this.contentDisposables.push(editor);
 
 					const updateHeight = (initial: boolean) => {
+						consoleObservableLogger.debug(`>>> Entering updateHeight(initial=${initial})`);
 						const position = editor.getPosition();
 						const lineHeight = position ? editor.getLineHeightForPosition(position) : editor.getOption(EditorOption.lineHeight);
+						consoleObservableLogger.debug(`updateHeight(initial=${initial}): position → ${position}`);
+						consoleObservableLogger.debug(`updateHeight(initial=${initial}): lineHeight → ${lineHeight}`);
 						const height = `${Math.max(model.getLineCount() + 1, 4) * lineHeight}px`;
 						if (div.style.height !== height) {
+							consoleObservableLogger.debug(`updateHeight(initial=${initial}): height → ${height}`);
 							div.style.height = height;
 							editor.layout();
 							if (!initial) {
 								this.scrollbar.scanDomNode();
+								consoleObservableLogger.debug(`<<< Exiting updateHeight(initial=${initial})`);
 							}
 						}
 					};
@@ -385,6 +435,7 @@ export class WalkThroughPart extends EditorPane {
 	}
 
 	private safeSetInnerHtml(node: HTMLElement, content: string) {
+		consoleObservableLogger.debug(`>>> Entering safeSetInnerHtml(node=${node},content=${content})`);
 		domSanitize.safeSetInnerHtml(node, content, {
 			allowedAttributes: {
 				augment: [
@@ -396,10 +447,13 @@ export class WalkThroughPart extends EditorPane {
 				]
 			}
 		});
+		consoleObservableLogger.debug(`<<< Exiting safeSetInnerHtml(node=${node},content=${content})`);
 	}
 
 	private getEditorOptions(language: string): ICodeEditorOptions {
+		consoleObservableLogger.debug(`>>> Entering getEditorOptions(language=${language})`);
 		const config = deepClone(this.configurationService.getValue<IEditorOptions>('editor', { overrideIdentifier: language }));
+		consoleObservableLogger.debug(`<<< Exiting getEditorOptions(language=${language})`);
 		return {
 			...isObject(config) ? config : Object.create(null),
 			scrollBeyondLastLine: false,
@@ -419,20 +473,27 @@ export class WalkThroughPart extends EditorPane {
 	}
 
 	private expandMacros(input: string) {
+		consoleObservableLogger.debug(`>>> Entering expandMacros(input=${input})`);
+		consoleObservableLogger.debug(`<<< Exiting expandMacros(input=${input})`);
 		return input.replace(/kb\(([a-z.\d\-]+)\)/gi, (match: string, kb: string) => {
 			const keybinding = this.keybindingService.lookupKeybinding(kb);
+			consoleObservableLogger.debug(`expandMacros(input=${input}): keybinding → ${keybinding}`);
 			const shortcut = keybinding ? keybinding.getLabel() || '' : UNBOUND_COMMAND;
+			consoleObservableLogger.debug(`expandMacros(input=${input}): shortcut → ${shortcut}`);
 			return `<span class="shortcut">${strings.escape(shortcut)}</span>`;
 		});
 	}
 
 	private decorateContent() {
+		consoleObservableLogger.debug('>>> Entering decorateContent()');
 		// eslint-disable-next-line no-restricted-syntax
 		const keys = this.content.querySelectorAll('.shortcut[data-command]');
+		consoleObservableLogger.debug(`decorateContent(): keys → ${keys}`);
 		Array.prototype.forEach.call(keys, (key: Element) => {
 			const command = key.getAttribute('data-command');
 			const keybinding = command && this.keybindingService.lookupKeybinding(command);
 			const label = keybinding ? keybinding.getLabel() || '' : UNBOUND_COMMAND;
+			consoleObservableLogger.debug(`decorateContent(): label → ${label}`);
 			while (key.firstChild) {
 				key.firstChild.remove();
 			}
@@ -440,28 +501,38 @@ export class WalkThroughPart extends EditorPane {
 		});
 		// eslint-disable-next-line no-restricted-syntax
 		const ifkeys = this.content.querySelectorAll('.if_shortcut[data-command]');
+		consoleObservableLogger.debug(`decorateContent(): ifkeys → ${ifkeys}`);
 		Array.prototype.forEach.call(ifkeys, (key: HTMLElement) => {
 			const command = key.getAttribute('data-command');
+			consoleObservableLogger.debug(`decorateContent(): command → ${command}`);
 			const keybinding = command && this.keybindingService.lookupKeybinding(command);
+			consoleObservableLogger.debug(`decorateContent(): keybinding → ${keybinding}`);
 			key.style.display = !keybinding ? 'none' : '';
 		});
+		consoleObservableLogger.debug('<<< Exiting decorateContent()');
 	}
 
 	private multiCursorModifier() {
+		consoleObservableLogger.debug('>>> Entering multiCursorModifier()');
 		const labels = UILabelProvider.modifierLabels[OS];
 		const value = this.configurationService.getValue('editor.multiCursorModifier');
+		consoleObservableLogger.debug(`multiCursorModifier(): value → ${value}`);
 		const modifier = labels[value === 'ctrlCmd' ? (OS === OperatingSystem.Macintosh ? 'metaKey' : 'ctrlKey') : 'altKey'];
+		consoleObservableLogger.debug(`multiCursorModifier(): modifier → ${modifier}`);
 		// eslint-disable-next-line no-restricted-syntax
 		const keys = this.content.querySelectorAll('.multi-cursor-modifier');
+		consoleObservableLogger.debug(`multiCursorModifier(): keys → ${keys}`);
 		Array.prototype.forEach.call(keys, (key: Element) => {
 			while (key.firstChild) {
 				key.firstChild.remove();
 			}
 			key.appendChild(document.createTextNode(modifier));
 		});
+		consoleObservableLogger.debug('<<< Exiting multiCursorModifier()');
 	}
 
 	private saveTextEditorViewState(input: WalkThroughInput): void {
+		consoleObservableLogger.debug(`>>> Entering saveTextEditorViewState(input=${input})`);
 		const scrollPosition = this.scrollbar.getScrollPosition();
 
 		this.editorMemento.saveEditorState(this.group, input, {
@@ -470,17 +541,21 @@ export class WalkThroughPart extends EditorPane {
 				scrollLeft: scrollPosition.scrollLeft
 			}
 		});
+		consoleObservableLogger.debug(`<<< Exiting saveTextEditorViewState(input=${input})`);
 	}
 
 	private loadTextEditorViewState(input: WalkThroughInput) {
+		consoleObservableLogger.debug(`>>> Entering loadTextEditorViewState(input=${input})`);
 		const state = this.editorMemento.loadEditorState(this.group, input);
 		if (state) {
 			this.scrollbar.setScrollPosition(state.viewState);
+			consoleObservableLogger.debug(`<<< Exiting loadTextEditorViewState(input=${input})`);
 		}
 	}
 
 	public override clearInput(): void {
 		if (this.input instanceof WalkThroughInput) {
+			consoleObservableLogger.debug('>>> Entering clearInput()');
 			this.saveTextEditorViewState(this.input);
 		}
 		this.contentDisposables = dispose(this.contentDisposables);
@@ -489,6 +564,8 @@ export class WalkThroughPart extends EditorPane {
 
 	protected override saveState(): void {
 		if (this.input instanceof WalkThroughInput) {
+			consoleObservableLogger.debug('>>> Entering saveState()');
+			consoleObservableLogger.debug('<<< Exiting saveState()');
 			this.saveTextEditorViewState(this.input);
 		}
 
@@ -496,10 +573,12 @@ export class WalkThroughPart extends EditorPane {
 	}
 
 	override dispose(): void {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		this.editorFocus.reset();
 		this.contentDisposables = dispose(this.contentDisposables);
 		this.disposables.dispose();
 		super.dispose();
+		consoleObservableLogger.debug('<<< Exiting dispose()');
 	}
 }
 

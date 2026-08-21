@@ -52,6 +52,7 @@ import { workbenchConfigurationNodeBase } from '../../../common/configuration.js
 import { IConfigurationService } from '../../../../platform/configuration/common/configuration.js';
 import { IDialogService } from '../../../../platform/dialogs/common/dialogs.js';
 import Severity from '../../../../base/common/severity.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { isCancellationError } from '../../../../base/common/errors.js';
 import { toErrorMessage } from '../../../../base/common/errorMessage.js';
 import { ILifecycleService } from '../../../services/lifecycle/common/lifecycle.js';
@@ -162,6 +163,7 @@ export class RemoteStatusIndicator extends Disposable implements IWorkbenchContr
 		@IConfigurationService private readonly configurationService: IConfigurationService,
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(statusbarService=${statusbarService},environmentService=${environmentService},labelService=${labelService},contextKeyService=${contextKeyService},menuService=${menuService},quickInputService=${quickInputService},commandService=${commandService},extensionService=${extensionService},remoteAgentService=${remoteAgentService},remoteAuthorityResolverService=${remoteAuthorityResolverService},hostService=${hostService},workspaceContextService=${workspaceContextService},logService=${logService},extensionGalleryService=${extensionGalleryService},telemetryService=${telemetryService},productService=${productService},extensionManagementService=${extensionManagementService},extensionsWorkbenchService=${extensionsWorkbenchService},dialogService=${dialogService},lifecycleService=${lifecycleService},openerService=${openerService},configurationService=${configurationService})`);
 
 		this.unrestrictedRemoteIndicatorMenu = this._register(this.menuService.createMenu(MenuId.StatusBarWindowIndicatorMenu, this.contextKeyService)); // to be removed once migration completed
 		this.remoteIndicatorMenu = this._register(this.menuService.createMenu(MenuId.StatusBarRemoteIndicatorMenu, this.contextKeyService));
@@ -173,6 +175,7 @@ export class RemoteStatusIndicator extends Disposable implements IWorkbenchContr
 			this.connectionState = 'initializing';
 			this.connectionStateContextKey.set(this.connectionState);
 		} else {
+			consoleObservableLogger.debug(`constructor(statusbarService=${statusbarService},environmentService=${environmentService},labelService=${labelService},contextKeyService=${contextKeyService},menuService=${menuService},quickInputService=${quickInputService},commandService=${commandService},extensionService=${extensionService},remoteAgentService=${remoteAgentService},remoteAuthorityResolverService=${remoteAuthorityResolverService},hostService=${hostService},workspaceContextService=${workspaceContextService},logService=${logService},extensionGalleryService=${extensionGalleryService},telemetryService=${telemetryService},productService=${productService},extensionManagementService=${extensionManagementService},extensionsWorkbenchService=${extensionsWorkbenchService},dialogService=${dialogService},lifecycleService=${lifecycleService},openerService=${openerService},configurationService=${configurationService}): this.connectionState → ${this.connectionState}`);
 			this.updateVirtualWorkspaceLocation();
 		}
 
@@ -185,6 +188,7 @@ export class RemoteStatusIndicator extends Disposable implements IWorkbenchContr
 
 	private registerActions(): void {
 		const category = nls.localize2('remote.category', "Remote");
+		consoleObservableLogger.debug(`registerActions(): category → ${category}`);
 
 		// Show Remote Menu
 		const that = this;
@@ -200,6 +204,8 @@ export class RemoteStatusIndicator extends Disposable implements IWorkbenchContr
 						primary: KeyMod.CtrlCmd | KeyMod.Alt | KeyCode.KeyO,
 					}
 				});
+				consoleObservableLogger.debug('<<< Exiting registerActions()');
+				consoleObservableLogger.debug('<<< Exiting constructor()');
 			}
 			run = () => that.showRemoteMenu();
 		}));
@@ -215,6 +221,7 @@ export class RemoteStatusIndicator extends Disposable implements IWorkbenchContr
 						f1: true,
 						precondition: ContextKeyExpr.and(ContextKeyExpr.or(RemoteNameContext, VirtualWorkspaceContext), IsSessionsWindowContext.negate())
 					});
+					consoleObservableLogger.debug('<<< Exiting constructor()');
 				}
 				run = () => that.hostService.openWindow({ forceReuseWindow: true, remoteAuthority: null });
 			}));
@@ -253,10 +260,14 @@ export class RemoteStatusIndicator extends Disposable implements IWorkbenchContr
 
 		// Menu changes
 		const updateRemoteActions = () => {
+			consoleObservableLogger.debug('>>> Entering registerListeners()');
 			this.remoteMenuActionsGroups = undefined;
+			consoleObservableLogger.debug('>>> Entering updateRemoteActions()');
+			consoleObservableLogger.debug('<<< Exiting registerListeners()');
 			this.updateRemoteStatusIndicator();
 		};
 
+		consoleObservableLogger.debug(`registerListeners(): this.remoteMenuActionsGroups → ${this.remoteMenuActionsGroups}`);
 		this._register(this.unrestrictedRemoteIndicatorMenu.onDidChange(updateRemoteActions));
 		this._register(this.remoteIndicatorMenu.onDidChange(updateRemoteActions));
 
@@ -265,6 +276,7 @@ export class RemoteStatusIndicator extends Disposable implements IWorkbenchContr
 
 		// Update based on remote indicator changes if any
 		const remoteIndicator = this.environmentService.options?.windowIndicator;
+		consoleObservableLogger.debug(`registerListeners(): remoteIndicator → ${remoteIndicator}`);
 		if (remoteIndicator && remoteIndicator.onDidChange) {
 			this._register(remoteIndicator.onDidChange(() => this.updateRemoteStatusIndicator()));
 		}
@@ -272,6 +284,7 @@ export class RemoteStatusIndicator extends Disposable implements IWorkbenchContr
 		// Listen to changes of the connection
 		if (this.remoteAuthority) {
 			const connection = this.remoteAgentService.getConnection();
+			consoleObservableLogger.debug(`registerListeners(): connection → ${connection}`);
 			if (connection) {
 				this._register(connection.onDidStateChange((e) => {
 					switch (e.type) {
@@ -324,14 +337,17 @@ export class RemoteStatusIndicator extends Disposable implements IWorkbenchContr
 	private async initializeRemoteMetadata(): Promise<void> {
 
 		if (this.remoteMetadataInitialized) {
+			consoleObservableLogger.debug('>>> Entering initializeRemoteMetadata()');
 			return;
 		}
 
 		const currentPlatform = PlatformToString(platform);
+		consoleObservableLogger.debug(`initializeRemoteMetadata(): currentPlatform → ${currentPlatform}`);
 		for (let i = 0; i < this.remoteExtensionMetadata.length; i++) {
 			const extensionId = this.remoteExtensionMetadata[i].id;
 			const supportedPlatforms = this.remoteExtensionMetadata[i].supportedPlatforms;
 			const isInstalled = (await this.extensionManagementService.getInstalled()).find(value => ExtensionIdentifier.equals(value.identifier.id, extensionId)) ? true : false;
+			consoleObservableLogger.debug(`initializeRemoteMetadata(): isInstalled → ${isInstalled}`);
 
 			this.remoteExtensionMetadata[i].installed = isInstalled;
 			if (isInstalled) {
@@ -348,10 +364,13 @@ export class RemoteStatusIndicator extends Disposable implements IWorkbenchContr
 		this.remoteMetadataInitialized = true;
 		this._onDidChangeEntries.fire();
 		this.updateRemoteStatusIndicator();
+		consoleObservableLogger.debug(`initializeRemoteMetadata(): this.remoteMetadataInitialized → ${this.remoteMetadataInitialized}`);
 	}
 
 	private updateVirtualWorkspaceLocation() {
+		consoleObservableLogger.debug('>>> Entering updateVirtualWorkspaceLocation()');
 		this.virtualWorkspaceLocation = getVirtualWorkspaceLocation(this.workspaceContextService.getWorkspace());
+		consoleObservableLogger.debug('<<< Exiting updateVirtualWorkspaceLocation()');
 	}
 
 	private async updateWhenInstalledExtensionsRegistered(): Promise<void> {
@@ -359,6 +378,7 @@ export class RemoteStatusIndicator extends Disposable implements IWorkbenchContr
 
 		const remoteAuthority = this.remoteAuthority;
 		if (remoteAuthority) {
+		consoleObservableLogger.debug('>>> Entering updateWhenInstalledExtensionsRegistered()');
 
 			// Try to resolve the authority to figure out connection state
 			(async () => {
@@ -366,8 +386,10 @@ export class RemoteStatusIndicator extends Disposable implements IWorkbenchContr
 					const { authority } = await this.remoteAuthorityResolverService.resolveAuthority(remoteAuthority);
 					this.connectionToken = authority.connectionToken;
 
+					consoleObservableLogger.debug(`updateWhenInstalledExtensionsRegistered(): this.connectionToken → ${this.connectionToken}`);
 					this.setConnectionState('connected');
 				} catch (error) {
+					consoleObservableLogger.error('Exception in updateWhenInstalledExtensionsRegistered():', (error as Error).message, error);
 					this.setConnectionState('disconnected');
 				}
 			})();
@@ -375,14 +397,17 @@ export class RemoteStatusIndicator extends Disposable implements IWorkbenchContr
 
 		this.updateRemoteStatusIndicator();
 		this.initializeRemoteMetadata();
+		consoleObservableLogger.debug('<<< Exiting updateWhenInstalledExtensionsRegistered()');
 	}
 
 	private setConnectionState(newState: 'disconnected' | 'connected' | 'reconnecting'): void {
 		if (this.connectionState !== newState) {
+			consoleObservableLogger.debug(`>>> Entering setConnectionState(newState=${newState})`);
 			this.connectionState = newState;
 
 			// simplify context key which doesn't support `connecting`
 			if (this.connectionState === 'reconnecting') {
+				consoleObservableLogger.debug(`setConnectionState(newState=${newState}): this.connectionState → ${this.connectionState}`);
 				this.connectionStateContextKey.set('disconnected');
 			} else {
 				this.connectionStateContextKey.set(this.connectionState);
@@ -394,6 +419,7 @@ export class RemoteStatusIndicator extends Disposable implements IWorkbenchContr
 			// start measuring connection latency once connected
 			if (newState === 'connected') {
 				this.scheduleMeasureNetworkConnectionLatency();
+				consoleObservableLogger.debug(`<<< Exiting setConnectionState(newState=${newState})`);
 			}
 		}
 	}
@@ -403,6 +429,7 @@ export class RemoteStatusIndicator extends Disposable implements IWorkbenchContr
 			!this.remoteAuthority ||						// only when having a remote connection
 			this.measureNetworkConnectionLatencyScheduler	// already scheduled
 		) {
+			consoleObservableLogger.debug('>>> Entering scheduleMeasureNetworkConnectionLatency()');
 			return;
 		}
 
@@ -417,13 +444,16 @@ export class RemoteStatusIndicator extends Disposable implements IWorkbenchContr
 		// waking up the connection to the remote
 
 		if (this.hostService.hasFocus && this.networkState !== 'offline') {
+			consoleObservableLogger.debug('>>> Entering measureNetworkConnectionLatency()');
 			const measurement = await remoteConnectionLatencyMeasurer.measure(this.remoteAgentService);
 			if (measurement) {
+				consoleObservableLogger.debug(`measureNetworkConnectionLatency(): measurement → ${measurement}`);
 				if (measurement.high) {
 					this.setNetworkState('high-latency');
 				} else if (this.networkState === 'high-latency') {
 					this.setNetworkState('online');
 				}
+			consoleObservableLogger.debug('<<< Exiting measureNetworkConnectionLatency()');
 			}
 		}
 
@@ -432,9 +462,11 @@ export class RemoteStatusIndicator extends Disposable implements IWorkbenchContr
 
 	private setNetworkState(newState: 'online' | 'offline' | 'high-latency'): void {
 		if (this.networkState !== newState) {
+			consoleObservableLogger.debug(`>>> Entering setNetworkState(newState=${newState})`);
 			const oldState = this.networkState;
 			this.networkState = newState;
 
+			consoleObservableLogger.debug(`setNetworkState(newState=${newState}): this.networkState → ${this.networkState}`);
 			if (newState === 'high-latency') {
 				this.logService.warn(`Remote network connection appears to have high latency (${remoteConnectionLatencyMeasurer.latency?.current?.toFixed(2)}ms last, ${remoteConnectionLatencyMeasurer.latency?.average?.toFixed(2)}ms average)`);
 			}
@@ -449,6 +481,7 @@ export class RemoteStatusIndicator extends Disposable implements IWorkbenchContr
 
 			// update status
 			this.updateRemoteStatusIndicator();
+			consoleObservableLogger.debug(`<<< Exiting setNetworkState(newState=${newState})`);
 		}
 	}
 
@@ -473,11 +506,13 @@ export class RemoteStatusIndicator extends Disposable implements IWorkbenchContr
 	}
 
 	private validatedGroup(group: string) {
+		consoleObservableLogger.debug(`>>> Entering validatedGroup(group=${group})`);
 		if (!group.match(/^(remote|virtualfs)_(\d\d)_(([a-z][a-z0-9+.-]*)_(.*))$/)) {
 			if (!this.loggedInvalidGroupNames[group]) {
 				this.loggedInvalidGroupNames[group] = true;
 				this.logService.warn(`Invalid group name used in "statusBar/remoteIndicator" menu contribution: ${group}. Entries ignored. Expected format: 'remote_$ORDER_$REMOTENAME_$GROUPING or 'virtualfs_$ORDER_$FILESCHEME_$GROUPING.`);
 			}
+		consoleObservableLogger.debug(`<<< Exiting validatedGroup(group=${group})`);
 			return false;
 		}
 		return true;
@@ -485,6 +520,8 @@ export class RemoteStatusIndicator extends Disposable implements IWorkbenchContr
 
 	private getRemoteMenuActions(doNotUseCache?: boolean): ActionGroup[] {
 		if (!this.remoteMenuActionsGroups || doNotUseCache) {
+			consoleObservableLogger.debug(`>>> Entering getRemoteMenuActions(doNotUseCache=${doNotUseCache})`);
+			consoleObservableLogger.debug(`<<< Exiting getRemoteMenuActions(doNotUseCache=${doNotUseCache})`);
 			this.remoteMenuActionsGroups = this.remoteIndicatorMenu.getActions().filter(a => this.validatedGroup(a[0])).concat(this.unrestrictedRemoteIndicatorMenu.getActions());
 		}
 		return this.remoteMenuActionsGroups;
@@ -494,9 +531,12 @@ export class RemoteStatusIndicator extends Disposable implements IWorkbenchContr
 
 		// Remote Indicator: show if provided via options, e.g. by the web embedder API
 		const remoteIndicator = this.environmentService.options?.windowIndicator;
+		consoleObservableLogger.debug(`updateRemoteStatusIndicator(): remoteIndicator → ${remoteIndicator}`);
+		consoleObservableLogger.debug('>>> Entering updateRemoteStatusIndicator()');
 		if (remoteIndicator) {
 			let remoteIndicatorLabel = remoteIndicator.label.trim();
 			if (!remoteIndicatorLabel.startsWith('$(')) {
+				consoleObservableLogger.debug(`updateRemoteStatusIndicator(): remoteIndicatorLabel → ${remoteIndicatorLabel}`);
 				remoteIndicatorLabel = `$(remote) ${remoteIndicatorLabel}`; // ensure the indicator has a codicon
 			}
 
@@ -510,6 +550,7 @@ export class RemoteStatusIndicator extends Disposable implements IWorkbenchContr
 			switch (this.connectionState) {
 				case 'initializing':
 					this.renderRemoteStatusIndicator(nls.localize('host.open', "Opening Remote..."), nls.localize('host.open', "Opening Remote..."), undefined, true /* progress */);
+					consoleObservableLogger.debug(`updateRemoteStatusIndicator(): hostLabel → ${hostLabel}`);
 					break;
 				case 'reconnecting':
 					this.renderRemoteStatusIndicator(`${nls.localize('host.reconnecting', "Reconnecting to {0}...", truncate(hostLabel, RemoteStatusIndicator.REMOTE_STATUS_LABEL_MAX_LENGTH))}`, undefined, undefined, true /* progress */);
@@ -535,9 +576,12 @@ export class RemoteStatusIndicator extends Disposable implements IWorkbenchContr
 
 			// Workspace with label: indicate editing source
 			const workspaceLabel = this.labelService.getHostLabel(this.virtualWorkspaceLocation.scheme, this.virtualWorkspaceLocation.authority);
+			consoleObservableLogger.debug(`updateRemoteStatusIndicator(): workspaceLabel → ${workspaceLabel}`);
 			if (workspaceLabel) {
 				const tooltip = new MarkdownString('', { isTrusted: true, supportThemeIcons: true });
+				consoleObservableLogger.debug(`updateRemoteStatusIndicator(): tooltip → ${tooltip}`);
 				const hostNameTooltip = this.labelService.getHostTooltip(this.virtualWorkspaceLocation.scheme, this.virtualWorkspaceLocation.authority);
+				consoleObservableLogger.debug(`updateRemoteStatusIndicator(): hostNameTooltip → ${hostNameTooltip}`);
 				if (hostNameTooltip) {
 					tooltip.appendMarkdown(hostNameTooltip);
 				} else {
@@ -557,6 +601,7 @@ export class RemoteStatusIndicator extends Disposable implements IWorkbenchContr
 		}
 
 		this.renderRemoteStatusIndicator(RemoteStatusIndicator.DEFAULT_REMOTE_STATUS_LABEL, nls.localize('noHost.tooltip', "Open a Remote Window"));
+		consoleObservableLogger.debug('<<< Exiting updateRemoteStatusIndicator()');
 		return;
 	}
 
@@ -574,6 +619,8 @@ export class RemoteStatusIndicator extends Disposable implements IWorkbenchContr
 		};
 
 		if (this.remoteStatusEntry) {
+			consoleObservableLogger.debug(`>>> Entering renderRemoteStatusIndicator(initialText=${initialText},initialTooltip=${initialTooltip},command=${command},showProgress=${showProgress})`);
+			consoleObservableLogger.debug(`<<< Exiting renderRemoteStatusIndicator(initialText=${initialText},initialTooltip=${initialTooltip},command=${command},showProgress=${showProgress})`);
 			this.remoteStatusEntry.update(properties);
 		} else {
 			this.remoteStatusEntry = this.statusbarService.addEntry(properties, 'status.host', StatusbarAlignment.LEFT, Number.POSITIVE_INFINITY /* first entry */);
@@ -582,8 +629,11 @@ export class RemoteStatusIndicator extends Disposable implements IWorkbenchContr
 
 	private withNetworkStatus(initialText: string, initialTooltip?: string | MarkdownString, showProgress?: boolean): { text: string; tooltip: string | IMarkdownString | undefined; ariaLabel: string } {
 		let text = initialText;
+		consoleObservableLogger.debug(`withNetworkStatus(initialText=${initialText},initialTooltip=${initialTooltip},showProgress=${showProgress}): text → ${text}`);
 		let tooltip = initialTooltip;
+		consoleObservableLogger.debug(`withNetworkStatus(initialText=${initialText},initialTooltip=${initialTooltip},showProgress=${showProgress}): tooltip → ${tooltip}`);
 		let ariaLabel = getCodiconAriaLabel(text);
+		consoleObservableLogger.debug(`withNetworkStatus(initialText=${initialText},initialTooltip=${initialTooltip},showProgress=${showProgress}): ariaLabel → ${ariaLabel}`);
 
 		function textWithAlert(): string {
 
@@ -594,9 +644,13 @@ export class RemoteStatusIndicator extends Disposable implements IWorkbenchContr
 			// is shown.
 
 			if (!showProgress && initialText.startsWith(RemoteStatusIndicator.DEFAULT_REMOTE_STATUS_LABEL)) {
+				consoleObservableLogger.debug(`>>> Entering withNetworkStatus(initialText=${initialText},initialTooltip=${initialTooltip},showProgress=${showProgress})`);
+				consoleObservableLogger.debug(`<<< Exiting withNetworkStatus(initialText=${initialText},initialTooltip=${initialTooltip},showProgress=${showProgress})`);
 				return initialText.replace(RemoteStatusIndicator.DEFAULT_REMOTE_STATUS_LABEL, '$(alert)');
 			}
+			consoleObservableLogger.debug('>>> Entering textWithAlert()');
 
+			consoleObservableLogger.debug('<<< Exiting textWithAlert()');
 			return initialText;
 		}
 
@@ -621,6 +675,8 @@ export class RemoteStatusIndicator extends Disposable implements IWorkbenchContr
 	private appendTooltipLine(tooltip: string | MarkdownString | undefined, line: string): MarkdownString {
 		let markdownTooltip: MarkdownString;
 		if (typeof tooltip === 'string') {
+			consoleObservableLogger.debug(`>>> Entering appendTooltipLine(tooltip=${tooltip},line=${line})`);
+			consoleObservableLogger.debug(`<<< Exiting appendTooltipLine(tooltip=${tooltip},line=${line})`);
 			markdownTooltip = new MarkdownString(tooltip, { isTrusted: true, supportThemeIcons: true });
 		} else {
 			markdownTooltip = tooltip ?? new MarkdownString('', { isTrusted: true, supportThemeIcons: true });
@@ -643,7 +699,9 @@ export class RemoteStatusIndicator extends Disposable implements IWorkbenchContr
 				context: { [EXTENSION_INSTALL_SKIP_WALKTHROUGH_CONTEXT]: true }
 			});
 		} catch (error) {
+			consoleObservableLogger.debug(`>>> Entering installExtension(extensionId=${extensionId},remoteLabel=${remoteLabel})`);
 			if (!this.lifecycleService.willShutdown) {
+				consoleObservableLogger.error(`Exception in installExtension(extensionId=${extensionId},remoteLabel=${remoteLabel}): ${(error as Error).message}`, error);
 				const { confirmed } = await this.dialogService.confirm({
 					type: Severity.Error,
 					message: nls.localize('unknownSetupError', "An error occurred while setting up {0}. Would you like to try again?", remoteLabel),
@@ -651,6 +709,7 @@ export class RemoteStatusIndicator extends Disposable implements IWorkbenchContr
 					primaryButton: nls.localize('retry', "Retry")
 				});
 				if (confirmed) {
+					consoleObservableLogger.debug(`<<< Exiting installExtension(extensionId=${extensionId},remoteLabel=${remoteLabel})`);
 					return this.installExtension(extensionId, remoteLabel);
 				}
 			}
@@ -659,13 +718,16 @@ export class RemoteStatusIndicator extends Disposable implements IWorkbenchContr
 	}
 
 	private async runRemoteStartCommand(extensionId: string, startCommand: string) {
+	consoleObservableLogger.debug(`>>> Entering runRemoteStartCommand(extensionId=${extensionId},startCommand=${startCommand})`);
 
 		// check to ensure the extension is installed
 		await retry(async () => {
 			const ext = await this.extensionService.getExtension(extensionId);
+			consoleObservableLogger.debug(`runRemoteStartCommand(extensionId=${extensionId},startCommand=${startCommand}): ext → ${ext}`);
 			if (!ext) {
 				throw Error('Failed to find installed remote extension');
 			}
+		consoleObservableLogger.debug(`<<< Exiting runRemoteStartCommand(extensionId=${extensionId},startCommand=${startCommand})`);
 			return ext;
 		}, 300, 10);
 
@@ -678,28 +740,36 @@ export class RemoteStatusIndicator extends Disposable implements IWorkbenchContr
 	}
 
 	private showRemoteMenu() {
+		consoleObservableLogger.debug('>>> Entering showRemoteMenu()');
 		const getCategoryLabel = (action: MenuItemAction) => {
+			consoleObservableLogger.debug(`>>> Entering getCategoryLabel(action=${action})`);
 			if (action.item.category) {
+			consoleObservableLogger.debug(`<<< Exiting getCategoryLabel(action=${action})`);
 				return typeof action.item.category === 'string' ? action.item.category : action.item.category.value;
 			}
 			return undefined;
 		};
 
 		const matchCurrentRemote = () => {
+			consoleObservableLogger.debug('>>> Entering matchCurrentRemote()');
 			if (this.remoteAuthority) {
 				return new RegExp(`^remote_\\d\\d_${getRemoteName(this.remoteAuthority)}_`);
 			} else if (this.virtualWorkspaceLocation) {
+			consoleObservableLogger.debug('<<< Exiting matchCurrentRemote()');
 				return new RegExp(`^virtualfs_\\d\\d_${this.virtualWorkspaceLocation.scheme}_`);
 			}
 			return undefined;
 		};
 
 		const computeItems = () => {
+			consoleObservableLogger.debug('>>> Entering computeItems()');
 			let actionGroups = this.getRemoteMenuActions(true);
 
+			consoleObservableLogger.debug(`computeItems(): actionGroups → ${actionGroups}`);
 			const items: QuickPickItem[] = [];
 
 			const currentRemoteMatcher = matchCurrentRemote();
+			consoleObservableLogger.debug(`computeItems(): currentRemoteMatcher → ${currentRemoteMatcher}`);
 			if (currentRemoteMatcher) {
 				// commands for the current remote go first
 				actionGroups = actionGroups.sort((g1, g2) => {
@@ -722,10 +792,12 @@ export class RemoteStatusIndicator extends Disposable implements IWorkbenchContr
 
 			for (const actionGroup of actionGroups) {
 				let hasGroupCategory = false;
+				consoleObservableLogger.debug(`computeItems(): hasGroupCategory → ${hasGroupCategory}`);
 				for (const action of actionGroup[1]) {
 					if (action instanceof MenuItemAction) {
 						if (!hasGroupCategory) {
 							const category = getCategoryLabel(action);
+							consoleObservableLogger.debug(`computeItems(): category → ${category}`);
 							if (category !== lastCategoryName) {
 								items.push({ type: 'separator', label: category });
 								lastCategoryName = category;
@@ -743,6 +815,7 @@ export class RemoteStatusIndicator extends Disposable implements IWorkbenchContr
 			}
 
 			const showExtensionRecommendations = this.configurationService.getValue<boolean>('workbench.remoteIndicator.showExtensionRecommendations');
+			consoleObservableLogger.debug(`computeItems(): showExtensionRecommendations → ${showExtensionRecommendations}`);
 			if (showExtensionRecommendations && this.extensionGalleryService.isEnabled() && this.remoteMetadataInitialized) {
 
 				const notInstalledItems: QuickPickItem[] = [];
@@ -798,14 +871,19 @@ export class RemoteStatusIndicator extends Disposable implements IWorkbenchContr
 				items.pop(); // remove the separator again
 			}
 
+			consoleObservableLogger.debug('<<< Exiting computeItems()');
 			return items;
 		};
 
 		const disposables = new DisposableStore();
+		consoleObservableLogger.debug(`showRemoteMenu(): disposables → ${disposables}`);
 		const quickPick = disposables.add(this.quickInputService.createQuickPick({ useSeparators: true }));
+		consoleObservableLogger.debug(`showRemoteMenu(): quickPick → ${quickPick}`);
 		quickPick.placeholder = nls.localize('remoteActions', "Select an option to open a Remote Window");
 		quickPick.items = computeItems();
 		quickPick.sortByLabel = false;
+		consoleObservableLogger.debug(`showRemoteMenu(): quickPick.sortByLabel → ${quickPick.sortByLabel}`);
+		consoleObservableLogger.debug(`showRemoteMenu(): quickPick.canSelectMany → ${quickPick.canSelectMany}`);
 		quickPick.canSelectMany = false;
 		disposables.add(Event.once(quickPick.onDidAccept)((async _ => {
 			const selectedItems = quickPick.selectedItems;
@@ -814,12 +892,15 @@ export class RemoteStatusIndicator extends Disposable implements IWorkbenchContr
 				const remoteExtension = this.remoteExtensionMetadata.find(value => ExtensionIdentifier.equals(value.id, commandId));
 				if (remoteExtension) {
 					quickPick.items = [];
+					consoleObservableLogger.debug(`showRemoteMenu(): quickPick.items → ${quickPick.items}`);
+					consoleObservableLogger.debug(`showRemoteMenu(): quickPick.busy → ${quickPick.busy}`);
 					quickPick.busy = true;
 					quickPick.placeholder = nls.localize('remote.startActions.installingExtension', 'Installing extension... ');
 
 					try {
 						await this.installExtension(remoteExtension.id, selectedItems[0].label);
 					} catch (error) {
+						consoleObservableLogger.error('Exception in showRemoteMenu():', (error as Error).message, error);
 						return;
 					} finally {
 						quickPick.hide();
@@ -839,6 +920,7 @@ export class RemoteStatusIndicator extends Disposable implements IWorkbenchContr
 
 		disposables.add(Event.once(quickPick.onDidTriggerItemButton)(async (e) => {
 			const remoteExtension = this.remoteExtensionMetadata.find(value => ExtensionIdentifier.equals(value.id, e.item.id));
+			consoleObservableLogger.debug(`showRemoteMenu(): remoteExtension → ${remoteExtension}`);
 			if (remoteExtension) {
 				await this.openerService.open(URI.parse(remoteExtension.helpLink));
 			}
@@ -860,6 +942,7 @@ export class RemoteStatusIndicator extends Disposable implements IWorkbenchContr
 		}
 
 		quickPick.show();
+		consoleObservableLogger.debug('<<< Exiting showRemoteMenu()');
 	}
 }
 

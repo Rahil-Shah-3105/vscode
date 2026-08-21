@@ -1,8 +1,10 @@
+import logger from "../../utils/logger.js";
 // Compatibility: macOS
 
 function processIcon(path: string): string {
 	const idx = path.indexOf(".app/");
 	if (idx === -1) {
+		logger.debug(`>>> Entering processIcon(path=${path})`);
 		return "fig://icon?type=gear";
 	}
 	return "fig://" + path.slice(0, idx + 4);

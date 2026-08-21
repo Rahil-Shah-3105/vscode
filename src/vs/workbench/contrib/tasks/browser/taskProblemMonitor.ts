@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -21,15 +22,19 @@ export class TaskProblemMonitor extends Disposable {
 
 	constructor() {
 		super();
+		consoleObservableLogger.debug('>>> Entering constructor()');
+		consoleObservableLogger.debug('<<< Exiting constructor()');
 	}
 
 	addTerminal(terminal: ITerminalInstance, problemMatcher: AbstractProblemCollector) {
+		consoleObservableLogger.debug(`>>> Entering addTerminal(terminal=${terminal},problemMatcher=${problemMatcher})`);
 		this.terminalMarkerMap.set(terminal.instanceId, {
 			resources: new Map<string, URI>(),
 			markers: new Map<string, Map<string, IMarkerData>>()
 		});
 
 		const store = new DisposableStore();
+		consoleObservableLogger.debug(`addTerminal(terminal=${terminal},problemMatcher=${problemMatcher}): store → ${store}`);
 		this.terminalDisposables.set(terminal.instanceId, store);
 
 		store.add(terminal.onDisposed(() => {
@@ -49,7 +54,9 @@ export class TaskProblemMonitor extends Disposable {
 					if (marker.severity === MarkerSeverity.Error) {
 						markerData.resources.set(marker.resource.toString(), marker.resource);
 						const markersForOwner = markerData.markers.get(marker.owner);
+						consoleObservableLogger.debug(`addTerminal(terminal=${terminal},problemMatcher=${problemMatcher}): markersForOwner → ${markersForOwner}`);
 						let markerMap = markersForOwner;
+						consoleObservableLogger.debug(`addTerminal(terminal=${terminal},problemMatcher=${problemMatcher}): markerMap → ${markerMap}`);
 						if (!markerMap) {
 							markerMap = new Map();
 							markerData.markers.set(marker.owner, markerMap);
@@ -63,7 +70,9 @@ export class TaskProblemMonitor extends Disposable {
 		store.add(problemMatcher.onDidRequestInvalidateLastMarker(() => {
 			const markerData = this.terminalMarkerMap.get(terminal.instanceId);
 			markerData?.markers.clear();
+			consoleObservableLogger.debug(`addTerminal(terminal=${terminal},problemMatcher=${problemMatcher}): markerData → ${markerData}`);
 			markerData?.resources.clear();
+			consoleObservableLogger.debug(`<<< Exiting addTerminal(terminal=${terminal},problemMatcher=${problemMatcher})`);
 			this.terminalMarkerMap.set(terminal.instanceId, {
 				resources: new Map<string, URI>(),
 				markers: new Map<string, Map<string, IMarkerData>>()
@@ -78,13 +87,17 @@ export class TaskProblemMonitor extends Disposable {
 	 */
 	public getTaskProblems(instanceId: number): Map<string, { resources: URI[]; markers: IMarkerData[] }> | undefined {
 		const markerData = this.terminalMarkerMap.get(instanceId);
+		consoleObservableLogger.debug(`getTaskProblems(instanceId=${instanceId}): markerData → ${markerData}`);
 		if (!markerData) {
+			consoleObservableLogger.debug(`>>> Entering getTaskProblems(instanceId=${instanceId})`);
+			consoleObservableLogger.debug(`<<< Exiting getTaskProblems(instanceId=${instanceId})`);
 			return undefined;
 		} else if (markerData.markers.size === 0) {
 			return new Map();
 		}
 
 		const result = new Map<string, { resources: URI[]; markers: IMarkerData[] }>();
+		consoleObservableLogger.debug(`getTaskProblems(instanceId=${instanceId}): result → ${result}`);
 		for (const [owner, markersMap] of markerData.markers) {
 			const resources: URI[] = [];
 			const markers: IMarkerData[] = [];

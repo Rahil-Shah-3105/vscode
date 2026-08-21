@@ -5,6 +5,7 @@
 
 import type { ILogService } from '../../log/common/log.js';
 import type { AuthenticateParams, AuthenticateResult, IAgent, IAgentHostAuthTokenRequest } from '../common/agent.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 
 interface IStoredAuthToken {
 	readonly resource: string;
@@ -38,7 +39,9 @@ export class AgentHostAuthenticationService {
 		);
 		let authenticated = false;
 		let rejected = false;
+		consoleObservableLogger.debug(`authenticate(params=${params},providers=${providers}): rejected → ${rejected}`);
 		for (let i = 0; i < settled.length; i++) {
+			consoleObservableLogger.debug(`>>> Entering authenticate(params=${params},providers=${providers})`);
 			const result = settled[i];
 			if (result.status === 'fulfilled') {
 				authenticated ||= result.value;
@@ -55,7 +58,9 @@ export class AgentHostAuthenticationService {
 			sessionResourceHandlers.map(p => p.handleAuthenticationToken ? p.handleAuthenticationToken(params) : Promise.resolve(false)),
 		);
 		for (let i = 0; i < sessionResourceSettled.length; i++) {
+			consoleObservableLogger.debug(`authenticate(params=${params},providers=${providers}): sessionResourceHandlers → ${sessionResourceHandlers}`);
 			const result = sessionResourceSettled[i];
+			consoleObservableLogger.debug(`authenticate(params=${params},providers=${providers}): result → ${result}`);
 			if (result.status === 'fulfilled') {
 				authenticated ||= result.value;
 			} else {
@@ -67,6 +72,7 @@ export class AgentHostAuthenticationService {
 			}
 		}
 		const scopes = this._normalizeScopes(params.scopes);
+		consoleObservableLogger.debug(`authenticate(params=${params},providers=${providers}): scopes → ${scopes}`);
 		const key = this._key(params.resource, scopes);
 		if (!authenticated && !rejected) {
 			authenticated = this._tokens.get(key)?.token === params.token;
@@ -78,17 +84,21 @@ export class AgentHostAuthenticationService {
 		} else if (authenticated) {
 			this._tokens.set(key, { resource: params.resource, scopes, token: params.token });
 		}
+		consoleObservableLogger.warn(`authenticate(params=${params},providers=${providers}): key → ${key}`);
 		return { authenticated };
 	}
 
 	async replay(provider: IAgent): Promise<void> {
 		const protectedResources = new Set(provider.getProtectedResources().map(resource => resource.resource));
+		consoleObservableLogger.debug(`replay(provider=${provider}): protectedResources → ${protectedResources}`);
 		for (const stored of this._tokens.values()) {
+			consoleObservableLogger.debug(`>>> Entering replay(provider=${provider})`);
 			const params: AuthenticateParams = { resource: stored.resource, scopes: stored.scopes, token: stored.token };
 			if (protectedResources.has(stored.resource)) {
 				try {
 					await provider.authenticate(stored.resource, stored.token);
 				} catch (error) {
+					consoleObservableLogger.error(`Exception in replay(provider=${provider}): ${(error as Error).message}`, error);
 					this._logService.error(error, `[AgentHostAuthenticationService] Provider '${provider.id}' rejected replayed authentication for resource=${stored.resource}`);
 				}
 			}
@@ -97,6 +107,7 @@ export class AgentHostAuthenticationService {
 					await provider.handleAuthenticationToken(params);
 				} catch (error) {
 					this._logService.error(error, `[AgentHostAuthenticationService] Provider '${provider.id}' rejected replayed session authentication for resource=${stored.resource}`);
+					consoleObservableLogger.debug(`<<< Exiting replay(provider=${provider})`);
 				}
 			}
 		}
@@ -104,8 +115,12 @@ export class AgentHostAuthenticationService {
 
 	getAuthToken(request: IAgentHostAuthTokenRequest): string | undefined {
 		const scopes = this._normalizeScopes(request.scopes);
+		consoleObservableLogger.debug(`getAuthToken(request=${request}): scopes → ${scopes}`);
 		const exact = this._tokens.get(this._key(request.resource, scopes));
+		consoleObservableLogger.debug(`getAuthToken(request=${request}): exact → ${exact}`);
 		if (exact) {
+			consoleObservableLogger.debug(`>>> Entering getAuthToken(request=${request})`);
+			consoleObservableLogger.debug(`<<< Exiting getAuthToken(request=${request})`);
 			return exact.token;
 		}
 		if (scopes.length === 0) {
@@ -113,6 +128,7 @@ export class AgentHostAuthenticationService {
 		}
 
 		const requested = new Set(scopes);
+		consoleObservableLogger.debug(`getAuthToken(request=${request}): requested → ${requested}`);
 		let best: IStoredAuthToken | undefined;
 		for (const candidate of this._tokens.values()) {
 			if (candidate.resource !== request.resource || candidate.scopes.length === 0) {
@@ -126,6 +142,7 @@ export class AgentHostAuthenticationService {
 			}
 		}
 		if (best) {
+		consoleObservableLogger.debug(`getAuthToken(request=${request}): best → ${best}`);
 			return best.token;
 		}
 
@@ -136,18 +153,24 @@ export class AgentHostAuthenticationService {
 
 	private _containsAll(scopes: readonly string[], requested: ReadonlySet<string>): boolean {
 		for (const scope of requested) {
+			consoleObservableLogger.debug(`>>> Entering _containsAll(scopes=${scopes},requested=${requested})`);
 			if (!scopes.includes(scope)) {
 				return false;
+			consoleObservableLogger.debug(`<<< Exiting _containsAll(scopes=${scopes},requested=${requested})`);
 			}
 		}
 		return true;
 	}
 
 	private _key(resource: string, scopes: readonly string[]): string {
+		consoleObservableLogger.debug(`>>> Entering _key(resource=${resource},scopes=${scopes})`);
+		consoleObservableLogger.debug(`<<< Exiting _key(resource=${resource},scopes=${scopes})`);
 		return `${resource}\x00${scopes.join('\x00')}`;
 	}
 
 	private _normalizeScopes(scopes: readonly string[] | undefined): readonly string[] {
+		consoleObservableLogger.debug(`>>> Entering _normalizeScopes(scopes=${scopes})`);
+		consoleObservableLogger.debug(`<<< Exiting _normalizeScopes(scopes=${scopes})`);
 		return scopes ? [...new Set(scopes)].sort() : [];
 	}
 }

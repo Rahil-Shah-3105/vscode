@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -34,11 +35,13 @@ export class CursorWorkspaceMcpDiscoveryAdapter extends FilesystemMcpDiscovery i
 
 	start(): void {
 		this._register(this._workspaceContextService.onDidChangeWorkspaceFolders(e => {
+			consoleObservableLogger.debug('>>> Entering start()');
 			for (const removed of e.removed) {
 				this._collections.deleteAndDispose(removed.uri.toString());
 			}
 			for (const added of e.added) {
 				this.watchFolder(added);
+			consoleObservableLogger.debug('<<< Exiting start()');
 			}
 		}));
 
@@ -48,6 +51,7 @@ export class CursorWorkspaceMcpDiscoveryAdapter extends FilesystemMcpDiscovery i
 	}
 
 	private watchFolder(folder: IWorkspaceFolder) {
+		consoleObservableLogger.debug(`>>> Entering watchFolder(folder=${folder})`);
 		const configFile = joinPath(folder.uri, '.cursor', 'mcp.json');
 		const collection: WritableMcpCollectionDefinition = {
 			id: `cursor-workspace.${folder.index}`,
@@ -73,5 +77,6 @@ export class CursorWorkspaceMcpDiscoveryAdapter extends FilesystemMcpDiscovery i
 				return defs;
 			}
 		));
+		consoleObservableLogger.debug(`watchFolder(folder=${folder}): configFile → ${configFile}`);
 	}
 }

@@ -5,6 +5,7 @@
 
 import * as DOM from '../../../../../base/browser/dom.js';
 import * as domStylesheetsJs from '../../../../../base/browser/domStylesheets.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { IMouseWheelEvent } from '../../../../../base/browser/mouseEvent.js';
 import { IListRenderer, IListVirtualDelegate, ListError } from '../../../../../base/browser/ui/list/list.js';
 import { IListStyles, IStyleController } from '../../../../../base/browser/ui/list/listWidget.js';
@@ -46,6 +47,7 @@ const enum CellRevealPosition {
 }
 
 function getVisibleCells(cells: CellViewModel[], hiddenRanges: ICellRange[]) {
+	consoleObservableLogger.debug(`>>> Entering getVisibleCells(cells=${cells},hiddenRanges=${hiddenRanges})`);
 	if (!hiddenRanges.length) {
 		return cells;
 	}
@@ -67,13 +69,16 @@ function getVisibleCells(cells: CellViewModel[], hiddenRanges: ICellRange[]) {
 		result.push(...cells.slice(start));
 	}
 
+	consoleObservableLogger.debug(`<<< Exiting getVisibleCells(cells=${cells},hiddenRanges=${hiddenRanges})`);
 	return result;
 }
 
 export const NOTEBOOK_WEBVIEW_BOUNDARY = 5000;
 
 function validateWebviewBoundary(element: HTMLElement) {
+	consoleObservableLogger.debug(`>>> Entering validateWebviewBoundary(element=${element})`);
 	const webviewTop = 0 - (parseInt(element.style.top, 10) || 0);
+	consoleObservableLogger.debug(`validateWebviewBoundary(element=${element}): webviewTop → ${webviewTop}`);
 	return webviewTop >= 0 && webviewTop <= NOTEBOOK_WEBVIEW_BOUNDARY * 2;
 }
 
@@ -118,6 +123,8 @@ export class NotebookCellList extends WorkbenchList<CellViewModel> implements ID
 	private _visibleRanges: ICellRange[] = [];
 
 	get visibleRanges() {
+		consoleObservableLogger.debug('>>> Entering visibleRanges()');
+		consoleObservableLogger.debug('<<< Exiting visibleRanges()');
 		return this._visibleRanges;
 	}
 
@@ -133,6 +140,8 @@ export class NotebookCellList extends WorkbenchList<CellViewModel> implements ID
 	private _isDisposed = false;
 
 	get isDisposed() {
+		consoleObservableLogger.debug('>>> Entering isDisposed()');
+		consoleObservableLogger.debug('<<< Exiting isDisposed()');
 		return this._isDisposed;
 	}
 
@@ -141,10 +150,14 @@ export class NotebookCellList extends WorkbenchList<CellViewModel> implements ID
 	private _webviewElement: FastDomNode<HTMLElement> | null = null;
 
 	get webviewElement() {
+		consoleObservableLogger.debug('>>> Entering webviewElement()');
+		consoleObservableLogger.debug('<<< Exiting webviewElement()');
 		return this._webviewElement;
 	}
 
 	get inRenderingTransaction() {
+		consoleObservableLogger.debug('>>> Entering inRenderingTransaction()');
+		consoleObservableLogger.debug('<<< Exiting inRenderingTransaction()');
 		return this.view.inRenderingTransaction;
 	}
 
@@ -246,28 +259,38 @@ export class NotebookCellList extends WorkbenchList<CellViewModel> implements ID
 
 		// update visibleRanges
 		const updateVisibleRanges = () => {
+			consoleObservableLogger.debug('>>> Entering updateVisibleRanges()');
 			if (!this.view.length) {
 				return;
 			}
 
 			const top = this.getViewScrollTop();
+			consoleObservableLogger.debug(`updateVisibleRanges(): top → ${top}`);
 			const bottom = this.getViewScrollBottom();
+			consoleObservableLogger.debug(`updateVisibleRanges(): bottom → ${bottom}`);
 			if (top >= bottom) {
 				return;
 			}
 
 			const topViewIndex = clamp(this.view.indexAt(top), 0, this.view.length - 1);
+			consoleObservableLogger.debug(`updateVisibleRanges(): topViewIndex → ${topViewIndex}`);
 			const topElement = this.view.element(topViewIndex);
+			consoleObservableLogger.debug(`updateVisibleRanges(): topElement → ${topElement}`);
 			const topModelIndex = this._viewModel!.getCellIndex(topElement);
+			consoleObservableLogger.debug(`updateVisibleRanges(): topModelIndex → ${topModelIndex}`);
 			const bottomViewIndex = clamp(this.view.indexAt(bottom), 0, this.view.length - 1);
+			consoleObservableLogger.debug(`updateVisibleRanges(): bottomViewIndex → ${bottomViewIndex}`);
 			const bottomElement = this.view.element(bottomViewIndex);
+			consoleObservableLogger.debug(`updateVisibleRanges(): bottomElement → ${bottomElement}`);
 			const bottomModelIndex = this._viewModel!.getCellIndex(bottomElement);
+			consoleObservableLogger.debug(`updateVisibleRanges(): bottomModelIndex → ${bottomModelIndex}`);
 
 			if (bottomModelIndex - topModelIndex === bottomViewIndex - topViewIndex) {
 				this.visibleRanges = [{ start: topModelIndex, end: bottomModelIndex + 1 }];
 			} else {
 				this.visibleRanges = this._getVisibleRangesFromIndex(topViewIndex, topModelIndex, bottomViewIndex, bottomModelIndex);
 			}
+			consoleObservableLogger.debug('<<< Exiting updateVisibleRanges()');
 		};
 
 		this._localDisposableStore.add(this.view.onDidChangeContentHeight(() => {
@@ -299,13 +322,17 @@ export class NotebookCellList extends WorkbenchList<CellViewModel> implements ID
 	 * Test Only
 	 */
 	_getView() {
+		consoleObservableLogger.debug('>>> Entering _getView()');
+		consoleObservableLogger.debug('<<< Exiting _getView()');
 		return this.view;
 	}
 
 	attachWebview(element: HTMLElement) {
+		consoleObservableLogger.debug(`>>> Entering attachWebview(element=${element})`);
 		element.style.top = `-${NOTEBOOK_WEBVIEW_BOUNDARY}px`;
 		this.rowsContainer.insertAdjacentElement('afterbegin', element);
 		this._webviewElement = new FastDomNode<HTMLElement>(element);
+		consoleObservableLogger.debug(`<<< Exiting attachWebview(element=${element})`);
 	}
 
 	elementAt(position: number): ICellViewModel | undefined {
@@ -329,12 +356,15 @@ export class NotebookCellList extends WorkbenchList<CellViewModel> implements ID
 	}
 
 	detachViewModel() {
+		consoleObservableLogger.debug('>>> Entering detachViewModel()');
 		this._viewModelStore.clear();
 		this._viewModel = null;
 		this.hiddenRangesPrefixSum = null;
+		consoleObservableLogger.debug(`detachViewModel(): this.hiddenRangesPrefixSum → ${this.hiddenRangesPrefixSum}`);
 	}
 
 	attachViewModel(model: NotebookViewModel) {
+		consoleObservableLogger.debug(`>>> Entering attachViewModel(model=${model})`);
 		this._viewModel = model;
 		this._viewModelStore.add(model.onDidChangeViewCells((e) => {
 			if (this._isDisposed) {
@@ -346,6 +376,7 @@ export class NotebookCellList extends WorkbenchList<CellViewModel> implements ID
 			this.cellOverlays.onCellsChanged(e);
 
 			const currentRanges = this._hiddenRangeIds.map(id => this._viewModel!.getTrackedRange(id)).filter(range => range !== null) as ICellRange[];
+			consoleObservableLogger.debug(`attachViewModel(model=${model}): currentRanges → ${currentRanges}`);
 			const newVisibleViewCells: CellViewModel[] = getVisibleCells(this._viewModel!.viewCells as CellViewModel[], currentRanges);
 
 			const oldVisibleViewCells: CellViewModel[] = [];
@@ -372,6 +403,7 @@ export class NotebookCellList extends WorkbenchList<CellViewModel> implements ID
 			}
 		}));
 
+		consoleObservableLogger.debug(`attachViewModel(model=${model}): this._viewModel → ${this._viewModel}`);
 		this._viewModelStore.add(model.onDidChangeSelection((e) => {
 			if (e === 'view') {
 				return;
@@ -379,8 +411,10 @@ export class NotebookCellList extends WorkbenchList<CellViewModel> implements ID
 
 			// convert model selections to view selections
 			const viewSelections = cellRangesToIndexes(model.getSelections()).map(index => model.cellAt(index)).filter(cell => !!cell).map(cell => this._getViewIndexUpperBound(cell!));
+			consoleObservableLogger.debug(`attachViewModel(model=${model}): viewSelections → ${viewSelections}`);
 			this.setSelection(viewSelections, undefined, true);
 			const primary = cellRangesToIndexes([model.getFocus()]).map(index => model.cellAt(index)).filter(cell => !!cell).map(cell => this._getViewIndexUpperBound(cell!));
+			consoleObservableLogger.debug(`attachViewModel(model=${model}): primary → ${primary}`);
 
 			if (primary.length) {
 				this.setFocus(primary, undefined, true);
@@ -388,18 +422,24 @@ export class NotebookCellList extends WorkbenchList<CellViewModel> implements ID
 		}));
 
 		const hiddenRanges = model.getHiddenRanges();
+		consoleObservableLogger.debug(`attachViewModel(model=${model}): hiddenRanges → ${hiddenRanges}`);
 		this.setHiddenAreas(hiddenRanges, false);
 		const newRanges = reduceCellRanges(hiddenRanges);
+		consoleObservableLogger.debug(`attachViewModel(model=${model}): newRanges → ${newRanges}`);
 		const viewCells = model.viewCells.slice(0) as CellViewModel[];
+		consoleObservableLogger.debug(`attachViewModel(model=${model}): viewCells → ${viewCells}`);
 		newRanges.reverse().forEach(range => {
 			const removedCells = viewCells.splice(range.start, range.end - range.start + 1);
+			consoleObservableLogger.debug(`attachViewModel(model=${model}): removedCells → ${removedCells}`);
 			this._onDidRemoveCellsFromView.fire(removedCells);
 		});
 
 		this.splice2(0, 0, viewCells);
+		consoleObservableLogger.debug(`<<< Exiting attachViewModel(model=${model})`);
 	}
 
 	private _updateElementsInWebview(viewDiffs: ISplice<CellViewModel>[]) {
+		consoleObservableLogger.debug(`>>> Entering _updateElementsInWebview(viewDiffs=${viewDiffs})`);
 		viewDiffs.reverse().forEach((diff) => {
 			const hiddenOutputs: ICellOutputViewModel[] = [];
 			const deletedOutputs: ICellOutputViewModel[] = [];
@@ -407,6 +447,7 @@ export class NotebookCellList extends WorkbenchList<CellViewModel> implements ID
 
 			for (let i = diff.start; i < diff.start + diff.deleteCount; i++) {
 				const cell = this.element(i);
+				consoleObservableLogger.debug(`_updateElementsInWebview(viewDiffs=${viewDiffs}): cell → ${cell}`);
 				if (cell.cellKind === CellKind.Code) {
 					if (this._viewModel!.hasCell(cell)) {
 						hiddenOutputs.push(...cell?.outputsViewModels);
@@ -424,10 +465,13 @@ export class NotebookCellList extends WorkbenchList<CellViewModel> implements ID
 			this._onDidRemoveOutputs.fire(deletedOutputs);
 			this._onDidRemoveCellsFromView.fire(removedMarkdownCells);
 		});
+		consoleObservableLogger.debug(`<<< Exiting _updateElementsInWebview(viewDiffs=${viewDiffs})`);
 	}
 
 	clear() {
+		consoleObservableLogger.debug('>>> Entering clear()');
 		super.splice(0, this.length);
+		consoleObservableLogger.debug('<<< Exiting clear()');
 	}
 
 	setHiddenAreas(_ranges: ICellRange[], triggerViewUpdate: boolean): boolean {
@@ -479,6 +523,7 @@ export class NotebookCellList extends WorkbenchList<CellViewModel> implements ID
 	}
 
 	private _updateHiddenRangePrefixSum(newRanges: ICellRange[]) {
+		consoleObservableLogger.debug(`>>> Entering _updateHiddenRangePrefixSum(newRanges=${newRanges})`);
 		let start = 0;
 		let index = 0;
 		const ret: number[] = [];
@@ -498,17 +543,20 @@ export class NotebookCellList extends WorkbenchList<CellViewModel> implements ID
 		}
 
 		const values = new Uint32Array(ret.length);
+		consoleObservableLogger.debug(`_updateHiddenRangePrefixSum(newRanges=${newRanges}): values → ${values}`);
 		for (let i = 0; i < ret.length; i++) {
 			values[i] = ret[i];
 		}
 
 		this.hiddenRangesPrefixSum = new PrefixSumComputer(values);
+		consoleObservableLogger.debug(`<<< Exiting _updateHiddenRangePrefixSum(newRanges=${newRanges})`);
 	}
 
 	/**
 	 * oldRanges and newRanges are all reduced and sorted.
 	 */
 	updateHiddenAreasInView(oldRanges: ICellRange[], newRanges: ICellRange[]) {
+		consoleObservableLogger.debug(`>>> Entering updateHiddenAreasInView(oldRanges=${oldRanges},newRanges=${newRanges})`);
 		const oldViewCellEntries: CellViewModel[] = getVisibleCells(this._viewModel!.viewCells as CellViewModel[], oldRanges);
 		const oldViewCellMapping = new Set<string>();
 		oldViewCellEntries.forEach(cell => {
@@ -522,6 +570,7 @@ export class NotebookCellList extends WorkbenchList<CellViewModel> implements ID
 		});
 
 		this._updateElementsInWebview(viewDiffs);
+		consoleObservableLogger.debug(`<<< Exiting updateHiddenAreasInView(oldRanges=${oldRanges},newRanges=${newRanges})`);
 	}
 
 	splice2(start: number, deleteCount: number, elements: readonly CellViewModel[] = []): void {
@@ -567,6 +616,7 @@ export class NotebookCellList extends WorkbenchList<CellViewModel> implements ID
 	}
 
 	getViewIndex(cell: ICellViewModel) {
+		consoleObservableLogger.debug(`>>> Entering getViewIndex(cell=${cell})`);
 		const modelIndex = this._viewModel!.getCellIndex(cell);
 		return this.getViewIndex2(modelIndex);
 	}
@@ -620,14 +670,17 @@ export class NotebookCellList extends WorkbenchList<CellViewModel> implements ID
 	}
 
 	private _getVisibleRangesFromIndex(topViewIndex: number, topModelIndex: number, bottomViewIndex: number, bottomModelIndex: number) {
+		consoleObservableLogger.debug(`>>> Entering _getVisibleRangesFromIndex(topViewIndex=${topViewIndex},topModelIndex=${topModelIndex},bottomViewIndex=${bottomViewIndex},bottomModelIndex=${bottomModelIndex})`);
 		const stack: number[] = [];
 		const ranges: ICellRange[] = [];
 		// there are hidden ranges
 		let index = topViewIndex;
 		let modelIndex = topModelIndex;
+		consoleObservableLogger.debug(`_getVisibleRangesFromIndex(topViewIndex=${topViewIndex},topModelIndex=${topModelIndex},bottomViewIndex=${bottomViewIndex},bottomModelIndex=${bottomModelIndex}): modelIndex → ${modelIndex}`);
 
 		while (index <= bottomViewIndex) {
 			const accu = this.hiddenRangesPrefixSum!.getPrefixSum(index);
+			consoleObservableLogger.debug(`_getVisibleRangesFromIndex(topViewIndex=${topViewIndex},topModelIndex=${topModelIndex},bottomViewIndex=${bottomViewIndex},bottomModelIndex=${bottomModelIndex}): accu → ${accu}`);
 			if (accu === modelIndex + 1) {
 				// no hidden area after it
 				if (stack.length) {
@@ -661,26 +714,37 @@ export class NotebookCellList extends WorkbenchList<CellViewModel> implements ID
 			ranges.push({ start: stack[stack.length - 1], end: stack[stack.length - 1] + 1 });
 		}
 
+		consoleObservableLogger.debug(`<<< Exiting _getVisibleRangesFromIndex(topViewIndex=${topViewIndex},topModelIndex=${topModelIndex},bottomViewIndex=${bottomViewIndex},bottomModelIndex=${bottomModelIndex})`);
 		return reduceCellRanges(ranges);
 	}
 
 	getVisibleRangesPlusViewportAboveAndBelow() {
+		consoleObservableLogger.debug('>>> Entering getVisibleRangesPlusViewportAboveAndBelow()');
 		if (this.view.length <= 0) {
 			return [];
 		}
 
 		const top = Math.max(this.getViewScrollTop() - this.renderHeight, 0);
+		consoleObservableLogger.debug(`getVisibleRangesPlusViewportAboveAndBelow(): top → ${top}`);
 		const topViewIndex = this.view.indexAt(top);
+		consoleObservableLogger.debug(`getVisibleRangesPlusViewportAboveAndBelow(): topViewIndex → ${topViewIndex}`);
 		const topElement = this.view.element(topViewIndex);
+		consoleObservableLogger.debug(`getVisibleRangesPlusViewportAboveAndBelow(): topElement → ${topElement}`);
 		const topModelIndex = this._viewModel!.getCellIndex(topElement);
+		consoleObservableLogger.debug(`getVisibleRangesPlusViewportAboveAndBelow(): topModelIndex → ${topModelIndex}`);
 		const bottom = clamp(this.getViewScrollBottom() + this.renderHeight, 0, this.scrollHeight);
+		consoleObservableLogger.debug(`getVisibleRangesPlusViewportAboveAndBelow(): bottom → ${bottom}`);
 		const bottomViewIndex = clamp(this.view.indexAt(bottom), 0, this.view.length - 1);
+		consoleObservableLogger.debug(`getVisibleRangesPlusViewportAboveAndBelow(): bottomViewIndex → ${bottomViewIndex}`);
 		const bottomElement = this.view.element(bottomViewIndex);
+		consoleObservableLogger.debug(`getVisibleRangesPlusViewportAboveAndBelow(): bottomElement → ${bottomElement}`);
 		const bottomModelIndex = this._viewModel!.getCellIndex(bottomElement);
+		consoleObservableLogger.debug(`getVisibleRangesPlusViewportAboveAndBelow(): bottomModelIndex → ${bottomModelIndex}`);
 
 		if (bottomModelIndex - topModelIndex === bottomViewIndex - topViewIndex) {
 			return [{ start: topModelIndex, end: bottomModelIndex }];
 		} else {
+			consoleObservableLogger.debug('<<< Exiting getVisibleRangesPlusViewportAboveAndBelow()');
 			return this._getVisibleRangesFromIndex(topViewIndex, topModelIndex, bottomViewIndex, bottomModelIndex);
 		}
 	}
@@ -711,11 +775,13 @@ export class NotebookCellList extends WorkbenchList<CellViewModel> implements ID
 	}
 
 	private _getViewIndexUpperBound2(modelIndex: number) {
+		consoleObservableLogger.debug(`>>> Entering _getViewIndexUpperBound2(modelIndex=${modelIndex})`);
 		if (!this.hiddenRangesPrefixSum) {
 			return modelIndex;
 		}
 
 		const viewIndexInfo = this.hiddenRangesPrefixSum.getIndexOf(modelIndex);
+		consoleObservableLogger.debug(`_getViewIndexUpperBound2(modelIndex=${modelIndex}): viewIndexInfo → ${viewIndexInfo}`);
 
 		if (viewIndexInfo.remainder !== 0) {
 			if (modelIndex >= this.hiddenRangesPrefixSum.getTotalSum()) {
@@ -723,13 +789,16 @@ export class NotebookCellList extends WorkbenchList<CellViewModel> implements ID
 			}
 		}
 
+		consoleObservableLogger.debug(`<<< Exiting _getViewIndexUpperBound2(modelIndex=${modelIndex})`);
 		return viewIndexInfo.index;
 	}
 
 	focusElement(cell: ICellViewModel) {
+		consoleObservableLogger.debug(`>>> Entering focusElement(cell=${cell})`);
 		const index = this._getViewIndexUpperBound(cell);
 
 		if (index >= 0 && this._viewModel) {
+			consoleObservableLogger.debug(`<<< Exiting focusElement(cell=${cell})`);
 			// update view model first, which will update both `focus` and `selection` in a single transaction
 			const focusedElementHandle = this.element(index).handle;
 			this._viewModel.updateSelectionsState({
@@ -744,13 +813,17 @@ export class NotebookCellList extends WorkbenchList<CellViewModel> implements ID
 	}
 
 	selectElements(elements: ICellViewModel[]) {
+		consoleObservableLogger.debug(`>>> Entering selectElements(elements=${elements})`);
 		const indices = elements.map(cell => this._getViewIndexUpperBound(cell)).filter(index => index >= 0);
 		this.setSelection(indices);
+		consoleObservableLogger.debug(`selectElements(elements=${elements}): indices → ${indices}`);
 	}
 
 	getCellViewScrollTop(cell: ICellViewModel) {
+		consoleObservableLogger.debug(`>>> Entering getCellViewScrollTop(cell=${cell})`);
 		const index = this._getViewIndexUpperBound(cell);
 		if (index === undefined || index < 0 || index >= this.length) {
+		consoleObservableLogger.debug(`<<< Exiting getCellViewScrollTop(cell=${cell})`);
 			throw new ListError(this.listUser, `Invalid index ${index}`);
 		}
 
@@ -758,13 +831,16 @@ export class NotebookCellList extends WorkbenchList<CellViewModel> implements ID
 	}
 
 	getCellViewScrollBottom(cell: ICellViewModel) {
+		consoleObservableLogger.debug(`>>> Entering getCellViewScrollBottom(cell=${cell})`);
 		const index = this._getViewIndexUpperBound(cell);
 		if (index === undefined || index < 0 || index >= this.length) {
 			throw new ListError(this.listUser, `Invalid index ${index}`);
 		}
 
 		const top = this.view.elementTop(index);
+		consoleObservableLogger.debug(`getCellViewScrollBottom(cell=${cell}): top → ${top}`);
 		const height = this.view.elementHeight(index);
+		consoleObservableLogger.debug(`getCellViewScrollBottom(cell=${cell}): height → ${height}`);
 		return top + height;
 	}
 
@@ -802,6 +878,7 @@ export class NotebookCellList extends WorkbenchList<CellViewModel> implements ID
 	}
 
 	override setSelection(indexes: number[], browserEvent?: UIEvent | undefined, ignoreTextModelUpdate?: boolean) {
+		consoleObservableLogger.debug(`>>> Entering setSelection(indexes=${indexes},browserEvent=${browserEvent},ignoreTextModelUpdate=${ignoreTextModelUpdate})`);
 		if (ignoreTextModelUpdate) {
 			super.setSelection(indexes, browserEvent);
 			return;
@@ -826,30 +903,39 @@ export class NotebookCellList extends WorkbenchList<CellViewModel> implements ID
 		}
 
 		super.setSelection(indexes, browserEvent);
+		consoleObservableLogger.debug(`<<< Exiting setSelection(indexes=${indexes},browserEvent=${browserEvent},ignoreTextModelUpdate=${ignoreTextModelUpdate})`);
 	}
 
 	/**
 	 * The range will be revealed with as little scrolling as possible.
 	 */
 	revealCells(range: ICellRange) {
+		consoleObservableLogger.debug(`>>> Entering revealCells(range=${range})`);
 		const startIndex = this._getViewIndexUpperBound2(range.start);
 
+		consoleObservableLogger.debug(`revealCells(range=${range}): startIndex → ${startIndex}`);
 		if (startIndex < 0) {
 			return;
 		}
 
 		const endIndex = this._getViewIndexUpperBound2(range.end - 1);
+		consoleObservableLogger.debug(`revealCells(range=${range}): endIndex → ${endIndex}`);
 
 		const scrollTop = this.getViewScrollTop();
+		consoleObservableLogger.debug(`revealCells(range=${range}): scrollTop → ${scrollTop}`);
 		const wrapperBottom = this.getViewScrollBottom();
+		consoleObservableLogger.debug(`revealCells(range=${range}): wrapperBottom → ${wrapperBottom}`);
 		const elementTop = this.view.elementTop(startIndex);
+		consoleObservableLogger.debug(`revealCells(range=${range}): elementTop → ${elementTop}`);
 		if (elementTop >= scrollTop
 			&& elementTop < wrapperBottom) {
 			// start element is visible
 			// check end
 
 			const endElementTop = this.view.elementTop(endIndex);
+			consoleObservableLogger.debug(`revealCells(range=${range}): endElementTop → ${endElementTop}`);
 			const endElementHeight = this.view.elementHeight(endIndex);
+			consoleObservableLogger.debug(`revealCells(range=${range}): endElementHeight → ${endElementHeight}`);
 
 			if (endElementTop + endElementHeight <= wrapperBottom) {
 				// fully visible
@@ -867,6 +953,7 @@ export class NotebookCellList extends WorkbenchList<CellViewModel> implements ID
 					return this.view.setScrollTop(scrollTop + endElementTop + endElementHeight - wrapperBottom);
 				} else {
 					// don't even try it
+					consoleObservableLogger.debug(`<<< Exiting revealCells(range=${range})`);
 					return this._revealInternal(startIndex, false, CellRevealPosition.Top);
 				}
 			}
@@ -876,22 +963,29 @@ export class NotebookCellList extends WorkbenchList<CellViewModel> implements ID
 	}
 
 	private _revealInViewWithMinimalScrolling(viewIndex: number, firstLine?: boolean) {
+		consoleObservableLogger.debug(`>>> Entering _revealInViewWithMinimalScrolling(viewIndex=${viewIndex},firstLine=${firstLine})`);
 		const firstIndex = this.view.firstMostlyVisibleIndex;
 		const elementHeight = this.view.elementHeight(viewIndex);
+		consoleObservableLogger.debug(`_revealInViewWithMinimalScrolling(viewIndex=${viewIndex},firstLine=${firstLine}): elementHeight → ${elementHeight}`);
 
 		if (viewIndex <= firstIndex || (!firstLine && elementHeight >= this.view.renderHeight)) {
 			this._revealInternal(viewIndex, true, CellRevealPosition.Top);
 		} else {
 			this._revealInternal(viewIndex, true, CellRevealPosition.Bottom, firstLine);
+			consoleObservableLogger.debug(`<<< Exiting _revealInViewWithMinimalScrolling(viewIndex=${viewIndex},firstLine=${firstLine})`);
 		}
 	}
 
 	scrollToBottom() {
+		consoleObservableLogger.debug('>>> Entering scrollToBottom()');
 		const scrollHeight = this.view.scrollHeight;
 		const scrollTop = this.getViewScrollTop();
+		consoleObservableLogger.debug(`scrollToBottom(): scrollTop → ${scrollTop}`);
 		const wrapperBottom = this.getViewScrollBottom();
+		consoleObservableLogger.debug(`scrollToBottom(): wrapperBottom → ${wrapperBottom}`);
 
 		this.view.setScrollTop(scrollHeight - (wrapperBottom - scrollTop));
+		consoleObservableLogger.debug('<<< Exiting scrollToBottom()');
 	}
 
 	/**
@@ -940,14 +1034,19 @@ export class NotebookCellList extends WorkbenchList<CellViewModel> implements ID
 	}
 
 	private _revealInternal(viewIndex: number, ignoreIfInsideViewport: boolean, revealPosition: CellRevealPosition, firstLine?: boolean) {
+		consoleObservableLogger.debug(`>>> Entering _revealInternal(viewIndex=${viewIndex},ignoreIfInsideViewport=${ignoreIfInsideViewport},revealPosition=${revealPosition},firstLine=${firstLine})`);
 		if (viewIndex >= this.view.length) {
 			return;
 		}
 
 		const scrollTop = this.getViewScrollTop();
+		consoleObservableLogger.debug(`_revealInternal(viewIndex=${viewIndex},ignoreIfInsideViewport=${ignoreIfInsideViewport},revealPosition=${revealPosition},firstLine=${firstLine}): scrollTop → ${scrollTop}`);
 		const wrapperBottom = this.getViewScrollBottom();
+		consoleObservableLogger.debug(`_revealInternal(viewIndex=${viewIndex},ignoreIfInsideViewport=${ignoreIfInsideViewport},revealPosition=${revealPosition},firstLine=${firstLine}): wrapperBottom → ${wrapperBottom}`);
 		const elementTop = this.view.elementTop(viewIndex);
+		consoleObservableLogger.debug(`_revealInternal(viewIndex=${viewIndex},ignoreIfInsideViewport=${ignoreIfInsideViewport},revealPosition=${revealPosition},firstLine=${firstLine}): elementTop → ${elementTop}`);
 		const elementBottom = this.view.elementHeight(viewIndex) + elementTop;
+		consoleObservableLogger.debug(`_revealInternal(viewIndex=${viewIndex},ignoreIfInsideViewport=${ignoreIfInsideViewport},revealPosition=${revealPosition},firstLine=${firstLine}): elementBottom → ${elementBottom}`);
 
 		if (ignoreIfInsideViewport) {
 			if (elementTop >= scrollTop && elementBottom < wrapperBottom) {
@@ -971,6 +1070,9 @@ export class NotebookCellList extends WorkbenchList<CellViewModel> implements ID
 					const newElementHeight = this.view.elementHeight(viewIndex);
 					const renderHeight = this.getViewScrollBottom() - this.getViewScrollTop();
 					if (newElementHeight >= renderHeight) {
+						consoleObservableLogger.debug(`_revealInternal(viewIndex=${viewIndex},ignoreIfInsideViewport=${ignoreIfInsideViewport},revealPosition=${revealPosition},firstLine=${firstLine}): renderHeight → ${renderHeight}`);
+						consoleObservableLogger.debug(`_revealInternal(viewIndex=${viewIndex},ignoreIfInsideViewport=${ignoreIfInsideViewport},revealPosition=${revealPosition},firstLine=${firstLine}): newElementTop → ${newElementTop}`);
+						consoleObservableLogger.debug(`_revealInternal(viewIndex=${viewIndex},ignoreIfInsideViewport=${ignoreIfInsideViewport},revealPosition=${revealPosition},firstLine=${firstLine}): newElementHeight → ${newElementHeight}`);
 						// cell is larger than viewport, reveal top
 						this.view.setScrollTop(newElementTop);
 					} else if (revealPosition === CellRevealPosition.Center) {
@@ -984,6 +1086,7 @@ export class NotebookCellList extends WorkbenchList<CellViewModel> implements ID
 				if (firstLine) {
 					const lineHeight = this.viewModel?.layoutInfo?.fontInfo.lineHeight ?? 15;
 					const padding = this.notebookOptions.getLayoutConfiguration().cellTopMargin + this.notebookOptions.getLayoutConfiguration().editorTopPadding;
+					consoleObservableLogger.debug(`_revealInternal(viewIndex=${viewIndex},ignoreIfInsideViewport=${ignoreIfInsideViewport},revealPosition=${revealPosition},firstLine=${firstLine}): padding → ${padding}`);
 					const firstLineLocation = elementTop + lineHeight + padding;
 					if (firstLineLocation < wrapperBottom) {
 						// first line is already visible
@@ -997,6 +1100,7 @@ export class NotebookCellList extends WorkbenchList<CellViewModel> implements ID
 				this.view.setScrollTop(this.scrollTop + (this.view.elementTop(viewIndex) + this.view.elementHeight(viewIndex) - this.getViewScrollBottom()));
 				break;
 			default:
+				consoleObservableLogger.debug(`<<< Exiting _revealInternal(viewIndex=${viewIndex},ignoreIfInsideViewport=${ignoreIfInsideViewport},revealPosition=${revealPosition},firstLine=${firstLine})`);
 				break;
 		}
 	}
@@ -1058,11 +1162,13 @@ export class NotebookCellList extends WorkbenchList<CellViewModel> implements ID
 
 	private async _revealRangeInCenterInternalAsync(viewIndex: number, range: Selection | Range): Promise<void> {
 		const reveal = (viewIndex: number, range: Range) => {
+			consoleObservableLogger.debug(`>>> Entering reveal(viewIndex=${viewIndex},range=${range})`);
 			const element = this.view.element(viewIndex);
 			const positionOffset = element.getPositionScrollTopOffset(range);
 			const positionOffsetInView = this.view.elementTop(viewIndex) + positionOffset;
 			this.view.setScrollTop(positionOffsetInView - this.view.renderHeight / 2);
 			element.revealRangeInCenter(range);
+			consoleObservableLogger.debug(`<<< Exiting reveal(viewIndex=${viewIndex},range=${range})`);
 		};
 
 		const elementTop = this.view.elementTop(viewIndex);
@@ -1081,8 +1187,11 @@ export class NotebookCellList extends WorkbenchList<CellViewModel> implements ID
 		const reveal = (viewIndex: number, range: Range) => {
 			const element = this.view.element(viewIndex);
 			const positionOffset = element.getPositionScrollTopOffset(range);
+			consoleObservableLogger.debug(`reveal(viewIndex=${viewIndex},range=${range}): element → ${element}`);
+			consoleObservableLogger.debug(`reveal(viewIndex=${viewIndex},range=${range}): positionOffset → ${positionOffset}`);
 			const positionOffsetInView = this.view.elementTop(viewIndex) + positionOffset;
 			this.view.setScrollTop(positionOffsetInView - this.view.renderHeight / 2);
+			consoleObservableLogger.debug(`reveal(viewIndex=${viewIndex},range=${range}): positionOffsetInView → ${positionOffsetInView}`);
 
 			element.revealRangeInCenter(range);
 		};
@@ -1119,12 +1228,18 @@ export class NotebookCellList extends WorkbenchList<CellViewModel> implements ID
 	}
 
 	private _revealRangeCommon(viewIndex: number, range: Selection | Range, alignHint?: 'top' | 'bottom' | undefined) {
+		consoleObservableLogger.debug(`>>> Entering _revealRangeCommon(viewIndex=${viewIndex},range=${range},alignHint=${alignHint})`);
 		const element = this.view.element(viewIndex);
 		const scrollTop = this.getViewScrollTop();
+		consoleObservableLogger.debug(`_revealRangeCommon(viewIndex=${viewIndex},range=${range},alignHint=${alignHint}): element → ${element}`);
+		consoleObservableLogger.debug(`_revealRangeCommon(viewIndex=${viewIndex},range=${range},alignHint=${alignHint}): scrollTop → ${scrollTop}`);
 		const wrapperBottom = this.getViewScrollBottom();
 		const positionOffset = element.getPositionScrollTopOffset(range);
+		consoleObservableLogger.debug(`_revealRangeCommon(viewIndex=${viewIndex},range=${range},alignHint=${alignHint}): wrapperBottom → ${wrapperBottom}`);
+		consoleObservableLogger.debug(`_revealRangeCommon(viewIndex=${viewIndex},range=${range},alignHint=${alignHint}): positionOffset → ${positionOffset}`);
 		const elementOriginalHeight = this.view.elementHeight(viewIndex);
 		if (positionOffset >= elementOriginalHeight) {
+			consoleObservableLogger.debug(`_revealRangeCommon(viewIndex=${viewIndex},range=${range},alignHint=${alignHint}): elementOriginalHeight → ${elementOriginalHeight}`);
 			// we are revealing a range that is beyond current element height
 			// if we don't update the element height now, and directly `setTop` to reveal the range
 			// the element might be scrolled out of view
@@ -1133,6 +1248,7 @@ export class NotebookCellList extends WorkbenchList<CellViewModel> implements ID
 			this.updateElementHeight(viewIndex, newTotalHeight);
 		}
 		const elementTop = this.view.elementTop(viewIndex);
+		consoleObservableLogger.debug(`_revealRangeCommon(viewIndex=${viewIndex},range=${range},alignHint=${alignHint}): elementTop → ${elementTop}`);
 		const positionTop = elementTop + positionOffset;
 
 		// TODO@rebornix 30 ---> line height * 1.5
@@ -1146,6 +1262,7 @@ export class NotebookCellList extends WorkbenchList<CellViewModel> implements ID
 		} else if (alignHint === 'top') {
 			// Scrolled into view from above
 			this.view.setScrollTop(positionTop - 30);
+			consoleObservableLogger.debug(`<<< Exiting _revealRangeCommon(viewIndex=${viewIndex},range=${range},alignHint=${alignHint})`);
 		}
 	}
 	//#endregion
@@ -1157,15 +1274,20 @@ export class NotebookCellList extends WorkbenchList<CellViewModel> implements ID
 	 * This enables revealing locations in the output as well as the input.
 	 */
 	revealCellOffsetInCenter(cell: ICellViewModel, offset: number) {
+		consoleObservableLogger.debug(`>>> Entering revealCellOffsetInCenter(cell=${cell},offset=${offset})`);
 		const viewIndex = this._getViewIndexUpperBound(cell);
 
+		consoleObservableLogger.debug(`revealCellOffsetInCenter(cell=${cell},offset=${offset}): viewIndex → ${viewIndex}`);
 		if (viewIndex >= 0) {
 			const element = this.view.element(viewIndex);
+			consoleObservableLogger.debug(`revealCellOffsetInCenter(cell=${cell},offset=${offset}): element → ${element}`);
 			const elementTop = this.view.elementTop(viewIndex);
 			if (element instanceof MarkupCellViewModel) {
+				consoleObservableLogger.debug(`<<< Exiting revealCellOffsetInCenter(cell=${cell},offset=${offset})`);
 				return this._revealInCenterIfOutsideViewport(viewIndex);
 			} else {
 				const rangeOffset = element.layoutInfo.outputContainerOffset + Math.min(offset, element.layoutInfo.outputTotalHeight);
+				consoleObservableLogger.debug(`revealCellOffsetInCenter(cell=${cell},offset=${offset}): rangeOffset → ${rangeOffset}`);
 				this.view.setScrollTop(elementTop - this.view.renderHeight / 2);
 				this.view.setScrollTop(elementTop + rangeOffset - this.view.renderHeight / 2);
 			}
@@ -1173,17 +1295,23 @@ export class NotebookCellList extends WorkbenchList<CellViewModel> implements ID
 	}
 
 	revealOffsetInCenterIfOutsideViewport(offset: number) {
+		consoleObservableLogger.debug(`>>> Entering revealOffsetInCenterIfOutsideViewport(offset=${offset})`);
 		const scrollTop = this.getViewScrollTop();
 		const wrapperBottom = this.getViewScrollBottom();
+		consoleObservableLogger.debug(`revealOffsetInCenterIfOutsideViewport(offset=${offset}): scrollTop → ${scrollTop}`);
+		consoleObservableLogger.debug(`revealOffsetInCenterIfOutsideViewport(offset=${offset}): wrapperBottom → ${wrapperBottom}`);
 
 		if (offset < scrollTop || offset > wrapperBottom) {
 			const newTop = Math.max(0, offset - this.view.renderHeight / 2);
 			this.view.setScrollTop(newTop);
+			consoleObservableLogger.debug(`revealOffsetInCenterIfOutsideViewport(offset=${offset}): newTop → ${newTop}`);
 		}
 	}
 
 	private _revealInCenterIfOutsideViewport(viewIndex: number) {
+		consoleObservableLogger.debug(`>>> Entering _revealInCenterIfOutsideViewport(viewIndex=${viewIndex})`);
 		this._revealInternal(viewIndex, true, CellRevealPosition.Center);
+		consoleObservableLogger.debug(`<<< Exiting _revealInCenterIfOutsideViewport(viewIndex=${viewIndex})`);
 	}
 
 	domElementOfElement(element: ICellViewModel): HTMLElement | null {
@@ -1196,21 +1324,31 @@ export class NotebookCellList extends WorkbenchList<CellViewModel> implements ID
 	}
 
 	focusView() {
+		consoleObservableLogger.debug('>>> Entering focusView()');
 		this.view.domNode.focus();
+		consoleObservableLogger.debug('<<< Exiting focusView()');
 	}
 
 	triggerScrollFromMouseWheelEvent(browserEvent: IMouseWheelEvent) {
+		consoleObservableLogger.debug(`>>> Entering triggerScrollFromMouseWheelEvent(browserEvent=${browserEvent})`);
 		this.view.delegateScrollFromMouseWheelEvent(browserEvent);
+		consoleObservableLogger.debug(`<<< Exiting triggerScrollFromMouseWheelEvent(browserEvent=${browserEvent})`);
 	}
 
 	delegateVerticalScrollbarPointerDown(browserEvent: PointerEvent) {
+		consoleObservableLogger.debug(`>>> Entering delegateVerticalScrollbarPointerDown(browserEvent=${browserEvent})`);
 		this.view.delegateVerticalScrollbarPointerDown(browserEvent);
+		consoleObservableLogger.debug(`<<< Exiting delegateVerticalScrollbarPointerDown(browserEvent=${browserEvent})`);
 	}
 
 	private isElementAboveViewport(index: number) {
+		consoleObservableLogger.debug(`>>> Entering isElementAboveViewport(index=${index})`);
 		const elementTop = this.view.elementTop(index);
 		const elementBottom = elementTop + this.view.elementHeight(index);
+		consoleObservableLogger.debug(`isElementAboveViewport(index=${index}): elementTop → ${elementTop}`);
+		consoleObservableLogger.debug(`isElementAboveViewport(index=${index}): elementBottom → ${elementBottom}`);
 
+		consoleObservableLogger.debug(`<<< Exiting isElementAboveViewport(index=${index})`);
 		return elementBottom < this.scrollTop;
 	}
 
@@ -1291,8 +1429,11 @@ export class NotebookCellList extends WorkbenchList<CellViewModel> implements ID
 
 	// override
 	override domFocus() {
+		consoleObservableLogger.debug('>>> Entering domFocus()');
 		const focused = this.getFocusedElements()[0];
 		const focusedDomElement = focused && this.domElementOfElement(focused);
+		consoleObservableLogger.debug(`domFocus(): focused → ${focused}`);
+		consoleObservableLogger.debug(`domFocus(): focusedDomElement → ${focusedDomElement}`);
 
 		if (this.view.domNode.ownerDocument.activeElement && focusedDomElement && focusedDomElement.contains(this.view.domNode.ownerDocument.activeElement)) {
 			// for example, when focus goes into monaco editor, if we refocus the list view, the editor will lose focus.
@@ -1304,6 +1445,7 @@ export class NotebookCellList extends WorkbenchList<CellViewModel> implements ID
 		}
 
 		super.domFocus();
+		consoleObservableLogger.debug('<<< Exiting domFocus()');
 	}
 
 	focusContainer(clearSelection: boolean) {

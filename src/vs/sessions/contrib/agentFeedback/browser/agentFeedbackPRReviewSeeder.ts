@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -55,14 +56,17 @@ export class AgentFeedbackPRReviewSeederContribution extends Disposable implemen
 		// session's annotations snapshot (and reacts to mirrors being accepted,
 		// removed, or to a comment's mirror disappearing).
 		const feedbackChanged = observableSignalFromEvent(this, this._agentFeedbackService.onDidChangeFeedback);
+		consoleObservableLogger.debug(`constructor(_agentFeedbackService=${_agentFeedbackService},_codeReviewService=${_codeReviewService},_sessionsService=${_sessionsService}): feedbackChanged → ${feedbackChanged}`);
 
 		this._register(autorun(reader => {
 			const activeSession = this._sessionsService.activeSession.read(reader);
+			consoleObservableLogger.debug(`constructor(_agentFeedbackService=${_agentFeedbackService},_codeReviewService=${_codeReviewService},_sessionsService=${_sessionsService}): activeSession → ${activeSession}`);
 			if (!activeSession || !isAgentHostProviderId(activeSession.providerId)) {
 				return;
 			}
 			const sessionResource = activeSession.resource;
 			const prReviewState = this._codeReviewService.getPRReviewState(sessionResource).read(reader);
+			consoleObservableLogger.debug(`constructor(_agentFeedbackService=${_agentFeedbackService},_codeReviewService=${_codeReviewService},_sessionsService=${_sessionsService}): prReviewState → ${prReviewState}`);
 			feedbackChanged.read(reader);
 			if (prReviewState.kind !== PRReviewStateKind.Loaded) {
 				return;
@@ -75,12 +79,17 @@ export class AgentFeedbackPRReviewSeederContribution extends Disposable implemen
 		// Only act once the authoritative feedback set is available; seeding off
 		// a transiently-empty list would create duplicate mirrors on reload.
 		if (!this._agentFeedbackService.hasLoadedFeedback(sessionResource)) {
+			consoleObservableLogger.debug(`>>> Entering _sync(sessionResource=${sessionResource},comments=${comments})`);
+			consoleObservableLogger.debug(`<<< Exiting _sync(sessionResource=${sessionResource},comments=${comments})`);
 			return;
 		}
 
 		const feedback = this._agentFeedbackService.getFeedback(sessionResource);
+		consoleObservableLogger.debug(`_sync(sessionResource=${sessionResource},comments=${comments}): feedback → ${feedback}`);
 		const mirroredSourceIds = new Set<string>();
+		consoleObservableLogger.debug(`_sync(sessionResource=${sessionResource},comments=${comments}): mirroredSourceIds → ${mirroredSourceIds}`);
 		const createdMirrorBySource = new Map<string, IAgentFeedback>();
+		consoleObservableLogger.debug(`_sync(sessionResource=${sessionResource},comments=${comments}): createdMirrorBySource → ${createdMirrorBySource}`);
 		// Extra created mirrors that share a source with one already seen. These
 		// arise from a benign race (a second seed dispatched before the first
 		// echoed back, or two windows seeding the same session) and are collapsed
@@ -104,6 +113,7 @@ export class AgentFeedbackPRReviewSeederContribution extends Disposable implemen
 
 		for (const comment of comments) {
 			const createdMirror = createdMirrorBySource.get(comment.id);
+			consoleObservableLogger.debug(`_sync(sessionResource=${sessionResource},comments=${comments}): createdMirror → ${createdMirror}`);
 			if (createdMirror) {
 				// Keep an existing un-accepted mirror in sync with edits to the
 				// upstream comment body so the agent reads the latest text.
@@ -134,6 +144,7 @@ export class AgentFeedbackPRReviewSeederContribution extends Disposable implemen
 		// un-accepted; accepted/submitted mirrors are kept since the user acted
 		// on them.
 		const liveSourceIds = new Set(comments.map(comment => comment.id));
+		consoleObservableLogger.debug(`_sync(sessionResource=${sessionResource},comments=${comments}): liveSourceIds → ${liveSourceIds}`);
 		for (const item of feedback) {
 			if (item.kind === AgentFeedbackKind.PRReview
 				&& item.state === AgentFeedbackState.Created

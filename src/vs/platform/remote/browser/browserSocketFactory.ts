@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import * as dom from '../../../base/browser/dom.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { RunOnceScheduler } from '../../../base/common/async.js';
 import { VSBuffer } from '../../../base/common/buffer.js';
 import { Emitter, Event } from '../../../base/common/event.js';
@@ -76,16 +77,20 @@ class BrowserWebSocket extends Disposable implements IWebSocket {
 
 	constructor(url: string, debugLabel: string) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(url=${url},debugLabel=${debugLabel})`);
 		this._debugLabel = debugLabel;
 		this._socket = new WebSocket(url);
+		consoleObservableLogger.debug(`constructor(url=${url},debugLabel=${debugLabel}): this._debugLabel → ${this._debugLabel}`);
 		this.traceSocketEvent(SocketDiagnosticsEventType.Created, { type: 'BrowserWebSocket', url });
 		this._fileReader = new FileReader();
 		this._queue = [];
 		this._isReading = false;
 		this._isClosed = false;
 
+		consoleObservableLogger.debug(`constructor(url=${url},debugLabel=${debugLabel}): this._queue → ${this._queue}`);
 		this._fileReader.onload = (event) => {
 			this._isReading = false;
+			consoleObservableLogger.debug(`constructor(url=${url},debugLabel=${debugLabel}): this._isReading → ${this._isReading}`);
 			// eslint-disable-next-line local/code-no-any-casts
 			const buff = <ArrayBuffer>(<any>event.target).result;
 
@@ -103,6 +108,7 @@ class BrowserWebSocket extends Disposable implements IWebSocket {
 				return;
 			}
 			this._isReading = true;
+			consoleObservableLogger.debug(`<<< Exiting constructor(url=${url},debugLabel=${debugLabel})`);
 			this._fileReader.readAsArrayBuffer(blob);
 		};
 

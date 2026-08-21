@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -22,14 +23,18 @@ export class MenuPreventer extends Disposable implements IEditorContribution {
 
 	constructor(editor: ICodeEditor) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(editor=${editor})`);
 		this._editor = editor;
 		this._altListeningMouse = false;
+		consoleObservableLogger.debug(`constructor(editor=${editor}): this._editor → ${this._editor}`);
 		this._altMouseTriggered = false;
 
+		consoleObservableLogger.debug(`constructor(editor=${editor}): this._altListeningMouse → ${this._altListeningMouse}`);
 		// A global crossover handler to prevent menu bar from showing up
 		// When <alt> is hold, we will listen to mouse events and prevent
 		// the release event up <alt> if the mouse is triggered.
 
+		consoleObservableLogger.debug(`constructor(editor=${editor}): this._altMouseTriggered → ${this._altMouseTriggered}`);
 		this._register(this._editor.onMouseDown((e) => {
 			if (this._altListeningMouse) {
 				this._altMouseTriggered = true;

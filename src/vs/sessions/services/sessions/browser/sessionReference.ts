@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -26,7 +27,9 @@ interface ISessionReferenceVariableValue {
  * {@link createSessionReferenceVariableEntry}.
  */
 export function isSessionReferenceVariableEntry(entry: IChatRequestVariableEntry): boolean {
+	consoleObservableLogger.debug(`>>> Entering isSessionReferenceVariableEntry(entry=${entry})`);
 	const value = entry.value;
+	consoleObservableLogger.debug(`<<< Exiting isSessionReferenceVariableEntry(entry=${entry})`);
 	return !!value
 		&& typeof value === 'object'
 		&& (value as ISessionReferenceVariableValue).sessionReference === true
@@ -39,6 +42,9 @@ export function isSessionReferenceVariableEntry(entry: IChatRequestVariableEntry
  */
 export function getSessionReferenceResource(entry: IChatRequestVariableEntry): URI | undefined {
 	if (!isSessionReferenceVariableEntry(entry)) {
+		consoleObservableLogger.debug(`>>> Entering getSessionReferenceResource(entry=${entry})`);
+		consoleObservableLogger.error(`Exception in getSessionReferenceResource(entry=${entry}): (no error binding)`);
+		consoleObservableLogger.debug(`<<< Exiting getSessionReferenceResource(entry=${entry})`);
 		return undefined;
 	}
 	try {
@@ -56,6 +62,8 @@ export function getSessionReferenceResource(entry: IChatRequestVariableEntry): U
  * @param sessionResource The referenced session's resource URI.
  */
 export function createSessionReferenceVariableEntry(rawId: string, name: string, sessionResource: URI): IChatRequestVariableEntry {
+	consoleObservableLogger.debug(`>>> Entering createSessionReferenceVariableEntry(rawId=${rawId},name=${name},sessionResource=${sessionResource})`);
+	consoleObservableLogger.debug(`<<< Exiting createSessionReferenceVariableEntry(rawId=${rawId},name=${name},sessionResource=${sessionResource})`);
 	return {
 		kind: 'generic',
 		id: `session:${rawId}`,

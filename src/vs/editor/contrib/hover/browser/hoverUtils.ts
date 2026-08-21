@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import * as dom from '../../../../base/browser/dom.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { IEditorMouseEvent } from '../../../browser/editorBrowser.js';
 
 const enum PADDING {
@@ -16,6 +17,7 @@ export function isMousePositionWithinElement(element: HTMLElement, posx: number,
 		|| posx > elementRect.left + elementRect.width - PADDING.VALUE
 		|| posy < elementRect.top + PADDING.VALUE
 		|| posy > elementRect.top + elementRect.height - PADDING.VALUE) {
+		consoleObservableLogger.debug(`>>> Entering isMousePositionWithinElement(element=${element},posx=${posx},posy=${posy})`);
 		return false;
 	}
 	return true;

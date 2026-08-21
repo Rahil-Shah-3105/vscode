@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -78,8 +79,10 @@ export class ChatExternalEditContentPart extends ChatEditPillElement implements 
 		this.setLabelDetail('');
 
 		if (edit.diff && (edit.diff.added > 0 || edit.diff.removed > 0)) {
+			consoleObservableLogger.debug(`>>> Entering render(edit=${edit})`);
 			this.setDiff(edit.diff);
 			const fileName = this.labelService.getUriBasenameLabel(edit.uri);
+			consoleObservableLogger.debug(`render(edit=${edit}): fileName → ${fileName}`);
 			const insertionsFragment = edit.diff.added === 1
 				? localize('chat.codeblock.insertions.one', "1 insertion")
 				: localize('chat.codeblock.insertions', "{0} insertions", edit.diff.added);
@@ -107,6 +110,7 @@ export class ChatExternalEditContentPart extends ChatEditPillElement implements 
 						modifiedURI: edit.editKind === 'delete' ? undefined : edit.afterContentUri ?? edit.uri,
 					}],
 				});
+			consoleObservableLogger.debug(`<<< Exiting render(edit=${edit})`);
 			});
 		} else {
 			this.setDiff(undefined);
@@ -117,6 +121,7 @@ export class ChatExternalEditContentPart extends ChatEditPillElement implements 
 	private async openEdit({ editorOptions: options, openToSide }: IOpenEditorOptions): Promise<void> {
 		const group = openToSide ? SIDE_GROUP : undefined;
 		if (this.edit.beforeContentUri && this.edit.afterContentUri) {
+			consoleObservableLogger.debug('>>> Entering openEdit()');
 			// If the change is a pure addition into a file whose original version did not
 			// exist or was empty, there is nothing meaningful to diff against. Open the
 			// resulting file in a normal editor instead of a diff editor.
@@ -140,6 +145,8 @@ export class ChatExternalEditContentPart extends ChatEditPillElement implements 
 
 	hasSameContent(other: IChatRendererContent, _followingContent: IChatRendererContent[], _element: ChatTreeItem): boolean {
 		if (other.kind !== 'externalEdit') {
+			consoleObservableLogger.debug(`>>> Entering hasSameContent(other=${other},_followingContent=${_followingContent},_element=${_element})`);
+		consoleObservableLogger.debug(`<<< Exiting hasSameContent(other=${other},_followingContent=${_followingContent},_element=${_element})`);
 			return false;
 		}
 		return (
@@ -160,6 +167,7 @@ function describeEdit(edit: IChatExternalEdit): { icon: ThemeIcon; label: string
 		case 'rename':
 			return { icon: Codicon.check, label: localize('chat.externalEdit.renamed', 'Renamed') };
 		case 'edit':
+			consoleObservableLogger.debug(`<<< Exiting describeEdit(edit=${edit})`);
 			return { icon: Codicon.check, label: localize('chat.codeblock.edited', 'Edited') };
 	}
 }

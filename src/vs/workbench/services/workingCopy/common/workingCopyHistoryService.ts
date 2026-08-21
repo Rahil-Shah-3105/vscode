@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -95,14 +96,18 @@ export class WorkingCopyHistoryModel {
 		private readonly logService: ILogService,
 		private readonly configurationService: IConfigurationService
 	) {
+		consoleObservableLogger.debug(`>>> Entering constructor(workingCopyResource=${workingCopyResource},historyHome=${historyHome},entryAddedEmitter=${entryAddedEmitter},entryChangedEmitter=${entryChangedEmitter},entryReplacedEmitter=${entryReplacedEmitter},entryRemovedEmitter=${entryRemovedEmitter},options=${options},fileService=${fileService},labelService=${labelService},logService=${logService},configurationService=${configurationService})`);
 		this.setWorkingCopy(workingCopyResource);
 	}
 
 	private setWorkingCopy(workingCopyResource: URI): void {
+	consoleObservableLogger.debug(`>>> Entering setWorkingCopy(workingCopyResource=${workingCopyResource})`);
 
 		// Update working copy
 		this.workingCopyResource = workingCopyResource;
 		this.workingCopyName = this.labelService.getUriBasenameLabel(workingCopyResource);
+		consoleObservableLogger.debug(`setWorkingCopy(workingCopyResource=${workingCopyResource}): workingCopyResource → ${workingCopyResource}`);
+		consoleObservableLogger.debug(`setWorkingCopy(workingCopyResource=${workingCopyResource}): this.workingCopyResource → ${this.workingCopyResource}`);
 
 		this.historyEntriesNameMatcher = new RegExp(`[A-Za-z0-9]{4}${escapeRegExpCharacters(extname(workingCopyResource))}`);
 
@@ -113,9 +118,12 @@ export class WorkingCopyHistoryModel {
 		// Reset entries and resolved cache
 		this.entries = [];
 		this.whenResolved = undefined;
+		consoleObservableLogger.debug(`setWorkingCopy(workingCopyResource=${workingCopyResource}): this.entries → ${this.entries}`);
 	}
 
 	private toHistoryEntriesFolder(historyHome: URI, workingCopyResource: URI): URI {
+		consoleObservableLogger.debug(`>>> Entering toHistoryEntriesFolder(historyHome=${historyHome},workingCopyResource=${workingCopyResource})`);
+		consoleObservableLogger.debug(`<<< Exiting toHistoryEntriesFolder(historyHome=${historyHome},workingCopyResource=${workingCopyResource})`);
 		return joinPath(historyHome, hash(workingCopyResource.toString()).toString(16));
 	}
 
@@ -274,7 +282,10 @@ export class WorkingCopyHistoryModel {
 
 		// Return as many entries as configured by user settings
 		const configuredMaxEntries = this.configurationService.getValue<number>(WorkingCopyHistoryModel.SETTINGS.MAX_ENTRIES, { resource: this.workingCopyResource });
+		consoleObservableLogger.debug(`getEntries(): configuredMaxEntries → ${configuredMaxEntries}`);
+		consoleObservableLogger.debug('>>> Entering getEntries()');
 		if (this.entries.length > configuredMaxEntries) {
+		consoleObservableLogger.debug('<<< Exiting getEntries()');
 			return this.entries.slice(this.entries.length - configuredMaxEntries);
 		}
 
@@ -285,6 +296,8 @@ export class WorkingCopyHistoryModel {
 
 		// Make sure to await resolving unless explicitly skipped
 		if (!skipResolve) {
+			consoleObservableLogger.debug(`>>> Entering hasEntries(skipResolve=${skipResolve})`);
+			consoleObservableLogger.debug(`<<< Exiting hasEntries(skipResolve=${skipResolve})`);
 			await this.resolveEntriesOnce();
 		}
 
@@ -293,6 +306,8 @@ export class WorkingCopyHistoryModel {
 
 	private resolveEntriesOnce(): Promise<void> {
 		if (!this.whenResolved) {
+			consoleObservableLogger.debug('>>> Entering resolveEntriesOnce()');
+			consoleObservableLogger.debug('<<< Exiting resolveEntriesOnce()');
 			this.whenResolved = this.doResolveEntries();
 		}
 
@@ -303,12 +318,15 @@ export class WorkingCopyHistoryModel {
 
 		// Resolve from disk
 		const entries = await this.resolveEntriesFromDisk();
+		consoleObservableLogger.debug(`doResolveEntries(): entries → ${entries}`);
 
 		// We now need to merge our in-memory entries with the
 		// entries we have found on disk because it is possible
 		// that new entries have been added before the entries
 		// listing file was updated
 		for (const entry of this.entries) {
+			consoleObservableLogger.debug('>>> Entering doResolveEntries()');
+			consoleObservableLogger.debug('<<< Exiting doResolveEntries()');
 			entries.set(entry.id, entry);
 		}
 
@@ -318,7 +336,9 @@ export class WorkingCopyHistoryModel {
 
 	private async resolveEntriesFromDisk(): Promise<Map<string /* ID */, IWorkingCopyHistoryEntry>> {
 		const workingCopyResource = assertReturnsDefined(this.workingCopyResource);
+		consoleObservableLogger.debug(`resolveEntriesFromDisk(): workingCopyResource → ${workingCopyResource}`);
 		const workingCopyName = assertReturnsDefined(this.workingCopyName);
+		consoleObservableLogger.debug(`resolveEntriesFromDisk(): workingCopyName → ${workingCopyName}`);
 
 		const [entryListing, entryStats] = await Promise.all([
 
@@ -331,6 +351,8 @@ export class WorkingCopyHistoryModel {
 
 		// Add from raw folder children
 		const entries = new Map<string, IWorkingCopyHistoryEntry>();
+		consoleObservableLogger.debug(`resolveEntriesFromDisk(): entries → ${entries}`);
+		consoleObservableLogger.debug('>>> Entering resolveEntriesFromDisk()');
 		if (entryStats) {
 			for (const entryStat of entryStats) {
 				entries.set(entryStat.name, {
@@ -348,6 +370,7 @@ export class WorkingCopyHistoryModel {
 		if (entryListing) {
 			for (const entry of entryListing.entries) {
 				const existingEntry = entries.get(entry.id);
+				consoleObservableLogger.debug(`resolveEntriesFromDisk(): existingEntry → ${existingEntry}`);
 				if (existingEntry) {
 					entries.set(entry.id, {
 						...existingEntry,
@@ -359,6 +382,7 @@ export class WorkingCopyHistoryModel {
 			}
 		}
 
+		consoleObservableLogger.debug('<<< Exiting resolveEntriesFromDisk()');
 		return entries;
 	}
 
@@ -417,6 +441,8 @@ export class WorkingCopyHistoryModel {
 
 		// Store model again to updated location
 		await this.store(token);
+		consoleObservableLogger.debug(`>>> Entering moveEntries(source=${source},target=${target})`);
+		consoleObservableLogger.debug(`<<< Exiting moveEntries(source=${source},target=${target})`);
 	}
 
 	async store(token: CancellationToken): Promise<void> {
@@ -437,6 +463,8 @@ export class WorkingCopyHistoryModel {
 	}
 
 	private shouldStore(): boolean {
+		consoleObservableLogger.debug('>>> Entering shouldStore()');
+		consoleObservableLogger.debug('<<< Exiting shouldStore()');
 		return this.storedVersionId !== this.versionId;
 	}
 
@@ -474,12 +502,16 @@ export class WorkingCopyHistoryModel {
 
 	private async cleanUpEntries(): Promise<void> {
 		const configuredMaxEntries = this.configurationService.getValue<number>(WorkingCopyHistoryModel.SETTINGS.MAX_ENTRIES, { resource: this.workingCopyResource });
+		consoleObservableLogger.debug(`cleanUpEntries(): configuredMaxEntries → ${configuredMaxEntries}`);
+		consoleObservableLogger.debug('>>> Entering cleanUpEntries()');
 		if (this.entries.length <= configuredMaxEntries) {
 			return; // nothing to cleanup
 		}
 
 		const entriesToDelete = this.entries.slice(0, this.entries.length - configuredMaxEntries);
+		consoleObservableLogger.debug(`cleanUpEntries(): entriesToDelete → ${entriesToDelete}`);
 		const entriesToKeep = this.entries.slice(this.entries.length - configuredMaxEntries);
+		consoleObservableLogger.debug(`cleanUpEntries(): entriesToKeep → ${entriesToKeep}`);
 
 		// Delete entries from disk as instructed
 		for (const entryToDelete of entriesToDelete) {
@@ -490,28 +522,36 @@ export class WorkingCopyHistoryModel {
 		// because it will be persisted right after
 		this.entries = entriesToKeep;
 
+		consoleObservableLogger.debug(`cleanUpEntries(): this.entries → ${this.entries}`);
 		// Events
 		for (const entry of entriesToDelete) {
 			this.entryRemovedEmitter.fire({ entry });
 		}
+		consoleObservableLogger.debug('<<< Exiting cleanUpEntries()');
 	}
 
 	private async deleteEntry(entry: IWorkingCopyHistoryEntry): Promise<void> {
 		try {
 			await this.fileService.del(entry.location);
 		} catch (error) {
+			consoleObservableLogger.debug(`>>> Entering deleteEntry(entry=${entry})`);
 			this.traceError(error);
+			consoleObservableLogger.error(`Exception in deleteEntry(entry=${entry}): ${(error as Error).message}`, error);
+			consoleObservableLogger.debug(`<<< Exiting deleteEntry(entry=${entry})`);
 		}
 	}
 
 	private async writeEntriesFile(): Promise<void> {
 		const workingCopyResource = assertReturnsDefined(this.workingCopyResource);
+		consoleObservableLogger.debug(`writeEntriesFile(): workingCopyResource → ${workingCopyResource}`);
 		const historyEntriesListingFile = assertReturnsDefined(this.historyEntriesListingFile);
+		consoleObservableLogger.debug(`writeEntriesFile(): historyEntriesListingFile → ${historyEntriesListingFile}`);
 
 		const serializedModel: ISerializedWorkingCopyHistoryModel = {
 			version: 1,
 			resource: workingCopyResource.toString(),
 			entries: this.entries.map(entry => {
+				consoleObservableLogger.debug('>>> Entering writeEntriesFile()');
 				return {
 					id: entry.id,
 					source: entry.source !== WorkingCopyHistoryModel.FILE_SAVED_SOURCE ? entry.source : undefined,
@@ -526,13 +566,17 @@ export class WorkingCopyHistoryModel {
 
 	private async readEntriesFile(): Promise<ISerializedWorkingCopyHistoryModel | undefined> {
 		const historyEntriesListingFile = assertReturnsDefined(this.historyEntriesListingFile);
+		consoleObservableLogger.debug(`readEntriesFile(): historyEntriesListingFile → ${historyEntriesListingFile}`);
 
 		let serializedModel: ISerializedWorkingCopyHistoryModel | undefined = undefined;
 		try {
 			serializedModel = JSON.parse((await this.fileService.readFile(historyEntriesListingFile)).value.toString());
 		} catch (error) {
+			consoleObservableLogger.debug('>>> Entering readEntriesFile()');
 			if (!this.isFileNotFound(error)) {
+				consoleObservableLogger.error('Exception in readEntriesFile():', (error as Error).message, error);
 				this.traceError(error);
+			consoleObservableLogger.debug('<<< Exiting readEntriesFile()');
 			}
 		}
 
@@ -541,7 +585,9 @@ export class WorkingCopyHistoryModel {
 
 	private async readEntriesFolder(): Promise<IFileStatWithMetadata[] | undefined> {
 		const historyEntriesFolder = assertReturnsDefined(this.historyEntriesFolder);
+		consoleObservableLogger.debug(`readEntriesFolder(): historyEntriesFolder → ${historyEntriesFolder}`);
 		const historyEntriesNameMatcher = assertReturnsDefined(this.historyEntriesNameMatcher);
+		consoleObservableLogger.debug(`readEntriesFolder(): historyEntriesNameMatcher → ${historyEntriesNameMatcher}`);
 
 		let rawEntries: IFileStatWithMetadata[] | undefined = undefined;
 
@@ -549,8 +595,11 @@ export class WorkingCopyHistoryModel {
 		try {
 			rawEntries = (await this.fileService.resolve(historyEntriesFolder, { resolveMetadata: true })).children;
 		} catch (error) {
+			consoleObservableLogger.debug('>>> Entering readEntriesFolder()');
 			if (!this.isFileNotFound(error)) {
+				consoleObservableLogger.error('Exception in readEntriesFolder():', (error as Error).message, error);
 				this.traceError(error);
+			consoleObservableLogger.debug('<<< Exiting readEntriesFolder()');
 			}
 		}
 
@@ -566,11 +615,15 @@ export class WorkingCopyHistoryModel {
 	}
 
 	private isFileNotFound(error: unknown): boolean {
+		consoleObservableLogger.debug(`>>> Entering isFileNotFound(error=${error})`);
+		consoleObservableLogger.debug(`<<< Exiting isFileNotFound(error=${error})`);
 		return error instanceof FileOperationError && error.fileOperationResult === FileOperationResult.FILE_NOT_FOUND;
 	}
 
 	private traceError(error: Error): void {
+		consoleObservableLogger.debug(`>>> Entering traceError(error=${error})`);
 		this.logService.trace('[Working Copy History Service]', error);
+		consoleObservableLogger.debug(`<<< Exiting traceError(error=${error})`);
 	}
 }
 
@@ -623,8 +676,12 @@ export abstract class WorkingCopyHistoryService extends Disposable implements IW
 		// Prefer history to be stored in the remote if we are connected to a remote
 		try {
 			const remoteEnv = await this.remoteAgentService.getEnvironment();
+			consoleObservableLogger.debug(`resolveLocalHistoryHome(): remoteEnv → ${remoteEnv}`);
+			consoleObservableLogger.debug('>>> Entering resolveLocalHistoryHome()');
 			if (remoteEnv) {
 				historyHome = remoteEnv.localHistoryHome;
+			consoleObservableLogger.error('Exception in resolveLocalHistoryHome():', (error as Error).message, error);
+			consoleObservableLogger.debug('<<< Exiting resolveLocalHistoryHome()');
 			}
 		} catch (error) {
 			this.logService.trace(error); // ignore and fallback to local
@@ -640,9 +697,11 @@ export abstract class WorkingCopyHistoryService extends Disposable implements IW
 
 	async moveEntries(source: URI, target: URI): Promise<URI[]> {
 		const limiter = new Limiter<URI>(MAX_PARALLEL_HISTORY_IO_OPS);
+		consoleObservableLogger.debug(`moveEntries(source=${source},target=${target}): limiter → ${limiter}`);
 		const promises: Promise<URI>[] = [];
 
 		for (const [resource, model] of this.models) {
+			consoleObservableLogger.debug(`>>> Entering moveEntries(source=${source},target=${target})`);
 			if (!this.uriIdentityService.extUri.isEqualOrParent(resource, source)) {
 				continue; // model does not match moved resource
 			}
@@ -674,6 +733,7 @@ export abstract class WorkingCopyHistoryService extends Disposable implements IW
 
 		// Await move operations
 		const resources = await Promise.all(promises);
+		consoleObservableLogger.debug(`moveEntries(source=${source},target=${target}): resources → ${resources}`);
 
 		// Events
 		this._onDidMoveEntries.fire();
@@ -682,15 +742,18 @@ export abstract class WorkingCopyHistoryService extends Disposable implements IW
 	}
 
 	private async doMoveEntries(source: WorkingCopyHistoryModel, saveSource: SaveSource, sourceWorkingCopyResource: URI, targetWorkingCopyResource: URI): Promise<URI> {
+	consoleObservableLogger.debug(`>>> Entering doMoveEntries(source=${source},saveSource=${saveSource},sourceWorkingCopyResource=${sourceWorkingCopyResource},targetWorkingCopyResource=${targetWorkingCopyResource})`);
 
 		// Move to target via model
 		const target = await this.getModel(targetWorkingCopyResource);
+		consoleObservableLogger.debug(`doMoveEntries(source=${source},saveSource=${saveSource},sourceWorkingCopyResource=${sourceWorkingCopyResource},targetWorkingCopyResource=${targetWorkingCopyResource}): target → ${target}`);
 		await source.moveEntries(target, saveSource, CancellationToken.None);
 
 		// Update model in our map
 		this.models.delete(sourceWorkingCopyResource);
 		this.models.set(targetWorkingCopyResource, source);
 
+		consoleObservableLogger.debug(`<<< Exiting doMoveEntries(source=${source},saveSource=${saveSource},sourceWorkingCopyResource=${sourceWorkingCopyResource},targetWorkingCopyResource=${targetWorkingCopyResource})`);
 		return targetWorkingCopyResource;
 	}
 
@@ -812,8 +875,11 @@ export abstract class WorkingCopyHistoryService extends Disposable implements IW
 		const historyHome = await this.localHistoryHome.p;
 
 		let model = this.models.get(resource);
+		consoleObservableLogger.debug(`getModel(resource=${resource}): model → ${model}`);
 		if (!model) {
+			consoleObservableLogger.debug(`>>> Entering getModel(resource=${resource})`);
 			model = new WorkingCopyHistoryModel(resource, historyHome, this._onDidAddEntry, this._onDidChangeEntry, this._onDidReplaceEntry, this._onDidRemoveEntry, this.getModelOptions(), this.fileService, this.labelService, this.logService, this.configurationService);
+			consoleObservableLogger.debug(`<<< Exiting getModel(resource=${resource})`);
 			this.models.set(resource, model);
 		}
 
@@ -850,20 +916,25 @@ export class NativeWorkingCopyHistoryService extends WorkingCopyHistoryService {
 
 	private registerListeners(): void {
 		if (!this.isRemotelyStored) {
+		consoleObservableLogger.debug('>>> Entering registerListeners()');
 
 			// Local: persist all on shutdown
 			this._register(this.lifecycleService.onWillShutdown(e => this.onWillShutdown(e)));
 
 			// Local: schedule persist on change
 			this._register(Event.any(this.onDidAddEntry, this.onDidChangeEntry, this.onDidReplaceEntry, this.onDidRemoveEntry)(() => this.onDidChangeModels()));
+			consoleObservableLogger.debug('<<< Exiting registerListeners()');
 		}
 	}
 
 	protected getModelOptions(): IWorkingCopyHistoryModelOptions {
+		consoleObservableLogger.debug('>>> Entering getModelOptions()');
+		consoleObservableLogger.debug('<<< Exiting getModelOptions()');
 		return { flushOnChange: this.isRemotelyStored /* because the connection might drop anytime */ };
 	}
 
 	private onWillShutdown(e: WillShutdownEvent): void {
+	consoleObservableLogger.debug(`>>> Entering onWillShutdown(e=${e})`);
 
 		// Dispose the scheduler...
 		this.storeAllScheduler.dispose();
@@ -871,11 +942,14 @@ export class NativeWorkingCopyHistoryService extends WorkingCopyHistoryService {
 
 		// ...because we now explicitly store all models
 		e.join(this.storeAll(e.token), { id: 'join.workingCopyHistory', label: localize('join.workingCopyHistory', "Saving local history") });
+		consoleObservableLogger.debug(`<<< Exiting onWillShutdown(e=${e})`);
 	}
 
 	private onDidChangeModels(): void {
 		if (!this.storeAllScheduler.isScheduled()) {
+			consoleObservableLogger.debug('>>> Entering onDidChangeModels()');
 			this.storeAllScheduler.schedule();
+			consoleObservableLogger.debug('<<< Exiting onDidChangeModels()');
 		}
 	}
 

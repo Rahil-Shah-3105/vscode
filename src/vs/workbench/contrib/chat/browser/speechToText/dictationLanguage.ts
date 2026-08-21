@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -53,6 +54,8 @@ const NEMOTRON_DEFAULT_LOCALE_BY_LANGUAGE: Readonly<Record<string, string>> = {
 };
 
 function getConfiguredDisplayLanguage(): string | undefined {
+	consoleObservableLogger.debug('>>> Entering getConfiguredDisplayLanguage()');
+	consoleObservableLogger.debug('<<< Exiting getConfiguredDisplayLanguage()');
 	return Language.value();
 }
 
@@ -63,7 +66,10 @@ function getConfiguredDisplayLanguage(): string | undefined {
  */
 export function resolveDictationLanguage(configuredLanguage: unknown, browserLanguage: string | undefined, displayLanguage = getConfiguredDisplayLanguage()): string {
 	const configured = typeof configuredLanguage === 'string' ? configuredLanguage.trim() : '';
+	consoleObservableLogger.debug(`resolveDictationLanguage(configuredLanguage=${configuredLanguage},browserLanguage=${browserLanguage},displayLanguage=${displayLanguage}): configured → ${configured}`);
 	if (configured && configured.toLowerCase() !== 'auto') {
+		consoleObservableLogger.debug(`>>> Entering resolveDictationLanguage(configuredLanguage=${configuredLanguage},browserLanguage=${browserLanguage},displayLanguage=${displayLanguage})`);
+	consoleObservableLogger.debug(`<<< Exiting resolveDictationLanguage(configuredLanguage=${configuredLanguage},browserLanguage=${browserLanguage},displayLanguage=${displayLanguage})`);
 		return resolveSupportedDictationLanguage(configured) ?? 'auto';
 	}
 
@@ -74,11 +80,15 @@ export function resolveDictationLanguage(configuredLanguage: unknown, browserLan
 
 function resolveSupportedDictationLanguage(candidate: string | undefined): string | undefined {
 	if (!candidate || typeof Intl.getCanonicalLocales !== 'function') {
+		consoleObservableLogger.debug(`>>> Entering resolveSupportedDictationLanguage(candidate=${candidate})`);
+		consoleObservableLogger.error(`Exception in resolveSupportedDictationLanguage(candidate=${candidate}): (no error binding)`);
+		consoleObservableLogger.debug(`<<< Exiting resolveSupportedDictationLanguage(candidate=${candidate})`);
 		return undefined;
 	}
 
 	try {
 		const canonical = Intl.getCanonicalLocales(candidate)[0];
+		consoleObservableLogger.debug(`resolveSupportedDictationLanguage(candidate=${candidate}): canonical → ${canonical}`);
 		if (NEMOTRON_LOCALES.has(canonical)) {
 			return canonical;
 		}

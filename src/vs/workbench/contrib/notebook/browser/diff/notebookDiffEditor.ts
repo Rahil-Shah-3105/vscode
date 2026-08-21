@@ -5,6 +5,7 @@
 
 import * as nls from '../../../../../nls.js';
 import * as DOM from '../../../../../base/browser/dom.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { IStorageService } from '../../../../../platform/storage/common/storage.js';
 import { ITelemetryService } from '../../../../../platform/telemetry/common/telemetry.js';
 import { IThemeService, registerThemingParticipant } from '../../../../../platform/theme/common/themeService.js';
@@ -61,6 +62,8 @@ class NotebookDiffEditorSelection implements IEditorPaneSelection {
 
 	compare(other: IEditorPaneSelection): EditorPaneSelectionCompareResult {
 		if (!(other instanceof NotebookDiffEditorSelection)) {
+			consoleObservableLogger.debug(`>>> Entering compare(other=${other})`);
+			consoleObservableLogger.debug(`<<< Exiting compare(other=${other})`);
 			return EditorPaneSelectionCompareResult.DIFFERENT;
 		}
 
@@ -78,11 +81,13 @@ class NotebookDiffEditorSelection implements IEditorPaneSelection {
 	}
 
 	restore(options: IEditorOptions): INotebookEditorOptions {
+		consoleObservableLogger.debug(`>>> Entering restore(options=${options})`);
 		const notebookOptions: INotebookEditorOptions = {
 			cellSelections: cellIndexesToRanges(this.selections)
 		};
 
 		Object.assign(notebookOptions, options);
+		consoleObservableLogger.debug(`<<< Exiting restore(options=${options})`);
 		return notebookOptions;
 	}
 }
@@ -120,11 +125,15 @@ export class NotebookTextDiffEditor extends EditorPane implements INotebookTextD
 	private inlineDiffWidget: NotebookInlineDiffWidget | undefined;
 
 	get textModel() {
+		consoleObservableLogger.debug('>>> Entering textModel()');
+		consoleObservableLogger.debug('<<< Exiting textModel()');
 		return this._model?.modified.notebook;
 	}
 
 	get inlineNotebookEditor() {
+		consoleObservableLogger.debug('>>> Entering inlineNotebookEditor()');
 		if (this._inlineView) {
+		consoleObservableLogger.debug('<<< Exiting inlineNotebookEditor()');
 			return this.inlineDiffWidget?.editorWidget;
 		}
 		return undefined;
@@ -139,6 +148,8 @@ export class NotebookTextDiffEditor extends EditorPane implements INotebookTextD
 	private readonly _notebookOptions: NotebookOptions;
 
 	get notebookOptions() {
+		consoleObservableLogger.debug('>>> Entering notebookOptions()');
+		consoleObservableLogger.debug('<<< Exiting notebookOptions()');
 		return this._notebookOptions;
 	}
 
@@ -152,6 +163,8 @@ export class NotebookTextDiffEditor extends EditorPane implements INotebookTextD
 	private _isDisposed: boolean = false;
 
 	get isDisposed() {
+		consoleObservableLogger.debug('>>> Entering isDisposed()');
+		consoleObservableLogger.debug('<<< Exiting isDisposed()');
 		return this._isDisposed;
 	}
 	private readonly _currentChangedIndex = observableValue(this, -1);
@@ -170,63 +183,89 @@ export class NotebookTextDiffEditor extends EditorPane implements INotebookTextD
 		@IEditorService private readonly editorService: IEditorService,
 	) {
 		super(NotebookTextDiffEditor.ID, group, telemetryService, themeService, storageService);
+		consoleObservableLogger.debug(`>>> Entering constructor(group=${group},instantiationService=${instantiationService},themeService=${themeService},contextKeyService=${contextKeyService},notebookEditorWorkerService=${notebookEditorWorkerService},configurationService=${configurationService},telemetryService=${telemetryService},storageService=${storageService},notebookService=${notebookService},editorService=${editorService})`);
 		this.diffEditorCalcuator = this.instantiationService.createInstance(DiffEditorHeightCalculatorService, this.fontInfo.lineHeight);
 		this._notebookOptions = instantiationService.createInstance(NotebookOptions, this.window, false, undefined);
 		this._register(this._notebookOptions);
 		this._revealFirst = true;
+		consoleObservableLogger.debug(`constructor(group=${group},instantiationService=${instantiationService},themeService=${themeService},contextKeyService=${contextKeyService},notebookEditorWorkerService=${notebookEditorWorkerService},configurationService=${configurationService},telemetryService=${telemetryService},storageService=${storageService},notebookService=${notebookService},editorService=${editorService}): this._revealFirst → ${this._revealFirst}`);
 	}
 
 	private get fontInfo() {
+		consoleObservableLogger.debug('>>> Entering fontInfo()');
 		if (!this._fontInfo) {
 			this._fontInfo = this.createFontInfo();
 		}
 
+		consoleObservableLogger.debug('<<< Exiting fontInfo()');
 		return this._fontInfo;
 	}
 
 	private createFontInfo() {
+		consoleObservableLogger.debug('>>> Entering createFontInfo()');
 		const editorOptions = this.configurationService.getValue<ICodeEditorOptions>('editor');
+		consoleObservableLogger.debug(`createFontInfo(): editorOptions → ${editorOptions}`);
 		return FontMeasurements.readFontInfo(this.window, createBareFontInfoFromRawSettings(editorOptions, PixelRatio.getInstance(this.window).value));
 	}
 
 	private isOverviewRulerEnabled(): boolean {
+		consoleObservableLogger.debug('>>> Entering isOverviewRulerEnabled()');
+		consoleObservableLogger.debug('<<< Exiting isOverviewRulerEnabled()');
 		return this.configurationService.getValue(NotebookSetting.diffOverviewRuler) ?? false;
 	}
 
 	getSelection(): IEditorPaneSelection | undefined {
+		consoleObservableLogger.debug('>>> Entering getSelection()');
 		const selections = this._list.getFocus();
+		consoleObservableLogger.debug(`getSelection(): selections → ${selections}`);
 		return new NotebookDiffEditorSelection(selections);
 	}
 
 	toggleNotebookCellSelection(cell: IGenericCellViewModel) {
+		consoleObservableLogger.debug(`>>> Entering toggleNotebookCellSelection(cell=${cell})`);
 		// throw new Error('Method not implemented.');
+		consoleObservableLogger.debug(`<<< Exiting toggleNotebookCellSelection(cell=${cell})`);
 	}
 
 	updatePerformanceMetadata(cellId: string, executionId: string, duration: number, rendererId: string): void {
+		consoleObservableLogger.debug(`>>> Entering updatePerformanceMetadata(cellId=${cellId},executionId=${executionId},duration=${duration},rendererId=${rendererId})`);
 		// throw new Error('Method not implemented.');
+		consoleObservableLogger.debug(`<<< Exiting updatePerformanceMetadata(cellId=${cellId},executionId=${executionId},duration=${duration},rendererId=${rendererId})`);
 	}
 
 	async focusNotebookCell(cell: IGenericCellViewModel, focus: 'output' | 'editor' | 'container'): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering focusNotebookCell(cell=${cell},focus=${focus})`);
 		// throw new Error('Method not implemented.');
+		consoleObservableLogger.debug(`<<< Exiting focusNotebookCell(cell=${cell},focus=${focus})`);
 	}
 
 	async focusNextNotebookCell(cell: IGenericCellViewModel, focus: 'output' | 'editor' | 'container'): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering focusNextNotebookCell(cell=${cell},focus=${focus})`);
 		// throw new Error('Method not implemented.');
+		consoleObservableLogger.debug(`<<< Exiting focusNextNotebookCell(cell=${cell},focus=${focus})`);
 	}
 
 	didFocusOutputInputChange(inputFocused: boolean): void {
+		consoleObservableLogger.debug(`>>> Entering didFocusOutputInputChange(inputFocused=${inputFocused})`);
 		// noop
+		consoleObservableLogger.debug(`<<< Exiting didFocusOutputInputChange(inputFocused=${inputFocused})`);
 	}
 
 	getScrollTop() {
+		consoleObservableLogger.debug('>>> Entering getScrollTop()');
+		consoleObservableLogger.debug('<<< Exiting getScrollTop()');
 		return this._list?.scrollTop ?? 0;
 	}
 
 	getScrollHeight() {
+		consoleObservableLogger.debug('>>> Entering getScrollHeight()');
+		consoleObservableLogger.debug('<<< Exiting getScrollHeight()');
 		return this._list?.scrollHeight ?? 0;
 	}
 
 	getScrollPosition(): IEditorPaneScrollPosition {
+		consoleObservableLogger.debug('>>> Entering getScrollPosition()');
+		consoleObservableLogger.debug('<<< Exiting getScrollPosition()');
 		return {
 			scrollTop: this.getScrollTop(),
 			scrollLeft: this._list?.scrollLeft ?? 0
@@ -235,6 +274,8 @@ export class NotebookTextDiffEditor extends EditorPane implements INotebookTextD
 
 	setScrollPosition(scrollPosition: IEditorPaneScrollPosition): void {
 		if (!this._list) {
+			consoleObservableLogger.debug(`>>> Entering setScrollPosition(scrollPosition=${scrollPosition})`);
+			consoleObservableLogger.debug(`<<< Exiting setScrollPosition(scrollPosition=${scrollPosition})`);
 			return;
 		}
 
@@ -245,20 +286,27 @@ export class NotebookTextDiffEditor extends EditorPane implements INotebookTextD
 	}
 
 	delegateVerticalScrollbarPointerDown(browserEvent: PointerEvent) {
+		consoleObservableLogger.debug(`>>> Entering delegateVerticalScrollbarPointerDown(browserEvent=${browserEvent})`);
 		this._list?.delegateVerticalScrollbarPointerDown(browserEvent);
+		consoleObservableLogger.debug(`<<< Exiting delegateVerticalScrollbarPointerDown(browserEvent=${browserEvent})`);
 	}
 
 	updateOutputHeight(cellInfo: IDiffCellInfo, output: ICellOutputViewModel, outputHeight: number, isInit: boolean): void {
 		const diffElement = cellInfo.diffElement;
 		const cell = this.getCellByInfo(cellInfo);
+		consoleObservableLogger.debug(`updateOutputHeight(cellInfo=${cellInfo},output=${output},outputHeight=${outputHeight},isInit=${isInit}): cell → ${cell}`);
 		const outputIndex = cell.outputsViewModels.indexOf(output);
+		consoleObservableLogger.debug(`updateOutputHeight(cellInfo=${cellInfo},output=${output},outputHeight=${outputHeight},isInit=${isInit}): outputIndex → ${outputIndex}`);
 
 		if (diffElement instanceof SideBySideDiffElementViewModel) {
+			consoleObservableLogger.debug(`>>> Entering updateOutputHeight(cellInfo=${cellInfo},output=${output},outputHeight=${outputHeight},isInit=${isInit})`);
 			const info = CellUri.parse(cellInfo.cellUri);
 			if (!info) {
+				consoleObservableLogger.debug(`updateOutputHeight(cellInfo=${cellInfo},output=${output},outputHeight=${outputHeight},isInit=${isInit}): info → ${info}`);
 				return;
 			}
 
+			consoleObservableLogger.debug(`<<< Exiting updateOutputHeight(cellInfo=${cellInfo},output=${output},outputHeight=${outputHeight},isInit=${isInit})`);
 			diffElement.updateOutputHeight(info.notebook.toString() === this._model?.original.resource.toString() ? DiffSide.Original : DiffSide.Modified, outputIndex, outputHeight);
 		} else {
 			diffElement.updateOutputHeight(diffElement.type === 'insert' ? DiffSide.Modified : DiffSide.Original, outputIndex, outputHeight);
@@ -270,22 +318,34 @@ export class NotebookTextDiffEditor extends EditorPane implements INotebookTextD
 	}
 
 	setMarkupCellEditState(cellId: string, editState: CellEditState): void {
+		consoleObservableLogger.debug(`>>> Entering setMarkupCellEditState(cellId=${cellId},editState=${editState})`);
 		// throw new Error('Method not implemented.');
+		consoleObservableLogger.debug(`<<< Exiting setMarkupCellEditState(cellId=${cellId},editState=${editState})`);
 	}
 	didStartDragMarkupCell(cellId: string, event: { dragOffsetY: number }): void {
+		consoleObservableLogger.debug(`>>> Entering didStartDragMarkupCell(cellId=${cellId},event=${event})`);
 		// throw new Error('Method not implemented.');
+		consoleObservableLogger.debug(`<<< Exiting didStartDragMarkupCell(cellId=${cellId},event=${event})`);
 	}
 	didDragMarkupCell(cellId: string, event: { dragOffsetY: number }): void {
+		consoleObservableLogger.debug(`>>> Entering didDragMarkupCell(cellId=${cellId},event=${event})`);
 		// throw new Error('Method not implemented.');
+		consoleObservableLogger.debug(`<<< Exiting didDragMarkupCell(cellId=${cellId},event=${event})`);
 	}
 	didEndDragMarkupCell(cellId: string): void {
+		consoleObservableLogger.debug(`>>> Entering didEndDragMarkupCell(cellId=${cellId})`);
 		// throw new Error('Method not implemented.');
+		consoleObservableLogger.debug(`<<< Exiting didEndDragMarkupCell(cellId=${cellId})`);
 	}
 	didDropMarkupCell(cellId: string) {
+		consoleObservableLogger.debug(`>>> Entering didDropMarkupCell(cellId=${cellId})`);
 		// throw new Error('Method not implemented.');
+		consoleObservableLogger.debug(`<<< Exiting didDropMarkupCell(cellId=${cellId})`);
 	}
 	didResizeOutput(cellId: string): void {
+		consoleObservableLogger.debug(`>>> Entering didResizeOutput(cellId=${cellId})`);
 		// throw new Error('Method not implemented.');
+		consoleObservableLogger.debug(`<<< Exiting didResizeOutput(cellId=${cellId})`);
 	}
 
 	async toggleInlineView(): Promise<void> {
@@ -293,6 +353,8 @@ export class NotebookTextDiffEditor extends EditorPane implements INotebookTextD
 
 		this._inlineView = !this._inlineView;
 
+		consoleObservableLogger.debug(`toggleInlineView(): this._inlineView → ${this._inlineView}`);
+		consoleObservableLogger.debug('>>> Entering toggleInlineView()');
 		if (!this._lastLayoutProperties) {
 			return;
 		}
@@ -363,6 +425,9 @@ export class NotebookTextDiffEditor extends EditorPane implements INotebookTextD
 				accessibilityProvider: {
 					getAriaLabel() { return null; },
 					getWidgetAriaLabel() {
+						consoleObservableLogger.debug(`>>> Entering createEditor(parent=${parent})`);
+						consoleObservableLogger.debug('>>> Entering getWidgetAriaLabel()');
+						consoleObservableLogger.debug(`<<< Exiting createEditor(parent=${parent})`);
 						return nls.localize('notebookTreeAriaLabel', "Notebook Text Diff");
 					}
 				},
@@ -419,7 +484,9 @@ export class NotebookTextDiffEditor extends EditorPane implements INotebookTextD
 	}
 
 	private _registerOverviewRuler() {
+		consoleObservableLogger.debug('>>> Entering _registerOverviewRuler()');
 		this._overviewRuler = this._register(this.instantiationService.createInstance(NotebookDiffOverviewRuler, this, NotebookTextDiffEditor.ENTIRE_DIFF_OVERVIEW_WIDTH, this._overviewRulerContainer));
+		consoleObservableLogger.debug('<<< Exiting _registerOverviewRuler()');
 	}
 
 	private _updateOutputsOffsetsInWebview(scrollTop: number, scrollHeight: number, activeWebview: BackLayerWebView<IDiffCellInfo>, getActiveNestedCell: (diffElement: DiffElementCellViewModelBase) => DiffNestedCellViewModel | undefined, diffSide: DiffSide) {
@@ -522,32 +589,42 @@ export class NotebookTextDiffEditor extends EditorPane implements INotebookTextD
 	override setVisible(visible: boolean): void {
 		super.setVisible(visible);
 		if (!visible) {
+			consoleObservableLogger.debug(`>>> Entering setVisible(visible=${visible})`);
 			this.inlineDiffWidget?.hide();
+			consoleObservableLogger.debug(`<<< Exiting setVisible(visible=${visible})`);
 		}
 	}
 
 	private _detachModel() {
+		consoleObservableLogger.debug('>>> Entering _detachModel()');
 		this._localStore.clear();
 		this._originalWebview?.dispose();
 		this._originalWebview?.element.remove();
 		this._originalWebview = null;
 		this._modifiedWebview?.dispose();
+		consoleObservableLogger.debug(`_detachModel(): this._originalWebview → ${this._originalWebview}`);
 		this._modifiedWebview?.element.remove();
 		this._modifiedWebview = null;
 
+		consoleObservableLogger.debug(`_detachModel(): this._modifiedWebview → ${this._modifiedWebview}`);
 		this.notebookDiffViewModel?.dispose();
 		this.notebookDiffViewModel = undefined;
 
+		consoleObservableLogger.debug(`_detachModel(): this.notebookDiffViewModel → ${this.notebookDiffViewModel}`);
 		this._modifiedResourceDisposableStore.clear();
+		consoleObservableLogger.debug('<<< Exiting _detachModel()');
 		this._list.clear();
 
 	}
 	private _attachModel(model: INotebookDiffEditorModel) {
+		consoleObservableLogger.debug(`>>> Entering _attachModel(model=${model})`);
 		this._model = model;
 		this._eventDispatcher = new NotebookDiffEditorEventDispatcher();
 		const updateInsets = () => {
+			consoleObservableLogger.debug('>>> Entering updateInsets()');
 			DOM.scheduleAtNextAnimationFrame(this.window, () => {
 				if (this._isDisposed) {
+				consoleObservableLogger.debug(`_attachModel(model=${model}): this._model → ${this._model}`);
 					return;
 				}
 
@@ -559,6 +636,7 @@ export class NotebookTextDiffEditor extends EditorPane implements INotebookTextD
 
 				if (this._originalWebview) {
 					this._updateOutputsOffsetsInWebview(this._list.scrollTop, this._list.scrollHeight, this._originalWebview, (diffElement: DiffElementCellViewModelBase) => {
+					consoleObservableLogger.debug('<<< Exiting updateInsets()');
 						return diffElement.original;
 					}, DiffSide.Original);
 				}
@@ -573,6 +651,7 @@ export class NotebookTextDiffEditor extends EditorPane implements INotebookTextD
 			if (e.indexes.length && this.notebookDiffViewModel && e.indexes[0] < this.notebookDiffViewModel.items.length) {
 				const selectedItem = this.notebookDiffViewModel.items[e.indexes[0]];
 				const changedItems = this.notebookDiffViewModel.items.filter(item => item.type !== 'unchanged' && item.type !== 'unchangedMetadata' && item.type !== 'placeholder');
+				consoleObservableLogger.debug(`_attachModel(model=${model}): changedItems → ${changedItems}`);
 				if (selectedItem && selectedItem?.type !== 'placeholder' && selectedItem?.type !== 'unchanged' && selectedItem?.type !== 'unchangedMetadata') {
 					return this._currentChangedIndex.set(changedItems.indexOf(selectedItem), undefined);
 				}
@@ -585,6 +664,7 @@ export class NotebookTextDiffEditor extends EditorPane implements INotebookTextD
 		}));
 
 		const vm = this.notebookDiffViewModel = this._register(new NotebookDiffViewModel(this._model, this.notebookEditorWorkerService, this.configurationService, this._eventDispatcher!, this.notebookService, this.diffEditorCalcuator, this.fontInfo, undefined));
+		consoleObservableLogger.debug(`_attachModel(model=${model}): vm → ${vm}`);
 		this._localStore.add(this.notebookDiffViewModel.onDidChangeItems(e => {
 			this._originalWebview?.removeInsets([...this._originalWebview?.insetMapping.keys()]);
 			this._modifiedWebview?.removeInsets([...this._modifiedWebview?.insetMapping.keys()]);
@@ -592,6 +672,7 @@ export class NotebookTextDiffEditor extends EditorPane implements INotebookTextD
 			if (this._revealFirst && typeof e.firstChangeIndex === 'number' && e.firstChangeIndex > -1 && e.firstChangeIndex < this._list.length) {
 				this._revealFirst = false;
 				this._list.setFocus([e.firstChangeIndex]);
+				consoleObservableLogger.debug(`_attachModel(model=${model}): this._revealFirst → ${this._revealFirst}`);
 				this._list.reveal(e.firstChangeIndex, 0.3);
 			}
 
@@ -599,11 +680,13 @@ export class NotebookTextDiffEditor extends EditorPane implements INotebookTextD
 
 			if (this.isOverviewRulerEnabled()) {
 				this._overviewRuler.updateViewModels(vm.items, this._eventDispatcher);
+				consoleObservableLogger.debug(`<<< Exiting _attachModel(model=${model})`);
 			}
 		}));
 	}
 
 	private async _createModifiedWebview(id: string, viewType: string, resource: URI): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering _createModifiedWebview(id=${id},viewType=${viewType},resource=${resource})`);
 		this._modifiedWebview?.dispose();
 
 		this._modifiedWebview = this.instantiationService.createInstance(BackLayerWebView, this, id, viewType, resource, {
@@ -615,12 +698,16 @@ export class NotebookTextDiffEditor extends EditorPane implements INotebookTextD
 		this._modifiedWebview.createWebview(this.window);
 		this._modifiedWebview.element.style.width = `calc(50% - 16px)`;
 		this._modifiedWebview.element.style.left = `calc(50%)`;
+		consoleObservableLogger.debug(`<<< Exiting _createModifiedWebview(id=${id},viewType=${viewType},resource=${resource})`);
 	}
 	_generateFontFamily(): string {
+		consoleObservableLogger.debug('>>> Entering _generateFontFamily()');
+		consoleObservableLogger.debug('<<< Exiting _generateFontFamily()');
 		return this.fontInfo.fontFamily ?? `"SF Mono", Monaco, Menlo, Consolas, "Ubuntu Mono", "Liberation Mono", "DejaVu Sans Mono", "Courier New", monospace`;
 	}
 
 	private async _createOriginalWebview(id: string, viewType: string, resource: URI): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering _createOriginalWebview(id=${id},viewType=${viewType},resource=${resource})`);
 		this._originalWebview?.dispose();
 
 		this._originalWebview = this.instantiationService.createInstance(BackLayerWebView, this, id, viewType, resource, {
@@ -632,12 +719,16 @@ export class NotebookTextDiffEditor extends EditorPane implements INotebookTextD
 		this._originalWebview.createWebview(this.window);
 		this._originalWebview.element.style.width = `calc(50% - 16px)`;
 		this._originalWebview.element.style.left = `16px`;
+		consoleObservableLogger.debug(`<<< Exiting _createOriginalWebview(id=${id},viewType=${viewType},resource=${resource})`);
 	}
 
 	override setOptions(options: INotebookEditorOptions | undefined): void {
 		const selections = options?.cellSelections ? cellRangesToIndexes(options.cellSelections) : undefined;
+		consoleObservableLogger.debug(`setOptions(options=${options}): selections → ${selections}`);
 		if (selections) {
+			consoleObservableLogger.debug(`>>> Entering setOptions(options=${options})`);
 			this._list.setFocus(selections);
+			consoleObservableLogger.debug(`<<< Exiting setOptions(options=${options})`);
 		}
 	}
 
@@ -658,12 +749,15 @@ export class NotebookTextDiffEditor extends EditorPane implements INotebookTextD
 	}
 
 	scheduleOutputHeightAck(cellInfo: IDiffCellInfo, outputId: string, height: number) {
+		consoleObservableLogger.debug(`>>> Entering scheduleOutputHeightAck(cellInfo=${cellInfo},outputId=${outputId},height=${height})`);
 		const diffElement = cellInfo.diffElement;
 		// const activeWebview = diffSide === DiffSide.Modified ? this._modifiedWebview : this._originalWebview;
 		let diffSide = DiffSide.Original;
+		consoleObservableLogger.debug(`scheduleOutputHeightAck(cellInfo=${cellInfo},outputId=${outputId},height=${height}): diffSide → ${diffSide}`);
 
 		if (diffElement instanceof SideBySideDiffElementViewModel) {
 			const info = CellUri.parse(cellInfo.cellUri);
+			consoleObservableLogger.debug(`scheduleOutputHeightAck(cellInfo=${cellInfo},outputId=${outputId},height=${height}): info → ${info}`);
 			if (!info) {
 				return;
 			}
@@ -678,17 +772,22 @@ export class NotebookTextDiffEditor extends EditorPane implements INotebookTextD
 		DOM.scheduleAtNextAnimationFrame(this.window, () => {
 			webview?.ackHeight([{ cellId: cellInfo.cellId, outputId, height }]);
 		}, 10);
+		consoleObservableLogger.debug(`<<< Exiting scheduleOutputHeightAck(cellInfo=${cellInfo},outputId=${outputId},height=${height})`);
 	}
 
 	private pendingLayouts = new WeakMap<IDiffElementViewModelBase, IDisposable>();
 
 
 	layoutNotebookCell(cell: IDiffElementViewModelBase, height: number) {
+		consoleObservableLogger.debug(`>>> Entering layoutNotebookCell(cell=${cell},height=${height})`);
 		const relayout = (cell: IDiffElementViewModelBase, height: number) => {
+			consoleObservableLogger.debug(`>>> Entering relayout(cell=${cell},height=${height})`);
 			this._list.updateElementHeight2(cell, height);
+			consoleObservableLogger.debug(`<<< Exiting relayout(cell=${cell},height=${height})`);
 		};
 
 		let disposable = this.pendingLayouts.get(cell);
+		consoleObservableLogger.debug(`layoutNotebookCell(cell=${cell},height=${height}): disposable → ${disposable}`);
 		if (disposable) {
 			this._localStore.delete(disposable);
 		}
@@ -701,6 +800,7 @@ export class NotebookTextDiffEditor extends EditorPane implements INotebookTextD
 			r();
 		});
 		disposable = toDisposable(() => {
+			consoleObservableLogger.debug(`layoutNotebookCell(cell=${cell},height=${height}): layoutDisposable → ${layoutDisposable}`);
 			layoutDisposable.dispose();
 			r();
 		});
@@ -708,19 +808,26 @@ export class NotebookTextDiffEditor extends EditorPane implements INotebookTextD
 
 		this.pendingLayouts.set(cell, disposable);
 
+		consoleObservableLogger.debug(`<<< Exiting layoutNotebookCell(cell=${cell},height=${height})`);
 		return new Promise<void>(resolve => { r = resolve; });
 	}
 
 	setScrollTop(scrollTop: number): void {
+		consoleObservableLogger.debug(`>>> Entering setScrollTop(scrollTop=${scrollTop})`);
 		this._list.scrollTop = scrollTop;
+		consoleObservableLogger.debug(`<<< Exiting setScrollTop(scrollTop=${scrollTop})`);
 	}
 
 	triggerScroll(event: IMouseWheelEvent) {
+		consoleObservableLogger.debug(`>>> Entering triggerScroll(event=${event})`);
 		this._list.triggerScrollFromMouseWheelEvent(event);
+		consoleObservableLogger.debug(`<<< Exiting triggerScroll(event=${event})`);
 	}
 
 	firstChange(): void {
 		if (!this.notebookDiffViewModel) {
+			consoleObservableLogger.debug('>>> Entering firstChange()');
+			consoleObservableLogger.debug('<<< Exiting firstChange()');
 			return;
 		}
 		// go to the first one
@@ -734,11 +841,14 @@ export class NotebookTextDiffEditor extends EditorPane implements INotebookTextD
 
 	lastChange(): void {
 		if (!this.notebookDiffViewModel) {
+			consoleObservableLogger.debug('>>> Entering lastChange()');
+			consoleObservableLogger.debug('<<< Exiting lastChange()');
 			return;
 		}
 		// go to the first one
 		const currentViewModels = this.notebookDiffViewModel.items;
 		const item = currentViewModels.slice().reverse().find(vm => vm.type !== 'unchanged' && vm.type !== 'unchangedMetadata' && vm.type !== 'placeholder');
+		consoleObservableLogger.debug(`lastChange(): item → ${item}`);
 		const index = item ? currentViewModels.indexOf(item) : -1;
 		if (index >= 0) {
 			this._list.setFocus([index]);
@@ -748,9 +858,12 @@ export class NotebookTextDiffEditor extends EditorPane implements INotebookTextD
 
 	previousChange(): void {
 		if (!this.notebookDiffViewModel) {
+			consoleObservableLogger.debug('>>> Entering previousChange()');
+			consoleObservableLogger.debug('<<< Exiting previousChange()');
 			return;
 		}
 		let currFocus = this._list.getFocus()[0];
+		consoleObservableLogger.debug(`previousChange(): currFocus → ${currFocus}`);
 
 		if (isNaN(currFocus) || currFocus < 0) {
 			currFocus = 0;
@@ -783,9 +896,12 @@ export class NotebookTextDiffEditor extends EditorPane implements INotebookTextD
 
 	nextChange(): void {
 		if (!this.notebookDiffViewModel) {
+			consoleObservableLogger.debug('>>> Entering nextChange()');
+			consoleObservableLogger.debug('<<< Exiting nextChange()');
 			return;
 		}
 		let currFocus = this._list.getFocus()[0];
+		consoleObservableLogger.debug(`nextChange(): currFocus → ${currFocus}`);
 
 		if (isNaN(currFocus) || currFocus < 0) {
 			currFocus = 0;
@@ -842,18 +958,25 @@ export class NotebookTextDiffEditor extends EditorPane implements INotebookTextD
 	}
 
 	updateMarkupCellHeight() {
+		consoleObservableLogger.debug('>>> Entering updateMarkupCellHeight()');
 		// TODO
+		consoleObservableLogger.debug('<<< Exiting updateMarkupCellHeight()');
 	}
 
 	getCellByInfo(cellInfo: IDiffCellInfo): IGenericCellViewModel {
+		consoleObservableLogger.debug(`>>> Entering getCellByInfo(cellInfo=${cellInfo})`);
+		consoleObservableLogger.debug(`<<< Exiting getCellByInfo(cellInfo=${cellInfo})`);
 		return cellInfo.diffElement.getCellByUri(cellInfo.cellUri);
 	}
 
 	getCellById(cellId: string): IGenericCellViewModel | undefined {
+		consoleObservableLogger.debug(`>>> Entering getCellById(cellId=${cellId})`);
+		consoleObservableLogger.debug(`<<< Exiting getCellById(cellId=${cellId})`);
 		throw new Error('Not implemented');
 	}
 
 	removeInset(cellDiffViewModel: DiffElementCellViewModelBase, cellViewModel: DiffNestedCellViewModel, displayOutput: ICellOutputViewModel, diffSide: DiffSide) {
+		consoleObservableLogger.debug(`>>> Entering removeInset(cellDiffViewModel=${cellDiffViewModel},cellViewModel=${cellViewModel},displayOutput=${displayOutput},diffSide=${diffSide})`);
 		this._insetModifyQueueByOutputId.queue(displayOutput.model.outputId + (diffSide === DiffSide.Modified ? '-right' : 'left'), async () => {
 			const activeWebview = diffSide === DiffSide.Modified ? this._modifiedWebview : this._originalWebview;
 			if (!activeWebview) {
@@ -866,9 +989,11 @@ export class NotebookTextDiffEditor extends EditorPane implements INotebookTextD
 
 			activeWebview.removeInsets([displayOutput]);
 		});
+		consoleObservableLogger.debug(`<<< Exiting removeInset(cellDiffViewModel=${cellDiffViewModel},cellViewModel=${cellViewModel},displayOutput=${displayOutput},diffSide=${diffSide})`);
 	}
 
 	showInset(cellDiffViewModel: DiffElementCellViewModelBase, cellViewModel: DiffNestedCellViewModel, displayOutput: ICellOutputViewModel, diffSide: DiffSide) {
+		consoleObservableLogger.debug(`>>> Entering showInset(cellDiffViewModel=${cellDiffViewModel},cellViewModel=${cellViewModel},displayOutput=${displayOutput},diffSide=${diffSide})`);
 		this._insetModifyQueueByOutputId.queue(displayOutput.model.outputId + (diffSide === DiffSide.Modified ? '-right' : 'left'), async () => {
 			const activeWebview = diffSide === DiffSide.Modified ? this._modifiedWebview : this._originalWebview;
 			if (!activeWebview) {
@@ -881,6 +1006,7 @@ export class NotebookTextDiffEditor extends EditorPane implements INotebookTextD
 
 			const cellTop = this._list.getCellViewScrollTop(cellDiffViewModel);
 			const outputIndex = cellViewModel.outputsViewModels.indexOf(displayOutput);
+			consoleObservableLogger.debug(`showInset(cellDiffViewModel=${cellDiffViewModel},cellViewModel=${cellViewModel},displayOutput=${displayOutput},diffSide=${diffSide}): cellTop → ${cellTop}`);
 			const outputOffset = cellDiffViewModel.getOutputOffsetInCell(diffSide, outputIndex);
 			activeWebview.updateScrollTops([{
 				cell: cellViewModel,
@@ -889,12 +1015,15 @@ export class NotebookTextDiffEditor extends EditorPane implements INotebookTextD
 				outputOffset,
 				forceDisplay: true,
 			}], []);
+				consoleObservableLogger.debug(`<<< Exiting showInset(cellDiffViewModel=${cellDiffViewModel},cellViewModel=${cellViewModel},displayOutput=${displayOutput},diffSide=${diffSide})`);
 		});
 	}
 
 	hideInset(cellDiffViewModel: DiffElementCellViewModelBase, cellViewModel: DiffNestedCellViewModel, output: ICellOutputViewModel) {
+		consoleObservableLogger.debug(`>>> Entering hideInset(cellDiffViewModel=${cellDiffViewModel},cellViewModel=${cellViewModel},output=${output})`);
 		this._modifiedWebview?.hideInset(output);
 		this._originalWebview?.hideInset(output);
+		consoleObservableLogger.debug(`<<< Exiting hideInset(cellDiffViewModel=${cellDiffViewModel},cellViewModel=${cellViewModel},output=${output})`);
 	}
 
 	// private async _resolveWebview(rightEditor: boolean): Promise<BackLayerWebView | null> {
@@ -904,18 +1033,25 @@ export class NotebookTextDiffEditor extends EditorPane implements INotebookTextD
 	// }
 
 	getDomNode() {
+		consoleObservableLogger.debug('>>> Entering getDomNode()');
+		consoleObservableLogger.debug('<<< Exiting getDomNode()');
 		return this._rootElement;
 	}
 
 	getOverflowContainerDomNode(): HTMLElement {
+		consoleObservableLogger.debug('>>> Entering getOverflowContainerDomNode()');
+		consoleObservableLogger.debug('<<< Exiting getOverflowContainerDomNode()');
 		return this._overflowContainer;
 	}
 
 	override getControl(): INotebookTextDiffEditor | undefined {
+		consoleObservableLogger.debug('>>> Entering getControl()');
+		consoleObservableLogger.debug('<<< Exiting getControl()');
 		return this;
 	}
 
 	override clearInput(): void {
+		consoleObservableLogger.debug('>>> Entering clearInput()');
 		this.inlineDiffWidget?.hide();
 
 		super.clearInput();
@@ -924,19 +1060,25 @@ export class NotebookTextDiffEditor extends EditorPane implements INotebookTextD
 		this._list?.splice(0, this._list?.length || 0);
 		this._model = null;
 		this.notebookDiffViewModel?.dispose();
+		consoleObservableLogger.debug(`clearInput(): this._model → ${this._model}`);
+		consoleObservableLogger.debug(`clearInput(): this.notebookDiffViewModel → ${this.notebookDiffViewModel}`);
 		this.notebookDiffViewModel = undefined;
 	}
 
 	deltaCellOutputContainerClassNames(diffSide: DiffSide, cellId: string, added: string[], removed: string[]) {
+		consoleObservableLogger.debug(`>>> Entering deltaCellOutputContainerClassNames(diffSide=${diffSide},cellId=${cellId},added=${added},removed=${removed})`);
 		if (diffSide === DiffSide.Original) {
 			this._originalWebview?.deltaCellOutputContainerClassNames(cellId, added, removed);
 		} else {
 			this._modifiedWebview?.deltaCellOutputContainerClassNames(cellId, added, removed);
+			consoleObservableLogger.debug(`<<< Exiting deltaCellOutputContainerClassNames(diffSide=${diffSide},cellId=${cellId},added=${added},removed=${removed})`);
 		}
 	}
 
 	getLayoutInfo(): NotebookLayoutInfo {
 		if (!this._list) {
+			consoleObservableLogger.debug('>>> Entering getLayoutInfo()');
+		consoleObservableLogger.debug('<<< Exiting getLayoutInfo()');
 			throw new Error('Editor is not initalized successfully');
 		}
 
@@ -954,13 +1096,16 @@ export class NotebookTextDiffEditor extends EditorPane implements INotebookTextD
 		this._rootElement.classList.toggle('mid-width', dimension.width < 1000 && dimension.width >= 600);
 		this._rootElement.classList.toggle('narrow-width', dimension.width < 600);
 		const overviewRulerEnabled = this.isOverviewRulerEnabled();
+		consoleObservableLogger.debug(`layout(dimension=${dimension},position=${position}): overviewRulerEnabled → ${overviewRulerEnabled}`);
 		this._dimension = dimension.with(dimension.width - (overviewRulerEnabled ? NotebookTextDiffEditor.ENTIRE_DIFF_OVERVIEW_WIDTH : 0));
 
 		this._listViewContainer.style.height = `${dimension.height}px`;
 		this._listViewContainer.style.width = `${this._dimension.width}px`;
 
 		if (this._inlineView) {
+			consoleObservableLogger.debug(`>>> Entering layout(dimension=${dimension},position=${position})`);
 			this._listViewContainer.style.display = 'none';
+			consoleObservableLogger.debug(`<<< Exiting layout(dimension=${dimension},position=${position})`);
 			this.inlineDiffWidget?.setLayout(dimension, position);
 		} else {
 			this.inlineDiffWidget?.hide();
@@ -989,14 +1134,18 @@ export class NotebookTextDiffEditor extends EditorPane implements INotebookTextD
 
 		this._lastLayoutProperties = { dimension, position };
 
+		consoleObservableLogger.debug(`layout(dimension=${dimension},position=${position}): this._lastLayoutProperties → ${this._lastLayoutProperties}`);
 		this._eventDispatcher?.emit([new NotebookDiffLayoutChangedEvent({ width: true, fontInfo: true }, this.getLayoutInfo())]);
 	}
 
 	override dispose() {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		this._isDisposed = true;
 		this._layoutCancellationTokenSource?.dispose();
 		this._detachModel();
+		consoleObservableLogger.debug(`dispose(): this._isDisposed → ${this._isDisposed}`);
 		super.dispose();
+		consoleObservableLogger.debug('<<< Exiting dispose()');
 	}
 }
 

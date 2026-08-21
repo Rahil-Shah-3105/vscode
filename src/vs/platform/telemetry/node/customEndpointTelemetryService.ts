@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -29,6 +30,7 @@ export class CustomEndpointTelemetryService implements ICustomEndpointTelemetryS
 
 	private getCustomTelemetryService(endpoint: ITelemetryEndpoint): ITelemetryService {
 		if (!this.customTelemetryServices.has(endpoint.id)) {
+			consoleObservableLogger.debug(`>>> Entering getCustomTelemetryService(endpoint=${endpoint})`);
 			const telemetryInfo: { [key: string]: string } = Object.create(null);
 			telemetryInfo['common.vscodemachineid'] = this.telemetryService.machineId;
 			telemetryInfo['common.vscodesessionid'] = this.telemetryService.sessionId;
@@ -47,6 +49,8 @@ export class CustomEndpointTelemetryService implements ICustomEndpointTelemetryS
 				}
 			);
 
+			consoleObservableLogger.debug(`getCustomTelemetryService(endpoint=${endpoint}): args → ${args}`);
+			consoleObservableLogger.debug(`getCustomTelemetryService(endpoint=${endpoint}): client → ${client}`);
 			const channel = client.getChannel('telemetryAppender');
 			const appenders = [
 				new TelemetryAppenderClient(channel),
@@ -63,11 +67,13 @@ export class CustomEndpointTelemetryService implements ICustomEndpointTelemetryS
 	}
 
 	publicLog(telemetryEndpoint: ITelemetryEndpoint, eventName: string, data?: ITelemetryData) {
+		consoleObservableLogger.debug(`>>> Entering publicLog(telemetryEndpoint=${telemetryEndpoint},eventName=${eventName},data=${data})`);
 		const customTelemetryService = this.getCustomTelemetryService(telemetryEndpoint);
 		customTelemetryService.publicLog(eventName, data);
 	}
 
 	publicLogError(telemetryEndpoint: ITelemetryEndpoint, errorEventName: string, data?: ITelemetryData) {
+		consoleObservableLogger.debug(`>>> Entering publicLogError(telemetryEndpoint=${telemetryEndpoint},errorEventName=${errorEventName},data=${data})`);
 		const customTelemetryService = this.getCustomTelemetryService(telemetryEndpoint);
 		customTelemetryService.publicLogError(errorEventName, data);
 	}

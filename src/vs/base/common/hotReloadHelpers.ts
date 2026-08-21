@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -13,6 +14,7 @@ export function readHotReloadableExport<T>(value: T, reader: IReader | undefined
 
 export function observeHotReloadableExports(values: any[], reader: IReader | undefined): void {
 	if (isHotReloadEnabled()) {
+		consoleObservableLogger.debug(`>>> Entering observeHotReloadableExports(values=${values},reader=${reader})`);
 		const o = observableSignalFromEvent(
 			'reload',
 			event => registerHotReloadHandler(({ oldExports }) => {
@@ -26,6 +28,7 @@ export function observeHotReloadableExports(values: any[], reader: IReader | und
 			})
 		);
 		o.read(reader);
+		consoleObservableLogger.debug(`<<< Exiting observeHotReloadableExports(values=${values},reader=${reader})`);
 	}
 }
 

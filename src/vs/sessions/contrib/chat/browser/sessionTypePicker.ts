@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import * as dom from '../../../../base/browser/dom.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { Gesture, EventType as TouchEventType } from '../../../../base/browser/touch.js';
 import { Codicon } from '../../../../base/common/codicons.js';
 import { Disposable, DisposableStore, MutableDisposable, toDisposable } from '../../../../base/common/lifecycle.js';
@@ -57,6 +58,8 @@ export interface IPreferredSessionType {
 }
 
 function pickEquals(a: IPreferredSessionType | undefined, b: IPreferredSessionType | undefined): boolean {
+	consoleObservableLogger.debug(`>>> Entering pickEquals(a=${a},b=${b})`);
+	consoleObservableLogger.debug(`<<< Exiting pickEquals(a=${a},b=${b})`);
 	return a?.providerId === b?.providerId && a?.sessionTypeId === b?.sessionTypeId;
 }
 
@@ -197,12 +200,16 @@ export class SessionTypePicker extends Disposable {
 		this._picked = this._computeCurrentPick();
 		const pick = this._picked;
 		if (this._quickChatSource?.get() && pick && !pick.providerId) {
+			consoleObservableLogger.debug('>>> Entering _recompute()');
 			const concrete = this._folderSessionTypes.find(type => type.sessionType.id === pick.sessionTypeId);
 			if (concrete) {
+				consoleObservableLogger.debug(`_recompute(): concrete → ${concrete}`);
 				this._picked = { providerId: concrete.providerId, sessionTypeId: concrete.sessionType.id };
+			consoleObservableLogger.debug('<<< Exiting _recompute()');
 			}
 		}
 		this._updateModelTargetChatSessionType();
+		consoleObservableLogger.debug(`_recompute(): this._picked → ${this._picked}`);
 		this._updateTriggerLabel();
 		if (!pickEquals(previous, this._picked)) {
 			this._onDidChangeSelectedPick.fire(this._picked);
@@ -215,19 +222,25 @@ export class SessionTypePicker extends Disposable {
 	 */
 	protected _resolveFolderSessionTypes(): IProviderSessionType[] {
 		if (this._folderSource) {
+			consoleObservableLogger.debug('>>> Entering _resolveFolderSessionTypes()');
 			if (this._quickChatSource?.get()) {
 				return this.sessionsManagementService.getQuickChatSessionTypes();
 			}
 			const folderUri = this._folderSource.get();
+			consoleObservableLogger.debug(`_resolveFolderSessionTypes(): folderUri → ${folderUri}`);
+			consoleObservableLogger.debug('<<< Exiting _resolveFolderSessionTypes()');
 			return folderUri ? this.sessionsManagementService.getSessionTypesForFolder(folderUri) : [];
 		}
 		const session = this._session.get();
+		consoleObservableLogger.debug(`_resolveFolderSessionTypes(): session → ${session}`);
 		return session ? this._sessionTypesForSession(session) : [];
 	}
 
 	/** The pick to display for the current source: the active session's type, otherwise the folder or stored default. */
 	protected _computeCurrentPick(): IPreferredSessionType | undefined {
 		const session = this._session.get();
+		consoleObservableLogger.debug(`_computeCurrentPick(): session → ${session}`);
+		consoleObservableLogger.debug('>>> Entering _computeCurrentPick()');
 		if (!this._folderSource && session) {
 			// Reflect the session's type without persisting it; storage changes only on an explicit user pick.
 			const pick = { providerId: session.providerId, sessionTypeId: session.sessionType };
@@ -245,23 +258,29 @@ export class SessionTypePicker extends Disposable {
 			if (this._pickServedByFolder(this._pendingInitialPick)) {
 				const pick = this._pendingInitialPick;
 				this._pendingInitialPick = undefined;
+				consoleObservableLogger.debug(`_computeCurrentPick(): this._pendingInitialPick → ${this._pendingInitialPick}`);
 				return pick;
 			}
 			return this._pendingInitialPick;
 		}
 		const candidate = this._picked ?? this._readStoredPick();
+		consoleObservableLogger.debug(`_computeCurrentPick(): candidate → ${candidate}`);
 		if (this._pickServedByFolder(candidate)) {
 			return candidate;
 		}
 		const stored = this._readStoredPick();
+		consoleObservableLogger.debug(`_computeCurrentPick(): stored → ${stored}`);
 		if (this._pickServedByFolder(stored)) {
 			return stored;
 		}
 		const preferred = this._folderSessionTypes[0];
+		consoleObservableLogger.debug('<<< Exiting _computeCurrentPick()');
 		return preferred ? { providerId: preferred.providerId, sessionTypeId: preferred.sessionType.id } : undefined;
 	}
 
 	protected _pickServedByFolder(pick: IPreferredSessionType | undefined): boolean {
+		consoleObservableLogger.debug(`>>> Entering _pickServedByFolder(pick=${pick})`);
+		consoleObservableLogger.debug(`<<< Exiting _pickServedByFolder(pick=${pick})`);
 		return !!pick && this._folderSessionTypes.some(t =>
 			t.sessionType.id === pick.sessionTypeId &&
 			(pick.providerId === undefined || t.providerId === pick.providerId));
@@ -281,6 +300,8 @@ export class SessionTypePicker extends Disposable {
 	 */
 	private _offeredPick(pick: IPreferredSessionType | undefined): IPreferredSessionType | undefined {
 		if (this._folderSessionTypes.length === 0 || this._pickServedByFolder(pick)) {
+			consoleObservableLogger.debug(`>>> Entering _offeredPick(pick=${pick})`);
+			consoleObservableLogger.debug(`<<< Exiting _offeredPick(pick=${pick})`);
 			return pick;
 		}
 		const preferred = this._folderSessionTypes[0];
@@ -293,26 +314,33 @@ export class SessionTypePicker extends Disposable {
 		this._picked = options?.initialPick ?? this._readStoredPick();
 		this._pendingInitialPick = options?.preserveUnavailableInitialPick ? options.initialPick : undefined;
 		const initialFolder = source.get();
+		consoleObservableLogger.debug(`>>> Entering setFolderSource(source=${source},options=${options})`);
 		this._folderSourceWatch.value = autorun(reader => {
 			const folder = source.read(reader);
 			if (!isEqual(folder, initialFolder)) {
+				consoleObservableLogger.debug(`setFolderSource(source=${source},options=${options}): folder → ${folder}`);
+				consoleObservableLogger.debug(`setFolderSource(source=${source},options=${options}): this._folderSource → ${this._folderSource}`);
 				this._pendingInitialPick = undefined;
 			}
 			this._recompute();
 		});
+		consoleObservableLogger.debug(`setFolderSource(source=${source},options=${options}): this._pendingInitialPick → ${this._pendingInitialPick}`);
 	}
 
 	/** Switch a folder-driven picker to the quick-chat type catalog while the source is true. */
 	setQuickChatSource(source: IObservable<boolean>): void {
 		this._quickChatSource = source;
 		const initialQuickChat = source.get();
+		consoleObservableLogger.debug(`>>> Entering setQuickChatSource(source=${source})`);
 		this._quickChatSourceWatch.value = autorun(reader => {
 			const isQuickChat = source.read(reader);
 			if (isQuickChat !== initialQuickChat) {
+				consoleObservableLogger.debug(`setQuickChatSource(source=${source}): isQuickChat → ${isQuickChat}`);
 				this._pendingInitialPick = undefined;
 			}
 			this._recompute();
 		});
+		consoleObservableLogger.debug(`setQuickChatSource(source=${source}): this._pendingInitialPick → ${this._pendingInitialPick}`);
 	}
 
 	get selectedPick(): IPreferredSessionType | undefined {
@@ -325,9 +353,11 @@ export class SessionTypePicker extends Disposable {
 	 */
 	private _sessionTypesForSession(session: ISession): IProviderSessionType[] {
 		if (session.isQuickChat?.get() ?? false) {
+			consoleObservableLogger.debug(`>>> Entering _sessionTypesForSession(session=${session})`);
 			return this.sessionsManagementService.getQuickChatSessionTypes();
 		}
 		const folderUri = session.workspace.get()?.folders[0]?.root;
+		consoleObservableLogger.debug(`_sessionTypesForSession(session=${session}): folderUri → ${folderUri}`);
 		return folderUri ? this.sessionsManagementService.getSessionTypesForFolder(folderUri) : [];
 	}
 
@@ -339,6 +369,8 @@ export class SessionTypePicker extends Disposable {
 	 * consumers should fall back to {@link getPreferredSessionType}.
 	 */
 	getUserPickedSessionType(): IPreferredSessionType | undefined {
+		consoleObservableLogger.debug('>>> Entering getUserPickedSessionType()');
+		consoleObservableLogger.debug('<<< Exiting getUserPickedSessionType()');
 		return this._readStoredPick();
 	}
 
@@ -350,7 +382,10 @@ export class SessionTypePicker extends Disposable {
 	 * explicit pick.
 	 */
 	getPreferredSessionType(folderUri: URI): IPreferredSessionType | undefined {
+		consoleObservableLogger.debug(`>>> Entering getPreferredSessionType(folderUri=${folderUri})`);
 		const first = this.sessionsManagementService.getSessionTypesForFolder(folderUri)[0];
+		consoleObservableLogger.debug(`getPreferredSessionType(folderUri=${folderUri}): first → ${first}`);
+		consoleObservableLogger.debug(`<<< Exiting getPreferredSessionType(folderUri=${folderUri})`);
 		return first ? { providerId: first.providerId, sessionTypeId: first.sessionType.id } : undefined;
 	}
 
@@ -358,17 +393,23 @@ export class SessionTypePicker extends Disposable {
 		this._renderDisposables.clear();
 
 		const slot = dom.append(container, dom.$('.sessions-chat-picker-slot'));
+		consoleObservableLogger.debug(`render(container=${container},options=${options}): slot → ${slot}`);
 		if (options?.className) {
+			consoleObservableLogger.debug(`>>> Entering render(container=${container},options=${options})`);
 			const classNames = options.className.split(/\s+/).filter(className => className.length > 0);
 			if (classNames.length > 0) {
 				slot.classList.add(...classNames);
+			consoleObservableLogger.debug(`<<< Exiting render(container=${container},options=${options})`);
 			}
 		}
 		this._renderDisposables.add({ dispose: () => slot.remove() });
 
 		const trigger = dom.append(slot, dom.$('a.action-label'));
+		consoleObservableLogger.debug(`render(container=${container},options=${options}): trigger → ${trigger}`);
 		trigger.tabIndex = 0;
 		trigger.role = 'button';
+		consoleObservableLogger.debug(`render(container=${container},options=${options}): trigger.tabIndex → ${trigger.tabIndex}`);
+		consoleObservableLogger.debug(`render(container=${container},options=${options}): trigger.role → ${trigger.role}`);
 		this._triggerElement = trigger;
 		// Onboarding spotlight target — id is referenced by the "new session view"
 		// tour in vs/sessions/contrib/onboardingTours.
@@ -376,6 +417,7 @@ export class SessionTypePicker extends Disposable {
 			open: () => this._showPicker(),
 		}));
 		this._updateTriggerLabel();
+		consoleObservableLogger.debug(`render(container=${container},options=${options}): this._triggerElement → ${this._triggerElement}`);
 
 		this._renderDisposables.add(Gesture.addTarget(trigger));
 		for (const eventType of [dom.EventType.CLICK, TouchEventType.Tap]) {
@@ -400,6 +442,8 @@ export class SessionTypePicker extends Disposable {
 	 */
 	protected _showPicker(): void {
 		if (!this._triggerElement || this.actionWidgetService.isVisible) {
+			consoleObservableLogger.debug('>>> Entering _showPicker()');
+			consoleObservableLogger.debug('<<< Exiting _showPicker()');
 			return;
 		}
 
@@ -408,9 +452,11 @@ export class SessionTypePicker extends Disposable {
 		// agent discovery) shows up without waiting for the refresh event to
 		// land before the user clicks.
 		const folderTypes = this._resolveFolderSessionTypes();
+		consoleObservableLogger.debug(`_showPicker(): folderTypes → ${folderTypes}`);
 		this._folderSessionTypes = folderTypes;
 		this._updateModelTargetChatSessionType();
 
+		consoleObservableLogger.debug(`_showPicker(): this._folderSessionTypes → ${this._folderSessionTypes}`);
 		if (folderTypes.length <= 1 && this._pickServedByFolder(this._picked)) {
 			return;
 		}
@@ -420,10 +466,13 @@ export class SessionTypePicker extends Disposable {
 		// distinct providers can share a label, so collecting by label avoids
 		// rendering the same section header more than once.
 		const groups = new Map<string, IProviderSessionType[]>();
+		consoleObservableLogger.debug(`_showPicker(): groups → ${groups}`);
 		for (const folderType of folderTypes) {
 			const provider = this.sessionsProvidersService.getProvider(folderType.providerId);
+			consoleObservableLogger.debug(`_showPicker(): provider → ${provider}`);
 			const groupTitle = provider?.label ?? folderType.providerId;
 			const existing = groups.get(groupTitle);
+			consoleObservableLogger.debug(`_showPicker(): existing → ${existing}`);
 			if (existing) {
 				existing.push(folderType);
 			} else {
@@ -436,10 +485,12 @@ export class SessionTypePicker extends Disposable {
 		// so render a flat list without group headers even if multiple
 		// providers contribute.
 		const labelCounts = new Map<string, number>();
+		consoleObservableLogger.debug(`_showPicker(): labelCounts → ${labelCounts}`);
 		for (const { sessionType } of folderTypes) {
 			labelCounts.set(sessionType.label, (labelCounts.get(sessionType.label) ?? 0) + 1);
 		}
 		const hasDuplicateLabels = Array.from(labelCounts.values()).some(count => count > 1);
+		consoleObservableLogger.debug(`_showPicker(): hasDuplicateLabels → ${hasDuplicateLabels}`);
 		const showSectionHeaders = groups.size > 1 && hasDuplicateLabels;
 
 		const groupedItems: IActionListItem<ISessionTypePickerItem>[] = [];
@@ -464,6 +515,7 @@ export class SessionTypePicker extends Disposable {
 					allowSignedOutWhenUsable,
 				);
 				const unavailable = availability !== SessionTypeAvailability.Available;
+				consoleObservableLogger.debug(`_showPicker(): allowSignedOutWhenUsable → ${allowSignedOutWhenUsable}`);
 				const item: ISessionTypePickerItem = {
 					providerId,
 					sessionTypeId: sessionType.id,
@@ -528,8 +580,12 @@ export class SessionTypePicker extends Disposable {
 		this._pendingInitialPick = undefined;
 		const stored = this._readStoredPick();
 		const beforeId = stored?.sessionTypeId ?? this._picked?.sessionTypeId;
+		consoleObservableLogger.debug(`_handleSelectedSessionType(pick=${pick}): stored → ${stored}`);
+		consoleObservableLogger.debug(`_handleSelectedSessionType(pick=${pick}): this._pendingInitialPick → ${this._pendingInitialPick}`);
 		const beforeLabel = this._folderSessionTypes.find(t => t.sessionType.id === beforeId)?.sessionType.label;
+		consoleObservableLogger.debug(`_handleSelectedSessionType(pick=${pick}): beforeLabel → ${beforeLabel}`);
 		const afterLabel = this._folderSessionTypes.find(t => t.providerId === pick.providerId && t.sessionType.id === pick.sessionTypeId)?.sessionType.label;
+		consoleObservableLogger.debug(`_handleSelectedSessionType(pick=${pick}): afterLabel → ${afterLabel}`);
 
 		const telemetrySource = this._options?.telemetrySource ?? DEFAULT_TELEMETRY_SOURCE;
 		reportNewChatPickerClosed(this.telemetryService, {
@@ -555,11 +611,14 @@ export class SessionTypePicker extends Disposable {
 		// automations dialog) can pick a type without changing the New Session default
 		this._picked = pick;
 		this._updateModelTargetChatSessionType();
+		consoleObservableLogger.debug(`_handleSelectedSessionType(pick=${pick}): this._picked → ${this._picked}`);
 		if (this._options?.persistSelection !== false) {
+			consoleObservableLogger.debug(`>>> Entering _handleSelectedSessionType(pick=${pick})`);
 			if (isDefault) {
 				this._clearStoredPick();
 			} else {
 				this._writeStoredPick(pick);
+			consoleObservableLogger.debug(`<<< Exiting _handleSelectedSessionType(pick=${pick})`);
 			}
 		}
 		// Folder-driven callers have no session change to re-run the refresh autorun, so refresh the label here.
@@ -573,16 +632,20 @@ export class SessionTypePicker extends Disposable {
 	}
 
 	private _updateModelTargetChatSessionType(): void {
+		consoleObservableLogger.debug('>>> Entering _updateModelTargetChatSessionType()');
 		const pick = this._picked;
 		const selected = pick ? this._folderSessionTypes.find(type =>
 			type.sessionType.id === pick.sessionTypeId
 			&& (pick.providerId === undefined || type.providerId === pick.providerId)
 		) : undefined;
 		this._modelTargetChatSessionType.set(selected ? selected.sessionType.chatSessionType ?? selected.sessionType.id : undefined, undefined);
+		consoleObservableLogger.debug('<<< Exiting _updateModelTargetChatSessionType()');
 	}
 
 	private _readStoredPick(): IPreferredSessionType | undefined {
 		const raw = this.storageService.get(STORAGE_KEY_LAST_SESSION_TYPE, StorageScope.PROFILE);
+		consoleObservableLogger.debug(`_readStoredPick(): raw → ${raw}`);
+		consoleObservableLogger.debug('>>> Entering _readStoredPick()'); const _start = Date.now();
 		if (!raw) {
 			return undefined;
 		}
@@ -590,22 +653,27 @@ export class SessionTypePicker extends Disposable {
 		// shape where only the sessionTypeId string was stored.
 		try {
 			const parsed = JSON.parse(raw) as IStoredSessionTypePick;
+			consoleObservableLogger.debug(`_readStoredPick(): parsed → ${parsed}`);
 			if (parsed && typeof parsed.sessionTypeId === 'string') {
 				return typeof parsed.providerId === 'string'
 					? { providerId: parsed.providerId, sessionTypeId: parsed.sessionTypeId }
 					: { sessionTypeId: parsed.sessionTypeId };
 			}
 		} catch {
+			consoleObservableLogger.error('Exception in _readStoredPick()');
 			// Not JSON — fall through to legacy raw-string handling.
 		}
 		// Legacy raw string was just the session type id. Resolution to a
 		// provider happens lazily once the active folder is known.
+		consoleObservableLogger.info(`_readStoredPick(): API call took ${Date.now() - _start} ms`);
 		return { sessionTypeId: raw };
 	}
 
 	private _writeStoredPick(pick: IPickedSessionType): void {
+		consoleObservableLogger.debug(`>>> Entering _writeStoredPick(pick=${pick})`);
 		const stored: IStoredSessionTypePick = { providerId: pick.providerId, sessionTypeId: pick.sessionTypeId };
 		this.storageService.store(STORAGE_KEY_LAST_SESSION_TYPE, JSON.stringify(stored), StorageScope.PROFILE, StorageTarget.MACHINE);
+		consoleObservableLogger.debug(`<<< Exiting _writeStoredPick(pick=${pick})`);
 	}
 
 	/**
@@ -614,12 +682,16 @@ export class SessionTypePicker extends Disposable {
 	 * reading {@link getUserPickedSessionType} fall back to the preferred type.
 	 */
 	private _clearStoredPick(): void {
+		consoleObservableLogger.debug('>>> Entering _clearStoredPick()');
 		this.storageService.remove(STORAGE_KEY_LAST_SESSION_TYPE, StorageScope.PROFILE);
+		consoleObservableLogger.debug('<<< Exiting _clearStoredPick()');
 	}
 
 	private _updateTriggerLabel(): void {
 		if (!this._triggerElement) {
+			consoleObservableLogger.debug('>>> Entering _updateTriggerLabel()');
 			this._visibleKey.set(false);
+			consoleObservableLogger.debug('<<< Exiting _updateTriggerLabel()');
 			return;
 		}
 
@@ -632,6 +704,7 @@ export class SessionTypePicker extends Disposable {
 		// uses `:has(+ .sessions-chat-session-type-picker .action-label.hidden)`
 		// to also hide the "with" connector when the trigger is hidden.
 		const hideForSingleHarness = isWeb && this._folderSessionTypes.length <= 1 && this._pickServedByFolder(this._picked);
+		consoleObservableLogger.debug(`_updateTriggerLabel(): hideForSingleHarness → ${hideForSingleHarness}`);
 		if (this._folderSessionTypes.length === 0 || hideForSingleHarness) {
 			this._triggerElement.classList.add('hidden');
 			this._visibleKey.set(false);
@@ -645,13 +718,17 @@ export class SessionTypePicker extends Disposable {
 			?? this._folderSessionTypes.find(t => t.sessionType.id === this._picked?.sessionTypeId)?.sessionType;
 		const modeIcon = currentType?.icon ?? Codicon.terminal;
 		const modeLabel = currentType?.label ?? this._picked?.sessionTypeId ?? '';
+		consoleObservableLogger.debug(`_updateTriggerLabel(): modeLabel → ${modeLabel}`);
 
 		dom.append(this._triggerElement, renderIcon(modeIcon));
 		const labelSpan = dom.append(this._triggerElement, dom.$('span.sessions-chat-dropdown-label'));
+		consoleObservableLogger.debug(`_updateTriggerLabel(): labelSpan → ${labelSpan}`);
 		labelSpan.textContent = modeLabel;
 
+		consoleObservableLogger.debug(`_updateTriggerLabel(): labelSpan.textContent → ${labelSpan.textContent}`);
 		if (this._options?.showChevron !== false) {
 			const chevron = dom.append(this._triggerElement, renderIcon(Codicon.chevronDownCompact));
+			consoleObservableLogger.debug(`_updateTriggerLabel(): chevron → ${chevron}`);
 			chevron.classList.add('sessions-chat-dropdown-chevron');
 		}
 

@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -51,22 +52,29 @@ export class SessionsParts extends Disposable implements ISessionsPartService {
 	}
 
 	updateVisibleSessions(visible: readonly (IActiveSession | undefined)[], active: IActiveSession | undefined): void {
+		consoleObservableLogger.debug(`>>> Entering updateVisibleSessions(visible=${visible},active=${active})`);
 		this._mainPart.updateVisibleSessions(visible, active);
+		consoleObservableLogger.debug(`<<< Exiting updateVisibleSessions(visible=${visible},active=${active})`);
 	}
 
 	toggleMaximizeSession(session: IActiveSession | undefined): void {
 		if (!session) {
+			consoleObservableLogger.debug(`>>> Entering toggleMaximizeSession(session=${session})`);
 			this._mainPart.toggleMaximizeSession(undefined);
+			consoleObservableLogger.debug(`<<< Exiting toggleMaximizeSession(session=${session})`);
 			return;
 		}
 		const maximized = this._mainPart.toggleMaximizeSession(session.sessionId);
+		consoleObservableLogger.debug(`toggleMaximizeSession(session=${session}): maximized → ${maximized}`);
 		if (maximized !== undefined) {
 			this._onDidToggleMaximizeSession.fire({ session, maximized });
 		}
 	}
 
 	focusSession(session: IActiveSession | undefined): void {
+		consoleObservableLogger.debug(`>>> Entering focusSession(session=${session})`);
 		this._mainPart.focusSession(session?.sessionId);
+		consoleObservableLogger.debug(`<<< Exiting focusSession(session=${session})`);
 	}
 
 	getSessionView(sessionId: string | undefined): SessionView | undefined {
@@ -74,6 +82,8 @@ export class SessionsParts extends Disposable implements ISessionsPartService {
 	}
 
 	getProgressIndicator(): IProgressIndicator {
+		consoleObservableLogger.debug('>>> Entering getProgressIndicator()');
+		consoleObservableLogger.debug('<<< Exiting getProgressIndicator()');
 		return this._mainPart.getProgressIndicator();
 	}
 }

@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -35,6 +36,8 @@ export class AgentPluginRecommendations extends Disposable implements IWorkbench
 
 	private async _checkForRecommendedPlugins(): Promise<void> {
 		const recommended = this._pluginMarketplaceService.recommendedPlugins.get();
+		consoleObservableLogger.debug(`_checkForRecommendedPlugins(): recommended → ${recommended}`);
+		consoleObservableLogger.debug('>>> Entering _checkForRecommendedPlugins()');
 		if (recommended.size === 0) {
 			return;
 		}
@@ -42,8 +45,10 @@ export class AgentPluginRecommendations extends Disposable implements IWorkbench
 		// Build a set of installed plugin keys ("name@marketplace") from
 		// storage without triggering any network fetch.
 		const installedKeys = new Set<string>();
+		consoleObservableLogger.debug(`_checkForRecommendedPlugins(): installedKeys → ${installedKeys}`);
 		for (const entry of this._pluginMarketplaceService.installedPlugins.get()) {
 			const key = `${entry.plugin.name}@${entry.plugin.marketplace}`;
+			consoleObservableLogger.warn(`_checkForRecommendedPlugins(): key → ${key}`);
 			installedKeys.add(key);
 		}
 
@@ -57,10 +62,12 @@ export class AgentPluginRecommendations extends Disposable implements IWorkbench
 			try {
 				fetched = await this._pluginMarketplaceService.fetchMarketplacePlugins(CancellationToken.None);
 			} catch {
+				consoleObservableLogger.error('Exception in _checkForRecommendedPlugins()');
 				return;
 			}
 		}
 		const knownKeys = new Set<string>();
+		consoleObservableLogger.debug(`_checkForRecommendedPlugins(): knownKeys → ${knownKeys}`);
 		for (const plugin of fetched) {
 			knownKeys.add(`${plugin.name}@${plugin.marketplace}`);
 		}
@@ -95,5 +102,6 @@ export class AgentPluginRecommendations extends Disposable implements IWorkbench
 				}
 			}
 		);
+		consoleObservableLogger.debug('<<< Exiting _checkForRecommendedPlugins()');
 	}
 }

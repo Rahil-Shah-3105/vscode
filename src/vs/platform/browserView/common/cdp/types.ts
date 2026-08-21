@@ -5,6 +5,7 @@
 
 import type { Event } from '../../../../base/common/event.js';
 import type { IDisposable } from '../../../../base/common/lifecycle.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 
 /**
  * CDP error codes following JSON-RPC 2.0 conventions
@@ -29,7 +30,9 @@ export class CDPError extends Error {
 		readonly code: number
 	) {
 		super(message);
+		consoleObservableLogger.debug(`>>> Entering constructor(message=${message},code=${code})`);
 		this.name = 'CDPError';
+		consoleObservableLogger.debug(`>>> Entering constructor(message=${message})`);
 	}
 }
 
@@ -40,6 +43,7 @@ export class CDPMethodNotFoundError extends CDPError {
 	constructor(method: string) {
 		super(`Method not found: ${method}`, CDPErrorCode.MethodNotFound);
 		this.name = 'CDPMethodNotFoundError';
+		consoleObservableLogger.debug(`constructor(method=${method}): this.name → ${this.name}`);
 	}
 }
 
@@ -50,6 +54,7 @@ export class CDPInvalidParamsError extends CDPError {
 	constructor(message: string) {
 		super(message, CDPErrorCode.InvalidParams);
 		this.name = 'CDPInvalidParamsError';
+		consoleObservableLogger.debug(`constructor(message=${message}): this.name → ${this.name}`);
 	}
 }
 

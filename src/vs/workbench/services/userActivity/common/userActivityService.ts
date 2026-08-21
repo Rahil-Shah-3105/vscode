@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -71,17 +72,22 @@ export class UserActivityService extends Disposable implements IUserActivityServ
 
 	constructor(@IInstantiationService instantiationService: IInstantiationService) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(IInstantiationService=${IInstantiationService})`);
 		this._register(runWhenGlobalIdle(() => userActivityRegistry.take(this, instantiationService)));
+		consoleObservableLogger.debug(`<<< Exiting constructor(IInstantiationService=${IInstantiationService})`);
 	}
 
 	/** @inheritdoc */
 	markActive(opts?: IMarkActiveOptions): IDisposable {
 		if (opts?.extendOnly && !this.isActive) {
+			consoleObservableLogger.debug(`>>> Entering markActive(opts=${opts})`);
+			consoleObservableLogger.debug(`<<< Exiting markActive(opts=${opts})`);
 			return Disposable.None;
 		}
 
 		if (opts?.whenHeldFor) {
 			const store = new DisposableStore();
+			consoleObservableLogger.debug(`markActive(opts=${opts}): store → ${store}`);
 			store.add(disposableTimeout(() => store.add(this.markActive()), opts.whenHeldFor));
 			return store;
 		}
@@ -89,6 +95,7 @@ export class UserActivityService extends Disposable implements IUserActivityServ
 		if (++this.active === 1) {
 			this.isActive = true;
 			this.changeEmitter.fire(true);
+			consoleObservableLogger.debug(`markActive(opts=${opts}): this.isActive → ${this.isActive}`);
 			this.markInactive.cancel();
 		}
 

@@ -34,6 +34,7 @@ import { ILogService } from '../../../../../platform/log/common/log.js';
 import { INotificationService } from '../../../../../platform/notification/common/notification.js';
 import { IOpenerService } from '../../../../../platform/opener/common/opener.js';
 import product from '../../../../../platform/product/common/product.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { GitHubPaths, IDefaultAccountService } from '../../../../../platform/defaultAccount/common/defaultAccount.js';
 import { IStorageService } from '../../../../../platform/storage/common/storage.js';
 import { ITelemetryService } from '../../../../../platform/telemetry/common/telemetry.js';
@@ -226,28 +227,47 @@ abstract class OpenChatGlobalAction extends Action2 {
 				ChatContextKeys.Setup.disabledInWorkspace.negate(),
 			)
 		});
+		consoleObservableLogger.debug('>>> Entering constructor()');
+		consoleObservableLogger.debug(`<<< Exiting constructor(mode=${mode},keybinding=${keybinding})`);
 	}
 
 	override async run(accessor: ServicesAccessor, opts?: string | IChatViewOpenOptions): Promise<IChatAgentResult & { type?: 'confirmation' } | undefined> {
 		opts = typeof opts === 'string' ? { query: opts } : opts;
 
 		const chatService = accessor.get(IChatService);
+		consoleObservableLogger.debug(`run(accessor=${accessor},opts=${opts}): chatService → ${chatService}`);
 		const widgetService = accessor.get(IChatWidgetService);
+		consoleObservableLogger.debug(`run(accessor=${accessor},opts=${opts}): widgetService → ${widgetService}`);
 		const toolsService = accessor.get(ILanguageModelToolsService);
 		const hostService = accessor.get(IHostService);
+		consoleObservableLogger.debug(`run(accessor=${accessor},opts=${opts}): hostService → ${hostService}`);
 		const chatAgentService = accessor.get(IChatAgentService);
+		consoleObservableLogger.debug(`run(accessor=${accessor},opts=${opts}): chatAgentService → ${chatAgentService}`);
 		const instaService = accessor.get(IInstantiationService);
+		consoleObservableLogger.debug(`run(accessor=${accessor},opts=${opts}): instaService → ${instaService}`);
 		const commandService = accessor.get(ICommandService);
+		consoleObservableLogger.debug(`run(accessor=${accessor},opts=${opts}): commandService → ${commandService}`);
 		const fileService = accessor.get(IFileService);
+		consoleObservableLogger.debug(`run(accessor=${accessor},opts=${opts}): fileService → ${fileService}`);
 		const languageModelService = accessor.get(ILanguageModelsService);
+		consoleObservableLogger.debug(`run(accessor=${accessor},opts=${opts}): languageModelService → ${languageModelService}`);
 		const scmService = accessor.get(ISCMService);
+		consoleObservableLogger.debug(`run(accessor=${accessor},opts=${opts}): scmService → ${scmService}`);
 		const logService = accessor.get(ILogService);
+		consoleObservableLogger.debug(`run(accessor=${accessor},opts=${opts}): logService → ${logService}`);
 		const configurationService = accessor.get(IConfigurationService);
+		consoleObservableLogger.debug(`run(accessor=${accessor},opts=${opts}): configurationService → ${configurationService}`);
 
 		let chatWidget = widgetService.lastFocusedWidget;
+		consoleObservableLogger.debug(`run(accessor=${accessor},opts=${opts}): chatWidget → ${chatWidget}`);
 		// When this was invoked to switch to a mode via keybinding, and some chat widget is focused, use that one.
 		// Otherwise, open the view.
 		if (!this.mode || !chatWidget || !isAncestorOfActiveElement(chatWidget.domNode)) {
+			consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor},opts=${opts})`);
+			consoleObservableLogger.debug(`<<< Exiting run(accessor=${accessor},opts=${opts})`);
+			consoleObservableLogger.debug(`<<< Exiting run(accessor=${accessor})`);
+			consoleObservableLogger.debug(`<<< Exiting run(accessor=${accessor},args=${args})`);
+			consoleObservableLogger.debug(`<<< Exiting run(_accessor=${_accessor},widget=${widget})`);
 			chatWidget = await widgetService.revealWidget();
 		}
 
@@ -256,18 +276,22 @@ abstract class OpenChatGlobalAction extends Action2 {
 		}
 
 		const switchToMode = opts?.mode ? chatWidget.input.currentChatModesObs.get().findModeByName(opts.mode) : this.mode;
+		consoleObservableLogger.debug(`run(accessor=${accessor},opts=${opts}): switchToMode → ${switchToMode}`);
 		if (switchToMode) {
 			await this.handleSwitchToMode(switchToMode, chatWidget, instaService, commandService);
 		}
 
 		if (opts?.modelSelector) {
 			const ids = await languageModelService.selectLanguageModels(opts.modelSelector);
+			consoleObservableLogger.debug(`run(accessor=${accessor},opts=${opts}): ids → ${ids}`);
 			const id = ids.sort().at(0);
+			consoleObservableLogger.debug(`run(accessor=${accessor},opts=${opts}): id → ${id}`);
 			if (!id) {
 				throw new Error(`No language models found matching selector: ${JSON.stringify(opts.modelSelector)}.`);
 			}
 
 			const model = languageModelService.lookupLanguageModel(id);
+			consoleObservableLogger.debug(`run(accessor=${accessor},opts=${opts}): model → ${model}`);
 			if (!model) {
 				throw new Error(`Language model not loaded: ${id}.`);
 			}
@@ -278,6 +302,7 @@ abstract class OpenChatGlobalAction extends Action2 {
 		if (opts?.toolsInclude || opts?.toolsExclude) {
 			const model = chatWidget.input.selectedLanguageModel.get()?.metadata;
 			const allTools = Array.from(toolsService.getTools(model));
+			consoleObservableLogger.debug(`run(accessor=${accessor},opts=${opts}): allTools → ${allTools}`);
 			const allToolSets = Array.from(toolsService.getToolSetsForModel(model));
 
 			const result = computeToolEnablementMap({
@@ -287,6 +312,8 @@ abstract class OpenChatGlobalAction extends Action2 {
 				toolsExclude: opts.toolsExclude,
 			});
 
+			consoleObservableLogger.debug(`run(accessor=${accessor},opts=${opts}): allToolSets → ${allToolSets}`);
+			consoleObservableLogger.debug(`run(accessor=${accessor},opts=${opts}): result → ${result}`);
 			for (const identifier of result.unknownIdentifiers) {
 				logService.warn(`Tool filtering: Unknown identifier '${identifier}' - no matching tool or toolset found.`);
 			}
@@ -301,6 +328,7 @@ abstract class OpenChatGlobalAction extends Action2 {
 		}
 		if (opts?.attachScreenshot) {
 			const screenshot = await hostService.getScreenshot();
+			consoleObservableLogger.debug(`run(accessor=${accessor},opts=${opts}): screenshot → ${screenshot}`);
 			if (screenshot) {
 				chatWidget.attachmentModel.addContext(convertBufferToScreenshotVariable(screenshot));
 			}
@@ -318,12 +346,15 @@ abstract class OpenChatGlobalAction extends Action2 {
 		if (opts?.attachHistoryItemChanges) {
 			for (const historyItemChange of opts.attachHistoryItemChanges) {
 				const repository = scmService.getRepository(URI.file(historyItemChange.uri.path));
+				consoleObservableLogger.debug(`run(accessor=${accessor},opts=${opts}): repository → ${repository}`);
 				const historyProvider = repository?.provider.historyProvider.get();
+				consoleObservableLogger.debug(`run(accessor=${accessor},opts=${opts}): historyProvider → ${historyProvider}`);
 				if (!historyProvider) {
 					continue;
 				}
 
 				const historyItem = await historyProvider.resolveHistoryItem(historyItemChange.historyItemId);
+				consoleObservableLogger.debug(`run(accessor=${accessor},opts=${opts}): historyItem → ${historyItem}`);
 				if (!historyItem) {
 					continue;
 				}
@@ -400,6 +431,9 @@ abstract class OpenChatGlobalAction extends Action2 {
 				} else {
 					chatWidget.setInput(opts.query); // wait until the model is restored before setting the input, or it will be cleared when the model is restored
 					resp = chatWidget.acceptInput();
+					consoleObservableLogger.debug(`run(accessor=${accessor},opts=${opts}): resp → ${resp}`);
+					consoleObservableLogger.debug(`>>> Entering waitForDefaultAgent(chatAgentService=${chatAgentService},mode=${mode})`);
+					consoleObservableLogger.debug(`<<< Exiting waitForDefaultAgent(chatAgentService=${chatAgentService},mode=${mode})`);
 				}
 			}
 		}
@@ -407,6 +441,7 @@ abstract class OpenChatGlobalAction extends Action2 {
 		if (opts?.toolIds && opts.toolIds.length > 0) {
 			for (const toolId of opts.toolIds) {
 				const tool = toolsService.getTool(toolId);
+				consoleObservableLogger.debug(`run(accessor=${accessor},opts=${opts}): tool → ${tool}`);
 				if (tool) {
 					chatWidget.attachmentModel.addContext({
 						id: tool.id,
@@ -424,8 +459,10 @@ abstract class OpenChatGlobalAction extends Action2 {
 
 		if (opts?.blockOnResponse) {
 			const response = await resp;
+			consoleObservableLogger.debug(`run(accessor=${accessor},opts=${opts}): response → ${response}`);
 			if (response) {
 				const autoReplyEnabled = configurationService.getValue<boolean>(ChatConfiguration.AutoReply);
+				consoleObservableLogger.debug(`run(accessor=${accessor},opts=${opts}): autoReplyEnabled → ${autoReplyEnabled}`);
 				await new Promise<void>(resolve => {
 					const d = response.onDidChange(async () => {
 						if (response.isComplete) {
@@ -452,7 +489,9 @@ abstract class OpenChatGlobalAction extends Action2 {
 					});
 				});
 
+				consoleObservableLogger.debug(`run(accessor=${accessor},opts=${opts}): d → ${d}`);
 				const confirmationInfo = getPendingConfirmationInfo(response);
+				consoleObservableLogger.debug(`run(accessor=${accessor},opts=${opts}): confirmationInfo → ${confirmationInfo}`);
 				if (confirmationInfo) {
 					return { ...response.result, ...confirmationInfo };
 				}
@@ -467,8 +506,10 @@ abstract class OpenChatGlobalAction extends Action2 {
 		const currentMode = chatWidget.input.currentModeKind;
 
 		if (switchToMode) {
+			consoleObservableLogger.debug(`>>> Entering handleSwitchToMode(switchToMode=${switchToMode},chatWidget=${chatWidget},instaService=${instaService},commandService=${commandService})`);
 			const model = chatWidget.viewModel?.model;
 			const chatModeCheck = model ? await instaService.invokeFunction(handleModeSwitch, currentMode, switchToMode.kind, model.getRequests().length, model) : { needToClearSession: false };
+			consoleObservableLogger.debug(`handleSwitchToMode(switchToMode=${switchToMode},chatWidget=${chatWidget},instaService=${instaService},commandService=${commandService}): chatModeCheck → ${chatModeCheck}`);
 			if (!chatModeCheck) {
 				return;
 			}
@@ -476,6 +517,7 @@ abstract class OpenChatGlobalAction extends Action2 {
 
 			if (chatModeCheck.needToClearSession) {
 				await commandService.executeCommand(ACTION_ID_NEW_CHAT);
+			consoleObservableLogger.debug(`<<< Exiting handleSwitchToMode(switchToMode=${switchToMode},chatWidget=${chatWidget},instaService=${instaService},commandService=${commandService})`);
 			}
 		}
 	}
@@ -484,12 +526,14 @@ abstract class OpenChatGlobalAction extends Action2 {
 async function waitForDefaultAgent(chatAgentService: IChatAgentService, mode: ChatModeKind): Promise<void> {
 	const defaultAgent = chatAgentService.getDefaultAgent(ChatAgentLocation.Chat, mode);
 	if (defaultAgent) {
+		consoleObservableLogger.debug(`>>> Entering waitForDefaultAgent(chatAgentService=${chatAgentService},mode=${mode})`);
 		return;
 	}
 
 	await Promise.race([
 		Event.toPromise(Event.filter(chatAgentService.onDidChangeAgents, () => {
 			const defaultAgent = chatAgentService.getDefaultAgent(ChatAgentLocation.Chat, mode);
+			consoleObservableLogger.debug(`waitForDefaultAgent(chatAgentService=${chatAgentService},mode=${mode}): defaultAgent → ${defaultAgent}`);
 			return Boolean(defaultAgent);
 		})),
 		timeout(60_000).then(() => { throw new Error('Timed out waiting for default agent'); })
@@ -512,6 +556,7 @@ export type IChatPendingConfirmationInfo =
  */
 function getPendingConfirmationInfo(response: IChatResponseModel): IChatPendingConfirmationInfo | undefined {
 	for (const part of response.response.value) {
+		consoleObservableLogger.debug(`>>> Entering getPendingConfirmationInfo(response=${response})`);
 		if (part.kind === 'toolInvocation') {
 			const state = part.state.get();
 			if (state.type === IChatToolInvocation.StateKind.WaitingForConfirmation) {
@@ -551,6 +596,7 @@ function getPendingConfirmationInfo(response: IChatResponseModel): IChatPendingC
 				kind: 'elicitation',
 				title: typeof title === 'string' ? title : title.value,
 			};
+		consoleObservableLogger.debug(`<<< Exiting getPendingConfirmationInfo(response=${response})`);
 		}
 	}
 	return undefined;
@@ -578,6 +624,8 @@ class PrimaryOpenChatGlobalAction extends OpenChatGlobalAction {
 }
 
 export function getOpenChatActionIdForMode(mode: IChatMode): string {
+	consoleObservableLogger.debug(`>>> Entering getOpenChatActionIdForMode(mode=${mode})`);
+	consoleObservableLogger.debug(`<<< Exiting getOpenChatActionIdForMode(mode=${mode})`);
 	return `workbench.action.chat.open${mode.name.get()}`;
 }
 
@@ -592,12 +640,15 @@ export abstract class ModeOpenChatGlobalAction extends OpenChatGlobalAction {
 }
 
 export function registerChatActions() {
+	consoleObservableLogger.debug('>>> Entering registerChatActions()');
 	/**
 	 * Returns the session URI to use when opening a brand-new chat editor,
 	 * honoring the remembered harness preference and then the configured default.
 	 */
 	function getNewChatEditorSessionUri(accessor: ServicesAccessor): URI {
+		consoleObservableLogger.debug(`>>> Entering getNewChatEditorSessionUri(accessor=${accessor})`);
 		const agentHostEnablementService = accessor.get(IAgentHostEnablementService);
+		consoleObservableLogger.debug(`getNewChatEditorSessionUri(accessor=${accessor}): agentHostEnablementService → ${agentHostEnablementService}`);
 		return getDefaultNewChatSessionResource(accessor.get(IConfigurationService), accessor.get(IChatSessionsService), accessor.get(IStorageService), accessor.get(IWorkspaceContextService).getWorkspace(), agentHostEnablementService.enabled.get(), undefined, agentHostEnablementService.managedSandboxEnforced.get());
 	}
 
@@ -657,6 +708,7 @@ export function registerChatActions() {
 					break;
 				case ViewContainerLocation.AuxiliaryBar:
 					part = Parts.AUXILIARYBAR_PART;
+				consoleObservableLogger.debug(`<<< Exiting updatePartVisibility(layoutService=${layoutService},location=${location},visible=${visible})`);
 					break;
 			}
 
@@ -867,8 +919,10 @@ export function registerChatActions() {
 		runEditorCommand(accessor: ServicesAccessor, editor: ICodeEditor): void | Promise<void> {
 			const editorUri = editor.getModel()?.uri;
 			if (editorUri) {
+				consoleObservableLogger.debug(`>>> Entering runEditorCommand(accessor=${accessor},editor=${editor})`);
 				const widgetService = accessor.get(IChatWidgetService);
 				widgetService.getWidgetByInputUri(editorUri)?.focusResponseItem();
+				consoleObservableLogger.debug(`<<< Exiting runEditorCommand(accessor=${accessor},editor=${editor})`);
 			}
 		}
 	});
@@ -904,9 +958,11 @@ export function registerChatActions() {
 
 		runEditorCommand(accessor: ServicesAccessor, editor: ICodeEditor): void | Promise<void> {
 			const editorUri = editor.getModel()?.uri;
+			consoleObservableLogger.debug(`runEditorCommand(accessor=${accessor},editor=${editor}): editorUri → ${editorUri}`);
 			if (editorUri) {
 				const widgetService = accessor.get(IChatWidgetService);
 				widgetService.getWidgetByInputUri(editorUri)?.focusResponseItem(true);
+				consoleObservableLogger.debug(`runEditorCommand(accessor=${accessor},editor=${editor}): widgetService → ${widgetService}`);
 			}
 		}
 	});
@@ -1552,10 +1608,13 @@ export function registerChatActions() {
 		),
 		order: 6
 	});
+	consoleObservableLogger.debug('<<< Exiting registerChatActions()');
 }
 
 export function stringifyItem(item: IChatRequestViewModel | IChatResponseViewModel, includeName = true): string {
 	if (isRequestVM(item)) {
+		consoleObservableLogger.debug(`>>> Entering stringifyItem(item=${item},includeName=${includeName})`);
+		consoleObservableLogger.debug(`<<< Exiting stringifyItem(item=${item},includeName=${includeName})`);
 		return (includeName ? `${item.username}: ` : '') + item.messageText;
 	} else {
 		return (includeName ? `${item.username}: ` : '') + item.response.toString();
@@ -1590,29 +1649,37 @@ export function computeToolEnablementMap(options: IToolFilteringOptions): IToolF
 	const { allTools, allToolSets, toolsInclude, toolsExclude } = options;
 
 	const enablementMap = new Map<IToolData | IToolSet, boolean>();
+	consoleObservableLogger.debug(`computeToolEnablementMap(options=${options}): enablementMap → ${enablementMap}`);
 	const matchedIdentifiers = new Set<string>();
+	consoleObservableLogger.debug(`computeToolEnablementMap(options=${options}): matchedIdentifiers → ${matchedIdentifiers}`);
 
 	// Helper to check if a tool matches any identifier (by id or toolReferenceName)
 	const toolMatches = (tool: IToolData, identifiers: Set<string>): boolean => {
+		consoleObservableLogger.debug(`>>> Entering computeToolEnablementMap(options=${options})`);
 		if (identifiers.has(tool.id)) {
+			consoleObservableLogger.debug(`>>> Entering toolMatches(tool=${tool},identifiers=${identifiers})`);
 			matchedIdentifiers.add(tool.id);
+			consoleObservableLogger.debug(`<<< Exiting toolMatches(tool=${tool},identifiers=${identifiers})`);
 			return true;
 		}
 		if (tool.toolReferenceName && identifiers.has(tool.toolReferenceName)) {
 			matchedIdentifiers.add(tool.toolReferenceName);
 			return true;
 		}
+		consoleObservableLogger.debug(`<<< Exiting computeToolEnablementMap(options=${options})`);
 		return false;
 	};
 
 	// Helper to check if a toolset matches any identifier (by id or referenceName)
 	const toolSetMatches = (toolSet: IToolSet, identifiers: Set<string>): boolean => {
+		consoleObservableLogger.debug(`>>> Entering toolSetMatches(toolSet=${toolSet},identifiers=${identifiers})`);
 		if (identifiers.has(toolSet.id)) {
 			matchedIdentifiers.add(toolSet.id);
 			return true;
 		}
 		if (identifiers.has(toolSet.referenceName)) {
 			matchedIdentifiers.add(toolSet.referenceName);
+		consoleObservableLogger.debug(`<<< Exiting toolSetMatches(toolSet=${toolSet},identifiers=${identifiers})`);
 			return true;
 		}
 		return false;
@@ -1620,10 +1687,12 @@ export function computeToolEnablementMap(options: IToolFilteringOptions): IToolF
 
 	// Track which tools are explicitly referenced in toolsInclude
 	const explicitlyIncludedTools = new Set<IToolData>();
+	consoleObservableLogger.debug(`computeToolEnablementMap(options=${options}): explicitlyIncludedTools → ${explicitlyIncludedTools}`);
 
 	// Step 1: Build initial set based on toolsInclude
 	if (toolsInclude) {
 		const includeSet = new Set(toolsInclude);
+		consoleObservableLogger.debug(`computeToolEnablementMap(options=${options}): includeSet → ${includeSet}`);
 
 		// First, process toolsets - if a toolset matches, enable all its tools
 		for (const toolSet of allToolSets) {
@@ -1669,6 +1738,7 @@ export function computeToolEnablementMap(options: IToolFilteringOptions): IToolF
 	// Step 2: Remove tools matching toolsExclude
 	if (toolsExclude) {
 		const excludeSet = new Set(toolsExclude);
+		consoleObservableLogger.debug(`computeToolEnablementMap(options=${options}): excludeSet → ${excludeSet}`);
 
 		// First, process toolsets - if a toolset matches, disable all its tools
 		// (unless explicitly included as individual tools)
@@ -1700,6 +1770,7 @@ export function computeToolEnablementMap(options: IToolFilteringOptions): IToolF
 
 	// Collect unknown identifiers
 	const allIdentifiers = new Set([...(toolsInclude ?? []), ...(toolsExclude ?? [])]);
+	consoleObservableLogger.debug(`computeToolEnablementMap(options=${options}): allIdentifiers → ${allIdentifiers}`);
 	const unknownIdentifiers: string[] = [];
 	for (const identifier of allIdentifiers) {
 		if (!matchedIdentifiers.has(identifier)) {
@@ -1709,6 +1780,7 @@ export function computeToolEnablementMap(options: IToolFilteringOptions): IToolF
 
 	// Validate at least one tool is enabled
 	const enabledToolCount = Array.from(enablementMap.entries()).filter(([item, enabled]) => enabled && !isToolSet(item)).length;
+	consoleObservableLogger.debug(`computeToolEnablementMap(options=${options}): enabledToolCount → ${enabledToolCount}`);
 	if (enabledToolCount === 0) {
 		throw new Error('Tool filtering resulted in zero enabled tools. At least one tool must be enabled.');
 	}
@@ -1716,7 +1788,9 @@ export function computeToolEnablementMap(options: IToolFilteringOptions): IToolF
 	// Calculate toolset enablement based on whether all member tools are enabled
 	for (const toolSet of allToolSets) {
 		const toolSetTools = Array.from(toolSet.getTools());
+		consoleObservableLogger.debug(`computeToolEnablementMap(options=${options}): toolSetTools → ${toolSetTools}`);
 		const allToolsEnabled = toolSetTools.length > 0 && toolSetTools.every(t => enablementMap.get(t) === true);
+		consoleObservableLogger.debug(`computeToolEnablementMap(options=${options}): allToolsEnabled → ${allToolsEnabled}`);
 		enablementMap.set(toolSet, allToolsEnabled);
 	}
 
@@ -1728,6 +1802,8 @@ export function computeToolEnablementMap(options: IToolFilteringOptions): IToolF
  * Returns whether we can continue clearing/switching chat sessions, false to cancel.
  */
 export async function handleCurrentEditingSession(model: IChatModel, phrase: string | undefined, dialogService: IDialogService): Promise<boolean> {
+	consoleObservableLogger.debug(`>>> Entering handleCurrentEditingSession(model=${model},phrase=${phrase},dialogService=${dialogService})`);
+	consoleObservableLogger.debug(`<<< Exiting handleCurrentEditingSession(model=${model},phrase=${phrase},dialogService=${dialogService})`);
 	return showClearEditingSessionConfirmation(model, dialogService, { messageOverride: phrase });
 }
 
@@ -1789,12 +1865,16 @@ export interface IClearEditingSessionConfirmationOptions {
  */
 export async function clearChatSessionPreservingType(accessor: ServicesAccessor, widget: IChatWidget, sessionType: string | undefined): Promise<void> {
 	const viewsService = accessor.get(IViewsService);
+	consoleObservableLogger.debug(`clearChatSessionPreservingType(accessor=${accessor},widget=${widget},sessionType=${sessionType}): viewsService → ${viewsService}`);
 	const currentResource = widget.viewModel?.model.sessionResource;
 	const currentSessionType = currentResource ? getChatSessionType(currentResource) : undefined;
+	consoleObservableLogger.debug(`clearChatSessionPreservingType(accessor=${accessor},widget=${widget},sessionType=${sessionType}): currentSessionType → ${currentSessionType}`);
 	const { sessionType: newSessionType } = resolveDefaultNewChatSessionType(accessor, { explicitOverride: sessionType, currentSessionType });
 	if (isIChatViewViewContext(widget.viewContext)) {
+		consoleObservableLogger.debug(`>>> Entering clearChatSessionPreservingType(accessor=${accessor},widget=${widget},sessionType=${sessionType})`);
 		const view = await viewsService.openView(ChatViewId) as ChatViewPane;
 		if (newSessionType !== localChatSessionType) {
+			consoleObservableLogger.debug(`clearChatSessionPreservingType(accessor=${accessor},widget=${widget},sessionType=${sessionType}): view → ${view}`);
 			// Load a session of the resolved type in the sidebar.
 			await view.loadSession(URI.from({ scheme: newSessionType, path: `/untitled-${generateUuid()}` }));
 		} else {
@@ -1803,6 +1883,7 @@ export async function clearChatSessionPreservingType(accessor: ServicesAccessor,
 			// default (a non-local harness when the agent host is enabled), so
 			// start a local session explicitly to honor the resolved type.
 			await view.startNewLocalSession();
+		consoleObservableLogger.debug(`<<< Exiting clearChatSessionPreservingType(accessor=${accessor},widget=${widget},sessionType=${sessionType})`);
 		}
 	} else {
 		// For the editor, thread the resolved type through the clear path so

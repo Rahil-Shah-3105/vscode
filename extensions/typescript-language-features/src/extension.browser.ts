@@ -33,7 +33,9 @@ class StaticVersionProvider implements ITypeScriptVersionProvider {
 	) { }
 
 	updateConfiguration(_configuration: TypeScriptServiceConfiguration): void {
+		logger.debug(`>>> Entering updateConfiguration(_configuration=${_configuration})`);
 		// noop
+		logger.debug(`<<< Exiting updateConfiguration(_configuration=${_configuration})`);
 	}
 
 	get defaultVersion() { return this._version; }
@@ -46,15 +48,19 @@ class StaticVersionProvider implements ITypeScriptVersionProvider {
 
 export async function activate(context: vscode.ExtensionContext): Promise<Api> {
 	const pluginManager = new PluginManager();
+	logger.debug(`activate(context=${context}): pluginManager → ${pluginManager}`);
 	context.subscriptions.push(pluginManager);
 
 	const commandManager = new CommandManager();
+	logger.debug(`activate(context=${context}): commandManager → ${commandManager}`);
 	context.subscriptions.push(commandManager);
 
 	const onCompletionAccepted = new vscode.EventEmitter<vscode.CompletionItem>();
+	logger.debug(`activate(context=${context}): onCompletionAccepted → ${onCompletionAccepted}`);
 	context.subscriptions.push(onCompletionAccepted);
 
 	const activeJsTsEditorTracker = new ActiveJsTsEditorTracker();
+	logger.debug(`activate(context=${context}): activeJsTsEditorTracker → ${activeJsTsEditorTracker}`);
 	context.subscriptions.push(activeJsTsEditorTracker);
 
 	const versionProvider = new StaticVersionProvider(
@@ -63,12 +69,17 @@ export async function activate(context: vscode.ExtensionContext): Promise<Api> {
 			vscode.Uri.joinPath(context.extensionUri, 'dist/browser/typescript/tsserver.web.js').toString(),
 			API.fromSimpleString('5.9.0')));
 
+	logger.debug(`activate(context=${context}): versionProvider → ${versionProvider}`);
 	let experimentTelemetryReporter: IExperimentationTelemetryReporter | undefined;
 	const packageInfo = getPackageInfo(context);
+	logger.debug(`activate(context=${context}): packageInfo → ${packageInfo}`);
 	if (packageInfo) {
+		logger.debug(`>>> Entering activate(context=${context})`);
 		const { aiKey } = packageInfo;
 		const vscTelemetryReporter = new VsCodeTelemetryReporter(aiKey);
+		logger.debug(`activate(context=${context}): vscTelemetryReporter → ${vscTelemetryReporter}`);
 		experimentTelemetryReporter = new ExperimentationTelemetryReporter(vscTelemetryReporter);
+		logger.debug(`<<< Exiting activate(context=${context})`);
 		context.subscriptions.push(experimentTelemetryReporter);
 	}
 
@@ -88,6 +99,7 @@ export async function activate(context: vscode.ExtensionContext): Promise<Api> {
 	}, item => {
 		onCompletionAccepted.fire(item);
 	});
+	logger.debug(`activate(context=${context}): logger → ${logger}`);
 
 	registerBaseCommands(commandManager, lazyClientHost, pluginManager, activeJsTsEditorTracker);
 
@@ -108,6 +120,8 @@ export async function activate(context: vscode.ExtensionContext): Promise<Api> {
 
 async function startPreloadWorkspaceContentsIfNeeded(context: vscode.ExtensionContext, logger: Logger): Promise<void> {
 	if (!isWebAndHasSharedArrayBuffers()) {
+		logger.debug(`>>> Entering startPreloadWorkspaceContentsIfNeeded(context=${context},logger=${logger})`);
+		logger.debug(`<<< Exiting startPreloadWorkspaceContentsIfNeeded(context=${context},logger=${logger})`);
 		return;
 	}
 
@@ -152,17 +166,22 @@ class RemoteWorkspaceContentsPreloader extends Disposable {
 	}
 
 	async triggerPreload() {
+		logger.debug('>>> Entering triggerPreload()');
 		this._preload ??= this.doPreload();
+		logger.debug('<<< Exiting triggerPreload()');
 		return this._preload;
 	}
 
 	private async doPreload(): Promise<void> {
 		try {
 			const remoteHubApi = await RemoteRepositories.getApi();
+			logger.debug(`doPreload(): remoteHubApi → ${remoteHubApi}`);
+			logger.debug('>>> Entering doPreload()');
 			if (await remoteHubApi.loadWorkspaceContents?.(this.workspaceUri)) {
 				this.logger.info(`Successfully loaded workspace content for repository ${this.workspaceUri.toString()}`);
 			} else {
 				this.logger.info(`Failed to load workspace content for repository ${this.workspaceUri.toString()}`);
+			logger.debug('<<< Exiting doPreload()');
 			}
 		} catch (error) {
 			this.logger.info(`Loading workspace content for repository ${this.workspaceUri.toString()} failed: ${error instanceof Error ? error.toString() : 'Unknown reason'}`);

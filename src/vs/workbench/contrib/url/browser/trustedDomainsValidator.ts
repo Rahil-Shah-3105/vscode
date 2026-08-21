@@ -5,6 +5,7 @@
 
 import { Schemas, matchesScheme } from '../../../../base/common/network.js';
 import Severity from '../../../../base/common/severity.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { URI } from '../../../../base/common/uri.js';
 import { localize } from '../../../../nls.js';
 import { IClipboardService } from '../../../../platform/clipboard/common/clipboardService.js';
@@ -44,6 +45,8 @@ export class OpenerValidatorContributions implements IWorkbenchContribution {
 
 	async validateLink(resource: URI | string, openOptions?: OpenOptions): Promise<boolean> {
 		if (!matchesScheme(resource, Schemas.http) && !matchesScheme(resource, Schemas.https)) {
+			consoleObservableLogger.debug(`>>> Entering validateLink(resource=${resource},openOptions=${openOptions})`);
+			consoleObservableLogger.debug(`<<< Exiting validateLink(resource=${resource},openOptions=${openOptions})`);
 			return true;
 		}
 
@@ -66,10 +69,13 @@ export class OpenerValidatorContributions implements IWorkbenchContribution {
 			let formattedLink = `${scheme}://${authority}${path}`;
 
 			const linkTail = `${query ? '?' + query : ''}${fragment ? '#' + fragment : ''}`;
+			consoleObservableLogger.debug(`validateLink(resource=${resource},openOptions=${openOptions}): linkTail → ${linkTail}`);
 
 
 			const remainingLength = Math.max(0, 60 - formattedLink.length);
+			consoleObservableLogger.debug(`validateLink(resource=${resource},openOptions=${openOptions}): remainingLength → ${remainingLength}`);
 			const linkTailLengthToKeep = Math.min(Math.max(5, remainingLength), linkTail.length);
+			consoleObservableLogger.debug(`validateLink(resource=${resource},openOptions=${openOptions}): linkTailLengthToKeep → ${linkTailLengthToKeep}`);
 
 			if (linkTailLengthToKeep === linkTail.length) {
 				formattedLink += linkTail;

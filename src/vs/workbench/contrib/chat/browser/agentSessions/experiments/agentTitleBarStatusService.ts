@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -109,8 +110,12 @@ export class AgentTitleBarStatusService extends Disposable implements IAgentTitl
 
 		this._mode = AgentStatusMode.Session;
 		this._sessionInfo = newInfo;
+		consoleObservableLogger.debug(`enterSessionMode(sessionResource=${sessionResource},title=${title}): this._mode → ${this._mode}`);
 
 		if (modeChanged) {
+			consoleObservableLogger.debug(`>>> Entering enterSessionMode(sessionResource=${sessionResource},title=${title})`);
+			consoleObservableLogger.debug(`enterSessionMode(sessionResource=${sessionResource},title=${title}): this._sessionInfo → ${this._sessionInfo}`);
+			consoleObservableLogger.debug(`<<< Exiting enterSessionMode(sessionResource=${sessionResource},title=${title})`);
 			this._onDidChangeMode.fire(this._mode);
 		}
 		this._onDidChangeSessionInfo.fire(this._sessionInfo);
@@ -122,8 +127,12 @@ export class AgentTitleBarStatusService extends Disposable implements IAgentTitl
 
 		this._mode = AgentStatusMode.SessionReady;
 		this._sessionInfo = newInfo;
+		consoleObservableLogger.debug(`enterSessionReadyMode(sessionResource=${sessionResource},title=${title}): this._mode → ${this._mode}`);
 
 		if (modeChanged) {
+			consoleObservableLogger.debug(`>>> Entering enterSessionReadyMode(sessionResource=${sessionResource},title=${title})`);
+			consoleObservableLogger.debug(`enterSessionReadyMode(sessionResource=${sessionResource},title=${title}): this._sessionInfo → ${this._sessionInfo}`);
+			consoleObservableLogger.debug(`<<< Exiting enterSessionReadyMode(sessionResource=${sessionResource},title=${title})`);
 			this._onDidChangeMode.fire(this._mode);
 		}
 		this._onDidChangeSessionInfo.fire(this._sessionInfo);
@@ -132,30 +141,39 @@ export class AgentTitleBarStatusService extends Disposable implements IAgentTitl
 	exitSessionReadyMode(): void {
 		// Only exit if we're in SessionReady mode (don't exit from Session mode)
 		if (this._mode !== AgentStatusMode.SessionReady) {
+			consoleObservableLogger.debug('>>> Entering exitSessionReadyMode()');
+			consoleObservableLogger.debug('<<< Exiting exitSessionReadyMode()');
 			return;
 		}
 
 		this._mode = AgentStatusMode.Default;
 		this._sessionInfo = undefined;
+		consoleObservableLogger.debug(`exitSessionReadyMode(): this._mode → ${this._mode}`);
 
 		this._onDidChangeMode.fire(this._mode);
+		consoleObservableLogger.debug(`exitSessionReadyMode(): this._sessionInfo → ${this._sessionInfo}`);
 		this._onDidChangeSessionInfo.fire(undefined);
 	}
 
 	exitSessionMode(): void {
 		if (this._mode === AgentStatusMode.Default) {
+			consoleObservableLogger.debug('>>> Entering exitSessionMode()');
+			consoleObservableLogger.debug('<<< Exiting exitSessionMode()');
 			return;
 		}
 
 		this._mode = AgentStatusMode.Default;
 		this._sessionInfo = undefined;
+		consoleObservableLogger.debug(`exitSessionMode(): this._mode → ${this._mode}`);
 
 		this._onDidChangeMode.fire(this._mode);
+		consoleObservableLogger.debug(`exitSessionMode(): this._sessionInfo → ${this._sessionInfo}`);
 		this._onDidChangeSessionInfo.fire(undefined);
 	}
 
 	updateSessionTitle(title: string): void {
 		if (this._mode !== AgentStatusMode.Session || !this._sessionInfo) {
+			consoleObservableLogger.debug(`>>> Entering updateSessionTitle(title=${title})`);
 			return;
 		}
 

@@ -1,3 +1,4 @@
+import logger from "../../utils/logger.js";
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -56,6 +57,8 @@ export function convertLoadSpec<ArgT, OptionT, SubcommandT>(
 }
 
 function initializeOptionMeta(option: Fig.Option): OptionMeta {
+	logger.debug(`>>> Entering initializeOptionMeta(option=${option})`);
+	logger.debug(`<<< Exiting initializeOptionMeta(option=${option})`);
 	return option;
 }
 
@@ -63,6 +66,8 @@ function initializeOptionMeta(option: Fig.Option): OptionMeta {
 function initializeArgMeta(arg: Fig.Arg): ArgMeta {
 	const { template, ...rest } = arg;
 	const generators = template ? [{ template }] : makeArray(arg.generators ?? []);
+	logger.debug(`>>> Entering initializeArgMeta(arg=${arg})`);
+	logger.debug(`<<< Exiting initializeArgMeta(arg=${arg})`);
 	return {
 		...rest,
 		loadSpec: arg.loadSpec
@@ -87,6 +92,8 @@ function initializeArgMeta(arg: Fig.Arg): ArgMeta {
 }
 
 function initializeSubcommandMeta(subcommand: Fig.Subcommand): SubcommandMeta {
+	logger.debug(`>>> Entering initializeSubcommandMeta(subcommand=${subcommand})`);
+	logger.debug(`<<< Exiting initializeSubcommandMeta(subcommand=${subcommand})`);
 	return {
 		...subcommand,
 		loadSpec: subcommand.loadSpec

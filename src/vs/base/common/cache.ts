@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -17,16 +18,20 @@ export class Cache<T> {
 
 	get(): CacheResult<T> {
 		if (this.result) {
+			consoleObservableLogger.debug('>>> Entering get()');
 			return this.result;
 		}
 
 		const cts = new CancellationTokenSource();
+		consoleObservableLogger.debug(`get(): cts → ${cts}`);
 		const promise = this.task(cts.token);
+		consoleObservableLogger.debug(`get(): promise → ${promise}`);
 
 		this.result = {
 			promise,
 			dispose: () => {
 				this.result = null;
+				consoleObservableLogger.debug(`get(): this.result → ${this.result}`);
 				cts.cancel();
 				cts.dispose();
 			}
@@ -74,9 +79,12 @@ export class LRUCachedFunction<TArg, TComputed> {
 	public get(arg: TArg): TComputed {
 		const key = this._computeKey(arg);
 		if (this.lastArgKey !== key) {
+			consoleObservableLogger.debug(`>>> Entering get(arg=${arg})`);
 			this.lastArgKey = key;
 			this.lastCache = this._fn(arg);
+			consoleObservableLogger.debug(`get(arg=${arg}): this.lastArgKey → ${this.lastArgKey}`);
 		}
+		consoleObservableLogger.debug('<<< Exiting get()');
 		return this.lastCache!;
 	}
 }

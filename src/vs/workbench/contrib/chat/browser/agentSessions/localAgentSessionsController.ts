@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -41,6 +42,7 @@ export class LocalAgentsSessionsController extends Disposable implements IChatSe
 		@IChatSessionsService private readonly chatSessionsService: IChatSessionsService,
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(chatService=${chatService},chatSessionsService=${chatSessionsService})`);
 
 		this._register(this.chatSessionsService.registerChatSessionItemController(this.chatSessionType, this));
 
@@ -48,8 +50,10 @@ export class LocalAgentsSessionsController extends Disposable implements IChatSe
 	}
 
 	override dispose(): void {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		this._isDisposed = true;
 		super.dispose();
+		consoleObservableLogger.debug(`dispose(): this._isDisposed → ${this._isDisposed}`);
 	}
 
 	private _items = new ResourceMap<LocalChatSessionItem>();
@@ -90,9 +94,11 @@ export class LocalAgentsSessionsController extends Disposable implements IChatSe
 
 	private registerListeners(): void {
 		const addModelListeners = async (model: IChatModel) => {
+			consoleObservableLogger.debug('>>> Entering registerListeners()');
 			if (getChatSessionType(model.sessionResource) !== this.chatSessionType) {
 				return;
 			}
+			consoleObservableLogger.debug(`>>> Entering addModelListeners(model=${model})`);
 
 			await this.refresh(CancellationToken.None);
 			if (this._isDisposed) {
@@ -102,14 +108,19 @@ export class LocalAgentsSessionsController extends Disposable implements IChatSe
 			this.tryUpdateLiveSessionItem(model);
 
 			const requestChangeListener = model.lastRequestObs.map(last => last?.response && observableSignalFromEvent('chatSessions.modelRequestChangeListener', last.response.onDidChange));
+			consoleObservableLogger.debug(`addModelListeners(model=${model}): requestChangeListener → ${requestChangeListener}`);
 			const modelChangeListener = observableSignalFromEvent('chatSessions.modelChangeListener', model.onDidChange);
+			consoleObservableLogger.debug(`addModelListeners(model=${model}): modelChangeListener → ${modelChangeListener}`);
 			this._modelListeners.set(model.sessionResource, autorun(reader => {
 				requestChangeListener.read(reader)?.read(reader);
 				modelChangeListener.read(reader);
 
 				this.tryUpdateLiveSessionItem(model);
 			}));
+			consoleObservableLogger.debug('<<< Exiting registerListeners()');
+			consoleObservableLogger.debug(`<<< Exiting addModelListeners(model=${model})`);
 		};
+		consoleObservableLogger.info(`addModelListeners(model)=${model}: database operation took ${Date.now() - startTime} ms`);
 
 		this._register(this.chatService.onDidCreateModel(model => addModelListeners(model)));
 		for (const model of this.chatService.chatModels.get()) {
@@ -122,6 +133,7 @@ export class LocalAgentsSessionsController extends Disposable implements IChatSe
 			}
 
 			const removedSessionResources = e.sessionResources.filter(resource => getChatSessionType(resource) === this.chatSessionType);
+			consoleObservableLogger.debug(`registerListeners(): removedSessionResources → ${removedSessionResources}`);
 			if (removedSessionResources.length) {
 				for (const resource of removedSessionResources) {
 					this._items.delete(resource);
@@ -133,17 +145,21 @@ export class LocalAgentsSessionsController extends Disposable implements IChatSe
 
 	private async tryUpdateLiveSessionItem(model: IChatModel): Promise<void> {
 		const updated = this.toChatSessionItem(await chatModelToChatDetail(model));
+		consoleObservableLogger.debug(`tryUpdateLiveSessionItem(model=${model}): updated → ${updated}`);
 		if (!updated) {
+			consoleObservableLogger.debug(`>>> Entering tryUpdateLiveSessionItem(model=${model})`);
 			// The session no longer qualifies as a list item (e.g. it has no requests
 			// yet, or its requests were removed). Drop any stale item we were showing.
 			if (this._items.has(model.sessionResource)) {
 				this._items.delete(model.sessionResource);
 				this._onDidChangeChatSessionItems.fire({ removed: [model.sessionResource] });
 			}
+			consoleObservableLogger.debug(`<<< Exiting tryUpdateLiveSessionItem(model=${model})`);
 			return;
 		}
 
 		const existing = this._items.get(updated.resource);
+		consoleObservableLogger.debug(`tryUpdateLiveSessionItem(model=${model}): existing → ${existing}`);
 		if (existing?.isEqual(updated)) {
 			return;
 		}
@@ -177,19 +193,25 @@ export class LocalAgentsSessionsController extends Disposable implements IChatSe
 	private async getHistoryItems(): Promise<LocalChatSessionItem[]> {
 		try {
 			const historyItems = await this.chatService.getHistorySessionItems();
+			consoleObservableLogger.debug(`getHistoryItems(): historyItems → ${historyItems}`);
 
 			return coalesce(historyItems.map(history => this.toChatSessionItem(history)));
 		} catch (error) {
+			consoleObservableLogger.debug('>>> Entering getHistoryItems()');
+			consoleObservableLogger.debug('<<< Exiting getHistoryItems()');
 			return [];
 		}
 	}
 
 	private toChatSessionItem(chat: IChatDetail): LocalChatSessionItem | undefined {
 		const model = this.chatService.getSession(chat.sessionResource);
+		consoleObservableLogger.debug(`toChatSessionItem(chat=${chat}): model → ${model}`);
 
 		if (model) {
+			consoleObservableLogger.debug(`>>> Entering toChatSessionItem(chat=${chat})`);
 			if (!model.hasRequests) {
 				return undefined; // ignore sessions without requests
+			consoleObservableLogger.debug(`<<< Exiting toChatSessionItem(chat=${chat})`);
 			}
 		} else if (chat.isActive) {
 			// Sessions that are active but don't have a chat model are ultimately untitled with no requests
@@ -212,9 +234,11 @@ class LocalChatSessionItem implements IChatSessionItem {
 	readonly metadata: IChatSessionItemMetadata | undefined;
 
 	constructor(chatDetail: IChatDetail, model: IChatModel | undefined) {
+		consoleObservableLogger.debug(`>>> Entering constructor(chatDetail=${chatDetail},model=${model})`);
 		this.resource = chatDetail.sessionResource;
 		this.label = chatDetail.title;
 		this.description = model ? getInProgressSessionDescription(model) : undefined;
+		consoleObservableLogger.debug(`constructor(chatDetail=${chatDetail},model=${model}): this.resource → ${this.resource}`);
 		this.status = (model && getSessionStatusForModel(model)) ?? chatResponseStateToSessionStatus(chatDetail.lastResponseState);
 		this.timing = convertLegacyChatSessionTiming(chatDetail.timing);
 		this.changes = chatDetail.stats ? {
@@ -222,11 +246,15 @@ class LocalChatSessionItem implements IChatSessionItem {
 			deletions: chatDetail.stats.removed,
 			files: chatDetail.stats.fileCount,
 		} : undefined;
+		consoleObservableLogger.debug(`constructor(chatDetail=${chatDetail},model=${model}): this.label → ${this.label}`);
 		const workingDirectoryPath = chatDetail.workingDirectory?.scheme === Schemas.file ? chatDetail.workingDirectory.fsPath : undefined;
 		this.metadata = workingDirectoryPath ? { workingDirectoryPath: workingDirectoryPath } : undefined;
+		consoleObservableLogger.debug(`constructor(chatDetail=${chatDetail},model=${model}): this.metadata → ${this.metadata}`);
 	}
 
 	isEqual(other: LocalChatSessionItem): boolean {
+		consoleObservableLogger.debug(`>>> Entering isEqual(other=${other})`);
+		consoleObservableLogger.debug(`<<< Exiting isEqual(other=${other})`);
 		return isEqual(this.resource, other.resource)
 			&& this.label === other.label
 			&& this.description === other.description

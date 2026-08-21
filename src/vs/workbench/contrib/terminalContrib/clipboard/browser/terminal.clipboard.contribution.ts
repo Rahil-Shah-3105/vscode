@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import type { Terminal as RawXtermTerminal } from '@xterm/xterm';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { Disposable, toDisposable, type IDisposable } from '../../../../../base/common/lifecycle.js';
 import { Schemas } from '../../../../../base/common/network.js';
 import { IClipboardService } from '../../../../../platform/clipboard/common/clipboardService.js';
@@ -34,6 +35,8 @@ export class TerminalClipboardContribution extends Disposable implements ITermin
 	static readonly ID = 'terminal.clipboard';
 
 	static get(instance: ITerminalInstance | IDetachedTerminalInstance): TerminalClipboardContribution | null {
+		consoleObservableLogger.debug(`>>> Entering get(instance=${instance})`);
+		consoleObservableLogger.debug(`<<< Exiting get(instance=${instance})`);
 		return instance.getContribution<TerminalClipboardContribution>(TerminalClipboardContribution.ID);
 	}
 
@@ -61,21 +64,26 @@ export class TerminalClipboardContribution extends Disposable implements ITermin
 		this._xterm = xterm;
 		// TODO: This should be a different event on xterm, copying html should not share the requesting run command event
 		this._register(xterm.onDidRequestCopyAsHtml(e => this.copySelection(true, e.command)));
+		consoleObservableLogger.debug(`xtermReady(xterm=${xterm}): this._xterm → ${this._xterm}`);
 		this._register(xterm.raw.onSelectionChange(async () => {
+			consoleObservableLogger.debug(`>>> Entering xtermReady(xterm=${xterm})`);
 			if (this._configurationService.getValue(TerminalSettingId.CopyOnSelection)) {
 				if (this._overrideCopySelection === false) {
 					return;
 				}
 				if (this._ctx.instance.hasSelection()) {
 					await this.copySelection();
+					consoleObservableLogger.debug(`<<< Exiting xtermReady(xterm=${xterm})`);
 				}
 			}
 		}));
 	}
 
 	async copySelection(asHtml?: boolean, command?: ITerminalCommand): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering copySelection(asHtml=${asHtml},command=${command})`);
 		// TODO: Confirm this is fine that it's no longer awaiting xterm promise
 		this._xterm?.copySelection(asHtml, command);
+		consoleObservableLogger.debug(`<<< Exiting copySelection(asHtml=${asHtml},command=${command})`);
 	}
 
 	/**
@@ -83,11 +91,14 @@ export class TerminalClipboardContribution extends Disposable implements ITermin
 	 */
 	async paste(): Promise<void> {
 		let text = await this._clipboardService.readText();
+		consoleObservableLogger.debug(`paste(): text → ${text}`);
 
 		if (!text) {
+			consoleObservableLogger.debug('>>> Entering paste()');
 			const [resource] = await this._clipboardService.readResources();
 			if (resource?.scheme === Schemas.file) {
 				text = resource.fsPath;
+			consoleObservableLogger.debug('<<< Exiting paste()');
 			}
 		}
 
@@ -98,16 +109,22 @@ export class TerminalClipboardContribution extends Disposable implements ITermin
 	 * Focuses and pastes the contents of the selection clipboard into the terminal instance.
 	 */
 	async pasteSelection(): Promise<void> {
+		consoleObservableLogger.debug('>>> Entering pasteSelection()');
 		await this._paste(await this._clipboardService.readText('selection'));
+		consoleObservableLogger.debug('<<< Exiting pasteSelection()');
 	}
 
 	private async _paste(value: string): Promise<void> {
 		if (!this._xterm) {
+			consoleObservableLogger.debug(`>>> Entering _paste(value=${value})`);
+			consoleObservableLogger.debug(`<<< Exiting _paste(value=${value})`);
 			return;
 		}
 
 		let currentText = value;
+		consoleObservableLogger.debug(`_paste(value=${value}): currentText → ${currentText}`);
 		const shouldPasteText = await this._instantiationService.invokeFunction(shouldPasteTerminalText, currentText, this._xterm?.raw.modes.bracketedPasteMode);
+		consoleObservableLogger.debug(`_paste(value=${value}): shouldPasteText → ${shouldPasteText}`);
 		if (!shouldPasteText) {
 			return;
 		}
@@ -139,6 +156,7 @@ export class TerminalClipboardContribution extends Disposable implements ITermin
 				}
 				const rightClickBehavior = this._terminalConfigurationService.config.rightClickBehavior;
 				if (rightClickBehavior !== 'copyPaste' && rightClickBehavior !== 'paste') {
+					consoleObservableLogger.debug(`handleMouseEvent(event=${event}): rightClickBehavior → ${rightClickBehavior}`);
 					return;
 				}
 				if (rightClickBehavior === 'copyPaste' && this._ctx.instance.hasSelection()) {
@@ -158,6 +176,7 @@ export class TerminalClipboardContribution extends Disposable implements ITermin
 				if (isMacintosh) {
 					setTimeout(() => this._ctx.instance.clearSelection(), 0);
 				}
+				consoleObservableLogger.debug(`<<< Exiting handleMouseEvent(event=${event})`);
 				return { handled: true };
 			}
 		}
@@ -169,6 +188,8 @@ export class TerminalClipboardContribution extends Disposable implements ITermin
 	 */
 	overrideCopyOnSelection(value: boolean): IDisposable {
 		if (this._overrideCopySelection !== undefined) {
+			consoleObservableLogger.debug(`>>> Entering overrideCopyOnSelection(value=${value})`);
+			consoleObservableLogger.debug(`<<< Exiting overrideCopyOnSelection(value=${value})`);
 			throw new Error('Cannot set a copy on selection override multiple times');
 		}
 		this._overrideCopySelection = value;

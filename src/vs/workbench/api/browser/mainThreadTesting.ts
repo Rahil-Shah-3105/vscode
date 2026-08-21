@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -69,6 +70,7 @@ export class MainThreadTesting extends Disposable implements MainThreadTestingSh
 		this._register(resultService.onResultsChanged(evt => {
 			if ('completed' in evt) {
 				const serialized = evt.completed.toJSONWithMessages();
+				consoleObservableLogger.debug(`constructor(extHostContext=${extHostContext},uriIdentityService=${uriIdentityService},testService=${testService},testProfiles=${testProfiles},resultService=${resultService}): serialized → ${serialized}`);
 				if (serialized) {
 					this.proxy.$publishTestResults([serialized]);
 				}
@@ -88,9 +90,11 @@ export class MainThreadTesting extends Disposable implements MainThreadTestingSh
 	$markTestRetired(testIds: string[] | undefined): void {
 		let tree: WellDefinedPrefixTree<undefined> | undefined;
 		if (testIds) {
+			consoleObservableLogger.debug(`>>> Entering $markTestRetired(testIds=${testIds})`);
 			tree = new WellDefinedPrefixTree();
 			for (const id of testIds) {
 				tree.insert(TestId.fromString(id).path, undefined);
+			consoleObservableLogger.debug(`<<< Exiting $markTestRetired(testIds=${testIds})`);
 			}
 		}
 
@@ -107,8 +111,11 @@ export class MainThreadTesting extends Disposable implements MainThreadTestingSh
 	 */
 	$publishTestRunProfile(profile: ITestRunProfile): void {
 		const controller = this.testProviderRegistrations.get(profile.controllerId);
+		consoleObservableLogger.debug(`$publishTestRunProfile(profile=${profile}): controller → ${controller}`);
 		if (controller) {
+			consoleObservableLogger.debug(`>>> Entering $publishTestRunProfile(profile=${profile})`);
 			this.testProfiles.addProfile(controller.instance, profile);
+			consoleObservableLogger.debug(`<<< Exiting $publishTestRunProfile(profile=${profile})`);
 		}
 	}
 
@@ -116,22 +123,28 @@ export class MainThreadTesting extends Disposable implements MainThreadTestingSh
 	 * @inheritdoc
 	 */
 	$updateTestRunConfig(controllerId: string, profileId: number, update: Partial<ITestRunProfile>): void {
+		consoleObservableLogger.debug(`>>> Entering $updateTestRunConfig(controllerId=${controllerId},profileId=${profileId},update=${update})`);
 		this.testProfiles.updateProfile(controllerId, profileId, update);
+		consoleObservableLogger.debug(`<<< Exiting $updateTestRunConfig(controllerId=${controllerId},profileId=${profileId},update=${update})`);
 	}
 
 	/**
 	 * @inheritdoc
 	 */
 	$removeTestProfile(controllerId: string, profileId: number): void {
+		consoleObservableLogger.debug(`>>> Entering $removeTestProfile(controllerId=${controllerId},profileId=${profileId})`);
 		this.testProfiles.removeProfile(controllerId, profileId);
+		consoleObservableLogger.debug(`<<< Exiting $removeTestProfile(controllerId=${controllerId},profileId=${profileId})`);
 	}
 
 	/**
 	 * @inheritdoc
 	 */
 	$addTestsToRun(controllerId: string, runId: string, tests: ITestItem.Serialized[]): void {
+		consoleObservableLogger.debug(`>>> Entering $addTestsToRun(controllerId=${controllerId},runId=${runId},tests=${tests})`);
 		this.withLiveRun(runId, r => r.addTestChainToRun(controllerId,
 			tests.map(t => ITestItem.deserialize(this.uriIdentityService, t))));
+			consoleObservableLogger.debug(`<<< Exiting $addTestsToRun(controllerId=${controllerId},runId=${runId},tests=${tests})`);
 	}
 
 	/**
@@ -139,12 +152,15 @@ export class MainThreadTesting extends Disposable implements MainThreadTestingSh
 	 */
 	$appendCoverage(runId: string, taskId: string, coverage: IFileCoverage.Serialized): void {
 		this.withLiveRun(runId, run => {
+			consoleObservableLogger.debug(`>>> Entering $appendCoverage(runId=${runId},taskId=${taskId},coverage=${coverage})`);
 			const task = run.tasks.find(t => t.id === taskId);
 			if (!task) {
+				consoleObservableLogger.debug(`$appendCoverage(runId=${runId},taskId=${taskId},coverage=${coverage}): task → ${task}`);
 				return;
 			}
 
 			const deserialized = IFileCoverage.deserialize(this.uriIdentityService, coverage);
+			consoleObservableLogger.debug(`$appendCoverage(runId=${runId},taskId=${taskId},coverage=${coverage}): deserialized → ${deserialized}`);
 
 			transaction(tx => {
 				let value = task.coverage.read(undefined);
@@ -157,6 +173,7 @@ export class MainThreadTesting extends Disposable implements MainThreadTestingSh
 					(task.coverage as ISettableObservable<TestCoverage>).set(value, tx);
 				} else {
 					value.append(deserialized, tx);
+					consoleObservableLogger.debug(`<<< Exiting $appendCoverage(runId=${runId},taskId=${taskId},coverage=${coverage})`);
 				}
 			});
 		});
@@ -166,7 +183,9 @@ export class MainThreadTesting extends Disposable implements MainThreadTestingSh
 	 * @inheritdoc
 	 */
 	$startedExtensionTestRun(req: ExtensionRunTestsRequest): void {
+		consoleObservableLogger.debug(`>>> Entering $startedExtensionTestRun(req=${req})`);
 		this.resultService.createLiveResult(req);
+		consoleObservableLogger.debug(`<<< Exiting $startedExtensionTestRun(req=${req})`);
 	}
 
 	/**
@@ -174,39 +193,48 @@ export class MainThreadTesting extends Disposable implements MainThreadTestingSh
 	 */
 	$startedTestRunTask(runId: string, task: ITestRunTask): void {
 		this.withLiveRun(runId, r => r.addTask(task));
+		consoleObservableLogger.debug(`<<< Exiting $startedTestRunTask(runId=${runId},task=${task})`);
 	}
 
 	/**
 	 * @inheritdoc
 	 */
 	$finishedTestRunTask(runId: string, taskId: string): void {
+		consoleObservableLogger.debug(`>>> Entering $finishedTestRunTask(runId=${runId},taskId=${taskId})`);
 		this.withLiveRun(runId, r => r.markTaskComplete(taskId));
+		consoleObservableLogger.debug(`<<< Exiting $finishedTestRunTask(runId=${runId},taskId=${taskId})`);
 	}
 
 	/**
 	 * @inheritdoc
 	 */
 	$finishedExtensionTestRun(runId: string): void {
+		consoleObservableLogger.debug(`>>> Entering $finishedExtensionTestRun(runId=${runId})`);
 		this.withLiveRun(runId, r => r.markComplete());
+		consoleObservableLogger.debug(`<<< Exiting $finishedExtensionTestRun(runId=${runId})`);
 	}
 
 	/**
 	 * @inheritdoc
 	 */
 	public $updateTestStateInRun(runId: string, taskId: string, testId: string, state: TestResultState, duration?: number): void {
+		consoleObservableLogger.debug(`>>> Entering $updateTestStateInRun(runId=${runId},taskId=${taskId},testId=${testId},state=${state},duration=${duration})`);
 		this.withLiveRun(runId, r => r.updateState(testId, taskId, state, duration));
+		consoleObservableLogger.debug(`<<< Exiting $updateTestStateInRun(runId=${runId},taskId=${taskId},testId=${testId},state=${state},duration=${duration})`);
 	}
 
 	/**
 	 * @inheritdoc
 	 */
 	public $appendOutputToRun(runId: string, taskId: string, output: VSBuffer, locationDto?: ILocationDto, testId?: string): void {
+		consoleObservableLogger.debug(`>>> Entering $appendOutputToRun(runId=${runId},taskId=${taskId},output=${output},locationDto=${locationDto},testId=${testId})`);
 		const location = locationDto && {
 			uri: URI.revive(locationDto.uri),
 			range: Range.lift(locationDto.range)
 		};
 
 		this.withLiveRun(runId, r => r.appendOutput(output, taskId, location, testId));
+		consoleObservableLogger.debug(`<<< Exiting $appendOutputToRun(runId=${runId},taskId=${taskId},output=${output},locationDto=${locationDto},testId=${testId})`);
 	}
 
 
@@ -215,9 +243,12 @@ export class MainThreadTesting extends Disposable implements MainThreadTestingSh
 	 */
 	public $appendTestMessagesInRun(runId: string, taskId: string, testId: string, messages: ITestMessage.Serialized[]): void {
 		const r = this.resultService.getResult(runId);
+		consoleObservableLogger.debug(`$appendTestMessagesInRun(runId=${runId},taskId=${taskId},testId=${testId},messages=${messages}): r → ${r}`);
 		if (r && r instanceof LiveTestResult) {
+			consoleObservableLogger.debug(`>>> Entering $appendTestMessagesInRun(runId=${runId},taskId=${taskId},testId=${testId},messages=${messages})`);
 			for (const message of messages) {
 				r.appendMessage(testId, taskId, ITestMessage.deserialize(this.uriIdentityService, message));
+				consoleObservableLogger.debug(`<<< Exiting $appendTestMessagesInRun(runId=${runId},taskId=${taskId},testId=${testId},messages=${messages})`);
 			}
 		}
 	}
@@ -226,8 +257,11 @@ export class MainThreadTesting extends Disposable implements MainThreadTestingSh
 	 * @inheritdoc
 	 */
 	public $registerTestController(controllerId: string, _label: string, _capabilities: TestControllerCapability) {
+		consoleObservableLogger.debug(`>>> Entering registerTestController(controllerId=${controllerId},_label=${_label},_capabilities=${_capabilities})`);
 		const disposable = new DisposableStore();
 		const label = observableValue(`${controllerId}.label`, _label);
+		consoleObservableLogger.debug(`registerTestController(controllerId=${controllerId},_label=${_label},_capabilities=${_capabilities}): disposable → ${disposable}`);
+		consoleObservableLogger.debug(`registerTestController(controllerId=${controllerId},_label=${_label},_capabilities=${_capabilities}): label → ${label}`);
 		const capabilities = observableValue(`${controllerId}.cap`, _capabilities);
 		const controller: IMainThreadTestController = {
 			id: controllerId,
@@ -247,7 +281,9 @@ export class MainThreadTesting extends Disposable implements MainThreadTestingSh
 			),
 		};
 
+		consoleObservableLogger.debug(`registerTestController(controllerId=${controllerId},_label=${_label},_capabilities=${_capabilities}): capabilities → ${capabilities}`);
 		disposable.add(toDisposable(() => this.testProfiles.removeProfile(controllerId)));
+		consoleObservableLogger.debug(`<<< Exiting registerTestController(controllerId=${controllerId},_label=${_label},_capabilities=${_capabilities})`);
 		disposable.add(this.testService.registerTestController(controllerId, controller));
 
 		this.testProviderRegistrations.set(controllerId, {
@@ -262,8 +298,10 @@ export class MainThreadTesting extends Disposable implements MainThreadTestingSh
 	 * @inheritdoc
 	 */
 	public $updateController(controllerId: string, patch: ITestControllerPatch) {
+		consoleObservableLogger.debug(`>>> Entering updateController(controllerId=${controllerId},patch=${patch})`);
 		const controller = this.testProviderRegistrations.get(controllerId);
 		if (!controller) {
+			consoleObservableLogger.debug(`updateController(controllerId=${controllerId},patch=${patch}): controller → ${controller}`);
 			return;
 		}
 
@@ -283,31 +321,39 @@ export class MainThreadTesting extends Disposable implements MainThreadTestingSh
 	 * @inheritdoc
 	 */
 	public $unregisterTestController(controllerId: string) {
+		consoleObservableLogger.debug(`>>> Entering unregisterTestController(controllerId=${controllerId})`);
 		this.testProviderRegistrations.get(controllerId)?.disposable.dispose();
 		this.testProviderRegistrations.delete(controllerId);
+		consoleObservableLogger.debug(`<<< Exiting unregisterTestController(controllerId=${controllerId})`);
 	}
 
 	/**
 	 * @inheritdoc
 	 */
 	public $subscribeToDiffs(): void {
+		consoleObservableLogger.debug('>>> Entering $subscribeToDiffs()');
 		this.proxy.$acceptDiff(this.testService.collection.getReviverDiff().map(TestsDiffOp.serialize));
 		this.diffListener.value = this.testService.onDidProcessDiff(this.proxy.$acceptDiff, this.proxy);
+		consoleObservableLogger.debug('<<< Exiting $subscribeToDiffs()');
 	}
 
 	/**
 	 * @inheritdoc
 	 */
 	public $unsubscribeFromDiffs(): void {
+		consoleObservableLogger.debug('>>> Entering $unsubscribeFromDiffs()');
 		this.diffListener.clear();
+		consoleObservableLogger.debug('<<< Exiting $unsubscribeFromDiffs()');
 	}
 
 	/**
 	 * @inheritdoc
 	 */
 	public $publishDiff(controllerId: string, diff: TestsDiffOp.Serialized[]): void {
+		consoleObservableLogger.debug(`>>> Entering $publishDiff(controllerId=${controllerId},diff=${diff})`);
 		this.testService.publishDiff(controllerId,
 			diff.map(d => TestsDiffOp.deserialize(this.uriIdentityService, d)));
+			consoleObservableLogger.debug(`<<< Exiting $publishDiff(controllerId=${controllerId},diff=${diff})`);
 	}
 
 	/**
@@ -334,15 +380,18 @@ export class MainThreadTesting extends Disposable implements MainThreadTestingSh
 	}
 
 	public override dispose() {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		super.dispose();
 		for (const subscription of this.testProviderRegistrations.values()) {
 			subscription.disposable.dispose();
 		}
 		this.testProviderRegistrations.clear();
+		consoleObservableLogger.debug('<<< Exiting dispose()');
 	}
 
 	private withLiveRun<T>(runId: string, fn: (run: LiveTestResult) => T): T | undefined {
 		const r = this.resultService.getResult(runId);
+		consoleObservableLogger.debug(`withLiveRun(runId=${runId},fn=${fn}): r → ${r}`);
 		return r && r instanceof LiveTestResult ? fn(r) : undefined;
 	}
 }

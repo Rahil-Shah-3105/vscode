@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -64,6 +65,7 @@ export class ClosedItemHistory extends Disposable {
 		super();
 
 		const hasClosedItem = SessionsHasClosedItemContext.bindTo(contextKeyService);
+		consoleObservableLogger.debug(`constructor(_visibility=${_visibility},_openChat=${_openChat},_sessionsManagementService=${_sessionsManagementService},_sessionsPartService=${_sessionsPartService},contextKeyService=${contextKeyService}): hasClosedItem → ${hasClosedItem}`);
 		this._register(autorun(reader => hasClosedItem.set(this._item.read(reader) !== undefined)));
 
 		// A deleted session has nothing left to reopen.
@@ -76,7 +78,9 @@ export class ClosedItemHistory extends Disposable {
 
 	/** Remember a chat that was hidden from its session's tab strip. */
 	recordClosedChat(session: ISession, chatResource: URI): void {
+		consoleObservableLogger.debug(`>>> Entering recordClosedChat(session=${session},chatResource=${chatResource})`);
 		this._record({ kind: ClosedItemKind.Chat, session, chatResource });
+		consoleObservableLogger.debug(`<<< Exiting recordClosedChat(session=${session},chatResource=${chatResource})`);
 	}
 
 	/**
@@ -87,8 +91,11 @@ export class ClosedItemHistory extends Disposable {
 	 */
 	recordClosedSession(session: ISession): void {
 		const slot = this._visibility.getSlot(session.sessionId);
+		consoleObservableLogger.debug(`recordClosedSession(session=${session}): slot → ${slot}`);
 		if (slot) {
+			consoleObservableLogger.debug(`>>> Entering recordClosedSession(session=${session})`);
 			this._recordSession(session, slot.index, slot.sticky);
+			consoleObservableLogger.debug(`<<< Exiting recordClosedSession(session=${session})`);
 		}
 	}
 
@@ -106,6 +113,8 @@ export class ClosedItemHistory extends Disposable {
 	 */
 	async reopenLast(): Promise<void> {
 		const item = this._item.get();
+		consoleObservableLogger.debug(`reopenLast(): item → ${item}`);
+		consoleObservableLogger.debug('>>> Entering reopenLast()');
 		if (!item) {
 			return;
 		}
@@ -117,6 +126,7 @@ export class ClosedItemHistory extends Disposable {
 		// grid slot, and a provider can drop it from its catalog without ever
 		// firing `onDidDeleteSession`.
 		const session = this._sessionsManagementService.getSessions().find(s => s.sessionId === item.session.sessionId);
+		consoleObservableLogger.debug(`reopenLast(): session → ${session}`);
 		if (!session) {
 			return;
 		}
@@ -124,6 +134,7 @@ export class ClosedItemHistory extends Disposable {
 		// Reopening re-activates sessions and can evict grid slots itself; keep
 		// its own side effects out of the history.
 		const suspension = this._suspend();
+		consoleObservableLogger.debug(`reopenLast(): suspension → ${suspension}`);
 		try {
 			if (item.kind === ClosedItemKind.Chat) {
 				await this._openChat(session, item.chatResource);
@@ -135,6 +146,7 @@ export class ClosedItemHistory extends Disposable {
 		}
 
 		this._sessionsPartService.focusSession(this._visibility.activeSession.get());
+		consoleObservableLogger.debug('<<< Exiting reopenLast()');
 	}
 
 	private _reopenSession(item: IClosedSessionItem, session: ISession): void {
@@ -142,9 +154,11 @@ export class ClosedItemHistory extends Disposable {
 		// the grid returns to what it looked like before. If the replacement has
 		// meanwhile moved or left the grid, fall back to the recorded index.
 		if (item.replacedBy && this._visibility.getSlot(item.replacedBy.sessionId)) {
+			consoleObservableLogger.debug(`>>> Entering _reopenSession(item=${item},session=${session})`);
 			this._sessionsManagementService.discardNewSession(this._visibility.getSession(item.replacedBy.sessionId));
 			if (this._visibility.replaceSlot(item.replacedBy.sessionId, session, item.sticky)) {
 				return;
+			consoleObservableLogger.debug(`<<< Exiting _reopenSession(item=${item},session=${session})`);
 			}
 		}
 
@@ -155,18 +169,24 @@ export class ClosedItemHistory extends Disposable {
 		// An untitled draft is discarded rather than hidden when it leaves the
 		// grid, so there is nothing meaningful to restore.
 		if (session.status.get() !== SessionStatus.Untitled) {
+			consoleObservableLogger.debug(`>>> Entering _recordSession(session=${session},index=${index},sticky=${sticky},replacedBy=${replacedBy})`);
 			this._record({ kind: ClosedItemKind.Session, session, index, sticky, replacedBy });
+			consoleObservableLogger.debug(`<<< Exiting _recordSession(session=${session},index=${index},sticky=${sticky},replacedBy=${replacedBy})`);
 		}
 	}
 
 	private _record(item: ClosedItem): void {
 		if (this._suspendDepth === 0) {
+			consoleObservableLogger.debug(`>>> Entering _record(item=${item})`);
 			this._item.set(item, undefined);
+			consoleObservableLogger.debug(`<<< Exiting _record(item=${item})`);
 		}
 	}
 
 	private _suspend(): IDisposable {
+		consoleObservableLogger.debug('>>> Entering _suspend()');
 		this._suspendDepth++;
+		consoleObservableLogger.debug('<<< Exiting _suspend()');
 		return toDisposable(() => this._suspendDepth--);
 	}
 }

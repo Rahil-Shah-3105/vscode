@@ -8,6 +8,7 @@ import { Widget } from '../widget.js';
 import { TimeoutTimer } from '../../../common/async.js';
 import { ThemeIcon } from '../../../common/themables.js';
 import * as dom from '../../dom.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 
 /**
  * The arrow image size.
@@ -39,8 +40,10 @@ export class ScrollbarArrow extends Widget {
 
 	constructor(opts: ScrollbarArrowOptions) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(opts=${opts})`);
 		this._onActivate = opts.onActivate;
 
+		consoleObservableLogger.debug(`constructor(opts=${opts}): this._onActivate → ${this._onActivate}`);
 		this.bgDomNode = document.createElement('div');
 		this.bgDomNode.className = 'arrow-background';
 		this.bgDomNode.style.position = 'absolute';
@@ -89,10 +92,14 @@ export class ScrollbarArrow extends Widget {
 
 	private _arrowPointerDown(e: PointerEvent): void {
 		if (!e.target || !(e.target instanceof Element)) {
+			consoleObservableLogger.debug(`>>> Entering _arrowPointerDown(e=${e})`);
+			consoleObservableLogger.debug(`<<< Exiting _arrowPointerDown(e=${e})`);
 			return;
 		}
 		const scheduleRepeater = () => {
+			consoleObservableLogger.debug('>>> Entering scheduleRepeater()');
 			this._pointerdownRepeatTimer.cancelAndSet(() => this._onActivate(), 1000 / 24, dom.getWindow(e));
+			consoleObservableLogger.debug('<<< Exiting scheduleRepeater()');
 		};
 
 		this._onActivate();

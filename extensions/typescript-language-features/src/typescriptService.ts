@@ -6,6 +6,7 @@
 import * as vscode from 'vscode';
 import * as Proto from './tsServer/protocol/protocol';
 import BufferSyncSupport from './tsServer/bufferSyncSupport';
+const logger = new Logger();
 import { ExecutionTarget } from './tsServer/server';
 import { TypeScriptVersion } from './tsServer/versionProvider';
 import { API } from './tsServer/api';
@@ -126,10 +127,14 @@ export class ClientCapabilities {
 	private readonly capabilities: ReadonlySet<ClientCapability>;
 
 	constructor(...capabilities: ClientCapability[]) {
+		logger.debug(`>>> Entering constructor(capabilities=${capabilities})`);
 		this.capabilities = new Set(capabilities);
+		logger.debug(`<<< Exiting constructor(capabilities=${capabilities})`);
 	}
 
 	public has(capability: ClientCapability): boolean {
+		logger.debug(`>>> Entering has(capability=${capability})`);
+		logger.debug(`<<< Exiting has(capability=${capability})`);
 		return this.capabilities.has(capability);
 	}
 }

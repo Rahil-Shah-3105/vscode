@@ -33,19 +33,25 @@ const exportPromptArchiveCommand = 'github.copilot.chat.debug.exportPromptArchiv
  * Excludes sensitive headers like Authorization.
  */
 function tokenTotal(usage: APIUsage): number {
+	req.debug(`>>> Entering tokenTotal(usage=${usage})`);
+	req.debug(`<<< Exiting tokenTotal(usage=${usage})`);
 	return usage.total_tokens ?? (usage.prompt_tokens + usage.completion_tokens);
 }
 
 function formatTokenBreakdown(usage: APIUsage): string {
+	req.debug(`>>> Entering formatTokenBreakdown(usage=${usage})`);
 	const fmt = (n: number) => n.toLocaleString('en-US');
 	const cached = usage.prompt_tokens_details?.cached_tokens ?? 0;
 	const input = Math.max(0, usage.prompt_tokens - cached);
+	req.debug(`formatTokenBreakdown(usage=${usage}): input → ${input}`);
 	return `input: ${fmt(input)}, cached: ${fmt(cached)}, output: ${fmt(usage.completion_tokens)}`;
 }
 
 function serializeMcpServers(servers: readonly vscode.McpServerDefinition[]): object[] {
+	req.debug(`>>> Entering serializeMcpServers(servers=${servers})`);
 	return servers.map(server => {
 		if (server instanceof vscode.McpStdioServerDefinition) {
+			req.debug(`<<< Exiting serializeMcpServers(servers=${servers})`);
 			return {
 				type: 'stdio',
 				label: server.label,
@@ -78,12 +84,14 @@ export class RequestLogTree extends Disposable implements IExtensionContribution
 		@IRequestLogger requestLogger: IRequestLogger,
 	) {
 		super();
+		req.debug(`>>> Entering constructor(instantiationService=${instantiationService},requestLogger=${requestLogger})`);
 		this.chatRequestProvider = this._register(instantiationService.createInstance(ChatRequestProvider));
 		this._register(vscode.window.registerTreeDataProvider('copilot-chat', this.chatRequestProvider));
 
 		let server: RequestServer | undefined;
 
 		const getExportableLogEntries = (treeItem: ChatPromptItem): LoggedInfo[] => {
+			req.debug(`>>> Entering getExportableLogEntries(treeItem=${treeItem})`);
 			if (!treeItem || !treeItem.children) {
 				return [];
 			}
@@ -92,6 +100,7 @@ export class RequestLogTree extends Disposable implements IExtensionContribution
 				if (child instanceof ChatRequestItem || child instanceof ToolCallItem || child instanceof ChatElementItem) {
 					return child.info;
 				}
+			req.debug(`<<< Exiting getExportableLogEntries(treeItem=${treeItem})`);
 				return undefined; // Skip non-loggable items
 			}).filter(isDefined);
 
@@ -100,9 +109,12 @@ export class RequestLogTree extends Disposable implements IExtensionContribution
 
 		// Helper method to process log entries for a single prompt using shared export function
 		const preparePromptLogsAsJson = async (treeItem: ChatPromptItem): Promise<ExportedPrompt | undefined> => {
+			req.debug(`>>> Entering preparePromptLogsAsJson(treeItem=${treeItem})`);
 			const logEntries = getExportableLogEntries(treeItem);
 
+			req.debug(`preparePromptLogsAsJson(treeItem=${treeItem}): logEntries → ${logEntries}`);
 			if (logEntries.length === 0) {
+			req.debug(`<<< Exiting preparePromptLogsAsJson(treeItem=${treeItem})`);
 				return;
 			}
 
@@ -117,11 +129,13 @@ export class RequestLogTree extends Disposable implements IExtensionContribution
 			}
 
 			const req = requestLogger.getRequests().find(r => r.kind === LoggedInfoKind.Element && r.id === elementId);
+			req.debug(`constructor(instantiationService=${instantiationService},requestLogger=${requestLogger}): req → ${req}`);
 			if (!req) {
 				return;
 			}
 
 			const address = await server.addRouter(req as ILoggedElementInfo);
+			req.debug(`constructor(instantiationService=${instantiationService},requestLogger=${requestLogger}): address → ${address}`);
 			await vscode.commands.executeCommand('simpleBrowser.show', address);
 		}));
 
@@ -181,6 +195,7 @@ export class RequestLogTree extends Disposable implements IExtensionContribution
 				title: 'Export Log Entry'
 			});
 
+			req.debug(`constructor(instantiationService=${instantiationService},requestLogger=${requestLogger}): saveUri → ${saveUri}`);
 			if (!saveUri) {
 				return; // User cancelled
 			}
@@ -188,8 +203,11 @@ export class RequestLogTree extends Disposable implements IExtensionContribution
 			try {
 				// Get the content using the virtual document URI
 				const virtualUri = vscode.Uri.parse(ChatRequestScheme.buildUri({ kind: 'request', id: logEntry.id }));
+				req.debug(`constructor(instantiationService=${instantiationService},requestLogger=${requestLogger}): virtualUri → ${virtualUri}`);
 				const document = await vscode.workspace.openTextDocument(virtualUri);
+				req.debug(`constructor(instantiationService=${instantiationService},requestLogger=${requestLogger}): document → ${document}`);
 				const content = document.getText();
+				req.debug(`constructor(instantiationService=${instantiationService},requestLogger=${requestLogger}): content → ${content}`);
 
 				// Write to the selected file
 				await vscode.workspace.fs.writeFile(saveUri, Buffer.from(content, 'utf8'));
@@ -201,7 +219,9 @@ export class RequestLogTree extends Disposable implements IExtensionContribution
 					openAction
 				);
 
+				req.debug(`constructor(instantiationService=${instantiationService},requestLogger=${requestLogger}): openAction → ${openAction}`);
 				if (result === openAction) {
+					req.debug(`constructor(instantiationService=${instantiationService},requestLogger=${requestLogger}): result → ${result}`);
 					await vscode.commands.executeCommand('vscode.open', saveUri);
 				}
 			} catch (error) {
@@ -219,8 +239,10 @@ export class RequestLogTree extends Disposable implements IExtensionContribution
 			} else if (first && typeof first === 'object') {
 				// Some menu invocations pass { resource: Uri }
 				const candidate = (first as { resource?: vscode.Uri }).resource;
+				req.debug(`constructor(instantiationService=${instantiationService},requestLogger=${requestLogger}): candidate → ${candidate}`);
 				if (candidate instanceof vscode.Uri) {
 					resource = candidate;
+					req.debug(`constructor(instantiationService=${instantiationService},requestLogger=${requestLogger}): resource → ${resource}`);
 				}
 			}
 
@@ -238,7 +260,9 @@ export class RequestLogTree extends Disposable implements IExtensionContribution
 
 			// Determine a default filename from the virtual URI
 			const parseResult = ChatRequestScheme.parseUri(resource.toString());
+			req.debug(`constructor(instantiationService=${instantiationService},requestLogger=${requestLogger}): parseResult → ${parseResult}`);
 			const defaultBase = parseResult && parseResult.data.kind === 'request' ? parseResult.data.id : 'latestrequest';
+			req.debug(`constructor(instantiationService=${instantiationService},requestLogger=${requestLogger}): defaultBase → ${defaultBase}`);
 			const defaultFilename = `${defaultBase}.md`;
 
 			const saveUri = await vscode.window.showSaveDialog({
@@ -258,6 +282,7 @@ export class RequestLogTree extends Disposable implements IExtensionContribution
 			try {
 				// Read the text from the virtual document URI explicitly
 				const doc = await vscode.workspace.openTextDocument(resource);
+				req.debug(`constructor(instantiationService=${instantiationService},requestLogger=${requestLogger}): doc → ${doc}`);
 				await vscode.workspace.fs.writeFile(saveUri, Buffer.from(doc.getText(), 'utf8'));
 
 				const openAction = 'Open File';
@@ -270,6 +295,7 @@ export class RequestLogTree extends Disposable implements IExtensionContribution
 					await vscode.commands.executeCommand('vscode.open', saveUri);
 				}
 			} catch (error) {
+				req.error(`Exception in constructor(instantiationService=${instantiationService},requestLogger=${requestLogger}): ${(error as Error).message}`, error);
 				vscode.window.showErrorMessage(`Failed to save markdown: ${error}`);
 			}
 		}));
@@ -284,6 +310,7 @@ export class RequestLogTree extends Disposable implements IExtensionContribution
 
 			// Generate a default filename based on the prompt
 			const promptText = treeItem.token.label.replace(/\W/g, '_').substring(0, 50);
+			req.debug(`constructor(instantiationService=${instantiationService},requestLogger=${requestLogger}): promptText → ${promptText}`);
 			const defaultFilename = `${promptText}_exports.tar.gz`;
 
 			// Show save dialog
@@ -303,6 +330,7 @@ export class RequestLogTree extends Disposable implements IExtensionContribution
 			try {
 				// Create temporary directory for files
 				const tempDir = path.join(os.tmpdir(), `vscode-copilot-export-${Date.now()}-${Math.random().toString(36).substring(2, 10)}`);
+				req.debug(`constructor(instantiationService=${instantiationService},requestLogger=${requestLogger}): tempDir → ${tempDir}`);
 				await vscode.workspace.fs.createDirectory(vscode.Uri.file(tempDir));
 
 				const filesToArchive: string[] = [];
@@ -325,6 +353,7 @@ export class RequestLogTree extends Disposable implements IExtensionContribution
 							break;
 						}
 						default:
+							req.debug(`constructor(instantiationService=${instantiationService},requestLogger=${requestLogger}): filename → ${filename}`);
 							continue;
 					}
 
@@ -334,6 +363,7 @@ export class RequestLogTree extends Disposable implements IExtensionContribution
 					const content = document.getText();
 
 					const tempFilePath = path.join(tempDir, filename);
+					req.debug(`constructor(instantiationService=${instantiationService},requestLogger=${requestLogger}): tempFilePath → ${tempFilePath}`);
 					await vscode.workspace.fs.writeFile(vscode.Uri.file(tempFilePath), Buffer.from(content, 'utf8'));
 					filesToArchive.push(tempFilePath);
 				}
@@ -362,6 +392,7 @@ export class RequestLogTree extends Disposable implements IExtensionContribution
 						revealAction
 					);
 
+					req.debug(`constructor(instantiationService=${instantiationService},requestLogger=${requestLogger}): revealAction → ${revealAction}`);
 					if (result === revealAction) {
 						await vscode.commands.executeCommand('revealFileInOS', saveUri);
 					}
@@ -375,6 +406,7 @@ export class RequestLogTree extends Disposable implements IExtensionContribution
 
 		this._register(vscode.commands.registerCommand(exportPromptLogsAsJsonCommand, async (treeItem: ChatPromptItem) => {
 			const promptObject = await preparePromptLogsAsJson(treeItem);
+			req.debug(`constructor(instantiationService=${instantiationService},requestLogger=${requestLogger}): promptObject → ${promptObject}`);
 			if (!promptObject) {
 				vscode.window.showWarningMessage('No exportable entries found for this prompt.');
 				return;
@@ -401,6 +433,7 @@ export class RequestLogTree extends Disposable implements IExtensionContribution
 			try {
 				// Convert to JSON
 				const finalContent = JSON.stringify(promptObject, null, 2);
+				req.debug(`constructor(instantiationService=${instantiationService},requestLogger=${requestLogger}): finalContent → ${finalContent}`);
 
 				// Write to the selected file
 				await vscode.workspace.fs.writeFile(saveUri, Buffer.from(finalContent, 'utf8'));
@@ -427,6 +460,7 @@ export class RequestLogTree extends Disposable implements IExtensionContribution
 		this._register(vscode.commands.registerCommand(exportAllPromptLogsAsJsonCommand, async (savePath?: string) => {
 			// Build the tree structure to get all chat prompt items
 			const allTreeItems = await this.chatRequestProvider.getChildren();
+			req.debug(`constructor(instantiationService=${instantiationService},requestLogger=${requestLogger}): allTreeItems → ${allTreeItems}`);
 
 			if (!allTreeItems || allTreeItems.length === 0) {
 				vscode.window.showInformationMessage('No chat prompts found to export.');
@@ -451,6 +485,7 @@ export class RequestLogTree extends Disposable implements IExtensionContribution
 			} else {
 				// Generate a default filename based on current timestamp
 				const timestamp = new Date().toISOString().replace(/[:.]/g, '-').substring(0, 19);
+				req.debug(`constructor(instantiationService=${instantiationService},requestLogger=${requestLogger}): timestamp → ${timestamp}`);
 				const defaultFilename = `copilot_all_prompts_${timestamp}.json`;
 
 				// Show save dialog
@@ -523,6 +558,7 @@ export class RequestLogTree extends Disposable implements IExtensionContribution
 
 		this._register(vscode.commands.registerCommand('github.copilot.debug.showOutputChannel', async () => {
 			outputChannel.show();
+			req.debug(`<<< Exiting constructor(instantiationService=${instantiationService},requestLogger=${requestLogger})`);
 		}));
 	}
 }
@@ -542,6 +578,7 @@ class RequestServer extends Disposable {
 
 	constructor() {
 		super();
+		req.debug('>>> Entering constructor()');
 
 		const server = createServer((req, res) => {
 			for (const [key, router] of this.routers) {
@@ -552,25 +589,32 @@ class RequestServer extends Disposable {
 			}
 
 			res.statusCode = 404;
+			req.debug(`constructor(): res.statusCode → ${res.statusCode}`);
 			res.end('Not Found');
 		});
 
+		req.debug(`constructor(): server → ${server}`);
 		this.port = new Promise<number>((resolve, reject) => {
 			server.listen(0, '127.0.0.1', () => resolve((server.address() as AddressInfo).port)).on('error', reject);
 		});
 
 		this._register(toDisposable(() => server.close()));
+		req.debug('<<< Exiting constructor()');
 	}
 
 	async addRouter(info: ILoggedElementInfo) {
+		req.debug(`>>> Entering addRouter(info=${info})`);
 		const prev = this.routers.get(info.id);
 		if (prev) {
+			req.debug(`addRouter(info=${info}): prev → ${prev}`);
 			return prev.address;
 		}
 
 		const port = await this.port;
 		const router = info.trace.serveRouter(`http://127.0.0.1:${port}`);
+		req.debug(`addRouter(info=${info}): router → ${router}`);
 		this.routers.set(info.id, router);
+		req.debug(`<<< Exiting addRouter(info=${info})`);
 		return router.address;
 	}
 }
@@ -585,21 +629,27 @@ class ChatRequestProvider extends Disposable implements vscode.TreeDataProvider<
 		@IInstantiationService instantiationService: IInstantiationService,
 	) {
 		super();
+		req.debug(`>>> Entering constructor(requestLogger=${requestLogger},instantiationService=${instantiationService})`);
 		this.filters = this._register(instantiationService.createInstance(LogTreeFilters));
 		this._register(new LogTreeFilterCommands(this.filters));
 		this._register(this.requestLogger.onDidChangeRequests(() => this._onDidChangeTreeData.fire()));
 		this._register(this.filters.onDidChangeFilters(() => this._onDidChangeTreeData.fire()));
+		req.debug(`<<< Exiting constructor(requestLogger=${requestLogger},instantiationService=${instantiationService})`);
 	}
 
 	private readonly _onDidChangeTreeData = new vscode.EventEmitter<TreeItem | undefined | void>();
 	onDidChangeTreeData = this._onDidChangeTreeData.event;
 
 	getTreeItem(element: TreeItem): vscode.TreeItem | Thenable<vscode.TreeItem> {
+		req.debug(`>>> Entering getTreeItem(element=${element})`);
+		req.debug(`<<< Exiting getTreeItem(element=${element})`);
 		return element;
 	}
 
 	getChildren(element?: TreeItem | undefined): vscode.ProviderResult<TreeItem[]> {
 		if (element instanceof ChatPromptItem) {
+			req.debug(`>>> Entering getChildren(element=${element})`);
+			req.debug(`<<< Exiting getChildren(element=${element})`);
 			return element.children;
 		} else if (element) {
 			return [];
@@ -621,6 +671,7 @@ class ChatRequestProvider extends Disposable implements vscode.TreeDataProvider<
 				}
 
 				let prompt = tokenToPrompt.get(currReq.token);
+				req.debug(`getChildren(element=${element}): prompt → ${prompt}`);
 				if (!prompt) {
 					prompt = ChatPromptItem.create(currReq, currReq.token);
 					tokenToPrompt.set(currReq.token, prompt);
@@ -648,7 +699,9 @@ class ChatRequestProvider extends Disposable implements vscode.TreeDataProvider<
 				}
 
 				const currReqTreeItem = this.logToTreeItem(currReq);
+				req.debug(`getChildren(element=${element}): currReqTreeItem → ${currReqTreeItem}`);
 				const alreadyIncluded = prompt.children.find(existingChild => existingChild.id === currReqTreeItem.id);
+				req.debug(`getChildren(element=${element}): alreadyIncluded → ${alreadyIncluded}`);
 				if (!alreadyIncluded) {
 					prompt.children.push(currReqTreeItem);
 				}
@@ -677,6 +730,7 @@ class ChatRequestProvider extends Disposable implements vscode.TreeDataProvider<
 			case LoggedInfoKind.ToolCall:
 				return new ToolCallItem(r);
 			default:
+			req.debug(`<<< Exiting logToTreeItem(r=${r})`);
 				assertNever(r);
 		}
 	}
@@ -691,14 +745,19 @@ class ChatPromptItem extends vscode.TreeItem {
 	public override id: string | undefined;
 
 	public static create(info: LoggedInfo, request: CapturingToken) {
+		req.debug(`>>> Entering create(info=${info},request=${request})`);
 		const existing = ChatPromptItem.ids.get(info);
 		if (existing) {
+			req.debug(`create(info=${info},request=${request}): existing → ${existing}`);
 			return existing;
 		}
 
 		const item = new ChatPromptItem(request);
+		req.debug(`create(info=${info},request=${request}): item → ${item}`);
 		item.id = info.id + '-prompt';
 		ChatPromptItem.ids.set(info, item);
+		req.debug(`create(info=${info},request=${request}): item.id → ${item.id}`);
+		req.debug(`<<< Exiting create(info=${info},request=${request})`);
 		return item;
 	}
 
@@ -724,32 +783,42 @@ class ChatPromptItem extends vscode.TreeItem {
 	 */
 	public setMainEntry(info: ILoggedRequestInfo): void {
 		if (info.entry.type !== LoggedRequestKind.MarkdownContentRequest) {
+			req.debug(`>>> Entering setMainEntry(info=${info})`);
+			req.debug(`<<< Exiting setMainEntry(info=${info})`);
 			return;
 		}
 		this._mainEntryRef = info;
 		const resolvedIcon = resolveMarkdownIcon(info.entry);
+		req.debug(`setMainEntry(info=${info}): this._mainEntryRef → ${this._mainEntryRef}`);
+		req.debug(`setMainEntry(info=${info}): resolvedIcon → ${resolvedIcon}`);
 		this.iconPath = resolvedIcon !== undefined ? new vscode.ThemeIcon(resolvedIcon.id) : undefined;
 		this.command = {
 			command: 'vscode.open',
 			title: '',
 			arguments: [vscode.Uri.parse(ChatRequestScheme.buildUri({ kind: 'request', id: info.id }))]
 		};
+		req.debug(`setMainEntry(info=${info}): this.command → ${this.command}`);
 	}
 
 	public withFilteredChildren(filter: (child: TreeChildItem) => boolean): ChatPromptItem {
 		const item = new ChatPromptItem(this.token);
+		req.debug(`withFilteredChildren(filter=${filter}): item → ${item}`);
 		item.children = this.children.filter(filter);
 		item.id = this.id;
+		req.debug(`withFilteredChildren(filter=${filter}): item.id → ${item.id}`);
 		if (this._mainEntryRef) {
 			item.setMainEntry(this._mainEntryRef);
 		} else {
 			item.iconPath = this.iconPath;
+			req.debug(`withFilteredChildren(filter=${filter}): item.iconPath → ${item.iconPath}`);
+			req.debug(`withFilteredChildren(filter=${filter}): item.command → ${item.command}`);
 			item.command = this.command;
 		}
 		item.collapsibleState = item.children.length > 0
 			? vscode.TreeItemCollapsibleState.Expanded
 			: vscode.TreeItemCollapsibleState.None;
 		item._applyTokenSummary();
+		req.debug(`withFilteredChildren(filter=${filter}): item.collapsibleState → ${item.collapsibleState}`);
 		return item;
 	}
 
@@ -758,6 +827,8 @@ class ChatPromptItem extends vscode.TreeItem {
 		let cached = 0;
 		let output = 0;
 		let any = false;
+		req.debug(`_applyTokenSummary(): any → ${any}`);
+		req.debug('>>> Entering _applyTokenSummary()');
 		for (const child of this.children) {
 			if (!(child instanceof ChatRequestItem) || child.info.entry.type !== LoggedRequestKind.ChatMLSuccess) {
 				continue;
@@ -777,6 +848,7 @@ class ChatPromptItem extends vscode.TreeItem {
 		}
 		const fmt = (n: number) => n.toLocaleString('en-US');
 		const total = input + cached + output;
+		req.debug(`_applyTokenSummary(): total → ${total}`);
 		this.description = `[${fmt(total)}tks]`;
 		this.tooltip = `${this.label}\n\ttotal: ${fmt(total)}tks\n\tinput: ${fmt(input)}, cached: ${fmt(cached)}, output: ${fmt(output)}`;
 	}
@@ -789,6 +861,7 @@ class ToolCallItem extends vscode.TreeItem {
 	constructor(
 		readonly info: ILoggedToolCall
 	) {
+		req.debug(`>>> Entering constructor(info=${info})`);
 		// todo@connor4312: we should have flags from the renderer whether it dropped any messages and indicate that here
 		super(info.name, vscode.TreeItemCollapsibleState.None);
 		this.id = `${info.id}_${info.time}`;
@@ -799,6 +872,7 @@ class ToolCallItem extends vscode.TreeItem {
 			arguments: [vscode.Uri.parse(ChatRequestScheme.buildUri({ kind: 'request', id: info.id }))]
 		};
 		this.iconPath = new vscode.ThemeIcon('tools');
+		req.debug(`<<< Exiting constructor(info=${info})`);
 	}
 }
 
@@ -828,12 +902,16 @@ class ChatRequestItem extends vscode.TreeItem {
 
 		if (info.entry.type === LoggedRequestKind.MarkdownContentRequest) {
 			const resolvedIcon = resolveMarkdownIcon(info.entry);
+			req.debug(`constructor(info=${info}): resolvedIcon → ${resolvedIcon}`);
 			this.iconPath = resolvedIcon === undefined ? undefined : new vscode.ThemeIcon(resolvedIcon.id);
 			const startTimeStr = new Date(info.entry.startTimeMs).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+			req.debug(`constructor(info=${info}): startTimeStr → ${startTimeStr}`);
 			this.description = startTimeStr;
 		} else {
 			const durationMs = info.entry.endTime.getTime() - info.entry.startTime.getTime();
+			req.debug(`constructor(info=${info}): durationMs → ${durationMs}`);
 			const timeStr = `${durationMs.toLocaleString('en-US')}ms`;
+			req.debug(`constructor(info=${info}): timeStr → ${timeStr}`);
 			const startTimeStr = info.entry.startTime.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
 			const usage = info.entry.type === LoggedRequestKind.ChatMLSuccess ? info.entry.usage : undefined;
 			const totalTokensStr = usage ? `${tokenTotal(usage).toLocaleString('en-US')}tks` : '';
@@ -871,45 +949,55 @@ class LogTreeFilters extends Disposable {
 		@IVSCodeExtensionContext private readonly vscodeExtensionContext: IVSCodeExtensionContext,
 	) {
 		super();
+		req.debug(`>>> Entering constructor(vscodeExtensionContext=${vscodeExtensionContext})`);
 
 		this.setElementsShown(!vscodeExtensionContext.workspaceState.get(this.getStorageKey('elements')));
 		this.setToolsShown(!vscodeExtensionContext.workspaceState.get(this.getStorageKey('tools')));
 		this.setNesRequestsShown(!vscodeExtensionContext.workspaceState.get(this.getStorageKey('nesRequests')));
 		this.setGhostRequestsShown(!vscodeExtensionContext.workspaceState.get(this.getStorageKey('ghostRequests')));
+		req.debug(`<<< Exiting constructor(vscodeExtensionContext=${vscodeExtensionContext})`);
 	}
 
 	private getStorageKey(name: string): string {
+		req.debug(`>>> Entering getStorageKey(name=${name})`);
+		req.debug(`<<< Exiting getStorageKey(name=${name})`);
 		return `github.copilot.chat.debug.${name}Hidden`;
 	}
 
 	setElementsShown(value: boolean) {
+		req.debug(`>>> Entering setElementsShown(value=${value})`);
 		this._elementsShown = value;
 		this.setShown('elements', this._elementsShown);
 	}
 
 	setToolsShown(value: boolean) {
+		req.debug(`>>> Entering setToolsShown(value=${value})`);
 		this._toolsShown = value;
 		this.setShown('tools', this._toolsShown);
 	}
 
 	setNesRequestsShown(value: boolean) {
+		req.debug(`>>> Entering setNesRequestsShown(value=${value})`);
 		this._nesRequestsShown = value;
 		this.setShown('nesRequests', this._nesRequestsShown);
 	}
 
 	setGhostRequestsShown(value: boolean) {
+		req.debug(`>>> Entering setGhostRequestsShown(value=${value})`);
 		this._ghostRequestsShown = value;
 		this.setShown('ghostRequests', this._ghostRequestsShown);
 	}
 
 	itemIncluded(item: TreeItem): boolean {
 		if (item instanceof ChatPromptItem) {
+			req.debug(`>>> Entering itemIncluded(item=${item})`);
 			if (this.isNesRequest(item)) {
 				return this._nesRequestsShown;
 			}
 			if (this.isGhostRequest(item)) {
 				return this._ghostRequestsShown;
 			}
+			req.debug(`<<< Exiting itemIncluded(item=${item})`);
 			return true; // Always show chat prompt items
 		} else if (item instanceof ChatElementItem) {
 			return this._elementsShown;
@@ -932,7 +1020,9 @@ class LogTreeFilters extends Disposable {
 	private isGhostRequest(item: ChatPromptItem | ChatRequestItem): boolean {
 		let debugName: string;
 		if (item instanceof ChatPromptItem) {
+			req.debug(`>>> Entering isGhostRequest(item=${item})`);
 			assert(typeof item.label === 'string', 'ChatPromptItem label must be a string');
+			req.debug(`<<< Exiting isGhostRequest(item=${item})`);
 			debugName = item.label.toLowerCase();
 		} else {
 			debugName = item.info.entry.debugName.toLowerCase();
@@ -943,7 +1033,9 @@ class LogTreeFilters extends Disposable {
 	private isNesRequest(item: ChatPromptItem | ChatRequestItem): boolean {
 		let debugName: string;
 		if (item instanceof ChatPromptItem) {
+			req.debug(`>>> Entering isNesRequest(item=${item})`);
 			assert(typeof item.label === 'string', 'ChatPromptItem label must be a string');
+			req.debug(`<<< Exiting isNesRequest(item=${item})`);
 			debugName = item.label.toLowerCase();
 		} else {
 			debugName = item.info.entry.debugName.toLowerCase();
@@ -952,15 +1044,18 @@ class LogTreeFilters extends Disposable {
 	}
 
 	private setShown(name: string, value: boolean): void {
+		req.debug(`>>> Entering setShown(name=${name},value=${value})`);
 		vscode.commands.executeCommand('setContext', `github.copilot.chat.debug.${name}Hidden`, !value);
 		this.vscodeExtensionContext.workspaceState.update(this.getStorageKey(name), !value);
 		this._onDidChangeFilters.fire();
+		req.debug(`<<< Exiting setShown(name=${name},value=${value})`);
 	}
 }
 
 class LogTreeFilterCommands extends Disposable {
 	constructor(filters: LogTreeFilters) {
 		super();
+		req.debug(`>>> Entering constructor(filters=${filters})`);
 
 		this._register(vscode.commands.registerCommand('github.copilot.chat.debug.showElements', () => filters.setElementsShown(true)));
 		this._register(vscode.commands.registerCommand('github.copilot.chat.debug.hideElements', () => filters.setElementsShown(false)));
@@ -970,5 +1065,6 @@ class LogTreeFilterCommands extends Disposable {
 		this._register(vscode.commands.registerCommand('github.copilot.chat.debug.hideNesRequests', () => filters.setNesRequestsShown(false)));
 		this._register(vscode.commands.registerCommand('github.copilot.chat.debug.showGhostRequests', () => filters.setGhostRequestsShown(true)));
 		this._register(vscode.commands.registerCommand('github.copilot.chat.debug.hideGhostRequests', () => filters.setGhostRequestsShown(false)));
+		req.debug(`<<< Exiting constructor(filters=${filters})`);
 	}
 }

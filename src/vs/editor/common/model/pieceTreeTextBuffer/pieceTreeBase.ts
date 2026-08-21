@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -16,11 +17,14 @@ const AverageBufferSize = 65535;
 function createUintArray(arr: number[]): Uint32Array | Uint16Array {
 	let r;
 	if (arr[arr.length - 1] < 65536) {
+		consoleObservableLogger.debug(`>>> Entering createUintArray(arr=${arr})`);
+		consoleObservableLogger.debug(`<<< Exiting createUintArray(arr=${arr})`);
 		r = new Uint16Array(arr.length);
 	} else {
 		r = new Uint32Array(arr.length);
 	}
 	r.set(arr, 0);
+	consoleObservableLogger.debug(`createUintArray(arr=${arr}): r → ${r}`);
 	return r;
 }
 
@@ -39,8 +43,10 @@ export function createLineStartsFast(str: string, readonly: boolean = true): Uin
 	let rLength = 1;
 
 	for (let i = 0, len = str.length; i < len; i++) {
+		consoleObservableLogger.debug(`>>> Entering createLineStartsFast(str=${str},readonly=${readonly})`);
 		const chr = str.charCodeAt(i);
 
+		consoleObservableLogger.debug(`createLineStartsFast(str=${str},readonly=${readonly}): chr → ${chr}`);
 		if (chr === CharCode.CarriageReturn) {
 			if (i + 1 < len && str.charCodeAt(i + 1) === CharCode.LineFeed) {
 				// \r\n... case
@@ -52,6 +58,7 @@ export function createLineStartsFast(str: string, readonly: boolean = true): Uin
 			}
 		} else if (chr === CharCode.LineFeed) {
 			r[rLength++] = i + 1;
+		consoleObservableLogger.debug(`<<< Exiting createLineStartsFast(str=${str},readonly=${readonly})`);
 		}
 	}
 	if (readonly) {
@@ -64,12 +71,16 @@ export function createLineStartsFast(str: string, readonly: boolean = true): Uin
 export function createLineStarts(r: number[], str: string): LineStarts {
 	r.length = 0;
 	r[0] = 0;
+	consoleObservableLogger.debug(`createLineStarts(r=${r},str=${str}): r.length → ${r.length}`);
 	let rLength = 1;
 	let cr = 0, lf = 0, crlf = 0;
 	let isBasicASCII = true;
+	consoleObservableLogger.debug(`createLineStarts(r=${r},str=${str}): isBasicASCII → ${isBasicASCII}`);
 	for (let i = 0, len = str.length; i < len; i++) {
+		consoleObservableLogger.debug(`>>> Entering createLineStarts(r=${r},str=${str})`);
 		const chr = str.charCodeAt(i);
 
+		consoleObservableLogger.debug(`createLineStarts(r=${r},str=${str}): chr → ${chr}`);
 		if (chr === CharCode.CarriageReturn) {
 			if (i + 1 < len && str.charCodeAt(i + 1) === CharCode.LineFeed) {
 				// \r\n... case
@@ -90,9 +101,11 @@ export function createLineStarts(r: number[], str: string): LineStarts {
 					isBasicASCII = false;
 				}
 			}
+		consoleObservableLogger.debug(`<<< Exiting createLineStarts(r=${r},str=${str})`);
 		}
 	}
 	const result = new LineStarts(createUintArray(r), cr, lf, crlf, isBasicASCII);
+	consoleObservableLogger.debug(`createLineStarts(r=${r},str=${str}): result → ${result}`);
 	r.length = 0;
 
 	return result;
@@ -132,11 +145,15 @@ export class Piece {
 	readonly lineFeedCnt: number;
 
 	constructor(bufferIndex: number, start: BufferCursor, end: BufferCursor, lineFeedCnt: number, length: number) {
+		consoleObservableLogger.debug(`>>> Entering constructor(bufferIndex=${bufferIndex},start=${start},end=${end},lineFeedCnt=${lineFeedCnt},length=${length})`);
 		this.bufferIndex = bufferIndex;
+		consoleObservableLogger.debug(`>>> Entering constructor(buffer=${buffer},lineStarts=${lineStarts})`);
 		this.start = start;
 		this.end = end;
+		consoleObservableLogger.debug(`constructor(bufferIndex=${bufferIndex},start=${start},end=${end},lineFeedCnt=${lineFeedCnt},length=${length}): this.bufferIndex → ${this.bufferIndex}`);
 		this.lineFeedCnt = lineFeedCnt;
 		this.length = length;
+		consoleObservableLogger.debug(`constructor(limit=${limit}): this._limit → ${this._limit}`);
 	}
 }
 
@@ -147,6 +164,7 @@ export class StringBuffer {
 	constructor(buffer: string, lineStarts: Uint32Array | Uint16Array | number[]) {
 		this.buffer = buffer;
 		this.lineStarts = lineStarts;
+		consoleObservableLogger.debug(`constructor(buffer=${buffer},lineStarts=${lineStarts}): this.lineStarts → ${this.lineStarts}`);
 	}
 }
 
@@ -163,14 +181,19 @@ class PieceTreeSnapshot implements ITextSnapshot {
 	private readonly _BOM: string;
 
 	constructor(tree: PieceTreeBase, BOM: string) {
+		consoleObservableLogger.debug(`>>> Entering constructor(tree=${tree},BOM=${BOM})`);
 		this._pieces = [];
 		this._tree = tree;
 		this._BOM = BOM;
+		consoleObservableLogger.debug(`constructor(tree=${tree},BOM=${BOM}): this._pieces → ${this._pieces}`);
 		this._index = 0;
 		if (tree.root !== SENTINEL) {
+			consoleObservableLogger.debug(`constructor(tree=${tree},BOM=${BOM}): this._tree → ${this._tree}`);
 			tree.iterate(tree.root, node => {
 				if (node !== SENTINEL) {
+					consoleObservableLogger.debug(`constructor(tree=${tree},BOM=${BOM}): this._BOM → ${this._BOM}`);
 					this._pieces.push(node.piece);
+					consoleObservableLogger.debug(`<<< Exiting constructor(tree=${tree},BOM=${BOM})`);
 				}
 				return true;
 			});
@@ -209,8 +232,10 @@ class PieceTreeSearchCache {
 	private _cache: CacheEntry[];
 
 	constructor(limit: number) {
+		consoleObservableLogger.debug(`>>> Entering constructor(limit=${limit})`);
 		this._limit = limit;
 		this._cache = [];
+		consoleObservableLogger.debug(`constructor(limit=${limit}): this._cache → ${this._cache}`);
 	}
 
 	public get(offset: number): CacheEntry | null {
@@ -234,10 +259,12 @@ class PieceTreeSearchCache {
 	}
 
 	public set(nodePosition: CacheEntry) {
+		consoleObservableLogger.debug(`>>> Entering set(nodePosition=${nodePosition})`);
 		if (this._cache.length >= this._limit) {
 			this._cache.shift();
 		}
 		this._cache.push(nodePosition);
+		consoleObservableLogger.debug(`<<< Exiting set(nodePosition=${nodePosition})`);
 	}
 
 	public validate(offset: number) {
@@ -278,25 +305,35 @@ export class PieceTreeBase {
 	private _lastVisitedLine!: { lineNumber: number; value: string };
 
 	constructor(chunks: StringBuffer[], eol: '\r\n' | '\n', eolNormalized: boolean) {
+		consoleObservableLogger.debug(`>>> Entering constructor(chunks=${chunks},eol=${eol},eolNormalized=${eolNormalized})`);
 		this.create(chunks, eol, eolNormalized);
+		consoleObservableLogger.debug(`<<< Exiting constructor(chunks=${chunks},eol=${eol},eolNormalized=${eolNormalized})`);
 	}
 
 	create(chunks: StringBuffer[], eol: '\r\n' | '\n', eolNormalized: boolean) {
+		consoleObservableLogger.debug(`>>> Entering create(chunks=${chunks},eol=${eol},eolNormalized=${eolNormalized})`);
 		this._buffers = [
 			new StringBuffer('', [0])
 		];
 		this._lastChangeBufferPos = { line: 0, column: 0 };
+		consoleObservableLogger.debug(`create(chunks=${chunks},eol=${eol},eolNormalized=${eolNormalized}): this._buffers → ${this._buffers}`);
+		consoleObservableLogger.debug(`create(chunks=${chunks},eol=${eol},eolNormalized=${eolNormalized}): this._lastChangeBufferPos → ${this._lastChangeBufferPos}`);
 		this.root = SENTINEL;
 		this._lineCnt = 1;
 		this._length = 0;
+		consoleObservableLogger.debug(`create(chunks=${chunks},eol=${eol},eolNormalized=${eolNormalized}): this.root → ${this.root}`);
 		this._EOL = eol;
 		this._EOLLength = eol.length;
+		consoleObservableLogger.debug(`create(chunks=${chunks},eol=${eol},eolNormalized=${eolNormalized}): this._lineCnt → ${this._lineCnt}`);
 		this._EOLNormalized = eolNormalized;
 
+		consoleObservableLogger.debug(`create(chunks=${chunks},eol=${eol},eolNormalized=${eolNormalized}): this._length → ${this._length}`);
 		let lastNode: TreeNode | null = null;
 		for (let i = 0, len = chunks.length; i < len; i++) {
+			consoleObservableLogger.debug(`create(chunks=${chunks},eol=${eol},eolNormalized=${eolNormalized}): this._EOL → ${this._EOL}`);
 			if (chunks[i].buffer.length > 0) {
 				if (!chunks[i].lineStarts) {
+					consoleObservableLogger.debug(`create(chunks=${chunks},eol=${eol},eolNormalized=${eolNormalized}): this._EOLLength → ${this._EOLLength}`);
 					chunks[i].lineStarts = createLineStartsFast(chunks[i].buffer);
 				}
 
@@ -308,6 +345,8 @@ export class PieceTreeBase {
 					chunks[i].buffer.length
 				);
 				this._buffers.push(chunks[i]);
+				consoleObservableLogger.debug(`create(chunks=${chunks},eol=${eol},eolNormalized=${eolNormalized}): piece → ${piece}`);
+				consoleObservableLogger.debug(`create(chunks=${chunks},eol=${eol},eolNormalized=${eolNormalized}): this._EOLNormalized → ${this._EOLNormalized}`);
 				lastNode = this.rbInsertRight(lastNode, piece);
 			}
 		}
@@ -318,16 +357,21 @@ export class PieceTreeBase {
 	}
 
 	normalizeEOL(eol: '\r\n' | '\n') {
+		consoleObservableLogger.debug(`>>> Entering normalizeEOL(eol=${eol})`);
 		const averageBufferSize = AverageBufferSize;
 		const min = averageBufferSize - Math.floor(averageBufferSize / 3);
+		consoleObservableLogger.debug(`normalizeEOL(eol=${eol}): min → ${min}`);
 		const max = min * 2;
 
 		let tempChunk = '';
+		consoleObservableLogger.debug(`normalizeEOL(eol=${eol}): tempChunk → ${tempChunk}`);
 		let tempChunkLen = 0;
+		consoleObservableLogger.debug(`normalizeEOL(eol=${eol}): tempChunkLen → ${tempChunkLen}`);
 		const chunks: StringBuffer[] = [];
 
 		this.iterate(this.root, node => {
 			const str = this.getNodeContent(node);
+			consoleObservableLogger.debug(`normalizeEOL(eol=${eol}): str → ${str}`);
 			const len = str.length;
 			if (tempChunkLen <= min || tempChunkLen + len < max) {
 				tempChunk += str;
@@ -345,10 +389,12 @@ export class PieceTreeBase {
 
 		if (tempChunkLen > 0) {
 			const text = tempChunk.replace(/\r\n|\r|\n/g, eol);
+			consoleObservableLogger.debug(`normalizeEOL(eol=${eol}): text → ${text}`);
 			chunks.push(new StringBuffer(text, createLineStartsFast(text)));
 		}
 
 		this.create(chunks, eol, true);
+		consoleObservableLogger.debug(`<<< Exiting normalizeEOL(eol=${eol})`);
 	}
 
 	// #region Buffer API
@@ -688,10 +734,13 @@ export class PieceTreeBase {
 	}
 
 	public findMatchesInNode(node: TreeNode, searcher: Searcher, startLineNumber: number, startColumn: number, startCursor: BufferCursor, endCursor: BufferCursor, searchData: SearchData, captureMatches: boolean, limitResultCount: number, resultLen: number, result: FindMatch[]) {
+		consoleObservableLogger.debug(`>>> Entering findMatchesInNode(node=${node},searcher=${searcher},startLineNumber=${startLineNumber},startColumn=${startColumn},startCursor=${startCursor},endCursor=${endCursor},searchData=${searchData},captureMatches=${captureMatches},limitResultCount=${limitResultCount},resultLen=${resultLen},result=${result})`);
 		const buffer = this._buffers[node.piece.bufferIndex];
 		const startOffsetInBuffer = this.offsetInBuffer(node.piece.bufferIndex, node.piece.start);
+		consoleObservableLogger.debug(`findMatchesInNode(node=${node},searcher=${searcher},startLineNumber=${startLineNumber},startColumn=${startColumn},startCursor=${startCursor},endCursor=${endCursor},searchData=${searchData},captureMatches=${captureMatches},limitResultCount=${limitResultCount},resultLen=${resultLen},result=${result}): startOffsetInBuffer → ${startOffsetInBuffer}`);
 		const start = this.offsetInBuffer(node.piece.bufferIndex, startCursor);
 		const end = this.offsetInBuffer(node.piece.bufferIndex, endCursor);
+		consoleObservableLogger.debug(`findMatchesInNode(node=${node},searcher=${searcher},startLineNumber=${startLineNumber},startColumn=${startColumn},startCursor=${startCursor},endCursor=${endCursor},searchData=${searchData},captureMatches=${captureMatches},limitResultCount=${limitResultCount},resultLen=${resultLen},result=${result}): end → ${end}`);
 
 		let m: RegExpExecArray | null;
 		// Reset regex to search from the beginning
@@ -718,6 +767,7 @@ export class PieceTreeBase {
 				}
 				this.positionInBuffer(node, offsetInBuffer(m.index) - startOffsetInBuffer, ret);
 				const lineFeedCnt = this.getLineFeedCnt(node.piece.bufferIndex, startCursor, ret);
+				consoleObservableLogger.debug(`findMatchesInNode(node=${node},searcher=${searcher},startLineNumber=${startLineNumber},startColumn=${startColumn},startCursor=${startCursor},endCursor=${endCursor},searchData=${searchData},captureMatches=${captureMatches},limitResultCount=${limitResultCount},resultLen=${resultLen},result=${result}): lineFeedCnt → ${lineFeedCnt}`);
 				const retStartColumn = ret.line === startCursor.line ? ret.column - startCursor.column + startColumn : ret.column + 1;
 				const retEndColumn = retStartColumn + m[0].length;
 				result[resultLen++] = createFindMatch(new Range(startLineNumber + lineFeedCnt, retStartColumn, startLineNumber + lineFeedCnt, retEndColumn), m, captureMatches);
@@ -732,6 +782,7 @@ export class PieceTreeBase {
 
 		} while (m);
 
+		consoleObservableLogger.debug(`<<< Exiting findMatchesInNode(node=${node},searcher=${searcher},startLineNumber=${startLineNumber},startColumn=${startColumn},startCursor=${startCursor},endCursor=${endCursor},searchData=${searchData},captureMatches=${captureMatches},limitResultCount=${limitResultCount},resultLen=${resultLen},result=${result})`);
 		return resultLen;
 	}
 
@@ -1018,6 +1069,7 @@ export class PieceTreeBase {
 	}
 
 	private insertContentToNodeLeft(value: string, node: TreeNode) {
+		consoleObservableLogger.debug(`>>> Entering insertContentToNodeLeft(value=${value},node=${node})`);
 		// we are inserting content to the beginning of node
 		const nodesToDel: TreeNode[] = [];
 		if (this.shouldCheckCRLF() && this.endWithCR(value) && this.startWithLF(node)) {
@@ -1033,6 +1085,8 @@ export class PieceTreeBase {
 				piece.length - 1
 			);
 
+			consoleObservableLogger.debug(`insertContentToNodeLeft(value=${value},node=${node}): nPiece → ${nPiece}`);
+			consoleObservableLogger.debug(`insertContentToNodeLeft(value=${value},node=${node}): node.piece → ${node.piece}`);
 			node.piece = nPiece;
 
 			value += '\n';
@@ -1044,15 +1098,19 @@ export class PieceTreeBase {
 		}
 
 		const newPieces = this.createNewPieces(value);
+		consoleObservableLogger.debug(`insertContentToNodeLeft(value=${value},node=${node}): newPieces → ${newPieces}`);
 		let newNode = this.rbInsertLeft(node, newPieces[newPieces.length - 1]);
+		consoleObservableLogger.debug(`insertContentToNodeLeft(value=${value},node=${node}): newNode → ${newNode}`);
 		for (let k = newPieces.length - 2; k >= 0; k--) {
 			newNode = this.rbInsertLeft(newNode, newPieces[k]);
 		}
 		this.validateCRLFWithPrevNode(newNode);
 		this.deleteNodes(nodesToDel);
+		consoleObservableLogger.debug(`<<< Exiting insertContentToNodeLeft(value=${value},node=${node})`);
 	}
 
 	private insertContentToNodeRight(value: string, node: TreeNode) {
+		consoleObservableLogger.debug(`>>> Entering insertContentToNodeRight(value=${value},node=${node})`);
 		// we are inserting to the right of this node.
 		if (this.adjustCarriageReturnFromNext(value, node)) {
 			// move \n to the new node.
@@ -1060,14 +1118,18 @@ export class PieceTreeBase {
 		}
 
 		const newPieces = this.createNewPieces(value);
+		consoleObservableLogger.debug(`insertContentToNodeRight(value=${value},node=${node}): newPieces → ${newPieces}`);
 		const newNode = this.rbInsertRight(node, newPieces[0]);
+		consoleObservableLogger.debug(`insertContentToNodeRight(value=${value},node=${node}): newNode → ${newNode}`);
 		let tmpNode = newNode;
+		consoleObservableLogger.debug(`insertContentToNodeRight(value=${value},node=${node}): tmpNode → ${tmpNode}`);
 
 		for (let k = 1; k < newPieces.length; k++) {
 			tmpNode = this.rbInsertRight(tmpNode, newPieces[k]);
 		}
 
 		this.validateCRLFWithPrevNode(newNode);
+		consoleObservableLogger.debug(`<<< Exiting insertContentToNodeRight(value=${value},node=${node})`);
 	}
 
 	private positionInBuffer(node: TreeNode, remainder: number): BufferCursor;
@@ -1323,8 +1385,10 @@ export class PieceTreeBase {
 	}
 
 	private computeBufferMetadata() {
+		consoleObservableLogger.debug('>>> Entering computeBufferMetadata()');
 		let x = this.root;
 
+		consoleObservableLogger.debug(`computeBufferMetadata(): x → ${x}`);
 		let lfCnt = 1;
 		let len = 0;
 
@@ -1336,6 +1400,7 @@ export class PieceTreeBase {
 
 		this._lineCnt = lfCnt;
 		this._length = len;
+		consoleObservableLogger.debug(`computeBufferMetadata(): this._lineCnt → ${this._lineCnt}`);
 		this._searchCache.validate(this._length);
 	}
 
@@ -1358,6 +1423,7 @@ export class PieceTreeBase {
 	}
 
 	private getAccumulatedValue(node: TreeNode, index: number) {
+		consoleObservableLogger.debug(`>>> Entering getAccumulatedValue(node=${node},index=${index})`);
 		if (index < 0) {
 			return 0;
 		}
@@ -1367,18 +1433,23 @@ export class PieceTreeBase {
 		if (expectedLineStartIndex > piece.end.line) {
 			return lineStarts[piece.end.line] + piece.end.column - lineStarts[piece.start.line] - piece.start.column;
 		} else {
+			consoleObservableLogger.debug(`<<< Exiting getAccumulatedValue(node=${node},index=${index})`);
 			return lineStarts[expectedLineStartIndex] - lineStarts[piece.start.line] - piece.start.column;
 		}
 	}
 
 	private deleteNodeTail(node: TreeNode, pos: BufferCursor) {
+		consoleObservableLogger.debug(`>>> Entering deleteNodeTail(node=${node},pos=${pos})`);
 		const piece = node.piece;
 		const originalLFCnt = piece.lineFeedCnt;
 		const originalEndOffset = this.offsetInBuffer(piece.bufferIndex, piece.end);
+		consoleObservableLogger.debug(`deleteNodeTail(node=${node},pos=${pos}): originalEndOffset → ${originalEndOffset}`);
 
 		const newEnd = pos;
 		const newEndOffset = this.offsetInBuffer(piece.bufferIndex, newEnd);
+		consoleObservableLogger.debug(`deleteNodeTail(node=${node},pos=${pos}): newEndOffset → ${newEndOffset}`);
 		const newLineFeedCnt = this.getLineFeedCnt(piece.bufferIndex, piece.start, newEnd);
+		consoleObservableLogger.debug(`deleteNodeTail(node=${node},pos=${pos}): newLineFeedCnt → ${newLineFeedCnt}`);
 
 		const lf_delta = newLineFeedCnt - originalLFCnt;
 		const size_delta = newEndOffset - originalEndOffset;
@@ -1393,16 +1464,21 @@ export class PieceTreeBase {
 		);
 
 		updateTreeMetadata(this, node, size_delta, lf_delta);
+		consoleObservableLogger.debug(`<<< Exiting deleteNodeTail(node=${node},pos=${pos})`);
 	}
 
 	private deleteNodeHead(node: TreeNode, pos: BufferCursor) {
+		consoleObservableLogger.debug(`>>> Entering deleteNodeHead(node=${node},pos=${pos})`);
 		const piece = node.piece;
 		const originalLFCnt = piece.lineFeedCnt;
 		const originalStartOffset = this.offsetInBuffer(piece.bufferIndex, piece.start);
+		consoleObservableLogger.debug(`deleteNodeHead(node=${node},pos=${pos}): originalStartOffset → ${originalStartOffset}`);
 
 		const newStart = pos;
 		const newLineFeedCnt = this.getLineFeedCnt(piece.bufferIndex, newStart, piece.end);
+		consoleObservableLogger.debug(`deleteNodeHead(node=${node},pos=${pos}): newLineFeedCnt → ${newLineFeedCnt}`);
 		const newStartOffset = this.offsetInBuffer(piece.bufferIndex, newStart);
+		consoleObservableLogger.debug(`deleteNodeHead(node=${node},pos=${pos}): newStartOffset → ${newStartOffset}`);
 		const lf_delta = newLineFeedCnt - originalLFCnt;
 		const size_delta = originalStartOffset - newStartOffset;
 		const newLength = piece.length + size_delta;
@@ -1415,9 +1491,11 @@ export class PieceTreeBase {
 		);
 
 		updateTreeMetadata(this, node, size_delta, lf_delta);
+		consoleObservableLogger.debug(`<<< Exiting deleteNodeHead(node=${node},pos=${pos})`);
 	}
 
 	private shrinkNode(node: TreeNode, start: BufferCursor, end: BufferCursor) {
+		consoleObservableLogger.debug(`>>> Entering shrinkNode(node=${node},start=${start},end=${end})`);
 		const piece = node.piece;
 		const originalStartPos = piece.start;
 		const originalEndPos = piece.end;
@@ -1427,6 +1505,7 @@ export class PieceTreeBase {
 		const oldLFCnt = piece.lineFeedCnt;
 		const newEnd = start;
 		const newLineFeedCnt = this.getLineFeedCnt(piece.bufferIndex, piece.start, newEnd);
+		consoleObservableLogger.debug(`shrinkNode(node=${node},start=${start},end=${end}): newLineFeedCnt → ${newLineFeedCnt}`);
 		const newLength = this.offsetInBuffer(piece.bufferIndex, start) - this.offsetInBuffer(piece.bufferIndex, originalStartPos);
 
 		node.piece = new Piece(
@@ -1437,6 +1516,7 @@ export class PieceTreeBase {
 			newLength
 		);
 
+		consoleObservableLogger.debug(`shrinkNode(node=${node},start=${start},end=${end}): newLength → ${newLength}`);
 		updateTreeMetadata(this, node, newLength - oldLength, newLineFeedCnt - oldLFCnt);
 
 		// new right piece, end, originalEndPos
@@ -1448,8 +1528,10 @@ export class PieceTreeBase {
 			this.offsetInBuffer(piece.bufferIndex, originalEndPos) - this.offsetInBuffer(piece.bufferIndex, end)
 		);
 
+		consoleObservableLogger.debug(`shrinkNode(node=${node},start=${start},end=${end}): newPiece → ${newPiece}`);
 		const newNode = this.rbInsertRight(node, newPiece);
 		this.validateCRLFWithPrevNode(newNode);
+		consoleObservableLogger.debug(`shrinkNode(node=${node},start=${start},end=${end}): newNode → ${newNode}`);
 	}
 
 	private appendToNode(node: TreeNode, value: string): void {
@@ -1623,6 +1705,8 @@ export class PieceTreeBase {
 
 	// #region CRLF
 	private shouldCheckCRLF() {
+		consoleObservableLogger.debug('>>> Entering shouldCheckCRLF()');
+		consoleObservableLogger.debug('<<< Exiting shouldCheckCRLF()');
 		return !(this._EOLNormalized && this._EOL === '\n');
 	}
 
@@ -1663,24 +1747,31 @@ export class PieceTreeBase {
 	}
 
 	private validateCRLFWithPrevNode(nextNode: TreeNode) {
+		consoleObservableLogger.debug(`>>> Entering validateCRLFWithPrevNode(nextNode=${nextNode})`);
 		if (this.shouldCheckCRLF() && this.startWithLF(nextNode)) {
 			const node = nextNode.prev();
+			consoleObservableLogger.debug(`validateCRLFWithPrevNode(nextNode=${nextNode}): node → ${node}`);
 			if (this.endWithCR(node)) {
 				this.fixCRLF(node, nextNode);
+				consoleObservableLogger.debug(`<<< Exiting validateCRLFWithPrevNode(nextNode=${nextNode})`);
 			}
 		}
 	}
 
 	private validateCRLFWithNextNode(node: TreeNode) {
+		consoleObservableLogger.debug(`>>> Entering validateCRLFWithNextNode(node=${node})`);
 		if (this.shouldCheckCRLF() && this.endWithCR(node)) {
 			const nextNode = node.next();
+			consoleObservableLogger.debug(`validateCRLFWithNextNode(node=${node}): nextNode → ${nextNode}`);
 			if (this.startWithLF(nextNode)) {
 				this.fixCRLF(node, nextNode);
+				consoleObservableLogger.debug(`<<< Exiting validateCRLFWithNextNode(node=${node})`);
 			}
 		}
 	}
 
 	private fixCRLF(prev: TreeNode, next: TreeNode) {
+		consoleObservableLogger.debug(`>>> Entering fixCRLF(prev=${prev},next=${next})`);
 		const nodesToDel: TreeNode[] = [];
 		// update node
 		const lineStarts = this._buffers[prev.piece.bufferIndex].lineStarts;
@@ -1720,6 +1811,7 @@ export class PieceTreeBase {
 			newLength
 		);
 
+		consoleObservableLogger.debug(`fixCRLF(prev=${prev},next=${next}): newLineFeedCnt → ${newLineFeedCnt}`);
 		updateTreeMetadata(this, next, -1, -1);
 		if (next.piece.length === 0) {
 			nodesToDel.push(next);
@@ -1727,11 +1819,13 @@ export class PieceTreeBase {
 
 		// create new piece which contains \r\n
 		const pieces = this.createNewPieces('\r\n');
+		consoleObservableLogger.debug(`fixCRLF(prev=${prev},next=${next}): pieces → ${pieces}`);
 		this.rbInsertRight(prev, pieces[0]);
 		// delete empty nodes
 
 		for (let i = 0; i < nodesToDel.length; i++) {
 			rbDelete(this, nodesToDel[i]);
+			consoleObservableLogger.debug(`<<< Exiting fixCRLF(prev=${prev},next=${next})`);
 		}
 	}
 
@@ -1786,22 +1880,30 @@ export class PieceTreeBase {
 	}
 
 	private getNodeContent(node: TreeNode) {
+		consoleObservableLogger.debug(`>>> Entering getNodeContent(node=${node})`);
 		if (node === SENTINEL) {
 			return '';
 		}
 		const buffer = this._buffers[node.piece.bufferIndex];
 		const piece = node.piece;
 		const startOffset = this.offsetInBuffer(piece.bufferIndex, piece.start);
+		consoleObservableLogger.debug(`getNodeContent(node=${node}): startOffset → ${startOffset}`);
 		const endOffset = this.offsetInBuffer(piece.bufferIndex, piece.end);
+		consoleObservableLogger.debug(`getNodeContent(node=${node}): endOffset → ${endOffset}`);
 		const currentContent = buffer.buffer.substring(startOffset, endOffset);
+		consoleObservableLogger.debug(`getNodeContent(node=${node}): currentContent → ${currentContent}`);
 		return currentContent;
 	}
 
 	getPieceContent(piece: Piece) {
+		consoleObservableLogger.debug(`>>> Entering getPieceContent(piece=${piece})`);
 		const buffer = this._buffers[piece.bufferIndex];
 		const startOffset = this.offsetInBuffer(piece.bufferIndex, piece.start);
+		consoleObservableLogger.debug(`getPieceContent(piece=${piece}): startOffset → ${startOffset}`);
 		const endOffset = this.offsetInBuffer(piece.bufferIndex, piece.end);
+		consoleObservableLogger.debug(`getPieceContent(piece=${piece}): endOffset → ${endOffset}`);
 		const currentContent = buffer.buffer.substring(startOffset, endOffset);
+		consoleObservableLogger.debug(`getPieceContent(piece=${piece}): currentContent → ${currentContent}`);
 		return currentContent;
 	}
 

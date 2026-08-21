@@ -15,6 +15,7 @@ import { StateComponents } from '../../../../../../platform/agentHost/common/sta
 import { type IAgentSubscription } from '../../../../../../platform/agentHost/common/state/agentSubscription.js';
 import { isUntitledChatSession } from '../../../common/model/chatUri.js';
 import type { IChatWidget } from '../../chat.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { AgentHostChatInputPicker, isClaimedByDedicatedPicker } from './agentHostChatInputPicker.js';
 import { IAgentHostSessionWorkingDirectoryResolver } from './agentHostSessionWorkingDirectoryResolver.js';
 import { IAgentHostNewSessionFolderService } from './agentHostNewSessionFolderService.js';
@@ -72,20 +73,25 @@ export class AgentHostGenericConfigChips extends Disposable {
 	}
 
 	render(container: HTMLElement): void {
+		consoleObservableLogger.debug(`>>> Entering render(container=${container})`);
 		this._container = container;
 		this._sync();
+		consoleObservableLogger.debug(`render(container=${container}): this._container → ${this._container}`);
 	}
 
 	private _reattach(): void {
 		const sessionResource = this._widget.viewModel?.sessionResource;
 		const provisionalBackend = sessionResource ? this._provisional.get(sessionResource) : undefined;
+		consoleObservableLogger.debug(`_reattach(): provisionalBackend → ${provisionalBackend}`);
 		const backendSession = provisionalBackend
 			?? (sessionResource ? toAgentHostBackendSessionUri(sessionResource) : undefined);
 
 		if (!sessionResource || !backendSession) {
+			consoleObservableLogger.debug('>>> Entering _reattach()');
 			this._subRef.clear();
 			this._initialResolved = undefined;
 			this._cancelInitialResolve();
+			consoleObservableLogger.debug(`_reattach(): this._initialResolved → ${this._initialResolved}`);
 			this._sync();
 			return;
 		}
@@ -111,16 +117,20 @@ export class AgentHostGenericConfigChips extends Disposable {
 			dispose: () => { listener.dispose(); ref.dispose(); },
 		};
 		this._sync();
+		consoleObservableLogger.debug(`_reattach(): listener → ${listener}`);
 	}
 
 	private _cancelInitialResolve(): void {
+		consoleObservableLogger.debug('>>> Entering _cancelInitialResolve()');
 		this._initialResolveCts.value?.cancel();
 		this._initialResolveCts.clear();
+		consoleObservableLogger.debug('<<< Exiting _cancelInitialResolve()');
 	}
 
 	private async _refreshInitialResolved(sessionResource: URI, backendSession: URI): Promise<void> {
 		this._initialResolveCts.value?.cancel();
 		const cts = new CancellationTokenSource();
+		consoleObservableLogger.debug(`_refreshInitialResolved(sessionResource=${sessionResource},backendSession=${backendSession}): cts → ${cts}`);
 		this._initialResolveCts.value = cts;
 		try {
 			const result = await this._agentHostService.resolveSessionConfig({
@@ -128,10 +138,16 @@ export class AgentHostGenericConfigChips extends Disposable {
 				workingDirectory: this._readWorkingDirectory(),
 			});
 			if (cts.token.isCancellationRequested || this._widget.viewModel?.sessionResource?.toString() !== sessionResource.toString()) {
+				consoleObservableLogger.debug(`>>> Entering _refreshInitialResolved(sessionResource=${sessionResource},backendSession=${backendSession})`);
+				consoleObservableLogger.debug('>>> Entering _readWorkingDirectory()');
+				consoleObservableLogger.debug('<<< Exiting _readWorkingDirectory()');
+				consoleObservableLogger.error(`Exception in _refreshInitialResolved(sessionResource=${sessionResource},backendSession=${backendSession}): (no error binding)`);
+				consoleObservableLogger.debug(`<<< Exiting _refreshInitialResolved(sessionResource=${sessionResource},backendSession=${backendSession})`);
 				return;
 			}
 			this._initialResolved = { sessionResource, result };
 			this._sync();
+			consoleObservableLogger.debug(`_refreshInitialResolved(sessionResource=${sessionResource},backendSession=${backendSession}): this._initialResolved → ${this._initialResolved}`);
 		} catch {
 			// Best-effort.
 		}
@@ -153,11 +169,14 @@ export class AgentHostGenericConfigChips extends Disposable {
 	private _readSchemaProperties(): readonly [string, SessionConfigPropertySchema][] | undefined {
 		const sessionResource = this._widget.viewModel?.sessionResource;
 		if (this._subRef.value) {
+			consoleObservableLogger.debug('>>> Entering _readSchemaProperties()');
 			const state = this._subRef.value.sub.value;
 			if (!state || state instanceof Error || !state.config) {
 				return undefined;
 			}
 			const overlay = sessionResource ? this._provisional.getResolvedConfig(sessionResource) : undefined;
+			consoleObservableLogger.debug(`_readSchemaProperties(): overlay → ${overlay}`);
+			consoleObservableLogger.debug('<<< Exiting _readSchemaProperties()');
 			return Object.entries((overlay?.schema ?? state.config.schema).properties);
 		}
 		if (this._initialResolved && sessionResource && this._initialResolved.sessionResource.toString() === sessionResource.toString()) {
@@ -168,10 +187,14 @@ export class AgentHostGenericConfigChips extends Disposable {
 
 	private _sync(): void {
 		if (!this._container) {
+			consoleObservableLogger.debug('>>> Entering _sync()');
+			consoleObservableLogger.debug('<<< Exiting _sync()');
 			return;
 		}
 		const entries = this._readSchemaProperties();
+		consoleObservableLogger.debug(`_sync(): entries → ${entries}`);
 		const desired = new Set<string>();
+		consoleObservableLogger.debug(`_sync(): desired → ${desired}`);
 		if (entries) {
 			for (const [property, schema] of entries) {
 				if (isClaimedByDedicatedPicker(property, schema)) {
@@ -195,11 +218,13 @@ export class AgentHostGenericConfigChips extends Disposable {
 				continue;
 			}
 			const chip = this._instantiationService.createInstance(AgentHostChatInputPicker, this._widget, property);
+			consoleObservableLogger.debug(`_sync(): chip → ${chip}`);
 			// `chat-input-picker-item` matches the class that
 			// `ChatInputPickerActionViewItem` applies to the dedicated
 			// chips' container — required so the secondary-toolbar styling
 			// in `chat.css` (height, padding, chevron) applies here too.
 			const slot = dom.append(this._container, dom.$('.agent-host-generic-chip-slot.chat-input-picker-item'));
+			consoleObservableLogger.debug(`_sync(): slot → ${slot}`);
 			chip.render(slot);
 			this._chips.set(property, {
 				dispose: () => {

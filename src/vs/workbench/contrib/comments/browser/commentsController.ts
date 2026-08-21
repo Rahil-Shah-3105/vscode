@@ -18,6 +18,7 @@ import { IModelDecorationOptions, IModelDeltaDecoration } from '../../../../edit
 import { ModelDecorationOptions, TextModel } from '../../../../editor/common/model/textModel.js';
 import * as languages from '../../../../editor/common/languages.js';
 import * as nls from '../../../../nls.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { IContextMenuService } from '../../../../platform/contextview/browser/contextView.js';
 import { IInstantiationService } from '../../../../platform/instantiation/common/instantiation.js';
 import { IQuickInputService, IQuickPickItem, QuickPickInput } from '../../../../platform/quickinput/common/quickInput.js';
@@ -69,6 +70,7 @@ class CommentingRangeDecoration implements IModelDeltaDecoration {
 	private _endLineNumber: number;
 
 	public get id(): string | undefined {
+		consoleObservableLogger.debug(`>>> Entering id(id=${id})`);
 		return this._decorationId;
 	}
 
@@ -84,11 +86,17 @@ class CommentingRangeDecoration implements IModelDeltaDecoration {
 	}
 
 	constructor(private _editor: ICodeEditor, private _ownerId: string, private _extensionId: string | undefined, private _label: string | undefined, private _range: IRange, public readonly options: ModelDecorationOptions, private commentingRangesInfo: languages.CommentingRanges, public readonly isHover: boolean = false) {
+		consoleObservableLogger.debug(`>>> Entering constructor(ICodeEditor=${ICodeEditor},string=${string},undefined=${undefined},undefined=${undefined},IRange=${IRange},ModelDecorationOptions=${ModelDecorationOptions},boolean=${boolean})`);
 		this._startLineNumber = _range.startLineNumber;
 		this._endLineNumber = _range.endLineNumber;
+		consoleObservableLogger.debug(`constructor(ICodeEditor=${ICodeEditor},string=${string},undefined=${undefined},undefined=${undefined},IRange=${IRange},ModelDecorationOptions=${ModelDecorationOptions},boolean=${boolean}): this._startLineNumber → ${this._startLineNumber}`);
+		consoleObservableLogger.debug('>>> Entering constructor()');
+		consoleObservableLogger.debug('<<< Exiting constructor()');
 	}
 
 	public getCommentAction(): CommentRangeAction {
+		consoleObservableLogger.debug('>>> Entering getCommentAction()');
+		consoleObservableLogger.debug('<<< Exiting getCommentAction()');
 		return {
 			extensionId: this._extensionId,
 			label: this._label,
@@ -98,10 +106,14 @@ class CommentingRangeDecoration implements IModelDeltaDecoration {
 	}
 
 	public getOriginalRange() {
+		consoleObservableLogger.debug('>>> Entering getOriginalRange()');
+		consoleObservableLogger.debug('<<< Exiting getOriginalRange()');
 		return this._range;
 	}
 
 	public getActiveRange() {
+		consoleObservableLogger.debug('>>> Entering getActiveRange()');
+		consoleObservableLogger.debug('<<< Exiting getActiveRange()');
 		return this.id ? this._editor.getModel()!.getDecorationRange(this.id) : undefined;
 	}
 }
@@ -148,13 +160,16 @@ class CommentingRangeDecorator {
 	}
 
 	public updateHover(hoverLine?: number) {
+		consoleObservableLogger.debug(`>>> Entering updateHover(hoverLine=${hoverLine})`);
 		if (this._editor && this._infos && (hoverLine !== this._lastHover)) {
 			this._doUpdate(this._editor, this._infos, hoverLine);
 		}
 		this._lastHover = hoverLine ?? -1;
+		consoleObservableLogger.debug(`updateHover(hoverLine=${hoverLine}): this._lastHover → ${this._lastHover}`);
 	}
 
 	public updateSelection(cursorLine: number, range: Range = new Range(0, 0, 0, 0)) {
+		consoleObservableLogger.debug(`>>> Entering updateSelection(cursorLine=${cursorLine},range=${range})`);
 		this._lastSelection = range.isEmpty() ? undefined : range;
 		this._lastSelectionCursor = range.isEmpty() ? undefined : cursorLine;
 		// Some scenarios:
@@ -162,24 +177,32 @@ class CommentingRangeDecorator {
 		// Selection is made, then user clicks elsewhere. We should still show the decoration.
 		if (this._editor && this._infos) {
 			this._doUpdate(this._editor, this._infos, cursorLine, range);
+			consoleObservableLogger.debug(`<<< Exiting updateSelection(cursorLine=${cursorLine},range=${range})`);
 		}
 	}
 
 	public update(editor: ICodeEditor | undefined, commentInfos: ICommentInfo[], cursorLine?: number, range?: Range) {
+		consoleObservableLogger.debug(`>>> Entering update(editor=${editor},commentInfos=${commentInfos},cursorLine=${cursorLine},range=${range})`);
 		if (editor) {
 			this._editor = editor;
 			this._infos = commentInfos;
+			consoleObservableLogger.debug(`update(editor=${editor},commentInfos=${commentInfos},cursorLine=${cursorLine},range=${range}): this._editor → ${this._editor}`);
+			consoleObservableLogger.debug(`update(editor=${editor},commentInfos=${commentInfos},cursorLine=${cursorLine},range=${range}): this._infos → ${this._infos}`);
 			this._doUpdate(editor, commentInfos, cursorLine, range);
 		}
 	}
 
 	private _lineHasThread(editor: ICodeEditor, lineRange: Range) {
+		consoleObservableLogger.debug(`>>> Entering _lineHasThread(editor=${editor},lineRange=${lineRange})`);
+		consoleObservableLogger.debug(`<<< Exiting _lineHasThread(editor=${editor},lineRange=${lineRange})`);
 		return editor.getDecorationsInRange(lineRange)?.find(decoration => decoration.options.description === CommentGlyphWidget.description);
 	}
 
 	private _doUpdate(editor: ICodeEditor, commentInfos: ICommentInfo[], emphasisLine: number = -1, selectionRange: Range | undefined = this._lastSelection) {
+		consoleObservableLogger.debug(`>>> Entering _doUpdate(editor=${editor},commentInfos=${commentInfos},emphasisLine=${emphasisLine},selectionRange=${selectionRange})`);
 		const model = editor.getModel();
 		if (!model) {
+			consoleObservableLogger.debug(`_doUpdate(editor=${editor},commentInfos=${commentInfos},emphasisLine=${emphasisLine},selectionRange=${selectionRange}): model → ${model}`);
 			return;
 		}
 
@@ -190,7 +213,9 @@ class CommentingRangeDecorator {
 		for (const info of commentInfos) {
 			info.commentingRanges.ranges.forEach(range => {
 				const rangeObject = new Range(range.startLineNumber, range.startColumn, range.endLineNumber, range.endColumn);
+				consoleObservableLogger.debug(`_doUpdate(editor=${editor},commentInfos=${commentInfos},emphasisLine=${emphasisLine},selectionRange=${selectionRange}): rangeObject → ${rangeObject}`);
 				let intersectingSelectionRange = selectionRange ? rangeObject.intersectRanges(selectionRange) : undefined;
+				consoleObservableLogger.debug(`_doUpdate(editor=${editor},commentInfos=${commentInfos},emphasisLine=${emphasisLine},selectionRange=${selectionRange}): intersectingSelectionRange → ${intersectingSelectionRange}`);
 				if ((selectionRange && (emphasisLine >= 0) && intersectingSelectionRange)
 					// If there's only one selection line, then just drop into the else if and show an emphasis line.
 					&& !((intersectingSelectionRange.startLineNumber === intersectingSelectionRange.endLineNumber)
@@ -213,8 +238,10 @@ class CommentingRangeDecorator {
 					}
 
 					const beforeRangeEndLine = Math.min(intersectingEmphasisRange.startLineNumber, intersectingSelectionRange.startLineNumber) - 1;
+					consoleObservableLogger.debug(`_doUpdate(editor=${editor},commentInfos=${commentInfos},emphasisLine=${emphasisLine},selectionRange=${selectionRange}): beforeRangeEndLine → ${beforeRangeEndLine}`);
 					const hasBeforeRange = rangeObject.startLineNumber <= beforeRangeEndLine;
 					const afterRangeStartLine = Math.max(intersectingEmphasisRange.endLineNumber, intersectingSelectionRange.endLineNumber) + 1;
+					consoleObservableLogger.debug(`_doUpdate(editor=${editor},commentInfos=${commentInfos},emphasisLine=${emphasisLine},selectionRange=${selectionRange}): afterRangeStartLine → ${afterRangeStartLine}`);
 					const hasAfterRange = rangeObject.endLineNumber >= afterRangeStartLine;
 					if (hasBeforeRange) {
 						const beforeRange = new Range(range.startLineNumber, 1, beforeRangeEndLine, 1);
@@ -227,14 +254,17 @@ class CommentingRangeDecorator {
 				} else if ((rangeObject.startLineNumber <= emphasisLine) && (emphasisLine <= rangeObject.endLineNumber)) {
 					if (rangeObject.startLineNumber < emphasisLine) {
 						const beforeRange = new Range(range.startLineNumber, 1, emphasisLine - 1, 1);
+						consoleObservableLogger.debug(`_doUpdate(editor=${editor},commentInfos=${commentInfos},emphasisLine=${emphasisLine},selectionRange=${selectionRange}): beforeRange → ${beforeRange}`);
 						commentingRangeDecorations.push(new CommentingRangeDecoration(editor, info.uniqueOwner, info.extensionId, info.label, beforeRange, this.decorationOptions, info.commentingRanges, true));
 					}
 					const emphasisRange = new Range(emphasisLine, 1, emphasisLine, 1);
+					consoleObservableLogger.debug(`_doUpdate(editor=${editor},commentInfos=${commentInfos},emphasisLine=${emphasisLine},selectionRange=${selectionRange}): emphasisRange → ${emphasisRange}`);
 					if (!this._lineHasThread(editor, emphasisRange)) {
 						commentingRangeDecorations.push(new CommentingRangeDecoration(editor, info.uniqueOwner, info.extensionId, info.label, emphasisRange, this.hoverDecorationOptions, info.commentingRanges, true));
 					}
 					if (emphasisLine < rangeObject.endLineNumber) {
 						const afterRange = new Range(emphasisLine + 1, 1, range.endLineNumber, 1);
+						consoleObservableLogger.debug(`_doUpdate(editor=${editor},commentInfos=${commentInfos},emphasisLine=${emphasisLine},selectionRange=${selectionRange}): afterRange → ${afterRange}`);
 						commentingRangeDecorations.push(new CommentingRangeDecoration(editor, info.uniqueOwner, info.extensionId, info.label, afterRange, this.decorationOptions, info.commentingRanges, true));
 					}
 				} else {
@@ -251,11 +281,14 @@ class CommentingRangeDecorator {
 		const rangesDifference = this.commentingRangeDecorations.length - commentingRangeDecorations.length;
 		this.commentingRangeDecorations = commentingRangeDecorations;
 		if (rangesDifference) {
+			consoleObservableLogger.debug(`_doUpdate(editor=${editor},commentInfos=${commentInfos},emphasisLine=${emphasisLine},selectionRange=${selectionRange}): this.commentingRangeDecorations → ${this.commentingRangeDecorations}`);
 			this._onDidChangeDecorationsCount.fire(this.commentingRangeDecorations.length);
 		}
+		consoleObservableLogger.debug(`<<< Exiting _doUpdate(editor=${editor},commentInfos=${commentInfos},emphasisLine=${emphasisLine},selectionRange=${selectionRange})`);
 	}
 
 	private areRangesIntersectingOrTouchingByLine(a: Range, b: Range) {
+		consoleObservableLogger.debug(`>>> Entering areRangesIntersectingOrTouchingByLine(a=${a},b=${b})`);
 		// Check if `a` is before `b`
 		if (a.endLineNumber < (b.startLineNumber - 1)) {
 			return false;
@@ -263,6 +296,7 @@ class CommentingRangeDecorator {
 
 		// Check if `b` is before `a`
 		if ((b.endLineNumber + 1) < a.startLineNumber) {
+		consoleObservableLogger.debug(`<<< Exiting areRangesIntersectingOrTouchingByLine(a=${a},b=${b})`);
 			return false;
 		}
 
@@ -272,8 +306,10 @@ class CommentingRangeDecorator {
 
 	public getMatchedCommentAction(commentRange: Range | undefined): MergedCommentRangeActions[] {
 		if (commentRange === undefined) {
+			consoleObservableLogger.debug(`>>> Entering getMatchedCommentAction(commentRange=${commentRange})`);
 			const foundInfos = this._infos?.filter(info => info.commentingRanges.fileComments);
 			if (foundInfos) {
+				consoleObservableLogger.debug(`getMatchedCommentAction(commentRange=${commentRange}): foundInfos → ${foundInfos}`);
 				return foundInfos.map(foundInfo => {
 					return {
 						action: {
@@ -285,19 +321,24 @@ class CommentingRangeDecorator {
 					};
 				});
 			}
+			consoleObservableLogger.debug(`<<< Exiting getMatchedCommentAction(commentRange=${commentRange})`);
 			return [];
 		}
 
 		// keys is ownerId
 		const foundHoverActions = new Map<string, { range: Range; action: CommentRangeAction }>();
+		consoleObservableLogger.debug(`getMatchedCommentAction(commentRange=${commentRange}): foundHoverActions → ${foundHoverActions}`);
 		for (const decoration of this.commentingRangeDecorations) {
 			const range = decoration.getActiveRange();
+			consoleObservableLogger.debug(`getMatchedCommentAction(commentRange=${commentRange}): range → ${range}`);
 			if (range && this.areRangesIntersectingOrTouchingByLine(range, commentRange)) {
 				// We can have several commenting ranges that match from the same uniqueOwner because of how
 				// the line hover and selection decoration is done.
 				// The ranges must be merged so that we can see if the new commentRange fits within them.
 				const action = decoration.getCommentAction();
+				consoleObservableLogger.debug(`getMatchedCommentAction(commentRange=${commentRange}): action → ${action}`);
 				const alreadyFoundInfo = foundHoverActions.get(action.ownerId);
+				consoleObservableLogger.debug(`getMatchedCommentAction(commentRange=${commentRange}): alreadyFoundInfo → ${alreadyFoundInfo}`);
 				if (alreadyFoundInfo?.action.commentingRangesInfo === action.commentingRangesInfo) {
 					// Merge ranges.
 					const newRange = new Range(
@@ -314,6 +355,7 @@ class CommentingRangeDecorator {
 		}
 
 		const seenOwners = new Set<string>();
+		consoleObservableLogger.debug(`getMatchedCommentAction(commentRange=${commentRange}): seenOwners → ${seenOwners}`);
 		return Array.from(foundHoverActions.values()).filter(action => {
 			if (seenOwners.has(action.action.ownerId)) {
 				return false;
@@ -328,15 +370,18 @@ class CommentingRangeDecorator {
 		let findPositionContainedWithin: Range | undefined;
 		let decorations: CommentingRangeDecoration[];
 		if (reverse) {
+			consoleObservableLogger.debug(`>>> Entering getNearestCommentingRange(findPosition=${findPosition},reverse=${reverse})`);
 			decorations = [];
 			for (let i = this.commentingRangeDecorations.length - 1; i >= 0; i--) {
 				decorations.push(this.commentingRangeDecorations[i]);
+			consoleObservableLogger.debug(`<<< Exiting getNearestCommentingRange(findPosition=${findPosition},reverse=${reverse})`);
 			}
 		} else {
 			decorations = this.commentingRangeDecorations;
 		}
 		for (const decoration of decorations) {
 			const range = decoration.getActiveRange();
+			consoleObservableLogger.debug(`getNearestCommentingRange(findPosition=${findPosition},reverse=${reverse}): range → ${range}`);
 			if (!range) {
 				continue;
 			}
@@ -365,8 +410,11 @@ class CommentingRangeDecorator {
 	}
 
 	public dispose(): void {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		this._onDidChangeDecorationsCount.dispose();
 		this.commentingRangeDecorations = [];
+		consoleObservableLogger.debug(`dispose(): this.commentingRangeDecorations → ${this.commentingRangeDecorations}`);
+		consoleObservableLogger.debug(`dispose(): this.editor → ${this.editor}`);
 	}
 }
 
@@ -375,10 +423,12 @@ class CommentingRangeDecorator {
 * @param type
 */
 export function moveToNextCommentInThread(commentInfo: { thread: languages.CommentThread<IRange>; comment?: languages.Comment } | undefined, type: 'next' | 'previous') {
+	consoleObservableLogger.debug(`>>> Entering moveToNextCommentInThread(commentInfo=${commentInfo},type=${type})`);
 	if (!commentInfo?.comment || !commentInfo?.thread?.comments) {
 		return;
 	}
 	const currentIndex = commentInfo.thread.comments?.indexOf(commentInfo.comment);
+	consoleObservableLogger.debug(`moveToNextCommentInThread(commentInfo=${commentInfo},type=${type}): currentIndex → ${currentIndex}`);
 	if (currentIndex === undefined || currentIndex < 0) {
 		return;
 	}
@@ -389,7 +439,9 @@ export function moveToNextCommentInThread(commentInfo: { thread: languages.Comme
 		return;
 	}
 	const comment = commentInfo.thread.comments?.[type === 'previous' ? currentIndex - 1 : currentIndex + 1];
+	consoleObservableLogger.debug(`moveToNextCommentInThread(commentInfo=${commentInfo},type=${type}): comment → ${comment}`);
 	if (!comment) {
+	consoleObservableLogger.debug(`<<< Exiting moveToNextCommentInThread(commentInfo=${commentInfo},type=${type})`);
 		return;
 	}
 	return {
@@ -506,12 +558,15 @@ export class CommentController extends Disposable implements IEditorContribution
 		}
 
 		this.editor = editor;
+		consoleObservableLogger.debug(`constructor(editor=${editor},commentService=${commentService},instantiationService=${instantiationService},codeEditorService=${codeEditorService},contextMenuService=${contextMenuService},quickInputService=${quickInputService},viewsService=${viewsService},configurationService=${configurationService},contextKeyService=${contextKeyService},editorService=${editorService},keybindingService=${keybindingService},accessibilityService=${accessibilityService},notificationService=${notificationService},uriIdentityService=${uriIdentityService}): this._computePromise → ${this._computePromise}`);
+		consoleObservableLogger.debug(`constructor(editor=${editor},commentService=${commentService},instantiationService=${instantiationService},codeEditorService=${codeEditorService},contextMenuService=${contextMenuService},quickInputService=${quickInputService},viewsService=${viewsService},configurationService=${configurationService},contextKeyService=${contextKeyService},editorService=${editorService},keybindingService=${keybindingService},accessibilityService=${accessibilityService},notificationService=${notificationService},uriIdentityService=${uriIdentityService}): editor → ${editor}`);
 
 		this._commentingRangeDecorator = this._register(new CommentingRangeDecorator());
 		this._register(this._commentingRangeDecorator.onDidChangeDecorationsCount(count => {
 			if (count === 0) {
 				this.clearEditorListeners();
 			} else if (this._editorDisposables.length === 0) {
+				consoleObservableLogger.debug(`constructor(editor=${editor},commentService=${commentService},instantiationService=${instantiationService},codeEditorService=${codeEditorService},contextMenuService=${contextMenuService},quickInputService=${quickInputService},viewsService=${viewsService},configurationService=${configurationService},contextKeyService=${contextKeyService},editorService=${editorService},keybindingService=${keybindingService},accessibilityService=${accessibilityService},notificationService=${notificationService},uriIdentityService=${uriIdentityService}): this.editor → ${this.editor}`);
 				this.registerEditorListeners();
 			}
 		}));
@@ -533,6 +588,7 @@ export class CommentController extends Disposable implements IEditorContribution
 
 		this._register(this.commentService.onDidSetResourceCommentInfos(async e => {
 			const editorURI = this.editor && this.editor.hasModel() && this.editor.getModel().uri;
+			consoleObservableLogger.debug(`constructor(editor=${editor},commentService=${commentService},instantiationService=${instantiationService},codeEditorService=${codeEditorService},contextMenuService=${contextMenuService},quickInputService=${quickInputService},viewsService=${viewsService},configurationService=${configurationService},contextKeyService=${contextKeyService},editorService=${editorService},keybindingService=${keybindingService},accessibilityService=${accessibilityService},notificationService=${notificationService},uriIdentityService=${uriIdentityService}): editorURI → ${editorURI}`);
 			if (editorURI && editorURI.toString() === e.resource.toString()) {
 				await this.setComments(e.commentInfos.filter(commentInfo => commentInfo !== null));
 			}
@@ -569,6 +625,7 @@ export class CommentController extends Disposable implements IEditorContribution
 					if (this._commentWidgets) {
 						for (const zone of this._commentWidgets) {
 							const zonePendingComments = zone.getPendingComments();
+							consoleObservableLogger.debug(`constructor(editor=${editor},commentService=${commentService},instantiationService=${instantiationService},codeEditorService=${codeEditorService},contextMenuService=${contextMenuService},quickInputService=${quickInputService},viewsService=${viewsService},configurationService=${configurationService},contextKeyService=${contextKeyService},editorService=${editorService},keybindingService=${keybindingService},accessibilityService=${accessibilityService},notificationService=${notificationService},uriIdentityService=${uriIdentityService}): zonePendingComments → ${zonePendingComments}`);
 							const pendingNewComment = zonePendingComments.newComment;
 							if (!pendingNewComment) {
 								continue;
@@ -583,6 +640,7 @@ export class CommentController extends Disposable implements IEditorContribution
 								}
 							}
 
+							consoleObservableLogger.debug(`constructor(editor=${editor},commentService=${commentService},instantiationService=${instantiationService},codeEditorService=${codeEditorService},contextMenuService=${contextMenuService},quickInputService=${quickInputService},viewsService=${viewsService},configurationService=${configurationService},contextKeyService=${contextKeyService},editorService=${editorService},keybindingService=${keybindingService},accessibilityService=${accessibilityService},notificationService=${notificationService},uriIdentityService=${uriIdentityService}): lastCommentBody → ${lastCommentBody}`);
 							if (pendingNewComment.body !== lastCommentBody) {
 								pendingComments.push({
 									uniqueOwner: zone.uniqueOwner,
@@ -599,33 +657,43 @@ export class CommentController extends Disposable implements IEditorContribution
 			})
 		);
 
+	consoleObservableLogger.debug(`<<< Exiting constructor(editor=${editor},commentService=${commentService},instantiationService=${instantiationService},codeEditorService=${codeEditorService},contextMenuService=${contextMenuService},quickInputService=${quickInputService},viewsService=${viewsService},configurationService=${configurationService},contextKeyService=${contextKeyService},editorService=${editorService},keybindingService=${keybindingService},accessibilityService=${accessibilityService},notificationService=${notificationService},uriIdentityService=${uriIdentityService})`);
 	}
 
 	private registerEditorListeners() {
+		consoleObservableLogger.debug('>>> Entering registerEditorListeners()');
 		this._editorDisposables = [];
 		if (!this.editor) {
 			return;
 		}
 		this._editorDisposables.push(this.editor.onMouseMove(e => this.onEditorMouseMove(e)));
+		consoleObservableLogger.debug(`registerEditorListeners(): this._editorDisposables → ${this._editorDisposables}`);
 		this._editorDisposables.push(this.editor.onMouseLeave(() => this.onEditorMouseLeave()));
 		this._editorDisposables.push(this.editor.onDidChangeCursorPosition(e => this.onEditorChangeCursorPosition(e.position)));
 		this._editorDisposables.push(this.editor.onDidFocusEditorWidget(() => this.onEditorChangeCursorPosition(this.editor?.getPosition() ?? null)));
 		this._editorDisposables.push(this.editor.onDidChangeCursorSelection(e => this.onEditorChangeCursorSelection(e)));
 		this._editorDisposables.push(this.editor.onDidBlurEditorWidget(() => this.onEditorChangeCursorSelection()));
+		consoleObservableLogger.debug('<<< Exiting registerEditorListeners()');
 	}
 
 	private clearEditorListeners() {
+		consoleObservableLogger.debug('>>> Entering clearEditorListeners()');
 		dispose(this._editorDisposables);
 		this._editorDisposables = [];
+		consoleObservableLogger.debug(`clearEditorListeners(): this._editorDisposables → ${this._editorDisposables}`);
 	}
 
 	private onEditorMouseLeave() {
+		consoleObservableLogger.debug('>>> Entering onEditorMouseLeave()');
 		this._commentingRangeDecorator.updateHover();
+		consoleObservableLogger.debug('<<< Exiting onEditorMouseLeave()');
 	}
 
 	private onEditorMouseMove(e: IEditorMouseEvent): void {
 		const position = e.target.position?.lineNumber;
 		if (e.event.leftButton.valueOf() && position && this.mouseDownInfo) {
+			consoleObservableLogger.debug(`>>> Entering onEditorMouseMove(e=${e})`);
+			consoleObservableLogger.debug(`<<< Exiting onEditorMouseMove(e=${e})`);
 			this._commentingRangeDecorator.updateSelection(position, new Range(this.mouseDownInfo.lineNumber, 1, position, 1));
 		} else {
 			this._commentingRangeDecorator.updateHover(position);
@@ -634,18 +702,25 @@ export class CommentController extends Disposable implements IEditorContribution
 
 	private onEditorChangeCursorSelection(e?: ICursorSelectionChangedEvent): void {
 		const position = this.editor?.getPosition()?.lineNumber;
+		consoleObservableLogger.debug(`onEditorChangeCursorSelection(e=${e}): position → ${position}`);
 		if (position) {
+			consoleObservableLogger.debug(`>>> Entering onEditorChangeCursorSelection(e=${e})`);
 			this._commentingRangeDecorator.updateSelection(position, e?.selection);
+			consoleObservableLogger.debug(`<<< Exiting onEditorChangeCursorSelection(e=${e})`);
 		}
 	}
 
 	private onEditorChangeCursorPosition(e: Position | null) {
+		consoleObservableLogger.debug(`>>> Entering onEditorChangeCursorPosition(e=${e})`);
 		if (!e) {
 			return;
 		}
 		const range = Range.fromPositions(e, { column: -1, lineNumber: e.lineNumber });
+		consoleObservableLogger.debug(`onEditorChangeCursorPosition(e=${e}): range → ${range}`);
 		const decorations = this.editor?.getDecorationsInRange(range);
+		consoleObservableLogger.debug(`onEditorChangeCursorPosition(e=${e}): decorations → ${decorations}`);
 		let hasCommentingRange = false;
+		consoleObservableLogger.debug(`onEditorChangeCursorPosition(e=${e}): hasCommentingRange → ${hasCommentingRange}`);
 		if (decorations) {
 			for (const decoration of decorations) {
 				if (decoration.options.description === CommentGlyphWidget.description) {
@@ -659,10 +734,13 @@ export class CommentController extends Disposable implements IEditorContribution
 		}
 		this._activeCursorHasCommentingRange.set(hasCommentingRange);
 		this._activeCursorHasComment.set(this.getCommentsAtLine(range).length > 0);
+		consoleObservableLogger.debug(`<<< Exiting onEditorChangeCursorPosition(e=${e})`);
 	}
 
 	private isEditorInlineOriginal(testEditor: ICodeEditor): boolean {
 		if (this.configurationService.getValue<boolean>('diffEditor.renderSideBySide')) {
+			consoleObservableLogger.debug(`>>> Entering isEditorInlineOriginal(testEditor=${testEditor})`);
+			consoleObservableLogger.debug(`<<< Exiting isEditorInlineOriginal(testEditor=${testEditor})`);
 			return false;
 		}
 
@@ -671,16 +749,19 @@ export class CommentController extends Disposable implements IEditorContribution
 				const diffEditor = editor as IDiffEditor;
 				return diffEditor.getOriginalEditor() === testEditor;
 			}
+		consoleObservableLogger.debug(`isEditorInlineOriginal(testEditor=${testEditor}): foundEditor → ${foundEditor}`);
 			return false;
 		});
 		return !!foundEditor;
 	}
 
 	private beginCompute(): Promise<void> {
+		consoleObservableLogger.debug('>>> Entering beginCompute()');
 		this._computePromise = createCancelablePromise(token => {
 			const editorURI = this.editor && this.editor.hasModel() && this.editor.getModel().uri;
 
 			if (editorURI) {
+				consoleObservableLogger.debug(`beginCompute(): editorURI → ${editorURI}`);
 				return this.commentService.getDocumentComments(editorURI);
 			}
 
@@ -691,14 +772,17 @@ export class CommentController extends Disposable implements IEditorContribution
 			await this.setComments(coalesce(commentInfos));
 			this._computePromise = null;
 		}, error => console.log(error));
+		consoleObservableLogger.debug(`beginCompute(): this._computePromise → ${this._computePromise}`);
 		this._computePromise.then(() => this._computeAndSetPromise = undefined);
 		return this._computeAndSetPromise;
 	}
 
 	private beginComputeCommentingRanges() {
+		consoleObservableLogger.debug('>>> Entering beginComputeCommentingRanges()');
 		if (this._computeCommentingRangeScheduler) {
 			this._computeCommentingRangeScheduler.trigger(() => {
 				const editorURI = this.editor && this.editor.hasModel() && this.editor.getModel().uri;
+				consoleObservableLogger.debug(`beginComputeCommentingRanges(): editorURI → ${editorURI}`);
 
 				if (editorURI) {
 					return this.commentService.getDocumentComments(editorURI);
@@ -708,22 +792,28 @@ export class CommentController extends Disposable implements IEditorContribution
 			}).then(commentInfos => {
 				if (this.commentService.isCommentingEnabled) {
 					const meaningfulCommentInfos = coalesce(commentInfos);
+					consoleObservableLogger.debug(`beginComputeCommentingRanges(): meaningfulCommentInfos → ${meaningfulCommentInfos}`);
 					this._commentingRangeDecorator.update(this.editor, meaningfulCommentInfos, this.editor?.getPosition()?.lineNumber, this.editor?.getSelection() ?? undefined);
 				}
 			}, (err) => {
 				onUnexpectedError(err);
+				consoleObservableLogger.debug('<<< Exiting beginComputeCommentingRanges()');
 				return null;
 			});
 		}
 	}
 
 	public static get(editor: ICodeEditor): CommentController | null {
+		consoleObservableLogger.debug(`>>> Entering get(editor=${editor})`);
 		return editor.getContribution<CommentController>(ID);
 	}
 
 	public revealCommentThread(threadId: string, commentUniqueId: number | undefined, fetchOnceIfNotExist: boolean, focus: CommentWidgetFocus): void {
 		const commentThreadWidget = this._commentWidgets.filter(widget => widget.commentThread.threadId === threadId);
+		consoleObservableLogger.debug(`revealCommentThread(threadId=${threadId},commentUniqueId=${commentUniqueId},fetchOnceIfNotExist=${fetchOnceIfNotExist},focus=${focus}): commentThreadWidget → ${commentThreadWidget}`);
 		if (commentThreadWidget.length === 1) {
+			consoleObservableLogger.debug(`>>> Entering revealCommentThread(threadId=${threadId},commentUniqueId=${commentUniqueId},fetchOnceIfNotExist=${fetchOnceIfNotExist},focus=${focus})`);
+			consoleObservableLogger.debug(`<<< Exiting revealCommentThread(threadId=${threadId},commentUniqueId=${commentUniqueId},fetchOnceIfNotExist=${fetchOnceIfNotExist},focus=${focus})`);
 			commentThreadWidget[0].reveal(commentUniqueId, focus);
 		} else if (fetchOnceIfNotExist) {
 			if (this._computeAndSetPromise) {
@@ -740,15 +830,20 @@ export class CommentController extends Disposable implements IEditorContribution
 
 	public collapseAll(): void {
 		for (const widget of this._commentWidgets) {
+			consoleObservableLogger.debug('>>> Entering collapseAll()');
 			widget.collapse(true);
+			consoleObservableLogger.debug('<<< Exiting collapseAll()');
 		}
 	}
 
 	public async collapseVisibleComments(): Promise<void> {
 		if (!this.editor) {
+			consoleObservableLogger.debug('>>> Entering collapseVisibleComments()');
+			consoleObservableLogger.debug('<<< Exiting collapseVisibleComments()');
 			return;
 		}
 		const visibleRanges = this.editor.getVisibleRanges();
+		consoleObservableLogger.debug(`collapseVisibleComments(): visibleRanges → ${visibleRanges}`);
 		for (const widget of this._commentWidgets) {
 			if (widget.expanded && widget.commentThread.range) {
 				const isVisible = visibleRanges.some(visibleRange =>
@@ -762,34 +857,46 @@ export class CommentController extends Disposable implements IEditorContribution
 	}
 
 	private _updateCommentWidgetVisibleContext(): void {
+		consoleObservableLogger.debug('>>> Entering _updateCommentWidgetVisibleContext()');
 		const hasExpanded = this._commentWidgets.some(widget => widget.expanded);
+		consoleObservableLogger.debug(`_updateCommentWidgetVisibleContext(): hasExpanded → ${hasExpanded}`);
 		this._commentWidgetVisible.set(hasExpanded);
+		consoleObservableLogger.debug('<<< Exiting _updateCommentWidgetVisibleContext()');
 	}
 
 	public expandAll(): void {
 		for (const widget of this._commentWidgets) {
+			consoleObservableLogger.debug('>>> Entering expandAll()');
 			widget.expand();
+			consoleObservableLogger.debug('<<< Exiting expandAll()');
 		}
 	}
 
 	public expandUnresolved(): void {
 		for (const widget of this._commentWidgets) {
+			consoleObservableLogger.debug('>>> Entering expandUnresolved()');
 			if (widget.commentThread.state === languages.CommentThreadState.Unresolved) {
 				widget.expand();
+				consoleObservableLogger.debug('<<< Exiting expandUnresolved()');
 			}
 		}
 	}
 
 	public nextCommentThread(focusThread: boolean): void {
+		consoleObservableLogger.debug(`>>> Entering nextCommentThread(focusThread=${focusThread})`);
 		this._findNearestCommentThread(focusThread);
+		consoleObservableLogger.debug(`<<< Exiting nextCommentThread(focusThread=${focusThread})`);
 	}
 
 	private _findNearestCommentThread(focusThread: boolean, reverse?: boolean): void {
 		if (!this._commentWidgets.length || !this.editor?.hasModel()) {
+			consoleObservableLogger.debug(`>>> Entering _findNearestCommentThread(focusThread=${focusThread},reverse=${reverse})`);
+			consoleObservableLogger.debug(`<<< Exiting _findNearestCommentThread(focusThread=${focusThread},reverse=${reverse})`);
 			return;
 		}
 
 		const after = reverse ? this.editor.getSelection().getStartPosition() : this.editor.getSelection().getEndPosition();
+		consoleObservableLogger.debug(`_findNearestCommentThread(focusThread=${focusThread},reverse=${reverse}): after → ${after}`);
 		const sortedWidgets = this._commentWidgets.sort((a, b) => {
 			if (reverse) {
 				const temp = a;
@@ -818,6 +925,7 @@ export class CommentController extends Disposable implements IEditorContribution
 				return 1;
 			}
 
+		consoleObservableLogger.debug(`_findNearestCommentThread(focusThread=${focusThread},reverse=${reverse}): sortedWidgets → ${sortedWidgets}`);
 			return 0;
 		});
 
@@ -827,6 +935,8 @@ export class CommentController extends Disposable implements IEditorContribution
 			const columnValueOne = reverse ? after.column : (widget.commentThread.range?.startColumn ?? 0);
 			const columnValueTwo = reverse ? (widget.commentThread.range?.startColumn ?? 0) : after.column;
 			if (lineValueOne > lineValueTwo) {
+				consoleObservableLogger.debug(`_findNearestCommentThread(focusThread=${focusThread},reverse=${reverse}): lineValueTwo → ${lineValueTwo}`);
+				consoleObservableLogger.debug(`_findNearestCommentThread(focusThread=${focusThread},reverse=${reverse}): columnValueOne → ${columnValueOne}`);
 				return true;
 			}
 
@@ -848,37 +958,49 @@ export class CommentController extends Disposable implements IEditorContribution
 	}
 
 	public previousCommentThread(focusThread: boolean): void {
+		consoleObservableLogger.debug(`>>> Entering previousCommentThread(focusThread=${focusThread})`);
 		this._findNearestCommentThread(focusThread, true);
+		consoleObservableLogger.debug(`<<< Exiting previousCommentThread(focusThread=${focusThread})`);
 	}
 
 	private _findNearestCommentingRange(reverse?: boolean): void {
 		if (!this.editor?.hasModel()) {
+			consoleObservableLogger.debug(`>>> Entering _findNearestCommentingRange(reverse=${reverse})`);
 			return;
 		}
 
 		const after = this.editor.getSelection().getEndPosition();
+		consoleObservableLogger.debug(`_findNearestCommentingRange(reverse=${reverse}): after → ${after}`);
 		const range = this._commentingRangeDecorator.getNearestCommentingRange(after, reverse);
+		consoleObservableLogger.debug(`_findNearestCommentingRange(reverse=${reverse}): range → ${range}`);
 		if (range) {
 			const position = reverse ? range.getEndPosition() : range.getStartPosition();
+			consoleObservableLogger.debug(`_findNearestCommentingRange(reverse=${reverse}): position → ${position}`);
 			this.editor.setPosition(position);
 			this.editor.revealLineInCenterIfOutsideViewport(position.lineNumber);
 		}
 		if (this.accessibilityService.isScreenReaderOptimized()) {
 			const commentRangeStart = range?.getStartPosition().lineNumber;
 			const commentRangeEnd = range?.getEndPosition().lineNumber;
+			consoleObservableLogger.debug(`_findNearestCommentingRange(reverse=${reverse}): commentRangeEnd → ${commentRangeEnd}`);
 			if (commentRangeStart && commentRangeEnd) {
 				const oneLine = commentRangeStart === commentRangeEnd;
 				oneLine ? status(nls.localize('commentRange', "Line {0}", commentRangeStart)) : status(nls.localize('commentRangeStart', "Lines {0} to {1}", commentRangeStart, commentRangeEnd));
+				consoleObservableLogger.debug(`_findNearestCommentingRange(reverse=${reverse}): commentRangeStart → ${commentRangeStart}`);
 			}
 		}
 	}
 
 	public nextCommentingRange(): void {
+		consoleObservableLogger.debug('>>> Entering nextCommentingRange()');
 		this._findNearestCommentingRange();
+		consoleObservableLogger.debug('<<< Exiting nextCommentingRange()');
 	}
 
 	public previousCommentingRange(): void {
+		consoleObservableLogger.debug('>>> Entering previousCommentingRange()');
 		this._findNearestCommentingRange(true);
+		consoleObservableLogger.debug('<<< Exiting previousCommentingRange()');
 	}
 
 	public override dispose(): void {
@@ -891,17 +1013,23 @@ export class CommentController extends Disposable implements IEditorContribution
 
 	private onWillChangeModel(e: IModelChangedEvent): void {
 		if (e.newModelUrl) {
+			consoleObservableLogger.debug(`>>> Entering onWillChangeModel(e=${e})`);
 			this.tryUpdateReservedSpace(e.newModelUrl);
+			consoleObservableLogger.debug(`<<< Exiting onWillChangeModel(e=${e})`);
 		}
 	}
 
 	private async handleCommentAdded(editorId: string | undefined, uniqueOwner: string, thread: languages.AddedCommentThread): Promise<void> {
 		const matchedZones = this._commentWidgets.filter(zoneWidget => zoneWidget.uniqueOwner === uniqueOwner && zoneWidget.commentThread.threadId === thread.threadId);
+		consoleObservableLogger.debug(`handleCommentAdded(editorId=${editorId},uniqueOwner=${uniqueOwner},thread=${thread}): matchedZones → ${matchedZones}`);
 		if (matchedZones.length) {
+			consoleObservableLogger.debug(`>>> Entering handleCommentAdded(editorId=${editorId},uniqueOwner=${uniqueOwner},thread=${thread})`);
+			consoleObservableLogger.debug(`<<< Exiting handleCommentAdded(editorId=${editorId},uniqueOwner=${uniqueOwner},thread=${thread})`);
 			return;
 		}
 
 		const matchedNewCommentThreadZones = this._commentWidgets.filter(zoneWidget => zoneWidget.uniqueOwner === uniqueOwner && zoneWidget.commentThread.commentThreadHandle === -1 && Range.equalsRange(zoneWidget.commentThread.range, thread.range));
+		consoleObservableLogger.debug(`handleCommentAdded(editorId=${editorId},uniqueOwner=${uniqueOwner},thread=${thread}): matchedNewCommentThreadZones → ${matchedNewCommentThreadZones}`);
 
 		if (matchedNewCommentThreadZones.length) {
 			matchedNewCommentThreadZones[0].update(thread);
@@ -916,6 +1044,7 @@ export class CommentController extends Disposable implements IEditorContribution
 			}
 		});
 		let continueOnCommentText: string | undefined;
+		consoleObservableLogger.debug(`handleCommentAdded(editorId=${editorId},uniqueOwner=${uniqueOwner},thread=${thread}): continueOnCommentIndex → ${continueOnCommentIndex}`);
 		if ((continueOnCommentIndex !== undefined) && continueOnCommentIndex >= 0) {
 			continueOnCommentText = this._inProcessContinueOnComments.get(uniqueOwner)?.splice(continueOnCommentIndex, 1)[0].comment.body;
 		}
@@ -923,7 +1052,9 @@ export class CommentController extends Disposable implements IEditorContribution
 		const pendingCommentText = (this._pendingNewCommentCache[uniqueOwner] && this._pendingNewCommentCache[uniqueOwner][thread.threadId])
 			?? continueOnCommentText;
 		const pendingEdits = this._pendingEditsCache[uniqueOwner] && this._pendingEditsCache[uniqueOwner][thread.threadId];
+		consoleObservableLogger.debug(`handleCommentAdded(editorId=${editorId},uniqueOwner=${uniqueOwner},thread=${thread}): pendingCommentText → ${pendingCommentText}`);
 		const shouldReveal = thread.canReply && thread.isTemplate && (!thread.comments || (thread.comments.length === 0)) && (!thread.editorId || (thread.editorId === editorId));
+		consoleObservableLogger.debug(`handleCommentAdded(editorId=${editorId},uniqueOwner=${uniqueOwner},thread=${thread}): shouldReveal → ${shouldReveal}`);
 		await this.displayCommentThread(uniqueOwner, thread, shouldReveal, pendingCommentText, pendingEdits);
 		this._commentInfos.filter(info => info.uniqueOwner === uniqueOwner)[0].threads.push(thread);
 		this.tryUpdateReservedSpace();
@@ -935,11 +1066,14 @@ export class CommentController extends Disposable implements IEditorContribution
 
 		this.removeCommentWidgetsAndStoreCache();
 		if (!this.editor) {
+			consoleObservableLogger.debug('>>> Entering onModelChanged()');
+			consoleObservableLogger.debug('<<< Exiting onModelChanged()');
 			return;
 		}
 
 		this._hasRespondedToEditorChange = false;
 
+		consoleObservableLogger.debug(`onModelChanged(): this._hasRespondedToEditorChange → ${this._hasRespondedToEditorChange}`);
 		this.localToDispose.add(this.editor.onMouseDown(e => this.onEditorMouseDown(e)));
 		this.localToDispose.add(this.editor.onMouseUp(e => this.onEditorMouseUp(e)));
 		if (this._editorDisposables.length) {
@@ -955,10 +1089,12 @@ export class CommentController extends Disposable implements IEditorContribution
 			}
 		});
 		this.localToDispose.add(this.editor.onDidChangeModelContent(async () => {
+			consoleObservableLogger.debug(`onModelChanged(): this._computeCommentingRangeScheduler → ${this._computeCommentingRangeScheduler}`);
 			this.beginComputeCommentingRanges();
 		}));
 		this.localToDispose.add(this.commentService.onDidUpdateCommentThreads(async e => {
 			const editorURI = this.editor && this.editor.hasModel() && this.editor.getModel().uri;
+			consoleObservableLogger.debug(`onModelChanged(): editorURI → ${editorURI}`);
 			if (!editorURI || !this.commentService.isCommentingEnabled) {
 				return;
 			}
@@ -968,14 +1104,19 @@ export class CommentController extends Disposable implements IEditorContribution
 			}
 
 			const commentInfo = this._commentInfos.filter(info => info.uniqueOwner === e.uniqueOwner);
+			consoleObservableLogger.debug(`onModelChanged(): commentInfo → ${commentInfo}`);
 			if (!commentInfo || !commentInfo.length) {
 				return;
 			}
 
 			const added = e.added.filter(thread => thread.resource && this.uriIdentityService.extUri.isEqual(URI.parse(thread.resource), editorURI));
+			consoleObservableLogger.debug(`onModelChanged(): added → ${added}`);
 			const removed = e.removed.filter(thread => thread.resource && this.uriIdentityService.extUri.isEqual(URI.parse(thread.resource), editorURI));
+			consoleObservableLogger.debug(`onModelChanged(): removed → ${removed}`);
 			const changed = e.changed.filter(thread => thread.resource && this.uriIdentityService.extUri.isEqual(URI.parse(thread.resource), editorURI));
+			consoleObservableLogger.debug(`onModelChanged(): changed → ${changed}`);
 			const pending = e.pending.filter(pending => this.uriIdentityService.extUri.isEqual(pending.uri, editorURI));
+			consoleObservableLogger.debug(`onModelChanged(): pending → ${pending}`);
 
 			removed.forEach(thread => {
 				const matchedZones = this._commentWidgets.filter(zoneWidget => zoneWidget.uniqueOwner === e.uniqueOwner && zoneWidget.commentThread.threadId === thread.threadId && zoneWidget.commentThread.threadId !== '');
@@ -996,6 +1137,7 @@ export class CommentController extends Disposable implements IEditorContribution
 
 			for (const thread of changed) {
 				const matchedZones = this._commentWidgets.filter(zoneWidget => zoneWidget.uniqueOwner === e.uniqueOwner && zoneWidget.commentThread.threadId === thread.threadId);
+				consoleObservableLogger.debug(`onModelChanged(): matchedZones → ${matchedZones}`);
 				if (matchedZones.length) {
 					const matchedZone = matchedZones[0];
 					matchedZone.update(thread);
@@ -1003,6 +1145,7 @@ export class CommentController extends Disposable implements IEditorContribution
 				}
 			}
 			const editorId = this.editor?.getId();
+			consoleObservableLogger.debug(`onModelChanged(): editorId → ${editorId}`);
 			for (const thread of added) {
 				await this.handleCommentAdded(editorId, e.uniqueOwner, thread);
 			}
@@ -1017,13 +1160,16 @@ export class CommentController extends Disposable implements IEditorContribution
 	}
 
 	private async resumePendingComment(editorURI: URI, thread: languages.PendingCommentThread) {
+		consoleObservableLogger.debug(`>>> Entering resumePendingComment(editorURI=${editorURI},thread=${thread})`);
 		const matchedZones = this._commentWidgets.filter(zoneWidget => zoneWidget.uniqueOwner === thread.uniqueOwner && Range.lift(zoneWidget.commentThread.range)?.equalsRange(thread.range));
 		if (thread.isReply && matchedZones.length) {
+			consoleObservableLogger.debug(`resumePendingComment(editorURI=${editorURI},thread=${thread}): matchedZones → ${matchedZones}`);
 			this.commentService.removeContinueOnComment({ uniqueOwner: thread.uniqueOwner, uri: editorURI, range: thread.range, isReply: true });
 			matchedZones[0].setPendingComment(thread.comment);
 		} else if (matchedZones.length) {
 			this.commentService.removeContinueOnComment({ uniqueOwner: thread.uniqueOwner, uri: editorURI, range: thread.range, isReply: false });
 			const existingPendingComment = matchedZones[0].getPendingComments().newComment;
+			consoleObservableLogger.debug(`resumePendingComment(editorURI=${editorURI},thread=${thread}): existingPendingComment → ${existingPendingComment}`);
 			// We need to try to reconcile the existing pending comment with the incoming pending comment
 			let pendingComment: languages.PendingComment;
 			if (!existingPendingComment || thread.comment.body.includes(existingPendingComment.body)) {
@@ -1036,6 +1182,7 @@ export class CommentController extends Disposable implements IEditorContribution
 			matchedZones[0].setPendingComment(pendingComment);
 		} else if (!thread.isReply) {
 			const threadStillAvailable = this.commentService.removeContinueOnComment({ uniqueOwner: thread.uniqueOwner, uri: editorURI, range: thread.range, isReply: false });
+			consoleObservableLogger.debug(`resumePendingComment(editorURI=${editorURI},thread=${thread}): threadStillAvailable → ${threadStillAvailable}`);
 			if (!threadStillAvailable) {
 				return;
 			}
@@ -1045,16 +1192,21 @@ export class CommentController extends Disposable implements IEditorContribution
 			this._inProcessContinueOnComments.get(thread.uniqueOwner)?.push(thread);
 			await this.commentService.createCommentThreadTemplate(thread.uniqueOwner, thread.uri, thread.range ? Range.lift(thread.range) : undefined);
 		}
+		consoleObservableLogger.debug(`<<< Exiting resumePendingComment(editorURI=${editorURI},thread=${thread})`);
 	}
 
 	private beginComputeAndHandleEditorChange(): void {
 		this.beginCompute().then(() => {
+			consoleObservableLogger.debug('>>> Entering beginComputeAndHandleEditorChange()');
 			if (!this._hasRespondedToEditorChange) {
 				if (this._commentInfos.some(commentInfo => commentInfo.commentingRanges.ranges.length > 0 || commentInfo.commentingRanges.fileComments)) {
 					this._hasRespondedToEditorChange = true;
 					const verbose = this.configurationService.getValue(AccessibilityVerbositySettingId.Comments);
+					consoleObservableLogger.debug(`beginComputeAndHandleEditorChange(): this._hasRespondedToEditorChange → ${this._hasRespondedToEditorChange}`);
+					consoleObservableLogger.debug(`beginComputeAndHandleEditorChange(): verbose → ${verbose}`);
 					if (verbose) {
 						const keybinding = this.keybindingService.lookupKeybinding(AccessibilityCommandId.OpenAccessibilityHelp)?.getAriaLabel();
+						consoleObservableLogger.debug(`beginComputeAndHandleEditorChange(): keybinding → ${keybinding}`);
 						if (keybinding) {
 							status(nls.localize('hasCommentRangesKb', "Editor has commenting ranges, run the command Open Accessibility Help ({0}), for more information.", keybinding));
 						} else {
@@ -1062,6 +1214,7 @@ export class CommentController extends Disposable implements IEditorContribution
 						}
 					} else {
 						status(nls.localize('hasCommentRanges', "Editor has commenting ranges."));
+						consoleObservableLogger.debug('<<< Exiting beginComputeAndHandleEditorChange()');
 					}
 				}
 			}
@@ -1069,6 +1222,7 @@ export class CommentController extends Disposable implements IEditorContribution
 	}
 
 	private async openCommentsView(thread: languages.CommentThread) {
+		consoleObservableLogger.debug(`>>> Entering openCommentsView(thread=${thread})`);
 		if (thread.comments && (thread.comments.length > 0) && threadHasMeaningfulComments(thread)) {
 			const openViewState = this.configurationService.getValue<ICommentsConfiguration>(COMMENTS_SECTION).openView;
 			if (openViewState === 'file') {
@@ -1085,7 +1239,10 @@ export class CommentController extends Disposable implements IEditorContribution
 
 	private async displayCommentThread(uniqueOwner: string, thread: languages.CommentThread, shouldReveal: boolean, pendingComment: languages.PendingComment | undefined, pendingEdits: { [key: number]: languages.PendingComment } | undefined): Promise<void> {
 		const editor = this.editor?.getModel();
+		consoleObservableLogger.debug(`displayCommentThread(uniqueOwner=${uniqueOwner},thread=${thread},shouldReveal=${shouldReveal},pendingComment=${pendingComment},pendingEdits=${pendingEdits}): editor → ${editor}`);
 		if (!editor) {
+			consoleObservableLogger.debug(`>>> Entering displayCommentThread(uniqueOwner=${uniqueOwner},thread=${thread},shouldReveal=${shouldReveal},pendingComment=${pendingComment},pendingEdits=${pendingEdits})`);
+			consoleObservableLogger.debug(`<<< Exiting displayCommentThread(uniqueOwner=${uniqueOwner},thread=${thread},shouldReveal=${shouldReveal},pendingComment=${pendingComment},pendingEdits=${pendingEdits})`);
 			return;
 		}
 		if (!this.editor || this.isEditorInlineOriginal(this.editor)) {
@@ -1098,6 +1255,7 @@ export class CommentController extends Disposable implements IEditorContribution
 		}
 		const zoneWidget = this.instantiationService.createInstance(ReviewZoneWidget, this.editor, uniqueOwner, thread, pendingComment ?? continueOnCommentReply?.comment, pendingEdits);
 		await zoneWidget.display(thread.range, shouldReveal);
+		consoleObservableLogger.debug(`displayCommentThread(uniqueOwner=${uniqueOwner},thread=${thread},shouldReveal=${shouldReveal},pendingComment=${pendingComment},pendingEdits=${pendingEdits}): zoneWidget → ${zoneWidget}`);
 		this._commentWidgets.push(zoneWidget);
 		this.localToDispose.add(zoneWidget.onDidChangeExpandedState(() => this._updateCommentWidgetVisibleContext()));
 		this.localToDispose.add(zoneWidget.onDidClose(() => this._updateCommentWidgetVisibleContext()));
@@ -1105,17 +1263,24 @@ export class CommentController extends Disposable implements IEditorContribution
 	}
 
 	private onEditorMouseDown(e: IEditorMouseEvent): void {
+		consoleObservableLogger.debug(`>>> Entering onEditorMouseDown(e=${e})`);
 		this.mouseDownInfo = (e.target.element?.className.indexOf('comment-range-glyph') ?? -1) >= 0 ? parseMouseDownInfoFromEvent(e) : null;
+		consoleObservableLogger.debug(`<<< Exiting onEditorMouseDown(e=${e})`);
 	}
 
 	private onEditorMouseUp(e: IEditorMouseEvent): void {
 		const matchedLineNumber = isMouseUpEventDragFromMouseDown(this.mouseDownInfo, e);
+		consoleObservableLogger.debug(`onEditorMouseUp(e=${e}): matchedLineNumber → ${matchedLineNumber}`);
 		this.mouseDownInfo = null;
 
 		if (!this.editor || matchedLineNumber === null || !e.target.element) {
+			consoleObservableLogger.debug(`>>> Entering onEditorMouseUp(e=${e})`);
+			consoleObservableLogger.debug(`onEditorMouseUp(e=${e}): this.mouseDownInfo → ${this.mouseDownInfo}`);
+			consoleObservableLogger.debug(`<<< Exiting onEditorMouseUp(e=${e})`);
 			return;
 		}
 		const mouseUpIsOnDecorator = (e.target.element.className.indexOf('comment-range-glyph') >= 0);
+		consoleObservableLogger.debug(`onEditorMouseUp(e=${e}): mouseUpIsOnDecorator → ${mouseUpIsOnDecorator}`);
 
 		const lineNumber = e.target.position!.lineNumber;
 		let range: Range | undefined;
@@ -1145,6 +1310,8 @@ export class CommentController extends Disposable implements IEditorContribution
 	}
 
 	public getCommentsAtLine(commentRange: Range | undefined): ReviewZoneWidget[] {
+		consoleObservableLogger.debug(`>>> Entering getCommentsAtLine(commentRange=${commentRange})`);
+		consoleObservableLogger.debug(`<<< Exiting getCommentsAtLine(commentRange=${commentRange})`);
 		return this._commentWidgets.filter(widget => widget.getGlyphPosition() === (commentRange ? commentRange.endLineNumber : 0));
 	}
 
@@ -1152,16 +1319,21 @@ export class CommentController extends Disposable implements IEditorContribution
 		// If an add is already in progress, queue the next add and process it after the current one finishes to
 		// prevent empty comment threads from being added to the same line.
 		if (!this._addInProgress) {
+			consoleObservableLogger.debug(`>>> Entering addOrToggleCommentAtLine(commentRange=${commentRange},e=${e})`);
 			this._addInProgress = true;
 			// The widget's position is undefined until the widget has been displayed, so rely on the glyph position instead
 			const existingCommentsAtLine = this.getCommentsAtLine(commentRange);
+			consoleObservableLogger.debug(`addOrToggleCommentAtLine(commentRange=${commentRange},e=${e}): this._addInProgress → ${this._addInProgress}`);
+			consoleObservableLogger.debug(`addOrToggleCommentAtLine(commentRange=${commentRange},e=${e}): existingCommentsAtLine → ${existingCommentsAtLine}`);
 			if (existingCommentsAtLine.length) {
 				const allExpanded = existingCommentsAtLine.every(widget => widget.expanded);
+				consoleObservableLogger.debug(`addOrToggleCommentAtLine(commentRange=${commentRange},e=${e}): allExpanded → ${allExpanded}`);
 				existingCommentsAtLine.forEach(allExpanded ? widget => widget.collapse(true) : widget => widget.expand(true));
 				this.processNextThreadToAdd();
 				return;
 			} else {
 				this.addCommentAtLine(commentRange, e);
+			consoleObservableLogger.debug(`<<< Exiting addOrToggleCommentAtLine(commentRange=${commentRange},e=${e})`);
 			}
 		} else {
 			this._emptyThreadsToAddQueue.push([commentRange, e]);
@@ -1172,31 +1344,41 @@ export class CommentController extends Disposable implements IEditorContribution
 		this._addInProgress = false;
 		const info = this._emptyThreadsToAddQueue.shift();
 		if (info) {
+			consoleObservableLogger.debug('>>> Entering processNextThreadToAdd()');
+			consoleObservableLogger.debug(`processNextThreadToAdd(): this._addInProgress → ${this._addInProgress}`);
 			this.addOrToggleCommentAtLine(info[0], info[1]);
+			consoleObservableLogger.debug('<<< Exiting processNextThreadToAdd()');
 		}
 	}
 
 	private clipUserRangeToCommentRange(userRange: Range, commentRange: Range): Range {
 		if (userRange.startLineNumber < commentRange.startLineNumber) {
+			consoleObservableLogger.debug(`>>> Entering clipUserRangeToCommentRange(userRange=${userRange},commentRange=${commentRange})`);
+			consoleObservableLogger.debug(`<<< Exiting clipUserRangeToCommentRange(userRange=${userRange},commentRange=${commentRange})`);
 			userRange = new Range(commentRange.startLineNumber, commentRange.startColumn, userRange.endLineNumber, userRange.endColumn);
 		}
 		if (userRange.endLineNumber > commentRange.endLineNumber) {
 			userRange = new Range(userRange.startLineNumber, userRange.startColumn, commentRange.endLineNumber, commentRange.endColumn);
 		}
+		consoleObservableLogger.debug(`clipUserRangeToCommentRange(userRange=${userRange},commentRange=${commentRange}): userRange → ${userRange}`);
 		return userRange;
 	}
 
 	public addCommentAtLine(range: Range | undefined, e: IEditorMouseEvent | undefined): Promise<void> {
 		const newCommentInfos = this._commentingRangeDecorator.getMatchedCommentAction(range);
+		consoleObservableLogger.debug(`addCommentAtLine(range=${range},e=${e}): newCommentInfos → ${newCommentInfos}`);
 		if (!newCommentInfos.length || !this.editor?.hasModel()) {
+			consoleObservableLogger.debug(`>>> Entering addCommentAtLine(range=${range},e=${e})`);
 			this._addInProgress = false;
 			if (!newCommentInfos.length) {
+				consoleObservableLogger.debug(`addCommentAtLine(range=${range},e=${e}): this._addInProgress → ${this._addInProgress}`);
 				if (range) {
 					this.notificationService.error(nls.localize('comments.addCommand.error', "The cursor must be within a commenting range to add a comment."));
 				} else {
 					this.notificationService.error(nls.localize('comments.addFileCommentCommand.error', "File comments are not allowed on this file."));
 				}
 			}
+			consoleObservableLogger.debug(`<<< Exiting addCommentAtLine(range=${range},e=${e})`);
 			return Promise.resolve();
 		}
 
@@ -1212,12 +1394,14 @@ export class CommentController extends Disposable implements IEditorContribution
 				return Promise.resolve();
 			} else {
 				const picks = this.getCommentProvidersQuickPicks(newCommentInfos);
+				consoleObservableLogger.debug(`addCommentAtLine(range=${range},e=${e}): picks → ${picks}`);
 				return this.quickInputService.pick(picks, { placeHolder: nls.localize('pickCommentService', "Select Comment Provider"), matchOnDescription: true }).then(pick => {
 					if (!pick) {
 						return;
 					}
 
 					const commentInfos = newCommentInfos.filter(info => info.action.ownerId === pick.id);
+					consoleObservableLogger.debug(`addCommentAtLine(range=${range},e=${e}): commentInfos → ${commentInfos}`);
 
 					if (commentInfos.length) {
 						const { ownerId } = commentInfos[0].action;
@@ -1231,6 +1415,7 @@ export class CommentController extends Disposable implements IEditorContribution
 		} else {
 			const { ownerId } = newCommentInfos[0].action;
 			const clippedRange = range && newCommentInfos[0].range ? this.clipUserRangeToCommentRange(range, newCommentInfos[0].range) : range;
+			consoleObservableLogger.debug(`addCommentAtLine(range=${range},e=${e}): clippedRange → ${clippedRange}`);
 			this.addCommentAtLine2(clippedRange, ownerId);
 		}
 
@@ -1238,6 +1423,7 @@ export class CommentController extends Disposable implements IEditorContribution
 	}
 
 	private getCommentProvidersQuickPicks(commentInfos: MergedCommentRangeActions[]) {
+		consoleObservableLogger.debug(`>>> Entering getCommentProvidersQuickPicks(commentInfos=${commentInfos})`);
 		const picks: QuickPickInput[] = commentInfos.map((commentInfo) => {
 			const { ownerId, extensionId, label } = commentInfo.action;
 
@@ -1247,6 +1433,7 @@ export class CommentController extends Disposable implements IEditorContribution
 			} satisfies IQuickPickItem;
 		});
 
+		consoleObservableLogger.debug(`<<< Exiting getCommentProvidersQuickPicks(commentInfos=${commentInfos})`);
 		return picks;
 	}
 
@@ -1254,6 +1441,7 @@ export class CommentController extends Disposable implements IEditorContribution
 		const actions: IAction[] = [];
 
 		commentInfos.forEach(commentInfo => {
+			consoleObservableLogger.debug(`>>> Entering getContextMenuActions(commentInfos=${commentInfos},commentRange=${commentRange})`);
 			const { ownerId, extensionId, label } = commentInfo.action;
 
 			actions.push(new Action(
@@ -1272,15 +1460,18 @@ export class CommentController extends Disposable implements IEditorContribution
 	}
 
 	public addCommentAtLine2(range: Range | undefined, ownerId: string) {
+		consoleObservableLogger.debug(`>>> Entering addCommentAtLine2(range=${range},ownerId=${ownerId})`);
 		if (!this.editor) {
 			return;
 		}
 		this.commentService.createCommentThreadTemplate(ownerId, this.editor.getModel()!.uri, range, this.editor.getId());
 		this.processNextThreadToAdd();
+		consoleObservableLogger.debug(`<<< Exiting addCommentAtLine2(range=${range},ownerId=${ownerId})`);
 		return;
 	}
 
 	private getExistingCommentEditorOptions(editor: ICodeEditor) {
+		consoleObservableLogger.debug(`>>> Entering getExistingCommentEditorOptions(editor=${editor})`);
 		const lineDecorationsWidth: number = editor.getOption(EditorOption.lineDecorationsWidth);
 		let extraEditorClassName: string[] = [];
 		const configuredExtraClassName = editor.getRawOptions().extraEditorClassName;
@@ -1306,8 +1497,10 @@ export class CommentController extends Disposable implements IEditorContribution
 	}
 
 	private getWithCommentsLineDecorationWidth(editor: ICodeEditor, startingLineDecorationsWidth: number) {
+		consoleObservableLogger.debug(`>>> Entering getWithCommentsLineDecorationWidth(editor=${editor},startingLineDecorationsWidth=${startingLineDecorationsWidth})`);
 		let lineDecorationsWidth = startingLineDecorationsWidth;
 		const options = editor.getOptions();
+		consoleObservableLogger.debug(`getWithCommentsLineDecorationWidth(editor=${editor},startingLineDecorationsWidth=${startingLineDecorationsWidth}): options → ${options}`);
 		if (options.get(EditorOption.folding) && options.get(EditorOption.showFoldingControls) !== 'never') {
 			lineDecorationsWidth -= 11;
 		}
@@ -1329,8 +1522,10 @@ export class CommentController extends Disposable implements IEditorContribution
 	}
 
 	private ensureCommentingRangeReservedAmount(editor: ICodeEditor) {
+		consoleObservableLogger.debug(`>>> Entering ensureCommentingRangeReservedAmount(editor=${editor})`);
 		const existing = this.getExistingCommentEditorOptions(editor);
 		if (existing.lineDecorationsWidth !== this._commentingRangeAmountReserved) {
+			consoleObservableLogger.debug(`<<< Exiting ensureCommentingRangeReservedAmount(editor=${editor})`);
 			editor.updateOptions({
 				lineDecorationsWidth: this.getWithCommentsLineDecorationWidth(editor, existing.lineDecorationsWidth)
 			});
@@ -1338,6 +1533,7 @@ export class CommentController extends Disposable implements IEditorContribution
 	}
 
 	private tryUpdateReservedSpace(uri?: URI) {
+		consoleObservableLogger.debug(`>>> Entering tryUpdateReservedSpace(uri=${uri})`);
 		if (!this.editor) {
 			return;
 		}
@@ -1348,6 +1544,8 @@ export class CommentController extends Disposable implements IEditorContribution
 		});
 		uri = uri ?? this.editor.getModel()?.uri;
 		const resourceHasCommentingRanges = uri ? this.commentService.resourceHasCommentingRanges(uri) : false;
+		consoleObservableLogger.debug(`tryUpdateReservedSpace(uri=${uri}): uri → ${uri}`);
+		consoleObservableLogger.debug(`tryUpdateReservedSpace(uri=${uri}): resourceHasCommentingRanges → ${resourceHasCommentingRanges}`);
 
 		const hasCommentsOrRanges = hasCommentsOrRangesInInfo || resourceHasCommentingRanges;
 
@@ -1355,6 +1553,7 @@ export class CommentController extends Disposable implements IEditorContribution
 			if (!this._commentingRangeSpaceReserved) {
 				this._commentingRangeSpaceReserved = true;
 				const { lineDecorationsWidth, extraEditorClassName } = this.getExistingCommentEditorOptions(this.editor);
+				consoleObservableLogger.debug(`tryUpdateReservedSpace(uri=${uri}): this._commentingRangeSpaceReserved → ${this._commentingRangeSpaceReserved}`);
 				const newOptions = this.getWithCommentsEditorOptions(this.editor, extraEditorClassName, lineDecorationsWidth);
 				this.updateEditorLayoutOptions(this.editor, newOptions.extraEditorClassName, newOptions.lineDecorationsWidth);
 			} else {
@@ -1365,20 +1564,25 @@ export class CommentController extends Disposable implements IEditorContribution
 			const { lineDecorationsWidth, extraEditorClassName } = this.getExistingCommentEditorOptions(this.editor);
 			const newOptions = this.getWithoutCommentsEditorOptions(this.editor, extraEditorClassName, lineDecorationsWidth);
 			this.updateEditorLayoutOptions(this.editor, newOptions.extraEditorClassName, newOptions.lineDecorationsWidth);
+			consoleObservableLogger.debug(`tryUpdateReservedSpace(uri=${uri}): newOptions → ${newOptions}`);
 		}
 	}
 
 	private async setComments(commentInfos: ICommentInfo[]): Promise<void> {
 		if (!this.editor || !this.commentService.isCommentingEnabled) {
+			consoleObservableLogger.debug(`>>> Entering setComments(commentInfos=${commentInfos})`);
+			consoleObservableLogger.debug(`<<< Exiting setComments(commentInfos=${commentInfos})`);
 			return;
 		}
 
 		this._commentInfos = commentInfos;
 		this.tryUpdateReservedSpace();
+		consoleObservableLogger.debug(`setComments(commentInfos=${commentInfos}): this._commentInfos → ${this._commentInfos}`);
 		// create viewzones
 		this.removeCommentWidgetsAndStoreCache();
 
 		let hasCommentingRanges = false;
+		consoleObservableLogger.debug(`setComments(commentInfos=${commentInfos}): hasCommentingRanges → ${hasCommentingRanges}`);
 		for (const info of this._commentInfos) {
 			if (!hasCommentingRanges && (info.commentingRanges.ranges.length > 0 || info.commentingRanges.fileComments)) {
 				hasCommentingRanges = true;
@@ -1416,13 +1620,17 @@ export class CommentController extends Disposable implements IEditorContribution
 	}
 
 	public collapseAndFocusRange(threadId: string): void {
+		consoleObservableLogger.debug(`>>> Entering collapseAndFocusRange(threadId=${threadId})`);
 		this._commentWidgets?.find(widget => widget.commentThread.threadId === threadId)?.collapseAndFocusRange();
+		consoleObservableLogger.debug(`<<< Exiting collapseAndFocusRange(threadId=${threadId})`);
 	}
 
 	private removeCommentWidgetsAndStoreCache() {
+		consoleObservableLogger.debug('>>> Entering removeCommentWidgetsAndStoreCache()');
 		if (this._commentWidgets) {
 			this._commentWidgets.forEach(zone => {
 				const pendingComments = zone.getPendingComments();
+				consoleObservableLogger.debug(`removeCommentWidgetsAndStoreCache(): pendingComments → ${pendingComments}`);
 				const pendingNewComment = pendingComments.newComment;
 				const providerNewCommentCacheStore = this._pendingNewCommentCache[zone.uniqueOwner];
 
@@ -1436,6 +1644,7 @@ export class CommentController extends Disposable implements IEditorContribution
 					}
 				}
 				if (pendingNewComment && (pendingNewComment.body !== lastCommentBody)) {
+					consoleObservableLogger.debug(`removeCommentWidgetsAndStoreCache(): lastCommentBody → ${lastCommentBody}`);
 					if (!providerNewCommentCacheStore) {
 						this._pendingNewCommentCache[zone.uniqueOwner] = {};
 					}
@@ -1463,5 +1672,6 @@ export class CommentController extends Disposable implements IEditorContribution
 		}
 
 		this._commentWidgets = [];
+		consoleObservableLogger.debug(`removeCommentWidgetsAndStoreCache(): this._commentWidgets → ${this._commentWidgets}`);
 	}
 }

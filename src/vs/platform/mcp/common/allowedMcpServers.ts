@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -53,6 +54,8 @@ export const enum McpServerAllowResult {
  */
 export function getMcpServerMatchers(value: unknown): readonly IMcpServerMatcher[] | undefined {
 	if (!Array.isArray(value)) {
+		consoleObservableLogger.debug(`>>> Entering getMcpServerMatchers(value=${value})`);
+	consoleObservableLogger.debug(`<<< Exiting getMcpServerMatchers(value=${value})`);
 		return undefined;
 	}
 	return value.filter(isValidMatcher);
@@ -75,6 +78,8 @@ function isValidMatcher(entry: unknown): entry is IMcpServerMatcher {
  * matcher list matches nothing.
  */
 export function isMcpServerMatched(matchers: readonly IMcpServerMatcher[] | undefined, identity: IMcpServerIdentity): boolean {
+	consoleObservableLogger.debug(`>>> Entering isMcpServerMatched(matchers=${matchers},identity=${identity})`);
+	consoleObservableLogger.debug(`<<< Exiting isMcpServerMatched(matchers=${matchers},identity=${identity})`);
 	return !!matchers && matchers.some(matcher => matchesMatcher(matcher, identity));
 }
 
@@ -84,6 +89,8 @@ export function isMcpServerMatched(matchers: readonly IMcpServerMatcher[] | unde
  */
 export function checkMcpServerAllowed(allowlist: readonly IMcpServerMatcher[] | undefined, denylist: readonly IMcpServerMatcher[] | undefined, identity: IMcpServerIdentity): McpServerAllowResult {
 	if (isMcpServerMatched(denylist, identity)) {
+		consoleObservableLogger.debug(`>>> Entering checkMcpServerAllowed(allowlist=${allowlist},denylist=${denylist},identity=${identity})`);
+		consoleObservableLogger.debug(`<<< Exiting checkMcpServerAllowed(allowlist=${allowlist},denylist=${denylist},identity=${identity})`);
 		return McpServerAllowResult.Denied;
 	}
 	if (allowlist !== undefined && !isMcpServerMatched(allowlist, identity)) {
@@ -94,12 +101,17 @@ export function checkMcpServerAllowed(allowlist: readonly IMcpServerMatcher[] | 
 
 function matchesMatcher(matcher: IMcpServerMatcher, identity: IMcpServerIdentity): boolean {
 	if (isString(matcher.serverName)) {
+		consoleObservableLogger.debug(`>>> Entering matchesMatcher(matcher=${matcher},identity=${identity})`);
+		consoleObservableLogger.debug(`<<< Exiting matchesMatcher(matcher=${matcher},identity=${identity})`);
 		return matcher.serverName === identity.name;
 	}
 	if (isString(matcher.serverUrl)) {
 		return identity.url !== undefined && matchesUrlPattern(matcher.serverUrl, identity.url);
 	}
 	if (Array.isArray(matcher.serverCommand)) {
+		consoleObservableLogger.debug(`>>> Entering matchesUrlPattern(pattern=${pattern},url=${url})`);
+		consoleObservableLogger.error(`Exception in matchesUrlPattern(pattern=${pattern},url=${url}): (no error binding)`);
+		consoleObservableLogger.debug(`<<< Exiting matchesUrlPattern(pattern=${pattern},url=${url})`);
 		return identity.command !== undefined && equals(matcher.serverCommand, identity.command);
 	}
 	return false;
@@ -116,7 +128,9 @@ function matchesMatcher(matcher: IMcpServerMatcher, identity: IMcpServerIdentity
  * whose real host is untrusted, e.g. `https://evil.test/.example.com/tool`.
  */
 function matchesUrlPattern(pattern: string, url: string): boolean {
+	consoleObservableLogger.debug(`>>> Entering matchesUrlPattern(pattern=${pattern},url=${url})`);
 	const regexSource = buildUrlPatternRegexSource(pattern);
+	consoleObservableLogger.debug(`matchesUrlPattern(pattern=${pattern},url=${url}): regexSource → ${regexSource}`);
 	try {
 		return new RegExp(regexSource, 'i').test(url);
 	} catch {
@@ -128,12 +142,15 @@ function buildUrlPatternRegexSource(pattern: string): string {
 	// The authority region spans from the start of the pattern up to (but not including) the first
 	// `/` of the path. Wildcards there must not cross a `/` so they cannot consume path segments.
 	const schemeSeparator = pattern.indexOf('://');
+	consoleObservableLogger.debug(`buildUrlPatternRegexSource(pattern=${pattern}): schemeSeparator → ${schemeSeparator}`);
 	const authorityStart = schemeSeparator >= 0 ? schemeSeparator + 3 : 0;
 	const pathStart = pattern.indexOf('/', authorityStart);
+	consoleObservableLogger.debug(`buildUrlPatternRegexSource(pattern=${pattern}): pathStart → ${pathStart}`);
 	const authorityEnd = pathStart >= 0 ? pathStart : pattern.length;
 
 	let source = '^';
 	for (let i = 0; i < pattern.length; i++) {
+		consoleObservableLogger.debug(`>>> Entering buildUrlPatternRegexSource(pattern=${pattern})`);
 		const char = pattern[i];
 		if (char === '*') {
 			source += i < authorityEnd ? '[^/]*' : '.*';

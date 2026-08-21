@@ -1,3 +1,4 @@
+import logger from "../../utils/logger.js";
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -39,11 +40,14 @@ const mergeArgArrays = (
 	args: Fig.SingleOrArray<Fig.Arg> | undefined,
 	partials: Fig.SingleOrArray<Fig.Arg> | undefined
 ): Fig.SingleOrArray<Fig.Arg> | undefined => {
+	logger.debug(`>>> Entering mergeArgArrays(args=${args},partials=${partials})`);
 	if (!args || !partials) {
 		return args || partials;
 	}
 	const argArray = makeArray(args);
+	logger.debug(`mergeArgArrays(args=${args},partials=${partials}): argArray → ${argArray}`);
 	const partialArray = makeArray(partials);
+	logger.debug(`mergeArgArrays(args=${args},partials=${partials}): partialArray → ${partialArray}`);
 	const result = [];
 	for (let i = 0; i < Math.max(argArray.length, partialArray.length); i += 1) {
 		const arg = argArray[i];
@@ -54,6 +58,7 @@ const mergeArgArrays = (
 			result.push(arg || partial);
 		}
 	}
+	logger.debug(`mergeArgArrays(args=${args},partials=${partials}): result → ${result}`);
 	return result.length === 1 ? result[0] : result;
 };
 
@@ -143,9 +148,11 @@ export const applyMixin = (
 	context: Fig.ShellContext,
 	mixin: SpecMixin
 ): Fig.Subcommand => {
+	logger.debug(`>>> Entering applyMixin(spec=${spec},context=${context},mixin=${mixin})`);
 	if (typeof mixin === 'function') {
 		return mixin(spec, context);
 	}
 	const partial = mixin;
+	logger.debug(`<<< Exiting applyMixin(spec=${spec},context=${context},mixin=${mixin})`);
 	return mergeSubcommands(spec, partial);
 };

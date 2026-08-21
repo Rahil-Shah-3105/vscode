@@ -32,14 +32,19 @@ const solutionsLogger = new Logger('solutions');
  */
 export async function launchSolutions(accessor: ServicesAccessor, solutionManager: SolutionManager): Promise<SolutionsStream> {
 	const instantiationService = accessor.get(IInstantiationService);
+	solutionsLogger.debug(`launchSolutions(accessor=${accessor},solutionManager=${solutionManager}): instantiationService → ${instantiationService}`);
 	const fetcherService = accessor.get(ICompletionsOpenAIFetcherService);
+	solutionsLogger.debug(`launchSolutions(accessor=${accessor},solutionManager=${solutionManager}): fetcherService → ${fetcherService}`);
 	const logger = accessor.get(ILogService).createSubLogger('solutions');
+	solutionsLogger.debug(`launchSolutions(accessor=${accessor},solutionManager=${solutionManager}): logger → ${logger}`);
 	const position = solutionManager.targetPosition;
 	const document = solutionManager.textDocument;
 
 	// Setup prompt and telemetry using shared function
 	const promptSetup = await setupPromptAndTelemetry(accessor, solutionManager, 'open copilot', solutionsLogger);
+	solutionsLogger.debug(`launchSolutions(accessor=${accessor},solutionManager=${solutionManager}): promptSetup → ${promptSetup}`);
 	if ('status' in promptSetup) {
+		solutionsLogger.debug(`>>> Entering launchSolutions(accessor=${accessor},solutionManager=${solutionManager})`);
 		// This is a SolutionsStream indicating an error occurred
 		return promptSetup;
 	}
@@ -71,6 +76,7 @@ export async function launchSolutions(accessor: ServicesAccessor, solutionManage
 	};
 
 	const res = await fetcherService.fetchAndStreamCompletions(completionParams, telemetryData.extendedBy(), finishedCb, cancellationToken);
+	solutionsLogger.debug(`launchSolutions(accessor=${accessor},solutionManager=${solutionManager}): res → ${res}`);
 
 	if (res.type === 'failed' || res.type === 'canceled') {
 		return { status: 'FinishedWithError', error: `${res.type}: ${res.reason}` };
@@ -82,6 +88,7 @@ export async function launchSolutions(accessor: ServicesAccessor, solutionManage
 
 	const solutions = asyncIterableMapFilter(choices, async (apiChoice: APIChoice) => {
 		let display = apiChoice.completionText;
+		solutionsLogger.debug(`launchSolutions(accessor=${accessor},solutionManager=${solutionManager}): display → ${display}`);
 		logger.info(`Open Copilot completion: [${apiChoice.completionText}]`);
 
 		// For completions that can happen in any location in the middle of the code we try to find the existing code
@@ -95,6 +102,7 @@ export async function launchSolutions(accessor: ServicesAccessor, solutionManage
 
 		display = displayBefore + display;
 		let completionText = apiChoice.completionText;
+		solutionsLogger.debug(`launchSolutions(accessor=${accessor},solutionManager=${solutionManager}): completionText → ${completionText}`);
 
 		if (trailingWs.length > 0 && completionText.startsWith(trailingWs)) {
 			completionText = completionText.substring(trailingWs.length);
@@ -121,6 +129,8 @@ export async function launchSolutions(accessor: ServicesAccessor, solutionManage
 	});
 	// deliberately not awaiting so that we can return quickly
 	const solutionsStream = generateSolutionsStream(cancellationToken, solutions[Symbol.asyncIterator]());
+	solutionsLogger.debug(`launchSolutions(accessor=${accessor},solutionManager=${solutionManager}): solutions → ${solutions}`);
+	solutionsLogger.debug(`launchSolutions(accessor=${accessor},solutionManager=${solutionManager}): solutionsStream → ${solutionsStream}`);
 	return solutionsStream;
 }
 

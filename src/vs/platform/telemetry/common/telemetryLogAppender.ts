@@ -24,13 +24,17 @@ export class TelemetryLogAppender extends Disposable implements ITelemetryAppend
 		super();
 
 		const id = remote ? 'remoteTelemetry' : telemetryLogId;
+		logger.debug(`constructor(prefix=${prefix},remote=${remote},loggerService=${loggerService},environmentService=${environmentService},productService=${productService}): id → ${id}`);
 		const logger = loggerService.getLogger(id);
+		logger.debug(`constructor(prefix=${prefix},remote=${remote},loggerService=${loggerService},environmentService=${environmentService},productService=${productService}): logger → ${logger}`);
 		if (logger) {
 			this.logger = this._register(logger);
 		} else {
 			// Not a perfect check, but a nice way to indicate if we only have logging enabled for debug purposes and nothing is actually being sent
 			const justLoggingAndNotSending = isLoggingOnly(productService, environmentService);
+			logger.debug(`constructor(prefix=${prefix},remote=${remote},loggerService=${loggerService},environmentService=${environmentService},productService=${productService}): justLoggingAndNotSending → ${justLoggingAndNotSending}`);
 			const logSuffix = justLoggingAndNotSending ? ' (Not Sent)' : '';
+			logger.debug(`constructor(prefix=${prefix},remote=${remote},loggerService=${loggerService},environmentService=${environmentService},productService=${productService}): logSuffix → ${logSuffix}`);
 			this.logger = this._register(loggerService.createLogger(id,
 				{
 					name: localize('telemetryLog', "Telemetry{0}", logSuffix),
@@ -41,11 +45,15 @@ export class TelemetryLogAppender extends Disposable implements ITelemetryAppend
 	}
 
 	flush(): Promise<void> {
+		logger.debug('>>> Entering flush()');
+		logger.debug('<<< Exiting flush()');
 		return Promise.resolve();
 	}
 
 	log(eventName: string, data: unknown): void {
+		logger.debug(`>>> Entering log(eventName=${eventName},data=${data})`);
 		this.logger.trace(`${this.prefix}telemetry/${eventName}`, validateTelemetryData(data));
+		logger.debug(`<<< Exiting log(eventName=${eventName},data=${data})`);
 	}
 }
 

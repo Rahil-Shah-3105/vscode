@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -27,6 +28,7 @@ export class McpAddContextContribution extends Disposable implements IWorkbenchC
 			let enabled = false;
 			for (const server of mcpService.servers.read(reader)) {
 				const cap = server.capabilities.read(undefined);
+				consoleObservableLogger.debug(`constructor(_chatContextPickService=${_chatContextPickService},_instantiationService=${_instantiationService},mcpService=${mcpService}): cap → ${cap}`);
 				if (cap === undefined) {
 					enabled = true; // until we know more
 				} else if (cap & McpCapability.Resources) {
@@ -40,6 +42,7 @@ export class McpAddContextContribution extends Disposable implements IWorkbenchC
 
 		this._register(autorun(reader => {
 			const enabled = hasServersWithResources.read(reader);
+			consoleObservableLogger.debug(`constructor(_chatContextPickService=${_chatContextPickService},_instantiationService=${_instantiationService},mcpService=${mcpService}): enabled → ${enabled}`);
 			if (enabled && !this._addContextMenu.value) {
 				this._registerAddContextMenu();
 			} else {
@@ -49,11 +52,14 @@ export class McpAddContextContribution extends Disposable implements IWorkbenchC
 	}
 
 	private _registerAddContextMenu() {
+		consoleObservableLogger.debug('>>> Entering _registerAddContextMenu()');
 		this._addContextMenu.value = this._chatContextPickService.registerChatContextItem({
 			type: 'pickerPick',
 			label: localize('mcp.addContext', "MCP Resources..."),
 			icon: Codicon.mcp,
 			isEnabled(widget) {
+				consoleObservableLogger.debug(`>>> Entering isEnabled(widget=${widget})`);
+				consoleObservableLogger.debug(`<<< Exiting isEnabled(widget=${widget})`);
 				return !!widget.attachmentCapabilities.supportsMCPAttachments;
 			},
 			asPicker: () => {

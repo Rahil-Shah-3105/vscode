@@ -17,6 +17,7 @@ import { IHoverService } from '../../../../../platform/hover/browser/hover.js';
 import { AgentHostFilterConnectionStatus, IAgentHostFilterEntry, IAgentHostFilterService } from '../../../../services/agentHostFilter/common/agentHostFilter.js';
 import { HostFilterActionViewItem } from './hostFilterActionViewItem.js';
 import './media/hostPickerSheet.css';
+consoleObservableLogger = new ConsoleObservableLogger();
 
 const $ = dom.$;
 
@@ -40,6 +41,7 @@ export class MobileHostFilterActionViewItem extends HostFilterActionViewItem {
 		@IHoverService hoverService: IHoverService,
 	) {
 		super(action, 'titlebar', filterService, contextMenuService, hoverService);
+		consoleObservableLogger.debug(`>>> Entering constructor(action=${action},filterService=${filterService},contextMenuService=${contextMenuService},hoverService=${hoverService})`);
 	}
 
 	/**
@@ -49,11 +51,15 @@ export class MobileHostFilterActionViewItem extends HostFilterActionViewItem {
 	 * when no hosts have been found yet.
 	 */
 	protected override _isInteractive(): boolean {
+		consoleObservableLogger.debug('>>> Entering _isInteractive()');
+		consoleObservableLogger.debug('<<< Exiting _isInteractive()');
 		return true;
 	}
 
 	protected override _showMenu(_e: Event): void {
 		if (!this.element) {
+			consoleObservableLogger.debug(`>>> Entering _showMenu(_e=${_e})`);
+			consoleObservableLogger.debug(`<<< Exiting _showMenu(_e=${_e})`);
 			return;
 		}
 
@@ -64,9 +70,11 @@ export class MobileHostFilterActionViewItem extends HostFilterActionViewItem {
 		this._sheet.clear();
 
 		const disposables = new DisposableStore();
+		consoleObservableLogger.debug(`_showSheet(): disposables → ${disposables}`);
 		this._sheet.value = disposables;
 
 		const targetWindow = dom.getWindow(this.element);
+		consoleObservableLogger.debug(`_showSheet(): targetWindow → ${targetWindow}`);
 		const targetDocument = targetWindow.document;
 
 		// Append inside the workbench container so CSS theme variables are
@@ -75,30 +83,40 @@ export class MobileHostFilterActionViewItem extends HostFilterActionViewItem {
 		const workbenchContainer = dom.findParentWithClass(this.element!, 'monaco-workbench')
 			?? targetDocument.body;
 
+		consoleObservableLogger.debug(`_showSheet(): workbenchContainer → ${workbenchContainer}`);
 		// --- Overlay shell ----------------------------------------------------
 		const overlay = dom.append(workbenchContainer, $('div.host-picker-sheet-overlay'));
+		consoleObservableLogger.debug(`_showSheet(): overlay → ${overlay}`);
 		const backdrop = dom.append(overlay, $('div.host-picker-sheet-backdrop'));
+		consoleObservableLogger.debug(`_showSheet(): backdrop → ${backdrop}`);
 		const sheet = dom.append(overlay, $('div.host-picker-sheet'));
+		consoleObservableLogger.debug(`_showSheet(): sheet → ${sheet}`);
 		sheet.setAttribute('role', 'dialog');
 		sheet.setAttribute('aria-modal', 'true');
 		sheet.setAttribute('aria-label', localize('agentHostFilter.sheet.aria', "Hosts"));
 
 		let dismissing = false;
+		consoleObservableLogger.debug(`_showSheet(): dismissing → ${dismissing}`);
+		consoleObservableLogger.debug('>>> Entering _showSheet()');
 		const finish = () => {
 			if (dismissing) {
 				return;
 			}
+			consoleObservableLogger.debug('>>> Entering finish()');
 			dismissing = true;
 			sheet.classList.add('closing');
 			backdrop.classList.add('closing');
 			const close = () => {
+				consoleObservableLogger.debug('>>> Entering close()');
 				if (this._sheet.value === disposables) {
 					this._sheet.clear();
+					consoleObservableLogger.debug('<<< Exiting close()');
 				}
 			};
 			sheet.addEventListener('animationend', close, { once: true });
 			const fallback = setTimeout(close, 220);
 			disposables.add({ dispose: () => clearTimeout(fallback) });
+			consoleObservableLogger.debug(`finish(): fallback → ${fallback}`);
 		};
 
 		disposables.add({ dispose: () => overlay.remove() });
@@ -106,8 +124,10 @@ export class MobileHostFilterActionViewItem extends HostFilterActionViewItem {
 		// --- Header (drag-handle + title + close) ----------------------------
 		dom.append(sheet, $('div.host-picker-sheet-handle'));
 		const header = dom.append(sheet, $('div.host-picker-sheet-header'));
+		consoleObservableLogger.debug(`_showSheet(): header → ${header}`);
 		dom.append(header, $('div.host-picker-sheet-title')).textContent = localize('agentHostFilter.sheet.title', "Hosts");
 		const closeBtn = dom.append(header, $('button.host-picker-sheet-close', { type: 'button' })) as HTMLButtonElement;
+		consoleObservableLogger.debug(`_showSheet(): closeBtn → ${closeBtn}`);
 		closeBtn.setAttribute('aria-label', localize('agentHostFilter.sheet.close', "Close"));
 		dom.append(closeBtn, $('span.codicon.codicon-close'));
 		disposables.add(Gesture.addTarget(closeBtn));
@@ -125,20 +145,26 @@ export class MobileHostFilterActionViewItem extends HostFilterActionViewItem {
 
 		// --- Body (host list or empty state) --------------------------------
 		const body = dom.append(sheet, $('div.host-picker-sheet-body'));
+		consoleObservableLogger.debug(`_showSheet(): body → ${body}`);
 		// Sub-store for the host list rows so we can rebuild the list
 		// in-place when discovery surfaces new hosts without leaking the
 		// original rows' gesture/click listeners.
 		const bodyDisposables = disposables.add(new DisposableStore());
+		consoleObservableLogger.debug(`_showSheet(): bodyDisposables → ${bodyDisposables}`);
 		// Mutable focus targets: populated as rows are rendered so that the
 		// initial focus pass can pick the most relevant element without
 		// querying the DOM by selector.
 		const focusRefs: { firstHost?: HTMLButtonElement; firstCheckedHost?: HTMLButtonElement; rediscover?: HTMLButtonElement } = {};
 		const renderBody = () => {
+			consoleObservableLogger.debug('>>> Entering renderBody()');
 			bodyDisposables.clear();
 			dom.clearNode(body);
 			focusRefs.firstHost = undefined;
+			consoleObservableLogger.debug(`_showSheet(): focusRefs.firstHost → ${focusRefs.firstHost}`);
+			consoleObservableLogger.debug(`_showSheet(): focusRefs.firstCheckedHost → ${focusRefs.firstCheckedHost}`);
 			focusRefs.firstCheckedHost = undefined;
 			this._renderHostList(bodyDisposables, body, finish, focusRefs);
+			consoleObservableLogger.debug('<<< Exiting renderBody()');
 		};
 		renderBody();
 		disposables.add(this._filterService.onDidChange(renderBody));
@@ -149,6 +175,7 @@ export class MobileHostFilterActionViewItem extends HostFilterActionViewItem {
 
 		// --- Footer (always-visible re-discover action) ---------------------
 		const footer = dom.append(sheet, $('div.host-picker-sheet-footer'));
+		consoleObservableLogger.debug(`_showSheet(): footer → ${footer}`);
 		focusRefs.rediscover = this._renderRediscoverAction(disposables, footer);
 
 		// Block taps on the sheet body itself from dismissing.
@@ -173,14 +200,18 @@ export class MobileHostFilterActionViewItem extends HostFilterActionViewItem {
 
 		// Focus the currently selected host when the sheet opens.
 		focusRefs.firstCheckedHost?.focus();
+		consoleObservableLogger.debug('<<< Exiting _showSheet()');
 	}
 
 	private _renderHostList(disposables: DisposableStore, body: HTMLElement, finish: () => void, focusRefs: { firstHost?: HTMLButtonElement; firstCheckedHost?: HTMLButtonElement }): void {
 		const hosts = this._filterService.hosts;
+		consoleObservableLogger.debug(`_renderHostList(disposables=${disposables},body=${body},finish=${finish},focusRefs=${focusRefs}): hosts → ${hosts}`);
 		const selectedId = this._filterService.selectedProviderId;
+		consoleObservableLogger.debug(`_renderHostList(disposables=${disposables},body=${body},finish=${finish},focusRefs=${focusRefs}): selectedId → ${selectedId}`);
 
 		if (hosts.length === 0) {
 			const empty = dom.append(body, $('div.host-picker-sheet-empty'));
+			consoleObservableLogger.debug(`_renderHostList(disposables=${disposables},body=${body},finish=${finish},focusRefs=${focusRefs}): empty → ${empty}`);
 			empty.textContent = this._filterService.isDiscovering
 				? localize('agentHostFilter.sheet.searching', "Searching for hosts…")
 				: localize('agentHostFilter.sheet.empty', "No hosts found yet.");
@@ -192,6 +223,7 @@ export class MobileHostFilterActionViewItem extends HostFilterActionViewItem {
 
 		for (const host of hosts) {
 			const row = this._renderHostItem(disposables, body, host, selectedId === host.providerId, finish);
+			consoleObservableLogger.debug(`_renderHostList(disposables=${disposables},body=${body},finish=${finish},focusRefs=${focusRefs}): row → ${row}`);
 			focusRefs.firstHost ??= row;
 			if (selectedId === host.providerId) {
 				focusRefs.firstCheckedHost ??= row;
@@ -201,6 +233,7 @@ export class MobileHostFilterActionViewItem extends HostFilterActionViewItem {
 
 	private _renderHostItem(disposables: DisposableStore, body: HTMLElement, host: IAgentHostFilterEntry, checked: boolean, finish: () => void): HTMLButtonElement {
 		const row = dom.append(body, $('button.host-picker-sheet-item', { type: 'button' })) as HTMLButtonElement;
+		consoleObservableLogger.debug(`_renderHostItem(disposables=${disposables},body=${body},host=${host},checked=${checked},finish=${finish}): row → ${row}`);
 		row.setAttribute('role', 'menuitemradio');
 		row.setAttribute('aria-checked', String(checked));
 		if (checked) {
@@ -209,11 +242,13 @@ export class MobileHostFilterActionViewItem extends HostFilterActionViewItem {
 
 		// Icon + small status dot in the bottom-right.
 		const iconWrap = dom.append(row, $('span.host-picker-sheet-item-icon'));
+		consoleObservableLogger.debug(`_renderHostItem(disposables=${disposables},body=${body},host=${host},checked=${checked},finish=${finish}): iconWrap → ${iconWrap}`);
 		iconWrap.append(...renderLabelWithIcons(`$(${Codicon.remote.id})`));
 		const status = dom.append(iconWrap, $('span.host-picker-sheet-item-status'));
 		switch (host.status) {
 			case AgentHostFilterConnectionStatus.Connected:
 				status.classList.add('connected');
+				consoleObservableLogger.debug(`_renderHostItem(disposables=${disposables},body=${body},host=${host},checked=${checked},finish=${finish}): status → ${status}`);
 				break;
 			case AgentHostFilterConnectionStatus.Connecting:
 				status.classList.add('connecting');
@@ -222,20 +257,24 @@ export class MobileHostFilterActionViewItem extends HostFilterActionViewItem {
 
 		// Name + status sub-line.
 		const text = dom.append(row, $('span.host-picker-sheet-item-text'));
+		consoleObservableLogger.debug(`_renderHostItem(disposables=${disposables},body=${body},host=${host},checked=${checked},finish=${finish}): text → ${text}`);
 		dom.append(text, $('span.host-picker-sheet-item-name')).textContent = host.label;
 		dom.append(text, $('span.host-picker-sheet-item-sub')).textContent = this._statusLabel(host.status);
 
 		if (checked) {
 			const check = dom.append(row, $('span.host-picker-sheet-item-check'));
+			consoleObservableLogger.debug(`_renderHostItem(disposables=${disposables},body=${body},host=${host},checked=${checked},finish=${finish}): check → ${check}`);
 			check.append(...renderLabelWithIcons(`$(${Codicon.check.id})`));
 		}
 
 		const select = (e?: Event) => {
+			consoleObservableLogger.debug(`>>> Entering select(e=${e})`);
 			if (e) {
 				dom.EventHelper.stop(e, true);
 			}
 			this._filterService.setSelectedProviderId(host.providerId);
 			finish();
+			consoleObservableLogger.debug(`<<< Exiting select(e=${e})`);
 		};
 
 		disposables.add(Gesture.addTarget(row));
@@ -252,24 +291,31 @@ export class MobileHostFilterActionViewItem extends HostFilterActionViewItem {
 				return localize('agentHostFilter.sheet.status.connecting', "Connecting…");
 			case AgentHostFilterConnectionStatus.Disconnected:
 			default:
+				consoleObservableLogger.debug(`<<< Exiting _statusLabel(status=${status})`);
 				return localize('agentHostFilter.sheet.status.disconnected', "Disconnected");
 		}
 	}
 
 	private _renderRediscoverAction(disposables: DisposableStore, footer: HTMLElement): HTMLButtonElement {
 		const action = dom.append(footer, $('button.host-picker-sheet-action', { type: 'button' })) as HTMLButtonElement;
+		consoleObservableLogger.debug(`_renderRediscoverAction(disposables=${disposables},footer=${footer}): action → ${action}`);
 		action.setAttribute('role', 'menuitem');
 		action.setAttribute('aria-label', localize('agentHostFilter.sheet.rediscover.aria', "Re-discover hosts"));
 
 		const iconSpan = dom.append(action, $('span.host-picker-sheet-action-icon'));
+		consoleObservableLogger.debug(`_renderRediscoverAction(disposables=${disposables},footer=${footer}): iconSpan → ${iconSpan}`);
 		iconSpan.append(...renderLabelWithIcons(`$(${Codicon.refresh.id})`));
 
 		const labelSpan = dom.append(action, $('span'));
+		consoleObservableLogger.debug(`_renderRediscoverAction(disposables=${disposables},footer=${footer}): labelSpan → ${labelSpan}`);
 
 		const update = () => {
+			consoleObservableLogger.debug(`>>> Entering _renderRediscoverAction(disposables=${disposables},footer=${footer})`);
 			const discovering = this._filterService.isDiscovering;
+			consoleObservableLogger.debug('>>> Entering update()');
 			action.classList.toggle('discovering', discovering);
 			action.setAttribute('aria-disabled', String(discovering));
+			consoleObservableLogger.debug('<<< Exiting update()');
 			labelSpan.textContent = discovering
 				? localize('agentHostFilter.sheet.rediscovering', "Searching…")
 				: localize('agentHostFilter.sheet.rediscover', "Re-discover hosts");
@@ -278,6 +324,7 @@ export class MobileHostFilterActionViewItem extends HostFilterActionViewItem {
 		disposables.add(this._filterService.onDidChangeDiscovering(update));
 
 		const trigger = (e?: Event) => {
+			consoleObservableLogger.debug(`>>> Entering trigger(e=${e})`);
 			if (e) {
 				dom.EventHelper.stop(e, true);
 			}
@@ -285,6 +332,7 @@ export class MobileHostFilterActionViewItem extends HostFilterActionViewItem {
 				return;
 			}
 			this._filterService.rediscover();
+			consoleObservableLogger.debug(`<<< Exiting trigger(e=${e})`);
 		};
 
 		disposables.add(Gesture.addTarget(action));

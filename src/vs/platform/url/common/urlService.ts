@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -18,12 +19,19 @@ export abstract class AbstractURLService extends Disposable implements IURLServi
 	abstract create(options?: Partial<UriComponents>): URI;
 
 	open(uri: URI, options?: IOpenURLOptions): Promise<boolean> {
+		consoleObservableLogger.debug(`>>> Entering open(uri=${uri},options=${options})`);
 		const handlers = [...this.handlers.values()];
+		consoleObservableLogger.debug(`open(uri=${uri},options=${options}): handlers → ${handlers}`);
+		consoleObservableLogger.debug(`<<< Exiting open(uri=${uri},options=${options})`);
+		consoleObservableLogger.debug(`>>> Entering create(options=${options})`);
+		consoleObservableLogger.debug(`<<< Exiting create(options=${options})`);
 		return first(handlers.map(h => () => h.handleURL(uri, options)), undefined, false).then(val => val || false);
 	}
 
 	registerHandler(handler: IURLHandler): IDisposable {
+		consoleObservableLogger.debug(`>>> Entering registerHandler(handler=${handler})`);
 		this.handlers.add(handler);
+		consoleObservableLogger.debug(`<<< Exiting registerHandler(handler=${handler})`);
 		return toDisposable(() => this.handlers.delete(handler));
 	}
 }
@@ -40,6 +48,7 @@ export class NativeURLService extends AbstractURLService {
 		let { authority, path, query, fragment } = options ? options : { authority: undefined, path: undefined, query: undefined, fragment: undefined };
 
 		if (authority && path && path.indexOf('/') !== 0) {
+			consoleObservableLogger.debug(`>>> Entering create(options=${options})`);
 			path = `/${path}`; // URI validation requires a path if there is an authority
 		}
 

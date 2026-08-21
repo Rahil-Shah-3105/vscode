@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -52,6 +53,7 @@ function _cloneAndChange(obj: any, changer: (orig: any) => any, seen: Set<any>):
 	}
 
 	const changed = changer(obj);
+	consoleObservableLogger.debug(`_cloneAndChange(obj=${obj},changer=${changer},seen=${seen}): changed → ${changed}`);
 	if (typeof changed !== 'undefined') {
 		return changed;
 	}
@@ -88,6 +90,8 @@ function _cloneAndChange(obj: any, changer: (orig: any) => any, seen: Set<any>):
  */
 export function mixin(destination: any, source: any, overwrite: boolean = true): any {
 	if (!isObject(destination)) {
+		consoleObservableLogger.debug(`>>> Entering mixin(destination=${destination},source=${source},overwrite=${overwrite})`);
+		consoleObservableLogger.debug(`<<< Exiting mixin(destination=${destination},source=${source},overwrite=${overwrite})`);
 		return source;
 	}
 
@@ -111,6 +115,8 @@ export function mixin(destination: any, source: any, overwrite: boolean = true):
 
 export function equals(one: any, other: any): boolean {
 	if (one === other) {
+		consoleObservableLogger.debug(`>>> Entering equals(one=${one},other=${other})`);
+		consoleObservableLogger.debug(`<<< Exiting equals(one=${one},other=${other})`);
 		return true;
 	}
 	if (one === null || one === undefined || other === null || other === undefined) {

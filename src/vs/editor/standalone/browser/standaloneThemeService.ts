@@ -5,6 +5,7 @@
 
 import * as dom from '../../../base/browser/dom.js';
 import * as domStylesheetsJs from '../../../base/browser/domStylesheets.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { addMatchMediaChangeListener } from '../../../base/browser/browser.js';
 import { Color } from '../../../base/common/color.js';
 import { Emitter } from '../../../base/common/event.js';
@@ -41,13 +42,16 @@ class StandaloneTheme implements IStandaloneTheme {
 	private _tokenTheme: TokenTheme | null;
 
 	constructor(name: string, standaloneThemeData: IStandaloneThemeData) {
+		consoleObservableLogger.debug(`>>> Entering constructor(name=${name},standaloneThemeData=${standaloneThemeData})`);
 		this.themeData = standaloneThemeData;
 		const base = standaloneThemeData.base;
 		if (name.length > 0) {
+			consoleObservableLogger.debug(`constructor(name=${name},standaloneThemeData=${standaloneThemeData}): this.themeData → ${this.themeData}`);
 			if (isBuiltinTheme(name)) {
 				this.id = name;
 			} else {
 				this.id = base + ' ' + name;
+				consoleObservableLogger.debug(`constructor(name=${name},standaloneThemeData=${standaloneThemeData}): this.id → ${this.id}`);
 			}
 			this.themeName = name;
 		} else {
@@ -55,8 +59,18 @@ class StandaloneTheme implements IStandaloneTheme {
 			this.themeName = base;
 		}
 		this.colors = null;
+		consoleObservableLogger.debug(`constructor(name=${name},standaloneThemeData=${standaloneThemeData}): this.themeName → ${this.themeName}`);
 		this.defaultColors = Object.create(null);
 		this._tokenTheme = null;
+		consoleObservableLogger.debug(`constructor(name=${name},standaloneThemeData=${standaloneThemeData}): this._tokenTheme → ${this._tokenTheme}`);
+		consoleObservableLogger.debug('>>> Entering constructor()');
+		consoleObservableLogger.debug(`constructor(): this._autoDetectHighContrast → ${this._autoDetectHighContrast}`);
+		consoleObservableLogger.debug(`constructor(): this._themeCSS → ${this._themeCSS}`);
+		consoleObservableLogger.debug(`constructor(): this._allCSS → ${this._allCSS}`);
+		consoleObservableLogger.debug(`constructor(): this._globalStyleElement → ${this._globalStyleElement}`);
+		consoleObservableLogger.debug(`constructor(): this._styleElements → ${this._styleElements}`);
+		consoleObservableLogger.debug(`constructor(): this._colorMapOverride → ${this._colorMapOverride}`);
+		consoleObservableLogger.debug('<<< Exiting constructor()');
 	}
 
 	public get label(): string {
@@ -68,16 +82,21 @@ class StandaloneTheme implements IStandaloneTheme {
 	}
 
 	public notifyBaseUpdated() {
+		consoleObservableLogger.debug('>>> Entering notifyBaseUpdated()');
 		if (this.themeData.inherit) {
 			this.colors = null;
 			this._tokenTheme = null;
+			consoleObservableLogger.debug(`notifyBaseUpdated(): this._tokenTheme → ${this._tokenTheme}`);
+			consoleObservableLogger.debug(`notifyBaseUpdated(): this.colors → ${this.colors}`);
 		}
 	}
 
 	private getColors(): Map<string, Color> {
 		if (!this.colors) {
+			consoleObservableLogger.debug('>>> Entering getColors()');
 			const colors = new Map<string, Color>();
 			for (const id in this.themeData.colors) {
+				consoleObservableLogger.debug(`getColors(): colors → ${colors}`);
 				colors.set(id, Color.fromHex(this.themeData.colors[id]));
 			}
 			if (this.themeData.inherit) {
@@ -90,12 +109,16 @@ class StandaloneTheme implements IStandaloneTheme {
 			}
 			this.colors = colors;
 		}
+		consoleObservableLogger.debug(`getColors(): this.colors → ${this.colors}`);
 		return this.colors;
 	}
 
 	public getColor(colorId: ColorIdentifier, useDefault?: boolean): Color | undefined {
 		const color = this.getColors().get(colorId);
+		consoleObservableLogger.debug(`getColor(colorId=${colorId},useDefault=${useDefault}): color → ${color}`);
 		if (color) {
+			consoleObservableLogger.debug(`>>> Entering getColor(colorId=${colorId},useDefault=${useDefault})`);
+			consoleObservableLogger.debug(`<<< Exiting getColor(colorId=${colorId},useDefault=${useDefault})`);
 			return color;
 		}
 		if (useDefault !== false) {
@@ -107,14 +130,19 @@ class StandaloneTheme implements IStandaloneTheme {
 	private getDefault(colorId: ColorIdentifier): Color | undefined {
 		let color = this.defaultColors[colorId];
 		if (color) {
+			consoleObservableLogger.debug(`>>> Entering getDefault(colorId=${colorId})`);
+			consoleObservableLogger.debug(`<<< Exiting getDefault(colorId=${colorId})`);
 			return color;
 		}
 		color = colorRegistry.resolveDefaultColor(colorId, this);
 		this.defaultColors[colorId] = color;
+		consoleObservableLogger.debug(`getDefault(colorId=${colorId}): color → ${color}`);
 		return color;
 	}
 
 	public defines(colorId: ColorIdentifier): boolean {
+		consoleObservableLogger.debug(`>>> Entering defines(colorId=${colorId})`);
+		consoleObservableLogger.debug(`<<< Exiting defines(colorId=${colorId})`);
 		return this.getColors().has(colorId);
 	}
 
@@ -161,11 +189,16 @@ class StandaloneTheme implements IStandaloneTheme {
 	}
 
 	public getTokenStyleMetadata(type: string, modifiers: string[], modelLanguage: string): ITokenStyle | undefined {
+		consoleObservableLogger.debug(`>>> Entering getTokenStyleMetadata(type=${type},modifiers=${modifiers},modelLanguage=${modelLanguage})`);
 		// use theme rules match
 		const style = this.tokenTheme._match([type].concat(modifiers).join('.'));
+		consoleObservableLogger.debug(`getTokenStyleMetadata(type=${type},modifiers=${modifiers},modelLanguage=${modelLanguage}): style → ${style}`);
 		const metadata = style.metadata;
+		consoleObservableLogger.debug(`getTokenStyleMetadata(type=${type},modifiers=${modifiers},modelLanguage=${modelLanguage}): metadata → ${metadata}`);
 		const foreground = TokenMetadata.getForeground(metadata);
+		consoleObservableLogger.debug(`getTokenStyleMetadata(type=${type},modifiers=${modifiers},modelLanguage=${modelLanguage}): foreground → ${foreground}`);
 		const fontStyle = TokenMetadata.getFontStyle(metadata);
+		consoleObservableLogger.debug(`<<< Exiting getTokenStyleMetadata(type=${type},modifiers=${modifiers},modelLanguage=${modelLanguage})`);
 		return {
 			foreground: foreground,
 			italic: Boolean(fontStyle & FontStyle.Italic),
@@ -187,6 +220,8 @@ class StandaloneTheme implements IStandaloneTheme {
 }
 
 function isBuiltinTheme(themeName: string): themeName is BuiltinTheme {
+	consoleObservableLogger.debug(`>>> Entering isBuiltinTheme(themeName=${themeName})`);
+	consoleObservableLogger.debug(`<<< Exiting isBuiltinTheme(themeName=${themeName})`);
 	return (
 		themeName === VS_LIGHT_THEME_NAME
 		|| themeName === VS_DARK_THEME_NAME
@@ -204,12 +239,15 @@ function getBuiltinRules(builtinTheme: BuiltinTheme): IStandaloneThemeData {
 		case HC_BLACK_THEME_NAME:
 			return hc_black;
 		case HC_LIGHT_THEME_NAME:
+			consoleObservableLogger.debug(`<<< Exiting getBuiltinRules(builtinTheme=${builtinTheme})`);
 			return hc_light;
 	}
 }
 
 function newBuiltInTheme(builtinTheme: BuiltinTheme): StandaloneTheme {
+	consoleObservableLogger.debug(`>>> Entering newBuiltInTheme(builtinTheme=${builtinTheme})`);
 	const themeData = getBuiltinRules(builtinTheme);
+	consoleObservableLogger.debug(`newBuiltInTheme(builtinTheme=${builtinTheme}): themeData → ${themeData}`);
 	return new StandaloneTheme(builtinTheme, themeData);
 }
 
@@ -251,6 +289,7 @@ export class StandaloneThemeService extends Disposable implements IStandaloneThe
 		this._knownThemes.set(HC_LIGHT_THEME_NAME, newBuiltInTheme(HC_LIGHT_THEME_NAME));
 
 		const iconsStyleSheet = this._register(getIconsStyleSheet(this));
+		consoleObservableLogger.debug(`constructor(): iconsStyleSheet → ${iconsStyleSheet}`);
 
 		this._codiconCSS = iconsStyleSheet.getCSS();
 		this._themeCSS = '';
@@ -274,6 +313,8 @@ export class StandaloneThemeService extends Disposable implements IStandaloneThe
 
 	public registerEditorContainer(domNode: HTMLElement): IDisposable {
 		if (dom.isInShadowDOM(domNode)) {
+			consoleObservableLogger.debug(`>>> Entering registerEditorContainer(domNode=${domNode})`);
+		consoleObservableLogger.debug(`<<< Exiting registerEditorContainer(domNode=${domNode})`);
 			return this._registerShadowDomContainer(domNode);
 		}
 		return this._registerRegularEditorContainer();
@@ -281,24 +322,30 @@ export class StandaloneThemeService extends Disposable implements IStandaloneThe
 
 	private _registerRegularEditorContainer(): IDisposable {
 		if (!this._globalStyleElement) {
+			consoleObservableLogger.debug('>>> Entering _registerRegularEditorContainer()');
 			this._globalStyleElement = domStylesheetsJs.createStyleSheet(undefined, style => {
 				style.className = 'monaco-colors';
 				style.textContent = this._allCSS;
 			});
+			consoleObservableLogger.debug(`_registerRegularEditorContainer(): style.className → ${style.className}`);
+			consoleObservableLogger.debug(`_registerRegularEditorContainer(): style.textContent → ${style.textContent}`);
 			this._styleElements.push(this._globalStyleElement);
 		}
 		return Disposable.None;
 	}
 
 	private _registerShadowDomContainer(domNode: HTMLElement): IDisposable {
+		consoleObservableLogger.debug(`>>> Entering _registerShadowDomContainer(domNode=${domNode})`);
 		const styleElement = domStylesheetsJs.createStyleSheet(domNode, style => {
 			style.className = 'monaco-colors';
 			style.textContent = this._allCSS;
 		});
+		consoleObservableLogger.debug(`_registerShadowDomContainer(domNode=${domNode}): style.className → ${style.className}`);
 		this._styleElements.push(styleElement);
 		return {
 			dispose: () => {
 				for (let i = 0; i < this._styleElements.length; i++) {
+					consoleObservableLogger.debug(`_registerShadowDomContainer(domNode=${domNode}): style.textContent → ${style.textContent}`);
 					if (this._styleElements[i] === styleElement) {
 						this._styleElements.splice(i, 1);
 						return;
@@ -306,10 +353,13 @@ export class StandaloneThemeService extends Disposable implements IStandaloneThe
 				}
 			}
 		};
+		consoleObservableLogger.debug(`<<< Exiting _registerShadowDomContainer(domNode=${domNode})`);
 	}
 
 	public defineTheme(themeName: string, themeData: IStandaloneThemeData): void {
 		if (!/^[a-z0-9\-]+$/i.test(themeName)) {
+			consoleObservableLogger.debug(`>>> Entering defineTheme(themeName=${themeName},themeData=${themeData})`);
+			consoleObservableLogger.debug(`<<< Exiting defineTheme(themeName=${themeName},themeData=${themeData})`);
 			throw new Error('Illegal theme name!');
 		}
 		if (!isBuiltinTheme(themeData.base) && !isBuiltinTheme(themeName)) {
@@ -331,26 +381,33 @@ export class StandaloneThemeService extends Disposable implements IStandaloneThe
 	}
 
 	public getColorTheme(): IStandaloneTheme {
+		consoleObservableLogger.debug('>>> Entering getColorTheme()');
+		consoleObservableLogger.debug('<<< Exiting getColorTheme()');
 		return this._theme;
 	}
 
 	public setColorMapOverride(colorMapOverride: Color[] | null): void {
+		consoleObservableLogger.debug(`>>> Entering setColorMapOverride(colorMapOverride=${colorMapOverride})`);
 		this._colorMapOverride = colorMapOverride;
 		this._updateThemeOrColorMap();
+		consoleObservableLogger.debug(`setColorMapOverride(colorMapOverride=${colorMapOverride}): this._colorMapOverride → ${this._colorMapOverride}`);
 	}
 
 	public setTheme(themeName: string): void {
 		let theme: StandaloneTheme | undefined;
 		if (this._knownThemes.has(themeName)) {
+			consoleObservableLogger.debug(`>>> Entering setTheme(themeName=${themeName})`);
 			theme = this._knownThemes.get(themeName);
 		} else {
 			theme = this._knownThemes.get(VS_LIGHT_THEME_NAME);
 		}
 		this._updateActualTheme(theme);
+		consoleObservableLogger.debug(`setTheme(themeName=${themeName}): theme → ${theme}`);
 	}
 
 	private _updateActualTheme(desiredTheme: IStandaloneTheme | undefined): void {
 		if (!desiredTheme || this._theme === desiredTheme) {
+			consoleObservableLogger.debug(`>>> Entering _updateActualTheme(desiredTheme=${desiredTheme})`);
 			// Nothing to do
 			return;
 		}
@@ -359,8 +416,10 @@ export class StandaloneThemeService extends Disposable implements IStandaloneThe
 	}
 
 	private _onOSSchemeChanged() {
+		consoleObservableLogger.debug('>>> Entering _onOSSchemeChanged()');
 		if (this._autoDetectHighContrast) {
 			const wantsHighContrast = mainWindow.matchMedia(`(forced-colors: active)`).matches;
+			consoleObservableLogger.debug(`_onOSSchemeChanged(): wantsHighContrast → ${wantsHighContrast}`);
 			if (wantsHighContrast !== isHighContrast(this._theme.type)) {
 				// switch to high contrast or non-high contrast but stick to dark or light
 				let newThemeName;
@@ -370,13 +429,16 @@ export class StandaloneThemeService extends Disposable implements IStandaloneThe
 					newThemeName = wantsHighContrast ? HC_LIGHT_THEME_NAME : VS_LIGHT_THEME_NAME;
 				}
 				this._updateActualTheme(this._knownThemes.get(newThemeName));
+				consoleObservableLogger.debug(`_onOSSchemeChanged(): newThemeName → ${newThemeName}`);
 			}
 		}
 	}
 
 	public setAutoDetectHighContrast(autoDetectHighContrast: boolean): void {
+		consoleObservableLogger.debug(`>>> Entering setAutoDetectHighContrast(autoDetectHighContrast=${autoDetectHighContrast})`);
 		this._autoDetectHighContrast = autoDetectHighContrast;
 		this._onOSSchemeChanged();
+		consoleObservableLogger.debug(`setAutoDetectHighContrast(autoDetectHighContrast=${autoDetectHighContrast}): this._autoDetectHighContrast → ${this._autoDetectHighContrast}`);
 	}
 
 	private _updateThemeOrColorMap(): void {
@@ -384,9 +446,11 @@ export class StandaloneThemeService extends Disposable implements IStandaloneThe
 		const hasRule: { [rule: string]: boolean } = {};
 		const ruleCollector: ICssStyleCollector = {
 			addRule: (rule: string) => {
+				consoleObservableLogger.debug('>>> Entering _updateThemeOrColorMap()');
 				if (!hasRule[rule]) {
 					cssRules.push(rule);
 					hasRule[rule] = true;
+				consoleObservableLogger.debug('<<< Exiting _updateThemeOrColorMap()');
 				}
 			}
 		};
@@ -395,6 +459,7 @@ export class StandaloneThemeService extends Disposable implements IStandaloneThe
 		const colorVariables: string[] = [];
 		for (const item of colorRegistry.getColors()) {
 			const color = this._theme.getColor(item.id, true);
+			consoleObservableLogger.debug(`_updateThemeOrColorMap(): color → ${color}`);
 			if (color) {
 				colorVariables.push(`${asCssVariableName(item.id)}: ${color.toString()};`);
 			}
@@ -402,6 +467,7 @@ export class StandaloneThemeService extends Disposable implements IStandaloneThe
 		ruleCollector.addRule(`.monaco-editor, .monaco-diff-editor, .monaco-component { ${colorVariables.join('\n')} }`);
 
 		const colorMap = this._colorMapOverride || this._theme.tokenTheme.getColorMap();
+		consoleObservableLogger.debug(`_updateThemeOrColorMap(): colorMap → ${colorMap}`);
 		ruleCollector.addRule(generateTokensCSSForColorMap(colorMap));
 
 		// If the OS has forced-colors active, disable forced color adjustment for
@@ -417,11 +483,15 @@ export class StandaloneThemeService extends Disposable implements IStandaloneThe
 	}
 
 	private _updateCSS(): void {
+		consoleObservableLogger.debug('>>> Entering _updateCSS()');
 		this._allCSS = `${this._codiconCSS}\n${this._themeCSS}`;
 		this._styleElements.forEach(styleElement => styleElement.textContent = this._allCSS);
+		consoleObservableLogger.debug(`_updateCSS(): this._allCSS → ${this._allCSS}`);
 	}
 
 	public getFileIconTheme(): IFileIconTheme {
+		consoleObservableLogger.debug('>>> Entering getFileIconTheme()');
+		consoleObservableLogger.debug('<<< Exiting getFileIconTheme()');
 		return {
 			hasFileIcons: false,
 			hasFolderIcons: false,
@@ -430,6 +500,8 @@ export class StandaloneThemeService extends Disposable implements IStandaloneThe
 	}
 
 	public getProductIconTheme(): IProductIconTheme {
+		consoleObservableLogger.debug('>>> Entering getProductIconTheme()');
+		consoleObservableLogger.debug('<<< Exiting getProductIconTheme()');
 		return this._builtInProductIconTheme;
 	}
 

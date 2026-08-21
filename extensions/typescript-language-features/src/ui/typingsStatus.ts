@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import * as vscode from 'vscode';
+const logger = new Logger();
 import { ITypeScriptServiceClient } from '../typescriptService';
 import { readUnifiedConfig } from '../utils/configuration';
 import { Disposable } from '../utils/dispose';
@@ -17,6 +18,7 @@ export default class TypingsStatus extends Disposable {
 
 	constructor(client: ITypeScriptServiceClient) {
 		super();
+		logger.debug(`>>> Entering constructor(client=${client})`);
 		this._client = client;
 
 		this._register(
@@ -24,13 +26,17 @@ export default class TypingsStatus extends Disposable {
 
 		this._register(
 			this._client.onDidEndInstallTypings(event => this.onEndInstallTypings(event.eventId)));
+			logger.debug(`constructor(client=${client}): this._client → ${this._client}`);
+			logger.debug(`<<< Exiting constructor(client=${client})`);
 	}
 
 	public override dispose(): void {
 		super.dispose();
 
 		for (const timeout of this._acquiringTypings.values()) {
+			logger.debug('>>> Entering dispose()');
 			clearTimeout(timeout);
+			logger.debug('<<< Exiting dispose()');
 		}
 	}
 
@@ -40,6 +46,8 @@ export default class TypingsStatus extends Disposable {
 
 	private onBeginInstallTypings(eventId: number): void {
 		if (this._acquiringTypings.has(eventId)) {
+			logger.debug(`>>> Entering onBeginInstallTypings(eventId=${eventId})`);
+			logger.debug(`<<< Exiting onBeginInstallTypings(eventId=${eventId})`);
 			return;
 		}
 		this._acquiringTypings.set(eventId, setTimeout(() => {
@@ -50,6 +58,7 @@ export default class TypingsStatus extends Disposable {
 	private onEndInstallTypings(eventId: number): void {
 		const timer = this._acquiringTypings.get(eventId);
 		if (timer) {
+			logger.debug(`>>> Entering onEndInstallTypings(eventId=${eventId})`);
 			clearTimeout(timer);
 		}
 		this._acquiringTypings.delete(eventId);
@@ -74,6 +83,7 @@ export class AtaProgressReporter extends Disposable {
 
 	private _onBegin(eventId: number): void {
 		const handle = setTimeout(() => this._onEndOrTimeout(eventId), typingsInstallTimeout);
+		logger.debug(`>>> Entering _onBegin(eventId=${eventId})`);
 		const promise = new Promise<void>(resolve => {
 			this._promises.set(eventId, () => {
 				clearTimeout(handle);
@@ -85,17 +95,22 @@ export class AtaProgressReporter extends Disposable {
 			location: vscode.ProgressLocation.Window,
 			title: vscode.l10n.t("Fetching data for better TypeScript IntelliSense")
 		}, () => promise);
+		logger.debug(`<<< Exiting _onBegin(eventId=${eventId})`);
 	}
 
 	private _onEndOrTimeout(eventId: number): void {
 		const resolve = this._promises.get(eventId);
+		logger.debug(`_onEndOrTimeout(eventId=${eventId}): resolve → ${resolve}`);
 		if (resolve) {
+			logger.debug(`>>> Entering _onEndOrTimeout(eventId=${eventId})`);
 			this._promises.delete(eventId);
 			resolve();
+			logger.debug(`<<< Exiting _onEndOrTimeout(eventId=${eventId})`);
 		}
 	}
 
 	private async onTypesInstallerInitializationFailed() {
+		logger.debug('>>> Entering onTypesInstallerInitializationFailed()');
 		if (readUnifiedConfig<boolean>('tsserver.checkNpmIsInstalled', true, { fallbackSection: 'typescript', fallbackSubSectionNameOverride: 'check.npmIsInstalled' })) {
 			const dontShowAgain: vscode.MessageItem = {
 				title: vscode.l10n.t("Don't Show Again"),
@@ -109,6 +124,7 @@ export class AtaProgressReporter extends Disposable {
 
 			if (selected === dontShowAgain) {
 				vscode.workspace.getConfiguration('js/ts').update('tsserver.checkNpmIsInstalled', false, true);
+				logger.debug('<<< Exiting onTypesInstallerInitializationFailed()');
 			}
 		}
 	}

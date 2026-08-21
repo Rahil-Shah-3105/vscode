@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -30,16 +31,23 @@ export class DebugAgentHostInDevToolsAction extends Action2 {
 				AGENT_HOST_ENABLED_CONTEXT_KEY,
 			),
 		});
+		consoleObservableLogger.debug('<<< Exiting constructor()');
 	}
 
 	override async run(accessor: ServicesAccessor): Promise<void> {
 		const agentHostService = accessor.get(IAgentHostService);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): agentHostService → ${agentHostService}`);
 		const nativeHostService = accessor.get(INativeHostService);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): nativeHostService → ${nativeHostService}`);
 		const notificationService = accessor.get(INotificationService);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): notificationService → ${notificationService}`);
 
 		const info = await agentHostService.getInspectInfo(true);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): info → ${info}`);
 		if (!info) {
+			consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor})`);
 			notificationService.warn(localize('debugAgentHost.noInspectPort', "Could not enable the Node.js inspector for the agent host process."));
+			consoleObservableLogger.debug(`<<< Exiting run(accessor=${accessor})`);
 			return;
 		}
 

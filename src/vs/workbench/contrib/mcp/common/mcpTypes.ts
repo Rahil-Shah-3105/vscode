@@ -15,6 +15,7 @@ import { IObservable, ObservableMap } from '../../../../base/common/observable.j
 import { IIterativePager } from '../../../../base/common/paging.js';
 import { isEqual } from '../../../../base/common/resources.js';
 import Severity from '../../../../base/common/severity.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { URI, UriComponents } from '../../../../base/common/uri.js';
 import { Location } from '../../../../editor/common/languages.js';
 import { localize } from '../../../../nls.js';
@@ -59,6 +60,8 @@ export const enum McpCollectionProvenance {
 export const WORKSPACE_DOT_MCP_COLLECTION_ID_PREFIX = 'workspace-dot-mcp.';
 
 export function extensionPrefixedIdentifier(identifier: ExtensionIdentifier, id: string): string {
+	consoleObservableLogger.debug(`>>> Entering extensionPrefixedIdentifier(identifier=${identifier},id=${id})`);
+	consoleObservableLogger.debug(`<<< Exiting extensionPrefixedIdentifier(identifier=${identifier},id=${id})`);
 	return ExtensionIdentifier.toKey(identifier) + '/' + id;
 }
 
@@ -135,6 +138,8 @@ export namespace McpCollectionDefinition {
 	}
 
 	export function equals(a: McpCollectionDefinition, b: McpCollectionDefinition): boolean {
+		consoleObservableLogger.debug(`>>> Entering equals(a=${a},b=${b})`);
+		consoleObservableLogger.debug(`<<< Exiting equals(a=${a},b=${b})`);
 		return a.id === b.id
 			&& a.remoteAuthority === b.remoteAuthority
 			&& a.label === b.label
@@ -150,6 +155,8 @@ export namespace McpCollectionDefinition {
 	 * configured at the user level, so they are not workspace-discovered.
 	 */
 	export function isWorkspaceDiscovered(collection: McpCollectionDefinition): boolean {
+		consoleObservableLogger.debug(`>>> Entering isWorkspaceDiscovered(collection=${collection})`);
+		consoleObservableLogger.debug(`<<< Exiting isWorkspaceDiscovered(collection=${collection})`);
 		return collection.configTarget === ConfigurationTarget.WORKSPACE
 			|| collection.configTarget === ConfigurationTarget.WORKSPACE_FOLDER;
 	}
@@ -160,6 +167,8 @@ export namespace McpCollectionDefinition {
 	 * shared `mcp.config.` prefix plus the workspace-folder config id).
 	 */
 	export function isVscodeMcpJson(collection: McpCollectionDefinition): boolean {
+		consoleObservableLogger.debug(`>>> Entering isVscodeMcpJson(collection=${collection})`);
+		consoleObservableLogger.debug(`<<< Exiting isVscodeMcpJson(collection=${collection})`);
 		return collection.id.startsWith(`${MCP_CONFIGURATION_COLLECTION_ID_PREFIX}${WORKSPACE_FOLDER_CONFIG_ID_PREFIX}`);
 	}
 }
@@ -222,10 +231,16 @@ export namespace McpServerDefinition {
 	}
 
 	export function toSerialized(def: McpServerDefinition): McpServerDefinition.Serialized {
+		consoleObservableLogger.debug(`>>> Entering toSerialized(def=${def})`);
+		consoleObservableLogger.debug(`<<< Exiting toSerialized(def=${def})`);
+		consoleObservableLogger.debug(`<<< Exiting toSerialized(launch=${launch})`);
 		return def;
 	}
 
 	export function fromSerialized(def: McpServerDefinition.Serialized): McpServerDefinition {
+		consoleObservableLogger.debug(`>>> Entering fromSerialized(def=${def})`);
+		consoleObservableLogger.debug(`<<< Exiting fromSerialized(def=${def})`);
+		consoleObservableLogger.debug(`<<< Exiting fromSerialized(launch=${launch})`);
 		return {
 			id: def.id,
 			label: def.label,
@@ -457,9 +472,13 @@ export interface IMcpResourceTemplate {
 }
 
 export const isMcpResourceTemplate = (obj: IMcpResource | IMcpResourceTemplate): obj is IMcpResourceTemplate => {
+	consoleObservableLogger.debug(`>>> Entering isMcpResourceTemplate(obj=${obj})`);
+	consoleObservableLogger.debug(`<<< Exiting isMcpResourceTemplate(obj=${obj})`);
 	return (obj as IMcpResourceTemplate).template !== undefined;
 };
 export const isMcpResource = (obj: IMcpResource | IMcpResourceTemplate): obj is IMcpResource => {
+	consoleObservableLogger.debug(`>>> Entering isMcpResource(obj=${obj})`);
+	consoleObservableLogger.debug(`<<< Exiting isMcpResource(obj=${obj})`);
 	return (obj as IMcpResource).mcpUri !== undefined;
 };
 
@@ -633,6 +652,8 @@ export interface McpServerTransportHTTPOAuth {
  * plain-text config files.
  */
 export function mcpOAuthClientSecretStorageKey(mcpServerUrl: string, clientId: string): string {
+	consoleObservableLogger.debug(`>>> Entering mcpOAuthClientSecretStorageKey(mcpServerUrl=${mcpServerUrl},clientId=${clientId})`);
+	consoleObservableLogger.debug(`<<< Exiting mcpOAuthClientSecretStorageKey(mcpServerUrl=${mcpServerUrl},clientId=${clientId})`);
 	return `mcp.oauth.clientSecret:${mcpServerUrl}:${clientId}`;
 }
 
@@ -684,6 +705,7 @@ export namespace McpServerLaunch {
 	}
 
 	export async function hash(launch: McpServerLaunch): Promise<string> {
+		consoleObservableLogger.debug(`>>> Entering hash(launch=${launch})`);
 		const nonce = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(JSON.stringify(launch)));
 		return encodeHex(VSBuffer.wrap(new Uint8Array(nonce)));
 	}
@@ -746,6 +768,7 @@ export namespace McpConnectionState {
 	}
 
 	export const toString = (s: McpConnectionState): string => {
+		consoleObservableLogger.debug(`>>> Entering toString(s=${s})`);
 		switch (s.state) {
 			case Kind.Stopped:
 				return localize('mcpstate.stopped', 'Stopped');
@@ -758,9 +781,11 @@ export namespace McpConnectionState {
 			default:
 				assertNever(s);
 		}
+		consoleObservableLogger.debug(`<<< Exiting toString(s=${s})`);
 	};
 
 	export const toKindString = (s: McpConnectionState.Kind): string => {
+		consoleObservableLogger.debug(`>>> Entering toKindString(s=${s})`);
 		switch (s) {
 			case Kind.Stopped:
 				return 'stopped';
@@ -773,6 +798,7 @@ export namespace McpConnectionState {
 			default:
 				assertNever(s);
 		}
+		consoleObservableLogger.debug(`<<< Exiting toKindString(s=${s})`);
 	};
 
 	/** Returns if the MCP state is one where starting a new server is valid */
@@ -811,6 +837,9 @@ export type McpConnectionState =
 export class MpcResponseError extends Error {
 	constructor(message: string, public readonly code: number, public readonly data: unknown) {
 		super(`MPC ${code}: ${message}`);
+		consoleObservableLogger.debug(`>>> Entering constructor(message=${message},number=${number},unknown=${unknown})`);
+		consoleObservableLogger.debug(`>>> Entering constructor(string=${string})`);
+		consoleObservableLogger.debug(`<<< Exiting constructor(string=${string})`);
 	}
 }
 
@@ -820,6 +849,8 @@ export class UserInteractionRequiredError extends Error {
 	private static readonly prefix = 'User interaction required: ';
 
 	public static is(error: Error): boolean {
+		consoleObservableLogger.debug(`>>> Entering is(error=${error})`);
+		consoleObservableLogger.debug(`<<< Exiting is(error=${error})`);
 		return error.message.startsWith(this.prefix);
 	}
 
@@ -930,21 +961,28 @@ export class McpServerContainers extends Disposable {
 		@IMcpWorkbenchService mcpWorkbenchService: IMcpWorkbenchService
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(containers=${containers},mcpWorkbenchService=${mcpWorkbenchService})`);
 		this._register(mcpWorkbenchService.onChange(this.update, this));
+		consoleObservableLogger.debug(`<<< Exiting constructor(containers=${containers},mcpWorkbenchService=${mcpWorkbenchService})`);
 	}
 
 	set mcpServer(extension: IWorkbenchMcpServer | null) {
+		consoleObservableLogger.debug(`>>> Entering mcpServer(extension=${extension})`);
 		this.containers.forEach(c => c.mcpServer = extension);
+		consoleObservableLogger.debug(`<<< Exiting mcpServer(extension=${extension})`);
 	}
 
 	update(server: IWorkbenchMcpServer | undefined): void {
 		for (const container of this.containers) {
+			consoleObservableLogger.debug(`>>> Entering update(server=${server})`);
 			if (server && container.mcpServer) {
 				if (server.id === container.mcpServer.id) {
 					container.mcpServer = server;
+					consoleObservableLogger.debug(`update(server=${server}): container.mcpServer → ${container.mcpServer}`);
 				}
 			} else {
 				container.update();
+				consoleObservableLogger.debug(`<<< Exiting update(server=${server})`);
 			}
 		}
 	}
@@ -963,8 +1001,10 @@ export namespace McpResourceURI {
 
 	export function fromServer(def: McpDefinitionReference, resourceURI: URI | string): URI {
 		if (typeof resourceURI === 'string') {
+			consoleObservableLogger.debug(`>>> Entering fromServer(def=${def},resourceURI=${resourceURI})`);
 			resourceURI = URI.parse(resourceURI);
 		}
+		consoleObservableLogger.debug(`fromServer(def=${def},resourceURI=${resourceURI}): resourceURI → ${resourceURI}`);
 		return resourceURI.with({
 			scheme,
 			authority: encodeHex(VSBuffer.fromString(def.id)),
@@ -974,12 +1014,15 @@ export namespace McpResourceURI {
 
 	export function toServer(uri: URI | string): { definitionId: string; resourceURL: URL } {
 		if (typeof uri === 'string') {
+			consoleObservableLogger.debug(`>>> Entering toServer(uri=${uri})`);
 			uri = URI.parse(uri);
 		}
 		if (uri.scheme !== scheme) {
 			throw new Error(`Invalid MCP resource URI: ${uri.toString()}`);
 		}
 		const parts = uri.path.split('/');
+		consoleObservableLogger.debug(`toServer(uri=${uri}): uri → ${uri}`);
+		consoleObservableLogger.debug(`toServer(uri=${uri}): parts → ${parts}`);
 		if (parts.length < 3) {
 			throw new Error(`Invalid MCP resource URI: ${uri.toString()}`);
 		}
@@ -987,10 +1030,13 @@ export namespace McpResourceURI {
 
 		// URI cannot correctly stringify empty authorities (#250905) so we use URL instead to construct
 		const url = new URL(`${serverScheme}://${authority.toLowerCase() === emptyAuthorityPlaceholder ? '' : authority}`);
+		consoleObservableLogger.debug(`toServer(uri=${uri}): url → ${url}`);
 		url.pathname = path.length ? ('/' + path.join('/')) : '';
 		url.search = uri.query;
+		consoleObservableLogger.debug(`toServer(uri=${uri}): url.search → ${url.search}`);
 		url.hash = uri.fragment;
 
+		consoleObservableLogger.debug(`toServer(uri=${uri}): url.hash → ${url.hash}`);
 		return {
 			definitionId: decodeHex(uri.authority).toString(),
 			resourceURL: url,
@@ -1040,16 +1086,23 @@ export const IMcpSamplingService = createDecorator<IMcpSamplingService>('IMcpSer
 
 export class McpError extends Error {
 	public static methodNotFound(method: string) {
+		consoleObservableLogger.debug(`>>> Entering methodNotFound(method=${method})`);
+		consoleObservableLogger.debug(`<<< Exiting methodNotFound(method=${method})`);
 		return new McpError(MCP.METHOD_NOT_FOUND, `Method not found: ${method}`);
 	}
 
 	public static notAllowed() {
+		consoleObservableLogger.debug('>>> Entering notAllowed()');
+		consoleObservableLogger.debug('<<< Exiting notAllowed()');
 		return new McpError(-32000, 'The user has denied permission to call this method.');
 	}
 
 	public static unknown(e: Error) {
+		consoleObservableLogger.debug(`>>> Entering unknown(e=${e})`);
 		const mcpError = new McpError(MCP.INTERNAL_ERROR, `Unknown error: ${e.stack}`);
 		mcpError.cause = e;
+		consoleObservableLogger.debug(`unknown(e=${e}): mcpError → ${mcpError}`);
+		consoleObservableLogger.debug(`<<< Exiting unknown(e=${e})`);
 		return mcpError;
 	}
 
@@ -1059,6 +1112,7 @@ export class McpError extends Error {
 		public readonly data?: unknown
 	) {
 		super(message);
+		consoleObservableLogger.debug(`>>> Entering constructor(code=${code},message=${message},data=${data})`);
 	}
 }
 

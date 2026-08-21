@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -83,8 +84,10 @@ export class ImageCarouselEditor extends EditorPane {
 	}
 
 	protected override createEditor(parent: HTMLElement): void {
+		consoleObservableLogger.debug(`>>> Entering createEditor(parent=${parent})`);
 		this._container = h('div.image-carousel-editor').root;
 		parent.appendChild(this._container);
+		consoleObservableLogger.debug(`<<< Exiting createEditor(parent=${parent})`);
 	}
 
 	override async setInput(input: ImageCarouselEditorInput, options: IEditorOptions | undefined, context: IEditorOpenContext, token: CancellationToken): Promise<void> {
@@ -105,19 +108,25 @@ export class ImageCarouselEditor extends EditorPane {
 		this._videoWebview?.dispose();
 		this._videoWebview = undefined;
 		this._contentDisposables.clear();
+		consoleObservableLogger.debug(`clearInput(): this._videoWebview → ${this._videoWebview}`);
 		this._imageDisposables.clear();
 		this._revokeCachedBlobUrls();
 		this._zoomScale = 'fit';
 		if (this._container) {
+			consoleObservableLogger.debug('>>> Entering clearInput()');
 			clearNode(this._container);
 		}
 		this._elements = undefined;
+		consoleObservableLogger.debug(`clearInput(): this._zoomScale → ${this._zoomScale}`);
+		consoleObservableLogger.debug(`clearInput(): this._elements → ${this._elements}`);
 		this._thumbnailElements = [];
 		super.clearInput();
 	}
 
 	private _isCurrentVideo(): boolean {
+		consoleObservableLogger.debug('>>> Entering _isCurrentVideo()');
 		const entry = this._flatImages[this._currentIndex];
+		consoleObservableLogger.debug('<<< Exiting _isCurrentVideo()');
 		return !!entry && isVideoMimeType(entry.image.mimeType);
 	}
 
@@ -126,6 +135,8 @@ export class ImageCarouselEditor extends EditorPane {
 	 */
 	private buildSlideshow(): void {
 		if (!this._container) {
+			consoleObservableLogger.debug('>>> Entering buildSlideshow()');
+			consoleObservableLogger.debug('<<< Exiting buildSlideshow()');
 			return;
 		}
 
@@ -136,6 +147,7 @@ export class ImageCarouselEditor extends EditorPane {
 
 		if (this._flatImages.length === 0) {
 			const empty = h('div.empty-message');
+			consoleObservableLogger.debug(`buildSlideshow(): empty → ${empty}`);
 			empty.root.textContent = localize('imageCarousel.noImages', "No images to display");
 			this._container.appendChild(empty.root);
 			return;
@@ -189,6 +201,7 @@ export class ImageCarouselEditor extends EditorPane {
 			sectionsContainer: elements.sectionsContainer,
 		};
 
+		consoleObservableLogger.debug(`buildSlideshow(): this._elements → ${this._elements}`);
 		// Initialize image in fit mode
 		this._elements.mainImage.classList.add('scale-to-fit');
 		this._elements.mainImage.alt = '';
@@ -213,6 +226,7 @@ export class ImageCarouselEditor extends EditorPane {
 		// Keyboard navigation
 		this._contentDisposables.add(addDisposableListener(elements.root, EventType.KEY_DOWN, e => {
 			const event = new StandardKeyboardEvent(e);
+			consoleObservableLogger.debug(`buildSlideshow(): event → ${event}`);
 			if (event.keyCode === KeyCode.LeftArrow) {
 				this.previous();
 				event.stopPropagation();
@@ -251,7 +265,9 @@ export class ImageCarouselEditor extends EditorPane {
 		// Zoom: single click to zoom in/out (like image preview)
 		// Track modifier keys at mousedown time
 		let clickCtrlPressed = false;
+		consoleObservableLogger.debug(`buildSlideshow(): clickCtrlPressed → ${clickCtrlPressed}`);
 		let clickAltPressed = false;
+		consoleObservableLogger.debug(`buildSlideshow(): clickAltPressed → ${clickAltPressed}`);
 		this._contentDisposables.add(addDisposableListener(this._elements.mainImageContainer, EventType.MOUSE_DOWN, (e: MouseEvent) => {
 			if (e.button !== 0) {
 				return;
@@ -273,8 +289,10 @@ export class ImageCarouselEditor extends EditorPane {
 
 		// Update zoom-out cursor class when modifier key is held
 		const updateZoomCursor = (e: KeyboardEvent) => {
+			consoleObservableLogger.debug(`>>> Entering updateZoomCursor(e=${e})`);
 			const isZoomOut = isMacintosh ? e.altKey : e.ctrlKey;
 			this._elements!.mainImageContainer.classList.toggle('zoom-out', isZoomOut);
+			consoleObservableLogger.debug(`<<< Exiting updateZoomCursor(e=${e})`);
 		};
 		this._contentDisposables.add(addDisposableListener(elements.root, EventType.KEY_DOWN, updateZoomCursor));
 		this._contentDisposables.add(addDisposableListener(elements.root, EventType.KEY_UP, updateZoomCursor));
@@ -282,12 +300,14 @@ export class ImageCarouselEditor extends EditorPane {
 		// Build section thumbnails
 		this._thumbnailElements = [];
 		let flatIndex = 0;
+		consoleObservableLogger.debug(`buildSlideshow(): this._thumbnailElements → ${this._thumbnailElements}`);
 		for (let s = 0; s < this._sections.length; s++) {
 			const section = this._sections[s];
 
 			// Add separator between sections (not before the first)
 			if (s > 0 && this._sections.length > 1) {
 				const separator = h('div.thumbnail-separator').root;
+				consoleObservableLogger.debug(`buildSlideshow(): separator → ${separator}`);
 				separator.setAttribute('aria-hidden', 'true');
 				this._elements.sectionsContainer.appendChild(separator);
 			}
@@ -296,24 +316,34 @@ export class ImageCarouselEditor extends EditorPane {
 				const image = section.images[i];
 				const currentFlatIndex = flatIndex;
 				const isItemVideo = isVideoMimeType(image.mimeType);
+				consoleObservableLogger.debug(`buildSlideshow(): isItemVideo → ${isItemVideo}`);
 
 				const btn = document.createElement('button');
+				consoleObservableLogger.debug(`buildSlideshow(): btn → ${btn}`);
 				btn.className = isItemVideo ? 'thumbnail video-thumbnail' : 'thumbnail';
 				btn.ariaLabel = isItemVideo
 					? localize('imageCarousel.thumbnailLabelVideo', "Video {0} of {1}", currentFlatIndex + 1, this._flatImages.length)
 					: localize('imageCarousel.thumbnailLabelImage', "Image {0} of {1}", currentFlatIndex + 1, this._flatImages.length);
 
+				consoleObservableLogger.debug(`buildSlideshow(): btn.className → ${btn.className}`);
+				consoleObservableLogger.debug(`buildSlideshow(): btn.ariaLabel → ${btn.ariaLabel}`);
 				if (isItemVideo) {
 					const icon = h('span.codicon.codicon-play.thumbnail-play-icon');
+					consoleObservableLogger.debug(`buildSlideshow(): icon → ${icon}`);
 					icon.root.setAttribute('aria-hidden', 'true');
 					btn.appendChild(icon.root);
 				} else {
 					const img = document.createElement('img');
+					consoleObservableLogger.debug(`buildSlideshow(): img → ${img}`);
 					img.className = 'thumbnail-image';
 					img.alt = image.name;
+					consoleObservableLogger.debug(`buildSlideshow(): img.className → ${img.className}`);
+					consoleObservableLogger.debug(`buildSlideshow(): img.alt → ${img.alt}`);
 					const thumbnailDisposables = this._contentDisposables.add(new DisposableStore());
+					consoleObservableLogger.debug(`buildSlideshow(): thumbnailDisposables → ${thumbnailDisposables}`);
 
 					const markBroken = () => {
+						consoleObservableLogger.debug('>>> Entering markBroken()');
 						if (thumbnailDisposables.isDisposed) {
 							return;
 						}
@@ -324,9 +354,11 @@ export class ImageCarouselEditor extends EditorPane {
 							img.alt = '';
 							img.remove();
 							const fallback = h('span.codicon.codicon-warning.thumbnail-broken-icon');
+							consoleObservableLogger.debug(`markBroken(): fallback → ${fallback}`);
 							fallback.root.setAttribute('aria-hidden', 'true');
 							btn.appendChild(fallback.root);
 						}
+						consoleObservableLogger.debug('<<< Exiting markBroken()');
 					};
 
 					this._loadBlobUrl(image).then(url => {
@@ -336,11 +368,13 @@ export class ImageCarouselEditor extends EditorPane {
 
 						if (url) {
 							const preloader = new Image();
+							consoleObservableLogger.debug(`buildSlideshow(): preloader → ${preloader}`);
 							thumbnailDisposables.add(addDisposableListener(preloader, 'load', () => {
 								if (btn.classList.contains('broken')) {
 									return;
 								}
 								img.src = url;
+								consoleObservableLogger.debug(`buildSlideshow(): img.src → ${img.src}`);
 								if (!img.parentElement) {
 									btn.appendChild(img);
 								}
@@ -363,6 +397,7 @@ export class ImageCarouselEditor extends EditorPane {
 				this._contentDisposables.add(addDisposableListener(btn, 'click', () => {
 					this._currentIndex = currentFlatIndex;
 					this.updateCurrentImage();
+					consoleObservableLogger.debug(`buildSlideshow(): this._currentIndex → ${this._currentIndex}`);
 				}));
 
 				this._elements.sectionsContainer.appendChild(btn);
@@ -383,6 +418,8 @@ export class ImageCarouselEditor extends EditorPane {
 	 */
 	private async updateCurrentImage(): Promise<void> {
 		if (!this._elements) {
+			consoleObservableLogger.debug('>>> Entering updateCurrentImage()');
+			consoleObservableLogger.debug('<<< Exiting updateCurrentImage()');
 			return;
 		}
 
@@ -396,6 +433,7 @@ export class ImageCarouselEditor extends EditorPane {
 		const entry = this._flatImages[navigationIndex];
 		const currentImage = entry.image;
 		const isVideo = isVideoMimeType(currentImage.mimeType);
+		consoleObservableLogger.debug(`updateCurrentImage(): isVideo → ${isVideo}`);
 
 		if (isVideo) {
 			// Show video container, hide image
@@ -406,6 +444,7 @@ export class ImageCarouselEditor extends EditorPane {
 
 			// Load raw data to send via postMessage
 			const rawData = await this._loadRawData(currentImage);
+			consoleObservableLogger.debug(`updateCurrentImage(): rawData → ${rawData}`);
 			if (this._currentIndex !== navigationIndex) {
 				return;
 			}
@@ -436,6 +475,7 @@ window.addEventListener("message",function(e){var m=e.data;if(m.type==="loadVide
 				webview.mountTo(this._elements.videoContainer, this.window);
 				this._videoWebview = webview;
 			} else {
+				consoleObservableLogger.debug(`updateCurrentImage(): this._videoWebview → ${this._videoWebview}`);
 				webview = this._videoWebview;
 			}
 
@@ -443,6 +483,7 @@ window.addEventListener("message",function(e){var m=e.data;if(m.type==="loadVide
 
 			// Send the video data to the webview via postMessage
 			const buffer = (rawData as Uint8Array<ArrayBuffer>).buffer;
+			consoleObservableLogger.debug(`updateCurrentImage(): buffer → ${buffer}`);
 			webview.postMessage({ type: 'loadVideo', data: buffer, mimeType: currentImage.mimeType }, [buffer]);
 		} else {
 			// Show image, hide video container
@@ -451,6 +492,7 @@ window.addEventListener("message",function(e){var m=e.data;if(m.type==="loadVide
 			this._elements.mainImageContainer.style.cursor = '';
 
 			const url = await this._loadBlobUrl(currentImage);
+			consoleObservableLogger.debug(`updateCurrentImage(): url → ${url}`);
 
 			// If the user navigated while loading the blob URL, discard this result.
 			if (this._currentIndex !== navigationIndex) {
@@ -459,6 +501,7 @@ window.addEventListener("message",function(e){var m=e.data;if(m.type==="loadVide
 
 			const tmp = new Image();
 			tmp.src = url;
+			consoleObservableLogger.debug(`updateCurrentImage(): tmp.src → ${tmp.src}`);
 			tmp.decode().then(() => {
 				// Only apply if user hasn't navigated away during decode
 				if (this._currentIndex === navigationIndex && this._elements) {
@@ -507,6 +550,7 @@ window.addEventListener("message",function(e){var m=e.data;if(m.type==="loadVide
 		for (let i = 0; i < this._thumbnailElements.length; i++) {
 			const isActive = i === navigationIndex;
 			const thumbnail = this._thumbnailElements[i];
+			consoleObservableLogger.debug(`updateCurrentImage(): thumbnail → ${thumbnail}`);
 			thumbnail.classList.toggle('active', isActive);
 			if (isActive) {
 				thumbnail.setAttribute('aria-current', 'page');
@@ -536,7 +580,10 @@ window.addEventListener("message",function(e){var m=e.data;if(m.type==="loadVide
 
 	private async _loadBlobUrl(image: ICarouselImage): Promise<string> {
 		const cached = this._blobUrlCache.get(image.id);
+		consoleObservableLogger.debug(`_loadBlobUrl(image=${image}): cached → ${cached}`);
 		if (cached) {
+			consoleObservableLogger.debug(`>>> Entering _loadBlobUrl(image=${image})`);
+			consoleObservableLogger.debug(`<<< Exiting _loadBlobUrl(image=${image})`);
 			return cached;
 		}
 
@@ -546,19 +593,24 @@ window.addEventListener("message",function(e){var m=e.data;if(m.type==="loadVide
 			buffer = image.data instanceof Uint8Array ? image.data : image.data.buffer;
 		} else if (image.uri) {
 			const content = await this._fileService.readFile(image.uri);
+			consoleObservableLogger.debug(`_loadBlobUrl(image=${image}): content → ${content}`);
 			buffer = content.value.buffer;
 		} else {
 			return '';
 		}
 
 		const blob = new Blob([buffer as Uint8Array<ArrayBuffer>], { type: image.mimeType });
+		consoleObservableLogger.debug(`_loadBlobUrl(image=${image}): blob → ${blob}`);
 		const url = URL.createObjectURL(blob);
+		consoleObservableLogger.debug(`_loadBlobUrl(image=${image}): url → ${url}`);
 		this._blobUrlCache.set(image.id, url);
 		return url;
 	}
 
 	private _revokeCachedBlobUrls(): void {
 		for (const url of this._blobUrlCache.values()) {
+			consoleObservableLogger.debug('>>> Entering _revokeCachedBlobUrls()');
+			consoleObservableLogger.debug('<<< Exiting _revokeCachedBlobUrls()');
 			URL.revokeObjectURL(url);
 		}
 		this._blobUrlCache.clear();
@@ -566,9 +618,12 @@ window.addEventListener("message",function(e){var m=e.data;if(m.type==="loadVide
 
 	private async _loadRawData(image: ICarouselImage): Promise<Uint8Array> {
 		if (image.data) {
+			consoleObservableLogger.debug(`>>> Entering _loadRawData(image=${image})`);
+			consoleObservableLogger.debug(`<<< Exiting _loadRawData(image=${image})`);
 			return image.data instanceof Uint8Array ? image.data : image.data.buffer;
 		} else if (image.uri) {
 			const content = await this._fileService.readFile(image.uri);
+			consoleObservableLogger.debug(`_loadRawData(image=${image}): content → ${content}`);
 			return content.value.buffer;
 		}
 		return new Uint8Array(0);
@@ -576,6 +631,7 @@ window.addEventListener("message",function(e){var m=e.data;if(m.type==="loadVide
 
 	private _preloadAdjacentImages(): void {
 		for (const idx of [this._currentIndex - 1, this._currentIndex + 1]) {
+			consoleObservableLogger.debug('>>> Entering _preloadAdjacentImages()');
 			if (idx >= 0 && idx < this._flatImages.length) {
 				const adjacentImage = this._flatImages[idx].image;
 				if (isVideoMimeType(adjacentImage.mimeType)) {
@@ -586,9 +642,11 @@ window.addEventListener("message",function(e){var m=e.data;if(m.type==="loadVide
 						// Pre-decode via decode() so the compositor doesn't block
 						// the main thread decoding this image during commit.
 						const img = new Image();
+						consoleObservableLogger.debug(`_preloadAdjacentImages(): img → ${img}`);
 						img.src = url;
 						img.decode().catch(() => { /* invalid image */ });
 					});
+					consoleObservableLogger.debug('<<< Exiting _preloadAdjacentImages()');
 				}
 			}
 		}
@@ -596,15 +654,19 @@ window.addEventListener("message",function(e){var m=e.data;if(m.type==="loadVide
 
 	previous(): void {
 		if (this._currentIndex > 0) {
+			consoleObservableLogger.debug('>>> Entering previous()');
 			this._currentIndex--;
 			this.updateCurrentImage();
+			consoleObservableLogger.debug('<<< Exiting previous()');
 		}
 	}
 
 	next(): void {
 		if (this._currentIndex < this._flatImages.length - 1) {
+			consoleObservableLogger.debug('>>> Entering next()');
 			this._currentIndex++;
 			this.updateCurrentImage();
+			consoleObservableLogger.debug('<<< Exiting next()');
 		}
 	}
 
@@ -613,12 +675,15 @@ window.addEventListener("message",function(e){var m=e.data;if(m.type==="loadVide
 	 */
 	private _initZoomFromFit(): void {
 		if (!this._elements) {
+			consoleObservableLogger.debug('>>> Entering _initZoomFromFit()');
+			consoleObservableLogger.debug('<<< Exiting _initZoomFromFit()');
 			return;
 		}
 		const img = this._elements.mainImage;
 		if (img.naturalWidth > 0) {
 			this._zoomScale = img.clientWidth / img.naturalWidth;
 		} else {
+			consoleObservableLogger.debug(`_initZoomFromFit(): this._zoomScale → ${this._zoomScale}`);
 			this._zoomScale = 1;
 		}
 	}
@@ -628,6 +693,8 @@ window.addEventListener("message",function(e){var m=e.data;if(m.type==="loadVide
 	 */
 	private _zoomIn(): void {
 		if (this._zoomScale === 'fit') {
+			consoleObservableLogger.debug('>>> Entering _zoomIn()');
+			consoleObservableLogger.debug('<<< Exiting _zoomIn()');
 			this._initZoomFromFit();
 		}
 		const scale = this._zoomScale as number;
@@ -645,6 +712,8 @@ window.addEventListener("message",function(e){var m=e.data;if(m.type==="loadVide
 	 */
 	private _zoomOut(): void {
 		if (this._zoomScale === 'fit') {
+			consoleObservableLogger.debug('>>> Entering _zoomOut()');
+			consoleObservableLogger.debug('<<< Exiting _zoomOut()');
 			this._initZoomFromFit();
 		}
 		const scale = this._zoomScale as number;
@@ -662,6 +731,8 @@ window.addEventListener("message",function(e){var m=e.data;if(m.type==="loadVide
 	 */
 	private _applyZoom(newScale: ZoomScale): void {
 		if (!this._elements) {
+			consoleObservableLogger.debug(`>>> Entering _applyZoom(newScale=${newScale})`);
+			consoleObservableLogger.debug(`<<< Exiting _applyZoom(newScale=${newScale})`);
 			return;
 		}
 
@@ -671,11 +742,13 @@ window.addEventListener("message",function(e){var m=e.data;if(m.type==="loadVide
 		if (newScale === 'fit') {
 			this._zoomScale = 'fit';
 			img.classList.add('scale-to-fit');
+			consoleObservableLogger.debug(`_applyZoom(newScale=${newScale}): this._zoomScale → ${this._zoomScale}`);
 			img.classList.remove('pixelated');
 			img.style.zoom = '';
 			// Remove zoomed/overflow before scrollTo to avoid an expensive
 			// synchronous ScrollLayer that blocks the main thread.
 			const wasZoomed = container.classList.contains('zoomed');
+			consoleObservableLogger.debug(`_applyZoom(newScale=${newScale}): wasZoomed → ${wasZoomed}`);
 			container.classList.remove('zoomed');
 			container.classList.remove('zoom-out');
 			if (wasZoomed) {
@@ -683,6 +756,7 @@ window.addEventListener("message",function(e){var m=e.data;if(m.type==="loadVide
 			}
 		} else {
 			const scale = clamp(newScale, MIN_SCALE, MAX_SCALE);
+			consoleObservableLogger.debug(`_applyZoom(newScale=${newScale}): scale → ${scale}`);
 			this._zoomScale = scale;
 
 			// Capture scroll center ratio before changing zoom.
@@ -707,14 +781,18 @@ window.addEventListener("message",function(e){var m=e.data;if(m.type==="loadVide
 	}
 
 	override focus(): void {
+		consoleObservableLogger.debug('>>> Entering focus()');
 		super.focus();
 		this._elements?.root.focus();
+		consoleObservableLogger.debug('<<< Exiting focus()');
 	}
 
 	override layout(dimension: Dimension): void {
 		if (this._container) {
+			consoleObservableLogger.debug(`>>> Entering layout(dimension=${dimension})`);
 			this._container.style.width = `${dimension.width}px`;
 			this._container.style.height = `${dimension.height}px`;
+			consoleObservableLogger.debug(`<<< Exiting layout(dimension=${dimension})`);
 		}
 	}
 }

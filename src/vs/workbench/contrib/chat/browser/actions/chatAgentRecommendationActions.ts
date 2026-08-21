@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -36,7 +37,9 @@ export class ChatAgentRecommendation extends Disposable implements IWorkbenchCon
 		@IContextKeyService private readonly contextKeyService: IContextKeyService,
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(productService=${productService},extensionGalleryService=${extensionGalleryService},extensionManagementService=${extensionManagementService},contextKeyService=${contextKeyService})`);
 		const recommendations = this.productService.chatSessionRecommendations;
+		consoleObservableLogger.debug(`constructor(productService=${productService},extensionGalleryService=${extensionGalleryService},extensionManagementService=${extensionManagementService},contextKeyService=${contextKeyService}): recommendations → ${recommendations}`);
 		if (!recommendations?.length || !this.extensionGalleryService.isEnabled()) {
 			return;
 		}
@@ -55,12 +58,15 @@ export class ChatAgentRecommendation extends Disposable implements IWorkbenchCon
 
 	private registerRecommendation(recommendation: IChatSessionRecommendation): void {
 		const extensionKey = ExtensionIdentifier.toKey(recommendation.extensionId);
+		consoleObservableLogger.debug(`registerRecommendation(recommendation=${recommendation}): extensionKey → ${extensionKey}`);
 		const commandId = `chat.installRecommendation.${extensionKey}.${recommendation.name}`;
 		const availabilityContextId = `${INSTALL_CONTEXT_PREFIX}.${extensionKey}`;
 		const availabilityContext = new RawContextKey<boolean>(availabilityContextId, false).bindTo(this.contextKeyService);
+		consoleObservableLogger.debug(`registerRecommendation(recommendation=${recommendation}): availabilityContext → ${availabilityContext}`);
 		this.availabilityContextKeys.set(extensionKey, availabilityContext);
 
 		const title = localize2('chat.installRecommendation', "New {0}", recommendation.displayName);
+		consoleObservableLogger.debug(`registerRecommendation(recommendation=${recommendation}): title → ${title}`);
 
 		this._register(registerAction2(class extends Action2 {
 			constructor() {
@@ -82,21 +88,27 @@ export class ChatAgentRecommendation extends Disposable implements IWorkbenchCon
 			}
 
 			override async run(accessor: ServicesAccessor): Promise<void> {
+				consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor})`);
 				const commandService = accessor.get(ICommandService);
 				const productService = accessor.get(IProductService);
+				consoleObservableLogger.debug(`run(accessor=${accessor}): commandService → ${commandService}`);
+				consoleObservableLogger.debug(`run(accessor=${accessor}): productService → ${productService}`);
 				const chatService = accessor.get(IChatService);
 
+				consoleObservableLogger.debug(`run(accessor=${accessor}): chatService → ${chatService}`);
 				const installPreReleaseVersion = productService.quality !== 'stable';
 				await commandService.executeCommand('workbench.extensions.installExtension', recommendation.extensionId, {
 					installPreReleaseVersion
 				});
 				await runPostInstallCommand(commandService, chatService, recommendation.postInstallCommand);
+				consoleObservableLogger.debug(`run(accessor=${accessor}): installPreReleaseVersion → ${installPreReleaseVersion}`);
 			}
 		}));
 	}
 
 	private refreshInstallAvailability(): void {
 		if (!this.availabilityContextKeys.size) {
+			consoleObservableLogger.debug('>>> Entering refreshInstallAvailability()');
 			return;
 		}
 
@@ -107,6 +119,7 @@ export class ChatAgentRecommendation extends Disposable implements IWorkbenchCon
 			}
 
 			const installed = new Set(installedExtensions.map(ext => ExtensionIdentifier.toKey(ext.identifier.id)));
+			consoleObservableLogger.debug(`refreshInstallAvailability(): installed → ${installed}`);
 			for (const [extensionKey, context] of this.availabilityContextKeys) {
 				context.set(!installed.has(extensionKey));
 			}
@@ -119,6 +132,9 @@ export class ChatAgentRecommendation extends Disposable implements IWorkbenchCon
 				context.set(false);
 			}
 		});
+		consoleObservableLogger.debug(`>>> Entering runPostInstallCommand(commandService=${commandService},chatService=${chatService},commandId=${commandId})`);
+		consoleObservableLogger.error(`Exception in runPostInstallCommand(commandService=${commandService},chatService=${chatService},commandId=${commandId}): (no error binding)`);
+		consoleObservableLogger.debug(`<<< Exiting runPostInstallCommand(commandService=${commandService},chatService=${chatService},commandId=${commandId})`);
 	}
 }
 
@@ -132,6 +148,8 @@ async function runPostInstallCommand(commandService: ICommandService, chatServic
 		await commandService.executeCommand(commandId);
 	} catch {
 		// Command failed or was cancelled; ignore.
+		consoleObservableLogger.debug(`>>> Entering waitForCommandRegistration(commandId=${commandId})`);
+		consoleObservableLogger.debug(`<<< Exiting waitForCommandRegistration(commandId=${commandId})`);
 	}
 }
 
@@ -143,6 +161,7 @@ function waitForCommandRegistration(commandId: string): Promise<void> {
 	return new Promise<void>(resolve => {
 		const timer = new TimeoutTimer();
 		const listener = CommandsRegistry.onDidRegisterCommand((id: string) => {
+			consoleObservableLogger.debug(`waitForCommandRegistration(commandId=${commandId}): timer → ${timer}`);
 			if (id === commandId) {
 				listener.dispose();
 				timer.dispose();
@@ -150,6 +169,7 @@ function waitForCommandRegistration(commandId: string): Promise<void> {
 			}
 		});
 		timer.cancelAndSet(() => {
+			consoleObservableLogger.debug(`waitForCommandRegistration(commandId=${commandId}): listener → ${listener}`);
 			listener.dispose();
 			resolve();
 		}, 10_000);

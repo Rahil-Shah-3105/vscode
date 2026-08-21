@@ -5,12 +5,14 @@
 
 import * as assert from 'assert';
 import * as vscode from 'vscode';
+import logger from "../utils/logger.js";
 import { TestFS } from '../memfs';
 import { assertNoRpc, closeAllEditors } from '../utils';
 
 suite('vscode API - file system', () => {
 
 	teardown(async function () {
+		logger.debug('>>> Entering teardown()');
 		assertNoRpc();
 		await closeAllEditors();
 	});
@@ -22,6 +24,7 @@ suite('vscode API - file system', () => {
 		try {
 			await vscode.workspace.fs.writeFile(vscode.Uri.parse('this-fs:/foo.txt'), Buffer.from('Hello World'));
 		} catch (e) {
+			logger.error(`Exception in test(fs=${fs}): ${(e as Error).message}`, e);
 			error = e;
 		}
 		assert.strictEqual(vscode.workspace.fs.isWritableFileSystem('this-fs'), false);
@@ -29,6 +32,7 @@ suite('vscode API - file system', () => {
 		const fileError: vscode.FileSystemError = error;
 		assert.strictEqual(fileError.code, 'NoPermissions');
 		reg.dispose();
+		logger.debug(`<<< Exiting test(fs=${fs})`);
 	});
 
 	test('readonly file system - markdown', async function () {
@@ -45,6 +49,8 @@ suite('vscode API - file system', () => {
 		const fileError: vscode.FileSystemError = error;
 		assert.strictEqual(fileError.code, 'NoPermissions');
 		reg.dispose();
+		logger.debug(`test(fs=${fs}): fs → ${fs}`);
+		logger.debug(`test(fs=${fs}): reg → ${reg}`);
 	});
 
 	test('writeable file system', async function () {

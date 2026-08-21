@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -111,6 +112,7 @@ export class UserDataSyncDataViews extends Disposable {
 						group: 'inline',
 					},
 				});
+				consoleObservableLogger.debug('<<< Exiting constructor()');
 			}
 			async run(accessor: ServicesAccessor, handle: TreeViewItemHandleArg): Promise<void> {
 				const changed = await dataProvider.rename(handle.$treeItemHandle);
@@ -225,6 +227,7 @@ export class UserDataSyncDataViews extends Disposable {
 	}
 
 	private registerDataViewActions(viewId: string) {
+		consoleObservableLogger.debug(`>>> Entering registerDataViewActions(viewId=${viewId})`);
 		this._register(registerAction2(class extends Action2 {
 			constructor() {
 				super({
@@ -239,6 +242,7 @@ export class UserDataSyncDataViews extends Disposable {
 			async run(accessor: ServicesAccessor, handle: TreeViewItemHandleArg): Promise<void> {
 				const { resource } = <{ resource: string }>JSON.parse(handle.$treeItemHandle);
 				const editorService = accessor.get(IEditorService);
+				consoleObservableLogger.debug(`registerDataViewActions(viewId=${viewId}): editorService → ${editorService}`);
 				await editorService.openEditor({ resource: URI.parse(resource), options: { pinned: true } });
 			}
 		}));
@@ -256,9 +260,12 @@ export class UserDataSyncDataViews extends Disposable {
 			}
 			async run(accessor: ServicesAccessor, handle: TreeViewItemHandleArg): Promise<void> {
 				const commandService = accessor.get(ICommandService);
+				consoleObservableLogger.debug(`registerDataViewActions(viewId=${viewId}): commandService → ${commandService}`);
 				const { resource, comparableResource } = <{ resource: string; comparableResource: string }>JSON.parse(handle.$treeItemHandle);
 				const remoteResource = URI.parse(resource);
+				consoleObservableLogger.debug(`registerDataViewActions(viewId=${viewId}): remoteResource → ${remoteResource}`);
 				const localResource = URI.parse(comparableResource);
+				consoleObservableLogger.debug(`registerDataViewActions(viewId=${viewId}): localResource → ${localResource}`);
 				return commandService.executeCommand(API_OPEN_DIFF_EDITOR_COMMAND_ID,
 					remoteResource,
 					localResource,
@@ -283,7 +290,9 @@ export class UserDataSyncDataViews extends Disposable {
 			}
 			async run(accessor: ServicesAccessor, handle: TreeViewItemHandleArg): Promise<void> {
 				const dialogService = accessor.get(IDialogService);
+				consoleObservableLogger.debug(`registerDataViewActions(viewId=${viewId}): dialogService → ${dialogService}`);
 				const userDataSyncService = accessor.get(IUserDataSyncService);
+				consoleObservableLogger.debug(`registerDataViewActions(viewId=${viewId}): userDataSyncService → ${userDataSyncService}`);
 				const { syncResourceHandle, syncResource } = <{ syncResourceHandle: UriDto<ISyncResourceHandle>; syncResource: SyncResource }>JSON.parse(handle.$treeItemHandle);
 				const result = await dialogService.confirm({
 					message: localize({ key: 'confirm replace', comment: ['A confirmation message to replace current user data (settings, extensions, keybindings, snippets) with selected version'] }, "Would you like to replace your current {0} with selected?", getSyncAreaLabel(syncResource)),

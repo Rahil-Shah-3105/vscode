@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -32,7 +33,10 @@ export class MainThreadProfileContentHandlers extends Disposable implements Main
 			description,
 			extensionId,
 			saveProfile: async (name: string, content: string, token: CancellationToken) => {
+				consoleObservableLogger.debug(`>>> Entering $registerProfileContentHandler(id=${id},name=${name},description=${description},extensionId=${extensionId})`);
 				const result = await this.proxy.$saveProfile(id, name, content, token);
+				consoleObservableLogger.debug(`$registerProfileContentHandler(id=${id},name=${name},description=${description},extensionId=${extensionId}): result → ${result}`);
+				consoleObservableLogger.debug(`<<< Exiting $registerProfileContentHandler(id=${id},name=${name},description=${description},extensionId=${extensionId})`);
 				return result ? revive<ISaveProfileResult>(result) : null;
 			},
 			readProfile: async (uri: URI, token: CancellationToken) => {
@@ -42,7 +46,9 @@ export class MainThreadProfileContentHandlers extends Disposable implements Main
 	}
 
 	async $unregisterProfileContentHandler(id: string): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering $unregisterProfileContentHandler(id=${id})`);
 		this.registeredHandlers.deleteAndDispose(id);
+		consoleObservableLogger.debug(`<<< Exiting $unregisterProfileContentHandler(id=${id})`);
 	}
 
 }

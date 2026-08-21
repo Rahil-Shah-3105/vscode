@@ -41,6 +41,7 @@ import { debugToolBarBackground, debugToolBarBorder } from './debugColors.js';
 import { CONTINUE_ID, CONTINUE_LABEL, DISCONNECT_AND_SUSPEND_ID, DISCONNECT_AND_SUSPEND_LABEL, DISCONNECT_ID, DISCONNECT_LABEL, FOCUS_SESSION_ID, FOCUS_SESSION_LABEL, PAUSE_ID, PAUSE_LABEL, RESTART_LABEL, RESTART_SESSION_ID, REVERSE_CONTINUE_ID, STEP_BACK_ID, STEP_INTO_ID, STEP_INTO_LABEL, STEP_OUT_ID, STEP_OUT_LABEL, STEP_OVER_ID, STEP_OVER_LABEL, STOP_ID, STOP_LABEL } from './debugCommands.js';
 import * as icons from './debugIcons.js';
 import './media/debugToolBar.css';
+consoleObservableLogger = new ConsoleObservableLogger();
 
 const DEBUG_TOOLBAR_POSITION_KEY = 'debug.actionswidgetposition';
 const DEBUG_TOOLBAR_Y_KEY = 'debug.actionswidgety';
@@ -76,11 +77,13 @@ export class DebugToolBar extends Themable implements IWorkbenchContribution {
 		@IContextKeyService contextKeyService: IContextKeyService,
 	) {
 		super(themeService);
+		consoleObservableLogger.debug(`>>> Entering constructor(notificationService=${notificationService},telemetryService=${telemetryService},debugService=${debugService},layoutService=${layoutService},storageService=${storageService},configurationService=${configurationService},themeService=${themeService},instantiationService=${instantiationService},menuService=${menuService},contextKeyService=${contextKeyService})`);
 
 		this.$el = dom.$('div.debug-toolbar');
 
 		// Note: changes to this setting require a restart, so no need to listen to it.
 		const controlsOnTitlebar = getTitleBarStyle(this.configurationService) === TitlebarStyle.CUSTOM;
+		consoleObservableLogger.debug(`constructor(notificationService=${notificationService},telemetryService=${telemetryService},debugService=${debugService},layoutService=${layoutService},storageService=${storageService},configurationService=${configurationService},themeService=${themeService},instantiationService=${instantiationService},menuService=${menuService},contextKeyService=${contextKeyService}): controlsOnTitlebar → ${controlsOnTitlebar}`);
 
 		// Do not allow the widget to overflow or underflow window controls.
 		// Use CSS calculations to avoid having to force layout with `.clientWidth`
@@ -93,6 +96,8 @@ export class DebugToolBar extends Themable implements IWorkbenchContribution {
 			),
 			var(--y-position)
 		)`;
+				consoleObservableLogger.debug(`constructor(notificationService=${notificationService},telemetryService=${telemetryService},debugService=${debugService},layoutService=${layoutService},storageService=${storageService},configurationService=${configurationService},themeService=${themeService},instantiationService=${instantiationService},menuService=${menuService},contextKeyService=${contextKeyService}): controlsOnRight → ${controlsOnRight}`);
+				consoleObservableLogger.debug(`constructor(notificationService=${notificationService},telemetryService=${telemetryService},debugService=${debugService},layoutService=${layoutService},storageService=${storageService},configurationService=${configurationService},themeService=${themeService},instantiationService=${instantiationService},menuService=${menuService},contextKeyService=${contextKeyService}): this.activeActions → ${this.activeActions}`);
 
 		this.dragArea = dom.append(this.$el, dom.$('div.drag-area' + ThemeIcon.asCSSSelector(icons.debugGripper)));
 
@@ -110,6 +115,7 @@ export class DebugToolBar extends Themable implements IWorkbenchContribution {
 					this.stopActionViewItemDisposables.clear();
 					const item = this.instantiationService.invokeFunction(accessor => createDisconnectMenuItemAction(action as MenuItemAction, this.stopActionViewItemDisposables, accessor, { hoverDelegate: options.hoverDelegate }));
 					if (item) {
+						consoleObservableLogger.debug(`>>> Entering createDisconnectMenuItemAction(action=${action},disposables=${disposables},accessor=${accessor},options=${options})`);
 						return item;
 					}
 				}
@@ -142,18 +148,22 @@ export class DebugToolBar extends Themable implements IWorkbenchContribution {
 
 		this.updateStyles();
 		this.registerListeners();
+		consoleObservableLogger.debug(`<<< Exiting constructor(notificationService=${notificationService},telemetryService=${telemetryService},debugService=${debugService},layoutService=${layoutService},storageService=${storageService},configurationService=${configurationService},themeService=${themeService},instantiationService=${instantiationService},menuService=${menuService},contextKeyService=${contextKeyService})`);
 		this.hide();
 	}
 
 	private registerListeners(): void {
 		this._register(this.debugService.onDidChangeState(() => this.updateScheduler.schedule()));
 		this._register(this.configurationService.onDidChangeConfiguration(e => {
+			consoleObservableLogger.debug('>>> Entering registerListeners()');
 			if (e.affectsConfiguration('debug.toolBarLocation')) {
 				this.updateScheduler.schedule();
 			}
 			if (e.affectsConfiguration(LayoutSettings.EDITOR_TABS_MODE) || e.affectsConfiguration(LayoutSettings.COMMAND_CENTER)) {
 				this._yRange = undefined;
 				this.setCoordinates();
+				consoleObservableLogger.debug(`registerListeners(): this._yRange → ${this._yRange}`);
+			consoleObservableLogger.debug('<<< Exiting registerListeners()');
 			}
 		}));
 		this._register(this.debugToolBarMenu.onDidChange(() => this.updateScheduler.schedule()));
@@ -169,6 +179,7 @@ export class DebugToolBar extends Themable implements IWorkbenchContribution {
 
 		this._register(dom.addDisposableGenericMouseUpListener(this.dragArea, (event: MouseEvent) => {
 			const mouseClickEvent = new StandardMouseEvent(dom.getWindow(this.dragArea), event);
+			consoleObservableLogger.debug(`registerListeners(): mouseClickEvent → ${mouseClickEvent}`);
 			if (mouseClickEvent.detail === 2) {
 				// double click on debug bar centers it again #8250
 				this.setCoordinates(0.5, this.yDefault);
@@ -179,10 +190,14 @@ export class DebugToolBar extends Themable implements IWorkbenchContribution {
 		this._register(dom.addDisposableGenericMouseDownListener(this.dragArea, (e: MouseEvent) => {
 			this.dragArea.classList.add('dragged');
 			const activeWindow = dom.getWindow(this.layoutService.activeContainer);
+			consoleObservableLogger.debug(`registerListeners(): activeWindow → ${activeWindow}`);
 			const originEvent = new StandardMouseEvent(activeWindow, e);
+			consoleObservableLogger.debug(`registerListeners(): originEvent → ${originEvent}`);
 
 			const originX = this.computeCurrentXPercent();
+			consoleObservableLogger.debug(`registerListeners(): originX → ${originX}`);
 			const originY = this.getCurrentYPosition();
+			consoleObservableLogger.debug(`registerListeners(): originY → ${originY}`);
 
 			const mouseMoveListener = dom.addDisposableGenericMouseMoveListener(activeWindow, (e: MouseEvent) => {
 				const mouseMoveEvent = new StandardMouseEvent(activeWindow, e);
@@ -194,6 +209,7 @@ export class DebugToolBar extends Themable implements IWorkbenchContribution {
 				);
 			});
 
+			consoleObservableLogger.debug(`registerListeners(): mouseMoveListener → ${mouseMoveListener}`);
 			const mouseUpListener = dom.addDisposableGenericMouseUpListener(activeWindow, (e: MouseEvent) => {
 				this.storePosition();
 				this.dragArea.classList.remove('dragged');
@@ -222,7 +238,9 @@ export class DebugToolBar extends Themable implements IWorkbenchContribution {
 	 * Computes the x percent position at which the toolbar is currently displayed.
 	 */
 	private computeCurrentXPercent(): number {
+		consoleObservableLogger.debug('>>> Entering computeCurrentXPercent()');
 		const { left, width } = this.$el.getBoundingClientRect();
+		consoleObservableLogger.debug('<<< Exiting computeCurrentXPercent()');
 		return (left + width / 2) / dom.getWindow(this.$el).innerWidth;
 	}
 
@@ -231,25 +249,35 @@ export class DebugToolBar extends Themable implements IWorkbenchContribution {
 	 * actual position on screen depending on toolbar locations.
 	 */
 	private getCurrentXPercent(): number {
+		consoleObservableLogger.debug('>>> Entering getCurrentXPercent()');
+		consoleObservableLogger.debug('<<< Exiting getCurrentXPercent()');
 		return Number(this.$el.style.getPropertyValue('--x-position'));
 	}
 
 	/** Gets the y position set in the style of the toolbar */
 	private getCurrentYPosition(): number {
+		consoleObservableLogger.debug('>>> Entering getCurrentYPosition()');
+		consoleObservableLogger.debug('<<< Exiting getCurrentYPosition()');
 		return parseInt(this.$el.style.getPropertyValue('--y-position'));
 	}
 
 	private storePosition(): void {
 		const activeWindow = dom.getWindow(this.layoutService.activeContainer);
+		consoleObservableLogger.debug(`storePosition(): activeWindow → ${activeWindow}`);
 		const isMainWindow = this.layoutService.activeContainer === this.layoutService.mainContainer;
+		consoleObservableLogger.debug(`storePosition(): isMainWindow → ${isMainWindow}`);
 
 		const x = this.getCurrentXPercent();
+		consoleObservableLogger.debug(`storePosition(): x → ${x}`);
+		consoleObservableLogger.debug('>>> Entering storePosition()');
 		const y = this.getCurrentYPosition();
+		consoleObservableLogger.debug(`storePosition(): y → ${y}`);
 		if (isMainWindow) {
 			this.storageService.store(DEBUG_TOOLBAR_POSITION_KEY, x, StorageScope.PROFILE, StorageTarget.MACHINE);
 			this.storageService.store(DEBUG_TOOLBAR_Y_KEY, y, StorageScope.PROFILE, StorageTarget.MACHINE);
 		} else {
 			this.auxWindowCoordinates.set(activeWindow, { x, y });
+			consoleObservableLogger.debug('<<< Exiting storePosition()');
 		}
 	}
 
@@ -257,41 +285,53 @@ export class DebugToolBar extends Themable implements IWorkbenchContribution {
 		super.updateStyles();
 
 		if (this.$el) {
+			consoleObservableLogger.debug('>>> Entering updateStyles()');
 			this.$el.style.backgroundColor = this.getColor(debugToolBarBackground) || '';
 
 			const contrastBorderColor = this.getColor(widgetBorder);
+			consoleObservableLogger.debug(`updateStyles(): contrastBorderColor → ${contrastBorderColor}`);
 			const borderColor = this.getColor(debugToolBarBorder);
+			consoleObservableLogger.debug(`updateStyles(): borderColor → ${borderColor}`);
 
 			if (contrastBorderColor) {
 				this.$el.style.border = `1px solid ${contrastBorderColor}`;
 			} else {
 				this.$el.style.border = borderColor ? `solid ${borderColor}` : 'none';
 				this.$el.style.border = '1px 0';
+				consoleObservableLogger.debug('<<< Exiting updateStyles()');
 			}
 		}
 	}
 
 	/** Gets the stored X position of the middle of the toolbar based on the current window width */
 	private getStoredXPosition() {
+		consoleObservableLogger.debug('>>> Entering getStoredXPosition()'); const _start = Date.now();
 		const currentWindow = dom.getWindow(this.layoutService.activeContainer);
 		const isMainWindow = currentWindow === mainWindow;
+		consoleObservableLogger.debug(`getStoredXPosition(): currentWindow → ${currentWindow}`);
 		const storedPercentage = isMainWindow
 			? Number(this.storageService.get(DEBUG_TOOLBAR_POSITION_KEY, StorageScope.PROFILE))
 			: this.auxWindowCoordinates.get(currentWindow)?.x;
+		consoleObservableLogger.info(`getStoredXPosition(): API call took ${Date.now() - _start} ms`);
 		return storedPercentage !== undefined && !isNaN(storedPercentage) ? storedPercentage : 0.5;
 	}
 
 	private getStoredYPosition() {
+		consoleObservableLogger.debug('>>> Entering getStoredYPosition()');
 		const currentWindow = dom.getWindow(this.layoutService.activeContainer);
 		const isMainWindow = currentWindow === mainWindow;
+		consoleObservableLogger.debug(`getStoredYPosition(): currentWindow → ${currentWindow}`);
 		const storedY = isMainWindow
 			? this.storageService.getNumber(DEBUG_TOOLBAR_Y_KEY, StorageScope.PROFILE)
 			: this.auxWindowCoordinates.get(currentWindow)?.y;
+		consoleObservableLogger.debug('<<< Exiting getStoredYPosition()');
 		return storedY ?? this.yDefault;
 	}
 
 	private setCoordinates(x?: number, y?: number): void {
 		if (!this.isVisible) {
+			consoleObservableLogger.debug(`>>> Entering setCoordinates(x=${x},y=${y})`);
+			consoleObservableLogger.debug(`<<< Exiting setCoordinates(x=${x},y=${y})`);
 			return;
 		}
 
@@ -301,10 +341,13 @@ export class DebugToolBar extends Themable implements IWorkbenchContribution {
 		const [yMin, yMax] = this.yRange;
 		y = Math.max(yMin, Math.min(y, yMax));
 		this.$el.style.setProperty('--x-position', `${x}`);
+		consoleObservableLogger.debug(`setCoordinates(x=${x},y=${y}): y → ${y}`);
 		this.$el.style.setProperty('--y-position', `${y}px`);
 	}
 
 	private get yDefault() {
+		consoleObservableLogger.debug('>>> Entering yDefault()');
+		consoleObservableLogger.debug('<<< Exiting yDefault()');
 		return this.layoutService.mainContainerOffset.top;
 	}
 
@@ -333,47 +376,63 @@ export class DebugToolBar extends Themable implements IWorkbenchContribution {
 
 	private show(): void {
 		if (this.isVisible) {
+			consoleObservableLogger.debug('>>> Entering show()');
 			this.setCoordinates();
+			consoleObservableLogger.debug('<<< Exiting show()');
 			return;
 		}
 		if (!this.isBuilt) {
 			this.isBuilt = true;
 			this.doShowInActiveContainer();
+			consoleObservableLogger.debug(`show(): this.isBuilt → ${this.isBuilt}`);
 		}
 
 		this.isVisible = true;
 		dom.show(this.$el);
+		consoleObservableLogger.debug(`show(): this.isVisible → ${this.isVisible}`);
 		this.setCoordinates();
 	}
 
 	private doShowInActiveContainer(): void {
+		consoleObservableLogger.debug('>>> Entering doShowInActiveContainer()');
 		this.layoutService.activeContainer.appendChild(this.$el);
 		this.trackPixelRatioListener.value = PixelRatio.getInstance(dom.getWindow(this.$el)).onDidChange(
 			() => this.setCoordinates()
 		);
+		consoleObservableLogger.debug('<<< Exiting doShowInActiveContainer()');
 	}
 
 	private hide(): void {
+		consoleObservableLogger.debug('>>> Entering hide()');
 		this.isVisible = false;
 		dom.hide(this.$el);
+		consoleObservableLogger.debug(`hide(): this.isVisible → ${this.isVisible}`);
 	}
 
 	override dispose(): void {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		super.dispose();
 
 		this.$el?.remove();
+		consoleObservableLogger.debug('<<< Exiting dispose()');
 	}
 }
 
 export function createDisconnectMenuItemAction(action: MenuItemAction, disposables: DisposableStore, accessor: ServicesAccessor, options: IDropdownWithPrimaryActionViewItemOptions): IActionViewItem | undefined {
 	const menuService = accessor.get(IMenuService);
+	consoleObservableLogger.debug(`createDisconnectMenuItemAction(action=${action},disposables=${disposables},accessor=${accessor},options=${options}): menuService → ${menuService}`);
 	const contextKeyService = accessor.get(IContextKeyService);
+	consoleObservableLogger.debug(`createDisconnectMenuItemAction(action=${action},disposables=${disposables},accessor=${accessor},options=${options}): contextKeyService → ${contextKeyService}`);
 	const instantiationService = accessor.get(IInstantiationService);
+	consoleObservableLogger.debug(`createDisconnectMenuItemAction(action=${action},disposables=${disposables},accessor=${accessor},options=${options}): instantiationService → ${instantiationService}`);
 
 	const menu = menuService.getMenuActions(MenuId.DebugToolBarStop, contextKeyService, { shouldForwardArgs: true });
+	consoleObservableLogger.debug(`createDisconnectMenuItemAction(action=${action},disposables=${disposables},accessor=${accessor},options=${options}): menu → ${menu}`);
 	const secondary = getFlatActionBarActions(menu);
+	consoleObservableLogger.debug(`createDisconnectMenuItemAction(action=${action},disposables=${disposables},accessor=${accessor},options=${options}): secondary → ${secondary}`);
 
 	if (!secondary.length) {
+		consoleObservableLogger.debug(`>>> Entering createDisconnectMenuItemAction(action=${action},disposables=${disposables},accessor=${accessor},options=${options})`);
 		return undefined;
 	}
 
@@ -384,6 +443,7 @@ export function createDisconnectMenuItemAction(action: MenuItemAction, disposabl
 		secondary,
 		'debug-stop-actions',
 		options);
+	consoleObservableLogger.debug(`createDisconnectMenuItemAction(action=${action},disposables=${disposables},accessor=${accessor},options=${options}): dropdownAction → ${dropdownAction}`);
 	return item;
 }
 
@@ -391,6 +451,7 @@ export function createDisconnectMenuItemAction(action: MenuItemAction, disposabl
 
 const debugViewTitleItems = new DisposableStore();
 const registerDebugToolBarItem = (id: string, title: string | ICommandActionTitle, order: number, icon?: { light?: URI; dark?: URI } | ThemeIcon, when?: ContextKeyExpression, precondition?: ContextKeyExpression, alt?: ICommandAction) => {
+	consoleObservableLogger.debug(`>>> Entering registerDebugToolBarItem(id=${id},title=${title},order=${order},icon=${icon},when=${when},precondition=${precondition},alt=${alt})`);
 	MenuRegistry.appendMenuItem(MenuId.DebugToolBar, {
 		group: 'navigation',
 		when,
@@ -404,6 +465,7 @@ const registerDebugToolBarItem = (id: string, title: string | ICommandActionTitl
 		alt
 	});
 
+	consoleObservableLogger.debug(`<<< Exiting registerDebugToolBarItem(id=${id},title=${title},order=${order},icon=${icon},when=${when},precondition=${precondition},alt=${alt})`);
 	// Register actions in debug viewlet when toolbar is docked
 	debugViewTitleItems.add(MenuRegistry.appendMenuItem(MenuId.ViewContainerTitle, {
 		group: 'navigation',

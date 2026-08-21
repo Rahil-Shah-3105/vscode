@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import * as dom from '../../../../base/browser/dom.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { StandardKeyboardEvent } from '../../../../base/browser/keyboardEvent.js';
 import { IManagedHover } from '../../../../base/browser/ui/hover/hover.js';
 import { getDefaultHoverDelegate } from '../../../../base/browser/ui/hover/hoverDelegateFactory.js';
@@ -45,12 +46,16 @@ export function onClick(element: HTMLElement, callback: () => void): IDisposable
 	disposables.add(dom.addDisposableListener(element, dom.EventType.CLICK, dom.finalHandler(callback)));
 	disposables.add(dom.addDisposableListener(element, dom.EventType.KEY_UP, e => {
 		const keyboardEvent = new StandardKeyboardEvent(e);
+		consoleObservableLogger.debug(`onClick(element=${element},callback=${callback}): keyboardEvent → ${keyboardEvent}`);
 		if (keyboardEvent.equals(KeyCode.Space) || keyboardEvent.equals(KeyCode.Enter)) {
 			e.preventDefault();
 			e.stopPropagation();
 			callback();
 		}
 	}));
+	consoleObservableLogger.debug('>>> Entering render()');
+	consoleObservableLogger.debug(`render(): this.iconUrl → ${this.iconUrl}`);
+	consoleObservableLogger.debug('<<< Exiting render()');
 	return disposables;
 }
 
@@ -68,6 +73,7 @@ export class McpServerIconWidget extends McpServerWidget {
 		@IThemeService private readonly themeService: IThemeService
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(container=${container},themeService=${themeService})`);
 		this.element = dom.append(container, dom.$('.extension-icon'));
 
 		this.iconElement = dom.append(this.element, dom.$('img.icon', { alt: '' }));
@@ -82,22 +88,27 @@ export class McpServerIconWidget extends McpServerWidget {
 	}
 
 	private clear(): void {
+		consoleObservableLogger.debug('>>> Entering clear()');
 		this.iconUrl = undefined;
 		this.iconElement.src = '';
 		this.iconElement.style.display = 'none';
+		consoleObservableLogger.debug(`clear(): this.iconUrl → ${this.iconUrl}`);
 		this.codiconIconElement.style.display = 'none';
 		this.codiconIconElement.className = ThemeIcon.asClassName(mcpServerIcon);
 		this.iconLoadingDisposable.clear();
+		consoleObservableLogger.debug('<<< Exiting clear()');
 	}
 
 	render(): void {
 		if (!this.mcpServer) {
+			consoleObservableLogger.debug('>>> Entering render()');
 			this.clear();
 			return;
 		}
 
 		if (this.mcpServer.icon) {
 			const type = this.themeService.getColorTheme().type;
+			consoleObservableLogger.debug(`render(): type → ${type}`);
 			const iconUrl = isDark(type) ? this.mcpServer.icon.dark : this.mcpServer.icon.light;
 			if (this.iconUrl !== iconUrl) {
 				this.iconElement.style.display = 'inherit';
@@ -140,9 +151,11 @@ export class PublisherWidget extends McpServerWidget {
 		@IOpenerService private readonly openerService: IOpenerService,
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(container=${container},small=${small},hoverService=${hoverService},openerService=${openerService})`);
 
 		this.render();
 		this._register(toDisposable(() => this.clear()));
+		consoleObservableLogger.debug(`<<< Exiting constructor(container=${container},small=${small},hoverService=${hoverService},openerService=${openerService})`);
 	}
 
 	private clear(): void {
@@ -159,8 +172,11 @@ export class PublisherWidget extends McpServerWidget {
 		this.element = dom.append(this.container, dom.$('.publisher'));
 		const publisherDisplayName = dom.$('.publisher-name.ellipsis');
 		publisherDisplayName.textContent = this.mcpServer.publisherDisplayName;
+		consoleObservableLogger.debug(`render(): publisherDisplayName → ${publisherDisplayName}`);
+		consoleObservableLogger.debug(`render(): publisherDisplayName.textContent → ${publisherDisplayName.textContent}`);
 
 		const verifiedPublisher = dom.$('.verified-publisher');
+		consoleObservableLogger.debug(`render(): verifiedPublisher → ${verifiedPublisher}`);
 		dom.append(verifiedPublisher, dom.$('span.extension-verified-publisher.clickable'), renderIcon(verifiedPublisherIcon));
 
 		if (this.small) {
@@ -179,8 +195,10 @@ export class PublisherWidget extends McpServerWidget {
 			if (this.mcpServer.gallery?.publisherDomain?.verified) {
 				dom.append(this.element, verifiedPublisher);
 				const publisherDomainLink = URI.parse(this.mcpServer.gallery?.publisherDomain.link);
+				consoleObservableLogger.debug(`render(): publisherDomainLink → ${publisherDomainLink}`);
 				verifiedPublisher.tabIndex = 0;
 				verifiedPublisher.setAttribute('role', 'button');
+				consoleObservableLogger.debug(`render(): verifiedPublisher.tabIndex → ${verifiedPublisher.tabIndex}`);
 				this.containerHover.update(localize('verified publisher', "This publisher has verified ownership of {0}", this.mcpServer.gallery?.publisherDomain.link));
 				verifiedPublisher.setAttribute('role', 'link');
 
@@ -206,6 +224,7 @@ export class StarredWidget extends McpServerWidget {
 		private small: boolean,
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(container=${container},small=${small})`);
 		this.container.classList.add('extension-ratings');
 		if (this.small) {
 			container.classList.add('small');
@@ -213,6 +232,7 @@ export class StarredWidget extends McpServerWidget {
 
 		this.render();
 		this._register(toDisposable(() => this.clear()));
+		consoleObservableLogger.debug(`<<< Exiting constructor(container=${container},small=${small})`);
 	}
 
 	private clear(): void {
@@ -232,9 +252,11 @@ export class StarredWidget extends McpServerWidget {
 		}
 
 		const parent = this.small ? this.container : dom.append(this.container, dom.$('span.rating', { tabIndex: 0 }));
+		consoleObservableLogger.debug(`render(): parent → ${parent}`);
 		dom.append(parent, dom.$('span' + ThemeIcon.asCSSSelector(mcpStarredIcon)));
 
 		const ratingCountElement = dom.append(parent, dom.$('span.count', undefined, StarredWidget.getCountLabel(this.mcpServer.starsCount)));
+		consoleObservableLogger.debug(`render(): ratingCountElement → ${ratingCountElement}`);
 		if (!this.small) {
 			ratingCountElement.style.paddingLeft = '3px';
 		}
@@ -242,6 +264,8 @@ export class StarredWidget extends McpServerWidget {
 
 	static getCountLabel(starsCount: number): string {
 		if (starsCount > 1000000) {
+			consoleObservableLogger.debug(`>>> Entering getCountLabel(starsCount=${starsCount})`);
+			consoleObservableLogger.debug(`<<< Exiting getCountLabel(starsCount=${starsCount})`);
 			return `${Math.floor(starsCount / 100000) / 10}M`;
 		} else if (starsCount > 1000) {
 			return `${Math.floor(starsCount / 1000)}K`;
@@ -260,9 +284,11 @@ export class LicenseWidget extends McpServerWidget {
 		readonly container: HTMLElement,
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(container=${container})`);
 		this.container.classList.add('license');
 		this.render();
 		this._register(toDisposable(() => this.clear()));
+		consoleObservableLogger.debug(`<<< Exiting constructor(container=${container})`);
 	}
 
 	private clear(): void {
@@ -281,6 +307,7 @@ export class LicenseWidget extends McpServerWidget {
 		dom.append(parent, dom.$('span' + ThemeIcon.asCSSSelector(mcpLicenseIcon)));
 
 		const licenseElement = dom.append(parent, dom.$('span', undefined, this.mcpServer.license));
+		consoleObservableLogger.debug(`render(): licenseElement → ${licenseElement}`);
 		licenseElement.style.paddingLeft = '3px';
 	}
 }
@@ -296,6 +323,7 @@ export class McpServerHoverWidget extends McpServerWidget {
 		@IConfigurationService private readonly configurationService: IConfigurationService,
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(options=${options},mcpServerStatusAction=${mcpServerStatusAction},hoverService=${hoverService},configurationService=${configurationService})`);
 	}
 
 	render(): void {
@@ -334,14 +362,18 @@ export class McpServerHoverWidget extends McpServerWidget {
 
 	private getHoverMarkdown(): MarkdownString | undefined {
 		if (!this.mcpServer) {
+			consoleObservableLogger.debug('>>> Entering getHoverMarkdown()');
+			consoleObservableLogger.debug('<<< Exiting getHoverMarkdown()');
 			return undefined;
 		}
 		const markdown = new MarkdownString('', { isTrusted: false, supportThemeIcons: true });
+		consoleObservableLogger.debug(`getHoverMarkdown(): markdown → ${markdown}`);
 
 		markdown.appendMarkdown(`**${escapeMarkdownSyntaxTokens(this.mcpServer.label)}**`);
 		markdown.appendText(`\n`);
 
 		let addSeparator = false;
+		consoleObservableLogger.debug(`getHoverMarkdown(): addSeparator → ${addSeparator}`);
 		if (this.mcpServer.local?.scope === LocalMcpServerScope.Workspace) {
 			markdown.appendMarkdown(`$(${mcpServerWorkspaceIcon.id})&nbsp;`);
 			markdown.appendMarkdown(localize('workspace extension', "Workspace MCP Server"));
@@ -360,6 +392,7 @@ export class McpServerHoverWidget extends McpServerWidget {
 					markdown.appendText(`  |  `);
 				}
 				const starsCountLabel = StarredWidget.getCountLabel(this.mcpServer.starsCount);
+				consoleObservableLogger.debug(`getHoverMarkdown(): starsCountLabel → ${starsCountLabel}`);
 				markdown.appendMarkdown(`$(${mcpStarredIcon.id}) ${starsCountLabel}`);
 				addSeparator = true;
 			}
@@ -405,9 +438,11 @@ export class McpServerScopeBadgeWidget extends McpServerWidget {
 		@IInstantiationService private readonly instantiationService: IInstantiationService
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(container=${container},instantiationService=${instantiationService})`);
 		this.element = dom.append(this.container, dom.$(''));
 		this.render();
 		this._register(toDisposable(() => this.clear()));
+		consoleObservableLogger.debug(`<<< Exiting constructor(container=${container},instantiationService=${instantiationService})`);
 	}
 
 	private clear(): void {
@@ -436,8 +471,10 @@ export class McpServerScopeBadgeWidget extends McpServerWidget {
 			}
 		}
 
+		consoleObservableLogger.debug(`render(): icon → ${icon}`);
 		this.badge.value = this.instantiationService.createInstance(ExtensionIconBadge, icon, undefined);
 		dom.append(this.element, this.badge.value.element);
+		consoleObservableLogger.debug(`render(): markdown → ${markdown}`);
 	}
 }
 
@@ -454,20 +491,24 @@ export class McpServerStatusWidget extends McpServerWidget {
 		@IMarkdownRendererService private readonly markdownRendererService: IMarkdownRendererService,
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(container=${container},extensionStatusAction=${extensionStatusAction},markdownRendererService=${markdownRendererService})`);
 		this.render();
 		this._register(extensionStatusAction.onDidChangeStatus(() => this.render()));
+		consoleObservableLogger.debug(`<<< Exiting constructor(container=${container},extensionStatusAction=${extensionStatusAction},markdownRendererService=${markdownRendererService})`);
 	}
 
 	render(): void {
 		reset(this.container);
 		this.renderDisposables.value = undefined;
 		const disposables = new DisposableStore();
+		consoleObservableLogger.debug(`render(): disposables → ${disposables}`);
 		this.renderDisposables.value = disposables;
 		const extensionStatus = this.extensionStatusAction.status;
 		if (extensionStatus.length) {
 			const markdown = new MarkdownString('', { isTrusted: true, supportThemeIcons: true });
 			for (let i = 0; i < extensionStatus.length; i++) {
 				const status = extensionStatus[i];
+				consoleObservableLogger.debug(`render(): status → ${status}`);
 				if (status.icon) {
 					markdown.appendMarkdown(`$(${status.icon.id})&nbsp;`);
 				}
@@ -477,6 +518,7 @@ export class McpServerStatusWidget extends McpServerWidget {
 				}
 			}
 			const rendered = disposables.add(this.markdownRendererService.render(markdown));
+			consoleObservableLogger.debug(`render(): rendered → ${rendered}`);
 			dom.append(this.container, rendered.element);
 		}
 		this._onDidRender.fire();

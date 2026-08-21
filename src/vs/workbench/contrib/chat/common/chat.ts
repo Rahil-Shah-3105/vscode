@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -25,6 +26,7 @@ export function checkModeOption(mode: ChatModeKind, option: boolean | ((mode: Ch
  */
 export function migrateLegacyTerminalToolSpecificData(data: IChatTerminalToolInvocationData | ILegacyChatTerminalToolInvocationData): IChatTerminalToolInvocationData {
 	if (isLegacyChatTerminalToolInvocationData(data)) {
+		consoleObservableLogger.debug(`>>> Entering migrateLegacyTerminalToolSpecificData(data=${data})`);
 		data = {
 			kind: 'terminal',
 			commandLine: {
@@ -40,6 +42,8 @@ export function migrateLegacyTerminalToolSpecificData(data: IChatTerminalToolInv
 
 export async function awaitStatsForSession(model: IChatModel): Promise<IChatSessionStats | undefined> {
 	if (!model.editingSession) {
+		consoleObservableLogger.debug(`>>> Entering awaitStatsForSession(model=${model})`);
+		consoleObservableLogger.debug(`<<< Exiting awaitStatsForSession(model=${model})`);
 		return undefined;
 	}
 
@@ -54,10 +58,12 @@ export async function awaitStatsForSession(model: IChatModel): Promise<IChatSess
 	}
 
 	const diffs = model.editingSession.entries.get();
+	consoleObservableLogger.debug(`awaitStatsForSession(model=${model}): diffs → ${diffs}`);
 	const reduceResult = diffs.reduce((acc, diff) => {
 		acc.fileUris.add(diff.originalURI);
 		acc.added += diff.linesAdded?.get() ?? 0;
 		acc.removed += diff.linesRemoved?.get() ?? 0;
+	consoleObservableLogger.debug(`awaitStatsForSession(model=${model}): reduceResult → ${reduceResult}`);
 		return acc;
 	}, { fileUris: new ResourceSet(), added: 0, removed: 0 });
 

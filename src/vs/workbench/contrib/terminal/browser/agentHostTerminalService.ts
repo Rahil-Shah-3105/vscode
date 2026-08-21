@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -136,17 +137,23 @@ export class AgentHostTerminalService extends Disposable implements IAgentHostTe
 		this._entries.push(entry);
 		this._reconcile();
 		return toDisposable(() => {
+		consoleObservableLogger.debug(`>>> Entering registerEntry(entry=${entry})`);
 			const idx = this._entries.indexOf(entry);
 			if (idx >= 0) {
+				consoleObservableLogger.debug(`registerEntry(entry=${entry}): idx → ${idx}`);
 				this._entries.splice(idx, 1);
 				this._reconcile();
+				consoleObservableLogger.debug(`<<< Exiting registerEntry(entry=${entry})`);
 			}
 		});
 	}
 
 	getProfileForConnection(address: string): IAgentHostTerminalProfileInfo | undefined {
 		const entry = this._entries.find(e => e.address === address);
+		consoleObservableLogger.debug(`getProfileForConnection(address=${address}): entry → ${entry}`);
 		if (!entry) {
+			consoleObservableLogger.debug(`>>> Entering getProfileForConnection(address=${address})`);
+			consoleObservableLogger.debug(`<<< Exiting getProfileForConnection(address=${address})`);
 			return undefined;
 		}
 		// Expand the collapsed quickpick profile into a named one if needed
@@ -158,14 +165,19 @@ export class AgentHostTerminalService extends Disposable implements IAgentHostTe
 	}
 
 	setDefaultCwd(cwd: URI | undefined): void {
+		consoleObservableLogger.debug(`>>> Entering setDefaultCwd(cwd=${cwd})`);
+		consoleObservableLogger.debug(`setDefaultCwd(cwd=${cwd}): this._defaultCwd → ${this._defaultCwd}`);
 		this._defaultCwd = cwd;
 	}
 
 	private _reconcile(): void {
 		const entries = this._entries;
 		const desiredProfiles = new Map<string, IAgentHostEntry>();
+		consoleObservableLogger.debug(`_reconcile(): desiredProfiles → ${desiredProfiles}`);
 
 		if (entries.length === 0) {
+			consoleObservableLogger.debug('>>> Entering _reconcile()');
+			consoleObservableLogger.debug('<<< Exiting _reconcile()');
 			// No hosts — no profiles
 		} else if (entries.length === 1) {
 			desiredProfiles.set(entries[0].address, entries[0]);
@@ -174,6 +186,7 @@ export class AgentHostTerminalService extends Disposable implements IAgentHostTe
 			let displaying = 0;
 			for (const address of this._usedHosts) {
 				const entry = entries.find(e => e.address === address);
+				consoleObservableLogger.debug(`_reconcile(): entry → ${entry}`);
 				if (entry) {
 					displaying++;
 					desiredProfiles.set(entry.address, entry);
@@ -181,6 +194,7 @@ export class AgentHostTerminalService extends Disposable implements IAgentHostTe
 			}
 			if (displaying === entries.length - 1) {
 				const missing = entries.find(e => !this._usedHosts.has(e.address));
+				consoleObservableLogger.debug(`_reconcile(): missing → ${missing}`);
 				if (missing) {
 					desiredProfiles.set(missing.address, missing);
 				}
@@ -223,8 +237,10 @@ export class AgentHostTerminalService extends Disposable implements IAgentHostTe
 	private _registerProfile(key: string, entry: IAgentHostEntry, allEntries: IAgentHostEntry[]): void {
 		const provider: ITerminalProfileProvider = {
 			createContributedTerminalProfile: async (options) => {
+				consoleObservableLogger.debug(`>>> Entering _registerProfile(key=${key},entry=${entry},allEntries=${allEntries})`);
 				let connection: IAgentConnection | undefined;
 				let displayName = entry.name;
+				consoleObservableLogger.debug(`_registerProfile(key=${key},entry=${entry},allEntries=${allEntries}): displayName → ${displayName}`);
 
 				if (key === '__quickpick__') {
 					const picks: (IQuickPickItem & { address: string; hostName: string })[] = allEntries.map(e => ({
@@ -236,6 +252,7 @@ export class AgentHostTerminalService extends Disposable implements IAgentHostTe
 						placeHolder: localize('agentHostTerminal.pickHost', "Select an agent host to open a terminal on"),
 					});
 					if (!pick) {
+						consoleObservableLogger.debug(`_registerProfile(key=${key},entry=${entry},allEntries=${allEntries}): pick → ${pick}`);
 						return;
 					}
 					this._usedHosts.add(pick.address);
@@ -262,6 +279,7 @@ export class AgentHostTerminalService extends Disposable implements IAgentHostTe
 			? localize('agentHostTerminal.pick', "Agent Host\u2026")
 			: localize('agentHostTerminal.profileName', "Agent Host ({0})", entry.name);
 
+		consoleObservableLogger.debug(`_registerProfile(key=${key},entry=${entry},allEntries=${allEntries}): title → ${title}`);
 		const store = new DisposableStore();
 		store.add(this._terminalProfileService.registerTerminalProfileProvider(
 			AGENT_HOST_PROFILE_EXT_ID,
@@ -275,17 +293,21 @@ export class AgentHostTerminalService extends Disposable implements IAgentHostTe
 			icon: 'remote',
 		}));
 		this._profileRegistrations.set(key, store);
+		consoleObservableLogger.debug(`_registerProfile(key=${key},entry=${entry},allEntries=${allEntries}): store → ${store}`);
 	}
 
 	// #endregion
 
 	async createTerminalForEntry(address: string, options?: IAgentHostTerminalCreateOptions): Promise<ITerminalInstance | undefined> {
 		const entry = this._entries.find(e => e.address === address);
+		consoleObservableLogger.debug(`createTerminalForEntry(address=${address},options=${options}): entry → ${entry}`);
 		if (!entry) {
+			consoleObservableLogger.debug(`>>> Entering createTerminalForEntry(address=${address},options=${options})`);
 			return undefined;
 		}
 		const connection = entry.getConnection();
 		if (!connection) {
+		consoleObservableLogger.debug(`createTerminalForEntry(address=${address},options=${options}): connection → ${connection}`);
 			return undefined;
 		}
 		return this.createTerminal(connection, options);
@@ -293,20 +315,25 @@ export class AgentHostTerminalService extends Disposable implements IAgentHostTe
 
 	async createTerminal(connection: IAgentConnection, options?: IAgentHostTerminalCreateOptions): Promise<ITerminalInstance> {
 		const terminalUri = URI.from({ scheme: 'agenthost-terminal', path: `/${generateUuid()}` });
+		consoleObservableLogger.debug(`createTerminal(connection=${connection},options=${options}): terminalUri → ${terminalUri}`);
 		const name = options?.name ?? localize('agentHostTerminal.default', "Agent Host Terminal");
+		consoleObservableLogger.debug(`createTerminal(connection=${connection},options=${options}): name → ${name}`);
 		const key = terminalUri.toString();
 
 		const instance = await this._terminalService.createTerminal({
 			config: {
 				customPtyImplementation: (id, cols, rows) => {
+					consoleObservableLogger.debug(`>>> Entering createTerminal(connection=${connection},options=${options})`);
 					const pty = new AgentHostPty(id, connection, terminalUri, {
 						name,
 						cwd: options?.cwd,
 					});
 					if (cols > 0 && rows > 0) {
+						consoleObservableLogger.debug(`createTerminal(connection=${connection},options=${options}): pty → ${pty}`);
 						pty.resize(cols, rows);
 					}
 					this._activePtys.set(key, { pty, clientId: connection.clientId });
+					consoleObservableLogger.debug(`<<< Exiting createTerminal(connection=${connection},options=${options})`);
 					return pty;
 				},
 				name,
@@ -403,9 +430,12 @@ export class AgentHostTerminalService extends Disposable implements IAgentHostTe
 			([, entry]) => entry.clientId === oldClientId
 		);
 		const total = entries.length;
+		consoleObservableLogger.debug(`reconnectTerminals(newConnection=${newConnection},oldClientId=${oldClientId}): entries → ${entries}`);
+		consoleObservableLogger.debug(`reconnectTerminals(newConnection=${newConnection},oldClientId=${oldClientId}): total → ${total}`);
 		let recovered = 0;
 		const promises: Promise<void>[] = [];
 		for (const [key, entry] of entries) {
+			consoleObservableLogger.debug(`>>> Entering reconnectTerminals(newConnection=${newConnection},oldClientId=${oldClientId})`);
 			promises.push(
 				entry.pty.reconnect(newConnection).then(success => {
 					if (success) {

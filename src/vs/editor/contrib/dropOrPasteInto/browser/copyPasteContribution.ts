@@ -7,6 +7,7 @@ import { HierarchicalKind } from '../../../../base/common/hierarchicalKind.js';
 import { IJSONSchema, TypeFromJsonSchema } from '../../../../base/common/jsonSchema.js';
 import { KeyCode, KeyMod } from '../../../../base/common/keyCodes.js';
 import * as nls from '../../../../nls.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { KeybindingWeight } from '../../../../platform/keybinding/common/keybindingsRegistry.js';
 import { ICodeEditor } from '../../../browser/editorBrowser.js';
 import { EditorAction, EditorCommand, EditorContributionInstantiation, ServicesAccessor, registerEditorAction, registerEditorCommand, registerEditorContribution } from '../../../browser/editorExtensions.js';
@@ -30,9 +31,12 @@ registerEditorCommand(new class extends EditorCommand {
 				primary: KeyMod.CtrlCmd | KeyCode.Period,
 			}
 		});
+		consoleObservableLogger.debug('<<< Exiting constructor()');
 	}
 
 	public override runEditorCommand(_accessor: ServicesAccessor, editor: ICodeEditor) {
+		consoleObservableLogger.debug(`>>> Entering runEditorCommand(_accessor=${_accessor},editor=${editor})`);
+		consoleObservableLogger.debug(`<<< Exiting runEditorCommand(_accessor=${_accessor},editor=${editor})`);
 		return CopyPasteController.get(editor)?.changePasteType();
 	}
 });
@@ -98,6 +102,7 @@ registerEditorAction(class PasteAsAction extends EditorAction {
 	}
 
 	public override run(_accessor: ServicesAccessor, editor: ICodeEditor, args?: TypeFromJsonSchema<typeof PasteAsAction.argsSchema>) {
+		consoleObservableLogger.debug(`>>> Entering run(_accessor=${_accessor},editor=${editor},args=${args})`);
 		let preference: PastePreference | undefined;
 		if (args) {
 			if ('kind' in args) {

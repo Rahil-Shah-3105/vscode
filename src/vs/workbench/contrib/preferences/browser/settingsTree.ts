@@ -10,6 +10,7 @@ import { StandardKeyboardEvent } from '../../../../base/browser/keyboardEvent.js
 import { renderAsPlaintext } from '../../../../base/browser/markdownRenderer.js';
 import { IMouseEvent } from '../../../../base/browser/mouseEvent.js';
 import * as aria from '../../../../base/browser/ui/aria/aria.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { Button } from '../../../../base/browser/ui/button/button.js';
 import { SimpleIconLabel } from '../../../../base/browser/ui/iconLabel/simpleIconLabel.js';
 import { IInputOptions, InputBox } from '../../../../base/browser/ui/inputbox/inputBox.js';
@@ -327,6 +328,7 @@ function createObjectKeySuggester(element: SettingsTreeSettingElement): IObjectK
 		const enumOptions: IObjectEnumOption[] = [];
 
 		allStaticKeys.forEach(staticKey => {
+			consoleObservableLogger.debug(`createObjectKeySuggester(element=${element}): existingKeys → ${existingKeys}`);
 			if (!existingKeys.has(staticKey)) {
 				enumOptions.push({ value: staticKey, description: objectProperties![staticKey].description });
 			}
@@ -480,6 +482,7 @@ export function resolveConfiguredUntrustedSettings(groups: ISettingsGroup[], tar
 export async function createTocTreeForExtensionSettings(extensionService: IExtensionService, groups: ISettingsGroup[], filter: ITOCFilter | undefined): Promise<ITOCEntry<ISetting>> {
 	const extGroupTree = new Map<string, ITOCEntry<ISetting>>();
 	const addEntryToTree = (extensionId: string, extensionName: string, childEntry: ITOCEntry<ISetting>) => {
+		consoleObservableLogger.debug(`>>> Entering addEntryToTree(extensionId=${extensionId},extensionName=${extensionName},childEntry=${childEntry})`);
 		if (!extGroupTree.has(extensionId)) {
 			const rootEntry = {
 				id: extensionId,
@@ -489,14 +492,19 @@ export async function createTocTreeForExtensionSettings(extensionService: IExten
 			extGroupTree.set(extensionId, rootEntry);
 		}
 		extGroupTree.get(extensionId)!.children!.push(childEntry);
+		consoleObservableLogger.debug(`<<< Exiting addEntryToTree(extensionId=${extensionId},extensionName=${extensionName},childEntry=${childEntry})`);
 	};
 	const processGroupEntry = async (group: ISettingsGroup) => {
+		consoleObservableLogger.debug(`>>> Entering processGroupEntry(group=${group})`);
 		const flatSettings = group.sections.map(section => section.settings).flat();
 		const settings = filter ? getMatchingSettings(new Set(flatSettings), filter) : flatSettings;
+		consoleObservableLogger.debug(`processGroupEntry(group=${group}): flatSettings → ${flatSettings}`);
+		consoleObservableLogger.debug(`processGroupEntry(group=${group}): settings → ${settings}`);
 		sortSettings(settings);
 
 		const extensionId = group.extensionInfo!.id;
 		const extension = await extensionService.getExtension(extensionId);
+		consoleObservableLogger.debug(`processGroupEntry(group=${group}): extension → ${extension}`);
 		const extensionName = extension?.displayName ?? extension?.name ?? extensionId;
 
 		// There could be multiple groups with the same extension id that all belong to the same extension.
@@ -504,6 +512,7 @@ export async function createTocTreeForExtensionSettings(extensionService: IExten
 		// use the group ID only if it is non-empty and isn't the extension ID.
 		// Ref https://github.com/microsoft/vscode/issues/241521.
 		const settingGroupId = (group.id && group.id !== extensionId) ? group.id : group.title;
+		consoleObservableLogger.debug(`processGroupEntry(group=${group}): settingGroupId → ${settingGroupId}`);
 
 		const childEntry: ITOCEntry<ISetting> = {
 			id: settingGroupId,
@@ -512,6 +521,7 @@ export async function createTocTreeForExtensionSettings(extensionService: IExten
 			settings
 		};
 		addEntryToTree(extensionId, extensionName, childEntry);
+		consoleObservableLogger.debug(`<<< Exiting processGroupEntry(group=${group})`);
 	};
 
 	const processPromises = groups.map(g => processGroupEntry(g));
@@ -601,6 +611,7 @@ function _resolveSettingsTree(tocData: ITOCEntry<string>, allSettings: Set<ISett
  * Within each tier, sort the settings by order, then alphabetically.
  */
 function sortSettings(settings: ISetting[]): void {
+	consoleObservableLogger.debug(`>>> Entering sortSettings(settings=${settings})`);
 	const SETTING_STATUS_NORMAL = 0;
 	const SETTING_STATUS_PREVIEW = 1;
 	const SETTING_STATUS_EXPERIMENTAL = 2;
@@ -616,12 +627,15 @@ function sortSettings(settings: ISetting[]): void {
 
 	settings.sort((a, b) => {
 		const experimentalStatusA = getExperimentalStatus(a);
+		consoleObservableLogger.debug(`sortSettings(settings=${settings}): experimentalStatusA → ${experimentalStatusA}`);
 		const experimentalStatusB = getExperimentalStatus(b);
+		consoleObservableLogger.debug(`sortSettings(settings=${settings}): experimentalStatusB → ${experimentalStatusB}`);
 		if (experimentalStatusA !== experimentalStatusB) {
 			return experimentalStatusA - experimentalStatusB;
 		}
 
 		const orderComparison = compareTwoNullableNumbers(a.order, b.order);
+		consoleObservableLogger.debug(`<<< Exiting sortSettings(settings=${settings})`);
 		return orderComparison !== 0 ? orderComparison : a.key.localeCompare(b.key);
 	});
 }
@@ -631,7 +645,9 @@ function getMatchingSettings(allSettings: Set<ISetting>, filter: ITOCFilter): IS
 
 	allSettings.forEach(setting => {
 		let shouldInclude = false;
+		consoleObservableLogger.debug(`getMatchingSettings(allSettings=${allSettings},filter=${filter}): shouldInclude → ${shouldInclude}`);
 		let shouldExclude = false;
+		consoleObservableLogger.debug(`getMatchingSettings(allSettings=${allSettings},filter=${filter}): shouldExclude → ${shouldExclude}`);
 
 		// Check include filters
 		if (filter.include?.keyPatterns) {
@@ -699,6 +715,7 @@ function settingMatches(s: ISetting, pattern: string): boolean {
 }
 
 function getFlatSettings(settingsGroups: ISettingsGroup[]) {
+	consoleObservableLogger.debug(`>>> Entering getFlatSettings(settingsGroups=${settingsGroups})`);
 	const result: Set<ISetting> = new Set();
 
 	for (const group of settingsGroups) {
@@ -711,6 +728,7 @@ function getFlatSettings(settingsGroups: ISettingsGroup[]) {
 		}
 	}
 
+	consoleObservableLogger.debug(`<<< Exiting getFlatSettings(settingsGroups=${settingsGroups})`);
 	return result;
 }
 
@@ -820,6 +838,7 @@ export interface ISettingLinkClickEvent {
 
 function removeChildrenFromTabOrder(node: Element): void {
 	// eslint-disable-next-line no-restricted-syntax
+	consoleObservableLogger.debug(`>>> Entering removeChildrenFromTabOrder(node=${node})`);
 	const focusableElements = node.querySelectorAll(`
 		[tabindex="0"],
 		input:not([tabindex="-1"]),
@@ -834,6 +853,7 @@ function removeChildrenFromTabOrder(node: Element): void {
 		element.setAttribute(AbstractSettingRenderer.ELEMENT_FOCUSABLE_ATTR, 'true');
 		element.setAttribute('tabindex', '-1');
 	});
+	consoleObservableLogger.debug(`<<< Exiting removeChildrenFromTabOrder(node=${node})`);
 }
 
 function addChildrenToTabOrder(node: Element): void {
@@ -841,11 +861,13 @@ function addChildrenToTabOrder(node: Element): void {
 	const focusableElements = node.querySelectorAll(
 		`[${AbstractSettingRenderer.ELEMENT_FOCUSABLE_ATTR}="true"]`
 	);
+	consoleObservableLogger.debug(`>>> Entering addChildrenToTabOrder(node=${node})`);
 
 	focusableElements.forEach(element => {
 		element.removeAttribute(AbstractSettingRenderer.ELEMENT_FOCUSABLE_ATTR);
 		element.setAttribute('tabindex', '0');
 	});
+	consoleObservableLogger.debug(`<<< Exiting addChildrenToTabOrder(node=${node})`);
 }
 
 export interface HeightChangeParams {

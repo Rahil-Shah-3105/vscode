@@ -6,6 +6,7 @@
 import { isHTMLElement } from '../../../base/browser/dom.js';
 import { isManagedHoverTooltipMarkdownString, type IHoverWidget, type IManagedHoverContent, type IManagedHoverOptions } from '../../../base/browser/ui/hover/hover.js';
 import type { IHoverDelegate, IHoverDelegateOptions, IHoverDelegateTarget } from '../../../base/browser/ui/hover/hoverDelegate.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { HoverPosition } from '../../../base/browser/ui/hover/hoverWidget.js';
 import { CancellationTokenSource } from '../../../base/common/cancellation.js';
 import { isMarkdownString, type IMarkdownString } from '../../../base/common/htmlContent.js';
@@ -23,20 +24,25 @@ export class ManagedHoverWidget implements IDisposable {
 	constructor(private hoverDelegate: IHoverDelegate, private target: IHoverDelegateTarget | HTMLElement, private fadeInAnimation: boolean) { }
 
 	onDidHide() {
+		consoleObservableLogger.debug('>>> Entering onDidHide()');
 		if (this._cancellationTokenSource) {
 			// there's an computation ongoing, cancel it
 			this._cancellationTokenSource.dispose(true);
 			this._cancellationTokenSource = undefined;
+			consoleObservableLogger.debug(`onDidHide(): this._cancellationTokenSource → ${this._cancellationTokenSource}`);
 		}
 	}
 
 	async update(content: IManagedHoverContent, focus?: boolean, options?: IManagedHoverOptions): Promise<void> {
 		if (this._cancellationTokenSource) {
+			consoleObservableLogger.debug(`>>> Entering update(content=${content},focus=${focus},options=${options})`);
 			// there's an computation ongoing, cancel it
 			this._cancellationTokenSource.dispose(true);
+			consoleObservableLogger.debug(`<<< Exiting update(content=${content},focus=${focus},options=${options})`);
 			this._cancellationTokenSource = undefined;
 		}
 		if (this.isDisposed) {
+			consoleObservableLogger.debug(`update(content=${content},focus=${focus},options=${options}): this._cancellationTokenSource → ${this._cancellationTokenSource}`);
 			return;
 		}
 
@@ -60,6 +66,7 @@ export class ManagedHoverWidget implements IDisposable {
 				managedContent = content.element(token);
 			}
 
+			consoleObservableLogger.debug(`update(content=${content},focus=${focus},options=${options}): managedContent → ${managedContent}`);
 			// compute the content
 			if (managedContent instanceof Promise) {
 
@@ -87,6 +94,7 @@ export class ManagedHoverWidget implements IDisposable {
 		const oldHoverWidget = this._hoverWidget;
 
 		if (this.hasContent(content)) {
+			consoleObservableLogger.debug(`>>> Entering show(content=${content},focus=${focus},options=${options})`);
 			const hoverOptions: IHoverDelegateOptions = {
 				content,
 				target: this.target,
@@ -111,6 +119,8 @@ export class ManagedHoverWidget implements IDisposable {
 
 	private hasContent(content: IManagedHoverResolvedContent): content is NonNullable<IManagedHoverResolvedContent> {
 		if (!content) {
+			consoleObservableLogger.debug(`>>> Entering hasContent(content=${content})`);
+			consoleObservableLogger.debug(`<<< Exiting hasContent(content=${content})`);
 			return false;
 		}
 
@@ -122,12 +132,16 @@ export class ManagedHoverWidget implements IDisposable {
 	}
 
 	get isDisposed() {
+		consoleObservableLogger.debug('>>> Entering isDisposed()');
+		consoleObservableLogger.debug('<<< Exiting isDisposed()');
 		return this._hoverWidget?.isDisposed;
 	}
 
 	dispose(): void {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		this._hoverWidget?.dispose();
 		this._cancellationTokenSource?.dispose(true);
 		this._cancellationTokenSource = undefined;
+		consoleObservableLogger.debug(`dispose(): this._cancellationTokenSource → ${this._cancellationTokenSource}`);
 	}
 }

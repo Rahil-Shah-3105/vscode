@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -38,13 +39,18 @@ export abstract class FilesystemMcpDiscovery extends Disposable implements IMcpD
 		@IMcpRegistry private readonly _mcpRegistry: IMcpRegistry,
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(configurationService=${configurationService},_fileService=${_fileService},_mcpRegistry=${_mcpRegistry})`);
 
 		this._fsDiscoveryEnabled = observableConfigValue(mcpDiscoverySection, undefined, configurationService);
+		consoleObservableLogger.debug(`constructor(remoteAuthority=${remoteAuthority},labelService=${labelService},fileService=${fileService},instantiationService=${instantiationService},mcpRegistry=${mcpRegistry},configurationService=${configurationService}): this.adapters → ${this.adapters}`);
 	}
 
 	protected _isDiscoveryEnabled(reader: IReader, discoverySource: DiscoverySource): boolean {
 		const fsDiscovery = this._fsDiscoveryEnabled.read(reader);
+		consoleObservableLogger.debug(`_isDiscoveryEnabled(reader=${reader},discoverySource=${discoverySource}): fsDiscovery → ${fsDiscovery}`);
 		if (typeof fsDiscovery === 'boolean') {
+			consoleObservableLogger.debug(`>>> Entering _isDiscoveryEnabled(reader=${reader},discoverySource=${discoverySource})`);
+			consoleObservableLogger.debug(`<<< Exiting _isDiscoveryEnabled(reader=${reader},discoverySource=${discoverySource})`);
 			return fsDiscovery; // old commands
 		}
 		if (discoverySource && fsDiscovery?.[discoverySource] === true) {
@@ -60,22 +66,30 @@ export abstract class FilesystemMcpDiscovery extends Disposable implements IMcpD
 		adaptFile: (contents: VSBuffer) => Promise<McpServerDefinition[] | undefined>,
 	): IDisposable {
 		const store = new DisposableStore();
+		consoleObservableLogger.debug(`watchFile(file=${file},collection=${collection},discoverySource=${discoverySource},adaptFile=${adaptFile}): store → ${store}`);
 		const collectionRegistration = store.add(new MutableDisposable());
 		const updateFile = async () => {
+			consoleObservableLogger.debug(`>>> Entering watchFile(file=${file},collection=${collection},discoverySource=${discoverySource},adaptFile=${adaptFile})`);
 			let definitions: McpServerDefinition[] = [];
+			consoleObservableLogger.debug('>>> Entering updateFile()');
 			try {
 				const contents = await this._fileService.readFile(file);
+				consoleObservableLogger.debug(`updateFile(): contents → ${contents}`);
 				definitions = await adaptFile(contents.value) || [];
 			} catch {
+				consoleObservableLogger.error(`Exception in watchFile(file=${file},collection=${collection},discoverySource=${discoverySource},adaptFile=${adaptFile}): (no error binding)`);
 				// ignored
 			}
 			if (!definitions.length) {
+				consoleObservableLogger.error('Exception in updateFile()');
 				collectionRegistration.clear();
 			} else {
 				collection.serverDefinitions.set(definitions, undefined);
 				if (!collectionRegistration.value) {
 					collectionRegistration.value = this._mcpRegistry.registerCollection(collection);
+					consoleObservableLogger.debug('<<< Exiting updateFile()');
 				}
+			consoleObservableLogger.debug(`<<< Exiting watchFile(file=${file},collection=${collection},discoverySource=${discoverySource},adaptFile=${adaptFile})`);
 			}
 		};
 
@@ -86,7 +100,9 @@ export abstract class FilesystemMcpDiscovery extends Disposable implements IMcpD
 			}
 
 			const throttler = reader.store.add(new RunOnceScheduler(updateFile, 500));
+			consoleObservableLogger.debug(`watchFile(file=${file},collection=${collection},discoverySource=${discoverySource},adaptFile=${adaptFile}): throttler → ${throttler}`);
 			const watcher = reader.store.add(this._fileService.createWatcher(file, { recursive: false, excludes: [] }));
+			consoleObservableLogger.debug(`watchFile(file=${file},collection=${collection},discoverySource=${discoverySource},adaptFile=${adaptFile}): watcher → ${watcher}`);
 			reader.store.add(watcher.onDidChange(() => throttler.schedule()));
 			updateFile();
 		}));
@@ -114,6 +130,7 @@ export abstract class NativeFilesystemMcpDiscovery extends FilesystemMcpDiscover
 		@IConfigurationService configurationService: IConfigurationService,
 	) {
 		super(configurationService, fileService, mcpRegistry);
+		consoleObservableLogger.debug(`>>> Entering constructor(remoteAuthority=${remoteAuthority},labelService=${labelService},fileService=${fileService},instantiationService=${instantiationService},mcpRegistry=${mcpRegistry},configurationService=${configurationService})`);
 		if (remoteAuthority) {
 			this.suffix = ' ' + localize('onRemoteLabel', ' on {0}', labelService.getHostLabel(Schemas.vscodeRemote, remoteAuthority));
 		}
@@ -123,9 +140,11 @@ export abstract class NativeFilesystemMcpDiscovery extends FilesystemMcpDiscover
 			instantiationService.createInstance(CursorDesktopMpcDiscoveryAdapter, remoteAuthority),
 			instantiationService.createInstance(WindsurfDesktopMpcDiscoveryAdapter, remoteAuthority),
 		];
+			consoleObservableLogger.debug(`<<< Exiting constructor(remoteAuthority=${remoteAuthority},labelService=${labelService},fileService=${fileService},instantiationService=${instantiationService},mcpRegistry=${mcpRegistry},configurationService=${configurationService})`);
 	}
 
 	protected setDetails(detailsDto: Dto<INativeMcpDiscoveryData> | undefined) {
+		consoleObservableLogger.debug(`>>> Entering setDetails(detailsDto=${detailsDto})`);
 		if (!detailsDto) {
 			return;
 		}
@@ -139,6 +158,7 @@ export abstract class NativeFilesystemMcpDiscovery extends FilesystemMcpDiscover
 
 		for (const adapter of this.adapters) {
 			const file = adapter.getFilePath(details);
+			consoleObservableLogger.debug(`setDetails(detailsDto=${detailsDto}): file → ${file}`);
 			if (!file) {
 				continue;
 			}
@@ -159,5 +179,6 @@ export abstract class NativeFilesystemMcpDiscovery extends FilesystemMcpDiscover
 
 			this._register(this.watchFile(file, collection, adapter.discoverySource, contents => adapter.adaptFile(contents, details)));
 		}
+		consoleObservableLogger.debug(`<<< Exiting setDetails(detailsDto=${detailsDto})`);
 	}
 }

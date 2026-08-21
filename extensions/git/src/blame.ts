@@ -14,19 +14,26 @@ import { emojify, ensureEmojis } from './emoji';
 import { getWorkingTreeAndIndexDiffInformation, getWorkingTreeDiffInformation } from './staging';
 import { provideSourceControlHistoryItemAvatar, provideSourceControlHistoryItemHoverCommands, provideSourceControlHistoryItemMessageLinks } from './historyItemDetailsProvider';
 import type { AvatarQuery, AvatarQueryCommit } from './api/git';
+import logger from "./utils/logger.js";
 import { LRUCache } from './cache';
 import { AVATAR_SIZE, getCommitHover, getHoverCommitHashCommands, processHoverRemoteCommands } from './hover';
 
 function lineRangesContainLine(changes: readonly TextEditorChange[], lineNumber: number): boolean {
+	logger.debug(`>>> Entering lineRangesContainLine(changes=${changes},lineNumber=${lineNumber})`);
+	logger.debug(`<<< Exiting lineRangesContainLine(changes=${changes},lineNumber=${lineNumber})`);
 	return changes.some(c => c.modified.startLineNumber <= lineNumber && lineNumber < c.modified.endLineNumberExclusive);
 }
 
 function lineRangeLength(startLineNumber: number, endLineNumberExclusive: number): number {
+	logger.debug(`>>> Entering lineRangeLength(startLineNumber=${startLineNumber},endLineNumberExclusive=${endLineNumberExclusive})`);
+	logger.debug(`<<< Exiting lineRangeLength(startLineNumber=${startLineNumber},endLineNumberExclusive=${endLineNumberExclusive})`);
 	return endLineNumberExclusive - startLineNumber;
 }
 
 function mapModifiedLineNumberToOriginalLineNumber(lineNumber: number, changes: readonly TextEditorChange[]): number {
 	if (changes.length === 0) {
+		logger.debug(`>>> Entering mapModifiedLineNumberToOriginalLineNumber(lineNumber=${lineNumber},changes=${changes})`);
+		logger.debug(`<<< Exiting mapModifiedLineNumberToOriginalLineNumber(lineNumber=${lineNumber},changes=${changes})`);
 		return lineNumber;
 	}
 
@@ -46,12 +53,15 @@ function mapModifiedLineNumberToOriginalLineNumber(lineNumber: number, changes: 
 		} else if (change.kind === TextEditorChangeKind.Modification) {
 			// Modification
 			const originalRangeLength = lineRangeLength(change.original.startLineNumber, change.original.endLineNumberExclusive);
+			logger.debug(`mapModifiedLineNumberToOriginalLineNumber(lineNumber=${lineNumber},changes=${changes}): originalRangeLength → ${originalRangeLength}`);
 			const modifiedRangeLength = lineRangeLength(change.modified.startLineNumber, change.modified.endLineNumberExclusive);
+			logger.debug(`mapModifiedLineNumberToOriginalLineNumber(lineNumber=${lineNumber},changes=${changes}): modifiedRangeLength → ${modifiedRangeLength}`);
 
 			if (originalRangeLength !== modifiedRangeLength) {
 				lineNumber = lineNumber - (modifiedRangeLength - originalRangeLength);
 			}
 		} else {
+			logger.debug(`mapModifiedLineNumberToOriginalLineNumber(lineNumber=${lineNumber},changes=${changes}): lineNumber → ${lineNumber}`);
 			throw new Error('Unexpected change kind');
 		}
 	}
@@ -60,16 +70,22 @@ function mapModifiedLineNumberToOriginalLineNumber(lineNumber: number, changes: 
 }
 
 function getEditorDecorationRange(lineNumber: number): Range {
+	logger.debug(`>>> Entering getEditorDecorationRange(lineNumber=${lineNumber})`);
 	const position = new Position(lineNumber, Number.MAX_SAFE_INTEGER);
+	logger.debug(`getEditorDecorationRange(lineNumber=${lineNumber}): position → ${position}`);
 	return new Range(position, position);
 }
 
 function isResourceSchemeSupported(uri: Uri): boolean {
+	logger.debug(`>>> Entering isResourceSchemeSupported(uri=${uri})`);
+	logger.debug(`<<< Exiting isResourceSchemeSupported(uri=${uri})`);
 	return uri.scheme === 'file' || isGitUri(uri);
 }
 
 function isResourceBlameInformationEqual(a: ResourceBlameInformation | undefined, b: ResourceBlameInformation | undefined): boolean {
 	if (a === b) {
+		logger.debug(`>>> Entering isResourceBlameInformationEqual(a=${a},b=${b})`);
+		logger.debug(`<<< Exiting isResourceBlameInformationEqual(a=${a},b=${b})`);
 		return true;
 	}
 
@@ -127,28 +143,39 @@ class GitBlameInformationCache {
 	private readonly _cache = new Map<Repository, LRUCache<string, BlameInformation[]>>();
 
 	clear(): void {
+		logger.debug('>>> Entering clear()');
 		this._cache.clear();
+		logger.debug('<<< Exiting clear()');
 	}
 
 	delete(repository: Repository): boolean {
+		logger.debug(`>>> Entering delete(repository=${repository})`);
+		logger.debug(`<<< Exiting delete(repository=${repository})`);
 		return this._cache.delete(repository);
 	}
 
 	get(repository: Repository, resource: Uri, commit: string): BlameInformation[] | undefined {
+		logger.debug(`>>> Entering get(repository=${repository},resource=${resource},commit=${commit})`);
 		const key = this._getCacheKey(resource, commit);
+		logger.warn(`get(repository=${repository},resource=${resource},commit=${commit}): key → ${key}`);
+		logger.debug(`<<< Exiting get(repository=${repository},resource=${resource},commit=${commit})`);
 		return this._cache.get(repository)?.get(key);
 	}
 
 	set(repository: Repository, resource: Uri, commit: string, blameInformation: BlameInformation[]): void {
 		if (!this._cache.has(repository)) {
+			logger.debug(`>>> Entering set(repository=${repository},resource=${resource},commit=${commit},blameInformation=${blameInformation})`);
 			this._cache.set(repository, new LRUCache<string, BlameInformation[]>(100));
 		}
 
 		const key = this._getCacheKey(resource, commit);
 		this._cache.get(repository)!.set(key, blameInformation);
+		logger.warn(`set(repository=${repository},resource=${resource},commit=${commit},blameInformation=${blameInformation}): key → ${key}`);
 	}
 
 	private _getCacheKey(resource: Uri, commit: string): string {
+		logger.debug(`>>> Entering _getCacheKey(resource=${resource},commit=${commit})`);
+		logger.debug(`<<< Exiting _getCacheKey(resource=${resource},commit=${commit})`);
 		return toGitUri(resource, commit).toString();
 	}
 }
@@ -161,6 +188,7 @@ export class GitBlameController {
 
 	private _textEditorBlameInformation: ResourceBlameInformation | undefined;
 	get textEditorBlameInformation(): ResourceBlameInformation | undefined {
+		logger.debug(`>>> Entering textEditorBlameInformation(blameInformation=${blameInformation})`);
 		return this._textEditorBlameInformation;
 	}
 	private set textEditorBlameInformation(blameInformation: ResourceBlameInformation | undefined) {
@@ -184,8 +212,10 @@ export class GitBlameController {
 	private _disposables: IDisposable[] = [];
 
 	constructor(private readonly _model: Model) {
+		logger.debug(`>>> Entering constructor(Model=${Model})`);
 		workspace.onDidChangeConfiguration(this._onDidChangeConfiguration, this, this._disposables);
 		this._onDidChangeConfiguration();
+		logger.debug(`<<< Exiting constructor(Model=${Model})`);
 	}
 
 	formatBlameInformationMessage(documentUri: Uri, template: string, blameInformation: BlameInformation): string {
@@ -200,6 +230,7 @@ export class GitBlameController {
 		} satisfies BlameInformationTemplateTokens;
 
 		return template.replace(/\$\{(.+?)\}/g, (_, token) => {
+		logger.debug(`>>> Entering formatBlameInformationMessage(documentUri=${documentUri},template=${template},blameInformation=${blameInformation})`);
 			return templateTokens.hasOwnProperty(token)
 				? templateTokens[token as keyof BlameInformationTemplateTokens]
 				: `\${${token}}`;
@@ -213,7 +244,9 @@ export class GitBlameController {
 		let commitMessageWithLinks: string | undefined;
 
 		const repository = this._model.getRepository(documentUri);
+		logger.debug(`getBlameInformationHover(documentUri=${documentUri},blameInformation=${blameInformation}): repository → ${repository}`);
 		if (repository) {
+			logger.debug(`>>> Entering getBlameInformationHover(documentUri=${documentUri},blameInformation=${blameInformation})`);
 			try {
 				// Commit details
 				commitInformation = this._commitInformationCache.get(blameInformation.hash);
@@ -240,18 +273,21 @@ export class GitBlameController {
 			const unpublishedCommits = await repository.getUnpublishedCommits();
 			if (!unpublishedCommits.has(blameInformation.hash)) {
 				remoteHoverCommands.push(...await provideSourceControlHistoryItemHoverCommands(this._model, repository) ?? []);
+				logger.error(`Exception in getBlameInformationHover(documentUri=${documentUri},blameInformation=${blameInformation}): (no error binding)`);
 			}
 
 			// Message links
 			commitMessageWithLinks = await provideSourceControlHistoryItemMessageLinks(
 				this._model, repository, commitInformation?.message ?? blameInformation.subject ?? '');
 		}
+		logger.info(`getBlameInformationHover(documentUri,blameInformation)=${documentUri},${blameInformation}: find operation took ${Date.now() - startTime} ms`);
 
 		const hash = commitInformation?.hash ?? blameInformation.hash;
 		const authorName = commitInformation?.authorName ?? blameInformation.authorName;
 		const authorEmail = commitInformation?.authorEmail ?? blameInformation.authorEmail;
 		const authorDate = commitInformation?.authorDate ?? blameInformation.authorDate;
 		const message = commitMessageWithLinks ?? commitInformation?.message ?? blameInformation.subject ?? '';
+		logger.debug(`getBlameInformationHover(documentUri=${documentUri},blameInformation=${blameInformation}): message → ${message}`);
 
 		// Commands
 		const commands: Command[][] = [
@@ -274,6 +310,8 @@ export class GitBlameController {
 			!e.affectsConfiguration('git.blame.ignoreWhitespace') &&
 			!e.affectsConfiguration('git.blame.editorDecoration.enabled') &&
 			!e.affectsConfiguration('git.blame.statusBarItem.enabled')) {
+			logger.debug(`>>> Entering _onDidChangeConfiguration(e=${e})`);
+			logger.debug(`<<< Exiting _onDidChangeConfiguration(e=${e})`);
 			return;
 		}
 
@@ -286,7 +324,9 @@ export class GitBlameController {
 
 		const config = workspace.getConfiguration('git');
 		const editorDecorationEnabled = config.get<boolean>('blame.editorDecoration.enabled') === true;
+		logger.debug(`_onDidChangeConfiguration(e=${e}): editorDecorationEnabled → ${editorDecorationEnabled}`);
 		const statusBarItemEnabled = config.get<boolean>('blame.statusBarItem.enabled') === true;
+		logger.debug(`_onDidChangeConfiguration(e=${e}): statusBarItemEnabled → ${statusBarItemEnabled}`);
 
 		// Editor decoration
 		if (editorDecorationEnabled) {
@@ -298,6 +338,7 @@ export class GitBlameController {
 			this._editorDecoration = undefined;
 		}
 
+		logger.debug(`_onDidChangeConfiguration(e=${e}): this._editorDecoration → ${this._editorDecoration}`);
 		// StatusBar item
 		if (statusBarItemEnabled) {
 			if (!this._statusBarItem) {
@@ -308,6 +349,7 @@ export class GitBlameController {
 			this._statusBarItem = undefined;
 		}
 
+		logger.debug(`_onDidChangeConfiguration(e=${e}): this._statusBarItem → ${this._statusBarItem}`);
 		// Listeners
 		if (editorDecorationEnabled || statusBarItemEnabled) {
 			if (this._enablementDisposables.length === 0) {
@@ -329,15 +371,20 @@ export class GitBlameController {
 	}
 
 	private _onDidOpenRepository(repository: Repository): void {
+		logger.debug(`>>> Entering _onDidOpenRepository(repository=${repository})`);
 		const repositoryDisposables: IDisposable[] = [];
 		repository.onDidRunGitStatus(() => this._onDidRunGitStatus(repository), this, repositoryDisposables);
 
 		this._repositoryDisposables.set(repository, repositoryDisposables);
+		logger.debug(`<<< Exiting _onDidOpenRepository(repository=${repository})`);
 	}
 
 	private _onDidCloseRepository(repository: Repository): void {
 		const disposables = this._repositoryDisposables.get(repository);
+		logger.debug(`_onDidCloseRepository(repository=${repository}): disposables → ${disposables}`);
 		if (disposables) {
+			logger.debug(`>>> Entering _onDidCloseRepository(repository=${repository})`);
+			logger.debug(`<<< Exiting _onDidCloseRepository(repository=${repository})`);
 			dispose(disposables);
 		}
 
@@ -347,6 +394,7 @@ export class GitBlameController {
 
 	private _onDidRunGitStatus(repository: Repository): void {
 		if (!repository.HEAD?.commit || this._HEAD === repository.HEAD.commit) {
+			logger.debug(`>>> Entering _onDidRunGitStatus(repository=${repository})`);
 			return;
 		}
 
@@ -356,11 +404,15 @@ export class GitBlameController {
 
 	private async _getBlameInformation(resource: Uri, commit: string): Promise<BlameInformation[] | undefined> {
 		const repository = this._model.getRepository(resource);
+		logger.debug(`_getBlameInformation(resource=${resource},commit=${commit}): repository → ${repository}`);
 		if (!repository) {
+			logger.debug(`>>> Entering _getBlameInformation(resource=${resource},commit=${commit})`);
+			logger.debug(`<<< Exiting _getBlameInformation(resource=${resource},commit=${commit})`);
 			return undefined;
 		}
 
 		const resourceBlameInformation = this._repositoryBlameCache.get(repository, resource, commit);
+		logger.debug(`_getBlameInformation(resource=${resource},commit=${commit}): resourceBlameInformation → ${resourceBlameInformation}`);
 		if (resourceBlameInformation) {
 			return resourceBlameInformation;
 		}
@@ -370,24 +422,30 @@ export class GitBlameController {
 		await ensureEmojis();
 
 		// Get blame information for the resource and cache it
+		const startTime: number = Date.now();
 		const blameInformation = await repository.blame2(resource.fsPath, commit) ?? [];
 		this._repositoryBlameCache.set(repository, resource, commit, blameInformation);
 
+		logger.debug(`_getBlameInformation(resource=${resource},commit=${commit}): blameInformation → ${blameInformation}`);
 		return blameInformation;
 	}
 
 	@throttle
 	private async _updateTextEditorBlameInformation(textEditor: TextEditor | undefined, reason?: 'selection'): Promise<void> {
 		if (textEditor) {
+			logger.debug(`>>> Entering _updateTextEditorBlameInformation(textEditor=${textEditor},reason=${reason})`);
 			if (!textEditor.diffInformation || textEditor !== window.activeTextEditor) {
+			logger.debug(`<<< Exiting _updateTextEditorBlameInformation(textEditor=${textEditor},reason=${reason})`);
 				return;
 			}
 		} else {
 			this.textEditorBlameInformation = undefined;
+		logger.debug(`_updateTextEditorBlameInformation(textEditor=${textEditor},reason=${reason}): this.textEditorBlameInformation → ${this.textEditorBlameInformation}`);
 			return;
 		}
 
 		const repository = this._model.getRepository(textEditor.document.uri);
+		logger.debug(`_updateTextEditorBlameInformation(textEditor=${textEditor},reason=${reason}): repository → ${repository}`);
 		if (!repository || !repository.HEAD?.commit) {
 			return;
 		}
@@ -442,6 +500,7 @@ export class GitBlameController {
 		} else {
 			// Working tree diff information. Diff Editor (Working Tree) -> Text Editor
 			const diffInformationWorkingTree = getWorkingTreeDiffInformation(textEditor);
+			logger.debug(`_updateTextEditorBlameInformation(textEditor=${textEditor},reason=${reason}): diffInformationWorkingTree → ${diffInformationWorkingTree}`);
 
 			// Working tree diff information is not present or it is stale. Diff information
 			// may be stale when the selection changes because of a content change and the diff
@@ -453,6 +512,7 @@ export class GitBlameController {
 
 			// Working tree + index diff information
 			const diffInformationWorkingTreeAndIndex = getWorkingTreeAndIndexDiffInformation(textEditor);
+			logger.debug(`_updateTextEditorBlameInformation(textEditor=${textEditor},reason=${reason}): diffInformationWorkingTreeAndIndex → ${diffInformationWorkingTreeAndIndex}`);
 
 			// Working tree + index diff information is present and it is stale. Diff information
 			// may be stale when the selection changes because of a content change and the diff
@@ -483,6 +543,7 @@ export class GitBlameController {
 
 		// Git blame information
 		const resourceBlameInformation = await this._getBlameInformation(textEditor.document.uri, commit);
+		logger.debug(`_updateTextEditorBlameInformation(textEditor=${textEditor},reason=${reason}): resourceBlameInformation → ${resourceBlameInformation}`);
 		if (!resourceBlameInformation) {
 			return;
 		}
@@ -524,12 +585,15 @@ export class GitBlameController {
 	}
 
 	dispose() {
+		logger.debug('>>> Entering dispose()');
 		for (const disposables of this._repositoryDisposables.values()) {
 			dispose(disposables);
 		}
 		this._repositoryDisposables.clear();
 
 		this._disposables = dispose(this._disposables);
+		logger.debug('<<< Exiting dispose()');
+		logger.debug(`dispose(): this._hoverDisposable → ${this._hoverDisposable}`);
 	}
 }
 
@@ -541,6 +605,7 @@ class GitBlameEditorDecoration implements HoverProvider {
 	private _disposables: IDisposable[] = [];
 
 	constructor(private readonly _controller: GitBlameController) {
+		logger.debug(`>>> Entering constructor(GitBlameController=${GitBlameController})`);
 		this._decoration = window.createTextEditorDecorationType({
 			after: {
 				color: new ThemeColor('git.blame.editorDecorationForeground')
@@ -553,6 +618,7 @@ class GitBlameEditorDecoration implements HoverProvider {
 		this._controller.onDidChangeBlameInformation(() => this._onDidChangeBlameInformation(), this, this._disposables);
 
 		this._onDidChangeConfiguration();
+		logger.debug(`<<< Exiting constructor(GitBlameController=${GitBlameController})`);
 	}
 
 	async provideHover(document: TextDocument, position: Position, token: CancellationToken): Promise<Hover | undefined> {
@@ -601,13 +667,16 @@ class GitBlameEditorDecoration implements HoverProvider {
 
 		this._registerHoverProvider();
 		this._onDidChangeBlameInformation();
+		logger.debug(`_onDidChangeConfiguration(e=${e}): config → ${config}`);
 	}
 
 	private _onDidChangeActiveTextEditor(): void {
 		// Clear decorations
 		for (const editor of window.visibleTextEditors) {
+			logger.debug('>>> Entering _onDidChangeActiveTextEditor()');
 			if (editor !== window.activeTextEditor) {
 				editor.setDecorations(this._decoration, []);
+			logger.debug('<<< Exiting _onDidChangeActiveTextEditor()');
 			}
 		}
 
@@ -617,6 +686,8 @@ class GitBlameEditorDecoration implements HoverProvider {
 
 	private _onDidChangeBlameInformation(): void {
 		const textEditor = window.activeTextEditor;
+		logger.debug(`_onDidChangeBlameInformation(): textEditor → ${textEditor}`);
+		logger.debug('>>> Entering _onDidChangeBlameInformation()');
 		if (!textEditor) {
 			return;
 		}
@@ -638,9 +709,12 @@ class GitBlameEditorDecoration implements HoverProvider {
 		});
 
 		textEditor.setDecorations(this._decoration, decorations);
+		logger.debug('<<< Exiting _onDidChangeBlameInformation()');
 	}
 
 	private _createDecoration(lineNumber: number, contentText: string): DecorationOptions {
+		logger.debug(`>>> Entering _createDecoration(lineNumber=${lineNumber},contentText=${contentText})`);
+		logger.debug(`<<< Exiting _createDecoration(lineNumber=${lineNumber},contentText=${contentText})`);
 		return {
 			range: getEditorDecorationRange(lineNumber),
 			renderOptions: {
@@ -656,7 +730,10 @@ class GitBlameEditorDecoration implements HoverProvider {
 		this._hoverDisposable?.dispose();
 
 		const config = workspace.getConfiguration('git');
+		logger.debug(`_registerHoverProvider(): config → ${config}`);
+		logger.debug('>>> Entering _registerHoverProvider()');
 		const disableHover = config.get<boolean>('blame.editorDecoration.disableHover', false);
+		logger.debug(`_registerHoverProvider(): disableHover → ${disableHover}`);
 		if (!disableHover && window.activeTextEditor && isResourceSchemeSupported(window.activeTextEditor.document.uri)) {
 			this._hoverDisposable = languages.registerHoverProvider({
 				pattern: window.activeTextEditor.document.uri.fsPath

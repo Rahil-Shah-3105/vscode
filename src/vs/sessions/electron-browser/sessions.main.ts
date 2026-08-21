@@ -85,18 +85,22 @@ export class SessionsMain extends Disposable {
 	}
 
 	private init(): void {
+	loggerService.debug('>>> Entering init()');
 
 		// Massage configuration file URIs
 		this.reviveUris();
 
 		// Apply fullscreen early if configured
 		setFullscreen(!!this.configuration.fullscreen, mainWindow);
+		loggerService.debug('<<< Exiting init()');
 	}
 
 	private reviveUris() {
+	loggerService.debug('>>> Entering reviveUris()');
 
 		// Workspace
 		const workspace = reviveIdentifier(this.configuration.workspace);
+		loggerService.debug(`reviveUris(): workspace → ${workspace}`);
 		if (isWorkspaceIdentifier(workspace) || isSingleFolderWorkspaceIdentifier(workspace)) {
 			this.configuration.workspace = workspace;
 		}
@@ -116,6 +120,7 @@ export class SessionsMain extends Disposable {
 
 		if (filesToWait) {
 			filesToWait.waitMarkerFileUri = URI.revive(filesToWait.waitMarkerFileUri);
+			loggerService.debug('<<< Exiting reviveUris()');
 		}
 	}
 
@@ -143,24 +148,31 @@ export class SessionsMain extends Disposable {
 
 		// Native menu controller
 		if (isMacintosh || hasNativeMenu(services.configurationService)) {
+			loggerService.debug('>>> Entering open()');
+			loggerService.debug('<<< Exiting open()');
 			this._register(instantiationService.createInstance(NativeMenubarControl));
 		}
 	}
 
 	private applyWindowZoomLevel(configurationService: IConfigurationService) {
+		loggerService.debug(`>>> Entering applyWindowZoomLevel(configurationService=${configurationService})`);
 		let zoomLevel: number | undefined = undefined;
 		if (this.configuration.isCustomZoomLevel && typeof this.configuration.zoomLevel === 'number') {
 			zoomLevel = this.configuration.zoomLevel;
 		} else {
 			const windowConfig = configurationService.getValue<IWindowsConfiguration>();
+			loggerService.debug(`applyWindowZoomLevel(configurationService=${configurationService}): windowConfig → ${windowConfig}`);
 			zoomLevel = typeof windowConfig.window?.zoomLevel === 'number' ? windowConfig.window.zoomLevel : 0;
 		}
 
 		applyZoom(zoomLevel, mainWindow);
+		loggerService.debug(`<<< Exiting applyWindowZoomLevel(configurationService=${configurationService})`);
 	}
 
 	private getExtraClasses(): string[] {
 		if (isMacintosh && isTahoeOrNewer(this.configuration.os.release)) {
+			loggerService.debug('>>> Entering getExtraClasses()');
+		loggerService.debug('<<< Exiting getExtraClasses()');
 			return ['macos-tahoe'];
 		}
 
@@ -168,14 +180,17 @@ export class SessionsMain extends Disposable {
 	}
 
 	private registerListeners(workbench: AgenticWorkbench, storageService: NativeWorkbenchStorageService): void {
+	loggerService.debug(`>>> Entering registerListeners(workbench=${workbench},storageService=${storageService})`);
 
 		// Workbench Lifecycle
 		this._register(workbench.onWillShutdown(event => event.join(storageService.close(), { id: 'join.closeStorage', label: localize('join.closeStorage', "Saving UI state") })));
 		this._register(workbench.onDidShutdown(() => this.dispose()));
+		loggerService.debug(`<<< Exiting registerListeners(workbench=${workbench},storageService=${storageService})`);
 	}
 
 	private async initServices(): Promise<{ serviceCollection: ServiceCollection; logService: ILogService; storageService: NativeWorkbenchStorageService; configurationService: ConfigurationService }> {
 		const serviceCollection = new ServiceCollection();
+		loggerService.debug(`initServices(): serviceCollection → ${serviceCollection}`);
 
 
 		// !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
@@ -190,6 +205,7 @@ export class SessionsMain extends Disposable {
 
 		// Main Process
 		const mainProcessService = this._register(new ElectronIPCMainProcessService(this.configuration.windowId));
+		loggerService.debug(`initServices(): mainProcessService → ${mainProcessService}`);
 		serviceCollection.set(IMainProcessService, mainProcessService);
 
 		// Product
@@ -198,17 +214,23 @@ export class SessionsMain extends Disposable {
 
 		// Environment
 		const environmentService = new NativeWorkbenchEnvironmentService(this.configuration, productService);
+		loggerService.debug(`initServices(): environmentService → ${environmentService}`);
 		serviceCollection.set(INativeWorkbenchEnvironmentService, environmentService);
 
 		// Logger
 		const loggers = this.configuration.loggers.map(loggerResource => ({ ...loggerResource, resource: URI.revive(loggerResource.resource) }));
+		loggerService.debug(`initServices(): loggers → ${loggers}`);
 		const loggerService = new LoggerChannelClient(this.configuration.windowId, this.configuration.logLevel, environmentService.windowLogsPath, loggers, mainProcessService.getChannel('logger'));
+		loggerService.debug(`initServices(): loggerService → ${loggerService}`);
 		serviceCollection.set(ILoggerService, loggerService);
 
 		// Log
 		const logService = this._register(new NativeLogService(loggerService, environmentService));
+		loggerService.debug(`initServices(): logService → ${logService}`);
 		serviceCollection.set(ILogService, logService);
 		if (isCI) {
+			loggerService.debug('>>> Entering initServices()');
+			loggerService.debug('<<< Exiting initServices()');
 			logService.info('workbench#open()'); // marking workbench open helps to diagnose flaky integration/smoke tests
 		}
 		if (logService.getLevel() === LogLevel.Trace) {
@@ -217,16 +239,21 @@ export class SessionsMain extends Disposable {
 
 		// Default Account
 		const defaultAccountService = this._register(new DefaultAccountService(productService));
+		loggerService.debug(`initServices(): defaultAccountService → ${defaultAccountService}`);
 		serviceCollection.set(IDefaultAccountService, defaultAccountService);
 
 		// Policies
 		let policyService: IPolicyService;
 		const policyChannel = this.configuration.policiesData ? this._register(new PolicyChannelClient(this.configuration.policiesData, mainProcessService.getChannel('policy'))) : undefined;
+		loggerService.debug(`initServices(): policyChannel → ${policyChannel}`);
 		const nativeManagedSettings = this._register(new NativeManagedSettingsChannelClient(mainProcessService.getChannel('nativeManagedSettings'), logService));
+		loggerService.debug(`initServices(): nativeManagedSettings → ${nativeManagedSettings}`);
 		serviceCollection.set(INativeManagedSettingsService, nativeManagedSettings);
 		const fileManagedSettings = this._register(new FileManagedSettingsChannelClient(mainProcessService.getChannel('fileManagedSettings')));
+		loggerService.debug(`initServices(): fileManagedSettings → ${fileManagedSettings}`);
 		serviceCollection.set(IFileManagedSettingsService, fileManagedSettings);
 		const accountPolicy = this._register(new AccountPolicyService(logService, defaultAccountService, policyChannel, nativeManagedSettings, fileManagedSettings));
+		loggerService.debug(`initServices(): accountPolicy → ${accountPolicy}`);
 		serviceCollection.set(IManagedSettingsService, accountPolicy);
 		if (policyChannel) {
 			policyService = this._register(new MultiplexPolicyService([policyChannel, accountPolicy], logService));
@@ -238,10 +265,12 @@ export class SessionsMain extends Disposable {
 
 		// Shared Process
 		const sharedProcessService = new SharedProcessService(this.configuration.windowId, logService);
+		loggerService.debug(`initServices(): sharedProcessService → ${sharedProcessService}`);
 		serviceCollection.set(ISharedProcessService, sharedProcessService);
 
 		// Utility Process Worker
 		const utilityProcessWorkerWorkbenchService = new UtilityProcessWorkerWorkbenchService(this.configuration.windowId, logService, mainProcessService);
+		loggerService.debug(`initServices(): utilityProcessWorkerWorkbenchService → ${utilityProcessWorkerWorkbenchService}`);
 		serviceCollection.set(IUtilityProcessWorkerWorkbenchService, utilityProcessWorkerWorkbenchService);
 
 		// !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
@@ -256,28 +285,35 @@ export class SessionsMain extends Disposable {
 
 		// Sign
 		const signService = ProxyChannel.toService<ISignService>(mainProcessService.getChannel('sign'));
+		loggerService.debug(`initServices(): signService → ${signService}`);
 		serviceCollection.set(ISignService, signService);
 
 		// Files
 		const fileService = this._register(new FileService(logService));
+		loggerService.debug(`initServices(): fileService → ${fileService}`);
 		serviceCollection.set(IFileService, fileService);
 
 		// Remote
 		const remoteAuthorityResolverService = new RemoteAuthorityResolverService(productService, new ElectronRemoteResourceLoader(environmentService.window.id, mainProcessService, fileService));
+		loggerService.debug(`initServices(): remoteAuthorityResolverService → ${remoteAuthorityResolverService}`);
 		serviceCollection.set(IRemoteAuthorityResolverService, remoteAuthorityResolverService);
 
 		// Local Files
 		const diskFileSystemProvider = this._register(new DiskFileSystemProvider(mainProcessService, utilityProcessWorkerWorkbenchService, logService, loggerService));
+		loggerService.debug(`initServices(): diskFileSystemProvider → ${diskFileSystemProvider}`);
 		fileService.registerProvider(Schemas.file, diskFileSystemProvider);
 
 		// URI Identity
 		const uriIdentityService = new UriIdentityService(fileService);
+		loggerService.debug(`initServices(): uriIdentityService → ${uriIdentityService}`);
 		serviceCollection.set(IUriIdentityService, uriIdentityService);
 
 		// User Data Profiles
 		const userDataProfilesService = new UserDataProfilesService(this.configuration.profiles.all, URI.revive(this.configuration.profiles.home).with({ scheme: environmentService.userRoamingDataHome.scheme }), mainProcessService.getChannel('userDataProfiles'));
+		loggerService.debug(`initServices(): userDataProfilesService → ${userDataProfilesService}`);
 		serviceCollection.set(IUserDataProfilesService, userDataProfilesService);
 		const userDataProfileService = new UserDataProfileService(reviveProfile(this.configuration.profiles.profile, userDataProfilesService.profilesHome.scheme));
+		loggerService.debug(`initServices(): userDataProfileService → ${userDataProfileService}`);
 		serviceCollection.set(IUserDataProfileService, userDataProfileService);
 
 		// Use FileUserDataProvider for user data to
@@ -286,9 +322,11 @@ export class SessionsMain extends Disposable {
 
 		// Remote Agent
 		const remoteSocketFactoryService = new RemoteSocketFactoryService();
+		loggerService.debug(`initServices(): remoteSocketFactoryService → ${remoteSocketFactoryService}`);
 		remoteSocketFactoryService.register(RemoteConnectionType.WebSocket, new BrowserSocketFactory(null));
 		serviceCollection.set(IRemoteSocketFactoryService, remoteSocketFactoryService);
 		const remoteAgentService = this._register(new RemoteAgentService(remoteSocketFactoryService, userDataProfileService, environmentService, productService, remoteAuthorityResolverService, signService, logService));
+		loggerService.debug(`initServices(): remoteAgentService → ${remoteAgentService}`);
 		serviceCollection.set(IRemoteAgentService, remoteAgentService);
 
 		// Remote Files
@@ -304,7 +342,9 @@ export class SessionsMain extends Disposable {
 		// !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
 
 		const workspaceIdentifier = getWorkspaceIdentifier(environmentService.agentSessionsWorkspace);
+		loggerService.debug(`initServices(): workspaceIdentifier → ${workspaceIdentifier}`);
 		const workspaceContextService = new SessionsWorkspaceContextService(workspaceIdentifier, uriIdentityService);
+		loggerService.debug(`initServices(): workspaceContextService → ${workspaceContextService}`);
 
 		// Workspace
 		serviceCollection.set(IWorkspaceContextService, workspaceContextService);
@@ -338,9 +378,11 @@ export class SessionsMain extends Disposable {
 
 		// Workspace Trust Service
 		const workspaceTrustEnablementService = new WorkspaceTrustEnablementService(configurationService, environmentService);
+		loggerService.debug(`initServices(): workspaceTrustEnablementService → ${workspaceTrustEnablementService}`);
 		serviceCollection.set(IWorkspaceTrustEnablementService, workspaceTrustEnablementService);
 
 		const workspaceTrustManagementService = new WorkspaceTrustManagementService(configurationService, remoteAuthorityResolverService, storageService, uriIdentityService, environmentService, workspaceContextService, workspaceTrustEnablementService, fileService);
+		loggerService.debug(`initServices(): workspaceTrustManagementService → ${workspaceTrustManagementService}`);
 		serviceCollection.set(IWorkspaceTrustManagementService, workspaceTrustManagementService);
 
 
@@ -354,6 +396,8 @@ export class SessionsMain extends Disposable {
 		// !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
 
 
+		loggerService.debug(`>>> Entering createKeyboardLayoutService(mainProcessService=${mainProcessService})`);
+		loggerService.debug(`<<< Exiting createKeyboardLayoutService(mainProcessService=${mainProcessService})`);
 		return { serviceCollection, logService, storageService, configurationService };
 	}
 
@@ -367,11 +411,16 @@ export class SessionsMain extends Disposable {
 		environmentService: INativeWorkbenchEnvironmentService,
 	): Promise<ConfigurationService> {
 		const configurationCache = new ConfigurationCache([Schemas.file, Schemas.vscodeUserData], environmentService, fileService);
+		loggerService.debug(`createConfigurationService(workspaceContextService=${workspaceContextService},userDataProfileService=${userDataProfileService},uriIdentityService=${uriIdentityService},fileService=${fileService},logService=${logService},policyService=${policyService},environmentService=${environmentService}): configurationCache → ${configurationCache}`);
 		const configurationService = new ConfigurationService(userDataProfileService, workspaceContextService, uriIdentityService, fileService, policyService, logService, configurationCache, environmentService);
+		loggerService.debug(`createConfigurationService(workspaceContextService=${workspaceContextService},userDataProfileService=${userDataProfileService},uriIdentityService=${uriIdentityService},fileService=${fileService},logService=${logService},policyService=${policyService},environmentService=${environmentService}): configurationService → ${configurationService}`);
 		try {
 			await configurationService.initialize();
 		} catch (error) {
+			loggerService.debug(`>>> Entering createConfigurationService(workspaceContextService=${workspaceContextService},userDataProfileService=${userDataProfileService},uriIdentityService=${uriIdentityService},fileService=${fileService},logService=${logService},policyService=${policyService},environmentService=${environmentService})`);
 			onUnexpectedError(error);
+			loggerService.debug(`<<< Exiting createConfigurationService(workspaceContextService=${workspaceContextService},userDataProfileService=${userDataProfileService},uriIdentityService=${uriIdentityService},fileService=${fileService},logService=${logService},policyService=${policyService},environmentService=${environmentService})`);
+			loggerService.error(`Exception in createConfigurationService(workspaceContextService=${workspaceContextService},userDataProfileService=${userDataProfileService},uriIdentityService=${uriIdentityService},fileService=${fileService},logService=${logService},policyService=${policyService},environmentService=${environmentService}): ${(error as Error).message}`, error);
 		}
 
 		return configurationService;
@@ -379,14 +428,18 @@ export class SessionsMain extends Disposable {
 
 	private async createStorageService(workspace: IAnyWorkspaceIdentifier, environmentService: INativeWorkbenchEnvironmentService, userDataProfileService: IUserDataProfileService, userDataProfilesService: IUserDataProfilesService, mainProcessService: IMainProcessService): Promise<NativeWorkbenchStorageService> {
 		const storageService = new NativeWorkbenchStorageService(workspace, userDataProfileService, userDataProfilesService, mainProcessService, environmentService);
+		loggerService.debug(`createStorageService(workspace=${workspace},environmentService=${environmentService},userDataProfileService=${userDataProfileService},userDataProfilesService=${userDataProfilesService},mainProcessService=${mainProcessService}): storageService → ${storageService}`);
 
 		try {
 			await storageService.initialize();
 
 			return storageService;
 		} catch (error) {
+			loggerService.debug(`>>> Entering createStorageService(workspace=${workspace},environmentService=${environmentService},userDataProfileService=${userDataProfileService},userDataProfilesService=${userDataProfilesService},mainProcessService=${mainProcessService})`);
 			onUnexpectedError(error);
+			loggerService.error(`Exception in createStorageService(workspace=${workspace},environmentService=${environmentService},userDataProfileService=${userDataProfileService},userDataProfilesService=${userDataProfilesService},mainProcessService=${mainProcessService}): ${(error as Error).message}`, error);
 
+			loggerService.debug(`<<< Exiting createStorageService(workspace=${workspace},environmentService=${environmentService},userDataProfileService=${userDataProfileService},userDataProfilesService=${userDataProfilesService},mainProcessService=${mainProcessService})`);
 			return storageService;
 		}
 	}
@@ -411,7 +464,10 @@ export interface IDesktopMain {
 }
 
 export function main(configuration: INativeWindowConfiguration): Promise<void> {
+	loggerService.debug(`>>> Entering main(configuration=${configuration})`);
 	const workbench = new SessionsMain(configuration);
+	loggerService.debug(`main(configuration=${configuration}): workbench → ${workbench}`);
 
+	loggerService.debug(`<<< Exiting main(configuration=${configuration})`);
 	return workbench.open();
 }

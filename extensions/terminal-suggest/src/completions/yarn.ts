@@ -1,3 +1,4 @@
+import logger from "../utils/logger.js";
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -106,6 +107,7 @@ const allDependenciesGenerator: Fig.Generator = {
 				name: dependency.name.split('@')[0],
 			}));
 		} catch (e) { }
+		logger.debug(`<<< Exiting postProcess(out=${out})`);
 		return [];
 	},
 };
@@ -356,10 +358,12 @@ const commonOptions: Fig.Option[] = [
 
 export const createCLIsGenerator: Fig.Generator = {
 	script: function (context) {
+		logger.debug(`>>> Entering script(context=${context})`);
 		if (context[context.length - 1] === '') {
 			return undefined;
 		}
 		const searchTerm = 'create-' + context[context.length - 1];
+		logger.debug(`<<< Exiting script(context=${context})`);
 		return [
 			'curl',
 			'-s',
@@ -1519,6 +1523,7 @@ const completionSpec: Fig.Spec = {
 				const isYarnV1 = version.startsWith('1.');
 
 				const getWorkspacesDefinitionsV1 = async () => {
+					logger.debug('>>> Entering getWorkspacesDefinitionsV1()');
 					const { stdout } = await executeShellCommand({
 						command: 'yarn',
 						args: ['workspaces', 'info'],
@@ -1526,7 +1531,10 @@ const completionSpec: Fig.Spec = {
 
 					const startJson = stdout.indexOf('{');
 					const endJson = stdout.lastIndexOf('}');
+					logger.debug(`getWorkspacesDefinitionsV1(): endJson → ${endJson}`);
+					logger.debug(`getWorkspacesDefinitionsV1(): startJson → ${startJson}`);
 
+					logger.debug('<<< Exiting getWorkspacesDefinitionsV1()');
 					return Object.entries(
 						JSON.parse(stdout.slice(startJson, endJson + 1)) as Record<
 							string,
@@ -1540,6 +1548,7 @@ const completionSpec: Fig.Spec = {
 
 				// For yarn >= 2.0.0
 				const getWorkspacesDefinitionsVOther = async () => {
+					logger.debug('>>> Entering getWorkspacesDefinitionsVOther()');
 					// yarn workspaces list --json
 					const out = (
 						await executeShellCommand({
@@ -1547,6 +1556,7 @@ const completionSpec: Fig.Spec = {
 							args: ['workspaces', 'list', '--json'],
 						})
 					).stdout;
+					logger.debug('<<< Exiting getWorkspacesDefinitionsVOther()');
 					return out.split('\n').map((line) => JSON.parse(line.trim()));
 				};
 

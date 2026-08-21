@@ -99,7 +99,9 @@ import { AgentHostLaunchKind } from '../common/agentHostTelemetry.js';
 
 /** Log to stderr so messages appear in the terminal alongside the process. */
 function log(msg: string): void {
+	otlpLogger.debug(`>>> Entering log(msg=${msg})`);
 	process.stderr.write(`[AgentHostServer] ${msg}\n`);
+	otlpLogger.debug(`<<< Exiting log(msg=${msg})`);
 }
 
 // ---- Options ----------------------------------------------------------------
@@ -129,12 +131,18 @@ interface IServerOptions {
 
 function parseServerOptions(): IServerOptions {
 	const argv = process.argv.slice(2);
+	otlpLogger.debug(`parseServerOptions(): argv → ${argv}`);
 	const envPort = parseInt(process.env['VSCODE_AGENT_HOST_PORT'] ?? '8081', 10);
+	otlpLogger.debug(`parseServerOptions(): envPort → ${envPort}`);
 	const portIdx = argv.indexOf('--port');
+	otlpLogger.debug(`parseServerOptions(): portIdx → ${portIdx}`);
 	const port = portIdx >= 0 ? parseInt(argv[portIdx + 1], 10) : envPort;
+	otlpLogger.debug(`parseServerOptions(): port → ${port}`);
 	const hostIdx = argv.indexOf('--host');
+	otlpLogger.debug(`parseServerOptions(): hostIdx → ${hostIdx}`);
 	const host = hostIdx >= 0 ? argv[hostIdx + 1] : undefined;
 	const enableMockAgent = argv.includes('--enable-mock-agent');
+	otlpLogger.debug(`parseServerOptions(): enableMockAgent → ${enableMockAgent}`);
 	// `--claude-sdk-root` and `--codex-sdk-root` are dev overrides — they
 	// short-circuit the on-demand download from `product.agentSdks`. They must
 	// point at an SDK ROOT DIRECTORY (the parent of `node_modules/`), not the
@@ -143,10 +151,15 @@ function parseServerOptions(): IServerOptions {
 	// present; in those environments, set one of these flags or the matching
 	// env var, otherwise the corresponding provider will not register.
 	const claudeSdkRootIdx = argv.indexOf('--claude-sdk-root');
+	otlpLogger.debug(`parseServerOptions(): claudeSdkRootIdx → ${claudeSdkRootIdx}`);
 	const claudeSdkRoot = (claudeSdkRootIdx >= 0 ? argv[claudeSdkRootIdx + 1] : process.env[AgentHostClaudeSdkRootEnvVar]) ?? '';
+	otlpLogger.debug(`parseServerOptions(): claudeSdkRoot → ${claudeSdkRoot}`);
 	const codexSdkRootIdx = argv.indexOf('--codex-sdk-root');
+	otlpLogger.debug(`parseServerOptions(): codexSdkRootIdx → ${codexSdkRootIdx}`);
 	const codexSdkRoot = (codexSdkRootIdx >= 0 ? argv[codexSdkRootIdx + 1] : process.env[AgentHostCodexAgentSdkRootEnvVar]) ?? '';
+	otlpLogger.debug(`parseServerOptions(): codexSdkRoot → ${codexSdkRoot}`);
 	const quiet = argv.includes('--quiet');
+	otlpLogger.debug(`parseServerOptions(): quiet → ${quiet}`);
 
 	// Connection token
 	const withoutConnectionToken = argv.includes('--without-connection-token');
@@ -157,10 +170,12 @@ function parseServerOptions(): IServerOptions {
 
 	let connectionToken: string | undefined;
 	if (withoutConnectionToken) {
+		otlpLogger.debug('>>> Entering parseServerOptions()');
 		if (rawToken !== undefined || tokenFilePath !== undefined) {
 			log('Error: --without-connection-token cannot be used with --connection-token or --connection-token-file');
 			process.exit(1);
 		}
+		otlpLogger.debug('<<< Exiting parseServerOptions()');
 		connectionToken = undefined;
 	} else if (tokenFilePath !== undefined) {
 		if (rawToken !== undefined) {
@@ -195,13 +210,18 @@ function parseServerOptions(): IServerOptions {
 
 async function main(): Promise<void> {
 	const options = parseServerOptions();
+	otlpLogger.debug(`main(): options → ${options}`);
 	const disposables = new DisposableStore();
+	otlpLogger.debug(`main(): disposables → ${disposables}`);
 	const errorTelemetry = disposables.add(new MutableDisposable<ErrorTelemetry>());
+	otlpLogger.debug(`main(): errorTelemetry → ${errorTelemetry}`);
 
 	// Services
 	const productService: IProductService = { _serviceBrand: undefined, ...product };
 	const args = parseArgs(process.argv.slice(2), OPTIONS);
+	otlpLogger.debug(`main(): args → ${args}`);
 	const environmentService = new NativeEnvironmentService(args, productService);
+	otlpLogger.debug(`main(): environmentService → ${environmentService}`);
 
 	// Logging — production logging unless --quiet
 	let logService: ILogService;
@@ -210,17 +230,23 @@ async function main(): Promise<void> {
 	// created (cost is negligible) so that the OTLP logs channel is
 	// available even in `--quiet` mode where there is no file logger.
 	const otlpLogEmitter = disposables.add(new OtlpLogEmitter());
+	otlpLogger.debug(`main(): otlpLogEmitter → ${otlpLogEmitter}`);
 	const otlpLogger = disposables.add(new OtlpEmitterLogger(otlpLogEmitter));
+	otlpLogger.debug(`main(): otlpLogger → ${otlpLogger}`);
 
 	if (options.quiet) {
+		otlpLogger.debug('>>> Entering main()');
+		otlpLogger.error('Exception in main()');
 		logService = disposables.add(new LogService(otlpLogger));
 	} else {
 		const services = new ServiceCollection();
+		otlpLogger.debug(`main(): services → ${services}`);
 		services.set(IProductService, productService);
 		services.set(INativeEnvironmentService, environmentService);
 		loggerService = new LoggerService(getLogLevel(environmentService), environmentService.logsHome);
 		const logger = loggerService.createLogger('agenthost-server', { name: localize('agentHostServer', "Agent Host Server") });
 		logService = disposables.add(new LogService(logger, [otlpLogger]));
+		otlpLogger.debug(`main(): logger → ${logger}`);
 		services.set(ILogService, logService);
 		log('Starting standalone agent host server');
 	}
@@ -229,6 +255,7 @@ async function main(): Promise<void> {
 
 	// File service
 	const fileService = disposables.add(new FileService(logService));
+	otlpLogger.debug(`main(): fileService → ${fileService}`);
 	disposables.add(fileService.registerProvider(Schemas.file, disposables.add(new DiskFileSystemProvider(logService))));
 	// In-memory filesystem backing transient file-edit previews shown during
 	// tool-call confirmations.
@@ -236,31 +263,42 @@ async function main(): Promise<void> {
 
 	// Session data service
 	const sessionDataService = new SessionDataService(URI.file(environmentService.userDataPath), fileService, logService);
+	otlpLogger.debug(`main(): sessionDataService → ${sessionDataService}`);
 	const rootConfigResource = joinPath(environmentService.appSettingsHome, 'globalStorage', 'agent-host-config.json');
+	otlpLogger.debug(`main(): rootConfigResource → ${rootConfigResource}`);
 	const storageResource = joinPath(environmentService.appSettingsHome, 'globalStorage', 'agent-host-storage.json');
+	otlpLogger.debug(`main(): storageResource → ${storageResource}`);
 
 	// Build the DI container early so the git service can be created via
 	// `createInstance` (it needs IFileService + INativeEnvironmentService).
 	// The git service is shared by AgentService (for diff computation +
 	// showBlob) and the production agent registration path.
 	const diServices = new ServiceCollection();
+	otlpLogger.debug(`main(): diServices → ${diServices}`);
 	diServices.set(IProductService, productService);
 	diServices.set(INativeEnvironmentService, environmentService);
 	diServices.set(ILogService, logService);
 	diServices.set(IFileService, fileService);
 	diServices.set(ISessionDataService, sessionDataService);
 	const networkServices = await registerAgentHostNetworkServices(diServices, fileService, environmentService, logService, disposables);
+	otlpLogger.debug(`main(): networkServices → ${networkServices}`);
 	const proxyResolver = networkServices.proxyResolver;
+	otlpLogger.debug(`main(): proxyResolver → ${proxyResolver}`);
 	const fetchFn = proxyResolver.fetch.bind(proxyResolver);
+	otlpLogger.debug(`main(): fetchFn → ${fetchFn}`);
 	const telemetryService = await createAgentHostTelemetryService({ environmentService, productService, fileService, loggerService, logService, disposables, disableTelemetry: options.quiet, fetchFn, requestService: networkServices.requestService });
+	otlpLogger.debug(`main(): telemetryService → ${telemetryService}`);
 	errorTelemetry.value = new ErrorTelemetry(telemetryService);
 	diServices.set(ITelemetryService, telemetryService);
 	const instantiationService = new InstantiationService(diServices);
+	otlpLogger.debug(`main(): instantiationService → ${instantiationService}`);
 	const fileMonitorService = disposables.add(instantiationService.createInstance(AgentHostFileMonitorService));
+	otlpLogger.debug(`main(): fileMonitorService → ${fileMonitorService}`);
 	diServices.set(IAgentHostFileMonitorService, fileMonitorService);
 	diServices.set(IWindowsMxcTerminalSandboxRuntime, instantiationService.createInstance(WindowsMxcTerminalSandboxRuntime));
 	diServices.set(ISandboxHelperService, new SandboxHelperService());
 	const gitService = instantiationService.createInstance(AgentHostGitService);
+	otlpLogger.debug(`main(): gitService → ${gitService}`);
 	diServices.set(IAgentHostGitService, gitService);
 
 	// Create the agent service (owns AgentHostStateManager + AgentSideEffects internally)
@@ -269,6 +307,7 @@ async function main(): Promise<void> {
 		tmpDir: environmentService.tmpDir,
 	});
 	disposables.add(agentService);
+	otlpLogger.debug(`main(): agentService → ${agentService}`);
 	diServices.set(IAgentService, agentService);
 	diServices.set(IAgentHostStateManager, agentService.stateManager);
 	// Narrow host seams providers consume instead of the whole state manager.
@@ -276,6 +315,7 @@ async function main(): Promise<void> {
 	diServices.set(IAgentHostSessionTitleSignal, agentService.sessionTitleSignal);
 	diServices.set(IAgentHostManagedSettingsService, agentService.managedSettingsService);
 	const networkDiagnosticsService = instantiationService.createInstance(NetworkDiagnosticsService);
+	otlpLogger.debug(`main(): networkDiagnosticsService → ${networkDiagnosticsService}`);
 	diServices.set(INetworkDiagnosticsService, networkDiagnosticsService);
 	agentService.setNetworkDiagnosticsService(networkDiagnosticsService);
 	diServices.set(IAgentHostStorageService, agentService.storageService);
@@ -287,15 +327,18 @@ async function main(): Promise<void> {
 	if (!options.quiet) {
 		// Production agents (require DI)
 		const pluginManager = new AgentPluginManager(URI.file(environmentService.userDataPath), fileService, logService);
+		otlpLogger.debug(`main(): pluginManager → ${pluginManager}`);
 		diServices.set(IAgentPluginManager, pluginManager);
 		diServices.set(IDiffComputeService, disposables.add(new NodeWorkerDiffComputeService(logService)));
 		const editAttributionService = disposables.add(instantiationService.createInstance(AgentEditAttributionService, undefined, undefined));
+		otlpLogger.debug(`main(): editAttributionService → ${editAttributionService}`);
 		diServices.set(IAgentEditAttributionService, editAttributionService);
 		agentService.setEditAttributionService(editAttributionService);
 		diServices.set(IEditSurvivalReporterFactory, instantiationService.createInstance(EditSurvivalReporterFactory));
 		diServices.set(IAgentHostTerminalManager, agentService.terminalManager);
 		diServices.set(IAgentConfigurationService, agentService.configurationService);
 		const editArcReporterService = disposables.add(instantiationService.createInstance(EditArcReporterService, undefined));
+		otlpLogger.debug(`main(): editArcReporterService → ${editArcReporterService}`);
 		diServices.set(IEditArcReporterService, editArcReporterService);
 		diServices.set(IAgentHostCompletions, agentService.completionsService);
 		diServices.set(IAgentHostCheckpointService, agentService.checkpointService);
@@ -303,11 +346,13 @@ async function main(): Promise<void> {
 		// Register `ICopilotApiService` BEFORE `IClaudeProxyService` —
 		// the proxy service constructor requires it.
 		const copilotApiService = instantiationService.createInstance(CopilotApiService, fetchFn);
+		otlpLogger.debug(`main(): copilotApiService → ${copilotApiService}`);
 		diServices.set(ICopilotApiService, copilotApiService);
 		// Host-owned worktree isolation controller: a single instance drives folder
 		// / worktree isolation for every agent, so providers stay unaware of it. It
 		// owns its branch-name generator, created from ICopilotApiService.
 		const worktreeIsolation = disposables.add(instantiationService.createInstance(WorktreeIsolation, undefined));
+		otlpLogger.debug(`main(): worktreeIsolation → ${worktreeIsolation}`);
 		diServices.set(IAgentHostWorktreeIsolation, worktreeIsolation);
 		agentService.setWorktreeIsolation(worktreeIsolation);
 		// CLI flags become env vars BEFORE the downloader is constructed so
@@ -320,15 +365,20 @@ async function main(): Promise<void> {
 		}
 		// Register the agent SDK downloader BEFORE any service that injects it.
 		const agentSdkDownloader = disposables.add(instantiationService.createInstance(AgentSdkDownloader));
+		otlpLogger.debug(`main(): agentSdkDownloader → ${agentSdkDownloader}`);
 		diServices.set(IAgentSdkDownloader, agentSdkDownloader);
 		sdkDownloadProgress = agentSdkDownloader.onDidDownloadProgress;
 		const claudeProxyService = disposables.add(instantiationService.createInstance(ClaudeProxyService));
 		diServices.set(IClaudeProxyService, claudeProxyService);
+		otlpLogger.debug(`main(): claudeProxyService → ${claudeProxyService}`);
 		const claudeAgentSdkService = instantiationService.createInstance(ClaudeAgentSdkService);
+		otlpLogger.debug(`main(): claudeAgentSdkService → ${claudeAgentSdkService}`);
 		diServices.set(IClaudeAgentSdkService, claudeAgentSdkService);
 		const codexProxyService = disposables.add(instantiationService.createInstance(CodexProxyService));
+		otlpLogger.debug(`main(): codexProxyService → ${codexProxyService}`);
 		diServices.set(ICodexProxyService, codexProxyService);
 		const agentHostOTelService = disposables.add(instantiationService.createInstance(AgentHostOTelService, fetchFn));
+		otlpLogger.debug(`main(): agentHostOTelService → ${agentHostOTelService}`);
 		diServices.set(IAgentHostOTelService, agentHostOTelService);
 		// BYOK is unsupported in the remote agent host (no extension host runs
 		// next to it to serve the renderer LM API). Inject null implementations
@@ -336,6 +386,7 @@ async function main(): Promise<void> {
 		diServices.set(IByokLmBridgeRegistry, new NullByokLmBridgeRegistry());
 		diServices.set(IByokLmProxyService, new NullByokLmProxyService());
 		const copilotAgent = disposables.add(instantiationService.createInstance(CopilotAgent));
+		otlpLogger.debug(`main(): copilotAgent → ${copilotAgent}`);
 		agentService.registerProvider(copilotAgent);
 		log('CopilotAgent registered');
 		// Claude and Codex providers are gated on two things:
@@ -353,24 +404,32 @@ async function main(): Promise<void> {
 		//     override or `product.agentSdks.codex`.
 		if (isAgentEnabled(process.env[AgentHostClaudeAgentEnabledEnvVar], true) && (!environmentService.isBuilt || agentSdkDownloader.isAvailable(ClaudeSdkPackage))) {
 			const claudeAgent = disposables.add(instantiationService.createInstance(ClaudeAgent));
+			otlpLogger.debug(`main(): claudeAgent → ${claudeAgent}`);
 			agentService.registerProvider(claudeAgent);
 			log('ClaudeAgent registered');
 		}
 		if (!environmentService.isBuilt || agentSdkDownloader.isAvailable(CodexSdkPackage)) {
 			const agentConfigurationService = agentService.configurationService;
+			otlpLogger.debug(`main(): agentConfigurationService → ${agentConfigurationService}`);
 			let codexRegistered = false;
+			otlpLogger.debug(`main(): codexRegistered → ${codexRegistered}`);
 			const registerCodexIfEnabled = () => {
+				otlpLogger.debug('>>> Entering registerCodexIfEnabled()');
 				if (codexRegistered) {
 					return;
 				}
 				const enabledByEnv = isAgentEnabled(process.env[AgentHostCodexAgentEnabledEnvVar], false);
+				otlpLogger.debug(`registerCodexIfEnabled(): enabledByEnv → ${enabledByEnv}`);
 				const enabledByRootConfig = agentConfigurationService.getRootValue(platformRootSchema, AgentHostCodexEnabledConfigKey) === true;
+				otlpLogger.debug(`registerCodexIfEnabled(): enabledByRootConfig → ${enabledByRootConfig}`);
 				if (enabledByEnv || enabledByRootConfig) {
 					codexRegistered = true;
 					const codexAgent = disposables.add(instantiationService.createInstance(CodexAgent));
 					agentService.registerProvider(codexAgent);
+					otlpLogger.debug(`registerCodexIfEnabled(): codexAgent → ${codexAgent}`);
 					log('CodexAgent registered');
 				}
+				otlpLogger.debug('<<< Exiting registerCodexIfEnabled()');
 			};
 			registerCodexIfEnabled();
 			disposables.add(agentConfigurationService.onDidRootConfigChange(() => registerCodexIfEnabled()));
@@ -398,6 +457,7 @@ async function main(): Promise<void> {
 		// Dynamic import to avoid bundling test code in production
 		import('../test/node/mockAgent.js').then(({ ScriptedMockAgent }) => {
 			const mockAgent = disposables.add(new ScriptedMockAgent());
+			otlpLogger.debug(`main(): mockAgent → ${mockAgent}`);
 			agentService.registerProvider(mockAgent);
 		}).catch(err => {
 			logService.error('[AgentHostServer] Failed to load mock agent', err);
@@ -447,11 +507,15 @@ async function main(): Promise<void> {
 	// Report ready
 	function reportReady(addr: string): void {
 		const listeningPort = Number(addr.split(':').pop());
+		otlpLogger.debug(`reportReady(addr=${addr}): listeningPort → ${listeningPort}`);
 		process.stdout.write(`READY:${listeningPort}\n`);
 
 		const urls = resolveServerUrls(options.host, listeningPort);
+		otlpLogger.debug(`reportReady(addr=${addr}): urls → ${urls}`);
 		for (const url of urls.local) {
+			otlpLogger.debug(`>>> Entering reportReady(addr=${addr})`);
 			log(`  Local:   ${url}`);
+			otlpLogger.debug(`<<< Exiting reportReady(addr=${addr})`);
 			logService.info(`[AgentHostServer] Local:   ${url}`);
 		}
 		for (const url of urls.network) {
@@ -486,6 +550,8 @@ async function main(): Promise<void> {
 	let shuttingDown = false;
 	async function shutdown(): Promise<void> {
 		if (shuttingDown) {
+			otlpLogger.debug('>>> Entering shutdown()');
+			otlpLogger.debug('<<< Exiting shutdown()');
 			return;
 		}
 		shuttingDown = true;

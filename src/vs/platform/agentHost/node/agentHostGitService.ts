@@ -7,6 +7,7 @@ import * as cp from 'child_process';
 import * as fsPromises from 'fs/promises';
 import { cp as copyFile } from '@vscode/fs-copyfile';
 import * as path from '../../../base/common/path.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { extUriBiasedIgnorePathCase } from '../../../base/common/resources.js';
 import { URI } from '../../../base/common/uri.js';
 import { VSBuffer } from '../../../base/common/buffer.js';
@@ -48,24 +49,31 @@ export class AgentHostGitService implements IAgentHostGitService {
 	) { }
 
 	async getCurrentBranch(workingDirectory: URI): Promise<string | undefined> {
+		consoleObservableLogger.debug(`>>> Entering getCurrentBranch(workingDirectory=${workingDirectory})`);
+		consoleObservableLogger.debug(`<<< Exiting getCurrentBranch(workingDirectory=${workingDirectory})`);
 		return (await this._runGit(workingDirectory, ['branch', '--show-current']))?.trim()
 			|| (await this._runGit(workingDirectory, ['rev-parse', '--short', 'HEAD']))?.trim()
 			|| undefined;
 	}
 
 	async getCurrentBranchName(workingDirectory: URI): Promise<string | undefined> {
+		consoleObservableLogger.debug(`>>> Entering getCurrentBranchName(workingDirectory=${workingDirectory})`);
+		consoleObservableLogger.debug(`<<< Exiting getCurrentBranchName(workingDirectory=${workingDirectory})`);
 		return (await this._runGit(workingDirectory, ['branch', '--show-current']))?.trim() || undefined;
 	}
 
 	async getDefaultBranch(workingDirectory: URI): Promise<IDefaultBranch | undefined> {
 		// Try to read the default branch from the remote HEAD reference
 		const remoteRef = (await this._runGit(workingDirectory, ['symbolic-ref', 'refs/remotes/origin/HEAD']))?.trim();
+		consoleObservableLogger.debug(`getDefaultBranch(workingDirectory=${workingDirectory}): remoteRef → ${remoteRef}`);
 		if (remoteRef) {
+			consoleObservableLogger.debug(`>>> Entering getDefaultBranch(workingDirectory=${workingDirectory})`);
 			if (!remoteRef.startsWith('refs/remotes/origin/')) {
 				return { name: remoteRef, startPoint: remoteRef };
 			}
 
 			const branch = remoteRef.substring('refs/remotes/origin/'.length);
+			consoleObservableLogger.debug(`getDefaultBranch(workingDirectory=${workingDirectory}): branch → ${branch}`);
 			// Prefer the remote-tracking ref ('origin/<branch>') over the local
 			// branch when both exist, so worktrees are based on the most
 			// up-to-date commit rather than a possibly stale local branch.
@@ -74,10 +82,12 @@ export class AgentHostGitService implements IAgentHostGitService {
 			// to the local branch when the remote-tracking ref is missing
 			// (e.g. fresh clone with no remote-tracking refs yet).
 			const hasRemoteRef = (await this._runGit(workingDirectory, ['show-ref', '--verify', '--quiet', `refs/remotes/origin/${branch}`])) !== undefined;
+			consoleObservableLogger.debug(`getDefaultBranch(workingDirectory=${workingDirectory}): hasRemoteRef → ${hasRemoteRef}`);
 			if (hasRemoteRef) {
 				return { name: branch, startPoint: `origin/${branch}` };
 			}
 			const hasLocalBranch = (await this._runGit(workingDirectory, ['show-ref', '--verify', '--quiet', `refs/heads/${branch}`])) !== undefined;
+			consoleObservableLogger.debug(`getDefaultBranch(workingDirectory=${workingDirectory}): hasLocalBranch → ${hasLocalBranch}`);
 			return hasLocalBranch ? { name: branch, startPoint: branch } : undefined;
 		}
 		return undefined;
@@ -85,8 +95,11 @@ export class AgentHostGitService implements IAgentHostGitService {
 
 	async getRefs(workingDirectory: URI, query?: IRefQuery): Promise<GitRef[]> {
 		const args = ['for-each-ref', '--format=%(refname)%00%(upstream)'];
+		consoleObservableLogger.debug(`getRefs(workingDirectory=${workingDirectory},query=${query}): args → ${args}`);
 
 		if (query?.sort && query.sort !== 'alphabetically') {
+			consoleObservableLogger.debug(`>>> Entering getRefs(workingDirectory=${workingDirectory},query=${query})`);
+			consoleObservableLogger.debug(`<<< Exiting getRefs(workingDirectory=${workingDirectory},query=${query})`);
 			args.push('--sort', `-${query.sort}`);
 		}
 
@@ -96,31 +109,42 @@ export class AgentHostGitService implements IAgentHostGitService {
 
 		if (query?.pattern) {
 			const patterns = Array.isArray(query.pattern) ? query.pattern : [query.pattern];
+			consoleObservableLogger.debug(`getRefs(workingDirectory=${workingDirectory},query=${query}): patterns → ${patterns}`);
 			for (const pattern of patterns) {
 				args.push(pattern.startsWith('refs/') ? pattern : `refs/${pattern}`);
 			}
 		}
 
 		const output = await this._runGit(workingDirectory, args);
+		consoleObservableLogger.debug(`getRefs(workingDirectory=${workingDirectory},query=${query}): output → ${output}`);
 		return parseGitRefs(output);
 	}
 
 	async getBranches(workingDirectory: URI, query?: IRefQuery): Promise<Branch[]> {
+		consoleObservableLogger.debug(`>>> Entering getBranches(workingDirectory=${workingDirectory},query=${query})`);
 		const refs = await this.getRefs(workingDirectory, query);
+		consoleObservableLogger.debug(`getBranches(workingDirectory=${workingDirectory},query=${query}): refs → ${refs}`);
+		consoleObservableLogger.debug(`<<< Exiting getBranches(workingDirectory=${workingDirectory},query=${query})`);
 		return refs.filter(r => r.kind === GitRefType.Head || r.kind === GitRefType.RemoteHead);
 	}
 
 	async getBranch(workingDirectory: URI, name: string): Promise<Branch | undefined> {
+		consoleObservableLogger.debug(`>>> Entering getBranch(workingDirectory=${workingDirectory},name=${name})`);
 		const refs = await this.getBranches(workingDirectory, { pattern: name });
+		consoleObservableLogger.debug(`getBranch(workingDirectory=${workingDirectory},name=${name}): refs → ${refs}`);
+		consoleObservableLogger.debug(`<<< Exiting getBranch(workingDirectory=${workingDirectory},name=${name})`);
 		return refs.length > 0 ? refs[0] : undefined;
 	}
 
 	async getRepositoryRoot(workingDirectory: URI): Promise<URI | undefined> {
 		const workingDirectoryKey = workingDirectory.toString();
+		consoleObservableLogger.debug(`getRepositoryRoot(workingDirectory=${workingDirectory}): workingDirectoryKey → ${workingDirectoryKey}`);
 
 		return this._repositoryRootSequencer.queue(workingDirectoryKey, async () => {
+		consoleObservableLogger.debug(`>>> Entering getRepositoryRoot(workingDirectory=${workingDirectory})`);
 			let repositoryRoot = this._repositoryRoots.get(workingDirectoryKey);
 			if (repositoryRoot) {
+				consoleObservableLogger.debug(`getRepositoryRoot(workingDirectory=${workingDirectory}): repositoryRoot → ${repositoryRoot}`);
 				return repositoryRoot;
 			}
 
@@ -134,16 +158,21 @@ export class AgentHostGitService implements IAgentHostGitService {
 				return repositoryRoot;
 			} catch (error) { }
 
+			consoleObservableLogger.debug(`<<< Exiting getRepositoryRoot(workingDirectory=${workingDirectory})`);
 			return undefined;
 		});
 	}
 
 	async getWorktreeRoots(workingDirectory: URI): Promise<URI[]> {
+		consoleObservableLogger.debug(`>>> Entering getWorktreeRoots(workingDirectory=${workingDirectory})`);
+		consoleObservableLogger.debug(`<<< Exiting getWorktreeRoots(workingDirectory=${workingDirectory})`);
 		return this._parseWorktreeRoots(await this._runGit(workingDirectory, ['worktree', 'list', '--porcelain']));
 	}
 
 	private _parseWorktreeRoots(porcelainOutput: string | undefined): URI[] {
 		if (!porcelainOutput) {
+			consoleObservableLogger.debug(`>>> Entering _parseWorktreeRoots(porcelainOutput=${porcelainOutput})`);
+		consoleObservableLogger.debug(`<<< Exiting _parseWorktreeRoots(porcelainOutput=${porcelainOutput})`);
 			return [];
 		}
 		return porcelainOutput.split(/\r?\n/g)
@@ -213,11 +242,13 @@ export class AgentHostGitService implements IAgentHostGitService {
 	}
 
 	async addExistingWorktree(repositoryRoot: URI, worktree: URI, branchName: string): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering addExistingWorktree(repositoryRoot=${repositoryRoot},worktree=${worktree},branchName=${branchName})`);
 		// `-f` (force) so recreation succeeds even when the worktree directory was
 		// deleted out-of-band but git still has it registered ("missing but
 		// already registered worktree"). This is our own managed per-session
 		// worktree/branch, so overriding git's safeguards here is safe.
 		await this._runGit(repositoryRoot, ['-c', 'checkout.workers=0', 'worktree', 'add', '-f', worktree.fsPath, branchName], { timeout: 180_000, throwOnError: true });
+		consoleObservableLogger.debug(`<<< Exiting addExistingWorktree(repositoryRoot=${repositoryRoot},worktree=${worktree},branchName=${branchName})`);
 	}
 
 	/**
@@ -250,7 +281,9 @@ export class AgentHostGitService implements IAgentHostGitService {
 	 */
 	async removeWorktree(repositoryRoot: URI, worktree: URI, options?: { readonly force?: boolean }): Promise<void> {
 		const removeArgs = ['worktree', 'remove'];
+		consoleObservableLogger.debug(`removeWorktree(repositoryRoot=${repositoryRoot},worktree=${worktree},options=${options}): removeArgs → ${removeArgs}`);
 		if (options?.force) {
+			consoleObservableLogger.debug(`>>> Entering removeWorktree(repositoryRoot=${repositoryRoot},worktree=${worktree},options=${options})`);
 			removeArgs.push('--force');
 		}
 		removeArgs.push(worktree.fsPath);
@@ -287,6 +320,7 @@ export class AgentHostGitService implements IAgentHostGitService {
 				this._logService.warn(`[agentHostGitService] worktree removal attempt ${attempt + 1}/${WORKTREE_REMOVAL_MAX_ATTEMPTS} did not complete for '${worktree.fsPath}', retrying: ${lastError instanceof Error ? lastError.message : String(lastError)}`);
 			}
 		}
+		consoleObservableLogger.debug(`removeWorktree(repositoryRoot=${repositoryRoot},worktree=${worktree},options=${options}): lastError → ${lastError}`);
 		throw lastError;
 	}
 
@@ -295,9 +329,11 @@ export class AgentHostGitService implements IAgentHostGitService {
 			await fsPromises.access(fsPath);
 			return true;
 		} catch (error) {
+			consoleObservableLogger.debug(`>>> Entering _pathExists(fsPath=${fsPath})`);
 			// Only a definitive "not found" means the path is gone. Treat any
 			// other error (e.g. EACCES/EPERM) as "exists" so we don't wrongly
 			// take the prune path for a still-present worktree.
+			consoleObservableLogger.debug(`<<< Exiting _pathExists(fsPath=${fsPath})`);
 			return (error as NodeJS.ErrnoException)?.code !== 'ENOENT';
 		}
 	}
@@ -315,6 +351,9 @@ export class AgentHostGitService implements IAgentHostGitService {
 			return true;
 		}
 		if (registered.length === 0) {
+			consoleObservableLogger.debug(`>>> Entering _isWorktreeRegistered(repositoryRoot=${repositoryRoot},worktree=${worktree})`);
+			consoleObservableLogger.error(`Exception in _isWorktreeRegistered(repositoryRoot=${repositoryRoot},worktree=${worktree}): (no error binding)`);
+			consoleObservableLogger.debug(`<<< Exiting _isWorktreeRegistered(repositoryRoot=${repositoryRoot},worktree=${worktree})`);
 			return false;
 		}
 		const target = await this._canonicalizeWorktreePath(worktree);
@@ -326,6 +365,7 @@ export class AgentHostGitService implements IAgentHostGitService {
 			isMatch => isMatch,
 			false,
 		);
+		consoleObservableLogger.debug(`_isWorktreeRegistered(repositoryRoot=${repositoryRoot},worktree=${worktree}): target → ${target}`);
 		return matched ?? false;
 	}
 
@@ -335,34 +375,46 @@ export class AgentHostGitService implements IAgentHostGitService {
 	 * `/var/...`) matches the realpath'd form git reports (`/private/var/...`).
 	 */
 	private async _canonicalizeWorktreePath(worktree: URI): Promise<URI> {
+		consoleObservableLogger.debug(`>>> Entering _canonicalizeWorktreePath(worktree=${worktree})`);
 		try {
 			const parentReal = await fsPromises.realpath(path.dirname(worktree.fsPath));
+			consoleObservableLogger.debug(`_canonicalizeWorktreePath(worktree=${worktree}): parentReal → ${parentReal}`);
 			return URI.file(path.join(parentReal, path.basename(worktree.fsPath)));
 		} catch {
+			consoleObservableLogger.debug(`<<< Exiting _canonicalizeWorktreePath(worktree=${worktree})`);
 			return worktree;
 		}
 	}
 
 	async branchExists(repositoryRoot: URI, branchName: string): Promise<boolean> {
+		consoleObservableLogger.debug(`>>> Entering branchExists(repositoryRoot=${repositoryRoot},branchName=${branchName})`);
 		// `show-ref --verify --quiet` exits 0 when the ref exists and 1 otherwise.
 		// `_runGit` returns undefined on non-zero exit, so `!== undefined` is the existence signal.
 		const output = await this._runGit(repositoryRoot, ['show-ref', '--verify', '--quiet', `refs/heads/${branchName}`]);
+		consoleObservableLogger.debug(`branchExists(repositoryRoot=${repositoryRoot},branchName=${branchName}): output → ${output}`);
+		consoleObservableLogger.debug(`<<< Exiting branchExists(repositoryRoot=${repositoryRoot},branchName=${branchName})`);
 		return output !== undefined;
 	}
 
 	async hasUncommittedChanges(workingDirectory: URI): Promise<boolean> {
+		consoleObservableLogger.debug(`>>> Entering hasUncommittedChanges(workingDirectory=${workingDirectory})`);
 		const output = await this._runGitStatus(workingDirectory, ['--porcelain']);
+		consoleObservableLogger.debug(`hasUncommittedChanges(workingDirectory=${workingDirectory}): output → ${output}`);
 		return !!output && output.trim().length > 0;
 	}
 
 	async commitAll(workingDirectory: URI, message: string): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering commitAll(workingDirectory=${workingDirectory},message=${message})`);
 		await this._runGit(workingDirectory, ['add', '-A', '--', ':/'], { throwOnError: true });
 		await this._runGit(workingDirectory, ['commit', '--no-verify', '-m', message], { timeout: 60_000, throwOnError: true });
+		consoleObservableLogger.debug(`<<< Exiting commitAll(workingDirectory=${workingDirectory},message=${message})`);
 	}
 
 	async mergeBranch(workingDirectory: URI, branchName: string): Promise<string> {
 		const existingMergeHead = await this._runGit(workingDirectory, ['rev-parse', '--verify', '--quiet', 'MERGE_HEAD']);
 		if (existingMergeHead) {
+			consoleObservableLogger.debug(`>>> Entering mergeBranch(workingDirectory=${workingDirectory},branchName=${branchName})`);
+			consoleObservableLogger.debug(`<<< Exiting mergeBranch(workingDirectory=${workingDirectory},branchName=${branchName})`);
 			throw new Error(`Cannot merge '${branchName}' because another merge is already in progress.`);
 		}
 		try {
@@ -384,8 +436,11 @@ export class AgentHostGitService implements IAgentHostGitService {
 
 	async restore(workingDirectory: URI, paths: readonly string[], options?: { readonly staged?: boolean; readonly ref?: string }): Promise<void> {
 		const args = ['restore'];
+		consoleObservableLogger.debug(`restore(workingDirectory=${workingDirectory},paths=${paths},options=${options}): args → ${args}`);
 
 		if (options?.staged) {
+			consoleObservableLogger.debug(`>>> Entering restore(workingDirectory=${workingDirectory},paths=${paths},options=${options})`);
+			consoleObservableLogger.debug(`<<< Exiting restore(workingDirectory=${workingDirectory},paths=${paths},options=${options})`);
 			args.push('--staged');
 		}
 
@@ -397,18 +452,25 @@ export class AgentHostGitService implements IAgentHostGitService {
 			paths = ['.'];
 		}
 
+		consoleObservableLogger.debug(`restore(workingDirectory=${workingDirectory},paths=${paths},options=${options}): paths → ${paths}`);
 		await this._runGit(workingDirectory, [...args, '--', ...paths], { throwOnError: true });
 	}
 
 	async hasUpstream(workingDirectory: URI, branchName: string): Promise<boolean> {
+		consoleObservableLogger.debug(`>>> Entering hasUpstream(workingDirectory=${workingDirectory},branchName=${branchName})`);
 		const output = await this._runGit(workingDirectory, ['rev-parse', '--abbrev-ref', `${branchName}@{upstream}`]);
+		consoleObservableLogger.debug(`hasUpstream(workingDirectory=${workingDirectory},branchName=${branchName}): output → ${output}`);
+		consoleObservableLogger.debug(`<<< Exiting hasUpstream(workingDirectory=${workingDirectory},branchName=${branchName})`);
 		return output !== undefined && output.trim().length > 0;
 	}
 
 	async pull(workingDirectory: URI, options?: IPullOptions): Promise<void> {
 		const args = ['pull'];
+		consoleObservableLogger.debug(`pull(workingDirectory=${workingDirectory},options=${options}): args → ${args}`);
 
 		if (options?.rebase) {
+			consoleObservableLogger.debug(`>>> Entering pull(workingDirectory=${workingDirectory},options=${options})`);
+			consoleObservableLogger.debug(`<<< Exiting pull(workingDirectory=${workingDirectory},options=${options})`);
 			args.push('-r');
 		}
 
@@ -428,8 +490,11 @@ export class AgentHostGitService implements IAgentHostGitService {
 
 	async push(workingDirectory: URI, options?: IPushOptions): Promise<void> {
 		const args = ['push'];
+		consoleObservableLogger.debug(`push(workingDirectory=${workingDirectory},options=${options}): args → ${args}`);
 
 		if (options?.setUpstream) {
+			consoleObservableLogger.debug(`>>> Entering push(workingDirectory=${workingDirectory},options=${options})`);
+			consoleObservableLogger.debug(`<<< Exiting push(workingDirectory=${workingDirectory},options=${options})`);
 			args.push('--set-upstream');
 		}
 
@@ -452,28 +517,35 @@ export class AgentHostGitService implements IAgentHostGitService {
 		// `--raw` paths are repo-relative — that's what `git show <sha>:<path>`
 		// expects when we resolve `git-blob:` URIs later.
 		const repositoryRoot = await this.getRepositoryRoot(workingDirectory);
+		consoleObservableLogger.debug(`computeSessionFileDiffs(workingDirectory=${workingDirectory},options=${options}): repositoryRoot → ${repositoryRoot}`);
 		if (!repositoryRoot) {
+			consoleObservableLogger.debug(`>>> Entering computeSessionFileDiffs(workingDirectory=${workingDirectory},options=${options})`);
+			consoleObservableLogger.debug(`<<< Exiting computeSessionFileDiffs(workingDirectory=${workingDirectory},options=${options})`);
 			return undefined;
 		}
 
 		// Resolve the merge-base commit the Branch Changes diff is anchored on.
 		const mergeBaseCommit = await this._resolveBranchMergeBaseCommit(repositoryRoot, options.baseBranch);
+		consoleObservableLogger.debug(`computeSessionFileDiffs(workingDirectory=${workingDirectory},options=${options}): mergeBaseCommit → ${mergeBaseCommit}`);
 
 		// Detect whether the working tree has any untracked files. If so we
 		// have to use the temp-index trick so the untracked content is
 		// included in `--cached --raw` output; otherwise a plain `git diff`
 		// is sufficient and avoids the temp-dir overhead.
 		const statusOut = await this._runGitStatus(repositoryRoot, ['--porcelain=v1', '-z', '--untracked-files=all']);
+		consoleObservableLogger.debug(`computeSessionFileDiffs(workingDirectory=${workingDirectory},options=${options}): statusOut → ${statusOut}`);
 		if (statusOut === undefined) {
 			return undefined;
 		}
 		const hasUntracked = parseUntrackedPaths(statusOut).length > 0;
+		consoleObservableLogger.debug(`computeSessionFileDiffs(workingDirectory=${workingDirectory},options=${options}): hasUntracked → ${hasUntracked}`);
 
 		let rawDiffOutput: string | undefined;
 		if (!hasUntracked) {
 			rawDiffOutput = await this._runGit(repositoryRoot, ['diff', '--raw', '--numstat', '--diff-filter=ADMR', '-z', mergeBaseCommit, '--']);
 		} else {
 			const changedPaths = parseChangedPaths(statusOut);
+			consoleObservableLogger.debug(`computeSessionFileDiffs(workingDirectory=${workingDirectory},options=${options}): changedPaths → ${changedPaths}`);
 			rawDiffOutput = await this._runWithTempIndex(repositoryRoot, mergeBaseCommit, changedPaths);
 		}
 
@@ -487,6 +559,8 @@ export class AgentHostGitService implements IAgentHostGitService {
 	async resolveBranchBaselineCommit(workingDirectory: URI, baseBranch?: string): Promise<string | undefined> {
 		const repositoryRoot = await this.getRepositoryRoot(workingDirectory);
 		if (!repositoryRoot) {
+			consoleObservableLogger.debug(`>>> Entering resolveBranchBaselineCommit(workingDirectory=${workingDirectory},baseBranch=${baseBranch})`);
+		consoleObservableLogger.debug(`<<< Exiting resolveBranchBaselineCommit(workingDirectory=${workingDirectory},baseBranch=${baseBranch})`);
 			return undefined;
 		}
 
@@ -506,8 +580,11 @@ export class AgentHostGitService implements IAgentHostGitService {
 	private async _resolveBranchMergeBaseCommit(repositoryRoot: URI, baseBranch?: string): Promise<string> {
 		let mergeBaseCommit: string | undefined;
 		if (baseBranch) {
+			consoleObservableLogger.debug(`>>> Entering _resolveBranchMergeBaseCommit(repositoryRoot=${repositoryRoot},baseBranch=${baseBranch})`);
 			const resolvedBase = await this._resolveRemoteTrackingBranch(repositoryRoot, baseBranch) ?? baseBranch;
 			mergeBaseCommit = (await this._runGit(repositoryRoot, ['merge-base', 'HEAD', resolvedBase]))?.trim();
+			consoleObservableLogger.debug(`<<< Exiting _resolveBranchMergeBaseCommit(repositoryRoot=${repositoryRoot},baseBranch=${baseBranch})`);
+			consoleObservableLogger.debug(`_resolveBranchMergeBaseCommit(repositoryRoot=${repositoryRoot},baseBranch=${baseBranch}): resolvedBase → ${resolvedBase}`);
 		}
 		if (!mergeBaseCommit) {
 			mergeBaseCommit = (await this._runGit(repositoryRoot, ['rev-parse', 'HEAD']))?.trim();
@@ -522,10 +599,12 @@ export class AgentHostGitService implements IAgentHostGitService {
 		// index. `read-tree HEAD` seeds it; in empty repos that fails so we
 		// fall back to the empty tree, leaving everything as "added".
 		const tempDir = URI.joinPath(this._environmentService.tmpDir, `agent-host-git-diff-${generateUuid()}`);
+		consoleObservableLogger.debug(`_runWithTempIndex(repositoryRoot=${repositoryRoot},mergeBaseCommit=${mergeBaseCommit},changedPaths=${changedPaths}): tempDir → ${tempDir}`);
 		await this._fileService.createFolder(tempDir);
 		// `GIT_INDEX_FILE` is consumed by the `git` subprocess so it must be
 		// a real OS path string, not a URI.
 		const indexFile = URI.joinPath(tempDir, 'index').fsPath;
+		consoleObservableLogger.debug(`_runWithTempIndex(repositoryRoot=${repositoryRoot},mergeBaseCommit=${mergeBaseCommit},changedPaths=${changedPaths}): indexFile → ${indexFile}`);
 		const env: Record<string, string> = { GIT_INDEX_FILE: indexFile };
 		// GVFS (Virtual File System) repos use a hook that acquires a lock around
 		// git commands. Setting COMMAND_HOOK_LOCK=1 prevents the temp-index
@@ -534,8 +613,11 @@ export class AgentHostGitService implements IAgentHostGitService {
 		env.COMMAND_HOOK_LOCK = '1';
 		try {
 			const seeded = await this._runGit(repositoryRoot, ['read-tree', 'HEAD'], { env });
+			consoleObservableLogger.debug(`_runWithTempIndex(repositoryRoot=${repositoryRoot},mergeBaseCommit=${mergeBaseCommit},changedPaths=${changedPaths}): seeded → ${seeded}`);
 			if (seeded === undefined) {
+				consoleObservableLogger.debug(`>>> Entering _runWithTempIndex(repositoryRoot=${repositoryRoot},mergeBaseCommit=${mergeBaseCommit},changedPaths=${changedPaths})`);
 				// Empty repo (no HEAD yet) - `read-tree` of the empty tree always succeeds.
+				consoleObservableLogger.debug(`<<< Exiting _runWithTempIndex(repositoryRoot=${repositoryRoot},mergeBaseCommit=${mergeBaseCommit},changedPaths=${changedPaths})`);
 				await this._runGit(repositoryRoot, ['read-tree', EMPTY_TREE_OBJECT], { env });
 			}
 			if (!(await this._stageChangedPaths(repositoryRoot, tempDir, changedPaths, env))) {
@@ -549,9 +631,12 @@ export class AgentHostGitService implements IAgentHostGitService {
 
 	private async _stageChangedPaths(repositoryRoot: URI, tempDir: URI, changedPaths: readonly string[], env: Record<string, string>): Promise<boolean> {
 		if (changedPaths.length === 0) {
+			consoleObservableLogger.debug(`>>> Entering _stageChangedPaths(repositoryRoot=${repositoryRoot},tempDir=${tempDir},changedPaths=${changedPaths},env=${env})`);
+			consoleObservableLogger.debug(`<<< Exiting _stageChangedPaths(repositoryRoot=${repositoryRoot},tempDir=${tempDir},changedPaths=${changedPaths},env=${env})`);
 			return true;
 		}
 		const pathspecFile = URI.joinPath(tempDir, 'pathspec');
+		consoleObservableLogger.debug(`_stageChangedPaths(repositoryRoot=${repositoryRoot},tempDir=${tempDir},changedPaths=${changedPaths},env=${env}): pathspecFile → ${pathspecFile}`);
 		// Stage only the paths `git status` reported as changed. The previous
 		// full-repo `git add -A -- :/` walked nested repos/worktrees and large
 		// checkouts, which made temp-index diffing slow and timeout-prone. A
@@ -566,11 +651,15 @@ export class AgentHostGitService implements IAgentHostGitService {
 
 	private async _resolveRemoteTrackingBranch(repositoryRoot: URI, branch: string, fetchIfMissing = false): Promise<string | undefined> {
 		const trackingRef = getRemoteTrackingRef(branch);
+		consoleObservableLogger.debug(`_resolveRemoteTrackingBranch(repositoryRoot=${repositoryRoot},branch=${branch},fetchIfMissing=${fetchIfMissing}): trackingRef → ${trackingRef}`);
 		if (!trackingRef) {
+			consoleObservableLogger.debug(`>>> Entering _resolveRemoteTrackingBranch(repositoryRoot=${repositoryRoot},branch=${branch},fetchIfMissing=${fetchIfMissing})`);
+			consoleObservableLogger.debug(`<<< Exiting _resolveRemoteTrackingBranch(repositoryRoot=${repositoryRoot},branch=${branch},fetchIfMissing=${fetchIfMissing})`);
 			return undefined;
 		}
 		const { branchName, remoteBranch, remoteRef, sourceRef } = trackingRef;
 		const output = await this._runGit(repositoryRoot, ['show-ref', '--verify', '--quiet', remoteRef]);
+		consoleObservableLogger.debug(`_resolveRemoteTrackingBranch(repositoryRoot=${repositoryRoot},branch=${branch},fetchIfMissing=${fetchIfMissing}): output → ${output}`);
 		if (output !== undefined) {
 			return remoteBranch;
 		}
@@ -591,6 +680,8 @@ export class AgentHostGitService implements IAgentHostGitService {
 	 */
 	private async _getWorktreeIncludePaths(repositoryRoot: URI, worktreeRoot: URI, globs: readonly string[]): Promise<IWorktreeIncludeEntry[]> {
 		if (globs.length === 0) {
+			consoleObservableLogger.debug(`>>> Entering _getWorktreeIncludePaths(repositoryRoot=${repositoryRoot},worktreeRoot=${worktreeRoot},globs=${globs})`);
+			consoleObservableLogger.debug(`<<< Exiting _getWorktreeIncludePaths(repositoryRoot=${repositoryRoot},worktreeRoot=${worktreeRoot},globs=${globs})`);
 			return [];
 		}
 
@@ -605,6 +696,7 @@ export class AgentHostGitService implements IAgentHostGitService {
 		// entry. It is enumerated in parallel and used below to copy such
 		// directories as one recursive unit rather than file-by-file.
 		const baseArgs = ['ls-files', '--others', '--ignored', '--exclude-standard', '-z'];
+		consoleObservableLogger.debug(`_getWorktreeIncludePaths(repositoryRoot=${repositoryRoot},worktreeRoot=${worktreeRoot},globs=${globs}): baseArgs → ${baseArgs}`);
 		const [filesOutput, directoryOutput, worktreeOutput] = await Promise.all([
 			this._runGit(repositoryRoot, baseArgs, { timeout: 60_000 }),
 			this._runGit(repositoryRoot, [...baseArgs, '--directory', '--no-empty-directory'], { timeout: 60_000 }),
@@ -616,6 +708,7 @@ export class AgentHostGitService implements IAgentHostGitService {
 
 		// git emits repository-relative, forward-slash paths.
 		const ignoredFiles = filesOutput.split('\x00').filter(entry => entry.length > 0);
+		consoleObservableLogger.debug(`_getWorktreeIncludePaths(repositoryRoot=${repositoryRoot},worktreeRoot=${worktreeRoot},globs=${globs}): ignoredFiles → ${ignoredFiles}`);
 		if (ignoredFiles.length === 0) {
 			return [];
 		}
@@ -630,15 +723,19 @@ export class AgentHostGitService implements IAgentHostGitService {
 		// file has at most one containing directory and no de-duplication of
 		// the directory set is required.
 		const matchers = globs.map(pattern => parse(pattern));
+		consoleObservableLogger.debug(`_getWorktreeIncludePaths(repositoryRoot=${repositoryRoot},worktreeRoot=${worktreeRoot},globs=${globs}): matchers → ${matchers}`);
 		const wholeDirectories = new Set((directoryOutput ?? '')
 			.split('\x00').filter(entry => entry.endsWith('/')));
 		const worktreeFiles = new Set((worktreeOutput ?? '')
 			.split('\x00').filter(entry => entry.length > 0));
 
+		consoleObservableLogger.debug(`_getWorktreeIncludePaths(repositoryRoot=${repositoryRoot},worktreeRoot=${worktreeRoot},globs=${globs}): wholeDirectories → ${wholeDirectories}`);
 		// Every ancestor directory of a tracked path, with the trailing `/` used
 		// by `git ls-files --directory`, so a source path can be checked against
 		// the shape (file vs directory) of its destination.
 		const worktreeDirectories = new Set<string>();
+		consoleObservableLogger.debug(`_getWorktreeIncludePaths(repositoryRoot=${repositoryRoot},worktreeRoot=${worktreeRoot},globs=${globs}): worktreeFiles → ${worktreeFiles}`);
+		consoleObservableLogger.debug(`_getWorktreeIncludePaths(repositoryRoot=${repositoryRoot},worktreeRoot=${worktreeRoot},globs=${globs}): worktreeDirectories → ${worktreeDirectories}`);
 		for (const file of worktreeFiles) {
 			let index = file.indexOf('/');
 			while (index !== -1) {
@@ -649,6 +746,7 @@ export class AgentHostGitService implements IAgentHostGitService {
 
 		const matchedFiles: string[] = [];
 		const nonCollapsibleDirectories = new Set<string>();
+		consoleObservableLogger.debug(`_getWorktreeIncludePaths(repositoryRoot=${repositoryRoot},worktreeRoot=${worktreeRoot},globs=${globs}): nonCollapsibleDirectories → ${nonCollapsibleDirectories}`);
 		for (const file of ignoredFiles) {
 			if (
 				matchers.some(matcher => matcher(file)) &&
@@ -657,6 +755,7 @@ export class AgentHostGitService implements IAgentHostGitService {
 				matchedFiles.push(file);
 			} else if (wholeDirectories.size > 0) {
 				const containingDirectory = findContainingDirectory(file, wholeDirectories);
+				consoleObservableLogger.debug(`_getWorktreeIncludePaths(repositoryRoot=${repositoryRoot},worktreeRoot=${worktreeRoot},globs=${globs}): containingDirectory → ${containingDirectory}`);
 				if (containingDirectory !== undefined) {
 					nonCollapsibleDirectories.add(containingDirectory);
 				}
@@ -684,12 +783,15 @@ export class AgentHostGitService implements IAgentHostGitService {
 			}
 		}
 
+		consoleObservableLogger.debug(`_getWorktreeIncludePaths(repositoryRoot=${repositoryRoot},worktreeRoot=${worktreeRoot},globs=${globs}): collapsedDirectories → ${collapsedDirectories}`);
 		return toWorktreeIncludeEntries(repositoryRoot, matchedFiles, collapsedDirectories);
 	}
 
 	async showBlob(workingDirectory: URI, ref: string, repoRelativePath: string): Promise<VSBuffer | undefined> {
 		const repositoryRoot = await this.getRepositoryRoot(workingDirectory);
+		consoleObservableLogger.debug(`showBlob(workingDirectory=${workingDirectory},ref=${ref},repoRelativePath=${repoRelativePath}): repositoryRoot → ${repositoryRoot}`);
 		if (!repositoryRoot) {
+			consoleObservableLogger.debug(`>>> Entering showBlob(workingDirectory=${workingDirectory},ref=${ref},repoRelativePath=${repoRelativePath})`);
 			return undefined;
 		}
 
@@ -708,12 +810,17 @@ export class AgentHostGitService implements IAgentHostGitService {
 	}
 
 	async getSessionGitState(workingDirectory: URI, baseBranchName?: string): Promise<ISessionGitState | undefined> {
+		consoleObservableLogger.debug(`>>> Entering getSessionGitState(workingDirectory=${workingDirectory},baseBranchName=${baseBranchName})`);
+		consoleObservableLogger.debug(`<<< Exiting getSessionGitState(workingDirectory=${workingDirectory},baseBranchName=${baseBranchName})`);
 		return this._computeSessionGitState(workingDirectory, baseBranchName);
 	}
 
 	async getFetchRemoteUrls(workingDirectory: URI, preferredRemote?: string): Promise<readonly string[] | undefined> {
 		const repositoryRoot = await this.getRepositoryRoot(workingDirectory);
+		consoleObservableLogger.debug(`getFetchRemoteUrls(workingDirectory=${workingDirectory},preferredRemote=${preferredRemote}): repositoryRoot → ${repositoryRoot}`);
 		if (!repositoryRoot) {
+			consoleObservableLogger.debug(`>>> Entering getFetchRemoteUrls(workingDirectory=${workingDirectory},preferredRemote=${preferredRemote})`);
+		consoleObservableLogger.debug(`<<< Exiting getFetchRemoteUrls(workingDirectory=${workingDirectory},preferredRemote=${preferredRemote})`);
 			return undefined;
 		}
 		return parseFetchRemoteUrls(await this._runGit(repositoryRoot, ['remote', '-v']), preferredRemote);
@@ -721,31 +828,42 @@ export class AgentHostGitService implements IAgentHostGitService {
 
 	async getUntrackedPaths(workingDirectory: URI): Promise<readonly string[] | undefined> {
 		const repositoryRoot = await this.getRepositoryRoot(workingDirectory);
+		consoleObservableLogger.debug(`getUntrackedPaths(workingDirectory=${workingDirectory}): repositoryRoot → ${repositoryRoot}`);
 		if (!repositoryRoot) {
+			consoleObservableLogger.debug(`>>> Entering getUntrackedPaths(workingDirectory=${workingDirectory})`);
 			return undefined;
 		}
 		const status = await this._runGitStatus(repositoryRoot, ['--porcelain=v1', '-z', '--untracked-files=all']);
+		consoleObservableLogger.debug(`getUntrackedPaths(workingDirectory=${workingDirectory}): status → ${status}`);
 		return status === undefined ? undefined : parseUntrackedPaths(status);
 	}
 
 	async captureWorkingTreeAsTree(workingDirectory: URI): Promise<string | undefined> {
 		const repositoryRoot = await this.getRepositoryRoot(workingDirectory);
+		consoleObservableLogger.debug(`captureWorkingTreeAsTree(workingDirectory=${workingDirectory}): repositoryRoot → ${repositoryRoot}`);
 		if (!repositoryRoot) {
+			consoleObservableLogger.debug(`>>> Entering captureWorkingTreeAsTree(workingDirectory=${workingDirectory})`);
+			consoleObservableLogger.debug(`<<< Exiting captureWorkingTreeAsTree(workingDirectory=${workingDirectory})`);
 			return undefined;
 		}
 
 		const statusOut = await this._runGitStatus(repositoryRoot, ['--porcelain=v1', '-z', '--untracked-files=all']);
+		consoleObservableLogger.debug(`captureWorkingTreeAsTree(workingDirectory=${workingDirectory}): statusOut → ${statusOut}`);
 		if (statusOut === undefined) {
 			return undefined;
 		}
 		const changedPaths = parseChangedPaths(statusOut);
+		consoleObservableLogger.debug(`captureWorkingTreeAsTree(workingDirectory=${workingDirectory}): changedPaths → ${changedPaths}`);
 		const tempDir = URI.joinPath(this._environmentService.tmpDir, `agent-host-checkpoint-${generateUuid()}`);
+		consoleObservableLogger.debug(`captureWorkingTreeAsTree(workingDirectory=${workingDirectory}): tempDir → ${tempDir}`);
 		await this._fileService.createFolder(tempDir);
 		const indexFile = URI.joinPath(tempDir, 'index').fsPath;
+		consoleObservableLogger.debug(`captureWorkingTreeAsTree(workingDirectory=${workingDirectory}): indexFile → ${indexFile}`);
 		const env: Record<string, string> = { GIT_INDEX_FILE: indexFile, COMMAND_HOOK_LOCK: '1' };
 		try {
 			// Seed the temp index from HEAD; for empty repos seed from the empty tree.
 			const seeded = await this._runGit(repositoryRoot, ['read-tree', 'HEAD'], { env });
+			consoleObservableLogger.debug(`captureWorkingTreeAsTree(workingDirectory=${workingDirectory}): seeded → ${seeded}`);
 			if (seeded === undefined) {
 				await this._runGit(repositoryRoot, ['read-tree', EMPTY_TREE_OBJECT], { env });
 			}
@@ -753,6 +871,7 @@ export class AgentHostGitService implements IAgentHostGitService {
 				return undefined;
 			}
 			const tree = (await this._runGit(repositoryRoot, ['write-tree'], { env }))?.trim();
+			consoleObservableLogger.debug(`captureWorkingTreeAsTree(workingDirectory=${workingDirectory}): tree → ${tree}`);
 			return tree || undefined;
 		} finally {
 			try { await this._fileService.del(tempDir, { recursive: true, useTrash: false }); } catch { /* best-effort */ }
@@ -761,20 +880,27 @@ export class AgentHostGitService implements IAgentHostGitService {
 
 	async commitTree(repositoryRoot: URI, treeOid: string, parentOid: string | undefined, message: string): Promise<string | undefined> {
 		const args = ['commit-tree', treeOid];
+		consoleObservableLogger.debug(`commitTree(repositoryRoot=${repositoryRoot},treeOid=${treeOid},parentOid=${parentOid},message=${message}): args → ${args}`);
 		if (parentOid) {
+			consoleObservableLogger.debug(`>>> Entering commitTree(repositoryRoot=${repositoryRoot},treeOid=${treeOid},parentOid=${parentOid},message=${message})`);
 			args.push('-p', parentOid);
 		}
 		args.push('-m', message);
 		const out = await this._runGit(repositoryRoot, args, { throwOnError: true });
+		consoleObservableLogger.debug(`commitTree(repositoryRoot=${repositoryRoot},treeOid=${treeOid},parentOid=${parentOid},message=${message}): out → ${out}`);
 		return out?.trim() || undefined;
 	}
 
 	async updateRef(repositoryRoot: URI, ref: string, newOid: string): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering updateRef(repositoryRoot=${repositoryRoot},ref=${ref},newOid=${newOid})`);
 		await this._runGit(repositoryRoot, ['update-ref', ref, newOid], { throwOnError: true });
+		consoleObservableLogger.debug(`<<< Exiting updateRef(repositoryRoot=${repositoryRoot},ref=${ref},newOid=${newOid})`);
 	}
 
 	async deleteRefs(repositoryRoot: URI, refs: readonly string[]): Promise<void> {
 		if (refs.length === 0) {
+			consoleObservableLogger.debug(`>>> Entering deleteRefs(repositoryRoot=${repositoryRoot},refs=${refs})`);
+			consoleObservableLogger.debug(`<<< Exiting deleteRefs(repositoryRoot=${repositoryRoot},refs=${refs})`);
 			return;
 		}
 		// Use `update-ref --stdin -z` so all deletions go through a single git
@@ -791,7 +917,10 @@ export class AgentHostGitService implements IAgentHostGitService {
 	}
 
 	async revParse(repositoryRoot: URI, expression: string): Promise<string | undefined> {
+		consoleObservableLogger.debug(`>>> Entering revParse(repositoryRoot=${repositoryRoot},expression=${expression})`);
 		const out = await this._runGit(repositoryRoot, ['rev-parse', '--verify', '--quiet', expression]);
+		consoleObservableLogger.debug(`revParse(repositoryRoot=${repositoryRoot},expression=${expression}): out → ${out}`);
+		consoleObservableLogger.debug(`<<< Exiting revParse(repositoryRoot=${repositoryRoot},expression=${expression})`);
 		return out?.trim() || undefined;
 	}
 
@@ -820,13 +949,18 @@ export class AgentHostGitService implements IAgentHostGitService {
 		// a new tree. The user's real index is never touched (mirrors the
 		// temp-index technique used by `captureWorkingTreeAsTree`).
 		const tempDir = URI.joinPath(this._environmentService.tmpDir, `agent-host-review-overlay-${generateUuid()}`);
+		consoleObservableLogger.debug(`overlayPathIntoTree(repositoryRoot=${repositoryRoot},baseTreeOid=${baseTreeOid},path=${path},sourceTreeOid=${sourceTreeOid}): tempDir → ${tempDir}`);
 		await this._fileService.createFolder(tempDir);
 		const indexFile = URI.joinPath(tempDir, 'index').fsPath;
+		consoleObservableLogger.debug(`overlayPathIntoTree(repositoryRoot=${repositoryRoot},baseTreeOid=${baseTreeOid},path=${path},sourceTreeOid=${sourceTreeOid}): indexFile → ${indexFile}`);
 		const env: Record<string, string> = { GIT_INDEX_FILE: indexFile, COMMAND_HOOK_LOCK: '1' };
 
 		try {
 			const readTreeOut = await this._runGit(repositoryRoot, ['read-tree', baseTreeOid], { env, throwOnError: false });
+			consoleObservableLogger.debug(`overlayPathIntoTree(repositoryRoot=${repositoryRoot},baseTreeOid=${baseTreeOid},path=${path},sourceTreeOid=${sourceTreeOid}): readTreeOut → ${readTreeOut}`);
 			if (readTreeOut === undefined) {
+				consoleObservableLogger.debug(`>>> Entering overlayPathIntoTree(repositoryRoot=${repositoryRoot},baseTreeOid=${baseTreeOid},path=${path},sourceTreeOid=${sourceTreeOid})`);
+				consoleObservableLogger.debug(`<<< Exiting overlayPathIntoTree(repositoryRoot=${repositoryRoot},baseTreeOid=${baseTreeOid},path=${path},sourceTreeOid=${sourceTreeOid})`);
 				return undefined;
 			}
 
@@ -834,7 +968,9 @@ export class AgentHostGitService implements IAgentHostGitService {
 			// path quoting; an empty result means the path is absent in the
 			// source tree, so the overlay removes it from the base.
 			const lsTreeOut = await this._runGit(repositoryRoot, ['ls-tree', '-z', sourceTreeOid, '--', path], { env });
+			consoleObservableLogger.debug(`overlayPathIntoTree(repositoryRoot=${repositoryRoot},baseTreeOid=${baseTreeOid},path=${path},sourceTreeOid=${sourceTreeOid}): lsTreeOut → ${lsTreeOut}`);
 			const entry = parseSingleLsTreeEntry(lsTreeOut);
+			consoleObservableLogger.debug(`overlayPathIntoTree(repositoryRoot=${repositoryRoot},baseTreeOid=${baseTreeOid},path=${path},sourceTreeOid=${sourceTreeOid}): entry → ${entry}`);
 			if (entry) {
 				const updateIndexOut = await this._runGit(repositoryRoot, ['update-index', '--add', '--cacheinfo', `${entry.mode},${entry.oid},${path}`], { env, throwOnError: false });
 				if (updateIndexOut === undefined) {
@@ -844,12 +980,14 @@ export class AgentHostGitService implements IAgentHostGitService {
 				// `--force-remove` tolerates the path already being absent from
 				// the index, so removing an untracked/added path is a no-op.
 				const updateIndexOut = await this._runGit(repositoryRoot, ['update-index', '--force-remove', '--', path], { env, throwOnError: false });
+				consoleObservableLogger.debug(`overlayPathIntoTree(repositoryRoot=${repositoryRoot},baseTreeOid=${baseTreeOid},path=${path},sourceTreeOid=${sourceTreeOid}): updateIndexOut → ${updateIndexOut}`);
 				if (updateIndexOut === undefined) {
 					return undefined;
 				}
 			}
 
 			const writeTreeOut = await this._runGit(repositoryRoot, ['write-tree'], { env });
+			consoleObservableLogger.debug(`overlayPathIntoTree(repositoryRoot=${repositoryRoot},baseTreeOid=${baseTreeOid},path=${path},sourceTreeOid=${sourceTreeOid}): writeTreeOut → ${writeTreeOut}`);
 			return writeTreeOut?.trim();
 		} finally {
 			try {
@@ -860,7 +998,10 @@ export class AgentHostGitService implements IAgentHostGitService {
 
 	async diffTreePaths(repositoryRoot: URI, fromTreeish: string, toTreeish: string): Promise<string[] | undefined> {
 		const out = await this._runGit(repositoryRoot, ['diff', '--name-only', '--no-renames', '-z', fromTreeish, toTreeish, '--']);
+		consoleObservableLogger.debug(`diffTreePaths(repositoryRoot=${repositoryRoot},fromTreeish=${fromTreeish},toTreeish=${toTreeish}): out → ${out}`);
 		if (out === undefined) {
+			consoleObservableLogger.debug(`>>> Entering diffTreePaths(repositoryRoot=${repositoryRoot},fromTreeish=${fromTreeish},toTreeish=${toTreeish})`);
+		consoleObservableLogger.debug(`<<< Exiting diffTreePaths(repositoryRoot=${repositoryRoot},fromTreeish=${fromTreeish},toTreeish=${toTreeish})`);
 			return undefined;
 		}
 		return out.split('\x00').filter(Boolean);
@@ -868,12 +1009,16 @@ export class AgentHostGitService implements IAgentHostGitService {
 
 	async computeFileDiffsBetweenRefs(workingDirectory: URI, options: { readonly sessionUri: string; readonly fromRef: string; readonly toRef: string }): Promise<readonly ISessionFileDiff[] | undefined> {
 		const repositoryRoot = await this.getRepositoryRoot(workingDirectory);
+		consoleObservableLogger.debug(`computeFileDiffsBetweenRefs(workingDirectory=${workingDirectory},options=${options}): repositoryRoot → ${repositoryRoot}`);
 		if (!repositoryRoot) {
+			consoleObservableLogger.debug(`>>> Entering computeFileDiffsBetweenRefs(workingDirectory=${workingDirectory},options=${options})`);
+			consoleObservableLogger.debug(`<<< Exiting computeFileDiffsBetweenRefs(workingDirectory=${workingDirectory},options=${options})`);
 			return undefined;
 		}
 
 		try {
 			const raw = await this._runGit(repositoryRoot, ['diff', '--raw', '--numstat', '--diff-filter=ADMR', '-z', options.fromRef, options.toRef, '--']);
+			consoleObservableLogger.debug(`computeFileDiffsBetweenRefs(workingDirectory=${workingDirectory},options=${options}): raw → ${raw}`);
 			if (raw === undefined) {
 				return undefined;
 			}
@@ -887,7 +1032,10 @@ export class AgentHostGitService implements IAgentHostGitService {
 
 	async getBranchDiffSafetyInfo(workingDirectory: URI, baselineCommit: string): Promise<IBranchDiffSafetyInfo | undefined> {
 		const repositoryRoot = await this.getRepositoryRoot(workingDirectory);
+		consoleObservableLogger.debug(`getBranchDiffSafetyInfo(workingDirectory=${workingDirectory},baselineCommit=${baselineCommit}): repositoryRoot → ${repositoryRoot}`);
 		if (!repositoryRoot) {
+			consoleObservableLogger.debug(`>>> Entering getBranchDiffSafetyInfo(workingDirectory=${workingDirectory},baselineCommit=${baselineCommit})`);
+			consoleObservableLogger.debug(`<<< Exiting getBranchDiffSafetyInfo(workingDirectory=${workingDirectory},baselineCommit=${baselineCommit})`);
 			return undefined;
 		}
 
@@ -899,7 +1047,9 @@ export class AgentHostGitService implements IAgentHostGitService {
 			this._runGit(repositoryRoot, ['ls-files', '--cached', '--others', '--exclude-standard', '-z']),
 		]);
 		const sparseCheckoutEnabled = new Set(['true', 'yes', 'on', '1']).has(sparseCheckout?.trim().toLowerCase() ?? '');
+		consoleObservableLogger.debug(`getBranchDiffSafetyInfo(workingDirectory=${workingDirectory},baselineCommit=${baselineCommit}): sparseCheckoutEnabled → ${sparseCheckoutEnabled}`);
 		const timestampSeconds = Number(timestamp?.trim());
+		consoleObservableLogger.debug(`getBranchDiffSafetyInfo(workingDirectory=${workingDirectory},baselineCommit=${baselineCommit}): timestampSeconds → ${timestampSeconds}`);
 		const parsedCommitCount = Number(commitCount?.trim());
 		return {
 			hasVirtualFileSystem: Boolean(virtualFileSystem?.trim()) || sparseCheckoutEnabled,
@@ -931,7 +1081,10 @@ export class AgentHostGitService implements IAgentHostGitService {
 
 	private async _computeSessionGitState(workingDirectory: URI, configuredBaseBranch?: string): Promise<ISessionGitState | undefined> {
 		const repositoryRoot = await this.getRepositoryRoot(workingDirectory);
+		consoleObservableLogger.debug(`_computeSessionGitState(workingDirectory=${workingDirectory},configuredBaseBranch=${configuredBaseBranch}): repositoryRoot → ${repositoryRoot}`);
 		if (!repositoryRoot) {
+			consoleObservableLogger.debug(`>>> Entering _computeSessionGitState(workingDirectory=${workingDirectory},configuredBaseBranch=${configuredBaseBranch})`);
+			consoleObservableLogger.debug(`<<< Exiting _computeSessionGitState(workingDirectory=${workingDirectory},configuredBaseBranch=${configuredBaseBranch})`);
 			return undefined;
 		}
 
@@ -948,10 +1101,15 @@ export class AgentHostGitService implements IAgentHostGitService {
 		]);
 
 		const status = parseGitStatusV2(statusOutput);
+		consoleObservableLogger.debug(`_computeSessionGitState(workingDirectory=${workingDirectory},configuredBaseBranch=${configuredBaseBranch}): status → ${status}`);
 		const hasGitHubRemote = parseHasGitHubRemote(remotesOutput);
+		consoleObservableLogger.debug(`_computeSessionGitState(workingDirectory=${workingDirectory},configuredBaseBranch=${configuredBaseBranch}): hasGitHubRemote → ${hasGitHubRemote}`);
 		const baseBranchName = configuredBaseBranch ?? parseDefaultBranchRef(defaultBranchRef);
+		consoleObservableLogger.debug(`_computeSessionGitState(workingDirectory=${workingDirectory},configuredBaseBranch=${configuredBaseBranch}): baseBranchName → ${baseBranchName}`);
 		const githubRepo = parseGitHubRepoFromRemote(remotesOutput);
+		consoleObservableLogger.debug(`_computeSessionGitState(workingDirectory=${workingDirectory},configuredBaseBranch=${configuredBaseBranch}): githubRepo → ${githubRepo}`);
 		const upstreamRemote = status.upstreamBranchName?.split('/')[0];
+		consoleObservableLogger.debug(`_computeSessionGitState(workingDirectory=${workingDirectory},configuredBaseBranch=${configuredBaseBranch}): upstreamRemote → ${upstreamRemote}`);
 		// `gh pr checkout` can create a local branch whose head lives on a fork but
 		// has no upstream tracking ref; Git still reports the branch's push remote,
 		// which can be a remote name or the literal fork URL.
@@ -975,6 +1133,7 @@ export class AgentHostGitService implements IAgentHostGitService {
 		// commits relative to the base branch — that matches what the user
 		// actually cares about for "is there work to PR?".
 		let outgoingChanges = status.outgoingChanges;
+		consoleObservableLogger.debug(`_computeSessionGitState(workingDirectory=${workingDirectory},configuredBaseBranch=${configuredBaseBranch}): outgoingChanges → ${outgoingChanges}`);
 		if (outgoingChanges === undefined) {
 			outgoingChanges = baseBranchDivergence?.count;
 		}
@@ -998,6 +1157,8 @@ export class AgentHostGitService implements IAgentHostGitService {
 	}
 
 	private async _getPushRemote(repositoryRoot: URI, branchName: string): Promise<string | undefined> {
+		consoleObservableLogger.debug(`>>> Entering _getPushRemote(repositoryRoot=${repositoryRoot},branchName=${branchName})`);
+		consoleObservableLogger.debug(`<<< Exiting _getPushRemote(repositoryRoot=${repositoryRoot},branchName=${branchName})`);
 		return (await this._runGit(repositoryRoot, ['for-each-ref', '--format=%(push:remotename)', `refs/heads/${branchName}`]))?.trim() || undefined;
 	}
 
@@ -1023,7 +1184,9 @@ export class AgentHostGitService implements IAgentHostGitService {
 	}
 
 	private _runGitStatus(workingDirectory: URI, args: readonly string[]): Promise<string | undefined> {
+		consoleObservableLogger.debug(`>>> Entering _runGitStatus(workingDirectory=${workingDirectory},args=${args})`);
 		// Background status probes must not contend with mutating git commands for index.lock.
+		consoleObservableLogger.debug(`<<< Exiting _runGitStatus(workingDirectory=${workingDirectory},args=${args})`);
 		return this._runGit(workingDirectory, ['status', ...args], { env: { GIT_OPTIONAL_LOCKS: '0' } });
 	}
 
@@ -1319,9 +1482,11 @@ export function parseChangedPaths(output: string | undefined, includeStatus: (st
 	const result: string[] = [];
 	const seen = new Set<string>();
 	const addPath = (path: string) => {
+		consoleObservableLogger.debug(`>>> Entering addPath(path=${path})`);
 		if (path && !seen.has(path)) {
 			seen.add(path);
 			result.push(path);
+			consoleObservableLogger.debug(`<<< Exiting addPath(path=${path})`);
 		}
 	};
 	const segments = output.split('\x00');

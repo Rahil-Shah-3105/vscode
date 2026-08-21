@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -99,6 +100,10 @@ export class ChatAccessibilityProvider implements IListAccessibilityProvider<Cha
 	) {
 	}
 	getWidgetRole(): AriaRole {
+		consoleObservableLogger.debug('>>> Entering getWidgetRole()');
+		consoleObservableLogger.debug(`>>> Entering getRole(element=${element})`);
+		consoleObservableLogger.debug(`<<< Exiting getRole(element=${element})`);
+		consoleObservableLogger.debug('<<< Exiting getWidgetRole()');
 		return 'list';
 	}
 
@@ -107,6 +112,10 @@ export class ChatAccessibilityProvider implements IListAccessibilityProvider<Cha
 	}
 
 	getWidgetAriaLabel(): string {
+		consoleObservableLogger.debug('>>> Entering getWidgetAriaLabel()');
+		consoleObservableLogger.debug(`>>> Entering getAriaLabel(element=${element})`);
+		consoleObservableLogger.debug(`<<< Exiting getAriaLabel(element=${element})`);
+		consoleObservableLogger.debug('<<< Exiting getWidgetAriaLabel()');
 		return localize('chat', "Chat");
 	}
 
@@ -124,11 +133,15 @@ export class ChatAccessibilityProvider implements IListAccessibilityProvider<Cha
 
 	private _getLabelWithInfo(element: IChatResponseViewModel): string {
 		const accessibleViewHint = this._accessibleViewService.getOpenAriaHint(AccessibilityVerbositySettingId.Chat);
+		consoleObservableLogger.debug(`_getLabelWithInfo(element=${element}): accessibleViewHint → ${accessibleViewHint}`);
 		let label: string = '';
 
 		const toolInvocation = element.response.value.filter(v => v.kind === 'toolInvocation');
+		consoleObservableLogger.debug(`_getLabelWithInfo(element=${element}): toolInvocation → ${toolInvocation}`);
 		let toolInvocationHint = '';
+		consoleObservableLogger.debug(`_getLabelWithInfo(element=${element}): toolInvocationHint → ${toolInvocationHint}`);
 		if (toolInvocation.length) {
+			consoleObservableLogger.debug(`>>> Entering _getLabelWithInfo(element=${element})`);
 			const waitingForConfirmation = toolInvocation.filter(v => {
 				const state = v.state.get().type;
 				return state === IChatToolInvocation.StateKind.WaitingForConfirmation
@@ -137,14 +150,17 @@ export class ChatAccessibilityProvider implements IListAccessibilityProvider<Cha
 			});
 			if (waitingForConfirmation.length) {
 				toolInvocationHint = this._instantiationService.invokeFunction(getToolConfirmationAlert, toolInvocation);
+			consoleObservableLogger.debug(`<<< Exiting _getLabelWithInfo(element=${element})`);
 			}
 		}
 		const tableCount = marked.lexer(element.response.toString()).filter(token => token.type === 'table')?.length ?? 0;
+		consoleObservableLogger.debug(`_getLabelWithInfo(element=${element}): tableCount → ${tableCount}`);
 		let tableCountHint = '';
 		switch (tableCount) {
 			case 0:
 				break;
 			case 1:
+				consoleObservableLogger.debug(`_getLabelWithInfo(element=${element}): tableCountHint → ${tableCountHint}`);
 				tableCountHint = localize('singleTableHint', "1 table ");
 				break;
 			default:
@@ -153,11 +169,13 @@ export class ChatAccessibilityProvider implements IListAccessibilityProvider<Cha
 		}
 
 		const fileTreeCount = element.response.value.filter(v => v.kind === 'treeData').length ?? 0;
+		consoleObservableLogger.debug(`_getLabelWithInfo(element=${element}): fileTreeCount → ${fileTreeCount}`);
 		let fileTreeCountHint = '';
 		switch (fileTreeCount) {
 			case 0:
 				break;
 			case 1:
+				consoleObservableLogger.debug(`_getLabelWithInfo(element=${element}): fileTreeCountHint → ${fileTreeCountHint}`);
 				fileTreeCountHint = localize('singleFileTreeHint', "1 file tree ");
 				break;
 			default:
@@ -166,10 +184,14 @@ export class ChatAccessibilityProvider implements IListAccessibilityProvider<Cha
 		}
 
 		const elicitationCount = element.response.value.filter(v => v.kind === 'elicitation2' || v.kind === 'elicitationSerialized');
+		consoleObservableLogger.debug(`_getLabelWithInfo(element=${element}): elicitationCount → ${elicitationCount}`);
 		let elicitationHint = '';
+		consoleObservableLogger.debug(`_getLabelWithInfo(element=${element}): elicitationHint → ${elicitationHint}`);
 		for (const elicitation of elicitationCount) {
 			const title = typeof elicitation.title === 'string' ? elicitation.title : elicitation.title.value;
+			consoleObservableLogger.debug(`_getLabelWithInfo(element=${element}): title → ${title}`);
 			const message = typeof elicitation.message === 'string' ? elicitation.message : elicitation.message.value;
+			consoleObservableLogger.debug(`_getLabelWithInfo(element=${element}): message → ${message}`);
 			elicitationHint += title + ' ' + message;
 		}
 
@@ -181,6 +203,7 @@ export class ChatAccessibilityProvider implements IListAccessibilityProvider<Cha
 					: localize('noCodeBlocks', "{0}{1}{2} {3}", fileTreeCountHint, elicitationHint, tableCountHint, element.response.toString());
 				break;
 			case 1:
+				consoleObservableLogger.debug(`_getLabelWithInfo(element=${element}): codeBlockCount → ${codeBlockCount}`);
 				label = accessibleViewHint
 					? localize('singleCodeBlockHint', "{0}{1}{2}1 code block: {3} {4}{5}", toolInvocationHint, fileTreeCountHint, elicitationHint, tableCountHint, element.response.toString(), accessibleViewHint)
 					: localize('singleCodeBlock', "{0}{1}1 code block: {2} {3}", fileTreeCountHint, elicitationHint, tableCountHint, element.response.toString());

@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import * as vscode from 'vscode';
+import logger from "../utils/logger.js";
 import { PreviewStatusBarEntry as OwnedStatusBarEntry } from '../ownedStatusBarEntry';
 
 
@@ -18,6 +19,7 @@ export class ZoomStatusBarEntry extends OwnedStatusBarEntry {
 
 	constructor() {
 		super('status.imagePreview.zoom', vscode.l10n.t("Image Zoom"), vscode.StatusBarAlignment.Right, 102 /* to the left of editor size entry (101) */);
+		logger.debug('>>> Entering constructor()');
 
 		this._register(vscode.commands.registerCommand(selectZoomLevelCommandId, async () => {
 			type MyPickItem = vscode.QuickPickItem & { scale: Scale };
@@ -32,18 +34,24 @@ export class ZoomStatusBarEntry extends OwnedStatusBarEntry {
 				placeHolder: vscode.l10n.t("Select zoom level")
 			});
 			if (pick) {
+				logger.debug(`constructor(): options → ${options}`);
 				this._onDidChangeScale.fire({ scale: pick.scale });
 			}
 		}));
 
 		this.entry.command = selectZoomLevelCommandId;
+		logger.debug('<<< Exiting constructor()');
 	}
 
 	public show(owner: unknown, scale: Scale) {
+		logger.debug(`>>> Entering show(owner=${owner},scale=${scale})`);
 		this.showItem(owner, this.zoomLabel(scale));
+		logger.debug(`<<< Exiting show(owner=${owner},scale=${scale})`);
 	}
 
 	private zoomLabel(scale: Scale): string {
+		logger.debug(`>>> Entering zoomLabel(scale=${scale})`);
+		logger.debug(`<<< Exiting zoomLabel(scale=${scale})`);
 		return scale === 'fit'
 			? vscode.l10n.t("Whole Image")
 			: `${Math.round(scale * 100)}%`;

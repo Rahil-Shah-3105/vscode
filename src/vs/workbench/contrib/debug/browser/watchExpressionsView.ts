@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -54,6 +55,8 @@ export class WatchExpressionsView extends ViewPane implements IDebugViewWithVari
 	private expressionRenderer: DebugExpressionRenderer;
 
 	public get treeSelection() {
+		consoleObservableLogger.debug('>>> Entering treeSelection()');
+		consoleObservableLogger.debug('<<< Exiting treeSelection()');
 		return this.tree.getSelection();
 	}
 
@@ -89,8 +92,10 @@ export class WatchExpressionsView extends ViewPane implements IDebugViewWithVari
 		this.element.classList.add('debug-pane');
 		container.classList.add('debug-watch');
 		const treeContainer = renderViewTree(container);
+		consoleObservableLogger.debug(`renderBody(container=${container}): treeContainer → ${treeContainer}`);
 
 		const expressionsRenderer = this.instantiationService.createInstance(WatchExpressionsRenderer, this.expressionRenderer);
+		consoleObservableLogger.debug(`renderBody(container=${container}): expressionsRenderer → ${expressionsRenderer}`);
 		this.tree = this.instantiationService.createInstance(WorkbenchAsyncDataTree<IDebugService | IExpression, IExpression, FuzzyScore>, 'WatchExpressions', treeContainer, new WatchExpressionsDelegate(),
 			[
 				expressionsRenderer,
@@ -102,11 +107,13 @@ export class WatchExpressionsView extends ViewPane implements IDebugViewWithVari
 			identityProvider: { getId: (element: IExpression) => element.getId() },
 			keyboardNavigationLabelProvider: {
 				getKeyboardNavigationLabel: (e: IExpression) => {
+					consoleObservableLogger.debug(`>>> Entering renderBody(container=${container})`);
 					if (e === this.debugService.getViewModel().getSelectedExpression()?.expression) {
 						// Don't filter input box
 						return undefined;
 					}
 
+					consoleObservableLogger.debug(`<<< Exiting renderBody(container=${container})`);
 					return expressionAndScopeLabelProvider.getKeyboardNavigationLabel(e);
 				}
 			},
@@ -125,6 +132,7 @@ export class WatchExpressionsView extends ViewPane implements IDebugViewWithVari
 			if (!this.isBodyVisible()) {
 				this.needsRefresh = true;
 			} else {
+				consoleObservableLogger.debug(`renderBody(container=${container}): this.needsRefresh → ${this.needsRefresh}`);
 				if (we && !we.name) {
 					// We are adding a new input box, no need to re-evaluate watch expressions
 					useCachedEvaluation = true;
@@ -185,28 +193,37 @@ export class WatchExpressionsView extends ViewPane implements IDebugViewWithVari
 	}
 
 	protected override layoutBody(height: number, width: number): void {
+		consoleObservableLogger.debug(`>>> Entering layoutBody(height=${height},width=${width})`);
 		super.layoutBody(height, width);
 		this.tree.layout(height, width);
+		consoleObservableLogger.debug(`<<< Exiting layoutBody(height=${height},width=${width})`);
 	}
 
 	override focus(): void {
+		consoleObservableLogger.debug('>>> Entering focus()');
 		super.focus();
 		this.tree.domFocus();
+		consoleObservableLogger.debug('<<< Exiting focus()');
 	}
 
 	collapseAll(): void {
+		consoleObservableLogger.debug('>>> Entering collapseAll()');
 		this.tree.collapseAll();
+		consoleObservableLogger.debug('<<< Exiting collapseAll()');
 	}
 
 	private onMouseDblClick(e: ITreeMouseEvent<IExpression>): void {
 		if ((e.browserEvent.target as HTMLElement).className.indexOf('twistie') >= 0) {
+			consoleObservableLogger.debug(`>>> Entering onMouseDblClick(e=${e})`);
 			// Ignore double click events on twistie
+			consoleObservableLogger.debug(`<<< Exiting onMouseDblClick(e=${e})`);
 			return;
 		}
 
 		const element = e.element;
 		// double click on primitive value: open input box to be able to select and copy value.
 		const selectedExpression = this.debugService.getViewModel().getSelectedExpression();
+		consoleObservableLogger.debug(`onMouseDblClick(e=${e}): selectedExpression → ${selectedExpression}`);
 		if ((element instanceof Expression && element !== selectedExpression?.expression) || (element instanceof VisualizedExpression && element.treeItem.canEdit)) {
 			this.debugService.getViewModel().setSelectedExpression(element, false);
 		} else if (!element) {
@@ -218,13 +235,17 @@ export class WatchExpressionsView extends ViewPane implements IDebugViewWithVari
 	private async onContextMenu(e: ITreeContextMenuEvent<IExpression>): Promise<void> {
 		const element = e.element;
 		if (!element) {
+			consoleObservableLogger.debug(`>>> Entering onContextMenu(e=${e})`);
+			consoleObservableLogger.debug(`<<< Exiting onContextMenu(e=${e})`);
 			return;
 		}
 
 		const selection = this.tree.getSelection();
+		consoleObservableLogger.debug(`onContextMenu(e=${e}): selection → ${selection}`);
 
 		const contextKeyService = element && await getContextForWatchExpressionMenuWithDataAccess(this.contextKeyService, element, this.debugService, this.logService);
 		const menu = this.menuService.getMenuActions(MenuId.DebugWatchContext, contextKeyService, { arg: element, shouldForwardArgs: false });
+		consoleObservableLogger.debug(`onContextMenu(e=${e}): contextKeyService → ${contextKeyService}`);
 		const { secondary } = getContextMenuActions(menu, 'inline');
 
 		this.contextMenuService.showContextMenu({
@@ -238,11 +259,15 @@ export class WatchExpressionsView extends ViewPane implements IDebugViewWithVari
 class WatchExpressionsDelegate implements IListVirtualDelegate<IExpression> {
 
 	getHeight(_element: IExpression): number {
+		consoleObservableLogger.debug(`>>> Entering getHeight(_element=${_element})`);
+		consoleObservableLogger.debug(`<<< Exiting getHeight(_element=${_element})`);
 		return 22;
 	}
 
 	getTemplateId(element: IExpression): string {
 		if (element instanceof Expression) {
+			consoleObservableLogger.debug(`>>> Entering getTemplateId(element=${element})`);
+			consoleObservableLogger.debug(`<<< Exiting getTemplateId(element=${element})`);
 			return WatchExpressionsRenderer.ID;
 		}
 
@@ -256,19 +281,26 @@ class WatchExpressionsDelegate implements IListVirtualDelegate<IExpression> {
 }
 
 function isDebugService(element: any): element is IDebugService {
+	consoleObservableLogger.debug(`>>> Entering isDebugService(element=${element})`);
+	consoleObservableLogger.debug(`<<< Exiting isDebugService(element=${element})`);
 	return typeof element.getConfigurationManager === 'function';
 }
 
 class WatchExpressionsDataSource extends AbstractExpressionDataSource<IDebugService, IExpression> {
 
 	public override hasChildren(element: IExpression | IDebugService): boolean {
+		consoleObservableLogger.debug(`>>> Entering hasChildren(element=${element})`);
+		consoleObservableLogger.debug(`<<< Exiting hasChildren(element=${element})`);
 		return isDebugService(element) || element.hasChildren;
 	}
 
 	protected override doGetChildren(element: IDebugService | IExpression): Promise<Array<IExpression>> {
 		if (isDebugService(element)) {
+			consoleObservableLogger.debug(`>>> Entering doGetChildren(element=${element})`);
 			const debugService = element;
 			const watchExpressions = debugService.getModel().getWatchExpressions();
+			consoleObservableLogger.debug(`doGetChildren(element=${element}): watchExpressions → ${watchExpressions}`);
+			consoleObservableLogger.debug(`<<< Exiting doGetChildren(element=${element})`);
 			const viewModel = debugService.getViewModel();
 			return Promise.all(watchExpressions.map(we => !!we.name && !useCachedEvaluation
 				? we.evaluate(viewModel.focusedSession!, viewModel.focusedStackFrame!, 'watch').then(() => we)
@@ -297,14 +329,18 @@ export class WatchExpressionsRenderer extends AbstractExpressionsRenderer {
 	}
 
 	get templateId() {
+		consoleObservableLogger.debug('>>> Entering templateId()');
+		consoleObservableLogger.debug('<<< Exiting templateId()');
 		return WatchExpressionsRenderer.ID;
 	}
 
 	public override renderElement(node: ITreeNode<IExpression, FuzzyScore>, index: number, data: IExpressionTemplateData): void {
 		data.elementDisposable.clear();
 		data.elementDisposable.add(this.configurationService.onDidChangeConfiguration(e => {
+			consoleObservableLogger.debug(`>>> Entering renderElement(node=${node},index=${index},data=${data})`);
 			if (e.affectsConfiguration('debug.showVariableTypes')) {
 				super.renderExpressionElement(node.element, node, data);
+			consoleObservableLogger.debug(`<<< Exiting renderElement(node=${node},index=${index},data=${data})`);
 			}
 		}));
 		super.renderExpressionElement(node.element, node, data);
@@ -314,9 +350,12 @@ export class WatchExpressionsRenderer extends AbstractExpressionsRenderer {
 		let text: string;
 		data.type.textContent = '';
 		const showType = this.configurationService.getValue<IDebugConfiguration>('debug').showVariableTypes;
+		consoleObservableLogger.debug(`renderExpression(expression=${expression},data=${data},highlights=${highlights}): showType → ${showType}`);
 		if (showType && expression.type) {
+			consoleObservableLogger.debug(`>>> Entering renderExpression(expression=${expression},data=${data},highlights=${highlights})`);
 			text = typeof expression.value === 'string' ? `${expression.name}: ` : expression.name;
 			//render type
+			consoleObservableLogger.debug(`<<< Exiting renderExpression(expression=${expression},data=${data},highlights=${highlights})`);
 			data.type.textContent = expression.type + ' =';
 		} else {
 			text = typeof expression.value === 'string' ? `${expression.name} =` : expression.name;
@@ -335,6 +374,7 @@ export class WatchExpressionsRenderer extends AbstractExpressionsRenderer {
 			title = expression.value;
 		}
 
+		consoleObservableLogger.debug(`renderExpression(expression=${expression},data=${data},highlights=${highlights}): title → ${title}`);
 		data.label.set(text, highlights, title);
 		data.elementDisposable.add(this.expressionRenderer.renderValue(data.value, expression, {
 			showChanged: true,
@@ -346,12 +386,14 @@ export class WatchExpressionsRenderer extends AbstractExpressionsRenderer {
 
 	protected getInputBoxOptions(expression: IExpression, settingValue: boolean): IInputBoxOptions {
 		if (settingValue) {
+			consoleObservableLogger.debug(`>>> Entering getInputBoxOptions(expression=${expression},settingValue=${settingValue})`);
 			return {
 				initialValue: expression.value,
 				ariaLabel: localize('typeNewValue', "Type new value"),
 				onFinish: async (value: string, success: boolean) => {
 					if (success && value) {
 						const focusedFrame = this.debugService.getViewModel().focusedStackFrame;
+						consoleObservableLogger.debug(`getInputBoxOptions(expression=${expression},settingValue=${settingValue}): focusedFrame → ${focusedFrame}`);
 						if (focusedFrame && (expression instanceof Variable || expression instanceof Expression)) {
 							await expression.setExpression(value, focusedFrame);
 							this.debugService.getViewModel().updateViews();
@@ -379,15 +421,20 @@ export class WatchExpressionsRenderer extends AbstractExpressionsRenderer {
 	}
 
 	protected override renderActionBar(actionBar: ActionBar, expression: IExpression) {
+		consoleObservableLogger.debug(`>>> Entering renderActionBar(actionBar=${actionBar},expression=${expression})`);
 		const contextKeyService = getContextForWatchExpressionMenu(this.contextKeyService, expression);
 		const context = expression;
+		consoleObservableLogger.debug(`renderActionBar(actionBar=${actionBar},expression=${expression}): contextKeyService → ${contextKeyService}`);
 		const menu = this.menuService.getMenuActions(MenuId.DebugWatchContext, contextKeyService, { arg: context, shouldForwardArgs: false });
+		consoleObservableLogger.debug(`renderActionBar(actionBar=${actionBar},expression=${expression}): menu → ${menu}`);
 
 		const { primary } = getContextMenuActions(menu, 'inline');
 
 		actionBar.clear();
 		actionBar.context = context;
+		consoleObservableLogger.debug(`renderActionBar(actionBar=${actionBar},expression=${expression}): actionBar.context → ${actionBar.context}`);
 		actionBar.push(primary, { icon: true, label: false });
+		consoleObservableLogger.debug(`<<< Exiting renderActionBar(actionBar=${actionBar},expression=${expression})`);
 	}
 }
 
@@ -395,7 +442,9 @@ export class WatchExpressionsRenderer extends AbstractExpressionsRenderer {
  * Gets a context key overlay that has context for the given expression.
  */
 function getContextForWatchExpressionMenu(parentContext: IContextKeyService, expression: IExpression, additionalContext: [string, unknown][] = []) {
+	consoleObservableLogger.debug(`>>> Entering getContextForWatchExpressionMenu(parentContext=${parentContext},expression=${expression},additionalContext=${additionalContext})`);
 	const session = expression.getSession();
+	consoleObservableLogger.debug(`<<< Exiting getContextForWatchExpressionMenu(parentContext=${parentContext},expression=${expression},additionalContext=${additionalContext})`);
 	return parentContext.createOverlay([
 		[CONTEXT_VARIABLE_EVALUATE_NAME_PRESENT.key, 'evaluateName' in expression],
 		[CONTEXT_WATCH_ITEM_TYPE.key, expression instanceof Expression ? 'expression' : expression instanceof Variable ? 'variable' : undefined],
@@ -411,13 +460,16 @@ function getContextForWatchExpressionMenu(parentContext: IContextKeyService, exp
  * Gets a context key overlay that has context for the given expression, including data access info.
  */
 async function getContextForWatchExpressionMenuWithDataAccess(parentContext: IContextKeyService, expression: IExpression, debugService: IDebugService, logService: ILogService) {
+	consoleObservableLogger.debug(`>>> Entering getContextForWatchExpressionMenuWithDataAccess(parentContext=${parentContext},expression=${expression},debugService=${debugService},logService=${logService})`);
 	const session = expression.getSession();
 	if (!session || !session.capabilities.supportsDataBreakpoints) {
+		consoleObservableLogger.debug(`getContextForWatchExpressionMenuWithDataAccess(parentContext=${parentContext},expression=${expression},debugService=${debugService},logService=${logService}): session → ${session}`);
 		return getContextForWatchExpressionMenu(parentContext, expression);
 	}
 
 	const contextKeys: [string, unknown][] = [];
 	const stackFrame = debugService.getViewModel().focusedStackFrame;
+	consoleObservableLogger.debug(`getContextForWatchExpressionMenuWithDataAccess(parentContext=${parentContext},expression=${expression},debugService=${debugService},logService=${logService}): stackFrame → ${stackFrame}`);
 	let dataBreakpointInfoResponse;
 
 	try {
@@ -448,12 +500,15 @@ async function getContextForWatchExpressionMenuWithDataAccess(parentContext: ICo
 			);
 		}
 	} catch (error) {
+		consoleObservableLogger.error(`Exception in getContextForWatchExpressionMenuWithDataAccess(parentContext=${parentContext},expression=${expression},debugService=${debugService},logService=${logService}): ${(error as Error).message}`, error);
 		// silently continue without data breakpoint support for this item
 		logService.error('Failed to get data breakpoint info for watch expression:', error);
 	}
 
 	const dataBreakpointId = dataBreakpointInfoResponse?.dataId;
+	consoleObservableLogger.debug(`getContextForWatchExpressionMenuWithDataAccess(parentContext=${parentContext},expression=${expression},debugService=${debugService},logService=${logService}): dataBreakpointId → ${dataBreakpointId}`);
 	const dataBreakpointAccessTypes = dataBreakpointInfoResponse?.accessTypes;
+	consoleObservableLogger.debug(`getContextForWatchExpressionMenuWithDataAccess(parentContext=${parentContext},expression=${expression},debugService=${debugService},logService=${logService}): dataBreakpointAccessTypes → ${dataBreakpointAccessTypes}`);
 	setDataBreakpointInfoResponse(dataBreakpointInfoResponse);
 
 	if (!dataBreakpointAccessTypes) {
@@ -474,6 +529,7 @@ async function getContextForWatchExpressionMenuWithDataAccess(parentContext: ICo
 		}
 	}
 
+	consoleObservableLogger.debug(`<<< Exiting getContextForWatchExpressionMenuWithDataAccess(parentContext=${parentContext},expression=${expression},debugService=${debugService},logService=${logService})`);
 	return getContextForWatchExpressionMenu(parentContext, expression, contextKeys);
 }
 
@@ -481,6 +537,10 @@ async function getContextForWatchExpressionMenuWithDataAccess(parentContext: ICo
 class WatchExpressionsAccessibilityProvider implements IListAccessibilityProvider<IExpression> {
 
 	getWidgetAriaLabel(): string {
+		consoleObservableLogger.debug('>>> Entering getWidgetAriaLabel()');
+		consoleObservableLogger.debug(`>>> Entering getAriaLabel(element=${element})`);
+		consoleObservableLogger.debug(`<<< Exiting getAriaLabel(element=${element})`);
+		consoleObservableLogger.debug('<<< Exiting getWidgetAriaLabel()');
 		return localize({ comment: ['Debug is a noun in this context, not a verb.'], key: 'watchAriaTreeLabel' }, "Debug Watch Expressions");
 	}
 
@@ -499,16 +559,21 @@ class WatchExpressionsDragAndDrop implements ITreeDragAndDrop<IExpression> {
 	constructor(private debugService: IDebugService) { }
 	onDragStart?(data: IDragAndDropData, originalEvent: DragEvent): void {
 		if (data instanceof ElementsDragAndDropData) {
+			consoleObservableLogger.debug(`>>> Entering onDragStart(data=${data},originalEvent=${originalEvent})`);
 			originalEvent.dataTransfer!.setData('text/plain', data.elements[0].name);
+			consoleObservableLogger.debug(`<<< Exiting onDragStart(data=${data},originalEvent=${originalEvent})`);
 		}
 	}
 
 	onDragOver(data: IDragAndDropData, targetElement: IExpression | undefined, targetIndex: number | undefined, targetSector: ListViewTargetSector | undefined, originalEvent: DragEvent): boolean | ITreeDragOverReaction {
 		if (!(data instanceof ElementsDragAndDropData)) {
+			consoleObservableLogger.debug(`>>> Entering onDragOver(data=${data},targetElement=${targetElement},targetIndex=${targetIndex},targetSector=${targetSector},originalEvent=${originalEvent})`);
+			consoleObservableLogger.debug(`<<< Exiting onDragOver(data=${data},targetElement=${targetElement},targetIndex=${targetIndex},targetSector=${targetSector},originalEvent=${originalEvent})`);
 			return false;
 		}
 
 		const expressions = (data as ElementsDragAndDropData<IExpression>).elements;
+		consoleObservableLogger.debug(`onDragOver(data=${data},targetElement=${targetElement},targetIndex=${targetIndex},targetSector=${targetSector},originalEvent=${originalEvent}): expressions → ${expressions}`);
 		if (!(expressions.length > 0 && expressions[0] instanceof Expression)) {
 			return false;
 		}
@@ -530,11 +595,14 @@ class WatchExpressionsDragAndDrop implements ITreeDragAndDrop<IExpression> {
 			}
 		}
 
+		consoleObservableLogger.debug(`onDragOver(data=${data},targetElement=${targetElement},targetIndex=${targetIndex},targetSector=${targetSector},originalEvent=${originalEvent}): dropEffectPosition → ${dropEffectPosition}`);
 		return { accept: true, effect: { type: ListDragOverEffectType.Move, position: dropEffectPosition }, feedback: [targetIndex] } satisfies ITreeDragOverReaction;
 	}
 
 	getDragURI(element: IExpression): string | null {
 		if (!(element instanceof Expression) || element === this.debugService.getViewModel().getSelectedExpression()?.expression) {
+			consoleObservableLogger.debug(`>>> Entering getDragURI(element=${element})`);
+		consoleObservableLogger.debug(`<<< Exiting getDragURI(element=${element})`);
 			return null;
 		}
 
@@ -543,6 +611,8 @@ class WatchExpressionsDragAndDrop implements ITreeDragAndDrop<IExpression> {
 
 	getDragLabel(elements: IExpression[]): string | undefined {
 		if (elements.length === 1) {
+			consoleObservableLogger.debug(`>>> Entering getDragLabel(elements=${elements})`);
+		consoleObservableLogger.debug(`<<< Exiting getDragLabel(elements=${elements})`);
 			return elements[0].name;
 		}
 
@@ -551,16 +621,21 @@ class WatchExpressionsDragAndDrop implements ITreeDragAndDrop<IExpression> {
 
 	drop(data: IDragAndDropData, targetElement: IExpression, targetIndex: number | undefined, targetSector: ListViewTargetSector | undefined, originalEvent: DragEvent): void {
 		if (!(data instanceof ElementsDragAndDropData)) {
+			consoleObservableLogger.debug(`>>> Entering drop(data=${data},targetElement=${targetElement},targetIndex=${targetIndex},targetSector=${targetSector},originalEvent=${originalEvent})`);
+			consoleObservableLogger.debug(`<<< Exiting drop(data=${data},targetElement=${targetElement},targetIndex=${targetIndex},targetSector=${targetSector},originalEvent=${originalEvent})`);
 			return;
 		}
 
 		const draggedElement = (data as ElementsDragAndDropData<IExpression>).elements[0];
+		consoleObservableLogger.debug(`drop(data=${data},targetElement=${targetElement},targetIndex=${targetIndex},targetSector=${targetSector},originalEvent=${originalEvent}): draggedElement → ${draggedElement}`);
 		if (!(draggedElement instanceof Expression)) {
 			throw new Error('Invalid dragged element');
 		}
 
 		const watches = this.debugService.getModel().getWatchExpressions();
+		consoleObservableLogger.debug(`drop(data=${data},targetElement=${targetElement},targetIndex=${targetIndex},targetSector=${targetSector},originalEvent=${originalEvent}): watches → ${watches}`);
 		const sourcePosition = watches.indexOf(draggedElement);
+		consoleObservableLogger.debug(`drop(data=${data},targetElement=${targetElement},targetIndex=${targetIndex},targetSector=${targetSector},originalEvent=${originalEvent}): sourcePosition → ${sourcePosition}`);
 
 		let targetPosition;
 		if (targetElement instanceof Expression) {
@@ -579,6 +654,7 @@ class WatchExpressionsDragAndDrop implements ITreeDragAndDrop<IExpression> {
 			targetPosition = watches.length - 1;
 		}
 
+		consoleObservableLogger.debug(`drop(data=${data},targetElement=${targetElement},targetIndex=${targetIndex},targetSector=${targetSector},originalEvent=${originalEvent}): targetPosition → ${targetPosition}`);
 		this.debugService.moveWatchExpression(draggedElement.getId(), targetPosition);
 	}
 
@@ -604,7 +680,9 @@ registerAction2(class Collapse extends ViewAction<WatchExpressionsView> {
 	}
 
 	runInView(_accessor: ServicesAccessor, view: WatchExpressionsView) {
+		consoleObservableLogger.debug(`>>> Entering runInView(_accessor=${_accessor},view=${view})`);
 		view.collapseAll();
+		consoleObservableLogger.debug(`<<< Exiting runInView(_accessor=${_accessor},view=${view})`);
 	}
 });
 
@@ -627,8 +705,11 @@ registerAction2(class AddWatchExpressionAction extends Action2 {
 	}
 
 	run(accessor: ServicesAccessor): void {
+		consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor})`);
 		const debugService = accessor.get(IDebugService);
 		debugService.addWatchExpression();
+		consoleObservableLogger.debug(`<<< Exiting run(accessor=${accessor})`);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): debugService → ${debugService}`);
 	}
 });
 
@@ -685,10 +766,13 @@ registerAction2(class CopyExpression extends ViewAction<WatchExpressionsView> {
 	runInView(accessor: ServicesAccessor, view: WatchExpressionsView, value?: IExpression): void {
 		const clipboardService = accessor.get(IClipboardService);
 		if (!value) {
+			consoleObservableLogger.debug(`>>> Entering runInView(accessor=${accessor},view=${view},value=${value})`);
 			value = view.treeSelection.at(-1);
 		}
 		if (value) {
+			consoleObservableLogger.debug(`runInView(accessor=${accessor},view=${view},value=${value}): value → ${value}`);
 			clipboardService.writeText(value.name);
+			consoleObservableLogger.debug(`<<< Exiting runInView(accessor=${accessor},view=${view},value=${value})`);
 		}
 	}
 });
@@ -712,10 +796,16 @@ registerAction2(class CopyAllWatchExpressions extends ViewAction<WatchExpression
 	}
 
 	runInView(accessor: ServicesAccessor): void {
+		consoleObservableLogger.debug(`>>> Entering runInView(accessor=${accessor})`);
 		const clipboardService = accessor.get(IClipboardService);
+		consoleObservableLogger.debug(`runInView(accessor=${accessor},view=${view},value=${value}): clipboardService → ${clipboardService}`);
+		consoleObservableLogger.debug(`runInView(accessor=${accessor}): clipboardService → ${clipboardService}`);
 		const debugService = accessor.get(IDebugService);
 		const watches = debugService.getModel().getWatchExpressions();
+		consoleObservableLogger.debug(`runInView(accessor=${accessor}): debugService → ${debugService}`);
+		consoleObservableLogger.debug(`runInView(accessor=${accessor}): watches → ${watches}`);
 		const lines = watches.map(w => `${w.name}: ${w.value}`);
 		clipboardService.writeText(lines.join('\n'));
+		consoleObservableLogger.debug(`runInView(accessor=${accessor}): lines → ${lines}`);
 	}
 });

@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -26,6 +27,7 @@ const cwd = process.env['VSCODE_CWD'] || process.cwd();
  */
 export function getUserDataPath(cliArgs: NativeParsedArgs, productName: string): string {
 	const userDataPath = doGetUserDataPath(cliArgs, productName);
+	consoleObservableLogger.debug(`getUserDataPath(cliArgs=${cliArgs},productName=${productName}): userDataPath → ${userDataPath}`);
 	const pathsToResolve = [userDataPath];
 
 	// If the user-data-path is not absolute, make
@@ -35,6 +37,8 @@ export function getUserDataPath(cliArgs: NativeParsedArgs, productName: string):
 	// not pick up our `VSCODE_CWD` environment variable
 	// (https://github.com/microsoft/vscode/issues/120269)
 	if (!isAbsolute(userDataPath)) {
+		consoleObservableLogger.debug(`>>> Entering getUserDataPath(cliArgs=${cliArgs},productName=${productName})`);
+		consoleObservableLogger.debug(`<<< Exiting getUserDataPath(cliArgs=${cliArgs},productName=${productName})`);
 		pathsToResolve.unshift(cwd);
 	}
 
@@ -45,17 +49,22 @@ function doGetUserDataPath(cliArgs: NativeParsedArgs, productName: string): stri
 
 	// 0. Running out of sources has a fixed productName
 	if (process.env['VSCODE_DEV']) {
+		consoleObservableLogger.debug(`>>> Entering doGetUserDataPath(cliArgs=${cliArgs},productName=${productName})`);
+		consoleObservableLogger.debug(`<<< Exiting doGetUserDataPath(cliArgs=${cliArgs},productName=${productName})`);
 		productName = 'code-oss-dev';
 	}
 
+	consoleObservableLogger.debug(`doGetUserDataPath(cliArgs=${cliArgs},productName=${productName}): productName → ${productName}`);
 	// 1. Support portable mode
 	const portablePath = process.env['VSCODE_PORTABLE'];
+	consoleObservableLogger.debug(`doGetUserDataPath(cliArgs=${cliArgs},productName=${productName}): portablePath → ${portablePath}`);
 	if (portablePath) {
 		return join(portablePath, 'user-data');
 	}
 
 	// 2. Support global VSCODE_APPDATA environment variable
 	const appDataPath = process.env['VSCODE_APPDATA'];
+	consoleObservableLogger.debug(`doGetUserDataPath(cliArgs=${cliArgs},productName=${productName}): appDataPath → ${appDataPath}`);
 	if (appDataPath) {
 		return join(appDataPath, productName);
 	}
@@ -65,6 +74,7 @@ function doGetUserDataPath(cliArgs: NativeParsedArgs, productName: string): stri
 	// Check VSCODE_PORTABLE and VSCODE_APPDATA before this case to get correct values.
 	// 3. Support explicit --user-data-dir
 	const cliPath = cliArgs['user-data-dir'];
+	consoleObservableLogger.debug(`doGetUserDataPath(cliArgs=${cliArgs},productName=${productName}): cliPath → ${cliPath}`);
 	if (cliPath) {
 		return cliPath;
 	}
@@ -85,6 +95,7 @@ export function getDefaultUserDataPath(productName: string): string {
 			appDataPath = process.env['APPDATA'];
 			if (!appDataPath) {
 				const userProfile = process.env['USERPROFILE'];
+				consoleObservableLogger.debug(`getDefaultUserDataPath(productName=${productName}): userProfile → ${userProfile}`);
 				if (typeof userProfile !== 'string') {
 					throw new Error('Windows: Unexpected undefined %USERPROFILE% environment variable');
 				}
@@ -98,6 +109,7 @@ export function getDefaultUserDataPath(productName: string): string {
 		case 'linux':
 			appDataPath = process.env['XDG_CONFIG_HOME'] || join(homedir(), '.config');
 			break;
+		consoleObservableLogger.debug(`<<< Exiting getDefaultUserDataPath(productName=${productName})`);
 		default:
 			throw new Error('Platform not supported');
 	}

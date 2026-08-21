@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -39,12 +40,16 @@ export class ScrollSynchronizer extends Disposable {
 		private readonly layout: IObservable<IMergeEditorLayout>,
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(viewModel=${viewModel},input1View=${input1View},input2View=${input2View},baseView=${baseView},inputResultView=${inputResultView},layout=${layout})`);
 
 		const s = derived((reader) => {
 			const baseView = this.baseView.read(reader);
+			consoleObservableLogger.debug(`constructor(viewModel=${viewModel},input1View=${input1View},input2View=${input2View},baseView=${baseView},inputResultView=${inputResultView},layout=${layout}): baseView → ${baseView}`);
 			const editors = [this.input1View, this.input2View, this.inputResultView, baseView].filter(isDefined);
+			consoleObservableLogger.debug(`constructor(viewModel=${viewModel},input1View=${input1View},input2View=${input2View},baseView=${baseView},inputResultView=${inputResultView},layout=${layout}): editors → ${editors}`);
 
 			const alignScrolling = (source: CodeEditorView, updateScrollLeft: boolean, updateScrollTop: boolean) => {
+				consoleObservableLogger.debug(`>>> Entering alignScrolling(source=${source},updateScrollLeft=${updateScrollLeft},updateScrollTop=${updateScrollTop})`);
 				this.reentrancyBarrier.runExclusivelyOrSkip(() => {
 					if (updateScrollLeft) {
 						const scrollLeft = source.editor.getScrollLeft();
@@ -64,6 +69,7 @@ export class ScrollSynchronizer extends Disposable {
 									const m = this._getMapping(source, editorView);
 									if (m) {
 										this._synchronizeScrolling(source.editor, editorView.editor, m);
+										consoleObservableLogger.debug(`<<< Exiting alignScrolling(source=${source},updateScrollLeft=${updateScrollLeft},updateScrollTop=${updateScrollTop})`);
 									}
 								}
 							}
@@ -88,22 +94,30 @@ export class ScrollSynchronizer extends Disposable {
 			};
 		}).recomputeInitiallyAndOnChange(this._store);
 
+		consoleObservableLogger.debug(`constructor(viewModel=${viewModel},input1View=${input1View},input2View=${input2View},baseView=${baseView},inputResultView=${inputResultView},layout=${layout}): s → ${s}`);
 		this.updateScrolling = () => {
 			s.get().update();
+		consoleObservableLogger.debug(`<<< Exiting constructor(viewModel=${viewModel},input1View=${input1View},input2View=${input2View},baseView=${baseView},inputResultView=${inputResultView},layout=${layout})`);
 		};
 	}
 
 	public stopSync(): void {
+		consoleObservableLogger.debug('>>> Entering stopSync()');
+		consoleObservableLogger.debug(`stopSync(): this._isSyncing → ${this._isSyncing}`);
 		this._isSyncing = false;
 	}
 
 	public startSync(): void {
+		consoleObservableLogger.debug('>>> Entering startSync()');
+		consoleObservableLogger.debug(`startSync(): this._isSyncing → ${this._isSyncing}`);
 		this._isSyncing = true;
 	}
 
 	private _shouldLock(editor1: CodeEditorView, editor2: CodeEditorView): boolean {
 		const isInput = (editor: CodeEditorView) => editor === this.input1View || editor === this.input2View;
 		if (isInput(editor1) && editor2 === this.inputResultView || isInput(editor2) && editor1 === this.inputResultView) {
+			consoleObservableLogger.debug(`>>> Entering _shouldLock(editor1=${editor1},editor2=${editor2})`);
+			consoleObservableLogger.debug(`<<< Exiting _shouldLock(editor1=${editor1},editor2=${editor2})`);
 			return this.lockResultWithInputs;
 		}
 		if (isInput(editor1) && editor2 === this.baseView.get() || isInput(editor2) && editor1 === this.baseView.get()) {
@@ -117,6 +131,7 @@ export class ScrollSynchronizer extends Disposable {
 
 	private _getMapping(editor1: CodeEditorView, editor2: CodeEditorView): DocumentLineRangeMap | undefined {
 		if (editor1 === this.input1View) {
+			consoleObservableLogger.debug(`>>> Entering _getMapping(editor1=${editor1},editor2=${editor2})`);
 			if (editor2 === this.input2View) {
 				return undefined;
 			} else if (editor2 === this.inputResultView) {
@@ -125,6 +140,7 @@ export class ScrollSynchronizer extends Disposable {
 				const b = this.model?.baseInput1Diffs.get();
 				if (!b) { return undefined; }
 				return new DocumentLineRangeMap(b, -1).reverse();
+			consoleObservableLogger.debug(`<<< Exiting _getMapping(editor1=${editor1},editor2=${editor2})`);
 			}
 		} else if (editor1 === this.input2View) {
 			if (editor2 === this.input1View) {
@@ -157,6 +173,7 @@ export class ScrollSynchronizer extends Disposable {
 				return new DocumentLineRangeMap(b, -1);
 			} else if (editor2 === this.inputResultView) {
 				const b = this.model?.baseResultMapping.get();
+				consoleObservableLogger.debug(`_getMapping(editor1=${editor1},editor2=${editor2}): b → ${b}`);
 				if (!b) { return undefined; }
 				return b;
 			}

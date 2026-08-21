@@ -7,6 +7,10 @@ use crate::log;
 
 #[cfg(not(windows))]
 pub fn is_wsl_installed(_log: &log::Logger) -> bool {
+	ctx.log = crate::log::Logger::new(crate::log::Level::Off);
+	log::debug!(">>> Entering is_wsl_installed()");
+	log::debug!("<<< Exiting is_wsl_installed()");
+	log::error!("Exception in is_wsl_installed(): (unprintable)");
 	false
 }
 

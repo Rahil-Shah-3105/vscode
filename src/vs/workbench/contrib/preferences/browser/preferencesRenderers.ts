@@ -27,6 +27,7 @@ import { ModelDecorationOptions } from '../../../../editor/common/model/textMode
 import { ILanguageFeaturesService } from '../../../../editor/common/services/languageFeatures.js';
 import { CodeActionKind } from '../../../../editor/contrib/codeAction/common/types.js';
 import * as nls from '../../../../nls.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { ConfigurationTarget, IConfigurationService } from '../../../../platform/configuration/common/configuration.js';
 import { Extensions as ConfigurationExtensions, ConfigurationScope, IConfigurationPropertySchema, IConfigurationRegistry, IRegisteredConfigurationPropertySchema, OVERRIDE_PROPERTY_REGEX, overrideIdentifiersFromKey } from '../../../../platform/configuration/common/configurationRegistry.js';
 import { IContextMenuService } from '../../../../platform/contextview/browser/contextView.js';
@@ -103,12 +104,14 @@ export class UserSettingsRenderer extends Disposable implements IPreferencesRend
 	}
 
 	private onSettingUpdated(setting: ISetting) {
+		consoleObservableLogger.debug(`>>> Entering onSettingUpdated(setting=${setting})`);
 		this.editor.focus();
 		setting = this.getSetting(setting)!;
 		if (setting) {
 			// TODO:@sandy Selection range should be template range
 			this.editor.setSelection(setting.valueRange);
 			this.settingHighlighter.highlight(setting, true);
+			consoleObservableLogger.debug(`<<< Exiting onSettingUpdated(setting=${setting})`);
 		}
 	}
 
@@ -228,12 +231,14 @@ class EditSettingRenderer extends Disposable {
 	}
 
 	private onPositionChanged(positionChangeEvent: ICursorPositionChangedEvent) {
+		consoleObservableLogger.debug(`>>> Entering onPositionChanged(positionChangeEvent=${positionChangeEvent})`);
 		this.editPreferenceWidgetForMouseMove.hide();
 		const settings = this.getSettings(positionChangeEvent.position.lineNumber);
 		if (settings.length) {
 			this.showEditPreferencesWidget(this.editPreferenceWidgetForCursorPosition, settings);
 		} else {
 			this.editPreferenceWidgetForCursorPosition.hide();
+			consoleObservableLogger.debug(`<<< Exiting onPositionChanged(positionChangeEvent=${positionChangeEvent})`);
 		}
 	}
 
@@ -270,11 +275,13 @@ class EditSettingRenderer extends Disposable {
 	}
 
 	private showEditPreferencesWidget(editPreferencesWidget: EditPreferenceWidget<ISetting>, settings: IIndexedSetting[]) {
+		consoleObservableLogger.debug(`>>> Entering showEditPreferencesWidget(editPreferencesWidget=${editPreferencesWidget},settings=${settings})`);
 		const line = settings[0].valueRange.startLineNumber;
 		if (this.editor.getOption(EditorOption.glyphMargin) && this.marginFreeFromOtherDecorations(line)) {
 			editPreferencesWidget.show(line, nls.localize('editTtile', "Edit"), settings);
 			const editPreferenceWidgetToHide = editPreferencesWidget === this.editPreferenceWidgetForCursorPosition ? this.editPreferenceWidgetForMouseMove : this.editPreferenceWidgetForCursorPosition;
 			editPreferenceWidgetToHide.hide();
+			consoleObservableLogger.debug(`<<< Exiting showEditPreferencesWidget(editPreferencesWidget=${editPreferencesWidget},settings=${settings})`);
 		}
 	}
 

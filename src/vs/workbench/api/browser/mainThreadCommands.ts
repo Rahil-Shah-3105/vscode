@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -31,15 +32,20 @@ export class MainThreadCommands implements MainThreadCommandsShape {
 	}
 
 	dispose() {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		this._commandRegistrations.dispose();
 		this._generateCommandsDocumentationRegistration.dispose();
+		consoleObservableLogger.debug('<<< Exiting dispose()');
 	}
 
 	private async _generateCommandsDocumentation(): Promise<void> {
 		const result = await this._proxy.$getContributedCommandMetadata();
+		consoleObservableLogger.debug(`_generateCommandsDocumentation(): result → ${result}`);
 
 		// add local commands
 		const commands = CommandsRegistry.getCommands();
+		consoleObservableLogger.debug(`_generateCommandsDocumentation(): commands → ${commands}`);
+		consoleObservableLogger.debug('>>> Entering _generateCommandsDocumentation()');
 		for (const [id, command] of commands) {
 			if (command.metadata) {
 				result[id] = command.metadata;
@@ -52,34 +58,43 @@ export class MainThreadCommands implements MainThreadCommandsShape {
 			all.push('`' + id + '` - ' + _generateMarkdown(result[id]));
 		}
 		console.log(all.join('\n'));
+		consoleObservableLogger.debug('<<< Exiting _generateCommandsDocumentation()');
 	}
 
 	$registerCommand(id: string): void {
 		this._commandRegistrations.set(
 			id,
 			CommandsRegistry.registerCommand(id, (accessor, ...args) => {
+				consoleObservableLogger.debug(`>>> Entering $registerCommand(id=${id})`);
 				return this._proxy.$executeContributedCommand(id, ...args).then(result => {
 					return revive(result);
+				consoleObservableLogger.debug(`<<< Exiting $registerCommand(id=${id})`);
 				});
 			})
 		);
 	}
 
 	$unregisterCommand(id: string): void {
+		consoleObservableLogger.debug(`>>> Entering $unregisterCommand(id=${id})`);
 		this._commandRegistrations.deleteAndDispose(id);
+		consoleObservableLogger.debug(`<<< Exiting $unregisterCommand(id=${id})`);
 	}
 
 	$fireCommandActivationEvent(id: string): void {
 		const activationEvent = `onCommand:${id}`;
 		if (!this._extensionService.activationEventIsDone(activationEvent)) {
+			consoleObservableLogger.debug(`>>> Entering $fireCommandActivationEvent(id=${id})`);
 			// this is NOT awaited because we only use it as drive-by-activation
 			// for commands that are already known inside the extension host
 			this._extensionService.activateByEvent(activationEvent);
+			consoleObservableLogger.debug(`<<< Exiting $fireCommandActivationEvent(id=${id})`);
 		}
 	}
 
 	async $executeCommand<T>(id: string, args: unknown[] | SerializableObjectWithBuffers<unknown[]>, retry: boolean): Promise<T | undefined> {
 		if (args instanceof SerializableObjectWithBuffers) {
+			consoleObservableLogger.debug(`>>> Entering $executeCommand(id=${id},args=${args},retry=${retry})`);
+			consoleObservableLogger.debug(`<<< Exiting $executeCommand(id=${id},args=${args},retry=${retry})`);
 			args = args.value;
 		}
 		for (let i = 0; i < args.length; i++) {
@@ -93,6 +108,8 @@ export class MainThreadCommands implements MainThreadCommandsShape {
 	}
 
 	$getCommands(): Promise<string[]> {
+		consoleObservableLogger.debug('>>> Entering $getCommands()');
+		consoleObservableLogger.debug('<<< Exiting $getCommands()');
 		return Promise.resolve([...CommandsRegistry.getCommands().keys()]);
 	}
 }
@@ -101,6 +118,8 @@ export class MainThreadCommands implements MainThreadCommandsShape {
 
 function _generateMarkdown(description: string | Dto<ICommandMetadata> | ICommandMetadata): string {
 	if (typeof description === 'string') {
+		consoleObservableLogger.debug(`>>> Entering _generateMarkdown(description=${description})`);
+		consoleObservableLogger.debug(`<<< Exiting _generateMarkdown(description=${description})`);
 		return description;
 	} else {
 		const descriptionString = isString(description.description)
@@ -108,6 +127,7 @@ function _generateMarkdown(description: string | Dto<ICommandMetadata> | IComman
 			// Our docs website is in English, so keep the original here.
 			: description.description.original;
 		const parts = [descriptionString];
+		consoleObservableLogger.debug(`_generateMarkdown(description=${description}): descriptionString → ${descriptionString}`);
 		parts.push('\n\n');
 		if (description.args) {
 			for (const arg of description.args) {

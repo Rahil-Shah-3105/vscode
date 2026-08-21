@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -30,33 +31,42 @@ export class WordContextKey {
 	}
 
 	dispose(): void {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		this._configListener.dispose();
 		this._selectionListener?.dispose();
 		this._ckAtEnd.reset();
+		consoleObservableLogger.debug('<<< Exiting dispose()');
 	}
 
 	private _update(): void {
 		// only update this when tab completions are enabled
 		const enabled = this._editor.getOption(EditorOption.tabCompletion) === 'on';
+		consoleObservableLogger.debug(`_update(): enabled → ${enabled}`);
+		consoleObservableLogger.debug('>>> Entering _update()');
 		if (this._enabled === enabled) {
 			return;
 		}
 		this._enabled = enabled;
 
+		consoleObservableLogger.debug(`_update(): this._enabled → ${this._enabled}`);
 		if (this._enabled) {
 			const checkForWordEnd = () => {
+				consoleObservableLogger.debug('>>> Entering checkForWordEnd()');
 				if (!this._editor.hasModel()) {
 					this._ckAtEnd.set(false);
 					return;
 				}
 				const model = this._editor.getModel();
+				consoleObservableLogger.debug(`checkForWordEnd(): model → ${model}`);
 				const selection = this._editor.getSelection();
+				consoleObservableLogger.debug(`checkForWordEnd(): selection → ${selection}`);
 				const word = model.getWordAtPosition(selection.getStartPosition());
 				if (!word) {
 					this._ckAtEnd.set(false);
 					return;
 				}
 				this._ckAtEnd.set(word.endColumn === selection.getStartPosition().column && selection.getStartPosition().lineNumber === selection.getEndPosition().lineNumber);
+				consoleObservableLogger.debug(`checkForWordEnd(): word → ${word}`);
 			};
 			this._selectionListener = this._editor.onDidChangeCursorSelection(checkForWordEnd);
 			checkForWordEnd();
@@ -65,6 +75,7 @@ export class WordContextKey {
 			this._ckAtEnd.reset();
 			this._selectionListener.dispose();
 			this._selectionListener = undefined;
+			consoleObservableLogger.debug(`_update(): this._selectionListener → ${this._selectionListener}`);
 		}
 	}
 }

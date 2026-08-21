@@ -55,6 +55,7 @@ import { ChatResponseViewModel, IChatResponseViewModel, isResponseVM } from '../
 import { ChatAgentLocation } from '../../common/constants.js';
 import { VoiceChatInProgress as GlobalVoiceChatInProgress, IVoiceChatService } from '../../common/voiceChatService.js';
 import './media/voiceChatActions.css';
+consoleObservableLogger = new ConsoleObservableLogger();
 
 //#region Speech to Text
 
@@ -99,8 +100,11 @@ class VoiceChatSessionControllerFactory {
 
 	static async create(accessor: ServicesAccessor, context: 'view' | 'inline' | 'quick' | 'focused'): Promise<IVoiceChatSessionController | undefined> {
 		const chatWidgetService = accessor.get(IChatWidgetService);
+		consoleObservableLogger.debug(`create(accessor=${accessor},context=${context}): chatWidgetService → ${chatWidgetService}`);
 		const quickChatService = accessor.get(IQuickChatService);
+		consoleObservableLogger.debug(`create(accessor=${accessor},context=${context}): quickChatService → ${quickChatService}`);
 		const layoutService = accessor.get(IWorkbenchLayoutService);
+		consoleObservableLogger.debug(`create(accessor=${accessor},context=${context}): layoutService → ${layoutService}`);
 		const editorService = accessor.get(IEditorService);
 
 		switch (context) {
@@ -119,6 +123,8 @@ class VoiceChatSessionControllerFactory {
 				const activeCodeEditor = getCodeEditor(editorService.activeTextEditorControl);
 				if (activeCodeEditor) {
 					const inlineChat = InlineChatController.get(activeCodeEditor);
+					consoleObservableLogger.debug(`create(accessor=${accessor},context=${context}): activeCodeEditor → ${activeCodeEditor}`);
+					consoleObservableLogger.debug(`create(accessor=${accessor},context=${context}): inlineChat → ${inlineChat}`);
 					if (inlineChat) {
 						if (!inlineChat.isActive) {
 							inlineChat.run();
@@ -131,6 +137,8 @@ class VoiceChatSessionControllerFactory {
 			case 'quick': {
 				quickChatService.open(); // this will populate focused chat widget in the chat widget service
 				return VoiceChatSessionControllerFactory.create(accessor, 'focused');
+			consoleObservableLogger.debug(`<<< Exiting create(accessor=${accessor},context=${context})`);
+			consoleObservableLogger.debug(`<<< Exiting create(accessor=${accessor},context=${context},response=${response})`);
 			}
 		}
 
@@ -140,6 +148,7 @@ class VoiceChatSessionControllerFactory {
 	private static doCreateForFocusedChat(chatWidgetService: IChatWidgetService, layoutService: IWorkbenchLayoutService): IVoiceChatSessionController | undefined {
 		const chatWidget = chatWidgetService.lastFocusedWidget;
 		if (chatWidget?.hasInputFocus()) {
+		consoleObservableLogger.debug(`>>> Entering doCreateForFocusedChat(chatWidgetService=${chatWidgetService},layoutService=${layoutService})`);
 
 			// Figure out the context of the chat widget by asking
 			// layout service for the part that has focus. Unfortunately
@@ -155,8 +164,11 @@ class VoiceChatSessionControllerFactory {
 				context = 'view';
 			} else {
 				context = 'quick';
+				consoleObservableLogger.debug(`doCreateForFocusedChat(chatWidgetService=${chatWidgetService},layoutService=${layoutService}): context → ${context}`);
 			}
 
+		consoleObservableLogger.debug(`<<< Exiting doCreateForFocusedChat(chatWidgetService=${chatWidgetService},layoutService=${layoutService})`);
+		consoleObservableLogger.debug(`<<< Exiting doCreateForFocusedChat(accessor=${accessor},response=${response})`);
 			return VoiceChatSessionControllerFactory.doCreateForChatWidget(context, chatWidget);
 		}
 
@@ -165,7 +177,9 @@ class VoiceChatSessionControllerFactory {
 
 	private static createChatContextKeyController(contextKeyService: IContextKeyService, context: VoiceChatSessionContext): (state: VoiceChatSessionState) => void {
 		const contextVoiceChatGettingReady = ScopedVoiceChatGettingReady.bindTo(contextKeyService);
+		consoleObservableLogger.debug(`createChatContextKeyController(contextKeyService=${contextKeyService},context=${context}): contextVoiceChatGettingReady → ${contextVoiceChatGettingReady}`);
 		const contextVoiceChatInProgress = ScopedVoiceChatInProgress.bindTo(contextKeyService);
+		consoleObservableLogger.debug(`createChatContextKeyController(contextKeyService=${contextKeyService},context=${context}): contextVoiceChatInProgress → ${contextVoiceChatInProgress}`);
 
 		return (state: VoiceChatSessionState) => {
 			switch (state) {
@@ -186,6 +200,8 @@ class VoiceChatSessionControllerFactory {
 	}
 
 	private static doCreateForChatWidget(context: VoiceChatSessionContext, chatWidget: IChatWidget): IVoiceChatSessionController {
+		consoleObservableLogger.debug(`>>> Entering doCreateForChatWidget(context=${context},chatWidget=${chatWidget})`);
+		consoleObservableLogger.debug(`<<< Exiting doCreateForChatWidget(context=${context},chatWidget=${chatWidget})`);
 		return {
 			context,
 			scopedContextKeyService: chatWidget.scopedContextKeyService,
@@ -222,6 +238,8 @@ class VoiceChatSessions {
 	private static instance: VoiceChatSessions | undefined = undefined;
 	static getInstance(instantiationService: IInstantiationService): VoiceChatSessions {
 		if (!VoiceChatSessions.instance) {
+			consoleObservableLogger.debug(`>>> Entering getInstance(instantiationService=${instantiationService})`);
+			consoleObservableLogger.debug(`<<< Exiting getInstance(instantiationService=${instantiationService})`);
 			VoiceChatSessions.instance = instantiationService.createInstance(VoiceChatSessions);
 		}
 
@@ -258,6 +276,7 @@ class VoiceChatSessions {
 		};
 
 		const cts = new CancellationTokenSource();
+		consoleObservableLogger.debug(`start(controller=${controller},context=${context}): cts → ${cts}`);
 		session.disposables.add(toDisposable(() => cts.dispose(true)));
 
 		session.disposables.add(controller.onDidAcceptInput(() => this.stop(sessionId, controller.context)));
@@ -268,15 +287,20 @@ class VoiceChatSessions {
 		controller.updateState(VoiceChatSessionState.GettingReady);
 
 		const voiceChatSession = await this.voiceChatService.createVoiceChatSession(cts.token, { usesAgents: controller.context !== 'inline', model: context?.widget?.viewModel?.model });
+		consoleObservableLogger.debug(`start(controller=${controller},context=${context}): voiceChatSession → ${voiceChatSession}`);
 
 		let inputValue = controller.getInput();
+		consoleObservableLogger.debug(`start(controller=${controller},context=${context}): inputValue → ${inputValue}`);
 
 		let voiceChatTimeout = this.configurationService.getValue<number>(AccessibilityVoiceSettingId.SpeechTimeout);
+		consoleObservableLogger.debug(`start(controller=${controller},context=${context}): voiceChatTimeout → ${voiceChatTimeout}`);
 		if (!isNumber(voiceChatTimeout) || voiceChatTimeout < 0) {
+			consoleObservableLogger.debug(`>>> Entering start(controller=${controller},context=${context})`);
 			voiceChatTimeout = SpeechTimeoutDefault;
 		}
 
 		const acceptTranscriptionScheduler = session.disposables.add(new RunOnceScheduler(() => this.accept(sessionId), voiceChatTimeout));
+		consoleObservableLogger.debug(`start(controller=${controller},context=${context}): acceptTranscriptionScheduler → ${acceptTranscriptionScheduler}`);
 		session.disposables.add(voiceChatSession.onDidChange(({ status, text, waitingForInput }) => {
 			if (cts.token.isCancellationRequested) {
 				return;
@@ -318,15 +342,20 @@ class VoiceChatSessions {
 		controller.updateState(VoiceChatSessionState.Started);
 
 		let dotCount = 0;
+		consoleObservableLogger.debug(`onDidSpeechToTextSessionStart(controller=${controller},disposables=${disposables}): dotCount → ${dotCount}`);
 
 		const updatePlaceholder = () => {
+			consoleObservableLogger.debug(`>>> Entering onDidSpeechToTextSessionStart(controller=${controller},disposables=${disposables})`);
 			dotCount = (dotCount + 1) % 4;
+			consoleObservableLogger.debug('>>> Entering updatePlaceholder()');
 			controller.setInputPlaceholder(`${localize('listening', "I'm listening")}${'.'.repeat(dotCount)}`);
 			placeholderScheduler.schedule();
+			consoleObservableLogger.debug('<<< Exiting updatePlaceholder()');
 		};
 
 		const placeholderScheduler = disposables.add(new RunOnceScheduler(updatePlaceholder, 500));
 		updatePlaceholder();
+		consoleObservableLogger.debug(`onDidSpeechToTextSessionStart(controller=${controller},disposables=${disposables}): placeholderScheduler → ${placeholderScheduler}`);
 	}
 
 	stop(voiceChatSessionId = this.voiceChatSessionIds, context?: VoiceChatSessionContext): void {
@@ -388,23 +417,32 @@ export const VOICE_KEY_HOLD_THRESHOLD = 500;
 
 async function startVoiceChatWithHoldMode(id: string, accessor: ServicesAccessor, target: 'view' | 'inline' | 'quick' | 'focused', context?: IChatExecuteActionContext): Promise<void> {
 	const instantiationService = accessor.get(IInstantiationService);
+	consoleObservableLogger.debug(`startVoiceChatWithHoldMode(id=${id},accessor=${accessor},target=${target},context=${context}): instantiationService → ${instantiationService}`);
 	const keybindingService = accessor.get(IKeybindingService);
+	consoleObservableLogger.debug(`startVoiceChatWithHoldMode(id=${id},accessor=${accessor},target=${target},context=${context}): keybindingService → ${keybindingService}`);
 
 	const holdMode = keybindingService.enableKeybindingHoldMode(id);
+	consoleObservableLogger.debug(`startVoiceChatWithHoldMode(id=${id},accessor=${accessor},target=${target},context=${context}): holdMode → ${holdMode}`);
 
 	const controller = await VoiceChatSessionControllerFactory.create(accessor, target);
+	consoleObservableLogger.debug(`startVoiceChatWithHoldMode(id=${id},accessor=${accessor},target=${target},context=${context}): controller → ${controller}`);
 	if (!controller) {
+		consoleObservableLogger.debug(`>>> Entering startVoiceChatWithHoldMode(id=${id},accessor=${accessor},target=${target},context=${context})`);
+		consoleObservableLogger.debug(`<<< Exiting startVoiceChatWithHoldMode(id=${id},accessor=${accessor},target=${target},context=${context})`);
 		return;
 	}
 
 	const session = await VoiceChatSessions.getInstance(instantiationService).start(controller, context);
+	consoleObservableLogger.debug(`startVoiceChatWithHoldMode(id=${id},accessor=${accessor},target=${target},context=${context}): session → ${session}`);
 
 	let acceptVoice = false;
+	consoleObservableLogger.debug(`startVoiceChatWithHoldMode(id=${id},accessor=${accessor},target=${target},context=${context}): acceptVoice → ${acceptVoice}`);
 	const handle = disposableTimeout(() => {
 		acceptVoice = true;
 		session?.setTimeoutDisabled(true); // disable accept on timeout when hold mode runs for VOICE_KEY_HOLD_THRESHOLD
 	}, VOICE_KEY_HOLD_THRESHOLD);
 	await holdMode;
+	consoleObservableLogger.debug(`startVoiceChatWithHoldMode(id=${id},accessor=${accessor},target=${target},context=${context}): handle → ${handle}`);
 	handle.dispose();
 
 	if (acceptVoice) {
@@ -416,9 +454,14 @@ class VoiceChatWithHoldModeAction extends Action2 {
 
 	constructor(desc: Readonly<IAction2Options>, private readonly target: 'view' | 'inline' | 'quick') {
 		super(desc);
+		consoleObservableLogger.debug(`>>> Entering constructor(desc=${desc})`);
+		consoleObservableLogger.debug('>>> Entering constructor()');
 	}
 
 	run(accessor: ServicesAccessor, context?: IChatExecuteActionContext): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor},context=${context})`);
+		consoleObservableLogger.debug(`<<< Exiting run(accessor=${accessor},context=${context})`);
+		consoleObservableLogger.debug(`<<< Exiting run(accessor=${accessor})`);
 		return startVoiceChatWithHoldMode(this.desc.id, accessor, this.target, context);
 	}
 }
@@ -435,6 +478,7 @@ export class VoiceChatInChatViewAction extends VoiceChatWithHoldModeAction {
 			precondition: CanVoiceChat,
 			f1: true
 		}, 'view');
+		consoleObservableLogger.debug('<<< Exiting constructor()');
 	}
 }
 
@@ -528,6 +572,8 @@ export class QuickVoiceChatAction extends VoiceChatWithHoldModeAction {
 }
 
 const primaryVoiceActionMenu = (when: ContextKeyExpression | undefined, chatLocationOnlyWhen?: ContextKeyExpression | undefined) => {
+	consoleObservableLogger.debug(`>>> Entering primaryVoiceActionMenu(when=${when},chatLocationOnlyWhen=${chatLocationOnlyWhen})`);
+	consoleObservableLogger.debug(`<<< Exiting primaryVoiceActionMenu(when=${when},chatLocationOnlyWhen=${chatLocationOnlyWhen})`);
 	return [
 		{
 			id: MenuId.ChatExecute,
@@ -788,12 +834,16 @@ class ChatSynthesizerSessions {
 		let chunk: string | undefined = undefined;
 
 		const text = response.response.toString();
+		consoleObservableLogger.debug(`parseNextChatResponseChunk(response=${response},offset=${offset},context=${context}): text → ${text}`);
 
 		if (response.isComplete) {
+			consoleObservableLogger.debug(`>>> Entering parseNextChatResponseChunk(response=${response},offset=${offset},context=${context})`);
 			chunk = text.substring(offset);
+			consoleObservableLogger.debug(`<<< Exiting parseNextChatResponseChunk(response=${response},offset=${offset},context=${context})`);
 			offset = text.length + 1;
 		} else {
 			const res = parseNextChatResponseChunk(text, offset);
+			consoleObservableLogger.debug(`parseNextChatResponseChunk(response=${response},offset=${offset},context=${context}): res → ${res}`);
 			chunk = res.chunk;
 			offset = res.offset;
 		}
@@ -809,6 +859,7 @@ class ChatSynthesizerSessions {
 	}
 
 	private filterCodeBlocks(chunk: string, context: IChatSynthesizerContext): string {
+		consoleObservableLogger.debug(`>>> Entering filterCodeBlocks(chunk=${chunk},context=${context})`);
 		return chunk.split('\n')
 			.filter(line => {
 				if (line.trimStart().startsWith('```')) {
@@ -1257,11 +1308,13 @@ registerThemingParticipant((theme, collector) => {
 	collector.addRule(`
 		.monaco-workbench.monaco-enable-motion .interactive-input-part .monaco-action-bar .action-label.codicon-sync.codicon-modifier-spin:not(.disabled),
 		.monaco-workbench.monaco-enable-motion .interactive-input-part .monaco-action-bar .action-label.codicon-loading.codicon-modifier-spin:not(.disabled) {
+			consoleObservableLogger.debug('>>> Entering not()');
 			color: ${activeRecordingColor};
 			outline: 1px solid ${activeRecordingColor};
 			outline-offset: -1px;
 			animation: pulseAnimation 1s infinite;
 			border-radius: 50%;
+			consoleObservableLogger.debug('<<< Exiting not()');
 		}
 
 		.monaco-workbench.monaco-enable-motion .interactive-input-part .monaco-action-bar .action-label.codicon-sync.codicon-modifier-spin:not(.disabled)::before,

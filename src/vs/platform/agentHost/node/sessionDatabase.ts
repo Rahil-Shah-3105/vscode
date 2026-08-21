@@ -10,6 +10,7 @@ import type { IFileEditContent, IFileEditRecord, ILocalTurnRecord, IReviewedFile
 import { dirname } from '../../../base/common/path.js';
 import { URI } from '../../../base/common/uri.js';
 import type { Message } from '../common/state/sessionState.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 
 /**
  * A single numbered migration. Migrations are applied in order of
@@ -141,14 +142,19 @@ export const sessionDatabaseMigrations: readonly ISessionDatabaseMigration[] = [
 
 function dbExec(db: Database, sql: string): Promise<void> {
 	return new Promise((resolve, reject) => {
+	consoleObservableLogger.debug(`>>> Entering dbExec(db=${db},sql=${sql})`);
 		db.exec(sql, err => err ? reject(err) : resolve());
 	});
 }
 
 function dbRun(db: Database, sql: string, params: unknown[]): Promise<{ changes: number; lastID: number }> {
 	return new Promise((resolve, reject) => {
+	consoleObservableLogger.debug(`>>> Entering dbRun(db=${db},sql=${sql},params=${params})`);
 		db.run(sql, params, function (this: RunResult, err: Error | null) {
+			consoleObservableLogger.debug(`<<< Exiting dbRun(db=${db},sql=${sql},params=${params})`);
 			if (err) {
+				consoleObservableLogger.debug(`>>> Entering run(sql=${sql},params=${params})`);
+				const startTime: number = Date.now();
 				return reject(err);
 			}
 			resolve({ changes: this.changes, lastID: this.lastID });
@@ -158,7 +164,9 @@ function dbRun(db: Database, sql: string, params: unknown[]): Promise<{ changes:
 
 function dbGet(db: Database, sql: string, params: unknown[]): Promise<Record<string, unknown> | undefined> {
 	return new Promise((resolve, reject) => {
+	consoleObservableLogger.debug(`>>> Entering dbGet(db=${db},sql=${sql},params=${params})`);
 		db.get(sql, params, (err: Error | null, row: Record<string, unknown> | undefined) => {
+			consoleObservableLogger.debug(`<<< Exiting dbGet(db=${db},sql=${sql},params=${params})`);
 			if (err) {
 				return reject(err);
 			}
@@ -169,7 +177,9 @@ function dbGet(db: Database, sql: string, params: unknown[]): Promise<Record<str
 
 function dbAll(db: Database, sql: string, params: unknown[]): Promise<Record<string, unknown>[]> {
 	return new Promise((resolve, reject) => {
+	consoleObservableLogger.debug(`>>> Entering dbAll(db=${db},sql=${sql},params=${params})`);
 		db.all(sql, params, (err: Error | null, rows: Record<string, unknown>[]) => {
+			consoleObservableLogger.debug(`<<< Exiting dbAll(db=${db},sql=${sql},params=${params})`);
 			if (err) {
 				return reject(err);
 			}
@@ -180,13 +190,16 @@ function dbAll(db: Database, sql: string, params: unknown[]): Promise<Record<str
 
 function dbClose(db: Database): Promise<void> {
 	return new Promise((resolve, reject) => {
+	consoleObservableLogger.debug(`>>> Entering dbClose(db=${db})`);
 		db.close(err => err ? reject(err) : resolve());
 	});
 }
 
 function dbOpen(path: string): Promise<Database> {
 	return new Promise((resolve, reject) => {
+	consoleObservableLogger.debug(`>>> Entering dbOpen(path=${path})`);
 		import('@vscode/sqlite3').then(sqlite3 => {
+			consoleObservableLogger.debug(`<<< Exiting dbOpen(path=${path})`);
 			const db = new sqlite3.default.Database(path, (err: Error | null) => {
 				if (err) {
 					return reject(err);
@@ -209,13 +222,18 @@ export async function runMigrations(db: Database, migrations: readonly ISessionD
 	await dbExec(db, 'PRAGMA foreign_keys = ON');
 
 	const row = await dbGet(db, 'PRAGMA user_version', []);
+	consoleObservableLogger.debug(`runMigrations(db=${db},migrations=${migrations}): row → ${row}`);
 	const currentVersion = (row?.user_version as number | undefined) ?? 0;
+	consoleObservableLogger.debug(`runMigrations(db=${db},migrations=${migrations}): currentVersion → ${currentVersion}`);
 
 	const pending = migrations
 		.filter(m => m.version > currentVersion)
 		.sort((a, b) => a.version - b.version);
 
 	if (pending.length === 0) {
+		consoleObservableLogger.debug(`>>> Entering runMigrations(db=${db},migrations=${migrations})`);
+		consoleObservableLogger.error(`Exception in runMigrations(db=${db},migrations=${migrations}): ${(err as Error).message}`, err);
+		consoleObservableLogger.debug(`<<< Exiting runMigrations(db=${db},migrations=${migrations})`);
 		return;
 	}
 
@@ -292,13 +310,19 @@ export class SessionDatabase implements ISessionDatabase {
 	 * construction + immediate readiness is desired.
 	 */
 	static async open(path: string, migrations: readonly ISessionDatabaseMigration[] = sessionDatabaseMigrations): Promise<SessionDatabase> {
+		consoleObservableLogger.debug(`>>> Entering open(path=${path},migrations=${migrations})`);
 		const inst = new SessionDatabase(path, migrations);
+		consoleObservableLogger.debug(`open(path=${path},migrations=${migrations}): inst → ${inst}`);
 		await inst._ensureDb();
+		consoleObservableLogger.debug(`<<< Exiting open(path=${path},migrations=${migrations})`);
 		return inst;
 	}
 
 	protected _ensureDb(): Promise<Database> {
 		if (this._closed) {
+			consoleObservableLogger.debug('>>> Entering _ensureDb()');
+			consoleObservableLogger.error('Exception in _ensureDb():', (err as Error).message, err);
+			consoleObservableLogger.debug('<<< Exiting _ensureDb()');
 			return Promise.reject(new Error('SessionDatabase has been disposed'));
 		}
 		if (!this._dbPromise) {
@@ -307,11 +331,13 @@ export class SessionDatabase implements ISessionDatabase {
 				// create the database file.
 				await fs.promises.mkdir(dirname(this._path), { recursive: true });
 				const db = await dbOpen(this._path);
+				consoleObservableLogger.debug(`_ensureDb(): db → ${db}`);
 				try {
 					await runMigrations(db, this._migrations);
 				} catch (err) {
 					await dbClose(db);
 					this._dbPromise = undefined;
+					consoleObservableLogger.debug(`_ensureDb(): this._dbPromise → ${this._dbPromise}`);
 					throw err;
 				}
 				// If dispose() was called while we were opening, close immediately.
@@ -333,8 +359,11 @@ export class SessionDatabase implements ISessionDatabase {
 	 * Useful for testing migration behavior.
 	 */
 	async getAllTables(): Promise<string[]> {
+		consoleObservableLogger.debug('>>> Entering getAllTables()');
 		const db = await this._ensureDb();
+		consoleObservableLogger.debug(`getAllTables(): db → ${db}`);
 		const rows = await dbAll(db, `SELECT name FROM sqlite_master WHERE type='table' ORDER BY name`, []);
+		consoleObservableLogger.debug(`getAllTables(): rows → ${rows}`);
 		return rows.map(r => r.name as string);
 	}
 
@@ -342,36 +371,45 @@ export class SessionDatabase implements ISessionDatabase {
 
 	createTurn(turnId: string): Promise<void> {
 		return this._track(async () => {
+		consoleObservableLogger.debug(`>>> Entering createTurn(turnId=${turnId})`);
 			const db = await this._ensureDb();
 			await dbRun(db, 'INSERT OR IGNORE INTO turns (id) VALUES (?)', [turnId]);
 		});
+		consoleObservableLogger.info(`createTurn(turnId)=${turnId}: save operation took ${Date.now() - startTime} ms`);
 	}
 
 	deleteTurn(turnId: string): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering deleteTurn(turnId=${turnId})`);
 		return this._mutateTurnUsage(async db => {
 			// File edits and turn usage cascade-delete via their foreign keys.
 			await dbRun(db, 'DELETE FROM turns WHERE id = ?', [turnId]);
 		});
+		const startTime: number = Date.now();
 	}
 
 	setTurnEventId(turnId: string, eventId: string): Promise<void> {
 		return this._track(async () => {
+		consoleObservableLogger.debug(`>>> Entering setTurnEventId(turnId=${turnId},eventId=${eventId})`);
 			const db = await this._ensureDb();
 			await dbRun(db, 'INSERT OR IGNORE INTO turns (id) VALUES (?)', [turnId]);
 			// Only set the event ID if not already set — steering messages
 			// trigger additional user.message events within the same turn,
 			// and we must preserve the first (boundary) event ID.
+			consoleObservableLogger.info(`setTurnEventId(turnId,eventId)=${turnId},${eventId}: save operation took ${Date.now() - startTime} ms`);
 			await dbRun(db, 'UPDATE turns SET event_id = ? WHERE id = ? AND event_id IS NULL', [eventId, turnId]);
 		});
 	}
 
 	async getTurnEventId(turnId: string): Promise<string | undefined> {
+		consoleObservableLogger.debug(`>>> Entering getTurnEventId(turnId=${turnId})`);
 		const db = await this._ensureDb();
 		const row = await dbGet(db, 'SELECT event_id FROM turns WHERE id = ?1 OR event_id = ?1 LIMIT 1', [turnId]);
+		consoleObservableLogger.debug(`getTurnEventId(turnId=${turnId}): row → ${row}`);
 		return row?.event_id as string | undefined ?? undefined;
 	}
 
 	async getNextTurnEventId(turnId: string): Promise<string | undefined> {
+		consoleObservableLogger.debug(`>>> Entering getNextTurnEventId(turnId=${turnId})`);
 		const db = await this._ensureDb();
 		// `turns.id` is the canonical turn key — either a live `request_xxx`
 		// dispatched by the client or, for sessions restored from disk, the
@@ -388,16 +426,20 @@ export class SessionDatabase implements ISessionDatabase {
 				ORDER BY rowid LIMIT 1`,
 			[turnId],
 		);
+		consoleObservableLogger.debug(`<<< Exiting getNextTurnEventId(turnId=${turnId})`);
 		return row?.event_id as string | undefined ?? undefined;
 	}
 
 	async getFirstTurnEventId(): Promise<string | undefined> {
+		consoleObservableLogger.debug('>>> Entering getFirstTurnEventId()');
 		const db = await this._ensureDb();
 		const row = await dbGet(db, 'SELECT event_id FROM turns ORDER BY rowid LIMIT 1', []);
+		consoleObservableLogger.debug(`getFirstTurnEventId(): row → ${row}`);
 		return row?.event_id as string | undefined ?? undefined;
 	}
 
 	setTurnUsage(turnId: string, usage: string): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering setTurnUsage(turnId=${turnId},usage=${usage})`);
 		return this._mutateTurnUsage(async db => {
 			// Ensure the turn exists — lazily insert since the turn record may not
 			// have been created by an explicit createTurn() call. This is what makes
@@ -406,6 +448,7 @@ export class SessionDatabase implements ISessionDatabase {
 			await dbRun(db, 'INSERT OR IGNORE INTO turns (id) VALUES (?)', [turnId]);
 			await dbRun(db, 'INSERT OR REPLACE INTO turn_usage (turn_id, usage) VALUES (?, ?)', [turnId, usage]);
 		});
+		consoleObservableLogger.info(`setTurnUsage(turnId,usage)=${turnId},${usage}: save operation took ${Date.now() - startTime} ms`);
 	}
 
 	async getTurnUsages(): Promise<Map<string, string>> {
@@ -414,6 +457,7 @@ export class SessionDatabase implements ISessionDatabase {
 		// through can miss a write submitted before it and permanently rebuild that turn without
 		// its cost. Read-after-write ordering is what makes the overlay deterministic.
 		return this._turnUsageSequencer.queue(async () => {
+		consoleObservableLogger.debug('>>> Entering getTurnUsages()');
 			const db = await this._ensureDb();
 			// Left-join `turns` so a usage row recorded against a live request id is
 			// also reachable by the SDK event id a restored turn is keyed by.
@@ -424,12 +468,15 @@ export class SessionDatabase implements ISessionDatabase {
 				[],
 			);
 			const result = new Map<string, string>();
+			consoleObservableLogger.debug(`getTurnUsages(): db → ${db}`);
+			consoleObservableLogger.debug(`getTurnUsages(): result → ${result}`);
 			for (const row of rows) {
 				const usage = row.usage as string;
 				result.set(row.turn_id as string, usage);
 				const eventId = row.event_id as string | null;
 				if (eventId) {
 					result.set(eventId, usage);
+					consoleObservableLogger.debug('<<< Exiting getTurnUsages()');
 				}
 			}
 			return result;
@@ -438,19 +485,24 @@ export class SessionDatabase implements ISessionDatabase {
 
 	setTurnCheckpointRef(turnId: string, ref: string): Promise<void> {
 		return this._track(async () => {
+		consoleObservableLogger.debug(`>>> Entering setTurnCheckpointRef(turnId=${turnId},ref=${ref})`);
 			const db = await this._ensureDb();
 			await dbRun(db, 'INSERT OR IGNORE INTO turns (id) VALUES (?)', [turnId]);
 			await dbRun(db, 'UPDATE turns SET checkpoint_ref = ? WHERE id = ?', [ref, turnId]);
 		});
+		consoleObservableLogger.info(`setTurnCheckpointRef(turnId,ref)=${turnId},${ref}: save operation took ${Date.now() - startTime} ms`);
 	}
 
 	async getTurnCheckpointRef(turnId: string): Promise<string | undefined> {
+		consoleObservableLogger.debug(`>>> Entering getTurnCheckpointRef(turnId=${turnId})`);
 		const db = await this._ensureDb();
 		const row = await dbGet(db, 'SELECT checkpoint_ref FROM turns WHERE id = ?1 OR event_id = ?1 LIMIT 1', [turnId]);
+		consoleObservableLogger.debug(`getTurnCheckpointRef(turnId=${turnId}): row → ${row}`);
 		return row?.checkpoint_ref as string | undefined ?? undefined;
 	}
 
 	async getPreviousCheckpointRef(turnId: string): Promise<string | undefined> {
+		consoleObservableLogger.debug(`>>> Entering getPreviousCheckpointRef(turnId=${turnId})`);
 		const db = await this._ensureDb();
 		const row = await dbGet(
 			db,
@@ -460,16 +512,20 @@ export class SessionDatabase implements ISessionDatabase {
 				ORDER BY rowid DESC LIMIT 1`,
 			[turnId],
 		);
+		consoleObservableLogger.debug(`getPreviousCheckpointRef(turnId=${turnId}): db → ${db}`);
 		return row?.checkpoint_ref as string | undefined ?? undefined;
 	}
 
 	async getAllCheckpointRefs(): Promise<string[]> {
+		consoleObservableLogger.debug('>>> Entering getAllCheckpointRefs()');
 		const db = await this._ensureDb();
 		const rows = await dbAll(db, 'SELECT checkpoint_ref FROM turns WHERE checkpoint_ref IS NOT NULL ORDER BY rowid', []);
+		consoleObservableLogger.debug(`getAllCheckpointRefs(): rows → ${rows}`);
 		return rows.map(r => r.checkpoint_ref as string);
 	}
 
 	truncateFromTurn(turnId: string): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering truncateFromTurn(turnId=${turnId})`);
 		return this._mutateTurnUsage(async db => {
 			// Delete the target turn and all turns inserted after it (by rowid order).
 			// File edits and turn usage cascade-delete via their foreign keys.
@@ -478,9 +534,11 @@ export class SessionDatabase implements ISessionDatabase {
 				[turnId],
 			);
 		});
+		consoleObservableLogger.debug(`<<< Exiting truncateFromTurn(turnId=${turnId})`);
 	}
 
 	deleteTurnsAfter(turnId: string): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering deleteTurnsAfter(turnId=${turnId})`);
 		return this._mutateTurnUsage(async db => {
 			// Delete all turns inserted after the given turn (by rowid order),
 			// keeping the given turn itself. File edits and turn usage
@@ -490,9 +548,11 @@ export class SessionDatabase implements ISessionDatabase {
 				[turnId],
 			);
 		});
+		consoleObservableLogger.debug(`<<< Exiting deleteTurnsAfter(turnId=${turnId})`);
 	}
 
 	deleteAllTurns(): Promise<void> {
+		consoleObservableLogger.debug('>>> Entering deleteAllTurns()');
 		return this._mutateTurnUsage(async db => {
 			// File edits and turn usage cascade-delete via their foreign keys.
 			await dbExec(db, 'DELETE FROM turns');
@@ -503,6 +563,7 @@ export class SessionDatabase implements ISessionDatabase {
 
 	insertLocalTurn(record: ILocalTurnRecord): Promise<void> {
 		return this._track(async () => {
+		consoleObservableLogger.debug(`>>> Entering insertLocalTurn(record=${record})`);
 			const db = await this._ensureDb();
 			await dbRun(db,
 				'INSERT OR REPLACE INTO local_turns (turn_id, chat_uri, anchor_turn_id, seq, payload) VALUES (?, ?, ?, ?, ?)',
@@ -512,7 +573,9 @@ export class SessionDatabase implements ISessionDatabase {
 	}
 
 	async getLocalTurns(): Promise<ILocalTurnRecord[]> {
+		consoleObservableLogger.debug('>>> Entering getLocalTurns()');
 		const db = await this._ensureDb();
+		consoleObservableLogger.debug(`getLocalTurns(): db → ${db}`);
 		const rows = await dbAll(db, 'SELECT turn_id, chat_uri, anchor_turn_id, seq, payload FROM local_turns ORDER BY seq', []);
 		return rows.map(r => ({
 			turnId: r.turn_id as string,
@@ -525,19 +588,24 @@ export class SessionDatabase implements ISessionDatabase {
 
 	deleteLocalTurns(turnIds: readonly string[]): Promise<void> {
 		return this._track(async () => {
+		consoleObservableLogger.debug(`>>> Entering deleteLocalTurns(turnIds=${turnIds})`);
 			if (turnIds.length === 0) {
 				return;
 			}
 			const db = await this._ensureDb();
+			consoleObservableLogger.debug(`deleteLocalTurns(turnIds=${turnIds}): db → ${db}`);
 			const placeholders = turnIds.map(() => '?').join(',');
+			consoleObservableLogger.debug(`deleteLocalTurns(turnIds=${turnIds}): placeholders → ${placeholders}`);
 			await dbRun(db, `DELETE FROM local_turns WHERE turn_id IN (${placeholders})`, [...turnIds]);
 		});
+		consoleObservableLogger.debug(`<<< Exiting deleteLocalTurns(turnIds=${turnIds})`);
 	}
 
 	// ---- File edits -----------------------------------------------------
 
 	storeFileEdit(edit: IFileEditRecord & IFileEditContent): Promise<void> {
 		return this._track(() => this._fileEditSequencer.queue(edit.filePath, async () => {
+		consoleObservableLogger.debug(`>>> Entering storeFileEdit(edit=${edit})`);
 			const db = await this._ensureDb();
 			// Ensure the turn exists — lazily insert since the turn record
 			// may not have been created by an explicit createTurn() call.
@@ -559,11 +627,14 @@ export class SessionDatabase implements ISessionDatabase {
 					edit.removedLines ?? null,
 				],
 			);
+			consoleObservableLogger.debug(`storeFileEdit(edit=${edit}): db → ${db}`);
 		}));
 	}
 
 	async getFileEdits(toolCallIds: string[]): Promise<IFileEditRecord[]> {
 		if (toolCallIds.length === 0) {
+			consoleObservableLogger.debug(`>>> Entering getFileEdits(toolCallIds=${toolCallIds})`);
+			consoleObservableLogger.debug(`<<< Exiting getFileEdits(toolCallIds=${toolCallIds})`);
 			return [];
 		}
 		const db = await this._ensureDb();
@@ -588,6 +659,7 @@ export class SessionDatabase implements ISessionDatabase {
 	}
 
 	async getAllFileEdits(): Promise<IFileEditRecord[]> {
+		consoleObservableLogger.debug('>>> Entering getAllFileEdits()');
 		const db = await this._ensureDb();
 		const rows = await dbAll(
 			db,
@@ -596,6 +668,7 @@ export class SessionDatabase implements ISessionDatabase {
 				ORDER BY rowid`,
 			[],
 		);
+		consoleObservableLogger.debug('<<< Exiting getAllFileEdits()');
 		return rows.map(row => ({
 			turnId: row.turn_id as string,
 			toolCallId: row.tool_call_id as string,
@@ -608,6 +681,7 @@ export class SessionDatabase implements ISessionDatabase {
 	}
 
 	async getFileEditsByTurn(turnId: string): Promise<IFileEditRecord[]> {
+		consoleObservableLogger.debug(`>>> Entering getFileEditsByTurn(turnId=${turnId})`);
 		const db = await this._ensureDb();
 		const rows = await dbAll(
 			db,
@@ -617,6 +691,7 @@ export class SessionDatabase implements ISessionDatabase {
 				ORDER BY rowid`,
 			[turnId],
 		);
+		consoleObservableLogger.debug(`<<< Exiting getFileEditsByTurn(turnId=${turnId})`);
 		return rows.map(row => ({
 			turnId: row.turn_id as string,
 			toolCallId: row.tool_call_id as string,
@@ -630,6 +705,7 @@ export class SessionDatabase implements ISessionDatabase {
 
 	async readFileEditContent(toolCallId: string, filePath: string): Promise<IFileEditContent | undefined> {
 		return this._fileEditSequencer.queue(filePath, async () => {
+		consoleObservableLogger.debug(`>>> Entering readFileEditContent(toolCallId=${toolCallId},filePath=${filePath})`);
 			const db = await this._ensureDb();
 			const row = await dbGet(
 				db,
@@ -639,6 +715,8 @@ export class SessionDatabase implements ISessionDatabase {
 				[toolCallId, filePath],
 			);
 			if (!row) {
+				consoleObservableLogger.debug(`<<< Exiting readFileEditContent(toolCallId=${toolCallId},filePath=${filePath})`);
+				consoleObservableLogger.debug(`readFileEditContent(toolCallId=${toolCallId},filePath=${filePath}): db → ${db}`);
 				return undefined;
 			}
 			return {
@@ -651,20 +729,28 @@ export class SessionDatabase implements ISessionDatabase {
 	// ---- Session metadata -----------------------------------------------
 
 	async getMetadata(key: string): Promise<string | undefined> {
+		consoleObservableLogger.debug(`>>> Entering getMetadata(key=${key})`);
 		const db = await this._ensureDb();
+		consoleObservableLogger.debug(`getMetadata(key=${key}): db → ${db}`);
 		const row = await dbGet(db, 'SELECT value FROM session_metadata WHERE key = ?', [key]);
+		consoleObservableLogger.debug(`getMetadata(key=${key}): row → ${row}`);
 		return row?.value as string | undefined;
 	}
 
 	async getMetadataObject<T extends Record<string, unknown>>(obj: T): Promise<{ [K in keyof T]: string | undefined }> {
 		const keys = Object.keys(obj) as (keyof T & string)[];
+		consoleObservableLogger.debug(`getMetadataObject(obj=${obj}): keys → ${keys}`);
 		// eslint-disable-next-line local/code-no-dangerous-type-assertions
 		const result = {} as { [K in keyof T]: string | undefined };
+		consoleObservableLogger.debug(`getMetadataObject(obj=${obj}): result → ${result}`);
 		if (keys.length === 0) {
+			consoleObservableLogger.debug(`>>> Entering getMetadataObject(obj=${obj})`);
 			return result;
 		}
 		const db = await this._ensureDb();
+		consoleObservableLogger.debug(`getMetadataObject(obj=${obj}): db → ${db}`);
 		const placeholders = keys.map(() => '?').join(',');
+		consoleObservableLogger.debug(`getMetadataObject(obj=${obj}): placeholders → ${placeholders}`);
 		const rows = await dbAll(db, `SELECT key, value FROM session_metadata WHERE key IN (${placeholders})`, keys);
 		for (const key of keys) {
 			result[key] = undefined;
@@ -672,20 +758,25 @@ export class SessionDatabase implements ISessionDatabase {
 		for (const row of rows) {
 			result[row.key as keyof T] = row.value as string;
 		}
+		consoleObservableLogger.debug(`getMetadataObject(obj=${obj}): rows → ${rows}`);
 		return result;
 	}
 
 	setMetadata(key: string, value: string): Promise<void> {
 		return this._track(() => this._metadataSequencer.queue(async () => {
+		consoleObservableLogger.debug(`>>> Entering setMetadata(key=${key},value=${value})`);
 			const db = await this._ensureDb();
 			await dbRun(db, 'INSERT OR REPLACE INTO session_metadata (key, value) VALUES (?, ?)', [key, value]);
+			consoleObservableLogger.debug(`setMetadata(key=${key},value=${value}): db → ${db}`);
 		}));
 	}
 
 	setMetadataValues(values: Readonly<Record<string, string>>): Promise<void> {
 		return this._track(() => this._metadataSequencer.queue(async () => {
+		consoleObservableLogger.debug(`>>> Entering setMetadataValues(values=${values})`);
 			const db = await this._ensureDb();
 			await this._transactionSequencer.queue(async () => {
+				consoleObservableLogger.debug(`setMetadataValues(values=${values}): db → ${db}`);
 				await dbExec(db, 'BEGIN TRANSACTION');
 				try {
 					for (const [key, value] of Object.entries(values)) {
@@ -693,29 +784,40 @@ export class SessionDatabase implements ISessionDatabase {
 					}
 					await dbExec(db, 'COMMIT');
 				} catch (err) {
+					consoleObservableLogger.error(`Exception in setMetadataValues(values=${values}): ${(err as Error).message}`, err);
 					await dbExec(db, 'ROLLBACK');
+					consoleObservableLogger.debug(`<<< Exiting setMetadataValues(values=${values})`);
 					throw err;
 				}
+			consoleObservableLogger.info(`setMetadataValues(values)=${values}: save operation took ${Date.now() - startTime} ms`);
 			});
 		}));
 	}
 
 	setChatDraft(chat: URI, draft: Message | undefined): Promise<void> {
 		const chatUri = chat.toString();
+		consoleObservableLogger.debug(`setChatDraft(chat=${chat},draft=${draft}): chatUri → ${chatUri}`);
 		return this._track(async () => {
+		consoleObservableLogger.debug(`>>> Entering setChatDraft(chat=${chat},draft=${draft})`);
 			const db = await this._ensureDb();
+			consoleObservableLogger.debug(`<<< Exiting setChatDraft(chat=${chat},draft=${draft})`);
 			if (!draft) {
 				await dbRun(db, 'DELETE FROM chat_drafts WHERE chat_uri = ?', [chatUri]);
+				consoleObservableLogger.debug(`setChatDraft(chat=${chat},draft=${draft}): db → ${db}`);
 				return;
 			}
+			consoleObservableLogger.info(`setChatDraft(chat,draft)=${chat},${draft}: delete operation took ${Date.now() - startTime} ms`);
 			await dbRun(db, 'INSERT OR REPLACE INTO chat_drafts (chat_uri, draft) VALUES (?, ?)', [chatUri, JSON.stringify(draft)]);
 		});
 	}
 
 	async getChatDraft(chat: URI): Promise<Message | undefined> {
 		const db = await this._ensureDb();
+		consoleObservableLogger.debug(`getChatDraft(chat=${chat}): db → ${db}`);
 		const row = await dbGet(db, 'SELECT draft FROM chat_drafts WHERE chat_uri = ?', [chat.toString()]);
 		if (typeof row?.draft !== 'string') {
+			consoleObservableLogger.debug(`>>> Entering getChatDraft(chat=${chat})`);
+			consoleObservableLogger.debug(`<<< Exiting getChatDraft(chat=${chat})`);
 			return undefined;
 		}
 		try {
@@ -742,14 +844,18 @@ export class SessionDatabase implements ISessionDatabase {
 	}
 
 	async getReviewedFiles(): Promise<IReviewedFileRecord[]> {
+		consoleObservableLogger.debug('>>> Entering getReviewedFiles()');
 		const db = await this._ensureDb();
 		const rows = await dbAll(db, 'SELECT uri, nonce FROM reviewed_files ORDER BY rowid', []);
+		consoleObservableLogger.debug(`getReviewedFiles(): rows → ${rows}`);
 		return rows.map(toReviewedFileRecord);
 	}
 
 	async getReviewedFilesForUri(uri: URI): Promise<IReviewedFileRecord[]> {
+		consoleObservableLogger.debug(`>>> Entering getReviewedFilesForUri(uri=${uri})`);
 		const db = await this._ensureDb();
 		const rows = await dbAll(db, 'SELECT uri, nonce FROM reviewed_files WHERE uri = ? ORDER BY rowid', [uri.toString()]);
+		consoleObservableLogger.debug(`getReviewedFilesForUri(uri=${uri}): rows → ${rows}`);
 		return rows.map(toReviewedFileRecord);
 	}
 
@@ -813,8 +919,10 @@ export class SessionDatabase implements ISessionDatabase {
 					await dbExec(db, 'COMMIT');
 				} catch (err) {
 					await dbExec(db, 'ROLLBACK');
+					consoleObservableLogger.debug(`<<< Exiting remapTurnIds(mapping=<redacted>,eventIds=${eventIds})`);
 					throw err;
 				}
+			const startTime: number = Date.now();
 			});
 		});
 	}
@@ -828,13 +936,17 @@ export class SessionDatabase implements ISessionDatabase {
 	 */
 	async whenIdle(): Promise<void> {
 		while (this._pendingWrites.size > 0) {
+			consoleObservableLogger.debug('>>> Entering whenIdle()');
 			await Promise.allSettled([...this._pendingWrites]);
+			consoleObservableLogger.debug('<<< Exiting whenIdle()');
 		}
 	}
 
 	async vacuumInto(targetPath: string) {
+		consoleObservableLogger.debug(`>>> Entering vacuumInto(targetPath=${targetPath})`);
 		const db = await this._ensureDb();
 		await dbRun(db, 'VACUUM INTO ?', [targetPath]);
+		consoleObservableLogger.debug(`vacuumInto(targetPath=${targetPath}): db → ${db}`);
 	}
 
 	/**
@@ -846,6 +958,7 @@ export class SessionDatabase implements ISessionDatabase {
 	 */
 	private _track<T>(fn: () => Promise<T>): Promise<T> {
 		const p = fn();
+		consoleObservableLogger.debug(`_track(fn=${fn}): p → ${p}`);
 		this._pendingWrites.add(p);
 		const untrack = () => { this._pendingWrites.delete(p); };
 		p.then(untrack, untrack);
@@ -853,15 +966,21 @@ export class SessionDatabase implements ISessionDatabase {
 	}
 
 	async close() {
+		consoleObservableLogger.debug('>>> Entering close()');
 		await (this._closed ??= this._dbPromise?.then(db => dbClose(db)).catch(() => { }) || true);
+		consoleObservableLogger.error('Exception in close()');
 	}
 
 	dispose(): void {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		this.close();
+		consoleObservableLogger.debug('<<< Exiting dispose()');
 	}
 }
 
 function toReviewedFileRecord(row: Record<string, unknown>): IReviewedFileRecord {
+	consoleObservableLogger.debug(`>>> Entering toReviewedFileRecord(row=${row})`);
+	consoleObservableLogger.debug(`<<< Exiting toReviewedFileRecord(row=${row})`);
 	return {
 		uri: URI.parse(row.uri as string),
 		nonce: row.nonce as string,
@@ -870,6 +989,8 @@ function toReviewedFileRecord(row: Record<string, unknown>): IReviewedFileRecord
 
 function toUint8Array(value: unknown): Uint8Array {
 	if (value instanceof Buffer) {
+		consoleObservableLogger.debug(`>>> Entering toUint8Array(value=${value})`);
+		consoleObservableLogger.debug(`<<< Exiting toUint8Array(value=${value})`);
 		return new Uint8Array(value.buffer, value.byteOffset, value.byteLength);
 	}
 	if (value instanceof Uint8Array) {

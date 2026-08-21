@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import type { Terminal as RawXtermTerminal } from '@xterm/xterm';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { DisposableStore, toDisposable } from '../../../../../base/common/lifecycle.js';
 import { IConfigurationService } from '../../../../../platform/configuration/common/configuration.js';
 import { IInstantiationService } from '../../../../../platform/instantiation/common/instantiation.js';
@@ -17,6 +18,8 @@ class TerminalTypeAheadContribution extends DisposableStore implements ITerminal
 	static readonly ID = 'terminal.typeAhead';
 
 	static get(instance: ITerminalInstance): TerminalTypeAheadContribution | null {
+		consoleObservableLogger.debug(`>>> Entering get(instance=${instance})`);
+		consoleObservableLogger.debug(`<<< Exiting get(instance=${instance})`);
 		return instance.getContribution<TerminalTypeAheadContribution>(TerminalTypeAheadContribution.ID);
 	}
 
@@ -34,8 +37,10 @@ class TerminalTypeAheadContribution extends DisposableStore implements ITerminal
 	xtermReady(xterm: IXtermTerminal & { raw: RawXtermTerminal }): void {
 		this._loadTypeAheadAddon(xterm.raw);
 		this.add(this._configurationService.onDidChangeConfiguration(e => {
+			consoleObservableLogger.debug(`>>> Entering xtermReady(xterm=${xterm})`);
 			if (e.affectsConfiguration(TerminalTypeAheadSettingId.LocalEchoEnabled)) {
 				this._loadTypeAheadAddon(xterm.raw);
+			consoleObservableLogger.debug(`<<< Exiting xtermReady(xterm=${xterm})`);
 			}
 		}));
 
@@ -47,13 +52,16 @@ class TerminalTypeAheadContribution extends DisposableStore implements ITerminal
 
 	private _loadTypeAheadAddon(xterm: RawXtermTerminal): void {
 		const enabled = this._configurationService.getValue<ITerminalTypeAheadConfiguration>(TERMINAL_CONFIG_SECTION).localEchoEnabled;
+		consoleObservableLogger.debug(`_loadTypeAheadAddon(xterm=${xterm}): enabled → ${enabled}`);
 		const isRemote = !!this._ctx.processManager.remoteAuthority;
 		if (enabled === 'off' || enabled === 'auto' && !isRemote) {
+			consoleObservableLogger.debug(`>>> Entering _loadTypeAheadAddon(xterm=${xterm})`);
 			this._addon?.dispose();
 			this._addon = undefined;
 			return;
 		}
 		if (this._addon) {
+			consoleObservableLogger.debug(`_loadTypeAheadAddon(xterm=${xterm}): this._addon → ${this._addon}`);
 			return;
 		}
 		if (enabled === 'on' || (enabled === 'auto' && isRemote)) {

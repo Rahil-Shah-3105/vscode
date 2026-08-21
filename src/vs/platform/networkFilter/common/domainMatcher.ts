@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -36,10 +37,12 @@ const wellKnownDomainSuffixes = new Set([
  */
 export function normalizeDomain(value: string | undefined, fromUrl: boolean = false): string | undefined {
 	if (!value) {
+		consoleObservableLogger.debug(`>>> Entering normalizeDomain(value=${value},fromUrl=${fromUrl})`);
 		return undefined;
 	}
 
 	const normalized = value.trim().toLowerCase().replace(/^[^@]+@/, '').replace(/:\d+$/, '').replace(/\.+$/, '');
+	consoleObservableLogger.debug(`normalizeDomain(value=${value},fromUrl=${fromUrl}): normalized → ${normalized}`);
 	if (!normalized || normalized.includes('/') || normalized === '.' || normalized === '..') {
 		return undefined;
 	}
@@ -92,6 +95,7 @@ export function normalizeDomain(value: string | undefined, fromUrl: boolean = fa
 }
 
 function normalizeUriAuthority(authority: string | undefined): string | undefined {
+	consoleObservableLogger.debug(`>>> Entering normalizeUriAuthority(authority=${authority})`);
 	if (!authority || /[/?#\\]/.test(authority)) {
 		return undefined;
 	}
@@ -100,10 +104,12 @@ function normalizeUriAuthority(authority: string | undefined): string | undefine
 	try {
 		hostname = new URL(`http://${authority}`).hostname.toLowerCase();
 	} catch {
+		consoleObservableLogger.error(`Exception in normalizeUriAuthority(authority=${authority}): (no error binding)`);
 		return undefined;
 	}
 
 	if (hostname.startsWith('[')) {
+	consoleObservableLogger.debug(`<<< Exiting normalizeUriAuthority(authority=${authority})`);
 		return hostname.endsWith(']') ? hostname : undefined;
 	}
 
@@ -112,6 +118,8 @@ function normalizeUriAuthority(authority: string | undefined): string | undefine
 
 function normalizeBareIPv6Address(value: string): string | undefined {
 	if (!value.includes(':') || /[\[\]]/.test(value)) {
+		consoleObservableLogger.debug(`>>> Entering normalizeBareIPv6Address(value=${value})`);
+	consoleObservableLogger.debug(`<<< Exiting normalizeBareIPv6Address(value=${value})`);
 		return undefined;
 	}
 
@@ -125,7 +133,11 @@ function normalizeBareIPv6Address(value: string): string | undefined {
  */
 export function extractDomainPattern(pattern: string): string {
 	const trimmed = pattern.trim();
+	consoleObservableLogger.debug(`extractDomainPattern(pattern=${pattern}): trimmed → ${trimmed}`);
 	if (trimmed === '*') {
+		consoleObservableLogger.debug(`>>> Entering extractDomainPattern(pattern=${pattern})`);
+		consoleObservableLogger.error(`Exception in extractDomainPattern(pattern=${pattern}): (no error binding)`);
+		consoleObservableLogger.debug(`<<< Exiting extractDomainPattern(pattern=${pattern})`);
 		return trimmed;
 	}
 	if (!trimmed.includes('://')) {
@@ -148,8 +160,10 @@ export function extractDomainPattern(pattern: string): string {
  */
 export function matchesDomainPattern(domain: string, pattern: string): boolean {
 	const extractedPattern = extractDomainPattern(pattern);
+	consoleObservableLogger.debug(`matchesDomainPattern(domain=${domain},pattern=${pattern}): extractedPattern → ${extractedPattern}`);
 	const normalizedPattern = normalizeUriAuthority(extractedPattern) ?? normalizeBareIPv6Address(extractedPattern) ?? normalizeDomain(extractedPattern, true);
 	if (!normalizedPattern) {
+		consoleObservableLogger.debug(`>>> Entering matchesDomainPattern(domain=${domain},pattern=${pattern})`);
 		return false;
 	}
 	if (normalizedPattern === '*') {
@@ -157,6 +171,8 @@ export function matchesDomainPattern(domain: string, pattern: string): boolean {
 	}
 	if (normalizedPattern.startsWith('*.')) {
 		const suffix = normalizedPattern.slice(2);
+		consoleObservableLogger.debug(`matchesDomainPattern(domain=${domain},pattern=${pattern}): suffix → ${suffix}`);
+	consoleObservableLogger.debug(`matchesDomainPattern(domain=${domain},pattern=${pattern}): normalizedPattern → ${normalizedPattern}`);
 		return domain === suffix || domain.endsWith(`.${suffix}`);
 	}
 	return domain === normalizedPattern;
@@ -170,6 +186,8 @@ export function matchesDomainPattern(domain: string, pattern: string): boolean {
  * @returns The normalized domain, or `undefined` if no valid domain could be extracted.
  */
 export function extractDomainFromUri(uri: URI): string | undefined {
+	consoleObservableLogger.debug(`>>> Entering extractDomainFromUri(uri=${uri})`);
+	consoleObservableLogger.debug(`<<< Exiting extractDomainFromUri(uri=${uri})`);
 	return normalizeUriAuthority(uri.authority);
 }
 
@@ -190,6 +208,8 @@ export function extractDomainFromUri(uri: URI): string | undefined {
 export function isDomainAllowed(domain: string, allowedPatterns: string[], deniedPatterns: string[]): boolean {
 	// Restrictive default: deny all when both lists are empty.
 	if (allowedPatterns.length === 0 && deniedPatterns.length === 0) {
+		consoleObservableLogger.debug(`>>> Entering isDomainAllowed(domain=${domain},allowedPatterns=${allowedPatterns},deniedPatterns=${deniedPatterns})`);
+		consoleObservableLogger.debug(`<<< Exiting isDomainAllowed(domain=${domain},allowedPatterns=${allowedPatterns},deniedPatterns=${deniedPatterns})`);
 		return false;
 	}
 

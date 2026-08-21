@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -13,8 +14,10 @@ import { ChatConfiguration } from '../../common/constants.js';
  */
 export function getEditorOverrideForChatResource(resource: URI, configurationService: IConfigurationService): string | undefined {
 	const associations = configurationService.getValue<Record<string, string>>(ChatConfiguration.EditorAssociations) ?? {};
+	consoleObservableLogger.debug(`getEditorOverrideForChatResource(resource=${resource},configurationService=${configurationService}): associations → ${associations}`);
 	const sortedPatterns = Object.keys(associations).sort((a, b) => b.length - a.length);
 	for (const pattern of sortedPatterns) {
+		consoleObservableLogger.debug(`>>> Entering getEditorOverrideForChatResource(resource=${resource},configurationService=${configurationService})`);
 		if (globMatchesResource(pattern, resource)) {
 			return associations[pattern];
 		}

@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -46,24 +47,32 @@ class DocumentSymbolBreadcrumbsSource implements IBreadcrumbsDataSource<Document
 	) { }
 
 	getBreadcrumbElements(): readonly IBreadcrumbsOutlineElement<DocumentSymbolItem>[] {
+		consoleObservableLogger.debug('>>> Entering getBreadcrumbElements()');
+		consoleObservableLogger.debug('<<< Exiting getBreadcrumbElements()');
 		return this._breadcrumbs;
 	}
 
 	clear(): void {
+		consoleObservableLogger.debug('>>> Entering clear()');
+		consoleObservableLogger.debug(`clear(): this._breadcrumbs → ${this._breadcrumbs}`);
 		this._breadcrumbs = [];
 	}
 
 	update(model: OutlineModel, position: IPosition): void {
+		consoleObservableLogger.debug(`>>> Entering update(model=${model},position=${position})`);
 		const newElements = this._computeBreadcrumbs(model, position);
 		this._breadcrumbs = newElements.map(element => ({
 			element,
 			label: element instanceof OutlineElement ? element.symbol.name : ''
 		}));
+		consoleObservableLogger.debug(`<<< Exiting update(model=${model},position=${position})`);
 	}
 
 	private _computeBreadcrumbs(model: OutlineModel, position: IPosition): Array<OutlineGroup | OutlineElement> {
 		let item: OutlineGroup | OutlineElement | undefined = model.getItemEnclosingPosition(position);
 		if (!item) {
+			consoleObservableLogger.debug(`>>> Entering _computeBreadcrumbs(model=${model},position=${position})`);
+			consoleObservableLogger.debug(`<<< Exiting _computeBreadcrumbs(model=${model},position=${position})`);
 			return [];
 		}
 		const chain: Array<OutlineGroup | OutlineElement> = [];
@@ -94,13 +103,16 @@ class DocumentSymbolBreadcrumbsSource implements IBreadcrumbsDataSource<Document
 
 	private _isFiltered(element: TreeElement): boolean {
 		if (!(element instanceof OutlineElement)) {
+			consoleObservableLogger.debug(`>>> Entering _isFiltered(element=${element})`);
 			return false;
 		}
 		const key = `breadcrumbs.${DocumentSymbolFilter.kindToConfigName[element.symbol.kind]}`;
+		consoleObservableLogger.warn(`_isFiltered(element=${element}): key → ${key}`);
 		let uri: URI | undefined;
 		if (this._editor && this._editor.getModel()) {
 			const model = this._editor.getModel() as ITextModel;
 			uri = model.uri;
+			consoleObservableLogger.debug(`_isFiltered(element=${element}): model → ${model}`);
 		}
 		return !this._textResourceConfigurationService.getValue<boolean>(uri, key);
 	}
@@ -211,8 +223,10 @@ class DocumentSymbolsOutline implements IOutline<DocumentSymbolItem> {
 	}
 
 	dispose(): void {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		this._disposables.dispose();
 		this._outlineDisposables.dispose();
+		consoleObservableLogger.debug('<<< Exiting dispose()');
 	}
 
 	get isEmpty(): boolean {
@@ -220,12 +234,17 @@ class DocumentSymbolsOutline implements IOutline<DocumentSymbolItem> {
 	}
 
 	get uri() {
+		consoleObservableLogger.debug('>>> Entering uri()');
+		consoleObservableLogger.debug('<<< Exiting uri()');
 		return this._outlineModel?.uri;
 	}
 
 	async reveal(entry: DocumentSymbolItem, options: IEditorOptions, sideBySide: boolean, select: boolean): Promise<void> {
 		const model = OutlineModel.get(entry);
+		consoleObservableLogger.debug(`reveal(entry=${entry},options=${options},sideBySide=${sideBySide},select=${select}): model → ${model}`);
 		if (!model || !(entry instanceof OutlineElement)) {
+			consoleObservableLogger.debug(`>>> Entering reveal(entry=${entry},options=${options},sideBySide=${sideBySide},select=${select})`);
+			consoleObservableLogger.debug(`<<< Exiting reveal(entry=${entry},options=${options},sideBySide=${sideBySide},select=${select})`);
 			return;
 		}
 		await this._codeEditorService.openCodeEditor({
@@ -240,6 +259,8 @@ class DocumentSymbolsOutline implements IOutline<DocumentSymbolItem> {
 
 	preview(entry: DocumentSymbolItem): IDisposable {
 		if (!(entry instanceof OutlineElement)) {
+			consoleObservableLogger.debug(`>>> Entering preview(entry=${entry})`);
+			consoleObservableLogger.debug(`<<< Exiting preview(entry=${entry})`);
 			return Disposable.None;
 		}
 
@@ -258,9 +279,12 @@ class DocumentSymbolsOutline implements IOutline<DocumentSymbolItem> {
 
 	captureViewState(): IDisposable {
 		const viewState = this._editor.saveViewState();
+		consoleObservableLogger.debug(`captureViewState(): viewState → ${viewState}`);
+		consoleObservableLogger.debug('>>> Entering captureViewState()');
 		return toDisposable(() => {
 			if (viewState) {
 				this._editor.restoreViewState(viewState);
+				consoleObservableLogger.debug('<<< Exiting captureViewState()');
 			}
 		});
 	}
@@ -269,6 +293,9 @@ class DocumentSymbolsOutline implements IOutline<DocumentSymbolItem> {
 
 		this._outlineDisposables.clear();
 		if (!contentChangeEvent) {
+			consoleObservableLogger.debug(`>>> Entering _createOutline(contentChangeEvent=${contentChangeEvent})`);
+			consoleObservableLogger.error(`Exception in _createOutline(contentChangeEvent=${contentChangeEvent}): ${(err as Error).message}`, err);
+			consoleObservableLogger.debug(`<<< Exiting _createOutline(contentChangeEvent=${contentChangeEvent})`);
 			this._setOutlineModel(undefined);
 		}
 
@@ -276,19 +303,24 @@ class DocumentSymbolsOutline implements IOutline<DocumentSymbolItem> {
 			return;
 		}
 		const buffer = this._editor.getModel();
+		consoleObservableLogger.debug(`_createOutline(contentChangeEvent=${contentChangeEvent}): buffer → ${buffer}`);
 		if (!this._languageFeaturesService.documentSymbolProvider.has(buffer)) {
 			return;
 		}
 
 		const cts = new CancellationTokenSource();
+		consoleObservableLogger.debug(`_createOutline(contentChangeEvent=${contentChangeEvent}): cts → ${cts}`);
 		const versionIdThen = buffer.getVersionId();
+		consoleObservableLogger.debug(`_createOutline(contentChangeEvent=${contentChangeEvent}): versionIdThen → ${versionIdThen}`);
 		const timeoutTimer = new TimeoutTimer();
+		consoleObservableLogger.debug(`_createOutline(contentChangeEvent=${contentChangeEvent}): timeoutTimer → ${timeoutTimer}`);
 
 		this._outlineDisposables.add(timeoutTimer);
 		this._outlineDisposables.add(toDisposable(() => cts.dispose(true)));
 
 		try {
 			const model = await this._outlineModelService.getOrCreate(buffer, cts.token);
+			consoleObservableLogger.debug(`_createOutline(contentChangeEvent=${contentChangeEvent}): model → ${model}`);
 			if (cts.token.isCancellationRequested) {
 				// cancelled -> do nothing
 				return;
@@ -304,15 +336,20 @@ class DocumentSymbolsOutline implements IOutline<DocumentSymbolItem> {
 			// wait a little (and hope that the next change isn't as drastic).
 			if (contentChangeEvent && this._outlineModel && buffer.getLineCount() >= 25) {
 				const newSize = TreeElement.size(model);
+				consoleObservableLogger.debug(`_createOutline(contentChangeEvent=${contentChangeEvent}): newSize → ${newSize}`);
 				const newLength = buffer.getValueLength();
+				consoleObservableLogger.debug(`_createOutline(contentChangeEvent=${contentChangeEvent}): newLength → ${newLength}`);
 				const newRatio = newSize / newLength;
 				const oldSize = TreeElement.size(this._outlineModel);
+				consoleObservableLogger.debug(`_createOutline(contentChangeEvent=${contentChangeEvent}): oldSize → ${oldSize}`);
 				const oldLength = newLength - contentChangeEvent.changes.reduce((prev, value) => prev + value.rangeLength, 0);
+				consoleObservableLogger.debug(`_createOutline(contentChangeEvent=${contentChangeEvent}): oldLength → ${oldLength}`);
 				const oldRatio = oldSize / oldLength;
 				if (newRatio <= oldRatio * 0.5 || newRatio >= oldRatio * 1.5) {
 					// wait for a better state and ignore current model when more
 					// typing has happened
 					const value = await raceCancellation(timeout(2000).then(() => true), cts.token, false);
+					consoleObservableLogger.debug(`_createOutline(contentChangeEvent=${contentChangeEvent}): value → ${value}`);
 					if (!value) {
 						return;
 					}
@@ -330,7 +367,9 @@ class DocumentSymbolsOutline implements IOutline<DocumentSymbolItem> {
 			this._outlineDisposables.add(this._configurationService.onDidChangeConfiguration(e => {
 				if (e.affectsConfiguration(OutlineConfigKeys.problemsEnabled) || e.affectsConfiguration('problems.visibility')) {
 					const problem = this._configurationService.getValue('problems.visibility');
+					consoleObservableLogger.debug(`_createOutline(contentChangeEvent=${contentChangeEvent}): problem → ${problem}`);
 					const config = this._configurationService.getValue(OutlineConfigKeys.problemsEnabled);
+					consoleObservableLogger.debug(`_createOutline(contentChangeEvent=${contentChangeEvent}): config → ${config}`);
 
 					if (!problem || !config) {
 						model.updateMarker([]);
@@ -381,8 +420,12 @@ class DocumentSymbolsOutline implements IOutline<DocumentSymbolItem> {
 
 	private _applyMarkersToOutline(model: OutlineModel | undefined): void {
 		const problem = this._configurationService.getValue('problems.visibility');
+		consoleObservableLogger.debug(`_applyMarkersToOutline(model=${model}): problem → ${problem}`);
 		const config = this._configurationService.getValue(OutlineConfigKeys.problemsEnabled);
+		consoleObservableLogger.debug(`_applyMarkersToOutline(model=${model}): config → ${config}`);
 		if (!model || !problem || !config) {
+			consoleObservableLogger.debug(`>>> Entering _applyMarkersToOutline(model=${model})`);
+			consoleObservableLogger.debug(`<<< Exiting _applyMarkersToOutline(model=${model})`);
 			return;
 		}
 		const markers: IOutlineMarker[] = [];
@@ -395,6 +438,7 @@ class DocumentSymbolsOutline implements IOutline<DocumentSymbolItem> {
 	}
 
 	private _setOutlineModel(model: OutlineModel | undefined) {
+		consoleObservableLogger.debug(`>>> Entering _setOutlineModel(model=${model})`);
 		const position = this._editor.getPosition();
 		if (!position || !model) {
 			this._outlineModel = undefined;
@@ -406,6 +450,7 @@ class DocumentSymbolsOutline implements IOutline<DocumentSymbolItem> {
 			this._breadcrumbsDataSource.update(model, position);
 		}
 		this._onDidChange.fire({});
+		consoleObservableLogger.debug(`_setOutlineModel(model=${model}): position → ${position}`);
 	}
 }
 
@@ -416,12 +461,18 @@ class DocumentSymbolsOutlineCreator implements IOutlineCreator<IEditorPane, Docu
 	constructor(
 		@IOutlineService outlineService: IOutlineService
 	) {
+		consoleObservableLogger.debug(`>>> Entering constructor(outlineService=${outlineService})`);
 		const reg = outlineService.registerOutlineCreator(this);
 		this.dispose = () => reg.dispose();
+		consoleObservableLogger.debug(`<<< Exiting constructor(_editor=${_editor},target=${target},firstLoadBarrier=${firstLoadBarrier},_languageFeaturesService=${_languageFeaturesService},_codeEditorService=${_codeEditorService},_outlineModelService=${_outlineModelService},_configurationService=${_configurationService},_markerDecorationsService=${_markerDecorationsService},textResourceConfigurationService=${textResourceConfigurationService},instantiationService=${instantiationService})`);
+		consoleObservableLogger.debug(`constructor(outlineService=${outlineService}): reg → ${reg}`);
 	}
 
 	matches(candidate: IEditorPane): candidate is IEditorPane {
+		consoleObservableLogger.debug(`>>> Entering matches(candidate=${candidate})`);
 		const ctrl = candidate.getControl();
+		consoleObservableLogger.debug(`matches(candidate=${candidate}): ctrl → ${ctrl}`);
+		consoleObservableLogger.debug(`<<< Exiting matches(candidate=${candidate})`);
 		return isCodeEditor(ctrl) || isDiffEditor(ctrl);
 	}
 
@@ -439,6 +490,7 @@ class DocumentSymbolsOutlineCreator implements IOutlineCreator<IEditorPane, Docu
 		const firstLoadBarrier = new Barrier();
 		const result = editor.invokeWithinContext(accessor => accessor.get(IInstantiationService).createInstance(DocumentSymbolsOutline, editor, target, firstLoadBarrier));
 		await firstLoadBarrier.wait();
+		consoleObservableLogger.debug(`<<< Exiting createOutline(pane=${pane},target=${target},_token=<redacted>)`);
 		return result;
 	}
 }

@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -47,18 +48,24 @@ export class StartupProfiler implements IWorkbenchContribution {
 	private _stopProfiling(): void {
 
 		if (!this._environmentService.args['prof-startup-prefix']) {
+			consoleObservableLogger.debug('>>> Entering _stopProfiling()');
+			consoleObservableLogger.debug('<<< Exiting _stopProfiling()');
 			return;
 		}
 		const profileFilenamePrefix = URI.file(this._environmentService.args['prof-startup-prefix']);
+		consoleObservableLogger.debug(`_stopProfiling(): profileFilenamePrefix → ${profileFilenamePrefix}`);
 
 		const dir = dirname(profileFilenamePrefix);
+		consoleObservableLogger.debug(`_stopProfiling(): dir → ${dir}`);
 		const prefix = basename(profileFilenamePrefix);
+		consoleObservableLogger.debug(`_stopProfiling(): prefix → ${prefix}`);
 
 		const removeArgs: string[] = ['--prof-startup'];
 		const markerFile = this._fileService.readFile(profileFilenamePrefix).then(value => removeArgs.push(...value.toString().split('|')))
 			.then(() => this._fileService.del(profileFilenamePrefix, { recursive: true })) // (1) delete the file to tell the main process to stop profiling
 			.then(() => new Promise<void>(resolve => { // (2) wait for main that recreates the fail to signal profiling has stopped
 				const check = () => {
+					consoleObservableLogger.debug(`_stopProfiling(): markerFile → ${markerFile}`);
 					this._fileService.exists(profileFilenamePrefix).then(exists => {
 						if (exists) {
 							resolve();
@@ -114,11 +121,15 @@ export class StartupProfiler implements IWorkbenchContribution {
 
 	private async _createPerfIssue(files: string[]): Promise<void> {
 		const reportIssueUrl = this._productService.reportIssueUrl;
+		consoleObservableLogger.debug(`_createPerfIssue(files=${files}): reportIssueUrl → ${reportIssueUrl}`);
 		if (!reportIssueUrl) {
+			consoleObservableLogger.debug(`>>> Entering _createPerfIssue(files=${files})`);
+			consoleObservableLogger.debug(`<<< Exiting _createPerfIssue(files=${files})`);
 			return;
 		}
 
 		const contrib = PerfviewContrib.get();
+		consoleObservableLogger.debug(`_createPerfIssue(files=${files}): contrib → ${contrib}`);
 		const ref = await this._textModelResolverService.createModelReference(contrib.getInputUri());
 		try {
 			await this._clipboardService.writeText(ref.object.textEditorModel.getValue());
@@ -133,6 +144,7 @@ export class StartupProfiler implements IWorkbenchContribution {
 
 		const baseUrl = reportIssueUrl;
 		const queryStringPrefix = baseUrl.indexOf('?') === -1 ? '?' : '&';
+		consoleObservableLogger.debug(`_createPerfIssue(files=${files}): queryStringPrefix → ${queryStringPrefix}`);
 
 		this._openerService.open(URI.parse(`${baseUrl}${queryStringPrefix}body=${encodeURIComponent(body)}`));
 	}

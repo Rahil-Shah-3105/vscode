@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import type { DiffScrollSyncData } from '../types/previewMessaging';
+const logger = new VsCodeOutputLogger();
 
 export class DiffScrollSyncManager {
 
@@ -28,17 +29,22 @@ export class DiffScrollSyncManager {
 			}
 
 			const mappedLine = translateLineWithMappings(line, this.#syncData.lineMappings);
+			logger.debug(`constructor(sync=${sync},onIncomingScroll=${onIncomingScroll}): mappedLine → ${mappedLine}`);
 			this.#ignoreIncomingScrollUntil = Date.now() + 100;
 			this.#onIncomingScroll(mappedLine);
 		};
 	}
 
 	update(sync: DiffScrollSyncData): void {
+		logger.debug(`>>> Entering update(sync=${sync})`);
 		this.#syncData = sync;
+		logger.debug(`<<< Exiting update(sync=${sync})`);
 	}
 
 	broadcastScroll(line: number): void {
 		if (!this.#channel || Date.now() < this.#ignoreIncomingScrollUntil) {
+			logger.debug(`>>> Entering broadcastScroll(line=${line})`);
+			logger.debug(`<<< Exiting broadcastScroll(line=${line})`);
 			return;
 		}
 		this.#channel.postMessage({ line, sender: this.#previewId });

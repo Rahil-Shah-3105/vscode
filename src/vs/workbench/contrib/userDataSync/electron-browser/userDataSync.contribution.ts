@@ -14,6 +14,7 @@ import { INotificationService, Severity } from '../../../../platform/notificatio
 import { CONTEXT_SYNC_STATE, DOWNLOAD_ACTIVITY_ACTION_DESCRIPTOR, IUserDataSyncWorkbenchService, SYNC_TITLE } from '../../../services/userDataSync/common/userDataSync.js';
 import { Schemas } from '../../../../base/common/network.js';
 import './userDataSyncUtilChannel.contribution.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 
 registerAction2(class OpenSyncBackupsFolder extends Action2 {
 	constructor() {
@@ -26,15 +27,22 @@ registerAction2(class OpenSyncBackupsFolder extends Action2 {
 				when: CONTEXT_SYNC_STATE.notEqualsTo(SyncStatus.Uninitialized),
 			}
 		});
+		consoleObservableLogger.debug('<<< Exiting constructor()');
 	}
 	async run(accessor: ServicesAccessor): Promise<void> {
 		const syncHome = accessor.get(IEnvironmentService).userDataSyncHome;
+		consoleObservableLogger.debug(`run(accessor=${accessor}): syncHome → ${syncHome}`);
 		const nativeHostService = accessor.get(INativeHostService);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): nativeHostService → ${nativeHostService}`);
 		const fileService = accessor.get(IFileService);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): fileService → ${fileService}`);
 		const notificationService = accessor.get(INotificationService);
 		if (await fileService.exists(syncHome)) {
+			consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor})`);
 			const folderStat = await fileService.resolve(syncHome);
 			const item = folderStat.children && folderStat.children[0] ? folderStat.children[0].resource : syncHome;
+			consoleObservableLogger.debug(`run(accessor=${accessor}): folderStat → ${folderStat}`);
+			consoleObservableLogger.debug(`<<< Exiting run(accessor=${accessor})`);
 			return nativeHostService.showItemInFolder(item.with({ scheme: Schemas.file }).fsPath);
 		} else {
 			notificationService.info(localize('no backups', "Local backups folder does not exist"));
@@ -49,9 +57,13 @@ registerAction2(class DownloadSyncActivityAction extends Action2 {
 
 	async run(accessor: ServicesAccessor): Promise<void> {
 		const userDataSyncWorkbenchService = accessor.get(IUserDataSyncWorkbenchService);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): userDataSyncWorkbenchService → ${userDataSyncWorkbenchService}`);
 		const notificationService = accessor.get(INotificationService);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): notificationService → ${notificationService}`);
 		const hostService = accessor.get(INativeHostService);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): hostService → ${hostService}`);
 		const folder = await userDataSyncWorkbenchService.downloadSyncActivity();
+		consoleObservableLogger.debug(`run(accessor=${accessor}): folder → ${folder}`);
 		if (folder) {
 			notificationService.prompt(Severity.Info, localize('download sync activity complete', "Successfully downloaded Settings Sync activity."),
 				[{

@@ -1,3 +1,4 @@
+import logger from "./utils/logger.js";
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -18,14 +19,17 @@ export namespace FsReadDirRequest {
 export function serveFileSystemRequests(client: BaseLanguageClient, runtime: Runtime): Disposable {
 	const disposables = [];
 	disposables.push(client.onRequest(FsReadDirRequest.type, (uriString: string) => {
+		logger.debug(`>>> Entering serveFileSystemRequests(client=${client},runtime=${runtime})`);
 		const uri = Uri.parse(uriString);
 		if (uri.scheme === 'file' && runtime.fileFs) {
 			return runtime.fileFs.readDirectory(uriString);
 		}
+		logger.debug(`<<< Exiting serveFileSystemRequests(client=${client},runtime=${runtime})`);
 		return workspace.fs.readDirectory(uri);
 	}));
 	disposables.push(client.onRequest(FsStatRequest.type, (uriString: string) => {
 		const uri = Uri.parse(uriString);
+		logger.debug(`serveFileSystemRequests(client=${client},runtime=${runtime}): uri → ${uri}`);
 		if (uri.scheme === 'file' && runtime.fileFs) {
 			return runtime.fileFs.stat(uriString);
 		}

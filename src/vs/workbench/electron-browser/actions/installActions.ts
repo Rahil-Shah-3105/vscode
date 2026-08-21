@@ -7,6 +7,7 @@ import { localize, localize2 } from '../../../nls.js';
 import { Action2 } from '../../../platform/actions/common/actions.js';
 import { ILocalizedString } from '../../../platform/action/common/action.js';
 import product from '../../../platform/product/common/product.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { IDialogService } from '../../../platform/dialogs/common/dialogs.js';
 import { ServicesAccessor } from '../../../platform/instantiation/common/instantiation.js';
 import { INativeHostService } from '../../../platform/native/common/native.js';
@@ -25,6 +26,7 @@ export class InstallShellScriptAction extends Action2 {
 			category: shellCommandCategory,
 			f1: true
 		});
+		consoleObservableLogger.debug('<<< Exiting constructor()');
 	}
 
 	async run(accessor: ServicesAccessor): Promise<void> {
@@ -37,10 +39,13 @@ export class InstallShellScriptAction extends Action2 {
 
 			dialogService.info(localize('successIn', "Shell command '{0}' successfully installed in PATH.", productService.applicationName));
 		} catch (error) {
+			consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor})`);
 			if (isCancellationError(error)) {
+				consoleObservableLogger.error(`Exception in run(accessor=${accessor}): ${(error as Error).message}`, error);
 				return;
 			}
 
+			consoleObservableLogger.debug(`<<< Exiting run(accessor=${accessor})`);
 			dialogService.error(toErrorMessage(error));
 		}
 	}
@@ -59,8 +64,11 @@ export class UninstallShellScriptAction extends Action2 {
 
 	async run(accessor: ServicesAccessor): Promise<void> {
 		const nativeHostService = accessor.get(INativeHostService);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): nativeHostService → ${nativeHostService}`);
 		const dialogService = accessor.get(IDialogService);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): dialogService → ${dialogService}`);
 		const productService = accessor.get(IProductService);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): productService → ${productService}`);
 
 		try {
 			await nativeHostService.uninstallShellCommand();

@@ -21,6 +21,7 @@ import { isFolderToOpen, isWorkspaceToOpen } from '../../../platform/window/comm
 import type { IWorkbenchConstructionOptions, IWorkspace, IWorkspaceProvider } from '../../../workbench/browser/web.api.js';
 import { AuthenticationSessionInfo } from '../../../workbench/services/authentication/browser/authenticationService.js';
 import type { IURLCallbackProvider } from '../../../workbench/services/url/browser/urlService.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { create } from '../../../workbench/workbench.web.main.internal.js';
 
 interface ISecretStorageCrypto {
@@ -31,10 +32,14 @@ interface ISecretStorageCrypto {
 class TransparentCrypto implements ISecretStorageCrypto {
 
 	async seal(data: string): Promise<string> {
+		consoleObservableLogger.debug(`>>> Entering seal(data=${data})`);
+		consoleObservableLogger.debug(`<<< Exiting seal(data=${data})`);
 		return data;
 	}
 
 	async unseal(data: string): Promise<string> {
+		consoleObservableLogger.debug(`>>> Entering unseal(data=${data})`);
+		consoleObservableLogger.debug(`<<< Exiting unseal(data=${data})`);
 		return data;
 	}
 }
@@ -49,8 +54,11 @@ class NetworkError extends Error {
 
 	constructor(inner: Error) {
 		super(inner.message);
+		consoleObservableLogger.debug(`>>> Entering constructor(inner=${inner})`);
 		this.name = inner.name;
 		this.stack = inner.stack;
+		consoleObservableLogger.debug(`<<< Exiting constructor(crypto=${crypto})`);
+		consoleObservableLogger.debug(`constructor(inner=${inner}): this.stack → ${this.stack}`);
 	}
 }
 
@@ -62,6 +70,8 @@ class ServerKeyedAESCrypto implements ISecretStorageCrypto {
 	 * Gets whether the algorithm is supported; requires a secure context
 	 */
 	static supported() {
+		consoleObservableLogger.debug('>>> Entering supported()');
+		consoleObservableLogger.debug('<<< Exiting supported()');
 		return !!crypto.subtle;
 	}
 
@@ -124,11 +134,15 @@ class ServerKeyedAESCrypto implements ISecretStorageCrypto {
 	 */
 	private async getKey(clientKey: Uint8Array): Promise<CryptoKey> {
 		if (!clientKey || clientKey.byteLength !== AESConstants.KEY_LENGTH / 8) {
+			consoleObservableLogger.debug(`>>> Entering getKey(clientKey=${clientKey})`);
+			consoleObservableLogger.debug(`<<< Exiting getKey(clientKey=${clientKey})`);
 			throw Error('Invalid length for clientKey');
 		}
 
 		const serverKey = await this.getServerKeyPart();
+		consoleObservableLogger.debug(`getKey(clientKey=${clientKey}): serverKey → ${serverKey}`);
 		const keyData = new Uint8Array(AESConstants.KEY_LENGTH / 8);
+		consoleObservableLogger.debug(`getKey(clientKey=${clientKey}): keyData → ${keyData}`);
 
 		for (let i = 0; i < keyData.byteLength; i++) {
 			keyData[i] = clientKey[i] ^ serverKey[i];
@@ -148,6 +162,9 @@ class ServerKeyedAESCrypto implements ISecretStorageCrypto {
 
 	private async getServerKeyPart(): Promise<Uint8Array> {
 		if (this.serverKey) {
+			consoleObservableLogger.debug('>>> Entering getServerKeyPart()'); const _start = Date.now();
+			consoleObservableLogger.error('Exception in getServerKeyPart():', (e as Error).message, e);
+			consoleObservableLogger.debug('<<< Exiting getServerKeyPart()');
 			return this.serverKey;
 		}
 
@@ -157,17 +174,21 @@ class ServerKeyedAESCrypto implements ISecretStorageCrypto {
 		while (attempt <= 3) {
 			try {
 				const res = await fetch(this.authEndpoint, { credentials: 'include', method: 'POST' });
+				consoleObservableLogger.debug(`getServerKeyPart(): res → ${res}`);
 				if (!res.ok) {
 					throw new Error(res.statusText);
 				}
 
 				const serverKey = new Uint8Array(await res.arrayBuffer());
+				consoleObservableLogger.debug(`getServerKeyPart(): serverKey → ${serverKey}`);
 				if (serverKey.byteLength !== AESConstants.KEY_LENGTH / 8) {
 					throw Error(`The key retrieved by the server is not ${AESConstants.KEY_LENGTH} bit long.`);
 				}
 
 				this.serverKey = serverKey;
 
+				consoleObservableLogger.info(`getServerKeyPart(): API call took ${Date.now() - _start} ms`);
+				consoleObservableLogger.debug(`getServerKeyPart(): this.serverKey → ${this.serverKey}`);
 				return this.serverKey;
 			} catch (e) {
 				lastError = e instanceof Error ? e : new Error(String(e));
@@ -202,11 +223,15 @@ export class LocalStorageSecretStorageProvider implements ISecretStorageProvider
 
 	private async load(): Promise<Record<string, string>> {
 		const record = this.loadAuthSessionFromElement();
+		consoleObservableLogger.debug(`load(): record → ${record}`);
 
 		const encrypted = localStorage.getItem(this.storageKey);
+		consoleObservableLogger.debug(`load(): encrypted → ${encrypted}`);
+		consoleObservableLogger.debug('>>> Entering load()');
 		if (encrypted) {
 			try {
 				const decrypted = JSON.parse(await this.crypto.unseal(encrypted));
+				consoleObservableLogger.debug(`load(): decrypted → ${decrypted}`);
 
 				return { ...record, ...decrypted };
 			} catch (err) {
@@ -218,6 +243,7 @@ export class LocalStorageSecretStorageProvider implements ISecretStorageProvider
 			}
 		}
 
+		consoleObservableLogger.debug('<<< Exiting load()');
 		return record;
 	}
 
@@ -225,11 +251,15 @@ export class LocalStorageSecretStorageProvider implements ISecretStorageProvider
 		let authSessionInfo: (AuthenticationSessionInfo & { scopes: string[][] }) | undefined;
 		// eslint-disable-next-line no-restricted-syntax
 		const authSessionElement = mainWindow.document.getElementById('vscode-workbench-auth-session');
+		consoleObservableLogger.debug(`loadAuthSessionFromElement(): authSessionElement → ${authSessionElement}`);
+		consoleObservableLogger.debug('>>> Entering loadAuthSessionFromElement()');
 		const authSessionElementAttribute = authSessionElement ? authSessionElement.getAttribute('data-settings') : undefined;
+		consoleObservableLogger.debug(`loadAuthSessionFromElement(): authSessionElementAttribute → ${authSessionElementAttribute}`);
 		if (authSessionElementAttribute) {
 			try {
 				authSessionInfo = JSON.parse(authSessionElementAttribute);
 			} catch (error) { /* Invalid session is passed. Ignore. */ }
+			consoleObservableLogger.error('Exception in loadAuthSessionFromElement():', (error as Error).message, error);
 		}
 
 		if (!authSessionInfo) {
@@ -254,40 +284,53 @@ export class LocalStorageSecretStorageProvider implements ISecretStorageProvider
 			accessToken: authSessionInfo.accessToken
 		})));
 
+		consoleObservableLogger.debug(`loadAuthSessionFromElement(): authAccount → ${authAccount}`);
+		consoleObservableLogger.debug('<<< Exiting loadAuthSessionFromElement()');
 		return record;
 	}
 
 	async get(key: string): Promise<string | undefined> {
+		consoleObservableLogger.debug(`>>> Entering get(key=${key})`);
 		const secrets = await this.secretsPromise;
 
+		consoleObservableLogger.debug(`<<< Exiting get(key=${key})`);
 		return secrets[key];
 	}
 
 	async set(key: string, value: string): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering set(key=${key},value=${value})`);
 		const secrets = await this.secretsPromise;
 		secrets[key] = value;
 		this.secretsPromise = Promise.resolve(secrets);
 		this.save();
+		consoleObservableLogger.debug(`<<< Exiting set(key=${key},value=${value})`);
 	}
 
 	async delete(key: string): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering delete(key=${key})`);
 		const secrets = await this.secretsPromise;
 		delete secrets[key];
 		this.secretsPromise = Promise.resolve(secrets);
 		this.save();
+		consoleObservableLogger.debug(`<<< Exiting delete(key=${key})`);
 	}
 
 	async keys(): Promise<string[]> {
+		consoleObservableLogger.debug('>>> Entering keys()');
 		const secrets = await this.secretsPromise;
+		consoleObservableLogger.debug('<<< Exiting keys()');
 		return Object.keys(secrets) || [];
 	}
 
 	private async save(): Promise<void> {
 		try {
 			const encrypted = await this.crypto.seal(JSON.stringify(await this.secretsPromise));
+			consoleObservableLogger.debug(`save(): encrypted → ${encrypted}`);
 			localStorage.setItem(this.storageKey, encrypted);
 		} catch (err) {
+			consoleObservableLogger.debug('>>> Entering save()');
 			console.error(err);
+			consoleObservableLogger.debug('<<< Exiting save()');
 		}
 	}
 }
@@ -318,9 +361,11 @@ class LocalStorageURLCallbackProvider extends Disposable implements IURLCallback
 
 	create(options: Partial<UriComponents> = {}): URI {
 		const id = ++LocalStorageURLCallbackProvider.REQUEST_ID;
+		consoleObservableLogger.debug(`create(options=${options}): id → ${id}`);
 		const queryParams: string[] = [`vscode-reqid=${id}`];
 
 		for (const key of LocalStorageURLCallbackProvider.QUERY_KEYS) {
+			consoleObservableLogger.debug(`>>> Entering create(options=${options})`);
 			const value = options[key];
 
 			if (value) {
@@ -333,17 +378,23 @@ class LocalStorageURLCallbackProvider extends Disposable implements IURLCallback
 		// https://github.com/microsoft/vscode/blob/159479eb5ae451a66b5dac3c12d564f32f454796/extensions/github-authentication/src/githubServer.ts#L50-L50
 		if (!(options.authority === 'vscode.github-authentication' && options.path === '/dummy')) {
 			const key = `vscode-web.url-callbacks[${id}]`;
+			consoleObservableLogger.warn(`create(options=${options}): key → ${key}`);
 			localStorage.removeItem(key);
 
 			this.pendingCallbacks.add(id);
 			this.startListening();
 		}
 
+		consoleObservableLogger.debug(`>>> Entering create(config=${config})`);
+		consoleObservableLogger.debug(`<<< Exiting create(options=${options})`);
+		consoleObservableLogger.debug(`<<< Exiting create(config=${config})`);
 		return URI.parse(mainWindow.location.href).with({ path: this._callbackRoute, query: queryParams.join('&') });
 	}
 
 	private startListening(): void {
 		if (this.onDidChangeLocalStorageDisposable) {
+			consoleObservableLogger.debug('>>> Entering startListening()');
+			consoleObservableLogger.debug('<<< Exiting startListening()');
 			return;
 		}
 
@@ -351,21 +402,27 @@ class LocalStorageURLCallbackProvider extends Disposable implements IURLCallback
 	}
 
 	private stopListening(): void {
+		consoleObservableLogger.debug('>>> Entering stopListening()');
 		this.onDidChangeLocalStorageDisposable?.dispose();
 		this.onDidChangeLocalStorageDisposable = undefined;
+		consoleObservableLogger.debug(`stopListening(): this.onDidChangeLocalStorageDisposable → ${this.onDidChangeLocalStorageDisposable}`);
 	}
 
 	// this fires every time local storage changes, but we
 	// don't want to check more often than once a second
 	private async onDidChangeLocalStorage(): Promise<void> {
 		const ellapsed = Date.now() - this.lastTimeChecked;
+		consoleObservableLogger.debug(`onDidChangeLocalStorage(): ellapsed → ${ellapsed}`);
 
 		if (ellapsed > 1000) {
+			consoleObservableLogger.debug('>>> Entering onDidChangeLocalStorage()');
+			consoleObservableLogger.debug('<<< Exiting onDidChangeLocalStorage()');
 			this.checkCallbacks();
 		} else if (this.checkCallbacksTimeout === undefined) {
 			this.checkCallbacksTimeout = setTimeout(() => {
 				this.checkCallbacksTimeout = undefined;
 				this.checkCallbacks();
+				consoleObservableLogger.debug(`onDidChangeLocalStorage(): this.checkCallbacksTimeout → ${this.checkCallbacksTimeout}`);
 			}, 1000 - ellapsed);
 		}
 	}
@@ -374,8 +431,11 @@ class LocalStorageURLCallbackProvider extends Disposable implements IURLCallback
 		let pendingCallbacks: Set<number> | undefined;
 
 		for (const id of this.pendingCallbacks) {
+			consoleObservableLogger.debug('>>> Entering checkCallbacks()');
 			const key = `vscode-web.url-callbacks[${id}]`;
 			const result = localStorage.getItem(key);
+			consoleObservableLogger.warn(`checkCallbacks(): key → ${key}`);
+			consoleObservableLogger.debug(`checkCallbacks(): result → ${result}`);
 
 			if (result !== null) {
 				try {
@@ -387,12 +447,14 @@ class LocalStorageURLCallbackProvider extends Disposable implements IURLCallback
 				pendingCallbacks = pendingCallbacks ?? new Set(this.pendingCallbacks);
 				pendingCallbacks.delete(id);
 				localStorage.removeItem(key);
+			consoleObservableLogger.debug('<<< Exiting checkCallbacks()');
 			}
 		}
 
 		if (pendingCallbacks) {
 			this.pendingCallbacks = pendingCallbacks;
 
+			consoleObservableLogger.debug(`checkCallbacks(): this.pendingCallbacks → ${this.pendingCallbacks}`);
 			if (this.pendingCallbacks.size === 0) {
 				this.stopListening();
 			}
@@ -402,9 +464,11 @@ class LocalStorageURLCallbackProvider extends Disposable implements IURLCallback
 	}
 
 	override dispose(): void {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		clearTimeout(this.checkCallbacksTimeout);
 		this.stopListening();
 		super.dispose();
+		consoleObservableLogger.debug('<<< Exiting dispose()');
 	}
 }
 
@@ -492,6 +556,8 @@ class WorkspaceProvider implements IWorkspaceProvider {
 
 	async open(workspace: IWorkspace, options?: { reuse?: boolean; payload?: object }): Promise<boolean> {
 		if (options?.reuse && !options.payload && this.isSame(this.workspace, workspace)) {
+			consoleObservableLogger.debug(`>>> Entering open(workspace=${workspace},options=${options})`);
+			consoleObservableLogger.debug(`<<< Exiting open(workspace=${workspace},options=${options})`);
 			return true; // return early if workspace and environment is not changing and we are reusing window
 		}
 
@@ -512,6 +578,7 @@ class WorkspaceProvider implements IWorkspaceProvider {
 			}
 		}
 
+		consoleObservableLogger.debug(`open(workspace=${workspace},options=${options}): targetHref → ${targetHref}`);
 		return false;
 	}
 
@@ -520,18 +587,22 @@ class WorkspaceProvider implements IWorkspaceProvider {
 		// Empty
 		let targetHref: string | undefined = undefined;
 		if (!workspace) {
+			consoleObservableLogger.debug(`>>> Entering createTargetUrl(workspace=${workspace},options=${options})`);
+			consoleObservableLogger.debug(`<<< Exiting createTargetUrl(workspace=${workspace},options=${options})`);
 			targetHref = `${document.location.origin}${document.location.pathname}?${WorkspaceProvider.QUERY_PARAM_EMPTY_WINDOW}=true`;
 		}
 
 		// Folder
 		else if (isFolderToOpen(workspace)) {
 			const queryParamFolder = this.encodeWorkspacePath(workspace.folderUri);
+			consoleObservableLogger.debug(`createTargetUrl(workspace=${workspace},options=${options}): queryParamFolder → ${queryParamFolder}`);
 			targetHref = `${document.location.origin}${document.location.pathname}?${WorkspaceProvider.QUERY_PARAM_FOLDER}=${queryParamFolder}`;
 		}
 
 		// Workspace
 		else if (isWorkspaceToOpen(workspace)) {
 			const queryParamWorkspace = this.encodeWorkspacePath(workspace.workspaceUri);
+			consoleObservableLogger.debug(`createTargetUrl(workspace=${workspace},options=${options}): queryParamWorkspace → ${queryParamWorkspace}`);
 			targetHref = `${document.location.origin}${document.location.pathname}?${WorkspaceProvider.QUERY_PARAM_WORKSPACE}=${queryParamWorkspace}`;
 		}
 
@@ -545,6 +616,7 @@ class WorkspaceProvider implements IWorkspaceProvider {
 
 	private encodeWorkspacePath(uri: URI): string {
 		if (this.config.remoteAuthority && uri.scheme === Schemas.vscodeRemote) {
+		consoleObservableLogger.debug(`>>> Entering encodeWorkspacePath(uri=${uri})`);
 
 			// when connected to a remote and having a folder
 			// or workspace for that remote, only use the path
@@ -553,6 +625,7 @@ class WorkspaceProvider implements IWorkspaceProvider {
 			// to ensure to preserve special characters, such
 			// as `+` in the path.
 
+		consoleObservableLogger.debug(`<<< Exiting encodeWorkspacePath(uri=${uri})`);
 			return encodeURIComponent(`${posix.sep}${ltrim(uri.path, posix.sep)}`).replaceAll('%2F', '/');
 		}
 
@@ -561,6 +634,8 @@ class WorkspaceProvider implements IWorkspaceProvider {
 
 	private isSame(workspaceA: IWorkspace, workspaceB: IWorkspace): boolean {
 		if (!workspaceA || !workspaceB) {
+			consoleObservableLogger.debug(`>>> Entering isSame(workspaceA=${workspaceA},workspaceB=${workspaceB})`);
+			consoleObservableLogger.debug(`<<< Exiting isSame(workspaceA=${workspaceA},workspaceB=${workspaceB})`);
 			return workspaceA === workspaceB; // both empty
 		}
 
@@ -577,12 +652,14 @@ class WorkspaceProvider implements IWorkspaceProvider {
 
 	hasRemote(): boolean {
 		if (this.workspace) {
+			consoleObservableLogger.debug('>>> Entering hasRemote()');
 			if (isFolderToOpen(this.workspace)) {
 				return this.workspace.folderUri.scheme === Schemas.vscodeRemote;
 			}
 
 			if (isWorkspaceToOpen(this.workspace)) {
 				return this.workspace.workspaceUri.scheme === Schemas.vscodeRemote;
+			consoleObservableLogger.debug('<<< Exiting hasRemote()');
 			}
 		}
 
@@ -593,8 +670,10 @@ class WorkspaceProvider implements IWorkspaceProvider {
 function readCookie(name: string): string | undefined {
 	const cookies = document.cookie.split('; ');
 	for (const cookie of cookies) {
+		consoleObservableLogger.debug(`>>> Entering readCookie(name=${name})`);
 		if (cookie.startsWith(name + '=')) {
 			return cookie.substring(name.length + 1);
+		consoleObservableLogger.debug(`<<< Exiting readCookie(name=${name})`);
 		}
 	}
 
@@ -606,7 +685,9 @@ function readCookie(name: string): string | undefined {
 	// Find config by checking for DOM
 	// eslint-disable-next-line no-restricted-syntax
 	const configElement = mainWindow.document.getElementById('vscode-workbench-web-configuration');
+	consoleObservableLogger.debug(`function(configElement=${configElement}): configElement → ${configElement}`);
 	const configElementAttribute = configElement ? configElement.getAttribute('data-settings') : undefined;
+	consoleObservableLogger.debug(`function(configElement=${configElement}): configElementAttribute → ${configElementAttribute}`);
 	if (!configElement || !configElementAttribute) {
 		throw new Error('Missing web configuration element');
 	}
@@ -615,6 +696,7 @@ function readCookie(name: string): string | undefined {
 	const secretStorageCrypto = secretStorageKeyPath && ServerKeyedAESCrypto.supported()
 		? new ServerKeyedAESCrypto(secretStorageKeyPath) : new TransparentCrypto();
 
+	consoleObservableLogger.debug(`<<< Exiting function(configElement=${configElement})`);
 	// Create workbench
 	create(mainWindow.document.body, {
 		...config,

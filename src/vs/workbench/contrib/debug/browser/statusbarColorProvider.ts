@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -48,6 +49,7 @@ export class StatusBarColorProvider implements IWorkbenchContribution {
 	private readonly styleSheet = createStyleSheet();
 
 	private set enabled(enabled: boolean) {
+		consoleObservableLogger.debug(`>>> Entering enabled(enabled=${enabled})`);
 		if (enabled === !!this.disposable) {
 			return;
 		}
@@ -62,6 +64,7 @@ export class StatusBarColorProvider implements IWorkbenchContribution {
 		} else {
 			this.disposable!.dispose();
 			this.disposable = undefined;
+			consoleObservableLogger.debug(`enabled(enabled=${enabled}): this.disposable → ${this.disposable}`);
 		}
 	}
 
@@ -83,16 +86,22 @@ export class StatusBarColorProvider implements IWorkbenchContribution {
 
 	protected update(): void {
 		const debugConfig = this.configurationService.getValue<IDebugConfiguration>('debug');
+		consoleObservableLogger.debug(`update(): debugConfig → ${debugConfig}`);
+		consoleObservableLogger.debug('>>> Entering update()');
 		const isInDebugMode = isStatusbarInDebugMode(this.debugService.state, this.debugService.getModel().getSessions());
+		consoleObservableLogger.debug(`update(): isInDebugMode → ${isInDebugMode}`);
 		if (!debugConfig.enableStatusBarColor) {
 			this.enabled = false;
 		} else {
+			consoleObservableLogger.debug(`update(): this.enabled → ${this.enabled}`);
 			this.enabled = isInDebugMode;
 		}
 
 		const isInCommandCenter = debugConfig.toolBarLocation === 'commandCenter';
 
+		consoleObservableLogger.debug(`update(): isInCommandCenter → ${isInCommandCenter}`);
 		this.styleSheet.textContent = isInCommandCenter && isInDebugMode ? `
+			consoleObservableLogger.debug('<<< Exiting update()');
 			.monaco-workbench {
 				${asCssVariableName(COMMAND_CENTER_BACKGROUND)}: ${asCssVariable(COMMAND_CENTER_DEBUGGING_BACKGROUND)};
 			}
@@ -100,13 +109,17 @@ export class StatusBarColorProvider implements IWorkbenchContribution {
 	}
 
 	dispose(): void {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		this.disposable?.dispose();
 		this.disposables.dispose();
+		consoleObservableLogger.debug('<<< Exiting dispose()');
 	}
 }
 
 export function isStatusbarInDebugMode(state: State, sessions: IDebugSession[]): boolean {
 	if (state === State.Inactive || state === State.Initializing || sessions.every(s => s.suppressDebugStatusbar || s.configuration?.noDebug)) {
+		consoleObservableLogger.debug(`>>> Entering isStatusbarInDebugMode(state=${state},sessions=${sessions})`);
+	consoleObservableLogger.debug(`<<< Exiting isStatusbarInDebugMode(state=${state},sessions=${sessions})`);
 		return false;
 	}
 

@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -21,6 +22,9 @@ const sameOriginWindowChainCache = new WeakMap<Window, IWindowChainElement[] | n
 
 function getParentWindowIfSameOrigin(w: Window): Window | null {
 	if (!w.parent || w.parent === w) {
+		consoleObservableLogger.debug(`>>> Entering getParentWindowIfSameOrigin(w=${w})`);
+		consoleObservableLogger.error(`Exception in getParentWindowIfSameOrigin(w=${w}): ${(e as Error).message}`, e);
+		consoleObservableLogger.debug(`<<< Exiting getParentWindowIfSameOrigin(w=${w})`);
 		return null;
 	}
 
@@ -46,7 +50,9 @@ export class IframeUtils {
 	 */
 	private static getSameOriginWindowChain(targetWindow: Window): IWindowChainElement[] {
 		let windowChainCache = sameOriginWindowChainCache.get(targetWindow);
+		consoleObservableLogger.debug(`getSameOriginWindowChain(targetWindow=${targetWindow}): windowChainCache → ${windowChainCache}`);
 		if (!windowChainCache) {
+			consoleObservableLogger.debug(`>>> Entering getSameOriginWindowChain(targetWindow=${targetWindow})`);
 			windowChainCache = [];
 			sameOriginWindowChainCache.set(targetWindow, windowChainCache);
 			let w: Window | null = targetWindow;
@@ -65,6 +71,7 @@ export class IframeUtils {
 					});
 				}
 				w = parent;
+			consoleObservableLogger.debug(`<<< Exiting getSameOriginWindowChain(targetWindow=${targetWindow})`);
 			} while (w);
 		}
 		return windowChainCache.slice(0);
@@ -74,6 +81,7 @@ export class IframeUtils {
 	 * Returns the position of `childWindow` relative to `ancestorWindow`
 	 */
 	public static getPositionOfChildWindowRelativeToAncestorWindow(childWindow: Window, ancestorWindow: Window | null) {
+	consoleObservableLogger.debug(`>>> Entering getPositionOfChildWindowRelativeToAncestorWindow(childWindow=${childWindow},ancestorWindow=${ancestorWindow})`);
 
 		if (!ancestorWindow || childWindow === ancestorWindow) {
 			return {
@@ -85,9 +93,11 @@ export class IframeUtils {
 		let top = 0, left = 0;
 
 		const windowChain = this.getSameOriginWindowChain(childWindow);
+		consoleObservableLogger.debug(`getPositionOfChildWindowRelativeToAncestorWindow(childWindow=${childWindow},ancestorWindow=${ancestorWindow}): windowChain → ${windowChain}`);
 
 		for (const windowChainEl of windowChain) {
 			const windowInChain = windowChainEl.window.deref();
+			consoleObservableLogger.debug(`getPositionOfChildWindowRelativeToAncestorWindow(childWindow=${childWindow},ancestorWindow=${ancestorWindow}): windowInChain → ${windowInChain}`);
 			top += windowInChain?.scrollY ?? 0;
 			left += windowInChain?.scrollX ?? 0;
 
@@ -100,10 +110,12 @@ export class IframeUtils {
 			}
 
 			const boundingRect = windowChainEl.iframeElement.getBoundingClientRect();
+			consoleObservableLogger.debug(`getPositionOfChildWindowRelativeToAncestorWindow(childWindow=${childWindow},ancestorWindow=${ancestorWindow}): boundingRect → ${boundingRect}`);
 			top += boundingRect.top;
 			left += boundingRect.left;
 		}
 
+		consoleObservableLogger.debug(`<<< Exiting getPositionOfChildWindowRelativeToAncestorWindow(childWindow=${childWindow},ancestorWindow=${ancestorWindow})`);
 		return {
 			top: top,
 			left: left
@@ -128,8 +140,12 @@ export async function parentOriginHash(parentOrigin: string, salt: string): Prom
 }
 
 function sha256AsBase32(bytes: ArrayBuffer): string {
+	consoleObservableLogger.debug(`>>> Entering sha256AsBase32(bytes=${bytes})`);
 	const array = Array.from(new Uint8Array(bytes));
+	consoleObservableLogger.debug(`sha256AsBase32(bytes=${bytes}): array → ${array}`);
 	const hexArray = array.map(b => b.toString(16).padStart(2, '0')).join('');
+	consoleObservableLogger.debug(`sha256AsBase32(bytes=${bytes}): hexArray → ${hexArray}`);
 	// sha256 has 256 bits, so we need at most ceil(lg(2^256-1)/lg(32)) = 52 chars to represent it in base 32
+	consoleObservableLogger.debug(`<<< Exiting sha256AsBase32(bytes=${bytes})`);
 	return BigInt(`0x${hexArray}`).toString(32).padStart(52, '0');
 }

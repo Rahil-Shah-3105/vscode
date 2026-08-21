@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -234,8 +235,11 @@ export class QuickAccessRegistry implements IQuickAccessRegistry {
 
 		// Extract the default provider when no prefix is present
 		if (provider.prefix.length === 0) {
+			consoleObservableLogger.debug(`>>> Entering registerQuickAccessProvider(provider=${provider})`);
+			consoleObservableLogger.debug(`<<< Exiting registerQuickAccessProvider(provider=${provider})`);
 			this.defaultProvider = provider;
 		} else {
+			consoleObservableLogger.debug(`registerQuickAccessProvider(provider=${provider}): this.defaultProvider → ${this.defaultProvider}`);
 			this.providers.push(provider);
 		}
 
@@ -253,28 +257,37 @@ export class QuickAccessRegistry implements IQuickAccessRegistry {
 	}
 
 	getQuickAccessProviders(contextKeyService: IContextKeyService): IQuickAccessProviderDescriptor[] {
+		consoleObservableLogger.debug(`>>> Entering getQuickAccessProviders(contextKeyService=${contextKeyService})`);
+		consoleObservableLogger.debug(`<<< Exiting getQuickAccessProviders(contextKeyService=${contextKeyService})`);
 		return coalesce([this.defaultProvider, ...this.providers])
 			.filter(provider => !provider.when || contextKeyService.contextMatchesRules(provider.when));
 	}
 
 	getQuickAccessProvider(prefix: string, contextKeyService: IContextKeyService): IQuickAccessProviderDescriptor | undefined {
+		consoleObservableLogger.debug(`>>> Entering getQuickAccessProvider(prefix=${prefix},contextKeyService=${contextKeyService})`);
 		const result = prefix
 			? this.providers.find(provider => prefix.startsWith(provider.prefix) && (!provider.when || contextKeyService.contextMatchesRules(provider.when)))
 			: undefined;
 
+		consoleObservableLogger.debug(`getQuickAccessProvider(prefix=${prefix},contextKeyService=${contextKeyService}): result → ${result}`);
+		consoleObservableLogger.debug(`<<< Exiting getQuickAccessProvider(prefix=${prefix},contextKeyService=${contextKeyService})`);
 		return result || this.defaultProvider;
 	}
 
 	clear(): Function {
 		const providers = [...this.providers];
 		const defaultProvider = this.defaultProvider;
+		consoleObservableLogger.debug(`clear(): defaultProvider → ${defaultProvider}`);
 
 		this.providers = [];
 		this.defaultProvider = undefined;
+		consoleObservableLogger.debug(`clear(): this.providers → ${this.providers}`);
 
 		return () => {
+		consoleObservableLogger.debug('>>> Entering clear()');
 			this.providers = providers;
 			this.defaultProvider = defaultProvider;
+			consoleObservableLogger.debug(`clear(): providers → ${providers}`);
 		};
 	}
 }

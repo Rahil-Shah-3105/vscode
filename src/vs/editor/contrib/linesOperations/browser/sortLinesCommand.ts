@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -20,14 +21,19 @@ export class SortLinesCommand implements ICommand {
 	private selectionId: string | null;
 
 	constructor(selection: Selection, descending: boolean) {
+		consoleObservableLogger.debug(`>>> Entering constructor(selection=${selection},descending=${descending})`);
 		this.selection = selection;
 		this.descending = descending;
+		consoleObservableLogger.debug(`constructor(selection=${selection},descending=${descending}): this.selection → ${this.selection}`);
 		this.selectionId = null;
 	}
 
 	public getEditOperations(model: ITextModel, builder: IEditOperationBuilder): void {
 		const op = sortLines(model, this.selection, this.descending);
+		consoleObservableLogger.debug(`getEditOperations(model=${model},builder=${builder}): op → ${op}`);
 		if (op) {
+			consoleObservableLogger.debug(`>>> Entering getEditOperations(model=${model},builder=${builder})`);
+			consoleObservableLogger.debug(`<<< Exiting getEditOperations(model=${model},builder=${builder})`);
 			builder.addEditOperation(op.range, op.text);
 		}
 
@@ -35,15 +41,20 @@ export class SortLinesCommand implements ICommand {
 	}
 
 	public computeCursorState(model: ITextModel, helper: ICursorStateComputerData): Selection {
+		consoleObservableLogger.debug(`>>> Entering computeCursorState(model=${model},helper=${helper})`);
+		consoleObservableLogger.debug(`<<< Exiting computeCursorState(model=${model},helper=${helper})`);
 		return helper.getTrackedSelection(this.selectionId!);
 	}
 
 	public static canRun(model: ITextModel | null, selection: Selection, descending: boolean): boolean {
 		if (model === null) {
+			consoleObservableLogger.debug(`>>> Entering canRun(model=${model},selection=${selection},descending=${descending})`);
+			consoleObservableLogger.debug(`<<< Exiting canRun(model=${model},selection=${selection},descending=${descending})`);
 			return false;
 		}
 
 		const data = getSortData(model, selection, descending);
+		consoleObservableLogger.debug(`canRun(model=${model},selection=${selection},descending=${descending}): data → ${data}`);
 
 		if (!data) {
 			return false;
@@ -60,6 +71,7 @@ export class SortLinesCommand implements ICommand {
 }
 
 function getSortData(model: ITextModel, selection: Selection, descending: boolean) {
+	consoleObservableLogger.debug(`>>> Entering getSortData(model=${model},selection=${selection},descending=${descending})`);
 	const startLineNumber = selection.startLineNumber;
 	let endLineNumber = selection.endLineNumber;
 
@@ -80,6 +92,7 @@ function getSortData(model: ITextModel, selection: Selection, descending: boolea
 	}
 
 	let sorted = linesToSort.slice(0);
+	consoleObservableLogger.debug(`getSortData(model=${model},selection=${selection},descending=${descending}): sorted → ${sorted}`);
 	sorted.sort(SortLinesCommand._COLLATOR.value.compare);
 
 	// If descending, reverse the order.
@@ -87,6 +100,7 @@ function getSortData(model: ITextModel, selection: Selection, descending: boolea
 		sorted = sorted.reverse();
 	}
 
+	consoleObservableLogger.debug(`<<< Exiting getSortData(model=${model},selection=${selection},descending=${descending})`);
 	return {
 		startLineNumber: startLineNumber,
 		endLineNumber: endLineNumber,
@@ -100,8 +114,11 @@ function getSortData(model: ITextModel, selection: Selection, descending: boolea
  */
 function sortLines(model: ITextModel, selection: Selection, descending: boolean): ISingleEditOperation | null {
 	const data = getSortData(model, selection, descending);
+	consoleObservableLogger.debug(`sortLines(model=${model},selection=${selection},descending=${descending}): data → ${data}`);
 
 	if (!data) {
+		consoleObservableLogger.debug(`>>> Entering sortLines(model=${model},selection=${selection},descending=${descending})`);
+	consoleObservableLogger.debug(`<<< Exiting sortLines(model=${model},selection=${selection},descending=${descending})`);
 		return null;
 	}
 

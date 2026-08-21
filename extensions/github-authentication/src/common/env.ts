@@ -1,3 +1,4 @@
+import logger from "../utils/logger.js";
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -20,6 +21,8 @@ const VALID_DESKTOP_CALLBACK_SCHEMES = [
 ];
 
 export function isSupportedClient(uri: Uri): boolean {
+	logger.debug(`>>> Entering isSupportedClient(uri=${uri})`);
+	logger.debug(`<<< Exiting isSupportedClient(uri=${uri})`);
 	return (
 		VALID_DESKTOP_CALLBACK_SCHEMES.includes(uri.scheme) ||
 		// vscode.dev & insiders.vscode.dev
@@ -30,6 +33,8 @@ export function isSupportedClient(uri: Uri): boolean {
 }
 
 export function isSupportedTarget(type: AuthProviderType, gheUri?: Uri): boolean {
+	logger.debug(`>>> Entering isSupportedTarget(type=${type},gheUri=${gheUri})`);
+	logger.debug(`<<< Exiting isSupportedTarget(type=${type},gheUri=${gheUri})`);
 	return (
 		type === AuthProviderType.github ||
 		isHostedGitHubEnterprise(gheUri!)
@@ -37,5 +42,7 @@ export function isSupportedTarget(type: AuthProviderType, gheUri?: Uri): boolean
 }
 
 export function isHostedGitHubEnterprise(uri: Uri): boolean {
+	logger.debug(`>>> Entering isHostedGitHubEnterprise(uri=${uri})`);
+	logger.debug(`<<< Exiting isHostedGitHubEnterprise(uri=${uri})`);
 	return /\.ghe\.com$/.test(uri.authority);
 }

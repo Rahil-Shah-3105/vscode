@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -17,13 +18,16 @@ export class BroadcastDataChannel<T> extends Disposable {
 
 	constructor(private readonly channelName: string) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(string=${string})`);
 
 		// Use BroadcastChannel
 		if ('BroadcastChannel' in mainWindow) {
 			try {
 				this.broadcastChannel = new BroadcastChannel(channelName);
 				const listener = (event: MessageEvent) => {
+					consoleObservableLogger.debug(`>>> Entering listener(event=${event})`);
 					this._onDidReceiveData.fire(event.data);
+					consoleObservableLogger.debug(`<<< Exiting listener(event=${event})`);
 				};
 				this.broadcastChannel.addEventListener('message', listener);
 				this._register(toDisposable(() => {
@@ -41,13 +45,16 @@ export class BroadcastDataChannel<T> extends Disposable {
 		if (!this.broadcastChannel) {
 			this.channelName = `BroadcastDataChannel.${channelName}`;
 			this.createBroadcastChannel();
+			consoleObservableLogger.debug(`constructor(string=${string}): this.channelName → ${this.channelName}`);
 		}
 	}
 
 	private createBroadcastChannel(): void {
 		const listener = (event: StorageEvent) => {
+			consoleObservableLogger.debug('>>> Entering createBroadcastChannel()');
 			if (event.key === this.channelName && event.newValue) {
 				this._onDidReceiveData.fire(JSON.parse(event.newValue));
+			consoleObservableLogger.debug('<<< Exiting createBroadcastChannel()');
 			}
 		};
 		mainWindow.addEventListener('storage', listener);
@@ -60,6 +67,8 @@ export class BroadcastDataChannel<T> extends Disposable {
 	 */
 	postData(data: T): void {
 		if (this.broadcastChannel) {
+			consoleObservableLogger.debug(`>>> Entering postData(data=${data})`);
+			consoleObservableLogger.debug(`<<< Exiting postData(data=${data})`);
 			this.broadcastChannel.postMessage(data);
 		} else {
 			// remove previous changes so that event is triggered even if new changes are same as old changes

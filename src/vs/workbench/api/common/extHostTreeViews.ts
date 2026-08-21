@@ -13,6 +13,7 @@ import { ITreeItem, TreeViewItemHandleArg, ITreeItemLabel, IRevealOptions, TreeC
 import { ExtHostCommands, CommandsConverter } from './extHostCommands.js';
 import { asPromise } from '../../../base/common/async.js';
 import * as extHostTypes from './extHostTypes.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { isUndefinedOrNull, isString } from '../../../base/common/types.js';
 import { equals, coalesce, distinct } from '../../../base/common/arrays.js';
 import { ILogService, LogLevel } from '../../../platform/log/common/log.js';
@@ -102,20 +103,27 @@ export class ExtHostTreeViews extends Disposable implements ExtHostTreeViewsShap
 			get selection() { return treeView.selectedElements; },
 			get onDidChangeSelection() { return treeView.onDidChangeSelection; },
 			get activeItem() {
+				consoleObservableLogger.debug('>>> Entering activeItem()');
 				checkProposedApiEnabled(extension, 'treeViewActiveItem');
+				consoleObservableLogger.debug('<<< Exiting activeItem()');
 				return treeView.focusedElement;
 			},
 			get onDidChangeActiveItem() {
+				consoleObservableLogger.debug('>>> Entering onDidChangeActiveItem()');
 				checkProposedApiEnabled(extension, 'treeViewActiveItem');
+				consoleObservableLogger.debug('<<< Exiting onDidChangeActiveItem()');
 				return treeView.onDidChangeActiveItem;
 			},
 			get visible() { return treeView.visible; },
 			get onDidChangeVisibility() { return treeView.onDidChangeVisibility; },
 			get onDidChangeCheckboxState() {
+				consoleObservableLogger.debug('>>> Entering onDidChangeCheckboxState()');
+				consoleObservableLogger.debug('<<< Exiting onDidChangeCheckboxState()');
 				return treeView.onDidChangeCheckboxState;
 			},
 			get message() { return treeView.message; },
 			set message(message: string | vscode.MarkdownString) {
+				consoleObservableLogger.debug(`>>> Entering message(message=${message})`);
 				if (isMarkdownString(message)) {
 					checkProposedApiEnabled(extension, 'treeViewMarkdownMessage');
 				}
@@ -126,12 +134,16 @@ export class ExtHostTreeViews extends Disposable implements ExtHostTreeViewsShap
 				treeView.title = title;
 			},
 			get description() {
+				consoleObservableLogger.debug('>>> Entering description()');
+				consoleObservableLogger.debug('<<< Exiting description()');
 				return treeView.description;
 			},
 			set description(description: string | undefined) {
 				treeView.description = description;
 			},
 			get badge() {
+				consoleObservableLogger.debug('>>> Entering badge()');
+				consoleObservableLogger.debug('<<< Exiting badge()');
 				return treeView.badge;
 			},
 			set badge(badge: vscode.ViewBadge | undefined) {
@@ -161,6 +173,8 @@ export class ExtHostTreeViews extends Disposable implements ExtHostTreeViewsShap
 			}
 		};
 		this._register(view);
+		consoleObservableLogger.debug('>>> Entering dispose()');
+		consoleObservableLogger.debug('<<< Exiting dispose()');
 		return view as vscode.TreeView<T>;
 	}
 
@@ -258,6 +272,7 @@ export class ExtHostTreeViews extends Disposable implements ExtHostTreeViewsShap
 	}
 
 	$setSelectionAndFocus(treeViewId: string, selectedHandles: string[], focusedHandle: string) {
+		consoleObservableLogger.debug(`>>> Entering setSelectionAndFocus(treeViewId=${treeViewId},selectedHandles=${selectedHandles},focusedHandle=${focusedHandle})`);
 		const treeView = this._treeViews.get(treeViewId);
 		if (!treeView) {
 			throw new NoTreeViewError(treeViewId);
@@ -926,7 +941,9 @@ class ExtHostTreeView<T> extends Disposable {
 	}
 
 	private _validateTreeItem(extensionTreeItem: vscode.TreeItem) {
+		consoleObservableLogger.debug(`>>> Entering _validateTreeItem(extensionTreeItem=${extensionTreeItem})`);
 		if (!extHostTypes.TreeItem.isTreeItem(extensionTreeItem, this._extension)) {
+			consoleObservableLogger.debug(`<<< Exiting _validateTreeItem(extensionTreeItem=${extensionTreeItem})`);
 			throw new Error(`Extension ${this._extension.identifier.value} has provided an invalid tree item.`);
 		}
 	}

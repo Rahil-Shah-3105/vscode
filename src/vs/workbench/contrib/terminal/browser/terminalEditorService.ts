@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -62,6 +63,7 @@ export class TerminalEditorService extends Disposable implements ITerminalEditor
 		this._register(lifecycleService.onWillShutdown(() => this._isShuttingDown = true));
 		this._register(this._editorService.onDidActiveEditorChange(() => {
 			const activeEditor = this._editorService.activeEditor;
+			consoleObservableLogger.debug(`constructor(_editorService=${_editorService},_editorGroupsService=${_editorGroupsService},_terminalInstanceService=${_terminalInstanceService},_instantiationService=${_instantiationService},lifecycleService=${lifecycleService},contextKeyService=${contextKeyService}): activeEditor → ${activeEditor}`);
 			const instance = activeEditor instanceof TerminalEditorInput ? activeEditor?.terminalInstance : undefined;
 			const terminalEditorActive = !!instance && activeEditor instanceof TerminalEditorInput;
 			this._terminalEditorActive.set(terminalEditorActive);
@@ -77,7 +79,9 @@ export class TerminalEditorService extends Disposable implements ITerminalEditor
 		this._register(this._editorService.onDidVisibleEditorsChange(() => {
 			// add any terminal editors created via the editor service split command
 			const knownIds = this.instances.map(i => i.instanceId);
+			consoleObservableLogger.debug(`constructor(_editorService=${_editorService},_editorGroupsService=${_editorGroupsService},_terminalInstanceService=${_terminalInstanceService},_instantiationService=${_instantiationService},lifecycleService=${lifecycleService},contextKeyService=${contextKeyService}): knownIds → ${knownIds}`);
 			const terminalEditors = this._getActiveTerminalEditors();
+			consoleObservableLogger.debug(`constructor(_editorService=${_editorService},_editorGroupsService=${_editorGroupsService},_terminalInstanceService=${_terminalInstanceService},_instantiationService=${_instantiationService},lifecycleService=${lifecycleService},contextKeyService=${contextKeyService}): terminalEditors → ${terminalEditors}`);
 			const unknownEditor = terminalEditors.find(input => {
 				const inputId = input instanceof TerminalEditorInput ? input.terminalInstance?.instanceId : undefined;
 				if (inputId === undefined) {
@@ -97,6 +101,7 @@ export class TerminalEditorService extends Disposable implements ITerminalEditor
 			const instance = e.editor instanceof TerminalEditorInput ? e.editor.terminalInstance : undefined;
 			if (instance) {
 				const instanceIndex = this.instances.findIndex(e => e === instance);
+				consoleObservableLogger.debug(`constructor(_editorService=${_editorService},_editorGroupsService=${_editorGroupsService},_terminalInstanceService=${_terminalInstanceService},_instantiationService=${_instantiationService},lifecycleService=${lifecycleService},contextKeyService=${contextKeyService}): instanceIndex → ${instanceIndex}`);
 				if (instanceIndex !== -1) {
 					const wasActiveInstance = this.instances[instanceIndex] === this.activeInstance;
 					this._removeInstance(instance);
@@ -109,6 +114,8 @@ export class TerminalEditorService extends Disposable implements ITerminalEditor
 	}
 
 	private _getActiveTerminalEditors(): EditorInput[] {
+		consoleObservableLogger.debug('>>> Entering _getActiveTerminalEditors()');
+		consoleObservableLogger.debug('<<< Exiting _getActiveTerminalEditors()');
 		return this._editorService.visibleEditors.filter(e => e instanceof TerminalEditorInput && e.terminalInstance?.instanceId);
 	}
 
@@ -120,12 +127,16 @@ export class TerminalEditorService extends Disposable implements ITerminalEditor
 	}
 
 	setActiveInstance(instance: ITerminalInstance | undefined): void {
+		consoleObservableLogger.debug(`>>> Entering setActiveInstance(instance=${instance})`);
 		this._activeInstanceIndex = instance ? this.instances.findIndex(e => e === instance) : -1;
 		this._onDidChangeActiveInstance.fire(this.activeInstance);
+		consoleObservableLogger.debug(`<<< Exiting setActiveInstance(instance=${instance})`);
 	}
 
 	async focusInstance(instance: ITerminalInstance): Promise<void> {
 		if (!this.instances.includes(instance)) {
+			consoleObservableLogger.debug(`>>> Entering focusInstance(instance=${instance})`);
+			consoleObservableLogger.debug(`<<< Exiting focusInstance(instance=${instance})`);
 			return;
 		}
 		this.setActiveInstance(instance);
@@ -134,13 +145,18 @@ export class TerminalEditorService extends Disposable implements ITerminalEditor
 	}
 
 	async focusActiveInstance(): Promise<void> {
+		consoleObservableLogger.debug('>>> Entering focusActiveInstance()');
+		consoleObservableLogger.debug('<<< Exiting focusActiveInstance()');
 		return this.activeInstance?.focusWhenReady(true);
 	}
 
 	async openEditor(instance: ITerminalInstance, editorOptions?: TerminalEditorLocation): Promise<void> {
 		const resource = this.resolveResource(instance);
+		consoleObservableLogger.debug(`openEditor(instance=${instance},editorOptions=${editorOptions}): resource → ${resource}`);
 		if (resource) {
+			consoleObservableLogger.debug(`>>> Entering openEditor(instance=${instance},editorOptions=${editorOptions})`);
 			await this._activeOpenEditorRequest?.promise;
+			consoleObservableLogger.debug(`<<< Exiting openEditor(instance=${instance},editorOptions=${editorOptions})`);
 			this._activeOpenEditorRequest = {
 				instanceId: instance.instanceId,
 				promise: this._editorService.openEditor({
@@ -157,32 +173,42 @@ export class TerminalEditorService extends Disposable implements ITerminalEditor
 			await this._activeOpenEditorRequest?.promise;
 			this._activeOpenEditorRequest = undefined;
 		}
+		consoleObservableLogger.debug(`openEditor(instance=${instance},editorOptions=${editorOptions}): this._activeOpenEditorRequest → ${this._activeOpenEditorRequest}`);
 	}
 
 	resolveResource(instance: ITerminalInstance): URI {
 		const resource = instance.resource;
 		const inputKey = resource.path;
 		const cachedEditor = this._editorInputs.get(inputKey);
+		consoleObservableLogger.debug(`resolveResource(instance=${instance}): cachedEditor → ${cachedEditor}`);
 
 		if (cachedEditor) {
+			consoleObservableLogger.debug(`>>> Entering resolveResource(instance=${instance})`);
+			consoleObservableLogger.debug(`<<< Exiting resolveResource(instance=${instance})`);
 			return cachedEditor.resource;
 		}
 
 		instance.target = TerminalLocation.Editor;
+		consoleObservableLogger.debug(`resolveResource(instance=${instance}): instance.target → ${instance.target}`);
 		const input = this._instantiationService.createInstance(TerminalEditorInput, resource, instance);
 		this._registerInstance(inputKey, input, instance);
+		consoleObservableLogger.debug(`resolveResource(instance=${instance}): input → ${input}`);
 		return input.resource;
 	}
 
 	getInputFromResource(resource: URI): TerminalEditorInput {
 		const input = this._editorInputs.get(resource.path);
+		consoleObservableLogger.debug(`getInputFromResource(resource=${resource}): input → ${input}`);
 		if (!input) {
+			consoleObservableLogger.debug(`>>> Entering getInputFromResource(resource=${resource})`);
+		consoleObservableLogger.debug(`<<< Exiting getInputFromResource(resource=${resource})`);
 			throw new Error(`Could not get input from resource: ${resource.path}`);
 		}
 		return input;
 	}
 
 	private _registerInstance(inputKey: string, input: TerminalEditorInput, instance: ITerminalInstance): void {
+		consoleObservableLogger.debug(`>>> Entering _registerInstance(inputKey=${inputKey},input=${input},instance=${instance})`);
 		this._editorInputs.set(inputKey, input);
 		this._instanceDisposables.set(inputKey, [
 			instance.onDidFocus(this._onDidFocusInstance.fire, this._onDidFocusInstance),
@@ -191,37 +217,49 @@ export class TerminalEditorService extends Disposable implements ITerminalEditor
 		]);
 		this.instances.push(instance);
 		this._onDidChangeInstances.fire();
+		consoleObservableLogger.debug(`<<< Exiting _registerInstance(inputKey=${inputKey},input=${input},instance=${instance})`);
 	}
 
 	private _removeInstance(instance: ITerminalInstance) {
+		consoleObservableLogger.debug(`>>> Entering _removeInstance(instance=${instance})`);
 		const inputKey = instance.resource.path;
 		this._editorInputs.delete(inputKey);
 		const instanceIndex = this.instances.findIndex(e => e === instance);
+		consoleObservableLogger.debug(`_removeInstance(instance=${instance}): instanceIndex → ${instanceIndex}`);
 		if (instanceIndex !== -1) {
 			this.instances.splice(instanceIndex, 1);
 		}
 		const disposables = this._instanceDisposables.get(inputKey);
+		consoleObservableLogger.debug(`_removeInstance(instance=${instance}): disposables → ${disposables}`);
 		this._instanceDisposables.delete(inputKey);
 		if (disposables) {
 			dispose(disposables);
 		}
 		this._onDidChangeInstances.fire();
+		consoleObservableLogger.debug(`<<< Exiting _removeInstance(instance=${instance})`);
 	}
 
 	getInstanceFromResource(resource?: URI): ITerminalInstance | undefined {
+		consoleObservableLogger.debug(`>>> Entering getInstanceFromResource(resource=${resource})`);
+		consoleObservableLogger.debug(`<<< Exiting getInstanceFromResource(resource=${resource})`);
 		return getInstanceFromResource(this.instances, resource);
 	}
 
 	async splitInstance(instanceToSplit: ITerminalInstance, shellLaunchConfig: IShellLaunchConfig = {}): Promise<ITerminalInstance> {
 		if (instanceToSplit.target === TerminalLocation.Editor) {
+			consoleObservableLogger.debug(`>>> Entering splitInstance(instanceToSplit=${instanceToSplit},shellLaunchConfig=${shellLaunchConfig})`);
 			// Make sure the instance to split's group is active
 			const group = this._editorInputs.get(instanceToSplit.resource.path)?.group;
+			consoleObservableLogger.debug(`splitInstance(instanceToSplit=${instanceToSplit},shellLaunchConfig=${shellLaunchConfig}): group → ${group}`);
 			if (group) {
 				this._editorGroupsService.activateGroup(group);
+			consoleObservableLogger.debug(`<<< Exiting splitInstance(instanceToSplit=${instanceToSplit},shellLaunchConfig=${shellLaunchConfig})`);
 			}
 		}
 		const instance = this._terminalInstanceService.createInstance(shellLaunchConfig, TerminalLocation.Editor);
+		consoleObservableLogger.debug(`splitInstance(instanceToSplit=${instanceToSplit},shellLaunchConfig=${shellLaunchConfig}): instance → ${instance}`);
 		const resource = this.resolveResource(instance);
+		consoleObservableLogger.debug(`splitInstance(instanceToSplit=${instanceToSplit},shellLaunchConfig=${shellLaunchConfig}): resource → ${resource}`);
 		if (resource) {
 			await this._editorService.openEditor({
 				resource: URI.revive(resource),
@@ -236,27 +274,36 @@ export class TerminalEditorService extends Disposable implements ITerminalEditor
 	}
 
 	reviveInput(deserializedInput: IDeserializedTerminalEditorInput): EditorInput {
+		consoleObservableLogger.debug(`>>> Entering reviveInput(deserializedInput=${deserializedInput})`);
 		const newDeserializedInput = { ...deserializedInput, findRevivedId: true };
 		const instance = this._terminalInstanceService.createInstance({ attachPersistentProcess: newDeserializedInput }, TerminalLocation.Editor);
+		consoleObservableLogger.debug(`reviveInput(deserializedInput=${deserializedInput}): instance → ${instance}`);
 		const input = this._instantiationService.createInstance(TerminalEditorInput, instance.resource, instance);
+		consoleObservableLogger.debug(`reviveInput(deserializedInput=${deserializedInput}): input → ${input}`);
 		this._registerInstance(instance.resource.path, input, instance);
+		consoleObservableLogger.debug(`<<< Exiting reviveInput(deserializedInput=${deserializedInput})`);
 		return input;
 	}
 
 	detachInstance(instance: ITerminalInstance) {
+		consoleObservableLogger.debug(`>>> Entering detachInstance(instance=${instance})`);
 		const inputKey = instance.resource.path;
 		const editorInput = this._editorInputs.get(inputKey);
+		consoleObservableLogger.debug(`detachInstance(instance=${instance}): editorInput → ${editorInput}`);
 		editorInput?.detachInstance();
 		this._removeInstance(instance);
 		// Don't dispose the input when shutting down to avoid layouts in the editor area
 		if (!this._isShuttingDown) {
 			editorInput?.dispose();
+			consoleObservableLogger.debug(`<<< Exiting detachInstance(instance=${instance})`);
 		}
 	}
 
 	async revealActiveEditor(preserveFocus?: boolean): Promise<void> {
 		const instance = this.activeInstance;
 		if (!instance) {
+			consoleObservableLogger.debug(`>>> Entering revealActiveEditor(preserveFocus=${preserveFocus})`);
+			consoleObservableLogger.debug(`<<< Exiting revealActiveEditor(preserveFocus=${preserveFocus})`);
 			return;
 		}
 		await this._revealEditor(instance, preserveFocus);
@@ -265,11 +312,14 @@ export class TerminalEditorService extends Disposable implements ITerminalEditor
 	private async _revealEditor(instance: ITerminalInstance, preserveFocus?: boolean): Promise<void> {
 		// If there is an active openEditor call for this instance it will be revealed by that
 		if (this._activeOpenEditorRequest?.instanceId === instance.instanceId) {
+			consoleObservableLogger.debug(`>>> Entering _revealEditor(instance=${instance},preserveFocus=${preserveFocus})`);
 			await this._activeOpenEditorRequest.promise;
+			consoleObservableLogger.debug(`<<< Exiting _revealEditor(instance=${instance},preserveFocus=${preserveFocus})`);
 			return;
 		}
 
 		const editorInput = this._editorInputs.get(instance.resource.path);
+		consoleObservableLogger.debug(`_revealEditor(instance=${instance},preserveFocus=${preserveFocus}): editorInput → ${editorInput}`);
 		if (!editorInput) {
 			return;
 		}

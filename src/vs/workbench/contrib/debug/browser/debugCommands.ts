@@ -15,6 +15,7 @@ import { ServicesAccessor } from '../../../../editor/browser/editorExtensions.js
 import { EditorContextKeys } from '../../../../editor/common/editorContextKeys.js';
 import { ITextResourcePropertiesService } from '../../../../editor/common/services/textResourceConfiguration.js';
 import * as nls from '../../../../nls.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { ILocalizedString } from '../../../../platform/action/common/action.js';
 import { Action2, MenuId, MenuRegistry, registerAction2 } from '../../../../platform/actions/common/actions.js';
 import { IClipboardService } from '../../../../platform/clipboard/common/clipboardService.js';
@@ -128,7 +129,9 @@ export const DEBUG_CONSOLE_QUICK_ACCESS_PREFIX = 'debug consoles ';
 let dataBreakpointInfoResponse: IDataBreakpointInfoResponse | undefined;
 
 export function setDataBreakpointInfoResponse(resp: IDataBreakpointInfoResponse | undefined) {
+	consoleObservableLogger.debug(`>>> Entering setDataBreakpointInfoResponse(resp=${resp})`);
 	dataBreakpointInfoResponse = resp;
+	consoleObservableLogger.debug(`<<< Exiting setDataBreakpointInfoResponse(resp=${resp})`);
 }
 
 interface CallStackContext {
@@ -196,12 +199,18 @@ function isSessionContext(obj: any): obj is CallStackContext {
 }
 
 async function changeDebugConsoleFocus(accessor: ServicesAccessor, next: boolean) {
+	consoleObservableLogger.debug(`>>> Entering changeDebugConsoleFocus(accessor=${accessor},next=${next})`);
 	const debugService = accessor.get(IDebugService);
 	const viewsService = accessor.get(IViewsService);
+	consoleObservableLogger.debug(`changeDebugConsoleFocus(accessor=${accessor},next=${next}): debugService → ${debugService}`);
+	consoleObservableLogger.debug(`changeDebugConsoleFocus(accessor=${accessor},next=${next}): viewsService → ${viewsService}`);
 	const sessions = debugService.getModel().getSessions(true).filter(s => s.hasSeparateRepl());
 	let currSession = debugService.getViewModel().focusedSession;
+	consoleObservableLogger.debug(`changeDebugConsoleFocus(accessor=${accessor},next=${next}): sessions → ${sessions}`);
+	consoleObservableLogger.debug(`changeDebugConsoleFocus(accessor=${accessor},next=${next}): currSession → ${currSession}`);
 
 	let nextIndex = 0;
+	consoleObservableLogger.debug(`changeDebugConsoleFocus(accessor=${accessor},next=${next}): nextIndex → ${nextIndex}`);
 	if (sessions.length > 0 && currSession) {
 		while (currSession && !currSession.hasSeparateRepl()) {
 			currSession = currSession.parentSession;
@@ -209,6 +218,7 @@ async function changeDebugConsoleFocus(accessor: ServicesAccessor, next: boolean
 
 		if (currSession) {
 			const currIndex = sessions.indexOf(currSession);
+			consoleObservableLogger.debug(`changeDebugConsoleFocus(accessor=${accessor},next=${next}): currIndex → ${currIndex}`);
 			if (next) {
 				nextIndex = (currIndex === (sessions.length - 1) ? 0 : (currIndex + 1));
 			} else {
@@ -220,10 +230,12 @@ async function changeDebugConsoleFocus(accessor: ServicesAccessor, next: boolean
 
 	if (!viewsService.isViewVisible(REPL_VIEW_ID)) {
 		await viewsService.openView(REPL_VIEW_ID, true);
+		consoleObservableLogger.debug(`<<< Exiting changeDebugConsoleFocus(accessor=${accessor},next=${next})`);
 	}
 }
 
 async function navigateCallStack(debugService: IDebugService, down: boolean) {
+	consoleObservableLogger.debug(`>>> Entering navigateCallStack(debugService=${debugService},down=${down})`);
 	const frame = debugService.getViewModel().focusedStackFrame;
 	if (frame) {
 
@@ -254,6 +266,7 @@ async function navigateCallStack(debugService: IDebugService, down: boolean) {
 			debugService.focusStackFrame(nextVisibleFrame, undefined, undefined, { preserveFocus: false });
 		}
 	}
+	consoleObservableLogger.debug(`<<< Exiting navigateCallStack(debugService=${debugService},down=${down})`);
 }
 
 async function goToBottomOfCallStack(debugService: IDebugService) {

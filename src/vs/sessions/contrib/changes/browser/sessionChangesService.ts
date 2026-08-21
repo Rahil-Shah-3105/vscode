@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -78,6 +79,8 @@ export class SessionChangesService implements ISessionChangesService {
 	) { }
 
 	getChangesEditorResource(sessionResource: URI): URI {
+		consoleObservableLogger.debug(`>>> Entering getChangesEditorResource(sessionResource=${sessionResource})`);
+		consoleObservableLogger.debug(`<<< Exiting getChangesEditorResource(sessionResource=${sessionResource})`);
 		return URI.from({
 			scheme: CHANGES_MULTI_DIFF_SOURCE_SCHEME,
 			query: JSON.stringify({ sessionResource: sessionResource.toString() } satisfies IChangesMultiDiffUriFields),
@@ -86,6 +89,9 @@ export class SessionChangesService implements ISessionChangesService {
 
 	getSessionResource(editorResource: URI): URI | undefined {
 		if (editorResource.scheme !== CHANGES_MULTI_DIFF_SOURCE_SCHEME) {
+			consoleObservableLogger.debug(`>>> Entering getSessionResource(editorResource=${editorResource})`);
+			consoleObservableLogger.error(`Exception in getSessionResource(editorResource=${editorResource}): (no error binding)`);
+			consoleObservableLogger.debug(`<<< Exiting getSessionResource(editorResource=${editorResource})`);
 			return undefined;
 		}
 
@@ -105,10 +111,12 @@ export class SessionChangesService implements ISessionChangesService {
 
 	async openChangesEditor(sessionResource: URI, options?: ISessionChangesEditorOptions, group?: PreferredGroup): Promise<IEditorGroup | undefined> {
 		if (options?.changesetSelection) {
+			consoleObservableLogger.debug(`>>> Entering openChangesEditor(sessionResource=${sessionResource},options=${options},group=${group})`);
 			if (options.changesetSelection.kind === 'transient') {
 				this.changesViewService.showChangeset(options.changesetSelection.changeset);
 			} else {
 				this.changesViewService.setChangesetId(options.changesetSelection.id);
+			consoleObservableLogger.debug(`<<< Exiting openChangesEditor(sessionResource=${sessionResource},options=${options},group=${group})`);
 			}
 		}
 		let editorOptions: IMultiDiffEditorOptions | undefined;
@@ -118,8 +126,10 @@ export class SessionChangesService implements ISessionChangesService {
 		}
 		const multiDiffSource = this.getChangesEditorResource(sessionResource);
 
+		consoleObservableLogger.debug(`openChangesEditor(sessionResource=${sessionResource},options=${options},group=${group}): multiDiffSource → ${multiDiffSource}`);
 		if (this.layoutService.isSinglePaneLayoutEnabled) {
 			const input = this.instantiationService.createInstance(SessionChangesEditorInput, multiDiffSource);
+			consoleObservableLogger.debug(`openChangesEditor(sessionResource=${sessionResource},options=${options},group=${group}): input → ${input}`);
 			const pane = await this.editorService.openEditor(input, { ...editorOptions, pinned: true }, group);
 			await this.expandRevealTarget(pane?.input, editorOptions);
 			return pane?.group;
@@ -137,12 +147,16 @@ export class SessionChangesService implements ISessionChangesService {
 	private async expandRevealTarget(input: EditorInput | undefined, options: IMultiDiffEditorOptions | undefined): Promise<void> {
 		const resource = options?.viewState?.revealData?.resource;
 		if (!resource || !(input instanceof SessionChangesEditorInput || input instanceof MultiDiffEditorInput)) {
+			consoleObservableLogger.debug(`>>> Entering expandRevealTarget(input=${input},options=${options})`);
+			consoleObservableLogger.debug(`<<< Exiting expandRevealTarget(input=${input},options=${options})`);
 			return;
 		}
 
 		const viewModel = await input.getViewModel();
 		const item = viewModel.items.get().find(item =>
 			isEqual(item.originalUri, resource.original) && isEqual(item.modifiedUri, resource.modified));
+			consoleObservableLogger.debug(`expandRevealTarget(input=${input},options=${options}): viewModel → ${viewModel}`);
+			consoleObservableLogger.debug(`expandRevealTarget(input=${input},options=${options}): item → ${item}`);
 		if (item) {
 			viewModel.expand(item);
 		}

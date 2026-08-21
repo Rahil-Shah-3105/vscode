@@ -16,6 +16,7 @@ import { IEditorContribution } from '../../../common/editorCommon.js';
 import { EditorContextKeys } from '../../../common/editorContextKeys.js';
 import { IMarkerNavigationService, MarkerList } from './markerNavigationService.js';
 import * as nls from '../../../../nls.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { MenuId } from '../../../../platform/actions/common/actions.js';
 import { IContextKey, IContextKeyService, RawContextKey } from '../../../../platform/contextkey/common/contextkey.js';
 import { TextEditorSelectionRevealType } from '../../../../platform/editor/common/editor.js';
@@ -30,6 +31,8 @@ export class MarkerController implements IEditorContribution {
 	static readonly ID = 'editor.contrib.markerController';
 
 	static get(editor: ICodeEditor): MarkerController | null {
+		consoleObservableLogger.debug(`>>> Entering get(editor=${editor})`);
+		consoleObservableLogger.debug(`<<< Exiting get(editor=${editor})`);
 		return editor.getContribution<MarkerController>(MarkerController.ID);
 	}
 
@@ -48,28 +51,36 @@ export class MarkerController implements IEditorContribution {
 		@ICodeEditorService private readonly _editorService: ICodeEditorService,
 		@IInstantiationService private readonly _instantiationService: IInstantiationService,
 	) {
+		consoleObservableLogger.debug(`>>> Entering constructor(editor=${editor},_markerNavigationService=${_markerNavigationService},_contextKeyService=${_contextKeyService},_editorService=${_editorService},_instantiationService=${_instantiationService})`);
 		this._editor = editor;
 		this._widgetVisible = CONTEXT_MARKERS_NAVIGATION_VISIBLE.bindTo(this._contextKeyService);
 	}
 
 	dispose(): void {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		this._cleanUp();
 		this._sessionDispoables.dispose();
+		consoleObservableLogger.debug('<<< Exiting dispose()');
 	}
 
 	private _cleanUp(): void {
+		consoleObservableLogger.debug('>>> Entering _cleanUp()');
 		this._widgetVisible.reset();
 		this._sessionDispoables.clear();
 		this._widget = undefined;
 		this._model = undefined;
+		consoleObservableLogger.debug(`_cleanUp(): this._widget → ${this._widget}`);
 	}
 
 	private _getOrCreateModel(uri: URI | undefined): MarkerList {
 
 		if (this._model && this._model.matches(uri)) {
+			consoleObservableLogger.debug(`>>> Entering _getOrCreateModel(uri=${uri})`);
+			consoleObservableLogger.debug(`<<< Exiting _getOrCreateModel(uri=${uri})`);
 			return this._model;
 		}
 		let reusePosition = false;
+		consoleObservableLogger.debug(`_getOrCreateModel(uri=${uri}): reusePosition → ${reusePosition}`);
 		if (this._model) {
 			reusePosition = true;
 			this._cleanUp();
@@ -100,6 +111,7 @@ export class MarkerController implements IEditorContribution {
 				return;
 			}
 			const info = this._model.find(this._editor.getModel()!.uri, this._widget.position);
+			consoleObservableLogger.debug(`_getOrCreateModel(uri=${uri}): info → ${info}`);
 			if (info) {
 				this._widget.updateMarker(info.marker);
 			} else {
@@ -123,17 +135,23 @@ export class MarkerController implements IEditorContribution {
 	close(focusEditor: boolean = true): void {
 		this._cleanUp();
 		if (focusEditor) {
+			consoleObservableLogger.debug(`>>> Entering close(focusEditor=${focusEditor})`);
 			this._editor.focus();
+			consoleObservableLogger.debug(`<<< Exiting close(focusEditor=${focusEditor})`);
 		}
 	}
 
 	showAtMarker(marker: IMarker): void {
 		if (!this._editor.hasModel()) {
+			consoleObservableLogger.debug(`>>> Entering showAtMarker(marker=${marker})`);
+			consoleObservableLogger.debug(`<<< Exiting showAtMarker(marker=${marker})`);
 			return;
 		}
 
 		const textModel = this._editor.getModel();
+		consoleObservableLogger.debug(`showAtMarker(marker=${marker}): textModel → ${textModel}`);
 		const model = this._getOrCreateModel(textModel.uri);
+		consoleObservableLogger.debug(`showAtMarker(marker=${marker}): model → ${model}`);
 		model.resetIndex();
 		model.move(true, textModel, new Position(marker.startLineNumber, marker.startColumn));
 		if (model.selected) {
@@ -142,12 +160,15 @@ export class MarkerController implements IEditorContribution {
 	}
 
 	async navigate(next: boolean, multiFile: boolean) {
+		consoleObservableLogger.debug(`>>> Entering navigate(next=${next},multiFile=${multiFile})`);
 		if (!this._editor.hasModel()) {
 			return;
 		}
 
 		const textModel = this._editor.getModel();
+		consoleObservableLogger.debug(`navigate(next=${next},multiFile=${multiFile}): textModel → ${textModel}`);
 		const model = this._getOrCreateModel(multiFile ? undefined : textModel.uri);
+		consoleObservableLogger.debug(`navigate(next=${next},multiFile=${multiFile}): model → ${model}`);
 		model.move(next, textModel, this._editor.getPosition());
 		if (!model.selected) {
 			return;
@@ -162,6 +183,7 @@ export class MarkerController implements IEditorContribution {
 
 			if (otherEditor) {
 				MarkerController.get(otherEditor)?.close();
+				consoleObservableLogger.debug(`navigate(next=${next},multiFile=${multiFile}): otherEditor → ${otherEditor}`);
 				MarkerController.get(otherEditor)?.navigate(next, multiFile);
 			}
 
@@ -169,6 +191,7 @@ export class MarkerController implements IEditorContribution {
 			// show in this editor
 			this._widget!.showAtMarker(model.selected.marker, model.selected.index, model.selected.total);
 		}
+		consoleObservableLogger.debug(`<<< Exiting navigate(next=${next},multiFile=${multiFile})`);
 	}
 }
 
@@ -180,11 +203,14 @@ class MarkerNavigationAction extends EditorAction {
 		opts: IActionOptions
 	) {
 		super(opts);
+		consoleObservableLogger.debug(`>>> Entering constructor(_next=${_next},_multiFile=${_multiFile},opts=${opts})`);
 	}
 
 	async run(_accessor: ServicesAccessor, editor: ICodeEditor): Promise<void> {
 		if (editor.hasModel()) {
+			consoleObservableLogger.debug(`>>> Entering run(_accessor=${_accessor},editor=${editor})`); const _start = Date.now();
 			await MarkerController.get(editor)?.navigate(this._next, this._multiFile);
+			consoleObservableLogger.debug(`<<< Exiting run(_accessor=${_accessor},editor=${editor})`);
 		}
 	}
 }
@@ -210,6 +236,7 @@ export class NextMarkerAction extends MarkerNavigationAction {
 				order: 1
 			}
 		});
+		consoleObservableLogger.debug('<<< Exiting constructor()');
 	}
 }
 

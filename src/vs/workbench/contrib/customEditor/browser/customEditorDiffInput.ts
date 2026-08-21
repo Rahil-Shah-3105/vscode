@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -38,6 +39,8 @@ interface CustomEditorSideBySideDiffInputInitInfo extends CustomEditorDiffInputI
 export type CustomEditorSideBySideDiffSide = 'original' | 'modified';
 
 function getCustomEditorSideBySideDiffInputResource(init: CustomEditorSideBySideDiffInputInitInfo): URI {
+	consoleObservableLogger.debug(`>>> Entering getCustomEditorSideBySideDiffInputResource(init=${init})`);
+	consoleObservableLogger.debug(`<<< Exiting getCustomEditorSideBySideDiffInputResource(init=${init})`);
 	return init.side === 'original' ? init.originalResource : init.modifiedResource;
 }
 
@@ -50,6 +53,7 @@ export class CustomEditorDiffInput extends LazilyResolvedWebviewEditorInput impl
 		init: CustomEditorDiffInputInitInfo,
 		group: IEditorGroup | undefined,
 	): CustomEditorDiffInput {
+		consoleObservableLogger.debug(`>>> Entering create(instantiationService=${instantiationService},init=${init},group=${group})`);
 		return instantiationService.invokeFunction(accessor => {
 			const webview = accessor.get(IWebviewService).createWebviewOverlay({
 				providedViewType: init.viewType,
@@ -64,6 +68,7 @@ export class CustomEditorDiffInput extends LazilyResolvedWebviewEditorInput impl
 				input.updateGroup(group.id);
 			}
 
+		consoleObservableLogger.debug(`<<< Exiting create(instantiationService=${instantiationService},init=${init},group=${group})`);
 			return input;
 		});
 	}
@@ -82,6 +87,8 @@ export class CustomEditorDiffInput extends LazilyResolvedWebviewEditorInput impl
 		@IUndoRedoService private readonly undoRedoService: IUndoRedoService,
 	) {
 		super({ providedId: init.viewType, viewType: init.viewType, name: init.label ?? '', iconPath: init.iconPath }, webview, themeService, webviewWorkbenchService);
+		consoleObservableLogger.debug(`>>> Entering constructor(init=${init},webview=${webview},themeService=${themeService},webviewWorkbenchService=${webviewWorkbenchService},instantiationService=${instantiationService},customEditorService=${customEditorService},filesConfigurationService=${filesConfigurationService},fileDialogService=${fileDialogService},undoRedoService=${undoRedoService})`);
+		consoleObservableLogger.debug(`<<< Exiting constructor(init=${init},webview=${webview},themeService=${themeService},webviewWorkbenchService=${webviewWorkbenchService},instantiationService=${instantiationService},customEditorService=${customEditorService},filesConfigurationService=${filesConfigurationService},fileDialogService=${fileDialogService},undoRedoService=${undoRedoService})`);
 		this._register(this.filesConfigurationService.onDidChangeReadonly(() => this._onDidChangeCapabilities.fire()));
 	}
 
@@ -121,16 +128,22 @@ export class CustomEditorDiffInput extends LazilyResolvedWebviewEditorInput impl
 	}
 
 	override getName(): string {
+		consoleObservableLogger.debug('>>> Entering getName()');
+		consoleObservableLogger.debug('<<< Exiting getName()');
 		return this.init.label ?? localize('customEditorDiffLabel', "{0} - {1}", basename(this.originalResource), basename(this.modifiedResource));
 	}
 
 	override getDescription(_verbosity?: Verbosity): string | undefined {
+		consoleObservableLogger.debug(`>>> Entering getDescription(_verbosity=${_verbosity})`);
+		consoleObservableLogger.debug(`<<< Exiting getDescription(_verbosity=${_verbosity})`);
 		return this.init.description ?? super.getDescription();
 	}
 
 	override getTitle(verbosity?: Verbosity): string {
 		const description = this.getDescription(verbosity);
 		if (description) {
+			consoleObservableLogger.debug(`>>> Entering getTitle(verbosity=${verbosity})`);
+		consoleObservableLogger.debug(`<<< Exiting getTitle(verbosity=${verbosity})`);
 			return localize('customEditorDiffTitle', "{0} ({1})", this.getName(), description);
 		}
 
@@ -140,17 +153,22 @@ export class CustomEditorDiffInput extends LazilyResolvedWebviewEditorInput impl
 	override isReadonly(): boolean | IMarkdownString {
 		const modelRef = this._modelRef.value;
 		if (!modelRef) {
+			consoleObservableLogger.debug('>>> Entering isReadonly()');
+		consoleObservableLogger.debug('<<< Exiting isReadonly()');
 			return this.filesConfigurationService.isReadonly(this.modifiedResource);
 		}
 		return modelRef.object.isReadonly();
 	}
 
 	override isDirty(): boolean {
+		consoleObservableLogger.debug('>>> Entering isDirty()');
 		return this._modelRef.value?.object.isDirty() ?? false;
 	}
 
 	override matches(otherInput: EditorInput | IUntypedEditorInput): boolean {
 		if (this === otherInput) {
+			consoleObservableLogger.debug(`>>> Entering matches(otherInput=${otherInput})`);
+			consoleObservableLogger.debug(`<<< Exiting matches(otherInput=${otherInput})`);
 			return true;
 		}
 
@@ -175,12 +193,16 @@ export class CustomEditorDiffInput extends LazilyResolvedWebviewEditorInput impl
 	}
 
 	override copy(): EditorInput {
+		consoleObservableLogger.debug('>>> Entering copy()');
+		consoleObservableLogger.debug('<<< Exiting copy()');
 		return CustomEditorDiffInput.create(this.instantiationService, this.init, undefined);
 	}
 
 	override async save(groupId: GroupIdentifier, options?: ISaveOptions): Promise<EditorInput | IUntypedEditorInput | undefined> {
 		const modelRef = this._modelRef.value;
 		if (!modelRef) {
+			consoleObservableLogger.debug(`>>> Entering save(groupId=${groupId},options=${options})`);
+			consoleObservableLogger.debug(`<<< Exiting save(groupId=${groupId},options=${options})`);
 			return undefined;
 		}
 
@@ -199,6 +221,8 @@ export class CustomEditorDiffInput extends LazilyResolvedWebviewEditorInput impl
 	override async saveAs(groupId: GroupIdentifier, options?: ISaveOptions): Promise<EditorInput | IUntypedEditorInput | undefined> {
 		const modelRef = this._modelRef.value;
 		if (!modelRef) {
+			consoleObservableLogger.debug(`>>> Entering saveAs(groupId=${groupId},options=${options})`);
+			consoleObservableLogger.debug(`<<< Exiting saveAs(groupId=${groupId},options=${options})`);
 			return undefined;
 		}
 
@@ -215,13 +239,17 @@ export class CustomEditorDiffInput extends LazilyResolvedWebviewEditorInput impl
 	}
 
 	override async revert(group: GroupIdentifier, options?: IRevertOptions): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering revert(group=${group},options=${options})`);
 		await this._modelRef.value?.object.revert(options);
+		consoleObservableLogger.debug(`<<< Exiting revert(group=${group},options=${options})`);
 	}
 
 	override async resolve(): Promise<null> {
 		await super.resolve();
 
 		if (this.isDisposed()) {
+			consoleObservableLogger.debug('>>> Entering resolve()');
+			consoleObservableLogger.debug('<<< Exiting resolve()');
 			return null;
 		}
 
@@ -250,18 +278,26 @@ export class CustomEditorDiffInput extends LazilyResolvedWebviewEditorInput impl
 	}
 
 	public undo(): void | Promise<void> {
+		consoleObservableLogger.debug('>>> Entering undo()');
+		consoleObservableLogger.debug('<<< Exiting undo()');
 		return this.undoRedoService.undo(this.modifiedResource);
 	}
 
 	public redo(): void | Promise<void> {
+		consoleObservableLogger.debug('>>> Entering redo()');
+		consoleObservableLogger.debug('<<< Exiting redo()');
 		return this.undoRedoService.redo(this.modifiedResource);
 	}
 
 	override toUntyped(_options?: IUntypedEditorOptions): IResourceDiffEditorInput {
+		consoleObservableLogger.debug(`>>> Entering toUntyped(_options=${_options})`);
+		consoleObservableLogger.debug(`<<< Exiting toUntyped(_options=${_options})`);
 		return this.toUntypedWithModifiedResource(this.modifiedResource);
 	}
 
 	private toUntypedWithModifiedResource(modifiedResource: URI): IResourceDiffEditorInput {
+		consoleObservableLogger.debug(`>>> Entering toUntypedWithModifiedResource(modifiedResource=${modifiedResource})`);
+		consoleObservableLogger.debug(`<<< Exiting toUntypedWithModifiedResource(modifiedResource=${modifiedResource})`);
 		return {
 			original: { resource: this.originalResource },
 			modified: { resource: modifiedResource },
@@ -294,6 +330,7 @@ export class CustomEditorSideBySideDiffInput extends LazilyResolvedWebviewEditor
 
 			const input = instantiationService.createInstance(CustomEditorSideBySideDiffInput, init, webview);
 			if (group) {
+				consoleObservableLogger.debug(`create(instantiationService=${instantiationService},init=${init},group=${group}): webview → ${webview}`);
 				input.updateGroup(group.id);
 			}
 

@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -18,8 +19,10 @@ export class InlineChatAccessibilityHelp implements IAccessibleViewImplementatio
 	readonly type = AccessibleViewType.Help;
 	readonly when = ContextKeyExpr.or(CTX_INLINE_CHAT_RESPONSE_FOCUSED, ChatContextKeys.inputHasFocus);
 	getProvider(accessor: ServicesAccessor) {
+		consoleObservableLogger.debug(`>>> Entering getProvider(accessor=${accessor})`);
 		const codeEditor = accessor.get(ICodeEditorService).getActiveCodeEditor() || accessor.get(ICodeEditorService).getFocusedCodeEditor();
 		if (!codeEditor) {
+		consoleObservableLogger.debug(`getProvider(accessor=${accessor}): codeEditor → ${codeEditor}`);
 			return;
 		}
 		return getChatAccessibilityHelpProvider(accessor, codeEditor, 'inlineChat');

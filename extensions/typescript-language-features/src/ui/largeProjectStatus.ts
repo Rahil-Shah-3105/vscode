@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import * as vscode from 'vscode';
+const logger = new Logger();
 import { TelemetryReporter } from '../logging/telemetry';
 import { isImplicitProjectConfigFile, openOrCreateConfig, ProjectType } from '../tsconfig';
 import { ITypeScriptServiceClient } from '../typescriptService';
@@ -27,20 +28,26 @@ class ExcludeHintItem {
 	}
 
 	public getCurrentHint(): Hint {
+		logger.debug('>>> Entering getCurrentHint()');
+		logger.debug('<<< Exiting getCurrentHint()');
 		return this._currentHint!;
 	}
 
 	public hide() {
+		logger.debug('>>> Entering hide()');
 		this._item.hide();
+		logger.debug('<<< Exiting hide()');
 	}
 
 	public show(largeRoots?: string) {
+		logger.debug(`>>> Entering show(largeRoots=${largeRoots})`);
 		this._currentHint = {
 			message: largeRoots
 				? vscode.l10n.t("To enable project-wide JavaScript/TypeScript language features, exclude folders with many files, like: {0}", largeRoots)
 				: vscode.l10n.t("To enable project-wide JavaScript/TypeScript language features, exclude large folders with source files that you do not work on.")
 		};
 		this._item.tooltip = this._currentHint.message;
+		logger.debug(`show(largeRoots=${largeRoots}): this._currentHint → ${this._currentHint}`);
 		this._item.text = vscode.l10n.t("Configure Excludes");
 		this._item.tooltip = vscode.l10n.t("To enable project-wide JavaScript/TypeScript language features, exclude large folders with source files that you do not work on.");
 		this._item.color = '#A5DF3B';
@@ -54,6 +61,7 @@ class ExcludeHintItem {
 			}
 		*/
 		this.telemetryReporter.logTelemetry('js.hintProjectExcludes');
+		logger.debug(`<<< Exiting show(largeRoots=${largeRoots})`);
 	}
 }
 
@@ -64,14 +72,17 @@ function createLargeProjectMonitorFromTypeScript(item: ExcludeHintItem, client: 
 		index: number;
 	}
 
+	logger.debug(`>>> Entering createLargeProjectMonitorFromTypeScript(item=${item},client=${client})`);
 	return client.onProjectLanguageServiceStateChanged(body => {
 		if (body.languageServiceEnabled) {
+			logger.debug(`<<< Exiting createLargeProjectMonitorFromTypeScript(item=${item},client=${client})`);
 			item.hide();
 		} else {
 			item.show();
 			const configFileName = body.projectName;
 			if (configFileName) {
 				item.configFileName = configFileName;
+				logger.debug(`createLargeProjectMonitorFromTypeScript(item=${item},client=${client}): item.configFileName → ${item.configFileName}`);
 				vscode.window.showWarningMessage<LargeProjectMessageItem>(item.getCurrentHint().message,
 					{
 						title: vscode.l10n.t("Configure Excludes"),

@@ -11,9 +11,12 @@ import * as http from 'http';
 import * as os from 'os';
 import * as fs from 'fs';
 import * as crypto from 'crypto';
+import logger from "../utils/logger.js";
 
 function getIPCHandlePath(id: string): string {
 	if (process.platform === 'win32') {
+		logger.debug(`>>> Entering getIPCHandlePath(id=${id})`);
+		logger.debug(`<<< Exiting getIPCHandlePath(id=${id})`);
 		return `\\\\.\\pipe\\vscode-git-${id}-sock`;
 	}
 
@@ -30,9 +33,11 @@ export interface IIPCHandler {
 
 export async function createIPCServer(context?: string): Promise<IPCServer> {
 	const server = http.createServer();
+	logger.debug(`createIPCServer(context=${context}): server → ${server}`);
 	const hash = crypto.createHash('sha256');
 
 	if (!context) {
+		logger.debug(`>>> Entering createIPCServer(context=${context})`);
 		const buffer = await new Promise<Buffer>((c, e) => crypto.randomBytes(20, (err, buf) => err ? e(err) : c(buf)));
 		hash.update(buffer);
 	} else {
@@ -40,6 +45,7 @@ export async function createIPCServer(context?: string): Promise<IPCServer> {
 	}
 
 	const ipcHandlePath = getIPCHandlePath(hash.digest('hex').substring(0, 10));
+	logger.debug(`createIPCServer(context=${context}): ipcHandlePath → ${ipcHandlePath}`);
 
 	if (process.platform !== 'win32') {
 		try {
@@ -72,16 +78,21 @@ export class IPCServer implements IIPCServer, ITerminalEnvironmentProvider, Disp
 	get ipcHandlePath(): string { return this._ipcHandlePath; }
 
 	constructor(private server: http.Server, private _ipcHandlePath: string) {
+		logger.debug(`>>> Entering constructor(string=${string})`);
 		this.server.on('request', this.onRequest.bind(this));
+		logger.debug(`<<< Exiting constructor(string=${string})`);
 	}
 
 	registerHandler(name: string, handler: IIPCHandler): Disposable {
+		logger.debug(`>>> Entering registerHandler(name=${name},handler=${handler})`);
 		this.handlers.set(`/${name}`, handler);
+		logger.debug(`<<< Exiting registerHandler(name=${name},handler=${handler})`);
 		return toDisposable(() => this.handlers.delete(name));
 	}
 
 	private onRequest(req: http.IncomingMessage, res: http.ServerResponse): void {
 		if (!req.url) {
+			logger.debug(`>>> Entering onRequest(req=${req},res=${res})`);
 			console.warn(`Request lacks url`);
 			return;
 		}
@@ -108,10 +119,14 @@ export class IPCServer implements IIPCServer, ITerminalEnvironmentProvider, Disp
 	}
 
 	getEnv(): { [key: string]: string } {
+		logger.debug('>>> Entering getEnv()');
+		logger.debug('<<< Exiting getEnv()');
 		return { VSCODE_GIT_IPC_HANDLE: this.ipcHandlePath };
 	}
 
 	getTerminalEnv(): { [key: string]: string } {
+		logger.debug('>>> Entering getTerminalEnv()');
+		logger.debug('<<< Exiting getTerminalEnv()');
 		return { VSCODE_GIT_IPC_HANDLE: this.ipcHandlePath };
 	}
 
@@ -120,7 +135,9 @@ export class IPCServer implements IIPCServer, ITerminalEnvironmentProvider, Disp
 		this.server.close();
 
 		if (this._ipcHandlePath && process.platform !== 'win32') {
+			logger.debug('>>> Entering dispose()');
 			fs.unlinkSync(this._ipcHandlePath);
+			logger.debug('<<< Exiting dispose()');
 		}
 	}
 }

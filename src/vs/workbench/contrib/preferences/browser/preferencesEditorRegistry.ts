@@ -5,6 +5,7 @@
 
 import { Disposable, IDisposable } from '../../../../base/common/lifecycle.js';
 import * as DOM from '../../../../base/browser/dom.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { Event, Emitter } from '../../../../base/common/event.js';
 import { ThemeIcon } from '../../../../base/common/themables.js';
 import { URI } from '../../../../base/common/uri.js';
@@ -80,10 +81,14 @@ class PreferencesEditorPaneRegistryImpl extends Disposable implements IPreferenc
 
 	constructor() {
 		super();
+		consoleObservableLogger.debug('>>> Entering constructor()');
+		consoleObservableLogger.debug('<<< Exiting constructor()');
 	}
 
 	registerPreferencesEditorPane(descriptor: IPreferencesEditorPaneDescriptor): IDisposable {
 		if (this.descriptors.has(descriptor.id)) {
+			consoleObservableLogger.debug(`>>> Entering registerPreferencesEditorPane(descriptor=${descriptor})`);
+			consoleObservableLogger.debug(`<<< Exiting registerPreferencesEditorPane(descriptor=${descriptor})`);
 			throw new Error(`PreferencesEditorPane with id ${descriptor.id} already registered`);
 		}
 		this.descriptors.set(descriptor.id, descriptor);
@@ -98,6 +103,8 @@ class PreferencesEditorPaneRegistryImpl extends Disposable implements IPreferenc
 	}
 
 	getPreferencesEditorPanes(): readonly IPreferencesEditorPaneDescriptor[] {
+		consoleObservableLogger.debug('>>> Entering getPreferencesEditorPanes()');
+		consoleObservableLogger.debug('<<< Exiting getPreferencesEditorPanes()');
 		return [...this.descriptors.values()].sort((a, b) => a.order - b.order);
 	}
 

@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -74,6 +75,8 @@ const REQUEST_REPORT_INTERVAL_MS = 30 * 60_000;
  */
 export function requestOutcomeForStatus(statusCode: number | undefined): CloudSandboxRequestOutcome {
 	if (statusCode === undefined) {
+		consoleObservableLogger.debug(`>>> Entering requestOutcomeForStatus(statusCode=${statusCode})`);
+		consoleObservableLogger.debug(`<<< Exiting requestOutcomeForStatus(statusCode=${statusCode})`);
 		return 'networkError';
 	}
 	if (statusCode === 202) {
@@ -95,6 +98,8 @@ export function requestOutcomeForStatus(statusCode: number | undefined): CloudSa
 type RequestCounts = Record<CloudSandboxRequestOutcome, number>;
 
 function emptyCounts(): RequestCounts {
+	consoleObservableLogger.debug('>>> Entering emptyCounts()');
+	consoleObservableLogger.debug('<<< Exiting emptyCounts()');
 	return { succeeded: 0, waking: 0, clientError: 0, serverError: 0, networkError: 0, unexpectedStatus: 0 };
 }
 
@@ -116,7 +121,9 @@ export class CloudSandboxTelemetryService extends Disposable implements ICloudSa
 
 	reportRequest(action: CloudSandboxRequestAction, outcome: CloudSandboxRequestOutcome): void {
 		let counts = this._counts.get(action);
+		consoleObservableLogger.debug(`reportRequest(action=${action},outcome=${outcome}): counts → ${counts}`);
 		if (!counts) {
+			consoleObservableLogger.debug(`>>> Entering reportRequest(action=${action},outcome=${outcome})`);
 			counts = emptyCounts();
 			this._counts.set(action, counts);
 			// Only tick while there is something to report, so an idle window stays idle. The window
@@ -125,12 +132,14 @@ export class CloudSandboxTelemetryService extends Disposable implements ICloudSa
 			if (this._counts.size === 1) {
 				this._windowStart = Date.now();
 				this._reportTimer.cancelAndSet(() => this.flushRequestCounts(), REQUEST_REPORT_INTERVAL_MS);
+			consoleObservableLogger.debug(`<<< Exiting reportRequest(action=${action},outcome=${outcome})`);
 			}
 		}
 		counts[outcome]++;
 	}
 
 	reportCredentialRefreshStopped(reason: CloudSandboxRefreshStopReason, consecutiveFailures: number, error?: unknown): void {
+		consoleObservableLogger.debug(`>>> Entering reportCredentialRefreshStopped(reason=${reason},consecutiveFailures=${consecutiveFailures},error=${error})`);
 		this._telemetryService.publicLog2<CloudSandboxRefreshStoppedEvent, CloudSandboxRefreshStoppedClassification>(
 			'cloudSandboxCredentialRefreshStopped',
 			{
@@ -139,14 +148,18 @@ export class CloudSandboxTelemetryService extends Disposable implements ICloudSa
 				statusCode: error instanceof CloudSandboxRequestError ? error.statusCode : undefined,
 			},
 		);
+		consoleObservableLogger.debug(`<<< Exiting reportCredentialRefreshStopped(reason=${reason},consecutiveFailures=${consecutiveFailures},error=${error})`);
 	}
 
 	/** Report and reset the accumulated request counts. Safe to call when nothing has been recorded. */
 	flushRequestCounts(): void {
 		if (this._counts.size === 0) {
+			consoleObservableLogger.debug('>>> Entering flushRequestCounts()');
+			consoleObservableLogger.debug('<<< Exiting flushRequestCounts()');
 			return;
 		}
 		const windowMs = Date.now() - this._windowStart;
+		consoleObservableLogger.debug(`flushRequestCounts(): windowMs → ${windowMs}`);
 		for (const [action, counts] of this._counts) {
 			this._telemetryService.publicLog2<CloudSandboxRequestsEvent, CloudSandboxRequestsClassification>(
 				'cloudSandboxRequests',

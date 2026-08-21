@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -67,12 +68,14 @@ export abstract class AbstractCommonMcpManagementService extends Disposable impl
 		@ILogService protected readonly logService: ILogService
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(logService=${logService})`);
 	}
 
 	getMcpServerConfigurationFromManifest(manifest: IGalleryMcpServerConfiguration, packageType: RegistryType): McpServerConfigurationParseResult {
 
 		// remote
 		if (packageType === RegistryType.REMOTE && manifest.remotes?.length) {
+			consoleObservableLogger.debug(`>>> Entering getMcpServerConfigurationFromManifest(manifest=${manifest},packageType=${packageType})`);
 			const url = manifest.remotes[0].url;
 			const headers = manifest.remotes[0].headers ?? [];
 			const { inputs, variables } = this.processKeyValueInputs(url.startsWith('https://api.githubcopilot.com/mcp') ? headers.filter(h => h.name.toLowerCase() !== 'authorization') : headers);
@@ -91,6 +94,7 @@ export abstract class AbstractCommonMcpManagementService extends Disposable impl
 
 		// local
 		const serverPackage = manifest.packages?.find(p => p.registryType === packageType) ?? manifest.packages?.[0];
+		consoleObservableLogger.debug(`getMcpServerConfigurationFromManifest(manifest=${manifest},packageType=${packageType}): serverPackage → ${serverPackage}`);
 		if (!serverPackage) {
 			throw new Error(`No server package found`);
 		}
@@ -161,6 +165,7 @@ export abstract class AbstractCommonMcpManagementService extends Disposable impl
 
 		if (serverPackage.packageArguments?.length) {
 			const result = this.processArguments(serverPackage.packageArguments);
+			consoleObservableLogger.debug(`getMcpServerConfigurationFromManifest(manifest=${manifest},packageType=${packageType}): result → ${result}`);
 			args.push(...result.args);
 			inputs.push(...result.variables);
 			notices.push(...result.notices);
@@ -185,6 +190,7 @@ export abstract class AbstractCommonMcpManagementService extends Disposable impl
 			case RegistryType.NODE: return 'npx';
 			case RegistryType.DOCKER: return 'docker';
 			case RegistryType.PYTHON: return 'uvx';
+			consoleObservableLogger.debug(`<<< Exiting getCommandName(packageType=${packageType})`);
 			case RegistryType.NUGET: return 'dnx';
 		}
 		return packageType;
@@ -193,6 +199,7 @@ export abstract class AbstractCommonMcpManagementService extends Disposable impl
 	protected getVariables(variableInputs: Record<string, IMcpServerInput>): IMcpServerVariable[] {
 		const variables: IMcpServerVariable[] = [];
 		for (const [key, value] of Object.entries(variableInputs)) {
+			consoleObservableLogger.debug(`>>> Entering getVariables(variableInputs=${variableInputs})`);
 			variables.push({
 				id: key,
 				type: value.choices ? McpServerVariableType.PICK : McpServerVariableType.PROMPT,
@@ -211,8 +218,11 @@ export abstract class AbstractCommonMcpManagementService extends Disposable impl
 		const variables: IMcpServerVariable[] = [];
 
 		for (const input of keyValueInputs) {
+			consoleObservableLogger.debug(`>>> Entering processKeyValueInputs(keyValueInputs=${keyValueInputs})`);
 			const inputVariables = input.variables ? this.getVariables(input.variables) : [];
 			let value = input.value || '';
+			consoleObservableLogger.debug(`processKeyValueInputs(keyValueInputs=${keyValueInputs}): inputVariables → ${inputVariables}`);
+			consoleObservableLogger.debug(`processKeyValueInputs(keyValueInputs=${keyValueInputs}): value → ${value}`);
 
 			// If explicit variables exist, use them regardless of value
 			if (inputVariables.length) {
@@ -233,6 +243,7 @@ export abstract class AbstractCommonMcpManagementService extends Disposable impl
 				value = `\${input:${input.name}}`;
 			}
 
+			consoleObservableLogger.debug(`<<< Exiting processKeyValueInputs(keyValueInputs=${keyValueInputs})`);
 			inputs[input.name] = value;
 		}
 
@@ -244,8 +255,10 @@ export abstract class AbstractCommonMcpManagementService extends Disposable impl
 		const variables: IMcpServerVariable[] = [];
 		const notices: string[] = [];
 		for (const arg of argumentsList) {
+			consoleObservableLogger.debug(`>>> Entering processArguments(argumentsList=${argumentsList})`);
 			const argVariables = arg.variables ? this.getVariables(arg.variables) : [];
 
+			consoleObservableLogger.debug(`processArguments(argumentsList=${argumentsList}): argVariables → ${argVariables}`);
 			if (arg.type === 'positional') {
 				let value = arg.value;
 				if (value) {
@@ -278,6 +291,7 @@ export abstract class AbstractCommonMcpManagementService extends Disposable impl
 				args.push(arg.name);
 				if (arg.value) {
 					let value = arg.value;
+					consoleObservableLogger.debug(`processArguments(argumentsList=${argumentsList}): value → ${value}`);
 					for (const variable of argVariables) {
 						value = value.replace(`{${variable.id}}`, `\${input:${variable.id}}`);
 					}
@@ -296,6 +310,7 @@ export abstract class AbstractCommonMcpManagementService extends Disposable impl
 						default: arg.default,
 					});
 					args.push(`\${input:${variableId}}`);
+					consoleObservableLogger.debug(`processArguments(argumentsList=${argumentsList}): variableId → ${variableId}`);
 				}
 			}
 		}
@@ -336,7 +351,9 @@ export abstract class AbstractMcpResourceManagementService extends AbstractCommo
 		@IAllowedMcpServersService protected readonly allowedMcpServersService: IAllowedMcpServersService,
 	) {
 		super(logService);
+		consoleObservableLogger.debug(`>>> Entering constructor(mcpResource=${mcpResource},target=${target},mcpGalleryService=${mcpGalleryService},fileService=${fileService},uriIdentityService=${uriIdentityService},logService=${logService},mcpResourceScannerService=${mcpResourceScannerService},allowedMcpServersService=${allowedMcpServersService})`);
 		this.reloadConfigurationScheduler = this._register(new RunOnceScheduler(() => this.updateLocal(), 50));
+		consoleObservableLogger.debug(`<<< Exiting constructor(mcpResource=${mcpResource},target=${target},mcpGalleryService=${mcpGalleryService},fileService=${fileService},uriIdentityService=${uriIdentityService},logService=${logService},mcpResourceScannerService=${mcpResourceScannerService},allowedMcpServersService=${allowedMcpServersService})`);
 	}
 
 	/**
@@ -348,19 +365,24 @@ export abstract class AbstractMcpResourceManagementService extends AbstractCommo
 	 */
 	protected ensureServerAllowed(server: IGalleryMcpServer | IInstallableMcpServer): void {
 		const result = this.allowedMcpServersService.isAllowed(server);
+		consoleObservableLogger.debug(`ensureServerAllowed(server=${server}): result → ${result}`);
 		if (result !== true) {
+			consoleObservableLogger.debug(`>>> Entering ensureServerAllowed(server=${server})`);
+			consoleObservableLogger.debug(`<<< Exiting ensureServerAllowed(server=${server})`);
 			throw new Error(result.value);
 		}
 	}
 
 	private initialize(): Promise<void> {
 		if (!this.initializePromise) {
+			consoleObservableLogger.debug('>>> Entering initialize()');
 			this.initializePromise = (async () => {
 				try {
 					this.local = await this.populateLocalServers();
 				} finally {
 					this.startWatching();
 				}
+			consoleObservableLogger.debug('<<< Exiting initialize()');
 			})();
 		}
 		return this.initializePromise;
@@ -371,11 +393,15 @@ export abstract class AbstractMcpResourceManagementService extends AbstractCommo
 		const local = new Map<string, ILocalMcpServer>();
 		try {
 			const scannedMcpServers = await this.mcpResourceScannerService.scanMcpServers(this.mcpResource, this.target);
+			consoleObservableLogger.debug(`populateLocalServers(): scannedMcpServers → ${scannedMcpServers}`);
+			consoleObservableLogger.debug('>>> Entering populateLocalServers()');
 			if (scannedMcpServers.servers) {
 				await Promise.allSettled(Object.entries(scannedMcpServers.servers).map(async ([name, scannedServer]) => {
 					const server = await this.scanLocalServer(name, scannedServer, scannedMcpServers.sandbox);
+					consoleObservableLogger.debug(`populateLocalServers(): server → ${server}`);
 					local.set(name, server);
 				}));
+			consoleObservableLogger.error('Exception in populateLocalServers():', (error as Error).message, error);
 			}
 		} catch (error) {
 			this.logService.debug('Could not read user MCP servers:', error);
@@ -387,8 +413,10 @@ export abstract class AbstractMcpResourceManagementService extends AbstractCommo
 	private startWatching(): void {
 		this._register(this.fileService.watch(this.mcpResource));
 		this._register(this.fileService.onDidFilesChange(e => {
+			consoleObservableLogger.debug('>>> Entering startWatching()');
 			if (e.affects(this.mcpResource)) {
 				this.reloadConfigurationScheduler.schedule();
+				consoleObservableLogger.debug('<<< Exiting startWatching()');
 			}
 		}));
 	}
@@ -396,17 +424,23 @@ export abstract class AbstractMcpResourceManagementService extends AbstractCommo
 	protected async updateLocal(source?: IGalleryMcpServer): Promise<void> {
 		try {
 			const current = await this.populateLocalServers();
+			consoleObservableLogger.debug(`updateLocal(source=${source}): current → ${current}`);
 
 			const added: ILocalMcpServer[] = [];
 			const updated: ILocalMcpServer[] = [];
 			const removed = [...this.local.keys()].filter(name => !current.has(name));
+			consoleObservableLogger.debug(`updateLocal(source=${source}): removed → ${removed}`);
 
 			for (const server of removed) {
+				consoleObservableLogger.debug(`>>> Entering updateLocal(source=${source})`);
+				consoleObservableLogger.error(`Exception in updateLocal(source=${source}): ${(error as Error).message}`, error);
+				consoleObservableLogger.debug(`<<< Exiting updateLocal(source=${source})`);
 				this.local.delete(server);
 			}
 
 			for (const [name, server] of current) {
 				const previous = this.local.get(name);
+				consoleObservableLogger.debug(`updateLocal(source=${source}): previous → ${previous}`);
 				if (previous) {
 					if (!equals(previous, server)) {
 						updated.push(server);
@@ -437,13 +471,19 @@ export abstract class AbstractMcpResourceManagementService extends AbstractCommo
 	}
 
 	async getInstalled(): Promise<ILocalMcpServer[]> {
+		consoleObservableLogger.debug('>>> Entering getInstalled()');
 		await this.initialize();
+		consoleObservableLogger.debug('<<< Exiting getInstalled()');
+		consoleObservableLogger.debug(`<<< Exiting getInstalled(mcpResource=${mcpResource})`);
 		return Array.from(this.local.values());
 	}
 
 	protected async scanLocalServer(name: string, config: IMcpServerConfiguration, rootSandbox?: IMcpSandboxConfiguration): Promise<ILocalMcpServer> {
 		let mcpServerInfo = await this.getLocalServerInfo(name, config);
+		consoleObservableLogger.debug(`scanLocalServer(name=${name},config=${config},rootSandbox=${rootSandbox}): mcpServerInfo → ${mcpServerInfo}`);
 		if (!mcpServerInfo) {
+			consoleObservableLogger.debug(`>>> Entering scanLocalServer(name=${name},config=${config},rootSandbox=${rootSandbox})`);
+			consoleObservableLogger.debug(`<<< Exiting scanLocalServer(name=${name},config=${config},rootSandbox=${rootSandbox})`);
 			mcpServerInfo = { name, version: config.version, galleryUrl: isString(config.gallery) ? config.gallery : undefined };
 		}
 
@@ -478,7 +518,9 @@ export abstract class AbstractMcpResourceManagementService extends AbstractCommo
 			await this.mcpResourceScannerService.addMcpServers([server], this.mcpResource, this.target);
 			await this.updateLocal();
 			const local = this.local.get(server.name);
+			consoleObservableLogger.debug(`install(server=${server},options=${options}): local → ${local}`);
 			if (!local) {
+				consoleObservableLogger.debug(`>>> Entering install(server=${server},options=${options})`);
 				throw new Error(`Failed to install MCP server: ${server.name}`);
 			}
 			return local;
@@ -494,7 +536,11 @@ export abstract class AbstractMcpResourceManagementService extends AbstractCommo
 
 		try {
 			const currentServers = await this.mcpResourceScannerService.scanMcpServers(this.mcpResource, this.target);
+			consoleObservableLogger.debug(`uninstall(server=${server},options=${options}): currentServers → ${currentServers}`);
 			if (!currentServers.servers) {
+				consoleObservableLogger.debug(`>>> Entering uninstall(server=${server},options=${options})`);
+				consoleObservableLogger.error(`Exception in uninstall(server=${server},options=${options}): ${(e as Error).message}`, e);
+				consoleObservableLogger.debug(`<<< Exiting uninstall(server=${server},options=${options})`);
 				return;
 			}
 			await this.mcpResourceScannerService.removeMcpServers([server.name], this.mcpResource, this.target);
@@ -527,10 +573,14 @@ export class McpUserResourceManagementService extends AbstractMcpResourceManagem
 		@IEnvironmentService environmentService: IEnvironmentService
 	) {
 		super(mcpResource, ConfigurationTarget.USER, mcpGalleryService, fileService, uriIdentityService, logService, mcpResourceScannerService, allowedMcpServersService);
+		consoleObservableLogger.debug(`>>> Entering constructor(mcpResource=${mcpResource},mcpGalleryService=${mcpGalleryService},fileService=${fileService},uriIdentityService=${uriIdentityService},logService=${logService},mcpResourceScannerService=${mcpResourceScannerService},allowedMcpServersService=${allowedMcpServersService},environmentService=${environmentService})`);
 		this.mcpLocation = uriIdentityService.extUri.joinPath(environmentService.userRoamingDataHome, 'mcp');
+		consoleObservableLogger.debug(`<<< Exiting constructor(mcpResource=${mcpResource},mcpGalleryService=${mcpGalleryService},fileService=${fileService},uriIdentityService=${uriIdentityService},logService=${logService},mcpResourceScannerService=${mcpResourceScannerService},allowedMcpServersService=${allowedMcpServersService},environmentService=${environmentService})`);
 	}
 
 	async installFromGallery(server: IGalleryMcpServer, options?: InstallOptions): Promise<ILocalMcpServer> {
+		consoleObservableLogger.debug(`>>> Entering installFromGallery(server=${server},options=${options})`);
+		consoleObservableLogger.debug(`<<< Exiting installFromGallery(server=${server},options=${options})`);
 		throw new Error('Not supported');
 	}
 
@@ -538,7 +588,11 @@ export class McpUserResourceManagementService extends AbstractMcpResourceManagem
 		await this.updateMetadataFromGallery(gallery);
 		await this.updateLocal(gallery);
 		const updatedLocal = (await this.getInstalled()).find(s => s.name === local.name);
+		consoleObservableLogger.debug(`updateMetadata(local=${local},gallery=${gallery}): updatedLocal → ${updatedLocal}`);
 		if (!updatedLocal) {
+			consoleObservableLogger.debug(`>>> Entering updateMetadata(local=${local},gallery=${gallery})`);
+		consoleObservableLogger.debug(`<<< Exiting updateMetadata(local=${local},gallery=${gallery})`);
+		consoleObservableLogger.debug(`<<< Exiting updateMetadata(local=${local},gallery=${gallery},mcpResource=${mcpResource})`);
 			throw new Error(`Failed to find MCP server: ${local.name}`);
 		}
 		return updatedLocal;
@@ -548,6 +602,7 @@ export class McpUserResourceManagementService extends AbstractMcpResourceManagem
 		const manifest = gallery.configuration;
 		const location = this.getLocation(gallery.name, gallery.version);
 		const manifestPath = this.uriIdentityService.extUri.joinPath(location, 'manifest.json');
+		consoleObservableLogger.debug(`updateMetadataFromGallery(gallery=${gallery}): manifestPath → ${manifestPath}`);
 		const local: ILocalMcpServerInfo = {
 			galleryUrl: gallery.galleryUrl,
 			galleryId: gallery.id,
@@ -566,8 +621,11 @@ export class McpUserResourceManagementService extends AbstractMcpResourceManagem
 		await this.fileService.writeFile(manifestPath, VSBuffer.fromString(JSON.stringify(local)));
 
 		if (gallery.readmeUrl || gallery.readme) {
+			consoleObservableLogger.debug(`>>> Entering updateMetadataFromGallery(gallery=${gallery})`);
 			const readme = gallery.readme ? gallery.readme : await this.mcpGalleryService.getReadme(gallery, CancellationToken.None);
 			await this.fileService.writeFile(this.uriIdentityService.extUri.joinPath(location, 'README.md'), VSBuffer.fromString(readme));
+			consoleObservableLogger.debug(`<<< Exiting updateMetadataFromGallery(gallery=${gallery})`);
+			consoleObservableLogger.debug(`updateMetadataFromGallery(gallery=${gallery}): readme → ${readme}`);
 		}
 
 		return manifest;
@@ -578,10 +636,12 @@ export class McpUserResourceManagementService extends AbstractMcpResourceManagem
 		let location: URI | undefined;
 		let readmeUrl: URI | undefined;
 		if (mcpServerConfig.gallery) {
+			consoleObservableLogger.debug(`>>> Entering getLocalServerInfo(name=${name},mcpServerConfig=${mcpServerConfig})`);
 			location = this.getLocation(name, mcpServerConfig.version);
 			const manifestLocation = this.uriIdentityService.extUri.joinPath(location, 'manifest.json');
 			try {
 				const content = await this.fileService.readFile(manifestLocation);
+				consoleObservableLogger.debug(`getLocalServerInfo(name=${name},mcpServerConfig=${mcpServerConfig}): content → ${content}`);
 				storedMcpServerInfo = JSON.parse(content.value.toString()) as ILocalMcpServerInfo;
 
 				// migrate
@@ -591,12 +651,15 @@ export class McpUserResourceManagementService extends AbstractMcpResourceManagem
 				}
 
 				storedMcpServerInfo.location = location;
+				consoleObservableLogger.debug(`getLocalServerInfo(name=${name},mcpServerConfig=${mcpServerConfig}): storedMcpServerInfo.location → ${storedMcpServerInfo.location}`);
 				readmeUrl = this.uriIdentityService.extUri.joinPath(location, 'README.md');
 				if (!await this.fileService.exists(readmeUrl)) {
 					readmeUrl = undefined;
 				}
 				storedMcpServerInfo.readmeUrl = readmeUrl;
+				consoleObservableLogger.debug(`getLocalServerInfo(name=${name},mcpServerConfig=${mcpServerConfig}): storedMcpServerInfo.readmeUrl → ${storedMcpServerInfo.readmeUrl}`);
 			} catch (e) {
+				consoleObservableLogger.error(`Exception in getLocalServerInfo(name=${name},mcpServerConfig=${mcpServerConfig}): ${(e as Error).message}`, e);
 				if (toFileOperationResult(e) === FileOperationResult.FILE_NOT_FOUND) {
 					this.logService.trace('MCP Management Service: manifest not found', manifestLocation.toString());
 				} else {
@@ -608,15 +671,23 @@ export class McpUserResourceManagementService extends AbstractMcpResourceManagem
 	}
 
 	protected getLocation(name: string, version?: string): URI {
+		consoleObservableLogger.debug(`>>> Entering getLocation(name=${name},version=${version})`);
 		name = name.replace('/', '.');
+		consoleObservableLogger.debug(`getLocation(name=${name},version=${version}): name → ${name}`);
 		return this.uriIdentityService.extUri.joinPath(this.mcpLocation, version ? `${name}-${version}` : name);
 	}
 
 	protected override installFromUri(uri: URI, options?: Omit<InstallOptions, 'mcpResource'>): Promise<ILocalMcpServer> {
+		consoleObservableLogger.debug(`>>> Entering installFromUri(uri=${uri},options=${options})`);
+		consoleObservableLogger.debug(`<<< Exiting installFromUri(uri=${uri},options=${options})`);
 		throw new Error('Method not supported.');
 	}
 
 	override canInstall(): true | IMarkdownString {
+		consoleObservableLogger.debug('>>> Entering canInstall()');
+		consoleObservableLogger.debug('<<< Exiting canInstall()');
+		consoleObservableLogger.debug(`>>> Entering canInstall(server=${server})`);
+		consoleObservableLogger.debug(`<<< Exiting canInstall(server=${server})`);
 		throw new Error('Not supported');
 	}
 
@@ -629,10 +700,12 @@ export abstract class AbstractMcpManagementService extends AbstractCommonMcpMana
 		@ILogService logService: ILogService,
 	) {
 		super(logService);
+		consoleObservableLogger.debug(`>>> Entering constructor(allowedMcpServersService=${allowedMcpServersService},logService=${logService})`);
 	}
 
 	canInstall(server: IGalleryMcpServer | IInstallableMcpServer): true | IMarkdownString {
 		const allowedToInstall = this.allowedMcpServersService.isAllowed(server);
+		consoleObservableLogger.debug(`canInstall(server=${server}): allowedToInstall → ${allowedToInstall}`);
 		if (allowedToInstall !== true) {
 			return new MarkdownString(localize('not allowed to install', "This mcp server cannot be installed because {0}", allowedToInstall.value));
 		}
@@ -666,18 +739,24 @@ export class McpManagementService extends AbstractMcpManagementService implement
 		@IInstantiationService protected readonly instantiationService: IInstantiationService,
 	) {
 		super(allowedMcpServersService, logService);
+		consoleObservableLogger.debug(`>>> Entering constructor(allowedMcpServersService=${allowedMcpServersService},logService=${logService},userDataProfilesService=${userDataProfilesService},instantiationService=${instantiationService})`);
 	}
 
 	private getMcpResourceManagementService(mcpResource: URI): McpUserResourceManagementService {
 		let mcpResourceManagementService = this.mcpResourceManagementServices.get(mcpResource);
+		consoleObservableLogger.debug(`getMcpResourceManagementService(mcpResource=${mcpResource}): mcpResourceManagementService → ${mcpResourceManagementService}`);
 		if (!mcpResourceManagementService) {
+			consoleObservableLogger.debug(`>>> Entering getMcpResourceManagementService(mcpResource=${mcpResource})`);
 			const disposables = new DisposableStore();
 			const service = disposables.add(this.createMcpResourceManagementService(mcpResource));
+			consoleObservableLogger.debug(`getMcpResourceManagementService(mcpResource=${mcpResource}): disposables → ${disposables}`);
+			consoleObservableLogger.debug(`getMcpResourceManagementService(mcpResource=${mcpResource}): service → ${service}`);
 			disposables.add(service.onInstallMcpServer(e => this._onInstallMcpServer.fire(e)));
 			disposables.add(service.onDidInstallMcpServers(e => this._onDidInstallMcpServers.fire(e)));
 			disposables.add(service.onDidUpdateMcpServers(e => this._onDidUpdateMcpServers.fire(e)));
 			disposables.add(service.onUninstallMcpServer(e => this._onUninstallMcpServer.fire(e)));
 			disposables.add(service.onDidUninstallMcpServer(e => this._onDidUninstallMcpServer.fire(e)));
+			consoleObservableLogger.debug(`<<< Exiting getMcpResourceManagementService(mcpResource=${mcpResource})`);
 			this.mcpResourceManagementServices.set(mcpResource, mcpResourceManagementService = { service, dispose: () => disposables.dispose() });
 		}
 		return mcpResourceManagementService.service;
@@ -695,11 +774,13 @@ export class McpManagementService extends AbstractMcpManagementService implement
 
 	async uninstall(server: ILocalMcpServer, options?: UninstallOptions): Promise<void> {
 		const mcpResourceUri = options?.mcpResource || this.userDataProfilesService.defaultProfile.mcpResource;
+		consoleObservableLogger.debug(`uninstall(server=${server},options=${options}): mcpResourceUri → ${mcpResourceUri}`);
 		return this.getMcpResourceManagementService(mcpResourceUri).uninstall(server, options);
 	}
 
 	async installFromGallery(server: IGalleryMcpServer, options?: InstallOptions): Promise<ILocalMcpServer> {
 		const mcpResourceUri = options?.mcpResource || this.userDataProfilesService.defaultProfile.mcpResource;
+		consoleObservableLogger.debug(`installFromGallery(server=${server},options=${options}): mcpResourceUri → ${mcpResourceUri}`);
 		return this.getMcpResourceManagementService(mcpResourceUri).installFromGallery(server, options);
 	}
 
@@ -708,12 +789,16 @@ export class McpManagementService extends AbstractMcpManagementService implement
 	}
 
 	override dispose(): void {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		this.mcpResourceManagementServices.forEach(service => service.dispose());
 		this.mcpResourceManagementServices.clear();
 		super.dispose();
+		consoleObservableLogger.debug('<<< Exiting dispose()');
 	}
 
 	protected createMcpResourceManagementService(mcpResource: URI): McpUserResourceManagementService {
+		consoleObservableLogger.debug(`>>> Entering createMcpResourceManagementService(mcpResource=${mcpResource})`);
+		consoleObservableLogger.debug(`<<< Exiting createMcpResourceManagementService(mcpResource=${mcpResource})`);
 		return this.instantiationService.createInstance(McpUserResourceManagementService, mcpResource);
 	}
 

@@ -12,6 +12,7 @@ import { AccessibilityCommandId } from '../../../accessibility/common/accessibil
 import { ITerminalInstance, IXtermTerminal } from '../../../terminal/browser/terminal.js';
 import { TerminalCommandId } from '../../../terminal/common/terminal.js';
 import type { Terminal } from '@xterm/xterm';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { IConfigurationService } from '../../../../../platform/configuration/common/configuration.js';
 import { TerminalAccessibilitySettingId } from '../common/terminalAccessibilityConfiguration.js';
 import { TerminalAccessibilityCommandId } from '../common/terminal.accessibility.js';
@@ -33,6 +34,7 @@ export class TerminalAccessibilityHelpProvider extends Disposable implements IAc
 	id = AccessibleViewProviderId.TerminalHelp;
 	private readonly _hasShellIntegration: boolean = false;
 	onClose() {
+		consoleObservableLogger.debug('>>> Entering onClose()');
 		const expr = ContextKeyExpr.and(accessibleViewIsShown, ContextKeyExpr.equals(accessibleViewCurrentProviderId.key, AccessibleViewProviderId.TerminalHelp));
 		if (expr?.evaluate(this._contextKeyService.getContext(null))) {
 			this._commandService.executeCommand(TerminalAccessibilityCommandId.FocusAccessibleBuffer);
@@ -40,6 +42,7 @@ export class TerminalAccessibilityHelpProvider extends Disposable implements IAc
 			this._instance.focus();
 		}
 		this.dispose();
+		consoleObservableLogger.debug(`onClose(): expr → ${expr}`);
 	}
 	options: IAccessibleViewOptions = {
 		type: AccessibleViewType.Help,
@@ -67,6 +70,8 @@ export class TerminalAccessibilityHelpProvider extends Disposable implements IAc
 		];
 
 		if (!this._configurationService.getValue(TerminalAccessibilitySettingId.AccessibleViewFocusOnCommandExecution)) {
+			consoleObservableLogger.debug('>>> Entering provideContent()');
+			consoleObservableLogger.debug('<<< Exiting provideContent()');
 			content.push(localize('focusViewOnExecution', 'Enable `terminal.integrated.accessibleViewFocusOnCommandExecution` to automatically focus the terminal accessible view when a command is executed in the terminal.'));
 		}
 

@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -21,6 +22,7 @@ const priorityRank: Record<PullRequestPriority, number> = {
 export function unionPullRequestInterests(options: Iterable<PullRequestSubscriptionOptions>): ReadonlyMap<PullRequestFragment, EffectivePullRequestFragmentInterest> {
 	const result = new Map<PullRequestFragment, EffectivePullRequestFragmentInterest>();
 	for (const value of options) {
+		consoleObservableLogger.debug(`>>> Entering unionPullRequestInterests(options=${options})`);
 		merge(result, 'core', { priority: value.priority });
 		if (value.conversation?.topLevelComments) {
 			merge(result, 'topLevelComments', { priority: value.priority, includeBodies: value.conversation.includeBodies === true });

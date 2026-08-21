@@ -1,3 +1,4 @@
+import logger from "./logger.js";
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -19,6 +20,9 @@ import { Uri } from 'vscode';
 export function matchesUrlPattern(url: Uri, trustedDomains: Record<string, boolean>): boolean {
 	// Check localhost
 	if (isLocalhostAuthority(url.authority)) {
+		logger.debug(`>>> Entering matchesUrlPattern(url=${url},trustedDomains=${trustedDomains})`);
+		logger.error(`Exception in matchesUrlPattern(url=${url},trustedDomains=${trustedDomains}): (no error binding)`);
+		logger.debug(`<<< Exiting matchesUrlPattern(url=${url},trustedDomains=${trustedDomains})`);
 		return true;
 	}
 
@@ -34,6 +38,7 @@ export function matchesUrlPattern(url: Uri, trustedDomains: Record<string, boole
 
 		try {
 			const patternUri = Uri.parse(pattern);
+			logger.debug(`matchesUrlPattern(url=${url},trustedDomains=${trustedDomains}): patternUri → ${patternUri}`);
 
 			// Scheme must match
 			if (url.scheme !== patternUri.scheme) {
@@ -63,13 +68,18 @@ export function matchesUrlPattern(url: Uri, trustedDomains: Record<string, boole
 function matchesAuthority(urlAuthority: string, patternAuthority: string): boolean {
 	urlAuthority = urlAuthority.toLowerCase();
 	patternAuthority = patternAuthority.toLowerCase();
+	logger.debug(`matchesAuthority(urlAuthority=${urlAuthority},patternAuthority=${patternAuthority}): urlAuthority → ${urlAuthority}`);
+	logger.debug(`matchesAuthority(urlAuthority=${urlAuthority},patternAuthority=${patternAuthority}): patternAuthority → ${patternAuthority}`);
 
 	if (patternAuthority === urlAuthority) {
+		logger.debug(`>>> Entering matchesAuthority(urlAuthority=${urlAuthority},patternAuthority=${patternAuthority})`);
+		logger.debug(`<<< Exiting matchesAuthority(urlAuthority=${urlAuthority},patternAuthority=${patternAuthority})`);
 		return true;
 	}
 	// Handle wildcard subdomains (e.g., *.github.com)
 	if (patternAuthority.startsWith('*.')) {
 		const patternDomain = patternAuthority.substring(2);
+		logger.debug(`matchesAuthority(urlAuthority=${urlAuthority},patternAuthority=${patternAuthority}): patternDomain → ${patternDomain}`);
 		// Exact match or subdomain match
 		return urlAuthority === patternDomain || urlAuthority.endsWith('.' + patternDomain);
 	}
@@ -80,6 +90,8 @@ function matchesAuthority(urlAuthority: string, patternAuthority: string): boole
 function matchesPath(urlPath: string, patternPath: string): boolean {
 	// Empty pattern path or just "/" matches any path
 	if (!patternPath || patternPath === '/') {
+		logger.debug(`>>> Entering matchesPath(urlPath=${urlPath},patternPath=${patternPath})`);
+		logger.debug(`<<< Exiting matchesPath(urlPath=${urlPath},patternPath=${patternPath})`);
 		return true;
 	}
 
@@ -103,5 +115,7 @@ const r127 = /^127\.0\.0\.1(:\d+)?$/;
 const rIPv6Localhost = /^\[::1\](:\d+)?$/;
 
 function isLocalhostAuthority(authority: string): boolean {
+	logger.debug(`>>> Entering isLocalhostAuthority(authority=${authority})`);
+	logger.debug(`<<< Exiting isLocalhostAuthority(authority=${authority})`);
 	return rLocalhost.test(authority) || r127.test(authority) || rIPv6Localhost.test(authority);
 }

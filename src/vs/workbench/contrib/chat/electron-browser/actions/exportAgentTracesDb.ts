@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -34,6 +35,7 @@ import { CHAT_CATEGORY } from '../../browser/actions/chatActions.js';
  * `<savePath>/agent-host-traces.db` and no save dialog is shown.
  */
 export function registerExportAgentTracesDbAction() {
+	consoleObservableLogger.debug('>>> Entering registerExportAgentTracesDbAction()');
 	registerAction2(class ExportAgentTracesDbAction extends Action2 {
 		constructor() {
 			super({
@@ -43,26 +45,35 @@ export function registerExportAgentTracesDbAction() {
 				precondition: ContextKeyExpr.equals(`config.${AgentHostOTelDbSpanExporterEnabledSettingId}`, true),
 				f1: true,
 			});
+			consoleObservableLogger.debug('<<< Exiting constructor()');
 		}
 
 		async run(accessor: ServicesAccessor, savePath?: URI | string): Promise<void> {
 			const fileDialogService = accessor.get(IFileDialogService);
+			consoleObservableLogger.debug(`run(accessor=${accessor},savePath=${savePath}): fileDialogService → ${fileDialogService}`);
 			const fileService = accessor.get(IFileService);
+			consoleObservableLogger.debug(`run(accessor=${accessor},savePath=${savePath}): fileService → ${fileService}`);
 			const notificationService = accessor.get(INotificationService);
+			consoleObservableLogger.debug(`run(accessor=${accessor},savePath=${savePath}): notificationService → ${notificationService}`);
 			const environmentService = accessor.get(INativeWorkbenchEnvironmentService);
+			consoleObservableLogger.debug(`run(accessor=${accessor},savePath=${savePath}): environmentService → ${environmentService}`);
 
 			const sourceUri = joinPath(URI.file(environmentService.userDataPath), ...AgentHostOTelSpansDbSubPath.split('/'));
+			consoleObservableLogger.debug(`run(accessor=${accessor},savePath=${savePath}): sourceUri → ${sourceUri}`);
 			if (!(await fileService.exists(sourceUri))) {
+				consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor},savePath=${savePath})`);
 				notificationService.notify({
 					severity: Severity.Info,
 					message: localize('exportAgentTracesDB.notFound', "No agent host trace database found yet. Run an agent session with `#chat.agentHost.otel.dbSpanExporter.enabled#` turned on to populate it."),
 				});
+				consoleObservableLogger.debug(`<<< Exiting run(accessor=${accessor},savePath=${savePath})`);
 				return;
 			}
 
 			let target: URI | undefined;
 			if (savePath) {
 				const saveUri = typeof savePath === 'string' ? URI.file(savePath) : savePath;
+				consoleObservableLogger.debug(`run(accessor=${accessor},savePath=${savePath}): saveUri → ${saveUri}`);
 				target = joinPath(saveUri, 'agent-host-traces.db');
 			} else {
 				const defaultUri = joinPath(await fileDialogService.defaultFilePath(), 'agent-host-traces.db');
@@ -72,6 +83,7 @@ export function registerExportAgentTracesDbAction() {
 				});
 			}
 			if (!target) {
+				consoleObservableLogger.debug(`run(accessor=${accessor},savePath=${savePath}): target → ${target}`);
 				return;
 			}
 
@@ -84,6 +96,7 @@ export function registerExportAgentTracesDbAction() {
 					const sidecarSrc = sourceUri.with({ path: sourceUri.path + suffix });
 					if (await fileService.exists(sidecarSrc)) {
 						const sidecarDest = target.with({ path: target.path + suffix });
+						consoleObservableLogger.debug(`run(accessor=${accessor},savePath=${savePath}): sidecarDest → ${sidecarDest}`);
 						await fileService.copy(sidecarSrc, sidecarDest, true);
 					}
 				}
@@ -95,4 +108,6 @@ export function registerExportAgentTracesDbAction() {
 			}
 		}
 	});
+	consoleObservableLogger.debug('<<< Exiting registerExportAgentTracesDbAction()');
+	consoleObservableLogger.error('Exception in registerExportAgentTracesDbAction():', (error as Error).message, error);
 }

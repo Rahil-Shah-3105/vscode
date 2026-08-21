@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -31,12 +32,17 @@ export class ToggleOvertypeInsertMode extends Action2 {
 			f1: true,
 			category: Categories.View
 		});
+		consoleObservableLogger.debug('<<< Exiting constructor()');
 	}
 
 	override async run(accessor: ServicesAccessor): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor})`);
 		const oldInputMode = InputMode.getInputMode();
+		consoleObservableLogger.debug(`run(accessor=${accessor}): oldInputMode → ${oldInputMode}`);
 		const newInputMode = oldInputMode === 'insert' ? 'overtype' : 'insert';
+		consoleObservableLogger.debug(`run(accessor=${accessor}): newInputMode → ${newInputMode}`);
 		InputMode.setInputMode(newInputMode);
+		consoleObservableLogger.debug(`<<< Exiting run(accessor=${accessor})`);
 	}
 }
 

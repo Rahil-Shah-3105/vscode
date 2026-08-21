@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -14,6 +15,7 @@ import { ChatContextKeys } from '../../common/actions/chatContextKeys.js';
 import { IChatResponseViewModel, isResponseVM } from '../../common/model/chatViewModel.js';
 
 export function registerChatFileTreeActions() {
+	consoleObservableLogger.debug('>>> Entering registerChatFileTreeActions()');
 	registerAction2(class NextFileTreeAction extends Action2 {
 		constructor() {
 			super({
@@ -28,10 +30,13 @@ export function registerChatFileTreeActions() {
 				f1: true,
 				category: CHAT_CATEGORY,
 			});
+			consoleObservableLogger.debug('<<< Exiting constructor()');
 		}
 
 		run(accessor: ServicesAccessor, ...args: unknown[]) {
+			consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor},args=${args})`);
 			navigateTrees(accessor, false);
+			consoleObservableLogger.debug(`<<< Exiting run(accessor=${accessor},args=${args})`);
 		}
 	});
 
@@ -58,26 +63,35 @@ export function registerChatFileTreeActions() {
 }
 
 function navigateTrees(accessor: ServicesAccessor, reverse: boolean) {
+	consoleObservableLogger.debug(`>>> Entering navigateTrees(accessor=${accessor},reverse=${reverse})`);
 	const chatWidgetService = accessor.get(IChatWidgetService);
 	const widget = chatWidgetService.lastFocusedWidget;
+	consoleObservableLogger.debug(`navigateTrees(accessor=${accessor},reverse=${reverse}): chatWidgetService → ${chatWidgetService}`);
+	consoleObservableLogger.debug(`navigateTrees(accessor=${accessor},reverse=${reverse}): widget → ${widget}`);
 	if (!widget) {
 		return;
 	}
 
 	const focused = !widget.inputEditor.hasWidgetFocus() && widget.getFocus();
+	consoleObservableLogger.debug(`navigateTrees(accessor=${accessor},reverse=${reverse}): focused → ${focused}`);
 	const focusedResponse = isResponseVM(focused) ? focused : undefined;
+	consoleObservableLogger.debug(`navigateTrees(accessor=${accessor},reverse=${reverse}): focusedResponse → ${focusedResponse}`);
 
 	const currentResponse = focusedResponse ?? widget.viewModel?.getItems().reverse().find((item): item is IChatResponseViewModel => isResponseVM(item));
+	consoleObservableLogger.debug(`navigateTrees(accessor=${accessor},reverse=${reverse}): currentResponse → ${currentResponse}`);
 	if (!currentResponse) {
 		return;
 	}
 
 	widget.reveal(currentResponse);
 	const responseFileTrees = widget.getFileTreeInfosForResponse(currentResponse);
+	consoleObservableLogger.debug(`navigateTrees(accessor=${accessor},reverse=${reverse}): responseFileTrees → ${responseFileTrees}`);
 	const lastFocusedFileTree = widget.getLastFocusedFileTreeForResponse(currentResponse);
+	consoleObservableLogger.debug(`navigateTrees(accessor=${accessor},reverse=${reverse}): lastFocusedFileTree → ${lastFocusedFileTree}`);
 	const focusIdx = lastFocusedFileTree ?
 		(lastFocusedFileTree.treeIndex + (reverse ? -1 : 1) + responseFileTrees.length) % responseFileTrees.length :
 		reverse ? responseFileTrees.length - 1 : 0;
 
 	responseFileTrees[focusIdx]?.focus();
+	consoleObservableLogger.debug(`<<< Exiting navigateTrees(accessor=${accessor},reverse=${reverse})`);
 }

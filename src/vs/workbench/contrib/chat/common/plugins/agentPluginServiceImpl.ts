@@ -49,6 +49,7 @@ import {
 } from '../../../../../platform/agentPlugins/common/pluginParsers.js';
 import { Extensions, IExtensionFeaturesRegistry, IExtensionFeatureTableRenderer, IRenderedData, IRowData, ITableData } from '../../../../services/extensionManagement/common/extensionFeatures.js';
 import * as extensionsRegistry from '../../../../services/extensions/common/extensionsRegistry.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { IPathService } from '../../../../services/path/common/pathService.js';
 import { ChatConfiguration } from '../constants.js';
 import { ContributionEnablementState, EnablementModel, IEnablementModel } from '../enablement.js';
@@ -66,6 +67,8 @@ export { shellQuotePluginRootInCommand, resolveMcpServersMap, convertBareEnvVars
  * The canonical type strings from the platform layer map directly to {@link HookType} enum values.
  */
 function toAgentPluginHooks(groups: readonly IParsedHookGroup[]): IAgentPluginHook[] {
+	consoleObservableLogger.debug(`>>> Entering toAgentPluginHooks(groups=${groups})`);
+	consoleObservableLogger.debug(`<<< Exiting toAgentPluginHooks(groups=${groups})`);
 	return groups
 		.filter(g => Object.values(HookType).includes(g.type as HookType))
 		.map(g => ({
@@ -84,8 +87,11 @@ const RULE_FILE_SUFFIXES = ['.instructions.md', '.mdc', '.md'];
  * falling back to the first workspace folder for plugins outside the workspace.
  */
 function resolveWorkspaceRoot(pluginUri: URI, workspaceContextService: IWorkspaceContextService): URI | undefined {
+	consoleObservableLogger.debug(`>>> Entering resolveWorkspaceRoot(pluginUri=${pluginUri},workspaceContextService=${workspaceContextService})`);
 	const defaultFolder = workspaceContextService.getWorkspace().folders[0];
+	consoleObservableLogger.debug(`resolveWorkspaceRoot(pluginUri=${pluginUri},workspaceContextService=${workspaceContextService}): defaultFolder → ${defaultFolder}`);
 	const folder = workspaceContextService.getWorkspaceFolder(pluginUri) ?? defaultFolder;
+	consoleObservableLogger.debug(`resolveWorkspaceRoot(pluginUri=${pluginUri},workspaceContextService=${workspaceContextService}): folder → ${folder}`);
 	return folder?.uri;
 }
 
@@ -103,14 +109,18 @@ export class AgentPluginService extends Disposable implements IAgentPluginServic
 		@ILogService logService: ILogService,
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(instantiationService=${instantiationService},configurationService=${configurationService},storageService=${storageService},logService=${logService})`);
 
 		const baseEnablementModel = this._register(new EnablementModel('agentPlugins.enablement', storageService));
+		consoleObservableLogger.debug(`constructor(instantiationService=${instantiationService},configurationService=${configurationService},storageService=${storageService},logService=${logService}): baseEnablementModel → ${baseEnablementModel}`);
 
 		const pluginsEnabled = observableConfigValue(ChatConfiguration.PluginsEnabled, true, configurationService);
+		consoleObservableLogger.debug(`constructor(instantiationService=${instantiationService},configurationService=${configurationService},storageService=${storageService},logService=${logService}): pluginsEnabled → ${pluginsEnabled}`);
 
 		const discoveries: IAgentPluginDiscoveryWithPriority[] = [];
 		for (const registration of agentPluginDiscoveryRegistry.getAll()) {
 			const discovery = instantiationService.createInstance(registration.descriptor);
+			consoleObservableLogger.debug(`constructor(instantiationService=${instantiationService},configurationService=${configurationService},storageService=${storageService},logService=${logService}): discovery → ${discovery}`);
 			this._register(discovery);
 			discoveries.push({ discovery, priority: registration.priority, order: registration.order });
 		}
@@ -129,6 +139,7 @@ export class AgentPluginService extends Disposable implements IAgentPluginServic
 			}
 			const discoveredPlugins = readDiscoveredAgentPlugins(discoveries, reader);
 			if (!discoveredPlugins) {
+				consoleObservableLogger.debug(`constructor(instantiationService=${instantiationService},configurationService=${configurationService},storageService=${storageService},logService=${logService}): discoveredPlugins → ${discoveredPlugins}`);
 				return new Map<string, readonly string[]>();
 			}
 			const policy = enabledPluginsPolicy.read(reader);
@@ -157,12 +168,14 @@ export class AgentPluginService extends Disposable implements IAgentPluginServic
 		// disabled (see `_toPlugin`), so it is inactive and cannot be re-enabled.
 		this._register(autorun(reader => {
 			const plugins = this.plugins.read(reader);
+			consoleObservableLogger.debug(`constructor(instantiationService=${instantiationService},configurationService=${configurationService},storageService=${storageService},logService=${logService}): plugins → ${plugins}`);
 			const policy = enabledPluginsPolicy.read(reader);
 			transaction(tx => {
 				for (const plugin of plugins) {
 					const blocked = isAgentPluginBlockedByPolicy(plugin, policy);
 					if (setPolicyBlocked(plugin, blocked, tx) && blocked) {
 						logService.debug(`[AgentPluginService] Plugin '${getAgentPluginPolicyId(plugin) ?? plugin.uri.toString()}' blocked — disabled by ChatEnabledPlugins policy`);
+						consoleObservableLogger.debug(`<<< Exiting constructor(instantiationService=${instantiationService},configurationService=${configurationService},storageService=${storageService},logService=${logService})`);
 					}
 				}
 			});
@@ -179,10 +192,13 @@ interface IAgentPluginDiscoveryWithPriority {
 function readDiscoveredAgentPlugins(discoveries: readonly IAgentPluginDiscoveryWithPriority[], reader: IReader): readonly IDiscoveredAgentPlugins[] | undefined {
 	const result: IDiscoveredAgentPlugins[] = [];
 	for (const { discovery, priority, order } of discoveries) {
+		consoleObservableLogger.debug(`>>> Entering readDiscoveredAgentPlugins(discoveries=${discoveries},reader=${reader})`);
 		const plugins = discovery.plugins.read(reader);
 		if (!plugins) {
+			consoleObservableLogger.debug(`readDiscoveredAgentPlugins(discoveries=${discoveries},reader=${reader}): plugins → ${plugins}`);
 			return undefined;
 		}
+		consoleObservableLogger.debug(`<<< Exiting readDiscoveredAgentPlugins(discoveries=${discoveries},reader=${reader})`);
 		result.push({ plugins, priority, order });
 	}
 	return result;
@@ -205,9 +221,11 @@ interface PluginEntry extends IAgentPlugin {
 function setPolicyBlocked(plugin: IAgentPlugin, blocked: boolean, tx: ITransaction): boolean {
 	const obs = plugin.policyBlocked as ISettableObservable<boolean> | undefined;
 	if (obs && typeof obs.set === 'function') {
+		consoleObservableLogger.debug(`>>> Entering setPolicyBlocked(plugin=${plugin},blocked=${blocked},tx=${tx})`);
 		if (obs.get() === blocked) {
 			return false;
 		}
+		consoleObservableLogger.debug(`<<< Exiting setPolicyBlocked(plugin=${plugin},blocked=${blocked},tx=${tx})`);
 		obs.set(blocked, tx);
 		return true;
 	}
@@ -265,6 +283,7 @@ export abstract class AbstractAgentPluginDiscovery extends Disposable implements
 		protected readonly _workspaceContextService: IWorkspaceContextService,
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(_fileService=${_fileService},_pathService=${_pathService},_logService=${_logService},_workspaceContextService=${_workspaceContextService})`);
 	}
 
 	public abstract start(enablementModel: IEnablementModel): void;
@@ -272,11 +291,16 @@ export abstract class AbstractAgentPluginDiscovery extends Disposable implements
 	protected async _refreshPlugins(): Promise<void> {
 		const version = ++this._discoverVersion;
 		const plugins = await this._discoverAndBuildPlugins(version);
+		consoleObservableLogger.debug(`_refreshPlugins(): plugins → ${plugins}`);
+		consoleObservableLogger.debug('>>> Entering _refreshPlugins()');
 		if (!this._isCurrentRefresh(version)) {
 			return;
 		}
 
 		this._plugins.set(plugins, undefined);
+		consoleObservableLogger.debug(`>>> Entering start(enablementModel=${enablementModel})`);
+		consoleObservableLogger.debug(`start(enablementModel=${enablementModel}): this._enablementModel → ${this._enablementModel}`);
+		consoleObservableLogger.debug(`<<< Exiting start(enablementModel=${enablementModel})`);
 	}
 
 	/** Subclasses return plugin sources to discover. */
@@ -284,24 +308,33 @@ export abstract class AbstractAgentPluginDiscovery extends Disposable implements
 
 	private async _discoverAndBuildPlugins(version: number): Promise<readonly IAgentPlugin[]> {
 		const sources = await this._discoverPluginSources();
+		consoleObservableLogger.debug(`_discoverAndBuildPlugins(version=${version}): sources → ${sources}`);
 		if (!this._isCurrentRefresh(version)) {
+			consoleObservableLogger.debug(`>>> Entering _discoverAndBuildPlugins(version=${version})`);
+			consoleObservableLogger.error(`Exception in _discoverAndBuildPlugins(version=${version}): ${(error as Error).message}`, error);
+			consoleObservableLogger.debug(`<<< Exiting _discoverAndBuildPlugins(version=${version})`);
 			return [];
 		}
 
 		const plugins: IAgentPlugin[] = [];
 		const seenPluginUris = new Set<string>();
+		consoleObservableLogger.debug(`_discoverAndBuildPlugins(version=${version}): seenPluginUris → ${seenPluginUris}`);
 		const attemptedPluginUris = new Set<string>();
+		consoleObservableLogger.debug(`_discoverAndBuildPlugins(version=${version}): attemptedPluginUris → ${attemptedPluginUris}`);
 
 		for (const source of sources) {
 			const key = source.uri.toString();
+			consoleObservableLogger.warn(`_discoverAndBuildPlugins(version=${version}): key → ${key}`);
 			if (!attemptedPluginUris.has(key)) {
 				attemptedPluginUris.add(key);
 				try {
 					const format = await detectPluginFormat(source.uri, this._fileService);
+					consoleObservableLogger.debug(`_discoverAndBuildPlugins(version=${version}): format → ${format}`);
 					if (!this._isCurrentRefresh(version)) {
 						return [];
 					}
 					const plugin = await this._toPlugin(source.uri, format, source.fromMarketplace, source.repositoryUri, source.remove, version);
+					consoleObservableLogger.debug(`_discoverAndBuildPlugins(version=${version}): plugin → ${plugin}`);
 					seenPluginUris.add(key);
 					plugins.push(plugin);
 				} catch (error) {
@@ -315,25 +348,34 @@ export abstract class AbstractAgentPluginDiscovery extends Disposable implements
 		}
 
 		plugins.sort((a, b) => a.uri.toString().localeCompare(b.uri.toString()));
+		consoleObservableLogger.debug('>>> Entering _discoverPluginSources()');
+		consoleObservableLogger.debug('<<< Exiting _discoverPluginSources()');
 		return plugins;
 	}
 
 	private _isCurrentRefresh(version: number): boolean {
+		consoleObservableLogger.debug(`>>> Entering _isCurrentRefresh(version=${version})`);
+		consoleObservableLogger.debug(`<<< Exiting _isCurrentRefresh(version=${version})`);
 		return version === this._discoverVersion && !this._store.isDisposed;
 	}
 
 	protected async _pathExists(resource: URI): Promise<boolean> {
+		consoleObservableLogger.debug(`>>> Entering _pathExists(resource=${resource})`);
 		try {
 			await this._fileService.resolve(resource);
 			return true;
 		} catch {
+			consoleObservableLogger.error(`Exception in _pathExists(resource=${resource}): (no error binding)`);
+			consoleObservableLogger.debug(`<<< Exiting _pathExists(resource=${resource})`);
 			return false;
 		}
 	}
 
 	private async _toPlugin(uri: URI, format: IPluginFormatConfig, fromMarketplace: IMarketplacePlugin | undefined, repositoryUri: URI | undefined, removeCallback: (() => void) | undefined, version: number): Promise<IAgentPlugin> {
 		const key = uri.toString();
+		consoleObservableLogger.warn(`_toPlugin(uri=${uri},format=${format},fromMarketplace=${fromMarketplace},repositoryUri=${repositoryUri},removeCallback=${removeCallback},version=${version}): key → ${key}`);
 		const existing = this._pluginEntries.get(key);
+		consoleObservableLogger.debug(`_toPlugin(uri=${uri},format=${format},fromMarketplace=${fromMarketplace},repositoryUri=${repositoryUri},removeCallback=${removeCallback},version=${version}): existing → ${existing}`);
 		if (existing) {
 			if (!this._isCurrentRefresh(version)) {
 				return existing.plugin;
@@ -348,18 +390,22 @@ export abstract class AbstractAgentPluginDiscovery extends Disposable implements
 		}
 
 		const store = new DisposableStore();
+		consoleObservableLogger.debug(`_toPlugin(uri=${uri},format=${format},fromMarketplace=${fromMarketplace},repositoryUri=${repositoryUri},removeCallback=${removeCallback},version=${version}): store → ${store}`);
 		// Set by the service when enterprise policy blocks this plugin; when set,
 		// the plugin is forced disabled regardless of the user's enablement choice.
 		const policyBlocked = observableValue<boolean>('policyBlocked', false);
+		consoleObservableLogger.debug(`_toPlugin(uri=${uri},format=${format},fromMarketplace=${fromMarketplace},repositoryUri=${repositoryUri},removeCallback=${removeCallback},version=${version}): policyBlocked → ${policyBlocked}`);
 		const enablement = derived(r => policyBlocked.read(r)
 			? ContributionEnablementState.DisabledProfile
 			: this._enablementModel.readEnabled(key, r));
 
+		consoleObservableLogger.debug(`_toPlugin(uri=${uri},format=${format},fromMarketplace=${fromMarketplace},repositoryUri=${repositoryUri},removeCallback=${removeCallback},version=${version}): enablement → ${enablement}`);
 		// Read the manifest up front so its `name` field can be used in the
 		// plugin label (for direct installs that have no marketplace metadata).
 		// Component directories are tracked via observers downstream and
 		// re-read whenever the manifest changes on disk.
 		const initialManifest = await readPluginManifest(uri, format, this._fileService);
+		consoleObservableLogger.debug(`_toPlugin(uri=${uri},format=${format},fromMarketplace=${fromMarketplace},repositoryUri=${repositoryUri},removeCallback=${removeCallback},version=${version}): initialManifest → ${initialManifest}`);
 		const manifest = observableValue<IPluginManifest | undefined>('agentPluginManifest', initialManifest);
 
 		const observeComponent = <T>(
@@ -368,7 +414,9 @@ export abstract class AbstractAgentPluginDiscovery extends Disposable implements
 			tryReadEmbedded?: (section: unknown) => Promise<T[] | undefined>,
 			defaultPath: string = prop,
 		): IObservable<readonly T[]> => {
+			consoleObservableLogger.debug(`_toPlugin(uri=${uri},format=${format},fromMarketplace=${fromMarketplace},repositoryUri=${repositoryUri},removeCallback=${removeCallback},version=${version}): manifest → ${manifest}`);
 			const secondObs = derivedOpts({ equalsFn: equals }, reader => getPluginManifestComponent(format, prop, manifest.read(reader)));
+			consoleObservableLogger.debug(`_toPlugin(uri=${uri},format=${format},fromMarketplace=${fromMarketplace},repositoryUri=${repositoryUri},removeCallback=${removeCallback},version=${version}): secondObs → ${secondObs}`);
 
 			const wrapped = derived(reader => {
 				if (format.requiresManifest && !manifest.read(reader)) {
@@ -392,6 +440,7 @@ export abstract class AbstractAgentPluginDiscovery extends Disposable implements
 			});
 
 			const changeTrigger = observableSignal('fileChange');
+			consoleObservableLogger.debug(`_toPlugin(uri=${uri},format=${format},fromMarketplace=${fromMarketplace},repositoryUri=${repositoryUri},removeCallback=${removeCallback},version=${version}): changeTrigger → ${changeTrigger}`);
 
 			const promised = derived(reader => {
 				const w = wrapped.read(reader);
@@ -405,14 +454,19 @@ export abstract class AbstractAgentPluginDiscovery extends Disposable implements
 			});
 
 			const result = promised.map((w, r) => w.read(r)?.data ?? Iterable.empty());
+			consoleObservableLogger.debug(`_toPlugin(uri=${uri},format=${format},fromMarketplace=${fromMarketplace},repositoryUri=${repositoryUri},removeCallback=${removeCallback},version=${version}): result → ${result}`);
 
 			return result.recomputeInitiallyAndOnChange(store);
 		};
 
 		const manifestUri = joinPath(uri, format.manifestPath);
+		consoleObservableLogger.debug(`_toPlugin(uri=${uri},format=${format},fromMarketplace=${fromMarketplace},repositoryUri=${repositoryUri},removeCallback=${removeCallback},version=${version}): manifestUri → ${manifestUri}`);
 		const commands = observeComponent('commands', d => readMarkdownComponents(d, this._fileService));
+		consoleObservableLogger.debug(`_toPlugin(uri=${uri},format=${format},fromMarketplace=${fromMarketplace},repositoryUri=${repositoryUri},removeCallback=${removeCallback},version=${version}): commands → ${commands}`);
 		const skills = observeComponent('skills', d => readPluginSkills(uri, d, format, this._fileService));
+		consoleObservableLogger.debug(`_toPlugin(uri=${uri},format=${format},fromMarketplace=${fromMarketplace},repositoryUri=${repositoryUri},removeCallback=${removeCallback},version=${version}): skills → ${skills}`);
 		const agents = observeComponent('agents', d => readMarkdownComponents(d, this._fileService));
+		consoleObservableLogger.debug(`_toPlugin(uri=${uri},format=${format},fromMarketplace=${fromMarketplace},repositoryUri=${repositoryUri},removeCallback=${removeCallback},version=${version}): agents → ${agents}`);
 		const instructions = observeComponent('rules', d => this._readRules(d));
 		const hooks = observeComponent(
 			'hooks',
@@ -420,6 +474,9 @@ export abstract class AbstractAgentPluginDiscovery extends Disposable implements
 			async section => {
 				const userHome = await this._pathService.userHome();
 				const workspaceRoot = resolveWorkspaceRoot(uri, this._workspaceContextService);
+				consoleObservableLogger.debug(`_readHooksFromPaths(pluginUri=${pluginUri},paths=${paths},format=${format}): userHome → ${userHome}`);
+				consoleObservableLogger.debug(`>>> Entering _readHooksFromPaths(pluginUri=${pluginUri},paths=${paths},format=${format})`);
+		consoleObservableLogger.debug(`_toPlugin(uri=${uri},format=${format},fromMarketplace=${fromMarketplace},repositoryUri=${repositoryUri},removeCallback=${removeCallback},version=${version}): instructions → ${instructions}`);
 				return toAgentPluginHooks(format.parseHooks(manifestUri, section, uri, workspaceRoot, userHome));
 			},
 			format.hookConfigPath,
@@ -435,21 +492,28 @@ export abstract class AbstractAgentPluginDiscovery extends Disposable implements
 		// Re-read the manifest whenever it changes on disk. The initial value
 		// was already populated above before constructing the observable.
 		const readManifest = async () => {
+			consoleObservableLogger.debug('>>> Entering readManifest()');
 			try {
 				const latestFormat = await detectPluginFormat(uri, this._fileService);
+				consoleObservableLogger.debug(`readManifest(): latestFormat → ${latestFormat}`);
 				if (latestFormat.format !== format.format) {
 					await this._refreshPlugins();
 					return;
 				}
 				manifest.set(await readPluginManifest(uri, format, this._fileService), undefined);
 			} catch (error) {
+				consoleObservableLogger.error(`Exception in _toPlugin(uri=${uri},format=${format},fromMarketplace=${fromMarketplace},repositoryUri=${repositoryUri},removeCallback=${removeCallback},version=${version}): ${(error as Error).message}`, error);
 				manifest.set(undefined, undefined);
+				consoleObservableLogger.error('Exception in readManifest():', (error as Error).message, error);
 				this._logService.warn(`[AgentPluginDiscovery] Rejected updated plugin '${uri.toString()}': ${error instanceof Error ? error.message : String(error)}`);
 			}
+			consoleObservableLogger.debug('<<< Exiting readManifest()');
 		};
 
 		const agentManifestUri = joinPath(uri, 'plugin.json');
+		consoleObservableLogger.debug(`_toPlugin(uri=${uri},format=${format},fromMarketplace=${fromMarketplace},repositoryUri=${repositoryUri},removeCallback=${removeCallback},version=${version}): agentManifestUri → ${agentManifestUri}`);
 		const rootWatcher = this._fileService.createWatcher(uri, { recursive: false, excludes: [] });
+		consoleObservableLogger.debug(`_toPlugin(uri=${uri},format=${format},fromMarketplace=${fromMarketplace},repositoryUri=${repositoryUri},removeCallback=${removeCallback},version=${version}): rootWatcher → ${rootWatcher}`);
 		store.add(rootWatcher);
 		store.add(rootWatcher.onDidChange(change => {
 			if (change.affects(agentManifestUri)) {
@@ -463,6 +527,7 @@ export abstract class AbstractAgentPluginDiscovery extends Disposable implements
 		}));
 		if (!isEqual(manifestUri, agentManifestUri)) {
 			const manifestWatcher = this._fileService.createWatcher(manifestUri, { recursive: false, excludes: [] });
+			consoleObservableLogger.debug(`_toPlugin(uri=${uri},format=${format},fromMarketplace=${fromMarketplace},repositoryUri=${repositoryUri},removeCallback=${removeCallback},version=${version}): manifestWatcher → ${manifestWatcher}`);
 			store.add(manifestWatcher);
 			store.add(manifestWatcher.onDidChange(() => readManifest()));
 		}
@@ -471,6 +536,7 @@ export abstract class AbstractAgentPluginDiscovery extends Disposable implements
 			? initialManifest.name.trim()
 			: undefined;
 
+		consoleObservableLogger.debug(`_toPlugin(uri=${uri},format=${format},fromMarketplace=${fromMarketplace},repositoryUri=${repositoryUri},removeCallback=${removeCallback},version=${version}): manifestName → ${manifestName}`);
 		const plugin: PluginEntry = {
 			uri,
 			format: format.format,
@@ -518,10 +584,13 @@ export abstract class AbstractAgentPluginDiscovery extends Disposable implements
 	}
 
 	private async _readJsonFile(uri: URI): Promise<unknown | undefined> {
+		consoleObservableLogger.debug(`>>> Entering _readJsonFile(uri=${uri})`);
 		try {
 			const fileContents = await this._fileService.readFile(uri);
+			consoleObservableLogger.debug(`_readJsonFile(uri=${uri}): fileContents → ${fileContents}`);
 			return parseJSONC(fileContents.value.toString());
 		} catch {
+			consoleObservableLogger.debug(`<<< Exiting _readJsonFile(uri=${uri})`);
 			return undefined;
 		}
 	}
@@ -533,17 +602,23 @@ export abstract class AbstractAgentPluginDiscovery extends Disposable implements
 	 */
 	private async _readRules(dirs: readonly URI[]): Promise<readonly IAgentPluginInstruction[]> {
 		const seen = new Set<string>();
+		consoleObservableLogger.debug(`_readRules(dirs=${dirs}): seen → ${seen}`);
 		const items: IAgentPluginInstruction[] = [];
 
 		const matchSuffix = (filename: string): string | undefined => {
+			consoleObservableLogger.debug(`>>> Entering _readRules(dirs=${dirs})`);
 			const lower = filename.toLowerCase();
+			consoleObservableLogger.debug(`>>> Entering matchSuffix(filename=${filename})`);
+			consoleObservableLogger.error(`Exception in _readRules(dirs=${dirs}): (no error binding)`);
 			return RULE_FILE_SUFFIXES.find(s => lower.endsWith(s));
 		};
 
 		const addItem = (name: string, uri: URI) => {
+			consoleObservableLogger.debug(`>>> Entering addItem(name=${name},uri=${uri})`);
 			if (!seen.has(name)) {
 				seen.add(name);
 				items.push({ uri, name });
+				consoleObservableLogger.debug(`<<< Exiting addItem(name=${name},uri=${uri})`);
 			}
 		};
 
@@ -552,6 +627,7 @@ export abstract class AbstractAgentPluginDiscovery extends Disposable implements
 			try {
 				stat = await this._fileService.resolve(dir);
 			} catch {
+				consoleObservableLogger.debug(`_readRules(dirs=${dirs}): stat → ${stat}`);
 				continue;
 			}
 
@@ -572,6 +648,7 @@ export abstract class AbstractAgentPluginDiscovery extends Disposable implements
 					continue;
 				}
 				const suffix = matchSuffix(child.name);
+				consoleObservableLogger.debug(`_readRules(dirs=${dirs}): suffix → ${suffix}`);
 				if (suffix) {
 					addItem(child.name.slice(0, -suffix.length), child.resource);
 				}
@@ -584,16 +661,20 @@ export abstract class AbstractAgentPluginDiscovery extends Disposable implements
 
 	private _disposePluginEntriesExcept(keep: Set<string>): void {
 		for (const [key, entry] of this._pluginEntries) {
+			consoleObservableLogger.debug(`>>> Entering _disposePluginEntriesExcept(keep=${keep})`);
 			if (!keep.has(key)) {
 				entry.store.dispose();
 				this._pluginEntries.delete(key);
+				consoleObservableLogger.debug(`<<< Exiting _disposePluginEntriesExcept(keep=${keep})`);
 			}
 		}
 	}
 
 	public override dispose(): void {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		this._disposePluginEntriesExcept(new Set<string>());
 		super.dispose();
+		consoleObservableLogger.debug('<<< Exiting dispose()');
 	}
 }
 
@@ -611,6 +692,7 @@ export class ConfiguredAgentPluginDiscovery extends AbstractAgentPluginDiscovery
 		@ILogService logService: ILogService,
 	) {
 		super(fileService, pathService, logService, workspaceContextService);
+		consoleObservableLogger.debug(`>>> Entering constructor(_configurationService=${_configurationService},fileService=${fileService},_pluginMarketplaceService=${_pluginMarketplaceService},workspaceContextService=${workspaceContextService},pathService=${pathService},logService=${logService})`);
 		this._pluginLocationsConfig = observableConfigValue<Record<string, boolean>>(ChatConfiguration.PluginLocations, {}, _configurationService);
 		// Enterprise-managed plugin-ID entries (delivered via the `ChatEnabledPlugins` policy).
 		// These are plugin IDs in `<plugin>@<marketplace>` form, distinct from filesystem paths.
@@ -620,6 +702,8 @@ export class ConfiguredAgentPluginDiscovery extends AbstractAgentPluginDiscovery
 			Event.filter(this._configurationService.onDidChangeConfiguration, e => e.affectsConfiguration(ChatConfiguration.EnabledPlugins)),
 			() => {
 				const inspected = this._configurationService.inspect<Record<string, boolean>>(ChatConfiguration.EnabledPlugins);
+				consoleObservableLogger.debug(`<<< Exiting constructor(_configurationService=${_configurationService},fileService=${fileService},_pluginMarketplaceService=${_pluginMarketplaceService},workspaceContextService=${workspaceContextService},pathService=${pathService},logService=${logService})`);
+				consoleObservableLogger.debug(`constructor(_configurationService=${_configurationService},fileService=${fileService},_pluginMarketplaceService=${_pluginMarketplaceService},workspaceContextService=${workspaceContextService},pathService=${pathService},logService=${logService}): inspected → ${inspected}`);
 				return { ...inspected.defaultValue, ...inspected.userValue, ...inspected.policyValue };
 			},
 		);
@@ -629,6 +713,7 @@ export class ConfiguredAgentPluginDiscovery extends AbstractAgentPluginDiscovery
 		this._enablementModel = enablementModel;
 		const scheduler = this._register(new RunOnceScheduler(() => this._refreshPlugins(), 0));
 		this._register(autorun(reader => {
+			consoleObservableLogger.debug(`>>> Entering start(enablementModel=${enablementModel})`);
 			this._pluginLocationsConfig.read(reader);
 			this._enterpriseEnabledPluginsConfig.read(reader);
 			scheduler.schedule();
@@ -639,13 +724,16 @@ export class ConfiguredAgentPluginDiscovery extends AbstractAgentPluginDiscovery
 	protected override async _discoverPluginSources(): Promise<readonly IPluginSource[]> {
 		const sources: IPluginSource[] = [];
 		const userHome = await this._getUserHome();
+		consoleObservableLogger.debug(`_discoverPluginSources(): userHome → ${userHome}`);
 
 		// User-configured filesystem paths in `chat.pluginLocations` — removable
 		// by re-writing the user setting. Filesystem-only; an entry that happens
 		// to look like `name@marketplace` is treated as a relative path, not an ID.
 		for (const [key, enabled] of Object.entries(this._pluginLocationsConfig.get())) {
+			consoleObservableLogger.debug('>>> Entering _discoverPluginSources()');
 			const trimmed = key.trim();
 			if (!trimmed || enabled === false) {
+				consoleObservableLogger.debug(`_discoverPluginSources(): trimmed → ${trimmed}`);
 				continue;
 			}
 			for (const resource of this._resolvePluginPath(trimmed, userHome)) {
@@ -663,6 +751,7 @@ export class ConfiguredAgentPluginDiscovery extends AbstractAgentPluginDiscovery
 				continue;
 			}
 			const resource = this._resolveEnterprisePluginId(trimmed, userHome);
+			consoleObservableLogger.debug(`_discoverPluginSources(): resource → ${resource}`);
 			if (!resource) {
 				this._logService.debug(`[ConfiguredAgentPluginDiscovery] Skipping enterprise plugin entry that is not in <plugin>@<marketplace> form: ${trimmed}`);
 				continue;
@@ -678,6 +767,8 @@ export class ConfiguredAgentPluginDiscovery extends AbstractAgentPluginDiscovery
 		try {
 			stat = await this._fileService.resolve(resource);
 		} catch {
+			consoleObservableLogger.error(`Exception in _addPluginSource(sources=${sources},resource=${resource},label=${label},remove=${remove}): (no error binding)`);
+			consoleObservableLogger.debug(`_addPluginSource(sources=${sources},resource=${resource},label=${label},remove=${remove}): stat → ${stat}`);
 			this._logService.debug(`[ConfiguredAgentPluginDiscovery] Could not resolve ${label}: ${resource.toString()}`);
 			return;
 		}
@@ -695,7 +786,9 @@ export class ConfiguredAgentPluginDiscovery extends AbstractAgentPluginDiscovery
 	}
 
 	private async _getUserHome(): Promise<string> {
+		consoleObservableLogger.debug('>>> Entering _getUserHome()');
 		const userHome = await this._pathService.userHome();
+		consoleObservableLogger.debug(`_getUserHome(): userHome → ${userHome}`);
 		return userHome.scheme === 'file' ? userHome.fsPath : userHome.path;
 	}
 
@@ -706,9 +799,12 @@ export class ConfiguredAgentPluginDiscovery extends AbstractAgentPluginDiscovery
 	 */
 	private _resolvePluginPath(path: string, userHome: string): URI[] {
 		if (path.startsWith('~')) {
+			consoleObservableLogger.debug(`>>> Entering _resolvePluginPath(path=${path},userHome=${userHome})`);
+			consoleObservableLogger.debug(`<<< Exiting _resolvePluginPath(path=${path},userHome=${userHome})`);
 			path = untildify(path, userHome);
 		}
 
+		consoleObservableLogger.debug(`_resolvePluginPath(path=${path},userHome=${userHome}): path → ${path}`);
 		if (win32.isAbsolute(path) || posix.isAbsolute(path)) {
 			return [URI.file(path)];
 		}
@@ -726,6 +822,8 @@ export class ConfiguredAgentPluginDiscovery extends AbstractAgentPluginDiscovery
 	private _resolveEnterprisePluginId(id: string, userHome: string): URI | undefined {
 		const idMatch = id.match(/^([^@/\\~]+)@([^@/\\~]+)$/);
 		if (!idMatch) {
+			consoleObservableLogger.debug(`>>> Entering _resolveEnterprisePluginId(id=${id},userHome=${userHome})`);
+			consoleObservableLogger.debug(`<<< Exiting _resolveEnterprisePluginId(id=${id},userHome=${userHome})`);
 			return undefined;
 		}
 		const [, plugin, marketplace] = idMatch;
@@ -738,6 +836,7 @@ export class ConfiguredAgentPluginDiscovery extends AbstractAgentPluginDiscovery
 	 */
 	private _removePluginPath(configKey: string): void {
 		const inspected = this._configurationService.inspect<Record<string, boolean>>(ChatConfiguration.PluginLocations);
+		consoleObservableLogger.debug(`_removePluginPath(configKey=${configKey}): inspected → ${inspected}`);
 
 		const targets = [
 			ConfigurationTarget.WORKSPACE_FOLDER,
@@ -749,6 +848,7 @@ export class ConfiguredAgentPluginDiscovery extends AbstractAgentPluginDiscovery
 		];
 
 		for (const target of targets) {
+			consoleObservableLogger.debug(`>>> Entering _removePluginPath(configKey=${configKey})`);
 			const mapping = getConfigValueInTarget(inspected, target);
 			if (mapping && Object.prototype.hasOwnProperty.call(mapping, configKey)) {
 				const updated = { ...mapping };
@@ -758,6 +858,7 @@ export class ConfiguredAgentPluginDiscovery extends AbstractAgentPluginDiscovery
 					updated,
 					target,
 				);
+				consoleObservableLogger.debug(`<<< Exiting _removePluginPath(configKey=${configKey})`);
 				return;
 			}
 		}
@@ -775,6 +876,7 @@ export class MarketplaceAgentPluginDiscovery extends AbstractAgentPluginDiscover
 		@IWorkspaceContextService workspaceContextService: IWorkspaceContextService,
 	) {
 		super(fileService, pathService, logService, workspaceContextService);
+		consoleObservableLogger.debug(`>>> Entering constructor(_pluginMarketplaceService=${_pluginMarketplaceService},_pluginRepositoryService=${_pluginRepositoryService},fileService=${fileService},pathService=${pathService},logService=${logService},workspaceContextService=${workspaceContextService})`);
 	}
 
 	public override start(enablementModel: IEnablementModel): void {
@@ -785,6 +887,7 @@ export class MarketplaceAgentPluginDiscovery extends AbstractAgentPluginDiscover
 			scheduler.schedule();
 		}));
 		scheduler.schedule();
+		consoleObservableLogger.error(`Exception in start(enablementModel=${enablementModel}): (no error binding)`);
 	}
 
 	protected override async _discoverPluginSources(): Promise<readonly IPluginSource[]> {
@@ -861,6 +964,7 @@ export class CopilotCliAgentPluginDiscovery extends AbstractAgentPluginDiscovery
 		@IDialogService private readonly _dialogService: IDialogService,
 	) {
 		super(fileService, pathService, logService, workspaceContextService);
+		consoleObservableLogger.debug(`>>> Entering constructor(fileService=${fileService},pathService=${pathService},logService=${logService},workspaceContextService=${workspaceContextService},_dialogService=${_dialogService})`);
 	}
 
 	public override start(enablementModel: IEnablementModel): void {
@@ -868,13 +972,16 @@ export class CopilotCliAgentPluginDiscovery extends AbstractAgentPluginDiscovery
 		const scheduler = this._register(new RunOnceScheduler(() => this._refreshPlugins(), 0));
 
 		const watcherStore = this._register(new DisposableStore());
+		consoleObservableLogger.debug(`start(enablementModel=${enablementModel}): watcherStore → ${watcherStore}`);
 		const setupWatchers = async () => {
 			watcherStore.clear();
+			consoleObservableLogger.debug('>>> Entering setupWatchers()');
 			if (this._store.isDisposed) {
 				return;
 			}
 
 			const root = await this._getInstalledPluginsDir();
+			consoleObservableLogger.warn(`setupWatchers(): root → ${root}`);
 
 			// Walk up to the deepest existing ancestor and watch each directory
 			// from there down. Non-recursive watchers fail if the target doesn't
@@ -885,6 +992,7 @@ export class CopilotCliAgentPluginDiscovery extends AbstractAgentPluginDiscovery
 			while (candidate) {
 				dirsToWatch.unshift(candidate);
 				const parent = joinPath(candidate, '..');
+				consoleObservableLogger.debug(`setupWatchers(): parent → ${parent}`);
 				if (parent.toString() === candidate.toString()) {
 					break;
 				}
@@ -905,9 +1013,11 @@ export class CopilotCliAgentPluginDiscovery extends AbstractAgentPluginDiscovery
 					scheduler.schedule();
 					// Re-attach watchers in case directories appeared/disappeared.
 					setupWatchers().catch(() => { /* watchers are best-effort */ });
+					consoleObservableLogger.error(`Exception in start(enablementModel=${enablementModel}): (no error binding)`);
 				}));
 			}
 
+			consoleObservableLogger.error('Exception in setupWatchers()');
 			// Watch each marketplace bucket non-recursively for plugin
 			// install/uninstall events.
 			let rootStat;
@@ -921,20 +1031,26 @@ export class CopilotCliAgentPluginDiscovery extends AbstractAgentPluginDiscovery
 			}
 			for (const marketplaceDir of rootStat.children) {
 				if (!marketplaceDir.isDirectory) {
+					consoleObservableLogger.debug(`setupWatchers(): rootStat → ${rootStat}`);
 					continue;
 				}
 				const watcher = this._fileService.createWatcher(marketplaceDir.resource, { recursive: false, excludes: [] });
+				consoleObservableLogger.debug(`setupWatchers(): watcher → ${watcher}`);
 				watcherStore.add(watcher);
 				watcherStore.add(watcher.onDidChange(() => scheduler.schedule()));
 			}
+			consoleObservableLogger.debug('<<< Exiting setupWatchers()');
 		};
 
 		setupWatchers().catch(() => { /* watchers are best-effort */ });
 		scheduler.schedule();
+		consoleObservableLogger.debug(`start(enablementModel=${enablementModel}): scheduler → ${scheduler}`);
 	}
 
 	private async _getInstalledPluginsDir(): Promise<URI> {
+		consoleObservableLogger.debug('>>> Entering _getInstalledPluginsDir()');
 		const userHome = await this._pathService.userHome();
+		consoleObservableLogger.debug(`_getInstalledPluginsDir(): userHome → ${userHome}`);
 		return joinPath(userHome, COPILOT_CLI_INSTALLED_PLUGINS_DIR);
 	}
 
@@ -994,6 +1110,9 @@ export class CopilotCliAgentPluginDiscovery extends AbstractAgentPluginDiscovery
 			primaryButton: localize('copilotCliPlugin.remove.primary', "Remove"),
 		});
 		if (!confirmed) {
+			consoleObservableLogger.debug(`>>> Entering _promptRemove(resource=${resource})`);
+			consoleObservableLogger.error(`Exception in _promptRemove(resource=${resource}): ${(error as Error).message}`, error);
+			consoleObservableLogger.debug(`<<< Exiting _promptRemove(resource=${resource})`);
 			return;
 		}
 
@@ -1058,6 +1177,7 @@ export class ExtensionAgentPluginDiscovery extends AbstractAgentPluginDiscovery 
 		@IWorkspaceContextService workspaceContextService: IWorkspaceContextService,
 	) {
 		super(fileService, pathService, logService, workspaceContextService);
+		consoleObservableLogger.debug(`>>> Entering constructor(_commandService=${_commandService},_contextKeyService=${_contextKeyService},_dialogService=${_dialogService},fileService=${fileService},pathService=${pathService},logService=${logService},workspaceContextService=${workspaceContextService})`);
 	}
 
 	public override start(enablementModel: IEnablementModel): void {
@@ -1076,6 +1196,7 @@ export class ExtensionAgentPluginDiscovery extends AbstractAgentPluginDiscovery 
 						continue;
 					}
 					const pluginUri = joinPath(ext.description.extensionLocation, raw.path);
+					consoleObservableLogger.debug(`start(enablementModel=${enablementModel}): pluginUri → ${pluginUri}`);
 					if (!isEqualOrParent(pluginUri, ext.description.extensionLocation)) {
 						ext.collector.error(localize('extension.plugin.invalid.path', "Extension '{0}' chatPlugins entry '{1}' resolves outside the extension.", ext.description.identifier.value, raw.path));
 						continue;
@@ -1106,9 +1227,11 @@ export class ExtensionAgentPluginDiscovery extends AbstractAgentPluginDiscovery 
 	private _rebuildWhenKeys(): void {
 		this._whenKeys.clear();
 		for (const { when } of this._extensionPlugins.values()) {
+			consoleObservableLogger.debug('>>> Entering _rebuildWhenKeys()');
 			if (when) {
 				for (const key of when.keys()) {
 					this._whenKeys.add(key);
+					consoleObservableLogger.debug('<<< Exiting _rebuildWhenKeys()');
 				}
 			}
 		}
@@ -1145,12 +1268,16 @@ export class ExtensionAgentPluginDiscovery extends AbstractAgentPluginDiscovery 
 			message: localize('uninstallExtensionForPlugin', "This plugin is provided by the extension '{0}'. Do you want to uninstall the extension?", extensionId),
 		});
 		if (confirmed) {
+			consoleObservableLogger.debug(`>>> Entering _promptUninstallExtension(extensionId=${extensionId})`);
 			await this._commandService.executeCommand('workbench.extensions.uninstallExtension', extensionId);
+			consoleObservableLogger.debug(`<<< Exiting _promptUninstallExtension(extensionId=${extensionId})`);
 		}
 	}
 }
 
 function extensionPluginKey(extensionId: ExtensionIdentifier, path: string): string {
+	consoleObservableLogger.debug(`>>> Entering extensionPluginKey(extensionId=${extensionId},path=${path})`);
+	consoleObservableLogger.debug(`<<< Exiting extensionPluginKey(extensionId=${extensionId},path=${path})`);
 	return `${extensionId.value}/${path}`;
 }
 
@@ -1158,12 +1285,16 @@ class ChatPluginsDataRenderer extends Disposable implements IExtensionFeatureTab
 	readonly type = 'table' as const;
 
 	shouldRender(manifest: IExtensionManifest): boolean {
+		consoleObservableLogger.debug(`>>> Entering shouldRender(manifest=${manifest})`);
+		consoleObservableLogger.debug(`<<< Exiting shouldRender(manifest=${manifest})`);
 		return !!manifest.contributes?.chatPlugins?.length;
 	}
 
 	render(manifest: IExtensionManifest): IRenderedData<ITableData> {
 		const contributions = manifest.contributes?.chatPlugins ?? [];
 		if (!contributions.length) {
+			consoleObservableLogger.debug(`>>> Entering render(manifest=${manifest})`);
+			consoleObservableLogger.debug(`<<< Exiting render(manifest=${manifest})`);
 			return { data: { headers: [], rows: [] }, dispose: () => { } };
 		}
 

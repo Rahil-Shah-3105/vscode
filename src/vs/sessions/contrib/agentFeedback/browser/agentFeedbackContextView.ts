@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import * as dom from '../../../../base/browser/dom.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { ActionBar } from '../../../../base/browser/ui/actionbar/actionbar.js';
 import { HoverStyle, IDelayedHoverOptions } from '../../../../base/browser/ui/hover/hover.js';
 import { HoverPosition } from '../../../../base/browser/ui/hover/hoverWidget.js';
@@ -54,6 +55,8 @@ interface IFeedbackCommentElement {
 type FeedbackTreeElement = IFeedbackFileElement | IFeedbackCommentElement;
 
 function isFeedbackFileElement(element: FeedbackTreeElement): element is IFeedbackFileElement {
+	consoleObservableLogger.debug(`>>> Entering isFeedbackFileElement(element=${element})`);
+	consoleObservableLogger.debug(`<<< Exiting isFeedbackFileElement(element=${element})`);
 	return element.type === 'file';
 }
 
@@ -61,10 +64,14 @@ function isFeedbackFileElement(element: FeedbackTreeElement): element is IFeedba
 
 class FeedbackTreeDelegate implements IListVirtualDelegate<FeedbackTreeElement> {
 	getHeight(_element: FeedbackTreeElement): number {
+		consoleObservableLogger.debug(`>>> Entering getHeight(_element=${_element})`);
+		consoleObservableLogger.debug(`<<< Exiting getHeight(_element=${_element})`);
 		return 22;
 	}
 
 	getTemplateId(element: FeedbackTreeElement): string {
+		consoleObservableLogger.debug(`>>> Entering getTemplateId(element=${element})`);
+		consoleObservableLogger.debug(`<<< Exiting getTemplateId(element=${element})`);
 		return isFeedbackFileElement(element)
 			? FeedbackFileRenderer.TEMPLATE_ID
 			: FeedbackCommentRenderer.TEMPLATE_ID;
@@ -90,14 +97,17 @@ class FeedbackFileRenderer implements ITreeRenderer<IFeedbackFileElement, void, 
 	) { }
 
 	renderTemplate(container: HTMLElement): IFeedbackFileTemplate {
+		consoleObservableLogger.debug(`>>> Entering renderTemplate(container=${container})`);
 		const templateDisposables = new DisposableStore();
 
 		const label = templateDisposables.add(this._labels.create(container, { supportHighlights: true }));
+		consoleObservableLogger.debug(`renderTemplate(container=${container}): label → ${label}`);
 
 		const actionBarContainer = $('div.agent-feedback-context-view-action-bar');
 		label.element.appendChild(actionBarContainer);
 		const actionBar = templateDisposables.add(new ActionBar(actionBarContainer));
 
+		consoleObservableLogger.debug(`<<< Exiting renderTemplate(container=${container})`);
 		return { label, actionBar, templateDisposables };
 	}
 
@@ -106,6 +116,7 @@ class FeedbackFileRenderer implements ITreeRenderer<IFeedbackFileElement, void, 
 		templateData.label.element.style.display = 'flex';
 
 		const name = basename(element.uri.path);
+		consoleObservableLogger.debug(`renderElement(node=${node},_index=${_index},templateData=${templateData}): name → ${name}`);
 
 
 		templateData.label.setResource(
@@ -115,6 +126,7 @@ class FeedbackFileRenderer implements ITreeRenderer<IFeedbackFileElement, void, 
 
 		templateData.actionBar.clear();
 		if (this._agentFeedbackService) {
+			consoleObservableLogger.debug(`>>> Entering renderElement(node=${node},_index=${_index},templateData=${templateData})`);
 			const service = this._agentFeedbackService;
 			const sessionResource = this._sessionResource;
 			templateData.actionBar.push(new Action(
@@ -128,11 +140,14 @@ class FeedbackFileRenderer implements ITreeRenderer<IFeedbackFileElement, void, 
 					}
 				}
 			), { icon: true, label: false });
+			consoleObservableLogger.debug(`<<< Exiting renderElement(node=${node},_index=${_index},templateData=${templateData})`);
 		}
 	}
 
 	disposeTemplate(templateData: IFeedbackFileTemplate): void {
+		consoleObservableLogger.debug(`>>> Entering disposeTemplate(templateData=${templateData})`);
 		templateData.templateDisposables.dispose();
+		consoleObservableLogger.debug(`<<< Exiting disposeTemplate(templateData=${templateData})`);
 	}
 }
 
@@ -190,6 +205,7 @@ class FeedbackCommentRenderer implements ITreeRenderer<IFeedbackCommentElement, 
 		templateData.actionBar.clear();
 		if (this._canDelete) {
 			const service = this._agentFeedbackService;
+			consoleObservableLogger.debug(`renderElement(node=${node},_index=${_index},templateData=${templateData}): service → ${service}`);
 			const sessionResource = this._sessionResource;
 			templateData.actionBar.push(new Action(
 				'agentFeedback.removeComment',
@@ -209,11 +225,15 @@ class FeedbackCommentRenderer implements ITreeRenderer<IFeedbackCommentElement, 
 
 	private _buildCommentHover(element: IFeedbackCommentElement): IDelayedHoverOptions {
 		const markdown = new MarkdownString('', { isTrusted: true, supportThemeIcons: true });
+		consoleObservableLogger.debug(`_buildCommentHover(element=${element}): markdown → ${markdown}`);
 		markdown.appendText(element.text);
 
 		if (element.codeSelection) {
+			consoleObservableLogger.debug(`>>> Entering _buildCommentHover(element=${element})`);
 			const languageId = this._languageService.guessLanguageIdByFilepathOrFirstLine(element.resourceUri);
 			markdown.appendMarkdown('\n\n');
+			consoleObservableLogger.debug(`_buildCommentHover(element=${element}): languageId → ${languageId}`);
+			consoleObservableLogger.debug(`<<< Exiting _buildCommentHover(element=${element})`);
 			markdown.appendCodeblock(languageId ?? '', element.codeSelection);
 		}
 
@@ -256,6 +276,7 @@ export class AgentFeedbackContextView extends Disposable {
 		@IThemeService private readonly _themeService: IThemeService,
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(_element=${_element},_attachment=${_attachment},_canDelete=${_canDelete},_hoverService=${_hoverService},_contextViewService=${_contextViewService},_instantiationService=${_instantiationService},_agentFeedbackService=${_agentFeedbackService},_languageService=${_languageService},_themeService=${_themeService})`);
 
 		this._store.add(this._hoverService.setupDelayedHover(
 			this._element,
@@ -266,12 +287,15 @@ export class AgentFeedbackContextView extends Disposable {
 			{ groupId: 'chat-attachments' }
 		));
 
+		consoleObservableLogger.debug(`<<< Exiting constructor(_element=${_element},_attachment=${_attachment},_canDelete=${_canDelete},_hoverService=${_hoverService},_contextViewService=${_contextViewService},_instantiationService=${_instantiationService},_agentFeedbackService=${_agentFeedbackService},_languageService=${_languageService},_themeService=${_themeService})`);
 		this._store.add(toDisposable(() => this._openContextView?.close()));
 	}
 
 	toggle(): void {
 		if (this._openContextView) {
+			consoleObservableLogger.debug('>>> Entering toggle()');
 			this._openContextView.close();
+			consoleObservableLogger.debug('<<< Exiting toggle()');
 			return;
 		}
 		if (this._attachment.feedbackItems.length < 2) {
@@ -283,6 +307,7 @@ export class AgentFeedbackContextView extends Disposable {
 	}
 
 	private _show(): void {
+		consoleObservableLogger.debug('>>> Entering _show()');
 		this._openContextView = this._contextViewService.showContextView({
 			getAnchor: () => this._element,
 			anchorAlignment: AnchorAlignment.LEFT,
@@ -311,6 +336,7 @@ export class AgentFeedbackContextView extends Disposable {
 				this._element.ariaExpanded = 'false';
 				this._tree = undefined;
 				this._openContextView = undefined;
+				consoleObservableLogger.debug(`_show(): this._tree → ${this._tree}`);
 			},
 		});
 		this._element.ariaExpanded = 'true';
@@ -318,11 +344,15 @@ export class AgentFeedbackContextView extends Disposable {
 
 	private _render(container: HTMLElement): IDisposable {
 		const disposables = new DisposableStore();
+		consoleObservableLogger.debug(`_render(container=${container}): disposables → ${disposables}`);
 		const contextViewElement = dom.append(container, $('.agent-feedback-context-view.monaco-hover.workbench-hover.compact'));
+		consoleObservableLogger.debug(`_render(container=${container}): contextViewElement → ${contextViewElement}`);
 		const treeContainer = dom.append(contextViewElement, $('.results.agent-feedback-context-view-tree'));
+		consoleObservableLogger.debug(`_render(container=${container}): treeContainer → ${treeContainer}`);
 		disposables.add(createFileIconThemableTreeContainerScope(treeContainer, this._themeService));
 
 		const resourceLabels = disposables.add(this._instantiationService.createInstance(ResourceLabels, DEFAULT_LABELS_CONTAINER));
+		consoleObservableLogger.debug(`_render(container=${container}): resourceLabels → ${resourceLabels}`);
 		const { children, commentElements } = this._buildTreeData();
 
 		const tree = disposables.add(this._instantiationService.createInstance(
@@ -340,9 +370,11 @@ export class AgentFeedbackContextView extends Disposable {
 				openOnSingleClick: true,
 				accessibilityProvider: {
 					getAriaLabel: (element: FeedbackTreeElement) => {
+						consoleObservableLogger.debug(`>>> Entering _render(container=${container})`);
 						if (isFeedbackFileElement(element)) {
 							return basename(element.uri.path);
 						}
+						consoleObservableLogger.debug(`<<< Exiting _render(container=${container})`);
 						return element.text;
 					},
 					getWidgetAriaLabel: () => localize('agentFeedbackContextView.tree', "Feedback Comments"),
@@ -368,8 +400,10 @@ export class AgentFeedbackContextView extends Disposable {
 			}
 		));
 		this._tree = tree;
+		consoleObservableLogger.debug(`_render(container=${container}): tree → ${tree}`);
 		disposables.add(tree.onDidOpen(e => {
 			if (e.element && !isFeedbackFileElement(e.element)) {
+				consoleObservableLogger.debug(`_render(container=${container}): this._tree → ${this._tree}`);
 				this._openContextView?.close();
 				void this._agentFeedbackService.revealFeedback(this._attachment.sessionResource, e.element.id);
 			}
@@ -384,6 +418,7 @@ export class AgentFeedbackContextView extends Disposable {
 		const MAX_ROWS = 8;
 		const totalRows = commentElements.length + children.length;
 		const treeHeight = Math.min(totalRows * ROW_HEIGHT, MAX_ROWS * ROW_HEIGHT);
+		consoleObservableLogger.debug(`_render(container=${container}): treeHeight → ${treeHeight}`);
 		tree.layout(treeHeight, 200);
 		treeContainer.style.height = `${treeHeight}px`;
 
@@ -392,10 +427,14 @@ export class AgentFeedbackContextView extends Disposable {
 
 	private _buildTreeData(): { children: IObjectTreeElement<FeedbackTreeElement>[]; commentElements: IFeedbackCommentElement[] } {
 		const byFile = new Map<string, { uri: URI; comments: IFeedbackCommentElement[] }>();
+		consoleObservableLogger.debug(`_buildTreeData(): byFile → ${byFile}`);
 
 		for (const item of this._attachment.feedbackItems) {
+			consoleObservableLogger.debug('>>> Entering _buildTreeData()');
 			const key = item.resourceUri.toString();
 			let group = byFile.get(key);
+			consoleObservableLogger.warn(`_buildTreeData(): key → ${key}`);
+			consoleObservableLogger.debug(`_buildTreeData(): group → ${group}`);
 			if (!group) {
 				group = { uri: item.resourceUri, comments: [] };
 				byFile.set(key, group);

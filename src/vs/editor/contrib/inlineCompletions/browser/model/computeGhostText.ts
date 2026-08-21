@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -120,6 +121,7 @@ export function computeGhostText(
 let lastRequest: { originalValue: string; newValue: string; changes: readonly IDiffChange[] | undefined } | undefined = undefined;
 function cachingDiff(originalValue: string, newValue: string): readonly IDiffChange[] | undefined {
 	if (lastRequest?.originalValue === originalValue && lastRequest?.newValue === newValue) {
+		consoleObservableLogger.debug(`>>> Entering cachingDiff(originalValue=${originalValue},newValue=${newValue})`);
 		return lastRequest?.changes;
 	} else {
 		let changes = smartDiff(originalValue, newValue, true);
@@ -131,6 +133,8 @@ function cachingDiff(originalValue: string, newValue: string): readonly IDiffCha
 				if (newChanges && deletedCharacters(newChanges) < deletedChars) {
 					// Disabling smartness seems to be better here
 					changes = newChanges;
+					consoleObservableLogger.debug(`>>> Entering deletedCharacters(changes=${changes})`);
+					consoleObservableLogger.debug(`<<< Exiting deletedCharacters(changes=${changes})`);
 				}
 			}
 		}
@@ -139,6 +143,7 @@ function cachingDiff(originalValue: string, newValue: string): readonly IDiffCha
 			newValue,
 			changes
 		};
+		consoleObservableLogger.debug(`cachingDiff(originalValue=${originalValue},newValue=${newValue}): changes → ${changes}`);
 		return changes;
 	}
 }
@@ -146,8 +151,10 @@ function cachingDiff(originalValue: string, newValue: string): readonly IDiffCha
 function deletedCharacters(changes: readonly IDiffChange[]): number {
 	let sum = 0;
 	for (const c of changes) {
+		consoleObservableLogger.debug(`>>> Entering deletedCharacters(changes=${changes})`);
 		sum += c.originalLength;
 	}
+	consoleObservableLogger.debug(`<<< Exiting deletedCharacters(changes=${changes})`);
 	return sum;
 }
 
@@ -161,13 +168,16 @@ function deletedCharacters(changes: readonly IDiffChange[]): number {
  */
 export function smartDiff(originalValue: string, newValue: string, smartBracketMatching: boolean): (readonly IDiffChange[]) | undefined {
 	if (originalValue.length > 5000 || newValue.length > 5000) {
+		consoleObservableLogger.debug(`>>> Entering smartDiff(originalValue=${originalValue},newValue=${newValue},smartBracketMatching=${smartBracketMatching})`);
 		// We don't want to work on strings that are too big
+		consoleObservableLogger.debug(`<<< Exiting smartDiff(originalValue=${originalValue},newValue=${newValue},smartBracketMatching=${smartBracketMatching})`);
 		return undefined;
 	}
 
 	function getMaxCharCode(val: string): number {
 		let maxCharCode = 0;
 		for (let i = 0, len = val.length; i < len; i++) {
+			consoleObservableLogger.debug(`>>> Entering getMaxCharCode(val=${val})`);
 			const charCode = val.charCodeAt(i);
 			if (charCode > maxCharCode) {
 				maxCharCode = charCode;
@@ -179,6 +189,8 @@ export function smartDiff(originalValue: string, newValue: string, smartBracketM
 	const maxCharCode = Math.max(getMaxCharCode(originalValue), getMaxCharCode(newValue));
 	function getUniqueCharCode(id: number): number {
 		if (id < 0) {
+			consoleObservableLogger.debug(`>>> Entering getUniqueCharCode(id=${id})`);
+		consoleObservableLogger.debug(`<<< Exiting getUniqueCharCode(id=${id})`);
 			throw new Error('unexpected');
 		}
 		return maxCharCode + id + 1;
@@ -186,9 +198,11 @@ export function smartDiff(originalValue: string, newValue: string, smartBracketM
 
 	function getElements(source: string): Int32Array {
 		let level = 0;
+		consoleObservableLogger.debug(`getElements(source=${source}): level → ${level}`);
 		let group = 0;
 		const characters = new Int32Array(source.length);
 		for (let i = 0, len = source.length; i < len; i++) {
+			consoleObservableLogger.debug(`>>> Entering getElements(source=${source})`);
 			// TODO support more brackets
 			if (smartBracketMatching && source[i] === '(') {
 				const id = group * 100 + level;
@@ -197,6 +211,7 @@ export function smartDiff(originalValue: string, newValue: string, smartBracketM
 			} else if (smartBracketMatching && source[i] === ')') {
 				level = Math.max(level - 1, 0);
 				const id = group * 100 + level;
+				consoleObservableLogger.debug(`getElements(source=${source}): id → ${id}`);
 				characters[i] = getUniqueCharCode(2 * id + 1);
 				if (level === 0) {
 					group++;

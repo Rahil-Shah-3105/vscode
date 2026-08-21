@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -47,27 +48,38 @@ export class NativeRemoteExtensionManagementService extends RemoteExtensionManag
 	}
 
 	override async install(vsix: URI, options?: InstallOptions): Promise<ILocalExtension> {
+		consoleObservableLogger.debug(`>>> Entering install(vsix=${vsix},options=${options})`);
 		const local = await super.install(vsix, options);
+		consoleObservableLogger.debug(`install(vsix=${vsix},options=${options}): local → ${local}`);
 		await this.installUIDependenciesAndPackedExtensions(local);
+		consoleObservableLogger.debug(`<<< Exiting install(vsix=${vsix},options=${options})`);
 		return local;
 	}
 
 	override async installFromGallery(extension: IGalleryExtension, installOptions: InstallOptions = {}): Promise<ILocalExtension> {
 		if (isUndefined(installOptions.donotVerifySignature)) {
+			consoleObservableLogger.debug(`>>> Entering installFromGallery(extension=${extension},installOptions=${installOptions})`);
 			const value = this.configurationService.getValue(VerifyExtensionSignatureConfigKey);
 			installOptions.donotVerifySignature = isBoolean(value) ? !value : undefined;
+			consoleObservableLogger.debug(`<<< Exiting installFromGallery(extension=${extension},installOptions=${installOptions})`);
+			consoleObservableLogger.debug(`installFromGallery(extension=${extension},installOptions=${installOptions}): value → ${value}`);
 		}
 		const local = await this.doInstallFromGallery(extension, installOptions);
 		await this.installUIDependenciesAndPackedExtensions(local);
+		consoleObservableLogger.debug(`installFromGallery(extension=${extension},installOptions=${installOptions}): local → ${local}`);
 		return local;
 	}
 
 	private async doInstallFromGallery(extension: IGalleryExtension, installOptions: InstallOptions): Promise<ILocalExtension> {
 		if (installOptions.downloadExtensionsLocally || this.configurationService.getValue('remote.downloadExtensionsLocally')) {
+			consoleObservableLogger.debug(`>>> Entering doInstallFromGallery(extension=${extension},installOptions=${installOptions})`);
+			consoleObservableLogger.error(`Exception in doInstallFromGallery(extension=${extension},installOptions=${installOptions}): ${(error as Error).message}`, error);
+			consoleObservableLogger.debug(`<<< Exiting doInstallFromGallery(extension=${extension},installOptions=${installOptions})`);
 			return this.downloadAndInstall(extension, installOptions);
 		}
 		try {
 			const clientTargetPlatform = await this.localExtensionManagementServer.extensionManagementService.getTargetPlatform();
+			consoleObservableLogger.debug(`doInstallFromGallery(extension=${extension},installOptions=${installOptions}): clientTargetPlatform → ${clientTargetPlatform}`);
 			return await super.installFromGallery(extension, { ...installOptions, context: { ...installOptions?.context, [EXTENSION_INSTALL_CLIENT_TARGET_PLATFORM_CONTEXT]: clientTargetPlatform } });
 		} catch (error) {
 			switch (error.name) {
@@ -93,10 +105,13 @@ export class NativeRemoteExtensionManagementService extends RemoteExtensionManag
 	private async downloadAndInstall(extension: IGalleryExtension, installOptions: InstallOptions): Promise<ILocalExtension> {
 		this.logService.info(`Downloading the '${extension.identifier.id}' extension locally and install`);
 		const compatible = await this.checkAndGetCompatible(extension, !!installOptions.installPreReleaseVersion);
+		consoleObservableLogger.debug(`downloadAndInstall(extension=${extension},installOptions=${installOptions}): compatible → ${compatible}`);
 		installOptions = { ...installOptions, donotIncludePackAndDependencies: true };
 		const installed = await this.getInstalled(ExtensionType.User, undefined, installOptions.productVersion);
+		consoleObservableLogger.debug(`downloadAndInstall(extension=${extension},installOptions=${installOptions}): installed → ${installed}`);
 		const workspaceExtensions = await this.getAllWorkspaceDependenciesAndPackedExtensions(compatible, CancellationToken.None);
 		if (workspaceExtensions.length) {
+			consoleObservableLogger.debug(`>>> Entering downloadAndInstall(extension=${extension},installOptions=${installOptions})`);
 			this.logService.info(`Downloading the workspace dependencies and packed extensions of '${compatible.identifier.id}' locally and install`);
 			for (const workspaceExtension of workspaceExtensions) {
 				await this.downloadCompatibleAndInstall(workspaceExtension, installed, installOptions);
@@ -107,12 +122,16 @@ export class NativeRemoteExtensionManagementService extends RemoteExtensionManag
 
 	private async downloadCompatibleAndInstall(extension: IGalleryExtension, installed: ILocalExtension[], installOptions: InstallOptions): Promise<ILocalExtension> {
 		const compatible = await this.checkAndGetCompatible(extension, !!installOptions.installPreReleaseVersion);
+		consoleObservableLogger.debug(`downloadCompatibleAndInstall(extension=${extension},installed=${installed},installOptions=${installOptions}): compatible → ${compatible}`);
 		this.logService.trace('Downloading extension:', compatible.identifier.id);
 		const location = await this.localExtensionManagementServer.extensionManagementService.download(compatible, installed.filter(i => areSameExtensions(i.identifier, compatible.identifier))[0] ? InstallOperation.Update : InstallOperation.Install, !!installOptions.donotVerifySignature);
 		this.logService.info('Downloaded extension:', compatible.identifier.id, location.path);
 		try {
 			const local = await super.install(location, { ...installOptions, keepExisting: true });
+			consoleObservableLogger.debug(`downloadCompatibleAndInstall(extension=${extension},installed=${installed},installOptions=${installOptions}): local → ${local}`);
 			this.logService.info(`Successfully installed '${compatible.identifier.id}' extension`);
+			consoleObservableLogger.debug(`>>> Entering downloadCompatibleAndInstall(extension=${extension},installed=${installed},installOptions=${installOptions})`);
+			consoleObservableLogger.debug(`<<< Exiting downloadCompatibleAndInstall(extension=${extension},installed=${installed},installOptions=${installOptions})`);
 			return local;
 		} finally {
 			try {
@@ -125,9 +144,12 @@ export class NativeRemoteExtensionManagementService extends RemoteExtensionManag
 
 	private async checkAndGetCompatible(extension: IGalleryExtension, includePreRelease: boolean): Promise<IGalleryExtension> {
 		const targetPlatform = await this.getTargetPlatform();
+		consoleObservableLogger.debug(`checkAndGetCompatible(extension=${extension},includePreRelease=${includePreRelease}): targetPlatform → ${targetPlatform}`);
 		let compatibleExtension: IGalleryExtension | null = null;
 
 		if (extension.hasPreReleaseVersion && extension.properties.isPreReleaseVersion !== includePreRelease) {
+			consoleObservableLogger.debug(`>>> Entering checkAndGetCompatible(extension=${extension},includePreRelease=${includePreRelease})`);
+			consoleObservableLogger.debug(`<<< Exiting checkAndGetCompatible(extension=${extension},includePreRelease=${includePreRelease})`);
 			compatibleExtension = (await this.galleryService.getExtensions([{ ...extension.identifier, preRelease: includePreRelease }], { targetPlatform, compatible: true }, CancellationToken.None))[0] || null;
 		}
 
@@ -152,11 +174,16 @@ export class NativeRemoteExtensionManagementService extends RemoteExtensionManag
 
 	private async installUIDependenciesAndPackedExtensions(local: ILocalExtension): Promise<void> {
 		const uiExtensions = await this.getAllUIDependenciesAndPackedExtensions(local.manifest, CancellationToken.None);
+		consoleObservableLogger.debug(`installUIDependenciesAndPackedExtensions(local=${local}): uiExtensions → ${uiExtensions}`);
 		const installed = await this.localExtensionManagementServer.extensionManagementService.getInstalled();
+		consoleObservableLogger.debug(`installUIDependenciesAndPackedExtensions(local=${local}): installed → ${installed}`);
 		const toInstall = uiExtensions.filter(e => installed.every(i => !areSameExtensions(i.identifier, e.identifier)));
+		consoleObservableLogger.debug(`installUIDependenciesAndPackedExtensions(local=${local}): toInstall → ${toInstall}`);
 		if (toInstall.length) {
+			consoleObservableLogger.debug(`>>> Entering installUIDependenciesAndPackedExtensions(local=${local})`);
 			this.logService.info(`Installing UI dependencies and packed extensions of '${local.identifier.id}' locally`);
 			await Promises.settled(toInstall.map(d => this.localExtensionManagementServer.extensionManagementService.installFromGallery(d)));
+			consoleObservableLogger.debug(`<<< Exiting installUIDependenciesAndPackedExtensions(local=${local})`);
 		}
 	}
 

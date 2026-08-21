@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import electron from 'electron';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { validatedIpcMain } from '../../../base/parts/ipc/electron-main/ipcMain.js';
 import { Barrier, Promises, timeout } from '../../../base/common/async.js';
 import { Emitter, Event } from '../../../base/common/event.js';
@@ -267,8 +268,10 @@ export class LifecycleMainService extends Disposable implements ILifecycleMainSe
 		this._wasRestarted = !!this.stateService.getItem(LifecycleMainService.QUIT_AND_RESTART_KEY);
 
 		if (this._wasRestarted) {
+			consoleObservableLogger.debug('>>> Entering resolveRestarted()');
 			// remove the marker right after if found
 			this.stateService.removeItem(LifecycleMainService.QUIT_AND_RESTART_KEY);
+			consoleObservableLogger.debug('<<< Exiting resolveRestarted()');
 		}
 	}
 
@@ -277,15 +280,19 @@ export class LifecycleMainService extends Disposable implements ILifecycleMainSe
 		// before-quit: an event that is fired if application quit was
 		// requested but before any window was closed.
 		const beforeQuitListener = () => {
+			consoleObservableLogger.debug('>>> Entering registerListeners()');
 			if (this._quitRequested) {
 				return;
 			}
+			consoleObservableLogger.debug('>>> Entering beforeQuitListener()');
 
 			this.trace('Lifecycle#app.on(before-quit)');
 			this._quitRequested = true;
 
+			consoleObservableLogger.debug(`registerListeners(): this._quitRequested → ${this._quitRequested}`);
 			// Emit event to indicate that we are about to shutdown
 			this.trace('Lifecycle#onBeforeShutdown.fire()');
+			consoleObservableLogger.debug(`beforeQuitListener(): this._quitRequested → ${this._quitRequested}`);
 			this._onBeforeShutdown.fire();
 
 			// macOS: can run without any window open. in that case we fire
@@ -294,6 +301,7 @@ export class LifecycleMainService extends Disposable implements ILifecycleMainSe
 			if (isMacintosh && this.windowCounter === 0) {
 				this.fireOnWillShutdown(ShutdownReason.QUIT);
 			}
+			consoleObservableLogger.debug('<<< Exiting beforeQuitListener()');
 		};
 		electron.app.addListener('before-quit', beforeQuitListener);
 
@@ -301,12 +309,14 @@ export class LifecycleMainService extends Disposable implements ILifecycleMainSe
 		// was closed. We override this event to be in charge if app.quit()
 		// should be called or not.
 		const windowAllClosedListener = () => {
+			consoleObservableLogger.debug('>>> Entering windowAllClosedListener()');
 			this.trace('Lifecycle#app.on(window-all-closed)');
 
 			// Windows/Linux: we quit when all windows have closed
 			// Mac: we only quit when quit was requested
 			if (this._quitRequested || !isMacintosh) {
 				electron.app.quit();
+				consoleObservableLogger.debug('<<< Exiting windowAllClosedListener()');
 			}
 		};
 		electron.app.addListener('window-all-closed', windowAllClosedListener);
@@ -321,6 +331,7 @@ export class LifecycleMainService extends Disposable implements ILifecycleMainSe
 
 			// Start shutdown sequence
 			const shutdownPromise = this.fireOnWillShutdown(ShutdownReason.QUIT);
+			consoleObservableLogger.debug(`registerListeners(): shutdownPromise → ${shutdownPromise}`);
 
 			// Wait until shutdown is signaled to be complete
 			shutdownPromise.finally(() => {
@@ -345,10 +356,13 @@ export class LifecycleMainService extends Disposable implements ILifecycleMainSe
 
 	private fireOnWillShutdown(reason: ShutdownReason): Promise<void> {
 		if (this.pendingWillShutdownPromise) {
+			consoleObservableLogger.debug(`>>> Entering fireOnWillShutdown(reason=${reason})`);
+			consoleObservableLogger.debug(`<<< Exiting fireOnWillShutdown(reason=${reason})`);
 			return this.pendingWillShutdownPromise; // shutdown is already running
 		}
 
 		const logService = this.logService;
+		consoleObservableLogger.debug(`fireOnWillShutdown(reason=${reason}): logService → ${logService}`);
 		this.trace('Lifecycle#onWillShutdown.fire()');
 
 		const joiners: Promise<void>[] = [];
@@ -356,9 +370,11 @@ export class LifecycleMainService extends Disposable implements ILifecycleMainSe
 		this._onWillShutdown.fire({
 			reason,
 			join(id, promise) {
+				consoleObservableLogger.debug(`>>> Entering join(id=${id},promise=${promise})`);
 				logService.trace(`Lifecycle#onWillShutdown - begin '${id}'`);
 				joiners.push(promise.finally(() => {
 					logService.trace(`Lifecycle#onWillShutdown - end '${id}'`);
+					consoleObservableLogger.debug(`<<< Exiting join(id=${id},promise=${promise})`);
 				}));
 			}
 		});
@@ -385,6 +401,7 @@ export class LifecycleMainService extends Disposable implements ILifecycleMainSe
 	}
 
 	set phase(value: LifecycleMainPhase) {
+		consoleObservableLogger.debug(`>>> Entering phase(value=${value})`);
 		if (value < this.phase) {
 			throw new Error('Lifecycle cannot go backwards');
 		}
@@ -397,19 +414,24 @@ export class LifecycleMainService extends Disposable implements ILifecycleMainSe
 
 		this._phase = value;
 
+		consoleObservableLogger.debug(`phase(value=${value}): this._phase → ${this._phase}`);
 		const barrier = this.phaseWhen.get(this._phase);
 		if (barrier) {
 			barrier.open();
 			this.phaseWhen.delete(this._phase);
+		consoleObservableLogger.debug(`<<< Exiting phase(value=${value})`);
 		}
 	}
 
 	async when(phase: LifecycleMainPhase): Promise<void> {
 		if (phase <= this._phase) {
+			consoleObservableLogger.debug(`>>> Entering when(phase=${phase})`);
+			consoleObservableLogger.debug(`<<< Exiting when(phase=${phase})`);
 			return;
 		}
 
 		let barrier = this.phaseWhen.get(phase);
+		consoleObservableLogger.debug(`when(phase=${phase}): barrier → ${barrier}`);
 		if (!barrier) {
 			barrier = new Barrier();
 			this.phaseWhen.set(phase, barrier);
@@ -420,6 +442,7 @@ export class LifecycleMainService extends Disposable implements ILifecycleMainSe
 
 	registerWindow(window: ICodeWindow): void {
 		const windowListeners = new DisposableStore();
+		consoleObservableLogger.debug(`registerWindow(window=${window}): windowListeners → ${windowListeners}`);
 
 		// track window count
 		this.windowCounter++;
@@ -430,6 +453,7 @@ export class LifecycleMainService extends Disposable implements ILifecycleMainSe
 		// Window Before Closing: Main -> Renderer
 		const win = assertReturnsDefined(window.win);
 		windowListeners.add(Event.fromNodeEventEmitter<electron.Event>(win, 'close')(e => {
+		consoleObservableLogger.debug(`>>> Entering registerWindow(window=${window})`);
 
 			// The window already acknowledged to be closed
 			const windowId = window.id;
@@ -471,15 +495,18 @@ export class LifecycleMainService extends Disposable implements ILifecycleMainSe
 			// the application continues running (unless quit was actually requested)
 			if (this.windowCounter === 0 && (!isMacintosh || this._quitRequested)) {
 				this.fireOnWillShutdown(ShutdownReason.QUIT);
+				consoleObservableLogger.debug(`<<< Exiting registerWindow(window=${window})`);
 			}
 		}));
 	}
 
 	registerAuxWindow(auxWindow: IAuxiliaryWindow): void {
 		const win = assertReturnsDefined(auxWindow.win);
+		consoleObservableLogger.debug(`registerAuxWindow(auxWindow=${auxWindow}): win → ${win}`);
 
 		const windowListeners = new DisposableStore();
 		windowListeners.add(Event.fromNodeEventEmitter<electron.Event>(win, 'close')(e => {
+			consoleObservableLogger.debug(`>>> Entering registerAuxWindow(auxWindow=${auxWindow})`);
 			this.trace(`Lifecycle#auxWindow.on('close') - window ID ${auxWindow.id}`);
 
 			if (this._quitRequested) {
@@ -496,6 +523,7 @@ export class LifecycleMainService extends Disposable implements ILifecycleMainSe
 				// close once the owning window closes.
 
 				e.preventDefault();
+			consoleObservableLogger.debug(`<<< Exiting registerAuxWindow(auxWindow=${auxWindow})`);
 			}
 		}));
 		windowListeners.add(Event.fromNodeEventEmitter<electron.Event>(win, 'closed')(() => {
@@ -510,7 +538,9 @@ export class LifecycleMainService extends Disposable implements ILifecycleMainSe
 		// Only reload when the window has not vetoed this
 		const veto = await this.unload(window, UnloadReason.RELOAD);
 		if (!veto) {
+			consoleObservableLogger.debug(`>>> Entering reload(window=${window},cli=${cli})`);
 			window.reload(cli);
+			consoleObservableLogger.debug(`<<< Exiting reload(window=${window},cli=${cli})`);
 		}
 	}
 
@@ -557,6 +587,7 @@ export class LifecycleMainService extends Disposable implements ILifecycleMainSe
 
 	private handleWindowUnloadVeto(veto: boolean): boolean {
 		if (!veto) {
+			consoleObservableLogger.debug(`>>> Entering handleWindowUnloadVeto(veto=${veto})`);
 			return false; // no veto
 		}
 
@@ -566,11 +597,13 @@ export class LifecycleMainService extends Disposable implements ILifecycleMainSe
 		// a veto resets the pending quit request flag
 		this._quitRequested = false;
 
+		consoleObservableLogger.debug(`handleWindowUnloadVeto(veto=${veto}): this._quitRequested → ${this._quitRequested}`);
 		return true; // veto
 	}
 
 	private resolvePendingQuitPromise(veto: boolean): void {
 		if (this.pendingQuitPromiseResolve) {
+			consoleObservableLogger.debug(`>>> Entering resolvePendingQuitPromise(veto=${veto})`);
 			this.pendingQuitPromiseResolve(veto);
 			this.pendingQuitPromiseResolve = undefined;
 			this.pendingQuitPromise = undefined;
@@ -578,23 +611,30 @@ export class LifecycleMainService extends Disposable implements ILifecycleMainSe
 	}
 
 	private onBeforeUnloadWindowInRenderer(window: ICodeWindow, reason: UnloadReason): Promise<boolean /* veto */> {
+		consoleObservableLogger.debug(`>>> Entering onBeforeUnloadWindowInRenderer(window=${window},reason=${reason})`);
 		return new Promise<boolean>(resolve => {
 			const oneTimeEventToken = this.oneTimeListenerTokenGenerator++;
 			const okChannel = `vscode:ok${oneTimeEventToken}`;
 			const cancelChannel = `vscode:cancel${oneTimeEventToken}`;
 
 			const cleanup = (value: boolean) => {
+				consoleObservableLogger.debug(`>>> Entering cleanup(value=${value})`);
 				validatedIpcMain.removeListener(okChannel, okListener);
 				validatedIpcMain.removeListener(cancelChannel, cancelListener);
 				resolve(value);
+				consoleObservableLogger.debug(`<<< Exiting cleanup(value=${value})`);
 			};
 
 			const okListener = () => {
+				consoleObservableLogger.debug('>>> Entering okListener()');
 				cleanup(false); // no veto
+				consoleObservableLogger.debug('<<< Exiting okListener()');
 			};
 
 			const cancelListener = () => {
+				consoleObservableLogger.debug('>>> Entering cancelListener()');
 				cleanup(true); // veto
+				consoleObservableLogger.debug('<<< Exiting cancelListener()');
 			};
 
 			validatedIpcMain.on(okChannel, okListener);
@@ -602,9 +642,11 @@ export class LifecycleMainService extends Disposable implements ILifecycleMainSe
 
 			window.send('vscode:onBeforeUnload', { okChannel, cancelChannel, reason });
 		});
+		consoleObservableLogger.debug(`<<< Exiting onBeforeUnloadWindowInRenderer(window=${window},reason=${reason})`);
 	}
 
 	private onWillUnloadWindowInRenderer(window: ICodeWindow, reason: UnloadReason): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering onWillUnloadWindowInRenderer(window=${window},reason=${reason})`);
 		return new Promise<void>(resolve => {
 			const oneTimeEventToken = this.oneTimeListenerTokenGenerator++;
 			const replyChannel = `vscode:reply${oneTimeEventToken}`;
@@ -613,9 +655,11 @@ export class LifecycleMainService extends Disposable implements ILifecycleMainSe
 
 			window.send('vscode:onWillUnload', { replyChannel, reason });
 		});
+		consoleObservableLogger.debug(`<<< Exiting onWillUnloadWindowInRenderer(window=${window},reason=${reason})`);
 	}
 
 	quit(willRestart?: boolean): Promise<boolean /* veto */> {
+		consoleObservableLogger.debug(`>>> Entering quit(willRestart=${willRestart})`);
 		return this.doQuit(willRestart).then(veto => {
 			if (!veto && willRestart) {
 				// Windows: we are about to restart and as such we need to restore the original
@@ -634,6 +678,7 @@ export class LifecycleMainService extends Disposable implements ILifecycleMainSe
 				}
 			}
 
+			consoleObservableLogger.debug(`<<< Exiting quit(willRestart=${willRestart})`);
 			return veto;
 		});
 	}
@@ -668,6 +713,8 @@ export class LifecycleMainService extends Disposable implements ILifecycleMainSe
 
 	private trace(msg: string): void {
 		if (this.environmentMainService.args['enable-smoke-test-driver']) {
+			consoleObservableLogger.debug(`>>> Entering trace(msg=${msg})`);
+			consoleObservableLogger.debug(`<<< Exiting trace(msg=${msg})`);
 			this.logService.info(msg); // helps diagnose issues with exiting from smoke tests
 		} else {
 			this.logService.trace(msg);
@@ -675,20 +722,26 @@ export class LifecycleMainService extends Disposable implements ILifecycleMainSe
 	}
 
 	setRelaunchHandler(handler: IRelaunchHandler): void {
+		consoleObservableLogger.debug(`>>> Entering setRelaunchHandler(handler=${handler})`);
 		this.relaunchHandler = handler;
+		consoleObservableLogger.debug(`<<< Exiting setRelaunchHandler(handler=${handler})`);
 	}
 
 	async relaunch(options?: IRelaunchOptions): Promise<void> {
 		this.trace('Lifecycle#relaunch()');
 
 		const args = process.argv.slice(1);
+		consoleObservableLogger.debug(`relaunch(options=${options}): args → ${args}`);
 		if (options?.addArgs) {
+			consoleObservableLogger.debug(`>>> Entering relaunch(options=${options})`);
+			consoleObservableLogger.debug(`<<< Exiting relaunch(options=${options})`);
 			args.push(...options.addArgs);
 		}
 
 		if (options?.removeArgs) {
 			for (const a of options.removeArgs) {
 				const idx = args.indexOf(a);
+				consoleObservableLogger.debug(`relaunch(options=${options}): idx → ${idx}`);
 				if (idx >= 0) {
 					args.splice(idx, 1);
 				}
@@ -696,9 +749,11 @@ export class LifecycleMainService extends Disposable implements ILifecycleMainSe
 		}
 
 		const quitListener = () => {
+			consoleObservableLogger.debug('>>> Entering quitListener()');
 			if (!this.relaunchHandler?.handleRelaunch(options)) {
 				this.trace('Lifecycle#relaunch() - calling app.relaunch()');
 				electron.app.relaunch({ args });
+				consoleObservableLogger.debug('<<< Exiting quitListener()');
 			}
 		};
 		electron.app.once('quit', quitListener);
@@ -735,6 +790,7 @@ export class LifecycleMainService extends Disposable implements ILifecycleMainSe
 			// to a participant within the window. this is not wanted when we
 			// are asked to kill the application.
 			(async () => {
+				consoleObservableLogger.debug(`>>> Entering kill(code=${code})`);
 				for (const window of getAllWindowsExcludingOffscreen()) {
 					if (window && !window.isDestroyed()) {
 						let whenWindowClosed: Promise<void>;
@@ -747,6 +803,7 @@ export class LifecycleMainService extends Disposable implements ILifecycleMainSe
 						window.destroy();
 						await whenWindowClosed;
 					}
+				consoleObservableLogger.debug(`<<< Exiting kill(code=${code})`);
 				}
 			})()
 		]);

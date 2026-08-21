@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -30,7 +31,9 @@ export interface IBrowserViewGroupFilter {
 }
 
 export function matchesBrowserViewGroupFilter(browserId: string, audiences: readonly IBrowserViewAudience[], filter: IBrowserViewGroupFilter): boolean {
+	consoleObservableLogger.debug(`>>> Entering matchesBrowserViewGroupFilter(browserId=${browserId},audiences=${audiences},filter=${filter})`);
 	const audienceFilter = filter.audience;
+	consoleObservableLogger.debug(`<<< Exiting matchesBrowserViewGroupFilter(browserId=${browserId},audiences=${audiences},filter=${filter})`);
 	return filter.browserIds?.includes(browserId) === true
 		|| (audienceFilter !== undefined && audiences.some(audience => matchesBrowserViewAudience(audienceFilter, audience)));
 }

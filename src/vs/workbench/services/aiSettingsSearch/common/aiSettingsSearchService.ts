@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -22,6 +23,8 @@ export class AiSettingsSearchService extends Disposable implements IAiSettingsSe
 	readonly onProviderRegistered: Event<void> = this._onProviderRegistered.event;
 
 	isEnabled(): boolean {
+		consoleObservableLogger.debug('>>> Entering isEnabled()');
+		consoleObservableLogger.debug('<<< Exiting isEnabled()');
 		return this._providers.length > 0;
 	}
 
@@ -30,9 +33,11 @@ export class AiSettingsSearchService extends Disposable implements IAiSettingsSe
 		this._onProviderRegistered.fire();
 		return {
 			dispose: () => {
+				consoleObservableLogger.debug(`>>> Entering registerSettingsSearchProvider(provider=${provider})`);
 				const index = this._providers.indexOf(provider);
 				if (index !== -1) {
 					this._providers.splice(index, 1);
+				consoleObservableLogger.debug(`<<< Exiting registerSettingsSearchProvider(provider=${provider})`);
 				}
 			}
 		};
@@ -85,6 +90,8 @@ export class AiSettingsSearchService extends Disposable implements IAiSettingsSe
 
 	handleSearchResult(result: AiSettingsSearchResult): void {
 		if (!this.isEnabled()) {
+			consoleObservableLogger.debug(`>>> Entering handleSearchResult(result=${result})`);
+			consoleObservableLogger.debug(`<<< Exiting handleSearchResult(result=${result})`);
 			return;
 		}
 
@@ -99,10 +106,12 @@ export class AiSettingsSearchService extends Disposable implements IAiSettingsSe
 			}
 		} else if (result.kind === AiSettingsSearchResultKind.LLM_RANKED) {
 			const promise = this._llmRankedResultsPromises.get(result.query);
+			consoleObservableLogger.debug(`handleSearchResult(result=${result}): promise → ${promise}`);
 			if (promise) {
 				promise.complete(result.settings);
 			} else {
 				const parkedPromise = new DeferredPromise<string[]>();
+				consoleObservableLogger.debug(`handleSearchResult(result=${result}): parkedPromise → ${parkedPromise}`);
 				parkedPromise.complete(result.settings);
 				this._llmRankedResultsPromises.set(result.query, parkedPromise);
 			}

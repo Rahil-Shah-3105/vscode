@@ -5,6 +5,7 @@
 
 import { IDisposable, toDisposable } from '../../../base/common/lifecycle.js';
 import type * as vscode from 'vscode';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { ExtHostSearchShape, MainThreadSearchShape, MainContext } from './extHost.protocol.js';
 import { createDecorator } from '../../../platform/instantiation/common/instantiation.js';
 import { FileSearchManager } from '../../services/search/common/fileSearchManager.js';
@@ -228,5 +229,7 @@ export function reviveQuery<U extends IRawQuery>(rawQuery: U): U extends IRawTex
 }
 
 function reviveFolderQuery(rawFolderQuery: IFolderQuery<UriComponents>): IFolderQuery<URI> {
+	consoleObservableLogger.debug(`>>> Entering reviveFolderQuery(rawFolderQuery=${rawFolderQuery})`);
+	consoleObservableLogger.debug(`<<< Exiting reviveFolderQuery(rawFolderQuery=${rawFolderQuery})`);
 	return revive(rawFolderQuery);
 }

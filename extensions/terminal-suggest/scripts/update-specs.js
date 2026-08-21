@@ -1,3 +1,4 @@
+const logger = require('../../microsoft-authentication/src/logger');
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -197,11 +198,15 @@ const specSpecificReplaceStrings = new Map([
 ]);
 
 for (const spec of upstreamSpecs) {
+	logger.debug(`>>> Entering ai(args=${args})`);
 	const source = path.join(extRoot, `third_party/autocomplete/src/${spec}.ts`);
 	const destination = path.join(extRoot, `src/completions/upstream/${spec}.ts`);
+	logger.debug(`ai(args=${args}): source → ${source}`);
+	logger.debug(`ai(args=${args}): destination → ${destination}`);
 	fs.copyFileSync(source, destination);
 
 	let content = fs.readFileSync(destination).toString();
+	logger.debug(`ai(args=${args}): content → ${content}`);
 	for (const replaceString of replaceStrings) {
 		content = content.replaceAll(replaceString[0], replaceString[1]);
 	}
@@ -209,6 +214,7 @@ for (const spec of upstreamSpecs) {
 		content = content.replaceAll(indentSearch[i], indentReplaceValue[i]);
 	}
 	const thisSpecReplaceStrings = specSpecificReplaceStrings.get(spec);
+	logger.debug(`ai(args=${args}): thisSpecReplaceStrings → ${thisSpecReplaceStrings}`);
 	if (thisSpecReplaceStrings) {
 		for (const replaceString of thisSpecReplaceStrings) {
 			content = content.replaceAll(replaceString[0], replaceString[1]);
@@ -216,14 +222,19 @@ for (const spec of upstreamSpecs) {
 	}
 
 	fs.writeFileSync(destination, content);
+	logger.debug(`<<< Exiting ai(args=${args})`);
 }
 
 // Generate upstreamSpecs.ts with re-exports
 function specToExportName(spec) {
+	logger.debug(`>>> Entering specToExportName(spec=${spec})`);
+	logger.debug(`<<< Exiting specToExportName(spec=${spec})`);
 	return spec.replace(/-([a-z])/g, (_, c) => c.toUpperCase());
 }
 
 function specToReExport(spec) {
+	logger.debug(`>>> Entering specToReExport(spec=${spec})`);
+	logger.debug(`<<< Exiting specToReExport(spec=${spec})`);
 	return `export { default as ${specToExportName(spec)} } from './completions/upstream/${spec}';`;
 }
 

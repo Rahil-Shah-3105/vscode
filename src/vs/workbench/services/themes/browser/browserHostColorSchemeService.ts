@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -19,13 +20,17 @@ export class BrowserHostColorSchemeService extends Disposable implements IHostCo
 	constructor(
 	) {
 		super();
+		consoleObservableLogger.debug('>>> Entering constructor()');
 
 		this.registerListeners();
+		consoleObservableLogger.debug('<<< Exiting constructor()');
 	}
 
 	private registerListeners(): void {
 
 		addMatchMediaChangeListener(mainWindow, '(prefers-color-scheme: dark)', () => {
+			consoleObservableLogger.debug('>>> Entering registerListeners()');
+			consoleObservableLogger.debug('<<< Exiting registerListeners()');
 			this._onDidSchemeChangeEvent.fire();
 		});
 		addMatchMediaChangeListener(mainWindow, '(forced-colors: active)', () => {

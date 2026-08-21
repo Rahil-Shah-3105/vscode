@@ -6,6 +6,7 @@
 import './media/chatDebug.css';
 
 import * as DOM from '../../../../../base/browser/dom.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { Dimension } from '../../../../../base/browser/dom.js';
 import { CancellationToken } from '../../../../../base/common/cancellation.js';
 import { DisposableMap, DisposableStore, MutableDisposable } from '../../../../../base/common/lifecycle.js';
@@ -96,6 +97,7 @@ export class ChatDebugEditor extends EditorPane {
 	private endActiveSession(): void {
 		const sessionResource = this.chatDebugService.activeSessionResource;
 		if (sessionResource) {
+			consoleObservableLogger.debug('>>> Entering endActiveSession()');
 			this.chatDebugService.endSession(sessionResource);
 		}
 		this.chatDebugService.activeSessionResource = undefined;
@@ -124,11 +126,15 @@ export class ChatDebugEditor extends EditorPane {
 		this.filterState = this._register(new ChatDebugFilterState());
 		const scopedContextKeyService = this._register(this.contextKeyService.createScoped(this.container));
 		this._scopedContextKeyService = scopedContextKeyService;
+		consoleObservableLogger.debug(`createEditor(parent=${parent}): scopedContextKeyService → ${scopedContextKeyService}`);
 		this._register(registerFilterMenuItems(this.filterState, scopedContextKeyService));
 
+		consoleObservableLogger.debug(`createEditor(parent=${parent}): this._scopedContextKeyService → ${this._scopedContextKeyService}`);
 		// Create sub-views via DI
 		this.homeView = this._register(this.instantiationService.createInstance(ChatDebugHomeView, this.container));
 		this._register(this.homeView.onNavigateToSession(sessionResource => {
+			consoleObservableLogger.debug(`>>> Entering createEditor(parent=${parent})`);
+			consoleObservableLogger.debug(`<<< Exiting createEditor(parent=${parent})`);
 			this.navigateToSession(sessionResource);
 		}));
 
@@ -225,6 +231,7 @@ export class ChatDebugEditor extends EditorPane {
 				// scheduleRefresh() to avoid a redundant full refresh.
 			}
 		}));
+		consoleObservableLogger.info(`createEditor(parent)=${parent}: database operation took ${Date.now() - startTime} ms`);
 
 		// When the focused chat widget changes, refresh home view session list
 		this._register(this.chatWidgetService.onDidChangeFocusedSession(() => {
@@ -237,6 +244,7 @@ export class ChatDebugEditor extends EditorPane {
 			// Track title changes per model, disposing the previous listener
 			// for the same model URI to avoid leaks.
 			const key = model.sessionResource.toString();
+			consoleObservableLogger.warn(`createEditor(parent=${parent}): key → ${key}`);
 			this.modelChangeListeners.set(key, model.onDidChange(e => {
 				if (e.kind === 'setCustomTitle') {
 					if (this.viewState === ViewState.Home) {
@@ -281,17 +289,21 @@ export class ChatDebugEditor extends EditorPane {
 	// =====================================================================
 
 	private showView(state: ViewState): void {
+		consoleObservableLogger.debug(`>>> Entering showView(state=${state})`);
 		this.viewState = state;
 
 		this.telemetryService.publicLog2<ChatDebugViewSwitchedEvent, ChatDebugViewSwitchedClassification>('chatDebugViewSwitched', {
 			viewState: state,
 		});
 
+		consoleObservableLogger.debug(`showView(state=${state}): this.viewState → ${this.viewState}`);
 		this.displayView(state);
+		consoleObservableLogger.debug(`<<< Exiting showView(state=${state})`);
 	}
 
 	private displayView(state: ViewState): void {
 		const session = this.chatDebugService.activeSessionResource;
+		consoleObservableLogger.debug(`displayView(state=${state}): session → ${session}`);
 
 		// The data sub-views (Logs, Flow Chart, Cache Explorer) are gated on the
 		// agent debug logging setting; the AHP (wire) log is gated on its own
@@ -305,7 +317,10 @@ export class ChatDebugEditor extends EditorPane {
 			&& isAgentHostSession(session)
 			&& !isWireLogLoggingEnabled(this.configurationService);
 
+		consoleObservableLogger.debug(`displayView(state=${state}): dataViewDisabled → ${dataViewDisabled}`);
 		if (state === ViewState.Home) {
+			consoleObservableLogger.debug(`>>> Entering displayView(state=${state})`);
+			consoleObservableLogger.debug(`<<< Exiting displayView(state=${state})`);
 			this.homeView?.show();
 		} else {
 			this.homeView?.hide();
@@ -349,6 +364,8 @@ export class ChatDebugEditor extends EditorPane {
 
 	private updateDisabledOverlay(kind: 'data' | 'wirelog' | undefined): void {
 		if (!this.disabledOverlay) {
+			consoleObservableLogger.debug(`>>> Entering updateDisabledOverlay(kind=${kind})`);
+			consoleObservableLogger.debug(`<<< Exiting updateDisabledOverlay(kind=${kind})`);
 			return;
 		}
 		this.disabledOverlayDisposables.clear();
@@ -367,7 +384,10 @@ export class ChatDebugEditor extends EditorPane {
 	navigateToSession(sessionResource: URI, view?: 'logs' | 'overview' | 'flowchart' | 'cache' | 'wirelog'): void {
 		// End the previous session's streaming pipeline before switching
 		const previousSessionResource = this.chatDebugService.activeSessionResource;
+		consoleObservableLogger.debug(`navigateToSession(sessionResource=${sessionResource},view=${view}): previousSessionResource → ${previousSessionResource}`);
 		if (previousSessionResource && previousSessionResource.toString() !== sessionResource.toString()) {
+			consoleObservableLogger.debug(`>>> Entering navigateToSession(sessionResource=${sessionResource},view=${view})`);
+			consoleObservableLogger.debug(`<<< Exiting navigateToSession(sessionResource=${sessionResource},view=${view})`);
 			this.chatDebugService.endSession(previousSessionResource);
 		}
 
@@ -393,8 +413,11 @@ export class ChatDebugEditor extends EditorPane {
 
 	private trackSessionModelChanges(sessionResource: URI): void {
 		const model = this.chatService.getSession(sessionResource);
+		consoleObservableLogger.debug(`trackSessionModelChanges(sessionResource=${sessionResource}): model → ${model}`);
 		if (!model) {
+			consoleObservableLogger.debug(`>>> Entering trackSessionModelChanges(sessionResource=${sessionResource})`);
 			this.sessionModelListener.clear();
+			consoleObservableLogger.debug(`<<< Exiting trackSessionModelChanges(sessionResource=${sessionResource})`);
 			return;
 		}
 		this.sessionModelListener.value = model.onDidChange(e => {
@@ -404,6 +427,8 @@ export class ChatDebugEditor extends EditorPane {
 				}
 			}
 		});
+		consoleObservableLogger.info(`trackSessionModelChanges(sessionResource)=${sessionResource}: database operation took ${Date.now() - startTime} ms`);
+	const startTime: number = Date.now();
 	}
 
 	// =====================================================================
@@ -412,6 +437,8 @@ export class ChatDebugEditor extends EditorPane {
 
 	override focus(): void {
 		if (this.viewState === ViewState.Logs) {
+			consoleObservableLogger.debug('>>> Entering focus()');
+			consoleObservableLogger.debug('<<< Exiting focus()');
 			this.logsView?.focus();
 		} else {
 			this.container?.focus();
@@ -419,6 +446,7 @@ export class ChatDebugEditor extends EditorPane {
 	}
 
 	override clearInput(): void {
+		consoleObservableLogger.debug('>>> Entering clearInput()');
 		// Tear down the active session's streaming pipeline and live file
 		// watcher when the editor input is removed (tab closed or replaced),
 		// so nothing keeps reading the session's events.jsonl in the
@@ -427,6 +455,7 @@ export class ChatDebugEditor extends EditorPane {
 		// re-invokes providers and re-arms the watcher.
 		this.endActiveSession();
 		super.clearInput();
+		consoleObservableLogger.debug('<<< Exiting clearInput()');
 	}
 
 	override async setInput(input: EditorInput, options: IEditorOptions | undefined, context: IEditorOpenContext, token: CancellationToken): Promise<void> {
@@ -439,7 +468,9 @@ export class ChatDebugEditor extends EditorPane {
 	override setOptions(options: IChatDebugEditorOptions | undefined): void {
 		super.setOptions(options);
 		if (options) {
+			consoleObservableLogger.debug(`>>> Entering setOptions(options=${options})`);
 			this._applyNavigationOptions(options);
+			consoleObservableLogger.debug(`<<< Exiting setOptions(options=${options})`);
 		}
 	}
 
@@ -449,6 +480,8 @@ export class ChatDebugEditor extends EditorPane {
 	 * this only decides whether to fall back to the home view.
 	 */
 	private _isDebugEnabled(): boolean {
+		consoleObservableLogger.debug('>>> Entering _isDebugEnabled()');
+		consoleObservableLogger.debug('<<< Exiting _isDebugEnabled()');
 		return this.configurationService.getValue<boolean>(AGENT_DEBUG_LOG_FILE_LOGGING_ENABLED_SETTING)
 			|| this.configurationService.getValue<boolean>(AgentHostAgentDebugLogEnabledSettingId);
 	}
@@ -456,6 +489,7 @@ export class ChatDebugEditor extends EditorPane {
 	protected override setEditorVisible(visible: boolean): void {
 		super.setEditorVisible(visible);
 		if (visible) {
+			consoleObservableLogger.debug(`>>> Entering setEditorVisible(visible=${visible})`);
 			this.telemetryService.publicLog2<{}, ChatDebugPanelOpenedClassification>('chatDebugPanelOpened');
 			// If debug logging is disabled, always reset to the home view
 			if (!this._isDebugEnabled()) {
@@ -467,6 +501,7 @@ export class ChatDebugEditor extends EditorPane {
 			// ensuring correct ordering and no stale duplicates.
 			// Navigation from new openEditor() options is handled by
 			// setOptions → _applyNavigationOptions (fires after this).
+			consoleObservableLogger.debug(`<<< Exiting setEditorVisible(visible=${visible})`);
 			this.showView(this.viewState);
 		}
 	}
@@ -474,8 +509,10 @@ export class ChatDebugEditor extends EditorPane {
 	private _applyNavigationOptions(options: IChatDebugEditorOptions): void {
 		// If debug logging is disabled, always show the home view
 		if (!this._isDebugEnabled()) {
+			consoleObservableLogger.debug(`>>> Entering _applyNavigationOptions(options=${options})`);
 			this.endActiveSession();
 			this.showView(ViewState.Home);
+			consoleObservableLogger.debug(`<<< Exiting _applyNavigationOptions(options=${options})`);
 			return;
 		}
 
@@ -509,14 +546,18 @@ export class ChatDebugEditor extends EditorPane {
 	override layout(dimension: Dimension): void {
 		this.currentDimension = dimension;
 		if (this.container) {
+			consoleObservableLogger.debug(`>>> Entering layout(dimension=${dimension})`);
 			this.container.style.width = `${dimension.width}px`;
 			this.container.style.height = `${dimension.height}px`;
+			consoleObservableLogger.debug(`layout(dimension=${dimension}): this.currentDimension → ${this.currentDimension}`);
 		}
 		this.doLayout();
 	}
 
 	private doLayout(): void {
 		if (!this.currentDimension) {
+			consoleObservableLogger.debug('>>> Entering doLayout()');
+			consoleObservableLogger.debug('<<< Exiting doLayout()');
 			return;
 		}
 		if (this.viewState === ViewState.Logs) {

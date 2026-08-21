@@ -5,6 +5,7 @@
 
 import { CharCode } from '../../../base/common/charCode.js';
 import * as strings from '../../../base/common/strings.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { WrappingIndent, IComputedEditorOptions, EditorOption } from '../config/editorOptions.js';
 import { CharacterClassifier } from '../core/characterClassifier.js';
 import { FontInfo } from '../config/fontInfo.js';
@@ -23,7 +24,9 @@ export class MonospaceLineBreaksComputerFactory implements ILineBreaksComputerFa
 	private readonly classifier: WrappingCharacterClassifier;
 
 	constructor(breakBeforeChars: string, breakAfterChars: string) {
+		consoleObservableLogger.debug(`>>> Entering constructor(breakBeforeChars=${breakBeforeChars},breakAfterChars=${breakAfterChars})`);
 		this.classifier = new WrappingCharacterClassifier(breakBeforeChars, breakAfterChars);
+		consoleObservableLogger.debug(`<<< Exiting constructor(breakBeforeChars=${breakBeforeChars},breakAfterChars=${breakAfterChars})`);
 	}
 
 	public createLineBreaksComputer(context: ILineBreaksComputerContext, fontInfo: FontInfo, tabSize: number, wrappingColumn: number, wrappingIndent: WrappingIndent, wordBreak: 'normal' | 'keepAll', wrapOnEscapedLineFeeds: boolean): ILineBreaksComputer {
@@ -68,6 +71,7 @@ class WrappingCharacterClassifier extends CharacterClassifier<CharacterClass> {
 
 	constructor(BREAK_BEFORE: string, BREAK_AFTER: string) {
 		super(CharacterClass.NONE);
+		consoleObservableLogger.debug(`>>> Entering constructor(BREAK_BEFORE=${BREAK_BEFORE},BREAK_AFTER=${BREAK_AFTER})`);
 
 		for (let i = 0; i < BREAK_BEFORE.length; i++) {
 			this.set(BREAK_BEFORE.charCodeAt(i), CharacterClass.BREAK_BEFORE);
@@ -75,6 +79,7 @@ class WrappingCharacterClassifier extends CharacterClassifier<CharacterClass> {
 
 		for (let i = 0; i < BREAK_AFTER.length; i++) {
 			this.set(BREAK_AFTER.charCodeAt(i), CharacterClass.BREAK_AFTER);
+			consoleObservableLogger.debug(`<<< Exiting constructor(BREAK_BEFORE=${BREAK_BEFORE},BREAK_AFTER=${BREAK_AFTER})`);
 		}
 	}
 

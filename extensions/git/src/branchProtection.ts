@@ -5,6 +5,7 @@
 
 import { Disposable, Event, EventEmitter, LogOutputChannel, Uri, workspace } from 'vscode';
 import type { BranchProtection, BranchProtectionProvider } from './api/git';
+import logger from "./utils/logger.js";
 import { dispose, filterEvent } from './util';
 
 export interface IBranchProtectionProviderRegistry {
@@ -29,6 +30,7 @@ export class GitBranchProtectionProvider implements BranchProtectionProvider {
 	) {
 		const onDidChangeBranchProtectionEvent = filterEvent(workspace.onDidChangeConfiguration, e => e.affectsConfiguration('git.branchProtection', repositoryRoot));
 		onDidChangeBranchProtectionEvent(this.updateBranchProtection, this, this.disposables);
+		logger.debug(`constructor(repositoryRoot=${repositoryRoot},logger=${logger}): onDidChangeBranchProtectionEvent → ${onDidChangeBranchProtectionEvent}`);
 
 		// Update default branch protection when the workspace folders change
 		workspace.onDidChangeWorkspaceFolders(this.updateBranchProtection, this, this.disposables);
@@ -37,13 +39,19 @@ export class GitBranchProtectionProvider implements BranchProtectionProvider {
 	}
 
 	provideBranchProtection(): BranchProtection[] {
+		logger.debug('>>> Entering provideBranchProtection()');
+		logger.debug('<<< Exiting provideBranchProtection()');
 		return [this.branchProtection];
 	}
 
 	private updateBranchProtection(): void {
+		logger.debug('>>> Entering updateBranchProtection()');
 		const scopedConfig = workspace.getConfiguration('git', this.repositoryRoot);
+		logger.debug(`updateBranchProtection(): scopedConfig → ${scopedConfig}`);
 		const branchProtectionConfig = scopedConfig.get<unknown>('branchProtection') ?? [];
+		logger.debug(`updateBranchProtection(): branchProtectionConfig → ${branchProtectionConfig}`);
 		const branchProtectionValues = Array.isArray(branchProtectionConfig) ? branchProtectionConfig : [branchProtectionConfig];
+		logger.debug(`updateBranchProtection(): branchProtectionValues → ${branchProtectionValues}`);
 
 		this.logger.trace('[GitBranchProtectionProvider][updateBranchProtection] Updating branch protection for repository:', this.repositoryRoot.fsPath);
 		this.logger.trace('[GitBranchProtectionProvider][updateBranchProtection] Workspace folders:', workspace.workspaceFolders?.map(folder => folder.uri.fsPath));
@@ -55,9 +63,12 @@ export class GitBranchProtectionProvider implements BranchProtectionProvider {
 
 		this.branchProtection = { remote: '', rules: [{ include: branches }] };
 		this._onDidChangeBranchProtection.fire(this.repositoryRoot);
+		logger.debug(`updateBranchProtection(): this.branchProtection → ${this.branchProtection}`);
 	}
 
 	dispose(): void {
+		logger.debug('>>> Entering dispose()');
 		this.disposables = dispose(this.disposables);
+		logger.debug('<<< Exiting dispose()');
 	}
 }

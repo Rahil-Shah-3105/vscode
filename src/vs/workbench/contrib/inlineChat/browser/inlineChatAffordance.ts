@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -55,15 +56,20 @@ export class InlineChatAffordance extends Disposable {
 		this.#instantiationService = instantiationService;
 
 		const editorObs = observableCodeEditor(this.#editor);
+		consoleObservableLogger.debug(`constructor(editor=${editor},instantiationService=${instantiationService},configurationService=${configurationService},chatEntiteldService=${chatEntiteldService},inlineChatSessionService=${inlineChatSessionService},telemetryService=${telemetryService},contextKeyService=${contextKeyService}): editorObs → ${editorObs}`);
 		const affordance = observableConfigValue<'off' | 'editor'>(InlineChatConfigKeys.Affordance, 'off', configurationService);
+		consoleObservableLogger.debug(`constructor(editor=${editor},instantiationService=${instantiationService},configurationService=${configurationService},chatEntiteldService=${chatEntiteldService},inlineChatSessionService=${inlineChatSessionService},telemetryService=${telemetryService},contextKeyService=${contextKeyService}): affordance → ${affordance}`);
 		const debouncedSelection = debouncedObservable(editorObs.cursorSelection, 500);
+		consoleObservableLogger.debug(`constructor(editor=${editor},instantiationService=${instantiationService},configurationService=${configurationService},chatEntiteldService=${chatEntiteldService},inlineChatSessionService=${inlineChatSessionService},telemetryService=${telemetryService},contextKeyService=${contextKeyService}): debouncedSelection → ${debouncedSelection}`);
 
 		const selectionData = this.#selectionData;
 
 		const ctxAffordanceVisible = CTX_INLINE_CHAT_AFFORDANCE_VISIBLE.bindTo(contextKeyService);
+		consoleObservableLogger.debug(`constructor(editor=${editor},instantiationService=${instantiationService},configurationService=${configurationService},chatEntiteldService=${chatEntiteldService},inlineChatSessionService=${inlineChatSessionService},telemetryService=${telemetryService},contextKeyService=${contextKeyService}): ctxAffordanceVisible → ${ctxAffordanceVisible}`);
 		this._store.add({ dispose: () => ctxAffordanceVisible.reset() });
 
 		let explicitSelection = false;
+		consoleObservableLogger.debug(`constructor(editor=${editor},instantiationService=${instantiationService},configurationService=${configurationService},chatEntiteldService=${chatEntiteldService},inlineChatSessionService=${inlineChatSessionService},telemetryService=${telemetryService},contextKeyService=${contextKeyService}): explicitSelection → ${explicitSelection}`);
 		let affordanceId: string | undefined;
 
 		this._store.add(runOnChange(editorObs.selections, (value, _prev, events) => {
@@ -75,6 +81,7 @@ export class InlineChatAffordance extends Disposable {
 
 		this._store.add(autorun(r => {
 			const value = debouncedSelection.read(r);
+			consoleObservableLogger.debug(`constructor(editor=${editor},instantiationService=${instantiationService},configurationService=${configurationService},chatEntiteldService=${chatEntiteldService},inlineChatSessionService=${inlineChatSessionService},telemetryService=${telemetryService},contextKeyService=${contextKeyService}): value → ${value}`);
 			if (!value || value.isEmpty() || !explicitSelection || this.#editor.getModel()?.getValueInRange(value).match(/^\s+$/)) {
 				selectionData.set(undefined, undefined);
 				affordanceId = undefined;
@@ -120,6 +127,7 @@ export class InlineChatAffordance extends Disposable {
 
 		this._store.add(autorun(r => {
 			const sel = selectionData.read(r);
+			consoleObservableLogger.debug(`constructor(editor=${editor},instantiationService=${instantiationService},configurationService=${configurationService},chatEntiteldService=${chatEntiteldService},inlineChatSessionService=${inlineChatSessionService},telemetryService=${telemetryService},contextKeyService=${contextKeyService}): sel → ${sel}`);
 			const mode = affordance.read(r);
 			ctxAffordanceVisible.set(sel !== undefined && mode === 'editor');
 		}));
@@ -130,6 +138,7 @@ export class InlineChatAffordance extends Disposable {
 			derived(r => affordance.read(r) === 'editor' ? selectionData.read(r) : undefined)
 		);
 		this._store.add(editorAffordance);
+		consoleObservableLogger.debug(`constructor(editor=${editor},instantiationService=${instantiationService},configurationService=${configurationService},chatEntiteldService=${chatEntiteldService},inlineChatSessionService=${inlineChatSessionService},telemetryService=${telemetryService},contextKeyService=${contextKeyService}): editorAffordance → ${editorAffordance}`);
 
 		this._store.add(editorAffordance.onDidRunAction(commandId => {
 			if (affordanceId) {
@@ -139,7 +148,9 @@ export class InlineChatAffordance extends Disposable {
 
 		this._store.add(autorun(r => {
 			const mode = affordance.read(r);
+			consoleObservableLogger.debug(`constructor(editor=${editor},instantiationService=${instantiationService},configurationService=${configurationService},chatEntiteldService=${chatEntiteldService},inlineChatSessionService=${inlineChatSessionService},telemetryService=${telemetryService},contextKeyService=${contextKeyService}): mode → ${mode}`);
 			const hideWithSelection = mode === 'editor';
+			consoleObservableLogger.debug(`constructor(editor=${editor},instantiationService=${instantiationService},configurationService=${configurationService},chatEntiteldService=${chatEntiteldService},inlineChatSessionService=${inlineChatSessionService},telemetryService=${telemetryService},contextKeyService=${contextKeyService}): hideWithSelection → ${hideWithSelection}`);
 			const controller = CodeActionController.get(this.#editor);
 			if (controller) {
 				controller.onlyLightBulbWithEmptySelection = hideWithSelection;
@@ -149,6 +160,8 @@ export class InlineChatAffordance extends Disposable {
 	}
 
 	dismiss(): void {
+		consoleObservableLogger.debug('>>> Entering dismiss()');
 		this.#selectionData.set(undefined, undefined);
+		consoleObservableLogger.debug('<<< Exiting dismiss()');
 	}
 }

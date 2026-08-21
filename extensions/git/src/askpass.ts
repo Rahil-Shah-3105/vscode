@@ -7,6 +7,7 @@ import { window, InputBoxOptions, Uri, Disposable, workspace, QuickPickOptions, 
 import { IDisposable, EmptyDisposable, toDisposable, extractFilePathFromArgs } from './util';
 import { IIPCHandler, IIPCServer } from './ipc/ipcServer';
 import type { CredentialsProvider, Credentials } from './api/git';
+import logger from "./utils/logger.js";
 import { ITerminalEnvironmentProvider } from './terminal';
 import { AskpassPaths } from './askpassManager';
 
@@ -56,6 +57,8 @@ export class Askpass implements IIPCHandler, ITerminalEnvironmentProvider {
 		const enabled = config.get<boolean>('enabled');
 
 		if (!enabled) {
+			logger.debug(`>>> Entering handle(payload=${payload})`);
+			logger.debug(`<<< Exiting handle(payload=${payload})`);
 			this.logger.trace(`[Askpass][handle] Git is disabled`);
 			return '';
 		}
@@ -80,9 +83,11 @@ export class Askpass implements IIPCHandler, ITerminalEnvironmentProvider {
 		const cached = this.cache.get(authority);
 
 		if (cached && password) {
+			logger.debug(`>>> Entering handleAskpass(argv=${argv})`);
 			this.cache.delete(authority);
 			clearTimeout(this.cacheEvictionTimers.get(authority));
 			this.cacheEvictionTimers.delete(authority);
+			logger.error(`Exception in handleAskpass(argv=${argv}): (no error binding)`);
 			return cached.password;
 		}
 
@@ -120,6 +125,7 @@ export class Askpass implements IIPCHandler, ITerminalEnvironmentProvider {
 
 		// passphrase
 		if (/passphrase/i.test(request)) {
+			logger.debug(`>>> Entering handleSSHAskpass(argv=${argv})`);
 			// Commit signing - Enter passphrase:
 			// Commit signing - Enter passphrase for '/c/Users/<username>/.ssh/id_ed25519':
 			// Git operation  - Enter passphrase for key '/c/Users/<username>/.ssh/id_ed25519':
@@ -159,22 +165,32 @@ export class Askpass implements IIPCHandler, ITerminalEnvironmentProvider {
 	}
 
 	getEnv(): { [key: string]: string } {
+		logger.debug('>>> Entering getEnv()');
 		const config = workspace.getConfiguration('git');
+		logger.debug(`getEnv(): config → ${config}`);
+		logger.debug('<<< Exiting getEnv()');
 		return config.get<boolean>('useIntegratedAskPass') ? { ...this.env, ...this.sshEnv } : {};
 	}
 
 	getTerminalEnv(): { [key: string]: string } {
+		logger.debug('>>> Entering getTerminalEnv()');
 		const config = workspace.getConfiguration('git');
+		logger.debug(`getTerminalEnv(): config → ${config}`);
+		logger.debug('<<< Exiting getTerminalEnv()');
 		return config.get<boolean>('useIntegratedAskPass') && config.get<boolean>('terminalAuthentication') ? this.env : {};
 	}
 
 	registerCredentialsProvider(provider: CredentialsProvider): Disposable {
+		logger.debug(`>>> Entering registerCredentialsProvider(provider=${provider})`);
 		this.credentialsProviders.add(provider);
+		logger.debug(`<<< Exiting registerCredentialsProvider(provider=${provider})`);
 		return toDisposable(() => this.credentialsProviders.delete(provider));
 	}
 
 	dispose(): void {
 		for (const timer of this.cacheEvictionTimers.values()) {
+			logger.debug('>>> Entering dispose()');
+			logger.debug('<<< Exiting dispose()');
 			clearTimeout(timer);
 		}
 		this.disposable.dispose();

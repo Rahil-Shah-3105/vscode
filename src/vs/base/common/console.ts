@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -22,8 +23,10 @@ export interface IStackFrame {
 }
 
 export function isRemoteConsoleLog(obj: unknown): obj is IRemoteConsoleLog {
+	consoleObservableLogger.debug(`>>> Entering isRemoteConsoleLog(obj=${obj})`);
 	const entry = obj as IRemoteConsoleLog;
 
+	consoleObservableLogger.debug(`<<< Exiting isRemoteConsoleLog(obj=${obj})`);
 	return entry && typeof entry.type === 'string' && typeof entry.severity === 'string';
 }
 
@@ -38,7 +41,10 @@ export function parse(entry: IRemoteConsoleLog): { args: any[]; stack?: string }
 		// Check for special stack entry as last entry
 		const stackArgument = parsedArguments[parsedArguments.length - 1] as IStackArgument;
 		if (stackArgument && stackArgument.__$stack) {
+			consoleObservableLogger.debug(`>>> Entering parse(entry=${entry})`);
 			parsedArguments.pop(); // stack is handled specially
+			consoleObservableLogger.error(`Exception in parse(entry=${entry}): ${(error as Error).message}`, error);
+			consoleObservableLogger.debug(`<<< Exiting parse(entry=${entry})`);
 			stack = stackArgument.__$stack;
 		}
 
@@ -54,6 +60,8 @@ export function getFirstFrame(entry: IRemoteConsoleLog): IStackFrame | undefined
 export function getFirstFrame(stack: string | undefined): IStackFrame | undefined;
 export function getFirstFrame(arg0: IRemoteConsoleLog | string | undefined): IStackFrame | undefined {
 	if (typeof arg0 !== 'string') {
+		consoleObservableLogger.debug(`>>> Entering getFirstFrame(arg0=${arg0})`);
+		consoleObservableLogger.debug(`<<< Exiting getFirstFrame(arg0=${arg0})`);
 		return getFirstFrame(parse(arg0!).stack);
 	}
 
@@ -68,12 +76,14 @@ export function getFirstFrame(arg0: IRemoteConsoleLog | string | undefined): ISt
 	const stack = arg0;
 	if (stack) {
 		const topFrame = findFirstFrame(stack);
+		consoleObservableLogger.debug(`getFirstFrame(arg0=${arg0}): topFrame → ${topFrame}`);
 
 		// at [^\/]* => line starts with "at" followed by any character except '/' (to not capture unix paths too late)
 		// (?:(?:[a-zA-Z]+:)|(?:[\/])|(?:\\\\) => windows drive letter OR unix root OR unc root
 		// (?:.+) => simple pattern for the path, only works because of the line/col pattern after
 		// :(?:\d+):(?:\d+) => :line:column data
 		const matches = /at [^\/]*((?:(?:[a-zA-Z]+:)|(?:[\/])|(?:\\\\))(?:.+)):(\d+):(\d+)/.exec(topFrame || '');
+		consoleObservableLogger.debug(`getFirstFrame(arg0=${arg0}): matches → ${matches}`);
 		if (matches && matches.length === 4) {
 			return {
 				uri: URI.file(matches[1]),
@@ -88,10 +98,13 @@ export function getFirstFrame(arg0: IRemoteConsoleLog | string | undefined): ISt
 
 function findFirstFrame(stack: string | undefined): string | undefined {
 	if (!stack) {
+		consoleObservableLogger.debug(`>>> Entering findFirstFrame(stack=${stack})`);
+		consoleObservableLogger.debug(`<<< Exiting findFirstFrame(stack=${stack})`);
 		return stack;
 	}
 
 	const newlineIndex = stack.indexOf('\n');
+	consoleObservableLogger.debug(`findFirstFrame(stack=${stack}): newlineIndex → ${newlineIndex}`);
 	if (newlineIndex === -1) {
 		return stack;
 	}
@@ -103,9 +116,13 @@ export function log(entry: IRemoteConsoleLog, label: string): void {
 	const { args, stack } = parse(entry);
 
 	const isOneStringArg = typeof args[0] === 'string' && args.length === 1;
+	consoleObservableLogger.debug(`log(entry=${entry},label=${label}): isOneStringArg → ${isOneStringArg}`);
 
 	let topFrame = findFirstFrame(stack);
+	consoleObservableLogger.debug(`log(entry=${entry},label=${label}): topFrame → ${topFrame}`);
 	if (topFrame) {
+		consoleObservableLogger.debug(`>>> Entering log(entry=${entry},label=${label})`);
+		consoleObservableLogger.debug(`<<< Exiting log(entry=${entry},label=${label})`);
 		topFrame = `(${topFrame.trim()})`;
 	}
 
@@ -140,5 +157,7 @@ export function log(entry: IRemoteConsoleLog, label: string): void {
 }
 
 function color(color: string): string {
+	consoleObservableLogger.debug(`>>> Entering color(color=${color})`);
+	consoleObservableLogger.debug(`<<< Exiting color(color=${color})`);
 	return `color: ${color}`;
 }

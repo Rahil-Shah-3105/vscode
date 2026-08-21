@@ -7,6 +7,7 @@ import { ITerminalLinkDetector, ITerminalSimpleLink, OmitFirstArg } from './link
 import { convertLinkRangeToBuffer, getXtermLineContent } from './terminalLinkHelpers.js';
 import { ITerminalExternalLinkProvider } from '../../../terminal/browser/terminal.js';
 import type { IBufferLine, Terminal } from '@xterm/xterm';
+consoleObservableLogger = new ConsoleObservableLogger();
 
 export class TerminalExternalLinkDetector implements ITerminalLinkDetector {
 	readonly maxLinkLength = 2000;
@@ -21,11 +22,15 @@ export class TerminalExternalLinkDetector implements ITerminalLinkDetector {
 	async detect(lines: IBufferLine[], startLine: number, endLine: number): Promise<ITerminalSimpleLink[]> {
 		// Get the text representation of the wrapped line
 		const text = getXtermLineContent(this.xterm.buffer.active, startLine, endLine, this.xterm.cols);
+		consoleObservableLogger.debug(`detect(lines=${lines},startLine=${startLine},endLine=${endLine}): text → ${text}`);
 		if (text === '' || text.length > this.maxLinkLength) {
+			consoleObservableLogger.debug(`>>> Entering detect(lines=${lines},startLine=${startLine},endLine=${endLine})`);
+			consoleObservableLogger.debug(`<<< Exiting detect(lines=${lines},startLine=${startLine},endLine=${endLine})`);
 			return [];
 		}
 
 		const externalLinks = await this._provideLinks(text);
+		consoleObservableLogger.debug(`detect(lines=${lines},startLine=${startLine},endLine=${endLine}): externalLinks → ${externalLinks}`);
 		if (!externalLinks) {
 			return [];
 		}

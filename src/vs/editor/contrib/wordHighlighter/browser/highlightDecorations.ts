@@ -8,6 +8,7 @@ import { MinimapPosition, OverviewRulerLane, TrackedRangeStickiness } from '../.
 import { ModelDecorationOptions } from '../../../common/model/textModel.js';
 import { DocumentHighlightKind } from '../../../common/languages.js';
 import * as nls from '../../../../nls.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { activeContrastBorder, editorSelectionHighlight, minimapSelectionOccurrenceHighlight, overviewRulerSelectionHighlightForeground, registerColor } from '../../../../platform/theme/common/colorRegistry.js';
 import { registerThemingParticipant, themeColorFromId } from '../../../../platform/theme/common/themeService.js';
 
@@ -85,6 +86,8 @@ const _REGULAR_OPTIONS = ModelDecorationOptions.register({
 
 export function getHighlightDecorationOptions(kind: DocumentHighlightKind | undefined): ModelDecorationOptions {
 	if (kind === DocumentHighlightKind.Write) {
+		consoleObservableLogger.debug(`>>> Entering getHighlightDecorationOptions(kind=${kind})`);
+		consoleObservableLogger.debug(`<<< Exiting getHighlightDecorationOptions(kind=${kind})`);
 		return _WRITE_OPTIONS;
 	} else if (kind === DocumentHighlightKind.Text) {
 		return _TEXT_OPTIONS;
@@ -94,7 +97,9 @@ export function getHighlightDecorationOptions(kind: DocumentHighlightKind | unde
 }
 
 export function getSelectionHighlightDecorationOptions(hasSemanticHighlights: boolean): ModelDecorationOptions {
+	consoleObservableLogger.debug(`>>> Entering getSelectionHighlightDecorationOptions(hasSemanticHighlights=${hasSemanticHighlights})`);
 	// Show in overviewRuler only if model has no semantic highlighting
+	consoleObservableLogger.debug(`<<< Exiting getSelectionHighlightDecorationOptions(hasSemanticHighlights=${hasSemanticHighlights})`);
 	return (hasSemanticHighlights ? _SELECTION_HIGHLIGHT_OPTIONS_NO_OVERVIEW : _SELECTION_HIGHLIGHT_OPTIONS);
 }
 

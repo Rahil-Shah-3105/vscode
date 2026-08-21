@@ -7,6 +7,7 @@ import { isCodeEditor } from '../../../../editor/browser/editorBrowser.js';
 import { ILifecycleService, StartupKind, StartupKindToString } from '../../../services/lifecycle/common/lifecycle.js';
 import { IUpdateService } from '../../../../platform/update/common/update.js';
 import * as files from '../../files/common/files.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { IEditorService } from '../../../services/editor/common/editorService.js';
 import { IWorkspaceTrustManagementService } from '../../../../platform/workspace/common/workspaceTrust.js';
 import { IPaneCompositePartService } from '../../../services/panecomposite/browser/panecomposite.js';
@@ -29,6 +30,7 @@ export abstract class StartupTimings {
 		@IUpdateService private readonly _updateService: IUpdateService,
 		@IWorkspaceTrustManagementService private readonly _workspaceTrustService: IWorkspaceTrustManagementService
 	) {
+	consoleObservableLogger.debug(`>>> Entering constructor(_editorService=${_editorService},_paneCompositeService=${_paneCompositeService},_lifecycleService=${_lifecycleService},_updateService=${_updateService},_workspaceTrustService=${_workspaceTrustService})`);
 	}
 
 	protected async _isStandardStartup(): Promise<string | undefined> {
@@ -40,16 +42,19 @@ export abstract class StartupTimings {
 		// * one text editor (not multiple, not webview, welcome etc...)
 		// * cached data present (not rejected, not created)
 		if (this._lifecycleService.startupKind !== StartupKind.NewWindow) {
+			consoleObservableLogger.debug('>>> Entering _isStandardStartup()');
 			return StartupKindToString(this._lifecycleService.startupKind);
 		}
 		if (!this._workspaceTrustService.isWorkspaceTrusted()) {
 			return 'Workspace not trusted';
 		}
 		const activeViewlet = this._paneCompositeService.getActivePaneComposite(ViewContainerLocation.Sidebar);
+		consoleObservableLogger.debug(`_isStandardStartup(): activeViewlet → ${activeViewlet}`);
 		if (!activeViewlet || activeViewlet.getId() !== files.VIEWLET_ID) {
 			return 'Explorer viewlet not visible';
 		}
 		const visibleEditorPanes = this._editorService.visibleEditorPanes;
+		consoleObservableLogger.debug(`_isStandardStartup(): visibleEditorPanes → ${visibleEditorPanes}`);
 		if (visibleEditorPanes.length !== 1) {
 			return `Expected text editor count : 1, Actual : ${visibleEditorPanes.length}`;
 		}
@@ -57,11 +62,13 @@ export abstract class StartupTimings {
 			return 'Active editor is not a text editor';
 		}
 		const activePanel = this._paneCompositeService.getActivePaneComposite(ViewContainerLocation.Panel);
+		consoleObservableLogger.debug(`_isStandardStartup(): activePanel → ${activePanel}`);
 		if (activePanel) {
 			return `Current active panel : ${this._paneCompositeService.getPaneComposite(activePanel.getId(), ViewContainerLocation.Panel)?.name}`;
 		}
 		const isLatestVersion = await this._updateService.isLatestVersion();
 		if (isLatestVersion === false) {
+		consoleObservableLogger.debug(`_isStandardStartup(): isLatestVersion → ${isLatestVersion}`);
 			return 'Not on latest version, updates available';
 		}
 		return undefined;
@@ -83,21 +90,27 @@ export class BrowserStartupTimings extends StartupTimings implements IWorkbenchC
 		@IProductService private readonly productService: IProductService
 	) {
 		super(editorService, paneCompositeService, lifecycleService, updateService, workspaceTrustService);
+		consoleObservableLogger.debug(`>>> Entering constructor(editorService=${editorService},paneCompositeService=${paneCompositeService},lifecycleService=${lifecycleService},updateService=${updateService},workspaceTrustService=${workspaceTrustService},timerService=${timerService},logService=${logService},environmentService=${environmentService},telemetryService=${telemetryService},productService=${productService})`);
 
 		this.logPerfMarks();
 	}
 
 	private async logPerfMarks(): Promise<void> {
 		if (!this.environmentService.profDurationMarkers) {
+			consoleObservableLogger.debug('>>> Entering logPerfMarks()');
+			consoleObservableLogger.debug('<<< Exiting logPerfMarks()');
 			return;
 		}
 
 		await this.timerService.whenReady();
 
 		const standardStartupError = await this._isStandardStartup();
+		consoleObservableLogger.debug(`logPerfMarks(): standardStartupError → ${standardStartupError}`);
 		const perfBaseline = await this.timerService.perfBaseline;
+		consoleObservableLogger.debug(`logPerfMarks(): perfBaseline → ${perfBaseline}`);
 		const [from, to] = this.environmentService.profDurationMarkers;
 		const content = `${this.timerService.getDuration(from, to)}\t${this.productService.nameShort}\t${(this.productService.commit || '').slice(0, 10) || '0000000000'}\t${this.telemetryService.sessionId}\t${standardStartupError === undefined ? 'standard_start' : 'NO_standard_start : ' + standardStartupError}\t${String(perfBaseline).padStart(4, '0')}ms\n`;
+		consoleObservableLogger.debug(`logPerfMarks(): content → ${content}`);
 
 		this.logService.info(`[prof-timers] ${content}`);
 	}
@@ -108,6 +121,7 @@ export class BrowserResourcePerformanceMarks {
 	constructor(
 		@ITelemetryService telemetryService: ITelemetryService
 	) {
+	consoleObservableLogger.debug(`>>> Entering constructor(telemetryService=${telemetryService})`);
 
 		type Entry = {
 			hosthash: string;
@@ -125,6 +139,7 @@ export class BrowserResourcePerformanceMarks {
 
 			try {
 				const url = new URL(item.name);
+				consoleObservableLogger.debug(`constructor(telemetryService=${telemetryService}): url → ${url}`);
 				const name = posix.basename(url.pathname);
 
 				telemetryService.publicLog2<Entry, EntryClassifify>('startup.resource.perf', {
@@ -133,6 +148,7 @@ export class BrowserResourcePerformanceMarks {
 					duration: item.duration
 				});
 			} catch {
+				consoleObservableLogger.debug(`<<< Exiting constructor(telemetryService=${telemetryService})`);
 				// ignore
 			}
 		}

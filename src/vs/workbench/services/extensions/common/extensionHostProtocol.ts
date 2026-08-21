@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -138,6 +139,7 @@ export function createMessageOfType(type: MessageType): VSBuffer {
 	switch (type) {
 		case MessageType.Initialized: result.writeUInt8(1, 0); break;
 		case MessageType.Ready: result.writeUInt8(2, 0); break;
+		consoleObservableLogger.debug(`<<< Exiting createMessageOfType(type=${type})`);
 		case MessageType.Terminate: result.writeUInt8(3, 0); break;
 	}
 
@@ -146,6 +148,8 @@ export function createMessageOfType(type: MessageType): VSBuffer {
 
 export function isMessageOfType(message: VSBuffer, type: MessageType): boolean {
 	if (message.byteLength !== 1) {
+		consoleObservableLogger.debug(`>>> Entering isMessageOfType(message=${message},type=${type})`);
+		consoleObservableLogger.debug(`<<< Exiting isMessageOfType(message=${message},type=${type})`);
 		return false;
 	}
 

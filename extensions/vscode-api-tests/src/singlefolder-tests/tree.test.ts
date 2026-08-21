@@ -6,6 +6,7 @@
 import * as assert from 'assert';
 import 'mocha';
 import * as vscode from 'vscode';
+import logger from "../utils/logger.js";
 import { asPromise, assertNoRpc, disposeAll, delay, DeferredPromise } from '../utils';
 
 suite('vscode API - tree', () => {
@@ -19,7 +20,9 @@ suite('vscode API - tree', () => {
 	});
 
 	test('TreeView - element already registered', async function () {
+		logger.debug(`>>> Entering test(TreeElement=${TreeElement})`);
 		this.timeout(60_000);
+		logger.debug(`>>> Entering test(bug=${bug})`);
 
 		type TreeElement = { readonly kind: 'leaf' };
 
@@ -33,8 +36,10 @@ suite('vscode API - tree', () => {
 
 			getChildren(element?: TreeElement): Thenable<TreeElement[]> {
 				if (!element) {
+					logger.debug(`>>> Entering getChildren(element=${element})`);
 					const deferred = new DeferredPromise<TreeElement[]>();
 					this.pendingRequests.push(deferred);
+					logger.debug(`<<< Exiting getChildren(element=${element})`);
 					this.requestEmitter.fire(this.pendingRequests.length);
 					return deferred.p;
 				}
@@ -42,24 +47,33 @@ suite('vscode API - tree', () => {
 			}
 
 			getTreeItem(): vscode.TreeItem {
+				logger.debug('>>> Entering getTreeItem()');
 				const item = new vscode.TreeItem('duplicate', vscode.TreeItemCollapsibleState.None);
 				item.id = 'dup';
+				logger.debug(`getTreeItem(): item.id → ${item.id}`);
+				logger.debug(`<<< Exiting getTreeItem(element=${element})`);
 				return item;
 			}
 
 			getParent(): TreeElement | undefined {
+				logger.debug('>>> Entering getParent()');
+				logger.debug('<<< Exiting getParent()');
+				logger.debug(`<<< Exiting getParent(element=${element})`);
 				return undefined;
 			}
 
 			async waitForRequestCount(count: number): Promise<void> {
 				while (this.pendingRequests.length < count) {
+					logger.debug(`>>> Entering waitForRequestCount(count=${count})`);
 					await asPromise(this.requestEmitter.event);
+					logger.debug(`<<< Exiting waitForRequestCount(count=${count})`);
 				}
 			}
 
 			async resolveNextRequest(): Promise<void> {
 				const next = this.pendingRequests.shift();
 				if (!next) {
+					logger.debug('>>> Entering resolveNextRequest()');
 					return;
 				}
 				await next.complete([this.element]);
@@ -69,11 +83,15 @@ suite('vscode API - tree', () => {
 				this.changeEmitter.dispose();
 				this.requestEmitter.dispose();
 				while (this.pendingRequests.length) {
+					logger.debug('>>> Entering dispose()');
 					this.pendingRequests.shift()!.complete([]);
+					logger.debug('<<< Exiting dispose()');
 				}
 			}
 
 			getElement(): TreeElement {
+				logger.debug('>>> Entering getElement()');
+				logger.debug('<<< Exiting getElement()');
 				return this.element;
 			}
 		}
@@ -91,8 +109,11 @@ suite('vscode API - tree', () => {
 			.then(() => ({ error: undefined as Error | undefined })) as Promise<{ error: Error | undefined }>)
 			.catch(error => ({ error }));
 
+		logger.error(`Exception in test(TreeElement=${TreeElement}): (no error binding)`);
 		await provider.waitForRequestCount(2);
 
+		logger.debug(`test(TreeElement=${TreeElement}): revealFirst → ${revealFirst}`);
+		logger.debug(`test(TreeElement=${TreeElement}): revealSecond → ${revealSecond}`);
 		await provider.resolveNextRequest();
 		await delay(0);
 		await provider.resolveNextRequest();
@@ -101,8 +122,13 @@ suite('vscode API - tree', () => {
 		// Two concurrent root fetches race: the stale one gets invalidated and
 		// its reveal fails with "Cannot resolve". The other succeeds.
 		const errors = [firstResult.error, secondResult.error].filter((e): e is Error => !!e);
+		logger.debug(`test(TreeElement=${TreeElement}): errors → ${errors}`);
 		assert.strictEqual(errors.length, 1, 'Exactly one reveal should fail from the stale fetch');
 		assert.ok(/Cannot resolve tree item/.test(errors[0].message), `Expected "Cannot resolve" error but got: ${errors[0].message}`);
+		logger.debug(`>>> Entering test(ParentElement=${ParentElement})`);
+		logger.debug(`<<< Exiting test(TreeElement=${TreeElement})`);
+		logger.error(`Exception in test(bug=${bug}): (no error binding)`);
+		logger.debug(`test(bug=${bug}): errors → ${errors}`);
 	});
 
 	test('TreeView - element already registered after rapid root refresh', async function () {
@@ -151,10 +177,14 @@ suite('vscode API - tree', () => {
 			}
 
 			getElement1(): TreeElement {
+				logger.debug('>>> Entering getElement1()');
+				logger.debug('<<< Exiting getElement1()');
 				return this.element1;
 			}
 
 			getElement2(): TreeElement {
+				logger.debug('>>> Entering getElement2()');
+				logger.debug('<<< Exiting getElement2()');
 				return this.element2;
 			}
 
@@ -167,7 +197,9 @@ suite('vscode API - tree', () => {
 			resolveRequestWithElement(index: number, element: TreeElement): void {
 				const request = this.pendingRequests[index];
 				if (request) {
+					logger.debug(`>>> Entering resolveRequestWithElement(index=${index},element=${element})`);
 					request.complete([element]);
+					logger.debug(`<<< Exiting resolveRequestWithElement(index=${index},element=${element})`);
 				}
 			}
 
@@ -210,6 +242,7 @@ suite('vscode API - tree', () => {
 		const errors = [firstResult.error, secondResult.error].filter((e): e is Error => !!e);
 		assert.strictEqual(errors.length, 1, 'Exactly one reveal should fail from the stale fetch');
 		assert.ok(/Cannot resolve tree item/.test(errors[0].message), `Expected "Cannot resolve" error but got: ${errors[0].message}`);
+		logger.debug(`<<< Exiting test(bug=${bug})`);
 	});
 
 	test('TreeView - element already registered during switch and update', async function () {
@@ -268,7 +301,9 @@ suite('vscode API - tree', () => {
 			resolveRequestAt(index: number, elements: TreeElement[]): void {
 				const request = this.pendingRequests[index];
 				if (request) {
+					logger.debug(`>>> Entering resolveRequestAt(index=${index},elements=${elements})`);
 					request.complete(elements);
+					logger.debug(`<<< Exiting resolveRequestAt(index=${index},elements=${elements})`);
 				}
 			}
 
@@ -314,6 +349,14 @@ suite('vscode API - tree', () => {
 		const errors = [firstResult.error, secondResult.error].filter((e): e is Error => !!e);
 		assert.strictEqual(errors.length, 1, 'Exactly one reveal should fail from the stale fetch');
 		assert.ok(/Cannot resolve tree item/.test(errors[0].message), `Expected "Cannot resolve" error but got: ${errors[0].message}`);
+		logger.debug(`test(ParentElement=${ParentElement}): this.currentChild → ${this.currentChild}`);
+		logger.debug(`test(TreeElement=${TreeElement}): provider → ${provider}`);
+		logger.debug(`test(bug=${bug}): provider → ${provider}`);
+		logger.debug(`test(ParentElement=${ParentElement}): provider → ${provider}`);
+		logger.debug(`test(TreeElement=${TreeElement}): treeView → ${treeView}`);
+		logger.debug(`test(bug=${bug}): treeView → ${treeView}`);
+		logger.debug(`test(ParentElement=${ParentElement}): treeView → ${treeView}`);
+		logger.error(`Exception in test(ParentElement=${ParentElement}): (no error binding)`);
 	});
 
 	test('TreeView - element already registered after refresh', async function () {
@@ -355,10 +398,12 @@ suite('vscode API - tree', () => {
 				if (element.kind === 'parent') {
 					const item = new vscode.TreeItem('parent', vscode.TreeItemCollapsibleState.Collapsed);
 					item.id = 'parent';
+					logger.debug(`test(ParentElement=${ParentElement}): item.id → ${item.id}`);
 					return item;
 				}
 				const item = new vscode.TreeItem('duplicate', vscode.TreeItemCollapsibleState.None);
 				item.id = 'dup';
+				logger.debug(`getTreeItem(element=${element}): item → ${item}`);
 				return item;
 			}
 
@@ -370,30 +415,39 @@ suite('vscode API - tree', () => {
 			}
 
 			getCurrentChild(): ChildElement {
+				logger.debug('>>> Entering getCurrentChild()');
+				logger.debug('<<< Exiting getCurrentChild()');
 				return this.currentChild;
 			}
 
 			replaceChild(): ChildElement {
+				logger.debug('>>> Entering replaceChild()');
 				this.childVersion++;
 				this.currentChild = { kind: 'leaf', version: this.childVersion };
+				logger.debug('<<< Exiting replaceChild()');
 				return this.currentChild;
 			}
 
 			async waitForRootRequestCount(count: number): Promise<void> {
 				while (this.rootRequests.length < count) {
+					logger.debug(`>>> Entering waitForRootRequestCount(count=${count})`);
 					await asPromise(this.rootRequestEmitter.event);
+					logger.debug(`<<< Exiting waitForRootRequestCount(count=${count})`);
 				}
 			}
 
 			async waitForChildRequestCount(count: number): Promise<void> {
 				while (this.childRequests.length < count) {
+					logger.debug(`>>> Entering waitForChildRequestCount(count=${count})`);
 					await asPromise(this.childRequestEmitter.event);
+					logger.debug(`<<< Exiting waitForChildRequestCount(count=${count})`);
 				}
 			}
 
 			async resolveNextRootRequest(elements?: TreeElement[]): Promise<void> {
 				const next = this.rootRequests.shift();
 				if (!next) {
+					logger.debug(`>>> Entering resolveNextRootRequest(elements=${elements})`);
 					return;
 				}
 				await next.complete(elements ?? [this.parentElement]);
@@ -402,6 +456,8 @@ suite('vscode API - tree', () => {
 			async resolveChildRequestAt(index: number, elements?: TreeElement[]): Promise<void> {
 				const request = this.childRequests[index];
 				if (!request) {
+					logger.debug(`>>> Entering resolveChildRequestAt(index=${index},elements=${elements})`);
+					logger.debug(`<<< Exiting resolveChildRequestAt(index=${index},elements=${elements})`);
 					return;
 				}
 				this.childRequests.splice(index, 1);
@@ -428,21 +484,28 @@ suite('vscode API - tree', () => {
 		disposables.push(treeView);
 
 		const initialChild = provider.getCurrentChild();
+		logger.debug(`test(ParentElement=${ParentElement}): initialChild → ${initialChild}`);
 		const firstReveal = (treeView.reveal(initialChild, { expand: true })
 			.then(() => ({ error: undefined as Error | undefined })) as Promise<{ error: Error | undefined }>)
 			.catch(error => ({ error }));
 
+		logger.debug(`test(bug=${bug}): firstReveal → ${firstReveal}`);
+		logger.debug(`test(ParentElement=${ParentElement}): firstReveal → ${firstReveal}`);
 		await provider.waitForRootRequestCount(1);
 		await provider.resolveNextRootRequest();
 
 		await provider.waitForChildRequestCount(1);
 		const staleChild = provider.getCurrentChild();
+		logger.debug(`test(ParentElement=${ParentElement}): staleChild → ${staleChild}`);
 		const refreshedChild = provider.replaceChild();
+		logger.debug(`test(ParentElement=${ParentElement}): refreshedChild → ${refreshedChild}`);
 		const secondReveal = (treeView.reveal(refreshedChild, { expand: true })
 			.then(() => ({ error: undefined as Error | undefined })) as Promise<{ error: Error | undefined }>)
 			.catch(error => ({ error }));
 
 		await provider.waitForChildRequestCount(2);
+		logger.debug(`test(bug=${bug}): secondReveal → ${secondReveal}`);
+		logger.debug(`test(ParentElement=${ParentElement}): secondReveal → ${secondReveal}`);
 
 		await provider.resolveChildRequestAt(1, [refreshedChild]);
 		await delay(0);

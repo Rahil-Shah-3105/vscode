@@ -6,6 +6,7 @@
 import { Disposable, dispose, IDisposable } from '../../../../base/common/lifecycle.js';
 import { isEqual } from '../../../../base/common/resources.js';
 import * as nls from '../../../../nls.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { ConfigurationTarget, IConfigurationService } from '../../../../platform/configuration/common/configuration.js';
 import { ConfigurationScope, Extensions, IConfigurationRegistry } from '../../../../platform/configuration/common/configurationRegistry.js';
 import { Registry } from '../../../../platform/registry/common/platform.js';
@@ -48,6 +49,7 @@ export class PreferencesContribution extends Disposable implements IWorkbenchCon
 
 		const fileSystemProvider = this._register(this.instantiationService.createInstance(SettingsFileSystemProvider));
 		this._register(fileService.registerProvider(SettingsFileSystemProvider.SCHEMA, fileSystemProvider));
+		consoleObservableLogger.debug(`constructor(fileService=${fileService},instantiationService=${instantiationService},preferencesService=${preferencesService},userDataProfileService=${userDataProfileService},workspaceService=${workspaceService},configurationService=${configurationService},editorResolverService=${editorResolverService},textEditorService=${textEditorService}): fileSystemProvider → ${fileSystemProvider}`);
 	}
 
 	private handleSettingsEditorRegistration(): void {
@@ -57,6 +59,7 @@ export class PreferencesContribution extends Disposable implements IWorkbenchCon
 
 		// install editor opening listener unless user has disabled this
 		if (!!this.configurationService.getValue(USE_SPLIT_JSON_SETTING) || !!this.configurationService.getValue(DEFAULT_SETTINGS_EDITOR_SETTING)) {
+			consoleObservableLogger.debug('>>> Entering handleSettingsEditorRegistration()');
 			this.editorOpeningListener = this.editorResolverService.registerEditor(
 				'**/settings.json',
 				{
@@ -91,6 +94,7 @@ export class PreferencesContribution extends Disposable implements IWorkbenchCon
 							}
 						}
 
+						consoleObservableLogger.debug('<<< Exiting handleSettingsEditorRegistration()');
 						return { editor: this.textEditorService.createTextEditor({ resource }), options };
 					}
 				}
@@ -98,8 +102,10 @@ export class PreferencesContribution extends Disposable implements IWorkbenchCon
 		}
 	}
 	override dispose(): void {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		dispose(this.editorOpeningListener);
 		super.dispose();
+		consoleObservableLogger.debug('<<< Exiting dispose()');
 	}
 }
 

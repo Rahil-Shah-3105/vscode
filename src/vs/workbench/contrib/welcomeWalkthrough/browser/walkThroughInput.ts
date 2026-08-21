@@ -6,6 +6,7 @@
 import { Dimension } from '../../../../base/browser/dom.js';
 import { DisposableStore, IReference } from '../../../../base/common/lifecycle.js';
 import * as marked from '../../../../base/common/marked/marked.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { Schemas } from '../../../../base/common/network.js';
 import { isEqual } from '../../../../base/common/resources.js';
 import { URI } from '../../../../base/common/uri.js';
@@ -24,19 +25,27 @@ class WalkThroughModel extends EditorModel {
 		private snippetRefs: IReference<ITextEditorModel>[]
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(mainRef=${mainRef},snippetRefs=${snippetRefs})`);
 	}
 
 	get main() {
+		consoleObservableLogger.debug('>>> Entering main()');
+		consoleObservableLogger.debug('<<< Exiting main()');
 		return this.mainRef;
 	}
 
 	get snippets() {
+		consoleObservableLogger.debug('>>> Entering snippets()');
+		consoleObservableLogger.debug('<<< Exiting snippets()');
 		return this.snippetRefs.map(snippet => snippet.object);
 	}
 
 	override dispose() {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		this.snippetRefs.forEach(ref => ref.dispose());
 		super.dispose();
+		consoleObservableLogger.debug('<<< Exiting dispose()');
+		consoleObservableLogger.debug(`dispose(): this.promise → ${this.promise}`);
 	}
 }
 
@@ -69,6 +78,7 @@ export class WalkThroughInput extends EditorInput {
 		@ITextModelService private readonly textModelResolverService: ITextModelService
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(options=${options},instantiationService=${instantiationService},textModelResolverService=${textModelResolverService})`);
 	}
 
 	override get typeId(): string {
@@ -76,38 +86,52 @@ export class WalkThroughInput extends EditorInput {
 	}
 
 	override getName(): string {
+		consoleObservableLogger.debug('>>> Entering getName()');
+		consoleObservableLogger.debug('<<< Exiting getName()');
 		return this.options.name;
 	}
 
 	override getDescription(): string {
+		consoleObservableLogger.debug('>>> Entering getDescription()');
+		consoleObservableLogger.debug('<<< Exiting getDescription()');
 		return this.options.description || '';
 	}
 
 	getTelemetryFrom(): string {
+		consoleObservableLogger.debug('>>> Entering getTelemetryFrom()');
+		consoleObservableLogger.debug('<<< Exiting getTelemetryFrom()');
 		return this.options.telemetryFrom;
 	}
 
 	override getTelemetryDescriptor(): { [key: string]: unknown } {
+		consoleObservableLogger.debug('>>> Entering getTelemetryDescriptor()');
 		const descriptor = super.getTelemetryDescriptor();
+		consoleObservableLogger.debug(`getTelemetryDescriptor(): descriptor → ${descriptor}`);
 		descriptor['target'] = this.getTelemetryFrom();
 		/* __GDPR__FRAGMENT__
 			"EditorTelemetryDescriptor" : {
 				"target" : { "classification": "SystemMetaData", "purpose": "FeatureInsight" }
 			}
 		*/
+		consoleObservableLogger.debug('<<< Exiting getTelemetryDescriptor()');
 		return descriptor;
 	}
 
 	get onReady() {
+		consoleObservableLogger.debug('>>> Entering onReady()');
+		consoleObservableLogger.debug('<<< Exiting onReady()');
 		return this.options.onReady;
 	}
 
 	get layout() {
+		consoleObservableLogger.debug('>>> Entering layout()');
+		consoleObservableLogger.debug('<<< Exiting layout()');
 		return this.options.layout;
 	}
 
 	override resolve(): Promise<WalkThroughModel> {
 		if (!this.promise) {
+			consoleObservableLogger.debug('>>> Entering resolve()');
 			this.promise = moduleToContent(this.instantiationService, this.options.resource)
 				.then(content => {
 					if (this.resource.path.endsWith('.html')) {
@@ -117,6 +141,7 @@ export class WalkThroughInput extends EditorInput {
 					const snippets: Promise<IReference<ITextEditorModel>>[] = [];
 					let i = 0;
 					const renderer = new marked.marked.Renderer();
+					consoleObservableLogger.debug(`resolve(): renderer → ${renderer}`);
 					renderer.code = ({ lang }: marked.Tokens.Code) => {
 						i++;
 						const resource = this.options.resource.with({ scheme: Schemas.walkThroughSnippet, fragment: `${i}.${lang}` });
@@ -125,9 +150,11 @@ export class WalkThroughInput extends EditorInput {
 					};
 
 					const m = new marked.Marked({ renderer }, markedGfmHeadingIdPlugin());
+					consoleObservableLogger.debug(`resolve(): m → ${m}`);
 					content = m.parse(content, { async: false });
 					return Promise.all(snippets)
 						.then(refs => new WalkThroughModel(content, refs));
+			consoleObservableLogger.debug('<<< Exiting resolve()');
 				});
 		}
 
@@ -136,6 +163,8 @@ export class WalkThroughInput extends EditorInput {
 
 	override matches(otherInput: EditorInput | IUntypedEditorInput): boolean {
 		if (super.matches(otherInput)) {
+			consoleObservableLogger.debug(`>>> Entering matches(otherInput=${otherInput})`);
+			consoleObservableLogger.debug(`<<< Exiting matches(otherInput=${otherInput})`);
 			return true;
 		}
 
@@ -156,6 +185,7 @@ export class WalkThroughInput extends EditorInput {
 	}
 
 	public relativeScrollPosition(topScroll: number, bottomScroll: number) {
+		consoleObservableLogger.debug(`>>> Entering relativeScrollPosition(topScroll=${topScroll},bottomScroll=${bottomScroll})`);
 		this.maxTopScroll = Math.max(this.maxTopScroll, topScroll);
 		this.maxBottomScroll = Math.max(this.maxBottomScroll, bottomScroll);
 	}

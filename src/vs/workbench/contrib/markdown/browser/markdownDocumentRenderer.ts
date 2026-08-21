@@ -8,6 +8,7 @@ import { allowedMarkdownHtmlAttributes, allowedMarkdownHtmlTags } from '../../..
 import { raceCancellationError } from '../../../../base/common/async.js';
 import { CancellationToken } from '../../../../base/common/cancellation.js';
 import * as marked from '../../../../base/common/marked/marked.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { Schemas } from '../../../../base/common/network.js';
 import { escape } from '../../../../base/common/strings.js';
 import { ILanguageService } from '../../../../editor/common/languages/language.js';
@@ -163,6 +164,8 @@ const defaultAllowedLinkProtocols = Object.freeze([
 ]);
 
 function sanitize(documentContent: string, sanitizerConfig: MarkdownDocumentSanitizerConfig | undefined): TrustedHTML {
+	consoleObservableLogger.debug(`>>> Entering sanitize(documentContent=${documentContent},sanitizerConfig=${sanitizerConfig})`);
+	consoleObservableLogger.debug(`<<< Exiting sanitize(documentContent=${documentContent},sanitizerConfig=${sanitizerConfig})`);
 	return sanitizeHtml(documentContent, {
 		allowedLinkProtocols: {
 			override: sanitizerConfig?.allowedLinkProtocols?.override ?? defaultAllowedLinkProtocols,
@@ -232,6 +235,8 @@ export async function renderMarkdownDocument(
 			async: true,
 			async highlight(code: string, lang: string): Promise<string> {
 				if (typeof lang !== 'string') {
+					consoleObservableLogger.debug(`>>> Entering highlight(code=${code},lang=${lang})`);
+					consoleObservableLogger.debug(`<<< Exiting highlight(code=${code},lang=${lang})`);
 					return escape(code);
 				}
 
@@ -241,6 +246,7 @@ export async function renderMarkdownDocument(
 				}
 
 				const languageId = languageService.getLanguageIdByLanguageName(lang) ?? languageService.getLanguageIdByLanguageName(lang.split(/\s+|:|,|(?!^)\{|\?]/, 1)[0]);
+				consoleObservableLogger.debug(`highlight(code=${code},lang=${lang}): languageId → ${languageId}`);
 				return tokenizeToString(languageService, code, languageId);
 			}
 		}),
@@ -285,10 +291,12 @@ namespace MarkedHighlight {
 			},
 			renderer: {
 				code({ text, lang, escaped }: marked.Tokens.Code) {
+					consoleObservableLogger.debug(`>>> Entering code(text=${text},lang=${lang},escaped=${escaped})`);
 					const classAttr = lang
 						? ` class="language-${escape(lang)}"`
 						: '';
 					text = text.replace(/\n$/, '');
+					consoleObservableLogger.debug(`code(text=${text},lang=${lang},escaped=${escaped}): text → ${text}`);
 					return `<pre><code${classAttr}>${escaped ? text : escape(text, true)}\n</code></pre>`;
 				},
 			},
@@ -318,6 +326,7 @@ namespace MarkedHighlight {
 	};
 	const getEscapeReplacement = (ch: string) => escapeReplacement[ch];
 	function escape(html: string, encode?: boolean) {
+		consoleObservableLogger.debug(`>>> Entering escape(html=${html},encode=${encode})`);
 		if (encode) {
 			if (escapeTest.test(html)) {
 				return html.replace(escapeReplace, getEscapeReplacement);
@@ -328,6 +337,7 @@ namespace MarkedHighlight {
 			}
 		}
 
+		consoleObservableLogger.debug(`<<< Exiting escape(html=${html},encode=${encode})`);
 		return html;
 	}
 }

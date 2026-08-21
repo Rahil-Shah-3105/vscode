@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -234,6 +235,7 @@ export class McpPromptArgumentPick extends Disposable {
 	}
 
 	private _promptCompletions(arg: MCP.PromptArgument, input: IObservable<string>, argsSoFar: Record<string, string | undefined>) {
+		consoleObservableLogger.debug('>>> Entering _promptCompletions()');
 		const alreadyResolved: Record<string, string> = {};
 		for (const [key, value] of Object.entries(argsSoFar)) {
 			if (value) {
@@ -241,14 +243,18 @@ export class McpPromptArgumentPick extends Disposable {
 			}
 		}
 
+		consoleObservableLogger.debug('<<< Exiting _promptCompletions()');
 		return this._asyncCompletions(input, async (i, t) => {
 			const items = await this.prompt.complete(arg.name, i, alreadyResolved, t);
+			consoleObservableLogger.debug(`_promptCompletions(): items → ${items}`);
 			return items.map((i): PickItem => ({ id: `suggest:${i}`, label: i, action: 'suggest' }));
 		});
 	}
 
 	private _fileCompletions(input: IObservable<string>) {
+		consoleObservableLogger.debug('>>> Entering _fileCompletions()');
 		const qb = this._instantiationService.createInstance(QueryBuilder);
+		consoleObservableLogger.debug('<<< Exiting _fileCompletions()');
 		return this._asyncCompletions(input, async (i, token) => {
 			if (!i) {
 				return [];
@@ -259,6 +265,7 @@ export class McpPromptArgumentPick extends Disposable {
 				maxResults: 10,
 			});
 
+			consoleObservableLogger.debug(`_fileCompletions(): query → ${query}`);
 			const { results } = await this._searchService.fileSearch(query, token);
 
 			return results.map((i): PickItem => ({
@@ -273,9 +280,11 @@ export class McpPromptArgumentPick extends Disposable {
 	}
 
 	private _activeFileCompletions() {
+		consoleObservableLogger.debug('>>> Entering _activeFileCompletions()');
 		const activeEditorChange = observableSignalFromEvent(this, this._editorService.onDidActiveEditorChange);
 		const activeEditor = derived(reader => {
 			activeEditorChange.read(reader);
+		consoleObservableLogger.debug(`_activeFileCompletions(): activeEditorChange → ${activeEditorChange}`);
 			return this._codeEditorService.getActiveCodeEditor();
 		});
 
@@ -289,6 +298,8 @@ export class McpPromptArgumentPick extends Disposable {
 		return derived(reader => {
 			const resource = resourceObs.read(reader);
 			if (!resource) {
+				consoleObservableLogger.debug(`_activeFileCompletions(): resource → ${resource}`);
+				consoleObservableLogger.debug('<<< Exiting _activeFileCompletions()');
 				return { busy: false, picks: [] };
 			}
 
@@ -307,7 +318,9 @@ export class McpPromptArgumentPick extends Disposable {
 			const selection = selectionObs.read(reader);
 			// Add selected text option if there's a selection
 			if (selection && selection.model && selection.range && !selection.range.isEmpty()) {
+				consoleObservableLogger.debug(`_activeFileCompletions(): selection → ${selection}`);
 				const selectedText = selection.model.getValueInRange(selection.range);
+				consoleObservableLogger.debug(`_activeFileCompletions(): selectedText → ${selectedText}`);
 				const lineCount = selection.range.endLineNumber - selection.range.startLineNumber + 1;
 				const description = lineCount === 1
 					? localize('mcp.arg.selectedText.singleLine', 'line {0}', selection.range.startLineNumber)
@@ -341,7 +354,9 @@ export class McpPromptArgumentPick extends Disposable {
 		});
 
 		return promise.map((value, reader) => {
+		consoleObservableLogger.error(`Exception in _asyncCompletions(input=${input},mapper=${mapper}): (no error binding)`);
 			const result = value.promiseResult.read(reader);
+			consoleObservableLogger.debug(`_asyncCompletions(input=${input},mapper=${mapper}): result → ${result}`);
 			return { picks: result?.data || [], busy: result === undefined };
 		});
 	}
@@ -390,14 +405,17 @@ export class McpPromptArgumentPick extends Disposable {
 	}
 
 	private async _getTerminalOutputInner(terminal: ITerminalInstance, command: string, shellIntegration: ICommandDetectionCapability | undefined, token: CancellationToken) {
+		consoleObservableLogger.debug('>>> Entering _getTerminalOutputInner()');
 		const store = new DisposableStore();
 		return new Promise<string | undefined>(resolve => {
 			let allData: string = '';
 			store.add(terminal.onLineData(d => allData += d + '\n'));
 			if (shellIntegration) {
+				consoleObservableLogger.debug(`_getTerminalOutputInner(): store → ${store}`);
 				store.add(shellIntegration.onCommandFinished(e => resolve(e.getOutput() || allData)));
 			} else {
 				const done = store.add(new RunOnceScheduler(() => resolve(allData), NO_SHELL_INTEGRATION_IDLE));
+				consoleObservableLogger.debug(`_getTerminalOutputInner(): done → ${done}`);
 				store.add(terminal.onData(() => done.schedule()));
 			}
 			store.add(token.onCancellationRequested(() => resolve(undefined)));

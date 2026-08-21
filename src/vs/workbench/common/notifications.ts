@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -253,9 +254,11 @@ export class NotificationsModel extends Disposable implements INotificationsMode
 
 		// Item Events
 		const fireNotificationChangeEvent = (kind: NotificationChangeType, detail?: NotificationViewItemContentChangeKind) => {
+			consoleObservableLogger.debug(`>>> Entering fireNotificationChangeEvent(kind=${kind},detail=${detail})`);
 			const index = this._notifications.indexOf(item);
 			if (index >= 0) {
 				this._onDidChangeNotification.fire({ item, index, kind, detail });
+				consoleObservableLogger.debug(`<<< Exiting fireNotificationChangeEvent(kind=${kind},detail=${detail})`);
 			}
 		};
 
@@ -368,8 +371,10 @@ export class NotificationViewItemProgress extends Disposable implements INotific
 
 	constructor() {
 		super();
+		consoleObservableLogger.debug('>>> Entering constructor()');
 
 		this._state = Object.create(null);
+		consoleObservableLogger.debug('<<< Exiting constructor()');
 	}
 
 	get state(): INotificationViewItemProgressState {
@@ -753,6 +758,7 @@ export class ChoiceAction extends Action {
 
 	constructor(id: string, choice: IPromptChoice) {
 		super(id, choice.label, undefined, true, async () => {
+		consoleObservableLogger.debug(`>>> Entering constructor(id=${id},choice=${choice})`);
 
 			// Pass to runner
 			choice.run();
@@ -763,6 +769,7 @@ export class ChoiceAction extends Action {
 
 		this._keepOpen = !!choice.keepOpen;
 		this._menu = !choice.isSecondary && (<IPromptChoiceWithMenu>choice).menu ? (<IPromptChoiceWithMenu>choice).menu.map((c, index) => new ChoiceAction(`${id}.${index}`, c)) : undefined;
+		consoleObservableLogger.debug(`<<< Exiting constructor(id=${id},choice=${choice})`);
 	}
 
 	get menu(): ChoiceAction[] | undefined {

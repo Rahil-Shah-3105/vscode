@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -135,12 +136,15 @@ export interface IChatEditingTimelineState {
 }
 
 export function getKeyForChatSessionResource(chatSessionResource: URI) {
+	consoleObservableLogger.debug(`>>> Entering getKeyForChatSessionResource(chatSessionResource=${chatSessionResource})`);
 	const sessionId = LocalChatSessionUri.parseLocalSessionId(chatSessionResource);
 	if (sessionId) {
 		return sessionId;
 	}
 
 	const sha = new StringSHA1();
+	consoleObservableLogger.debug(`getKeyForChatSessionResource(chatSessionResource=${chatSessionResource}): sha → ${sha}`);
 	sha.update(chatSessionResource.toString());
+	consoleObservableLogger.debug(`<<< Exiting getKeyForChatSessionResource(chatSessionResource=${chatSessionResource})`);
 	return sha.digest();
 }

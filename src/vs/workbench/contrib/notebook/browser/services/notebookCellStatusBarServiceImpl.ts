@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -27,6 +28,8 @@ export class NotebookCellStatusBarService extends Disposable implements INoteboo
 		this._providers.push(provider);
 		let changeListener: IDisposable | undefined;
 		if (provider.onDidChangeStatusBarItems) {
+			consoleObservableLogger.debug(`>>> Entering registerCellStatusBarItemProvider(provider=${provider})`);
+			consoleObservableLogger.debug(`<<< Exiting registerCellStatusBarItemProvider(provider=${provider})`);
 			changeListener = provider.onDidChangeStatusBarItems(() => this._onDidChangeItems.fire());
 		}
 
@@ -35,6 +38,7 @@ export class NotebookCellStatusBarService extends Disposable implements INoteboo
 		return toDisposable(() => {
 			changeListener?.dispose();
 			const idx = this._providers.findIndex(p => p === provider);
+			consoleObservableLogger.debug(`registerCellStatusBarItemProvider(provider=${provider}): idx → ${idx}`);
 			this._providers.splice(idx, 1);
 		});
 	}

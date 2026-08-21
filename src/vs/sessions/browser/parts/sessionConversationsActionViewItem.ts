@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -85,10 +86,14 @@ export class SessionConversationsActionViewItem extends ActionWidgetDropdownActi
 		@ITelemetryService telemetryService: ITelemetryService,
 	) {
 		const menu = menuService.createMenu(Menus.SessionConversations, contextKeyService);
+		consoleObservableLogger.debug(`constructor(action=${action},actionWidgetService=${actionWidgetService},keybindingService=${keybindingService},contextKeyService=${contextKeyService},menuService=${menuService},sessionContext=${sessionContext},sessionsListModelService=${sessionsListModelService},telemetryService=${telemetryService}): menu → ${menu}`);
 		const getSelectedChatActionId = () => {
+			consoleObservableLogger.debug('>>> Entering getSelectedChatActionId()');
 			const session = sessionContext.session.get();
 			const activeChat = session?.activeChat.get();
+			consoleObservableLogger.debug(`getSelectedChatActionId(): session → ${session}`);
 			if (!session || !activeChat) {
+			consoleObservableLogger.debug(`getSelectedChatActionId(): activeChat → ${activeChat}`);
 				return undefined;
 			}
 			return getSelectedSessionConversationActionId(session.sessionId, activeChat);
@@ -96,7 +101,9 @@ export class SessionConversationsActionViewItem extends ActionWidgetDropdownActi
 		const actionProvider: IActionWidgetDropdownActionProvider = {
 			getActions: () => {
 				const session = sessionContext.session.get();
+				consoleObservableLogger.debug(`constructor(action=${action},actionWidgetService=${actionWidgetService},keybindingService=${keybindingService},contextKeyService=${contextKeyService},menuService=${menuService},sessionContext=${sessionContext},sessionsListModelService=${sessionsListModelService},telemetryService=${telemetryService}): session → ${session}`);
 				const actionMetadata = new Map<string, ISessionConversationActionMetadata>();
+				consoleObservableLogger.debug(`constructor(action=${action},actionWidgetService=${actionWidgetService},keybindingService=${keybindingService},contextKeyService=${contextKeyService},menuService=${menuService},sessionContext=${sessionContext},sessionsListModelService=${sessionsListModelService},telemetryService=${telemetryService}): actionMetadata → ${actionMetadata}`);
 				if (session) {
 					for (const chat of session.chats.get()) {
 						const actionId = getSessionConversationActionId(session.sessionId, chat.resource);
@@ -127,12 +134,16 @@ export class SessionConversationsActionViewItem extends ActionWidgetDropdownActi
 	}
 
 	protected override renderLabel(element: HTMLElement): IDisposable | null {
+		consoleObservableLogger.debug(`>>> Entering renderLabel(element=${element})`);
 		element.classList.add(...ThemeIcon.asClassNameArray(Codicon.commentDiscussion));
+		consoleObservableLogger.debug(`<<< Exiting renderLabel(element=${element})`);
 		return super.renderLabel(element);
 	}
 
 	protected override setAriaLabelAttributes(element: HTMLElement): void {
+		consoleObservableLogger.debug(`>>> Entering setAriaLabelAttributes(element=${element})`);
 		super.setAriaLabelAttributes(element);
 		element.setAttribute('aria-label', this.action.label);
+		consoleObservableLogger.debug(`<<< Exiting setAriaLabelAttributes(element=${element})`);
 	}
 }

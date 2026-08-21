@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -42,14 +43,18 @@ export class MarkerList {
 		@IMarkerService private readonly _markerService: IMarkerService,
 		@IConfigurationService private readonly _configService: IConfigurationService,
 	) {
+		consoleObservableLogger.debug(`>>> Entering constructor(resourceFilter=${resourceFilter},_markerService=${_markerService},_configService=${_configService})`);
 		if (URI.isUri(resourceFilter)) {
 			this._resourceFilter = uri => uri.toString() === resourceFilter.toString();
 		} else if (resourceFilter) {
 			this._resourceFilter = resourceFilter;
 		}
 
+		consoleObservableLogger.debug(`constructor(resourceFilter=${resourceFilter},_markerService=${_markerService},_configService=${_configService}): this._resourceFilter → ${this._resourceFilter}`);
 		const compareOrder = this._configService.getValue<string>('problems.sortOrder');
+		consoleObservableLogger.debug(`constructor(resourceFilter=${resourceFilter},_markerService=${_markerService},_configService=${_configService}): compareOrder → ${compareOrder}`);
 		const compareMarker = (a: IMarker, b: IMarker): number => {
+			consoleObservableLogger.debug(`>>> Entering compareMarker(a=${a},b=${b})`);
 			let res = compare(a.resource.toString(), b.resource.toString());
 			if (res === 0) {
 				if (compareOrder === 'position') {
@@ -58,15 +63,18 @@ export class MarkerList {
 					res = MarkerSeverity.compare(a.severity, b.severity) || Range.compareRangesUsingStarts(a, b);
 				}
 			}
+			consoleObservableLogger.debug(`compareMarker(a=${a},b=${b}): res → ${res}`);
 			return res;
 		};
 
 		const updateMarker = () => {
+			consoleObservableLogger.debug('>>> Entering updateMarker()');
 			let newMarkers = this._markerService.read({
 				resource: URI.isUri(resourceFilter) ? resourceFilter : undefined,
 				severities: MarkerSeverity.Error | MarkerSeverity.Warning | MarkerSeverity.Info
 			});
 			if (typeof resourceFilter === 'function') {
+				consoleObservableLogger.debug(`updateMarker(): newMarkers → ${newMarkers}`);
 				newMarkers = newMarkers.filter(m => this._resourceFilter!(m.resource));
 			}
 			newMarkers.sort(compareMarker);
@@ -84,6 +92,7 @@ export class MarkerList {
 			}
 
 			this._markers = newMarkers;
+		consoleObservableLogger.debug(`constructor(resourceFilter=${resourceFilter},_markerService=${_markerService},_configService=${_configService}): this._markers → ${this._markers}`);
 			return true;
 		};
 
@@ -94,21 +103,26 @@ export class MarkerList {
 				if (updateMarker()) {
 					this._nextIdx = -1;
 					this._onDidChange.fire();
+					consoleObservableLogger.debug(`constructor(resourceFilter=${resourceFilter},_markerService=${_markerService},_configService=${_configService}): this._nextIdx → ${this._nextIdx}`);
 				}
 			}
 		}));
 	}
 
 	dispose(): void {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		this._dispoables.dispose();
 		this._onDidChange.dispose();
+		consoleObservableLogger.debug('<<< Exiting dispose()');
 	}
 
 	matches(uri: URI | undefined) {
+		consoleObservableLogger.debug(`>>> Entering matches(uri=${uri})`);
 		if (!this._resourceFilter && !uri) {
 			return true;
 		}
 		if (!this._resourceFilter || !uri) {
+		consoleObservableLogger.debug(`<<< Exiting matches(uri=${uri})`);
 			return false;
 		}
 		return this._resourceFilter(uri);
@@ -122,7 +136,9 @@ export class MarkerList {
 	private _initIdx(model: ITextModel, position: Position, fwd: boolean): void {
 
 		let idx = this._markers.findIndex(marker => isEqual(marker.resource, model.uri));
+		consoleObservableLogger.debug(`_initIdx(model=${model},position=${position},fwd=${fwd}): idx → ${idx}`);
 		if (idx < 0) {
+			consoleObservableLogger.debug(`>>> Entering _initIdx(model=${model},position=${position},fwd=${fwd})`);
 			// ignore model, position because this will be a different file
 			idx = binarySearch2(this._markers.length, idx => compare(this._markers[idx].resource.toString(), model.uri.toString()));
 			if (idx < 0) {
@@ -131,17 +147,23 @@ export class MarkerList {
 			if (fwd) {
 				this._nextIdx = idx;
 			} else {
+				consoleObservableLogger.debug(`_initIdx(model=${model},position=${position},fwd=${fwd}): this._nextIdx → ${this._nextIdx}`);
 				this._nextIdx = (this._markers.length + idx - 1) % this._markers.length;
+			consoleObservableLogger.debug(`<<< Exiting _initIdx(model=${model},position=${position},fwd=${fwd})`);
 			}
 		} else {
 			// find marker for file
 			let found = false;
+			consoleObservableLogger.debug(`_initIdx(model=${model},position=${position},fwd=${fwd}): found → ${found}`);
 			let wentPast = false;
+			consoleObservableLogger.debug(`_initIdx(model=${model},position=${position},fwd=${fwd}): wentPast → ${wentPast}`);
 			for (let i = idx; i < this._markers.length; i++) {
 				let range = Range.lift(this._markers[i]);
+				consoleObservableLogger.debug(`_initIdx(model=${model},position=${position},fwd=${fwd}): range → ${range}`);
 
 				if (range.isEmpty()) {
 					const word = model.getWordAtPosition(range.getStartPosition());
+					consoleObservableLogger.debug(`_initIdx(model=${model},position=${position},fwd=${fwd}): word → ${word}`);
 					if (word) {
 						range = new Range(range.startLineNumber, word.startColumn, range.startLineNumber, word.endColumn);
 					}
@@ -174,11 +196,15 @@ export class MarkerList {
 	}
 
 	resetIndex() {
+		consoleObservableLogger.debug('>>> Entering resetIndex()');
+		consoleObservableLogger.debug(`resetIndex(): this._nextIdx → ${this._nextIdx}`);
 		this._nextIdx = -1;
 	}
 
 	move(fwd: boolean, model: ITextModel, position: Position): boolean {
 		if (this._markers.length === 0) {
+			consoleObservableLogger.debug(`>>> Entering move(fwd=${fwd},model=${model},position=${position})`);
+			consoleObservableLogger.debug(`<<< Exiting move(fwd=${fwd},model=${model},position=${position})`);
 			return false;
 		}
 
@@ -199,7 +225,10 @@ export class MarkerList {
 
 	find(uri: URI, position: Position): MarkerCoordinate | undefined {
 		let idx = this._markers.findIndex(marker => marker.resource.toString() === uri.toString());
+		consoleObservableLogger.debug(`find(uri=${uri},position=${position}): idx → ${idx}`);
 		if (idx < 0) {
+			consoleObservableLogger.debug(`>>> Entering find(uri=${uri},position=${position})`);
+			consoleObservableLogger.debug(`<<< Exiting find(uri=${uri},position=${position})`);
 			return undefined;
 		}
 		for (; idx < this._markers.length; idx++) {
@@ -235,15 +264,21 @@ class MarkerNavigationService implements IMarkerNavigationService, IMarkerListPr
 	) { }
 
 	registerProvider(provider: IMarkerListProvider): IDisposable {
+		consoleObservableLogger.debug(`>>> Entering registerProvider(provider=${provider})`);
 		const remove = this._provider.unshift(provider);
+		consoleObservableLogger.debug(`registerProvider(provider=${provider}): remove → ${remove}`);
+		consoleObservableLogger.debug(`<<< Exiting registerProvider(provider=${provider})`);
 		return toDisposable(() => remove());
 	}
 
 	getMarkerList(resource: URI | undefined): MarkerList {
 		for (const provider of this._provider) {
+			consoleObservableLogger.debug(`>>> Entering getMarkerList(resource=${resource})`);
 			const result = provider.getMarkerList(resource);
 			if (result) {
+				consoleObservableLogger.debug(`getMarkerList(resource=${resource}): result → ${result}`);
 				return result;
+			consoleObservableLogger.debug(`<<< Exiting getMarkerList(resource=${resource})`);
 			}
 		}
 		// default

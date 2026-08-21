@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -190,12 +191,14 @@ export class PromptsServiceCustomizationItemProvider implements ICustomizationIt
 
 	private async fetchPromptServiceHooks(items: ICustomizationItem[], disabledUris: ResourceSet, promptType: PromptsType): Promise<void> {
 		const hookFiles = await this.promptsService.listPromptFiles(PromptsType.hook, CancellationToken.None);
+		consoleObservableLogger.debug(`fetchPromptServiceHooks(items=${items},disabledUris=${disabledUris},promptType=${promptType}): hookFiles → ${hookFiles}`);
 
 		// Non-plugin hooks: return raw file items — expansion into individual
 		// hook entries is handled by ItemProviderItemSource.fetchItems().
 		// Plugin hooks: add directly as-is since they're pre-expanded by
 		// plugin manifests and must NOT be re-parsed by expandHookFileItems.
 		for (const f of hookFiles) {
+			consoleObservableLogger.debug(`>>> Entering fetchPromptServiceHooks(items=${items},disabledUris=${disabledUris},promptType=${promptType})`);
 			items.push({
 				uri: f.uri,
 				type: promptType,
@@ -210,6 +213,7 @@ export class PromptsServiceCustomizationItemProvider implements ICustomizationIt
 
 		// Agent-embedded hooks (not in sessions window).
 		const agents = !this.workspaceService.isSessionsWindow ? await this.promptsService.getCustomAgents(CancellationToken.None) : [];
+		consoleObservableLogger.debug(`fetchPromptServiceHooks(items=${items},disabledUris=${disabledUris},promptType=${promptType}): agents → ${agents}`);
 		for (const agent of agents) {
 			if (!agent.hooks || !agent.enabled) {
 				continue;
@@ -243,13 +247,18 @@ export class PromptsServiceCustomizationItemProvider implements ICustomizationIt
 
 	private async fetchPromptServiceInstructions(items: ICustomizationItem[], extensionInfoByUri: ResourceMap<{ id: ExtensionIdentifier; displayName?: string }>, disabledUris: ResourceSet, promptType: PromptsType): Promise<void> {
 		const instructionFiles = await this.promptsService.getInstructionFiles(CancellationToken.None);
+		consoleObservableLogger.debug(`fetchPromptServiceInstructions(items=${items},extensionInfoByUri=${extensionInfoByUri},disabledUris=${disabledUris},promptType=${promptType}): instructionFiles → ${instructionFiles}`);
 		for (const file of instructionFiles) {
+			consoleObservableLogger.debug(`>>> Entering fetchPromptServiceInstructions(items=${items},extensionInfoByUri=${extensionInfoByUri},disabledUris=${disabledUris},promptType=${promptType})`);
 			if (file.extension) {
 				extensionInfoByUri.set(file.uri, { id: file.extension.identifier, displayName: file.extension.displayName });
+			consoleObservableLogger.debug(`<<< Exiting fetchPromptServiceInstructions(items=${items},extensionInfoByUri=${extensionInfoByUri},disabledUris=${disabledUris},promptType=${promptType})`);
 			}
 		}
 		const agentInstructionFiles = await this.promptsService.listAgentInstructions(CancellationToken.None, undefined);
+		consoleObservableLogger.debug(`fetchPromptServiceInstructions(items=${items},extensionInfoByUri=${extensionInfoByUri},disabledUris=${disabledUris},promptType=${promptType}): agentInstructionFiles → ${agentInstructionFiles}`);
 		const agentInstructionUris = new ResourceSet(agentInstructionFiles.map(f => f.uri));
+		consoleObservableLogger.debug(`fetchPromptServiceInstructions(items=${items},extensionInfoByUri=${extensionInfoByUri},disabledUris=${disabledUris},promptType=${promptType}): agentInstructionUris → ${agentInstructionUris}`);
 
 		for (const file of agentInstructionFiles) {
 			const storage = PromptsStorage.local;
@@ -273,6 +282,7 @@ export class PromptsServiceCustomizationItemProvider implements ICustomizationIt
 			}
 
 			const friendlyName = getFriendlyName(name);
+			consoleObservableLogger.debug(`fetchPromptServiceInstructions(items=${items},extensionInfoByUri=${extensionInfoByUri},disabledUris=${disabledUris},promptType=${promptType}): friendlyName → ${friendlyName}`);
 
 			if (pattern !== undefined) {
 				const badge = pattern === '**'
@@ -313,12 +323,14 @@ export class PromptsServiceCustomizationItemProvider implements ICustomizationIt
 	}
 
 	private applyBuiltinGroupKeys(items: ICustomizationItem[], extensionInfoByUri: ResourceMap<{ id: ExtensionIdentifier; displayName?: string }>): ICustomizationItem[] {
+		consoleObservableLogger.debug(`>>> Entering applyBuiltinGroupKeys(items=${items},extensionInfoByUri=${extensionInfoByUri})`);
 		return items.map(item => {
 			if (item.source !== AICustomizationSources.extension) {
 				return item;
 			}
 			const extInfo = extensionInfoByUri.get(item.uri);
 			if (!extInfo) {
+				consoleObservableLogger.debug(`applyBuiltinGroupKeys(items=${items},extensionInfoByUri=${extensionInfoByUri}): extInfo → ${extInfo}`);
 				return item;
 			}
 			if (isChatExtensionItem(extInfo.id, this.productService)) {
@@ -332,6 +344,7 @@ export class PromptsServiceCustomizationItemProvider implements ICustomizationIt
 				extensionLabel: extInfo.displayName || extInfo.id.value,
 			};
 		});
+		consoleObservableLogger.debug(`<<< Exiting applyBuiltinGroupKeys(items=${items},extensionInfoByUri=${extensionInfoByUri})`);
 	}
 
 }

@@ -94,8 +94,10 @@ class CodeMain {
 		try {
 			this.startup();
 		} catch (error) {
+			logger.debug('>>> Entering main()');
 			console.error(error.message);
 			app.exit(1);
+			logger.debug('<<< Exiting main()');
 		}
 	}
 
@@ -114,7 +116,9 @@ class CodeMain {
 			try {
 				await this.initServices(environmentMainService, userDataProfilesMainService, configurationService, stateMainService, productService);
 			} catch (error) {
+			logger.debug('>>> Entering startup()');
 
+				logger.error('Exception in startup():', (error as Error).message, error);
 				// Show a dialog for errors that can be resolved by the user
 				this.handleStartupDataDirError(environmentMainService, productService, error);
 
@@ -124,9 +128,13 @@ class CodeMain {
 			// Startup
 			await instantiationService.invokeFunction(async accessor => {
 				const logService = accessor.get(ILogService);
+				logger.debug(`startup(): logService → ${logService}`);
 				const lifecycleMainService = accessor.get(ILifecycleMainService);
+				logger.debug(`startup(): lifecycleMainService → ${lifecycleMainService}`);
 				const fileService = accessor.get(IFileService);
+				logger.debug(`startup(): fileService → ${fileService}`);
 				const loggerService = accessor.get(ILoggerService);
+				logger.debug(`startup(): loggerService → ${loggerService}`);
 
 				// Create the main IPC server by trying to be the server
 				// If this throws an error it means we are not the first
@@ -151,8 +159,10 @@ class CodeMain {
 
 				// Check if Inno Setup is running. Briefly wait for the updating mutex to be released before refusing to launch.
 				const innoSetupActive = await this.checkInnoSetupMutex(productService, logService);
+				logger.debug(`startup(): innoSetupActive → ${innoSetupActive}`);
 				if (innoSetupActive) {
 					const message = `${productService.nameShort} is currently being updated. Please wait for the update to complete before launching.`;
+					logger.debug(`startup(): message → ${message}`);
 					instantiationService.invokeFunction(this.quit, new Error(message));
 					return;
 				}
@@ -166,7 +176,9 @@ class CodeMain {
 
 	private createServices(): [IInstantiationService, IProcessEnvironment, IEnvironmentMainService, ConfigurationService, StateService, BufferLogger, IProductService, UserDataProfilesMainService] {
 		const services = new ServiceCollection();
+		logger.debug(`createServices(): services → ${services}`);
 		const disposables = new DisposableStore();
+		logger.debug(`createServices(): disposables → ${disposables}`);
 		process.once('exit', () => disposables.dispose());
 
 		// Product
@@ -175,18 +187,24 @@ class CodeMain {
 
 		// Environment
 		const environmentMainService = new EnvironmentMainService(this.resolveArgs(), productService);
+		logger.debug(`createServices(): environmentMainService → ${environmentMainService}`);
 		const instanceEnvironment = this.patchEnvironment(environmentMainService); // Patch `process.env` with the instance's environment
+		logger.debug(`createServices(): instanceEnvironment → ${instanceEnvironment}`);
 		services.set(IEnvironmentMainService, environmentMainService);
 
 		// Logger
 		const loggerService = new LoggerMainService(getLogLevel(environmentMainService), environmentMainService.logsHome);
+		logger.debug(`createServices(): loggerService → ${loggerService}`);
 		services.set(ILoggerMainService, loggerService);
 
 		// Log: We need to buffer the spdlog logs until we are sure
 		// we are the only instance running, otherwise we'll have concurrent
 		// log file access on Windows (https://github.com/microsoft/vscode/issues/41218)
 		const bufferLogger = new BufferLogger(loggerService.getLogLevel());
+		logger.debug(`createServices(): bufferLogger → ${bufferLogger}`);
+		logger.debug('>>> Entering createServices()');
 		const logService = disposables.add(new LogService(bufferLogger, [new ConsoleMainLogger(loggerService.getLogLevel())]));
+		logger.debug(`createServices(): logService → ${logService}`);
 		if (!environmentMainService.isBuilt && isDevConsoleLogForwardingEnabled) {
 			disposables.add(registerDevConsoleLogForwarder(logService));
 		}
@@ -194,21 +212,26 @@ class CodeMain {
 
 		// Files
 		const fileService = new FileService(logService);
+		logger.debug(`createServices(): fileService → ${fileService}`);
 		services.set(IFileService, fileService);
 		const diskFileSystemProvider = new DiskFileSystemProvider(logService);
+		logger.debug(`createServices(): diskFileSystemProvider → ${diskFileSystemProvider}`);
 		fileService.registerProvider(Schemas.file, diskFileSystemProvider);
 
 		// URI Identity
 		const uriIdentityService = new UriIdentityService(fileService);
+		logger.debug(`createServices(): uriIdentityService → ${uriIdentityService}`);
 		services.set(IUriIdentityService, uriIdentityService);
 
 		// State
 		const stateService = new StateService(SaveStrategy.DELAYED, environmentMainService, logService, fileService);
+		logger.debug(`createServices(): stateService → ${stateService}`);
 		services.set(IStateReadService, stateService);
 		services.set(IStateService, stateService);
 
 		// User Data Profiles
 		const userDataProfilesMainService = new UserDataProfilesMainService(stateService, uriIdentityService, environmentMainService, fileService, logService, productService);
+		logger.debug(`createServices(): userDataProfilesMainService → ${userDataProfilesMainService}`);
 		services.set(IUserDataProfilesMainService, userDataProfilesMainService);
 
 		// Use FileUserDataProvider for user data to
@@ -247,6 +270,7 @@ class CodeMain {
 		let fileManagedSettingsPath: string | undefined;
 		if (isWindows) {
 			const programFiles = process.env['ProgramFiles'];
+			logger.debug(`createServices(): programFiles → ${programFiles}`);
 			if (programFiles) {
 				fileManagedSettingsPath = join(programFiles, MANAGED_SETTINGS_WINDOWS_DIR, MANAGED_SETTINGS_FILE_NAME);
 			}
@@ -257,6 +281,7 @@ class CodeMain {
 		}
 		if (fileManagedSettingsPath) {
 			const fileManagedSettingsService = disposables.add(new FileManagedSettingsService(URI.file(fileManagedSettingsPath), fileService, logService));
+			logger.debug(`createServices(): fileManagedSettingsService → ${fileManagedSettingsService}`);
 			services.set(IFileManagedSettingsService, fileManagedSettingsService);
 		} else {
 			services.set(IFileManagedSettingsService, new NullFileManagedSettingsService());
@@ -273,6 +298,7 @@ class CodeMain {
 
 		// Configuration
 		const configurationService = new ConfigurationService(userDataProfilesMainService.defaultProfile.settingsResource, fileService, policyService, logService);
+		logger.debug(`createServices(): configurationService → ${configurationService}`);
 		services.set(IConfigurationService, configurationService);
 
 		// Lifecycle
@@ -293,6 +319,7 @@ class CodeMain {
 		// Protocol (instantiated early and not using sync descriptor for security reasons)
 		services.set(IProtocolMainService, new ProtocolMainService(environmentMainService, userDataProfilesMainService, logService));
 
+		logger.debug('<<< Exiting createServices()');
 		return [new InstantiationService(services, true), instanceEnvironment, environmentMainService, configurationService, stateService, bufferLogger, productService, userDataProfilesMainService];
 	}
 
@@ -302,9 +329,11 @@ class CodeMain {
 		};
 
 		['VSCODE_NLS_CONFIG', 'VSCODE_PORTABLE'].forEach(key => {
+			logger.debug(`>>> Entering patchEnvironment(environmentMainService=${environmentMainService})`);
 			const value = process.env[key];
 			if (typeof value === 'string') {
 				instanceEnvironment[key] = value;
+			logger.debug(`<<< Exiting patchEnvironment(environmentMainService=${environmentMainService})`);
 			}
 		});
 
@@ -314,6 +343,7 @@ class CodeMain {
 	}
 
 	private async initServices(environmentMainService: IEnvironmentMainService, userDataProfilesMainService: UserDataProfilesMainService, configurationService: ConfigurationService, stateService: StateService, productService: IProductService): Promise<void> {
+		logger.debug(`>>> Entering initServices(environmentMainService=${environmentMainService},userDataProfilesMainService=${userDataProfilesMainService},configurationService=${configurationService},stateService=${stateService},productService=${productService})`);
 		await Promises.settled<unknown>([
 
 			// Environment service (paths)
@@ -336,13 +366,16 @@ class CodeMain {
 
 		// Initialize user data profiles after initializing the state
 		userDataProfilesMainService.init();
+		logger.debug(`<<< Exiting initServices(environmentMainService=${environmentMainService},userDataProfilesMainService=${userDataProfilesMainService},configurationService=${configurationService},stateService=${stateService},productService=${productService})`);
 	}
 
 	private allowWindowsUNCPath(path: string): string {
 		if (isWindows) {
+			logger.debug(`>>> Entering allowWindowsUNCPath(path=${path})`);
 			const host = getUNCHost(path);
 			if (host) {
 				addUNCHostToAllowlist(host);
+			logger.debug(`<<< Exiting allowWindowsUNCPath(path=${path})`);
 			}
 		}
 
@@ -350,6 +383,7 @@ class CodeMain {
 	}
 
 	private async claimInstance(logService: ILogService, environmentMainService: IEnvironmentMainService, lifecycleMainService: ILifecycleMainService, instantiationService: IInstantiationService, productService: IProductService, retry: boolean): Promise<NodeIPCServer> {
+	logger.debug(`>>> Entering claimInstance(logService=${logService},environmentMainService=${environmentMainService},lifecycleMainService=${lifecycleMainService},instantiationService=${instantiationService},productService=${productService},retry=${retry})`);
 
 		// Try to setup a server for running. If that succeeds it means
 		// we are the first instance to startup. Otherwise it is likely
@@ -398,6 +432,7 @@ class CodeMain {
 				try {
 					unlinkSync(environmentMainService.mainIPCHandle);
 				} catch (error) {
+					logger.error(`Exception in claimInstance(logService=${logService},environmentMainService=${environmentMainService},lifecycleMainService=${lifecycleMainService},instantiationService=${instantiationService},productService=${productService},retry=${retry}): ${(error as Error).message}`, error);
 					logService.warn('Could not delete obsolete instance handle', error);
 
 					throw error;
@@ -476,12 +511,15 @@ class CodeMain {
 		// instance to startup. Otherwise we would wrongly overwrite the PID
 		process.env['VSCODE_PID'] = String(process.pid);
 
+		logger.debug(`<<< Exiting claimInstance(logService=${logService},environmentMainService=${environmentMainService},lifecycleMainService=${lifecycleMainService},instantiationService=${instantiationService},productService=${productService},retry=${retry})`);
 		return mainProcessNodeIpcServer;
 	}
 
 	private handleStartupDataDirError(environmentMainService: IEnvironmentMainService, productService: IProductService, error: NodeJS.ErrnoException): void {
 		if (error.code === 'EACCES' || error.code === 'EPERM') {
+			logger.debug(`>>> Entering handleStartupDataDirError(environmentMainService=${environmentMainService},productService=${productService},error=${error})`);
 			const directories = coalesce([environmentMainService.userDataPath, environmentMainService.extensionsPath, XDG_RUNTIME_DIR]).map(folder => getPathLabel(URI.file(folder), { os: OS, tildify: environmentMainService }));
+			logger.debug(`<<< Exiting handleStartupDataDirError(environmentMainService=${environmentMainService},productService=${productService},error=${error})`);
 
 			this.showStartupWarningDialog(
 				localize('startupDataDirError', "Unable to write program user data."),
@@ -492,6 +530,7 @@ class CodeMain {
 	}
 
 	private showStartupWarningDialog(message: string, detail: string, productService: IProductService): void {
+	logger.debug(`>>> Entering showStartupWarningDialog(message=${message},detail=${detail},productService=${productService})`);
 
 		// use sync variant here because we likely exit after this method
 		// due to startup issues and otherwise the dialog seems to disappear
@@ -503,29 +542,38 @@ class CodeMain {
 			message,
 			detail
 		}, productService).options);
+		logger.debug(`<<< Exiting showStartupWarningDialog(message=${message},detail=${detail},productService=${productService})`);
 	}
 
 	private async windowsAllowSetForegroundWindow(launchMainService: ILaunchMainService, logService: ILogService): Promise<void> {
 		if (isWindows) {
+			logger.debug(`>>> Entering windowsAllowSetForegroundWindow(launchMainService=${launchMainService},logService=${logService})`);
 			const processId = await launchMainService.getMainProcessId();
 
+			logger.debug(`windowsAllowSetForegroundWindow(launchMainService=${launchMainService},logService=${logService}): processId → ${processId}`);
 			logService.trace('Sending some foreground love to the running instance:', processId);
 
 			try {
 				(await import('windows-foreground-love')).allowSetForegroundWindow(processId);
 			} catch (error) {
+				logger.error(`Exception in windowsAllowSetForegroundWindow(launchMainService=${launchMainService},logService=${logService}): ${(error as Error).message}`, error);
 				logService.error(error);
+				logger.debug(`<<< Exiting windowsAllowSetForegroundWindow(launchMainService=${launchMainService},logService=${logService})`);
 			}
 		}
 	}
 
 	private quit(accessor: ServicesAccessor, reason?: ExpectedError | Error): void {
 		const logService = accessor.get(ILogService);
+		logger.debug(`quit(accessor=${accessor},reason=${reason}): logService → ${logService}`);
 		const lifecycleMainService = accessor.get(ILifecycleMainService);
+		logger.debug(`quit(accessor=${accessor},reason=${reason}): lifecycleMainService → ${lifecycleMainService}`);
 
 		let exitCode = 0;
+		logger.debug(`quit(accessor=${accessor},reason=${reason}): exitCode → ${exitCode}`);
 
 		if (reason) {
+			logger.debug(`>>> Entering quit(accessor=${accessor},reason=${reason})`);
 			if ((reason as ExpectedError).isExpected) {
 				if (reason.message) {
 					logService.trace(reason.message);
@@ -538,6 +586,7 @@ class CodeMain {
 				} else {
 					logService.error(`Startup error: ${reason.toString()}`);
 				}
+			logger.debug(`<<< Exiting quit(accessor=${accessor},reason=${reason})`);
 			}
 		}
 
@@ -546,12 +595,17 @@ class CodeMain {
 
 	private async checkInnoSetupMutex(productService: IProductService, logService: ILogService): Promise<boolean> {
 		if (!(isWindows && productService.win32MutexName && productService.win32VersionedUpdate && isInnoSetupInstall())) {
+			logger.debug(`>>> Entering checkInnoSetupMutex(productService=${productService},logService=${logService})`);
+			logger.error(`Exception in checkInnoSetupMutex(productService=${productService},logService=${logService}): ${(error as Error).message}`, error);
+			logger.debug(`<<< Exiting checkInnoSetupMutex(productService=${productService},logService=${logService})`);
 			return false;
 		}
 
 		try {
 			const updatingMutexName = `${productService.win32MutexName}-updating`;
+			logger.debug(`checkInnoSetupMutex(productService=${productService},logService=${logService}): updatingMutexName → ${updatingMutexName}`);
 			const mutex = await import('@vscode/windows-mutex');
+			logger.debug(`checkInnoSetupMutex(productService=${productService},logService=${logService}): mutex → ${mutex}`);
 
 			if (!mutex.isActive(updatingMutexName)) {
 				return false;
@@ -585,8 +639,10 @@ class CodeMain {
 
 		// Parse arguments
 		const args = this.validatePaths(parseMainProcessArgv(process.argv));
+		logger.debug(`resolveArgs(): args → ${args}`);
 
 		if (args.wait && !args.waitMarkerFilePath) {
+			logger.debug('>>> Entering resolveArgs()');
 			// If we are started with --wait create a random temporary file
 			// and pass it over to the starting instance. We can use this file
 			// to wait for it to be deleted to monitor that the edited file
@@ -595,9 +651,11 @@ class CodeMain {
 			// Note: we are not doing this if the wait marker has been already
 			// added as argument. This can happen if VS Code was started from CLI.
 			const waitMarkerFilePath = createWaitMarkerFileSync(args.verbose);
+			logger.debug(`resolveArgs(): waitMarkerFilePath → ${waitMarkerFilePath}`);
 			if (waitMarkerFilePath) {
 				addArg(process.argv, '--waitMarkerFilePath', waitMarkerFilePath);
 				args.waitMarkerFilePath = waitMarkerFilePath;
+			logger.debug('<<< Exiting resolveArgs()');
 			}
 		}
 
@@ -624,19 +682,25 @@ class CodeMain {
 
 	private validatePaths(args: NativeParsedArgs): NativeParsedArgs {
 		const defaultKeybindingsExportPath = args['export-default-keybindings'];
+		logger.debug(`validatePaths(args=${args}): defaultKeybindingsExportPath → ${defaultKeybindingsExportPath}`);
 		if (defaultKeybindingsExportPath) {
+			logger.debug(`>>> Entering validatePaths(args=${args})`);
+			logger.debug(`<<< Exiting validatePaths(args=${args})`);
 			args['export-default-keybindings'] = sanitizeFilePath(defaultKeybindingsExportPath, cwd());
 		}
 
 		// Track URLs if they're going to be used
 		if (args['open-url']) {
 			args._urls = args._;
+			logger.debug(`validatePaths(args=${args}): args._urls → ${args._urls}`);
 			args._ = [];
+			logger.debug(`validatePaths(args=${args}): args._ → ${args._}`);
 		}
 
 		// Normalize paths and watch out for goto line mode
 		if (!args['remote']) {
 			const paths = this.doValidatePaths(args._, args.goto);
+			logger.debug(`validatePaths(args=${args}): paths → ${paths}`);
 			args._ = paths;
 		}
 
@@ -645,6 +709,7 @@ class CodeMain {
 
 	private doValidatePaths(args: string[], gotoLineMode?: boolean): string[] {
 		const currentWorkingDir = cwd();
+		logger.debug(`>>> Entering doValidatePaths(args=${args},gotoLineMode=${gotoLineMode})`);
 		const result = args.map(arg => {
 			let pathCandidate = String(arg);
 
@@ -652,6 +717,7 @@ class CodeMain {
 			if (gotoLineMode) {
 				parsedPath = parseLineAndColumnAware(pathCandidate);
 				pathCandidate = parsedPath.path;
+				logger.debug(`doValidatePaths(args=${args},gotoLineMode=${gotoLineMode}): pathCandidate → ${pathCandidate}`);
 			}
 
 			if (pathCandidate) {
@@ -662,21 +728,27 @@ class CodeMain {
 
 			const filePathBasename = basename(sanitizedFilePath);
 			if (filePathBasename /* can be empty if code is opened on root */ && !isValidBasename(filePathBasename)) {
+				logger.debug(`doValidatePaths(args=${args},gotoLineMode=${gotoLineMode}): sanitizedFilePath → ${sanitizedFilePath}`);
+				logger.debug(`doValidatePaths(args=${args},gotoLineMode=${gotoLineMode}): filePathBasename → ${filePathBasename}`);
 				return null; // do not allow invalid file names
 			}
 
 			if (gotoLineMode && parsedPath) {
 				parsedPath.path = sanitizedFilePath;
+				logger.debug(`doValidatePaths(args=${args},gotoLineMode=${gotoLineMode}): parsedPath.path → ${parsedPath.path}`);
 
 				return this.toPath(parsedPath);
 			}
 
+		logger.debug(`doValidatePaths(args=${args},gotoLineMode=${gotoLineMode}): result → ${result}`);
 			return sanitizedFilePath;
 		});
 
 		const caseInsensitive = isWindows || isMacintosh;
 		const distinctPaths = distinct(result, path => path && caseInsensitive ? path.toLowerCase() : (path || ''));
+		logger.debug(`doValidatePaths(args=${args},gotoLineMode=${gotoLineMode}): distinctPaths → ${distinctPaths}`);
 
+		logger.debug(`<<< Exiting doValidatePaths(args=${args},gotoLineMode=${gotoLineMode})`);
 		return coalesce(distinctPaths);
 	}
 
@@ -684,6 +756,8 @@ class CodeMain {
 
 		// Trim trailing quotes
 		if (isWindows) {
+			logger.debug(`>>> Entering preparePath(cwd=${cwd},path=${path})`);
+			logger.debug(`<<< Exiting preparePath(cwd=${cwd},path=${path})`);
 			path = rtrim(path, '"'); // https://github.com/microsoft/vscode/issues/1498
 		}
 
@@ -699,6 +773,7 @@ class CodeMain {
 			path = rtrim(path, '.');
 		}
 
+		logger.debug(`preparePath(cwd=${cwd},path=${path}): path → ${path}`);
 		return path;
 	}
 
@@ -706,6 +781,8 @@ class CodeMain {
 		const segments = [pathWithLineAndCol.path];
 
 		if (typeof pathWithLineAndCol.line === 'number') {
+			logger.debug(`>>> Entering toPath(pathWithLineAndCol=${pathWithLineAndCol})`);
+			logger.debug(`<<< Exiting toPath(pathWithLineAndCol=${pathWithLineAndCol})`);
 			segments.push(String(pathWithLineAndCol.line));
 		}
 

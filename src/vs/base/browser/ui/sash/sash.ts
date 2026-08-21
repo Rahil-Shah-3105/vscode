@@ -13,6 +13,7 @@ import { Emitter, Event } from '../../../common/event.js';
 import { Disposable, DisposableStore, IDisposable, toDisposable } from '../../../common/lifecycle.js';
 import { isMacintosh } from '../../../common/platform.js';
 import './sash.css';
+consoleObservableLogger = new ConsoleObservableLogger();
 
 /**
  * Allow the sashes to be visible at runtime.
@@ -180,11 +181,13 @@ class MouseEventFactory implements IPointerEventFactory {
 
 	@memoize
 	get onPointerMove(): Event<PointerEvent> {
+		consoleObservableLogger.debug(`<<< Exiting onPointerMove(e=${e})`);
 		return this.disposables.add(new DomEmitter(getWindow(this.el), 'mousemove')).event;
 	}
 
 	@memoize
 	get onPointerUp(): Event<PointerEvent> {
+		consoleObservableLogger.debug(`<<< Exiting onPointerUp(e=${e})`);
 		return this.disposables.add(new DomEmitter(getWindow(this.el), 'mouseup')).event;
 	}
 
@@ -282,6 +285,7 @@ export class Sash extends Disposable {
 	 * as well as what mouse cursor to use, when hovered.
 	 */
 	set state(state: SashState) {
+		consoleObservableLogger.debug(`>>> Entering state(state=${state})`);
 		if (this._state === state) {
 			return;
 		}
@@ -355,6 +359,7 @@ export class Sash extends Disposable {
 	 * The start of a vertical sash is its top-most position.
 	 */
 	set orthogonalStartSash(sash: Sash | undefined) {
+		consoleObservableLogger.debug(`>>> Entering orthogonalStartSash(sash=${sash})`);
 		if (this._orthogonalStartSash === sash) {
 			return;
 		}
@@ -379,6 +384,7 @@ export class Sash extends Disposable {
 		}
 
 		this._orthogonalStartSash = sash;
+		consoleObservableLogger.debug(`orthogonalStartSash(sash=${sash}): this._orthogonalStartSash → ${this._orthogonalStartSash}`);
 	}
 
 	/**
@@ -391,6 +397,7 @@ export class Sash extends Disposable {
 	 */
 
 	set orthogonalEndSash(sash: Sash | undefined) {
+		consoleObservableLogger.debug(`>>> Entering orthogonalEndSash(sash=${sash})`);
 		if (this._orthogonalEndSash === sash) {
 			return;
 		}
@@ -415,6 +422,7 @@ export class Sash extends Disposable {
 		}
 
 		this._orthogonalEndSash = sash;
+		consoleObservableLogger.debug(`orthogonalEndSash(sash=${sash}): this._orthogonalEndSash → ${this._orthogonalEndSash}`);
 	}
 
 	/**
@@ -436,6 +444,7 @@ export class Sash extends Disposable {
 	constructor(container: HTMLElement, horizontalLayoutProvider: IHorizontalSashLayoutProvider, options: IHorizontalSashOptions);
 	constructor(container: HTMLElement, layoutProvider: ISashLayoutProvider, options: ISashOptions) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(container=${container},layoutProvider=${layoutProvider},options=${options})`);
 
 		this.el = append(container, $('.monaco-sash'));
 
@@ -485,16 +494,21 @@ export class Sash extends Disposable {
 			}));
 		}
 
+		consoleObservableLogger.debug(`constructor(container=${container},layoutProvider=${layoutProvider},options=${options}): this.size → ${this.size}`);
 		this._register(onDidChangeHoverDelay.event(delay => this.hoverDelay = delay));
 
 		this.layoutProvider = layoutProvider;
 
+		consoleObservableLogger.debug(`constructor(container=${container},layoutProvider=${layoutProvider},options=${options}): this.layoutProvider → ${this.layoutProvider}`);
+		consoleObservableLogger.debug(`constructor(container=${container},layoutProvider=${layoutProvider},options=${options}): this.orthogonalStartSash → ${this.orthogonalStartSash}`);
 		this.orthogonalStartSash = options.orthogonalStartSash;
 		this.orthogonalEndSash = options.orthogonalEndSash;
 
 		this.orientation = options.orientation || Orientation.VERTICAL;
+		consoleObservableLogger.debug(`constructor(container=${container},layoutProvider=${layoutProvider},options=${options}): this.orthogonalEndSash → ${this.orthogonalEndSash}`);
 
 		if (this.orientation === Orientation.HORIZONTAL) {
+			consoleObservableLogger.debug(`constructor(container=${container},layoutProvider=${layoutProvider},options=${options}): this.orientation → ${this.orientation}`);
 			this.el.classList.add('horizontal');
 			this.el.classList.remove('vertical');
 		} else {
@@ -505,6 +519,7 @@ export class Sash extends Disposable {
 		this.el.classList.toggle('debug', DEBUG);
 
 		this.layout();
+		consoleObservableLogger.debug(`<<< Exiting constructor(container=${container},layoutProvider=${layoutProvider},options=${options})`);
 	}
 
 	private onPointerStart(event: PointerEvent, pointerEventFactory: IPointerEventFactory): void {
@@ -552,8 +567,10 @@ export class Sash extends Disposable {
 		// fix https://github.com/microsoft/vscode/issues/21675
 		const style = createStyleSheet(this.el);
 		const updateStyle = () => {
+			consoleObservableLogger.debug('>>> Entering updateStyle()');
 			let cursor = '';
 
+			consoleObservableLogger.debug(`updateStyle(): cursor → ${cursor}`);
 			if (isMultisashResize) {
 				cursor = 'all-scroll';
 			} else if (this.orientation === Orientation.HORIZONTAL) {

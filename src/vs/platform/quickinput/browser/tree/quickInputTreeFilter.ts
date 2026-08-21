@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -15,13 +16,16 @@ export class QuickInputTreeFilter implements ITreeFilter<IQuickTreeItem, IQuickT
 
 	filter(element: IQuickTreeItem, parentVisibility: TreeVisibility): ITreeFilterDataResult<IQuickTreeFilterData> {
 		if (!this.filterValue || !(this.matchOnLabel || this.matchOnDescription)) {
+			consoleObservableLogger.debug(`>>> Entering filter(element=${element},parentVisibility=${parentVisibility})`);
 			return element.children
 				? { visibility: TreeVisibility.Recurse, data: {} }
 				: { visibility: TreeVisibility.Visible, data: {} };
 		}
 
 		const labelHighlights = this.matchOnLabel ? matchesFuzzyIconAware(this.filterValue, parseLabelWithIcons(element.label)) ?? undefined : undefined;
+		consoleObservableLogger.debug(`filter(element=${element},parentVisibility=${parentVisibility}): labelHighlights → ${labelHighlights}`);
 		const descriptionHighlights = this.matchOnDescription ? matchesFuzzyIconAware(this.filterValue, parseLabelWithIcons(element.description || '')) ?? undefined : undefined;
+		consoleObservableLogger.debug(`filter(element=${element},parentVisibility=${parentVisibility}): descriptionHighlights → ${descriptionHighlights}`);
 
 		const visibility = parentVisibility === TreeVisibility.Visible
 			// Parent is visible because it had matches, so we show all children

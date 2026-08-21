@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import * as DOM from '../../../../../base/browser/dom.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { CancelablePromise, createCancelablePromise } from '../../../../../base/common/async.js';
 import { Disposable, DisposableStore, MutableDisposable } from '../../../../../base/common/lifecycle.js';
 import { CodeEditorWidget } from '../../../../../editor/browser/widget/codeEditor/codeEditorWidget.js';
@@ -42,12 +43,16 @@ export class NotebookCellEditorPool extends Disposable {
 	}
 
 	private _initializeEditor(cell: ICellViewModel) {
+		consoleObservableLogger.debug(`>>> Entering _initializeEditor(cell=${cell})`);
 		this._editorContextKeyService = this._register(this.contextKeyServiceProvider(this._focusedEditorDOM));
 
 		const editorContainer = DOM.prepend(this._focusedEditorDOM, DOM.$('.cell-editor-container'));
+		consoleObservableLogger.debug(`_initializeEditor(cell=${cell}): editorContainer → ${editorContainer}`);
 		const editorInstaService = this._register(this._instantiationService.createChild(new ServiceCollection([IContextKeyService, this._editorContextKeyService])));
 		EditorContextKeys.inCompositeEditor.bindTo(this._editorContextKeyService).set(true);
+		consoleObservableLogger.debug(`_initializeEditor(cell=${cell}): editorInstaService → ${editorInstaService}`);
 		const editorOptions = new CellEditorOptions(this.notebookEditor.getBaseCellEditorOptions(cell.language), this.notebookEditor.notebookOptions, this._configurationService);
+		consoleObservableLogger.debug(`<<< Exiting _initializeEditor(cell=${cell})`);
 
 		this._editor = this._register(editorInstaService.createInstance(CodeEditorWidget, editorContainer, {
 			...editorOptions.getDefaultValue(),
@@ -67,10 +72,13 @@ export class NotebookCellEditorPool extends Disposable {
 		}));
 		editorOptions.dispose();
 		this._isInitialized = true;
+		consoleObservableLogger.debug(`_initializeEditor(cell=${cell}): this._isInitialized → ${this._isInitialized}`);
 	}
 
 	preserveFocusedEditor(cell: ICellViewModel): void {
 		if (!this._isInitialized) {
+			consoleObservableLogger.debug(`>>> Entering preserveFocusedEditor(cell=${cell})`);
+			consoleObservableLogger.debug(`<<< Exiting preserveFocusedEditor(cell=${cell})`);
 			this._initializeEditor(cell);
 		}
 
@@ -92,14 +100,18 @@ export class NotebookCellEditorPool extends Disposable {
 			this._editor.focus();
 
 			const _update = () => {
+				consoleObservableLogger.debug('>>> Entering _update()');
 				const editorSelections = this._editor.getSelections();
+				consoleObservableLogger.debug(`preserveFocusedEditor(cell=${cell}): editorDisposable → ${editorDisposable}`);
 				if (editorSelections) {
+					consoleObservableLogger.debug(`_update(): editorSelections → ${editorSelections}`);
 					cell.setSelections(editorSelections);
 				}
 
 				this.notebookEditor.revealInView(cell);
 				this._editor.setModel(null);
 				ref.dispose();
+				consoleObservableLogger.debug('<<< Exiting _update()');
 			};
 
 			editorDisposable.add(this._editor.onDidChangeModelContent((e) => {
@@ -129,9 +141,12 @@ export class NotebookCellEditorPool extends Disposable {
 	}
 
 	override dispose() {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		this._isDisposed = true;
 		this._focusEditorCancellablePromise?.cancel();
 
+		consoleObservableLogger.debug(`dispose(): this._isDisposed → ${this._isDisposed}`);
 		super.dispose();
+		consoleObservableLogger.debug('<<< Exiting dispose()');
 	}
 }

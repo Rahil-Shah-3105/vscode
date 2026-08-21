@@ -4,8 +4,11 @@
  *--------------------------------------------------------------------------------------------*/
 
 import * as vscode from 'vscode';
+import logger from "../utils/logger.js";
 import { activateEmmetExtension } from '../emmetCommon';
 
 export function activate(context: vscode.ExtensionContext) {
+	logger.debug(`>>> Entering activate(context=${context})`);
 	activateEmmetExtension(context);
+	logger.debug(`<<< Exiting activate(context=${context})`);
 }

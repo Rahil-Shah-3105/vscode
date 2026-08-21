@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -36,6 +37,8 @@ export interface IResourceLabelProps {
 
 function toResource(props: IResourceLabelProps | undefined): URI | undefined {
 	if (!props?.resource) {
+		consoleObservableLogger.debug(`>>> Entering toResource(props=${props})`);
+		consoleObservableLogger.debug(`<<< Exiting toResource(props=${props})`);
 		return undefined;
 	}
 
@@ -151,6 +154,8 @@ export class ResourceLabels extends Disposable {
 
 		// notify when visibility changes
 		this._register(container.onDidChangeVisibility(visible => {
+			consoleObservableLogger.debug(`>>> Entering registerListeners(container=${container})`);
+			consoleObservableLogger.debug(`<<< Exiting registerListeners(container=${container})`);
 			this.widgets.forEach(widget => widget.notifyVisibilityChanged(visible));
 		}));
 
@@ -183,6 +188,7 @@ export class ResourceLabels extends Disposable {
 		// notify when file decoration changes
 		this._register(this.decorationsService.onDidChangeDecorations(e => {
 			let notifyDidChangeDecorations = false;
+			consoleObservableLogger.debug(`registerListeners(container=${container}): notifyDidChangeDecorations → ${notifyDidChangeDecorations}`);
 			this.widgets.forEach(widget => {
 				if (widget.notifyFileDecorationsChanges(e)) {
 					notifyDidChangeDecorations = true;
@@ -216,11 +222,15 @@ export class ResourceLabels extends Disposable {
 	}
 
 	get(index: number): IResourceLabel {
+		consoleObservableLogger.debug(`>>> Entering get(index=${index})`);
+		consoleObservableLogger.debug(`<<< Exiting get(index=${index})`);
 		return this.labels[index];
 	}
 
 	create(container: HTMLElement, options?: IIconLabelCreationOptions): IResourceLabel {
+		consoleObservableLogger.debug(`>>> Entering create(container=${container},options=${options})`);
 		const widget = this.instantiationService.createInstance(ResourceLabelWidget, container, options);
+		consoleObservableLogger.debug(`create(container=${container},options=${options}): widget → ${widget}`);
 
 		// Only expose a handle to the outside
 		const label: IResourceLabel = {
@@ -243,7 +253,9 @@ export class ResourceLabels extends Disposable {
 	private disposeWidget(widget: ResourceLabelWidget): void {
 		const index = this.widgets.indexOf(widget);
 		if (index > -1) {
+			consoleObservableLogger.debug(`>>> Entering disposeWidget(widget=${widget})`);
 			this.widgets.splice(index, 1);
+			consoleObservableLogger.debug(`<<< Exiting disposeWidget(widget=${widget})`);
 			this.labels.splice(index, 1);
 		}
 
@@ -251,14 +263,23 @@ export class ResourceLabels extends Disposable {
 	}
 
 	clear(): void {
+		consoleObservableLogger.debug('>>> Entering clear()');
 		this.widgets = dispose(this.widgets);
 		this.labels = [];
+		consoleObservableLogger.debug(`clear(): this.computedLanguageId → ${this.computedLanguageId}`);
+		consoleObservableLogger.debug(`clear(): this.label → ${this.label}`);
+		consoleObservableLogger.debug(`clear(): this.options → ${this.options}`);
 	}
 
 	override dispose(): void {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		super.dispose();
 
 		this.clear();
+		consoleObservableLogger.debug('<<< Exiting dispose()');
+		consoleObservableLogger.debug(`dispose(): this.label → ${this.label}`);
+		consoleObservableLogger.debug(`dispose(): this.options → ${this.options}`);
+		consoleObservableLogger.debug(`dispose(): this.computedWorkspaceFolderLabel → ${this.computedWorkspaceFolderLabel}`);
 	}
 }
 
@@ -328,8 +349,10 @@ class ResourceLabelWidget extends IconLabel {
 
 	notifyVisibilityChanged(visible: boolean): void {
 		if (visible === this.isHidden) {
+			consoleObservableLogger.debug(`>>> Entering notifyVisibilityChanged(visible=${visible})`);
 			this.isHidden = !visible;
 
+			consoleObservableLogger.debug(`notifyVisibilityChanged(visible=${visible}): this.isHidden → ${this.isHidden}`);
 			if (visible && this.needsRedraw) {
 				this.render({
 					updateIcon: this.needsRedraw === Redraw.Full,
@@ -337,21 +360,28 @@ class ResourceLabelWidget extends IconLabel {
 				});
 
 				this.needsRedraw = undefined;
+				consoleObservableLogger.debug(`<<< Exiting notifyVisibilityChanged(visible=${visible})`);
 			}
 		}
 	}
 
 	notifyModelLanguageChanged(model: ITextModel): void {
+		consoleObservableLogger.debug(`>>> Entering notifyModelLanguageChanged(model=${model})`);
 		this.handleModelEvent(model);
+		consoleObservableLogger.debug(`<<< Exiting notifyModelLanguageChanged(model=${model})`);
 	}
 
 	notifyModelAdded(model: ITextModel): void {
+		consoleObservableLogger.debug(`>>> Entering notifyModelAdded(model=${model})`);
 		this.handleModelEvent(model);
+		consoleObservableLogger.debug(`<<< Exiting notifyModelAdded(model=${model})`);
 	}
 
 	private handleModelEvent(model: ITextModel): void {
 		const resource = toResource(this.label);
+		consoleObservableLogger.debug(`handleModelEvent(model=${model}): resource → ${resource}`);
 		if (!resource) {
+			consoleObservableLogger.debug(`>>> Entering handleModelEvent(model=${model})`);
 			return; // only update if resource exists
 		}
 
@@ -365,10 +395,13 @@ class ResourceLabelWidget extends IconLabel {
 
 	notifyFileDecorationsChanges(e: IResourceDecorationChangeEvent): boolean {
 		if (!this.options) {
+			consoleObservableLogger.debug(`>>> Entering notifyFileDecorationsChanges(e=${e})`);
+			consoleObservableLogger.debug(`<<< Exiting notifyFileDecorationsChanges(e=${e})`);
 			return false;
 		}
 
 		const resource = toResource(this.label);
+		consoleObservableLogger.debug(`notifyFileDecorationsChanges(e=${e}): resource → ${resource}`);
 		if (!resource) {
 			return false;
 		}
@@ -381,34 +414,47 @@ class ResourceLabelWidget extends IconLabel {
 	}
 
 	notifyExtensionsRegistered(): void {
+		consoleObservableLogger.debug('>>> Entering notifyExtensionsRegistered()');
 		this.render({ updateIcon: true, updateDecoration: false });
+		consoleObservableLogger.debug('<<< Exiting notifyExtensionsRegistered()');
 	}
 
 	notifyThemeChange(): void {
+		consoleObservableLogger.debug('>>> Entering notifyThemeChange()');
 		this.render({ updateIcon: false, updateDecoration: false });
+		consoleObservableLogger.debug('<<< Exiting notifyThemeChange()');
 	}
 
 	notifyFileAssociationsChange(): void {
+		consoleObservableLogger.debug('>>> Entering notifyFileAssociationsChange()');
 		this.render({ updateIcon: true, updateDecoration: false });
+		consoleObservableLogger.debug('<<< Exiting notifyFileAssociationsChange()');
 	}
 
 	notifyFormattersChange(scheme: string): void {
 		if (toResource(this.label)?.scheme === scheme) {
+			consoleObservableLogger.debug(`>>> Entering notifyFormattersChange(scheme=${scheme})`);
 			this.render({ updateIcon: false, updateDecoration: false });
+			consoleObservableLogger.debug(`<<< Exiting notifyFormattersChange(scheme=${scheme})`);
 		}
 	}
 
 	notifyUntitledLabelChange(resource: URI): void {
 		if (isEqual(resource, toResource(this.label))) {
+			consoleObservableLogger.debug(`>>> Entering notifyUntitledLabelChange(resource=${resource})`);
 			this.render({ updateIcon: false, updateDecoration: false });
+			consoleObservableLogger.debug(`<<< Exiting notifyUntitledLabelChange(resource=${resource})`);
 		}
 	}
 
 	notifyWorkspaceFoldersChange(): void {
 		if (typeof this.computedWorkspaceFolderLabel === 'string') {
+			consoleObservableLogger.debug('>>> Entering notifyWorkspaceFoldersChange()');
 			const resource = toResource(this.label);
 			if (URI.isUri(resource) && this.label?.name === this.computedWorkspaceFolderLabel) {
+				consoleObservableLogger.debug(`notifyWorkspaceFoldersChange(): resource → ${resource}`);
 				this.setFile(resource, this.options);
+				consoleObservableLogger.debug('<<< Exiting notifyWorkspaceFoldersChange()');
 			}
 		}
 	}
@@ -417,22 +463,27 @@ class ResourceLabelWidget extends IconLabel {
 		const hideLabel = options?.hideLabel;
 		let name: string | undefined;
 		if (!hideLabel) {
+			consoleObservableLogger.debug(`>>> Entering setFile(resource=${resource},options=${options})`);
 			if (options?.fileKind === FileKind.ROOT_FOLDER) {
 				const workspaceFolder = this.contextService.getWorkspaceFolder(resource);
+				consoleObservableLogger.debug(`setFile(resource=${resource},options=${options}): workspaceFolder → ${workspaceFolder}`);
 				if (workspaceFolder) {
 					name = workspaceFolder.name;
 					this.computedWorkspaceFolderLabel = name;
 				}
 			}
 
+			consoleObservableLogger.debug(`setFile(resource=${resource},options=${options}): this.computedWorkspaceFolderLabel → ${this.computedWorkspaceFolderLabel}`);
 			if (!name) {
 				name = normalizeDriveLetter(basenameOrAuthority(resource));
+			consoleObservableLogger.debug(`<<< Exiting setFile(resource=${resource},options=${options})`);
 			}
 		}
 
 		let description: string | undefined;
 		if (!options?.hidePath) {
 			const descriptionCandidate = this.labelService.getUriLabel(dirname(resource), { relative: true });
+			consoleObservableLogger.debug(`setFile(resource=${resource},options=${options}): descriptionCandidate → ${descriptionCandidate}`);
 			if (descriptionCandidate && descriptionCandidate !== '.') {
 				// omit description if its not significant: a relative path
 				// of '.' just indicates that there is no parent to the path
@@ -446,9 +497,12 @@ class ResourceLabelWidget extends IconLabel {
 
 	setResource(label: IResourceLabelProps, options: IResourceLabelOptions = Object.create(null)): void {
 		const resource = toResource(label);
+		consoleObservableLogger.debug(`setResource(label=${label},options=${options}): resource → ${resource}`);
 		const isSideBySideEditor = label?.resource && !URI.isUri(label.resource);
+		consoleObservableLogger.debug(`setResource(label=${label},options=${options}): isSideBySideEditor → ${isSideBySideEditor}`);
 
 		if (!options.forceLabel && !isSideBySideEditor && resource?.scheme === Schemas.untitled) {
+			consoleObservableLogger.debug(`>>> Entering setResource(label=${label},options=${options})`);
 			// Untitled labels are very dynamic because they may change
 			// whenever the content changes (unless a path is associated).
 			// As such we always ask the actual editor for it's name and
@@ -461,9 +515,11 @@ class ResourceLabelWidget extends IconLabel {
 			// because in that case we expect it to carry a proper label
 			// and description.
 			const untitledModel = this.textFileService.untitled.get(resource);
+			consoleObservableLogger.debug(`setResource(label=${label},options=${options}): untitledModel → ${untitledModel}`);
 			if (untitledModel && !untitledModel.hasAssociatedFilePath) {
 				if (typeof label.name === 'string') {
 					label.name = untitledModel.name;
+					consoleObservableLogger.debug(`setResource(label=${label},options=${options}): label.name → ${label.name}`);
 				}
 
 				if (typeof label.description === 'string') {
@@ -481,6 +537,7 @@ class ResourceLabelWidget extends IconLabel {
 				} else {
 					options.title = untitledTitle;
 				}
+			consoleObservableLogger.debug(`<<< Exiting setResource(label=${label},options=${options})`);
 			}
 		}
 
@@ -501,7 +558,9 @@ class ResourceLabelWidget extends IconLabel {
 
 		if (!options.forceLabel && !isSideBySideEditor && resource?.scheme === Schemas.vscodeNotebookCellOutput) {
 			const notebookDocument = this.notebookDocumentService.getNotebook(resource);
+			consoleObservableLogger.debug(`setResource(label=${label},options=${options}): notebookDocument → ${notebookDocument}`);
 			const outputUriData = extractCellOutputDetails(resource);
+			consoleObservableLogger.debug(`setResource(label=${label},options=${options}): outputUriData → ${outputUriData}`);
 			if (outputUriData?.cellFragment) {
 				if (!outputUriData.notebook) {
 					return;
@@ -511,6 +570,7 @@ class ResourceLabelWidget extends IconLabel {
 					fragment: outputUriData.cellFragment
 				});
 				const cellIndex = notebookDocument?.getCellIndex(cellUri);
+				consoleObservableLogger.debug(`setResource(label=${label},options=${options}): cellIndex → ${cellIndex}`);
 				const outputIndex = outputUriData.outputIndex;
 
 				if (cellIndex !== undefined && outputIndex !== undefined && typeof label.name === 'string') {
@@ -555,11 +615,14 @@ class ResourceLabelWidget extends IconLabel {
 
 		this.label = label;
 		this.options = options;
+		consoleObservableLogger.debug(`setResource(label=${label},options=${options}): this.label → ${this.label}`);
+		consoleObservableLogger.debug(`setResource(label=${label},options=${options}): this.options → ${this.options}`);
 
 		if (hasResourceChanged) {
 			this.computedLanguageId = undefined; // reset computed language since resource changed
 		}
 
+		consoleObservableLogger.debug(`setResource(label=${label},options=${options}): this.computedLanguageId → ${this.computedLanguageId}`);
 		if (hasPathLabelChanged) {
 			this.computedPathLabel = undefined; // reset path label due to resource/path-label change
 		}
@@ -568,20 +631,27 @@ class ResourceLabelWidget extends IconLabel {
 			updateIcon: hasResourceChanged || hasFileKindChanged || hasIconChanged,
 			updateDecoration: hasResourceChanged || hasFileKindChanged
 		});
+		consoleObservableLogger.debug(`setResource(label=${label},options=${options}): this.computedPathLabel → ${this.computedPathLabel}`);
 	}
 
 	private hasFileKindChanged(newOptions?: IResourceLabelOptions): boolean {
+		consoleObservableLogger.debug(`>>> Entering hasFileKindChanged(newOptions=${newOptions})`);
 		const newFileKind = newOptions?.fileKind;
 		const oldFileKind = this.options?.fileKind;
 
+		consoleObservableLogger.debug(`<<< Exiting hasFileKindChanged(newOptions=${newOptions})`);
 		return newFileKind !== oldFileKind; // same resource but different kind (file, folder)
 	}
 
 	private hasResourceChanged(newLabel: IResourceLabelProps): boolean {
 		const newResource = toResource(newLabel);
+		consoleObservableLogger.debug(`hasResourceChanged(newLabel=${newLabel}): newResource → ${newResource}`);
 		const oldResource = toResource(this.label);
+		consoleObservableLogger.debug(`hasResourceChanged(newLabel=${newLabel}): oldResource → ${oldResource}`);
 
 		if (newResource && oldResource) {
+			consoleObservableLogger.debug(`>>> Entering hasResourceChanged(newLabel=${newLabel})`);
+			consoleObservableLogger.debug(`<<< Exiting hasResourceChanged(newLabel=${newLabel})`);
 			return newResource.toString() !== oldResource.toString();
 		}
 
@@ -593,12 +663,17 @@ class ResourceLabelWidget extends IconLabel {
 	}
 
 	private hasPathLabelChanged(newLabel: IResourceLabelProps): boolean {
+		consoleObservableLogger.debug(`>>> Entering hasPathLabelChanged(newLabel=${newLabel})`);
 		const newResource = toResource(newLabel);
+		consoleObservableLogger.debug(`hasPathLabelChanged(newLabel=${newLabel}): newResource → ${newResource}`);
 
+		consoleObservableLogger.debug(`<<< Exiting hasPathLabelChanged(newLabel=${newLabel})`);
 		return !!newResource && this.computedPathLabel !== this.labelService.getUriLabel(newResource);
 	}
 
 	private hasIconChanged(newOptions?: IResourceLabelOptions): boolean {
+		consoleObservableLogger.debug(`>>> Entering hasIconChanged(newOptions=${newOptions})`);
+		consoleObservableLogger.debug(`<<< Exiting hasIconChanged(newOptions=${newOptions})`);
 		return this.options?.icon !== newOptions?.icon;
 	}
 
@@ -614,10 +689,12 @@ class ResourceLabelWidget extends IconLabel {
 
 	private render(options: { updateIcon: boolean; updateDecoration: boolean }): boolean {
 		if (this.isHidden) {
+			consoleObservableLogger.debug(`>>> Entering render(options=${options})`);
 			if (this.needsRedraw !== Redraw.Full) {
 				this.needsRedraw = (options.updateIcon || options.updateDecoration) ? Redraw.Full : Redraw.Basic;
 			}
 
+			consoleObservableLogger.debug(`<<< Exiting render(options=${options})`);
 			return false;
 		}
 
@@ -625,6 +702,7 @@ class ResourceLabelWidget extends IconLabel {
 			this.computedIconClasses = undefined;
 		}
 
+		consoleObservableLogger.debug(`render(options=${options}): this.computedIconClasses → ${this.computedIconClasses}`);
 		if (!this.label) {
 			return false;
 		}
@@ -646,9 +724,11 @@ class ResourceLabelWidget extends IconLabel {
 		};
 
 		const resource = toResource(this.label);
+		consoleObservableLogger.debug(`render(options=${options}): resource → ${resource}`);
 
 		if (this.options?.title !== undefined) {
 			iconLabelOptions.title = this.options.title;
+			consoleObservableLogger.debug(`render(options=${options}): iconLabelOptions.title → ${iconLabelOptions.title}`);
 		}
 
 		if (resource && resource.scheme !== Schemas.data /* do not accidentally inline Data URIs */
@@ -675,6 +755,7 @@ class ResourceLabelWidget extends IconLabel {
 
 			if (URI.isUri(this.options.icon)) {
 				iconLabelOptions.iconPath = this.options.icon;
+				consoleObservableLogger.debug(`render(options=${options}): iconLabelOptions.iconPath → ${iconLabelOptions.iconPath}`);
 			}
 
 			iconLabelOptions.extraClasses = this.computedIconClasses.slice(0);
@@ -702,6 +783,7 @@ class ResourceLabelWidget extends IconLabel {
 
 				if (decoration.strikethrough) {
 					iconLabelOptions.strikethrough = true;
+					consoleObservableLogger.debug(`render(options=${options}): iconLabelOptions.strikethrough → ${iconLabelOptions.strikethrough}`);
 				}
 
 				if (this.options.fileDecorations.colors) {

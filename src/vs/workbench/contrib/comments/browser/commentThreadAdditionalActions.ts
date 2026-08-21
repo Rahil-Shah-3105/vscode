@@ -11,6 +11,7 @@ import { Disposable } from '../../../../base/common/lifecycle.js';
 import { MarshalledId } from '../../../../base/common/marshallingIds.js';
 import { IRange } from '../../../../editor/common/core/range.js';
 import * as languages from '../../../../editor/common/languages.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { IContextKeyService } from '../../../../platform/contextkey/common/contextkey.js';
 import { CommentFormActions } from './commentFormActions.js';
 import { CommentMenus } from './commentMenus.js';
@@ -42,16 +43,22 @@ export class CommentThreadAdditionalActions<T extends IRange | ICellRange> exten
 	}
 
 	private _showMenu() {
+		consoleObservableLogger.debug('>>> Entering _showMenu()');
 		this._container?.classList.remove('hidden');
+		consoleObservableLogger.debug('<<< Exiting _showMenu()');
 	}
 
 	private _hideMenu() {
+		consoleObservableLogger.debug('>>> Entering _hideMenu()');
 		this._container?.classList.add('hidden');
+		consoleObservableLogger.debug('<<< Exiting _hideMenu()');
 	}
 
 	private _enableDisableMenu(menu: IMenu) {
+		consoleObservableLogger.debug(`>>> Entering _enableDisableMenu(menu=${menu})`);
 		const groups = menu.getActions({ shouldForwardArgs: true });
 
+		consoleObservableLogger.debug(`_enableDisableMenu(menu=${menu}): groups → ${groups}`);
 		// Show the menu if at least one action is enabled.
 		for (const group of groups) {
 			const [, actions] = group;
@@ -71,12 +78,15 @@ export class CommentThreadAdditionalActions<T extends IRange | ICellRange> exten
 		}
 
 		this._hideMenu();
+		consoleObservableLogger.debug(`<<< Exiting _enableDisableMenu(menu=${menu})`);
 	}
 
 
 	private _createAdditionalActions(container: HTMLElement) {
+		consoleObservableLogger.debug(`>>> Entering _createAdditionalActions(container=${container})`);
 		const menu = this._commentMenus.getCommentThreadAdditionalActions(this._contextKeyService);
 		this._register(menu);
+		consoleObservableLogger.debug(`_createAdditionalActions(container=${container}): menu → ${menu}`);
 		this._register(menu.onDidChange(() => {
 			this._commentFormActions.setActions(menu, /*hasOnlySecondaryActions*/ true);
 			this._enableDisableMenu(menu);
@@ -94,5 +104,6 @@ export class CommentThreadAdditionalActions<T extends IRange | ICellRange> exten
 		this._register(this._commentFormActions);
 		this._commentFormActions.setActions(menu, /*hasOnlySecondaryActions*/ true);
 		this._enableDisableMenu(menu);
+		consoleObservableLogger.debug(`<<< Exiting _createAdditionalActions(container=${container})`);
 	}
 }

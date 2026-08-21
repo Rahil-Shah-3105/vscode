@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -65,8 +66,10 @@ export class MarkdownRendererService implements IMarkdownRendererService {
 		const resolvedOptions = { ...options };
 
 		if (!resolvedOptions.actionHandler) {
+			consoleObservableLogger.debug(`>>> Entering render(markdown=${markdown},options=${options},outElement=${outElement})`);
 			resolvedOptions.actionHandler = (link, mdStr) => {
 				return openLinkFromMarkdown(this._openerService, link, mdStr.isTrusted);
+			consoleObservableLogger.debug(`<<< Exiting render(markdown=${markdown},options=${options},outElement=${outElement})`);
 			};
 		}
 
@@ -78,11 +81,14 @@ export class MarkdownRendererService implements IMarkdownRendererService {
 
 		const rendered = renderMarkdown(markdown, resolvedOptions, outElement);
 		rendered.element.classList.add('rendered-markdown');
+		consoleObservableLogger.debug(`render(markdown=${markdown},options=${options},outElement=${outElement}): rendered → ${rendered}`);
 		return rendered;
 	}
 
 	setDefaultCodeBlockRenderer(renderer: IMarkdownCodeBlockRenderer): void {
+		consoleObservableLogger.debug(`>>> Entering setDefaultCodeBlockRenderer(renderer=${renderer})`);
 		this._defaultCodeBlockRenderer = renderer;
+		consoleObservableLogger.debug(`<<< Exiting setDefaultCodeBlockRenderer(renderer=${renderer})`);
 	}
 }
 
@@ -95,13 +101,18 @@ export async function openLinkFromMarkdown(openerService: IOpenerService, link: 
 			skipValidation
 		});
 	} catch (e) {
+		consoleObservableLogger.debug(`>>> Entering openLinkFromMarkdown(openerService=${openerService},link=${link},isTrusted=${isTrusted},skipValidation=${skipValidation})`);
 		onUnexpectedError(e);
+		consoleObservableLogger.error(`Exception in openLinkFromMarkdown(openerService=${openerService},link=${link},isTrusted=${isTrusted},skipValidation=${skipValidation}): ${(e as Error).message}`, e);
+		consoleObservableLogger.debug(`<<< Exiting openLinkFromMarkdown(openerService=${openerService},link=${link},isTrusted=${isTrusted},skipValidation=${skipValidation})`);
 		return false;
 	}
 }
 
 function toAllowCommandsOption(isTrusted: boolean | MarkdownStringTrustedOptions | undefined): boolean | readonly string[] {
 	if (isTrusted === true) {
+		consoleObservableLogger.debug(`>>> Entering toAllowCommandsOption(isTrusted=${isTrusted})`);
+		consoleObservableLogger.debug(`<<< Exiting toAllowCommandsOption(isTrusted=${isTrusted})`);
 		return true; // Allow all commands
 	}
 

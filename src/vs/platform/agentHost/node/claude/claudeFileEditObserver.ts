@@ -11,6 +11,7 @@ import { ISessionDatabase } from '../../common/sessionDataService.js';
 import type { IAgentHostClientTelemetryContext } from '../../common/agentHostTelemetry.js';
 import { FileEditTracker } from '../shared/fileEditTracker.js';
 import type { ClaudeMapperState } from './claudeMapSessionEvents.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { getClaudeToolPath, isClaudeFileEditTool } from './claudeToolDisplay.js';
 
 /**
@@ -86,14 +87,19 @@ export class ClaudeFileEditObserver extends Disposable {
 	observeAssistant(message: Extract<SDKMessage, { type: 'assistant' }>, mode?: PermissionMode, clientContext?: IAgentHostClientTelemetryContext): void {
 		const content = message.message.content;
 		if (!Array.isArray(content)) {
+			consoleObservableLogger.debug(`>>> Entering observeAssistant(message=${message},mode=${mode},clientContext=${clientContext})`);
+			consoleObservableLogger.error(`Exception in observeAssistant(message=${message},mode=${mode},clientContext=${clientContext}): (no error binding)`);
+			consoleObservableLogger.debug(`<<< Exiting observeAssistant(message=${message},mode=${mode},clientContext=${clientContext})`);
 			return;
 		}
 		const modelId = typeof message.message.model === 'string' ? message.message.model : undefined;
+		consoleObservableLogger.debug(`observeAssistant(message=${message},mode=${mode},clientContext=${clientContext}): modelId → ${modelId}`);
 		for (const block of content) {
 			if (block.type !== 'tool_use' || !isClaudeFileEditTool(block.name)) {
 				continue;
 			}
 			const filePath = getClaudeToolPath(block.name, block.input);
+			consoleObservableLogger.debug(`observeAssistant(message=${message},mode=${mode},clientContext=${clientContext}): filePath → ${filePath}`);
 			if (!filePath) {
 				continue;
 			}
@@ -118,6 +124,9 @@ export class ClaudeFileEditObserver extends Disposable {
 	): Promise<void> {
 		const content = message.message.content;
 		if (!Array.isArray(content)) {
+			consoleObservableLogger.debug(`>>> Entering observeUser(message=${message},turnId=${turnId},mapperState=${mapperState})`);
+			consoleObservableLogger.error(`Exception in observeUser(message=${message},turnId=${turnId},mapperState=${mapperState}): ${(err as Error).message}`, err);
+			consoleObservableLogger.debug(`<<< Exiting observeUser(message=${message},turnId=${turnId},mapperState=${mapperState})`);
 			return;
 		}
 		for (const block of content) {
@@ -125,6 +134,7 @@ export class ClaudeFileEditObserver extends Disposable {
 				continue;
 			}
 			const tracked = this._editToolPaths.get(block.tool_use_id);
+			consoleObservableLogger.debug(`observeUser(message=${message},turnId=${turnId},mapperState=${mapperState}): tracked → ${tracked}`);
 			if (!tracked) {
 				continue;
 			}
@@ -132,6 +142,7 @@ export class ClaudeFileEditObserver extends Disposable {
 			try {
 				await this._editTracker.completeEdit(tracked.filePath);
 				const fileEdit = await this._editTracker.takeCompletedEdit(turnId, block.tool_use_id, tracked.filePath, tracked.toolName, tracked.toolInput, tracked.modelId, tracked.clientContext);
+				consoleObservableLogger.debug(`observeUser(message=${message},turnId=${turnId},mapperState=${mapperState}): fileEdit → ${fileEdit}`);
 				if (fileEdit) {
 					mapperState.cacheFileEdit(block.tool_use_id, fileEdit);
 				}
@@ -143,6 +154,8 @@ export class ClaudeFileEditObserver extends Disposable {
 
 	override dispose(): void {
 		void this._editTracker.flushAttribution().catch(error => {
+			consoleObservableLogger.debug('>>> Entering dispose()');
+			consoleObservableLogger.debug('<<< Exiting dispose()');
 			this._logService.warn(`[ClaudeFileEditObserver] Failed to flush edit attribution: ${error}`);
 		});
 		super.dispose();

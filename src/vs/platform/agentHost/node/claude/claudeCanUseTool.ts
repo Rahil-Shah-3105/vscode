@@ -6,6 +6,7 @@
 import type { PermissionResult, PermissionUpdate } from '@anthropic-ai/claude-agent-sdk';
 import { URI } from '../../../../base/common/uri.js';
 import type { IAgentServerToolHost } from '../../common/agentServerTools.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { ClaudePermissionMode, ClaudeSessionConfigKey } from '../../common/claudeSessionConfigKeys.js';
 import { ChatInputRequestPurpose, ChatInputResponseKind, ToolCallPendingConfirmationState, ToolCallStatus } from '../../common/state/protocol/state.js';
 import { IAgentConfigurationService } from '../agentConfigurationService.js';
@@ -103,8 +104,10 @@ export async function handleCanUseTool(
 		return { behavior: 'deny', message: 'SDK aborted the tool request' };
 	}
 	const abortHandler = () => {
+		consoleObservableLogger.debug('>>> Entering abortHandler()');
 		session.respondToPermissionRequest(options.toolUseID, false);
 		session.respondToUserInputRequest(options.toolUseID, ChatInputResponseKind.Cancel);
+		consoleObservableLogger.debug('<<< Exiting abortHandler()');
 	};
 	options.signal.addEventListener('abort', abortHandler);
 	try {

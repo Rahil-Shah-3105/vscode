@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -35,6 +36,7 @@ export class CodeCacheCleaner extends Disposable {
 				this.cleanUpCodeCaches(currentCodeCachePath);
 			}, 30 * 1000 /* after 30s */));
 			scheduler.schedule();
+			consoleObservableLogger.debug(`constructor(currentCodeCachePath=${currentCodeCachePath},productService=${productService},logService=${logService}): scheduler → ${scheduler}`);
 		}
 	}
 
@@ -43,25 +45,33 @@ export class CodeCacheCleaner extends Disposable {
 
 		try {
 			const now = Date.now();
+			consoleObservableLogger.debug(`cleanUpCodeCaches(currentCodeCachePath=${currentCodeCachePath}): now → ${now}`);
 
 			// The folder which contains folders of cached data.
 			// Each of these folders is partioned per commit
 			const codeCacheRootPath = dirname(currentCodeCachePath);
 			const currentCodeCache = basename(currentCodeCachePath);
+			consoleObservableLogger.debug(`cleanUpCodeCaches(currentCodeCachePath=${currentCodeCachePath}): currentCodeCache → ${currentCodeCache}`);
 
 			const codeCaches = await Promises.readdir(codeCacheRootPath);
+			consoleObservableLogger.debug(`cleanUpCodeCaches(currentCodeCachePath=${currentCodeCachePath}): codeCaches → ${codeCaches}`);
 			await Promise.all(codeCaches.map(async codeCache => {
+				consoleObservableLogger.debug(`>>> Entering cleanUpCodeCaches(currentCodeCachePath=${currentCodeCachePath})`);
 				if (codeCache === currentCodeCache) {
 					return; // not the current cache folder
 				}
 
 				// Delete cache folder if old enough
 				const codeCacheEntryPath = join(codeCacheRootPath, codeCache);
+				consoleObservableLogger.debug(`cleanUpCodeCaches(currentCodeCachePath=${currentCodeCachePath}): codeCacheEntryPath → ${codeCacheEntryPath}`);
 				const codeCacheEntryStat = await promises.stat(codeCacheEntryPath);
+				consoleObservableLogger.debug(`cleanUpCodeCaches(currentCodeCachePath=${currentCodeCachePath}): codeCacheEntryStat → ${codeCacheEntryStat}`);
 				if (codeCacheEntryStat.isDirectory() && (now - codeCacheEntryStat.mtime.getTime()) > this.dataMaxAge) {
 					this.logService.trace(`[code cache cleanup]: Removing code cache folder ${codeCache}.`);
 
 					return Promises.rm(codeCacheEntryPath);
+				consoleObservableLogger.error(`Exception in cleanUpCodeCaches(currentCodeCachePath=${currentCodeCachePath}): ${(error as Error).message}`, error);
+				consoleObservableLogger.debug(`<<< Exiting cleanUpCodeCaches(currentCodeCachePath=${currentCodeCachePath})`);
 				}
 			}));
 		} catch (error) {

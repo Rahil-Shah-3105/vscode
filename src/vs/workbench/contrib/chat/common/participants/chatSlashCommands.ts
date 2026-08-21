@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -86,19 +87,27 @@ export class ChatSlashCommandService extends Disposable implements IChatSlashCom
 
 	constructor(@IExtensionService private readonly _extensionService: IExtensionService) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(IExtensionService=${IExtensionService})`);
+		consoleObservableLogger.debug(`<<< Exiting constructor(IExtensionService=${IExtensionService})`);
 	}
 
 	override dispose(): void {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		super.dispose();
 		this._commands.clear();
+		consoleObservableLogger.debug('<<< Exiting dispose()');
 	}
 
 	private getSessionScopedCommands(id: string): RegisteredSlashCommand[] {
+		consoleObservableLogger.debug(`>>> Entering getSessionScopedCommands(id=${id})`);
+		consoleObservableLogger.debug(`<<< Exiting getSessionScopedCommands(id=${id})`);
 		return this._commands.get(id) ?? [];
 	}
 
 	private commandsOverlap(dataA: IChatSlashData, dataB: IChatSlashData): boolean {
 		if (dataA.sessionTypes === undefined || dataB.sessionTypes === undefined) {
+			consoleObservableLogger.debug(`>>> Entering commandsOverlap(dataA=${dataA},dataB=${dataB})`);
+		consoleObservableLogger.debug(`<<< Exiting commandsOverlap(dataA=${dataA},dataB=${dataB})`);
 			return true;
 		}
 
@@ -106,12 +115,16 @@ export class ChatSlashCommandService extends Disposable implements IChatSlashCom
 	}
 
 	private getCommand(id: string, sessionType: string | undefined): RegisteredSlashCommand | undefined {
+		consoleObservableLogger.debug(`>>> Entering getCommand(id=${id},sessionType=${sessionType})`);
+		consoleObservableLogger.debug(`<<< Exiting getCommand(id=${id},sessionType=${sessionType})`);
 		return this.getSessionScopedCommands(id).find(candidate => matchesSessionType(candidate.data.sessionTypes, sessionType));
 	}
 
 	registerSlashCommand(data: IChatSlashData, command: IChatSlashCallback): IDisposable {
 		const commandsForId = this.getSessionScopedCommands(data.command);
 		if (commandsForId.some(candidate => this.commandsOverlap(candidate.data, data))) {
+			consoleObservableLogger.debug(`>>> Entering registerSlashCommand(data=${data},command=${command})`);
+			consoleObservableLogger.debug(`<<< Exiting registerSlashCommand(data=${data},command=${command})`);
 			throw new Error(`Already registered a command with id ${data.command}`);
 		}
 
@@ -122,11 +135,13 @@ export class ChatSlashCommandService extends Disposable implements IChatSlashCom
 
 		return toDisposable(() => {
 			const commandsForId = this._commands.get(data.command);
+			consoleObservableLogger.debug(`registerSlashCommand(data=${data},command=${command}): commandsForId → ${commandsForId}`);
 			if (!commandsForId) {
 				return;
 			}
 
 			const entryIndex = commandsForId.indexOf(entry);
+			consoleObservableLogger.debug(`registerSlashCommand(data=${data},command=${command}): entryIndex → ${entryIndex}`);
 			if (entryIndex === -1) {
 				return;
 			}
@@ -141,6 +156,8 @@ export class ChatSlashCommandService extends Disposable implements IChatSlashCom
 	}
 
 	getCommands(location: ChatAgentLocation, mode: ChatModeKind): Array<IChatSlashData> {
+		consoleObservableLogger.debug(`>>> Entering getCommands(location=${location},mode=${mode})`);
+		consoleObservableLogger.debug(`<<< Exiting getCommands(location=${location},mode=${mode})`);
 		return Array
 			.from(this._commands.values())
 			.flatMap(commands => commands.map(v => v.data))
@@ -148,6 +165,8 @@ export class ChatSlashCommandService extends Disposable implements IChatSlashCom
 	}
 
 	hasCommand(id: string, sessionType: string): boolean {
+		consoleObservableLogger.debug(`>>> Entering hasCommand(id=${id},sessionType=${sessionType})`);
+		consoleObservableLogger.debug(`<<< Exiting hasCommand(id=${id},sessionType=${sessionType})`);
 		return !!this.getCommand(id, sessionType);
 	}
 

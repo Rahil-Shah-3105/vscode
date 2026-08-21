@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -36,6 +37,8 @@ export class McpResourcePickHelper extends Disposable {
 	private _pickItemsStack: LinkedList<{ server: IMcpServer; resources: (IMcpResource | IMcpResourceTemplate)[] }> = new LinkedList();
 	private _inDirectory = observableValue<undefined | { server: IMcpServer; resources: (IMcpResource | IMcpResourceTemplate)[] }>(this, undefined);
 	public static sep(server: IMcpServer): IQuickPickSeparator {
+		consoleObservableLogger.debug(`>>> Entering sep(server=${server})`);
+		consoleObservableLogger.debug(`<<< Exiting sep(server=${server})`);
 		return {
 			id: server.definition.id,
 			type: 'separator',
@@ -47,6 +50,7 @@ export class McpResourcePickHelper extends Disposable {
 		let isValidPush: boolean = false;
 		isValidPush = this._pickItemsStack.isEmpty();
 		if (!isValidPush) {
+			consoleObservableLogger.debug(`>>> Entering addCurrentMCPQuickPickItemLevel(server=${server},resources=${resources})`);
 			const stackedItem = this._pickItemsStack.peek();
 			if (stackedItem?.server === server && stackedItem.resources === resources) {
 				isValidPush = false;
@@ -62,17 +66,22 @@ export class McpResourcePickHelper extends Disposable {
 
 	public navigateBack(): boolean {
 		const items = this._pickItemsStack.pop();
+		consoleObservableLogger.debug(`navigateBack(): items → ${items}`);
+		consoleObservableLogger.debug('>>> Entering navigateBack()');
 		if (items) {
 			this._inDirectory.set({ server: items.server, resources: items.resources }, undefined);
 			return true;
 		} else {
+			consoleObservableLogger.debug('<<< Exiting navigateBack()');
 			return false;
 		}
 	}
 
 	public static item(resource: IMcpResource | IMcpResourceTemplate): IQuickPickItem {
 		const iconPath = resource.icons.getUrl(22);
+		consoleObservableLogger.debug(`item(resource=${resource}): iconPath → ${iconPath}`);
 		if (isMcpResourceTemplate(resource)) {
+			consoleObservableLogger.debug(`>>> Entering item(resource=${resource})`);
 			return {
 				id: resource.template.template,
 				label: resource.title || resource.name,
@@ -116,6 +125,7 @@ export class McpResourcePickHelper extends Disposable {
 		@IChatAttachmentResolveService private readonly _chatAttachmentResolveService: IChatAttachmentResolveService
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(_mcpService=${_mcpService},_fileService=${_fileService},_quickInputService=${_quickInputService},_notificationService=${_notificationService},_chatAttachmentResolveService=${_chatAttachmentResolveService})`);
 	}
 
 	/**
@@ -126,6 +136,9 @@ export class McpResourcePickHelper extends Disposable {
 	 */
 	public async navigate(resource: IMcpResource | IMcpResourceTemplate, server: IMcpServer): Promise<boolean> {
 		if (isMcpResourceTemplate(resource)) {
+			consoleObservableLogger.debug(`>>> Entering navigate(resource=${resource},server=${server})`);
+			consoleObservableLogger.error(`Exception in navigate(resource=${resource},server=${server}): ${(e as Error).message}`, e);
+			consoleObservableLogger.debug(`<<< Exiting navigate(resource=${resource},server=${server})`);
 			return false;
 		}
 
@@ -140,6 +153,7 @@ export class McpResourcePickHelper extends Disposable {
 		if (stat && this._isDirectoryResource(resource) && (stat.children?.length ?? 0) > 0) {
 			// Save current state to stack before navigating
 			const currentResources = this._resources.get().picks.get(server);
+			consoleObservableLogger.debug(`navigate(resource=${resource},server=${server}): currentResources → ${currentResources}`);
 			if (currentResources) {
 				this.addCurrentMCPQuickPickItemLevel(server, currentResources);
 			}
@@ -166,9 +180,12 @@ export class McpResourcePickHelper extends Disposable {
 
 	public toAttachment(resource: IMcpResource | IMcpResourceTemplate, server: IMcpServer): Promise<ChatContextPickAttachment> | 'noop' {
 		const noop = 'noop';
+		consoleObservableLogger.debug(`toAttachment(resource=${resource},server=${server}): noop → ${noop}`);
 		if (this._isDirectoryResource(resource)) {
+			consoleObservableLogger.debug(`>>> Entering toAttachment(resource=${resource},server=${server})`);
 			//Check if directory
 			this.checkIfDirectoryAndPopulate(resource, server);
+			consoleObservableLogger.debug(`<<< Exiting toAttachment(resource=${resource},server=${server})`);
 			return noop;
 		}
 		if (isMcpResourceTemplate(resource)) {
@@ -182,13 +199,18 @@ export class McpResourcePickHelper extends Disposable {
 		try {
 			return !await this.navigate(resource, server);
 		} catch (error) {
+			consoleObservableLogger.debug(`>>> Entering checkIfDirectoryAndPopulate(resource=${resource},server=${server})`);
+			consoleObservableLogger.debug(`<<< Exiting checkIfDirectoryAndPopulate(resource=${resource},server=${server})`);
 			return false;
 		}
 	}
 
 	public async toURI(resource: IMcpResource | IMcpResourceTemplate): Promise<URI | undefined> {
 		if (isMcpResourceTemplate(resource)) {
+			consoleObservableLogger.debug(`>>> Entering toURI(resource=${resource})`);
 			const maybeUri = await this._resourceTemplateToURI(resource);
+			consoleObservableLogger.debug(`toURI(resource=${resource}): maybeUri → ${maybeUri}`);
+			consoleObservableLogger.debug(`<<< Exiting toURI(resource=${resource})`);
 			return maybeUri && await this._verifyUriIfNeeded(maybeUri);
 		} else {
 			return resource.uri;
@@ -199,7 +221,10 @@ export class McpResourcePickHelper extends Disposable {
 
 	private async _resourceToAttachment(resource: { uri: URI; name: string; mimeType?: string }): Promise<IChatRequestVariableEntry | undefined> {
 		const asImage = await this._chatAttachmentResolveService.resolveImageEditorAttachContext(resource.uri, undefined, resource.mimeType);
+		consoleObservableLogger.debug(`_resourceToAttachment(resource=${resource}): asImage → ${asImage}`);
 		if (asImage) {
+			consoleObservableLogger.debug(`>>> Entering _resourceToAttachment(resource=${resource})`);
+		consoleObservableLogger.debug(`<<< Exiting _resourceToAttachment(resource=${resource})`);
 			return asImage;
 		}
 
@@ -212,8 +237,11 @@ export class McpResourcePickHelper extends Disposable {
 	}
 
 	private async _resourceTemplateToAttachment(rt: IMcpResourceTemplate) {
+		consoleObservableLogger.debug(`>>> Entering _resourceTemplateToAttachment(rt=${rt})`);
 		const maybeUri = await this._resourceTemplateToURI(rt);
 		const uri = maybeUri && await this._verifyUriIfNeeded(maybeUri);
+		consoleObservableLogger.debug(`_resourceTemplateToAttachment(rt=${rt}): maybeUri → ${maybeUri}`);
+		consoleObservableLogger.debug(`<<< Exiting _resourceTemplateToAttachment(rt=${rt})`);
 		return uri && this._resourceToAttachment({
 			uri,
 			name: rt.name,
@@ -224,10 +252,13 @@ export class McpResourcePickHelper extends Disposable {
 
 	private async _verifyUriIfNeeded({ uri, needsVerification }: { uri: URI; needsVerification: boolean }): Promise<URI | undefined> {
 		if (!needsVerification) {
+			consoleObservableLogger.debug('>>> Entering _verifyUriIfNeeded()');
+			consoleObservableLogger.debug('<<< Exiting _verifyUriIfNeeded()');
 			return uri;
 		}
 
 		const exists = await this._fileService.exists(uri);
+		consoleObservableLogger.debug(`_verifyUriIfNeeded(): exists → ${exists}`);
 		if (exists) {
 			return uri;
 		}
@@ -237,13 +268,19 @@ export class McpResourcePickHelper extends Disposable {
 	}
 
 	private async _resourceTemplateToURI(rt: IMcpResourceTemplate) {
+		consoleObservableLogger.debug(`>>> Entering _resourceTemplateToURI(rt=${rt})`);
 		const todo = rt.template.components.flatMap(c => typeof c === 'object' ? c.variables : []);
 
+		consoleObservableLogger.debug(`_resourceTemplateToURI(rt=${rt}): todo → ${todo}`);
 		const quickInput = this._quickInputService.createQuickPick();
+		consoleObservableLogger.debug(`_resourceTemplateToURI(rt=${rt}): quickInput → ${quickInput}`);
 		const cts = new CancellationTokenSource();
+		consoleObservableLogger.debug(`_resourceTemplateToURI(rt=${rt}): cts → ${cts}`);
 
 		const vars: Record<string, string | string[]> = {};
 		quickInput.totalSteps = todo.length;
+		consoleObservableLogger.debug(`_resourceTemplateToURI(rt=${rt}): quickInput.totalSteps → ${quickInput.totalSteps}`);
+		consoleObservableLogger.debug(`_resourceTemplateToURI(rt=${rt}): quickInput.ignoreFocusOut → ${quickInput.ignoreFocusOut}`);
 		quickInput.ignoreFocusOut = true;
 		let needsVerification = false;
 
@@ -251,6 +288,7 @@ export class McpResourcePickHelper extends Disposable {
 			for (let i = 0; i < todo.length; i++) {
 				const variable = todo[i];
 				const resolved = await this._promptForTemplateValue(quickInput, variable, vars, rt);
+				consoleObservableLogger.debug(`_resourceTemplateToURI(rt=${rt}): resolved → ${resolved}`);
 				if (resolved === undefined) {
 					return undefined;
 				}
@@ -258,6 +296,7 @@ export class McpResourcePickHelper extends Disposable {
 				needsVerification ||= !resolved.completed;
 				vars[todo[i].name] = variable.repeatable ? resolved.value.split('/') : resolved.value;
 			}
+			consoleObservableLogger.debug(`<<< Exiting _resourceTemplateToURI(rt=${rt})`);
 			return { uri: rt.resolveURI(vars), needsVerification };
 		} finally {
 			cts.dispose(true);
@@ -267,43 +306,59 @@ export class McpResourcePickHelper extends Disposable {
 
 	private _promptForTemplateValue(input: IQuickPick<IQuickPickItem>, variable: IUriTemplateVariable, variablesSoFar: Record<string, string | string[]>, rt: IMcpResourceTemplate): Promise<{ value: string; completed: boolean } | undefined> {
 		const store = new DisposableStore();
+		consoleObservableLogger.debug(`_promptForTemplateValue(input=${input},variable=${variable},variablesSoFar=${variablesSoFar},rt=${rt}): store → ${store}`);
 		const completions = new Map<string, Promise<string[]>>([]);
+		consoleObservableLogger.debug(`_promptForTemplateValue(input=${input},variable=${variable},variablesSoFar=${variablesSoFar},rt=${rt}): completions → ${completions}`);
 
 		const variablesWithPlaceholders = { ...variablesSoFar };
 		for (const variable of rt.template.components.flatMap(c => typeof c === 'object' ? c.variables : [])) {
+			consoleObservableLogger.debug(`>>> Entering _promptForTemplateValue(input=${input},variable=${variable},variablesSoFar=${variablesSoFar},rt=${rt})`);
 			if (!variablesWithPlaceholders.hasOwnProperty(variable.name)) {
 				variablesWithPlaceholders[variable.name] = `$${variable.name.toUpperCase()}`;
+			consoleObservableLogger.error(`Exception in _promptForTemplateValue(input=${input},variable=${variable},variablesSoFar=${variablesSoFar},rt=${rt}): (no error binding)`);
+			consoleObservableLogger.debug(`<<< Exiting _promptForTemplateValue(input=${input},variable=${variable},variablesSoFar=${variablesSoFar},rt=${rt})`);
 			}
 		}
 
 		let placeholder = localize('mcp.resource.template.placeholder', "Value for ${0} in {1}", variable.name.toUpperCase(), rt.template.resolve(variablesWithPlaceholders).replaceAll('%24', '$'));
+		consoleObservableLogger.debug(`_promptForTemplateValue(input=${input},variable=${variable},variablesSoFar=${variablesSoFar},rt=${rt}): placeholder → ${placeholder}`);
 		if (variable.optional) {
 			placeholder += ' (' + localize('mcp.resource.template.optional', "Optional") + ')';
 		}
 
 		input.placeholder = placeholder;
+		consoleObservableLogger.debug(`_promptForTemplateValue(input=${input},variable=${variable},variablesSoFar=${variablesSoFar},rt=${rt}): input.placeholder → ${input.placeholder}`);
 		input.value = '';
 		input.items = [];
+		consoleObservableLogger.debug(`_promptForTemplateValue(input=${input},variable=${variable},variablesSoFar=${variablesSoFar},rt=${rt}): input.value → ${input.value}`);
 		input.show();
 
+		consoleObservableLogger.debug(`_promptForTemplateValue(input=${input},variable=${variable},variablesSoFar=${variablesSoFar},rt=${rt}): input.items → ${input.items}`);
 		const currentID = generateUuid();
+		consoleObservableLogger.debug(`_promptForTemplateValue(input=${input},variable=${variable},variablesSoFar=${variablesSoFar},rt=${rt}): currentID → ${currentID}`);
 		const setItems = (value: string, completed: string[] = []) => {
+			consoleObservableLogger.debug(`>>> Entering setItems(value=${value},completed=${completed})`);
 			const items = completed.filter(c => c !== value).map(c => ({ id: c, label: c }));
 			if (value) {
+				consoleObservableLogger.debug(`setItems(value=${value},completed=${completed}): items → ${items}`);
 				items.unshift({ id: currentID, label: value });
 			} else if (variable.optional) {
 				items.unshift({ id: currentID, label: localize('mcp.resource.template.empty', "<Empty>") });
 			}
 
 			input.items = items;
+			consoleObservableLogger.debug(`<<< Exiting setItems(value=${value},completed=${completed})`);
 		};
 
 		let changeCancellation = new CancellationTokenSource();
+		consoleObservableLogger.debug(`_promptForTemplateValue(input=${input},variable=${variable},variablesSoFar=${variablesSoFar},rt=${rt}): changeCancellation → ${changeCancellation}`);
 		store.add(toDisposable(() => changeCancellation.dispose(true)));
 
 		const getCompletionItems = () => {
+			consoleObservableLogger.debug('>>> Entering getCompletionItems()');
 			const inputValue = input.value;
 			let promise = completions.get(inputValue);
+			consoleObservableLogger.debug(`getCompletionItems(): promise → ${promise}`);
 			if (!promise) {
 				promise = rt.complete(variable.name, inputValue, variablesSoFar, changeCancellation.token);
 				completions.set(inputValue, promise);
@@ -315,14 +370,18 @@ export class McpResourcePickHelper extends Disposable {
 				}
 			}).catch(() => {
 				completions.delete(inputValue);
+				consoleObservableLogger.error('Exception in getCompletionItems()');
 			}).finally(() => {
 				if (!changeCancellation.token.isCancellationRequested) {
 					input.busy = false;
+					consoleObservableLogger.debug('<<< Exiting getCompletionItems()');
 				}
 			});
 		};
 
+		consoleObservableLogger.debug(`_promptForTemplateValue(input=${input},variable=${variable},variablesSoFar=${variablesSoFar},rt=${rt}): input.busy → ${input.busy}`);
 		const getCompletionItemsScheduler = store.add(new RunOnceScheduler(getCompletionItems, 300));
+		consoleObservableLogger.debug(`_promptForTemplateValue(input=${input},variable=${variable},variablesSoFar=${variablesSoFar},rt=${rt}): getCompletionItemsScheduler → ${getCompletionItemsScheduler}`);
 
 		return new Promise<{ value: string; completed: boolean } | undefined>(resolve => {
 			store.add(input.onDidHide(() => resolve(undefined)));
@@ -358,6 +417,8 @@ export class McpResourcePickHelper extends Disposable {
 	private _isDirectoryResource(resource: IMcpResource | IMcpResourceTemplate): boolean {
 
 		if (resource.mimeType && resource.mimeType === 'inode/directory') {
+			consoleObservableLogger.debug(`>>> Entering _isDirectoryResource(resource=${resource})`);
+			consoleObservableLogger.debug(`<<< Exiting _isDirectoryResource(resource=${resource})`);
 			return true;
 		} else if (isMcpResourceTemplate(resource)) {
 			return resource.template.template.endsWith('/');
@@ -379,6 +440,7 @@ export class McpResourcePickHelper extends Disposable {
 		}, 5_000));
 
 		const publish = () => {
+			consoleObservableLogger.debug('>>> Entering publish()');
 			const output = new Map<IMcpServer, (IMcpResourceTemplate | IMcpResource)[]>();
 			for (const [server, rec] of servers) {
 				const r: (IMcpResourceTemplate | IMcpResource)[] = [];
@@ -395,6 +457,7 @@ export class McpResourcePickHelper extends Disposable {
 				}
 			}
 			this._resources.set({ picks: output, isBusy: isBusyLoadingPicks }, undefined);
+			consoleObservableLogger.debug(`publish(): output → ${output}`);
 		};
 
 		type Rec = { templates: DeferredPromise<IMcpResourceTemplate[]>; resourcesSoFar: IMcpResource[]; resources: DeferredPromise<unknown> };
@@ -464,6 +527,7 @@ export abstract class AbstractMcpResourceAccessPick {
 		@IChatWidgetService protected readonly _chatWidgetService: IChatWidgetService,
 		@IViewsService private readonly _viewsService: IViewsService,
 	) {
+	consoleObservableLogger.debug(`>>> Entering constructor(_scopeTo=${_scopeTo},_instantiationService=${_instantiationService},_editorService=${_editorService},_chatWidgetService=${_chatWidgetService},_viewsService=${_viewsService})`);
 	}
 
 	protected applyToPick(picker: IQuickPick<IQuickPickItem, { useSeparators: true }>, token: CancellationToken, runOptions?: IQuickAccessProviderRunOptions) {
@@ -569,6 +633,7 @@ export class McpResourceQuickPick extends AbstractMcpResourceAccessPick {
 		@IQuickInputService private readonly _quickInputService: IQuickInputService,
 	) {
 		super(scopeTo, instantiationService, editorService, chatWidgetService, viewsService);
+		consoleObservableLogger.debug(`>>> Entering constructor(scopeTo=${scopeTo},instantiationService=${instantiationService},editorService=${editorService},chatWidgetService=${chatWidgetService},viewsService=${viewsService},_quickInputService=${_quickInputService})`);
 	}
 
 	public async pick(token = CancellationToken.None) {
@@ -594,6 +659,7 @@ export class McpResourceQuickAccess extends AbstractMcpResourceAccessPick implem
 		@IViewsService viewsService: IViewsService
 	) {
 		super(undefined, instantiationService, editorService, chatWidgetService, viewsService);
+		consoleObservableLogger.debug(`>>> Entering constructor(instantiationService=${instantiationService},editorService=${editorService},chatWidgetService=${chatWidgetService},viewsService=${viewsService})`);
 	}
 
 	provide(picker: IQuickPick<IQuickPickItem, { useSeparators: true }>, token: CancellationToken, runOptions?: IQuickAccessProviderRunOptions): IDisposable {

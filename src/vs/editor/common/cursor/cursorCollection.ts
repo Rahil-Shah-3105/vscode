@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -27,52 +28,71 @@ export class CursorCollection {
 	private lastAddedCursorIndex: number;
 
 	constructor(context: CursorContext) {
+		consoleObservableLogger.debug(`>>> Entering constructor(context=${context})`);
 		this.context = context;
 		this.cursors = [new Cursor(context)];
+		consoleObservableLogger.debug(`constructor(context=${context}): this.lastAddedCursorIndex → ${this.lastAddedCursorIndex}`);
 		this.lastAddedCursorIndex = 0;
 	}
 
 	public dispose(): void {
 		for (const cursor of this.cursors) {
+			consoleObservableLogger.debug('>>> Entering dispose()');
 			cursor.dispose(this.context);
+			consoleObservableLogger.debug('<<< Exiting dispose()');
 		}
 	}
 
 	public startTrackingSelections(): void {
 		for (const cursor of this.cursors) {
+			consoleObservableLogger.debug('>>> Entering startTrackingSelections()');
 			cursor.startTrackingSelection(this.context);
+			consoleObservableLogger.debug('<<< Exiting startTrackingSelections()');
 		}
 	}
 
 	public stopTrackingSelections(): void {
 		for (const cursor of this.cursors) {
+			consoleObservableLogger.debug('>>> Entering stopTrackingSelections()');
 			cursor.stopTrackingSelection(this.context);
+			consoleObservableLogger.debug('<<< Exiting stopTrackingSelections()');
 		}
 	}
 
 	public updateContext(context: CursorContext): void {
+		consoleObservableLogger.debug(`>>> Entering updateContext(context=${context})`);
 		this.context = context;
 	}
 
 	public ensureValidState(): void {
 		for (const cursor of this.cursors) {
+			consoleObservableLogger.debug('>>> Entering ensureValidState()');
 			cursor.ensureValidState(this.context);
+			consoleObservableLogger.debug('<<< Exiting ensureValidState()');
 		}
 	}
 
 	public readSelectionFromMarkers(): Selection[] {
+		consoleObservableLogger.debug('>>> Entering readSelectionFromMarkers()');
+		consoleObservableLogger.debug('<<< Exiting readSelectionFromMarkers()');
 		return this.cursors.map(c => c.readSelectionFromMarkers(this.context));
 	}
 
 	public getAll(): CursorState[] {
+		consoleObservableLogger.debug('>>> Entering getAll()');
+		consoleObservableLogger.debug('<<< Exiting getAll()');
 		return this.cursors.map(c => c.asCursorState());
 	}
 
 	public getViewPositions(): Position[] {
+		consoleObservableLogger.debug('>>> Entering getViewPositions()');
+		consoleObservableLogger.debug('<<< Exiting getViewPositions()');
 		return this.cursors.map(c => c.viewState.position);
 	}
 
 	public getTopMostViewPosition(): Position {
+		consoleObservableLogger.debug('>>> Entering getTopMostViewPosition()');
+		consoleObservableLogger.debug('<<< Exiting getTopMostViewPosition()');
 		return findFirstMin(
 			this.cursors,
 			compareBy(c => c.viewState.position, Position.compare)
@@ -80,6 +100,8 @@ export class CursorCollection {
 	}
 
 	public getBottomMostViewPosition(): Position {
+		consoleObservableLogger.debug('>>> Entering getBottomMostViewPosition()');
+		consoleObservableLogger.debug('<<< Exiting getBottomMostViewPosition()');
 		return findLastMax(
 			this.cursors,
 			compareBy(c => c.viewState.position, Position.compare)
@@ -87,23 +109,33 @@ export class CursorCollection {
 	}
 
 	public getSelections(): Selection[] {
+		consoleObservableLogger.debug('>>> Entering getSelections()');
+		consoleObservableLogger.debug('<<< Exiting getSelections()');
 		return this.cursors.map(c => c.modelState.selection);
 	}
 
 	public getViewSelections(): Selection[] {
+		consoleObservableLogger.debug('>>> Entering getViewSelections()');
+		consoleObservableLogger.debug('<<< Exiting getViewSelections()');
 		return this.cursors.map(c => c.viewState.selection);
 	}
 
 	public setSelections(selections: ISelection[]): void {
+		consoleObservableLogger.debug(`>>> Entering setSelections(selections=${selections})`);
 		this.setStates(CursorState.fromModelSelections(selections));
+		consoleObservableLogger.debug(`<<< Exiting setSelections(selections=${selections})`);
 	}
 
 	public getPrimaryCursor(): CursorState {
+		consoleObservableLogger.debug('>>> Entering getPrimaryCursor()');
+		consoleObservableLogger.debug('<<< Exiting getPrimaryCursor()');
 		return this.cursors[0].asCursorState();
 	}
 
 	public setStates(states: PartialCursorState[] | null): void {
 		if (states === null) {
+			consoleObservableLogger.debug(`>>> Entering setStates(states=${states})`);
+			consoleObservableLogger.debug(`<<< Exiting setStates(states=${states})`);
 			return;
 		}
 		this.cursors[0].setState(this.context, states[0].modelState, states[0].viewState);
@@ -118,9 +150,11 @@ export class CursorCollection {
 		const secondaryStatesLength = secondaryStates.length;
 
 		if (secondaryCursorsLength < secondaryStatesLength) {
+			consoleObservableLogger.debug(`>>> Entering _setSecondaryStates(secondaryStates=${secondaryStates})`);
 			const createCnt = secondaryStatesLength - secondaryCursorsLength;
 			for (let i = 0; i < createCnt; i++) {
 				this._addSecondaryCursor();
+			consoleObservableLogger.debug(`<<< Exiting _setSecondaryStates(secondaryStates=${secondaryStates})`);
 			}
 		} else if (secondaryCursorsLength > secondaryStatesLength) {
 			const removeCnt = secondaryCursorsLength - secondaryStatesLength;
@@ -135,16 +169,22 @@ export class CursorCollection {
 	}
 
 	public killSecondaryCursors(): void {
+		consoleObservableLogger.debug('>>> Entering killSecondaryCursors()');
 		this._setSecondaryStates([]);
+		consoleObservableLogger.debug('<<< Exiting killSecondaryCursors()');
 	}
 
 	private _addSecondaryCursor(): void {
+		consoleObservableLogger.debug('>>> Entering _addSecondaryCursor()');
 		this.cursors.push(new Cursor(this.context));
 		this.lastAddedCursorIndex = this.cursors.length - 1;
+		consoleObservableLogger.debug(`_addSecondaryCursor(): this.lastAddedCursorIndex → ${this.lastAddedCursorIndex}`);
 	}
 
 	public getLastAddedCursorIndex(): number {
 		if (this.cursors.length === 1 || this.lastAddedCursorIndex === 0) {
+			consoleObservableLogger.debug('>>> Entering getLastAddedCursorIndex()');
+		consoleObservableLogger.debug('<<< Exiting getLastAddedCursorIndex()');
 			return 0;
 		}
 		return this.lastAddedCursorIndex;
@@ -152,6 +192,8 @@ export class CursorCollection {
 
 	private _removeSecondaryCursor(removeIndex: number): void {
 		if (this.lastAddedCursorIndex >= removeIndex + 1) {
+			consoleObservableLogger.debug(`>>> Entering _removeSecondaryCursor(removeIndex=${removeIndex})`);
+			consoleObservableLogger.debug(`<<< Exiting _removeSecondaryCursor(removeIndex=${removeIndex})`);
 			this.lastAddedCursorIndex--;
 		}
 		this.cursors[removeIndex + 1].dispose(this.context);
@@ -160,9 +202,12 @@ export class CursorCollection {
 
 	public normalize(): void {
 		if (this.cursors.length === 1) {
+			consoleObservableLogger.debug('>>> Entering normalize()');
+			consoleObservableLogger.debug('<<< Exiting normalize()');
 			return;
 		}
 		const cursors = this.cursors.slice(0);
+		consoleObservableLogger.debug(`normalize(): cursors → ${cursors}`);
 
 		interface SortedCursor {
 			index: number;
@@ -210,8 +255,11 @@ export class CursorCollection {
 
 				if (!looserSelection.equalsSelection(winnerSelection)) {
 					const resultingRange = looserSelection.plusRange(winnerSelection);
+					consoleObservableLogger.debug(`normalize(): resultingRange → ${resultingRange}`);
 					const looserSelectionIsLTR = (looserSelection.selectionStartLineNumber === looserSelection.startLineNumber && looserSelection.selectionStartColumn === looserSelection.startColumn);
+					consoleObservableLogger.debug(`normalize(): looserSelectionIsLTR → ${looserSelectionIsLTR}`);
 					const winnerSelectionIsLTR = (winnerSelection.selectionStartLineNumber === winnerSelection.startLineNumber && winnerSelection.selectionStartColumn === winnerSelection.startColumn);
+					consoleObservableLogger.debug(`normalize(): winnerSelectionIsLTR → ${winnerSelectionIsLTR}`);
 
 					// Give more importance to the last added cursor (think Ctrl-dragging + hitting another cursor)
 					let resultingSelectionIsLTR: boolean;
@@ -221,6 +269,7 @@ export class CursorCollection {
 					} else {
 						// Winner takes it all
 						resultingSelectionIsLTR = winnerSelectionIsLTR;
+						consoleObservableLogger.debug(`normalize(): this.lastAddedCursorIndex → ${this.lastAddedCursorIndex}`);
 					}
 
 					let resultingSelection: Selection;
@@ -232,6 +281,7 @@ export class CursorCollection {
 
 					sortedCursors[winnerSortedCursorIndex].selection = resultingSelection;
 					const resultingState = CursorState.fromModelSelection(resultingSelection);
+					consoleObservableLogger.debug(`normalize(): resultingState → ${resultingState}`);
 					cursors[winnerIndex].setState(this.context, resultingState.modelState, resultingState.viewState);
 				}
 

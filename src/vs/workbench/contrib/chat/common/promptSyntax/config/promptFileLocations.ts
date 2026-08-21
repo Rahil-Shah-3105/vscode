@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -38,6 +39,8 @@ export const SKILL_FILENAME = 'SKILL.md';
  * Check if a filename is a skill file (case insensitive).
  */
 export function isSkillFilename(filename: string): boolean {
+	consoleObservableLogger.debug(`>>> Entering isSkillFilename(filename=${filename})`);
+	consoleObservableLogger.debug(`<<< Exiting isSkillFilename(filename=${filename})`);
 	return compareIgnoreCase(filename, SKILL_FILENAME) === 0;
 }
 
@@ -221,7 +224,9 @@ export const DEFAULT_HOOK_FILE_PATHS: readonly IPromptSourceFolder[] = [
  * Helper function to check if a file is directly in the .github/agents/ folder (not in subfolders).
  */
 function isInAgentsFolder(fileUri: URI): boolean {
+	consoleObservableLogger.debug(`>>> Entering isInAgentsFolder(fileUri=${fileUri})`);
 	const dir = dirname(fileUri).path;
+	consoleObservableLogger.debug(`isInAgentsFolder(fileUri=${fileUri}): dir → ${dir}`);
 	return dir.endsWith('/' + AGENTS_SOURCE_FOLDER) || dir.endsWith('/' + CLAUDE_AGENTS_SOURCE_FOLDER) || isInCopilotAgentsFolder(fileUri);
 }
 
@@ -229,7 +234,9 @@ function isInAgentsFolder(fileUri: URI): boolean {
  * Helper function to check if a file is directly in the .claude/agents/ folder.
  */
 export function isInClaudeAgentsFolder(fileUri: URI): boolean {
+	consoleObservableLogger.debug(`>>> Entering isInClaudeAgentsFolder(fileUri=${fileUri})`);
 	const dir = dirname(fileUri).path;
+	consoleObservableLogger.debug(`isInClaudeAgentsFolder(fileUri=${fileUri}): dir → ${dir}`);
 	return dir.endsWith('/' + CLAUDE_AGENTS_SOURCE_FOLDER);
 }
 
@@ -237,7 +244,9 @@ export function isInClaudeAgentsFolder(fileUri: URI): boolean {
  * Helper function to check if a file is directly in the ~/.copilot/agents/ folder.
  */
 export function isInCopilotAgentsFolder(fileUri: URI): boolean {
+	consoleObservableLogger.debug(`>>> Entering isInCopilotAgentsFolder(fileUri=${fileUri})`);
 	const dir = dirname(fileUri).path;
+	consoleObservableLogger.debug(`isInCopilotAgentsFolder(fileUri=${fileUri}): dir → ${dir}`);
 	return dir.endsWith(COPILOT_USER_AGENTS_SOURCE_FOLDER.substring(1));
 }
 
@@ -246,7 +255,9 @@ export function isInCopilotAgentsFolder(fileUri: URI): boolean {
  * Claude rules files (.md) in this folder are treated as instruction files.
  */
 export function isInClaudeRulesFolder(fileUri: URI): boolean {
+	consoleObservableLogger.debug(`>>> Entering isInClaudeRulesFolder(fileUri=${fileUri})`);
 	const path = fileUri.path;
+	consoleObservableLogger.debug(`<<< Exiting isInClaudeRulesFolder(fileUri=${fileUri})`);
 	return path.includes('/' + CLAUDE_RULES_SOURCE_FOLDER + '/');
 }
 
@@ -260,8 +271,11 @@ export function isInClaudeRulesFolder(fileUri: URI): boolean {
  */
 export function getPromptFileType(fileUri: URI): PromptsType | undefined {
 	const filename = basename(fileUri);
+	consoleObservableLogger.debug(`getPromptFileType(fileUri=${fileUri}): filename → ${filename}`);
 
 	if (filename.endsWith(PROMPT_FILE_EXTENSION)) {
+		consoleObservableLogger.debug(`>>> Entering getPromptFileType(fileUri=${fileUri})`);
+		consoleObservableLogger.debug(`<<< Exiting getPromptFileType(fileUri=${fileUri})`);
 		return PromptsType.prompt;
 	}
 
@@ -302,6 +316,8 @@ export function getPromptFileType(fileUri: URI): PromptsType | undefined {
  * Check if provided URI points to a file that with prompt file extension.
  */
 export function isPromptOrInstructionsFile(fileUri: URI): boolean {
+	consoleObservableLogger.debug(`>>> Entering isPromptOrInstructionsFile(fileUri=${fileUri})`);
+	consoleObservableLogger.debug(`<<< Exiting isPromptOrInstructionsFile(fileUri=${fileUri})`);
 	return getPromptFileType(fileUri) !== undefined;
 }
 
@@ -317,6 +333,7 @@ export function getPromptFileExtension(type: PromptsType): string {
 			return SKILL_FILENAME;
 		case PromptsType.hook:
 			return '.json';
+		consoleObservableLogger.debug(`<<< Exiting getPromptFileExtension(type=${type})`);
 		default:
 			throw new Error('Unknown prompt type');
 	}
@@ -334,12 +351,15 @@ export function getPromptFileDefaultLocations(type: PromptsType): readonly IProm
 			return DEFAULT_SKILL_SOURCE_FOLDERS;
 		case PromptsType.hook:
 			return DEFAULT_HOOK_FILE_PATHS;
+		consoleObservableLogger.debug(`<<< Exiting getPromptFileDefaultLocations(type=${type})`);
 		default:
 			throw new Error('Unknown prompt type');
 	}
 }
 
 export function getSkillFolderName(fileUri: URI): string {
+	consoleObservableLogger.debug(`>>> Entering getSkillFolderName(fileUri=${fileUri})`);
+	consoleObservableLogger.debug(`<<< Exiting getSkillFolderName(fileUri=${fileUri})`);
 	return basename(dirname(fileUri));
 }
 
@@ -348,6 +368,7 @@ export function getSkillFolderName(fileUri: URI): string {
  */
 export function getCleanPromptName(fileUri: URI): string {
 	const fileName = basename(fileUri);
+	consoleObservableLogger.debug(`getCleanPromptName(fileUri=${fileUri}): fileName → ${fileName}`);
 
 	const extensions = [
 		PROMPT_FILE_EXTENSION,
@@ -357,8 +378,10 @@ export function getCleanPromptName(fileUri: URI): string {
 	];
 
 	for (const ext of extensions) {
+		consoleObservableLogger.debug(`>>> Entering getCleanPromptName(fileUri=${fileUri})`);
 		if (fileName.endsWith(ext)) {
 			return basename(fileUri, ext);
+		consoleObservableLogger.debug(`<<< Exiting getCleanPromptName(fileUri=${fileUri})`);
 		}
 	}
 

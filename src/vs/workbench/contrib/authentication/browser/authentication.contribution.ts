@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -32,12 +33,16 @@ class AuthenticationDataRenderer extends Disposable implements IExtensionFeature
 	readonly type = 'table';
 
 	shouldRender(manifest: IExtensionManifest): boolean {
+		consoleObservableLogger.debug(`>>> Entering shouldRender(manifest=${manifest})`);
+		consoleObservableLogger.debug(`<<< Exiting shouldRender(manifest=${manifest})`);
 		return !!manifest.contributes?.authentication;
 	}
 
 	render(manifest: IExtensionManifest): IRenderedData<ITableData> {
 		const authentication = manifest.contributes?.authentication || [];
 		if (!authentication.length) {
+			consoleObservableLogger.debug(`>>> Entering render(manifest=${manifest})`);
+			consoleObservableLogger.debug(`<<< Exiting render(manifest=${manifest})`);
 			return { data: { headers: [], rows: [] }, dispose: () => { } };
 		}
 
@@ -81,13 +86,16 @@ class AuthenticationContribution extends Disposable implements IWorkbenchContrib
 
 	constructor() {
 		super();
+		consoleObservableLogger.debug('>>> Entering constructor()');
 		this._register(codeExchangeProxyCommand);
 		this._register(extensionFeature);
 
 		this._registerActions();
+		consoleObservableLogger.debug('<<< Exiting constructor()');
 	}
 
 	private _registerActions(): void {
+		consoleObservableLogger.debug('>>> Entering _registerActions()');
 		this._register(registerAction2(ManageAccountsAction));
 		this._register(registerAction2(SignOutOfAccountAction));
 		this._register(registerAction2(ManageTrustedExtensionsForAccountAction));
@@ -95,6 +103,7 @@ class AuthenticationContribution extends Disposable implements IWorkbenchContrib
 		this._register(registerAction2(ManageTrustedMcpServersForAccountAction));
 		this._register(registerAction2(ManageAccountPreferencesForMcpServerAction));
 		this._register(registerAction2(RemoveDynamicAuthenticationProvidersAction));
+		consoleObservableLogger.debug('<<< Exiting _registerActions()');
 	}
 }
 
@@ -104,11 +113,15 @@ class AuthenticationUsageContribution implements IWorkbenchContribution {
 	constructor(
 		@IAuthenticationUsageService private readonly _authenticationUsageService: IAuthenticationUsageService,
 	) {
+		consoleObservableLogger.debug(`>>> Entering constructor(_authenticationUsageService=${_authenticationUsageService})`);
 		this._initializeExtensionUsageCache();
+		consoleObservableLogger.debug(`<<< Exiting constructor(_authenticationUsageService=${_authenticationUsageService})`);
 	}
 
 	private async _initializeExtensionUsageCache() {
+		consoleObservableLogger.debug('>>> Entering _initializeExtensionUsageCache()');
 		await this._authenticationUsageService.initializeExtensionUsageCache();
+		consoleObservableLogger.debug('<<< Exiting _initializeExtensionUsageCache()');
 	}
 }
 

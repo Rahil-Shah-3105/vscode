@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -32,6 +33,7 @@ export const MarkUnhelpfulActionId = 'workbench.action.chat.markUnhelpful';
 const enableFeedbackConfig = 'config.telemetry.feedback.enabled';
 
 export function registerChatTitleActions() {
+	consoleObservableLogger.debug('>>> Entering registerChatTitleActions()');
 	registerAction2(class MarkHelpfulAction extends Action2 {
 		constructor() {
 			super({
@@ -53,9 +55,11 @@ export function registerChatTitleActions() {
 					when: ContextKeyExpr.and(ChatContextKeys.extensionParticipantRegistered, ChatContextKeys.isResponse, ChatContextKeys.responseHasError.negate(), ContextKeyExpr.has(enableFeedbackConfig), ChatContextKeys.lockedToCodingAgent.negate())
 				}]
 			});
+			consoleObservableLogger.debug('<<< Exiting constructor()');
 		}
 
 		run(accessor: ServicesAccessor, ...args: unknown[]) {
+			consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor},args=${args})`);
 			const item = args[0];
 			if (!isResponseVM(item)) {
 				return;
@@ -73,6 +77,7 @@ export function registerChatTitleActions() {
 					direction: ChatAgentVoteDirection.Up,
 				}
 			});
+			consoleObservableLogger.debug(`<<< Exiting run(accessor=${accessor},args=${args})`);
 			item.setVote(ChatAgentVoteDirection.Up);
 		}
 	});
@@ -190,14 +195,19 @@ export function registerChatTitleActions() {
 					}
 				]
 			});
+			const startTime: number = Date.now();
 		}
 
 		async run(accessor: ServicesAccessor, ...args: unknown[]) {
 			const chatWidgetService = accessor.get(IChatWidgetService);
 			const chatAccessibilityService = accessor.get(IChatAccessibilityService);
+			consoleObservableLogger.debug(`run(accessor=${accessor},args=${args}): chatWidgetService → ${chatWidgetService}`);
+			consoleObservableLogger.debug(`run(accessor=${accessor},args=${args}): chatAccessibilityService → ${chatAccessibilityService}`);
 			const chatService = accessor.get(IChatService);
 			const configurationService = accessor.get(IConfigurationService);
+			consoleObservableLogger.debug(`run(accessor=${accessor},args=${args}): configurationService → ${configurationService}`);
 			const dialogService = accessor.get(IDialogService);
+			consoleObservableLogger.debug(`run(accessor=${accessor},args=${args}): dialogService → ${dialogService}`);
 
 			let item = args[0];
 			if (isChatEditingActionContext(item)) {
@@ -209,12 +219,16 @@ export function registerChatTitleActions() {
 			}
 
 			const chatModel = chatService.getSession(item.sessionResource);
+			consoleObservableLogger.debug(`run(accessor=${accessor},args=${args}): chatModel → ${chatModel}`);
 			const chatRequests = chatModel?.getRequests();
+			consoleObservableLogger.debug(`run(accessor=${accessor},args=${args}): chatRequests → ${chatRequests}`);
 			if (!chatRequests) {
 				return;
 			}
 			const itemIndex = chatRequests?.findIndex(request => request.id === item.requestId);
+			consoleObservableLogger.debug(`run(accessor=${accessor},args=${args}): itemIndex → ${itemIndex}`);
 			const widget = chatWidgetService.getWidgetBySessionResource(item.sessionResource);
+			consoleObservableLogger.debug(`run(accessor=${accessor},args=${args}): widget → ${widget}`);
 			const mode = widget?.input.currentModeKind;
 			if (chatModel && (mode === ChatModeKind.Edit || mode === ChatModeKind.Agent)) {
 				const currentEditingSession = widget?.viewModel?.model.editingSession;
@@ -224,7 +238,9 @@ export function registerChatTitleActions() {
 
 				// Prompt if the last request modified the working set and the user hasn't already disabled the dialog
 				const entriesModifiedInLastRequest = currentEditingSession.entries.get().filter((entry) => entry.lastModifyingRequestId === item.requestId);
+				consoleObservableLogger.debug(`run(accessor=${accessor},args=${args}): entriesModifiedInLastRequest → ${entriesModifiedInLastRequest}`);
 				const shouldPrompt = entriesModifiedInLastRequest.length > 0 && configurationService.getValue('chat.editing.confirmEditRequestRetry') === true;
+				consoleObservableLogger.debug(`run(accessor=${accessor},args=${args}): shouldPrompt → ${shouldPrompt}`);
 				const confirmation = shouldPrompt
 					? await dialogService.confirm({
 						title: localize('chat.retryLast.confirmation.title2', "Do you want to retry your last request?"),
@@ -252,6 +268,7 @@ export function registerChatTitleActions() {
 				}
 			}
 			const request = chatModel?.getRequests().find(candidate => candidate.id === item.requestId);
+			consoleObservableLogger.debug(`run(accessor=${accessor},args=${args}): request → ${request}`);
 
 			chatAccessibilityService.acceptRequest(item.sessionResource);
 			chatService.resendRequest(request!, {
@@ -282,13 +299,16 @@ export function registerChatTitleActions() {
 		async run(accessor: ServicesAccessor, ...args: unknown[]) {
 			const item = args[0];
 			if (!isResponseVM(item)) {
+				consoleObservableLogger.debug(`run(accessor=${accessor},args=${args}): item → ${item}`);
 				return;
 			}
 
 			const editorService = accessor.get(IEditorService);
+			consoleObservableLogger.debug(`run(accessor=${accessor},args=${args}): editorService → ${editorService}`);
 
 			if (editorService.activeEditorPane?.getId() === NOTEBOOK_EDITOR_ID) {
 				const notebookEditor = editorService.activeEditorPane.getControl() as INotebookEditor;
+				consoleObservableLogger.debug(`run(accessor=${accessor},args=${args}): notebookEditor → ${notebookEditor}`);
 
 				if (!notebookEditor.hasModel()) {
 					return;
@@ -299,9 +319,12 @@ export function registerChatTitleActions() {
 				}
 
 				const value = item.response.toString();
+				consoleObservableLogger.debug(`run(accessor=${accessor},args=${args}): value → ${value}`);
 				const splitContents = splitMarkdownAndCodeBlocks(value);
+				consoleObservableLogger.debug(`run(accessor=${accessor},args=${args}): splitContents → ${splitContents}`);
 
 				const focusRange = notebookEditor.getFocus();
+				consoleObservableLogger.debug(`run(accessor=${accessor},args=${args}): focusRange → ${focusRange}`);
 				const index = Math.max(focusRange.end, 0);
 				const bulkEditService = accessor.get(IBulkEditService);
 
@@ -313,8 +336,10 @@ export function registerChatTitleActions() {
 								index: index,
 								count: 0,
 								cells: splitContents.map(content => {
+									consoleObservableLogger.debug(`run(accessor=${accessor},args=${args}): bulkEditService → ${bulkEditService}`);
 									const kind = content.type === 'markdown' ? CellKind.Markup : CellKind.Code;
 									const language = content.type === 'markdown' ? 'markdown' : content.language;
+									consoleObservableLogger.debug(`run(accessor=${accessor},args=${args}): kind → ${kind}`);
 									const mime = content.type === 'markdown' ? 'text/markdown' : `text/x-${content.language}`;
 									return {
 										cellKind: kind,
@@ -333,6 +358,7 @@ export function registerChatTitleActions() {
 			}
 		}
 	});
+	consoleObservableLogger.debug('<<< Exiting registerChatTitleActions()');
 }
 
 interface MarkdownContent {
@@ -350,12 +376,15 @@ type Content = MarkdownContent | CodeContent;
 
 function splitMarkdownAndCodeBlocks(markdown: string): Content[] {
 	const lexer = new marked.Lexer();
+	consoleObservableLogger.debug(`splitMarkdownAndCodeBlocks(markdown=${markdown}): lexer → ${lexer}`);
 	const tokens = lexer.lex(markdown);
 
 	const splitContent: Content[] = [];
 
 	let markdownPart = '';
+	consoleObservableLogger.debug(`splitMarkdownAndCodeBlocks(markdown=${markdown}): markdownPart → ${markdownPart}`);
 	tokens.forEach((token) => {
+		consoleObservableLogger.debug(`>>> Entering splitMarkdownAndCodeBlocks(markdown=${markdown})`);
 		if (token.type === 'code') {
 			if (markdownPart.trim()) {
 				splitContent.push({ type: 'markdown', content: markdownPart });
@@ -368,6 +397,7 @@ function splitMarkdownAndCodeBlocks(markdown: string): Content[] {
 			});
 		} else {
 			markdownPart += token.raw;
+		consoleObservableLogger.debug(`<<< Exiting splitMarkdownAndCodeBlocks(markdown=${markdown})`);
 		}
 	});
 

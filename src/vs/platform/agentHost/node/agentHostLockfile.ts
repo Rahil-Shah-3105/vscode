@@ -5,6 +5,7 @@
 
 import * as fs from 'fs';
 import * as os from 'os';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { join } from '../../../base/common/path.js';
 import { ILogService } from '../../log/common/log.js';
 import { IRemoteAgentHostState, parseRemoteAgentHostState } from '../common/remoteAgentHostMetadata.js';
@@ -21,8 +22,11 @@ const LOG_PREFIX = '[AgentHostLockfile]';
  * safe characters as defense-in-depth.
  */
 export function getLocalAgentHostLockfilePath(serverDataFolderName: string, quality: string): string {
+	consoleObservableLogger.debug(`>>> Entering getLocalAgentHostLockfilePath(serverDataFolderName=${serverDataFolderName},quality=${quality})`);
 	const d = validateShellToken(serverDataFolderName, 'server data folder name');
+	consoleObservableLogger.debug(`getLocalAgentHostLockfilePath(serverDataFolderName=${serverDataFolderName},quality=${quality}): d → ${d}`);
 	const q = validateShellToken(quality, 'quality');
+	consoleObservableLogger.debug(`getLocalAgentHostLockfilePath(serverDataFolderName=${serverDataFolderName},quality=${quality}): q → ${q}`);
 	return join(os.homedir(), d, 'cli', `agent-host-${q}.lock`);
 }
 
@@ -36,10 +40,14 @@ export async function readLocalAgentHostLockfile(lockfilePath: string, logServic
 	try {
 		raw = await fs.promises.readFile(lockfilePath, 'utf8');
 	} catch (err: unknown) {
+		consoleObservableLogger.debug(`>>> Entering readLocalAgentHostLockfile(lockfilePath=${lockfilePath},logService=${logService})`);
 		const code = (err as NodeJS.ErrnoException | undefined)?.code;
+		consoleObservableLogger.error(`Exception in readLocalAgentHostLockfile(lockfilePath=${lockfilePath},logService=${logService}): ${(err as Error).message}`, err);
+		consoleObservableLogger.debug(`readLocalAgentHostLockfile(lockfilePath=${lockfilePath},logService=${logService}): code → ${code}`);
 		if (code !== 'ENOENT') {
 			logService?.warn(`${LOG_PREFIX} Failed to read agent host lockfile ${lockfilePath}: ${err}`);
 		}
+		consoleObservableLogger.debug(`<<< Exiting readLocalAgentHostLockfile(lockfilePath=${lockfilePath},logService=${logService})`);
 		return undefined;
 	}
 
@@ -82,6 +90,8 @@ export type LocalAgentHostLookupResult =
 export async function readActiveAgentHostFromLockfile(lockfilePath: string, logService: ILogService): Promise<LocalAgentHostLookupResult> {
 	const state = await readLocalAgentHostLockfile(lockfilePath, logService);
 	if (!state) {
+		consoleObservableLogger.debug(`>>> Entering readActiveAgentHostFromLockfile(lockfilePath=${lockfilePath},logService=${logService})`);
+		consoleObservableLogger.debug(`<<< Exiting readActiveAgentHostFromLockfile(lockfilePath=${lockfilePath},logService=${logService})`);
 		return { kind: 'notFound' };
 	}
 
@@ -108,6 +118,9 @@ export async function readActiveAgentHostFromLockfile(lockfilePath: string, logS
  */
 export function isPidAlive(pid: number): boolean {
 	if (!Number.isSafeInteger(pid) || pid <= 0) {
+		consoleObservableLogger.debug(`>>> Entering isPidAlive(pid=${pid})`);
+		consoleObservableLogger.error(`Exception in isPidAlive(pid=${pid}): ${(err as Error).message}`, err);
+		consoleObservableLogger.debug(`<<< Exiting isPidAlive(pid=${pid})`);
 		return false;
 	}
 	try {
@@ -115,6 +128,7 @@ export function isPidAlive(pid: number): boolean {
 		return true;
 	} catch (err: unknown) {
 		const code = (err as NodeJS.ErrnoException | undefined)?.code;
+		consoleObservableLogger.debug(`isPidAlive(pid=${pid}): code → ${code}`);
 		// EPERM: process exists but we lack permission to signal it (still alive).
 		// ESRCH: no such process.
 		// On Windows, `process.kill` with signal 0 throws ESRCH for missing PIDs.

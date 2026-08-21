@@ -76,6 +76,7 @@ import { DEBUG_COMMAND_CATEGORY, FOCUS_REPL_ID } from './debugCommands.js';
 import { DebugExpressionRenderer } from './debugExpressionRenderer.js';
 import { debugConsoleClearAll, debugConsoleEvaluationPrompt } from './debugIcons.js';
 import './media/repl.css';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { ReplFilter } from './replFilter.js';
 import { ReplAccessibilityProvider, ReplDataSource, ReplDelegate, ReplEvaluationInputsRenderer, ReplEvaluationResultsRenderer, ReplGroupRenderer, ReplOutputElementRenderer, ReplRawObjectsRenderer, ReplVariablesRenderer } from './replViewer.js';
 
@@ -87,7 +88,10 @@ const FILTER_VALUE_STORAGE_KEY = 'debug.repl.filterValue';
 const DECORATION_KEY = 'replinputdecoration';
 
 function revealLastElement(tree: WorkbenchAsyncDataTree<any, any, any>) {
+	consoleObservableLogger.debug(`>>> Entering revealLastElement(tree=${tree})`);
+	consoleObservableLogger.debug(`revealLastElement(tree=${tree}): tree.scrollTop → ${tree.scrollTop}`);
 	tree.scrollTop = tree.scrollHeight - tree.renderHeight;
+	consoleObservableLogger.debug(`<<< Exiting revealLastElement(tree=${tree})`);
 	// tree.scrollTop = 1e6;
 }
 
@@ -145,6 +149,7 @@ export class Repl extends FilterViewPane implements IHistoryNavigationWidget {
 		@ILanguageFeaturesService private readonly languageFeaturesService: ILanguageFeaturesService,
 		@ILogService private readonly logService: ILogService,
 	) {
+		consoleObservableLogger.debug(`>>> Entering constructor(options=${options},debugService=${debugService},instantiationService=${instantiationService},storageService=${storageService},themeService=${themeService},modelService=${modelService},contextKeyService=${contextKeyService},codeEditorService=${codeEditorService},viewDescriptorService=${viewDescriptorService},contextMenuService=${contextMenuService},configurationService=${configurationService},textResourcePropertiesService=${textResourcePropertiesService},editorService=${editorService},keybindingService=${keybindingService},openerService=${openerService},hoverService=${hoverService},menuService=${menuService},languageFeaturesService=${languageFeaturesService},logService=${logService})`);
 		const filterText = storageService.get(FILTER_VALUE_STORAGE_KEY, StorageScope.WORKSPACE, '');
 		super({
 			...options,
@@ -171,6 +176,8 @@ export class Repl extends FilterViewPane implements IHistoryNavigationWidget {
 
 	private registerListeners(): void {
 		if (this.debugService.getViewModel().focusedSession) {
+			consoleObservableLogger.debug('>>> Entering registerListeners()');
+			consoleObservableLogger.debug('<<< Exiting registerListeners()');
 			this.onDidFocusSession(this.debugService.getViewModel().focusedSession);
 		}
 
@@ -186,6 +193,7 @@ export class Repl extends FilterViewPane implements IHistoryNavigationWidget {
 		this._register(this.debugService.onWillNewSession(async newSession => {
 			// Need to listen to output events for sessions which are not yet fully initialised
 			const input = this.tree?.getInput();
+			consoleObservableLogger.debug(`registerListeners(): input → ${input}`);
 			if (!input || input.state === State.Inactive) {
 				await this.selectSession(newSession);
 			}
@@ -211,6 +219,7 @@ export class Repl extends FilterViewPane implements IHistoryNavigationWidget {
 			}
 
 			const focusedSession = this.debugService.getViewModel().focusedSession;
+			consoleObservableLogger.debug(`registerListeners(): focusedSession → ${focusedSession}`);
 			if (this.tree && this.tree.getInput() !== focusedSession) {
 				this.onDidFocusSession(focusedSession);
 			}
@@ -226,6 +235,7 @@ export class Repl extends FilterViewPane implements IHistoryNavigationWidget {
 				// (no debug session has been focused since this view was created),
 				// in which case `_updateChildren` would throw `Tree input not set`.
 				if (this.tree?.getInput()) {
+					consoleObservableLogger.debug(`registerListeners(): this.styleChangedWhenInvisible → ${this.styleChangedWhenInvisible}`);
 					this.tree.updateChildren(undefined, true, false);
 				}
 				this.onDidStyleChange();
@@ -261,6 +271,7 @@ export class Repl extends FilterViewPane implements IHistoryNavigationWidget {
 
 	private async onDidFocusSession(session: IDebugSession | undefined): Promise<void> {
 		if (session) {
+			consoleObservableLogger.debug(`>>> Entering onDidFocusSession(session=${session})`);
 			sessionsToIgnore.delete(session);
 			this.completionItemProvider?.dispose();
 			if (session.capabilities.supportsCompletionsRequest) {
@@ -272,11 +283,15 @@ export class Repl extends FilterViewPane implements IHistoryNavigationWidget {
 						this.setHistoryNavigationEnablement(false);
 
 						const model = this.replInput.getModel();
+						consoleObservableLogger.debug(`onDidFocusSession(session=${session}): model → ${model}`);
 						if (model) {
 							const text = model.getValue();
+							consoleObservableLogger.debug(`onDidFocusSession(session=${session}): text → ${text}`);
 							const focusedStackFrame = this.debugService.getViewModel().focusedStackFrame;
+							consoleObservableLogger.debug(`onDidFocusSession(session=${session}): focusedStackFrame → ${focusedStackFrame}`);
 							const frameId = focusedStackFrame ? focusedStackFrame.frameId : undefined;
 							const response = await session.completions(frameId, focusedStackFrame?.thread.threadId || 0, text, position, token);
+							consoleObservableLogger.debug(`onDidFocusSession(session=${session}): response → ${response}`);
 
 							const suggestions: CompletionItem[] = [];
 							const computeRange = (length: number) => Range.fromPositions(position.delta(0, -length), position);
@@ -311,6 +326,7 @@ export class Repl extends FilterViewPane implements IHistoryNavigationWidget {
 
 							if (this.configurationService.getValue<IDebugConfiguration>('debug').console.historySuggestions) {
 								const history = this.history.getHistory();
+								consoleObservableLogger.debug(`onDidFocusSession(session=${session}): history → ${history}`);
 								const idxLength = String(history.length).length;
 								history.forEach((h, i) => suggestions.push({
 									label: h,
@@ -327,6 +343,7 @@ export class Repl extends FilterViewPane implements IHistoryNavigationWidget {
 						return Promise.resolve({ suggestions: [] });
 					}
 				});
+			consoleObservableLogger.debug(`<<< Exiting onDidFocusSession(session=${session})`);
 			}
 		}
 
@@ -334,7 +351,9 @@ export class Repl extends FilterViewPane implements IHistoryNavigationWidget {
 	}
 
 	getFilterStats(): { total: number; filtered: number } {
+		consoleObservableLogger.debug('>>> Entering getFilterStats()');
 		// This could be called before the tree is created when setting this.filterState.filterText value
+		consoleObservableLogger.debug('<<< Exiting getFilterStats()');
 		return {
 			total: this.tree?.getNode().children.length ?? 0,
 			filtered: this.tree?.getNode().children.filter(c => c.visible).length ?? 0
@@ -353,30 +372,41 @@ export class Repl extends FilterViewPane implements IHistoryNavigationWidget {
 
 	showPreviousValue(): void {
 		if (!this.isReadonly) {
+			consoleObservableLogger.debug('>>> Entering showPreviousValue()');
 			this.navigateHistory(true);
+			consoleObservableLogger.debug('<<< Exiting showPreviousValue()');
 		}
 	}
 
 	showNextValue(): void {
 		if (!this.isReadonly) {
+			consoleObservableLogger.debug('>>> Entering showNextValue()');
 			this.navigateHistory(false);
+			consoleObservableLogger.debug('<<< Exiting showNextValue()');
 		}
 	}
 
 	focusFilter(): void {
+		consoleObservableLogger.debug('>>> Entering focusFilter()');
 		this.filterWidget.focus();
+		consoleObservableLogger.debug('<<< Exiting focusFilter()');
 	}
 
 	openFind(): void {
+		consoleObservableLogger.debug('>>> Entering openFind()');
 		this.tree?.openFind();
+		consoleObservableLogger.debug('<<< Exiting openFind()');
 	}
 
 	private setMode(): void {
 		if (!this.isVisible()) {
+			consoleObservableLogger.debug('>>> Entering setMode()');
+			consoleObservableLogger.debug('<<< Exiting setMode()');
 			return;
 		}
 
 		const activeEditorControl = this.editorService.activeTextEditorControl;
+		consoleObservableLogger.debug(`setMode(): activeEditorControl → ${activeEditorControl}`);
 		if (isCodeEditor(activeEditorControl)) {
 			this.modelChangeListener.dispose();
 			this.modelChangeListener = activeEditorControl.onDidChangeModelLanguage(() => this.setMode());
@@ -388,10 +418,13 @@ export class Repl extends FilterViewPane implements IHistoryNavigationWidget {
 
 	private onDidStyleChange(): void {
 		if (!this.isVisible()) {
+			consoleObservableLogger.debug('>>> Entering onDidStyleChange()');
 			this.styleChangedWhenInvisible = true;
+			consoleObservableLogger.debug('<<< Exiting onDidStyleChange()');
 			return;
 		}
 		if (this.styleElement) {
+			consoleObservableLogger.debug(`onDidStyleChange(): this.styleChangedWhenInvisible → ${this.styleChangedWhenInvisible}`);
 			this.replInput.updateOptions({
 				fontSize: this.replOptions.replConfiguration.fontSize,
 				lineHeight: this.replOptions.replConfiguration.lineHeight,
@@ -399,6 +432,7 @@ export class Repl extends FilterViewPane implements IHistoryNavigationWidget {
 			});
 
 			const replInputLineHeight = this.replInput.getOption(EditorOption.lineHeight);
+			consoleObservableLogger.debug(`onDidStyleChange(): replInputLineHeight → ${replInputLineHeight}`);
 
 			// Set the font size, font family, line height and align the twistie to be centered, and input theme color
 			this.styleElement.textContent = `
@@ -411,6 +445,7 @@ export class Repl extends FilterViewPane implements IHistoryNavigationWidget {
 				}
 			`;
 			const cssFontFamily = this.replOptions.replConfiguration.fontFamily === 'default' ? 'var(--monaco-monospace-font)' : this.replOptions.replConfiguration.fontFamily;
+			consoleObservableLogger.debug(`onDidStyleChange(): cssFontFamily → ${cssFontFamily}`);
 			this.container.style.setProperty(`--vscode-repl-font-family`, cssFontFamily);
 			this.container.style.setProperty(`--vscode-repl-font-size`, `${this.replOptions.replConfiguration.fontSize}px`);
 			this.container.style.setProperty(`--vscode-repl-font-size-for-twistie`, `${this.replOptions.replConfiguration.fontSizeForTwistie}px`);
@@ -425,6 +460,7 @@ export class Repl extends FilterViewPane implements IHistoryNavigationWidget {
 	}
 
 	private navigateHistory(previous: boolean): void {
+		consoleObservableLogger.debug(`>>> Entering navigateHistory(previous=${previous})`);
 		const historyInput = (previous ?
 			(this.history.previous() ?? this.history.first()) : this.history.next())
 			?? '';
@@ -433,17 +469,23 @@ export class Repl extends FilterViewPane implements IHistoryNavigationWidget {
 		// always leave cursor at the end.
 		this.replInput.setPosition({ lineNumber: 1, column: historyInput.length + 1 });
 		this.setHistoryNavigationEnablement(true);
+		consoleObservableLogger.debug(`<<< Exiting navigateHistory(previous=${previous})`);
 	}
 
 	async selectSession(session?: IDebugSession): Promise<void> {
 		const treeInput = this.tree?.getInput();
+		consoleObservableLogger.debug(`selectSession(session=${session}): treeInput → ${treeInput}`);
 		if (!session) {
+			consoleObservableLogger.debug(`>>> Entering selectSession(session=${session})`);
 			const focusedSession = this.debugService.getViewModel().focusedSession;
 			// If there is a focusedSession focus on that one, otherwise just show any other not ignored session
 			if (focusedSession) {
+				consoleObservableLogger.debug(`selectSession(session=${session}): focusedSession → ${focusedSession}`);
 				session = focusedSession;
 			} else if (!treeInput || sessionsToIgnore.has(treeInput)) {
 				session = this.debugService.getModel().getSessions(true).find(s => !sessionsToIgnore.has(s));
+			consoleObservableLogger.error(`Exception in selectSession(session=${session}): ${(err as Error).message}`, err);
+			consoleObservableLogger.debug(`<<< Exiting selectSession(session=${session})`);
 			}
 		}
 		if (session) {
@@ -464,6 +506,7 @@ export class Repl extends FilterViewPane implements IHistoryNavigationWidget {
 			}
 		}
 
+		consoleObservableLogger.debug(`selectSession(session=${session}): session → ${session}`);
 		this.replInput?.updateOptions({ readOnly: this.isReadonly });
 		this.updateInputDecoration();
 	}
@@ -471,6 +514,7 @@ export class Repl extends FilterViewPane implements IHistoryNavigationWidget {
 	async clearRepl(): Promise<void> {
 		const session = this.tree?.getInput();
 		if (session) {
+			consoleObservableLogger.debug('>>> Entering clearRepl()');
 			session.removeReplExpressions();
 			if (session.state === State.Inactive) {
 				// Ignore inactive sessions which got cleared - so they are not shown any more
@@ -484,6 +528,8 @@ export class Repl extends FilterViewPane implements IHistoryNavigationWidget {
 
 	acceptReplInput(): void {
 		const session = this.tree?.getInput();
+		consoleObservableLogger.debug(`acceptReplInput(): session → ${session}`);
+		consoleObservableLogger.debug('>>> Entering acceptReplInput()');
 		if (session && !this.isReadonly) {
 			session.addReplExpression(this.debugService.getViewModel().focusedStackFrame, this.replInput.getValue());
 			revealLastElement(this.tree!);
@@ -492,29 +538,38 @@ export class Repl extends FilterViewPane implements IHistoryNavigationWidget {
 			if (this.bodyContentDimension) {
 				// Trigger a layout to shrink a potential multi line input
 				this.layoutBodyContent(this.bodyContentDimension.height, this.bodyContentDimension.width);
+				consoleObservableLogger.debug('<<< Exiting acceptReplInput()');
 			}
 		}
 	}
 
 	sendReplInput(input: string): void {
 		const session = this.tree?.getInput();
+		consoleObservableLogger.debug(`sendReplInput(input=${input}): session → ${session}`);
 		if (session && !this.isReadonly) {
+			consoleObservableLogger.debug(`>>> Entering sendReplInput(input=${input})`);
 			session.addReplExpression(this.debugService.getViewModel().focusedStackFrame, input);
 			revealLastElement(this.tree!);
 			this.history.add(input);
+			consoleObservableLogger.debug(`<<< Exiting sendReplInput(input=${input})`);
 		}
 	}
 
 	getVisibleContent(): string {
 		let text = '';
+		consoleObservableLogger.debug(`getVisibleContent(): text → ${text}`);
+		consoleObservableLogger.debug('>>> Entering getVisibleContent()');
 		if (this.model && this.tree) {
 			const lineDelimiter = this.textResourcePropertiesService.getEOL(this.model.uri);
+			consoleObservableLogger.debug(`getVisibleContent(): lineDelimiter → ${lineDelimiter}`);
 			const traverseAndAppend = (node: ITreeNode<IReplElement, FuzzyScore>) => {
+				consoleObservableLogger.debug(`>>> Entering traverseAndAppend(node=${node})`);
 				node.children.forEach(child => {
 					if (child.visible) {
 						text += child.element.toString().trimRight() + lineDelimiter;
 						if (!child.collapsed && child.children.length) {
 							traverseAndAppend(child);
+							consoleObservableLogger.debug(`<<< Exiting traverseAndAppend(node=${node})`);
 						}
 					}
 				});
@@ -522,6 +577,7 @@ export class Repl extends FilterViewPane implements IHistoryNavigationWidget {
 			traverseAndAppend(this.tree.getNode());
 		}
 
+		consoleObservableLogger.debug('<<< Exiting getVisibleContent()');
 		return removeAnsiEscapeCodes(text);
 	}
 
@@ -529,12 +585,14 @@ export class Repl extends FilterViewPane implements IHistoryNavigationWidget {
 		this.bodyContentDimension = new dom.Dimension(width, height);
 		const replInputHeight = Math.min(this.replInput.getContentHeight(), height);
 		if (this.tree) {
+			consoleObservableLogger.debug(`>>> Entering layoutBodyContent(height=${height},width=${width})`);
 			const lastElementVisible = this.tree.scrollTop + this.tree.renderHeight >= this.tree.scrollHeight;
 			const treeHeight = height - replInputHeight;
 			this.tree.getHTMLElement().style.height = `${treeHeight}px`;
 			this.tree.layout(treeHeight, width);
 			if (lastElementVisible) {
 				revealLastElement(this.tree);
+			consoleObservableLogger.debug(`<<< Exiting layoutBodyContent(height=${height},width=${width})`);
 			}
 		}
 		this.replInputContainer.style.height = `${replInputHeight}px`;
@@ -543,38 +601,55 @@ export class Repl extends FilterViewPane implements IHistoryNavigationWidget {
 	}
 
 	collapseAll(): void {
+		consoleObservableLogger.debug('>>> Entering collapseAll()');
 		this.tree?.collapseAll();
+		consoleObservableLogger.debug('<<< Exiting collapseAll()');
 	}
 
 	getDebugSession(): IDebugSession | undefined {
+		consoleObservableLogger.debug('>>> Entering getDebugSession()');
+		consoleObservableLogger.debug('<<< Exiting getDebugSession()');
 		return this.tree?.getInput();
 	}
 
 	getReplInput(): CodeEditorWidget {
+		consoleObservableLogger.debug('>>> Entering getReplInput()');
+		consoleObservableLogger.debug('<<< Exiting getReplInput()');
 		return this.replInput;
 	}
 
 	getReplDataSource(): IAsyncDataSource<IDebugSession, IReplElement> | undefined {
+		consoleObservableLogger.debug('>>> Entering getReplDataSource()');
+		consoleObservableLogger.debug('<<< Exiting getReplDataSource()');
 		return this.replDataSource;
 	}
 
 	getFocusedElement(): IReplElement | undefined {
+		consoleObservableLogger.debug('>>> Entering getFocusedElement()');
+		consoleObservableLogger.debug('<<< Exiting getFocusedElement()');
 		return this.tree?.getFocus()?.[0];
 	}
 
 	focusTree(): void {
+		consoleObservableLogger.debug('>>> Entering focusTree()');
 		this.tree?.domFocus();
+		consoleObservableLogger.debug('<<< Exiting focusTree()');
 	}
 
 	override async focus(): Promise<void> {
+		consoleObservableLogger.debug('>>> Entering focus()');
 		super.focus();
 		await timeout(0); // wait a task for the repl to get attached to the DOM, #83387
 		this.replInput.focus();
+		consoleObservableLogger.debug('<<< Exiting focus()');
 	}
 
 	override createActionViewItem(action: IAction): IActionViewItem | undefined {
 		if (action.id === selectReplCommandId) {
+			consoleObservableLogger.debug(`>>> Entering createActionViewItem(action=${action})`);
 			const session = (this.tree ? this.tree.getInput() : undefined) ?? this.debugService.getViewModel().focusedSession;
+			consoleObservableLogger.debug(`<<< Exiting createActionViewItem(action=${action})`);
+			consoleObservableLogger.debug(`createActionViewItem(action=${action}): session → ${session}`);
 			return this.instantiationService.createInstance(SelectReplActionViewItem, action, session);
 		}
 
@@ -601,6 +676,7 @@ export class Repl extends FilterViewPane implements IHistoryNavigationWidget {
 			if (session) {
 				// Automatically expand repl group elements when specified
 				const autoExpandElements = async (elements: IReplElement[]) => {
+					consoleObservableLogger.debug(`>>> Entering autoExpandElements(elements=${elements})`);
 					for (const element of elements) {
 						if (element instanceof ReplGroup) {
 							if (element.autoExpand && !autoExpanded.has(element.getId())) {
@@ -610,6 +686,7 @@ export class Repl extends FilterViewPane implements IHistoryNavigationWidget {
 							if (!this.tree!.isCollapsed(element)) {
 								// Repl groups can have children which are repl groups thus we might need to expand those as well
 								await autoExpandElements(element.getChildren());
+								consoleObservableLogger.debug(`<<< Exiting autoExpandElements(elements=${elements})`);
 							}
 						}
 					}
@@ -630,15 +707,18 @@ export class Repl extends FilterViewPane implements IHistoryNavigationWidget {
 			name: 'repl',
 			focusNotifiers: [this, this.filterWidget],
 			focusNextWidget: () => {
+				consoleObservableLogger.debug('>>> Entering render()');
 				const element = this.tree?.getHTMLElement();
 				if (this.filterWidget.hasFocus()) {
 					this.tree?.domFocus();
 				} else if (element && dom.isActiveElement(element)) {
 					this.focus();
+				consoleObservableLogger.debug('<<< Exiting render()');
 				}
 			},
 			focusPreviousWidget: () => {
 				const element = this.tree?.getHTMLElement();
+				consoleObservableLogger.debug(`render(): element → ${element}`);
 				if (this.replInput.hasTextFocus()) {
 					this.tree?.domFocus();
 				} else if (element && dom.isActiveElement(element)) {
@@ -649,18 +729,22 @@ export class Repl extends FilterViewPane implements IHistoryNavigationWidget {
 	}
 
 	protected override renderBody(parent: HTMLElement): void {
+		consoleObservableLogger.debug(`>>> Entering renderBody(parent=${parent})`);
 		super.renderBody(parent);
 		this.container = dom.append(parent, $('.repl'));
 		this.treeContainer = dom.append(this.container, $(`.repl-tree.${MOUSE_CURSOR_TEXT_CSS_CLASS_NAME}`));
 		this.createReplInput(this.container);
 		this.createReplTree();
+		consoleObservableLogger.debug(`<<< Exiting renderBody(parent=${parent})`);
 	}
 
 	private createReplTree(): void {
 		this.replDelegate = new ReplDelegate(this.configurationService, this.replOptions);
 		const wordWrap = this.configurationService.getValue<IDebugConfiguration>('debug').console.wordWrap;
 		this.treeContainer.classList.toggle('word-wrap', wordWrap);
+		consoleObservableLogger.debug(`createReplTree(): wordWrap → ${wordWrap}`);
 		const expressionRenderer = this.instantiationService.createInstance(DebugExpressionRenderer);
+		consoleObservableLogger.debug(`createReplTree(): expressionRenderer → ${expressionRenderer}`);
 		this.replDataSource = new ReplDataSource();
 
 		const tree = this.tree = this.instantiationService.createInstance(
@@ -691,6 +775,8 @@ export class Repl extends FilterViewPane implements IHistoryNavigationWidget {
 				overrideStyles: this.getLocationBasedColors().listOverrideStyles
 			});
 
+		consoleObservableLogger.debug(`createReplTree(): tree → ${tree}`);
+		consoleObservableLogger.debug('>>> Entering createReplTree()');
 		this._register(tree.onDidChangeContentHeight(() => {
 			if (tree.scrollHeight !== this.previousTreeScrollHeight) {
 				// Due to rounding, the scrollTop + renderHeight will not exactly match the scrollHeight.
@@ -707,6 +793,7 @@ export class Repl extends FilterViewPane implements IHistoryNavigationWidget {
 			this.previousTreeScrollHeight = tree.scrollHeight;
 		}));
 
+		consoleObservableLogger.debug(`createReplTree(): this.previousTreeScrollHeight → ${this.previousTreeScrollHeight}`);
 		this._register(tree.onContextMenu(e => this.onContextMenu(e)));
 		this._register(tree.onDidChangeFindOpenState((open) => this.findIsOpen = open));
 
@@ -716,6 +803,7 @@ export class Repl extends FilterViewPane implements IHistoryNavigationWidget {
 				return;
 			}
 			const selection = dom.getWindow(this.treeContainer).getSelection();
+			consoleObservableLogger.debug(`createReplTree(): selection → ${selection}`);
 			if (!selection || selection.type !== 'Range' || lastSelectedString === selection.toString()) {
 				// only focus the input if the user is not currently selecting and find isn't open.
 				this.replInput.focus();
@@ -733,28 +821,37 @@ export class Repl extends FilterViewPane implements IHistoryNavigationWidget {
 		dom.append(this.replInputContainer, $('.repl-input-chevron' + ThemeIcon.asCSSSelector(debugConsoleEvaluationPrompt)));
 
 		const { historyNavigationBackwardsEnablement, historyNavigationForwardsEnablement } = this._register(registerAndCreateHistoryNavigationContext(this.scopedContextKeyService, this));
+		consoleObservableLogger.debug(`>>> Entering createReplInput(container=${container})`);
 		this.setHistoryNavigationEnablement = enabled => {
 			historyNavigationBackwardsEnablement.set(enabled);
 			historyNavigationForwardsEnablement.set(enabled);
 		};
+		consoleObservableLogger.debug(`createReplInput(container=${container}): this.setHistoryNavigationEnablement → ${this.setHistoryNavigationEnablement}`);
 		CONTEXT_IN_DEBUG_REPL.bindTo(this.scopedContextKeyService).set(true);
 
 		this.scopedInstantiationService = this._register(this.instantiationService.createChild(new ServiceCollection([IContextKeyService, this.scopedContextKeyService])));
 		const options = getSimpleEditorOptions(this.configurationService);
 		options.readOnly = true;
+		consoleObservableLogger.debug(`createReplInput(container=${container}): options → ${options}`);
+		consoleObservableLogger.debug(`createReplInput(container=${container}): options.readOnly → ${options.readOnly}`);
+		consoleObservableLogger.debug(`createReplInput(container=${container}): options.suggest → ${options.suggest}`);
 		options.suggest = { showStatusBar: true };
 		const config = this.configurationService.getValue<IDebugConfiguration>('debug');
+		consoleObservableLogger.debug(`createReplInput(container=${container}): config → ${config}`);
 		options.acceptSuggestionOnEnter = config.console.acceptSuggestionOnEnter === 'on' ? 'on' : 'off';
 		options.ariaLabel = this.getAriaLabel();
 
 		this.replInput = this.scopedInstantiationService.createInstance(CodeEditorWidget, this.replInputContainer, options, getSimpleCodeEditorWidgetOptions());
 
 		let lastContentHeight = -1;
+		consoleObservableLogger.debug(`createReplInput(container=${container}): lastContentHeight → ${lastContentHeight}`);
 		this._register(this.replInput.onDidChangeModelContent(() => {
 			const model = this.replInput.getModel();
+			consoleObservableLogger.debug(`createReplInput(container=${container}): model → ${model}`);
 			this.setHistoryNavigationEnablement(!!model && model.getValue() === '');
 
 			const contentHeight = this.replInput.getContentHeight();
+			consoleObservableLogger.debug(`createReplInput(container=${container}): contentHeight → ${contentHeight}`);
 			if (contentHeight !== lastContentHeight) {
 				lastContentHeight = contentHeight;
 				if (this.bodyContentDimension) {
@@ -768,11 +865,13 @@ export class Repl extends FilterViewPane implements IHistoryNavigationWidget {
 
 		this._register(dom.addStandardDisposableListener(this.replInputContainer, dom.EventType.FOCUS, () => this.replInputContainer.classList.add('synthetic-focus')));
 		this._register(dom.addStandardDisposableListener(this.replInputContainer, dom.EventType.BLUR, () => this.replInputContainer.classList.remove('synthetic-focus')));
+		consoleObservableLogger.debug(`<<< Exiting createReplInput(container=${container})`);
 	}
 
 	private getAriaLabel(): string {
 		let ariaLabel = localize('debugConsole', "Debug Console");
 		if (!this.configurationService.getValue(AccessibilityVerbositySettingId.Debug)) {
+			consoleObservableLogger.debug('>>> Entering getAriaLabel()');
 			return ariaLabel;
 		}
 		const keybinding = this.keybindingService.lookupKeybinding(AccessibilityCommandId.OpenAccessibilityHelp)?.getAriaLabel();
@@ -782,32 +881,39 @@ export class Repl extends FilterViewPane implements IHistoryNavigationWidget {
 			ariaLabel = localize('commentLabelWithKeybindingNoKeybinding', "{0}, run the command Open Accessibility Help which is currently not triggerable via keybinding.", ariaLabel);
 		}
 
+		consoleObservableLogger.debug(`getAriaLabel(): keybinding → ${keybinding}`);
 		return ariaLabel;
 	}
 
 	private onContextMenu(e: ITreeContextMenuEvent<IReplElement>): void {
+		consoleObservableLogger.debug(`>>> Entering onContextMenu(e=${e})`);
 		const actions = getFlatContextMenuActions(this.menu.getActions({ arg: e.element, shouldForwardArgs: false }));
 		this.contextMenuService.showContextMenu({
 			getAnchor: () => e.anchor,
 			getActions: () => actions,
 			getActionsContext: () => e.element
 		});
+		consoleObservableLogger.debug(`<<< Exiting onContextMenu(e=${e})`);
 	}
 
 	// --- Update
 
 	private refreshReplElements(noDelay: boolean): void {
 		if (this.tree && this.isVisible()) {
+			consoleObservableLogger.debug(`>>> Entering refreshReplElements(noDelay=${noDelay})`);
 			if (this.refreshScheduler.isScheduled()) {
 				return;
 			}
 
+			consoleObservableLogger.debug(`<<< Exiting refreshReplElements(noDelay=${noDelay})`);
 			this.refreshScheduler.schedule(noDelay ? 0 : undefined);
 		}
 	}
 
 	private updateInputDecoration(): void {
 		if (!this.replInput) {
+			consoleObservableLogger.debug('>>> Entering updateInputDecoration()');
+			consoleObservableLogger.debug('<<< Exiting updateInputDecoration()');
 			return;
 		}
 
@@ -835,18 +941,22 @@ export class Repl extends FilterViewPane implements IHistoryNavigationWidget {
 
 	override saveState(): void {
 		const replHistory = this.history.getHistory();
+		consoleObservableLogger.debug(`saveState(): replHistory → ${replHistory}`);
+		consoleObservableLogger.debug('>>> Entering saveState()');
 		if (replHistory.length) {
 			this.storageService.store(HISTORY_STORAGE_KEY, JSON.stringify(replHistory), StorageScope.WORKSPACE, StorageTarget.MACHINE);
 		} else {
 			this.storageService.remove(HISTORY_STORAGE_KEY, StorageScope.WORKSPACE);
 		}
 		const filterHistory = this.filterWidget.getHistory();
+		consoleObservableLogger.debug(`saveState(): filterHistory → ${filterHistory}`);
 		if (filterHistory.length) {
 			this.storageService.store(FILTER_HISTORY_STORAGE_KEY, JSON.stringify(filterHistory), StorageScope.WORKSPACE, StorageTarget.MACHINE);
 		} else {
 			this.storageService.remove(FILTER_HISTORY_STORAGE_KEY, StorageScope.WORKSPACE);
 		}
 		const filterValue = this.filterWidget.getFilterText();
+		consoleObservableLogger.debug(`saveState(): filterValue → ${filterValue}`);
 		if (filterValue) {
 			this.storageService.store(FILTER_VALUE_STORAGE_KEY, filterValue, StorageScope.WORKSPACE, StorageTarget.MACHINE);
 		} else {
@@ -854,14 +964,17 @@ export class Repl extends FilterViewPane implements IHistoryNavigationWidget {
 		}
 
 		super.saveState();
+		consoleObservableLogger.debug('<<< Exiting saveState()');
 	}
 
 	override dispose(): void {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		this.replInput?.dispose(); // Disposed before rendered? #174558
 		this.replElementsChangeListener?.dispose();
 		this.refreshScheduler.dispose();
 		this.modelChangeListener.dispose();
 		super.dispose();
+		consoleObservableLogger.debug('<<< Exiting dispose()');
 	}
 }
 
@@ -900,6 +1013,7 @@ class ReplOptions extends Disposable implements IReplOptions {
 	}
 
 	private update() {
+		consoleObservableLogger.debug('>>> Entering update()');
 		const debugConsole = this.configurationService.getValue<IDebugConfiguration>('debug').console;
 		this._replConfig = {
 			fontSize: debugConsole.fontSize,
@@ -910,6 +1024,7 @@ class ReplOptions extends Disposable implements IReplOptions {
 			fontSizeForTwistie: debugConsole.fontSize * ReplOptions.lineHeightEm / 2 - 8
 		};
 		this._onDidChange.fire();
+		consoleObservableLogger.debug(`update(): debugConsole → ${debugConsole}`);
 	}
 }
 
@@ -931,9 +1046,11 @@ class AcceptReplInputAction extends EditorAction {
 	}
 
 	run(accessor: ServicesAccessor, editor: ICodeEditor): void | Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor},editor=${editor})`);
 		SuggestController.get(editor)?.cancelSuggestWidget();
 		const repl = getReplView(accessor.get(IViewsService));
 		repl?.acceptReplInput();
+		consoleObservableLogger.debug(`<<< Exiting run(accessor=${accessor},editor=${editor})`);
 	}
 }
 
@@ -954,7 +1071,9 @@ class FilterReplAction extends ViewAction<Repl> {
 	}
 
 	runInView(accessor: ServicesAccessor, repl: Repl): void | Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering runInView(accessor=${accessor},repl=${repl})`);
 		repl.focusFilter();
+		consoleObservableLogger.debug(`<<< Exiting runInView(accessor=${accessor},repl=${repl})`);
 	}
 }
 
@@ -987,7 +1106,9 @@ class FindReplAction extends ViewAction<Repl> {
 	}
 
 	runInView(accessor: ServicesAccessor, view: Repl): void | Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering runInView(accessor=${accessor},view=${view})`);
 		view.openFind();
+		consoleObservableLogger.debug(`<<< Exiting runInView(accessor=${accessor},view=${view})`);
 	}
 }
 
@@ -1004,6 +1125,7 @@ class ReplCopyAllAction extends EditorAction {
 
 	run(accessor: ServicesAccessor, editor: ICodeEditor): void | Promise<void> {
 		const clipboardService = accessor.get(IClipboardService);
+		consoleObservableLogger.debug(`run(accessor=${accessor},editor=${editor}): clipboardService → ${clipboardService}`);
 		const repl = getReplView(accessor.get(IViewsService));
 		if (repl) {
 			return clipboardService.writeText(repl.getVisibleContent());
@@ -1019,11 +1141,15 @@ registerAction2(FindReplAction);
 class SelectReplActionViewItem extends FocusSessionActionViewItem {
 
 	protected override getSessions(): ReadonlyArray<IDebugSession> {
+		consoleObservableLogger.debug('>>> Entering getSessions()');
+		consoleObservableLogger.debug('<<< Exiting getSessions()');
 		return this.debugService.getModel().getSessions(true).filter(s => s.hasSeparateRepl() && !sessionsToIgnore.has(s));
 	}
 
 	protected override mapFocusedSessionToSelected(focusedSession: IDebugSession): IDebugSession {
 		while (focusedSession.parentSession && !focusedSession.hasSeparateRepl()) {
+			consoleObservableLogger.debug(`>>> Entering mapFocusedSessionToSelected(focusedSession=${focusedSession})`);
+			consoleObservableLogger.debug(`<<< Exiting mapFocusedSessionToSelected(focusedSession=${focusedSession})`);
 			focusedSession = focusedSession.parentSession;
 		}
 		return focusedSession;
@@ -1031,6 +1157,8 @@ class SelectReplActionViewItem extends FocusSessionActionViewItem {
 }
 
 export function getReplView(viewsService: IViewsService): Repl | undefined {
+	consoleObservableLogger.debug(`>>> Entering getReplView(viewsService=${viewsService})`);
+	consoleObservableLogger.debug(`<<< Exiting getReplView(viewsService=${viewsService})`);
 	return viewsService.getActiveViewWithId(REPL_VIEW_ID) as Repl ?? undefined;
 }
 
@@ -1052,14 +1180,18 @@ registerAction2(class extends ViewAction<Repl> {
 	}
 
 	async runInView(accessor: ServicesAccessor, view: Repl, session: IDebugSession | undefined) {
+		consoleObservableLogger.debug(`>>> Entering runInView(accessor=${accessor},view=${view},session=${session})`);
 		const debugService = accessor.get(IDebugService);
 		// If session is already the focused session we need to manualy update the tree since view model will not send a focused change event
 		if (session && session.state !== State.Inactive && session !== debugService.getViewModel().focusedSession) {
+			consoleObservableLogger.debug(`runInView(accessor=${accessor},view=${view},session=${session}): debugService → ${debugService}`);
 			session = resolveChildSession(session, debugService.getModel().getSessions());
 			await debugService.focusStackFrame(undefined, undefined, session, { explicit: true });
+			consoleObservableLogger.debug(`runInView(accessor=${accessor},view=${view},session=${session}): session → ${session}`);
 		}
 		// Need to select the session in the view since the focussed session might not have changed
 		await view.selectSession(session);
+		consoleObservableLogger.debug(`<<< Exiting runInView(accessor=${accessor},view=${view},session=${session})`);
 	}
 });
 
@@ -1097,6 +1229,7 @@ registerAction2(class extends ViewAction<Repl> {
 
 	runInView(_accessor: ServicesAccessor, view: Repl): void {
 		const accessibilitySignalService = _accessor.get(IAccessibilitySignalService);
+		consoleObservableLogger.debug(`runInView(_accessor=${_accessor},view=${view}): accessibilitySignalService → ${accessibilitySignalService}`);
 		view.clearRepl();
 		accessibilitySignalService.playSignal(AccessibilitySignal.clear);
 	}
@@ -1140,13 +1273,18 @@ registerAction2(class extends ViewAction<Repl> {
 	async runInView(accessor: ServicesAccessor, view: Repl): Promise<void> {
 		const clipboardService = accessor.get(IClipboardService);
 		const clipboardText = await clipboardService.readText();
+		consoleObservableLogger.debug(`runInView(accessor=${accessor},view=${view}): clipboardText → ${clipboardText}`);
 		if (clipboardText) {
 			const replInput = view.getReplInput();
 			replInput.setValue(replInput.getValue().concat(clipboardText));
+			consoleObservableLogger.debug(`runInView(accessor=${accessor},view=${view}): replInput → ${replInput}`);
 			view.focus();
 			const model = replInput.getModel();
+			consoleObservableLogger.debug(`runInView(accessor=${accessor},view=${view}): model → ${model}`);
 			const lineNumber = model ? model.getLineCount() : 0;
+			consoleObservableLogger.debug(`runInView(accessor=${accessor},view=${view}): lineNumber → ${lineNumber}`);
 			const column = model?.getLineMaxColumn(lineNumber);
+			consoleObservableLogger.debug(`runInView(accessor=${accessor},view=${view}): column → ${column}`);
 			if (typeof lineNumber === 'number' && typeof column === 'number') {
 				replInput.setPosition({ lineNumber, column });
 			}
@@ -1170,6 +1308,7 @@ registerAction2(class extends ViewAction<Repl> {
 
 	async runInView(accessor: ServicesAccessor, view: Repl): Promise<void> {
 		const clipboardService = accessor.get(IClipboardService);
+		consoleObservableLogger.debug(`runInView(accessor=${accessor},view=${view}): clipboardService → ${clipboardService}`);
 		await clipboardService.writeText(view.getVisibleContent());
 	}
 });
@@ -1189,14 +1328,22 @@ registerAction2(class extends Action2 {
 
 	async run(accessor: ServicesAccessor, element: IReplElement): Promise<void> {
 		const clipboardService = accessor.get(IClipboardService);
+		consoleObservableLogger.debug(`run(accessor=${accessor},element=${element}): clipboardService → ${clipboardService}`);
 		const debugService = accessor.get(IDebugService);
+		consoleObservableLogger.debug(`run(accessor=${accessor},element=${element}): debugService → ${debugService}`);
 		const nativeSelection = dom.getActiveWindow().getSelection();
+		consoleObservableLogger.debug(`run(accessor=${accessor},element=${element}): nativeSelection → ${nativeSelection}`);
 		const selectedText = nativeSelection?.toString();
+		consoleObservableLogger.debug(`run(accessor=${accessor},element=${element}): selectedText → ${selectedText}`);
 		if (selectedText && selectedText.length > 0) {
+			consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor},element=${element})`);
 			return clipboardService.writeText(selectedText);
 		} else if (element) {
 			const retValue = await this.tryEvaluateAndCopy(debugService, element);
+			consoleObservableLogger.debug(`run(accessor=${accessor},element=${element}): retValue → ${retValue}`);
 			const textToCopy = retValue || removeAnsiEscapeCodes(element.toString());
+			consoleObservableLogger.debug(`<<< Exiting run(accessor=${accessor},element=${element})`);
+			consoleObservableLogger.debug(`run(accessor=${accessor},element=${element}): textToCopy → ${textToCopy}`);
 			return clipboardService.writeText(textToCopy);
 		}
 	}
@@ -1204,17 +1351,22 @@ registerAction2(class extends Action2 {
 	private async tryEvaluateAndCopy(debugService: IDebugService, element: IReplElement): Promise<string | undefined> {
 		// todo: we should expand DAP to allow copying more types here (#187784)
 		if (!(element instanceof ReplEvaluationResult)) {
+			consoleObservableLogger.debug(`>>> Entering tryEvaluateAndCopy(debugService=${debugService},element=${element})`);
+			consoleObservableLogger.debug(`<<< Exiting tryEvaluateAndCopy(debugService=${debugService},element=${element})`);
 			return;
 		}
 
 		const stackFrame = debugService.getViewModel().focusedStackFrame;
+		consoleObservableLogger.debug(`tryEvaluateAndCopy(debugService=${debugService},element=${element}): stackFrame → ${stackFrame}`);
 		const session = debugService.getViewModel().focusedSession;
+		consoleObservableLogger.debug(`tryEvaluateAndCopy(debugService=${debugService},element=${element}): session → ${session}`);
 		if (!stackFrame || !session || !session.capabilities.supportsClipboardContext) {
 			return;
 		}
 
 		try {
 			const evaluation = await session.evaluate(element.originalExpression, stackFrame.frameId, 'clipboard');
+			consoleObservableLogger.debug(`tryEvaluateAndCopy(debugService=${debugService},element=${element}): evaluation → ${evaluation}`);
 			return evaluation?.body.result;
 		} catch (e) {
 			return;
@@ -1234,6 +1386,8 @@ registerAction2(class extends Action2 {
 	override async run(accessor: ServicesAccessor) {
 		const viewsService = accessor.get(IViewsService);
 		const repl = await viewsService.openView<Repl>(REPL_VIEW_ID);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): viewsService → ${viewsService}`);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): repl → ${repl}`);
 		await repl?.focus();
 	}
 });

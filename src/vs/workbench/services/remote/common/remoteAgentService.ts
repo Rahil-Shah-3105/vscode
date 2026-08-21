@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -97,15 +98,19 @@ export const remoteConnectionLatencyMeasurer = new class {
 
 	async measure(remoteAgentService: IRemoteAgentService): Promise<IRemoteConnectionLatencyMeasurement | undefined> {
 		let currentLatency = Infinity;
+		consoleObservableLogger.debug(`measure(remoteAgentService=${remoteAgentService}): currentLatency → ${currentLatency}`);
 
 		// Measure up to samples count
 		for (let i = 0; i < this.maxSampleCount; i++) {
+			consoleObservableLogger.debug(`>>> Entering measure(remoteAgentService=${remoteAgentService})`);
 			const rtt = await remoteAgentService.getRoundTripTime();
 			if (rtt === undefined) {
+				consoleObservableLogger.debug(`measure(remoteAgentService=${remoteAgentService}): rtt → ${rtt}`);
 				return undefined;
 			}
 
 			currentLatency = Math.min(currentLatency, rtt / 2 /* we want just one way, not round trip time */);
+			consoleObservableLogger.debug(`<<< Exiting measure(remoteAgentService=${remoteAgentService})`);
 			await timeout(this.sampleDelay);
 		}
 
@@ -130,6 +135,7 @@ export const remoteConnectionLatencyMeasurer = new class {
 			average: this.average.reduce((sum, value) => sum + value, 0) / this.average.length,
 			high: (() => {
 
+				consoleObservableLogger.debug(`measure(remoteAgentService=${remoteAgentService}): this.lastMeasurement → ${this.lastMeasurement}`);
 				// based on the initial, average and current latency, try to decide
 				// if the connection has high latency
 				// Some rules:

@@ -9,6 +9,7 @@ import * as fileSchemes from '../configuration/fileSchemes';
 import { isTypeScriptDocument } from '../configuration/languageIds';
 import { API } from '../tsServer/api';
 import type * as Proto from '../tsServer/protocol/protocol';
+const logger = new Logger();
 import { ITypeScriptServiceClient } from '../typescriptService';
 import { readUnifiedConfig, UnifiedConfigurationScope } from '../utils/configuration';
 import { Disposable } from '../utils/dispose';
@@ -28,6 +29,8 @@ interface FormattingOptions {
 }
 
 function areFileConfigurationsEqual(a: FileConfiguration, b: FileConfiguration): boolean {
+	logger.debug(`>>> Entering areFileConfigurationsEqual(a=${a},b=${b})`);
+	logger.debug(`<<< Exiting areFileConfigurationsEqual(a=${a},b=${b})`);
 	return equals(a, b);
 }
 
@@ -39,6 +42,7 @@ export default class FileConfigurationManager extends Disposable {
 		onCaseInsensitiveFileSystem: boolean
 	) {
 		super();
+		logger.debug(`>>> Entering constructor(client=${client},onCaseInsensitiveFileSystem=${onCaseInsensitiveFileSystem})`);
 		this.formatOptions = new ResourceMap(undefined, { onCaseInsensitiveFileSystem });
 		vscode.workspace.onDidCloseTextDocument(textDocument => {
 			// When a document gets closed delete the cached formatting options.
@@ -47,6 +51,7 @@ export default class FileConfigurationManager extends Disposable {
 			// as well.
 			this.formatOptions.delete(textDocument.uri);
 		}, undefined, this._disposables);
+		logger.debug(`<<< Exiting constructor(client=${client},onCaseInsensitiveFileSystem=${onCaseInsensitiveFileSystem})`);
 	}
 
 	public async ensureConfigurationForDocument(
@@ -55,12 +60,16 @@ export default class FileConfigurationManager extends Disposable {
 	): Promise<void> {
 		const formattingOptions = this.getFormattingOptions(document)
 			?? { tabSize: undefined, insertSpaces: undefined };
+		logger.debug(`<<< Exiting ensureConfigurationForDocument(document=${document},token=<redacted>)`);
 		return this.ensureConfigurationOptions(document, formattingOptions, token);
 	}
 
 	private getFormattingOptions(document: vscode.TextDocument): FormattingOptions | undefined {
 		const editor = vscode.window.visibleTextEditors.find(editor => editor.document.uri.toString() === document.uri.toString());
+		logger.debug(`getFormattingOptions(document=${document}): editor → ${editor}`);
 		if (!editor) {
+			logger.debug(`>>> Entering getFormattingOptions(document=${document})`);
+		logger.debug(`<<< Exiting getFormattingOptions(document=${document})`);
 			return undefined;
 		}
 
@@ -124,23 +133,28 @@ export default class FileConfigurationManager extends Disposable {
 	}
 
 	public reset() {
+		logger.debug('>>> Entering reset()');
 		this.formatOptions.clear();
+		logger.debug('<<< Exiting reset()');
 	}
 
 	private getFileOptions(
 		document: vscode.TextDocument,
 		options: FormattingOptions
 	): FileConfiguration {
+		logger.debug(`>>> Entering getFileOptions(document=${document},options=${options})`);
 		return {
 			formatOptions: this.getFormatOptions(document, options),
 			preferences: this.getPreferences(document)
 		};
+		logger.debug(`<<< Exiting getFileOptions(document=${document},options=${options})`);
 	}
 
 	private getFormatOptions(
 		document: vscode.TextDocument,
 		options: FormattingOptions
 	): Proto.FormatCodeSettings {
+		logger.debug(`>>> Entering getFormatOptions(document=${document},options=${options})`);
 		const fallbackSection = isTypeScriptDocument(document) ? 'typescript' : 'javascript';
 
 		return {
@@ -168,12 +182,16 @@ export default class FileConfigurationManager extends Disposable {
 			semicolons: readUnifiedConfig<Proto.SemicolonPreference>('format.semicolons', 'ignore' as Proto.SemicolonPreference, { scope: document, fallbackSection }),
 			indentSwitchCase: readUnifiedConfig<boolean>('format.indentSwitchCase', true, { scope: document, fallbackSection }),
 		};
+		logger.debug(`<<< Exiting getFormatOptions(document=${document},options=${options})`);
 	}
 
 	private getPreferences(document: vscode.TextDocument): Proto.UserPreferences {
+		logger.debug(`>>> Entering getPreferences(document=${document})`);
 		const fallbackSection = isTypeScriptDocument(document) ? 'typescript' : 'javascript';
+		logger.debug(`getPreferences(document=${document}): fallbackSection → ${fallbackSection}`);
 
 		const oldConfig = vscode.workspace.getConfiguration(fallbackSection, document);
+		logger.debug(`getPreferences(document=${document}): oldConfig → ${oldConfig}`);
 		const preferences: Proto.UserPreferences = {
 			...oldConfig.get('unstable'),
 			quotePreference: getQuoteStylePreference(document, fallbackSection),
@@ -204,11 +222,13 @@ export default class FileConfigurationManager extends Disposable {
 			maximumHoverLength: this.getMaximumHoverLength(document),
 		};
 
+		logger.debug(`<<< Exiting getPreferences(document=${document})`);
 		return preferences;
 	}
 
 	private getAutoImportFileExcludePatternsPreference(scope: UnifiedConfigurationScope, fallbackSection: string, workspaceFolder: vscode.Uri | undefined): string[] | undefined {
 		const patterns = readUnifiedConfig<string[] | undefined>('preferences.autoImportFileExcludePatterns', undefined, { scope, fallbackSection });
+		logger.debug(`>>> Entering getAutoImportFileExcludePatternsPreference(scope=${scope},fallbackSection=${fallbackSection},workspaceFolder=${workspaceFolder})`);
 		return workspaceFolder && patterns?.map(p => {
 			// Normalization rules: https://github.com/microsoft/TypeScript/pull/49578
 			const isRelative = /^\.\.?($|[\/\\])/.test(p);
@@ -222,6 +242,7 @@ export default class FileConfigurationManager extends Disposable {
 					isRelative ? this.client.toTsFilePath(vscode.Uri.joinPath(workspaceFolder, p))! :
 						wildcardPrefix + '**' + path.sep + p;
 		});
+		logger.debug(`<<< Exiting getAutoImportFileExcludePatternsPreference(scope=${scope},fallbackSection=${fallbackSection},workspaceFolder=${workspaceFolder})`);
 	}
 
 
@@ -229,6 +250,8 @@ export default class FileConfigurationManager extends Disposable {
 		const defaultMaxLength = 500;
 		const maximumHoverLength = vscode.workspace.getConfiguration('js/ts', document).get<number>('hover.maximumLength', defaultMaxLength);
 		if (!Number.isSafeInteger(maximumHoverLength) || maximumHoverLength <= 0) {
+			logger.debug(`>>> Entering getMaximumHoverLength(document=${document})`);
+		logger.debug(`<<< Exiting getMaximumHoverLength(document=${document})`);
 			return defaultMaxLength;
 		}
 		return maximumHoverLength;
@@ -251,6 +274,8 @@ export const InlayHintSettingNames = Object.freeze({
 });
 
 export function getInlayHintsPreferences(scope: UnifiedConfigurationScope, fallbackSection: string) {
+	logger.debug(`>>> Entering getInlayHintsPreferences(scope=${scope},fallbackSection=${fallbackSection})`);
+	logger.debug(`<<< Exiting getInlayHintsPreferences(scope=${scope},fallbackSection=${fallbackSection})`);
 	return {
 		includeInlayParameterNameHints: getInlayParameterNameHintsPreference(scope, fallbackSection),
 		includeInlayParameterNameHintsWhenArgumentMatchesName: !readUnifiedConfig<boolean>(InlayHintSettingNames.parameterNamesSuppressWhenArgumentMatchesName, true, { scope, fallbackSection }),
@@ -264,51 +289,63 @@ export function getInlayHintsPreferences(scope: UnifiedConfigurationScope, fallb
 }
 
 function getInlayParameterNameHintsPreference(scope: UnifiedConfigurationScope, fallbackSection: string) {
+	logger.debug(`>>> Entering getInlayParameterNameHintsPreference(scope=${scope},fallbackSection=${fallbackSection})`);
 	switch (readUnifiedConfig<string>(InlayHintSettingNames.parameterNamesEnabled, 'none', { scope, fallbackSection })) {
 		case 'none': return 'none';
 		case 'literals': return 'literals';
 		case 'all': return 'all';
 		default: return undefined;
+		logger.debug(`<<< Exiting getInlayParameterNameHintsPreference(scope=${scope},fallbackSection=${fallbackSection})`);
 	}
 }
 
 function getQuoteStylePreference(scope: UnifiedConfigurationScope, fallbackSection: string) {
+	logger.debug(`>>> Entering getQuoteStylePreference(scope=${scope},fallbackSection=${fallbackSection})`);
 	switch (readUnifiedConfig<string>('preferences.quoteStyle', 'auto', { scope, fallbackSection })) {
 		case 'single': return 'single';
 		case 'double': return 'double';
 		default: return 'auto';
+		logger.debug(`<<< Exiting getQuoteStylePreference(scope=${scope},fallbackSection=${fallbackSection})`);
 	}
 }
 
 function getImportModuleSpecifierPreference(scope: UnifiedConfigurationScope, fallbackSection: string) {
+	logger.debug(`>>> Entering getImportModuleSpecifierPreference(scope=${scope},fallbackSection=${fallbackSection})`);
 	switch (readUnifiedConfig<string>('preferences.importModuleSpecifier', 'shortest', { scope, fallbackSection })) {
 		case 'project-relative': return 'project-relative';
 		case 'relative': return 'relative';
 		case 'non-relative': return 'non-relative';
 		default: return undefined;
+		logger.debug(`<<< Exiting getImportModuleSpecifierPreference(scope=${scope},fallbackSection=${fallbackSection})`);
 	}
 }
 
 function getImportModuleSpecifierEndingPreference(scope: UnifiedConfigurationScope, fallbackSection: string) {
+	logger.debug(`>>> Entering getImportModuleSpecifierEndingPreference(scope=${scope},fallbackSection=${fallbackSection})`);
 	switch (readUnifiedConfig<string>('preferences.importModuleSpecifierEnding', 'auto', { scope, fallbackSection })) {
 		case 'minimal': return 'minimal';
 		case 'index': return 'index';
 		case 'js': return 'js';
 		default: return 'auto';
+		logger.debug(`<<< Exiting getImportModuleSpecifierEndingPreference(scope=${scope},fallbackSection=${fallbackSection})`);
 	}
 }
 
 function getJsxAttributeCompletionStyle(scope: UnifiedConfigurationScope, fallbackSection: string) {
+	logger.debug(`>>> Entering getJsxAttributeCompletionStyle(scope=${scope},fallbackSection=${fallbackSection})`);
 	switch (readUnifiedConfig<string>('preferences.jsxAttributeCompletionStyle', 'auto', { scope, fallbackSection })) {
 		case 'braces': return 'braces';
 		case 'none': return 'none';
 		default: return 'auto';
+		logger.debug(`<<< Exiting getJsxAttributeCompletionStyle(scope=${scope},fallbackSection=${fallbackSection})`);
 	}
 }
 
 function getOrganizeImportsPreferences(scope: UnifiedConfigurationScope, fallbackSection: string): Proto.UserPreferences {
+	logger.debug(`>>> Entering getOrganizeImportsPreferences(scope=${scope},fallbackSection=${fallbackSection})`);
 	const organizeImportsCollation = readUnifiedConfig<'ordinal' | 'unicode'>('preferences.organizeImports.unicodeCollation', 'ordinal', { scope, fallbackSection });
 	const organizeImportsCaseSensitivity = readUnifiedConfig<'auto' | 'caseInsensitive' | 'caseSensitive'>('preferences.organizeImports.caseSensitivity', 'auto', { scope, fallbackSection });
+	logger.debug(`<<< Exiting getOrganizeImportsPreferences(scope=${scope},fallbackSection=${fallbackSection})`);
 	return {
 		// More specific settings
 		organizeImportsTypeOrder: withDefaultAsUndefined(readUnifiedConfig<'auto' | 'last' | 'inline' | 'first'>('preferences.organizeImports.typeOrder', 'auto', { scope, fallbackSection }), 'auto'),

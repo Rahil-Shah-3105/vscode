@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -29,10 +30,14 @@ export class ManageTrustedMcpServersForAccountAction extends Action2 {
 			f1: true,
 			precondition: ContextKeyExpr.and(ChatContextKeys.Setup.hidden.negate(), ChatContextKeys.Setup.disabledInWorkspace.negate())
 		});
+		consoleObservableLogger.debug('<<< Exiting constructor()');
 	}
 
 	override run(accessor: ServicesAccessor, options?: { providerId: string; accountLabel: string }): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor},options=${options})`);
 		const instantiationService = accessor.get(IInstantiationService);
+		consoleObservableLogger.debug(`run(accessor=${accessor},options=${options}): instantiationService → ${instantiationService}`);
+		consoleObservableLogger.debug(`<<< Exiting run(options=${options})`);
 		return instantiationService.createInstance(ManageTrustedMcpServersForAccountActionImpl).run(options);
 	}
 }
@@ -72,6 +77,7 @@ class ManageTrustedMcpServersForAccountActionImpl {
 
 	private async _resolveAccountQuery(providerId: string | undefined, accountLabel: string | undefined): Promise<IAccountQuery | undefined> {
 		if (providerId && accountLabel) {
+			consoleObservableLogger.debug(`>>> Entering _resolveAccountQuery(providerId=${providerId},accountLabel=${accountLabel})`);
 			return this._authenticationQueryService.provider(providerId).account(accountLabel);
 		}
 
@@ -81,15 +87,21 @@ class ManageTrustedMcpServersForAccountActionImpl {
 			matchOnDescription: true,
 		});
 
+		consoleObservableLogger.debug(`_resolveAccountQuery(providerId=${providerId},accountLabel=${accountLabel}): pick → ${pick}`);
+		consoleObservableLogger.debug(`_resolveAccountQuery(providerId=${providerId},accountLabel=${accountLabel}): accounts → ${accounts}`);
 		return pick ? this._authenticationQueryService.provider(pick.providerId).account(pick.label) : undefined;
 	}
 
 	private async _getAllAvailableAccounts() {
+		consoleObservableLogger.debug('>>> Entering _getAllAvailableAccounts()');
 		const accounts = [];
 		for (const providerId of this._mcpServerAuthenticationService.getProviderIds()) {
 			const provider = this._mcpServerAuthenticationService.getProvider(providerId);
+			consoleObservableLogger.debug(`_getAllAvailableAccounts(): provider → ${provider}`);
 			const sessions = await this._mcpServerAuthenticationService.getSessions(providerId);
+			consoleObservableLogger.debug(`_getAllAvailableAccounts(): sessions → ${sessions}`);
 			const uniqueLabels = new Set<string>();
+			consoleObservableLogger.debug(`_getAllAvailableAccounts(): uniqueLabels → ${uniqueLabels}`);
 
 			for (const session of sessions) {
 				if (!uniqueLabels.has(session.account.label)) {
@@ -102,6 +114,7 @@ class ManageTrustedMcpServersForAccountActionImpl {
 				}
 			}
 		}
+		consoleObservableLogger.debug('<<< Exiting _getAllAvailableAccounts()');
 		return accounts;
 	}
 
@@ -110,10 +123,15 @@ class ManageTrustedMcpServersForAccountActionImpl {
 	//#region Item Retrieval and Quick Pick Creation
 
 	private async _getItems(accountQuery: IAccountQuery) {
+		consoleObservableLogger.debug(`>>> Entering _getItems(accountQuery=${accountQuery})`);
 		const allowedMcpServers = accountQuery.mcpServers().getAllowedMcpServers();
 		const serverIdToLabel = new Map<string, string>(this._mcpServerService.servers.get().map(s => [s.definition.id, s.definition.label]));
+		consoleObservableLogger.debug(`_getItems(accountQuery=${accountQuery}): allowedMcpServers → ${allowedMcpServers}`);
+		consoleObservableLogger.debug(`_getItems(accountQuery=${accountQuery}): serverIdToLabel → ${serverIdToLabel}`);
 		const withLastUsed = <T extends AllowedMcpServer>(server: T): T => {
 			const usage = accountQuery.mcpServer(server.id).getUsage();
+			consoleObservableLogger.debug(`_getItems(accountQuery=${accountQuery}): usage → ${usage}`);
+		consoleObservableLogger.debug(`_getItems(accountQuery=${accountQuery}): withLastUsed → ${withLastUsed}`);
 			return { ...server, lastUsed: usage.length > 0 ? Math.max(...usage.map(u => u.lastUsed)) : server.lastUsed };
 		};
 
@@ -136,7 +154,9 @@ class ManageTrustedMcpServersForAccountActionImpl {
 		}
 
 		const trustedServers = workbenchServers.filter(s => s.trusted);
+		consoleObservableLogger.debug(`_getItems(accountQuery=${accountQuery}): trustedServers → ${trustedServers}`);
 		const otherServers = workbenchServers.filter(s => !s.trusted);
+		consoleObservableLogger.debug(`_getItems(accountQuery=${accountQuery}): otherServers → ${otherServers}`);
 		const sortByLastUsed = (a: AllowedMcpServer, b: AllowedMcpServer) => (b.lastUsed || 0) - (a.lastUsed || 0);
 
 		const items: Array<TrustedMcpServersQuickPickItem | IQuickPickSeparator> = [
@@ -146,12 +166,15 @@ class ManageTrustedMcpServersForAccountActionImpl {
 		// One section per distinct agent host, keyed by the stable authority
 		// (labels can collide across hosts) but displayed using the label.
 		const byAuthority = new Map<string, { label: string; servers: AllowedMcpServer[] }>();
+		consoleObservableLogger.debug(`_getItems(accountQuery=${accountQuery}): byAuthority → ${byAuthority}`);
 		for (const server of agentHostServers) {
 			const group = byAuthority.get(server.agentHost.authority) ?? { label: server.agentHost.label, servers: [] };
+			consoleObservableLogger.debug(`_getItems(accountQuery=${accountQuery}): group → ${group}`);
 			group.servers.push(server);
 			byAuthority.set(server.agentHost.authority, group);
 		}
 		const sortedGroups = [...byAuthority.values()].sort((a, b) => a.label.localeCompare(b.label));
+		consoleObservableLogger.debug(`_getItems(accountQuery=${accountQuery}): sortedGroups → ${sortedGroups}`);
 		for (const { label, servers } of sortedGroups) {
 			items.push({ type: 'separator', label: localize({ key: 'agentHostMcpServers', comment: ['The placeholder {0} is the name of an agent host, e.g. a remote machine or the local machine'] }, "MCP Servers in {0}", label) } satisfies IQuickPickSeparator);
 			items.push(...servers.sort(sortByLastUsed).map(this._toQuickPickItem));
@@ -160,6 +183,7 @@ class ManageTrustedMcpServersForAccountActionImpl {
 		items.push({ type: 'separator', label: localize('trustedMcpServers', "Trusted by Microsoft") } satisfies IQuickPickSeparator);
 		items.push(...trustedServers.sort(sortByLastUsed).map(this._toQuickPickItem));
 
+		consoleObservableLogger.debug(`<<< Exiting _getItems(accountQuery=${accountQuery})`);
 		return items;
 	}
 
@@ -171,8 +195,10 @@ class ManageTrustedMcpServersForAccountActionImpl {
 		let tooltip: string | undefined;
 		let disabled: boolean | undefined;
 		if (mcpServer.trusted) {
+			consoleObservableLogger.debug(`>>> Entering _toQuickPickItem(mcpServer=${mcpServer})`);
 			tooltip = localize('trustedMcpServerTooltip', "This MCP server is trusted by Microsoft and\nalways has access to this account");
 			disabled = true;
+			consoleObservableLogger.debug(`_toQuickPickItem(mcpServer=${mcpServer}): tooltip → ${tooltip}`);
 		}
 		return {
 			label: mcpServer.name,
@@ -189,14 +215,20 @@ class ManageTrustedMcpServersForAccountActionImpl {
 	}
 
 	private _createQuickPick(accountQuery: IAccountQuery) {
+		consoleObservableLogger.debug(`>>> Entering _createQuickPick(accountQuery=${accountQuery})`);
 		const disposableStore = new DisposableStore();
 		const quickPick = disposableStore.add(this._quickInputService.createQuickPick<TrustedMcpServersQuickPickItem>({ useSeparators: true }));
+		consoleObservableLogger.debug(`_createQuickPick(accountQuery=${accountQuery}): disposableStore → ${disposableStore}`);
+		consoleObservableLogger.debug(`_createQuickPick(accountQuery=${accountQuery}): quickPick → ${quickPick}`);
 
 		// Configure quick pick
 		quickPick.canSelectMany = true;
+		consoleObservableLogger.debug(`_createQuickPick(accountQuery=${accountQuery}): quickPick.canSelectMany → ${quickPick.canSelectMany}`);
+		consoleObservableLogger.debug(`_createQuickPick(accountQuery=${accountQuery}): quickPick.customButton → ${quickPick.customButton}`);
 		quickPick.customButton = true;
 		quickPick.customLabel = localize('manageTrustedMcpServers.cancel', 'Cancel');
 		quickPick.customButtonSecondary = true;
+		consoleObservableLogger.debug(`_createQuickPick(accountQuery=${accountQuery}): quickPick.customButtonSecondary → ${quickPick.customButtonSecondary}`);
 		quickPick.title = localize('manageTrustedMcpServers', "Manage Trusted MCP Servers");
 		quickPick.placeholder = localize('manageMcpServers', "Choose which MCP servers can access this account");
 
@@ -208,9 +240,11 @@ class ManageTrustedMcpServersForAccountActionImpl {
 				.map((i: any) => i.mcpServer);
 
 			const selectedServers = new Set(quickPick.selectedItems.map((i: any) => i.mcpServer));
+			consoleObservableLogger.debug(`_createQuickPick(accountQuery=${accountQuery}): selectedServers → ${selectedServers}`);
 
 			for (const mcpServer of allServers) {
 				const isAllowed = selectedServers.has(mcpServer);
+				consoleObservableLogger.debug(`_createQuickPick(accountQuery=${accountQuery}): isAllowed → ${isAllowed}`);
 				accountQuery.mcpServer(mcpServer.id).setAccessAllowed(isAllowed, mcpServer.name);
 			}
 		}));
@@ -220,6 +254,7 @@ class ManageTrustedMcpServersForAccountActionImpl {
 			this._commandService.executeCommand('_manageAccountPreferencesForMcpServer', e.item.mcpServer.id, accountQuery.providerId)
 		));
 
+		consoleObservableLogger.debug(`<<< Exiting _createQuickPick(accountQuery=${accountQuery})`);
 		return quickPick;
 	}
 

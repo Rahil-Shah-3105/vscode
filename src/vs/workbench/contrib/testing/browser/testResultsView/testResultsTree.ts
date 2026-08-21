@@ -48,6 +48,7 @@ import { cmpPriority, isFailedState } from '../../common/testingStates.js';
 import { TestUriType, buildTestUri } from '../../common/testingUri.js';
 import { getTestItemContextOverlay } from '../explorerProjections/testItemContextOverlay.js';
 import * as icons from '../icons.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { renderTestMessageAsText } from '../testMessageColorizer.js';
 import { InspectSubject, MessageSubject, TaskSubject, TestOutputSubject, getMessageArgs, mapFindTestMessage } from './testResultsSubject.js';
 
@@ -72,6 +73,8 @@ interface ITaskContext {
 }
 
 function getTaskContext(resultId: string, task: ITestRunTaskResults): ITaskContext {
+	consoleObservableLogger.debug(`>>> Entering getTaskContext(resultId=${resultId},task=${task})`);
+	consoleObservableLogger.debug(`<<< Exiting getTaskContext(resultId=${resultId},task=${task})`);
 	return { testRunName: task.name, controllerId: task.ctrlId, resultId, taskId: task.id };
 }
 
@@ -84,6 +87,8 @@ class TestResultElement implements ITreeElement {
 	public readonly label: string;
 
 	public get icon() {
+		consoleObservableLogger.debug('>>> Entering icon()');
+		consoleObservableLogger.debug('<<< Exiting icon()');
 		return icons.testingStatesToIcons.get(
 			this.value.completedAt === undefined
 				? TestResultState.Running
@@ -92,9 +97,12 @@ class TestResultElement implements ITreeElement {
 	}
 
 	constructor(public readonly value: ITestResult) {
+		consoleObservableLogger.debug(`>>> Entering constructor(ITestResult=${ITestResult})`);
 		this.id = value.id;
+		consoleObservableLogger.debug(`<<< Exiting constructor(value=${value})`);
 		this.context = value.id;
 		this.label = value.name;
+		consoleObservableLogger.debug(`constructor(ITestResult=${ITestResult}): this.label → ${this.label}`);
 	}
 }
 
@@ -108,6 +116,8 @@ class CoverageElement implements ITreeElement {
 	public readonly onDidChange: Event<void>;
 
 	public get label() {
+		consoleObservableLogger.debug('>>> Entering label()');
+		consoleObservableLogger.debug('<<< Exiting label()');
 		return this.isOpen ? closeCoverageLabel : openCoverageLabel;
 	}
 
@@ -116,6 +126,8 @@ class CoverageElement implements ITreeElement {
 	}
 
 	public get isOpen() {
+		consoleObservableLogger.debug('>>> Entering isOpen()');
+		consoleObservableLogger.debug('<<< Exiting isOpen()');
 		return this.coverageService.selected.get()?.fromTaskId === this.task.id;
 	}
 
@@ -124,8 +136,10 @@ class CoverageElement implements ITreeElement {
 		public readonly task: ITestRunTaskResults,
 		private readonly coverageService: ITestCoverageService,
 	) {
+		consoleObservableLogger.debug(`>>> Entering constructor(results=${results},task=${task},coverageService=${coverageService})`);
 		this.id = `coverage-${results.id}/${task.id}`;
 		this.onDidChange = Event.fromObservableLight(coverageService.selected);
+		consoleObservableLogger.debug(`<<< Exiting constructor(results=${results},task=${task},coverageService=${coverageService})`);
 	}
 }
 
@@ -137,10 +151,12 @@ class OlderResultsElement implements ITreeElement {
 	public readonly label: string;
 
 	constructor(private readonly n: number) {
+		consoleObservableLogger.debug(`>>> Entering constructor(number=${number})`);
 		this.label = n === 1
 			? localize('oneOlderResult', '1 older result')
 			: localize('nOlderResults', '{0} older results', n);
 		this.id = `older-${this.n}`;
+		consoleObservableLogger.debug(`constructor(number=${number}): this.id → ${this.id}`);
 	}
 }
 
@@ -151,7 +167,9 @@ class TestCaseElement implements ITreeElement {
 	public readonly description?: string;
 
 	public get onDidChange() {
+		consoleObservableLogger.debug('>>> Entering onDidChange()');
 		if (!(this.results instanceof LiveTestResult)) {
+		consoleObservableLogger.debug('<<< Exiting onDidChange()');
 			return Event.None;
 		}
 
@@ -159,6 +177,8 @@ class TestCaseElement implements ITreeElement {
 	}
 
 	public get state() {
+		consoleObservableLogger.debug('>>> Entering state()');
+		consoleObservableLogger.debug('<<< Exiting state()');
 		return this.test.tasks[this.taskIndex].state;
 	}
 
@@ -167,6 +187,8 @@ class TestCaseElement implements ITreeElement {
 	}
 
 	public get labelWithIcons() {
+		consoleObservableLogger.debug('>>> Entering labelWithIcons()');
+		consoleObservableLogger.debug('<<< Exiting labelWithIcons()');
 		return renderLabelWithIcons(this.label);
 	}
 
@@ -175,6 +197,8 @@ class TestCaseElement implements ITreeElement {
 	}
 
 	public get outputSubject() {
+		consoleObservableLogger.debug('>>> Entering outputSubject()');
+		consoleObservableLogger.debug('<<< Exiting outputSubject()');
 		return new TestOutputSubject(this.results, this.taskIndex, this.test);
 	}
 
@@ -192,6 +216,8 @@ class TestCaseElement implements ITreeElement {
 			for (const part of parentId.idsToRoot()) {
 				if (part.isRoot) { break; }
 				const test = results.getStateById(part.toString());
+				consoleObservableLogger.debug(`constructor(results=${results},test=${test},taskIndex=${taskIndex}): test → ${test}`);
+				consoleObservableLogger.debug(`constructor(results=${results},test=${test},taskIndex=${taskIndex}): this.description → ${this.description}`);
 				if (!test) { break; }
 				if (this.description.length) {
 					this.description += ' \u2039 ';
@@ -225,10 +251,12 @@ class TaskElement implements ITreeElement {
 	}
 
 	constructor(public readonly results: ITestResult, public readonly task: ITestRunTaskResults, public readonly index: number) {
+		consoleObservableLogger.debug(`>>> Entering constructor(ITestResult=${ITestResult},ITestRunTaskResults=${ITestRunTaskResults},number=${number})`);
 		this.id = `${results.id}/${index}`;
 		this.task = results.tasks[index];
 		this.context = getTaskContext(results.id, this.task);
 		this.label = this.task.name;
+		consoleObservableLogger.debug(`constructor(ITestResult=${ITestResult},ITestRunTaskResults=${ITestRunTaskResults},number=${number}): this.label → ${this.label}`);
 	}
 }
 
@@ -252,6 +280,8 @@ class TestMessageElement implements ITreeElement {
 	}
 
 	public get context() {
+		consoleObservableLogger.debug('>>> Entering context()');
+		consoleObservableLogger.debug('<<< Exiting context()');
 		return new ActionSpreadArgs([
 			getMessageArgs(this.test, this.message),
 			getTaskContext(this.result.id, this.result.tasks[this.taskIndex])
@@ -317,10 +347,13 @@ export class OutputPeekTree extends Disposable {
 		@ITelemetryService telemetryService: ITelemetryService,
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(container=${container},onDidReveal=${onDidReveal},options=${options},contextMenuService=${contextMenuService},results=${results},instantiationService=${instantiationService},explorerFilter=${explorerFilter},coverageService=${coverageService},progressService=${progressService},telemetryService=${telemetryService})`);
 
 		this.treeActions = instantiationService.createInstance(TreeActionsProvider, options.showRevealLocationOnMessages, this.requestReveal,);
 		const diffIdentityProvider: IIdentityProvider<TreeElement> = {
 			getId(e: TreeElement) {
+				consoleObservableLogger.debug(`>>> Entering getId(e=${e})`);
+				consoleObservableLogger.debug(`<<< Exiting getId(e=${e})`);
 				return e.id;
 			}
 		};
@@ -341,7 +374,9 @@ export class OutputPeekTree extends Disposable {
 				alwaysConsumeMouseWheel: false,
 				sorter: {
 					compare(a, b) {
+						consoleObservableLogger.debug(`>>> Entering compare(a=${a},b=${b})`);
 						if (a instanceof TestCaseElement && b instanceof TestCaseElement) {
+						consoleObservableLogger.debug(`<<< Exiting compare(a=${a},b=${b})`);
 							return cmpPriority(a.state, b.state);
 						}
 
@@ -350,9 +385,13 @@ export class OutputPeekTree extends Disposable {
 				},
 				accessibilityProvider: {
 					getAriaLabel(element: ITreeElement) {
+						consoleObservableLogger.debug(`>>> Entering getAriaLabel(element=${element})`);
+						consoleObservableLogger.debug(`<<< Exiting getAriaLabel(element=${element})`);
 						return element.ariaLabel || element.label;
 					},
 					getWidgetAriaLabel() {
+						consoleObservableLogger.debug('>>> Entering getWidgetAriaLabel()');
+						consoleObservableLogger.debug('<<< Exiting getWidgetAriaLabel()');
 						return localize('testingPeekLabel', 'Test Result Messages');
 					}
 				}
@@ -360,8 +399,10 @@ export class OutputPeekTree extends Disposable {
 		)) as WorkbenchCompressibleObjectTree<TreeElement, FuzzyScore>;
 
 		const cc = new CreationCache<TreeElement>();
+		consoleObservableLogger.debug(`constructor(container=${container},onDidReveal=${onDidReveal},options=${options},contextMenuService=${contextMenuService},results=${results},instantiationService=${instantiationService},explorerFilter=${explorerFilter},coverageService=${coverageService},progressService=${progressService},telemetryService=${telemetryService}): cc → ${cc}`);
 
 		const getTaskChildren = (taskElem: TaskElement): Iterable<ICompressedTreeElement<TreeElement>> => {
+			consoleObservableLogger.debug(`>>> Entering getTaskChildren(taskElem=${taskElem})`);
 			const { results, index, itemsCache, task } = taskElem;
 			const tests = Iterable.filter(results.tests, test => test.tasks[index].state >= TestResultState.Running || test.tasks[index].messages.length > 0);
 			let result: Iterable<ICompressedTreeElement<TreeElement>> = Iterable.map(tests, test => ({
@@ -370,6 +411,7 @@ export class OutputPeekTree extends Disposable {
 				children: getTestChildren(results, test, index),
 			}));
 
+			consoleObservableLogger.debug(`getTaskChildren(taskElem=${taskElem}): tests → ${tests}`);
 			if (task.coverage.get()) {
 				result = Iterable.concat(
 					Iterable.single<ICompressedTreeElement<TreeElement>>({
@@ -381,10 +423,13 @@ export class OutputPeekTree extends Disposable {
 				);
 			}
 
+			consoleObservableLogger.debug(`<<< Exiting getTaskChildren(taskElem=${taskElem})`);
 			return result;
 		};
 
 		const getTestChildren = (result: ITestResult, test: TestResultItem, taskIndex: number): Iterable<ICompressedTreeElement<TreeElement>> => {
+			consoleObservableLogger.debug(`>>> Entering getTestChildren(result=${result},test=${test},taskIndex=${taskIndex})`);
+			consoleObservableLogger.debug(`<<< Exiting getTestChildren(result=${result},test=${test},taskIndex=${taskIndex})`);
 			return test.tasks[taskIndex].messages
 				.map((m, messageIndex) =>
 					m.type === TestMessageType.Error
@@ -395,6 +440,8 @@ export class OutputPeekTree extends Disposable {
 		};
 
 		const getResultChildren = (result: ITestResult): ICompressedTreeElement<TreeElement>[] => {
+			consoleObservableLogger.debug(`>>> Entering getResultChildren(result=${result})`);
+			consoleObservableLogger.debug(`<<< Exiting getResultChildren(result=${result})`);
 			return result.tasks.map((task, taskIndex) => {
 				const taskElem = cc.getOrCreate(task, () => new TaskElement(result, task, taskIndex));
 				return ({
@@ -407,6 +454,7 @@ export class OutputPeekTree extends Disposable {
 		};
 
 		const getRootChildren = (): Iterable<ICompressedTreeElement<TreeElement>> => {
+			consoleObservableLogger.debug('>>> Entering getRootChildren()');
 			let children: ICompressedTreeElement<TreeElement>[] = [];
 
 			const older = [];
@@ -440,12 +488,14 @@ export class OutputPeekTree extends Disposable {
 				});
 			}
 
+			consoleObservableLogger.debug('<<< Exiting getRootChildren()');
 			return children;
 		};
 
 		// Queued result updates to prevent spamming CPU when lots of tests are
 		// completing and messaging quickly (#142514)
 		const taskChildrenToUpdate = new Set<TaskElement>();
+		consoleObservableLogger.debug(`constructor(container=${container},onDidReveal=${onDidReveal},options=${options},contextMenuService=${contextMenuService},results=${results},instantiationService=${instantiationService},explorerFilter=${explorerFilter},coverageService=${coverageService},progressService=${progressService},telemetryService=${telemetryService}): taskChildrenToUpdate → ${taskChildrenToUpdate}`);
 		const taskChildrenUpdate = this._register(new RunOnceScheduler(() => {
 			for (const taskNode of taskChildrenToUpdate) {
 				if (this.tree.hasElement(taskNode)) {
@@ -455,16 +505,21 @@ export class OutputPeekTree extends Disposable {
 			taskChildrenToUpdate.clear();
 		}, 300));
 
+		consoleObservableLogger.debug(`constructor(container=${container},onDidReveal=${onDidReveal},options=${options},contextMenuService=${contextMenuService},results=${results},instantiationService=${instantiationService},explorerFilter=${explorerFilter},coverageService=${coverageService},progressService=${progressService},telemetryService=${telemetryService}): taskChildrenUpdate → ${taskChildrenUpdate}`);
 		const queueTaskChildrenUpdate = (taskNode: TaskElement) => {
+			consoleObservableLogger.debug(`>>> Entering queueTaskChildrenUpdate(taskNode=${taskNode})`);
 			taskChildrenToUpdate.add(taskNode);
 			if (!taskChildrenUpdate.isScheduled()) {
 				taskChildrenUpdate.schedule();
+				consoleObservableLogger.debug(`<<< Exiting queueTaskChildrenUpdate(taskNode=${taskNode})`);
 			}
 		};
 
 		const attachToResults = (result: LiveTestResult) => {
+			consoleObservableLogger.debug(`>>> Entering attachToResults(result=${result})`);
 			const disposable = new DisposableStore();
 			disposable.add(result.onNewTask(i => {
+				consoleObservableLogger.debug(`attachToResults(result=${result}): disposable → ${disposable}`);
 				this.tree.setChildren(null, getRootChildren(), { diffIdentityProvider });
 
 				if (result.tasks.length === 1) {
@@ -507,6 +562,7 @@ export class OutputPeekTree extends Disposable {
 			disposable.add(result.onComplete(() => {
 				(cc.get(result) as TestResultElement | undefined)?.changeEmitter.fire();
 				disposable.dispose();
+				consoleObservableLogger.debug(`<<< Exiting attachToResults(result=${result})`);
 			}));
 		};
 
@@ -528,10 +584,12 @@ export class OutputPeekTree extends Disposable {
 		}));
 
 		const revealItem = (element: TreeElement, preserveFocus: boolean) => {
+			consoleObservableLogger.debug(`>>> Entering revealItem(element=${element},preserveFocus=${preserveFocus})`);
 			this.tree.setFocus([element]);
 			this.tree.setSelection([element]);
 			if (!preserveFocus) {
 				this.tree.domFocus();
+				consoleObservableLogger.debug(`<<< Exiting revealItem(element=${element},preserveFocus=${preserveFocus})`);
 			}
 		};
 
@@ -544,6 +602,7 @@ export class OutputPeekTree extends Disposable {
 					if (c.element instanceof TestResultElement) {
 						return c.element.id === subject.result.id;
 					}
+				consoleObservableLogger.debug(`constructor(container=${container},onDidReveal=${onDidReveal},options=${options},contextMenuService=${contextMenuService},results=${results},instantiationService=${instantiationService},explorerFilter=${explorerFilter},coverageService=${coverageService},progressService=${progressService},telemetryService=${telemetryService}): resultItem → ${resultItem}`);
 					return false;
 				});
 
@@ -557,6 +616,8 @@ export class OutputPeekTree extends Disposable {
 				? cc.get<TaskElement>(subject.task)?.itemsCache.get(subject.test)
 				: cc.get(subject.message);
 			if (!revealElement || !this.tree.hasElement(revealElement)) {
+				consoleObservableLogger.debug(`>>> Entering get(key=${key})`);
+				consoleObservableLogger.debug(`<<< Exiting get(key=${key})`);
 				return;
 			}
 
@@ -565,6 +626,7 @@ export class OutputPeekTree extends Disposable {
 				parents.unshift(parent);
 			}
 
+			consoleObservableLogger.debug(`constructor(container=${container},onDidReveal=${onDidReveal},options=${options},contextMenuService=${contextMenuService},results=${results},instantiationService=${instantiationService},explorerFilter=${explorerFilter},coverageService=${coverageService},progressService=${progressService},telemetryService=${telemetryService}): parent → ${parent}`);
 			for (const parent of parents) {
 				this.tree.expand(parent);
 			}
@@ -642,15 +704,19 @@ export class OutputPeekTree extends Disposable {
 		for (const result of results.results) {
 			if (!result.completedAt && result instanceof LiveTestResult) {
 				attachToResults(result);
+				consoleObservableLogger.debug(`<<< Exiting constructor(container=${container},onDidReveal=${onDidReveal},options=${options},contextMenuService=${contextMenuService},results=${results},instantiationService=${instantiationService},explorerFilter=${explorerFilter},coverageService=${coverageService},progressService=${progressService},telemetryService=${telemetryService})`);
 			}
 		}
 	}
 
 	public layout(height: number, width: number) {
+		consoleObservableLogger.debug(`>>> Entering layout(height=${height},width=${width})`);
 		this.tree.layout(height, width);
+		consoleObservableLogger.debug(`<<< Exiting layout(height=${height},width=${width})`);
 	}
 
 	private onContextMenu(evt: ITreeContextMenuEvent<ITreeElement | null>) {
+		consoleObservableLogger.debug(`>>> Entering onContextMenu(evt=${evt})`);
 		if (!evt.element) {
 			return;
 		}
@@ -670,17 +736,22 @@ export class OutputPeekTree extends Disposable {
 			getActionsContext: () => element.context,
 			actionRunner: this.contextMenuActionRunner,
 		});
+		consoleObservableLogger.debug(`<<< Exiting onContextMenu(evt=${evt})`);
 	}
 
 	private getRenderedElement(element: ITreeElement): ITreeElement {
 		// See TestRunElementRenderer.renderCompressedElements for the matching
 		// logic that decides which element gets the inline action bar.
 		if (!(element instanceof TaskElement) && !(element instanceof TestMessageElement)) {
+			consoleObservableLogger.debug(`>>> Entering getRenderedElement(element=${element})`);
+			consoleObservableLogger.error(`Exception in getRenderedElement(element=${element}): (no error binding)`);
+			consoleObservableLogger.debug(`<<< Exiting getRenderedElement(element=${element})`);
 			return element;
 		}
 
 		try {
 			const compressed = this.tree.getCompressedTreeNode(element as TreeElement);
+			consoleObservableLogger.debug(`getRenderedElement(element=${element}): compressed → ${compressed}`);
 			const chain = compressed.element?.elements;
 			if (chain && chain.length >= 2 && chain[chain.length - 1] === element) {
 				const parent = chain[chain.length - 2];
@@ -696,8 +767,10 @@ export class OutputPeekTree extends Disposable {
 	}
 
 	public override dispose() {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		super.dispose();
 		this.disposed = true;
+		consoleObservableLogger.debug(`dispose(): this.disposed → ${this.disposed}`);
 	}
 }
 
@@ -723,6 +796,8 @@ class TestRunElementRenderer implements ICompressibleTreeRenderer<ITreeElement, 
 		const chain = node.element.elements;
 		const lastElement = chain[chain.length - 1];
 		if ((lastElement instanceof TaskElement || lastElement instanceof TestMessageElement) && chain.length >= 2) {
+			consoleObservableLogger.debug(`>>> Entering renderCompressedElements(node=${node},_index=${_index},templateData=${templateData})`);
+			consoleObservableLogger.debug(`<<< Exiting renderCompressedElements(node=${node},_index=${_index},templateData=${templateData})`);
 			this.doRender(chain[chain.length - 2], templateData, lastElement);
 		} else {
 			this.doRender(lastElement, templateData);
@@ -731,7 +806,9 @@ class TestRunElementRenderer implements ICompressibleTreeRenderer<ITreeElement, 
 
 	/** @inheritdoc */
 	public renderTemplate(container: HTMLElement): TemplateData {
+		consoleObservableLogger.debug(`>>> Entering renderTemplate(container=${container})`);
 		const templateDisposable = new DisposableStore();
+		consoleObservableLogger.debug(`renderTemplate(container=${container}): templateDisposable → ${templateDisposable}`);
 		container.classList.add('testing-stdtree-container');
 		const icon = dom.append(container, dom.$('.state'));
 		const label = dom.append(container, dom.$('.label'));
@@ -744,10 +821,13 @@ class TestRunElementRenderer implements ICompressibleTreeRenderer<ITreeElement, 
 					: undefined
 		});
 
+		consoleObservableLogger.debug(`renderTemplate(container=${container}): actionBar → ${actionBar}`);
 		const elementDisposable = new DisposableStore();
+		consoleObservableLogger.debug(`renderTemplate(container=${container}): elementDisposable → ${elementDisposable}`);
 		templateDisposable.add(elementDisposable);
 		templateDisposable.add(actionBar);
 
+		consoleObservableLogger.debug(`<<< Exiting renderTemplate(container=${container})`);
 		return {
 			icon,
 			label,
@@ -759,27 +839,35 @@ class TestRunElementRenderer implements ICompressibleTreeRenderer<ITreeElement, 
 
 	/** @inheritdoc */
 	public renderElement(element: ITreeNode<ITreeElement, FuzzyScore>, _index: number, templateData: TemplateData): void {
+		consoleObservableLogger.debug(`>>> Entering renderElement(element=${element},_index=${_index},templateData=${templateData})`);
 		this.doRender(element.element, templateData);
+		consoleObservableLogger.debug(`<<< Exiting renderElement(element=${element},_index=${_index},templateData=${templateData})`);
 	}
 
 	/** @inheritdoc */
 	public disposeTemplate(templateData: TemplateData): void {
+		consoleObservableLogger.debug(`>>> Entering disposeTemplate(templateData=${templateData})`);
 		templateData.templateDisposable.dispose();
+		consoleObservableLogger.debug(`<<< Exiting disposeTemplate(templateData=${templateData})`);
 	}
 
 	/** Called to render a new element */
 	private doRender(element: ITreeElement, templateData: TemplateData, subjectElement?: ITreeElement) {
+		consoleObservableLogger.debug(`>>> Entering doRender(element=${element},templateData=${templateData},subjectElement=${subjectElement})`);
 		templateData.elementDisposable.clear();
 		templateData.elementDisposable.add(
 			element.onDidChange(() => this.doRender(element, templateData, subjectElement)),
 		);
 		this.doRenderInner(element, templateData, subjectElement);
+		consoleObservableLogger.debug(`<<< Exiting doRender(element=${element},templateData=${templateData},subjectElement=${subjectElement})`);
 	}
 
 	/** Called, and may be re-called, to render or re-render an element */
 	private doRenderInner(element: ITreeElement, templateData: TemplateData, subjectElement: ITreeElement | undefined) {
+		consoleObservableLogger.debug(`>>> Entering doRenderInner(element=${element},templateData=${templateData},subjectElement=${subjectElement})`);
 		let { label, labelWithIcons, description } = element;
 		if (subjectElement instanceof TestMessageElement) {
+			consoleObservableLogger.debug(`doRenderInner(element=${element},templateData=${templateData},subjectElement=${subjectElement}): description → ${description}`);
 			description = subjectElement.label;
 			if (element.description) {
 				description = `${description} @ ${element.description}`;
@@ -787,6 +875,7 @@ class TestRunElementRenderer implements ICompressibleTreeRenderer<ITreeElement, 
 		}
 
 		const descriptionElement = description ? dom.$('span.test-label-description', {}, description) : '';
+		consoleObservableLogger.debug(`doRenderInner(element=${element},templateData=${templateData},subjectElement=${subjectElement}): descriptionElement → ${descriptionElement}`);
 		if (labelWithIcons) {
 			dom.reset(templateData.label, ...labelWithIcons, descriptionElement);
 		} else {
@@ -797,9 +886,11 @@ class TestRunElementRenderer implements ICompressibleTreeRenderer<ITreeElement, 
 		templateData.icon.className = `computed-state ${icon ? ThemeIcon.asClassName(icon) : ''}`;
 
 		const actions = this.treeActions.provideActionBar(element);
+		consoleObservableLogger.debug(`doRenderInner(element=${element},templateData=${templateData},subjectElement=${subjectElement}): actions → ${actions}`);
 		templateData.actionBar.clear();
 		templateData.actionBar.context = element.context;
 		templateData.actionBar.push(actions.primary, { icon: true, label: false });
+		consoleObservableLogger.debug(`<<< Exiting doRenderInner(element=${element},templateData=${templateData},subjectElement=${subjectElement})`);
 	}
 }
 
@@ -815,8 +906,10 @@ class TreeActionsProvider {
 	) { }
 
 	public provideActionBar(element: ITreeElement) {
+		consoleObservableLogger.debug(`>>> Entering provideActionBar(element=${element})`);
 		const test = element instanceof TestCaseElement ? element.test : undefined;
 		const capabilities = test ? this.testProfileService.capabilitiesForTest(test.item) : 0;
+		consoleObservableLogger.debug(`provideActionBar(element=${element}): capabilities → ${capabilities}`);
 
 		const contextKeys: [string, unknown][] = [
 			['peek', Testing.OutputPeekContributionId],
@@ -824,6 +917,7 @@ class TreeActionsProvider {
 		];
 
 		let id = MenuId.TestPeekElement;
+		consoleObservableLogger.debug(`provideActionBar(element=${element}): id → ${id}`);
 		const primary: IAction[] = [];
 		const secondary: IAction[] = [];
 
@@ -904,6 +998,7 @@ class TreeActionsProvider {
 			));
 
 			const hasFailedTests = Iterable.some(element.value.tests, test => isFailedState(test.ownComputedState));
+			consoleObservableLogger.debug(`provideActionBar(element=${element}): hasFailedTests → ${hasFailedTests}`);
 			if (hasFailedTests) {
 				primary.push(new Action(
 					'testing.outputPeek.rerunFailedResult',
@@ -1016,9 +1111,13 @@ class TreeActionsProvider {
 
 
 		const contextOverlay = this.contextKeyService.createOverlay(contextKeys);
+		consoleObservableLogger.debug(`provideActionBar(element=${element}): contextOverlay → ${contextOverlay}`);
 		const result = { primary, secondary };
+		consoleObservableLogger.debug(`provideActionBar(element=${element}): result → ${result}`);
 		const menu = this.menuService.getMenuActions(id, contextOverlay, { shouldForwardArgs: true });
+		consoleObservableLogger.debug(`provideActionBar(element=${element}): menu → ${menu}`);
 		fillInActionBarActions(menu, result, 'inline');
+		consoleObservableLogger.debug(`<<< Exiting provideActionBar(element=${element})`);
 		return result;
 	}
 }
@@ -1032,18 +1131,22 @@ class CreationCache<T> {
 
 	public getOrCreate<T2 extends T>(ref: object, factory: () => T2): T2 {
 		const existing = this.v.get(ref);
+		consoleObservableLogger.debug(`getOrCreate(ref=${ref},factory=${factory}): existing → ${existing}`);
 		if (existing) {
 			return existing as T2;
 		}
 
 		const fresh = factory();
+		consoleObservableLogger.debug(`getOrCreate(ref=${ref},factory=${factory}): fresh → ${fresh}`);
 		this.v.set(ref, fresh);
 		return fresh;
 	}
 }
 
 const firstLine = (str: string) => {
+	consoleObservableLogger.debug(`>>> Entering firstLine(str=${str})`);
 	const index = str.indexOf('\n');
+	consoleObservableLogger.debug(`<<< Exiting firstLine(str=${str})`);
 	return index === -1 ? str : str.slice(0, index);
 };
 
@@ -1056,6 +1159,8 @@ class ActionSpreadArgs<T extends unknown[]> {
 class SpreadableActionRunner extends ActionRunner {
 	protected override async runAction(action: IAction, context?: unknown): Promise<void> {
 		if (context instanceof ActionSpreadArgs) {
+			consoleObservableLogger.debug(`>>> Entering runAction(action=${action},context=${context})`);
+			consoleObservableLogger.debug(`<<< Exiting runAction(action=${action},context=${context})`);
 			await action.run(...context.value);
 		} else {
 			await action.run(context);

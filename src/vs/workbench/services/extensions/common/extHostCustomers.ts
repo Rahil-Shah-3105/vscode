@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -38,10 +39,14 @@ export function extHostCustomer<T extends IDisposable, Services extends BrandedS
 export namespace ExtHostCustomersRegistry {
 
 	export function getNamedCustomers(): IExtHostNamedCustomer<IDisposable>[] {
+		consoleObservableLogger.debug('>>> Entering getNamedCustomers()');
+		consoleObservableLogger.debug('<<< Exiting getNamedCustomers()');
 		return ExtHostCustomersRegistryImpl.INSTANCE.getNamedCustomers();
 	}
 
 	export function getCustomers(): IExtHostCustomerCtor<IDisposable>[] {
+		consoleObservableLogger.debug('>>> Entering getCustomers()');
+		consoleObservableLogger.debug('<<< Exiting getCustomers()');
 		return ExtHostCustomersRegistryImpl.INSTANCE.getCustomers();
 	}
 }
@@ -54,20 +59,26 @@ class ExtHostCustomersRegistryImpl {
 	private _customers: IExtHostCustomerCtor<IDisposable>[];
 
 	constructor() {
+		consoleObservableLogger.debug('>>> Entering constructor()');
 		this._namedCustomers = [];
 		this._customers = [];
+		consoleObservableLogger.debug(`constructor(): this._customers → ${this._customers}`);
 	}
 
 	public registerNamedCustomer<T extends IDisposable>(id: ProxyIdentifier<T>, ctor: IExtHostCustomerCtor<T>): void {
+		consoleObservableLogger.debug(`>>> Entering registerNamedCustomer(id=${id},ctor=${ctor})`);
 		const entry: IExtHostNamedCustomer<T> = [id, ctor];
 		this._namedCustomers.push(entry);
+		consoleObservableLogger.debug(`<<< Exiting registerNamedCustomer(id=${id},ctor=${ctor})`);
 	}
 	public getNamedCustomers(): IExtHostNamedCustomer<IDisposable>[] {
 		return this._namedCustomers;
 	}
 
 	public registerCustomer<T extends IDisposable>(ctor: IExtHostCustomerCtor<T>): void {
+		consoleObservableLogger.debug(`>>> Entering registerCustomer(ctor=${ctor})`);
 		this._customers.push(ctor);
+		consoleObservableLogger.debug(`<<< Exiting registerCustomer(ctor=${ctor})`);
 	}
 	public getCustomers(): IExtHostCustomerCtor<IDisposable>[] {
 		return this._customers;

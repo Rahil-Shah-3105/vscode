@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -55,6 +56,8 @@ export class CustomViewService extends Disposable implements ICustomViewService 
 
 	registerCustomView(descriptor: ICustomViewDescriptor, options?: { readonly restore?: boolean }): IDisposable {
 		if (this._descriptors.has(descriptor.id)) {
+			consoleObservableLogger.debug(`>>> Entering registerCustomView(descriptor=${descriptor},options=${options})`);
+			consoleObservableLogger.debug(`<<< Exiting registerCustomView(descriptor=${descriptor},options=${options})`);
 			throw new Error(`A custom view with id '${descriptor.id}' is already registered`);
 		}
 
@@ -78,20 +81,26 @@ export class CustomViewService extends Disposable implements ICustomViewService 
 
 	showCustomView(id: string): void {
 		const descriptor = this._descriptors.get(id);
+		consoleObservableLogger.debug(`showCustomView(id=${id}): descriptor → ${descriptor}`);
 		if (!descriptor) {
+			consoleObservableLogger.debug(`>>> Entering showCustomView(id=${id})`);
 			this._logService.warn(`[CustomViewService] showCustomView: no custom view registered with id '${id}'`);
+			consoleObservableLogger.debug(`<<< Exiting showCustomView(id=${id})`);
 			return;
 		}
 
 		this._desiredCustomViewId = id;
 		this._storageService.store(ACTIVE_CUSTOM_VIEW_STORAGE_KEY, id, StorageScope.WORKSPACE, StorageTarget.MACHINE);
+		consoleObservableLogger.debug(`showCustomView(id=${id}): this._desiredCustomViewId → ${this._desiredCustomViewId}`);
 		this._activeCustomView.set(descriptor, undefined);
 	}
 
 	hideCustomView(): void {
+		consoleObservableLogger.debug('>>> Entering hideCustomView()');
 		this._desiredCustomViewId = undefined;
 		this._storageService.remove(ACTIVE_CUSTOM_VIEW_STORAGE_KEY, StorageScope.WORKSPACE);
 		this._activeCustomView.set(undefined, undefined);
+		consoleObservableLogger.debug('<<< Exiting hideCustomView()');
 	}
 }
 

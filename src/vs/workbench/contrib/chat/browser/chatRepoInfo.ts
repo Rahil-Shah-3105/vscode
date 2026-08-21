@@ -20,6 +20,7 @@ import { IChatService } from '../common/chatService/chatService.js';
 import { ChatConfiguration } from '../common/constants.js';
 import { IChatModel, IExportableRepoData, IExportableRepoDiff } from '../common/model/chatModel.js';
 import * as nls from '../../../../nls.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 
 const MAX_CHANGES = 100;
 const MAX_DIFFS_SIZE_BYTES = 900 * 1024;
@@ -36,6 +37,8 @@ function getRawRemotes(text: string): string[] {
 	const remotes: string[] = [];
 	let match: RegExpExecArray | null;
 	while (match = RemoteMatcher.exec(text)) {
+		consoleObservableLogger.debug(`>>> Entering getRawRemotes(text=${text})`);
+		consoleObservableLogger.debug(`<<< Exiting getRawRemotes(text=${text})`);
 		remotes.push(match[1]);
 	}
 	return remotes;
@@ -52,21 +55,30 @@ function getRemoteHost(remoteUrl: string): string | undefined {
 	try {
 		// Try standard URL parsing first (works for https://, ssh://, git://)
 		const url = new URL(remoteUrl);
+		consoleObservableLogger.debug(`getRemoteHost(remoteUrl=${remoteUrl}): url → ${url}`);
 		return url.hostname.toLowerCase();
 	} catch {
 		// Fallback for SCP-like syntax: [user@]host:path
 		const atIndex = remoteUrl.lastIndexOf('@');
+		consoleObservableLogger.debug(`getRemoteHost(remoteUrl=${remoteUrl}): atIndex → ${atIndex}`);
 		const hostAndPath = atIndex !== -1 ? remoteUrl.slice(atIndex + 1) : remoteUrl;
+		consoleObservableLogger.debug(`getRemoteHost(remoteUrl=${remoteUrl}): hostAndPath → ${hostAndPath}`);
 		const colonIndex = hostAndPath.indexOf(':');
+		consoleObservableLogger.debug(`getRemoteHost(remoteUrl=${remoteUrl}): colonIndex → ${colonIndex}`);
 		if (colonIndex !== -1) {
+			consoleObservableLogger.debug(`>>> Entering getRemoteHost(remoteUrl=${remoteUrl})`);
 			const host = hostAndPath.slice(0, colonIndex);
+			consoleObservableLogger.error(`Exception in getRemoteHost(remoteUrl=${remoteUrl}): (no error binding)`);
+			consoleObservableLogger.debug(`<<< Exiting getRemoteHost(remoteUrl=${remoteUrl})`);
 			return host ? host.toLowerCase() : undefined;
 		}
 
 		// Fallback for hostname/path format without scheme (e.g., devdiv.visualstudio.com/...)
 		const slashIndex = hostAndPath.indexOf('/');
+		consoleObservableLogger.debug(`getRemoteHost(remoteUrl=${remoteUrl}): slashIndex → ${slashIndex}`);
 		if (slashIndex !== -1) {
 			const host = hostAndPath.slice(0, slashIndex);
+			consoleObservableLogger.debug(`getRemoteHost(remoteUrl=${remoteUrl}): host → ${host}`);
 			return host ? host.toLowerCase() : undefined;
 		}
 
@@ -79,9 +91,13 @@ function getRemoteHost(remoteUrl: string): string | undefined {
  */
 function determineChangeType(resource: ISCMResource, groupId: string): 'added' | 'modified' | 'deleted' | 'renamed' {
 	const contextValue = resource.contextValue?.toLowerCase() ?? '';
+	consoleObservableLogger.debug(`determineChangeType(resource=${resource},groupId=${groupId}): contextValue → ${contextValue}`);
 	const groupIdLower = groupId.toLowerCase();
+	consoleObservableLogger.debug(`determineChangeType(resource=${resource},groupId=${groupId}): groupIdLower → ${groupIdLower}`);
 
 	if (contextValue.includes('untracked') || contextValue.includes('add')) {
+		consoleObservableLogger.debug(`>>> Entering determineChangeType(resource=${resource},groupId=${groupId})`);
+		consoleObservableLogger.debug(`<<< Exiting determineChangeType(resource=${resource},groupId=${groupId})`);
 		return 'added';
 	}
 	if (contextValue.includes('delete')) {
@@ -379,7 +395,10 @@ function computeDiffHunks(
  */
 export function captureRepoMetadata(scmService: ISCMService): IExportableRepoData | undefined {
 	const repositories = [...scmService.repositories];
+	consoleObservableLogger.debug(`captureRepoMetadata(scmService=${scmService}): repositories → ${repositories}`);
 	if (repositories.length === 0) {
+		consoleObservableLogger.debug(`>>> Entering captureRepoMetadata(scmService=${scmService})`);
+		consoleObservableLogger.debug(`<<< Exiting captureRepoMetadata(scmService=${scmService})`);
 		return undefined;
 	}
 
@@ -396,18 +415,22 @@ export function captureRepoMetadata(scmService: ISCMService): IExportableRepoDat
 	let remoteBaseBranch: string | undefined;
 
 	const historyProvider = repository.provider.historyProvider?.get();
+	consoleObservableLogger.debug(`captureRepoMetadata(scmService=${scmService}): historyProvider → ${historyProvider}`);
 	if (historyProvider) {
 		const historyItemRef = historyProvider.historyItemRef.get();
+		consoleObservableLogger.debug(`captureRepoMetadata(scmService=${scmService}): historyItemRef → ${historyItemRef}`);
 		localBranch = historyItemRef?.name;
 		localHeadCommit = historyItemRef?.revision;
 
 		const historyItemRemoteRef = historyProvider.historyItemRemoteRef.get();
+		consoleObservableLogger.debug(`captureRepoMetadata(scmService=${scmService}): historyItemRemoteRef → ${historyItemRemoteRef}`);
 		if (historyItemRemoteRef) {
 			remoteTrackingBranch = historyItemRemoteRef.name;
 			remoteHeadCommit = historyItemRemoteRef.revision;
 		}
 
 		const historyItemBaseRef = historyProvider.historyItemBaseRef.get();
+		consoleObservableLogger.debug(`captureRepoMetadata(scmService=${scmService}): historyItemBaseRef → ${historyItemBaseRef}`);
 		if (historyItemBaseRef) {
 			remoteBaseBranch = historyItemBaseRef.name;
 		}
@@ -453,7 +476,11 @@ export function captureRepoMetadata(scmService: ISCMService): IExportableRepoDat
  */
 export async function captureRepoInfo(scmService: ISCMService, fileService: IFileService): Promise<IExportableRepoData | undefined> {
 	const repositories = [...scmService.repositories];
+	consoleObservableLogger.debug(`captureRepoInfo(scmService=${scmService},fileService=${fileService}): repositories → ${repositories}`);
 	if (repositories.length === 0) {
+		consoleObservableLogger.debug(`>>> Entering captureRepoInfo(scmService=${scmService},fileService=${fileService})`);
+		consoleObservableLogger.error(`Exception in captureRepoInfo(scmService=${scmService},fileService=${fileService}): (no error binding)`);
+		consoleObservableLogger.debug(`<<< Exiting captureRepoInfo(scmService=${scmService},fileService=${fileService})`);
 		return undefined;
 	}
 
@@ -464,8 +491,10 @@ export async function captureRepoInfo(scmService: ISCMService, fileService: IFil
 	}
 
 	let hasGit = false;
+	consoleObservableLogger.debug(`captureRepoInfo(scmService=${scmService},fileService=${fileService}): hasGit → ${hasGit}`);
 	try {
 		const gitDirUri = rootUri.with({ path: `${rootUri.path}/.git` });
+		consoleObservableLogger.debug(`captureRepoInfo(scmService=${scmService},fileService=${fileService}): gitDirUri → ${gitDirUri}`);
 		hasGit = await fileService.exists(gitDirUri);
 	} catch {
 		// ignore
@@ -483,10 +512,14 @@ export async function captureRepoInfo(scmService: ISCMService, fileService: IFil
 	try {
 		// TODO: Handle git worktrees where .git is a file pointing to the actual git directory
 		const gitConfigUri = rootUri.with({ path: `${rootUri.path}/.git/config` });
+		consoleObservableLogger.debug(`captureRepoInfo(scmService=${scmService},fileService=${fileService}): gitConfigUri → ${gitConfigUri}`);
 		const exists = await fileService.exists(gitConfigUri);
+		consoleObservableLogger.debug(`captureRepoInfo(scmService=${scmService},fileService=${fileService}): exists → ${exists}`);
 		if (exists) {
 			const content = await fileService.readFile(gitConfigUri);
+			consoleObservableLogger.debug(`captureRepoInfo(scmService=${scmService},fileService=${fileService}): content → ${content}`);
 			const remotes = getRawRemotes(content.value.toString());
+			consoleObservableLogger.debug(`captureRepoInfo(scmService=${scmService},fileService=${fileService}): remotes → ${remotes}`);
 			remoteUrl = remotes[0];
 		}
 	} catch {
@@ -500,18 +533,22 @@ export async function captureRepoInfo(scmService: ISCMService, fileService: IFil
 	let remoteBaseBranch: string | undefined;
 
 	const historyProvider = repository.provider.historyProvider?.get();
+	consoleObservableLogger.debug(`captureRepoInfo(scmService=${scmService},fileService=${fileService}): historyProvider → ${historyProvider}`);
 	if (historyProvider) {
 		const historyItemRef = historyProvider.historyItemRef.get();
+		consoleObservableLogger.debug(`captureRepoInfo(scmService=${scmService},fileService=${fileService}): historyItemRef → ${historyItemRef}`);
 		localBranch = historyItemRef?.name;
 		localHeadCommit = historyItemRef?.revision;
 
 		const historyItemRemoteRef = historyProvider.historyItemRemoteRef.get();
+		consoleObservableLogger.debug(`captureRepoInfo(scmService=${scmService},fileService=${fileService}): historyItemRemoteRef → ${historyItemRemoteRef}`);
 		if (historyItemRemoteRef) {
 			remoteTrackingBranch = historyItemRemoteRef.name;
 			remoteHeadCommit = historyItemRemoteRef.revision;
 		}
 
 		const historyItemBaseRef = historyProvider.historyItemBaseRef.get();
+		consoleObservableLogger.debug(`captureRepoInfo(scmService=${scmService},fileService=${fileService}): historyItemBaseRef → ${historyItemBaseRef}`);
 		if (historyItemBaseRef) {
 			remoteBaseBranch = historyItemBaseRef.name;
 		}
@@ -538,6 +575,7 @@ export async function captureRepoInfo(scmService: ISCMService, fileService: IFil
 	let remoteVendor: IExportableRepoData['remoteVendor'];
 	if (remoteUrl) {
 		const host = getRemoteHost(remoteUrl);
+		consoleObservableLogger.debug(`captureRepoInfo(scmService=${scmService},fileService=${fileService}): host → ${host}`);
 		if (host === 'github.com') {
 			remoteVendor = 'github';
 		} else if (host === 'dev.azure.com' || (host && host.endsWith('.visualstudio.com'))) {
@@ -588,7 +626,9 @@ export async function captureRepoInfo(scmService: ISCMService, fileService: IFil
 	for (const group of repository.provider.groups) {
 		for (const resource of group.resources) {
 			const relPath = relativePath(rootUri, resource.sourceUri) ?? resource.sourceUri.path;
+			consoleObservableLogger.debug(`captureRepoInfo(scmService=${scmService},fileService=${fileService}): relPath → ${relPath}`);
 			const changeType = determineChangeType(resource, group.id);
+			consoleObservableLogger.debug(`captureRepoInfo(scmService=${scmService},fileService=${fileService}): changeType → ${changeType}`);
 
 			const diffPromise = (async (): Promise<IExportableRepoDiff | undefined> => {
 				const unifiedDiff = await generateUnifiedDiff(
@@ -607,11 +647,13 @@ export async function captureRepoInfo(scmService: ISCMService, fileService: IFil
 				};
 			})();
 
+			consoleObservableLogger.debug(`captureRepoInfo(scmService=${scmService},fileService=${fileService}): diffPromise → ${diffPromise}`);
 			diffPromises.push(diffPromise);
 		}
 	}
 
 	const generatedDiffs = await Promise.all(diffPromises);
+	consoleObservableLogger.debug(`captureRepoInfo(scmService=${scmService},fileService=${fileService}): generatedDiffs → ${generatedDiffs}`);
 	for (const diff of generatedDiffs) {
 		if (diff) {
 			diffs.push(diff);
@@ -619,7 +661,9 @@ export async function captureRepoInfo(scmService: ISCMService, fileService: IFil
 	}
 
 	const diffsJson = JSON.stringify(diffs);
+	consoleObservableLogger.debug(`captureRepoInfo(scmService=${scmService},fileService=${fileService}): diffsJson → ${diffsJson}`);
 	const diffsSizeBytes = new TextEncoder().encode(diffsJson).length;
+	consoleObservableLogger.debug(`captureRepoInfo(scmService=${scmService},fileService=${fileService}): diffsSizeBytes → ${diffsSizeBytes}`);
 
 	if (diffsSizeBytes > MAX_DIFFS_SIZE_BYTES) {
 		return {
@@ -668,11 +712,13 @@ export class ChatRepoInfoContribution extends Disposable implements IWorkbenchCo
 				return;
 			}
 			this.captureAndSetRepoMetadata(model);
+			consoleObservableLogger.debug(`constructor(chatService=${chatService},chatEntitlementService=${chatEntitlementService},scmService=${scmService},logService=${logService},configurationService=${configurationService}): model → ${model}`);
 		}));
 	}
 
 	private registerConfigurationIfInternal(): void {
 		if (this._configurationRegistered) {
+			consoleObservableLogger.debug('>>> Entering registerConfigurationIfInternal()');
 			return;
 		}
 
@@ -694,6 +740,7 @@ export class ChatRepoInfoContribution extends Disposable implements IWorkbenchCo
 			}
 		});
 
+		consoleObservableLogger.debug(`registerConfigurationIfInternal(): registry → ${registry}`);
 		this._configurationRegistered = true;
 		this.logService.debug('[ChatRepoInfo] Configuration registered for internal user');
 	}
@@ -704,6 +751,9 @@ export class ChatRepoInfoContribution extends Disposable implements IWorkbenchCo
 	 */
 	private captureAndSetRepoMetadata(model: IChatModel): void {
 		if (!this.chatEntitlementService.isInternal) {
+			consoleObservableLogger.debug(`>>> Entering captureAndSetRepoMetadata(model=${model})`);
+			consoleObservableLogger.error(`Exception in captureAndSetRepoMetadata(model=${model}): ${(error as Error).message}`, error);
+			consoleObservableLogger.debug(`<<< Exiting captureAndSetRepoMetadata(model=${model})`);
 			return;
 		}
 
@@ -717,6 +767,7 @@ export class ChatRepoInfoContribution extends Disposable implements IWorkbenchCo
 
 		try {
 			const metadata = captureRepoMetadata(this.scmService);
+			consoleObservableLogger.debug(`captureAndSetRepoMetadata(model=${model}): metadata → ${metadata}`);
 			if (metadata) {
 				model.setRepoData(metadata);
 				if (!metadata.localHeadCommit) {

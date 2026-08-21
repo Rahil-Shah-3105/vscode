@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -16,9 +17,13 @@ import { IToolData, ToolDataSource } from './languageModelToolsService.js';
  * raw parameter values are never leaked into storage.
  */
 export async function computeCombinationKey(toolId: string, parameters: unknown): Promise<string> {
+	consoleObservableLogger.debug(`>>> Entering computeCombinationKey(toolId=${toolId},parameters=${parameters})`);
 	const input = toolId + ':' + JSON.stringify(parameters);
+	consoleObservableLogger.debug(`computeCombinationKey(toolId=${toolId},parameters=${parameters}): input → ${input}`);
 	const encoded = new TextEncoder().encode(input);
+	consoleObservableLogger.debug(`computeCombinationKey(toolId=${toolId},parameters=${parameters}): encoded → ${encoded}`);
 	const buffer = await crypto.subtle.digest('SHA-256', encoded);
+	consoleObservableLogger.debug(`computeCombinationKey(toolId=${toolId},parameters=${parameters}): buffer → ${buffer}`);
 	const hashHex = Array.from(new Uint8Array(buffer)).map(b => b.toString(16).padStart(2, '0')).join('');
 	return toolId + ':combination:' + hashHex;
 }

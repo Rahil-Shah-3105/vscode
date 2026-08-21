@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -14,6 +15,8 @@ export class ExtHostLoggerService extends BaseExtHostLoggerService {
 
 	protected override doCreateLogger(resource: URI, logLevel: LogLevel, options?: ILoggerOptions): ILogger {
 		if (resource.scheme === Schemas.file) {
+			consoleObservableLogger.debug(`>>> Entering doCreateLogger(resource=${resource},logLevel=${logLevel},options=${options})`);
+			consoleObservableLogger.debug(`<<< Exiting doCreateLogger(resource=${resource},logLevel=${logLevel},options=${options})`);
 			/* Create the logger in the Extension Host process to prevent loggers (log, output channels...) traffic  over IPC */
 			return new SpdLogLogger(options?.name || generateUuid(), resource.fsPath, !options?.donotRotate, !!options?.donotUseFormatters, logLevel);
 		}
@@ -21,13 +24,17 @@ export class ExtHostLoggerService extends BaseExtHostLoggerService {
 	}
 
 	override registerLogger(resource: ILoggerResource): void {
+		consoleObservableLogger.debug(`>>> Entering registerLogger(resource=${resource})`);
 		super.registerLogger(resource);
 		this._proxy.$registerLogger(resource);
+		consoleObservableLogger.debug(`<<< Exiting registerLogger(resource=${resource})`);
 	}
 
 	override deregisterLogger(resource: URI): void {
+		consoleObservableLogger.debug(`>>> Entering deregisterLogger(resource=${resource})`);
 		super.deregisterLogger(resource);
 		this._proxy.$deregisterLogger(resource);
+		consoleObservableLogger.debug(`<<< Exiting deregisterLogger(resource=${resource})`);
 	}
 
 }

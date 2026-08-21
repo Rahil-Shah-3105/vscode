@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import * as electron from 'electron';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { CancellationToken } from '../../../base/common/cancellation.js';
 import { memoize } from '../../../base/common/decorators.js';
 import { Event } from '../../../base/common/event.js';
@@ -52,6 +53,8 @@ export class DarwinUpdateService extends AbstractUpdateService implements IRelau
 
 	handleRelaunch(options?: IRelaunchOptions): boolean {
 		if (options?.addArgs || options?.removeArgs) {
+			consoleObservableLogger.debug(`>>> Entering handleRelaunch(options=${options})`);
+			consoleObservableLogger.debug(`<<< Exiting handleRelaunch(options=${options})`);
 			return false; // we cannot apply an update and restart with different args
 		}
 
@@ -66,6 +69,7 @@ export class DarwinUpdateService extends AbstractUpdateService implements IRelau
 	}
 
 	protected override async initialize(): Promise<void> {
+		consoleObservableLogger.debug('>>> Entering initialize()');
 		await super.initialize();
 
 		this.onRawError(this.onError, this, this._store);
@@ -73,10 +77,13 @@ export class DarwinUpdateService extends AbstractUpdateService implements IRelau
 		this.onRawUpdateAvailable(this.onUpdateAvailable, this, this._store);
 		this.onRawUpdateDownloaded(this.onUpdateDownloaded, this, this._store);
 		this.onRawUpdateNotAvailable(this.onUpdateNotAvailable, this, this._store);
+		consoleObservableLogger.debug('<<< Exiting initialize()');
 	}
 
 	private onCheckingForUpdate(): void {
+		consoleObservableLogger.debug('>>> Entering onCheckingForUpdate()');
 		this.logService.trace('update#onCheckingForUpdate - Electron autoUpdater is checking for updates');
+		consoleObservableLogger.debug('<<< Exiting onCheckingForUpdate()');
 	}
 
 	private onError(err: string): void {
@@ -85,23 +92,31 @@ export class DarwinUpdateService extends AbstractUpdateService implements IRelau
 
 		// Only react while actively checking/downloading; a late error must not clobber Disabled or Ready.
 		if (this.state.type !== StateType.CheckingForUpdates && this.state.type !== StateType.Downloading && this.state.type !== StateType.Overwriting) {
+			consoleObservableLogger.debug(`>>> Entering onError(err=${err})`);
 			return;
 		}
 
 		// only show message when explicitly checking for updates
 		const message = (this.state.type === StateType.CheckingForUpdates && this.state.explicit) ? err : undefined;
 		this.setState(State.Idle(UpdateType.Archive, message));
+		consoleObservableLogger.debug(`onError(err=${err}): message → ${message}`);
 	}
 
 	protected buildUpdateFeedUrl(quality: string, commit: string, options?: IUpdateURLOptions): string | undefined {
 		const assetID = this.productService.darwinUniversalAssetId ?? (process.arch === 'x64' ? 'darwin' : 'darwin-arm64');
+		consoleObservableLogger.debug(`buildUpdateFeedUrl(quality=${quality},commit=${commit},options=${options}): assetID → ${assetID}`);
 		const url = createUpdateURL(this.productService.updateUrl!, assetID, quality, commit, options);
+		consoleObservableLogger.debug(`buildUpdateFeedUrl(quality=${quality},commit=${commit},options=${options}): url → ${url}`);
 		const headers = getUpdateRequestHeaders(this.productService.version);
+		consoleObservableLogger.debug(`buildUpdateFeedUrl(quality=${quality},commit=${commit},options=${options}): headers → ${headers}`);
 		try {
 			this.logService.trace('update#buildUpdateFeedUrl - setting feed URL for Electron autoUpdater', { url, assetID, quality, commit, headers });
 			electron.autoUpdater.setFeedURL({ url, headers });
 		} catch (e) {
+			consoleObservableLogger.debug(`>>> Entering buildUpdateFeedUrl(quality=${quality},commit=${commit},options=${options})`);
 			// application is very likely not signed
+			consoleObservableLogger.error(`Exception in buildUpdateFeedUrl(quality=${quality},commit=${commit},options=${options}): ${(e as Error).message}`, e);
+			consoleObservableLogger.debug(`<<< Exiting buildUpdateFeedUrl(quality=${quality},commit=${commit},options=${options})`);
 			this.logService.error('Failed to set update feed URL', e);
 			return undefined;
 		}
@@ -110,14 +125,18 @@ export class DarwinUpdateService extends AbstractUpdateService implements IRelau
 
 	protected doCheckForUpdates(explicit: boolean, pendingCommit?: string): void {
 		if (!this.quality) {
+			consoleObservableLogger.debug(`>>> Entering doCheckForUpdates(explicit=${explicit},pendingCommit=${pendingCommit})`);
+			consoleObservableLogger.debug(`<<< Exiting doCheckForUpdates(explicit=${explicit},pendingCommit=${pendingCommit})`);
 			return;
 		}
 
 		this.setState(State.CheckingForUpdates(explicit));
 
 		const internalOrg = this.getInternalOrg();
+		consoleObservableLogger.debug(`doCheckForUpdates(explicit=${explicit},pendingCommit=${pendingCommit}): internalOrg → ${internalOrg}`);
 		const background = !explicit && !internalOrg;
 		const url = this.buildUpdateFeedUrl(this.quality, pendingCommit ?? this.productService.commit!, { background, internalOrg });
+		consoleObservableLogger.debug(`doCheckForUpdates(explicit=${explicit},pendingCommit=${pendingCommit}): url → ${url}`);
 
 		if (!url) {
 			this.setState(State.Idle(UpdateType.Archive));
@@ -142,17 +161,24 @@ export class DarwinUpdateService extends AbstractUpdateService implements IRelau
 	 */
 	private async checkForUpdateNoDownload(url: string, canInstall?: boolean): Promise<void> {
 		const headers = getUpdateRequestHeaders(this.productService.version);
+		consoleObservableLogger.debug(`checkForUpdateNoDownload(url=${url},canInstall=${canInstall}): headers → ${headers}`);
 		this.logService.trace('update#checkForUpdateNoDownload - checking update server', { url, headers });
 
 		try {
 			const context = await this.requestService.request({ url, headers, callSite: 'updateService.darwin.checkForUpdates' }, CancellationToken.None);
+			consoleObservableLogger.debug(`checkForUpdateNoDownload(url=${url},canInstall=${canInstall}): context → ${context}`);
+			consoleObservableLogger.info(`checkForUpdateNoDownload(url=${url}, canInstall=${canInstall}): API call took ${Date.now() - _start} ms`);
 			const statusCode = context.res.statusCode;
 			this.logService.trace('update#checkForUpdateNoDownload - response', { statusCode });
 
 			const update = await asJson<IUpdate>(context);
+			consoleObservableLogger.debug(`checkForUpdateNoDownload(url=${url},canInstall=${canInstall}): update → ${update}`);
 			if (!update || !update.url || !update.version || !update.productVersion) {
+				consoleObservableLogger.debug(`>>> Entering checkForUpdateNoDownload(url=${url},canInstall=${canInstall})`); const _start = Date.now();
 				this.logService.trace('update#checkForUpdateNoDownload - no update available');
 				const notAvailable = this.state.type === StateType.CheckingForUpdates && this.state.explicit;
+				consoleObservableLogger.error(`Exception in checkForUpdateNoDownload(url=${url},canInstall=${canInstall}): ${(err as Error).message}`, err);
+				consoleObservableLogger.debug(`<<< Exiting checkForUpdateNoDownload(url=${url},canInstall=${canInstall})`);
 				this.setState(State.Idle(UpdateType.Archive, undefined, notAvailable || undefined));
 			} else {
 				this.logService.trace('update#checkForUpdateNoDownload - update available', { version: update.version, productVersion: update.productVersion });
@@ -168,6 +194,8 @@ export class DarwinUpdateService extends AbstractUpdateService implements IRelau
 		this.logService.trace('update#onUpdateAvailable - Electron autoUpdater reported update available');
 
 		if (this.state.type !== StateType.CheckingForUpdates && this.state.type !== StateType.Overwriting) {
+			consoleObservableLogger.debug('>>> Entering onUpdateAvailable()');
+			consoleObservableLogger.debug('<<< Exiting onUpdateAvailable()');
 			return;
 		}
 
@@ -176,6 +204,8 @@ export class DarwinUpdateService extends AbstractUpdateService implements IRelau
 
 	private onUpdateDownloaded(update: IUpdate): void {
 		if (this.state.type !== StateType.Downloading) {
+			consoleObservableLogger.debug(`>>> Entering onUpdateDownloaded(update=${update})`);
+			consoleObservableLogger.debug(`<<< Exiting onUpdateDownloaded(update=${update})`);
 			return;
 		}
 
@@ -189,6 +219,8 @@ export class DarwinUpdateService extends AbstractUpdateService implements IRelau
 		this.logService.trace('update#onUpdateNotAvailable - Electron autoUpdater reported no update available');
 
 		if (this.state.type !== StateType.CheckingForUpdates) {
+			consoleObservableLogger.debug('>>> Entering onUpdateNotAvailable()');
+			consoleObservableLogger.debug('<<< Exiting onUpdateNotAvailable()');
 			return;
 		}
 
@@ -197,14 +229,18 @@ export class DarwinUpdateService extends AbstractUpdateService implements IRelau
 	}
 
 	protected override async doDownloadUpdate(state: AvailableForDownload): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering doDownloadUpdate(state=${state})`);
 		// Rebuild feed URL and trigger download via Electron's auto-updater
 		this.buildUpdateFeedUrl(this.quality!, state.update.version, { internalOrg: this.getInternalOrg() });
 		this.setState(State.CheckingForUpdates(true));
 		electron.autoUpdater.checkForUpdates();
+		consoleObservableLogger.debug(`<<< Exiting doDownloadUpdate(state=${state})`);
 	}
 
 	protected override doQuitAndInstall(): void {
+		consoleObservableLogger.debug('>>> Entering doQuitAndInstall()');
 		this.logService.trace('update#quitAndInstall(): running raw#quitAndInstall()');
 		electron.autoUpdater.quitAndInstall();
+		consoleObservableLogger.debug('<<< Exiting doQuitAndInstall()');
 	}
 }

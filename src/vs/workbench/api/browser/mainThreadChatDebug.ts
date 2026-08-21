@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -29,29 +30,38 @@ export class MainThreadChatDebug extends Disposable implements MainThreadChatDeb
 	}
 
 	$subscribeToCoreDebugEvents(): void {
+		consoleObservableLogger.debug('>>> Entering $subscribeToCoreDebugEvents()');
 		this._coreEventForwarder.value = this._chatDebugService.onDidAddEvent(event => {
 			if (this._chatDebugService.isCoreEvent(event)) {
 				this._proxy.$onCoreDebugEvent(this._serializeEvent(event));
+				consoleObservableLogger.debug('<<< Exiting $subscribeToCoreDebugEvents()');
 			}
 		});
 	}
 
 	$unsubscribeFromCoreDebugEvents(): void {
+		consoleObservableLogger.debug('>>> Entering $unsubscribeFromCoreDebugEvents()');
 		this._coreEventForwarder.clear();
+		consoleObservableLogger.debug('<<< Exiting $unsubscribeFromCoreDebugEvents()');
 	}
 
 	$registerChatDebugLogProvider(handle: number): void {
 		const disposables = new DisposableStore();
+		consoleObservableLogger.debug(`$registerChatDebugLogProvider(handle=${handle}): disposables → ${disposables}`);
 		this._providerDisposables.set(handle, disposables);
 
 		disposables.add(this._chatDebugService.registerProvider({
 			provideChatDebugLog: async (sessionResource, token) => {
+				consoleObservableLogger.debug(`>>> Entering $registerChatDebugLogProvider(handle=${handle})`);
 				this._activeSessionResources.set(handle, sessionResource);
 				const dtos = await this._proxy.$provideChatDebugLog(handle, sessionResource, token);
+				consoleObservableLogger.debug(`$registerChatDebugLogProvider(handle=${handle}): dtos → ${dtos}`);
+				consoleObservableLogger.debug(`<<< Exiting $registerChatDebugLogProvider(handle=${handle})`);
 				return dtos?.map(dto => this._reviveEvent(dto, sessionResource));
 			},
 			resolveChatDebugLogEvent: async (eventId, token) => {
 				const dto = await this._proxy.$resolveChatDebugLogEvent(handle, eventId, token);
+				consoleObservableLogger.debug(`$registerChatDebugLogProvider(handle=${handle}): dto → ${dto}`);
 				return dto ? this._reviveResolvedContent(dto) : undefined;
 			},
 			provideChatDebugLogExport: async (sessionResource, token) => {
@@ -60,15 +70,19 @@ export class MainThreadChatDebug extends Disposable implements MainThreadChatDeb
 					.filter(e => this._chatDebugService.isCoreEvent(e))
 					.map(e => this._serializeEvent(e));
 				const sessionTitle = this._chatService.getSessionTitle(sessionResource);
+				consoleObservableLogger.debug(`$registerChatDebugLogProvider(handle=${handle}): coreEventDtos → ${coreEventDtos}`);
+				consoleObservableLogger.debug(`$registerChatDebugLogProvider(handle=${handle}): sessionTitle → ${sessionTitle}`);
 				const result = await this._proxy.$exportChatDebugLog(handle, sessionResource, coreEventDtos, sessionTitle, token);
 				return result?.buffer;
 			},
 			resolveChatDebugLogImport: async (data, token) => {
 				const result = await this._proxy.$importChatDebugLog(handle, VSBuffer.wrap(data), token);
+				consoleObservableLogger.debug(`$registerChatDebugLogProvider(handle=${handle}): result → ${result}`);
 				if (!result) {
 					return undefined;
 				}
 				const uri = URI.revive(result.uri);
+				consoleObservableLogger.debug(`$registerChatDebugLogProvider(handle=${handle}): uri → ${uri}`);
 				if (result.sessionTitle) {
 					this._chatDebugService.setImportedSessionTitle(uri, result.sessionTitle);
 				}
@@ -80,15 +94,19 @@ export class MainThreadChatDebug extends Disposable implements MainThreadChatDeb
 		// extension only when the debug panel home page first needs them.
 		disposables.add(this._chatDebugService.registerAvailableSessionsFetcher(async (token) => {
 			const entries = await this._proxy.$getAvailableDebugSessionResources(handle, token);
+			consoleObservableLogger.debug(`$registerChatDebugLogProvider(handle=${handle}): entries → ${entries}`);
 			return entries.map(e => ({ uri: URI.revive(e.uri), title: e.title }));
 		}));
 	}
 
 	$unregisterChatDebugLogProvider(handle: number): void {
+		consoleObservableLogger.debug(`>>> Entering $unregisterChatDebugLogProvider(handle=${handle})`);
 		const disposables = this._providerDisposables.get(handle);
+		consoleObservableLogger.debug(`$unregisterChatDebugLogProvider(handle=${handle}): disposables → ${disposables}`);
 		disposables?.dispose();
 		this._providerDisposables.delete(handle);
 		this._activeSessionResources.delete(handle);
+		consoleObservableLogger.debug(`<<< Exiting $unregisterChatDebugLogProvider(handle=${handle})`);
 	}
 
 	$acceptChatDebugEvent(handle: number, dto: IChatDebugEventDto): void {
@@ -122,6 +140,7 @@ export class MainThreadChatDebug extends Disposable implements MainThreadChatDeb
 			case 'userMessage':
 				return { ...base, kind: 'userMessage', message: event.message, sections: event.sections.map(s => ({ name: s.name, content: s.content })) };
 			case 'agentResponse':
+				consoleObservableLogger.debug(`<<< Exiting _serializeEvent(event=${event})`);
 				return { ...base, kind: 'agentResponse', message: event.message, sections: event.sections.map(s => ({ name: s.name, content: s.content })) };
 		}
 	}
@@ -187,6 +206,7 @@ export class MainThreadChatDebug extends Disposable implements MainThreadChatDeb
 					sections: dto.sections,
 				};
 			case 'agentResponse':
+				consoleObservableLogger.debug(`<<< Exiting _reviveEvent(dto=${dto},sessionResource=${sessionResource})`);
 				return {
 					...base,
 					kind: 'agentResponse',
@@ -236,6 +256,7 @@ export class MainThreadChatDebug extends Disposable implements MainThreadChatDeb
 					sections: dto.sections,
 				};
 			case 'hook':
+				consoleObservableLogger.debug(`<<< Exiting _reviveResolvedContent(dto=${dto})`);
 				return {
 					kind: 'hook',
 					hookType: dto.hookType,

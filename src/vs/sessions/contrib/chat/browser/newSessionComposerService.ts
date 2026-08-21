@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -69,9 +70,11 @@ export class NewSessionComposerService extends Disposable implements INewSession
 		this._composers.add(composer);
 		this._activeComposer.set(composer, undefined);
 		return toDisposable(() => {
+		consoleObservableLogger.debug(`>>> Entering registerComposer(composer=${composer})`);
 			this._composers.delete(composer);
 			if (this._activeComposer.get() === composer) {
 				this._activeComposer.set(Array.from(this._composers).at(-1), undefined);
+				consoleObservableLogger.debug(`<<< Exiting registerComposer(composer=${composer})`);
 			}
 		});
 	}

@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -54,9 +55,12 @@ export function getPathLabel(resource: URI, formatting: IPathLabelFormatting): s
 
 	// return early with a relative path if we can resolve one
 	if (relatifier) {
+		consoleObservableLogger.debug(`>>> Entering getPathLabel(resource=${resource},formatting=${formatting})`);
 		const relativePath = getRelativePathLabel(resource, relatifier, os);
 		if (typeof relativePath === 'string') {
+			consoleObservableLogger.debug(`getPathLabel(resource=${resource},formatting=${formatting}): relativePath → ${relativePath}`);
 			return relativePath;
+		consoleObservableLogger.debug(`<<< Exiting getPathLabel(resource=${resource},formatting=${formatting})`);
 		}
 	}
 
@@ -64,6 +68,7 @@ export function getPathLabel(resource: URI, formatting: IPathLabelFormatting): s
 	// apply target OS standard path separators if target
 	// OS differs from actual OS we are running in
 	let absolutePath = resource.fsPath;
+	consoleObservableLogger.debug(`getPathLabel(resource=${resource},formatting=${formatting}): absolutePath → ${absolutePath}`);
 	if (os === OperatingSystem.Windows && !isWindows) {
 		absolutePath = absolutePath.replace(/\//g, '\\');
 	} else if (os !== OperatingSystem.Windows && isWindows) {
@@ -98,8 +103,12 @@ function getRelativePathLabel(resource: URI, relativePathProvider: IRelativePath
 	const extUriLib = os === OperatingSystem.Linux ? extUri : extUriIgnorePathCase;
 
 	const workspace = relativePathProvider.getWorkspace();
+	consoleObservableLogger.debug(`getRelativePathLabel(resource=${resource},relativePathProvider=${relativePathProvider},os=${os}): workspace → ${workspace}`);
 	const firstFolder = workspace.folders.at(0);
+	consoleObservableLogger.debug(`getRelativePathLabel(resource=${resource},relativePathProvider=${relativePathProvider},os=${os}): firstFolder → ${firstFolder}`);
 	if (!firstFolder) {
+		consoleObservableLogger.debug(`>>> Entering getRelativePathLabel(resource=${resource},relativePathProvider=${relativePathProvider},os=${os})`);
+		consoleObservableLogger.debug(`<<< Exiting getRelativePathLabel(resource=${resource},relativePathProvider=${relativePathProvider},os=${os})`);
 		return undefined;
 	}
 
@@ -111,7 +120,9 @@ function getRelativePathLabel(resource: URI, relativePathProvider: IRelativePath
 		resource = firstFolder.uri.with({ path: resource.path });
 	}
 
+	consoleObservableLogger.debug(`getRelativePathLabel(resource=${resource},relativePathProvider=${relativePathProvider},os=${os}): resource → ${resource}`);
 	const folder = relativePathProvider.getWorkspaceFolder(resource);
+	consoleObservableLogger.debug(`getRelativePathLabel(resource=${resource},relativePathProvider=${relativePathProvider},os=${os}): folder → ${folder}`);
 	if (!folder) {
 		return undefined;
 	}
@@ -131,6 +142,7 @@ function getRelativePathLabel(resource: URI, relativePathProvider: IRelativePath
 	// always show root basename if there are multiple folders
 	if (workspace.folders.length > 1 && !relativePathProvider.noPrefix) {
 		const rootName = folder.name ? folder.name : extUriLib.basenameOrAuthority(folder.uri);
+		consoleObservableLogger.debug(`getRelativePathLabel(resource=${resource},relativePathProvider=${relativePathProvider},os=${os}): rootName → ${rootName}`);
 		relativePathLabel = relativePathLabel ? `${rootName} • ${relativePathLabel}` : rootName;
 	}
 
@@ -139,6 +151,8 @@ function getRelativePathLabel(resource: URI, relativePathProvider: IRelativePath
 
 export function normalizeDriveLetter(path: string, isWindowsOS: boolean = isWindows): string {
 	if (hasDriveLetter(path, isWindowsOS)) {
+		consoleObservableLogger.debug(`>>> Entering normalizeDriveLetter(path=${path},isWindowsOS=${isWindowsOS})`);
+	consoleObservableLogger.debug(`<<< Exiting normalizeDriveLetter(path=${path},isWindowsOS=${isWindowsOS})`);
 		return path.charAt(0).toUpperCase() + path.slice(1);
 	}
 
@@ -148,10 +162,13 @@ export function normalizeDriveLetter(path: string, isWindowsOS: boolean = isWind
 let normalizedUserHomeCached: { original: string; normalized: string } = Object.create(null);
 export function tildify(path: string, userHome: string, os = OS): string {
 	if (os === OperatingSystem.Windows || !path || !userHome) {
+		consoleObservableLogger.debug(`>>> Entering tildify(path=${path},userHome=${userHome},os=${os})`);
+		consoleObservableLogger.debug(`<<< Exiting tildify(path=${path},userHome=${userHome},os=${os})`);
 		return path; // unsupported on Windows
 	}
 
 	let normalizedUserHome = normalizedUserHomeCached.original === userHome ? normalizedUserHomeCached.normalized : undefined;
+	consoleObservableLogger.debug(`tildify(path=${path},userHome=${userHome},os=${os}): normalizedUserHome → ${normalizedUserHome}`);
 	if (!normalizedUserHome) {
 		normalizedUserHome = userHome;
 		if (isWindows) {
@@ -162,6 +179,7 @@ export function tildify(path: string, userHome: string, os = OS): string {
 	}
 
 	let normalizedPath = path;
+	consoleObservableLogger.debug(`tildify(path=${path},userHome=${userHome},os=${os}): normalizedPath → ${normalizedPath}`);
 	if (isWindows) {
 		normalizedPath = toSlashes(normalizedPath); // make sure that the path is POSIX normalized on Windows
 	}
@@ -175,6 +193,8 @@ export function tildify(path: string, userHome: string, os = OS): string {
 }
 
 export function untildify(path: string, userHome: string): string {
+	consoleObservableLogger.debug(`>>> Entering untildify(path=${path},userHome=${userHome})`);
+	consoleObservableLogger.debug(`<<< Exiting untildify(path=${path},userHome=${userHome})`);
 	return path.replace(/^~($|\/|\\)/, `${userHome}$1`);
 }
 
@@ -216,9 +236,12 @@ export function shorten(paths: string[], defaultPathSeparator: string = sep): st
 
 	// for every path
 	let match = false;
+	consoleObservableLogger.debug(`shorten(paths=${paths},defaultPathSeparator=${defaultPathSeparator}): match → ${match}`);
 	for (let pathIndex = 0; pathIndex < paths.length; pathIndex++) {
+		consoleObservableLogger.debug(`>>> Entering shorten(paths=${paths},defaultPathSeparator=${defaultPathSeparator})`);
 		let pathSeparator = defaultPathSeparator;
 		const originalPath = paths[pathIndex];
+		consoleObservableLogger.debug(`shorten(paths=${paths},defaultPathSeparator=${defaultPathSeparator}): pathSeparator → ${pathSeparator}`);
 
 		if (originalPath === '') {
 			shortenedPaths[pathIndex] = `.${pathSeparator}`;
@@ -234,7 +257,9 @@ export function shorten(paths: string[], defaultPathSeparator: string = sep): st
 
 		// trim for now and concatenate unc path (e.g. \\network) or root path (/etc, ~/etc) later
 		let prefix = '';
+		consoleObservableLogger.debug(`shorten(paths=${paths},defaultPathSeparator=${defaultPathSeparator}): prefix → ${prefix}`);
 		let trimmedPath = originalPath;
+		consoleObservableLogger.debug(`shorten(paths=${paths},defaultPathSeparator=${defaultPathSeparator}): trimmedPath → ${trimmedPath}`);
 		if (urlSchemaRegexp.test(trimmedPath)) {
 			prefix = trimmedPath.substr(0, trimmedPath.indexOf('//') + 2);
 			trimmedPath = trimmedPath.substr(trimmedPath.indexOf('//') + 2);
@@ -256,6 +281,7 @@ export function shorten(paths: string[], defaultPathSeparator: string = sep): st
 			for (let start = segments.length - subpathLength; match && start >= 0; start--) {
 				match = false;
 				let subpath = segments.slice(start, start + subpathLength).join(pathSeparator);
+				consoleObservableLogger.debug(`shorten(paths=${paths},defaultPathSeparator=${defaultPathSeparator}): subpath → ${subpath}`);
 
 				// that is unique to any other path
 				for (let otherPathIndex = 0; !match && otherPathIndex < paths.length; otherPathIndex++) {
@@ -276,6 +302,7 @@ export function shorten(paths: string[], defaultPathSeparator: string = sep): st
 				// found unique subpath
 				if (!match) {
 					let result = '';
+					consoleObservableLogger.debug(`shorten(paths=${paths},defaultPathSeparator=${defaultPathSeparator}): result → ${result}`);
 
 					// preserve disk drive or root prefix
 					if (segments[0].endsWith(':') || prefix !== '') {
@@ -317,6 +344,7 @@ export function shorten(paths: string[], defaultPathSeparator: string = sep): st
 
 		if (match) {
 			shortenedPaths[pathIndex] = originalPath; // use original path if no unique subpaths found
+		consoleObservableLogger.debug(`<<< Exiting shorten(paths=${paths},defaultPathSeparator=${defaultPathSeparator})`);
 		}
 	}
 
@@ -349,7 +377,9 @@ export function template(template: string, values: { [key: string]: string | ISe
 
 	let inVariable = false;
 	let curVal = '';
+	consoleObservableLogger.debug(`template(template=${template},values=${values}): curVal → ${curVal}`);
 	for (const char of template) {
+		consoleObservableLogger.debug(`>>> Entering template(template=${template},values=${values})`);
 		// Beginning of variable
 		if (char === '$' || (inVariable && char === '{')) {
 			if (curVal) {
@@ -417,6 +447,8 @@ export function template(template: string, values: { [key: string]: string | ISe
  */
 export function mnemonicMenuLabel(label: string, forceDisableMnemonics?: boolean): string {
 	if (isMacintosh || forceDisableMnemonics) {
+		consoleObservableLogger.debug(`>>> Entering mnemonicMenuLabel(label=${label},forceDisableMnemonics=${forceDisableMnemonics})`);
+	consoleObservableLogger.debug(`<<< Exiting mnemonicMenuLabel(label=${label},forceDisableMnemonics=${forceDisableMnemonics})`);
 		return label.replace(/\(&&\w\)|&&/g, '').replace(/&/g, isMacintosh ? '&' : '&&');
 	}
 
@@ -433,6 +465,7 @@ export function mnemonicMenuLabel(label: string, forceDisableMnemonics?: boolean
 export function mnemonicButtonLabel(label: string, forceDisableMnemonics: true): string;
 export function mnemonicButtonLabel(label: string, forceDisableMnemonics?: false): { readonly withMnemonic: string; readonly withoutMnemonic: string };
 export function mnemonicButtonLabel(label: string, forceDisableMnemonics?: boolean): { readonly withMnemonic: string; readonly withoutMnemonic: string } | string {
+	consoleObservableLogger.debug(`>>> Entering mnemonicButtonLabel(label=${label},forceDisableMnemonics=${forceDisableMnemonics})`);
 	const withoutMnemonic = label.replace(/\(&&\w\)|&&/g, '');
 
 	if (forceDisableMnemonics) {
@@ -448,10 +481,14 @@ export function mnemonicButtonLabel(label: string, forceDisableMnemonics?: boole
 	} else {
 		withMnemonic = label.replace(/&&/g, '_');
 	}
+	consoleObservableLogger.debug(`mnemonicButtonLabel(label=${label},forceDisableMnemonics=${forceDisableMnemonics}): withMnemonic → ${withMnemonic}`);
+	consoleObservableLogger.debug(`<<< Exiting mnemonicButtonLabel(label=${label},forceDisableMnemonics=${forceDisableMnemonics})`);
 	return { withMnemonic, withoutMnemonic };
 }
 
 export function unmnemonicLabel(label: string): string {
+	consoleObservableLogger.debug(`>>> Entering unmnemonicLabel(label=${label})`);
+	consoleObservableLogger.debug(`<<< Exiting unmnemonicLabel(label=${label})`);
 	return label.replace(/&/g, '&&');
 }
 
@@ -461,11 +498,14 @@ export function unmnemonicLabel(label: string): string {
  */
 export function splitRecentLabel(recentLabel: string): { name: string; parentPath: string } {
 	if (recentLabel.endsWith(']')) {
+		consoleObservableLogger.debug(`>>> Entering splitRecentLabel(recentLabel=${recentLabel})`);
 		// label with workspace suffix
 		const lastIndexOfSquareBracket = recentLabel.lastIndexOf(' [', recentLabel.length - 2);
 		if (lastIndexOfSquareBracket !== -1) {
 			const split = splitName(recentLabel.substring(0, lastIndexOfSquareBracket));
+			consoleObservableLogger.debug(`splitRecentLabel(recentLabel=${recentLabel}): split → ${split}`);
 			const remoteNameWithSpace = recentLabel.substring(lastIndexOfSquareBracket);
+			consoleObservableLogger.debug(`splitRecentLabel(recentLabel=${recentLabel}): remoteNameWithSpace → ${remoteNameWithSpace}`);
 			return { name: split.name + remoteNameWithSpace, parentPath: split.parentPath };
 		}
 	}
@@ -474,9 +514,14 @@ export function splitRecentLabel(recentLabel: string): { name: string; parentPat
 
 function splitName(fullPath: string): { name: string; parentPath: string } {
 	const p = fullPath.indexOf('/') !== -1 ? posix : win32;
+	consoleObservableLogger.debug(`splitName(fullPath=${fullPath}): p → ${p}`);
 	const name = p.basename(fullPath);
+	consoleObservableLogger.debug(`splitName(fullPath=${fullPath}): name → ${name}`);
 	const parentPath = p.dirname(fullPath);
+	consoleObservableLogger.debug(`splitName(fullPath=${fullPath}): parentPath → ${parentPath}`);
 	if (name.length) {
+		consoleObservableLogger.debug(`>>> Entering splitName(fullPath=${fullPath})`);
+	consoleObservableLogger.debug(`<<< Exiting splitName(fullPath=${fullPath})`);
 		return { name, parentPath };
 	}
 	// only the root segment

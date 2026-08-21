@@ -7,6 +7,7 @@ import { localize } from '../../../nls.js';
 import { IAction } from '../../../base/common/actions.js';
 import { Event } from '../../../base/common/event.js';
 import BaseSeverity from '../../../base/common/severity.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { createDecorator } from '../../instantiation/common/instantiation.js';
 
 export import Severity = BaseSeverity;
@@ -117,6 +118,8 @@ export interface INotificationSource {
 
 export function isNotificationSource(thing: unknown): thing is INotificationSource {
 	if (thing) {
+		consoleObservableLogger.debug(`>>> Entering isNotificationSource(thing=${thing})`);
+		consoleObservableLogger.debug(`<<< Exiting isNotificationSource(thing=${thing})`);
 		const candidate = thing as INotificationSource;
 
 		return typeof candidate.id === 'string' && typeof candidate.label === 'string';
@@ -480,6 +483,8 @@ export function withSeverityPrefix(label: string, severity: Severity): string {
 	// Messages requirements.
 
 	if (severity === Severity.Error) {
+		consoleObservableLogger.debug(`>>> Entering withSeverityPrefix(label=${label},severity=${severity})`);
+		consoleObservableLogger.debug(`<<< Exiting withSeverityPrefix(label=${label},severity=${severity})`);
 		return localize('severityPrefix.error', "Error: {0}", label);
 	}
 

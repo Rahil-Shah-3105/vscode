@@ -6,6 +6,7 @@
 import { basename } from 'path';
 import * as vscode from 'vscode';
 import * as languageIds from './languageIds';
+const logger = new Logger();
 
 export const enum DiagnosticLanguage {
 	JavaScript,
@@ -58,17 +59,25 @@ export const standardLanguageDescriptions: LanguageDescription[] = [
 ];
 
 export function isTsConfigFileName(fileName: string): boolean {
+	logger.debug(`>>> Entering isTsConfigFileName(fileName=${fileName})`);
+	logger.debug(`<<< Exiting isTsConfigFileName(fileName=${fileName})`);
 	return /^tsconfig\.(.+\.)?json$/i.test(basename(fileName));
 }
 
 export function isJsConfigOrTsConfigFileName(fileName: string): boolean {
+	logger.debug(`>>> Entering isJsConfigOrTsConfigFileName(fileName=${fileName})`);
+	logger.debug(`<<< Exiting isJsConfigOrTsConfigFileName(fileName=${fileName})`);
 	return /^[jt]sconfig\.(.+\.)?json$/i.test(basename(fileName));
 }
 
 export function doesResourceLookLikeATypeScriptFile(resource: vscode.Uri): boolean {
+	logger.debug(`>>> Entering doesResourceLookLikeATypeScriptFile(resource=${resource})`);
+	logger.debug(`<<< Exiting doesResourceLookLikeATypeScriptFile(resource=${resource})`);
 	return /\.(tsx?|mts|cts)$/i.test(resource.fsPath);
 }
 
 export function doesResourceLookLikeAJavaScriptFile(resource: vscode.Uri): boolean {
+	logger.debug(`>>> Entering doesResourceLookLikeAJavaScriptFile(resource=${resource})`);
+	logger.debug(`<<< Exiting doesResourceLookLikeAJavaScriptFile(resource=${resource})`);
 	return /\.(jsx?|mjs|cjs)$/i.test(resource.fsPath);
 }

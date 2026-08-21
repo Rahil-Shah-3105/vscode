@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -31,17 +32,24 @@ export class AgentMergeTools implements IAgentMergeToolAccessor {
 	) { }
 
 	isEnabled(): boolean {
+		consoleObservableLogger.debug('>>> Entering isEnabled()');
+		consoleObservableLogger.debug('<<< Exiting isEnabled()');
 		return this._isFeatureEnabled();
 	}
 
 	async readFailedCI(session: string): Promise<string> {
 		const context = this._requireTurnAction(session, 'fixCI');
+		consoleObservableLogger.debug(`readFailedCI(session=${session}): context → ${context}`);
 		const checks = context.snapshot.checks.value ? classifyAgentMergeRequiredChecks(context.snapshot.checks.value) : undefined;
+		consoleObservableLogger.debug(`readFailedCI(session=${session}): checks → ${checks}`);
 		const failedChecks = checks?.kind === 'ready' ? checks.failed : [];
+		consoleObservableLogger.debug(`readFailedCI(session=${session}): failedChecks → ${failedChecks}`);
 		const runIds = failedRequiredRunIds(context.snapshot);
+		consoleObservableLogger.debug(`readFailedCI(session=${session}): runIds → ${runIds}`);
 		this._logService.info(`[AgentMergeTools] Reading failed required CI: session=${session}, turn=${context.turnId}, failedChecks=${failedChecks.length}, workflowRuns=${runIds.length}`);
 		const sections: string[] = [];
 		for (const check of failedChecks) {
+			consoleObservableLogger.debug(`>>> Entering readFailedCI(session=${session})`);
 			const annotations = check.type === 'checkRun'
 				? await this._gitHubService.mutations.listCheckAnnotations(context.ref, check.id, context.signal)
 				: [];
@@ -59,6 +67,7 @@ export class AgentMergeTools implements IAgentMergeToolAccessor {
 		}
 		for (const runId of runIds) {
 			const jobs = await this._gitHubService.mutations.listWorkflowJobs(context.ref, runId, context.signal);
+			consoleObservableLogger.debug(`readFailedCI(session=${session}): jobs → ${jobs}`);
 			for (const job of jobs.filter(job => isFailedConclusion(job.conclusion))) {
 				const log = await this._gitHubService.mutations.downloadWorkflowJobLog(context.ref, job.id, context.signal);
 				sections.push(JSON.stringify({
@@ -75,8 +84,12 @@ export class AgentMergeTools implements IAgentMergeToolAccessor {
 
 	async replyToReviewThread(session: string, threadId: string, body: string, resolve: boolean): Promise<string> {
 		const context = this._requireTurnAction(session, 'addressReviews');
+		consoleObservableLogger.debug(`replyToReviewThread(session=${session},threadId=${threadId},body=${body},resolve=${resolve}): context → ${context}`);
 		const thread = context.snapshot.reviewThreads.value?.find(candidate => candidate.id === threadId);
+		consoleObservableLogger.debug(`replyToReviewThread(session=${session},threadId=${threadId},body=${body},resolve=${resolve}): thread → ${thread}`);
 		if (!thread || thread.isResolved || !thread.comments.some(comment => isAgentMergeFeedbackAuthor(comment.author))) {
+			consoleObservableLogger.debug(`>>> Entering replyToReviewThread(session=${session},threadId=${threadId},body=${body},resolve=${resolve})`);
+			consoleObservableLogger.debug(`<<< Exiting replyToReviewThread(session=${session},threadId=${threadId},body=${body},resolve=${resolve})`);
 			throw new Error('The review thread is not an unresolved thread authorized for this Agent Merge turn.');
 		}
 		const attributedBody = context.configuration.replyAttribution
@@ -95,11 +108,16 @@ export class AgentMergeTools implements IAgentMergeToolAccessor {
 
 	async rerunFailedWorkflow(session: string, runId: string, failedJobsOnly: boolean): Promise<string> {
 		const context = this._requireTurnAction(session, 'fixCI');
+		consoleObservableLogger.debug(`rerunFailedWorkflow(session=${session},runId=${runId},failedJobsOnly=${failedJobsOnly}): context → ${context}`);
 		if (!failedRequiredRunIds(context.snapshot).includes(runId)) {
+			consoleObservableLogger.debug(`>>> Entering rerunFailedWorkflow(session=${session},runId=${runId},failedJobsOnly=${failedJobsOnly})`);
+			consoleObservableLogger.debug(`<<< Exiting rerunFailedWorkflow(session=${session},runId=${runId},failedJobsOnly=${failedJobsOnly})`);
 			throw new Error('The workflow run is not associated with a failed required check in this Agent Merge turn.');
 		}
 		const runs = await this._gitHubService.mutations.listWorkflowRuns(context.ref, context.headSha, context.signal);
+		consoleObservableLogger.debug(`rerunFailedWorkflow(session=${session},runId=${runId},failedJobsOnly=${failedJobsOnly}): runs → ${runs}`);
 		const run = runs.find(candidate => candidate.id === runId && isFailedConclusion(candidate.conclusion));
+		consoleObservableLogger.debug(`rerunFailedWorkflow(session=${session},runId=${runId},failedJobsOnly=${failedJobsOnly}): run → ${run}`);
 		if (!run) {
 			throw new Error('The failed workflow run is no longer available for rerun.');
 		}
@@ -116,7 +134,10 @@ export class AgentMergeTools implements IAgentMergeToolAccessor {
 
 	private _requireTurnAction(session: string, action: AgentMergeAction): IAgentMergeTurnContext {
 		const context = this._getTurnContext(session);
+		consoleObservableLogger.debug(`_requireTurnAction(session=${session},action=${action}): context → ${context}`);
 		if (!context || !context.actions.includes(action)) {
+			consoleObservableLogger.debug(`>>> Entering _requireTurnAction(session=${session},action=${action})`);
+			consoleObservableLogger.debug(`<<< Exiting _requireTurnAction(session=${session},action=${action})`);
 			this._logService.warn(`[AgentMergeTools] Rejected unauthorized tool call: session=${session}, action=${action}, hasActiveAgentMergeTurn=${context !== undefined}`);
 			throw new Error(`Agent Merge action '${action}' is not authorized for the active turn.`);
 		}

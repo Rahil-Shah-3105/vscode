@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -29,11 +30,13 @@ export class CommentFormActions implements IDisposable {
 	) { }
 
 	setActions(menu: IMenu, hasOnlySecondaryActions: boolean = false) {
+		consoleObservableLogger.debug(`>>> Entering setActions(menu=${menu},hasOnlySecondaryActions=${hasOnlySecondaryActions})`);
 		this._toDispose.clear();
 
 		this._buttonElements.forEach(b => b.remove());
 		this._buttonElements = [];
 
+		consoleObservableLogger.debug(`setActions(menu=${menu},hasOnlySecondaryActions=${hasOnlySecondaryActions}): this._buttonElements → ${this._buttonElements}`);
 		const groups = menu.getActions({ shouldForwardArgs: true });
 		let isPrimary: boolean = !hasOnlySecondaryActions;
 		for (const group of groups) {
@@ -41,6 +44,7 @@ export class CommentFormActions implements IDisposable {
 
 			this._actions = actions;
 			for (const current of actions) {
+				consoleObservableLogger.debug(`setActions(menu=${menu},hasOnlySecondaryActions=${hasOnlySecondaryActions}): this._actions → ${this._actions}`);
 				const dropDownActions = this.supportDropdowns && current instanceof SubmenuItemAction ? current.actions : [];
 				const action = dropDownActions.length ? dropDownActions[0] : current;
 				let keybinding = this.keybindingService.lookupKeybinding(action.id, this.contextKeyService)?.getLabel();
@@ -54,6 +58,8 @@ export class CommentFormActions implements IDisposable {
 					actions: dropDownActions,
 					actionRunner: this._toDispose.add(new class extends ActionRunner {
 						protected override async runAction(action: IAction, context?: unknown): Promise<void> {
+							consoleObservableLogger.debug(`>>> Entering runAction(action=${action},context=${context})`);
+							consoleObservableLogger.debug(`<<< Exiting runAction(action=${action},context=${context})`);
 							return actionHandler(action);
 						}
 					}),
@@ -71,9 +77,12 @@ export class CommentFormActions implements IDisposable {
 				this._toDispose.add(button.onDidClick(() => this.actionHandler(action)));
 
 				button.enabled = action.enabled;
+				consoleObservableLogger.debug(`setActions(menu=${menu},hasOnlySecondaryActions=${hasOnlySecondaryActions}): button.enabled → ${button.enabled}`);
+				consoleObservableLogger.debug(`setActions(menu=${menu},hasOnlySecondaryActions=${hasOnlySecondaryActions}): button.label → ${button.label}`);
 				button.label = action.label;
 				if ((this.maxActions !== undefined) && (this._buttonElements.length >= this.maxActions)) {
 					console.warn(`An extension has contributed more than the allowable number of actions to a comments menu.`);
+					consoleObservableLogger.debug(`<<< Exiting setActions(menu=${menu},hasOnlySecondaryActions=${hasOnlySecondaryActions})`);
 					return;
 				}
 			}
@@ -81,16 +90,20 @@ export class CommentFormActions implements IDisposable {
 	}
 
 	triggerDefaultAction() {
+		consoleObservableLogger.debug('>>> Entering triggerDefaultAction()');
 		if (this._actions.length) {
 			const lastAction = this._actions[0];
 
 			if (lastAction.enabled) {
+				consoleObservableLogger.debug('<<< Exiting triggerDefaultAction()');
 				return this.actionHandler(lastAction);
 			}
 		}
 	}
 
 	dispose() {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		this._toDispose.dispose();
+		consoleObservableLogger.debug('<<< Exiting dispose()');
 	}
 }

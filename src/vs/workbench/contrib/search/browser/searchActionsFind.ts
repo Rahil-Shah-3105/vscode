@@ -12,6 +12,7 @@ import { ViewContainerLocation } from '../../../common/views.js';
 import { IViewsService } from '../../../services/views/common/viewsService.js';
 import * as Constants from '../common/constants.js';
 import * as SearchEditorConstants from '../../searchEditor/browser/constants.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { ISearchConfiguration, ISearchConfigurationProperties } from '../../../services/search/common/search.js';
 import { URI } from '../../../../base/common/uri.js';
 import { IsSessionsWindowContext } from '../../../common/contextkeys.js';
@@ -53,9 +54,12 @@ registerAction2(class RestrictSearchToFolderAction extends Action2 {
 				}
 			]
 		});
+		consoleObservableLogger.debug('<<< Exiting constructor()');
 	}
 	async run(accessor: ServicesAccessor, folderMatch?: ISearchTreeFolderMatchWithResource) {
 		await searchWithFolderCommand(accessor, false, true, undefined, folderMatch);
+		consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor},folderMatch=${folderMatch})`);
+		consoleObservableLogger.debug(`<<< Exiting run(accessor=${accessor})`);
 	}
 });
 
@@ -80,6 +84,7 @@ registerAction2(class ExpandSelectedTreeCommandAction extends Action2 {
 	}
 
 	override async run(accessor: any) {
+		consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor})`);
 		return expandSelectSubtree(accessor);
 	}
 });
@@ -122,7 +127,9 @@ registerAction2(class ExcludeFileTypeFromSearchAction extends Action2 {
 		});
 	}
 	async run(accessor: ServicesAccessor, fileMatch?: ISearchTreeFileMatch) {
+		consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor},fileMatch=${fileMatch})`);
 		await modifySearchFileTypePattern(accessor, fileMatch, true);
+		consoleObservableLogger.debug(`<<< Exiting run(accessor=${accessor},fileMatch=${fileMatch})`);
 	}
 });
 
@@ -167,11 +174,15 @@ registerAction2(class RevealInSideBarForSearchResultsAction extends Action2 {
 
 	override async run(accessor: ServicesAccessor, args: any): Promise<any> {
 		const paneCompositeService = accessor.get(IPaneCompositePartService);
+		consoleObservableLogger.debug(`run(accessor=${accessor},args=${args}): paneCompositeService → ${paneCompositeService}`);
 		const explorerService = accessor.get(IExplorerService);
+		consoleObservableLogger.debug(`run(accessor=${accessor},args=${args}): explorerService → ${explorerService}`);
 		const contextService = accessor.get(IWorkspaceContextService);
+		consoleObservableLogger.debug(`run(accessor=${accessor},args=${args}): contextService → ${contextService}`);
 
 		const searchView = getSearchView(accessor.get(IViewsService));
 		if (!searchView) {
+			consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor},args=${args})`);
 			return;
 		}
 
@@ -180,6 +191,7 @@ registerAction2(class RevealInSideBarForSearchResultsAction extends Action2 {
 			fileMatch = args;
 		} else {
 			args = searchView.getControl().getFocus()[0];
+		consoleObservableLogger.debug(`run(accessor=${accessor},args=${args}): args → ${args}`);
 			return;
 		}
 
@@ -189,11 +201,14 @@ registerAction2(class RevealInSideBarForSearchResultsAction extends Action2 {
 			}
 
 			const explorerViewContainer = viewlet.getViewPaneContainer() as ExplorerViewPaneContainer;
+			consoleObservableLogger.debug(`run(accessor=${accessor},args=${args}): explorerViewContainer → ${explorerViewContainer}`);
 			const uri = fileMatch.resource;
 			if (uri && contextService.isInsideWorkspace(uri)) {
 				const explorerView = explorerViewContainer.getExplorerView();
+				consoleObservableLogger.debug(`run(accessor=${accessor},args=${args}): explorerView → ${explorerView}`);
 				explorerView.setExpanded(true);
 				explorerService.select(uri, true).then(() => explorerView.focus(), onUnexpectedError);
+				consoleObservableLogger.debug(`<<< Exiting run(accessor=${accessor},args=${args})`);
 			}
 		});
 	}
@@ -280,7 +295,9 @@ registerAction2(class FindInFolderAction extends Action2 {
 		});
 	}
 	async run(accessor: ServicesAccessor, resource?: URI) {
+		consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor},resource=${resource})`);
 		await searchWithFolderCommand(accessor, true, true, resource);
+		consoleObservableLogger.debug(`<<< Exiting run(accessor=${accessor},resource=${resource})`);
 	}
 });
 
@@ -303,11 +320,15 @@ registerAction2(class FindInWorkspaceAction extends Action2 {
 		});
 	}
 	async run(accessor: ServicesAccessor) {
+		consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor})`); const _start = Date.now();
 		const searchConfig = accessor.get(IConfigurationService).getValue<ISearchConfiguration>().search;
 		const mode = searchConfig?.mode;
+		consoleObservableLogger.debug(`run(accessor=${accessor}): searchConfig → ${searchConfig}`);
 
 		if (mode === 'view') {
 			const searchView = await openSearchView(accessor.get(IViewsService), true);
+			consoleObservableLogger.debug(`run(accessor=${accessor},args=${args}): searchView → ${searchView}`);
+			consoleObservableLogger.debug(`run(accessor=${accessor}): searchView → ${searchView}`);
 			searchView?.searchInFolders();
 		}
 		else {
@@ -321,32 +342,43 @@ registerAction2(class FindInWorkspaceAction extends Action2 {
 
 //#region Helpers
 async function expandSelectSubtree(accessor: ServicesAccessor) {
+	consoleObservableLogger.debug(`>>> Entering expandSelectSubtree(accessor=${accessor})`);
 	const viewsService = accessor.get(IViewsService);
 	const searchView = getSearchView(viewsService);
+	consoleObservableLogger.debug(`expandSelectSubtree(accessor=${accessor}): viewsService → ${viewsService}`);
+	consoleObservableLogger.debug(`expandSelectSubtree(accessor=${accessor}): searchView → ${searchView}`);
 	if (searchView) {
 		const viewer = searchView.getControl();
+		consoleObservableLogger.debug(`expandSelectSubtree(accessor=${accessor}): viewer → ${viewer}`);
 		const selected = viewer.getFocus()[0];
 		await forcedExpandRecursively(viewer, selected);
+		consoleObservableLogger.debug(`expandSelectSubtree(accessor=${accessor}): selected → ${selected}`);
 	}
 }
 
 function extractSearchFilePattern(fileName: string): string {
 	const parts = fileName.split('.');
+	consoleObservableLogger.debug(`extractSearchFilePattern(fileName=${fileName}): parts → ${parts}`);
 
 	if (parts.length <= 1) {
+		consoleObservableLogger.debug(`>>> Entering extractSearchFilePattern(fileName=${fileName})`);
 		return fileName;
 	}
 
 	const extensionParts = parts.slice(1);
+	consoleObservableLogger.debug(`extractSearchFilePattern(fileName=${fileName}): extensionParts → ${extensionParts}`);
 	return `*.${extensionParts.join('.')}`;
 }
 
 function mergeSearchPatternIfNotExists(currentPatterns: string, newPattern: string): string {
 	if (!currentPatterns.trim()) {
+		consoleObservableLogger.debug(`>>> Entering mergeSearchPatternIfNotExists(currentPatterns=${currentPatterns},newPattern=${newPattern})`);
+		consoleObservableLogger.debug(`<<< Exiting mergeSearchPatternIfNotExists(currentPatterns=${currentPatterns},newPattern=${newPattern})`);
 		return newPattern;
 	}
 
 	const existingPatterns = currentPatterns.split(',').map(pattern => pattern.trim()).filter(pattern => pattern.length > 0);
+	consoleObservableLogger.debug(`mergeSearchPatternIfNotExists(currentPatterns=${currentPatterns},newPattern=${newPattern}): existingPatterns → ${existingPatterns}`);
 
 	if (existingPatterns.includes(newPattern)) {
 		return currentPatterns;
@@ -356,12 +388,18 @@ function mergeSearchPatternIfNotExists(currentPatterns: string, newPattern: stri
 }
 
 async function searchWithFolderCommand(accessor: ServicesAccessor, isFromExplorer: boolean, isIncludes: boolean, resource?: URI, folderMatch?: ISearchTreeFolderMatchWithResource) {
+	consoleObservableLogger.debug(`>>> Entering searchWithFolderCommand(accessor=${accessor},isFromExplorer=${isFromExplorer},isIncludes=${isIncludes},resource=${resource},folderMatch=${folderMatch})`);
 	const fileService = accessor.get(IFileService);
 	const viewsService = accessor.get(IViewsService);
+	consoleObservableLogger.debug(`searchWithFolderCommand(accessor=${accessor},isFromExplorer=${isFromExplorer},isIncludes=${isIncludes},resource=${resource},folderMatch=${folderMatch}): fileService → ${fileService}`);
+	consoleObservableLogger.debug(`searchWithFolderCommand(accessor=${accessor},isFromExplorer=${isFromExplorer},isIncludes=${isIncludes},resource=${resource},folderMatch=${folderMatch}): viewsService → ${viewsService}`);
 	const contextService = accessor.get(IWorkspaceContextService);
 	const commandService = accessor.get(ICommandService);
+	consoleObservableLogger.debug(`searchWithFolderCommand(accessor=${accessor},isFromExplorer=${isFromExplorer},isIncludes=${isIncludes},resource=${resource},folderMatch=${folderMatch}): contextService → ${contextService}`);
+	consoleObservableLogger.debug(`searchWithFolderCommand(accessor=${accessor},isFromExplorer=${isFromExplorer},isIncludes=${isIncludes},resource=${resource},folderMatch=${folderMatch}): commandService → ${commandService}`);
 	const searchConfig = accessor.get(IConfigurationService).getValue<ISearchConfiguration>().search;
 	const mode = searchConfig?.mode;
+	consoleObservableLogger.debug(`searchWithFolderCommand(accessor=${accessor},isFromExplorer=${isFromExplorer},isIncludes=${isIncludes},resource=${resource},folderMatch=${folderMatch}): searchConfig → ${searchConfig}`);
 
 	let resources: URI[];
 
@@ -382,11 +420,13 @@ async function searchWithFolderCommand(accessor: ServicesAccessor, isFromExplore
 				folders.push(result.stat.isDirectory ? result.stat.resource : dirname(result.stat.resource));
 			}
 		});
+	consoleObservableLogger.debug(`searchWithFolderCommand(accessor=${accessor},isFromExplorer=${isFromExplorer},isIncludes=${isIncludes},resource=${resource},folderMatch=${folderMatch}): resolvedResources → ${resolvedResources}`);
 		return resolveResourcesForSearchIncludes(folders, contextService);
 	});
 
 	if (mode === 'view') {
 		const searchView = await openSearchView(viewsService, true);
+		consoleObservableLogger.debug(`searchWithFolderCommand(accessor=${accessor},isFromExplorer=${isFromExplorer},isIncludes=${isIncludes},resource=${resource},folderMatch=${folderMatch}): searchView → ${searchView}`);
 		if (resources && resources.length && searchView) {
 			if (isIncludes) {
 				searchView.searchInFolders(await resolvedResources);
@@ -404,6 +444,7 @@ async function searchWithFolderCommand(accessor: ServicesAccessor, isFromExplore
 			});
 		}
 		else {
+			consoleObservableLogger.debug(`<<< Exiting searchWithFolderCommand(accessor=${accessor},isFromExplorer=${isFromExplorer},isIncludes=${isIncludes},resource=${resource},folderMatch=${folderMatch})`);
 			return commandService.executeCommand(SearchEditorConstants.OpenEditorCommandId, {
 				filesToExclude: (await resolvedResources).join(', '),
 				showIncludesExcludes: true,
@@ -414,14 +455,19 @@ async function searchWithFolderCommand(accessor: ServicesAccessor, isFromExplore
 }
 
 function getMultiSelectedSearchResources(viewer: WorkbenchCompressibleAsyncDataTree<ISearchResult, RenderableMatch, void>, currElement: RenderableMatch | undefined, sortConfig: ISearchConfigurationProperties | undefined): URI[] {
+	consoleObservableLogger.debug(`>>> Entering getMultiSelectedSearchResources(viewer=${viewer},currElement=${currElement},sortConfig=${sortConfig})`);
+	consoleObservableLogger.debug(`<<< Exiting getMultiSelectedSearchResources(viewer=${viewer},currElement=${currElement},sortConfig=${sortConfig})`);
 	return getElementsToOperateOn(viewer, currElement, sortConfig)
 		.map((renderableMatch) => ((isSearchTreeMatch(renderableMatch)) ? null : renderableMatch.resource))
 		.filter((renderableMatch): renderableMatch is URI => (renderableMatch !== null));
 }
 
 async function modifySearchFileTypePattern(accessor: ServicesAccessor, fileMatch: ISearchTreeFileMatch | undefined, isExclude: boolean) {
+	consoleObservableLogger.debug(`>>> Entering modifySearchFileTypePattern(accessor=${accessor},fileMatch=${fileMatch},isExclude=${isExclude})`);
 	const viewsService = accessor.get(IViewsService);
 	const searchView = getSearchView(viewsService);
+	consoleObservableLogger.debug(`modifySearchFileTypePattern(accessor=${accessor},fileMatch=${fileMatch},isExclude=${isExclude}): viewsService → ${viewsService}`);
+	consoleObservableLogger.debug(`modifySearchFileTypePattern(accessor=${accessor},fileMatch=${fileMatch},isExclude=${isExclude}): searchView → ${searchView}`);
 
 	if (!searchView || !fileMatch) {
 		return;
@@ -429,17 +475,23 @@ async function modifySearchFileTypePattern(accessor: ServicesAccessor, fileMatch
 
 	const resource = fileMatch.resource;
 	const fileName = resource.path.split('/').pop() || '';
+	consoleObservableLogger.debug(`modifySearchFileTypePattern(accessor=${accessor},fileMatch=${fileMatch},isExclude=${isExclude}): fileName → ${fileName}`);
 
 	const newPattern = extractSearchFilePattern(fileName);
+	consoleObservableLogger.debug(`modifySearchFileTypePattern(accessor=${accessor},fileMatch=${fileMatch},isExclude=${isExclude}): newPattern → ${newPattern}`);
 	const patternWidget = isExclude ? searchView.searchExcludePattern : searchView.searchIncludePattern;
+	consoleObservableLogger.debug(`modifySearchFileTypePattern(accessor=${accessor},fileMatch=${fileMatch},isExclude=${isExclude}): patternWidget → ${patternWidget}`);
 	const currentPatterns = patternWidget.getValue();
+	consoleObservableLogger.debug(`modifySearchFileTypePattern(accessor=${accessor},fileMatch=${fileMatch},isExclude=${isExclude}): currentPatterns → ${currentPatterns}`);
 	const updatedPatterns = mergeSearchPatternIfNotExists(currentPatterns, newPattern);
+	consoleObservableLogger.debug(`modifySearchFileTypePattern(accessor=${accessor},fileMatch=${fileMatch},isExclude=${isExclude}): updatedPatterns → ${updatedPatterns}`);
 
 	if (updatedPatterns !== currentPatterns) {
 		patternWidget.setValue(updatedPatterns);
 		searchView.toggleQueryDetails(false, true);
 		searchView.triggerQueryChange({ preserveFocus: false });
 	}
+	consoleObservableLogger.debug(`<<< Exiting modifySearchFileTypePattern(accessor=${accessor},fileMatch=${fileMatch},isExclude=${isExclude})`);
 }
 
 

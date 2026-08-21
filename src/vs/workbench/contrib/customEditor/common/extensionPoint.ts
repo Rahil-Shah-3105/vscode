@@ -7,6 +7,7 @@ import { coalesce } from '../../../../base/common/arrays.js';
 import { TypeFromJsonSchema, IJSONSchema } from '../../../../base/common/jsonSchema.js';
 import { Disposable } from '../../../../base/common/lifecycle.js';
 import * as nls from '../../../../nls.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { IExtensionManifest } from '../../../../platform/extensions/common/extensions.js';
 import { SyncDescriptor } from '../../../../platform/instantiation/common/descriptors.js';
 import { Registry } from '../../../../platform/registry/common/platform.js';
@@ -136,12 +137,16 @@ class CustomEditorsDataRenderer extends Disposable implements IExtensionFeatureT
 	readonly type = 'table';
 
 	shouldRender(manifest: IExtensionManifest): boolean {
+		consoleObservableLogger.debug(`>>> Entering shouldRender(manifest=${manifest})`);
+		consoleObservableLogger.debug(`<<< Exiting shouldRender(manifest=${manifest})`);
 		return !!manifest.contributes?.customEditors;
 	}
 
 	render(manifest: IExtensionManifest): IRenderedData<ITableData> {
 		const customEditors = manifest.contributes?.customEditors || [];
 		if (!customEditors.length) {
+			consoleObservableLogger.debug(`>>> Entering render(manifest=${manifest})`);
+			consoleObservableLogger.debug(`<<< Exiting render(manifest=${manifest})`);
 			return { data: { headers: [], rows: [] }, dispose: () => { } };
 		}
 
@@ -172,6 +177,8 @@ class CustomEditorsDataRenderer extends Disposable implements IExtensionFeatureT
 
 function renderPriority(priority: ICustomEditorsExtensionPoint['priority'] | string | undefined): string {
 	if (!priority) {
+		consoleObservableLogger.debug(`>>> Entering renderPriority(priority=${priority})`);
+		consoleObservableLogger.debug(`<<< Exiting renderPriority(priority=${priority})`);
 		return '';
 	}
 	if (typeof priority === 'string') {

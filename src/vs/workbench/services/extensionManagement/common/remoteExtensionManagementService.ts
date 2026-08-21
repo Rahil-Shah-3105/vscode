@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -31,12 +32,15 @@ export class RemoteExtensionManagementService extends ProfileAwareExtensionManag
 
 	protected async filterEvent(profileLocation: URI, applicationScoped: boolean): Promise<boolean> {
 		if (applicationScoped) {
+			consoleObservableLogger.debug(`>>> Entering filterEvent(profileLocation=${profileLocation},applicationScoped=${applicationScoped})`);
+			consoleObservableLogger.debug(`<<< Exiting filterEvent(profileLocation=${profileLocation},applicationScoped=${applicationScoped})`);
 			return true;
 		}
 		if (!profileLocation && this.userDataProfileService.currentProfile.isDefault) {
 			return true;
 		}
 		const currentRemoteProfile = await this.remoteUserDataProfilesService.getRemoteProfile(this.userDataProfileService.currentProfile);
+		consoleObservableLogger.debug(`filterEvent(profileLocation=${profileLocation},applicationScoped=${applicationScoped}): currentRemoteProfile → ${currentRemoteProfile}`);
 		if (this.uriIdentityService.extUri.isEqual(currentRemoteProfile.extensionsResource, profileLocation)) {
 			return true;
 		}
@@ -47,10 +51,14 @@ export class RemoteExtensionManagementService extends ProfileAwareExtensionManag
 	protected override getProfileLocation(profileLocation?: URI): Promise<URI | undefined>;
 	protected override async getProfileLocation(profileLocation?: URI): Promise<URI | undefined> {
 		if (!profileLocation && this.userDataProfileService.currentProfile.isDefault) {
+			consoleObservableLogger.debug(`>>> Entering getProfileLocation(profileLocation=${profileLocation})`);
+			consoleObservableLogger.debug(`<<< Exiting getProfileLocation(profileLocation=${profileLocation})`);
 			return undefined;
 		}
 		profileLocation = await super.getProfileLocation(profileLocation);
 		let profile = this.userDataProfilesService.profiles.find(p => this.uriIdentityService.extUri.isEqual(p.extensionsResource, profileLocation));
+		consoleObservableLogger.debug(`getProfileLocation(profileLocation=${profileLocation}): profileLocation → ${profileLocation}`);
+		consoleObservableLogger.debug(`getProfileLocation(profileLocation=${profileLocation}): profile → ${profile}`);
 		if (profile) {
 			profile = await this.remoteUserDataProfilesService.getRemoteProfile(profile);
 		} else {
@@ -61,9 +69,12 @@ export class RemoteExtensionManagementService extends ProfileAwareExtensionManag
 
 	protected override async switchExtensionsProfile(previousProfileLocation: URI, currentProfileLocation: URI, preserveExtensions?: ExtensionIdentifier[]): Promise<DidChangeProfileEvent> {
 		const remoteProfiles = await this.remoteUserDataProfilesService.getRemoteProfiles();
+		consoleObservableLogger.debug(`switchExtensionsProfile(previousProfileLocation=${previousProfileLocation},currentProfileLocation=${currentProfileLocation},preserveExtensions=${preserveExtensions}): remoteProfiles → ${remoteProfiles}`);
 		const previousProfile = remoteProfiles.find(p => this.uriIdentityService.extUri.isEqual(p.extensionsResource, previousProfileLocation));
+		consoleObservableLogger.debug(`switchExtensionsProfile(previousProfileLocation=${previousProfileLocation},currentProfileLocation=${currentProfileLocation},preserveExtensions=${preserveExtensions}): previousProfile → ${previousProfile}`);
 		const currentProfile = remoteProfiles.find(p => this.uriIdentityService.extUri.isEqual(p.extensionsResource, currentProfileLocation));
 		if (previousProfile?.id === currentProfile?.id) {
+			consoleObservableLogger.debug(`>>> Entering switchExtensionsProfile(previousProfileLocation=${previousProfileLocation},currentProfileLocation=${currentProfileLocation},preserveExtensions=${preserveExtensions})`);
 			return { added: [], removed: [] };
 		}
 		return super.switchExtensionsProfile(previousProfileLocation, currentProfileLocation, preserveExtensions);

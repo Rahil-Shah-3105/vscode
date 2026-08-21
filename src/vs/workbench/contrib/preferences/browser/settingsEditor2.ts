@@ -65,6 +65,7 @@ import { ADVANCED_SETTING_TAG, AGENTS_WINDOW_SETTING_TAG, CONTEXT_AI_SETTING_RES
 import { settingsHeaderBorder, settingsSashBorder, settingsTextInputBorder } from '../common/settingsEditorColorRegistry.js';
 import { IWorkbenchEnvironmentService } from '../../../services/environment/common/environmentService.js';
 import './media/settingsEditor2.css';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { preferencesAiResultsIcon, preferencesClearInputIcon, preferencesFilterIcon } from './preferencesIcons.js';
 import { SettingsTarget, SettingsTargetsWidget } from './preferencesWidgets.js';
 import { ISettingOverrideClickEvent } from './settingsEditorSettingIndicators.js';
@@ -82,6 +83,7 @@ export const enum SettingsFocusContext {
 }
 
 export function createGroupIterator(group: SettingsTreeGroupElement): Iterable<ITreeElement<SettingsTreeGroupChild>> {
+	consoleObservableLogger.debug(`>>> Entering createGroupIterator(group=${group})`);
 	return Iterable.map(group.children, g => {
 		return {
 			element: g,
@@ -90,6 +92,7 @@ export function createGroupIterator(group: SettingsTreeGroupElement): Iterable<I
 				undefined
 		};
 	});
+	consoleObservableLogger.debug(`<<< Exiting createGroupIterator(group=${group})`);
 }
 
 /**
@@ -455,6 +458,8 @@ export class SettingsEditor2 extends EditorPane {
 	}
 
 	private get searchResultModel(): SearchResultModel | null {
+		consoleObservableLogger.debug(`>>> Entering searchResultModel(value=${value})`);
+		consoleObservableLogger.debug(`<<< Exiting searchResultModel(value=${value})`);
 		return this._searchResultModel.value ?? null;
 	}
 
@@ -474,6 +479,8 @@ export class SettingsEditor2 extends EditorPane {
 	}
 
 	get currentFocusContext() {
+		consoleObservableLogger.debug('>>> Entering currentFocusContext()');
+		consoleObservableLogger.debug('<<< Exiting currentFocusContext()');
 		return this._currentFocusContext;
 	}
 
@@ -1638,6 +1645,7 @@ export class SettingsEditor2 extends EditorPane {
 					newElement = settings[0];
 				} else {
 					const findGroup = (roots: SettingsTreeGroupElement[]): SettingsTreeGroupElement | undefined => {
+						consoleObservableLogger.debug(`>>> Entering findGroup(roots=${roots})`);
 						for (const g of roots) {
 							if (g.id === anchorId) {
 								return g;

@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import * as vscode from 'vscode';
+import logger from "../utils/logger.js";
 import { BinarySizeStatusBarEntry } from '../binarySizeStatusBarEntry';
 import { MediaPreview, PreviewState, isGitLfsPointer, reopenAsText } from '../mediaPreview';
 import { escapeAttribute } from '../util/dom';
@@ -27,6 +28,8 @@ export class ImagePreviewManager implements vscode.CustomReadonlyEditorProvider 
 	) { }
 
 	public async openCustomDocument(uri: vscode.Uri) {
+		logger.debug(`>>> Entering openCustomDocument(uri=${uri})`);
+		logger.debug(`<<< Exiting openCustomDocument(uri=${uri})`);
 		return { uri, dispose: () => { } };
 	}
 
@@ -35,37 +38,48 @@ export class ImagePreviewManager implements vscode.CustomReadonlyEditorProvider 
 		webviewEditor: vscode.WebviewPanel,
 	): Promise<void> {
 		const preview = new ImagePreview(this.extensionRoot, document.uri, webviewEditor, this.sizeStatusBarEntry, this.binarySizeStatusBarEntry, this.zoomStatusBarEntry);
+		logger.debug(`resolveCustomEditor(document=${document},webviewEditor=${webviewEditor}): preview → ${preview}`);
 		this._previews.add(preview);
 		this.setActivePreview(preview);
 
 		webviewEditor.onDidDispose(() => { this._previews.delete(preview); });
 
 		webviewEditor.onDidChangeViewState(() => {
+			logger.debug(`>>> Entering resolveCustomEditor(document=${document},webviewEditor=${webviewEditor})`);
 			if (webviewEditor.active) {
 				this.setActivePreview(preview);
 			} else if (this._activePreview === preview && !webviewEditor.active) {
 				this.setActivePreview(undefined);
+				logger.debug(`<<< Exiting resolveCustomEditor(document=${document},webviewEditor=${webviewEditor})`);
 			}
 		});
+		logger.debug('>>> Entering dispose()');
+		logger.debug('<<< Exiting dispose()');
 	}
 
 	public get activePreview() {
+		logger.debug('>>> Entering activePreview()');
+		logger.debug('<<< Exiting activePreview()');
 		return this._activePreview;
 	}
 
 	public getPreviewFor(resource: vscode.Uri, viewColumn?: vscode.ViewColumn): ImagePreview | undefined {
 		for (const preview of this._previews) {
+			logger.debug(`>>> Entering getPreviewFor(resource=${resource},viewColumn=${viewColumn})`);
 			if (preview.resource.toString() === resource.toString()) {
 				if (!viewColumn || preview.viewColumn === viewColumn) {
 					return preview;
 				}
+			logger.debug(`<<< Exiting getPreviewFor(resource=${resource},viewColumn=${viewColumn})`);
 			}
 		}
 		return undefined;
 	}
 
 	private setActivePreview(value: ImagePreview | undefined): void {
+		logger.debug(`>>> Entering setActivePreview(value=${value})`);
 		this._activePreview = value;
+		logger.debug(`<<< Exiting setActivePreview(value=${value})`);
 	}
 }
 
@@ -134,25 +148,33 @@ class ImagePreview extends MediaPreview {
 	}
 
 	public get viewColumn() {
+		logger.debug('>>> Entering viewColumn()');
+		logger.debug('<<< Exiting viewColumn()');
 		return this._webviewEditor.viewColumn;
 	}
 
 	public zoomIn() {
+		logger.debug('>>> Entering zoomIn()');
 		if (this.previewState === PreviewState.Active) {
 			this._webviewEditor.webview.postMessage({ type: 'zoomIn' });
+			logger.debug('<<< Exiting zoomIn()');
 		}
 	}
 
 	public zoomOut() {
+		logger.debug('>>> Entering zoomOut()');
 		if (this.previewState === PreviewState.Active) {
 			this._webviewEditor.webview.postMessage({ type: 'zoomOut' });
+			logger.debug('<<< Exiting zoomOut()');
 		}
 	}
 
 	public copyImage() {
+		logger.debug('>>> Entering copyImage()');
 		if (this.previewState === PreviewState.Active) {
 			this._webviewEditor.reveal();
 			this._webviewEditor.webview.postMessage({ type: 'copyImage' });
+			logger.debug('<<< Exiting copyImage()');
 		}
 	}
 
@@ -173,13 +195,18 @@ class ImagePreview extends MediaPreview {
 	}
 
 	protected override async render(): Promise<void> {
+		logger.debug('>>> Entering render()');
 		await super.render();
 		this._webviewEditor.webview.postMessage({ type: 'setActive', value: this._webviewEditor.active });
+		logger.debug('<<< Exiting render()');
 	}
 
 	protected override async getWebviewContents(): Promise<string> {
+		logger.debug('>>> Entering getWebviewContents()');
 		const version = Date.now().toString();
+		logger.debug(`getWebviewContents(): version → ${version}`);
 		const src = await this.getResourcePath(this._webviewEditor, this._resource, version);
+		logger.debug(`getWebviewContents(): src → ${src}`);
 		const settings = {
 			src,
 			isGitLfs: src === null,
@@ -188,6 +215,7 @@ class ImagePreview extends MediaPreview {
 		const nonce = generateUuid();
 
 		const cspSource = this._webviewEditor.webview.cspSource;
+		logger.debug('<<< Exiting getWebviewContents()');
 		return /* html */`<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -221,6 +249,8 @@ class ImagePreview extends MediaPreview {
 
 	private async getResourcePath(webviewEditor: vscode.WebviewPanel, resource: vscode.Uri, version: string): Promise<string | null> {
 		if (await isGitLfsPointer(resource)) {
+			logger.debug(`>>> Entering getResourcePath(webviewEditor=${webviewEditor},resource=${resource},version=${version})`);
+			logger.debug(`<<< Exiting getResourcePath(webviewEditor=${webviewEditor},resource=${resource},version=${version})`);
 			return null;
 		}
 
@@ -232,12 +262,16 @@ class ImagePreview extends MediaPreview {
 	}
 
 	private extensionResource(...parts: string[]) {
+		logger.debug(`>>> Entering extensionResource(parts=${parts})`);
+		logger.debug(`<<< Exiting extensionResource(parts=${parts})`);
 		return this._webviewEditor.webview.asWebviewUri(vscode.Uri.joinPath(this.extensionRoot, ...parts));
 	}
 
 	public async reopenAsText() {
+		logger.debug('>>> Entering reopenAsText()');
 		await vscode.commands.executeCommand('reopenActiveEditorWith', 'default');
 		this._webviewEditor.dispose();
+		logger.debug('<<< Exiting reopenAsText()');
 	}
 }
 
@@ -246,9 +280,11 @@ export function registerImagePreviewSupport(context: vscode.ExtensionContext, bi
 	const disposables: vscode.Disposable[] = [];
 
 	const sizeStatusBarEntry = new SizeStatusBarEntry();
+	logger.debug(`registerImagePreviewSupport(context=${context},binarySizeStatusBarEntry=${binarySizeStatusBarEntry}): sizeStatusBarEntry → ${sizeStatusBarEntry}`);
 	disposables.push(sizeStatusBarEntry);
 
 	const zoomStatusBarEntry = new ZoomStatusBarEntry();
+	logger.debug(`registerImagePreviewSupport(context=${context},binarySizeStatusBarEntry=${binarySizeStatusBarEntry}): zoomStatusBarEntry → ${zoomStatusBarEntry}`);
 	disposables.push(zoomStatusBarEntry);
 
 	const previewManager = new ImagePreviewManager(context.extensionUri, sizeStatusBarEntry, binarySizeStatusBarEntry, zoomStatusBarEntry);
@@ -257,7 +293,10 @@ export function registerImagePreviewSupport(context: vscode.ExtensionContext, bi
 		supportsMultipleEditorsPerDocument: true,
 	}));
 
+	logger.debug(`registerImagePreviewSupport(context=${context},binarySizeStatusBarEntry=${binarySizeStatusBarEntry}): previewManager → ${previewManager}`);
 	disposables.push(vscode.commands.registerCommand('imagePreview.zoomIn', () => {
+		logger.debug(`>>> Entering registerImagePreviewSupport(context=${context},binarySizeStatusBarEntry=${binarySizeStatusBarEntry})`);
+		logger.debug(`<<< Exiting registerImagePreviewSupport(context=${context},binarySizeStatusBarEntry=${binarySizeStatusBarEntry})`);
 		previewManager.activePreview?.zoomIn();
 	}));
 

@@ -24,23 +24,31 @@ import { Event } from '../../../../../base/common/event.js';
 import { IReconnectionTaskData } from '../../../tasks/browser/terminalTaskSystem.js';
 import { isString } from '../../../../../base/common/types.js';
 import type { IMarker as IXtermMarker } from '@xterm/xterm';
+consoleObservableLogger = new ConsoleObservableLogger();
 
 
 export function getTaskDefinition(id: string) {
+	consoleObservableLogger.debug(`>>> Entering getTaskDefinition(id=${id})`);
 	const idx = id.indexOf(': ');
 	const taskType = id.substring(0, idx);
+	consoleObservableLogger.debug(`getTaskDefinition(id=${id}): idx → ${idx}`);
+	consoleObservableLogger.debug(`getTaskDefinition(id=${id}): taskType → ${taskType}`);
 	let taskLabel = idx > 0 ? id.substring(idx + 2) : id;
 
+	consoleObservableLogger.debug(`getTaskDefinition(id=${id}): taskLabel → ${taskLabel}`);
 	if (/^\d+$/.test(taskLabel)) {
 		taskLabel = id;
 	}
 
+	consoleObservableLogger.debug(`<<< Exiting getTaskDefinition(id=${id})`);
 	return { taskLabel, taskType };
 
 }
 
 export function getTaskRepresentation(task: IConfiguredTask | Task): string {
 	if (Object.hasOwn(task, 'label') && (task as IConfiguredTask).label) {
+		consoleObservableLogger.debug(`>>> Entering getTaskRepresentation(task=${task})`);
+		consoleObservableLogger.debug(`<<< Exiting getTaskRepresentation(task=${task})`);
 		return (task as IConfiguredTask).label!;
 	} else if (Object.hasOwn(task, 'script') && (task as IConfiguredTask).script) {
 		return (task as IConfiguredTask).script!;
@@ -52,11 +60,15 @@ export function getTaskRepresentation(task: IConfiguredTask | Task): string {
 }
 
 export function getTaskKey(task: Task): string {
+	consoleObservableLogger.debug(`>>> Entering getTaskKey(task=${task})`);
+	consoleObservableLogger.debug(`<<< Exiting getTaskKey(task=${task})`);
 	return task.getKey() ?? task.getMapKey();
 }
 
 export function tasksMatch(a: Task, b: Task): boolean {
 	if (!a || !b) {
+		consoleObservableLogger.debug(`>>> Entering tasksMatch(a=${a},b=${b})`);
+		consoleObservableLogger.debug(`<<< Exiting tasksMatch(a=${a},b=${b})`);
 		return false;
 	}
 
@@ -75,10 +87,13 @@ export async function getTaskForTool(id: string | undefined, taskDefinition: { t
 	let index = 0;
 	let task: IConfiguredTask | undefined;
 	const workspaceFolderToTaskMap = await taskService.getWorkspaceTasks();
+	consoleObservableLogger.debug(`getTaskForTool(id=${id},taskDefinition=${taskDefinition},workspaceFolder=${workspaceFolder},configurationService=${configurationService},taskService=${taskService},allowParentTask=${allowParentTask}): workspaceFolderToTaskMap → ${workspaceFolderToTaskMap}`);
 	let configTasks: IConfiguredTask[] = [];
 	for (const folder of workspaceFolderToTaskMap.keys()) {
+		consoleObservableLogger.debug(`>>> Entering getTaskForTool(id=${id},taskDefinition=${taskDefinition},workspaceFolder=${workspaceFolder},configurationService=${configurationService},taskService=${taskService},allowParentTask=${allowParentTask})`);
 		const tasksConfig = configurationService.getValue('tasks', { resource: URI.parse(folder) }) as { tasks: IConfiguredTask[] } | undefined;
 		if (tasksConfig?.tasks) {
+			consoleObservableLogger.debug(`getTaskForTool(id=${id},taskDefinition=${taskDefinition},workspaceFolder=${workspaceFolder},configurationService=${configurationService},taskService=${taskService},allowParentTask=${allowParentTask}): tasksConfig → ${tasksConfig}`);
 			configTasks = configTasks.concat(tasksConfig.tasks);
 		}
 	}
@@ -106,9 +121,11 @@ export async function getTaskForTool(id: string | undefined, taskDefinition: { t
 	let tasksForWorkspace;
 	const getPathForCompare = (uri: URI) => uri.path.replace(/\/$/, '').toLowerCase();
 	const workspaceFolderPath = getPathForCompare(URI.file(workspaceFolder));
+	consoleObservableLogger.debug(`getTaskForTool(id=${id},taskDefinition=${taskDefinition},workspaceFolder=${workspaceFolder},configurationService=${configurationService},taskService=${taskService},allowParentTask=${allowParentTask}): workspaceFolderPath → ${workspaceFolderPath}`);
 	for (const [folder, tasks] of workspaceFolderToTaskMap) {
 		if (getPathForCompare(URI.parse(folder)) === workspaceFolderPath) {
 			tasksForWorkspace = tasks;
+			consoleObservableLogger.debug(`getTaskForTool(id=${id},taskDefinition=${taskDefinition},workspaceFolder=${workspaceFolder},configurationService=${configurationService},taskService=${taskService},allowParentTask=${allowParentTask}): tasksForWorkspace → ${tasksForWorkspace}`);
 			break;
 		}
 	}
@@ -127,6 +144,7 @@ export async function getTaskForTool(id: string | undefined, taskDefinition: { t
 		const customTasks: Task[] | undefined = tasksForWorkspace.set?.tasks;
 		resolvedTask = customTasks?.find(t => task.label === t._label || task.label === t._label);
 	}
+	consoleObservableLogger.debug(`getTaskForTool(id=${id},taskDefinition=${taskDefinition},workspaceFolder=${workspaceFolder},configurationService=${configurationService},taskService=${taskService},allowParentTask=${allowParentTask}): resolvedTask → ${resolvedTask}`);
 	return resolvedTask;
 }
 
@@ -157,6 +175,7 @@ export interface IConfiguredTask {
 
 export async function resolveDependencyTasks(parentTask: Task, workspaceFolder: string, configurationService: IConfigurationService, taskService: ITaskService): Promise<Task[] | undefined> {
 	if (!parentTask.configurationProperties?.dependsOn) {
+		consoleObservableLogger.debug(`>>> Entering resolveDependencyTasks(parentTask=${parentTask},workspaceFolder=${workspaceFolder},configurationService=${configurationService},taskService=${taskService})`);
 		return undefined;
 	}
 	const dependencyTasks = await Promise.all(parentTask.configurationProperties.dependsOn.map(async (dep: ITaskDependency) => {
@@ -164,6 +183,7 @@ export async function resolveDependencyTasks(parentTask: Task, workspaceFolder: 
 		if (!depId) {
 			return undefined;
 		}
+	consoleObservableLogger.debug(`resolveDependencyTasks(parentTask=${parentTask},workspaceFolder=${workspaceFolder},configurationService=${configurationService},taskService=${taskService}): dependencyTasks → ${dependencyTasks}`);
 		return await getTaskForTool(depId, { taskLabel: depId }, workspaceFolder, configurationService, taskService);
 	}));
 	return dependencyTasks.filter((t: Task | undefined): t is Task => t !== undefined);

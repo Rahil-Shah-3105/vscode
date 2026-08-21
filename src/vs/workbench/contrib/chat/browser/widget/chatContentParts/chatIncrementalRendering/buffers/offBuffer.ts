@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -13,6 +14,8 @@ export class OffBuffer implements IIncrementalRenderingBuffer {
 	readonly handlesFlush = false;
 
 	getRenderable(fullMarkdown: string, _lastRendered: string): string {
+		consoleObservableLogger.debug(`>>> Entering getRenderable(fullMarkdown=${fullMarkdown},_lastRendered=${_lastRendered})`);
+		consoleObservableLogger.debug(`<<< Exiting getRenderable(fullMarkdown=${fullMarkdown},_lastRendered=${_lastRendered})`);
 		return fullMarkdown;
 	}
 }

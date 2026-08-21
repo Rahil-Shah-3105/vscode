@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -29,6 +30,7 @@ export class ExtensionActivationProgress implements IWorkbenchContribution {
 
 		let deferred: DeferredPromise<any> | undefined;
 		let count = 0;
+		consoleObservableLogger.debug(`constructor(extensionService=${extensionService},progressService=${progressService},logService=${logService}): count → ${count}`);
 
 		this._listener = extensionService.onWillActivateByEvent(e => {
 			logService.trace('onWillActivateByEvent: ', e.event);
@@ -50,6 +52,8 @@ export class ExtensionActivationProgress implements IWorkbenchContribution {
 	}
 
 	dispose(): void {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		this._listener.dispose();
+		consoleObservableLogger.debug('<<< Exiting dispose()');
 	}
 }

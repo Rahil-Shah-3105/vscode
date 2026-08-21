@@ -6,6 +6,7 @@
 import * as os from 'os';
 import * as path from '../common/path.js';
 import * as pfs from './pfs.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 
 // This is required, since parseInt("7-preview") will return 7.
 const IntRegex: RegExp = /^\d+$/;
@@ -90,6 +91,8 @@ class PossiblePowerShellExe implements IPossiblePowerShellExe {
 
 	public async exists(): Promise<boolean> {
 		if (this.knownToExist === undefined) {
+			consoleObservableLogger.debug('>>> Entering exists()');
+			consoleObservableLogger.debug('<<< Exiting exists()');
 			this.knownToExist = await pfs.SymlinkSupport.existsFile(this.exePath);
 		}
 		return this.knownToExist;
@@ -193,11 +196,14 @@ async function findPSCoreWindowsInstallation(
 async function findPSCoreMsix({ findPreview }: { findPreview?: boolean } = {}): Promise<IPossiblePowerShellExe | null> {
 	// We can't proceed if there's no LOCALAPPDATA path
 	if (!process.env.LOCALAPPDATA) {
+		consoleObservableLogger.debug('>>> Entering findPSCoreMsix()');
+		consoleObservableLogger.debug('<<< Exiting findPSCoreMsix()');
 		return null;
 	}
 
 	// Find the base directory for MSIX application exe shortcuts
 	const msixAppDir = path.join(process.env.LOCALAPPDATA, 'Microsoft', 'WindowsApps');
+	consoleObservableLogger.debug(`findPSCoreMsix(): msixAppDir → ${msixAppDir}`);
 
 	if (!await pfs.SymlinkSupport.existsDirectory(msixAppDir)) {
 		return null;
@@ -212,6 +218,7 @@ async function findPSCoreMsix({ findPreview }: { findPreview?: boolean } = {}): 
 	for (const subdir of await pfs.Promises.readdir(msixAppDir)) {
 		if (pwshMsixDirRegex.test(subdir)) {
 			const pwshMsixPath = path.join(msixAppDir, subdir, 'pwsh.exe');
+			consoleObservableLogger.debug(`findPSCoreMsix(): pwshMsixPath → ${pwshMsixPath}`);
 			return new PossiblePowerShellExe(pwshMsixPath, pwshMsixName);
 		}
 	}
@@ -221,24 +228,32 @@ async function findPSCoreMsix({ findPreview }: { findPreview?: boolean } = {}): 
 }
 
 function findPSCoreDotnetGlobalTool(): IPossiblePowerShellExe {
+	consoleObservableLogger.debug('>>> Entering findPSCoreDotnetGlobalTool()');
 	const dotnetGlobalToolExePath: string = path.join(os.homedir(), '.dotnet', 'tools', 'pwsh.exe');
 
+	consoleObservableLogger.debug('<<< Exiting findPSCoreDotnetGlobalTool()');
 	return new PossiblePowerShellExe(dotnetGlobalToolExePath, '.NET Core PowerShell Global Tool');
 }
 
 function findPSCoreScoopInstallation(): IPossiblePowerShellExe {
+	consoleObservableLogger.debug('>>> Entering findPSCoreScoopInstallation()');
 	const scoopAppsDir = path.join(os.homedir(), 'scoop', 'apps');
+	consoleObservableLogger.debug(`findPSCoreScoopInstallation(): scoopAppsDir → ${scoopAppsDir}`);
 	const scoopPwsh = path.join(scoopAppsDir, 'pwsh', 'current', 'pwsh.exe');
+	consoleObservableLogger.debug(`findPSCoreScoopInstallation(): scoopPwsh → ${scoopPwsh}`);
 
+	consoleObservableLogger.debug('<<< Exiting findPSCoreScoopInstallation()');
 	return new PossiblePowerShellExe(scoopPwsh, 'PowerShell (Scoop)');
 }
 
 function findWinPS(): IPossiblePowerShellExe | null {
+	consoleObservableLogger.debug('>>> Entering findWinPS()');
 	const winPSPath = path.join(
 		process.env.windir!,
 		processArch === Arch.x86 && osArch !== Arch.x86 ? 'SysNative' : 'System32',
 		'WindowsPowerShell', 'v1.0', 'powershell.exe');
 
+	consoleObservableLogger.debug('<<< Exiting findWinPS()');
 	return new PossiblePowerShellExe(winPSPath, 'Windows PowerShell', true);
 }
 
@@ -324,6 +339,8 @@ export async function* enumeratePowerShellInstallations(): AsyncIterable<IPowerS
 */
 export async function getFirstAvailablePowerShellInstallation(): Promise<IPowerShellExeDetails | null> {
 	for await (const pwsh of enumeratePowerShellInstallations()) {
+		consoleObservableLogger.debug('>>> Entering getFirstAvailablePowerShellInstallation()');
+	consoleObservableLogger.debug('<<< Exiting getFirstAvailablePowerShellInstallation()');
 		return pwsh;
 	}
 	return null;

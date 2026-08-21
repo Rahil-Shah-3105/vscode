@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -42,7 +43,10 @@ class AICustomizationWorkspaceService implements IAICustomizationWorkspaceServic
 	}
 
 	getActiveProjectRoot(): URI | undefined {
+		consoleObservableLogger.debug('>>> Entering getActiveProjectRoot()');
 		const folders = this.workspaceContextService.getWorkspace().folders;
+		consoleObservableLogger.debug(`getActiveProjectRoot(): folders → ${folders}`);
+		consoleObservableLogger.debug('<<< Exiting getActiveProjectRoot()');
 		return folders[0]?.uri;
 	}
 
@@ -69,11 +73,15 @@ class AICustomizationWorkspaceService implements IAICustomizationWorkspaceServic
 	clearOverrideProjectRoot(): void { }
 
 	async commitFiles(_projectRoot: URI, _fileUris: URI[]): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering commitFiles(_projectRoot=${_projectRoot},_fileUris=${_fileUris})`);
 		// No-op in core VS Code.
+		consoleObservableLogger.debug(`<<< Exiting commitFiles(_projectRoot=${_projectRoot},_fileUris=${_fileUris})`);
 	}
 
 	async deleteFiles(_projectRoot: URI, _fileUris: URI[]): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering deleteFiles(_projectRoot=${_projectRoot},_fileUris=${_fileUris})`);
 		// No-op in core VS Code.
+		consoleObservableLogger.debug(`<<< Exiting deleteFiles(_projectRoot=${_projectRoot},_fileUris=${_fileUris})`);
 	}
 
 	async generateCustomization(type: PromptsType): Promise<void> {
@@ -86,7 +94,9 @@ class AICustomizationWorkspaceService implements IAICustomizationWorkspaceServic
 		};
 		const commandId = commandIds[type];
 		if (commandId) {
+			consoleObservableLogger.debug(`>>> Entering generateCustomization(type=${type})`);
 			await this.commandService.executeCommand(commandId);
+			consoleObservableLogger.debug(`<<< Exiting generateCustomization(type=${type})`);
 		}
 	}
 
@@ -97,6 +107,8 @@ class AICustomizationWorkspaceService implements IAICustomizationWorkspaceServic
 	private static readonly _emptyIntegrations: ReadonlyMap<string, string> = new Map();
 
 	getSkillUIIntegrations(): ReadonlyMap<string, string> {
+		consoleObservableLogger.debug('>>> Entering getSkillUIIntegrations()');
+		consoleObservableLogger.debug('<<< Exiting getSkillUIIntegrations()');
 		return AICustomizationWorkspaceService._emptyIntegrations;
 	}
 }

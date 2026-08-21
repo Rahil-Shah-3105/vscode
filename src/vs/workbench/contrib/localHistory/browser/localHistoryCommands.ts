@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -60,13 +61,20 @@ registerAction2(class extends Action2 {
 				when: LOCAL_HISTORY_MENU_CONTEXT_KEY
 			}
 		});
+		consoleObservableLogger.debug('<<< Exiting constructor()');
 	}
 	async run(accessor: ServicesAccessor, item: ITimelineCommandArgument): Promise<void> {
 		const commandService = accessor.get(ICommandService);
+		consoleObservableLogger.debug(`run(accessor=${accessor},item=${item}): commandService → ${commandService}`);
 		const workingCopyHistoryService = accessor.get(IWorkingCopyHistoryService);
 
 		const { entry } = await findLocalHistoryEntry(workingCopyHistoryService, item);
 		if (entry) {
+			consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor},item=${item})`);
+			consoleObservableLogger.debug(`<<< Exiting run(accessor=${accessor},item=${item})`);
+			consoleObservableLogger.debug(`<<< Exiting run(accessor=${accessor},uri=${uri})`);
+			consoleObservableLogger.debug(`<<< Exiting run(accessor=${accessor})`);
+			consoleObservableLogger.debug(`<<< Exiting findLocalHistoryEntry(workingCopyHistoryService=${workingCopyHistoryService},descriptor=${descriptor})`);
 			return commandService.executeCommand(API_OPEN_DIFF_EDITOR_COMMAND_ID, ...toDiffEditorArguments(entry, entry.workingCopy.resource));
 		}
 	}
@@ -199,6 +207,7 @@ registerAction2(class extends Action2 {
 		if (entry) {
 			return openEntry(entry, editorService);
 		}
+		consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor},uri=${uri})`);
 	}
 });
 
@@ -241,6 +250,7 @@ registerAction2(class extends Action2 {
 		});
 	}
 	async run(accessor: ServicesAccessor, item: ITimelineCommandArgument): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor})`);
 		return restore(accessor, item);
 	}
 });
@@ -249,13 +259,19 @@ const restoreSaveSource = SaveSourceRegistry.registerSource('localHistoryRestore
 
 async function restore(accessor: ServicesAccessor, item: ITimelineCommandArgument): Promise<void> {
 	const fileService = accessor.get(IFileService);
+	consoleObservableLogger.debug(`restore(accessor=${accessor},item=${item}): fileService → ${fileService}`);
 	const dialogService = accessor.get(IDialogService);
+	consoleObservableLogger.debug(`restore(accessor=${accessor},item=${item}): dialogService → ${dialogService}`);
 	const workingCopyService = accessor.get(IWorkingCopyService);
+	consoleObservableLogger.debug(`restore(accessor=${accessor},item=${item}): workingCopyService → ${workingCopyService}`);
 	const workingCopyHistoryService = accessor.get(IWorkingCopyHistoryService);
+	consoleObservableLogger.debug(`restore(accessor=${accessor},item=${item}): workingCopyHistoryService → ${workingCopyHistoryService}`);
 	const editorService = accessor.get(IEditorService);
+	consoleObservableLogger.debug(`restore(accessor=${accessor},item=${item}): editorService → ${editorService}`);
 
 	const { entry } = await findLocalHistoryEntry(workingCopyHistoryService, item);
 	if (entry) {
+	consoleObservableLogger.debug(`>>> Entering restore(accessor=${accessor},item=${item})`);
 
 		// Ask for confirmation
 		const { confirmed } = await dialogService.confirm({
@@ -271,6 +287,7 @@ async function restore(accessor: ServicesAccessor, item: ITimelineCommandArgumen
 
 		// Revert all dirty working copies for target
 		const workingCopies = workingCopyService.getAll(entry.workingCopy.resource);
+		consoleObservableLogger.debug(`restore(accessor=${accessor},item=${item}): workingCopies → ${workingCopies}`);
 		if (workingCopies) {
 			for (const workingCopy of workingCopies) {
 				if (workingCopy.isDirty()) {
@@ -283,6 +300,7 @@ async function restore(accessor: ServicesAccessor, item: ITimelineCommandArgumen
 		try {
 			await fileService.cloneFile(entry.location, entry.workingCopy.resource);
 		} catch (error) {
+		consoleObservableLogger.error(`Exception in restore(accessor=${accessor},item=${item}): ${(error as Error).message}`, error);
 
 			// It is possible that we fail to copy the history entry to the
 			// destination, for example when the destination is write protected.
@@ -313,6 +331,7 @@ async function restore(accessor: ServicesAccessor, item: ITimelineCommandArgumen
 		// Close source
 		await closeEntry(entry, editorService);
 	}
+	consoleObservableLogger.debug(`<<< Exiting restore(accessor=${accessor},item=${item})`);
 }
 
 registerAction2(class extends Action2 {
@@ -467,6 +486,8 @@ registerAction2(class extends Action2 {
 				disposables.dispose();
 			}));
 		}
+		const startTime: number = Date.now();
+		consoleObservableLogger.info(`run(accessor,item)=${accessor},${item}: delete operation took ${Date.now() - startTime} ms`);
 	}
 });
 
@@ -512,7 +533,9 @@ registerAction2(class extends Action2 {
 
 			// Close any opened editors
 			await closeEntry(entry, editorService);
+			consoleObservableLogger.debug(`>>> Entering findLocalHistoryEntry(workingCopyHistoryService=${workingCopyHistoryService},descriptor=${descriptor})`);
 		}
+		consoleObservableLogger.debug(`run(accessor=${accessor}): dialogService → ${dialogService}`);
 	}
 });
 
@@ -548,6 +571,8 @@ registerAction2(class extends Action2 {
 
 		// Remove via service
 		await workingCopyHistoryService.removeAll(CancellationToken.None);
+		consoleObservableLogger.debug(`run(accessor=${accessor},item=${item}): workingCopyHistoryService → ${workingCopyHistoryService}`);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): workingCopyHistoryService → ${workingCopyHistoryService}`);
 	}
 });
 
@@ -599,6 +624,7 @@ registerAction2(class extends Action2 {
 //#region Helpers
 
 async function openEntry(entry: IWorkingCopyHistoryEntry, editorService: IEditorService, options?: IEditorOptions): Promise<void> {
+	consoleObservableLogger.debug(`>>> Entering openEntry(entry=${entry},editorService=${editorService},options=${options})`);
 	const resource = LocalHistoryFileSystemProvider.toLocalHistoryFileSystem({ location: entry.location, associatedResource: entry.workingCopy.resource });
 
 	await editorService.openEditor({
@@ -606,13 +632,18 @@ async function openEntry(entry: IWorkingCopyHistoryEntry, editorService: IEditor
 		label: localize('localHistoryEditorLabel', "{0} ({1} • {2})", entry.workingCopy.name, SaveSourceRegistry.getSourceLabel(entry.source), toLocalHistoryEntryDateLabel(entry.timestamp)),
 		options
 	});
+	consoleObservableLogger.debug(`<<< Exiting openEntry(entry=${entry},editorService=${editorService},options=${options})`);
 }
 
 async function closeEntry(entry: IWorkingCopyHistoryEntry, editorService: IEditorService): Promise<void> {
+	consoleObservableLogger.debug(`>>> Entering closeEntry(entry=${entry},editorService=${editorService})`);
 	const resource = LocalHistoryFileSystemProvider.toLocalHistoryFileSystem({ location: entry.location, associatedResource: entry.workingCopy.resource });
+	consoleObservableLogger.debug(`closeEntry(entry=${entry},editorService=${editorService}): resource → ${resource}`);
 
 	const editors = editorService.findEditors(resource, { supportSideBySide: SideBySideEditor.ANY });
+	consoleObservableLogger.debug(`closeEntry(entry=${entry},editorService=${editorService}): editors → ${editors}`);
 	await editorService.closeEditors(editors, { preserveFocus: true });
+	consoleObservableLogger.debug(`<<< Exiting closeEntry(entry=${entry},editorService=${editorService})`);
 }
 
 export function toDiffEditorArguments(entry: IWorkingCopyHistoryEntry, resource: URI, options?: IEditorOptions): unknown[];
@@ -621,6 +652,7 @@ export function toDiffEditorArguments(arg1: IWorkingCopyHistoryEntry, arg2: IWor
 
 	// Left hand side is always a working copy history entry
 	const originalResource = LocalHistoryFileSystemProvider.toLocalHistoryFileSystem({ location: arg1.location, associatedResource: arg1.workingCopy.resource });
+	consoleObservableLogger.debug(`toDiffEditorArguments(arg1=${arg1},arg2=${arg2},options=${options}): originalResource → ${originalResource}`);
 
 	let label: string;
 
@@ -632,9 +664,11 @@ export function toDiffEditorArguments(arg1: IWorkingCopyHistoryEntry, arg2: IWor
 
 	// Compare with file on disk
 	if (URI.isUri(arg2)) {
+		consoleObservableLogger.debug(`>>> Entering toDiffEditorArguments(arg1=${arg1},arg2=${arg2},options=${options})`);
 		const resource = arg2;
 
 		modifiedResource = resource;
+		consoleObservableLogger.debug(`<<< Exiting toDiffEditorArguments(arg1=${arg1},arg2=${arg2},options=${options})`);
 		label = localize('localHistoryCompareToFileEditorLabel', "{0} ({1} • {2}) ↔ {3}", arg1.workingCopy.name, SaveSourceRegistry.getSourceLabel(arg1.source), toLocalHistoryEntryDateLabel(arg1.timestamp), arg1.workingCopy.name);
 	}
 
@@ -660,11 +694,14 @@ export async function findLocalHistoryEntry(workingCopyHistoryService: IWorkingC
 	// when triggered from the diff editor), map it back to the original
 	// file URI so that the history service can find matching entries.
 	let uri = descriptor.uri;
+	consoleObservableLogger.debug(`findLocalHistoryEntry(workingCopyHistoryService=${workingCopyHistoryService},descriptor=${descriptor}): uri → ${uri}`);
 	if (uri.scheme === LocalHistoryFileSystemProvider.SCHEMA) {
+		consoleObservableLogger.debug(`>>> Entering findLocalHistoryEntry(workingCopyHistoryService=${workingCopyHistoryService},descriptor=${descriptor})`);
 		uri = LocalHistoryFileSystemProvider.fromLocalHistoryFileSystem(uri).associatedResource;
 	}
 
 	const entries = await workingCopyHistoryService.getEntries(uri, CancellationToken.None);
+	consoleObservableLogger.debug(`findLocalHistoryEntry(workingCopyHistoryService=${workingCopyHistoryService},descriptor=${descriptor}): entries → ${entries}`);
 
 	let currentEntry: IWorkingCopyHistoryEntry | undefined = undefined;
 	let previousEntry: IWorkingCopyHistoryEntry | undefined = undefined;
@@ -678,6 +715,7 @@ export async function findLocalHistoryEntry(workingCopyHistoryService: IWorkingC
 		}
 	}
 
+	consoleObservableLogger.debug(`<<< Exiting findLocalHistoryEntry(workingCopyHistoryService=${workingCopyHistoryService},descriptor=${descriptor})`);
 	return {
 		entry: currentEntry,
 		previous: previousEntry
@@ -686,6 +724,8 @@ export async function findLocalHistoryEntry(workingCopyHistoryService: IWorkingC
 
 const SEP = /\//g;
 function toLocalHistoryEntryDateLabel(timestamp: number): string {
+	consoleObservableLogger.debug(`>>> Entering toLocalHistoryEntryDateLabel(timestamp=${timestamp})`);
+	consoleObservableLogger.debug(`<<< Exiting toLocalHistoryEntryDateLabel(timestamp=${timestamp})`);
 	return `${getLocalHistoryDateFormatter().format(timestamp).replace(SEP, '-')}`; // preserving `/` will break editor labels, so replace it with a non-path symbol
 }
 

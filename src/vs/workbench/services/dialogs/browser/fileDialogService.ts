@@ -15,6 +15,7 @@ import { getMediaOrTextMime } from '../../../../base/common/mime.js';
 import { basename } from '../../../../base/common/resources.js';
 import { getActiveWindow, triggerDownload, triggerUpload } from '../../../../base/browser/dom.js';
 import Severity from '../../../../base/common/severity.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { VSBuffer } from '../../../../base/common/buffer.js';
 import { extractFileListData } from '../../../../platform/dnd/browser/dnd.js';
 import { Iterable } from '../../../../base/common/iterator.js';
@@ -30,8 +31,11 @@ export class FileDialogService extends AbstractFileDialogService implements IFil
 
 	async pickFileFolderAndOpen(options: IPickAndOpenOptions): Promise<void> {
 		const schema = this.getFileSystemSchema(options);
+		consoleObservableLogger.debug(`pickFileFolderAndOpen(options=${options}): schema → ${schema}`);
 
 		if (!options.defaultUri) {
+			consoleObservableLogger.debug(`>>> Entering pickFileFolderAndOpen(options=${options})`);
+			consoleObservableLogger.debug(`<<< Exiting pickFileFolderAndOpen(options=${options})`);
 			options.defaultUri = await this.defaultFilePath(schema);
 		}
 
@@ -43,14 +47,20 @@ export class FileDialogService extends AbstractFileDialogService implements IFil
 	}
 
 	protected override addFileSchemaIfNeeded(schema: string, isFolder: boolean): string[] {
+		consoleObservableLogger.debug(`>>> Entering addFileSchemaIfNeeded(schema=${schema},isFolder=${isFolder})`);
+		consoleObservableLogger.debug(`<<< Exiting addFileSchemaIfNeeded(schema=${schema},isFolder=${isFolder})`);
 		return (schema === Schemas.untitled) ? [Schemas.file]
 			: (((schema !== Schemas.file) && (!isFolder || (schema !== Schemas.vscodeRemote))) ? [schema, Schemas.file] : [schema]);
 	}
 
 	async pickFileAndOpen(options: IPickAndOpenOptions): Promise<void> {
 		const schema = this.getFileSystemSchema(options);
+		consoleObservableLogger.debug(`pickFileAndOpen(options=${options}): schema → ${schema}`);
 
 		if (!options.defaultUri) {
+			consoleObservableLogger.debug(`>>> Entering pickFileAndOpen(options=${options})`);
+			consoleObservableLogger.error(`Exception in pickFileAndOpen(options=${options}): ${(error as Error).message}`, error);
+			consoleObservableLogger.debug(`<<< Exiting pickFileAndOpen(options=${options})`);
 			options.defaultUri = await this.defaultFilePath(schema);
 		}
 
@@ -59,6 +69,7 @@ export class FileDialogService extends AbstractFileDialogService implements IFil
 		}
 
 		const activeWindow = getActiveWindow();
+		consoleObservableLogger.debug(`pickFileAndOpen(options=${options}): activeWindow → ${activeWindow}`);
 		if (!WebFileSystemAccess.supported(activeWindow)) {
 			return this.showUnsupportedBrowserWarning('open');
 		}
@@ -75,6 +86,7 @@ export class FileDialogService extends AbstractFileDialogService implements IFil
 		}
 
 		const uri = await this.fileSystemProvider.registerFileHandle(fileHandle);
+		consoleObservableLogger.debug(`pickFileAndOpen(options=${options}): uri → ${uri}`);
 
 		this.addFileToRecentlyOpened(uri);
 
@@ -83,8 +95,11 @@ export class FileDialogService extends AbstractFileDialogService implements IFil
 
 	async pickFolderAndOpen(options: IPickAndOpenOptions): Promise<void> {
 		const schema = this.getFileSystemSchema(options);
+		consoleObservableLogger.debug(`pickFolderAndOpen(options=${options}): schema → ${schema}`);
 
 		if (!options.defaultUri) {
+			consoleObservableLogger.debug(`>>> Entering pickFolderAndOpen(options=${options})`);
+			consoleObservableLogger.debug(`<<< Exiting pickFolderAndOpen(options=${options})`);
 			options.defaultUri = await this.defaultFolderPath(schema);
 		}
 
@@ -98,8 +113,11 @@ export class FileDialogService extends AbstractFileDialogService implements IFil
 	async pickWorkspaceAndOpen(options: IPickAndOpenOptions): Promise<void> {
 		options.availableFileSystems = this.getWorkspaceAvailableFileSystems(options);
 		const schema = this.getFileSystemSchema(options);
+		consoleObservableLogger.debug(`pickWorkspaceAndOpen(options=${options}): schema → ${schema}`);
 
 		if (!options.defaultUri) {
+			consoleObservableLogger.debug(`>>> Entering pickWorkspaceAndOpen(options=${options})`);
+			consoleObservableLogger.debug(`<<< Exiting pickWorkspaceAndOpen(options=${options})`);
 			options.defaultUri = await this.defaultWorkspacePath(schema);
 		}
 
@@ -112,19 +130,26 @@ export class FileDialogService extends AbstractFileDialogService implements IFil
 
 	async pickFileToSave(defaultUri: URI, availableFileSystems?: string[]): Promise<URI | undefined> {
 		const schema = this.getFileSystemSchema({ defaultUri, availableFileSystems });
+		consoleObservableLogger.debug(`pickFileToSave(defaultUri=${defaultUri},availableFileSystems=${availableFileSystems}): schema → ${schema}`);
 
 		const options = this.getPickFileToSaveDialogOptions(defaultUri, availableFileSystems);
+		consoleObservableLogger.debug(`pickFileToSave(defaultUri=${defaultUri},availableFileSystems=${availableFileSystems}): options → ${options}`);
 		if (this.shouldUseSimplified(schema)) {
+			consoleObservableLogger.debug(`>>> Entering pickFileToSave(defaultUri=${defaultUri},availableFileSystems=${availableFileSystems})`);
+			consoleObservableLogger.error(`Exception in pickFileToSave(defaultUri=${defaultUri},availableFileSystems=${availableFileSystems}): ${(error as Error).message}`, error);
+			consoleObservableLogger.debug(`<<< Exiting pickFileToSave(defaultUri=${defaultUri},availableFileSystems=${availableFileSystems})`);
 			return super.pickFileToSaveSimplified(schema, options);
 		}
 
 		const activeWindow = getActiveWindow();
+		consoleObservableLogger.debug(`pickFileToSave(defaultUri=${defaultUri},availableFileSystems=${availableFileSystems}): activeWindow → ${activeWindow}`);
 		if (!WebFileSystemAccess.supported(activeWindow)) {
 			return this.showUnsupportedBrowserWarning('save');
 		}
 
 		let fileHandle: FileSystemHandle | undefined = undefined;
 		const startIn = Iterable.first(this.fileSystemProvider.directories);
+		consoleObservableLogger.debug(`pickFileToSave(defaultUri=${defaultUri},availableFileSystems=${availableFileSystems}): startIn → ${startIn}`);
 
 		try {
 			fileHandle = await activeWindow.showSaveFilePicker({ types: this.getFilePickerTypes(options.filters), ...{ suggestedName: basename(defaultUri), startIn } });
@@ -140,11 +165,13 @@ export class FileDialogService extends AbstractFileDialogService implements IFil
 	}
 
 	private getFilePickerTypes(filters?: FileFilter[]): FilePickerAcceptType[] | undefined {
+		consoleObservableLogger.debug(`>>> Entering getFilePickerTypes(filters=${filters})`);
 		return filters?.filter(filter => {
 			return !((filter.extensions.length === 1) && ((filter.extensions[0] === '*') || filter.extensions[0] === ''));
 		}).map((filter): FilePickerAcceptType => {
 			const accept: Record<MIMEType, FileExtension[]> = {};
 			const extensions = filter.extensions.filter(ext => (ext.indexOf('-') < 0) && (ext.indexOf('*') < 0) && (ext.indexOf('_') < 0));
+			consoleObservableLogger.debug(`getFilePickerTypes(filters=${filters}): extensions → ${extensions}`);
 			accept[(getMediaOrTextMime(`fileName.${filter.extensions[0]}`) ?? 'text/plain') as MIMEType] = extensions.map(ext => ext.startsWith('.') ? ext : `.${ext}`) as FileExtension[];
 			return {
 				description: filter.name,
@@ -155,18 +182,24 @@ export class FileDialogService extends AbstractFileDialogService implements IFil
 
 	async showSaveDialog(options: ISaveDialogOptions): Promise<URI | undefined> {
 		const schema = this.getFileSystemSchema(options);
+		consoleObservableLogger.debug(`showSaveDialog(options=${options}): schema → ${schema}`);
 
 		if (this.shouldUseSimplified(schema)) {
+			consoleObservableLogger.debug(`>>> Entering showSaveDialog(options=${options})`);
+			consoleObservableLogger.error(`Exception in showSaveDialog(options=${options}): ${(error as Error).message}`, error);
+			consoleObservableLogger.debug(`<<< Exiting showSaveDialog(options=${options})`);
 			return super.showSaveDialogSimplified(schema, options);
 		}
 
 		const activeWindow = getActiveWindow();
+		consoleObservableLogger.debug(`showSaveDialog(options=${options}): activeWindow → ${activeWindow}`);
 		if (!WebFileSystemAccess.supported(activeWindow)) {
 			return this.showUnsupportedBrowserWarning('save');
 		}
 
 		let fileHandle: FileSystemHandle | undefined = undefined;
 		const startIn = Iterable.first(this.fileSystemProvider.directories);
+		consoleObservableLogger.debug(`showSaveDialog(options=${options}): startIn → ${startIn}`);
 
 		try {
 			fileHandle = await activeWindow.showSaveFilePicker({ types: this.getFilePickerTypes(options.filters), ...options.defaultUri ? { suggestedName: basename(options.defaultUri) } : undefined, ...{ startIn } });
@@ -183,18 +216,24 @@ export class FileDialogService extends AbstractFileDialogService implements IFil
 
 	async showOpenDialog(options: IOpenDialogOptions): Promise<URI[] | undefined> {
 		const schema = this.getFileSystemSchema(options);
+		consoleObservableLogger.debug(`showOpenDialog(options=${options}): schema → ${schema}`);
 
 		if (this.shouldUseSimplified(schema)) {
+			consoleObservableLogger.debug(`>>> Entering showOpenDialog(options=${options})`);
+			consoleObservableLogger.error(`Exception in showOpenDialog(options=${options}): ${(error as Error).message}`, error);
+			consoleObservableLogger.debug(`<<< Exiting showOpenDialog(options=${options})`);
 			return super.showOpenDialogSimplified(schema, options);
 		}
 
 		const activeWindow = getActiveWindow();
+		consoleObservableLogger.debug(`showOpenDialog(options=${options}): activeWindow → ${activeWindow}`);
 		if (!WebFileSystemAccess.supported(activeWindow)) {
 			return this.showUnsupportedBrowserWarning('open');
 		}
 
 		let uri: URI | undefined;
 		const startIn = Iterable.first(this.fileSystemProvider.directories) ?? 'documents';
+		consoleObservableLogger.debug(`showOpenDialog(options=${options}): startIn → ${startIn}`);
 
 		try {
 			if (options.canSelectFiles) {
@@ -204,6 +243,7 @@ export class FileDialogService extends AbstractFileDialogService implements IFil
 				}
 			} else {
 				const handle = await activeWindow.showDirectoryPicker({ ...{ startIn } });
+				consoleObservableLogger.debug(`showOpenDialog(options=${options}): handle → ${handle}`);
 				uri = await this.fileSystemProvider.registerDirectoryHandle(handle);
 			}
 		} catch (error) {
@@ -218,13 +258,17 @@ export class FileDialogService extends AbstractFileDialogService implements IFil
 		// When saving, try to just download the contents
 		// of the active text editor if any as a workaround
 		if (context === 'save') {
+			consoleObservableLogger.debug(`>>> Entering showUnsupportedBrowserWarning(context=${context})`);
 			const activeCodeEditor = this.codeEditorService.getActiveCodeEditor();
 			if (!(activeCodeEditor instanceof EmbeddedCodeEditorWidget)) {
+				consoleObservableLogger.debug(`showUnsupportedBrowserWarning(context=${context}): activeCodeEditor → ${activeCodeEditor}`);
 				const activeTextModel = activeCodeEditor?.getModel();
+				consoleObservableLogger.debug(`showUnsupportedBrowserWarning(context=${context}): activeTextModel → ${activeTextModel}`);
 				if (activeTextModel) {
 					triggerDownload(VSBuffer.fromString(activeTextModel.getValue()).buffer, basename(activeTextModel.uri));
 					return;
 				}
+			consoleObservableLogger.debug(`<<< Exiting showUnsupportedBrowserWarning(context=${context})`);
 			}
 		}
 
@@ -245,8 +289,10 @@ export class FileDialogService extends AbstractFileDialogService implements IFil
 				label: localize({ key: 'openFiles', comment: ['&& denotes a mnemonic'] }, "Open &&Files..."),
 				run: async () => {
 					const files = await triggerUpload();
+					consoleObservableLogger.debug(`showUnsupportedBrowserWarning(context=${context}): files → ${files}`);
 					if (files) {
 						const filesData = (await this.instantiationService.invokeFunction(accessor => extractFileListData(accessor, files))).filter(fileData => !fileData.isDirectory);
+						consoleObservableLogger.debug(`showUnsupportedBrowserWarning(context=${context}): filesData → ${filesData}`);
 						if (filesData.length > 0) {
 							this.editorService.openEditors(filesData.map(fileData => {
 								return {
@@ -272,6 +318,8 @@ export class FileDialogService extends AbstractFileDialogService implements IFil
 	}
 
 	private shouldUseSimplified(scheme: string): boolean {
+		consoleObservableLogger.debug(`>>> Entering shouldUseSimplified(scheme=${scheme})`);
+		consoleObservableLogger.debug(`<<< Exiting shouldUseSimplified(scheme=${scheme})`);
 		return ![Schemas.file, Schemas.vscodeUserData, Schemas.tmp].includes(scheme);
 	}
 }

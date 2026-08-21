@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -42,6 +43,7 @@ class TextEditorSnapshot {
 	constructor(
 		readonly editor: IActiveCodeEditor,
 	) {
+		consoleObservableLogger.debug(`>>> Entering constructor(editor=${editor})`);
 		this.id = `${editor.getId()},${editor.getModel().id}`;
 	}
 }
@@ -66,12 +68,15 @@ class DocumentAndEditorStateDelta {
 	}
 
 	toString(): string {
+		consoleObservableLogger.debug('>>> Entering toString()');
 		let ret = 'DocumentAndEditorStateDelta\n';
+		consoleObservableLogger.debug(`toString(): ret → ${ret}`);
 		ret += `\tRemoved Documents: [${this.removedDocuments.map(d => d.uri.toString(true)).join(', ')}]\n`;
 		ret += `\tAdded Documents: [${this.addedDocuments.map(d => d.uri.toString(true)).join(', ')}]\n`;
 		ret += `\tRemoved Editors: [${this.removedEditors.map(e => e.id).join(', ')}]\n`;
 		ret += `\tAdded Editors: [${this.addedEditors.map(e => e.id).join(', ')}]\n`;
 		ret += `\tNew Active Editor: ${this.newActiveEditor}\n`;
+		consoleObservableLogger.debug('<<< Exiting toString()');
 		return ret;
 	}
 }
@@ -80,6 +85,7 @@ class DocumentAndEditorState {
 
 	static compute(before: DocumentAndEditorState | undefined, after: DocumentAndEditorState): DocumentAndEditorStateDelta {
 		if (!before) {
+			consoleObservableLogger.debug(`>>> Entering compute(before=${before},after=${after})`);
 			return new DocumentAndEditorStateDelta(
 				[], [...after.documents.values()],
 				[], [...after.textEditors.values()],
@@ -87,7 +93,9 @@ class DocumentAndEditorState {
 			);
 		}
 		const documentDelta = diffSets(before.documents, after.documents);
+		consoleObservableLogger.debug(`compute(before=${before},after=${after}): documentDelta → ${documentDelta}`);
 		const editorDelta = diffMaps(before.textEditors, after.textEditors);
+		consoleObservableLogger.debug(`compute(before=${before},after=${after}): editorDelta → ${editorDelta}`);
 		const oldActiveEditor = before.activeEditor !== after.activeEditor ? before.activeEditor : undefined;
 		const newActiveEditor = before.activeEditor !== after.activeEditor ? after.activeEditor : undefined;
 
@@ -103,7 +111,9 @@ class DocumentAndEditorState {
 		readonly textEditors: Map<string, TextEditorSnapshot>,
 		readonly activeEditor: string | null | undefined,
 	) {
+		consoleObservableLogger.debug(`>>> Entering constructor(documents=${documents},textEditors=${textEditors},activeEditor=${activeEditor})`);
 		//
+		consoleObservableLogger.debug(`<<< Exiting constructor(documents=${documents},textEditors=${textEditors},activeEditor=${activeEditor})`);
 	}
 }
 
@@ -125,6 +135,7 @@ class MainThreadDocumentAndEditorStateComputer {
 		@IEditorService private readonly _editorService: IEditorService,
 		@IPaneCompositePartService private readonly _paneCompositeService: IPaneCompositePartService,
 	) {
+		consoleObservableLogger.debug(`>>> Entering constructor(_onDidChangeState=${_onDidChangeState},_modelService=${_modelService},_codeEditorService=${_codeEditorService},_editorService=${_editorService},_paneCompositeService=${_paneCompositeService})`);
 		this._modelService.onModelAdded(this._updateStateOnModelAdd, this, this._toDispose);
 		this._modelService.onModelRemoved(_ => this._updateState(), this, this._toDispose);
 		this._editorService.onDidActiveEditorChange(_ => this._updateState(), this, this._toDispose);
@@ -138,33 +149,43 @@ class MainThreadDocumentAndEditorStateComputer {
 		this._editorService.onDidVisibleEditorsChange(_ => this._activeEditorOrder = ActiveEditorOrder.Editor, undefined, this._toDispose);
 
 		this._updateState();
+		consoleObservableLogger.debug(`<<< Exiting constructor(_onDidChangeState=${_onDidChangeState},_modelService=${_modelService},_codeEditorService=${_codeEditorService},_editorService=${_editorService},_paneCompositeService=${_paneCompositeService})`);
 	}
 
 	dispose(): void {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		this._toDispose.dispose();
 		this._toDisposeOnEditorRemove.dispose();
+		consoleObservableLogger.debug('<<< Exiting dispose()');
 	}
 
 	private _onDidAddEditor(e: ICodeEditor): void {
+		consoleObservableLogger.debug(`>>> Entering _onDidAddEditor(e=${e})`);
 		this._toDisposeOnEditorRemove.set(e.getId(), combinedDisposable(
 			e.onDidChangeModel(() => this._updateState()),
 			e.onDidFocusEditorText(() => this._updateState()),
 			e.onDidFocusEditorWidget(() => this._updateState(e))
 		));
 		this._updateState();
+		consoleObservableLogger.debug(`<<< Exiting _onDidAddEditor(e=${e})`);
 	}
 
 	private _onDidRemoveEditor(e: ICodeEditor): void {
 		const id = e.getId();
+		consoleObservableLogger.debug(`_onDidRemoveEditor(e=${e}): id → ${id}`);
 		if (this._toDisposeOnEditorRemove.has(id)) {
+			consoleObservableLogger.debug(`>>> Entering _onDidRemoveEditor(e=${e})`);
 			this._toDisposeOnEditorRemove.deleteAndDispose(id);
 			this._updateState();
+			consoleObservableLogger.debug(`<<< Exiting _onDidRemoveEditor(e=${e})`);
 		}
 	}
 
 	private _updateStateOnModelAdd(model: ITextModel): void {
 		if (!shouldSynchronizeModel(model)) {
+			consoleObservableLogger.debug(`>>> Entering _updateStateOnModelAdd(model=${model})`);
 			// ignore
+			consoleObservableLogger.debug(`<<< Exiting _updateStateOnModelAdd(model=${model})`);
 			return;
 		}
 
@@ -192,7 +213,9 @@ class MainThreadDocumentAndEditorStateComputer {
 
 		// models: ignore too large models
 		const models = new Set<ITextModel>();
+		consoleObservableLogger.debug(`_updateState(widgetFocusCandidate=${widgetFocusCandidate}): models → ${models}`);
 		for (const model of this._modelService.getModels()) {
+			consoleObservableLogger.debug(`>>> Entering _updateState(widgetFocusCandidate=${widgetFocusCandidate})`);
 			if (shouldSynchronizeModel(model)) {
 				models.add(model);
 			}
@@ -200,6 +223,7 @@ class MainThreadDocumentAndEditorStateComputer {
 
 		// editor: only take those that have a not too large model
 		const editors = new Map<string, TextEditorSnapshot>();
+		consoleObservableLogger.debug(`_updateState(widgetFocusCandidate=${widgetFocusCandidate}): editors → ${editors}`);
 		let activeEditor: string | null = null; // Strict null work. This doesn't like being undefined!
 
 		for (const editor of this._codeEditorService.listCodeEditors()) {
@@ -207,11 +231,13 @@ class MainThreadDocumentAndEditorStateComputer {
 				continue;
 			}
 			const model = editor.getModel();
+			consoleObservableLogger.debug(`_updateState(widgetFocusCandidate=${widgetFocusCandidate}): model → ${model}`);
 			if (editor.hasModel() && model && shouldSynchronizeModel(model)
 				&& !model.isDisposed() // model disposed
 				&& Boolean(this._modelService.getModel(model.uri)) // model disposing, the flag didn't flip yet but the model service already removed it
 			) {
 				const apiEditor = new TextEditorSnapshot(editor);
+				consoleObservableLogger.debug(`_updateState(widgetFocusCandidate=${widgetFocusCandidate}): apiEditor → ${apiEditor}`);
 				editors.set(apiEditor.id, apiEditor);
 				if (editor.hasTextFocus() || (widgetFocusCandidate === editor && editor.hasWidgetFocus())) {
 					// text focus has priority, widget focus is tricky because multiple
@@ -245,16 +271,20 @@ class MainThreadDocumentAndEditorStateComputer {
 
 		// compute new state and compare against old
 		const newState = new DocumentAndEditorState(models, editors, activeEditor);
+		consoleObservableLogger.debug(`_updateState(widgetFocusCandidate=${widgetFocusCandidate}): newState → ${newState}`);
 		const delta = DocumentAndEditorState.compute(this._currentState, newState);
+		consoleObservableLogger.debug(`_updateState(widgetFocusCandidate=${widgetFocusCandidate}): delta → ${delta}`);
 		if (!delta.isEmpty) {
 			this._currentState = newState;
 			this._onDidChangeState(delta);
+			consoleObservableLogger.debug(`_updateState(widgetFocusCandidate=${widgetFocusCandidate}): this._currentState → ${this._currentState}`);
 		}
 	}
 
 	private _getActiveEditorFromPanel(): IEditor | undefined {
 		const panel = this._paneCompositeService.getActivePaneComposite(ViewContainerLocation.Panel);
 		if (panel instanceof AbstractTextEditor) {
+			consoleObservableLogger.debug('>>> Entering _getActiveEditorFromPanel()');
 			const control = panel.getControl();
 			if (isCodeEditor(control)) {
 				return control;
@@ -266,9 +296,12 @@ class MainThreadDocumentAndEditorStateComputer {
 
 	private _getActiveEditorFromEditorPart(): IEditor | undefined {
 		let activeTextEditorControl = this._editorService.activeTextEditorControl;
+		consoleObservableLogger.debug(`_getActiveEditorFromEditorPart(): activeTextEditorControl → ${activeTextEditorControl}`);
+		consoleObservableLogger.debug('>>> Entering _getActiveEditorFromEditorPart()');
 		if (isDiffEditor(activeTextEditorControl)) {
 			activeTextEditorControl = activeTextEditorControl.getModifiedEditor();
 		}
+		consoleObservableLogger.debug('<<< Exiting _getActiveEditorFromEditorPart()');
 		return activeTextEditorControl;
 	}
 }
@@ -300,6 +333,7 @@ export class MainThreadDocumentsAndEditors implements IMainThreadEditorLocator {
 		@IConfigurationService configurationService: IConfigurationService,
 		@IQuickDiffModelService quickDiffModelService: IQuickDiffModelService
 	) {
+		consoleObservableLogger.debug(`>>> Entering constructor(extHostContext=${extHostContext},_modelService=${_modelService},_textFileService=${_textFileService},_editorService=${_editorService},codeEditorService=${codeEditorService},fileService=${fileService},textModelResolverService=${textModelResolverService},_editorGroupService=${_editorGroupService},paneCompositeService=${paneCompositeService},environmentService=${environmentService},workingCopyFileService=${workingCopyFileService},uriIdentityService=${uriIdentityService},_clipboardService=${_clipboardService},pathService=${pathService},configurationService=${configurationService},quickDiffModelService=${quickDiffModelService})`);
 		this._proxy = extHostContext.getProxy(ExtHostContext.ExtHostDocumentsAndEditors);
 
 		this._mainThreadDocuments = this._toDispose.add(new MainThreadDocuments(extHostContext, this._modelService, this._textFileService, fileService, textModelResolverService, environmentService, uriIdentityService, workingCopyFileService, pathService));
@@ -310,6 +344,7 @@ export class MainThreadDocumentsAndEditors implements IMainThreadEditorLocator {
 
 		// It is expected that the ctor of the state computer calls our `_onDelta`.
 		this._toDispose.add(new MainThreadDocumentAndEditorStateComputer(delta => this._onDelta(delta), _modelService, codeEditorService, this._editorService, paneCompositeService));
+		consoleObservableLogger.debug(`<<< Exiting constructor(extHostContext=${extHostContext},_modelService=${_modelService},_textFileService=${_textFileService},_editorService=${_editorService},codeEditorService=${codeEditorService},fileService=${fileService},textModelResolverService=${textModelResolverService},_editorGroupService=${_editorGroupService},paneCompositeService=${paneCompositeService},environmentService=${environmentService},workingCopyFileService=${workingCopyFileService},uriIdentityService=${uriIdentityService},_clipboardService=${_clipboardService},pathService=${pathService},configurationService=${configurationService},quickDiffModelService=${quickDiffModelService})`);
 	}
 
 	dispose(): void {
@@ -323,19 +358,23 @@ export class MainThreadDocumentsAndEditors implements IMainThreadEditorLocator {
 
 		// removed models
 		const removedDocuments = delta.removedDocuments.map(m => m.uri);
+		consoleObservableLogger.debug(`_onDelta(delta=${delta}): removedDocuments → ${removedDocuments}`);
 
 		// added editors
 		for (const apiEditor of delta.addedEditors) {
+			consoleObservableLogger.debug(`>>> Entering _onDelta(delta=${delta})`);
 			const mainThreadEditor = new MainThreadTextEditor(apiEditor.id, apiEditor.editor.getModel(),
 				apiEditor.editor, { onGainedFocus() { }, onLostFocus() { } }, this._mainThreadDocuments, this._modelService, this._clipboardService);
 
 			this._textEditors.set(apiEditor.id, mainThreadEditor);
+			consoleObservableLogger.debug(`<<< Exiting _onDelta(delta=${delta})`);
 			addedEditors.push(mainThreadEditor);
 		}
 
 		// removed editors
 		for (const { id } of delta.removedEditors) {
 			const mainThreadEditor = this._textEditors.get(id);
+			consoleObservableLogger.debug(`_onDelta(delta=${delta}): mainThreadEditor → ${mainThreadEditor}`);
 			if (mainThreadEditor) {
 				mainThreadEditor.dispose();
 				this._textEditors.delete(id);
@@ -345,19 +384,23 @@ export class MainThreadDocumentsAndEditors implements IMainThreadEditorLocator {
 
 		const extHostDelta: IDocumentsAndEditorsDelta = Object.create(null);
 		let empty = true;
+		consoleObservableLogger.debug(`_onDelta(delta=${delta}): empty → ${empty}`);
 		if (delta.newActiveEditor !== undefined) {
 			empty = false;
 			extHostDelta.newActiveEditor = delta.newActiveEditor;
 		}
 		if (removedDocuments.length > 0) {
+			consoleObservableLogger.debug(`_onDelta(delta=${delta}): extHostDelta.newActiveEditor → ${extHostDelta.newActiveEditor}`);
 			empty = false;
 			extHostDelta.removedDocuments = removedDocuments;
 		}
 		if (removedEditors.length > 0) {
+			consoleObservableLogger.debug(`_onDelta(delta=${delta}): extHostDelta.removedDocuments → ${extHostDelta.removedDocuments}`);
 			empty = false;
 			extHostDelta.removedEditors = removedEditors;
 		}
 		if (delta.addedDocuments.length > 0) {
+			consoleObservableLogger.debug(`_onDelta(delta=${delta}): extHostDelta.removedEditors → ${extHostDelta.removedEditors}`);
 			empty = false;
 			extHostDelta.addedDocuments = delta.addedDocuments.map(m => this._toModelAddData(m));
 		}
@@ -380,6 +423,8 @@ export class MainThreadDocumentsAndEditors implements IMainThreadEditorLocator {
 	}
 
 	private _toModelAddData(model: ITextModel): IModelAddedData {
+		consoleObservableLogger.debug(`>>> Entering _toModelAddData(model=${model})`);
+		consoleObservableLogger.debug(`<<< Exiting _toModelAddData(model=${model})`);
 		return {
 			uri: model.uri,
 			versionId: model.getVersionId(),
@@ -392,7 +437,9 @@ export class MainThreadDocumentsAndEditors implements IMainThreadEditorLocator {
 	}
 
 	private _toTextEditorAddData(textEditor: MainThreadTextEditor): ITextEditorAddData {
+		consoleObservableLogger.debug(`>>> Entering _toTextEditorAddData(textEditor=${textEditor})`);
 		const props = textEditor.getProperties();
+		consoleObservableLogger.debug(`<<< Exiting _toTextEditorAddData(textEditor=${textEditor})`);
 		return {
 			id: textEditor.getId(),
 			documentUri: textEditor.getModel().uri,
@@ -405,8 +452,10 @@ export class MainThreadDocumentsAndEditors implements IMainThreadEditorLocator {
 
 	private _findEditorPosition(editor: MainThreadTextEditor): EditorGroupColumn | undefined {
 		for (const editorPane of this._editorService.visibleEditorPanes) {
+			consoleObservableLogger.debug(`>>> Entering _findEditorPosition(editor=${editor})`);
 			if (editor.matches(editorPane)) {
 				return editorGroupToColumn(this._editorGroupService, editorPane.group);
+			consoleObservableLogger.debug(`<<< Exiting _findEditorPosition(editor=${editor})`);
 			}
 		}
 		return undefined;
@@ -414,8 +463,10 @@ export class MainThreadDocumentsAndEditors implements IMainThreadEditorLocator {
 
 	findTextEditorIdFor(editorPane: IEditorPane): string | undefined {
 		for (const [id, editor] of this._textEditors) {
+			consoleObservableLogger.debug(`>>> Entering findTextEditorIdFor(editorPane=${editorPane})`);
 			if (editor.matches(editorPane)) {
 				return id;
+			consoleObservableLogger.debug(`<<< Exiting findTextEditorIdFor(editorPane=${editorPane})`);
 			}
 		}
 		return undefined;
@@ -423,14 +474,18 @@ export class MainThreadDocumentsAndEditors implements IMainThreadEditorLocator {
 
 	getIdOfCodeEditor(codeEditor: ICodeEditor): string | undefined {
 		for (const [id, editor] of this._textEditors) {
+			consoleObservableLogger.debug(`>>> Entering getIdOfCodeEditor(codeEditor=${codeEditor})`);
 			if (editor.getCodeEditor() === codeEditor) {
 				return id;
+			consoleObservableLogger.debug(`<<< Exiting getIdOfCodeEditor(codeEditor=${codeEditor})`);
 			}
 		}
 		return undefined;
 	}
 
 	getEditor(id: string): MainThreadTextEditor | undefined {
+		consoleObservableLogger.debug(`>>> Entering getEditor(id=${id})`);
+		consoleObservableLogger.debug(`<<< Exiting getEditor(id=${id})`);
 		return this._textEditors.get(id);
 	}
 }

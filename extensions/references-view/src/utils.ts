@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import * as vscode from 'vscode';
+import logger from "./utils/logger.js";
 
 export function del<T>(array: T[], e: T): void {
 	const idx = array.indexOf(e);
@@ -17,6 +18,8 @@ export function tail<T>(array: T[]): T | undefined {
 }
 
 export function asResourceUrl(uri: vscode.Uri, range: vscode.Range): vscode.Uri {
+	logger.debug(`>>> Entering asResourceUrl(uri=${uri},range=${range})`);
+	logger.debug(`<<< Exiting asResourceUrl(uri=${uri},range=${range})`);
 	return uri.with({ fragment: `L${1 + range.start.line},${1 + range.start.character}-${1 + range.end.line},${1 + range.end.character}` });
 }
 
@@ -30,16 +33,23 @@ export async function isValidRequestPosition(uri: vscode.Uri, position: vscode.P
 }
 
 export function getPreviewChunks(doc: vscode.TextDocument, range: vscode.Range, beforeLen: number = 8, trim: boolean = true) {
+	logger.debug(`>>> Entering getPreviewChunks(doc=${doc},range=${range},beforeLen=${beforeLen},trim=${trim})`);
 	const previewStart = range.start.with({ character: Math.max(0, range.start.character - beforeLen) });
 	const wordRange = doc.getWordRangeAtPosition(previewStart);
+	logger.debug(`getPreviewChunks(doc=${doc},range=${range},beforeLen=${beforeLen},trim=${trim}): previewStart → ${previewStart}`);
+	logger.debug(`getPreviewChunks(doc=${doc},range=${range},beforeLen=${beforeLen},trim=${trim}): wordRange → ${wordRange}`);
 	let before = doc.getText(new vscode.Range(wordRange ? wordRange.start : previewStart, range.start));
 	const inside = doc.getText(range);
+	logger.debug(`getPreviewChunks(doc=${doc},range=${range},beforeLen=${beforeLen},trim=${trim}): before → ${before}`);
+	logger.debug(`getPreviewChunks(doc=${doc},range=${range},beforeLen=${beforeLen},trim=${trim}): inside → ${inside}`);
 	const previewEnd = range.end.translate(0, 331);
 	let after = doc.getText(new vscode.Range(range.end, previewEnd));
+	logger.debug(`getPreviewChunks(doc=${doc},range=${range},beforeLen=${beforeLen},trim=${trim}): previewEnd → ${previewEnd}`);
 	if (trim) {
 		before = before.replace(/^\s*/g, '');
 		after = after.replace(/\s*$/g, '');
 	}
+	logger.debug(`getPreviewChunks(doc=${doc},range=${range},beforeLen=${beforeLen},trim=${trim}): after → ${after}`);
 	return { before, inside, after };
 }
 
@@ -48,11 +58,15 @@ export class ContextKey<V> {
 	constructor(readonly name: string) { }
 
 	async set(value: V) {
+		logger.debug(`>>> Entering set(value=${value})`);
 		await vscode.commands.executeCommand('setContext', this.name, value);
+		logger.debug(`<<< Exiting set(value=${value})`);
 	}
 
 	async reset() {
+		logger.debug('>>> Entering reset()');
 		await vscode.commands.executeCommand('setContext', this.name, undefined);
+		logger.debug('<<< Exiting reset()');
 	}
 }
 
@@ -62,18 +76,24 @@ export class WordAnchor {
 	private readonly _word: string | undefined;
 
 	constructor(private readonly _doc: vscode.TextDocument, private readonly _position: vscode.Position) {
+		logger.debug('>>> Entering constructor()');
 		this._version = _doc.version;
 		this._word = this._getAnchorWord(_doc, _position);
 	}
 
 	private _getAnchorWord(doc: vscode.TextDocument, pos: vscode.Position): string | undefined {
+		logger.debug(`>>> Entering _getAnchorWord(doc=${doc},pos=${pos})`);
 		const range = doc.getWordRangeAtPosition(pos) || doc.getWordRangeAtPosition(pos, /[^\s]+/);
+		logger.debug(`_getAnchorWord(doc=${doc},pos=${pos}): range → ${range}`);
+		logger.debug(`<<< Exiting _getAnchorWord(doc=${doc},pos=${pos})`);
 		return range && doc.getText(range);
 	}
 
 	guessedTrackedPosition(): vscode.Position | undefined {
 		// funky entry
 		if (!this._word) {
+			logger.debug('>>> Entering guessedTrackedPosition()');
+			logger.debug('<<< Exiting guessedTrackedPosition()');
 			return this._position;
 		}
 
@@ -84,6 +104,7 @@ export class WordAnchor {
 
 		// no changes here...
 		const wordNow = this._getAnchorWord(this._doc, this._position);
+		logger.debug(`guessedTrackedPosition(): wordNow → ${wordNow}`);
 		if (this._word === wordNow) {
 			return this._position;
 		}
@@ -111,6 +132,7 @@ export class WordAnchor {
 				checked = true;
 				const ch = this._doc.lineAt(line).text.indexOf(this._word);
 				if (ch >= 0) {
+					logger.debug(`guessedTrackedPosition(): ch → ${ch}`);
 					return new vscode.Position(line, ch);
 				}
 			}
@@ -139,7 +161,10 @@ const _themeIconColorIds = [
 ];
 
 export function getThemeIcon(kind: vscode.SymbolKind): vscode.ThemeIcon | undefined {
+	logger.debug(`>>> Entering getThemeIcon(kind=${kind})`);
 	const id = _themeIconIds[kind];
+	logger.debug(`getThemeIcon(kind=${kind}): id → ${id}`);
 	const color = new vscode.ThemeColor(_themeIconColorIds[kind]);
+	logger.debug(`getThemeIcon(kind=${kind}): color → ${color}`);
 	return id ? new vscode.ThemeIcon(id, color) : undefined;
 }

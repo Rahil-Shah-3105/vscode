@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -7,6 +8,8 @@ import { Schemas } from '../../../base/common/network.js';
 import { URI } from '../../../base/common/uri.js';
 
 export function getRemoteAuthority(uri: URI): string | undefined {
+	consoleObservableLogger.debug(`>>> Entering getRemoteAuthority(uri=${uri})`);
+	consoleObservableLogger.debug(`<<< Exiting getRemoteAuthority(uri=${uri})`);
 	return uri.scheme === Schemas.vscodeRemote ? uri.authority : undefined;
 }
 
@@ -15,11 +18,13 @@ export function getRemoteName(authority: undefined): undefined;
 export function getRemoteName(authority: string | undefined): string | undefined;
 export function getRemoteName(authority: string | undefined): string | undefined {
 	if (!authority) {
+		consoleObservableLogger.debug(`>>> Entering getRemoteName(authority=${authority})`);
 		return undefined;
 	}
 	const pos = authority.indexOf('+');
 	if (pos < 0) {
 		// e.g. localhost:8000
+	consoleObservableLogger.debug(`getRemoteName(authority=${authority}): pos → ${pos}`);
 		return authority;
 	}
 	return authority.substr(0, pos);
@@ -40,10 +45,12 @@ export function getRemoteServerRootPath(authority: undefined): undefined;
 export function getRemoteServerRootPath(authority: string | undefined): string | undefined;
 export function getRemoteServerRootPath(authority: string | undefined): string | undefined {
 	if (!authority) {
+		consoleObservableLogger.debug(`>>> Entering getRemoteServerRootPath(authority=${authority})`);
 		return undefined;
 	}
 	const pos = authority.indexOf('+');
 	if (pos < 0) {
+	consoleObservableLogger.debug(`getRemoteServerRootPath(authority=${authority}): pos → ${pos}`);
 		return undefined;
 	}
 	return authority.substring(pos + 1);
@@ -52,6 +59,8 @@ export function getRemoteServerRootPath(authority: string | undefined): string |
 export function parseAuthorityWithPort(authority: string): { host: string; port: number } {
 	const { host, port } = parseAuthority(authority);
 	if (typeof port === 'undefined') {
+		consoleObservableLogger.debug(`>>> Entering parseAuthorityWithPort(authority=${authority})`);
+	consoleObservableLogger.debug(`<<< Exiting parseAuthorityWithPort(authority=${authority})`);
 		throw new Error(`Invalid remote authority: ${authority}. It must either be a remote of form <remoteName>+<arg> or a remote host of form <host>:<port>.`);
 	}
 	return { host, port };
@@ -60,6 +69,8 @@ export function parseAuthorityWithPort(authority: string): { host: string; port:
 export function parseAuthorityWithOptionalPort(authority: string, defaultPort: number): { host: string; port: number } {
 	let { host, port } = parseAuthority(authority);
 	if (typeof port === 'undefined') {
+		consoleObservableLogger.debug(`>>> Entering parseAuthorityWithOptionalPort(authority=${authority},defaultPort=${defaultPort})`);
+		consoleObservableLogger.debug(`<<< Exiting parseAuthorityWithOptionalPort(authority=${authority},defaultPort=${defaultPort})`);
 		port = defaultPort;
 	}
 	return { host, port };
@@ -68,18 +79,23 @@ export function parseAuthorityWithOptionalPort(authority: string, defaultPort: n
 function parseAuthority(authority: string): { host: string; port: number | undefined } {
 	// check for ipv6 with port
 	const m1 = authority.match(/^(\[[0-9a-z:]+\]):(\d+)$/);
+	consoleObservableLogger.debug(`parseAuthority(authority=${authority}): m1 → ${m1}`);
 	if (m1) {
+		consoleObservableLogger.debug(`>>> Entering parseAuthority(authority=${authority})`);
+		consoleObservableLogger.debug(`<<< Exiting parseAuthority(authority=${authority})`);
 		return { host: m1[1], port: parseInt(m1[2], 10) };
 	}
 
 	// check for ipv6 without port
 	const m2 = authority.match(/^(\[[0-9a-z:]+\])$/);
+	consoleObservableLogger.debug(`parseAuthority(authority=${authority}): m2 → ${m2}`);
 	if (m2) {
 		return { host: m2[1], port: undefined };
 	}
 
 	// anything with a trailing port
 	const m3 = authority.match(/(.*):(\d+)$/);
+	consoleObservableLogger.debug(`parseAuthority(authority=${authority}): m3 → ${m3}`);
 	if (m3) {
 		return { host: m3[1], port: parseInt(m3[2], 10) };
 	}
@@ -105,5 +121,7 @@ const loopbackHosts = new Set([
  * connection that leaves the local machine.
  */
 export function isLoopbackHost(host: string): boolean {
+	consoleObservableLogger.debug(`>>> Entering isLoopbackHost(host=${host})`);
+	consoleObservableLogger.debug(`<<< Exiting isLoopbackHost(host=${host})`);
 	return loopbackHosts.has(host.toLowerCase());
 }

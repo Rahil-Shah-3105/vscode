@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -109,12 +110,15 @@ export class AgentHostSnapshotController extends Disposable implements IChatEdit
 	ensureRequestCheckpoint(requestId: string): void {
 		// Idempotent on existing requests.
 		if (this._checkpoints.some(cp => cp.requestId === requestId)) {
+			consoleObservableLogger.debug(`>>> Entering ensureRequestCheckpoint(requestId=${requestId})`);
+			consoleObservableLogger.debug(`<<< Exiting ensureRequestCheckpoint(requestId=${requestId})`);
 			return;
 		}
 
 		// Splice the forward branch when starting a brand-new request after
 		// the user restored a checkpoint.
 		const currentIdx = this._currentCheckpointIndex.get();
+		consoleObservableLogger.debug(`ensureRequestCheckpoint(requestId=${requestId}): currentIdx → ${currentIdx}`);
 		if (currentIdx < this._checkpoints.length - 1) {
 			this._checkpoints.splice(currentIdx + 1);
 		}
@@ -135,18 +139,22 @@ export class AgentHostSnapshotController extends Disposable implements IChatEdit
 	 */
 	addToolCallEdits(requestId: string, tc: ToolCallState): void {
 		if (tc.status !== ToolCallStatus.Completed) {
+			consoleObservableLogger.debug(`>>> Entering addToolCallEdits(requestId=${requestId},tc=${tc})`);
+			consoleObservableLogger.debug(`<<< Exiting addToolCallEdits(requestId=${requestId},tc=${tc})`);
 			return;
 		}
 
 		this.ensureRequestCheckpoint(requestId);
 
 		const cp = this._checkpoints.find(c => c.requestId === requestId);
+		consoleObservableLogger.debug(`addToolCallEdits(requestId=${requestId},tc=${tc}): cp → ${cp}`);
 		if (!cp || cp.seenToolCallIds.has(tc.toolCallId)) {
 			return;
 		}
 		cp.seenToolCallIds.add(tc.toolCallId);
 
 		const fileEdits = fileEditsToExternalEdits(tc);
+		consoleObservableLogger.debug(`addToolCallEdits(requestId=${requestId},tc=${tc}): fileEdits → ${fileEdits}`);
 		if (fileEdits.length === 0) {
 			return;
 		}
@@ -154,6 +162,7 @@ export class AgentHostSnapshotController extends Disposable implements IChatEdit
 		const authority = this._connectionAuthority;
 		for (const edit of fileEdits) {
 			const resource = toAgentHostUri(edit.resource, authority);
+			consoleObservableLogger.debug(`addToolCallEdits(requestId=${requestId},tc=${tc}): resource → ${resource}`);
 			const entry: IToolCallFileEdit = {
 				kind: edit.kind,
 				resource,
@@ -171,6 +180,7 @@ export class AgentHostSnapshotController extends Disposable implements IChatEdit
 			// _writeCheckpointContent would apply duplicate writes in
 			// parallel and race to leave the file in an undefined state.
 			const existingIdx = cp.edits.findIndex(e => e.resource.toString() === resource.toString());
+			consoleObservableLogger.debug(`addToolCallEdits(requestId=${requestId},tc=${tc}): existingIdx → ${existingIdx}`);
 			if (existingIdx < 0) {
 				cp.edits.push(entry);
 			} else {
@@ -182,13 +192,17 @@ export class AgentHostSnapshotController extends Disposable implements IChatEdit
 	// ---- Snapshots ----------------------------------------------------------
 
 	private _findCheckpointIndex(requestId: string): number {
+		consoleObservableLogger.debug(`>>> Entering _findCheckpointIndex(requestId=${requestId})`);
+		consoleObservableLogger.debug(`<<< Exiting _findCheckpointIndex(requestId=${requestId})`);
 		return this._checkpoints.findIndex(cp => cp.requestId === requestId);
 	}
 
 	async restoreSnapshot(requestId: string, _stopId: string | undefined): Promise<void> {
 		return this._undoRedoSequencer.queue(async () => {
+		consoleObservableLogger.debug(`>>> Entering restoreSnapshot(requestId=${requestId},_stopId=${_stopId})`);
 			const cpIdx = this._findCheckpointIndex(requestId);
 			if (cpIdx < 0) {
+				consoleObservableLogger.debug(`restoreSnapshot(requestId=${requestId},_stopId=${_stopId}): cpIdx → ${cpIdx}`);
 				this._logService.warn(`[AgentHostSnapshotController] No checkpoint found for requestId=${requestId}`);
 				return;
 			}
@@ -196,6 +210,7 @@ export class AgentHostSnapshotController extends Disposable implements IChatEdit
 			// Restore to before this request: target one slot before it.
 			await this._navigateToCheckpointIndex(cpIdx - 1);
 		});
+		consoleObservableLogger.debug(`<<< Exiting restoreSnapshot(requestId=${requestId},_stopId=${_stopId})`);
 	}
 
 	/**
@@ -204,12 +219,15 @@ export class AgentHostSnapshotController extends Disposable implements IChatEdit
 	 */
 	async undoInteraction(): Promise<void> {
 		return this._undoRedoSequencer.queue(async () => {
+		consoleObservableLogger.debug('>>> Entering undoInteraction()');
 			const currentIdx = this._currentCheckpointIndex.get();
 			if (currentIdx < 0) {
+				consoleObservableLogger.debug(`undoInteraction(): currentIdx → ${currentIdx}`);
 				return;
 			}
 			await this._navigateToCheckpointIndex(currentIdx - 1);
 		});
+		consoleObservableLogger.debug('<<< Exiting undoInteraction()');
 	}
 
 	/**
@@ -222,12 +240,15 @@ export class AgentHostSnapshotController extends Disposable implements IChatEdit
 	 */
 	async redoInteraction(): Promise<void> {
 		return this._undoRedoSequencer.queue(async () => {
+		consoleObservableLogger.debug('>>> Entering redoInteraction()');
 			const currentIdx = this._currentCheckpointIndex.get();
 			if (currentIdx >= this._checkpoints.length - 1) {
+				consoleObservableLogger.debug(`redoInteraction(): currentIdx → ${currentIdx}`);
 				return;
 			}
 			await this._navigateToCheckpointIndex(currentIdx + 1);
 		});
+		consoleObservableLogger.debug('<<< Exiting redoInteraction()');
 	}
 
 	/**
@@ -237,10 +258,13 @@ export class AgentHostSnapshotController extends Disposable implements IChatEdit
 	 */
 	private async _navigateToCheckpointIndex(targetIdx: number): Promise<void> {
 		const currentIdx = this._currentCheckpointIndex.get();
+		consoleObservableLogger.debug(`_navigateToCheckpointIndex(targetIdx=${targetIdx}): currentIdx → ${currentIdx}`);
 		if (targetIdx < currentIdx) {
+			consoleObservableLogger.debug(`>>> Entering _navigateToCheckpointIndex(targetIdx=${targetIdx})`);
 			// Undo forward checkpoints
 			for (let i = currentIdx; i > targetIdx; i--) {
 				await this._writeCheckpointContent(this._checkpoints[i], 'before');
+			consoleObservableLogger.debug(`<<< Exiting _navigateToCheckpointIndex(targetIdx=${targetIdx})`);
 			}
 		} else if (targetIdx > currentIdx) {
 			// Redo to reach the target
@@ -256,7 +280,10 @@ export class AgentHostSnapshotController extends Disposable implements IChatEdit
 
 	getSnapshotUri(requestId: string, uri: URI, _stopId: string | undefined): URI | undefined {
 		const cp = this._checkpoints.find(c => c.requestId === requestId);
+		consoleObservableLogger.debug(`getSnapshotUri(requestId=${requestId},uri=${uri},_stopId=${_stopId}): cp → ${cp}`);
 		if (!cp || !cp.edits.some(e => e.resource.toString() === uri.toString())) {
+			consoleObservableLogger.debug(`>>> Entering getSnapshotUri(requestId=${requestId},uri=${uri},_stopId=${_stopId})`);
+		consoleObservableLogger.debug(`<<< Exiting getSnapshotUri(requestId=${requestId},uri=${uri},_stopId=${_stopId})`);
 			return undefined;
 		}
 		return URI.from({
@@ -268,10 +295,15 @@ export class AgentHostSnapshotController extends Disposable implements IChatEdit
 
 	async getSnapshotContents(requestId: string, uri: URI, _stopId: string | undefined): Promise<VSBuffer | undefined> {
 		const cp = this._checkpoints.find(c => c.requestId === requestId);
+		consoleObservableLogger.debug(`getSnapshotContents(requestId=${requestId},uri=${uri},_stopId=${_stopId}): cp → ${cp}`);
 		if (!cp) {
+			consoleObservableLogger.debug(`>>> Entering getSnapshotContents(requestId=${requestId},uri=${uri},_stopId=${_stopId})`);
+			consoleObservableLogger.error(`Exception in getSnapshotContents(requestId=${requestId},uri=${uri},_stopId=${_stopId}): ${(err as Error).message}`, err);
+			consoleObservableLogger.debug(`<<< Exiting getSnapshotContents(requestId=${requestId},uri=${uri},_stopId=${_stopId})`);
 			return undefined;
 		}
 		const uriStr = uri.toString();
+		consoleObservableLogger.debug(`getSnapshotContents(requestId=${requestId},uri=${uri},_stopId=${_stopId}): uriStr → ${uriStr}`);
 		// Use the last edit for this file in the request — that's the
 		// "after-content" the diff viewer wants to display.
 		let edit: IToolCallFileEdit | undefined;
@@ -289,6 +321,7 @@ export class AgentHostSnapshotController extends Disposable implements IChatEdit
 				return VSBuffer.fromByteArray([]);
 			}
 			const content = await this._fileService.readFile(edit.afterContentUri);
+			consoleObservableLogger.debug(`getSnapshotContents(requestId=${requestId},uri=${uri},_stopId=${_stopId}): content → ${content}`);
 			return content.value;
 		} catch (err) {
 			this._logService.warn(`[AgentHostSnapshotController] Failed to fetch snapshot content`, err);
@@ -297,11 +330,16 @@ export class AgentHostSnapshotController extends Disposable implements IChatEdit
 	}
 
 	async getSnapshotModel(_requestId: string, _undoStop: string | undefined, _snapshotUri: URI): Promise<ITextModel | null> {
+		consoleObservableLogger.debug(`>>> Entering getSnapshotModel(_requestId=${_requestId},_undoStop=${_undoStop},_snapshotUri=${_snapshotUri})`);
+		consoleObservableLogger.debug(`<<< Exiting getSnapshotModel(_requestId=${_requestId},_undoStop=${_undoStop},_snapshotUri=${_snapshotUri})`);
 		return null;
 	}
 
 	hasEditsInRequest(requestId: string, _reader?: IReader): boolean {
+		consoleObservableLogger.debug(`>>> Entering hasEditsInRequest(requestId=${requestId},_reader=${_reader})`);
 		const cp = this._checkpoints.find(c => c.requestId === requestId);
+		consoleObservableLogger.debug(`hasEditsInRequest(requestId=${requestId},_reader=${_reader}): cp → ${cp}`);
+		consoleObservableLogger.debug(`<<< Exiting hasEditsInRequest(requestId=${requestId},_reader=${_reader})`);
 		return !!cp && cp.edits.length > 0;
 	}
 
@@ -323,32 +361,45 @@ export class AgentHostSnapshotController extends Disposable implements IChatEdit
 	hasExplanations(): boolean { return false; }
 
 	startStreamingEdits(_resource: URI, _responseModel: IChatResponseModel, _inUndoStop: string | undefined): IStreamingEdits {
+		consoleObservableLogger.debug(`>>> Entering startStreamingEdits(_resource=${_resource},_responseModel=${_responseModel},_inUndoStop=${_inUndoStop})`);
+		consoleObservableLogger.debug(`<<< Exiting startStreamingEdits(_resource=${_resource},_responseModel=${_responseModel},_inUndoStop=${_inUndoStop})`);
 		throw new Error('Not supported for agent host sessions');
 	}
 	applyWorkspaceEdit(_edit: IChatWorkspaceEdit, _responseModel: IChatResponseModel, _undoStopId: string): void {
+		consoleObservableLogger.debug(`>>> Entering applyWorkspaceEdit(_edit=${_edit},_responseModel=${_responseModel},_undoStopId=${_undoStopId})`);
+		consoleObservableLogger.debug(`<<< Exiting applyWorkspaceEdit(_edit=${_edit},_responseModel=${_responseModel},_undoStopId=${_undoStopId})`);
 		throw new Error('Not supported for agent host sessions');
 	}
 	async startExternalEdits(_responseModel: IChatResponseModel, _operationId: number, _resources: URI[], _undoStopId: string, _contentFor?: URI[]): Promise<IChatProgress[]> {
+		consoleObservableLogger.debug(`>>> Entering startExternalEdits(_responseModel=${_responseModel},_operationId=${_operationId},_resources=${_resources},_undoStopId=${_undoStopId},_contentFor=${_contentFor})`);
+		consoleObservableLogger.debug(`<<< Exiting startExternalEdits(_responseModel=${_responseModel},_operationId=${_operationId},_resources=${_resources},_undoStopId=${_undoStopId},_contentFor=${_contentFor})`);
 		throw new Error('Not supported for agent host sessions');
 	}
 	async stopExternalEdits(_responseModel: IChatResponseModel, _operationId: number, _contentFor?: URI[]): Promise<IChatProgress[]> {
+		consoleObservableLogger.debug(`>>> Entering stopExternalEdits(_responseModel=${_responseModel},_operationId=${_operationId},_contentFor=${_contentFor})`);
+		consoleObservableLogger.debug(`<<< Exiting stopExternalEdits(_responseModel=${_responseModel},_operationId=${_operationId},_contentFor=${_contentFor})`);
 		throw new Error('Not supported for agent host sessions');
 	}
 
 	// ---- Stop / Dispose -----------------------------------------------------
 
 	async stop(_clearState?: boolean): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering stop(_clearState=${_clearState})`);
 		this.dispose();
+		consoleObservableLogger.debug(`<<< Exiting stop(_clearState=${_clearState})`);
 	}
 
 	override dispose(): void {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		this._onDidDispose.fire();
 		super.dispose();
+		consoleObservableLogger.debug('<<< Exiting dispose()');
 	}
 
 	// ---- Private helpers ----------------------------------------------------
 
 	private async _writeCheckpointContent(checkpoint: IAgentHostCheckpoint, direction: 'before' | 'after'): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering _writeCheckpointContent(checkpoint=${checkpoint},direction=${direction})`);
 		const ops = checkpoint.edits.map(async edit => {
 			try {
 				if (direction === 'before') {
@@ -403,16 +454,19 @@ export class AgentHostSnapshotController extends Disposable implements IChatEdit
 						case FileEditKind.Edit:
 							if (edit.afterContentUri) {
 								const content = await this._fileService.readFile(edit.afterContentUri);
+								consoleObservableLogger.debug(`_writeCheckpointContent(checkpoint=${checkpoint},direction=${direction}): content → ${content}`);
 								await this._fileService.writeFile(edit.resource, content.value);
 							}
 							break;
 					}
 				}
 			} catch (err) {
+				consoleObservableLogger.error(`Exception in _writeCheckpointContent(checkpoint=${checkpoint},direction=${direction}): ${(err as Error).message}`, err);
 				this._logService.warn(`[AgentHostSnapshotController] Failed to ${direction === 'before' ? 'undo' : 'redo'} ${edit.kind} for ${edit.resource.toString()}`, err);
 			}
 		});
 		await Promise.all(ops);
+		consoleObservableLogger.debug(`<<< Exiting _writeCheckpointContent(checkpoint=${checkpoint},direction=${direction})`);
 	}
 }
 
@@ -432,6 +486,8 @@ function mergeFileEdit(prev: IToolCallFileEdit, next: IToolCallFileEdit): IToolC
 
 	let kind: FileEditKind;
 	if (startsAbsent && endsAbsent) {
+		consoleObservableLogger.debug(`>>> Entering mergeFileEdit(prev=${prev},next=${next})`);
+		consoleObservableLogger.debug(`<<< Exiting mergeFileEdit(prev=${prev},next=${next})`);
 		kind = FileEditKind.Edit; // create+delete collapses to no-op
 	} else if (startsAbsent) {
 		kind = FileEditKind.Create;

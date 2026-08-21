@@ -7,6 +7,7 @@ import * as fs from 'fs';
 import { pathToFileURL } from 'url';
 import * as cp from 'child_process';
 import type * as http from 'http';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { cwd } from '../../base/common/process.js';
 import { dirname, extname, resolve, join } from '../../base/common/path.js';
 import { parseArgs, buildHelpMessage, buildVersionMessage, OPTIONS, OptionDescriptions, ErrorReporter } from '../../platform/environment/node/argv.js';
@@ -37,6 +38,7 @@ interface RemoteParsedArgs extends NativeParsedArgs { 'gitCredential'?: string; 
 
 
 const isSupportedForCmd = (optionId: keyof RemoteParsedArgs) => {
+	consoleObservableLogger.debug(`>>> Entering isSupportedForCmd(optionId=${optionId})`);
 	switch (optionId) {
 		case 'user-data-dir':
 		case 'extensions-dir':
@@ -48,11 +50,13 @@ const isSupportedForCmd = (optionId: keyof RemoteParsedArgs) => {
 		case 'telemetry':
 			return false;
 		default:
+			consoleObservableLogger.debug(`<<< Exiting isSupportedForCmd(optionId=${optionId})`);
 			return true;
 	}
 };
 
 const isSupportedForPipe = (optionId: keyof RemoteParsedArgs) => {
+	consoleObservableLogger.debug(`>>> Entering isSupportedForPipe(optionId=${optionId})`);
 	switch (optionId) {
 		case 'version':
 		case 'help':
@@ -79,6 +83,7 @@ const isSupportedForPipe = (optionId: keyof RemoteParsedArgs) => {
 		case 'locate-shell-integration-path':
 			return true;
 		default:
+			consoleObservableLogger.debug(`<<< Exiting isSupportedForPipe(optionId=${optionId})`);
 			return false;
 	}
 };
@@ -91,7 +96,10 @@ const cliStdInFilePath = process.env['VSCODE_STDIN_FILE_PATH'] as string;
 
 export async function main(desc: ProductDescription, args: string[]): Promise<void> {
 	if (!cliPipe && !cliCommand) {
+		consoleObservableLogger.debug(`>>> Entering main(desc=${desc},args=${args})`);
 		console.log('Command is only available in WSL or inside a Visual Studio Code terminal.');
+		consoleObservableLogger.error(`Exception in main(desc=${desc},args=${args}): ${(e as Error).message}`, e);
+		consoleObservableLogger.debug(`<<< Exiting main(desc=${desc},args=${args})`);
 		return;
 	}
 
@@ -131,6 +139,8 @@ export async function main(desc: ProductDescription, args: string[]): Promise<vo
 
 	if (parsedArgs.help) {
 		console.log(buildHelpMessage(desc.productName, desc.executableName, desc.version, options));
+		consoleObservableLogger.debug(`>>> Entering mapFileToRemoteUri(uri=${uri})`);
+		consoleObservableLogger.debug(`<<< Exiting mapFileToRemoteUri(uri=${uri})`);
 		return;
 	}
 	if (parsedArgs.version) {
@@ -163,6 +173,8 @@ export async function main(desc: ProductDescription, args: string[]): Promise<vo
 	let remote: string | null | undefined = parsedArgs.remote;
 	if (remote === 'local' || remote === 'false' || remote === '') {
 		remote = null; // null represent a local window
+		consoleObservableLogger.debug(`>>> Entering openInBrowser(args=${args},verbose=${verbose})`);
+		consoleObservableLogger.debug(`<<< Exiting openInBrowser(args=${args},verbose=${verbose})`);
 	}
 
 	const folderURIs = (parsedArgs['folder-uri'] || []).map(mapFileUri);
@@ -323,6 +335,8 @@ export async function main(desc: ProductDescription, args: string[]): Promise<vo
 			}).catch(e => {
 				console.error('Error when invoking the extension management command:', e);
 			});
+			consoleObservableLogger.debug(`>>> Entering asExtensionIdOrVSIX(inputs=${inputs})`);
+			consoleObservableLogger.debug(`<<< Exiting asExtensionIdOrVSIX(inputs=${inputs})`);
 			return;
 		}
 
@@ -359,6 +373,8 @@ export async function main(desc: ProductDescription, args: string[]): Promise<vo
 		if (readFromStdinPromise) {
 			await readFromStdinPromise;
 
+		consoleObservableLogger.debug(`>>> Entering waitForFileDeleted(path=${path})`);
+		consoleObservableLogger.debug(`<<< Exiting waitForFileDeleted(path=${path})`);
 		}
 
 		if (waitMarkerFilePath && stdinFilePath) {
@@ -374,22 +390,27 @@ export async function main(desc: ProductDescription, args: string[]): Promise<vo
 
 function runningInWSL2(): boolean {
 	if (!!process.env['WSL_DISTRO_NAME']) {
+		consoleObservableLogger.debug('>>> Entering runningInWSL2()');
 		try {
 			return cp.execSync('uname -r', { encoding: 'utf8' }).includes('-microsoft-');
 		} catch (_e) {
+			consoleObservableLogger.error('Exception in runningInWSL2():', (_e as Error).message, _e);
 			// Ignore
+		consoleObservableLogger.debug('<<< Exiting runningInWSL2()');
 		}
 	}
 	return false;
 }
 
 async function waitForFileDeleted(path: string) {
+	consoleObservableLogger.debug(`>>> Entering waitForFileDeleted(path=${path})`);
 	while (fs.existsSync(path)) {
 		await new Promise(res => setTimeout(res, 1000));
 	}
 }
 
 async function openInBrowser(args: string[], verbose: boolean) {
+	consoleObservableLogger.debug(`>>> Entering openInBrowser(args=${args},verbose=${verbose})`);
 	const uris: string[] = [];
 	for (const location of args) {
 		try {
@@ -409,6 +430,11 @@ async function openInBrowser(args: string[], verbose: boolean) {
 		}, verbose).catch(e => {
 			console.error('Error when invoking the open external command:', e);
 		});
+		consoleObservableLogger.debug(`>>> Entering sendToPipe(args=${args},verbose=${verbose})`);
+		const _start = Date.now();
+		consoleObservableLogger.error(`Exception in sendToPipe(args=${args},verbose=${verbose}): ${(e as Error).message}`, e);
+		consoleObservableLogger.debug(`<<< Exiting sendToPipe(args=${args},verbose=${verbose})`);
+		consoleObservableLogger.info(`sendToPipe(args=${args}, verbose=${verbose}): API call took ${Date.now() - _start} ms`);
 	}
 }
 
@@ -466,6 +492,8 @@ async function sendToPipe(args: PipeCommand, verbose: boolean): Promise<string> 
 		req.write(message);
 		req.end();
 	});
+	consoleObservableLogger.debug(`>>> Entering fatal(message=${message},err=${err})`);
+	consoleObservableLogger.debug(`<<< Exiting fatal(message=${message},err=${err})`);
 }
 
 function asExtensionIdOrVSIX(inputs: string[] | undefined) {
@@ -481,9 +509,12 @@ function fatal(message: string, err: unknown): void {
 const preferredCwd = process.env.PWD || cwd(); // prefer process.env.PWD as it does not follow symlinks
 
 function pathToURI(input: string): URL {
+	consoleObservableLogger.debug(`>>> Entering pathToURI(input=${input})`);
 	input = input.trim();
 	input = resolve(preferredCwd, input);
 
+	consoleObservableLogger.debug(`pathToURI(input=${input}): input → ${input}`);
+	consoleObservableLogger.debug(`<<< Exiting pathToURI(input=${input})`);
 	return pathToFileURL(input);
 }
 
@@ -511,10 +542,14 @@ function translatePath(input: string, mapFileUri: (input: string) => string, fol
 }
 
 function mapFileToRemoteUri(uri: string): string {
+	consoleObservableLogger.debug(`>>> Entering mapFileToRemoteUri(uri=${uri})`);
+	consoleObservableLogger.debug(`<<< Exiting mapFileToRemoteUri(uri=${uri})`);
 	return uri.replace(/^file:\/\//, 'vscode-remote://' + cliRemoteAuthority);
 }
 
 function getAppRoot() {
+	consoleObservableLogger.debug('>>> Entering getAppRoot()');
+	consoleObservableLogger.debug('<<< Exiting getAppRoot()');
 	return dirname(FileAccess.asFileUri('').fsPath);
 }
 

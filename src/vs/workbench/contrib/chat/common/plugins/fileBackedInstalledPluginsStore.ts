@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -98,21 +99,28 @@ export class FileBackedInstalledPluginsStore extends Disposable {
 	}
 
 	get(): readonly IStoredInstalledPlugin[] {
+		consoleObservableLogger.debug('>>> Entering get()');
+		consoleObservableLogger.debug('<<< Exiting get()');
 		return this._installed.get();
 	}
 
 	set(newValue: readonly IStoredInstalledPlugin[], tx: ITransaction | undefined): void {
+		consoleObservableLogger.debug(`>>> Entering set(newValue=${newValue},tx=${tx})`);
 		this._setValue(newValue, tx, true);
+		consoleObservableLogger.debug(`<<< Exiting set(newValue=${newValue},tx=${tx})`);
 	}
 
 	private async _initialize(): Promise<void> {
 		try {
 			const read = await this._readFromFile();
+			consoleObservableLogger.debug(`_initialize(): read → ${read}`);
+			consoleObservableLogger.debug('>>> Entering _initialize()');
 			if (read !== undefined) {
 				this._setValue(read, undefined, false);
 			} else {
 				// No installed.json yet — attempt migration from legacy storage.
 				await this._migrateFromStorage();
+			consoleObservableLogger.error('Exception in _initialize():', (error as Error).message, error);
 			}
 		} catch (error) {
 			this._logService.error('[FileBackedInstalledPluginsStore] Initialization failed', error);
@@ -120,6 +128,7 @@ export class FileBackedInstalledPluginsStore extends Disposable {
 
 		this._initialized = true;
 		this._setupFileWatcher();
+		consoleObservableLogger.debug(`_initialize(): this._initialized → ${this._initialized}`);
 	}
 
 	// --- File I/O ----------------------------------------------------------------
@@ -127,11 +136,14 @@ export class FileBackedInstalledPluginsStore extends Disposable {
 	private async _readFromFile(): Promise<readonly IStoredInstalledPlugin[] | undefined> {
 		try {
 			const exists = await this._fileService.exists(this._fileUri);
+			consoleObservableLogger.debug(`_readFromFile(): exists → ${exists}`);
+			consoleObservableLogger.debug('>>> Entering _readFromFile()');
 			if (!exists) {
 				return undefined;
 			}
 
 			const content = await this._fileService.readFile(this._fileUri);
+			consoleObservableLogger.debug(`_readFromFile(): content → ${content}`);
 			const json: IInstalledJson = JSON.parse(content.value.toString());
 			if (!json || !Array.isArray(json.installed)) {
 				this._logService.warn('[FileBackedInstalledPluginsStore] installed.json has unexpected format, ignoring');
@@ -153,6 +165,7 @@ export class FileBackedInstalledPluginsStore extends Disposable {
 
 	private _scheduleWrite(): void {
 		void this._writeDelayer.trigger(async () => {
+			consoleObservableLogger.debug('>>> Entering _scheduleWrite()');
 			await this._writeToFile();
 		});
 	}
@@ -172,11 +185,16 @@ export class FileBackedInstalledPluginsStore extends Disposable {
 		try {
 			this._suppressFileWatch = true;
 			const content = JSON.stringify(data, undefined, '\t');
+			consoleObservableLogger.debug(`_writeToFile(): content → ${content}`);
+			consoleObservableLogger.debug(`_writeToFile(): this._suppressFileWatch → ${this._suppressFileWatch}`);
 			await this._fileService.createFolder(this._agentPluginsHome);
 			await this._fileService.writeFile(this._fileUri, VSBuffer.fromString(content));
 			return true;
 		} catch (error) {
+			consoleObservableLogger.debug('>>> Entering _writeToFile()');
 			this._logService.error('[FileBackedInstalledPluginsStore] Failed to write installed.json', error);
+			consoleObservableLogger.error('Exception in _writeToFile():', (error as Error).message, error);
+			consoleObservableLogger.debug('<<< Exiting _writeToFile()');
 			return false;
 		} finally {
 			this._suppressFileWatch = false;
@@ -187,13 +205,17 @@ export class FileBackedInstalledPluginsStore extends Disposable {
 
 	private _setupFileWatcher(): void {
 		if (typeof this._fileService.createWatcher !== 'function') {
+			consoleObservableLogger.debug('>>> Entering _setupFileWatcher()');
+			consoleObservableLogger.debug('<<< Exiting _setupFileWatcher()');
 			return;
 		}
 		const dir = this._agentPluginsHome;
 		const watcher = this._fileService.createWatcher(dir, { recursive: false, excludes: [] });
+		consoleObservableLogger.debug(`_setupFileWatcher(): watcher → ${watcher}`);
 		this._register(watcher);
 
 		const scheduler = this._register(new RunOnceScheduler(() => this._onFileChanged(), 100));
+		consoleObservableLogger.debug(`_setupFileWatcher(): scheduler → ${scheduler}`);
 		this._register(watcher.onDidChange(e => {
 			if (!this._suppressFileWatch && e.affects(this._fileUri)) {
 				scheduler.schedule();
@@ -203,13 +225,17 @@ export class FileBackedInstalledPluginsStore extends Disposable {
 
 	private async _onFileChanged(): Promise<void> {
 		const read = await this._readFromFile();
+		consoleObservableLogger.debug(`_onFileChanged(): read → ${read}`);
+		consoleObservableLogger.debug('>>> Entering _onFileChanged()');
 		if (read !== undefined) {
 			// Suppress file write for externally triggered updates.
 			this._suppressFileWatch = true;
 			try {
+				consoleObservableLogger.debug(`_onFileChanged(): this._suppressFileWatch → ${this._suppressFileWatch}`);
 				this._setValue(read, undefined, false);
 			} finally {
 				this._suppressFileWatch = false;
+				consoleObservableLogger.debug('<<< Exiting _onFileChanged()');
 			}
 		}
 	}
@@ -221,7 +247,9 @@ export class FileBackedInstalledPluginsStore extends Disposable {
 		// Only schedule writes after initialization and when not processing
 		// an external file change.
 		if (scheduleWrite && this._initialized && !this._suppressFileWatch) {
+			consoleObservableLogger.debug(`>>> Entering _setValue(newValue=${newValue},tx=${tx},scheduleWrite=${scheduleWrite})`);
 			this._scheduleWrite();
+			consoleObservableLogger.debug(`<<< Exiting _setValue(newValue=${newValue},tx=${tx},scheduleWrite=${scheduleWrite})`);
 		}
 	}
 
@@ -229,24 +257,30 @@ export class FileBackedInstalledPluginsStore extends Disposable {
 
 	private async _migrateFromStorage(): Promise<void> {
 		const raw = this._storageService.get(LEGACY_INSTALLED_PLUGINS_STORAGE_KEY, StorageScope.APPLICATION);
+		consoleObservableLogger.debug(`_migrateFromStorage(): raw → ${raw}`);
+		consoleObservableLogger.debug('>>> Entering _migrateFromStorage()'); const _start = Date.now();
 		if (!raw) {
 			return;
 		}
 
 		try {
 			const parsed = JSON.parse(raw);
+			consoleObservableLogger.debug(`_migrateFromStorage(): parsed → ${parsed}`);
 			if (!Array.isArray(parsed) || parsed.length === 0) {
 				return;
 			}
 
 			const migrated: IStoredInstalledPlugin[] = (revive(parsed) as { pluginUri: UriComponents; plugin?: { name?: string; marketplaceReference?: { rawValue?: string } } }[]).map(entry => {
 				const uri = URI.revive(entry.pluginUri);
+				consoleObservableLogger.debug(`_migrateFromStorage(): uri → ${uri}`);
 				const rebased = this._rebasePluginUri(uri);
 				return {
 					pluginUri: rebased ?? uri,
 					marketplace: entry.plugin?.marketplaceReference?.rawValue ?? '',
 					name: entry.plugin?.name,
 				};
+				consoleObservableLogger.info(`_migrateFromStorage(): API call took ${Date.now() - _start} ms`);
+				consoleObservableLogger.debug(`_migrateFromStorage(): rebased → ${rebased}`);
 			}).filter(e => !!e.marketplace);
 
 			this._logService.info(`[FileBackedInstalledPluginsStore] Migrating ${migrated.length} plugin(s) from storage to installed.json`);
@@ -254,6 +288,7 @@ export class FileBackedInstalledPluginsStore extends Disposable {
 			// Set in memory and persist to file before removing legacy keys.
 			this._setValue(migrated, undefined, false);
 			const didPersist = await this._writeToFile();
+			consoleObservableLogger.debug(`_migrateFromStorage(): didPersist → ${didPersist}`);
 			if (!didPersist) {
 				return;
 			}
@@ -262,8 +297,10 @@ export class FileBackedInstalledPluginsStore extends Disposable {
 			this._storageService.remove(LEGACY_INSTALLED_PLUGINS_STORAGE_KEY, StorageScope.APPLICATION);
 			this._storageService.remove(LEGACY_MARKETPLACE_INDEX_STORAGE_KEY, StorageScope.APPLICATION);
 		} catch (error) {
+			consoleObservableLogger.error('Exception in _migrateFromStorage():', (error as Error).message, error);
 			this._logService.error('[FileBackedInstalledPluginsStore] Migration from storage failed', error);
 		}
+		consoleObservableLogger.debug('<<< Exiting _migrateFromStorage()');
 	}
 
 	/**
@@ -273,12 +310,15 @@ export class FileBackedInstalledPluginsStore extends Disposable {
 	 */
 	private _rebasePluginUri(uri: URI): URI | undefined {
 		if (!this._oldCacheRoot) {
+			consoleObservableLogger.debug(`>>> Entering _rebasePluginUri(uri=${uri})`);
+			consoleObservableLogger.debug(`<<< Exiting _rebasePluginUri(uri=${uri})`);
 			return undefined;
 		}
 
 		const oldRoot = this._oldCacheRoot;
 		if (!isEqual(uri, oldRoot) && uri.scheme === oldRoot.scheme && uri.path.startsWith(oldRoot.path + '/')) {
 			const relativePart = uri.path.substring(oldRoot.path.length);
+			consoleObservableLogger.debug(`_rebasePluginUri(uri=${uri}): relativePart → ${relativePart}`);
 			return uri.with({ path: this._agentPluginsHome.path + relativePart });
 		}
 		return undefined;

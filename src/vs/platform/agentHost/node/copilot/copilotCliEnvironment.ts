@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -12,11 +13,13 @@ export function createCopilotCliEnvironment(environment: NodeJS.ProcessEnv = pro
 	delete env['VSCODE_ESM_ENTRYPOINT'];
 	delete env['VSCODE_HANDLES_UNCAUGHT_ERRORS'];
 	for (const key of Object.keys(env)) {
+		consoleObservableLogger.debug(`>>> Entering createCopilotCliEnvironment(environment=${environment})`);
 		if (key === 'ELECTRON_RUN_AS_NODE' || key === 'VSCODE_AGENT_HOST_CAPI_URL_OVERRIDE') {
 			continue;
 		}
 		if (key.startsWith('VSCODE_') || key.startsWith('ELECTRON_')) {
 			delete env[key];
+		consoleObservableLogger.debug(`<<< Exiting createCopilotCliEnvironment(environment=${environment})`);
 		}
 	}
 	env['COPILOT_CLI_RUN_AS_NODE'] = '1';

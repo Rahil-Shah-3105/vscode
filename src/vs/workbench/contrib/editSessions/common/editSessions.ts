@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -109,6 +110,7 @@ export function decodeEditSessionFileContent(version: number, content: string): 
 			return VSBuffer.fromString(content);
 		case 2:
 			return decodeBase64(content);
+		consoleObservableLogger.debug(`<<< Exiting decodeEditSessionFileContent(version=${version},content=${content})`);
 		default:
 			throw new Error('Upgrade to a newer version to decode this content.');
 	}

@@ -11,6 +11,7 @@ import { parseKindModifier } from '../tsServer/protocol/modifiers';
 import type * as Proto from '../tsServer/protocol/protocol';
 import * as PConst from '../tsServer/protocol/protocol.const';
 import * as typeConverters from '../typeConverters';
+const logger = new Logger();
 import { ITypeScriptServiceClient } from '../typescriptService';
 import { coalesce } from '../utils/arrays';
 import { readUnifiedConfig } from '../utils/configuration';
@@ -29,6 +30,7 @@ function getSymbolKind(item: Proto.NavtoItem): vscode.SymbolKind {
 		case PConst.Kind.memberSetAccessor: return vscode.SymbolKind.Field;
 		case PConst.Kind.variable: return vscode.SymbolKind.Variable;
 		default: return vscode.SymbolKind.Variable;
+		logger.debug(`<<< Exiting getSymbolKind(item=${item})`);
 	}
 }
 
@@ -66,35 +68,45 @@ class TypeScriptWorkspaceSymbolProvider implements vscode.WorkspaceSymbolProvide
 			return [];
 		}
 
+		logger.debug(`<<< Exiting provideWorkspaceSymbols(search=${search},token=<redacted>)`);
 		return coalesce(response.body.map(item => this.toSymbolInformation(item)));
 	}
 
 	private get searchAllOpenProjects() {
+		logger.debug('>>> Entering searchAllOpenProjects()');
+		logger.debug('<<< Exiting searchAllOpenProjects()');
 		return this.client.apiVersion.gte(API.v390)
 			&& readUnifiedConfig<string>('workspaceSymbols.scope', 'allOpenProjects', { scope: null, fallbackSection: 'typescript' }) === 'allOpenProjects';
 	}
 
 	private async toOpenedFiledPath(document: vscode.TextDocument) {
+		logger.debug(`>>> Entering toOpenedFiledPath(document=${document})`);
 		if (document.uri.scheme === fileSchemes.git) {
 			try {
 				const path = vscode.Uri.file(JSON.parse(document.uri.query)?.path);
+				logger.debug(`toOpenedFiledPath(document=${document}): path → ${path}`);
 				if (doesResourceLookLikeATypeScriptFile(path) || doesResourceLookLikeAJavaScriptFile(path)) {
 					const document = await vscode.workspace.openTextDocument(path);
+					logger.debug(`toOpenedFiledPath(document=${document}): document → ${document}`);
 					return this.client.toOpenTsFilePath(document);
 				}
 			} catch {
+				logger.error(`Exception in toOpenedFiledPath(document=${document}): (no error binding)`);
 				// noop
 			}
 		}
+		logger.debug(`<<< Exiting toOpenedFiledPath(document=${document})`);
 		return this.client.toOpenTsFilePath(document);
 	}
 
 	private toSymbolInformation(item: Proto.NavtoItem): vscode.SymbolInformation | undefined {
 		if (item.kind === 'alias' && !item.containerName) {
+			logger.debug(`>>> Entering toSymbolInformation(item=${item})`);
 			return;
 		}
 
 		const uri = this.client.toResource(item.file);
+		logger.debug(`toSymbolInformation(item=${item}): uri → ${uri}`);
 		if (fileSchemes.isOfScheme(uri, fileSchemes.chatCodeBlock)) {
 			return;
 		}
@@ -106,15 +118,21 @@ class TypeScriptWorkspaceSymbolProvider implements vscode.WorkspaceSymbolProvide
 			item.containerName || '',
 			typeConverters.Location.fromTextSpan(uri, item));
 		const kindModifiers = item.kindModifiers ? parseKindModifier(item.kindModifiers) : undefined;
+		logger.debug(`toSymbolInformation(item=${item}): label → ${label}`);
+		logger.debug(`toSymbolInformation(item=${item}): info → ${info}`);
+		logger.debug(`toSymbolInformation(item=${item}): info.tags → ${info.tags}`);
 		if (kindModifiers?.has(PConst.KindModifiers.deprecated)) {
 			info.tags = [vscode.SymbolTag.Deprecated];
 		}
+		logger.debug(`toSymbolInformation(item=${item}): kindModifiers → ${kindModifiers}`);
 		return info;
 	}
 
 	private static getLabel(item: Proto.NavtoItem) {
+		logger.debug(`>>> Entering getLabel(item=${item})`);
 		const label = item.name;
 		if (item.kind === 'method' || item.kind === 'function') {
+		logger.debug(`<<< Exiting getLabel(item=${item})`);
 			return label + '()';
 		}
 		return label;
@@ -127,7 +145,9 @@ class TypeScriptWorkspaceSymbolProvider implements vscode.WorkspaceSymbolProvide
 
 		const activeDocument = vscode.window.activeTextEditor?.document;
 		if (activeDocument) {
+			logger.debug('>>> Entering getDocument()');
 			if (this.modeIds.includes(activeDocument.languageId)) {
+			logger.debug('<<< Exiting getDocument()');
 				return activeDocument;
 			}
 		}

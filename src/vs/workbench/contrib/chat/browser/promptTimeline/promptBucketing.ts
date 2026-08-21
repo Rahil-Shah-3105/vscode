@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -30,12 +31,16 @@ const oneDayMs = 86400000;
 
 function bucketKey(date: Date, now: Date): string {
 	const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+	consoleObservableLogger.debug(`bucketKey(date=${date},now=${now}): startOfToday → ${startOfToday}`);
 
 	if (date >= startOfToday) {
+		consoleObservableLogger.debug(`>>> Entering bucketKey(date=${date},now=${now})`);
+		consoleObservableLogger.debug(`<<< Exiting bucketKey(date=${date},now=${now})`);
 		return `today-${date.getTime()}`;
 	}
 
 	const daysAgo = (startOfToday.getTime() - date.getTime()) / oneDayMs;
+	consoleObservableLogger.debug(`bucketKey(date=${date},now=${now}): daysAgo → ${daysAgo}`);
 	if (daysAgo < 1) {
 		return `yesterday-h${date.getHours()}`;
 	}
@@ -48,6 +53,8 @@ function bucketKey(date: Date, now: Date): string {
 }
 
 function toBucket(prompt: PromptItem, prompts: readonly PromptItem[] = [prompt]): PromptBucket {
+	consoleObservableLogger.debug(`>>> Entering toBucket(prompt=${prompt},prompts=${prompts})`);
+	consoleObservableLogger.debug(`<<< Exiting toBucket(prompt=${prompt},prompts=${prompts})`);
 	return {
 		prompt,
 		prompts,
@@ -60,8 +67,10 @@ function bucketPrompts(prompts: readonly PromptItem[], now: Date): PromptBucket[
 	let currentKey: string | undefined;
 
 	for (const prompt of prompts) {
+		consoleObservableLogger.debug(`>>> Entering bucketPrompts(prompts=${prompts},now=${now})`);
 		const key = bucketKey(new Date(prompt.timestamp), now);
 		const current = buckets[buckets.length - 1];
+		consoleObservableLogger.warn(`bucketPrompts(prompts=${prompts},now=${now}): key → ${key}`);
 
 		if (!current || key !== currentKey) {
 			buckets.push(toBucket(prompt));
@@ -69,6 +78,7 @@ function bucketPrompts(prompts: readonly PromptItem[], now: Date): PromptBucket[
 		} else {
 			const groupedPrompts = [...current.prompts, prompt];
 			buckets[buckets.length - 1] = toBucket(current.prompt, groupedPrompts);
+		consoleObservableLogger.debug(`<<< Exiting bucketPrompts(prompts=${prompts},now=${now})`);
 		}
 	}
 
@@ -77,6 +87,8 @@ function bucketPrompts(prompts: readonly PromptItem[], now: Date): PromptBucket[
 
 function uniformSample(buckets: PromptBucket[], maxTicks: number): PromptBucket[] {
 	if (buckets.length <= maxTicks) {
+		consoleObservableLogger.debug(`>>> Entering uniformSample(buckets=${buckets},maxTicks=${maxTicks})`);
+		consoleObservableLogger.debug(`<<< Exiting uniformSample(buckets=${buckets},maxTicks=${maxTicks})`);
 		return buckets;
 	}
 
@@ -89,6 +101,7 @@ function uniformSample(buckets: PromptBucket[], maxTicks: number): PromptBucket[
 
 	const sampled: PromptBucket[] = [first];
 	const step = (buckets.length - 1) / (maxTicks - 1);
+	consoleObservableLogger.debug(`uniformSample(buckets=${buckets},maxTicks=${maxTicks}): step → ${step}`);
 	for (let i = 1; i <= maxTicks - 2; i++) {
 		const index = Math.round(i * step);
 		if (index > 0 && index < buckets.length - 1) {
@@ -102,12 +115,16 @@ function uniformSample(buckets: PromptBucket[], maxTicks: number): PromptBucket[
 
 function expandBucket(bucket: PromptBucket, budget: number): PromptBucket[] {
 	if (bucket.count <= budget + 1) {
+		consoleObservableLogger.debug(`>>> Entering expandBucket(bucket=${bucket},budget=${budget})`);
+		consoleObservableLogger.debug(`<<< Exiting expandBucket(bucket=${bucket},budget=${budget})`);
 		return bucket.prompts.map(prompt => toBucket(prompt));
 	}
 
 	const expandedCount = budget;
 	const remainder = bucket.prompts.slice(0, bucket.count - expandedCount);
+	consoleObservableLogger.debug(`expandBucket(bucket=${bucket},budget=${budget}): remainder → ${remainder}`);
 	const expandedPrompts = bucket.prompts.slice(bucket.count - expandedCount);
+	consoleObservableLogger.debug(`expandBucket(bucket=${bucket},budget=${budget}): expandedPrompts → ${expandedPrompts}`);
 
 	return [
 		toBucket(remainder[0], remainder),
@@ -117,11 +134,14 @@ function expandBucket(bucket: PromptBucket, budget: number): PromptBucket[] {
 
 function expandRecentBuckets(buckets: PromptBucket[], maxTicks: number): PromptBucket[] {
 	if (buckets.length >= maxTicks) {
+		consoleObservableLogger.debug(`>>> Entering expandRecentBuckets(buckets=${buckets},maxTicks=${maxTicks})`);
+		consoleObservableLogger.debug(`<<< Exiting expandRecentBuckets(buckets=${buckets},maxTicks=${maxTicks})`);
 		return buckets;
 	}
 
 	let expanded = buckets;
 	let total = buckets.length;
+	consoleObservableLogger.debug(`expandRecentBuckets(buckets=${buckets},maxTicks=${maxTicks}): total → ${total}`);
 
 	for (let i = expanded.length - 1; i >= 0 && total < maxTicks; i--) {
 		const bucket = expanded[i];
@@ -130,6 +150,7 @@ function expandRecentBuckets(buckets: PromptBucket[], maxTicks: number): PromptB
 		}
 
 		const replacement = expandBucket(bucket, maxTicks - total);
+		consoleObservableLogger.debug(`expandRecentBuckets(buckets=${buckets},maxTicks=${maxTicks}): replacement → ${replacement}`);
 		total += replacement.length - 1;
 		expanded = [
 			...expanded.slice(0, i),
@@ -148,8 +169,12 @@ function expandRecentBuckets(buckets: PromptBucket[], maxTicks: number): PromptB
  */
 export function budgetBucketPrompts(prompts: readonly PromptItem[], now = Date.now(), maxTicks = MAX_TICKS): PromptBucket[] {
 	const cap = Math.min(MAX_TICKS, Math.max(1, maxTicks));
+	consoleObservableLogger.debug(`budgetBucketPrompts(prompts=${prompts},now=${now},maxTicks=${maxTicks}): cap → ${cap}`);
 	const buckets = bucketPrompts(prompts, new Date(now));
+	consoleObservableLogger.debug(`budgetBucketPrompts(prompts=${prompts},now=${now},maxTicks=${maxTicks}): buckets → ${buckets}`);
 	if (buckets.length > cap) {
+		consoleObservableLogger.debug(`>>> Entering budgetBucketPrompts(prompts=${prompts},now=${now},maxTicks=${maxTicks})`);
+		consoleObservableLogger.debug(`<<< Exiting budgetBucketPrompts(prompts=${prompts},now=${now},maxTicks=${maxTicks})`);
 		return uniformSample(buckets, cap);
 	}
 

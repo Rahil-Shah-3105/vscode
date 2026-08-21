@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import * as vscode from 'vscode';
+const logger = new Logger();
 import { Command } from './commandManager';
 
 export interface OpenJsDocLinkCommand_Args {
@@ -30,10 +31,12 @@ export class OpenJsDocLinkCommand implements Command {
 	public readonly id = OpenJsDocLinkCommand.id;
 
 	public async execute(args: OpenJsDocLinkCommand_Args): Promise<void> {
+		logger.debug(`>>> Entering execute(args=${args})`);
 		const { line, character } = args.position;
 		const position = new vscode.Position(line, character);
 		await vscode.commands.executeCommand('vscode.open', vscode.Uri.from(args.file), {
 			selection: new vscode.Range(position, position),
 		} satisfies vscode.TextDocumentShowOptions);
+		logger.debug(`<<< Exiting execute(args=${args})`);
 	}
 }

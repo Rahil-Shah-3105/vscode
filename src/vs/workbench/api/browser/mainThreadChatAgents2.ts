@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -75,23 +76,35 @@ export class MainThreadChatTask implements IChatTask {
 	constructor(public content: IMarkdownString) { }
 
 	task() {
+		consoleObservableLogger.debug('>>> Entering task()');
+		consoleObservableLogger.debug(`>>> Entering constructor(extHostContext=${extHostContext},_chatAgentService=${_chatAgentService},_chatSessionService=${_chatSessionService},_chatService=${_chatService},_languageFeaturesService=${_languageFeaturesService},_chatWidgetService=${_chatWidgetService},_instantiationService=${_instantiationService},_logService=${_logService},_extensionService=${_extensionService},_uriIdentityService=${_uriIdentityService},_promptsService=${_promptsService},_languageModelToolsService=${_languageModelToolsService},_customizationHarnessService=${_customizationHarnessService},_telemetryService=${_telemetryService},_agentPluginService=${_agentPluginService},_environmentService=${_environmentService})`);
+		consoleObservableLogger.debug(`<<< Exiting constructor(extHostContext=${extHostContext},_chatAgentService=${_chatAgentService},_chatSessionService=${_chatSessionService},_chatService=${_chatService},_languageFeaturesService=${_languageFeaturesService},_chatWidgetService=${_chatWidgetService},_instantiationService=${_instantiationService},_logService=${_logService},_extensionService=${_extensionService},_uriIdentityService=${_uriIdentityService},_promptsService=${_promptsService},_languageModelToolsService=${_languageModelToolsService},_customizationHarnessService=${_customizationHarnessService},_telemetryService=${_telemetryService},_agentPluginService=${_agentPluginService},_environmentService=${_environmentService})`);
+		consoleObservableLogger.debug('<<< Exiting task()');
 		return this.deferred.p;
 	}
 
 	isSettled() {
+		consoleObservableLogger.debug('>>> Entering isSettled()');
+		consoleObservableLogger.debug('<<< Exiting isSettled()');
 		return this.deferred.isSettled;
 	}
 
 	complete(v: string | void) {
+		consoleObservableLogger.debug(`>>> Entering complete(v=${v})`);
 		this.deferred.complete(v);
+		consoleObservableLogger.debug(`<<< Exiting complete(v=${v})`);
 	}
 
 	add(progress: IChatWarningMessage | IChatContentReference): void {
+		consoleObservableLogger.debug(`>>> Entering add(progress=${progress})`);
 		this.progress.push(progress);
 		this._onDidAddProgress.fire(progress);
+		consoleObservableLogger.debug(`<<< Exiting add(progress=${progress})`);
 	}
 
 	toJSON(): IChatTaskSerialized {
+		consoleObservableLogger.debug('>>> Entering toJSON()');
+		consoleObservableLogger.debug('<<< Exiting toJSON()');
 		return {
 			kind: 'progressTaskSerialized',
 			content: this.content,
@@ -196,9 +209,12 @@ export class MainThreadChatAgents2 extends Disposable implements MainThreadChatA
 	}
 
 	private _acceptActiveChatSession(widget: IChatWidget | undefined): void {
+		consoleObservableLogger.debug(`>>> Entering _acceptActiveChatSession(widget=${widget})`);
 		const sessionResource = widget?.viewModel?.sessionResource;
 		const isLocal = sessionResource && getAgentSessionProvider(sessionResource) === AgentSessionProviders.Local;
+		consoleObservableLogger.debug(`_acceptActiveChatSession(widget=${widget}): isLocal → ${isLocal}`);
 		this._proxy.$acceptActiveChatSession(isLocal ? sessionResource : undefined);
+		consoleObservableLogger.debug(`<<< Exiting _acceptActiveChatSession(widget=${widget})`);
 	}
 
 	private _toChatResourceSource(storage: PromptsStorage): ICustomAgentDto['source'] {
@@ -212,11 +228,14 @@ export class MainThreadChatAgents2 extends Disposable implements MainThreadChatA
 			case PromptsStorage.plugin:
 				return 'plugin';
 			case PromptsStorage.builtIn:
+				consoleObservableLogger.debug(`<<< Exiting _toChatResourceSource(storage=${storage})`);
 				return 'builtin';
 		}
 	}
 
 	private _toCustomAgentDto(agent: ICustomAgent): ICustomAgentDto {
+		consoleObservableLogger.debug(`>>> Entering _toCustomAgentDto(agent=${agent})`);
+		consoleObservableLogger.debug(`<<< Exiting _toCustomAgentDto(agent=${agent})`);
 		return {
 			uri: agent.uri,
 			name: agent.name,
@@ -235,6 +254,8 @@ export class MainThreadChatAgents2 extends Disposable implements MainThreadChatA
 	}
 
 	private _toInstructionDto(instruction: IInstructionFile): IInstructionDto {
+		consoleObservableLogger.debug(`>>> Entering _toInstructionDto(instruction=${instruction})`);
+		consoleObservableLogger.debug(`<<< Exiting _toInstructionDto(instruction=${instruction})`);
 		return {
 			uri: instruction.uri,
 			name: instruction.name,
@@ -248,6 +269,8 @@ export class MainThreadChatAgents2 extends Disposable implements MainThreadChatA
 	}
 
 	private _toSkillDto(skill: IAgentSkill): ISkillDto {
+		consoleObservableLogger.debug(`>>> Entering _toSkillDto(skill=${skill})`);
+		consoleObservableLogger.debug(`<<< Exiting _toSkillDto(skill=${skill})`);
 		return {
 			uri: skill.uri,
 			name: skill.name,
@@ -262,6 +285,8 @@ export class MainThreadChatAgents2 extends Disposable implements MainThreadChatA
 	}
 
 	private _toSlashCommandDto(slashCommand: IChatPromptSlashCommand): ISlashCommandDto {
+		consoleObservableLogger.debug(`>>> Entering _toSlashCommandDto(slashCommand=${slashCommand})`);
+		consoleObservableLogger.debug(`<<< Exiting _toSlashCommandDto(slashCommand=${slashCommand})`);
 		return {
 			uri: slashCommand.uri,
 			name: slashCommand.name,
@@ -276,6 +301,8 @@ export class MainThreadChatAgents2 extends Disposable implements MainThreadChatA
 	}
 
 	private _toHookDto(hookFile: IPromptPath): IHookDto {
+		consoleObservableLogger.debug(`>>> Entering _toHookDto(hookFile=${hookFile})`);
+		consoleObservableLogger.debug(`<<< Exiting _toHookDto(hookFile=${hookFile})`);
 		return {
 			uri: hookFile.uri,
 			sessionTypes: hookFile.sessionTypes,
@@ -286,6 +313,8 @@ export class MainThreadChatAgents2 extends Disposable implements MainThreadChatA
 	}
 
 	private _toPluginDto(plugin: IAgentPlugin): IPluginDto {
+		consoleObservableLogger.debug(`>>> Entering _toPluginDto(plugin=${plugin})`);
+		consoleObservableLogger.debug(`<<< Exiting _toPluginDto(plugin=${plugin})`);
 		return {
 			uri: plugin.uri,
 		};
@@ -324,12 +353,15 @@ export class MainThreadChatAgents2 extends Disposable implements MainThreadChatA
 
 	$unregisterAgent(handle: number): void {
 		this._agents.deleteAndDispose(handle);
+		consoleObservableLogger.debug(`<<< Exiting $unregisterAgent(handle=${handle})`);
 	}
 
 	async $transferActiveChatSession(toWorkspace: UriComponents): Promise<void> {
 		const widget = this._chatWidgetService.lastFocusedWidget;
+		consoleObservableLogger.debug(`$transferActiveChatSession(toWorkspace=${toWorkspace}): widget → ${widget}`);
 		const model = widget?.viewModel?.model;
 		if (!model) {
+			consoleObservableLogger.debug(`>>> Entering $transferActiveChatSession(toWorkspace=${toWorkspace})`);
 			this._logService.error(`MainThreadChat#$transferActiveChatSession: No active chat session found`);
 			return;
 		}
@@ -479,7 +511,9 @@ export class MainThreadChatAgents2 extends Disposable implements MainThreadChatA
 
 	async $handleProgressChunk(requestId: string, chunks: (IChatProgressDto | [IChatProgressDto, number])[]): Promise<void> {
 		const pendingProgress = this._pendingProgress.get(requestId);
+		consoleObservableLogger.debug(`$handleProgressChunk(requestId=${requestId},chunks=${chunks}): pendingProgress → ${pendingProgress}`);
 		if (!pendingProgress) {
+			consoleObservableLogger.debug(`>>> Entering $handleProgressChunk(requestId=${requestId},chunks=${chunks})`);
 			this._logService.warn(`MainThreadChatAgents2#$handleProgressChunk: No pending progress for requestId ${requestId}`);
 			return;
 		}
@@ -488,6 +522,7 @@ export class MainThreadChatAgents2 extends Disposable implements MainThreadChatA
 		const chatProgressParts: IChatProgress[] = [];
 
 		const response = chatSession?.getRequests().find(req => req.id === requestId)?.response;
+		consoleObservableLogger.debug(`$handleProgressChunk(requestId=${requestId},chunks=${chunks}): response → ${response}`);
 
 		for (const item of chunks) {
 			const [progress, responsePartHandle] = Array.isArray(item) ? item : [item];
@@ -556,6 +591,7 @@ export class MainThreadChatAgents2 extends Disposable implements MainThreadChatA
 				? ChatNotebookEdit.fromChatEdit(progress)
 				: revive(progress) as IChatProgress;
 
+			consoleObservableLogger.debug(`$handleProgressChunk(requestId=${requestId},chunks=${chunks}): revivedProgress → ${revivedProgress}`);
 			if (revivedProgress.kind === 'notebookEdit'
 				|| revivedProgress.kind === 'textEdit'
 				|| revivedProgress.kind === 'codeblockUri'
@@ -574,6 +610,7 @@ export class MainThreadChatAgents2 extends Disposable implements MainThreadChatA
 					chatProgressParts.push(task);
 				} else if (responsePartHandle !== undefined) {
 					const responsePartId = `${requestId}_${responsePartHandle}`;
+					consoleObservableLogger.debug(`$handleProgressChunk(requestId=${requestId},chunks=${chunks}): responsePartId → ${responsePartId}`);
 					const task = this._activeTasks.get(responsePartId);
 					switch (revivedProgress.kind) {
 						case 'progressTaskResult':
@@ -631,6 +668,7 @@ export class MainThreadChatAgents2 extends Disposable implements MainThreadChatA
 	$registerAgentCompletionsProvider(handle: number, id: string, triggerCharacters: string[]): void {
 		const provide = async (query: string, token: CancellationToken) => {
 			const completions = await this._proxy.$invokeCompletionProvider(handle, query, token);
+			consoleObservableLogger.debug(`provide(query=${query},token=<redacted>): completions → ${completions}`);
 			return completions.map((c) => ({ ...c, icon: c.icon ? ThemeIcon.fromId(c.icon) : undefined }));
 		};
 		this._agentIdsToCompletionProviders.set(id, this._chatAgentService.registerAgentCompletionProvider(id, provide));
@@ -687,11 +725,13 @@ export class MainThreadChatAgents2 extends Disposable implements MainThreadChatA
 				} satisfies CompletionList;
 			}
 		}));
+		consoleObservableLogger.debug(`<<< Exiting $registerAgentCompletionsProvider(handle=${handle},id=${id},triggerCharacters=${triggerCharacters})`);
 	}
 
 	$unregisterAgentCompletionsProvider(handle: number, id: string): void {
 		this._agentCompletionProviders.deleteAndDispose(handle);
 		this._agentIdsToCompletionProviders.deleteAndDispose(id);
+		consoleObservableLogger.debug(`<<< Exiting $unregisterAgentCompletionsProvider(handle=${handle},id=${id})`);
 	}
 
 	$registerChatParticipantDetectionProvider(handle: number): void {
@@ -702,10 +742,12 @@ export class MainThreadChatAgents2 extends Disposable implements MainThreadChatA
 				}
 			}
 		));
+		consoleObservableLogger.debug(`<<< Exiting $registerChatParticipantDetectionProvider(handle=${handle})`);
 	}
 
 	$unregisterChatParticipantDetectionProvider(handle: number): void {
 		this._chatParticipantDetectionProviders.deleteAndDispose(handle);
+		consoleObservableLogger.debug(`<<< Exiting $unregisterChatParticipantDetectionProvider(handle=${handle})`);
 	}
 
 	async $registerPromptFileProvider(handle: number, type: string, extensionId: ExtensionIdentifier): Promise<void> {
@@ -754,6 +796,7 @@ export class MainThreadChatAgents2 extends Disposable implements MainThreadChatA
 		this._promptFileProviders.deleteAndDispose(handle);
 		this._promptFileProviderEmitters.deleteAndDispose(handle);
 		this._promptFileContentRegistrations.deleteAndDispose(handle);
+		consoleObservableLogger.debug(`<<< Exiting $unregisterPromptFileProvider(handle=${handle})`);
 	}
 
 	$onDidChangePromptFiles(handle: number): void {
@@ -761,6 +804,7 @@ export class MainThreadChatAgents2 extends Disposable implements MainThreadChatA
 		if (emitter) {
 			emitter.fire();
 		}
+		consoleObservableLogger.debug(`<<< Exiting $onDidChangePromptFiles(handle=${handle})`);
 	}
 
 	async $registerChatSessionCustomizationProvider(handle: number, chatSessionType: string, metadata: IChatSessionCustomizationProviderMetadataDto, extensionId: ExtensionIdentifier): Promise<void> {
@@ -854,6 +898,7 @@ export class MainThreadChatAgents2 extends Disposable implements MainThreadChatA
 	$unregisterChatSessionCustomizationProvider(handle: number): void {
 		this._customizationProviders.deleteAndDispose(handle);
 		this._customizationProviderEmitters.deleteAndDispose(handle);
+		consoleObservableLogger.debug(`<<< Exiting $unregisterChatSessionCustomizationProvider(handle=${handle})`);
 	}
 
 	$onDidChangeCustomizations(handle: number): void {
@@ -861,14 +906,18 @@ export class MainThreadChatAgents2 extends Disposable implements MainThreadChatA
 		if (emitter) {
 			emitter.fire();
 		}
+		consoleObservableLogger.debug(`<<< Exiting $onDidChangeCustomizations(handle=${handle})`);
 	}
 }
 
 
 function computeCompletionRanges(model: ITextModel, position: Position, reg: RegExp): { insert: Range; replace: Range } | undefined {
 	const varWord = getWordAtText(position.column, reg, model.getLineContent(position.lineNumber), 0);
+	consoleObservableLogger.debug(`computeCompletionRanges(model=${model},position=${position},reg=${reg}): varWord → ${varWord}`);
 	if (!varWord && model.getWordUntilPosition(position).word) {
+		consoleObservableLogger.debug(`>>> Entering computeCompletionRanges(model=${model},position=${position},reg=${reg})`);
 		// inside a "normal" word
+		consoleObservableLogger.debug(`<<< Exiting computeCompletionRanges(model=${model},position=${position},reg=${reg})`);
 		return;
 	}
 
@@ -886,6 +935,8 @@ function computeCompletionRanges(model: ITextModel, position: Position, reg: Reg
 
 namespace ChatNotebookEdit {
 	export function fromChatEdit(part: IChatNotebookEditDto): IChatNotebookEdit {
+		consoleObservableLogger.debug(`>>> Entering fromChatEdit(part=${part})`);
+		consoleObservableLogger.debug(`<<< Exiting fromChatEdit(part=${part})`);
 		return {
 			kind: 'notebookEdit',
 			uri: URI.revive(part.uri),

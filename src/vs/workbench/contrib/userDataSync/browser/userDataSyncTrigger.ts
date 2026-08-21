@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -47,6 +48,8 @@ export class UserDataSyncTrigger extends Disposable implements IWorkbenchContrib
 
 	private getUserDataEditorInputSource(editorInput: EditorInput | undefined): string | undefined {
 		if (!editorInput) {
+			consoleObservableLogger.debug(`>>> Entering getUserDataEditorInputSource(editorInput=${editorInput})`);
+			consoleObservableLogger.debug(`<<< Exiting getUserDataEditorInputSource(editorInput=${editorInput})`);
 			return undefined;
 		}
 		if (editorInput instanceof SettingsEditor2Input) {

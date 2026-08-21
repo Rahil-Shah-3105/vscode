@@ -7,12 +7,15 @@ import * as path from 'path';
 import * as fs from 'fs';
 import * as cp from 'child_process';
 import * as vscode from 'vscode';
+import logger from "./utils/logger.js";
 
 type AutoDetect = 'on' | 'off';
 
 function exists(file: string): Promise<boolean> {
 	return new Promise<boolean>((resolve, _reject) => {
+	logger.debug(`>>> Entering exists(file=${file})`);
 		fs.exists(file, (value) => {
+			logger.debug(`<<< Exiting exists(file=${file})`);
 			resolve(value);
 		});
 	});
@@ -20,7 +23,9 @@ function exists(file: string): Promise<boolean> {
 
 function exec(command: string, options: cp.ExecOptions): Promise<{ stdout: string; stderr: string }> {
 	return new Promise<{ stdout: string; stderr: string }>((resolve, reject) => {
+	logger.debug(`>>> Entering exec(command=${command},options=${options})`);
 		cp.exec(command, options, (error, stdout, stderr) => {
+			logger.debug(`<<< Exiting exec(command=${command},options=${options})`);
 			if (error) {
 				reject({ error, stdout, stderr });
 			}
@@ -32,7 +37,9 @@ function exec(command: string, options: cp.ExecOptions): Promise<{ stdout: strin
 const buildNames: string[] = ['build', 'compile', 'watch'];
 function isBuildTask(name: string): boolean {
 	for (const buildName of buildNames) {
+		logger.debug(`>>> Entering isBuildTask(name=${name})`);
 		if (name.indexOf(buildName) !== -1) {
+		logger.debug(`<<< Exiting isBuildTask(name=${name})`);
 			return true;
 		}
 	}
@@ -42,7 +49,9 @@ function isBuildTask(name: string): boolean {
 const testNames: string[] = ['test'];
 function isTestTask(name: string): boolean {
 	for (const testName of testNames) {
+		logger.debug(`>>> Entering isTestTask(name=${name})`);
 		if (name.indexOf(testName) !== -1) {
+		logger.debug(`<<< Exiting isTestTask(name=${name})`);
 			return true;
 		}
 	}
@@ -52,16 +61,20 @@ function isTestTask(name: string): boolean {
 let _channel: vscode.OutputChannel;
 function getOutputChannel(): vscode.OutputChannel {
 	if (!_channel) {
+		logger.debug('>>> Entering getOutputChannel()');
 		_channel = vscode.window.createOutputChannel('Grunt Auto Detection');
 	}
+	logger.debug(`getOutputChannel(): _channel → ${_channel}`);
 	return _channel;
 }
 
 function showError() {
+	logger.debug('>>> Entering showError()');
 	vscode.window.showWarningMessage(vscode.l10n.t("Problem finding grunt tasks. See the output for more information."),
 		vscode.l10n.t("Go to output")).then(() => {
 			getOutputChannel().show(true);
 		});
+		logger.debug('<<< Exiting showError()');
 }
 interface GruntTaskDefinition extends vscode.TaskDefinition {
 	task: string;
@@ -90,6 +103,7 @@ class FolderDetector {
 	constructor(
 		private _workspaceFolder: vscode.WorkspaceFolder,
 		private _gruntCommand: Promise<string>) {
+		logger.debug(`>>> Entering constructor(_workspaceFolder=${_workspaceFolder},_gruntCommand=${_gruntCommand})`);
 	}
 
 	public get workspaceFolder(): vscode.WorkspaceFolder {
@@ -97,22 +111,29 @@ class FolderDetector {
 	}
 
 	public isEnabled(): boolean {
+		logger.debug('>>> Entering isEnabled()');
+		logger.debug('<<< Exiting isEnabled()');
 		return vscode.workspace.getConfiguration('grunt', this._workspaceFolder.uri).get<AutoDetect>('autoDetect') === 'on';
 	}
 
 	public start(): void {
+		logger.debug('>>> Entering start()');
 		const pattern = path.join(this._workspaceFolder.uri.fsPath, '{node_modules,[Gg]runtfile.js}');
+		logger.debug(`start(): pattern → ${pattern}`);
 		this.fileWatcher = vscode.workspace.createFileSystemWatcher(pattern);
 		this.fileWatcher.onDidChange(() => this.promise = undefined);
 		this.fileWatcher.onDidCreate(() => this.promise = undefined);
 		this.fileWatcher.onDidDelete(() => this.promise = undefined);
+		logger.debug('<<< Exiting start()');
 	}
 
 	public async getTasks(): Promise<vscode.Task[]> {
 		if (this.isEnabled()) {
+			logger.debug('>>> Entering getTasks()');
 			if (!this.promise) {
 				this.promise = this.computeTasks();
 			}
+			logger.debug('<<< Exiting getTasks()');
 			return this.promise;
 		} else {
 			return [];
@@ -123,11 +144,16 @@ class FolderDetector {
 		const taskDefinition = _task.definition;
 		const gruntTask = taskDefinition.task;
 		if (gruntTask) {
+			logger.debug(`>>> Entering getTask(_task=${_task})`);
 			const options: vscode.ShellExecutionOptions = { cwd: this.workspaceFolder.uri.fsPath };
 			const source = 'grunt';
+			logger.debug(`getTask(_task=${_task}): source → ${source}`);
 			const task = gruntTask.indexOf(' ') === -1
 				? new vscode.Task(taskDefinition, this.workspaceFolder, gruntTask, source, new vscode.ShellExecution(`${await this._gruntCommand}`, [gruntTask, ...taskDefinition.args], options))
 				: new vscode.Task(taskDefinition, this.workspaceFolder, gruntTask, source, new vscode.ShellExecution(`${await this._gruntCommand}`, [`"${gruntTask}"`, ...taskDefinition.args], options));
+			logger.debug(`<<< Exiting getTask(_task=${_task})`);
+			logger.debug(`<<< Exiting getTask(task=${task})`);
+			logger.debug(`getTask(_task=${_task}): task → ${task}`);
 			return task;
 		}
 		return undefined;
@@ -137,6 +163,9 @@ class FolderDetector {
 		const rootPath = this._workspaceFolder.uri.scheme === 'file' ? this._workspaceFolder.uri.fsPath : undefined;
 		const emptyTasks: vscode.Task[] = [];
 		if (!rootPath) {
+			logger.debug('>>> Entering computeTasks()');
+			logger.error('Exception in computeTasks():', (err as Error).message, err);
+			logger.debug('<<< Exiting computeTasks()');
 			return emptyTasks;
 		}
 		if (!await exists(path.join(rootPath, 'gruntfile.js')) && !await exists(path.join(rootPath, 'Gruntfile.js'))) {
@@ -165,8 +194,11 @@ class FolderDetector {
 				// Tasks run in the order specified
 
 				const lines = stdout.split(/\r{0,1}\n/);
+				logger.debug(`computeTasks(): lines → ${lines}`);
 				let tasksStart = false;
+				logger.debug(`computeTasks(): tasksStart → ${tasksStart}`);
 				let tasksEnd = false;
+				logger.debug(`computeTasks(): tasksEnd → ${tasksEnd}`);
 				for (const line of lines) {
 					if (line.length === 0) {
 						continue;
@@ -180,20 +212,26 @@ class FolderDetector {
 							tasksEnd = true;
 						} else {
 							const regExp = /^\s*(\S.*\S)  \S/g;
+							logger.debug(`computeTasks(): regExp → ${regExp}`);
 							const matches = regExp.exec(line);
+							logger.debug(`computeTasks(): matches → ${matches}`);
 							if (matches && matches.length === 2) {
 								const name = matches[1];
+								logger.debug(`computeTasks(): name → ${name}`);
 								const kind: GruntTaskDefinition = {
 									type: 'grunt',
 									task: name
 								};
 								const source = 'grunt';
+								logger.debug(`computeTasks(): source → ${source}`);
 								const options: vscode.ShellExecutionOptions = { cwd: this.workspaceFolder.uri.fsPath };
 								const task = name.indexOf(' ') === -1
 									? new vscode.Task(kind, this.workspaceFolder, name, source, new vscode.ShellExecution(`${await this._gruntCommand} ${name}`, options))
 									: new vscode.Task(kind, this.workspaceFolder, name, source, new vscode.ShellExecution(`${await this._gruntCommand} "${name}"`, options));
 								result.push(task);
+								logger.debug(`computeTasks(): task → ${task}`);
 								const lowerCaseTaskName = name.toLowerCase();
+								logger.debug(`computeTasks(): lowerCaseTaskName → ${lowerCaseTaskName}`);
 								if (isBuildTask(lowerCaseTaskName)) {
 									task.group = vscode.TaskGroup.Build;
 								} else if (isTestTask(lowerCaseTaskName)) {
@@ -207,6 +245,7 @@ class FolderDetector {
 			return result;
 		} catch (err) {
 			const channel = getOutputChannel();
+			logger.debug(`computeTasks(): channel → ${channel}`);
 			if (err.stderr) {
 				channel.appendLine(err.stderr);
 			}
@@ -220,9 +259,12 @@ class FolderDetector {
 	}
 
 	public dispose() {
+		logger.debug('>>> Entering dispose()');
 		this.promise = undefined;
 		if (this.fileWatcher) {
 			this.fileWatcher.dispose();
+			logger.debug('<<< Exiting dispose()');
+			logger.debug(`dispose(): this.taskProvider → ${this.taskProvider}`);
 		}
 	}
 }
@@ -254,14 +296,17 @@ class TaskDetector {
 
 	private updateWorkspaceFolders(added: readonly vscode.WorkspaceFolder[], removed: readonly vscode.WorkspaceFolder[]): void {
 		for (const remove of removed) {
+			logger.debug(`>>> Entering updateWorkspaceFolders(added=${added},removed=${removed})`);
 			const detector = this.detectors.get(remove.uri.toString());
 			if (detector) {
 				detector.dispose();
 				this.detectors.delete(remove.uri.toString());
+			logger.debug(`<<< Exiting updateWorkspaceFolders(added=${added},removed=${removed})`);
 			}
 		}
 		for (const add of added) {
 			const detector = new FolderDetector(add, findGruntCommand(add.uri.fsPath));
+			logger.debug(`updateWorkspaceFolders(added=${added},removed=${removed}): detector → ${detector}`);
 			this.detectors.set(add.uri.toString(), detector);
 			if (detector.isEnabled()) {
 				detector.start();
@@ -272,7 +317,9 @@ class TaskDetector {
 
 	private updateConfiguration(): void {
 		for (const detector of this.detectors.values()) {
+			logger.debug('>>> Entering updateConfiguration()');
 			detector.dispose();
+			logger.debug('<<< Exiting updateConfiguration()');
 			this.detectors.delete(detector.workspaceFolder.uri.toString());
 		}
 		const folders = vscode.workspace.workspaceFolders;
@@ -280,6 +327,7 @@ class TaskDetector {
 			for (const folder of folders) {
 				if (!this.detectors.has(folder.uri.toString())) {
 					const detector = new FolderDetector(folder, findGruntCommand(folder.uri.fsPath));
+					logger.debug(`updateConfiguration(): detector → ${detector}`);
 					this.detectors.set(folder.uri.toString(), detector);
 					if (detector.isEnabled()) {
 						detector.start();
@@ -292,12 +340,15 @@ class TaskDetector {
 
 	private updateProvider(): void {
 		if (!this.taskProvider && this.detectors.size > 0) {
+			logger.debug('>>> Entering updateProvider()');
 			const thisCapture = this;
 			this.taskProvider = vscode.tasks.registerTaskProvider('grunt', {
 				provideTasks: (): Promise<vscode.Task[]> => {
 					return thisCapture.getTasks();
 				},
 				resolveTask(_task: vscode.Task): Promise<vscode.Task | undefined> {
+					logger.debug(`>>> Entering resolveTask(_task=${_task})`);
+					logger.debug(`<<< Exiting resolveTask(_task=${_task})`);
 					return thisCapture.getTask(_task);
 				}
 			});
@@ -305,6 +356,7 @@ class TaskDetector {
 		else if (this.taskProvider && this.detectors.size === 0) {
 			this.taskProvider.dispose();
 			this.taskProvider = undefined;
+			logger.debug(`updateProvider(): this.taskProvider → ${this.taskProvider}`);
 		}
 	}
 
@@ -355,10 +407,14 @@ class TaskDetector {
 
 let detector: TaskDetector;
 export function activate(_context: vscode.ExtensionContext): void {
+	logger.debug(`>>> Entering activate(_context=${_context})`);
 	detector = new TaskDetector();
 	detector.start();
+	logger.debug(`<<< Exiting activate(_context=${_context})`);
 }
 
 export function deactivate(): void {
+	logger.debug('>>> Entering deactivate()');
 	detector.dispose();
+	logger.debug('<<< Exiting deactivate()');
 }

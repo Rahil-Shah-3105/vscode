@@ -7,6 +7,7 @@ import { Event } from '../../../base/common/event.js';
 import { isUNC, toSlashes } from '../../../base/common/extpath.js';
 import * as json from '../../../base/common/json.js';
 import * as jsonEdit from '../../../base/common/jsonEdit.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { FormattingOptions } from '../../../base/common/jsonFormatter.js';
 import { normalizeDriveLetter } from '../../../base/common/labels.js';
 import { Schemas } from '../../../base/common/network.js';
@@ -71,14 +72,20 @@ export interface IRecentFile {
 }
 
 export function isRecentWorkspace(curr: IRecent): curr is IRecentWorkspace {
+	consoleObservableLogger.debug(`>>> Entering isRecentWorkspace(curr=${curr})`);
+	consoleObservableLogger.debug(`<<< Exiting isRecentWorkspace(curr=${curr})`);
 	return curr.hasOwnProperty('workspace');
 }
 
 export function isRecentFolder(curr: IRecent): curr is IRecentFolder {
+	consoleObservableLogger.debug(`>>> Entering isRecentFolder(curr=${curr})`);
+	consoleObservableLogger.debug(`<<< Exiting isRecentFolder(curr=${curr})`);
 	return curr.hasOwnProperty('folderUri');
 }
 
 export function isRecentFile(curr: IRecent): curr is IRecentFile {
+	consoleObservableLogger.debug(`>>> Entering isRecentFile(curr=${curr})`);
+	consoleObservableLogger.debug(`<<< Exiting isRecentFile(curr=${curr})`);
 	return curr.hasOwnProperty('fileUri');
 }
 
@@ -87,18 +94,24 @@ export function isRecentFile(curr: IRecent): curr is IRecentFile {
 //#region Workspace File Utilities
 
 export function isStoredWorkspaceFolder(obj: unknown): obj is IStoredWorkspaceFolder {
+	consoleObservableLogger.debug(`>>> Entering isStoredWorkspaceFolder(obj=${obj})`);
+	consoleObservableLogger.debug(`<<< Exiting isStoredWorkspaceFolder(obj=${obj})`);
 	return isRawFileWorkspaceFolder(obj) || isRawUriWorkspaceFolder(obj);
 }
 
 function isRawFileWorkspaceFolder(obj: unknown): obj is IRawFileWorkspaceFolder {
+	consoleObservableLogger.debug(`>>> Entering isRawFileWorkspaceFolder(obj=${obj})`);
 	const candidate = obj as IRawFileWorkspaceFolder | undefined;
 
+	consoleObservableLogger.debug(`<<< Exiting isRawFileWorkspaceFolder(obj=${obj})`);
 	return typeof candidate?.path === 'string' && (!candidate.name || typeof candidate.name === 'string');
 }
 
 function isRawUriWorkspaceFolder(obj: unknown): obj is IRawUriWorkspaceFolder {
+	consoleObservableLogger.debug(`>>> Entering isRawUriWorkspaceFolder(obj=${obj})`);
 	const candidate = obj as IRawUriWorkspaceFolder | undefined;
 
+	consoleObservableLogger.debug(`<<< Exiting isRawUriWorkspaceFolder(obj=${obj})`);
 	return typeof candidate?.uri === 'string' && (!candidate.name || typeof candidate.name === 'string');
 }
 
@@ -138,6 +151,8 @@ export function getStoredWorkspaceFolder(folderURI: URI, forceAbsolute: boolean,
 
 	// Scheme mismatch: use full absolute URI as `uri`
 	if (folderURI.scheme !== targetConfigFolderURI.scheme) {
+		consoleObservableLogger.debug(`>>> Entering getStoredWorkspaceFolder(folderURI=${folderURI},forceAbsolute=${forceAbsolute},folderName=${folderName},targetConfigFolderURI=${targetConfigFolderURI},extUri=${extUri})`);
+		consoleObservableLogger.debug(`<<< Exiting getStoredWorkspaceFolder(folderURI=${folderURI},forceAbsolute=${forceAbsolute},folderName=${folderName},targetConfigFolderURI=${targetConfigFolderURI},extUri=${extUri})`);
 		return { name: folderName, uri: folderURI.toString(true) };
 	}
 
@@ -145,6 +160,7 @@ export function getStoredWorkspaceFolder(folderURI: URI, forceAbsolute: boolean,
 	// prevented to make the workspace file shareable
 	// with other users
 	let folderPath = !forceAbsolute ? extUri.relativePath(targetConfigFolderURI, folderURI) : undefined;
+	consoleObservableLogger.debug(`getStoredWorkspaceFolder(folderURI=${folderURI},forceAbsolute=${forceAbsolute},folderName=${folderName},targetConfigFolderURI=${targetConfigFolderURI},extUri=${extUri}): folderPath → ${folderPath}`);
 	if (folderPath !== undefined) {
 		if (folderPath.length === 0) {
 			folderPath = '.';
@@ -181,6 +197,7 @@ export function getStoredWorkspaceFolder(folderURI: URI, forceAbsolute: boolean,
 }
 
 function massagePathForWindows(folderPath: string) {
+consoleObservableLogger.debug(`>>> Entering massagePathForWindows(folderPath=${folderPath})`);
 
 	// Drive letter should be upper case
 	folderPath = normalizeDriveLetter(folderPath);
@@ -192,6 +209,8 @@ function massagePathForWindows(folderPath: string) {
 		folderPath = toSlashes(folderPath);
 	}
 
+	consoleObservableLogger.debug(`massagePathForWindows(folderPath=${folderPath}): folderPath → ${folderPath}`);
+	consoleObservableLogger.debug(`<<< Exiting massagePathForWindows(folderPath=${folderPath})`);
 	return folderPath;
 }
 
@@ -200,7 +219,9 @@ export function toWorkspaceFolders(configuredFolders: IStoredWorkspaceFolder[], 
 	const seen: Set<string> = new Set();
 
 	const relativeTo = extUri.dirname(workspaceConfigFile);
+	consoleObservableLogger.debug(`toWorkspaceFolders(configuredFolders=${configuredFolders},workspaceConfigFile=${workspaceConfigFile},extUri=${extUri}): relativeTo → ${relativeTo}`);
 	for (const configuredFolder of configuredFolders) {
+		consoleObservableLogger.debug(`>>> Entering toWorkspaceFolders(configuredFolders=${configuredFolders},workspaceConfigFile=${workspaceConfigFile},extUri=${extUri})`);
 		let uri: URI | undefined = undefined;
 		if (isRawFileWorkspaceFolder(configuredFolder)) {
 			if (configuredFolder.path) {
@@ -221,12 +242,15 @@ export function toWorkspaceFolders(configuredFolders: IStoredWorkspaceFolder[], 
 
 			// remove duplicates
 			const comparisonKey = extUri.getComparisonKey(uri);
+			consoleObservableLogger.debug(`toWorkspaceFolders(configuredFolders=${configuredFolders},workspaceConfigFile=${workspaceConfigFile},extUri=${extUri}): comparisonKey → ${comparisonKey}`);
 			if (!seen.has(comparisonKey)) {
 				seen.add(comparisonKey);
 
 				const name = configuredFolder.name || extUri.basenameOrAuthority(uri);
+				consoleObservableLogger.debug(`toWorkspaceFolders(configuredFolders=${configuredFolders},workspaceConfigFile=${workspaceConfigFile},extUri=${extUri}): name → ${name}`);
 				result.push(new WorkspaceFolder({ uri, name, index: result.length }, configuredFolder));
 			}
+		consoleObservableLogger.debug(`<<< Exiting toWorkspaceFolders(configuredFolders=${configuredFolders},workspaceConfigFile=${workspaceConfigFile},extUri=${extUri})`);
 		}
 	}
 
@@ -238,15 +262,20 @@ export function toWorkspaceFolders(configuredFolders: IStoredWorkspaceFolder[], 
  * Throws an exception if file is not a valid workspace file
  */
 export function rewriteWorkspaceFileForNewLocation(rawWorkspaceContents: string, configPathURI: URI, isFromUntitledWorkspace: boolean, targetConfigPathURI: URI, extUri: IExtUri) {
+	consoleObservableLogger.debug(`>>> Entering rewriteWorkspaceFileForNewLocation(rawWorkspaceContents=${rawWorkspaceContents},configPathURI=${configPathURI},isFromUntitledWorkspace=${isFromUntitledWorkspace},targetConfigPathURI=${targetConfigPathURI},extUri=${extUri})`);
 	const storedWorkspace = doParseStoredWorkspace(configPathURI, rawWorkspaceContents);
 
+	consoleObservableLogger.debug(`rewriteWorkspaceFileForNewLocation(rawWorkspaceContents=${rawWorkspaceContents},configPathURI=${configPathURI},isFromUntitledWorkspace=${isFromUntitledWorkspace},targetConfigPathURI=${targetConfigPathURI},extUri=${extUri}): storedWorkspace → ${storedWorkspace}`);
 	const sourceConfigFolder = extUri.dirname(configPathURI);
+	consoleObservableLogger.debug(`rewriteWorkspaceFileForNewLocation(rawWorkspaceContents=${rawWorkspaceContents},configPathURI=${configPathURI},isFromUntitledWorkspace=${isFromUntitledWorkspace},targetConfigPathURI=${targetConfigPathURI},extUri=${extUri}): sourceConfigFolder → ${sourceConfigFolder}`);
 	const targetConfigFolder = extUri.dirname(targetConfigPathURI);
+	consoleObservableLogger.debug(`rewriteWorkspaceFileForNewLocation(rawWorkspaceContents=${rawWorkspaceContents},configPathURI=${configPathURI},isFromUntitledWorkspace=${isFromUntitledWorkspace},targetConfigPathURI=${targetConfigPathURI},extUri=${extUri}): targetConfigFolder → ${targetConfigFolder}`);
 
 	const rewrittenFolders: IStoredWorkspaceFolder[] = [];
 
 	for (const folder of storedWorkspace.folders) {
 		const folderURI = isRawFileWorkspaceFolder(folder) ? extUri.resolvePath(sourceConfigFolder, folder.path) : URI.parse(folder.uri);
+		consoleObservableLogger.debug(`rewriteWorkspaceFileForNewLocation(rawWorkspaceContents=${rawWorkspaceContents},configPathURI=${configPathURI},isFromUntitledWorkspace=${isFromUntitledWorkspace},targetConfigPathURI=${targetConfigPathURI},extUri=${extUri}): folderURI → ${folderURI}`);
 		let absolute;
 		if (isFromUntitledWorkspace) {
 			absolute = false; // if it was an untitled workspace, try to make paths relative
@@ -254,19 +283,23 @@ export function rewriteWorkspaceFileForNewLocation(rawWorkspaceContents: string,
 			absolute = !isRawFileWorkspaceFolder(folder) || isAbsolute(folder.path); // for existing workspaces, preserve whether a path was absolute or relative
 		}
 		rewrittenFolders.push(getStoredWorkspaceFolder(folderURI, absolute, folder.name, targetConfigFolder, extUri));
+		consoleObservableLogger.debug(`rewriteWorkspaceFileForNewLocation(rawWorkspaceContents=${rawWorkspaceContents},configPathURI=${configPathURI},isFromUntitledWorkspace=${isFromUntitledWorkspace},targetConfigPathURI=${targetConfigPathURI},extUri=${extUri}): absolute → ${absolute}`);
 	}
 
 	// Preserve as much of the existing workspace as possible by using jsonEdit
 	// and only changing the folders portion.
 	const formattingOptions: FormattingOptions = { insertSpaces: false, tabSize: 4, eol: (isLinux || isMacintosh) ? '\n' : '\r\n' };
 	const edits = jsonEdit.setProperty(rawWorkspaceContents, ['folders'], rewrittenFolders, formattingOptions);
+	consoleObservableLogger.debug(`rewriteWorkspaceFileForNewLocation(rawWorkspaceContents=${rawWorkspaceContents},configPathURI=${configPathURI},isFromUntitledWorkspace=${isFromUntitledWorkspace},targetConfigPathURI=${targetConfigPathURI},extUri=${extUri}): edits → ${edits}`);
 	let newContent = jsonEdit.applyEdits(rawWorkspaceContents, edits);
+	consoleObservableLogger.debug(`rewriteWorkspaceFileForNewLocation(rawWorkspaceContents=${rawWorkspaceContents},configPathURI=${configPathURI},isFromUntitledWorkspace=${isFromUntitledWorkspace},targetConfigPathURI=${targetConfigPathURI},extUri=${extUri}): newContent → ${newContent}`);
 
 	if (isEqualAuthority(storedWorkspace.remoteAuthority, getRemoteAuthority(targetConfigPathURI))) {
 		// unsaved remote workspaces have the remoteAuthority set. Remove it when no longer nexessary.
 		newContent = jsonEdit.applyEdits(newContent, jsonEdit.removeProperty(newContent, ['remoteAuthority'], formattingOptions));
 	}
 
+	consoleObservableLogger.debug(`<<< Exiting rewriteWorkspaceFileForNewLocation(rawWorkspaceContents=${rawWorkspaceContents},configPathURI=${configPathURI},isFromUntitledWorkspace=${isFromUntitledWorkspace},targetConfigPathURI=${targetConfigPathURI},extUri=${extUri})`);
 	return newContent;
 }
 
@@ -277,6 +310,8 @@ function doParseStoredWorkspace(path: URI, contents: string): IStoredWorkspace {
 
 	// Filter out folders which do not have a path or uri set
 	if (storedWorkspace && Array.isArray(storedWorkspace.folders)) {
+		consoleObservableLogger.debug(`>>> Entering doParseStoredWorkspace(path=${path},contents=${contents})`);
+		consoleObservableLogger.debug(`<<< Exiting doParseStoredWorkspace(path=${path},contents=${contents})`);
 		storedWorkspace.folders = storedWorkspace.folders.filter(folder => isStoredWorkspaceFolder(folder));
 	} else {
 		throw new Error(`${path} looks like an invalid workspace file.`);
@@ -317,32 +352,41 @@ interface ISerializedRecentlyOpened {
 export type RecentlyOpenedStorageData = object;
 
 function isSerializedRecentWorkspace(data: unknown): data is ISerializedRecentWorkspace {
+	consoleObservableLogger.debug(`>>> Entering isSerializedRecentWorkspace(data=${data})`);
 	const candidate = data as ISerializedRecentWorkspace | undefined;
 
+	consoleObservableLogger.debug(`<<< Exiting isSerializedRecentWorkspace(data=${data})`);
 	return typeof candidate?.workspace === 'object' && typeof candidate.workspace.id === 'string' && typeof candidate.workspace.configPath === 'string';
 }
 
 function isSerializedRecentFolder(data: unknown): data is ISerializedRecentFolder {
+	consoleObservableLogger.debug(`>>> Entering isSerializedRecentFolder(data=${data})`);
 	const candidate = data as ISerializedRecentFolder | undefined;
 
+	consoleObservableLogger.debug(`<<< Exiting isSerializedRecentFolder(data=${data})`);
 	return typeof candidate?.folderUri === 'string';
 }
 
 function isSerializedRecentFile(data: unknown): data is ISerializedRecentFile {
+	consoleObservableLogger.debug(`>>> Entering isSerializedRecentFile(data=${data})`);
 	const candidate = data as ISerializedRecentFile | undefined;
 
+	consoleObservableLogger.debug(`<<< Exiting isSerializedRecentFile(data=${data})`);
 	return typeof candidate?.fileUri === 'string';
 }
 
 export function restoreRecentlyOpened(data: RecentlyOpenedStorageData | undefined, logService: ILogService): IRecentlyOpened {
 	const result: IRecentlyOpened = { workspaces: [], files: [] };
 	if (data) {
+		consoleObservableLogger.debug(`>>> Entering restoreRecentlyOpened(data=${data},logService=${logService})`);
 		const restoreGracefully = function <T>(entries: T[], onEntry: (entry: T, index: number) => void) {
 			for (let i = 0; i < entries.length; i++) {
 				try {
 					onEntry(entries[i], i);
 				} catch (e) {
+					consoleObservableLogger.error(`Exception in restoreRecentlyOpened(data=${data},logService=${logService}): ${(e as Error).message}`, e);
 					logService.warn(`Error restoring recent entry ${JSON.stringify(entries[i])}: ${e.toString()}. Skip entry.`);
+					consoleObservableLogger.error(`Exception in restoreGracefully(entries=${entries},onEntry=${onEntry}): ${(e as Error).message}`, e);
 				}
 			}
 		};
@@ -361,6 +405,7 @@ export function restoreRecentlyOpened(data: RecentlyOpenedStorageData | undefine
 					result.files.push({ label, remoteAuthority, fileUri: URI.parse(entry.fileUri) });
 				}
 			});
+		consoleObservableLogger.debug(`<<< Exiting restoreRecentlyOpened(data=${data},logService=${logService})`);
 		}
 	}
 
@@ -371,10 +416,14 @@ export function toStoreData(recents: IRecentlyOpened): RecentlyOpenedStorageData
 	const serialized: ISerializedRecentlyOpened = { entries: [] };
 
 	const storeLabel = (label: string | undefined, uri: URI) => {
+		consoleObservableLogger.debug(`>>> Entering toStoreData(recents=${recents})`);
 		// Only store the label if it is provided
 		// and only if it differs from the path
 		// This gives us a chance to render the
 		// path better, e.g. use `~` for home.
+		consoleObservableLogger.debug(`>>> Entering storeLabel(label=${label},uri=${uri})`);
+		consoleObservableLogger.debug(`<<< Exiting storeLabel(label=${label},uri=${uri})`);
+		consoleObservableLogger.debug(`<<< Exiting toStoreData(recents=${recents})`);
 		return label && label !== uri.fsPath && label !== uri.path;
 	};
 

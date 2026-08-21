@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import type { Implementation } from './state/protocol/common/commands.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 
 const EDITOR_WINDOW_CLIENT_NAME = 'vscode-editor-window';
 const AGENTS_WINDOW_CLIENT_NAME = 'vscode-agents-window';
@@ -31,6 +32,7 @@ export function getAgentHostClientType(clientInfo: Implementation | undefined): 
 		case AGENTS_WINDOW_CLIENT_NAME:
 			return AgentHostClientType.AgentsWindow;
 		default:
+			consoleObservableLogger.debug(`<<< Exiting getAgentHostClientType(clientInfo=${clientInfo})`);
 			return AgentHostClientType.Unknown;
 	}
 }

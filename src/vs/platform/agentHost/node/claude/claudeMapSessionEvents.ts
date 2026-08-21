@@ -12,6 +12,7 @@ import { ResponsePartKind, ToolResultContentType, type ToolResultContent, type T
 import { extractForwardedErrorInfo } from '../shared/proxyChatError.js';
 import { buildTopLevelSubagentReadyAction, emitInnerAssistantSignals, mapSubagentSystemMessage, SUBAGENT_SPAWNING_TOOL_NAMES, tagWithParent } from './claudeSubagentSignals.js';
 import type { SubagentRegistry } from './claudeSubagentRegistry.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { stripClientToolNamePrefix, hasClientToolNamePrefix } from './clientTools/claudeClientToolMcpServer.js';
 import { buildClaudeToolMeta, getClaudePastTenseMessage, getClaudeToolDisplayName, isClaudeFileEditTool } from './claudeToolDisplay.js';
 import { claudeToolDenialCode } from './claudeToolDenial.js';
@@ -75,11 +76,15 @@ export class ClaudeMapperState {
 	 * `tool_result` for a `tool_use` arrives in a later message.
 	 */
 	resetMessage(messageId: string): void {
+		consoleObservableLogger.debug(`>>> Entering resetMessage(messageId=${messageId})`);
 		this._activeToolBlocks.clear();
 		this._currentMessageId = messageId;
+		consoleObservableLogger.debug(`resetMessage(messageId=${messageId}): this._currentMessageId → ${this._currentMessageId}`);
 	}
 
 	getCurrentMessageId(): string | undefined {
+		consoleObservableLogger.debug('>>> Entering getCurrentMessageId()');
+		consoleObservableLogger.debug('<<< Exiting getCurrentMessageId()');
 		return this._currentMessageId;
 	}
 
@@ -89,16 +94,22 @@ export class ClaudeMapperState {
 	 * the cross-message maps survive until the matching `tool_result`.
 	 */
 	startToolBlock(index: number, toolUseId: string, toolName: string, turnId: string, isClientTool = false): void {
+		consoleObservableLogger.debug(`>>> Entering startToolBlock(index=${index},toolUseId=${toolUseId},toolName=${toolName},turnId=${turnId},isClientTool=${isClientTool})`);
 		this._activeToolBlocks.set(index, { toolUseId, toolName, isClientTool });
 		this.toolCalls.begin(toolUseId, toolName, turnId, isClientTool);
+		consoleObservableLogger.debug(`<<< Exiting startToolBlock(index=${index},toolUseId=${toolUseId},toolName=${toolName},turnId=${turnId},isClientTool=${isClientTool})`);
 	}
 
 	getActiveToolBlock(index: number): { toolUseId: string; toolName: string; isClientTool: boolean } | undefined {
+		consoleObservableLogger.debug(`>>> Entering getActiveToolBlock(index=${index})`);
+		consoleObservableLogger.debug(`<<< Exiting getActiveToolBlock(index=${index})`);
 		return this._activeToolBlocks.get(index);
 	}
 
 	endToolBlock(index: number): void {
+		consoleObservableLogger.debug(`>>> Entering endToolBlock(index=${index})`);
 		this._activeToolBlocks.delete(index);
+		consoleObservableLogger.debug(`<<< Exiting endToolBlock(index=${index})`);
 	}
 
 	/**
@@ -110,6 +121,7 @@ export class ClaudeMapperState {
 	appendToolBlockInputDelta(index: number, partialJson: string): void {
 		const tracked = this._activeToolBlocks.get(index);
 		if (!tracked) {
+			consoleObservableLogger.debug(`>>> Entering appendToolBlockInputDelta(index=${index},partialJson=${partialJson})`);
 			return;
 		}
 		this.toolCalls.appendInputDelta(tracked.toolUseId, partialJson);
@@ -123,6 +135,7 @@ export class ClaudeMapperState {
 	finalizeToolBlock(index: number): void {
 		const tracked = this._activeToolBlocks.get(index);
 		if (!tracked) {
+			consoleObservableLogger.debug(`>>> Entering finalizeToolBlock(index=${index})`);
 			return;
 		}
 		this.toolCalls.finalize(tracked.toolUseId);
@@ -134,13 +147,17 @@ export class ClaudeMapperState {
 	 * against transport drift / replay).
 	 */
 	lookupToolCall(toolUseId: string): { turnId: string; toolName: string; isClientTool: boolean } | undefined {
+		consoleObservableLogger.debug(`>>> Entering lookupToolCall(toolUseId=${toolUseId})`);
 		const entry = this.toolCalls.lookup(toolUseId);
+		consoleObservableLogger.debug(`lookupToolCall(toolUseId=${toolUseId}): entry → ${entry}`);
 		return entry ? { turnId: entry.turnId, toolName: entry.toolName, isClientTool: entry.isClientTool } : undefined;
 	}
 
 	/** Drain cross-message tracking once a `tool_result` is delivered. */
 	completeToolCall(toolUseId: string): void {
+		consoleObservableLogger.debug(`>>> Entering completeToolCall(toolUseId=${toolUseId})`);
 		this.toolCalls.complete(toolUseId);
+		consoleObservableLogger.debug(`<<< Exiting completeToolCall(toolUseId=${toolUseId})`);
 	}
 
 	/**
@@ -149,7 +166,9 @@ export class ClaudeMapperState {
 	 * can append it to the matching `ChatToolCallComplete` action.
 	 */
 	cacheFileEdit(toolUseId: string, content: ToolResultFileEditContent): void {
+		consoleObservableLogger.debug(`>>> Entering cacheFileEdit(toolUseId=${toolUseId},content=${content})`);
 		this._completedFileEdits.set(toolUseId, content);
+		consoleObservableLogger.debug(`<<< Exiting cacheFileEdit(toolUseId=${toolUseId},content=${content})`);
 	}
 
 	/**
@@ -160,7 +179,10 @@ export class ClaudeMapperState {
 	 */
 	takeFileEdit(toolUseId: string): ToolResultFileEditContent | undefined {
 		const content = this._completedFileEdits.get(toolUseId);
+		consoleObservableLogger.debug(`takeFileEdit(toolUseId=${toolUseId}): content → ${content}`);
 		if (content) {
+			consoleObservableLogger.debug(`>>> Entering takeFileEdit(toolUseId=${toolUseId})`);
+			consoleObservableLogger.debug(`<<< Exiting takeFileEdit(toolUseId=${toolUseId})`);
 			this._completedFileEdits.delete(toolUseId);
 		}
 		return content;
@@ -179,11 +201,15 @@ export class ClaudeMapperState {
 	 * `registry.drainForegroundSpawns()` from {@link mapResult}.
 	 */
 	clearPendingToolCalls(logService: ILogService): void {
+		consoleObservableLogger.debug(`>>> Entering clearPendingToolCalls(logService=${logService})`);
 		this.toolCalls.clearPending(logService);
+		consoleObservableLogger.debug(`<<< Exiting clearPendingToolCalls(logService=${logService})`);
 	}
 }
 
 function fileEditToolDelta(chat: URI, turnId: string, toolCallId: string, invocationMessage: StringOrMarkdown): AgentSignal {
+	consoleObservableLogger.debug(`>>> Entering fileEditToolDelta(chat=${chat},turnId=${turnId},toolCallId=${toolCallId},invocationMessage=${invocationMessage})`);
+	consoleObservableLogger.debug(`<<< Exiting fileEditToolDelta(chat=${chat},turnId=${turnId},toolCallId=${toolCallId},invocationMessage=${invocationMessage})`);
 	return {
 		kind: 'action',
 		resource: chat,
@@ -424,6 +450,8 @@ function mapUserMessage(
  */
 function extractToolResultContent(content: unknown): { type: ToolResultContentType.Text; text: string }[] | undefined {
 	if (typeof content === 'string') {
+		consoleObservableLogger.debug(`>>> Entering extractToolResultContent(content=${content})`);
+		consoleObservableLogger.debug(`<<< Exiting extractToolResultContent(content=${content})`);
 		return [{ type: ToolResultContentType.Text, text: content }];
 	}
 	if (!Array.isArray(content)) {
@@ -440,6 +468,8 @@ function extractToolResultContent(content: unknown): { type: ToolResultContentTy
 
 function isToolResultTextBlock(block: unknown): block is { type: 'text'; text: string } {
 	if (block === null || typeof block !== 'object') {
+		consoleObservableLogger.debug(`>>> Entering isToolResultTextBlock(block=${block})`);
+		consoleObservableLogger.debug(`<<< Exiting isToolResultTextBlock(block=${block})`);
 		return false;
 	}
 	const candidate = block as { type?: unknown; text?: unknown };
@@ -527,6 +557,8 @@ function mapResult(
  */
 function getResultErrorText(message: Extract<SDKMessage, { type: 'result' }>): string | undefined {
 	if (message.subtype === 'success') {
+		consoleObservableLogger.debug(`>>> Entering getResultErrorText(message=${message})`);
+		consoleObservableLogger.debug(`<<< Exiting getResultErrorText(message=${message})`);
 		return message.is_error ? message.result : undefined;
 	}
 	if (message.subtype === 'error_during_execution') {

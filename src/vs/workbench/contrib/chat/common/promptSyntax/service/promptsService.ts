@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -51,10 +52,14 @@ export type InstructionsCollectionDebugInfo = {
 };
 
 export function newInstructionsCollectionEvent(): InstructionsCollectionEvent {
+	consoleObservableLogger.debug('>>> Entering newInstructionsCollectionEvent()');
+	consoleObservableLogger.debug('<<< Exiting newInstructionsCollectionEvent()');
 	return { applyingInstructionsCount: 0, referencedInstructionsCount: 0, agentInstructionsCount: 0, listedInstructionsCount: 0, totalInstructionsCount: 0, claudeRulesCount: 0, claudeMdCount: 0, claudeAgentsCount: 0 };
 }
 
 export function newInstructionsCollectionDebugInfo(): InstructionsCollectionDebugInfo {
+	consoleObservableLogger.debug('>>> Entering newInstructionsCollectionDebugInfo()');
+	consoleObservableLogger.debug('<<< Exiting newInstructionsCollectionDebugInfo()');
 	return { debugDetails: [], durationInMillis: 0 };
 }
 
@@ -101,6 +106,8 @@ export interface IPromptFileResource {
  * Returns whether a customization can be used in the provided chat session type.
  */
 export function matchesSessionType(sessionTypes: readonly string[] | undefined, currentSessionType: string | undefined): boolean {
+	consoleObservableLogger.debug(`>>> Entering matchesSessionType(sessionTypes=${sessionTypes},currentSessionType=${currentSessionType})`);
+	consoleObservableLogger.debug(`<<< Exiting matchesSessionType(sessionTypes=${sessionTypes},currentSessionType=${currentSessionType})`);
 	return sessionTypes === undefined || currentSessionType === undefined || sessionTypes.includes(currentSessionType);
 }
 
@@ -131,6 +138,8 @@ export enum PromptsStorage {
  * "Enabling and Disabling Built-in Skills" in `src/vs/sessions/AI_CUSTOMIZATIONS.md`.
  */
 export function isUserToggleableCustomization(type: PromptsType, storage: PromptsStorage): boolean {
+	consoleObservableLogger.debug(`>>> Entering isUserToggleableCustomization(type=${type},storage=${storage})`);
+	consoleObservableLogger.debug(`<<< Exiting isUserToggleableCustomization(type=${type},storage=${storage})`);
 	return type === PromptsType.skill && storage === PromptsStorage.builtIn;
 }
 
@@ -197,6 +206,8 @@ export interface IExtensionPromptPath extends IPromptPathBase {
 }
 
 export function isExtensionPromptPath(obj: IPromptPath): obj is IExtensionPromptPath {
+	consoleObservableLogger.debug(`>>> Entering isExtensionPromptPath(obj=${obj})`);
+	consoleObservableLogger.debug(`<<< Exiting isExtensionPromptPath(obj=${obj})`);
 	return obj.storage === PromptsStorage.extension;
 }
 
@@ -223,6 +234,8 @@ export interface IBuiltinPromptPath extends IPromptPathBase {
 }
 
 export function isBuiltinPromptPath(obj: IPromptPath): obj is IBuiltinPromptPath {
+	consoleObservableLogger.debug(`>>> Entering isBuiltinPromptPath(obj=${obj})`);
+	consoleObservableLogger.debug(`<<< Exiting isBuiltinPromptPath(obj=${obj})`);
 	return obj.storage === PromptsStorage.builtIn;
 }
 
@@ -239,6 +252,8 @@ export type IAgentSource = {
 export namespace IAgentSource {
 	export function fromPromptPath(promptPath: IPromptPath): IAgentSource {
 		if (promptPath.storage === PromptsStorage.extension) {
+			consoleObservableLogger.debug(`>>> Entering fromPromptPath(promptPath=${promptPath})`);
+			consoleObservableLogger.debug(`<<< Exiting fromPromptPath(promptPath=${promptPath})`);
 			return { storage: PromptsStorage.extension, extensionId: promptPath.extension.identifier };
 		} else if (promptPath.storage === PromptsStorage.plugin) {
 			return { storage: PromptsStorage.plugin, pluginUri: promptPath.pluginUri! };
@@ -249,6 +264,8 @@ export namespace IAgentSource {
 
 	export function isEquals(a: IAgentSource | undefined, b: IAgentSource | undefined): boolean {
 		if (a === b) {
+			consoleObservableLogger.debug(`>>> Entering isEquals(a=${a},b=${b})`);
+			consoleObservableLogger.debug(`<<< Exiting isEquals(a=${a},b=${b})`);
 			return true;
 		}
 		if (!a || !b) {
@@ -280,6 +297,8 @@ export type ICustomAgentVisibility = {
 
 export function isCustomAgentVisibility(obj: unknown): obj is ICustomAgentVisibility {
 	if (typeof obj !== 'object' || obj === null) {
+		consoleObservableLogger.debug(`>>> Entering isCustomAgentVisibility(obj=${obj})`);
+		consoleObservableLogger.debug(`<<< Exiting isCustomAgentVisibility(obj=${obj})`);
 		return false;
 	}
 	const v = obj as { userInvocable?: unknown; agentInvocable?: unknown };

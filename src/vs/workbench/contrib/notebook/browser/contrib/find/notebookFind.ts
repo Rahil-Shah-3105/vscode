@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import './media/notebookFind.css';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { KeyCode, KeyMod } from '../../../../../../base/common/keyCodes.js';
 import { Schemas } from '../../../../../../base/common/network.js';
 import { isEqual } from '../../../../../../base/common/resources.js';
@@ -42,17 +43,23 @@ registerAction2(class extends Action2 {
 				weight: KeybindingWeight.EditorContrib + 5
 			}
 		});
+		consoleObservableLogger.debug('<<< Exiting constructor()');
 	}
 
 	async run(accessor: ServicesAccessor): Promise<void> {
 		const editorService = accessor.get(IEditorService);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): editorService → ${editorService}`);
 		const editor = getNotebookEditorFromEditorPane(editorService.activeEditorPane);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): editor → ${editor}`);
 
 		if (!editor) {
+			consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor})`);
+			consoleObservableLogger.debug(`<<< Exiting run(accessor=${accessor})`);
 			return;
 		}
 
 		const controller = editor.getContribution<NotebookFindContrib>(NotebookFindContrib.id);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): controller → ${controller}`);
 		controller.hide();
 		editor.focus();
 	}
@@ -73,29 +80,37 @@ registerAction2(class extends NotebookMultiCellAction {
 
 	async runWithContext(accessor: ServicesAccessor, context: INotebookCommandContext): Promise<void> {
 		const editorService = accessor.get(IEditorService);
+		consoleObservableLogger.debug(`runWithContext(accessor=${accessor},context=${context}): editorService → ${editorService}`);
 		const editor = getNotebookEditorFromEditorPane(editorService.activeEditorPane);
+		consoleObservableLogger.debug(`runWithContext(accessor=${accessor},context=${context}): editor → ${editor}`);
 
 		if (!editor) {
+			consoleObservableLogger.debug(`>>> Entering runWithContext(accessor=${accessor},context=${context})`);
 			return;
 		}
 
 		const controller = editor.getContribution<NotebookFindContrib>(NotebookFindContrib.id);
 		controller.show(undefined, { findScope: { findScopeType: NotebookFindScopeType.None } });
+		consoleObservableLogger.debug(`runWithContext(accessor=${accessor},context=${context}): controller → ${controller}`);
 	}
 });
 
 function notebookContainsTextModel(uri: URI, textModel: ITextModel) {
+	consoleObservableLogger.debug(`>>> Entering notebookContainsTextModel(uri=${uri},textModel=${textModel})`);
 	if (textModel.uri.scheme === Schemas.vscodeNotebookCell) {
 		const cellUri = CellUri.parse(textModel.uri);
+		consoleObservableLogger.debug(`notebookContainsTextModel(uri=${uri},textModel=${textModel}): cellUri → ${cellUri}`);
 		if (cellUri && isEqual(cellUri.notebook, uri)) {
 			return true;
 		}
 	}
 
+	consoleObservableLogger.debug(`<<< Exiting notebookContainsTextModel(uri=${uri},textModel=${textModel})`);
 	return false;
 }
 
 function getSearchStringOptions(editor: ICodeEditor, opts: IFindStartOptions) {
+	consoleObservableLogger.debug(`>>> Entering getSearchStringOptions(editor=${editor},opts=${opts})`);
 	// Get the search string result, following the same logic in _start function in 'vs/editor/contrib/find/browser/findController'
 	if (opts.seedSearchStringFromSelection === 'single') {
 		const selectionSearchString = getSelectionSearchString(editor, opts.seedSearchStringFromSelection, opts.seedSearchStringFromNonEmptySelection);
@@ -107,6 +122,7 @@ function getSearchStringOptions(editor: ICodeEditor, opts: IFindStartOptions) {
 		}
 	} else if (opts.seedSearchStringFromSelection === 'multiple' && !opts.updateSearchScope) {
 		const selectionSearchString = getSelectionSearchString(editor, opts.seedSearchStringFromSelection);
+		consoleObservableLogger.debug(`getSearchStringOptions(editor=${editor},opts=${opts}): selectionSearchString → ${selectionSearchString}`);
 		if (selectionSearchString) {
 			return {
 				searchString: selectionSearchString,
@@ -115,10 +131,12 @@ function getSearchStringOptions(editor: ICodeEditor, opts: IFindStartOptions) {
 		}
 	}
 
+	consoleObservableLogger.debug(`<<< Exiting getSearchStringOptions(editor=${editor},opts=${opts})`);
 	return undefined;
 }
 
 function isNotebookEditorValidForSearch(accessor: ServicesAccessor, editor: INotebookEditor | undefined, codeEditor: ICodeEditor) {
+	consoleObservableLogger.debug(`>>> Entering isNotebookEditorValidForSearch(accessor=${accessor},editor=${editor},codeEditor=${codeEditor})`);
 	if (!editor) {
 		return false;
 	}
@@ -129,6 +147,7 @@ function isNotebookEditorValidForSearch(accessor: ServicesAccessor, editor: INot
 
 	if (!editor.hasEditorFocus() && !editor.hasWebviewFocus()) {
 		const codeEditorService = accessor.get(ICodeEditorService);
+		consoleObservableLogger.debug(`isNotebookEditorValidForSearch(accessor=${accessor},editor=${editor},codeEditor=${codeEditor}): codeEditorService → ${codeEditorService}`);
 		// check if the active pane contains the active text editor
 		const textEditor = codeEditorService.getFocusedCodeEditor() || codeEditorService.getActiveCodeEditor();
 		if (editor.hasModel() && textEditor && textEditor.hasModel() && notebookContainsTextModel(editor.textModel.uri, textEditor.getModel())) {
@@ -142,6 +161,7 @@ function isNotebookEditorValidForSearch(accessor: ServicesAccessor, editor: INot
 }
 
 function openFindWidget(controller: NotebookFindContrib | undefined, editor: INotebookEditor | undefined, codeEditor: ICodeEditor | undefined, focusWidget: boolean = true) {
+	consoleObservableLogger.debug(`>>> Entering openFindWidget(controller=${controller},editor=${editor},codeEditor=${codeEditor},focusWidget=${focusWidget})`);
 	if (!editor || !codeEditor || !controller) {
 		return false;
 	}
@@ -163,9 +183,12 @@ function openFindWidget(controller: NotebookFindContrib | undefined, editor: INo
 
 	let options: IShowNotebookFindWidgetOptions | undefined = undefined;
 	const uri = codeEditor.getModel().uri;
+	consoleObservableLogger.debug(`openFindWidget(controller=${controller},editor=${editor},codeEditor=${codeEditor},focusWidget=${focusWidget}): uri → ${uri}`);
 	const data = CellUri.parse(uri);
+	consoleObservableLogger.debug(`openFindWidget(controller=${controller},editor=${editor},codeEditor=${codeEditor},focusWidget=${focusWidget}): data → ${data}`);
 	if (searchStringOptions?.selection && data) {
 		const cell = editor.getCellByHandle(data.handle);
+		consoleObservableLogger.debug(`openFindWidget(controller=${controller},editor=${editor},codeEditor=${codeEditor},focusWidget=${focusWidget}): cell → ${cell}`);
 		if (cell) {
 			options = {
 				searchStringSeededFrom: { cell, range: searchStringOptions.selection },
@@ -177,18 +200,24 @@ function openFindWidget(controller: NotebookFindContrib | undefined, editor: INo
 	}
 
 	controller.show(searchStringOptions?.searchString, options);
+	consoleObservableLogger.debug(`<<< Exiting openFindWidget(controller=${controller},editor=${editor},codeEditor=${codeEditor},focusWidget=${focusWidget})`);
 	return true;
 }
 
 function findWidgetAction(accessor: ServicesAccessor, codeEditor: ICodeEditor, next: boolean): boolean {
 	const editorService = accessor.get(IEditorService);
+	consoleObservableLogger.debug(`findWidgetAction(accessor=${accessor},codeEditor=${codeEditor},next=${next}): editorService → ${editorService}`);
 	const editor = getNotebookEditorFromEditorPane(editorService.activeEditorPane);
+	consoleObservableLogger.debug(`findWidgetAction(accessor=${accessor},codeEditor=${codeEditor},next=${next}): editor → ${editor}`);
 
 	if (!isNotebookEditorValidForSearch(accessor, editor, codeEditor)) {
+		consoleObservableLogger.debug(`>>> Entering findWidgetAction(accessor=${accessor},codeEditor=${codeEditor},next=${next})`);
+		consoleObservableLogger.debug(`<<< Exiting findWidgetAction(accessor=${accessor},codeEditor=${codeEditor},next=${next})`);
 		return false;
 	}
 
 	const controller = editor?.getContribution<NotebookFindContrib>(NotebookFindContrib.id);
+	consoleObservableLogger.debug(`findWidgetAction(accessor=${accessor},codeEditor=${codeEditor},next=${next}): controller → ${controller}`);
 	if (!controller) {
 		return false;
 	}
@@ -206,13 +235,18 @@ function findWidgetAction(accessor: ServicesAccessor, codeEditor: ICodeEditor, n
 
 async function runFind(accessor: ServicesAccessor, next: boolean): Promise<void> {
 	const editorService = accessor.get(IEditorService);
+	consoleObservableLogger.debug(`runFind(accessor=${accessor},next=${next}): editorService → ${editorService}`);
 	const editor = getNotebookEditorFromEditorPane(editorService.activeEditorPane);
+	consoleObservableLogger.debug(`runFind(accessor=${accessor},next=${next}): editor → ${editor}`);
 
 	if (!editor) {
+		consoleObservableLogger.debug(`>>> Entering runFind(accessor=${accessor},next=${next})`);
+		consoleObservableLogger.debug(`<<< Exiting runFind(accessor=${accessor},next=${next})`);
 		return;
 	}
 
 	const controller = editor.getContribution<NotebookFindContrib>(NotebookFindContrib.id);
+	consoleObservableLogger.debug(`runFind(accessor=${accessor},next=${next}): controller → ${controller}`);
 	if (controller && controller.isVisible()) {
 		next ? controller.findNext() : controller.findPrevious();
 	}

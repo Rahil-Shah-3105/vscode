@@ -10,6 +10,7 @@ import { ExtHostTextEditor } from './extHostTextEditor.js';
 import { ExtHostEditors } from './extHostTextEditors.js';
 import { asWebviewUri, webviewGenericCspSource, WebviewRemoteInfo } from '../../contrib/webview/common/webview.js';
 import type * as vscode from 'vscode';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { ExtHostEditorInsetsShape, MainThreadEditorInsetsShape } from './extHost.protocol.js';
 
 export class ExtHostEditorInsets implements ExtHostEditorInsetsShape {
@@ -72,8 +73,10 @@ export class ExtHostEditorInsets implements ExtHostEditorInsetsShape {
 			}
 
 			set options(value: vscode.WebviewOptions) {
+				consoleObservableLogger.debug(`>>> Entering options(value=${value})`);
 				this._options = value;
 				that._proxy.$setOptions(handle, value);
+				consoleObservableLogger.debug(`options(value=${value}): this._options → ${this._options}`);
 			}
 
 			get options(): vscode.WebviewOptions {
@@ -81,6 +84,7 @@ export class ExtHostEditorInsets implements ExtHostEditorInsetsShape {
 			}
 
 			set html(value: string) {
+				consoleObservableLogger.debug(`>>> Entering html(value=${value})`);
 				this._html = value;
 				that._proxy.$setHtml(handle, value);
 			}

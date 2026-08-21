@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -29,12 +30,15 @@ export class HelpQuickAccessProvider implements IQuickAccessProvider {
 
 	provide(picker: IQuickPick<IHelpQuickAccessPickItem, { useSeparators: true }>): IDisposable {
 		const disposables = new DisposableStore();
+		consoleObservableLogger.debug(`provide(picker=${picker}): disposables → ${disposables}`);
 
 		// Open a picker with the selected value if picked
 		disposables.add(picker.onDidAccept(() => {
+			consoleObservableLogger.debug(`>>> Entering provide(picker=${picker})`);
 			const [item] = picker.selectedItems;
 			if (item) {
 				this.quickInputService.quickAccess.show(item.prefix, { preserveValue: true });
+			consoleObservableLogger.debug(`<<< Exiting provide(picker=${picker})`);
 			}
 		}));
 
@@ -42,6 +46,7 @@ export class HelpQuickAccessProvider implements IQuickAccessProvider {
 		// name of a provider (e.g. `?term` for terminals)
 		disposables.add(picker.onDidChangeValue(value => {
 			const providerDescriptor = this.registry.getQuickAccessProvider(value.substr(HelpQuickAccessProvider.PREFIX.length), this.contextKeyService);
+			consoleObservableLogger.debug(`provide(picker=${picker}): providerDescriptor → ${providerDescriptor}`);
 			if (providerDescriptor?.prefix && providerDescriptor.prefix !== HelpQuickAccessProvider.PREFIX) {
 				this.quickInputService.quickAccess.show(providerDescriptor.prefix, { preserveValue: true });
 			}
@@ -54,15 +59,18 @@ export class HelpQuickAccessProvider implements IQuickAccessProvider {
 	}
 
 	getQuickAccessProviders(): IHelpQuickAccessPickItem[] {
+		consoleObservableLogger.debug('>>> Entering getQuickAccessProviders()');
 		const providers: IHelpQuickAccessPickItem[] = this.registry
 			.getQuickAccessProviders(this.contextKeyService)
 			.sort((providerA, providerB) => providerA.prefix.localeCompare(providerB.prefix))
 			.flatMap(provider => this.createPicks(provider));
 
+		consoleObservableLogger.debug('<<< Exiting getQuickAccessProviders()');
 		return providers;
 	}
 
 	private createPicks(provider: IQuickAccessProviderDescriptor): IHelpQuickAccessPickItem[] {
+		consoleObservableLogger.debug(`>>> Entering createPicks(provider=${provider})`);
 		return provider.helpEntries.map(helpEntry => {
 			const prefix = helpEntry.prefix || provider.prefix;
 			const label = prefix || '\u2026' /* ... */;
@@ -75,5 +83,6 @@ export class HelpQuickAccessProvider implements IQuickAccessProvider {
 				description: helpEntry.description
 			};
 		});
+		consoleObservableLogger.debug(`<<< Exiting createPicks(provider=${provider})`);
 	}
 }

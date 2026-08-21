@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -56,10 +57,13 @@ export class InlineEditsOnboardingExperience extends Disposable {
 
 	private setupNewUserExperience(): IDisposable | undefined {
 		if (this.getNewUserType() === UserKind.Active) {
+			consoleObservableLogger.debug('>>> Entering setupNewUserExperience()');
+			consoleObservableLogger.debug('<<< Exiting setupNewUserExperience()');
 			return undefined;
 		}
 
 		const disposableStore = new DisposableStore();
+		consoleObservableLogger.debug(`setupNewUserExperience(): disposableStore → ${disposableStore}`);
 
 		let userHasHoveredOverIcon = false;
 		let inlineEditHasBeenAccepted = false;
@@ -70,6 +74,7 @@ export class InlineEditsOnboardingExperience extends Disposable {
 		disposableStore.add(runOnChangeWithCancellationToken(this._activeCompletionId, async (id, _, __, token) => {
 			if (id === undefined) { return; }
 			let userType = this.getNewUserType();
+			consoleObservableLogger.debug(`setupNewUserExperience(): userType → ${userType}`);
 
 			// User Kind Transition
 			switch (userType) {
@@ -116,6 +121,7 @@ export class InlineEditsOnboardingExperience extends Disposable {
 		// Remember when the user has hovered over the icon
 		disposableStore.add(autorun((reader) => {
 			const indicator = this._indicator.read(reader);
+			consoleObservableLogger.debug(`setupNewUserExperience(): indicator → ${indicator}`);
 			if (!indicator) { return; }
 			reader.store.add(runOnChange(indicator.isHoveredOverIcon, async (isHovered) => {
 				if (isHovered) {
@@ -127,16 +133,20 @@ export class InlineEditsOnboardingExperience extends Disposable {
 		// Remember when the user has accepted an inline edit
 		disposableStore.add(autorun((reader) => {
 			const model = this._model.read(reader);
+			consoleObservableLogger.debug(`setupNewUserExperience(): model → ${model}`);
 			if (!model) { return; }
 			reader.store.add(model.onDidAccept(() => {
 				inlineEditHasBeenAccepted = true;
 			}));
 		}));
 
+		consoleObservableLogger.debug(`setupNewUserExperience(): inlineEditHasBeenAccepted → ${inlineEditHasBeenAccepted}`);
 		return disposableStore;
 	}
 
 	private getNewUserType(): UserKind {
+		consoleObservableLogger.debug('>>> Entering getNewUserType()'); const _start = Date.now();
+		consoleObservableLogger.info(`getNewUserType(): API call took ${Date.now() - _start} ms`);
 		return this._storageService.get('inlineEditsGutterIndicatorUserKind', StorageScope.APPLICATION, UserKind.FirstTime) as UserKind;
 	}
 
@@ -148,6 +158,7 @@ export class InlineEditsOnboardingExperience extends Disposable {
 				break;
 			case UserKind.Active:
 				this._disposables.clear();
+			consoleObservableLogger.debug(`<<< Exiting setNewUserType(value=${value})`);
 				break;
 		}
 
@@ -157,6 +168,8 @@ export class InlineEditsOnboardingExperience extends Disposable {
 	private _initializeDebugSetting(): IDisposable {
 		// Debug setting to reset the new user experience
 		const hiddenDebugSetting = 'editor.inlineSuggest.edits.resetNewUserExperience';
+		consoleObservableLogger.debug(`_initializeDebugSetting(): hiddenDebugSetting → ${hiddenDebugSetting}`);
+		consoleObservableLogger.debug('>>> Entering _initializeDebugSetting()');
 		if (this._configurationService.getValue(hiddenDebugSetting)) {
 			this._storageService.remove('inlineEditsGutterIndicatorUserKind', StorageScope.APPLICATION);
 		}
@@ -168,6 +181,8 @@ export class InlineEditsOnboardingExperience extends Disposable {
 			}
 		});
 
+		consoleObservableLogger.debug(`_initializeDebugSetting(): disposable → ${disposable}`);
+		consoleObservableLogger.debug('<<< Exiting _initializeDebugSetting()');
 		return disposable;
 	}
 }

@@ -17,6 +17,7 @@ import { IExtHostWorkspace } from './extHostWorkspace.js';
 import { IConfigurationResolverService } from '../../services/configurationResolver/common/configurationResolver.js';
 import { AbstractVariableResolverService } from '../../services/configurationResolver/common/variableResolver.js';
 import * as vscode from 'vscode';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { ExtHostConfigProvider, IExtHostConfiguration } from './extHostConfiguration.js';
 
 export interface IExtHostVariableResolverProvider {
@@ -41,10 +42,13 @@ class ExtHostVariableResolverService extends AbstractVariableResolverService {
 		context: DynamicContext,
 		homeDir: string | undefined,
 	) {
+		consoleObservableLogger.debug(`>>> Entering constructor(extensionService=${extensionService},workspaceService=${workspaceService},editorService=${editorService},editorTabs=${editorTabs},configProvider=${configProvider},context=${context},homeDir=${homeDir})`);
 		function getActiveUri(): URI | undefined {
 			if (editorService) {
+				consoleObservableLogger.debug('>>> Entering getActiveUri()');
 				const activeEditor = editorService.activeEditor();
 				if (activeEditor) {
+					consoleObservableLogger.debug(`getActiveUri(): activeEditor → ${activeEditor}`);
 					return activeEditor.document.uri;
 				}
 				const activeTab = editorTabs.tabGroups.all.find(group => group.isActive)?.activeTab;
@@ -63,6 +67,7 @@ class ExtHostVariableResolverService extends AbstractVariableResolverService {
 		super({
 			getFolderUri: (folderName: string): URI | undefined => {
 				const found = context.folders.filter(f => f.name === folderName);
+				consoleObservableLogger.debug(`constructor(extensionService=${extensionService},workspaceService=${workspaceService},editorService=${editorService},editorTabs=${editorTabs},configProvider=${configProvider},context=${context},homeDir=${homeDir}): found → ${found}`);
 				if (found && found.length > 0) {
 					return found[0].uri;
 				}
@@ -82,6 +87,7 @@ class ExtHostVariableResolverService extends AbstractVariableResolverService {
 			},
 			getFilePath: (): string | undefined => {
 				const activeUri = getActiveUri();
+				consoleObservableLogger.debug(`constructor(extensionService=${extensionService},workspaceService=${workspaceService},editorService=${editorService},editorTabs=${editorTabs},configProvider=${configProvider},context=${context},homeDir=${homeDir}): activeUri → ${activeUri}`);
 				if (activeUri) {
 					return path.normalize(activeUri.fsPath);
 				}
@@ -92,6 +98,7 @@ class ExtHostVariableResolverService extends AbstractVariableResolverService {
 					const activeUri = getActiveUri();
 					if (activeUri) {
 						const ws = workspaceService.getWorkspaceFolder(activeUri);
+						consoleObservableLogger.debug(`constructor(extensionService=${extensionService},workspaceService=${workspaceService},editorService=${editorService},editorTabs=${editorTabs},configProvider=${configProvider},context=${context},homeDir=${homeDir}): ws → ${ws}`);
 						if (ws) {
 							return path.normalize(ws.uri.fsPath);
 						}
@@ -164,13 +171,18 @@ export class ExtHostVariableResolverProviderService extends Disposable implement
 		@IExtHostEditorTabs private readonly editorTabs: IExtHostEditorTabs,
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(extensionService=${extensionService},workspaceService=${workspaceService},editorService=${editorService},configurationService=${configurationService},editorTabs=${editorTabs})`);
 	}
 
 	public getResolver(): Promise<IConfigurationResolverService> {
+		consoleObservableLogger.debug('>>> Entering getResolver()');
+		consoleObservableLogger.debug('<<< Exiting getResolver()');
 		return this._resolver.value;
 	}
 
 	protected homeDir(): string | undefined {
+		consoleObservableLogger.debug('>>> Entering homeDir()');
+		consoleObservableLogger.debug('<<< Exiting homeDir()');
 		return undefined;
 	}
 }

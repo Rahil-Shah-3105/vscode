@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -69,6 +70,7 @@ export class WorkingCopyHistoryTracker extends Disposable implements IWorkbenchC
 	}
 
 	private registerListeners() {
+	consoleObservableLogger.debug('>>> Entering registerListeners()');
 
 		// File Events
 		this._register(this.fileService.onDidRunOperation(e => this.onDidRunFileOperation(e)));
@@ -76,10 +78,12 @@ export class WorkingCopyHistoryTracker extends Disposable implements IWorkbenchC
 		// Working Copy Events
 		this._register(this.workingCopyService.onDidChangeContent(workingCopy => this.onDidChangeContent(workingCopy)));
 		this._register(this.workingCopyService.onDidSave(e => this.onDidSave(e)));
+		consoleObservableLogger.debug('<<< Exiting registerListeners()');
 	}
 
 	private async onDidRunFileOperation(e: FileOperationEvent): Promise<void> {
 		if (!this.shouldTrackHistoryFromFileOperationEvent(e)) {
+			consoleObservableLogger.debug(`>>> Entering onDidRunFileOperation(e=${e})`);
 			return; // return early for working copies we are not interested in
 		}
 
@@ -88,6 +92,7 @@ export class WorkingCopyHistoryTracker extends Disposable implements IWorkbenchC
 
 		// Move working copy history entries for this file move event
 		const resources = await this.workingCopyHistoryService.moveEntries(source, target);
+		consoleObservableLogger.debug(`onDidRunFileOperation(e=${e}): resources → ${resources}`);
 
 		// Make sure to track the content version of each entry that
 		// was moved in our map. This ensures that a subsequent save
@@ -96,22 +101,30 @@ export class WorkingCopyHistoryTracker extends Disposable implements IWorkbenchC
 		for (const resource of resources) {
 			const contentVersion = this.getContentVersion(resource);
 			this.historyEntryContentVersion.set(resource, contentVersion);
+			consoleObservableLogger.debug(`onDidRunFileOperation(e=${e}): contentVersion → ${contentVersion}`);
 		}
 	}
 
 	private onDidChangeContent(workingCopy: IWorkingCopy): void {
+	consoleObservableLogger.debug(`>>> Entering onDidChangeContent(workingCopy=${workingCopy})`);
 
 		// Increment content version ID for resource
 		const contentVersionId = this.getContentVersion(workingCopy.resource);
+		consoleObservableLogger.debug(`onDidChangeContent(workingCopy=${workingCopy}): contentVersionId → ${contentVersionId}`);
 		this.workingCopyContentVersion.set(workingCopy.resource, contentVersionId + 1);
+		consoleObservableLogger.debug(`<<< Exiting onDidChangeContent(workingCopy=${workingCopy})`);
 	}
 
 	private getContentVersion(resource: URI): number {
+		consoleObservableLogger.debug(`>>> Entering getContentVersion(resource=${resource})`);
+		consoleObservableLogger.debug(`<<< Exiting getContentVersion(resource=${resource})`);
 		return this.workingCopyContentVersion.get(resource) || 0;
 	}
 
 	private onDidSave(e: IWorkingCopySaveEvent): void {
 		if (!this.shouldTrackHistoryFromSaveEvent(e)) {
+			consoleObservableLogger.debug(`>>> Entering onDidSave(e=${e})`);
+			consoleObservableLogger.debug(`<<< Exiting onDidSave(e=${e})`);
 			return; // return early for working copies we are not interested in
 		}
 
@@ -125,6 +138,7 @@ export class WorkingCopyHistoryTracker extends Disposable implements IWorkbenchC
 
 		// Create new cancellation token support and remember
 		const cts = new CancellationTokenSource();
+		consoleObservableLogger.debug(`onDidSave(e=${e}): cts → ${cts}`);
 		this.pendingAddHistoryEntryOperations.set(e.workingCopy.resource, cts);
 
 		// Queue new operation to add to history
@@ -134,9 +148,11 @@ export class WorkingCopyHistoryTracker extends Disposable implements IWorkbenchC
 			}
 
 			const contentVersion = this.getContentVersion(e.workingCopy.resource);
+			consoleObservableLogger.debug(`onDidSave(e=${e}): contentVersion → ${contentVersion}`);
 
 			// Figure out source of save operation if not provided already
 			let source = e.source;
+			consoleObservableLogger.debug(`onDidSave(e=${e}): source → ${source}`);
 			if (!e.source) {
 				source = this.resolveSourceFromUndoRedo(e);
 			}
@@ -158,16 +174,20 @@ export class WorkingCopyHistoryTracker extends Disposable implements IWorkbenchC
 
 	private resolveSourceFromUndoRedo(e: IWorkingCopySaveEvent): SaveSource | undefined {
 		const lastStackElement = this.undoRedoService.getLastElement(e.workingCopy.resource);
+		consoleObservableLogger.debug(`resolveSourceFromUndoRedo(e=${e}): lastStackElement → ${lastStackElement}`);
 		if (lastStackElement) {
+			consoleObservableLogger.debug(`>>> Entering resolveSourceFromUndoRedo(e=${e})`);
 			if (lastStackElement.code === 'undoredo.textBufferEdit') {
 				return undefined; // ignore any unspecific stack element that resulted just from typing
 			}
 
+			consoleObservableLogger.debug(`<<< Exiting resolveSourceFromUndoRedo(e=${e})`);
 			return lastStackElement.label;
 		}
 
 		const allStackElements = this.undoRedoService.getElements(e.workingCopy.resource);
 		if (allStackElements.future.length > 0 || allStackElements.past.length > 0) {
+		consoleObservableLogger.debug(`resolveSourceFromUndoRedo(e=${e}): allStackElements → ${allStackElements}`);
 			return WorkingCopyHistoryTracker.UNDO_REDO_SAVE_SOURCE;
 		}
 
@@ -176,6 +196,8 @@ export class WorkingCopyHistoryTracker extends Disposable implements IWorkbenchC
 
 	private shouldTrackHistoryFromSaveEvent(e: IWorkingCopySaveEvent): e is IStoredFileWorkingCopySaveEvent<IStoredFileWorkingCopyModel> {
 		if (!isStoredFileWorkingCopySaveEvent(e)) {
+			consoleObservableLogger.debug(`>>> Entering shouldTrackHistoryFromSaveEvent(e=${e})`);
+		consoleObservableLogger.debug(`<<< Exiting shouldTrackHistoryFromSaveEvent(e=${e})`);
 			return false; // only support working copies that are backed by stored files
 		}
 
@@ -184,6 +206,8 @@ export class WorkingCopyHistoryTracker extends Disposable implements IWorkbenchC
 
 	private shouldTrackHistoryFromFileOperationEvent(e: FileOperationEvent): e is IFileOperationEventWithMetadata {
 		if (!e.isOperation(FileOperation.MOVE)) {
+			consoleObservableLogger.debug(`>>> Entering shouldTrackHistoryFromFileOperationEvent(e=${e})`);
+		consoleObservableLogger.debug(`<<< Exiting shouldTrackHistoryFromFileOperationEvent(e=${e})`);
 			return false; // only interested in move operations
 		}
 
@@ -196,10 +220,13 @@ export class WorkingCopyHistoryTracker extends Disposable implements IWorkbenchC
 			resource.scheme !== Schemas.vscodeUserData &&				// track history for all settings
 			resource.scheme !== Schemas.inMemory	 					// track history for tests that use in-memory
 		) {
+			consoleObservableLogger.debug(`>>> Entering shouldTrackHistory(resource=${resource},stat=${stat})`);
+			consoleObservableLogger.debug(`<<< Exiting shouldTrackHistory(resource=${resource},stat=${stat})`);
 			return false; // do not support unknown resources
 		}
 
 		const configuredMaxFileSizeInBytes = 1024 * this.configurationService.getValue<number>(WorkingCopyHistoryTracker.SETTINGS.SIZE_LIMIT, { resource });
+		consoleObservableLogger.debug(`shouldTrackHistory(resource=${resource},stat=${stat}): configuredMaxFileSizeInBytes → ${configuredMaxFileSizeInBytes}`);
 		if (stat.size > configuredMaxFileSizeInBytes) {
 			return false; // only track files that are not too large
 		}

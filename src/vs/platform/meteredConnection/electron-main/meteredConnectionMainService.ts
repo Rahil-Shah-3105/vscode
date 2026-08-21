@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -16,13 +17,17 @@ export class MeteredConnectionMainService extends AbstractMeteredConnectionServi
 
 	constructor(@IConfigurationService configurationService: IConfigurationService) {
 		super(configurationService, false);
+		consoleObservableLogger.debug(`>>> Entering constructor(IConfigurationService=${IConfigurationService})`);
+		consoleObservableLogger.debug(`<<< Exiting constructor(IConfigurationService=${IConfigurationService})`);
 	}
 
 	public setTelemetryService(telemetryService: ITelemetryService): void {
+		consoleObservableLogger.debug(`>>> Entering setTelemetryService(telemetryService=${telemetryService})`);
 		this.telemetryService = telemetryService;
 	}
 
 	protected override onChangeBrowserConnection() {
+		consoleObservableLogger.debug('>>> Entering onChangeBrowserConnection()');
 		// Fire event after sending telemetry if switching to metered since telemetry will be paused.
 		const fireAfter = this.isBrowserConnectionMetered;
 		if (!fireAfter) {
@@ -43,6 +48,7 @@ export class MeteredConnectionMainService extends AbstractMeteredConnectionServi
 
 		if (fireAfter) {
 			super.onChangeBrowserConnection();
+			consoleObservableLogger.debug('<<< Exiting onChangeBrowserConnection()');
 		}
 	}
 }

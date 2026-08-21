@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -14,14 +15,17 @@ import { getRemoteName, getRemoteServerRootPath } from '../../../../platform/rem
 
 export function revealResourcesInOS(resources: URI[], nativeHostService: INativeHostService, workspaceContextService: IWorkspaceContextService): void {
 	if (resources.length) {
+		consoleObservableLogger.debug(`>>> Entering revealResourcesInOS(resources=${resources},nativeHostService=${nativeHostService},workspaceContextService=${workspaceContextService})`);
 		sequence(resources.map(r => async () => {
 			const localUri = toLocalFileUri(r);
 			if (localUri) {
 				nativeHostService.showItemInFolder(localUri.fsPath);
 			}
+		consoleObservableLogger.debug(`<<< Exiting revealResourcesInOS(resources=${resources},nativeHostService=${nativeHostService},workspaceContextService=${workspaceContextService})`);
 		}));
 	} else if (workspaceContextService.getWorkspace().folders.length) {
 		const localUri = toLocalFileUri(workspaceContextService.getWorkspace().folders[0].uri);
+		consoleObservableLogger.debug(`revealResourcesInOS(resources=${resources},nativeHostService=${nativeHostService},workspaceContextService=${workspaceContextService}): localUri → ${localUri}`);
 		if (localUri) {
 			nativeHostService.showItemInFolder(localUri.fsPath);
 		}
@@ -41,6 +45,8 @@ function toLocalFileUri(resource: URI): URI | undefined {
 			const remoteName = getRemoteName(resource.authority);
 			if (remoteName === 'wsl') {
 				const distro = getRemoteServerRootPath(resource.authority);
+				consoleObservableLogger.debug(`toLocalFileUri(resource=${resource}): remoteName → ${remoteName}`);
+				consoleObservableLogger.debug(`toLocalFileUri(resource=${resource}): distro → ${distro}`);
 				if (distro) {
 					return URI.from({ scheme: Schemas.file, authority: 'wsl$', path: `/${distro}${resource.path}` });
 				}
@@ -48,6 +54,7 @@ function toLocalFileUri(resource: URI): URI | undefined {
 			return undefined;
 		}
 		default:
+			consoleObservableLogger.debug(`<<< Exiting toLocalFileUri(resource=${resource})`);
 			return undefined;
 	}
 }

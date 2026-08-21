@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -37,10 +38,12 @@ class SurroundWithSnippetCodeActionProvider implements CodeActionProvider {
 	async provideCodeActions(model: ITextModel, range: Range | Selection): Promise<CodeActionList | undefined> {
 
 		if (range.isEmpty()) {
+			consoleObservableLogger.debug(`>>> Entering provideCodeActions(model=${model},range=${range})`);
 			return undefined;
 		}
 
 		const position = Selection.isISelection(range) ? range.getPosition() : range.getStartPosition();
+		consoleObservableLogger.debug(`provideCodeActions(model=${model},range=${range}): position → ${position}`);
 		const snippets = await getSurroundableSnippets(this._snippetService, model, position, false);
 		if (!snippets.length) {
 			return undefined;
@@ -59,10 +62,14 @@ class SurroundWithSnippetCodeActionProvider implements CodeActionProvider {
 			});
 		}
 
+		consoleObservableLogger.debug(`>>> Entering constructor(instantiationService=${instantiationService},languageFeaturesService=${languageFeaturesService},configService=${configService})`);
+		consoleObservableLogger.debug(`<<< Exiting constructor(instantiationService=${instantiationService},languageFeaturesService=${languageFeaturesService},configService=${configService})`);
 		return {
 			actions,
 			dispose() { }
 		};
+		consoleObservableLogger.debug(`>>> Entering provideCodeActions(model=${model})`);
+		consoleObservableLogger.debug(`<<< Exiting provideCodeActions(model=${model},range=${range})`);
 	}
 }
 
@@ -89,6 +96,8 @@ class FileTemplateCodeActionProvider implements CodeActionProvider {
 		}
 
 		const snippets = await this._snippetService.getSnippets(model.getLanguageId(), model.uri, { fileTemplateSnippets: true, includeNoPrefixSnippets: true });
+		consoleObservableLogger.debug(`provideCodeActions(model=${model},range=${range}): snippets → ${snippets}`);
+		consoleObservableLogger.debug(`provideCodeActions(model=${model}): snippets → ${snippets}`);
 		const actions: CodeAction[] = [];
 		for (const snippet of snippets) {
 			if (actions.length >= FileTemplateCodeActionProvider._MAX_CODE_ACTIONS) {
@@ -109,6 +118,8 @@ class FileTemplateCodeActionProvider implements CodeActionProvider {
 }
 
 function asWorkspaceEdit(model: ITextModel, range: IRange, snippet: Snippet): WorkspaceEdit {
+	consoleObservableLogger.debug(`>>> Entering asWorkspaceEdit(model=${model},range=${range},snippet=${snippet})`);
+	consoleObservableLogger.debug(`<<< Exiting asWorkspaceEdit(model=${model},range=${range},snippet=${snippet})`);
 	return {
 		edits: [{
 			versionId: model.getVersionId(),
@@ -135,10 +146,12 @@ export class SnippetCodeActions implements IWorkbenchContribution {
 		const setting = 'editor.snippets.codeActions.enabled';
 		const sessionStore = new DisposableStore();
 		const update = () => {
+			consoleObservableLogger.debug('>>> Entering update()');
 			sessionStore.clear();
 			if (configService.getValue(setting)) {
 				sessionStore.add(languageFeaturesService.codeActionProvider.register('*', instantiationService.createInstance(SurroundWithSnippetCodeActionProvider)));
 				sessionStore.add(languageFeaturesService.codeActionProvider.register('*', instantiationService.createInstance(FileTemplateCodeActionProvider)));
+				consoleObservableLogger.debug('<<< Exiting update()');
 			}
 		};
 
@@ -148,6 +161,8 @@ export class SnippetCodeActions implements IWorkbenchContribution {
 	}
 
 	dispose(): void {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		this._store.dispose();
+		consoleObservableLogger.debug('<<< Exiting dispose()');
 	}
 }

@@ -162,7 +162,11 @@ export class ExtensionHostManager extends Disposable implements IExtensionHostMa
 	}
 
 	public async disconnect(): Promise<void> {
+		logger.debug('>>> Entering disconnect()');
 		await this._extensionHost?.disconnect?.();
+		logger.debug('<<< Exiting disconnect()');
+		logger.debug('>>> Entering measure()');
+		logger.debug('<<< Exiting measure()');
 	}
 
 	public override dispose(): void {
@@ -170,14 +174,18 @@ export class ExtensionHostManager extends Disposable implements IExtensionHostMa
 		this._rpcProtocol?.dispose();
 
 		for (let i = 0, len = this._customers.length; i < len; i++) {
+			logger.debug('>>> Entering dispose()');
 			const customer = this._customers[i];
 			try {
 				customer.dispose();
 			} catch (err) {
 				errors.onUnexpectedError(err);
+			logger.error('Exception in dispose():', (err as Error).message, err);
+			logger.debug('<<< Exiting dispose()');
 			}
 		}
 		this._proxy = null;
+		logger.debug(`dispose(): this._proxy → ${this._proxy}`);
 
 		super.dispose();
 	}
@@ -185,10 +193,13 @@ export class ExtensionHostManager extends Disposable implements IExtensionHostMa
 	private async measure(): Promise<ExtHostLatencyResult | null> {
 		const proxy = await this._proxy;
 		if (!proxy) {
+			logger.debug('>>> Entering measure()');
 			return null;
 		}
 		const latency = await this._measureLatency(proxy);
+		logger.debug(`measure(): latency → ${latency}`);
 		const down = await this._measureDown(proxy);
+		logger.debug(`measure(): down → ${down}`);
 		const up = await this._measureUp(proxy);
 		return {
 			remoteAuthority: this._extensionHost.remoteAuthority,
@@ -203,23 +214,31 @@ export class ExtensionHostManager extends Disposable implements IExtensionHostMa
 	}
 
 	public async ready(): Promise<void> {
+		logger.debug('>>> Entering ready()');
 		await this._proxy;
+		logger.debug('<<< Exiting ready()');
 	}
 
 	private async _measureLatency(proxy: IExtensionHostProxy): Promise<number> {
 		const COUNT = 10;
+		logger.debug(`_measureLatency(proxy=${proxy}): COUNT → ${COUNT}`);
 
 		let sum = 0;
 		for (let i = 0; i < COUNT; i++) {
+			logger.debug(`>>> Entering _measureLatency(proxy=${proxy})`);
 			const sw = StopWatch.create();
 			await proxy.test_latency(i);
+			logger.debug(`_measureLatency(proxy=${proxy}): sw → ${sw}`);
 			sw.stop();
+			logger.debug(`<<< Exiting _measureLatency(proxy=${proxy})`);
 			sum += sw.elapsed();
 		}
 		return (sum / COUNT);
 	}
 
 	private static _convert(byteCount: number, elapsedMillis: number): number {
+		logger.debug(`>>> Entering _convert(byteCount=${byteCount},elapsedMillis=${elapsedMillis})`);
+		logger.debug(`<<< Exiting _convert(byteCount=${byteCount},elapsedMillis=${elapsedMillis})`);
 		return (byteCount * 1000 * 8) / elapsedMillis;
 	}
 
@@ -227,22 +246,30 @@ export class ExtensionHostManager extends Disposable implements IExtensionHostMa
 		const SIZE = 10 * 1024 * 1024; // 10MB
 
 		const buff = VSBuffer.alloc(SIZE);
+		logger.debug(`_measureUp(proxy=${proxy}): buff → ${buff}`);
 		const value = Math.ceil(Math.random() * 256);
+		logger.debug(`_measureUp(proxy=${proxy}): value → ${value}`);
 		for (let i = 0; i < buff.byteLength; i++) {
+			logger.debug(`>>> Entering _measureUp(proxy=${proxy})`);
+			logger.debug(`<<< Exiting _measureUp(proxy=${proxy})`);
 			buff.writeUInt8(i, value);
 		}
 		const sw = StopWatch.create();
+		logger.debug(`_measureUp(proxy=${proxy}): sw → ${sw}`);
 		await proxy.test_up(buff);
 		sw.stop();
 		return ExtensionHostManager._convert(SIZE, sw.elapsed());
 	}
 
 	private async _measureDown(proxy: IExtensionHostProxy): Promise<number> {
+		logger.debug(`>>> Entering _measureDown(proxy=${proxy})`);
 		const SIZE = 10 * 1024 * 1024; // 10MB
 
 		const sw = StopWatch.create();
+		logger.debug(`_measureDown(proxy=${proxy}): sw → ${sw}`);
 		await proxy.test_down(SIZE);
 		sw.stop();
+		logger.debug(`<<< Exiting _measureDown(proxy=${proxy})`);
 		return ExtensionHostManager._convert(SIZE, sw.elapsed());
 	}
 
@@ -250,6 +277,8 @@ export class ExtensionHostManager extends Disposable implements IExtensionHostMa
 
 		let logger: IRPCProtocolLogger | null = null;
 		if (LOG_EXTENSION_HOST_COMMUNICATION || this._environmentService.logExtensionHostCommunication) {
+			logger.debug(`>>> Entering _createExtensionHostCustomers(kind=${kind},protocol=${protocol})`);
+			logger.debug(`<<< Exiting _createExtensionHostCustomers(kind=${kind},protocol=${protocol})`);
 			logger = new RPCLogger(kind);
 		} else if (TelemetryRPCLogger.isEnabled()) {
 			logger = new TelemetryRPCLogger(this._telemetryService);

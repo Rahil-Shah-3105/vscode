@@ -16,6 +16,7 @@ import { IContextKeyService } from '../../../../../../platform/contextkey/common
 import { getActionBarActions } from '../../../../../../platform/actions/browser/menuEntryActionViewItem.js';
 import { formatCopilotCredits } from '../../../common/chatService/chatService.js';
 import type { IChatWidget } from '../../chat.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 
 const $ = dom.$;
 
@@ -70,13 +71,16 @@ export class ChatContextUsageDetails extends Disposable {
 
 		// Top-level header
 		const topHeader = this.domNode.appendChild($('div.header'));
+		consoleObservableLogger.debug(`constructor(_chatWidget=${_chatWidget},_dataObservable=${_dataObservable},instantiationService=${instantiationService},menuService=${menuService},contextKeyService=${contextKeyService}): topHeader → ${topHeader}`);
 		topHeader.textContent = localize('sessionInfo', "Session Info");
 
 		// Session cost section (hidden until cost data is available)
 		this.sessionCostSection = this.domNode.appendChild($('.session-cost-section'));
 		this.sessionCostSection.style.display = 'none';
 		const sessionCostRow = this.sessionCostSection.appendChild($('.session-cost-row'));
+		consoleObservableLogger.debug(`constructor(_chatWidget=${_chatWidget},_dataObservable=${_dataObservable},instantiationService=${instantiationService},menuService=${menuService},contextKeyService=${contextKeyService}): sessionCostRow → ${sessionCostRow}`);
 		const sessionCostLabel = sessionCostRow.appendChild($('span.session-cost-label'));
+		consoleObservableLogger.debug(`constructor(_chatWidget=${_chatWidget},_dataObservable=${_dataObservable},instantiationService=${instantiationService},menuService=${menuService},contextKeyService=${contextKeyService}): sessionCostLabel → ${sessionCostLabel}`);
 		sessionCostLabel.textContent = localize('sessionCost', "Session Cost");
 		this.sessionCostValue = sessionCostRow.appendChild($('span.session-cost-value'));
 
@@ -85,15 +89,18 @@ export class ChatContextUsageDetails extends Disposable {
 
 		// Context Window header
 		const header = this.domNode.insertBefore($('div.header'), this.quotaItem);
+		consoleObservableLogger.debug(`constructor(_chatWidget=${_chatWidget},_dataObservable=${_dataObservable},instantiationService=${instantiationService},menuService=${menuService},contextKeyService=${contextKeyService}): header → ${header}`);
 		header.textContent = localize('contextWindow', "Context Window");
 
 		// Quota label row with token count + percentage
 		const quotaLabel = this.quotaItem.appendChild($('.quota-label'));
+		consoleObservableLogger.debug(`constructor(_chatWidget=${_chatWidget},_dataObservable=${_dataObservable},instantiationService=${instantiationService},menuService=${menuService},contextKeyService=${contextKeyService}): quotaLabel → ${quotaLabel}`);
 		this.tokenCountLabel = quotaLabel.appendChild($('span'));
 		this.percentageLabel = quotaLabel.appendChild($('span.quota-value'));
 
 		// Progress bar
 		const progressBar = this.quotaItem.appendChild($('.quota-bar'));
+		consoleObservableLogger.debug(`constructor(_chatWidget=${_chatWidget},_dataObservable=${_dataObservable},instantiationService=${instantiationService},menuService=${menuService},contextKeyService=${contextKeyService}): progressBar → ${progressBar}`);
 		this.progressFill = progressBar.appendChild($('.quota-bit'));
 		this.outputBufferFill = progressBar.appendChild($('.quota-bit.output-buffer'));
 
@@ -101,6 +108,7 @@ export class ChatContextUsageDetails extends Disposable {
 		this.outputBufferLegend = this.quotaItem.appendChild($('.output-buffer-legend'));
 		this.outputBufferLegend.appendChild($('.output-buffer-swatch'));
 		const legendLabel = this.outputBufferLegend.appendChild($('span'));
+		consoleObservableLogger.debug(`constructor(_chatWidget=${_chatWidget},_dataObservable=${_dataObservable},instantiationService=${instantiationService},menuService=${menuService},contextKeyService=${contextKeyService}): legendLabel → ${legendLabel}`);
 		legendLabel.textContent = localize('outputReserved', "Reserved for response");
 		this.outputBufferLegend.style.display = 'none';
 
@@ -122,17 +130,24 @@ export class ChatContextUsageDetails extends Disposable {
 		// Listen to menu changes to show/hide actions section
 		const menu = this._register(this.menuService.createMenu(MenuId.ChatContextUsageActions, this.contextKeyService));
 		const updateActions = () => {
+			consoleObservableLogger.debug('>>> Entering updateActions()');
 			const actions = getActionBarActions(menu.getActions({ shouldForwardArgs: true }), () => true);
+			consoleObservableLogger.debug(`constructor(_chatWidget=${_chatWidget},_dataObservable=${_dataObservable},instantiationService=${instantiationService},menuService=${menuService},contextKeyService=${contextKeyService}): buttonBarContainer → ${buttonBarContainer}`);
+			consoleObservableLogger.debug(`constructor(_chatWidget=${_chatWidget},_dataObservable=${_dataObservable},instantiationService=${instantiationService},menuService=${menuService},contextKeyService=${contextKeyService}): buttonBar → ${buttonBar}`);
+			consoleObservableLogger.debug(`constructor(_chatWidget=${_chatWidget},_dataObservable=${_dataObservable},instantiationService=${instantiationService},menuService=${menuService},contextKeyService=${contextKeyService}): menu → ${menu}`);
 			const primaryActions = actions.primary.map(action => this.withActionContext(action));
 			const secondaryActions = actions.secondary.map(action => this.withActionContext(action));
 			buttonBar.update(primaryActions, secondaryActions);
+			consoleObservableLogger.debug(`updateActions(): actions → ${actions}`);
 			this.actionsSection.style.display = primaryActions.length > 0 || secondaryActions.length > 0 ? '' : 'none';
+			consoleObservableLogger.debug('<<< Exiting updateActions()');
 		};
 		this._register(menu.onDidChange(updateActions));
 		updateActions();
 
 		this._register(autorun(reader => {
 			const data = this._dataObservable.read(reader);
+			consoleObservableLogger.debug(`constructor(_chatWidget=${_chatWidget},_dataObservable=${_dataObservable},instantiationService=${instantiationService},menuService=${menuService},contextKeyService=${contextKeyService}): data → ${data}`);
 			// Re-render when the usage data changes; keep the last-rendered DOM when data becomes undefined.
 			if (data) {
 				this._render(data);
@@ -141,6 +156,8 @@ export class ChatContextUsageDetails extends Disposable {
 	}
 
 	setChatWidget(widget: IChatWidget): void {
+		consoleObservableLogger.debug(`>>> Entering setChatWidget(widget=${widget})`);
+		consoleObservableLogger.debug(`setChatWidget(widget=${widget}): this._chatWidget → ${this._chatWidget}`);
 		this._chatWidget = widget;
 	}
 
@@ -148,6 +165,8 @@ export class ChatContextUsageDetails extends Disposable {
 		// Only the workbench-owned compact action can receive the in-memory widget.
 		// Extension-contributed commands must stay argument-free because widgets are not serializable across the extension host boundary.
 		if (action.id !== COMPACT_AGENT_HOST_CONVERSATION_ACTION_ID) {
+			consoleObservableLogger.debug(`>>> Entering withActionContext(action=${action})`);
+		consoleObservableLogger.debug(`<<< Exiting withActionContext(action=${action})`);
 			return action;
 		}
 
@@ -167,6 +186,7 @@ export class ChatContextUsageDetails extends Disposable {
 
 		// Update session cost — hide section when no cost data is available
 		if (typeof sessionCost === 'number' && sessionCost > 0) {
+			consoleObservableLogger.debug(`>>> Entering _render(data=${data})`);
 			const formatted = formatCopilotCredits(sessionCost);
 			this.sessionCostValue.textContent = formatted === '1'
 				? localize('sessionCostCredit', "{0} credit", formatted)
@@ -187,6 +207,7 @@ export class ChatContextUsageDetails extends Disposable {
 
 		// Progress bar: actual usage fill + remaining reserved output fill
 		const usageBarWidth = Math.max(0, Math.min(100, percentage));
+		consoleObservableLogger.debug(`_render(data=${data}): usageBarWidth → ${usageBarWidth}`);
 		this.progressFill.style.width = `${usageBarWidth}%`;
 
 		if (outputBufferPercentage !== undefined && outputBufferPercentage > 0) {
@@ -218,8 +239,11 @@ export class ChatContextUsageDetails extends Disposable {
 	private formatTokenCount(count: number, decimals: number): string {
 		// Use M when count is >= 1M, or when K representation would round to 1000K
 		const mThreshold = 1000000 - 500 * Math.pow(10, -decimals);
+		consoleObservableLogger.debug(`formatTokenCount(count=${count},decimals=${decimals}): mThreshold → ${mThreshold}`);
 
 		if (count >= mThreshold) {
+			consoleObservableLogger.debug(`>>> Entering formatTokenCount(count=${count},decimals=${decimals})`);
+			consoleObservableLogger.debug(`<<< Exiting formatTokenCount(count=${count},decimals=${decimals})`);
 			return `${(count / 1000000).toFixed(decimals)}M`;
 		} else if (count >= 1000) {
 			return `${(count / 1000).toFixed(decimals)}K`;
@@ -232,6 +256,7 @@ export class ChatContextUsageDetails extends Disposable {
 		dom.clearNode(this.tokenDetailsContainer);
 
 		if (!details || details.length === 0) {
+			consoleObservableLogger.debug(`>>> Entering renderTokenDetails(details=${details},contextWindowPercentage=${contextWindowPercentage})`);
 			this.tokenDetailsContainer.style.display = 'none';
 			return;
 		}
@@ -240,10 +265,12 @@ export class ChatContextUsageDetails extends Disposable {
 
 		// Group details by category
 		const categoryMap = new Map<string, { label: string; percentageOfPrompt: number }[]>();
+		consoleObservableLogger.debug(`renderTokenDetails(details=${details},contextWindowPercentage=${contextWindowPercentage}): categoryMap → ${categoryMap}`);
 		let totalPercentage = 0;
 
 		for (const detail of details) {
 			const existing = categoryMap.get(detail.category) || [];
+			consoleObservableLogger.debug(`renderTokenDetails(details=${details},contextWindowPercentage=${contextWindowPercentage}): existing → ${existing}`);
 			existing.push({ label: detail.label, percentageOfPrompt: detail.percentageOfPrompt });
 			categoryMap.set(detail.category, existing);
 			totalPercentage += detail.percentageOfPrompt;
@@ -270,29 +297,39 @@ export class ChatContextUsageDetails extends Disposable {
 			}
 
 			const categorySection = this.tokenDetailsContainer.appendChild($('.token-category'));
+			consoleObservableLogger.debug(`renderTokenDetails(details=${details},contextWindowPercentage=${contextWindowPercentage}): categorySection → ${categorySection}`);
 
 			// Category header
 			const categoryHeader = categorySection.appendChild($('.token-category-header'));
+			consoleObservableLogger.debug(`renderTokenDetails(details=${details},contextWindowPercentage=${contextWindowPercentage}): categoryHeader → ${categoryHeader}`);
 			categoryHeader.textContent = category;
 
+			consoleObservableLogger.debug(`renderTokenDetails(details=${details},contextWindowPercentage=${contextWindowPercentage}): categoryHeader.textContent → ${categoryHeader.textContent}`);
 			// Category items
 			for (const item of visibleItems) {
 				const itemRow = categorySection.appendChild($('.token-detail-item'));
+				consoleObservableLogger.debug(`renderTokenDetails(details=${details},contextWindowPercentage=${contextWindowPercentage}): itemRow → ${itemRow}`);
 
 				const itemLabel = itemRow.appendChild($('.token-detail-label'));
+				consoleObservableLogger.debug(`renderTokenDetails(details=${details},contextWindowPercentage=${contextWindowPercentage}): itemLabel → ${itemLabel}`);
 				itemLabel.textContent = item.label;
 
+				consoleObservableLogger.debug(`renderTokenDetails(details=${details},contextWindowPercentage=${contextWindowPercentage}): itemLabel.textContent → ${itemLabel.textContent}`);
 				// Calculate percentage relative to context window
 				// E.g., if context window is at 10% and item uses 10% of prompt, show 1%
 				const contextRelativePercentage = (item.percentageOfPrompt / 100) * contextWindowPercentage;
+				consoleObservableLogger.debug(`renderTokenDetails(details=${details},contextWindowPercentage=${contextWindowPercentage}): contextRelativePercentage → ${contextRelativePercentage}`);
 
 				const itemValue = itemRow.appendChild($('.token-detail-value'));
 				itemValue.textContent = `${contextRelativePercentage.toFixed(1)}%`;
+				consoleObservableLogger.debug(`renderTokenDetails(details=${details},contextWindowPercentage=${contextWindowPercentage}): itemValue → ${itemValue}`);
 			}
 		}
 	}
 
 	focus(): void {
+		consoleObservableLogger.debug('>>> Entering focus()');
 		this.domNode.focus();
+		consoleObservableLogger.debug('<<< Exiting focus()');
 	}
 }

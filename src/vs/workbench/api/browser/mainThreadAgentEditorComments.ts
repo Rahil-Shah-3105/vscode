@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -35,13 +36,17 @@ export class MainThreadAgentEditorComments implements MainThreadAgentEditorComme
 
 	async $createAgentEditorComments(handle: number, uri: UriComponents): Promise<void> {
 		const resource = URI.revive(uri);
+		consoleObservableLogger.debug(`$createAgentEditorComments(handle=${handle},uri=${uri}): resource → ${resource}`);
 		this._resources.set(handle, resource);
 
 		const store = new DisposableStore();
+		consoleObservableLogger.debug(`$createAgentEditorComments(handle=${handle},uri=${uri}): store → ${store}`);
 		store.add(this._bridge.onDidChangeComments(() => this._sendComments(handle)));
 		store.add(this._bridge.onDidRevealComment(event => {
+			consoleObservableLogger.debug(`>>> Entering $createAgentEditorComments(handle=${handle},uri=${uri})`);
 			if (isEqual(event.resource, resource)) {
 				this._proxy.$revealAgentEditorComment(handle, event.id);
+			consoleObservableLogger.debug(`<<< Exiting $createAgentEditorComments(handle=${handle},uri=${uri})`);
 			}
 		}));
 		this._disposables.set(handle, store);
@@ -52,6 +57,7 @@ export class MainThreadAgentEditorComments implements MainThreadAgentEditorComme
 	async $addComment(handle: number, range: IRange, body: string): Promise<void> {
 		const resource = this._resources.get(handle);
 		if (!resource) {
+			consoleObservableLogger.debug(`>>> Entering $addComment(handle=${handle},range=${range},body=${body})`);
 			return;
 		}
 		this._bridge.addComment(resource, range, body);
@@ -60,19 +66,25 @@ export class MainThreadAgentEditorComments implements MainThreadAgentEditorComme
 	async $deleteComment(handle: number, id: string): Promise<void> {
 		const resource = this._resources.get(handle);
 		if (!resource) {
+			consoleObservableLogger.debug(`>>> Entering $deleteComment(handle=${handle},id=${id})`);
 			return;
 		}
 		this._bridge.deleteComment(resource, id);
 	}
 
 	async $disposeAgentEditorComments(handle: number): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering $disposeAgentEditorComments(handle=${handle})`);
 		this._resources.delete(handle);
 		this._disposables.deleteAndDispose(handle);
+		consoleObservableLogger.debug(`<<< Exiting $disposeAgentEditorComments(handle=${handle})`);
 	}
 
 	private _sendComments(handle: number): void {
 		const resource = this._resources.get(handle);
+		consoleObservableLogger.debug(`_sendComments(handle=${handle}): resource → ${resource}`);
 		if (!resource) {
+			consoleObservableLogger.debug(`>>> Entering _sendComments(handle=${handle})`);
+			consoleObservableLogger.debug(`<<< Exiting _sendComments(handle=${handle})`);
 			return;
 		}
 		const comments: IAgentEditorCommentDto[] = this._bridge.getComments(resource).map(comment => ({ id: comment.id, range: comment.range, body: comment.body }));
@@ -80,7 +92,9 @@ export class MainThreadAgentEditorComments implements MainThreadAgentEditorComme
 	}
 
 	dispose(): void {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		this._disposables.dispose();
 		this._resources.clear();
+		consoleObservableLogger.debug('<<< Exiting dispose()');
 	}
 }

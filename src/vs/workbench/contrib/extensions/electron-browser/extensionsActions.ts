@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -23,21 +24,30 @@ export class OpenExtensionsFolderAction extends Action2 {
 			category: Categories.Developer,
 			f1: true
 		});
+		consoleObservableLogger.debug('<<< Exiting constructor()');
 	}
 
 	async run(accessor: ServicesAccessor): Promise<void> {
 		const nativeHostService = accessor.get(INativeHostService);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): nativeHostService → ${nativeHostService}`);
 		const fileService = accessor.get(IFileService);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): fileService → ${fileService}`);
 		const environmentService = accessor.get(INativeWorkbenchEnvironmentService);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): environmentService → ${environmentService}`);
 
 		const extensionsHome = URI.file(environmentService.extensionsPath);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): extensionsHome → ${extensionsHome}`);
 		const file = await fileService.resolve(extensionsHome);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): file → ${file}`);
 
 		let itemToShow: URI;
 		if (file.children && file.children.length > 0) {
+			consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor})`);
+			consoleObservableLogger.debug(`<<< Exiting run(accessor=${accessor})`);
 			itemToShow = file.children[0].resource;
 		} else {
 			itemToShow = extensionsHome;
+			consoleObservableLogger.debug(`run(accessor=${accessor}): itemToShow → ${itemToShow}`);
 		}
 
 		if (itemToShow.scheme === Schemas.file) {
@@ -59,6 +69,7 @@ export class CleanUpExtensionsFolderAction extends Action2 {
 
 	async run(accessor: ServicesAccessor): Promise<void> {
 		const extensionManagementService = accessor.get(IExtensionManagementService);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): extensionManagementService → ${extensionManagementService}`);
 		return extensionManagementService.cleanUp();
 	}
 }

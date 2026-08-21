@@ -32,6 +32,7 @@ import { ILogService } from '../../../../../platform/log/common/log.js';
 import { IMarkerService } from '../../../../../platform/markers/common/markers.js';
 import { IOpenerService } from '../../../../../platform/opener/common/opener.js';
 import product from '../../../../../platform/product/common/product.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { GitHubPaths, IDefaultAccountService } from '../../../../../platform/defaultAccount/common/defaultAccount.js';
 import { IProductService } from '../../../../../platform/product/common/productService.js';
 import { ITelemetryService } from '../../../../../platform/telemetry/common/telemetry.js';
@@ -87,14 +88,18 @@ export class ChatSetupContribution extends Disposable implements IWorkbenchContr
 		@IConfigurationService private readonly configurationService: IConfigurationService,
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(actionViewItemService=${actionViewItemService},instantiationService=${instantiationService},chatEntitlementService=${chatEntitlementService},logService=${logService},contextKeyService=${contextKeyService},extensionEnablementService=${extensionEnablementService},extensionsWorkbenchService=${extensionsWorkbenchService},extensionService=${extensionService},environmentService=${environmentService},chatSessionsService=${chatSessionsService},configurationService=${configurationService})`);
 
 		const context = chatEntitlementService.context?.value;
+		consoleObservableLogger.debug(`constructor(actionViewItemService=${actionViewItemService},instantiationService=${instantiationService},chatEntitlementService=${chatEntitlementService},logService=${logService},contextKeyService=${contextKeyService},extensionEnablementService=${extensionEnablementService},extensionsWorkbenchService=${extensionsWorkbenchService},extensionService=${extensionService},environmentService=${environmentService},chatSessionsService=${chatSessionsService},configurationService=${configurationService}): context → ${context}`);
 		const requests = chatEntitlementService.requests?.value;
+		consoleObservableLogger.debug(`constructor(actionViewItemService=${actionViewItemService},instantiationService=${instantiationService},chatEntitlementService=${chatEntitlementService},logService=${logService},contextKeyService=${contextKeyService},extensionEnablementService=${extensionEnablementService},extensionsWorkbenchService=${extensionsWorkbenchService},extensionService=${extensionService},environmentService=${environmentService},chatSessionsService=${chatSessionsService},configurationService=${configurationService}): requests → ${requests}`);
 		if (!context || !requests) {
 			return; // disabled
 		}
 
 		const controller = new Lazy(() => this._register(this.instantiationService.createInstance(ChatSetupController, context, requests)));
+		consoleObservableLogger.debug(`constructor(actionViewItemService=${actionViewItemService},instantiationService=${instantiationService},chatEntitlementService=${chatEntitlementService},logService=${logService},contextKeyService=${contextKeyService},extensionEnablementService=${extensionEnablementService},extensionsWorkbenchService=${extensionsWorkbenchService},extensionService=${extensionService},environmentService=${environmentService},chatSessionsService=${chatSessionsService},configurationService=${configurationService}): controller → ${controller}`);
 
 		this.registerSetupAgents(context, controller);
 		this.registerGrowthSession(chatEntitlementService);
@@ -106,14 +111,20 @@ export class ChatSetupContribution extends Disposable implements IWorkbenchContr
 
 	private registerSetupAgents(context: ChatEntitlementContext, controller: Lazy<ChatSetupController>): void {
 		const defaultAgentDisposables = markAsSingleton(new MutableDisposable()); // prevents flicker on window reload
+		consoleObservableLogger.debug(`registerSetupAgents(context=${context},controller=${controller}): defaultAgentDisposables → ${defaultAgentDisposables}`);
 		const vscodeAgentDisposables = markAsSingleton(new MutableDisposable());
+		consoleObservableLogger.debug(`registerSetupAgents(context=${context},controller=${controller}): vscodeAgentDisposables → ${vscodeAgentDisposables}`);
 
 		const renameProviderDisposables = markAsSingleton(new MutableDisposable());
+		consoleObservableLogger.debug(`registerSetupAgents(context=${context},controller=${controller}): renameProviderDisposables → ${renameProviderDisposables}`);
 		const codeActionsProviderDisposables = markAsSingleton(new MutableDisposable());
+		consoleObservableLogger.debug(`registerSetupAgents(context=${context},controller=${controller}): codeActionsProviderDisposables → ${codeActionsProviderDisposables}`);
 
 		const updateRegistration = () => {
+		consoleObservableLogger.debug(`>>> Entering registerSetupAgents(context=${context},controller=${controller})`);
 
 			// Agent + Tools
+			consoleObservableLogger.debug('>>> Entering updateRegistration()');
 			{
 				if (!context.state.hidden && !context.state.disabledInWorkspace) {
 
@@ -123,6 +134,7 @@ export class ChatSetupContribution extends Disposable implements IWorkbenchContr
 
 						// Panel Agents
 						const panelAgentDisposables = disposables.add(new DisposableStore());
+						consoleObservableLogger.debug(`updateRegistration(): panelAgentDisposables → ${panelAgentDisposables}`);
 						for (const mode of [ChatModeKind.Ask, ChatModeKind.Edit, ChatModeKind.Agent]) {
 							const { agent, disposable } = SetupAgent.registerDefaultAgents(this.instantiationService, ChatAgentLocation.Chat, mode, context, controller);
 							panelAgentDisposables.add(disposable);
@@ -149,6 +161,7 @@ export class ChatSetupContribution extends Disposable implements IWorkbenchContr
 					// Built-In Agent + Tool (unless completed, signed-in and enabled)
 					if ((!context.state.completed || context.state.entitlement === ChatEntitlement.Unknown || context.state.entitlement === ChatEntitlement.Unresolved) && !vscodeAgentDisposables.value) {
 						const disposables = vscodeAgentDisposables.value = new DisposableStore();
+						consoleObservableLogger.debug(`updateRegistration(): disposables → ${disposables}`);
 						disposables.add(SetupAgent.registerBuiltInAgents(this.instantiationService, context, controller));
 					}
 				} else {
@@ -180,24 +193,32 @@ export class ChatSetupContribution extends Disposable implements IWorkbenchContr
 					}
 				} else {
 					codeActionsProviderDisposables.clear();
+					consoleObservableLogger.debug('<<< Exiting updateRegistration()');
 				}
 			}
 		};
 
 		this._register(Event.runAndSubscribe(context.onDidChange, () => updateRegistration()));
+		consoleObservableLogger.debug(`<<< Exiting registerSetupAgents(context=${context},controller=${controller})`);
 	}
 
 	private registerGrowthSession(chatEntitlementService: ChatEntitlementService): void {
 		const growthSessionDisposables = markAsSingleton(new MutableDisposable());
+		consoleObservableLogger.debug(`registerGrowthSession(chatEntitlementService=${chatEntitlementService}): growthSessionDisposables → ${growthSessionDisposables}`);
 
 		const updateGrowthSession = () => {
+			consoleObservableLogger.debug(`>>> Entering registerGrowthSession(chatEntitlementService=${chatEntitlementService})`);
 			const experimentEnabled = this.configurationService.getValue<boolean>(ChatConfiguration.GrowthNotificationEnabled) === true;
 			// Show for users who don't have completed the Chat setup yet.
 			// Additional conditions (e.g., anonymous, entitlement) can be layered here.
+			consoleObservableLogger.debug('>>> Entering updateGrowthSession()');
 			const shouldShow = experimentEnabled && !chatEntitlementService.sentiment.completed;
 			if (shouldShow && !growthSessionDisposables.value) {
+				consoleObservableLogger.debug(`updateGrowthSession(): shouldShow → ${shouldShow}`);
 				const disposables = new DisposableStore();
 				const controller = disposables.add(this.instantiationService.createInstance(GrowthSessionController));
+				consoleObservableLogger.debug(`updateGrowthSession(): disposables → ${disposables}`);
+				consoleObservableLogger.debug(`updateGrowthSession(): controller → ${controller}`);
 				if (!controller.isDismissed) {
 					disposables.add(registerGrowthSession(this.chatSessionsService, controller));
 					// Fully unregister when dismissed to prevent cached session from
@@ -211,6 +232,8 @@ export class ChatSetupContribution extends Disposable implements IWorkbenchContr
 				}
 			} else if (!shouldShow) {
 				growthSessionDisposables.clear();
+				consoleObservableLogger.debug('<<< Exiting updateGrowthSession()');
+			consoleObservableLogger.debug(`<<< Exiting registerGrowthSession(chatEntitlementService=${chatEntitlementService})`);
 			}
 		};
 
@@ -240,26 +263,38 @@ export class ChatSetupContribution extends Disposable implements IWorkbenchContr
 						ChatContextKeys.Entitlement.canSignUp
 					)
 				});
+				consoleObservableLogger.debug('>>> Entering constructor()');
 			}
 
 			override async run(accessor: ServicesAccessor, mode?: ChatModeKind | string, options?: IChatSetupCommandOptions): Promise<boolean | IChatSetupResult> {
 				const widgetService = accessor.get(IChatWidgetService);
+				consoleObservableLogger.debug(`run(accessor=${accessor},mode=${mode},options=${options}): widgetService → ${widgetService}`);
 				const instantiationService = accessor.get(IInstantiationService);
+				consoleObservableLogger.debug(`run(accessor=${accessor},mode=${mode},options=${options}): instantiationService → ${instantiationService}`);
 				const dialogService = accessor.get(IDialogService);
+				consoleObservableLogger.debug(`run(accessor=${accessor},mode=${mode},options=${options}): dialogService → ${dialogService}`);
 				const commandService = accessor.get(ICommandService);
+				consoleObservableLogger.debug(`run(accessor=${accessor},mode=${mode},options=${options}): commandService → ${commandService}`);
 				const lifecycleService = accessor.get(ILifecycleService);
+				consoleObservableLogger.debug(`run(accessor=${accessor},mode=${mode},options=${options}): lifecycleService → ${lifecycleService}`);
 				const configurationService = accessor.get(IConfigurationService);
+				consoleObservableLogger.debug(`run(accessor=${accessor},mode=${mode},options=${options}): configurationService → ${configurationService}`);
 
 				await context.update({ hidden: false });
 				configurationService.updateValue(ChatAIDisabledSettingId, false);
 
 				if (mode) {
+					consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor},mode=${mode},options=${options})`);
 					const chatWidget = await widgetService.revealWidget();
 					if (chatWidget) {
+						consoleObservableLogger.debug(`run(accessor=${accessor},mode=${mode},options=${options}): chatWidget → ${chatWidget}`);
 						const resolvedMode = this.resolveAgentId(mode, chatWidget);
+						consoleObservableLogger.debug(`run(accessor=${accessor},mode=${mode},options=${options}): resolvedMode → ${resolvedMode}`);
 						if (resolvedMode) {
 							chatWidget.input.setChatMode(resolvedMode);
 						}
+					consoleObservableLogger.debug(`<<< Exiting run(accessor=${accessor},options=${options})`);
+					consoleObservableLogger.debug(`<<< Exiting run(accessor=${accessor})`);
 					}
 				}
 
@@ -270,7 +305,9 @@ export class ChatSetupContribution extends Disposable implements IWorkbenchContr
 				}
 
 				const setup = ChatSetup.getInstance(instantiationService, context, controller);
+				consoleObservableLogger.debug(`run(accessor=${accessor},mode=${mode},options=${options}): setup → ${setup}`);
 				const result = await setup.run(options);
+				consoleObservableLogger.debug(`run(accessor=${accessor},mode=${mode},options=${options}): result → ${result}`);
 				if (options?.returnResult) {
 					return result;
 				}
@@ -292,13 +329,18 @@ export class ChatSetupContribution extends Disposable implements IWorkbenchContr
 
 			private resolveAgentId(agentParam: string, chatWidget: IChatWidget): string | undefined {
 				const modes = chatWidget.input.currentChatModesObs.get();
+				consoleObservableLogger.debug(`resolveAgentId(agentParam=${agentParam},chatWidget=${chatWidget}): modes → ${modes}`);
 				const foundAgent = modes.findModeById(agentParam);
+				consoleObservableLogger.debug(`resolveAgentId(agentParam=${agentParam},chatWidget=${chatWidget}): foundAgent → ${foundAgent}`);
 				if (foundAgent) {
+					consoleObservableLogger.debug(`>>> Entering resolveAgentId(agentParam=${agentParam},chatWidget=${chatWidget})`);
+					consoleObservableLogger.debug(`<<< Exiting resolveAgentId(agentParam=${agentParam},chatWidget=${chatWidget})`);
 					return foundAgent.id;
 				}
 				const allAgents = [...modes.builtin, ...modes.custom];
 				const nameLower = agentParam.toLowerCase();
 				const agentByName = allAgents.find(agent => agent.name.get().toLowerCase() === nameLower);
+				consoleObservableLogger.debug(`resolveAgentId(agentParam=${agentParam},chatWidget=${chatWidget}): nameLower → ${nameLower}`);
 				return agentByName?.id;
 			}
 		}
@@ -449,6 +491,7 @@ export class ChatSetupContribution extends Disposable implements IWorkbenchContr
 		}
 
 		const windowFocusListener = this._register(new MutableDisposable());
+		consoleObservableLogger.debug(`registerActions(context=${context},requests=${requests},controller=${controller}): windowFocusListener → ${windowFocusListener}`);
 		class UpgradePlanAction extends Action2 {
 			constructor() {
 				super({
@@ -504,11 +547,14 @@ export class ChatSetupContribution extends Disposable implements IWorkbenchContr
 
 			private async onWindowFocus(focus: boolean, commandService: ICommandService): Promise<void> {
 				if (focus) {
+					consoleObservableLogger.debug(`>>> Entering onWindowFocus(focus=${focus},commandService=${commandService})`);
 					windowFocusListener.clear();
 
 					const entitlements = await requests.forceResolveEntitlement();
+					consoleObservableLogger.debug(`onWindowFocus(focus=${focus},commandService=${commandService}): entitlements → ${entitlements}`);
 					if (entitlements?.entitlement && isProUser(entitlements?.entitlement)) {
 						refreshTokens(commandService);
+						consoleObservableLogger.debug(`<<< Exiting onWindowFocus(focus=${focus},commandService=${commandService})`);
 					}
 				}
 			}
@@ -577,8 +623,10 @@ export class ChatSetupContribution extends Disposable implements IWorkbenchContr
 		function registerGenerateCodeCommand(coreCommand: 'chat.internal.explain' | 'chat.internal.fix' | 'chat.internal.review', actualCommand: string): void {
 
 			CommandsRegistry.registerCommand(coreCommand, async (accessor, ...args) => {
+				consoleObservableLogger.debug(`>>> Entering registerGenerateCodeCommand(coreCommand=${coreCommand},actualCommand=${actualCommand})`);
 				const commandService = accessor.get(ICommandService);
 				const codeEditorService = accessor.get(ICodeEditorService);
+				consoleObservableLogger.debug(`registerGenerateCodeCommand(coreCommand=${coreCommand},actualCommand=${actualCommand}): commandService → ${commandService}`);
 				const markerService = accessor.get(IMarkerService);
 
 				switch (coreCommand) {
@@ -602,6 +650,9 @@ export class ChatSetupContribution extends Disposable implements IWorkbenchContr
 						break;
 					}
 					case 'chat.internal.review': {
+						consoleObservableLogger.debug(`registerGenerateCodeCommand(coreCommand=${coreCommand},actualCommand=${actualCommand}): codeEditorService → ${codeEditorService}`);
+						consoleObservableLogger.debug(`registerGenerateCodeCommand(coreCommand=${coreCommand},actualCommand=${actualCommand}): markerService → ${markerService}`);
+						consoleObservableLogger.debug(`registerGenerateCodeCommand(coreCommand=${coreCommand},actualCommand=${actualCommand}): actualCommand → ${actualCommand}`);
 						const result = await commandService.executeCommand(CHAT_SETUP_SUPPORT_ANONYMOUS_ACTION_ID);
 						if (result) {
 							await commandService.executeCommand(actualCommand);
@@ -654,28 +705,36 @@ export class ChatSetupContribution extends Disposable implements IWorkbenchContr
 			when: internalGenerateCodeContext
 		});
 
+	consoleObservableLogger.debug('>>> Entering registerActions()');
+	consoleObservableLogger.debug(`<<< Exiting registerActions(context=${context},requests=${requests},controller=${controller})`);
 	}
 
 	private registerSignInTitleBarEntry(actionViewItemService: IActionViewItemService): void {
+		consoleObservableLogger.debug(`>>> Entering registerSignInTitleBarEntry(actionViewItemService=${actionViewItemService})`);
 		this._register(actionViewItemService.register(
 			MenuId.TitleBarAdjacentCenter,
 			SIGN_IN_TITLE_BAR_ACTION_ID,
 			(action, options) => new SignInTitleBarEntry(action, options)
 		));
+		consoleObservableLogger.debug(`<<< Exiting registerSignInTitleBarEntry(actionViewItemService=${actionViewItemService})`);
 	}
 
 	private registerUrlLinkHandler(): void {
+		consoleObservableLogger.debug('>>> Entering registerUrlLinkHandler()');
 		this._register(ExtensionUrlHandlerOverrideRegistry.registerHandler(this.instantiationService.createInstance(ChatSetupExtensionUrlHandler)));
+		consoleObservableLogger.debug('<<< Exiting registerUrlLinkHandler()');
 	}
 
 	private async checkExtensionInstallation(context: ChatEntitlementContext): Promise<void> {
 
 		// When developing extensions, await registration and then check
 		if (this.environmentService.isExtensionDevelopment) {
+			consoleObservableLogger.debug(`>>> Entering checkExtensionInstallation(context=${context})`);
 			await this.extensionService.whenInstalledExtensionsRegistered();
 			if (this.extensionService.extensions.find(ext => ExtensionIdentifier.equals(ext.identifier, defaultChat.chatExtensionId))) {
 				context.update({ installed: true, disabled: false, untrusted: false, disabledInWorkspace: false });
 				return;
+			consoleObservableLogger.debug(`<<< Exiting checkExtensionInstallation(context=${context})`);
 			}
 		}
 
@@ -689,11 +748,14 @@ export class ChatSetupContribution extends Disposable implements IWorkbenchContr
 			}
 
 			const defaultChatExtension = this.extensionsWorkbenchService.local.find(value => ExtensionIdentifier.equals(value.identifier.id, defaultChat.chatExtensionId));
+			consoleObservableLogger.debug(`checkExtensionInstallation(context=${context}): defaultChatExtension → ${defaultChatExtension}`);
 			const installed = !!defaultChatExtension?.local;
 
 			let disabled: boolean;
 			let untrusted = false;
+			consoleObservableLogger.debug(`checkExtensionInstallation(context=${context}): untrusted → ${untrusted}`);
 			let disabledInWorkspace = false;
+			consoleObservableLogger.debug(`checkExtensionInstallation(context=${context}): disabledInWorkspace → ${disabledInWorkspace}`);
 			if (installed) {
 				disabled = !this.extensionEnablementService.isEnabled(defaultChatExtension.local);
 				if (disabled) {
@@ -727,11 +789,15 @@ class ChatSetupExtensionUrlHandler implements IExtensionUrlHandlerOverride {
 	) { }
 
 	canHandleURL(url: URI): boolean {
+		consoleObservableLogger.debug(`>>> Entering canHandleURL(url=${url})`);
+		consoleObservableLogger.debug(`<<< Exiting canHandleURL(url=${url})`);
 		return url.scheme === this.productService.urlProtocol && equalsIgnoreCase(url.authority, defaultChat.chatExtensionId);
 	}
 
 	async handleURL(url: URI): Promise<boolean> {
 		if (url.path === '/upgrade-success') {
+			consoleObservableLogger.debug(`>>> Entering handleURL(url=${url})`);
+			consoleObservableLogger.debug(`<<< Exiting handleURL(url=${url})`);
 			return this._handleUpgradeSuccess();
 		}
 
@@ -739,7 +805,9 @@ class ChatSetupExtensionUrlHandler implements IExtensionUrlHandlerOverride {
 		this.telemetryService.publicLog2<WorkbenchActionExecutedEvent, WorkbenchActionExecutedClassification>('workbenchActionExecuted', { id: CHAT_SETUP_ACTION_ID, from: 'url', detail: params.get('referrer') ?? undefined });
 
 		const agentParam = params.get('agent') ?? params.get('mode');
+		consoleObservableLogger.debug(`handleURL(url=${url}): agentParam → ${agentParam}`);
 		const inputParam = params.get('prompt');
+		consoleObservableLogger.debug(`handleURL(url=${url}): inputParam → ${inputParam}`);
 		if (!agentParam && !inputParam) {
 			return false;
 		}
@@ -749,6 +817,7 @@ class ChatSetupExtensionUrlHandler implements IExtensionUrlHandlerOverride {
 	}
 
 	private async _handleUpgradeSuccess(): Promise<boolean> {
+		consoleObservableLogger.debug('>>> Entering _handleUpgradeSuccess()');
 		this.telemetryService.publicLog2<WorkbenchActionExecutedEvent, WorkbenchActionExecutedClassification>('workbenchActionExecuted', { id: 'workbench.action.chat.upgradePlan', from: 'redirect' });
 
 		// Refresh entitlements and tokens to pick up the new plan
@@ -766,6 +835,7 @@ class ChatSetupExtensionUrlHandler implements IExtensionUrlHandlerOverride {
 			autoDismissOnMessage: true,
 		});
 
+		consoleObservableLogger.debug('<<< Exiting _handleUpgradeSuccess()');
 		return true;
 	}
 }
@@ -797,10 +867,13 @@ export class ChatTeardownContribution extends Disposable implements IWorkbenchCo
 
 	private handleChatDisabled(fromEvent: boolean): void {
 		const chatDisabled = this.configurationService.inspect(ChatAIDisabledSettingId);
+		consoleObservableLogger.debug(`handleChatDisabled(fromEvent=${fromEvent}): chatDisabled → ${chatDisabled}`);
 		if (chatDisabled.value === true) {
+			consoleObservableLogger.debug(`>>> Entering handleChatDisabled(fromEvent=${fromEvent})`);
 			this.maybeEnableOrDisableExtension(typeof chatDisabled.workspaceValue === 'boolean' ? EnablementState.DisabledWorkspace : EnablementState.DisabledGlobally);
 			if (fromEvent) {
 				this.maybeHideAuxiliaryBar();
+			consoleObservableLogger.debug(`<<< Exiting handleChatDisabled(fromEvent=${fromEvent})`);
 			}
 		} else if (chatDisabled.value === false && fromEvent /* do not enable extensions unless its an explicit settings change */) {
 			this.maybeEnableOrDisableExtension(typeof chatDisabled.workspaceValue === 'boolean' ? EnablementState.EnabledWorkspace : EnablementState.EnabledGlobally);
@@ -811,10 +884,12 @@ export class ChatTeardownContribution extends Disposable implements IWorkbenchCo
 
 		// Configuration changes
 		this._register(this.configurationService.onDidChangeConfiguration(e => {
+			consoleObservableLogger.debug('>>> Entering registerListeners()');
 			if (!e.affectsConfiguration(ChatAIDisabledSettingId)) {
 				return;
 			}
 
+			consoleObservableLogger.debug('<<< Exiting registerListeners()');
 			this.handleChatDisabled(true);
 		}));
 
@@ -826,6 +901,7 @@ export class ChatTeardownContribution extends Disposable implements IWorkbenchCo
 			}
 
 			const defaultChatExtension = this.extensionsWorkbenchService.local.find(value => ExtensionIdentifier.equals(value.identifier.id, defaultChat.chatExtensionId));
+			consoleObservableLogger.debug(`registerListeners(): defaultChatExtension → ${defaultChatExtension}`);
 			if (defaultChatExtension?.local && this.extensionEnablementService.isEnabled(defaultChatExtension.local)) {
 				if (defaultChatExtension.enablementState === EnablementState.EnabledWorkspace) {
 					if (this.configurationService.inspect(ChatAIDisabledSettingId).workspaceValue === true) {
@@ -840,7 +916,10 @@ export class ChatTeardownContribution extends Disposable implements IWorkbenchCo
 
 	private async maybeEnableOrDisableExtension(state: EnablementState.EnabledGlobally | EnablementState.EnabledWorkspace | EnablementState.DisabledGlobally | EnablementState.DisabledWorkspace): Promise<void> {
 		const defaultChatExtension = this.extensionsWorkbenchService.local.find(value => ExtensionIdentifier.equals(value.identifier.id, defaultChat.chatExtensionId));
+		consoleObservableLogger.debug(`maybeEnableOrDisableExtension(state=${state}): defaultChatExtension → ${defaultChatExtension}`);
 		if (!defaultChatExtension?.local) {
+			consoleObservableLogger.debug(`>>> Entering maybeEnableOrDisableExtension(state=${state})`);
+			consoleObservableLogger.debug(`<<< Exiting maybeEnableOrDisableExtension(state=${state})`);
 			return;
 		}
 
@@ -864,7 +943,9 @@ export class ChatTeardownContribution extends Disposable implements IWorkbenchCo
 			(activeContainers.length === 0) ||  													// chat view is already gone but we know it was there before
 			(activeContainers.length === 1 && activeContainers.at(0)?.id === ChatViewContainerId) 	// chat view is the only view which is going to go away
 		) {
+			consoleObservableLogger.debug('>>> Entering maybeHideAuxiliaryBar()');
 			this.layoutService.setPartHidden(true, Parts.AUXILIARYBAR_PART); // hide if there are no views in the secondary sidebar
+			consoleObservableLogger.debug('<<< Exiting maybeHideAuxiliaryBar()');
 		}
 	}
 
@@ -917,21 +998,26 @@ class SignInTitleBarEntry extends BaseActionViewItem {
 		options: IBaseActionViewItemOptions,
 	) {
 		super(undefined, action, options);
+		consoleObservableLogger.debug(`>>> Entering constructor(action=${action},options=${options})`);
 	}
 
 	public override render(container: HTMLElement) {
+		consoleObservableLogger.debug(`>>> Entering render(container=${container})`);
 		super.render(container);
 
 		container.setAttribute('role', 'button');
 		container.setAttribute('aria-label', this.action.label);
 
 		const content = dom.append(container, dom.$('.update-indicator.prominent'));
+		consoleObservableLogger.debug(`render(container=${container}): content → ${content}`);
 		this.label = dom.append(content, dom.$('.indicator-label'));
 		this.label.textContent = this.action.label;
 	}
 
 	protected override updateLabel(): void {
 		if (this.label) {
+			consoleObservableLogger.debug('>>> Entering updateLabel()');
+			consoleObservableLogger.debug('<<< Exiting updateLabel()');
 			this.label.textContent = this.action.label;
 		}
 		if (this.element) {
@@ -941,7 +1027,9 @@ class SignInTitleBarEntry extends BaseActionViewItem {
 
 	protected override updateEnabled(): void {
 		if (this.element) {
+			consoleObservableLogger.debug('>>> Entering updateEnabled()');
 			this.element.classList.toggle('disabled', !this.action.enabled);
+			consoleObservableLogger.debug('<<< Exiting updateEnabled()');
 		}
 	}
 }

@@ -1,5 +1,7 @@
+this.logger = projectService?.logger ?? new NullLogger();
 export class Foo {
 	public foo(): void {
+	logger.debug('>>> Entering foo()');
 	}
 }
 

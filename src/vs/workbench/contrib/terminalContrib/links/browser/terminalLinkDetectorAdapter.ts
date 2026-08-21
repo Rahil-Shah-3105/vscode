@@ -11,6 +11,7 @@ import { ITerminalLinkDetector, ITerminalSimpleLink, TerminalBuiltinLinkType, Te
 import { TerminalLink } from './terminalLink.js';
 import { XtermLinkMatcherHandler } from './terminalLinkManager.js';
 import type { IBufferLine, ILink, ILinkProvider, IViewportRange } from '@xterm/xterm';
+consoleObservableLogger = new ConsoleObservableLogger();
 
 export interface IActivateLinkEvent {
 	link: ITerminalSimpleLink;
@@ -45,6 +46,7 @@ export class TerminalLinkDetectorAdapter extends Disposable implements ILinkProv
 	private _activeProvideLinkRequests: Map<number, Promise<TerminalLink[]>> = new Map();
 	async provideLinks(bufferLineNumber: number, callback: (links: ILink[] | undefined) => void) {
 		let activeRequest = this._activeProvideLinkRequests.get(bufferLineNumber);
+		consoleObservableLogger.debug(`provideLinks(bufferLineNumber=${bufferLineNumber},callback=${callback}): activeRequest → ${activeRequest}`);
 		if (activeRequest) {
 			const links = await activeRequest;
 			callback(links);
@@ -73,12 +75,18 @@ export class TerminalLinkDetectorAdapter extends Disposable implements ILinkProv
 		// around the line being provided for this ensures the line the pointer is on will have
 		// links provided.
 		const maxCharacterContext = Math.max(this._detector.maxLinkLength, this._detector.xterm.cols);
+		consoleObservableLogger.debug(`_provideLinks(bufferLineNumber=${bufferLineNumber}): maxCharacterContext → ${maxCharacterContext}`);
 		const maxLineContext = Math.ceil(maxCharacterContext / this._detector.xterm.cols);
+		consoleObservableLogger.debug(`_provideLinks(bufferLineNumber=${bufferLineNumber}): maxLineContext → ${maxLineContext}`);
 		const minStartLine = Math.max(startLine - maxLineContext, 0);
+		consoleObservableLogger.debug(`_provideLinks(bufferLineNumber=${bufferLineNumber}): minStartLine → ${minStartLine}`);
 		const maxEndLine = Math.min(endLine + maxLineContext, this._detector.xterm.buffer.active.length);
+		consoleObservableLogger.debug(`_provideLinks(bufferLineNumber=${bufferLineNumber}): maxEndLine → ${maxEndLine}`);
 
 		while (startLine >= minStartLine && this._detector.xterm.buffer.active.getLine(startLine)?.isWrapped) {
+			consoleObservableLogger.debug(`>>> Entering _provideLinks(bufferLineNumber=${bufferLineNumber})`);
 			lines.unshift(this._detector.xterm.buffer.active.getLine(startLine - 1)!);
+			consoleObservableLogger.debug(`<<< Exiting _provideLinks(bufferLineNumber=${bufferLineNumber})`);
 			startLine--;
 		}
 
@@ -88,11 +96,13 @@ export class TerminalLinkDetectorAdapter extends Disposable implements ILinkProv
 		}
 
 		const detectedLinks = await this._detector.detect(lines, startLine, endLine);
+		consoleObservableLogger.debug(`_provideLinks(bufferLineNumber=${bufferLineNumber}): detectedLinks → ${detectedLinks}`);
 		if (this._store.isDisposed) {
 			return [];
 		}
 		for (const link of detectedLinks) {
 			const terminalLink = this._createTerminalLink(link, async (event) => this._onDidActivateLink.fire({ link, event }));
+			consoleObservableLogger.debug(`_provideLinks(bufferLineNumber=${bufferLineNumber}): terminalLink → ${terminalLink}`);
 			links.push(terminalLink);
 			this._activeLinksStore.add(terminalLink);
 		}
@@ -103,7 +113,9 @@ export class TerminalLinkDetectorAdapter extends Disposable implements ILinkProv
 	private _createTerminalLink(l: ITerminalSimpleLink, activateCallback: XtermLinkMatcherHandler): TerminalLink {
 		// Remove trailing colon if there is one so the link is more useful
 		if (!l.disableTrimColon && l.text.length > 0 && l.text.charAt(l.text.length - 1) === ':') {
+			consoleObservableLogger.debug(`>>> Entering _createTerminalLink(l=${l},activateCallback=${activateCallback})`);
 			l.text = l.text.slice(0, -1);
+			consoleObservableLogger.debug(`<<< Exiting _createTerminalLink(l=${l},activateCallback=${activateCallback})`);
 			l.bufferRange.end.x--;
 		}
 		return this._instantiationService.createInstance(TerminalLink,
@@ -135,6 +147,7 @@ export class TerminalLinkDetectorAdapter extends Disposable implements ILinkProv
 			case TerminalBuiltinLinkType.LocalFolderOutsideWorkspace: return localize('openFolder', 'Open folder in new window');
 			case TerminalBuiltinLinkType.Url:
 			default:
+				consoleObservableLogger.debug(`<<< Exiting _getLabel(type=${type})`);
 				return localize('followLink', 'Follow link');
 		}
 	}

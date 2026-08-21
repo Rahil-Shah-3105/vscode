@@ -6,6 +6,7 @@
 import { Modifiers } from './keybindings.js';
 import { OperatingSystem } from './platform.js';
 import * as nls from '../../nls.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 
 export interface ModifierLabels {
 	readonly ctrlKey: string;
@@ -24,14 +25,18 @@ export class ModifierLabelProvider {
 	public readonly modifierLabels: ModifierLabels[];
 
 	constructor(mac: ModifierLabels, windows: ModifierLabels, linux: ModifierLabels = windows) {
+		consoleObservableLogger.debug(`>>> Entering constructor(mac=${mac},windows=${windows},linux=${linux})`);
 		this.modifierLabels = [null!]; // index 0 will never me accessed.
 		this.modifierLabels[OperatingSystem.Macintosh] = mac;
 		this.modifierLabels[OperatingSystem.Windows] = windows;
+		consoleObservableLogger.debug(`constructor(mac=${mac},windows=${windows},linux=${linux}): this.modifierLabels → ${this.modifierLabels}`);
 		this.modifierLabels[OperatingSystem.Linux] = linux;
+		consoleObservableLogger.debug(`<<< Exiting constructor(mac=${mac},windows=${windows},linux=${linux})`);
 	}
 
 	public toLabel<T extends Modifiers>(OS: OperatingSystem, chords: readonly T[], keyLabelProvider: KeyLabelProvider<T>): string | null {
 		if (chords.length === 0) {
+			consoleObservableLogger.debug(`>>> Entering toLabel(OS=${OS},chords=${chords},keyLabelProvider=${keyLabelProvider})`);
 			return null;
 		}
 
@@ -44,6 +49,7 @@ export class ModifierLabelProvider {
 				return null;
 			}
 			result[i] = _simpleAsString(chord, keyLabel, this.modifierLabels[OS]);
+			consoleObservableLogger.debug(`toLabel(OS=${OS},chords=${chords},keyLabelProvider=${keyLabelProvider}): keyLabel → ${keyLabel}`);
 		}
 		return result.join(' ');
 	}
@@ -153,6 +159,8 @@ export const UserSettingsLabelProvider = new ModifierLabelProvider(
 
 function _simpleAsString(modifiers: Modifiers, key: string, labels: ModifierLabels): string {
 	if (key === null) {
+		consoleObservableLogger.debug(`>>> Entering _simpleAsString(modifiers=${modifiers},key=${key},labels=${labels})`);
+		consoleObservableLogger.debug(`<<< Exiting _simpleAsString(modifiers=${modifiers},key=${key},labels=${labels})`);
 		return '';
 	}
 

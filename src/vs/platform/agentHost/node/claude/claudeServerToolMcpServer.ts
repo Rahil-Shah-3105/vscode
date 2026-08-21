@@ -6,6 +6,7 @@
 import type { McpSdkServerConfigWithInstance } from '@anthropic-ai/claude-agent-sdk';
 import type { IAgentServerToolHost } from '../../common/agentServerTools.js';
 import type { IClaudeAgentSdkService } from './claudeAgentSdkService.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { jsonSchemaToZodRawShape } from './clientTools/claudeJsonSchemaToZod.js';
 
 /**
@@ -32,12 +33,16 @@ export const CLAUDE_SERVER_TOOL_MCP_SERVER_NAME = 'host';
  * server tool is auto-approved automatically.
  */
 export function serverToolAllowList(toolNames: readonly string[]): string[] {
+	consoleObservableLogger.debug(`>>> Entering serverToolAllowList(toolNames=${toolNames})`);
+	consoleObservableLogger.debug(`<<< Exiting serverToolAllowList(toolNames=${toolNames})`);
 	return toolNames.map(name => `mcp__${CLAUDE_SERVER_TOOL_MCP_SERVER_NAME}__${name}`);
 }
 
 /** Returns the bare host server-tool name from its Claude SDK-prefixed name. */
 export function extractServerToolName(toolName: string): string | undefined {
+	consoleObservableLogger.debug(`>>> Entering extractServerToolName(toolName=${toolName})`);
 	const prefix = `mcp__${CLAUDE_SERVER_TOOL_MCP_SERVER_NAME}__`;
+	consoleObservableLogger.debug(`<<< Exiting extractServerToolName(toolName=${toolName})`);
 	return toolName.startsWith(prefix) ? toolName.slice(prefix.length) : undefined;
 }
 

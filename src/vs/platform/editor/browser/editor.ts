@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -20,6 +21,7 @@ export interface IOpenEditorOptions {
 
 export function registerOpenEditorListeners(element: HTMLElement, onOpenEditor: (options: IOpenEditorOptions) => void): IDisposable {
 	const disposables = new DisposableStore();
+	consoleObservableLogger.debug(`registerOpenEditorListeners(element=${element},onOpenEditor=${onOpenEditor}): disposables → ${disposables}`);
 
 	disposables.add(addDisposableListener(element, EventType.CLICK, e => {
 		if (e.detail === 2) {
@@ -38,6 +40,7 @@ export function registerOpenEditorListeners(element: HTMLElement, onOpenEditor: 
 
 	disposables.add(addDisposableListener(element, EventType.KEY_DOWN, e => {
 		const options = toOpenEditorOptions(new StandardKeyboardEvent(e));
+		consoleObservableLogger.debug(`registerOpenEditorListeners(element=${element},onOpenEditor=${onOpenEditor}): options → ${options}`);
 		if (!options) {
 			return;
 		}
@@ -54,6 +57,7 @@ export function toOpenEditorOptions(event: StandardKeyboardEvent): IOpenEditorOp
 export function toOpenEditorOptions(event: StandardMouseEvent | StandardKeyboardEvent): IOpenEditorOptions | undefined;
 export function toOpenEditorOptions(event: StandardMouseEvent | StandardKeyboardEvent, isDoubleClick?: boolean): IOpenEditorOptions | undefined {
 	if (event instanceof StandardKeyboardEvent) {
+		consoleObservableLogger.debug(`>>> Entering toOpenEditorOptions(event=${event},isDoubleClick=${isDoubleClick})`);
 		let preserveFocus: boolean | undefined = undefined;
 		if (event.equals(KeyCode.Enter) || (isMacintosh && event.equals(KeyMod.CtrlCmd | KeyCode.DownArrow))) {
 			preserveFocus = false;
@@ -65,6 +69,7 @@ export function toOpenEditorOptions(event: StandardMouseEvent | StandardKeyboard
 			return;
 		}
 
+		consoleObservableLogger.debug(`<<< Exiting toOpenEditorOptions(event=${event},isDoubleClick=${isDoubleClick})`);
 		return { editorOptions: { preserveFocus, pinned: !preserveFocus }, openToSide: false };
 	} else {
 		return { editorOptions: { preserveFocus: !isDoubleClick, pinned: isDoubleClick || event.middleButton }, openToSide: event.ctrlKey || event.metaKey || event.altKey };

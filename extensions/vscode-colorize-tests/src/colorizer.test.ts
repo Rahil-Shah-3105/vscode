@@ -6,12 +6,15 @@
 import * as assert from 'assert';
 import * as fs from 'fs';
 import 'mocha';
+import logger from "./utils/logger.js";
 import { join, normalize } from 'path';
 import { commands, Uri, workspace, ConfigurationTarget } from 'vscode';
 
 async function assertUnchangedTokens(fixturesPath: string, resultsPath: string, treeSitterResultsPath: string, fixture: string, done: any) {
+	logger.debug(`>>> Entering assertUnchangedTokens(fixturesPath=${fixturesPath},resultsPath=${resultsPath},treeSitterResultsPath=${treeSitterResultsPath},fixture=${fixture},done=${done})`);
 	const testFixurePath = join(fixturesPath, fixture);
 	const tokenizers = [{ command: '_workbench.captureSyntaxTokens', resultsPath }, { command: '_workbench.captureTreeSitterSyntaxTokens', resultsPath: treeSitterResultsPath }];
+	logger.debug(`assertUnchangedTokens(fixturesPath=${fixturesPath},resultsPath=${resultsPath},treeSitterResultsPath=${treeSitterResultsPath},fixture=${fixture},done=${done}): testFixurePath → ${testFixurePath}`);
 
 	try {
 		await Promise.all(tokenizers.map(async (tokenizer) => {
@@ -26,6 +29,7 @@ async function assertUnchangedTokens(fixturesPath: string, resultsPath: string, 
 				try {
 					assert.deepStrictEqual(data, previousData);
 				} catch (e) {
+					logger.error(`Exception in assertUnchangedTokens(fixturesPath=${fixturesPath},resultsPath=${resultsPath},treeSitterResultsPath=${treeSitterResultsPath},fixture=${fixture},done=${done}): ${(e as Error).message}`, e);
 					fs.writeFileSync(resultPath, JSON.stringify(data, null, '\t'), { flag: 'w' });
 					if (Array.isArray(data) && Array.isArray(previousData) && data.length === previousData.length) {
 						for (let i = 0; i < data.length; i++) {
@@ -47,12 +51,14 @@ async function assertUnchangedTokens(fixturesPath: string, resultsPath: string, 
 		done();
 	} catch (e) {
 		done(e);
+		logger.debug(`<<< Exiting assertUnchangedTokens(fixturesPath=${fixturesPath},resultsPath=${resultsPath},treeSitterResultsPath=${treeSitterResultsPath},fixture=${fixture},done=${done})`);
 	}
 }
 
 function hasThemeChange(d: any, p: any): boolean {
 	const keys = Object.keys(d);
 	for (const key of keys) {
+		logger.debug(`>>> Entering hasThemeChange(d=${d},p=${p})`);
 		if (d[key] !== p[key]) {
 			return true;
 		}
@@ -68,6 +74,7 @@ suite('colorization', () => {
 	let originalSettingValues: any[];
 
 	suiteSetup(async function () {
+		logger.debug(`>>> Entering suiteSetup(originalSettingValues=${originalSettingValues})`);
 		originalSettingValues = [
 			workspace.getConfiguration('editor.experimental').get('preferTreeSitter.typescript'),
 			workspace.getConfiguration('editor.experimental').get('preferTreeSitter.ini'),
@@ -80,6 +87,7 @@ suite('colorization', () => {
 		await workspace.getConfiguration('editor.experimental').update('preferTreeSitter.css', true, ConfigurationTarget.Global);
 	});
 	suiteTeardown(async function () {
+		logger.debug('>>> Entering suiteTeardown()');
 		await workspace.getConfiguration('editor.experimental').update('preferTreeSitter.typescript', originalSettingValues[0], ConfigurationTarget.Global);
 		await workspace.getConfiguration('editor.experimental').update('preferTreeSitter.ini', originalSettingValues[1], ConfigurationTarget.Global);
 		await workspace.getConfiguration('editor.experimental').update('preferTreeSitter.regex', originalSettingValues[2], ConfigurationTarget.Global);
@@ -88,6 +96,7 @@ suite('colorization', () => {
 
 	for (const fixture of fs.readdirSync(fixturesPath)) {
 		test(`colorize: ${fixture}`, function (done) {
+			logger.debug('>>> Entering test()');
 			commands.executeCommand('workbench.action.closeAllEditors').then(() => {
 				assertUnchangedTokens(fixturesPath, resultsPath, treeSitterResultsPath, fixture, done);
 			});

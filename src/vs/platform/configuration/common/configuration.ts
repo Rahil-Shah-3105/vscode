@@ -7,6 +7,7 @@ import { assertNever } from '../../../base/common/assert.js';
 import { IStringDictionary } from '../../../base/common/collections.js';
 import { Event } from '../../../base/common/event.js';
 import * as types from '../../../base/common/types.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { URI, UriComponents } from '../../../base/common/uri.js';
 import { createDecorator } from '../../instantiation/common/instantiation.js';
 import { IWorkspaceFolder } from '../../workspace/common/workspace.js';
@@ -14,7 +15,9 @@ import { IWorkspaceFolder } from '../../workspace/common/workspace.js';
 export const IConfigurationService = createDecorator<IConfigurationService>('configurationService');
 
 export function isConfigurationOverrides(obj: unknown): obj is IConfigurationOverrides {
+	consoleObservableLogger.debug(`>>> Entering isConfigurationOverrides(obj=${obj})`);
 	const thing = obj as IConfigurationOverrides;
+	consoleObservableLogger.debug(`<<< Exiting isConfigurationOverrides(obj=${obj})`);
 	return thing
 		&& typeof thing === 'object'
 		&& (!thing.overrideIdentifier || typeof thing.overrideIdentifier === 'string')
@@ -27,7 +30,9 @@ export interface IConfigurationOverrides {
 }
 
 export function isConfigurationUpdateOverrides(obj: unknown): obj is IConfigurationUpdateOverrides {
+	consoleObservableLogger.debug(`>>> Entering isConfigurationUpdateOverrides(obj=${obj})`);
 	const thing = obj as IConfigurationUpdateOverrides | IConfigurationOverrides;
+	consoleObservableLogger.debug(`<<< Exiting isConfigurationUpdateOverrides(obj=${obj})`);
 	return thing
 		&& typeof thing === 'object'
 		&& (!(thing as IConfigurationUpdateOverrides).overrideIdentifiers || Array.isArray((thing as IConfigurationUpdateOverrides).overrideIdentifiers))
@@ -48,6 +53,7 @@ export const enum ConfigurationTarget {
 	MEMORY
 }
 export function ConfigurationTargetToString(configurationTarget: ConfigurationTarget) {
+	consoleObservableLogger.debug(`>>> Entering ConfigurationTargetToString(configurationTarget=${configurationTarget})`);
 	switch (configurationTarget) {
 		case ConfigurationTarget.APPLICATION: return 'APPLICATION';
 		case ConfigurationTarget.USER: return 'USER';
@@ -57,6 +63,7 @@ export function ConfigurationTargetToString(configurationTarget: ConfigurationTa
 		case ConfigurationTarget.WORKSPACE_FOLDER: return 'WORKSPACE_FOLDER';
 		case ConfigurationTarget.DEFAULT: return 'DEFAULT';
 		case ConfigurationTarget.MEMORY: return 'MEMORY';
+		consoleObservableLogger.debug(`<<< Exiting ConfigurationTargetToString(configurationTarget=${configurationTarget})`);
 	}
 }
 
@@ -238,6 +245,7 @@ export interface IConfigurationCompareResult {
 
 export function toValuesTree(properties: IStringDictionary<unknown>, conflictReporter: (message: string) => void): IStringDictionary<unknown> {
 	const root = Object.create(null);
+	consoleObservableLogger.warn(`toValuesTree(properties=${properties},conflictReporter=${conflictReporter}): root → ${root}`);
 
 	for (const key in properties) {
 		addToValueTree(root, key, properties[key], conflictReporter);
@@ -248,7 +256,9 @@ export function toValuesTree(properties: IStringDictionary<unknown>, conflictRep
 
 export function addToValueTree(settingsTreeRoot: IStringDictionary<unknown>, key: string, value: unknown, conflictReporter: (message: string) => void): void {
 	const segments = key.split('.');
+	consoleObservableLogger.debug(`addToValueTree(settingsTreeRoot=${settingsTreeRoot},key=${key},value=${value},conflictReporter=${conflictReporter}): segments → ${segments}`);
 	const last = segments.pop()!;
+	consoleObservableLogger.debug(`addToValueTree(settingsTreeRoot=${settingsTreeRoot},key=${key},value=${value},conflictReporter=${conflictReporter}): last → ${last}`);
 
 	let curr: IStringDictionary<unknown> = settingsTreeRoot;
 	for (let i = 0; i < segments.length; i++) {
@@ -257,6 +267,7 @@ export function addToValueTree(settingsTreeRoot: IStringDictionary<unknown>, key
 		switch (typeof obj) {
 			case 'undefined':
 				obj = curr[s] = Object.create(null);
+				consoleObservableLogger.debug(`addToValueTree(settingsTreeRoot=${settingsTreeRoot},key=${key},value=${value},conflictReporter=${conflictReporter}): obj → ${obj}`);
 				break;
 			case 'object':
 				if (obj === null) {
@@ -275,6 +286,7 @@ export function addToValueTree(settingsTreeRoot: IStringDictionary<unknown>, key
 		try {
 			(curr as IStringDictionary<unknown>)[last] = value; // workaround https://github.com/microsoft/vscode/issues/13606
 		} catch (e) {
+			consoleObservableLogger.error(`Exception in addToValueTree(settingsTreeRoot=${settingsTreeRoot},key=${key},value=${value},conflictReporter=${conflictReporter}): ${(e as Error).message}`, e);
 			conflictReporter(`Ignoring ${key} as ${segments.join('.')} is ${JSON.stringify(curr)}`);
 		}
 	} else {
@@ -283,17 +295,23 @@ export function addToValueTree(settingsTreeRoot: IStringDictionary<unknown>, key
 }
 
 export function removeFromValueTree(valueTree: IStringDictionary<unknown>, key: string): void {
+	consoleObservableLogger.debug(`>>> Entering removeFromValueTree(valueTree=${valueTree},key=${key})`);
 	const segments = key.split('.');
+	consoleObservableLogger.debug(`removeFromValueTree(valueTree=${valueTree},key=${key}): segments → ${segments}`);
 	doRemoveFromValueTree(valueTree, segments);
+	consoleObservableLogger.debug(`<<< Exiting removeFromValueTree(valueTree=${valueTree},key=${key})`);
 }
 
 function doRemoveFromValueTree(valueTree: IStringDictionary<unknown> | unknown, segments: string[]): void {
 	if (!valueTree) {
+		consoleObservableLogger.debug(`>>> Entering doRemoveFromValueTree(valueTree=${valueTree},segments=${segments})`);
+		consoleObservableLogger.debug(`<<< Exiting doRemoveFromValueTree(valueTree=${valueTree},segments=${segments})`);
 		return;
 	}
 
 	const valueTreeRecord = valueTree as IStringDictionary<unknown>;
 	const first = segments.shift()!;
+	consoleObservableLogger.debug(`doRemoveFromValueTree(valueTree=${valueTree},segments=${segments}): first → ${first}`);
 	if (segments.length === 0) {
 		// Reached last segment
 		delete valueTreeRecord[first];
@@ -320,11 +338,13 @@ export function getConfigurationValue<T>(config: IStringDictionary<unknown>, set
 	function accessSetting(config: IStringDictionary<unknown>, path: string[]): unknown {
 		let current: unknown = config;
 		for (const component of path) {
+			consoleObservableLogger.debug(`>>> Entering accessSetting(config=${config},path=${path})`);
 			if (typeof current !== 'object' || current === null) {
 				return undefined;
 			}
 			current = (current as IStringDictionary<unknown>)[component];
 		}
+		consoleObservableLogger.debug(`accessSetting(config=${config},path=${path}): current → ${current}`);
 		return current as T;
 	}
 
@@ -336,6 +356,7 @@ export function getConfigurationValue<T>(config: IStringDictionary<unknown>, set
 
 export function merge(base: IStringDictionary<unknown>, add: IStringDictionary<unknown>, overwrite: boolean): void {
 	Object.keys(add).forEach(key => {
+		consoleObservableLogger.debug(`>>> Entering merge(base=${base},add=${add},overwrite=${overwrite})`);
 		if (key !== '__proto__') {
 			if (key in base) {
 				if (types.isObject(base[key]) && types.isObject(add[key])) {
@@ -345,12 +366,15 @@ export function merge(base: IStringDictionary<unknown>, add: IStringDictionary<u
 				}
 			} else {
 				base[key] = add[key];
+				consoleObservableLogger.debug(`<<< Exiting merge(base=${base},add=${add},overwrite=${overwrite})`);
 			}
 		}
 	});
 }
 
 export function getLanguageTagSettingPlainKey(settingKey: string) {
+	consoleObservableLogger.debug(`>>> Entering getLanguageTagSettingPlainKey(settingKey=${settingKey})`);
+	consoleObservableLogger.debug(`<<< Exiting getLanguageTagSettingPlainKey(settingKey=${settingKey})`);
 	return settingKey
 		.replace(/^\[/, '')
 		.replace(/]$/g, '')

@@ -5,10 +5,13 @@
 
 import * as semver from 'semver';
 import * as vscode from 'vscode';
+const logger = new Logger();
 
 
 export class API {
 	public static fromSimpleString(value: string): API {
+		logger.debug(`>>> Entering fromSimpleString(value=${value})`);
+		logger.debug(`<<< Exiting fromSimpleString(value=${value})`);
 		return new API(value, value, value);
 	}
 
@@ -34,7 +37,10 @@ export class API {
 
 	public static fromVersionString(versionString: string): API {
 		let version = semver.valid(versionString);
+		logger.debug(`fromVersionString(versionString=${versionString}): version → ${version}`);
 		if (!version) {
+			logger.debug(`>>> Entering fromVersionString(versionString=${versionString})`);
+			logger.debug(`<<< Exiting fromVersionString(versionString=${versionString})`);
 			return new API(vscode.l10n.t("invalid version"), '1.0.0', '1.0.0');
 		}
 
@@ -64,18 +70,26 @@ export class API {
 	) { }
 
 	public eq(other: API): boolean {
+		logger.debug(`>>> Entering eq(other=${other})`);
+		logger.debug(`<<< Exiting eq(other=${other})`);
 		return semver.eq(this.version, other.version);
 	}
 
 	public gte(other: API): boolean {
+		logger.debug(`>>> Entering gte(other=${other})`);
+		logger.debug(`<<< Exiting gte(other=${other})`);
 		return semver.gte(this.version, other.version);
 	}
 
 	public lt(other: API): boolean {
+		logger.debug(`>>> Entering lt(other=${other})`);
+		logger.debug(`<<< Exiting lt(other=${other})`);
 		return !this.gte(other);
 	}
 
 	public isYarnPnp(): boolean {
+		logger.debug('>>> Entering isYarnPnp()');
+		logger.debug('<<< Exiting isYarnPnp()');
 		return this.fullVersionString.includes('-sdk');
 	}
 }

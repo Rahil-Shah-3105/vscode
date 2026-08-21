@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -79,6 +80,8 @@ export class NullAgentEditAttributionService implements IAgentEditAttributionSer
 	setEnabled(_enabled: boolean): void { }
 
 	async recordEdit(_edit: IAgentEditAttribution): Promise<IFileEditAttributionMarker | undefined> {
+		consoleObservableLogger.debug(`>>> Entering recordEdit(_edit=${_edit})`);
+		consoleObservableLogger.debug(`<<< Exiting recordEdit(_edit=${_edit})`);
 		return undefined;
 	}
 
@@ -139,6 +142,7 @@ export function getFileEditAttributionMarker(content: ToolResultFileEditContent)
 		!Number.isSafeInteger(marker.sequence) ||
 		marker.sequence < 0
 	) {
+		consoleObservableLogger.debug(`>>> Entering getFileEditAttributionMarker(content=${content})`);
 		return undefined;
 	}
 	if (marker.status === 'skipped') {
@@ -157,6 +161,8 @@ export function getFileEditAttributionMarker(content: ToolResultFileEditContent)
 		typeof marker.afterDigest !== 'string' ||
 		(marker.source !== undefined && !isFileEditAttributionSource(marker.source))
 	) {
+		consoleObservableLogger.debug(`>>> Entering isFileEditAttributionSource(source=${source})`);
+		consoleObservableLogger.debug(`<<< Exiting isFileEditAttributionSource(source=${source})`);
 		return undefined;
 	}
 	return marker;
@@ -174,10 +180,14 @@ function isFileEditAttributionSource(source: unknown): source is IFileEditAttrib
 }
 
 export function createFileEditContentDigest(content: string): string {
+	consoleObservableLogger.debug(`>>> Entering createFileEditContentDigest(content=${content})`);
+	consoleObservableLogger.debug(`<<< Exiting createFileEditContentDigest(content=${content})`);
 	return `${content.length}:${stringHash(content, 0)}:${stringHash(content, 5381)}`;
 }
 
 export function buildPrepareEditAttributionResource(params: IPrepareEditAttributionFlushParams): URI {
+	consoleObservableLogger.debug(`>>> Entering buildPrepareEditAttributionResource(params=${params})`);
+	consoleObservableLogger.debug(`<<< Exiting buildPrepareEditAttributionResource(params=${params})`);
 	return buildEditAttributionResource('prepare', {
 		resource: params.resource.toString(),
 		trigger: params.trigger,
@@ -189,10 +199,14 @@ export function buildPrepareEditAttributionResource(params: IPrepareEditAttribut
 }
 
 export function buildCommitEditAttributionResource(params: ICommitEditAttributionFlushParams): URI {
+	consoleObservableLogger.debug(`>>> Entering buildCommitEditAttributionResource(params=${params})`);
+	consoleObservableLogger.debug(`<<< Exiting buildCommitEditAttributionResource(params=${params})`);
 	return buildEditAttributionResource('commit', params);
 }
 
 export function buildCancelEditAttributionResource(params: ICancelEditAttributionFlushParams): URI {
+	consoleObservableLogger.debug(`>>> Entering buildCancelEditAttributionResource(params=${params})`);
+	consoleObservableLogger.debug(`<<< Exiting buildCancelEditAttributionResource(params=${params})`);
 	return buildEditAttributionResource('cancel', params);
 }
 
@@ -203,9 +217,12 @@ export type EditAttributionResourceRequest =
 
 export function parseEditAttributionResource(resource: URI): EditAttributionResourceRequest | undefined {
 	if (resource.scheme !== EDIT_ATTRIBUTION_RESOURCE_SCHEME) {
+		consoleObservableLogger.debug(`>>> Entering parseEditAttributionResource(resource=${resource})`);
+		consoleObservableLogger.error(`Exception in parseEditAttributionResource(resource=${resource}): (no error binding)`);
 		return undefined;
 	}
 	const kind = resource.path.substring(1);
+	consoleObservableLogger.debug(`parseEditAttributionResource(resource=${resource}): kind → ${kind}`);
 	const payload = new URLSearchParams(resource.query).get('payload');
 	if (!payload) {
 		return undefined;
@@ -221,6 +238,7 @@ export function parseEditAttributionResource(resource: URI): EditAttributionReso
 			typeof value.flushToken === 'string' &&
 			typeof value.languageId === 'string'
 		) {
+			consoleObservableLogger.debug(`parseEditAttributionResource(resource=${resource}): value → ${value}`);
 			return {
 				kind,
 				params: {
@@ -251,14 +269,17 @@ export function parseEditAttributionResource(resource: URI): EditAttributionReso
 			};
 		}
 	} catch {
+	consoleObservableLogger.debug(`parseEditAttributionResource(resource=${resource}): payload → ${payload}`);
 		return undefined;
 	}
 	return undefined;
 }
 
 function buildEditAttributionResource(kind: EditAttributionResourceRequest['kind'], value: object): URI {
+	consoleObservableLogger.debug(`>>> Entering buildEditAttributionResource(kind=${kind},value=${value})`);
 	const params = new URLSearchParams();
 	params.set('payload', JSON.stringify(value));
+	consoleObservableLogger.debug(`<<< Exiting buildEditAttributionResource(kind=${kind},value=${value})`);
 	return URI.from({
 		scheme: EDIT_ATTRIBUTION_RESOURCE_SCHEME,
 		path: `/${kind}`,
@@ -267,5 +288,7 @@ function buildEditAttributionResource(kind: EditAttributionResourceRequest['kind
 }
 
 function isEditTelemetryTrigger(value: string | number | boolean | undefined): value is EditTelemetryTrigger {
+	consoleObservableLogger.debug(`>>> Entering isEditTelemetryTrigger(value=${value})`);
+	consoleObservableLogger.debug(`<<< Exiting isEditTelemetryTrigger(value=${value})`);
 	return value === '10hours' || value === 'hashChange' || value === 'branchChange' || value === 'closed' || value === 'time';
 }

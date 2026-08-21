@@ -5,6 +5,7 @@
 
 import { IEditorWhitespace, IPartialViewLinesViewportData, ILineHeightChangeAccessor, IViewWhitespaceViewportData, IWhitespaceChangeAccessor } from '../viewModel.js';
 import * as strings from '../../../base/common/strings.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { CustomLineHeightData, LineHeightsManager } from './lineHeights.js';
 
 interface IPendingChange { id: string; newAfterLineNumber: number; newHeight: number }
@@ -17,29 +18,40 @@ class PendingChanges {
 	private _removes: IPendingRemove[];
 
 	constructor() {
+		consoleObservableLogger.debug('>>> Entering constructor()');
 		this._hasPending = false;
 		this._inserts = [];
 		this._changes = [];
+		consoleObservableLogger.debug(`constructor(): this._hasPending → ${this._hasPending}`);
+		consoleObservableLogger.debug(`constructor(): this._inserts → ${this._inserts}`);
 		this._removes = [];
 	}
 
 	public insert(x: EditorWhitespace): void {
+		consoleObservableLogger.debug(`>>> Entering insert(x=${x})`);
 		this._hasPending = true;
 		this._inserts.push(x);
+		consoleObservableLogger.debug(`insert(x=${x}): this._hasPending → ${this._hasPending}`);
 	}
 
 	public change(x: IPendingChange): void {
+		consoleObservableLogger.debug(`>>> Entering change(x=${x})`);
 		this._hasPending = true;
 		this._changes.push(x);
+		consoleObservableLogger.debug(`change(x=${x}): this._hasPending → ${this._hasPending}`);
 	}
 
 	public remove(x: IPendingRemove): void {
+		consoleObservableLogger.debug(`>>> Entering remove(x=${x})`);
 		this._hasPending = true;
 		this._removes.push(x);
+		consoleObservableLogger.debug(`remove(x=${x}): this._hasPending → ${this._hasPending}`);
 	}
 
 	public commit(linesLayout: LinesLayout): void {
 		if (!this._hasPending) {
+			consoleObservableLogger.debug(`>>> Entering commit(linesLayout=${linesLayout})`);
+			consoleObservableLogger.debug(`<<< Exiting commit(linesLayout=${linesLayout})`);
 			return;
 		}
 
@@ -49,8 +61,10 @@ class PendingChanges {
 
 		this._hasPending = false;
 		this._inserts = [];
+		consoleObservableLogger.debug(`commit(linesLayout=${linesLayout}): this._hasPending → ${this._hasPending}`);
 		this._changes = [];
 		this._removes = [];
+		consoleObservableLogger.debug(`commit(linesLayout=${linesLayout}): this._inserts → ${this._inserts}`);
 
 		linesLayout._commitPendingChanges(inserts, changes, removes);
 	}
@@ -65,12 +79,16 @@ export class EditorWhitespace implements IEditorWhitespace {
 	public prefixSum: number;
 
 	constructor(id: string, afterLineNumber: number, ordinal: number, height: number, minWidth: number) {
+		consoleObservableLogger.debug(`>>> Entering constructor(id=${id},afterLineNumber=${afterLineNumber},ordinal=${ordinal},height=${height},minWidth=${minWidth})`);
 		this.id = id;
 		this.afterLineNumber = afterLineNumber;
+		consoleObservableLogger.debug(`constructor(id=${id},afterLineNumber=${afterLineNumber},ordinal=${ordinal},height=${height},minWidth=${minWidth}): id → ${id}`);
 		this.ordinal = ordinal;
 		this.height = height;
+		consoleObservableLogger.debug(`constructor(id=${id},afterLineNumber=${afterLineNumber},ordinal=${ordinal},height=${height},minWidth=${minWidth}): this.id → ${this.id}`);
 		this.minWidth = minWidth;
 		this.prefixSum = 0;
+		consoleObservableLogger.debug(`constructor(id=${id},afterLineNumber=${afterLineNumber},ordinal=${ordinal},height=${height},minWidth=${minWidth}): this.prefixSum → ${this.prefixSum}`);
 	}
 }
 
@@ -96,6 +114,7 @@ export class LinesLayout {
 	private _lineHeightsManager: LineHeightsManager;
 
 	constructor(lineCount: number, defaultLineHeight: number, paddingTop: number, paddingBottom: number, customLineHeightData: CustomLineHeightData[]) {
+		consoleObservableLogger.debug(`>>> Entering constructor(lineCount=${lineCount},defaultLineHeight=${defaultLineHeight},paddingTop=${paddingTop},paddingBottom=${paddingBottom},customLineHeightData=${customLineHeightData})`);
 		this._instanceId = strings.singleLetterHash(++LinesLayout.INSTANCE_COUNT);
 		this._pendingChanges = new PendingChanges();
 		this._lastWhitespaceId = 0;
@@ -103,8 +122,10 @@ export class LinesLayout {
 		this._prefixSumValidIndex = -1;
 		this._minWidth = -1; /* marker for not being computed */
 		this._lineCount = lineCount;
+		consoleObservableLogger.debug(`constructor(lineCount=${lineCount},defaultLineHeight=${defaultLineHeight},paddingTop=${paddingTop},paddingBottom=${paddingBottom},customLineHeightData=${customLineHeightData}): this._lastWhitespaceId → ${this._lastWhitespaceId}`);
 		this._paddingTop = paddingTop;
 		this._paddingBottom = paddingBottom;
+		consoleObservableLogger.debug(`constructor(lineCount=${lineCount},defaultLineHeight=${defaultLineHeight},paddingTop=${paddingTop},paddingBottom=${paddingBottom},customLineHeightData=${customLineHeightData}): this._arr → ${this._arr}`);
 		this._lineHeightsManager = new LineHeightsManager(defaultLineHeight, customLineHeightData);
 	}
 
@@ -115,10 +136,13 @@ export class LinesLayout {
 	public static findInsertionIndex(arr: EditorWhitespace[], afterLineNumber: number, ordinal: number): number {
 		let low = 0;
 		let high = arr.length;
+		consoleObservableLogger.debug(`findInsertionIndex(arr=${arr},afterLineNumber=${afterLineNumber},ordinal=${ordinal}): high → ${high}`);
 
 		while (low < high) {
+			consoleObservableLogger.debug(`>>> Entering findInsertionIndex(arr=${arr},afterLineNumber=${afterLineNumber},ordinal=${ordinal})`);
 			const mid = ((low + high) >>> 1);
 
+			consoleObservableLogger.debug(`findInsertionIndex(arr=${arr},afterLineNumber=${afterLineNumber},ordinal=${ordinal}): mid → ${mid}`);
 			if (afterLineNumber === arr[mid].afterLineNumber) {
 				if (ordinal < arr[mid].ordinal) {
 					high = mid;
@@ -129,6 +153,7 @@ export class LinesLayout {
 				high = mid;
 			} else {
 				low = mid + 1;
+			consoleObservableLogger.debug(`<<< Exiting findInsertionIndex(arr=${arr},afterLineNumber=${afterLineNumber},ordinal=${ordinal})`);
 			}
 		}
 
@@ -139,15 +164,19 @@ export class LinesLayout {
 	 * Change the height of a line in pixels.
 	 */
 	public setDefaultLineHeight(lineHeight: number): void {
+		consoleObservableLogger.debug(`>>> Entering setDefaultLineHeight(lineHeight=${lineHeight})`);
 		this._lineHeightsManager.defaultLineHeight = lineHeight;
+		consoleObservableLogger.debug(`<<< Exiting setDefaultLineHeight(lineHeight=${lineHeight})`);
 	}
 
 	/**
 	 * Changes the padding used to calculate vertical offsets.
 	 */
 	public setPadding(paddingTop: number, paddingBottom: number): void {
+		consoleObservableLogger.debug(`>>> Entering setPadding(paddingTop=${paddingTop},paddingBottom=${paddingBottom})`);
 		this._paddingTop = paddingTop;
 		this._paddingBottom = paddingBottom;
+		consoleObservableLogger.debug(`setPadding(paddingTop=${paddingTop},paddingBottom=${paddingBottom}): this._paddingBottom → ${this._paddingBottom}`);
 	}
 
 	/**
@@ -156,12 +185,15 @@ export class LinesLayout {
 	 * @param lineCount New number of lines.
 	 */
 	public onFlushed(lineCount: number, customLineHeightData: CustomLineHeightData[]): void {
+		consoleObservableLogger.debug(`>>> Entering onFlushed(lineCount=${lineCount},customLineHeightData=${customLineHeightData})`);
 		this._lineCount = lineCount;
 		this._lineHeightsManager = new LineHeightsManager(this._lineHeightsManager.defaultLineHeight, customLineHeightData);
+		consoleObservableLogger.debug(`<<< Exiting onFlushed(lineCount=${lineCount},customLineHeightData=${customLineHeightData})`);
 	}
 
 	public changeLineHeights(callback: (accessor: ILineHeightChangeAccessor) => void): boolean {
 		let hadAChange = false;
+		consoleObservableLogger.debug(`changeLineHeights(callback=${callback}): hadAChange → ${hadAChange}`);
 		const accessor: ILineHeightChangeAccessor = {
 			insertOrChangeCustomLineHeight: (decorationId: string, startLineNumber: number, endLineNumber: number, lineHeight: number): void => {
 				hadAChange = true;
@@ -178,6 +210,7 @@ export class LinesLayout {
 
 	public changeWhitespace(callback: (accessor: IWhitespaceChangeAccessor) => void): boolean {
 		let hadAChange = false;
+		consoleObservableLogger.debug(`changeWhitespace(callback=${callback}): hadAChange → ${hadAChange}`);
 		try {
 			const accessor: IWhitespaceChangeAccessor = {
 				insertWhitespace: (afterLineNumber: number, ordinal: number, heightInPx: number, minWidth: number): string => {
@@ -188,6 +221,7 @@ export class LinesLayout {
 					minWidth = minWidth | 0;
 					const id = this._instanceId + (++this._lastWhitespaceId);
 					this._pendingChanges.insert(new EditorWhitespace(id, afterLineNumber, ordinal, heightInPx, minWidth));
+					consoleObservableLogger.debug(`changeWhitespace(callback=${callback}): id → ${id}`);
 					return id;
 				},
 				changeOneWhitespace: (id: string, newAfterLineNumber: number, newHeight: number): void => {
@@ -210,9 +244,11 @@ export class LinesLayout {
 
 	public _commitPendingChanges(inserts: EditorWhitespace[], changes: IPendingChange[], removes: IPendingRemove[]): void {
 		if (inserts.length > 0 || removes.length > 0) {
+			consoleObservableLogger.debug(`>>> Entering _commitPendingChanges(inserts=${inserts},changes=${changes},removes=${removes})`);
 			this._minWidth = -1; /* marker for not being computed */
 		}
 
+		consoleObservableLogger.debug(`_commitPendingChanges(inserts=${inserts},changes=${changes},removes=${removes}): this._minWidth → ${this._minWidth}`);
 		if (inserts.length + changes.length + removes.length <= 1) {
 			// when only one thing happened, handle it "delicately"
 			for (const insert of inserts) {
@@ -234,16 +270,19 @@ export class LinesLayout {
 		// simply rebuild the entire datastructure
 
 		const toRemove = new Set<string>();
+		consoleObservableLogger.debug(`_commitPendingChanges(inserts=${inserts},changes=${changes},removes=${removes}): toRemove → ${toRemove}`);
 		for (const remove of removes) {
 			toRemove.add(remove.id);
 		}
 
 		const toChange = new Map<string, IPendingChange>();
+		consoleObservableLogger.debug(`_commitPendingChanges(inserts=${inserts},changes=${changes},removes=${removes}): toChange → ${toChange}`);
 		for (const change of changes) {
 			toChange.set(change.id, change);
 		}
 
 		const applyRemoveAndChange = (whitespaces: EditorWhitespace[]): EditorWhitespace[] => {
+			consoleObservableLogger.debug(`>>> Entering applyRemoveAndChange(whitespaces=${whitespaces})`);
 			const result: EditorWhitespace[] = [];
 			for (const whitespace of whitespaces) {
 				if (toRemove.has(whitespace.id)) {
@@ -256,10 +295,12 @@ export class LinesLayout {
 				}
 				result.push(whitespace);
 			}
+			consoleObservableLogger.debug(`<<< Exiting applyRemoveAndChange(whitespaces=${whitespaces})`);
 			return result;
 		};
 
 		const result = applyRemoveAndChange(this._arr).concat(applyRemoveAndChange(inserts));
+		consoleObservableLogger.debug(`_commitPendingChanges(inserts=${inserts},changes=${changes},removes=${removes}): result → ${result}`);
 		result.sort((a, b) => {
 			if (a.afterLineNumber === b.afterLineNumber) {
 				return a.ordinal - b.ordinal;
@@ -269,19 +310,25 @@ export class LinesLayout {
 
 		this._arr = result;
 		this._prefixSumValidIndex = -1;
+		consoleObservableLogger.debug(`_commitPendingChanges(inserts=${inserts},changes=${changes},removes=${removes}): this._arr → ${this._arr}`);
 	}
 
 	private _insertWhitespace(whitespace: EditorWhitespace): void {
+		consoleObservableLogger.debug(`>>> Entering _insertWhitespace(whitespace=${whitespace})`);
 		const insertIndex = LinesLayout.findInsertionIndex(this._arr, whitespace.afterLineNumber, whitespace.ordinal);
+		consoleObservableLogger.debug(`_insertWhitespace(whitespace=${whitespace}): insertIndex → ${insertIndex}`);
 		this._arr.splice(insertIndex, 0, whitespace);
 		this._prefixSumValidIndex = Math.min(this._prefixSumValidIndex, insertIndex - 1);
+		consoleObservableLogger.debug(`<<< Exiting _insertWhitespace(whitespace=${whitespace})`);
 	}
 
 	private _findWhitespaceIndex(id: string): number {
 		const arr = this._arr;
 		for (let i = 0, len = arr.length; i < len; i++) {
+			consoleObservableLogger.debug(`>>> Entering _findWhitespaceIndex(id=${id})`);
 			if (arr[i].id === id) {
 				return i;
+			consoleObservableLogger.debug(`<<< Exiting _findWhitespaceIndex(id=${id})`);
 			}
 		}
 		return -1;
@@ -290,6 +337,8 @@ export class LinesLayout {
 	private _changeOneWhitespace(id: string, newAfterLineNumber: number, newHeight: number): void {
 		const index = this._findWhitespaceIndex(id);
 		if (index === -1) {
+			consoleObservableLogger.debug(`>>> Entering _changeOneWhitespace(id=${id},newAfterLineNumber=${newAfterLineNumber},newHeight=${newHeight})`);
+			consoleObservableLogger.debug(`<<< Exiting _changeOneWhitespace(id=${id},newAfterLineNumber=${newAfterLineNumber},newHeight=${newHeight})`);
 			return;
 		}
 		if (this._arr[index].height !== newHeight) {
@@ -306,6 +355,7 @@ export class LinesLayout {
 			this._removeWhitespace(index);
 
 			whitespace.afterLineNumber = newAfterLineNumber;
+			consoleObservableLogger.debug(`_changeOneWhitespace(id=${id},newAfterLineNumber=${newAfterLineNumber},newHeight=${newHeight}): whitespace.afterLineNumber → ${whitespace.afterLineNumber}`);
 
 			// And add it again
 			this._insertWhitespace(whitespace);
@@ -313,8 +363,10 @@ export class LinesLayout {
 	}
 
 	private _removeWhitespace(removeIndex: number): void {
+		consoleObservableLogger.debug(`>>> Entering _removeWhitespace(removeIndex=${removeIndex})`);
 		this._arr.splice(removeIndex, 1);
 		this._prefixSumValidIndex = Math.min(this._prefixSumValidIndex, removeIndex - 1);
+		consoleObservableLogger.debug(`<<< Exiting _removeWhitespace(removeIndex=${removeIndex})`);
 	}
 
 	/**
@@ -329,6 +381,7 @@ export class LinesLayout {
 
 		this._lineCount -= (toLineNumber - fromLineNumber + 1);
 		for (let i = 0, len = this._arr.length; i < len; i++) {
+			consoleObservableLogger.debug(`>>> Entering onLinesDeleted(fromLineNumber=${fromLineNumber},toLineNumber=${toLineNumber})`);
 			const afterLineNumber = this._arr[i].afterLineNumber;
 
 			if (fromLineNumber <= afterLineNumber && afterLineNumber <= toLineNumber) {
@@ -339,6 +392,7 @@ export class LinesLayout {
 				// The line this whitespace was after has been moved up
 				//  => move whitespace up
 				this._arr[i].afterLineNumber -= (toLineNumber - fromLineNumber + 1);
+			consoleObservableLogger.debug(`<<< Exiting onLinesDeleted(fromLineNumber=${fromLineNumber},toLineNumber=${toLineNumber})`);
 			}
 		}
 		this._lineHeightsManager.onLinesDeleted(fromLineNumber, toLineNumber);
@@ -356,10 +410,12 @@ export class LinesLayout {
 
 		this._lineCount += (toLineNumber - fromLineNumber + 1);
 		for (let i = 0, len = this._arr.length; i < len; i++) {
+			consoleObservableLogger.debug(`>>> Entering onLinesInserted(fromLineNumber=${fromLineNumber},toLineNumber=${toLineNumber})`);
 			const afterLineNumber = this._arr[i].afterLineNumber;
 
 			if (fromLineNumber <= afterLineNumber) {
 				this._arr[i].afterLineNumber += (toLineNumber - fromLineNumber + 1);
+			consoleObservableLogger.debug(`<<< Exiting onLinesInserted(fromLineNumber=${fromLineNumber},toLineNumber=${toLineNumber})`);
 			}
 		}
 		this._lineHeightsManager.onLinesInserted(fromLineNumber, toLineNumber);
@@ -370,6 +426,8 @@ export class LinesLayout {
 	 */
 	public getWhitespacesTotalHeight(): number {
 		if (this._arr.length === 0) {
+			consoleObservableLogger.debug('>>> Entering getWhitespacesTotalHeight()');
+		consoleObservableLogger.debug('<<< Exiting getWhitespacesTotalHeight()');
 			return 0;
 		}
 		return this.getWhitespacesAccumulatedHeight(this._arr.length - 1);
@@ -386,8 +444,11 @@ export class LinesLayout {
 		index = index | 0;
 
 		let startIndex = Math.max(0, this._prefixSumValidIndex + 1);
+		consoleObservableLogger.debug(`getWhitespacesAccumulatedHeight(index=${index}): startIndex → ${startIndex}`);
 		if (startIndex === 0) {
+			consoleObservableLogger.debug(`>>> Entering getWhitespacesAccumulatedHeight(index=${index})`);
 			this._arr[0].prefixSum = this._arr[0].height;
+			consoleObservableLogger.debug(`<<< Exiting getWhitespacesAccumulatedHeight(index=${index})`);
 			startIndex++;
 		}
 
@@ -404,9 +465,13 @@ export class LinesLayout {
 	 * @return The sum of heights for all objects.
 	 */
 	public getLinesTotalHeight(): number {
+		consoleObservableLogger.debug('>>> Entering getLinesTotalHeight()');
 		const linesHeight = this._lineHeightsManager.getAccumulatedLineHeightsIncludingLineNumber(this._lineCount);
+		consoleObservableLogger.debug(`getLinesTotalHeight(): linesHeight → ${linesHeight}`);
 		const whitespacesHeight = this.getWhitespacesTotalHeight();
+		consoleObservableLogger.debug(`getLinesTotalHeight(): whitespacesHeight → ${whitespacesHeight}`);
 
+		consoleObservableLogger.debug('<<< Exiting getLinesTotalHeight()');
 		return linesHeight + whitespacesHeight + this._paddingTop + this._paddingBottom;
 	}
 
@@ -419,8 +484,11 @@ export class LinesLayout {
 		lineNumber = lineNumber | 0;
 
 		const lastWhitespaceBeforeLineNumber = this._findLastWhitespaceBeforeLineNumber(lineNumber);
+		consoleObservableLogger.debug(`getWhitespaceAccumulatedHeightBeforeLineNumber(lineNumber=${lineNumber}): lastWhitespaceBeforeLineNumber → ${lastWhitespaceBeforeLineNumber}`);
 
 		if (lastWhitespaceBeforeLineNumber === -1) {
+			consoleObservableLogger.debug(`>>> Entering getWhitespaceAccumulatedHeightBeforeLineNumber(lineNumber=${lineNumber})`);
+		consoleObservableLogger.debug(`<<< Exiting getWhitespaceAccumulatedHeightBeforeLineNumber(lineNumber=${lineNumber})`);
 			return 0;
 		}
 
@@ -433,13 +501,18 @@ export class LinesLayout {
 		// Find the whitespace before line number
 		const arr = this._arr;
 		let low = 0;
+		consoleObservableLogger.debug(`_findLastWhitespaceBeforeLineNumber(lineNumber=${lineNumber}): low → ${low}`);
 		let high = arr.length - 1;
 
 		while (low <= high) {
+			consoleObservableLogger.debug(`>>> Entering _findLastWhitespaceBeforeLineNumber(lineNumber=${lineNumber})`);
 			const delta = (high - low) | 0;
 			const halfDelta = (delta / 2) | 0;
+			consoleObservableLogger.debug(`_findLastWhitespaceBeforeLineNumber(lineNumber=${lineNumber}): delta → ${delta}`);
+			consoleObservableLogger.debug(`_findLastWhitespaceBeforeLineNumber(lineNumber=${lineNumber}): halfDelta → ${halfDelta}`);
 			const mid = (low + halfDelta) | 0;
 
+			consoleObservableLogger.debug(`_findLastWhitespaceBeforeLineNumber(lineNumber=${lineNumber}): mid → ${mid}`);
 			if (arr[mid].afterLineNumber < lineNumber) {
 				if (mid + 1 >= arr.length || arr[mid + 1].afterLineNumber >= lineNumber) {
 					return mid;
@@ -448,6 +521,7 @@ export class LinesLayout {
 				}
 			} else {
 				high = (mid - 1) | 0;
+			consoleObservableLogger.debug(`<<< Exiting _findLastWhitespaceBeforeLineNumber(lineNumber=${lineNumber})`);
 			}
 		}
 
@@ -458,9 +532,12 @@ export class LinesLayout {
 		lineNumber = lineNumber | 0;
 
 		const lastWhitespaceBeforeLineNumber = this._findLastWhitespaceBeforeLineNumber(lineNumber);
+		consoleObservableLogger.debug(`_findFirstWhitespaceAfterLineNumber(lineNumber=${lineNumber}): lastWhitespaceBeforeLineNumber → ${lastWhitespaceBeforeLineNumber}`);
 		const firstWhitespaceAfterLineNumber = lastWhitespaceBeforeLineNumber + 1;
 
 		if (firstWhitespaceAfterLineNumber < this._arr.length) {
+			consoleObservableLogger.debug(`>>> Entering _findFirstWhitespaceAfterLineNumber(lineNumber=${lineNumber})`);
+		consoleObservableLogger.debug(`<<< Exiting _findFirstWhitespaceAfterLineNumber(lineNumber=${lineNumber})`);
 			return firstWhitespaceAfterLineNumber;
 		}
 
@@ -472,8 +549,10 @@ export class LinesLayout {
 	 * @return The index of the first whitespace with `afterLineNumber` >= `lineNumber` or -1 if no whitespace is found.
 	 */
 	public getFirstWhitespaceIndexAfterLineNumber(lineNumber: number): number {
+		consoleObservableLogger.debug(`>>> Entering getFirstWhitespaceIndexAfterLineNumber(lineNumber=${lineNumber})`);
 		lineNumber = lineNumber | 0;
 
+		consoleObservableLogger.debug(`<<< Exiting getFirstWhitespaceIndexAfterLineNumber(lineNumber=${lineNumber})`);
 		return this._findFirstWhitespaceAfterLineNumber(lineNumber);
 	}
 
@@ -488,6 +567,8 @@ export class LinesLayout {
 
 		let previousLinesHeight: number;
 		if (lineNumber > 1) {
+			consoleObservableLogger.debug(`>>> Entering getVerticalOffsetForLineNumber(lineNumber=${lineNumber},includeViewZones=${includeViewZones})`);
+			consoleObservableLogger.debug(`<<< Exiting getVerticalOffsetForLineNumber(lineNumber=${lineNumber},includeViewZones=${includeViewZones})`);
 			previousLinesHeight = this._lineHeightsManager.getAccumulatedLineHeightsIncludingLineNumber(lineNumber - 1);
 		} else {
 			previousLinesHeight = 0;
@@ -495,10 +576,13 @@ export class LinesLayout {
 
 		const previousWhitespacesHeight = this.getWhitespaceAccumulatedHeightBeforeLineNumber(lineNumber - (includeViewZones ? 1 : 0));
 
+		consoleObservableLogger.debug(`getVerticalOffsetForLineNumber(lineNumber=${lineNumber},includeViewZones=${includeViewZones}): previousWhitespacesHeight → ${previousWhitespacesHeight}`);
 		return previousLinesHeight + previousWhitespacesHeight + this._paddingTop;
 	}
 
 	public getLineHeightForLineNumber(lineNumber: number): number {
+		consoleObservableLogger.debug(`>>> Entering getLineHeightForLineNumber(lineNumber=${lineNumber})`);
+		consoleObservableLogger.debug(`<<< Exiting getLineHeightForLineNumber(lineNumber=${lineNumber})`);
 		return this._lineHeightsManager.heightForLineNumber(lineNumber);
 	}
 
@@ -509,9 +593,13 @@ export class LinesLayout {
 	 * @return The sum of heights for all objects above `lineNumber`.
 	 */
 	public getVerticalOffsetAfterLineNumber(lineNumber: number, includeViewZones = false): number {
+		consoleObservableLogger.debug(`>>> Entering getVerticalOffsetAfterLineNumber(lineNumber=${lineNumber},includeViewZones=${includeViewZones})`);
 		lineNumber = lineNumber | 0;
 		const previousLinesHeight = this._lineHeightsManager.getAccumulatedLineHeightsIncludingLineNumber(lineNumber);
+		consoleObservableLogger.debug(`getVerticalOffsetAfterLineNumber(lineNumber=${lineNumber},includeViewZones=${includeViewZones}): previousLinesHeight → ${previousLinesHeight}`);
 		const previousWhitespacesHeight = this.getWhitespaceAccumulatedHeightBeforeLineNumber(lineNumber + (includeViewZones ? 1 : 0));
+		consoleObservableLogger.debug(`getVerticalOffsetAfterLineNumber(lineNumber=${lineNumber},includeViewZones=${includeViewZones}): previousWhitespacesHeight → ${previousWhitespacesHeight}`);
+		consoleObservableLogger.debug(`<<< Exiting getVerticalOffsetAfterLineNumber(lineNumber=${lineNumber},includeViewZones=${includeViewZones})`);
 		return previousLinesHeight + previousWhitespacesHeight + this._paddingTop;
 	}
 
@@ -519,6 +607,8 @@ export class LinesLayout {
 	 * Returns if there is any whitespace in the document.
 	 */
 	public hasWhitespace(): boolean {
+		consoleObservableLogger.debug('>>> Entering hasWhitespace()');
+		consoleObservableLogger.debug('<<< Exiting hasWhitespace()');
 		return this.getWhitespacesCount() > 0;
 	}
 
@@ -527,12 +617,15 @@ export class LinesLayout {
 	 */
 	public getWhitespaceMinWidth(): number {
 		if (this._minWidth === -1) {
+			consoleObservableLogger.debug('>>> Entering getWhitespaceMinWidth()');
 			let minWidth = 0;
 			for (let i = 0, len = this._arr.length; i < len; i++) {
 				minWidth = Math.max(minWidth, this._arr[i].minWidth);
 			}
 			this._minWidth = minWidth;
+			consoleObservableLogger.debug(`getWhitespaceMinWidth(): minWidth → ${minWidth}`);
 		}
+		consoleObservableLogger.debug(`getWhitespaceMinWidth(): this._minWidth → ${this._minWidth}`);
 		return this._minWidth;
 	}
 
@@ -540,12 +633,17 @@ export class LinesLayout {
 	 * Check if `verticalOffset` is below all lines.
 	 */
 	public isAfterLines(verticalOffset: number): boolean {
+		consoleObservableLogger.debug(`>>> Entering isAfterLines(verticalOffset=${verticalOffset})`);
 		const totalHeight = this.getLinesTotalHeight();
+		consoleObservableLogger.debug(`isAfterLines(verticalOffset=${verticalOffset}): totalHeight → ${totalHeight}`);
+		consoleObservableLogger.debug(`<<< Exiting isAfterLines(verticalOffset=${verticalOffset})`);
 		return verticalOffset > totalHeight;
 	}
 
 	public isInTopPadding(verticalOffset: number): boolean {
 		if (this._paddingTop === 0) {
+			consoleObservableLogger.debug(`>>> Entering isInTopPadding(verticalOffset=${verticalOffset})`);
+		consoleObservableLogger.debug(`<<< Exiting isInTopPadding(verticalOffset=${verticalOffset})`);
 			return false;
 		}
 		return (verticalOffset < this._paddingTop);
@@ -553,6 +651,8 @@ export class LinesLayout {
 
 	public isInBottomPadding(verticalOffset: number): boolean {
 		if (this._paddingBottom === 0) {
+			consoleObservableLogger.debug(`>>> Entering isInBottomPadding(verticalOffset=${verticalOffset})`);
+			consoleObservableLogger.debug(`<<< Exiting isInBottomPadding(verticalOffset=${verticalOffset})`);
 			return false;
 		}
 		const totalHeight = this.getLinesTotalHeight();
@@ -571,18 +671,25 @@ export class LinesLayout {
 		verticalOffset = verticalOffset | 0;
 
 		if (verticalOffset < 0) {
+			consoleObservableLogger.debug(`>>> Entering getLineNumberAtOrAfterVerticalOffset(verticalOffset=${verticalOffset})`);
+			consoleObservableLogger.debug(`<<< Exiting getLineNumberAtOrAfterVerticalOffset(verticalOffset=${verticalOffset})`);
 			return 1;
 		}
 
 		const linesCount = this._lineCount | 0;
 		let minLineNumber = 1;
+		consoleObservableLogger.debug(`getLineNumberAtOrAfterVerticalOffset(verticalOffset=${verticalOffset}): minLineNumber → ${minLineNumber}`);
 		let maxLineNumber = linesCount;
+		consoleObservableLogger.debug(`getLineNumberAtOrAfterVerticalOffset(verticalOffset=${verticalOffset}): maxLineNumber → ${maxLineNumber}`);
 
 		while (minLineNumber < maxLineNumber) {
 			const midLineNumber = ((minLineNumber + maxLineNumber) / 2) | 0;
+			consoleObservableLogger.debug(`getLineNumberAtOrAfterVerticalOffset(verticalOffset=${verticalOffset}): midLineNumber → ${midLineNumber}`);
 
 			const lineHeight = this.getLineHeightForLineNumber(midLineNumber);
+			consoleObservableLogger.debug(`getLineNumberAtOrAfterVerticalOffset(verticalOffset=${verticalOffset}): lineHeight → ${lineHeight}`);
 			const midLineNumberVerticalOffset = this.getVerticalOffsetForLineNumber(midLineNumber) | 0;
+			consoleObservableLogger.debug(`getLineNumberAtOrAfterVerticalOffset(verticalOffset=${verticalOffset}): midLineNumberVerticalOffset → ${midLineNumberVerticalOffset}`);
 
 			if (verticalOffset >= midLineNumberVerticalOffset + lineHeight) {
 				// vertical offset is after mid line number
@@ -617,19 +724,26 @@ export class LinesLayout {
 		// Find first line number
 		// We don't live in a perfect world, so the line number might start before or after verticalOffset1
 		const startLineNumber = this.getLineNumberAtOrAfterVerticalOffset(verticalOffset1) | 0;
+		consoleObservableLogger.debug(`getLinesViewportData(verticalOffset1=${verticalOffset1},verticalOffset2=${verticalOffset2}): startLineNumber → ${startLineNumber}`);
 		const startLineNumberVerticalOffset = this.getVerticalOffsetForLineNumber(startLineNumber) | 0;
+		consoleObservableLogger.debug(`getLinesViewportData(verticalOffset1=${verticalOffset1},verticalOffset2=${verticalOffset2}): startLineNumberVerticalOffset → ${startLineNumberVerticalOffset}`);
 
 		let endLineNumber = this._lineCount | 0;
+		consoleObservableLogger.debug(`getLinesViewportData(verticalOffset1=${verticalOffset1},verticalOffset2=${verticalOffset2}): endLineNumber → ${endLineNumber}`);
 
 		// Also keep track of what whitespace we've got
 		let whitespaceIndex = this.getFirstWhitespaceIndexAfterLineNumber(startLineNumber) | 0;
+		consoleObservableLogger.debug(`getLinesViewportData(verticalOffset1=${verticalOffset1},verticalOffset2=${verticalOffset2}): whitespaceIndex → ${whitespaceIndex}`);
 		const whitespaceCount = this.getWhitespacesCount() | 0;
+		consoleObservableLogger.debug(`getLinesViewportData(verticalOffset1=${verticalOffset1},verticalOffset2=${verticalOffset2}): whitespaceCount → ${whitespaceCount}`);
 		let currentWhitespaceHeight: number;
 		let currentWhitespaceAfterLineNumber: number;
 
 		if (whitespaceIndex === -1) {
+			consoleObservableLogger.debug(`>>> Entering getLinesViewportData(verticalOffset1=${verticalOffset1},verticalOffset2=${verticalOffset2})`);
 			whitespaceIndex = whitespaceCount;
 			currentWhitespaceAfterLineNumber = endLineNumber + 1;
+			consoleObservableLogger.debug(`<<< Exiting getLinesViewportData(verticalOffset1=${verticalOffset1},verticalOffset2=${verticalOffset2})`);
 			currentWhitespaceHeight = 0;
 		} else {
 			currentWhitespaceAfterLineNumber = this.getAfterLineNumberForWhitespaceIndex(whitespaceIndex) | 0;
@@ -642,6 +756,7 @@ export class LinesLayout {
 		// IE (all versions) cannot handle units above about 1,533,908 px, so every 500k pixels bring numbers down
 		const STEP_SIZE = 500000;
 		let bigNumbersDelta = 0;
+		consoleObservableLogger.debug(`getLinesViewportData(verticalOffset1=${verticalOffset1},verticalOffset2=${verticalOffset2}): bigNumbersDelta → ${bigNumbersDelta}`);
 		if (startLineNumberVerticalOffset >= STEP_SIZE) {
 			// Compute a delta that guarantees that lines are positioned at `lineHeight` increments
 			bigNumbersDelta = Math.floor(startLineNumberVerticalOffset / STEP_SIZE) * STEP_SIZE;
@@ -653,11 +768,14 @@ export class LinesLayout {
 		const linesOffsets: number[] = [];
 
 		const verticalCenter = verticalOffset1 + (verticalOffset2 - verticalOffset1) / 2;
+		consoleObservableLogger.debug(`getLinesViewportData(verticalOffset1=${verticalOffset1},verticalOffset2=${verticalOffset2}): verticalCenter → ${verticalCenter}`);
 		let centeredLineNumber = -1;
+		consoleObservableLogger.debug(`getLinesViewportData(verticalOffset1=${verticalOffset1},verticalOffset2=${verticalOffset2}): centeredLineNumber → ${centeredLineNumber}`);
 
 		// Figure out how far the lines go
 		for (let lineNumber = startLineNumber; lineNumber <= endLineNumber; lineNumber++) {
 			const lineHeight = this.getLineHeightForLineNumber(lineNumber);
+			consoleObservableLogger.debug(`getLinesViewportData(verticalOffset1=${verticalOffset1},verticalOffset2=${verticalOffset2}): lineHeight → ${lineHeight}`);
 			if (centeredLineNumber === -1) {
 				const currentLineTop = currentVerticalOffset;
 				const currentLineBottom = currentVerticalOffset + lineHeight;
@@ -700,6 +818,7 @@ export class LinesLayout {
 		}
 
 		const endLineNumberVerticalOffset = this.getVerticalOffsetForLineNumber(endLineNumber) | 0;
+		consoleObservableLogger.debug(`getLinesViewportData(verticalOffset1=${verticalOffset1},verticalOffset2=${verticalOffset2}): endLineNumberVerticalOffset → ${endLineNumberVerticalOffset}`);
 
 		let completelyVisibleStartLineNumber = startLineNumber;
 		let completelyVisibleEndLineNumber = endLineNumber;
@@ -711,6 +830,7 @@ export class LinesLayout {
 		}
 		if (completelyVisibleStartLineNumber < completelyVisibleEndLineNumber) {
 			const endLineHeight = this.getLineHeightForLineNumber(endLineNumber);
+			consoleObservableLogger.debug(`getLinesViewportData(verticalOffset1=${verticalOffset1},verticalOffset2=${verticalOffset2}): endLineHeight → ${endLineHeight}`);
 			if (endLineNumberVerticalOffset + endLineHeight > verticalOffset2) {
 				completelyVisibleEndLineNumber--;
 			}
@@ -732,9 +852,12 @@ export class LinesLayout {
 		whitespaceIndex = whitespaceIndex | 0;
 
 		const afterLineNumber = this.getAfterLineNumberForWhitespaceIndex(whitespaceIndex);
+		consoleObservableLogger.debug(`getVerticalOffsetForWhitespaceIndex(whitespaceIndex=${whitespaceIndex}): afterLineNumber → ${afterLineNumber}`);
 
 		let previousLinesHeight: number;
 		if (afterLineNumber >= 1) {
+			consoleObservableLogger.debug(`>>> Entering getVerticalOffsetForWhitespaceIndex(whitespaceIndex=${whitespaceIndex})`);
+			consoleObservableLogger.debug(`<<< Exiting getVerticalOffsetForWhitespaceIndex(whitespaceIndex=${whitespaceIndex})`);
 			previousLinesHeight = this._lineHeightsManager.getAccumulatedLineHeightsIncludingLineNumber(afterLineNumber);
 		} else {
 			previousLinesHeight = 0;
@@ -753,24 +876,33 @@ export class LinesLayout {
 		verticalOffset = verticalOffset | 0;
 
 		let minWhitespaceIndex = 0;
+		consoleObservableLogger.debug(`getWhitespaceIndexAtOrAfterVerticallOffset(verticalOffset=${verticalOffset}): minWhitespaceIndex → ${minWhitespaceIndex}`);
 		let maxWhitespaceIndex = this.getWhitespacesCount() - 1;
+		consoleObservableLogger.debug(`getWhitespaceIndexAtOrAfterVerticallOffset(verticalOffset=${verticalOffset}): maxWhitespaceIndex → ${maxWhitespaceIndex}`);
 
 		if (maxWhitespaceIndex < 0) {
+			consoleObservableLogger.debug(`>>> Entering getWhitespaceIndexAtOrAfterVerticallOffset(verticalOffset=${verticalOffset})`);
+			consoleObservableLogger.debug(`<<< Exiting getWhitespaceIndexAtOrAfterVerticallOffset(verticalOffset=${verticalOffset})`);
 			return -1;
 		}
 
 		// Special case: nothing to be found
 		const maxWhitespaceVerticalOffset = this.getVerticalOffsetForWhitespaceIndex(maxWhitespaceIndex);
+		consoleObservableLogger.debug(`getWhitespaceIndexAtOrAfterVerticallOffset(verticalOffset=${verticalOffset}): maxWhitespaceVerticalOffset → ${maxWhitespaceVerticalOffset}`);
 		const maxWhitespaceHeight = this.getHeightForWhitespaceIndex(maxWhitespaceIndex);
+		consoleObservableLogger.debug(`getWhitespaceIndexAtOrAfterVerticallOffset(verticalOffset=${verticalOffset}): maxWhitespaceHeight → ${maxWhitespaceHeight}`);
 		if (verticalOffset >= maxWhitespaceVerticalOffset + maxWhitespaceHeight) {
 			return -1;
 		}
 
 		while (minWhitespaceIndex < maxWhitespaceIndex) {
 			const midWhitespaceIndex = Math.floor((minWhitespaceIndex + maxWhitespaceIndex) / 2);
+			consoleObservableLogger.debug(`getWhitespaceIndexAtOrAfterVerticallOffset(verticalOffset=${verticalOffset}): midWhitespaceIndex → ${midWhitespaceIndex}`);
 
 			const midWhitespaceVerticalOffset = this.getVerticalOffsetForWhitespaceIndex(midWhitespaceIndex);
+			consoleObservableLogger.debug(`getWhitespaceIndexAtOrAfterVerticallOffset(verticalOffset=${verticalOffset}): midWhitespaceVerticalOffset → ${midWhitespaceVerticalOffset}`);
 			const midWhitespaceHeight = this.getHeightForWhitespaceIndex(midWhitespaceIndex);
+			consoleObservableLogger.debug(`getWhitespaceIndexAtOrAfterVerticallOffset(verticalOffset=${verticalOffset}): midWhitespaceHeight → ${midWhitespaceHeight}`);
 
 			if (verticalOffset >= midWhitespaceVerticalOffset + midWhitespaceHeight) {
 				// vertical offset is after whitespace
@@ -796,8 +928,11 @@ export class LinesLayout {
 		verticalOffset = verticalOffset | 0;
 
 		const candidateIndex = this.getWhitespaceIndexAtOrAfterVerticallOffset(verticalOffset);
+		consoleObservableLogger.debug(`getWhitespaceAtVerticalOffset(verticalOffset=${verticalOffset}): candidateIndex → ${candidateIndex}`);
 
 		if (candidateIndex < 0) {
+			consoleObservableLogger.debug(`>>> Entering getWhitespaceAtVerticalOffset(verticalOffset=${verticalOffset})`);
+			consoleObservableLogger.debug(`<<< Exiting getWhitespaceAtVerticalOffset(verticalOffset=${verticalOffset})`);
 			return null;
 		}
 
@@ -806,6 +941,7 @@ export class LinesLayout {
 		}
 
 		const candidateTop = this.getVerticalOffsetForWhitespaceIndex(candidateIndex);
+		consoleObservableLogger.debug(`getWhitespaceAtVerticalOffset(verticalOffset=${verticalOffset}): candidateTop → ${candidateTop}`);
 
 		if (candidateTop > verticalOffset) {
 			return null;
@@ -813,6 +949,7 @@ export class LinesLayout {
 
 		const candidateHeight = this.getHeightForWhitespaceIndex(candidateIndex);
 		const candidateId = this.getIdForWhitespaceIndex(candidateIndex);
+		consoleObservableLogger.debug(`getWhitespaceAtVerticalOffset(verticalOffset=${verticalOffset}): candidateHeight → ${candidateHeight}`);
 		const candidateAfterLineNumber = this.getAfterLineNumberForWhitespaceIndex(candidateIndex);
 
 		return {
@@ -835,16 +972,22 @@ export class LinesLayout {
 		verticalOffset2 = verticalOffset2 | 0;
 
 		const startIndex = this.getWhitespaceIndexAtOrAfterVerticallOffset(verticalOffset1);
+		consoleObservableLogger.debug(`getWhitespaceViewportData(verticalOffset1=${verticalOffset1},verticalOffset2=${verticalOffset2}): startIndex → ${startIndex}`);
 		const endIndex = this.getWhitespacesCount() - 1;
+		consoleObservableLogger.debug(`getWhitespaceViewportData(verticalOffset1=${verticalOffset1},verticalOffset2=${verticalOffset2}): endIndex → ${endIndex}`);
 
 		if (startIndex < 0) {
+			consoleObservableLogger.debug(`>>> Entering getWhitespaceViewportData(verticalOffset1=${verticalOffset1},verticalOffset2=${verticalOffset2})`);
+			consoleObservableLogger.debug(`<<< Exiting getWhitespaceViewportData(verticalOffset1=${verticalOffset1},verticalOffset2=${verticalOffset2})`);
 			return [];
 		}
 
 		const result: IViewWhitespaceViewportData[] = [];
 		for (let i = startIndex; i <= endIndex; i++) {
 			const top = this.getVerticalOffsetForWhitespaceIndex(i);
+			consoleObservableLogger.debug(`getWhitespaceViewportData(verticalOffset1=${verticalOffset1},verticalOffset2=${verticalOffset2}): top → ${top}`);
 			const height = this.getHeightForWhitespaceIndex(i);
+			consoleObservableLogger.debug(`getWhitespaceViewportData(verticalOffset1=${verticalOffset1},verticalOffset2=${verticalOffset2}): height → ${height}`);
 			if (top >= verticalOffset2) {
 				break;
 			}
@@ -864,6 +1007,8 @@ export class LinesLayout {
 	 * Get all whitespaces.
 	 */
 	public getWhitespaces(): IEditorWhitespace[] {
+		consoleObservableLogger.debug('>>> Entering getWhitespaces()');
+		consoleObservableLogger.debug('<<< Exiting getWhitespaces()');
 		return this._arr.slice(0);
 	}
 
@@ -871,6 +1016,8 @@ export class LinesLayout {
 	 * The number of whitespaces.
 	 */
 	public getWhitespacesCount(): number {
+		consoleObservableLogger.debug('>>> Entering getWhitespacesCount()');
+		consoleObservableLogger.debug('<<< Exiting getWhitespacesCount()');
 		return this._arr.length;
 	}
 
@@ -881,8 +1028,10 @@ export class LinesLayout {
 	 * @return `id` of whitespace at `index`.
 	 */
 	public getIdForWhitespaceIndex(index: number): string {
+		consoleObservableLogger.debug(`>>> Entering getIdForWhitespaceIndex(index=${index})`);
 		index = index | 0;
 
+		consoleObservableLogger.debug(`<<< Exiting getIdForWhitespaceIndex(index=${index})`);
 		return this._arr[index].id;
 	}
 
@@ -893,8 +1042,10 @@ export class LinesLayout {
 	 * @return `afterLineNumber` of whitespace at `index`.
 	 */
 	public getAfterLineNumberForWhitespaceIndex(index: number): number {
+		consoleObservableLogger.debug(`>>> Entering getAfterLineNumberForWhitespaceIndex(index=${index})`);
 		index = index | 0;
 
+		consoleObservableLogger.debug(`<<< Exiting getAfterLineNumberForWhitespaceIndex(index=${index})`);
 		return this._arr[index].afterLineNumber;
 	}
 
@@ -905,8 +1056,10 @@ export class LinesLayout {
 	 * @return `height` of whitespace at `index`.
 	 */
 	public getHeightForWhitespaceIndex(index: number): number {
+		consoleObservableLogger.debug(`>>> Entering getHeightForWhitespaceIndex(index=${index})`);
 		index = index | 0;
 
+		consoleObservableLogger.debug(`<<< Exiting getHeightForWhitespaceIndex(index=${index})`);
 		return this._arr[index].height;
 	}
 }

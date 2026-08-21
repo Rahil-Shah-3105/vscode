@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -33,8 +34,10 @@ export class MainThreadTimeline implements MainThreadTimelineShape {
 		const emitters = this._providerEmitters;
 		let onDidChange = emitters.get(provider.id);
 		if (onDidChange === undefined) {
+			consoleObservableLogger.debug(`>>> Entering $registerTimelineProvider(provider=${provider})`);
 			onDidChange = new Emitter<TimelineChangeEvent>();
 			emitters.set(provider.id, onDidChange);
+			consoleObservableLogger.debug(`$registerTimelineProvider(provider=${provider}): onDidChange → ${onDidChange}`);
 		}
 
 		this._timelineService.registerTimelineProvider({
@@ -44,23 +47,30 @@ export class MainThreadTimeline implements MainThreadTimelineShape {
 				return revive<Timeline>(await proxy.$getTimeline(provider.id, uri, options, token));
 			},
 			dispose() {
+				consoleObservableLogger.debug('>>> Entering dispose()');
 				emitters.delete(provider.id);
 				onDidChange?.dispose();
+				consoleObservableLogger.debug('<<< Exiting dispose()');
 			}
 		});
 	}
 
 	$unregisterTimelineProvider(id: string): void {
+		consoleObservableLogger.debug(`>>> Entering $unregisterTimelineProvider(id=${id})`);
 		this.logService.trace(`MainThreadTimeline#unregisterTimelineProvider: id=${id}`);
 
 		this._timelineService.unregisterTimelineProvider(id);
+		consoleObservableLogger.debug(`<<< Exiting $unregisterTimelineProvider(id=${id})`);
 	}
 
 	$emitTimelineChangeEvent(e: TimelineChangeEvent): void {
+		consoleObservableLogger.debug(`>>> Entering $emitTimelineChangeEvent(e=${e})`);
 		this.logService.trace(`MainThreadTimeline#emitChangeEvent: id=${e.id}, uri=${e.uri?.toString(true)}`);
 
 		const emitter = this._providerEmitters.get(e.id);
+		consoleObservableLogger.debug(`$emitTimelineChangeEvent(e=${e}): emitter → ${emitter}`);
 		emitter?.fire(e);
+		consoleObservableLogger.debug(`<<< Exiting $emitTimelineChangeEvent(e=${e})`);
 	}
 
 	dispose(): void {

@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 import '../colorPicker.css';
 import * as dom from '../../../../../base/browser/dom.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { Disposable } from '../../../../../base/common/lifecycle.js';
 import { localize } from '../../../../../nls.js';
 import { Emitter } from '../../../../../base/common/event.js';
@@ -21,18 +22,22 @@ export class CloseButton extends Disposable {
 
 	constructor(container: HTMLElement) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(container=${container})`);
 		this._button = document.createElement('div');
 		this._button.classList.add('close-button');
 		dom.append(container, this._button);
 
 		const innerDiv = document.createElement('div');
+		consoleObservableLogger.debug(`constructor(container=${container}): innerDiv → ${innerDiv}`);
 		innerDiv.classList.add('close-button-inner-div');
 		dom.append(this._button, innerDiv);
 
 		const closeButton = dom.append(innerDiv, $('.button' + ThemeIcon.asCSSSelector(registerIcon('color-picker-close', Codicon.close, localize('closeIcon', 'Icon to close the color picker')))));
+		consoleObservableLogger.debug(`constructor(container=${container}): closeButton → ${closeButton}`);
 		closeButton.classList.add('close-icon');
 		this._register(dom.addDisposableListener(this._button, dom.EventType.CLICK, () => {
 			this._onClicked.fire();
+			consoleObservableLogger.debug(`<<< Exiting constructor(container=${container})`);
 		}));
 	}
 }

@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -37,15 +38,20 @@ export class EditorFindAccessibilityHelp implements IAccessibleViewImplementatio
 	 * @returns The provider instance, or undefined if no active editor or find controller is found
 	 */
 	getProvider(accessor: ServicesAccessor) {
+		consoleObservableLogger.debug(`>>> Entering getProvider(accessor=${accessor})`);
 		const codeEditorService = accessor.get(ICodeEditorService);
 		const codeEditor = codeEditorService.getActiveCodeEditor() || codeEditorService.getFocusedCodeEditor();
+		consoleObservableLogger.debug(`getProvider(accessor=${accessor}): codeEditorService → ${codeEditorService}`);
+		consoleObservableLogger.debug(`getProvider(accessor=${accessor}): codeEditor → ${codeEditor}`);
 
 		if (!codeEditor) {
 			return;
 		}
 
 		const findController = CommonFindController.get(codeEditor);
+		consoleObservableLogger.debug(`getProvider(accessor=${accessor}): findController → ${findController}`);
 		if (!findController) {
+		consoleObservableLogger.debug(`<<< Exiting getProvider(accessor=${accessor})`);
 			return;
 		}
 
@@ -82,7 +88,9 @@ class EditorFindAccessibilityHelpProvider extends Disposable implements IAccessi
 	 * This handles focus restoration for any element (inputs, checkboxes, buttons) not just the text inputs.
 	 */
 	onClose(): void {
+		consoleObservableLogger.debug('>>> Entering onClose()');
 		this._findController.focusLastElement();
+		consoleObservableLogger.debug('<<< Exiting onClose()');
 	}
 
 	/**
@@ -114,6 +122,7 @@ class EditorFindAccessibilityHelpProvider extends Disposable implements IAccessi
 		const content: string[] = [];
 
 		if (isReplaceVisible) {
+			consoleObservableLogger.debug('>>> Entering provideContent()');
 			// ========== REPLACE MODE CONTENT ==========
 			content.push(localize('replace.header', "Accessibility Help: Editor Find and Replace"));
 			content.push(localize('replace.context', "You are in the Find and Replace dialog for the active editor. This dialog lets you locate text and replace it. The editor is a separate surface that shows each match and the surrounding context."));
@@ -218,6 +227,7 @@ class EditorFindAccessibilityHelpProvider extends Disposable implements IAccessi
 
 			content.push('');
 			content.push(localize('replace.closingHeader', "Closing:"));
+			consoleObservableLogger.debug('<<< Exiting provideContent()');
 			content.push(localize('replace.closingDesc', "Press Escape to close Find and Replace. Focus returns to the editor at the last replacement location, and your search and replace history is preserved."));
 		} else {
 			// ========== FIND-ONLY MODE CONTENT ==========

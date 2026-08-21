@@ -48,34 +48,47 @@ export class LastGhostText implements ICompletionsLastGhostText {
 	lastLineAcceptedLength: number | undefined; // Length of the last accepted line, used for partial acceptance
 
 	get position() {
+		ghostTextLogger.debug('>>> Entering position()');
+		ghostTextLogger.debug('<<< Exiting position()');
 		return this.#position;
 	}
 
 	get shownCompletions() {
+		ghostTextLogger.debug('>>> Entering shownCompletions()');
+		ghostTextLogger.debug('<<< Exiting shownCompletions()');
 		return this.#shownCompletions || [];
 	}
 
 	get uri() {
+		ghostTextLogger.debug('>>> Entering uri()');
+		ghostTextLogger.debug('<<< Exiting uri()');
 		return this.#uri;
 	}
 
 	resetState() {
+		ghostTextLogger.debug('>>> Entering resetState()');
 		this.#uri = undefined;
 		this.#position = undefined;
 		this.#shownCompletions = [];
 		this.resetPartialAcceptanceState();
+		ghostTextLogger.debug('<<< Exiting resetState()');
 	}
 
 	setState({ uri }: TextDocumentIdentifier, position: IPosition) {
+		ghostTextLogger.debug(`>>> Entering setState(uri=${uri},position=${position})`);
 		this.#uri = uri;
 		this.#position = position;
 		this.#shownCompletions = [];
+		ghostTextLogger.debug(`<<< Exiting setState(uri=${uri},position=${position})`);
 	}
 
 	resetPartialAcceptanceState() {
+		ghostTextLogger.debug('>>> Entering resetPartialAcceptanceState()');
 		this.partiallyAcceptedLength = 0;
 		this.totalLength = undefined;
 		this.linesLeft = undefined;
+		ghostTextLogger.debug(`resetPartialAcceptanceState(): this.partiallyAcceptedLength → ${this.partiallyAcceptedLength}`);
+		ghostTextLogger.debug(`resetPartialAcceptanceState(): linesLeft → ${linesLeft}`);
 		this.linesAccepted = 0;
 	}
 }
@@ -112,16 +125,20 @@ function computeRejectedCompletions<
 }
 
 export function rejectLastShown(accessor: ServicesAccessor, offset?: number) {
+	ghostTextLogger.debug(`>>> Entering rejectLastShown(accessor=${accessor},offset=${offset})`);
 	const last = accessor.get(ICompletionsLastGhostText);
 	if (!last.position || !last.uri) { return; }
+	ghostTextLogger.debug(`rejectLastShown(accessor=${accessor},offset=${offset}): last → ${last}`);
 	//The position has changed and we're not in typing-as-suggested flow
 	// so previously shown completions can be reported as rejected
 	const rejectedCompletions = computeRejectedCompletions(last);
+	ghostTextLogger.debug(`rejectLastShown(accessor=${accessor},offset=${offset}): rejectedCompletions → ${rejectedCompletions}`);
 	if (rejectedCompletions.length > 0) {
 		postRejectionTasks(accessor, 'ghostText', offset ?? rejectedCompletions[0].offset, last.uri, rejectedCompletions);
 	}
 	last.resetState();
 	last.resetPartialAcceptanceState();
+	ghostTextLogger.debug(`<<< Exiting rejectLastShown(accessor=${accessor},offset=${offset})`);
 }
 
 export function setLastShown(
@@ -148,8 +165,12 @@ export function setLastShown(
 }
 
 export function handleGhostTextShown(accessor: ServicesAccessor, cmp: CopilotCompletion) {
+	ghostTextLogger.debug(`>>> Entering handleGhostTextShown(accessor=${accessor},cmp=${cmp})`);
 	const logTarget = accessor.get(ICompletionsLogTargetService);
 	const last = accessor.get(ICompletionsLastGhostText);
+	ghostTextLogger.debug(`handleGhostTextShown(accessor=${accessor},cmp=${cmp}): logTarget → ${logTarget}`);
+	ghostTextLogger.debug(`handleGhostTextShown(accessor=${accessor},cmp=${cmp}): last → ${last}`);
+	ghostTextLogger.debug(`handleGhostTextShown(accessor=${accessor},cmp=${cmp}): last.index → ${last.index}`);
 	last.index = cmp.index;
 	if (!last.shownCompletions.find(c => c.index === cmp.index)) {
 		// Only update if .position is still at the position of the completion
@@ -168,7 +189,9 @@ export function handleGhostTextShown(accessor: ServicesAccessor, cmp: CopilotCom
 				`[${cmp.telemetry.properties.headerRequestId}] shown choiceIndex: ${cmp.telemetry.properties.choiceIndex}, fromCache ${fromCache}`
 			);
 			cmp.telemetry.measurements.compCharLen = cmp.displayText.length;
+			ghostTextLogger.debug(`handleGhostTextShown(accessor=${accessor},cmp=${cmp}): fromCache → ${fromCache}`);
 			telemetryShown(accessor, cmp);
+			ghostTextLogger.debug(`<<< Exiting handleGhostTextShown(accessor=${accessor},cmp=${cmp})`);
 		}
 	}
 }
@@ -178,8 +201,10 @@ export function handleGhostTextShown(accessor: ServicesAccessor, cmp: CopilotCom
  * VS Code tracks acceptance by lines and resets the accepted length per line.
  */
 function handleLineAcceptance(accessor: ServicesAccessor, cmp: CopilotCompletion, acceptedLength: number) {
+	ghostTextLogger.debug(`>>> Entering handleLineAcceptance(accessor=${accessor},cmp=${cmp},acceptedLength=${acceptedLength})`);
 	const last = accessor.get(ICompletionsLastGhostText);
 
+	ghostTextLogger.debug(`handleLineAcceptance(accessor=${accessor},cmp=${cmp},acceptedLength=${acceptedLength}): last → ${last}`);
 	// If this is the first acceptance, we need to initialize the linesLeft
 	if (last.linesLeft === undefined) {
 		last.linesAccepted = countLines(cmp.insertText.substring(0, acceptedLength));
@@ -187,16 +212,20 @@ function handleLineAcceptance(accessor: ServicesAccessor, cmp: CopilotCompletion
 	}
 
 	const linesLeft = countLines(cmp.displayText);
+	ghostTextLogger.debug(`handleLineAcceptance(accessor=${accessor},cmp=${cmp},acceptedLength=${acceptedLength}): linesLeft → ${linesLeft}`);
 
 	if (last.linesLeft > linesLeft) {
 		// If the number of lines left has decreased, we need to update the accepted lines count
 		// and reset the last line accepted length
 		last.linesAccepted += last.linesLeft - linesLeft;
 		last.lastLineAcceptedLength = last.partiallyAcceptedLength;
+		ghostTextLogger.debug(`handleLineAcceptance(accessor=${accessor},cmp=${cmp},acceptedLength=${acceptedLength}): last.lastLineAcceptedLength → ${last.lastLineAcceptedLength}`);
+		ghostTextLogger.debug(`handleLineAcceptance(accessor=${accessor},cmp=${cmp},acceptedLength=${acceptedLength}): last.linesLeft → ${last.linesLeft}`);
 		last.linesLeft = linesLeft;
 	}
 
 	last.partiallyAcceptedLength = (last.lastLineAcceptedLength || 0) + acceptedLength;
+	ghostTextLogger.debug(`<<< Exiting handleLineAcceptance(accessor=${accessor},cmp=${cmp},acceptedLength=${acceptedLength})`);
 }
 
 /**

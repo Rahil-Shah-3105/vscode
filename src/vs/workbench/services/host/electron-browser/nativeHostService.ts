@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -29,6 +30,7 @@ class WorkbenchNativeHostService extends NativeHostService {
 		@IMainProcessService mainProcessService: IMainProcessService
 	) {
 		super(environmentService.window.id, mainProcessService);
+		consoleObservableLogger.debug(`>>> Entering constructor(environmentService=${environmentService},mainProcessService=${mainProcessService})`);
 	}
 }
 
@@ -42,6 +44,7 @@ class WorkbenchHostService extends Disposable implements IHostService {
 		@IWorkbenchEnvironmentService private readonly environmentService: IWorkbenchEnvironmentService
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(nativeHostService=${nativeHostService},labelService=${labelService},environmentService=${environmentService})`);
 
 		this.onDidChangeFocus = Event.latch(
 			Event.any(
@@ -54,14 +57,17 @@ class WorkbenchHostService extends Disposable implements IHostService {
 		this.onDidChangeFullScreen = Event.filter(this.nativeHostService.onDidChangeWindowFullScreen, e => hasWindow(e.windowId), this._store);
 
 		this.registerListeners();
+		consoleObservableLogger.debug(`<<< Exiting constructor(nativeHostService=${nativeHostService},labelService=${labelService},environmentService=${environmentService})`);
 	}
 
 	private registerListeners(): void {
 
 		// Make sure to hide all OS toasts when the window gains focus
 		this._register(this.onDidChangeFocus(focus => {
+			consoleObservableLogger.debug('>>> Entering registerListeners()');
 			if (focus) {
 				this.clearToasts();
+				consoleObservableLogger.debug('<<< Exiting registerListeners()');
 			}
 		}));
 	}
@@ -78,6 +84,8 @@ class WorkbenchHostService extends Disposable implements IHostService {
 		const activeWindowId = await this.nativeHostService.getActiveWindowId();
 
 		if (typeof activeWindowId === 'undefined') {
+			consoleObservableLogger.debug('>>> Entering hadLastFocus()');
+		consoleObservableLogger.debug('<<< Exiting hadLastFocus()');
 			return false;
 		}
 
@@ -119,6 +127,8 @@ class WorkbenchHostService extends Disposable implements IHostService {
 	openWindow(toOpen: IWindowOpenable[], options?: IOpenWindowOptions): Promise<void>;
 	openWindow(arg1?: IOpenEmptyWindowOptions | IWindowOpenable[], arg2?: IOpenWindowOptions): Promise<void> {
 		if (Array.isArray(arg1)) {
+			consoleObservableLogger.debug(`>>> Entering openWindow(arg1=${arg1},arg2=${arg2})`);
+		consoleObservableLogger.debug(`<<< Exiting openWindow(arg1=${arg1},arg2=${arg2})`);
 			return this.doOpenWindow(arg1, arg2);
 		}
 
@@ -127,13 +137,16 @@ class WorkbenchHostService extends Disposable implements IHostService {
 
 	private doOpenWindow(toOpen: IWindowOpenable[], options?: IOpenWindowOptions): Promise<void> {
 		const remoteAuthority = this.environmentService.remoteAuthority;
+		consoleObservableLogger.debug(`doOpenWindow(toOpen=${toOpen},options=${options}): remoteAuthority → ${remoteAuthority}`);
 		if (remoteAuthority) {
+			consoleObservableLogger.debug(`>>> Entering doOpenWindow(toOpen=${toOpen},options=${options})`);
 			toOpen.forEach(openable => openable.label = openable.label || this.getRecentLabel(openable));
 
 			if (options?.remoteAuthority === undefined) {
 				// set the remoteAuthority of the window the request came from.
 				// It will be used when the input is neither file nor vscode-remote.
 				options = options ? { ...options, remoteAuthority } : { remoteAuthority };
+			consoleObservableLogger.debug(`<<< Exiting doOpenWindow(toOpen=${toOpen},options=${options})`);
 			}
 		}
 
@@ -142,6 +155,8 @@ class WorkbenchHostService extends Disposable implements IHostService {
 
 	private getRecentLabel(openable: IWindowOpenable): string {
 		if (isFolderToOpen(openable)) {
+			consoleObservableLogger.debug(`>>> Entering getRecentLabel(openable=${openable})`);
+			consoleObservableLogger.debug(`<<< Exiting getRecentLabel(openable=${openable})`);
 			return this.labelService.getWorkspaceLabel(openable.folderUri, { verbose: Verbosity.LONG });
 		}
 
@@ -155,6 +170,7 @@ class WorkbenchHostService extends Disposable implements IHostService {
 	private doOpenEmptyWindow(options?: IOpenEmptyWindowOptions): Promise<void> {
 		const remoteAuthority = this.environmentService.remoteAuthority;
 		if (!!remoteAuthority && options?.remoteAuthority === undefined) {
+			consoleObservableLogger.debug(`>>> Entering doOpenEmptyWindow(options=${options})`);
 			// set the remoteAuthority of the window the request came from
 			options = options ? { ...options, remoteAuthority } : { remoteAuthority };
 		}
@@ -162,11 +178,15 @@ class WorkbenchHostService extends Disposable implements IHostService {
 	}
 
 	toggleFullScreen(targetWindow: Window): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering toggleFullScreen(targetWindow=${targetWindow})`);
+		consoleObservableLogger.debug(`<<< Exiting toggleFullScreen(targetWindow=${targetWindow})`);
 		return this.nativeHostService.toggleFullScreen({ targetWindowId: isAuxiliaryWindow(targetWindow) ? targetWindow.vscodeWindowId : undefined });
 	}
 
 	async moveTop(targetWindow: Window): Promise<void> {
 		if (getWindowsCount() <= 1) {
+			consoleObservableLogger.debug(`>>> Entering moveTop(targetWindow=${targetWindow})`);
+		consoleObservableLogger.debug(`<<< Exiting moveTop(targetWindow=${targetWindow})`);
 			return; // does not apply when only one window is opened
 		}
 
@@ -174,10 +194,14 @@ class WorkbenchHostService extends Disposable implements IHostService {
 	}
 
 	async setWindowDimmed(targetWindow: Window, dimmed: boolean): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering setWindowDimmed(targetWindow=${targetWindow},dimmed=${dimmed})`);
+		consoleObservableLogger.debug(`<<< Exiting setWindowDimmed(targetWindow=${targetWindow},dimmed=${dimmed})`);
 		return this.nativeHostService.updateWindowControls({ dimmed, targetWindowId: getWindowId(targetWindow) });
 	}
 
 	getCursorScreenPoint(): Promise<{ readonly point: IPoint; readonly display: IRectangle }> {
+		consoleObservableLogger.debug('>>> Entering getCursorScreenPoint()');
+		consoleObservableLogger.debug('<<< Exiting getCursorScreenPoint()');
 		return this.nativeHostService.getCursorScreenPoint();
 	}
 
@@ -185,6 +209,8 @@ class WorkbenchHostService extends Disposable implements IHostService {
 	getWindows(options: { includeAuxiliaryWindows: false }): Promise<Array<IOpenedMainWindow>>;
 	getWindows(options: { includeAuxiliaryWindows: boolean }): Promise<Array<IOpenedMainWindow | IOpenedAuxiliaryWindow>> {
 		if (options.includeAuxiliaryWindows === false) {
+			consoleObservableLogger.debug(`>>> Entering getWindows(options=${options})`);
+		consoleObservableLogger.debug(`<<< Exiting getWindows(options=${options})`);
 			return this.nativeHostService.getWindows({ includeAuxiliaryWindows: false });
 		}
 
@@ -196,6 +222,8 @@ class WorkbenchHostService extends Disposable implements IHostService {
 	//#region Lifecycle
 
 	focus(targetWindow: Window, options?: { mode?: FocusMode }): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering focus(targetWindow=${targetWindow},options=${options})`);
+		consoleObservableLogger.debug(`<<< Exiting focus(targetWindow=${targetWindow},options=${options})`);
 		return this.nativeHostService.focusWindow({
 			mode: options?.mode,
 			targetWindowId: getWindowId(targetWindow)
@@ -203,18 +231,26 @@ class WorkbenchHostService extends Disposable implements IHostService {
 	}
 
 	restart(): Promise<void> {
+		consoleObservableLogger.debug('>>> Entering restart()');
+		consoleObservableLogger.debug('<<< Exiting restart()');
 		return this.nativeHostService.relaunch();
 	}
 
 	reload(options?: { disableExtensions?: boolean }): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering reload(options=${options})`);
+		consoleObservableLogger.debug(`<<< Exiting reload(options=${options})`);
 		return this.nativeHostService.reload(options);
 	}
 
 	close(): Promise<void> {
+		consoleObservableLogger.debug('>>> Entering close()');
+		consoleObservableLogger.debug('<<< Exiting close()');
 		return this.nativeHostService.closeWindow();
 	}
 
 	shutdown(): Promise<void> {
+		consoleObservableLogger.debug('>>> Entering shutdown()');
+		consoleObservableLogger.debug('<<< Exiting shutdown()');
 		return this.nativeHostService.quit();
 	}
 
@@ -227,6 +263,8 @@ class WorkbenchHostService extends Disposable implements IHostService {
 	//#region Screenshots
 
 	getScreenshot(rect?: IRectangle): Promise<VSBuffer | undefined> {
+		consoleObservableLogger.debug(`>>> Entering getScreenshot(rect=${rect})`);
+		consoleObservableLogger.debug(`<<< Exiting getScreenshot(rect=${rect})`);
 		return this.nativeHostService.getScreenshot(rect);
 	}
 
@@ -237,6 +275,8 @@ class WorkbenchHostService extends Disposable implements IHostService {
 	private _nativeWindowHandleCache = new Map<number, Promise<VSBuffer | undefined>>();
 	async getNativeWindowHandle(windowId: number): Promise<VSBuffer | undefined> {
 		if (!this._nativeWindowHandleCache.has(windowId)) {
+			consoleObservableLogger.debug(`>>> Entering getNativeWindowHandle(windowId=${windowId})`);
+			consoleObservableLogger.debug(`<<< Exiting getNativeWindowHandle(windowId=${windowId})`);
 			this._nativeWindowHandleCache.set(windowId, this.nativeHostService.getNativeWindowHandle(windowId));
 		}
 		return this._nativeWindowHandleCache.get(windowId)!;
@@ -270,9 +310,11 @@ class WorkbenchHostService extends Disposable implements IHostService {
 	}
 
 	private async clearToasts(): Promise<void> {
+		consoleObservableLogger.debug('>>> Entering clearToasts()');
 		await this.nativeHostService.clearToasts();
 
 		this.activeBrowserToasts.clearAndDisposeAll();
+		consoleObservableLogger.debug('<<< Exiting clearToasts()');
 	}
 
 	//#endregion

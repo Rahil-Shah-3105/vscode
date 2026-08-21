@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -21,17 +22,25 @@ import { CommandsRegistry } from '../../../../platform/commands/common/commands.
 
 export async function resizeImage(data: Uint8Array | string, mimeType?: string): Promise<Uint8Array> {
 	const isGif = mimeType === 'image/gif';
+	consoleObservableLogger.debug(`resizeImage(data=${data},mimeType=${mimeType}): isGif → ${isGif}`);
 
 	if (typeof data === 'string') {
+		consoleObservableLogger.debug(`>>> Entering resizeImage(data=${data},mimeType=${mimeType})`);
+		consoleObservableLogger.debug(`<<< Exiting resizeImage(data=${data},mimeType=${mimeType})`);
 		data = convertStringToUInt8Array(data);
 	}
 
+	consoleObservableLogger.debug(`resizeImage(data=${data},mimeType=${mimeType}): data → ${data}`);
 	return new Promise((resolve, reject) => {
 		const blob = new Blob([data as Uint8Array<ArrayBuffer>], { type: mimeType });
+		consoleObservableLogger.debug(`resizeImage(data=${data},mimeType=${mimeType}): blob → ${blob}`);
 		const img = new Image();
+		consoleObservableLogger.debug(`resizeImage(data=${data},mimeType=${mimeType}): img → ${img}`);
 		const url = URL.createObjectURL(blob);
+		consoleObservableLogger.debug(`resizeImage(data=${data},mimeType=${mimeType}): url → ${url}`);
 		img.src = url;
 
+		consoleObservableLogger.debug(`resizeImage(data=${data},mimeType=${mimeType}): img.src → ${img.src}`);
 		img.onload = () => {
 			URL.revokeObjectURL(url);
 			let { width, height } = img;
@@ -54,6 +63,8 @@ export async function resizeImage(data: Uint8Array | string, mimeType?: string):
 
 			const canvas = document.createElement('canvas');
 			canvas.width = width;
+			consoleObservableLogger.debug(`resizeImage(data=${data},mimeType=${mimeType}): canvas.width → ${canvas.width}`);
+			consoleObservableLogger.debug(`resizeImage(data=${data},mimeType=${mimeType}): canvas.height → ${canvas.height}`);
 			canvas.height = height;
 			const ctx = canvas.getContext('2d');
 			if (ctx) {
@@ -78,6 +89,7 @@ export async function resizeImage(data: Uint8Array | string, mimeType?: string):
 				reject(new Error('Failed to get canvas context'));
 			}
 		};
+			consoleObservableLogger.info(`resizeImage(data,mimeType)=${data},${mimeType}: database operation took ${Date.now() - startTime} ms`);
 		img.onerror = (error) => {
 			URL.revokeObjectURL(url);
 			reject(error);
@@ -99,9 +111,15 @@ export async function resizeImage(data: Uint8Array | string, mimeType?: string):
  */
 function createImageThumbnail(data: Uint8Array, maxSize: number): Promise<Blob | undefined> {
 	return new Promise((resolve) => {
+	consoleObservableLogger.debug(`>>> Entering createImageThumbnail(data=${data},maxSize=${maxSize})`);
 		const blob = new Blob([data as Uint8Array<ArrayBuffer>]);
+		consoleObservableLogger.debug(`<<< Exiting createImageThumbnail(data=${data},maxSize=${maxSize})`);
+		consoleObservableLogger.debug(`createImageThumbnail(data=${data},maxSize=${maxSize}): blob → ${blob}`);
 		const img = document.createElement('img');
 		const url = URL.createObjectURL(blob);
+		consoleObservableLogger.debug(`createImageThumbnail(data=${data},maxSize=${maxSize}): img → ${img}`);
+		consoleObservableLogger.debug(`createImageThumbnail(data=${data},maxSize=${maxSize}): url → ${url}`);
+		consoleObservableLogger.debug(`createImageThumbnail(data=${data},maxSize=${maxSize}): img.src → ${img.src}`);
 		img.src = url;
 
 		img.onload = () => {
@@ -113,6 +131,8 @@ function createImageThumbnail(data: Uint8Array, maxSize: number): Promise<Blob |
 
 			const canvas = document.createElement('canvas');
 			canvas.width = targetWidth;
+			consoleObservableLogger.debug(`createImageThumbnail(data=${data},maxSize=${maxSize}): canvas.width → ${canvas.width}`);
+			consoleObservableLogger.debug(`createImageThumbnail(data=${data},maxSize=${maxSize}): canvas.height → ${canvas.height}`);
 			canvas.height = targetHeight;
 			const ctx = canvas.getContext('2d');
 			if (!ctx) {
@@ -169,8 +189,12 @@ export function getOrCreateImageThumbnail(cacheKey: string, data: Uint8Array, ma
 	// Include the size and byte length so a reused id with different content or a
 	// different target size doesn't return a stale thumbnail.
 	const key = `${cacheKey}:${maxSize}:${data.byteLength}`;
+	consoleObservableLogger.warn(`getOrCreateImageThumbnail(cacheKey=${cacheKey},data=${data},maxSize=${maxSize}): key → ${key}`);
 	const cached = thumbnailCache.get(key);
+	consoleObservableLogger.debug(`getOrCreateImageThumbnail(cacheKey=${cacheKey},data=${data},maxSize=${maxSize}): cached → ${cached}`);
 	if (cached) {
+		consoleObservableLogger.debug(`>>> Entering getOrCreateImageThumbnail(cacheKey=${cacheKey},data=${data},maxSize=${maxSize})`);
+		consoleObservableLogger.debug(`<<< Exiting getOrCreateImageThumbnail(cacheKey=${cacheKey},data=${data},maxSize=${maxSize})`);
 		return cached;
 	}
 
@@ -189,6 +213,7 @@ export function getOrCreateImageThumbnail(cacheKey: string, data: Uint8Array, ma
 export function convertStringToUInt8Array(data: string): Uint8Array {
 	const base64Data = data.includes(',') ? data.split(',')[1] : data;
 	if (isValidBase64(base64Data)) {
+		consoleObservableLogger.debug(`>>> Entering convertStringToUInt8Array(data=${data})`);
 		return decodeBase64(base64Data).buffer;
 	}
 	return new TextEncoder().encode(data);
@@ -196,11 +221,16 @@ export function convertStringToUInt8Array(data: string): Uint8Array {
 
 // Only used for URLs
 export function convertUint8ArrayToString(data: Uint8Array): string {
+	consoleObservableLogger.debug(`>>> Entering convertUint8ArrayToString(data=${data})`);
 	try {
 		const decoder = new TextDecoder();
+		consoleObservableLogger.debug(`convertUint8ArrayToString(data=${data}): decoder → ${decoder}`);
 		const decodedString = decoder.decode(data);
+		consoleObservableLogger.debug(`convertUint8ArrayToString(data=${data}): decodedString → ${decodedString}`);
 		return decodedString;
 	} catch {
+		consoleObservableLogger.error(`Exception in convertUint8ArrayToString(data=${data}): (no error binding)`);
+		consoleObservableLogger.debug(`<<< Exiting convertUint8ArrayToString(data=${data})`);
 		return '';
 	}
 }
@@ -219,15 +249,22 @@ function isValidBase64(str: string): boolean {
 
 export async function createFileForMedia(fileService: IFileService, imagesFolder: URI, dataTransfer: Uint8Array, mimeType: string): Promise<URI | undefined> {
 	const exists = await fileService.exists(imagesFolder);
+	consoleObservableLogger.debug(`createFileForMedia(fileService=${fileService},imagesFolder=${imagesFolder},dataTransfer=${dataTransfer},mimeType=${mimeType}): exists → ${exists}`);
 	if (!exists) {
+		consoleObservableLogger.debug(`>>> Entering createFileForMedia(fileService=${fileService},imagesFolder=${imagesFolder},dataTransfer=${dataTransfer},mimeType=${mimeType})`);
+		consoleObservableLogger.debug(`<<< Exiting createFileForMedia(fileService=${fileService},imagesFolder=${imagesFolder},dataTransfer=${dataTransfer},mimeType=${mimeType})`);
 		await fileService.createFolder(imagesFolder);
 	}
 
 	const ext = mimeType.split('/')[1] || 'png';
+	consoleObservableLogger.debug(`createFileForMedia(fileService=${fileService},imagesFolder=${imagesFolder},dataTransfer=${dataTransfer},mimeType=${mimeType}): ext → ${ext}`);
 	const filename = `image-${Date.now()}.${ext}`;
+	consoleObservableLogger.debug(`createFileForMedia(fileService=${fileService},imagesFolder=${imagesFolder},dataTransfer=${dataTransfer},mimeType=${mimeType}): filename → ${filename}`);
 	const fileUri = joinPath(imagesFolder, filename);
+	consoleObservableLogger.debug(`createFileForMedia(fileService=${fileService},imagesFolder=${imagesFolder},dataTransfer=${dataTransfer},mimeType=${mimeType}): fileUri → ${fileUri}`);
 
 	const buffer = VSBuffer.wrap(dataTransfer);
+	consoleObservableLogger.debug(`createFileForMedia(fileService=${fileService},imagesFolder=${imagesFolder},dataTransfer=${dataTransfer},mimeType=${mimeType}): buffer → ${buffer}`);
 	await fileService.writeFile(fileUri, buffer);
 
 	return fileUri;
@@ -235,12 +272,17 @@ export async function createFileForMedia(fileService: IFileService, imagesFolder
 
 export async function cleanupOldImages(fileService: IFileService, logService: ILogService, imagesFolder: URI): Promise<void> {
 	const exists = await fileService.exists(imagesFolder);
+	consoleObservableLogger.debug(`cleanupOldImages(fileService=${fileService},logService=${logService},imagesFolder=${imagesFolder}): exists → ${exists}`);
 	if (!exists) {
+		consoleObservableLogger.debug(`>>> Entering cleanupOldImages(fileService=${fileService},logService=${logService},imagesFolder=${imagesFolder})`);
+		consoleObservableLogger.error(`Exception in cleanupOldImages(fileService=${fileService},logService=${logService},imagesFolder=${imagesFolder}): ${(err as Error).message}`, err);
+		consoleObservableLogger.debug(`<<< Exiting cleanupOldImages(fileService=${fileService},logService=${logService},imagesFolder=${imagesFolder})`);
 		return;
 	}
 
 	const duration = 7 * 24 * 60 * 60 * 1000; // 7 days
 	const files = await fileService.resolve(imagesFolder);
+	consoleObservableLogger.debug(`cleanupOldImages(fileService=${fileService},logService=${logService},imagesFolder=${imagesFolder}): files → ${files}`);
 	if (!files.children) {
 		return;
 	}
@@ -248,6 +290,7 @@ export async function cleanupOldImages(fileService: IFileService, logService: IL
 	await Promise.all(files.children.map(async (file) => {
 		try {
 			const timestamp = getTimestampFromFilename(file.name);
+			consoleObservableLogger.debug(`cleanupOldImages(fileService=${fileService},logService=${logService},imagesFolder=${imagesFolder}): timestamp → ${timestamp}`);
 			if (timestamp && (Date.now() - timestamp > duration)) {
 				await fileService.del(file.resource);
 			}
@@ -260,6 +303,7 @@ export async function cleanupOldImages(fileService: IFileService, logService: IL
 function getTimestampFromFilename(filename: string): number | undefined {
 	const match = filename.match(/image-(\d+)\./);
 	if (match) {
+		consoleObservableLogger.debug(`>>> Entering getTimestampFromFilename(filename=${filename})`);
 		return parseInt(match[1], 10);
 	}
 	return undefined;

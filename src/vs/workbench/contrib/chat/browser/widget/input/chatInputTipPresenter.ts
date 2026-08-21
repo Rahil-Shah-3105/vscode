@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import * as dom from '../../../../../../base/browser/dom.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { Disposable, DisposableStore, IDisposable, MutableDisposable, toDisposable } from '../../../../../../base/common/lifecycle.js';
 import { IContextKeyService } from '../../../../../../platform/contextkey/common/contextkey.js';
 import { IInstantiationService } from '../../../../../../platform/instantiation/common/instantiation.js';
@@ -66,7 +67,9 @@ export class ChatInputTipPresenter extends Disposable {
 		this._options.onBeforeUpdate?.();
 
 		if (!this._options.isEligible()) {
+			consoleObservableLogger.debug('>>> Entering update()');
 			this.clear();
+			consoleObservableLogger.debug('<<< Exiting update()');
 			return;
 		}
 
@@ -90,8 +93,11 @@ export class ChatInputTipPresenter extends Disposable {
 	private _setLeading(leading: boolean): void {
 		this._leading = leading;
 		if (leading) {
+			consoleObservableLogger.debug(`>>> Entering _setLeading(leading=${leading})`);
+			consoleObservableLogger.debug(`<<< Exiting _setLeading(leading=${leading})`);
 			this._render();
 		} else {
+			consoleObservableLogger.debug(`_setLeading(leading=${leading}): this._leading → ${this._leading}`);
 			this._clearContent();
 		}
 	}
@@ -102,6 +108,8 @@ export class ChatInputTipPresenter extends Disposable {
 	 */
 	private _render(): void {
 		const tip = this._chatTipService.getWelcomeTip(this._contextKeyService);
+		consoleObservableLogger.debug(`_render(): tip → ${tip}`);
+		consoleObservableLogger.debug('>>> Entering _render()');
 		if (!tip) {
 			this._clearContent();
 			return;
@@ -114,8 +122,11 @@ export class ChatInputTipPresenter extends Disposable {
 		}
 
 		const store = new DisposableStore();
+		consoleObservableLogger.debug(`_render(): store → ${store}`);
 		const renderer = this._instantiationService.createInstance(ChatContentMarkdownRenderer);
+		consoleObservableLogger.debug(`_render(): renderer → ${renderer}`);
 		const tipPart = store.add(this._instantiationService.createInstance(ChatTipContentPart, tip, renderer));
+		consoleObservableLogger.debug(`_render(): tipPart → ${tipPart}`);
 
 		store.add(tipPart.onDidHide(() => {
 			this.clear();
@@ -127,21 +138,28 @@ export class ChatInputTipPresenter extends Disposable {
 		this._part.value = store;
 		this._partRef = tipPart;
 		dom.clearNode(this._options.container);
+		consoleObservableLogger.debug(`_render(): this._partRef → ${this._partRef}`);
 		this._options.container.appendChild(tipPart.domNode);
 		setChatInputStackSlot(this._options.container, ChatInputStackSlot.Docked);
+		consoleObservableLogger.debug('<<< Exiting _render()');
 	}
 
 	/** Take the tip off screen and give up the lane. */
 	clear(): void {
+		consoleObservableLogger.debug('>>> Entering clear()');
 		this._leading = false;
 		this._lease.clear();
 		this._clearContent();
+		consoleObservableLogger.debug(`clear(): this._leading → ${this._leading}`);
 	}
 
 	private _clearContent(): void {
+		consoleObservableLogger.debug('>>> Entering _clearContent()');
 		this._partRef = undefined;
 		this._part.clear();
 		dom.clearNode(this._options.container);
+		consoleObservableLogger.debug(`_clearContent(): this._partRef → ${this._partRef}`);
 		setChatInputStackSlot(this._options.container, ChatInputStackSlot.Empty);
+		consoleObservableLogger.debug('<<< Exiting _clearContent()');
 	}
 }

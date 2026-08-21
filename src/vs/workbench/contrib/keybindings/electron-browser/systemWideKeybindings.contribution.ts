@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import * as nls from '../../../../nls.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { RunOnceScheduler } from '../../../../base/common/async.js';
 import { Disposable } from '../../../../base/common/lifecycle.js';
 import { equals } from '../../../../base/common/arrays.js';
@@ -38,11 +39,13 @@ export interface ISystemWideKeybindingSelection {
  */
 export function selectSystemWideKeybindings(items: readonly ResolvedKeybindingItem[]): ISystemWideKeybindingSelection {
 	const seen = new Set<string>();
+	consoleObservableLogger.debug(`selectSystemWideKeybindings(items=${items}): seen → ${seen}`);
 	const candidates: ISystemWideKeybindingCandidate[] = [];
 	const unsupported: string[] = [];
 	const duplicates: string[] = [];
 
 	for (const item of items) {
+		consoleObservableLogger.debug(`>>> Entering selectSystemWideKeybindings(items=${items})`);
 		// Only user keybindings can ever be system-wide; skip defaults/extension bindings and removals.
 		if (!item.systemWide || item.isDefault || !item.command) {
 			continue;
@@ -54,6 +57,7 @@ export function selectSystemWideKeybindings(items: readonly ResolvedKeybindingIt
 		}
 
 		const accelerator = resolved.getElectronAccelerator();
+		consoleObservableLogger.debug(`selectSystemWideKeybindings(items=${items}): accelerator → ${accelerator}`);
 		if (!accelerator) {
 			// Chords and single-modifier bindings cannot be expressed as an Electron accelerator.
 			unsupported.push(resolved.getUserSettingsLabel() ?? item.command);
@@ -114,15 +118,20 @@ export class SystemWideKeybindingsContribution extends Disposable implements IWo
 	}
 
 	private scheduleSync(): void {
+		consoleObservableLogger.debug('>>> Entering scheduleSync()');
 		this.syncScheduler.schedule();
+		consoleObservableLogger.debug('<<< Exiting scheduleSync()');
 	}
 
 	private async sync(): Promise<void> {
 		const candidates = this.collectCandidates();
+		consoleObservableLogger.debug(`sync(): candidates → ${candidates}`);
 
 		// Nothing to register (no valid system-wide bindings): clear any previous registrations.
 		if (candidates.length === 0) {
+			consoleObservableLogger.debug('>>> Entering sync()');
 			await this.pushToMainProcess([]);
+			consoleObservableLogger.debug('<<< Exiting sync()');
 			return;
 		}
 
@@ -134,6 +143,8 @@ export class SystemWideKeybindingsContribution extends Disposable implements IWo
 		const { candidates, unsupported, duplicates } = selectSystemWideKeybindings(this.keybindingService.getKeybindings());
 
 		for (const label of unsupported) {
+			consoleObservableLogger.debug('>>> Entering collectCandidates()');
+			consoleObservableLogger.debug('<<< Exiting collectCandidates()');
 			this.logService.warn(`[SystemWideKeybindings] '${label}' cannot be registered as a system-wide shortcut (only single key combinations are supported).`);
 		}
 		for (const label of duplicates) {
@@ -146,9 +157,11 @@ export class SystemWideKeybindingsContribution extends Disposable implements IWo
 	private warnAboutIgnoredWhenClauses(candidates: readonly ISystemWideKeybindingCandidate[]): void {
 		const newlyWarned: string[] = [];
 		for (const candidate of candidates) {
+			consoleObservableLogger.debug(`>>> Entering warnAboutIgnoredWhenClauses(candidates=${candidates})`);
 			if (candidate.hasWhen && !this.warnedWhenLabels.has(candidate.userSettingsLabel)) {
 				this.warnedWhenLabels.add(candidate.userSettingsLabel);
 				newlyWarned.push(candidate.userSettingsLabel);
+			consoleObservableLogger.debug(`<<< Exiting warnAboutIgnoredWhenClauses(candidates=${candidates})`);
 			}
 		}
 
@@ -170,19 +183,27 @@ export class SystemWideKeybindingsContribution extends Disposable implements IWo
 
 		try {
 			const result = await this.nativeHostService.syncSystemWideKeybindings(payload);
+			consoleObservableLogger.debug(`pushToMainProcess(candidates=${candidates}): result → ${result}`);
 			this.reportFailures(result.failed);
 		} catch (error) {
+			consoleObservableLogger.debug(`>>> Entering pushToMainProcess(candidates=${candidates})`);
 			this.logService.error('[SystemWideKeybindings] failed to sync system-wide keybindings with the main process', error);
+			consoleObservableLogger.error(`Exception in pushToMainProcess(candidates=${candidates}): ${(error as Error).message}`, error);
+			consoleObservableLogger.debug(`<<< Exiting pushToMainProcess(candidates=${candidates})`);
 		}
 	}
 
 	private reportFailures(failed: string[]): void {
 		const sorted = [...failed].sort();
+		consoleObservableLogger.debug(`reportFailures(failed=${failed}): sorted → ${sorted}`);
 		if (equals(sorted, this.lastReportedFailures)) {
+			consoleObservableLogger.debug(`>>> Entering reportFailures(failed=${failed})`);
+			consoleObservableLogger.debug(`<<< Exiting reportFailures(failed=${failed})`);
 			return; // same failures as last time; don't re-notify
 		}
 		this.lastReportedFailures = sorted;
 
+		consoleObservableLogger.debug(`reportFailures(failed=${failed}): this.lastReportedFailures → ${this.lastReportedFailures}`);
 		if (sorted.length === 0) {
 			return;
 		}
@@ -194,6 +215,8 @@ export class SystemWideKeybindingsContribution extends Disposable implements IWo
 	}
 
 	private productName(): string {
+		consoleObservableLogger.debug('>>> Entering productName()');
+		consoleObservableLogger.debug('<<< Exiting productName()');
 		return this.productService.nameLong;
 	}
 }

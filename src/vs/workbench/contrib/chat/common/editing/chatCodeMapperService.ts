@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -56,9 +57,11 @@ export class CodeMapperService implements ICodeMapperService {
 		this.providers.push(provider);
 		return {
 			dispose: () => {
+				consoleObservableLogger.debug(`>>> Entering registerCodeMapperProvider(handle=${handle},provider=${provider})`);
 				const index = this.providers.indexOf(provider);
 				if (index >= 0) {
 					this.providers.splice(index, 1);
+				consoleObservableLogger.debug(`<<< Exiting registerCodeMapperProvider(handle=${handle},provider=${provider})`);
 				}
 			}
 		};

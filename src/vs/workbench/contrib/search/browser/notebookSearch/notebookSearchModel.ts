@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -32,11 +33,16 @@ export class MatchInNotebook extends MatchImpl implements IMatchInNotebook {
 
 	constructor(private readonly _cellParent: ICellMatch, _fullPreviewLines: string[], _fullPreviewRange: ISearchRange, _documentRange: ISearchRange, webviewIndex?: number) {
 		super(_cellParent.parent, _fullPreviewLines, _fullPreviewRange, _documentRange, false);
+		consoleObservableLogger.debug(`>>> Entering constructor(ICellMatch=${ICellMatch},_fullPreviewLines=${_fullPreviewLines},_fullPreviewRange=${_fullPreviewRange},_documentRange=${_documentRange},webviewIndex=${webviewIndex})`);
 		this._id = MATCH_PREFIX + this._parent.resource.toString() + '>' + this._cellParent.cellIndex + (webviewIndex ? '_' + webviewIndex : '') + '_' + this.notebookMatchTypeString() + this._range + this.getMatchString();
 		this._webviewIndex = webviewIndex;
+		consoleObservableLogger.debug(`constructor(ICellMatch=${ICellMatch},_fullPreviewLines=${_fullPreviewLines},_fullPreviewRange=${_fullPreviewRange},_documentRange=${_documentRange},webviewIndex=${webviewIndex}): this._webviewIndex → ${this._webviewIndex}`);
+		consoleObservableLogger.debug(`<<< Exiting constructor(_parent=${_parent},_cell=${_cell},_cellIndex=${_cellIndex})`);
 	}
 
 	override parent(): INotebookFileInstanceMatch { // visible parent in search tree
+		consoleObservableLogger.debug('>>> Entering parent()');
+		consoleObservableLogger.debug('<<< Exiting parent()');
 		return this._cellParent.parent;
 	}
 
@@ -45,10 +51,14 @@ export class MatchInNotebook extends MatchImpl implements IMatchInNotebook {
 	}
 
 	private notebookMatchTypeString(): string {
+		consoleObservableLogger.debug('>>> Entering notebookMatchTypeString()');
+		consoleObservableLogger.debug('<<< Exiting notebookMatchTypeString()');
 		return this.isWebviewMatch() ? 'webview' : 'content';
 	}
 
 	public isWebviewMatch() {
+		consoleObservableLogger.debug('>>> Entering isWebviewMatch()');
+		consoleObservableLogger.debug('<<< Exiting isWebviewMatch()');
 		return this._webviewIndex !== undefined;
 	}
 
@@ -57,14 +67,20 @@ export class MatchInNotebook extends MatchImpl implements IMatchInNotebook {
 	}
 
 	get cellIndex() {
+		consoleObservableLogger.debug('>>> Entering cellIndex()');
+		consoleObservableLogger.debug('<<< Exiting cellIndex()');
 		return this._cellParent.cellIndex;
 	}
 
 	get webviewIndex() {
+		consoleObservableLogger.debug('>>> Entering webviewIndex()');
+		consoleObservableLogger.debug('<<< Exiting webviewIndex()');
 		return this._webviewIndex;
 	}
 
 	get cell() {
+		consoleObservableLogger.debug('>>> Entering cell()');
+		consoleObservableLogger.debug('<<< Exiting cell()');
 		return this._cellParent.cell;
 	}
 }
@@ -79,6 +95,7 @@ export class CellMatch implements ICellMatch {
 		private _cell: ICellViewModel | undefined,
 		private readonly _cellIndex: number,
 	) {
+	consoleObservableLogger.debug(`>>> Entering constructor(_parent=${_parent},_cell=${_cell},_cellIndex=${_cellIndex})`);
 
 		this._contentMatches = new Map<string, MatchInNotebook>();
 		this._webviewMatches = new Map<string, MatchInNotebook>();
@@ -86,6 +103,8 @@ export class CellMatch implements ICellMatch {
 	}
 
 	public hasCellViewModel() {
+		consoleObservableLogger.debug('>>> Entering hasCellViewModel()');
+		consoleObservableLogger.debug('<<< Exiting hasCellViewModel()');
 		return !(this._cell instanceof CellSearchModel);
 	}
 
@@ -94,6 +113,8 @@ export class CellMatch implements ICellMatch {
 	}
 
 	matches() {
+		consoleObservableLogger.debug('>>> Entering matches()');
+		consoleObservableLogger.debug('<<< Exiting matches()');
 		return [...this._contentMatches.values(), ... this._webviewMatches.values()];
 	}
 
@@ -107,6 +128,8 @@ export class CellMatch implements ICellMatch {
 
 	remove(matches: MatchInNotebook | MatchInNotebook[]): void {
 		if (!Array.isArray(matches)) {
+			consoleObservableLogger.debug(`>>> Entering remove(matches=${matches})`);
+			consoleObservableLogger.debug(`<<< Exiting remove(matches=${matches})`);
 			matches = [matches];
 		}
 		for (const match of matches) {
@@ -116,19 +139,24 @@ export class CellMatch implements ICellMatch {
 	}
 
 	clearAllMatches() {
+		consoleObservableLogger.debug('>>> Entering clearAllMatches()');
 		this._contentMatches.clear();
 		this._webviewMatches.clear();
+		consoleObservableLogger.debug('<<< Exiting clearAllMatches()');
 	}
 
 	addContentMatches(textSearchMatches: ITextSearchMatch[]) {
+		consoleObservableLogger.debug(`>>> Entering addContentMatches(textSearchMatches=${textSearchMatches})`);
 		const contentMatches = textSearchMatchesToNotebookMatches(textSearchMatches, this);
 		contentMatches.forEach((match) => {
 			this._contentMatches.set(match.id(), match);
 		});
 		this.addContext(textSearchMatches);
+		consoleObservableLogger.debug(`addContentMatches(textSearchMatches=${textSearchMatches}): contentMatches → ${contentMatches}`);
 	}
 
 	public addContext(textSearchMatches: ITextSearchMatch[]) {
+		consoleObservableLogger.debug(`>>> Entering addContext(textSearchMatches=${textSearchMatches})`);
 		if (!this.cell) {
 			// todo: get closed notebook results in search editor
 			return;
@@ -136,21 +164,28 @@ export class CellMatch implements ICellMatch {
 		this.cell.resolveTextModel().then((textModel) => {
 			const textResultsWithContext = getTextSearchMatchWithModelContext(textSearchMatches, textModel, this.parent.parent().query!);
 			const contexts = textResultsWithContext.filter((result => !resultIsMatch(result)) as ((a: any) => a is ITextSearchContext));
+			consoleObservableLogger.debug(`addContext(textSearchMatches=${textSearchMatches}): textResultsWithContext → ${textResultsWithContext}`);
 			contexts.map(context => ({ ...context, lineNumber: context.lineNumber + 1 }))
 				.forEach((context) => { this._context.set(context.lineNumber, context.text); });
 		});
+		consoleObservableLogger.debug(`<<< Exiting addContext(textSearchMatches=${textSearchMatches})`);
 	}
 
 	addWebviewMatches(textSearchMatches: ITextSearchMatch[]) {
+		consoleObservableLogger.debug(`>>> Entering addWebviewMatches(textSearchMatches=${textSearchMatches})`);
 		const webviewMatches = textSearchMatchesToNotebookMatches(textSearchMatches, this);
 		webviewMatches.forEach((match) => {
+			consoleObservableLogger.debug(`addWebviewMatches(textSearchMatches=${textSearchMatches}): webviewMatches → ${webviewMatches}`);
 			this._webviewMatches.set(match.id(), match);
 		});
+		consoleObservableLogger.debug(`<<< Exiting addWebviewMatches(textSearchMatches=${textSearchMatches})`);
 		// TODO: add webview results to context
 	}
 
 
 	setCellModel(cell: ICellViewModel) {
+		consoleObservableLogger.debug(`>>> Entering setCellModel(cell=${cell})`);
+		consoleObservableLogger.debug(`setCellModel(cell=${cell}): this._cell → ${this._cell}`);
 		this._cell = cell;
 	}
 
@@ -194,6 +229,7 @@ export class NotebookCompatibleFileMatch extends FileMatchImpl implements INoteb
 		@INotebookEditorService private readonly notebookEditorService: INotebookEditorService,
 	) {
 		super(_query, _previewOptions, _maxResults, _parent, rawMatch, _closestRoot, modelService, replaceService, labelService);
+		consoleObservableLogger.debug(`>>> Entering constructor(_query=${_query},_previewOptions=${_previewOptions},_maxResults=${_maxResults},_parent=${_parent},rawMatch=${rawMatch},_closestRoot=${_closestRoot},searchInstanceID=${searchInstanceID},modelService=${modelService},replaceService=${replaceService},labelService=${labelService},notebookEditorService=${notebookEditorService})`);
 		this._cellMatches = new Map<string, ICellMatch>();
 		this._notebookUpdateScheduler = this._register(new RunOnceScheduler(this.updateMatchesForEditorWidget.bind(this), 250));
 	}
@@ -207,31 +243,43 @@ export class NotebookCompatibleFileMatch extends FileMatchImpl implements INoteb
 	}
 
 	getCellMatch(cellID: string): ICellMatch | undefined {
+		consoleObservableLogger.debug(`>>> Entering getCellMatch(cellID=${cellID})`);
+		consoleObservableLogger.debug(`<<< Exiting getCellMatch(cellID=${cellID})`);
 		return this._cellMatches.get(cellID);
 	}
 
 	addCellMatch(rawCell: INotebookCellMatchNoModel | INotebookCellMatchWithModel) {
+		consoleObservableLogger.debug(`>>> Entering addCellMatch(rawCell=${rawCell})`);
 		const cellMatch = new CellMatch(this, isINotebookCellMatchWithModel(rawCell) ? rawCell.cell : undefined, rawCell.index);
 		this._cellMatches.set(cellMatch.id, cellMatch);
+		consoleObservableLogger.debug(`addCellMatch(rawCell=${rawCell}): cellMatch → ${cellMatch}`);
 		this.addWebviewMatchesToCell(cellMatch.id, rawCell.webviewResults);
 		this.addContentMatchesToCell(cellMatch.id, rawCell.contentResults);
+		consoleObservableLogger.debug(`<<< Exiting addCellMatch(rawCell=${rawCell})`);
 	}
 
 	addWebviewMatchesToCell(cellID: string, webviewMatches: ITextSearchMatch[]) {
+		consoleObservableLogger.debug(`>>> Entering addWebviewMatchesToCell(cellID=${cellID},webviewMatches=${webviewMatches})`);
 		const cellMatch = this.getCellMatch(cellID);
 		if (cellMatch !== undefined) {
+			consoleObservableLogger.debug(`addWebviewMatchesToCell(cellID=${cellID},webviewMatches=${webviewMatches}): cellMatch → ${cellMatch}`);
 			cellMatch.addWebviewMatches(webviewMatches);
+			consoleObservableLogger.debug(`<<< Exiting addWebviewMatchesToCell(cellID=${cellID},webviewMatches=${webviewMatches})`);
 		}
 	}
 
 	addContentMatchesToCell(cellID: string, contentMatches: ITextSearchMatch[]) {
+		consoleObservableLogger.debug(`>>> Entering addContentMatchesToCell(cellID=${cellID},contentMatches=${contentMatches})`);
 		const cellMatch = this.getCellMatch(cellID);
 		if (cellMatch !== undefined) {
+			consoleObservableLogger.debug(`addContentMatchesToCell(cellID=${cellID},contentMatches=${contentMatches}): cellMatch → ${cellMatch}`);
 			cellMatch.addContentMatches(contentMatches);
+			consoleObservableLogger.debug(`<<< Exiting addContentMatchesToCell(cellID=${cellID},contentMatches=${contentMatches})`);
 		}
 	}
 
 	private revealCellRange(match: MatchInNotebook, outputOffset: number | null) {
+		consoleObservableLogger.debug(`>>> Entering revealCellRange(match=${match},outputOffset=${outputOffset})`);
 		if (!this._notebookEditorWidget || !match.cell) {
 			// match cell should never be a CellSearchModel if the notebook is open
 			return;
@@ -246,16 +294,19 @@ export class NotebookCompatibleFileMatch extends FileMatchImpl implements INoteb
 			this._notebookEditorWidget.setCellEditorSelection(match.cell, match.range());
 			this._notebookEditorWidget.revealRangeInCenterIfOutsideViewportAsync(match.cell, match.range());
 		}
+		consoleObservableLogger.debug(`<<< Exiting revealCellRange(match=${match},outputOffset=${outputOffset})`);
 	}
 
 
 	bindNotebookEditorWidget(widget: NotebookEditorWidget) {
+		consoleObservableLogger.debug(`>>> Entering bindNotebookEditorWidget(widget=${widget})`);
 		if (this._notebookEditorWidget === widget) {
 			return;
 		}
 
 		this._notebookEditorWidget = widget;
 
+		consoleObservableLogger.debug(`bindNotebookEditorWidget(widget=${widget}): this._notebookEditorWidget → ${this._notebookEditorWidget}`);
 		this._editorWidgetListener = this._notebookEditorWidget.textModel?.onDidChangeContent((e) => {
 			if (!e.rawEvents.some(event => event.kind === NotebookCellsChangeType.ChangeCellContent || event.kind === NotebookCellsChangeType.ModelChange)) {
 				return;
@@ -263,9 +314,11 @@ export class NotebookCompatibleFileMatch extends FileMatchImpl implements INoteb
 			this._notebookUpdateScheduler.schedule();
 		}) ?? null;
 		this._addNotebookHighlights();
+		consoleObservableLogger.debug(`<<< Exiting bindNotebookEditorWidget(widget=${widget})`);
 	}
 
 	unbindNotebookEditorWidget(widget?: NotebookEditorWidget) {
+		consoleObservableLogger.debug(`>>> Entering unbindNotebookEditorWidget(widget=${widget})`);
 		if (widget && this._notebookEditorWidget !== widget) {
 			return;
 		}
@@ -276,11 +329,14 @@ export class NotebookCompatibleFileMatch extends FileMatchImpl implements INoteb
 		}
 		this._removeNotebookHighlights();
 		this._notebookEditorWidget = null;
+		consoleObservableLogger.debug(`unbindNotebookEditorWidget(widget=${widget}): this._notebookEditorWidget → ${this._notebookEditorWidget}`);
 	}
 
 	updateNotebookHighlights(): void {
 		if (this.parent().showHighlights) {
+			consoleObservableLogger.debug('>>> Entering updateNotebookHighlights()');
 			this._addNotebookHighlights();
+			consoleObservableLogger.debug('<<< Exiting updateNotebookHighlights()');
 			this.setNotebookFindMatchDecorationsUsingCellMatches(Array.from(this._cellMatches.values()));
 		} else {
 			this._removeNotebookHighlights();
@@ -289,6 +345,8 @@ export class NotebookCompatibleFileMatch extends FileMatchImpl implements INoteb
 
 	private _addNotebookHighlights(): void {
 		if (!this._notebookEditorWidget) {
+			consoleObservableLogger.debug('>>> Entering _addNotebookHighlights()');
+			consoleObservableLogger.debug('<<< Exiting _addNotebookHighlights()');
 			return;
 		}
 		this._findMatchDecorationModel?.stopWebviewFind();
@@ -301,27 +359,34 @@ export class NotebookCompatibleFileMatch extends FileMatchImpl implements INoteb
 
 	private _removeNotebookHighlights(): void {
 		if (this._findMatchDecorationModel) {
+			consoleObservableLogger.debug('>>> Entering _removeNotebookHighlights()');
 			this._findMatchDecorationModel?.stopWebviewFind();
 			this._findMatchDecorationModel?.dispose();
 			this._findMatchDecorationModel = undefined;
+			consoleObservableLogger.debug(`_removeNotebookHighlights(): this._findMatchDecorationModel → ${this._findMatchDecorationModel}`);
 		}
 	}
 
 	private updateNotebookMatches(matches: CellFindMatchWithIndex[], modelChange: boolean): void {
 		if (!this._notebookEditorWidget) {
+			consoleObservableLogger.debug(`>>> Entering updateNotebookMatches(matches=${matches},modelChange=${modelChange})`);
+			consoleObservableLogger.debug(`<<< Exiting updateNotebookMatches(matches=${matches},modelChange=${modelChange})`);
 			return;
 		}
 
 		const oldCellMatches = new Map<string, ICellMatch>(this._cellMatches);
+		consoleObservableLogger.debug(`updateNotebookMatches(matches=${matches},modelChange=${modelChange}): oldCellMatches → ${oldCellMatches}`);
 		if (this._notebookEditorWidget.getId() !== this._lastEditorWidgetIdForUpdate) {
 			this._cellMatches.clear();
 			this._lastEditorWidgetIdForUpdate = this._notebookEditorWidget.getId();
 		}
 		matches.forEach(match => {
 			let existingCell = this._cellMatches.get(match.cell.id);
+			consoleObservableLogger.debug(`updateNotebookMatches(matches=${matches},modelChange=${modelChange}): existingCell → ${existingCell}`);
 			if (this._notebookEditorWidget && !existingCell) {
 				const index = this._notebookEditorWidget.getCellIndex(match.cell);
 				const existingRawCell = oldCellMatches.get(`${rawCellPrefix}${index}`);
+				consoleObservableLogger.debug(`updateNotebookMatches(matches=${matches},modelChange=${modelChange}): existingRawCell → ${existingRawCell}`);
 				if (existingRawCell) {
 					existingRawCell.setCellModel(match.cell);
 					existingRawCell.clearAllMatches();
@@ -345,6 +410,9 @@ export class NotebookCompatibleFileMatch extends FileMatchImpl implements INoteb
 
 	private setNotebookFindMatchDecorationsUsingCellMatches(cells: ICellMatch[]): void {
 		if (!this._findMatchDecorationModel) {
+			consoleObservableLogger.debug(`>>> Entering setNotebookFindMatchDecorationsUsingCellMatches(cells=${cells})`);
+			consoleObservableLogger.error(`Exception in setNotebookFindMatchDecorationsUsingCellMatches(cells=${cells}): ${(e as Error).message}`, e);
+			consoleObservableLogger.debug(`<<< Exiting setNotebookFindMatchDecorationsUsingCellMatches(cells=${cells})`);
 			return;
 		}
 		const cellFindMatch = coalesce(cells.map((cell): CellFindMatchModel | undefined => {
@@ -365,6 +433,7 @@ export class NotebookCompatibleFileMatch extends FileMatchImpl implements INoteb
 			return new CellFindMatchModel(cell.cell, cell.cellIndex, findMatches, webviewMatches);
 		}));
 		try {
+			consoleObservableLogger.debug(`setNotebookFindMatchDecorationsUsingCellMatches(cells=${cells}): cellFindMatch → ${cellFindMatch}`);
 			this._findMatchDecorationModel.setAllFindMatchesDecorations(cellFindMatch);
 		} catch (e) {
 			// no op, might happen due to bugs related to cell output regex search
@@ -372,6 +441,8 @@ export class NotebookCompatibleFileMatch extends FileMatchImpl implements INoteb
 	}
 	async updateMatchesForEditorWidget(): Promise<void> {
 		if (!this._notebookEditorWidget) {
+			consoleObservableLogger.debug('>>> Entering updateMatchesForEditorWidget()');
+			consoleObservableLogger.debug('<<< Exiting updateMatchesForEditorWidget()');
 			return;
 		}
 
@@ -394,14 +465,19 @@ export class NotebookCompatibleFileMatch extends FileMatchImpl implements INoteb
 	}
 
 	public async showMatch(match: MatchInNotebook) {
+		consoleObservableLogger.debug(`>>> Entering showMatch(match=${match})`);
 		const offset = await this.highlightCurrentFindMatchDecoration(match);
 		this.setSelectedMatch(match);
+		consoleObservableLogger.debug(`showMatch(match=${match}): offset → ${offset}`);
 		this.revealCellRange(match, offset);
+		consoleObservableLogger.debug(`<<< Exiting showMatch(match=${match})`);
 	}
 
 	private async highlightCurrentFindMatchDecoration(match: MatchInNotebook): Promise<number | null> {
 		if (!this._findMatchDecorationModel || !match.cell) {
+			consoleObservableLogger.debug(`>>> Entering highlightCurrentFindMatchDecoration(match=${match})`);
 			// match cell should never be a CellSearchModel if the notebook is open
+			consoleObservableLogger.debug(`<<< Exiting highlightCurrentFindMatchDecoration(match=${match})`);
 			return null;
 		}
 		if (match.webviewIndex === undefined) {
@@ -418,6 +494,7 @@ export class NotebookCompatibleFileMatch extends FileMatchImpl implements INoteb
 	}
 
 	protected override removeMatch(match: ISearchTreeMatch) {
+	consoleObservableLogger.debug(`>>> Entering removeMatch(match=${match})`);
 
 		if (match instanceof MatchInNotebook) {
 			match.cellParent.remove(match);
@@ -435,22 +512,28 @@ export class NotebookCompatibleFileMatch extends FileMatchImpl implements INoteb
 			this.setNotebookFindMatchDecorationsUsingCellMatches(this.cellMatches());
 		} else {
 			super.removeMatch(match);
+			consoleObservableLogger.debug(`<<< Exiting removeMatch(match=${match})`);
 		}
 	}
 
 	cellMatches(): ICellMatch[] {
+		consoleObservableLogger.debug('>>> Entering cellMatches()');
+		consoleObservableLogger.debug('<<< Exiting cellMatches()');
 		return Array.from(this._cellMatches.values());
 	}
 
 
 	override createMatches(): void {
 		const model = this.modelService.getModel(this._resource);
+		consoleObservableLogger.debug(`createMatches(): model → ${model}`);
+		consoleObservableLogger.debug('>>> Entering createMatches()');
 		if (model) {
 			// todo: handle better when ai contributed results has model, currently, createMatches does not work for this
 			this.bindModel(model);
 			this.updateMatchesForModel();
 		} else {
 			const notebookEditorWidgetBorrow = this.notebookEditorService.retrieveExistingWidgetFromURI(this.resource);
+			consoleObservableLogger.debug(`createMatches(): notebookEditorWidgetBorrow → ${notebookEditorWidgetBorrow}`);
 
 			if (notebookEditorWidgetBorrow?.value) {
 				this.bindNotebookEditorWidget(notebookEditorWidgetBorrow.value);
@@ -470,6 +553,7 @@ export class NotebookCompatibleFileMatch extends FileMatchImpl implements INoteb
 				this._onChange.fire({ forceUpdateModel: true });
 			}
 			this.addContext(this.rawMatch.results);
+			consoleObservableLogger.debug('<<< Exiting createMatches()');
 		}
 	}
 
@@ -479,8 +563,10 @@ export class NotebookCompatibleFileMatch extends FileMatchImpl implements INoteb
 
 	override setSelectedMatch(match: ISearchTreeMatch | null): void {
 		if (match) {
+			consoleObservableLogger.debug(`>>> Entering setSelectedMatch(match=${match})`);
 			if (!this.isMatchSelected(match) && isIMatchInNotebook(match)) {
 				this._selectedMatch = match;
+			consoleObservableLogger.debug(`setSelectedMatch(match=${match}): this._selectedMatch → ${this._selectedMatch}`);
 				return;
 			}
 
@@ -497,8 +583,10 @@ export class NotebookCompatibleFileMatch extends FileMatchImpl implements INoteb
 	}
 
 	override dispose(): void {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		this.unbindNotebookEditorWidget();
 		super.dispose();
+		consoleObservableLogger.debug('<<< Exiting dispose()');
 	}
 
 }
@@ -507,6 +595,7 @@ export class NotebookCompatibleFileMatch extends FileMatchImpl implements INoteb
 export function textSearchMatchesToNotebookMatches(textSearchMatches: ITextSearchMatch[], cell: CellMatch): MatchInNotebook[] {
 	const notebookMatches: MatchInNotebook[] = [];
 	textSearchMatches.forEach((textSearchMatch) => {
+		consoleObservableLogger.debug(`>>> Entering textSearchMatchesToNotebookMatches(textSearchMatches=${textSearchMatches},cell=${cell})`);
 		const previewLines = textSearchMatch.previewText.split('\n');
 		textSearchMatch.rangeLocations.map((rangeLocation) => {
 			const previewRange: ISearchRange = rangeLocation.preview;

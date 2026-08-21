@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -18,15 +19,21 @@ export class DragAndDropCommand implements ICommand {
 	private readonly copy: boolean;
 
 	constructor(selection: Selection, targetPosition: Position, copy: boolean) {
+		consoleObservableLogger.debug(`>>> Entering constructor(selection=${selection},targetPosition=${targetPosition},copy=${copy})`);
 		this.selection = selection;
 		this.targetPosition = targetPosition;
+		consoleObservableLogger.debug(`constructor(selection=${selection},targetPosition=${targetPosition},copy=${copy}): this.selection → ${this.selection}`);
+		consoleObservableLogger.debug(`constructor(selection=${selection},targetPosition=${targetPosition},copy=${copy}): this.targetSelection → ${this.targetSelection}`);
 		this.copy = copy;
 		this.targetSelection = null;
 	}
 
 	public getEditOperations(model: ITextModel, builder: IEditOperationBuilder): void {
 		const text = model.getValueInRange(this.selection);
+		consoleObservableLogger.debug(`getEditOperations(model=${model},builder=${builder}): text → ${text}`);
 		if (!this.copy) {
+			consoleObservableLogger.debug(`>>> Entering getEditOperations(model=${model},builder=${builder})`);
+			consoleObservableLogger.debug(`<<< Exiting getEditOperations(model=${model},builder=${builder})`);
 			builder.addEditOperation(this.selection, null);
 		}
 		builder.addEditOperation(new Range(this.targetPosition.lineNumber, this.targetPosition.column, this.targetPosition.lineNumber, this.targetPosition.column), text);
@@ -37,6 +44,7 @@ export class DragAndDropCommand implements ICommand {
 			) // we allow users to paste content beside the selection
 		)) {
 			this.targetSelection = this.selection;
+		consoleObservableLogger.debug(`getEditOperations(model=${model},builder=${builder}): this.targetSelection → ${this.targetSelection}`);
 			return;
 		}
 
@@ -103,6 +111,8 @@ export class DragAndDropCommand implements ICommand {
 	}
 
 	public computeCursorState(model: ITextModel, helper: ICursorStateComputerData): Selection {
+		consoleObservableLogger.debug(`>>> Entering computeCursorState(model=${model},helper=${helper})`);
+		consoleObservableLogger.debug(`<<< Exiting computeCursorState(model=${model},helper=${helper})`);
 		return this.targetSelection!;
 	}
 }

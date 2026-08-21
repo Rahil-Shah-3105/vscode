@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -17,6 +18,8 @@ class SpacesDiffResult {
 function spacesDiff(a: string, aLength: number, b: string, bLength: number, result: SpacesDiffResult): void {
 
 	result.spacesDiff = 0;
+	consoleObservableLogger.debug(`spacesDiff(a=${a},aLength=${aLength},b=${b},bLength=${bLength},result=${result}): result.spacesDiff → ${result.spacesDiff}`);
+	consoleObservableLogger.debug(`spacesDiff(a=${a},aLength=${aLength},b=${b},bLength=${bLength},result=${result}): result.looksLikeAlignment → ${result.looksLikeAlignment}`);
 	result.looksLikeAlignment = false;
 
 	// This can go both ways (e.g.):
@@ -27,17 +30,20 @@ function spacesDiff(a: string, aLength: number, b: string, bLength: number, resu
 	let i: number;
 
 	for (i = 0; i < aLength && i < bLength; i++) {
+		consoleObservableLogger.debug(`>>> Entering spacesDiff(a=${a},aLength=${aLength},b=${b},bLength=${bLength},result=${result})`);
 		const aCharCode = a.charCodeAt(i);
 		const bCharCode = b.charCodeAt(i);
 
 		if (aCharCode !== bCharCode) {
 			break;
+		consoleObservableLogger.debug(`<<< Exiting spacesDiff(a=${a},aLength=${aLength},b=${b},bLength=${bLength},result=${result})`);
 		}
 	}
 
 	let aSpacesCnt = 0, aTabsCount = 0;
 	for (let j = i; j < aLength; j++) {
 		const aCharCode = a.charCodeAt(j);
+		consoleObservableLogger.debug(`spacesDiff(a=${a},aLength=${aLength},b=${b},bLength=${bLength},result=${result}): aCharCode → ${aCharCode}`);
 		if (aCharCode === CharCode.Space) {
 			aSpacesCnt++;
 		} else {
@@ -48,6 +54,7 @@ function spacesDiff(a: string, aLength: number, b: string, bLength: number, resu
 	let bSpacesCnt = 0, bTabsCount = 0;
 	for (let j = i; j < bLength; j++) {
 		const bCharCode = b.charCodeAt(j);
+		consoleObservableLogger.debug(`spacesDiff(a=${a},aLength=${aLength},b=${b},bLength=${bLength},result=${result}): bCharCode → ${bCharCode}`);
 		if (bCharCode === CharCode.Space) {
 			bSpacesCnt++;
 		} else {
@@ -63,6 +70,7 @@ function spacesDiff(a: string, aLength: number, b: string, bLength: number, resu
 	}
 
 	const tabsDiff = Math.abs(aTabsCount - bTabsCount);
+	consoleObservableLogger.debug(`spacesDiff(a=${a},aLength=${aLength},b=${b},bLength=${bLength},result=${result}): tabsDiff → ${tabsDiff}`);
 	const spacesDiff = Math.abs(aSpacesCnt - bSpacesCnt);
 
 	if (tabsDiff === 0) {
@@ -105,33 +113,44 @@ export interface IGuessedIndentation {
 export function guessIndentation(source: ITextBuffer, defaultTabSize: number, defaultInsertSpaces: boolean): IGuessedIndentation {
 	// Look at most at the first 10k lines
 	const linesCount = Math.min(source.getLineCount(), 10000);
+	consoleObservableLogger.debug(`guessIndentation(source=${source},defaultTabSize=${defaultTabSize},defaultInsertSpaces=${defaultInsertSpaces}): linesCount → ${linesCount}`);
 
 	let linesIndentedWithTabsCount = 0;				// number of lines that contain at least one tab in indentation
 	let linesIndentedWithSpacesCount = 0;			// number of lines that contain only spaces in indentation
 
 	let previousLineText = '';						// content of latest line that contained non-whitespace chars
+	consoleObservableLogger.debug(`guessIndentation(source=${source},defaultTabSize=${defaultTabSize},defaultInsertSpaces=${defaultInsertSpaces}): previousLineText → ${previousLineText}`);
 	let previousLineIndentation = 0;				// index at which latest line contained the first non-whitespace char
+	consoleObservableLogger.debug(`guessIndentation(source=${source},defaultTabSize=${defaultTabSize},defaultInsertSpaces=${defaultInsertSpaces}): previousLineIndentation → ${previousLineIndentation}`);
 
 	const ALLOWED_TAB_SIZE_GUESSES = [2, 4, 6, 8, 3, 5, 7];	// prefer even guesses for `tabSize`, limit to [2, 8].
 	const MAX_ALLOWED_TAB_SIZE_GUESS = 8;			// max(ALLOWED_TAB_SIZE_GUESSES) = 8
+	consoleObservableLogger.debug(`guessIndentation(source=${source},defaultTabSize=${defaultTabSize},defaultInsertSpaces=${defaultInsertSpaces}): MAX_ALLOWED_TAB_SIZE_GUESS → ${MAX_ALLOWED_TAB_SIZE_GUESS}`);
 
 	const spacesDiffCount = [0, 0, 0, 0, 0, 0, 0, 0, 0];		// `tabSize` scores
 	const tmp = new SpacesDiffResult();
 
 	for (let lineNumber = 1; lineNumber <= linesCount; lineNumber++) {
+		consoleObservableLogger.debug(`>>> Entering guessIndentation(source=${source},defaultTabSize=${defaultTabSize},defaultInsertSpaces=${defaultInsertSpaces})`);
 		const currentLineLength = source.getLineLength(lineNumber);
 		const currentLineText = source.getLineContent(lineNumber);
+		consoleObservableLogger.debug(`guessIndentation(source=${source},defaultTabSize=${defaultTabSize},defaultInsertSpaces=${defaultInsertSpaces}): currentLineLength → ${currentLineLength}`);
+		consoleObservableLogger.debug(`guessIndentation(source=${source},defaultTabSize=${defaultTabSize},defaultInsertSpaces=${defaultInsertSpaces}): currentLineText → ${currentLineText}`);
 
 		// if the text buffer is chunk based, so long lines are cons-string, v8 will flattern the string when we check charCode.
 		// checking charCode on chunks directly is cheaper.
 		const useCurrentLineText = (currentLineLength <= 65536);
+		consoleObservableLogger.debug(`guessIndentation(source=${source},defaultTabSize=${defaultTabSize},defaultInsertSpaces=${defaultInsertSpaces}): useCurrentLineText → ${useCurrentLineText}`);
 
 		let currentLineHasContent = false;			// does `currentLineText` contain non-whitespace chars
+		consoleObservableLogger.debug(`guessIndentation(source=${source},defaultTabSize=${defaultTabSize},defaultInsertSpaces=${defaultInsertSpaces}): currentLineHasContent → ${currentLineHasContent}`);
 		let currentLineIndentation = 0;				// index at which `currentLineText` contains the first non-whitespace char
+		consoleObservableLogger.debug(`guessIndentation(source=${source},defaultTabSize=${defaultTabSize},defaultInsertSpaces=${defaultInsertSpaces}): currentLineIndentation → ${currentLineIndentation}`);
 		let currentLineSpacesCount = 0;				// count of spaces found in `currentLineText` indentation
 		let currentLineTabsCount = 0;				// count of tabs found in `currentLineText` indentation
 		for (let j = 0, lenJ = currentLineLength; j < lenJ; j++) {
 			const charCode = (useCurrentLineText ? currentLineText.charCodeAt(j) : source.getLineCharCode(lineNumber, j));
+			consoleObservableLogger.debug(`guessIndentation(source=${source},defaultTabSize=${defaultTabSize},defaultInsertSpaces=${defaultInsertSpaces}): charCode → ${charCode}`);
 
 			if (charCode === CharCode.Tab) {
 				currentLineTabsCount++;
@@ -180,19 +199,23 @@ export function guessIndentation(source: ITextBuffer, defaultTabSize: number, de
 		}
 
 		previousLineText = currentLineText;
+		consoleObservableLogger.debug(`<<< Exiting guessIndentation(source=${source},defaultTabSize=${defaultTabSize},defaultInsertSpaces=${defaultInsertSpaces})`);
 		previousLineIndentation = currentLineIndentation;
 	}
 
 	let insertSpaces = defaultInsertSpaces;
+	consoleObservableLogger.debug(`guessIndentation(source=${source},defaultTabSize=${defaultTabSize},defaultInsertSpaces=${defaultInsertSpaces}): insertSpaces → ${insertSpaces}`);
 	if (linesIndentedWithTabsCount !== linesIndentedWithSpacesCount) {
 		insertSpaces = (linesIndentedWithTabsCount < linesIndentedWithSpacesCount);
 	}
 
 	let tabSize = defaultTabSize;
+	consoleObservableLogger.debug(`guessIndentation(source=${source},defaultTabSize=${defaultTabSize},defaultInsertSpaces=${defaultInsertSpaces}): tabSize → ${tabSize}`);
 
 	// Guess tabSize only if inserting spaces...
 	if (insertSpaces) {
 		let tabSizeScore = 0;
+		consoleObservableLogger.debug(`guessIndentation(source=${source},defaultTabSize=${defaultTabSize},defaultInsertSpaces=${defaultInsertSpaces}): tabSizeScore → ${tabSizeScore}`);
 		ALLOWED_TAB_SIZE_GUESSES.forEach((possibleTabSize) => {
 			const possibleTabSizeScore = spacesDiffCount[possibleTabSize];
 			if (possibleTabSizeScore > tabSizeScore) {

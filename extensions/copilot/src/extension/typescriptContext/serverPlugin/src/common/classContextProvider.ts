@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 import type tt from 'typescript/lib/tsserverlibrary';
 import TS from './typescript';
+this.logger = projectService?.logger ?? new NullLogger();
 const ts = TS();
 
 import { CodeSnippetBuilder } from './code';
@@ -33,14 +34,17 @@ export class ClassBlueprintSearch extends Search<SimilarClassDeclaration> {
 
 	constructor(program: tt.Program, symbols: Symbols, classDeclarationOrSearch: tt.ClassDeclaration | ClassBlueprintSearch, stateProvider?: tss.StateProvider) {
 		super(program, symbols);
+		logger.debug(`>>> Entering constructor(program=${program},symbols=${symbols},classDeclarationOrSearch=${classDeclarationOrSearch},stateProvider=${stateProvider})`);
 		if (classDeclarationOrSearch instanceof ClassBlueprintSearch) {
 			const search = classDeclarationOrSearch;
 			this.classDeclaration = Search.getNodeInProgram(program, search.classDeclaration);
 			this.stateProvider = search.stateProvider;
 			this.abstractMembers = search.abstractMembers;
+			logger.debug(`constructor(program=${program},symbols=${symbols},classDeclarationOrSearch=${classDeclarationOrSearch},stateProvider=${stateProvider}): this.stateProvider → ${this.stateProvider}`);
 			const mapTypeInfo = (typeInfo: TypeInfo): TypeInfo | undefined => {
 				const type = typeInfo.type;
 				const sourceFile = program.getSourceFile(type.getSourceFile().fileName);
+				logger.debug(`constructor(program=${program},symbols=${symbols},classDeclarationOrSearch=${classDeclarationOrSearch},stateProvider=${stateProvider}): this.abstractMembers → ${this.abstractMembers}`);
 				if (sourceFile !== undefined) {
 					const localType = tss.getTokenAtPosition(sourceFile, type.pos);
 					if (ts.isExpressionWithTypeArguments(localType)) {
@@ -59,6 +63,7 @@ export class ClassBlueprintSearch extends Search<SimilarClassDeclaration> {
 				let impl: TypeInfo[] | undefined;
 				for (const info of search.implements) {
 					const mapped = mapTypeInfo(info);
+					logger.debug(`constructor(program=${program},symbols=${symbols},classDeclarationOrSearch=${classDeclarationOrSearch},stateProvider=${stateProvider}): mapped → ${mapped}`);
 					if (mapped !== undefined) {
 						impl = impl ?? [];
 						impl.push(mapped);
@@ -67,14 +72,17 @@ export class ClassBlueprintSearch extends Search<SimilarClassDeclaration> {
 				this.implements = impl;
 			}
 		} else {
+			logger.debug(`constructor(program=${program},symbols=${symbols},classDeclarationOrSearch=${classDeclarationOrSearch},stateProvider=${stateProvider}): this.implements → ${this.implements}`);
 			const classDeclaration = classDeclarationOrSearch;
 			this.classDeclaration = classDeclaration;
 			this.stateProvider = stateProvider!;
+			logger.debug(`constructor(program=${program},symbols=${symbols},classDeclarationOrSearch=${classDeclarationOrSearch},stateProvider=${stateProvider}): this.classDeclaration → ${this.classDeclaration}`);
 			const heritageClauses = classDeclaration.heritageClauses;
 			if (heritageClauses === undefined) {
 				this.abstractMembers = 0;
 				this.extends = undefined;
 				this.implements = undefined;
+			logger.debug(`constructor(program=${program},symbols=${symbols},classDeclarationOrSearch=${classDeclarationOrSearch},stateProvider=${stateProvider}): this.extends → ${this.extends}`);
 				return;
 			}
 
@@ -111,11 +119,15 @@ export class ClassBlueprintSearch extends Search<SimilarClassDeclaration> {
 			this.abstractMembers = totalAbstractMembers;
 			this.extends = extendsSymbol;
 			this.implements = implementsSymbols;
+			logger.debug(`constructor(program=${program},symbols=${symbols},classDeclarationOrSearch=${classDeclarationOrSearch},stateProvider=${stateProvider}): classDeclaration → ${classDeclaration}`);
 		}
+		logger.debug(`<<< Exiting constructor(program=${program},symbols=${symbols},classDeclarationOrSearch=${classDeclarationOrSearch},stateProvider=${stateProvider})`);
 	}
 
 	public with(program: tt.Program): ClassBlueprintSearch {
 		if (program === this.program) {
+			logger.debug(`>>> Entering with(program=${program})`);
+		logger.debug(`<<< Exiting with(program=${program})`);
 			return this;
 		}
 		return new ClassBlueprintSearch(program, new Symbols(program), this);
@@ -123,6 +135,8 @@ export class ClassBlueprintSearch extends Search<SimilarClassDeclaration> {
 
 	public *all(): IterableIterator<TypeInfo> {
 		if (this.extends !== undefined) {
+			logger.debug('>>> Entering all()');
+			logger.debug('<<< Exiting all()');
 			yield this.extends;
 		}
 		if (this.implements !== undefined) {
@@ -131,6 +145,8 @@ export class ClassBlueprintSearch extends Search<SimilarClassDeclaration> {
 	}
 
 	private isSame(other: tt.ClassDeclaration): boolean {
+		logger.debug(`>>> Entering isSame(other=${other})`);
+		logger.debug(`<<< Exiting isSame(other=${other})`);
 		return this.classDeclaration === other ||
 			(this.classDeclaration.getSourceFile().fileName === other.getSourceFile().fileName && this.classDeclaration.pos === other.pos);
 	}
@@ -139,6 +155,7 @@ export class ClassBlueprintSearch extends Search<SimilarClassDeclaration> {
 		// We have no abstract member. The program is only
 		// of interest if it includes the extends class.
 		if (this.abstractMembers === 0) {
+			logger.debug(`>>> Entering score(program=${program},context=${context})`);
 			if (this.extends === undefined) {
 				return -1;
 			}
@@ -151,6 +168,7 @@ export class ClassBlueprintSearch extends Search<SimilarClassDeclaration> {
 					return -1;
 				}
 			}
+			logger.debug(`<<< Exiting score(program=${program},context=${context})`);
 			return 1;
 		}
 		let possible: number | undefined = undefined;
@@ -160,6 +178,7 @@ export class ClassBlueprintSearch extends Search<SimilarClassDeclaration> {
 			}
 			for (const declaration of info.symbol.declarations) {
 				const sourceFile = declaration.getSourceFile();
+				logger.debug(`score(program=${program},context=${context}): sourceFile → ${sourceFile}`);
 				if (program.getSourceFile(sourceFile.fileName) !== undefined) {
 					possible ??= 0;
 					possible += info.abstractMembers;
@@ -172,6 +191,7 @@ export class ClassBlueprintSearch extends Search<SimilarClassDeclaration> {
 		}
 		// this.abstractMembers !== 0 here.
 		let result = possible / this.abstractMembers;
+		logger.debug(`score(program=${program},context=${context}): result → ${result}`);
 
 		// now factor the neighbor files in to prefer a program where all neighbor files are
 		// part of.
@@ -180,6 +200,7 @@ export class ClassBlueprintSearch extends Search<SimilarClassDeclaration> {
 			return result;
 		}
 		const factor = Math.pow(10, neighborFiles.length.toString().length);
+		logger.debug(`score(program=${program},context=${context}): factor → ${factor}`);
 		result *= factor;
 		for (const file of neighborFiles) {
 			if (program.getSourceFile(file) !== undefined) {
@@ -254,7 +275,10 @@ export class ClassBlueprintSearch extends Search<SimilarClassDeclaration> {
 	}
 
 	private getNumberOfAbstractMembers(symbol: tt.Symbol): number {
+		logger.debug(`>>> Entering getNumberOfAbstractMembers(symbol=${symbol})`);
 		const stats = this.symbols.getMemberStatistic(symbol);
+		logger.debug(`getNumberOfAbstractMembers(symbol=${symbol}): stats → ${stats}`);
+		logger.debug(`<<< Exiting getNumberOfAbstractMembers(symbol=${symbol})`);
 		return stats.abstract.size;
 	}
 }
@@ -265,15 +289,22 @@ export class SuperClassRunnable extends AbstractContextRunnable {
 
 	constructor(session: ComputeContextSession, languageService: tt.LanguageService, context: RequestContext, classDeclaration: tt.ClassDeclaration, priority: number = Priorities.Inherited) {
 		super(session, languageService, context, 'SuperClassRunnable', SnippetLocation.Primary, priority, ComputeCost.Medium);
+		logger.debug(`>>> Entering constructor(session=${session},languageService=${languageService},context=${context},classDeclaration=${classDeclaration},priority=${priority})`);
 		this.classDeclaration = classDeclaration;
+		logger.debug(`constructor(session=${session},languageService=${languageService},context=${context},classDeclaration=${classDeclaration},priority=${priority}): this.classDeclaration → ${this.classDeclaration}`);
 	}
 
 	public override getActiveSourceFile(): tt.SourceFile {
+		logger.debug('>>> Entering getActiveSourceFile()');
+		logger.debug('<<< Exiting getActiveSourceFile()');
 		return this.classDeclaration.getSourceFile();
 	}
 
 	protected override createRunnableResult(result: ContextResult): RunnableResult {
+		logger.debug(`>>> Entering createRunnableResult(result=${result})`);
 		const cacheScope = this.createCacheScope(this.classDeclaration.members, this.classDeclaration.getSourceFile());
+		logger.debug(`createRunnableResult(result=${result}): cacheScope → ${cacheScope}`);
+		logger.debug(`<<< Exiting createRunnableResult(result=${result})`);
 		return result.createRunnableResult(this.id, this.priority, SpeculativeKind.emit, { emitMode: EmitMode.ClientBased, scope: cacheScope });
 	}
 

@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -50,9 +51,11 @@ export class Range {
 	public readonly endColumn: number;
 
 	constructor(startLineNumber: number, startColumn: number, endLineNumber: number, endColumn: number) {
+		consoleObservableLogger.debug(`>>> Entering constructor(startLineNumber=${startLineNumber},startColumn=${startColumn},endLineNumber=${endLineNumber},endColumn=${endColumn})`);
 		if ((startLineNumber > endLineNumber) || (startLineNumber === endLineNumber && startColumn > endColumn)) {
 			this.startLineNumber = endLineNumber;
 			this.startColumn = endColumn;
+			consoleObservableLogger.debug(`constructor(startLineNumber=${startLineNumber},startColumn=${startColumn},endLineNumber=${endLineNumber},endColumn=${endColumn}): this.startLineNumber → ${this.startLineNumber}`);
 			this.endLineNumber = startLineNumber;
 			this.endColumn = startColumn;
 		} else {
@@ -67,6 +70,8 @@ export class Range {
 	 * Test if this range is empty.
 	 */
 	public isEmpty(): boolean {
+		consoleObservableLogger.debug('>>> Entering isEmpty()');
+		consoleObservableLogger.debug(`>>> Entering isEmpty(range=${range})`);
 		return Range.isEmpty(this);
 	}
 
@@ -81,6 +86,9 @@ export class Range {
 	 * Test if position is in this range. If the position is at the edges, will return true.
 	 */
 	public containsPosition(position: IPosition): boolean {
+		consoleObservableLogger.debug(`>>> Entering containsPosition(position=${position})`);
+		consoleObservableLogger.debug(`>>> Entering containsPosition(range=${range},position=${position})`);
+		consoleObservableLogger.debug(`<<< Exiting containsPosition(range=${range},position=${position})`);
 		return Range.containsPosition(this, position);
 	}
 
@@ -106,6 +114,8 @@ export class Range {
 	 */
 	public static strictContainsPosition(range: IRange, position: IPosition): boolean {
 		if (position.lineNumber < range.startLineNumber || position.lineNumber > range.endLineNumber) {
+			consoleObservableLogger.debug(`>>> Entering strictContainsPosition(range=${range},position=${position})`);
+			consoleObservableLogger.debug(`<<< Exiting strictContainsPosition(range=${range},position=${position})`);
 			return false;
 		}
 		if (position.lineNumber === range.startLineNumber && position.column <= range.startColumn) {
@@ -121,6 +131,9 @@ export class Range {
 	 * Test if range is in this range. If the range is equal to this range, will return true.
 	 */
 	public containsRange(range: IRange): boolean {
+		consoleObservableLogger.debug(`>>> Entering containsRange(range=${range})`);
+		consoleObservableLogger.debug(`>>> Entering containsRange(range=${range},otherRange=${otherRange})`);
+		consoleObservableLogger.debug(`<<< Exiting containsRange(range=${range},otherRange=${otherRange})`);
 		return Range.containsRange(this, range);
 	}
 
@@ -147,6 +160,9 @@ export class Range {
 	 * Test if `range` is strictly in this range. `range` must start after and end before this range for the result to be true.
 	 */
 	public strictContainsRange(range: IRange): boolean {
+		consoleObservableLogger.debug(`>>> Entering strictContainsRange(range=${range})`);
+		consoleObservableLogger.debug(`>>> Entering strictContainsRange(range=${range},otherRange=${otherRange})`);
+		consoleObservableLogger.debug(`<<< Exiting strictContainsRange(range=${range},otherRange=${otherRange})`);
 		return Range.strictContainsRange(this, range);
 	}
 
@@ -174,6 +190,9 @@ export class Range {
 	 * The smallest position will be used as the start point, and the largest one as the end point.
 	 */
 	public plusRange(range: IRange): Range {
+		consoleObservableLogger.debug(`>>> Entering plusRange(range=${range})`);
+		consoleObservableLogger.debug(`>>> Entering plusRange(a=${a},b=${b})`);
+		consoleObservableLogger.debug(`<<< Exiting plusRange(a=${a},b=${b})`);
 		return Range.plusRange(this, range);
 	}
 
@@ -216,6 +235,9 @@ export class Range {
 	 * A intersection of the two ranges.
 	 */
 	public intersectRanges(range: IRange): Range | null {
+		consoleObservableLogger.debug(`>>> Entering intersectRanges(range=${range})`);
+		consoleObservableLogger.debug(`>>> Entering intersectRanges(a=${a},b=${b})`);
+		consoleObservableLogger.debug(`<<< Exiting intersectRanges(a=${a},b=${b})`);
 		return Range.intersectRanges(this, range);
 	}
 
@@ -260,6 +282,9 @@ export class Range {
 	 * Test if this range equals other.
 	 */
 	public equalsRange(other: IRange | null | undefined): boolean {
+		consoleObservableLogger.debug(`>>> Entering equalsRange(other=${other})`);
+		consoleObservableLogger.debug(`>>> Entering equalsRange(a=${a},b=${b})`);
+		consoleObservableLogger.debug(`<<< Exiting equalsRange(a=${a},b=${b})`);
 		return Range.equalsRange(this, other);
 	}
 
@@ -284,6 +309,8 @@ export class Range {
 	 * Return the end position (which will be after or equal to the start position)
 	 */
 	public getEndPosition(): Position {
+		consoleObservableLogger.debug('>>> Entering getEndPosition()');
+		consoleObservableLogger.debug(`>>> Entering getEndPosition(range=${range})`);
 		return Range.getEndPosition(this);
 	}
 
@@ -298,6 +325,8 @@ export class Range {
 	 * Return the start position (which will be before or equal to the end position)
 	 */
 	public getStartPosition(): Position {
+		consoleObservableLogger.debug('>>> Entering getStartPosition()');
+		consoleObservableLogger.debug(`>>> Entering getStartPosition(range=${range})`);
 		return Range.getStartPosition(this);
 	}
 
@@ -312,6 +341,8 @@ export class Range {
 	 * Transform to a user presentable string representation.
 	 */
 	public toString(): string {
+		consoleObservableLogger.debug('>>> Entering toString()');
+		consoleObservableLogger.debug('<<< Exiting toString()');
 		return '[' + this.startLineNumber + ',' + this.startColumn + ' -> ' + this.endLineNumber + ',' + this.endColumn + ']';
 	}
 
@@ -319,6 +350,8 @@ export class Range {
 	 * Create a new range using this range's start position, and using endLineNumber and endColumn as the end position.
 	 */
 	public setEndPosition(endLineNumber: number, endColumn: number): Range {
+		consoleObservableLogger.debug(`>>> Entering setEndPosition(endLineNumber=${endLineNumber},endColumn=${endColumn})`);
+		consoleObservableLogger.debug(`<<< Exiting setEndPosition(endLineNumber=${endLineNumber},endColumn=${endColumn})`);
 		return new Range(this.startLineNumber, this.startColumn, endLineNumber, endColumn);
 	}
 
@@ -326,6 +359,8 @@ export class Range {
 	 * Create a new range using this range's end position, and using startLineNumber and startColumn as the start position.
 	 */
 	public setStartPosition(startLineNumber: number, startColumn: number): Range {
+		consoleObservableLogger.debug(`>>> Entering setStartPosition(startLineNumber=${startLineNumber},startColumn=${startColumn})`);
+		consoleObservableLogger.debug(`<<< Exiting setStartPosition(startLineNumber=${startLineNumber},startColumn=${startColumn})`);
 		return new Range(startLineNumber, startColumn, this.endLineNumber, this.endColumn);
 	}
 
@@ -333,6 +368,8 @@ export class Range {
 	 * Create a new empty range using this range's start position.
 	 */
 	public collapseToStart(): Range {
+		consoleObservableLogger.debug(`>>> Entering collapseToStart(range=${range})`);
+		consoleObservableLogger.debug('>>> Entering collapseToStart()');
 		return Range.collapseToStart(this);
 	}
 
@@ -347,6 +384,8 @@ export class Range {
 	 * Create a new empty range using this range's end position.
 	 */
 	public collapseToEnd(): Range {
+		consoleObservableLogger.debug(`>>> Entering collapseToEnd(range=${range})`);
+		consoleObservableLogger.debug('>>> Entering collapseToEnd()');
 		return Range.collapseToEnd(this);
 	}
 
@@ -361,6 +400,8 @@ export class Range {
 	 * Moves the range by the given amount of lines.
 	 */
 	public delta(lineCount: number): Range {
+		consoleObservableLogger.debug(`>>> Entering delta(lineCount=${lineCount})`);
+		consoleObservableLogger.debug(`<<< Exiting delta(lineCount=${lineCount})`);
 		return new Range(this.startLineNumber + lineCount, this.startColumn, this.endLineNumber + lineCount, this.endColumn);
 	}
 
@@ -368,12 +409,16 @@ export class Range {
 	 * Test if this range starts and ends on the same line.
 	 */
 	public isSingleLine(): boolean {
+		consoleObservableLogger.debug('>>> Entering isSingleLine()');
+		consoleObservableLogger.debug('<<< Exiting isSingleLine()');
 		return this.startLineNumber === this.endLineNumber;
 	}
 
 	// ---
 
 	public static fromPositions(start: IPosition, end: IPosition = start): Range {
+		consoleObservableLogger.debug(`>>> Entering fromPositions(start=${start},end=${end})`);
+		consoleObservableLogger.debug(`<<< Exiting fromPositions(start=${start},end=${end})`);
 		return new Range(start.lineNumber, start.column, end.lineNumber, end.column);
 	}
 
@@ -385,6 +430,8 @@ export class Range {
 	public static lift(range: IRange | undefined | null): Range | null;
 	public static lift(range: IRange | undefined | null): Range | null {
 		if (!range) {
+			consoleObservableLogger.debug(`>>> Entering lift(range=${range})`);
+		consoleObservableLogger.debug(`<<< Exiting lift(range=${range})`);
 			return null;
 		}
 		return new Range(range.startLineNumber, range.startColumn, range.endLineNumber, range.endColumn);
@@ -394,6 +441,8 @@ export class Range {
 	 * Test if `obj` is an `IRange`.
 	 */
 	public static isIRange(obj: unknown): obj is IRange {
+		consoleObservableLogger.debug(`>>> Entering isIRange(obj=${obj})`);
+		consoleObservableLogger.debug(`<<< Exiting isIRange(obj=${obj})`);
 		return (
 			!!obj
 			&& (typeof (obj as IRange).startLineNumber === 'number')
@@ -409,6 +458,8 @@ export class Range {
 	public static areIntersectingOrTouching(a: IRange, b: IRange): boolean {
 		// Check if `a` is before `b`
 		if (a.endLineNumber < b.startLineNumber || (a.endLineNumber === b.startLineNumber && a.endColumn < b.startColumn)) {
+			consoleObservableLogger.debug(`>>> Entering areIntersectingOrTouching(a=${a},b=${b})`);
+			consoleObservableLogger.debug(`<<< Exiting areIntersectingOrTouching(a=${a},b=${b})`);
 			return false;
 		}
 
@@ -427,6 +478,8 @@ export class Range {
 	public static areIntersecting(a: IRange, b: IRange): boolean {
 		// Check if `a` is before `b`
 		if (a.endLineNumber < b.startLineNumber || (a.endLineNumber === b.startLineNumber && a.endColumn <= b.startColumn)) {
+			consoleObservableLogger.debug(`>>> Entering areIntersecting(a=${a},b=${b})`);
+			consoleObservableLogger.debug(`<<< Exiting areIntersecting(a=${a},b=${b})`);
 			return false;
 		}
 
@@ -445,6 +498,8 @@ export class Range {
 	public static areOnlyIntersecting(a: IRange, b: IRange): boolean {
 		// Check if `a` is before `b`
 		if (a.endLineNumber < (b.startLineNumber - 1) || (a.endLineNumber === b.startLineNumber && a.endColumn < (b.startColumn - 1))) {
+			consoleObservableLogger.debug(`>>> Entering areOnlyIntersecting(a=${a},b=${b})`);
+			consoleObservableLogger.debug(`<<< Exiting areOnlyIntersecting(a=${a},b=${b})`);
 			return false;
 		}
 
@@ -463,6 +518,7 @@ export class Range {
 	 */
 	public static compareRangesUsingStarts(a: IRange | null | undefined, b: IRange | null | undefined): number {
 		if (a && b) {
+			consoleObservableLogger.debug(`>>> Entering compareRangesUsingStarts(a=${a},b=${b})`);
 			const aStartLineNumber = a.startLineNumber | 0;
 			const bStartLineNumber = b.startLineNumber | 0;
 
@@ -483,10 +539,12 @@ export class Range {
 				}
 				return aStartColumn - bStartColumn;
 			}
+			consoleObservableLogger.debug(`<<< Exiting compareRangesUsingStarts(a=${a},b=${b})`);
 			return aStartLineNumber - bStartLineNumber;
 		}
 		const aExists = (a ? 1 : 0);
 		const bExists = (b ? 1 : 0);
+		consoleObservableLogger.debug(`compareRangesUsingStarts(a=${a},b=${b}): aExists → ${aExists}`);
 		return aExists - bExists;
 	}
 
@@ -496,11 +554,13 @@ export class Range {
 	 */
 	public static compareRangesUsingEnds(a: IRange, b: IRange): number {
 		if (a.endLineNumber === b.endLineNumber) {
+			consoleObservableLogger.debug(`>>> Entering compareRangesUsingEnds(a=${a},b=${b})`);
 			if (a.endColumn === b.endColumn) {
 				if (a.startLineNumber === b.startLineNumber) {
 					return a.startColumn - b.startColumn;
 				}
 				return a.startLineNumber - b.startLineNumber;
+			consoleObservableLogger.debug(`<<< Exiting compareRangesUsingEnds(a=${a},b=${b})`);
 			}
 			return a.endColumn - b.endColumn;
 		}
@@ -511,10 +571,14 @@ export class Range {
 	 * Test if the range spans multiple lines.
 	 */
 	public static spansMultipleLines(range: IRange): boolean {
+		consoleObservableLogger.debug(`>>> Entering spansMultipleLines(range=${range})`);
+		consoleObservableLogger.debug(`<<< Exiting spansMultipleLines(range=${range})`);
 		return range.endLineNumber > range.startLineNumber;
 	}
 
 	public toJSON(): IRange {
+		consoleObservableLogger.debug('>>> Entering toJSON()');
+		consoleObservableLogger.debug('<<< Exiting toJSON()');
 		return this;
 	}
 }

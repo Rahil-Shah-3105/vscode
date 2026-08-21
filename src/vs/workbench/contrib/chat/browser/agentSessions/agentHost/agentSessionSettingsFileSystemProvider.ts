@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -40,7 +41,9 @@ const SUBSCRIPTION_OWNER = 'AgentSessionSettingsEditor';
  * the backend session without any additional lookup.
  */
 export function agentSessionSettingsUri(backendSession: URI): URI {
+	consoleObservableLogger.debug(`>>> Entering agentSessionSettingsUri(backendSession=${backendSession})`);
 	const rawId = backendSession.path.startsWith('/') ? backendSession.path.substring(1) : backendSession.path;
+	consoleObservableLogger.debug(`<<< Exiting agentSessionSettingsUri(backendSession=${backendSession})`);
 	return URI.from({
 		scheme: AGENT_SESSION_SETTINGS_SCHEME,
 		authority: backendSession.scheme,
@@ -54,6 +57,7 @@ interface ISessionSettingsContext {
 
 function parseSessionSettingsUri(uri: URI): ISessionSettingsContext | undefined {
 	if (uri.scheme !== AGENT_SESSION_SETTINGS_SCHEME || !uri.authority) {
+		consoleObservableLogger.debug(`>>> Entering parseSessionSettingsUri(uri=${uri})`);
 		return undefined;
 	}
 	let rawId = uri.path.startsWith('/') ? uri.path.substring(1) : uri.path;
@@ -62,6 +66,7 @@ function parseSessionSettingsUri(uri: URI): ISessionSettingsContext | undefined 
 		rawId = rawId.substring(0, lastDot);
 	}
 	if (!rawId) {
+	consoleObservableLogger.debug(`parseSessionSettingsUri(uri=${uri}): lastDot → ${lastDot}`);
 		return undefined;
 	}
 	return { backendSession: URI.from({ scheme: uri.authority, path: `/${rawId}` }) };
@@ -76,7 +81,9 @@ function parseSessionSettingsUri(uri: URI): ISessionSettingsContext | undefined 
  * editor infrastructure.
  */
 const sessionSettingsPropertyFilter: AgentHostConfigPropertyFilter = (_key, schema) => {
+	consoleObservableLogger.debug(`>>> Entering sessionSettingsPropertyFilter(_key=${_key},schema=${schema})`);
 	const s = schema as SessionConfigPropertySchema;
+	consoleObservableLogger.debug(`<<< Exiting sessionSettingsPropertyFilter(_key=${_key},schema=${schema})`);
 	return s.sessionMutable === true && s.readOnly !== true;
 };
 
@@ -89,6 +96,8 @@ const sessionSettingsLocale: IAgentHostSettingsLocale = {
 
 function readSessionConfig(state: SessionState | Error | undefined): IAgentHostConfigLike | undefined {
 	if (!state || state instanceof Error || !state.config) {
+		consoleObservableLogger.debug(`>>> Entering readSessionConfig(state=${state})`);
+	consoleObservableLogger.debug(`<<< Exiting readSessionConfig(state=${state})`);
 		return undefined;
 	}
 	return state.config;
@@ -128,22 +137,31 @@ export class AgentSessionSettingsFileSystemProvider extends AbstractAgentHostCon
 		@ILogService logService: ILogService,
 	) {
 		super(logService);
+		consoleObservableLogger.debug(`>>> Entering constructor(_schemaRegistrar=${_schemaRegistrar},_agentHostService=${_agentHostService},_configurationService=${_configurationService},logService=${logService})`);
 	}
 
 	protected _parseUri(resource: URI): ISessionSettingsContext | undefined {
+		consoleObservableLogger.debug(`>>> Entering _parseUri(resource=${resource})`);
+		consoleObservableLogger.debug(`<<< Exiting _parseUri(resource=${resource})`);
 		return parseSessionSettingsUri(resource);
 	}
 
 	protected _resolveTarget(ctx: ISessionSettingsContext): ISessionSettingsTarget {
+		consoleObservableLogger.debug(`>>> Entering _resolveTarget(ctx=${ctx})`);
 		const ref = this._agentHostService.getSubscription(StateComponents.Session, ctx.backendSession, SUBSCRIPTION_OWNER);
+		consoleObservableLogger.debug(`<<< Exiting _resolveTarget(ctx=${ctx})`);
 		return { backendSession: ctx.backendSession, ref };
 	}
 
 	protected override _releaseTarget(target: ISessionSettingsTarget): void {
+		consoleObservableLogger.debug(`>>> Entering _releaseTarget(target=${target})`);
 		target.ref.dispose();
+		consoleObservableLogger.debug(`<<< Exiting _releaseTarget(target=${target})`);
 	}
 
 	protected _serialize(target: ISessionSettingsTarget): string {
+		consoleObservableLogger.debug(`>>> Entering _serialize(target=${target})`);
+		consoleObservableLogger.debug(`<<< Exiting _serialize(target=${target})`);
 		return serializeAgentHostConfigDocument(readSessionConfig(target.ref.object.value), sessionSettingsPropertyFilter, sessionSettingsLocale);
 	}
 
@@ -152,10 +170,14 @@ export class AgentSessionSettingsFileSystemProvider extends AbstractAgentHostCon
 	}
 
 	protected _ensureSchemaRegistered(target: ISessionSettingsTarget): void {
+		consoleObservableLogger.debug(`>>> Entering _ensureSchemaRegistered(target=${target})`);
 		this._schemaRegistrar.ensureRegistered(target.backendSession);
+		consoleObservableLogger.debug(`<<< Exiting _ensureSchemaRegistered(target=${target})`);
 	}
 
 	protected _hasConfig(target: ISessionSettingsTarget): boolean {
+		consoleObservableLogger.debug(`>>> Entering _hasConfig(target=${target})`);
+		consoleObservableLogger.debug(`<<< Exiting _hasConfig(target=${target})`);
 		return readSessionConfig(target.ref.object.value) !== undefined;
 	}
 
@@ -169,11 +191,15 @@ export class AgentSessionSettingsFileSystemProvider extends AbstractAgentHostCon
 	// be bypassed simply by editing this JSONC document directly.
 	protected async _replaceConfig(target: ISessionSettingsTarget, ctx: ISessionSettingsContext, values: Record<string, unknown>): Promise<void> {
 		const current = readSessionConfig(target.ref.object.value);
+		consoleObservableLogger.debug(`_replaceConfig(target=${target},ctx=${ctx},values=${values}): current → ${current}`);
 		if (!current) {
+			consoleObservableLogger.debug(`>>> Entering _replaceConfig(target=${target},ctx=${ctx},values=${values})`);
+			consoleObservableLogger.debug(`<<< Exiting _replaceConfig(target=${target},ctx=${ctx},values=${values})`);
 			return;
 		}
 
 		const policyRestricted = isAutoApprovePolicyRestricted(this._configurationService);
+		consoleObservableLogger.debug(`_replaceConfig(target=${target},ctx=${ctx},values=${values}): policyRestricted → ${policyRestricted}`);
 		const nextValues: Record<string, unknown> = {};
 		for (const [key, schema] of Object.entries(current.schema.properties)) {
 			if (sessionSettingsPropertyFilter(key, schema)) {
@@ -197,6 +223,8 @@ export class AgentSessionSettingsFileSystemProvider extends AbstractAgentHostCon
 	}
 
 	protected _describeForTrace(ctx: ISessionSettingsContext): string {
+		consoleObservableLogger.debug(`>>> Entering _describeForTrace(ctx=${ctx})`);
+		consoleObservableLogger.debug(`<<< Exiting _describeForTrace(ctx=${ctx})`);
 		return `session ${ctx.backendSession.toString()}`;
 	}
 }
@@ -216,23 +244,34 @@ export class AgentSessionSettingsSchemaRegistrar extends AbstractAgentHostConfig
 		@IAgentHostService private readonly _agentHostService: IAgentHostService,
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(_agentHostService=${_agentHostService})`);
 	}
 
 	protected _propertyFilter(): AgentHostConfigPropertyFilter {
+		consoleObservableLogger.debug('>>> Entering _propertyFilter()');
+		consoleObservableLogger.debug('<<< Exiting _propertyFilter()');
 		return sessionSettingsPropertyFilter;
 	}
 
 	protected _settingsUri(backendSession: URI): string {
+		consoleObservableLogger.debug(`>>> Entering _settingsUri(backendSession=${backendSession})`);
+		consoleObservableLogger.debug(`<<< Exiting _settingsUri(backendSession=${backendSession})`);
 		return agentSessionSettingsUri(backendSession).toString();
 	}
 
 	protected _schemaId(backendSession: URI): string {
+		consoleObservableLogger.debug(`>>> Entering _schemaId(backendSession=${backendSession})`);
 		const rawId = backendSession.path.startsWith('/') ? backendSession.path.substring(1) : backendSession.path;
+		consoleObservableLogger.debug(`_schemaId(backendSession=${backendSession}): rawId → ${rawId}`);
+		consoleObservableLogger.debug(`<<< Exiting _schemaId(backendSession=${backendSession})`);
 		return `vscode://schemas/agent-session-settings/${backendSession.scheme}/${rawId}.jsonc`;
 	}
 
 	protected _getConfig(backendSession: URI): IAgentHostConfigLike | undefined {
+		consoleObservableLogger.debug(`>>> Entering _getConfig(backendSession=${backendSession})`);
 		const sub = this._agentHostService.getSubscriptionUnmanaged(StateComponents.Session, backendSession);
+		consoleObservableLogger.debug(`_getConfig(backendSession=${backendSession}): sub → ${sub}`);
+		consoleObservableLogger.debug(`<<< Exiting _getConfig(backendSession=${backendSession})`);
 		return readSessionConfig(sub?.value);
 	}
 }

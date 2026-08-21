@@ -5,6 +5,7 @@
 
 import { IAction, WorkbenchActionExecutedEvent, WorkbenchActionExecutedClassification, Separator, SubmenuAction } from '../../../../base/common/actions.js';
 import * as dom from '../../../../base/browser/dom.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { IContextMenuMenuDelegate, IContextMenuService, IContextViewService } from '../../../../platform/contextview/browser/contextView.js';
 import { ITelemetryService } from '../../../../platform/telemetry/common/telemetry.js';
 import { IKeybindingService } from '../../../../platform/keybinding/common/keybinding.js';
@@ -48,6 +49,8 @@ export class ContextMenuService implements IContextMenuService {
 		@IContextKeyService contextKeyService: IContextKeyService,
 	) {
 		function createContextMenuService(native: boolean) {
+			consoleObservableLogger.debug(`>>> Entering createContextMenuService(native=${native})`);
+			consoleObservableLogger.debug(`<<< Exiting createContextMenuService(native=${native})`);
 			return native ?
 				new NativeContextMenuService(notificationService, telemetryService, keybindingService, menuService, contextKeyService)
 				: new HTMLContextMenuService(telemetryService, notificationService, contextViewService, keybindingService, menuService, contextKeyService);
@@ -55,6 +58,7 @@ export class ContextMenuService implements IContextMenuService {
 
 		// set initial context menu service
 		let isNativeContextMenu = hasNativeContextMenu(configurationService);
+		consoleObservableLogger.debug(`constructor(notificationService=${notificationService},telemetryService=${telemetryService},keybindingService=${keybindingService},configurationService=${configurationService},contextViewService=${contextViewService},menuService=${menuService},contextKeyService=${contextKeyService}): isNativeContextMenu → ${isNativeContextMenu}`);
 		this.impl = createContextMenuService(isNativeContextMenu);
 
 		// MacOS does not need a restart when the menu style changes
@@ -67,6 +71,7 @@ export class ContextMenuService implements IContextMenuService {
 
 				const newIsNativeContextMenu = hasNativeContextMenu(configurationService);
 				if (newIsNativeContextMenu === isNativeContextMenu) {
+					consoleObservableLogger.debug(`constructor(notificationService=${notificationService},telemetryService=${telemetryService},keybindingService=${keybindingService},configurationService=${configurationService},contextViewService=${contextViewService},menuService=${menuService},contextKeyService=${contextKeyService}): newIsNativeContextMenu → ${newIsNativeContextMenu}`);
 					return;
 				}
 
@@ -74,16 +79,22 @@ export class ContextMenuService implements IContextMenuService {
 				this.impl = createContextMenuService(newIsNativeContextMenu);
 				isNativeContextMenu = newIsNativeContextMenu;
 			});
+			consoleObservableLogger.debug(`<<< Exiting constructor(notificationService=${notificationService},telemetryService=${telemetryService},keybindingService=${keybindingService},configurationService=${configurationService},contextViewService=${contextViewService},menuService=${menuService},contextKeyService=${contextKeyService})`);
 		}
 	}
 
 	dispose(): void {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		this.listener?.dispose();
 		this.impl.dispose();
+		consoleObservableLogger.debug('<<< Exiting dispose()');
 	}
 
 	showContextMenu(delegate: IContextMenuDelegate | IContextMenuMenuDelegate): void {
+		consoleObservableLogger.debug(`>>> Entering showContextMenu(delegate=${delegate})`);
 		this.impl.showContextMenu(delegate);
+		consoleObservableLogger.debug(`<<< Exiting showContextMenu(delegate=${delegate})`);
+		consoleObservableLogger.debug(`showContextMenu(delegate=${delegate}): delegate → ${delegate}`);
 	}
 }
 
@@ -105,6 +116,7 @@ class NativeContextMenuService extends Disposable implements IContextMenuService
 		@IContextKeyService private readonly contextKeyService: IContextKeyService
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(notificationService=${notificationService},telemetryService=${telemetryService},keybindingService=${keybindingService},menuService=${menuService},contextKeyService=${contextKeyService})`);
 	}
 
 	showContextMenu(delegate: IContextMenuDelegate | IContextMenuMenuDelegate): void {
@@ -112,6 +124,7 @@ class NativeContextMenuService extends Disposable implements IContextMenuService
 		delegate = ContextMenuMenuDelegate.transform(delegate, this.menuService, this.contextKeyService);
 
 		const actions = delegate.getActions();
+		consoleObservableLogger.debug(`showContextMenu(delegate=${delegate}): actions → ${actions}`);
 		if (actions.length) {
 			const onHide = createSingleCallFunction(() => {
 				delegate.onHide?.(false);
@@ -120,19 +133,25 @@ class NativeContextMenuService extends Disposable implements IContextMenuService
 				this._onDidHideContextMenu.fire();
 			});
 
+			consoleObservableLogger.debug(`showContextMenu(delegate=${delegate}): onHide → ${onHide}`);
 			const menu = this.createMenu(delegate, actions, onHide);
+			consoleObservableLogger.debug(`showContextMenu(delegate=${delegate}): menu → ${menu}`);
 			const anchor = delegate.getAnchor();
+			consoleObservableLogger.debug(`showContextMenu(delegate=${delegate}): anchor → ${anchor}`);
 
 			let x: number | undefined;
 			let y: number | undefined;
 
 			let zoom = getZoomFactor(dom.isHTMLElement(anchor) ? dom.getWindow(anchor) : dom.getActiveWindow());
+			consoleObservableLogger.debug(`showContextMenu(delegate=${delegate}): zoom → ${zoom}`);
 			if (dom.isHTMLElement(anchor)) {
 				const clientRect = anchor.getBoundingClientRect();
+				consoleObservableLogger.debug(`showContextMenu(delegate=${delegate}): clientRect → ${clientRect}`);
 				const elementPosition = { left: clientRect.left, top: clientRect.top, width: clientRect.width, height: clientRect.height };
 
 				// Determine if element is clipped by viewport; if so we'll use the bottom-right of the visible portion
 				const win = dom.getWindow(anchor);
+				consoleObservableLogger.debug(`showContextMenu(delegate=${delegate}): win → ${win}`);
 				const vw = win.innerWidth;
 				const vh = win.innerHeight;
 				const isClipped = clientRect.left < 0 || clientRect.top < 0 || clientRect.right > vw || clientRect.bottom > vh;
@@ -162,6 +181,7 @@ class NativeContextMenuService extends Disposable implements IContextMenuService
 
 						if (!isMacintosh) {
 							const window = dom.getWindow(anchor);
+							consoleObservableLogger.debug(`showContextMenu(delegate=${delegate}): window → ${window}`);
 							const availableHeightForMenu = window.screen.height - y;
 							if (availableHeightForMenu < actions.length * (isWindows ? 45 : 32) /* guess of 1 menu item height */) {
 								// this is a guess to detect whether the context menu would
@@ -271,6 +291,7 @@ class NativeContextMenuService extends Disposable implements IContextMenuService
 					const label = keybinding.getLabel();
 					if (label) {
 						item.label = `${item.label} [${label}]`;
+						consoleObservableLogger.debug(`createMenuItem(delegate=${delegate},entry=${entry},onHide=${onHide},submenuIds=${submenuIds}): item.label → ${item.label}`);
 					}
 				}
 			}
@@ -281,10 +302,14 @@ class NativeContextMenuService extends Disposable implements IContextMenuService
 
 	private async runAction(actionToRun: IAction, delegate: IContextMenuDelegate, event: IContextMenuEvent): Promise<void> {
 		if (!delegate.skipTelemetry) {
+			consoleObservableLogger.debug(`>>> Entering runAction(actionToRun=${actionToRun},delegate=${delegate},event=${event})`);
+			consoleObservableLogger.error(`Exception in runAction(actionToRun=${actionToRun},delegate=${delegate},event=${event}): ${(error as Error).message}`, error);
+			consoleObservableLogger.debug(`<<< Exiting runAction(actionToRun=${actionToRun},delegate=${delegate},event=${event})`);
 			this.telemetryService.publicLog2<WorkbenchActionExecutedEvent, WorkbenchActionExecutedClassification>('workbenchActionExecuted', { id: actionToRun.id, from: 'contextMenu' });
 		}
 
 		const context = delegate.getActionsContext ? delegate.getActionsContext(event) : undefined;
+		consoleObservableLogger.debug(`runAction(actionToRun=${actionToRun},delegate=${delegate},event=${event}): context → ${context}`);
 
 		try {
 			if (delegate.actionRunner) {

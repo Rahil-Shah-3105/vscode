@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -56,6 +57,7 @@ export class AuxiliaryWindowsMainService extends Disposable implements IAuxiliar
 		// is created.
 
 		app.on('browser-window-created', (_event, browserWindow) => {
+		consoleObservableLogger.debug('>>> Entering registerListeners()');
 
 			// This is an auxiliary window, try to claim it
 			const auxiliaryWindow = this.getWindowByWebContents(browserWindow.webContents);
@@ -68,6 +70,7 @@ export class AuxiliaryWindowsMainService extends Disposable implements IAuxiliar
 			// This is a main window, listen to child windows getting created to claim it
 			else {
 				const disposables = new DisposableStore();
+				consoleObservableLogger.debug(`registerListeners(): disposables → ${disposables}`);
 				disposables.add(Event.fromNodeEventEmitter(browserWindow.webContents, 'did-create-window', (browserWindow, details) => ({ browserWindow, details }))(({ browserWindow, details }) => {
 					const auxiliaryWindow = this.getWindowByWebContents(browserWindow.webContents);
 					if (auxiliaryWindow) {
@@ -86,18 +89,23 @@ export class AuxiliaryWindowsMainService extends Disposable implements IAuxiliar
 				this.logService.trace('[aux window] vscode:registerAuxiliaryWindow: Registering auxiliary window to main window');
 
 				auxiliaryWindow.parentId = mainWindowId;
+				consoleObservableLogger.debug(`registerListeners(): auxiliaryWindow.parentId → ${auxiliaryWindow.parentId}`);
 			}
 
+			consoleObservableLogger.debug(`registerListeners(): auxiliaryWindow → ${auxiliaryWindow}`);
 			return event.sender.id;
 		});
 	}
 
 	createWindow(details: HandlerDetails): BrowserWindowConstructorOptions {
+		consoleObservableLogger.debug(`>>> Entering createWindow(details=${details})`);
 		const { state, overrides, disableMaximize } = this.computeWindowStateAndOverrides(details);
 		const options = this.instantiationService.invokeFunction(defaultBrowserWindowOptions, state, overrides, {
 			preload: FileAccess.asFileUri('vs/base/parts/sandbox/electron-browser/preload-aux.js').fsPath
 		});
 		this.pendingWindowOptionsQueue.push({ options, disableMaximize });
+		consoleObservableLogger.debug(`createWindow(details=${details}): options → ${options}`);
+		consoleObservableLogger.debug(`<<< Exiting createWindow(details=${details})`);
 		return options;
 	}
 
@@ -105,9 +113,12 @@ export class AuxiliaryWindowsMainService extends Disposable implements IAuxiliar
 		const windowState: IWindowState = {};
 		const overrides: IDefaultBrowserWindowOptionsOverrides = {};
 		let disableMaximize = false;
+		consoleObservableLogger.debug(`computeWindowStateAndOverrides(details=${details}): disableMaximize → ${disableMaximize}`);
 
 		const features = details.features.split(','); // for example: popup=yes,left=270,top=14.5,width=1024,height=768
+		consoleObservableLogger.debug(`computeWindowStateAndOverrides(details=${details}): features → ${features}`);
 		for (const feature of features) {
+			consoleObservableLogger.debug(`>>> Entering computeWindowStateAndOverrides(details=${details})`);
 			const [key, value] = feature.split('=');
 			switch (key) {
 				case 'width':
@@ -124,27 +135,34 @@ export class AuxiliaryWindowsMainService extends Disposable implements IAuxiliar
 					break;
 				case 'window-maximized':
 					windowState.mode = WindowMode.Maximized;
+					consoleObservableLogger.debug(`computeWindowStateAndOverrides(details=${details}): windowState.mode → ${windowState.mode}`);
 					break;
 				case 'window-fullscreen':
 					windowState.mode = WindowMode.Fullscreen;
 					break;
 				case 'window-disable-fullscreen':
 					overrides.disableFullscreen = true;
+					consoleObservableLogger.debug(`computeWindowStateAndOverrides(details=${details}): overrides.disableFullscreen → ${overrides.disableFullscreen}`);
 					break;
 				case 'window-native-titlebar':
 					overrides.forceNativeTitlebar = true;
+					consoleObservableLogger.debug(`computeWindowStateAndOverrides(details=${details}): overrides.forceNativeTitlebar → ${overrides.forceNativeTitlebar}`);
 					break;
 				case 'window-always-on-top':
 					overrides.alwaysOnTop = true;
+					consoleObservableLogger.debug(`computeWindowStateAndOverrides(details=${details}): overrides.alwaysOnTop → ${overrides.alwaysOnTop}`);
 					break;
 				case 'window-frameless':
 					overrides.frameless = true;
+					consoleObservableLogger.debug(`computeWindowStateAndOverrides(details=${details}): overrides.frameless → ${overrides.frameless}`);
 					break;
 				case 'window-transparent':
 					overrides.transparent = true;
+					consoleObservableLogger.debug(`computeWindowStateAndOverrides(details=${details}): overrides.transparent → ${overrides.transparent}`);
 					break;
 				case 'window-not-resizable':
 					overrides.notResizable = true;
+					consoleObservableLogger.debug(`computeWindowStateAndOverrides(details=${details}): overrides.notResizable → ${overrides.notResizable}`);
 					break;
 				case 'window-disable-maximize':
 					disableMaximize = true;
@@ -153,7 +171,9 @@ export class AuxiliaryWindowsMainService extends Disposable implements IAuxiliar
 					if (typeof value === 'string' && /^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$/.test(value)) {
 						overrides.backgroundColor = value;
 					}
+					consoleObservableLogger.debug(`computeWindowStateAndOverrides(details=${details}): overrides.backgroundColor → ${overrides.backgroundColor}`);
 					break;
+			consoleObservableLogger.debug(`<<< Exiting computeWindowStateAndOverrides(details=${details})`);
 			}
 		}
 
@@ -165,11 +185,15 @@ export class AuxiliaryWindowsMainService extends Disposable implements IAuxiliar
 	}
 
 	registerWindow(webContents: WebContents): void {
+		consoleObservableLogger.debug(`>>> Entering registerWindow(webContents=${webContents})`);
 		const disposables = new DisposableStore();
+		consoleObservableLogger.debug(`registerWindow(webContents=${webContents}): disposables → ${disposables}`);
 
 		const pendingWindowOptions = this.pendingWindowOptionsQueue.shift();
+		consoleObservableLogger.debug(`registerWindow(webContents=${webContents}): pendingWindowOptions → ${pendingWindowOptions}`);
 
 		const auxiliaryWindow = this.instantiationService.createInstance(AuxiliaryWindow, webContents, pendingWindowOptions?.options, pendingWindowOptions?.disableMaximize ?? false);
+		consoleObservableLogger.debug(`registerWindow(webContents=${webContents}): auxiliaryWindow → ${auxiliaryWindow}`);
 
 		this.windows.set(auxiliaryWindow.id, auxiliaryWindow);
 		disposables.add(toDisposable(() => this.windows.delete(auxiliaryWindow.id)));
@@ -182,17 +206,23 @@ export class AuxiliaryWindowsMainService extends Disposable implements IAuxiliar
 		disposables.add(auxiliaryWindow.onDidTriggerSystemContextMenu(({ x, y }) => this._onDidTriggerSystemContextMenu.fire({ window: auxiliaryWindow, x, y })));
 
 		Event.once(auxiliaryWindow.onDidClose)(() => disposables.dispose());
+		consoleObservableLogger.debug(`<<< Exiting registerWindow(webContents=${webContents})`);
 	}
 
 	getWindowByWebContents(webContents: WebContents): AuxiliaryWindow | undefined {
+		consoleObservableLogger.debug(`>>> Entering getWindowByWebContents(webContents=${webContents})`);
 		const window = this.windows.get(webContents.id);
+		consoleObservableLogger.debug(`getWindowByWebContents(webContents=${webContents}): window → ${window}`);
 
+		consoleObservableLogger.debug(`<<< Exiting getWindowByWebContents(webContents=${webContents})`);
 		return window?.matches(webContents) ? window : undefined;
 	}
 
 	getFocusedWindow(): IAuxiliaryWindow | undefined {
 		const window = BrowserWindow.getFocusedWindow();
 		if (window) {
+			consoleObservableLogger.debug('>>> Entering getFocusedWindow()');
+		consoleObservableLogger.debug('<<< Exiting getFocusedWindow()');
 			return this.getWindowByWebContents(window.webContents);
 		}
 
@@ -200,10 +230,14 @@ export class AuxiliaryWindowsMainService extends Disposable implements IAuxiliar
 	}
 
 	getLastActiveWindow(): IAuxiliaryWindow | undefined {
+		consoleObservableLogger.debug('>>> Entering getLastActiveWindow()');
+		consoleObservableLogger.debug('<<< Exiting getLastActiveWindow()');
 		return getLastFocused(Array.from(this.windows.values()));
 	}
 
 	getWindows(): readonly IAuxiliaryWindow[] {
+		consoleObservableLogger.debug('>>> Entering getWindows()');
+		consoleObservableLogger.debug('<<< Exiting getWindows()');
 		return Array.from(this.windows.values());
 	}
 }

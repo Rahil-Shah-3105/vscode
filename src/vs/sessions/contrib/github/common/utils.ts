@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -19,6 +20,8 @@ export interface IPullRequestContentUriParams {
 }
 
 export function toPRContentUri(fileName: string, params: IPullRequestContentUriParams): URI {
+	consoleObservableLogger.debug(`>>> Entering toPRContentUri(fileName=${fileName},params=${params})`);
+	consoleObservableLogger.debug(`<<< Exiting toPRContentUri(fileName=${fileName},params=${params})`);
 	return URI.from({
 		scheme: Schemas.copilotPr,
 		path: `/${fileName}`,
@@ -27,14 +30,20 @@ export function toPRContentUri(fileName: string, params: IPullRequestContentUriP
 }
 
 export function getPullRequestKey(owner: string, repo: string, prNumber: number): string {
+	consoleObservableLogger.debug(`>>> Entering getPullRequestKey(owner=${owner},repo=${repo},prNumber=${prNumber})`);
+	consoleObservableLogger.debug(`<<< Exiting getPullRequestKey(owner=${owner},repo=${repo},prNumber=${prNumber})`);
 	return `${owner}/${repo}/${prNumber}`;
 }
 
 export function getGitHubRepositoryFromUri(uri: URI): { readonly owner: string; readonly repo: string } | undefined {
 	if (uri.scheme !== GITHUB_REMOTE_FILE_SCHEME) {
+		consoleObservableLogger.debug(`>>> Entering getGitHubRepositoryFromUri(uri=${uri})`);
+		consoleObservableLogger.error(`Exception in getGitHubRepositoryFromUri(uri=${uri}): (no error binding)`);
+		consoleObservableLogger.debug(`<<< Exiting getGitHubRepositoryFromUri(uri=${uri})`);
 		return undefined;
 	}
 	const segments = uri.path.split('/').filter(Boolean);
+	consoleObservableLogger.debug(`getGitHubRepositoryFromUri(uri=${uri}): segments → ${segments}`);
 	if (segments.length < 2) {
 		return undefined;
 	}

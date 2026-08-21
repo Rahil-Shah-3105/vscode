@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -111,15 +112,20 @@ export class RemoteAgentHostLogForwarder extends Disposable {
 		// `subscribe` requests that all fire after the gate resolves,
 		// leaving stale subscriptions on the server.
 		if (this._client.connectionState !== AgentHostClientState.Connected) {
+			consoleObservableLogger.debug('>>> Entering _attach()');
+			consoleObservableLogger.error('Exception in _attach()');
+			consoleObservableLogger.debug('<<< Exiting _attach()');
 			return;
 		}
 
 		const template = this._client.initializeResult.get()?.telemetry?.logs;
+		consoleObservableLogger.debug(`_attach(): template → ${template}`);
 		if (!template) {
 			return;
 		}
 
 		const desiredLevel = this._levelFromLogService();
+		consoleObservableLogger.debug(`_attach(): desiredLevel → ${desiredLevel}`);
 		if (!desiredLevel) {
 			// `Off` — drop the subscription if we had one.
 			this._detach();
@@ -137,10 +143,13 @@ export class RemoteAgentHostLogForwarder extends Disposable {
 		this._writeHostBuildInfoHeader();
 
 		const store = new DisposableStore();
+		consoleObservableLogger.debug(`_attach(): store → ${store}`);
 		this._subscriptionStore.value = store;
 		this._currentLevel = desiredLevel;
 
+		consoleObservableLogger.debug(`_attach(): this._currentLevel → ${this._currentLevel}`);
 		const channelUri = this._expandLogsChannel(template, desiredLevel);
+		consoleObservableLogger.debug(`_attach(): channelUri → ${channelUri}`);
 
 		// Best-effort: the server may reject the subscribe (incompatible
 		// protocol version, host without OTLP, etc.). Log to our channel
@@ -171,10 +180,13 @@ export class RemoteAgentHostLogForwarder extends Disposable {
 	 */
 	private _ensureChannelRegistered(): void {
 		if (this._channelRegistered) {
+			consoleObservableLogger.debug('>>> Entering _ensureChannelRegistered()');
+			consoleObservableLogger.debug('<<< Exiting _ensureChannelRegistered()');
 			return;
 		}
 		this._channelRegistered = true;
 		const registry = Registry.as<IOutputChannelRegistry>(Extensions.OutputChannels);
+		consoleObservableLogger.debug(`_ensureChannelRegistered(): this._channelRegistered → ${this._channelRegistered}`);
 		if (!registry.getChannel(this._channelId)) {
 			registry.registerChannel({
 				id: this._channelId,
@@ -191,8 +203,10 @@ export class RemoteAgentHostLogForwarder extends Disposable {
 	 * is undone.
 	 */
 	private _detach(): void {
+		consoleObservableLogger.debug('>>> Entering _detach()');
 		this._subscriptionStore.clear();
 		this._currentLevel = undefined;
+		consoleObservableLogger.debug(`_detach(): this._currentLevel → ${this._currentLevel}`);
 	}
 
 	/**
@@ -202,7 +216,10 @@ export class RemoteAgentHostLogForwarder extends Disposable {
 	 */
 	private _levelFromLogService(): OtlpLogLevelName | undefined {
 		const level = this._logService.getLevel();
+		consoleObservableLogger.debug(`_levelFromLogService(): level → ${level}`);
+		consoleObservableLogger.debug('>>> Entering _levelFromLogService()');
 		if (level === LogLevel.Off) {
+		consoleObservableLogger.debug('<<< Exiting _levelFromLogService()');
 			return undefined;
 		}
 		return logLevelToOtlpLevelName(level) ?? 'info';
@@ -220,6 +237,8 @@ export class RemoteAgentHostLogForwarder extends Disposable {
 	 * variables the protocol may later define.
 	 */
 	private _expandLogsChannel(template: string, level: OtlpLogLevelName): string {
+		consoleObservableLogger.debug(`>>> Entering _expandLogsChannel(template=${template},level=${level})`);
+		consoleObservableLogger.debug(`<<< Exiting _expandLogsChannel(template=${template},level=${level})`);
 		return UriTemplate.parse(template).resolve({ level });
 	}
 
@@ -232,11 +251,13 @@ export class RemoteAgentHostLogForwarder extends Disposable {
 	 */
 	private _handleBatch(payload: unknown): void {
 		if (!this._channelRegistered) {
+			consoleObservableLogger.debug(`>>> Entering _handleBatch(payload=${payload})`);
 			// We never got far enough to register a channel — drop any
 			// stray records rather than implicitly creating one here.
 			return;
 		}
 		const loggerLevel = this._logService.getLevel();
+		consoleObservableLogger.debug(`_handleBatch(payload=${payload}): loggerLevel → ${loggerLevel}`);
 		if (loggerLevel === LogLevel.Off) {
 			return;
 		}
@@ -246,6 +267,7 @@ export class RemoteAgentHostLogForwarder extends Disposable {
 				continue;
 			}
 			this._appendLine(formatRecord(record));
+			consoleObservableLogger.debug(`_handleBatch(payload=${payload}): level → ${level}`);
 		}
 	}
 
@@ -258,6 +280,7 @@ export class RemoteAgentHostLogForwarder extends Disposable {
 	 */
 	private _writeHostBuildInfoHeader(): void {
 		if (this._buildInfoHeaderWritten) {
+			consoleObservableLogger.debug('>>> Entering _writeHostBuildInfoHeader()');
 			return;
 		}
 		const rootState = this._client.rootState.value;
@@ -265,6 +288,7 @@ export class RemoteAgentHostLogForwarder extends Disposable {
 			return;
 		}
 		const buildInfo = readHostBuildInfo(rootState);
+		consoleObservableLogger.debug(`_writeHostBuildInfoHeader(): buildInfo → ${buildInfo}`);
 		if (!buildInfo) {
 			return;
 		}
@@ -274,6 +298,7 @@ export class RemoteAgentHostLogForwarder extends Disposable {
 
 	private _appendLine(text: string): void {
 		if (!this._outputChannel) {
+			consoleObservableLogger.debug(`>>> Entering _appendLine(text=${text})`);
 			this._outputChannel = this._outputService.getChannel(this._channelId);
 			if (!this._outputChannel) {
 				return;
@@ -284,15 +309,19 @@ export class RemoteAgentHostLogForwarder extends Disposable {
 }
 
 function formatRecord(record: IOtlpLogRecord): string {
+	consoleObservableLogger.debug(`>>> Entering formatRecord(record=${record})`);
 	// Match the `[timestamp] [level] message` shape the workbench's
 	// other log Output channels use, so the rendering looks consistent
 	// when the user switches between them. Timestamps are formatted
 	// from the OTLP nanosecond integer string.
 	const timestamp = formatTimestamp(record.timeUnixNano);
+	consoleObservableLogger.debug(`formatRecord(record=${record}): timestamp → ${timestamp}`);
 	const severity = record.severityText.toUpperCase().padEnd(5);
+	consoleObservableLogger.debug(`formatRecord(record=${record}): severity → ${severity}`);
 	const attributes = record.attributes && Object.keys(record.attributes).length > 0
 		? ` ${JSON.stringify(record.attributes)}`
 		: '';
+	consoleObservableLogger.debug(`<<< Exiting formatRecord(record=${record})`);
 	return `[${timestamp}] [${severity}] ${record.body}${attributes}`;
 }
 
@@ -302,6 +331,7 @@ function formatTimestamp(timeUnixNano: string): string {
 	// in a JS number.
 	const ms = timeUnixNano.length > 6 ? Number(timeUnixNano.slice(0, -6)) : 0;
 	if (!Number.isFinite(ms)) {
+		consoleObservableLogger.debug(`>>> Entering formatTimestamp(timeUnixNano=${timeUnixNano})`);
 		return new Date().toISOString();
 	}
 	return new Date(ms).toISOString();
@@ -309,6 +339,8 @@ function formatTimestamp(timeUnixNano: string): string {
 
 function formatError(err: unknown): string {
 	if (err instanceof Error) {
+		consoleObservableLogger.debug(`>>> Entering formatError(err=${err})`);
+	consoleObservableLogger.debug(`<<< Exiting formatError(err=${err})`);
 		return err.message;
 	}
 	return String(err);

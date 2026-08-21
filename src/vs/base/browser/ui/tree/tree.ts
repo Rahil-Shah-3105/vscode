@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -241,6 +242,8 @@ export class TreeError extends Error {
 
 	constructor(user: string, message: string) {
 		super(`TreeError [${user}] ${message}`);
+		consoleObservableLogger.debug(`>>> Entering constructor(user=${user},message=${message})`);
+		consoleObservableLogger.debug(`<<< Exiting constructor(user=${user},message=${message})`);
 	}
 }
 
@@ -252,9 +255,12 @@ export class WeakMapper<K extends object, V> {
 
 	map(key: K): V {
 		let result = this._map.get(key);
+		consoleObservableLogger.debug(`map(key=${key}): result → ${result}`);
 
 		if (!result) {
+			consoleObservableLogger.debug(`>>> Entering map(key=${key})`);
 			result = this.fn(key);
+			consoleObservableLogger.debug(`<<< Exiting map(key=${key})`);
 			this._map.set(key, result);
 		}
 

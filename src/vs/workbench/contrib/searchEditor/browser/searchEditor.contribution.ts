@@ -39,6 +39,7 @@ import { IWorkingCopyIdentifier } from '../../../services/workingCopy/common/wor
 import { EditorInput } from '../../../common/editor/editorInput.js';
 import { getActiveElement } from '../../../../base/browser/dom.js';
 import * as nls from '../../../../nls.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { Extensions as ConfigurationExtensions, IConfigurationRegistry } from '../../../../platform/configuration/common/configurationRegistry.js';
 
 
@@ -155,10 +156,13 @@ type SerializedSearchEditor = { modelUri: string | undefined; dirty: boolean; co
 class SearchEditorInputSerializer implements IEditorSerializer {
 
 	canSerialize(input: SearchEditorInput) {
+		consoleObservableLogger.debug(`>>> Entering canSerialize(input=${input})`);
+		consoleObservableLogger.debug(`<<< Exiting canSerialize(input=${input})`);
 		return !!input.tryReadConfigSync();
 	}
 
 	serialize(input: SearchEditorInput) {
+		consoleObservableLogger.debug(`>>> Entering serialize(input=${input})`);
 		if (!this.canSerialize(input)) {
 			return undefined;
 		}
@@ -168,25 +172,32 @@ class SearchEditorInputSerializer implements IEditorSerializer {
 		}
 
 		let modelUri = undefined;
+		consoleObservableLogger.debug(`serialize(input=${input}): modelUri → ${modelUri}`);
 		if (input.modelUri.path || input.modelUri.fragment && input.isDirty()) {
 			modelUri = input.modelUri.toString();
 		}
 
 		const config = input.tryReadConfigSync();
+		consoleObservableLogger.debug(`serialize(input=${input}): config → ${config}`);
 		const dirty = input.isDirty();
+		consoleObservableLogger.debug(`serialize(input=${input}): dirty → ${dirty}`);
 		const matchRanges = dirty ? input.getMatchRanges() : [];
+		consoleObservableLogger.debug(`serialize(input=${input}): matchRanges → ${matchRanges}`);
 		const backingUri = input.backingUri;
 
+		consoleObservableLogger.debug(`<<< Exiting serialize(input=${input})`);
 		return JSON.stringify({ modelUri, dirty, config, name: input.getName(), matchRanges, backingUri: backingUri?.toString() } satisfies SerializedSearchEditor);
 	}
 
 	deserialize(instantiationService: IInstantiationService, serializedEditorInput: string): SearchEditorInput | undefined {
 		const { modelUri, dirty, config, matchRanges, backingUri } = JSON.parse(serializedEditorInput) as SerializedSearchEditor;
 		if (config && (config.query !== undefined)) {
+			consoleObservableLogger.debug(`>>> Entering deserialize(instantiationService=${instantiationService},serializedEditorInput=${serializedEditorInput})`);
 			if (modelUri) {
 				const input = instantiationService.invokeFunction(getOrMakeSearchEditorInput,
 					{ from: 'model', modelUri: URI.parse(modelUri), config, backupOf: backingUri ? URI.parse(backingUri) : undefined });
 				input.setDirty(dirty);
+				consoleObservableLogger.debug(`deserialize(instantiationService=${instantiationService},serializedEditorInput=${serializedEditorInput}): input → ${input}`);
 				input.setMatchRanges(matchRanges);
 				return input;
 			} else {
@@ -197,6 +208,7 @@ class SearchEditorInputSerializer implements IEditorSerializer {
 					return instantiationService.invokeFunction(getOrMakeSearchEditorInput,
 						{ from: 'rawData', resultsContents: '', config });
 				}
+			consoleObservableLogger.debug(`<<< Exiting deserialize(instantiationService=${instantiationService},serializedEditorInput=${serializedEditorInput})`);
 			}
 		}
 		return undefined;
@@ -238,6 +250,7 @@ export type LegacySearchEditorArgs = Partial<{
 }>;
 
 const translateLegacyConfig = (legacyConfig: LegacySearchEditorArgs & OpenSearchEditorArgs = {}): OpenSearchEditorArgs => {
+	consoleObservableLogger.debug(`>>> Entering translateLegacyConfig(legacyConfig=${legacyConfig})`);
 	const config: OpenSearchEditorArgs = {};
 	const overrides: { [K in keyof LegacySearchEditorArgs]: keyof OpenSearchEditorArgs } = {
 		includes: 'filesToInclude',
@@ -251,6 +264,7 @@ const translateLegacyConfig = (legacyConfig: LegacySearchEditorArgs & OpenSearch
 		// eslint-disable-next-line local/code-no-any-casts
 		(config as any)[(overrides as any)[key] ?? key] = value;
 	});
+	consoleObservableLogger.debug(`<<< Exiting translateLegacyConfig(legacyConfig=${legacyConfig})`);
 	return config;
 };
 
@@ -294,10 +308,14 @@ registerAction2(class extends Action2 {
 	}
 
 	async run(accessor: ServicesAccessor) {
+		consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor})`);
 		const contextService = accessor.get(IContextKeyService).getContext(getActiveElement());
+		consoleObservableLogger.debug(`<<< Exiting run(accessor=${accessor})`);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): contextService → ${contextService}`);
 		if (contextService.getValue(SearchEditorConstants.InSearchEditor.serialize())) {
 			(accessor.get(IEditorService).activeEditorPane as SearchEditor).deleteResultBlock();
 		}
+		consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor},args=${args})`); const _start = Date.now();
 	}
 });
 
@@ -313,6 +331,7 @@ registerAction2(class extends Action2 {
 	}
 	async run(accessor: ServicesAccessor, args: LegacySearchEditorArgs | OpenSearchEditorArgs) {
 		await accessor.get(IInstantiationService).invokeFunction(openNewSearchEditor, translateLegacyConfig({ location: 'new', ...args }));
+		consoleObservableLogger.debug(`<<< Exiting run(accessor=${accessor},args=${args})`);
 	}
 });
 
@@ -366,8 +385,11 @@ registerAction2(class extends Action2 {
 	async run(accessor: ServicesAccessor) {
 		const viewsService = accessor.get(IViewsService);
 		const instantiationService = accessor.get(IInstantiationService);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): viewsService → ${viewsService}`);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): instantiationService → ${instantiationService}`);
 		const searchView = getSearchView(viewsService);
 		if (searchView) {
+			consoleObservableLogger.debug(`run(accessor=${accessor}): searchView → ${searchView}`);
 			await instantiationService.invokeFunction(createEditorFromSearchResult, searchView.searchResult, searchView.searchIncludePattern.getValue(), searchView.searchExcludePattern.getValue(), searchView.searchIncludePattern.onlySearchInOpenEditors());
 		}
 	}
@@ -399,6 +421,8 @@ registerAction2(class extends Action2 {
 	async run(accessor: ServicesAccessor) {
 		const editorService = accessor.get(IEditorService);
 		const input = editorService.activeEditor;
+		consoleObservableLogger.debug(`run(accessor=${accessor}): editorService → ${editorService}`);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): input → ${input}`);
 		if (input instanceof SearchEditorInput) {
 			(editorService.activeEditorPane as SearchEditor).triggerSearch({ resetCursor: false });
 		}
@@ -612,6 +636,7 @@ registerAction2(class OpenSearchEditorAction extends Action2 {
 		});
 	}
 	run(accessor: ServicesAccessor, ...args: unknown[]) {
+		consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor},args=${args})`);
 		return openSearchEditor(accessor);
 	}
 });
@@ -632,11 +657,15 @@ class SearchEditorWorkingCopyEditorHandler extends Disposable implements IWorkbe
 	}
 
 	handles(workingCopy: IWorkingCopyIdentifier): boolean {
+		consoleObservableLogger.debug(`>>> Entering handles(workingCopy=${workingCopy})`);
+		consoleObservableLogger.debug(`<<< Exiting handles(workingCopy=${workingCopy})`);
 		return workingCopy.resource.scheme === SearchEditorConstants.SearchEditorScheme;
 	}
 
 	isOpen(workingCopy: IWorkingCopyIdentifier, editor: EditorInput): boolean {
 		if (!this.handles(workingCopy)) {
+			consoleObservableLogger.debug(`>>> Entering isOpen(workingCopy=${workingCopy},editor=${editor})`);
+		consoleObservableLogger.debug(`<<< Exiting isOpen(workingCopy=${workingCopy},editor=${editor})`);
 			return false;
 		}
 
@@ -644,9 +673,12 @@ class SearchEditorWorkingCopyEditorHandler extends Disposable implements IWorkbe
 	}
 
 	createEditor(workingCopy: IWorkingCopyIdentifier): EditorInput {
+		consoleObservableLogger.debug(`>>> Entering createEditor(workingCopy=${workingCopy})`);
 		const input = this.instantiationService.invokeFunction(getOrMakeSearchEditorInput, { from: 'model', modelUri: workingCopy.resource });
+		consoleObservableLogger.debug(`createEditor(workingCopy=${workingCopy}): input → ${input}`);
 		input.setDirty(true);
 
+		consoleObservableLogger.debug(`<<< Exiting createEditor(workingCopy=${workingCopy})`);
 		return input;
 	}
 }

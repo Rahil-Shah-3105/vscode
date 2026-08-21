@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -67,8 +68,10 @@ export interface IStatusbarEntryLocation {
 }
 
 export function isStatusbarEntryLocation(thing: unknown): thing is IStatusbarEntryLocation {
+	consoleObservableLogger.debug(`>>> Entering isStatusbarEntryLocation(thing=${thing})`);
 	const candidate = thing as IStatusbarEntryLocation | undefined;
 
+	consoleObservableLogger.debug(`<<< Exiting isStatusbarEntryLocation(thing=${thing})`);
 	return typeof candidate?.location?.id === 'string' && typeof candidate.alignment === 'number';
 }
 
@@ -96,8 +99,10 @@ export interface IStatusbarEntryPriority {
 }
 
 export function isStatusbarEntryPriority(thing: unknown): thing is IStatusbarEntryPriority {
+	consoleObservableLogger.debug(`>>> Entering isStatusbarEntryPriority(thing=${thing})`);
 	const candidate = thing as IStatusbarEntryPriority | undefined;
 
+	consoleObservableLogger.debug(`<<< Exiting isStatusbarEntryPriority(thing=${thing})`);
 	return (typeof candidate?.primary === 'number' || isStatusbarEntryLocation(candidate?.primary)) && typeof candidate?.secondary === 'number';
 }
 
@@ -124,8 +129,10 @@ export interface ITooltipWithCommands {
 }
 
 export function isTooltipWithCommands(thing: unknown): thing is ITooltipWithCommands {
+	consoleObservableLogger.debug(`>>> Entering isTooltipWithCommands(thing=${thing})`);
 	const candidate = thing as ITooltipWithCommands | undefined;
 
+	consoleObservableLogger.debug(`<<< Exiting isTooltipWithCommands(thing=${thing})`);
 	return !!candidate?.content && Array.isArray(candidate?.commands);
 }
 

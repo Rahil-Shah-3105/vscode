@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -65,26 +66,35 @@ export class AgentCustomizationItemProvider extends Disposable implements ICusto
 	setDraftCustomAgents(customAgents: IObservable<readonly AgentCustomization[]>): void {
 		this._draftCustomAgents = customAgents;
 		this._register(autorun(reader => {
+			consoleObservableLogger.debug(`>>> Entering setDraftCustomAgents(customAgents=${customAgents})`);
 			customAgents.read(reader);
 			this._onDidChange.fire();
+			consoleObservableLogger.debug(`<<< Exiting setDraftCustomAgents(customAgents=${customAgents})`);
+			consoleObservableLogger.debug(`setDraftCustomAgents(customAgents=${customAgents}): this._draftCustomAgents → ${this._draftCustomAgents}`);
 		}));
 	}
 
 	setDraftCustomizations(customizations: IObservable<readonly ClientPluginCustomization[]>): void {
 		this._draftCustomizations = customizations;
 		this._register(autorun(reader => {
+			consoleObservableLogger.debug(`>>> Entering setDraftCustomizations(customizations=${customizations})`);
 			customizations.read(reader);
 			this._onDidChange.fire();
+			consoleObservableLogger.debug(`<<< Exiting setDraftCustomizations(customizations=${customizations})`);
+			consoleObservableLogger.debug(`setDraftCustomizations(customizations=${customizations}): this._draftCustomizations → ${this._draftCustomizations}`);
 		}));
 	}
 
 	private toRemoteUri(customizationUri: string): URI {
 		const original = URI.parse(customizationUri);
+		consoleObservableLogger.debug(`toRemoteUri(customizationUri=${customizationUri}): original → ${original}`);
 		// The synthetic synced-customization bundle lives in the client's
 		// in-memory filesystem. Don't wrap it as an agent-host:// URI —
 		// the server doesn't have this scheme registered, so wrapping it
 		// would make expansion (and any direct read) fail.
 		if (original.scheme === SYNCED_CUSTOMIZATION_SCHEME) {
+			consoleObservableLogger.debug(`>>> Entering toRemoteUri(customizationUri=${customizationUri})`);
+		consoleObservableLogger.debug(`<<< Exiting toRemoteUri(customizationUri=${customizationUri})`);
 			return original;
 		}
 		return toAgentHostUri(original, this._connectionAuthority);
@@ -92,6 +102,7 @@ export class AgentCustomizationItemProvider extends Disposable implements ICusto
 
 	private toBadge(customization: PluginCustomization, fromClient: boolean): { badge?: string; badgeTooltip?: string; groupKey?: string } {
 		if (fromClient) {
+			consoleObservableLogger.debug(`>>> Entering toBadge(customization=${customization},fromClient=${fromClient})`);
 			return {
 				groupKey: REMOTE_CLIENT_GROUP,
 			};
@@ -103,9 +114,12 @@ export class AgentCustomizationItemProvider extends Disposable implements ICusto
 	}
 
 	private toItem(sessionResource: URI, customization: PluginCustomization, source: AICustomizationSource): ICustomizationItem {
+		consoleObservableLogger.debug(`>>> Entering toItem(sessionResource=${sessionResource},customization=${customization},source=${source})`);
 		const clientId = customization.clientId; // set if the configuration came from the client
 		const badge = this.toBadge(customization, clientId !== undefined);
+		consoleObservableLogger.debug(`toItem(sessionResource=${sessionResource},customization=${customization},source=${source}): badge → ${badge}`);
 		const uri = this.toRemoteUri(customization.uri);
+		consoleObservableLogger.debug(`<<< Exiting toItem(sessionResource=${sessionResource},customization=${customization},source=${source})`);
 		return {
 			itemKey: customizationItemKey(customization, clientId),
 			uri: uri,
@@ -133,6 +147,7 @@ export class AgentCustomizationItemProvider extends Disposable implements ICusto
 	private toDirectoryItems(customization: DirectoryCustomization, source: AICustomizationSource, isRemote: boolean): ICustomizationItem[] {
 		const items: ICustomizationItem[] = [];
 		for (const child of customization.children ?? []) {
+			consoleObservableLogger.debug(`>>> Entering toDirectoryItems(customization=${customization},source=${source},isRemote=${isRemote})`);
 			const item = this.toDirectoryChildItem(child, source, isRemote);
 			if (item) {
 				items.push(item);
@@ -143,7 +158,10 @@ export class AgentCustomizationItemProvider extends Disposable implements ICusto
 
 	private toDirectoryChildItem(child: ChildCustomization, source: AICustomizationSource, isRemote: boolean): ICustomizationItem | undefined {
 		const type = toPromptsType(child.type);
+		consoleObservableLogger.debug(`toDirectoryChildItem(child=${child},source=${source},isRemote=${isRemote}): type → ${type}`);
 		if (!type) {
+			consoleObservableLogger.debug(`>>> Entering toDirectoryChildItem(child=${child},source=${source},isRemote=${isRemote})`);
+			consoleObservableLogger.debug(`<<< Exiting toDirectoryChildItem(child=${child},source=${source},isRemote=${isRemote})`);
 			return undefined;
 		}
 		let userInvocable: boolean | undefined = undefined;
@@ -152,6 +170,7 @@ export class AgentCustomizationItemProvider extends Disposable implements ICusto
 		}
 		let groupKey = isRemote ? REMOTE_CLIENT_GROUP : undefined;
 		let badge: string | undefined = undefined;
+		consoleObservableLogger.debug(`toDirectoryChildItem(child=${child},source=${source},isRemote=${isRemote}): groupKey → ${groupKey}`);
 		let badgeTooltip: string | undefined = undefined;
 		if (!groupKey && child.type === CustomizationType.Rule) {
 			const pattern = child.globs?.[0];
@@ -208,7 +227,9 @@ export class AgentCustomizationItemProvider extends Disposable implements ICusto
 	}
 
 	async provideCustomAgents(sessionResource: URI): Promise<readonly ICustomAgent[]> {
+		consoleObservableLogger.debug(`>>> Entering provideCustomAgents(sessionResource=${sessionResource})`);
 		const agents = this.getCustomAgents(sessionResource);
+		consoleObservableLogger.debug(`provideCustomAgents(sessionResource=${sessionResource}): agents → ${agents}`);
 		const sessionTypes = [getChatSessionType(sessionResource)];
 		return agents.map(agent => ({
 			id: agent.uri,
@@ -233,6 +254,7 @@ export class AgentCustomizationItemProvider extends Disposable implements ICusto
 			},
 			target: Target.Undefined
 		} satisfies ICustomAgent));
+		consoleObservableLogger.debug(`<<< Exiting provideCustomAgents(sessionResource=${sessionResource})`);
 
 	}
 
@@ -345,14 +367,19 @@ export class AgentCustomizationItemProvider extends Disposable implements ICusto
 	}
 
 	private getCustomAgents(sessionResource: URI): readonly AgentCustomization[] {
+		consoleObservableLogger.debug(`>>> Entering getCustomAgents(sessionResource=${sessionResource})`);
 		const sessionAgents = this._customAgentsService.getCustomAgents(sessionResource);
+		consoleObservableLogger.debug(`getCustomAgents(sessionResource=${sessionResource}): sessionAgents → ${sessionAgents}`);
 		return sessionAgents.length > 0 ? sessionAgents : this._draftCustomAgents?.get() ?? [];
 	}
 
 	private getCustomizations(sessionResource: URI): readonly Customization[] {
 		const sessionCustomizations = this._customAgentsService.getCustomizations(sessionResource);
+		consoleObservableLogger.debug(`getCustomizations(sessionResource=${sessionResource}): sessionCustomizations → ${sessionCustomizations}`);
 		const draftCustomizations = this._draftCustomizations?.get() ?? [];
+		consoleObservableLogger.debug(`getCustomizations(sessionResource=${sessionResource}): draftCustomizations → ${draftCustomizations}`);
 		if (draftCustomizations.length === 0) {
+			consoleObservableLogger.debug(`>>> Entering getCustomizations(sessionResource=${sessionResource})`);
 			return sessionCustomizations;
 		}
 
@@ -372,7 +399,10 @@ export class AgentCustomizationItemProvider extends Disposable implements ICusto
 	 */
 	private _applySyncedOrigin(child: ICustomizationItem): ICustomizationItem {
 		const origin = this._resolveSyncedOrigin?.(child.uri);
+		consoleObservableLogger.debug(`_applySyncedOrigin(child=${child}): origin → ${origin}`);
 		if (!origin) {
+			consoleObservableLogger.debug(`>>> Entering _applySyncedOrigin(child=${child})`);
+		consoleObservableLogger.debug(`<<< Exiting _applySyncedOrigin(child=${child})`);
 			return child;
 		}
 		return {
@@ -401,40 +431,55 @@ export class AgentCustomizationItemProvider extends Disposable implements ICusto
 	}
 }
 function isParentOrEqual(folderURI: string, childURI: string): boolean {
+	consoleObservableLogger.debug(`>>> Entering isParentOrEqual(folderURI=${folderURI},childURI=${childURI})`);
 	try {
 		return extUriBiasedIgnorePathCase.isEqualOrParent(URI.parse(childURI), URI.parse(folderURI));
 	} catch {
+		consoleObservableLogger.error(`Exception in isParentOrEqual(folderURI=${folderURI},childURI=${childURI}): (no error binding)`);
+		consoleObservableLogger.debug(`<<< Exiting isParentOrEqual(folderURI=${folderURI},childURI=${childURI})`);
 		return childURI === folderURI || childURI.startsWith(folderURI + '/');
 	}
 }
 
 /** True when `childURI` is contained by (or equal to) any of the workspace roots. */
 function isUnderAnyRoot(roots: readonly string[], childURI: string): boolean {
+	consoleObservableLogger.debug(`>>> Entering isUnderAnyRoot(roots=${roots},childURI=${childURI})`);
+	consoleObservableLogger.debug(`<<< Exiting isUnderAnyRoot(roots=${roots},childURI=${childURI})`);
 	return roots.some(root => isParentOrEqual(root, childURI));
 }
 
 function toStatusString(load: CustomizationLoadState | undefined): 'loading' | 'loaded' | 'degraded' | 'error' | undefined {
+	consoleObservableLogger.debug(`>>> Entering toStatusString(load=${load})`);
+	consoleObservableLogger.debug(`<<< Exiting toStatusString(load=${load})`);
 	return load?.kind;
 }
 
 function toStatusMessage(load: CustomizationLoadState | undefined): string | undefined {
 	if (load?.kind === CustomizationLoadStatus.Degraded || load?.kind === CustomizationLoadStatus.Error) {
+		consoleObservableLogger.debug(`>>> Entering toStatusMessage(load=${load})`);
+	consoleObservableLogger.debug(`<<< Exiting toStatusMessage(load=${load})`);
 		return load.message;
 	}
 	return undefined;
 }
 
 function customizationKey(customization: Customization): string {
+	consoleObservableLogger.debug(`>>> Entering customizationKey(customization=${customization})`);
+	consoleObservableLogger.debug(`<<< Exiting customizationKey(customization=${customization})`);
 	return customization.id;
 }
 
 function customizationItemKey(customization: Customization, clientId: string | undefined): string {
+	consoleObservableLogger.debug(`>>> Entering customizationItemKey(customization=${customization},clientId=${clientId})`);
+	consoleObservableLogger.debug(`<<< Exiting customizationItemKey(customization=${customization},clientId=${clientId})`);
 	return clientId !== undefined
 		? `${customizationKey(customization)}::${clientId}`
 		: customizationKey(customization);
 }
 
 function isDirectoryCustomization(customization: Customization): customization is DirectoryCustomization {
+	consoleObservableLogger.debug(`>>> Entering isDirectoryCustomization(customization=${customization})`);
+	consoleObservableLogger.debug(`<<< Exiting isDirectoryCustomization(customization=${customization})`);
 	return customization.type === CustomizationType.Directory;
 }
 
@@ -451,6 +496,7 @@ function toPromptsType(type: ChildCustomization['type']): PromptsType | undefine
 		case CustomizationType.Hook:
 			return PromptsType.hook;
 		default:
+			consoleObservableLogger.debug(`<<< Exiting toPromptsType(type=${type})`);
 			return undefined;
 	}
 }
@@ -463,6 +509,7 @@ function getChildDescription(child: ChildCustomization): string | undefined {
 		case CustomizationType.Rule:
 			return child.description;
 		default:
+			consoleObservableLogger.debug(`<<< Exiting getChildDescription(child=${child})`);
 			return undefined;
 	}
 }
@@ -473,9 +520,12 @@ function getChildDescription(child: ChildCustomization): string | undefined {
  * and should not be surfaced as a standalone item in the UI.
  */
 function isSyntheticBundle(customization: Customization): boolean {
+	consoleObservableLogger.debug(`>>> Entering isSyntheticBundle(customization=${customization})`);
 	try {
 		return URI.parse(customization.uri).scheme === SYNCED_CUSTOMIZATION_SCHEME;
 	} catch {
+		consoleObservableLogger.error(`Exception in isSyntheticBundle(customization=${customization}): (no error binding)`);
+		consoleObservableLogger.debug(`<<< Exiting isSyntheticBundle(customization=${customization})`);
 		return false;
 	}
 }

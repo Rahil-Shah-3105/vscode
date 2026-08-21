@@ -7,6 +7,7 @@ import assert from 'assert';
 import * as fs from 'fs';
 import { basename, join, posix } from 'path';
 import * as vscode from 'vscode';
+import logger from "../utils/logger.js";
 import { TestFS } from '../memfs';
 import { assertNoRpc, closeAllEditors, createRandomFile, delay, deleteFile, disposeAll, Mutable, pathEquals, revertAllDirty, rndName, testFs, withLogDisabled } from '../utils';
 
@@ -15,16 +16,20 @@ suite('vscode API - workspace', () => {
 	let root: vscode.Uri;
 
 	suiteSetup(function () {
+		logger.debug(`>>> Entering suiteSetup(root=${root})`);
 		root = vscode.workspace.workspaceFolders![0]!.uri;
 	});
 
 	teardown(async function () {
+		logger.debug('>>> Entering teardown()');
 		assertNoRpc();
 		await closeAllEditors();
 	});
 
 	test('MarkdownString', function () {
 		let md = new vscode.MarkdownString();
+		logger.debug('<<< Exiting test()');
+		logger.debug(`test(md=${md}): md → ${md}`);
 		assert.strictEqual(md.value, '');
 		assert.strictEqual(md.isTrusted, undefined);
 
@@ -91,6 +96,8 @@ suite('vscode API - workspace', () => {
 		}, _err => {
 			// good!
 		});
+		logger.debug('>>> Entering test()');
+		logger.debug(`>>> Entering test(uri=${uri})`);
 	});
 
 	test('openTextDocument, untitled is dirty', async function () {
@@ -105,6 +112,7 @@ suite('vscode API - workspace', () => {
 		return vscode.workspace.openTextDocument(uri).then(doc => {
 			assert.strictEqual(doc.uri.scheme, 'untitled');
 		});
+		logger.debug(`<<< Exiting test(uri=${uri})`);
 	});
 
 	test('openTextDocument, untitled without path', function () {
@@ -134,6 +142,7 @@ suite('vscode API - workspace', () => {
 	test('openTextDocument, untitled closes on save', function () {
 		const path = join(vscode.workspace.rootPath || '', './newfile.txt');
 
+		logger.debug(`test(): path → ${path}`);
 		return vscode.workspace.openTextDocument(vscode.Uri.parse('untitled:' + path)).then(doc => {
 			assert.strictEqual(doc.uri.scheme, 'untitled');
 			assert.ok(doc.isDirty);
@@ -164,6 +173,9 @@ suite('vscode API - workspace', () => {
 
 		const registration = vscode.workspace.registerTextDocumentContentProvider('sc', {
 			provideTextDocumentContent() {
+				logger.debug('>>> Entering provideTextDocumentContent()');
+				logger.debug(`<<< Exiting provideTextDocumentContent(uri=${uri})`);
+				logger.debug(`<<< Exiting provideTextDocumentContent(_uri=${_uri})`);
 				return 'SC';
 			}
 		});
@@ -189,30 +201,40 @@ suite('vscode API - workspace', () => {
 	test('openTextDocument, actual casing first', async function () {
 
 		const fs = new TestFS('this-fs', false);
+		logger.debug(`test(): fs → ${fs}`);
 		const reg = vscode.workspace.registerFileSystemProvider(fs.scheme, fs, { isCaseSensitive: fs.isCaseSensitive });
+		logger.debug(`test(): reg → ${reg}`);
 
 		const uriOne = vscode.Uri.parse('this-fs:/one');
+		logger.debug(`test(): uriOne → ${uriOne}`);
 		const uriTwo = vscode.Uri.parse('this-fs:/two');
+		logger.debug(`test(): uriTwo → ${uriTwo}`);
 		const uriONE = vscode.Uri.parse('this-fs:/ONE'); // same resource, different uri
+		logger.debug(`test(): uriONE → ${uriONE}`);
 		const uriTWO = vscode.Uri.parse('this-fs:/TWO');
+		logger.debug(`test(): uriTWO → ${uriTWO}`);
 
 		fs.writeFile(uriOne, Buffer.from('one'), { create: true, overwrite: true });
 		fs.writeFile(uriTwo, Buffer.from('two'), { create: true, overwrite: true });
 
 		// lower case (actual case) comes first
 		const docOne = await vscode.workspace.openTextDocument(uriOne);
+		logger.debug(`test(): docOne → ${docOne}`);
 		assert.strictEqual(docOne.uri.toString(), uriOne.toString());
 
 		const docONE = await vscode.workspace.openTextDocument(uriONE);
+		logger.debug(`test(): docONE → ${docONE}`);
 		assert.strictEqual(docONE === docOne, true);
 		assert.strictEqual(docONE.uri.toString(), uriOne.toString());
 		assert.strictEqual(docONE.uri.toString() !== uriONE.toString(), true); // yep
 
 		// upper case (NOT the actual case) comes first
 		const docTWO = await vscode.workspace.openTextDocument(uriTWO);
+		logger.debug(`test(): docTWO → ${docTWO}`);
 		assert.strictEqual(docTWO.uri.toString(), uriTWO.toString());
 
 		const docTwo = await vscode.workspace.openTextDocument(uriTwo);
+		logger.debug(`test(): docTwo → ${docTwo}`);
 		assert.strictEqual(docTWO === docTwo, true);
 		assert.strictEqual(docTwo.uri.toString(), uriTWO.toString());
 		assert.strictEqual(docTwo.uri.toString() !== uriTwo.toString(), true); // yep
@@ -269,6 +291,9 @@ suite('vscode API - workspace', () => {
 				});
 			});
 		});
+		logger.debug(`test(): file → ${file}`);
+		logger.debug(`test(): doc → ${doc}`);
+		logger.debug(`test(): edit → ${edit}`);
 	});
 
 	test('eol, change via onWillSave', async function () {
@@ -277,6 +302,7 @@ suite('vscode API - workspace', () => {
 			called = true;
 			e.waitUntil(Promise.resolve([vscode.TextEdit.setEndOfLine(vscode.EndOfLine.LF)]));
 		});
+		logger.debug(`test(): called → ${called}`);
 
 		const file = await createRandomFile('foo\r\nbar\r\nbar');
 		const doc = await vscode.workspace.openTextDocument(file);
@@ -285,9 +311,11 @@ suite('vscode API - workspace', () => {
 		const edit = new vscode.WorkspaceEdit();
 		edit.set(file, [vscode.TextEdit.insert(new vscode.Position(0, 0), '-changes-')]);
 		const successEdit = await vscode.workspace.applyEdit(edit);
+		logger.debug(`test(): successEdit → ${successEdit}`);
 		assert.ok(successEdit);
 
 		const successSave = await doc.save();
+		logger.debug(`test(): successSave → ${successSave}`);
 		assert.ok(successSave);
 		assert.ok(called);
 		assert.ok(!doc.isDirty);
@@ -384,12 +412,14 @@ suite('vscode API - workspace', () => {
 			assert.strictEqual(doc.uri.toString(), uri.toString());
 			registration.dispose();
 		});
+		logger.debug(`<<< Exiting test(registration=${registration})`);
 	});
 
 	test('registerTextDocumentContentProvider, constrains', function () {
 
 		// built-in
 		assert.throws(function () {
+			logger.debug('>>> Entering throws()');
 			vscode.workspace.registerTextDocumentContentProvider('untitled', { provideTextDocumentContent() { return null; } });
 		});
 		// built-in
@@ -432,6 +462,8 @@ suite('vscode API - workspace', () => {
 			registration1.dispose();
 			registration2.dispose();
 		});
+		logger.debug(`>>> Entering test(registration1=${registration1})`);
+		logger.debug(`<<< Exiting test(registration1=${registration1})`);
 	});
 
 	test('registerTextDocumentContentProvider, evil provider', function () {
@@ -491,6 +523,7 @@ suite('vscode API - workspace', () => {
 	test('registerTextDocumentContentProvider, open/open document', function () {
 
 		let callCount = 0;
+		logger.debug(`<<< Exiting test(callCount=${callCount})`);
 		const registration = vscode.workspace.registerTextDocumentContentProvider('foo', {
 			provideTextDocumentContent(_uri) {
 				callCount += 1;
@@ -729,8 +762,11 @@ suite('vscode API - workspace', () => {
 
 	async function testEditRenameEdit(newUriCreator: (oldUri: vscode.Uri) => vscode.Uri): Promise<void> {
 		const oldUri = await createRandomFile();
+		logger.debug(`testEditRenameEdit(newUriCreator=${newUriCreator}): oldUri → ${oldUri}`);
 		const newUri = newUriCreator(oldUri);
+		logger.debug(`testEditRenameEdit(newUriCreator=${newUriCreator}): newUri → ${newUri}`);
 		const edit = new vscode.WorkspaceEdit();
+		logger.debug(`testEditRenameEdit(newUriCreator=${newUriCreator}): edit → ${edit}`);
 		edit.insert(oldUri, new vscode.Position(0, 0), 'BEFORE');
 		edit.renameFile(oldUri, newUri);
 		edit.insert(newUri, new vscode.Position(0, 0), 'AFTER');
@@ -738,19 +774,25 @@ suite('vscode API - workspace', () => {
 		assert.ok(await vscode.workspace.applyEdit(edit));
 
 		const doc = await vscode.workspace.openTextDocument(newUri);
+		logger.debug(`testEditRenameEdit(newUriCreator=${newUriCreator}): doc → ${doc}`);
 		assert.strictEqual(doc.getText(), 'AFTERBEFORE');
 		assert.strictEqual(doc.isDirty, true);
 	}
 
 	function nameWithUnderscore(uri: vscode.Uri) {
+		logger.debug(`>>> Entering nameWithUnderscore(uri=${uri})`);
+		logger.debug(`<<< Exiting nameWithUnderscore(uri=${uri})`);
 		return uri.with({ path: posix.join(posix.dirname(uri.path), `_${posix.basename(uri.path)}`) });
 	}
 
 	test('WorkspaceEdit: applying edits before and after rename duplicates resource #42633', withLogDisabled(async function () {
 		const docUri = await createRandomFile();
 		const newUri = nameWithUnderscore(docUri);
+		logger.debug(`>>> Entering test(file=${file},docUri=${docUri})`);
 
 		const we = new vscode.WorkspaceEdit();
+		logger.debug(`test(docUri=${docUri}): docUri → ${docUri}`);
+		logger.debug(`test(docUri=${docUri}): we → ${we}`);
 		we.insert(docUri, new vscode.Position(0, 0), 'Hello');
 		we.insert(docUri, new vscode.Position(0, 0), 'Foo');
 		we.renameFile(docUri, newUri);
@@ -758,7 +800,9 @@ suite('vscode API - workspace', () => {
 
 		assert.ok(await vscode.workspace.applyEdit(we));
 		const doc = await vscode.workspace.openTextDocument(newUri);
+		logger.debug(`test(docUri=${docUri}): doc → ${doc}`);
 		assert.strictEqual(doc.getText(), 'BarHelloFoo');
+		logger.debug(`<<< Exiting test(docUri=${docUri})`);
 	}));
 
 	test('WorkspaceEdit: Problem recreating a renamed resource #42634', withLogDisabled(async function () {
@@ -776,9 +820,14 @@ suite('vscode API - workspace', () => {
 		assert.ok(await vscode.workspace.applyEdit(we));
 
 		const newDoc = await vscode.workspace.openTextDocument(newUri);
+		logger.debug(`test(docUri=${docUri}): newDoc → ${newDoc}`);
 		assert.strictEqual(newDoc.getText(), 'HelloFoo');
 		const doc = await vscode.workspace.openTextDocument(docUri);
 		assert.strictEqual(doc.getText(), 'Bar');
+		logger.debug(`test(file=${file},docUri=${docUri}): docUri → ${docUri}`);
+		logger.debug(`test(file=${file},docUri=${docUri}): we → ${we}`);
+		logger.error(`Exception in test(file=${file},docUri=${docUri}): ${(e as Error).message}`, e);
+		logger.debug(`<<< Exiting test(file=${file},docUri=${docUri})`);
 	}));
 
 	test('WorkspaceEdit api - after saving a deleted file, it still shows up as deleted. #42667', withLogDisabled(async function () {
@@ -792,18 +841,26 @@ suite('vscode API - workspace', () => {
 			await vscode.workspace.openTextDocument(docUri);
 			assert.ok(false);
 		} catch (e) {
+			logger.error(`Exception in test(file=${file},docUri=${docUri}): ${(e as Error).message}`, e);
 			assert.ok(true);
+			logger.debug(`<<< Exiting test(file=${file},docUri=${docUri})`);
 		}
+		logger.debug(`test(): docUri → ${docUri}`);
+		logger.debug(`test(): we → ${we}`);
+		logger.error('Exception in test():', (e as Error).message, e);
 	}));
 
 	test('WorkspaceEdit: edit and rename parent folder duplicates resource #42641', async function () {
 
 		const dir = vscode.Uri.parse(`${testFs.scheme}:/before-${rndName()}`);
+		logger.debug(`test(): dir → ${dir}`);
 		await testFs.createDirectory(dir);
 
 		const docUri = await createRandomFile('', dir);
 		const docParent = docUri.with({ path: posix.dirname(docUri.path) });
+		logger.debug(`test(): docParent → ${docParent}`);
 		const newParent = nameWithUnderscore(docParent);
+		logger.debug(`test(): newParent → ${newParent}`);
 
 		const we = new vscode.WorkspaceEdit();
 		we.insert(docUri, new vscode.Position(0, 0), 'Hello');
@@ -815,10 +872,12 @@ suite('vscode API - workspace', () => {
 			await vscode.workspace.openTextDocument(docUri);
 			assert.ok(false);
 		} catch (e) {
+			logger.error('Exception in test():', (e as Error).message, e);
 			assert.ok(true);
 		}
 
 		const newUri = newParent.with({ path: posix.join(newParent.path, posix.basename(docUri.path)) });
+		logger.debug(`test(): newUri → ${newUri}`);
 		const doc = await vscode.workspace.openTextDocument(newUri);
 		assert.ok(doc);
 
@@ -871,8 +930,11 @@ suite('vscode API - workspace', () => {
 	test('WorkspaceEdit: rename & ignoreIfExists', withLogDisabled(async function () {
 		const aUri = await createRandomFile('aaa');
 		const bUri = await createRandomFile('bbb');
+		logger.debug(`test(aUri=${aUri}): aUri → ${aUri}`);
+		logger.debug(`test(aUri=${aUri}): bUri → ${bUri}`);
 
 		let we = new vscode.WorkspaceEdit();
+		logger.debug(`test(aUri=${aUri}): we → ${we}`);
 		we.renameFile(aUri, bUri);
 		assert.ok(!await vscode.workspace.applyEdit(we));
 
@@ -887,6 +949,7 @@ suite('vscode API - workspace', () => {
 		we = new vscode.WorkspaceEdit();
 		we.renameFile(aUri, bUri, { overwrite: true, ignoreIfExists: true });
 		assert.ok(await vscode.workspace.applyEdit(we));
+		logger.debug(`<<< Exiting test(aUri=${aUri})`);
 	}));
 
 	test('WorkspaceEdit: delete & ignoreIfNotExists', withLogDisabled(async function () {
@@ -903,6 +966,7 @@ suite('vscode API - workspace', () => {
 		we = new vscode.WorkspaceEdit();
 		we.deleteFile(docUri, { ignoreIfNotExists: true });
 		assert.ok(await vscode.workspace.applyEdit(we));
+		logger.error('Exception in test()');
 	}));
 
 	test('WorkspaceEdit: insert & rename multiple', async function () {
@@ -915,6 +979,7 @@ suite('vscode API - workspace', () => {
 		we.insert(f3, new vscode.Position(0, 0), 'f3');
 
 		const f1_ = nameWithUnderscore(f1);
+		logger.debug(`test(): f1_ → ${f1_}`);
 		we.renameFile(f1, f1_);
 
 		assert.ok(await vscode.workspace.applyEdit(we));
@@ -926,12 +991,14 @@ suite('vscode API - workspace', () => {
 			await vscode.workspace.fs.stat(f1);
 			assert.ok(false);
 		} catch {
+			logger.error('Exception in test()');
 			assert.ok(true);
 		}
 	});
 
 	// TODO: below test is flaky and commented out, see https://github.com/microsoft/vscode/issues/238837
 	test.skip('workspace.applyEdit drops the TextEdit if there is a RenameFile later #77735 (with opened editor)', async function () {
+		logger.debug('>>> Entering function()');
 		await test77735(true);
 	});
 
@@ -941,11 +1008,15 @@ suite('vscode API - workspace', () => {
 
 	async function test77735(withOpenedEditor: boolean): Promise<void> {
 		const docUriOriginal = await createRandomFile();
+		logger.debug(`test77735(withOpenedEditor=${withOpenedEditor}): docUriOriginal → ${docUriOriginal}`);
 		const docUriMoved = docUriOriginal.with({ path: `${docUriOriginal.path}.moved` });
+		logger.debug(`test77735(withOpenedEditor=${withOpenedEditor}): docUriMoved → ${docUriMoved}`);
 		await deleteFile(docUriMoved);
 
 		if (withOpenedEditor) {
+			logger.debug(`>>> Entering test77735(withOpenedEditor=${withOpenedEditor})`);
 			const document = await vscode.workspace.openTextDocument(docUriOriginal);
+			logger.debug(`<<< Exiting test77735(withOpenedEditor=${withOpenedEditor})`);
 			await vscode.window.showTextDocument(document);
 		} else {
 			await vscode.commands.executeCommand('workbench.action.closeAllEditors');
@@ -953,6 +1024,7 @@ suite('vscode API - workspace', () => {
 
 		for (let i = 0; i < 4; i++) {
 			const we = new vscode.WorkspaceEdit();
+			logger.debug(`test77735(withOpenedEditor=${withOpenedEditor}): we → ${we}`);
 			let oldUri: vscode.Uri;
 			let newUri: vscode.Uri;
 			let expected: string;
@@ -973,9 +1045,11 @@ suite('vscode API - workspace', () => {
 			assert.ok(await vscode.workspace.applyEdit(we));
 
 			const document = await vscode.workspace.openTextDocument(newUri);
+			logger.debug(`test77735(withOpenedEditor=${withOpenedEditor}): document → ${document}`);
 			assert.strictEqual(document.isDirty, true);
 
 			const result = await document.save();
+			logger.debug(`test77735(withOpenedEditor=${withOpenedEditor}): result → ${result}`);
 			assert.strictEqual(result, true, `save failed in iteration: ${i} (docUriOriginal: ${docUriOriginal.fsPath})`);
 			assert.strictEqual(document.isDirty, false, `document still dirty in iteration: ${i} (docUriOriginal: ${docUriOriginal.fsPath})`);
 
@@ -990,18 +1064,27 @@ suite('vscode API - workspace', () => {
 		const file2 = await createRandomFile();
 		const we = new vscode.WorkspaceEdit();
 		we.insert(file1, new vscode.Position(0, 0), 'import1;');
+		logger.debug(`test(file1=${file1}): file1 → ${file1}`);
+		logger.debug(`test(file1=${file1}): file2 → ${file2}`);
+		logger.debug(`test(file1=${file1}): we → ${we}`);
 
 		const file2Name = basename(file2.fsPath);
 		const file2NewUri = vscode.Uri.joinPath(file2, `../new/${file2Name}`);
+		logger.debug(`test(file1=${file1}): file2Name → ${file2Name}`);
+		logger.debug(`test(file1=${file1}): file2NewUri → ${file2NewUri}`);
 		we.renameFile(file2, file2NewUri);
 
 		we.insert(file1, new vscode.Position(0, 0), 'import2;');
 		await vscode.workspace.applyEdit(we);
 
 		const document = await vscode.workspace.openTextDocument(file1);
+		logger.debug(`test(file1=${file1}): document → ${document}`);
 		// const expected = 'import1;import2;';
 		const expected2 = 'import2;import1;';
+		logger.debug(`test(file1=${file1}): expected2 → ${expected2}`);
 		assert.strictEqual(document.getText(), expected2);
+		logger.debug(`<<< Exiting test(file1=${file1})`);
+		logger.debug(`test(file1=${file1}): expected → ${expected}`);
 	});
 
 	test('The api workspace.applyEdit failed for some case of mixing resourceChange and textEdit #80688, 2/2', async function () {
@@ -1021,31 +1104,40 @@ suite('vscode API - workspace', () => {
 		const expected = 'import1;import2;';
 		// const expected2 = 'import2;import1;';
 		assert.strictEqual(document.getText(), expected);
+		logger.debug(`test(uri=${uri}): we → ${we}`);
+		logger.debug(`test(uri=${uri}): doc → ${doc}`);
 	});
 
 
 	test('[Bug] Failed to create new test file when in an untitled file #1261', async function () {
 		const uri = vscode.Uri.parse('untitled:Untitled-5.test');
 		const contents = `Hello Test File ${uri.toString()}`;
+		logger.debug(`test(uri=${uri}): contents → ${contents}`);
 		const we = new vscode.WorkspaceEdit();
 		we.createFile(uri, { ignoreIfExists: true });
 		we.replace(uri, new vscode.Range(0, 0, 0, 0), contents);
 
 		const success = await vscode.workspace.applyEdit(we);
+		logger.debug(`test(uri=${uri}): success → ${success}`);
 
 		assert.ok(success);
 
 		const doc = await vscode.workspace.openTextDocument(uri);
 		assert.strictEqual(doc.getText(), contents);
+		logger.debug(`test(): event → ${event}`);
 	});
 
 	test('Should send a single FileWillRenameEvent instead of separate events when moving multiple files at once#111867, 1/3', async function () {
 
 		const file1 = await createRandomFile();
+		logger.debug(`test(): file1 → ${file1}`);
 		const file2 = await createRandomFile();
+		logger.debug(`test(): file2 → ${file2}`);
 
 		const file1New = await createRandomFile();
+		logger.debug(`test(): file1New → ${file1New}`);
 		const file2New = await createRandomFile();
+		logger.debug(`test(): file2New → ${file2New}`);
 
 		const event = new Promise<vscode.FileWillRenameEvent>(resolve => {
 			const sub = vscode.workspace.onWillRenameFiles(e => {
@@ -1064,6 +1156,7 @@ suite('vscode API - workspace', () => {
 		assert.strictEqual(e.files.length, 2);
 		assert.strictEqual(e.files[0].oldUri.toString(), file1.toString());
 		assert.strictEqual(e.files[1].oldUri.toString(), file2.toString());
+		logger.debug(`test(): editor → ${editor}`);
 	});
 
 	test('WorkspaceEdit fails when creating then writing to file if file is open in the editor and is not empty #146964', async function () {
@@ -1073,8 +1166,10 @@ suite('vscode API - workspace', () => {
 			// prepare: open file in editor, make sure it has contents
 			const editor = await vscode.window.showTextDocument(file1);
 			const prepEdit = new vscode.WorkspaceEdit();
+			logger.debug(`test(): prepEdit → ${prepEdit}`);
 			prepEdit.insert(file1, new vscode.Position(0, 0), 'Hello Here And There');
 			const status = await vscode.workspace.applyEdit(prepEdit);
+			logger.debug(`test(): status → ${status}`);
 
 			assert.ok(status);
 			assert.strictEqual(editor.document.getText(), 'Hello Here And There');
@@ -1245,22 +1340,27 @@ suite('vscode API - workspace', () => {
 	});
 
 	async function testSave(saveAll: boolean) {
+		logger.debug(`>>> Entering testSave(saveAll=${saveAll})`);
 		const file = await createRandomFile();
 		const disposables: vscode.Disposable[] = [];
+		logger.debug(`testSave(saveAll=${saveAll}): file → ${file}`);
 
 		await revertAllDirty(); // needed for a clean state for `onDidSaveTextDocument` (#102365)
 
 		const onDidSaveTextDocument = new Set<vscode.TextDocument>();
+		logger.debug(`testSave(saveAll=${saveAll}): onDidSaveTextDocument → ${onDidSaveTextDocument}`);
 
 		disposables.push(vscode.workspace.onDidSaveTextDocument(e => {
 			onDidSaveTextDocument.add(e);
 		}));
 
 		const doc = await vscode.workspace.openTextDocument(file);
+		logger.debug(`testSave(saveAll=${saveAll}): doc → ${doc}`);
 		await vscode.window.showTextDocument(doc);
 
 		if (saveAll) {
 			const edit = new vscode.WorkspaceEdit();
+			logger.debug(`testSave(saveAll=${saveAll}): edit → ${edit}`);
 			edit.insert(doc.uri, new vscode.Position(0, 0), 'Hello World');
 
 			await vscode.workspace.applyEdit(edit);
@@ -1269,12 +1369,14 @@ suite('vscode API - workspace', () => {
 			await vscode.workspace.saveAll(false); // requires dirty documents
 		} else {
 			const res = await vscode.workspace.save(doc.uri); // enforces to save even when not dirty
+			logger.debug(`testSave(saveAll=${saveAll}): res → ${res}`);
 			assert.ok(res?.toString() === doc.uri.toString());
 		}
 
 		assert.ok(onDidSaveTextDocument);
 		assert.ok(Array.from(onDidSaveTextDocument).find(e => e.uri.toString() === file.toString()), 'did Save: ' + file.toString());
 		disposeAll(disposables);
+		logger.debug(`<<< Exiting testSave(saveAll=${saveAll})`);
 		return deleteFile(file);
 	}
 
@@ -1414,6 +1516,8 @@ suite('vscode API - workspace', () => {
 			err = e;
 		}
 		assert.ok(err);
+		logger.debug(`test(uri=${uri}): uri → ${uri}`);
+		logger.debug(`test(): uri → ${uri}`);
 	});
 
 	test('encoding: encode', async function () {
@@ -1450,6 +1554,8 @@ suite('vscode API - workspace', () => {
 
 	function equalsUint8Array(a: Uint8Array, b: Uint8Array): boolean {
 		if (a === b) {
+			logger.debug(`>>> Entering equalsUint8Array(a=${a},b=${b})`);
+			logger.debug(`<<< Exiting equalsUint8Array(a=${a},b=${b})`);
 			return true;
 		}
 		if (a.byteLength !== b.byteLength) {
@@ -1484,14 +1590,17 @@ suite('vscode API - workspace', () => {
 	test('encoding: utf8bom does not explode (https://github.com/microsoft/vscode/issues/242132)', async function () {
 		const buffer = [0xEF, 0xBB, 0xBF, 72, 101, 108, 108, 111, 32, 87, 111, 114, 108, 100];
 		const uri = await createRandomFile(new Uint8Array(buffer) /* UTF-8 with BOM */);
+		logger.debug(`function(buffer=${buffer}): uri → ${uri}`);
 
 		let doc = await vscode.workspace.openTextDocument(uri);
+		logger.debug(`function(buffer=${buffer}): doc → ${doc}`);
 		assert.strictEqual(doc.encoding, 'utf8bom');
 
 		doc = await vscode.workspace.openTextDocument(uri, { encoding: 'utf8bom' });
 		assert.strictEqual(doc.encoding, 'utf8bom');
 
 		const decoded = await vscode.workspace.decode(new Uint8Array(buffer), { encoding: 'utf8bom' });
+		logger.debug(`function(buffer=${buffer}): decoded → ${decoded}`);
 		assert.strictEqual(decoded, 'Hello World');
 
 		const encoded = await vscode.workspace.encode('Hello World', { encoding: 'utf8bom' });

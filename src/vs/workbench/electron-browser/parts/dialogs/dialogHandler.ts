@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -28,10 +29,13 @@ export class NativeDialogHandler extends AbstractDialogHandler {
 	 * shown with raw Markdown/link syntax.
 	 */
 	private toNativeDetail(detail: string | IMarkdownString | undefined): string | undefined {
+		consoleObservableLogger.debug(`>>> Entering toNativeDetail(detail=${detail})`);
+		consoleObservableLogger.debug(`<<< Exiting toNativeDetail(detail=${detail})`);
 		return typeof detail === 'object' ? renderAsPlaintext(detail) : detail;
 	}
 
 	async prompt<T>(prompt: IPrompt<T>): Promise<IAsyncPromptResult<T>> {
+		consoleObservableLogger.debug(`>>> Entering prompt(prompt=${prompt})`);
 		this.logService.trace('DialogService#prompt', prompt.message);
 
 		const buttons = this.getPromptButtons(prompt);
@@ -48,10 +52,13 @@ export class NativeDialogHandler extends AbstractDialogHandler {
 			targetWindowId: getActiveWindow().vscodeWindowId
 		});
 
+		consoleObservableLogger.debug(`prompt(prompt=${prompt}): buttons → ${buttons}`);
+		consoleObservableLogger.debug(`<<< Exiting prompt(prompt=${prompt})`);
 		return this.getPromptResult(prompt, response, checkboxChecked);
 	}
 
 	async confirm(confirmation: IConfirmation): Promise<IConfirmationResult> {
+		consoleObservableLogger.debug(`>>> Entering confirm(confirmation=${confirmation})`);
 		this.logService.trace('DialogService#confirm', confirmation.message);
 
 		const buttons = this.getConfirmationButtons(confirmation);
@@ -68,10 +75,14 @@ export class NativeDialogHandler extends AbstractDialogHandler {
 			targetWindowId: getActiveWindow().vscodeWindowId
 		});
 
+		consoleObservableLogger.debug(`confirm(confirmation=${confirmation}): buttons → ${buttons}`);
+		consoleObservableLogger.debug(`<<< Exiting confirm(confirmation=${confirmation})`);
 		return { confirmed: response === 0, checkboxChecked };
 	}
 
 	input(): never {
+		consoleObservableLogger.debug('>>> Entering input()');
+		consoleObservableLogger.debug('<<< Exiting input()');
 		throw new Error('Unsupported'); // we have no native API for password dialogs in Electron
 	}
 
@@ -88,7 +99,9 @@ export class NativeDialogHandler extends AbstractDialogHandler {
 		});
 
 		if (response === 0) {
+			consoleObservableLogger.debug(`>>> Entering about(title=${title},details=${details},detailsToCopy=${detailsToCopy})`);
 			this.clipboardService.writeText(detailsToCopy);
+			consoleObservableLogger.debug(`<<< Exiting about(title=${title},details=${details},detailsToCopy=${detailsToCopy})`);
 		}
 	}
 }

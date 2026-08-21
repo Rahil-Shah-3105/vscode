@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import * as dom from '../../../../../base/browser/dom.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { Delayer } from '../../../../../base/common/async.js';
 import { VSBuffer } from '../../../../../base/common/buffer.js';
 import { Event } from '../../../../../base/common/event.js';
@@ -54,14 +55,18 @@ class SimpleDiffEditorModel extends EditorModel {
 		private readonly _modified: IReference<IResolvedTextEditorModel>,
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(_original=${_original},_modified=${_modified})`);
 		this.original = this._original.object.textEditorModel;
 		this.modified = this._modified.object.textEditorModel;
+		consoleObservableLogger.debug(`constructor(_original=${_original},_modified=${_modified}): this.original → ${this.original}`);
 	}
 
 	public override dispose() {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		super.dispose();
 		this._original.dispose();
 		this._modified.dispose();
+		consoleObservableLogger.debug('<<< Exiting dispose()');
 	}
 }
 
@@ -114,9 +119,12 @@ const diffEditorOptions: IDiffEditorConstructionOptions = {
 function applyEditorMirrorOptions<T extends IEditorOptions>(base: T, cfg: IConfigurationService, update: (options: Partial<IEditorOptions>) => void) {
 	const immutable = new Set(Object.keys(base));
 	function applyCurrent() {
+		consoleObservableLogger.debug('>>> Entering applyCurrent()');
 		const configuration = cfg.getValue<IEditorConfiguration>('editor');
 
+		consoleObservableLogger.debug(`applyCurrent(): configuration → ${configuration}`);
 		let changed = false;
+		consoleObservableLogger.debug(`applyCurrent(): changed → ${changed}`);
 		const patch: Partial<IEditorOptions> = {};
 		for (const [key, value] of Object.entries(configuration)) {
 			if (!immutable.has(key) && (base as Record<string, unknown>)[key] !== value) {
@@ -125,6 +133,7 @@ function applyEditorMirrorOptions<T extends IEditorOptions>(base: T, cfg: IConfi
 			}
 		}
 
+		consoleObservableLogger.debug('<<< Exiting applyCurrent()');
 		return changed ? patch : undefined;
 	}
 
@@ -139,6 +148,8 @@ function applyEditorMirrorOptions<T extends IEditorOptions>(base: T, cfg: IConfi
 			}
 		}
 	});
+	consoleObservableLogger.debug(`>>> Entering update(subject=${subject})`);
+	consoleObservableLogger.debug(`<<< Exiting update(subject=${subject})`);
 }
 
 export class DiffContentProvider extends Disposable implements IPeekOutputRenderer {
@@ -148,6 +159,8 @@ export class DiffContentProvider extends Disposable implements IPeekOutputRender
 	private helper?: ScrollHelper;
 
 	public get onDidContentSizeChange() {
+		consoleObservableLogger.debug('>>> Entering onDidContentSizeChange()');
+		consoleObservableLogger.debug('<<< Exiting onDidContentSizeChange()');
 		return this.widget.value?.onDidContentSizeChange || Event.None;
 	}
 
@@ -162,6 +175,7 @@ export class DiffContentProvider extends Disposable implements IPeekOutputRender
 	}
 
 	public async update(subject: InspectSubject) {
+		consoleObservableLogger.debug(`>>> Entering update(subject=${subject})`);
 		if (!(subject instanceof MessageSubject)) {
 			this.clear();
 			return false;
@@ -178,6 +192,7 @@ export class DiffContentProvider extends Disposable implements IPeekOutputRender
 		]);
 
 		const model = this.model.value = new SimpleDiffEditorModel(original, modified);
+		consoleObservableLogger.debug(`update(subject=${subject}): model → ${model}`);
 		if (!this.widget.value) {
 			const options = { ...diffEditorOptions };
 			const listener = applyEditorMirrorOptions(
@@ -200,6 +215,7 @@ export class DiffContentProvider extends Disposable implements IPeekOutputRender
 			);
 
 			Event.once(editor.onDidDispose)(() => {
+				consoleObservableLogger.debug(`update(subject=${subject}): editor → ${editor}`);
 				listener.dispose();
 			});
 
@@ -217,14 +233,19 @@ export class DiffContentProvider extends Disposable implements IPeekOutputRender
 	}
 
 	private clear() {
+		consoleObservableLogger.debug('>>> Entering clear()');
 		this.model.clear();
 		this.widget.clear();
+		consoleObservableLogger.debug('<<< Exiting clear()');
+		consoleObservableLogger.debug(`clear(): this.element → ${this.element}`);
 	}
 
 	public layout(dimensions: dom.IDimension, hasMultipleFrames: boolean) {
+		consoleObservableLogger.debug(`>>> Entering layout(dimensions=${dimensions},hasMultipleFrames=${hasMultipleFrames})`);
 		this.dimension = dimensions;
 		const editor = this.widget.value;
 		if (!editor) {
+			consoleObservableLogger.debug(`layout(dimensions=${dimensions},hasMultipleFrames=${hasMultipleFrames}): this.dimension → ${this.dimension}`);
 			return;
 		}
 
@@ -239,10 +260,16 @@ export class DiffContentProvider extends Disposable implements IPeekOutputRender
 	}
 
 	public onScrolled(evt: ScrollEvent): void {
+		consoleObservableLogger.debug(`>>> Entering onScrolled(evt=${evt})`);
 		this.helper?.onScrolled(evt, this.widget.value?.getDomNode(), this.widget.value?.getOriginalEditor());
+		consoleObservableLogger.debug(`<<< Exiting onScrolled(evt=${evt})`);
+		consoleObservableLogger.debug(`>>> Entering onScrolled(evt=${evt},container=${container},editor=${editor})`);
+		consoleObservableLogger.debug(`<<< Exiting onScrolled(evt=${evt},container=${container},editor=${editor})`);
 	}
 
 	protected getOptions(isMultiline: boolean): IDiffEditorOptions {
+		consoleObservableLogger.debug(`>>> Entering getOptions(isMultiline=${isMultiline})`);
+		consoleObservableLogger.debug(`<<< Exiting getOptions(isMultiline=${isMultiline})`);
 		return isMultiline
 			? { ...diffEditorOptions, lineNumbers: 'on' }
 			: { ...diffEditorOptions, lineNumbers: 'off' };
@@ -261,7 +288,9 @@ export class MarkdownTestMessagePeek extends Disposable implements IPeekOutputRe
 		@IMarkdownRendererService private readonly markdownRendererService: IMarkdownRendererService,
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(container=${container},markdownRendererService=${markdownRendererService})`);
 		this._register(toDisposable(() => this.clear()));
+		consoleObservableLogger.debug(`<<< Exiting constructor(container=${container},markdownRendererService=${markdownRendererService})`);
 	}
 
 	public async update(subject: InspectSubject) {
@@ -314,6 +343,7 @@ class ScrollHelper {
 		}
 
 		let delta = Math.max(0, evt.scrollTop - (this.hasMultipleFrames ? CALL_STACK_WIDGET_HEADER_HEIGHT : 0));
+		consoleObservableLogger.debug(`onScrolled(evt=${evt},container=${container},editor=${editor}): delta → ${delta}`);
 		delta = Math.min(Math.max(0, this.contentHeight - this.viewHeight), delta);
 
 		editor.setScrollTop(delta);
@@ -435,9 +465,11 @@ export class TerminalMessagePeek extends Disposable implements IPeekOutputRender
 		@IWorkspaceContextService private readonly workspaceContext: IWorkspaceContextService,
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(container=${container},isInPeekView=${isInPeekView},terminalService=${terminalService},viewDescriptorService=${viewDescriptorService},workspaceContext=${workspaceContext})`);
 	}
 
 	private async makeTerminal() {
+		consoleObservableLogger.debug('>>> Entering makeTerminal()');
 		const prev = this.terminal.value;
 		if (prev) {
 			prev.xterm.clearBuffer();
@@ -458,6 +490,7 @@ export class TerminalMessagePeek extends Disposable implements IPeekOutputRender
 			updateCwd: () => { },
 		});
 
+		consoleObservableLogger.debug('<<< Exiting makeTerminal()');
 		return this.terminal.value = await this.terminalService.createDetachedTerminal({
 			rows: 10,
 			cols: 80,
@@ -480,6 +513,8 @@ export class TerminalMessagePeek extends Disposable implements IPeekOutputRender
 				},
 			}
 		});
+		consoleObservableLogger.debug(`>>> Entering updateCwd(testUri=${testUri})`);
+		consoleObservableLogger.debug(`<<< Exiting updateCwd(testUri=${testUri})`);
 	}
 
 	public async update(subject: InspectSubject): Promise<boolean> {
@@ -497,6 +532,7 @@ export class TerminalMessagePeek extends Disposable implements IPeekOutputRender
 	}
 
 	private async updateForTestSubject(subject: TestOutputSubject | MessageSubject) {
+		consoleObservableLogger.debug(`>>> Entering updateForTestSubject(subject=${subject})`);
 		const that = this;
 		const testItem = subject instanceof TestOutputSubject ? subject.test.item : subject.test;
 		const terminal = await this.updateGenerically<ITaskRawOutput>({
@@ -528,9 +564,12 @@ export class TerminalMessagePeek extends Disposable implements IPeekOutputRender
 		if (subject instanceof MessageSubject && subject.message.type === TestMessageType.Output && subject.message.marker !== undefined) {
 			terminal?.xterm.selectMarkedRange(getMarkId(subject.message.marker, true), getMarkId(subject.message.marker, false), /* scrollIntoView= */ true);
 		}
+		consoleObservableLogger.debug(`<<< Exiting updateForTestSubject(subject=${subject})`);
 	}
 
 	private updateForTaskSubject(subject: TaskSubject) {
+		consoleObservableLogger.debug(`>>> Entering updateForTaskSubject(subject=${subject})`);
+		consoleObservableLogger.debug(`<<< Exiting updateForTaskSubject(subject=${subject})`);
 		return this.updateGenerically<ITestRunTaskResults>({
 			subject,
 			noOutputMessage: localize('runNoOutput', 'The test run did not record any output.'),
@@ -539,6 +578,7 @@ export class TerminalMessagePeek extends Disposable implements IPeekOutputRender
 				// Update the cwd and use the first test to try to hint at the correct cwd,
 				// but often this will fall back to the first workspace folder.
 				this.updateCwd(Iterable.find(result.tests, t => !!t.item.uri)?.item.uri);
+				consoleObservableLogger.debug(`<<< Exiting doInitialWrite(output=${output},results=${results})`);
 				return task.output.buffers;
 			},
 			doListenForMoreData: (task, _result, write) => task.output.onDidWriteData(e => write(e.buffer)),
@@ -552,16 +592,22 @@ export class TerminalMessagePeek extends Disposable implements IPeekOutputRender
 		doInitialWrite: (target: T, result: LiveTestResult) => Iterable<VSBuffer>;
 		doListenForMoreData: (target: T, result: LiveTestResult, write: (s: Uint8Array) => void) => IDisposable;
 	}) {
+		consoleObservableLogger.debug(`>>> Entering updateGenerically(opts=${opts})`);
 		const result = opts.subject.result;
 		const target = opts.getTarget(result);
+		consoleObservableLogger.debug(`updateGenerically(opts=${opts}): result → ${result}`);
+		consoleObservableLogger.debug(`updateGenerically(opts=${opts}): target → ${target}`);
 		if (!target) {
 			return this.clear();
 		}
 
 		const terminal = await this.makeTerminal();
+		consoleObservableLogger.debug(`updateGenerically(opts=${opts}): terminal → ${terminal}`);
 		let didWriteData = false;
+		consoleObservableLogger.debug(`updateGenerically(opts=${opts}): didWriteData → ${didWriteData}`);
 
 		const pendingWrites = new MutableObservableValue(0);
+		consoleObservableLogger.debug(`updateGenerically(opts=${opts}): pendingWrites → ${pendingWrites}`);
 		if (result instanceof LiveTestResult) {
 			for (const chunk of opts.doInitialWrite(target, result)) {
 				didWriteData ||= chunk.byteLength > 0;
@@ -586,6 +632,7 @@ export class TerminalMessagePeek extends Disposable implements IPeekOutputRender
 				terminal.xterm.write(data);
 				didWriteData ||= data.byteLength > 0;
 			});
+			consoleObservableLogger.debug(`updateGenerically(opts=${opts}): l1 → ${l1}`);
 
 			this.outputDataListener.value = combinedDisposable(l1, l2);
 		}
@@ -607,6 +654,8 @@ export class TerminalMessagePeek extends Disposable implements IPeekOutputRender
 			});
 		}
 
+		consoleObservableLogger.debug(`updateGenerically(opts=${opts}): l → ${l}`);
+		consoleObservableLogger.debug(`<<< Exiting updateGenerically(opts=${opts})`);
 		return terminal;
 	}
 
@@ -614,18 +663,23 @@ export class TerminalMessagePeek extends Disposable implements IPeekOutputRender
 		const wf = (testUri && this.workspaceContext.getWorkspaceFolder(testUri))
 			|| this.workspaceContext.getWorkspace().folders[0];
 		if (wf) {
+			consoleObservableLogger.debug(`updateCwd(testUri=${testUri}): wf → ${wf}`);
 			this.terminalCwd.value = wf.uri.fsPath;
 		}
 	}
 
 	private writeNotice(terminal: IDetachedTerminalInstance, str: string) {
+		consoleObservableLogger.debug(`>>> Entering writeNotice(terminal=${terminal},str=${str})`);
 		terminal.xterm.write(formatMessageForTerminal(str));
+		consoleObservableLogger.debug(`<<< Exiting writeNotice(terminal=${terminal},str=${str})`);
 	}
 
 	private attachTerminalToDom(terminal: IDetachedTerminalInstance) {
+		consoleObservableLogger.debug(`>>> Entering attachTerminalToDom(terminal=${terminal})`);
 		terminal.xterm.write('\x1b[?25l'); // hide cursor
 		dom.scheduleAtNextAnimationFrame(dom.getWindow(this.container), () => this.layoutTerminal(terminal));
 		terminal.attachToElement(this.container, { enableGpu: false });
+		consoleObservableLogger.debug(`<<< Exiting attachTerminalToDom(terminal=${terminal})`);
 	}
 
 	private clear() {
@@ -649,11 +703,14 @@ export class TerminalMessagePeek extends Disposable implements IPeekOutputRender
 		width = this.dimensions?.width ?? this.container.clientWidth,
 		height = this.dimensions?.height ?? this.container.clientHeight
 	) {
+		consoleObservableLogger.debug(`>>> Entering layoutTerminal(width=${width},height=${height})`);
 		width -= 10 + 20; // scrollbar width + margin
 		this.xtermLayoutDelayer.trigger(() => {
 			const scaled = getXtermScaledDimensions(dom.getWindow(this.container), xterm.getFont(), width, height);
+			consoleObservableLogger.debug(`layoutTerminal(width=${width},height=${height}): scaled → ${scaled}`);
 			if (scaled) {
 				xterm.resize(scaled.cols, scaled.rows);
+				consoleObservableLogger.debug(`<<< Exiting layoutTerminal(width=${width},height=${height})`);
 			}
 		});
 	}

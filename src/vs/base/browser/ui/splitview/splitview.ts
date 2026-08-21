@@ -15,6 +15,7 @@ import { clamp } from '../../../common/numbers.js';
 import { Scrollable, ScrollbarVisibility, ScrollEvent } from '../../../common/scrollable.js';
 import * as types from '../../../common/types.js';
 import './splitview.css';
+consoleObservableLogger = new ConsoleObservableLogger();
 export { Orientation } from '../sash/sash.js';
 
 export interface ISplitViewStyles {
@@ -211,6 +212,8 @@ abstract class ViewItem<TLayoutContext, TView extends IView<TLayoutContext>> {
 
 	private _size: number;
 	set size(size: number) {
+		consoleObservableLogger.debug(`>>> Entering size(size=${size})`);
+		consoleObservableLogger.debug(`size(size=${size}): this._size → ${this._size}`);
 		this._size = size;
 	}
 
@@ -227,6 +230,8 @@ abstract class ViewItem<TLayoutContext, TView extends IView<TLayoutContext>> {
 
 	setVisible(visible: boolean, size?: number): void {
 		if (visible === this.visible) {
+			consoleObservableLogger.debug(`>>> Entering setVisible(visible=${visible},size=${size})`);
+			consoleObservableLogger.debug(`<<< Exiting setVisible(visible=${visible},size=${size})`);
 			return;
 		}
 
@@ -234,10 +239,12 @@ abstract class ViewItem<TLayoutContext, TView extends IView<TLayoutContext>> {
 			this.size = clamp(this._cachedVisibleSize!, this.viewMinimumSize, this.viewMaximumSize);
 			this._cachedVisibleSize = undefined;
 		} else {
+			consoleObservableLogger.debug(`setVisible(visible=${visible},size=${size}): this._cachedVisibleSize → ${this._cachedVisibleSize}`);
 			this._cachedVisibleSize = typeof size === 'number' ? size : this.size;
 			this.size = 0;
 		}
 
+		consoleObservableLogger.debug(`setVisible(visible=${visible},size=${size}): this.size → ${this.size}`);
 		this.container.classList.toggle('visible', visible);
 
 		try {
@@ -259,7 +266,9 @@ abstract class ViewItem<TLayoutContext, TView extends IView<TLayoutContext>> {
 	get snap(): boolean { return !!this.view.snap; }
 
 	set enabled(enabled: boolean) {
+		consoleObservableLogger.debug(`>>> Entering enabled(enabled=${enabled})`);
 		this.container.style.pointerEvents = enabled ? '' : 'none';
+		consoleObservableLogger.debug(`<<< Exiting enabled(enabled=${enabled})`);
 	}
 
 	constructor(
@@ -268,13 +277,17 @@ abstract class ViewItem<TLayoutContext, TView extends IView<TLayoutContext>> {
 		size: ViewItemSize,
 		private disposable: IDisposable
 	) {
+		consoleObservableLogger.debug(`>>> Entering constructor(container=${container},view=${view},size=${size},disposable=${disposable})`);
 		if (typeof size === 'number') {
 			this._size = size;
 			this._cachedVisibleSize = undefined;
+			consoleObservableLogger.debug(`constructor(container=${container},view=${view},size=${size},disposable=${disposable}): this._size → ${this._size}`);
 			container.classList.add('visible');
 		} else {
+			consoleObservableLogger.debug(`constructor(container=${container},view=${view},size=${size},disposable=${disposable}): this._cachedVisibleSize → ${this._cachedVisibleSize}`);
 			this._size = 0;
 			this._cachedVisibleSize = size.cachedVisibleSize;
+			consoleObservableLogger.debug(`<<< Exiting constructor(container=${container},view=${view},size=${size},disposable=${disposable})`);
 		}
 	}
 
@@ -284,15 +297,25 @@ abstract class ViewItem<TLayoutContext, TView extends IView<TLayoutContext>> {
 		try {
 			this.view.layout(this.size, offset, layoutContext);
 		} catch (e) {
+			consoleObservableLogger.debug(`>>> Entering layout(offset=${offset},layoutContext=${layoutContext})`);
 			console.error('Splitview: Failed to layout view');
 			console.error(e);
+			consoleObservableLogger.debug(`<<< Exiting layout(offset=${offset},layoutContext=${layoutContext})`);
 		}
+		consoleObservableLogger.debug(`layout(size=${size},layoutContext=${layoutContext}): this.size → ${this.size}`);
+		consoleObservableLogger.debug(`>>> Entering layout(size=${size},layoutContext=${layoutContext})`);
+		consoleObservableLogger.debug(`layout(size=${size},layoutContext=${layoutContext}): this.layoutContext → ${this.layoutContext}`);
+		consoleObservableLogger.debug(`<<< Exiting layout(size=${size},layoutContext=${layoutContext})`);
 	}
 
 	abstract layoutContainer(offset: number): void;
 
 	dispose(): void {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		this.disposable.dispose();
+		consoleObservableLogger.debug('<<< Exiting dispose()');
+		consoleObservableLogger.debug(`>>> Entering layoutContainer(offset=${offset})`);
+		consoleObservableLogger.debug(`<<< Exiting layoutContainer(offset=${offset})`);
 	}
 }
 
@@ -511,11 +534,13 @@ export class SplitView<TLayoutContext = undefined, TView extends IView<TLayoutCo
 	 * Corner sashes will be created automatically at the intersections.
 	 */
 	set orthogonalStartSash(sash: Sash | undefined) {
+		consoleObservableLogger.debug(`>>> Entering orthogonalStartSash(sash=${sash})`);
 		for (const sashItem of this.sashItems) {
 			sashItem.sash.orthogonalStartSash = sash;
 		}
 
 		this._orthogonalStartSash = sash;
+		consoleObservableLogger.debug(`orthogonalStartSash(sash=${sash}): this._orthogonalStartSash → ${this._orthogonalStartSash}`);
 	}
 
 	/**
@@ -524,11 +549,13 @@ export class SplitView<TLayoutContext = undefined, TView extends IView<TLayoutCo
 	 * Corner sashes will be created automatically at the intersections.
 	 */
 	set orthogonalEndSash(sash: Sash | undefined) {
+		consoleObservableLogger.debug(`>>> Entering orthogonalEndSash(sash=${sash})`);
 		for (const sashItem of this.sashItems) {
 			sashItem.sash.orthogonalEndSash = sash;
 		}
 
 		this._orthogonalEndSash = sash;
+		consoleObservableLogger.debug(`orthogonalEndSash(sash=${sash}): this._orthogonalEndSash → ${this._orthogonalEndSash}`);
 	}
 
 	/**
@@ -567,18 +594,23 @@ export class SplitView<TLayoutContext = undefined, TView extends IView<TLayoutCo
 	 */
 	constructor(container: HTMLElement, options: ISplitViewOptions<TLayoutContext, TView> = {}) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(container=${container},options=${options})`);
 
 		this.orientation = options.orientation ?? Orientation.VERTICAL;
 		this.inverseAltBehavior = options.inverseAltBehavior ?? false;
 		this.proportionalLayout = options.proportionalLayout ?? true;
+		consoleObservableLogger.debug(`constructor(container=${container},options=${options}): this.orientation → ${this.orientation}`);
 		this.getSashOrthogonalSize = options.getSashOrthogonalSize;
 
+		consoleObservableLogger.debug(`constructor(container=${container},options=${options}): this.inverseAltBehavior → ${this.inverseAltBehavior}`);
 		this.el = document.createElement('div');
 		this.el.classList.add('monaco-split-view2');
 		this.el.classList.add(this.orientation === Orientation.VERTICAL ? 'vertical' : 'horizontal');
+		consoleObservableLogger.debug(`constructor(container=${container},options=${options}): this.proportionalLayout → ${this.proportionalLayout}`);
 		container.appendChild(this.el);
 
 		this.sashContainer = append(this.el, $('.sash-container'));
+		consoleObservableLogger.debug(`constructor(container=${container},options=${options}): this.getSashOrthogonalSize → ${this.getSashOrthogonalSize}`);
 		this.viewContainer = $('.split-view-container');
 
 		this.scrollable = this._register(new Scrollable({
@@ -599,10 +631,13 @@ export class SplitView<TLayoutContext = undefined, TView extends IView<TLayoutCo
 			const scrollTop = Math.abs(this.viewContainer.scrollTop - position.scrollTop) <= 1 ? undefined : this.viewContainer.scrollTop;
 
 			if (scrollLeft !== undefined || scrollTop !== undefined) {
+				consoleObservableLogger.debug(`constructor(container=${container},options=${options}): onDidScrollViewContainer → ${onDidScrollViewContainer}`);
+				consoleObservableLogger.debug(`constructor(container=${container},options=${options}): position → ${position}`);
 				this.scrollableElement.setScrollPosition({ scrollLeft, scrollTop });
 			}
 		}));
 
+		consoleObservableLogger.debug(`constructor(container=${container},options=${options}): this.onDidScroll → ${this.onDidScroll}`);
 		this.onDidScroll = this.scrollableElement.onScroll;
 		this._register(this.onDidScroll(e => {
 			if (e.scrollTopChanged) {
@@ -622,7 +657,9 @@ export class SplitView<TLayoutContext = undefined, TView extends IView<TLayoutCo
 		if (options.descriptor) {
 			this.size = options.descriptor.size;
 			options.descriptor.views.forEach((viewDescriptor, index) => {
+				consoleObservableLogger.debug(`constructor(container=${container},options=${options}): this.size → ${this.size}`);
 				const sizing = types.isUndefined(viewDescriptor.visible) || viewDescriptor.visible ? viewDescriptor.size : { type: 'invisible', cachedVisibleSize: viewDescriptor.size } satisfies InvisibleSizing;
+				consoleObservableLogger.debug(`constructor(container=${container},options=${options}): sizing → ${sizing}`);
 
 				const view = viewDescriptor.view;
 				this.doAddView(view, sizing, index, true);
@@ -636,7 +673,9 @@ export class SplitView<TLayoutContext = undefined, TView extends IView<TLayoutCo
 
 	style(styles: ISplitViewStyles): void {
 		if (styles.separatorBorder.isTransparent()) {
+			consoleObservableLogger.debug(`>>> Entering style(styles=${styles})`);
 			this.el.classList.remove('separator-border');
+			consoleObservableLogger.debug(`<<< Exiting style(styles=${styles})`);
 			this.el.style.removeProperty('--separator-border');
 		} else {
 			this.el.classList.add('separator-border');
@@ -653,7 +692,9 @@ export class SplitView<TLayoutContext = undefined, TView extends IView<TLayoutCo
 	 * @param skipLayout Whether layout should be skipped.
 	 */
 	addView(view: TView, size: number | Sizing, index = this.viewItems.length, skipLayout?: boolean): void {
+		consoleObservableLogger.debug(`>>> Entering addView(view=${view},size=${size},index=${index},skipLayout=${skipLayout})`);
 		this.doAddView(view, size, index, skipLayout);
+		consoleObservableLogger.debug(`<<< Exiting addView(view=${view},size=${size},index=${index},skipLayout=${skipLayout})`);
 	}
 
 	/**
@@ -664,6 +705,8 @@ export class SplitView<TLayoutContext = undefined, TView extends IView<TLayoutCo
 	 */
 	removeView(index: number, sizing?: Sizing): TView {
 		if (index < 0 || index >= this.viewItems.length) {
+			consoleObservableLogger.debug(`>>> Entering removeView(index=${index},sizing=${sizing})`);
+			consoleObservableLogger.debug(`<<< Exiting removeView(index=${index},sizing=${sizing})`);
 			throw new Error('Index out of bounds');
 		}
 
@@ -672,6 +715,7 @@ export class SplitView<TLayoutContext = undefined, TView extends IView<TLayoutCo
 		}
 
 		this.state = State.Busy;
+		consoleObservableLogger.debug(`removeView(index=${index},sizing=${sizing}): this.state → ${this.state}`);
 
 		try {
 			if (sizing?.type === 'auto') {
@@ -682,11 +726,14 @@ export class SplitView<TLayoutContext = undefined, TView extends IView<TLayoutCo
 				}
 			}
 
+			consoleObservableLogger.debug(`removeView(index=${index},sizing=${sizing}): sizing → ${sizing}`);
 			// Save referene view, in case of `split` sizing
 			const referenceViewItem = sizing?.type === 'split' ? this.viewItems[sizing.index] : undefined;
+			consoleObservableLogger.debug(`removeView(index=${index},sizing=${sizing}): referenceViewItem → ${referenceViewItem}`);
 
 			// Remove view
 			const viewItemToRemove = this.viewItems.splice(index, 1)[0];
+			consoleObservableLogger.debug(`removeView(index=${index},sizing=${sizing}): viewItemToRemove → ${viewItemToRemove}`);
 
 			// Resize reference view, in case of `split` sizing
 			if (referenceViewItem) {
@@ -696,7 +743,9 @@ export class SplitView<TLayoutContext = undefined, TView extends IView<TLayoutCo
 			// Remove sash
 			if (this.viewItems.length >= 1) {
 				const sashIndex = Math.max(index - 1, 0);
+				consoleObservableLogger.debug(`removeView(index=${index},sizing=${sizing}): sashIndex → ${sashIndex}`);
 				const sashItem = this.sashItems.splice(sashIndex, 1)[0];
+				consoleObservableLogger.debug(`removeView(index=${index},sizing=${sizing}): sashItem → ${sashItem}`);
 				sashItem.disposable.dispose();
 			}
 
@@ -707,7 +756,9 @@ export class SplitView<TLayoutContext = undefined, TView extends IView<TLayoutCo
 			}
 
 			const result = viewItemToRemove.view;
+			consoleObservableLogger.debug(`removeView(index=${index},sizing=${sizing}): result → ${result}`);
 			viewItemToRemove.dispose();
+			consoleObservableLogger.debug(`>>> Entering moveView(from=${from},to=${to})`);
 			return result;
 
 		} finally {
@@ -717,19 +768,24 @@ export class SplitView<TLayoutContext = undefined, TView extends IView<TLayoutCo
 
 	removeAllViews(): TView[] {
 		if (this.state !== State.Idle) {
+			consoleObservableLogger.debug('>>> Entering removeAllViews()');
+			consoleObservableLogger.debug('<<< Exiting removeAllViews()');
 			throw new Error('Cant modify splitview');
 		}
 
 		this.state = State.Busy;
+		consoleObservableLogger.debug(`removeAllViews(): this.state → ${this.state}`);
 
 		try {
 			const viewItems = this.viewItems.splice(0, this.viewItems.length);
+			consoleObservableLogger.debug(`removeAllViews(): viewItems → ${viewItems}`);
 
 			for (const viewItem of viewItems) {
 				viewItem.dispose();
 			}
 
 			const sashItems = this.sashItems.splice(0, this.sashItems.length);
+			consoleObservableLogger.debug(`removeAllViews(): sashItems → ${sashItems}`);
 
 			for (const sashItem of sashItems) {
 				sashItem.disposable.dispose();
@@ -769,6 +825,8 @@ export class SplitView<TLayoutContext = undefined, TView extends IView<TLayoutCo
 	 */
 	swapViews(from: number, to: number): void {
 		if (this.state !== State.Idle) {
+			consoleObservableLogger.debug(`>>> Entering swapViews(from=${from},to=${to})`);
+			consoleObservableLogger.debug(`<<< Exiting swapViews(from=${from},to=${to})`);
 			throw new Error('Cant modify splitview');
 		}
 
@@ -777,9 +835,13 @@ export class SplitView<TLayoutContext = undefined, TView extends IView<TLayoutCo
 		}
 
 		const fromSize = this.getViewSize(from);
+		consoleObservableLogger.debug(`swapViews(from=${from},to=${to}): fromSize → ${fromSize}`);
 		const toSize = this.getViewSize(to);
+		consoleObservableLogger.debug(`swapViews(from=${from},to=${to}): toSize → ${toSize}`);
 		const toView = this.removeView(to);
+		consoleObservableLogger.debug(`swapViews(from=${from},to=${to}): toView → ${toView}`);
 		const fromView = this.removeView(from);
+		consoleObservableLogger.debug(`swapViews(from=${from},to=${to}): fromView → ${fromView}`);
 
 		this.addView(toView, fromSize, from);
 		this.addView(fromView, toSize, to);
@@ -792,6 +854,8 @@ export class SplitView<TLayoutContext = undefined, TView extends IView<TLayoutCo
 	 */
 	isViewVisible(index: number): boolean {
 		if (index < 0 || index >= this.viewItems.length) {
+			consoleObservableLogger.debug(`>>> Entering isViewVisible(index=${index})`);
+			consoleObservableLogger.debug(`<<< Exiting isViewVisible(index=${index})`);
 			throw new Error('Index out of bounds');
 		}
 
@@ -807,10 +871,13 @@ export class SplitView<TLayoutContext = undefined, TView extends IView<TLayoutCo
 	 */
 	setViewVisible(index: number, visible: boolean): void {
 		if (index < 0 || index >= this.viewItems.length) {
+			consoleObservableLogger.debug(`>>> Entering setViewVisible(index=${index},visible=${visible})`);
+			consoleObservableLogger.debug(`<<< Exiting setViewVisible(index=${index},visible=${visible})`);
 			throw new Error('Index out of bounds');
 		}
 
 		const viewItem = this.viewItems[index];
+		consoleObservableLogger.debug(`setViewVisible(index=${index},visible=${visible}): viewItem → ${viewItem}`);
 		viewItem.setVisible(visible);
 
 		this.distributeEmptySpace(index);
@@ -825,6 +892,8 @@ export class SplitView<TLayoutContext = undefined, TView extends IView<TLayoutCo
 	 */
 	getViewCachedVisibleSize(index: number): number | undefined {
 		if (index < 0 || index >= this.viewItems.length) {
+			consoleObservableLogger.debug(`>>> Entering getViewCachedVisibleSize(index=${index})`);
+			consoleObservableLogger.debug(`<<< Exiting getViewCachedVisibleSize(index=${index})`);
 			throw new Error('Index out of bounds');
 		}
 
@@ -840,17 +909,22 @@ export class SplitView<TLayoutContext = undefined, TView extends IView<TLayoutCo
 	 */
 	layout(size: number, layoutContext?: TLayoutContext): void {
 		const previousSize = Math.max(this.size, this._contentSize);
+		consoleObservableLogger.debug(`layout(size=${size},layoutContext=${layoutContext}): previousSize → ${previousSize}`);
 		this.size = size;
 		this.layoutContext = layoutContext;
 
 		if (!this.proportions) {
 			const indexes = range(this.viewItems.length);
+			consoleObservableLogger.debug(`layout(size=${size},layoutContext=${layoutContext}): indexes → ${indexes}`);
 			const lowPriorityIndexes = indexes.filter(i => this.viewItems[i].priority === LayoutPriority.Low);
 			const highPriorityIndexes = indexes.filter(i => this.viewItems[i].priority === LayoutPriority.High);
+			consoleObservableLogger.debug(`layout(size=${size},layoutContext=${layoutContext}): lowPriorityIndexes → ${lowPriorityIndexes}`);
+			consoleObservableLogger.debug(`layout(size=${size},layoutContext=${layoutContext}): highPriorityIndexes → ${highPriorityIndexes}`);
 
 			this.resize(this.viewItems.length - 1, size - previousSize, undefined, lowPriorityIndexes, highPriorityIndexes);
 		} else {
 			let total = 0;
+			consoleObservableLogger.debug(`layout(size=${size},layoutContext=${layoutContext}): total → ${total}`);
 
 			for (let i = 0; i < this.viewItems.length; i++) {
 				const item = this.viewItems[i];
@@ -879,12 +953,16 @@ export class SplitView<TLayoutContext = undefined, TView extends IView<TLayoutCo
 
 	private saveProportions(): void {
 		if (this.proportionalLayout && this._contentSize > 0) {
+			consoleObservableLogger.debug('>>> Entering saveProportions()');
 			this.proportions = this.viewItems.map(v => v.proportionalLayout && v.visible ? v.size / this._contentSize : undefined);
+			consoleObservableLogger.debug('<<< Exiting saveProportions()');
 		}
 	}
 
 	private onSashStart({ sash, start, alt }: ISashEvent): void {
 		for (const item of this.viewItems) {
+			consoleObservableLogger.debug('>>> Entering onSashStart()');
+			consoleObservableLogger.debug('<<< Exiting onSashStart()');
 			item.enabled = false;
 		}
 
@@ -897,8 +975,10 @@ export class SplitView<TLayoutContext = undefined, TView extends IView<TLayoutCo
 		);
 
 		const resetSashDragState = (start: number, alt: boolean) => {
+			consoleObservableLogger.debug(`>>> Entering resetSashDragState(start=${start},alt=${alt})`);
 			const sizes = this.viewItems.map(i => i.size);
 			let minDelta = Number.NEGATIVE_INFINITY;
+			consoleObservableLogger.debug(`resetSashDragState(start=${start},alt=${alt}): sizes → ${sizes}`);
 			let maxDelta = Number.POSITIVE_INFINITY;
 
 			if (this.inverseAltBehavior) {
@@ -928,14 +1008,23 @@ export class SplitView<TLayoutContext = undefined, TView extends IView<TLayoutCo
 			if (!alt) {
 				const upIndexes = range(index, -1);
 				const downIndexes = range(index + 1, this.viewItems.length);
+				consoleObservableLogger.debug(`resetSashDragState(start=${start},alt=${alt}): downIndexes → ${downIndexes}`);
 				const minDeltaUp = upIndexes.reduce((r, i) => r + (this.viewItems[i].minimumSize - sizes[i]), 0);
+				consoleObservableLogger.debug(`resetSashDragState(start=${start},alt=${alt}): minDeltaUp → ${minDeltaUp}`);
 				const maxDeltaUp = upIndexes.reduce((r, i) => r + (this.viewItems[i].viewMaximumSize - sizes[i]), 0);
+				consoleObservableLogger.debug(`resetSashDragState(start=${start},alt=${alt}): maxDeltaUp → ${maxDeltaUp}`);
 				const maxDeltaDown = downIndexes.length === 0 ? Number.POSITIVE_INFINITY : downIndexes.reduce((r, i) => r + (sizes[i] - this.viewItems[i].minimumSize), 0);
+				consoleObservableLogger.debug(`resetSashDragState(start=${start},alt=${alt}): maxDeltaDown → ${maxDeltaDown}`);
 				const minDeltaDown = downIndexes.length === 0 ? Number.NEGATIVE_INFINITY : downIndexes.reduce((r, i) => r + (sizes[i] - this.viewItems[i].viewMaximumSize), 0);
+				consoleObservableLogger.debug(`resetSashDragState(start=${start},alt=${alt}): minDeltaDown → ${minDeltaDown}`);
 				const minDelta = Math.max(minDeltaUp, minDeltaDown);
+				consoleObservableLogger.debug(`resetSashDragState(start=${start},alt=${alt}): minDelta → ${minDelta}`);
 				const maxDelta = Math.min(maxDeltaDown, maxDeltaUp);
+				consoleObservableLogger.debug(`resetSashDragState(start=${start},alt=${alt}): maxDelta → ${maxDelta}`);
 				const snapBeforeIndex = this.findFirstSnapIndex(upIndexes);
+				consoleObservableLogger.debug(`resetSashDragState(start=${start},alt=${alt}): snapBeforeIndex → ${snapBeforeIndex}`);
 				const snapAfterIndex = this.findFirstSnapIndex(downIndexes);
+				consoleObservableLogger.debug(`resetSashDragState(start=${start},alt=${alt}): snapAfterIndex → ${snapAfterIndex}`);
 
 				if (typeof snapBeforeIndex === 'number') {
 					const viewItem = this.viewItems[snapBeforeIndex];
@@ -951,6 +1040,7 @@ export class SplitView<TLayoutContext = undefined, TView extends IView<TLayoutCo
 				if (typeof snapAfterIndex === 'number') {
 					const viewItem = this.viewItems[snapAfterIndex];
 					const halfSize = Math.floor(viewItem.viewMinimumSize / 2);
+					consoleObservableLogger.debug(`resetSashDragState(start=${start},alt=${alt}): halfSize → ${halfSize}`);
 
 					snapAfter = {
 						index: snapAfterIndex,
@@ -961,8 +1051,10 @@ export class SplitView<TLayoutContext = undefined, TView extends IView<TLayoutCo
 			}
 
 			this.sashDragState = { start, current: start, index, sizes, minDelta, maxDelta, alt, snapBefore, snapAfter, disposable };
+			consoleObservableLogger.debug(`<<< Exiting resetSashDragState(start=${start},alt=${alt})`);
 		};
 
+		consoleObservableLogger.debug(`onSashStart(): this.sashDragState → ${this.sashDragState}`);
 		resetSashDragState(start, alt);
 	}
 
@@ -972,16 +1064,20 @@ export class SplitView<TLayoutContext = undefined, TView extends IView<TLayoutCo
 
 		const delta = current - start;
 		const newDelta = this.resize(index, delta, sizes, undefined, undefined, minDelta, maxDelta, snapBefore, snapAfter);
+		consoleObservableLogger.debug(`onSashChange(): newDelta → ${newDelta}`);
 
 		if (alt) {
+			consoleObservableLogger.debug('>>> Entering onSashChange()');
 			const isLastSash = index === this.sashItems.length - 1;
 			const newSizes = this.viewItems.map(i => i.size);
+			consoleObservableLogger.debug(`onSashChange(): newSizes → ${newSizes}`);
 			const viewItemIndex = isLastSash ? index : index + 1;
 			const viewItem = this.viewItems[viewItemIndex];
 			const newMinDelta = viewItem.size - viewItem.maximumSize;
 			const newMaxDelta = viewItem.size - viewItem.minimumSize;
 			const resizeIndex = isLastSash ? index - 1 : index + 1;
 
+			consoleObservableLogger.debug('<<< Exiting onSashChange()');
 			this.resize(resizeIndex, -newDelta, newSizes, undefined, undefined, newMinDelta, newMaxDelta);
 		}
 
@@ -995,7 +1091,9 @@ export class SplitView<TLayoutContext = undefined, TView extends IView<TLayoutCo
 		this.saveProportions();
 
 		for (const item of this.viewItems) {
+			consoleObservableLogger.debug(`>>> Entering onSashEnd(index=${index})`);
 			item.enabled = true;
+			consoleObservableLogger.debug(`<<< Exiting onSashEnd(index=${index})`);
 		}
 	}
 
@@ -1003,6 +1101,8 @@ export class SplitView<TLayoutContext = undefined, TView extends IView<TLayoutCo
 		const index = this.viewItems.indexOf(item);
 
 		if (index < 0 || index >= this.viewItems.length) {
+			consoleObservableLogger.debug(`>>> Entering onViewChange(item=${item},size=${size})`);
+			consoleObservableLogger.debug(`<<< Exiting onViewChange(item=${item},size=${size})`);
 			return;
 		}
 
@@ -1017,6 +1117,7 @@ export class SplitView<TLayoutContext = undefined, TView extends IView<TLayoutCo
 			this.layoutViews();
 		} else {
 			item.size = size;
+			consoleObservableLogger.debug(`onViewChange(item=${item},size=${size}): item.size → ${item.size}`);
 			this.relayout([index], undefined);
 		}
 	}
@@ -1029,6 +1130,8 @@ export class SplitView<TLayoutContext = undefined, TView extends IView<TLayoutCo
 	 */
 	resizeView(index: number, size: number): void {
 		if (index < 0 || index >= this.viewItems.length) {
+			consoleObservableLogger.debug(`>>> Entering resizeView(index=${index},size=${size})`);
+			consoleObservableLogger.debug(`<<< Exiting resizeView(index=${index},size=${size})`);
 			return;
 		}
 
@@ -1037,17 +1140,22 @@ export class SplitView<TLayoutContext = undefined, TView extends IView<TLayoutCo
 		}
 
 		this.state = State.Busy;
+		consoleObservableLogger.debug(`resizeView(index=${index},size=${size}): this.state → ${this.state}`);
 
 		try {
 			const indexes = range(this.viewItems.length).filter(i => i !== index);
+			consoleObservableLogger.debug(`resizeView(index=${index},size=${size}): indexes → ${indexes}`);
 			const lowPriorityIndexes = [...indexes.filter(i => this.viewItems[i].priority === LayoutPriority.Low), index];
+			consoleObservableLogger.debug(`resizeView(index=${index},size=${size}): lowPriorityIndexes → ${lowPriorityIndexes}`);
 			const highPriorityIndexes = indexes.filter(i => this.viewItems[i].priority === LayoutPriority.High);
+			consoleObservableLogger.debug(`resizeView(index=${index},size=${size}): highPriorityIndexes → ${highPriorityIndexes}`);
 
 			const item = this.viewItems[index];
 			size = Math.round(size);
 			size = clamp(size, item.minimumSize, Math.min(item.maximumSize, this.size));
 
 			item.size = size;
+			consoleObservableLogger.debug(`resizeView(index=${index},size=${size}): item.size → ${item.size}`);
 			this.relayout(lowPriorityIndexes, highPriorityIndexes);
 		} finally {
 			this.state = State.Idle;
@@ -1059,6 +1167,8 @@ export class SplitView<TLayoutContext = undefined, TView extends IView<TLayoutCo
 	 */
 	isViewExpanded(index: number): boolean {
 		if (index < 0 || index >= this.viewItems.length) {
+			consoleObservableLogger.debug(`>>> Entering isViewExpanded(index=${index})`);
+			consoleObservableLogger.debug(`<<< Exiting isViewExpanded(index=${index})`);
 			return false;
 		}
 
@@ -1079,9 +1189,11 @@ export class SplitView<TLayoutContext = undefined, TView extends IView<TLayoutCo
 		let flexibleSize = 0;
 
 		for (const item of this.viewItems) {
+			consoleObservableLogger.debug('>>> Entering distributeViewSizes()');
 			if (item.maximumSize - item.minimumSize > 0) {
 				flexibleViewItems.push(item);
 				flexibleSize += item.size;
+			consoleObservableLogger.debug('<<< Exiting distributeViewSizes()');
 			}
 		}
 
@@ -1092,8 +1204,11 @@ export class SplitView<TLayoutContext = undefined, TView extends IView<TLayoutCo
 		}
 
 		const indexes = range(this.viewItems.length);
+		consoleObservableLogger.debug(`distributeViewSizes(): indexes → ${indexes}`);
 		const lowPriorityIndexes = indexes.filter(i => this.viewItems[i].priority === LayoutPriority.Low);
+		consoleObservableLogger.debug(`distributeViewSizes(): lowPriorityIndexes → ${lowPriorityIndexes}`);
 		const highPriorityIndexes = indexes.filter(i => this.viewItems[i].priority === LayoutPriority.High);
+		consoleObservableLogger.debug(`distributeViewSizes(): highPriorityIndexes → ${highPriorityIndexes}`);
 
 		this.relayout(lowPriorityIndexes, highPriorityIndexes);
 	}
@@ -1103,6 +1218,8 @@ export class SplitView<TLayoutContext = undefined, TView extends IView<TLayoutCo
 	 */
 	getViewSize(index: number): number {
 		if (index < 0 || index >= this.viewItems.length) {
+			consoleObservableLogger.debug(`>>> Entering getViewSize(index=${index})`);
+		consoleObservableLogger.debug(`<<< Exiting getViewSize(index=${index})`);
 			return -1;
 		}
 
@@ -1111,14 +1228,18 @@ export class SplitView<TLayoutContext = undefined, TView extends IView<TLayoutCo
 
 	private doAddView(view: TView, size: number | Sizing, index = this.viewItems.length, skipLayout?: boolean): void {
 		if (this.state !== State.Idle) {
+			consoleObservableLogger.debug(`>>> Entering doAddView(view=${view},size=${size},index=${index},skipLayout=${skipLayout})`);
+			consoleObservableLogger.debug(`<<< Exiting doAddView(view=${view},size=${size},index=${index},skipLayout=${skipLayout})`);
 			throw new Error('Cant modify splitview');
 		}
 
 		this.state = State.Busy;
+		consoleObservableLogger.debug(`doAddView(view=${view},size=${size},index=${index},skipLayout=${skipLayout}): this.state → ${this.state}`);
 
 		try {
 			// Add view
 			const container = $('.split-view-view');
+			consoleObservableLogger.debug(`doAddView(view=${view},size=${size},index=${index},skipLayout=${skipLayout}): container → ${container}`);
 
 			if (index === this.viewItems.length) {
 				this.viewContainer.appendChild(container);
@@ -1128,6 +1249,7 @@ export class SplitView<TLayoutContext = undefined, TView extends IView<TLayoutCo
 
 			const onChangeDisposable = view.onDidChange(size => this.onViewChange(item, size));
 			const containerDisposable = toDisposable(() => container.remove());
+			consoleObservableLogger.debug(`doAddView(view=${view},size=${size},index=${index},skipLayout=${skipLayout}): containerDisposable → ${containerDisposable}`);
 			const disposable = combinedDisposable(onChangeDisposable, containerDisposable);
 
 			let viewSize: ViewItemSize;
@@ -1171,18 +1293,27 @@ export class SplitView<TLayoutContext = undefined, TView extends IView<TLayoutCo
 					: (e: IBaseSashEvent) => ({ sash, start: e.startX, current: e.currentX, alt: e.altKey });
 
 				const onStart = Event.map(sash.onDidStart, sashEventMapper);
+				consoleObservableLogger.debug(`doAddView(view=${view},size=${size},index=${index},skipLayout=${skipLayout}): onStart → ${onStart}`);
 				const onStartDisposable = onStart(this.onSashStart, this);
+				consoleObservableLogger.debug(`doAddView(view=${view},size=${size},index=${index},skipLayout=${skipLayout}): onStartDisposable → ${onStartDisposable}`);
 				const onChange = Event.map(sash.onDidChange, sashEventMapper);
+				consoleObservableLogger.debug(`doAddView(view=${view},size=${size},index=${index},skipLayout=${skipLayout}): onChange → ${onChange}`);
 				const onChangeDisposable = onChange(this.onSashChange, this);
+				consoleObservableLogger.debug(`doAddView(view=${view},size=${size},index=${index},skipLayout=${skipLayout}): onChangeDisposable → ${onChangeDisposable}`);
 				const onEnd = Event.map(sash.onDidEnd, () => this.sashItems.findIndex(item => item.sash === sash));
+				consoleObservableLogger.debug(`doAddView(view=${view},size=${size},index=${index},skipLayout=${skipLayout}): onEnd → ${onEnd}`);
 				const onEndDisposable = onEnd(this.onSashEnd, this);
+				consoleObservableLogger.debug(`doAddView(view=${view},size=${size},index=${index},skipLayout=${skipLayout}): onEndDisposable → ${onEndDisposable}`);
 
 				const onDidResetDisposable = sash.onDidReset(() => {
 					const index = this.sashItems.findIndex(item => item.sash === sash);
 					const upIndexes = range(index, -1);
 					const downIndexes = range(index + 1, this.viewItems.length);
+					consoleObservableLogger.debug(`doAddView(view=${view},size=${size},index=${index},skipLayout=${skipLayout}): downIndexes → ${downIndexes}`);
 					const snapBeforeIndex = this.findFirstSnapIndex(upIndexes);
+					consoleObservableLogger.debug(`doAddView(view=${view},size=${size},index=${index},skipLayout=${skipLayout}): snapBeforeIndex → ${snapBeforeIndex}`);
 					const snapAfterIndex = this.findFirstSnapIndex(downIndexes);
+					consoleObservableLogger.debug(`doAddView(view=${view},size=${size},index=${index},skipLayout=${skipLayout}): snapAfterIndex → ${snapAfterIndex}`);
 
 					if (typeof snapBeforeIndex === 'number' && !this.viewItems[snapBeforeIndex].visible) {
 						return;
@@ -1195,7 +1326,9 @@ export class SplitView<TLayoutContext = undefined, TView extends IView<TLayoutCo
 					this._onDidSashReset.fire(index);
 				});
 
+				consoleObservableLogger.debug(`doAddView(view=${view},size=${size},index=${index},skipLayout=${skipLayout}): onDidResetDisposable → ${onDidResetDisposable}`);
 				const disposable = combinedDisposable(onStartDisposable, onChangeDisposable, onEndDisposable, onDidResetDisposable, sash);
+				consoleObservableLogger.debug(`doAddView(view=${view},size=${size},index=${index},skipLayout=${skipLayout}): disposable → ${disposable}`);
 				const sashItem: ISashItem = { sash, disposable };
 
 				this.sashItems.splice(index - 1, 0, sashItem);
@@ -1224,12 +1357,15 @@ export class SplitView<TLayoutContext = undefined, TView extends IView<TLayoutCo
 	}
 
 	private relayout(lowPriorityIndexes?: number[], highPriorityIndexes?: number[]): void {
+		consoleObservableLogger.debug(`>>> Entering relayout(lowPriorityIndexes=${lowPriorityIndexes},highPriorityIndexes=${highPriorityIndexes})`);
 		const contentSize = this.viewItems.reduce((r, i) => r + i.size, 0);
+		consoleObservableLogger.debug(`relayout(lowPriorityIndexes=${lowPriorityIndexes},highPriorityIndexes=${highPriorityIndexes}): contentSize → ${contentSize}`);
 
 		this.resize(this.viewItems.length - 1, this.size - contentSize, undefined, lowPriorityIndexes, highPriorityIndexes);
 		this.distributeEmptySpace();
 		this.layoutViews();
 		this.saveProportions();
+		consoleObservableLogger.debug(`<<< Exiting relayout(lowPriorityIndexes=${lowPriorityIndexes},highPriorityIndexes=${highPriorityIndexes})`);
 	}
 
 	private resize(
@@ -1244,11 +1380,14 @@ export class SplitView<TLayoutContext = undefined, TView extends IView<TLayoutCo
 		snapAfter?: ISashDragSnapState
 	): number {
 		if (index < 0 || index >= this.viewItems.length) {
+			consoleObservableLogger.debug(`>>> Entering resize(index=${index},delta=${delta},sizes=${sizes},lowPriorityIndexes=${lowPriorityIndexes},highPriorityIndexes=${highPriorityIndexes},overloadMinDelta=${overloadMinDelta},overloadMaxDelta=${overloadMaxDelta},snapBefore=${snapBefore},snapAfter=${snapAfter})`);
+			consoleObservableLogger.debug(`<<< Exiting resize(index=${index},delta=${delta},sizes=${sizes},lowPriorityIndexes=${lowPriorityIndexes},highPriorityIndexes=${highPriorityIndexes},overloadMinDelta=${overloadMinDelta},overloadMaxDelta=${overloadMaxDelta},snapBefore=${snapBefore},snapAfter=${snapAfter})`);
 			return 0;
 		}
 
 		const upIndexes = range(index, -1);
 		const downIndexes = range(index + 1, this.viewItems.length);
+		consoleObservableLogger.debug(`resize(index=${index},delta=${delta},sizes=${sizes},lowPriorityIndexes=${lowPriorityIndexes},highPriorityIndexes=${highPriorityIndexes},overloadMinDelta=${overloadMinDelta},overloadMaxDelta=${overloadMaxDelta},snapBefore=${snapBefore},snapAfter=${snapAfter}): downIndexes → ${downIndexes}`);
 
 		if (highPriorityIndexes) {
 			for (const index of highPriorityIndexes) {
@@ -1265,19 +1404,30 @@ export class SplitView<TLayoutContext = undefined, TView extends IView<TLayoutCo
 		}
 
 		const upItems = upIndexes.map(i => this.viewItems[i]);
+		consoleObservableLogger.debug(`resize(index=${index},delta=${delta},sizes=${sizes},lowPriorityIndexes=${lowPriorityIndexes},highPriorityIndexes=${highPriorityIndexes},overloadMinDelta=${overloadMinDelta},overloadMaxDelta=${overloadMaxDelta},snapBefore=${snapBefore},snapAfter=${snapAfter}): upItems → ${upItems}`);
 		const upSizes = upIndexes.map(i => sizes[i]);
+		consoleObservableLogger.debug(`resize(index=${index},delta=${delta},sizes=${sizes},lowPriorityIndexes=${lowPriorityIndexes},highPriorityIndexes=${highPriorityIndexes},overloadMinDelta=${overloadMinDelta},overloadMaxDelta=${overloadMaxDelta},snapBefore=${snapBefore},snapAfter=${snapAfter}): upSizes → ${upSizes}`);
 
 		const downItems = downIndexes.map(i => this.viewItems[i]);
+		consoleObservableLogger.debug(`resize(index=${index},delta=${delta},sizes=${sizes},lowPriorityIndexes=${lowPriorityIndexes},highPriorityIndexes=${highPriorityIndexes},overloadMinDelta=${overloadMinDelta},overloadMaxDelta=${overloadMaxDelta},snapBefore=${snapBefore},snapAfter=${snapAfter}): downItems → ${downItems}`);
 		const downSizes = downIndexes.map(i => sizes[i]);
+		consoleObservableLogger.debug(`resize(index=${index},delta=${delta},sizes=${sizes},lowPriorityIndexes=${lowPriorityIndexes},highPriorityIndexes=${highPriorityIndexes},overloadMinDelta=${overloadMinDelta},overloadMaxDelta=${overloadMaxDelta},snapBefore=${snapBefore},snapAfter=${snapAfter}): downSizes → ${downSizes}`);
 
 		const minDeltaUp = upIndexes.reduce((r, i) => r + (this.viewItems[i].minimumSize - sizes[i]), 0);
+		consoleObservableLogger.debug(`resize(index=${index},delta=${delta},sizes=${sizes},lowPriorityIndexes=${lowPriorityIndexes},highPriorityIndexes=${highPriorityIndexes},overloadMinDelta=${overloadMinDelta},overloadMaxDelta=${overloadMaxDelta},snapBefore=${snapBefore},snapAfter=${snapAfter}): minDeltaUp → ${minDeltaUp}`);
 		const maxDeltaUp = upIndexes.reduce((r, i) => r + (this.viewItems[i].maximumSize - sizes[i]), 0);
+		consoleObservableLogger.debug(`resize(index=${index},delta=${delta},sizes=${sizes},lowPriorityIndexes=${lowPriorityIndexes},highPriorityIndexes=${highPriorityIndexes},overloadMinDelta=${overloadMinDelta},overloadMaxDelta=${overloadMaxDelta},snapBefore=${snapBefore},snapAfter=${snapAfter}): maxDeltaUp → ${maxDeltaUp}`);
 		const maxDeltaDown = downIndexes.length === 0 ? Number.POSITIVE_INFINITY : downIndexes.reduce((r, i) => r + (sizes[i] - this.viewItems[i].minimumSize), 0);
+		consoleObservableLogger.debug(`resize(index=${index},delta=${delta},sizes=${sizes},lowPriorityIndexes=${lowPriorityIndexes},highPriorityIndexes=${highPriorityIndexes},overloadMinDelta=${overloadMinDelta},overloadMaxDelta=${overloadMaxDelta},snapBefore=${snapBefore},snapAfter=${snapAfter}): maxDeltaDown → ${maxDeltaDown}`);
 		const minDeltaDown = downIndexes.length === 0 ? Number.NEGATIVE_INFINITY : downIndexes.reduce((r, i) => r + (sizes[i] - this.viewItems[i].maximumSize), 0);
+		consoleObservableLogger.debug(`resize(index=${index},delta=${delta},sizes=${sizes},lowPriorityIndexes=${lowPriorityIndexes},highPriorityIndexes=${highPriorityIndexes},overloadMinDelta=${overloadMinDelta},overloadMaxDelta=${overloadMaxDelta},snapBefore=${snapBefore},snapAfter=${snapAfter}): minDeltaDown → ${minDeltaDown}`);
 		const minDelta = Math.max(minDeltaUp, minDeltaDown, overloadMinDelta);
+		consoleObservableLogger.debug(`resize(index=${index},delta=${delta},sizes=${sizes},lowPriorityIndexes=${lowPriorityIndexes},highPriorityIndexes=${highPriorityIndexes},overloadMinDelta=${overloadMinDelta},overloadMaxDelta=${overloadMaxDelta},snapBefore=${snapBefore},snapAfter=${snapAfter}): minDelta → ${minDelta}`);
 		const maxDelta = Math.min(maxDeltaDown, maxDeltaUp, overloadMaxDelta);
+		consoleObservableLogger.debug(`resize(index=${index},delta=${delta},sizes=${sizes},lowPriorityIndexes=${lowPriorityIndexes},highPriorityIndexes=${highPriorityIndexes},overloadMinDelta=${overloadMinDelta},overloadMaxDelta=${overloadMaxDelta},snapBefore=${snapBefore},snapAfter=${snapAfter}): maxDelta → ${maxDelta}`);
 
 		let snapped = false;
+		consoleObservableLogger.debug(`resize(index=${index},delta=${delta},sizes=${sizes},lowPriorityIndexes=${lowPriorityIndexes},highPriorityIndexes=${highPriorityIndexes},overloadMinDelta=${overloadMinDelta},overloadMaxDelta=${overloadMaxDelta},snapBefore=${snapBefore},snapAfter=${snapAfter}): snapped → ${snapped}`);
 
 		if (snapBefore) {
 			const snapView = this.viewItems[snapBefore.index];
@@ -1288,6 +1438,7 @@ export class SplitView<TLayoutContext = undefined, TView extends IView<TLayoutCo
 
 		if (!snapped && snapAfter) {
 			const snapView = this.viewItems[snapAfter.index];
+			consoleObservableLogger.debug(`resize(index=${index},delta=${delta},sizes=${sizes},lowPriorityIndexes=${lowPriorityIndexes},highPriorityIndexes=${highPriorityIndexes},overloadMinDelta=${overloadMinDelta},overloadMaxDelta=${overloadMaxDelta},snapBefore=${snapBefore},snapAfter=${snapAfter}): snapView → ${snapView}`);
 			const visible = delta < snapAfter.limitDelta;
 			snapped = visible !== snapView.visible;
 			snapView.setVisible(visible, snapAfter.size);
@@ -1299,6 +1450,7 @@ export class SplitView<TLayoutContext = undefined, TView extends IView<TLayoutCo
 
 		delta = clamp(delta, minDelta, maxDelta);
 
+		consoleObservableLogger.debug(`resize(index=${index},delta=${delta},sizes=${sizes},lowPriorityIndexes=${lowPriorityIndexes},highPriorityIndexes=${highPriorityIndexes},overloadMinDelta=${overloadMinDelta},overloadMaxDelta=${overloadMaxDelta},snapBefore=${snapBefore},snapAfter=${snapAfter}): delta → ${delta}`);
 		for (let i = 0, deltaUp = delta; i < upItems.length; i++) {
 			const item = upItems[i];
 			const size = clamp(upSizes[i] + deltaUp, item.minimumSize, item.maximumSize);
@@ -1306,6 +1458,7 @@ export class SplitView<TLayoutContext = undefined, TView extends IView<TLayoutCo
 
 			deltaUp -= viewDelta;
 			item.size = size;
+			consoleObservableLogger.debug(`resize(index=${index},delta=${delta},sizes=${sizes},lowPriorityIndexes=${lowPriorityIndexes},highPriorityIndexes=${highPriorityIndexes},overloadMinDelta=${overloadMinDelta},overloadMaxDelta=${overloadMaxDelta},snapBefore=${snapBefore},snapAfter=${snapAfter}): item.size → ${item.size}`);
 		}
 
 		for (let i = 0, deltaDown = delta; i < downItems.length; i++) {
@@ -1322,13 +1475,18 @@ export class SplitView<TLayoutContext = undefined, TView extends IView<TLayoutCo
 
 	private distributeEmptySpace(lowPriorityIndex?: number): void {
 		const contentSize = this.viewItems.reduce((r, i) => r + i.size, 0);
+		consoleObservableLogger.debug(`distributeEmptySpace(lowPriorityIndex=${lowPriorityIndex}): contentSize → ${contentSize}`);
 		let emptyDelta = this.size - contentSize;
 
 		const indexes = range(this.viewItems.length - 1, -1);
+		consoleObservableLogger.debug(`distributeEmptySpace(lowPriorityIndex=${lowPriorityIndex}): indexes → ${indexes}`);
 		const lowPriorityIndexes = indexes.filter(i => this.viewItems[i].priority === LayoutPriority.Low);
+		consoleObservableLogger.debug(`distributeEmptySpace(lowPriorityIndex=${lowPriorityIndex}): lowPriorityIndexes → ${lowPriorityIndexes}`);
 		const highPriorityIndexes = indexes.filter(i => this.viewItems[i].priority === LayoutPriority.High);
+		consoleObservableLogger.debug(`distributeEmptySpace(lowPriorityIndex=${lowPriorityIndex}): highPriorityIndexes → ${highPriorityIndexes}`);
 
 		for (const index of highPriorityIndexes) {
+			consoleObservableLogger.debug(`>>> Entering distributeEmptySpace(lowPriorityIndex=${lowPriorityIndex})`);
 			pushToStart(indexes, index);
 		}
 
@@ -1347,6 +1505,7 @@ export class SplitView<TLayoutContext = undefined, TView extends IView<TLayoutCo
 
 			emptyDelta -= viewDelta;
 			item.size = size;
+			consoleObservableLogger.debug(`distributeEmptySpace(lowPriorityIndex=${lowPriorityIndex}): item.size → ${item.size}`);
 		}
 	}
 
@@ -1358,7 +1517,9 @@ export class SplitView<TLayoutContext = undefined, TView extends IView<TLayoutCo
 		let offset = 0;
 
 		for (const viewItem of this.viewItems) {
+			consoleObservableLogger.debug('>>> Entering layoutViews()');
 			viewItem.layout(offset, this.layoutContext);
+			consoleObservableLogger.debug('<<< Exiting layoutViews()');
 			offset += viewItem.size;
 		}
 
@@ -1370,6 +1531,7 @@ export class SplitView<TLayoutContext = undefined, TView extends IView<TLayoutCo
 
 	private updateScrollableElement(): void {
 		if (this.orientation === Orientation.VERTICAL) {
+			consoleObservableLogger.debug('>>> Entering updateScrollableElement()');
 			this.scrollableElement.setScrollDimensions({
 				height: this.size,
 				scrollHeight: this._contentSize
@@ -1384,35 +1546,49 @@ export class SplitView<TLayoutContext = undefined, TView extends IView<TLayoutCo
 
 	private updateSashEnablement(): void {
 		let previous = false;
+		consoleObservableLogger.debug(`updateSashEnablement(): previous → ${previous}`);
 		const collapsesDown = this.viewItems.map(i => previous = (i.size - i.minimumSize > 0) || previous);
+		consoleObservableLogger.debug(`updateSashEnablement(): collapsesDown → ${collapsesDown}`);
 
 		previous = false;
 		const expandsDown = this.viewItems.map(i => previous = (i.maximumSize - i.size > 0) || previous);
+		consoleObservableLogger.debug(`updateSashEnablement(): expandsDown → ${expandsDown}`);
 
 		const reverseViews = [...this.viewItems].reverse();
+		consoleObservableLogger.debug(`updateSashEnablement(): reverseViews → ${reverseViews}`);
 		previous = false;
 		const collapsesUp = reverseViews.map(i => previous = (i.size - i.minimumSize > 0) || previous).reverse();
+		consoleObservableLogger.debug(`updateSashEnablement(): collapsesUp → ${collapsesUp}`);
 
 		previous = false;
 		const expandsUp = reverseViews.map(i => previous = (i.maximumSize - i.size > 0) || previous).reverse();
+		consoleObservableLogger.debug(`updateSashEnablement(): expandsUp → ${expandsUp}`);
 
 		let position = 0;
 		for (let index = 0; index < this.sashItems.length; index++) {
+			consoleObservableLogger.debug('>>> Entering updateSashEnablement()');
 			const { sash } = this.sashItems[index];
 			const viewItem = this.viewItems[index];
 			position += viewItem.size;
 
 			const min = !(collapsesDown[index] && expandsUp[index + 1]);
+			consoleObservableLogger.debug(`updateSashEnablement(): min → ${min}`);
 			const max = !(expandsDown[index] && collapsesUp[index + 1]);
+			consoleObservableLogger.debug(`updateSashEnablement(): max → ${max}`);
 
 			if (min && max) {
 				const upIndexes = range(index, -1);
 				const downIndexes = range(index + 1, this.viewItems.length);
+				consoleObservableLogger.debug(`updateSashEnablement(): downIndexes → ${downIndexes}`);
 				const snapBeforeIndex = this.findFirstSnapIndex(upIndexes);
+				consoleObservableLogger.debug(`updateSashEnablement(): snapBeforeIndex → ${snapBeforeIndex}`);
 				const snapAfterIndex = this.findFirstSnapIndex(downIndexes);
+				consoleObservableLogger.debug(`updateSashEnablement(): snapAfterIndex → ${snapAfterIndex}`);
 
 				const snappedBefore = typeof snapBeforeIndex === 'number' && !this.viewItems[snapBeforeIndex].visible;
+				consoleObservableLogger.debug(`updateSashEnablement(): snappedBefore → ${snappedBefore}`);
 				const snappedAfter = typeof snapAfterIndex === 'number' && !this.viewItems[snapAfterIndex].visible;
+				consoleObservableLogger.debug(`updateSashEnablement(): snappedAfter → ${snappedAfter}`);
 
 				if (snappedBefore && collapsesUp[index] && (position > 0 || this.startSnappingEnabled)) {
 					sash.state = SashState.AtMinimum;
@@ -1427,6 +1603,7 @@ export class SplitView<TLayoutContext = undefined, TView extends IView<TLayoutCo
 				sash.state = SashState.AtMaximum;
 			} else {
 				sash.state = SashState.Enabled;
+				consoleObservableLogger.debug('<<< Exiting updateSashEnablement()');
 			}
 		}
 	}
@@ -1435,10 +1612,12 @@ export class SplitView<TLayoutContext = undefined, TView extends IView<TLayoutCo
 		let position = 0;
 
 		for (let i = 0; i < this.sashItems.length; i++) {
+			consoleObservableLogger.debug(`>>> Entering getSashPosition(sash=${sash})`);
 			position += this.viewItems[i].size;
 
 			if (this.sashItems[i].sash === sash) {
 				return position;
+			consoleObservableLogger.debug(`<<< Exiting getSashPosition(sash=${sash})`);
 			}
 		}
 
@@ -1448,6 +1627,7 @@ export class SplitView<TLayoutContext = undefined, TView extends IView<TLayoutCo
 	private findFirstSnapIndex(indexes: number[]): number | undefined {
 		// visible views first
 		for (const index of indexes) {
+			consoleObservableLogger.debug(`>>> Entering findFirstSnapIndex(indexes=${indexes})`);
 			const viewItem = this.viewItems[index];
 
 			if (!viewItem.visible) {
@@ -1456,6 +1636,7 @@ export class SplitView<TLayoutContext = undefined, TView extends IView<TLayoutCo
 
 			if (viewItem.snap) {
 				return index;
+			consoleObservableLogger.debug(`<<< Exiting findFirstSnapIndex(indexes=${indexes})`);
 			}
 		}
 
@@ -1476,8 +1657,10 @@ export class SplitView<TLayoutContext = undefined, TView extends IView<TLayoutCo
 	}
 
 	private areViewsDistributed() {
+		consoleObservableLogger.debug('>>> Entering areViewsDistributed()');
 		let min = undefined, max = undefined;
 
+		consoleObservableLogger.debug(`areViewsDistributed(): min → ${min}`);
 		for (const view of this.viewItems) {
 			min = min === undefined ? view.size : Math.min(min, view.size);
 			max = max === undefined ? view.size : Math.max(max, view.size);
@@ -1487,6 +1670,7 @@ export class SplitView<TLayoutContext = undefined, TView extends IView<TLayoutCo
 			}
 		}
 
+		consoleObservableLogger.debug('<<< Exiting areViewsDistributed()');
 		return true;
 	}
 
@@ -1496,9 +1680,11 @@ export class SplitView<TLayoutContext = undefined, TView extends IView<TLayoutCo
 		dispose(this.viewItems);
 		this.viewItems = [];
 
+		consoleObservableLogger.debug(`dispose(): this.viewItems → ${this.viewItems}`);
 		this.sashItems.forEach(i => i.disposable.dispose());
 		this.sashItems = [];
 
+		consoleObservableLogger.debug(`dispose(): this.sashItems → ${this.sashItems}`);
 		super.dispose();
 	}
 }

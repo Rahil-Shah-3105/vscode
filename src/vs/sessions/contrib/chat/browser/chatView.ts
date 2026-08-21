@@ -5,6 +5,7 @@
 
 import './media/chatView.css';
 import './media/voiceChatView.css';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { $, isHTMLElement, size } from '../../../../base/browser/dom.js';
 import { renderAsPlaintext } from '../../../../base/browser/markdownRenderer.js';
 import { CancellationTokenSource } from '../../../../base/common/cancellation.js';
@@ -49,6 +50,8 @@ import { ISessionsChatViewStateService } from './chatViewStateService.js';
 import { ExternalSessionBanner } from './externalSessionBanner.js';
 
 export function shouldShowSessionChatTip(sessionStatus: SessionStatus | undefined): boolean {
+	consoleObservableLogger.debug(`>>> Entering shouldShowSessionChatTip(sessionStatus=${sessionStatus})`);
+	consoleObservableLogger.debug(`<<< Exiting shouldShowSessionChatTip(sessionStatus=${sessionStatus})`);
 	return sessionStatus === undefined || !isActiveSessionStatus(sessionStatus);
 }
 
@@ -71,6 +74,7 @@ export class NewChatView extends AbstractChatView {
 		@IInstantiationService instantiationService: IInstantiationService
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(isNewChatInSession=${isNewChatInSession},options=${options},instantiationService=${instantiationService})`);
 
 		this.element.classList.add('chat-view-new');
 		this.kind = isNewChatInSession ? 'newChatInSession' : 'newSession';
@@ -78,50 +82,69 @@ export class NewChatView extends AbstractChatView {
 			? instantiationService.createInstance(NewChatInSessionWidget, options)
 			: instantiationService.createInstance(NewChatWidget, options));
 		this._widget.render(this.element);
+		consoleObservableLogger.debug(`constructor(isNewChatInSession=${isNewChatInSession},options=${options},instantiationService=${instantiationService}): this.kind → ${this.kind}`);
 	}
 
 	override toJSON(): object {
+		consoleObservableLogger.debug('>>> Entering toJSON()');
+		consoleObservableLogger.debug('<<< Exiting toJSON()');
 		return { type: NewChatView.TYPE };
 	}
 
 	protected override doLayout(width: number, height: number, _top: number, _left: number): void {
+		consoleObservableLogger.debug(`>>> Entering doLayout(width=${width},height=${height},_top=${_top},_left=${_left})`);
+		consoleObservableLogger.debug(`doLayout(width=${width},height=${height},_top=${_top},_left=${_left}): this._lastLayout → ${this._lastLayout}`);
 		this._widget.layout(height, width);
 	}
 
 	override focus(): void {
+		consoleObservableLogger.debug('>>> Entering focus()');
 		this._widget.focusInput();
+		consoleObservableLogger.debug('<<< Exiting focus()');
 	}
 
 	override selectWorkspace(folderUri: URI, providerId?: string): void {
 		if (this._widget instanceof NewChatWidget) {
+			consoleObservableLogger.debug(`>>> Entering selectWorkspace(folderUri=${folderUri},providerId=${providerId})`);
 			this._widget.selectWorkspace(folderUri, providerId);
+			consoleObservableLogger.debug(`<<< Exiting selectWorkspace(folderUri=${folderUri},providerId=${providerId})`);
 		}
 	}
 
 	override prefillInput(text: string): void {
 		if (this._widget instanceof NewChatWidget) {
+			consoleObservableLogger.debug(`>>> Entering prefillInput(text=${text})`);
 			this._widget.prefillInput(text);
+			consoleObservableLogger.debug(`<<< Exiting prefillInput(text=${text})`);
 		}
 	}
 
 
 	override sendQuery(text: string): void {
 		if (this._widget instanceof NewChatWidget) {
+			consoleObservableLogger.debug(`>>> Entering sendQuery(text=${text})`);
 			this._widget.sendQuery(text);
+			consoleObservableLogger.debug(`<<< Exiting sendQuery(text=${text})`);
 		}
 	}
 
 	override submitInput(): Promise<boolean> {
+		consoleObservableLogger.debug('>>> Entering submitInput()');
+		consoleObservableLogger.debug('<<< Exiting submitInput()');
 		return this._widget instanceof NewChatWidget ? this._widget.submitInput() : Promise.resolve(false);
 	}
 
 	override attach(uris: URI[]): void {
+		consoleObservableLogger.debug(`>>> Entering attach(uris=${uris})`);
 		this._widget.attach(uris);
+		consoleObservableLogger.error(`Exception in attach(uris=${uris}): (no error binding)`);
 	}
 
 	override setVisible(visible: boolean): void {
 		if (this._widget instanceof NewChatWidget) {
+			consoleObservableLogger.debug(`>>> Entering setVisible(visible=${visible})`);
 			this._widget.setHostVisible(visible);
+			consoleObservableLogger.debug(`<<< Exiting setVisible(visible=${visible})`);
 		}
 	}
 }
@@ -196,6 +219,7 @@ export class ChatView extends AbstractChatView {
 		@ISessionsChatViewStateService private readonly viewStateService: ISessionsChatViewStateService,
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(instantiationService=${instantiationService},contextKeyService=${contextKeyService},chatService=${chatService},chatSessionsService=${chatSessionsService},configurationService=${configurationService},logService=${logService},keybindingService=${keybindingService},themeService=${themeService},accessibilityService=${accessibilityService},voiceSessionController=${voiceSessionController},micCaptureService=${micCaptureService},ttsPlaybackService=${ttsPlaybackService},chatPillsDebugService=${chatPillsDebugService},newChatVoiceTargetService=${newChatVoiceTargetService},viewStateService=${viewStateService})`);
 
 		this.element.classList.add('chat-view-chat');
 		this._widgetContainer = $('.chat-view-widget');
@@ -206,6 +230,7 @@ export class ChatView extends AbstractChatView {
 			new ServiceCollection([IContextKeyService, scopedContextKeyService])
 		));
 
+		consoleObservableLogger.debug(`constructor(instantiationService=${instantiationService},contextKeyService=${contextKeyService},chatService=${chatService},chatSessionsService=${chatSessionsService},configurationService=${configurationService},logService=${logService},keybindingService=${keybindingService},themeService=${themeService},accessibilityService=${accessibilityService},voiceSessionController=${voiceSessionController},micCaptureService=${micCaptureService},ttsPlaybackService=${ttsPlaybackService},chatPillsDebugService=${chatPillsDebugService},newChatVoiceTargetService=${newChatVoiceTargetService},viewStateService=${viewStateService}): scopedContextKeyService → ${scopedContextKeyService}`);
 		// Matches `AGENTS_VOICE_INITIATED_HERE` in agentsVoice.contribution.ts.
 		this._voiceInitiatedHereKey = scopedContextKeyService.createKey<boolean>('agentsVoiceInitiatedHere', false);
 
@@ -241,13 +266,16 @@ export class ChatView extends AbstractChatView {
 			}
 		));
 		this.element.insertBefore(this._externalSessionBanner.domNode, this._widgetContainer);
+		consoleObservableLogger.debug(`constructor(instantiationService=${instantiationService},contextKeyService=${contextKeyService},chatService=${chatService},chatSessionsService=${chatSessionsService},configurationService=${configurationService},logService=${logService},keybindingService=${keybindingService},themeService=${themeService},accessibilityService=${accessibilityService},voiceSessionController=${voiceSessionController},micCaptureService=${micCaptureService},ttsPlaybackService=${ttsPlaybackService},chatPillsDebugService=${chatPillsDebugService},newChatVoiceTargetService=${newChatVoiceTargetService},viewStateService=${viewStateService}): scopedInstantiationService → ${scopedInstantiationService}`);
 		this._register(autorun(reader => {
 			const sessionStatus = this._currentSessionObs.read(reader)?.status.read(reader);
+			consoleObservableLogger.debug(`constructor(instantiationService=${instantiationService},contextKeyService=${contextKeyService},chatService=${chatService},chatSessionsService=${chatSessionsService},configurationService=${configurationService},logService=${logService},keybindingService=${keybindingService},themeService=${themeService},accessibilityService=${accessibilityService},voiceSessionController=${voiceSessionController},micCaptureService=${micCaptureService},ttsPlaybackService=${ttsPlaybackService},chatPillsDebugService=${chatPillsDebugService},newChatVoiceTargetService=${newChatVoiceTargetService},viewStateService=${viewStateService}): sessionStatus → ${sessionStatus}`);
 			if (!shouldShowSessionChatTip(sessionStatus)) {
 				this._widget.updateGettingStartedTip();
 			}
 		}));
 		const chatModel = observableFromEvent(this, this._widget.onDidChangeViewModel, () => this._widget.viewModel?.model);
+		consoleObservableLogger.debug(`constructor(instantiationService=${instantiationService},contextKeyService=${contextKeyService},chatService=${chatService},chatSessionsService=${chatSessionsService},configurationService=${configurationService},logService=${logService},keybindingService=${keybindingService},themeService=${themeService},accessibilityService=${accessibilityService},voiceSessionController=${voiceSessionController},micCaptureService=${micCaptureService},ttsPlaybackService=${ttsPlaybackService},chatPillsDebugService=${chatPillsDebugService},newChatVoiceTargetService=${newChatVoiceTargetService},viewStateService=${viewStateService}): chatModel → ${chatModel}`);
 		this._setupTranscriptPreparationProgress(chatModel);
 		this._setupInitialTranscriptContext(chatModel);
 
@@ -274,34 +302,48 @@ export class ChatView extends AbstractChatView {
 		// Anchor post-connect voice controls to this active voice view.
 		this._register(autorun(reader => {
 			const active = this._isActiveObs.read(reader);
+			consoleObservableLogger.debug(`constructor(instantiationService=${instantiationService},contextKeyService=${contextKeyService},chatService=${chatService},chatSessionsService=${chatSessionsService},configurationService=${configurationService},logService=${logService},keybindingService=${keybindingService},themeService=${themeService},accessibilityService=${accessibilityService},voiceSessionController=${voiceSessionController},micCaptureService=${micCaptureService},ttsPlaybackService=${ttsPlaybackService},chatPillsDebugService=${chatPillsDebugService},newChatVoiceTargetService=${newChatVoiceTargetService},viewStateService=${viewStateService}): active → ${active}`);
 			const voiceActive = this.voiceSessionController.isConnected.read(reader)
 				|| this.voiceSessionController.isConnecting.read(reader);
 			const target = this.voiceSessionController.targetSession.read(reader);
+			consoleObservableLogger.debug(`constructor(instantiationService=${instantiationService},contextKeyService=${contextKeyService},chatService=${chatService},chatSessionsService=${chatSessionsService},configurationService=${configurationService},logService=${logService},keybindingService=${keybindingService},themeService=${themeService},accessibilityService=${accessibilityService},voiceSessionController=${voiceSessionController},micCaptureService=${micCaptureService},ttsPlaybackService=${ttsPlaybackService},chatPillsDebugService=${chatPillsDebugService},newChatVoiceTargetService=${newChatVoiceTargetService},viewStateService=${viewStateService}): voiceActive → ${voiceActive}`);
+			consoleObservableLogger.debug(`constructor(instantiationService=${instantiationService},contextKeyService=${contextKeyService},chatService=${chatService},chatSessionsService=${chatSessionsService},configurationService=${configurationService},logService=${logService},keybindingService=${keybindingService},themeService=${themeService},accessibilityService=${accessibilityService},voiceSessionController=${voiceSessionController},micCaptureService=${micCaptureService},ttsPlaybackService=${ttsPlaybackService},chatPillsDebugService=${chatPillsDebugService},newChatVoiceTargetService=${newChatVoiceTargetService},viewStateService=${viewStateService}): target → ${target}`);
 			const hasDraftTarget = this.voiceSessionController.hasDraftTarget.read(reader);
 			const current = this._currentChatResourceObs.read(reader);
+			consoleObservableLogger.debug(`constructor(instantiationService=${instantiationService},contextKeyService=${contextKeyService},chatService=${chatService},chatSessionsService=${chatSessionsService},configurationService=${configurationService},logService=${logService},keybindingService=${keybindingService},themeService=${themeService},accessibilityService=${accessibilityService},voiceSessionController=${voiceSessionController},micCaptureService=${micCaptureService},ttsPlaybackService=${ttsPlaybackService},chatPillsDebugService=${chatPillsDebugService},newChatVoiceTargetService=${newChatVoiceTargetService},viewStateService=${viewStateService}): hasDraftTarget → ${hasDraftTarget}`);
+			consoleObservableLogger.debug(`constructor(instantiationService=${instantiationService},contextKeyService=${contextKeyService},chatService=${chatService},chatSessionsService=${chatSessionsService},configurationService=${configurationService},logService=${logService},keybindingService=${keybindingService},themeService=${themeService},accessibilityService=${accessibilityService},voiceSessionController=${voiceSessionController},micCaptureService=${micCaptureService},ttsPlaybackService=${ttsPlaybackService},chatPillsDebugService=${chatPillsDebugService},newChatVoiceTargetService=${newChatVoiceTargetService},viewStateService=${viewStateService}): current → ${current}`);
 			const ownsVoice = !hasDraftTarget && (!target || (!!current && isEqual(target, current)));
 			this._voiceInitiatedHereKey.set(active && voiceActive && ownsVoice);
+			consoleObservableLogger.debug(`<<< Exiting constructor(instantiationService=${instantiationService},contextKeyService=${contextKeyService},chatService=${chatService},chatSessionsService=${chatSessionsService},configurationService=${configurationService},logService=${logService},keybindingService=${keybindingService},themeService=${themeService},accessibilityService=${accessibilityService},voiceSessionController=${voiceSessionController},micCaptureService=${micCaptureService},ttsPlaybackService=${ttsPlaybackService},chatPillsDebugService=${chatPillsDebugService},newChatVoiceTargetService=${newChatVoiceTargetService},viewStateService=${viewStateService})`);
 		}));
 	}
 
 	private _setupTranscriptPreparationProgress(chatModel: IObservable<IChatModel | undefined>): void {
 		this._register(autorun(reader => {
+			consoleObservableLogger.debug(`>>> Entering _setupTranscriptPreparationProgress(chatModel=${chatModel})`);
 			const resource = this._currentChatResourceObs.read(reader);
 			const session = this._currentSessionObs.read(reader);
+			consoleObservableLogger.debug(`_setupTranscriptPreparationProgress(chatModel=${chatModel}): resource → ${resource}`);
 			const statusMessage = session
 				? getSessionStatusMessage(session.status.read(reader), session.description.read(reader))
 				: undefined;
 			const activity = typeof statusMessage === 'string' ? statusMessage : statusMessage ? renderAsPlaintext(statusMessage) : undefined;
+			consoleObservableLogger.debug(`_setupTranscriptPreparationProgress(chatModel=${chatModel}): session → ${session}`);
+			consoleObservableLogger.debug(`_setupTranscriptPreparationProgress(chatModel=${chatModel}): activity → ${activity}`);
 			const model = chatModel.read(reader);
 			let showProgress: boolean;
+			consoleObservableLogger.debug(`_setupTranscriptPreparationProgress(chatModel=${chatModel}): model → ${model}`);
 			if (!resource) {
 				showProgress = false;
 			} else if (!model) {
 				showProgress = true;
 			} else {
 				const requests = model.getRequests();
+				consoleObservableLogger.debug(`_setupTranscriptPreparationProgress(chatModel=${chatModel}): requests → ${requests}`);
 				const lastRequest = model.lastRequestObs.read(reader);
+				consoleObservableLogger.debug(`_setupTranscriptPreparationProgress(chatModel=${chatModel}): lastRequest → ${lastRequest}`);
 				const visibleRequestCount = requests.filter(request => !request.isHiddenFromTranscript).length;
+				consoleObservableLogger.debug(`_setupTranscriptPreparationProgress(chatModel=${chatModel}): visibleRequestCount → ${visibleRequestCount}`);
 				const hiddenRequestIncomplete = lastRequest?.isHiddenFromTranscript
 					? lastRequest.response?.isIncomplete.read(reader)
 					: undefined;
@@ -309,32 +351,43 @@ export class ChatView extends AbstractChatView {
 			}
 			const progress = getTranscriptProgress(showProgress, activity);
 			this._widget.setTranscriptProgress(progress, progress);
+			consoleObservableLogger.debug(`_setupTranscriptPreparationProgress(chatModel=${chatModel}): progress → ${progress}`);
 		}));
 	}
 
 	private _setupInitialTranscriptContext(chatModel: IObservable<IChatModel | undefined>): void {
 		let currentEntryId: string | undefined;
 		this._register(autorun(reader => {
+			consoleObservableLogger.debug(`>>> Entering _setupInitialTranscriptContext(chatModel=${chatModel})`);
 			const model = chatModel.read(reader);
 			model?.lastRequestObs.read(reader);
+			consoleObservableLogger.debug(`_setupInitialTranscriptContext(chatModel=${chatModel}): model → ${model}`);
 			const requests = model?.getRequests() ?? [];
+			consoleObservableLogger.debug(`_setupInitialTranscriptContext(chatModel=${chatModel}): requests → ${requests}`);
 			const hasVisibleRequest = requests.some(request => !request.isHiddenFromTranscript);
+			consoleObservableLogger.debug(`_setupInitialTranscriptContext(chatModel=${chatModel}): hasVisibleRequest → ${hasVisibleRequest}`);
 			const entry = hasVisibleRequest ? undefined : findTranscriptContextEntry(requests.filter(request => request.isHiddenFromTranscript));
+			consoleObservableLogger.debug(`_setupInitialTranscriptContext(chatModel=${chatModel}): entry → ${entry}`);
 			if (entry?.id === currentEntryId) {
 				return;
 			}
 			currentEntryId = entry?.id;
 			this._widget.setTranscriptContext(entry);
+			consoleObservableLogger.debug(`_setupInitialTranscriptContext(chatModel=${chatModel}): currentEntryId → ${currentEntryId}`);
 		}));
 	}
 
 	override dispose(): void {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		this._saveCurrentViewState();
 		this._loadCts.value?.cancel();
 		super.dispose();
+		consoleObservableLogger.debug('<<< Exiting dispose()');
 	}
 
 	private _buildStyles(active: boolean) {
+		consoleObservableLogger.debug(`>>> Entering _buildStyles(active=${active})`);
+		consoleObservableLogger.debug(`<<< Exiting _buildStyles(active=${active})`);
 		return {
 			listForeground: active ? activeSessionViewForeground : inactiveSessionViewForeground,
 			listBackground: active ? activeSessionViewBackground : inactiveSessionViewBackground,
@@ -356,11 +409,15 @@ export class ChatView extends AbstractChatView {
 		const resource = chat.resource;
 		const previousChatResource = this._currentChatResource;
 		const chatChanged = !isEqual(previousChatResource, resource);
+		consoleObservableLogger.debug(`setChat(chat=${chat},historyKey=${historyKey},session=${session}): chatChanged → ${chatChanged}`);
 		if (chatChanged) {
+			consoleObservableLogger.debug(`>>> Entering setChat(chat=${chat},historyKey=${historyKey},session=${session})`);
+			consoleObservableLogger.debug(`<<< Exiting setChat(chat=${chat},historyKey=${historyKey},session=${session})`);
 			this._saveCurrentViewState();
 		}
 		this._historyKey = historyKey;
 		this._applyHistoryKey();
+		consoleObservableLogger.debug(`setChat(chat=${chat},historyKey=${historyKey},session=${session}): this._historyKey → ${this._historyKey}`);
 
 		// Reflect this chat's last-turn changes, status, and background activity.
 		this._chatPills.setChat(chat);
@@ -382,6 +439,7 @@ export class ChatView extends AbstractChatView {
 
 		this._currentChatResource = resource;
 		this._currentChatResourceObs.set(resource, undefined);
+		consoleObservableLogger.debug(`setChat(chat=${chat},historyKey=${historyKey},session=${session}): this._currentChatResource → ${this._currentChatResource}`);
 
 		// Cancel any in-flight load for the previous chat and start a fresh one.
 		this._loadCts.value?.cancel();
@@ -389,6 +447,7 @@ export class ChatView extends AbstractChatView {
 			this._clearCurrentChat();
 		}
 		const cts = new CancellationTokenSource();
+		consoleObservableLogger.debug(`setChat(chat=${chat},historyKey=${historyKey},session=${session}): cts → ${cts}`);
 		this._loadCts.value = cts;
 		const token = cts.token;
 		this._widget.setLoading(true);
@@ -396,6 +455,7 @@ export class ChatView extends AbstractChatView {
 		// Capture the input draft before the load window opens so text typed
 		// during loading is preserved when the model binds. See #325323.
 		const inputBeforeLoad = this._widget.getInput();
+		consoleObservableLogger.debug(`setChat(chat=${chat},historyKey=${historyKey},session=${session}): inputBeforeLoad → ${inputBeforeLoad}`);
 
 		const loadPromise = this.chatService.acquireOrLoadSession(resource, ChatAgentLocation.Chat, token, 'ChatView').then(ref => {
 			if (token.isCancellationRequested || !ref || !isEqual(this._currentChatResource, resource)) {
@@ -409,6 +469,9 @@ export class ChatView extends AbstractChatView {
 			this._updateWidgetLockState(getChatSessionType(ref.object.sessionResource));
 			setModelPreservingInputTypedWhileLoading(this._widget, inputBeforeLoad, () => this._widget.setModel(ref.object));
 			const widgetViewState = this.viewStateService.get(resource);
+			const _start = Date.now();
+			consoleObservableLogger.info(`setChat(chat=${chat}, historyKey=${historyKey}, session=${session}): API call took ${Date.now() - _start} ms`);
+			consoleObservableLogger.debug(`setChat(chat=${chat},historyKey=${historyKey},session=${session}): widgetViewState → ${widgetViewState}`);
 			if (widgetViewState) {
 				this._widget.restoreViewState(widgetViewState);
 			}
@@ -429,6 +492,7 @@ export class ChatView extends AbstractChatView {
 			}
 		});
 
+		consoleObservableLogger.debug(`setChat(chat=${chat},historyKey=${historyKey},session=${session}): loadPromise → ${loadPromise}`);
 		// Surface progress on this leaf's own bar while the chat model loads,
 		// matching how each editor group shows progress independently. The short
 		// delay avoids flashing the bar for fast cached loads.
@@ -439,32 +503,43 @@ export class ChatView extends AbstractChatView {
 	private _saveCurrentViewState(): void {
 		const resource = this._widget.viewModel?.sessionResource;
 		if (resource) {
+			consoleObservableLogger.debug('>>> Entering _saveCurrentViewState()');
 			this.viewStateService.set(resource, this._widget.getViewState());
+			consoleObservableLogger.debug('<<< Exiting _saveCurrentViewState()');
 		}
 	}
 
 	private _clearCurrentChat(): void {
+		consoleObservableLogger.debug('>>> Entering _clearCurrentChat()');
 		this._widget.clear().catch(err => this.logService.error('[ChatView] Failed to clear chat widget', err));
 		this._widget.setModel(undefined);
+		consoleObservableLogger.error('Exception in _clearCurrentChat()');
 		this._modelRef.clear();
 		// Clear the bound-resource attribute while the rebind is in flight so
 		// test automation can wait for the next `setChat` cycle to finish
 		// before acting on the view.
 		delete this.element.dataset.boundChatResource;
+		consoleObservableLogger.debug('<<< Exiting _clearCurrentChat()');
 	}
 
 	private _applyHistoryKey(): void {
+		consoleObservableLogger.debug('>>> Entering _applyHistoryKey()');
 		const scopedHistory = this.configurationService.getValue<boolean>(AGENT_SESSIONS_SCOPED_INPUT_HISTORY_SETTING) !== false;
+		consoleObservableLogger.debug(`_applyHistoryKey(): scopedHistory → ${scopedHistory}`);
 		this._widget.inputPart.setHistoryKey(scopedHistory ? this._historyKey : undefined);
+		consoleObservableLogger.debug('<<< Exiting _applyHistoryKey()');
 	}
 
 	private _updateWidgetLockState(sessionType: string): void {
 		if (sessionType === localChatSessionType) {
+			consoleObservableLogger.debug(`>>> Entering _updateWidgetLockState(sessionType=${sessionType})`);
 			this._widget.unlockFromCodingAgent();
+			consoleObservableLogger.debug(`<<< Exiting _updateWidgetLockState(sessionType=${sessionType})`);
 			return;
 		}
 
 		const contribution = this.chatSessionsService.getChatSessionContribution(sessionType);
+		consoleObservableLogger.debug(`_updateWidgetLockState(sessionType=${sessionType}): contribution → ${contribution}`);
 		if (contribution) {
 			this._widget.lockToCodingAgent(contribution.name, contribution.displayName, sessionType, contribution.agentHostProviderId);
 		} else {
@@ -484,12 +559,16 @@ export class ChatView extends AbstractChatView {
 
 	private _layoutChatWidget(): void {
 		if (!this._lastLayout) {
+			consoleObservableLogger.debug('>>> Entering _layoutChatWidget()');
+			consoleObservableLogger.debug('<<< Exiting _layoutChatWidget()');
 			return;
 		}
 		const { width, height } = this._lastLayout;
 		const widgetTop = this._widgetContainer.offsetTop;
 		const widgetHeight = Math.max(0, height - widgetTop);
+		consoleObservableLogger.debug(`_layoutChatWidget(): widgetHeight → ${widgetHeight}`);
 		const progressContainer = Array.from(this.element.children).find(element => element.classList.contains('monaco-progress-container'));
+		consoleObservableLogger.debug(`_layoutChatWidget(): progressContainer → ${progressContainer}`);
 		if (isHTMLElement(progressContainer)) {
 			progressContainer.style.top = `${widgetTop}px`;
 		}
@@ -506,6 +585,8 @@ export class ChatView extends AbstractChatView {
 		const pillsNode = this._chatPills.element;
 		const bannersNode = this._banners.domNode;
 		if (persistentContentContainer.firstChild !== pillsNode) {
+			consoleObservableLogger.debug('>>> Entering _ensureBannersMounted()');
+			consoleObservableLogger.debug('<<< Exiting _ensureBannersMounted()');
 			persistentContentContainer.insertBefore(pillsNode, persistentContentContainer.firstChild);
 		}
 		if (persistentContentContainer.nextSibling !== bannersNode) {
@@ -522,6 +603,8 @@ export class ChatView extends AbstractChatView {
 	private _setupVoiceOverlay(): void {
 		const inputContainerEl = this._widget.inputPart.inputContainerElement;
 		if (!inputContainerEl) {
+			consoleObservableLogger.debug('>>> Entering _setupVoiceOverlay()');
+			consoleObservableLogger.debug('<<< Exiting _setupVoiceOverlay()');
 			return;
 		}
 		this._register(setupVoiceInputDecorations({
@@ -554,10 +637,13 @@ export class ChatView extends AbstractChatView {
 
 	override setActive(active: boolean): void {
 		if (this._isActive === active) {
+			consoleObservableLogger.debug(`>>> Entering setActive(active=${active})`);
+			consoleObservableLogger.debug(`<<< Exiting setActive(active=${active})`);
 			return;
 		}
 		this._isActive = active;
 		this._isActiveObs.set(active, undefined);
+		consoleObservableLogger.debug(`setActive(active=${active}): this._isActive → ${this._isActive}`);
 		this._banners.setActive(active);
 		this._widget.setStyles(this._buildStyles(active));
 	}
@@ -572,11 +658,15 @@ export class ChatView extends AbstractChatView {
 }
 
 export function shouldShowTranscriptPreparationProgress(requestCount: number, visibleRequestCount: number, hiddenRequestIncomplete: boolean | undefined): boolean {
+	consoleObservableLogger.debug(`>>> Entering shouldShowTranscriptPreparationProgress(requestCount=${requestCount},visibleRequestCount=${visibleRequestCount},hiddenRequestIncomplete=${hiddenRequestIncomplete})`);
+	consoleObservableLogger.debug(`<<< Exiting shouldShowTranscriptPreparationProgress(requestCount=${requestCount},visibleRequestCount=${visibleRequestCount},hiddenRequestIncomplete=${hiddenRequestIncomplete})`);
 	return requestCount === 0 || (visibleRequestCount === 0 && hiddenRequestIncomplete !== false);
 }
 
 export function getTranscriptProgress(showProgress: boolean, activity: string | undefined): string | undefined {
 	if (!showProgress) {
+		consoleObservableLogger.debug(`>>> Entering getTranscriptProgress(showProgress=${showProgress},activity=${activity})`);
+	consoleObservableLogger.debug(`<<< Exiting getTranscriptProgress(showProgress=${showProgress},activity=${activity})`);
 		return undefined;
 	}
 	return activity?.trim() || undefined;
@@ -584,6 +674,7 @@ export function getTranscriptProgress(showProgress: boolean, activity: string | 
 
 export function findTranscriptContextEntry(requests: readonly { readonly variableData: { readonly variables: readonly IChatRequestVariableEntry[] }; readonly attachedContext?: readonly IChatRequestVariableEntry[] }[]): IChatRequestTranscriptContextVariableEntry | undefined {
 	for (const request of requests) {
+		consoleObservableLogger.debug(`>>> Entering findTranscriptContextEntry(requests=${requests})`);
 		const entry = [...request.variableData.variables, ...(request.attachedContext ?? [])].find(isChatTranscriptContextVariableEntry);
 		if (entry) {
 			return entry;
@@ -606,10 +697,14 @@ export class ChatViewFactory implements IChatViewFactory {
 	) { }
 
 	createNewChatView(isNewChatInSession: boolean, options: IChatViewOptions): AbstractChatView {
+		consoleObservableLogger.debug(`>>> Entering createNewChatView(isNewChatInSession=${isNewChatInSession},options=${options})`);
+		consoleObservableLogger.debug(`<<< Exiting createNewChatView(isNewChatInSession=${isNewChatInSession},options=${options})`);
 		return this.instantiationService.createInstance(NewChatView, isNewChatInSession, options);
 	}
 
 	createChatView(): AbstractChatView {
+		consoleObservableLogger.debug('>>> Entering createChatView()');
+		consoleObservableLogger.debug('<<< Exiting createChatView()');
 		return this.instantiationService.createInstance(ChatView);
 	}
 }

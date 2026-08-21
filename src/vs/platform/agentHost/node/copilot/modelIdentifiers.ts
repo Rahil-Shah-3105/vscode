@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -10,5 +11,7 @@ const GPT_56_MODEL_IDS: ReadonlySet<string> = new Set([
 ]);
 
 export function isGpt56Model(modelId: string | undefined): boolean {
+	consoleObservableLogger.debug(`>>> Entering isGpt56Model(modelId=${modelId})`);
+	consoleObservableLogger.debug(`<<< Exiting isGpt56Model(modelId=${modelId})`);
 	return modelId !== undefined && GPT_56_MODEL_IDS.has(modelId.toLowerCase());
 }

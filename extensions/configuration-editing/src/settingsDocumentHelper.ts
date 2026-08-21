@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import * as vscode from 'vscode';
+import logger from "./utils/logger.js";
 import { getLocation, Location, parse } from 'jsonc-parser';
 import { provideInstalledExtensionProposals } from './extensionsProposals';
 
@@ -70,6 +71,7 @@ export class SettingsDocument {
 	}
 
 	private getReplaceRange(location: Location, position: vscode.Position) {
+		logger.debug(`>>> Entering getReplaceRange(location=${location},position=${position})`);
 		const node = location.previousNode;
 		if (node) {
 			const nodeStart = this.document.positionAt(node.offset), nodeEnd = this.document.positionAt(node.offset + node.length);
@@ -81,12 +83,15 @@ export class SettingsDocument {
 	}
 
 	private isCompletingPropertyValue(location: Location, pos: vscode.Position) {
+		logger.debug(`>>> Entering isCompletingPropertyValue(location=${location},pos=${pos})`);
 		if (location.isAtPropertyKey) {
 			return false;
 		}
 		const previousNode = location.previousNode;
 		if (previousNode) {
 			const offset = this.document.offsetAt(pos);
+			logger.debug(`isCompletingPropertyValue(location=${location},pos=${pos}): offset → ${offset}`);
+		logger.debug(`<<< Exiting isCompletingPropertyValue(location=${location},pos=${pos})`);
 			return offset >= previousNode.offset && offset <= previousNode.offset + previousNode.length;
 		}
 		return true;
@@ -96,15 +101,18 @@ export class SettingsDocument {
 		const completions: vscode.CompletionItem[] = [];
 
 		if (!this.isCompletingPropertyValue(location, pos)) {
+			logger.debug(`>>> Entering provideWindowTitleCompletionItems(location=${location},pos=${pos})`);
 			return completions;
 		}
 
 		let range = this.document.getWordRangeAtPosition(pos, /\$\{[^"\}]*\}?/);
 		if (!range || range.start.isEqual(pos) || range.end.isEqual(pos) && this.document.getText(range).endsWith('}')) {
 			range = new vscode.Range(pos, pos);
+			logger.debug(`provideWindowTitleCompletionItems(location=${location},pos=${pos}): range → ${range}`);
 		}
 
 		const getText = (variable: string) => {
+			logger.debug(`>>> Entering getText(variable=${variable})`);
 			const text = '${' + variable + '}';
 			return location.previousNode ? text : JSON.stringify(text);
 		};
@@ -135,12 +143,14 @@ export class SettingsDocument {
 		const completions: vscode.CompletionItem[] = [];
 
 		if (!this.isCompletingPropertyValue(location, pos)) {
+			logger.debug(`>>> Entering provideEditorLabelCompletionItems(location=${location},pos=${pos})`);
 			return completions;
 		}
 
 		let range = this.document.getWordRangeAtPosition(pos, /\$\{[^"\}]*\}?/);
 		if (!range || range.start.isEqual(pos) || range.end.isEqual(pos) && this.document.getText(range).endsWith('}')) {
 			range = new vscode.Range(pos, pos);
+			logger.debug(`provideEditorLabelCompletionItems(location=${location},pos=${pos}): range → ${range}`);
 		}
 
 		const getText = (variable: string) => {
@@ -160,6 +170,7 @@ export class SettingsDocument {
 		const completions: vscode.CompletionItem[] = [];
 
 		if (location.path.length === 2) {
+			logger.debug(`>>> Entering provideFilesAssociationsCompletionItems(location=${location},position=${position})`);
 			// Key
 			if (location.path[1] === '') {
 				const range = this.getReplaceRange(location, position);
@@ -178,7 +189,11 @@ export class SettingsDocument {
 					range
 				}));
 			} else if (this.isCompletingPropertyValue(location, position)) {
+				logger.debug(`provideFilesAssociationsCompletionItems(location=${location},position=${position}): range → ${range}`);
 				// Value
+				logger.debug(`>>> Entering newSnippetCompletionItem(o=${o})`);
+				logger.debug(`<<< Exiting newSnippetCompletionItem(o=${o})`);
+			logger.debug(`<<< Exiting provideFilesAssociationsCompletionItems(location=${location},position=${position})`);
 				return this.provideLanguageCompletionItemsForLanguageOverrides(this.getReplaceRange(location, position));
 			}
 		}
@@ -191,6 +206,7 @@ export class SettingsDocument {
 
 		// Key
 		if (location.path.length === 1 || (location.path.length === 2 && location.path[1] === '')) {
+			logger.debug(`>>> Entering provideExcludeCompletionItems(location=${location},position=${position})`);
 			const range = this.getReplaceRange(location, position);
 
 			completions.push(this.newSnippetCompletionItem({
@@ -252,8 +268,11 @@ export class SettingsDocument {
 
 	private async provideLanguageCompletionItems(location: Location, position: vscode.Position): Promise<vscode.CompletionItem[]> {
 		if (location.path.length === 1 && this.isCompletingPropertyValue(location, position)) {
+			logger.debug(`>>> Entering provideLanguageCompletionItems(location=${location},position=${position})`);
 			const range = this.getReplaceRange(location, position);
 			const languages = await vscode.languages.getLanguages();
+			logger.debug(`<<< Exiting provideLanguageCompletionItems(location=${location},position=${position})`);
+			logger.debug(`provideLanguageCompletionItems(location=${location},position=${position}): range → ${range}`);
 			return [
 				this.newSimpleCompletionItem(JSON.stringify('${activeEditorLanguage}'), range, vscode.l10n.t("Use the language of the currently active text editor if any")),
 				...languages.map(l => this.newSimpleCompletionItem(JSON.stringify(l), range))
@@ -264,11 +283,17 @@ export class SettingsDocument {
 
 	private async provideLanguageCompletionItemsForLanguageOverrides(range: vscode.Range): Promise<vscode.CompletionItem[]> {
 		const languages = await vscode.languages.getLanguages();
+		logger.debug(`provideLanguageCompletionItemsForLanguageOverrides(range=${range}): languages → ${languages}`);
 		const completionItems = [];
 		for (const language of languages) {
+			logger.debug(`>>> Entering provideLanguageCompletionItemsForLanguageOverrides(range=${range})`);
 			const item = new vscode.CompletionItem(JSON.stringify(language));
 			item.kind = vscode.CompletionItemKind.Property;
+			logger.debug(`provideLanguageCompletionItemsForLanguageOverrides(range=${range}): item → ${item}`);
+			logger.debug(`provideLanguageCompletionItemsForLanguageOverrides(range=${range}): item.kind → ${item.kind}`);
 			item.range = range;
+			logger.debug(`provideLanguageCompletionItemsForLanguageOverrides(range=${range}): item.range → ${item.range}`);
+			logger.debug(`<<< Exiting provideLanguageCompletionItemsForLanguageOverrides(range=${range})`);
 			completionItems.push(item);
 		}
 		return completionItems;
@@ -276,11 +301,15 @@ export class SettingsDocument {
 
 	private async provideLanguageOverridesCompletionItems(location: Location, position: vscode.Position): Promise<vscode.CompletionItem[]> {
 		if (location.path.length === 1 && location.isAtPropertyKey && location.previousNode && typeof location.previousNode.value === 'string' && location.previousNode.value.startsWith('[')) {
+			logger.debug(`>>> Entering provideLanguageOverridesCompletionItems(location=${location},position=${position})`);
 			const startPosition = this.document.positionAt(location.previousNode.offset + 1);
 			const endPosition = startPosition.translate(undefined, location.previousNode.value.length);
+			logger.debug(`provideLanguageOverridesCompletionItems(location=${location},position=${position}): startPosition → ${startPosition}`);
+			logger.debug(`provideLanguageOverridesCompletionItems(location=${location},position=${position}): endPosition → ${endPosition}`);
 			const donotSuggestLanguages: string[] = [];
 			const languageOverridesRanges: vscode.Range[] = [];
 			let matches = OVERRIDE_IDENTIFIER_REGEX.exec(location.previousNode.value);
+			logger.debug(`provideLanguageOverridesCompletionItems(location=${location},position=${position}): matches → ${matches}`);
 			let lastLanguageOverrideRange: vscode.Range | undefined;
 			while (matches?.length) {
 				lastLanguageOverrideRange = new vscode.Range(this.document.positionAt(location.previousNode.offset + 1 + matches.index), this.document.positionAt(location.previousNode.offset + 1 + matches.index + matches[0].length));
@@ -296,6 +325,7 @@ export class SettingsDocument {
 				languageOverridesRanges.push(new vscode.Range(lastLanguageOverrideEndPosition, endPosition));
 			}
 			const languageOverrideRange = languageOverridesRanges.find(range => range.contains(position));
+			logger.debug(`provideLanguageOverridesCompletionItems(location=${location},position=${position}): languageOverrideRange → ${languageOverrideRange}`);
 
 			/**
 			 *  Skip if suggestions are for first language override range
@@ -303,12 +333,16 @@ export class SettingsDocument {
 			 */
 			if (languageOverrideRange && !languageOverrideRange.isEqual(languageOverridesRanges[0])) {
 				const languages = await vscode.languages.getLanguages();
+				logger.debug(`provideLanguageOverridesCompletionItems(location=${location},position=${position}): languages → ${languages}`);
 				const completionItems = [];
 				for (const language of languages) {
 					if (!donotSuggestLanguages.includes(language)) {
 						const item = new vscode.CompletionItem(`[${language}]`);
+						logger.debug(`provideLanguageOverridesCompletionItems(location=${location},position=${position}): item → ${item}`);
 						item.kind = vscode.CompletionItemKind.Property;
 						item.range = languageOverrideRange;
+						logger.debug(`provideLanguageOverridesCompletionItems(location=${location},position=${position}): item.kind → ${item.kind}`);
+						logger.debug(`provideLanguageOverridesCompletionItems(location=${location},position=${position}): item.range → ${item.range}`);
 						completionItems.push(item);
 					}
 				}
@@ -319,6 +353,8 @@ export class SettingsDocument {
 	}
 
 	private providePortsAttributesCompletionItem(range: vscode.Range): vscode.CompletionItem[] {
+		logger.debug(`>>> Entering providePortsAttributesCompletionItem(range=${range})`);
+		logger.debug(`<<< Exiting providePortsAttributesCompletionItem(range=${range})`);
 		return [this.newSnippetCompletionItem(
 			{
 				label: '\"3000\"',
@@ -344,11 +380,17 @@ export class SettingsDocument {
 	}
 
 	private newSimpleCompletionItem(text: string, range: vscode.Range, description?: string, insertText?: string): vscode.CompletionItem {
+		logger.debug(`>>> Entering newSimpleCompletionItem(text=${text},range=${range},description=${description},insertText=${insertText})`);
 		const item = new vscode.CompletionItem(text);
+		logger.debug(`newSimpleCompletionItem(text=${text},range=${range},description=${description},insertText=${insertText}): item → ${item}`);
 		item.kind = vscode.CompletionItemKind.Value;
 		item.detail = description;
+		logger.debug(`newSimpleCompletionItem(text=${text},range=${range},description=${description},insertText=${insertText}): item.kind → ${item.kind}`);
+		logger.debug(`newSimpleCompletionItem(text=${text},range=${range},description=${description},insertText=${insertText}): item.detail → ${item.detail}`);
 		item.insertText = insertText ? insertText : text;
+		logger.debug(`newSimpleCompletionItem(text=${text},range=${range},description=${description},insertText=${insertText}): item.insertText → ${item.insertText}`);
 		item.range = range;
+		logger.debug(`newSimpleCompletionItem(text=${text},range=${range},description=${description},insertText=${insertText}): item.range → ${item.range}`);
 		return item;
 	}
 

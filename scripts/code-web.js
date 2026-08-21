@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -23,6 +24,7 @@ const WEB_DEV_EXTENSIONS_ROOT = path.join(APP_ROOT, '.build', 'builtInWebDevExte
 const WEB_PLAYGROUND_VERSION = '0.0.13';
 
 async function main() {
+consoleObservableLogger.debug('>>> Entering main()');
 
 	const args = minimist(process.argv.slice(2), {
 		boolean: [
@@ -38,6 +40,7 @@ async function main() {
 		],
 	});
 
+	consoleObservableLogger.debug(`main(): args → ${args}`);
 	if (args.help) {
 		console.log(
 			'./scripts/code-web.sh|bat[, folderMountPath[, options]]\n' +
@@ -52,7 +55,9 @@ async function main() {
 	const serverArgs = [];
 
 	const HOST = args['host'] ?? 'localhost';
+	consoleObservableLogger.debug(`main(): HOST → ${HOST}`);
 	const PORT = args['port'] ?? '8080';
+	consoleObservableLogger.debug(`main(): PORT → ${PORT}`);
 
 	if (args['host'] === undefined) {
 		serverArgs.push('--host', HOST);
@@ -72,6 +77,8 @@ async function main() {
 	if (!args['browser'] && !args['browserType']) {
 		serverArgs.push('--browserType', 'none');
 		openSystemBrowser = true;
+		consoleObservableLogger.debug(`>>> Entering ensureWebDevExtensions(verbose=${verbose})`);
+		consoleObservableLogger.debug(`<<< Exiting ensureWebDevExtensions(verbose=${verbose})`);
 	}
 
 	serverArgs.push('--sourcesPath', APP_ROOT);
@@ -82,9 +89,11 @@ async function main() {
 	if (openSystemBrowser) {
 		open.default(`http://${HOST}:${PORT}/`);
 	}
+	consoleObservableLogger.debug('<<< Exiting main()');
 }
 
 function startServer(runnerArguments) {
+	consoleObservableLogger.debug(`>>> Entering startServer(runnerArguments=${runnerArguments})`);
 	const env = { ...process.env };
 
 	console.log(`Starting @vscode/test-web: ${testWebLocation} ${runnerArguments.join(' ')}`);
@@ -101,21 +110,29 @@ function startServer(runnerArguments) {
 		proc.kill();
 		process.exit(128 + 15); // https://nodejs.org/docs/v14.16.0/api/process.html#process_signal_events
 	});
+	consoleObservableLogger.debug(`<<< Exiting startServer(runnerArguments=${runnerArguments})`);
 }
 
 async function directoryExists(path) {
+	consoleObservableLogger.debug(`>>> Entering directoryExists(path=${path})`);
 	try {
 		return (await fs.promises.stat(path)).isDirectory();
 	} catch {
+		consoleObservableLogger.error(`Exception in directoryExists(path=${path}): (no error binding)`);
+		consoleObservableLogger.debug(`<<< Exiting directoryExists(path=${path})`);
 		return false;
 	}
 }
 
 /** @return {Promise<void>} */
 async function downloadPlaygroundFile(fileName, httpsLocation, destinationRoot) {
+	consoleObservableLogger.debug(`>>> Entering downloadPlaygroundFile(fileName=${fileName},httpsLocation=${httpsLocation},destinationRoot=${destinationRoot})`);
 	const destination = path.join(destinationRoot, fileName);
 	await fs.promises.mkdir(path.dirname(destination), { recursive: true });
+	consoleObservableLogger.debug(`downloadPlaygroundFile(fileName=${fileName},httpsLocation=${httpsLocation},destinationRoot=${destinationRoot}): destination → ${destination}`);
 	const fileStream = fs.createWriteStream(destination);
+	consoleObservableLogger.debug(`downloadPlaygroundFile(fileName=${fileName},httpsLocation=${httpsLocation},destinationRoot=${destinationRoot}): fileStream → ${fileStream}`);
+	consoleObservableLogger.debug(`<<< Exiting downloadPlaygroundFile(fileName=${fileName},httpsLocation=${httpsLocation},destinationRoot=${destinationRoot})`);
 	return (new Promise((resolve, reject) => {
 		const request = https.get(path.posix.join(httpsLocation, fileName), response => {
 			response.pipe(fileStream);
@@ -129,15 +146,19 @@ async function downloadPlaygroundFile(fileName, httpsLocation, destinationRoot) 
 }
 
 async function ensureWebDevExtensions(verbose) {
+consoleObservableLogger.debug(`>>> Entering ensureWebDevExtensions(verbose=${verbose})`);
 
 	// Playground (https://github.com/microsoft/vscode-web-playground)
 	const webDevPlaygroundRoot = path.join(WEB_DEV_EXTENSIONS_ROOT, 'vscode-web-playground');
+	consoleObservableLogger.debug(`ensureWebDevExtensions(verbose=${verbose}): webDevPlaygroundRoot → ${webDevPlaygroundRoot}`);
 	const webDevPlaygroundExists = await directoryExists(webDevPlaygroundRoot);
+	consoleObservableLogger.debug(`ensureWebDevExtensions(verbose=${verbose}): webDevPlaygroundExists → ${webDevPlaygroundExists}`);
 
 	let downloadPlayground = false;
 	if (webDevPlaygroundExists) {
 		try {
 			const webDevPlaygroundPackageJson = JSON.parse(((await fs.promises.readFile(path.join(webDevPlaygroundRoot, 'package.json'))).toString()));
+			consoleObservableLogger.debug(`ensureWebDevExtensions(verbose=${verbose}): webDevPlaygroundPackageJson → ${webDevPlaygroundPackageJson}`);
 			if (webDevPlaygroundPackageJson.version !== WEB_PLAYGROUND_VERSION) {
 				downloadPlayground = true;
 			}
@@ -160,6 +181,7 @@ async function ensureWebDevExtensions(verbose) {
 	} else {
 		if (verbose) {
 			fancyLog(`${ansiColors.magenta('Web Development extensions')}: Using existing vscode-web-playground in ${webDevPlaygroundRoot}`);
+			consoleObservableLogger.debug(`<<< Exiting ensureWebDevExtensions(verbose=${verbose})`);
 		}
 	}
 }

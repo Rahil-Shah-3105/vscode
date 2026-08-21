@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -70,6 +71,7 @@ export class AgentHostPermissionUiContribution extends Disposable implements IWo
 		this._register(autorun(reader => {
 			const pending = this._permissionService.allPending.read(reader);
 			this._render(pending);
+			consoleObservableLogger.debug(`constructor(_permissionService=${_permissionService},_chatInputNotificationService=${_chatInputNotificationService},_labelService=${_labelService}): pending → ${pending}`);
 		}));
 	}
 
@@ -77,10 +79,12 @@ export class AgentHostPermissionUiContribution extends Disposable implements IWo
 		// Show the oldest pending request first (FIFO). Empty → clear.
 		const next = pending[0];
 		if (!next) {
+			consoleObservableLogger.debug(`>>> Entering _render(pending=${pending})`);
 			if (this._lastRequestId) {
 				this._chatInputNotificationService.deleteNotification(AgentHostPermissionUiContribution.NOTIFICATION_ID);
 				this._lastRequestId = undefined;
 			}
+		consoleObservableLogger.debug(`_render(pending=${pending}): this._lastRequestId → ${this._lastRequestId}`);
 			return;
 		}
 
@@ -89,8 +93,11 @@ export class AgentHostPermissionUiContribution extends Disposable implements IWo
 	}
 
 	private _buildNotification(request: IPendingResourceRequest, totalPending: number): IChatInputNotification {
+		consoleObservableLogger.debug(`>>> Entering _buildNotification(request=${request},totalPending=${totalPending})`);
 		const hostName = escapeMarkdownSyntaxTokens(this._resolveHostName(request.address));
+		consoleObservableLogger.debug(`_buildNotification(request=${request},totalPending=${totalPending}): hostName → ${hostName}`);
 		const path = request.uri.scheme === Schemas.file ? request.uri.fsPath : request.uri.toString();
+		consoleObservableLogger.debug(`_buildNotification(request=${request},totalPending=${totalPending}): path → ${path}`);
 		// Wrap the path in a markdown code span so it stands out from the
 		// surrounding sentence. Use the longest run of backticks in `path`
 		// + 1 as the fence so embedded backticks don't break the span.
@@ -152,8 +159,12 @@ export class AgentHostPermissionUiContribution extends Disposable implements IWo
 	}
 
 	private _resolveHostName(address: string): string {
+		consoleObservableLogger.debug(`>>> Entering _resolveHostName(address=${address})`);
 		const authority = agentHostAuthority(address);
+		consoleObservableLogger.debug(`_resolveHostName(address=${address}): authority → ${authority}`);
 		const label = this._labelService.getHostLabel(AGENT_HOST_SCHEME, authority);
+		consoleObservableLogger.debug(`_resolveHostName(address=${address}): label → ${label}`);
+		consoleObservableLogger.debug(`<<< Exiting _resolveHostName(address=${address})`);
 		return label && label !== authority ? label : address;
 	}
 }

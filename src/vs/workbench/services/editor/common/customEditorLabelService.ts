@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -56,6 +57,7 @@ export class CustomEditorLabelService extends Disposable implements ICustomEdito
 
 	private registerListeners(): void {
 		this._register(this.configurationService.onDidChangeConfiguration(e => {
+			consoleObservableLogger.debug('>>> Entering registerListeners()');
 			// Cache the enabled state
 			if (e.affectsConfiguration(CustomEditorLabelService.SETTING_ID_ENABLED)) {
 				const oldEnablement = this.enabled;
@@ -70,12 +72,15 @@ export class CustomEditorLabelService extends Disposable implements ICustomEdito
 				this.cache.clear();
 				this.storeCustomPatterns();
 				this._onDidChange.fire();
+				consoleObservableLogger.debug('<<< Exiting registerListeners()');
 			}
 		}));
 	}
 
 	private storeEnablementState(): void {
+		consoleObservableLogger.debug('>>> Entering storeEnablementState()');
 		this.enabled = this.configurationService.getValue<boolean>(CustomEditorLabelService.SETTING_ID_ENABLED);
+		consoleObservableLogger.debug('<<< Exiting storeEnablementState()');
 	}
 
 	private _templateRegexValidation = /[a-zA-Z0-9]/;
@@ -83,6 +88,7 @@ export class CustomEditorLabelService extends Disposable implements ICustomEdito
 		this.patterns = [];
 		const customLabelPatterns = this.configurationService.getValue<ICustomEditorLabelObject>(CustomEditorLabelService.SETTING_ID_PATTERNS);
 		for (const pattern in customLabelPatterns) {
+			consoleObservableLogger.debug('>>> Entering storeCustomPatterns()');
 			const template = customLabelPatterns[pattern];
 
 			if (!this._templateRegexValidation.test(template)) {
@@ -90,17 +96,22 @@ export class CustomEditorLabelService extends Disposable implements ICustomEdito
 			}
 
 			const isAbsolutePath = isAbsolute(pattern);
+			consoleObservableLogger.debug(`storeCustomPatterns(): isAbsolutePath → ${isAbsolutePath}`);
 			const parsedPattern = parseGlob(pattern, { ignoreCase: true });
+			consoleObservableLogger.debug(`storeCustomPatterns(): parsedPattern → ${parsedPattern}`);
 
+			consoleObservableLogger.debug('<<< Exiting storeCustomPatterns()');
 			this.patterns.push({ pattern, template, isAbsolutePath, parsedPattern });
 		}
 
+		consoleObservableLogger.debug(`storeCustomPatterns(): this.patterns → ${this.patterns}`);
 		this.patterns.sort((a, b) => this.patternWeight(b.pattern) - this.patternWeight(a.pattern));
 	}
 
 	private patternWeight(pattern: string): number {
 		let weight = 0;
 		for (const fragment of pattern.split('/')) {
+			consoleObservableLogger.debug(`>>> Entering patternWeight(pattern=${pattern})`);
 			if (fragment === '**') {
 				weight += 1;
 			} else if (fragment === '*') {
@@ -109,6 +120,7 @@ export class CustomEditorLabelService extends Disposable implements ICustomEdito
 				weight += 50;
 			} else if (fragment !== '') {
 				weight += 100;
+			consoleObservableLogger.debug(`<<< Exiting patternWeight(pattern=${pattern})`);
 			}
 		}
 
@@ -117,16 +129,21 @@ export class CustomEditorLabelService extends Disposable implements ICustomEdito
 
 	getName(resource: URI): string | undefined {
 		if (!this.enabled || this.patterns.length === 0) {
+			consoleObservableLogger.debug(`>>> Entering getName(resource=${resource})`);
+			consoleObservableLogger.debug(`<<< Exiting getName(resource=${resource})`);
 			return undefined;
 		}
 
 		const key = resource.toString();
+		consoleObservableLogger.warn(`getName(resource=${resource}): key → ${key}`);
 		const cached = this.cache.get(key);
+		consoleObservableLogger.debug(`getName(resource=${resource}): cached → ${cached}`);
 		if (cached !== undefined) {
 			return cached ?? undefined;
 		}
 
 		const result = this.applyPatterns(resource);
+		consoleObservableLogger.debug(`getName(resource=${resource}): result → ${result}`);
 		this.cache.set(key, result ?? null);
 
 		return result;
@@ -134,9 +151,11 @@ export class CustomEditorLabelService extends Disposable implements ICustomEdito
 
 	private applyPatterns(resource: URI): string | undefined {
 		const root = this.workspaceContextService.getWorkspaceFolder(resource);
+		consoleObservableLogger.warn(`applyPatterns(resource=${resource}): root → ${root}`);
 		let relativePath: string | undefined;
 
 		for (const pattern of this.patterns) {
+			consoleObservableLogger.debug(`>>> Entering applyPatterns(resource=${resource})`);
 			let relevantPath: string;
 			if (root && !pattern.isAbsolutePath) {
 				if (!relativePath) {
@@ -149,6 +168,7 @@ export class CustomEditorLabelService extends Disposable implements ICustomEdito
 
 			if (pattern.parsedPattern(relevantPath)) {
 				return this.applyTemplate(pattern.template, resource, relevantPath);
+			consoleObservableLogger.debug(`<<< Exiting applyPatterns(resource=${resource})`);
 			}
 		}
 

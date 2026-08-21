@@ -1,3 +1,4 @@
+import logger from "../../../../utils/logger.js";
 /**
  * marked v14.0.0 - a markdown parser
  * Copyright (c) 2011-2024, Christopher Jeffrey. (MIT Licensed)
@@ -13,6 +14,8 @@
  * Gets the original marked default options.
  */
 function _getDefaults() {
+	logger.debug('>>> Entering _getDefaults()');
+	logger.debug('<<< Exiting _getDefaults()');
     return {
         async: false,
         breaks: false,
@@ -28,7 +31,9 @@ function _getDefaults() {
 }
 let _defaults = _getDefaults();
 function changeDefaults(newDefaults) {
+	logger.debug('>>> Entering changeDefaults()');
     _defaults = newDefaults;
+	logger.debug('<<< Exiting changeDefaults()');
 }
 
 /**
@@ -61,6 +66,7 @@ function escape$1(html, encode) {
 }
 const caret = /(^|[^\[])\^/g;
 function edit(regex, opt) {
+	logger.debug('>>> Entering edit()');
     let source = typeof regex === 'string' ? regex : regex.source;
     opt = opt || '';
     const obj = {
@@ -74,19 +80,23 @@ function edit(regex, opt) {
             return new RegExp(source, opt);
         },
     };
+	logger.debug('<<< Exiting edit()');
     return obj;
 }
 function cleanUrl(href) {
+	logger.debug('>>> Entering cleanUrl()');
     try {
         href = encodeURI(href).replace(/%25/g, '%');
     }
     catch {
+	logger.debug('<<< Exiting cleanUrl()');
         return null;
     }
     return href;
 }
 const noopTest = { exec: () => null };
 function splitCells(tableRow, count) {
+	logger.debug('>>> Entering splitCells()');
     // ensure that every cell-delimiting pipe has a space
     // before it to distinguish it from an escaped pipe
     const row = tableRow.replace(/\|/g, (match, offset, str) => {
@@ -125,6 +135,7 @@ function splitCells(tableRow, count) {
         // leading or trailing whitespace is ignored per the gfm spec
         cells[i] = cells[i].trim().replace(/\\\|/g, '|');
     }
+	logger.debug('<<< Exiting splitCells()');
     return cells;
 }
 /**
@@ -136,6 +147,7 @@ function splitCells(tableRow, count) {
  * @param invert Remove suffix of non-c chars instead. Default falsey.
  */
 function rtrim(str, c, invert) {
+	logger.debug('>>> Entering rtrim()');
     const l = str.length;
     if (l === 0) {
         return '';
@@ -155,9 +167,11 @@ function rtrim(str, c, invert) {
             break;
         }
     }
+	logger.debug('<<< Exiting rtrim()');
     return str.slice(0, l - suffLen);
 }
 function findClosingBracket(str, b) {
+	logger.debug('>>> Entering findClosingBracket()');
     if (str.indexOf(b[1]) === -1) {
         return -1;
     }
@@ -176,10 +190,12 @@ function findClosingBracket(str, b) {
             }
         }
     }
+	logger.debug('<<< Exiting findClosingBracket()');
     return -1;
 }
 
 function outputLink(cap, link, raw, lexer) {
+	logger.debug('>>> Entering outputLink()');
     const href = link.href;
     const title = link.title ? escape$1(link.title) : null;
     const text = cap[1].replace(/\\([\[\]])/g, '$1');
@@ -194,6 +210,7 @@ function outputLink(cap, link, raw, lexer) {
             tokens: lexer.inlineTokens(text),
         };
         lexer.state.inLink = false;
+	logger.debug('<<< Exiting outputLink()');
         return token;
     }
     return {
@@ -205,6 +222,7 @@ function outputLink(cap, link, raw, lexer) {
     };
 }
 function indentCodeCompensation(raw, text) {
+	logger.debug('>>> Entering indentCodeCompensation()');
     const matchIndentToCode = raw.match(/^(\s+)(?:```)/);
     if (matchIndentToCode === null) {
         return text;

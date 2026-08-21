@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -18,17 +19,23 @@ export class MainThreadClipboard implements MainThreadClipboardShape {
 	) { }
 
 	dispose(): void {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		// nothing
+		consoleObservableLogger.debug('<<< Exiting dispose()');
 	}
 
 	$readText(): Promise<string> {
+		consoleObservableLogger.debug('>>> Entering $readText()');
 		this._logService.trace('MainThreadClipboard#readText');
 		const readText = this._clipboardService.readText();
+		consoleObservableLogger.debug(`$readText(): readText → ${readText}`);
 		return readText;
 	}
 
 	$writeText(value: string): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering $writeText(value=${value})`);
 		this._logService.trace('MainThreadClipboard#writeText with text.length : ', value.length);
+		consoleObservableLogger.debug(`<<< Exiting $writeText(value=${value})`);
 		return this._clipboardService.writeText(value);
 	}
 }

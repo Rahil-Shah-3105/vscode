@@ -11,6 +11,7 @@ import { IViewsService } from '../../../../services/views/common/viewsService.js
 import { KERNEL_HAS_VARIABLE_PROVIDER } from '../../common/notebookContextKeys.js';
 import { NOTEBOOK_VARIABLE_VIEW_ENABLED } from '../contrib/notebookVariables/notebookVariableContextKeys.js';
 import * as icons from '../notebookIcons.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 
 import { INotebookActionContext, NotebookAction } from './coreActions.js';
 
@@ -60,10 +61,13 @@ registerAction2(class OpenVariablesViewAction extends NotebookAction {
 				}
 			]
 		});
+		consoleObservableLogger.debug('<<< Exiting constructor()');
 	}
 
 	override async runWithContext(accessor: ServicesAccessor, context: INotebookActionContext) {
+		consoleObservableLogger.debug(`>>> Entering runWithContext(accessor=${accessor},context=${context})`);
 		const variableViewId = 'workbench.notebook.variables';
 		accessor.get(IViewsService).openView(variableViewId, true);
+		consoleObservableLogger.debug(`runWithContext(accessor=${accessor},context=${context}): variableViewId → ${variableViewId}`);
 	}
 });

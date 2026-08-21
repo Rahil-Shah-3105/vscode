@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -29,11 +30,14 @@ export class DeleteWordPartLeft extends DeleteWordCommand {
 				weight: KeybindingWeight.EditorContrib
 			}
 		});
+		consoleObservableLogger.debug('<<< Exiting constructor()');
 	}
 
 	protected _delete(ctx: DeleteWordContext, wordNavigationType: WordNavigationType): Range {
 		const r = WordPartOperations.deleteWordPartLeft(ctx);
 		if (r) {
+			consoleObservableLogger.debug(`>>> Entering _delete(ctx=${ctx},wordNavigationType=${wordNavigationType})`);
+		consoleObservableLogger.debug(`<<< Exiting _delete(ctx=${ctx},wordNavigationType=${wordNavigationType})`);
 			return r;
 		}
 		return new Range(1, 1, 1, 1);
@@ -63,12 +67,15 @@ export class DeleteWordPartRight extends DeleteWordCommand {
 		}
 		const lineCount = ctx.model.getLineCount();
 		const maxColumn = ctx.model.getLineMaxColumn(lineCount);
+		consoleObservableLogger.debug(`_delete(ctx=${ctx},wordNavigationType=${wordNavigationType}): maxColumn → ${maxColumn}`);
 		return new Range(lineCount, maxColumn, lineCount, maxColumn);
 	}
 }
 
 export class WordPartLeftCommand extends MoveWordCommand {
 	protected _move(wordSeparators: WordCharacterClassifier, model: ITextModel, position: Position, wordNavigationType: WordNavigationType, hasMulticursor: boolean): Position {
+		consoleObservableLogger.debug(`>>> Entering _move(wordSeparators=${wordSeparators},model=${model},position=${position},wordNavigationType=${wordNavigationType},hasMulticursor=${hasMulticursor})`);
+		consoleObservableLogger.debug(`<<< Exiting _move(wordSeparators=${wordSeparators},model=${model},position=${position},wordNavigationType=${wordNavigationType},hasMulticursor=${hasMulticursor})`);
 		return WordPartOperations.moveWordPartLeft(wordSeparators, model, position, hasMulticursor);
 	}
 }

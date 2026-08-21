@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -77,8 +78,10 @@ export class TerminalToolAutoExpand extends Disposable {
 
 	private _setupListeners(): void {
 		const store = this._register(new DisposableStore());
+		consoleObservableLogger.debug(`_setupListeners(): store → ${store}`);
 
 		store.add(this._options.onCommandExecuted(() => {
+			consoleObservableLogger.debug('>>> Entering _setupListeners()');
 			// Auto-expand for long-running commands:
 			if (this._options.shouldAutoExpand() && !this._noDataTimeout.value) {
 				this._noDataTimeout.value = disposableTimeout(() => {
@@ -109,6 +112,7 @@ export class TerminalToolAutoExpand extends Disposable {
 			this._receivedData = true;
 			// Wait 50ms and expand if command hasn't finished yet and has real output
 			if (this._options.shouldAutoExpand() && !this._dataEventTimeout.value) {
+				consoleObservableLogger.debug(`_setupListeners(): this._receivedData → ${this._receivedData}`);
 				this._dataEventTimeout.value = disposableTimeout(() => {
 					this._dataEventTimeout.clear();
 					const shouldExpand = this._options.shouldAutoExpand();
@@ -125,11 +129,14 @@ export class TerminalToolAutoExpand extends Disposable {
 		store.add(this._options.onCommandFinished(() => {
 			this._commandFinished = true;
 			this._clearAutoExpandTimeouts();
+			consoleObservableLogger.debug(`_setupListeners(): this._commandFinished → ${this._commandFinished}`);
 		}));
 	}
 
 	private _clearAutoExpandTimeouts(): void {
+		consoleObservableLogger.debug('>>> Entering _clearAutoExpandTimeouts()');
 		this._dataEventTimeout.clear();
 		this._noDataTimeout.clear();
+		consoleObservableLogger.debug('<<< Exiting _clearAutoExpandTimeouts()');
 	}
 }

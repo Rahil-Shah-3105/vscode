@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -900,6 +901,7 @@ const configuration: IConfigurationNode = {
 };
 
 export function registerAccessibilityConfiguration() {
+	consoleObservableLogger.debug('>>> Entering registerAccessibilityConfiguration()');
 	const registry = Registry.as<IConfigurationRegistry>(Extensions.Configuration);
 	registry.registerConfiguration(configuration);
 
@@ -941,6 +943,7 @@ export function registerAccessibilityConfiguration() {
 			}
 		}
 	});
+	consoleObservableLogger.debug('<<< Exiting registerAccessibilityConfiguration()');
 }
 
 export { AccessibilityVoiceSettingId };
@@ -961,11 +964,15 @@ export class DynamicSpeechAccessibilityConfiguration extends Disposable implemen
 
 	private updateConfiguration(): void {
 		if (!this.speechService.hasSpeechProvider) {
+			consoleObservableLogger.debug('>>> Entering updateConfiguration()');
+			consoleObservableLogger.debug('<<< Exiting updateConfiguration()');
 			return; // these settings require a speech provider
 		}
 
 		const languages = this.getLanguages();
 		const languagesSorted = Object.keys(languages).sort((langA, langB) => {
+		consoleObservableLogger.debug(`updateConfiguration(): languagesSorted → ${languagesSorted}`);
+		consoleObservableLogger.debug(`updateConfiguration(): languages → ${languages}`);
 			return languages[langA].name.localeCompare(languages[langB].name);
 		});
 
@@ -1011,6 +1018,8 @@ export class DynamicSpeechAccessibilityConfiguration extends Disposable implemen
 	}
 
 	private getLanguages(): { [locale: string]: { name: string } } {
+		consoleObservableLogger.debug('>>> Entering getLanguages()');
+		consoleObservableLogger.debug('<<< Exiting getLanguages()');
 		return {
 			['auto']: {
 				name: localize('speechLanguage.auto', "Auto (Use Display Language)")

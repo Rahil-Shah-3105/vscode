@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -24,6 +25,7 @@ export class ContributedStatusBarItemController extends Disposable implements IN
 		@INotebookCellStatusBarService private readonly _notebookCellStatusBarService: INotebookCellStatusBarService
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(_notebookEditor=${_notebookEditor},_notebookCellStatusBarService=${_notebookCellStatusBarService})`);
 		this._observer = this._register(new NotebookVisibleCellObserver(this._notebookEditor));
 		this._register(this._observer.onDidChangeVisibleCells(this._updateVisibleCells, this));
 
@@ -33,14 +35,21 @@ export class ContributedStatusBarItemController extends Disposable implements IN
 	}
 
 	private _updateEverything(): void {
+		consoleObservableLogger.debug('>>> Entering _updateEverything()');
 		const newCells = this._observer.visibleCells.filter(cell => !this._visibleCells.has(cell.handle));
+		consoleObservableLogger.debug(`_updateEverything(): newCells → ${newCells}`);
 		const visibleCellHandles = new Set(this._observer.visibleCells.map(item => item.handle));
+		consoleObservableLogger.debug(`_updateEverything(): visibleCellHandles → ${visibleCellHandles}`);
 		const currentCellHandles = Array.from(this._visibleCells.keys());
+		consoleObservableLogger.debug(`_updateEverything(): currentCellHandles → ${currentCellHandles}`);
 		const removedCells = currentCellHandles.filter(handle => !visibleCellHandles.has(handle));
+		consoleObservableLogger.debug(`_updateEverything(): removedCells → ${removedCells}`);
 		const itemsToUpdate = currentCellHandles.filter(handle => visibleCellHandles.has(handle));
+		consoleObservableLogger.debug(`_updateEverything(): itemsToUpdate → ${itemsToUpdate}`);
 
 		this._updateVisibleCells({ added: newCells, removed: removedCells.map(handle => ({ handle })) });
 		itemsToUpdate.forEach(handle => this._visibleCells.get(handle)?.update());
+		consoleObservableLogger.debug('<<< Exiting _updateEverything()');
 	}
 
 	private _updateVisibleCells(e: {
@@ -48,12 +57,16 @@ export class ContributedStatusBarItemController extends Disposable implements IN
 		removed: { handle: number }[];
 	}): void {
 		const vm = this._notebookEditor.getViewModel();
+		consoleObservableLogger.debug(`_updateVisibleCells(e=${e}): vm → ${vm}`);
 		if (!vm) {
+			consoleObservableLogger.debug(`>>> Entering _updateVisibleCells(e=${e})`);
+			consoleObservableLogger.debug(`<<< Exiting _updateVisibleCells(e=${e})`);
 			return;
 		}
 
 		for (const newCell of e.added) {
 			const helper = new CellStatusBarHelper(vm, newCell, this._notebookCellStatusBarService);
+			consoleObservableLogger.debug(`_updateVisibleCells(e=${e}): helper → ${helper}`);
 			this._visibleCells.set(newCell.handle, helper);
 		}
 
@@ -64,10 +77,13 @@ export class ContributedStatusBarItemController extends Disposable implements IN
 	}
 
 	override dispose(): void {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		super.dispose();
 
 		this._visibleCells.forEach(cell => cell.dispose());
 		this._visibleCells.clear();
+		consoleObservableLogger.debug('<<< Exiting dispose()');
+		consoleObservableLogger.debug(`dispose(): this._isDisposed → ${this._isDisposed}`);
 	}
 }
 
@@ -86,6 +102,7 @@ class CellStatusBarHelper extends Disposable {
 		private readonly _notebookCellStatusBarService: INotebookCellStatusBarService
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(_notebookViewModel=${_notebookViewModel},_cell=${_cell},_notebookCellStatusBarService=${_notebookCellStatusBarService})`);
 
 		this._register(toDisposable(() => this._activeToken?.dispose(true)));
 		this._updateSoon();
@@ -94,35 +111,45 @@ class CellStatusBarHelper extends Disposable {
 		this._register(this._cell.model.onDidChangeMetadata(() => this._updateSoon()));
 		this._register(this._cell.model.onDidChangeInternalMetadata(() => this._updateSoon()));
 		this._register(this._cell.model.onDidChangeOutputs(() => this._updateSoon()));
+		consoleObservableLogger.debug(`<<< Exiting constructor(_notebookViewModel=${_notebookViewModel},_cell=${_cell},_notebookCellStatusBarService=${_notebookCellStatusBarService})`);
 	}
 
 	public update(): void {
+		consoleObservableLogger.debug('>>> Entering update()');
 		this._updateSoon();
+		consoleObservableLogger.debug('<<< Exiting update()');
 	}
 	private _updateSoon(): void {
 		// Wait a tick to make sure that the event is fired to the EH before triggering status bar providers
 		setTimeout(() => {
+			consoleObservableLogger.debug('>>> Entering _updateSoon()');
 			if (!this._isDisposed) {
 				this._updateThrottler.queue(() => this._update());
+			consoleObservableLogger.debug('<<< Exiting _updateSoon()');
 			}
 		}, 0);
 	}
 
 	private async _update() {
+		consoleObservableLogger.debug('>>> Entering _update()');
 		const cellIndex = this._notebookViewModel.getCellIndex(this._cell);
 		const docUri = this._notebookViewModel.notebookDocument.uri;
+		consoleObservableLogger.debug(`_update(): cellIndex → ${cellIndex}`);
 		const viewType = this._notebookViewModel.notebookDocument.viewType;
 
 		this._activeToken?.dispose(true);
 		const tokenSource = this._activeToken = new CancellationTokenSource();
 		const itemLists = await this._notebookCellStatusBarService.getStatusBarItemsForCell(docUri, cellIndex, viewType, tokenSource.token);
 		if (tokenSource.token.isCancellationRequested) {
+			consoleObservableLogger.debug(`_update(): itemLists → ${itemLists}`);
 			itemLists.forEach(itemList => itemList.dispose && itemList.dispose());
 			return;
 		}
 
 		const items = itemLists.map(itemList => itemList.items).flat();
+		consoleObservableLogger.debug(`_update(): items → ${items}`);
 		const newIds = this._notebookViewModel.deltaCellStatusBarItems(this._currentItemIds, [{ handle: this._cell.handle, items }]);
+		consoleObservableLogger.debug(`_update(): newIds → ${newIds}`);
 
 		this._currentItemLists.forEach(itemList => itemList.dispose && itemList.dispose());
 		this._currentItemLists = itemLists;

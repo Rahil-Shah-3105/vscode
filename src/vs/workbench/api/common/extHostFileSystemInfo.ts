@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -20,13 +21,16 @@ export class ExtHostFileSystemInfo implements ExtHostFileSystemInfoShape {
 	readonly extUri: IExtUri;
 
 	constructor() {
+		consoleObservableLogger.debug('>>> Entering constructor()');
 		this.extUri = new ExtUri(uri => {
 			const capabilities = this._providerInfo.get(uri.scheme);
 			if (capabilities === undefined) {
+				consoleObservableLogger.debug(`constructor(): capabilities → ${capabilities}`);
 				// default: not ignore
 				return false;
 			}
 			if (capabilities & FileSystemProviderCapabilities.PathCaseSensitive) {
+				consoleObservableLogger.debug('<<< Exiting constructor()');
 				// configured as case sensitive
 				return false;
 			}
@@ -36,6 +40,8 @@ export class ExtHostFileSystemInfo implements ExtHostFileSystemInfoShape {
 
 	$acceptProviderInfos(uri: UriComponents, capabilities: number | null): void {
 		if (capabilities === null) {
+			consoleObservableLogger.debug(`>>> Entering $acceptProviderInfos(uri=${uri},capabilities=${capabilities})`);
+			consoleObservableLogger.debug(`<<< Exiting $acceptProviderInfos(uri=${uri},capabilities=${capabilities})`);
 			this._providerInfo.delete(uri.scheme);
 		} else {
 			this._providerInfo.set(uri.scheme, capabilities);
@@ -43,10 +49,14 @@ export class ExtHostFileSystemInfo implements ExtHostFileSystemInfoShape {
 	}
 
 	isFreeScheme(scheme: string): boolean {
+		consoleObservableLogger.debug(`>>> Entering isFreeScheme(scheme=${scheme})`);
+		consoleObservableLogger.debug(`<<< Exiting isFreeScheme(scheme=${scheme})`);
 		return !this._providerInfo.has(scheme) && !this._systemSchemes.has(scheme);
 	}
 
 	getCapabilities(scheme: string): number | undefined {
+		consoleObservableLogger.debug(`>>> Entering getCapabilities(scheme=${scheme})`);
+		consoleObservableLogger.debug(`<<< Exiting getCapabilities(scheme=${scheme})`);
 		return this._providerInfo.get(scheme);
 	}
 }

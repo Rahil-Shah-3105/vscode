@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -27,6 +28,8 @@ export class MainThreadDocumentDiff implements MainThreadDocumentDiffShape {
 			computeMoves,
 		}, 'advanced');
 		if (!result) {
+			consoleObservableLogger.debug(`>>> Entering $computeDocumentDiff(originalUri=${originalUri},modifiedUri=${modifiedUri},ignoreTrimWhitespace=${ignoreTrimWhitespace},maxComputationTimeMs=${maxComputationTimeMs},computeMoves=${computeMoves})`);
+			consoleObservableLogger.debug(`<<< Exiting $computeDocumentDiff(originalUri=${originalUri},modifiedUri=${modifiedUri},ignoreTrimWhitespace=${ignoreTrimWhitespace},maxComputationTimeMs=${maxComputationTimeMs},computeMoves=${computeMoves})`);
 			return null;
 		}
 		const toLineRange = (r: { startLineNumber: number; endLineNumberExclusive: number }): IRange => ({
@@ -58,6 +61,8 @@ export class MainThreadDocumentDiff implements MainThreadDocumentDiffShape {
 	}
 
 	dispose(): void {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		// nothing to dispose
+		consoleObservableLogger.debug('<<< Exiting dispose()');
 	}
 }

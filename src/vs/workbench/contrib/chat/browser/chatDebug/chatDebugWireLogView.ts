@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import * as DOM from '../../../../../base/browser/dom.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { DomScrollableElement } from '../../../../../base/browser/ui/scrollbar/scrollableElement.js';
 import { BreadcrumbsWidget } from '../../../../../base/browser/ui/breadcrumbs/breadcrumbsWidget.js';
 import { Button } from '../../../../../base/browser/ui/button/button.js';
@@ -173,12 +174,14 @@ export class ChatDebugWireLogView extends Disposable {
 
 		// Breadcrumb
 		const breadcrumbContainer = DOM.append(this.container, $('.chat-debug-breadcrumb'));
+		consoleObservableLogger.debug(`constructor(parent=${parent},chatService=${chatService},contextViewService=${contextViewService},editorService=${editorService},configurationService=${configurationService},pathService=${pathService},agentHostService=${agentHostService},remoteAgentHostService=${remoteAgentHostService},outputService=${outputService},fileService=${fileService},textModelService=${textModelService},environmentService=${environmentService},productService=${productService},logService=${logService}): breadcrumbContainer → ${breadcrumbContainer}`);
 		this.breadcrumbWidget = this._register(new BreadcrumbsWidget(breadcrumbContainer, 3, undefined, Codicon.chevronRight, defaultBreadcrumbsWidgetStyles));
 		this._register(setupBreadcrumbKeyboardNavigation(breadcrumbContainer, this.breadcrumbWidget));
 		this._register(this.breadcrumbWidget.onDidSelectItem(e => {
 			if (e.type === 'select' && e.item instanceof TextBreadcrumbItem) {
 				this.breadcrumbWidget.setSelection(undefined);
 				const idx = this.breadcrumbWidget.getItems().indexOf(e.item);
+				consoleObservableLogger.debug(`constructor(parent=${parent},chatService=${chatService},contextViewService=${contextViewService},editorService=${editorService},configurationService=${configurationService},pathService=${pathService},agentHostService=${agentHostService},remoteAgentHostService=${remoteAgentHostService},outputService=${outputService},fileService=${fileService},textModelService=${textModelService},environmentService=${environmentService},productService=${productService},logService=${logService}): idx → ${idx}`);
 				if (idx === 0) {
 					this._onNavigate.fire(WireLogNavigation.Home);
 				} else if (idx === 1) {
@@ -225,31 +228,41 @@ export class ChatDebugWireLogView extends Disposable {
 	}
 
 	setSession(sessionResource: URI): void {
+		consoleObservableLogger.debug(`>>> Entering setSession(sessionResource=${sessionResource})`);
 		this.currentSessionResource = sessionResource;
 		this.selectedSourceId = undefined;
 		this.visibleLimit = PAGE_SIZE;
+		consoleObservableLogger.debug(`setSession(sessionResource=${sessionResource}): this.currentSessionResource → ${this.currentSessionResource}`);
 	}
 
 	show(): void {
+		consoleObservableLogger.debug('>>> Entering show()');
 		DOM.show(this.container);
 		this.load();
+		consoleObservableLogger.debug('<<< Exiting show()');
 	}
 
 	hide(): void {
+		consoleObservableLogger.debug('>>> Entering hide()');
 		DOM.hide(this.container);
 		this.refreshScheduler.cancel();
 		this.filterScheduler.cancel();
 		this.liveWatch.clear();
+		consoleObservableLogger.debug('<<< Exiting hide()');
 	}
 
 	refresh(): void {
 		if (this.container.style.display !== 'none' && !this.refreshScheduler.isScheduled()) {
+			consoleObservableLogger.debug('>>> Entering refresh()');
 			this.refreshScheduler.schedule();
+			consoleObservableLogger.debug('<<< Exiting refresh()');
 		}
 	}
 
 	updateBreadcrumb(): void {
 		if (!this.currentSessionResource) {
+			consoleObservableLogger.debug('>>> Entering updateBreadcrumb()');
+			consoleObservableLogger.debug('<<< Exiting updateBreadcrumb()');
 			return;
 		}
 		const sessionTitle = this.chatService.getSessionTitle(this.currentSessionResource) || LocalChatSessionUri.parseLocalSessionId(this.currentSessionResource) || this.currentSessionResource.toString();
@@ -261,7 +274,9 @@ export class ChatDebugWireLogView extends Disposable {
 	}
 
 	focus(): void {
+		consoleObservableLogger.debug('>>> Entering focus()');
 		this.selectBox?.focus();
+		consoleObservableLogger.debug('<<< Exiting focus()');
 	}
 
 	layout(): void {
@@ -271,6 +286,8 @@ export class ChatDebugWireLogView extends Disposable {
 		// footer.
 		const height = this.body.clientHeight;
 		if (height > 0) {
+			consoleObservableLogger.debug('>>> Entering layout()');
+			consoleObservableLogger.debug('<<< Exiting layout()');
 			this.list.style.height = `${height}px`;
 		}
 		this.scrollable.scanDomNode();
@@ -298,9 +315,12 @@ export class ChatDebugWireLogView extends Disposable {
 		DOM.clearNode(this.selectHost);
 		this.selectBox = undefined;
 
+		consoleObservableLogger.debug(`load(): this.selectBox → ${this.selectBox}`);
 		const wireLoggingEnabled = this.configurationService.getValue<boolean>(AgentHostAhpJsonlLoggingSettingId);
+		consoleObservableLogger.debug(`load(): wireLoggingEnabled → ${wireLoggingEnabled}`);
 		DOM.clearNode(this.hintBar);
 		if (!wireLoggingEnabled) {
+			consoleObservableLogger.debug('>>> Entering load()');
 			DOM.show(this.hintBar);
 			DOM.append(this.hintBar, $(`span${ThemeIcon.asCSSSelector(Codicon.info)}`));
 			DOM.append(this.hintBar, $('span', undefined, localize('chatDebug.wireLog.disabledHint', "AHP logging is disabled — enable {0} and reproduce to capture client↔host protocol frames.", AgentHostAhpJsonlLoggingSettingId)));
@@ -314,6 +334,7 @@ export class ChatDebugWireLogView extends Disposable {
 		}
 
 		const allSources = await enumerateAgentHostLogSources(this.logSourceServices, this.currentSessionResource);
+		consoleObservableLogger.debug(`load(): allSources → ${allSources}`);
 		this.sources = allSources.filter(source => source.kind === AgentHostLogSourceKind.WireLog);
 		if (this.sources.length === 0) {
 			this.renderMessage(wireLoggingEnabled
@@ -334,6 +355,7 @@ export class ChatDebugWireLogView extends Disposable {
 				ariaLabel: localize('chatDebug.wireLog.sourceLabel', "AHP log file"),
 			}));
 			selectBox.render(this.selectHost);
+			consoleObservableLogger.debug(`load(): selectBox → ${selectBox}`);
 			this.headerDisposables.add(selectBox.onDidSelect(e => this.loadSource(e.index)));
 			this.selectBox = selectBox;
 		} else {
@@ -342,11 +364,13 @@ export class ChatDebugWireLogView extends Disposable {
 
 		// Actions.
 		const openBtn = this.headerDisposables.add(new Button(this.toolbar, { ...defaultButtonStyles, secondary: true, supportIcons: true, title: localize('chatDebug.wireLog.openFile', "Open Full File") }));
+		consoleObservableLogger.debug(`load(): openBtn → ${openBtn}`);
 		openBtn.element.classList.add('chat-debug-wirelog-action');
 		openBtn.label = `$(go-to-file) ${localize('chatDebug.wireLog.openFile', "Open Full File")}`;
 		this.headerDisposables.add(openBtn.onDidClick(() => this.openCurrentFile()));
 
 		const refreshBtn = this.headerDisposables.add(new Button(this.toolbar, { ...defaultButtonStyles, secondary: true, supportIcons: true, title: localize('chatDebug.wireLog.refresh', "Refresh") }));
+		consoleObservableLogger.debug(`load(): refreshBtn → ${refreshBtn}`);
 		refreshBtn.element.classList.add('chat-debug-wirelog-action');
 		refreshBtn.label = `$(refresh) ${localize('chatDebug.wireLog.refresh', "Refresh")}`;
 		this.headerDisposables.add(refreshBtn.onDidClick(() => this.reloadCurrentSource()));
@@ -356,25 +380,32 @@ export class ChatDebugWireLogView extends Disposable {
 			selectedIndex = 0;
 		}
 		await this.loadSource(selectedIndex);
+		consoleObservableLogger.debug(`load(): selectedIndex → ${selectedIndex}`);
 	}
 
 	private async loadSource(index: number): Promise<void> {
 		const source = this.sources[index];
 		if (!source) {
+			consoleObservableLogger.debug(`>>> Entering loadSource(index=${index})`);
+			consoleObservableLogger.debug(`<<< Exiting loadSource(index=${index})`);
 			return;
 		}
 		this.selectedSourceId = source.id;
 		this.liveWatch.clear();
+		consoleObservableLogger.debug(`loadSource(index=${index}): this.selectedSourceId → ${this.selectedSourceId}`);
 		this.currentFileResource = undefined;
 		this.visibleLimit = PAGE_SIZE;
+		consoleObservableLogger.debug(`loadSource(index=${index}): this.currentFileResource → ${this.currentFileResource}`);
 
 		const generation = ++this.loadGeneration;
+		consoleObservableLogger.debug(`loadSource(index=${index}): this.visibleLimit → ${this.visibleLimit}`);
 		this.renderMessage(localize('chatDebug.wireLog.loading', "Loading…"));
 
 		let content;
 		try {
 			content = await readAgentHostLogSourceContent(source, this.logSourceServices);
 		} catch (error) {
+			consoleObservableLogger.debug(`loadSource(index=${index}): content → ${content}`);
 			if (generation !== this.loadGeneration) {
 				return;
 			}
@@ -400,13 +431,16 @@ export class ChatDebugWireLogView extends Disposable {
 	private reloadCurrentSource(): void {
 		const index = this.sources.findIndex(source => source.id === this.selectedSourceId);
 		if (index >= 0) {
+			consoleObservableLogger.debug('>>> Entering reloadCurrentSource()');
 			this.loadSource(index);
+			consoleObservableLogger.debug('<<< Exiting reloadCurrentSource()');
 		}
 	}
 
 	private setupLiveWatch(source: IAgentHostLogSource): void {
 		const store = new DisposableStore();
 		if (source.resource?.scheme === Schemas.file) {
+			consoleObservableLogger.debug(`>>> Entering setupLiveWatch(source=${source})`);
 			const watcher = store.add(this.fileService.createWatcher(source.resource, { recursive: false, excludes: [] }));
 			store.add(watcher.onDidChange(() => this.refresh()));
 		}
@@ -415,7 +449,9 @@ export class ChatDebugWireLogView extends Disposable {
 
 	private openCurrentFile(): void {
 		if (this.currentFileResource) {
+			consoleObservableLogger.debug('>>> Entering openCurrentFile()');
 			this.editorService.openEditor({ resource: this.currentFileResource, options: { pinned: true } });
+			consoleObservableLogger.debug('<<< Exiting openCurrentFile()');
 		}
 	}
 
@@ -423,17 +459,23 @@ export class ChatDebugWireLogView extends Disposable {
 		this.contentDisposables.clear();
 		this.rowElements = [];
 		this.rowStores = [];
+		consoleObservableLogger.debug(`renderMessage(message=${message}): this.rowElements → ${this.rowElements}`);
 		this.renderedVisible = [];
 		this.listShowingMessage = true;
+		consoleObservableLogger.debug(`renderMessage(message=${message}): this.rowStores → ${this.rowStores}`);
 		DOM.hide(this.summary);
 		DOM.clearNode(this.list);
+		consoleObservableLogger.debug(`renderMessage(message=${message}): this.renderedVisible → ${this.renderedVisible}`);
 		this.list.classList.add('chat-debug-wirelog-message');
 		this.list.textContent = message;
+		consoleObservableLogger.debug(`renderMessage(message=${message}): this.listShowingMessage → ${this.listShowingMessage}`);
 		this.scrollable.scanDomNode();
 		DOM.clearNode(this.footer);
 		if (this.loadMoreVisible) {
+			consoleObservableLogger.debug(`>>> Entering renderMessage(message=${message})`);
 			DOM.hide(this.loadMoreContainer);
 			this.loadMoreVisible = false;
+			consoleObservableLogger.debug(`renderMessage(message=${message}): this.loadMoreVisible → ${this.loadMoreVisible}`);
 		}
 	}
 
@@ -443,6 +485,8 @@ export class ChatDebugWireLogView extends Disposable {
 		let errors = 0;
 		let pending = 0;
 		let longest = 0;
+		consoleObservableLogger.debug(`renderSummary(): longest → ${longest}`);
+		consoleObservableLogger.debug('>>> Entering renderSummary()');
 		for (const entry of this.entries) {
 			if (entry.frame.kind === 'request') {
 				requests++;
@@ -471,13 +515,17 @@ export class ChatDebugWireLogView extends Disposable {
 		}
 		if (longest > 0) {
 			this.appendChip(localize('chatDebug.wireLog.chip.slowest', "slowest {0}", formatDuration(longest)));
+			consoleObservableLogger.debug('<<< Exiting renderSummary()');
 		}
 	}
 
 	private appendChip(text: string, tone?: 'error' | 'pending'): void {
 		const chip = DOM.append(this.summary, $('span.chat-debug-wirelog-chip', undefined, text));
+		consoleObservableLogger.debug(`appendChip(text=${text},tone=${tone}): chip → ${chip}`);
 		if (tone) {
+			consoleObservableLogger.debug(`>>> Entering appendChip(text=${text},tone=${tone})`);
 			chip.classList.add(`chat-debug-wirelog-chip-${tone}`);
+			consoleObservableLogger.debug(`<<< Exiting appendChip(text=${text},tone=${tone})`);
 		}
 	}
 
@@ -488,11 +536,15 @@ export class ChatDebugWireLogView extends Disposable {
 	 */
 	private applyFilter(): void {
 		const next = this.filterInput.value.trim().toLowerCase();
+		consoleObservableLogger.debug(`applyFilter(): next → ${next}`);
+		consoleObservableLogger.debug('>>> Entering applyFilter()');
 		if (next === this.filterText) {
 			return;
 		}
 		this.filterText = next;
 		this.visibleLimit = PAGE_SIZE;
+		consoleObservableLogger.debug(`applyFilter(): this.filterText → ${this.filterText}`);
+		consoleObservableLogger.debug(`applyFilter(): this.visibleLimit → ${this.visibleLimit}`);
 		this.renderList();
 	}
 
@@ -504,11 +556,17 @@ export class ChatDebugWireLogView extends Disposable {
 		DOM.clearNode(this.list);
 		this.rowElements = [];
 		this.rowStores = [];
+		consoleObservableLogger.debug(`renderList(): this.rowElements → ${this.rowElements}`);
 		this.renderedVisible = [];
 		this.listShowingMessage = false;
+		consoleObservableLogger.debug(`renderList(): this.rowStores → ${this.rowStores}`);
 
 		if (this.entries.length === 0) {
+			consoleObservableLogger.debug('>>> Entering renderList()');
+			consoleObservableLogger.debug(`renderList(): this.renderedVisible → ${this.renderedVisible}`);
+			consoleObservableLogger.debug('<<< Exiting renderList()');
 			this.renderMessage(localize('chatDebug.wireLog.empty', "The AHP log is empty."));
+		consoleObservableLogger.debug(`renderList(): this.listShowingMessage → ${this.listShowingMessage}`);
 			return;
 		}
 
@@ -518,6 +576,7 @@ export class ChatDebugWireLogView extends Disposable {
 
 		if (display.length === 0) {
 			const empty = DOM.append(this.list, $('.chat-debug-wirelog-noresults'));
+			consoleObservableLogger.debug(`renderList(): empty → ${empty}`);
 			empty.textContent = localize('chatDebug.wireLog.noMatches', "No frames match '{0}'.", this.filterText);
 			this.updateLoadMore(0);
 			this.scrollable.scanDomNode();
@@ -544,6 +603,9 @@ export class ChatDebugWireLogView extends Disposable {
 		const index = this.sources.findIndex(source => source.id === this.selectedSourceId);
 		const source = this.sources[index];
 		if (!source) {
+			consoleObservableLogger.debug('>>> Entering liveRefresh()');
+			consoleObservableLogger.error('Exception in liveRefresh()');
+			consoleObservableLogger.debug('<<< Exiting liveRefresh()');
 			return;
 		}
 
@@ -552,6 +614,7 @@ export class ChatDebugWireLogView extends Disposable {
 		try {
 			content = await readAgentHostLogSourceContent(source, this.logSourceServices);
 		} catch {
+			consoleObservableLogger.debug(`liveRefresh(): content → ${content}`);
 			return; // keep showing the current content on a transient read error
 		}
 		if (generation !== this.loadGeneration || !content) {
@@ -560,6 +623,7 @@ export class ChatDebugWireLogView extends Disposable {
 
 		this.currentFileResource = content.fileResource;
 		this.applyEntries(buildWireEntries(parseWireFrames(content.text)));
+		consoleObservableLogger.debug(`liveRefresh(): this.currentFileResource → ${this.currentFileResource}`);
 		this.renderFooter(source, content.truncated);
 	}
 
@@ -579,12 +643,18 @@ export class ChatDebugWireLogView extends Disposable {
 
 		this.entries = newEntries;
 
+		consoleObservableLogger.debug(`applyEntries(newEntries=${newEntries}): this.entries → ${this.entries}`);
 		if (!canReconcile) {
+			consoleObservableLogger.debug(`>>> Entering applyEntries(newEntries=${newEntries})`);
 			this.renderList();
+			consoleObservableLogger.debug(`>>> Entering baseEntryKey(entry=${entry})`);
+			consoleObservableLogger.debug(`<<< Exiting baseEntryKey(entry=${entry})`);
+			consoleObservableLogger.debug(`<<< Exiting applyEntries(newEntries=${newEntries})`);
 			return;
 		}
 
 		const wasAtBottom = this.isScrolledToBottom();
+		consoleObservableLogger.debug(`applyEntries(newEntries=${newEntries}): wasAtBottom → ${wasAtBottom}`);
 
 		// Summary chips live outside the scroll list; cheap to rebuild.
 		this.renderSummary();
@@ -603,6 +673,7 @@ export class ChatDebugWireLogView extends Disposable {
 
 		this.renderedVisible = display;
 		this.updateLoadMore(filtered.length);
+		consoleObservableLogger.debug(`applyEntries(newEntries=${newEntries}): this.renderedVisible → ${this.renderedVisible}`);
 		this.scrollable.scanDomNode();
 		if (wasAtBottom) {
 			this.scrollToBottom();
@@ -615,9 +686,13 @@ export class ChatDebugWireLogView extends Disposable {
 	 * the rest are revealed via the "Load more" button.
 	 */
 	private computeVisible(entries: IWireEntry[]): { filtered: IWireEntry[]; display: IWireEntry[] } {
+		consoleObservableLogger.debug(`>>> Entering computeVisible(entries=${entries})`);
 		const filter = this.filterText;
 		const filtered = filter ? entries.filter(entry => matchesFilter(entry, filter)) : entries;
+		consoleObservableLogger.debug(`computeVisible(entries=${entries}): filtered → ${filtered}`);
 		const display = filtered.length > this.visibleLimit ? filtered.slice(0, this.visibleLimit) : filtered;
+		consoleObservableLogger.debug(`computeVisible(entries=${entries}): display → ${display}`);
+		consoleObservableLogger.debug(`<<< Exiting computeVisible(entries=${entries})`);
 		return { filtered, display };
 	}
 
@@ -626,10 +701,12 @@ export class ChatDebugWireLogView extends Disposable {
 	 */
 	private updateLoadMore(totalFiltered: number): void {
 		if (totalFiltered <= this.visibleLimit) {
+			consoleObservableLogger.debug(`>>> Entering updateLoadMore(totalFiltered=${totalFiltered})`);
 			if (this.loadMoreVisible) {
 				DOM.hide(this.loadMoreContainer);
 				this.loadMoreVisible = false;
 				this.layout();
+				consoleObservableLogger.debug(`updateLoadMore(totalFiltered=${totalFiltered}): this.loadMoreVisible → ${this.loadMoreVisible}`);
 			}
 			return;
 		}
@@ -646,6 +723,7 @@ export class ChatDebugWireLogView extends Disposable {
 		}
 
 		const shown = Math.min(this.visibleLimit, totalFiltered);
+		consoleObservableLogger.debug(`updateLoadMore(totalFiltered=${totalFiltered}): shown → ${shown}`);
 		const remaining = totalFiltered - shown;
 		this.loadMoreStatus.textContent = localize('chatDebug.wireLog.showingCount', "Showing {0} of {1} frames", shown, totalFiltered);
 		this.loadMoreBtn.label = localize('chatDebug.wireLog.loadMore', "Load More ({0})", remaining);
@@ -655,17 +733,22 @@ export class ChatDebugWireLogView extends Disposable {
 			this.loadMoreVisible = true;
 			this.layout();
 		}
+		consoleObservableLogger.debug(`>>> Entering matchesFilter(entry=${entry},filter=${filter})`);
+		consoleObservableLogger.debug(`<<< Exiting matchesFilter(entry=${entry},filter=${filter})`);
 	}
 
 	private appendRow(entry: IWireEntry): void {
+		consoleObservableLogger.debug(`>>> Entering appendRow(entry=${entry})`);
 		const { row, store } = this.buildRow(entry);
 		this.contentDisposables.add(store);
 		this.rowElements.push(row);
 		this.rowStores.push(store);
 		this.list.appendChild(row);
+		consoleObservableLogger.debug(`<<< Exiting appendRow(entry=${entry})`);
 	}
 
 	private replaceRow(index: number, entry: IWireEntry): void {
+		consoleObservableLogger.debug(`>>> Entering replaceRow(index=${index},entry=${entry})`);
 		const { row, store } = this.buildRow(entry);
 		this.contentDisposables.add(store);
 		const oldRow = this.rowElements[index];
@@ -673,50 +756,70 @@ export class ChatDebugWireLogView extends Disposable {
 		this.rowStores[index].dispose();
 		this.rowElements[index] = row;
 		this.rowStores[index] = store;
+		consoleObservableLogger.debug(`<<< Exiting replaceRow(index=${index},entry=${entry})`);
 	}
 
 	private isScrolledToBottom(): boolean {
+		consoleObservableLogger.debug('>>> Entering isScrolledToBottom()');
 		const dimensions = this.scrollable.getScrollDimensions();
+		consoleObservableLogger.debug(`isScrolledToBottom(): dimensions → ${dimensions}`);
 		const position = this.scrollable.getScrollPosition();
+		consoleObservableLogger.debug(`isScrolledToBottom(): position → ${position}`);
+		consoleObservableLogger.debug('<<< Exiting isScrolledToBottom()');
 		return position.scrollTop + dimensions.height >= dimensions.scrollHeight - 4;
 	}
 
 	private scrollToBottom(): void {
+		consoleObservableLogger.debug('>>> Entering scrollToBottom()');
 		this.scrollable.setScrollPosition({ scrollTop: this.scrollable.getScrollDimensions().scrollHeight });
+		consoleObservableLogger.debug('<<< Exiting scrollToBottom()');
 	}
 
 	private buildRow(entry: IWireEntry): { row: HTMLElement; store: DisposableStore } {
 		const store = new DisposableStore();
+		consoleObservableLogger.debug(`buildRow(entry=${entry}): store → ${store}`);
 		const frame = entry.frame;
 		const isError = isErrorEntry(entry);
+		consoleObservableLogger.debug(`buildRow(entry=${entry}): isError → ${isError}`);
 		const isPending = frame.kind === 'request' && !entry.response;
+		consoleObservableLogger.debug(`buildRow(entry=${entry}): isPending → ${isPending}`);
 
 		const row = $('.chat-debug-wirelog-row');
+		consoleObservableLogger.debug(`buildRow(entry=${entry}): row → ${row}`);
 		if (isError) {
+			consoleObservableLogger.debug(`>>> Entering buildRow(entry=${entry})`);
+			consoleObservableLogger.debug(`<<< Exiting buildRow(entry=${entry})`);
 			row.classList.add('chat-debug-wirelog-row-error');
 		}
 
 		const header = DOM.append(row, $('.chat-debug-wirelog-row-header'));
+		consoleObservableLogger.debug(`buildRow(entry=${entry}): header → ${header}`);
 		// Accessibility: the header is an expand/collapse toggle. Make it
 		// keyboard-focusable, expose button semantics + expanded state, and
 		// hide the purely-decorative chevron from assistive technology.
 		header.tabIndex = 0;
+		consoleObservableLogger.debug(`buildRow(entry=${entry}): header.tabIndex → ${header.tabIndex}`);
 		header.setAttribute('role', 'button');
 
 		// Expansion chevron.
 		const chevron = DOM.append(header, $(`span.chat-debug-wirelog-chevron${ThemeIcon.asCSSSelector(Codicon.chevronRight)}`));
+		consoleObservableLogger.debug(`buildRow(entry=${entry}): chevron → ${chevron}`);
 		chevron.setAttribute('aria-hidden', 'true');
 
 		// Direction indicator.
 		const outbound = frame.dir === 'c2s';
+		consoleObservableLogger.debug(`buildRow(entry=${entry}): outbound → ${outbound}`);
 		const dirIcon = outbound ? Codicon.arrowRight : Codicon.arrowLeft;
 		const dirEl = DOM.append(header, $(`span.chat-debug-wirelog-dir${ThemeIcon.asCSSSelector(dirIcon)}`));
+		consoleObservableLogger.debug(`buildRow(entry=${entry}): dirEl → ${dirEl}`);
 		dirEl.title = outbound
 			? localize('chatDebug.wireLog.outbound', "VS Code → Agent Host")
 			: localize('chatDebug.wireLog.inbound', "Agent Host → VS Code");
 
+		consoleObservableLogger.debug(`buildRow(entry=${entry}): dirEl.title → ${dirEl.title}`);
 		// Method / response label.
 		const label = frame.method ?? localize('chatDebug.wireLog.responseLabel', "(response)");
+		consoleObservableLogger.debug(`buildRow(entry=${entry}): label → ${label}`);
 		DOM.append(header, $('span.chat-debug-wirelog-method', undefined, label));
 
 		// Inline type / session label (action / dispatchAction / notification / createSession).
@@ -730,9 +833,11 @@ export class ChatDebugWireLogView extends Disposable {
 				? localize('chatDebug.wireLog.badge.notification', "notify")
 				: localize('chatDebug.wireLog.badge.response', "response");
 		DOM.append(header, $('span.chat-debug-wirelog-badge', undefined, badgeText));
+		consoleObservableLogger.debug(`buildRow(entry=${entry}): badgeText → ${badgeText}`);
 
 		// Status.
 		const status = DOM.append(header, $('span.chat-debug-wirelog-status'));
+		consoleObservableLogger.debug(`buildRow(entry=${entry}): status → ${status}`);
 		if (isError) {
 			status.classList.add('chat-debug-wirelog-status-error');
 			const code = entry.response?.error?.code ?? frame.error?.code;
@@ -749,6 +854,7 @@ export class ChatDebugWireLogView extends Disposable {
 
 		// Timestamp (right-aligned).
 		const time = DOM.append(header, $('span.chat-debug-wirelog-time'));
+		consoleObservableLogger.debug(`buildRow(entry=${entry}): time → ${time}`);
 		time.textContent = formatClock(frame.ts);
 		if (frame.id !== undefined) {
 			time.title = localize('chatDebug.wireLog.frameId', "id: {0}", frame.id);
@@ -758,10 +864,14 @@ export class ChatDebugWireLogView extends Disposable {
 		// frame's JSON up-front dominates render time, so collapsed rows (the
 		// common case) never pay that cost.
 		const details = DOM.append(row, $('.chat-debug-wirelog-row-details'));
+		consoleObservableLogger.debug(`buildRow(entry=${entry}): details → ${details}`);
 		let detailsRendered = false;
+		consoleObservableLogger.debug(`buildRow(entry=${entry}): detailsRendered → ${detailsRendered}`);
 
 		let expanded = false;
+		consoleObservableLogger.debug(`buildRow(entry=${entry}): expanded → ${expanded}`);
 		const setExpanded = (value: boolean, scan: boolean) => {
+			consoleObservableLogger.debug(`>>> Entering setExpanded(value=${value},scan=${scan})`);
 			expanded = value;
 			if (expanded && !detailsRendered) {
 				this.renderDetails(details, entry);
@@ -773,6 +883,7 @@ export class ChatDebugWireLogView extends Disposable {
 			header.setAttribute('aria-expanded', String(expanded));
 			if (scan) {
 				this.scrollable.scanDomNode();
+				consoleObservableLogger.debug(`<<< Exiting setExpanded(value=${value},scan=${scan})`);
 			}
 		};
 		// Apply the initial (auto-expanded for errors) state without scanning:
@@ -795,6 +906,7 @@ export class ChatDebugWireLogView extends Disposable {
 
 		// Request / notification payload.
 		if (frame.payload !== undefined) {
+			consoleObservableLogger.debug(`>>> Entering renderDetails(container=${container},entry=${entry})`);
 			this.appendJsonSection(container, frame.kind === 'response'
 				? localize('chatDebug.wireLog.section.result', "Result")
 				: localize('chatDebug.wireLog.section.params', "Params"), frame.payload);
@@ -819,9 +931,11 @@ export class ChatDebugWireLogView extends Disposable {
 
 	private appendJsonSection(container: HTMLElement, title: string, value: unknown, isError = false): void {
 		const section = DOM.append(container, $('.chat-debug-wirelog-detail-section'));
+		consoleObservableLogger.debug(`appendJsonSection(container=${container},title=${title},value=${value},isError=${isError}): section → ${section}`);
 		DOM.append(section, $('.chat-debug-wirelog-detail-title', undefined, title));
 		const pre = DOM.append(section, $('pre.chat-debug-wirelog-detail-json'));
 		if (isError) {
+			consoleObservableLogger.debug(`>>> Entering appendJsonSection(container=${container},title=${title},value=${value},isError=${isError})`);
 			pre.classList.add('chat-debug-wirelog-detail-json-error');
 		}
 		pre.textContent = stringifyBounded(value);
@@ -831,6 +945,8 @@ export class ChatDebugWireLogView extends Disposable {
 		DOM.clearNode(this.footer);
 		const parts: string[] = [];
 		if (truncated) {
+			consoleObservableLogger.debug(`>>> Entering renderFooter(source=${source},truncated=${truncated})`);
+			consoleObservableLogger.debug(`<<< Exiting renderFooter(source=${source},truncated=${truncated})`);
 			parts.push(localize('chatDebug.wireLog.footerTail', "Showing the most recent frames"));
 		}
 		if (source.isRemote) {
@@ -859,24 +975,31 @@ function extractActionType(method: string | undefined, payload: unknown): string
 		case 'createSession':
 			return uriStringOf(getProp(Array.isArray(payload) ? payload[0] : undefined, 'session'));
 		default:
+			consoleObservableLogger.debug(`<<< Exiting extractActionType(method=${method},payload=${payload})`);
 			return typeStringOf(getProp(payload, 'action'));
 	}
 }
 
 /** Reads a property off a value only when it is a non-null object. */
 function getProp(value: unknown, key: string): unknown {
+	consoleObservableLogger.debug(`>>> Entering getProp(value=${value},key=${key})`);
+	consoleObservableLogger.debug(`<<< Exiting getProp(value=${value},key=${key})`);
 	return value && typeof value === 'object' ? (value as Record<string, unknown>)[key] : undefined;
 }
 
 /** Returns the `type` string of an action-like value, when present. */
 function typeStringOf(value: unknown): string | undefined {
+	consoleObservableLogger.debug(`>>> Entering typeStringOf(value=${value})`);
 	const type = getProp(value, 'type');
+	consoleObservableLogger.debug(`typeStringOf(value=${value}): type → ${type}`);
 	return typeof type === 'string' ? type : undefined;
 }
 
 /** Renders a logged URI value (string or serialized components) as text. */
 function uriStringOf(value: unknown): string | undefined {
 	if (typeof value === 'string') {
+		consoleObservableLogger.debug(`>>> Entering uriStringOf(value=${value})`);
+		consoleObservableLogger.error(`Exception in uriStringOf(value=${value}): (no error binding)`);
 		return value;
 	}
 	if (value && typeof value === 'object') {
@@ -899,14 +1022,17 @@ function uriStringOf(value: unknown): string | undefined {
 function parseWireFrames(text: string): IWireFrame[] {
 	const frames: IWireFrame[] = [];
 	for (const line of text.split('\n')) {
+		consoleObservableLogger.debug(`>>> Entering parseWireFrames(text=${text})`);
 		const trimmed = line.trim();
 		if (!trimmed) {
+			consoleObservableLogger.debug(`parseWireFrames(text=${text}): trimmed → ${trimmed}`);
 			continue;
 		}
 		let record: Record<string, unknown>;
 		try {
 			record = JSON.parse(trimmed);
 		} catch {
+			consoleObservableLogger.error(`Exception in parseWireFrames(text=${text}): (no error binding)`);
 			// A truncated tail can leave a partial first line; skip it.
 			continue;
 		}
@@ -917,8 +1043,12 @@ function parseWireFrames(text: string): IWireFrame[] {
 		const dir: WireLogDirection = meta.dir === 's2c' ? 's2c' : 'c2s';
 		const ts = typeof meta.ts === 'string' ? Date.parse(meta.ts) : NaN;
 		const id = record.id !== undefined && record.id !== null ? String(record.id) : undefined;
+		consoleObservableLogger.debug(`parseWireFrames(text=${text}): ts → ${ts}`);
+		consoleObservableLogger.debug(`parseWireFrames(text=${text}): id → ${id}`);
 		const method = typeof record.method === 'string' ? record.method : undefined;
 		const hasResult = Object.prototype.hasOwnProperty.call(record, 'result');
+		consoleObservableLogger.debug(`parseWireFrames(text=${text}): method → ${method}`);
+		consoleObservableLogger.debug(`parseWireFrames(text=${text}): hasResult → ${hasResult}`);
 		const errorValue = record.error as { code?: number; message?: string; data?: unknown } | undefined;
 		const kind: IWireFrame['kind'] = method
 			? (id !== undefined ? 'request' : 'notification')
@@ -954,16 +1084,22 @@ function parseWireFrames(text: string): IWireFrame[] {
 function buildWireEntries(frames: IWireFrame[]): IWireEntry[] {
 	const entries: IWireEntry[] = [];
 	const pendingByKey = new Map<string, IWireEntry>();
+	consoleObservableLogger.debug(`buildWireEntries(frames=${frames}): pendingByKey → ${pendingByKey}`);
 	const pendingKey = (dir: WireLogDirection, id: string) => `${dir}|${id}`;
 	for (const frame of frames) {
+		consoleObservableLogger.debug(`>>> Entering buildWireEntries(frames=${frames})`);
 		if (frame.kind === 'response' && frame.id !== undefined) {
 			// A response answers a request travelling in the opposite direction.
 			const requestDir: WireLogDirection = frame.dir === 'c2s' ? 's2c' : 'c2s';
 			const key = pendingKey(requestDir, frame.id);
+			consoleObservableLogger.warn(`pendingKey(dir=${dir},id=${id}): key → ${key}`);
 			const request = pendingByKey.get(key);
+			consoleObservableLogger.debug(`pendingKey(dir=${dir},id=${id}): request → ${request}`);
 			if (request) {
 				request.response = frame;
+				consoleObservableLogger.debug(`buildWireEntries(frames=${frames}): request.response → ${request.response}`);
 				pendingByKey.delete(key);
+				consoleObservableLogger.debug(`pendingKey(dir=${dir},id=${id}): request.response → ${request.response}`);
 				continue;
 			}
 		}
@@ -971,6 +1107,7 @@ function buildWireEntries(frames: IWireFrame[]): IWireEntry[] {
 		entries.push(entry);
 		if (frame.kind === 'request' && frame.id !== undefined) {
 			pendingByKey.set(pendingKey(frame.dir, frame.id), entry);
+		consoleObservableLogger.debug(`<<< Exiting buildWireEntries(frames=${frames})`);
 		}
 	}
 	return entries;
@@ -982,7 +1119,9 @@ function buildWireEntries(frames: IWireFrame[]): IWireEntry[] {
  * Used to color the row and count errors in the summary.
  */
 function isErrorEntry(entry: IWireEntry): boolean {
+	consoleObservableLogger.debug(`>>> Entering isErrorEntry(entry=${entry})`);
 	const frame = entry.frame;
+	consoleObservableLogger.debug(`<<< Exiting isErrorEntry(entry=${entry})`);
 	return !!entry.response?.error
 		|| (frame.kind === 'response' && !!frame.error)
 		|| frame.actionType === ActionType.ChatError;
@@ -1010,7 +1149,9 @@ function matchesFilter(entry: IWireEntry, filter: string): boolean {
  * freshly-parsed set so a live refresh can reconcile in place.
  */
 function baseEntryKey(entry: IWireEntry): string {
+	consoleObservableLogger.debug(`>>> Entering baseEntryKey(entry=${entry})`);
 	const frame = entry.frame;
+	consoleObservableLogger.debug(`<<< Exiting baseEntryKey(entry=${entry})`);
 	return `${frame.dir}|${frame.kind}|${frame.id ?? ''}|${frame.ts}|${frame.method ?? ''}`;
 }
 
@@ -1019,8 +1160,11 @@ function baseEntryKey(entry: IWireEntry): string {
  * how) its response has arrived, so a row can be re-rendered only when needed.
  */
 function entryStateKey(entry: IWireEntry): string {
+	consoleObservableLogger.debug(`>>> Entering entryStateKey(entry=${entry})`);
 	const response = entry.response;
+	consoleObservableLogger.debug(`entryStateKey(entry=${entry}): response → ${response}`);
 	const responseKey = response ? `R${response.ts}${response.error ? 'E' : ''}` : 'P';
+	consoleObservableLogger.debug(`entryStateKey(entry=${entry}): responseKey → ${responseKey}`);
 	return `${baseEntryKey(entry)}|${responseKey}`;
 }
 
@@ -1030,9 +1174,12 @@ function stringifyBounded(value: unknown): string {
 	try {
 		text = JSON.stringify(value, undefined, 2) ?? String(value);
 	} catch {
+		consoleObservableLogger.error(`Exception in stringifyBounded(value=${value}): (no error binding)`);
 		text = String(value);
 	}
 	if (text.length > MAX_DETAIL_JSON) {
+		consoleObservableLogger.debug(`>>> Entering stringifyBounded(value=${value})`);
+	consoleObservableLogger.debug(`stringifyBounded(value=${value}): text → ${text}`);
 		return `${text.slice(0, MAX_DETAIL_JSON)}…`;
 	}
 	return text;
@@ -1041,6 +1188,8 @@ function stringifyBounded(value: unknown): string {
 /** Formats a millisecond duration into a compact human string. */
 function formatDuration(millis: number): string {
 	if (millis < 1000) {
+		consoleObservableLogger.debug(`>>> Entering formatDuration(millis=${millis})`);
+	consoleObservableLogger.debug(`<<< Exiting formatDuration(millis=${millis})`);
 		return localize('chatDebug.wireLog.ms', "{0} ms", Math.round(millis));
 	}
 	return localize('chatDebug.wireLog.s', "{0} s", (millis / 1000).toFixed(millis < 10000 ? 1 : 0));
@@ -1049,9 +1198,12 @@ function formatDuration(millis: number): string {
 /** Formats a timestamp into an HH:MM:SS.mmm clock label. */
 function formatClock(ts: number): string {
 	if (!ts) {
+		consoleObservableLogger.debug(`>>> Entering formatClock(ts=${ts})`);
+		consoleObservableLogger.debug(`<<< Exiting formatClock(ts=${ts})`);
 		return '';
 	}
 	const date = new Date(ts);
+	consoleObservableLogger.debug(`formatClock(ts=${ts}): date → ${date}`);
 	const pad = (value: number, length = 2) => String(value).padStart(length, '0');
 	return `${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}.${pad(date.getMilliseconds(), 3)}`;
 }

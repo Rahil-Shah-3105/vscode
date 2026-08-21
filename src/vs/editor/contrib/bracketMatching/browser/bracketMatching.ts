@@ -18,6 +18,7 @@ import { EditorContextKeys } from '../../../common/editorContextKeys.js';
 import { IModelDeltaDecoration, OverviewRulerLane, TrackedRangeStickiness } from '../../../common/model.js';
 import { ModelDecorationOptions } from '../../../common/model/textModel.js';
 import * as nls from '../../../../nls.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { MenuId, MenuRegistry } from '../../../../platform/actions/common/actions.js';
 import { KeybindingWeight } from '../../../../platform/keybinding/common/keybindingsRegistry.js';
 import { registerColor } from '../../../../platform/theme/common/colorRegistry.js';
@@ -38,10 +39,15 @@ class JumpToBracketAction extends EditorAction {
 				weight: KeybindingWeight.EditorContrib
 			}
 		});
+		consoleObservableLogger.debug('<<< Exiting constructor()');
 	}
 
 	public run(accessor: ServicesAccessor, editor: ICodeEditor): void {
+		consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor},editor=${editor})`);
 		BracketMatchingController.get(editor)?.jumpToBracket();
+		consoleObservableLogger.debug(`<<< Exiting run(accessor=${accessor},editor=${editor})`);
+		consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor},editor=${editor},args=${args})`);
+		consoleObservableLogger.debug(`<<< Exiting run(accessor=${accessor},editor=${editor},args=${args})`);
 	}
 }
 
@@ -71,7 +77,9 @@ class SelectToBracketAction extends EditorAction {
 
 	public run(accessor: ServicesAccessor, editor: ICodeEditor, args: any): void {
 		let selectBrackets = true;
+		consoleObservableLogger.debug(`run(accessor=${accessor},editor=${editor},args=${args}): selectBrackets → ${selectBrackets}`);
 		if (args && args.selectBrackets === false) {
+			consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor},editor=${editor},args=${args})`);
 			selectBrackets = false;
 		}
 		BracketMatchingController.get(editor)?.selectToBracket(selectBrackets);
@@ -106,9 +114,11 @@ class BracketsData {
 	public readonly options: ModelDecorationOptions;
 
 	constructor(position: Position, brackets: Brackets | null, options: ModelDecorationOptions) {
+		consoleObservableLogger.debug(`>>> Entering constructor(position=${position},brackets=${brackets},options=${options})`);
 		this.position = position;
 		this.brackets = brackets;
 		this.options = options;
+		consoleObservableLogger.debug(`constructor(position=${position},brackets=${brackets},options=${options}): this.options → ${this.options}`);
 	}
 }
 
@@ -116,6 +126,8 @@ export class BracketMatchingController extends Disposable implements IEditorCont
 	public static readonly ID = 'editor.contrib.bracketMatchingController';
 
 	public static get(editor: ICodeEditor): BracketMatchingController | null {
+		consoleObservableLogger.debug(`>>> Entering get(editor=${editor})`);
+		consoleObservableLogger.debug(`<<< Exiting get(editor=${editor})`);
 		return editor.getContribution<BracketMatchingController>(BracketMatchingController.ID);
 	}
 
@@ -131,15 +143,19 @@ export class BracketMatchingController extends Disposable implements IEditorCont
 		editor: ICodeEditor
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(editor=${editor})`);
 		this._editor = editor;
 		this._lastBracketsData = [];
+		consoleObservableLogger.debug(`constructor(editor=${editor}): this._editor → ${this._editor}`);
 		this._lastVersionId = 0;
 		this._decorations = this._editor.createDecorationsCollection();
+		consoleObservableLogger.debug(`constructor(editor=${editor}): this._lastBracketsData → ${this._lastBracketsData}`);
 		this._updateBracketsSoon = this._register(new RunOnceScheduler(() => this._updateBrackets(), 50));
 		this._matchBrackets = this._editor.getOption(EditorOption.matchBrackets);
 
 		this._updateBracketsSoon.schedule();
 		this._register(editor.onDidChangeCursorPosition((e) => {
+		consoleObservableLogger.debug(`constructor(editor=${editor}): this._lastVersionId → ${this._lastVersionId}`);
 
 			if (this._matchBrackets === 'never') {
 				// Early exit if nothing needs to be done!
@@ -176,20 +192,26 @@ export class BracketMatchingController extends Disposable implements IEditorCont
 
 		this._register(editor.onDidFocusEditorWidget(() => {
 			this._updateBracketsSoon.schedule();
+			consoleObservableLogger.debug(`<<< Exiting constructor(editor=${editor})`);
 		}));
 	}
 
 	public jumpToBracket(): void {
 		if (!this._editor.hasModel()) {
+			consoleObservableLogger.debug('>>> Entering jumpToBracket()');
+			consoleObservableLogger.debug('<<< Exiting jumpToBracket()');
 			return;
 		}
 
 		const model = this._editor.getModel();
+		consoleObservableLogger.debug(`jumpToBracket(): model → ${model}`);
 		const newSelections = this._editor.getSelections().map(selection => {
 			const position = selection.getStartPosition();
+			consoleObservableLogger.debug(`jumpToBracket(): position → ${position}`);
 
 			// find matching brackets if position is on a bracket
 			const brackets = model.bracketPairs.matchBracket(position);
+			consoleObservableLogger.debug(`jumpToBracket(): brackets → ${brackets}`);
 			let newCursorPosition: Position | null = null;
 			if (brackets) {
 				if (brackets[0].containsPosition(position) && !brackets[1].containsPosition(position)) {
@@ -200,11 +222,13 @@ export class BracketMatchingController extends Disposable implements IEditorCont
 			} else {
 				// find the enclosing brackets if the position isn't on a matching bracket
 				const enclosingBrackets = model.bracketPairs.findEnclosingBrackets(position);
+				consoleObservableLogger.debug(`jumpToBracket(): enclosingBrackets → ${enclosingBrackets}`);
 				if (enclosingBrackets) {
 					newCursorPosition = enclosingBrackets[1].getStartPosition();
 				} else {
 					// no enclosing brackets, try the very first next bracket
 					const nextBracket = model.bracketPairs.findNextBracket(position);
+					consoleObservableLogger.debug(`jumpToBracket(): nextBracket → ${nextBracket}`);
 					if (nextBracket && nextBracket.range) {
 						newCursorPosition = nextBracket.range.getStartPosition();
 					}
@@ -214,6 +238,7 @@ export class BracketMatchingController extends Disposable implements IEditorCont
 			if (newCursorPosition) {
 				return new Selection(newCursorPosition.lineNumber, newCursorPosition.column, newCursorPosition.lineNumber, newCursorPosition.column);
 			}
+		consoleObservableLogger.debug(`jumpToBracket(): newSelections → ${newSelections}`);
 			return new Selection(position.lineNumber, position.column, position.lineNumber, position.column);
 		});
 
@@ -223,20 +248,26 @@ export class BracketMatchingController extends Disposable implements IEditorCont
 
 	public selectToBracket(selectBrackets: boolean): void {
 		if (!this._editor.hasModel()) {
+			consoleObservableLogger.debug(`>>> Entering selectToBracket(selectBrackets=${selectBrackets})`);
+			consoleObservableLogger.debug(`<<< Exiting selectToBracket(selectBrackets=${selectBrackets})`);
 			return;
 		}
 
 		const model = this._editor.getModel();
+		consoleObservableLogger.debug(`selectToBracket(selectBrackets=${selectBrackets}): model → ${model}`);
 		const newSelections: Selection[] = [];
 
 		this._editor.getSelections().forEach(selection => {
 			const position = selection.getStartPosition();
+			consoleObservableLogger.debug(`selectToBracket(selectBrackets=${selectBrackets}): position → ${position}`);
 			let brackets = model.bracketPairs.matchBracket(position);
+			consoleObservableLogger.debug(`selectToBracket(selectBrackets=${selectBrackets}): brackets → ${brackets}`);
 
 			if (!brackets) {
 				brackets = model.bracketPairs.findEnclosingBrackets(position);
 				if (!brackets) {
 					const nextBracket = model.bracketPairs.findNextBracket(position);
+					consoleObservableLogger.debug(`selectToBracket(selectBrackets=${selectBrackets}): nextBracket → ${nextBracket}`);
 					if (nextBracket && nextBracket.range) {
 						brackets = model.bracketPairs.matchBracket(nextBracket.range.getStartPosition());
 					}
@@ -272,14 +303,19 @@ export class BracketMatchingController extends Disposable implements IEditorCont
 	}
 	public removeBrackets(editSource?: string): void {
 		if (!this._editor.hasModel()) {
+			consoleObservableLogger.debug(`>>> Entering removeBrackets(editSource=${editSource})`);
+			consoleObservableLogger.debug(`<<< Exiting removeBrackets(editSource=${editSource})`);
 			return;
 		}
 
 		const model = this._editor.getModel();
+		consoleObservableLogger.debug(`removeBrackets(editSource=${editSource}): model → ${model}`);
 		this._editor.getSelections().forEach((selection) => {
 			const position = selection.getPosition();
+			consoleObservableLogger.debug(`removeBrackets(editSource=${editSource}): position → ${position}`);
 
 			let brackets = model.bracketPairs.matchBracket(position);
+			consoleObservableLogger.debug(`removeBrackets(editSource=${editSource}): brackets → ${brackets}`);
 			if (!brackets) {
 				brackets = model.bracketPairs.findEnclosingBrackets(position);
 			}
@@ -317,6 +353,8 @@ export class BracketMatchingController extends Disposable implements IEditorCont
 
 	private _updateBrackets(): void {
 		if (this._matchBrackets === 'never') {
+			consoleObservableLogger.debug('>>> Entering _updateBrackets()');
+			consoleObservableLogger.debug('<<< Exiting _updateBrackets()');
 			return;
 		}
 		this._recomputeBrackets();
@@ -336,13 +374,17 @@ export class BracketMatchingController extends Disposable implements IEditorCont
 
 	private _recomputeBrackets(): void {
 		if (!this._editor.hasModel() || !this._editor.hasWidgetFocus()) {
+			consoleObservableLogger.debug('>>> Entering _recomputeBrackets()');
 			// no model or no focus => no brackets!
 			this._lastBracketsData = [];
 			this._lastVersionId = 0;
+			consoleObservableLogger.debug(`_recomputeBrackets(): this._lastBracketsData → ${this._lastBracketsData}`);
+		consoleObservableLogger.debug(`_recomputeBrackets(): this._lastVersionId → ${this._lastVersionId}`);
 			return;
 		}
 
 		const selections = this._editor.getSelections();
+		consoleObservableLogger.debug(`_recomputeBrackets(): selections → ${selections}`);
 		if (selections.length > 100) {
 			// no bracket matching for high numbers of selections
 			this._lastBracketsData = [];
@@ -351,7 +393,9 @@ export class BracketMatchingController extends Disposable implements IEditorCont
 		}
 
 		const model = this._editor.getModel();
+		consoleObservableLogger.debug(`_recomputeBrackets(): model → ${model}`);
 		const versionId = model.getVersionId();
+		consoleObservableLogger.debug(`_recomputeBrackets(): versionId → ${versionId}`);
 		let previousData: BracketsData[] = [];
 		if (this._lastVersionId === versionId) {
 			// use the previous data only if the model is at the same version id
@@ -389,7 +433,9 @@ export class BracketMatchingController extends Disposable implements IEditorCont
 				newData[newDataLen++] = previousData[previousIndex];
 			} else {
 				let brackets = model.bracketPairs.matchBracket(position, 20 /* give at most 20ms to compute */);
+				consoleObservableLogger.debug(`_recomputeBrackets(): brackets → ${brackets}`);
 				let options = BracketMatchingController._DECORATION_OPTIONS_WITH_OVERVIEW_RULER;
+				consoleObservableLogger.debug(`_recomputeBrackets(): options → ${options}`);
 				if (!brackets && this._matchBrackets === 'always') {
 					brackets = model.bracketPairs.findEnclosingBrackets(position, 20 /* give at most 20ms to compute */);
 					options = BracketMatchingController._DECORATION_OPTIONS_WITHOUT_OVERVIEW_RULER;

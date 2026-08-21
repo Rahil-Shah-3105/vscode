@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -47,37 +48,45 @@ export abstract class AbstractEditorWithViewState<T extends object> extends Edit
 	}
 
 	protected override setEditorVisible(visible: boolean): void {
+	consoleObservableLogger.debug(`>>> Entering setEditorVisible(visible=${visible})`);
 
 		// Listen to close events to trigger `onWillCloseEditorInGroup`
 		this.groupListener.value = this.group.onWillCloseEditor(e => this.onWillCloseEditor(e));
 
 		super.setEditorVisible(visible);
+		consoleObservableLogger.debug(`<<< Exiting setEditorVisible(visible=${visible})`);
 	}
 
 	private onWillCloseEditor(e: IEditorCloseEvent): void {
 		const editor = e.editor;
 		if (editor === this.input) {
+			consoleObservableLogger.debug(`>>> Entering onWillCloseEditor(e=${e})`);
 			// React to editors closing to preserve or clear view state. This needs to happen
 			// in the `onWillCloseEditor` because at that time the editor has not yet
 			// been disposed and we can safely persist the view state.
 			this.updateEditorViewState(editor);
+			consoleObservableLogger.debug(`<<< Exiting onWillCloseEditor(e=${e})`);
 		}
 	}
 
 	override clearInput(): void {
+	consoleObservableLogger.debug('>>> Entering clearInput()');
 
 		// Preserve current input view state before clearing
 		this.updateEditorViewState(this.input);
 
 		super.clearInput();
+		consoleObservableLogger.debug('<<< Exiting clearInput()');
 	}
 
 	protected override saveState(): void {
+	consoleObservableLogger.debug('>>> Entering saveState()');
 
 		// Preserve current input view state before shutting down
 		this.updateEditorViewState(this.input);
 
 		super.saveState();
+		consoleObservableLogger.debug('<<< Exiting saveState()');
 	}
 
 	/**
@@ -87,15 +96,20 @@ export abstract class AbstractEditorWithViewState<T extends object> extends Edit
 	 * on close or shutdown.
 	 */
 	protected saveCurrentEditorViewState(): void {
+		consoleObservableLogger.debug('>>> Entering saveCurrentEditorViewState()');
 		this.updateEditorViewState(this.input);
+		consoleObservableLogger.debug('<<< Exiting saveCurrentEditorViewState()');
 	}
 
 	private updateEditorViewState(input: EditorInput | undefined): void {
 		if (!input || !this.tracksEditorViewState(input)) {
+			consoleObservableLogger.debug(`>>> Entering updateEditorViewState(input=${input})`);
+			consoleObservableLogger.debug(`<<< Exiting updateEditorViewState(input=${input})`);
 			return; // ensure we have an input to handle view state for
 		}
 
 		const resource = this.toEditorViewStateResource(input);
+		consoleObservableLogger.debug(`updateEditorViewState(input=${input}): resource → ${resource}`);
 		if (!resource) {
 			return; // we need a resource
 		}
@@ -137,6 +151,8 @@ export abstract class AbstractEditorWithViewState<T extends object> extends Edit
 
 		// new editor: check with workbench.editor.restoreViewState setting
 		if (context?.newInGroup) {
+			consoleObservableLogger.debug(`>>> Entering shouldRestoreEditorViewState(input=${input},context=${context})`);
+		consoleObservableLogger.debug(`<<< Exiting shouldRestoreEditorViewState(input=${input},context=${context})`);
 			return this.textResourceConfigurationService.getValue<boolean>(EditorResourceAccessor.getOriginalUri(input, { supportSideBySide: SideBySideEditor.PRIMARY }), 'workbench.editor.restoreViewState') !== false /* restore by default */;
 		}
 
@@ -147,11 +163,14 @@ export abstract class AbstractEditorWithViewState<T extends object> extends Edit
 	override getViewState(): T | undefined {
 		const input = this.input;
 		if (!input || !this.tracksEditorViewState(input)) {
+			consoleObservableLogger.debug('>>> Entering getViewState()');
+			consoleObservableLogger.debug('<<< Exiting getViewState()');
 			return; // need valid input for view state
 		}
 
 		const resource = this.toEditorViewStateResource(input);
 		if (!resource) {
+		consoleObservableLogger.debug(`getViewState(): resource → ${resource}`);
 			return; // need a resource for finding view state
 		}
 
@@ -160,7 +179,10 @@ export abstract class AbstractEditorWithViewState<T extends object> extends Edit
 
 	private saveEditorViewState(resource: URI): void {
 		const editorViewState = this.computeEditorViewState(resource);
+		consoleObservableLogger.debug(`saveEditorViewState(resource=${resource}): editorViewState → ${editorViewState}`);
 		if (!editorViewState) {
+			consoleObservableLogger.debug(`>>> Entering saveEditorViewState(resource=${resource})`);
+			consoleObservableLogger.debug(`<<< Exiting saveEditorViewState(resource=${resource})`);
 			return;
 		}
 
@@ -169,6 +191,8 @@ export abstract class AbstractEditorWithViewState<T extends object> extends Edit
 
 	protected loadEditorViewState(input: EditorInput | undefined, context?: IEditorOpenContext): T | undefined {
 		if (!input) {
+			consoleObservableLogger.debug(`>>> Entering loadEditorViewState(input=${input},context=${context})`);
+			consoleObservableLogger.debug(`<<< Exiting loadEditorViewState(input=${input},context=${context})`);
 			return undefined; // we need valid input
 		}
 
@@ -182,6 +206,7 @@ export abstract class AbstractEditorWithViewState<T extends object> extends Edit
 
 		const resource = this.toEditorViewStateResource(input);
 		if (!resource) {
+		consoleObservableLogger.debug(`loadEditorViewState(input=${input},context=${context}): resource → ${resource}`);
 			return; // need a resource for finding view state
 		}
 
@@ -189,11 +214,15 @@ export abstract class AbstractEditorWithViewState<T extends object> extends Edit
 	}
 
 	protected moveEditorViewState(source: URI, target: URI, comparer: IExtUri): void {
+		consoleObservableLogger.debug(`>>> Entering moveEditorViewState(source=${source},target=${target},comparer=${comparer})`);
+		consoleObservableLogger.debug(`<<< Exiting moveEditorViewState(source=${source},target=${target},comparer=${comparer})`);
 		return this.viewState.moveEditorState(source, target, comparer);
 	}
 
 	protected clearEditorViewState(resource: URI, group?: IEditorGroup): void {
+		consoleObservableLogger.debug(`>>> Entering clearEditorViewState(resource=${resource},group=${group})`);
 		this.viewState.clearEditorState(resource, group);
+		consoleObservableLogger.debug(`<<< Exiting clearEditorViewState(resource=${resource},group=${group})`);
 	}
 
 	//#region Subclasses should/could override based on needs
@@ -225,6 +254,8 @@ export abstract class AbstractEditorWithViewState<T extends object> extends Edit
 	 * from the resource at a later point, e.g. if backed by files.
 	 */
 	protected tracksDisposedEditorViewState(): boolean {
+		consoleObservableLogger.debug('>>> Entering tracksDisposedEditorViewState()');
+		consoleObservableLogger.debug('<<< Exiting tracksDisposedEditorViewState()');
 		return false;
 	}
 

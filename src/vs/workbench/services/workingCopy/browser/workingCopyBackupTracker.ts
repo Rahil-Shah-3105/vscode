@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -37,7 +38,10 @@ export class BrowserWorkingCopyBackupTracker extends WorkingCopyBackupTracker im
 		// shutdown if that is the case.
 
 		const modifiedWorkingCopies = this.workingCopyService.modifiedWorkingCopies;
+		consoleObservableLogger.debug(`onFinalBeforeShutdown(reason=${reason}): modifiedWorkingCopies → ${modifiedWorkingCopies}`);
 		if (!modifiedWorkingCopies.length) {
+			consoleObservableLogger.debug(`>>> Entering onFinalBeforeShutdown(reason=${reason})`);
+			consoleObservableLogger.debug(`<<< Exiting onFinalBeforeShutdown(reason=${reason})`);
 			return false; // nothing modified: no veto
 		}
 

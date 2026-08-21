@@ -65,9 +65,12 @@ export abstract class AbstractChatMLFetcher extends Disposable implements IChatM
 		protected readonly options: IConversationOptions,
 	) {
 		super();
+		pendingLoggedChatRequest.debug(`>>> Entering constructor(options=${options})`);
 	}
 
 	protected preparePostOptions(requestOptions: OptionalChatRequestParams): OptionalChatRequestParams {
+		pendingLoggedChatRequest.debug(`>>> Entering preparePostOptions(requestOptions=${requestOptions})`);
+		pendingLoggedChatRequest.debug(`<<< Exiting preparePostOptions(requestOptions=${requestOptions})`);
 		return {
 			temperature: this.options.temperature,
 			top_p: this.options.topP,
@@ -87,6 +90,7 @@ export abstract class AbstractChatMLFetcher extends Disposable implements IChatM
 			requestOptions: { ...opts.requestOptions, n: 1 }
 		}, token);
 		if (resp.type === ChatFetchResponseType.Success) {
+			pendingLoggedChatRequest.debug(`<<< Exiting fetchOne(opts=${opts},token=<redacted>)`);
 			return { ...resp, value: resp.value[0] };
 		}
 		return resp;
@@ -132,6 +136,7 @@ export class ChatMLFetcherImpl extends AbstractChatMLFetcher {
 		@IOTelService private readonly _otelService: IOTelService,
 	) {
 		super(options);
+		pendingLoggedChatRequest.debug(`>>> Entering constructor(_fetcherService=${_fetcherService},_telemetryService=${_telemetryService},_requestLogger=${_requestLogger},_logService=${_logService},_authenticationService=${_authenticationService},_interactionService=${_interactionService},_chatQuotaService=${_chatQuotaService},_capiClientService=${_capiClientService},options=${options},_configurationService=${_configurationService},_experimentationService=${_experimentationService},_powerService=${_powerService},_instantiationService=${_instantiationService},_webSocketManager=${_webSocketManager},_otelService=${_otelService})`);
 	}
 
 	/**
@@ -144,6 +149,8 @@ export class ChatMLFetcherImpl extends AbstractChatMLFetcher {
 			this._logService.debug(`[ChatWebSocketManager] Disabling WebSocket for request due to ${this._consecutiveWebSocketRetryFallbacks} consecutive WebSocket failures with successful HTTP fallback.`);
 			useWebSocket = false;
 			ignoreStatefulMarker = true;
+			pendingLoggedChatRequest.debug(`>>> Entering locationToIntent(location=${location})`);
+			pendingLoggedChatRequest.debug(`<<< Exiting locationToIntent(location=${location})`);
 		}
 		if (!telemetryProperties) {
 			telemetryProperties = {};
@@ -609,6 +616,7 @@ export class ChatMLFetcherImpl extends AbstractChatMLFetcher {
 							interactionType,
 						});
 						if (retryResult) {
+							pendingLoggedChatRequest.debug(`>>> Entering _retryAfterError(params=${params})`);
 							return retryResult;
 						}
 					}
@@ -754,11 +762,14 @@ export class ChatMLFetcherImpl extends AbstractChatMLFetcher {
 		let connectivityTestError: string | undefined = undefined;
 		let connectivityTestErrorGitHubRequestId: string | undefined = undefined;
 		for (const delay of delays) {
+			pendingLoggedChatRequest.debug(`>>> Entering _checkNetworkConnectivity(useFetcher=${useFetcher})`); const _start = Date.now();
 			this._logService.info(`Waiting ${delay}ms before pinging CAPI to check network connectivity...`);
 			await new Promise(resolve => setTimeout(resolve, delay));
 			try {
 				const isGHEnterprise = this._capiClientService.dotcomAPIURL !== 'https://api.github.com';
+				pendingLoggedChatRequest.debug(`_checkNetworkConnectivity(useFetcher=${useFetcher}): isGHEnterprise → ${isGHEnterprise}`);
 				const url = this._capiClientService.capiPingURL;
+				pendingLoggedChatRequest.debug(`_checkNetworkConnectivity(useFetcher=${useFetcher}): url → ${url}`);
 				const headers = await this._getAuthHeaders(isGHEnterprise, url);
 				const res = await this._fetcherService.fetch(url, {
 					headers,
@@ -766,6 +777,8 @@ export class ChatMLFetcherImpl extends AbstractChatMLFetcher {
 					callSite: 'capi-ping',
 				});
 				if (res.status >= 200 && res.status < 300) {
+					pendingLoggedChatRequest.debug(`_checkNetworkConnectivity(useFetcher=${useFetcher}): headers → ${headers}`);
+					pendingLoggedChatRequest.debug(`_checkNetworkConnectivity(useFetcher=${useFetcher}): res → ${res}`);
 					this._logService.info(`CAPI ping successful, proceeding with chat request retry...`);
 					return { retryRequest: true, connectivityTestError, connectivityTestErrorGitHubRequestId };
 				} else {
@@ -774,15 +787,19 @@ export class ChatMLFetcherImpl extends AbstractChatMLFetcher {
 					this._logService.info(`CAPI ping returned status ${res.status}, retrying ping...`);
 				}
 			} catch (err) {
+				pendingLoggedChatRequest.error(`Exception in _checkNetworkConnectivity(useFetcher=${useFetcher}): ${(err as Error).message}`, err);
 				connectivityTestError = collectSingleLineErrorMessage(err, true);
 				connectivityTestErrorGitHubRequestId = undefined; // no response headers yet
 				this._logService.info(`CAPI ping failed with error, retrying ping: ${connectivityTestError}`);
+				pendingLoggedChatRequest.debug(`_checkNetworkConnectivity(useFetcher=${useFetcher}): connectivityTestErrorGitHubRequestId → ${connectivityTestErrorGitHubRequestId}`);
 			}
 		}
+		pendingLoggedChatRequest.info(`_checkNetworkConnectivity(useFetcher=${useFetcher}): API call took ${Date.now() - _start} ms`);
 		return { retryRequest: false, connectivityTestError, connectivityTestErrorGitHubRequestId };
 	}
 
 	private async _getAuthHeaders(isGHEnterprise: boolean, url: string) {
+		pendingLoggedChatRequest.debug(`>>> Entering _getAuthHeaders(isGHEnterprise=${isGHEnterprise},url=${url})`);
 		const authHeaders: Record<string, string> = {};
 		if (isGHEnterprise) {
 			let token = '';
@@ -792,12 +809,14 @@ export class ChatMLFetcherImpl extends AbstractChatMLFetcher {
 				try {
 					token = (await this._authenticationService.getCopilotToken()).token;
 				} catch (_err) {
+					pendingLoggedChatRequest.error(`Exception in _getAuthHeaders(isGHEnterprise=${isGHEnterprise},url=${url}): ${(_err as Error).message}`, _err);
 					// Ignore error
 					token = '';
 				}
 			}
 			authHeaders['Authorization'] = `Bearer ${token}`;
 		}
+		pendingLoggedChatRequest.debug(`<<< Exiting _getAuthHeaders(isGHEnterprise=${isGHEnterprise},url=${url})`);
 		return authHeaders;
 	}
 
@@ -1421,7 +1440,11 @@ export class ChatMLFetcherImpl extends AbstractChatMLFetcher {
 			chatCompletions = new AsyncIterableObject<ChatCompletion>(async emitter => {
 				try {
 					for await (const completion of completions) {
+						pendingLoggedChatRequest.debug(`>>> Entering await(completions=${completions})`);
 						emitter.emitOne(completion);
+						pendingLoggedChatRequest.debug(`<<< Exiting await(completions=${completions})`);
+						pendingLoggedChatRequest.debug('>>> Entering await()');
+						pendingLoggedChatRequest.debug('<<< Exiting await()');
 					}
 				} catch (err) {
 					err.fetcherId = response.fetcher;
@@ -1606,8 +1629,10 @@ export class ChatMLFetcherImpl extends AbstractChatMLFetcher {
 		requestId: string
 	): Promise<ChatRequestFailed> {
 		const modelRequestIdObj = getRequestId(response.headers);
+		pendingLoggedChatRequest.debug(`_handleError(telemetryData=${telemetryData},response=${response},requestId=${requestId}): modelRequestIdObj → ${modelRequestIdObj}`);
 		requestId = modelRequestIdObj.headerRequestId || requestId;
 		modelRequestIdObj.headerRequestId = requestId;
+		pendingLoggedChatRequest.debug(`_handleError(telemetryData=${telemetryData},response=${response},requestId=${requestId}): modelRequestIdObj.headerRequestId → ${modelRequestIdObj.headerRequestId}`);
 
 		this._chatQuotaService.processQuotaHeaders(response.headers);
 
@@ -1616,6 +1641,7 @@ export class ChatMLFetcherImpl extends AbstractChatMLFetcher {
 		this._telemetryService.sendGHTelemetryEvent('request.shownWarning', telemetryData.properties, telemetryData.measurements);
 
 		const text = await response.text();
+		pendingLoggedChatRequest.debug(`_handleError(telemetryData=${telemetryData},response=${response},requestId=${requestId}): text → ${text}`);
 		let jsonData: Record<string, any> | undefined;
 		try {
 			jsonData = JSON.parse(text);
@@ -1629,6 +1655,7 @@ export class ChatMLFetcherImpl extends AbstractChatMLFetcher {
 		this._logService.error(reason);
 
 		if (400 <= response.status && response.status < 500) {
+		pendingLoggedChatRequest.debug(`>>> Entering _handleError(telemetryData=${telemetryData},response=${response},requestId=${requestId})`);
 
 			if (response.status === 400 && text.includes('off_topic')) {
 				return {
@@ -1680,20 +1707,24 @@ export class ChatMLFetcherImpl extends AbstractChatMLFetcher {
 				}
 
 				const retryAfter = response.headers.get('retry-after');
+				pendingLoggedChatRequest.debug(`_handleError(telemetryData=${telemetryData},response=${response},requestId=${requestId}): retryAfter → ${retryAfter}`);
 
 				const convertToDate = (retryAfterString: string | null): Date | undefined => {
+					pendingLoggedChatRequest.debug(`>>> Entering convertToDate(retryAfterString=${retryAfterString})`);
 					if (!retryAfterString) {
 						return undefined;
 					}
 
 					// Try treating it as a date
 					const retryAfterDate = new Date(retryAfterString);
+					pendingLoggedChatRequest.debug(`convertToDate(retryAfterString=${retryAfterString}): retryAfterDate → ${retryAfterDate}`);
 					if (!isNaN(retryAfterDate.getDate())) {
 						return retryAfterDate;
 					}
 
 					// It is not a date, try treating it as a duration from the current date
 					const retryAfterDuration = parseInt(retryAfterString, 10);
+					pendingLoggedChatRequest.debug(`convertToDate(retryAfterString=${retryAfterString}): retryAfterDuration → ${retryAfterDuration}`);
 					if (isNaN(retryAfterDuration)) {
 						return undefined;
 					}
@@ -1753,6 +1784,7 @@ export class ChatMLFetcherImpl extends AbstractChatMLFetcher {
 
 			if (response.status === 429) {
 				let rateLimitReason = text;
+				pendingLoggedChatRequest.debug(`_handleError(telemetryData=${telemetryData},response=${response},requestId=${requestId}): rateLimitReason → ${rateLimitReason}`);
 				rateLimitReason = jsonData?.message ?? jsonData?.code;
 
 				if (text.includes('extension_blocked') && jsonData?.code === 'extension_blocked' && jsonData?.type === 'rate_limit_error') {
@@ -1837,6 +1869,8 @@ export class ChatMLFetcherImpl extends AbstractChatMLFetcher {
 			failKind: ChatFailKind.Unknown,
 			reason: `Request Failed: ${response.status} ${text}`
 		};
+		pendingLoggedChatRequest.error(`Exception in _handleError(telemetryData=${telemetryData},response=${response},requestId=${requestId}): (no error binding)`);
+		pendingLoggedChatRequest.debug(`<<< Exiting _handleError(telemetryData=${telemetryData},response=${response},requestId=${requestId})`);
 	}
 
 	private async processSuccessfulResponse(
@@ -1951,16 +1985,22 @@ export class ChatMLFetcherImpl extends AbstractChatMLFetcher {
 	}
 
 	private filterImageMessages(messages: Raw.ChatMessage[]): boolean {
+		pendingLoggedChatRequest.debug(`>>> Entering filterImageMessages(messages=${messages})`);
+		pendingLoggedChatRequest.debug(`<<< Exiting filterImageMessages(messages=${messages})`);
 		return messages?.some(m => Array.isArray(m.content) ? m.content.some(c => 'imageUrl' in c) : false);
 	}
 
 	private isRepetitive(chatCompletion: ChatCompletion, telemetryProperties?: TelemetryProperties) {
+		pendingLoggedChatRequest.debug(`>>> Entering isRepetitive(chatCompletion=${chatCompletion},telemetryProperties=${telemetryProperties})`);
 		const lineRepetitionStats = calculateLineRepetitionStats(getTextPart(chatCompletion.message.content));
 		const hasRepetition = isRepetitive(chatCompletion.tokens);
+		pendingLoggedChatRequest.debug(`isRepetitive(chatCompletion=${chatCompletion},telemetryProperties=${telemetryProperties}): hasRepetition → ${hasRepetition}`);
 		if (hasRepetition) {
 			const telemetryData = TelemetryData.createAndMarkAsIssued();
+			pendingLoggedChatRequest.debug(`isRepetitive(chatCompletion=${chatCompletion},telemetryProperties=${telemetryProperties}): telemetryData → ${telemetryData}`);
 			telemetryData.extendWithRequestId(chatCompletion.requestId);
 			const extended = telemetryData.extendedBy(telemetryProperties);
+			pendingLoggedChatRequest.debug(`isRepetitive(chatCompletion=${chatCompletion},telemetryProperties=${telemetryProperties}): extended → ${extended}`);
 			this._telemetryService.sendEnhancedGHTelemetryEvent('conversation.repetition.detected', extended.properties, extended.measurements);
 		}
 		if (lineRepetitionStats.numberOfRepetitions >= 10) {
@@ -1984,6 +2024,7 @@ export class ChatMLFetcherImpl extends AbstractChatMLFetcher {
 				totalLines: lineRepetitionStats.totalLines
 			});
 		}
+		pendingLoggedChatRequest.debug(`<<< Exiting isRepetitive(chatCompletion=${chatCompletion},telemetryProperties=${telemetryProperties})`);
 		return hasRepetition;
 	}
 
@@ -2009,9 +2050,12 @@ export class ChatMLFetcherImpl extends AbstractChatMLFetcher {
 	): void {
 		// Reconstruct the text content from deltas (filter out null, undefined, and empty text values)
 		const textContent = deltas.filter(delta => delta.text?.length > 0).map(delta => delta.text).join('');
+		pendingLoggedChatRequest.debug(`checkRepetitionInDeltas(deltas=${deltas},requestId=${requestId},telemetryProperties=${telemetryProperties}): textContent → ${textContent}`);
 
 		// Early exit if no content
 		if (!textContent || textContent.trim().length === 0) {
+			pendingLoggedChatRequest.debug(`>>> Entering checkRepetitionInDeltas(deltas=${deltas},requestId=${requestId},telemetryProperties=${telemetryProperties})`);
+			pendingLoggedChatRequest.debug(`<<< Exiting checkRepetitionInDeltas(deltas=${deltas},requestId=${requestId},telemetryProperties=${telemetryProperties})`);
 			return;
 		}
 
@@ -2022,14 +2066,18 @@ export class ChatMLFetcherImpl extends AbstractChatMLFetcher {
 
 		// Check for line repetition
 		const lineRepetitionStats = calculateLineRepetitionStats(textContent);
+		pendingLoggedChatRequest.debug(`checkRepetitionInDeltas(deltas=${deltas},requestId=${requestId},telemetryProperties=${telemetryProperties}): lineRepetitionStats → ${lineRepetitionStats}`);
 
 		// Check for token-level repetition
 		const hasRepetition = isRepetitive(tokens);
+		pendingLoggedChatRequest.debug(`checkRepetitionInDeltas(deltas=${deltas},requestId=${requestId},telemetryProperties=${telemetryProperties}): hasRepetition → ${hasRepetition}`);
 
 		// Send telemetry if repetition is detected
 		if (hasRepetition) {
 			const telemetryData = TelemetryData.createAndMarkAsIssued();
+			pendingLoggedChatRequest.debug(`checkRepetitionInDeltas(deltas=${deltas},requestId=${requestId},telemetryProperties=${telemetryProperties}): telemetryData → ${telemetryData}`);
 			const extended = telemetryData.extendedBy(telemetryProperties);
+			pendingLoggedChatRequest.debug(`checkRepetitionInDeltas(deltas=${deltas},requestId=${requestId},telemetryProperties=${telemetryProperties}): extended → ${extended}`);
 			// Note: For cancelled requests, we don't have a full RequestId object,
 			// so we can't use extendWithRequestId like the non-cancelled path does.
 			// This means enhanced telemetry for cancelled requests won't include
@@ -2066,12 +2114,15 @@ export class ChatMLFetcherImpl extends AbstractChatMLFetcher {
 			requestId: requestId,
 			serverRequestId: undefined,
 		};
+		pendingLoggedChatRequest.debug(`<<< Exiting processCanceledResponse(response=${response},requestId=${requestId},streamRecorder=${streamRecorder},telemetryProperties=${telemetryProperties})`);
 	}
 
 	private processFailedResponse(response: ChatRequestFailed, requestId: string, isAuto: boolean): ChatFetchError {
 		const serverRequestId = response.modelRequestId?.gitHubRequestId;
 		const reason = response.reason;
 		if (response.failKind === ChatFailKind.RateLimited) {
+			pendingLoggedChatRequest.debug(`>>> Entering processFailedResponse(response=${response},requestId=${requestId},isAuto=${isAuto})`);
+			pendingLoggedChatRequest.debug(`<<< Exiting processFailedResponse(response=${response},requestId=${requestId},isAuto=${isAuto})`);
 			return { type: ChatFetchResponseType.RateLimited, reason, requestId, serverRequestId, retryAfter: response.data?.retryAfter, rateLimitKey: (response.data?.rateLimitKey || ''), isAuto, capiError: response.data?.capiError };
 		}
 		if (response.failKind === ChatFailKind.QuotaExceeded) {
@@ -2097,6 +2148,7 @@ export class ChatMLFetcherImpl extends AbstractChatMLFetcher {
 		}
 		if (response.failKind === ChatFailKind.ExtensionBlocked) {
 			const retryAfter = typeof response.data?.retryAfter === 'number' ? response.data.retryAfter : 300;
+			pendingLoggedChatRequest.debug(`processFailedResponse(response=${response},requestId=${requestId},isAuto=${isAuto}): retryAfter → ${retryAfter}`);
 			return { type: ChatFetchResponseType.ExtensionBlocked, reason, requestId, retryAfter, learnMoreLink: response.data?.learnMoreLink ?? '', serverRequestId };
 		}
 		if (response.failKind === ChatFailKind.NotFound) {
@@ -2111,11 +2163,15 @@ export class ChatMLFetcherImpl extends AbstractChatMLFetcher {
 
 	private processError(err: unknown, requestId: string, gitHubRequestId: string | undefined, usernameToScrub: string | undefined, isAuto: boolean): ChatFetchError {
 		const capiWebSocketError = (err as any)?.capiWebSocketError as CAPIWebSocketErrorEvent | undefined;
+		pendingLoggedChatRequest.debug(`processError(err=${err},requestId=${requestId},gitHubRequestId=${gitHubRequestId},usernameToScrub=${usernameToScrub},isAuto=${isAuto}): capiWebSocketError → ${capiWebSocketError}`);
 		if (capiWebSocketError) {
+			pendingLoggedChatRequest.debug(`>>> Entering processError(err=${err},requestId=${requestId},gitHubRequestId=${gitHubRequestId},usernameToScrub=${usernameToScrub},isAuto=${isAuto})`);
+			pendingLoggedChatRequest.debug(`<<< Exiting processError(err=${err},requestId=${requestId},gitHubRequestId=${gitHubRequestId},usernameToScrub=${usernameToScrub},isAuto=${isAuto})`);
 			return this._handleWebSocketError(capiWebSocketError, requestId, gitHubRequestId, isAuto);
 		}
 
 		const fetcher = this._fetcherService;
+		pendingLoggedChatRequest.debug(`processError(err=${err},requestId=${requestId},gitHubRequestId=${gitHubRequestId},usernameToScrub=${usernameToScrub},isAuto=${isAuto}): fetcher → ${fetcher}`);
 		// If we cancelled a network request, we don't want to log an error
 		if (fetcher.isAbortError(err)) {
 			return {
@@ -2147,8 +2203,11 @@ export class ChatMLFetcherImpl extends AbstractChatMLFetcher {
 		this._logService.error(ErrorUtils.fromUnknown(err), `Error on conversation request`);
 		this._telemetryService.sendGHTelemetryException(err, 'Error on conversation request');
 		const userMessage = fetcher.getUserMessageForFetcherError(err);
+		pendingLoggedChatRequest.debug(`processError(err=${err},requestId=${requestId},gitHubRequestId=${gitHubRequestId},usernameToScrub=${usernameToScrub},isAuto=${isAuto}): userMessage → ${userMessage}`);
 		const errorDetail = collectSingleLineErrorMessage(err, true);
+		pendingLoggedChatRequest.debug(`processError(err=${err},requestId=${requestId},gitHubRequestId=${gitHubRequestId},usernameToScrub=${usernameToScrub},isAuto=${isAuto}): errorDetail → ${errorDetail}`);
 		const scrubbedErrorDetail = this.scrubErrorDetail(errorDetail, usernameToScrub);
+		pendingLoggedChatRequest.debug(`processError(err=${err},requestId=${requestId},gitHubRequestId=${gitHubRequestId},usernameToScrub=${usernameToScrub},isAuto=${isAuto}): scrubbedErrorDetail → ${scrubbedErrorDetail}`);
 		if (fetcher.isInternetDisconnectedError(err)) {
 			return {
 				type: ChatFetchResponseType.NetworkError,
@@ -2168,6 +2227,7 @@ export class ChatMLFetcherImpl extends AbstractChatMLFetcher {
 				...(isNetworkProcessCrash ? { isNetworkProcessCrash: true } : {}),
 			};
 		} else {
+			pendingLoggedChatRequest.debug(`processError(err=${err},requestId=${requestId},gitHubRequestId=${gitHubRequestId},usernameToScrub=${usernameToScrub},isAuto=${isAuto}): isNetworkProcessCrash → ${isNetworkProcessCrash}`);
 			return {
 				type: ChatFetchResponseType.Failed,
 				reason: 'Error on conversation request. Check the log for more details.',
@@ -2182,10 +2242,12 @@ export class ChatMLFetcherImpl extends AbstractChatMLFetcher {
 		const { code, message } = event.error;
 		const capiError = { code, message };
 		const codePrefix = code.split(':')[0];
+		pendingLoggedChatRequest.debug(`_handleWebSocketCAPIError(event=${event},modelRequestId=${modelRequestId}): codePrefix → ${codePrefix}`);
 
 		this._logService.error(`WebSocket CAPI error: ${message} (${code})`);
 
 		if (codePrefix === 'rate_limited' || codePrefix === 'user_model_rate_limited' || codePrefix === 'user_global_rate_limited' || codePrefix === 'integration_rate_limited' || codePrefix === 'model_overloaded' || codePrefix === 'agent_mode_limit_exceeded') {
+			pendingLoggedChatRequest.debug(`>>> Entering _handleWebSocketCAPIError(event=${event},modelRequestId=${modelRequestId})`);
 			return {
 				type: FetchResponseKind.Failed,
 				modelRequestId,
@@ -2263,8 +2325,11 @@ export class ChatMLFetcherImpl extends AbstractChatMLFetcher {
 		const { code, message } = event.error;
 		const capiError = { code, message };
 		const codePrefix = code.split(':')[0];
+		pendingLoggedChatRequest.debug(`_handleWebSocketError(event=${event},requestId=${requestId},serverRequestId=${serverRequestId},isAuto=${isAuto}): codePrefix → ${codePrefix}`);
 
 		if (codePrefix === 'rate_limited' || codePrefix === 'user_model_rate_limited' || codePrefix === 'user_global_rate_limited' || codePrefix === 'integration_rate_limited' || codePrefix === 'model_overloaded' || codePrefix === 'agent_mode_limit_exceeded') {
+			pendingLoggedChatRequest.debug(`>>> Entering _handleWebSocketError(event=${event},requestId=${requestId},serverRequestId=${serverRequestId},isAuto=${isAuto})`);
+			pendingLoggedChatRequest.debug(`<<< Exiting _handleWebSocketError(event=${event},requestId=${requestId},serverRequestId=${serverRequestId},isAuto=${isAuto})`);
 			return { type: ChatFetchResponseType.RateLimited, reason: message, requestId, serverRequestId, retryAfter: undefined, rateLimitKey: '', isAuto, capiError };
 		}
 		if (codePrefix === 'quota_exceeded' || codePrefix === 'free_quota_exceeded' || codePrefix === 'overage_limit_reached' || codePrefix === 'billing_not_configured' || codePrefix === 'additional_spend_limit_reached') {
@@ -2285,10 +2350,13 @@ export class ChatMLFetcherImpl extends AbstractChatMLFetcher {
 	}
 
 	private scrubErrorDetail(errorDetail: string, usernameToScrub: string | undefined) {
+		pendingLoggedChatRequest.debug(`>>> Entering scrubErrorDetail(errorDetail=${errorDetail},usernameToScrub=${usernameToScrub})`);
 		if (usernameToScrub) {
 			const regex = new RegExp(escapeRegExpCharacters(usernameToScrub), 'ig');
+			pendingLoggedChatRequest.debug(`scrubErrorDetail(errorDetail=${errorDetail},usernameToScrub=${usernameToScrub}): regex → ${regex}`);
 			errorDetail = errorDetail.replaceAll(regex, '<login>');
 		}
+		pendingLoggedChatRequest.debug(`scrubErrorDetail(errorDetail=${errorDetail},usernameToScrub=${usernameToScrub}): errorDetail → ${errorDetail}`);
 		return errorDetail.replaceAll(/(?<=logged in as )(?!<login>)[^\s]+/ig, '!<login>!'); // marking fallback with !
 	}
 }
@@ -2322,10 +2390,14 @@ function isValidChatPayload(messages: Raw.ChatMessage[], postOptions: OptionalCh
 }
 
 function asUnexpected(reason: string) {
+	pendingLoggedChatRequest.debug(`>>> Entering asUnexpected(reason=${reason})`);
+	pendingLoggedChatRequest.debug(`<<< Exiting asUnexpected(reason=${reason})`);
 	return `Prompt failed validation with the reason: ${reason}. Please file an issue.`;
 }
 
 export function createTelemetryData(chatEndpointInfo: IChatEndpoint, location: ChatLocation, headerRequestId: string) {
+	pendingLoggedChatRequest.debug(`>>> Entering createTelemetryData(chatEndpointInfo=${chatEndpointInfo},location=${location},headerRequestId=${headerRequestId})`);
+	pendingLoggedChatRequest.debug(`<<< Exiting createTelemetryData(chatEndpointInfo=${chatEndpointInfo},location=${location},headerRequestId=${headerRequestId})`);
 	return TelemetryData.createAndMarkAsIssued({
 		endpoint: 'completions',
 		engineName: 'chat',
@@ -2386,6 +2458,7 @@ function pickCacheRelevantRequestOptions(body: IEndpointBody): Record<string, un
 		'service_tier', 'metadata', 'verbosity', 'snippy', 'state', 'intent', 'intent_threshold',
 		'include',
 	] as const) {
+		pendingLoggedChatRequest.debug(`>>> Entering pickCacheRelevantRequestOptions(body=${body})`);
 		const value = (body as Record<string, unknown>)[key];
 		if (value !== undefined) {
 			out[key] = value;
@@ -2403,23 +2476,30 @@ function pickCacheRelevantRequestOptions(body: IEndpointBody): Record<string, un
 function pickRequestShapeMetadata(body: IEndpointBody): Record<string, unknown> | undefined {
 	const out: Record<string, unknown> = {};
 	if (Array.isArray(body.input)) {
+		pendingLoggedChatRequest.debug(`>>> Entering pickRequestShapeMetadata(body=${body})`);
 		out.api = 'responses';
 		out.inputItemCount = body.input.length;
+		pendingLoggedChatRequest.debug(`pickRequestShapeMetadata(body=${body}): out.api → ${out.api}`);
 		out.inputItemTypes = body.input.map(item => {
 			if (item && typeof item === 'object') {
+				pendingLoggedChatRequest.debug(`pickRequestShapeMetadata(body=${body}): out.inputItemCount → ${out.inputItemCount}`);
 				const type = (item as Record<string, unknown>).type;
+				pendingLoggedChatRequest.debug(`pickRequestShapeMetadata(body=${body}): type → ${type}`);
 				if (typeof type === 'string') {
 					return type;
 				}
 			}
 			return 'unknown';
+		pendingLoggedChatRequest.debug(`<<< Exiting pickRequestShapeMetadata(body=${body})`);
 		});
 	} else if (Array.isArray(body.messages)) {
 		out.api = 'messages';
 		out.messageCount = body.messages.length;
+		pendingLoggedChatRequest.debug(`pickRequestShapeMetadata(body=${body}): out.messageCount → ${out.messageCount}`);
 	}
 	if (typeof body.previous_response_id === 'string') {
 		out.hasPreviousResponseId = true;
+		pendingLoggedChatRequest.debug(`pickRequestShapeMetadata(body=${body}): out.hasPreviousResponseId → ${out.hasPreviousResponseId}`);
 	}
 	return Object.keys(out).length > 0 ? out : undefined;
 }

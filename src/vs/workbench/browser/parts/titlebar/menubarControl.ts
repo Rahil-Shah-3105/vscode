@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import './media/menubarControl.css';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { localize, localize2 } from '../../../../nls.js';
 import { IMenuService, MenuId, IMenu, SubmenuItemAction, registerAction2, Action2, MenuItemAction } from '../../../../platform/actions/common/actions.js';
 import { MenuBarVisibility, IWindowOpenable, getMenuBarVisibility, MenuSettings, hasNativeMenu } from '../../../../platform/window/common/window.js';
@@ -88,6 +89,7 @@ export abstract class MenubarControl extends Disposable {
 		protected readonly hostService: IHostService,
 		protected readonly commandService: ICommandService
 	) {
+	consoleObservableLogger.debug(`>>> Entering constructor(menuService=${menuService},workspacesService=${workspacesService},contextKeyService=${contextKeyService},keybindingService=${keybindingService},configurationService=${configurationService},labelService=${labelService},updateService=${updateService},storageService=${storageService},notificationService=${notificationService},preferencesService=${preferencesService},environmentService=${environmentService},accessibilityService=${accessibilityService},hostService=${hostService},commandService=${commandService})`);
 
 		super();
 
@@ -104,6 +106,7 @@ export abstract class MenubarControl extends Disposable {
 	protected abstract doUpdateMenubar(firstTime: boolean): void;
 
 	protected registerListeners(): void {
+		consoleObservableLogger.debug('>>> Entering registerListeners()');
 		// Listen for window focus changes
 		this._register(this.hostService.onDidChangeFocus(e => this.onDidChangeWindowFocus(e)));
 
@@ -124,30 +127,40 @@ export abstract class MenubarControl extends Disposable {
 
 		// Listen for changes on the main menu
 		this._register(this.mainMenu.onDidChange(() => { this.setupMainMenu(); this.doUpdateMenubar(true); }));
+		consoleObservableLogger.debug('<<< Exiting registerListeners()');
+		consoleObservableLogger.debug(`>>> Entering doUpdateMenubar(firstTime=${firstTime})`);
+		consoleObservableLogger.debug(`doUpdateMenubar(firstTime=${firstTime}): this.pendingFirstTimeUpdate → ${this.pendingFirstTimeUpdate}`);
 	}
 
 	protected setupMainMenu(): void {
 		this.mainMenuDisposables.clear();
 		this.menus = {};
 		this.topLevelTitles = {};
+		consoleObservableLogger.debug(`setupMainMenu(): this.menus → ${this.menus}`);
 
 		const [, mainMenuActions] = this.mainMenu.getActions()[0];
+		consoleObservableLogger.debug(`setupMainMenu(): this.topLevelTitles → ${this.topLevelTitles}`);
+		consoleObservableLogger.debug('>>> Entering setupMainMenu()');
 		for (const mainMenuAction of mainMenuActions) {
 			if (mainMenuAction instanceof SubmenuItemAction && typeof mainMenuAction.item.title !== 'string') {
 				this.menus[mainMenuAction.item.title.original] = this.mainMenuDisposables.add(this.menuService.createMenu(mainMenuAction.item.submenu, this.contextKeyService, { emitEventsForSubmenuChanges: true }));
 				this.topLevelTitles[mainMenuAction.item.title.original] = mainMenuAction.item.title.mnemonicTitle ?? mainMenuAction.item.title.value;
+				consoleObservableLogger.debug('<<< Exiting setupMainMenu()');
 			}
 		}
 	}
 
 	protected updateMenubar(): void {
+		consoleObservableLogger.debug('>>> Entering updateMenubar()');
 		this.menuUpdater.schedule();
+		consoleObservableLogger.debug('<<< Exiting updateMenubar()');
 	}
 
 	protected calculateActionLabel(action: { id: string; label: string }): string {
 		const label = action.label;
 		switch (action.id) {
 			default:
+			consoleObservableLogger.debug(`<<< Exiting calculateActionLabel(action=${action})`);
 				break;
 		}
 
@@ -155,21 +168,28 @@ export abstract class MenubarControl extends Disposable {
 	}
 
 	protected onUpdateStateChange(): void {
+		consoleObservableLogger.debug('>>> Entering onUpdateStateChange()');
 		this.updateMenubar();
+		consoleObservableLogger.debug('<<< Exiting onUpdateStateChange()');
 	}
 
 	protected onUpdateKeybindings(): void {
+		consoleObservableLogger.debug('>>> Entering onUpdateKeybindings()');
 		this.updateMenubar();
+		consoleObservableLogger.debug('<<< Exiting onUpdateKeybindings()');
 	}
 
 	protected getOpenRecentActions(): (Separator | IOpenRecentAction)[] {
 		if (!this.recentlyOpened) {
+			consoleObservableLogger.debug('>>> Entering getOpenRecentActions()');
+			consoleObservableLogger.debug('<<< Exiting getOpenRecentActions()');
 			return [];
 		}
 
 		const { workspaces, files } = this.recentlyOpened;
 
 		const result = [];
+		consoleObservableLogger.debug(`getOpenRecentActions(): result → ${result}`);
 
 		if (workspaces.length > 0) {
 			for (let i = 0; i < MenubarControl.MAX_MENU_RECENT_ENTRIES && i < workspaces.length; i++) {
@@ -193,12 +213,16 @@ export abstract class MenubarControl extends Disposable {
 	protected onDidChangeWindowFocus(hasFocus: boolean): void {
 		// When we regain focus, update the recent menu items
 		if (hasFocus) {
+			consoleObservableLogger.debug(`>>> Entering onDidChangeWindowFocus(hasFocus=${hasFocus})`);
 			this.onDidChangeRecentlyOpened();
+			consoleObservableLogger.debug(`<<< Exiting onDidChangeWindowFocus(hasFocus=${hasFocus})`);
 		}
 	}
 
 	private onConfigurationUpdated(event: IConfigurationChangeEvent): void {
 		if (this.keys.some(key => event.affectsConfiguration(key))) {
+			consoleObservableLogger.debug(`>>> Entering onConfigurationUpdated(event=${event})`);
+			consoleObservableLogger.debug(`<<< Exiting onConfigurationUpdated(event=${event})`);
 			this.updateMenubar();
 		}
 
@@ -221,10 +245,12 @@ export abstract class MenubarControl extends Disposable {
 
 		// Do not update recently opened when the menubar is hidden #108712
 		if (!this.menubarHidden) {
+			consoleObservableLogger.debug('>>> Entering onDidChangeRecentlyOpened()');
 			this.workspacesService.getRecentlyOpened().then(recentlyOpened => {
 				this.recentlyOpened = recentlyOpened;
 				this.updateMenubar();
 			});
+			consoleObservableLogger.debug('<<< Exiting onDidChangeRecentlyOpened()');
 		}
 	}
 
@@ -237,9 +263,11 @@ export abstract class MenubarControl extends Disposable {
 		const remoteAuthority = recent.remoteAuthority;
 
 		if (isRecentFolder(recent)) {
+			consoleObservableLogger.debug(`>>> Entering createOpenRecentMenuAction(recent=${recent})`);
 			uri = recent.folderUri;
 			label = recent.label || this.labelService.getWorkspaceLabel(uri, { verbose: Verbosity.LONG });
 			commandId = 'openRecentFolder';
+			consoleObservableLogger.debug(`<<< Exiting createOpenRecentMenuAction(recent=${recent})`);
 			openable = { folderUri: uri };
 		} else if (isRecentWorkspace(recent)) {
 			uri = recent.workspace.configPath;
@@ -257,6 +285,7 @@ export abstract class MenubarControl extends Disposable {
 			id: commandId, label: unmnemonicLabel(truncateMiddle(label, MenubarControl.MAX_MENU_RECENT_LABEL_LENGTH)), run: (browserEvent: KeyboardEvent) => {
 				const openInNewWindow = browserEvent && ((!isMacintosh && (browserEvent.ctrlKey || browserEvent.shiftKey)) || (isMacintosh && (browserEvent.metaKey || browserEvent.altKey)));
 
+				consoleObservableLogger.debug('<<< Exiting run()');
 				return this.hostService.openWindow([openable], {
 					forceNewWindow: !!openInNewWindow,
 					remoteAuthority: remoteAuthority || null // local window if remoteAuthority is not set or can not be deducted from the openable
@@ -269,21 +298,27 @@ export abstract class MenubarControl extends Disposable {
 
 	private notifyUserOfCustomMenubarAccessibility(): void {
 		if (isWeb || isMacintosh) {
+			consoleObservableLogger.debug('>>> Entering notifyUserOfCustomMenubarAccessibility()');
+			consoleObservableLogger.debug('<<< Exiting notifyUserOfCustomMenubarAccessibility()');
 			return;
 		}
 
 		const hasBeenNotified = this.storageService.getBoolean('menubar/accessibleMenubarNotified', StorageScope.APPLICATION, false);
+		consoleObservableLogger.debug(`notifyUserOfCustomMenubarAccessibility(): hasBeenNotified → ${hasBeenNotified}`);
 		const usingCustomMenubar = !hasNativeMenu(this.configurationService);
+		consoleObservableLogger.debug(`notifyUserOfCustomMenubarAccessibility(): usingCustomMenubar → ${usingCustomMenubar}`);
 
 		if (hasBeenNotified || usingCustomMenubar || !this.accessibilityService.isScreenReaderOptimized()) {
 			return;
 		}
 
 		const message = localize('menubar.customTitlebarAccessibilityNotification', "Accessibility support is enabled for you. For the most accessible experience, we recommend the custom menu style.");
+		consoleObservableLogger.debug(`notifyUserOfCustomMenubarAccessibility(): message → ${message}`);
 		this.notificationService.prompt(Severity.Info, message, [
 			{
 				label: localize('goToSetting', "Open Settings"),
 				run: () => {
+					consoleObservableLogger.debug('>>> Entering run()');
 					return this.preferencesService.openUserSettings({ query: MenuSettings.MenuStyle });
 				}
 			}
@@ -297,8 +332,10 @@ export abstract class MenubarControl extends Disposable {
 let focusMenuBarEmitter: Emitter<void> | undefined = undefined;
 function enableFocusMenuBarAction(): Emitter<void> {
 	if (!focusMenuBarEmitter) {
+		consoleObservableLogger.debug('>>> Entering enableFocusMenuBarAction()');
 		focusMenuBarEmitter = new Emitter<void>();
 
+		consoleObservableLogger.debug(`enableFocusMenuBarAction(): focusMenuBarEmitter → ${focusMenuBarEmitter}`);
 		registerAction2(class extends Action2 {
 			constructor() {
 				super({
@@ -311,9 +348,11 @@ function enableFocusMenuBarAction(): Emitter<void> {
 					},
 					f1: true
 				});
+				consoleObservableLogger.debug('<<< Exiting constructor()');
 			}
 
 			async run(): Promise<void> {
+				consoleObservableLogger.debug('>>> Entering run()');
 				focusMenuBarEmitter?.fire();
 			}
 		});
@@ -366,11 +405,13 @@ export class CustomMenubarControl extends MenubarControl {
 			this.recentlyOpened = recentlyOpened;
 		});
 
+		consoleObservableLogger.debug(`constructor(menuService=${menuService},workspacesService=${workspacesService},contextKeyService=${contextKeyService},keybindingService=${keybindingService},configurationService=${configurationService},labelService=${labelService},updateService=${updateService},storageService=${storageService},notificationService=${notificationService},preferencesService=${preferencesService},environmentService=${environmentService},accessibilityService=${accessibilityService},telemetryService=${telemetryService},hostService=${hostService},commandService=${commandService}): this.recentlyOpened → ${this.recentlyOpened}`);
 		this.registerListeners();
 	}
 
 	protected doUpdateMenubar(firstTime: boolean): void {
 		if (!this.focusInsideMenubar) {
+			consoleObservableLogger.debug(`>>> Entering doUpdateMenubar(firstTime=${firstTime})`);
 			this.setupCustomMenubar(firstTime);
 		}
 
@@ -421,6 +462,7 @@ export class CustomMenubarControl extends MenubarControl {
 				});
 
 			default:
+				consoleObservableLogger.debug('<<< Exiting getUpdateAction()');
 				return null;
 		}
 	}
@@ -449,6 +491,7 @@ export class CustomMenubarControl extends MenubarControl {
 			case 'workbench.action.showAboutDialog':
 				if (!isMacintosh && !isWeb) {
 					const updateAction = this.getUpdateAction();
+					consoleObservableLogger.debug(`insertActionsBefore(nextAction=${nextAction},target=${target}): updateAction → ${updateAction}`);
 					if (updateAction) {
 						updateAction.label = mnemonicMenuLabel(updateAction.label);
 						target.push(updateAction);
@@ -459,6 +502,7 @@ export class CustomMenubarControl extends MenubarControl {
 				break;
 
 			default:
+				consoleObservableLogger.debug(`<<< Exiting insertActionsBefore(nextAction=${nextAction},target=${target})`);
 				break;
 		}
 	}
@@ -488,12 +532,16 @@ export class CustomMenubarControl extends MenubarControl {
 	}
 
 	private onDidVisibilityChange(visible: boolean): void {
+		consoleObservableLogger.debug(`>>> Entering onDidVisibilityChange(visible=${visible})`);
 		this.visible = visible;
 		this.onDidChangeRecentlyOpened();
+		consoleObservableLogger.debug(`onDidVisibilityChange(visible=${visible}): this.visible → ${this.visible}`);
 		this._onVisibilityChange.fire(visible);
 	}
 
 	private toActionsArray(menu: IMenu): IAction[] {
+		consoleObservableLogger.debug(`>>> Entering toActionsArray(menu=${menu})`);
+		consoleObservableLogger.debug(`<<< Exiting toActionsArray(menu=${menu})`);
 		return getFlatContextMenuActions(menu.getActions({ shouldForwardArgs: true }));
 	}
 
@@ -502,6 +550,8 @@ export class CustomMenubarControl extends MenubarControl {
 	private setupCustomMenubar(firstTime: boolean): void {
 		// If there is no container, we cannot setup the menubar
 		if (!this.container) {
+			consoleObservableLogger.debug(`>>> Entering setupCustomMenubar(firstTime=${firstTime})`);
+			consoleObservableLogger.debug(`<<< Exiting setupCustomMenubar(firstTime=${firstTime})`);
 			return;
 		}
 
@@ -527,6 +577,7 @@ export class CustomMenubarControl extends MenubarControl {
 						this.setupCustomMenubar(true);
 						this.pendingFirstTimeUpdate = false;
 					} else {
+						consoleObservableLogger.debug(`setupCustomMenubar(firstTime=${firstTime}): this.pendingFirstTimeUpdate → ${this.pendingFirstTimeUpdate}`);
 						this.updateMenubar();
 					}
 
@@ -534,6 +585,7 @@ export class CustomMenubarControl extends MenubarControl {
 				}
 			}));
 
+			consoleObservableLogger.debug(`setupCustomMenubar(firstTime=${firstTime}): this.focusInsideMenubar → ${this.focusInsideMenubar}`);
 			this.reinstallDisposables.add(this.menubar.onVisibilityChange(e => this.onDidVisibilityChange(e)));
 
 			// Before we focus the menubar, stop updates to it so that focus-related context keys will work
@@ -555,6 +607,7 @@ export class CustomMenubarControl extends MenubarControl {
 
 		// Update the menu actions
 		const updateActions = (menuActions: readonly IAction[], target: IAction[], topLevelTitle: string, store: DisposableStore) => {
+			consoleObservableLogger.debug(`>>> Entering updateActions(menuActions=${menuActions},target=${target},topLevelTitle=${topLevelTitle},store=${store})`);
 			target.splice(0);
 
 			for (const menuItem of menuActions) {
@@ -568,6 +621,7 @@ export class CustomMenubarControl extends MenubarControl {
 						? menuItem.item.title
 						: menuItem.item.title.mnemonicTitle ?? menuItem.item.title.value;
 
+					consoleObservableLogger.debug(`updateActions(menuActions=${menuActions},target=${target},topLevelTitle=${topLevelTitle},store=${store}): title → ${title}`);
 					if (menuItem instanceof SubmenuItemAction) {
 						const submenuActions: SubmenuAction[] = [];
 						updateActions(menuItem.actions, submenuActions, topLevelTitle, store);
@@ -583,17 +637,23 @@ export class CustomMenubarControl extends MenubarControl {
 						const newAction = store.add(new Action(menuItem.id, mnemonicMenuLabel(title), menuItem.class, menuItem.enabled, () => this.commandService.executeCommand(menuItem.id)));
 						newAction.tooltip = menuItem.tooltip;
 						newAction.checked = menuItem.checked;
+						consoleObservableLogger.debug(`setupCustomMenubar(firstTime=${firstTime}): newAction.tooltip → ${newAction.tooltip}`);
+						consoleObservableLogger.debug(`setupCustomMenubar(firstTime=${firstTime}): newAction.checked → ${newAction.checked}`);
 						target.push(newAction);
 					}
 				}
 
+			consoleObservableLogger.debug(`updateActions(menuActions=${menuActions},target=${target},topLevelTitle=${topLevelTitle},store=${store}): newAction.tooltip → ${newAction.tooltip}`);
 			}
 
+			consoleObservableLogger.debug(`updateActions(menuActions=${menuActions},target=${target},topLevelTitle=${topLevelTitle},store=${store}): newAction.checked → ${newAction.checked}`);
 			// Append web navigation menu items to the file menu when not compact
 			if (topLevelTitle === 'File' && this.currentCompactMenuMode === undefined) {
 				const webActions = this.getWebNavigationActions();
+				consoleObservableLogger.debug(`updateActions(menuActions=${menuActions},target=${target},topLevelTitle=${topLevelTitle},store=${store}): webActions → ${webActions}`);
 				if (webActions.length) {
 					target.push(...webActions);
+					consoleObservableLogger.debug(`<<< Exiting updateActions(menuActions=${menuActions},target=${target},topLevelTitle=${topLevelTitle},store=${store})`);
 				}
 			}
 		};
@@ -602,6 +662,7 @@ export class CustomMenubarControl extends MenubarControl {
 			const menu = this.menus[title];
 			if (firstTime && menu) {
 				const menuChangedDisposable = this.reinstallDisposables.add(new DisposableStore());
+				consoleObservableLogger.debug(`setupCustomMenubar(firstTime=${firstTime}): menuChangedDisposable → ${menuChangedDisposable}`);
 				this.reinstallDisposables.add(menu.onDidChange(() => {
 					if (!this.focusInsideMenubar) {
 						const actions: IAction[] = [];
@@ -614,6 +675,7 @@ export class CustomMenubarControl extends MenubarControl {
 				// For the file menu, we need to update if the web nav menu updates as well
 				if (menu === this.menus.File) {
 					const webMenuChangedDisposable = this.reinstallDisposables.add(new DisposableStore());
+					consoleObservableLogger.debug(`setupCustomMenubar(firstTime=${firstTime}): webMenuChangedDisposable → ${webMenuChangedDisposable}`);
 					this.reinstallDisposables.add(this.webNavigationMenu.onDidChange(() => {
 						if (!this.focusInsideMenubar) {
 							const actions: IAction[] = [];
@@ -643,6 +705,8 @@ export class CustomMenubarControl extends MenubarControl {
 
 	private getWebNavigationActions(): IAction[] {
 		if (!isWeb) {
+			consoleObservableLogger.debug('>>> Entering getWebNavigationActions()');
+			consoleObservableLogger.debug('<<< Exiting getWebNavigationActions()');
 			return []; // only for web
 		}
 
@@ -657,6 +721,7 @@ export class CustomMenubarControl extends MenubarControl {
 					webNavigationActions.push(toAction({
 						id: action.id, label: mnemonicMenuLabel(title), class: action.class, enabled: action.enabled, run: async (event?: unknown) => {
 							this.commandService.executeCommand(action.id, event);
+							consoleObservableLogger.debug(`getWebNavigationActions(): title → ${title}`);
 						}
 					}));
 				}
@@ -682,10 +747,12 @@ export class CustomMenubarControl extends MenubarControl {
 			alwaysOnMnemonics: this.alwaysOnMnemonics,
 			compactMode: this.currentCompactMenuMode,
 			getCompactMenuActions: () => {
+				consoleObservableLogger.debug('>>> Entering getMenuBarOptions()');
 				if (!isWeb) {
 					return []; // only for web
 				}
 
+				consoleObservableLogger.debug('<<< Exiting getMenuBarOptions()');
 				return this.getWebNavigationActions();
 			}
 		};
@@ -763,6 +830,8 @@ export class CustomMenubarControl extends MenubarControl {
 
 	getMenubarItemsDimensions(): Dimension {
 		if (this.menubar) {
+			consoleObservableLogger.debug('>>> Entering getMenubarItemsDimensions()');
+		consoleObservableLogger.debug('<<< Exiting getMenubarItemsDimensions()');
 			return new Dimension(this.menubar.getWidth(), this.menubar.getHeight());
 		}
 
@@ -774,6 +843,9 @@ export class CustomMenubarControl extends MenubarControl {
 
 		// Build the menubar
 		if (this.container) {
+			consoleObservableLogger.debug(`>>> Entering create(parent=${parent})`);
+			consoleObservableLogger.debug(`create(parent=${parent}): this.container → ${this.container}`);
+			consoleObservableLogger.debug(`<<< Exiting create(parent=${parent})`);
 			this.doUpdateMenubar(true);
 		}
 
@@ -781,10 +853,14 @@ export class CustomMenubarControl extends MenubarControl {
 	}
 
 	layout(dimension: Dimension) {
+		consoleObservableLogger.debug(`>>> Entering layout(dimension=${dimension})`);
 		this.menubar?.update(this.getMenuBarOptions());
+		consoleObservableLogger.debug(`<<< Exiting layout(dimension=${dimension})`);
 	}
 
 	toggleFocus() {
+		consoleObservableLogger.debug('>>> Entering toggleFocus()');
 		this.menubar?.toggleFocus();
+		consoleObservableLogger.debug('<<< Exiting toggleFocus()');
 	}
 }

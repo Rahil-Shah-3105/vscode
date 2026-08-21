@@ -18,6 +18,7 @@ import { SessionStatus } from '../../../../services/sessions/common/session.js';
 import { IAgentHostEnablementService } from '../../../../../platform/agentHost/common/agentHostEnablementService.js';
 import { LocalAgentHostSessionsProvider } from './localAgentHostSessionsProvider.js';
 import './codexCustomizationSettings.contribution.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 
 /**
  * Registers the {@link LocalAgentHostSessionsProvider} when the Agent Host is
@@ -42,18 +43,25 @@ class LocalAgentHostContribution extends Disposable implements IWorkbenchContrib
 		super();
 
 		const registration = this._register(new MutableDisposable<DisposableStore>());
+		consoleObservableLogger.debug(`constructor(agentHostEnablementService=${agentHostEnablementService},instantiationService=${instantiationService},sessionsProvidersService=${sessionsProvidersService},workingDirectoryResolver=${workingDirectoryResolver}): registration → ${registration}`);
 		const initialize = () => {
+			consoleObservableLogger.debug('>>> Entering initialize()');
 			if (registration.value) {
 				return;
 			}
 			const store = new DisposableStore();
+			consoleObservableLogger.debug(`initialize(): store → ${store}`);
 			const provider = store.add(instantiationService.createInstance(LocalAgentHostSessionsProvider));
+			consoleObservableLogger.debug(`initialize(): provider → ${provider}`);
 			store.add(sessionsProvidersService.registerProvider(provider));
 
 			const resolverRegistrations = store.add(new DisposableMap<string>());
+			consoleObservableLogger.debug(`initialize(): resolverRegistrations → ${resolverRegistrations}`);
 			const registerResolvers = () => {
+				consoleObservableLogger.debug('>>> Entering registerResolvers()');
 				const sessionTypeIds = new Set(provider.sessionTypes.map(sessionType => `agent-host-${sessionType.id}`));
 				for (const [sessionTypeId] of resolverRegistrations) {
+					consoleObservableLogger.debug(`registerResolvers(): sessionTypeIds → ${sessionTypeIds}`);
 					if (!sessionTypeIds.has(sessionTypeId)) {
 						resolverRegistrations.deleteAndDispose(sessionTypeId);
 					}
@@ -67,6 +75,7 @@ class LocalAgentHostContribution extends Disposable implements IWorkbenchContrib
 					resolverRegistrations.set(resourceScheme, workingDirectoryResolver.registerResolver(resourceScheme, sessionResource => {
 						return provider.getSessionByResource(sessionResource)?.workspace.get()?.folders[0]?.workingDirectory;
 					}, sessionResource => {
+					consoleObservableLogger.debug('<<< Exiting registerResolvers()');
 						return provider.getSessionByResource(sessionResource)?.status.get() === SessionStatus.Untitled;
 					}));
 				}
@@ -74,8 +83,10 @@ class LocalAgentHostContribution extends Disposable implements IWorkbenchContrib
 			registerResolvers();
 			store.add(provider.onDidChangeSessionTypes(registerResolvers));
 			registration.value = store;
+			consoleObservableLogger.debug('<<< Exiting initialize()');
 		};
 
+		consoleObservableLogger.debug(`constructor(agentHostEnablementService=${agentHostEnablementService},instantiationService=${instantiationService},sessionsProvidersService=${sessionsProvidersService},workingDirectoryResolver=${workingDirectoryResolver}): registration.value → ${registration.value}`);
 		this._register(autorun(reader => {
 			if (agentHostEnablementService.enabled.read(reader)) {
 				initialize();

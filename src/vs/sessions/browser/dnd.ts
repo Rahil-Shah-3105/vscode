@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -79,10 +80,13 @@ function getSessionChatDragType(sessionId: string): string {
 export function getSessionChatDragData(e: DragEvent): IDraggedSessionChat | undefined {
 	const raw = e.dataTransfer?.getData(SessionsDataTransfers.CHAT);
 	if (!raw) {
+		consoleObservableLogger.debug(`>>> Entering getSessionChatDragData(e=${e})`);
+		consoleObservableLogger.error(`Exception in getSessionChatDragData(e=${e}): (no error binding)`);
 		return undefined;
 	}
 	try {
 		const parsed = JSON.parse(raw);
+		consoleObservableLogger.debug(`getSessionChatDragData(e=${e}): parsed → ${parsed}`);
 		if (parsed && typeof parsed.sessionId === 'string' && typeof parsed.resource === 'string') {
 			return parsed;
 		}
@@ -122,11 +126,16 @@ const chatReferenceTransfer = LocalSelectionTransfer.getInstance<DraggedChatRefe
  * `#chat:<title>` token stays on a single line.
  */
 export function fillChatReferenceDragData(e: DragEvent, chatResource: URI, clientResource: URI, title: string): void {
+	consoleObservableLogger.debug(`>>> Entering fillChatReferenceDragData(e=${e},chatResource=${chatResource},clientResource=${clientResource},title=${title})`);
 	const collapsedTitle = title.replace(/\s+/g, ' ').trim();
+	consoleObservableLogger.debug(`fillChatReferenceDragData(e=${e},chatResource=${chatResource},clientResource=${clientResource},title=${title}): collapsedTitle → ${collapsedTitle}`);
 	const chatResourceString = chatResource.toString();
+	consoleObservableLogger.debug(`fillChatReferenceDragData(e=${e},chatResource=${chatResource},clientResource=${clientResource},title=${title}): chatResourceString → ${chatResourceString}`);
 	const clientResourceString = clientResource.toString();
+	consoleObservableLogger.debug(`fillChatReferenceDragData(e=${e},chatResource=${chatResource},clientResource=${clientResource},title=${title}): clientResourceString → ${clientResourceString}`);
 	fillInChatReferenceDragData({ chatResource: chatResourceString, clientResource: clientResourceString, title: collapsedTitle }, e);
 	chatReferenceTransfer.setData([new DraggedChatReferenceIdentifier(chatResourceString, clientResourceString, collapsedTitle)], DraggedChatReferenceIdentifier.prototype);
+	consoleObservableLogger.debug(`<<< Exiting fillChatReferenceDragData(e=${e},chatResource=${chatResource},clientResource=${clientResource},title=${title})`);
 }
 
 /**
@@ -135,5 +144,7 @@ export function fillChatReferenceDragData(e: DragEvent, chatResource: URI, clien
  * not leak into a later, unrelated drag.
  */
 export function clearChatReferenceDragData(): void {
+	consoleObservableLogger.debug('>>> Entering clearChatReferenceDragData()');
 	chatReferenceTransfer.clearData(DraggedChatReferenceIdentifier.prototype);
+	consoleObservableLogger.debug('<<< Exiting clearChatReferenceDragData()');
 }

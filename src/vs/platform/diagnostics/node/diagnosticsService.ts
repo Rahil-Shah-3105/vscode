@@ -5,6 +5,7 @@
 
 import * as fs from 'fs';
 import * as osLib from 'os';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { Promises } from '../../../base/common/async.js';
 import { getNodeType, parse, ParseError } from '../../../base/common/json.js';
 import { Schemas } from '../../../base/common/network.js';
@@ -37,10 +38,14 @@ export async function collectWorkspaceStats(folder: string, filter: string[], op
 	// Include `unbounded` in the cache key so a bounded (20k-cap) result is never
 	// returned for an unbounded request (which would silently truncate counts).
 	const cacheKey = `${folder}::${filter.join(':')}::${options?.unbounded ? 'unbounded' : 'bounded'}`;
+	consoleObservableLogger.debug(`collectWorkspaceStats(folder=${folder},filter=${filter},options=${options}): cacheKey → ${cacheKey}`);
 	if (!options?.skipCache) {
+		consoleObservableLogger.debug(`>>> Entering collectWorkspaceStats(folder=${folder},filter=${filter},options=${options})`);
 		const cached = workspaceStatsCache.get(cacheKey);
 		if (cached) {
+			consoleObservableLogger.debug(`collectWorkspaceStats(folder=${folder},filter=${filter},options=${options}): cached → ${cached}`);
 			return cached;
+		consoleObservableLogger.debug(`<<< Exiting collectWorkspaceStats(folder=${folder},filter=${filter},options=${options})`);
 		}
 	} else {
 		// Drop any in-flight or stale entry so callers can be sure they get fresh data.
@@ -88,7 +93,9 @@ export async function collectWorkspaceStats(folder: string, filter: string[], op
 	];
 
 	const fileTypes = new Map<string, number>();
+	consoleObservableLogger.debug(`collectWorkspaceStats(folder=${folder},filter=${filter},options=${options}): fileTypes → ${fileTypes}`);
 	const configFiles = new Map<string, number>();
+	consoleObservableLogger.debug(`collectWorkspaceStats(folder=${folder},filter=${filter},options=${options}): configFiles → ${configFiles}`);
 
 	const MAX_FILES = options?.unbounded ? Number.POSITIVE_INFINITY : 20000;
 
@@ -190,12 +197,17 @@ export async function collectWorkspaceStats(folder: string, filter: string[], op
 	});
 
 	workspaceStatsCache.set(cacheKey, statsPromise);
+	consoleObservableLogger.debug(`>>> Entering collectLaunchConfigs(folder=${folder})`);
+	consoleObservableLogger.error(`Exception in collectLaunchConfigs(folder=${folder}): ${(error as Error).message}`, error);
+	consoleObservableLogger.debug(`<<< Exiting collectLaunchConfigs(folder=${folder})`);
 	return statsPromise;
 }
 
 function asSortedItems(items: Map<string, number>): WorkspaceStatItem[] {
+	consoleObservableLogger.debug(`>>> Entering asSortedItems(items=${items})`);
 	return Array.from(items.entries(), ([name, count]) => ({ name: name, count: count }))
 		.sort((a, b) => b.count - a.count);
+		consoleObservableLogger.debug(`<<< Exiting asSortedItems(items=${items})`);
 }
 
 export function getMachineInfo(): IMachineInfo {
@@ -207,23 +219,31 @@ export function getMachineInfo(): IMachineInfo {
 	};
 
 	const cpus = osLib.cpus();
+	consoleObservableLogger.debug(`getMachineInfo(): cpus → ${cpus}`);
+	consoleObservableLogger.debug('>>> Entering getMachineInfo()');
 	if (cpus && cpus.length > 0) {
 		machineInfo.cpus = `${cpus[0].model} (${cpus.length} x ${cpus[0].speed})`;
 	}
 
+	consoleObservableLogger.debug('<<< Exiting getMachineInfo()');
 	return machineInfo;
 }
 
 export async function collectLaunchConfigs(folder: string): Promise<WorkspaceStatItem[]> {
 	try {
 		const launchConfigs = new Map<string, number>();
+		consoleObservableLogger.debug(`collectLaunchConfigs(folder=${folder}): launchConfigs → ${launchConfigs}`);
 		const launchConfig = join(folder, '.vscode', 'launch.json');
+		consoleObservableLogger.debug(`collectLaunchConfigs(folder=${folder}): launchConfig → ${launchConfig}`);
 
 		const contents = await fs.promises.readFile(launchConfig);
+		consoleObservableLogger.debug(`collectLaunchConfigs(folder=${folder}): contents → ${contents}`);
 
 		const errors: ParseError[] = [];
 		const json = parse(contents.toString(), errors);
+		consoleObservableLogger.debug(`collectLaunchConfigs(folder=${folder}): json → ${json}`);
 		if (errors.length) {
+			consoleObservableLogger.debug(`>>> Entering collectLaunchConfigs(folder=${folder})`);
 			console.log(`Unable to parse ${launchConfig}`);
 			return [];
 		}
@@ -231,6 +251,7 @@ export async function collectLaunchConfigs(folder: string): Promise<WorkspaceSta
 		if (getNodeType(json) === 'object' && json['configurations']) {
 			for (const each of json['configurations']) {
 				const type = each['type'];
+				consoleObservableLogger.debug(`collectLaunchConfigs(folder=${folder}): type → ${type}`);
 				if (type) {
 					if (launchConfigs.has(type)) {
 						launchConfigs.set(type, launchConfigs.get(type)! + 1);
@@ -243,6 +264,8 @@ export async function collectLaunchConfigs(folder: string): Promise<WorkspaceSta
 
 		return asSortedItems(launchConfigs);
 	} catch (error) {
+		consoleObservableLogger.error(`Exception in collectLaunchConfigs(folder=${folder}): ${(error as Error).message}`, error);
+		consoleObservableLogger.debug(`<<< Exiting collectLaunchConfigs(folder=${folder})`);
 		return [];
 	}
 }
@@ -257,12 +280,14 @@ export class DiagnosticsService implements IDiagnosticsService {
 	) { }
 
 	private formatMachineInfo(info: IMachineInfo): string {
+		consoleObservableLogger.debug(`>>> Entering formatMachineInfo(info=${info})`);
 		const output: string[] = [];
 		output.push(`OS Version:       ${info.os}`);
 		output.push(`CPUs:             ${info.cpus}`);
 		output.push(`Memory (System):  ${info.memory}`);
 		output.push(`VM:               ${info.vmHint}`);
 
+		consoleObservableLogger.debug(`<<< Exiting formatMachineInfo(info=${info})`);
 		return output.join('\n');
 	}
 
@@ -271,7 +296,10 @@ export class DiagnosticsService implements IDiagnosticsService {
 		output.push(`Version:          ${this.productService.nameShort} ${this.productService.version} (${this.productService.commit || 'Commit unknown'}, ${this.productService.date || 'Date unknown'})`);
 		output.push(`OS Version:       ${osLib.type()} ${osLib.arch()} ${osLib.release()}`);
 		const cpus = osLib.cpus();
+		consoleObservableLogger.debug(`formatEnvironment(info=${info}): cpus → ${cpus}`);
 		if (cpus && cpus.length > 0) {
+			consoleObservableLogger.debug(`>>> Entering formatEnvironment(info=${info})`);
+			consoleObservableLogger.debug(`<<< Exiting formatEnvironment(info=${info})`);
 			output.push(`CPUs:             ${cpus[0].model} (${cpus.length} x ${cpus[0].speed})`);
 		}
 		output.push(`Memory (System):  ${(osLib.totalmem() / ByteSize.GB).toFixed(2)}GB (${(osLib.freemem() / ByteSize.GB).toFixed(2)}GB free)`);
@@ -294,8 +322,10 @@ export class DiagnosticsService implements IDiagnosticsService {
 
 	public async getPerformanceInfo(info: IMainProcessDiagnostics, remoteData: (IRemoteDiagnosticInfo | IRemoteDiagnosticError)[], options?: { skipCache?: boolean; unbounded?: boolean }): Promise<PerformanceInfo> {
 		return Promise.all([listProcesses(info.mainPID), this.formatWorkspaceMetadata(info, options)]).then(async result => {
+		consoleObservableLogger.debug(`>>> Entering getPerformanceInfo(info=${info},remoteData=${remoteData},options=${options})`);
 			let [rootProcess, workspaceInfo] = result;
 			let processInfo = this.formatProcessList(info, rootProcess);
+			consoleObservableLogger.debug(`getPerformanceInfo(info=${info},remoteData=${remoteData},options=${options}): processInfo → ${processInfo}`);
 
 			remoteData.forEach(diagnostics => {
 				if (isRemoteDiagnosticError(diagnostics)) {
@@ -345,6 +375,8 @@ export class DiagnosticsService implements IDiagnosticsService {
 		};
 
 		if (!isWindows) {
+			consoleObservableLogger.debug(`>>> Entering getSystemInfo(info=${info},remoteData=${remoteData})`);
+			consoleObservableLogger.debug(`<<< Exiting getSystemInfo(info=${info},remoteData=${remoteData})`);
 			systemInfo.load = `${osLib.loadavg().map(l => Math.round(l)).join(', ')}`;
 		}
 
@@ -357,13 +389,16 @@ export class DiagnosticsService implements IDiagnosticsService {
 			};
 		}
 
+		consoleObservableLogger.debug(`getSystemInfo(info=${info},remoteData=${remoteData}): systemInfo.linuxEnv → ${systemInfo.linuxEnv}`);
 		return Promise.resolve(systemInfo);
 	}
 
 	public async getDiagnostics(info: IMainProcessDiagnostics, remoteDiagnostics: (IRemoteDiagnosticInfo | IRemoteDiagnosticError)[]): Promise<string> {
 		const output: string[] = [];
 		return listProcesses(info.mainPID).then(async rootProcess => {
+		consoleObservableLogger.debug(`>>> Entering getDiagnostics(info=${info},remoteDiagnostics=${remoteDiagnostics})`);
 
+			consoleObservableLogger.debug(`<<< Exiting getDiagnostics(info=${info},remoteDiagnostics=${remoteDiagnostics})`);
 			// Environment Info
 			output.push('');
 			output.push(this.formatEnvironment(info));
@@ -418,11 +453,15 @@ export class DiagnosticsService implements IDiagnosticsService {
 		const output: string[] = [];
 		const lineLength = 60;
 		let col = 0;
+		consoleObservableLogger.debug(`formatWorkspaceStats(workspaceStats=${workspaceStats}): col → ${col}`);
 
 		const appendAndWrap = (name: string, count: number) => {
+			consoleObservableLogger.debug(`>>> Entering formatWorkspaceStats(workspaceStats=${workspaceStats})`);
 			const item = ` ${name}(${count})`;
+			consoleObservableLogger.debug(`>>> Entering appendAndWrap(name=${name},count=${count})`);
 
 			if (col + item.length > lineLength) {
+				consoleObservableLogger.debug(`appendAndWrap(name=${name},count=${count}): item → ${item}`);
 				output.push(line);
 				line = '|                 ';
 				col = line.length;
@@ -439,10 +478,12 @@ export class DiagnosticsService implements IDiagnosticsService {
 		let line = '|      File types:';
 		const maxShown = 10;
 		const namedTypes = workspaceStats.fileTypes.filter(t => t.name !== NO_EXT_KEY);
+		consoleObservableLogger.debug(`formatWorkspaceStats(workspaceStats=${workspaceStats}): namedTypes → ${namedTypes}`);
 		const noExtCount = workspaceStats.fileTypes
 			.filter(t => t.name === NO_EXT_KEY)
 			.reduce((sum, t) => sum + t.count, 0);
 		const max = Math.min(namedTypes.length, maxShown);
+		consoleObservableLogger.debug(`formatWorkspaceStats(workspaceStats=${workspaceStats}): max → ${max}`);
 		for (let i = 0; i < max; i++) {
 			const item = namedTypes[i];
 			appendAndWrap(item.name, item.count);
@@ -470,16 +511,21 @@ export class DiagnosticsService implements IDiagnosticsService {
 			let line = '|      Launch Configs:';
 			workspaceStats.launchConfigFiles.forEach(each => {
 				const item = each.count > 1 ? ` ${each.name}(${each.count})` : ` ${each.name}`;
+				consoleObservableLogger.debug(`formatWorkspaceStats(workspaceStats=${workspaceStats}): item → ${item}`);
 				line += item;
 			});
 			output.push(line);
+			consoleObservableLogger.debug(`formatWorkspaceStats(workspaceStats=${workspaceStats}): line → ${line}`);
 		}
 		return output.join('\n');
 	}
 
 	private expandGPUFeatures(gpuFeatures: Record<string, string>): string {
+		consoleObservableLogger.debug(`>>> Entering expandGPUFeatures(gpuFeatures=${gpuFeatures})`);
 		const longestFeatureName = Math.max(...Object.keys(gpuFeatures).map(feature => feature.length));
+		consoleObservableLogger.debug(`expandGPUFeatures(gpuFeatures=${gpuFeatures}): longestFeatureName → ${longestFeatureName}`);
 		// Make columns aligned by adding spaces after feature name
+		consoleObservableLogger.debug(`<<< Exiting expandGPUFeatures(gpuFeatures=${gpuFeatures})`);
 		return Object.keys(gpuFeatures).map(feature => `${feature}:  ${' '.repeat(longestFeatureName - feature.length)}  ${gpuFeatures[feature]}`).join('\n                  ');
 	}
 
@@ -488,6 +534,7 @@ export class DiagnosticsService implements IDiagnosticsService {
 		const workspaceStatPromises: Promise<void>[] = [];
 
 		info.windows.forEach(window => {
+			consoleObservableLogger.debug(`>>> Entering formatWorkspaceMetadata(info=${info},options=${options})`);
 			if (window.folderURIs.length === 0 || !!window.remoteAuthority) {
 				return;
 			}
@@ -507,11 +554,13 @@ export class DiagnosticsService implements IDiagnosticsService {
 						output.push(this.formatWorkspaceStats(stats));
 
 					}).catch(error => {
+						consoleObservableLogger.error(`Exception in formatWorkspaceMetadata(info=${info},options=${options}): (no error binding)`);
 						output.push(`|      Error: Unable to collect workspace stats for folder ${folder} (${error.toString()})`);
 					}));
 				} else {
 					output.push(`|    Folder (${folderUri.toString()}): Workspace stats not available.`);
 				}
+			consoleObservableLogger.debug(`<<< Exiting formatWorkspaceMetadata(info=${info},options=${options})`);
 			});
 		});
 
@@ -538,10 +587,13 @@ export class DiagnosticsService implements IDiagnosticsService {
 
 	private formatProcessItem(mainPid: number, mapProcessToName: Map<number, string>, output: string[], item: ProcessItem, indent: number): void {
 		const isRoot = (indent === 0);
+		consoleObservableLogger.debug(`formatProcessItem(mainPid=${mainPid},mapProcessToName=${mapProcessToName},output=${output},item=${item},indent=${indent}): isRoot → ${isRoot}`);
 
 		// Format name with indent
 		let name: string;
 		if (isRoot) {
+			consoleObservableLogger.debug(`>>> Entering formatProcessItem(mainPid=${mainPid},mapProcessToName=${mapProcessToName},output=${output},item=${item},indent=${indent})`);
+			consoleObservableLogger.debug(`<<< Exiting formatProcessItem(mainPid=${mainPid},mapProcessToName=${mapProcessToName},output=${output},item=${item},indent=${indent})`);
 			name = item.pid === mainPid ? this.productService.applicationName : 'remote-server';
 		} else {
 			if (mapProcessToName.has(item.pid)) {
@@ -552,6 +604,7 @@ export class DiagnosticsService implements IDiagnosticsService {
 		}
 
 		const memory = process.platform === 'win32' ? item.mem : (osLib.totalmem() * (item.mem / 100));
+		consoleObservableLogger.debug(`formatProcessItem(mainPid=${mainPid},mapProcessToName=${mapProcessToName},output=${output},item=${item},indent=${indent}): memory → ${memory}`);
 		output.push(`${item.load.toFixed(0).padStart(5, ' ')}\t${(memory / ByteSize.MB).toFixed(0).padStart(6, ' ')}\t${item.pid.toFixed(0).padStart(6, ' ')}\t${name}`);
 
 		// Recurse into children if any
@@ -563,33 +616,40 @@ export class DiagnosticsService implements IDiagnosticsService {
 	public async getWorkspaceFileExtensions(workspace: IWorkspace): Promise<{ extensions: string[] }> {
 		const items = new Set<string>();
 		for (const { uri } of workspace.folders) {
+			consoleObservableLogger.debug(`>>> Entering getWorkspaceFileExtensions(workspace=${workspace})`);
 			const folderUri = URI.revive(uri);
 			if (folderUri.scheme !== Schemas.file) {
+				consoleObservableLogger.debug(`getWorkspaceFileExtensions(workspace=${workspace}): folderUri → ${folderUri}`);
 				continue;
 			}
 			const folder = folderUri.fsPath;
 			try {
 				const stats = await collectWorkspaceStats(folder, ['node_modules', '.git']);
+				consoleObservableLogger.debug(`getWorkspaceFileExtensions(workspace=${workspace}): stats → ${stats}`);
 				stats.fileTypes.forEach(item => {
 					if (item.name !== NO_EXT_KEY) {
 						items.add(item.name);
 					}
 				});
 			} catch { }
+			consoleObservableLogger.error(`Exception in getWorkspaceFileExtensions(workspace=${workspace}): (no error binding)`);
 		}
 		return { extensions: [...items] };
 	}
 
 	public async reportWorkspaceStats(workspace: IWorkspaceInformation): Promise<void> {
 		for (const { uri } of workspace.folders) {
+			consoleObservableLogger.debug(`>>> Entering reportWorkspaceStats(workspace=${workspace})`);
 			const folderUri = URI.revive(uri);
 			if (folderUri.scheme !== Schemas.file) {
+				consoleObservableLogger.debug(`reportWorkspaceStats(workspace=${workspace}): folderUri → ${folderUri}`);
 				continue;
 			}
 
 			const folder = folderUri.fsPath;
 			try {
 				const stats = await collectWorkspaceStats(folder, ['node_modules', '.git']);
+				consoleObservableLogger.debug(`reportWorkspaceStats(workspace=${workspace}): stats → ${stats}`);
 				type WorkspaceStatsClassification = {
 					owner: 'lramos15';
 					comment: 'Metadata related to the workspace';
@@ -658,6 +718,7 @@ export class DiagnosticsService implements IDiagnosticsService {
 				};
 				this.telemetryService.publicLog2<WorkspaceStatsMetadata, WorkspaceStatsMetadataClassification>('workspace.stats.metadata', { duration: stats.totalScanTime, reachedLimit: stats.maxFilesReached, fileCount: stats.fileCount, readdirCount: stats.totalReaddirCount });
 			} catch {
+				consoleObservableLogger.debug(`<<< Exiting reportWorkspaceStats(workspace=${workspace})`);
 				// Report nothing if collecting metadata fails.
 			}
 		}

@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -61,16 +62,23 @@ export class ProxyAuthService extends Disposable implements IProxyAuthService {
 	}
 
 	private registerListeners(): void {
+		consoleObservableLogger.debug('>>> Entering registerListeners()');
 		const onLogin = Event.fromNodeEventEmitter<LoginEvent>(app, 'login', (event: ElectronEvent, webContents: WebContents, req: AuthenticationResponseDetails, authInfo: ElectronAuthInfo, callback) => ({ event, webContents, authInfo: { ...authInfo, attempt: req.firstAuthAttempt ? 1 : 2 }, callback } satisfies LoginEvent));
 		this._register(onLogin(this.onLogin, this));
+		consoleObservableLogger.debug('<<< Exiting registerListeners()');
+		consoleObservableLogger.debug('>>> Entering onLogin()');
+		consoleObservableLogger.debug('<<< Exiting onLogin()');
 	}
 
 	async lookupAuthorization(authInfo: AuthInfo): Promise<Credentials | undefined> {
+		consoleObservableLogger.debug(`>>> Entering lookupAuthorization(authInfo=${authInfo})`);
+		consoleObservableLogger.debug(`<<< Exiting lookupAuthorization(authInfo=${authInfo})`);
 		return this.onLogin({ authInfo });
 	}
 
 	private async onLogin({ event, webContents, authInfo, callback }: LoginEvent): Promise<Credentials | undefined> {
 		if (!authInfo.isProxy) {
+			consoleObservableLogger.debug('>>> Entering onLogin()');
 			return; // only for proxy
 		}
 
@@ -93,6 +101,7 @@ export class ProxyAuthService extends Disposable implements IProxyAuthService {
 
 		let credentials: Credentials | undefined = undefined;
 		let pendingProxyResolve = this.pendingProxyResolves.get(authInfoHash);
+		consoleObservableLogger.debug(`onLogin(): pendingProxyResolve → ${pendingProxyResolve}`);
 		if (!pendingProxyResolve) {
 			this.logService.trace('auth#onLogin (proxy) - no pending proxy handling found, starting new');
 
@@ -227,8 +236,11 @@ export class ProxyAuthService extends Disposable implements IProxyAuthService {
 			if (this.currentDialog === currentDialog!) {
 				this.currentDialog = undefined;
 			}
+			consoleObservableLogger.debug(`doResolveProxyCredentials(authInfo=${authInfo},authInfoHash=<redacted>): this.currentDialog → ${this.currentDialog}`);
+			consoleObservableLogger.info(`doResolveProxyCredentials(authInfo=${authInfo}, authInfoHash=<redacted>): API call took ${Date.now() - _start} ms`);
 			return credentials;
 		})();
+		consoleObservableLogger.debug(`<<< Exiting doResolveProxyCredentials(authInfo=${authInfo},authInfoHash=<redacted>)`);
 		return currentDialog;
 	}
 
@@ -264,6 +276,7 @@ export class ProxyAuthService extends Disposable implements IProxyAuthService {
 		// Handle reply
 		const loginDialogCredentials = await new Promise<Credentials | undefined>(resolve => {
 			const proxyAuthResponseHandler = async (event: ElectronEvent, channel: string, reply: Credentials & { remember: boolean } | undefined /* canceled */) => {
+				consoleObservableLogger.debug(`>>> Entering proxyAuthResponseHandler(event=${event},channel=${channel},reply=${reply})`);
 				if (channel === payload.replyChannel) {
 					this.logService.trace(`auth#doResolveProxyCredentials - exit - received credentials from window ${window.id}`);
 					window.win?.webContents.off('ipc-message', proxyAuthResponseHandler);
@@ -288,6 +301,7 @@ export class ProxyAuthService extends Disposable implements IProxyAuthService {
 							}
 						} catch (error) {
 							this.logService.error(error); // handle gracefully
+							consoleObservableLogger.error(`Exception in proxyAuthResponseHandler(event=${event},channel=${channel},reply=${reply}): ${(error as Error).message}`, error);
 						}
 
 						resolve({ username: credentials.username, password: credentials.password });
@@ -297,6 +311,7 @@ export class ProxyAuthService extends Disposable implements IProxyAuthService {
 					else {
 						this.cancelledAuthInfoHashes.add(authInfoHash);
 						resolve(undefined);
+						consoleObservableLogger.debug(`<<< Exiting proxyAuthResponseHandler(event=${event},channel=${channel},reply=${reply})`);
 					}
 				}
 			};

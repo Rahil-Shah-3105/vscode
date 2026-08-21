@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -66,13 +67,18 @@ export class LineContext {
 
 	static shouldAutoTrigger(editor: ICodeEditor): boolean {
 		if (!editor.hasModel()) {
+			consoleObservableLogger.debug(`>>> Entering shouldAutoTrigger(editor=${editor})`);
+			consoleObservableLogger.debug(`<<< Exiting shouldAutoTrigger(editor=${editor})`);
 			return false;
 		}
 		const model = editor.getModel();
+		consoleObservableLogger.debug(`shouldAutoTrigger(editor=${editor}): model → ${model}`);
 		const pos = editor.getPosition();
+		consoleObservableLogger.debug(`shouldAutoTrigger(editor=${editor}): pos → ${pos}`);
 		model.tokenization.tokenizeIfCheap(pos.lineNumber);
 
 		const word = model.getWordAtPosition(pos);
+		consoleObservableLogger.debug(`shouldAutoTrigger(editor=${editor}): word → ${word}`);
 		if (!word) {
 			return false;
 		}
@@ -93,11 +99,14 @@ export class LineContext {
 	readonly triggerOptions: SuggestTriggerOptions;
 
 	constructor(model: ITextModel, position: Position, triggerOptions: SuggestTriggerOptions) {
+		consoleObservableLogger.debug(`>>> Entering constructor(model=${model},position=${position},triggerOptions=${triggerOptions})`);
 		this.leadingLineContent = model.getLineContent(position.lineNumber).substr(0, position.column - 1);
 		this.leadingWord = model.getWordUntilPosition(position);
 		this.lineNumber = position.lineNumber;
 		this.column = position.column;
 		this.triggerOptions = triggerOptions;
+		consoleObservableLogger.debug(`constructor(model=${model},position=${position},triggerOptions=${triggerOptions}): this.triggerOptions → ${this.triggerOptions}`);
+		consoleObservableLogger.debug(`<<< Exiting constructor(_editor=${_editor},_editorWorkerService=${_editorWorkerService},_clipboardService=${_clipboardService},_telemetryService=${_telemetryService},_logService=${_logService},_contextKeyService=${_contextKeyService},_configurationService=${_configurationService},_languageFeaturesService=${_languageFeaturesService},_envService=${_envService})`);
 	}
 }
 
@@ -109,11 +118,13 @@ export const enum State {
 
 function canShowQuickSuggest(editor: ICodeEditor, contextKeyService: IContextKeyService, configurationService: IConfigurationService): boolean {
 	if (!Boolean(contextKeyService.getContextKeyValue(InlineCompletionContextKeys.inlineSuggestionVisible.key))) {
+		consoleObservableLogger.debug(`>>> Entering canShowQuickSuggest(editor=${editor},contextKeyService=${contextKeyService},configurationService=${configurationService})`);
 		// Allow if there is no inline suggestion.
 		return true;
 	}
 	const suppressSuggestions = contextKeyService.getContextKeyValue<boolean | undefined>(InlineCompletionContextKeys.suppressSuggestions.key);
 	if (suppressSuggestions !== undefined) {
+	consoleObservableLogger.debug(`canShowQuickSuggest(editor=${editor},contextKeyService=${contextKeyService},configurationService=${configurationService}): suppressSuggestions → ${suppressSuggestions}`);
 		return !suppressSuggestions;
 	}
 	return !editor.getOption(EditorOption.inlineSuggest).suppressSuggestions;
@@ -121,11 +132,13 @@ function canShowQuickSuggest(editor: ICodeEditor, contextKeyService: IContextKey
 
 function canShowSuggestOnTriggerCharacters(editor: ICodeEditor, contextKeyService: IContextKeyService, configurationService: IConfigurationService): boolean {
 	if (!Boolean(contextKeyService.getContextKeyValue('inlineSuggestionVisible'))) {
+		consoleObservableLogger.debug(`>>> Entering canShowSuggestOnTriggerCharacters(editor=${editor},contextKeyService=${contextKeyService},configurationService=${configurationService})`);
 		// Allow if there is no inline suggestion.
 		return true;
 	}
 	const suppressSuggestions = contextKeyService.getContextKeyValue<boolean | undefined>(InlineCompletionContextKeys.suppressSuggestions.key);
 	if (suppressSuggestions !== undefined) {
+	consoleObservableLogger.debug(`canShowSuggestOnTriggerCharacters(editor=${editor},contextKeyService=${contextKeyService},configurationService=${configurationService}): suppressSuggestions → ${suppressSuggestions}`);
 		return !suppressSuggestions;
 	}
 	return !editor.getOption(EditorOption.inlineSuggest).suppressSuggestions;
@@ -164,6 +177,7 @@ export class SuggestModel implements IDisposable {
 		@ILanguageFeaturesService private readonly _languageFeaturesService: ILanguageFeaturesService,
 		@IEnvironmentService private readonly _envService: IEnvironmentService,
 	) {
+		consoleObservableLogger.debug(`>>> Entering constructor(_editor=${_editor},_editorWorkerService=${_editorWorkerService},_clipboardService=${_clipboardService},_telemetryService=${_telemetryService},_logService=${_logService},_contextKeyService=${_contextKeyService},_configurationService=${_configurationService},_languageFeaturesService=${_languageFeaturesService},_envService=${_envService})`);
 		this._currentSelection = this._editor.getSelection() || new Selection(1, 1, 1, 1);
 
 		// wire up various listeners
@@ -184,6 +198,7 @@ export class SuggestModel implements IDisposable {
 		}));
 
 		let editorIsComposing = false;
+		consoleObservableLogger.debug(`constructor(_editor=${_editor},_editorWorkerService=${_editorWorkerService},_clipboardService=${_clipboardService},_telemetryService=${_telemetryService},_logService=${_logService},_contextKeyService=${_contextKeyService},_configurationService=${_configurationService},_languageFeaturesService=${_languageFeaturesService},_envService=${_envService}): editorIsComposing → ${editorIsComposing}`);
 		this._toDispose.add(this._editor.onDidCompositionStart(() => {
 			editorIsComposing = true;
 		}));
@@ -210,12 +225,14 @@ export class SuggestModel implements IDisposable {
 	}
 
 	dispose(): void {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		dispose(this._triggerCharacterListener);
 		dispose([this._onDidCancel, this._onDidSuggest, this._onDidTrigger, this._triggerQuickSuggest]);
 		this._waitForInlineCompletions?.dispose();
 		this._toDispose.dispose();
 		this._completionDisposables.dispose();
 		this.cancel();
+		consoleObservableLogger.debug('<<< Exiting dispose()');
 	}
 
 	private _updateTriggerCharacters(): void {
@@ -224,17 +241,22 @@ export class SuggestModel implements IDisposable {
 		if (this._editor.getOption(EditorOption.readOnly)
 			|| !this._editor.hasModel()
 			|| !this._editor.getOption(EditorOption.suggestOnTriggerCharacters)) {
+			consoleObservableLogger.debug('>>> Entering _updateTriggerCharacters()');
 
+			consoleObservableLogger.debug('<<< Exiting _updateTriggerCharacters()');
 			return;
 		}
 
 		const supportsByTriggerCharacter = new Map<string, Set<CompletionItemProvider>>();
+		consoleObservableLogger.debug(`_updateTriggerCharacters(): supportsByTriggerCharacter → ${supportsByTriggerCharacter}`);
 		for (const support of this._languageFeaturesService.completionProvider.all(this._editor.getModel())) {
 			for (const ch of support.triggerCharacters || []) {
 				let set = supportsByTriggerCharacter.get(ch);
+				consoleObservableLogger.debug(`_updateTriggerCharacters(): set → ${set}`);
 				if (!set) {
 					set = new Set();
 					const suggestSupport = getSnippetSuggestSupport();
+					consoleObservableLogger.debug(`_updateTriggerCharacters(): suggestSupport → ${suggestSupport}`);
 					if (suggestSupport) {
 						set.add(suggestSupport);
 					}
@@ -246,6 +268,7 @@ export class SuggestModel implements IDisposable {
 
 
 		const checkTriggerCharacter = (text?: string) => {
+		consoleObservableLogger.debug(`>>> Entering checkTriggerCharacter(text=${text})`);
 
 			if (!canShowSuggestOnTriggerCharacters(this._editor, this._contextKeyService, this._configurationService)) {
 				return;
@@ -259,11 +282,15 @@ export class SuggestModel implements IDisposable {
 			if (!text) {
 				// came here from the compositionEnd-event
 				const position = this._editor.getPosition()!;
+				consoleObservableLogger.debug(`checkTriggerCharacter(text=${text}): position → ${position}`);
 				const model = this._editor.getModel()!;
+				consoleObservableLogger.debug(`checkTriggerCharacter(text=${text}): model → ${model}`);
 				text = model.getLineContent(position.lineNumber).substr(0, position.column - 1);
 			}
 
+			consoleObservableLogger.debug(`checkTriggerCharacter(text=${text}): text → ${text}`);
 			let lastChar = '';
+			consoleObservableLogger.debug(`checkTriggerCharacter(text=${text}): lastChar → ${lastChar}`);
 			if (isLowSurrogate(text.charCodeAt(text.length - 1))) {
 				if (isHighSurrogate(text.charCodeAt(text.length - 2))) {
 					lastChar = text.substr(text.length - 2);
@@ -273,11 +300,13 @@ export class SuggestModel implements IDisposable {
 			}
 
 			const supports = supportsByTriggerCharacter.get(lastChar);
+			consoleObservableLogger.debug(`checkTriggerCharacter(text=${text}): supports → ${supports}`);
 			if (supports) {
 
 				// keep existing items that where not computed by the
 				// supports/providers that want to trigger now
 				const providerItemsToReuse = new Map<CompletionItemProvider, CompletionItem[]>();
+				consoleObservableLogger.debug(`checkTriggerCharacter(text=${text}): providerItemsToReuse → ${providerItemsToReuse}`);
 				if (this._completionModel) {
 					for (const [provider, items] of this._completionModel.getItemsByProvider()) {
 						if (!supports.has(provider)) {
@@ -295,6 +324,7 @@ export class SuggestModel implements IDisposable {
 					completionOptions: { providerFilter: supports, providerItemsToReuse }
 				});
 			}
+			consoleObservableLogger.debug(`<<< Exiting checkTriggerCharacter(text=${text})`);
 		};
 
 		this._triggerCharacterListener.add(this._editor.onDidType(checkTriggerCharacter));
@@ -318,26 +348,35 @@ export class SuggestModel implements IDisposable {
 		this._waitForInlineCompletions?.dispose();
 		this._waitForInlineCompletions = undefined;
 
+		consoleObservableLogger.debug(`cancel(retrigger=${retrigger}): this._waitForInlineCompletions → ${this._waitForInlineCompletions}`);
 		if (this._triggerState !== undefined) {
+			consoleObservableLogger.debug(`>>> Entering cancel(retrigger=${retrigger})`);
 			this._requestToken?.cancel();
 			this._requestToken = undefined;
 			this._triggerState = undefined;
+			consoleObservableLogger.debug(`cancel(retrigger=${retrigger}): this._requestToken → ${this._requestToken}`);
 			this._completionModel = undefined;
 			this._context = undefined;
+			consoleObservableLogger.debug(`cancel(retrigger=${retrigger}): this._triggerState → ${this._triggerState}`);
+			consoleObservableLogger.debug(`cancel(retrigger=${retrigger}): this._completionModel → ${this._completionModel}`);
 			this._onDidCancel.fire({ retrigger });
 		}
 	}
 
 	clear() {
+		consoleObservableLogger.debug('>>> Entering clear()');
 		this._completionDisposables.clear();
+		consoleObservableLogger.debug('<<< Exiting clear()');
 	}
 
 	private _updateActiveSuggestSession(): void {
 		if (this._triggerState !== undefined) {
+			consoleObservableLogger.debug('>>> Entering _updateActiveSuggestSession()');
 			if (!this._editor.hasModel() || !this._languageFeaturesService.completionProvider.has(this._editor.getModel())) {
 				this.cancel();
 			} else {
 				this.trigger({ auto: this._triggerState.auto, retrigger: true });
+				consoleObservableLogger.debug('<<< Exiting _updateActiveSuggestSession()');
 			}
 		}
 	}
@@ -345,6 +384,8 @@ export class SuggestModel implements IDisposable {
 	private _onCursorChange(e: ICursorSelectionChangedEvent): void {
 
 		if (!this._editor.hasModel()) {
+			consoleObservableLogger.debug(`>>> Entering _onCursorChange(e=${e})`);
+			consoleObservableLogger.debug(`<<< Exiting _onCursorChange(e=${e})`);
 			return;
 		}
 
@@ -378,6 +419,8 @@ export class SuggestModel implements IDisposable {
 	private _onCompositionEnd(): void {
 		// trigger or refilter when composition ends
 		if (this._triggerState === undefined) {
+			consoleObservableLogger.debug('>>> Entering _onCompositionEnd()');
+			consoleObservableLogger.debug('<<< Exiting _onCompositionEnd()');
 			this._doTriggerQuickSuggest();
 		} else {
 			this._refilterCompletionItems();
@@ -387,7 +430,9 @@ export class SuggestModel implements IDisposable {
 	private _doTriggerQuickSuggest(): void {
 
 		if (QuickSuggestionsOptions.isAllOff(this._editor.getOption(EditorOption.quickSuggestions))) {
+			consoleObservableLogger.debug('>>> Entering _doTriggerQuickSuggest()');
 			// not enabled
+			consoleObservableLogger.debug('<<< Exiting _doTriggerQuickSuggest()');
 			return;
 		}
 
@@ -402,6 +447,7 @@ export class SuggestModel implements IDisposable {
 		this._waitForInlineCompletions?.dispose();
 		this._waitForInlineCompletions = undefined;
 
+		consoleObservableLogger.debug(`_doTriggerQuickSuggest(): this._waitForInlineCompletions → ${this._waitForInlineCompletions}`);
 		this._triggerQuickSuggest.cancelAndSet(() => {
 			if (this._triggerState !== undefined) {
 				return;
@@ -413,9 +459,12 @@ export class SuggestModel implements IDisposable {
 				return;
 			}
 			const model = this._editor.getModel();
+			consoleObservableLogger.debug(`_doTriggerQuickSuggest(): model → ${model}`);
 			const pos = this._editor.getPosition();
+			consoleObservableLogger.debug(`_doTriggerQuickSuggest(): pos → ${pos}`);
 			// validate enabled now
 			const config = this._editor.getOption(EditorOption.quickSuggestions);
+			consoleObservableLogger.debug(`_doTriggerQuickSuggest(): config → ${config}`);
 			if (QuickSuggestionsOptions.isAllOff(config)) {
 				return;
 			}
@@ -427,6 +476,7 @@ export class SuggestModel implements IDisposable {
 				const lineTokens = model.tokenization.getLineTokens(pos.lineNumber);
 				const tokenType = lineTokens.getStandardTokenType(lineTokens.findTokenIndexAtOffset(Math.max(pos.column - 1 - 1, 0)));
 				const value = QuickSuggestionsOptions.valueFor(config, tokenType);
+				consoleObservableLogger.debug(`_doTriggerQuickSuggest(): value → ${value}`);
 				if (value === 'off' || value === 'inline') {
 					return;
 				}
@@ -457,9 +507,13 @@ export class SuggestModel implements IDisposable {
 
 	private _waitForInlineCompletionsAndTrigger(initialModel: ITextModel, initialPosition: Position): void {
 		const initialModelVersion = initialModel.getVersionId();
+		consoleObservableLogger.debug(`_waitForInlineCompletionsAndTrigger(initialModel=${initialModel},initialPosition=${initialPosition}): initialModelVersion → ${initialModelVersion}`);
 		const inlineController = getInlineCompletionsController(this._editor);
+		consoleObservableLogger.debug(`_waitForInlineCompletionsAndTrigger(initialModel=${initialModel},initialPosition=${initialPosition}): inlineController → ${inlineController}`);
 		const inlineModel = inlineController?.model.get();
+		consoleObservableLogger.debug(`_waitForInlineCompletionsAndTrigger(initialModel=${initialModel},initialPosition=${initialPosition}): inlineModel → ${inlineModel}`);
 		if (!inlineController || !inlineModel) {
+			consoleObservableLogger.debug(`>>> Entering _waitForInlineCompletionsAndTrigger(initialModel=${initialModel},initialPosition=${initialPosition})`);
 			this.trigger({ auto: true });
 			return;
 		}
@@ -471,10 +525,13 @@ export class SuggestModel implements IDisposable {
 		}
 
 		const store = new DisposableStore();
+		consoleObservableLogger.debug(`_waitForInlineCompletionsAndTrigger(initialModel=${initialModel},initialPosition=${initialPosition}): store → ${store}`);
 		this._waitForInlineCompletions = store;
 
 		const triggerAndCleanUp = (doTrigger: boolean) => {
+			consoleObservableLogger.debug(`>>> Entering triggerAndCleanUp(doTrigger=${doTrigger})`);
 			store.dispose();
+			consoleObservableLogger.debug(`_waitForInlineCompletionsAndTrigger(initialModel=${initialModel},initialPosition=${initialPosition}): this._waitForInlineCompletions → ${this._waitForInlineCompletions}`);
 			if (this._waitForInlineCompletions === store) {
 				this._waitForInlineCompletions = undefined;
 			}
@@ -482,17 +539,21 @@ export class SuggestModel implements IDisposable {
 				return;
 			}
 			if (!doTrigger) {
+				consoleObservableLogger.debug(`triggerAndCleanUp(doTrigger=${doTrigger}): this._waitForInlineCompletions → ${this._waitForInlineCompletions}`);
 				return;
 			}
 			const currentModel = this._editor.getModel();
 			const currentPosition = this._editor.getPosition();
+			consoleObservableLogger.debug(`triggerAndCleanUp(doTrigger=${doTrigger}): currentModel → ${currentModel}`);
 			if (currentModel === initialModel
 				&& currentModel.getVersionId() === initialModelVersion
 				&& currentPosition?.equals(initialPosition)
 				&& this._editor.hasWidgetFocus()
 			) {
+				consoleObservableLogger.debug(`triggerAndCleanUp(doTrigger=${doTrigger}): currentPosition → ${currentPosition}`);
 				this.trigger({ auto: true });
 			}
+			consoleObservableLogger.debug(`<<< Exiting triggerAndCleanUp(doTrigger=${doTrigger})`);
 		};
 
 		// Reading `inlineController.model` first in a single autorun binds the
@@ -506,32 +567,42 @@ export class SuggestModel implements IDisposable {
 
 		store.add(autorun(reader => {
 			const currentInlineModel = inlineController.model.read(reader);
+			consoleObservableLogger.debug(`_waitForInlineCompletionsAndTrigger(initialModel=${initialModel},initialPosition=${initialPosition}): currentInlineModel → ${currentInlineModel}`);
 			if (currentInlineModel !== inlineModel) {
 				triggerAndCleanUp(false);
 				return;
 			}
 			const status = inlineModel.status.read(reader);
+			consoleObservableLogger.debug(`_waitForInlineCompletionsAndTrigger(initialModel=${initialModel},initialPosition=${initialPosition}): status → ${status}`);
 			const currentState = inlineModel.state.read(reader);
 			if (!currentState && status === 'loading') {
 				// Still loading
 				return;
 			}
 			triggerAndCleanUp(!currentState);
+			consoleObservableLogger.debug(`_waitForInlineCompletionsAndTrigger(initialModel=${initialModel},initialPosition=${initialPosition}): currentState → ${currentState}`);
 		}));
 	}
 
 	private _refilterCompletionItems(): void {
+		consoleObservableLogger.debug('>>> Entering _refilterCompletionItems()');
 		assertType(this._editor.hasModel());
 		assertType(this._triggerState !== undefined);
 
 		const model = this._editor.getModel();
+		consoleObservableLogger.debug(`_refilterCompletionItems(): model → ${model}`);
 		const position = this._editor.getPosition();
+		consoleObservableLogger.debug(`_refilterCompletionItems(): position → ${position}`);
 		const ctx = new LineContext(model, position, { ...this._triggerState, refilter: true });
+		consoleObservableLogger.debug(`_refilterCompletionItems(): ctx → ${ctx}`);
 		this._onNewContext(ctx);
+		consoleObservableLogger.debug('<<< Exiting _refilterCompletionItems()');
 	}
 
 	trigger(options: SuggestTriggerOptions): void {
 		if (!this._editor.hasModel()) {
+			consoleObservableLogger.debug(`>>> Entering trigger(options=${options})`);
+			consoleObservableLogger.error(`Exception in trigger(options=${options}): ${(onUnexpectedError as Error).message}`, onUnexpectedError);
 			return;
 		}
 
@@ -542,10 +613,12 @@ export class SuggestModel implements IDisposable {
 		this.cancel(options.retrigger);
 		this._triggerState = options;
 		this._onDidTrigger.fire({ auto: options.auto, shy: options.shy ?? false, position: this._editor.getPosition() });
+		consoleObservableLogger.debug(`trigger(options=${options}): this._triggerState → ${this._triggerState}`);
 
 		// Capture context when request was sent
 		this._context = ctx;
 
+		consoleObservableLogger.debug(`trigger(options=${options}): this._context → ${this._context}`);
 		// Build context for request
 		let suggestCtx: CompletionContext = { triggerKind: options.triggerKind ?? CompletionTriggerKind.Invoke };
 		if (options.triggerCharacter) {
@@ -559,10 +632,12 @@ export class SuggestModel implements IDisposable {
 
 		// kind filter and snippet sort rules
 		const snippetSuggestions = this._editor.getOption(EditorOption.snippetSuggestions);
+		consoleObservableLogger.debug(`trigger(options=${options}): snippetSuggestions → ${snippetSuggestions}`);
 		let snippetSortOrder = SnippetSortOrder.Inline;
 		switch (snippetSuggestions) {
 			case 'top':
 				snippetSortOrder = SnippetSortOrder.Top;
+				consoleObservableLogger.debug(`trigger(options=${options}): snippetSortOrder → ${snippetSortOrder}`);
 				break;
 			// 	↓ that's the default anyways...
 			// case 'inline':
@@ -575,6 +650,7 @@ export class SuggestModel implements IDisposable {
 
 		const { itemKind: itemKindFilter, showDeprecated } = SuggestModel.createSuggestFilter(this._editor);
 		const completionOptions = new CompletionOptions(snippetSortOrder, options.completionOptions?.kindFilter ?? itemKindFilter, options.completionOptions?.providerFilter, options.completionOptions?.providerItemsToReuse, showDeprecated);
+		consoleObservableLogger.debug(`trigger(options=${options}): completionOptions → ${completionOptions}`);
 		const wordDistance = WordDistance.create(this._editorWorkerService, this._editor);
 
 		const completions = provideSuggestionItems(
@@ -586,6 +662,7 @@ export class SuggestModel implements IDisposable {
 			this._requestToken.token
 		);
 
+		consoleObservableLogger.debug(`trigger(options=${options}): wordDistance → ${wordDistance}`);
 		Promise.all([completions, wordDistance]).then(async ([completions, wordDistance]) => {
 
 			this._requestToken?.dispose();
@@ -596,6 +673,7 @@ export class SuggestModel implements IDisposable {
 			}
 
 			let clipboardText = options?.clipboardText;
+			consoleObservableLogger.debug(`trigger(options=${options}): clipboardText → ${clipboardText}`);
 			if (!clipboardText && completions.needsClipboard) {
 				clipboardText = await this._clipboardService.readText();
 			}
@@ -606,6 +684,7 @@ export class SuggestModel implements IDisposable {
 			}
 
 			const model = this._editor.getModel();
+			consoleObservableLogger.debug(`trigger(options=${options}): model → ${model}`);
 			// const items = completions.items;
 
 			// if (existing) {
@@ -614,6 +693,7 @@ export class SuggestModel implements IDisposable {
 			// }
 
 			const ctx = new LineContext(model, this._editor.getPosition(), options);
+			consoleObservableLogger.debug(`trigger(options=${options}): ctx → ${ctx}`);
 			const fuzzySearchOptions = {
 				...FuzzyScoreOptions.default,
 				firstMatchCanBeWeak: !this._editor.getOption(EditorOption.suggest).matchOnWordStartOnly
@@ -659,6 +739,7 @@ export class SuggestModel implements IDisposable {
 		}
 
 		setTimeout(() => {
+			consoleObservableLogger.debug(`>>> Entering _reportDurationsTelemetry(durations=${durations})`);
 			type Durations = { data: string };
 			type DurationsClassification = {
 				owner: 'jrieken';
@@ -666,6 +747,7 @@ export class SuggestModel implements IDisposable {
 				data: { comment: 'Durations per source and overall'; classification: 'SystemMetaData'; purpose: 'PerformanceAndHealth' };
 			};
 			this._telemetryService.publicLog2<Durations, DurationsClassification>('suggest.durations.json', { data: JSON.stringify(durations) });
+			consoleObservableLogger.debug(`<<< Exiting _reportDurationsTelemetry(durations=${durations})`);
 			this._logService.debug('suggest.durations.json', durations);
 		});
 	}
@@ -673,15 +755,20 @@ export class SuggestModel implements IDisposable {
 	static createSuggestFilter(editor: ICodeEditor): { itemKind: Set<CompletionItemKind>; showDeprecated: boolean } {
 		// kind filter and snippet sort rules
 		const result = new Set<CompletionItemKind>();
+		consoleObservableLogger.debug(`createSuggestFilter(editor=${editor}): result → ${result}`);
 
 		// snippet setting
 		const snippetSuggestions = editor.getOption(EditorOption.snippetSuggestions);
+		consoleObservableLogger.debug(`createSuggestFilter(editor=${editor}): snippetSuggestions → ${snippetSuggestions}`);
 		if (snippetSuggestions === 'none') {
+			consoleObservableLogger.debug(`>>> Entering createSuggestFilter(editor=${editor})`);
+			consoleObservableLogger.debug(`<<< Exiting createSuggestFilter(editor=${editor})`);
 			result.add(CompletionItemKind.Snippet);
 		}
 
 		// type setting
 		const suggestOptions = editor.getOption(EditorOption.suggest);
+		consoleObservableLogger.debug(`createSuggestFilter(editor=${editor}): suggestOptions → ${suggestOptions}`);
 		if (!suggestOptions.showMethods) { result.add(CompletionItemKind.Method); }
 		if (!suggestOptions.showFunctions) { result.add(CompletionItemKind.Function); }
 		if (!suggestOptions.showConstructors) { result.add(CompletionItemKind.Constructor); }
@@ -717,7 +804,9 @@ export class SuggestModel implements IDisposable {
 	private _onNewContext(ctx: LineContext): void {
 
 		if (!this._context) {
+			consoleObservableLogger.debug(`>>> Entering _onNewContext(ctx=${ctx})`);
 			// happens when 24x7 IntelliSense is enabled and still in its delay
+			consoleObservableLogger.debug(`<<< Exiting _onNewContext(ctx=${ctx})`);
 			return;
 		}
 
@@ -770,7 +859,9 @@ export class SuggestModel implements IDisposable {
 			// typed -> moved cursor RIGHT & incomple model & still on a word -> retrigger
 
 			const providerItemsToReuse = new Map<CompletionItemProvider, CompletionItem[]>();
+			consoleObservableLogger.debug(`_onNewContext(ctx=${ctx}): providerItemsToReuse → ${providerItemsToReuse}`);
 			const providerFilter = new Set<CompletionItemProvider>();
+			consoleObservableLogger.debug(`_onNewContext(ctx=${ctx}): providerFilter → ${providerFilter}`);
 			for (const [provider, items] of this._completionModel.getItemsByProvider()) {
 				if (items.length > 0 && items[0].container.incomplete) {
 					providerFilter.add(provider);
@@ -791,6 +882,7 @@ export class SuggestModel implements IDisposable {
 			// typed -> moved cursor RIGHT -> update UI
 			const oldLineContext = this._completionModel.lineContext;
 			let isFrozen = false;
+			consoleObservableLogger.debug(`_onNewContext(ctx=${ctx}): isFrozen → ${isFrozen}`);
 
 			this._completionModel.lineContext = {
 				leadingLineContent: ctx.leadingLineContent,

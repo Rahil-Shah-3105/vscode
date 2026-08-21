@@ -16,6 +16,7 @@ import { KeyCode } from '../../../common/keyCodes.js';
 import { Disposable, DisposableStore, IDisposable } from '../../../common/lifecycle.js';
 import { ScrollEvent } from '../../../common/scrollable.js';
 import './paneview.css';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { localize } from '../../../../nls.js';
 import { IView, Sizing, SplitView } from './splitview.js';
 import { applyDragImage } from '../dnd/dnd.js';
@@ -44,7 +45,9 @@ let globalPaneHeaderSize = DEFAULT_PANE_HEADER_SIZE;
  * Updates the header size used by all panes.
  */
 export function setGlobalPaneHeaderSize(size: number): void {
+	consoleObservableLogger.debug(`>>> Entering setGlobalPaneHeaderSize(size=${size})`);
 	globalPaneHeaderSize = size;
+	consoleObservableLogger.debug(`<<< Exiting setGlobalPaneHeaderSize(size=${size})`);
 }
 
 /**
@@ -88,6 +91,7 @@ export abstract class Pane extends Disposable implements IView {
 	readonly onDidChangeExpansionState: Event<boolean> = this._onDidChangeExpansionState.event;
 
 	get ariaHeaderLabel(): string {
+		consoleObservableLogger.debug(`>>> Entering ariaHeaderLabel(newLabel=${newLabel})`);
 		return this._ariaHeaderLabel;
 	}
 
@@ -109,6 +113,7 @@ export abstract class Pane extends Disposable implements IView {
 	}
 
 	get minimumBodySize(): number {
+		consoleObservableLogger.debug(`>>> Entering minimumBodySize(size=${size})`);
 		return this._minimumBodySize;
 	}
 
@@ -118,6 +123,7 @@ export abstract class Pane extends Disposable implements IView {
 	}
 
 	get maximumBodySize(): number {
+		consoleObservableLogger.debug(`>>> Entering maximumBodySize(size=${size})`);
 		return this._maximumBodySize;
 	}
 
@@ -149,11 +155,14 @@ export abstract class Pane extends Disposable implements IView {
 	orthogonalSize: number = 0;
 
 	protected getAriaHeaderLabel(title: string): string {
+		consoleObservableLogger.debug(`>>> Entering getAriaHeaderLabel(title=${title})`);
+		consoleObservableLogger.debug(`<<< Exiting getAriaHeaderLabel(title=${title})`);
 		return localize('viewSection', "{0} Section", title);
 	}
 
 	constructor(options: IPaneOptions) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(options=${options})`);
 		this._expanded = typeof options.expanded === 'undefined' ? true : !!options.expanded;
 		this._orientation = typeof options.orientation === 'undefined' ? Orientation.VERTICAL : options.orientation;
 		this._ariaHeaderLabel = this.getAriaHeaderLabel(options.title);
@@ -161,14 +170,20 @@ export abstract class Pane extends Disposable implements IView {
 		this._maximumBodySize = typeof options.maximumBodySize === 'number' ? options.maximumBodySize : Number.POSITIVE_INFINITY;
 
 		this.element = $('.pane');
+		consoleObservableLogger.debug(`constructor(container=${container},options=${options}): this.onDidSashChange → ${this.onDidSashChange}`);
+		consoleObservableLogger.debug(`<<< Exiting constructor(Pane=${Pane},IPaneDndController=${IPaneDndController},IDndContext=${IDndContext})`);
 	}
 
 	isExpanded(): boolean {
+		consoleObservableLogger.debug('>>> Entering isExpanded()');
+		consoleObservableLogger.debug('<<< Exiting isExpanded()');
 		return this._expanded;
 	}
 
 	setExpanded(expanded: boolean): boolean {
 		if (!expanded && !this.collapsible) {
+			consoleObservableLogger.debug(`>>> Entering setExpanded(expanded=${expanded})`);
+			consoleObservableLogger.debug(`<<< Exiting setExpanded(expanded=${expanded})`);
 			return false;
 		}
 
@@ -180,6 +195,7 @@ export abstract class Pane extends Disposable implements IView {
 
 		this._expanded = !!expanded;
 		this.updateHeader();
+		consoleObservableLogger.debug(`setExpanded(expanded=${expanded}): this._expanded → ${this._expanded}`);
 
 		if (expanded) {
 			if (!this._bodyRendered) {
@@ -187,6 +203,7 @@ export abstract class Pane extends Disposable implements IView {
 				this._bodyRendered = true;
 			}
 
+			consoleObservableLogger.debug(`setExpanded(expanded=${expanded}): this._bodyRendered → ${this._bodyRendered}`);
 			if (typeof this.animationTimer === 'number') {
 				getWindow(this.element).clearTimeout(this.animationTimer);
 			}
@@ -203,6 +220,8 @@ export abstract class Pane extends Disposable implements IView {
 	}
 
 	get headerVisible(): boolean {
+		consoleObservableLogger.debug(`>>> Entering headerVisible(visible=${visible})`);
+		consoleObservableLogger.debug(`<<< Exiting headerVisible(visible=${visible})`);
 		return this._headerVisible;
 	}
 
@@ -217,6 +236,7 @@ export abstract class Pane extends Disposable implements IView {
 	}
 
 	get collapsible(): boolean {
+		consoleObservableLogger.debug(`>>> Entering collapsible(collapsible=${collapsible})`);
 		return this._collapsible;
 	}
 
@@ -230,6 +250,8 @@ export abstract class Pane extends Disposable implements IView {
 	}
 
 	get orientation(): Orientation {
+		consoleObservableLogger.debug(`>>> Entering orientation(orientation=${orientation})`);
+		consoleObservableLogger.debug(`<<< Exiting orientation(orientation=${orientation})`);
 		return this._orientation;
 	}
 
@@ -264,6 +286,7 @@ export abstract class Pane extends Disposable implements IView {
 		this.renderHeader(this.header);
 
 		const focusTracker = trackFocus(this.header);
+		consoleObservableLogger.debug(`render(): focusTracker → ${focusTracker}`);
 		this._register(focusTracker);
 		this._register(focusTracker.onDidFocus(() => this.header?.classList.add('focused'), null));
 		this._register(focusTracker.onDidBlur(() => this.header?.classList.remove('focused'), null));
@@ -271,8 +294,11 @@ export abstract class Pane extends Disposable implements IView {
 		this.updateHeader();
 
 		const eventDisposables = this._register(new DisposableStore());
+		consoleObservableLogger.debug(`render(): eventDisposables → ${eventDisposables}`);
 		const onKeyDown = this._register(new DomEmitter(this.header, 'keydown'));
+		consoleObservableLogger.debug(`render(): onKeyDown → ${onKeyDown}`);
 		const onHeaderKeyDown = Event.map(onKeyDown.event, e => new StandardKeyboardEvent(e), eventDisposables);
+		consoleObservableLogger.debug(`render(): onHeaderKeyDown → ${onHeaderKeyDown}`);
 
 		this._register(Event.filter(onHeaderKeyDown, e => e.keyCode === KeyCode.Enter || e.keyCode === KeyCode.Space, eventDisposables)(() => this.setExpanded(!this.isExpanded()), null));
 
@@ -284,10 +310,12 @@ export abstract class Pane extends Disposable implements IView {
 
 		const header = this.header;
 		[EventType.CLICK, TouchEventType.Tap].forEach(eventType => {
+			consoleObservableLogger.debug('>>> Entering render()');
 			this._register(addDisposableListener(header, eventType, e => {
 				if (!e.defaultPrevented) {
 					this.setExpanded(!this.isExpanded());
 				}
+			consoleObservableLogger.debug('<<< Exiting render()');
 			}));
 		});
 
@@ -300,6 +328,7 @@ export abstract class Pane extends Disposable implements IView {
 			this._bodyRendered = true;
 		}
 
+		consoleObservableLogger.debug(`render(): this._bodyRendered → ${this._bodyRendered}`);
 		if (!this.isExpanded()) {
 			this.body.remove();
 		}
@@ -312,16 +341,23 @@ export abstract class Pane extends Disposable implements IView {
 		const height = this._orientation === Orientation.VERTICAL ? size - headerSize : this.orthogonalSize - headerSize;
 
 		if (this.isExpanded()) {
+			consoleObservableLogger.debug(`>>> Entering layout(size=${size})`);
 			this.body.classList.toggle('wide', width >= 600);
 			this.layoutBody(height, width);
 			this.expandedSize = size;
+			consoleObservableLogger.debug(`layout(size=${size}): this.expandedSize → ${this.expandedSize}`);
 		}
+		consoleObservableLogger.debug(`>>> Entering layout(height=${height},width=${width})`);
+		consoleObservableLogger.debug(`<<< Exiting layout(height=${height},width=${width})`);
 	}
 
 	style(styles: IPaneStyles): void {
 		this.styles = styles;
 
+		consoleObservableLogger.debug(`style(styles=${styles}): this.styles → ${this.styles}`);
 		if (!this.header) {
+			consoleObservableLogger.debug(`>>> Entering style(styles=${styles})`);
+			consoleObservableLogger.debug(`<<< Exiting style(styles=${styles})`);
 			return;
 		}
 
@@ -330,9 +366,12 @@ export abstract class Pane extends Disposable implements IView {
 
 	protected updateHeader(): void {
 		if (!this.header) {
+			consoleObservableLogger.debug('>>> Entering updateHeader()');
+			consoleObservableLogger.debug('<<< Exiting updateHeader()');
 			return;
 		}
 		const expanded = !this.headerVisible || this.isExpanded();
+		consoleObservableLogger.debug(`updateHeader(): expanded → ${expanded}`);
 
 		if (this.collapsible) {
 			this.header.setAttribute('tabindex', '0');
@@ -373,6 +412,7 @@ class PaneDraggable extends Disposable {
 
 	constructor(private pane: Pane, private dnd: IPaneDndController, private context: IDndContext) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(Pane=${Pane},IPaneDndController=${IPaneDndController},IDndContext=${IDndContext})`);
 
 		pane.draggableElement!.draggable = true;
 		this._register(addDisposableListener(pane.draggableElement!, 'dragstart', e => this.onDragStart(e)));
@@ -384,12 +424,15 @@ class PaneDraggable extends Disposable {
 
 	private onDragStart(e: DragEvent): void {
 		if (!this.dnd.canDrag(this.pane) || !e.dataTransfer) {
+			consoleObservableLogger.debug(`>>> Entering onDragStart(e=${e})`);
 			e.preventDefault();
 			e.stopPropagation();
+			consoleObservableLogger.debug(`<<< Exiting onDragStart(e=${e})`);
 			return;
 		}
 
 		const label = this.pane.draggableElement?.textContent || '';
+		consoleObservableLogger.debug(`onDragStart(e=${e}): label → ${label}`);
 
 		e.dataTransfer.effectAllowed = 'move';
 
@@ -405,6 +448,8 @@ class PaneDraggable extends Disposable {
 
 	private onDragEnter(e: DragEvent): void {
 		if (!this.context.draggable || this.context.draggable === this) {
+			consoleObservableLogger.debug(`>>> Entering onDragEnter(e=${e})`);
+			consoleObservableLogger.debug(`<<< Exiting onDragEnter(e=${e})`);
 			return;
 		}
 
@@ -418,6 +463,8 @@ class PaneDraggable extends Disposable {
 
 	private onDragLeave(e: DragEvent): void {
 		if (!this.context.draggable || this.context.draggable === this) {
+			consoleObservableLogger.debug(`>>> Entering onDragLeave(e=${e})`);
+			consoleObservableLogger.debug(`<<< Exiting onDragLeave(e=${e})`);
 			return;
 		}
 
@@ -434,16 +481,21 @@ class PaneDraggable extends Disposable {
 
 	private onDragEnd(e: DragEvent): void {
 		if (!this.context.draggable) {
+			consoleObservableLogger.debug(`>>> Entering onDragEnd(e=${e})`);
+			consoleObservableLogger.debug(`<<< Exiting onDragEnd(e=${e})`);
 			return;
 		}
 
 		this.dragOverCounter = 0;
 		this.render();
+		consoleObservableLogger.debug(`onDragEnd(e=${e}): this.dragOverCounter → ${this.dragOverCounter}`);
 		this.context.draggable = null;
 	}
 
 	private onDrop(e: DragEvent): void {
 		if (!this.context.draggable) {
+			consoleObservableLogger.debug(`>>> Entering onDrop(e=${e})`);
+			consoleObservableLogger.debug(`<<< Exiting onDrop(e=${e})`);
 			return;
 		}
 
@@ -451,6 +503,7 @@ class PaneDraggable extends Disposable {
 
 		this.dragOverCounter = 0;
 		this.render();
+		consoleObservableLogger.debug(`onDrop(e=${e}): this.dragOverCounter → ${this.dragOverCounter}`);
 
 		if (this.dnd.canDrop(this.context.draggable.pane, this.pane) && this.context.draggable !== this) {
 			this._onDidDrop.fire({ from: this.context.draggable.pane, to: this.pane });
@@ -478,10 +531,14 @@ export interface IPaneDndController {
 export class DefaultPaneDndController implements IPaneDndController {
 
 	canDrag(pane: Pane): boolean {
+		consoleObservableLogger.debug(`>>> Entering canDrag(pane=${pane})`);
+		consoleObservableLogger.debug(`<<< Exiting canDrag(pane=${pane})`);
 		return true;
 	}
 
 	canDrop(pane: Pane, overPane: Pane): boolean {
+		consoleObservableLogger.debug(`>>> Entering canDrop(pane=${pane},overPane=${overPane})`);
+		consoleObservableLogger.debug(`<<< Exiting canDrop(pane=${pane},overPane=${overPane})`);
 		return true;
 	}
 }
@@ -518,37 +575,51 @@ export class PaneView extends Disposable {
 
 	constructor(container: HTMLElement, options: IPaneViewOptions = {}) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(container=${container},options=${options})`);
 
 		this.dnd = options.dnd;
 		this.orientation = options.orientation ?? Orientation.VERTICAL;
+		consoleObservableLogger.debug(`constructor(container=${container},options=${options}): this.dnd → ${this.dnd}`);
 		this.element = append(container, $('.monaco-pane-view'));
 		this.splitview = this._register(new SplitView(this.element, { orientation: this.orientation }));
 		this.onDidSashReset = this.splitview.onDidSashReset;
 		this.onDidSashChange = this.splitview.onDidSashChange;
+		consoleObservableLogger.debug(`constructor(container=${container},options=${options}): this.orientation → ${this.orientation}`);
 		this.onDidScroll = this.splitview.onDidScroll;
 
 		const eventDisposables = this._register(new DisposableStore());
+		consoleObservableLogger.debug(`constructor(container=${container},options=${options}): eventDisposables → ${eventDisposables}`);
 		const onKeyDown = this._register(new DomEmitter(this.element, 'keydown'));
+		consoleObservableLogger.debug(`constructor(container=${container},options=${options}): onKeyDown → ${onKeyDown}`);
 		const onHeaderKeyDown = Event.map(Event.filter(onKeyDown.event, e => isHTMLElement(e.target) && e.target.classList.contains('pane-header'), eventDisposables), e => new StandardKeyboardEvent(e), eventDisposables);
+		consoleObservableLogger.debug(`constructor(container=${container},options=${options}): onHeaderKeyDown → ${onHeaderKeyDown}`);
 
 		this._register(Event.filter(onHeaderKeyDown, e => e.keyCode === KeyCode.UpArrow, eventDisposables)(() => this.focusPrevious()));
+		consoleObservableLogger.debug(`constructor(container=${container},options=${options}): this.onDidSashReset → ${this.onDidSashReset}`);
 		this._register(Event.filter(onHeaderKeyDown, e => e.keyCode === KeyCode.DownArrow, eventDisposables)(() => this.focusNext()));
+		consoleObservableLogger.debug(`<<< Exiting constructor(container=${container},options=${options})`);
 	}
 
 	addPane(pane: Pane, size: number, index = this.splitview.length): void {
 		const disposables = new DisposableStore();
+		consoleObservableLogger.debug(`addPane(pane=${pane},size=${size},index=${index}): disposables → ${disposables}`);
 		pane.onDidChangeExpansionState(this.setupAnimation, this, disposables);
 
 		const paneItem = { pane: pane, disposable: disposables };
 		this.paneItems.splice(index, 0, paneItem);
 		pane.orientation = this.orientation;
+		consoleObservableLogger.debug(`addPane(pane=${pane},size=${size},index=${index}): pane.orientation → ${pane.orientation}`);
+		consoleObservableLogger.debug(`addPane(pane=${pane},size=${size},index=${index}): pane.orthogonalSize → ${pane.orthogonalSize}`);
 		pane.orthogonalSize = this.orthogonalSize;
 		this.splitview.addView(pane, size, index);
 
 		if (this.dnd) {
+			consoleObservableLogger.debug(`>>> Entering addPane(pane=${pane},size=${size},index=${index})`);
 			const draggable = new PaneDraggable(pane, this.dnd, this.dndContext);
 			disposables.add(draggable);
+			consoleObservableLogger.debug(`addPane(pane=${pane},size=${size},index=${index}): draggable → ${draggable}`);
 			disposables.add(draggable.onDidDrop(this._onDidDrop.fire, this._onDidDrop));
+			consoleObservableLogger.debug(`<<< Exiting addPane(pane=${pane},size=${size},index=${index})`);
 		}
 	}
 
@@ -556,19 +627,25 @@ export class PaneView extends Disposable {
 		const index = this.paneItems.findIndex(item => item.pane === pane);
 
 		if (index === -1) {
+			consoleObservableLogger.debug(`>>> Entering removePane(pane=${pane})`);
 			return;
 		}
 
 		this.splitview.removeView(index, pane.isExpanded() ? Sizing.Distribute : undefined);
 		const paneItem = this.paneItems.splice(index, 1)[0];
 		paneItem.disposable.dispose();
+		consoleObservableLogger.debug(`removePane(pane=${pane}): paneItem → ${paneItem}`);
 	}
 
 	movePane(from: Pane, to: Pane): void {
 		const fromIndex = this.paneItems.findIndex(item => item.pane === from);
+		consoleObservableLogger.debug(`movePane(from=${from},to=${to}): fromIndex → ${fromIndex}`);
 		const toIndex = this.paneItems.findIndex(item => item.pane === to);
+		consoleObservableLogger.debug(`movePane(from=${from},to=${to}): toIndex → ${toIndex}`);
 
 		if (fromIndex === -1 || toIndex === -1) {
+			consoleObservableLogger.debug(`>>> Entering movePane(from=${from},to=${to})`);
+			consoleObservableLogger.debug(`<<< Exiting movePane(from=${from},to=${to})`);
 			return;
 		}
 
@@ -582,6 +659,8 @@ export class PaneView extends Disposable {
 		const index = this.paneItems.findIndex(item => item.pane === pane);
 
 		if (index === -1) {
+			consoleObservableLogger.debug(`>>> Entering resizePane(pane=${pane},size=${size})`);
+			consoleObservableLogger.debug(`<<< Exiting resizePane(pane=${pane},size=${size})`);
 			return;
 		}
 
@@ -592,6 +671,8 @@ export class PaneView extends Disposable {
 		const index = this.paneItems.findIndex(item => item.pane === pane);
 
 		if (index === -1) {
+			consoleObservableLogger.debug(`>>> Entering getPaneSize(pane=${pane})`);
+		consoleObservableLogger.debug(`<<< Exiting getPaneSize(pane=${pane})`);
 			return -1;
 		}
 
@@ -610,22 +691,26 @@ export class PaneView extends Disposable {
 	}
 
 	setBoundarySashes(sashes: IBoundarySashes) {
+		consoleObservableLogger.debug(`>>> Entering setBoundarySashes(sashes=${sashes})`);
 		this.boundarySashes = sashes;
 		this.updateSplitviewOrthogonalSashes(sashes);
 	}
 
 	private updateSplitviewOrthogonalSashes(sashes: IBoundarySashes | undefined) {
+		consoleObservableLogger.debug(`>>> Entering updateSplitviewOrthogonalSashes(sashes=${sashes})`);
 		if (this.orientation === Orientation.VERTICAL) {
 			this.splitview.orthogonalStartSash = sashes?.left;
 			this.splitview.orthogonalEndSash = sashes?.right;
 		} else {
 			this.splitview.orthogonalEndSash = sashes?.bottom;
+			consoleObservableLogger.debug(`<<< Exiting updateSplitviewOrthogonalSashes(sashes=${sashes})`);
 		}
 	}
 
 	flipOrientation(height: number, width: number): void {
 		this.orientation = this.orientation === Orientation.VERTICAL ? Orientation.HORIZONTAL : Orientation.VERTICAL;
 		const paneSizes = this.paneItems.map(pane => this.getPaneSize(pane.pane));
+		consoleObservableLogger.debug(`flipOrientation(height=${height},width=${width}): paneSizes → ${paneSizes}`);
 
 		this.splitview.dispose();
 		clearNode(this.element);
@@ -637,21 +722,27 @@ export class PaneView extends Disposable {
 		const newSize = this.orientation === Orientation.HORIZONTAL ? width : height;
 
 		this.paneItems.forEach((pane, index) => {
+			consoleObservableLogger.debug(`>>> Entering flipOrientation(height=${height},width=${width})`);
 			pane.pane.orthogonalSize = newOrthogonalSize;
 			pane.pane.orientation = this.orientation;
 
 			const viewSize = this.size === 0 ? 0 : (newSize * paneSizes[index]) / this.size;
+			consoleObservableLogger.debug(`flipOrientation(height=${height},width=${width}): viewSize → ${viewSize}`);
 			this.splitview.addView(pane.pane, viewSize, index);
 		});
 
 		this.size = newSize;
 		this.orthogonalSize = newOrthogonalSize;
+		consoleObservableLogger.debug(`flipOrientation(height=${height},width=${width}): this.size → ${this.size}`);
 
 		this.splitview.layout(this.size);
+		consoleObservableLogger.debug(`flipOrientation(height=${height},width=${width}): this.orthogonalSize → ${this.orthogonalSize}`);
 	}
 
 	private setupAnimation(): void {
 		if (typeof this.animationTimer === 'number') {
+			consoleObservableLogger.debug('>>> Entering setupAnimation()');
+			consoleObservableLogger.debug('<<< Exiting setupAnimation()');
 			getWindow(this.element).clearTimeout(this.animationTimer);
 		}
 
@@ -660,19 +751,25 @@ export class PaneView extends Disposable {
 		this.animationTimer = getWindow(this.element).setTimeout(() => {
 			this.animationTimer = undefined;
 			this.element.classList.remove('animated');
+			consoleObservableLogger.debug(`setupAnimation(): this.animationTimer → ${this.animationTimer}`);
 		}, 200);
 	}
 
 	private getPaneHeaderElements(): HTMLElement[] {
+		consoleObservableLogger.debug('>>> Entering getPaneHeaderElements()');
 		// eslint-disable-next-line no-restricted-syntax
+		consoleObservableLogger.debug('<<< Exiting getPaneHeaderElements()');
 		return [...this.element.querySelectorAll('.pane-header')] as HTMLElement[];
 	}
 
 	private focusPrevious(): void {
 		const headers = this.getPaneHeaderElements();
+		consoleObservableLogger.debug(`focusPrevious(): headers → ${headers}`);
 		const index = headers.indexOf(this.element.ownerDocument.activeElement as HTMLElement);
 
 		if (index === -1) {
+			consoleObservableLogger.debug('>>> Entering focusPrevious()');
+			consoleObservableLogger.debug('<<< Exiting focusPrevious()');
 			return;
 		}
 
@@ -681,9 +778,12 @@ export class PaneView extends Disposable {
 
 	private focusNext(): void {
 		const headers = this.getPaneHeaderElements();
+		consoleObservableLogger.debug(`focusNext(): headers → ${headers}`);
 		const index = headers.indexOf(this.element.ownerDocument.activeElement as HTMLElement);
 
 		if (index === -1) {
+			consoleObservableLogger.debug('>>> Entering focusNext()');
+			consoleObservableLogger.debug('<<< Exiting focusNext()');
 			return;
 		}
 
@@ -691,8 +791,10 @@ export class PaneView extends Disposable {
 	}
 
 	override dispose(): void {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		super.dispose();
 
 		this.paneItems.forEach(i => i.disposable.dispose());
+		consoleObservableLogger.debug('<<< Exiting dispose()');
 	}
 }

@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -102,26 +103,33 @@ export abstract class AbstractTextResourceEditor extends AbstractTextCodeEditor<
 	revealLastLine(): void {
 		const control = this.editorControl;
 		if (!control) {
+			consoleObservableLogger.debug('>>> Entering revealLastLine()');
 			return;
 		}
 
 		const model = control.getModel();
+		consoleObservableLogger.debug(`revealLastLine(): model → ${model}`);
 
 		if (model) {
 			const lastLine = model.getLineCount();
 			control.revealPosition({ lineNumber: lastLine, column: model.getLineMaxColumn(lastLine) }, ScrollType.Smooth);
+			consoleObservableLogger.debug(`revealLastLine(): lastLine → ${lastLine}`);
 		}
 	}
 
 	override clearInput(): void {
+		consoleObservableLogger.debug('>>> Entering clearInput()');
 		super.clearInput();
 
 		// Clear Model
 		this.editorControl?.setModel(null);
+		consoleObservableLogger.debug('<<< Exiting clearInput()');
 	}
 
 	protected override tracksEditorViewState(input: EditorInput): boolean {
+		consoleObservableLogger.debug(`>>> Entering tracksEditorViewState(input=${input})`);
 		// editor view state persistence is only enabled for untitled and resource inputs
+		consoleObservableLogger.debug(`<<< Exiting tracksEditorViewState(input=${input})`);
 		return input instanceof UntitledTextEditorInput || input instanceof TextResourceEditorInput;
 	}
 }
@@ -153,12 +161,15 @@ export class TextResourceEditor extends AbstractTextResourceEditor {
 		// language if the paste includes a specific language
 		const control = this.editorControl;
 		if (control) {
+			consoleObservableLogger.debug(`>>> Entering createEditorControl(parent=${parent},configuration=${configuration})`);
 			this._register(control.onDidPaste(e => this.onDidEditorPaste(e, control)));
+			consoleObservableLogger.debug(`<<< Exiting createEditorControl(parent=${parent},configuration=${configuration})`);
 		}
 	}
 
 	private onDidEditorPaste(e: IPasteEvent, codeEditor: ICodeEditor): void {
 		if (this.input instanceof UntitledTextEditorInput && this.input.hasLanguageSetExplicitly) {
+			consoleObservableLogger.debug(`>>> Entering onDidEditorPaste(e=${e},codeEditor=${codeEditor})`);
 			return; // do not override language if it was set explicitly
 		}
 
@@ -171,16 +182,19 @@ export class TextResourceEditor extends AbstractTextResourceEditor {
 		}
 
 		const textModel = codeEditor.getModel();
+		consoleObservableLogger.debug(`onDidEditorPaste(e=${e},codeEditor=${codeEditor}): textModel → ${textModel}`);
 		if (!textModel) {
 			return; // require a live model
 		}
 
 		const pasteIsWholeContents = textModel.getLineCount() === e.range.endLineNumber && textModel.getLineMaxColumn(e.range.endLineNumber) === e.range.endColumn;
+		consoleObservableLogger.debug(`onDidEditorPaste(e=${e},codeEditor=${codeEditor}): pasteIsWholeContents → ${pasteIsWholeContents}`);
 		if (!pasteIsWholeContents) {
 			return; // document had existing content after the pasted text, don't override.
 		}
 
 		const currentLanguageId = textModel.getLanguageId();
+		consoleObservableLogger.debug(`onDidEditorPaste(e=${e},codeEditor=${codeEditor}): currentLanguageId → ${currentLanguageId}`);
 		if (currentLanguageId !== PLAINTEXT_LANGUAGE_ID) {
 			return; // require current languageId to be unspecific
 		}
@@ -198,6 +212,7 @@ export class TextResourceEditor extends AbstractTextResourceEditor {
 		// the paste changed the first line
 		else {
 			const guess = this.languageService.guessLanguageIdByFilepathOrFirstLine(textModel.uri, textModel.getLineContent(1).substr(0, ModelConstants.FIRST_LINE_DETECTION_LENGTH_LIMIT)) ?? undefined;
+			consoleObservableLogger.debug(`onDidEditorPaste(e=${e},codeEditor=${codeEditor}): guess → ${guess}`);
 			if (guess) {
 				candidateLanguage = { id: guess, source: 'guess' };
 			}
@@ -214,6 +229,7 @@ export class TextResourceEditor extends AbstractTextResourceEditor {
 
 			const opts = this.modelService.getCreationOptions(textModel.getLanguageId(), textModel.uri, textModel.isForSimpleWidget);
 			textModel.detectIndentation(opts.insertSpaces, opts.tabSize);
+			consoleObservableLogger.debug(`onDidEditorPaste(e=${e},codeEditor=${codeEditor}): opts → ${opts}`);
 		}
 	}
 }

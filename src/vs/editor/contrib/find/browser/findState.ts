@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -56,6 +57,8 @@ export interface INewFindReplaceState<T extends { update: (value: T) => void } =
 
 function effectiveOptionValue(override: FindOptionOverride, value: boolean): boolean {
 	if (override === FindOptionOverride.True) {
+		consoleObservableLogger.debug(`>>> Entering effectiveOptionValue(override=${override},value=${value})`);
+		consoleObservableLogger.debug(`<<< Exiting effectiveOptionValue(override=${override},value=${value})`);
 		return true;
 	}
 	if (override === FindOptionOverride.False) {
@@ -110,24 +113,34 @@ export class FindReplaceState<T extends { update: (value: T) => void } = { updat
 
 	constructor() {
 		super();
+		consoleObservableLogger.debug('>>> Entering constructor()');
 		this._searchString = '';
 		this._replaceString = '';
 		this._isRevealed = false;
 		this._isReplaceRevealed = false;
+		consoleObservableLogger.debug(`constructor(): this._searchString → ${this._searchString}`);
 		this._isRegex = false;
 		this._isRegexOverride = FindOptionOverride.NotSet;
+		consoleObservableLogger.debug(`constructor(): this._replaceString → ${this._replaceString}`);
 		this._wholeWord = false;
 		this._wholeWordOverride = FindOptionOverride.NotSet;
+		consoleObservableLogger.debug(`constructor(): this._isRevealed → ${this._isRevealed}`);
 		this._matchCase = false;
 		this._matchCaseOverride = FindOptionOverride.NotSet;
+		consoleObservableLogger.debug(`constructor(): this._isReplaceRevealed → ${this._isReplaceRevealed}`);
 		this._preserveCase = false;
 		this._preserveCaseOverride = FindOptionOverride.NotSet;
+		consoleObservableLogger.debug(`constructor(): this._isRegex → ${this._isRegex}`);
 		this._searchScope = null;
 		this._matchesPosition = 0;
+		consoleObservableLogger.debug(`constructor(): this._isRegexOverride → ${this._isRegexOverride}`);
 		this._matchesCount = 0;
 		this._currentMatch = null;
+		consoleObservableLogger.debug(`constructor(): this._wholeWord → ${this._wholeWord}`);
 		this._loop = true;
 		this._isSearching = false;
+		consoleObservableLogger.debug(`constructor(): this._wholeWordOverride → ${this._wholeWordOverride}`);
+		consoleObservableLogger.debug(`constructor(): this._filters → ${this._filters}`);
 		this._filters = null;
 	}
 
@@ -152,8 +165,11 @@ export class FindReplaceState<T extends { update: (value: T) => void } = { updat
 			filters: false
 		};
 		let somethingChanged = false;
+		consoleObservableLogger.debug(`changeMatchInfo(matchesPosition=${matchesPosition},matchesCount=${matchesCount},currentMatch=${currentMatch}): somethingChanged → ${somethingChanged}`);
 
 		if (matchesCount === 0) {
+			consoleObservableLogger.debug(`>>> Entering changeMatchInfo(matchesPosition=${matchesPosition},matchesCount=${matchesCount},currentMatch=${currentMatch})`);
+			consoleObservableLogger.debug(`<<< Exiting changeMatchInfo(matchesPosition=${matchesPosition},matchesCount=${matchesCount},currentMatch=${currentMatch})`);
 			matchesPosition = 0;
 		}
 		if (matchesPosition > matchesCount) {
@@ -164,17 +180,24 @@ export class FindReplaceState<T extends { update: (value: T) => void } = { updat
 			this._matchesPosition = matchesPosition;
 			changeEvent.matchesPosition = true;
 			somethingChanged = true;
+			consoleObservableLogger.debug(`changeMatchInfo(matchesPosition=${matchesPosition},matchesCount=${matchesCount},currentMatch=${currentMatch}): matchesPosition → ${matchesPosition}`);
 		}
 		if (this._matchesCount !== matchesCount) {
 			this._matchesCount = matchesCount;
+			consoleObservableLogger.debug(`changeMatchInfo(matchesPosition=${matchesPosition},matchesCount=${matchesCount},currentMatch=${currentMatch}): this._matchesPosition → ${this._matchesPosition}`);
+			consoleObservableLogger.debug(`changeMatchInfo(matchesPosition=${matchesPosition},matchesCount=${matchesCount},currentMatch=${currentMatch}): changeEvent.matchesPosition → ${changeEvent.matchesPosition}`);
+			consoleObservableLogger.debug(`changeMatchInfo(matchesPosition=${matchesPosition},matchesCount=${matchesCount},currentMatch=${currentMatch}): this._matchesCount → ${this._matchesCount}`);
 			changeEvent.matchesCount = true;
 			somethingChanged = true;
 		}
 
+		consoleObservableLogger.debug(`changeMatchInfo(matchesPosition=${matchesPosition},matchesCount=${matchesCount},currentMatch=${currentMatch}): changeEvent.matchesCount → ${changeEvent.matchesCount}`);
 		if (typeof currentMatch !== 'undefined') {
 			if (!Range.equalsRange(this._currentMatch, currentMatch)) {
 				this._currentMatch = currentMatch;
 				changeEvent.currentMatch = true;
+				consoleObservableLogger.debug(`changeMatchInfo(matchesPosition=${matchesPosition},matchesCount=${matchesCount},currentMatch=${currentMatch}): this._currentMatch → ${this._currentMatch}`);
+				consoleObservableLogger.debug(`changeMatchInfo(matchesPosition=${matchesPosition},matchesCount=${matchesCount},currentMatch=${currentMatch}): changeEvent.currentMatch → ${changeEvent.currentMatch}`);
 				somethingChanged = true;
 			}
 		}
@@ -205,6 +228,7 @@ export class FindReplaceState<T extends { update: (value: T) => void } = { updat
 			filters: false
 		};
 		let somethingChanged = false;
+		consoleObservableLogger.debug(`change(newState=${newState},moveCursor=${moveCursor},updateHistory=${updateHistory}): somethingChanged → ${somethingChanged}`);
 
 		const oldEffectiveIsRegex = this.isRegex;
 		const oldEffectiveWholeWords = this.wholeWord;
@@ -212,16 +236,22 @@ export class FindReplaceState<T extends { update: (value: T) => void } = { updat
 		const oldEffectivePreserveCase = this.preserveCase;
 
 		if (typeof newState.searchString !== 'undefined') {
+			consoleObservableLogger.debug(`>>> Entering change(newState=${newState},moveCursor=${moveCursor},updateHistory=${updateHistory})`);
 			if (this._searchString !== newState.searchString) {
 				this._searchString = newState.searchString;
 				changeEvent.searchString = true;
+				consoleObservableLogger.debug(`change(newState=${newState},moveCursor=${moveCursor},updateHistory=${updateHistory}): this._searchString → ${this._searchString}`);
+				consoleObservableLogger.debug(`change(newState=${newState},moveCursor=${moveCursor},updateHistory=${updateHistory}): changeEvent.searchString → ${changeEvent.searchString}`);
 				somethingChanged = true;
+			consoleObservableLogger.debug(`<<< Exiting change(newState=${newState},moveCursor=${moveCursor},updateHistory=${updateHistory})`);
 			}
 		}
 		if (typeof newState.replaceString !== 'undefined') {
 			if (this._replaceString !== newState.replaceString) {
 				this._replaceString = newState.replaceString;
 				changeEvent.replaceString = true;
+				consoleObservableLogger.debug(`change(newState=${newState},moveCursor=${moveCursor},updateHistory=${updateHistory}): this._replaceString → ${this._replaceString}`);
+				consoleObservableLogger.debug(`change(newState=${newState},moveCursor=${moveCursor},updateHistory=${updateHistory}): changeEvent.replaceString → ${changeEvent.replaceString}`);
 				somethingChanged = true;
 			}
 		}
@@ -229,6 +259,8 @@ export class FindReplaceState<T extends { update: (value: T) => void } = { updat
 			if (this._isRevealed !== newState.isRevealed) {
 				this._isRevealed = newState.isRevealed;
 				changeEvent.isRevealed = true;
+				consoleObservableLogger.debug(`change(newState=${newState},moveCursor=${moveCursor},updateHistory=${updateHistory}): this._isRevealed → ${this._isRevealed}`);
+				consoleObservableLogger.debug(`change(newState=${newState},moveCursor=${moveCursor},updateHistory=${updateHistory}): changeEvent.isRevealed → ${changeEvent.isRevealed}`);
 				somethingChanged = true;
 			}
 		}
@@ -236,6 +268,8 @@ export class FindReplaceState<T extends { update: (value: T) => void } = { updat
 			if (this._isReplaceRevealed !== newState.isReplaceRevealed) {
 				this._isReplaceRevealed = newState.isReplaceRevealed;
 				changeEvent.isReplaceRevealed = true;
+				consoleObservableLogger.debug(`change(newState=${newState},moveCursor=${moveCursor},updateHistory=${updateHistory}): this._isReplaceRevealed → ${this._isReplaceRevealed}`);
+				consoleObservableLogger.debug(`change(newState=${newState},moveCursor=${moveCursor},updateHistory=${updateHistory}): changeEvent.isReplaceRevealed → ${changeEvent.isReplaceRevealed}`);
 				somethingChanged = true;
 			}
 		}
@@ -243,15 +277,19 @@ export class FindReplaceState<T extends { update: (value: T) => void } = { updat
 			this._isRegex = newState.isRegex;
 		}
 		if (typeof newState.wholeWord !== 'undefined') {
+			consoleObservableLogger.debug(`change(newState=${newState},moveCursor=${moveCursor},updateHistory=${updateHistory}): this._isRegex → ${this._isRegex}`);
 			this._wholeWord = newState.wholeWord;
 		}
 		if (typeof newState.matchCase !== 'undefined') {
+			consoleObservableLogger.debug(`change(newState=${newState},moveCursor=${moveCursor},updateHistory=${updateHistory}): this._wholeWord → ${this._wholeWord}`);
 			this._matchCase = newState.matchCase;
 		}
 		if (typeof newState.preserveCase !== 'undefined') {
+			consoleObservableLogger.debug(`change(newState=${newState},moveCursor=${moveCursor},updateHistory=${updateHistory}): this._matchCase → ${this._matchCase}`);
 			this._preserveCase = newState.preserveCase;
 		}
 		if (typeof newState.searchScope !== 'undefined') {
+			consoleObservableLogger.debug(`change(newState=${newState},moveCursor=${moveCursor},updateHistory=${updateHistory}): this._preserveCase → ${this._preserveCase}`);
 			if (!newState.searchScope?.every((newSearchScope) => {
 				return this._searchScope?.some(existingSearchScope => {
 					return !Range.equalsRange(existingSearchScope, newSearchScope);
@@ -259,6 +297,8 @@ export class FindReplaceState<T extends { update: (value: T) => void } = { updat
 			})) {
 				this._searchScope = newState.searchScope;
 				changeEvent.searchScope = true;
+				consoleObservableLogger.debug(`change(newState=${newState},moveCursor=${moveCursor},updateHistory=${updateHistory}): this._searchScope → ${this._searchScope}`);
+				consoleObservableLogger.debug(`change(newState=${newState},moveCursor=${moveCursor},updateHistory=${updateHistory}): changeEvent.searchScope → ${changeEvent.searchScope}`);
 				somethingChanged = true;
 			}
 		}
@@ -266,6 +306,8 @@ export class FindReplaceState<T extends { update: (value: T) => void } = { updat
 			if (this._loop !== newState.loop) {
 				this._loop = newState.loop;
 				changeEvent.loop = true;
+				consoleObservableLogger.debug(`change(newState=${newState},moveCursor=${moveCursor},updateHistory=${updateHistory}): this._loop → ${this._loop}`);
+				consoleObservableLogger.debug(`change(newState=${newState},moveCursor=${moveCursor},updateHistory=${updateHistory}): changeEvent.loop → ${changeEvent.loop}`);
 				somethingChanged = true;
 			}
 		}
@@ -274,6 +316,8 @@ export class FindReplaceState<T extends { update: (value: T) => void } = { updat
 			if (this._isSearching !== newState.isSearching) {
 				this._isSearching = newState.isSearching;
 				changeEvent.isSearching = true;
+				consoleObservableLogger.debug(`change(newState=${newState},moveCursor=${moveCursor},updateHistory=${updateHistory}): this._isSearching → ${this._isSearching}`);
+				consoleObservableLogger.debug(`change(newState=${newState},moveCursor=${moveCursor},updateHistory=${updateHistory}): changeEvent.isSearching → ${changeEvent.isSearching}`);
 				somethingChanged = true;
 			}
 		}
@@ -285,6 +329,8 @@ export class FindReplaceState<T extends { update: (value: T) => void } = { updat
 				this._filters = newState.filters;
 			}
 
+			consoleObservableLogger.debug(`change(newState=${newState},moveCursor=${moveCursor},updateHistory=${updateHistory}): this._filters → ${this._filters}`);
+			consoleObservableLogger.debug(`change(newState=${newState},moveCursor=${moveCursor},updateHistory=${updateHistory}): changeEvent.filters → ${changeEvent.filters}`);
 			changeEvent.filters = true;
 			somethingChanged = true;
 		}
@@ -300,33 +346,43 @@ export class FindReplaceState<T extends { update: (value: T) => void } = { updat
 			changeEvent.isRegex = true;
 		}
 		if (oldEffectiveWholeWords !== this.wholeWord) {
+			consoleObservableLogger.debug(`change(newState=${newState},moveCursor=${moveCursor},updateHistory=${updateHistory}): changeEvent.isRegex → ${changeEvent.isRegex}`);
 			somethingChanged = true;
 			changeEvent.wholeWord = true;
 		}
 		if (oldEffectiveMatchCase !== this.matchCase) {
+			consoleObservableLogger.debug(`change(newState=${newState},moveCursor=${moveCursor},updateHistory=${updateHistory}): changeEvent.wholeWord → ${changeEvent.wholeWord}`);
 			somethingChanged = true;
 			changeEvent.matchCase = true;
 		}
 
+		consoleObservableLogger.debug(`change(newState=${newState},moveCursor=${moveCursor},updateHistory=${updateHistory}): changeEvent.matchCase → ${changeEvent.matchCase}`);
 		if (oldEffectivePreserveCase !== this.preserveCase) {
 			somethingChanged = true;
 			changeEvent.preserveCase = true;
 		}
 
+		consoleObservableLogger.debug(`change(newState=${newState},moveCursor=${moveCursor},updateHistory=${updateHistory}): changeEvent.preserveCase → ${changeEvent.preserveCase}`);
 		if (somethingChanged) {
 			this._onFindReplaceStateChange.fire(changeEvent);
 		}
 	}
 
 	public canNavigateBack(): boolean {
+		consoleObservableLogger.debug('>>> Entering canNavigateBack()');
+		consoleObservableLogger.debug('<<< Exiting canNavigateBack()');
 		return this.canNavigateInLoop() || (this.matchesPosition !== 1);
 	}
 
 	public canNavigateForward(): boolean {
+		consoleObservableLogger.debug('>>> Entering canNavigateForward()');
+		consoleObservableLogger.debug('<<< Exiting canNavigateForward()');
 		return this.canNavigateInLoop() || (this.matchesPosition < this.matchesCount);
 	}
 
 	private canNavigateInLoop(): boolean {
+		consoleObservableLogger.debug('>>> Entering canNavigateInLoop()');
+		consoleObservableLogger.debug('<<< Exiting canNavigateInLoop()');
 		return this._loop || (this.matchesCount >= MATCHES_LIMIT);
 	}
 

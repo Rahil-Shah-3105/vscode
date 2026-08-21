@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -19,6 +20,8 @@ export class WorkspaceFolderLabelService implements IWorkspaceFolderLabelService
 	declare readonly _serviceBrand: undefined;
 
 	getWorkspaceFolderLabel(_folder: IWorkspaceFolder, _verbose?: boolean): undefined {
+		consoleObservableLogger.debug(`>>> Entering getWorkspaceFolderLabel(_folder=${_folder},_verbose=${_verbose})`);
+		consoleObservableLogger.debug(`<<< Exiting getWorkspaceFolderLabel(_folder=${_folder},_verbose=${_verbose})`);
 		return undefined;
 	}
 }

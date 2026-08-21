@@ -9,6 +9,7 @@ import { URI } from '../../../base/common/uri.js';
 import { localize } from '../../../nls.js';
 import { IInstantiationService } from '../../instantiation/common/instantiation.js';
 import type { IChangesetOperationContribution, IChangesetOperationContext, IChangesetOperationRegistry } from '../common/agentHostChangesetOperationService.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { IAgentHostGitStateService } from '../common/agentHostGitStateService.js';
 import { resolveDiffBaseBranchName } from '../common/agentHostGitService.js';
 import { ChangesetKind } from '../common/changesetUri.js';
@@ -30,6 +31,7 @@ export class AgentHostMergeOperationContribution extends Disposable implements I
 	}
 
 	registerHandlers(registry: IChangesetOperationRegistry): IDisposable {
+		consoleObservableLogger.debug(`>>> Entering registerHandlers(registry=${registry})`);
 		this._registry = registry;
 		const store = new DisposableStore();
 		const handler = this._instantiationService.createInstance(
@@ -40,6 +42,9 @@ export class AgentHostMergeOperationContribution extends Disposable implements I
 			(sessionKey: string, commit: string) => this._gitStateService.recordSessionMerge(sessionKey, commit),
 		);
 		store.add(registry.registerChangesetOperationHandler(AgentHostMergeOperationHandler.OPERATION_MERGE, handler));
+		consoleObservableLogger.debug(`registerHandlers(registry=${registry}): store → ${store}`);
+		consoleObservableLogger.debug(`registerHandlers(registry=${registry}): handler → ${handler}`);
+		consoleObservableLogger.debug(`registerHandlers(registry=${registry}): this._registry → ${this._registry}`);
 		store.add({ dispose: () => { this._registry = undefined; } });
 		return store;
 	}
@@ -49,6 +54,10 @@ export class AgentHostMergeOperationContribution extends Disposable implements I
 		if (changesetKind !== ChangesetKind.Branch
 			|| state?.lifecycle !== SessionLifecycle.Ready
 			|| !this._isWorktreeSession(state)) {
+			consoleObservableLogger.debug('>>> Entering getOperations()');
+			consoleObservableLogger.debug(`>>> Entering _isWorktreeSession(state=${state})`);
+			consoleObservableLogger.debug(`<<< Exiting _isWorktreeSession(state=${state})`);
+			consoleObservableLogger.debug('<<< Exiting getOperations()');
 			return undefined;
 		}
 
@@ -60,10 +69,13 @@ export class AgentHostMergeOperationContribution extends Disposable implements I
 			? resolveDiffBaseBranchName(configuredBaseBranch.trim(), undefined)
 			: resolveDiffBaseBranchName(undefined, gitState?.baseBranchName);
 		if (!branchName || !baseBranchName || branchName === baseBranchName || hasSessionPullRequestForBranch(gitHubState, branchName)) {
+			consoleObservableLogger.debug(`getOperations(): configuredBaseBranch → ${configuredBaseBranch}`);
+			consoleObservableLogger.debug(`getOperations(): baseBranchName → ${baseBranchName}`);
 			return undefined;
 		}
 
 		const hasBranchChanges = gitState?.hasBaseBranchChanges ?? (gitState?.outgoingChanges ?? 0) > 0;
+		consoleObservableLogger.debug(`getOperations(): hasBranchChanges → ${hasBranchChanges}`);
 		const uncommittedChanges = gitState?.uncommittedChanges ?? 0;
 		if (!hasBranchChanges && uncommittedChanges === 0) {
 			return undefined;

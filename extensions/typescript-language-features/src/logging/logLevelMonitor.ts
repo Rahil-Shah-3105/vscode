@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import * as vscode from 'vscode';
+const logger = new Logger();
 import { TsServerLogLevel } from '../configuration/configuration';
 import { UnifiedConfigValue, unifiedConfigSection } from '../utils/configuration';
 import { Disposable } from '../utils/dispose';
@@ -18,6 +19,7 @@ export class LogLevelMonitor extends Disposable {
 
 	constructor(private readonly context: vscode.ExtensionContext) {
 		super();
+		logger.debug('>>> Entering constructor()');
 
 		this._logLevel = this._register(new UnifiedConfigValue<string>('tsserver.log', 'off', { fallbackSection: 'typescript' }));
 
@@ -27,6 +29,7 @@ export class LogLevelMonitor extends Disposable {
 
 		if (this.shouldNotifyExtendedLogging()) {
 			this.notifyExtendedLogging();
+			logger.debug('<<< Exiting constructor()');
 		}
 	}
 
@@ -56,15 +59,20 @@ export class LogLevelMonitor extends Disposable {
 
 	private shouldNotifyExtendedLogging(): boolean {
 		const lastChangeMilliseconds = this.lastLogLevelChange ? new Date(this.lastLogLevelChange).valueOf() : 0;
+		logger.debug(`shouldNotifyExtendedLogging(): lastChangeMilliseconds → ${lastChangeMilliseconds}`);
 		const lastChangePlusOneWeek = new Date(lastChangeMilliseconds + /* 7 days in milliseconds */ 86400000 * 7);
+		logger.debug(`shouldNotifyExtendedLogging(): lastChangePlusOneWeek → ${lastChangePlusOneWeek}`);
 
 		if (!this.doNotPrompt && this.logLevel !== TsServerLogLevel.Off && lastChangePlusOneWeek.valueOf() < Date.now()) {
+			logger.debug('>>> Entering shouldNotifyExtendedLogging()');
+		logger.debug('<<< Exiting shouldNotifyExtendedLogging()');
 			return true;
 		}
 		return false;
 	}
 
 	private notifyExtendedLogging() {
+		logger.debug('>>> Entering notifyExtendedLogging()');
 		const enum Choice {
 			DisableLogging = 0,
 			DoNotShowAgain = 1
@@ -90,6 +98,7 @@ export class LogLevelMonitor extends Disposable {
 				if (selection.choice === Choice.DisableLogging) {
 					return vscode.workspace.getConfiguration().update(`${unifiedConfigSection}.tsserver.log`, 'off', true);
 				} else if (selection.choice === Choice.DoNotShowAgain) {
+					logger.debug('<<< Exiting notifyExtendedLogging()');
 					return this.context.globalState.update(LogLevelMonitor.doNotPromptLogLevelStorageKey, true);
 				}
 				return;

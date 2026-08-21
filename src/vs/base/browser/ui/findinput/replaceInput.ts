@@ -14,6 +14,7 @@ import { Codicon } from '../../../common/codicons.js';
 import { Emitter, Event } from '../../../common/event.js';
 import './findInput.css';
 import * as nls from '../../../../nls.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { IHistory } from '../../../common/history.js';
 import { type IHoverLifecycleOptions } from '../hover/hover.js';
 
@@ -50,6 +51,7 @@ class PreserveCaseToggle extends Toggle {
 			inputActiveOptionForeground: opts.inputActiveOptionForeground,
 			inputActiveOptionBackground: opts.inputActiveOptionBackground,
 		});
+		consoleObservableLogger.debug(`<<< Exiting constructor(opts=${opts})`);
 	}
 }
 
@@ -88,17 +90,24 @@ export class ReplaceInput extends Widget {
 
 	constructor(parent: HTMLElement | null, contextViewProvider: IContextViewProvider | undefined, private readonly _showOptionButtons: boolean, options: IReplaceInputOptions) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(parent=${parent},contextViewProvider=${contextViewProvider},boolean=${boolean},options=${options})`);
 		this.contextViewProvider = contextViewProvider;
 		this.placeholder = options.placeholder || '';
+		consoleObservableLogger.debug(`constructor(parent=${parent},contextViewProvider=${contextViewProvider},boolean=${boolean},options=${options}): this.contextViewProvider → ${this.contextViewProvider}`);
 		this.validation = options.validation;
 		this.label = options.label || NLS_DEFAULT_LABEL;
 
+		consoleObservableLogger.debug(`constructor(parent=${parent},contextViewProvider=${contextViewProvider},boolean=${boolean},options=${options}): this.placeholder → ${this.placeholder}`);
 		const appendPreserveCaseLabel = options.appendPreserveCaseLabel || '';
+		consoleObservableLogger.debug(`constructor(parent=${parent},contextViewProvider=${contextViewProvider},boolean=${boolean},options=${options}): appendPreserveCaseLabel → ${appendPreserveCaseLabel}`);
 		const history = options.history || new Set([]);
+		consoleObservableLogger.debug(`constructor(parent=${parent},contextViewProvider=${contextViewProvider},boolean=${boolean},options=${options}): history → ${history}`);
 		const flexibleHeight = !!options.flexibleHeight;
 		const flexibleWidth = !!options.flexibleWidth;
+		consoleObservableLogger.debug(`constructor(parent=${parent},contextViewProvider=${contextViewProvider},boolean=${boolean},options=${options}): this.validation → ${this.validation}`);
 		const flexibleMaxHeight = options.flexibleMaxHeight;
 
+		consoleObservableLogger.debug(`constructor(parent=${parent},contextViewProvider=${contextViewProvider},boolean=${boolean},options=${options}): this.label → ${this.label}`);
 		this.domNode = document.createElement('div');
 		this.domNode.classList.add('monaco-findInput');
 
@@ -139,6 +148,7 @@ export class ReplaceInput extends Widget {
 			this.cachedOptionsWidth = 0;
 		}
 
+		consoleObservableLogger.debug(`constructor(parent=${parent},contextViewProvider=${contextViewProvider},boolean=${boolean},options=${options}): this.cachedOptionsWidth → ${this.cachedOptionsWidth}`);
 		// Arrow-Key support to navigate between options
 		const indexes = [this.preserveCase.domNode];
 		this.onkeydown(this.domNode, (event: IKeyboardEvent) => {
@@ -147,8 +157,10 @@ export class ReplaceInput extends Widget {
 
 
 		const controls = document.createElement('div');
+		consoleObservableLogger.debug(`constructor(parent=${parent},contextViewProvider=${contextViewProvider},boolean=${boolean},options=${options}): controls → ${controls}`);
 		controls.className = 'controls';
 		controls.style.display = this._showOptionButtons ? 'block' : 'none';
+		consoleObservableLogger.debug(`constructor(parent=${parent},contextViewProvider=${contextViewProvider},boolean=${boolean},options=${options}): controls.className → ${controls.className}`);
 		controls.appendChild(this.preserveCase.domNode);
 
 		this.domNode.appendChild(controls);
@@ -159,26 +171,35 @@ export class ReplaceInput extends Widget {
 		this.onkeyup(this.inputBox.inputElement, (e) => this._onKeyUp.fire(e));
 		this.oninput(this.inputBox.inputElement, (e) => this._onInput.fire());
 		this.onmousedown(this.inputBox.inputElement, (e) => this._onMouseDown.fire(e));
+		consoleObservableLogger.debug(`<<< Exiting constructor(parent=${parent},contextViewProvider=${contextViewProvider},boolean=${boolean},options=${options})`);
 	}
 
 	public enable(): void {
+		consoleObservableLogger.debug('>>> Entering enable()');
 		this.domNode.classList.remove('disabled');
 		this.inputBox.enable();
 		this.preserveCase.enable();
+		consoleObservableLogger.debug('<<< Exiting enable()');
 	}
 
 	public disable(): void {
+		consoleObservableLogger.debug('>>> Entering disable()');
 		this.domNode.classList.add('disabled');
 		this.inputBox.disable();
 		this.preserveCase.disable();
+		consoleObservableLogger.debug('<<< Exiting disable()');
 	}
 
 	public setFocusInputOnOptionClick(value: boolean): void {
+		consoleObservableLogger.debug(`>>> Entering setFocusInputOnOptionClick(value=${value})`);
 		this.fixFocusOnOptionClickEnabled = value;
+		consoleObservableLogger.debug(`<<< Exiting setFocusInputOnOptionClick(value=${value})`);
 	}
 
 	public setEnabled(enabled: boolean): void {
 		if (enabled) {
+			consoleObservableLogger.debug(`>>> Entering setEnabled(enabled=${enabled})`);
+			consoleObservableLogger.debug(`<<< Exiting setEnabled(enabled=${enabled})`);
 			this.enable();
 		} else {
 			this.disable();
@@ -186,12 +207,16 @@ export class ReplaceInput extends Widget {
 	}
 
 	public clear(): void {
+		consoleObservableLogger.debug('>>> Entering clear()');
 		this.clearValidation();
 		this.setValue('');
 		this.focus();
+		consoleObservableLogger.debug('<<< Exiting clear()');
 	}
 
 	public getValue(): string {
+		consoleObservableLogger.debug('>>> Entering getValue()');
+		consoleObservableLogger.debug('<<< Exiting getValue()');
 		return this.inputBox.value;
 	}
 
@@ -202,37 +227,52 @@ export class ReplaceInput extends Widget {
 	}
 
 	public onSearchSubmit(): void {
+		consoleObservableLogger.debug('>>> Entering onSearchSubmit()');
 		this.inputBox.addToHistory();
+		consoleObservableLogger.debug('<<< Exiting onSearchSubmit()');
 	}
 
 	protected applyStyles(): void {
+	consoleObservableLogger.debug('>>> Entering applyStyles()');
 	}
 
 	public select(): void {
+		consoleObservableLogger.debug('>>> Entering select()');
 		this.inputBox.select();
+		consoleObservableLogger.debug('<<< Exiting select()');
 	}
 
 	public focus(): void {
+		consoleObservableLogger.debug('>>> Entering focus()');
 		this.inputBox.focus();
+		consoleObservableLogger.debug('<<< Exiting focus()');
 	}
 
 	public getPreserveCase(): boolean {
+		consoleObservableLogger.debug('>>> Entering getPreserveCase()');
+		consoleObservableLogger.debug('<<< Exiting getPreserveCase()');
 		return this.preserveCase.checked;
 	}
 
 	public setPreserveCase(value: boolean): void {
+		consoleObservableLogger.debug(`>>> Entering setPreserveCase(value=${value})`);
 		this.preserveCase.checked = value;
+		consoleObservableLogger.debug(`<<< Exiting setPreserveCase(value=${value})`);
 	}
 
 	public focusOnPreserve(): void {
+		consoleObservableLogger.debug('>>> Entering focusOnPreserve()');
 		this.preserveCase.focus();
+		consoleObservableLogger.debug('<<< Exiting focusOnPreserve()');
 	}
 
 	private _lastHighlightFindOptions: number = 0;
 	public highlightFindOptions(): void {
+		consoleObservableLogger.debug('>>> Entering highlightFindOptions()');
 		this.domNode.classList.remove('highlight-' + (this._lastHighlightFindOptions));
 		this._lastHighlightFindOptions = 1 - this._lastHighlightFindOptions;
 		this.domNode.classList.add('highlight-' + (this._lastHighlightFindOptions));
+		consoleObservableLogger.debug('<<< Exiting highlightFindOptions()');
 	}
 
 	public validate(): void {
@@ -240,19 +280,27 @@ export class ReplaceInput extends Widget {
 	}
 
 	public showMessage(message: InputBoxMessage): void {
+		consoleObservableLogger.debug(`>>> Entering showMessage(message=${message})`);
 		this.inputBox?.showMessage(message);
+		consoleObservableLogger.debug(`<<< Exiting showMessage(message=${message})`);
 	}
 
 	public clearMessage(): void {
+		consoleObservableLogger.debug('>>> Entering clearMessage()');
 		this.inputBox?.hideMessage();
+		consoleObservableLogger.debug('<<< Exiting clearMessage()');
 	}
 
 	private clearValidation(): void {
+		consoleObservableLogger.debug('>>> Entering clearValidation()');
 		this.inputBox?.hideMessage();
+		consoleObservableLogger.debug('<<< Exiting clearValidation()');
 	}
 
 	public set width(newWidth: number) {
+		consoleObservableLogger.debug(`>>> Entering width(newWidth=${newWidth})`);
 		this.inputBox.paddingRight = this.cachedOptionsWidth;
 		this.domNode.style.width = newWidth + 'px';
+		consoleObservableLogger.debug(`<<< Exiting width(newWidth=${newWidth})`);
 	}
 }

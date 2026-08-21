@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -44,6 +45,8 @@ export class DefaultDocumentColorProviderFeature extends Disposable {
 		@IEditorWorkerService editorWorkerService: IEditorWorkerService,
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(_languageFeaturesService=${_languageFeaturesService},editorWorkerService=${editorWorkerService})`);
+		consoleObservableLogger.debug(`<<< Exiting constructor(_languageFeaturesService=${_languageFeaturesService},editorWorkerService=${editorWorkerService})`);
 		this._register(_languageFeaturesService.colorProvider.register('*', new DefaultDocumentColorProvider(editorWorkerService)));
 	}
 }

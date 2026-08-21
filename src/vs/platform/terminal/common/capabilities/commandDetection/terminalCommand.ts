@@ -6,6 +6,7 @@
 import { IMarkProperties, ISerializedTerminalCommand, ITerminalCommand } from '../capabilities.js';
 import { ITerminalOutputMatcher, ITerminalOutputMatch } from '../../terminal.js';
 import type { IBuffer, IBufferLine, IMarker, Terminal } from '@xterm/headless';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { generateUuid } from '../../../../../base/common/uuid.js';
 import { isString } from '../../../../../base/common/types.js';
 
@@ -57,17 +58,22 @@ export class TerminalCommand implements ITerminalCommand {
 		private readonly _xterm: Terminal,
 		private readonly _properties: ITerminalCommandProperties,
 	) {
+	consoleObservableLogger.debug(`>>> Entering constructor(_xterm=${_xterm},_properties=${_properties})`);
 	}
 
 	static deserialize(xterm: Terminal, serialized: ISerializedTerminalCommand & Required<Pick<ISerializedTerminalCommand, 'endLine'>>, isCommandStorageDisabled: boolean): TerminalCommand | undefined {
 		const buffer = xterm.buffer.normal;
 		const marker = serialized.startLine !== undefined ? xterm.registerMarker(serialized.startLine - (buffer.baseY + buffer.cursorY)) : undefined;
+		consoleObservableLogger.debug(`deserialize(xterm=${xterm},serialized=${serialized},isCommandStorageDisabled=${isCommandStorageDisabled}): marker → ${marker}`);
 
 		// Check for invalid command
 		if (!marker) {
+			consoleObservableLogger.debug(`>>> Entering deserialize(xterm=${xterm},serialized=${serialized},isCommandStorageDisabled=${isCommandStorageDisabled})`);
+			consoleObservableLogger.debug(`<<< Exiting deserialize(xterm=${xterm},serialized=${serialized},isCommandStorageDisabled=${isCommandStorageDisabled})`);
 			return undefined;
 		}
 		const promptStartMarker = serialized.promptStartLine !== undefined ? xterm.registerMarker(serialized.promptStartLine - (buffer.baseY + buffer.cursorY)) : undefined;
+		consoleObservableLogger.debug(`deserialize(xterm=${xterm},serialized=${serialized},isCommandStorageDisabled=${isCommandStorageDisabled}): promptStartMarker → ${promptStartMarker}`);
 
 		// Valid full command
 		const endMarker = serialized.endLine !== undefined ? xterm.registerMarker(serialized.endLine - (buffer.baseY + buffer.cursorY)) : undefined;
@@ -92,6 +98,9 @@ export class TerminalCommand implements ITerminalCommand {
 			aliases: undefined,
 			wasReplayed: true
 		});
+		consoleObservableLogger.debug(`>>> Entering serialize(isCommandStorageDisabled=${isCommandStorageDisabled})`);
+		consoleObservableLogger.debug(`<<< Exiting serialize(isCommandStorageDisabled=${isCommandStorageDisabled})`);
+		consoleObservableLogger.debug(`<<< Exiting serialize(cwd=${cwd})`);
 		return newCommand;
 	}
 
@@ -117,11 +126,15 @@ export class TerminalCommand implements ITerminalCommand {
 	}
 
 	extractCommandLine(): string {
+		consoleObservableLogger.debug('>>> Entering extractCommandLine()');
+		consoleObservableLogger.debug('<<< Exiting extractCommandLine()');
 		return extractCommandLine(this._xterm.buffer.active, this._xterm.cols, this.marker, this.startX, this.executedMarker, this.executedX);
 	}
 
 	getOutput(): string | undefined {
 		if (!this.executedMarker || !this.endMarker) {
+			consoleObservableLogger.debug('>>> Entering getOutput()');
+			consoleObservableLogger.debug('<<< Exiting getOutput()');
 			return undefined;
 		}
 		const startLine = this.executedMarker.line;
@@ -131,7 +144,9 @@ export class TerminalCommand implements ITerminalCommand {
 			return undefined;
 		}
 		let output = '';
+		consoleObservableLogger.debug(`getOutput(): output → ${output}`);
 		let currentLine = '';
+		consoleObservableLogger.debug(`getOutput(): currentLine → ${currentLine}`);
 		let line: IBufferLine | undefined;
 		const buffer = this._xterm.buffer.active;
 		for (let i = startLine; i < endLine; i++) {
@@ -144,6 +159,7 @@ export class TerminalCommand implements ITerminalCommand {
 			const isWrapped = i + 1 < endLine ? !!buffer.getLine(i + 1)?.isWrapped : false;
 			currentLine += line.translateToString(!isWrapped);
 			if (!isWrapped) {
+				consoleObservableLogger.debug(`getOutput(): isWrapped → ${isWrapped}`);
 				output += currentLine + '\n';
 				currentLine = '';
 			}
@@ -157,6 +173,8 @@ export class TerminalCommand implements ITerminalCommand {
 	getOutputMatch(outputMatcher: ITerminalOutputMatcher): ITerminalOutputMatch | undefined {
 		// TODO: Add back this check? this._ptyHeuristics.value instanceof WindowsPtyHeuristics && (executedMarker?.line === endMarker?.line) ? this._currentCommand.commandStartMarker : executedMarker
 		if (!this.executedMarker || !this.endMarker) {
+			consoleObservableLogger.debug(`>>> Entering getOutputMatch(outputMatcher=${outputMatcher})`);
+			consoleObservableLogger.debug(`<<< Exiting getOutputMatch(outputMatcher=${outputMatcher})`);
 			return undefined;
 		}
 		const endLine = this.endMarker.line;
@@ -165,8 +183,10 @@ export class TerminalCommand implements ITerminalCommand {
 		}
 		const buffer = this._xterm.buffer.active;
 		const startLine = Math.max(this.executedMarker.line, 0);
+		consoleObservableLogger.debug(`getOutputMatch(outputMatcher=${outputMatcher}): startLine → ${startLine}`);
 		const matcher = outputMatcher.lineMatcher;
 		const linesToCheck = isString(matcher) ? 1 : outputMatcher.length || countNewLines(matcher);
+		consoleObservableLogger.debug(`getOutputMatch(outputMatcher=${outputMatcher}): linesToCheck → ${linesToCheck}`);
 		const lines: string[] = [];
 		let match: RegExpMatchArray | null | undefined;
 		if (outputMatcher.anchor === 'bottom') {
@@ -206,6 +226,8 @@ export class TerminalCommand implements ITerminalCommand {
 	}
 
 	hasOutput(): boolean {
+		consoleObservableLogger.debug('>>> Entering hasOutput()');
+		consoleObservableLogger.debug('<<< Exiting hasOutput()');
 		return (
 			!this.executedMarker?.isDisposed &&
 			!this.endMarker?.isDisposed &&
@@ -218,10 +240,14 @@ export class TerminalCommand implements ITerminalCommand {
 	}
 
 	getPromptRowCount(): number {
+		consoleObservableLogger.debug('>>> Entering getPromptRowCount()');
+		consoleObservableLogger.debug('<<< Exiting getPromptRowCount()');
 		return getPromptRowCount(this, this._xterm.buffer.active);
 	}
 
 	getCommandRowCount(): number {
+		consoleObservableLogger.debug('>>> Entering getCommandRowCount()');
+		consoleObservableLogger.debug('<<< Exiting getCommandRowCount()');
 		return getCommandRowCount(this);
 	}
 }
@@ -303,6 +329,7 @@ export class PartialTerminalCommand implements ICurrentPartialCommand {
 		private readonly _xterm: Terminal,
 		id?: string
 	) {
+		consoleObservableLogger.debug(`>>> Entering constructor(_xterm=${_xterm},id=${id})`);
 		this.id = id ?? generateUuid();
 	}
 
@@ -334,9 +361,12 @@ export class PartialTerminalCommand implements ICurrentPartialCommand {
 	promoteToFullCommand(cwd: string | undefined, exitCode: number | undefined, ignoreCommandLine: boolean, markProperties: IMarkProperties | undefined): TerminalCommand | undefined {
 		// When the command finishes and executed never fires the placeholder selector should be used.
 		if (exitCode === undefined && this.command === undefined) {
+			consoleObservableLogger.debug(`>>> Entering promoteToFullCommand(cwd=${cwd},exitCode=${exitCode},ignoreCommandLine=${ignoreCommandLine},markProperties=${markProperties})`);
+			consoleObservableLogger.debug(`<<< Exiting promoteToFullCommand(cwd=${cwd},exitCode=${exitCode},ignoreCommandLine=${ignoreCommandLine},markProperties=${markProperties})`);
 			this.command = '';
 		}
 
+		consoleObservableLogger.debug(`promoteToFullCommand(cwd=${cwd},exitCode=${exitCode},ignoreCommandLine=${ignoreCommandLine},markProperties=${markProperties}): this.command → ${this.command}`);
 		if ((this.command !== undefined && !this.command.startsWith('\\')) || ignoreCommandLine) {
 			return new TerminalCommand(this._xterm, {
 				command: ignoreCommandLine ? '' : (this.command || ''),
@@ -362,14 +392,18 @@ export class PartialTerminalCommand implements ICurrentPartialCommand {
 	}
 
 	markExecutedTime() {
+		consoleObservableLogger.debug('>>> Entering markExecutedTime()');
 		if (this.commandExecutedTimestamp === undefined) {
 			this.commandExecutedTimestamp = Date.now();
+			consoleObservableLogger.debug('<<< Exiting markExecutedTime()');
 		}
 	}
 
 	markFinishedTime() {
+		consoleObservableLogger.debug('>>> Entering markFinishedTime()');
 		if (this.commandDuration === undefined && this.commandExecutedTimestamp !== undefined) {
 			this.commandDuration = Date.now() - this.commandExecutedTimestamp;
+			consoleObservableLogger.debug('<<< Exiting markFinishedTime()');
 		}
 	}
 
@@ -411,9 +445,12 @@ function getXtermLineContent(buffer: IBuffer, lineStart: number, lineEnd: number
 	// Cap the maximum number of lines generated to prevent potential performance problems. This is
 	// more of a sanity check as the wrapped line should already be trimmed down at this point.
 	const maxLineLength = Math.max(2048 / cols * 2);
+	consoleObservableLogger.debug(`getXtermLineContent(buffer=${buffer},lineStart=${lineStart},lineEnd=${lineEnd},cols=${cols}): maxLineLength → ${maxLineLength}`);
 	lineEnd = Math.min(lineEnd, lineStart + maxLineLength);
 	let content = '';
+	consoleObservableLogger.debug(`getXtermLineContent(buffer=${buffer},lineStart=${lineStart},lineEnd=${lineEnd},cols=${cols}): lineEnd → ${lineEnd}`);
 	for (let i = lineStart; i <= lineEnd; i++) {
+		consoleObservableLogger.debug(`>>> Entering getXtermLineContent(buffer=${buffer},lineStart=${lineStart},lineEnd=${lineEnd},cols=${cols})`);
 		// Make sure only 0 to cols are considered as resizing when windows mode is enabled will
 		// retain buffer data outside of the terminal width as reflow is disabled.
 		const line = buffer.getLine(i);
@@ -426,10 +463,13 @@ function getXtermLineContent(buffer: IBuffer, lineStart: number, lineEnd: number
 
 function countNewLines(regex: RegExp): number {
 	if (!regex.multiline) {
+		consoleObservableLogger.debug(`>>> Entering countNewLines(regex=${regex})`);
+		consoleObservableLogger.debug(`<<< Exiting countNewLines(regex=${regex})`);
 		return 1;
 	}
 	const source = regex.source;
 	let count = 1;
+	consoleObservableLogger.debug(`countNewLines(regex=${regex}): count → ${count}`);
 	let i = source.indexOf('\\n');
 	while (i !== -1) {
 		count++;
@@ -470,5 +510,7 @@ function getCommandRowCount(command: ITerminalCommand | ICurrentPartialCommand):
 }
 
 export function isFullTerminalCommand(command: ITerminalCommand | ICurrentPartialCommand): command is ITerminalCommand {
+	consoleObservableLogger.debug(`>>> Entering isFullTerminalCommand(command=${command})`);
+	consoleObservableLogger.debug(`<<< Exiting isFullTerminalCommand(command=${command})`);
 	return !!(command as ITerminalCommand).hasOutput;
 }

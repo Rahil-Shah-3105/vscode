@@ -1,4 +1,7 @@
+import logger from "../../utils/logger.js";
 const postProcessDockerPs: Fig.Generator["postProcess"] = (out) => {
+	logger.debug(`>>> Entering postProcessDockerPs(out=${out})`);
+	logger.debug(`<<< Exiting postProcessDockerPs(out=${out})`);
 	return out.split("\n").map((i) => {
 		try {
 			const parsedJSON: Record<string, string> = JSON.parse(i);
@@ -14,6 +17,7 @@ const postProcessDockerPs: Fig.Generator["postProcess"] = (out) => {
 };
 
 const sharedPostProcess: Fig.Generator["postProcess"] = (out) => {
+	logger.debug(`>>> Entering sharedPostProcess(out=${out})`);
 	return out
 		.split("\n")
 		.map((line) => JSON.parse(line))
@@ -22,6 +26,7 @@ const sharedPostProcess: Fig.Generator["postProcess"] = (out) => {
 			description: i.ID,
 			icon: "fig://icon?type=docker",
 		}));
+		logger.debug(`<<< Exiting sharedPostProcess(out=${out})`);
 };
 
 const dockerGenerators: Record<string, Fig.Generator> = {
@@ -47,6 +52,7 @@ const dockerGenerators: Record<string, Fig.Generator> = {
 	allLocalImages: {
 		script: ["docker", "image", "ls", "--format", "{{ json . }}"],
 		postProcess: function (out) {
+			logger.debug(`>>> Entering postProcess(out=${out})`);
 			return out
 				.split("\n")
 				.map((line) => JSON.parse(line))
@@ -55,6 +61,7 @@ const dockerGenerators: Record<string, Fig.Generator> = {
 					displayName: `${i.Repository} - ${i.ID}`,
 					icon: "fig://icon?type=docker",
 				}));
+				logger.debug(`<<< Exiting postProcess(out=${out})`);
 		},
 	},
 	allLocalImagesWithRepository: {
@@ -74,6 +81,8 @@ const dockerGenerators: Record<string, Fig.Generator> = {
 		script: function (context) {
 			if (context[context.length - 1] === "") return undefined;
 			const searchTerm = context[context.length - 1];
+			logger.debug(`>>> Entering script(context=${context})`);
+			logger.debug(`<<< Exiting script(context=${context})`);
 			return ["docker", "search", searchTerm, "--format", "{{ json . }}"];
 		},
 		postProcess: function (out) {
@@ -86,6 +95,8 @@ const dockerGenerators: Record<string, Fig.Generator> = {
 				}));
 		},
 		trigger: function () {
+			logger.debug('>>> Entering trigger()');
+			logger.debug('<<< Exiting trigger()');
 			return true;
 		},
 	},
@@ -356,6 +367,7 @@ const sharedCommands: Record<string, Fig.Subcommand> = {
 								dockerfilePath = "Dockerfile";
 							}
 
+							logger.debug(`script(context=${context}): dockerfilePath → ${dockerfilePath}`);
 							return ["grep", "-iE", "FROM.*AS", dockerfilePath];
 						},
 						postProcess: function (out) {
@@ -364,6 +376,7 @@ const sharedCommands: Record<string, Fig.Subcommand> = {
 							// are on the same line. This could certainly be made more robust
 							// down the line.
 							const imageNameRegexp = /(?:[aA][sS]\s+)([\w:.-]+)/;
+							logger.debug(`postProcess(out=${out}): imageNameRegexp → ${imageNameRegexp}`);
 							return out
 								.split("\n")
 								.map((i) => {

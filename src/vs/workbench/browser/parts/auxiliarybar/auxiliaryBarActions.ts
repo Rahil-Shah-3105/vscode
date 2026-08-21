@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -64,10 +65,13 @@ export class ToggleAuxiliaryBarAction extends Action2 {
 				}
 			]
 		});
+		consoleObservableLogger.debug('<<< Exiting constructor()');
 	}
 
 	override async run(accessor: ServicesAccessor): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor})`);
 		accessor.get(IWorkbenchLayoutService).toggleSecondarySideBar();
+		consoleObservableLogger.debug(`<<< Exiting run(accessor=${accessor})`);
 	}
 }
 
@@ -115,6 +119,7 @@ registerAction2(class FocusAuxiliaryBarAction extends Action2 {
 
 	override async run(accessor: ServicesAccessor): Promise<void> {
 		const paneCompositeService = accessor.get(IPaneCompositePartService);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): paneCompositeService → ${paneCompositeService}`);
 		const layoutService = accessor.get(IWorkbenchLayoutService);
 
 		// Show auxiliary bar
@@ -124,6 +129,7 @@ registerAction2(class FocusAuxiliaryBarAction extends Action2 {
 
 		// Focus into active composite
 		const composite = paneCompositeService.getActivePaneComposite(ViewContainerLocation.AuxiliaryBar);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): composite → ${composite}`);
 		composite?.focus();
 	}
 });
@@ -283,6 +289,7 @@ class ToggleMaximizedAuxiliaryBar extends Action2 {
 	run(accessor: ServicesAccessor) {
 		const layoutService = accessor.get(IWorkbenchLayoutService);
 
+		consoleObservableLogger.debug(`run(accessor=${accessor}): layoutService → ${layoutService}`);
 		layoutService.toggleMaximizedAuxiliaryBar();
 	}
 }

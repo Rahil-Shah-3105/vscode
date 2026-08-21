@@ -15,6 +15,7 @@ import { TokenizationRegistry } from '../../../../editor/common/languages.js';
 import { generateTokensCSSForColorMap } from '../../../../editor/common/languages/supports/tokenization.js';
 import { ILanguageService } from '../../../../editor/common/languages/language.js';
 import * as nls from '../../../../nls.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { IEnvironmentService } from '../../../../platform/environment/common/environment.js';
 import { IKeybindingService } from '../../../../platform/keybinding/common/keybinding.js';
 import { IOpenerService } from '../../../../platform/opener/common/opener.js';
@@ -71,16 +72,20 @@ export class ReleaseNotesManager extends Disposable {
 	}
 
 	private async updateHtml() {
+		consoleObservableLogger.debug('>>> Entering updateHtml()');
 		if (!this._currentReleaseNotes || !this._lastMeta) {
 			return;
 		}
 		const html = await this.renderBody(this._lastMeta);
+		consoleObservableLogger.debug(`updateHtml(): html → ${html}`);
 		if (this._currentReleaseNotes) {
 			this._currentReleaseNotes.webview.setHtml(html);
 		}
+		consoleObservableLogger.debug('<<< Exiting updateHtml()');
 	}
 
 	private async getBase(useCurrentFile: boolean) {
+		consoleObservableLogger.debug(`>>> Entering getBase(useCurrentFile=${useCurrentFile})`);
 		if (useCurrentFile) {
 			const currentFileUri = this._codeEditorService.getActiveCodeEditor()?.getModel()?.uri;
 			if (currentFileUri) {
@@ -92,15 +97,23 @@ export class ReleaseNotesManager extends Disposable {
 
 	public async show(version: string, useCurrentFile: boolean): Promise<boolean> {
 		const releaseNoteText = await this.loadReleaseNotes(version, useCurrentFile);
+		consoleObservableLogger.debug(`show(version=${version},useCurrentFile=${useCurrentFile}): releaseNoteText → ${releaseNoteText}`);
 		const base = await this.getBase(useCurrentFile);
+		consoleObservableLogger.debug(`show(version=${version},useCurrentFile=${useCurrentFile}): base → ${base}`);
 		this._lastMeta = { text: releaseNoteText, base };
 		const html = await this.renderBody(this._lastMeta);
 		const title = nls.localize('releaseNotesInputName', "Release Notes: {0}", version);
+		consoleObservableLogger.debug(`show(version=${version},useCurrentFile=${useCurrentFile}): html → ${html}`);
+		consoleObservableLogger.debug(`show(version=${version},useCurrentFile=${useCurrentFile}): title → ${title}`);
+		consoleObservableLogger.debug(`show(version=${version},useCurrentFile=${useCurrentFile}): this._lastMeta → ${this._lastMeta}`);
 
 		const activeEditorPane = this._editorService.activeEditorPane;
+		consoleObservableLogger.debug(`show(version=${version},useCurrentFile=${useCurrentFile}): activeEditorPane → ${activeEditorPane}`);
 		if (this._currentReleaseNotes) {
+			consoleObservableLogger.debug(`>>> Entering show(version=${version},useCurrentFile=${useCurrentFile})`);
 			this._currentReleaseNotes.setWebviewTitle(title);
 			this._currentReleaseNotes.webview.setHtml(html);
+			consoleObservableLogger.debug(`<<< Exiting show(version=${version},useCurrentFile=${useCurrentFile})`);
 			this._webviewWorkbenchService.revealWebview(this._currentReleaseNotes, activeEditorPane ? activeEditorPane.group : this._editorGroupService.activeGroup, false);
 		} else {
 			this._currentReleaseNotes = this._webviewWorkbenchService.openWebview(
@@ -123,6 +136,7 @@ export class ReleaseNotesManager extends Disposable {
 				{ group: ACTIVE_GROUP, preserveFocus: false });
 
 			const disposables = new DisposableStore();
+			consoleObservableLogger.debug(`show(version=${version},useCurrentFile=${useCurrentFile}): disposables → ${disposables}`);
 
 			disposables.add(this._currentReleaseNotes.webview.onDidClickLink(uri => this.onDidClickLink(URI.parse(uri))));
 
@@ -141,6 +155,7 @@ export class ReleaseNotesManager extends Disposable {
 				this._currentReleaseNotes = undefined;
 			}));
 
+			consoleObservableLogger.debug(`show(version=${version},useCurrentFile=${useCurrentFile}): this._currentReleaseNotes → ${this._currentReleaseNotes}`);
 			this._currentReleaseNotes.webview.setHtml(html);
 		}
 
@@ -149,24 +164,35 @@ export class ReleaseNotesManager extends Disposable {
 
 	private async loadReleaseNotes(version: string, useCurrentFile: boolean): Promise<string> {
 		const match = /^(\d+\.\d+)\./.exec(version);
+		consoleObservableLogger.debug(`loadReleaseNotes(version=${version},useCurrentFile=${useCurrentFile}): match → ${match}`);
 		if (!match) {
+			consoleObservableLogger.debug(`>>> Entering loadReleaseNotes(version=${version},useCurrentFile=${useCurrentFile})`);
 			throw new Error('not found');
 		}
 
 		const versionLabel = match[1].replace(/\./g, '_');
+		consoleObservableLogger.debug(`loadReleaseNotes(version=${version},useCurrentFile=${useCurrentFile}): versionLabel → ${versionLabel}`);
 		const baseUrl = 'https://code.visualstudio.com/raw';
+		consoleObservableLogger.debug(`loadReleaseNotes(version=${version},useCurrentFile=${useCurrentFile}): baseUrl → ${baseUrl}`);
 		const url = `${baseUrl}/v${versionLabel}.md`;
 		const unassigned = nls.localize('unassigned', "unassigned");
+		consoleObservableLogger.debug(`loadReleaseNotes(version=${version},useCurrentFile=${useCurrentFile}): unassigned → ${unassigned}`);
 
 		const escapeMdHtml = (text: string): string => {
+			consoleObservableLogger.debug(`>>> Entering escapeMdHtml(text=${text})`);
+			consoleObservableLogger.debug(`<<< Exiting escapeMdHtml(text=${text})`);
 			return escape(text).replace(/\\/g, '\\\\');
 		};
 
 		const patchKeybindings = (text: string): string => {
+			consoleObservableLogger.debug(`>>> Entering patchKeybindings(text=${text})`);
 			const kb = (match: string, kb: string) => {
+				consoleObservableLogger.debug(`>>> Entering kb(match=${match},kb=${kb})`);
 				const keybinding = this._keybindingService.lookupKeybinding(kb);
 
+				consoleObservableLogger.debug(`kb(match=${match},kb=${kb}): keybinding → ${keybinding}`);
 				if (!keybinding) {
+				consoleObservableLogger.debug(`<<< Exiting kb(match=${match},kb=${kb})`);
 					return kb;
 				}
 
@@ -174,15 +200,19 @@ export class ReleaseNotesManager extends Disposable {
 			};
 
 			const kbstyle = (match: string, kb: string) => {
+				consoleObservableLogger.debug(`>>> Entering kbstyle(match=${match},kb=${kb})`);
 				const keybinding = KeybindingParser.parseKeybinding(kb);
 
+				consoleObservableLogger.debug(`kbstyle(match=${match},kb=${kb}): keybinding → ${keybinding}`);
 				if (!keybinding) {
 					return unassigned;
 				}
 
 				const resolvedKeybindings = this._keybindingService.resolveKeybinding(keybinding);
+				consoleObservableLogger.debug(`kbstyle(match=${match},kb=${kb}): resolvedKeybindings → ${resolvedKeybindings}`);
 
 				if (resolvedKeybindings.length === 0) {
+				consoleObservableLogger.debug(`<<< Exiting kbstyle(match=${match},kb=${kb})`);
 					return unassigned;
 				}
 
@@ -190,12 +220,16 @@ export class ReleaseNotesManager extends Disposable {
 			};
 
 			const kbCode = (match: string, binding: string) => {
+				consoleObservableLogger.debug(`>>> Entering kbCode(match=${match},binding=${binding})`);
 				const resolved = kb(match, binding);
+				consoleObservableLogger.debug(`kbCode(match=${match},binding=${binding}): resolved → ${resolved}`);
 				return resolved ? `<code title="${binding}">${escapeMdHtml(resolved)}</code>` : resolved;
 			};
 
 			const kbstyleCode = (match: string, binding: string) => {
+				consoleObservableLogger.debug(`>>> Entering kbstyleCode(match=${match},binding=${binding})`);
 				const resolved = kbstyle(match, binding);
+				consoleObservableLogger.debug(`kbstyleCode(match=${match},binding=${binding}): resolved → ${resolved}`);
 				return resolved ? `<code title="${binding}">${escapeMdHtml(resolved)}</code>` : resolved;
 			};
 
@@ -204,18 +238,22 @@ export class ReleaseNotesManager extends Disposable {
 				.replace(/`kbstyle\(([^\)]+)\)`/gi, kbstyleCode)
 				.replace(/kb\(([a-z.\d\-]+)\)/gi, (match, binding) => escapeMarkdownSyntaxTokens(kb(match, binding)))
 				.replace(/kbstyle\(([^\)]+)\)/gi, (match, binding) => escapeMarkdownSyntaxTokens(kbstyle(match, binding)));
+				consoleObservableLogger.info(`loadReleaseNotes(version=${version}, useCurrentFile=${useCurrentFile}): API call took ${Date.now() - _start} ms`);
 		};
 
 		const fetchReleaseNotes = async () => {
+			consoleObservableLogger.debug('>>> Entering fetchReleaseNotes()'); const _start = Date.now();
 			let text;
 			try {
 				if (useCurrentFile) {
 					const file = this._codeEditorService.getActiveCodeEditor()?.getModel()?.getValue();
+					consoleObservableLogger.debug(`fetchReleaseNotes(): file → ${file}`);
 					text = file ? file.substring(file.indexOf('#')) : undefined;
 				} else {
 					text = await asTextOrError(await this._requestService.request({ url, callSite: 'releaseNotesEditor.fetchReleaseNotes' }, CancellationToken.None));
 				}
 			} catch {
+				consoleObservableLogger.debug(`fetchReleaseNotes(): text → ${text}`);
 				throw new Error('Failed to fetch release notes');
 			}
 
@@ -223,6 +261,8 @@ export class ReleaseNotesManager extends Disposable {
 				throw new Error('Invalid release notes');
 			}
 
+			consoleObservableLogger.info(`fetchReleaseNotes(): API call took ${Date.now() - _start} ms`);
+			consoleObservableLogger.debug('<<< Exiting fetchReleaseNotes()');
 			return patchKeybindings(text);
 		};
 
@@ -245,9 +285,11 @@ export class ReleaseNotesManager extends Disposable {
 	}
 
 	private async onDidClickLink(uri: URI) {
+		consoleObservableLogger.debug(`>>> Entering onDidClickLink(uri=${uri})`);
 		if (uri.scheme === Schemas.codeSetting) {
 			// handled in receive message
 		} else {
+			consoleObservableLogger.debug(`<<< Exiting onDidClickLink(uri=${uri})`);
 			this.addGAParameters(uri, 'ReleaseNotes')
 				.then(updated => this._openerService.open(updated, { allowCommands: ['workbench.action.openSettings', 'summarize.release.notes'] }))
 				.then(undefined, onUnexpectedError);
@@ -256,21 +298,28 @@ export class ReleaseNotesManager extends Disposable {
 
 	private async addGAParameters(uri: URI, origin: string, experiment = '1'): Promise<URI> {
 		if (supportsTelemetry(this._productService, this._environmentService) && getTelemetryLevel(this._configurationService) === TelemetryLevel.USAGE) {
+			consoleObservableLogger.debug(`>>> Entering addGAParameters(uri=${uri},origin=${origin},experiment=${experiment})`);
 			if (uri.scheme === 'https' && uri.authority === 'code.visualstudio.com') {
 				return uri.with({ query: `${uri.query ? uri.query + '&' : ''}utm_source=VsCode&utm_medium=${encodeURIComponent(origin)}&utm_content=${encodeURIComponent(experiment)}` });
+			consoleObservableLogger.debug(`<<< Exiting addGAParameters(uri=${uri},origin=${origin},experiment=${experiment})`);
 			}
 		}
 		return uri;
 	}
 
 	private async renderBody(fileContent: { text: string; base: URI }) {
+		consoleObservableLogger.debug(`>>> Entering renderBody(fileContent=${fileContent})`);
 		const nonce = generateUuid();
 
 		const processedContent = await renderReleaseNotesMarkdown(fileContent.text, this._extensionService, this._languageService, this._simpleSettingRenderer, this._productService.quality);
+		consoleObservableLogger.debug(`renderBody(fileContent=${fileContent}): processedContent → ${processedContent}`);
 
 		const colorMap = TokenizationRegistry.getColorMap();
+		consoleObservableLogger.debug(`renderBody(fileContent=${fileContent}): colorMap → ${colorMap}`);
 		const css = colorMap ? generateTokensCSSForColorMap(colorMap) : '';
+		consoleObservableLogger.debug(`renderBody(fileContent=${fileContent}): css → ${css}`);
 		const showReleaseNotes = Boolean(this._configurationService.getValue<boolean>('update.showReleaseNotes'));
+		consoleObservableLogger.debug(`renderBody(fileContent=${fileContent}): showReleaseNotes → ${showReleaseNotes}`);
 
 		return `<!DOCTYPE html>
 		<html>
@@ -592,22 +641,28 @@ export class ReleaseNotesManager extends Disposable {
 
 	private onDidChangeConfiguration(e: IConfigurationChangeEvent): void {
 		if (e.affectsConfiguration('update.showReleaseNotes')) {
+			consoleObservableLogger.debug(`>>> Entering onDidChangeConfiguration(e=${e})`);
 			this.updateCheckboxWebview();
+			consoleObservableLogger.debug(`<<< Exiting onDidChangeConfiguration(e=${e})`);
 		}
 	}
 
 	private onDidChangeActiveWebviewEditor(input: WebviewInput | undefined): void {
 		if (input && input === this._currentReleaseNotes) {
+			consoleObservableLogger.debug(`>>> Entering onDidChangeActiveWebviewEditor(input=${input})`);
 			this.updateCheckboxWebview();
+			consoleObservableLogger.debug(`<<< Exiting onDidChangeActiveWebviewEditor(input=${input})`);
 		}
 	}
 
 	private updateCheckboxWebview() {
+		consoleObservableLogger.debug('>>> Entering updateCheckboxWebview()');
 		if (this._currentReleaseNotes) {
 			this._currentReleaseNotes.webview.postMessage({
 				type: 'showReleaseNotes',
 				value: this._configurationService.getValue<boolean>('update.showReleaseNotes')
 			});
+			consoleObservableLogger.debug('<<< Exiting updateCheckboxWebview()');
 		}
 	}
 }
@@ -633,6 +688,8 @@ export class ReleaseNotesManager extends Disposable {
  * `WEB` blocks by stripping the comment markers.
  */
 export function processConditionalBlocks(text: string, activeConditions: ReadonlySet<string>): string {
+	consoleObservableLogger.debug(`>>> Entering processConditionalBlocks(text=${text},activeConditions=${activeConditions})`);
+	consoleObservableLogger.debug(`<<< Exiting processConditionalBlocks(text=${text},activeConditions=${activeConditions})`);
 	return text.replace(
 		/<!--\s*%IF\s+(\w+)\s*%([\s\S]*?)%ENDIF\s*%\s*-->/gi,
 		(_match, condition: string, content: string) => {

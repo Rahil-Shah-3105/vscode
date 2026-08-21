@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -45,13 +46,17 @@ export class PluginMcpDiscovery extends Disposable implements IMcpDiscovery {
 
 	public start(): void {
 		this._register(autorun(reader => {
+			consoleObservableLogger.debug('>>> Entering start()');
 			const plugins = this._agentPluginService.plugins.read(reader);
 			const seen = new ResourceSet();
+			consoleObservableLogger.debug(`start(): plugins → ${plugins}`);
+			consoleObservableLogger.debug(`start(): seen → ${seen}`);
 			for (const plugin of plugins) {
 				if (!isContributionEnabled(plugin.enablement.read(reader))) {
 					continue;
 				}
 				const servers = plugin.mcpServerDefinitions.read(reader);
+				consoleObservableLogger.debug(`start(): servers → ${servers}`);
 				if (servers.length === 0) {
 					continue;
 				}
@@ -59,6 +64,7 @@ export class PluginMcpDiscovery extends Disposable implements IMcpDiscovery {
 				seen.add(plugin.uri);
 
 				let collectionState = this._collections.get(plugin.uri);
+				consoleObservableLogger.debug(`start(): collectionState → ${collectionState}`);
 				if (!collectionState) {
 					// note: all plugin servers are currently defined in the same file
 					collectionState = this.createCollectionState(plugin, servers[0].uri);
@@ -69,13 +75,16 @@ export class PluginMcpDiscovery extends Disposable implements IMcpDiscovery {
 			for (const [pluginUri] of this._collections) {
 				if (!seen.has(pluginUri)) {
 					this._collections.deleteAndDispose(pluginUri);
+					consoleObservableLogger.debug('<<< Exiting start()');
 				}
 			}
 		}));
 	}
 
 	private createCollectionState(plugin: IAgentPlugin, manifestURI: URI) {
+		consoleObservableLogger.debug(`>>> Entering createCollectionState(plugin=${plugin},manifestURI=${manifestURI})`);
 		const collectionId = `${MCP_PLUGIN_COLLECTION_ID_PREFIX}${plugin.uri}`;
+		consoleObservableLogger.debug(`<<< Exiting createCollectionState(plugin=${plugin},manifestURI=${manifestURI})`);
 		return this._mcpRegistry.registerCollection({
 			id: collectionId,
 			provenance: McpCollectionProvenance.Plugin,
@@ -98,7 +107,10 @@ export class PluginMcpDiscovery extends Disposable implements IMcpDiscovery {
 		{ name, configuration, defaultCwd }: IAgentPluginMcpServerDefinition,
 	): McpServerDefinition | undefined {
 		const launch = this._toLaunch(configuration);
+		consoleObservableLogger.debug(`_toServerDefinition(collectionId=${collectionId}): launch → ${launch}`);
 		if (!launch) {
+			consoleObservableLogger.debug(`>>> Entering _toServerDefinition(collectionId=${collectionId})`);
+			consoleObservableLogger.debug(`<<< Exiting _toServerDefinition(collectionId=${collectionId})`);
 			return undefined;
 		}
 
@@ -114,6 +126,7 @@ export class PluginMcpDiscovery extends Disposable implements IMcpDiscovery {
 
 	private _toLaunch(config: IMcpServerConfiguration): McpServerLaunch | undefined {
 		if (config.type === McpServerType.LOCAL) {
+			consoleObservableLogger.debug(`>>> Entering _toLaunch(config=${config})`);
 			return {
 				type: McpServerTransportType.Stdio,
 				command: config.command,

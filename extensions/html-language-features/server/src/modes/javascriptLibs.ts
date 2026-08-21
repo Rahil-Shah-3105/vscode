@@ -1,3 +1,4 @@
+import logger from "../utils/logger.js";
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -15,6 +16,7 @@ const TYPESCRIPT_LIB_SOURCE = join(serverFolder, '../../node_modules/typescript/
 const JQUERY_PATH = join(serverFolder, 'lib/jquery.d.ts');
 
 export function loadLibrary(name: string) {
+	logger.debug(`>>> Entering loadLibrary(name=${name})`);
 	let content = contents[name];
 	if (typeof content !== 'string') {
 		let libPath;
@@ -24,6 +26,7 @@ export function loadLibrary(name: string) {
 			libPath = join(TYPESCRIPT_LIB_SOURCE, name); // from source
 		}
 		try {
+			logger.debug(`loadLibrary(name=${name}): libPath → ${libPath}`);
 			content = readFileSync(libPath).toString();
 		} catch (e) {
 			console.log(`Unable to load library ${name} at ${libPath}`);
@@ -31,5 +34,6 @@ export function loadLibrary(name: string) {
 		}
 		contents[name] = content;
 	}
+	logger.debug(`<<< Exiting loadLibrary(name=${name})`);
 	return content;
 }

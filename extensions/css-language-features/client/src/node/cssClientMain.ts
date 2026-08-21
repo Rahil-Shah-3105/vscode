@@ -1,3 +1,4 @@
+import logger from "../utils/logger.js";
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -13,13 +14,18 @@ let client: BaseLanguageClient | undefined;
 
 // this method is called when vs code is activated
 export async function activate(context: ExtensionContext) {
+	logger.debug(`>>> Entering activate(context=${context})`);
 	const clientMain = extensions.getExtension('vscode.css-language-features')?.packageJSON?.main || '';
 
+	logger.debug(`activate(context=${context}): clientMain → ${clientMain}`);
 	const serverMain = `./server/${clientMain.indexOf('/dist/') !== -1 ? 'dist' : 'out'}/node/cssServerMain`;
+	logger.debug(`activate(context=${context}): serverMain → ${serverMain}`);
 	const serverModule = context.asAbsolutePath(serverMain);
+	logger.debug(`activate(context=${context}): serverModule → ${serverModule}`);
 
 	// The debug options for the server
 	const debugOptions = { execArgv: ['--nolazy', '--inspect=' + (7000 + Math.round(Math.random() * 999))] };
+	logger.debug(`activate(context=${context}): debugOptions → ${debugOptions}`);
 
 	// If the extension is launch in debug mode the debug server options are use
 	// Otherwise the run options are used
@@ -29,6 +35,8 @@ export async function activate(context: ExtensionContext) {
 	};
 
 	const newLanguageClient: LanguageClientConstructor = (id: string, name: string, clientOptions: LanguageClientOptions) => {
+		logger.debug(`>>> Entering newLanguageClient(id=${id},name=${name},clientOptions=${clientOptions})`);
+		logger.debug(`<<< Exiting newLanguageClient(id=${id},name=${name},clientOptions=${clientOptions})`);
 		return new LanguageClient(id, name, serverOptions, clientOptions);
 	};
 
@@ -38,12 +46,15 @@ export async function activate(context: ExtensionContext) {
 	client = await startClient(context, newLanguageClient, { fs: getNodeFSRequestService(), TextDecoder });
 
 	context.subscriptions.push(registerDropOrPasteResourceSupport({ language: 'css', scheme: '*' }));
+	logger.debug(`<<< Exiting activate(context=${context})`);
 }
 
 export async function deactivate(): Promise<void> {
 	if (client) {
+		logger.debug('>>> Entering deactivate()');
 		await client.stop();
 		client = undefined;
+		logger.debug('<<< Exiting deactivate()');
 	}
 }
 

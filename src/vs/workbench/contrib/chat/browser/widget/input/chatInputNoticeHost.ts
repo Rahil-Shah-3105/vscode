@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -43,9 +44,13 @@ export interface IChatInputSurface {
  * measures recency the same way.
  */
 export function trackChatInputRecency(surface: IChatInputSurface): IDisposable {
+	consoleObservableLogger.debug(`>>> Entering trackChatInputRecency(surface=${surface})`);
 	const store = new DisposableStore();
+	consoleObservableLogger.debug(`trackChatInputRecency(surface=${surface}): store → ${store}`);
 	const focusTracker = store.add(trackFocus(surface.focusRoot));
+	consoleObservableLogger.debug(`trackChatInputRecency(surface=${surface}): focusTracker → ${focusTracker}`);
 	store.add(focusTracker.onDidFocus(() => surface.lastFocused = Date.now()));
+	consoleObservableLogger.debug(`<<< Exiting trackChatInputRecency(surface=${surface})`);
 	return store;
 }
 
@@ -122,8 +127,10 @@ export class ChatInputNoticeHost extends Disposable {
 	 */
 	occupy(lane: ChatInputNoticeLane, options?: IChatInputNoticeClaimOptions): IDisposable {
 		if (this._isDisposed) {
+			consoleObservableLogger.debug(`>>> Entering occupy(lane=${lane},options=${options})`);
 			// Teardown releases leases, and a producer reacting to that must not be
 			// able to put content back on an input that is going away.
+			consoleObservableLogger.debug(`<<< Exiting occupy(lane=${lane},options=${options})`);
 			return Disposable.None;
 		}
 
@@ -132,6 +139,7 @@ export class ChatInputNoticeHost extends Disposable {
 		this._notifyLeading();
 
 		let released = false;
+		consoleObservableLogger.debug(`occupy(lane=${lane},options=${options}): released → ${released}`);
 		return toDisposable(() => {
 			if (released) {
 				return;
@@ -150,6 +158,7 @@ export class ChatInputNoticeHost extends Disposable {
 	setOccupied(lane: ChatInputNoticeLane, occupied: boolean, focusTarget?: IChatInputNoticeFocusTarget): void {
 		const token = ++this._leaseToken;
 		if (!occupied) {
+			consoleObservableLogger.debug(`>>> Entering setOccupied(lane=${lane},occupied=${occupied},focusTarget=${focusTarget})`);
 			// Detach the lease before disposing it. Releasing a claim notifies
 			// observers synchronously, and a reaction that re-claims this lane would
 			// otherwise have its fresh lease dropped from the map undisposed,
@@ -170,6 +179,7 @@ export class ChatInputNoticeHost extends Disposable {
 			return;
 		}
 		this._leases.set(lane, lease);
+		consoleObservableLogger.debug(`setOccupied(lane=${lane},occupied=${occupied},focusTarget=${focusTarget}): lease → ${lease}`);
 	}
 
 	/**
@@ -178,6 +188,8 @@ export class ChatInputNoticeHost extends Disposable {
 	 */
 	toggleFocus(): boolean {
 		if (!this.hasFocusableNotice()) {
+			consoleObservableLogger.debug('>>> Entering toggleFocus()');
+			consoleObservableLogger.debug('<<< Exiting toggleFocus()');
 			return false;
 		}
 
@@ -197,7 +209,9 @@ export class ChatInputNoticeHost extends Disposable {
 	 * something else has put away.
 	 */
 	hasFocusableNotice(): boolean {
+		consoleObservableLogger.debug('>>> Entering hasFocusableNotice()');
 		const focusTarget = this._leadingClaim?.focusTarget;
+		consoleObservableLogger.debug('<<< Exiting hasFocusableNotice()');
 		return !!focusTarget && (focusTarget.canFocus?.() ?? true);
 	}
 
@@ -211,16 +225,21 @@ export class ChatInputNoticeHost extends Disposable {
 	 */
 	private _notifyLeading(): void {
 		if (this._notifying) {
+			consoleObservableLogger.debug('>>> Entering _notifyLeading()');
 			// The running pass re-reads state after each callback, so it picks this
 			// change up itself instead of announcing it out of order.
+			consoleObservableLogger.debug('<<< Exiting _notifyLeading()');
 			return;
 		}
 
 		this._notifying = true;
 		try {
+			consoleObservableLogger.debug(`_notifyLeading(): this._notifying → ${this._notifying}`);
 			while (!this._isDisposed) {
 				const lane = this._claims.findIndex(claims => claims.length > 0);
+				consoleObservableLogger.debug(`_notifyLeading(): lane → ${lane}`);
 				const leading = lane === -1 ? undefined : this._claims[lane].at(-1);
+				consoleObservableLogger.debug(`_notifyLeading(): leading → ${leading}`);
 				if (leading === this._leadingClaim) {
 					return;
 				}
@@ -254,9 +273,12 @@ export class ChatInputNoticeHost extends Disposable {
 	 */
 	private _standDown(claim: IClaim): void {
 		const hadFocus = claim.focusTarget?.hasFocus() ?? false;
+		consoleObservableLogger.debug(`_standDown(claim=${claim}): hadFocus → ${hadFocus}`);
 		claim.onDidChangeLeading?.(false);
 		if (hadFocus && !this._isDisposed) {
+			consoleObservableLogger.debug(`>>> Entering _standDown(claim=${claim})`);
 			this._focusInput();
+			consoleObservableLogger.debug(`<<< Exiting _standDown(claim=${claim})`);
 		}
 	}
 
@@ -266,8 +288,12 @@ export class ChatInputNoticeHost extends Disposable {
 		// a pending claim - and rebuild its content - on an input that is going away.
 		this._isDisposed = true;
 		const leading = this._leadingClaim;
+		consoleObservableLogger.debug(`dispose(): this._isDisposed → ${this._isDisposed}`);
 		this._leadingClaim = undefined;
 		for (const claims of this._claims) {
+			consoleObservableLogger.debug('>>> Entering dispose()');
+			consoleObservableLogger.debug(`dispose(): this._leadingClaim → ${this._leadingClaim}`);
+			consoleObservableLogger.debug('<<< Exiting dispose()');
 			claims.length = 0;
 		}
 		leading?.onDidChangeLeading?.(false);

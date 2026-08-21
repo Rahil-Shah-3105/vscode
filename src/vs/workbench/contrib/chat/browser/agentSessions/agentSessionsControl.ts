@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -124,6 +125,7 @@ export class AgentSessionsControl extends Disposable implements IAgentSessionsCo
 		@IConfigurationService private readonly configurationService: IConfigurationService,
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(container=${container},options=${options},contextMenuService=${contextMenuService},contextKeyService=${contextKeyService},instantiationService=${instantiationService},chatSessionsService=${chatSessionsService},menuService=${menuService},agentSessionsService=${agentSessionsService},telemetryService=${telemetryService},editorService=${editorService},storageService=${storageService},accessibilityService=${accessibilityService},configurationService=${configurationService})`);
 
 		this.focusedAgentSessionArchivedContextKey = ChatContextKeys.isArchivedAgentSession.bindTo(this.contextKeyService);
 		this.focusedAgentSessionPinnedContextKey = ChatContextKeys.isPinnedAgentSession.bindTo(this.contextKeyService);
@@ -133,11 +135,14 @@ export class AgentSessionsControl extends Disposable implements IAgentSessionsCo
 
 		this.create(this.container);
 
+		consoleObservableLogger.debug(`<<< Exiting constructor(container=${container},options=${options},contextMenuService=${contextMenuService},contextKeyService=${contextKeyService},instantiationService=${instantiationService},chatSessionsService=${chatSessionsService},menuService=${menuService},agentSessionsService=${agentSessionsService},telemetryService=${telemetryService},editorService=${editorService},storageService=${storageService},accessibilityService=${accessibilityService},configurationService=${configurationService})`);
 		this.registerListeners();
 	}
 
 	private registerListeners(): void {
+		consoleObservableLogger.debug('>>> Entering registerListeners()');
 		this._register(this.editorService.onDidActiveEditorChange(() => this.revealAndFocusActiveEditorSession()));
+		consoleObservableLogger.debug('<<< Exiting registerListeners()');
 	}
 
 	private revealAndFocusActiveEditorSession(): void {
@@ -145,16 +150,21 @@ export class AgentSessionsControl extends Disposable implements IAgentSessionsCo
 			!this.options.trackActiveEditorSession() ||
 			!this.visible
 		) {
+			consoleObservableLogger.debug('>>> Entering revealAndFocusActiveEditorSession()');
+			consoleObservableLogger.debug('<<< Exiting revealAndFocusActiveEditorSession()');
 			return;
 		}
 
 		const input = this.editorService.activeEditor;
+		consoleObservableLogger.debug(`revealAndFocusActiveEditorSession(): input → ${input}`);
 		const resource = (input instanceof ChatEditorInput) ? input.sessionResource : input?.resource;
+		consoleObservableLogger.debug(`revealAndFocusActiveEditorSession(): resource → ${resource}`);
 		if (!resource) {
 			return;
 		}
 
 		const matchingSession = this.agentSessionsService.model.getSession(resource);
+		consoleObservableLogger.debug(`revealAndFocusActiveEditorSession(): matchingSession → ${matchingSession}`);
 		if (matchingSession && this.sessionsList?.hasNode(matchingSession)) {
 			if (this.sessionsList.getRelativeTop(matchingSession) === null) {
 				this.sessionsList.reveal(matchingSession, 0.5); // only reveal when not already visible
@@ -166,10 +176,12 @@ export class AgentSessionsControl extends Disposable implements IAgentSessionsCo
 	}
 
 	private create(container: HTMLElement): void {
+		consoleObservableLogger.debug(`>>> Entering create(container=${container})`);
 		this.sessionsContainer = append(container, $('.agent-sessions-viewer'));
 
 		this.createEmptyFilterMessage(this.sessionsContainer);
 		this.createList(this.sessionsContainer);
+		consoleObservableLogger.debug(`<<< Exiting create(container=${container})`);
 	}
 
 	private createEmptyFilterMessage(container: HTMLElement): void {
@@ -177,18 +189,24 @@ export class AgentSessionsControl extends Disposable implements IAgentSessionsCo
 		hide(this.emptyFilterMessage);
 
 		const span = append(this.emptyFilterMessage, $('span'));
+		consoleObservableLogger.debug(`createEmptyFilterMessage(container=${container}): span → ${span}`);
 		span.textContent = `${localize('agentSessions.noFilterResults', "No matching sessions")} - `;
 
 		const link = append(this.emptyFilterMessage, $('span.reset-filter-link'));
+		consoleObservableLogger.debug(`createEmptyFilterMessage(container=${container}): link → ${link}`);
 		link.textContent = localize('agentSessions.resetFilter', "Reset Filter");
 		link.tabIndex = 0;
+		consoleObservableLogger.debug(`createEmptyFilterMessage(container=${container}): link.tabIndex → ${link.tabIndex}`);
 		link.setAttribute('role', 'button');
 		this._register(addDisposableListener(link, EventType.CLICK, () => this.options.filter.reset()));
 		this._register(addDisposableListener(link, EventType.KEY_DOWN, (e) => {
+			consoleObservableLogger.debug(`>>> Entering createEmptyFilterMessage(container=${container})`);
 			const event = new StandardKeyboardEvent(e);
 			if (event.keyCode === KeyCode.Enter || event.keyCode === KeyCode.Space) {
+				consoleObservableLogger.debug(`createEmptyFilterMessage(container=${container}): event → ${event}`);
 				EventHelper.stop(e, true);
 				this.options.filter.reset();
+				consoleObservableLogger.debug(`<<< Exiting createEmptyFilterMessage(container=${container})`);
 			}
 		}));
 	}
@@ -197,7 +215,9 @@ export class AgentSessionsControl extends Disposable implements IAgentSessionsCo
 
 	private getSavedCollapseState(section: AgentSessionSection): boolean | undefined {
 		const raw = this.storageService.get(AgentSessionsControl.SECTION_COLLAPSE_STATE_KEY, StorageScope.PROFILE);
+		consoleObservableLogger.debug(`getSavedCollapseState(section=${section}): raw → ${raw}`);
 		if (raw) {
+			consoleObservableLogger.debug(`>>> Entering getSavedCollapseState(section=${section})`); const _start = Date.now();
 			try {
 				const state: Record<string, boolean> = JSON.parse(raw);
 				if (typeof state[section] === 'boolean') {
@@ -205,22 +225,30 @@ export class AgentSessionsControl extends Disposable implements IAgentSessionsCo
 				}
 			} catch {
 				// ignore corrupt data
+			consoleObservableLogger.debug(`<<< Exiting getSavedCollapseState(section=${section})`);
 			}
 		}
+		consoleObservableLogger.info(`getSavedCollapseState(section=${section}): API call took ${Date.now() - _start} ms`);
 		return undefined;
 	}
 
 	private saveSectionCollapseState(section: AgentSessionSection, collapsed: boolean): void {
 		let state: Record<string, boolean> = {};
 		const raw = this.storageService.get(AgentSessionsControl.SECTION_COLLAPSE_STATE_KEY, StorageScope.PROFILE);
+		consoleObservableLogger.debug(`saveSectionCollapseState(section=${section},collapsed=${collapsed}): raw → ${raw}`);
+		consoleObservableLogger.info(`saveSectionCollapseState(section=${section}, collapsed=${collapsed}): API call took ${Date.now() - _start} ms`);
 		if (raw) {
+			consoleObservableLogger.debug(`>>> Entering saveSectionCollapseState(section=${section},collapsed=${collapsed})`); const _start = Date.now();
 			try {
 				const parsed = JSON.parse(raw);
+				consoleObservableLogger.debug(`saveSectionCollapseState(section=${section},collapsed=${collapsed}): parsed → ${parsed}`);
 				if (typeof parsed === 'object' && parsed !== null && !Array.isArray(parsed)) {
 					state = parsed;
 				}
 			} catch {
+				consoleObservableLogger.error(`Exception in saveSectionCollapseState(section=${section},collapsed=${collapsed}): (no error binding)`);
 				// ignore corrupt data
+			consoleObservableLogger.debug(`<<< Exiting saveSectionCollapseState(section=${section},collapsed=${collapsed})`);
 			}
 		}
 		state[section] = collapsed;
@@ -228,15 +256,20 @@ export class AgentSessionsControl extends Disposable implements IAgentSessionsCo
 	}
 
 	resetSectionCollapseState(): void {
+		consoleObservableLogger.debug('>>> Entering resetSectionCollapseState()');
 		this.storageService.remove(AgentSessionsControl.SECTION_COLLAPSE_STATE_KEY, StorageScope.PROFILE);
+		consoleObservableLogger.debug('<<< Exiting resetSectionCollapseState()');
 	}
 
 	private createList(container: HTMLElement): void {
 		const collapseByDefault = (element: unknown) => {
+			consoleObservableLogger.debug(`>>> Entering createList(container=${container})`);
 			if (isAgentSessionSection(element)) {
 				// Check for persisted user preference first
+				consoleObservableLogger.debug(`>>> Entering collapseByDefault(element=${element})`);
 				const saved = this.getSavedCollapseState(element.section);
 				if (saved !== undefined) {
+					consoleObservableLogger.debug(`collapseByDefault(element=${element}): saved → ${saved}`);
 					return saved;
 				}
 
@@ -257,14 +290,19 @@ export class AgentSessionsControl extends Disposable implements IAgentSessionsCo
 					if (element.section === AgentSessionSection.Repository && !this._recentRepositoryLabels.has(element.label)) {
 						return true; // Collapse repository sections that don't contain recent sessions
 					}
+				consoleObservableLogger.debug(`<<< Exiting collapseByDefault(element=${element})`);
 				}
 			}
 
+			consoleObservableLogger.error(`Exception in createList(container=${container}): (no error binding)`);
+			consoleObservableLogger.debug(`<<< Exiting createList(container=${container})`);
 			return false;
 		};
 
 		const sorter = new AgentSessionsSorter(() => this.options.filter.sortResults?.() ?? AgentSessionsSorting.Created);
+		consoleObservableLogger.debug(`createList(container=${container}): sorter → ${sorter}`);
 		const approvalModel = this.options.enableApprovalRow ? this._register(this.instantiationService.createInstance(AgentSessionApprovalModel)) : undefined;
+		consoleObservableLogger.debug(`createList(container=${container}): approvalModel → ${approvalModel}`);
 		const activeSessionResource = observableValue<URI | undefined>(this, undefined);
 		const sessionRenderer = this._register(this.instantiationService.createInstance(AgentSessionRenderer, {
 			...this.options,
@@ -307,6 +345,11 @@ export class AgentSessionsControl extends Disposable implements IAgentSessionsCo
 				renderIndentGuides: RenderIndentGuides.None,
 			}
 		)) as WorkbenchCompressibleAsyncDataTree<IAgentSessionsModel, AgentSessionListItem, FuzzyScore>;
+		consoleObservableLogger.debug(`createList(container=${container}): activeSessionResource → ${activeSessionResource}`);
+		consoleObservableLogger.debug(`createList(container=${container}): sessionRenderer → ${sessionRenderer}`);
+		consoleObservableLogger.debug(`createList(container=${container}): sessionDataSource → ${sessionDataSource}`);
+		consoleObservableLogger.debug(`createList(container=${container}): listDelegate → ${listDelegate}`);
+		consoleObservableLogger.debug(`createList(container=${container}): list → ${list}`);
 
 		ChatContextKeys.agentSessionsViewerFocused.bindTo(list.contextKeyService);
 
@@ -316,8 +359,10 @@ export class AgentSessionsControl extends Disposable implements IAgentSessionsCo
 			}
 
 			const nodes = [...list.getNode().children];
+			consoleObservableLogger.debug(`createList(container=${container}): nodes → ${nodes}`);
 			while (nodes.length > 0) {
 				const node = nodes.pop()!;
+				consoleObservableLogger.debug(`createList(container=${container}): node → ${node}`);
 				if (isAgentSession(node.element) || isAgentSessionSection(node.element)) {
 					list.updateElementHeight(node.element, listDelegate.getHeight(node.element));
 				}
@@ -336,10 +381,13 @@ export class AgentSessionsControl extends Disposable implements IAgentSessionsCo
 			let expandedShowMoreElement: AgentSessionListItem | undefined;
 			let expandedSectionLabel: string | undefined;
 			let currentAnimatedHeight = AgentSessionShowMoreRenderer.COLLAPSED_HEIGHT;
+			consoleObservableLogger.debug(`createList(container=${container}): currentAnimatedHeight → ${currentAnimatedHeight}`);
 
 			const sectionToShowMore = new Map<string, AgentSessionListItem>();
+			consoleObservableLogger.debug(`createList(container=${container}): sectionToShowMore → ${sectionToShowMore}`);
 
 			const rebuildSectionMap = () => {
+				consoleObservableLogger.debug('>>> Entering rebuildSectionMap()');
 				sectionToShowMore.clear();
 				try {
 					const rootNode = list.getNode();
@@ -354,13 +402,16 @@ export class AgentSessionsControl extends Disposable implements IAgentSessionsCo
 						}
 					}
 				} catch {
+					consoleObservableLogger.debug(`rebuildSectionMap(): rootNode → ${rootNode}`);
 					// Tree may not be initialized yet
+					consoleObservableLogger.debug('<<< Exiting rebuildSectionMap()');
 				}
 			};
 
 			let expandAnimationId: number | undefined;
 			let collapseAnimationId: number | undefined;
 			const targetWindow = getWindow(container);
+			consoleObservableLogger.debug(`createList(container=${container}): targetWindow → ${targetWindow}`);
 
 			// Cancel pending animations on dispose to avoid calling into a disposed tree
 			this._register({
@@ -389,10 +440,15 @@ export class AgentSessionsControl extends Disposable implements IAgentSessionsCo
 				const duration = 150;
 				const start = Date.now();
 				const step = () => {
+					consoleObservableLogger.debug('>>> Entering step()');
 					const elapsed = Date.now() - start;
 					const progress = Math.min(elapsed / duration, 1);
+					consoleObservableLogger.debug(`step(): elapsed → ${elapsed}`);
+					consoleObservableLogger.debug(`step(): progress → ${progress}`);
 					const eased = 1 - Math.pow(1 - progress, 2);
 					const height = Math.round(from + (to - from) * eased);
+					consoleObservableLogger.debug(`step(): eased → ${eased}`);
+					consoleObservableLogger.debug(`step(): height → ${height}`);
 					if (list.hasNode(element)) {
 						isUpdatingHeight = true;
 						try {
@@ -406,12 +462,15 @@ export class AgentSessionsControl extends Disposable implements IAgentSessionsCo
 						return targetWindow.requestAnimationFrame(step);
 					}
 					onComplete?.();
+					consoleObservableLogger.debug('<<< Exiting step()');
 					return undefined;
 				};
+				consoleObservableLogger.debug(`<<< Exiting animateHeight(element=${element},from=${from},to=${to},onComplete=${onComplete})`);
 				return targetWindow.requestAnimationFrame(step);
 			};
 
 			const collapseCurrentShowMore = () => {
+				consoleObservableLogger.debug('>>> Entering collapseCurrentShowMore()');
 				if (collapseAnimationId) {
 					targetWindow.cancelAnimationFrame(collapseAnimationId);
 					collapseAnimationId = undefined;
@@ -432,9 +491,11 @@ export class AgentSessionsControl extends Disposable implements IAgentSessionsCo
 				}
 				expandedShowMoreElement = undefined;
 				expandedSectionLabel = undefined;
+				consoleObservableLogger.debug(`collapseCurrentShowMore(): expandedShowMoreElement → ${expandedShowMoreElement}`);
 			};
 
 			const expandShowMore = (sectionLabel: string) => {
+				consoleObservableLogger.debug(`>>> Entering expandShowMore(sectionLabel=${sectionLabel})`);
 				if (expandedSectionLabel === sectionLabel) {
 					return;
 				}
@@ -442,12 +503,14 @@ export class AgentSessionsControl extends Disposable implements IAgentSessionsCo
 				collapseCurrentShowMore();
 
 				const showMoreItem = sectionToShowMore.get(sectionLabel);
+				consoleObservableLogger.debug(`expandShowMore(sectionLabel=${sectionLabel}): showMoreItem → ${showMoreItem}`);
 				if (!showMoreItem || !list.hasNode(showMoreItem)) {
 					return;
 				}
 
 				expandedShowMoreElement = showMoreItem;
 				expandedSectionLabel = sectionLabel;
+				consoleObservableLogger.debug(`expandShowMore(sectionLabel=${sectionLabel}): expandedShowMoreElement → ${expandedShowMoreElement}`);
 				currentAnimatedHeight = AgentSessionShowMoreRenderer.COLLAPSED_HEIGHT;
 				expandAnimationId = animateHeight(
 					showMoreItem,
@@ -455,6 +518,7 @@ export class AgentSessionsControl extends Disposable implements IAgentSessionsCo
 					AgentSessionShowMoreRenderer.HEIGHT,
 					() => { expandAnimationId = undefined; }
 				);
+				consoleObservableLogger.debug(`<<< Exiting expandShowMore(sectionLabel=${sectionLabel})`);
 			};
 
 			// Listen to tree model changes — rebuild the section map.
@@ -475,6 +539,7 @@ export class AgentSessionsControl extends Disposable implements IAgentSessionsCo
 			this._register(addDisposableListener(container, 'mouseover', (e: MouseEvent) => {
 				const target = e.target as HTMLElement;
 				const row = target.closest('.monaco-list-row');
+				consoleObservableLogger.debug(`createList(container=${container}): row → ${row}`);
 				if (!row) {
 					return;
 				}
@@ -484,6 +549,7 @@ export class AgentSessionsControl extends Disposable implements IAgentSessionsCo
 				// Section header — querySelector is needed to identify elements within virtualized list rows
 				// eslint-disable-next-line no-restricted-syntax
 				const sectionHeaderEl = row.querySelector('.agent-session-section-label');
+				consoleObservableLogger.debug(`createList(container=${container}): sectionHeaderEl → ${sectionHeaderEl}`);
 				if (sectionHeaderEl) {
 					sectionLabel = sectionHeaderEl.textContent ?? undefined;
 				}
@@ -492,6 +558,7 @@ export class AgentSessionsControl extends Disposable implements IAgentSessionsCo
 				if (!sectionLabel) {
 					// eslint-disable-next-line no-restricted-syntax
 					const showMoreEl = row.querySelector('.agent-session-show-more');
+					consoleObservableLogger.debug(`createList(container=${container}): showMoreEl → ${showMoreEl}`);
 					if (showMoreEl) {
 						sectionLabel = showMoreEl.getAttribute('data-section-label') ?? undefined;
 					}
@@ -501,6 +568,7 @@ export class AgentSessionsControl extends Disposable implements IAgentSessionsCo
 				if (!sectionLabel) {
 					// eslint-disable-next-line no-restricted-syntax
 					const sessionItem = row.querySelector('.agent-session-item[data-section-label]');
+					consoleObservableLogger.debug(`createList(container=${container}): sessionItem → ${sessionItem}`);
 					if (sessionItem) {
 						sectionLabel = sessionItem.getAttribute('data-section-label') ?? undefined;
 					}
@@ -542,6 +610,7 @@ export class AgentSessionsControl extends Disposable implements IAgentSessionsCo
 		}));
 
 		const model = this.agentSessionsService.model;
+		consoleObservableLogger.debug(`createList(container=${container}): model → ${model}`);
 
 		this._register(this.options.filter.onDidChange(async () => {
 			if (this.visible) {
@@ -570,6 +639,7 @@ export class AgentSessionsControl extends Disposable implements IAgentSessionsCo
 
 		this._register(Event.any(list.onDidChangeFocus, list.onDidChangeSelection, model.onDidChangeSessions)(() => {
 			const focused = list.getFocus().at(0);
+			consoleObservableLogger.debug(`createList(container=${container}): focused → ${focused}`);
 			if (focused && isAgentSession(focused)) {
 				this.focusedAgentSessionArchivedContextKey.set(focused.isArchived());
 				this.focusedAgentSessionPinnedContextKey.set(focused.isPinned());
@@ -585,12 +655,14 @@ export class AgentSessionsControl extends Disposable implements IAgentSessionsCo
 			}
 
 			const selection = list.getSelection().filter(isAgentSession);
+			consoleObservableLogger.debug(`createList(container=${container}): selection → ${selection}`);
 			this.hasMultipleAgentSessionsSelectedContextKey.set(selection.length > 1);
 		}));
 
 		this._register(list.onDidChangeFindOpenState(open => {
 			this.sessionsListFindIsOpen = open;
 
+			consoleObservableLogger.debug(`createList(container=${container}): this.sessionsListFindIsOpen → ${this.sessionsListFindIsOpen}`);
 			this.updateSectionCollapseStates();
 		}));
 
@@ -607,12 +679,16 @@ export class AgentSessionsControl extends Disposable implements IAgentSessionsCo
 
 	private updateEmpty(isEmpty: boolean): void {
 		if (!this.emptyFilterMessage || !this.sessionsList) {
+			consoleObservableLogger.debug(`>>> Entering updateEmpty(isEmpty=${isEmpty})`);
+			consoleObservableLogger.debug(`<<< Exiting updateEmpty(isEmpty=${isEmpty})`);
 			return;
 		}
 
 		const model = this.agentSessionsService.model;
+		consoleObservableLogger.debug(`updateEmpty(isEmpty=${isEmpty}): model → ${model}`);
 		const hasSessionsInModel = model.sessions.length > 0;
 		const isFilterActive = !this.options.filter.isDefault();
+		consoleObservableLogger.debug(`updateEmpty(isEmpty=${isEmpty}): isFilterActive → ${isFilterActive}`);
 
 		const showEmpty = hasSessionsInModel && isEmpty && isFilterActive;
 		setVisibility(showEmpty, this.emptyFilterMessage);
@@ -620,8 +696,10 @@ export class AgentSessionsControl extends Disposable implements IAgentSessionsCo
 	}
 
 	private hasTodaySessions(): boolean {
+		consoleObservableLogger.debug('>>> Entering hasTodaySessions()');
 		const startOfToday = new Date().setHours(0, 0, 0, 0);
 
+		consoleObservableLogger.debug('<<< Exiting hasTodaySessions()');
 		return this.agentSessionsService.model.sessions.some(session =>
 			!session.isArchived() &&
 			session.timing.created >= startOfToday
@@ -636,15 +714,20 @@ export class AgentSessionsControl extends Disposable implements IAgentSessionsCo
 			.sort((a, b) => b.timing.created - a.timing.created)
 			.slice(0, AgentSessionsControl.RECENT_SESSIONS_FOR_EXPAND);
 
+		consoleObservableLogger.debug(`computeRecentRepositoryLabels(): sessions → ${sessions}`);
+		consoleObservableLogger.debug('>>> Entering computeRecentRepositoryLabels()');
 		for (const session of sessions) {
 			const name = getRepositoryName(session);
 			this._recentRepositoryLabels.add(name ?? AgentSessionSectionLabels[AgentSessionSection.Repository]);
+			consoleObservableLogger.debug(`computeRecentRepositoryLabels(): name → ${name}`);
 		}
 	}
 
 	private async openAgentSession(e: IOpenEvent<AgentSessionListItem | undefined>): Promise<void> {
 		const element = e.element;
 		if (!element || isAgentSessionSection(element)) {
+			consoleObservableLogger.debug(`>>> Entering openAgentSession(e=${e})`);
+			consoleObservableLogger.debug(`<<< Exiting openAgentSession(e=${e})`);
 			return; // Section headers are not openable
 		}
 
@@ -664,10 +747,12 @@ export class AgentSessionsControl extends Disposable implements IAgentSessionsCo
 		});
 
 		const options = this.options.overrideSessionOpenOptions?.(e) ?? e;
+		consoleObservableLogger.debug(`openAgentSession(e=${e}): options → ${options}`);
 		if (this.options.overrideSessionOpen) {
 			await this.options.overrideSessionOpen(element.resource, options);
 		} else {
 			const widget = await this.instantiationService.invokeFunction(openSession, element, options);
+			consoleObservableLogger.debug(`openAgentSession(e=${e}): widget → ${widget}`);
 			if (widget) {
 				this.options.notifySessionOpened?.(element.resource, widget);
 			}
@@ -676,6 +761,8 @@ export class AgentSessionsControl extends Disposable implements IAgentSessionsCo
 
 	private async showContextMenu({ element, anchor, browserEvent }: ITreeContextMenuEvent<AgentSessionListItem>): Promise<void> {
 		if (!element || isAgentSessionShowMore(element) || isAgentSessionShowLess(element)) {
+			consoleObservableLogger.debug('>>> Entering showContextMenu()');
+			consoleObservableLogger.debug('<<< Exiting showContextMenu()');
 			return;
 		}
 
@@ -689,6 +776,7 @@ export class AgentSessionsControl extends Disposable implements IAgentSessionsCo
 	}
 
 	private async showAgentSessionSectionContextMenu(section: IAgentSessionSection, anchor: HTMLElement | IMouseEvent): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering showAgentSessionSectionContextMenu(section=${section},anchor=${anchor})`);
 		const contextOverlay: Array<[string, boolean | string]> = [];
 		contextOverlay.push([ChatContextKeys.agentSessionSection.key, section.section]);
 
@@ -700,10 +788,13 @@ export class AgentSessionsControl extends Disposable implements IAgentSessionsCo
 			getActionsContext: () => this,
 		});
 
+		consoleObservableLogger.debug(`showAgentSessionSectionContextMenu(section=${section},anchor=${anchor}): menu → ${menu}`);
 		menu.dispose();
+		consoleObservableLogger.debug(`<<< Exiting showAgentSessionSectionContextMenu(section=${section},anchor=${anchor})`);
 	}
 
 	private async showAgentSessionContextMenu(session: IAgentSession, anchor: HTMLElement | IMouseEvent): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering showAgentSessionContextMenu(session=${session},anchor=${anchor})`);
 		this.chatSessionsService.activateChatSessionItemProvider(session.providerType);
 
 		const contextOverlay: Array<[string, boolean | string]> = [];
@@ -714,8 +805,10 @@ export class AgentSessionsControl extends Disposable implements IAgentSessionsCo
 		contextOverlay.push([ChatContextKeys.agentSessionPullRequest.key, getAgentSessionPullRequestContextValue(session)]);
 
 		const menu = this.menuService.createMenu(MenuId.AgentSessionsContext, this.contextKeyService.createOverlay(contextOverlay));
+		consoleObservableLogger.debug(`showAgentSessionContextMenu(session=${session},anchor=${anchor}): menu → ${menu}`);
 
 		const selection = this.sessionsList?.getSelection().filter(isAgentSession) ?? [];
+		consoleObservableLogger.debug(`showAgentSessionContextMenu(session=${session},anchor=${anchor}): selection → ${selection}`);
 		const marshalledContext: IMarshalledAgentSessionContext = {
 			session,
 			sessions: selection.length > 1 && selection.includes(session) ? selection : [session],
@@ -729,19 +822,25 @@ export class AgentSessionsControl extends Disposable implements IAgentSessionsCo
 		});
 
 		menu.dispose();
+		consoleObservableLogger.debug(`<<< Exiting showAgentSessionContextMenu(session=${session},anchor=${anchor})`);
 	}
 
 	openFind(): void {
+		consoleObservableLogger.debug('>>> Entering openFind()');
 		this.sessionsList?.openFind();
+		consoleObservableLogger.debug('<<< Exiting openFind()');
 	}
 
 	private updateSectionCollapseStates(): void {
 		if (!this.sessionsList) {
+			consoleObservableLogger.debug('>>> Entering updateSectionCollapseStates()');
+			consoleObservableLogger.debug('<<< Exiting updateSectionCollapseStates()');
 			return;
 		}
 
 		this._isProgrammaticCollapseChange = true;
 		try {
+			consoleObservableLogger.debug(`updateSectionCollapseStates(): this._isProgrammaticCollapseChange → ${this._isProgrammaticCollapseChange}`);
 			this._updateSectionCollapseStatesCore();
 		} finally {
 			this._isProgrammaticCollapseChange = false;
@@ -750,10 +849,13 @@ export class AgentSessionsControl extends Disposable implements IAgentSessionsCo
 
 	private _updateSectionCollapseStatesCore(): void {
 		if (!this.sessionsList) {
+			consoleObservableLogger.debug('>>> Entering _updateSectionCollapseStatesCore()');
+			consoleObservableLogger.debug('<<< Exiting _updateSectionCollapseStatesCore()');
 			return;
 		}
 
 		const model = this.agentSessionsService.model;
+		consoleObservableLogger.debug(`_updateSectionCollapseStatesCore(): model → ${model}`);
 		for (const child of this.sessionsList.getNode(model).children) {
 			if (!isAgentSessionSection(child.element)) {
 				continue;
@@ -783,15 +885,20 @@ export class AgentSessionsControl extends Disposable implements IAgentSessionsCo
 	}
 
 	refresh(): Promise<void> {
+		consoleObservableLogger.debug('>>> Entering refresh()');
+		consoleObservableLogger.debug('<<< Exiting refresh()');
 		return this.agentSessionsService.model.resolve(undefined);
 	}
 
 	collapseAllSections(): void {
 		if (!this.sessionsList) {
+			consoleObservableLogger.debug('>>> Entering collapseAllSections()');
+			consoleObservableLogger.debug('<<< Exiting collapseAllSections()');
 			return;
 		}
 
 		const model = this.agentSessionsService.model;
+		consoleObservableLogger.debug(`collapseAllSections(): model → ${model}`);
 		for (const child of this.sessionsList.getNode(model).children) {
 			if (isAgentSessionSection(child.element) && !child.collapsed) {
 				this.sessionsList.collapse(child.element);
@@ -801,9 +908,11 @@ export class AgentSessionsControl extends Disposable implements IAgentSessionsCo
 
 	async update(): Promise<boolean> {
 		if (this.updatePauseOwner) {
+			consoleObservableLogger.debug('>>> Entering update()');
 			// While updates are paused (e.g. a session hover is open), avoid re-sorting the list so items don't jump
 			// around under the user's cursor. Remember that an update is pending and run it once updates are resumed.
 			this.hasPendingUpdate = true;
+			consoleObservableLogger.debug(`update(): this.hasPendingUpdate → ${this.hasPendingUpdate}`);
 			return false;
 		}
 
@@ -829,30 +938,38 @@ export class AgentSessionsControl extends Disposable implements IAgentSessionsCo
 		const owner = {};
 		this.updatePauseOwner = owner;
 		return toDisposable(() => {
+		consoleObservableLogger.debug('>>> Entering pauseUpdates()');
+		consoleObservableLogger.debug(`pauseUpdates(): this.updatePauseOwner → ${this.updatePauseOwner}`);
 			if (this.updatePauseOwner !== owner) {
 				return;
 			}
 			this.updatePauseOwner = undefined;
 			if (this.hasPendingUpdate && this.visible) {
 				this.update();
+				consoleObservableLogger.debug('<<< Exiting pauseUpdates()');
 			}
 		});
 	}
 
 	setVisible(visible: boolean): void {
 		if (this.visible === visible) {
+			consoleObservableLogger.debug(`>>> Entering setVisible(visible=${visible})`);
+			consoleObservableLogger.debug(`<<< Exiting setVisible(visible=${visible})`);
 			return;
 		}
 
 		this.visible = visible;
 
+		consoleObservableLogger.debug(`setVisible(visible=${visible}): this.visible → ${this.visible}`);
 		if (this.visible) {
 			this.update();
 		}
 	}
 
 	layout(height: number, width: number): void {
+		consoleObservableLogger.debug(`>>> Entering layout(height=${height},width=${width})`);
 		this.sessionsList?.layout(height, width);
+		consoleObservableLogger.debug(`<<< Exiting layout(height=${height},width=${width})`);
 	}
 
 	focus(): void {
@@ -860,6 +977,9 @@ export class AgentSessionsControl extends Disposable implements IAgentSessionsCo
 
 		try {
 			if ((this.sessionsList?.getFocus().length ?? 0) === 0) {
+				consoleObservableLogger.debug('>>> Entering focus()');
+				consoleObservableLogger.debug('<<< Exiting focus()');
+				consoleObservableLogger.error('Exception in focus()');
 				this.sessionsList?.focusFirst();
 			}
 		} catch {
@@ -868,32 +988,45 @@ export class AgentSessionsControl extends Disposable implements IAgentSessionsCo
 	}
 
 	clearFocus(): void {
+		consoleObservableLogger.debug('>>> Entering clearFocus()');
 		this.sessionsList?.setFocus([]);
 		this.sessionsList?.setSelection([]);
+		consoleObservableLogger.debug('<<< Exiting clearFocus()');
 	}
 
 	hasFocusOrSelection(): boolean {
+		consoleObservableLogger.debug('>>> Entering hasFocusOrSelection()');
+		consoleObservableLogger.debug('<<< Exiting hasFocusOrSelection()');
 		return (this.sessionsList?.getFocus().length ?? 0) > 0 || (this.sessionsList?.getSelection().length ?? 0) > 0;
 	}
 
 	scrollToTop(): void {
 		if (this.sessionsList) {
+			consoleObservableLogger.debug('>>> Entering scrollToTop()');
 			this.sessionsList.scrollTop = 0;
+			consoleObservableLogger.debug('<<< Exiting scrollToTop()');
 		}
 	}
 
 	getFocus(): IAgentSession[] {
+		consoleObservableLogger.debug('>>> Entering getFocus()');
 		const focused = this.sessionsList?.getFocus() ?? [];
+		consoleObservableLogger.debug(`getFocus(): focused → ${focused}`);
 
+		consoleObservableLogger.debug('<<< Exiting getFocus()');
 		return focused.filter(e => isAgentSession(e));
 	}
 
 	reveal(sessionResource: URI): boolean {
 		if (!this.sessionsList) {
+			consoleObservableLogger.debug(`>>> Entering reveal(sessionResource=${sessionResource})`);
+			consoleObservableLogger.error(`Exception in reveal(sessionResource=${sessionResource}): (no error binding)`);
+			consoleObservableLogger.debug(`<<< Exiting reveal(sessionResource=${sessionResource})`);
 			return false;
 		}
 
 		const session = this.agentSessionsService.model.getSession(sessionResource);
+		consoleObservableLogger.debug(`reveal(sessionResource=${sessionResource}): session → ${session}`);
 		if (!session || !this.sessionsList.hasNode(session)) {
 			return false;
 		}

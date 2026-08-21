@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import type * as vscode from 'vscode';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { CancellationToken } from '../../../base/common/cancellation.js';
 import { Emitter, Event } from '../../../base/common/event.js';
 import { Disposable, DisposableStore, toDisposable } from '../../../base/common/lifecycle.js';
@@ -44,6 +45,7 @@ export class ExtHostDataChannels implements IExtHostDataChannels {
 	constructor(
 		@IExtHostRpcService extHostRpc: IExtHostRpcService,
 	) {
+		consoleObservableLogger.debug(`>>> Entering constructor(extHostRpc=${extHostRpc})`);
 		this._proxy = extHostRpc.getProxy(MainContext.MainThreadDataChannels);
 	}
 
@@ -56,8 +58,10 @@ export class ExtHostDataChannels implements IExtHostDataChannels {
 
 		let channel = this._channels.get(channelId);
 		if (!channel) {
+			consoleObservableLogger.debug(`>>> Entering createDataChannel(extension=${extension},channelId=${channelId})`);
 			channel = new DataChannelImpl<T>(channelId);
 			this._channels.set(channelId, channel);
+			consoleObservableLogger.debug(`createDataChannel(extension=${extension},channelId=${channelId}): channel → ${channel}`);
 		}
 		return channel as DataChannelImpl<T>;
 	}
@@ -66,12 +70,17 @@ export class ExtHostDataChannels implements IExtHostDataChannels {
 		checkProposedApiEnabled(extension, 'linkPresentation');
 
 		const resourceString = resource.toString(true);
+		consoleObservableLogger.debug(`createLinkPresentationWatcher(extension=${extension},providerId=${providerId},resource=${resource}): resourceString → ${resourceString}`);
 		const rule = this._linkPresentationRules.find(rule => rule.id === providerId && matchesUriPattern(rule.uriPattern, resourceString));
+		consoleObservableLogger.debug(`createLinkPresentationWatcher(extension=${extension},providerId=${providerId},resource=${resource}): rule → ${rule}`);
 		if (!rule) {
+			consoleObservableLogger.debug(`>>> Entering createLinkPresentationWatcher(extension=${extension},providerId=${providerId},resource=${resource})`);
+			consoleObservableLogger.debug(`<<< Exiting createLinkPresentationWatcher(extension=${extension},providerId=${providerId},resource=${resource})`);
 			throw new Error(`Link presentation provider '${providerId}' does not accept '${resourceString}'.`);
 		}
 		const cacheKey = `${providerId}\0${resourceString}`;
 		const cachedPresentation = this._getCachedLinkPresentation(cacheKey);
+		consoleObservableLogger.debug(`createLinkPresentationWatcher(extension=${extension},providerId=${providerId},resource=${resource}): cachedPresentation → ${cachedPresentation}`);
 		const initialPresentation: vscode.LinkPresentationData = {
 			...(cachedPresentation ?? { kind: rule.initialKind }),
 			isLoading: true,
@@ -85,6 +94,7 @@ export class ExtHostDataChannels implements IExtHostDataChannels {
 			presentation => this._cacheLinkPresentation(cacheKey, presentation),
 		);
 		this._linkPresentationWatchers.set(handle, watcher);
+		consoleObservableLogger.debug(`createLinkPresentationWatcher(extension=${extension},providerId=${providerId},resource=${resource}): watcher → ${watcher}`);
 		this._proxy.$createLinkPresentationWatcher(handle, providerId, resource);
 		return watcher;
 	}
@@ -115,16 +125,20 @@ export class ExtHostDataChannels implements IExtHostDataChannels {
 	}
 
 	$onDidReceiveData(channelId: string, data: unknown): void {
+		consoleObservableLogger.debug(`>>> Entering $onDidReceiveData(channelId=${channelId},data=${data})`);
 		this._channels.get(channelId)?._fireDidReceiveData(data);
+		consoleObservableLogger.debug(`<<< Exiting $onDidReceiveData(channelId=${channelId},data=${data})`);
 	}
 
 	$acceptLinkPresentationRules(rules: readonly { id: string; source: string; flags: string; initialKind: LinkPresentationKind }[]): void {
+		consoleObservableLogger.debug(`>>> Entering $acceptLinkPresentationRules(rules=${rules})`);
 		this._linkPresentationRules = rules.map(rule => ({
 			id: rule.id,
 			uriPattern: new RegExp(rule.source, rule.flags),
 			initialKind: rule.initialKind,
 		}));
 		this._onDidChangeLinkPresentationRules.fire();
+		consoleObservableLogger.debug(`<<< Exiting $acceptLinkPresentationRules(rules=${rules})`);
 	}
 
 	$acceptLinkPresentation(handle: number, data: unknown): void {
@@ -153,12 +167,16 @@ export class ExtHostDataChannels implements IExtHostDataChannels {
 			this._providedLinkPresentationWatchers.delete(handle);
 			watcher.store.dispose();
 		}
+		consoleObservableLogger.debug(`<<< Exiting $disposeLinkPresentationWatcher(handle=${handle})`);
 	}
 
 	private _getCachedLinkPresentation(key: string): vscode.LinkPresentationData | undefined {
 		const presentation = this._linkPresentationCache.get(key);
+		consoleObservableLogger.debug(`_getCachedLinkPresentation(key=${key}): presentation → ${presentation}`);
 		if (presentation) {
+			consoleObservableLogger.debug(`>>> Entering _getCachedLinkPresentation(key=${key})`);
 			this._linkPresentationCache.delete(key);
+			consoleObservableLogger.debug(`<<< Exiting _getCachedLinkPresentation(key=${key})`);
 			this._linkPresentationCache.set(key, presentation);
 		}
 		return presentation;
@@ -168,11 +186,13 @@ export class ExtHostDataChannels implements IExtHostDataChannels {
 		this._linkPresentationCache.delete(key);
 		this._linkPresentationCache.set(key, presentation);
 		while (this._linkPresentationCache.size > 100) {
+			consoleObservableLogger.debug(`>>> Entering _cacheLinkPresentation(key=${key},presentation=${presentation})`);
 			const oldest = this._linkPresentationCache.keys().next().value;
 			if (oldest === undefined) {
 				break;
 			}
 			this._linkPresentationCache.delete(oldest);
+			consoleObservableLogger.debug(`_cacheLinkPresentation(key=${key},presentation=${presentation}): oldest → ${oldest}`);
 		}
 	}
 }
@@ -187,13 +207,18 @@ class DataChannelImpl<T> extends Disposable implements vscode.DataChannel<T>, ID
 
 	constructor(private readonly channelId: string) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(string=${string})`);
 	}
 
 	_fireDidReceiveData(data: unknown): void {
+		consoleObservableLogger.debug(`>>> Entering _fireDidReceiveData(data=${data})`);
 		this._onDidReceiveData.fire({ data: data as T });
+		consoleObservableLogger.debug(`<<< Exiting _fireDidReceiveData(data=${data})`);
 	}
 
 	override toString(): string {
+		consoleObservableLogger.debug('>>> Entering toString()');
+		consoleObservableLogger.debug('<<< Exiting toString()');
 		return `DataChannel(${this.channelId})`;
 	}
 }
@@ -225,13 +250,18 @@ class LinkPresentationWatcherImpl extends Disposable implements vscode.LinkPrese
 	}
 
 	acceptPresentation(data: unknown): void {
+		consoleObservableLogger.debug(`>>> Entering acceptPresentation(data=${data})`);
 		this._presentation = parseLinkPresentation(data);
 		this._onDidAcceptPresentation(this._presentation);
 		this._onDidChangePresentation.fire();
+		consoleObservableLogger.debug(`<<< Exiting acceptPresentation(data=${data})`);
 	}
 }
 
 function matchesUriPattern(pattern: RegExp, value: string): boolean {
+	consoleObservableLogger.debug(`>>> Entering matchesUriPattern(pattern=${pattern},value=${value})`);
 	pattern.lastIndex = 0;
+	consoleObservableLogger.debug(`matchesUriPattern(pattern=${pattern},value=${value}): pattern.lastIndex → ${pattern.lastIndex}`);
+	consoleObservableLogger.debug(`<<< Exiting matchesUriPattern(pattern=${pattern},value=${value})`);
 	return pattern.test(value);
 }

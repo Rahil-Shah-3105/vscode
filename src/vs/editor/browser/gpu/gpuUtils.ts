@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -30,6 +31,7 @@ export function observeDevicePixelDimensions(element: HTMLElement, parentWindow:
 	// pixel ratio is not a round number.
 	let observer: ResizeObserver | undefined = new parentWindow.ResizeObserver((entries) => {
 		const entry = entries.find((entry) => entry.target === element);
+		consoleObservableLogger.debug(`observeDevicePixelDimensions(element=${element},parentWindow=${parentWindow},callback=${callback}): entry → ${entry}`);
 		if (!entry) {
 			return;
 		}
@@ -52,6 +54,7 @@ export function observeDevicePixelDimensions(element: HTMLElement, parentWindow:
 		// eslint-disable-next-line local/code-no-any-casts, @typescript-eslint/no-explicit-any
 		observer.observe(element, { box: ['device-pixel-content-box'] } as any);
 	} catch {
+		consoleObservableLogger.error(`Exception in observeDevicePixelDimensions(element=${element},parentWindow=${parentWindow},callback=${callback}): (no error binding)`);
 		observer.disconnect();
 		observer = undefined;
 		throw new BugIndicatingError('Could not observe device pixel dimensions');

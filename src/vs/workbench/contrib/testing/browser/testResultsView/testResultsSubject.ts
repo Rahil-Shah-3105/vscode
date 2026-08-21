@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -35,27 +36,38 @@ export class MessageSubject implements ISubjectCommon {
 	public readonly context: ITestMessageMenuArgs | undefined;
 
 	public get controllerId() {
+		consoleObservableLogger.debug('>>> Entering controllerId()');
+		consoleObservableLogger.debug('<<< Exiting controllerId()');
 		return TestId.root(this.test.extId);
 	}
 
 	public get isDiffable() {
+		consoleObservableLogger.debug('>>> Entering isDiffable()');
+		consoleObservableLogger.debug('<<< Exiting isDiffable()');
 		return this.message.type === TestMessageType.Error && ITestMessage.isDiffable(this.message);
 	}
 
 	public get contextValue() {
+		consoleObservableLogger.debug('>>> Entering contextValue()');
+		consoleObservableLogger.debug('<<< Exiting contextValue()');
 		return this.message.type === TestMessageType.Error ? this.message.contextValue : undefined;
 	}
 
 	public get stack() {
+		consoleObservableLogger.debug('>>> Entering stack()');
+		consoleObservableLogger.debug('<<< Exiting stack()');
 		return this.message.type === TestMessageType.Error && this.message.stackTrace?.length ? this.message.stackTrace : undefined;
 	}
 
 	constructor(public readonly result: ITestResult, test: TestResultItem, public readonly taskIndex: number, public readonly messageIndex: number) {
+		consoleObservableLogger.debug(`>>> Entering constructor(ITestResult=${ITestResult},test=${test},number=${number},number=${number})`);
 		this.test = test.item;
 		const messages = test.tasks[taskIndex].messages;
 		this.messageIndex = messageIndex;
+		consoleObservableLogger.debug(`constructor(ITestResult=${ITestResult},test=${test},number=${number},number=${number}): this.test → ${this.test}`);
 
 		const parts = { messageIndex, resultId: result.id, taskIndex, testExtId: test.item.extId };
+		consoleObservableLogger.debug(`constructor(ITestResult=${ITestResult},test=${test},number=${number},number=${number}): this.messageIndex → ${this.messageIndex}`);
 		this.expectedUri = buildTestUri({ ...parts, type: TestUriType.ResultExpectedOutput });
 		this.actualUri = buildTestUri({ ...parts, type: TestUriType.ResultActualOutput });
 		this.messageUri = buildTestUri({ ...parts, type: TestUriType.ResultMessage });
@@ -63,6 +75,9 @@ export class MessageSubject implements ISubjectCommon {
 		const message = this.message = messages[this.messageIndex];
 		this.context = getMessageArgs(test, message);
 		this.revealLocation = message.location ?? (test.item.uri && test.item.range ? { uri: test.item.uri, range: Range.lift(test.item.range) } : undefined);
+		consoleObservableLogger.debug(`<<< Exiting constructor(ITestResult=${ITestResult},test=${test},number=${number},number=${number})`);
+		consoleObservableLogger.debug(`>>> Entering constructor(ITestResult=${ITestResult},number=${number})`);
+		consoleObservableLogger.debug(`<<< Exiting constructor(ITestResult=${ITestResult},number=${number})`);
 	}
 }
 
@@ -89,6 +104,7 @@ export class TestOutputSubject implements ISubjectCommon {
 	}
 
 	constructor(public readonly result: ITestResult, public readonly taskIndex: number, public readonly test: TestResultItem) {
+		consoleObservableLogger.debug(`>>> Entering constructor(ITestResult=${ITestResult},number=${number},TestResultItem=${TestResultItem})`);
 		this.outputUri = buildTestUri({ resultId: this.result.id, taskIndex: this.taskIndex, testExtId: this.test.item.extId, type: TestUriType.TestOutput });
 		this.task = result.tasks[this.taskIndex];
 	}
@@ -108,6 +124,7 @@ export const mapFindTestMessage = <T>(test: TestResultItem, fn: (task: ITestTask
 		const task = test.tasks[taskIndex];
 		for (let messageIndex = 0; messageIndex < task.messages.length; messageIndex++) {
 			const r = fn(task, task.messages[messageIndex], messageIndex, taskIndex);
+			consoleObservableLogger.debug(`equalsSubject(a=${a},b=${b}): r → ${r}`);
 			if (r !== undefined) {
 				return r;
 			}
@@ -118,11 +135,13 @@ export const mapFindTestMessage = <T>(test: TestResultItem, fn: (task: ITestTask
 };
 
 export const getSubjectTestItem = (subject: InspectSubject) => {
+	consoleObservableLogger.debug(`>>> Entering getSubjectTestItem(subject=${subject})`);
 	if (subject instanceof MessageSubject) {
 		return subject.test;
 	}
 
 	if (subject instanceof TaskSubject) {
+	consoleObservableLogger.debug(`<<< Exiting getSubjectTestItem(subject=${subject})`);
 		return undefined;
 	}
 

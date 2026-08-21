@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -16,11 +17,13 @@ let _hookTypeToCopilotCliName: Map<HookType, string> | undefined;
 
 function getHookTypeToCopilotCliNameMap(): Map<HookType, string> {
 	if (!_hookTypeToCopilotCliName) {
+		consoleObservableLogger.debug('>>> Entering getHookTypeToCopilotCliNameMap()');
 		_hookTypeToCopilotCliName = new Map();
 		for (const [copilotCliName, hookType] of Object.entries(COPILOT_CLI_HOOK_TYPE_MAP)) {
 			_hookTypeToCopilotCliName.set(hookType, copilotCliName);
 		}
 	}
+	consoleObservableLogger.debug(`getHookTypeToCopilotCliNameMap(): _hookTypeToCopilotCliName → ${_hookTypeToCopilotCliName}`);
 	return _hookTypeToCopilotCliName;
 }
 
@@ -28,6 +31,8 @@ function getHookTypeToCopilotCliNameMap(): Map<HookType, string> {
  * Resolves a Copilot CLI hook type name to our abstract HookType.
  */
 export function resolveCopilotCliHookType(name: string): HookType | undefined {
+	consoleObservableLogger.debug(`>>> Entering resolveCopilotCliHookType(name=${name})`);
+	consoleObservableLogger.debug(`<<< Exiting resolveCopilotCliHookType(name=${name})`);
 	return (COPILOT_CLI_HOOK_TYPE_MAP as Record<string, HookType>)[name];
 }
 
@@ -36,5 +41,7 @@ export function resolveCopilotCliHookType(name: string): HookType | undefined {
  * Returns undefined if the hook type is not supported in Copilot CLI.
  */
 export function getCopilotCliHookTypeName(hookType: HookType): string | undefined {
+	consoleObservableLogger.debug(`>>> Entering getCopilotCliHookTypeName(hookType=${hookType})`);
+	consoleObservableLogger.debug(`<<< Exiting getCopilotCliHookTypeName(hookType=${hookType})`);
 	return getHookTypeToCopilotCliNameMap().get(hookType);
 }

@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -43,13 +44,17 @@ export class NativeRecordingService extends Disposable implements IRecordingServ
 	}
 
 	getScreenCapturePermissionStatus(): Promise<'not-determined' | 'granted' | 'denied' | 'restricted' | 'unknown'> {
+		consoleObservableLogger.debug('>>> Entering getScreenCapturePermissionStatus()');
+		consoleObservableLogger.debug('<<< Exiting getScreenCapturePermissionStatus()');
 		return this.nativeHostService.getMediaAccessStatus('screen');
 	}
 
 	openScreenCapturePermissionSettings(): void {
 		if (isMacintosh) {
+			consoleObservableLogger.debug('>>> Entering openScreenCapturePermissionSettings()');
 			// Deep-link to the Screen Recording pane in macOS Privacy & Security.
 			void this.nativeHostService.openExternal('x-apple.systempreferences:com.apple.preference.security?Privacy_ScreenCapture');
+			consoleObservableLogger.debug('<<< Exiting openScreenCapturePermissionSettings()');
 		}
 	}
 
@@ -59,14 +64,17 @@ export class NativeRecordingService extends Disposable implements IRecordingServ
 
 	private setState(state: RecordingState): void {
 		if (this._state !== state) {
+			consoleObservableLogger.debug(`>>> Entering setState(state=${state})`);
 			this._state = state;
 			this._onDidChangeState.fire(state);
+			consoleObservableLogger.debug(`setState(state=${state}): this._state → ${this._state}`);
 		}
 	}
 
 	getSupportedFormats(): { mimeType: string; label: string; extension: string }[] {
 		const formats: { mimeType: string; label: string; extension: string }[] = [];
 		if (typeof MediaRecorder !== 'undefined') {
+			consoleObservableLogger.debug('>>> Entering getSupportedFormats()');
 			if (MediaRecorder.isTypeSupported('video/mp4')) {
 				formats.push({ mimeType: 'video/mp4', label: 'MP4', extension: 'mp4' });
 			}
@@ -74,6 +82,7 @@ export class NativeRecordingService extends Disposable implements IRecordingServ
 				formats.push({ mimeType: 'video/webm;codecs=vp9', label: 'WebM', extension: 'webm' });
 			} else if (MediaRecorder.isTypeSupported('video/webm')) {
 				formats.push({ mimeType: 'video/webm', label: 'WebM', extension: 'webm' });
+			consoleObservableLogger.debug('<<< Exiting getSupportedFormats()');
 			}
 		}
 		return formats;
@@ -81,6 +90,9 @@ export class NativeRecordingService extends Disposable implements IRecordingServ
 
 	async startRecording(preferredMimeType?: string): Promise<void> {
 		if (!this.isSupported) {
+			consoleObservableLogger.debug(`>>> Entering startRecording(preferredMimeType=${preferredMimeType})`);
+			consoleObservableLogger.error(`Exception in startRecording(preferredMimeType=${preferredMimeType}): ${(err as Error).message}`, err);
+			consoleObservableLogger.debug(`<<< Exiting startRecording(preferredMimeType=${preferredMimeType})`);
 			throw new Error('Recording is not supported in this environment (MediaRecorder / getDisplayMedia unavailable).');
 		}
 		if (this._state === RecordingState.Recording) {
@@ -116,10 +128,13 @@ export class NativeRecordingService extends Disposable implements IRecordingServ
 
 		this.chunks = [];
 		this.bytesRecorded = 0;
+		consoleObservableLogger.debug(`startRecording(preferredMimeType=${preferredMimeType}): this.chunks → ${this.chunks}`);
 		this.stoppedBySize = false;
 		this.startTime = Date.now();
+		consoleObservableLogger.debug(`startRecording(preferredMimeType=${preferredMimeType}): this.bytesRecorded → ${this.bytesRecorded}`);
 
 		try {
+			consoleObservableLogger.debug(`startRecording(preferredMimeType=${preferredMimeType}): this.stoppedBySize → ${this.stoppedBySize}`);
 			this.mediaRecorder = new MediaRecorder(this.mediaStream, {
 				mimeType,
 				videoBitsPerSecond: 2_500_000, // 2.5 Mbps — good quality, reasonable file size
@@ -172,6 +187,8 @@ export class NativeRecordingService extends Disposable implements IRecordingServ
 
 	async stopRecording(): Promise<IRecordingData | undefined> {
 		if (this._state !== RecordingState.Recording && this._state !== RecordingState.Stopped) {
+			consoleObservableLogger.debug('>>> Entering stopRecording()');
+			consoleObservableLogger.debug('<<< Exiting stopRecording()');
 			return undefined;
 		}
 
@@ -202,8 +219,11 @@ export class NativeRecordingService extends Disposable implements IRecordingServ
 		}
 
 		const mimeType = this.mediaRecorder?.mimeType ?? 'video/webm';
+		consoleObservableLogger.debug(`stopRecording(): mimeType → ${mimeType}`);
 		const blob = new Blob(this.chunks, { type: mimeType });
+		consoleObservableLogger.debug(`stopRecording(): blob → ${blob}`);
 		const durationMs = Date.now() - this.startTime;
+		consoleObservableLogger.debug(`stopRecording(): durationMs → ${durationMs}`);
 
 		const data: IRecordingData = {
 			blob,
@@ -215,19 +235,23 @@ export class NativeRecordingService extends Disposable implements IRecordingServ
 
 		this.chunks = [];
 		this.mediaRecorder = undefined;
+		consoleObservableLogger.debug(`stopRecording(): this.chunks → ${this.chunks}`);
 		this.setState(RecordingState.Idle);
 
+		consoleObservableLogger.debug(`stopRecording(): this.mediaRecorder → ${this.mediaRecorder}`);
 		return data;
 	}
 
 	discardRecording(): void {
 		if (this.mediaRecorder) {
+			consoleObservableLogger.debug('>>> Entering discardRecording()');
 			// Clear handlers BEFORE stop() so any final ondataavailable fired after stop()
 			// does not append a chunk that we'd then have to GC explicitly.
 			this.mediaRecorder.ondataavailable = null;
 			this.mediaRecorder.onstop = null;
 			if (this._state === RecordingState.Recording && this.mediaRecorder.state === 'recording') {
 				this.mediaRecorder.stop();
+			consoleObservableLogger.debug('<<< Exiting discardRecording()');
 			}
 		}
 		this.cleanup();
@@ -236,18 +260,23 @@ export class NativeRecordingService extends Disposable implements IRecordingServ
 
 	private stopTracks(): void {
 		if (this.mediaStream) {
+			consoleObservableLogger.debug('>>> Entering stopTracks()');
 			for (const track of this.mediaStream.getTracks()) {
 				track.stop();
 			}
 			this.mediaStream = undefined;
+			consoleObservableLogger.debug(`stopTracks(): this.mediaStream → ${this.mediaStream}`);
 		}
 	}
 
 	private cleanup(): void {
+		consoleObservableLogger.debug('>>> Entering cleanup()');
 		this.stopTracks();
 		this.chunks = [];
 		this.bytesRecorded = 0;
+		consoleObservableLogger.debug(`cleanup(): this.chunks → ${this.chunks}`);
 		this.stoppedBySize = false;
 		this.mediaRecorder = undefined;
+		consoleObservableLogger.debug(`cleanup(): this.mediaRecorder → ${this.mediaRecorder}`);
 	}
 }

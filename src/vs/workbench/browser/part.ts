@@ -5,6 +5,7 @@
 
 import './media/part.css';
 import './media/floatingPanels.css';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { Component } from '../common/component.js';
 import { IThemeService, IColorTheme } from '../../platform/theme/common/themeService.js';
 import { Dimension, size, IDimension, getActiveDocument, prepend, IDomPosition } from '../../base/browser/dom.js';
@@ -57,7 +58,9 @@ export abstract class Part<MementoType extends object = object> extends Componen
 		protected readonly layoutService: IWorkbenchLayoutService
 	) {
 		super(id, themeService, storageService);
+		consoleObservableLogger.debug(`>>> Entering constructor(id=${id},options=${options},themeService=${themeService},storageService=${storageService},layoutService=${layoutService})`);
 
+		consoleObservableLogger.debug(`<<< Exiting constructor(id=${id},options=${options},themeService=${themeService},storageService=${storageService},layoutService=${layoutService})`);
 		this._register(layoutService.registerPart(this));
 	}
 
@@ -65,7 +68,9 @@ export abstract class Part<MementoType extends object = object> extends Componen
 
 		// only call if our create() method has been called
 		if (this.parent) {
+			consoleObservableLogger.debug(`>>> Entering onThemeChange(theme=${theme})`);
 			super.onThemeChange(theme);
+			consoleObservableLogger.debug(`<<< Exiting onThemeChange(theme=${theme})`);
 		}
 	}
 
@@ -76,19 +81,24 @@ export abstract class Part<MementoType extends object = object> extends Componen
 	 * Called to create title and content area of the part.
 	 */
 	create(parent: HTMLElement, options?: object): void {
+		consoleObservableLogger.debug(`>>> Entering create(parent=${parent},options=${options})`);
 		this.parent = parent;
 		this.titleArea = this.createTitleArea(parent, options);
 		this.contentArea = this.createContentArea(parent, options);
 
 		this.partLayout = new PartLayout(this.options, this.contentArea, this.layoutService);
+		consoleObservableLogger.debug(`create(parent=${parent},options=${options}): this.parent → ${this.parent}`);
 
 		this.updateStyles();
+		consoleObservableLogger.debug(`<<< Exiting create(parent=${parent},options=${options})`);
 	}
 
 	/**
 	 * Returns the overall part container.
 	 */
 	getContainer(): HTMLElement | undefined {
+		consoleObservableLogger.debug('>>> Entering getContainer()');
+		consoleObservableLogger.debug('<<< Exiting getContainer()');
 		return this.parent;
 	}
 
@@ -96,6 +106,8 @@ export abstract class Part<MementoType extends object = object> extends Componen
 	 * Subclasses override to provide a title area implementation.
 	 */
 	protected createTitleArea(parent: HTMLElement, options?: object): HTMLElement | undefined {
+		consoleObservableLogger.debug(`>>> Entering createTitleArea(parent=${parent},options=${options})`);
+		consoleObservableLogger.debug(`<<< Exiting createTitleArea(parent=${parent},options=${options})`);
 		return undefined;
 	}
 
@@ -103,11 +115,15 @@ export abstract class Part<MementoType extends object = object> extends Componen
 	 * Subclasses override to provide a content area implementation.
 	 */
 	protected createContentArea(parent: HTMLElement, options?: object): HTMLElement | undefined {
+		consoleObservableLogger.debug(`>>> Entering createContentArea(parent=${parent},options=${options})`);
+		consoleObservableLogger.debug(`<<< Exiting createContentArea(parent=${parent},options=${options})`);
 		return undefined;
 	}
 
 	protected setHeaderArea(headerContainer: HTMLElement): void {
 		if (this.headerArea) {
+			consoleObservableLogger.debug(`>>> Entering setHeaderArea(headerContainer=${headerContainer})`);
+			consoleObservableLogger.debug(`<<< Exiting setHeaderArea(headerContainer=${headerContainer})`);
 			throw new Error('Header already exists');
 		}
 
@@ -121,11 +137,14 @@ export abstract class Part<MementoType extends object = object> extends Componen
 
 		this.headerArea = headerContainer;
 		this.partLayout?.setHeaderVisibility(true);
+		consoleObservableLogger.debug(`setHeaderArea(headerContainer=${headerContainer}): this.headerArea → ${this.headerArea}`);
 		this.relayout();
 	}
 
 	protected setFooterArea(footerContainer: HTMLElement): void {
 		if (this.footerArea) {
+			consoleObservableLogger.debug(`>>> Entering setFooterArea(footerContainer=${footerContainer})`);
+			consoleObservableLogger.debug(`<<< Exiting setFooterArea(footerContainer=${footerContainer})`);
 			throw new Error('Footer already exists');
 		}
 
@@ -139,31 +158,41 @@ export abstract class Part<MementoType extends object = object> extends Componen
 
 		this.footerArea = footerContainer;
 		this.partLayout?.setFooterVisibility(true);
+		consoleObservableLogger.debug(`setFooterArea(footerContainer=${footerContainer}): this.footerArea → ${this.footerArea}`);
 		this.relayout();
 	}
 
 	protected removeHeaderArea(): void {
 		if (this.headerArea) {
+			consoleObservableLogger.debug('>>> Entering removeHeaderArea()');
 			this.headerArea.remove();
 			this.headerArea = undefined;
 			this.partLayout?.setHeaderVisibility(false);
+			consoleObservableLogger.debug(`removeHeaderArea(): this.headerArea → ${this.headerArea}`);
 			this.relayout();
+			consoleObservableLogger.debug('<<< Exiting removeHeaderArea()');
 		}
 	}
 
 	protected removeFooterArea(): void {
 		if (this.footerArea) {
+			consoleObservableLogger.debug('>>> Entering removeFooterArea()');
 			this.footerArea.remove();
 			this.footerArea = undefined;
 			this.partLayout?.setFooterVisibility(false);
+			consoleObservableLogger.debug(`removeFooterArea(): this.footerArea → ${this.footerArea}`);
 			this.relayout();
+			consoleObservableLogger.debug('<<< Exiting removeFooterArea()');
 		}
 	}
 
 	private relayout() {
+		consoleObservableLogger.debug('>>> Entering relayout()');
 		const dimension = this.getRelayoutDimension();
 		if (dimension && this.contentPosition) {
+			consoleObservableLogger.debug(`relayout(): dimension → ${dimension}`);
 			this.layout(dimension.width, dimension.height, this.contentPosition.top, this.contentPosition.left);
+			consoleObservableLogger.debug('<<< Exiting relayout()');
 		}
 	}
 
@@ -175,6 +204,8 @@ export abstract class Part<MementoType extends object = object> extends Componen
 	 * the reduction is not applied repeatedly on every relayout.
 	 */
 	protected getRelayoutDimension(): Dimension | undefined {
+		consoleObservableLogger.debug('>>> Entering getRelayoutDimension()');
+		consoleObservableLogger.debug('<<< Exiting getRelayoutDimension()');
 		return this._dimension;
 	}
 
@@ -182,8 +213,11 @@ export abstract class Part<MementoType extends object = object> extends Componen
 	 * Layout title and content area in the given dimension.
 	 */
 	protected layoutContents(width: number, height: number): ILayoutContentResult {
+		consoleObservableLogger.debug(`>>> Entering layoutContents(width=${width},height=${height})`);
 		const partLayout = assertReturnsDefined(this.partLayout);
+		consoleObservableLogger.debug(`layoutContents(width=${width},height=${height}): partLayout → ${partLayout}`);
 
+		consoleObservableLogger.debug(`<<< Exiting layoutContents(width=${width},height=${height})`);
 		return partLayout.layout(width, height);
 	}
 
@@ -200,12 +234,18 @@ export abstract class Part<MementoType extends object = object> extends Componen
 	abstract maximumHeight: number;
 
 	layout(width: number, height: number, top: number, left: number): void {
+		consoleObservableLogger.debug(`>>> Entering layout(width=${width},height=${height},top=${top},left=${left})`);
 		this._dimension = new Dimension(width, height);
 		this._contentPosition = { top, left };
+		consoleObservableLogger.debug(`layout(width=${width},height=${height},top=${top},left=${left}): this._contentPosition → ${this._contentPosition}`);
+		consoleObservableLogger.debug(`>>> Entering layout(width=${width},height=${height})`);
+		consoleObservableLogger.debug(`<<< Exiting layout(width=${width},height=${height})`);
 	}
 
 	setVisible(visible: boolean) {
+		consoleObservableLogger.debug(`>>> Entering setVisible(visible=${visible})`);
 		this._onDidVisibilityChange.fire(visible);
+		consoleObservableLogger.debug(`<<< Exiting setVisible(visible=${visible})`);
 	}
 
 	abstract toJSON(): object;
@@ -232,6 +272,7 @@ class PartLayout {
 
 	layout(width: number, height: number): ILayoutContentResult {
 		const isModernUI = this.layoutService.isFloatingPanelsEnabled();
+		consoleObservableLogger.debug(`layout(width=${width},height=${height}): isModernUI → ${isModernUI}`);
 
 		// Title Size: Width (Fill), Height (Variable).
 		let titleSize: Dimension;
@@ -267,6 +308,7 @@ class PartLayout {
 
 		// Content Size: Width (Fill), Height (Variable)
 		const contentSize = new Dimension(contentWidth, height - titleSize.height - headerSize.height - footerSize.height);
+		consoleObservableLogger.debug(`layout(width=${width},height=${height}): contentSize → ${contentSize}`);
 
 		// Content
 		if (this.contentArea) {
@@ -277,11 +319,15 @@ class PartLayout {
 	}
 
 	setFooterVisibility(visible: boolean): void {
+		consoleObservableLogger.debug(`>>> Entering setFooterVisibility(visible=${visible})`);
+		consoleObservableLogger.debug(`setFooterVisibility(visible=${visible}): this.footerVisible → ${this.footerVisible}`);
 		this.footerVisible = visible;
 	}
 
 	setHeaderVisibility(visible: boolean): void {
+		consoleObservableLogger.debug(`>>> Entering setHeaderVisibility(visible=${visible})`);
 		this.headerVisible = visible;
+		consoleObservableLogger.debug(`<<< Exiting setHeaderVisibility(visible=${visible})`);
 	}
 }
 
@@ -297,25 +343,33 @@ export abstract class MultiWindowParts<T extends IMultiWindowPart, MementoType e
 	abstract readonly mainPart: T;
 
 	registerPart(part: T): IDisposable {
+		consoleObservableLogger.debug(`>>> Entering registerPart(part=${part})`);
 		this._parts.add(part);
 
+		consoleObservableLogger.debug(`<<< Exiting registerPart(part=${part})`);
 		return toDisposable(() => this.unregisterPart(part));
 	}
 
 	protected unregisterPart(part: T): void {
+		consoleObservableLogger.debug(`>>> Entering unregisterPart(part=${part})`);
 		this._parts.delete(part);
+		consoleObservableLogger.debug(`<<< Exiting unregisterPart(part=${part})`);
 	}
 
 	getPart(container: HTMLElement): T {
+		consoleObservableLogger.debug(`>>> Entering getPart(container=${container})`);
+		consoleObservableLogger.debug(`<<< Exiting getPart(container=${container})`);
 		return this.getPartByDocument(container.ownerDocument);
 	}
 
 	protected getPartByDocument(document: Document): T {
 		if (this._parts.size > 1) {
+			consoleObservableLogger.debug(`>>> Entering getPartByDocument(document=${document})`);
 			for (const part of this._parts) {
 				if (part.element?.ownerDocument === document) {
 					return part;
 				}
+			consoleObservableLogger.debug(`<<< Exiting getPartByDocument(document=${document})`);
 			}
 		}
 

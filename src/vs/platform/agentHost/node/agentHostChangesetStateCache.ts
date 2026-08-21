@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -53,37 +54,50 @@ export class AgentHostChangesetStateCache {
 	private readonly _canEvict: (changeset: URI) => boolean;
 
 	constructor(options: IAgentHostChangesetStateRetentionOptions = {}) {
+		consoleObservableLogger.debug(`>>> Entering constructor(options=${options})`);
 		this._softLimit = Math.max(0, options.softLimit ?? DEFAULT_CHANGESET_STATE_SOFT_LIMIT);
 		this._canEvict = options.canEvict ?? (() => true);
 	}
 
 	keys(): IterableIterator<string> {
+		consoleObservableLogger.debug('>>> Entering keys()');
+		consoleObservableLogger.debug('<<< Exiting keys()');
 		return this._states.keys();
 	}
 
 	has(changeset: URI): boolean {
+		consoleObservableLogger.debug(`>>> Entering has(changeset=${changeset})`);
+		consoleObservableLogger.debug(`<<< Exiting has(changeset=${changeset})`);
 		return this._states.has(changeset);
 	}
 
 	get(changeset: URI): ChangesetState | undefined {
+		consoleObservableLogger.debug(`>>> Entering get(changeset=${changeset})`);
 		this._touch(changeset);
+		consoleObservableLogger.debug(`<<< Exiting get(changeset=${changeset})`);
 		return this._states.get(changeset);
 	}
 
 	set(changeset: URI, state: ChangesetState): void {
+		consoleObservableLogger.debug(`>>> Entering set(changeset=${changeset},state=${state})`);
 		this._states.set(changeset, state);
 		this._touch(changeset);
 		this._evictIfOverLimit();
+		consoleObservableLogger.debug(`<<< Exiting set(changeset=${changeset},state=${state})`);
 	}
 
 	delete(changeset: URI): void {
+		consoleObservableLogger.debug(`>>> Entering delete(changeset=${changeset})`);
 		this._states.delete(changeset);
 		this._lru.delete(changeset);
+		consoleObservableLogger.debug(`<<< Exiting delete(changeset=${changeset})`);
 	}
 
 	register(changeset: URI, initialStatus: ChangesetStatus = ChangesetStatus.Computing): void {
 		if (this._states.has(changeset)) {
+			consoleObservableLogger.debug(`>>> Entering register(changeset=${changeset},initialStatus=${initialStatus})`);
 			this._touch(changeset);
+			consoleObservableLogger.debug(`<<< Exiting register(changeset=${changeset},initialStatus=${initialStatus})`);
 			return;
 		}
 		this.set(changeset, { status: initialStatus, files: [] });
@@ -91,22 +105,28 @@ export class AgentHostChangesetStateCache {
 
 	/** Re-runs eviction after external liveness changes, such as unsubscribe or compute completion. */
 	trimEvictableEntries(): void {
+		consoleObservableLogger.debug('>>> Entering trimEvictableEntries()');
 		this._evictIfOverLimit();
+		consoleObservableLogger.debug('<<< Exiting trimEvictableEntries()');
 	}
 
 	private _touch(changeset: URI): void {
 		if (this._states.has(changeset)) {
+			consoleObservableLogger.debug(`>>> Entering _touch(changeset=${changeset})`);
 			this._lru.set(changeset, true, Touch.AsNew);
+			consoleObservableLogger.debug(`<<< Exiting _touch(changeset=${changeset})`);
 		}
 	}
 
 	private _evictIfOverLimit(): void {
 		if (this._softLimit === 0) {
+			consoleObservableLogger.debug('>>> Entering _evictIfOverLimit()');
 			for (const changeset of [...this._lru.keys()]) {
 				if (this._canEvict(changeset)) {
 					this.delete(changeset);
 				}
 			}
+			consoleObservableLogger.debug('<<< Exiting _evictIfOverLimit()');
 			return;
 		}
 

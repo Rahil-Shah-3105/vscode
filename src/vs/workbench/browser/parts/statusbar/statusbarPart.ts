@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import './media/statusbarpart.css';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { localize } from '../../../../nls.js';
 import { Disposable, DisposableStore, disposeIfDisposable, IDisposable, MutableDisposable, toDisposable } from '../../../../base/common/lifecycle.js';
 import { MultiWindowParts, Part } from '../../part.js';
@@ -175,6 +176,7 @@ class StatusbarPart extends Part implements IStatusbarEntryContainer {
 		@IConfigurationService private readonly configurationService: IConfigurationService,
 	) {
 		super(id, { hasTitle: false }, themeService, storageService, layoutService);
+		consoleObservableLogger.debug(`>>> Entering constructor(id=${id},instantiationService=${instantiationService},themeService=${themeService},contextService=${contextService},storageService=${storageService},layoutService=${layoutService},contextMenuService=${contextMenuService},contextKeyService=${contextKeyService},configurationService=${configurationService})`);
 
 		this.viewModel = this._register(new StatusbarViewModel(storageService));
 		this.onDidChangeEntryVisibility = this.viewModel.onDidChangeEntryVisibility;
@@ -182,15 +184,18 @@ class StatusbarPart extends Part implements IStatusbarEntryContainer {
 		this.hoverDelegate = this._register(this.instantiationService.createInstance(WorkbenchHoverDelegate, 'element', {
 			instantHover: true,
 			dynamicDelay(content) {
+				consoleObservableLogger.debug(`>>> Entering dynamicDelay(content=${content})`);
 				if (
 					typeof content === 'function' ||
 					isHTMLElement(content) ||
 					(isManagedHoverTooltipMarkdownString(content) && typeof content.markdown === 'function') ||
 					isManagedHoverTooltipHTMLElement(content)
 				) {
+					consoleObservableLogger.debug(`constructor(id=${id},instantiationService=${instantiationService},themeService=${themeService},contextService=${contextService},storageService=${storageService},layoutService=${layoutService},contextMenuService=${contextMenuService},contextKeyService=${contextKeyService},configurationService=${configurationService}): this.onDidChangeEntryVisibility → ${this.onDidChangeEntryVisibility}`);
 					// override the delay for content that is rich (e.g. html or long running)
 					// so that it appears more instantly. these hovers carry more important
 					// information and should not be delayed by preference.
+				consoleObservableLogger.debug(`<<< Exiting dynamicDelay(content=${content})`);
 					return 500;
 				}
 
@@ -223,10 +228,12 @@ class StatusbarPart extends Part implements IStatusbarEntryContainer {
 		// part height) for the main status bar only: signal the grid that the size
 		// constraint changed.
 		this._register(this.configurationService.onDidChangeConfiguration(e => {
+			consoleObservableLogger.debug('>>> Entering registerListeners()');
 			if (this.getId() === Parts.STATUSBAR_PART && e.affectsConfiguration(LayoutSettings.MODERN_UI)) {
 				this._onDidChange.fire(undefined);
 				if (this.element) {
 					this.updateStyles();
+					consoleObservableLogger.debug('<<< Exiting registerListeners()');
 				}
 			}
 		}));
@@ -237,8 +244,11 @@ class StatusbarPart extends Part implements IStatusbarEntryContainer {
 		this.onDidOverrideEntry.fire(id);
 
 		return toDisposable(() => {
+		consoleObservableLogger.debug(`>>> Entering overrideEntry(id=${id},override=${override})`);
 			const currentOverride = this.entryOverrides.get(id);
+			consoleObservableLogger.debug(`<<< Exiting overrideEntry(id=${id},override=${override})`);
 			if (currentOverride === override) {
+				consoleObservableLogger.debug(`overrideEntry(id=${id},override=${override}): currentOverride → ${currentOverride}`);
 				this.entryOverrides.delete(id);
 				this.onDidOverrideEntry.fire(id);
 			}
@@ -248,6 +258,8 @@ class StatusbarPart extends Part implements IStatusbarEntryContainer {
 	private withEntryOverride(entry: IStatusbarEntry, id: string): IStatusbarEntry {
 		const override = this.entryOverrides.get(id);
 		if (override) {
+			consoleObservableLogger.debug(`>>> Entering withEntryOverride(entry=${entry},id=${id})`);
+			consoleObservableLogger.debug(`<<< Exiting withEntryOverride(entry=${entry},id=${id})`);
 			entry = { ...entry, ...override };
 		}
 
@@ -257,6 +269,7 @@ class StatusbarPart extends Part implements IStatusbarEntryContainer {
 	addEntry(entry: IStatusbarEntry, id: string, alignment: StatusbarAlignment, priorityOrLocation: number | IStatusbarEntryLocation | IStatusbarEntryPriority = 0): IStatusbarEntryAccessor {
 		let priority: IStatusbarEntryPriority;
 		if (isStatusbarEntryPriority(priorityOrLocation)) {
+			consoleObservableLogger.debug(`>>> Entering addEntry(entry=${entry},id=${id},alignment=${alignment},priorityOrLocation=${priorityOrLocation})`);
 			priority = priorityOrLocation;
 		} else {
 			priority = {
@@ -272,6 +285,9 @@ class StatusbarPart extends Part implements IStatusbarEntryContainer {
 		}
 
 		// Otherwise add to view
+		consoleObservableLogger.debug(`>>> Entering addEntry(part=${part})`);
+		consoleObservableLogger.debug(`<<< Exiting addEntry(entry=${entry},id=${id},alignment=${alignment},priorityOrLocation=${priorityOrLocation})`);
+		consoleObservableLogger.debug(`<<< Exiting addEntry(part=${part})`);
 		return this.doAddEntry(entry, id, alignment, priority);
 	}
 
@@ -281,10 +297,13 @@ class StatusbarPart extends Part implements IStatusbarEntryContainer {
 
 		const accessor: IStatusbarEntryAccessor = {
 			update: (entry: IStatusbarEntry) => {
+				consoleObservableLogger.debug(`>>> Entering doAddPendingEntry(entry=${entry},id=${id},alignment=${alignment},priority=${priority})`);
 				if (pendingEntry.accessor) {
 					pendingEntry.accessor.update(entry);
 				} else {
 					pendingEntry.entry = entry;
+					consoleObservableLogger.debug(`doAddPendingEntry(entry=${entry},id=${id},alignment=${alignment},priority=${priority}): pendingEntry.entry → ${pendingEntry.entry}`);
+				consoleObservableLogger.debug(`<<< Exiting doAddPendingEntry(entry=${entry},id=${id},alignment=${alignment},priority=${priority})`);
 				}
 			},
 
@@ -294,6 +313,7 @@ class StatusbarPart extends Part implements IStatusbarEntryContainer {
 				} else {
 					this.pendingEntries = this.pendingEntries.filter(entry => entry !== pendingEntry);
 				}
+				consoleObservableLogger.debug('<<< Exiting dispose()');
 			}
 		};
 
@@ -302,10 +322,13 @@ class StatusbarPart extends Part implements IStatusbarEntryContainer {
 
 	private doAddEntry(entry: IStatusbarEntry, id: string, alignment: StatusbarAlignment, priority: IStatusbarEntryPriority): IStatusbarEntryAccessor {
 		const disposables = new DisposableStore();
+		consoleObservableLogger.debug(`doAddEntry(entry=${entry},id=${id},alignment=${alignment},priority=${priority}): disposables → ${disposables}`);
 
 		// View model item
 		const itemContainer = this.doCreateStatusItem(id, alignment);
+		consoleObservableLogger.debug(`doAddEntry(entry=${entry},id=${id},alignment=${alignment},priority=${priority}): itemContainer → ${itemContainer}`);
 		const item = disposables.add(this.instantiationService.createInstance(StatusbarEntryItem, itemContainer, this.withEntryOverride(entry, id), this.hoverDelegate));
+		consoleObservableLogger.debug(`doAddEntry(entry=${entry},id=${id},alignment=${alignment},priority=${priority}): item → ${item}`);
 
 		// View model entry
 		const viewModelEntry: IStatusbarViewModelEntry = new class implements IStatusbarViewModelEntry {
@@ -323,18 +346,22 @@ class StatusbarPart extends Part implements IStatusbarEntryContainer {
 		// Add to view model
 		const { needsFullRefresh } = this.doAddOrRemoveModelEntry(viewModelEntry, true);
 		if (needsFullRefresh) {
+			consoleObservableLogger.debug(`>>> Entering doAddEntry(entry=${entry},id=${id},alignment=${alignment},priority=${priority})`);
+			consoleObservableLogger.debug(`<<< Exiting doAddEntry(entry=${entry},id=${id},alignment=${alignment},priority=${priority})`);
 			this.appendStatusbarEntries();
 		} else {
 			this.appendStatusbarEntry(viewModelEntry);
 		}
 
 		let lastEntry = entry;
+		consoleObservableLogger.debug(`doAddEntry(entry=${entry},id=${id},alignment=${alignment},priority=${priority}): lastEntry → ${lastEntry}`);
 		const accessor: IStatusbarEntryAccessor = {
 			update: entry => {
 				lastEntry = entry;
 				const hadBackgroundColor = itemContainer.classList.contains('has-background-color');
 				item.update(this.withEntryOverride(entry, id));
 				if (hadBackgroundColor !== itemContainer.classList.contains('has-background-color')) {
+					consoleObservableLogger.debug(`doAddEntry(entry=${entry},id=${id},alignment=${alignment},priority=${priority}): hadBackgroundColor → ${hadBackgroundColor}`);
 					this.updateVisibleBackgroundColorNeighbors();
 				}
 			},
@@ -347,6 +374,7 @@ class StatusbarPart extends Part implements IStatusbarEntryContainer {
 					this.updateCompactEntries();
 				}
 				disposables.dispose();
+				consoleObservableLogger.debug('>>> Entering dispose()');
 			}
 		};
 
@@ -362,8 +390,11 @@ class StatusbarPart extends Part implements IStatusbarEntryContainer {
 
 	private doCreateStatusItem(id: string, alignment: StatusbarAlignment, ...extraClasses: string[]): HTMLElement {
 		const itemContainer = $('.statusbar-item', { id });
+		consoleObservableLogger.debug(`doCreateStatusItem(id=${id},alignment=${alignment},extraClasses=${extraClasses}): itemContainer → ${itemContainer}`);
 
 		if (extraClasses) {
+			consoleObservableLogger.debug(`>>> Entering doCreateStatusItem(id=${id},alignment=${alignment},extraClasses=${extraClasses})`);
+			consoleObservableLogger.debug(`<<< Exiting doCreateStatusItem(id=${id},alignment=${alignment},extraClasses=${extraClasses})`);
 			itemContainer.classList.add(...extraClasses);
 		}
 
@@ -377,6 +408,7 @@ class StatusbarPart extends Part implements IStatusbarEntryContainer {
 	}
 
 	private doAddOrRemoveModelEntry(entry: IStatusbarViewModelEntry, add: boolean) {
+	consoleObservableLogger.debug(`>>> Entering doAddOrRemoveModelEntry(entry=${entry},add=${add})`);
 
 		// Update model but remember previous entries
 		const entriesBefore = this.viewModel.entries;
@@ -396,16 +428,22 @@ class StatusbarPart extends Part implements IStatusbarEntryContainer {
 
 		// Figure out if a full refresh is needed by comparing arrays
 		const needsFullRefresh = !equals(entriesBefore, entriesAfter);
+		consoleObservableLogger.debug(`doAddOrRemoveModelEntry(entry=${entry},add=${add}): needsFullRefresh → ${needsFullRefresh}`);
 
+		consoleObservableLogger.debug(`<<< Exiting doAddOrRemoveModelEntry(entry=${entry},add=${add})`);
 		return { needsFullRefresh };
 	}
 
 	isEntryVisible(id: string): boolean {
+		consoleObservableLogger.debug(`>>> Entering isEntryVisible(id=${id})`);
+		consoleObservableLogger.debug(`<<< Exiting isEntryVisible(id=${id})`);
 		return !this.viewModel.isHidden(id);
 	}
 
 	updateEntryVisibility(id: string, visible: boolean): void {
 		if (visible) {
+			consoleObservableLogger.debug(`>>> Entering updateEntryVisibility(id=${id},visible=${visible})`);
+			consoleObservableLogger.debug(`<<< Exiting updateEntryVisibility(id=${id},visible=${visible})`);
 			this.viewModel.show(id);
 		} else {
 			this.viewModel.hide(id);
@@ -413,14 +451,20 @@ class StatusbarPart extends Part implements IStatusbarEntryContainer {
 	}
 
 	focusNextEntry(): void {
+		consoleObservableLogger.debug('>>> Entering focusNextEntry()');
 		this.viewModel.focusNextEntry();
+		consoleObservableLogger.debug('<<< Exiting focusNextEntry()');
 	}
 
 	focusPreviousEntry(): void {
+		consoleObservableLogger.debug('>>> Entering focusPreviousEntry()');
 		this.viewModel.focusPreviousEntry();
+		consoleObservableLogger.debug('<<< Exiting focusPreviousEntry()');
 	}
 
 	isEntryFocused(): boolean {
+		consoleObservableLogger.debug('>>> Entering isEntryFocused()');
+		consoleObservableLogger.debug('<<< Exiting isEntryFocused()');
 		return this.viewModel.isEntryFocused();
 	}
 
@@ -428,15 +472,20 @@ class StatusbarPart extends Part implements IStatusbarEntryContainer {
 		this.getContainer()?.focus();
 		const lastFocusedEntry = this.viewModel.lastFocusedEntry;
 		if (preserveEntryFocus && lastFocusedEntry) {
+			consoleObservableLogger.debug(`>>> Entering focus(preserveEntryFocus=${preserveEntryFocus})`);
 			setTimeout(() => lastFocusedEntry.labelContainer.focus(), 0); // Need a timeout, for some reason without it the inner label container will not get focused
+			consoleObservableLogger.debug(`<<< Exiting focus(preserveEntryFocus=${preserveEntryFocus})`);
 		}
 	}
 
 	protected override createContentArea(parent: HTMLElement): HTMLElement {
+		consoleObservableLogger.debug(`>>> Entering createContentArea(parent=${parent})`);
 		this.element = parent;
 
 		// Track focus within container
 		const scopedContextKeyService = this._register(this.contextKeyService.createScoped(this.element));
+		consoleObservableLogger.debug(`createContentArea(parent=${parent}): scopedContextKeyService → ${scopedContextKeyService}`);
+		consoleObservableLogger.debug(`createContentArea(parent=${parent}): this.element → ${this.element}`);
 		StatusBarFocused.bindTo(scopedContextKeyService).set(true);
 
 		// Left items container
@@ -456,6 +505,7 @@ class StatusbarPart extends Part implements IStatusbarEntryContainer {
 		// Initial status bar entries
 		this.createInitialStatusbarEntries();
 
+		consoleObservableLogger.debug(`<<< Exiting createContentArea(parent=${parent})`);
 		return this.element;
 	}
 
@@ -466,16 +516,21 @@ class StatusbarPart extends Part implements IStatusbarEntryContainer {
 
 		// Fill in pending entries if any
 		while (this.pendingEntries.length) {
+			consoleObservableLogger.debug('>>> Entering createInitialStatusbarEntries()');
 			const pending = this.pendingEntries.shift();
 			if (pending) {
+				consoleObservableLogger.debug(`createInitialStatusbarEntries(): pending → ${pending}`);
 				pending.accessor = this.addEntry(pending.entry, pending.id, pending.alignment, pending.priority.primary);
+				consoleObservableLogger.debug('<<< Exiting createInitialStatusbarEntries()');
 			}
 		}
 	}
 
 	private appendStatusbarEntries(): void {
 		const leftItemsContainer = assertReturnsDefined(this.leftItemsContainer);
+		consoleObservableLogger.debug(`appendStatusbarEntries(): leftItemsContainer → ${leftItemsContainer}`);
 		const rightItemsContainer = assertReturnsDefined(this.rightItemsContainer);
+		consoleObservableLogger.debug(`appendStatusbarEntries(): rightItemsContainer → ${rightItemsContainer}`);
 
 		// Clear containers
 		clearNode(leftItemsContainer);
@@ -486,8 +541,10 @@ class StatusbarPart extends Part implements IStatusbarEntryContainer {
 			...this.viewModel.getEntries(StatusbarAlignment.LEFT),
 			...this.viewModel.getEntries(StatusbarAlignment.RIGHT).reverse() // reversing due to flex: row-reverse
 		]) {
+			consoleObservableLogger.debug('>>> Entering appendStatusbarEntries()');
 			const target = entry.alignment === StatusbarAlignment.LEFT ? leftItemsContainer : rightItemsContainer;
 
+			consoleObservableLogger.debug('<<< Exiting appendStatusbarEntries()');
 			target.appendChild(entry.container);
 		}
 
@@ -497,12 +554,16 @@ class StatusbarPart extends Part implements IStatusbarEntryContainer {
 
 	private appendStatusbarEntry(entry: IStatusbarViewModelEntry): void {
 		const entries = this.viewModel.getEntries(entry.alignment);
+		consoleObservableLogger.debug(`appendStatusbarEntry(entry=${entry}): entries → ${entries}`);
 
 		if (entry.alignment === StatusbarAlignment.RIGHT) {
+			consoleObservableLogger.debug(`>>> Entering appendStatusbarEntry(entry=${entry})`);
+			consoleObservableLogger.debug(`<<< Exiting appendStatusbarEntry(entry=${entry})`);
 			entries.reverse(); // reversing due to flex: row-reverse
 		}
 
 		const target = assertReturnsDefined(entry.alignment === StatusbarAlignment.LEFT ? this.leftItemsContainer : this.rightItemsContainer);
+		consoleObservableLogger.debug(`appendStatusbarEntry(entry=${entry}): target → ${target}`);
 
 		const index = entries.indexOf(entry);
 		if (index + 1 === entries.length) {
@@ -520,6 +581,8 @@ class StatusbarPart extends Part implements IStatusbarEntryContainer {
 
 		// Find visible entries and clear compact related CSS classes if any
 		const mapIdToVisibleEntry = new Map<string, IStatusbarViewModelEntry>();
+		consoleObservableLogger.debug(`updateCompactEntries(): mapIdToVisibleEntry → ${mapIdToVisibleEntry}`);
+		consoleObservableLogger.debug('>>> Entering updateCompactEntries()');
 		for (const entry of entries) {
 			if (!this.viewModel.isHidden(entry.id)) {
 				mapIdToVisibleEntry.set(entry.id, entry);
@@ -530,6 +593,7 @@ class StatusbarPart extends Part implements IStatusbarEntryContainer {
 
 		// Figure out groups of entries with `compact` alignment
 		const compactEntryGroups = new Map<string, Map<string, IStatusbarViewModelEntry>>();
+		consoleObservableLogger.debug(`updateCompactEntries(): compactEntryGroups → ${compactEntryGroups}`);
 		for (const entry of mapIdToVisibleEntry.values()) {
 			if (
 				isStatusbarEntryLocation(entry.priority.primary) && // entry references another entry as location
@@ -543,6 +607,7 @@ class StatusbarPart extends Part implements IStatusbarEntryContainer {
 
 				// Build a map of entries that are compact among each other
 				let compactEntryGroup = compactEntryGroups.get(locationId);
+				consoleObservableLogger.debug(`updateCompactEntries(): compactEntryGroup → ${compactEntryGroup}`);
 				if (!compactEntryGroup) {
 
 					// It is possible that this entry references another entry
@@ -578,7 +643,9 @@ class StatusbarPart extends Part implements IStatusbarEntryContainer {
 		// Install mouse listeners to update hover feedback for
 		// all compact entries that belong to each other
 		const statusBarItemHoverBackground = this.getColor(STATUS_BAR_ITEM_HOVER_BACKGROUND);
+		consoleObservableLogger.debug(`updateCompactEntries(): statusBarItemHoverBackground → ${statusBarItemHoverBackground}`);
 		const statusBarItemCompactHoverBackground = this.getColor(STATUS_BAR_ITEM_COMPACT_HOVER_BACKGROUND);
+		consoleObservableLogger.debug(`updateCompactEntries(): statusBarItemCompactHoverBackground → ${statusBarItemCompactHoverBackground}`);
 		this.compactEntriesDisposable.value = new DisposableStore();
 		if (statusBarItemHoverBackground && statusBarItemCompactHoverBackground && !isHighContrast(this.theme.type)) {
 			for (const [, compactEntryGroup] of compactEntryGroups) {
@@ -600,17 +667,21 @@ class StatusbarPart extends Part implements IStatusbarEntryContainer {
 		}
 
 		this.updateVisibleBackgroundColorNeighbors();
+		consoleObservableLogger.debug('<<< Exiting updateCompactEntries()');
 	}
 
 	private updateVisibleBackgroundColorNeighbors(): void {
+		consoleObservableLogger.debug('>>> Entering updateVisibleBackgroundColorNeighbors()');
 		this.doUpdateVisibleBackgroundColorNeighbors(this.viewModel.getEntries(StatusbarAlignment.LEFT), StatusbarAlignment.LEFT);
 		this.doUpdateVisibleBackgroundColorNeighbors(this.viewModel.getEntries(StatusbarAlignment.RIGHT).reverse(), StatusbarAlignment.RIGHT);
+		consoleObservableLogger.debug('<<< Exiting updateVisibleBackgroundColorNeighbors()');
 	}
 
 	private doUpdateVisibleBackgroundColorNeighbors(entries: IStatusbarViewModelEntry[], alignment: StatusbarAlignment): void {
 		let previousVisibleEntry: IStatusbarViewModelEntry | undefined;
 
 		for (const entry of entries) {
+			consoleObservableLogger.debug(`>>> Entering doUpdateVisibleBackgroundColorNeighbors(entries=${entries},alignment=${alignment})`);
 			entry.container.classList.remove('visible-background-color-neighbor');
 
 			if (this.viewModel.isHidden(entry.id)) {
@@ -629,6 +700,7 @@ class StatusbarPart extends Part implements IStatusbarEntryContainer {
 			}
 
 			previousVisibleEntry = entry;
+			consoleObservableLogger.debug(`<<< Exiting doUpdateVisibleBackgroundColorNeighbors(entries=${entries},alignment=${alignment})`);
 		}
 	}
 
@@ -636,13 +708,16 @@ class StatusbarPart extends Part implements IStatusbarEntryContainer {
 		EventHelper.stop(e, true);
 
 		const event = new StandardMouseEvent(getWindow(this.element), e);
+		consoleObservableLogger.debug(`showContextMenu(e=${e}): event → ${event}`);
 
 		let actions: IAction[] | undefined = undefined;
 		this.contextMenuService.showContextMenu({
 			getAnchor: () => event,
 			getActions: () => {
+				consoleObservableLogger.debug(`>>> Entering showContextMenu(e=${e})`);
 				actions = this.getContextMenuActions(event);
 
+				consoleObservableLogger.debug(`<<< Exiting showContextMenu(e=${e})`);
 				return actions;
 			},
 			onHide: () => {
@@ -665,10 +740,13 @@ class StatusbarPart extends Part implements IStatusbarEntryContainer {
 		// having the same identifier (e.g. from extensions). So we make sure to only
 		// show a single entry per identifier we handled.
 		const handledEntries = new Set<string>();
+		consoleObservableLogger.debug(`getContextMenuActions(event=${event}): handledEntries → ${handledEntries}`);
 		for (const entry of this.viewModel.entries) {
+			consoleObservableLogger.debug(`>>> Entering getContextMenuActions(event=${event})`);
 			if (!handledEntries.has(entry.id)) {
 				actions.push(new ToggleStatusbarEntryVisibilityAction(entry.id, entry.name, this.viewModel));
 				handledEntries.add(entry.id);
+			consoleObservableLogger.debug(`<<< Exiting getContextMenuActions(event=${event})`);
 			}
 		}
 
@@ -676,6 +754,7 @@ class StatusbarPart extends Part implements IStatusbarEntryContainer {
 		let statusEntryUnderMouse: IStatusbarViewModelEntry | undefined = undefined;
 		for (let element: HTMLElement | null = event.target; element; element = element.parentElement) {
 			const entry = this.viewModel.findEntry(element);
+			consoleObservableLogger.debug(`getContextMenuActions(event=${event}): entry → ${entry}`);
 			if (entry) {
 				statusEntryUnderMouse = entry;
 				break;
@@ -697,23 +776,29 @@ class StatusbarPart extends Part implements IStatusbarEntryContainer {
 		super.updateStyles();
 
 		const container = assertReturnsDefined(this.getContainer());
+		consoleObservableLogger.debug(`updateStyles(): container → ${container}`);
 		const styleOverride: IStatusbarStyleOverride | undefined = [...this.styleOverrides].sort((a, b) => a.priority - b.priority)[0];
 
 		// Background / foreground colors
 		const backgroundColor = this.getColor(styleOverride?.background ?? (this.contextService.getWorkbenchState() !== WorkbenchState.EMPTY ? STATUS_BAR_BACKGROUND : STATUS_BAR_NO_FOLDER_BACKGROUND)) || '';
+		consoleObservableLogger.debug(`updateStyles(): backgroundColor → ${backgroundColor}`);
 		container.style.backgroundColor = backgroundColor;
 		container.style.boxShadow = this.getId() === Parts.STATUSBAR_PART && this.layoutService.isFloatingPanelsEnabled() && !isHighContrast(this.theme.type) && backgroundColor
 			? `0 1px 0 ${backgroundColor}`
 			: '';
 		const foregroundColor = this.getColor(styleOverride?.foreground ?? (this.contextService.getWorkbenchState() !== WorkbenchState.EMPTY ? STATUS_BAR_FOREGROUND : STATUS_BAR_NO_FOLDER_FOREGROUND)) || '';
+		consoleObservableLogger.debug(`updateStyles(): foregroundColor → ${foregroundColor}`);
 		container.style.color = foregroundColor;
 		const itemBorderColor = this.getColor(STATUS_BAR_ITEM_FOCUS_BORDER);
+		consoleObservableLogger.debug(`updateStyles(): itemBorderColor → ${itemBorderColor}`);
 
 		// Update compact entries to refresh hover colors based on current theme
 		this.updateCompactEntries();
 
 		// Border color
 		const borderColor = this.getColor(styleOverride?.border ?? (this.contextService.getWorkbenchState() !== WorkbenchState.EMPTY ? STATUS_BAR_BORDER : STATUS_BAR_NO_FOLDER_BORDER)) || this.getColor(contrastBorder);
+		consoleObservableLogger.debug(`updateStyles(): borderColor → ${borderColor}`);
+		consoleObservableLogger.debug('>>> Entering updateStyles()');
 		if (borderColor) {
 			container.classList.add('status-border-top');
 			container.style.setProperty('--status-border-top-color', borderColor);
@@ -725,12 +810,14 @@ class StatusbarPart extends Part implements IStatusbarEntryContainer {
 		// Colors and focus outlines via dynamic stylesheet
 
 		const statusBarFocusColor = this.getColor(STATUS_BAR_FOCUS_BORDER);
+		consoleObservableLogger.debug(`updateStyles(): statusBarFocusColor → ${statusBarFocusColor}`);
 
 		if (!this.styleElement) {
 			this.styleElement = createStyleSheet(container, undefined, this._store);
 		}
 
 		this.styleElement.textContent = `
+		consoleObservableLogger.debug('<<< Exiting updateStyles()');
 
 				/* Status bar focus outline */
 				.monaco-workbench .part.statusbar:focus {
@@ -751,8 +838,10 @@ class StatusbarPart extends Part implements IStatusbarEntryContainer {
 	}
 
 	override layout(width: number, height: number, top: number, left: number): void {
+		consoleObservableLogger.debug(`>>> Entering layout(width=${width},height=${height},top=${top},left=${left})`);
 		super.layout(width, height, top, left);
 		super.layoutContents(width, height);
+		consoleObservableLogger.debug(`<<< Exiting layout(width=${width},height=${height},top=${top},left=${left})`);
 	}
 
 	overrideStyle(style: IStatusbarStyleOverride): IDisposable {
@@ -760,21 +849,27 @@ class StatusbarPart extends Part implements IStatusbarEntryContainer {
 		this.updateStyles();
 
 		return toDisposable(() => {
+		consoleObservableLogger.debug(`>>> Entering overrideStyle(style=${style})`);
 			this.styleOverrides.delete(style);
 			this.updateStyles();
 		});
+		consoleObservableLogger.debug(`<<< Exiting overrideStyle(style=${style})`);
 	}
 
 	toJSON(): object {
+		consoleObservableLogger.debug('>>> Entering toJSON()');
+		consoleObservableLogger.debug('<<< Exiting toJSON()');
 		return {
 			type: Parts.STATUSBAR_PART
 		};
 	}
 
 	override dispose(): void {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		this._onWillDispose.fire();
 
 		super.dispose();
+		consoleObservableLogger.debug('<<< Exiting dispose()');
 	}
 }
 
@@ -836,16 +931,19 @@ export class StatusbarService extends MultiWindowParts<StatusbarPart> implements
 		@IThemeService themeService: IThemeService
 	) {
 		super('workbench.statusBarService', themeService, storageService);
+		consoleObservableLogger.debug(`>>> Entering constructor(instantiationService=${instantiationService},storageService=${storageService},themeService=${themeService})`);
 
 		this.mainPart = this._register(this.instantiationService.createInstance(MainStatusbarPart));
 		this._register(this.registerPart(this.mainPart));
 
 		this.onDidChangeEntryVisibility = this.mainPart.onDidChangeEntryVisibility;
+		consoleObservableLogger.debug(`constructor(instantiationService=${instantiationService},storageService=${storageService},themeService=${themeService}): this.onDidChangeEntryVisibility → ${this.onDidChangeEntryVisibility}`);
 	}
 
 	//#region Auxiliary Statusbar Parts
 
 	createAuxiliaryStatusbarPart(container: HTMLElement, instantiationService: IInstantiationService): IAuxiliaryStatusbarPart {
+	consoleObservableLogger.debug(`>>> Entering createAuxiliaryStatusbarPart(container=${container},instantiationService=${instantiationService})`);
 
 		// Container
 		const statusbarPartContainer = $('footer.part.statusbar', {
@@ -858,7 +956,9 @@ export class StatusbarService extends MultiWindowParts<StatusbarPart> implements
 
 		// Statusbar Part
 		const statusbarPart = instantiationService.createInstance(AuxiliaryStatusbarPart, statusbarPartContainer);
+		consoleObservableLogger.debug(`createAuxiliaryStatusbarPart(container=${container},instantiationService=${instantiationService}): statusbarPart → ${statusbarPart}`);
 		const disposable = this.registerPart(statusbarPart);
+		consoleObservableLogger.debug(`createAuxiliaryStatusbarPart(container=${container},instantiationService=${instantiationService}): disposable → ${disposable}`);
 
 		statusbarPart.create(statusbarPartContainer);
 
@@ -867,10 +967,13 @@ export class StatusbarService extends MultiWindowParts<StatusbarPart> implements
 		// Emit internal event
 		this._onDidCreateAuxiliaryStatusbarPart.fire(statusbarPart);
 
+		consoleObservableLogger.debug(`<<< Exiting createAuxiliaryStatusbarPart(container=${container},instantiationService=${instantiationService})`);
 		return statusbarPart;
 	}
 
 	createScoped(statusbarEntryContainer: IStatusbarEntryContainer, disposables: DisposableStore): IStatusbarService {
+		consoleObservableLogger.debug(`>>> Entering createScoped(statusbarEntryContainer=${statusbarEntryContainer},disposables=${disposables})`);
+		consoleObservableLogger.debug(`<<< Exiting createScoped(statusbarEntryContainer=${statusbarEntryContainer},disposables=${disposables})`);
 		return disposables.add(this.instantiationService.createInstance(ScopedStatusbarService, statusbarEntryContainer));
 	}
 
@@ -890,10 +993,13 @@ export class StatusbarService extends MultiWindowParts<StatusbarPart> implements
 
 	private doAddEntryToAllWindows(originalEntry: IStatusbarEntry, id: string, alignment: StatusbarAlignment, priorityOrLocation: number | IStatusbarEntryLocation | IStatusbarEntryPriority = 0): IStatusbarEntryAccessor {
 		const entryDisposables = new DisposableStore();
+		consoleObservableLogger.debug(`doAddEntryToAllWindows(originalEntry=${originalEntry},id=${id},alignment=${alignment},priorityOrLocation=${priorityOrLocation}): entryDisposables → ${entryDisposables}`);
 
 		const accessors = new Set<IStatusbarEntryAccessor>();
+		consoleObservableLogger.debug(`doAddEntryToAllWindows(originalEntry=${originalEntry},id=${id},alignment=${alignment},priorityOrLocation=${priorityOrLocation}): accessors → ${accessors}`);
 
 		let entry = originalEntry;
+		consoleObservableLogger.debug(`doAddEntryToAllWindows(originalEntry=${originalEntry},id=${id},alignment=${alignment},priorityOrLocation=${priorityOrLocation}): entry → ${entry}`);
 		function addEntry(part: StatusbarPart | AuxiliaryStatusbarPart): void {
 			const partDisposables = new DisposableStore();
 			partDisposables.add(part.onWillDispose(() => partDisposables.dispose()));
@@ -907,6 +1013,8 @@ export class StatusbarService extends MultiWindowParts<StatusbarPart> implements
 		}
 
 		for (const part of this.parts) {
+			consoleObservableLogger.debug(`>>> Entering doAddEntryToAllWindows(originalEntry=${originalEntry},id=${id},alignment=${alignment},priorityOrLocation=${priorityOrLocation})`);
+			consoleObservableLogger.debug(`<<< Exiting doAddEntryToAllWindows(originalEntry=${originalEntry},id=${id},alignment=${alignment},priorityOrLocation=${priorityOrLocation})`);
 			addEntry(part);
 		}
 
@@ -936,6 +1044,7 @@ export class StatusbarService extends MultiWindowParts<StatusbarPart> implements
 
 	overrideEntry(id: string, override: Partial<IStatusbarEntry>): IDisposable {
 		const disposables = new DisposableStore();
+		consoleObservableLogger.debug(`overrideEntry(id=${id},override=${override}): disposables → ${disposables}`);
 
 		for (const part of this.parts) {
 			disposables.add(part.overrideEntry(id, override));
@@ -962,6 +1071,7 @@ export class StatusbarService extends MultiWindowParts<StatusbarPart> implements
 
 	overrideStyle(style: IStatusbarStyleOverride): IDisposable {
 		const disposables = new DisposableStore();
+		consoleObservableLogger.debug(`overrideStyle(style=${style}): disposables → ${disposables}`);
 
 		for (const part of this.parts) {
 			disposables.add(part.overrideStyle(style));
@@ -982,8 +1092,10 @@ export class ScopedStatusbarService extends Disposable implements IStatusbarServ
 		@IStatusbarService private readonly statusbarService: IStatusbarService
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(statusbarEntryContainer=${statusbarEntryContainer},statusbarService=${statusbarService})`);
 
 		this.onDidChangeEntryVisibility = this.statusbarEntryContainer.onDidChangeEntryVisibility;
+		consoleObservableLogger.debug(`constructor(statusbarEntryContainer=${statusbarEntryContainer},statusbarService=${statusbarService}): this.onDidChangeEntryVisibility → ${this.onDidChangeEntryVisibility}`);
 	}
 
 	createAuxiliaryStatusbarPart(container: HTMLElement, instantiationService: IInstantiationService): IAuxiliaryStatusbarPart {
@@ -995,6 +1107,8 @@ export class ScopedStatusbarService extends Disposable implements IStatusbarServ
 	}
 
 	getPart(): IStatusbarEntryContainer {
+		consoleObservableLogger.debug('>>> Entering getPart()');
+		consoleObservableLogger.debug('<<< Exiting getPart()');
 		return this.statusbarEntryContainer;
 	}
 

@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -29,6 +30,7 @@ const SPECIES_COLOR: Record<FishSpecies, string> = {
 export function pickRandomSpecies(): FishSpecies {
 	const roll = Math.random();
 	if (roll < 0.5) {
+		consoleObservableLogger.debug('>>> Entering pickRandomSpecies()');
 		return FishSpecies.Stable;
 	}
 	if (roll < 0.8) {
@@ -43,9 +45,12 @@ export function pickRandomSpecies(): FishSpecies {
  */
 export function disposeSharedFishDefs(targetDocument: Document): void {
 	const container = sharedDefsByDocument.get(targetDocument);
+	consoleObservableLogger.debug(`disposeSharedFishDefs(targetDocument=${targetDocument}): container → ${container}`);
 	if (container) {
+		consoleObservableLogger.debug(`>>> Entering disposeSharedFishDefs(targetDocument=${targetDocument})`);
 		container.remove();
 		sharedDefsByDocument.delete(targetDocument);
+		consoleObservableLogger.debug(`<<< Exiting disposeSharedFishDefs(targetDocument=${targetDocument})`);
 	}
 }
 
@@ -92,25 +97,32 @@ export class Fish {
 	private facing = 1;
 
 	constructor(opts: IFishOptions, targetDocument: Document) {
+		consoleObservableLogger.debug(`>>> Entering constructor(opts=${opts},targetDocument=${targetDocument})`);
 		this.positionX = opts.positionX;
 		this.positionY = opts.positionY;
 		this.velocityX = opts.velocityX;
+		consoleObservableLogger.debug(`constructor(opts=${opts},targetDocument=${targetDocument}): this.positionX → ${this.positionX}`);
 		this.velocityY = opts.velocityY;
 		this.size = opts.size;
+		consoleObservableLogger.debug(`constructor(opts=${opts},targetDocument=${targetDocument}): this.positionY → ${this.positionY}`);
 		this.wanderAngle = Math.atan2(opts.velocityY, opts.velocityX);
 
 		this.element = $<HTMLDivElement>('.agents-aquarium-fish');
+		consoleObservableLogger.debug(`constructor(opts=${opts},targetDocument=${targetDocument}): this.velocityX → ${this.velocityX}`);
 		this.element.style.width = `${opts.size}px`;
 		this.element.style.height = `${opts.size}px`;
 		this.element.style.color = SPECIES_COLOR[opts.species];
+		consoleObservableLogger.debug(`constructor(opts=${opts},targetDocument=${targetDocument}): this.velocityY → ${this.velocityY}`);
 
 		// Inner element receives the directional flip so the body strip animations
 		// (driven by --agents-aquarium-strip-index) are unaffected by direction changes.
 		this.innerElement = $<HTMLDivElement>('.agents-aquarium-fish-inner');
+		consoleObservableLogger.debug(`constructor(opts=${opts},targetDocument=${targetDocument}): this.size → ${this.size}`);
 		this.innerElement.appendChild(buildFishSvg(targetDocument));
 		this.element.appendChild(this.innerElement);
 
 		this.applyTransform();
+		consoleObservableLogger.debug(`<<< Exiting constructor(opts=${opts},targetDocument=${targetDocument})`);
 	}
 
 	/**
@@ -128,8 +140,10 @@ export class Fish {
 		// instead of an instant mirror. Time-constant ~120 ms (turnRate = 8/s).
 		const targetFacing = this.velocityX >= 0 ? 1 : -1;
 		if (deltaSeconds > 0) {
+			consoleObservableLogger.debug(`>>> Entering applyTransform(deltaSeconds=${deltaSeconds})`);
 			const turnRate = 8;
 			const easeFactor = 1 - Math.exp(-turnRate * deltaSeconds);
+			consoleObservableLogger.debug(`applyTransform(deltaSeconds=${deltaSeconds}): easeFactor → ${easeFactor}`);
 			this.facing += (targetFacing - this.facing) * easeFactor;
 		} else {
 			this.facing = targetFacing;
@@ -137,6 +151,8 @@ export class Fish {
 		// scaleX through 0 in the middle of a turn flattens the fish for one
 		// frame, mimicking a body roll. Floor at 0.05 to avoid zero-width.
 		const flipScaleX = Math.sign(this.facing) * Math.max(Math.abs(this.facing), 0.05);
+		consoleObservableLogger.debug(`applyTransform(deltaSeconds=${deltaSeconds}): this.facing → ${this.facing}`);
+		consoleObservableLogger.debug(`applyTransform(deltaSeconds=${deltaSeconds}): flipScaleX → ${flipScaleX}`);
 		this.innerElement.style.transform = `scaleX(${flipScaleX.toFixed(3)})`;
 	}
 
@@ -149,6 +165,8 @@ export class Fish {
 		// Defensively ignore bogus factors so a single bad feed can't make a
 		// fish vanish (<=0) or blow up to NaN/Infinity.
 		if (!isFinite(factor) || factor <= 0) {
+			consoleObservableLogger.debug(`>>> Entering grow(factor=${factor})`);
+			consoleObservableLogger.debug(`<<< Exiting grow(factor=${factor})`);
 			return;
 		}
 		const newSize = this.size * factor;
@@ -164,6 +182,7 @@ export class Fish {
 		// fade-in/out. Clear it before resizing so the width/height growth
 		// fires immediately instead of inheriting that delay.
 		this.element.style.transitionDelay = '0ms';
+		consoleObservableLogger.debug(`grow(factor=${factor}): this.size → ${this.size}`);
 		this.element.style.width = `${this.size}px`;
 		this.element.style.height = `${this.size}px`;
 		this.applyTransform();
@@ -198,10 +217,14 @@ const SHARED_LOGO_SYMBOL_ID = 'agents-aquarium-fish-logo';
 
 function ensureSharedDefs(targetDocument: Document): void {
 	if (sharedDefsByDocument.has(targetDocument)) {
+		consoleObservableLogger.debug(`>>> Entering ensureSharedDefs(targetDocument=${targetDocument})`);
+		consoleObservableLogger.debug(`<<< Exiting ensureSharedDefs(targetDocument=${targetDocument})`);
 		return;
 	}
 	const stripWidth = (BODY_X_END - BODY_X_START) / NUM_BODY_STRIPS;
+	consoleObservableLogger.debug(`ensureSharedDefs(targetDocument=${targetDocument}): stripWidth → ${stripWidth}`);
 	const container = $.SVG<SVGSVGElement>('svg');
+	consoleObservableLogger.debug(`ensureSharedDefs(targetDocument=${targetDocument}): container → ${container}`);
 	container.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
 	container.setAttribute('width', '0');
 	container.setAttribute('height', '0');
@@ -217,11 +240,14 @@ function ensureSharedDefs(targetDocument: Document): void {
 	container.appendChild(createVSCodeLogoSymbol());
 
 	const defs = $.SVG<SVGDefsElement>('defs');
+	consoleObservableLogger.debug(`ensureSharedDefs(targetDocument=${targetDocument}): defs → ${defs}`);
 	for (let i = 0; i < NUM_BODY_STRIPS; i++) {
 		const clip = $.SVG<SVGClipPathElement>('clipPath');
+		consoleObservableLogger.debug(`ensureSharedDefs(targetDocument=${targetDocument}): clip → ${clip}`);
 		clip.setAttribute('id', `agents-aquarium-fish-clip-${i}`);
 		clip.setAttribute('clipPathUnits', 'userSpaceOnUse');
 		const rect = $.SVG<SVGRectElement>('rect');
+		consoleObservableLogger.debug(`ensureSharedDefs(targetDocument=${targetDocument}): rect → ${rect}`);
 		rect.setAttribute('x', String(BODY_X_START + i * stripWidth));
 		rect.setAttribute('y', '-20');
 		// Larger overlap (0.8 user-units) hides seams when adjacent strips
@@ -237,17 +263,21 @@ function ensureSharedDefs(targetDocument: Document): void {
 }
 
 function createVSCodeLogoSymbol(): SVGSymbolElement {
+	consoleObservableLogger.debug('>>> Entering createVSCodeLogoSymbol()');
 	const symbol = $.SVG<SVGSymbolElement>('symbol');
+	consoleObservableLogger.debug(`createVSCodeLogoSymbol(): symbol → ${symbol}`);
 	symbol.setAttribute('id', SHARED_LOGO_SYMBOL_ID);
 	symbol.setAttribute('viewBox', '0 0 96 96');
 	symbol.setAttribute('overflow', 'visible');
 
 	const logoPath = $.SVG<SVGPathElement>('path');
+	consoleObservableLogger.debug(`createVSCodeLogoSymbol(): logoPath → ${logoPath}`);
 	logoPath.setAttribute('d', VSCODE_LOGO_PATH);
 	logoPath.setAttribute('fill', 'currentColor');
 	logoPath.setAttribute('fill-rule', 'evenodd');
 	symbol.appendChild(logoPath);
 
+	consoleObservableLogger.debug('<<< Exiting createVSCodeLogoSymbol()');
 	return symbol;
 }
 
@@ -266,6 +296,7 @@ function buildFishSvg(targetDocument: Document): SVGSVGElement {
 	ensureSharedDefs(targetDocument);
 
 	const svg = $.SVG<SVGSVGElement>('svg');
+	consoleObservableLogger.debug(`buildFishSvg(targetDocument=${targetDocument}): svg → ${svg}`);
 	svg.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
 	svg.setAttribute('focusable', 'false');
 	// viewBox 0..96 matches the original VS Code icon.
@@ -279,15 +310,20 @@ function buildFishSvg(targetDocument: Document): SVGSVGElement {
 	// each clipped to its vertical band via shared clipPath defs. Each strip
 	// animates translateY with a phase offset driven by --agents-aquarium-strip-index.
 	const bodyGroup = $.SVG<SVGGElement>('g');
+	consoleObservableLogger.debug(`buildFishSvg(targetDocument=${targetDocument}): bodyGroup → ${bodyGroup}`);
 	bodyGroup.setAttribute('class', 'agents-aquarium-fish-body');
 	for (let i = 0; i < NUM_BODY_STRIPS; i++) {
+		consoleObservableLogger.debug(`>>> Entering buildFishSvg(targetDocument=${targetDocument})`);
 		const stripG = $.SVG<SVGGElement>('g');
 		stripG.setAttribute('class', 'agents-aquarium-fish-strip');
+		consoleObservableLogger.debug(`buildFishSvg(targetDocument=${targetDocument}): stripG → ${stripG}`);
 		stripG.style.setProperty('--agents-aquarium-strip-index', String(i));
 		const stripUse = $.SVG<SVGUseElement>('use');
+		consoleObservableLogger.debug(`buildFishSvg(targetDocument=${targetDocument}): stripUse → ${stripUse}`);
 		stripUse.setAttribute('href', `#${SHARED_LOGO_SYMBOL_ID}`);
 		stripUse.setAttribute('clip-path', `url(#agents-aquarium-fish-clip-${i})`);
 		stripG.appendChild(stripUse);
+		consoleObservableLogger.debug(`<<< Exiting buildFishSvg(targetDocument=${targetDocument})`);
 		bodyGroup.appendChild(stripG);
 	}
 	svg.appendChild(bodyGroup);

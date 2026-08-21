@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -42,6 +43,7 @@ export class SessionsPolicyBlockedContribution extends Disposable implements IWo
 
 	private update(): void {
 		const gateInfo = this.gateService.gateInfo;
+		consoleObservableLogger.debug(`update(): gateInfo → ${gateInfo}`);
 
 		// The gate forces chat.agent.enabled = false via restrictedValue when stably
 		// Restricted. Suppress AgentDisabled in that case so users see the gate-specific
@@ -50,6 +52,8 @@ export class SessionsPolicyBlockedContribution extends Disposable implements IWo
 			&& gateInfo.reason !== AccountPolicyGateUnsatisfiedReason.PolicyNotResolved;
 
 		const agentEnabled = this.configurationService.getValue<boolean>(ChatConfiguration.AgentEnabled);
+		consoleObservableLogger.debug(`update(): agentEnabled → ${agentEnabled}`);
+		consoleObservableLogger.debug('>>> Entering update()');
 		if (agentEnabled === false && !gateForcesAgentDisabled) {
 			this.showOverlay({ reason: SessionsBlockedReason.AgentDisabled });
 			return;
@@ -61,6 +65,7 @@ export class SessionsPolicyBlockedContribution extends Disposable implements IWo
 				|| gateInfo.reason === AccountPolicyGateUnsatisfiedReason.WrongProvider) {
 				this.overlayRef.clear();
 				this.currentReason = undefined;
+			consoleObservableLogger.debug(`update(): this.currentReason → ${this.currentReason}`);
 				return;
 			}
 
@@ -79,11 +84,14 @@ export class SessionsPolicyBlockedContribution extends Disposable implements IWo
 
 		this.overlayRef.clear();
 		this.currentReason = undefined;
+		consoleObservableLogger.debug('<<< Exiting update()');
 	}
 
 	private showOverlay(options: ISessionsBlockedOverlayOptions): void {
 		// AccountPolicyGate may need re-render when the account name changes.
 		if (this.currentReason === options.reason && options.reason !== SessionsBlockedReason.AccountPolicyGate) {
+			consoleObservableLogger.debug(`>>> Entering showOverlay(options=${options})`);
+			consoleObservableLogger.debug(`<<< Exiting showOverlay(options=${options})`);
 			return;
 		}
 		this.overlayRef.clear();

@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -15,6 +16,8 @@ export interface IResolvedCustomizationEnablement {
 }
 
 export function targetForPlugin(plugin: PluginCustomization): ICustomizationEnablementTarget {
+	consoleObservableLogger.debug(`>>> Entering targetForPlugin(plugin=${plugin})`);
+	consoleObservableLogger.debug(`<<< Exiting targetForPlugin(plugin=${plugin})`);
 	return {
 		id: plugin.id,
 		type: CustomizationType.Plugin,
@@ -25,6 +28,8 @@ export function targetForPlugin(plugin: PluginCustomization): ICustomizationEnab
 }
 
 export function targetForMcpServer(server: McpServerCustomization, owningPluginUri: string | undefined, isClientBundled: boolean): ICustomizationEnablementTarget {
+	consoleObservableLogger.debug(`>>> Entering targetForMcpServer(server=${server},owningPluginUri=${owningPluginUri},isClientBundled=${isClientBundled})`);
+	consoleObservableLogger.debug(`<<< Exiting targetForMcpServer(server=${server},owningPluginUri=${owningPluginUri},isClientBundled=${isClientBundled})`);
 	return {
 		id: server.id,
 		type: CustomizationType.McpServer,
@@ -36,12 +41,15 @@ export function targetForMcpServer(server: McpServerCustomization, owningPluginU
 }
 
 function isClientBundledMcpServer(childEnablement: Readonly<Record<string, readonly CustomizationEnablement[]>> | undefined, serverName: string): boolean {
+	consoleObservableLogger.debug(`>>> Entering isClientBundledMcpServer(childEnablement=${childEnablement},serverName=${serverName})`);
+	consoleObservableLogger.debug(`<<< Exiting isClientBundledMcpServer(childEnablement=${childEnablement},serverName=${serverName})`);
 	return childEnablement !== undefined && Object.hasOwn(childEnablement, serverName);
 }
 
 function applyResolution(customization: PluginCustomization, resolution: CustomizationEnablementResolution): { readonly customization: PluginCustomization; readonly pending: boolean };
 function applyResolution(customization: McpServerCustomization, resolution: CustomizationEnablementResolution): { readonly customization: McpServerCustomization; readonly pending: boolean };
 function applyResolution(customization: PluginCustomization | McpServerCustomization, resolution: CustomizationEnablementResolution): { readonly customization: PluginCustomization | McpServerCustomization; readonly pending: boolean } {
+	consoleObservableLogger.debug(`>>> Entering applyResolution(customization=${customization},resolution=${resolution})`);
 	if (resolution.kind === 'pending') {
 		return {
 			// Publication must not fabricate a scope while the host's durable
@@ -52,6 +60,7 @@ function applyResolution(customization: PluginCustomization | McpServerCustomiza
 		};
 	}
 	const { enablement: _enablement, ...withoutEnablement } = customization;
+	consoleObservableLogger.debug(`<<< Exiting applyResolution(customization=${customization},resolution=${resolution})`);
 	return {
 		customization: {
 			...withoutEnablement,
@@ -139,6 +148,8 @@ export function resolveCustomizationEnablement(
 }
 
 export function isCustomizationSdkEligible(resolved: IResolvedCustomizationEnablement, customization: Customization | ChildCustomization): boolean {
+	consoleObservableLogger.debug(`>>> Entering isCustomizationSdkEligible(resolved=${resolved},customization=${customization})`);
+	consoleObservableLogger.debug(`<<< Exiting isCustomizationSdkEligible(resolved=${resolved},customization=${customization})`);
 	return !resolved.pendingCustomizationIds.has(customization.id);
 }
 
@@ -149,6 +160,7 @@ export function isCustomizationSdkEligible(resolved: IResolvedCustomizationEnabl
 export function getSdkMcpServerEnablement(resolved: IResolvedCustomizationEnablement): ReadonlyMap<string, boolean> {
 	const result = new Map<string, boolean>();
 	for (const customization of resolved.customizations) {
+		consoleObservableLogger.debug(`>>> Entering getSdkMcpServerEnablement(resolved=${resolved})`);
 		if (customization.type === CustomizationType.McpServer) {
 			result.set(customization.id, isCustomizationSdkEligible(resolved, customization) && isCustomizationEnabled(customization));
 			continue;
@@ -156,6 +168,7 @@ export function getSdkMcpServerEnablement(resolved: IResolvedCustomizationEnable
 		const containerEnabled = isCustomizationSdkEligible(resolved, customization)
 			&& (customization.type === CustomizationType.Directory ? customization.enabled : isCustomizationEnabled(customization));
 		for (const child of customization.children ?? []) {
+			consoleObservableLogger.debug(`getSdkMcpServerEnablement(resolved=${resolved}): containerEnabled → ${containerEnabled}`);
 			if (child.type === CustomizationType.McpServer) {
 				result.set(child.id, containerEnabled && isCustomizationSdkEligible(resolved, child) && isCustomizationEnabled(child));
 			}

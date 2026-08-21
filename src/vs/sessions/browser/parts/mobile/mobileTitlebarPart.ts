@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import './mobileChatShell.css';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { Disposable, DisposableStore, MutableDisposable, toDisposable } from '../../../../base/common/lifecycle.js';
 import { $, addDisposableListener, append, EventType } from '../../../../base/browser/dom.js';
 import { Emitter, Event } from '../../../../base/common/event.js';
@@ -129,18 +130,26 @@ export class MobileTitlebarPart extends Disposable {
 		// agents-app sidebar toggle and reflects open/closed state via the
 		// SideBarVisibleContext key.
 		const hamburger = append(this.element, $('button.mobile-top-bar-button'));
+		consoleObservableLogger.debug(`constructor(parent=${parent},instantiationService=${instantiationService},sessionsService=${sessionsService},contextKeyService=${contextKeyService},defaultAccountService=${defaultAccountService},authenticationService=${authenticationService},chatEntitlementService=${chatEntitlementService},menuService=${menuService},chatDashboardService=${chatDashboardService},commandService=${commandService},configurationService=${configurationService}): hamburger → ${hamburger}`);
 		hamburger.setAttribute('aria-label', localize('mobileTopBar.openSessions', "Open sessions"));
 		const hamburgerIcon = append(hamburger, $('span'));
+		consoleObservableLogger.debug(`constructor(parent=${parent},instantiationService=${instantiationService},sessionsService=${sessionsService},contextKeyService=${contextKeyService},defaultAccountService=${defaultAccountService},authenticationService=${authenticationService},chatEntitlementService=${chatEntitlementService},menuService=${menuService},chatDashboardService=${chatDashboardService},commandService=${commandService},configurationService=${configurationService}): hamburgerIcon → ${hamburgerIcon}`);
 		const closedIconClasses = ThemeIcon.asClassNameArray(Codicon.layoutSidebarLeftOff);
+		consoleObservableLogger.debug(`constructor(parent=${parent},instantiationService=${instantiationService},sessionsService=${sessionsService},contextKeyService=${contextKeyService},defaultAccountService=${defaultAccountService},authenticationService=${authenticationService},chatEntitlementService=${chatEntitlementService},menuService=${menuService},chatDashboardService=${chatDashboardService},commandService=${commandService},configurationService=${configurationService}): closedIconClasses → ${closedIconClasses}`);
 		const openIconClasses = ThemeIcon.asClassNameArray(Codicon.layoutSidebarLeft);
+		consoleObservableLogger.debug(`constructor(parent=${parent},instantiationService=${instantiationService},sessionsService=${sessionsService},contextKeyService=${contextKeyService},defaultAccountService=${defaultAccountService},authenticationService=${authenticationService},chatEntitlementService=${chatEntitlementService},menuService=${menuService},chatDashboardService=${chatDashboardService},commandService=${commandService},configurationService=${configurationService}): openIconClasses → ${openIconClasses}`);
 		hamburgerIcon.classList.add(...closedIconClasses);
 		this._register(addDisposableListener(hamburger, EventType.CLICK, () => this._onDidClickHamburger.fire()));
 
 		const sidebarVisibleKeySet = new Set([SideBarVisibleContext.key]);
+		consoleObservableLogger.debug(`constructor(parent=${parent},instantiationService=${instantiationService},sessionsService=${sessionsService},contextKeyService=${contextKeyService},defaultAccountService=${defaultAccountService},authenticationService=${authenticationService},chatEntitlementService=${chatEntitlementService},menuService=${menuService},chatDashboardService=${chatDashboardService},commandService=${commandService},configurationService=${configurationService}): sidebarVisibleKeySet → ${sidebarVisibleKeySet}`);
 		const updateSidebarIcon = () => {
+			consoleObservableLogger.debug('>>> Entering updateSidebarIcon()');
 			const isOpen = !!SideBarVisibleContext.getValue(contextKeyService);
 			hamburgerIcon.classList.remove(...closedIconClasses, ...openIconClasses);
+			consoleObservableLogger.debug(`updateSidebarIcon(): isOpen → ${isOpen}`);
 			hamburgerIcon.classList.add(...(isOpen ? openIconClasses : closedIconClasses));
+			consoleObservableLogger.debug('<<< Exiting updateSidebarIcon()');
 			hamburger.setAttribute('aria-label', isOpen
 				? localize('mobileTopBar.closeSessions', "Close sessions")
 				: localize('mobileTopBar.openSessions', "Open sessions"));
@@ -149,6 +158,7 @@ export class MobileTitlebarPart extends Disposable {
 
 		// Center slot: title and/or actions container (mutually exclusive)
 		const center = append(this.element, $('div.mobile-top-bar-center'));
+		consoleObservableLogger.debug(`constructor(parent=${parent},instantiationService=${instantiationService},sessionsService=${sessionsService},contextKeyService=${contextKeyService},defaultAccountService=${defaultAccountService},authenticationService=${authenticationService},chatEntitlementService=${chatEntitlementService},menuService=${menuService},chatDashboardService=${chatDashboardService},commandService=${commandService},configurationService=${configurationService}): center → ${center}`);
 
 		this.sessionTitleElement = append(center, $('button.mobile-session-title'));
 		this.sessionTitleElement.setAttribute('type', 'button');
@@ -165,19 +175,25 @@ export class MobileTitlebarPart extends Disposable {
 		// Tap → opens a file picker; selecting a file invokes the
 		// `sessions.mobile.openDiffView` command for that file's diff.
 		const changesPill = append(this.element, $('button.mobile-top-bar-button.mobile-changes-pill', { type: 'button' })) as HTMLButtonElement;
+		consoleObservableLogger.debug(`constructor(parent=${parent},instantiationService=${instantiationService},sessionsService=${sessionsService},contextKeyService=${contextKeyService},defaultAccountService=${defaultAccountService},authenticationService=${authenticationService},chatEntitlementService=${chatEntitlementService},menuService=${menuService},chatDashboardService=${chatDashboardService},commandService=${commandService},configurationService=${configurationService}): changesPill → ${changesPill}`);
 		changesPill.setAttribute('aria-label', localize('mobileTopBar.changes', "View changes"));
 		changesPill.style.display = 'none';
 		const changesIcon = append(changesPill, $('span.mobile-changes-pill-icon'));
+		consoleObservableLogger.debug(`constructor(parent=${parent},instantiationService=${instantiationService},sessionsService=${sessionsService},contextKeyService=${contextKeyService},defaultAccountService=${defaultAccountService},authenticationService=${authenticationService},chatEntitlementService=${chatEntitlementService},menuService=${menuService},chatDashboardService=${chatDashboardService},commandService=${commandService},configurationService=${configurationService}): changesIcon → ${changesIcon}`);
 		changesIcon.classList.add(...ThemeIcon.asClassNameArray(Codicon.diffMultiple));
 		const changesAddedEl = append(changesPill, $('span.mobile-changes-pill-added'));
+		consoleObservableLogger.debug(`constructor(parent=${parent},instantiationService=${instantiationService},sessionsService=${sessionsService},contextKeyService=${contextKeyService},defaultAccountService=${defaultAccountService},authenticationService=${authenticationService},chatEntitlementService=${chatEntitlementService},menuService=${menuService},chatDashboardService=${chatDashboardService},commandService=${commandService},configurationService=${configurationService}): changesAddedEl → ${changesAddedEl}`);
 		const changesRemovedEl = append(changesPill, $('span.mobile-changes-pill-removed'));
+		consoleObservableLogger.debug(`constructor(parent=${parent},instantiationService=${instantiationService},sessionsService=${sessionsService},contextKeyService=${contextKeyService},defaultAccountService=${defaultAccountService},authenticationService=${authenticationService},chatEntitlementService=${chatEntitlementService},menuService=${menuService},chatDashboardService=${chatDashboardService},commandService=${commandService},configurationService=${configurationService}): changesRemovedEl → ${changesRemovedEl}`);
 		this._register(addDisposableListener(changesPill, EventType.CLICK, () => this.showChangesPicker()));
 
 		// New session button (+) — shown when in a chat, hidden on welcome.
 		// Always rightmost when in a chat.
 		const newSessionButton = append(this.element, $('button.mobile-top-bar-button.mobile-new-session-button'));
+		consoleObservableLogger.debug(`constructor(parent=${parent},instantiationService=${instantiationService},sessionsService=${sessionsService},contextKeyService=${contextKeyService},defaultAccountService=${defaultAccountService},authenticationService=${authenticationService},chatEntitlementService=${chatEntitlementService},menuService=${menuService},chatDashboardService=${chatDashboardService},commandService=${commandService},configurationService=${configurationService}): newSessionButton → ${newSessionButton}`);
 		newSessionButton.setAttribute('aria-label', localize('mobileTopBar.newSessionAria', "New session"));
 		const newSessionIcon = append(newSessionButton, $('span'));
+		consoleObservableLogger.debug(`constructor(parent=${parent},instantiationService=${instantiationService},sessionsService=${sessionsService},contextKeyService=${contextKeyService},defaultAccountService=${defaultAccountService},authenticationService=${authenticationService},chatEntitlementService=${chatEntitlementService},menuService=${menuService},chatDashboardService=${chatDashboardService},commandService=${commandService},configurationService=${configurationService}): newSessionIcon → ${newSessionIcon}`);
 		newSessionIcon.classList.add(...ThemeIcon.asClassNameArray(Codicon.plus));
 		this._register(addDisposableListener(newSessionButton, EventType.CLICK, () => this._onDidClickNewSession.fire()));
 
@@ -210,13 +226,16 @@ export class MobileTitlebarPart extends Disposable {
 		this._register(autorun(reader => {
 			const session = this.sessionsService.activeSession.read(reader);
 			const title = session?.title.read(reader);
+			consoleObservableLogger.debug(`constructor(parent=${parent},instantiationService=${instantiationService},sessionsService=${sessionsService},contextKeyService=${contextKeyService},defaultAccountService=${defaultAccountService},authenticationService=${authenticationService},chatEntitlementService=${chatEntitlementService},menuService=${menuService},chatDashboardService=${chatDashboardService},commandService=${commandService},configurationService=${configurationService}): title → ${title}`);
 			this.sessionTitleElement.textContent = title || localize('mobileTopBar.newSession', "New Session");
 		}));
 
 		// Keep the changes pill in sync with the active session's changes.
 		// Hidden when there are no changes (counts are zero and list is empty).
 		const isNewChatRef = { value: !!IsNewChatSessionContext.getValue(contextKeyService) };
+		consoleObservableLogger.debug(`constructor(parent=${parent},instantiationService=${instantiationService},sessionsService=${sessionsService},contextKeyService=${contextKeyService},defaultAccountService=${defaultAccountService},authenticationService=${authenticationService},chatEntitlementService=${chatEntitlementService},menuService=${menuService},chatDashboardService=${chatDashboardService},commandService=${commandService},configurationService=${configurationService}): isNewChatRef → ${isNewChatRef}`);
 		const renderChangesPill = () => {
+			consoleObservableLogger.debug('>>> Entering renderChangesPill()');
 			const changes = this.latestChanges;
 			let added = 0;
 			let removed = 0;
@@ -231,6 +250,8 @@ export class MobileTitlebarPart extends Disposable {
 			if (visible) {
 				if (added > 0 || removed > 0) {
 					changesAddedEl.textContent = `+${added}`;
+					consoleObservableLogger.debug(`constructor(parent=${parent},instantiationService=${instantiationService},sessionsService=${sessionsService},contextKeyService=${contextKeyService},defaultAccountService=${defaultAccountService},authenticationService=${authenticationService},chatEntitlementService=${chatEntitlementService},menuService=${menuService},chatDashboardService=${chatDashboardService},commandService=${commandService},configurationService=${configurationService}): changesAddedEl.textContent → ${changesAddedEl.textContent}`);
+					consoleObservableLogger.debug(`constructor(parent=${parent},instantiationService=${instantiationService},sessionsService=${sessionsService},contextKeyService=${contextKeyService},defaultAccountService=${defaultAccountService},authenticationService=${authenticationService},chatEntitlementService=${chatEntitlementService},menuService=${menuService},chatDashboardService=${chatDashboardService},commandService=${commandService},configurationService=${configurationService}): changesRemovedEl.textContent → ${changesRemovedEl.textContent}`);
 					changesRemovedEl.textContent = `-${removed}`;
 					changesPill.title = localize('mobileTopBar.changesTooltip', "{0} files changed (+{1} -{2})", changes.length, added, removed);
 				} else {
@@ -238,6 +259,7 @@ export class MobileTitlebarPart extends Disposable {
 						? localize('mobileTopBar.singleFileChanged', "1 file")
 						: localize('mobileTopBar.filesChangedCount', "{0} files", changes.length);
 					changesRemovedEl.textContent = '';
+					consoleObservableLogger.debug('<<< Exiting renderChangesPill()');
 					changesPill.title = changes.length === 1
 						? localize('mobileTopBar.singleFileChangedTooltip', "1 file changed")
 						: localize('mobileTopBar.filesChangedTooltip', "{0} files changed", changes.length);
@@ -246,6 +268,7 @@ export class MobileTitlebarPart extends Disposable {
 		};
 		this._register(autorun(reader => {
 			const session = this.sessionsService.activeSession.read(reader);
+			consoleObservableLogger.debug(`constructor(parent=${parent},instantiationService=${instantiationService},sessionsService=${sessionsService},contextKeyService=${contextKeyService},defaultAccountService=${defaultAccountService},authenticationService=${authenticationService},chatEntitlementService=${chatEntitlementService},menuService=${menuService},chatDashboardService=${chatDashboardService},commandService=${commandService},configurationService=${configurationService}): session → ${session}`);
 			this.latestChanges = session?.changes.read(reader) ?? [];
 			renderChangesPill();
 		}));
@@ -257,15 +280,20 @@ export class MobileTitlebarPart extends Disposable {
 			toolbarOptions: { primaryGroup: () => true },
 		}));
 
+		consoleObservableLogger.debug(`constructor(parent=${parent},instantiationService=${instantiationService},sessionsService=${sessionsService},contextKeyService=${contextKeyService},defaultAccountService=${defaultAccountService},authenticationService=${authenticationService},chatEntitlementService=${chatEntitlementService},menuService=${menuService},chatDashboardService=${chatDashboardService},commandService=${commandService},configurationService=${configurationService}): toolbar → ${toolbar}`);
 		// Switch between title and toolbar based on whether a new (empty)
 		// chat session is active AND whether the toolbar has anything to
 		// show. The latter is important because on desktop/electron or
 		// when no agent hosts are configured the toolbar can be empty —
 		// in that case we keep the title visible.
 		const newChatKeySet = new Set([IsNewChatSessionContext.key]);
+		consoleObservableLogger.debug(`constructor(parent=${parent},instantiationService=${instantiationService},sessionsService=${sessionsService},contextKeyService=${contextKeyService},defaultAccountService=${defaultAccountService},authenticationService=${authenticationService},chatEntitlementService=${chatEntitlementService},menuService=${menuService},chatDashboardService=${chatDashboardService},commandService=${commandService},configurationService=${configurationService}): newChatKeySet → ${newChatKeySet}`);
 		const updateCenterMode = () => {
+			consoleObservableLogger.debug('>>> Entering updateCenterMode()');
 			const isNewChat = !!IsNewChatSessionContext.getValue(contextKeyService);
 			const hasActions = toolbar.getItemsLength() > 0;
+			consoleObservableLogger.debug(`updateCenterMode(): isNewChat → ${isNewChat}`);
+			consoleObservableLogger.debug(`updateCenterMode(): hasActions → ${hasActions}`);
 			this.element.classList.toggle('show-actions', isNewChat && hasActions);
 
 			// Right slot: swap between [+] (in-chat) and [account] (welcome)
@@ -274,6 +302,7 @@ export class MobileTitlebarPart extends Disposable {
 
 			// Changes pill follows the in-chat state — hidden on welcome.
 			isNewChatRef.value = isNewChat;
+			consoleObservableLogger.debug(`constructor(parent=${parent},instantiationService=${instantiationService},sessionsService=${sessionsService},contextKeyService=${contextKeyService},defaultAccountService=${defaultAccountService},authenticationService=${authenticationService},chatEntitlementService=${chatEntitlementService},menuService=${menuService},chatDashboardService=${chatDashboardService},commandService=${commandService},configurationService=${configurationService}): isNewChatRef.value → ${isNewChatRef.value}`);
 			renderChangesPill();
 		};
 		updateCenterMode();
@@ -294,7 +323,9 @@ export class MobileTitlebarPart extends Disposable {
 	 * subscription will overwrite this on the next session change.
 	 */
 	setTitle(title: string): void {
+		consoleObservableLogger.debug(`>>> Entering setTitle(title=${title})`);
 		this.sessionTitleElement.textContent = title;
+		consoleObservableLogger.debug(`<<< Exiting setTitle(title=${title})`);
 	}
 
 	// --- Changes Pill --- //
@@ -311,6 +342,8 @@ export class MobileTitlebarPart extends Disposable {
 	 */
 	private showChangesPicker(): void {
 		if (!this.latestChanges.length) {
+			consoleObservableLogger.debug('>>> Entering showChangesPicker()');
+			consoleObservableLogger.debug('<<< Exiting showChangesPicker()');
 			return;
 		}
 		this.commandService.executeCommand(MOBILE_OPEN_CHANGES_VIEW_COMMAND_ID);
@@ -322,18 +355,25 @@ export class MobileTitlebarPart extends Disposable {
 		const requestId = ++this.accountRequestCounter;
 		this.isAccountLoading = true;
 		this.renderAccountState();
+		consoleObservableLogger.debug(`refreshAccount(): this.isAccountLoading → ${this.isAccountLoading}`);
 
 		const info = await resolveAccountInfo(this.defaultAccountService, this.authenticationService);
+		consoleObservableLogger.debug(`refreshAccount(): info → ${info}`);
+		consoleObservableLogger.debug('>>> Entering refreshAccount()');
 		if (requestId !== this.accountRequestCounter || this._store.isDisposed) {
 			return;
 		}
 
 		this.accountName = info?.accountName;
 		this.accountProviderId = info?.accountProviderId;
+		consoleObservableLogger.debug(`refreshAccount(): this.accountName → ${this.accountName}`);
 		this.accountProviderLabel = info?.accountProviderLabel;
 		this.accountIcon = info?.accountIcon;
+		consoleObservableLogger.debug(`refreshAccount(): this.accountProviderId → ${this.accountProviderId}`);
 		this.isAccountLoading = false;
 		this.refreshAvatar();
+		consoleObservableLogger.debug(`refreshAccount(): this.accountProviderLabel → ${this.accountProviderLabel}`);
+		consoleObservableLogger.debug(`refreshAccount(): this.accountIcon → ${this.accountIcon}`);
 		this.renderAccountState();
 	}
 
@@ -358,10 +398,13 @@ export class MobileTitlebarPart extends Disposable {
 			allowSignedOutWhenUsable: false,
 		});
 
+		consoleObservableLogger.debug(`renderAccountState(): entitlement → ${entitlement}`);
 		// Avatar
 		const hasAvatar = !!this.loadedAvatarUrl && !this.isAccountLoading;
 		this.accountAvatarElement.classList.toggle('visible', hasAvatar);
 		if (hasAvatar && this.accountAvatarElement.src !== this.loadedAvatarUrl) {
+			consoleObservableLogger.debug('>>> Entering renderAccountState()');
+			consoleObservableLogger.debug('<<< Exiting renderAccountState()');
 			this.accountAvatarElement.src = this.loadedAvatarUrl!;
 		} else if (!hasAvatar) {
 			this.accountAvatarElement.removeAttribute('src');
@@ -374,11 +417,14 @@ export class MobileTitlebarPart extends Disposable {
 
 		// Dot badge
 		const badgeKey = getAccountTitleBarBadgeKey(state);
+		consoleObservableLogger.debug(`renderAccountState(): badgeKey → ${badgeKey}`);
 		if (badgeKey !== this.lastBadgeKey) {
 			this.lastBadgeKey = badgeKey;
 			this.dismissedBadgeKey = undefined;
+			consoleObservableLogger.debug(`renderAccountState(): this.lastBadgeKey → ${this.lastBadgeKey}`);
 		}
 		const showBadge = !!badgeKey && badgeKey !== this.dismissedBadgeKey;
+		consoleObservableLogger.debug(`renderAccountState(): this.dismissedBadgeKey → ${this.dismissedBadgeKey}`);
 		this.accountBadgeElement.style.display = showBadge ? '' : 'none';
 		this.accountBadgeElement.classList.toggle('dot-badge-warning', showBadge && state.dotBadge === 'warning');
 		this.accountBadgeElement.classList.toggle('dot-badge-error', showBadge && state.dotBadge === 'error');
@@ -392,13 +438,16 @@ export class MobileTitlebarPart extends Disposable {
 			? getAccountProfileImageUrl(this.accountProviderId, this.accountName, this.accountIcon)
 			: undefined;
 		if (avatarUrl === this.currentAvatarUrl) {
+			consoleObservableLogger.debug('>>> Entering refreshAvatar()');
 			return;
 		}
 
 		this.currentAvatarUrl = avatarUrl;
 		this.loadedAvatarUrl = undefined;
+		consoleObservableLogger.debug(`refreshAvatar(): this.currentAvatarUrl → ${this.currentAvatarUrl}`);
 		this.avatarLoadDisposable.clear();
 		const requestId = ++this.avatarRequestCounter;
+		consoleObservableLogger.debug(`refreshAvatar(): this.loadedAvatarUrl → ${this.loadedAvatarUrl}`);
 
 		if (!avatarUrl) {
 			this.renderAccountState();
@@ -406,8 +455,10 @@ export class MobileTitlebarPart extends Disposable {
 		}
 
 		const image = new Image();
+		consoleObservableLogger.debug(`refreshAvatar(): image → ${image}`);
 		image.referrerPolicy = 'no-referrer';
 		const clearHandlers = () => { image.onload = null; image.onerror = null; };
+		consoleObservableLogger.debug(`refreshAvatar(): image.referrerPolicy → ${image.referrerPolicy}`);
 		image.onload = () => {
 			if (requestId !== this.avatarRequestCounter) { return; }
 			this.loadedAvatarUrl = avatarUrl;
@@ -422,12 +473,14 @@ export class MobileTitlebarPart extends Disposable {
 		};
 		this.avatarLoadDisposable.value = toDisposable(() => { clearHandlers(); image.src = ''; });
 		image.src = avatarUrl;
+		consoleObservableLogger.debug(`refreshAvatar(): image.src → ${image.src}`);
 	}
 
 	// --- Account Sheet --- //
 
 	private showAccountPanel(): void {
 		if (this.isAccountMenuVisible) {
+			consoleObservableLogger.debug('>>> Entering showAccountPanel()');
 			this.accountPanelDisposable.clear();
 			return;
 		}
@@ -435,6 +488,7 @@ export class MobileTitlebarPart extends Disposable {
 		this.accountPanelDisposable.clear();
 
 		const panelStore = new DisposableStore();
+		consoleObservableLogger.debug(`showAccountPanel(): panelStore → ${panelStore}`);
 		this.accountPanelDisposable.value = panelStore;
 
 		const badgeKey = getAccountTitleBarBadgeKey(getAccountTitleBarState({
@@ -450,11 +504,13 @@ export class MobileTitlebarPart extends Disposable {
 			this.dismissedBadgeKey = badgeKey;
 		}
 
+		consoleObservableLogger.debug(`showAccountPanel(): this.dismissedBadgeKey → ${this.dismissedBadgeKey}`);
 		this.isAccountMenuVisible = true;
 		this.renderAccountState();
 		panelStore.add({
 			dispose: () => {
 				this.isAccountMenuVisible = false;
+				consoleObservableLogger.debug(`showAccountPanel(): this.isAccountMenuVisible → ${this.isAccountMenuVisible}`);
 				this.copilotDashboardStore.clear();
 				this.renderAccountState();
 			}
@@ -465,32 +521,44 @@ export class MobileTitlebarPart extends Disposable {
 		// Full-screen sheet inside the workbench container
 		const workbenchContainer = this.element.parentElement!;
 		const sheet = append(workbenchContainer, $('div.mobile-account-sheet'));
+		consoleObservableLogger.debug(`showAccountPanel(): sheet → ${sheet}`);
 		panelStore.add(toDisposable(() => sheet.remove()));
 
 		// Header: title + close button
 		const header = append(sheet, $('div.mobile-account-sheet-header'));
+		consoleObservableLogger.debug(`showAccountPanel(): header → ${header}`);
 		const headerTitle = append(header, $('h2.mobile-account-sheet-title'));
+		consoleObservableLogger.debug(`showAccountPanel(): headerTitle → ${headerTitle}`);
 		headerTitle.textContent = localize('mobileAccount.title', "Account");
 		const closeButton = append(header, $('button.mobile-account-sheet-close', { type: 'button' })) as HTMLButtonElement;
+		consoleObservableLogger.debug(`showAccountPanel(): closeButton → ${closeButton}`);
 		closeButton.setAttribute('aria-label', localize('mobileAccount.close', "Close"));
 		append(closeButton, $('span')).classList.add(...ThemeIcon.asClassNameArray(Codicon.close));
 		panelStore.add(addDisposableListener(closeButton, EventType.CLICK, closeSheet));
 
 		// Scrollable content
 		const content = append(sheet, $('div.mobile-account-sheet-content'));
+		consoleObservableLogger.debug(`showAccountPanel(): content → ${content}`);
 
 		// Profile section
 		const profile = append(content, $('div.mobile-account-sheet-profile'));
+		consoleObservableLogger.debug(`showAccountPanel(): profile → ${profile}`);
 		if (this.loadedAvatarUrl) {
 			const avatar = append(profile, $('img.mobile-account-sheet-avatar', { alt: '', draggable: 'false' })) as HTMLImageElement;
+			consoleObservableLogger.debug(`showAccountPanel(): avatar → ${avatar}`);
 			avatar.src = this.loadedAvatarUrl;
 			avatar.referrerPolicy = 'no-referrer';
+			consoleObservableLogger.debug(`showAccountPanel(): avatar.src → ${avatar.src}`);
+			consoleObservableLogger.debug(`showAccountPanel(): avatar.referrerPolicy → ${avatar.referrerPolicy}`);
+			consoleObservableLogger.debug(`showAccountPanel(): avatar.decoding → ${avatar.decoding}`);
 			avatar.decoding = 'async';
 		} else {
 			const avatarPlaceholder = append(profile, $('div.mobile-account-sheet-avatar-placeholder'));
+			consoleObservableLogger.debug(`showAccountPanel(): avatarPlaceholder → ${avatarPlaceholder}`);
 			append(avatarPlaceholder, $('span')).classList.add(...ThemeIcon.asClassNameArray(Codicon.account));
 		}
 		const profileInfo = append(profile, $('div.mobile-account-sheet-profile-info'));
+		consoleObservableLogger.debug(`showAccountPanel(): profileInfo → ${profileInfo}`);
 		if (this.isAccountLoading) {
 			append(profileInfo, $('div.mobile-account-sheet-name')).textContent = localize('mobileAccount.loading', "Loading...");
 		} else if (this.accountName) {
@@ -507,15 +575,20 @@ export class MobileTitlebarPart extends Disposable {
 		// pending), the dashboard shows a "Set up Copilot" prompt that
 		// doesn't apply in the agents app.
 		const entitlement = this.chatEntitlementService.entitlement;
+		consoleObservableLogger.debug(`showAccountPanel(): entitlement → ${entitlement}`);
 		const showDashboard = !this.chatEntitlementService.sentiment.hidden
 			&& !!this.accountName
 			&& entitlement !== ChatEntitlement.Unknown
 			&& entitlement !== ChatEntitlement.Available;
 		if (showDashboard) {
+			consoleObservableLogger.debug(`showAccountPanel(): showDashboard → ${showDashboard}`);
 			const dashboardSection = append(content, $('div.mobile-account-sheet-section'));
+			consoleObservableLogger.debug(`showAccountPanel(): dashboardSection → ${dashboardSection}`);
 			const store = new DisposableStore();
+			consoleObservableLogger.debug(`showAccountPanel(): store → ${store}`);
 			this.copilotDashboardStore.value = store;
 			const dashboardElement = this.chatDashboardService.createDashboardElement(store);
+			consoleObservableLogger.debug(`showAccountPanel(): dashboardElement → ${dashboardElement}`);
 			if (dashboardElement) {
 				append(dashboardSection, dashboardElement);
 			}
@@ -523,16 +596,21 @@ export class MobileTitlebarPart extends Disposable {
 
 		// Actions list
 		const actionsSection = append(content, $('div.mobile-account-sheet-actions'));
+		consoleObservableLogger.debug(`showAccountPanel(): actionsSection → ${actionsSection}`);
 		const allActions = this.getSheetActions();
+		consoleObservableLogger.debug(`showAccountPanel(): allActions → ${allActions}`);
 		for (const action of allActions) {
 			if (action instanceof Separator) {
 				append(actionsSection, $('div.mobile-account-sheet-separator'));
 				continue;
 			}
 			const row = append(actionsSection, $('button.mobile-account-sheet-action', { type: 'button' })) as HTMLButtonElement;
+			consoleObservableLogger.debug(`showAccountPanel(): row → ${row}`);
 			row.disabled = !action.enabled;
 			row.setAttribute('aria-label', action.tooltip || action.label);
+			consoleObservableLogger.debug(`showAccountPanel(): row.disabled → ${row.disabled}`);
 			const icon = this.getActionIcon(action);
+			consoleObservableLogger.debug(`showAccountPanel(): icon → ${icon}`);
 			if (icon) {
 				append(row, $('span.mobile-account-sheet-action-icon')).classList.add(...ThemeIcon.asClassNameArray(icon));
 			}
@@ -548,11 +626,14 @@ export class MobileTitlebarPart extends Disposable {
 
 	private getSheetActions(): IAction[] {
 		const menu = this.menuService.createMenu(Menus.AccountMenu, this.contextKeyService);
+		consoleObservableLogger.debug(`getSheetActions(): menu → ${menu}`);
 		const rawActions: IAction[] = [];
 		fillInActionBarActions(menu.getActions(), rawActions);
 		menu.dispose();
+		consoleObservableLogger.debug('>>> Entering getSheetActions()');
 		return rawActions.filter(action => {
 			if (action instanceof Separator) {
+				consoleObservableLogger.debug('<<< Exiting getSheetActions()');
 				return true;
 			}
 			if (this.isAccountLoading && action.id === 'workbench.action.agenticSignIn') {
@@ -568,6 +649,7 @@ export class MobileTitlebarPart extends Disposable {
 			case 'workbench.action.agenticSignOut': return Codicon.signOut;
 			case 'workbench.action.agenticSignIn': return Codicon.signIn;
 			default: return undefined;
+			consoleObservableLogger.debug(`<<< Exiting getActionIcon(action=${action})`);
 		}
 	}
 }

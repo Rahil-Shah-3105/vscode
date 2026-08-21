@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -44,6 +45,7 @@ export class Protocol implements IMessagePassingProtocol {
 	readonly onMessage;
 
 	constructor(private port: MessagePort) {
+		consoleObservableLogger.debug(`>>> Entering constructor(MessagePort=${MessagePort})`);
 		// A `message` event may carry no (or empty) data (e.g. during
 		// connection teardown). An empty frame is never a valid protocol
 		// message (the smallest valid frame still has a serialized header),
@@ -51,17 +53,23 @@ export class Protocol implements IMessagePassingProtocol {
 		// deserialize an `undefined` header and crash. Filter these out at
 		// the transport boundary instead.
 		const onMessage = Event.fromDOMEventEmitter<VSBuffer>(this.port, 'message', (e: MessageEvent) => e.data ? VSBuffer.wrap(e.data) : VSBuffer.alloc(0));
+		consoleObservableLogger.debug(`constructor(MessagePort=${MessagePort}): onMessage → ${onMessage}`);
 		this.onMessage = Event.filter(onMessage, data => data.byteLength > 0);
 		// we must call start() to ensure messages are flowing
 		port.start();
+		consoleObservableLogger.debug(`<<< Exiting constructor(MessagePort=${MessagePort})`);
 	}
 
 	send(message: VSBuffer): void {
+		consoleObservableLogger.debug(`>>> Entering send(message=${message})`);
 		this.port.postMessage(message.buffer);
+		consoleObservableLogger.debug(`<<< Exiting send(message=${message})`);
 	}
 
 	disconnect(): void {
+		consoleObservableLogger.debug('>>> Entering disconnect()');
 		this.port.close();
+		consoleObservableLogger.debug('<<< Exiting disconnect()');
 	}
 }
 
@@ -73,15 +81,19 @@ export class Client extends IPCClient implements IDisposable {
 	private protocol: Protocol;
 
 	constructor(port: MessagePort, clientId: string) {
+		consoleObservableLogger.debug(`>>> Entering constructor(port=${port},clientId=${clientId})`);
 		const protocol = new Protocol(port);
 		super(protocol, clientId);
 
 		this.protocol = protocol;
+		consoleObservableLogger.debug(`constructor(port=${port},clientId=${clientId}): this.protocol → ${this.protocol}`);
 	}
 
 	override dispose(): void {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		this.protocol.disconnect();
 
 		super.dispose();
+		consoleObservableLogger.debug('<<< Exiting dispose()');
 	}
 }

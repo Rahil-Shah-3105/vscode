@@ -1,3 +1,4 @@
+import logger from "../utils/logger.js";
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -24,10 +25,14 @@ const year = day * 365;
  */
 export function fromNow(date: number | Date, appendAgoLabel?: boolean, useFullTimeWords?: boolean, disallowNow?: boolean): string {
 	if (typeof date !== 'number') {
+		logger.debug(`>>> Entering fromNow(date=${date},appendAgoLabel=${appendAgoLabel},useFullTimeWords=${useFullTimeWords},disallowNow=${disallowNow})`);
+		logger.debug(`<<< Exiting fromNow(date=${date},appendAgoLabel=${appendAgoLabel},useFullTimeWords=${useFullTimeWords},disallowNow=${disallowNow})`);
 		date = date.getTime();
 	}
 
+	logger.debug(`fromNow(date=${date},appendAgoLabel=${appendAgoLabel},useFullTimeWords=${useFullTimeWords},disallowNow=${disallowNow}): date → ${date}`);
 	const seconds = Math.round((new Date().getTime() - date) / 1000);
+	logger.debug(`fromNow(date=${date},appendAgoLabel=${appendAgoLabel},useFullTimeWords=${useFullTimeWords},disallowNow=${disallowNow}): seconds → ${seconds}`);
 	if (seconds < -30) {
 		return l10n.t('in {0}', fromNow(new Date().getTime() + seconds * 1000, false));
 	}

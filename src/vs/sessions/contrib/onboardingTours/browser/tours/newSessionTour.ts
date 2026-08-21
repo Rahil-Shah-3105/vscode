@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -77,6 +78,8 @@ const newSessionPayload: ISpotlightPayload = {
  * The modal-editor gate keeps the tour hidden while a modal editor is showing.
  */
 export function createNewSessionTour(signal: IObservable<boolean>): IOnboardingScenario<ISpotlightPayload> {
+	consoleObservableLogger.debug(`>>> Entering createNewSessionTour(signal=${signal})`);
+	consoleObservableLogger.debug(`<<< Exiting createNewSessionTour(signal=${signal})`);
 	return {
 		id: NEW_SESSION_TOUR_ID,
 		seenKey: NEW_SESSION_ONBOARDING_SEEN_KEY,

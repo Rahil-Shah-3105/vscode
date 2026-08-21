@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import * as path from 'path';
+import logger from "./utils/logger.js";
 import {
 	commands, Event, EventEmitter, ExtensionContext,
 	Range,
@@ -28,14 +29,20 @@ class Folder extends TreeItem {
 
 	constructor(folder: WorkspaceFolder) {
 		super(folder.name, TreeItemCollapsibleState.Expanded);
+		logger.debug(`>>> Entering constructor(folder=${folder})`);
 		this.contextValue = 'folder';
 		this.resourceUri = folder.uri;
 		this.workspaceFolder = folder;
+		logger.debug(`constructor(folder=${folder}): this.contextValue → ${this.contextValue}`);
 		this.iconPath = ThemeIcon.Folder;
+		logger.debug(`constructor(folder=${folder}): this.iconPath → ${this.iconPath}`);
+		logger.debug(`<<< Exiting constructor(_context=${_context},packageJson=${packageJson},task=${task})`);
 	}
 
 	addPackage(packageJson: PackageJSON) {
+		logger.debug(`>>> Entering addPackage(packageJson=${packageJson})`);
 		this.packages.push(packageJson);
+		logger.debug(`<<< Exiting addPackage(packageJson=${packageJson})`);
 	}
 }
 
@@ -55,8 +62,10 @@ class PackageJSON extends TreeItem {
 
 	constructor(folder: Folder, relativePath: string) {
 		super(PackageJSON.getLabel(relativePath), TreeItemCollapsibleState.Expanded);
+		logger.debug(`>>> Entering constructor(folder=${folder},relativePath=${relativePath})`);
 		this.folder = folder;
 		this.path = relativePath;
+		logger.debug(`constructor(folder=${folder},relativePath=${relativePath}): this.folder → ${this.folder}`);
 		this.contextValue = 'packageJSON';
 		if (relativePath) {
 			this.resourceUri = Uri.file(path.join(folder!.resourceUri!.fsPath, relativePath, packageName));
@@ -64,10 +73,13 @@ class PackageJSON extends TreeItem {
 			this.resourceUri = Uri.file(path.join(folder!.resourceUri!.fsPath, packageName));
 		}
 		this.iconPath = ThemeIcon.File;
+		logger.debug(`constructor(folder=${folder},relativePath=${relativePath}): this.path → ${this.path}`);
 	}
 
 	addScript(script: NpmScript) {
+		logger.debug(`>>> Entering addScript(script=${script})`);
 		this.scripts.push(script);
+		logger.debug(`<<< Exiting addScript(script=${script})`);
 	}
 }
 
@@ -79,11 +91,14 @@ class NpmScript extends TreeItem {
 	taskLocation?: Location;
 
 	constructor(_context: ExtensionContext, packageJson: PackageJSON, task: ITaskWithLocation) {
+		logger.debug(`>>> Entering constructor(_context=${_context},packageJson=${packageJson},task=${task})`);
 		const name = packageJson.path.length > 0
 			? task.task.name.substring(0, task.task.name.length - packageJson.path.length - 2)
 			: task.task.name;
 		super(name, TreeItemCollapsibleState.None);
+			logger.debug(`>>> Entering constructor(message=${message})`);
 		this.taskLocation = task.location;
+		logger.debug(`constructor(_context=${_context},packageJson=${packageJson},task=${task}): this.taskLocation → ${this.taskLocation}`);
 		const command: ExplorerCommands = name === `${INSTALL_SCRIPT} ` ? 'run' : workspace.getConfiguration('npm').get<ExplorerCommands>('scriptExplorerAction') || 'open';
 
 		const commandList = {
@@ -108,16 +123,21 @@ class NpmScript extends TreeItem {
 		this.contextValue = 'script';
 		this.package = packageJson;
 		this.task = task.task;
+		logger.debug(`constructor(_context=${_context},packageJson=${packageJson},task=${task}): this.contextValue → ${this.contextValue}`);
 		this.command = commandList[command];
 
+		logger.debug(`constructor(_context=${_context},packageJson=${packageJson},task=${task}): this.package → ${this.package}`);
 		if (this.task.group && this.task.group === TaskGroup.Clean) {
 			this.iconPath = new ThemeIcon('wrench-subaction');
 		} else {
 			this.iconPath = new ThemeIcon('wrench');
 		}
 		if (this.task.detail) {
+			logger.debug(`constructor(_context=${_context},packageJson=${packageJson},task=${task}): this.task → ${this.task}`);
+			logger.debug(`constructor(_context=${_context},packageJson=${packageJson},task=${task}): this.command → ${this.command}`);
 			this.tooltip = this.task.detail;
 			this.description = this.task.detail;
+			logger.debug(`<<< Exiting constructor(_context=${_context},packageJson=${packageJson},task=${task})`);
 		}
 	}
 
@@ -130,6 +150,7 @@ class NoScripts extends TreeItem {
 	constructor(message: string) {
 		super(message, TreeItemCollapsibleState.None);
 		this.contextValue = 'noscripts';
+		logger.debug(`constructor(message=${message}): this.contextValue → ${this.contextValue}`);
 	}
 }
 
@@ -142,27 +163,36 @@ export class NpmScriptsTreeDataProvider implements TreeDataProvider<TreeItem> {
 	readonly onDidChangeTreeData: Event<TreeItem | null> = this._onDidChangeTreeData.event;
 
 	constructor(private context: ExtensionContext, public taskProvider: NpmTaskProvider) {
+		logger.debug(`>>> Entering constructor(ExtensionContext=${ExtensionContext},NpmTaskProvider=${NpmTaskProvider})`);
 		const subscriptions = context.subscriptions;
 		this.extensionContext = context;
 		subscriptions.push(commands.registerCommand('npm.runScript', this.runScript, this));
+		logger.debug(`constructor(ExtensionContext=${ExtensionContext},NpmTaskProvider=${NpmTaskProvider}): this.extensionContext → ${this.extensionContext}`);
 		subscriptions.push(commands.registerCommand('npm.debugScript', this.debugScript, this));
 		subscriptions.push(commands.registerCommand('npm.openScript', this.openScript, this));
 		subscriptions.push(commands.registerCommand('npm.runInstall', this.runInstall, this));
+		logger.debug(`<<< Exiting constructor(ExtensionContext=${ExtensionContext},NpmTaskProvider=${NpmTaskProvider})`);
 	}
 
 	private async runScript(script: NpmScript) {
+		logger.debug(`>>> Entering runScript(script=${script})`);
 		// Call detectPackageManager to trigger the multiple lock files warning.
 		await detectPackageManager(script.getFolder().uri, this.context, true);
 		tasks.executeTask(script.task);
+		logger.debug(`<<< Exiting runScript(script=${script})`);
 	}
 
 	private async debugScript(script: NpmScript) {
+		logger.debug(`>>> Entering debugScript(script=${script})`);
 		startDebugging(this.extensionContext, script.task.definition.script, path.dirname(script.package.resourceUri!.fsPath), script.getFolder());
+		logger.debug(`<<< Exiting debugScript(script=${script})`);
 	}
 
 	private findScriptPosition(document: TextDocument, script?: NpmScript) {
+		logger.debug(`>>> Entering findScriptPosition(document=${document},script=${script})`);
 		const scripts = readScripts(document);
 		if (!scripts) {
+			logger.debug(`findScriptPosition(document=${document},script=${script}): scripts → ${scripts}`);
 			return undefined;
 		}
 
@@ -171,10 +201,13 @@ export class NpmScriptsTreeDataProvider implements TreeDataProvider<TreeItem> {
 		}
 
 		const found = scripts.scripts.find(s => getTaskName(s.name, script.task.definition.path) === script.task.name);
+		logger.debug(`findScriptPosition(document=${document},script=${script}): found → ${found}`);
+		logger.debug(`<<< Exiting findScriptPosition(document=${document},script=${script})`);
 		return found?.nameRange.start;
 	}
 
 	private async runInstall(selection: PackageJSON) {
+		logger.debug(`>>> Entering runInstall(selection=${selection})`);
 		let uri: Uri | undefined = undefined;
 		if (selection instanceof PackageJSON) {
 			uri = selection.resourceUri;
@@ -184,9 +217,11 @@ export class NpmScriptsTreeDataProvider implements TreeDataProvider<TreeItem> {
 		}
 		const task = await createInstallationTask(this.context, selection.folder.workspaceFolder, uri);
 		tasks.executeTask(task);
+		logger.debug(`runInstall(selection=${selection}): task → ${task}`);
 	}
 
 	private async openScript(selection: PackageJSON | NpmScript) {
+		logger.debug(`>>> Entering openScript(selection=${selection})`);
 		let uri: Uri | undefined = undefined;
 		if (selection instanceof PackageJSON) {
 			uri = selection.resourceUri!;
@@ -199,11 +234,14 @@ export class NpmScriptsTreeDataProvider implements TreeDataProvider<TreeItem> {
 		const document: TextDocument = await workspace.openTextDocument(uri);
 		const position = this.findScriptPosition(document, selection instanceof NpmScript ? selection : undefined) || new Position(0, 0);
 		await window.showTextDocument(document, { preserveFocus: true, selection: new Selection(position, position) });
+		logger.debug(`openScript(selection=${selection}): position → ${position}`);
 	}
 
 	public refresh() {
+		logger.debug('>>> Entering refresh()');
 		this.taskTree = null;
 		this._onDidChangeTreeData.fire(null);
+		logger.debug(`refresh(): taskTree → ${taskTree}`);
 	}
 
 	getTreeItem(element: TreeItem): TreeItem {
@@ -279,9 +317,13 @@ export class NpmScriptsTreeDataProvider implements TreeDataProvider<TreeItem> {
 	}
 
 	private sortTaskTree(taskTree: TaskTree) {
+		logger.debug(`>>> Entering sortTaskTree(taskTree=${taskTree})`);
+		logger.debug(`<<< Exiting sortTaskTree(taskTree=${taskTree})`);
 		return taskTree.sort((first: TreeItem, second: TreeItem) => {
 			const firstLabel = this.getTaskTreeItemLabel(first.label);
+			logger.debug(`sortTaskTree(taskTree=${taskTree}): firstLabel → ${firstLabel}`);
 			const secondLabel = this.getTaskTreeItemLabel(second.label);
+			logger.debug(`sortTaskTree(taskTree=${taskTree}): secondLabel → ${secondLabel}`);
 			return firstLabel.localeCompare(secondLabel);
 		});
 	}

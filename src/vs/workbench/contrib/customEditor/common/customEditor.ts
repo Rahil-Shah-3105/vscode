@@ -9,6 +9,7 @@ import { IMarkdownString } from '../../../../base/common/htmlContent.js';
 import { IDisposable, IReference } from '../../../../base/common/lifecycle.js';
 import { URI } from '../../../../base/common/uri.js';
 import * as nls from '../../../../nls.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { RawContextKey } from '../../../../platform/contextkey/common/contextkey.js';
 import { createDecorator } from '../../../../platform/instantiation/common/instantiation.js';
 import { IRevertOptions, ISaveOptions } from '../../../common/editor.js';
@@ -114,14 +115,20 @@ export class CustomEditorInfo implements CustomEditorDescriptor {
 	public readonly selector: readonly CustomEditorSelector[];
 
 	constructor(descriptor: CustomEditorDescriptor) {
+		consoleObservableLogger.debug(`>>> Entering constructor(descriptor=${descriptor})`);
 		this.id = descriptor.id;
 		this.displayName = descriptor.displayName;
 		this.providerDisplayName = descriptor.providerDisplayName;
 		this.priority = descriptor.priority;
+		consoleObservableLogger.debug(`constructor(descriptor=${descriptor}): this.id → ${this.id}`);
+		consoleObservableLogger.debug(`constructor(descriptor=${descriptor}): this.selector → ${this.selector}`);
 		this.selector = descriptor.selector;
+		consoleObservableLogger.debug(`<<< Exiting constructor(editors=${editors})`);
 	}
 
 	matches(resource: URI): boolean {
+		consoleObservableLogger.debug(`>>> Entering matches(resource=${resource})`);
+		consoleObservableLogger.debug(`<<< Exiting matches(resource=${resource})`);
 		return this.selector.some(selector => selector.filenamePattern && globMatchesResource(selector.filenamePattern, resource));
 	}
 }
@@ -172,5 +179,7 @@ export class CustomEditorInfoCollection {
 }
 
 function isLowerPriority(otherEditor: CustomEditorInfo, editor: CustomEditorInfo): unknown {
+	consoleObservableLogger.debug(`>>> Entering isLowerPriority(otherEditor=${otherEditor},editor=${editor})`);
+	consoleObservableLogger.debug(`<<< Exiting isLowerPriority(otherEditor=${otherEditor},editor=${editor})`);
 	return priorityToRank(otherEditor.priority.editor) < priorityToRank(editor.priority.editor);
 }

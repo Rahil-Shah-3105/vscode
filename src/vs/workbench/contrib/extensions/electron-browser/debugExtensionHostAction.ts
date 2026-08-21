@@ -7,6 +7,7 @@ import { Codicon } from '../../../../base/common/codicons.js';
 import { Disposable } from '../../../../base/common/lifecycle.js';
 import { randomPort } from '../../../../base/common/ports.js';
 import * as nls from '../../../../nls.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { Categories } from '../../../../platform/action/common/actionCommonCategories.js';
 import { Action2, MenuId } from '../../../../platform/actions/common/actions.js';
 import { IExtensionHostDebugService } from '../../../../platform/debug/common/extensionHostDebug.js';
@@ -72,17 +73,22 @@ export class DebugExtensionHostInDevToolsAction extends Action2 {
 			f1: true,
 			icon: Codicon.debugStart,
 		});
+		consoleObservableLogger.debug(`<<< Exiting constructor(IStorageService=${IStorageService})`);
 	}
 
 	async run(accessor: ServicesAccessor): Promise<void> {
 		const extensionService = accessor.get(IExtensionService);
 		const nativeHostService = accessor.get(INativeHostService);
 		const quickInputService = accessor.get(IQuickInputService);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): quickInputService → ${quickInputService}`);
 
 		const inspectPorts = await extensionService.getInspectPorts(ExtensionHostKind.LocalProcess, true);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): inspectPorts → ${inspectPorts}`);
 
 		if (inspectPorts.length === 0) {
+			consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor})`);
 			console.log('[devtoolsExtensionHost] No extension host inspect ports found.');
+			consoleObservableLogger.debug(`<<< Exiting run(accessor=${accessor})`);
 			return;
 		}
 
@@ -103,6 +109,7 @@ export class DebugExtensionHostInDevToolsAction extends Action2 {
 			matchOnDetail: true,
 		});
 
+		consoleObservableLogger.debug(`run(accessor=${accessor}): selected → ${selected}`);
 		if (selected) {
 			const portInfo = selected.portInfo;
 			nativeHostService.openDevToolsWindow(portInfo.devtoolsUrl!);
@@ -135,6 +142,7 @@ export class DebugExtensionHostInNewWindowAction extends Action2 {
 		const hostService = accessor.get(IHostService);
 
 		const port = await getExtensionHostPort(extensionService, nativeHostService, dialogService, productService);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): port → ${port}`);
 		if (port === undefined) {
 			return;
 		}
@@ -170,6 +178,11 @@ export class DebugRendererInNewWindowAction extends Action2 {
 		storage.storeRendererDebugOnNewWindow(port);
 		// Force local window since Chrome debugging only works locally
 		hostService.openWindow({ remoteAuthority: null });
+		consoleObservableLogger.debug(`run(accessor=${accessor}): extensionHostDebugService → ${extensionHostDebugService}`);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): environmentService → ${environmentService}`);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): instantiationService → ${instantiationService}`);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): hostService → ${hostService}`);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): storage → ${storage}`);
 	}
 }
 
@@ -185,9 +198,13 @@ export class DebugExtensionHostAndRendererAction extends Action2 {
 
 	async run(accessor: ServicesAccessor): Promise<void> {
 		const extensionService = accessor.get(IExtensionService);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): extensionService → ${extensionService}`);
 		const nativeHostService = accessor.get(INativeHostService);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): nativeHostService → ${nativeHostService}`);
 		const dialogService = accessor.get(IDialogService);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): dialogService → ${dialogService}`);
 		const productService = accessor.get(IProductService);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): productService → ${productService}`);
 		const extensionHostDebugService = accessor.get(IExtensionHostDebugService);
 		const environmentService = accessor.get(INativeWorkbenchEnvironmentService);
 		const instantiationService = accessor.get(IInstantiationService);
@@ -212,29 +229,40 @@ export class DebugExtensionHostAndRendererAction extends Action2 {
 
 class Storage {
 	constructor(@IStorageService private readonly _storageService: IStorageService,) {
+	consoleObservableLogger.debug(`>>> Entering constructor(IStorageService=${IStorageService})`);
 	}
 
 	storeDebugOnNewWindow(targetPort: number) {
+		consoleObservableLogger.debug(`>>> Entering storeDebugOnNewWindow(targetPort=${targetPort})`);
 		this._storageService.store('debugExtensionHost.debugPort', targetPort, StorageScope.APPLICATION, StorageTarget.MACHINE);
+		consoleObservableLogger.debug(`<<< Exiting storeDebugOnNewWindow(targetPort=${targetPort})`);
 	}
 
 	getAndDeleteDebugPortIfSet(): number | undefined {
 		const port = this._storageService.getNumber('debugExtensionHost.debugPort', StorageScope.APPLICATION);
+		consoleObservableLogger.debug(`getAndDeleteDebugPortIfSet(): port → ${port}`);
+		consoleObservableLogger.debug('>>> Entering getAndDeleteDebugPortIfSet()');
 		if (port !== undefined) {
 			this._storageService.remove('debugExtensionHost.debugPort', StorageScope.APPLICATION);
 		}
+		consoleObservableLogger.debug('<<< Exiting getAndDeleteDebugPortIfSet()');
 		return port;
 	}
 
 	storeRendererDebugOnNewWindow(targetPort: number) {
+		consoleObservableLogger.debug(`>>> Entering storeRendererDebugOnNewWindow(targetPort=${targetPort})`);
 		this._storageService.store('debugRenderer.debugPort', targetPort, StorageScope.APPLICATION, StorageTarget.MACHINE);
+		consoleObservableLogger.debug(`<<< Exiting storeRendererDebugOnNewWindow(targetPort=${targetPort})`);
 	}
 
 	getAndDeleteRendererDebugPortIfSet(): number | undefined {
 		const port = this._storageService.getNumber('debugRenderer.debugPort', StorageScope.APPLICATION);
+		consoleObservableLogger.debug(`getAndDeleteRendererDebugPortIfSet(): port → ${port}`);
+		consoleObservableLogger.debug('>>> Entering getAndDeleteRendererDebugPortIfSet()');
 		if (port !== undefined) {
 			this._storageService.remove('debugRenderer.debugPort', StorageScope.APPLICATION);
 		}
+		consoleObservableLogger.debug('<<< Exiting getAndDeleteRendererDebugPortIfSet()');
 		return port;
 	}
 }
@@ -256,10 +284,14 @@ export class DebugExtensionsContribution extends Disposable implements IWorkbenc
 		@IProgressService _progressService: IProgressService,
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(_debugService=${_debugService},_instantiationService=${_instantiationService},_progressService=${_progressService})`);
 
 		const storage = this._instantiationService.createInstance(Storage);
+		consoleObservableLogger.debug(`constructor(_debugService=${_debugService},_instantiationService=${_instantiationService},_progressService=${_progressService}): storage → ${storage}`);
 		const extHostPort = storage.getAndDeleteDebugPortIfSet();
+		consoleObservableLogger.debug(`constructor(_debugService=${_debugService},_instantiationService=${_instantiationService},_progressService=${_progressService}): extHostPort → ${extHostPort}`);
 		const rendererPort = storage.getAndDeleteRendererDebugPortIfSet();
+		consoleObservableLogger.debug(`constructor(_debugService=${_debugService},_instantiationService=${_instantiationService},_progressService=${_progressService}): rendererPort → ${rendererPort}`);
 
 		// Start both debug sessions in parallel
 		const debugPromises: Promise<void>[] = [];
@@ -296,5 +328,6 @@ export class DebugExtensionsContribution extends Disposable implements IWorkbenc
 		}
 
 		Promise.all(debugPromises);
+		consoleObservableLogger.debug(`<<< Exiting constructor(_debugService=${_debugService},_instantiationService=${_instantiationService},_progressService=${_progressService})`);
 	}
 }

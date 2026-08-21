@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -13,7 +14,9 @@ export class ExtHostLabelService implements ExtHostLabelServiceShape {
 	private _handlePool: number = 0;
 
 	constructor(mainContext: IMainContext) {
+		consoleObservableLogger.debug(`>>> Entering constructor(mainContext=${mainContext})`);
 		this._proxy = mainContext.getProxy(MainContext.MainThreadLabelService);
+		consoleObservableLogger.debug(`<<< Exiting constructor(mainContext=${mainContext})`);
 	}
 
 	$registerResourceLabelFormatter(formatter: ResourceLabelFormatter): IDisposable {
@@ -21,7 +24,9 @@ export class ExtHostLabelService implements ExtHostLabelServiceShape {
 		this._proxy.$registerResourceLabelFormatter(handle, formatter);
 
 		return toDisposable(() => {
+		consoleObservableLogger.debug(`>>> Entering $registerResourceLabelFormatter(formatter=${formatter})`);
 			this._proxy.$unregisterResourceLabelFormatter(handle);
+		consoleObservableLogger.debug(`<<< Exiting $registerResourceLabelFormatter(formatter=${formatter})`);
 		});
 	}
 }

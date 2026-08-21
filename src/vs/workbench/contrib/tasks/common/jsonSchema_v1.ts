@@ -10,6 +10,7 @@ import { IJSONSchema } from '../../../../base/common/jsonSchema.js';
 import { ProblemMatcherRegistry } from './problemMatcher.js';
 
 import commonSchema from './jsonSchemaCommon.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 
 const schema: IJSONSchema = {
 	oneOf: [
@@ -75,6 +76,7 @@ Object.getOwnPropertyNames(definitions).forEach(key => {
 });
 
 function fixReferences(literal: Record<string, unknown> | unknown[]) {
+	consoleObservableLogger.debug(`>>> Entering fixReferences(literal=${literal})`);
 	if (Array.isArray(literal)) {
 		literal.forEach(element => {
 			if (typeof element === 'object' && element !== null) {
@@ -89,6 +91,7 @@ function fixReferences(literal: Record<string, unknown> | unknown[]) {
 			const value = literal[property];
 			if (Array.isArray(value) || typeof value === 'object') {
 				fixReferences(value as Record<string, unknown>);
+				consoleObservableLogger.debug(`<<< Exiting fixReferences(literal=${literal})`);
 			}
 		});
 	}

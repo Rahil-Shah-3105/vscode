@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -64,7 +65,9 @@ export class SCMWorkingSetController extends Disposable implements IWorkbenchCon
 
 	private _onDidAddRepository(repository: ISCMRepository): void {
 		const disposables = new DisposableStore();
+		consoleObservableLogger.debug(`_onDidAddRepository(repository=${repository}): disposables → ${disposables}`);
 
+		consoleObservableLogger.debug(`>>> Entering _onDidAddRepository(repository=${repository})`);
 		const historyItemRefId = derived(reader => {
 			const historyProvider = repository.provider.historyProvider.read(reader);
 			const historyItemRef = historyProvider?.historyItemRef.read(reader);
@@ -74,13 +77,16 @@ export class SCMWorkingSetController extends Disposable implements IWorkbenchCon
 
 		disposables.add(autorun(async reader => {
 			const historyItemRefIdValue = historyItemRefId.read(reader);
+			consoleObservableLogger.debug(`_onDidAddRepository(repository=${repository}): historyItemRefIdValue → ${historyItemRefIdValue}`);
 
 			if (!historyItemRefIdValue) {
 				return;
 			}
 
 			const providerKey = getProviderKey(repository.provider);
+			consoleObservableLogger.debug(`_onDidAddRepository(repository=${repository}): providerKey → ${providerKey}`);
 			const repositoryWorkingSets = this._workingSets.get(providerKey);
+			consoleObservableLogger.debug(`_onDidAddRepository(repository=${repository}): repositoryWorkingSets → ${repositoryWorkingSets}`);
 
 			if (!repositoryWorkingSets) {
 				this._workingSets.set(providerKey, { currentHistoryItemGroupId: historyItemRefIdValue, editorWorkingSets: new Map() });
@@ -100,15 +106,21 @@ export class SCMWorkingSetController extends Disposable implements IWorkbenchCon
 		}));
 
 		this._repositoryDisposables.set(repository, disposables);
+		consoleObservableLogger.debug(`<<< Exiting _onDidAddRepository(repository=${repository})`);
 	}
 
 	private _onDidRemoveRepository(repository: ISCMRepository): void {
+		consoleObservableLogger.debug(`>>> Entering _onDidRemoveRepository(repository=${repository})`);
 		this._repositoryDisposables.deleteAndDispose(repository);
+		consoleObservableLogger.debug(`<<< Exiting _onDidRemoveRepository(repository=${repository})`);
 	}
 
 	private _loadWorkingSets(): Map<string, ISCMRepositoryWorkingSet> {
 		const workingSets = new Map<string, ISCMRepositoryWorkingSet>();
+		consoleObservableLogger.debug(`_loadWorkingSets(): workingSets → ${workingSets}`);
+		consoleObservableLogger.debug('>>> Entering _loadWorkingSets()'); const _start = Date.now();
 		const workingSetsRaw = this.storageService.get('scm.workingSets', StorageScope.WORKSPACE);
+		consoleObservableLogger.debug(`_loadWorkingSets(): workingSetsRaw → ${workingSetsRaw}`);
 		if (!workingSetsRaw) {
 			return workingSets;
 		}
@@ -120,6 +132,8 @@ export class SCMWorkingSetController extends Disposable implements IWorkbenchCon
 			});
 		}
 
+		consoleObservableLogger.info(`_loadWorkingSets(): API call took ${Date.now() - _start} ms`);
+		consoleObservableLogger.debug('<<< Exiting _loadWorkingSets()');
 		return workingSets;
 	}
 
@@ -128,11 +142,14 @@ export class SCMWorkingSetController extends Disposable implements IWorkbenchCon
 		const editorWorkingSets = repositoryWorkingSets.editorWorkingSets;
 
 		const editorWorkingSet = this.editorGroupsService.saveWorkingSet(previousHistoryItemGroupId);
+		consoleObservableLogger.debug(`_saveWorkingSet(providerKey=${providerKey},currentHistoryItemGroupId=${currentHistoryItemGroupId},repositoryWorkingSets=${repositoryWorkingSets}): editorWorkingSet → ${editorWorkingSet}`);
 		this._workingSets.set(providerKey, { currentHistoryItemGroupId, editorWorkingSets: editorWorkingSets.set(previousHistoryItemGroupId, editorWorkingSet) });
 
 		// Save to storage
 		const workingSets: ISCMSerializedWorkingSet[] = [];
 		for (const [providerKey, { currentHistoryItemGroupId, editorWorkingSets }] of this._workingSets) {
+			consoleObservableLogger.debug(`>>> Entering _saveWorkingSet(providerKey=${providerKey},currentHistoryItemGroupId=${currentHistoryItemGroupId},repositoryWorkingSets=${repositoryWorkingSets})`);
+			consoleObservableLogger.debug(`<<< Exiting _saveWorkingSet(providerKey=${providerKey},currentHistoryItemGroupId=${currentHistoryItemGroupId},repositoryWorkingSets=${repositoryWorkingSets})`);
 			workingSets.push({ providerKey, currentHistoryItemGroupId, editorWorkingSets: [...editorWorkingSets] });
 		}
 		this.storageService.store('scm.workingSets', JSON.stringify(workingSets), StorageScope.WORKSPACE, StorageTarget.MACHINE);
@@ -140,7 +157,10 @@ export class SCMWorkingSetController extends Disposable implements IWorkbenchCon
 
 	private async _restoreWorkingSet(providerKey: string, currentHistoryItemGroupId: string): Promise<void> {
 		const workingSets = this._workingSets.get(providerKey);
+		consoleObservableLogger.debug(`_restoreWorkingSet(providerKey=${providerKey},currentHistoryItemGroupId=${currentHistoryItemGroupId}): workingSets → ${workingSets}`);
 		if (!workingSets) {
+			consoleObservableLogger.debug(`>>> Entering _restoreWorkingSet(providerKey=${providerKey},currentHistoryItemGroupId=${currentHistoryItemGroupId})`);
+			consoleObservableLogger.debug(`<<< Exiting _restoreWorkingSet(providerKey=${providerKey},currentHistoryItemGroupId=${currentHistoryItemGroupId})`);
 			return;
 		}
 
@@ -155,13 +175,16 @@ export class SCMWorkingSetController extends Disposable implements IWorkbenchCon
 			// to preserve the focus in the terminal. This does not cover the scenario
 			// in which the terminal is in the editor part.
 			const preserveFocus = this.layoutService.hasFocus(Parts.PANEL_PART);
+			consoleObservableLogger.debug(`_restoreWorkingSet(providerKey=${providerKey},currentHistoryItemGroupId=${currentHistoryItemGroupId}): preserveFocus → ${preserveFocus}`);
 
 			await this.editorGroupsService.applyWorkingSet(editorWorkingSetId, { preserveFocus });
 		}
 	}
 
 	override dispose(): void {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		this._repositoryDisposables.dispose();
 		super.dispose();
+		consoleObservableLogger.debug('<<< Exiting dispose()');
 	}
 }

@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -42,20 +43,29 @@ const linkSuffixRegexEol = new Lazy<RegExp>(() => generateLinkSuffixRegex(true))
 const linkSuffixRegex = new Lazy<RegExp>(() => generateLinkSuffixRegex(false));
 
 function generateLinkSuffixRegex(eolOnly: boolean) {
+	consoleObservableLogger.debug(`>>> Entering generateLinkSuffixRegex(eolOnly=${eolOnly})`);
 	let ri = 0;
 	let ci = 0;
 	let rei = 0;
 	let cei = 0;
 	function r(): string {
+		consoleObservableLogger.debug('>>> Entering r()');
+		consoleObservableLogger.debug('<<< Exiting r()');
 		return `(?<row${ri++}>\\d+)`;
 	}
 	function c(): string {
+		consoleObservableLogger.debug('>>> Entering c()');
+		consoleObservableLogger.debug('<<< Exiting c()');
 		return `(?<col${ci++}>\\d+)`;
 	}
 	function re(): string {
+		consoleObservableLogger.debug('>>> Entering re()');
+		consoleObservableLogger.debug('<<< Exiting re()');
 		return `(?<rowEnd${rei++}>\\d+)`;
 	}
 	function ce(): string {
+		consoleObservableLogger.debug('>>> Entering ce()');
+		consoleObservableLogger.debug('<<< Exiting ce()');
 		return `(?<colEnd${cei++}>\\d+)`;
 	}
 
@@ -131,6 +141,7 @@ function generateLinkSuffixRegex(eolOnly: boolean) {
 		// Convert spaces to allow the non-breaking space char (ascii 160)
 		.replace(/ /g, `[${'\u00A0'} ]`);
 
+	consoleObservableLogger.debug(`<<< Exiting generateLinkSuffixRegex(eolOnly=${eolOnly})`);
 	return new RegExp(`(${suffixClause})`, eolOnly ? undefined : 'g');
 }
 

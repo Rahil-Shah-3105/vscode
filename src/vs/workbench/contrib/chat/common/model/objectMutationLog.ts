@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -15,6 +16,8 @@ import { isUndefinedOrNull } from '../../../../../base/common/types.js';
 function prefixError(e: Error, prefix: string): void {
 	e.message = prefix + e.message;
 	if (e.stack) {
+		consoleObservableLogger.debug(`>>> Entering prefixError(e=${e},prefix=${prefix})`);
+		consoleObservableLogger.debug(`prefixError(e=${e},prefix=${prefix}): e.message → ${e.message}`);
 		const nlIdx = e.stack.indexOf('\n');
 		e.stack = nlIdx !== -1
 			? `${e.name}: ${e.message}${e.stack.slice(nlIdx)}`
@@ -29,8 +32,11 @@ function prefixError(e: Error, prefix: string): void {
  */
 function rethrowWithPathSegment(e: unknown, segment: string | number): never {
 	if (e instanceof Error) {
+		consoleObservableLogger.debug(`>>> Entering rethrowWithPathSegment(e=${e},segment=${segment})`);
 		const part = typeof segment === 'number' ? `[${segment}]` : `.${segment}`;
 		const needsSep = !e.message.startsWith('[') && !e.message.startsWith('.');
+		consoleObservableLogger.debug(`rethrowWithPathSegment(e=${e},segment=${segment}): part → ${part}`);
+		consoleObservableLogger.debug(`<<< Exiting rethrowWithPathSegment(e=${e},segment=${segment})`);
 		prefixError(e, part + (needsSep ? ': ' : ''));
 	}
 	throw e;
@@ -255,7 +261,10 @@ export function stringifyEntryWithFallback(entry: unknown): string {
 	try {
 		return JSON.stringify(entry);
 	} catch (e) {
+		consoleObservableLogger.debug(`>>> Entering stringifyEntryWithFallback(entry=${entry})`);
 		if (!(e instanceof RangeError)) {
+			consoleObservableLogger.error(`Exception in stringifyEntryWithFallback(entry=${entry}): ${(e as Error).message}`, e);
+		consoleObservableLogger.debug(`<<< Exiting stringifyEntryWithFallback(entry=${entry})`);
 			throw e;
 		}
 		return JSON.stringify(entry, makeTruncatingReplacer(PERSIST_ENTRY_MAX_STRING_CHARS, PERSIST_ENTRY_MAX_TOTAL_CHARS));
@@ -281,6 +290,7 @@ export function makeTruncatingReplacer(maxStringChars: number, maxTotalChars: nu
 	let total = 0;
 	return (_key, val) => {
 		if (typeof val === 'string') {
+			consoleObservableLogger.debug(`makeTruncatingReplacer(maxStringChars=${maxStringChars},maxTotalChars=${maxTotalChars}): total → ${total}`);
 			let emitted: string;
 			if (val.length > maxStringChars) {
 				emitted = `${TRUNCATION_MARKER_PREFIX}; original ${val.length} chars]`;
@@ -319,6 +329,8 @@ export class ObjectMutationLog<TFrom, TTo> {
 	 * Creates an initial log file from the given object.
 	 */
 	createInitial(current: TFrom): VSBuffer {
+		consoleObservableLogger.debug(`>>> Entering createInitial(current=${current})`);
+		consoleObservableLogger.debug(`<<< Exiting createInitial(current=${current})`);
 		return this.createInitialFromSerialized(this._transform.extract(current));
 	}
 
@@ -332,10 +344,13 @@ export class ObjectMutationLog<TFrom, TTo> {
 	 * incremental entries can be appended to a non-existent file.
 	 */
 	createInitialFromSerialized(value: TTo): VSBuffer {
+		consoleObservableLogger.debug(`>>> Entering createInitialFromSerialized(value=${value})`);
 		this._previous = value;
 		this._entryCount = 1;
 		this._clearPending();
+		consoleObservableLogger.debug(`createInitialFromSerialized(value=${value}): this._previous → ${this._previous}`);
 		const entry: Entry = { kind: EntryKind.Initial, v: value };
+		consoleObservableLogger.debug(`createInitialFromSerialized(value=${value}): this._entryCount → ${this._entryCount}`);
 		return VSBuffer.fromString(stringifyEntryWithFallback(entry) + '\n');
 	}
 
@@ -349,19 +364,23 @@ export class ObjectMutationLog<TFrom, TTo> {
 		let start = 0;
 		const len = content.byteLength;
 		while (start < len) {
+			consoleObservableLogger.debug(`>>> Entering read(content=${content})`);
 			let end = content.indexOf(LF, start);
 			if (end === -1) {
+				consoleObservableLogger.debug(`read(content=${content}): end → ${end}`);
 				end = len;
 			}
 
 			if (end > start) {
 				const line = content.slice(start, end);
+				consoleObservableLogger.debug(`read(content=${content}): line → ${line}`);
 				if (line.byteLength > 0) {
 					lineCount++;
 					const entry = JSON.parse(line.toString()) as Entry;
 					switch (entry.kind) {
 						case EntryKind.Initial:
 							state = entry.v;
+							consoleObservableLogger.debug(`read(content=${content}): entry → ${entry}`);
 							break;
 						case EntryKind.Set:
 							if (state === undefined) {
@@ -386,6 +405,7 @@ export class ObjectMutationLog<TFrom, TTo> {
 					}
 				}
 			}
+			consoleObservableLogger.debug(`<<< Exiting read(content=${content})`);
 			start = end + 1;
 		}
 
@@ -395,6 +415,7 @@ export class ObjectMutationLog<TFrom, TTo> {
 
 		this._previous = state as TTo;
 		this._entryCount = lineCount;
+		consoleObservableLogger.debug(`read(content=${content}): this._previous → ${this._previous}`);
 		this._clearPending();
 		return state as TTo;
 	}
@@ -409,13 +430,20 @@ export class ObjectMutationLog<TFrom, TTo> {
 	 */
 	write(current: TFrom): { op: 'append' | 'replace'; data: VSBuffer } {
 		const currentValue = this._transform.extract(current);
+		consoleObservableLogger.debug(`write(current=${current}): currentValue → ${currentValue}`);
 
 		if (!this._previous || this._entryCount > this._compactAfterEntries) {
+			consoleObservableLogger.debug(`>>> Entering write(current=${current})`);
 			// No previous state, create initial
 			this._hasPendingWrite = true;
 			this._pendingPrevious = currentValue;
+			consoleObservableLogger.debug(`write(current=${current}): this._hasPendingWrite → ${this._hasPendingWrite}`);
 			this._pendingEntryCount = 1;
 			const entry: Entry = { kind: EntryKind.Initial, v: currentValue };
+			consoleObservableLogger.error(`Exception in write(current=${current}): ${(e as Error).message}`, e);
+			consoleObservableLogger.debug(`<<< Exiting write(current=${current})`);
+			consoleObservableLogger.debug(`write(current=${current}): this._pendingPrevious → ${this._pendingPrevious}`);
+		consoleObservableLogger.debug(`write(current=${current}): this._pendingEntryCount → ${this._pendingEntryCount}`);
 			return { op: 'replace', data: VSBuffer.fromString(stringifyEntryWithFallback(entry) + '\n') };
 		}
 
@@ -427,6 +455,7 @@ export class ObjectMutationLog<TFrom, TTo> {
 		} catch (e) {
 			if (e instanceof Error) {
 				const pathStr = path.map(s => typeof s === 'number' ? `[${s}]` : `.${s}`).join('') || '<root>';
+				consoleObservableLogger.debug(`write(current=${current}): pathStr → ${pathStr}`);
 				prefixError(e, `error diffing at ${pathStr}: `);
 			}
 			throw e;
@@ -444,6 +473,7 @@ export class ObjectMutationLog<TFrom, TTo> {
 
 		// Append entries - build string directly
 		let data = '';
+		consoleObservableLogger.debug(`write(current=${current}): data → ${data}`);
 		for (const e of entries) {
 			data += stringifyEntryWithFallback(e) + '\n';
 		}
@@ -455,24 +485,32 @@ export class ObjectMutationLog<TFrom, TTo> {
 	 */
 	confirmWrite(): void {
 		if (this._hasPendingWrite) {
+			consoleObservableLogger.debug('>>> Entering confirmWrite()');
 			this._previous = this._pendingPrevious;
 			this._entryCount = this._pendingEntryCount;
+			consoleObservableLogger.debug(`confirmWrite(): this._previous → ${this._previous}`);
+			consoleObservableLogger.debug(`confirmWrite(): this._entryCount → ${this._entryCount}`);
 			this._clearPending();
 		}
 	}
 
 	private _clearPending(): void {
+		consoleObservableLogger.debug('>>> Entering _clearPending()');
 		this._hasPendingWrite = false;
 		this._pendingPrevious = undefined;
 		this._pendingEntryCount = 0;
+		consoleObservableLogger.debug(`_clearPending(): this._hasPendingWrite → ${this._hasPendingWrite}`);
 	}
 
 	private _applySet(state: unknown, path: ObjectPath, value: unknown): void {
 		if (path.length === 0) {
+			consoleObservableLogger.debug(`>>> Entering _applySet(state=${state},path=${path},value=${value})`);
+			consoleObservableLogger.debug(`<<< Exiting _applySet(state=${state},path=${path},value=${value})`);
 			return; // Root replacement handled by caller
 		}
 
 		let current = state as Record<string | number, unknown>;
+		consoleObservableLogger.debug(`_applySet(state=${state},path=${path},value=${value}): current → ${current}`);
 		for (let i = 0; i < path.length - 1; i++) {
 			current = current[path[i]] as Record<string | number, unknown>;
 		}
@@ -482,7 +520,10 @@ export class ObjectMutationLog<TFrom, TTo> {
 
 	private _applyPush(state: unknown, path: ObjectPath, values: unknown[] | undefined, startIndex: number | undefined): void {
 		let current = state as Record<string | number, unknown>;
+		consoleObservableLogger.debug(`_applyPush(state=${state},path=${path},values=${values},startIndex=${startIndex}): current → ${current}`);
 		for (let i = 0; i < path.length - 1; i++) {
+			consoleObservableLogger.debug(`>>> Entering _applyPush(state=${state},path=${path},values=${values},startIndex=${startIndex})`);
+			consoleObservableLogger.debug(`<<< Exiting _applyPush(state=${state},path=${path},values=${values},startIndex=${startIndex})`);
 			current = current[path[i]] as Record<string | number, unknown>;
 		}
 
@@ -491,6 +532,7 @@ export class ObjectMutationLog<TFrom, TTo> {
 
 		if (startIndex !== undefined) {
 			arr.length = startIndex;
+			consoleObservableLogger.debug(`_applyPush(state=${state},path=${path},values=${values},startIndex=${startIndex}): arr.length → ${arr.length}`);
 		}
 
 		if (values && values.length > 0) {
@@ -508,9 +550,11 @@ export class ObjectMutationLog<TFrom, TTo> {
 		entries: Entry[]
 	): void {
 		if (transform.kind === TransformKind.Key || transform.kind === TransformKind.Primitive) {
+			consoleObservableLogger.debug(`>>> Entering _diff(transform=${transform},path=${path},prev=${prev},curr=${curr},entries=${entries})`);
 			// Simple value change - copy path since we're storing it
 			if (!transform.equals(prev, curr)) {
 				entries.push({ kind: EntryKind.Set, k: path.slice(), v: curr });
+			consoleObservableLogger.debug(`<<< Exiting _diff(transform=${transform},path=${path},prev=${prev},curr=${curr},entries=${entries})`);
 			}
 		} else if (isUndefinedOrNull(prev) || isUndefinedOrNull(curr)) {
 			if (prev !== curr) {
@@ -545,6 +589,7 @@ export class ObjectMutationLog<TFrom, TTo> {
 		// First check key fields (sorted to front) - if any key changed, replace the entire object
 		let i = 0;
 		for (; i < children.length; i++) {
+			consoleObservableLogger.debug(`>>> Entering _diffObject(children=${children},path=${path},prev=${prev},curr=${curr},entries=${entries},sealed=${sealed})`);
 			const [key, transform] = children[i];
 			if (transform.kind !== TransformKind.Key) {
 				break; // Keys are sorted to front, so we can stop
@@ -553,6 +598,7 @@ export class ObjectMutationLog<TFrom, TTo> {
 				// Key changed, replace entire object
 				entries.push({ kind: EntryKind.Set, k: path.slice(), v: curr });
 				return;
+			consoleObservableLogger.debug(`<<< Exiting _diffObject(children=${children},path=${path},prev=${prev},curr=${curr},entries=${entries},sealed=${sealed})`);
 			}
 		}
 
@@ -583,11 +629,13 @@ export class ObjectMutationLog<TFrom, TTo> {
 
 		const itemSchema = transform.itemSchema;
 		const minLen = Math.min(prevArr.length, currArr.length);
+		consoleObservableLogger.debug(`_diffArray(transform=${transform},path=${path},prev=${prev},curr=${curr},entries=${entries}): minLen → ${minLen}`);
 
 		// If the item schema is an object, we can recurse into it to diff individual
 		// properties instead of replacing the entire item. However, we only do this
 		// if the key fields match.
 		if (itemSchema.kind === TransformKind.Object) {
+			consoleObservableLogger.debug(`>>> Entering _diffArray(transform=${transform},path=${path},prev=${prev},curr=${curr},entries=${entries})`);
 			const childEntries = itemSchema.children;
 
 			// Diff common elements by recursing into them
@@ -618,6 +666,7 @@ export class ObjectMutationLog<TFrom, TTo> {
 		} else {
 			// No children schema, use the original positional comparison
 			let firstMismatch = -1;
+			consoleObservableLogger.debug(`_diffArray(transform=${transform},path=${path},prev=${prev},curr=${curr},entries=${entries}): firstMismatch → ${firstMismatch}`);
 
 			for (let i = 0; i < minLen; i++) {
 				if (!itemSchema.equals(prevArr[i], currArr[i])) {
@@ -640,6 +689,7 @@ export class ObjectMutationLog<TFrom, TTo> {
 				// Mismatch found, rewrite from that point
 				const newItems = currArr.slice(firstMismatch);
 				entries.push({ kind: EntryKind.Push, k: path.slice(), v: newItems.length > 0 ? newItems : undefined, i: firstMismatch });
+				consoleObservableLogger.debug(`_diffArray(transform=${transform},path=${path},prev=${prev},curr=${curr},entries=${entries}): newItems → ${newItems}`);
 			}
 		}
 	}
@@ -648,11 +698,13 @@ export class ObjectMutationLog<TFrom, TTo> {
 		const prevObj = prev as Record<string, unknown> | undefined;
 		const currObj = curr as Record<string, unknown>;
 		for (const [key, transform] of children) {
+			consoleObservableLogger.debug(`>>> Entering _hasKeyMismatch(children=${children},prev=${prev},curr=${curr})`);
 			if (transform.kind !== TransformKind.Key) {
 				break; // Keys are sorted to front, so we can stop
 			}
 			if (!transform.equals(prevObj?.[key], currObj[key])) {
 				return true;
+			consoleObservableLogger.debug(`<<< Exiting _hasKeyMismatch(children=${children},prev=${prev},curr=${curr})`);
 			}
 		}
 		return false;

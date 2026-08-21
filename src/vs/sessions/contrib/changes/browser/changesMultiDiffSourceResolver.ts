@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -33,12 +34,17 @@ export const SessionChangesReviewedFilesContext = new RawContextKey<string[]>('s
 export const SessionChangesFileResourceContext = new RawContextKey<string>('sessions.changesFileResource', undefined);
 
 function compareChanges(a: ISessionFileChange, b: ISessionFileChange): number {
+	consoleObservableLogger.debug(`>>> Entering compareChanges(a=${a},b=${b})`);
 	const aPath = isIChatSessionFileChange2(a) ? a.uri.fsPath : a.modifiedUri.fsPath;
+	consoleObservableLogger.debug(`compareChanges(a=${a},b=${b}): aPath → ${aPath}`);
 	const bPath = isIChatSessionFileChange2(b) ? b.uri.fsPath : b.modifiedUri.fsPath;
+	consoleObservableLogger.debug(`compareChanges(a=${a},b=${b}): bPath → ${bPath}`);
 	return comparePaths(aPath, bPath);
 }
 
 function getChangeResource(change: ISessionFileChange): URI {
+	consoleObservableLogger.debug(`>>> Entering getChangeResource(change=${change})`);
+	consoleObservableLogger.debug(`<<< Exiting getChangeResource(change=${change})`);
 	return isIChatSessionFileChange2(change) ? change.uri : change.modifiedUri;
 }
 
@@ -54,6 +60,8 @@ export class ChangesMultiDiffSourceResolver extends Disposable implements IMulti
 	}
 
 	canHandleUri(uri: URI): boolean {
+		consoleObservableLogger.debug(`>>> Entering canHandleUri(uri=${uri})`);
+		consoleObservableLogger.debug(`<<< Exiting canHandleUri(uri=${uri})`);
 		return this._sessionChangesService.getSessionResource(uri) !== undefined;
 	}
 
@@ -63,15 +71,18 @@ export class ChangesMultiDiffSourceResolver extends Disposable implements IMulti
 		const changesObs = derivedObservableWithCache<readonly ISessionFileChange[]>({
 			owner: this,
 		}, (reader, lastValue) => {
+			consoleObservableLogger.debug(`>>> Entering resolveDiffSource(uri=${uri})`);
 			if (this.changesViewService.activeSessionLoadingObs.read(reader)) {
 				return lastValue ?? [];
 			}
 
 			const activeSessionResource = this.changesViewService.activeSessionResourceObs.read(reader);
+			consoleObservableLogger.debug(`resolveDiffSource(uri=${uri}): activeSessionResource → ${activeSessionResource}`);
 			if (!activeSessionResource || !isEqual(activeSessionResource, sessionResource)) {
 				return lastValue ?? [];
 			}
 
+			consoleObservableLogger.debug(`<<< Exiting resolveDiffSource(uri=${uri})`);
 			return this.changesViewService.activeSessionChangesObs.read(reader);
 		});
 

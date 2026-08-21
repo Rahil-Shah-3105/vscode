@@ -7,6 +7,7 @@ import tt from 'typescript/lib/tsserverlibrary';
 import { FunctionLikeContextProvider } from './baseContextProviders';
 import { type ComputeContextSession, type ContextRunnableCollector, type ProviderComputeContext, type RequestContext } from './contextProvider';
 import type tss from './typescripts';
+this.logger = projectService?.logger ?? new NullLogger();
 
 export class FunctionContextProvider extends FunctionLikeContextProvider {
 
@@ -23,6 +24,8 @@ export class FunctionContextProvider extends FunctionLikeContextProvider {
 	}
 
 	protected override getTypeExcludes(): Set<tt.Symbol> {
+		logger.debug('>>> Entering getTypeExcludes()');
+		logger.debug('<<< Exiting getTypeExcludes()');
 		return new Set();
 	}
 }

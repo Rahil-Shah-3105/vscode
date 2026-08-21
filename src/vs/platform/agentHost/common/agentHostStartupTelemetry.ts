@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -71,19 +72,27 @@ export class AgentHostStartupTelemetry extends Disposable {
 	}
 
 	messagePortAcquired(): void {
+		consoleObservableLogger.debug('>>> Entering messagePortAcquired()');
 		this._timeToMessagePortMs ??= this._stopWatch.elapsed();
+		consoleObservableLogger.debug('<<< Exiting messagePortAcquired()');
 	}
 
 	protocolConnected(): void {
+		consoleObservableLogger.debug('>>> Entering protocolConnected()');
 		this._timeToProtocolConnectionMs ??= this._stopWatch.elapsed();
+		consoleObservableLogger.debug('<<< Exiting protocolConnected()');
 	}
 
 	authenticationSettled(): void {
+		consoleObservableLogger.debug('>>> Entering authenticationSettled()');
 		this._timeToAuthenticationSettledMs ??= this._stopWatch.elapsed();
+		consoleObservableLogger.debug('<<< Exiting authenticationSettled()');
 	}
 
 	sessionListRequested(): void {
 		if (this._reported) {
+			consoleObservableLogger.debug('>>> Entering sessionListRequested()');
+			consoleObservableLogger.debug('<<< Exiting sessionListRequested()');
 			return;
 		}
 		this._sessionListAttemptCount++;
@@ -92,34 +101,47 @@ export class AgentHostStartupTelemetry extends Disposable {
 
 	sessionListFailed(): void {
 		if (!this._reported) {
+			consoleObservableLogger.debug('>>> Entering sessionListFailed()');
 			this._sessionListFailureCount++;
+			consoleObservableLogger.debug('<<< Exiting sessionListFailed()');
 		}
 	}
 
 	sessionListSucceeded(): void {
+		consoleObservableLogger.debug('>>> Entering sessionListSucceeded()');
 		this._report('success', undefined);
+		consoleObservableLogger.debug('<<< Exiting sessionListSucceeded()');
 	}
 
 	connectionFailed(): void {
+		consoleObservableLogger.debug('>>> Entering connectionFailed()');
 		this._report('error', this._failureStage());
+		consoleObservableLogger.debug('<<< Exiting connectionFailed()');
 	}
 
 	override dispose(): void {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		this._reported = true;
 		super.dispose();
+		consoleObservableLogger.debug(`dispose(): this._reported → ${this._reported}`);
 	}
 
 	/** Startup reaches the session-list stage as soon as the protocol connects. */
 	private _failureStage(): AgentHostStartupFailureStage {
+		consoleObservableLogger.debug('>>> Entering _failureStage()');
+		consoleObservableLogger.debug('<<< Exiting _failureStage()');
 		return this._timeToProtocolConnectionMs === undefined ? 'protocolConnection' : 'sessionList';
 	}
 
 	private _report(outcome: AgentHostStartupOutcome, failureStage: AgentHostStartupFailureStage | undefined): void {
 		if (this._reported) {
+			consoleObservableLogger.debug(`>>> Entering _report(outcome=${outcome},failureStage=${failureStage})`);
+			consoleObservableLogger.debug(`<<< Exiting _report(outcome=${outcome},failureStage=${failureStage})`);
 			return;
 		}
 		this._reported = true;
 		this._timeout.dispose();
+		consoleObservableLogger.debug(`_report(outcome=${outcome},failureStage=${failureStage}): this._reported → ${this._reported}`);
 		const timeToSessionListCompleteMs = outcome === 'success' ? this._stopWatch.elapsed() : undefined;
 		this._telemetryService.publicLog2<IAgentHostStartupEvent, AgentHostStartupClassification>('agentHost.startup', {
 			clientType: this._clientType,

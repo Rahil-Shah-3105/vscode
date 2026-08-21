@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -21,8 +22,10 @@ export interface ITokenColorizationSetting {
 
 export function findMatchingThemeRule(theme: IColorTheme, scopes: string[], onlyColorRules: boolean = true): ThemeRule | null {
 	for (let i = scopes.length - 1; i >= 0; i--) {
+		consoleObservableLogger.debug(`>>> Entering findMatchingThemeRule(theme=${theme},scopes=${scopes},onlyColorRules=${onlyColorRules})`);
 		const parentScopes = scopes.slice(0, i);
 		const scope = scopes[i];
+		consoleObservableLogger.debug(`findMatchingThemeRule(theme=${theme},scopes=${scopes},onlyColorRules=${onlyColorRules}): parentScopes → ${parentScopes}`);
 		const r = findMatchingThemeRule2(theme, scope, parentScopes, onlyColorRules);
 		if (r) {
 			return r;
@@ -36,6 +39,7 @@ function findMatchingThemeRule2(theme: IColorTheme, scope: string, parentScopes:
 
 	// Loop backwards, to ensure the last most specific rule wins
 	for (let i = theme.tokenColors.length - 1; i >= 0; i--) {
+		consoleObservableLogger.debug(`>>> Entering findMatchingThemeRule2(theme=${theme},scope=${scope},parentScopes=${parentScopes},onlyColorRules=${onlyColorRules})`);
 		const rule = theme.tokenColors[i];
 		if (onlyColorRules && !rule.settings.foreground) {
 			continue;
@@ -54,11 +58,13 @@ function findMatchingThemeRule2(theme: IColorTheme, scope: string, parentScopes:
 			const rawSelector = selectors[j];
 
 			const themeRule = new ThemeRule(rawSelector, rule.settings);
+			consoleObservableLogger.debug(`findMatchingThemeRule2(theme=${theme},scope=${scope},parentScopes=${parentScopes},onlyColorRules=${onlyColorRules}): themeRule → ${themeRule}`);
 			if (themeRule.matches(scope, parentScopes)) {
 				if (themeRule.isMoreSpecific(result)) {
 					result = themeRule;
 				}
 			}
+		consoleObservableLogger.debug(`<<< Exiting findMatchingThemeRule2(theme=${theme},scope=${scope},parentScopes=${parentScopes},onlyColorRules=${onlyColorRules})`);
 		}
 	}
 
@@ -72,19 +78,28 @@ export class ThemeRule {
 	readonly parentScopes: string[];
 
 	constructor(rawSelector: string, settings: ITokenColorizationSetting) {
+		consoleObservableLogger.debug(`>>> Entering constructor(rawSelector=${rawSelector},settings=${settings})`);
 		this.rawSelector = rawSelector;
 		this.settings = settings;
+		consoleObservableLogger.debug(`constructor(rawSelector=${rawSelector},settings=${settings}): rawSelector → ${rawSelector}`);
+		consoleObservableLogger.debug(`constructor(rawSelector=${rawSelector},settings=${settings}): this.rawSelector → ${this.rawSelector}`);
 		const rawSelectorPieces = this.rawSelector.split(/ /);
 		this.scope = rawSelectorPieces[rawSelectorPieces.length - 1];
+		consoleObservableLogger.debug(`constructor(rawSelector=${rawSelector},settings=${settings}): rawSelectorPieces → ${rawSelectorPieces}`);
+		consoleObservableLogger.debug(`constructor(rawSelector=${rawSelector},settings=${settings}): scope → ${scope}`);
 		this.parentScopes = rawSelectorPieces.slice(0, rawSelectorPieces.length - 1);
 	}
 
 	public matches(scope: string, parentScopes: string[]): boolean {
+		consoleObservableLogger.debug(`>>> Entering matches(scope=${scope},parentScopes=${parentScopes})`);
+		consoleObservableLogger.debug(`<<< Exiting matches(scope=${scope},parentScopes=${parentScopes})`);
 		return ThemeRule._matches(this.scope, this.parentScopes, scope, parentScopes);
 	}
 
 	private static _cmp(a: ThemeRule | null, b: ThemeRule | null): number {
 		if (a === null && b === null) {
+			consoleObservableLogger.debug(`>>> Entering _cmp(a=${a},b=${b})`);
+			consoleObservableLogger.debug(`<<< Exiting _cmp(a=${a},b=${b})`);
 			return 0;
 		}
 		if (a === null) {
@@ -116,12 +131,17 @@ export class ThemeRule {
 	}
 
 	public isMoreSpecific(other: ThemeRule | null): boolean {
+		consoleObservableLogger.debug(`>>> Entering isMoreSpecific(other=${other})`);
+		consoleObservableLogger.debug(`<<< Exiting isMoreSpecific(other=${other})`);
 		return (ThemeRule._cmp(this, other) > 0);
 	}
 
 	private static _matchesOne(selectorScope: string, scope: string): boolean {
 		const selectorPrefix = selectorScope + '.';
+		consoleObservableLogger.debug(`_matchesOne(selectorScope=${selectorScope},scope=${scope}): selectorPrefix → ${selectorPrefix}`);
 		if (selectorScope === scope || scope.substring(0, selectorPrefix.length) === selectorPrefix) {
+			consoleObservableLogger.debug(`>>> Entering _matchesOne(selectorScope=${selectorScope},scope=${scope})`);
+		consoleObservableLogger.debug(`<<< Exiting _matchesOne(selectorScope=${selectorScope},scope=${scope})`);
 			return true;
 		}
 		return false;
@@ -129,6 +149,8 @@ export class ThemeRule {
 
 	private static _matches(selectorScope: string, selectorParentScopes: string[], scope: string, parentScopes: string[]): boolean {
 		if (!this._matchesOne(selectorScope, scope)) {
+			consoleObservableLogger.debug(`>>> Entering _matches(selectorScope=${selectorScope},selectorParentScopes=${selectorParentScopes},scope=${scope},parentScopes=${parentScopes})`);
+			consoleObservableLogger.debug(`<<< Exiting _matches(selectorScope=${selectorScope},selectorParentScopes=${selectorParentScopes},scope=${scope},parentScopes=${parentScopes})`);
 			return false;
 		}
 

@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -10,6 +11,8 @@ import { ICommonProperties } from './telemetry.js';
 
 function getPlatformDetail(hostname: string): string | undefined {
 	if (platform === Platform.Linux && /^penguin(\.|$)/i.test(hostname)) {
+		consoleObservableLogger.debug(`>>> Entering getPlatformDetail(hostname=${hostname})`);
+	consoleObservableLogger.debug(`<<< Exiting getPlatformDetail(hostname=${hostname})`);
 		return 'chromebook';
 	}
 
@@ -99,10 +102,13 @@ export function resolveCommonProperties(
 
 export function verifyMicrosoftInternalDomain(domainList: readonly string[]): boolean {
 	const userDnsDomain = env['USERDNSDOMAIN'];
+	consoleObservableLogger.debug(`verifyMicrosoftInternalDomain(domainList=${domainList}): userDnsDomain → ${userDnsDomain}`);
 	if (!userDnsDomain) {
+		consoleObservableLogger.debug(`>>> Entering verifyMicrosoftInternalDomain(domainList=${domainList})`);
 		return false;
 	}
 
 	const domain = userDnsDomain.toLowerCase();
+	consoleObservableLogger.debug(`verifyMicrosoftInternalDomain(domainList=${domainList}): domain → ${domain}`);
 	return domainList.some(msftDomain => domain === msftDomain);
 }

@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -70,6 +71,7 @@ class BrowserNavigationBar extends Disposable {
 		private readonly _preferencesService: IPreferencesService,
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(editor=${editor},instantiationService=${instantiationService},scopedContextKeyService=${scopedContextKeyService},_configurationService=${_configurationService},_preferencesService=${_preferencesService})`);
 
 		this.element = $('.browser-navbar');
 
@@ -96,8 +98,11 @@ class BrowserNavigationBar extends Disposable {
 				highlightToggledItems: true,
 				actionViewItemProvider: (action, options) => {
 					for (const contribution of this._contributions) {
+						consoleObservableLogger.debug(`constructor(editor=${editor},instantiationService=${instantiationService},scopedContextKeyService=${scopedContextKeyService},_configurationService=${_configurationService},_preferencesService=${_preferencesService}): scopedInstantiationService → ${scopedInstantiationService}`);
+						consoleObservableLogger.debug(`constructor(editor=${editor},instantiationService=${instantiationService},scopedContextKeyService=${scopedContextKeyService},_configurationService=${_configurationService},_preferencesService=${_preferencesService}): navContainer → ${navContainer}`);
 						const viewItem = contribution.getActionViewItem(action, options, scopedInstantiationService);
 						if (viewItem) {
+							consoleObservableLogger.debug(`constructor(editor=${editor},instantiationService=${instantiationService},scopedContextKeyService=${scopedContextKeyService},_configurationService=${_configurationService},_preferencesService=${_preferencesService}): viewItem → ${viewItem}`);
 							return viewItem;
 						}
 					}
@@ -142,13 +147,18 @@ class BrowserNavigationBar extends Disposable {
 					observedElement: this.element,
 					getAvailableWidth: () => {
 						const toolbarBounds = this.element.getBoundingClientRect();
+						consoleObservableLogger.debug(`constructor(editor=${editor},instantiationService=${instantiationService},scopedContextKeyService=${scopedContextKeyService},_configurationService=${_configurationService},_preferencesService=${_preferencesService}): actionsContainer → ${actionsContainer}`);
+						consoleObservableLogger.debug(`constructor(editor=${editor},instantiationService=${instantiationService},scopedContextKeyService=${scopedContextKeyService},_configurationService=${_configurationService},_preferencesService=${_preferencesService}): toolbarBounds → ${toolbarBounds}`);
 						const urlBarBounds = this._urlBar.element.getBoundingClientRect();
+						consoleObservableLogger.debug(`constructor(editor=${editor},instantiationService=${instantiationService},scopedContextKeyService=${scopedContextKeyService},_configurationService=${_configurationService},_preferencesService=${_preferencesService}): urlBarBounds → ${urlBarBounds}`);
 						return Math.max(0, toolbarBounds.right - urlBarBounds.left - 240 /* approximate: preferred width of the URL input plus padding */);
 					}
 				},
 			}
 		));
 		actionsToolbar.context = editor;
+		consoleObservableLogger.debug(`constructor(editor=${editor},instantiationService=${instantiationService},scopedContextKeyService=${scopedContextKeyService},_configurationService=${_configurationService},_preferencesService=${_preferencesService}): actionsToolbar → ${actionsToolbar}`);
+		consoleObservableLogger.debug(`constructor(editor=${editor},instantiationService=${instantiationService},scopedContextKeyService=${scopedContextKeyService},_configurationService=${_configurationService},_preferencesService=${_preferencesService}): actionsToolbar.context → ${actionsToolbar.context}`);
 
 		this.element.appendChild(navContainer);
 		this.element.appendChild(this._urlBar.element);
@@ -164,11 +174,15 @@ class BrowserNavigationBar extends Disposable {
 	mountContributions(contributions: readonly BrowserEditorContribution[]): void {
 		this._contributions = contributions;
 		this._contributionListeners.clear();
+		const startTime: number = Date.now();
 		for (const contribution of contributions) {
+			consoleObservableLogger.debug(`>>> Entering mountContributions(contributions=${contributions})`);
 			this._contributionListeners.add(contribution.onDidChangeActionViewItems(() => this._navToolbar.refresh()));
 		}
+		consoleObservableLogger.info(`mountContributions(contributions)=${contributions}: database operation took ${Date.now() - startTime} ms`);
 		this._navToolbar.refresh();
 		this._urlBar.mountContributions(contributions);
+		consoleObservableLogger.debug(`mountContributions(contributions=${contributions}): this._contributions → ${this._contributions}`);
 	}
 
 	/**
@@ -199,6 +213,8 @@ class BrowserNavigationBar extends Disposable {
 		};
 		const engineId = this._searchEngine;
 		if (!engineId) {
+			consoleObservableLogger.debug(`>>> Entering _resolvePrimaryActions(text=${text})`);
+			consoleObservableLogger.debug(`<<< Exiting _resolvePrimaryActions(text=${text})`);
 			return [goTo];
 		}
 		const configureEngineButton: IBrowserUrlSuggestionAction = {
@@ -274,17 +290,21 @@ export class BrowserNavigationFeatures extends BrowserEditorContribution {
 	override onContainerCreated(): void {
 		const contributions: BrowserEditorContribution[] = [];
 		for (const contribution of this.editor.getContributions()) {
+			consoleObservableLogger.debug('>>> Entering onContainerCreated()');
 			if (contribution !== this) {
 				contributions.push(contribution);
+			consoleObservableLogger.debug('<<< Exiting onContainerCreated()');
 			}
 		}
 		this._navbar.mountContributions(contributions);
 	}
 
 	override prerenderInput(_input: BrowserEditorInput): void {
+		consoleObservableLogger.debug(`>>> Entering prerenderInput(_input=${_input})`);
 		this._navbar.refreshUrl();
 		this._canGoBackContext.set(false);
 		this._canGoForwardContext.set(false);
+		consoleObservableLogger.debug(`<<< Exiting prerenderInput(_input=${_input})`);
 	}
 
 	protected override onModelAttached(model: IBrowserViewModel, store: DisposableStore): void {
@@ -292,18 +312,23 @@ export class BrowserNavigationFeatures extends BrowserEditorContribution {
 		// tab mid-navigation) counts as having initiated navigation.
 		this._hasInitiatedNavigation = model.loading;
 		this._updateFromModel(model);
+		consoleObservableLogger.debug(`onModelAttached(model=${model},store=${store}): this._hasInitiatedNavigation → ${this._hasInitiatedNavigation}`);
 		store.add(model.onDidNavigate(() => this._updateFromModel(model)));
 		store.add(model.onWillNavigate(url => {
+			consoleObservableLogger.debug(`>>> Entering onModelAttached(model=${model},store=${store})`);
 			this._hasInitiatedNavigation = true;
 			this._navbar.previewUrl(url);
 		}));
 	}
 
 	override onModelDetached(): void {
+		consoleObservableLogger.debug('>>> Entering onModelDetached()');
 		this._hasInitiatedNavigation = false;
 		this._navbar.clear();
 		this._canGoBackContext.reset();
+		consoleObservableLogger.debug(`onModelDetached(): this._hasInitiatedNavigation → ${this._hasInitiatedNavigation}`);
 		this._canGoForwardContext.reset();
+		consoleObservableLogger.debug('<<< Exiting onModelDetached()');
 	}
 
 	override tryFocus(): boolean {
@@ -312,6 +337,7 @@ export class BrowserNavigationFeatures extends BrowserEditorContribution {
 		// Defer one tick so editor-tab activation can focus the tab control first;
 		// then we move focus into the browser editor's URL flow.
 		this._pendingTryFocus.value = disposableTimeout(() => {
+			consoleObservableLogger.debug('>>> Entering tryFocus()');
 			if (this.editor.input !== input) {
 				return;
 			}
@@ -323,23 +349,30 @@ export class BrowserNavigationFeatures extends BrowserEditorContribution {
 				this._navbar.openUrlPicker();
 			} else {
 				this.editor.ensureBrowserFocus();
+			consoleObservableLogger.debug('<<< Exiting tryFocus()');
 			}
 		}, 0);
 		return true;
 	}
 
 	private _updateFromModel(model: IBrowserViewModel): void {
+		consoleObservableLogger.debug(`>>> Entering _updateFromModel(model=${model})`);
 		this._navbar.refreshUrl();
 		this._canGoBackContext.set(model.canGoBack);
 		this._canGoForwardContext.set(model.canGoForward);
+		consoleObservableLogger.debug(`<<< Exiting _updateFromModel(model=${model})`);
 	}
 
 	focusUrlInput(): void {
+		consoleObservableLogger.debug('>>> Entering focusUrlInput()');
 		this._navbar.focusUrlInput();
+		consoleObservableLogger.debug('<<< Exiting focusUrlInput()');
 	}
 
 	openUrlPicker(): void {
+		consoleObservableLogger.debug('>>> Entering openUrlPicker()');
 		this._navbar.openUrlPicker();
+		consoleObservableLogger.debug('<<< Exiting openUrlPicker()');
 	}
 }
 
@@ -533,6 +566,8 @@ class OpenInExternalBrowserAction extends Action2 {
 				});
 			}
 		}
+		consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor})`);
+		consoleObservableLogger.debug(`<<< Exiting run(accessor=${accessor})`);
 	}
 }
 
@@ -557,6 +592,7 @@ class OpenBrowserSettingsAction extends Action2 {
 
 	async run(accessor: ServicesAccessor): Promise<void> {
 		const preferencesService = accessor.get(IPreferencesService);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): preferencesService → ${preferencesService}`);
 		await preferencesService.openSettings({ query: `@id:workbench.browser.*` });
 	}
 }

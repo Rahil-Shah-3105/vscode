@@ -9,6 +9,7 @@ import { getIconClasses } from '../../../../editor/common/services/getIconClasse
 import { IModelService } from '../../../../editor/common/services/model.js';
 import { ILanguageService } from '../../../../editor/common/languages/language.js';
 import * as nls from '../../../../nls.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { IQuickInputService, IQuickPickItem } from '../../../../platform/quickinput/common/quickInput.js';
 import { IPreferencesService } from '../../../services/preferences/common/preferences.js';
 import { CommandsRegistry } from '../../../../platform/commands/common/commands.js';
@@ -41,19 +42,24 @@ export class ConfigureLanguageBasedSettingsAction extends Action {
 		@IPreferencesService private readonly preferencesService: IPreferencesService
 	) {
 		super(id, label);
+		consoleObservableLogger.debug(`>>> Entering constructor(id=${id},label=${label},modelService=${modelService},languageService=${languageService},quickInputService=${quickInputService},preferencesService=${preferencesService})`);
 	}
 
 	override async run(): Promise<void> {
 		const languages = this.languageService.getSortedRegisteredLanguageNames();
+		consoleObservableLogger.debug(`run(): languages → ${languages}`);
+		consoleObservableLogger.debug('>>> Entering run()');
 		const picks: IQuickPickItem[] = languages.map(({ languageName, languageId }): IQuickPickItem => {
 			const description: string = nls.localize('languageDescriptionConfigured', "({0})", languageId);
 			// construct a fake resource to be able to show nice icons if any
 			let fakeResource: URI | undefined;
 			const extensions = this.languageService.getExtensions(languageId);
+			consoleObservableLogger.debug(`run(): extensions → ${extensions}`);
 			if (extensions.length) {
 				fakeResource = URI.file(extensions[0]);
 			} else {
 				const filenames = this.languageService.getFilenames(languageId);
+				consoleObservableLogger.debug(`run(): filenames → ${filenames}`);
 				if (filenames.length) {
 					fakeResource = URI.file(filenames[0]);
 				}
@@ -69,9 +75,11 @@ export class ConfigureLanguageBasedSettingsAction extends Action {
 			.then(pick => {
 				if (pick) {
 					const languageId = this.languageService.getLanguageIdByLanguageName(pick.label);
+					consoleObservableLogger.debug(`run(): languageId → ${languageId}`);
 					if (typeof languageId === 'string') {
 						return this.preferencesService.openLanguageSpecificSettings(languageId);
 					}
+		consoleObservableLogger.debug('<<< Exiting run()');
 				}
 				return undefined;
 			});
@@ -233,8 +241,11 @@ CommandsRegistry.registerCommand({
 
 //#region --- Register a command to get all actions from the command palette
 CommandsRegistry.registerCommand('_getAllCommands', function (accessor, filterByPrecondition?: boolean) {
+	consoleObservableLogger.debug('>>> Entering registerCommand()');
 	const keybindingService = accessor.get(IKeybindingService);
 	const contextKeyService = accessor.get(IContextKeyService);
+	consoleObservableLogger.debug(`registerCommand(): keybindingService → ${keybindingService}`);
+	consoleObservableLogger.debug(`registerCommand(): contextKeyService → ${contextKeyService}`);
 	const actions: { command: string; label: string; keybinding: string; description?: string; precondition?: string }[] = [];
 	for (const editorAction of EditorExtensionsRegistry.getEditorActions()) {
 		const keybinding = keybindingService.lookupKeybinding(editorAction.id);
@@ -255,9 +266,12 @@ CommandsRegistry.registerCommand('_getAllCommands', function (accessor, filterBy
 				continue;
 			}
 			const title = typeof menuItem.command.title === 'string' ? menuItem.command.title : menuItem.command.title.value;
+			consoleObservableLogger.debug(`registerCommand(): title → ${title}`);
 			const category = menuItem.command.category ? typeof menuItem.command.category === 'string' ? menuItem.command.category : menuItem.command.category.value : undefined;
+			consoleObservableLogger.debug(`registerCommand(): category → ${category}`);
 			const label = category ? `${category}: ${title}` : title;
 			const description = isLocalizedString(menuItem.command.metadata?.description) ? menuItem.command.metadata.description.value : menuItem.command.metadata?.description;
+			consoleObservableLogger.debug(`registerCommand(): description → ${description}`);
 			const keybinding = keybindingService.lookupKeybinding(menuItem.command.id);
 			actions.push({
 				command: menuItem.command.id,

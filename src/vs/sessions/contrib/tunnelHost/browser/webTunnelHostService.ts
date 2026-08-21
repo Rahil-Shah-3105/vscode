@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -31,10 +32,14 @@ export class WebTunnelHostService implements ITunnelHostService {
 	readonly sharingInfo: ITunnelHostInfo | undefined = undefined;
 
 	async startSharing(): Promise<void> {
+		consoleObservableLogger.debug('>>> Entering startSharing()');
+		consoleObservableLogger.debug('<<< Exiting startSharing()');
 		throw new Error('Sharing the agent host via a dev tunnel is not supported on web.');
 	}
 
 	async stopSharing(): Promise<void> {
+		consoleObservableLogger.debug('>>> Entering stopSharing()');
 		// Never sharing on web, so there is nothing to tear down.
+		consoleObservableLogger.debug('<<< Exiting stopSharing()');
 	}
 }

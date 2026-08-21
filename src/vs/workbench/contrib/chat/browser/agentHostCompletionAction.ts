@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -59,6 +60,8 @@ export async function applyAgentHostCompletionAction(
  */
 function getElevatedAutoApproveLevel(value: string | undefined): ChatPermissionLevel | undefined {
 	if (value === undefined || value === ChatPermissionLevel.Default) {
+		consoleObservableLogger.debug(`>>> Entering getElevatedAutoApproveLevel(value=${value})`);
+		consoleObservableLogger.debug(`<<< Exiting getElevatedAutoApproveLevel(value=${value})`);
 		return undefined;
 	}
 	if (!isChatPermissionLevel(value)) {
@@ -77,6 +80,8 @@ function getElevatedAutoApproveLevel(value: string | undefined): ChatPermissionL
  * the client, mirroring how the permission pickers disable elevated levels.
  */
 export function isPolicyBlockedCompletionAction(action: IAgentHostCompletionAction, configurationService: IConfigurationService): boolean {
+	consoleObservableLogger.debug(`>>> Entering isPolicyBlockedCompletionAction(action=${action},configurationService=${configurationService})`);
+	consoleObservableLogger.debug(`<<< Exiting isPolicyBlockedCompletionAction(action=${action},configurationService=${configurationService})`);
 	return getElevatedAutoApproveLevel(action.applyConfig?.[SessionConfigKey.AutoApprove]) !== undefined
 		&& isAutoApprovePolicyRestricted(configurationService);
 }

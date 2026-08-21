@@ -15,6 +15,7 @@ import { ConfigurationTarget } from '../../../../platform/configuration/common/c
 import { IShellLaunchConfig } from '../../../../platform/terminal/common/terminal.js';
 import { IMarkerData } from '../../../../platform/markers/common/markers.js';
 import type { SingleOrMany } from '../../../../base/common/types.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 
 export const enum TaskErrors {
 	NotConfigured,
@@ -37,21 +38,28 @@ export class VerifiedTask {
 	shellLaunchConfig?: IShellLaunchConfig;
 
 	constructor(task: Task, resolver: ITaskResolver, trigger: string) {
+		consoleObservableLogger.debug(`>>> Entering constructor(task=${task},resolver=${resolver},trigger=${trigger})`);
 		this.task = task;
 		this.resolver = resolver;
 		this.trigger = trigger;
+		consoleObservableLogger.debug(`constructor(task=${task},resolver=${resolver},trigger=${trigger}): this.task → ${this.task}`);
 	}
 
 	public verify(): boolean {
 		let verified = false;
+		consoleObservableLogger.debug(`verify(): verified → ${verified}`);
+		consoleObservableLogger.debug('>>> Entering verify()');
 		if (this.trigger && this.resolvedVariables && this.workspaceFolder && (this.shellLaunchConfig !== undefined)) {
 			verified = true;
 		}
+		consoleObservableLogger.debug('<<< Exiting verify()');
 		return verified;
 	}
 
 	public getVerifiedTask(): { task: Task; resolver: ITaskResolver; trigger: string; resolvedVariables: IResolvedVariables; systemInfo: ITaskSystemInfo; workspaceFolder: IWorkspaceFolder; shellLaunchConfig: IShellLaunchConfig } {
 		if (this.verify()) {
+			consoleObservableLogger.debug('>>> Entering getVerifiedTask()');
+			consoleObservableLogger.debug('<<< Exiting getVerifiedTask()');
 			return { task: this.task, resolver: this.resolver, trigger: this.trigger, resolvedVariables: this.resolvedVariables!, systemInfo: this.systemInfo!, workspaceFolder: this.workspaceFolder!, shellLaunchConfig: this.shellLaunchConfig! };
 		} else {
 			throw new Error('VerifiedTask was not checked. verify must be checked before getVerifiedTask.');
@@ -65,6 +73,7 @@ export class TaskError {
 	public code: TaskErrors;
 
 	constructor(severity: Severity, message: string, code: TaskErrors) {
+		consoleObservableLogger.debug(`>>> Entering constructor(severity=${severity},message=${message},code=${code})`);
 		this.severity = severity;
 		this.message = message;
 		this.code = code;

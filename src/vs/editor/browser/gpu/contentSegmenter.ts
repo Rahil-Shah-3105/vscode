@@ -7,6 +7,7 @@ import { safeIntl } from '../../../base/common/date.js';
 import type { GraphemeIterator } from '../../../base/common/strings.js';
 import type { ViewLineRenderingData } from '../../common/viewModel.js';
 import type { ViewLineOptions } from '../viewParts/viewLines/viewLineOptions.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 
 export interface IContentSegmenter {
 	/**
@@ -21,6 +22,8 @@ export interface IContentSegmenter {
 
 export function createContentSegmenter(lineData: ViewLineRenderingData, options: ViewLineOptions): IContentSegmenter {
 	if (lineData.isBasicASCII && options.useMonospaceOptimizations) {
+		consoleObservableLogger.debug(`>>> Entering createContentSegmenter(lineData=${lineData},options=${options})`);
+	consoleObservableLogger.debug(`<<< Exiting createContentSegmenter(lineData=${lineData},options=${options})`);
 		return new AsciiContentSegmenter(lineData);
 	}
 	return new GraphemeContentSegmenter(lineData);
@@ -30,14 +33,20 @@ class AsciiContentSegmenter implements IContentSegmenter {
 	private readonly _content: string;
 
 	constructor(lineData: ViewLineRenderingData) {
+		consoleObservableLogger.debug(`>>> Entering constructor(lineData=${lineData})`);
+		consoleObservableLogger.debug(`constructor(lineData=${lineData}): this._content → ${this._content}`);
 		this._content = lineData.content;
 	}
 
 	getSegmentAtIndex(index: number): string {
+		consoleObservableLogger.debug(`>>> Entering getSegmentAtIndex(index=${index})`);
+		consoleObservableLogger.debug(`<<< Exiting getSegmentAtIndex(index=${index})`);
 		return this._content[index];
 	}
 
 	getSegmentData(index: number): Intl.SegmentData | undefined {
+		consoleObservableLogger.debug(`>>> Entering getSegmentData(index=${index})`);
+		consoleObservableLogger.debug(`<<< Exiting getSegmentData(index=${index})`);
 		return undefined;
 	}
 }
@@ -52,7 +61,9 @@ class GraphemeContentSegmenter implements IContentSegmenter {
 	constructor(lineData: ViewLineRenderingData) {
 		const content = lineData.content;
 		const segmenter = safeIntl.Segmenter(undefined, { granularity: 'grapheme' }).value;
+		consoleObservableLogger.debug(`constructor(lineData=${lineData}): segmenter → ${segmenter}`);
 		const segmentedContent = Array.from(segmenter.segment(content));
+		consoleObservableLogger.debug(`constructor(lineData=${lineData}): segmentedContent → ${segmentedContent}`);
 		let segmenterIndex = 0;
 
 		for (let x = 0; x < content.length; x++) {

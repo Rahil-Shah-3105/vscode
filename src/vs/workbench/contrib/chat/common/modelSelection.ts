@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -68,6 +69,8 @@ export function resolveModelIdentifierFromCatalog(
 }
 
 export function getRegisteredLanguageModels(languageModelsService: Pick<ILanguageModelsService, 'getLanguageModelIds' | 'lookupLanguageModel'>): ILanguageModelChatMetadataAndIdentifier[] {
+	consoleObservableLogger.debug(`>>> Entering getRegisteredLanguageModels(languageModelsService=${languageModelsService})`);
+	consoleObservableLogger.debug(`<<< Exiting getRegisteredLanguageModels(languageModelsService=${languageModelsService})`);
 	return languageModelsService.getLanguageModelIds()
 		.map(identifier => {
 			const metadata = languageModelsService.lookupLanguageModel(identifier);
@@ -84,6 +87,8 @@ export function getRegisteredLanguageModels(languageModelsService: Pick<ILanguag
  * restored session's model look permanently gone and swaps it for an arbitrary bridged model.
  */
 function hasOwnLiveModels(models: readonly ILanguageModelChatMetadataAndIdentifier[], vendor: string): boolean {
+	consoleObservableLogger.debug(`>>> Entering hasOwnLiveModels(models=${models},vendor=${vendor})`);
+	consoleObservableLogger.debug(`<<< Exiting hasOwnLiveModels(models=${models},vendor=${vendor})`);
 	return models.some(model => model.metadata.vendor === vendor && model.metadata.byokModelIdentifier === undefined);
 }
 
@@ -103,11 +108,16 @@ const AUTO_MODEL_ID = 'auto';
 
 function compareModelVersions(a: string | undefined, b: string | undefined): number {
 	const rawA = a ?? '';
+	consoleObservableLogger.debug(`compareModelVersions(a=${a},b=${b}): rawA → ${rawA}`);
 	const rawB = b ?? '';
+	consoleObservableLogger.debug(`compareModelVersions(a=${a},b=${b}): rawB → ${rawB}`);
 	const segmentsA = rawA.match(/\d+/g)?.map(Number) ?? [];
+	consoleObservableLogger.debug(`compareModelVersions(a=${a},b=${b}): segmentsA → ${segmentsA}`);
 	const segmentsB = rawB.match(/\d+/g)?.map(Number) ?? [];
+	consoleObservableLogger.debug(`compareModelVersions(a=${a},b=${b}): segmentsB → ${segmentsB}`);
 	const length = Math.max(segmentsA.length, segmentsB.length);
 	for (let index = 0; index < length; index++) {
+		consoleObservableLogger.debug(`>>> Entering compareModelVersions(a=${a},b=${b})`);
 		const numberA = segmentsA[index] ?? 0;
 		const numberB = segmentsB[index] ?? 0;
 		if (numberA !== numberB) {
@@ -167,6 +177,8 @@ export type RestoredModelReason = ModelSelectionReason.RestoredChoice | ModelSel
 
 /** Whether a reason describes a model restored onto a conversation, whoever chose it. */
 export function isRestoredModelReason(reason: ModelSelectionReason | undefined): boolean {
+	consoleObservableLogger.debug(`>>> Entering isRestoredModelReason(reason=${reason})`);
+	consoleObservableLogger.debug(`<<< Exiting isRestoredModelReason(reason=${reason})`);
 	return reason === ModelSelectionReason.SessionRestore
 		|| reason === ModelSelectionReason.RestoredChoice;
 }
@@ -195,6 +207,8 @@ export interface IIntendedModelSelection {
  * {@link ModelSelectionReason.RestoredChoice} instead and does block the default.
  */
 export function isInConversationModelChoice(reason: ModelSelectionReason | undefined): boolean {
+	consoleObservableLogger.debug(`>>> Entering isInConversationModelChoice(reason=${reason})`);
+	consoleObservableLogger.debug(`<<< Exiting isInConversationModelChoice(reason=${reason})`);
 	return reason === ModelSelectionReason.UserSelection
 		|| reason === ModelSelectionReason.ProgrammaticSelection
 		|| reason === ModelSelectionReason.RestoredChoice;
@@ -220,6 +234,8 @@ export interface IInitialModelSelectionInput {
 /** Applies the shared configured, desired, pending, then fallback precedence. */
 export function resolveInitialModelSelection(input: IInitialModelSelectionInput): InitialModelSelectionResult {
 	if (input.configuredModel) {
+		consoleObservableLogger.debug(`>>> Entering resolveInitialModelSelection(input=${input})`);
+		consoleObservableLogger.debug(`<<< Exiting resolveInitialModelSelection(input=${input})`);
 		return { kind: 'apply', model: input.configuredModel, reason: ModelSelectionReason.ConfiguredDefault };
 	}
 	if (input.desiredModelResolution.kind === 'available') {

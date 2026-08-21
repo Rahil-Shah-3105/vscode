@@ -3,6 +3,7 @@
  *  Licensed under the MIT License. See License.txt in the project root for license information.
  *--------------------------------------------------------------------------------------------*/
 import * as vscode from 'vscode';
+import logger from "./utils/logger.js";
 import { MermaidEditorManager } from './editorManager';
 import { MermaidCommandContext, MermaidWebviewManager } from './webviewManager';
 import { escapeHtmlText } from './util/html';
@@ -172,27 +173,34 @@ export function registerChatSupport(
 }
 
 function writeMermaidToolOutput(sourceCode: string, title: string | undefined): vscode.LanguageModelToolResult {
+	logger.debug(`>>> Entering writeMermaidToolOutput(sourceCode=${sourceCode},title=${title})`);
 	// Expose the source code as a markdown mermaid code block
 	const fence = getFenceForContent(sourceCode);
+	logger.debug(`writeMermaidToolOutput(sourceCode=${sourceCode},title=${title}): fence → ${fence}`);
 	const result = new vscode.LanguageModelToolResult([
 		new vscode.LanguageModelTextPart(`${fence}mermaid\n${sourceCode}\n${fence}`)
 	]);
 
+	logger.debug(`writeMermaidToolOutput(sourceCode=${sourceCode},title=${title}): result → ${result}`);
 	// And store custom data in the tool result details to indicate that a custom renderer should be used for it.
 	// Encode source and optional title as JSON.
 	const data = JSON.stringify({ source: sourceCode, title });
+	logger.debug(`writeMermaidToolOutput(sourceCode=${sourceCode},title=${title}): data → ${data}`);
 	// Add cast to use proposed API
 	(result as vscode.ExtendedLanguageModelToolResult2).toolResultDetails2 = {
 		mime,
 		value: new TextEncoder().encode(data),
 	};
 
+	logger.debug(`<<< Exiting writeMermaidToolOutput(sourceCode=${sourceCode},title=${title})`);
 	return result;
 }
 
 function getFenceForContent(content: string): string {
+	logger.debug(`>>> Entering getFenceForContent(content=${content})`);
 	const backtickMatch = content.matchAll(/`+/g);
 	if (!backtickMatch) {
+		logger.debug(`getFenceForContent(content=${content}): backtickMatch → ${backtickMatch}`);
 		return '```';
 	}
 

@@ -5,6 +5,7 @@
 
 import { raceCancellation } from '../../../../../base/common/async.js';
 import type { CancellationToken } from '../../../../../base/common/cancellation.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { Codicon } from '../../../../../base/common/codicons.js';
 import { CancellationError } from '../../../../../base/common/errors.js';
 import { MarkdownString } from '../../../../../base/common/htmlContent.js';
@@ -229,8 +230,10 @@ export class OpenBrowserTool implements IToolImpl {
 		const options: IChatQuestion['options'] = [];
 
 		for (const editor of editors) {
+			consoleObservableLogger.debug(`>>> Entering _buildShareCarousel(editors=${editors},url=${url},resolveId=${resolveId})`);
 			const editorTitle = (editor.title || editor.getName()).replaceAll(' - ', '\u00A0-\u00A0'); // nbsp around hyphens to prevent formatting in the carousel
 			const editorUrl = editor.url || 'about:blank';
+			consoleObservableLogger.debug(`_buildShareCarousel(editors=${editors},url=${url},resolveId=${resolveId}): editorTitle → ${editorTitle}`);
 			const truncatedUrl = editorUrl.length > 40 ? editorUrl.substring(0, 40) + '\u2026' : editorUrl;
 			options.push({
 				id: editor.id,
@@ -268,6 +271,8 @@ export class OpenBrowserTool implements IToolImpl {
 
 	private _extractSelectedOption(answers: IChatQuestionAnswers | undefined): string | undefined {
 		if (!answers) {
+			consoleObservableLogger.debug(`>>> Entering _extractSelectedOption(answers=${answers})`);
+			consoleObservableLogger.debug(`<<< Exiting _extractSelectedOption(answers=${answers})`);
 			return undefined;
 		}
 
@@ -301,6 +306,8 @@ export class OpenBrowserTool implements IToolImpl {
 	}
 
 	private _pageResult(pageId: string, summary: string, resultMessage: string): IToolResult {
+		consoleObservableLogger.debug(`>>> Entering _pageResult(pageId=${pageId},summary=${summary},resultMessage=${resultMessage})`);
+		consoleObservableLogger.debug(`<<< Exiting _pageResult(pageId=${pageId},summary=${summary},resultMessage=${resultMessage})`);
 		return {
 			content: [
 				{ kind: 'text', value: `Page ID: ${pageId}\n\nSummary:\n` },
@@ -312,10 +319,13 @@ export class OpenBrowserTool implements IToolImpl {
 
 	private _getRequest(chatSessionResource: URI | undefined, chatRequestId: string | undefined): IChatRequestModel | undefined {
 		if (!chatSessionResource) {
+			consoleObservableLogger.debug(`>>> Entering _getRequest(chatSessionResource=${chatSessionResource},chatRequestId=${chatRequestId})`);
+			consoleObservableLogger.debug(`<<< Exiting _getRequest(chatSessionResource=${chatSessionResource},chatRequestId=${chatRequestId})`);
 			return undefined;
 		}
 
 		const model = this.chatService.getSession(chatSessionResource);
+		consoleObservableLogger.debug(`_getRequest(chatSessionResource=${chatSessionResource},chatRequestId=${chatRequestId}): model → ${model}`);
 		if (!model) {
 			return undefined;
 		}

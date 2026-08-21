@@ -4,10 +4,13 @@
  *--------------------------------------------------------------------------------------------*/
 
 import * as vscode from 'vscode';
+const logger = new VsCodeOutputLogger();
 import { equals } from '../util/arrays';
 
 export class MarkdownPreviewConfiguration {
 	public static getForResource(resource: vscode.Uri | null) {
+		logger.debug(`>>> Entering getForResource(resource=${resource})`);
+		logger.debug(`<<< Exiting getForResource(resource=${resource})`);
 		return new MarkdownPreviewConfiguration(resource);
 	}
 
@@ -30,10 +33,14 @@ export class MarkdownPreviewConfiguration {
 	public readonly styles: readonly string[];
 
 	private constructor(resource: vscode.Uri | null) {
+		logger.debug(`>>> Entering constructor(resource=${resource})`);
 		const editorConfig = vscode.workspace.getConfiguration('editor', resource);
 		const markdownConfig = vscode.workspace.getConfiguration('markdown', resource);
+		logger.debug(`constructor(resource=${resource}): editorConfig → ${editorConfig}`);
+		logger.debug(`constructor(resource=${resource}): markdownConfig → ${markdownConfig}`);
 		const markdownEditorConfig = vscode.workspace.getConfiguration('[markdown]', resource);
 
+		logger.debug(`constructor(resource=${resource}): markdownEditorConfig → ${markdownEditorConfig}`);
 		this.scrollBeyondLastLine = editorConfig.get<boolean>('scrollBeyondLastLine', false);
 
 		this.wordWrap = editorConfig.get<string>('wordWrap', 'off') !== 'off';
@@ -57,9 +64,11 @@ export class MarkdownPreviewConfiguration {
 		this.lineHeight = Math.max(0.6, +markdownConfig.get<number>('preview.lineHeight', NaN));
 
 		this.styles = markdownConfig.get<string[]>('styles', []);
+		logger.debug(`<<< Exiting constructor(resource=${resource})`);
 	}
 
 	public isEqualTo(otherConfig: MarkdownPreviewConfiguration) {
+		logger.debug(`>>> Entering isEqualTo(otherConfig=${otherConfig})`);
 		for (const key in this) {
 			if (this.hasOwnProperty(key) && key !== 'styles') {
 				if (this[key] !== otherConfig[key]) {
@@ -68,6 +77,7 @@ export class MarkdownPreviewConfiguration {
 			}
 		}
 
+		logger.debug(`<<< Exiting isEqualTo(otherConfig=${otherConfig})`);
 		return equals(this.styles, otherConfig.styles);
 	}
 
@@ -80,22 +90,32 @@ export class MarkdownPreviewConfigurationManager {
 	public loadAndCacheConfiguration(
 		resource: vscode.Uri
 	): MarkdownPreviewConfiguration {
+		logger.debug(`>>> Entering loadAndCacheConfiguration(resource=${resource})`);
 		const config = MarkdownPreviewConfiguration.getForResource(resource);
+		logger.debug(`loadAndCacheConfiguration(resource=${resource}): config → ${config}`);
 		this.#previewConfigurationsForWorkspaces.set(this.#getKey(resource), config);
+		logger.debug(`<<< Exiting loadAndCacheConfiguration(resource=${resource})`);
 		return config;
 	}
 
 	public hasConfigurationChanged(resource: vscode.Uri): boolean {
+		logger.debug(`>>> Entering hasConfigurationChanged(resource=${resource})`);
 		const key = this.#getKey(resource);
+		logger.warn(`hasConfigurationChanged(resource=${resource}): key → ${key}`);
 		const currentConfig = this.#previewConfigurationsForWorkspaces.get(key);
+		logger.debug(`hasConfigurationChanged(resource=${resource}): currentConfig → ${currentConfig}`);
 		const newConfig = MarkdownPreviewConfiguration.getForResource(resource);
+		logger.debug(`hasConfigurationChanged(resource=${resource}): newConfig → ${newConfig}`);
+		logger.debug(`<<< Exiting hasConfigurationChanged(resource=${resource})`);
 		return !currentConfig?.isEqualTo(newConfig);
 	}
 
 	#getKey(
 		resource: vscode.Uri
 	): string {
+		logger.debug(`>>> Entering getKey(resource=${resource})`);
 		const folder = vscode.workspace.getWorkspaceFolder(resource);
+		logger.debug(`getKey(resource=${resource}): folder → ${folder}`);
 		return folder ? folder.uri.toString() : '';
 	}
 }

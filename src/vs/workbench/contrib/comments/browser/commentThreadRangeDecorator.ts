@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -15,6 +16,8 @@ class CommentThreadRangeDecoration implements IModelDeltaDecoration {
 	private _decorationId: string | undefined;
 
 	public get id(): string | undefined {
+		consoleObservableLogger.debug(`>>> Entering id(id=${id})`);
+		consoleObservableLogger.debug(`<<< Exiting id(id=${id})`);
 		return this._decorationId;
 	}
 
@@ -40,6 +43,7 @@ export class CommentThreadRangeDecorator extends Disposable {
 
 	constructor(commentService: ICommentService) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(commentService=${commentService})`);
 		const decorationOptions: IModelDecorationOptions = {
 			description: CommentThreadRangeDecorator.description,
 			isWholeLine: false,
@@ -64,10 +68,12 @@ export class CommentThreadRangeDecorator extends Disposable {
 		}));
 		this._register(commentService.onDidUpdateCommentThreads(() => {
 			this.updateCurrent(undefined);
+			consoleObservableLogger.debug(`<<< Exiting constructor(commentService=${commentService})`);
 		}));
 	}
 
 	private updateCurrent(thread: CommentThread<IRange> | undefined) {
+		consoleObservableLogger.debug(`>>> Entering updateCurrent(thread=${thread})`);
 		if (!this.editor || (thread?.resource && (thread.resource?.toString() !== this.editor.getModel()?.uri.toString()))) {
 			return;
 		}
@@ -90,16 +96,20 @@ export class CommentThreadRangeDecorator extends Disposable {
 			this.activeDecorationIds = changeAccessor.deltaDecorations(this.activeDecorationIds, newDecoration);
 			newDecoration.forEach((decoration, index) => decoration.id = this.decorationIds[index]);
 		});
+		consoleObservableLogger.debug(`<<< Exiting updateCurrent(thread=${thread})`);
 	}
 
 	public update(editor: ICodeEditor | undefined, commentInfos: ICommentInfo[]) {
+		consoleObservableLogger.debug(`>>> Entering update(editor=${editor},commentInfos=${commentInfos})`);
 		const model = editor?.getModel();
 		if (!editor || !model) {
+			consoleObservableLogger.debug(`update(editor=${editor},commentInfos=${commentInfos}): model → ${model}`);
 			return;
 		}
 		dispose(this.threadCollapseStateListeners);
 		this.editor = editor;
 
+		consoleObservableLogger.debug(`update(editor=${editor},commentInfos=${commentInfos}): this.editor → ${this.editor}`);
 		const commentThreadRangeDecorations: CommentThreadRangeDecoration[] = [];
 		for (const info of commentInfos) {
 			info.threads.forEach(thread => {
@@ -133,8 +143,10 @@ export class CommentThreadRangeDecorator extends Disposable {
 	}
 
 	override dispose() {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		dispose(this.threadCollapseStateListeners);
 		this.currentThreadCollapseStateListener?.dispose();
 		super.dispose();
+		consoleObservableLogger.debug('<<< Exiting dispose()');
 	}
 }

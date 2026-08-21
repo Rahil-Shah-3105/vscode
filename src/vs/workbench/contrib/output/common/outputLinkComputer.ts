@@ -8,6 +8,7 @@ import { URI } from '../../../../base/common/uri.js';
 import * as extpath from '../../../../base/common/extpath.js';
 import * as resources from '../../../../base/common/resources.js';
 import * as strings from '../../../../base/common/strings.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { Range } from '../../../../editor/common/core/range.js';
 import { isWindows } from '../../../../base/common/platform.js';
 import { Schemas } from '../../../../base/common/network.js';
@@ -25,11 +26,15 @@ export class OutputLinkComputer implements IWebWorkerServerRequestHandler {
 	private patterns = new Map<URI /* folder uri */, RegExp[]>();
 
 	constructor(workerServer: IWebWorkerServer) {
+		consoleObservableLogger.debug(`>>> Entering constructor(workerServer=${workerServer})`);
 		this.workerTextModelSyncServer.bindToServer(workerServer);
+		consoleObservableLogger.debug(`<<< Exiting constructor(workerServer=${workerServer})`);
 	}
 
 	$setWorkspaceFolders(workspaceFolders: string[]) {
+		consoleObservableLogger.debug(`>>> Entering setWorkspaceFolders(workspaceFolders=${workspaceFolders})`);
 		this.computePatterns(workspaceFolders);
+		consoleObservableLogger.debug(`<<< Exiting setWorkspaceFolders(workspaceFolders=${workspaceFolders})`);
 	}
 
 	private computePatterns(_workspaceFolders: string[]): void {
@@ -42,23 +47,31 @@ export class OutputLinkComputer implements IWebWorkerServerRequestHandler {
 			.map(resourceStr => URI.parse(resourceStr));
 
 		for (const workspaceFolder of workspaceFolders) {
+			consoleObservableLogger.debug(`>>> Entering computePatterns(_workspaceFolders=${_workspaceFolders})`);
 			const patterns = OutputLinkComputer.createPatterns(workspaceFolder);
 			this.patterns.set(workspaceFolder, patterns);
+			consoleObservableLogger.debug(`computePatterns(_workspaceFolders=${_workspaceFolders}): patterns → ${patterns}`);
 		}
 	}
 
 	private getModel(uri: string): ICommonModel | undefined {
+		consoleObservableLogger.debug(`>>> Entering getModel(uri=${uri})`);
+		consoleObservableLogger.debug(`<<< Exiting getModel(uri=${uri})`);
 		return this.workerTextModelSyncServer.getModel(uri);
 	}
 
 	$computeLinks(uri: string): ILink[] {
 		const model = this.getModel(uri);
+		consoleObservableLogger.debug(`$computeLinks(uri=${uri}): model → ${model}`);
 		if (!model) {
+			consoleObservableLogger.debug(`>>> Entering $computeLinks(uri=${uri})`);
+			consoleObservableLogger.debug(`<<< Exiting $computeLinks(uri=${uri})`);
 			return [];
 		}
 
 		const links: ILink[] = [];
 		const lines = strings.splitLines(model.getValue());
+		consoleObservableLogger.debug(`$computeLinks(uri=${uri}): lines → ${lines}`);
 
 		// For each workspace root patterns
 		for (const [folderUri, folderPatterns] of this.patterns) {
@@ -86,12 +99,16 @@ export class OutputLinkComputer implements IWebWorkerServerRequestHandler {
 		const workspaceFolderPath = workspaceFolder.scheme === Schemas.file ? workspaceFolder.fsPath : workspaceFolder.path;
 		const workspaceFolderVariants = [workspaceFolderPath];
 		if (isWindows && workspaceFolder.scheme === Schemas.file) {
+			consoleObservableLogger.debug(`>>> Entering createPatterns(workspaceFolder=${workspaceFolder})`);
+			consoleObservableLogger.debug(`<<< Exiting createPatterns(workspaceFolder=${workspaceFolder})`);
 			workspaceFolderVariants.push(extpath.toSlashes(workspaceFolderPath));
 		}
 
 		for (const workspaceFolderVariant of workspaceFolderVariants) {
 			const validPathCharacterPattern = '[^\\s\\(\\):<>\'"]';
+			consoleObservableLogger.debug(`createPatterns(workspaceFolder=${workspaceFolder}): validPathCharacterPattern → ${validPathCharacterPattern}`);
 			const validPathCharacterOrSpacePattern = `(?:${validPathCharacterPattern}| ${validPathCharacterPattern})`;
+			consoleObservableLogger.debug(`createPatterns(workspaceFolder=${workspaceFolder}): validPathCharacterOrSpacePattern → ${validPathCharacterOrSpacePattern}`);
 			const pathPattern = `${validPathCharacterOrSpacePattern}+\\.${validPathCharacterPattern}+`;
 			const strictPathPattern = `${validPathCharacterPattern}+`;
 
@@ -124,21 +141,27 @@ export class OutputLinkComputer implements IWebWorkerServerRequestHandler {
 		const links: ILink[] = [];
 
 		patterns.forEach(pattern => {
+			consoleObservableLogger.debug(`>>> Entering detectLinks(line=${line},lineIndex=${lineIndex},patterns=${patterns},resourceCreator=${resourceCreator})`);
 			pattern.lastIndex = 0; // the holy grail of software development
 
+			consoleObservableLogger.debug(`detectLinks(line=${line},lineIndex=${lineIndex},patterns=${patterns},resourceCreator=${resourceCreator}): pattern.lastIndex → ${pattern.lastIndex}`);
 			let match: RegExpExecArray | null;
 			let offset = 0;
+			consoleObservableLogger.debug(`detectLinks(line=${line},lineIndex=${lineIndex},patterns=${patterns},resourceCreator=${resourceCreator}): offset → ${offset}`);
 			while ((match = pattern.exec(line)) !== null) {
 
 				// Convert the relative path information to a resource that we can use in links
 				const folderRelativePath = strings.rtrim(match[1], '.').replace(/\\/g, '/'); // remove trailing "." that likely indicate end of sentence
+				consoleObservableLogger.debug(`detectLinks(line=${line},lineIndex=${lineIndex},patterns=${patterns},resourceCreator=${resourceCreator}): folderRelativePath → ${folderRelativePath}`);
 				let resourceString: string | undefined;
 				try {
 					const resource = resourceCreator.toResource(folderRelativePath);
+					consoleObservableLogger.debug(`detectLinks(line=${line},lineIndex=${lineIndex},patterns=${patterns},resourceCreator=${resourceCreator}): resource → ${resource}`);
 					if (resource) {
 						resourceString = resource.toString();
 					}
 				} catch (error) {
+					consoleObservableLogger.error(`Exception in detectLinks(line=${line},lineIndex=${lineIndex},patterns=${patterns},resourceCreator=${resourceCreator}): ${(error as Error).message}`, error);
 					continue; // we might find an invalid URI and then we dont want to loose all other links
 				}
 
@@ -155,6 +178,7 @@ export class OutputLinkComputer implements IWebWorkerServerRequestHandler {
 				}
 
 				const fullMatch = strings.rtrim(match[0], '.'); // remove trailing "." that likely indicate end of sentence
+				consoleObservableLogger.debug(`detectLinks(line=${line},lineIndex=${lineIndex},patterns=${patterns},resourceCreator=${resourceCreator}): fullMatch → ${fullMatch}`);
 
 				const index = line.indexOf(fullMatch, offset);
 				offset = index + fullMatch.length;
@@ -174,6 +198,7 @@ export class OutputLinkComputer implements IWebWorkerServerRequestHandler {
 					range: linkRange,
 					url: resourceString
 				});
+			consoleObservableLogger.debug(`<<< Exiting detectLinks(line=${line},lineIndex=${lineIndex},patterns=${patterns},resourceCreator=${resourceCreator})`);
 			}
 		});
 
@@ -182,5 +207,7 @@ export class OutputLinkComputer implements IWebWorkerServerRequestHandler {
 }
 
 export function create(workerServer: IWebWorkerServer): OutputLinkComputer {
+	consoleObservableLogger.debug(`>>> Entering create(workerServer=${workerServer})`);
+	consoleObservableLogger.debug(`<<< Exiting create(workerServer=${workerServer})`);
 	return new OutputLinkComputer(workerServer);
 }

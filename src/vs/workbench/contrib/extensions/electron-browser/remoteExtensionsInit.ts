@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -45,6 +46,8 @@ export class InstallRemoteExtensionsContribution implements IWorkbenchContributi
 
 	private async installExtensionsIfInstalledLocallyInRemote(): Promise<void> {
 		if (!this.remoteAgentService.getConnection()) {
+			consoleObservableLogger.debug('>>> Entering installExtensionsIfInstalledLocallyInRemote()');
+			consoleObservableLogger.debug('<<< Exiting installExtensionsIfInstalledLocallyInRemote()');
 			return;
 		}
 
@@ -59,12 +62,15 @@ export class InstallRemoteExtensionsContribution implements IWorkbenchContributi
 		}
 
 		const settingValue = this.configurationService.getValue<string[]>(REMOTE_DEFAULT_IF_LOCAL_EXTENSIONS);
+		consoleObservableLogger.debug(`installExtensionsIfInstalledLocallyInRemote(): settingValue → ${settingValue}`);
 		if (!settingValue?.length) {
 			return;
 		}
 
 		const alreadyInstalledLocally = await this.extensionsWorkbenchService.queryLocal(this.extensionManagementServerService.localExtensionManagementServer);
+		consoleObservableLogger.debug(`installExtensionsIfInstalledLocallyInRemote(): alreadyInstalledLocally → ${alreadyInstalledLocally}`);
 		const alreadyInstalledRemotely = await this.extensionsWorkbenchService.queryLocal(this.extensionManagementServerService.remoteExtensionManagementServer);
+		consoleObservableLogger.debug(`installExtensionsIfInstalledLocallyInRemote(): alreadyInstalledRemotely → ${alreadyInstalledRemotely}`);
 		const extensionsToInstall = alreadyInstalledLocally
 			.filter(ext => settingValue.some(id => areSameExtensions(ext.identifier, { id })))
 			.filter(ext => !alreadyInstalledRemotely.some(e => areSameExtensions(e.identifier, ext.identifier)));
@@ -81,6 +87,8 @@ export class InstallRemoteExtensionsContribution implements IWorkbenchContributi
 
 	private async installFailedRemoteExtensions(): Promise<void> {
 		if (!this.remoteAgentService.getConnection()) {
+			consoleObservableLogger.debug('>>> Entering installFailedRemoteExtensions()');
+			consoleObservableLogger.debug('<<< Exiting installFailedRemoteExtensions()');
 			return;
 		}
 
@@ -97,9 +105,11 @@ export class InstallRemoteExtensionsContribution implements IWorkbenchContributi
 
 		this.logService.info(`Installing '${failed.length}' extensions relayed from server`);
 		const galleryExtensions = await this.extensionGalleryService.getExtensions(failed.map(({ id }) => ({ id })), CancellationToken.None);
+		consoleObservableLogger.debug(`installFailedRemoteExtensions(): galleryExtensions → ${galleryExtensions}`);
 		const installExtensionInfo: InstallExtensionInfo[] = [];
 		for (const { id, installOptions } of failed) {
 			const extension = galleryExtensions.find(e => areSameExtensions(e.identifier, { id }));
+			consoleObservableLogger.debug(`installFailedRemoteExtensions(): extension → ${extension}`);
 			if (extension) {
 				installExtensionInfo.push({
 					extension, options: {
@@ -135,10 +145,15 @@ export class RemoteExtensionsInitializerContribution implements IWorkbenchContri
 
 	private async initializeRemoteExtensions(): Promise<void> {
 		const connection = this.remoteAgentService.getConnection();
+		consoleObservableLogger.debug(`initializeRemoteExtensions(): connection → ${connection}`);
 		const localExtensionManagementServer = this.extensionManagementServerService.localExtensionManagementServer;
+		consoleObservableLogger.debug(`initializeRemoteExtensions(): localExtensionManagementServer → ${localExtensionManagementServer}`);
 		const remoteExtensionManagementServer = this.extensionManagementServerService.remoteExtensionManagementServer;
+		consoleObservableLogger.debug(`initializeRemoteExtensions(): remoteExtensionManagementServer → ${remoteExtensionManagementServer}`);
 		// Skip: Not a remote window
 		if (!connection || !remoteExtensionManagementServer) {
+			consoleObservableLogger.debug('>>> Entering initializeRemoteExtensions()');
+			consoleObservableLogger.debug('<<< Exiting initializeRemoteExtensions()');
 			return;
 		}
 		// Skip: Not a native window
@@ -167,12 +182,15 @@ export class RemoteExtensionsInitializerContribution implements IWorkbenchContri
 		}
 		// Skip: No account is provided to initialize
 		const resolvedAuthority = await this.remoteAuthorityResolverService.resolveAuthority(connection.remoteAuthority);
+		consoleObservableLogger.debug(`initializeRemoteExtensions(): resolvedAuthority → ${resolvedAuthority}`);
 		if (!resolvedAuthority.options?.authenticationSession) {
 			return;
 		}
 
 		const sessions = await this.authenticationService.getSessions(resolvedAuthority.options?.authenticationSession.providerId);
+		consoleObservableLogger.debug(`initializeRemoteExtensions(): sessions → ${sessions}`);
 		const session = sessions.find(s => s.id === resolvedAuthority.options?.authenticationSession?.id);
+		consoleObservableLogger.debug(`initializeRemoteExtensions(): session → ${session}`);
 		// Skip: Session is not found
 		if (!session) {
 			this.logService.info('Skipping initializing remote extensions because the account with given session id is not found', resolvedAuthority.options.authenticationSession.id);
@@ -180,13 +198,18 @@ export class RemoteExtensionsInitializerContribution implements IWorkbenchContri
 		}
 
 		const userDataSyncStoreClient = this.instantiationService.createInstance(UserDataSyncStoreClient, this.userDataSyncStoreManagementService.userDataSyncStore.url);
+		consoleObservableLogger.debug(`initializeRemoteExtensions(): userDataSyncStoreClient → ${userDataSyncStoreClient}`);
 		userDataSyncStoreClient.setAuthToken(session.accessToken, resolvedAuthority.options.authenticationSession.providerId);
 		const userData = await userDataSyncStoreClient.readResource(SyncResource.Extensions, null);
+		consoleObservableLogger.debug(`initializeRemoteExtensions(): userData → ${userData}`);
 
 		const serviceCollection = new ServiceCollection();
+		consoleObservableLogger.debug(`initializeRemoteExtensions(): serviceCollection → ${serviceCollection}`);
 		serviceCollection.set(IExtensionManagementService, remoteExtensionManagementServer.extensionManagementService);
 		const instantiationService = this.instantiationService.createChild(serviceCollection);
+		consoleObservableLogger.debug(`initializeRemoteExtensions(): instantiationService → ${instantiationService}`);
 		const extensionsToInstallInitializer = instantiationService.createInstance(RemoteExtensionsInitializer);
+		consoleObservableLogger.debug(`initializeRemoteExtensions(): extensionsToInstallInitializer → ${extensionsToInstallInitializer}`);
 
 		await extensionsToInstallInitializer.initialize(userData);
 	}
@@ -211,24 +234,31 @@ class RemoteExtensionsInitializer extends AbstractExtensionsInitializer {
 
 	protected override async doInitialize(remoteUserData: IRemoteUserData): Promise<void> {
 		const remoteExtensions = await this.parseExtensions(remoteUserData);
+		consoleObservableLogger.debug(`doInitialize(remoteUserData=${remoteUserData}): remoteExtensions → ${remoteExtensions}`);
 		if (!remoteExtensions) {
+			consoleObservableLogger.debug(`>>> Entering doInitialize(remoteUserData=${remoteUserData})`);
 			this.logService.info('No synced extensions exist while initializing remote extensions.');
 			return;
 		}
 		const installedExtensions = await this.extensionManagementService.getInstalled();
+		consoleObservableLogger.debug(`doInitialize(remoteUserData=${remoteUserData}): installedExtensions → ${installedExtensions}`);
 		const { newExtensions } = this.generatePreview(remoteExtensions, installedExtensions);
 		if (!newExtensions.length) {
 			this.logService.trace('No new remote extensions to install.');
 			return;
 		}
 		const targetPlatform = await this.extensionManagementService.getTargetPlatform();
+		consoleObservableLogger.debug(`doInitialize(remoteUserData=${remoteUserData}): targetPlatform → ${targetPlatform}`);
 		const extensionsToInstall = await this.extensionGalleryService.getExtensions(newExtensions, { targetPlatform, compatible: true }, CancellationToken.None);
+		consoleObservableLogger.debug(`doInitialize(remoteUserData=${remoteUserData}): extensionsToInstall → ${extensionsToInstall}`);
 		if (extensionsToInstall.length) {
 			await Promise.allSettled(extensionsToInstall.map(async e => {
 				const manifest = await this.extensionGalleryService.getManifest(e, CancellationToken.None);
+				consoleObservableLogger.debug(`doInitialize(remoteUserData=${remoteUserData}): manifest → ${manifest}`);
 				if (manifest && this.extensionManifestPropertiesService.canExecuteOnWorkspace(manifest)) {
 					const syncedExtension = remoteExtensions.find(e => areSameExtensions(e.identifier, e.identifier));
 					await this.extensionManagementService.installFromGallery(e, { installPreReleaseVersion: syncedExtension?.preRelease, donotIncludePackAndDependencies: true, context: { [EXTENSION_INSTALL_SKIP_PUBLISHER_TRUST_CONTEXT]: true } });
+					consoleObservableLogger.debug(`doInitialize(remoteUserData=${remoteUserData}): syncedExtension → ${syncedExtension}`);
 				}
 			}));
 		}

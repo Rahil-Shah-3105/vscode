@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -29,6 +30,8 @@ export class BrowserWorkingCopyHistoryService extends WorkingCopyHistoryService 
 	}
 
 	protected getModelOptions(): IWorkingCopyHistoryModelOptions {
+		consoleObservableLogger.debug('>>> Entering getModelOptions()');
+		consoleObservableLogger.debug('<<< Exiting getModelOptions()');
 		return { flushOnChange: true /* because browsers support no long running shutdown */ };
 	}
 }

@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -17,7 +18,10 @@ import { getSessionWorkspaceKind, getUntitledSessionTitle, ISession, SessionWork
  */
 export function getSessionDiffStats(session: ISession): { files: number; insertions: number; deletions: number } | undefined {
 	const changes = session.changes.get();
+	consoleObservableLogger.debug(`getSessionDiffStats(session=${session}): changes → ${changes}`);
 	if (changes.length === 0) {
+		consoleObservableLogger.debug(`>>> Entering getSessionDiffStats(session=${session})`);
+		consoleObservableLogger.debug(`<<< Exiting getSessionDiffStats(session=${session})`);
 		return undefined;
 	}
 	let insertions = 0;

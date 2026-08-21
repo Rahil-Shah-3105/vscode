@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -42,6 +43,7 @@ export class RemoteSearchService extends SearchService {
 	) {
 		super(modelService, editorService, telemetryService, logService, extensionService, fileService, uriIdentityService);
 		const searchProvider = this.instantiationService.createInstance(LocalFileSearchWorkerClient);
+		consoleObservableLogger.debug(`constructor(modelService=${modelService},editorService=${editorService},telemetryService=${telemetryService},logService=${logService},extensionService=${extensionService},fileService=${fileService},instantiationService=${instantiationService},uriIdentityService=${uriIdentityService}): searchProvider → ${searchProvider}`);
 		this.registerSearchResultProvider(Schemas.file, SearchProviderType.file, searchProvider);
 		this.registerSearchResultProvider(Schemas.file, SearchProviderType.text, searchProvider);
 	}
@@ -64,15 +66,21 @@ export class LocalFileSearchWorkerClient extends Disposable implements ISearchRe
 		@IWebWorkerService private webWorkerService: IWebWorkerService,
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(fileService=${fileService},uriIdentityService=${uriIdentityService},webWorkerService=${webWorkerService})`);
 		this._worker = null;
+		consoleObservableLogger.debug(`constructor(fileService=${fileService},uriIdentityService=${uriIdentityService},webWorkerService=${webWorkerService}): this._worker → ${this._worker}`);
 	}
 
 	async getAIName(): Promise<string | undefined> {
+		consoleObservableLogger.debug('>>> Entering getAIName()');
+		consoleObservableLogger.debug('<<< Exiting getAIName()');
 		return undefined;
 	}
 
 	sendTextSearchMatch(match: IFileMatch<UriComponents>, queryId: number): void {
+		consoleObservableLogger.debug(`>>> Entering sendTextSearchMatch(match=${match},queryId=${queryId})`);
 		this._onDidReceiveTextSearchMatch.fire({ match, queryId });
+		consoleObservableLogger.debug(`<<< Exiting sendTextSearchMatch(match=${match},queryId=${queryId})`);
 	}
 
 	@memoize
@@ -81,6 +89,7 @@ export class LocalFileSearchWorkerClient extends Disposable implements ISearchRe
 	}
 
 	private async cancelQuery(queryId: number) {
+		consoleObservableLogger.debug(`>>> Entering cancelQuery(queryId=${queryId})`);
 		const proxy = this._getOrCreateWorker().proxy;
 		proxy.$cancelQuery(queryId);
 	}
@@ -170,6 +179,7 @@ export class LocalFileSearchWorkerClient extends Disposable implements ISearchRe
 			queryDisposables.dispose();
 
 			const result = { messages: [], results, limitHit };
+			consoleObservableLogger.debug(`fileSearch(query=${query},token=<redacted>): result → ${result}`);
 			return result;
 		} catch (e) {
 			console.error('Error performing web worker file search', e);
@@ -183,11 +193,14 @@ export class LocalFileSearchWorkerClient extends Disposable implements ISearchRe
 	}
 
 	async clearCache(cacheKey: string): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering clearCache(cacheKey=${cacheKey})`);
 		if (this.cache?.key === cacheKey) { this.cache = undefined; }
+		consoleObservableLogger.debug(`<<< Exiting clearCache(cacheKey=${cacheKey})`);
 	}
 
 	private _getOrCreateWorker(): IWebWorkerClient<ILocalFileSearchWorker> {
 		if (!this._worker) {
+			consoleObservableLogger.debug('>>> Entering _getOrCreateWorker()');
 			try {
 				this._worker = this._register(this.webWorkerService.createWorkerClient<ILocalFileSearchWorker>(
 					new WebWorkerDescriptor({
@@ -201,8 +214,10 @@ export class LocalFileSearchWorkerClient extends Disposable implements ISearchRe
 					}
 				});
 			} catch (err) {
+				consoleObservableLogger.error('Exception in _getOrCreateWorker():', (err as Error).message, err);
 				logOnceWebWorkerWarning(err);
 				throw err;
+			consoleObservableLogger.debug('<<< Exiting _getOrCreateWorker()');
 			}
 		}
 		return this._worker;

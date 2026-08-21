@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import type { CancellationToken } from '../../../../../base/common/cancellation.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { Codicon } from '../../../../../base/common/codicons.js';
 import { MarkdownString } from '../../../../../base/common/htmlContent.js';
 import { localize } from '../../../../../nls.js';
@@ -108,6 +109,7 @@ export class RunPlaywrightCodeTool implements IToolImpl {
 			result = await this.playwrightService.invokeFunction(sessionId, params.pageId, `async (page) => { ${params.code} }`, undefined, params.timeoutMs ?? 5_000);
 		} catch (e) {
 			const message = e instanceof Error ? e.message : String(e);
+			consoleObservableLogger.debug(`invoke(invocation=${invocation},_countTokens=<redacted>,_progress=${_progress},_token=<redacted>): message → ${message}`);
 			return errorResult(`Code execution failed: ${message}`);
 		}
 

@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import type * as vscode from 'vscode';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { MarkdownString as BaseMarkdownString, MarkdownStringTrustedOptions } from '../../../../base/common/htmlContent.js';
 import { es5ClassCompat } from './es5ClassCompat.js';
 
@@ -14,6 +15,8 @@ export class MarkdownString implements vscode.MarkdownString {
 
 	static isMarkdownString(thing: unknown): thing is vscode.MarkdownString {
 		if (thing instanceof MarkdownString) {
+			consoleObservableLogger.debug(`>>> Entering isMarkdownString(thing=${thing})`);
+			consoleObservableLogger.debug(`<<< Exiting isMarkdownString(thing=${thing})`);
 			return true;
 		}
 		if (!thing || typeof thing !== 'object') {
@@ -23,10 +26,14 @@ export class MarkdownString implements vscode.MarkdownString {
 	}
 
 	constructor(value?: string, supportThemeIcons: boolean = false) {
+		consoleObservableLogger.debug(`>>> Entering constructor(value=${value},supportThemeIcons=${supportThemeIcons})`);
 		this.#delegate = new BaseMarkdownString(value, { supportThemeIcons });
+		consoleObservableLogger.debug(`<<< Exiting constructor(value=${value},supportThemeIcons=${supportThemeIcons})`);
 	}
 
 	get value(): string {
+		consoleObservableLogger.debug(`>>> Entering value(value=${value})`);
+		consoleObservableLogger.debug(`<<< Exiting value(value=${value})`);
 		return this.#delegate.value;
 	}
 	set value(value: string) {
@@ -34,6 +41,8 @@ export class MarkdownString implements vscode.MarkdownString {
 	}
 
 	get isTrusted(): boolean | MarkdownStringTrustedOptions | undefined {
+		consoleObservableLogger.debug(`>>> Entering isTrusted(value=${value})`);
+		consoleObservableLogger.debug(`<<< Exiting isTrusted(value=${value})`);
 		return this.#delegate.isTrusted;
 	}
 
@@ -42,6 +51,8 @@ export class MarkdownString implements vscode.MarkdownString {
 	}
 
 	get supportThemeIcons(): boolean | undefined {
+		consoleObservableLogger.debug(`>>> Entering supportThemeIcons(value=${value})`);
+		consoleObservableLogger.debug(`<<< Exiting supportThemeIcons(value=${value})`);
 		return this.#delegate.supportThemeIcons;
 	}
 
@@ -50,6 +61,8 @@ export class MarkdownString implements vscode.MarkdownString {
 	}
 
 	get supportHtml(): boolean | undefined {
+		consoleObservableLogger.debug(`>>> Entering supportHtml(value=${value})`);
+		consoleObservableLogger.debug(`<<< Exiting supportHtml(value=${value})`);
 		return this.#delegate.supportHtml;
 	}
 
@@ -58,6 +71,8 @@ export class MarkdownString implements vscode.MarkdownString {
 	}
 
 	get supportAlertSyntax(): boolean | undefined {
+		consoleObservableLogger.debug(`>>> Entering supportAlertSyntax(value=${value})`);
+		consoleObservableLogger.debug(`<<< Exiting supportAlertSyntax(value=${value})`);
 		return this.#delegate.supportAlertSyntax;
 	}
 
@@ -66,6 +81,8 @@ export class MarkdownString implements vscode.MarkdownString {
 	}
 
 	get baseUri(): vscode.Uri | undefined {
+		consoleObservableLogger.debug(`>>> Entering baseUri(value=${value})`);
+		consoleObservableLogger.debug(`<<< Exiting baseUri(value=${value})`);
 		return this.#delegate.baseUri;
 	}
 
@@ -74,17 +91,23 @@ export class MarkdownString implements vscode.MarkdownString {
 	}
 
 	appendText(value: string): vscode.MarkdownString {
+		consoleObservableLogger.debug(`>>> Entering appendText(value=${value})`);
 		this.#delegate.appendText(value);
+		consoleObservableLogger.debug(`<<< Exiting appendText(value=${value})`);
 		return this;
 	}
 
 	appendMarkdown(value: string): vscode.MarkdownString {
+		consoleObservableLogger.debug(`>>> Entering appendMarkdown(value=${value})`);
 		this.#delegate.appendMarkdown(value);
+		consoleObservableLogger.debug(`<<< Exiting appendMarkdown(value=${value})`);
 		return this;
 	}
 
 	appendCodeblock(value: string, language?: string): vscode.MarkdownString {
+		consoleObservableLogger.debug(`>>> Entering appendCodeblock(value=${value},language=${language})`);
 		this.#delegate.appendCodeblock(language ?? '', value);
+		consoleObservableLogger.debug(`<<< Exiting appendCodeblock(value=${value},language=${language})`);
 		return this;
 	}
 }

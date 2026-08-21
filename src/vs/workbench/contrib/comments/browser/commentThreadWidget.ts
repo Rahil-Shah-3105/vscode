@@ -9,6 +9,7 @@ import { Emitter } from '../../../../base/common/event.js';
 import { Disposable, dispose, IDisposable, toDisposable } from '../../../../base/common/lifecycle.js';
 import { URI } from '../../../../base/common/uri.js';
 import * as languages from '../../../../editor/common/languages.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { IMarkdownRendererExtraOptions } from '../../../../platform/markdown/browser/markdownRenderer.js';
 import { IContextKey, IContextKeyService } from '../../../../platform/contextkey/common/contextkey.js';
 import { IInstantiationService } from '../../../../platform/instantiation/common/instantiation.js';
@@ -51,6 +52,8 @@ export class CommentThreadWidget<T extends IRange | ICellRange = IRange> extends
 	private _commentThreadState: languages.CommentThreadState | undefined;
 
 	get commentThread() {
+		consoleObservableLogger.debug('>>> Entering commentThread()');
+		consoleObservableLogger.debug('<<< Exiting commentThread()');
 		return this._commentThread;
 	}
 	constructor(
@@ -94,6 +97,7 @@ export class CommentThreadWidget<T extends IRange | ICellRange = IRange> extends
 		this._header.updateCommentThread(this._commentThread);
 
 		const bodyElement = dom.$('.body');
+		consoleObservableLogger.debug(`constructor(container=${container},_parentEditor=${_parentEditor},_owner=${_owner},_parentResourceUri=${_parentResourceUri},_contextKeyService=${_contextKeyService},_scopedInstantiationService=${_scopedInstantiationService},_commentThread=${_commentThread},_pendingComment=${_pendingComment},_pendingEdits=${_pendingEdits},_markdownOptions=${_markdownOptions},_commentOptions=${_commentOptions},_containerDelegate=${_containerDelegate},commentService=${commentService},configurationService=${configurationService},_keybindingService=${_keybindingService}): bodyElement → ${bodyElement}`);
 		container.appendChild(bodyElement);
 		this._register(toDisposable(() => bodyElement.remove()));
 
@@ -103,6 +107,7 @@ export class CommentThreadWidget<T extends IRange | ICellRange = IRange> extends
 			focusNotifiers: [tracker],
 			focusNextWidget: () => {
 				if (!this._commentReply?.isCommentEditorFocused()) {
+					consoleObservableLogger.debug(`constructor(container=${container},_parentEditor=${_parentEditor},_owner=${_owner},_parentResourceUri=${_parentResourceUri},_contextKeyService=${_contextKeyService},_scopedInstantiationService=${_scopedInstantiationService},_commentThread=${_commentThread},_pendingComment=${_pendingComment},_pendingEdits=${_pendingEdits},_markdownOptions=${_markdownOptions},_commentOptions=${_commentOptions},_containerDelegate=${_containerDelegate},commentService=${commentService},configurationService=${configurationService},_keybindingService=${_keybindingService}): tracker → ${tracker}`);
 					this._commentReply?.expandReplyAreaAndFocusCommentEditor();
 				}
 			},
@@ -138,7 +143,9 @@ export class CommentThreadWidget<T extends IRange | ICellRange = IRange> extends
 		this._commentThreadContextValue.set(_commentThread.contextValue);
 
 		const commentControllerKey = CommentContextKeys.commentControllerContext.bindTo(this._contextKeyService);
+		consoleObservableLogger.debug(`constructor(container=${container},_parentEditor=${_parentEditor},_owner=${_owner},_parentResourceUri=${_parentResourceUri},_contextKeyService=${_contextKeyService},_scopedInstantiationService=${_scopedInstantiationService},_commentThread=${_commentThread},_pendingComment=${_pendingComment},_pendingEdits=${_pendingEdits},_markdownOptions=${_markdownOptions},_commentOptions=${_commentOptions},_containerDelegate=${_containerDelegate},commentService=${commentService},configurationService=${configurationService},_keybindingService=${_keybindingService}): commentControllerKey → ${commentControllerKey}`);
 		const controller = this.commentService.getCommentController(this._owner);
+		consoleObservableLogger.debug(`constructor(container=${container},_parentEditor=${_parentEditor},_owner=${_owner},_parentResourceUri=${_parentResourceUri},_contextKeyService=${_contextKeyService},_scopedInstantiationService=${_scopedInstantiationService},_commentThread=${_commentThread},_pendingComment=${_pendingComment},_pendingEdits=${_pendingEdits},_markdownOptions=${_markdownOptions},_commentOptions=${_commentOptions},_containerDelegate=${_containerDelegate},commentService=${commentService},configurationService=${configurationService},_keybindingService=${_keybindingService}): controller → ${controller}`);
 
 		if (controller?.contextValue) {
 			commentControllerKey.set(controller.contextValue);
@@ -153,9 +160,11 @@ export class CommentThreadWidget<T extends IRange | ICellRange = IRange> extends
 
 	private _setAriaLabel(): void {
 		let ariaLabel = localize('commentLabel', "Comment");
+		consoleObservableLogger.debug(`_setAriaLabel(): ariaLabel → ${ariaLabel}`);
 		let keybinding: string | undefined;
 		const verbose = this.configurationService.getValue(AccessibilityVerbositySettingId.Comments);
 		if (verbose) {
+			consoleObservableLogger.debug('>>> Entering _setAriaLabel()');
 			keybinding = this._keybindingService.lookupKeybinding(AccessibilityCommandId.OpenAccessibilityHelp, this._contextKeyService)?.getLabel() ?? undefined;
 		}
 		if (keybinding) {
@@ -167,16 +176,21 @@ export class CommentThreadWidget<T extends IRange | ICellRange = IRange> extends
 	}
 
 	private updateCurrentThread(hasMouse: boolean, hasFocus: boolean) {
+		consoleObservableLogger.debug(`>>> Entering updateCurrentThread(hasMouse=${hasMouse},hasFocus=${hasFocus})`);
 		if (hasMouse || hasFocus) {
 			this.commentService.setCurrentCommentThread(this.commentThread);
 		} else {
 			this.commentService.setCurrentCommentThread(undefined);
+			consoleObservableLogger.debug(`<<< Exiting updateCurrentThread(hasMouse=${hasMouse},hasFocus=${hasFocus})`);
 		}
 	}
 
 	private currentThreadListeners() {
+		consoleObservableLogger.debug('>>> Entering currentThreadListeners()');
 		let hasMouse = false;
 		let hasFocus = false;
+		consoleObservableLogger.debug(`currentThreadListeners(): hasMouse → ${hasMouse}`);
+		consoleObservableLogger.debug(`currentThreadListeners(): hasFocus → ${hasFocus}`);
 		this._register(dom.addDisposableListener(this.container, dom.EventType.MOUSE_ENTER, (e) => {
 			if (e.relatedTarget === this.container) {
 				hasMouse = true;
@@ -197,17 +211,23 @@ export class CommentThreadWidget<T extends IRange | ICellRange = IRange> extends
 			hasFocus = false;
 			this.updateCurrentThread(hasMouse, hasFocus);
 		}, true));
+		consoleObservableLogger.debug('<<< Exiting currentThreadListeners()');
 	}
 
 	async updateCommentThread(commentThread: languages.CommentThread<T>) {
+		consoleObservableLogger.debug(`>>> Entering updateCommentThread(commentThread=${commentThread})`);
 		const shouldCollapse = (this._commentThread.collapsibleState === languages.CommentThreadCollapsibleState.Expanded) && (this._commentThreadState === languages.CommentThreadState.Unresolved)
 			&& (commentThread.state === languages.CommentThreadState.Resolved);
 		this._commentThreadState = commentThread.state;
+		consoleObservableLogger.debug(`updateCommentThread(commentThread=${commentThread}): shouldCollapse → ${shouldCollapse}`);
+		consoleObservableLogger.debug(`updateCommentThread(commentThread=${commentThread}): this._commentThreadState → ${this._commentThreadState}`);
 		this._commentThread = commentThread;
 		dispose(this._commentThreadDisposables);
 		this._commentThreadDisposables = [];
+		consoleObservableLogger.debug(`updateCommentThread(commentThread=${commentThread}): this._commentThread → ${this._commentThread}`);
 		this._bindCommentThreadListeners();
 
+		consoleObservableLogger.debug(`updateCommentThread(commentThread=${commentThread}): this._commentThreadDisposables → ${this._commentThreadDisposables}`);
 		await this._body.updateCommentThread(commentThread, this._commentReply?.isCommentEditorFocused() ?? false);
 		this._threadIsEmpty.set(!this._body.length);
 		this._header.updateCommentThread(commentThread);
@@ -221,12 +241,15 @@ export class CommentThreadWidget<T extends IRange | ICellRange = IRange> extends
 
 		if (shouldCollapse && this.configurationService.getValue<ICommentsConfiguration>(COMMENTS_SECTION).collapseOnResolve) {
 			this.collapse();
+			consoleObservableLogger.debug(`<<< Exiting updateCommentThread(commentThread=${commentThread})`);
 		}
 	}
 
 	async display(lineHeight: number, focus: boolean) {
+		consoleObservableLogger.debug(`>>> Entering display(lineHeight=${lineHeight},focus=${focus})`);
 		const headHeight = Math.max(23, Math.ceil(lineHeight * 1.2)); // 23 is the value of `Math.ceil(lineHeight * 1.2)` with the default editor font size
 		this._header.updateHeight(headHeight);
+		consoleObservableLogger.debug(`display(lineHeight=${lineHeight},focus=${focus}): headHeight → ${headHeight}`);
 
 		await this._body.display();
 
@@ -247,20 +270,26 @@ export class CommentThreadWidget<T extends IRange | ICellRange = IRange> extends
 		}
 
 		this._bindCommentThreadListeners();
+		consoleObservableLogger.debug(`<<< Exiting display(lineHeight=${lineHeight},focus=${focus})`);
 	}
 
 	private _refresh(dimension: dom.Dimension) {
+		consoleObservableLogger.debug(`>>> Entering _refresh(dimension=${dimension})`);
 		this._body.layout();
 		this._onDidResize.fire(dimension);
+		consoleObservableLogger.debug(`<<< Exiting _refresh(dimension=${dimension})`);
 	}
 
 	override dispose() {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		super.dispose();
 		dispose(this._commentThreadDisposables);
 		this.updateCurrentThread(false, false);
+		consoleObservableLogger.debug('<<< Exiting dispose()');
 	}
 
 	private _bindCommentThreadListeners() {
+		consoleObservableLogger.debug('>>> Entering _bindCommentThreadListeners()');
 		this._commentThreadDisposables.push(this._commentThread.onDidChangeCanReply(() => {
 			if (this._commentReply) {
 				this._commentReply.updateCanReply();
@@ -277,10 +306,12 @@ export class CommentThreadWidget<T extends IRange | ICellRange = IRange> extends
 
 		this._commentThreadDisposables.push(this._commentThread.onDidChangeLabel(_ => {
 			this._header.createThreadLabel();
+			consoleObservableLogger.debug('<<< Exiting _bindCommentThreadListeners()');
 		}));
 	}
 
 	private _createCommentForm(focus: boolean) {
+		consoleObservableLogger.debug(`>>> Entering _createCommentForm(focus=${focus})`);
 		this._commentReply = this._scopedInstantiationService.createInstance(
 			CommentReply,
 			this._owner,
@@ -298,9 +329,11 @@ export class CommentThreadWidget<T extends IRange | ICellRange = IRange> extends
 		);
 
 		this._register(this._commentReply);
+		consoleObservableLogger.debug(`<<< Exiting _createCommentForm(focus=${focus})`);
 	}
 
 	private _createAdditionalActions() {
+		consoleObservableLogger.debug('>>> Entering _createAdditionalActions()');
 		this._additionalActions = this._scopedInstantiationService.createInstance(
 			CommentThreadAdditionalActions,
 			this._body.container,
@@ -311,18 +344,25 @@ export class CommentThreadWidget<T extends IRange | ICellRange = IRange> extends
 		);
 
 		this._register(this._additionalActions);
+		consoleObservableLogger.debug('<<< Exiting _createAdditionalActions()');
 	}
 
 	getCommentCoords(commentUniqueId: number) {
+		consoleObservableLogger.debug(`>>> Entering getCommentCoords(commentUniqueId=${commentUniqueId})`);
+		consoleObservableLogger.debug(`<<< Exiting getCommentCoords(commentUniqueId=${commentUniqueId})`);
 		return this._body.getCommentCoords(commentUniqueId);
 	}
 
 	getPendingEdits(): { [key: number]: languages.PendingComment } {
+		consoleObservableLogger.debug('>>> Entering getPendingEdits()');
+		consoleObservableLogger.debug('<<< Exiting getPendingEdits()');
 		return this._body.getPendingEdits();
 	}
 
 	getPendingComment(): languages.PendingComment | undefined {
 		if (this._commentReply) {
+			consoleObservableLogger.debug('>>> Entering getPendingComment()');
+		consoleObservableLogger.debug('<<< Exiting getPendingComment()');
 			return this._commentReply.getPendingComment();
 		}
 
@@ -330,56 +370,76 @@ export class CommentThreadWidget<T extends IRange | ICellRange = IRange> extends
 	}
 
 	setPendingComment(pending: languages.PendingComment) {
+		consoleObservableLogger.debug(`>>> Entering setPendingComment(pending=${pending})`);
 		this._pendingComment = pending;
 		this._commentReply?.setPendingComment(pending);
+		consoleObservableLogger.debug(`setPendingComment(pending=${pending}): this._pendingComment → ${this._pendingComment}`);
 	}
 
 	getDimensions() {
+		consoleObservableLogger.debug('>>> Entering getDimensions()');
+		consoleObservableLogger.debug('<<< Exiting getDimensions()');
 		return this._body.getDimensions();
 	}
 
 	layout(widthInPixel?: number) {
+		consoleObservableLogger.debug(`>>> Entering layout(widthInPixel=${widthInPixel})`);
 		this._body.layout(widthInPixel);
 
 		if (widthInPixel !== undefined) {
 			this._commentReply?.layout(widthInPixel);
+			consoleObservableLogger.debug(`<<< Exiting layout(widthInPixel=${widthInPixel})`);
 		}
 	}
 
 	ensureFocusIntoNewEditingComment() {
+		consoleObservableLogger.debug('>>> Entering ensureFocusIntoNewEditingComment()');
 		this._body.ensureFocusIntoNewEditingComment();
+		consoleObservableLogger.debug('<<< Exiting ensureFocusIntoNewEditingComment()');
 	}
 
 	focusCommentEditor() {
+		consoleObservableLogger.debug('>>> Entering focusCommentEditor()');
 		this._commentReply?.expandReplyAreaAndFocusCommentEditor();
+		consoleObservableLogger.debug('<<< Exiting focusCommentEditor()');
 	}
 
 	focus(commentUniqueId: number | undefined) {
+		consoleObservableLogger.debug(`>>> Entering focus(commentUniqueId=${commentUniqueId})`);
 		this._body.focus(commentUniqueId);
+		consoleObservableLogger.debug(`<<< Exiting focus(commentUniqueId=${commentUniqueId})`);
 	}
 
 	async submitComment() {
+		consoleObservableLogger.debug('>>> Entering submitComment()');
 		const activeComment = this._body.activeComment;
 		if (activeComment) {
 			return activeComment.submitComment();
 		} else if ((this._commentReply?.getPendingComment()?.body.length ?? 0) > 0) {
+			consoleObservableLogger.debug('<<< Exiting submitComment()');
 			return this._commentReply?.submitComment();
 		}
 	}
 
 	async collapse() {
+		consoleObservableLogger.debug('>>> Entering collapse()');
 		if ((await this._containerDelegate.collapse()) && Range.isIRange(this.commentThread.range) && isCodeEditor(this._parentEditor)) {
 			this._parentEditor.setSelection(this.commentThread.range);
+		consoleObservableLogger.debug('<<< Exiting collapse()');
 		}
 
 	}
 
 	applyTheme(fontInfo: FontInfo) {
+		consoleObservableLogger.debug(`>>> Entering applyTheme(fontInfo=${fontInfo})`);
 		const fontFamilyVar = '--comment-thread-editor-font-family';
 		const fontWeightVar = '--comment-thread-editor-font-weight';
+		consoleObservableLogger.debug(`applyTheme(fontInfo=${fontInfo}): fontFamilyVar → ${fontFamilyVar}`);
+		consoleObservableLogger.debug(`applyTheme(fontInfo=${fontInfo}): fontWeightVar → ${fontWeightVar}`);
 		this.container?.style.setProperty(fontFamilyVar, fontInfo.fontFamily);
 		this.container?.style.setProperty(fontWeightVar, fontInfo.fontWeight);
 
 		this._commentReply?.setCommentEditorDecorations();
+		consoleObservableLogger.debug(`<<< Exiting applyTheme(fontInfo=${fontInfo})`);
 	}
 }

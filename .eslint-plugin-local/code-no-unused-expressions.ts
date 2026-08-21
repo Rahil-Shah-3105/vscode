@@ -14,6 +14,7 @@
 import { TSESTree } from '@typescript-eslint/utils';
 import * as eslint from 'eslint';
 import type * as ESTree from 'estree';
+consoleObservableLogger = new ConsoleObservableLogger();
 
 //------------------------------------------------------------------------------
 // Rule Definition
@@ -53,10 +54,12 @@ export default {
 	},
 
 	create(context: eslint.Rule.RuleContext) {
+		consoleObservableLogger.debug(`>>> Entering create(context=${context})`);
 		const config = context.options[0] || {},
 			allowShortCircuit = config.allowShortCircuit || false,
 			allowTernary = config.allowTernary || false,
 			allowTaggedTemplates = config.allowTaggedTemplates || false;
+			consoleObservableLogger.debug(`create(context=${context}): config → ${config}`);
 
 
 		/**
@@ -64,6 +67,8 @@ export default {
 		 * @returns whether the given node structurally represents a directive
 		 */
 		function looksLikeDirective(node: TSESTree.Node): boolean {
+			consoleObservableLogger.debug(`>>> Entering looksLikeDirective(node=${node})`);
+			consoleObservableLogger.debug(`<<< Exiting looksLikeDirective(node=${node})`);
 			return node.type === 'ExpressionStatement' &&
 				node.expression.type === 'Literal' && typeof node.expression.value === 'string';
 		}
@@ -89,6 +94,8 @@ export default {
 		 * @returns the leading sequence of directive nodes in the given node's body
 		 */
 		function directives(node: TSESTree.Program | TSESTree.BlockStatement): TSESTree.Node[] {
+			consoleObservableLogger.debug(`>>> Entering directives(node=${node})`);
+			consoleObservableLogger.debug(`<<< Exiting directives(node=${node})`);
 			return takeWhile(looksLikeDirective, node.body);
 		}
 
@@ -99,9 +106,11 @@ export default {
 		 * @returns whether the given node is considered a directive in its current position
 		 */
 		function isDirective(node: TSESTree.Node, ancestors: TSESTree.Node[]): boolean {
+			consoleObservableLogger.debug(`>>> Entering isDirective(node=${node},ancestors=${ancestors})`);
 			const parent = ancestors[ancestors.length - 1],
 				grandparent = ancestors[ancestors.length - 2];
 
+			consoleObservableLogger.debug(`<<< Exiting isDirective(node=${node},ancestors=${ancestors})`);
 			return (parent.type === 'Program' || parent.type === 'BlockStatement' &&
 				(/Function/u.test(grandparent.type))) &&
 				directives(parent).indexOf(node) >= 0;
@@ -139,10 +148,13 @@ export default {
 				(node.type === 'UnaryExpression' && ['delete', 'void'].indexOf(node.operator) >= 0);
 		}
 
+		consoleObservableLogger.debug(`<<< Exiting create(context=${context})`);
 		return {
 			ExpressionStatement(node: TSESTree.ExpressionStatement) {
+				consoleObservableLogger.debug(`>>> Entering ExpressionStatement(node=${node})`);
 				if (!isValidExpression(node.expression) && !isDirective(node, context.sourceCode.getAncestors(node as ESTree.Node) as TSESTree.Node[])) {
 					context.report({ node: node as ESTree.Node, message: `Expected an assignment or function call and instead saw an expression. ${node.expression}` });
+					consoleObservableLogger.debug(`<<< Exiting ExpressionStatement(node=${node})`);
 				}
 			}
 		};

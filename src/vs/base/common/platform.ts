@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import * as nls from '../../nls.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 
 export const LANGUAGE_DEFAULT = 'en';
 
@@ -127,6 +128,7 @@ export function PlatformToString(platform: Platform): PlatformName {
 		case Platform.Mac: return 'Mac';
 		case Platform.Linux: return 'Linux';
 		case Platform.Windows: return 'Windows';
+		consoleObservableLogger.debug(`<<< Exiting PlatformToString(platform=${platform})`);
 	}
 }
 
@@ -168,11 +170,15 @@ export const language = _language;
 export namespace Language {
 
 	export function value(): string {
+		consoleObservableLogger.debug('>>> Entering value()');
+		consoleObservableLogger.debug('<<< Exiting value()');
 		return language;
 	}
 
 	export function isDefaultVariant(): boolean {
 		if (language.length === 2) {
+			consoleObservableLogger.debug('>>> Entering isDefaultVariant()');
+			consoleObservableLogger.debug('<<< Exiting isDefaultVariant()');
 			return language === 'en';
 		} else if (language.length >= 3) {
 			return language[0] === 'e' && language[1] === 'n' && language[2] === '-';
@@ -182,6 +188,8 @@ export namespace Language {
 	}
 
 	export function isDefault(): boolean {
+		consoleObservableLogger.debug('>>> Entering isDefault()');
+		consoleObservableLogger.debug('<<< Exiting isDefault()');
 		return language === 'en';
 	}
 }
@@ -259,11 +267,14 @@ let _isLittleEndian = true;
 let _isLittleEndianComputed = false;
 export function isLittleEndian(): boolean {
 	if (!_isLittleEndianComputed) {
+		consoleObservableLogger.debug('>>> Entering isLittleEndian()');
 		_isLittleEndianComputed = true;
 		const test = new Uint8Array(2);
 		test[0] = 1;
+		consoleObservableLogger.debug(`isLittleEndian(): test → ${test}`);
 		test[1] = 2;
 		const view = new Uint16Array(test.buffer);
+		consoleObservableLogger.debug(`isLittleEndian(): view → ${view}`);
 		_isLittleEndian = (view[0] === (2 << 8) + 1);
 	}
 	return _isLittleEndian;
@@ -277,5 +288,7 @@ export const isAndroid = !!(userAgent && userAgent.indexOf('Android') >= 0);
 export const hasElectronUserAgent = !!(userAgent && userAgent.indexOf('Electron') >= 0);
 
 export function isTahoeOrNewer(osVersion: string): boolean {
+	consoleObservableLogger.debug(`>>> Entering isTahoeOrNewer(osVersion=${osVersion})`);
+	consoleObservableLogger.debug(`<<< Exiting isTahoeOrNewer(osVersion=${osVersion})`);
 	return parseFloat(osVersion) >= 25;
 }

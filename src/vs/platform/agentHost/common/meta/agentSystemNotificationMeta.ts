@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -24,6 +25,8 @@ export interface IAgentSystemNotificationMeta {
 export function readAgentSystemNotificationMeta(source: IHasSystemNotificationMeta): IAgentSystemNotificationMeta {
 	const meta = source._meta;
 	if (!meta) {
+		consoleObservableLogger.debug(`>>> Entering readAgentSystemNotificationMeta(source=${source})`);
+	consoleObservableLogger.debug(`<<< Exiting readAgentSystemNotificationMeta(source=${source})`);
 		return {};
 	}
 	return {
@@ -34,5 +37,7 @@ export function readAgentSystemNotificationMeta(source: IHasSystemNotificationMe
 
 /** Serializes Agent Host system-notification metadata for the open protocol bag. */
 export function toAgentSystemNotificationMeta(meta: IAgentSystemNotificationMeta): Record<string, unknown> {
+	consoleObservableLogger.debug(`>>> Entering toAgentSystemNotificationMeta(meta=${meta})`);
+	consoleObservableLogger.debug(`<<< Exiting toAgentSystemNotificationMeta(meta=${meta})`);
 	return { ...meta };
 }

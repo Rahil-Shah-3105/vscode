@@ -42,7 +42,9 @@ export class McpGatewayService extends Disposable implements IMcpGatewayService 
 		@ILoggerService loggerService: ILoggerService,
 	) {
 		super();
+		_logger.debug(`>>> Entering constructor(loggerService=${loggerService})`);
 		this._logger = this._register(loggerService.createLogger('mcpGateway', { name: 'MCP Gateway', logLevel: 'always' }));
+		_logger.debug(`<<< Exiting constructor(loggerService=${loggerService})`);
 		this._logger.info('[McpGatewayService] Initialized');
 	}
 
@@ -51,6 +53,8 @@ export class McpGatewayService extends Disposable implements IMcpGatewayService 
 		await this._ensureServer();
 
 		if (this._port === undefined) {
+			_logger.debug(`>>> Entering createGateway(clientId=${clientId},toolInvoker=${toolInvoker})`);
+			_logger.debug(`<<< Exiting createGateway(clientId=${clientId},toolInvoker=${toolInvoker})`);
 			throw new Error('[McpGatewayService] Server failed to start, port is undefined');
 		}
 
@@ -112,6 +116,8 @@ export class McpGatewayService extends Disposable implements IMcpGatewayService 
 	): void {
 		// Bail out if the gateway has been disposed
 		if (!this._gatewayRoutes.has(gatewayId)) {
+			_logger.debug(`>>> Entering _refreshGatewayServers(gatewayId=${gatewayId},newDescriptors=${newDescriptors},toolInvoker=${toolInvoker},routeIds=${routeIds},serverRouteMap=${serverRouteMap},onDidChangeServers=${onDidChangeServers})`);
+			_logger.debug(`<<< Exiting _refreshGatewayServers(gatewayId=${gatewayId},newDescriptors=${newDescriptors},toolInvoker=${toolInvoker},routeIds=${routeIds},serverRouteMap=${serverRouteMap},onDidChangeServers=${onDidChangeServers})`);
 			return;
 		}
 
@@ -141,6 +147,7 @@ export class McpGatewayService extends Disposable implements IMcpGatewayService 
 			const route = routeId ? this._routes.get(routeId) : undefined;
 			if (route && route.label !== descriptor.label) {
 				route.label = descriptor.label;
+				_logger.debug(`_refreshGatewayServers(gatewayId=${gatewayId},newDescriptors=${newDescriptors},toolInvoker=${toolInvoker},routeIds=${routeIds},serverRouteMap=${serverRouteMap},onDidChangeServers=${onDidChangeServers}): route.label → ${route.label}`);
 			}
 		}
 
@@ -151,15 +158,19 @@ export class McpGatewayService extends Disposable implements IMcpGatewayService 
 
 	private _cleanupGateway(gatewayId: string): void {
 		const routeIds = this._gatewayRoutes.get(gatewayId);
+		_logger.debug(`_cleanupGateway(gatewayId=${gatewayId}): routeIds → ${routeIds}`);
 		if (routeIds) {
+			_logger.debug(`>>> Entering _cleanupGateway(gatewayId=${gatewayId})`); const _start = Date.now();
 			for (const routeId of routeIds) {
 				this._disposeRoute(routeId);
+			_logger.debug(`<<< Exiting _cleanupGateway(gatewayId=${gatewayId})`);
 			}
 		}
 		this._gatewayRoutes.delete(gatewayId);
 		this._gatewayServerRoutes.delete(gatewayId);
 		this._gatewayToClient.delete(gatewayId);
 		this._gatewayDisposables.get(gatewayId)?.dispose();
+		_logger.info(`_cleanupGateway(gatewayId=${gatewayId}): API call took ${Date.now() - _start} ms`);
 		this._gatewayDisposables.delete(gatewayId);
 	}
 
@@ -171,6 +182,7 @@ export class McpGatewayService extends Disposable implements IMcpGatewayService 
 		routeIds: Set<string>,
 		serverRouteMap: Map<string, string>,
 	): IMcpGatewayServerInfo {
+		_logger.debug(`>>> Entering _createRouteForServer(gatewayId=${gatewayId},serverId=${serverId},label=${label},toolInvoker=${toolInvoker},routeIds=${routeIds},serverRouteMap=${serverRouteMap})`);
 		const routeId = generateUuid();
 
 		// Create a single-server invoker that delegates to the aggregating invoker
@@ -192,12 +204,15 @@ export class McpGatewayService extends Disposable implements IMcpGatewayService 
 		const address = URI.parse(`http://127.0.0.1:${this._port}/gateway/${routeId}`);
 		this._logger.info(`[McpGatewayService] Created route ${routeId} for server '${label}' (${serverId}) at ${address}`);
 
+		_logger.debug(`<<< Exiting _createRouteForServer(gatewayId=${gatewayId},serverId=${serverId},label=${label},toolInvoker=${toolInvoker},routeIds=${routeIds},serverRouteMap=${serverRouteMap})`);
 		return { label, address };
 	}
 
 	private _getGatewayServers(gatewayId: string): IMcpGatewayServerInfo[] {
 		const serverRouteMap = this._gatewayServerRoutes.get(gatewayId);
+		_logger.debug(`_getGatewayServers(gatewayId=${gatewayId}): serverRouteMap → ${serverRouteMap}`);
 		if (!serverRouteMap) {
+			_logger.debug(`>>> Entering _getGatewayServers(gatewayId=${gatewayId})`);
 			return [];
 		}
 		const servers: IMcpGatewayServerInfo[] = [];
@@ -216,15 +231,19 @@ export class McpGatewayService extends Disposable implements IMcpGatewayService 
 	private _disposeRoute(routeId: string): void {
 		const route = this._routes.get(routeId);
 		if (route) {
+			_logger.debug(`>>> Entering _disposeRoute(routeId=${routeId})`);
 			route.dispose();
 			this._routes.delete(routeId);
 			this._logger.info(`[McpGatewayService] Disposed route: ${routeId}`);
+			_logger.debug(`<<< Exiting _disposeRoute(routeId=${routeId})`);
 		}
 	}
 
 	async disposeGateway(gatewayId: string): Promise<void> {
 		if (!this._gatewayRoutes.has(gatewayId)) {
+			_logger.debug(`>>> Entering disposeGateway(gatewayId=${gatewayId})`);
 			this._logger.warn(`[McpGatewayService] Attempted to dispose unknown gateway: ${gatewayId}`);
+			_logger.debug(`<<< Exiting disposeGateway(gatewayId=${gatewayId})`);
 			return;
 		}
 
@@ -241,8 +260,10 @@ export class McpGatewayService extends Disposable implements IMcpGatewayService 
 		const gatewaysToDispose: string[] = [];
 
 		for (const [gatewayId, ownerClientId] of this._gatewayToClient) {
+			_logger.debug(`>>> Entering disposeGatewaysForClient(clientId=${clientId})`);
 			if (ownerClientId === clientId) {
 				gatewaysToDispose.push(gatewayId);
+			_logger.debug(`<<< Exiting disposeGatewaysForClient(clientId=${clientId})`);
 			}
 		}
 
@@ -262,6 +283,7 @@ export class McpGatewayService extends Disposable implements IMcpGatewayService 
 
 	private async _ensureServer(): Promise<void> {
 		if (this._server?.listening) {
+			_logger.debug('>>> Entering _ensureServer()');
 			return;
 		}
 
@@ -275,12 +297,15 @@ export class McpGatewayService extends Disposable implements IMcpGatewayService 
 			await this._serverStartPromise;
 		} finally {
 			this._serverStartPromise = undefined;
+			_logger.debug(`_ensureServer(): this._serverStartPromise → ${this._serverStartPromise}`);
 		}
 	}
 
 	private async _startServer(): Promise<void> {
+		_logger.debug('>>> Entering _startServer()');
 		const { createServer } = await import('http'); // Lazy due to https://github.com/nodejs/node/issues/59686
 		const deferredPromise = new DeferredPromise<void>();
+		_logger.debug(`_startServer(): deferredPromise → ${deferredPromise}`);
 
 		this._server = createServer((req, res) => {
 			this._handleRequest(req, res);
@@ -290,13 +315,16 @@ export class McpGatewayService extends Disposable implements IMcpGatewayService 
 			deferredPromise.error(new Error('[McpGatewayService] Timeout waiting for server to start'));
 		}, 5000);
 
+		_logger.debug(`_startServer(): portTimeout → ${portTimeout}`);
 		this._server.on('listening', () => {
 			const address = this._server!.address();
+			_logger.debug(`_startServer(): address → ${address}`);
 			if (typeof address === 'string') {
 				this._port = parseInt(address);
 			} else if (address instanceof Object) {
 				this._port = address.port;
 			} else {
+				_logger.debug(`_startServer(): this._port → ${this._port}`);
 				clearTimeout(portTimeout);
 				deferredPromise.error(new Error('[McpGatewayService] Unable to determine port'));
 				return;
@@ -322,11 +350,13 @@ export class McpGatewayService extends Disposable implements IMcpGatewayService 
 		// Use dynamic port assignment (port 0)
 		this._server.listen(0, '127.0.0.1');
 
+		_logger.debug('<<< Exiting _startServer()');
 		return deferredPromise.p;
 	}
 
 	private _stopServer(): void {
 		if (!this._server) {
+			_logger.debug('>>> Entering _stopServer()');
 			return;
 		}
 
@@ -342,6 +372,7 @@ export class McpGatewayService extends Disposable implements IMcpGatewayService 
 
 		this._server = undefined;
 		this._port = undefined;
+		_logger.debug(`_stopServer(): this._port → ${this._port}`);
 	}
 
 	private _handleRequest(req: http.IncomingMessage, res: http.ServerResponse): void {
@@ -352,12 +383,14 @@ export class McpGatewayService extends Disposable implements IMcpGatewayService 
 
 		// Expected path: /gateway/{routeId}
 		if (pathParts.length >= 2 && pathParts[0] === 'gateway') {
+			_logger.debug(`>>> Entering _handleRequest(req=${req},res=${res})`);
 			const routeId = pathParts[1];
 			const route = this._routes.get(routeId);
 
 			if (route) {
 				route.handleRequest(req, res);
 				return;
+			_logger.debug(`<<< Exiting _handleRequest(req=${req},res=${res})`);
 			}
 		}
 
@@ -371,6 +404,8 @@ export class McpGatewayService extends Disposable implements IMcpGatewayService 
 		this._logger.info(`[McpGatewayService] Disposing service (routes: ${this._routes.size})`);
 		this._stopServer();
 		for (const route of this._routes.values()) {
+			_logger.debug('>>> Entering dispose()');
+			_logger.debug('<<< Exiting dispose()');
 			route.dispose();
 		}
 		this._routes.clear();
@@ -406,7 +441,9 @@ class McpGatewayRoute extends Disposable {
 		this._logger.debug(`[McpGateway][route ${this.routeId}] ${req.method} request (sessions: ${this._sessions.size})`);
 
 		if (req.method === 'POST') {
+			_logger.debug(`>>> Entering handleRequest(req=${req},res=${res})`);
 			void this._handlePost(req, res);
+			_logger.debug(`<<< Exiting handleRequest(req=${req},res=${res})`);
 			return;
 		}
 
@@ -435,11 +472,14 @@ class McpGatewayRoute extends Disposable {
 	private _handleDelete(req: http.IncomingMessage, res: http.ServerResponse): void {
 		const sessionId = this._getSessionId(req);
 		if (!sessionId) {
+			_logger.debug(`>>> Entering _handleDelete(req=${req},res=${res})`);
 			this._respondHttpError(res, 400, 'Missing Mcp-Session-Id header');
+			_logger.debug(`<<< Exiting _handleDelete(req=${req},res=${res})`);
 			return;
 		}
 
 		const session = this._sessions.get(sessionId);
+		_logger.debug(`_handleDelete(req=${req},res=${res}): session → ${session}`);
 		if (!session) {
 			this._respondHttpError(res, 404, 'Session not found');
 			return;
@@ -455,7 +495,9 @@ class McpGatewayRoute extends Disposable {
 	private _handleGet(req: http.IncomingMessage, res: http.ServerResponse): void {
 		const sessionId = this._getSessionId(req);
 		if (!sessionId) {
+			_logger.debug(`>>> Entering _handleGet(req=${req},res=${res})`);
 			this._respondHttpError(res, 400, 'Missing Mcp-Session-Id header');
+			_logger.debug(`<<< Exiting _handleGet(req=${req},res=${res})`);
 			return;
 		}
 
@@ -472,7 +514,9 @@ class McpGatewayRoute extends Disposable {
 	private async _handlePost(req: http.IncomingMessage, res: http.ServerResponse): Promise<void> {
 		const body = await this._readRequestBody(req);
 		if (body === undefined) {
+			_logger.debug(`>>> Entering _handlePost(req=${req},res=${res})`);
 			this._respondHttpError(res, 413, 'Payload too large');
+			_logger.debug(`<<< Exiting _handlePost(req=${req},res=${res})`);
 			return;
 		}
 
@@ -546,14 +590,18 @@ class McpGatewayRoute extends Disposable {
 	}
 
 	private _respondHttpError(res: http.ServerResponse, statusCode: number, error: string): void {
+		_logger.debug(`>>> Entering _respondHttpError(res=${res},statusCode=${statusCode},error=${error})`);
 		this._logger.debug(`[McpGateway][route ${this.routeId}] HTTP error response: ${statusCode} ${error}`);
 		res.writeHead(statusCode, { 'Content-Type': 'application/json' });
 		res.end(JSON.stringify({ jsonrpc: '2.0', error: { code: statusCode, message: error } } satisfies JsonRpcMessage));
+		_logger.debug(`<<< Exiting _respondHttpError(res=${res},statusCode=${statusCode},error=${error})`);
 	}
 
 	private _getSessionId(req: http.IncomingMessage): string | undefined {
 		const value = req.headers[McpGatewayRoute.SessionHeaderName];
 		if (Array.isArray(value)) {
+			_logger.debug(`>>> Entering _getSessionId(req=${req})`);
+		_logger.debug(`<<< Exiting _getSessionId(req=${req})`);
 			return value[0];
 		}
 
@@ -566,12 +614,16 @@ class McpGatewayRoute extends Disposable {
 		const maxBytes = 1024 * 1024;
 
 		for await (const chunk of req) {
+			_logger.debug(`>>> Entering _readRequestBody(req=${req})`);
 			const asBuffer = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk);
+			_logger.debug(`>>> Entering await(req=${req})`);
 			size += asBuffer.byteLength;
 			if (size > maxBytes) {
 				return undefined;
 			}
 			chunks.push(asBuffer);
+			_logger.debug(`<<< Exiting _readRequestBody(req=${req})`);
+			_logger.debug(`<<< Exiting await(req=${req})`);
 		}
 
 		return Buffer.concat(chunks).toString('utf8');

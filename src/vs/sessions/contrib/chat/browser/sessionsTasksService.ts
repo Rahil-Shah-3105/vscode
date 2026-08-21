@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -224,24 +225,34 @@ export class SessionsTasksService extends Disposable implements ISessionsTasksSe
 
 	getSessionTasks(session: ISession): IObservable<readonly ISessionTaskWithTarget[]> {
 		const folder = this._getSessionFolder(session);
+		consoleObservableLogger.debug(`getSessionTasks(session=${session}): folder → ${folder}`);
 		this._ensureFileWatch(folder);
 		// Trigger initial read only when the folder changes; the file watcher handles subsequent updates
 		if (!isEqual(this._lastRefreshedFolder, folder)) {
+			consoleObservableLogger.debug(`>>> Entering getSessionTasks(session=${session})`);
 			this._lastRefreshedFolder = folder;
 			this._refreshSessionTasks(folder);
+			consoleObservableLogger.debug(`<<< Exiting getSessionTasks(session=${session})`);
+			consoleObservableLogger.debug(`getSessionTasks(session=${session}): this._lastRefreshedFolder → ${this._lastRefreshedFolder}`);
 		}
 		return this._sessionTasks;
 	}
 
 	async getSessionTasksOnce(session: ISession): Promise<readonly ISessionTaskWithTarget[]> {
+		consoleObservableLogger.debug(`>>> Entering getSessionTasksOnce(session=${session})`);
+		consoleObservableLogger.debug(`<<< Exiting getSessionTasksOnce(session=${session})`);
 		return this._readTasksFromBothTargets(session, t => !!t.inAgents);
 	}
 
 	async getAllTasks(session: ISession): Promise<readonly ISessionTaskWithTarget[]> {
+		consoleObservableLogger.debug(`>>> Entering getAllTasks(session=${session})`);
+		consoleObservableLogger.debug(`<<< Exiting getAllTasks(session=${session})`);
 		return this._readTasksFromBothTargets(session, () => true);
 	}
 
 	async getNonSessionTasks(session: ISession): Promise<readonly INonSessionTaskEntry[]> {
+		consoleObservableLogger.debug(`>>> Entering getNonSessionTasks(session=${session})`);
+		consoleObservableLogger.debug(`<<< Exiting getNonSessionTasks(session=${session})`);
 		return this._readTasksFromBothTargets(session, t => !t.inAgents);
 	}
 
@@ -255,10 +266,12 @@ export class SessionsTasksService extends Disposable implements ISessionsTasksSe
 		const targets: TaskStorageTarget[] = ['workspace', 'user'];
 		for (const target of targets) {
 			const uri = this._getTasksJsonUri(session, target);
+			consoleObservableLogger.debug(`_readTasksFromBothTargets(session=${session},predicate=${predicate}): uri → ${uri}`);
 			if (!uri) {
 				continue;
 			}
 			const json = await this._readTasksJson(uri);
+			consoleObservableLogger.debug(`_readTasksFromBothTargets(session=${session},predicate=${predicate}): json → ${json}`);
 			for (const task of json.tasks ?? []) {
 				if (predicate(task) && this._isSupportedTask(task)) {
 					result.push({ task, target });
@@ -270,11 +283,15 @@ export class SessionsTasksService extends Disposable implements ISessionsTasksSe
 
 	async addTaskToSessions(task: ITaskEntry, session: ISession, target: TaskStorageTarget, options?: ITaskRunOptions): Promise<void> {
 		const tasksJsonUri = this._getTasksJsonUri(session, target);
+		consoleObservableLogger.debug(`addTaskToSessions(task=${task},session=${session},target=${target},options=${options}): tasksJsonUri → ${tasksJsonUri}`);
 		if (!tasksJsonUri) {
+			consoleObservableLogger.debug(`>>> Entering addTaskToSessions(task=${task},session=${session},target=${target},options=${options})`);
+			consoleObservableLogger.debug(`<<< Exiting addTaskToSessions(task=${task},session=${session},target=${target},options=${options})`);
 			return;
 		}
 
 		const tasksJson = await this._readTasksJson(tasksJsonUri);
+		consoleObservableLogger.debug(`addTaskToSessions(task=${task},session=${session},target=${target},options=${options}): tasksJson → ${tasksJson}`);
 		const tasks = tasksJson.tasks ?? [];
 		const index = tasks.findIndex(t => t.label === task.label);
 		if (index === -1) {
@@ -297,13 +314,18 @@ export class SessionsTasksService extends Disposable implements ISessionsTasksSe
 
 	async createAndAddTask(label: string | undefined, command: string, session: ISession, target: TaskStorageTarget, options?: ITaskRunOptions): Promise<ITaskEntry | undefined> {
 		const tasksJsonUri = this._getTasksJsonUri(session, target);
+		consoleObservableLogger.debug(`createAndAddTask(label=${label},command=${command},session=${session},target=${target},options=${options}): tasksJsonUri → ${tasksJsonUri}`);
 		if (!tasksJsonUri) {
+			consoleObservableLogger.debug(`>>> Entering createAndAddTask(label=${label},command=${command},session=${session},target=${target},options=${options})`);
+			consoleObservableLogger.debug(`<<< Exiting createAndAddTask(label=${label},command=${command},session=${session},target=${target},options=${options})`);
 			return undefined;
 		}
 
 		const tasksJson = await this._readTasksJson(tasksJsonUri);
+		consoleObservableLogger.debug(`createAndAddTask(label=${label},command=${command},session=${session},target=${target},options=${options}): tasksJson → ${tasksJson}`);
 		const tasks = tasksJson.tasks ?? [];
 		const resolvedLabel = label?.trim() || command;
+		consoleObservableLogger.debug(`createAndAddTask(label=${label},command=${command},session=${session},target=${target},options=${options}): resolvedLabel → ${resolvedLabel}`);
 		const newTask: ITaskEntry = {
 			label: resolvedLabel,
 			type: 'shell',
@@ -322,25 +344,33 @@ export class SessionsTasksService extends Disposable implements ISessionsTasksSe
 
 	async updateTask(originalTaskLabel: string, updatedTask: ITaskEntry, session: ISession, currentTarget: TaskStorageTarget, newTarget: TaskStorageTarget): Promise<void> {
 		const currentTasksJsonUri = this._getTasksJsonUri(session, currentTarget);
+		consoleObservableLogger.debug(`updateTask(originalTaskLabel=${originalTaskLabel},updatedTask=${updatedTask},session=${session},currentTarget=${currentTarget},newTarget=${newTarget}): currentTasksJsonUri → ${currentTasksJsonUri}`);
 		const newTasksJsonUri = this._getTasksJsonUri(session, newTarget);
+		consoleObservableLogger.debug(`updateTask(originalTaskLabel=${originalTaskLabel},updatedTask=${updatedTask},session=${session},currentTarget=${currentTarget},newTarget=${newTarget}): newTasksJsonUri → ${newTasksJsonUri}`);
 		if (!currentTasksJsonUri || !newTasksJsonUri) {
+			consoleObservableLogger.debug(`>>> Entering updateTask(originalTaskLabel=${originalTaskLabel},updatedTask=${updatedTask},session=${session},currentTarget=${currentTarget},newTarget=${newTarget})`);
+			consoleObservableLogger.debug(`<<< Exiting updateTask(originalTaskLabel=${originalTaskLabel},updatedTask=${updatedTask},session=${session},currentTarget=${currentTarget},newTarget=${newTarget})`);
 			return;
 		}
 
 		const currentTasksJson = await this._readTasksJson(currentTasksJsonUri);
+		consoleObservableLogger.debug(`updateTask(originalTaskLabel=${originalTaskLabel},updatedTask=${updatedTask},session=${session},currentTarget=${currentTarget},newTarget=${newTarget}): currentTasksJson → ${currentTasksJson}`);
 		const currentTasks = currentTasksJson.tasks ?? [];
 		const currentIndex = currentTasks.findIndex(task => task.label === originalTaskLabel);
+		consoleObservableLogger.debug(`updateTask(originalTaskLabel=${originalTaskLabel},updatedTask=${updatedTask},session=${session},currentTarget=${currentTarget},newTarget=${newTarget}): currentIndex → ${currentIndex}`);
 		if (currentIndex === -1) {
 			return;
 		}
 
 		if (currentTasksJsonUri.toString() === newTasksJsonUri.toString()) {
 			const updatedTasks = currentTasks.map((task, i) => i === currentIndex ? updatedTask : task);
+			consoleObservableLogger.debug(`updateTask(originalTaskLabel=${originalTaskLabel},updatedTask=${updatedTask},session=${session},currentTarget=${currentTarget},newTarget=${newTarget}): updatedTasks → ${updatedTasks}`);
 			await this._jsonEditingService.write(currentTasksJsonUri, [
 				{ path: ['tasks'], value: updatedTasks },
 			], true);
 		} else {
 			const newTasksJson = await this._readTasksJson(newTasksJsonUri);
+			consoleObservableLogger.debug(`updateTask(originalTaskLabel=${originalTaskLabel},updatedTask=${updatedTask},session=${session},currentTarget=${currentTarget},newTarget=${newTarget}): newTasksJson → ${newTasksJson}`);
 			const newTasks = newTasksJson.tasks ?? [];
 
 			await this._jsonEditingService.write(currentTasksJsonUri, [
@@ -354,8 +384,10 @@ export class SessionsTasksService extends Disposable implements ISessionsTasksSe
 		}
 
 		const repoUri = this._getSessionRepo(session)?.root;
+		consoleObservableLogger.debug(`updateTask(originalTaskLabel=${originalTaskLabel},updatedTask=${updatedTask},session=${session},currentTarget=${currentTarget},newTarget=${newTarget}): repoUri → ${repoUri}`);
 		if (repoUri) {
 			const key = repoUri.toString();
+			consoleObservableLogger.warn(`updateTask(originalTaskLabel=${originalTaskLabel},updatedTask=${updatedTask},session=${session},currentTarget=${currentTarget},newTarget=${newTarget}): key → ${key}`);
 			if (this._pinnedTaskLabels.get(key) === originalTaskLabel) {
 				this._setPinnedTaskLabelForKey(key, updatedTask.label);
 			}
@@ -364,11 +396,15 @@ export class SessionsTasksService extends Disposable implements ISessionsTasksSe
 
 	async removeTask(taskLabel: string, session: ISession, target: TaskStorageTarget): Promise<void> {
 		const tasksJsonUri = this._getTasksJsonUri(session, target);
+		consoleObservableLogger.debug(`removeTask(taskLabel=${taskLabel},session=${session},target=${target}): tasksJsonUri → ${tasksJsonUri}`);
 		if (!tasksJsonUri) {
+			consoleObservableLogger.debug(`>>> Entering removeTask(taskLabel=${taskLabel},session=${session},target=${target})`);
+			consoleObservableLogger.debug(`<<< Exiting removeTask(taskLabel=${taskLabel},session=${session},target=${target})`);
 			return;
 		}
 
 		const tasksJson = await this._readTasksJson(tasksJsonUri);
+		consoleObservableLogger.debug(`removeTask(taskLabel=${taskLabel},session=${session},target=${target}): tasksJson → ${tasksJson}`);
 		const tasks = tasksJson.tasks ?? [];
 		const index = tasks.findIndex(t => t.label === taskLabel);
 		if (index === -1) {
@@ -380,8 +416,10 @@ export class SessionsTasksService extends Disposable implements ISessionsTasksSe
 		], true);
 
 		const repoUri = this._getSessionRepo(session)?.root;
+		consoleObservableLogger.debug(`removeTask(taskLabel=${taskLabel},session=${session},target=${target}): repoUri → ${repoUri}`);
 		if (repoUri) {
 			const key = repoUri.toString();
+			consoleObservableLogger.warn(`removeTask(taskLabel=${taskLabel},session=${session},target=${target}): key → ${key}`);
 			if (this._pinnedTaskLabels.get(key) === taskLabel) {
 				this._setPinnedTaskLabelForKey(key, undefined);
 			}
@@ -390,34 +428,45 @@ export class SessionsTasksService extends Disposable implements ISessionsTasksSe
 
 	async runTask(task: ITaskEntry, session: ISession): Promise<IDisposable | undefined> {
 		const runner = this._taskRunnerRegistry.getRunner(session);
+		consoleObservableLogger.debug(`runTask(task=${task},session=${session}): runner → ${runner}`);
 		if (!runner) {
+			consoleObservableLogger.debug(`>>> Entering runTask(task=${task},session=${session})`);
+			consoleObservableLogger.debug(`<<< Exiting runTask(task=${task},session=${session})`);
 			return undefined;
 		}
 		const handle = await runner.runTask(task, session);
+		consoleObservableLogger.debug(`runTask(task=${task},session=${session}): handle → ${handle}`);
 		this._onDidRunTask.fire({ task, session });
 		return handle;
 	}
 
 	getPinnedTaskLabel(repository: URI | undefined): IObservable<string | undefined> {
 		if (!repository) {
+			consoleObservableLogger.debug(`>>> Entering getPinnedTaskLabel(repository=${repository})`);
 			return observableValue('pinnedTaskLabel', undefined);
 		}
+		const startTime: number = Date.now();
 
 		const key = repository.toString();
+		consoleObservableLogger.warn(`getPinnedTaskLabel(repository=${repository}): key → ${key}`);
 		let obs = this._pinnedTaskObservables.get(key);
 		if (!obs) {
 			obs = observableValue('pinnedTaskLabel', this._pinnedTaskLabels.get(key));
 			this._pinnedTaskObservables.set(key, obs);
+			consoleObservableLogger.debug(`getPinnedTaskLabel(repository=${repository}): obs → ${obs}`);
 		}
 		return obs;
 	}
 
 	setPinnedTaskLabel(repository: URI | undefined, taskLabel: string | undefined): void {
 		if (!repository) {
+			consoleObservableLogger.debug(`>>> Entering setPinnedTaskLabel(repository=${repository},taskLabel=${taskLabel})`);
+			consoleObservableLogger.debug(`<<< Exiting setPinnedTaskLabel(repository=${repository},taskLabel=${taskLabel})`);
 			return;
 		}
 
 		const key = repository.toString();
+		consoleObservableLogger.warn(`setPinnedTaskLabel(repository=${repository},taskLabel=${taskLabel}): key → ${key}`);
 		this._setPinnedTaskLabelForKey(key, taskLabel);
 		if (taskLabel !== undefined) {
 			this._setPinnedBrowserForKey(key, false);
@@ -426,26 +475,33 @@ export class SessionsTasksService extends Disposable implements ISessionsTasksSe
 
 	getBrowserUrl(repository: URI | undefined): IObservable<string | undefined> {
 		if (!repository) {
+			consoleObservableLogger.debug(`>>> Entering getBrowserUrl(repository=${repository})`);
 			return observableValue('browserUrl', undefined);
 		}
 
 		const key = repository.toString();
+		consoleObservableLogger.warn(`getBrowserUrl(repository=${repository}): key → ${key}`);
 		let obs = this._browserUrlObservables.get(key);
 		if (!obs) {
 			obs = observableValue('browserUrl', this._browserUrls.get(key));
 			this._browserUrlObservables.set(key, obs);
+			consoleObservableLogger.debug(`getBrowserUrl(repository=${repository}): obs → ${obs}`);
 		}
 		return obs;
 	}
 
 	setBrowserUrl(repository: URI | undefined, url: string | undefined): void {
 		if (!repository) {
+			consoleObservableLogger.debug(`>>> Entering setBrowserUrl(repository=${repository},url=${url})`);
+			consoleObservableLogger.debug(`<<< Exiting setBrowserUrl(repository=${repository},url=${url})`);
 			return;
 		}
 
 		const key = repository.toString();
+		consoleObservableLogger.warn(`setBrowserUrl(repository=${repository},url=${url}): key → ${key}`);
 		const trimmed = url?.trim();
 		if (!trimmed) {
+			consoleObservableLogger.debug(`setBrowserUrl(repository=${repository},url=${url}): trimmed → ${trimmed}`);
 			this._browserUrls.delete(key);
 		} else {
 			this._browserUrls.set(key, trimmed);
@@ -454,6 +510,7 @@ export class SessionsTasksService extends Disposable implements ISessionsTasksSe
 		this._saveBrowserUrls();
 
 		const obs = this._browserUrlObservables.get(key);
+		consoleObservableLogger.debug(`setBrowserUrl(repository=${repository},url=${url}): obs → ${obs}`);
 		if (obs) {
 			transaction(tx => obs.set(trimmed || undefined, tx));
 		}
@@ -461,14 +518,17 @@ export class SessionsTasksService extends Disposable implements ISessionsTasksSe
 
 	getPinnedBrowser(repository: URI | undefined): IObservable<boolean> {
 		if (!repository) {
+			consoleObservableLogger.debug(`>>> Entering getPinnedBrowser(repository=${repository})`);
 			return observableValue('pinnedBrowser', false);
 		}
 
 		const key = repository.toString();
+		consoleObservableLogger.warn(`getPinnedBrowser(repository=${repository}): key → ${key}`);
 		let obs = this._pinnedBrowserObservables.get(key);
 		if (!obs) {
 			obs = observableValue('pinnedBrowser', this._pinnedBrowsers.has(key));
 			this._pinnedBrowserObservables.set(key, obs);
+			consoleObservableLogger.debug(`getPinnedBrowser(repository=${repository}): obs → ${obs}`);
 		}
 		return obs;
 	}
@@ -488,53 +548,75 @@ export class SessionsTasksService extends Disposable implements ISessionsTasksSe
 	// --- private helpers ---
 
 	private _getSessionRepo(session: ISession) {
+		consoleObservableLogger.debug(`>>> Entering _getSessionRepo(session=${session})`);
+		consoleObservableLogger.debug(`<<< Exiting _getSessionRepo(session=${session})`);
 		return session.workspace.get()?.folders[0];
 	}
 
 	private _getSessionFolder(session: ISession): URI | undefined {
+		consoleObservableLogger.debug(`>>> Entering _getSessionFolder(session=${session})`);
 		const repo = this._getSessionRepo(session);
+		consoleObservableLogger.debug(`_getSessionFolder(session=${session}): repo → ${repo}`);
+		consoleObservableLogger.debug(`<<< Exiting _getSessionFolder(session=${session})`);
 		return repo?.workingDirectory ?? repo?.root;
 	}
 
 	private _getTasksJsonUri(session: ISession, target: TaskStorageTarget): URI | undefined {
 		if (target === 'workspace') {
+			consoleObservableLogger.debug(`>>> Entering _getTasksJsonUri(session=${session},target=${target})`);
+		consoleObservableLogger.debug(`<<< Exiting _getTasksJsonUri(session=${session},target=${target})`);
 			return this._getWorkspaceTasksJsonUri(this._getSessionFolder(session));
 		}
 		return this._getUserTasksJsonUri();
 	}
 
 	private _getWorkspaceTasksJsonUri(folder: URI | undefined): URI | undefined {
+		consoleObservableLogger.debug(`>>> Entering _getWorkspaceTasksJsonUri(folder=${folder})`);
+		consoleObservableLogger.debug(`<<< Exiting _getWorkspaceTasksJsonUri(folder=${folder})`);
 		return folder?.path ? joinPath(folder, '.vscode', 'tasks.json') : undefined;
 	}
 
 	private _getUserTasksJsonUri(): URI | undefined {
 		const userSettingsResource = this._preferencesService.userSettingsResource;
+		consoleObservableLogger.debug(`_getUserTasksJsonUri(): userSettingsResource → ${userSettingsResource}`);
+		consoleObservableLogger.debug('>>> Entering _getUserTasksJsonUri()');
 		if (!userSettingsResource.path) {
 			return undefined;
 		}
 
 		const userSettingsFolder = dirname(userSettingsResource);
+		consoleObservableLogger.debug(`_getUserTasksJsonUri(): userSettingsFolder → ${userSettingsFolder}`);
+		consoleObservableLogger.debug('<<< Exiting _getUserTasksJsonUri()');
 		return userSettingsFolder.path ? joinPath(userSettingsFolder, 'tasks.json') : undefined;
 	}
 
 	private async _readTasksJson(uri: URI): Promise<ITasksJson> {
+		consoleObservableLogger.debug(`>>> Entering _readTasksJson(uri=${uri})`);
 		try {
 			const content = await this._fileService.readFile(uri);
+			consoleObservableLogger.debug(`_readTasksJson(uri=${uri}): content → ${content}`);
 			return parse<ITasksJson>(content.value.toString());
 		} catch {
+			consoleObservableLogger.debug(`<<< Exiting _readTasksJson(uri=${uri})`);
 			return {};
 		}
 	}
 
 	private _isSupportedTask(task: ITaskEntry): boolean {
+		consoleObservableLogger.debug(`>>> Entering _isSupportedTask(task=${task})`);
+		consoleObservableLogger.debug(`<<< Exiting _isSupportedTask(task=${task})`);
 		return !!task.label;
 	}
 
 	private _ensureFileWatch(folder: URI | undefined): void {
 		const tasksUri = this._getWorkspaceTasksJsonUri(folder);
+		consoleObservableLogger.debug(`_ensureFileWatch(folder=${folder}): tasksUri → ${tasksUri}`);
 		if (!tasksUri) {
+			consoleObservableLogger.debug(`>>> Entering _ensureFileWatch(folder=${folder})`);
 			this._watchedResource = undefined;
 			this._fileWatcher.clear();
+			consoleObservableLogger.debug(`_ensureFileWatch(folder=${folder}): this._watchedResource → ${this._watchedResource}`);
+			consoleObservableLogger.debug(`<<< Exiting _ensureFileWatch(folder=${folder})`);
 			return;
 		}
 
@@ -544,12 +626,14 @@ export class SessionsTasksService extends Disposable implements ISessionsTasksSe
 		this._watchedResource = tasksUri;
 
 		const disposables = new DisposableStore();
+		consoleObservableLogger.debug(`_ensureFileWatch(folder=${folder}): disposables → ${disposables}`);
 
 		// Watch workspace tasks.json
 		disposables.add(this._fileService.watch(tasksUri));
 
 		// Also watch user-level tasks.json so that user session tasks changes refresh the observable
 		const userUri = this._getUserTasksJsonUri();
+		consoleObservableLogger.debug(`_ensureFileWatch(folder=${folder}): userUri → ${userUri}`);
 		if (userUri) {
 			disposables.add(this._fileService.watch(userUri));
 		}
@@ -565,19 +649,25 @@ export class SessionsTasksService extends Disposable implements ISessionsTasksSe
 
 	private async _refreshSessionTasks(folder: URI | undefined): Promise<void> {
 		if (!folder) {
+			consoleObservableLogger.debug(`>>> Entering _refreshSessionTasks(folder=${folder})`);
 			transaction(tx => this._sessionTasks.set([], tx));
+			consoleObservableLogger.debug(`<<< Exiting _refreshSessionTasks(folder=${folder})`);
 			return;
 		}
 
 		const tasksUri = this._getWorkspaceTasksJsonUri(folder);
+		consoleObservableLogger.debug(`_refreshSessionTasks(folder=${folder}): tasksUri → ${tasksUri}`);
 		const tasksJson = tasksUri ? await this._readTasksJson(tasksUri) : {};
+		consoleObservableLogger.debug(`_refreshSessionTasks(folder=${folder}): tasksJson → ${tasksJson}`);
 		const sessionTasks: ISessionTaskWithTarget[] = (tasksJson.tasks ?? [])
 			.filter(t => t.inAgents && this._isSupportedTask(t))
 			.map(t => ({ task: t, target: 'workspace' as TaskStorageTarget }));
 
 		// Also include user-level session tasks
 		const userUri = this._getUserTasksJsonUri();
+		consoleObservableLogger.debug(`_refreshSessionTasks(folder=${folder}): userUri → ${userUri}`);
 		const userJson = userUri ? await this._readTasksJson(userUri) : {};
+		consoleObservableLogger.debug(`_refreshSessionTasks(folder=${folder}): userJson → ${userJson}`);
 		const userSessionTasks: ISessionTaskWithTarget[] = (userJson.tasks ?? [])
 			.filter(t => t.inAgents && this._isSupportedTask(t))
 			.map(t => ({ task: t, target: 'user' as TaskStorageTarget }));
@@ -587,6 +677,8 @@ export class SessionsTasksService extends Disposable implements ISessionsTasksSe
 
 	private _loadPinnedTaskLabels(): Map<string, string> {
 		const raw = this._storageService.get(SessionsTasksService._PINNED_TASK_LABELS_KEY, StorageScope.APPLICATION);
+		consoleObservableLogger.debug(`_loadPinnedTaskLabels(): raw → ${raw}`);
+		consoleObservableLogger.debug('>>> Entering _loadPinnedTaskLabels()'); const _start = Date.now();
 		if (raw) {
 			try {
 				return new Map(Object.entries(JSON.parse(raw)));
@@ -594,20 +686,26 @@ export class SessionsTasksService extends Disposable implements ISessionsTasksSe
 				// ignore corrupt data
 			}
 		}
+		consoleObservableLogger.info(`_loadPinnedTaskLabels(): API call took ${Date.now() - _start} ms`);
+		consoleObservableLogger.debug('<<< Exiting _loadPinnedTaskLabels()');
 		return new Map();
 	}
 
 	private _savePinnedTaskLabels(): void {
+		consoleObservableLogger.debug('>>> Entering _savePinnedTaskLabels()');
 		this._storageService.store(
 			SessionsTasksService._PINNED_TASK_LABELS_KEY,
 			JSON.stringify(Object.fromEntries(this._pinnedTaskLabels)),
 			StorageScope.APPLICATION,
 			StorageTarget.USER
 		);
+		consoleObservableLogger.debug('<<< Exiting _savePinnedTaskLabels()');
 	}
 
 	private _setPinnedTaskLabelForKey(key: string, taskLabel: string | undefined): void {
 		if (taskLabel === undefined) {
+			consoleObservableLogger.debug(`>>> Entering _setPinnedTaskLabelForKey(key=${key},taskLabel=${taskLabel})`);
+			consoleObservableLogger.debug(`<<< Exiting _setPinnedTaskLabelForKey(key=${key},taskLabel=${taskLabel})`);
 			this._pinnedTaskLabels.delete(key);
 		} else {
 			this._pinnedTaskLabels.set(key, taskLabel);
@@ -616,6 +714,7 @@ export class SessionsTasksService extends Disposable implements ISessionsTasksSe
 		this._savePinnedTaskLabels();
 
 		const obs = this._pinnedTaskObservables.get(key);
+		consoleObservableLogger.debug(`_setPinnedTaskLabelForKey(key=${key},taskLabel=${taskLabel}): obs → ${obs}`);
 		if (obs) {
 			transaction(tx => obs.set(taskLabel, tx));
 		}
@@ -623,6 +722,8 @@ export class SessionsTasksService extends Disposable implements ISessionsTasksSe
 
 	private _loadBrowserUrls(): Map<string, string> {
 		const raw = this._storageService.get(SessionsTasksService._BROWSER_URLS_KEY, StorageScope.APPLICATION);
+		consoleObservableLogger.debug(`_loadBrowserUrls(): raw → ${raw}`);
+		consoleObservableLogger.debug('>>> Entering _loadBrowserUrls()'); const _start = Date.now();
 		if (raw) {
 			try {
 				return new Map(Object.entries(JSON.parse(raw)));
@@ -630,20 +731,26 @@ export class SessionsTasksService extends Disposable implements ISessionsTasksSe
 				// ignore corrupt data
 			}
 		}
+		consoleObservableLogger.info(`_loadBrowserUrls(): API call took ${Date.now() - _start} ms`);
+		consoleObservableLogger.debug('<<< Exiting _loadBrowserUrls()');
 		return new Map();
 	}
 
 	private _saveBrowserUrls(): void {
+		consoleObservableLogger.debug('>>> Entering _saveBrowserUrls()');
 		this._storageService.store(
 			SessionsTasksService._BROWSER_URLS_KEY,
 			JSON.stringify(Object.fromEntries(this._browserUrls)),
 			StorageScope.APPLICATION,
 			StorageTarget.USER
 		);
+		consoleObservableLogger.debug('<<< Exiting _saveBrowserUrls()');
 	}
 
 	private _loadPinnedBrowsers(): Set<string> {
 		const raw = this._storageService.get(SessionsTasksService._PINNED_BROWSERS_KEY, StorageScope.APPLICATION);
+		consoleObservableLogger.debug(`_loadPinnedBrowsers(): raw → ${raw}`);
+		consoleObservableLogger.debug('>>> Entering _loadPinnedBrowsers()'); const _start = Date.now();
 		if (raw) {
 			try {
 				const arr = JSON.parse(raw);
@@ -651,19 +758,24 @@ export class SessionsTasksService extends Disposable implements ISessionsTasksSe
 					return new Set(arr);
 				}
 			} catch {
+				consoleObservableLogger.debug(`_loadPinnedBrowsers(): arr → ${arr}`);
 				// ignore corrupt data
 			}
 		}
+		consoleObservableLogger.info(`_loadPinnedBrowsers(): API call took ${Date.now() - _start} ms`);
+		consoleObservableLogger.debug('<<< Exiting _loadPinnedBrowsers()');
 		return new Set();
 	}
 
 	private _savePinnedBrowsers(): void {
+		consoleObservableLogger.debug('>>> Entering _savePinnedBrowsers()');
 		this._storageService.store(
 			SessionsTasksService._PINNED_BROWSERS_KEY,
 			JSON.stringify([...this._pinnedBrowsers]),
 			StorageScope.APPLICATION,
 			StorageTarget.USER
 		);
+		consoleObservableLogger.debug('<<< Exiting _savePinnedBrowsers()');
 	}
 
 	private _setPinnedBrowserForKey(key: string, pinned: boolean): void {

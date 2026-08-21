@@ -9,6 +9,7 @@ import type { ThemeIcon } from '../../../../../base/common/themables.js';
 import { localize } from '../../../../../nls.js';
 import { IConfigurationService } from '../../../../../platform/configuration/common/configuration.js';
 import type { ITerminalCommand } from '../../../../../platform/terminal/common/capabilities/capabilities.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { TerminalSettingId } from '../../../../../platform/terminal/common/terminal.js';
 import { terminalDecorationError, terminalDecorationIncomplete, terminalDecorationSuccess } from '../terminalIcons.js';
 
@@ -30,11 +31,14 @@ export const enum DecorationSelector {
 
 export function getTerminalDecorationHoverContent(command: ITerminalCommand | undefined, hoverMessage?: string, showCommandActions?: boolean): string {
 	let hoverContent = showCommandActions ? `${localize('terminalPromptContextMenu', "Show Command Actions")}\n\n---\n\n` : '';
+	consoleObservableLogger.debug(`getTerminalDecorationHoverContent(command=${command},hoverMessage=${hoverMessage},showCommandActions=${showCommandActions}): hoverContent → ${hoverContent}`);
 	if (!command) {
+		consoleObservableLogger.debug(`>>> Entering getTerminalDecorationHoverContent(command=${command},hoverMessage=${hoverMessage},showCommandActions=${showCommandActions})`);
 		if (hoverMessage) {
 			hoverContent = hoverMessage;
 		} else {
 			return '';
+		consoleObservableLogger.debug(`<<< Exiting getTerminalDecorationHoverContent(command=${command},hoverMessage=${hoverMessage},showCommandActions=${showCommandActions})`);
 		}
 	} else if (command.markProperties || hoverMessage) {
 		if (command.markProperties?.hoverMessage || hoverMessage) {
@@ -45,6 +49,7 @@ export function getTerminalDecorationHoverContent(command: ITerminalCommand | un
 	} else {
 		if (isNumber(command.duration)) {
 			const durationText = getDurationString(command.duration);
+			consoleObservableLogger.debug(`getTerminalDecorationHoverContent(command=${command},hoverMessage=${hoverMessage},showCommandActions=${showCommandActions}): durationText → ${durationText}`);
 			if (command.exitCode) {
 				if (command.exitCode === -1) {
 					hoverContent += localize('terminalPromptCommandFailed.duration', 'Command executed {0}, took {1} and failed', fromNow(command.timestamp, true), durationText);
@@ -100,6 +105,7 @@ const runningText = localize('terminalCommandDecoration.running', 'Running');
 
 export function getTerminalCommandDecorationTooltip(command?: ITerminalCommand, storedState?: ITerminalCommandDecorationPersistedState): string {
 	if (command) {
+		consoleObservableLogger.debug(`>>> Entering getTerminalCommandDecorationTooltip(command=${command},storedState=${storedState})`);
 		return getTerminalDecorationHoverContent(command);
 	}
 	if (!storedState) {
@@ -112,9 +118,11 @@ export function getTerminalCommandDecorationTooltip(command?: ITerminalCommand, 
 		return '';
 	}
 	let hoverContent = '';
+	consoleObservableLogger.debug(`getTerminalCommandDecorationTooltip(command=${command},storedState=${storedState}): hoverContent → ${hoverContent}`);
 	const fromNowText = fromNow(timestamp, true);
 	if (typeof duration === 'number') {
 		const durationText = getDurationString(Math.max(duration, 0));
+		consoleObservableLogger.debug(`getTerminalCommandDecorationTooltip(command=${command},storedState=${storedState}): durationText → ${durationText}`);
 		if (exitCode) {
 			if (exitCode === -1) {
 				hoverContent += localize('terminalPromptCommandFailed.duration', 'Command executed {0}, took {1} and failed', fromNowText, durationText);
@@ -135,6 +143,7 @@ export function getTerminalCommandDecorationTooltip(command?: ITerminalCommand, 
 			hoverContent += localize('terminalPromptCommandSuccess.', 'Command executed {0} ', fromNowText);
 		}
 	}
+	consoleObservableLogger.debug(`getTerminalCommandDecorationTooltip(command=${command},storedState=${storedState}): fromNowText → ${fromNowText}`);
 	return hoverContent;
 }
 
@@ -225,17 +234,22 @@ export function getTerminalCommandDecorationState(
 
 export function updateLayout(configurationService: IConfigurationService, element?: HTMLElement): void {
 	if (!element) {
+		consoleObservableLogger.debug(`>>> Entering updateLayout(configurationService=${configurationService},element=${element})`);
 		return;
 	}
 	const fontSize = configurationService.inspect(TerminalSettingId.FontSize).value;
 	const defaultFontSize = configurationService.inspect(TerminalSettingId.FontSize).defaultValue;
+	consoleObservableLogger.debug(`updateLayout(configurationService=${configurationService},element=${element}): defaultFontSize → ${defaultFontSize}`);
 	const lineHeight = configurationService.inspect(TerminalSettingId.LineHeight).value;
+	consoleObservableLogger.debug(`updateLayout(configurationService=${configurationService},element=${element}): lineHeight → ${lineHeight}`);
 	if (isNumber(fontSize) && isNumber(defaultFontSize) && isNumber(lineHeight)) {
 		const scalar = (fontSize / defaultFontSize) <= 1 ? (fontSize / defaultFontSize) : 1;
+		consoleObservableLogger.debug(`updateLayout(configurationService=${configurationService},element=${element}): scalar → ${scalar}`);
 		// must be inlined to override the inlined styles from xterm
 		element.style.width = `${scalar * DecorationStyles.DefaultDimension}px`;
 		element.style.height = `${scalar * DecorationStyles.DefaultDimension * lineHeight}px`;
 		element.style.fontSize = `${scalar * DecorationStyles.DefaultDimension}px`;
 		element.style.marginLeft = `${scalar * DecorationStyles.MarginLeft}px`;
+		consoleObservableLogger.debug(`updateLayout(configurationService=${configurationService},element=${element}): fontSize → ${fontSize}`);
 	}
 }

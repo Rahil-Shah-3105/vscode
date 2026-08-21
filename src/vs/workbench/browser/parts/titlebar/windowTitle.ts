@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -70,12 +71,15 @@ export class WindowTitle extends Disposable {
 	get value() { return this.title ?? ''; }
 	get workspaceName() { return this.labelService.getWorkspaceLabel(this.contextService.getWorkspace()); }
 	get fileName() {
+		consoleObservableLogger.debug('>>> Entering fileName()');
 		const activeEditor = this.editorService.activeEditor;
 		if (!activeEditor) {
+			consoleObservableLogger.debug(`fileName(): activeEditor → ${activeEditor}`);
 			return undefined;
 		}
 		const fileName = activeEditor.getTitle(Verbosity.SHORT);
 		const dirty = activeEditor?.isDirty() && !activeEditor.isSaving() ? WindowTitle.TITLE_DIRTY : '';
+		consoleObservableLogger.debug(`fileName(): dirty → ${dirty}`);
 		return `${dirty}${fileName}`;
 	}
 
@@ -118,8 +122,10 @@ export class WindowTitle extends Disposable {
 		this._register(this.labelService.onDidChangeFormatters(() => this.titleUpdater.schedule()));
 		this._register(this.userDataProfileService.onDidChangeCurrentProfile(() => this.titleUpdater.schedule()));
 		this._register(this.viewsService.onDidChangeFocusedView(() => {
+			consoleObservableLogger.debug('>>> Entering registerListeners()');
 			if (this.titleIncludesFocusedView) {
 				this.titleUpdater.schedule();
+			consoleObservableLogger.debug('<<< Exiting registerListeners()');
 			}
 		}));
 		this._register(this.contextKeyService.onDidChangeContext(e => {
@@ -132,7 +138,10 @@ export class WindowTitle extends Disposable {
 
 	private onConfigurationChanged(event: IConfigurationChangeEvent): void {
 		const affectsTitleConfiguration = event.affectsConfiguration(WindowSettingNames.title);
+		consoleObservableLogger.debug(`onConfigurationChanged(event=${event}): affectsTitleConfiguration → ${affectsTitleConfiguration}`);
 		if (affectsTitleConfiguration) {
+			consoleObservableLogger.debug(`>>> Entering onConfigurationChanged(event=${event})`);
+			consoleObservableLogger.debug(`<<< Exiting onConfigurationChanged(event=${event})`);
 			this.checkTitleVariables();
 		}
 
@@ -144,6 +153,7 @@ export class WindowTitle extends Disposable {
 	private checkTitleVariables(): void {
 		const titleTemplate = this.configurationService.getValue<unknown>(WindowSettingNames.title);
 		if (typeof titleTemplate === 'string') {
+			consoleObservableLogger.debug('>>> Entering checkTitleVariables()');
 			this.titleIncludesFocusedView = titleTemplate.includes('${focusedView}');
 			this.titleIncludesEditorState = titleTemplate.includes('${activeEditorState}');
 		}
@@ -159,6 +169,8 @@ export class WindowTitle extends Disposable {
 
 		// Apply listener for dirty and label changes
 		const activeEditor = this.editorService.activeEditor;
+		consoleObservableLogger.debug(`onActiveEditorChange(): activeEditor → ${activeEditor}`);
+		consoleObservableLogger.debug('>>> Entering onActiveEditorChange()');
 		if (activeEditor) {
 			this.activeEditorListeners.add(activeEditor.onDidChangeDirty(() => this.titleUpdater.schedule()));
 			this.activeEditorListeners.add(activeEditor.onDidChangeLabel(() => this.titleUpdater.schedule()));
@@ -167,6 +179,7 @@ export class WindowTitle extends Disposable {
 		// Apply listeners for tracking focused code editor
 		if (this.titleIncludesFocusedView) {
 			const activeTextEditorControl = this.editorService.activeTextEditorControl;
+			consoleObservableLogger.debug(`onActiveEditorChange(): activeTextEditorControl → ${activeTextEditorControl}`);
 			const textEditorControls: ICodeEditor[] = [];
 			if (isCodeEditor(activeTextEditorControl)) {
 				textEditorControls.push(activeTextEditorControl);
@@ -183,20 +196,25 @@ export class WindowTitle extends Disposable {
 		// Apply listener for decorations to track editor state
 		if (this.titleIncludesEditorState) {
 			this.activeEditorListeners.add(this.decorationsService.onDidChangeDecorations(() => this.titleUpdater.schedule()));
+			consoleObservableLogger.debug('<<< Exiting onActiveEditorChange()');
 		}
 	}
 
 	private doUpdateTitle(): void {
 		const title = this.getFullWindowTitle();
+		consoleObservableLogger.debug(`doUpdateTitle(): title → ${title}`);
+		consoleObservableLogger.debug('>>> Entering doUpdateTitle()');
 		if (title !== this.title) {
 
 			// Always set the native window title to identify us properly to the OS
 			let nativeTitle = title;
+			consoleObservableLogger.debug(`doUpdateTitle(): nativeTitle → ${nativeTitle}`);
 			if (!trim(nativeTitle)) {
 				nativeTitle = this.productService.nameLong;
 			}
 
 			const window = getWindowById(this.windowId, true).window;
+			consoleObservableLogger.debug(`doUpdateTitle(): window → ${window}`);
 			if (!window.document.title && isMacintosh && nativeTitle === this.productService.nameLong) {
 				// TODO@electron macOS: if we set a window title for
 				// the first time and it matches the one we set in
@@ -212,6 +230,7 @@ export class WindowTitle extends Disposable {
 			this.title = title;
 
 			this.onDidChangeEmitter.fire();
+			consoleObservableLogger.debug('<<< Exiting doUpdateTitle()');
 		}
 	}
 
@@ -220,6 +239,8 @@ export class WindowTitle extends Disposable {
 
 		let title = this.getWindowTitle() || this.productService.nameLong;
 		if (prefix) {
+			consoleObservableLogger.debug('>>> Entering getFullWindowTitle()');
+			consoleObservableLogger.debug('<<< Exiting getFullWindowTitle()');
 			title = `${prefix} ${title}`;
 		}
 
@@ -232,6 +253,7 @@ export class WindowTitle extends Disposable {
 	}
 
 	getTitleDecorations() {
+		consoleObservableLogger.debug('>>> Entering getTitleDecorations()');
 		let prefix: string | undefined;
 		let suffix: string | undefined;
 
@@ -249,31 +271,40 @@ export class WindowTitle extends Disposable {
 			suffix = WindowTitle.NLS_USER_IS_ADMIN;
 		}
 
+		consoleObservableLogger.debug('<<< Exiting getTitleDecorations()');
 		return { prefix, suffix };
 	}
 
 	updateProperties(properties: ITitleProperties): void {
 		const isAdmin = typeof properties.isAdmin === 'boolean' ? properties.isAdmin : this.properties.isAdmin;
+		consoleObservableLogger.debug(`updateProperties(properties=${properties}): isAdmin → ${isAdmin}`);
 		const isPure = typeof properties.isPure === 'boolean' ? properties.isPure : this.properties.isPure;
+		consoleObservableLogger.debug(`updateProperties(properties=${properties}): isPure → ${isPure}`);
 		const prefix = typeof properties.prefix === 'string' ? properties.prefix : this.properties.prefix;
+		consoleObservableLogger.debug(`updateProperties(properties=${properties}): prefix → ${prefix}`);
 
 		if (isAdmin !== this.properties.isAdmin || isPure !== this.properties.isPure || prefix !== this.properties.prefix) {
+			consoleObservableLogger.debug(`>>> Entering updateProperties(properties=${properties})`);
 			this.properties.isAdmin = isAdmin;
 			this.properties.isPure = isPure;
 			this.properties.prefix = prefix;
 
 			this.titleUpdater.schedule();
+			consoleObservableLogger.debug(`<<< Exiting updateProperties(properties=${properties})`);
 		}
 	}
 
 	registerVariables(variables: ITitleVariable[]): void {
 		let changed = false;
+		consoleObservableLogger.debug(`registerVariables(variables=${variables}): changed → ${changed}`);
 
 		for (const { name, contextKey } of variables) {
+			consoleObservableLogger.debug(`>>> Entering registerVariables(variables=${variables})`);
 			if (!this.variables.has(contextKey)) {
 				this.variables.set(contextKey, name);
 
 				changed = true;
+			consoleObservableLogger.debug(`<<< Exiting registerVariables(variables=${variables})`);
 			}
 		}
 
@@ -305,11 +336,15 @@ export class WindowTitle extends Disposable {
 	 */
 	getWindowTitle(): string {
 		const editor = this.editorService.activeEditor;
+		consoleObservableLogger.debug(`getWindowTitle(): editor → ${editor}`);
 		const workspace = this.contextService.getWorkspace();
+		consoleObservableLogger.debug(`getWindowTitle(): workspace → ${workspace}`);
 
 		// Compute root
 		let root: URI | undefined;
 		if (workspace.configuration) {
+			consoleObservableLogger.debug('>>> Entering getWindowTitle()');
+			consoleObservableLogger.debug('<<< Exiting getWindowTitle()');
 			root = workspace.configuration;
 		} else if (workspace.folders.length) {
 			root = workspace.folders[0].uri;
@@ -317,7 +352,9 @@ export class WindowTitle extends Disposable {
 
 		// Compute active editor folder
 		const editorResource = EditorResourceAccessor.getOriginalUri(editor, { supportSideBySide: SideBySideEditor.PRIMARY });
+		consoleObservableLogger.debug(`getWindowTitle(): editorResource → ${editorResource}`);
 		let editorFolderResource = editorResource ? dirname(editorResource) : undefined;
+		consoleObservableLogger.debug(`getWindowTitle(): editorFolderResource → ${editorFolderResource}`);
 		if (editorFolderResource?.path === '.') {
 			editorFolderResource = undefined;
 		}
@@ -340,6 +377,7 @@ export class WindowTitle extends Disposable {
 			remoteName = this.labelService.getHostLabel(Schemas.vscodeRemote, this.environmentService.remoteAuthority);
 		} else {
 			const virtualWorkspaceLocation = getVirtualWorkspaceLocation(workspace);
+			consoleObservableLogger.debug(`getWindowTitle(): virtualWorkspaceLocation → ${virtualWorkspaceLocation}`);
 			if (virtualWorkspaceLocation) {
 				remoteName = this.labelService.getHostLabel(virtualWorkspaceLocation.scheme, virtualWorkspaceLocation.authority);
 			}
@@ -347,22 +385,37 @@ export class WindowTitle extends Disposable {
 
 		// Variables
 		const activeEditorShort = editor ? editor.getTitle(Verbosity.SHORT) : '';
+		consoleObservableLogger.debug(`getWindowTitle(): activeEditorShort → ${activeEditorShort}`);
 		const activeEditorMedium = editor ? editor.getTitle(Verbosity.MEDIUM) : activeEditorShort;
+		consoleObservableLogger.debug(`getWindowTitle(): activeEditorMedium → ${activeEditorMedium}`);
 		const activeEditorLong = editor ? editor.getTitle(Verbosity.LONG) : activeEditorMedium;
+		consoleObservableLogger.debug(`getWindowTitle(): activeEditorLong → ${activeEditorLong}`);
 		const activeFolderShort = editorFolderResource ? basename(editorFolderResource) : '';
+		consoleObservableLogger.debug(`getWindowTitle(): activeFolderShort → ${activeFolderShort}`);
 		const activeFolderMedium = editorFolderResource ? this.labelService.getUriLabel(editorFolderResource, { relative: true }) : '';
+		consoleObservableLogger.debug(`getWindowTitle(): activeFolderMedium → ${activeFolderMedium}`);
 		const activeFolderLong = editorFolderResource ? this.labelService.getUriLabel(editorFolderResource) : '';
+		consoleObservableLogger.debug(`getWindowTitle(): activeFolderLong → ${activeFolderLong}`);
 		const rootName = this.labelService.getWorkspaceLabel(workspace);
+		consoleObservableLogger.debug(`getWindowTitle(): rootName → ${rootName}`);
 		const rootNameShort = this.labelService.getWorkspaceLabel(workspace, { verbose: LabelVerbosity.SHORT });
+		consoleObservableLogger.debug(`getWindowTitle(): rootNameShort → ${rootNameShort}`);
 		const rootPath = root ? this.labelService.getUriLabel(root) : '';
 		const folderName = folder ? folder.name : '';
+		consoleObservableLogger.debug(`getWindowTitle(): folderName → ${folderName}`);
 		const folderPath = folder ? this.labelService.getUriLabel(folder.uri) : '';
+		consoleObservableLogger.debug(`getWindowTitle(): folderPath → ${folderPath}`);
 		const dirty = editor?.isDirty() && !editor.isSaving() ? WindowTitle.TITLE_DIRTY : '';
+		consoleObservableLogger.debug(`getWindowTitle(): dirty → ${dirty}`);
 		const appName = this.productService.nameLong;
+		consoleObservableLogger.debug(`getWindowTitle(): appName → ${appName}`);
 		const profileName = this.userDataProfileService.currentProfile.isDefault ? '' : this.userDataProfileService.currentProfile.name;
+		consoleObservableLogger.debug(`getWindowTitle(): profileName → ${profileName}`);
 		const focusedView: string = this.viewsService.getFocusedViewName();
 		const activeEditorState = editorResource ? this.decorationsService.getDecoration(editorResource, false)?.tooltip : undefined;
+		consoleObservableLogger.debug(`getWindowTitle(): activeEditorState → ${activeEditorState}`);
 		const activeEditorLanguageId = this.editorService.activeTextEditorLanguageId;
+		consoleObservableLogger.debug(`getWindowTitle(): activeEditorLanguageId → ${activeEditorLanguageId}`);
 
 		const variables: Record<string, string> = {};
 		for (const [contextKey, name] of this.variables) {
@@ -370,6 +423,7 @@ export class WindowTitle extends Disposable {
 		}
 
 		let titleTemplate = this.configurationService.getValue<string>(WindowSettingNames.title);
+		consoleObservableLogger.debug(`getWindowTitle(): titleTemplate → ${titleTemplate}`);
 		if (typeof titleTemplate !== 'string') {
 			titleTemplate = defaultWindowTitle;
 		}
@@ -379,6 +433,7 @@ export class WindowTitle extends Disposable {
 		}
 
 		let separator = this.configurationService.getValue<string>(WindowSettingNames.titleSeparator);
+		consoleObservableLogger.debug(`getWindowTitle(): separator → ${separator}`);
 		if (typeof separator !== 'string') {
 			separator = defaultWindowTitleSeparator;
 		}
@@ -409,10 +464,14 @@ export class WindowTitle extends Disposable {
 
 	isCustomTitleFormat(): boolean {
 		if (this.accessibilityService.isScreenReaderOptimized() || this.titleIncludesEditorState) {
+			consoleObservableLogger.debug('>>> Entering isCustomTitleFormat()');
+			consoleObservableLogger.debug('<<< Exiting isCustomTitleFormat()');
 			return true;
 		}
 		const title = this.configurationService.inspect<string>(WindowSettingNames.title);
+		consoleObservableLogger.debug(`isCustomTitleFormat(): title → ${title}`);
 		const titleSeparator = this.configurationService.inspect<string>(WindowSettingNames.titleSeparator);
+		consoleObservableLogger.debug(`isCustomTitleFormat(): titleSeparator → ${titleSeparator}`);
 
 		if (isConfigured(title) || isConfigured(titleSeparator)) {
 			return true;
@@ -421,6 +480,7 @@ export class WindowTitle extends Disposable {
 		// Check if the default value is overridden from the configuration registry
 		const configurationRegistry = Registry.as<IConfigurationRegistry>(ConfigurationExtensions.Configuration);
 		const configurationProperties = configurationRegistry.getConfigurationProperties();
+		consoleObservableLogger.debug(`isCustomTitleFormat(): configurationRegistry → ${configurationRegistry}`);
 		return title.defaultValue !== configurationProperties[WindowSettingNames.title]?.defaultDefaultValue;
 	}
 }

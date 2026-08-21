@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -48,15 +49,19 @@ export class McpService extends Disposable implements IMcpService {
 		@IStorageService storageService: IStorageService,
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(_instantiationService=${_instantiationService},_mcpRegistry=${_mcpRegistry},_logService=${_logService},configurationService=${configurationService},storageService=${storageService})`);
 
 		const baseEnablement = this._register(new EnablementModel('mcp.enablement', storageService));
+		consoleObservableLogger.debug(`constructor(_instantiationService=${_instantiationService},_mcpRegistry=${_mcpRegistry},_logService=${_logService},configurationService=${configurationService},storageService=${storageService}): baseEnablement → ${baseEnablement}`);
 		const collisionBehavior = observableConfigValue(mcpServerCollisionBehaviorSection, McpCollisionBehavior.Disable, configurationService);
+		consoleObservableLogger.debug(`constructor(_instantiationService=${_instantiationService},_mcpRegistry=${_mcpRegistry},_logService=${_logService},configurationService=${configurationService},storageService=${storageService}): collisionBehavior → ${collisionBehavior}`);
 		this.enablementModel = new McpCollisionEnablementModel(baseEnablement, this._mcpRegistry, collisionBehavior);
 
 		this.userCache = this._register(_instantiationService.createInstance(McpServerMetadataCache, StorageScope.PROFILE));
 		this.workspaceCache = this._register(_instantiationService.createInstance(McpServerMetadataCache, StorageScope.WORKSPACE));
 
 		const updateThrottle = this._store.add(new RunOnceScheduler(() => this.updateCollectedServers(), 500));
+		consoleObservableLogger.debug(`constructor(_instantiationService=${_instantiationService},_mcpRegistry=${_mcpRegistry},_logService=${_logService},configurationService=${configurationService},storageService=${storageService}): updateThrottle → ${updateThrottle}`);
 
 		// Throttle changes so that if a collection is changed, or a server is
 		// unregistered/registered, we don't stop servers unnecessarily.
@@ -65,12 +70,15 @@ export class McpService extends Disposable implements IMcpService {
 				collection.serverDefinitions.read(reader);
 			}
 			updateThrottle.schedule(500);
+			consoleObservableLogger.debug(`<<< Exiting constructor(_instantiationService=${_instantiationService},_mcpRegistry=${_mcpRegistry},_logService=${_logService},configurationService=${configurationService},storageService=${storageService})`);
 		}));
 	}
 
 	public cancelAutostart(): void {
 		for (const cts of this._currentAutoStarts) {
+			consoleObservableLogger.debug('>>> Entering cancelAutostart()');
 			cts.cancel();
+			consoleObservableLogger.debug('<<< Exiting cancelAutostart()');
 		}
 	}
 
@@ -158,33 +166,46 @@ export class McpService extends Disposable implements IMcpService {
 	}
 
 	public resetCaches(): void {
+		consoleObservableLogger.debug('>>> Entering resetCaches()');
 		this.userCache.reset();
 		this.workspaceCache.reset();
+		consoleObservableLogger.debug('<<< Exiting resetCaches()');
 	}
 
 	public resetTrust(): void {
+		consoleObservableLogger.debug('>>> Entering resetTrust()');
 		this.resetCaches(); // same difference now
+		consoleObservableLogger.debug('<<< Exiting resetTrust()');
 	}
 
 	public async activateCollections(): Promise<void> {
+		consoleObservableLogger.debug('>>> Entering activateCollections()');
 		await this._activateCollections();
+		consoleObservableLogger.debug('<<< Exiting activateCollections()');
 	}
 
 	private async _activateCollections() {
+		consoleObservableLogger.debug('>>> Entering _activateCollections()');
 		const collections = await this._mcpRegistry.discoverCollections();
 		this.updateCollectedServers();
+		consoleObservableLogger.debug(`_activateCollections(): collections → ${collections}`);
+		consoleObservableLogger.debug('<<< Exiting _activateCollections()');
 		return new Set(collections.map(c => c.id));
 	}
 
 	public updateCollectedServers() {
+		consoleObservableLogger.debug('>>> Entering updateCollectedServers()');
 		const definitions = this._mcpRegistry.collections.get().flatMap(collectionDefinition =>
 			collectionDefinition.serverDefinitions.get().map(serverDefinition => {
+		consoleObservableLogger.debug(`updateCollectedServers(): definitions → ${definitions}`);
 				return { serverDefinition, collectionDefinition };
 			})
 		);
 
 		const nextDefinitions = new Set(definitions);
+		consoleObservableLogger.debug(`updateCollectedServers(): nextDefinitions → ${nextDefinitions}`);
 		const currentServers = this._servers.get();
+		consoleObservableLogger.debug(`updateCollectedServers(): currentServers → ${currentServers}`);
 		const nextServers: IMcpServerRec[] = [];
 		const pushMatch = (match: (typeof definitions)[0], rec: IMcpServerRec) => {
 			nextDefinitions.delete(match);
@@ -193,17 +214,23 @@ export class McpService extends Disposable implements IMcpService {
 			// if the definition was modified, stop the server; it'll be restarted again on-demand
 			if (connection && !McpServerDefinition.equals(connection.definition, match.serverDefinition)) {
 				rec.object.stop();
+				consoleObservableLogger.debug(`updateCollectedServers(): connection → ${connection}`);
 				this._logService.debug(`MCP server ${rec.object.definition.id} stopped because the definition changed`);
 			}
 		};
+		consoleObservableLogger.info(`updateCollectedServers()=: find operation took ${Date.now() - startTime} ms`);
 
+		consoleObservableLogger.debug(`updateCollectedServers(): pushMatch → ${pushMatch}`);
 		// Transfer over any servers that are still valid.
 		for (const server of currentServers) {
 			const match = definitions.find(d => defsEqual(server.object, d));
+			consoleObservableLogger.debug(`updateCollectedServers(): match → ${match}`);
 			if (match) {
 				pushMatch(match, server);
 			} else {
 				server.object.dispose();
+				consoleObservableLogger.debug(`>>> Entering defsEqual(server=${server},def=${def})`);
+				consoleObservableLogger.debug(`<<< Exiting defsEqual(server=${server},def=${def})`);
 			}
 		}
 
@@ -220,6 +247,7 @@ export class McpService extends Disposable implements IMcpService {
 				this.enablementModel,
 			);
 
+			consoleObservableLogger.debug(`updateCollectedServers(): object → ${object}`);
 			nextServers.push({ object });
 		}
 
@@ -227,16 +255,20 @@ export class McpService extends Disposable implements IMcpService {
 			transaction(tx => {
 				this._servers.set(nextServers, tx);
 			});
+			consoleObservableLogger.debug('<<< Exiting updateCollectedServers()');
 		}
 	}
 
 	public override dispose(): void {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		this._servers.get().forEach(s => s.object.dispose());
 		super.dispose();
+		consoleObservableLogger.debug('<<< Exiting dispose()');
 	}
 }
 
 function defsEqual(server: IMcpServer, def: { serverDefinition: McpServerDefinition; collectionDefinition: McpCollectionDefinition }) {
+	consoleObservableLogger.debug(`>>> Entering defsEqual(server=${server},def=${def})`);
 	return server.collection.id === def.collectionDefinition.id && server.definition.id === def.serverDefinition.id;
 }
 

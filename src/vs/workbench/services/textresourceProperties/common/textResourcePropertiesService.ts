@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -32,6 +33,8 @@ export class TextResourcePropertiesService implements ITextResourcePropertiesSer
 	getEOL(resource?: URI, language?: string): string {
 		const eol = this.configurationService.getValue('files.eol', { overrideIdentifier: language, resource });
 		if (eol && typeof eol === 'string' && eol !== 'auto') {
+			consoleObservableLogger.debug(`>>> Entering getEOL(resource=${resource},language=${language})`);
+			consoleObservableLogger.debug(`<<< Exiting getEOL(resource=${resource},language=${language})`);
 			return eol;
 		}
 		const os = this.getOS(resource);
@@ -40,13 +43,16 @@ export class TextResourcePropertiesService implements ITextResourcePropertiesSer
 
 	private getOS(resource?: URI): OperatingSystem {
 		let os = OS;
+		consoleObservableLogger.debug(`getOS(resource=${resource}): os → ${os}`);
 
 		const remoteAuthority = this.environmentService.remoteAuthority;
 		if (remoteAuthority) {
+			consoleObservableLogger.debug(`>>> Entering getOS(resource=${resource})`);
 			if (resource && resource.scheme !== Schemas.file) {
 				const osCacheKey = `resource.authority.os.${remoteAuthority}`;
 				os = this.remoteEnvironment ? this.remoteEnvironment.os : /* Get it from cache */ this.storageService.getNumber(osCacheKey, StorageScope.WORKSPACE, OS);
 				this.storageService.store(osCacheKey, os, StorageScope.WORKSPACE, StorageTarget.MACHINE);
+			consoleObservableLogger.debug(`<<< Exiting getOS(resource=${resource})`);
 			}
 		}
 

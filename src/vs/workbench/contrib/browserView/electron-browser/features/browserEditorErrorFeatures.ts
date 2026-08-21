@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -53,12 +54,15 @@ class BrowserEditorErrorFeatures extends BrowserEditorContribution {
 		@IInstantiationService instantiationService: IInstantiationService,
 	) {
 		super(editor);
+		consoleObservableLogger.debug(`>>> Entering constructor(editor=${editor},instantiationService=${instantiationService})`);
 		this._element.style.display = 'none';
 		// Sit above the placeholder screenshot and overlay-pause (orders 100/200).
 		this._content = { location: BrowserWidgetLocation.ContentArea, element: this._element, order: 300 };
 
+		consoleObservableLogger.debug(`constructor(editor=${editor},instantiationService=${instantiationService}): this._content → ${this._content}`);
 		this._siteInfoWidget = this._register(instantiationService.createInstance(SiteInfoWidget, this._siteInfoSlot, editor));
 		this._preUrlWidget = { location: BrowserWidgetLocation.PreUrl, element: this._siteInfoSlot, order: 10 };
+		consoleObservableLogger.debug(`constructor(editor=${editor},instantiationService=${instantiationService}): this._preUrlWidget → ${this._preUrlWidget}`);
 	}
 
 	override get widgets(): readonly IBrowserEditorWidget[] {
@@ -70,21 +74,27 @@ class BrowserEditorErrorFeatures extends BrowserEditorContribution {
 	}
 
 	protected override onModelAttached(model: IBrowserViewModel, store: DisposableStore): void {
+		consoleObservableLogger.debug(`>>> Entering onModelAttached(model=${model},store=${store})`);
 		store.add(model.onDidChangeLoadingState(() => this._updateError()));
 		store.add(model.onDidNavigate(() => this._updateCertState()));
 		this._updateError();
+		consoleObservableLogger.debug(`<<< Exiting onModelAttached(model=${model},store=${store})`);
 	}
 
 	override onModelDetached(): void {
+		consoleObservableLogger.debug('>>> Entering onModelDetached()');
 		this._clearContent();
 		this._element.style.display = 'none';
 		this._siteInfoWidget.setCertificateError(undefined);
 		this._urlRenderer.setCertificateError(undefined);
+		consoleObservableLogger.debug('<<< Exiting onModelDetached()');
 	}
 
 	private _updateError(): void {
 		const model = this.editor.model;
 		if (!model) {
+			consoleObservableLogger.debug('>>> Entering _updateError()');
+			consoleObservableLogger.debug('<<< Exiting _updateError()');
 			return;
 		}
 		const error = model.error;
@@ -101,6 +111,7 @@ class BrowserEditorErrorFeatures extends BrowserEditorContribution {
 	}
 
 	private _updateCertState(): void {
+		consoleObservableLogger.debug('>>> Entering _updateCertState()');
 		const model = this.editor.model;
 		// Cover both paths: the cert from the most recent successful navigation
 		// (model.certificateError, set when the user trusted a cert this session)
@@ -108,39 +119,52 @@ class BrowserEditorErrorFeatures extends BrowserEditorContribution {
 		const cert = model?.certificateError ?? model?.error?.certificateError;
 		this._siteInfoWidget.setCertificateError(cert);
 		this._urlRenderer.setCertificateError(cert);
+		consoleObservableLogger.debug('<<< Exiting _updateCertState()');
 	}
 
 	private _clearContent(): void {
 		this._certActionButton.clear();
 		while (this._element.firstChild) {
+			consoleObservableLogger.debug('>>> Entering _clearContent()');
 			this._element.removeChild(this._element.firstChild);
+			consoleObservableLogger.debug('<<< Exiting _clearContent()');
 		}
 	}
 
 	private _renderError(error: IBrowserViewLoadError): HTMLElement {
 		const isCertError = !!error.certificateError;
 		const errorContent = $('.browser-error-content');
+		consoleObservableLogger.debug(`_renderError(error=${error}): errorContent → ${errorContent}`);
 
 		const errorIcon = $('.browser-error-icon');
+		consoleObservableLogger.debug(`_renderError(error=${error}): errorIcon → ${errorIcon}`);
 		errorIcon.classList.toggle('cert-error', isCertError);
 		errorIcon.appendChild(renderIcon(isCertError ? Codicon.workspaceUntrusted : Codicon.globe));
 
 		const errorTitle = $('.browser-error-title');
+		consoleObservableLogger.debug(`_renderError(error=${error}): errorTitle → ${errorTitle}`);
 		errorTitle.textContent = isCertError
 			? localize('browser.certErrorLabel', "Certificate Error")
 			: localize('browser.loadErrorLabel', "Failed to Load Page");
 
+		consoleObservableLogger.debug(`_renderError(error=${error}): errorTitle.textContent → ${errorTitle.textContent}`);
 		const errorMessage = $('.browser-error-detail');
+		consoleObservableLogger.debug(`_renderError(error=${error}): errorMessage → ${errorMessage}`);
 		const errorText = $('span');
+		consoleObservableLogger.debug(`_renderError(error=${error}): errorText → ${errorText}`);
 		errorText.textContent = isCertError
 			? localize('browser.certErrorDescription', "This site's security certificate could not be verified.")
 			: `${error.errorDescription} (${error.errorCode})`;
 		errorMessage.appendChild(errorText);
+		consoleObservableLogger.debug(`_renderError(error=${error}): errorText.textContent → ${errorText.textContent}`);
 
 		// Show cert error name below description, above URL
 		if (error.certificateError) {
+			consoleObservableLogger.debug(`>>> Entering _renderError(error=${error})`);
 			const extraWarning = $('b.browser-error-detail');
 			extraWarning.textContent = localize('browser.certErrorExtraWarning', " Your connection is not private.");
+			consoleObservableLogger.debug(`_renderError(error=${error}): extraWarning → ${extraWarning}`);
+			consoleObservableLogger.debug(`<<< Exiting _renderError(error=${error})`);
 			errorMessage.appendChild(extraWarning);
 		}
 
@@ -152,17 +176,23 @@ class BrowserEditorErrorFeatures extends BrowserEditorContribution {
 				: '';
 			if (remoteWarning) {
 				const remoteWarningEl = $('.browser-error-detail.hint');
+				consoleObservableLogger.debug(`_renderError(error=${error}): remoteWarningEl → ${remoteWarningEl}`);
 				remoteWarningEl.textContent = remoteWarning;
 				errorMessage.appendChild(remoteWarningEl);
+				consoleObservableLogger.debug(`_renderError(error=${error}): remoteWarningEl.textContent → ${remoteWarningEl.textContent}`);
 			}
 		}
 
 		const errorUrl = $('.browser-error-detail');
+		consoleObservableLogger.debug(`_renderError(error=${error}): errorUrl → ${errorUrl}`);
 		const urlLabel = $('strong');
+		consoleObservableLogger.debug(`_renderError(error=${error}): urlLabel → ${urlLabel}`);
 		urlLabel.textContent = localize('browser.errorUrlLabel', "URL:");
 		const urlValue = $('code');
+		consoleObservableLogger.debug(`_renderError(error=${error}): urlValue → ${urlValue}`);
 		urlValue.textContent = error.url;
 		errorUrl.appendChild(urlLabel);
+		consoleObservableLogger.debug(`_renderError(error=${error}): urlValue.textContent → ${urlValue.textContent}`);
 		errorUrl.appendChild(document.createTextNode(' '));
 		errorUrl.appendChild(urlValue);
 
@@ -181,20 +211,30 @@ class BrowserEditorErrorFeatures extends BrowserEditorContribution {
 
 	private _renderCertDetails(certError: IBrowserViewCertificateError): HTMLElement {
 		const certDetailsTable = $('.browser-cert-details-table');
+		consoleObservableLogger.debug(`_renderCertDetails(certError=${certError}): certDetailsTable → ${certDetailsTable}`);
 
 		const heading = $('.browser-cert-details-heading');
+		consoleObservableLogger.debug(`_renderCertDetails(certError=${certError}): heading → ${heading}`);
 		heading.textContent = localize('browser.certDetailsHeading', "Certificate Details");
 		certDetailsTable.appendChild(heading);
 
 		const addRow = (label: string, value: string) => {
+			consoleObservableLogger.debug(`>>> Entering _renderCertDetails(certError=${certError})`);
 			const row = $('.browser-cert-details-row');
+			consoleObservableLogger.debug(`>>> Entering addRow(label=${label},value=${value})`);
 			const labelEl = $('.browser-cert-details-label');
 			labelEl.textContent = label;
+			consoleObservableLogger.debug(`addRow(label=${label},value=${value}): labelEl → ${labelEl}`);
 			const valueEl = $('.browser-cert-details-value');
 			valueEl.textContent = value;
+			consoleObservableLogger.debug(`addRow(label=${label},value=${value}): valueEl → ${valueEl}`);
 			row.appendChild(labelEl);
+			consoleObservableLogger.debug(`_renderCertDetails(certError=${certError}): labelEl.textContent → ${labelEl.textContent}`);
+			consoleObservableLogger.debug(`_renderCertDetails(certError=${certError}): valueEl.textContent → ${valueEl.textContent}`);
 			row.appendChild(valueEl);
 			certDetailsTable.appendChild(row);
+			consoleObservableLogger.debug(`<<< Exiting _renderCertDetails(certError=${certError})`);
+			consoleObservableLogger.debug(`addRow(label=${label},value=${value}): labelEl.textContent → ${labelEl.textContent}`);
 		};
 
 		addRow(localize('browser.certError', "Error"), certError.error);
@@ -214,25 +254,31 @@ class BrowserEditorErrorFeatures extends BrowserEditorContribution {
 
 	private _renderCertActions(certError: IBrowserViewCertificateError): HTMLElement {
 		const actionContainer = $('.browser-cert-action');
+		consoleObservableLogger.debug(`_renderCertActions(certError=${certError}): actionContainer → ${actionContainer}`);
 		actionContainer.classList.toggle('reverse', isMacintosh || isLinux);
 
 		const canGoBack = this.editor.model?.canGoBack ?? false;
 		const buttonBar = new ButtonBar(actionContainer);
+		consoleObservableLogger.debug(`_renderCertActions(certError=${certError}): buttonBar → ${buttonBar}`);
 		this._certActionButton.value = buttonBar;
 
 		const primaryButton = buttonBar.addButton({ ...defaultButtonStyles });
+		consoleObservableLogger.debug(`_renderCertActions(certError=${certError}): primaryButton → ${primaryButton}`);
 		primaryButton.label = canGoBack
 			? localize('browser.certGoBack', "Go Back")
 			: localize('browser.certCloseTab', "Close Tab");
 		primaryButton.onDidClick(() => {
+			consoleObservableLogger.debug(`>>> Entering _renderCertActions(certError=${certError})`);
 			if (canGoBack) {
 				this.editor.model?.goBack();
 			} else {
 				this.editor.closeTab();
+			consoleObservableLogger.debug(`<<< Exiting _renderCertActions(certError=${certError})`);
 			}
 		});
 
 		const secondaryButton = buttonBar.addButton({ ...defaultButtonStyles, secondary: true });
+		consoleObservableLogger.debug(`_renderCertActions(certError=${certError}): secondaryButton → ${secondaryButton}`);
 		secondaryButton.label = localize('browser.certProceed', "Proceed anyway (unsafe)");
 		secondaryButton.onDidClick(() => {
 			this.editor.model?.trustCertificate(certError.host, certError.fingerprint);
@@ -258,23 +304,31 @@ class CertUrlRenderer implements IBrowserUrlRenderer {
 	setCertificateError(certError: IBrowserViewCertificateError | undefined): void {
 		const next = !!certError;
 		if (this._hasCertError === next) {
+			consoleObservableLogger.debug(`>>> Entering setCertificateError(certError=${certError})`);
 			return;
 		}
 		this._hasCertError = next;
 		this._onDidChange.fire();
+		consoleObservableLogger.debug(`setCertificateError(certError=${certError}): this._certError → ${this._certError}`);
 	}
 
 	render(url: string, container: HTMLElement): boolean {
 		if (!this._hasCertError || !url.startsWith(CertUrlRenderer.HTTPS_PREFIX)) {
+			consoleObservableLogger.debug(`>>> Entering render(url=${url},container=${container})`);
+			consoleObservableLogger.debug(`<<< Exiting render(url=${url},container=${container})`);
 			return false;
 		}
 
 		const protocol = document.createElement('span');
+		consoleObservableLogger.debug(`render(url=${url},container=${container}): protocol → ${protocol}`);
 		protocol.className = 'browser-url-display-protocol-bad';
 		protocol.textContent = CertUrlRenderer.HTTPS_PREFIX;
+		consoleObservableLogger.debug(`render(url=${url},container=${container}): protocol.className → ${protocol.className}`);
+		consoleObservableLogger.debug(`render(url=${url},container=${container}): protocol.textContent → ${protocol.textContent}`);
 		container.appendChild(protocol);
 
 		const rest = document.createElement('span');
+		consoleObservableLogger.debug(`render(url=${url},container=${container}): rest → ${rest}`);
 		rest.textContent = url.slice(CertUrlRenderer.HTTPS_PREFIX.length);
 		container.appendChild(rest);
 
@@ -282,7 +336,9 @@ class CertUrlRenderer implements IBrowserUrlRenderer {
 	}
 
 	dispose(): void {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		this._onDidChange.dispose();
+		consoleObservableLogger.debug('<<< Exiting dispose()');
 	}
 }
 
@@ -303,6 +359,7 @@ class SiteInfoWidget extends Disposable {
 		@IHoverService private readonly _hoverService: IHoverService,
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(parent=${parent},_editor=${_editor},_hoverService=${_hoverService})`);
 
 		this._container = $('.browser-site-info-container');
 		this._container.style.display = 'none';
@@ -321,6 +378,7 @@ class SiteInfoWidget extends Disposable {
 			if (e.key === 'Enter' || e.key === ' ') {
 				e.preventDefault();
 				this._showHover();
+				consoleObservableLogger.debug(`<<< Exiting constructor(parent=${parent},_editor=${_editor},_hoverService=${_hoverService})`);
 			}
 		}));
 	}
@@ -334,24 +392,30 @@ class SiteInfoWidget extends Disposable {
 	private _showHover(): void {
 		const certError = this._certError;
 		if (!certError) {
+			consoleObservableLogger.debug('>>> Entering _showHover()');
+			consoleObservableLogger.debug('<<< Exiting _showHover()');
 			return;
 		}
 
 		const content = document.createElement('div');
+		consoleObservableLogger.debug(`_showHover(): content → ${content}`);
 		content.classList.add('browser-site-info-hover-content');
 
 		const heading = document.createElement('div');
+		consoleObservableLogger.debug(`_showHover(): heading → ${heading}`);
 		heading.classList.add('browser-site-info-hover-heading');
 		heading.textContent = localize('browser.certHoverHeading', "Certificate Not Trusted");
 		content.appendChild(heading);
 
 		const detail1 = document.createElement('div');
+		consoleObservableLogger.debug(`_showHover(): detail1 → ${detail1}`);
 		detail1.classList.add('browser-site-info-hover-detail');
 		detail1.textContent = localize('browser.certHoverDetail1', "Your connection to this site is not secure.");
 		content.appendChild(detail1);
 
 		if (certError.hasTrustedException) {
 			const detail2 = document.createElement('div');
+			consoleObservableLogger.debug(`_showHover(): detail2 → ${detail2}`);
 			detail2.classList.add('browser-site-info-hover-detail');
 			detail2.textContent = localize(
 				'browser.certHoverDetail2',
@@ -362,9 +426,12 @@ class SiteInfoWidget extends Disposable {
 			content.appendChild(detail2);
 
 			const revokeLink = document.createElement('a');
+			consoleObservableLogger.debug(`_showHover(): revokeLink → ${revokeLink}`);
 			revokeLink.classList.add('browser-site-info-hover-revoke');
 			revokeLink.textContent = localize('browser.certRevoke', "Revoke and Close");
 			revokeLink.role = 'button';
+			consoleObservableLogger.debug(`_showHover(): revokeLink.role → ${revokeLink.role}`);
+			consoleObservableLogger.debug(`_showHover(): revokeLink.tabIndex → ${revokeLink.tabIndex}`);
 			revokeLink.tabIndex = 0;
 			revokeLink.addEventListener('click', () => {
 				hover?.dispose();

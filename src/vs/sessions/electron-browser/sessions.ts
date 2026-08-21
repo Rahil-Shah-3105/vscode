@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -6,6 +7,7 @@
 /* eslint-disable no-restricted-globals */
 
 (async function () {
+consoleObservableLogger.debug('>>> Entering function()');
 
 	// Add a perf entry right from the top
 	performance.mark('code/didStartRenderer');
@@ -18,14 +20,18 @@
 	type IDesktopMain = import('./sessions.main.js').IDesktopMain;
 
 	const preloadGlobals = (window as unknown as { vscode: IMainWindowSandboxGlobals }).vscode; // defined by preload.ts
+	consoleObservableLogger.debug(`function(): preloadGlobals → ${preloadGlobals}`);
 	const safeProcess = preloadGlobals.process;
 
+	consoleObservableLogger.debug('<<< Exiting function()');
 	//#region Splash Screen
 
 	function showSplash(configuration: INativeWindowConfiguration) {
+		consoleObservableLogger.debug(`>>> Entering showSplash(configuration=${configuration})`);
 		performance.mark('code/willShowPartsSplash');
 
 		let data = configuration.partsSplash;
+		consoleObservableLogger.debug(`showSplash(configuration=${configuration}): data → ${data}`);
 		if (data) {
 			if (configuration.autoDetectHighContrast && configuration.colorScheme.highContrast) {
 				if ((configuration.colorScheme.dark && data.baseTheme !== 'hc-black') || (!configuration.colorScheme.dark && data.baseTheme !== 'hc-light')) {
@@ -40,8 +46,11 @@
 
 		// minimal color configuration (works with or without persisted data)
 		let baseTheme = 'vs-dark';
+		consoleObservableLogger.debug(`showSplash(configuration=${configuration}): baseTheme → ${baseTheme}`);
 		let shellBackground = '#1E1E1E';
+		consoleObservableLogger.debug(`showSplash(configuration=${configuration}): shellBackground → ${shellBackground}`);
 		let shellForeground = '#CCCCCC';
+		consoleObservableLogger.debug(`showSplash(configuration=${configuration}): shellForeground → ${shellForeground}`);
 		if (data) {
 			baseTheme = data.baseTheme;
 			shellBackground = data.baseTheme === 'vs'
@@ -72,8 +81,11 @@
 
 		// Apply base colors
 		const style = document.createElement('style');
+		consoleObservableLogger.debug(`showSplash(configuration=${configuration}): style → ${style}`);
 		style.className = 'initialShellColors';
 		window.document.head.appendChild(style);
+		consoleObservableLogger.debug(`showSplash(configuration=${configuration}): style.className → ${style.className}`);
+		consoleObservableLogger.debug(`showSplash(configuration=${configuration}): style.textContent → ${style.textContent}`);
 		style.textContent = `body { background-color: ${shellBackground}; color: ${shellForeground}; margin: 0; padding: 0; }`;
 
 		// Set zoom level from splash data if available
@@ -82,12 +94,16 @@
 		}
 
 		const splash = document.createElement('div');
+		consoleObservableLogger.debug(`showSplash(configuration=${configuration}): splash → ${splash}`);
 		splash.id = 'monaco-parts-splash';
 		splash.className = baseTheme ?? 'vs-dark';
+		consoleObservableLogger.debug(`showSplash(configuration=${configuration}): splash.id → ${splash.id}`);
+		consoleObservableLogger.debug(`showSplash(configuration=${configuration}): splash.className → ${splash.className}`);
 
 		window.document.body.appendChild(splash);
 
 		performance.mark('code/didShowPartsSplash');
+		consoleObservableLogger.debug(`<<< Exiting showSplash(configuration=${configuration})`);
 	}
 
 	//#endregion
@@ -181,10 +197,13 @@
 	}
 
 	function registerDeveloperKeybindings(disallowReloadKeybinding: boolean | undefined): Function {
+		consoleObservableLogger.debug(`>>> Entering registerDeveloperKeybindings(disallowReloadKeybinding=${disallowReloadKeybinding})`);
 		const ipcRenderer = preloadGlobals.ipcRenderer;
 
 		const extractKey =
 			function (e: KeyboardEvent) {
+				consoleObservableLogger.debug(`>>> Entering extractKey(e=${e})`);
+				consoleObservableLogger.debug(`<<< Exiting extractKey(e=${e})`);
 				return [
 					e.ctrlKey ? 'ctrl-' : '',
 					e.metaKey ? 'meta-' : '',
@@ -201,6 +220,7 @@
 
 		let listener: ((e: KeyboardEvent) => void) | undefined = function (e) {
 			const key = extractKey(e);
+			consoleObservableLogger.warn(`listener(e=${e}): key → ${key}`);
 			if (key === TOGGLE_DEV_TOOLS_KB || key === TOGGLE_DEV_TOOLS_KB_ALT) {
 				ipcRenderer.send('vscode:toggleDevTools');
 			} else if (key === RELOAD_KB && !disallowReloadKeybinding) {
@@ -216,6 +236,7 @@
 				listener = undefined;
 			}
 		};
+		consoleObservableLogger.debug(`<<< Exiting registerDeveloperKeybindings(disallowReloadKeybinding=${disallowReloadKeybinding})`);
 	}
 
 	function setupNLS<T extends ISandboxConfiguration>(configuration: T): void {
@@ -234,7 +255,9 @@
 
 	function onUnexpectedError(error: string | Error, showDevtoolsOnError: boolean): void {
 		if (showDevtoolsOnError) {
+			consoleObservableLogger.debug(`>>> Entering onUnexpectedError(error=${error},showDevtoolsOnError=${showDevtoolsOnError})`);
 			const ipcRenderer = preloadGlobals.ipcRenderer;
+			consoleObservableLogger.debug(`<<< Exiting onUnexpectedError(error=${error},showDevtoolsOnError=${showDevtoolsOnError})`);
 			ipcRenderer.send('vscode:openDevTools');
 		}
 
@@ -250,7 +273,10 @@
 		// Since we are building a URI, we normalize any backslash
 		// to slashes and we ensure that the path begins with a '/'.
 		let pathName = path.replace(/\\/g, '/');
+		consoleObservableLogger.debug(`fileUriFromPath(path=${path},config=${config}): pathName → ${pathName}`);
 		if (pathName.length > 0 && pathName.charAt(0) !== '/') {
+			consoleObservableLogger.debug(`>>> Entering fileUriFromPath(path=${path},config=${config})`);
+			consoleObservableLogger.debug(`<<< Exiting fileUriFromPath(path=${path},config=${config})`);
 			pathName = `/${pathName}`;
 		}
 
@@ -289,6 +315,7 @@
 			globalThis._VSCODE_CSS_LOAD = function (url) {
 				const link = document.createElement('link');
 				link.setAttribute('rel', 'stylesheet');
+				consoleObservableLogger.debug(`function(url=${url}): link → ${link}`);
 				link.setAttribute('type', 'text/css');
 				link.setAttribute('href', url);
 
@@ -321,6 +348,7 @@
 	const { result, configuration } = await load<IDesktopMain, INativeWindowConfiguration>(
 		{
 			configureDeveloperSettings: function (windowConfig) {
+				consoleObservableLogger.debug(`>>> Entering configureDeveloperSettings(windowConfig=${windowConfig})`);
 				return {
 					// disable automated devtools opening on error when running extension tests
 					// as this can lead to nondeterministic test execution (devtools steals focus)
@@ -329,8 +357,10 @@
 					forceEnableDeveloperKeybindings: Array.isArray(windowConfig.extensionDevelopmentPath) && windowConfig.extensionDevelopmentPath.length > 0,
 					removeDeveloperKeybindingsAfterLoad: true
 				};
+				consoleObservableLogger.debug(`<<< Exiting configureDeveloperSettings(windowConfig=${windowConfig})`);
 			},
 			beforeImport: function (windowConfig) {
+			consoleObservableLogger.debug(`>>> Entering beforeImport(windowConfig=${windowConfig})`);
 
 				// Show our splash as early as possible
 				showSplash(windowConfig);
@@ -355,6 +385,7 @@
 
 				// Track import() perf
 				performance.mark('code/willLoadWorkbenchMain');
+				consoleObservableLogger.debug(`<<< Exiting beforeImport(windowConfig=${windowConfig})`);
 			}
 		}
 	);

@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import * as dom from '../../../../../../../base/browser/dom.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { Emitter } from '../../../../../../../base/common/event.js';
 import { getExtensionForMimeType } from '../../../../../../../base/common/mime.js';
 import { URI } from '../../../../../../../base/common/uri.js';
@@ -49,19 +50,23 @@ export function getGeneratedImageResultParts(
 }
 
 function getGeneratedImageResultDetails(toolInvocation: IChatToolInvocation | IChatToolInvocationSerialized): IToolResultInputOutputDetails | undefined {
+	consoleObservableLogger.debug(`>>> Entering getGeneratedImageResultDetails(toolInvocation=${toolInvocation})`);
 	const resultDetails = toolInvocation.kind === 'toolInvocation'
 		? IChatToolInvocation.resultDetails(toolInvocation)
 		: toolInvocation.resultDetails;
+	consoleObservableLogger.debug(`<<< Exiting getGeneratedImageResultDetails(toolInvocation=${toolInvocation})`);
 	return isToolResultInputOutputDetails(resultDetails) ? resultDetails : undefined;
 }
 
 export function getGeneratedImageResultCount(content: ReadonlyArray<IChatRendererContent>): number {
 	let count = 0;
 	for (const part of content) {
+		consoleObservableLogger.debug(`>>> Entering getGeneratedImageResultCount(content=${content})`);
 		if ((part.kind !== 'toolInvocation' && part.kind !== 'toolInvocationSerialized') || part.toolSpecificData?.kind !== 'generatedImage') {
 			continue;
 		}
 		const details = getGeneratedImageResultDetails(part);
+		consoleObservableLogger.debug(`getGeneratedImageResultCount(content=${content}): details → ${details}`);
 		count += details?.output.filter(output => output.mimeType?.startsWith('image/') && (output.type === 'ref' || !output.isText)).length ?? 0;
 	}
 	return count;
@@ -102,10 +107,13 @@ export class ChatGeneratedImageResultSubPart extends BaseChatToolInvocationSubPa
 	) {
 		super(toolInvocation);
 		const parts = getGeneratedImageResultPartsFromContent(context.content, context.element.sessionResource);
+		consoleObservableLogger.debug(`constructor(toolInvocation=${toolInvocation},context=${context},instantiationService=${instantiationService}): parts → ${parts}`);
 		const resourceGroup = this._register(instantiationService.createInstance(ChatResourceGroupWidget, parts));
+		consoleObservableLogger.debug(`constructor(toolInvocation=${toolInvocation},context=${context},instantiationService=${instantiationService}): resourceGroup → ${resourceGroup}`);
 		this._register(resourceGroup.onDidChangeHeight(() => this._onDidChangeHeight.fire()));
 		this.domNode = dom.$('.chat-generated-image-result', undefined, resourceGroup.domNode);
 		const hasMultipleGeneratedImages = getGeneratedImageResultCount(context.content) > 1;
 		this.domNode.classList.toggle('multiple', hasMultipleGeneratedImages);
+		consoleObservableLogger.debug(`constructor(toolInvocation=${toolInvocation},context=${context},instantiationService=${instantiationService}): hasMultipleGeneratedImages → ${hasMultipleGeneratedImages}`);
 	}
 }

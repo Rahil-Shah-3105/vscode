@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -9,6 +10,7 @@ export class DirectedGraph<T> {
 
 	public static from<T>(nodes: readonly T[], getOutgoing: (node: T) => readonly T[]): DirectedGraph<T> {
 		const graph = new DirectedGraph<T>();
+		consoleObservableLogger.debug(`from(nodes=${nodes},getOutgoing=${getOutgoing}): graph → ${graph}`);
 
 		for (const node of nodes) {
 			graph._nodes.add(node);
@@ -16,8 +18,10 @@ export class DirectedGraph<T> {
 
 		for (const node of nodes) {
 			const outgoing = getOutgoing(node);
+			consoleObservableLogger.debug(`from(nodes=${nodes},getOutgoing=${getOutgoing}): outgoing → ${outgoing}`);
 			if (outgoing.length > 0) {
 				const outgoingSet = new Set<T>();
+				consoleObservableLogger.debug(`from(nodes=${nodes},getOutgoing=${getOutgoing}): outgoingSet → ${outgoingSet}`);
 				for (const target of outgoing) {
 					outgoingSet.add(target);
 				}
@@ -25,6 +29,7 @@ export class DirectedGraph<T> {
 			}
 		}
 
+		consoleObservableLogger.debug(`>>> Entering getOutgoing(node=${node})`);
 		return graph;
 	}
 
@@ -34,14 +39,19 @@ export class DirectedGraph<T> {
 	removeCycles(): { foundCycles: T[] } {
 		const foundCycles: T[] = [];
 		const visited = new Set<T>();
+		consoleObservableLogger.debug(`removeCycles(): visited → ${visited}`);
 		const recursionStack = new Set<T>();
+		consoleObservableLogger.debug(`removeCycles(): recursionStack → ${recursionStack}`);
 		const toRemove: Array<{ from: T; to: T }> = [];
 
 		const dfs = (node: T): void => {
+			consoleObservableLogger.debug('>>> Entering removeCycles()');
 			visited.add(node);
+			consoleObservableLogger.debug(`>>> Entering dfs(node=${node})`);
 			recursionStack.add(node);
 
 			const outgoing = this._outgoingEdges.get(node);
+			consoleObservableLogger.debug(`dfs(node=${node}): outgoing → ${outgoing}`);
 			if (outgoing) {
 				for (const neighbor of outgoing) {
 					if (!visited.has(neighbor)) {
@@ -55,6 +65,8 @@ export class DirectedGraph<T> {
 			}
 
 			recursionStack.delete(node);
+			consoleObservableLogger.debug('<<< Exiting removeCycles()');
+			consoleObservableLogger.debug(`<<< Exiting dfs(node=${node})`);
 		};
 
 		// Run DFS from all unvisited nodes
@@ -77,6 +89,7 @@ export class DirectedGraph<T> {
 
 	getOutgoing(node: T): readonly T[] {
 		const outgoing = this._outgoingEdges.get(node);
+		consoleObservableLogger.debug(`getOutgoing(node=${node}): outgoing → ${outgoing}`);
 		return outgoing ? Array.from(outgoing) : [];
 	}
 }

@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -36,31 +37,41 @@ export class ExtensionTipsService extends Disposable implements IExtensionTipsSe
 		@IProductService private readonly productService: IProductService,
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(fileService=${fileService},productService=${productService})`);
 		if (this.productService.configBasedExtensionTips) {
 			Object.entries(this.productService.configBasedExtensionTips).forEach(([, value]) => this.allConfigBasedTips.set(value.configPath, value));
+			consoleObservableLogger.debug(`<<< Exiting constructor(fileService=${fileService},productService=${productService})`);
 		}
 	}
 
 	getConfigBasedTips(folder: URI): Promise<IConfigBasedExtensionTip[]> {
+		consoleObservableLogger.debug(`>>> Entering getConfigBasedTips(folder=${folder})`);
+		consoleObservableLogger.debug(`<<< Exiting getConfigBasedTips(folder=${folder})`);
 		return this.getValidConfigBasedTips(folder);
 	}
 
 	async getImportantExecutableBasedTips(): Promise<IExecutableBasedExtensionTip[]> {
+		consoleObservableLogger.debug('>>> Entering getImportantExecutableBasedTips()');
+		consoleObservableLogger.debug('<<< Exiting getImportantExecutableBasedTips()');
 		return [];
 	}
 
 	async getOtherExecutableBasedTips(): Promise<IExecutableBasedExtensionTip[]> {
+		consoleObservableLogger.debug('>>> Entering getOtherExecutableBasedTips()');
+		consoleObservableLogger.debug('<<< Exiting getOtherExecutableBasedTips()');
 		return [];
 	}
 
 	private async getValidConfigBasedTips(folder: URI): Promise<IConfigBasedExtensionTip[]> {
 		const result: IConfigBasedExtensionTip[] = [];
 		for (const [configPath, tip] of this.allConfigBasedTips) {
+			consoleObservableLogger.debug(`>>> Entering getValidConfigBasedTips(folder=${folder})`);
 			if (tip.configScheme && tip.configScheme !== folder.scheme) {
 				continue;
 			}
 			try {
 				const content = (await this.fileService.readFile(joinPath(folder, configPath))).value.toString();
+				consoleObservableLogger.debug(`getValidConfigBasedTips(folder=${folder}): content → ${content}`);
 				for (const [key, value] of Object.entries(tip.recommendations)) {
 					if (!value.contentPattern || new RegExp(value.contentPattern, 'mig').test(content)) {
 						result.push({
@@ -74,6 +85,8 @@ export class ExtensionTipsService extends Disposable implements IExtensionTipsSe
 					}
 				}
 			} catch (error) { /* Ignore */ }
+			consoleObservableLogger.debug(`<<< Exiting getValidConfigBasedTips(folder=${folder})`);
+			consoleObservableLogger.error(`Exception in getValidConfigBasedTips(folder=${folder}): ${(error as Error).message}`, error);
 		}
 		return result;
 	}
@@ -122,6 +135,7 @@ export abstract class AbstractNativeExtensionTipsService extends ExtensionTipsSe
 		productService: IProductService
 	) {
 		super(fileService, productService);
+		consoleObservableLogger.debug(`>>> Entering constructor(userHome=${userHome},windowEvents=${windowEvents},telemetryService=${telemetryService},extensionManagementService=${extensionManagementService},storageService=${storageService},extensionRecommendationNotificationService=${extensionRecommendationNotificationService},fileService=${fileService},productService=${productService})`);
 		if (productService.exeBasedExtensionTips) {
 			Object.entries(productService.exeBasedExtensionTips).forEach(([key, exeBasedExtensionTip]) => {
 				const highImportanceRecommendations: { extensionId: string; extensionName: string; isExtensionPack: boolean }[] = [];
@@ -164,6 +178,7 @@ export abstract class AbstractNativeExtensionTipsService extends ExtensionTipsSe
 	override async getImportantExecutableBasedTips(): Promise<IExecutableBasedExtensionTip[]> {
 		const highImportanceExeTips = await this.getValidExecutableBasedExtensionTips(this.highImportanceExecutableTips);
 		const mediumImportanceExeTips = await this.getValidExecutableBasedExtensionTips(this.mediumImportanceExecutableTips);
+		consoleObservableLogger.debug(`getImportantExecutableBasedTips(): mediumImportanceExeTips → ${mediumImportanceExeTips}`);
 		return [...highImportanceExeTips, ...mediumImportanceExeTips];
 	}
 
@@ -172,25 +187,33 @@ export abstract class AbstractNativeExtensionTipsService extends ExtensionTipsSe
 	}
 
 	private async collectTips(): Promise<void> {
+		consoleObservableLogger.debug('>>> Entering collectTips()');
 		const highImportanceExeTips = await this.getValidExecutableBasedExtensionTips(this.highImportanceExecutableTips);
+		consoleObservableLogger.debug(`collectTips(): highImportanceExeTips → ${highImportanceExeTips}`);
 		const mediumImportanceExeTips = await this.getValidExecutableBasedExtensionTips(this.mediumImportanceExecutableTips);
+		consoleObservableLogger.debug(`collectTips(): mediumImportanceExeTips → ${mediumImportanceExeTips}`);
 		const local = await this.extensionManagementService.getInstalled();
+		consoleObservableLogger.debug(`collectTips(): local → ${local}`);
 
 		this.highImportanceTipsByExe = this.groupImportantTipsByExe(highImportanceExeTips, local);
 		this.mediumImportanceTipsByExe = this.groupImportantTipsByExe(mediumImportanceExeTips, local);
+		consoleObservableLogger.debug('<<< Exiting collectTips()');
 	}
 
 	private groupImportantTipsByExe(importantExeBasedTips: IExecutableBasedExtensionTip[], local: ILocalExtension[]): Map<string, IExecutableBasedExtensionTip[]> {
 		const importantExeBasedRecommendations = new Map<string, IExecutableBasedExtensionTip>();
+		consoleObservableLogger.debug(`groupImportantTipsByExe(importantExeBasedTips=${importantExeBasedTips},local=${local}): importantExeBasedRecommendations → ${importantExeBasedRecommendations}`);
 		importantExeBasedTips.forEach(tip => importantExeBasedRecommendations.set(tip.extensionId.toLowerCase(), tip));
 
 		const { installed, uninstalled: recommendations } = this.groupByInstalled([...importantExeBasedRecommendations.keys()], local);
 
 		/* Log installed and uninstalled exe based recommendations */
 		for (const extensionId of installed) {
+			consoleObservableLogger.debug(`>>> Entering groupImportantTipsByExe(importantExeBasedTips=${importantExeBasedTips},local=${local})`);
 			const tip = importantExeBasedRecommendations.get(extensionId);
 			if (tip) {
 				this.telemetryService.publicLog2<{ exeName: string; extensionId: string }, ExeExtensionRecommendationsClassification>('exeExtensionRecommendations:alreadyInstalled', { extensionId, exeName: tip.exeName });
+			consoleObservableLogger.debug(`<<< Exiting groupImportantTipsByExe(importantExeBasedTips=${importantExeBasedTips},local=${local})`);
 			}
 		}
 		for (const extensionId of recommendations) {
@@ -201,11 +224,15 @@ export abstract class AbstractNativeExtensionTipsService extends ExtensionTipsSe
 		}
 
 		const promptedExecutableTips = this.getPromptedExecutableTips();
+		consoleObservableLogger.debug(`groupImportantTipsByExe(importantExeBasedTips=${importantExeBasedTips},local=${local}): promptedExecutableTips → ${promptedExecutableTips}`);
 		const tipsByExe = new Map<string, IExecutableBasedExtensionTip[]>();
+		consoleObservableLogger.debug(`groupImportantTipsByExe(importantExeBasedTips=${importantExeBasedTips},local=${local}): tipsByExe → ${tipsByExe}`);
 		for (const extensionId of recommendations) {
 			const tip = importantExeBasedRecommendations.get(extensionId);
+			consoleObservableLogger.debug(`groupImportantTipsByExe(importantExeBasedTips=${importantExeBasedTips},local=${local}): tip → ${tip}`);
 			if (tip && (!promptedExecutableTips[tip.exeName] || !promptedExecutableTips[tip.exeName].includes(tip.extensionId))) {
 				let tips = tipsByExe.get(tip.exeName);
+				consoleObservableLogger.debug(`groupImportantTipsByExe(importantExeBasedTips=${importantExeBasedTips},local=${local}): tips → ${tips}`);
 				if (!tips) {
 					tips = [];
 					tipsByExe.set(tip.exeName, tips);
@@ -222,6 +249,8 @@ export abstract class AbstractNativeExtensionTipsService extends ExtensionTipsSe
 	 */
 	private promptHighImportanceExeBasedTip(): void {
 		if (this.highImportanceTipsByExe.size === 0) {
+			consoleObservableLogger.debug('>>> Entering promptHighImportanceExeBasedTip()');
+			consoleObservableLogger.debug('<<< Exiting promptHighImportanceExeBasedTip()');
 			return;
 		}
 
@@ -256,15 +285,20 @@ export abstract class AbstractNativeExtensionTipsService extends ExtensionTipsSe
 	 */
 	private promptMediumImportanceExeBasedTip(): void {
 		if (this.mediumImportanceTipsByExe.size === 0) {
+			consoleObservableLogger.debug('>>> Entering promptMediumImportanceExeBasedTip()');
+			consoleObservableLogger.debug('<<< Exiting promptMediumImportanceExeBasedTip()');
 			return;
 		}
 
 		const lastPromptedMediumExeTime = this.getLastPromptedMediumExeTime();
+		consoleObservableLogger.debug(`promptMediumImportanceExeBasedTip(): lastPromptedMediumExeTime → ${lastPromptedMediumExeTime}`);
 		const timeSinceLastPrompt = Date.now() - lastPromptedMediumExeTime;
+		consoleObservableLogger.debug(`promptMediumImportanceExeBasedTip(): timeSinceLastPrompt → ${timeSinceLastPrompt}`);
 		const promptInterval = 7 * 24 * 60 * 60 * 1000; // 7 Days
 		if (timeSinceLastPrompt < promptInterval) {
 			// Wait until interval and prompt
 			const disposable = this._register(new MutableDisposable());
+			consoleObservableLogger.debug(`promptMediumImportanceExeBasedTip(): disposable → ${disposable}`);
 			disposable.value = disposableTimeout(() => { disposable.dispose(); this.promptMediumImportanceExeBasedTip(); }, promptInterval - timeSinceLastPrompt);
 			return;
 		}
@@ -307,44 +341,59 @@ export abstract class AbstractNativeExtensionTipsService extends ExtensionTipsSe
 	}
 
 	private async promptExeRecommendations(tips: IExecutableBasedExtensionTip[]): Promise<RecommendationsNotificationResult> {
+		consoleObservableLogger.debug(`>>> Entering promptExeRecommendations(tips=${tips})`);
 		const installed = await this.extensionManagementService.getInstalled(ExtensionType.User);
+		consoleObservableLogger.debug(`promptExeRecommendations(tips=${tips}): installed → ${installed}`);
 		const extensions = tips
 			.filter(tip => !tip.whenNotInstalled || tip.whenNotInstalled.every(id => installed.every(local => !areSameExtensions(local.identifier, { id }))))
 			.map(({ extensionId }) => extensionId.toLowerCase());
+		consoleObservableLogger.debug(`<<< Exiting promptExeRecommendations(tips=${tips})`);
 		return this.extensionRecommendationNotificationService.promptImportantExtensionsInstallNotification({ extensions, source: RecommendationSource.EXE, name: tips[0].exeFriendlyName, searchValue: `@exe:"${tips[0].exeName}"` });
 	}
 
 	private getLastPromptedMediumExeTime(): number {
 		let value = this.storageService.getNumber(lastPromptedMediumImpExeTimeStorageKey, StorageScope.APPLICATION);
 		if (!value) {
+			consoleObservableLogger.debug('>>> Entering getLastPromptedMediumExeTime()');
 			value = Date.now();
 			this.updateLastPromptedMediumExeTime(value);
+			consoleObservableLogger.debug(`getLastPromptedMediumExeTime(): value → ${value}`);
 		}
 		return value;
 	}
 
 	private updateLastPromptedMediumExeTime(value: number): void {
+		consoleObservableLogger.debug(`>>> Entering updateLastPromptedMediumExeTime(value=${value})`);
 		this.storageService.store(lastPromptedMediumImpExeTimeStorageKey, value, StorageScope.APPLICATION, StorageTarget.MACHINE);
+		consoleObservableLogger.debug(`<<< Exiting updateLastPromptedMediumExeTime(value=${value})`);
 	}
 
 	private getPromptedExecutableTips(): IStringDictionary<string[]> {
+		consoleObservableLogger.debug('>>> Entering getPromptedExecutableTips()'); const _start = Date.now();
+		consoleObservableLogger.info(`getPromptedExecutableTips(): API call took ${Date.now() - _start} ms`);
 		return JSON.parse(this.storageService.get(promptedExecutableTipsStorageKey, StorageScope.APPLICATION, '{}'));
 	}
 
 	private addToRecommendedExecutables(exeName: string, tips: IExecutableBasedExtensionTip[]) {
+		consoleObservableLogger.debug(`>>> Entering addToRecommendedExecutables(exeName=${exeName},tips=${tips})`);
 		const promptedExecutableTips = this.getPromptedExecutableTips();
 		promptedExecutableTips[exeName] = tips.map(({ extensionId }) => extensionId.toLowerCase());
+		consoleObservableLogger.debug(`addToRecommendedExecutables(exeName=${exeName},tips=${tips}): promptedExecutableTips → ${promptedExecutableTips}`);
 		this.storageService.store(promptedExecutableTipsStorageKey, JSON.stringify(promptedExecutableTips), StorageScope.APPLICATION, StorageTarget.USER);
+		consoleObservableLogger.debug(`<<< Exiting addToRecommendedExecutables(exeName=${exeName},tips=${tips})`);
 	}
 
 	private groupByInstalled(recommendationsToSuggest: string[], local: ILocalExtension[]): { installed: string[]; uninstalled: string[] } {
 		const installed: string[] = [], uninstalled: string[] = [];
 		const installedExtensionsIds = local.reduce((result, i) => { result.add(i.identifier.id.toLowerCase()); return result; }, new Set<string>());
+		consoleObservableLogger.debug(`groupByInstalled(recommendationsToSuggest=${recommendationsToSuggest},local=${local}): installedExtensionsIds → ${installedExtensionsIds}`);
 		recommendationsToSuggest.forEach(id => {
+			consoleObservableLogger.debug(`>>> Entering groupByInstalled(recommendationsToSuggest=${recommendationsToSuggest},local=${local})`);
 			if (installedExtensionsIds.has(id.toLowerCase())) {
 				installed.push(id);
 			} else {
 				uninstalled.push(id);
+			consoleObservableLogger.debug(`<<< Exiting groupByInstalled(recommendationsToSuggest=${recommendationsToSuggest},local=${local})`);
 			}
 		});
 		return { installed, uninstalled };
@@ -355,8 +404,10 @@ export abstract class AbstractNativeExtensionTipsService extends ExtensionTipsSe
 
 		const checkedExecutables: Map<string, boolean> = new Map<string, boolean>();
 		for (const exeName of executableTips.keys()) {
+			consoleObservableLogger.debug(`>>> Entering getValidExecutableBasedExtensionTips(executableTips=${executableTips})`);
 			const extensionTip = executableTips.get(exeName);
 			if (!extensionTip || !isNonEmptyArray(extensionTip.recommendations)) {
+				consoleObservableLogger.debug(`getValidExecutableBasedExtensionTips(executableTips=${executableTips}): extensionTip → ${extensionTip}`);
 				continue;
 			}
 
@@ -377,6 +428,7 @@ export abstract class AbstractNativeExtensionTipsService extends ExtensionTipsSe
 
 			for (const exePath of exePaths) {
 				let exists = checkedExecutables.get(exePath);
+				consoleObservableLogger.debug(`getValidExecutableBasedExtensionTips(executableTips=${executableTips}): exists → ${exists}`);
 				if (exists === undefined) {
 					exists = await this.fileService.exists(URI.file(exePath));
 					checkedExecutables.set(exePath, exists);
@@ -394,6 +446,7 @@ export abstract class AbstractNativeExtensionTipsService extends ExtensionTipsSe
 						});
 					}
 				}
+			consoleObservableLogger.debug(`<<< Exiting getValidExecutableBasedExtensionTips(executableTips=${executableTips})`);
 			}
 		}
 

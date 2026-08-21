@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -45,6 +46,7 @@ export class CustomizationCreatorService {
 
 	async createWithAI(type: PromptsType): Promise<void> {
 		const currentSessionResource = this.harnessService.activeSessionResource.get();
+		consoleObservableLogger.debug(`createWithAI(type=${type}): currentSessionResource → ${currentSessionResource}`);
 
 
 		// Ask for the name before entering chat
@@ -53,9 +55,11 @@ export class CustomizationCreatorService {
 			prompt: localize('generateName', "Name for the new {0}", typeLabel),
 			placeHolder: localize('generateNamePlaceholder', "e.g., my-{0}", typeLabel),
 			validateInput: async (value) => {
+				consoleObservableLogger.debug(`>>> Entering createWithAI(type=${type})`);
 				if (!value || !value.trim()) {
 					return localize('nameRequired', "Name is required");
 				}
+				consoleObservableLogger.debug(`<<< Exiting createWithAI(type=${type})`);
 				return undefined;
 			}
 		});
@@ -63,6 +67,7 @@ export class CustomizationCreatorService {
 			return;
 		}
 		const trimmedName = name.trim();
+		consoleObservableLogger.debug(`createWithAI(type=${type}): trimmedName → ${trimmedName}`);
 
 		// TODO: The 'Generate X' flow currently opens a new chat that is not connected
 		// to the active workspace. For this to fully work, the background agent needs to
@@ -77,16 +82,20 @@ export class CustomizationCreatorService {
 			'local',
 		);
 		if (targetDir === null) {
+			consoleObservableLogger.debug(`createWithAI(type=${type}): picker → ${picker}`);
 			return; // User cancelled the picker
 		}
 		const systemInstructions = buildAgentInstructions(type, targetDir, trimmedName);
+		consoleObservableLogger.debug(`createWithAI(type=${type}): systemInstructions → ${systemInstructions}`);
 		const userMessage = buildUserMessage(type, targetDir, trimmedName);
+		consoleObservableLogger.debug(`createWithAI(type=${type}): userMessage → ${userMessage}`);
 
 		// Start a new chat, then send the request with hidden instructions
 		await this.commandService.executeCommand('workbench.action.chat.newChat');
 
 		// Grab the now-active widget's session and send with hidden instructions
 		const widget = this.chatWidgetService.lastFocusedWidget;
+		consoleObservableLogger.debug(`createWithAI(type=${type}): widget → ${widget}`);
 		const sessionResource = widget?.viewModel?.sessionResource;
 		if (!sessionResource) {
 			return;
@@ -113,6 +122,8 @@ export class CustomizationCreatorService {
 	 * active project root.
 	 */
 	resolveTargetDirectory(type: PromptsType): URI | undefined {
+		consoleObservableLogger.debug(`>>> Entering resolveTargetDirectory(type=${type})`);
+		consoleObservableLogger.debug(`<<< Exiting resolveTargetDirectory(type=${type})`);
 		return resolveWorkspaceTargetDirectory(this.workspaceService, type);
 	}
 
@@ -120,6 +131,8 @@ export class CustomizationCreatorService {
 	 * Resolves the user-level directory for a new customization file.
 	 */
 	async resolveUserDirectory(type: PromptsType): Promise<URI | undefined> {
+		consoleObservableLogger.debug(`>>> Entering resolveUserDirectory(type=${type})`);
+		consoleObservableLogger.debug(`<<< Exiting resolveUserDirectory(type=${type})`);
 		return resolveUserTargetDirectory(this.promptsService, type);
 	}
 }
@@ -147,18 +160,25 @@ export class CustomizationLocationPicker {
 	 */
 	public async resolveTargetDirectoryWithPicker(sessionResource: URI, type: PromptsType, target: 'local' | 'user'): Promise<URI | undefined | null> {
 		const sessionType = getChatSessionType(sessionResource);
+		consoleObservableLogger.debug(`resolveTargetDirectoryWithPicker(sessionResource=${sessionResource},type=${type},target=${target}): sessionType → ${sessionType}`);
 		const descriptor = this.harnessService.findHarnessById(sessionType);
+		consoleObservableLogger.debug(`resolveTargetDirectoryWithPicker(sessionResource=${sessionResource},type=${type},target=${target}): descriptor → ${descriptor}`);
 		const provider = descriptor?.itemProvider ?? this.instantiationService.createInstance(PromptsServiceCustomizationItemProvider);
+		consoleObservableLogger.debug(`resolveTargetDirectoryWithPicker(sessionResource=${sessionResource},type=${type},target=${target}): provider → ${provider}`);
 		if (!provider.provideSourceFolders) {
+			consoleObservableLogger.debug(`>>> Entering resolveTargetDirectoryWithPicker(sessionResource=${sessionResource},type=${type},target=${target})`);
+			consoleObservableLogger.debug(`<<< Exiting resolveTargetDirectoryWithPicker(sessionResource=${sessionResource},type=${type},target=${target})`);
 			return undefined;
 		}
 		const allFolders = await provider.provideSourceFolders(sessionResource, type, CancellationToken.None);
+		consoleObservableLogger.debug(`resolveTargetDirectoryWithPicker(sessionResource=${sessionResource},type=${type},target=${target}): allFolders → ${allFolders}`);
 		if (!allFolders) {
 			// Provider returned no source folders for this type/session.
 			return undefined;
 		}
 
 		const matchingFolders = allFolders.filter(f => f.source === target);
+		consoleObservableLogger.debug(`resolveTargetDirectoryWithPicker(sessionResource=${sessionResource},type=${type},target=${target}): matchingFolders → ${matchingFolders}`);
 		if (matchingFolders.length === 0) {
 			// No matching folders — return undefined so the command can fall
 			// back to askForPromptSourceFolder (not null which means cancellation)
@@ -180,6 +200,7 @@ export class CustomizationLocationPicker {
 			placeHolder: localize('selectTargetDirectory', "Select a directory for the new customization file"),
 		});
 
+		consoleObservableLogger.debug(`resolveTargetDirectoryWithPicker(sessionResource=${sessionResource},type=${type},target=${target}): picked → ${picked}`);
 		return picked?.uri ?? null;
 	}
 }
@@ -189,12 +210,16 @@ export class CustomizationLocationPicker {
  */
 export function resolveWorkspaceTargetDirectory(workspaceService: IAICustomizationWorkspaceService, type: PromptsType): URI | undefined {
 	const basePath = workspaceService.getActiveProjectRoot();
+	consoleObservableLogger.debug(`resolveWorkspaceTargetDirectory(workspaceService=${workspaceService},type=${type}): basePath → ${basePath}`);
 	if (!basePath) {
+		consoleObservableLogger.debug(`>>> Entering resolveWorkspaceTargetDirectory(workspaceService=${workspaceService},type=${type})`);
 		return undefined;
 	}
 	const defaultLocations = getPromptFileDefaultLocations(type);
+	consoleObservableLogger.debug(`resolveWorkspaceTargetDirectory(workspaceService=${workspaceService},type=${type}): defaultLocations → ${defaultLocations}`);
 	const localLocation = defaultLocations.find(loc => loc.storage === PromptsStorage.local);
 	if (!localLocation) {
+	consoleObservableLogger.debug(`resolveWorkspaceTargetDirectory(workspaceService=${workspaceService},type=${type}): localLocation → ${localLocation}`);
 		return basePath;
 	}
 	return URI.joinPath(basePath, localLocation.path);
@@ -234,6 +259,7 @@ CRITICAL WORKFLOW:
 
 	switch (type) {
 		case PromptsType.agent:
+		consoleObservableLogger.debug(`<<< Exiting buildAgentInstructions(type=${type},targetDir=${targetDir},name=${name})`);
 			return `You are a helpful assistant that guides users through creating a new custom AI agent.${writePolicy}
 
 Create a file named "${name}.agent.md" with YAML frontmatter (name, description, tools) and system instructions. Ask the user what it should do.`;
@@ -288,6 +314,7 @@ function buildUserMessage(type: PromptsType, targetDir: URI | undefined, name: s
 		case PromptsType.hook:
 			return `Help me create a new hook called "${name}".${pathHint}`;
 		default:
+			consoleObservableLogger.debug(`<<< Exiting buildUserMessage(type=${type},targetDir=${targetDir},name=${name})`);
 			return `Help me create a new customization called "${name}".${pathHint}`;
 	}
 }
@@ -300,6 +327,7 @@ function getTypeLabel(type: PromptsType): string {
 		case PromptsType.prompt: return 'prompt';
 		case PromptsType.hook: return 'hook';
 		default: return 'customization';
+		consoleObservableLogger.debug(`<<< Exiting getTypeLabel(type=${type})`);
 	}
 }
 

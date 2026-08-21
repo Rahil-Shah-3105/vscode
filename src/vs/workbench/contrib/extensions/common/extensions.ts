@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -228,11 +229,14 @@ export class ExtensionContainers extends Disposable {
 	}
 
 	set extension(extension: IExtension) {
+		consoleObservableLogger.debug(`>>> Entering extension(extension=${extension})`);
 		this.containers.forEach(c => c.extension = extension);
+		consoleObservableLogger.debug(`<<< Exiting extension(extension=${extension})`);
 	}
 
 	private update(extension: IExtension | undefined): void {
 		for (const container of this.containers) {
+			consoleObservableLogger.debug(`>>> Entering update(extension=${extension})`);
 			if (extension && container.extension) {
 				if (areSameExtensions(container.extension.identifier, extension.identifier)) {
 					if (container.extension.server && extension.server && container.extension.server !== extension.server) {
@@ -241,10 +245,12 @@ export class ExtensionContainers extends Disposable {
 						}
 					} else {
 						container.extension = extension;
+						consoleObservableLogger.debug(`update(extension=${extension}): container.extension → ${container.extension}`);
 					}
 				}
 			} else {
 				container.update();
+				consoleObservableLogger.debug(`<<< Exiting update(extension=${extension})`);
 			}
 		}
 	}

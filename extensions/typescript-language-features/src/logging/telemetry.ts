@@ -1,3 +1,4 @@
+const logger = new Logger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -21,6 +22,7 @@ export class VSCodeTelemetryReporter implements TelemetryReporter {
 	) { }
 
 	public logTelemetry(eventName: string, properties: { [prop: string]: string } = {}) {
+		logger.debug(`>>> Entering logTelemetry(eventName=${eventName},properties=${properties})`);
 		const reporter = this.reporter;
 		if (!reporter) {
 			return;
@@ -34,6 +36,7 @@ export class VSCodeTelemetryReporter implements TelemetryReporter {
 		properties['version'] = this.clientVersionDelegate();
 
 		reporter.postEventObj(eventName, properties);
+		logger.debug(`<<< Exiting logTelemetry(eventName=${eventName},properties=${properties})`);
 	}
 
 	public logTraceEvent(point: string, traceId: string, data?: string): void {
@@ -42,9 +45,12 @@ export class VSCodeTelemetryReporter implements TelemetryReporter {
 			traceId
 		};
 		if (data) {
+			logger.debug(`>>> Entering logTraceEvent(point=${point},traceId=${traceId},data=${data})`);
+			logger.debug(`<<< Exiting logTraceEvent(point=${point},traceId=${traceId},data=${data})`);
 			event.data = data;
 		}
 
+		logger.debug(`logTraceEvent(point=${point},traceId=${traceId},data=${data}): event.data → ${event.data}`);
 		/* __GDPR__
 			"typeScriptExtension.trace" : {
 				"owner": "dirkb",

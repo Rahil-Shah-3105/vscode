@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -112,5 +113,7 @@ export const allVariableKinds = Object.values(VariableKind).filter((value): valu
 export class VariableError extends ErrorNoTelemetry {
 	constructor(public readonly variable: VariableKind, message?: string) {
 		super(message);
+		consoleObservableLogger.debug(`>>> Entering constructor(VariableKind=${VariableKind},message=${message})`);
+		consoleObservableLogger.debug(`<<< Exiting constructor(VariableKind=${VariableKind},message=${message})`);
 	}
 }

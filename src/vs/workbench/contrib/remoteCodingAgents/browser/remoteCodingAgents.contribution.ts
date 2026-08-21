@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -76,6 +77,7 @@ export class RemoteCodingAgentsContribution extends Disposable implements IWorkb
 				}
 				for (const contribution of ext.value) {
 					const command = MenuRegistry.getCommand(contribution.command);
+					consoleObservableLogger.debug(`constructor(remoteCodingAgentsService=${remoteCodingAgentsService}): command → ${command}`);
 					if (!command) {
 						continue;
 					}

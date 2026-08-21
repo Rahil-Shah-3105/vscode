@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -59,24 +60,32 @@ export class SymbolInformation {
 	constructor(name: string, kind: SymbolKind, containerName: string | undefined, location: Location);
 	constructor(name: string, kind: SymbolKind, range: Range, uri?: URI, containerName?: string);
 	constructor(name: string, kind: SymbolKind, rangeOrContainer: string | undefined | Range, locationOrUri?: Location | URI, containerName?: string) {
+		consoleObservableLogger.debug(`>>> Entering constructor(name=${name},kind=${kind},rangeOrContainer=${rangeOrContainer},locationOrUri=${locationOrUri},containerName=${containerName})`);
 		this.name = name;
 		this.kind = kind;
 		this.containerName = containerName;
+		consoleObservableLogger.debug(`constructor(name=${name},kind=${kind},rangeOrContainer=${rangeOrContainer},locationOrUri=${locationOrUri},containerName=${containerName}): this.name → ${this.name}`);
+		consoleObservableLogger.debug(`constructor(name=${name},kind=${kind},rangeOrContainer=${rangeOrContainer},locationOrUri=${locationOrUri},containerName=${containerName}): this.kind → ${this.kind}`);
 
 		if (typeof rangeOrContainer === 'string') {
 			this.containerName = rangeOrContainer;
 		}
 
+		consoleObservableLogger.debug(`constructor(name=${name},kind=${kind},rangeOrContainer=${rangeOrContainer},locationOrUri=${locationOrUri},containerName=${containerName}): this.containerName → ${this.containerName}`);
 		if (locationOrUri instanceof Location) {
 			this.location = locationOrUri;
 		} else if (rangeOrContainer instanceof Range) {
+			consoleObservableLogger.debug(`constructor(name=${name},kind=${kind},rangeOrContainer=${rangeOrContainer},locationOrUri=${locationOrUri},containerName=${containerName}): this.location → ${this.location}`);
 			this.location = new Location(locationOrUri!, rangeOrContainer);
 		}
 
 		SymbolInformation.validate(this);
+		consoleObservableLogger.debug(`<<< Exiting constructor(name=${name},kind=${kind},rangeOrContainer=${rangeOrContainer},locationOrUri=${locationOrUri},containerName=${containerName})`);
 	}
 
 	toJSON(): { name: string; kind: string; location: Location; containerName: string | undefined } {
+		consoleObservableLogger.debug('>>> Entering toJSON()');
+		consoleObservableLogger.debug('<<< Exiting toJSON()');
 		return {
 			name: this.name,
 			kind: SymbolKind[this.kind],

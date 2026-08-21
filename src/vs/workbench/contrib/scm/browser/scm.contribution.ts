@@ -43,6 +43,7 @@ import { ChatContextKeys } from '../../chat/common/actions/chatContextKeys.js';
 import { CHAT_SETUP_SUPPORT_ANONYMOUS_ACTION_ID } from '../../chat/browser/actions/chatActions.js';
 import { SCMInputContextKeys } from './scmInput.js';
 import product from '../../../../platform/product/common/product.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 
 ModesRegistry.registerLanguage({
 	id: 'scminput',
@@ -686,13 +687,18 @@ registerAction2(class extends Action2 {
 				)
 			}
 		});
+		consoleObservableLogger.debug('<<< Exiting constructor()');
 	}
 
 	override async run(accessor: ServicesAccessor, ...args: unknown[]): Promise<void> {
 		const commandService = accessor.get(ICommandService);
+		consoleObservableLogger.debug(`run(accessor=${accessor},args=${args}): commandService → ${commandService}`);
 
 		const result = await commandService.executeCommand(CHAT_SETUP_SUPPORT_ANONYMOUS_ACTION_ID);
+		consoleObservableLogger.debug(`run(accessor=${accessor},args=${args}): result → ${result}`);
 		if (!result) {
+			consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor},args=${args})`);
+			consoleObservableLogger.debug(`<<< Exiting run(accessor=${accessor},args=${args})`);
 			return;
 		}
 

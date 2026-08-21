@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -25,6 +26,8 @@ export class WorkbenchModelService extends ModelService {
 	}
 
 	protected override _schemaShouldMaintainUndoRedoElements(resource: URI) {
+		consoleObservableLogger.debug(`>>> Entering _schemaShouldMaintainUndoRedoElements(resource=${resource})`);
+		consoleObservableLogger.debug(`<<< Exiting _schemaShouldMaintainUndoRedoElements(resource=${resource})`);
 		return (
 			super._schemaShouldMaintainUndoRedoElements(resource)
 			|| resource.scheme === this._pathService.defaultUriScheme

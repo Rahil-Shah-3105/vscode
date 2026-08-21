@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -14,8 +15,11 @@ export interface IIndexTransformer {
 */
 export class MonotonousIndexTransformer implements IIndexTransformer {
 	public static fromMany(transformations: AnyEdit[]): IIndexTransformer {
+		consoleObservableLogger.debug(`>>> Entering fromMany(transformations=${transformations})`);
 		// TODO improve performance by combining transformations first
 		const transformers = transformations.map(t => new MonotonousIndexTransformer(t));
+		consoleObservableLogger.debug(`fromMany(transformations=${transformations}): transformers → ${transformers}`);
+		consoleObservableLogger.debug(`<<< Exiting fromMany(transformations=${transformations})`);
 		return new CombinedIndexTransformer(transformers);
 	}
 
@@ -23,6 +27,7 @@ export class MonotonousIndexTransformer implements IIndexTransformer {
 	private offset = 0;
 
 	constructor(private readonly transformation: AnyEdit) {
+	consoleObservableLogger.debug(`>>> Entering constructor(AnyEdit=${AnyEdit})`);
 	}
 
 	/**
@@ -30,9 +35,12 @@ export class MonotonousIndexTransformer implements IIndexTransformer {
 	 */
 	transform(index: number): number | undefined {
 		let nextChange = this.transformation.replacements.at(this.idx);
+		consoleObservableLogger.debug(`transform(index=${index}): nextChange → ${nextChange}`);
 		while (nextChange && nextChange.replaceRange.endExclusive <= index) {
+			consoleObservableLogger.debug(`>>> Entering transform(index=${index})`);
 			this.offset += nextChange.getLengthDelta();
 			this.idx++;
+			consoleObservableLogger.debug(`<<< Exiting transform(index=${index})`);
 			nextChange = this.transformation.replacements.at(this.idx);
 		}
 		// assert nextChange === undefined || index < nextChange.offset + nextChange.length

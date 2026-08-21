@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -28,13 +29,16 @@ export class AgentHostEnablementService extends Disposable implements IAgentHost
 		managedSettingsService: IManagedSettingsService,
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(_isAgentHostRuntimeAvailable=${_isAgentHostRuntimeAvailable},configurationService=${configurationService},contextKeyService=${contextKeyService},managedSettingsService=${managedSettingsService})`);
 		const aiFeaturesDisabled = observableConfigValue(ChatAIDisabledSettingId, false, configurationService);
 		this.enabled = derived(this, reader => this._isAgentHostRuntimeAvailable && !aiFeaturesDisabled.read(reader));
+		consoleObservableLogger.debug(`constructor(_isAgentHostRuntimeAvailable=${_isAgentHostRuntimeAvailable},configurationService=${configurationService},contextKeyService=${contextKeyService},managedSettingsService=${managedSettingsService}): aiFeaturesDisabled → ${aiFeaturesDisabled}`);
 		this._register(bindContextKey(AGENT_HOST_ENABLED_CONTEXT_KEY, contextKeyService, reader => this.enabled.read(reader)));
 
 		this.managedSandboxEnforced = observableFromEvent(this,
 			managedSettingsService.onDidChangeManagedSettings,
 			() => managedSettingsService.getManagedSettingValue(COPILOT_SANDBOX_ENABLED_KEY) === true);
+			consoleObservableLogger.debug(`<<< Exiting constructor(_isAgentHostRuntimeAvailable=${_isAgentHostRuntimeAvailable},configurationService=${configurationService},contextKeyService=${contextKeyService},managedSettingsService=${managedSettingsService})`);
 	}
 }
 

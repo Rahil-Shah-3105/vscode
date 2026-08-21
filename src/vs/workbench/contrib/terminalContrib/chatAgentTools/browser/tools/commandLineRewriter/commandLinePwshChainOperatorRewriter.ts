@@ -8,6 +8,7 @@ import { Disposable } from '../../../../../../../base/common/lifecycle.js';
 import { isPowerShell } from '../../runInTerminalHelpers.js';
 import type { TreeSitterCommandParser } from '../../treeSitterCommandParser.js';
 import type { ICommandLineRewriter, ICommandLineRewriterOptions, ICommandLineRewriterResult } from './commandLineRewriter.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 
 export class CommandLinePwshChainOperatorRewriter extends Disposable implements ICommandLineRewriter {
 	constructor(
@@ -20,10 +21,12 @@ export class CommandLinePwshChainOperatorRewriter extends Disposable implements 
 		// TODO: This should just be Windows PowerShell in the future when the powershell grammar
 		// supports chain operators https://github.com/airbus-cert/tree-sitter-powershell/issues/27
 		if (isPowerShell(options.shell, options.os)) {
+			consoleObservableLogger.debug(`>>> Entering rewrite(options=${options})`);
 			let doubleAmpersandCaptures: QueryCapture[] | undefined;
 			try {
 				doubleAmpersandCaptures = await this._treeSitterCommandParser.extractPwshDoubleAmpersandChainOperators(options.commandLine);
 			} catch {
+				consoleObservableLogger.error(`Exception in rewrite(options=${options}): (no error binding)`);
 				// Swallow tree sitter failures
 			}
 
@@ -36,6 +39,7 @@ export class CommandLinePwshChainOperatorRewriter extends Disposable implements 
 					rewritten,
 					reasoning: '&& re-written to ;'
 				};
+			consoleObservableLogger.debug(`<<< Exiting rewrite(options=${options})`);
 			}
 		}
 

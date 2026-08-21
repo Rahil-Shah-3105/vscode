@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -83,6 +84,7 @@ export class AgentSessionsFilter extends Disposable implements Required<IAgentSe
 		@IStorageService private readonly storageService: IStorageService,
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(options=${options},chatSessionsService=${chatSessionsService},storageService=${storageService})`);
 
 		this.restoreSorting();
 		this.updateExcludes(false);
@@ -91,23 +93,31 @@ export class AgentSessionsFilter extends Disposable implements Required<IAgentSe
 	}
 
 	private registerListeners(): void {
+		consoleObservableLogger.debug('>>> Entering registerListeners()');
 		this._register(this.chatSessionsService.onDidChangeItemsProviders(() => this.updateFilterActions()));
 		this._register(this.chatSessionsService.onDidChangeAvailability(() => this.updateFilterActions()));
 
 		this._register(this.storageService.onDidChangeValue(StorageScope.PROFILE, this.STORAGE_KEY, this._store)(() => this.updateExcludes(true)));
+		consoleObservableLogger.debug('<<< Exiting registerListeners()');
 	}
 
 	private updateExcludes(fromEvent: boolean): void {
 		if (!this.isStoringExcludes) {
+			consoleObservableLogger.debug(`>>> Entering updateExcludes(fromEvent=${fromEvent})`); const _start = Date.now();
 			const excludedTypesRaw = this.storageService.get(this.STORAGE_KEY, StorageScope.PROFILE);
 			if (excludedTypesRaw) {
+				consoleObservableLogger.info(`updateExcludes(fromEvent=${fromEvent}): API call took ${Date.now() - _start} ms`);
+				consoleObservableLogger.debug(`updateExcludes(fromEvent=${fromEvent}): excludedTypesRaw → ${excludedTypesRaw}`);
 				try {
 					this.excludes = JSON.parse(excludedTypesRaw) as IAgentSessionsFilterExcludes;
 				} catch {
+					consoleObservableLogger.error(`Exception in updateExcludes(fromEvent=${fromEvent}): (no error binding)`);
 					this.excludes = { ...DEFAULT_EXCLUDES };
 				}
 			} else {
+				consoleObservableLogger.debug(`updateExcludes(fromEvent=${fromEvent}): this.excludes → ${this.excludes}`);
 				this.excludes = { ...DEFAULT_EXCLUDES };
+			consoleObservableLogger.debug(`<<< Exiting updateExcludes(fromEvent=${fromEvent})`);
 			}
 		}
 
@@ -124,8 +134,12 @@ export class AgentSessionsFilter extends Disposable implements Required<IAgentSe
 		// Set guard before storage operation to prevent our own listener from
 		// re-triggering updateExcludes which would re-register actions mid-click
 		this.isStoringExcludes = true;
+		consoleObservableLogger.debug(`storeExcludes(excludes=${excludes}): this.excludes → ${this.excludes}`);
+		consoleObservableLogger.debug(`storeExcludes(excludes=${excludes}): this.isStoringExcludes → ${this.isStoringExcludes}`);
 		try {
 			if (equals(this.excludes, DEFAULT_EXCLUDES)) {
+				consoleObservableLogger.debug(`>>> Entering storeExcludes(excludes=${excludes})`);
+				consoleObservableLogger.debug(`<<< Exiting storeExcludes(excludes=${excludes})`);
 				this.storageService.remove(this.STORAGE_KEY, StorageScope.PROFILE);
 			} else {
 				this.storageService.store(this.STORAGE_KEY, JSON.stringify(this.excludes), StorageScope.PROFILE, StorageTarget.USER);
@@ -137,18 +151,25 @@ export class AgentSessionsFilter extends Disposable implements Required<IAgentSe
 
 	private restoreSorting(): void {
 		const storedSorting = this.storageService.get(this.SORTING_STORAGE_KEY, StorageScope.PROFILE);
+		consoleObservableLogger.debug(`restoreSorting(): storedSorting → ${storedSorting}`);
+		consoleObservableLogger.debug('>>> Entering restoreSorting()'); const _start = Date.now();
 		if (storedSorting && Object.values(AgentSessionsSorting).includes(storedSorting as AgentSessionsSorting)) {
 			this.currentSorting = storedSorting as AgentSessionsSorting;
+			consoleObservableLogger.info(`restoreSorting(): API call took ${Date.now() - _start} ms`);
+			consoleObservableLogger.debug(`restoreSorting(): this.currentSorting → ${this.currentSorting}`);
 		}
 	}
 
 	setSorting(sorting: AgentSessionsSorting): void {
 		if (this.currentSorting === sorting) {
+			consoleObservableLogger.debug(`>>> Entering setSorting(sorting=${sorting})`);
+			consoleObservableLogger.debug(`<<< Exiting setSorting(sorting=${sorting})`);
 			return;
 		}
 
 		this.currentSorting = sorting;
 		this.storageService.store(this.SORTING_STORAGE_KEY, sorting, StorageScope.PROFILE, StorageTarget.USER);
+		consoleObservableLogger.debug(`setSorting(sorting=${sorting}): this.currentSorting → ${this.currentSorting}`);
 		this.updateFilterActions();
 		this._onDidChange.fire();
 	}
@@ -158,6 +179,8 @@ export class AgentSessionsFilter extends Disposable implements Required<IAgentSe
 
 		const menuId = this.options.filterMenuId;
 		if (!menuId) {
+			consoleObservableLogger.debug('>>> Entering updateFilterActions()');
+			consoleObservableLogger.debug('<<< Exiting updateFilterActions()');
 			return;
 		}
 
@@ -171,6 +194,7 @@ export class AgentSessionsFilter extends Disposable implements Required<IAgentSe
 
 	private registerSortActions(disposables: DisposableStore, menuId: MenuId): void {
 		const that = this;
+		consoleObservableLogger.debug(`registerSortActions(disposables=${disposables},menuId=${menuId}): that → ${that}`);
 		disposables.add(registerAction2(class extends Action2 {
 			constructor() {
 				super({
@@ -183,9 +207,12 @@ export class AgentSessionsFilter extends Disposable implements Required<IAgentSe
 					},
 					toggled: that.currentSorting === AgentSessionsSorting.Created ? ContextKeyExpr.true() : ContextKeyExpr.false(),
 				});
+				consoleObservableLogger.debug(`<<< Exiting registerSortActions(disposables=${disposables},menuId=${menuId})`);
+				consoleObservableLogger.debug('<<< Exiting constructor()');
 			}
 			run(): void {
 				that.setSorting(AgentSessionsSorting.Created);
+				consoleObservableLogger.debug('>>> Entering run()');
 			}
 		}));
 
@@ -211,10 +238,14 @@ export class AgentSessionsFilter extends Disposable implements Required<IAgentSe
 	private registerProviderActions(disposables: DisposableStore, menuId: MenuId): void {
 		const labelOverrides = this.options.providerLabelOverrides;
 		const resolveLabel = (id: string) => {
+			consoleObservableLogger.debug(`>>> Entering registerProviderActions(disposables=${disposables},menuId=${menuId})`);
 			if (labelOverrides?.has(id)) {
+				consoleObservableLogger.debug(`>>> Entering resolveLabel(id=${id})`);
 				return labelOverrides.get(id)!;
 			}
 			const knownProvider = getAgentSessionProvider(id);
+			consoleObservableLogger.debug(`resolveLabel(id=${id}): knownProvider → ${knownProvider}`);
+			consoleObservableLogger.debug(`<<< Exiting registerProviderActions(disposables=${disposables},menuId=${menuId})`);
 			return knownProvider ? getAgentSessionProviderName(knownProvider) : id;
 		};
 
@@ -254,6 +285,7 @@ export class AgentSessionsFilter extends Disposable implements Required<IAgentSe
 				}
 				run(): void {
 					const providerExcludes = new Set(that.excludes.providers);
+					consoleObservableLogger.debug(`run(): providerExcludes → ${providerExcludes}`);
 					if (!providerExcludes.delete(provider.id)) {
 						providerExcludes.add(provider.id);
 					}
@@ -275,6 +307,7 @@ export class AgentSessionsFilter extends Disposable implements Required<IAgentSe
 		const that = this;
 		let counter = 0;
 		for (const state of states) {
+			consoleObservableLogger.debug(`>>> Entering registerStateActions(disposables=${disposables},menuId=${menuId})`);
 			disposables.add(registerAction2(class extends Action2 {
 				constructor() {
 					super({
@@ -290,6 +323,7 @@ export class AgentSessionsFilter extends Disposable implements Required<IAgentSe
 				}
 				run(): void {
 					const stateExcludes = new Set(that.excludes.states);
+					consoleObservableLogger.debug(`run(): stateExcludes → ${stateExcludes}`);
 					if (!stateExcludes.delete(state.id)) {
 						stateExcludes.add(state.id);
 					}
@@ -347,7 +381,9 @@ export class AgentSessionsFilter extends Disposable implements Required<IAgentSe
 	 */
 	setRepositoryGroupCapped(capped: boolean): void {
 		if (this.excludes.repositoryGroupCapped !== capped) {
+			consoleObservableLogger.debug(`>>> Entering setRepositoryGroupCapped(capped=${capped})`);
 			this.storeExcludes({ ...this.excludes, repositoryGroupCapped: capped });
+			consoleObservableLogger.debug(`<<< Exiting setRepositoryGroupCapped(capped=${capped})`);
 		}
 	}
 
@@ -372,16 +408,23 @@ export class AgentSessionsFilter extends Disposable implements Required<IAgentSe
 	}
 
 	isDefault(): boolean {
+		consoleObservableLogger.debug('>>> Entering isDefault()');
+		consoleObservableLogger.debug('<<< Exiting isDefault()');
 		return equals(this.excludes, DEFAULT_EXCLUDES) && this.currentSorting === AgentSessionsSorting.Created;
 	}
 
 	getExcludes(): IAgentSessionsFilterExcludes {
+		consoleObservableLogger.debug('>>> Entering getExcludes()');
+		consoleObservableLogger.debug('<<< Exiting getExcludes()');
 		return this.excludes;
 	}
 
 	exclude(session: IAgentSession): boolean {
 		const overrideExclude = this.options?.overrideExclude?.(session);
+		consoleObservableLogger.debug(`exclude(session=${session}): overrideExclude → ${overrideExclude}`);
 		if (typeof overrideExclude === 'boolean') {
+			consoleObservableLogger.debug(`>>> Entering exclude(session=${session})`);
+			consoleObservableLogger.debug(`<<< Exiting exclude(session=${session})`);
 			return overrideExclude;
 		}
 
@@ -409,13 +452,17 @@ export class AgentSessionsFilter extends Disposable implements Required<IAgentSe
 	}
 
 	notifyResults(count: number): void {
+		consoleObservableLogger.debug(`>>> Entering notifyResults(count=${count})`);
 		this.options.notifyResults?.(count);
+		consoleObservableLogger.debug(`<<< Exiting notifyResults(count=${count})`);
 	}
 
 	reset(): void {
 		this.storeExcludes({ ...DEFAULT_EXCLUDES });
 		if (this.currentSorting !== AgentSessionsSorting.Created) {
+			consoleObservableLogger.debug('>>> Entering reset()');
 			this.setSorting(AgentSessionsSorting.Created);
+			consoleObservableLogger.debug('<<< Exiting reset()');
 		}
 	}
 }

@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import * as dom from '../../../../base/browser/dom.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { ActionBar } from '../../../../base/browser/ui/actionbar/actionbar.js';
 import { ActionViewItem, IActionViewItemOptions } from '../../../../base/browser/ui/actionbar/actionViewItems.js';
 import { IListContextMenuEvent } from '../../../../base/browser/ui/list/list.js';
@@ -58,13 +59,19 @@ import { HasInstalledAgentPluginsContext, InstalledAgentPluginsViewId, RefreshAg
 //#region Item model
 
 function installedPluginToItem(plugin: IAgentPlugin, labelService: ILabelService, outdated?: IObservable<IMarketplacePlugin | undefined>): IInstalledPluginItem {
+	consoleObservableLogger.debug(`>>> Entering installedPluginToItem(plugin=${plugin},labelService=${labelService},outdated=${outdated})`);
 	const name = plugin.label;
+	consoleObservableLogger.debug(`installedPluginToItem(plugin=${plugin},labelService=${labelService},outdated=${outdated}): name → ${name}`);
 	const description = plugin.fromMarketplace?.description ?? labelService.getUriLabel(dirname(plugin.uri), { relative: true });
+	consoleObservableLogger.debug(`installedPluginToItem(plugin=${plugin},labelService=${labelService},outdated=${outdated}): description → ${description}`);
 	const marketplace = plugin.fromMarketplace?.marketplace;
+	consoleObservableLogger.debug(`<<< Exiting installedPluginToItem(plugin=${plugin},labelService=${labelService},outdated=${outdated})`);
 	return { kind: AgentPluginItemKind.Installed, name, description, marketplace, plugin, outdated };
 }
 
 function marketplacePluginToItem(plugin: IMarketplacePlugin): IMarketplacePluginItem {
+	consoleObservableLogger.debug(`>>> Entering marketplacePluginToItem(plugin=${plugin})`);
+	consoleObservableLogger.debug(`<<< Exiting marketplacePluginToItem(plugin=${plugin})`);
 	return {
 		kind: AgentPluginItemKind.Marketplace,
 		name: plugin.name,
@@ -94,11 +101,14 @@ class UpdatePluginAction extends Action {
 		@IPluginMarketplaceService private readonly pluginMarketplaceService: IPluginMarketplaceService,
 	) {
 		super(UpdatePluginAction.ID, localize('update', "Update"), 'extension-action label prominent install');
+		consoleObservableLogger.debug(`>>> Entering constructor(plugin=${plugin},liveMarketplacePlugin=${liveMarketplacePlugin},pluginInstallService=${pluginInstallService},pluginMarketplaceService=${pluginMarketplaceService})`);
 	}
 
 	override async run(): Promise<void> {
 		if (await this.pluginInstallService.updatePlugin(this.liveMarketplacePlugin)) {
+			consoleObservableLogger.debug('>>> Entering run()');
 			this.pluginMarketplaceService.addInstalledPlugin(this.plugin.uri, this.liveMarketplacePlugin);
+			consoleObservableLogger.debug('<<< Exiting run()');
 		}
 	}
 }
@@ -114,16 +124,22 @@ class ManagePluginAction extends Action {
 		@IInstantiationService private readonly instantiationService: IInstantiationService,
 	) {
 		super(ManagePluginAction.ID, '', ManagePluginAction.CLASS, true);
+		consoleObservableLogger.debug(`>>> Entering constructor(getActionGroups=${getActionGroups},instantiationService=${instantiationService})`);
 		this.tooltip = localize('manage', "Manage");
+		consoleObservableLogger.debug(`<<< Exiting constructor(getActionGroups=${getActionGroups},instantiationService=${instantiationService})`);
 	}
 
 	createActionViewItem(options: IActionViewItemOptions): DropDownActionViewItem {
+		consoleObservableLogger.debug(`>>> Entering createActionViewItem(options=${options})`);
 		this._actionViewItem = this.instantiationService.createInstance(DropDownActionViewItem, this, options);
+		consoleObservableLogger.debug(`<<< Exiting createActionViewItem(options=${options})`);
 		return this._actionViewItem;
 	}
 
 	override async run(): Promise<void> {
 		this._actionViewItem?.showMenu(this.getActionGroups());
+		consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor})`);
+		consoleObservableLogger.debug(`<<< Exiting run(accessor=${accessor})`);
 	}
 }
 
@@ -134,13 +150,17 @@ class DropDownActionViewItem extends ActionViewItem {
 		@IContextMenuService private readonly contextMenuService: IContextMenuService,
 	) {
 		super(null, action, { ...options, icon: true, label: false });
+		consoleObservableLogger.debug(`>>> Entering constructor(action=${action},options=${options},contextMenuService=${contextMenuService})`);
 	}
 
 	showMenu(actionGroups: IAction[][]): void {
 		if (!this.element) {
+			consoleObservableLogger.debug(`>>> Entering showMenu(actionGroups=${actionGroups})`);
+			consoleObservableLogger.debug(`<<< Exiting showMenu(actionGroups=${actionGroups})`);
 			return;
 		}
 		const actions = actionGroups.flatMap(group => [...group, new Separator()]);
+		consoleObservableLogger.debug(`showMenu(actionGroups=${actionGroups}): actions → ${actions}`);
 		if (actions.length > 0) {
 			actions.pop();
 		}
@@ -177,17 +197,26 @@ class AgentPluginRenderer implements IPagedRenderer<IAgentPluginItem, IAgentPlug
 
 	renderTemplate(root: HTMLElement): IAgentPluginTemplateData {
 		const element = dom.append(root, dom.$('.agent-plugin-item.extension-list-item'));
+		consoleObservableLogger.debug(`renderTemplate(root=${root}): element → ${element}`);
 		const details = dom.append(element, dom.$('.details'));
+		consoleObservableLogger.debug(`renderTemplate(root=${root}): details → ${details}`);
 		const headerContainer = dom.append(details, dom.$('.header-container'));
+		consoleObservableLogger.debug(`renderTemplate(root=${root}): headerContainer → ${headerContainer}`);
 		const header = dom.append(headerContainer, dom.$('.header'));
+		consoleObservableLogger.debug(`renderTemplate(root=${root}): header → ${header}`);
 		const name = dom.append(header, dom.$('span.name'));
+		consoleObservableLogger.debug(`renderTemplate(root=${root}): name → ${name}`);
 		const description = dom.append(details, dom.$('.description.ellipsis'));
+		consoleObservableLogger.debug(`renderTemplate(root=${root}): description → ${description}`);
 		const footer = dom.append(details, dom.$('.footer'));
+		consoleObservableLogger.debug(`renderTemplate(root=${root}): footer → ${footer}`);
 		const detailContainer = dom.append(footer, dom.$('.publisher-container'));
+		consoleObservableLogger.debug(`renderTemplate(root=${root}): detailContainer → ${detailContainer}`);
 		const detail = dom.append(detailContainer, dom.$('span.publisher-name'));
 		const actionbar = new ActionBar(footer, {
 			focusOnlyEnabledItems: true,
 			actionViewItemProvider: (action: IAction, options: IActionViewItemOptions) => {
+				consoleObservableLogger.debug(`>>> Entering renderTemplate(root=${root})`);
 				if (action instanceof ManagePluginAction) {
 					return action.createActionViewItem(options);
 				}
@@ -199,11 +228,13 @@ class AgentPluginRenderer implements IPagedRenderer<IAgentPluginItem, IAgentPlug
 	}
 
 	renderPlaceholder(_index: number, data: IAgentPluginTemplateData): void {
+		consoleObservableLogger.debug(`>>> Entering renderPlaceholder(_index=${_index},data=${data})`);
 		data.name.textContent = '';
 		data.description.textContent = '';
 		data.detail.textContent = '';
 		data.actionbar.clear();
 		this.disposeElement(undefined, 0, data);
+		consoleObservableLogger.debug(`<<< Exiting renderPlaceholder(_index=${_index},data=${data})`);
 	}
 
 	renderElement(element: IAgentPluginItem, _index: number, data: IAgentPluginTemplateData): void {
@@ -213,30 +244,38 @@ class AgentPluginRenderer implements IPagedRenderer<IAgentPluginItem, IAgentPlug
 		data.description.textContent = element.description;
 
 		data.elementDisposables.push(autorun(reader => {
+			consoleObservableLogger.debug(`>>> Entering renderElement(element=${element},_index=${_index},data=${data})`);
+			consoleObservableLogger.debug(`<<< Exiting renderElement(element=${element},_index=${_index},data=${data})`);
 			data.root.classList.toggle('disabled', element.kind === AgentPluginItemKind.Installed && !isContributionEnabled(element.plugin.enablement.read(reader)));
 		}));
 
 		const updateActions = (reader: IReaderWithStore) => {
+			consoleObservableLogger.debug(`>>> Entering updateActions(reader=${reader})`);
 			data.actionbar.clear();
 			if (element.kind === AgentPluginItemKind.Marketplace) {
 				data.detail.textContent = element.marketplace;
 				const installAction = this.instantiationService.createInstance(InstallPluginAction, element);
+				consoleObservableLogger.debug(`updateActions(reader=${reader}): installAction → ${installAction}`);
 				reader.store.add(installAction);
 				data.actionbar.push([installAction], { icon: true, label: true });
 			} else {
 				data.detail.textContent = element.marketplace ?? '';
 				const actions: Action[] = [];
 				const livePlugin = element.outdated?.read(reader);
+				consoleObservableLogger.debug(`updateActions(reader=${reader}): livePlugin → ${livePlugin}`);
 				if (livePlugin) {
 					const updateAction = this.instantiationService.createInstance(UpdatePluginAction, element.plugin, livePlugin);
+					consoleObservableLogger.debug(`updateActions(reader=${reader}): updateAction → ${updateAction}`);
 					reader.store.add(updateAction);
 					actions.push(updateAction);
 				}
 				const manageAction = this.instantiationService.createInstance(ManagePluginAction,
 					() => getInstalledPluginContextMenuActions(element.plugin, this.instantiationService));
 				reader.store.add(manageAction);
+				consoleObservableLogger.debug(`updateActions(reader=${reader}): manageAction → ${manageAction}`);
 				actions.push(manageAction);
 				data.actionbar.push(actions, { icon: true, label: true });
+				consoleObservableLogger.debug(`<<< Exiting updateActions(reader=${reader})`);
 			}
 		};
 
@@ -245,13 +284,17 @@ class AgentPluginRenderer implements IPagedRenderer<IAgentPluginItem, IAgentPlug
 
 	disposeElement(_element: IAgentPluginItem | undefined, _index: number, data: IAgentPluginTemplateData): void {
 		for (const d of data.elementDisposables) {
+			consoleObservableLogger.debug(`>>> Entering disposeElement(_element=${_element},_index=${_index},data=${data})`);
 			d.dispose();
 		}
 		data.elementDisposables = [];
+		consoleObservableLogger.debug(`disposeElement(_element=${_element},_index=${_index},data=${data}): data.elementDisposables → ${data.elementDisposables}`);
 	}
 
 	disposeTemplate(data: IAgentPluginTemplateData): void {
 		for (const d of data.disposables) {
+			consoleObservableLogger.debug(`>>> Entering disposeTemplate(data=${data})`);
+			consoleObservableLogger.debug(`<<< Exiting disposeTemplate(data=${data})`);
 			d.dispose();
 		}
 		this.disposeElement(undefined, 0, data);
@@ -303,9 +346,11 @@ export class AgentPluginsListView extends AbstractExtensionsListView<IAgentPlugi
 		@IEditorService private readonly editorService: IEditorService,
 	) {
 		super(options, keybindingService, contextMenuService, configurationService, contextKeyService, viewDescriptorService, instantiationService, openerService, themeService, hoverService);
+		consoleObservableLogger.debug(`>>> Entering constructor(listOptions=${listOptions},options=${options},keybindingService=${keybindingService},contextMenuService=${contextMenuService},instantiationService=${instantiationService},themeService=${themeService},hoverService=${hoverService},configurationService=${configurationService},contextKeyService=${contextKeyService},viewDescriptorService=${viewDescriptorService},openerService=${openerService},agentPluginService=${agentPluginService},pluginMarketplaceService=${pluginMarketplaceService},pluginInstallService=${pluginInstallService},labelService=${labelService},editorService=${editorService})`);
 
 		this._register(autorun(reader => {
 			const plugins = this.agentPluginService.plugins.read(reader);
+			consoleObservableLogger.debug(`constructor(listOptions=${listOptions},options=${options},keybindingService=${keybindingService},contextMenuService=${contextMenuService},instantiationService=${instantiationService},themeService=${themeService},hoverService=${hoverService},configurationService=${configurationService},contextKeyService=${contextKeyService},viewDescriptorService=${viewDescriptorService},openerService=${openerService},agentPluginService=${agentPluginService},pluginMarketplaceService=${pluginMarketplaceService},pluginInstallService=${pluginInstallService},labelService=${labelService},editorService=${editorService}): plugins → ${plugins}`);
 			for (const plugin of plugins) {
 				plugin.enablement.read(reader);
 			}
@@ -317,6 +362,7 @@ export class AgentPluginsListView extends AbstractExtensionsListView<IAgentPlugi
 		this._register(this.pluginMarketplaceService.onDidChangeMarketplaces(() => {
 			if (this.list && this.isBodyVisible()) {
 				this.refreshOnPluginsChangedScheduler.schedule();
+				consoleObservableLogger.debug(`<<< Exiting constructor(listOptions=${listOptions},options=${options},keybindingService=${keybindingService},contextMenuService=${contextMenuService},instantiationService=${instantiationService},themeService=${themeService},hoverService=${hoverService},configurationService=${configurationService},contextKeyService=${contextKeyService},viewDescriptorService=${viewDescriptorService},openerService=${openerService},agentPluginService=${agentPluginService},pluginMarketplaceService=${pluginMarketplaceService},pluginInstallService=${pluginInstallService},labelService=${labelService},editorService=${editorService})`);
 			}
 		}));
 	}
@@ -325,11 +371,15 @@ export class AgentPluginsListView extends AbstractExtensionsListView<IAgentPlugi
 		super.renderBody(container);
 
 		const messageContainer = dom.append(container, dom.$('.message-container'));
+		consoleObservableLogger.debug(`renderBody(container=${container}): messageContainer → ${messageContainer}`);
 		const messageBox = dom.append(messageContainer, dom.$('.message'));
+		consoleObservableLogger.debug(`renderBody(container=${container}): messageBox → ${messageBox}`);
 		const pluginsList = dom.$('.agent-plugins-list');
+		consoleObservableLogger.debug(`renderBody(container=${container}): pluginsList → ${pluginsList}`);
 
 		this.bodyTemplate = { pluginsList, messageBox, messageContainer };
 
+		consoleObservableLogger.debug(`renderBody(container=${container}): this.bodyTemplate → ${this.bodyTemplate}`);
 		this.listContainer = dom.append(container, pluginsList);
 		this.list = this._register(this.instantiationService.createInstance(WorkbenchPagedList,
 			`${this.id}-Agent-Plugins`,
@@ -345,9 +395,13 @@ export class AgentPluginsListView extends AbstractExtensionsListView<IAgentPlugi
 				horizontalScrolling: false,
 				accessibilityProvider: {
 					getAriaLabel(item: IAgentPluginItem | null): string {
+						consoleObservableLogger.debug(`>>> Entering getAriaLabel(item=${item})`);
+						consoleObservableLogger.debug(`<<< Exiting getAriaLabel(item=${item})`);
 						return item?.name ?? '';
 					},
 					getWidgetAriaLabel(): string {
+						consoleObservableLogger.debug('>>> Entering getWidgetAriaLabel()');
+						consoleObservableLogger.debug('<<< Exiting getWidgetAriaLabel()');
 						return localize('agentPlugins', "Agent Plugins");
 					}
 				},
@@ -357,6 +411,7 @@ export class AgentPluginsListView extends AbstractExtensionsListView<IAgentPlugi
 		this._register(this.list.onContextMenu(e => this.onContextMenu(e), this));
 
 		this._register(Event.debounce(Event.filter(this.list.onDidOpen, e => e.element !== null), (_, event) => event, 75, true)(options => {
+			consoleObservableLogger.debug(`>>> Entering renderBody(container=${container})`);
 			this.editorService.openEditor(
 				this.instantiationService.createInstance(AgentPluginEditorInput, options.element!),
 				options.editorOptions
@@ -366,10 +421,13 @@ export class AgentPluginsListView extends AbstractExtensionsListView<IAgentPlugi
 
 	private onContextMenu(e: IListContextMenuEvent<IAgentPluginItem>): void {
 		if (!e.element) {
+			consoleObservableLogger.debug(`>>> Entering onContextMenu(e=${e})`);
+			consoleObservableLogger.debug(`<<< Exiting onContextMenu(e=${e})`);
 			return;
 		}
 
 		const actions = this.getContextMenuActions(e.element);
+		consoleObservableLogger.debug(`onContextMenu(e=${e}): actions → ${actions}`);
 		if (actions.length === 0) {
 			return;
 		}
@@ -383,10 +441,13 @@ export class AgentPluginsListView extends AbstractExtensionsListView<IAgentPlugi
 	private getContextMenuActions(item: IAgentPluginItem): IAction[] {
 		let actions: IAction[];
 		if (item.kind === AgentPluginItemKind.Installed) {
+			consoleObservableLogger.debug(`>>> Entering getContextMenuActions(item=${item})`);
 			const groups = getInstalledPluginContextMenuActions(item.plugin, this.instantiationService);
 			actions = groups.flatMap(group => [...group, new Separator()]);
+			consoleObservableLogger.debug(`getContextMenuActions(item=${item}): groups → ${groups}`);
 			if (actions.length > 0) {
 				actions.pop();
+			consoleObservableLogger.debug(`<<< Exiting getContextMenuActions(item=${item})`);
 			}
 		} else {
 			actions = [];
@@ -407,24 +468,34 @@ export class AgentPluginsListView extends AbstractExtensionsListView<IAgentPlugi
 	}
 
 	protected override layoutBody(height: number, width: number): void {
+		consoleObservableLogger.debug(`>>> Entering layoutBody(height=${height},width=${width})`);
 		super.layoutBody(height, width);
 		this.list?.layout(height, width);
+		consoleObservableLogger.debug(`<<< Exiting layoutBody(height=${height},width=${width})`);
 	}
 
 	async show(query: string): Promise<IPagedModel<IAgentPluginItem>> {
 		this.currentQuery = query;
 		const stripped = query.replace(/@agentPlugins/i, '').trim();
 		const isRecommended = /^@recommended$/i.test(stripped);
+		consoleObservableLogger.debug(`show(query=${query}): stripped → ${stripped}`);
+		consoleObservableLogger.debug(`show(query=${query}): isRecommended → ${isRecommended}`);
 		const isInstalled = /(?:^|\s)@installed(?:\s|$)/i.test(stripped);
 		const text = isRecommended ? '' : stripped.replace(/(?:^|\s)@installed(?:\s|$)/gi, ' ').trim().toLowerCase();
+		consoleObservableLogger.debug(`show(query=${query}): isInstalled → ${isInstalled}`);
+		consoleObservableLogger.debug(`show(query=${query}): text → ${text}`);
 
 		let installed = this.queryInstalled();
+		consoleObservableLogger.debug(`show(query=${query}): installed → ${installed}`);
 		if (text) {
+			consoleObservableLogger.debug(`>>> Entering show(query=${query})`);
 			installed = installed.filter(p =>
 				p.name.toLowerCase().includes(text) ||
 				p.description.toLowerCase().includes(text) ||
 				(p.marketplace ?? '').toLowerCase().includes(text)
 			);
+			consoleObservableLogger.debug(`<<< Exiting show(query=${query})`);
+			consoleObservableLogger.debug(`show(query=${query}): this.currentQuery → ${this.currentQuery}`);
 		}
 
 		// When @recommended, filter to plugins listed in workspace recommendations.
@@ -444,24 +515,30 @@ export class AgentPluginsListView extends AbstractExtensionsListView<IAgentPlugi
 
 		if (!this.listOptions.installedOnly && !isInstalled) {
 			const marketplacePlugins = await this.queryMarketplacePlugins();
+			consoleObservableLogger.debug(`show(query=${query}): marketplacePlugins → ${marketplacePlugins}`);
 			let filteredMp = marketplacePlugins;
+			consoleObservableLogger.debug(`show(query=${query}): filteredMp → ${filteredMp}`);
 
 			if (isRecommended) {
 				// When @recommended, filter marketplace plugins to those in recommendations.
 				const recommended = this.pluginMarketplaceService.recommendedPlugins.get();
+				consoleObservableLogger.debug(`show(query=${query}): recommended → ${recommended}`);
 				filteredMp = filteredMp.filter(p => {
 					const key = `${p.name}@${p.marketplace}`;
 					return recommended.has(key);
 				});
 			} else {
 				const lowerText = text.toLowerCase();
+				consoleObservableLogger.debug(`show(query=${query}): lowerText → ${lowerText}`);
 				filteredMp = filteredMp.filter(p => p.name.toLowerCase().includes(lowerText) || p.description.toLowerCase().includes(lowerText) || p.marketplace.toLowerCase().includes(lowerText));
 			}
 
 			const marketplace = filteredMp.map(marketplacePluginToItem);
+			consoleObservableLogger.debug(`show(query=${query}): marketplace → ${marketplace}`);
 
 			// Filter out marketplace items that are already installed
 			const installedPaths = new Set(installed.map(i => i.plugin.uri.toString()));
+			consoleObservableLogger.debug(`show(query=${query}): installedPaths → ${installedPaths}`);
 			const filteredMarketplace = marketplace.filter(m => {
 				const expectedUri = this.pluginInstallService.getPluginInstallUri({
 					name: m.name,
@@ -480,6 +557,7 @@ export class AgentPluginsListView extends AbstractExtensionsListView<IAgentPlugi
 		}
 
 		const model = new PagedModel(items);
+		consoleObservableLogger.debug(`show(query=${query}): model → ${model}`);
 		if (this.list) {
 			this.list.model = model;
 		}
@@ -494,10 +572,12 @@ export class AgentPluginsListView extends AbstractExtensionsListView<IAgentPlugi
 	 * observable, which the view's autorun subscribes to for reactivity.
 	 */
 	private queryInstalled(): IInstalledPluginItem[] {
+		consoleObservableLogger.debug('>>> Entering queryInstalled()');
 		const marketplaceObs = derived(reader => {
 			const cachedMarketplace = this.pluginMarketplaceService.lastFetchedPlugins.read(reader);
 			const marketplaceByKey = new Map<string, IMarketplacePlugin>();
 			for (const mp of cachedMarketplace) {
+				consoleObservableLogger.debug(`queryInstalled(): cachedMarketplace → ${cachedMarketplace}`);
 				marketplaceByKey.set(`${mp.marketplaceReference.canonicalId}::${mp.name}`, mp);
 			}
 
@@ -514,6 +594,7 @@ export class AgentPluginsListView extends AbstractExtensionsListView<IAgentPlugi
 
 
 		const plugins = this.agentPluginService.plugins.get();
+		consoleObservableLogger.debug(`queryInstalled(): plugins → ${plugins}`);
 		return plugins.map(p => {
 			const isOutdated = derived(reader => {
 				const { marketplaceByKey, installedByUri } = marketplaceObs.read(reader);
@@ -528,28 +609,35 @@ export class AgentPluginsListView extends AbstractExtensionsListView<IAgentPlugi
 
 				return undefined;
 			});
+		consoleObservableLogger.debug('<<< Exiting queryInstalled()');
 			return installedPluginToItem(p, this.labelService, isOutdated);
 		});
 	}
 
 	private async queryMarketplacePlugins(): Promise<IMarketplacePlugin[]> {
+		consoleObservableLogger.debug('>>> Entering queryMarketplacePlugins()');
 		this.queryCts.value?.cancel();
 		const cts = new CancellationTokenSource();
+		consoleObservableLogger.debug(`queryMarketplacePlugins(): cts → ${cts}`);
 		this.queryCts.value = cts;
 
 		try {
 			return await this.pluginMarketplaceService.fetchMarketplacePlugins(cts.token);
 		} catch {
+			consoleObservableLogger.error('Exception in queryMarketplacePlugins()');
+			consoleObservableLogger.debug('<<< Exiting queryMarketplacePlugins()');
 			return [];
 		}
 	}
 
 	private updateBody(count: number): void {
 		if (this.bodyTemplate) {
+			consoleObservableLogger.debug(`>>> Entering updateBody(count=${count})`);
 			this.bodyTemplate.pluginsList.classList.toggle('hidden', count === 0);
 			this.bodyTemplate.messageContainer.classList.toggle('hidden', count > 0);
 			if (count === 0 && this.isBodyVisible()) {
 				this.bodyTemplate.messageBox.textContent = localize('noAgentPlugins', "No agent plugins found.");
+				consoleObservableLogger.debug(`<<< Exiting updateBody(count=${count})`);
 			}
 		}
 	}
@@ -578,6 +666,7 @@ class AgentPluginsBrowseCommand extends Action2 {
 				group: 'navigation',
 			}],
 		});
+		consoleObservableLogger.debug('<<< Exiting constructor()');
 	}
 
 	async run(accessor: ServicesAccessor) {
@@ -601,10 +690,14 @@ class RefreshPluginMarketplacesCommand extends Action2 {
 		// Services must be resolved synchronously — the accessor is invalidated
 		// as soon as this method returns its promise.
 		const marketplaceService = accessor.get(IPluginMarketplaceService);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): marketplaceService → ${marketplaceService}`);
 		const notificationService = accessor.get(INotificationService);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): notificationService → ${notificationService}`);
 		const progressService = accessor.get(IProgressService);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): progressService → ${progressService}`);
 
 		const cts = new CancellationTokenSource();
+		consoleObservableLogger.debug(`run(accessor=${accessor}): cts → ${cts}`);
 		const failedLabels: string[] = [];
 		try {
 			await progressService.withProgress(
@@ -632,6 +725,7 @@ class RefreshPluginMarketplacesCommand extends Action2 {
 				notificationService.info(localize('agentPlugins.marketplacesRefreshed', "Plugin marketplaces refreshed."));
 			}
 		} catch (error) {
+			consoleObservableLogger.error(`Exception in run(accessor=${accessor}): ${(error as Error).message}`, error);
 			notificationService.error(localize('agentPlugins.refreshMarketplacesFailed', "Failed to refresh plugin marketplaces: {0}", getErrorMessage(error)));
 			throw error;
 		} finally {
@@ -652,8 +746,10 @@ export class AgentPluginsViewsContribution extends Disposable implements IWorkbe
 		@IAgentPluginService agentPluginService: IAgentPluginService,
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(contextKeyService=${contextKeyService},agentPluginService=${agentPluginService})`);
 
 		const hasInstalledKey = HasInstalledAgentPluginsContext.bindTo(contextKeyService);
+		consoleObservableLogger.debug(`constructor(contextKeyService=${contextKeyService},agentPluginService=${agentPluginService}): hasInstalledKey → ${hasInstalledKey}`);
 		this._register(autorun(reader => {
 			hasInstalledKey.set(agentPluginService.plugins.read(reader).length > 0);
 		}));
@@ -688,6 +784,7 @@ export class AgentPluginsViewsContribution extends Disposable implements IWorkbe
 				when: ContextKeyExpr.and(SearchAgentPluginsContext, ChatContextKeys.Setup.hidden.negate()),
 			},
 		], VIEW_CONTAINER);
+		consoleObservableLogger.debug(`<<< Exiting constructor(contextKeyService=${contextKeyService},agentPluginService=${agentPluginService})`);
 	}
 }
 

@@ -266,8 +266,10 @@ export class ExtHostOutputService implements ExtHostOutputServiceShape {
 		};
 		const onDidChangeLogLevel = channelDisposables.add(new Emitter<LogLevel>());
 		function setLogLevel(newLogLevel: LogLevel): void {
+			registeredLogger.debug(`>>> Entering setLogLevel(newLogLevel=${newLogLevel})`);
 			logLevel = newLogLevel;
 			onDidChangeLogLevel.fire(newLogLevel);
+			registeredLogger.debug(`<<< Exiting setLogLevel(newLogLevel=${newLogLevel})`);
 		}
 		channelPromise.then(channel => {
 			if (channel.logLevel !== logLevel) {

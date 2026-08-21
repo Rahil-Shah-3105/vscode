@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import type * as vscode from 'vscode';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { TerminalShellExecutionCommandLineConfidence } from './extHostTypes.js';
 import { Disposable, DisposableStore, toDisposable } from '../../../base/common/lifecycle.js';
 import { createDecorator } from '../../../platform/instantiation/common/instantiation.js';
@@ -83,12 +84,15 @@ export class ExtHostTerminalShellIntegration extends Disposable implements IExtH
 
 	public $shellIntegrationChange(instanceId: number, supportsExecuteCommandApi: boolean): void {
 		const terminal = this._extHostTerminalService.getTerminalById(instanceId);
+		consoleObservableLogger.debug(`$shellIntegrationChange(instanceId=${instanceId},supportsExecuteCommandApi=${supportsExecuteCommandApi}): terminal → ${terminal}`);
 		if (!terminal) {
+			consoleObservableLogger.debug(`>>> Entering $shellIntegrationChange(instanceId=${instanceId},supportsExecuteCommandApi=${supportsExecuteCommandApi})`);
 			return;
 		}
 
 		const apiTerminal = terminal.value;
 		let shellIntegration = this._activeShellIntegrations.get(instanceId);
+		consoleObservableLogger.debug(`$shellIntegrationChange(instanceId=${instanceId},supportsExecuteCommandApi=${supportsExecuteCommandApi}): shellIntegration → ${shellIntegration}`);
 		if (!shellIntegration) {
 			shellIntegration = new InternalTerminalShellIntegration(terminal.value, supportsExecuteCommandApi, this._onDidStartTerminalShellExecution);
 			this._activeShellIntegrations.set(instanceId, shellIntegration);
@@ -128,27 +132,37 @@ export class ExtHostTerminalShellIntegration extends Disposable implements IExtH
 	}
 
 	public $shellExecutionData(instanceId: number, data: string): void {
+		consoleObservableLogger.debug(`>>> Entering $shellExecutionData(instanceId=${instanceId},data=${data})`);
 		this._activeShellIntegrations.get(instanceId)?.emitData(data);
+		consoleObservableLogger.debug(`<<< Exiting $shellExecutionData(instanceId=${instanceId},data=${data})`);
 	}
 
 	public $shellEnvChange(instanceId: number, shellEnvKeys: string[], shellEnvValues: string[], isTrusted: boolean): void {
+		consoleObservableLogger.debug(`>>> Entering $shellEnvChange(instanceId=${instanceId},shellEnvKeys=${shellEnvKeys},shellEnvValues=${shellEnvValues},isTrusted=${isTrusted})`);
 		this._activeShellIntegrations.get(instanceId)?.setEnv(shellEnvKeys, shellEnvValues, isTrusted);
+		consoleObservableLogger.debug(`<<< Exiting $shellEnvChange(instanceId=${instanceId},shellEnvKeys=${shellEnvKeys},shellEnvValues=${shellEnvValues},isTrusted=${isTrusted})`);
 	}
 
 	public $cwdChange(instanceId: number, cwd: string | undefined): void {
+		consoleObservableLogger.debug(`>>> Entering $cwdChange(instanceId=${instanceId},cwd=${cwd})`);
 		this._activeShellIntegrations.get(instanceId)?.setCwd(this._convertCwdToUri(cwd));
+		consoleObservableLogger.debug(`<<< Exiting $cwdChange(instanceId=${instanceId},cwd=${cwd})`);
 	}
 
 	public $closeTerminal(instanceId: number): void {
+		consoleObservableLogger.debug(`>>> Entering $closeTerminal(instanceId=${instanceId})`);
 		this._activeShellIntegrations.get(instanceId)?.dispose();
 		this._activeShellIntegrations.delete(instanceId);
+		consoleObservableLogger.debug(`<<< Exiting $closeTerminal(instanceId=${instanceId})`);
 	}
 
 	private _convertCwdToUri(cwd: string | undefined): URI | undefined {
+		consoleObservableLogger.debug(`>>> Entering _convertCwdToUri(cwd=${cwd})`);
 		// IMPORTANT: cwd is provided to the exthost as a string from the renderer and only
 		// converted to a URI on the machine in which the pty is hosted on. The string version of
 		// the cwd is used from the renderer such that it's access is synchronous and its event
 		// comes through in order relative to other shell integration events.
+		consoleObservableLogger.debug(`<<< Exiting _convertCwdToUri(cwd=${cwd})`);
 		return cwd ? URI.file(cwd) : undefined;
 	}
 }
@@ -189,10 +203,12 @@ export class InternalTerminalShellIntegration extends Disposable {
 		private readonly _onDidStartTerminalShellExecution: Emitter<vscode.TerminalShellExecutionStartEvent>
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(_terminal=${_terminal},supportsExecuteCommandApi=${supportsExecuteCommandApi},_onDidStartTerminalShellExecution=${_onDidStartTerminalShellExecution})`);
 
 		const that = this;
 		this.value = {
 			get cwd(): URI | undefined {
+				consoleObservableLogger.debug(`constructor(_terminal=${_terminal},supportsExecuteCommandApi=${supportsExecuteCommandApi},_onDidStartTerminalShellExecution=${_onDidStartTerminalShellExecution}): this.value → ${this.value}`);
 				return that._cwd;
 			},
 			get env(): vscode.TerminalShellIntegrationEnvironment | undefined {
@@ -208,6 +224,7 @@ export class InternalTerminalShellIntegration extends Disposable {
 			// executeCommand(executable: string, args: string[]): vscode.TerminalShellExecution;
 			executeCommand(commandLineOrExecutable: string, args?: string[]): vscode.TerminalShellExecution {
 				if (!supportsExecuteCommandApi) {
+					consoleObservableLogger.debug(`>>> Entering executeCommand(commandLineOrExecutable=${commandLineOrExecutable},args=${args})`);
 					throw new Error('This terminal does not support the executeCommand API.');
 				}
 				let commandLineValue = commandLineOrExecutable;

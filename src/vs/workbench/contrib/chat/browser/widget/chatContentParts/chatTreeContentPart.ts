@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import * as dom from '../../../../../../base/browser/dom.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { IListVirtualDelegate } from '../../../../../../base/browser/ui/list/list.js';
 import { ITreeCompressionDelegate } from '../../../../../../base/browser/ui/tree/asyncDataTree.js';
 import { ICompressedTreeNode } from '../../../../../../base/browser/ui/tree/compressedObjectTreeModel.js';
@@ -41,13 +42,16 @@ export class ChatTreeContentPart extends Disposable implements IChatContentPart 
 		@IOpenerService private readonly openerService: IOpenerService
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(data=${data},treePool=${treePool},openerService=${openerService})`);
 
 		const ref = this._register(treePool.get());
 		this.tree = ref.object;
 		this.onDidFocus = this.tree.onDidFocus;
 
+		consoleObservableLogger.debug(`constructor(data=${data},treePool=${treePool},openerService=${openerService}): this.tree → ${this.tree}`);
 		this._register(this.tree.onDidOpen((e) => {
 			if (e.element && !('children' in e.element)) {
+				consoleObservableLogger.debug(`constructor(data=${data},treePool=${treePool},openerService=${openerService}): this.onDidFocus → ${this.onDidFocus}`);
 				this.openerService.open(e.element.uri);
 			}
 		}));
@@ -63,19 +67,26 @@ export class ChatTreeContentPart extends Disposable implements IChatContentPart 
 		});
 
 		this.domNode = this.tree.getHTMLElement().parentElement!;
+		consoleObservableLogger.debug(`<<< Exiting constructor(data=${data},treePool=${treePool},openerService=${openerService})`);
 	}
 
 	domFocus() {
+		consoleObservableLogger.debug('>>> Entering domFocus()');
 		this.tree.domFocus();
+		consoleObservableLogger.debug('<<< Exiting domFocus()');
 	}
 
 	hasSameContent(other: IChatProgressRenderableResponseContent): boolean {
+		consoleObservableLogger.debug(`>>> Entering hasSameContent(other=${other})`);
 		// No other change allowed for this content type
+		consoleObservableLogger.debug(`<<< Exiting hasSameContent(other=${other})`);
 		return other.kind === 'treeData';
 	}
 
 	addDisposable(disposable: IDisposable): void {
+		consoleObservableLogger.debug(`>>> Entering addDisposable(disposable=${disposable})`);
 		this._register(disposable);
+		consoleObservableLogger.debug(`<<< Exiting addDisposable(disposable=${disposable})`);
 	}
 }
 
@@ -97,14 +108,19 @@ export class TreePool extends Disposable {
 		@IThemeService private readonly themeService: IThemeService,
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(_onDidChangeVisibility=${_onDidChangeVisibility},instantiationService=${instantiationService},configService=${configService},themeService=${themeService})`);
 		this._pool = this._register(new ResourcePool(() => this.treeFactory()));
 	}
 
 	private treeFactory(): ITreePoolWrapper {
+		consoleObservableLogger.debug('>>> Entering treeFactory()');
 		const store = new DisposableStore();
+		consoleObservableLogger.debug(`treeFactory(): store → ${store}`);
 		const resourceLabels = store.add(this.instantiationService.createInstance(ResourceLabels, { onDidChangeVisibility: this._onDidChangeVisibility }));
+		consoleObservableLogger.debug(`treeFactory(): resourceLabels → ${resourceLabels}`);
 
 		const container = $('.interactive-response-progress-tree');
+		consoleObservableLogger.debug(`treeFactory(): container → ${container}`);
 		store.add(createFileIconThemableTreeContainerScope(container, this.themeService));
 
 		const tree = this.instantiationService.createInstance(
@@ -128,6 +144,7 @@ export class TreePool extends Disposable {
 				alwaysConsumeMouseWheel: false
 			});
 
+		consoleObservableLogger.debug('<<< Exiting treeFactory()');
 		return {
 			tree,
 			dispose: () => store.dispose()
@@ -136,19 +153,25 @@ export class TreePool extends Disposable {
 
 	get(): IDisposableReference<WorkbenchCompressibleAsyncDataTree<IChatResponseProgressFileTreeData, IChatResponseProgressFileTreeData, void>> {
 		const wrapper = this._pool.get();
+		consoleObservableLogger.debug(`get(): wrapper → ${wrapper}`);
 		let stale = false;
 		return {
 			object: wrapper.tree,
 			isStale: () => stale,
 			dispose: () => {
+				consoleObservableLogger.debug('>>> Entering get()');
 				stale = true;
+				consoleObservableLogger.debug(`get(): stale → ${stale}`);
+				consoleObservableLogger.debug('<<< Exiting get()');
 				this._pool.release(wrapper);
 			}
 		};
 	}
 
 	clear(): void {
+		consoleObservableLogger.debug('>>> Entering clear()');
 		this._pool.clear();
+		consoleObservableLogger.debug('<<< Exiting clear()');
 	}
 }
 
@@ -156,16 +179,22 @@ class ChatListTreeDelegate implements IListVirtualDelegate<IChatResponseProgress
 	static readonly ITEM_HEIGHT = 22;
 
 	getHeight(element: IChatResponseProgressFileTreeData): number {
+		consoleObservableLogger.debug(`>>> Entering getHeight(element=${element})`);
+		consoleObservableLogger.debug(`<<< Exiting getHeight(element=${element})`);
 		return ChatListTreeDelegate.ITEM_HEIGHT;
 	}
 
 	getTemplateId(element: IChatResponseProgressFileTreeData): string {
+		consoleObservableLogger.debug(`>>> Entering getTemplateId(element=${element})`);
+		consoleObservableLogger.debug(`<<< Exiting getTemplateId(element=${element})`);
 		return 'chatListTreeTemplate';
 	}
 }
 
 class ChatListTreeCompressionDelegate implements ITreeCompressionDelegate<IChatResponseProgressFileTreeData> {
 	isIncompressible(element: IChatResponseProgressFileTreeData): boolean {
+		consoleObservableLogger.debug(`>>> Entering isIncompressible(element=${element})`);
+		consoleObservableLogger.debug(`<<< Exiting isIncompressible(element=${element})`);
 		return !element.children;
 	}
 }
@@ -181,6 +210,7 @@ class ChatListTreeRenderer implements ICompressibleTreeRenderer<IChatResponsePro
 	constructor(private labels: ResourceLabels, private decorations: IFilesConfiguration['explorer']['decorations']) { }
 
 	renderCompressedElements(element: ITreeNode<ICompressedTreeNode<IChatResponseProgressFileTreeData>, void>, index: number, templateData: IChatListTreeRendererTemplate): void {
+		consoleObservableLogger.debug(`>>> Entering renderCompressedElements(element=${element},index=${index},templateData=${templateData})`);
 		templateData.label.element.style.display = 'flex';
 		const label = element.element.elements.map((e) => e.label);
 		templateData.label.setResource({ resource: element.element.elements[0].uri, name: label }, {
@@ -189,15 +219,21 @@ class ChatListTreeRenderer implements ICompressibleTreeRenderer<IChatResponsePro
 			extraClasses: ['explorer-item'],
 			fileDecorations: this.decorations
 		});
+		consoleObservableLogger.debug(`<<< Exiting renderCompressedElements(element=${element},index=${index},templateData=${templateData})`);
 	}
 	renderTemplate(container: HTMLElement): IChatListTreeRendererTemplate {
+		consoleObservableLogger.debug(`>>> Entering renderTemplate(container=${container})`);
 		const templateDisposables = new DisposableStore();
+		consoleObservableLogger.debug(`renderTemplate(container=${container}): templateDisposables → ${templateDisposables}`);
 		const label = templateDisposables.add(this.labels.create(container, { supportHighlights: true }));
+		consoleObservableLogger.debug(`renderTemplate(container=${container}): label → ${label}`);
+		consoleObservableLogger.debug(`<<< Exiting renderTemplate(container=${container})`);
 		return { templateDisposables, label };
 	}
 	renderElement(element: ITreeNode<IChatResponseProgressFileTreeData, void>, index: number, templateData: IChatListTreeRendererTemplate): void {
 		templateData.label.element.style.display = 'flex';
 		if (!element.children.length && element.element.type !== FileType.Directory) {
+			consoleObservableLogger.debug(`>>> Entering renderElement(element=${element},index=${index},templateData=${templateData})`);
 			templateData.label.setFile(element.element.uri, {
 				fileKind: FileKind.FILE,
 				hidePath: true,
@@ -212,16 +248,22 @@ class ChatListTreeRenderer implements ICompressibleTreeRenderer<IChatResponsePro
 		}
 	}
 	disposeTemplate(templateData: IChatListTreeRendererTemplate): void {
+		consoleObservableLogger.debug(`>>> Entering disposeTemplate(templateData=${templateData})`);
 		templateData.templateDisposables.dispose();
+		consoleObservableLogger.debug(`<<< Exiting disposeTemplate(templateData=${templateData})`);
 	}
 }
 
 class ChatListTreeDataSource implements IAsyncDataSource<IChatResponseProgressFileTreeData, IChatResponseProgressFileTreeData> {
 	hasChildren(element: IChatResponseProgressFileTreeData): boolean {
+		consoleObservableLogger.debug(`>>> Entering hasChildren(element=${element})`);
+		consoleObservableLogger.debug(`<<< Exiting hasChildren(element=${element})`);
 		return !!element.children;
 	}
 
 	async getChildren(element: IChatResponseProgressFileTreeData): Promise<Iterable<IChatResponseProgressFileTreeData>> {
+		consoleObservableLogger.debug(`>>> Entering getChildren(element=${element})`);
+		consoleObservableLogger.debug(`<<< Exiting getChildren(element=${element})`);
 		return element.children ?? [];
 	}
 }

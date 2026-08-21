@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -46,6 +47,7 @@ export class ExtensionIgnoredRecommendationsService extends Disposable implement
 		this.ignoredWorkspaceRecommendations = await this.workspaceExtensionsConfigService.getUnwantedRecommendations();
 		this._onDidChangeIgnoredRecommendations.fire();
 		this._register(this.workspaceExtensionsConfigService.onDidChangeExtensionsConfigs(async () => {
+			consoleObservableLogger.debug('>>> Entering initIgnoredWorkspaceRecommendations()');
 			this.ignoredWorkspaceRecommendations = await this.workspaceExtensionsConfigService.getUnwantedRecommendations();
 			this._onDidChangeIgnoredRecommendations.fire();
 		}));
@@ -54,7 +56,10 @@ export class ExtensionIgnoredRecommendationsService extends Disposable implement
 	toggleGlobalIgnoredRecommendation(extensionId: string, shouldIgnore: boolean): void {
 		extensionId = extensionId.toLowerCase();
 		const ignored = this._globalIgnoredRecommendations.indexOf(extensionId) !== -1;
+		consoleObservableLogger.debug(`toggleGlobalIgnoredRecommendation(extensionId=${extensionId},shouldIgnore=${shouldIgnore}): extensionId → ${extensionId}`);
 		if (ignored === shouldIgnore) {
+			consoleObservableLogger.debug(`>>> Entering toggleGlobalIgnoredRecommendation(extensionId=${extensionId},shouldIgnore=${shouldIgnore})`);
+			consoleObservableLogger.debug(`<<< Exiting toggleGlobalIgnoredRecommendation(extensionId=${extensionId},shouldIgnore=${shouldIgnore})`);
 			return;
 		}
 
@@ -65,20 +70,26 @@ export class ExtensionIgnoredRecommendationsService extends Disposable implement
 	}
 
 	private getCachedIgnoredRecommendations(): string[] {
+		consoleObservableLogger.debug('>>> Entering getCachedIgnoredRecommendations()');
 		const ignoredRecommendations: string[] = JSON.parse(this.ignoredRecommendationsValue);
+		consoleObservableLogger.debug('<<< Exiting getCachedIgnoredRecommendations()');
 		return ignoredRecommendations.map(e => e.toLowerCase());
 	}
 
 	private onDidStorageChange(): void {
 		if (this.ignoredRecommendationsValue !== this.getStoredIgnoredRecommendationsValue() /* This checks if current window changed the value or not */) {
+			consoleObservableLogger.debug('>>> Entering onDidStorageChange()');
 			this._ignoredRecommendationsValue = undefined;
 			this._globalIgnoredRecommendations = this.getCachedIgnoredRecommendations();
+			consoleObservableLogger.debug(`onDidStorageChange(): this._ignoredRecommendationsValue → ${this._ignoredRecommendationsValue}`);
 			this._onDidChangeIgnoredRecommendations.fire();
 		}
 	}
 
 	private storeCachedIgnoredRecommendations(ignoredRecommendations: string[]): void {
+		consoleObservableLogger.debug(`>>> Entering storeCachedIgnoredRecommendations(ignoredRecommendations=${ignoredRecommendations})`);
 		this.ignoredRecommendationsValue = JSON.stringify(ignoredRecommendations);
+		consoleObservableLogger.debug(`<<< Exiting storeCachedIgnoredRecommendations(ignoredRecommendations=${ignoredRecommendations})`);
 	}
 
 	private _ignoredRecommendationsValue: string | undefined;
@@ -87,6 +98,7 @@ export class ExtensionIgnoredRecommendationsService extends Disposable implement
 			this._ignoredRecommendationsValue = this.getStoredIgnoredRecommendationsValue();
 		}
 
+		consoleObservableLogger.debug(`>>> Entering ignoredRecommendationsValue(ignoredRecommendationsValue=${ignoredRecommendationsValue})`);
 		return this._ignoredRecommendationsValue;
 	}
 
@@ -98,11 +110,15 @@ export class ExtensionIgnoredRecommendationsService extends Disposable implement
 	}
 
 	private getStoredIgnoredRecommendationsValue(): string {
+		consoleObservableLogger.debug('>>> Entering getStoredIgnoredRecommendationsValue()'); const _start = Date.now();
+		consoleObservableLogger.info(`getStoredIgnoredRecommendationsValue(): API call took ${Date.now() - _start} ms`);
 		return this.storageService.get(ignoredRecommendationsStorageKey, StorageScope.PROFILE, '[]');
 	}
 
 	private setStoredIgnoredRecommendationsValue(value: string): void {
+		consoleObservableLogger.debug(`>>> Entering setStoredIgnoredRecommendationsValue(value=${value})`);
 		this.storageService.store(ignoredRecommendationsStorageKey, value, StorageScope.PROFILE, StorageTarget.USER);
+		consoleObservableLogger.debug(`<<< Exiting setStoredIgnoredRecommendationsValue(value=${value})`);
 	}
 
 }

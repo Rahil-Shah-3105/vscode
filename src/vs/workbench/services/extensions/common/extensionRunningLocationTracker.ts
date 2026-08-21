@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -40,11 +41,15 @@ export class ExtensionRunningLocationTracker {
 	) { }
 
 	public set(extensionId: ExtensionIdentifier, runningLocation: ExtensionRunningLocation) {
+		consoleObservableLogger.debug(`>>> Entering set(extensionId=${extensionId},runningLocation=${runningLocation})`);
 		this._runningLocation.set(extensionId, runningLocation);
+		consoleObservableLogger.debug(`<<< Exiting set(extensionId=${extensionId},runningLocation=${runningLocation})`);
 	}
 
 	public readExtensionKinds(extensionDescription: IExtensionDescription): ExtensionKind[] {
 		if (extensionDescription.isUnderDevelopment && this._environmentService.extensionDevelopmentKind) {
+			consoleObservableLogger.debug(`>>> Entering readExtensionKinds(extensionDescription=${extensionDescription})`);
+		consoleObservableLogger.debug(`<<< Exiting readExtensionKinds(extensionDescription=${extensionDescription})`);
 			return this._environmentService.extensionDevelopmentKind;
 		}
 
@@ -52,27 +57,38 @@ export class ExtensionRunningLocationTracker {
 	}
 
 	public getRunningLocation(extensionId: ExtensionIdentifier): ExtensionRunningLocation | null {
+		consoleObservableLogger.debug(`>>> Entering getRunningLocation(extensionId=${extensionId})`);
+		consoleObservableLogger.debug(`<<< Exiting getRunningLocation(extensionId=${extensionId})`);
 		return this._runningLocation.get(extensionId) || null;
 	}
 
 	public filterByRunningLocation(extensions: readonly IExtensionDescription[], desiredRunningLocation: ExtensionRunningLocation): IExtensionDescription[] {
+		consoleObservableLogger.debug(`>>> Entering filterByRunningLocation(extensions=${extensions},desiredRunningLocation=${desiredRunningLocation})`);
+		consoleObservableLogger.debug(`<<< Exiting filterByRunningLocation(extensions=${extensions},desiredRunningLocation=${desiredRunningLocation})`);
 		return filterExtensionDescriptions(extensions, this._runningLocation, extRunningLocation => desiredRunningLocation.equals(extRunningLocation));
 	}
 
 	public filterByExtensionHostKind(extensions: readonly IExtensionDescription[], desiredExtensionHostKind: ExtensionHostKind): IExtensionDescription[] {
+		consoleObservableLogger.debug(`>>> Entering filterByExtensionHostKind(extensions=${extensions},desiredExtensionHostKind=${desiredExtensionHostKind})`);
+		consoleObservableLogger.debug(`<<< Exiting filterByExtensionHostKind(extensions=${extensions},desiredExtensionHostKind=${desiredExtensionHostKind})`);
 		return filterExtensionDescriptions(extensions, this._runningLocation, extRunningLocation => extRunningLocation.kind === desiredExtensionHostKind);
 	}
 
 	public filterByExtensionHostManager(extensions: readonly IExtensionDescription[], extensionHostManager: IExtensionHostManager): IExtensionDescription[] {
+		consoleObservableLogger.debug(`>>> Entering filterByExtensionHostManager(extensions=${extensions},extensionHostManager=${extensionHostManager})`);
+		consoleObservableLogger.debug(`<<< Exiting filterByExtensionHostManager(extensions=${extensions},extensionHostManager=${extensionHostManager})`);
 		return filterExtensionDescriptions(extensions, this._runningLocation, extRunningLocation => extensionHostManager.representsRunningLocation(extRunningLocation));
 	}
 
 	private _computeAffinity(inputExtensions: IExtensionDescription[], extensionHostKind: ExtensionHostKind, isInitialAllocation: boolean): { affinities: ExtensionIdentifierMap<number>; maxAffinity: number } {
 		// Only analyze extensions that can execute
 		const extensions = new ExtensionIdentifierMap<IExtensionDescription>();
+		consoleObservableLogger.debug(`_computeAffinity(inputExtensions=${inputExtensions},extensionHostKind=${extensionHostKind},isInitialAllocation=${isInitialAllocation}): extensions → ${extensions}`);
 		for (const extension of inputExtensions) {
+			consoleObservableLogger.debug(`>>> Entering _computeAffinity(inputExtensions=${inputExtensions},extensionHostKind=${extensionHostKind},isInitialAllocation=${isInitialAllocation})`);
 			if (extension.main || extension.browser) {
 				extensions.set(extension.identifier, extension);
+			consoleObservableLogger.debug(`<<< Exiting _computeAffinity(inputExtensions=${inputExtensions},extensionHostKind=${extensionHostKind},isInitialAllocation=${isInitialAllocation})`);
 			}
 		}
 		// Also add existing extensions of the same kind that can execute
@@ -87,15 +103,18 @@ export class ExtensionRunningLocationTracker {
 
 		// Initially, each extension belongs to its own group
 		const groups = new ExtensionIdentifierMap<number>();
+		consoleObservableLogger.debug(`_computeAffinity(inputExtensions=${inputExtensions},extensionHostKind=${extensionHostKind},isInitialAllocation=${isInitialAllocation}): groups → ${groups}`);
 		let groupNumber = 0;
 		for (const [_, extension] of extensions) {
 			groups.set(extension.identifier, ++groupNumber);
 		}
 
 		const changeGroup = (from: number, to: number) => {
+			consoleObservableLogger.debug(`>>> Entering changeGroup(from=${from},to=${to})`);
 			for (const [key, group] of groups) {
 				if (group === from) {
 					groups.set(key, to);
+					consoleObservableLogger.debug(`<<< Exiting changeGroup(from=${from},to=${to})`);
 				}
 			}
 		};
@@ -108,6 +127,7 @@ export class ExtensionRunningLocationTracker {
 			const myGroup = groups.get(extension.identifier)!;
 			for (const depId of extension.extensionDependencies) {
 				const depGroup = groups.get(depId);
+				consoleObservableLogger.debug(`_computeAffinity(inputExtensions=${inputExtensions},extensionHostKind=${extensionHostKind},isInitialAllocation=${isInitialAllocation}): depGroup → ${depGroup}`);
 				if (!depGroup) {
 					// probably can't execute, so it has no impact
 					continue;
@@ -132,8 +152,10 @@ export class ExtensionRunningLocationTracker {
 				continue;
 			}
 			const myGroup = groups.get(extension.identifier)!;
+			consoleObservableLogger.debug(`_computeAffinity(inputExtensions=${inputExtensions},extensionHostKind=${extensionHostKind},isInitialAllocation=${isInitialAllocation}): myGroup → ${myGroup}`);
 			for (const colocateId of extension.extensionAffinity) {
 				const colocateGroup = groups.get(colocateId);
+				consoleObservableLogger.debug(`_computeAffinity(inputExtensions=${inputExtensions},extensionHostKind=${extensionHostKind},isInitialAllocation=${isInitialAllocation}): colocateGroup → ${colocateGroup}`);
 				if (!colocateGroup) {
 					// the extension is not installed or can't execute, so it has no impact
 					continue;
@@ -150,9 +172,12 @@ export class ExtensionRunningLocationTracker {
 
 		// Initialize with existing affinities
 		const resultingAffinities = new Map<number, number>();
+		consoleObservableLogger.debug(`_computeAffinity(inputExtensions=${inputExtensions},extensionHostKind=${extensionHostKind},isInitialAllocation=${isInitialAllocation}): resultingAffinities → ${resultingAffinities}`);
 		let lastAffinity = 0;
+		consoleObservableLogger.debug(`_computeAffinity(inputExtensions=${inputExtensions},extensionHostKind=${extensionHostKind},isInitialAllocation=${isInitialAllocation}): lastAffinity → ${lastAffinity}`);
 		for (const [_, extension] of extensions) {
 			const runningLocation = this._runningLocation.get(extension.identifier);
+			consoleObservableLogger.debug(`_computeAffinity(inputExtensions=${inputExtensions},extensionHostKind=${extensionHostKind},isInitialAllocation=${isInitialAllocation}): runningLocation → ${runningLocation}`);
 			if (runningLocation) {
 				const group = groups.get(extension.identifier)!;
 				resultingAffinities.set(group, runningLocation.affinity);
@@ -165,8 +190,11 @@ export class ExtensionRunningLocationTracker {
 		if (!this._environmentService.isExtensionDevelopment) {
 			// Go through each configured affinity and try to accomodate it
 			const configuredAffinities = this._configurationService.getValue<{ [extensionId: string]: number } | undefined>('extensions.experimental.affinity') || {};
+			consoleObservableLogger.debug(`_computeAffinity(inputExtensions=${inputExtensions},extensionHostKind=${extensionHostKind},isInitialAllocation=${isInitialAllocation}): configuredAffinities → ${configuredAffinities}`);
 			const configuredExtensionIds = Object.keys(configuredAffinities);
+			consoleObservableLogger.debug(`_computeAffinity(inputExtensions=${inputExtensions},extensionHostKind=${extensionHostKind},isInitialAllocation=${isInitialAllocation}): configuredExtensionIds → ${configuredExtensionIds}`);
 			const configuredAffinityToResultingAffinity = new Map<number, number>();
+			consoleObservableLogger.debug(`_computeAffinity(inputExtensions=${inputExtensions},extensionHostKind=${extensionHostKind},isInitialAllocation=${isInitialAllocation}): configuredAffinityToResultingAffinity → ${configuredAffinityToResultingAffinity}`);
 			for (const extensionId of configuredExtensionIds) {
 				const configuredAffinity = configuredAffinities[extensionId];
 				if (typeof configuredAffinity !== 'number' || configuredAffinity <= 0 || Math.floor(configuredAffinity) !== configuredAffinity) {
@@ -180,6 +208,7 @@ export class ExtensionRunningLocationTracker {
 				}
 
 				const affinity1 = resultingAffinities.get(group);
+				consoleObservableLogger.debug(`_computeAffinity(inputExtensions=${inputExtensions},extensionHostKind=${extensionHostKind},isInitialAllocation=${isInitialAllocation}): affinity1 → ${affinity1}`);
 				if (affinity1) {
 					// Affinity for this group is already established
 					configuredAffinityToResultingAffinity.set(configuredAffinity, affinity1);
@@ -187,6 +216,7 @@ export class ExtensionRunningLocationTracker {
 				}
 
 				const affinity2 = configuredAffinityToResultingAffinity.get(configuredAffinity);
+				consoleObservableLogger.debug(`_computeAffinity(inputExtensions=${inputExtensions},extensionHostKind=${extensionHostKind},isInitialAllocation=${isInitialAllocation}): affinity2 → ${affinity2}`);
 				if (affinity2) {
 					// Affinity for this configuration is already established
 					resultingAffinities.set(group, affinity2);
@@ -205,8 +235,10 @@ export class ExtensionRunningLocationTracker {
 		}
 
 		const result = new ExtensionIdentifierMap<number>();
+		consoleObservableLogger.debug(`_computeAffinity(inputExtensions=${inputExtensions},extensionHostKind=${extensionHostKind},isInitialAllocation=${isInitialAllocation}): result → ${result}`);
 		for (const extension of inputExtensions) {
 			const group = groups.get(extension.identifier) || 0;
+			consoleObservableLogger.debug(`_computeAffinity(inputExtensions=${inputExtensions},extensionHostKind=${extensionHostKind},isInitialAllocation=${isInitialAllocation}): group → ${group}`);
 			const affinity = resultingAffinities.get(group) || 0;
 			result.set(extension.identifier, affinity);
 		}
@@ -227,6 +259,8 @@ export class ExtensionRunningLocationTracker {
 	}
 
 	public computeRunningLocation(localExtensions: IExtensionDescription[], remoteExtensions: IExtensionDescription[], isInitialAllocation: boolean): ExtensionIdentifierMap<ExtensionRunningLocation | null> {
+		consoleObservableLogger.debug(`>>> Entering computeRunningLocation(localExtensions=${localExtensions},remoteExtensions=${remoteExtensions},isInitialAllocation=${isInitialAllocation})`);
+		consoleObservableLogger.debug(`<<< Exiting computeRunningLocation(localExtensions=${localExtensions},remoteExtensions=${remoteExtensions},isInitialAllocation=${isInitialAllocation})`);
 		return this._doComputeRunningLocation(this._runningLocation, localExtensions, remoteExtensions, isInitialAllocation).runningLocation;
 	}
 
@@ -243,7 +277,10 @@ export class ExtensionRunningLocationTracker {
 		);
 
 		const extensions = new ExtensionIdentifierMap<IExtensionDescription>();
+		consoleObservableLogger.debug(`_doComputeRunningLocation(existingRunningLocation=${existingRunningLocation},localExtensions=${localExtensions},remoteExtensions=${remoteExtensions},isInitialAllocation=${isInitialAllocation}): extensions → ${extensions}`);
 		for (const extension of localExtensions) {
+			consoleObservableLogger.debug(`>>> Entering _doComputeRunningLocation(existingRunningLocation=${existingRunningLocation},localExtensions=${localExtensions},remoteExtensions=${remoteExtensions},isInitialAllocation=${isInitialAllocation})`);
+			consoleObservableLogger.debug(`<<< Exiting _doComputeRunningLocation(existingRunningLocation=${existingRunningLocation},localExtensions=${localExtensions},remoteExtensions=${remoteExtensions},isInitialAllocation=${isInitialAllocation})`);
 			extensions.set(extension.identifier, extension);
 		}
 		for (const extension of remoteExtensions) {
@@ -251,6 +288,7 @@ export class ExtensionRunningLocationTracker {
 		}
 
 		const result = new ExtensionIdentifierMap<ExtensionRunningLocation | null>();
+		consoleObservableLogger.debug(`_doComputeRunningLocation(existingRunningLocation=${existingRunningLocation},localExtensions=${localExtensions},remoteExtensions=${remoteExtensions},isInitialAllocation=${isInitialAllocation}): result → ${result}`);
 		const localProcessExtensions: IExtensionDescription[] = [];
 		const localWebWorkerExtensions: IExtensionDescription[] = [];
 		for (const [extensionIdKey, extensionHostKind] of extensionHostKinds) {
@@ -262,6 +300,7 @@ export class ExtensionRunningLocationTracker {
 				}
 			} else if (extensionHostKind === ExtensionHostKind.LocalWebWorker) {
 				const extensionDescription = extensions.get(extensionIdKey);
+				consoleObservableLogger.debug(`_doComputeRunningLocation(existingRunningLocation=${existingRunningLocation},localExtensions=${localExtensions},remoteExtensions=${remoteExtensions},isInitialAllocation=${isInitialAllocation}): extensionDescription → ${extensionDescription}`);
 				if (extensionDescription) {
 					localWebWorkerExtensions.push(extensionDescription);
 				}
@@ -279,6 +318,7 @@ export class ExtensionRunningLocationTracker {
 		const { affinities: localWebWorkerAffinities, maxAffinity: maxLocalWebWorkerAffinity } = this._computeAffinity(localWebWorkerExtensions, ExtensionHostKind.LocalWebWorker, isInitialAllocation);
 		for (const extension of localWebWorkerExtensions) {
 			const affinity = localWebWorkerAffinities.get(extension.identifier) || 0;
+			consoleObservableLogger.debug(`_doComputeRunningLocation(existingRunningLocation=${existingRunningLocation},localExtensions=${localExtensions},remoteExtensions=${remoteExtensions},isInitialAllocation=${isInitialAllocation}): affinity → ${affinity}`);
 			result.set(extension.identifier, new LocalWebWorkerRunningLocation(affinity));
 		}
 
@@ -293,9 +333,12 @@ export class ExtensionRunningLocationTracker {
 	}
 
 	public initializeRunningLocation(localExtensions: IExtensionDescription[], remoteExtensions: IExtensionDescription[]): void {
+		consoleObservableLogger.debug(`>>> Entering initializeRunningLocation(localExtensions=${localExtensions},remoteExtensions=${remoteExtensions})`);
 		const { runningLocation, maxLocalProcessAffinity, maxLocalWebWorkerAffinity } = this._doComputeRunningLocation(this._runningLocation, localExtensions, remoteExtensions, true);
 		this._runningLocation = runningLocation;
 		this._maxLocalProcessAffinity = maxLocalProcessAffinity;
+		consoleObservableLogger.debug(`initializeRunningLocation(localExtensions=${localExtensions},remoteExtensions=${remoteExtensions}): this._runningLocation → ${this._runningLocation}`);
+		consoleObservableLogger.debug(`initializeRunningLocation(localExtensions=${localExtensions},remoteExtensions=${remoteExtensions}): this._maxLocalProcessAffinity → ${this._maxLocalProcessAffinity}`);
 		this._maxLocalWebWorkerAffinity = maxLocalWebWorkerAffinity;
 	}
 
@@ -305,9 +348,12 @@ export class ExtensionRunningLocationTracker {
 	public deltaExtensions(toAdd: IExtensionDescription[], toRemove: ExtensionIdentifier[]): ExtensionIdentifierMap<ExtensionRunningLocation | null> {
 		// Remove old running location
 		const removedRunningLocation = new ExtensionIdentifierMap<ExtensionRunningLocation | null>();
+		consoleObservableLogger.debug(`deltaExtensions(toAdd=${toAdd},toRemove=${toRemove}): removedRunningLocation → ${removedRunningLocation}`);
 		for (const extensionId of toRemove) {
+			consoleObservableLogger.debug(`>>> Entering deltaExtensions(toAdd=${toAdd},toRemove=${toRemove})`);
 			const extensionKey = extensionId;
 			removedRunningLocation.set(extensionKey, this._runningLocation.get(extensionKey) || null);
+			consoleObservableLogger.debug(`<<< Exiting deltaExtensions(toAdd=${toAdd},toRemove=${toRemove})`);
 			this._runningLocation.delete(extensionKey);
 		}
 
@@ -325,9 +371,12 @@ export class ExtensionRunningLocationTracker {
 		const localProcessExtensions: IExtensionDescription[] = [];
 		const localWebWorkerExtensions: IExtensionDescription[] = [];
 		for (const extension of toAdd) {
+			consoleObservableLogger.debug(`>>> Entering _updateRunningLocationForAddedExtensions(toAdd=${toAdd})`);
 			const extensionKind = this.readExtensionKinds(extension);
 			const isRemote = extension.extensionLocation.scheme === Schemas.vscodeRemote;
+			consoleObservableLogger.debug(`_updateRunningLocationForAddedExtensions(toAdd=${toAdd}): extensionKind → ${extensionKind}`);
 			const extensionHostKind = this._extensionHostKindPicker.pickExtensionHostKind(extension.identifier, extensionKind, !isRemote, isRemote, ExtensionRunningPreference.None);
+			consoleObservableLogger.debug(`_updateRunningLocationForAddedExtensions(toAdd=${toAdd}): extensionHostKind → ${extensionHostKind}`);
 			let runningLocation: ExtensionRunningLocation | null = null;
 			if (extensionHostKind === ExtensionHostKind.LocalProcess) {
 				localProcessExtensions.push(extension);
@@ -349,6 +398,7 @@ export class ExtensionRunningLocationTracker {
 		for (const extension of localWebWorkerExtensions) {
 			const affinity = webWorkerExtensionsAffinities.get(extension.identifier) || 0;
 			this._runningLocation.set(extension.identifier, new LocalWebWorkerRunningLocation(affinity));
+			consoleObservableLogger.debug(`_updateRunningLocationForAddedExtensions(toAdd=${toAdd}): affinity → ${affinity}`);
 		}
 	}
 }
@@ -356,6 +406,7 @@ export class ExtensionRunningLocationTracker {
 export function filterExtensionDescriptions(extensions: readonly IExtensionDescription[], runningLocation: ExtensionIdentifierMap<ExtensionRunningLocation | null>, predicate: (extRunningLocation: ExtensionRunningLocation) => boolean): IExtensionDescription[] {
 	return extensions.filter((ext) => {
 		const extRunningLocation = runningLocation.get(ext.identifier);
+		consoleObservableLogger.debug(`filterExtensionDescriptions(extensions=${extensions},runningLocation=${runningLocation},predicate=${predicate}): extRunningLocation → ${extRunningLocation}`);
 		return extRunningLocation && predicate(extRunningLocation);
 	});
 }
@@ -363,6 +414,7 @@ export function filterExtensionDescriptions(extensions: readonly IExtensionDescr
 export function filterExtensionIdentifiers(extensions: readonly ExtensionIdentifier[], runningLocation: ExtensionIdentifierMap<ExtensionRunningLocation | null>, predicate: (extRunningLocation: ExtensionRunningLocation) => boolean): ExtensionIdentifier[] {
 	return extensions.filter((ext) => {
 		const extRunningLocation = runningLocation.get(ext);
+		consoleObservableLogger.debug(`filterExtensionIdentifiers(extensions=${extensions},runningLocation=${runningLocation},predicate=${predicate}): extRunningLocation → ${extRunningLocation}`);
 		return extRunningLocation && predicate(extRunningLocation);
 	});
 }

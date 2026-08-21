@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -158,6 +159,8 @@ export function shouldDropAgnosticDraftModel(
  * regardless of load timing. Local sessions have no such marker and rely on `hasNoRequests`.
  */
 export function isNewConversation(sessionResource: URI, hasNoRequests: boolean): boolean {
+	consoleObservableLogger.debug(`>>> Entering isNewConversation(sessionResource=${sessionResource},hasNoRequests=${hasNoRequests})`);
+	consoleObservableLogger.debug(`<<< Exiting isNewConversation(sessionResource=${sessionResource},hasNoRequests=${hasNoRequests})`);
 	return hasNoRequests
 		&& (getChatSessionType(sessionResource) === localChatSessionType || isUntitledChatSession(sessionResource));
 }
@@ -170,6 +173,8 @@ export function isNewConversation(sessionResource: URI, hasNoRequests: boolean):
  * in that window. Only a model seen to be request-free is unstarted.
  */
 export function isSessionStarted(hasBoundModel: boolean, hasRequests: boolean): boolean {
+	consoleObservableLogger.debug(`>>> Entering isSessionStarted(hasBoundModel=${hasBoundModel},hasRequests=${hasRequests})`);
+	consoleObservableLogger.debug(`<<< Exiting isSessionStarted(hasBoundModel=${hasBoundModel},hasRequests=${hasRequests})`);
 	return !hasBoundModel || hasRequests;
 }
 
@@ -182,6 +187,8 @@ export function isSessionStarted(hasBoundModel: boolean, hasRequests: boolean): 
  * startup-restored draft) keeps that model in-memory and is left alone.
  */
 export function shouldRestorePerTypeModelOnSessionSwitch(isEmpty: boolean, sessionOwnsPool: boolean, hadIncomingModel: boolean): boolean {
+	consoleObservableLogger.debug(`>>> Entering shouldRestorePerTypeModelOnSessionSwitch(isEmpty=${isEmpty},sessionOwnsPool=${sessionOwnsPool},hadIncomingModel=${hadIncomingModel})`);
+	consoleObservableLogger.debug(`<<< Exiting shouldRestorePerTypeModelOnSessionSwitch(isEmpty=${isEmpty},sessionOwnsPool=${sessionOwnsPool},hadIncomingModel=${hadIncomingModel})`);
 	return isEmpty && sessionOwnsPool && !hadIncomingModel;
 }
 

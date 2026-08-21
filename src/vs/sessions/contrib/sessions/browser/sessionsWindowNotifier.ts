@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -49,6 +50,7 @@ export class SessionsWindowNotifier extends Disposable implements IWorkbenchCont
 
 	private _trackSession(session: ISession): void {
 		this._statusListeners.set(session.sessionId, autorunDelta(session.status, ({ lastValue, newValue }) => {
+			consoleObservableLogger.debug(`>>> Entering _trackSession(session=${session})`);
 			if (lastValue === undefined || lastValue === newValue) {
 				return;
 			}
@@ -56,6 +58,7 @@ export class SessionsWindowNotifier extends Disposable implements IWorkbenchCont
 			this._clearNotification(session);
 			if (newValue === SessionStatus.NeedsInput || newValue === SessionStatus.Completed || newValue === SessionStatus.Error) {
 				void this._notify(session, newValue);
+				consoleObservableLogger.debug(`<<< Exiting _trackSession(session=${session})`);
 			}
 		}));
 	}
@@ -65,11 +68,15 @@ export class SessionsWindowNotifier extends Disposable implements IWorkbenchCont
 			? ChatConfiguration.NotifyWindowOnConfirmation
 			: ChatConfiguration.NotifyWindowOnResponseReceived;
 		const mode = this._configurationService.getValue<ChatNotificationMode>(setting);
+		consoleObservableLogger.debug(`_notify(session=${session},status=${status}): setting → ${setting}`);
 		if (mode === ChatNotificationMode.Off || (mode !== ChatNotificationMode.Always && this._hostService.hasFocus)) {
+			consoleObservableLogger.debug(`>>> Entering _notify(session=${session},status=${status})`);
+			consoleObservableLogger.debug(`<<< Exiting _notify(session=${session},status=${status})`);
 			return;
 		}
 
 		const cts = new CancellationTokenSource();
+		consoleObservableLogger.debug(`_notify(session=${session},status=${status}): cts → ${cts}`);
 		this._activeNotifications.set(session.resource, toDisposable(() => cts.dispose(true)));
 
 		try {
@@ -88,6 +95,7 @@ export class SessionsWindowNotifier extends Disposable implements IWorkbenchCont
 
 			if (result.clicked || typeof result.actionIndex === 'number') {
 				await this._hostService.focus(mainWindow, { mode: FocusMode.Force });
+				consoleObservableLogger.debug(`_notify(session=${session},status=${status}): result → ${result}`);
 				await this._sessionsService.openSession(session.resource);
 			}
 		} finally {
@@ -113,11 +121,13 @@ export class SessionsWindowNotifier extends Disposable implements IWorkbenchCont
 					? localize('sessions.notification.failedWithWorkspace', "Failed in {0}.", workspaceLabel)
 					: localize('sessions.notification.failed', "Session failed.");
 			default:
+				consoleObservableLogger.debug(`<<< Exiting _getNotificationBody(session=${session},status=${status})`);
 				return '';
 		}
 	}
 
 	private _sanitizeOSToastText(text: string): string {
+		consoleObservableLogger.debug(`>>> Entering _sanitizeOSToastText(text=${text})`);
 		return text.replace(/`/g, '\'');
 	}
 

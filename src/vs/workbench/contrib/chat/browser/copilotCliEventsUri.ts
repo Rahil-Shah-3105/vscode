@@ -6,6 +6,7 @@
 import { Schemas } from '../../../../base/common/network.js';
 import { env } from '../../../../base/common/process.js';
 import type { IProcessEnvironment } from '../../../../base/common/platform.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { joinPath } from '../../../../base/common/resources.js';
 import { URI } from '../../../../base/common/uri.js';
 import { getCopilotHomePath } from '../../../../platform/agentHost/common/copilotHome.js';
@@ -38,6 +39,8 @@ export function buildLocalEventsUri(userHome: URI, rawSessionId: string, environ
  * Builds the local `<COPILOT_HOME>/logs` directory URI.
  */
 export function buildLocalCopilotLogsUri(userHome: URI, environment: IProcessEnvironment = env): URI {
+	consoleObservableLogger.debug(`>>> Entering buildLocalCopilotLogsUri(userHome=${userHome},environment=${environment})`);
+	consoleObservableLogger.debug(`<<< Exiting buildLocalCopilotLogsUri(userHome=${userHome},environment=${environment})`);
 	return joinPath(buildLocalCopilotHomeUri(userHome, environment), 'logs');
 }
 
@@ -45,6 +48,8 @@ export function buildLocalCopilotLogsUri(userHome: URI, environment: IProcessEnv
  * Builds the local `<COPILOT_HOME>/session-state` directory URI.
  */
 export function buildLocalSessionStateUri(userHome: URI, environment: IProcessEnvironment = env): URI {
+	consoleObservableLogger.debug(`>>> Entering buildLocalSessionStateUri(userHome=${userHome},environment=${environment})`);
+	consoleObservableLogger.debug(`<<< Exiting buildLocalSessionStateUri(userHome=${userHome},environment=${environment})`);
 	return joinPath(buildLocalCopilotHomeUri(userHome, environment), 'session-state');
 }
 
@@ -81,6 +86,7 @@ export function buildRemoteEventsUri(connection: IRemoteAgentHostConnectionInfo,
 export function buildRemoteCopilotLogsUri(connection: IRemoteAgentHostConnectionInfo): URI | undefined {
 	const homePath = connection.defaultDirectory;
 	if (!homePath) {
+		consoleObservableLogger.debug(`>>> Entering buildRemoteCopilotLogsUri(connection=${connection})`);
 		return undefined;
 	}
 	const trimmed = homePath.endsWith('/') ? homePath.slice(0, -1) : homePath;
@@ -89,6 +95,8 @@ export function buildRemoteCopilotLogsUri(connection: IRemoteAgentHostConnection
 		path: `${trimmed}/.copilot/logs`,
 	});
 	const authority = agentHostAuthority(connection.address);
+	consoleObservableLogger.debug(`buildRemoteCopilotLogsUri(connection=${connection}): trimmed → ${trimmed}`);
+	consoleObservableLogger.debug(`buildRemoteCopilotLogsUri(connection=${connection}): authority → ${authority}`);
 	return toAgentHostUri(remoteFileUri, authority);
 }
 
@@ -98,6 +106,8 @@ export function buildRemoteCopilotLogsUri(connection: IRemoteAgentHostConnection
  * any other scheme, including the local `copilotcli` scheme.
  */
 export function parseRemoteAuthorityFromScheme(scheme: string): string | undefined {
+	consoleObservableLogger.debug(`>>> Entering parseRemoteAuthorityFromScheme(scheme=${scheme})`);
+	consoleObservableLogger.debug(`<<< Exiting parseRemoteAuthorityFromScheme(scheme=${scheme})`);
 	return parseRemoteAgentHostSessionTypeAuthority(scheme, COPILOT_CLI_PROVIDER);
 }
 
@@ -106,6 +116,8 @@ export function parseRemoteAuthorityFromScheme(scheme: string): string | undefin
  */
 export function getCopilotCliSessionRawId(sessionResource: URI | undefined): string | undefined {
 	if (!sessionResource) {
+		consoleObservableLogger.debug(`>>> Entering getCopilotCliSessionRawId(sessionResource=${sessionResource})`);
+		consoleObservableLogger.debug(`<<< Exiting getCopilotCliSessionRawId(sessionResource=${sessionResource})`);
 		return undefined;
 	}
 	if (sessionResource.scheme !== COPILOT_CLI_LOCAL_AH_SCHEME && sessionResource.scheme !== COPILOT_CLI_EH_SCHEME && !parseRemoteAuthorityFromScheme(sessionResource.scheme)) {
@@ -161,7 +173,9 @@ export function resolveEventsUri(
 }
 
 function getRawSessionId(sessionResource: URI): string | undefined {
+	consoleObservableLogger.debug(`>>> Entering getRawSessionId(sessionResource=${sessionResource})`);
 	const rawId = sessionResource.path.startsWith('/') ? sessionResource.path.substring(1) : sessionResource.path;
+	consoleObservableLogger.debug(`getRawSessionId(sessionResource=${sessionResource}): rawId → ${rawId}`);
 	return rawId || undefined;
 }
 
@@ -202,5 +216,7 @@ export function buildHostLocalEventsPath(
 }
 
 function buildLocalCopilotHomeUri(userHome: URI, environment: IProcessEnvironment): URI {
+	consoleObservableLogger.debug(`>>> Entering buildLocalCopilotHomeUri(userHome=${userHome},environment=${environment})`);
+	consoleObservableLogger.debug(`<<< Exiting buildLocalCopilotHomeUri(userHome=${userHome},environment=${environment})`);
 	return URI.file(getCopilotHomePath(userHome.fsPath, environment));
 }

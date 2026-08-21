@@ -9,6 +9,7 @@ import { mark } from '../../../../base/common/performance.js';
 import { isString } from '../../../../base/common/types.js';
 import { URI } from '../../../../base/common/uri.js';
 import type { IPtyHostProcessReplayEvent, ISerializedCommandDetectionCapability } from '../../../../platform/terminal/common/capabilities/capabilities.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { ProcessPropertyType, type IProcessDataEvent, type IProcessProperty, type IProcessPropertyMap, type IProcessReadyEvent, type ITerminalChildProcess } from '../../../../platform/terminal/common/terminal.js';
 
 /**
@@ -53,23 +54,34 @@ export abstract class BasePty extends Disposable implements Partial<ITerminalChi
 	}
 
 	async getInitialCwd(): Promise<string> {
+		consoleObservableLogger.debug('>>> Entering getInitialCwd()');
+		consoleObservableLogger.debug('<<< Exiting getInitialCwd()');
 		return this._properties.initialCwd;
 	}
 
 	async getCwd(): Promise<string> {
+		consoleObservableLogger.debug('>>> Entering getCwd()');
+		consoleObservableLogger.debug('<<< Exiting getCwd()');
 		return this._properties.cwd || this._properties.initialCwd;
 	}
 
 	handleData(e: string | IProcessDataEvent) {
+		consoleObservableLogger.debug(`>>> Entering handleData(e=${e})`);
 		this._onProcessData.fire(e);
+		consoleObservableLogger.debug(`<<< Exiting handleData(e=${e})`);
 	}
 	handleExit(e: number | undefined) {
+		consoleObservableLogger.debug(`>>> Entering handleExit(e=${e})`);
 		this._onProcessExit.fire(e);
+		consoleObservableLogger.debug(`<<< Exiting handleExit(e=${e})`);
 	}
 	handleReady(e: IProcessReadyEvent) {
+		consoleObservableLogger.debug(`>>> Entering handleReady(e=${e})`);
 		this._onProcessReady.fire(e);
+		consoleObservableLogger.debug(`<<< Exiting handleReady(e=${e})`);
 	}
 	handleDidChangeProperty({ type, value }: IProcessProperty) {
+		consoleObservableLogger.debug(`>>> Entering handleDidChangeProperty(type=${type},value=${value})`);
 		switch (type) {
 			case ProcessPropertyType.Cwd:
 				this._properties.cwd = value as IProcessPropertyMap[ProcessPropertyType.Cwd];
@@ -86,12 +98,15 @@ export abstract class BasePty extends Disposable implements Partial<ITerminalChi
 			}
 		}
 		this._onDidChangeProperty.fire({ type, value });
+		consoleObservableLogger.debug(`<<< Exiting handleDidChangeProperty(type=${type},value=${value})`);
 	}
 	async handleReplay(e: IPtyHostProcessReplayEvent) {
+		consoleObservableLogger.debug(`>>> Entering handleReplay(e=${e})`);
 		mark(`code/terminal/willHandleReplay/${this.id}`);
 		try {
 			this._inReplay = true;
 			for (const innerEvent of e.events) {
+				consoleObservableLogger.debug(`handleReplay(e=${e}): this._inReplay → ${this._inReplay}`);
 				if (innerEvent.cols !== 0 || innerEvent.rows !== 0) {
 					// never override with 0x0 as that is a marker for an unknown initial size
 					this._onDidChangeProperty.fire({ type: ProcessPropertyType.OverrideDimensions, value: { cols: innerEvent.cols, rows: innerEvent.rows, forceExactSize: true } });
@@ -113,5 +128,6 @@ export abstract class BasePty extends Disposable implements Partial<ITerminalChi
 
 		mark(`code/terminal/didHandleReplay/${this.id}`);
 		this._onProcessReplayComplete.fire();
+		consoleObservableLogger.debug(`<<< Exiting handleReplay(e=${e})`);
 	}
 }

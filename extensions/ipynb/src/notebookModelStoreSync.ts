@@ -7,10 +7,13 @@ import { Disposable, ExtensionContext, NotebookCellKind, NotebookDocument, Noteb
 import { getCellMetadata, getVSCodeCellLanguageId, removeVSCodeCellLanguageId, setVSCodeCellLanguageId, sortObjectPropertiesRecursively, getNotebookMetadata } from './serializers';
 import { CellMetadata } from './common';
 import type * as nbformat from '@jupyterlab/nbformat';
+import logger from "./utils/logger.js";
 import { generateUuid } from './helper';
 
 const noop = () => {
+	logger.debug('>>> Entering noop()');
 	//
+	logger.debug('<<< Exiting noop()');
 };
 
 /**
@@ -24,8 +27,10 @@ const noop = () => {
 */
 export const pendingNotebookCellModelUpdates = new WeakMap<NotebookDocument, Set<Thenable<void>>>();
 export function activate(context: ExtensionContext) {
+	logger.debug(`>>> Entering activate(context=${context})`);
 	workspace.onDidChangeNotebookDocument(onDidChangeNotebookCells, undefined, context.subscriptions);
 	workspace.onWillSaveNotebookDocument(waitForPendingModelUpdates, undefined, context.subscriptions);
+	logger.debug(`<<< Exiting activate(context=${context})`);
 }
 
 type NotebookDocumentChangeEventEx = Omit<NotebookDocumentChangeEvent, 'metadata'>;
@@ -33,6 +38,7 @@ let mergedEvents: NotebookDocumentChangeEventEx | undefined;
 let timer: NodeJS.Timeout;
 
 function triggerDebouncedNotebookDocumentChangeEvent() {
+	logger.debug('>>> Entering triggerDebouncedNotebookDocumentChangeEvent()');
 	if (timer) {
 		clearTimeout(timer);
 	}
@@ -42,9 +48,11 @@ function triggerDebouncedNotebookDocumentChangeEvent() {
 	const args = mergedEvents;
 	mergedEvents = undefined;
 	onDidChangeNotebookCells(args);
+	logger.debug(`triggerDebouncedNotebookDocumentChangeEvent(): mergedEvents → ${mergedEvents}`);
 }
 
 export function debounceOnDidChangeNotebookDocument() {
+	logger.debug('>>> Entering debounceOnDidChangeNotebookDocument()');
 	const disposable = workspace.onDidChangeNotebookDocument(e => {
 		if (!isSupportedNotebook(e.notebook)) {
 			return;
@@ -72,16 +80,20 @@ export function debounceOnDidChangeNotebookDocument() {
 	});
 
 
+	logger.debug('<<< Exiting debounceOnDidChangeNotebookDocument()');
 	return Disposable.from(disposable, new Disposable(() => {
 		clearTimeout(timer);
 	}));
 }
 
 function isSupportedNotebook(notebook: NotebookDocument) {
+	logger.debug(`>>> Entering isSupportedNotebook(notebook=${notebook})`);
+	logger.debug(`<<< Exiting isSupportedNotebook(notebook=${notebook})`);
 	return notebook.notebookType === 'jupyter-notebook';
 }
 
 function waitForPendingModelUpdates(e: NotebookDocumentWillSaveEvent) {
+	logger.debug(`>>> Entering waitForPendingModelUpdates(e=${e})`);
 	if (!isSupportedNotebook(e.notebook)) {
 		return;
 	}
@@ -92,25 +104,32 @@ function waitForPendingModelUpdates(e: NotebookDocumentWillSaveEvent) {
 		return;
 	}
 	e.waitUntil(Promise.all(promises));
+	logger.debug(`waitForPendingModelUpdates(e=${e}): promises → ${promises}`);
 }
 
 function cleanup(notebook: NotebookDocument, promise: PromiseLike<void>) {
+	logger.debug(`>>> Entering cleanup(notebook=${notebook},promise=${promise})`);
 	const pendingUpdates = pendingNotebookCellModelUpdates.get(notebook);
 	if (pendingUpdates) {
 		pendingUpdates.delete(promise);
 		if (!pendingUpdates.size) {
 			pendingNotebookCellModelUpdates.delete(notebook);
+			logger.debug(`<<< Exiting cleanup(notebook=${notebook},promise=${promise})`);
 		}
 	}
 }
 function trackAndUpdateCellMetadata(notebook: NotebookDocument, updates: { cell: NotebookCell; metadata: CellMetadata & { vscode?: { languageId: string } } }[]) {
+	logger.debug(`>>> Entering trackAndUpdateCellMetadata(notebook=${notebook},updates=${updates})`);
 	const pendingUpdates = pendingNotebookCellModelUpdates.get(notebook) ?? new Set<Thenable<void>>();
 	pendingNotebookCellModelUpdates.set(notebook, pendingUpdates);
+	logger.debug(`trackAndUpdateCellMetadata(notebook=${notebook},updates=${updates}): pendingUpdates → ${pendingUpdates}`);
 	const edit = new WorkspaceEdit();
+	logger.debug(`trackAndUpdateCellMetadata(notebook=${notebook},updates=${updates}): edit → ${edit}`);
 	updates.forEach(({ cell, metadata }) => {
 		const newMetadata = { ...cell.metadata, ...metadata };
 		if (!metadata.execution_count && newMetadata.execution_count) {
 			newMetadata.execution_count = null;
+			logger.debug(`trackAndUpdateCellMetadata(notebook=${notebook},updates=${updates}): newMetadata.execution_count → ${newMetadata.execution_count}`);
 		}
 		if (!metadata.attachments && newMetadata.attachments) {
 			delete newMetadata.attachments;
@@ -118,19 +137,23 @@ function trackAndUpdateCellMetadata(notebook: NotebookDocument, updates: { cell:
 		edit.set(cell.notebook.uri, [NotebookEdit.updateCellMetadata(cell.index, sortObjectPropertiesRecursively(newMetadata))]);
 	});
 	const promise = workspace.applyEdit(edit).then(noop, noop);
+	logger.debug(`trackAndUpdateCellMetadata(notebook=${notebook},updates=${updates}): promise → ${promise}`);
 	pendingUpdates.add(promise);
 	const clean = () => cleanup(notebook, promise);
 	promise.then(clean, clean);
+	logger.debug(`<<< Exiting trackAndUpdateCellMetadata(notebook=${notebook},updates=${updates})`);
 }
 
 const pendingCellUpdates = new WeakSet<NotebookCell>();
 function onDidChangeNotebookCells(e: NotebookDocumentChangeEventEx) {
+	logger.debug(`>>> Entering onDidChangeNotebookCells(e=${e})`);
 	if (!isSupportedNotebook(e.notebook)) {
 		return;
 	}
 
 	const notebook = e.notebook;
 	const notebookMetadata = getNotebookMetadata(e.notebook);
+	logger.debug(`onDidChangeNotebookCells(e=${e}): notebookMetadata → ${notebookMetadata}`);
 
 	// use the preferred language from document metadata or the first cell language as the notebook preferred cell language
 	const preferredCellLanguage = notebookMetadata.metadata?.language_info?.name;
@@ -146,9 +169,11 @@ function onDidChangeNotebookCells(e: NotebookDocumentChangeEventEx) {
 		const languageIdInMetadata = getVSCodeCellLanguageId(currentMetadata);
 		const metadata: CellMetadata = JSON.parse(JSON.stringify(currentMetadata));
 		metadata.metadata = metadata.metadata || {};
+		logger.debug(`onDidChangeNotebookCells(e=${e}): metadata.metadata → ${metadata.metadata}`);
 		let metadataUpdated = false;
 		if (e.executionSummary?.executionOrder && typeof e.executionSummary.success === 'boolean' && currentMetadata.execution_count !== e.executionSummary?.executionOrder) {
 			metadata.execution_count = e.executionSummary.executionOrder;
+			logger.debug(`onDidChangeNotebookCells(e=${e}): metadata.execution_count → ${metadata.execution_count}`);
 			metadataUpdated = true;
 		} else if (!e.executionSummary && !e.metadata && e.outputs?.length === 0 && currentMetadata.execution_count) {
 			// Clear all (user hit clear all).
@@ -222,6 +247,7 @@ function onDidChangeNotebookCells(e: NotebookDocumentChangeEventEx) {
 	if (updates.length) {
 		trackAndUpdateCellMetadata(notebook, updates);
 	}
+	logger.debug(`<<< Exiting onDidChangeNotebookCells(e=${e})`);
 }
 
 
@@ -229,24 +255,31 @@ function onDidChangeNotebookCells(e: NotebookDocumentChangeEventEx) {
  * Cell ids are required in notebooks only in notebooks with nbformat >= 4.5
  */
 function isCellIdRequired(metadata: Pick<Partial<nbformat.INotebookContent>, 'nbformat' | 'nbformat_minor'>) {
+	logger.debug(`>>> Entering isCellIdRequired(metadata=${metadata})`);
 	if ((metadata.nbformat || 0) >= 5) {
 		return true;
 	}
 	if ((metadata.nbformat || 0) === 4 && (metadata.nbformat_minor || 0) >= 5) {
+	logger.debug(`<<< Exiting isCellIdRequired(metadata=${metadata})`);
 		return true;
 	}
 	return false;
 }
 
 function generateCellId(notebook: NotebookDocument) {
+	logger.debug(`>>> Entering generateCellId(notebook=${notebook})`);
 	while (true) {
 		// Details of the id can be found here https://jupyter.org/enhancement-proposals/62-cell-id/cell-id.html#adding-an-id-field,
 		// & here https://jupyter.org/enhancement-proposals/62-cell-id/cell-id.html#updating-older-formats
 		const id = generateUuid().replace(/-/g, '').substring(0, 8);
+		logger.debug(`generateCellId(notebook=${notebook}): id → ${id}`);
 		let duplicate = false;
+		logger.debug(`generateCellId(notebook=${notebook}): duplicate → ${duplicate}`);
 		for (let index = 0; index < notebook.cellCount; index++) {
 			const cell = notebook.cellAt(index);
+			logger.debug(`generateCellId(notebook=${notebook}): cell → ${cell}`);
 			const existingId = getCellMetadata({ cell })?.id;
+			logger.debug(`generateCellId(notebook=${notebook}): existingId → ${existingId}`);
 			if (!existingId) {
 				continue;
 			}
@@ -256,6 +289,7 @@ function generateCellId(notebook: NotebookDocument) {
 			}
 		}
 		if (!duplicate) {
+			logger.debug(`<<< Exiting generateCellId(notebook=${notebook})`);
 			return id;
 		}
 	}

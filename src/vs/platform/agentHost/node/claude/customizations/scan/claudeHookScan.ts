@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -20,7 +21,9 @@ import { type HookCustomization } from '../../../../common/state/protocol/channe
 function claudeHookFiles(workingDirectory: URI | undefined, userHome: URI): URI[] {
 	const files: URI[] = [];
 	if (workingDirectory) {
+		consoleObservableLogger.debug(`>>> Entering claudeHookFiles(workingDirectory=${workingDirectory},userHome=${userHome})`);
 		files.push(URI.joinPath(workingDirectory, '.claude', 'settings.json'));
+		consoleObservableLogger.debug(`<<< Exiting claudeHookFiles(workingDirectory=${workingDirectory},userHome=${userHome})`);
 		files.push(URI.joinPath(workingDirectory, '.claude', 'settings.local.json'));
 	}
 	files.push(URI.joinPath(userHome, '.claude', 'settings.json'));

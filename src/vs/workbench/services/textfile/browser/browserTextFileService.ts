@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -52,13 +53,17 @@ export class BrowserTextFileService extends AbstractTextFileService {
 	}
 
 	private registerListeners(): void {
+	consoleObservableLogger.debug('>>> Entering registerListeners()');
 
 		// Lifecycle
 		this._register(this.lifecycleService.onBeforeShutdown(event => event.veto(this.onBeforeShutdown(), 'veto.textFiles')));
+		consoleObservableLogger.debug('<<< Exiting registerListeners()');
 	}
 
 	private onBeforeShutdown(): boolean {
 		if (this.files.models.some(model => model.hasState(TextFileEditorModelState.PENDING_SAVE))) {
+			consoleObservableLogger.debug('>>> Entering onBeforeShutdown()');
+		consoleObservableLogger.debug('<<< Exiting onBeforeShutdown()');
 			return true; // files are pending to be saved: veto (as there is no support for long running operations on shutdown)
 		}
 

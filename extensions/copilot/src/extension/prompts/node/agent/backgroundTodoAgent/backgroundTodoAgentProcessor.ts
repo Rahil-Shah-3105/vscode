@@ -184,6 +184,7 @@ export class BackgroundTodoAgentProcessor extends Disposable {
 	}
 
 	cancel() {
+		logger.debug('>>> Entering cancel()');
 		// Once disposed the generation is already aborted (see dispose()) and the
 		// queue is torn down, so there is nothing to reset. Guard here because the
 		// endTurn() timeout fallback in agentIntent.ts may call cancel() after the
@@ -202,15 +203,18 @@ export class BackgroundTodoAgentProcessor extends Disposable {
 		// Assigning a new source disposes the previous (now-cancelled) one.
 		this._cts.value = new CancellationTokenSource();
 		this.currentTurnId = undefined;
+		logger.debug(`cancel(): this.currentTurnId → ${this.currentTurnId}`);
 	}
 
 	override dispose(): void {
+		logger.debug('>>> Entering dispose()');
 		// Abort any in-flight/queued generation before tearing down so pending
 		// passes observe cancellation rather than running against disposed state.
 		// The queue, the session history store and the MutableDisposable holding
 		// the active source are all registered, so super.dispose() releases them.
 		this._cts.value?.cancel();
 		super.dispose();
+		logger.debug('<<< Exiting dispose()');
 	}
 
 	private async doWork(turnId: string, toolInvocationToken: ChatParticipantToolToken, isFinal: boolean, token: CancellationToken) {
@@ -385,12 +389,16 @@ export class BackgroundTodoAgentProcessor extends Disposable {
 	}
 
 	private async getUtilitySmallEndpoint(): Promise<IChatEndpoint> {
+		logger.debug('>>> Entering getUtilitySmallEndpoint()');
+		logger.debug('<<< Exiting getUtilitySmallEndpoint()');
 		return await (await this.lazyEndpointProvider.getPromise()).getChatEndpoint('copilot-utility-small');
 	}
 
 	private async getCurrentTodoContext() {
+		logger.debug('>>> Entering getCurrentTodoContext()');
 		const sessionResource = this.sessionResource;
 		if (sessionResource === undefined) {
+		logger.debug('<<< Exiting getCurrentTodoContext()');
 			return undefined;
 		}
 
@@ -436,6 +444,7 @@ export class BackgroundTodoAgentProcessor extends Disposable {
 }
 
 function getNormalizedTodoToolsSchema(endpoint: IChatEndpoint, logger: ILogger) {
+	logger.debug(`>>> Entering getNormalizedTodoToolsSchema(endpoint=${endpoint},logger=${logger})`);
 	const schema = [{
 		function: {
 			name: ToolName.CoreManageTodoList,
@@ -462,6 +471,7 @@ function getNormalizedTodoToolsSchema(endpoint: IChatEndpoint, logger: ILogger) 
 		type: 'function' as const,
 	}];
 
+	logger.debug(`<<< Exiting getNormalizedTodoToolsSchema(endpoint=${endpoint},logger=${logger})`);
 	return normalizeToolSchema(
 		endpoint.family,
 		schema,
@@ -478,6 +488,7 @@ function getNormalizedTodoToolsSchema(endpoint: IChatEndpoint, logger: ILogger) 
 export function getSessionResource(promptContext: IBuildPromptContext): string | undefined {
 	const fromRequest = promptContext.request?.sessionResource;
 	if (fromRequest) {
+		logger.debug(`>>> Entering getSessionResource(promptContext=${promptContext})`);
 		return fromRequest.toString();
 	}
 
@@ -545,6 +556,8 @@ export class BackOffTracker {
 	 * (possibly backed-off) threshold and a pass should run.
 	 */
 	isReady(substantiveRoundCount: number): boolean {
+		logger.debug(`>>> Entering isReady(substantiveRoundCount=${substantiveRoundCount})`);
+		logger.debug(`<<< Exiting isReady(substantiveRoundCount=${substantiveRoundCount})`);
 		return substantiveRoundCount >= this.threshold;
 	}
 
@@ -553,22 +566,30 @@ export class BackOffTracker {
 	 * turn-length component of the wait by one step.
 	 */
 	recordPass(): void {
+		logger.debug('>>> Entering recordPass()');
 		this.passCount++;
+		logger.debug('<<< Exiting recordPass()');
 	}
 
 	/** Record a no-op/error pass, adding further backoff on top of turn length. */
 	recordNoop(): void {
+		logger.debug('>>> Entering recordNoop()');
 		this.consecutiveNoops++;
+		logger.debug('<<< Exiting recordNoop()');
 	}
 
 	/** Clear the no-op backoff after a useful pass; keep turn-length growth. */
 	clearNoops(): void {
+		logger.debug('>>> Entering clearNoops()');
 		this.consecutiveNoops = 0;
+		logger.debug(`clearNoops(): this.consecutiveNoops → ${this.consecutiveNoops}`);
 	}
 
 	/** Reset all back-off at the start of a new turn. */
 	reset(): void {
+		logger.debug('>>> Entering reset()');
 		this.passCount = 0;
 		this.consecutiveNoops = 0;
+		logger.debug(`reset(): this.consecutiveNoops → ${this.consecutiveNoops}`);
 	}
 }

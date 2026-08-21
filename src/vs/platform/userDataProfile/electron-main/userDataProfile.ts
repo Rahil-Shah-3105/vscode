@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -47,6 +48,8 @@ export class UserDataProfilesMainService extends UserDataProfilesService impleme
 	}
 
 	protected override createDefaultProfile(): IUserDataProfile {
+		consoleObservableLogger.debug('>>> Entering createDefaultProfile()');
+		consoleObservableLogger.debug('<<< Exiting createDefaultProfile()');
 		return {
 			...super.createDefaultProfile(),
 			agentPluginsHome: this.agentPluginsHome
@@ -55,7 +58,10 @@ export class UserDataProfilesMainService extends UserDataProfilesService impleme
 
 	async createAgentsWindowProfile(): Promise<IUserDataProfile> {
 		const existing = this.profiles.find(p => p.id === AGENTS_WINDOW_PROFILE_ID);
+		consoleObservableLogger.debug(`createAgentsWindowProfile(): existing → ${existing}`);
+		consoleObservableLogger.debug('>>> Entering createAgentsWindowProfile()');
 		if (existing) {
+		consoleObservableLogger.debug('<<< Exiting createAgentsWindowProfile()');
 			return existing;
 		}
 
@@ -65,6 +71,8 @@ export class UserDataProfilesMainService extends UserDataProfilesService impleme
 	getAssociatedEmptyWindows(): IEmptyWorkspaceIdentifier[] {
 		const emptyWindows: IEmptyWorkspaceIdentifier[] = [];
 		for (const id of this.profilesObject.emptyWindows.keys()) {
+			consoleObservableLogger.debug('>>> Entering getAssociatedEmptyWindows()');
+			consoleObservableLogger.debug('<<< Exiting getAssociatedEmptyWindows()');
 			emptyWindows.push({ id });
 		}
 		return emptyWindows;
@@ -73,16 +81,21 @@ export class UserDataProfilesMainService extends UserDataProfilesService impleme
 
 function getAgentPluginsPath(args: NativeParsedArgs, userHome: URI): string {
 	const cliAgentPluginsDir = args['agent-plugins-dir'];
+	consoleObservableLogger.debug(`getAgentPluginsPath(args=${args},userHome=${userHome}): cliAgentPluginsDir → ${cliAgentPluginsDir}`);
 	if (cliAgentPluginsDir) {
+		consoleObservableLogger.debug(`>>> Entering getAgentPluginsPath(args=${args},userHome=${userHome})`);
+		consoleObservableLogger.debug(`<<< Exiting getAgentPluginsPath(args=${args},userHome=${userHome})`);
 		return resolve(cliAgentPluginsDir);
 	}
 
 	const vscodeAgentPlugins = env['VSCODE_AGENT_PLUGINS'];
+	consoleObservableLogger.debug(`getAgentPluginsPath(args=${args},userHome=${userHome}): vscodeAgentPlugins → ${vscodeAgentPlugins}`);
 	if (vscodeAgentPlugins) {
 		return vscodeAgentPlugins;
 	}
 
 	const vscodePortable = env['VSCODE_PORTABLE'];
+	consoleObservableLogger.debug(`getAgentPluginsPath(args=${args},userHome=${userHome}): vscodePortable → ${vscodePortable}`);
 	if (vscodePortable) {
 		return join(vscodePortable, 'agent-plugins');
 	}

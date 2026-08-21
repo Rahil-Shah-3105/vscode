@@ -6,6 +6,7 @@
 import { localize } from '../../../../nls.js';
 import { ConfirmationOptionKind, ChatInputAnswerState, ChatInputAnswerValueKind, ChatInputQuestionKind, ToolCallStatus, type ChatInputOption, type ChatInputQuestion, type ToolCallPendingConfirmationState } from '../../common/state/protocol/state.js';
 import type { ChatInputAnswer } from '../../common/state/sessionState.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { getClaudeToolDisplayName } from './claudeToolDisplay.js';
 
 /**
@@ -30,7 +31,9 @@ import { getClaudeToolDisplayName } from './claudeToolDisplay.js';
  * `exitPlanModeHandler.ts`.
  */
 export function buildExitPlanModeConfirmationState(input: Record<string, unknown>, toolUseID: string): ToolCallPendingConfirmationState {
+	consoleObservableLogger.debug(`>>> Entering buildExitPlanModeConfirmationState(input=${input},toolUseID=${toolUseID})`);
 	const plan = typeof input.plan === 'string' ? input.plan : '';
+	consoleObservableLogger.debug(`<<< Exiting buildExitPlanModeConfirmationState(input=${input},toolUseID=${toolUseID})`);
 	return {
 		status: ToolCallStatus.PendingConfirmation,
 		toolCallId: toolUseID,
@@ -73,6 +76,8 @@ export interface ParsedAskUserQuestionInput {
 export function parseAskUserQuestionInput(input: Record<string, unknown>): ParsedAskUserQuestionInput | undefined {
 	const askInput = input as Partial<ParsedAskUserQuestionInput>;
 	if (!askInput.questions?.length) {
+		consoleObservableLogger.debug(`>>> Entering parseAskUserQuestionInput(input=${input})`);
+	consoleObservableLogger.debug(`<<< Exiting parseAskUserQuestionInput(input=${input})`);
 		return undefined;
 	}
 	return { questions: askInput.questions };
@@ -87,6 +92,8 @@ export function parseAskUserQuestionInput(input: Record<string, unknown>): Parse
  * otherwise collide on `''`.
  */
 function askUserQuestionId(header: string, idx: number): string {
+	consoleObservableLogger.debug(`>>> Entering askUserQuestionId(header=${header},idx=${idx})`);
+	consoleObservableLogger.debug(`<<< Exiting askUserQuestionId(header=${header},idx=${idx})`);
 	return header || `q-${idx}`;
 }
 
@@ -97,12 +104,15 @@ function askUserQuestionId(header: string, idx: number): string {
  */
 export function buildAskUserSessionInputQuestions(askInput: ParsedAskUserQuestionInput): ChatInputQuestion[] {
 	return askInput.questions.map((q, idx) => {
+	consoleObservableLogger.debug(`>>> Entering buildAskUserSessionInputQuestions(askInput=${askInput})`);
 		const opts: ChatInputOption[] = q.options.map(opt => ({
 			id: opt.label,
 			label: opt.label,
 			...(opt.description !== undefined ? { description: opt.description } : {}),
 		}));
+			consoleObservableLogger.debug(`<<< Exiting buildAskUserSessionInputQuestions(askInput=${askInput})`);
 		const id = askUserQuestionId(q.header, idx);
+		consoleObservableLogger.debug(`buildAskUserSessionInputQuestions(askInput=${askInput}): id → ${id}`);
 		return q.multiSelect
 			? {
 				id,
@@ -134,8 +144,10 @@ export function buildAskUserSessionInputQuestions(askInput: ParsedAskUserQuestio
 export function flattenAskUserAnswers(askInput: ParsedAskUserQuestionInput, answers: Record<string, ChatInputAnswer>): Record<string, string> {
 	const result: Record<string, string> = {};
 	for (let idx = 0; idx < askInput.questions.length; idx++) {
+		consoleObservableLogger.debug(`>>> Entering flattenAskUserAnswers(askInput=${askInput},answers=${answers})`);
 		const q = askInput.questions[idx];
 		const a = answers[askUserQuestionId(q.header, idx)];
+		consoleObservableLogger.debug(`flattenAskUserAnswers(askInput=${askInput},answers=${answers}): a → ${a}`);
 		if (!a || a.state === ChatInputAnswerState.Skipped) {
 			continue;
 		}
@@ -152,6 +164,7 @@ export function flattenAskUserAnswers(askInput: ParsedAskUserQuestionInput, answ
 		}
 		if (parts.length > 0) {
 			result[q.question] = parts.join(', ');
+		consoleObservableLogger.debug(`<<< Exiting flattenAskUserAnswers(askInput=${askInput},answers=${answers})`);
 		}
 	}
 	return result;

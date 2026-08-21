@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -24,9 +25,12 @@ export class ChatOutlineCreator implements IOutlineCreator<ChatEditor, ChatOutli
 	) {
 		const reg = outlineService.registerOutlineCreator(this);
 		this.dispose = () => reg.dispose();
+		consoleObservableLogger.debug(`constructor(outlineService=${outlineService}): reg → ${reg}`);
 	}
 
 	matches(candidate: IEditorPane): candidate is ChatEditor {
+		consoleObservableLogger.debug(`>>> Entering matches(candidate=${candidate})`);
+		consoleObservableLogger.debug(`<<< Exiting matches(candidate=${candidate})`);
 		return candidate instanceof ChatEditor;
 	}
 

@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -25,6 +26,7 @@ export class TranscriptContextAttachmentWidgetContribution extends Disposable im
 			'transcriptContext',
 			(attachment, options, container) => {
 				if (!isChatTranscriptContextVariableEntry(attachment)) {
+					consoleObservableLogger.debug(`constructor(registry=${registry},instantiationService=${instantiationService}): labels → ${labels}`);
 					throw new Error('Expected a transcriptContext attachment');
 				}
 				return instantiationService.createInstance(TranscriptContextAttachmentWidget, attachment, undefined, options, container, labels);

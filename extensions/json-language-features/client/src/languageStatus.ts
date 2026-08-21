@@ -1,3 +1,4 @@
+import logger from "./utils/logger.js";
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -21,6 +22,7 @@ interface ShowSchemasItem extends QuickPickItem {
 }
 
 function getExtensionSchemaAssociations() {
+	logger.debug('>>> Entering getExtensionSchemaAssociations()');
 	const associations: { fullUri: string; extension: Extension<any>; label: string }[] = [];
 
 	for (const extension of extensions.all) {
@@ -28,6 +30,7 @@ function getExtensionSchemaAssociations() {
 		if (Array.isArray(jsonValidations)) {
 			for (const jsonValidation of jsonValidations) {
 				let uri = jsonValidation.url;
+				logger.debug(`getExtensionSchemaAssociations(): uri → ${uri}`);
 				if (typeof uri === 'string') {
 					if (uri[0] === '.' && uri[1] === '/') {
 						uri = Uri.joinPath(extension.extensionUri, uri).toString(false);
@@ -39,7 +42,9 @@ function getExtensionSchemaAssociations() {
 	}
 	return {
 		findExtension(uri: string): ShowSchemasItem | undefined {
+			logger.debug('<<< Exiting getExtensionSchemaAssociations()');
 			for (const association of associations) {
+				logger.debug(`>>> Entering findExtension(uri=${uri})`);
 				if (association.fullUri === uri) {
 					return {
 						label: association.label,
@@ -48,6 +53,7 @@ function getExtensionSchemaAssociations() {
 						buttons: [{ iconPath: new ThemeIcon('extensions'), tooltip: l10n.t('Open Extension') }],
 						buttonCommands: [() => commands.executeCommand('workbench.extensions.action.showExtensionsWithIds', [[association.extension.id]])]
 					};
+				logger.debug(`<<< Exiting findExtension(uri=${uri})`);
 				}
 			}
 			return undefined;
@@ -58,10 +64,14 @@ function getExtensionSchemaAssociations() {
 //
 
 function getSettingsSchemaAssociations(uri: string) {
+	logger.debug(`>>> Entering getSettingsSchemaAssociations(uri=${uri})`);
 	const resourceUri = Uri.parse(uri);
 	const workspaceFolder = workspace.getWorkspaceFolder(resourceUri);
+	logger.debug(`getSettingsSchemaAssociations(uri=${uri}): resourceUri → ${resourceUri}`);
+	logger.debug(`getSettingsSchemaAssociations(uri=${uri}): workspaceFolder → ${workspaceFolder}`);
 
 	const settings = workspace.getConfiguration('json', resourceUri).inspect<JSONSchemaSettings[]>('schemas');
+	logger.debug(`getSettingsSchemaAssociations(uri=${uri}): settings → ${settings}`);
 
 	const associations: { fullUri: string; workspaceFolder: WorkspaceFolder | undefined; label: string }[] = [];
 
@@ -84,6 +94,7 @@ function getSettingsSchemaAssociations(uri: string) {
 			const uri = setting.url;
 			if (typeof uri === 'string') {
 				let fullUri = uri;
+				logger.debug(`getSettingsSchemaAssociations(uri=${uri}): fullUri → ${fullUri}`);
 				if (workspaceFolder && uri[0] === '.' && uri[1] === '/') {
 					fullUri = Uri.joinPath(workspaceFolder.uri, uri).toString(false);
 				}
@@ -93,7 +104,9 @@ function getSettingsSchemaAssociations(uri: string) {
 	}
 	return {
 		findSetting(uri: string): ShowSchemasItem | undefined {
+			logger.debug(`<<< Exiting getSettingsSchemaAssociations(uri=${uri})`);
 			for (const association of associations) {
+				logger.debug(`>>> Entering findSetting(uri=${uri})`);
 				if (association.fullUri === uri) {
 					return {
 						label: association.label,
@@ -102,6 +115,7 @@ function getSettingsSchemaAssociations(uri: string) {
 						buttons: [{ iconPath: new ThemeIcon('gear'), tooltip: l10n.t('Open Settings') }],
 						buttonCommands: [() => commands.executeCommand(association.workspaceFolder ? 'workbench.action.openWorkspaceSettingsFile' : 'workbench.action.openSettingsJson', ['json.schemas'])]
 					};
+				logger.debug(`<<< Exiting findSetting(uri=${uri})`);
 				}
 			}
 			return undefined;
@@ -110,9 +124,12 @@ function getSettingsSchemaAssociations(uri: string) {
 }
 
 function showSchemaList(input: ShowSchemasInput) {
+logger.debug(`>>> Entering showSchemaList(input=${input})`);
 
 	const extensionSchemaAssocations = getExtensionSchemaAssociations();
+	logger.debug(`showSchemaList(input=${input}): extensionSchemaAssocations → ${extensionSchemaAssocations}`);
 	const settingsSchemaAssocations = getSettingsSchemaAssociations(input.uri);
+	logger.debug(`showSchemaList(input=${input}): settingsSchemaAssocations → ${settingsSchemaAssocations}`);
 
 	const extensionEntries = [];
 	const settingsEntries = [];
@@ -120,11 +137,13 @@ function showSchemaList(input: ShowSchemasInput) {
 
 	for (const schemaUri of input.schemas) {
 		const extensionEntry = extensionSchemaAssocations.findExtension(schemaUri);
+		logger.debug(`showSchemaList(input=${input}): extensionEntry → ${extensionEntry}`);
 		if (extensionEntry) {
 			extensionEntries.push(extensionEntry);
 			continue;
 		}
 		const settingsEntry = settingsSchemaAssocations.findSetting(schemaUri);
+		logger.debug(`showSchemaList(input=${input}): settingsEntry → ${settingsEntry}`);
 		if (settingsEntry) {
 			settingsEntries.push(settingsEntry);
 			continue;
@@ -145,8 +164,10 @@ function showSchemaList(input: ShowSchemasInput) {
 	items.push({ label: l10n.t('Learn more about JSON schema configuration...'), uri: Uri.parse('https://code.visualstudio.com/docs/languages/json#_json-schemas-and-settings') });
 
 	const quickPick = window.createQuickPick<ShowSchemasItem>();
+	logger.debug(`showSchemaList(input=${input}): quickPick → ${quickPick}`);
 	quickPick.placeholder = items.length ? l10n.t('Select the schema to use for {0}', input.uri) : undefined;
 	quickPick.items = items;
+	logger.debug(`showSchemaList(input=${input}): quickPick.items → ${quickPick.items}`);
 	quickPick.show();
 	quickPick.onDidAccept(() => {
 		const uri = quickPick.selectedItems[0].uri;
@@ -159,22 +180,28 @@ function showSchemaList(input: ShowSchemasInput) {
 		const index = b.item.buttons?.indexOf(b.button);
 		if (index !== undefined && index >= 0 && b.item.buttonCommands && b.item.buttonCommands[index]) {
 			b.item.buttonCommands[index]();
+			logger.debug(`<<< Exiting showSchemaList(input=${input})`);
 		}
 	});
 }
 
 export function createLanguageStatusItem(documentSelector: DocumentSelector, statusRequest: (uri: string) => Promise<JSONLanguageStatus>): Disposable {
 	const statusItem = languages.createLanguageStatusItem('json.projectStatus', documentSelector);
+	logger.debug(`createLanguageStatusItem(documentSelector=${documentSelector},statusRequest=${statusRequest}): statusItem → ${statusItem}`);
 	statusItem.name = l10n.t('JSON Validation Status');
 	statusItem.severity = LanguageStatusSeverity.Information;
+	logger.debug(`createLanguageStatusItem(documentSelector=${documentSelector},statusRequest=${statusRequest}): statusItem.severity → ${statusItem.severity}`);
 
 	const showSchemasCommand = commands.registerCommand(CommandIds.showAssociatedSchemaList, showSchemaList);
+	logger.debug(`createLanguageStatusItem(documentSelector=${documentSelector},statusRequest=${statusRequest}): showSchemasCommand → ${showSchemasCommand}`);
 
 	const activeEditorListener = window.onDidChangeActiveTextEditor(() => {
 		updateLanguageStatus();
 	});
 
+	logger.debug(`createLanguageStatusItem(documentSelector=${documentSelector},statusRequest=${statusRequest}): activeEditorListener → ${activeEditorListener}`);
 	async function updateLanguageStatus() {
+		logger.debug('>>> Entering updateLanguageStatus()');
 		const document = window.activeTextEditor?.document;
 		if (document) {
 			try {
@@ -183,6 +210,7 @@ export function createLanguageStatusItem(documentSelector: DocumentSelector, sta
 				statusItem.command = undefined;
 
 				const schemas = (await statusRequest(document.uri.toString())).schemas;
+				logger.debug(`updateLanguageStatus(): schemas → ${schemas}`);
 				statusItem.detail = undefined;
 				if (schemas.length === 0) {
 					statusItem.text = l10n.t('No schema validation');
@@ -200,6 +228,7 @@ export function createLanguageStatusItem(documentSelector: DocumentSelector, sta
 					arguments: [{ schemas, uri: document.uri.toString() } satisfies ShowSchemasInput]
 				};
 			} catch (e) {
+				logger.error('Exception in updateLanguageStatus():', (e as Error).message, e);
 				statusItem.text = l10n.t('Unable to compute used schemas: {0}', e.message);
 				statusItem.detail = undefined;
 				statusItem.command = undefined;
@@ -208,6 +237,7 @@ export function createLanguageStatusItem(documentSelector: DocumentSelector, sta
 			statusItem.text = l10n.t('Unable to compute used schemas: No document');
 			statusItem.detail = undefined;
 			statusItem.command = undefined;
+			logger.debug('<<< Exiting updateLanguageStatus()');
 		}
 	}
 
@@ -227,6 +257,7 @@ export function createLimitStatusItem(newItem: (limit: number) => Disposable) {
 		const doc = textEditor?.document;
 		if (doc) {
 			const limit = activeLimits.get(doc);
+			logger.debug(`createLimitStatusItem(newItem=${newItem}): limit → ${limit}`);
 			if (limit !== undefined) {
 				statusItem = newItem(limit);
 			}
@@ -237,6 +268,7 @@ export function createLimitStatusItem(newItem: (limit: number) => Disposable) {
 	}));
 
 	function update(document: TextDocument, limitApplied: number | false) {
+		logger.debug(`>>> Entering update(document=${document},limitApplied=${limitApplied})`);
 		if (limitApplied === false) {
 			activeLimits.delete(document);
 			if (statusItem && document === window.activeTextEditor?.document) {
@@ -249,6 +281,7 @@ export function createLimitStatusItem(newItem: (limit: number) => Disposable) {
 				if (!statusItem || limitApplied !== activeLimits.get(document)) {
 					statusItem?.dispose();
 					statusItem = newItem(limitApplied);
+					logger.debug(`<<< Exiting update(document=${document},limitApplied=${limitApplied})`);
 				}
 			}
 		}
@@ -256,11 +289,15 @@ export function createLimitStatusItem(newItem: (limit: number) => Disposable) {
 	return {
 		update,
 		dispose() {
+			logger.debug('>>> Entering dispose()');
 			statusItem?.dispose();
 			toDispose.forEach(d => d.dispose());
 			toDispose.length = 0;
+			logger.debug(`dispose(): toDispose.length → ${toDispose.length}`);
 			statusItem = undefined;
 			activeLimits.clear();
+			logger.debug('<<< Exiting dispose()');
+			logger.debug(`dispose(): statusItem → ${statusItem}`);
 		}
 	};
 }
@@ -269,12 +306,17 @@ const openSettingsCommand = 'workbench.action.openSettings';
 const configureSettingsLabel = l10n.t('Configure');
 
 export function createDocumentSymbolsLimitItem(documentSelector: DocumentSelector, settingId: string, limit: number): Disposable {
+	logger.debug(`>>> Entering createDocumentSymbolsLimitItem(documentSelector=${documentSelector},settingId=${settingId},limit=${limit})`);
 	const statusItem = languages.createLanguageStatusItem('json.documentSymbolsStatus', documentSelector);
+	logger.debug(`createDocumentSymbolsLimitItem(documentSelector=${documentSelector},settingId=${settingId},limit=${limit}): statusItem → ${statusItem}`);
 	statusItem.name = l10n.t('JSON Outline Status');
 	statusItem.severity = LanguageStatusSeverity.Warning;
+	logger.debug(`createDocumentSymbolsLimitItem(documentSelector=${documentSelector},settingId=${settingId},limit=${limit}): statusItem.severity → ${statusItem.severity}`);
 	statusItem.text = l10n.t('Outline');
 	statusItem.detail = l10n.t('only {0} document symbols shown for performance reasons', limit);
 	statusItem.command = { command: openSettingsCommand, arguments: [settingId], title: configureSettingsLabel };
+	logger.debug(`createDocumentSymbolsLimitItem(documentSelector=${documentSelector},settingId=${settingId},limit=${limit}): statusItem.command → ${statusItem.command}`);
+	logger.debug(`<<< Exiting createDocumentSymbolsLimitItem(documentSelector=${documentSelector},settingId=${settingId},limit=${limit})`);
 	return Disposable.from(statusItem);
 }
 
@@ -290,6 +332,7 @@ export function createSchemaLoadStatusItem(newItem: (fileSchemaError: Diagnostic
 		const doc = textEditor?.document;
 		if (doc) {
 			const fileSchemaError = fileSchemaErrors.get(doc.uri.toString());
+			logger.debug(`createSchemaLoadStatusItem(newItem=${newItem}): fileSchemaError → ${fileSchemaError}`);
 			if (fileSchemaError !== undefined) {
 				statusItem = newItem(fileSchemaError);
 			}
@@ -300,8 +343,11 @@ export function createSchemaLoadStatusItem(newItem: (fileSchemaError: Diagnostic
 	}));
 
 	function update(uri: Uri, diagnostics: Diagnostic[]) {
+		logger.debug(`>>> Entering update(uri=${uri},diagnostics=${diagnostics})`);
 		const fileSchemaError = diagnostics.find(isSchemaResolveError);
 		const uriString = uri.toString();
+		logger.debug(`update(uri=${uri},diagnostics=${diagnostics}): fileSchemaError → ${fileSchemaError}`);
+		logger.debug(`update(uri=${uri},diagnostics=${diagnostics}): uriString → ${uriString}`);
 
 		if (fileSchemaError === undefined) {
 			fileSchemaErrors.delete(uriString);
@@ -311,6 +357,7 @@ export function createSchemaLoadStatusItem(newItem: (fileSchemaError: Diagnostic
 			}
 		} else {
 			const current = fileSchemaErrors.get(uriString);
+			logger.debug(`update(uri=${uri},diagnostics=${diagnostics}): current → ${current}`);
 			if (current?.message === fileSchemaError.message) {
 				return;
 			}
@@ -318,6 +365,7 @@ export function createSchemaLoadStatusItem(newItem: (fileSchemaError: Diagnostic
 			if (uriString === window.activeTextEditor?.document.uri.toString()) {
 				statusItem?.dispose();
 				statusItem = newItem(fileSchemaError);
+				logger.debug(`<<< Exiting update(uri=${uri},diagnostics=${diagnostics})`);
 			}
 		}
 	}
@@ -337,11 +385,16 @@ export function createSchemaLoadStatusItem(newItem: (fileSchemaError: Diagnostic
 
 export function createSchemaLoadIssueItem(documentSelector: DocumentSelector, schemaDownloadEnabled: boolean | undefined, diagnostic: Diagnostic): Disposable {
 	const statusItem = languages.createLanguageStatusItem('json.documentSymbolsStatus', documentSelector);
+	logger.debug(`createSchemaLoadIssueItem(documentSelector=${documentSelector},schemaDownloadEnabled=${schemaDownloadEnabled},diagnostic=${diagnostic}): statusItem → ${statusItem}`);
 	statusItem.name = l10n.t('JSON Outline Status');
 	statusItem.severity = LanguageStatusSeverity.Error;
+	logger.debug(`createSchemaLoadIssueItem(documentSelector=${documentSelector},schemaDownloadEnabled=${schemaDownloadEnabled},diagnostic=${diagnostic}): statusItem.severity → ${statusItem.severity}`);
 	statusItem.text = 'Schema download issue';
+	logger.debug(`createSchemaLoadIssueItem(documentSelector=${documentSelector},schemaDownloadEnabled=${schemaDownloadEnabled},diagnostic=${diagnostic}): statusItem.text → ${statusItem.text}`);
 	if (!workspace.isTrusted) {
+		logger.debug(`>>> Entering createSchemaLoadIssueItem(documentSelector=${documentSelector},schemaDownloadEnabled=${schemaDownloadEnabled},diagnostic=${diagnostic})`);
 		statusItem.detail = l10n.t('Workspace untrusted');
+		logger.debug(`<<< Exiting createSchemaLoadIssueItem(documentSelector=${documentSelector},schemaDownloadEnabled=${schemaDownloadEnabled},diagnostic=${diagnostic})`);
 		statusItem.command = { command: CommandIds.workbenchTrustManage, title: 'Configure Trust' };
 	} else if (!schemaDownloadEnabled) {
 		statusItem.detail = l10n.t('Download disabled');

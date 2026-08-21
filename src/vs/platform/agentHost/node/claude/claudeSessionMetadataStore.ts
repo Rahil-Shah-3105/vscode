@@ -9,6 +9,7 @@ import { ClaudePermissionMode, narrowClaudePermissionMode } from '../../common/c
 import { IAgentChatMetadata } from '../../common/agent.js';
 import { ISessionDataService } from '../../common/sessionDataService.js';
 import type { AgentSelection, ModelSelection } from '../../common/state/protocol/state.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { AH_META_WORKSPACELESS_DB_KEY } from '../../common/state/sessionState.js';
 
 /**
@@ -85,6 +86,8 @@ export class ClaudeSessionMetadataStore {
 	async hasKnownSession(session: URI): Promise<boolean> {
 		const ref = await this._sessionDataService.tryOpenDatabase(session);
 		if (!ref) {
+			consoleObservableLogger.debug(`>>> Entering hasKnownSession(session=${session})`);
+			consoleObservableLogger.debug(`<<< Exiting hasKnownSession(session=${session})`);
 			return false;
 		}
 		try {
@@ -98,6 +101,7 @@ export class ClaudeSessionMetadataStore {
 				[ClaudeSessionMetadataStore.KEY_TRANSPORT]: true,
 				[ClaudeSessionMetadataStore.KEY_WORKING_DIRECTORIES]: true,
 			});
+			consoleObservableLogger.debug(`hasKnownSession(session=${session}): metadata → ${metadata}`);
 			return Object.values(metadata).some(value => value !== undefined);
 		} finally {
 			ref.dispose();
@@ -112,10 +116,14 @@ export class ClaudeSessionMetadataStore {
 	 */
 	async write(session: URI, fields: IClaudeSessionOverlayUpdate): Promise<void> {
 		const dbRef = this._sessionDataService.openDatabase(session);
+		consoleObservableLogger.debug(`write(session=${session},fields=${fields}): dbRef → ${dbRef}`);
 		const db = dbRef.object;
+		consoleObservableLogger.debug(`write(session=${session},fields=${fields}): db → ${db}`);
 		try {
 			const work: Promise<void>[] = [];
 			if (fields.customizationDirectory) {
+				consoleObservableLogger.debug(`>>> Entering write(session=${session},fields=${fields})`);
+				consoleObservableLogger.debug(`<<< Exiting write(session=${session},fields=${fields})`);
 				work.push(db.setMetadata(ClaudeSessionMetadataStore.KEY_CUSTOMIZATION_DIRECTORY, fields.customizationDirectory.toString()));
 			}
 			if (fields.model) {
@@ -155,6 +163,8 @@ export class ClaudeSessionMetadataStore {
 	async read(session: URI): Promise<IClaudeSessionOverlay> {
 		const ref = await this._sessionDataService.tryOpenDatabase(session);
 		if (!ref) {
+			consoleObservableLogger.debug(`>>> Entering read(session=${session})`);
+			consoleObservableLogger.debug(`<<< Exiting read(session=${session})`);
 			return {};
 		}
 		try {
@@ -189,6 +199,8 @@ export class ClaudeSessionMetadataStore {
 	 * harness's internal restoration paths (see {@link read}).
 	 */
 	project(entry: SDKSessionInfo): Omit<IAgentChatMetadata, 'chat'> {
+		consoleObservableLogger.debug(`>>> Entering project(entry=${entry})`);
+		consoleObservableLogger.debug(`<<< Exiting project(entry=${entry})`);
 		return {
 			startTime: entry.createdAt ?? entry.lastModified,
 			modifiedTime: entry.lastModified,
@@ -200,6 +212,9 @@ export class ClaudeSessionMetadataStore {
 
 function parseAgentSelection(raw: string | undefined): AgentSelection | undefined {
 	if (!raw) {
+		consoleObservableLogger.debug(`>>> Entering parseAgentSelection(raw=${raw})`);
+		consoleObservableLogger.error(`Exception in parseAgentSelection(raw=${raw}): (no error binding)`);
+		consoleObservableLogger.debug(`<<< Exiting parseAgentSelection(raw=${raw})`);
 		return undefined;
 	}
 	try {
@@ -215,12 +230,16 @@ function parseAgentSelection(raw: string | undefined): AgentSelection | undefine
 
 function parseWorkingDirectories(raw: string | undefined): readonly URI[] | undefined {
 	if (!raw) {
+		consoleObservableLogger.debug(`>>> Entering parseWorkingDirectories(raw=${raw})`);
+		consoleObservableLogger.error(`Exception in parseWorkingDirectories(raw=${raw}): (no error binding)`);
+		consoleObservableLogger.debug(`<<< Exiting parseWorkingDirectories(raw=${raw})`);
 		return undefined;
 	}
 	try {
 		const value: unknown = JSON.parse(raw);
 		if (Array.isArray(value)) {
 			const dirs = value.filter((d): d is string => typeof d === 'string').map(d => URI.parse(d));
+			consoleObservableLogger.debug(`parseWorkingDirectories(raw=${raw}): dirs → ${dirs}`);
 			return dirs.length > 0 ? dirs : undefined;
 		}
 	} catch {
@@ -230,11 +249,16 @@ function parseWorkingDirectories(raw: string | undefined): readonly URI[] | unde
 }
 
 function serializeModelSelection(model: ModelSelection): string {
+	consoleObservableLogger.debug(`>>> Entering serializeModelSelection(model=${model})`);
+	consoleObservableLogger.debug(`<<< Exiting serializeModelSelection(model=${model})`);
 	return JSON.stringify(model);
 }
 
 function parseModelSelection(raw: string | undefined): ModelSelection | undefined {
 	if (!raw) {
+		consoleObservableLogger.debug(`>>> Entering parseModelSelection(raw=${raw})`);
+		consoleObservableLogger.error(`Exception in parseModelSelection(raw=${raw}): (no error binding)`);
+		consoleObservableLogger.debug(`<<< Exiting parseModelSelection(raw=${raw})`);
 		return undefined;
 	}
 	try {
@@ -250,6 +274,7 @@ function parseModelSelection(raw: string | undefined): ModelSelection | undefine
 				}
 				if (Object.keys(config).length > 0) {
 					result.config = config;
+					consoleObservableLogger.debug(`parseModelSelection(raw=${raw}): result.config → ${result.config}`);
 				}
 			}
 			return result;

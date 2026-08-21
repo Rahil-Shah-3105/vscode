@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 import * as path from 'node:path';
 import type { Plugin } from 'esbuild';
+import logger from './src/common/logger';
 import { run } from '../esbuild-extension-common.mts';
 
 const srcDir = path.join(import.meta.dirname, 'src');
@@ -16,6 +17,7 @@ const outDir = path.join(import.meta.dirname, 'dist', 'browser');
 const platformModulesPlugin: Plugin = {
 	name: 'platform-modules',
 	setup(build) {
+		logger.debug(`>>> Entering setup(build=${build})`);
 		build.onResolve({ filter: /\/node\// }, args => {
 			if (args.kind !== 'import-statement' || !args.resolveDir) {
 				return;

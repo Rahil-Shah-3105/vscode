@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -60,22 +61,30 @@ export class CompletionModel {
 		fuzzyScoreOptions: FuzzyScoreOptions | undefined = FuzzyScoreOptions.default,
 		readonly clipboardText: string | undefined = undefined
 	) {
+		consoleObservableLogger.debug(`>>> Entering constructor(items=${items},column=${column},lineContext=${lineContext},wordDistance=${wordDistance},options=${options},snippetSuggestions=${snippetSuggestions},fuzzyScoreOptions=${fuzzyScoreOptions},clipboardText=${clipboardText})`);
 		this._items = items;
 		this._column = column;
 		this._wordDistance = wordDistance;
+		consoleObservableLogger.debug(`constructor(items=${items},column=${column},lineContext=${lineContext},wordDistance=${wordDistance},options=${options},snippetSuggestions=${snippetSuggestions},fuzzyScoreOptions=${fuzzyScoreOptions},clipboardText=${clipboardText}): this._items → ${this._items}`);
 		this._options = options;
 		this._refilterKind = Refilter.All;
+		consoleObservableLogger.debug(`constructor(items=${items},column=${column},lineContext=${lineContext},wordDistance=${wordDistance},options=${options},snippetSuggestions=${snippetSuggestions},fuzzyScoreOptions=${fuzzyScoreOptions},clipboardText=${clipboardText}): this._column → ${this._column}`);
 		this._lineContext = lineContext;
 		this._fuzzyScoreOptions = fuzzyScoreOptions;
+		consoleObservableLogger.debug(`constructor(items=${items},column=${column},lineContext=${lineContext},wordDistance=${wordDistance},options=${options},snippetSuggestions=${snippetSuggestions},fuzzyScoreOptions=${fuzzyScoreOptions},clipboardText=${clipboardText}): this._wordDistance → ${this._wordDistance}`);
 
 		if (snippetSuggestions === 'top') {
+			consoleObservableLogger.debug(`constructor(items=${items},column=${column},lineContext=${lineContext},wordDistance=${wordDistance},options=${options},snippetSuggestions=${snippetSuggestions},fuzzyScoreOptions=${fuzzyScoreOptions},clipboardText=${clipboardText}): this._options → ${this._options}`);
 			this._snippetCompareFn = CompletionModel._compareCompletionItemsSnippetsUp;
 		} else if (snippetSuggestions === 'bottom') {
+			consoleObservableLogger.debug(`constructor(items=${items},column=${column},lineContext=${lineContext},wordDistance=${wordDistance},options=${options},snippetSuggestions=${snippetSuggestions},fuzzyScoreOptions=${fuzzyScoreOptions},clipboardText=${clipboardText}): this._refilterKind → ${this._refilterKind}`);
 			this._snippetCompareFn = CompletionModel._compareCompletionItemsSnippetsDown;
+			consoleObservableLogger.debug(`<<< Exiting constructor(items=${items},column=${column},lineContext=${lineContext},wordDistance=${wordDistance},options=${options},snippetSuggestions=${snippetSuggestions},fuzzyScoreOptions=${fuzzyScoreOptions},clipboardText=${clipboardText})`);
 		}
 	}
 
 	get lineContext(): LineContext {
+		consoleObservableLogger.debug(`>>> Entering lineContext(value=${value})`);
 		return this._lineContext;
 	}
 
@@ -94,7 +103,9 @@ export class CompletionModel {
 	}
 
 	getItemsByProvider(): ReadonlyMap<CompletionItemProvider, CompletionItem[]> {
+		consoleObservableLogger.debug('>>> Entering getItemsByProvider()');
 		this._ensureCachedState();
+		consoleObservableLogger.debug('<<< Exiting getItemsByProvider()');
 		return this._itemsByProvider!;
 	}
 
@@ -102,6 +113,7 @@ export class CompletionModel {
 		this._ensureCachedState();
 		const result = new Set<CompletionItemProvider>();
 		for (const [provider, items] of this.getItemsByProvider()) {
+			consoleObservableLogger.debug('>>> Entering getIncompleteProvider()');
 			if (items.length > 0 && items[0].container.incomplete) {
 				result.add(provider);
 			}
@@ -116,7 +128,9 @@ export class CompletionModel {
 
 	private _ensureCachedState(): void {
 		if (this._refilterKind !== Refilter.Nothing) {
+			consoleObservableLogger.debug('>>> Entering _ensureCachedState()');
 			this._createCachedState();
+			consoleObservableLogger.debug('<<< Exiting _ensureCachedState()');
 		}
 	}
 
@@ -128,7 +142,9 @@ export class CompletionModel {
 
 		const { leadingLineContent, characterCountDelta } = this._lineContext;
 		let word = '';
+		consoleObservableLogger.debug(`_createCachedState(): word → ${word}`);
 		let wordLow = '';
+		consoleObservableLogger.debug(`_createCachedState(): wordLow → ${wordLow}`);
 
 		// incrementally filter less
 		const source = this._refilterKind === Refilter.All ? this._items : this._filteredItems!;
@@ -140,6 +156,7 @@ export class CompletionModel {
 		const scoreFn: FuzzyScorer = (!this._options.filterGraceful || source.length > 2000) ? fuzzyScore : fuzzyScoreGracefulAggressive;
 
 		for (let i = 0; i < source.length; i++) {
+		consoleObservableLogger.debug('>>> Entering _createCachedState()');
 
 			const item = source[i];
 
@@ -149,6 +166,7 @@ export class CompletionModel {
 
 			// keep all items by their provider
 			const arr = this._itemsByProvider.get(item.provider);
+			consoleObservableLogger.debug(`_createCachedState(): arr → ${arr}`);
 			if (arr) {
 				arr.push(item);
 			} else {
@@ -160,6 +178,7 @@ export class CompletionModel {
 			// different word, but in practice not - that's why we cache
 			const overwriteBefore = item.position.column - item.editStart.column;
 			const wordLen = overwriteBefore + characterCountDelta - (item.position.column - this._column);
+			consoleObservableLogger.debug(`_createCachedState(): wordLen → ${wordLen}`);
 			if (word.length !== wordLen) {
 				word = wordLen === 0 ? '' : leadingLineContent.slice(-wordLen);
 				wordLow = word.toLowerCase();
@@ -168,6 +187,7 @@ export class CompletionModel {
 			// remember the word against which this item was
 			// scored
 			item.word = word;
+			consoleObservableLogger.debug(`_createCachedState(): item.word → ${item.word}`);
 
 			if (wordLen === 0) {
 				// when there is nothing to score against, don't
@@ -183,6 +203,7 @@ export class CompletionModel {
 				let wordPos = 0;
 				while (wordPos < overwriteBefore) {
 					const ch = word.charCodeAt(wordPos);
+					consoleObservableLogger.debug(`_createCachedState(): ch → ${ch}`);
 					if (ch === CharCode.Space || ch === CharCode.Tab) {
 						wordPos += 1;
 					} else {
@@ -217,6 +238,7 @@ export class CompletionModel {
 				} else {
 					// by default match `word` against the `label`
 					const match = scoreFn(word, wordLow, wordPos, item.textLabel, item.labelLow, 0, this._fuzzyScoreOptions);
+					consoleObservableLogger.debug(`_createCachedState(): match → ${match}`);
 					if (!match) {
 						continue; // NO match
 					}
@@ -225,6 +247,7 @@ export class CompletionModel {
 			}
 
 			item.idx = i;
+			consoleObservableLogger.debug(`_createCachedState(): item.idx → ${item.idx}`);
 			item.distance = this._wordDistance.distance(item.position, item.completion);
 			target.push(item as StrictCompletionItem);
 
@@ -239,10 +262,13 @@ export class CompletionModel {
 				quickSelect(labelLengths.length - .85, labelLengths, (a, b) => a - b)
 				: 0
 		};
+		consoleObservableLogger.debug(`_createCachedState(): this._refilterKind → ${this._refilterKind}`);
 	}
 
 	private static _compareCompletionItems(a: StrictCompletionItem, b: StrictCompletionItem): number {
 		if (a.score[0] > b.score[0]) {
+			consoleObservableLogger.debug(`>>> Entering _compareCompletionItems(a=${a},b=${b})`);
+			consoleObservableLogger.debug(`<<< Exiting _compareCompletionItems(a=${a},b=${b})`);
 			return -1;
 		} else if (a.score[0] < b.score[0]) {
 			return 1;
@@ -261,10 +287,12 @@ export class CompletionModel {
 
 	private static _compareCompletionItemsSnippetsDown(a: StrictCompletionItem, b: StrictCompletionItem): number {
 		if (a.completion.kind !== b.completion.kind) {
+			consoleObservableLogger.debug(`>>> Entering _compareCompletionItemsSnippetsDown(a=${a},b=${b})`);
 			if (a.completion.kind === CompletionItemKind.Snippet) {
 				return 1;
 			} else if (b.completion.kind === CompletionItemKind.Snippet) {
 				return -1;
+			consoleObservableLogger.debug(`<<< Exiting _compareCompletionItemsSnippetsDown(a=${a},b=${b})`);
 			}
 		}
 		return CompletionModel._compareCompletionItems(a, b);
@@ -272,10 +300,12 @@ export class CompletionModel {
 
 	private static _compareCompletionItemsSnippetsUp(a: StrictCompletionItem, b: StrictCompletionItem): number {
 		if (a.completion.kind !== b.completion.kind) {
+			consoleObservableLogger.debug(`>>> Entering _compareCompletionItemsSnippetsUp(a=${a},b=${b})`);
 			if (a.completion.kind === CompletionItemKind.Snippet) {
 				return -1;
 			} else if (b.completion.kind === CompletionItemKind.Snippet) {
 				return 1;
+			consoleObservableLogger.debug(`<<< Exiting _compareCompletionItemsSnippetsUp(a=${a},b=${b})`);
 			}
 		}
 		return CompletionModel._compareCompletionItems(a, b);

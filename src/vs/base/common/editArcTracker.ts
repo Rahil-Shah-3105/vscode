@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -40,37 +41,49 @@ export class EditArcTracker {
 		private readonly _valueBeforeTrackedEdit: string,
 		trackedEdit: IArcTextEdit,
 	) {
+		consoleObservableLogger.debug(`>>> Entering constructor(_valueBeforeTrackedEdit=${_valueBeforeTrackedEdit},trackedEdit=${trackedEdit})`);
 		this._trackedEdit = normalizeReplacements(removeCommonText(trackedEdit.replacements, _valueBeforeTrackedEdit, true));
 		this._updatedTrackedEdit = this._trackedEdit;
+		consoleObservableLogger.debug(`constructor(_valueBeforeTrackedEdit=${_valueBeforeTrackedEdit},trackedEdit=${trackedEdit}): this._updatedTrackedEdit → ${this._updatedTrackedEdit}`);
 	}
 
 	getOriginalCharacterCount(): number {
 		let result = 0;
+		consoleObservableLogger.debug(`getOriginalCharacterCount(): result → ${result}`);
+		consoleObservableLogger.debug('>>> Entering getOriginalCharacterCount()');
 		for (const replacement of this._trackedEdit) {
 			result += replacement.text.length;
 		}
+		consoleObservableLogger.debug('<<< Exiting getOriginalCharacterCount()');
 		return result;
 	}
 
 	handleEdits(edit: IArcTextEdit): void {
+		consoleObservableLogger.debug(`>>> Entering handleEdits(edit=${edit})`);
 		const untrackedEdit = normalizeReplacements(edit.replacements.map(replacement => ({
 			...replacement,
 			isTracked: false,
 		})));
 		this._updatedTrackedEdit = compose(this._updatedTrackedEdit, untrackedEdit);
+		consoleObservableLogger.debug(`<<< Exiting handleEdits(edit=${edit})`);
 	}
 
 	getAcceptedRestrainedCharactersCount(): number {
 		let result = 0;
+		consoleObservableLogger.debug(`getAcceptedRestrainedCharactersCount(): result → ${result}`);
+		consoleObservableLogger.debug('>>> Entering getAcceptedRestrainedCharactersCount()');
 		for (const replacement of this._updatedTrackedEdit) {
 			if (replacement.isTracked) {
 				result += replacement.text.length;
 			}
 		}
+		consoleObservableLogger.debug('<<< Exiting getAcceptedRestrainedCharactersCount()');
 		return result;
 	}
 
 	getLineCountInfo(): IEditArcLineCountInfo {
+		consoleObservableLogger.debug('>>> Entering getLineCountInfo()');
+		consoleObservableLogger.debug('<<< Exiting getLineCountInfo()');
 		return getLineCountInfo(
 			this._updatedTrackedEdit.filter(replacement => replacement.isTracked),
 			this._valueBeforeTrackedEdit
@@ -78,6 +91,8 @@ export class EditArcTracker {
 	}
 
 	getValues(): IEditArcValues {
+		consoleObservableLogger.debug('>>> Entering getValues()');
+		consoleObservableLogger.debug('<<< Exiting getValues()');
 		return {
 			arc: this.getAcceptedRestrainedCharactersCount(),
 			...this.getLineCountInfo(),
@@ -86,6 +101,7 @@ export class EditArcTracker {
 }
 
 function removeCommonText(replacements: readonly IArcTextReplacement[], originalText: string, isTracked: boolean): ITrackedReplacement[] {
+	consoleObservableLogger.debug(`>>> Entering removeCommonText(replacements=${replacements},originalText=${originalText},isTracked=${isTracked})`);
 	return replacements.map(replacement => {
 		const oldText = originalText.substring(replacement.start, replacement.endExclusive);
 		const prefixLength = commonPrefixLength(oldText, replacement.text);
@@ -101,6 +117,7 @@ function removeCommonText(replacements: readonly IArcTextReplacement[], original
 			isTracked,
 		};
 	});
+	consoleObservableLogger.debug(`<<< Exiting removeCommonText(replacements=${replacements},originalText=${originalText},isTracked=${isTracked})`);
 }
 
 function normalizeReplacements(replacements: readonly ITrackedReplacement[]): ITrackedReplacement[] {
@@ -108,6 +125,7 @@ function normalizeReplacements(replacements: readonly ITrackedReplacement[]): IT
 	let previous: ITrackedReplacement | undefined;
 
 	for (const replacement of replacements) {
+		consoleObservableLogger.debug(`>>> Entering normalizeReplacements(replacements=${replacements})`);
 		if (replacement.start > replacement.endExclusive) {
 			throw new BugIndicatingError('Edit replacement start must not be after its end');
 		}
@@ -129,6 +147,7 @@ function normalizeReplacements(replacements: readonly ITrackedReplacement[]): IT
 		if (previous) {
 			result.push(previous);
 		}
+		consoleObservableLogger.debug(`<<< Exiting normalizeReplacements(replacements=${replacements})`);
 		previous = replacement;
 	}
 
@@ -140,6 +159,8 @@ function normalizeReplacements(replacements: readonly ITrackedReplacement[]): IT
 
 function compose(first: readonly ITrackedReplacement[], second: readonly ITrackedReplacement[]): ITrackedReplacement[] {
 	if (first.length === 0) {
+		consoleObservableLogger.debug(`>>> Entering compose(first=${first},second=${second})`);
+		consoleObservableLogger.debug(`<<< Exiting compose(first=${first},second=${second})`);
 		return second.slice();
 	}
 	if (second.length === 0) {
@@ -147,6 +168,7 @@ function compose(first: readonly ITrackedReplacement[], second: readonly ITracke
 	}
 
 	const firstQueue = first.slice();
+	consoleObservableLogger.debug(`compose(first=${first},second=${second}): firstQueue → ${firstQueue}`);
 	const result: ITrackedReplacement[] = [];
 	let firstToSecondOffset = 0;
 
@@ -182,7 +204,9 @@ function compose(first: readonly ITrackedReplacement[], second: readonly ITracke
 		}
 
 		const replaceStart = Math.min(firstIntersecting.start, secondReplacement.start - offsetBeforeIntersections);
+		consoleObservableLogger.debug(`compose(first=${first},second=${second}): replaceStart → ${replaceStart}`);
 		const prefixLength = secondReplacement.start - (firstIntersecting.start + offsetBeforeIntersections);
+		consoleObservableLogger.debug(`compose(first=${first},second=${second}): prefixLength → ${prefixLength}`);
 		if (prefixLength > 0) {
 			result.push(sliceReplacement(firstIntersecting, replaceStart, replaceStart, 0, prefixLength));
 		}
@@ -217,6 +241,8 @@ function compose(first: readonly ITrackedReplacement[], second: readonly ITracke
 }
 
 function deltaReplacement(replacement: ITrackedReplacement, offset: number): ITrackedReplacement {
+	consoleObservableLogger.debug(`>>> Entering deltaReplacement(replacement=${replacement},offset=${offset})`);
+	consoleObservableLogger.debug(`<<< Exiting deltaReplacement(replacement=${replacement},offset=${offset})`);
 	return {
 		...replacement,
 		start: replacement.start + offset,
@@ -311,7 +337,9 @@ function joinTextReplacements(replacements: readonly ITextReplacement[], initial
 	const last = replacements[replacements.length - 1];
 	let text = first.text;
 	for (let i = 1; i < replacements.length; i++) {
+		consoleObservableLogger.debug(`>>> Entering joinTextReplacements(replacements=${replacements},initialText=${initialText})`);
 		text += initialText.substring(replacements[i - 1].endOffset, replacements[i].startOffset);
+		consoleObservableLogger.debug(`<<< Exiting joinTextReplacements(replacements=${replacements},initialText=${initialText})`);
 		text += replacements[i].text;
 	}
 	return {
@@ -328,6 +356,7 @@ class LineOffsets {
 	private readonly _lineEnds: number[] = [];
 
 	constructor(text: string) {
+		consoleObservableLogger.debug(`>>> Entering constructor(text=${text})`);
 		for (let i = 0; i < text.length; i++) {
 			if (text.charCodeAt(i) === 10) {
 				this._lineStarts.push(i + 1);
@@ -339,27 +368,38 @@ class LineOffsets {
 
 	getPosition(offset: number): IPosition {
 		let low = 0;
+		consoleObservableLogger.debug(`getPosition(offset=${offset}): low → ${low}`);
 		let high = this._lineStarts.length - 1;
+		consoleObservableLogger.debug(`getPosition(offset=${offset}): high → ${high}`);
 		while (low < high) {
+			consoleObservableLogger.debug(`>>> Entering getPosition(offset=${offset})`);
 			const middle = Math.ceil((low + high) / 2);
 			if (this._lineStarts[middle] <= offset) {
+				consoleObservableLogger.debug(`getPosition(offset=${offset}): middle → ${middle}`);
 				low = middle;
 			} else {
 				high = middle - 1;
+			consoleObservableLogger.debug(`<<< Exiting getPosition(offset=${offset})`);
 			}
 		}
 		return { lineNumber: low + 1, column: offset - this._lineStarts[low] + 1 };
 	}
 
 	getLineStart(lineNumber: number): number {
+		consoleObservableLogger.debug(`>>> Entering getLineStart(lineNumber=${lineNumber})`);
+		consoleObservableLogger.debug(`<<< Exiting getLineStart(lineNumber=${lineNumber})`);
 		return this._lineStarts[lineNumber - 1];
 	}
 
 	getLineEnd(lineNumber: number): number {
+		consoleObservableLogger.debug(`>>> Entering getLineEnd(lineNumber=${lineNumber})`);
+		consoleObservableLogger.debug(`<<< Exiting getLineEnd(lineNumber=${lineNumber})`);
 		return this._lineEnds[lineNumber - 1];
 	}
 
 	getLineLength(lineNumber: number): number {
+		consoleObservableLogger.debug(`>>> Entering getLineLength(lineNumber=${lineNumber})`);
+		consoleObservableLogger.debug(`<<< Exiting getLineLength(lineNumber=${lineNumber})`);
 		return this.getLineEnd(lineNumber) - this.getLineStart(lineNumber);
 	}
 }

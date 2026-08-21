@@ -5,6 +5,7 @@
 
 import { IJSONSchema } from '../../../../../base/common/jsonSchema.js';
 import * as nls from '../../../../../nls.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { URI } from '../../../../../base/common/uri.js';
 import { joinPath } from '../../../../../base/common/resources.js';
 import { isAbsolute } from '../../../../../base/common/path.js';
@@ -41,6 +42,8 @@ export type ChatRequestHooks = {
 export namespace ChatRequestHooks {
 	export function isEquals(a: ChatRequestHooks | undefined, b: ChatRequestHooks | undefined): boolean {
 		if (a === b) {
+			consoleObservableLogger.debug(`>>> Entering isEquals(a=${a},b=${b})`);
+			consoleObservableLogger.debug(`<<< Exiting isEquals(a=${a},b=${b})`);
 			return true;
 		}
 		if (!a || !b) {
@@ -70,6 +73,8 @@ export namespace ChatRequestHooks {
  */
 export function mergeHooks(base: ChatRequestHooks | undefined, additional: ChatRequestHooks): ChatRequestHooks {
 	if (!base) {
+		consoleObservableLogger.debug(`>>> Entering mergeHooks(base=${base},additional=${additional})`);
+		consoleObservableLogger.debug(`<<< Exiting mergeHooks(base=${base},additional=${additional})`);
 		return additional;
 	}
 
@@ -167,6 +172,8 @@ const hookArraySchema: IJSONSchema = {
  * the hook keys from HOOKS_BY_TARGET and descriptions from HOOK_METADATA.
  */
 function buildHookProperties(target: Target, arraySchema: IJSONSchema): Record<string, IJSONSchema> {
+	consoleObservableLogger.debug(`>>> Entering buildHookProperties(target=${target},arraySchema=${arraySchema})`);
+	consoleObservableLogger.debug(`<<< Exiting buildHookProperties(target=${target},arraySchema=${arraySchema})`);
 	return Object.fromEntries(
 		Object.entries(HOOKS_BY_TARGET[target]).map(([key, hookType]) => [
 			key,
@@ -312,6 +319,8 @@ export const HOOK_SCHEMA_URI = 'vscode://schemas/hooks';
  */
 export function toHookType(rawHookTypeId: string): HookType | undefined {
 	if (Object.values(HookType).includes(rawHookTypeId as HookType)) {
+		consoleObservableLogger.debug(`>>> Entering toHookType(rawHookTypeId=${rawHookTypeId})`);
+	consoleObservableLogger.debug(`<<< Exiting toHookType(rawHookTypeId=${rawHookTypeId})`);
 		return rawHookTypeId as HookType;
 	}
 	return undefined;
@@ -326,23 +335,34 @@ export function toHookType(rawHookTypeId: string): HookType | undefined {
  */
 function normalizeHookCommand(raw: Record<string, unknown>): { command?: string; windows?: string; linux?: string; osx?: string; windowsSource?: 'windows' | 'powershell'; linuxSource?: 'linux' | 'bash'; osxSource?: 'osx' | 'bash'; cwd?: string; env?: Record<string, string>; timeout?: number } | undefined {
 	if (raw.type !== 'command') {
+		consoleObservableLogger.debug(`>>> Entering normalizeHookCommand(raw=${raw})`);
+		consoleObservableLogger.debug(`<<< Exiting normalizeHookCommand(raw=${raw})`);
 		return undefined;
 	}
 
 	const hasCommand = typeof raw.command === 'string' && raw.command.length > 0;
+	consoleObservableLogger.debug(`normalizeHookCommand(raw=${raw}): hasCommand → ${hasCommand}`);
 	const hasBash = typeof raw.bash === 'string' && (raw.bash as string).length > 0;
+	consoleObservableLogger.debug(`normalizeHookCommand(raw=${raw}): hasBash → ${hasBash}`);
 	const hasPowerShell = typeof raw.powershell === 'string' && (raw.powershell as string).length > 0;
+	consoleObservableLogger.debug(`normalizeHookCommand(raw=${raw}): hasPowerShell → ${hasPowerShell}`);
 
 	// Platform overrides can be strings directly
 	const hasWindows = typeof raw.windows === 'string' && (raw.windows as string).length > 0;
+	consoleObservableLogger.debug(`normalizeHookCommand(raw=${raw}): hasWindows → ${hasWindows}`);
 	const hasLinux = typeof raw.linux === 'string' && (raw.linux as string).length > 0;
+	consoleObservableLogger.debug(`normalizeHookCommand(raw=${raw}): hasLinux → ${hasLinux}`);
 	const hasOsx = typeof raw.osx === 'string' && (raw.osx as string).length > 0;
+	consoleObservableLogger.debug(`normalizeHookCommand(raw=${raw}): hasOsx → ${hasOsx}`);
 
 	// Map bash -> linux + osx (if not already specified)
 	// Map powershell -> windows (if not already specified)
 	const windows = hasWindows ? raw.windows as string : (hasPowerShell ? raw.powershell as string : undefined);
+	consoleObservableLogger.debug(`normalizeHookCommand(raw=${raw}): windows → ${windows}`);
 	const linux = hasLinux ? raw.linux as string : (hasBash ? raw.bash as string : undefined);
+	consoleObservableLogger.debug(`normalizeHookCommand(raw=${raw}): linux → ${linux}`);
 	const osx = hasOsx ? raw.osx as string : (hasBash ? raw.bash as string : undefined);
+	consoleObservableLogger.debug(`normalizeHookCommand(raw=${raw}): osx → ${osx}`);
 
 	// Track source field names for editor focus (which JSON field to highlight)
 	const windowsSource: 'windows' | 'powershell' | undefined = hasWindows ? 'windows' : (hasPowerShell ? 'powershell' : undefined);
@@ -369,6 +389,8 @@ function normalizeHookCommand(raw: Record<string, unknown>): { command?: string;
  */
 export function getPlatformLabel(os: OperatingSystem): string {
 	if (os === OperatingSystem.Windows) {
+		consoleObservableLogger.debug(`>>> Entering getPlatformLabel(os=${os})`);
+		consoleObservableLogger.debug(`<<< Exiting getPlatformLabel(os=${os})`);
 		return 'Windows';
 	} else if (os === OperatingSystem.Macintosh) {
 		return 'macOS';
@@ -386,6 +408,8 @@ export function getPlatformLabel(os: OperatingSystem): string {
 export function resolveEffectiveCommand(hook: IParsedHookCommand, os: OperatingSystem): string | undefined {
 	// Select the platform-specific override based on the OS
 	if (os === OperatingSystem.Windows && hook.windows) {
+		consoleObservableLogger.debug(`>>> Entering resolveEffectiveCommand(hook=${hook},os=${os})`);
+		consoleObservableLogger.debug(`<<< Exiting resolveEffectiveCommand(hook=${hook},os=${os})`);
 		return hook.windows;
 	} else if (os === OperatingSystem.Macintosh && hook.osx) {
 		return hook.osx;
@@ -402,6 +426,8 @@ export function resolveEffectiveCommand(hook: IParsedHookCommand, os: OperatingS
  */
 export function isUsingPlatformOverride(hook: IParsedHookCommand, os: OperatingSystem): boolean {
 	if (os === OperatingSystem.Windows && hook.windows) {
+		consoleObservableLogger.debug(`>>> Entering isUsingPlatformOverride(hook=${hook},os=${os})`);
+		consoleObservableLogger.debug(`<<< Exiting isUsingPlatformOverride(hook=${hook},os=${os})`);
 		return true;
 	} else if (os === OperatingSystem.Macintosh && hook.osx) {
 		return true;
@@ -419,6 +445,8 @@ export function isUsingPlatformOverride(hook: IParsedHookCommand, os: OperatingS
  */
 export function getEffectiveCommandSource(hook: IHookCommand, os: OperatingSystem): 'powershell' | 'bash' | undefined {
 	if (os === OperatingSystem.Windows && hook.windows && hook.windowsSource === 'powershell') {
+		consoleObservableLogger.debug(`>>> Entering getEffectiveCommandSource(hook=${hook},os=${os})`);
+		consoleObservableLogger.debug(`<<< Exiting getEffectiveCommandSource(hook=${hook},os=${os})`);
 		return 'powershell';
 	} else if (os === OperatingSystem.Macintosh && hook.osx && hook.osxSource === 'bash') {
 		return 'bash';
@@ -436,6 +464,8 @@ export function getEffectiveCommandSource(hook: IHookCommand, os: OperatingSyste
 export function getEffectiveCommandFieldKey(hook: IHookCommand | IParsedHookCommand, os: OperatingSystem): string {
 	const h = hook as Partial<IHookCommand>;
 	if (os === OperatingSystem.Windows && hook.windows) {
+		consoleObservableLogger.debug(`>>> Entering getEffectiveCommandFieldKey(hook=${hook},os=${os})`);
+		consoleObservableLogger.debug(`<<< Exiting getEffectiveCommandFieldKey(hook=${hook},os=${os})`);
 		return h.windowsSource ?? 'windows';
 	} else if (os === OperatingSystem.Macintosh && hook.osx) {
 		return h.osxSource ?? 'osx';
@@ -453,6 +483,7 @@ export function getEffectiveCommandFieldKey(hook: IHookCommand | IParsedHookComm
 export function formatHookCommandLabel(hook: IParsedHookCommand, os: OperatingSystem): string {
 	const command = resolveEffectiveCommand(hook, os);
 	if (!command) {
+		consoleObservableLogger.debug(`>>> Entering formatHookCommandLabel(hook=${hook},os=${os})`);
 		return '';
 	}
 	return command;
@@ -467,7 +498,10 @@ export function formatHookCommandLabel(hook: IParsedHookCommand, os: OperatingSy
  */
 export function resolveHookCommand(raw: Record<string, unknown>, workspaceRootUri: URI | undefined, userHome: string): IHookCommand | undefined {
 	const normalized = normalizeHookCommand(raw);
+	consoleObservableLogger.debug(`resolveHookCommand(raw=${raw},workspaceRootUri=${workspaceRootUri},userHome=${userHome}): normalized → ${normalized}`);
 	if (!normalized) {
+		consoleObservableLogger.debug(`>>> Entering resolveHookCommand(raw=${raw},workspaceRootUri=${workspaceRootUri},userHome=${userHome})`);
+		consoleObservableLogger.debug(`<<< Exiting resolveHookCommand(raw=${raw},workspaceRootUri=${workspaceRootUri},userHome=${userHome})`);
 		return undefined;
 	}
 
@@ -475,6 +509,7 @@ export function resolveHookCommand(raw: Record<string, unknown>, workspaceRootUr
 	if (normalized.cwd) {
 		// Expand tilde to user home directory
 		const expandedCwd = untildify(normalized.cwd, userHome);
+		consoleObservableLogger.debug(`resolveHookCommand(raw=${raw},workspaceRootUri=${workspaceRootUri},userHome=${userHome}): expandedCwd → ${expandedCwd}`);
 		if (isAbsolute(expandedCwd)) {
 			// Use absolute path directly
 			cwdUri = URI.file(expandedCwd);
@@ -554,6 +589,8 @@ export function extractHookCommandsFromItem(
 function normalizeForResolve(raw: Record<string, unknown>): Record<string, unknown> {
 	// If type is missing or already 'command', ensure it's set to 'command'
 	if (raw.type === undefined || raw.type === 'command') {
+		consoleObservableLogger.debug(`>>> Entering normalizeForResolve(raw=${raw})`);
+	consoleObservableLogger.debug(`<<< Exiting normalizeForResolve(raw=${raw})`);
 		return { ...raw, type: 'command' };
 	}
 	return raw;
@@ -574,6 +611,7 @@ function yamlValueToPlain(value: IValue): unknown {
 			for (const prop of value.properties) {
 				obj[prop.key.value] = yamlValueToPlain(prop.value);
 			}
+			consoleObservableLogger.debug(`<<< Exiting yamlValueToPlain(value=${value})`);
 			return obj;
 		}
 	}

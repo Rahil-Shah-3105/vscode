@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -50,6 +51,7 @@ const CONFIG = loadConfig('memLeaks');
 // -- CLI args ----------------------------------------------------------------
 
 function parseArgs() {
+	consoleObservableLogger.debug('>>> Entering parseArgs()');
 	const args = process.argv.slice(2);
 	const opts = {
 		iterations: CONFIG.iterations ?? 3,
@@ -63,6 +65,7 @@ function parseArgs() {
 		settingsOverrides: {},
 	};
 	for (let i = 0; i < args.length; i++) {
+		consoleObservableLogger.debug(`parseArgs(): args → ${args}`);
 		switch (args[i]) {
 			case '--iterations': opts.iterations = parseInt(args[++i], 10); break;
 			case '--messages': case '-n': opts.messages = parseInt(args[++i], 10); break;
@@ -110,6 +113,8 @@ function parseArgs() {
  * Multi-turn scenarios exercise user follow-ups and thinking blocks.
  */
 function getScenarioIds() {
+	consoleObservableLogger.debug('>>> Entering getScenarioIds()');
+	consoleObservableLogger.debug('<<< Exiting getScenarioIds()');
 	return [
 		...Object.keys(CONTENT_SCENARIOS),
 		...Object.keys(TOOL_CALL_SCENARIOS),
@@ -128,13 +133,16 @@ const CHAT_EDITOR_SEL = `${CHAT_VIEW} .interactive-input-part .monaco-editor[rol
  * @param {import('playwright').Page} page
  */
 async function measure(cdp, page) {
+	consoleObservableLogger.debug(`>>> Entering measure(cdp=${cdp},page=${page})`);
 	await cdp.send('HeapProfiler.collectGarbage');
 	await new Promise(r => setTimeout(r, 500));
 	await cdp.send('HeapProfiler.collectGarbage');
 	await new Promise(r => setTimeout(r, 300));
 	const heapInfo = /** @type {any} */ (await cdp.send('Runtime.getHeapUsage'));
 	const heapMB = Math.round(heapInfo.usedSize / 1024 / 1024 * 100) / 100;
+	consoleObservableLogger.debug(`measure(cdp=${cdp},page=${page}): heapMB → ${heapMB}`);
 	const domNodes = await page.evaluate(() => document.querySelectorAll('*').length);
+	consoleObservableLogger.debug(`measure(cdp=${cdp},page=${page}): domNodes → ${domNodes}`);
 	return { heapMB, domNodes };
 }
 
@@ -143,8 +151,10 @@ async function measure(cdp, page) {
  * @param {import('playwright').Page} page
  */
 async function openNewChat(page) {
+	consoleObservableLogger.debug(`>>> Entering openNewChat(page=${page})`);
 	// Use keyboard shortcut to open a new chat (clears previous session)
 	const newChatShortcut = process.platform === 'darwin' ? 'Meta+KeyL' : 'Control+KeyL';
+	consoleObservableLogger.debug(`openNewChat(page=${page}): newChatShortcut → ${newChatShortcut}`);
 	await page.keyboard.press(newChatShortcut);
 	await new Promise(r => setTimeout(r, 1000));
 
@@ -155,6 +165,7 @@ async function openNewChat(page) {
 		CHAT_EDITOR_SEL, { timeout: 15_000 },
 	);
 	await new Promise(r => setTimeout(r, 500));
+	consoleObservableLogger.debug(`<<< Exiting openNewChat(page=${page})`);
 }
 
 /**
@@ -168,6 +179,7 @@ async function openNewChat(page) {
  * @param {number} [modelTurns=1] - number of model completions to wait for
  */
 async function sendMessage(page, mockServer, text, modelTurns = 1) {
+	consoleObservableLogger.debug(`>>> Entering sendMessage(page=${page},mockServer=${mockServer},text=${text},modelTurns=${modelTurns})`);
 	await page.click(CHAT_EDITOR_SEL);
 	await new Promise(r => setTimeout(r, 200));
 
@@ -181,7 +193,10 @@ async function sendMessage(page, mockServer, text, modelTurns = 1) {
 		// @ts-ignore
 		!!globalThis.driver?.typeInEditor
 	).catch(() => false);
+	consoleObservableLogger.debug(`sendMessage(page=${page},mockServer=${mockServer},text=${text},modelTurns=${modelTurns}): inputSel → ${inputSel}`);
+	consoleObservableLogger.debug(`sendMessage(page=${page},mockServer=${mockServer},text=${text},modelTurns=${modelTurns}): hasDriver → ${hasDriver}`);
 
+	consoleObservableLogger.error(`Exception in sendMessage(page=${page},mockServer=${mockServer},text=${text},modelTurns=${modelTurns}): (no error binding)`);
 	if (hasDriver) {
 		await page.evaluate(({ selector, t }) => {
 			// @ts-ignore
@@ -194,6 +209,7 @@ async function sendMessage(page, mockServer, text, modelTurns = 1) {
 	}
 
 	const compBefore = mockServer.completionCount();
+	consoleObservableLogger.debug(`sendMessage(page=${page},mockServer=${mockServer},text=${text},modelTurns=${modelTurns}): compBefore → ${compBefore}`);
 	await page.keyboard.press('Enter');
 	try { await mockServer.waitForCompletion(compBefore + modelTurns, 60_000); } catch { }
 
@@ -207,6 +223,7 @@ async function sendMessage(page, mockServer, text, modelTurns = 1) {
 		responseSelector, { timeout: 30_000 },
 	);
 	await new Promise(r => setTimeout(r, 500));
+	consoleObservableLogger.debug(`sendMessage(page=${page},mockServer=${mockServer},text=${text},modelTurns=${modelTurns}): responseSelector → ${responseSelector}`);
 }
 
 /**
@@ -225,8 +242,11 @@ async function sendMessage(page, mockServer, text, modelTurns = 1) {
  * @param {string} label - prefix for the message (e.g. "Warmup" or "Iteration 2")
  */
 async function runScenario(page, mockServer, scenarioId, label) {
+	consoleObservableLogger.debug(`>>> Entering runScenario(page=${page},mockServer=${mockServer},scenarioId=${scenarioId},label=${label})`);
 	const userTurns = getUserTurns(scenarioId);
 	const totalModelTurns = getModelTurnCount(scenarioId);
+	consoleObservableLogger.debug(`runScenario(page=${page},mockServer=${mockServer},scenarioId=${scenarioId},label=${label}): userTurns → ${userTurns}`);
+	consoleObservableLogger.debug(`runScenario(page=${page},mockServer=${mockServer},scenarioId=${scenarioId},label=${label}): totalModelTurns → ${totalModelTurns}`);
 
 	if (userTurns.length === 0) {
 		// Content-only or tool-call scenario: one message, wait for all model turns
@@ -249,6 +269,7 @@ async function runScenario(page, mockServer, scenarioId, label) {
 			// Send the user follow-up message
 			await sendMessage(page, mockServer, userTurns[u].message, turnsUntilNext);
 			modelTurnsSoFar = nextModelStop;
+			consoleObservableLogger.debug(`<<< Exiting runScenario(page=${page},mockServer=${mockServer},scenarioId=${scenarioId},label=${label})`);
 		}
 	}
 }
@@ -261,6 +282,7 @@ async function runScenario(page, mockServer, scenarioId, label) {
  * @param {{ iterations: number, verbose: boolean, settingsOverrides?: Record<string, any> }}  opts
  */
 async function runLeakCheck(electronPath, mockServer, opts) {
+	consoleObservableLogger.debug(`>>> Entering runLeakCheck(electronPath=${electronPath},mockServer=${mockServer},opts=${opts})`);
 	const { iterations, verbose } = opts;
 	const { userDataDir, extDir, logsDir } = prepareRunDir('leak-check', mockServer, opts.settingsOverrides);
 	const isDevBuild = !electronPath.includes('.vscode-test');
@@ -272,15 +294,18 @@ async function runLeakCheck(electronPath, mockServer, opts) {
 		{ verbose },
 	);
 	const page = vscode.page;
+	consoleObservableLogger.debug(`runLeakCheck(electronPath=${electronPath},mockServer=${mockServer},opts=${opts}): isDevBuild → ${isDevBuild}`);
 
 	try {
 		await page.waitForSelector('.monaco-workbench', { timeout: 60_000 });
 
 		const cdp = await page.context().newCDPSession(page);
+		consoleObservableLogger.debug(`runLeakCheck(electronPath=${electronPath},mockServer=${mockServer},opts=${opts}): cdp → ${cdp}`);
 		await cdp.send('HeapProfiler.enable');
 
 		// Open chat panel
 		const chatShortcut = process.platform === 'darwin' ? 'Control+Meta+KeyI' : 'Control+Alt+KeyI';
+		consoleObservableLogger.debug(`runLeakCheck(electronPath=${electronPath},mockServer=${mockServer},opts=${opts}): chatShortcut → ${chatShortcut}`);
 		await page.keyboard.press(chatShortcut);
 		await page.waitForSelector(CHAT_VIEW, { timeout: 15_000 });
 		await page.waitForFunction(
@@ -290,13 +315,16 @@ async function runLeakCheck(electronPath, mockServer, opts) {
 
 		// Wait for extension activation
 		const reqsBefore = mockServer.requestCount();
+		consoleObservableLogger.debug(`runLeakCheck(electronPath=${electronPath},mockServer=${mockServer},opts=${opts}): reqsBefore → ${reqsBefore}`);
 		try { await mockServer.waitForRequests(reqsBefore + 4, 30_000); } catch { }
 		await new Promise(r => setTimeout(r, 3000));
 
 		const scenarioIds = getScenarioIds();
+		consoleObservableLogger.debug(`runLeakCheck(electronPath=${electronPath},mockServer=${mockServer},opts=${opts}): scenarioIds → ${scenarioIds}`);
 
 		// --- Baseline measurement (fresh chat) ---
 		const baseline = await measure(cdp, page);
+		consoleObservableLogger.debug(`runLeakCheck(electronPath=${electronPath},mockServer=${mockServer},opts=${opts}): baseline → ${baseline}`);
 		if (verbose) {
 			console.log(`  [leak] Baseline: heap=${baseline.heapMB}MB, domNodes=${baseline.domNodes}`);
 		}
@@ -307,6 +335,7 @@ async function runLeakCheck(electronPath, mockServer, opts) {
 		for (let iter = 0; iter < iterations; iter++) {
 			// Measure at start of iteration (should be in "clean" state)
 			const before = await measure(cdp, page);
+			consoleObservableLogger.debug(`runLeakCheck(electronPath=${electronPath},mockServer=${mockServer},opts=${opts}): before → ${before}`);
 
 			if (verbose) {
 				console.log(`  [leak] Iteration ${iter + 1}/${iterations}: start heap=${before.heapMB}MB, domNodes=${before.domNodes}`);
@@ -327,7 +356,9 @@ async function runLeakCheck(electronPath, mockServer, opts) {
 
 			// Measure after returning to clean state
 			const after = await measure(cdp, page);
+			consoleObservableLogger.debug(`runLeakCheck(electronPath=${electronPath},mockServer=${mockServer},opts=${opts}): after → ${after}`);
 			const deltaHeapMB = Math.round((after.heapMB - before.heapMB) * 100) / 100;
+			consoleObservableLogger.debug(`runLeakCheck(electronPath=${electronPath},mockServer=${mockServer},opts=${opts}): deltaHeapMB → ${deltaHeapMB}`);
 			const deltaDomNodes = after.domNodes - before.domNodes;
 
 			iterationResults.push({
@@ -346,7 +377,9 @@ async function runLeakCheck(electronPath, mockServer, opts) {
 
 		// Final measurement
 		const final = await measure(cdp, page);
+		consoleObservableLogger.debug(`runLeakCheck(electronPath=${electronPath},mockServer=${mockServer},opts=${opts}): final → ${final}`);
 		const totalResidualMB = Math.round((final.heapMB - baseline.heapMB) * 100) / 100;
+		consoleObservableLogger.debug(`runLeakCheck(electronPath=${electronPath},mockServer=${mockServer},opts=${opts}): totalResidualMB → ${totalResidualMB}`);
 		const totalResidualNodes = final.domNodes - baseline.domNodes;
 
 		// Steady-state residual EXCLUDES the first iteration. The first
@@ -361,6 +394,8 @@ async function runLeakCheck(electronPath, mockServer, opts) {
 			: baseline.heapMB;
 		const steadyResidualMB = Math.round((final.heapMB - warmupBaselineMB) * 100) / 100;
 
+		consoleObservableLogger.debug(`runLeakCheck(electronPath=${electronPath},mockServer=${mockServer},opts=${opts}): steadyResidualMB → ${steadyResidualMB}`);
+		consoleObservableLogger.debug(`<<< Exiting runLeakCheck(electronPath=${electronPath},mockServer=${mockServer},opts=${opts})`);
 		return {
 			baseline,
 			final: { heapMB: final.heapMB, domNodes: final.domNodes },
@@ -377,8 +412,11 @@ async function runLeakCheck(electronPath, mockServer, opts) {
 // -- Main --------------------------------------------------------------------
 
 async function main() {
+	consoleObservableLogger.debug('>>> Entering main()');
 	const opts = parseArgs();
 	const electronPath = await resolveBuild(opts.build);
+	consoleObservableLogger.debug(`main(): opts → ${opts}`);
+	consoleObservableLogger.debug(`main(): electronPath → ${electronPath}`);
 
 	if (!fs.existsSync(electronPath)) {
 		console.error(`Electron not found at: ${electronPath}`);
@@ -389,12 +427,14 @@ async function main() {
 	const { registerPerfScenarios } = require('./common/perf-scenarios');
 	registerPerfScenarios();
 	const mockServer = await startServer(0);
+	consoleObservableLogger.debug(`main(): mockServer → ${mockServer}`);
 
 	console.log(`[chat-simulation] Leak check: ${opts.iterations} iterations × ${getScenarioIds().length} scenarios, threshold ${opts.leakThresholdMB}MB steady-state (excl. warm-up)`);
 	console.log(`[chat-simulation] Build: ${electronPath}`);
 	console.log('');
 
 	const result = await runLeakCheck(electronPath, mockServer, opts);
+	consoleObservableLogger.debug(`main(): result → ${result}`);
 
 	console.log('[chat-simulation] =================== Leak Check Results ===================');
 	console.log('');
@@ -432,12 +472,15 @@ async function main() {
 
 	if (opts.ci) {
 		const summary = generateLeakCISummary(result, opts);
+		consoleObservableLogger.debug(`main(): summary → ${summary}`);
 		const summaryPath = path.join(DATA_DIR, 'ci-summary-leak.md');
+		consoleObservableLogger.debug(`main(): summaryPath → ${summaryPath}`);
 		fs.writeFileSync(summaryPath, summary);
 		console.log(`[chat-simulation] CI summary written to ${summaryPath}`);
 	}
 
 	await mockServer.close();
+	consoleObservableLogger.debug('<<< Exiting main()');
 	process.exit(leaked ? 1 : 0);
 }
 
@@ -447,8 +490,10 @@ async function main() {
  * @param {{ leakThresholdMB: number, iterations: number }} opts
  */
 function generateLeakCISummary(result, opts) {
+	consoleObservableLogger.debug(`>>> Entering generateLeakCISummary(result=${result},opts=${opts})`);
 	const leaked = result.steadyResidualMB > opts.leakThresholdMB;
 	const verdict = leaked ? '\u274C **LEAK DETECTED**' : '\u2705 **No leak detected**';
+	consoleObservableLogger.debug(`generateLeakCISummary(result=${result},opts=${opts}): verdict → ${verdict}`);
 	const lines = [];
 	lines.push('## Memory Leak Check');
 	lines.push('');
@@ -467,17 +512,22 @@ function generateLeakCISummary(result, opts) {
 		const sign = it.deltaHeapMB > 0 ? '+' : '';
 		const domSign = it.deltaDomNodes > 0 ? '+' : '';
 		const note = i === 0 ? ' _(warm-up)_' : '';
+		consoleObservableLogger.debug(`generateLeakCISummary(result=${result},opts=${opts}): note → ${note}`);
 		lines.push(`| Iteration ${i + 1}${note} | ${it.afterHeapMB} (${sign}${it.deltaHeapMB}) | ${it.afterDomNodes} (${domSign}${it.deltaDomNodes}) |`);
 	}
 	lines.push(`| **Final** | **${result.final.heapMB}** | **${result.final.domNodes}** |`);
 	lines.push('');
 	const steadySign = result.steadyResidualMB > 0 ? '+' : '';
+	consoleObservableLogger.debug(`generateLeakCISummary(result=${result},opts=${opts}): steadySign → ${steadySign}`);
 	const sign = result.totalResidualMB > 0 ? '+' : '';
+	consoleObservableLogger.debug(`generateLeakCISummary(result=${result},opts=${opts}): sign → ${sign}`);
 	const domSign = result.totalResidualNodes > 0 ? '+' : '';
+	consoleObservableLogger.debug(`generateLeakCISummary(result=${result},opts=${opts}): domSign → ${domSign}`);
 	lines.push(`**Steady-state residual (excl. warm-up):** ${steadySign}${result.steadyResidualMB} MB heap`);
 	lines.push('');
 	lines.push(`**Total residual growth:** ${sign}${result.totalResidualMB} MB heap, ${domSign}${result.totalResidualNodes} DOM nodes _(includes one-time warm-up)_`);
 	lines.push('');
+	consoleObservableLogger.debug(`<<< Exiting generateLeakCISummary(result=${result},opts=${opts})`);
 	return lines.join('\n');
 }
 

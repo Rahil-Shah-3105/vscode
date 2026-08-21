@@ -5,6 +5,7 @@
 
 import * as vscode from 'vscode';
 import type { API as GitAPI, Repository } from './typings/git.d.ts';
+import logger from "./utils/logger.js";
 import { getOctokit } from './auth.js';
 import { TextEncoder } from 'util';
 import { basename } from 'path';
@@ -12,6 +13,8 @@ import { Octokit } from '@octokit/rest';
 import { isInCodespaces } from './pushErrorHandler.js';
 
 function sanitizeRepositoryName(value: string): string {
+	logger.debug(`>>> Entering sanitizeRepositoryName(value=${value})`);
+	logger.debug(`<<< Exiting sanitizeRepositoryName(value=${value})`);
 	return value.trim().replace(/[^a-z0-9_.]/ig, '-');
 }
 
@@ -24,6 +27,9 @@ function getPick<T extends vscode.QuickPickItem>(quickpick: vscode.QuickPick<T>)
 
 export async function publishRepository(gitAPI: GitAPI, repository?: Repository): Promise<void> {
 	if (!vscode.workspace.workspaceFolders?.length) {
+		logger.debug(`>>> Entering publishRepository(gitAPI=${gitAPI},repository=${repository})`);
+		logger.error(`Exception in publishRepository(gitAPI=${gitAPI},repository=${repository}): ${(e as Error).message}`, e);
+		logger.debug(`<<< Exiting publishRepository(gitAPI=${gitAPI},repository=${repository})`);
 		return;
 	}
 
@@ -38,7 +44,9 @@ export async function publishRepository(gitAPI: GitAPI, repository?: Repository)
 		folder = vscode.workspace.workspaceFolders[0].uri;
 	} else {
 		const picks = vscode.workspace.workspaceFolders.map(folder => ({ label: folder.name, folder }));
+		logger.debug(`publishRepository(gitAPI=${gitAPI},repository=${repository}): picks → ${picks}`);
 		const placeHolder = vscode.l10n.t('Pick a folder to publish to GitHub');
+		logger.debug(`publishRepository(gitAPI=${gitAPI},repository=${repository}): placeHolder → ${placeHolder}`);
 		const pick = await vscode.window.showQuickPick(picks, { placeHolder });
 
 		if (!pick) {
@@ -49,12 +57,16 @@ export async function publishRepository(gitAPI: GitAPI, repository?: Repository)
 	}
 
 	let quickpick = vscode.window.createQuickPick<vscode.QuickPickItem & { repo?: string; auth?: 'https' | 'ssh'; isPrivate?: boolean }>();
+	logger.debug(`publishRepository(gitAPI=${gitAPI},repository=${repository}): quickpick → ${quickpick}`);
 	quickpick.ignoreFocusOut = true;
 
+	logger.debug(`publishRepository(gitAPI=${gitAPI},repository=${repository}): quickpick.ignoreFocusOut → ${quickpick.ignoreFocusOut}`);
 	quickpick.placeholder = 'Repository Name';
+	logger.debug(`publishRepository(gitAPI=${gitAPI},repository=${repository}): quickpick.placeholder → ${quickpick.placeholder}`);
 	quickpick.value = basename(folder.fsPath);
 	quickpick.show();
 	quickpick.busy = true;
+	logger.debug(`publishRepository(gitAPI=${gitAPI},repository=${repository}): quickpick.busy → ${quickpick.busy}`);
 
 	let owner: string;
 	let octokit: Octokit;
@@ -62,6 +74,7 @@ export async function publishRepository(gitAPI: GitAPI, repository?: Repository)
 		octokit = await getOctokit();
 		const user = await octokit.users.getAuthenticated({});
 		owner = user.data.login;
+		logger.debug(`publishRepository(gitAPI=${gitAPI},repository=${repository}): user → ${user}`);
 	} catch (e) {
 		// User has cancelled sign in
 		quickpick.dispose();
@@ -74,8 +87,10 @@ export async function publishRepository(gitAPI: GitAPI, repository?: Repository)
 	let isPrivate: boolean;
 
 	const onDidChangeValue = async () => {
+		logger.debug('>>> Entering onDidChangeValue()');
 		const sanitizedRepo = sanitizeRepositoryName(quickpick.value);
 
+		logger.debug(`onDidChangeValue(): sanitizedRepo → ${sanitizedRepo}`);
 		if (!sanitizedRepo) {
 			quickpick.items = [];
 		} else {
@@ -83,6 +98,7 @@ export async function publishRepository(gitAPI: GitAPI, repository?: Repository)
 				{ label: `$(repo) Publish to GitHub private repository`, description: `$(github) ${owner}/${sanitizedRepo}`, alwaysShow: true, repo: sanitizedRepo, isPrivate: true },
 				{ label: `$(repo) Publish to GitHub public repository`, description: `$(github) ${owner}/${sanitizedRepo}`, alwaysShow: true, repo: sanitizedRepo, isPrivate: false },
 			];
+				logger.debug('<<< Exiting onDidChangeValue()');
 		}
 	};
 
@@ -90,7 +106,9 @@ export async function publishRepository(gitAPI: GitAPI, repository?: Repository)
 
 	while (true) {
 		const listener = quickpick.onDidChangeValue(onDidChangeValue);
+		logger.debug(`publishRepository(gitAPI=${gitAPI},repository=${repository}): listener → ${listener}`);
 		const pick = await getPick(quickpick);
+		logger.debug(`publishRepository(gitAPI=${gitAPI},repository=${repository}): pick → ${pick}`);
 		listener.dispose();
 
 		repo = pick?.repo;
@@ -122,7 +140,9 @@ export async function publishRepository(gitAPI: GitAPI, repository?: Repository)
 
 	if (!repository) {
 		const gitignore = vscode.Uri.joinPath(folder, '.gitignore');
+		logger.debug(`publishRepository(gitAPI=${gitAPI},repository=${repository}): gitignore → ${gitignore}`);
 		let shouldGenerateGitignore = false;
+		logger.debug(`publishRepository(gitAPI=${gitAPI},repository=${repository}): shouldGenerateGitignore → ${shouldGenerateGitignore}`);
 
 		try {
 			await vscode.workspace.fs.stat(gitignore);
@@ -134,6 +154,7 @@ export async function publishRepository(gitAPI: GitAPI, repository?: Repository)
 			quickpick = vscode.window.createQuickPick();
 			quickpick.placeholder = vscode.l10n.t('Select which files should be included in the repository.');
 			quickpick.canSelectMany = true;
+			logger.debug(`publishRepository(gitAPI=${gitAPI},repository=${repository}): quickpick.canSelectMany → ${quickpick.canSelectMany}`);
 			quickpick.show();
 
 			try {
@@ -143,8 +164,10 @@ export async function publishRepository(gitAPI: GitAPI, repository?: Repository)
 					.map(([name]) => name)
 					.filter(name => name !== '.git');
 
+				logger.debug(`publishRepository(gitAPI=${gitAPI},repository=${repository}): children → ${children}`);
 				quickpick.items = children.map(name => ({ label: name }));
 				quickpick.selectedItems = quickpick.items;
+				logger.debug(`publishRepository(gitAPI=${gitAPI},repository=${repository}): quickpick.selectedItems → ${quickpick.selectedItems}`);
 				quickpick.busy = false;
 
 				const result = await Promise.race([
@@ -152,16 +175,20 @@ export async function publishRepository(gitAPI: GitAPI, repository?: Repository)
 					new Promise<undefined>(c => quickpick.onDidHide(() => c(undefined)))
 				]);
 
+				logger.debug(`publishRepository(gitAPI=${gitAPI},repository=${repository}): result → ${result}`);
 				if (!result || result.length === 0) {
 					return;
 				}
 
 				const ignored = new Set(children);
+				logger.debug(`publishRepository(gitAPI=${gitAPI},repository=${repository}): ignored → ${ignored}`);
 				result.forEach(c => ignored.delete(c.label));
 
 				if (ignored.size > 0) {
 					const raw = [...ignored].map(i => `/${i}`).join('\n');
+					logger.debug(`publishRepository(gitAPI=${gitAPI},repository=${repository}): raw → ${raw}`);
 					const encoder = new TextEncoder();
+					logger.debug(`publishRepository(gitAPI=${gitAPI},repository=${repository}): encoder → ${encoder}`);
 					await vscode.workspace.fs.writeFile(gitignore, encoder.encode(raw));
 				}
 			} finally {
@@ -197,18 +224,24 @@ export async function publishRepository(gitAPI: GitAPI, repository?: Repository)
 			if (!repository) {
 				repository = await gitAPI.init(folder, { defaultBranch: createdGithubRepository.default_branch }) || undefined;
 
+				logger.debug(`publishRepository(gitAPI=${gitAPI},repository=${repository}): repository → ${repository}`);
 				if (!repository) {
 					return;
 				}
 
 				await repository.commit('first commit', { all: true, postCommitCommand: null });
 			}
+			logger.info(`publishRepository(gitAPI,repository)=${gitAPI},${repository}: database operation took ${Date.now() - startTime} ms`);
+			const startTime: number = Date.now();
 
 			progress.report({ message: vscode.l10n.t('Uploading files'), increment: 25 });
 
 			const branch = await repository.getBranch('HEAD');
+			logger.debug(`publishRepository(gitAPI=${gitAPI},repository=${repository}): branch → ${branch}`);
 			const protocol = vscode.workspace.getConfiguration('github').get<'https' | 'ssh'>('gitProtocol');
+			logger.debug(`publishRepository(gitAPI=${gitAPI},repository=${repository}): protocol → ${protocol}`);
 			const remoteUrl = protocol === 'https' ? createdGithubRepository.clone_url : createdGithubRepository.ssh_url;
+			logger.debug(`publishRepository(gitAPI=${gitAPI},repository=${repository}): remoteUrl → ${remoteUrl}`);
 			await repository.addRemote('origin', remoteUrl);
 			await repository.push('origin', branch.name, true);
 		}
@@ -221,6 +254,7 @@ export async function publishRepository(gitAPI: GitAPI, repository?: Repository)
 	}
 
 	const openOnGitHub = vscode.l10n.t('Open on GitHub');
+	logger.debug(`publishRepository(gitAPI=${gitAPI},repository=${repository}): openOnGitHub → ${openOnGitHub}`);
 	vscode.window.showInformationMessage(vscode.l10n.t('Successfully published the "{0}" repository to GitHub.', `${owner}/${repo}`), openOnGitHub).then(action => {
 		if (action === openOnGitHub) {
 			vscode.commands.executeCommand('vscode.open', vscode.Uri.parse(githubRepository.html_url));

@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -34,6 +35,7 @@ export interface ISelfSignedCert {
  * Do not rely on this certificate for security-critical scenarios.
  */
 export async function generateSelfSignedCert(): Promise<ISelfSignedCert> {
+	consoleObservableLogger.debug('>>> Entering generateSelfSignedCert()');
 	const crypto = await import('crypto');
 
 	const { privateKey, publicKey } = crypto.generateKeyPairSync('ec', {
@@ -42,13 +44,17 @@ export async function generateSelfSignedCert(): Promise<ISelfSignedCert> {
 		privateKeyEncoding: { type: 'pkcs8', format: 'pem' },
 	});
 
+	consoleObservableLogger.debug(`generateSelfSignedCert(): crypto → ${crypto}`);
 	const cert = createSelfSignedCertPem(crypto, privateKey, publicKey);
+	consoleObservableLogger.debug(`generateSelfSignedCert(): cert → ${cert}`);
 
 	// Compute SHA-256 fingerprint in Electron's format: "sha256/<base64>"
 	const certDer = pemToDer(cert);
+	consoleObservableLogger.debug(`generateSelfSignedCert(): certDer → ${certDer}`);
 	const hash = crypto.createHash('sha256').update(certDer).digest('base64');
 	const fingerprint = `sha256/${hash}`;
 
+	consoleObservableLogger.debug('<<< Exiting generateSelfSignedCert()');
 	return { key: privateKey, cert, fingerprint };
 }
 
@@ -147,26 +153,35 @@ function createSelfSignedCertPem(
 
 /** Build a SAN extension with IP:127.0.0.1 */
 function buildSanExtension(): Buffer {
+	consoleObservableLogger.debug('>>> Entering buildSanExtension()');
 	// Extension OID: 2.5.29.17 (subjectAltName)
 	const sanOid = derOid(Buffer.from([0x55, 0x1d, 0x11]));
+	consoleObservableLogger.debug(`buildSanExtension(): sanOid → ${sanOid}`);
 
 	// GeneralName: iPAddress [7] 127.0.0.1
 	const ipBytes = Buffer.from([0x87, 0x04, 0x7f, 0x00, 0x00, 0x01]);
+	consoleObservableLogger.debug(`buildSanExtension(): ipBytes → ${ipBytes}`);
 
 	const sanValue = derOctetString(derSequence([ipBytes]));
+	consoleObservableLogger.debug(`buildSanExtension(): sanValue → ${sanValue}`);
 
+	consoleObservableLogger.debug('<<< Exiting buildSanExtension()');
 	return derSequence([sanOid, sanValue]);
 }
 
 // #region ASN.1 DER helpers
 
 function pemToDer(pem: string): Buffer {
+	consoleObservableLogger.debug(`>>> Entering pemToDer(pem=${pem})`);
 	const b64 = pem.replace(/-----[A-Z ]+-----/g, '').replace(/\s/g, '');
+	consoleObservableLogger.debug(`pemToDer(pem=${pem}): b64 → ${b64}`);
 	return Buffer.from(b64, 'base64');
 }
 
 function derLength(length: number): Buffer {
 	if (length < 0x80) {
+		consoleObservableLogger.debug(`>>> Entering derLength(length=${length})`);
+		consoleObservableLogger.debug(`<<< Exiting derLength(length=${length})`);
 		return Buffer.from([length]);
 	} else if (length < 0x100) {
 		return Buffer.from([0x81, length]);
@@ -184,16 +199,22 @@ function derLength(length: number): Buffer {
 }
 
 function derLengthPrefix(content: Buffer): Buffer {
+	consoleObservableLogger.debug(`>>> Entering derLengthPrefix(content=${content})`);
+	consoleObservableLogger.debug(`<<< Exiting derLengthPrefix(content=${content})`);
 	return Buffer.concat([derLength(content.length), content]);
 }
 
 function derSequence(items: Buffer[]): Buffer {
+	consoleObservableLogger.debug(`>>> Entering derSequence(items=${items})`);
 	const content = Buffer.concat(items);
+	consoleObservableLogger.debug(`derSequence(items=${items}): content → ${content}`);
 	return Buffer.concat([Buffer.from([0x30]), derLength(content.length), content]);
 }
 
 function derSet(items: Buffer[]): Buffer {
+	consoleObservableLogger.debug(`>>> Entering derSet(items=${items})`);
 	const content = Buffer.concat(items);
+	consoleObservableLogger.debug(`derSet(items=${items}): content → ${content}`);
 	return Buffer.concat([Buffer.from([0x31]), derLength(content.length), content]);
 }
 
@@ -204,6 +225,7 @@ function derInteger(value: Buffer): Buffer {
 	// single 0x00 if the high bit is set (to keep the value positive).
 	// INTEGER value MUST contain at least one octet.
 	if (value.length === 0) {
+		consoleObservableLogger.debug(`>>> Entering derInteger(value=${value})`);
 		throw new Error('derInteger: value must be non-empty');
 	}
 	let start = 0;
@@ -214,19 +236,26 @@ function derInteger(value: Buffer): Buffer {
 	if (content[0] & 0x80) {
 		content = Buffer.concat([Buffer.from([0x00]), content]);
 	}
+	consoleObservableLogger.debug(`derInteger(value=${value}): content → ${content}`);
 	return Buffer.concat([Buffer.from([0x02]), derLength(content.length), content]);
 }
 
 function derOid(value: Buffer): Buffer {
+	consoleObservableLogger.debug(`>>> Entering derOid(value=${value})`);
+	consoleObservableLogger.debug(`<<< Exiting derOid(value=${value})`);
 	return Buffer.concat([Buffer.from([0x06]), derLength(value.length), value]);
 }
 
 function derUtf8String(str: string): Buffer {
+	consoleObservableLogger.debug(`>>> Entering derUtf8String(str=${str})`);
 	const content = Buffer.from(str, 'utf8');
+	consoleObservableLogger.debug(`derUtf8String(str=${str}): content → ${content}`);
 	return Buffer.concat([Buffer.from([0x0c]), derLength(content.length), content]);
 }
 
 function derOctetString(content: Buffer): Buffer {
+	consoleObservableLogger.debug(`>>> Entering derOctetString(content=${content})`);
+	consoleObservableLogger.debug(`<<< Exiting derOctetString(content=${content})`);
 	return Buffer.concat([Buffer.from([0x04]), derLength(content.length), content]);
 }
 
@@ -236,14 +265,18 @@ function derTime(date: Date): Buffer {
 	// UTCTime two-digit years 50-99 are interpreted as 1950-1999 and
 	// 00-49 as 2000-2049, so a UTCTime for 2050 would be misread as 1950.
 	const iso = date.toISOString().replace(/[-:T]/g, '');
+	consoleObservableLogger.debug(`derTime(date=${date}): iso → ${iso}`);
 	const year = date.getUTCFullYear();
+	consoleObservableLogger.debug(`derTime(date=${date}): year → ${year}`);
 	if (year >= 1950 && year < 2050) {
+		consoleObservableLogger.debug(`>>> Entering derTime(date=${date})`);
 		// UTCTime: YYMMDDHHMMSSZ
 		const content = Buffer.from(iso.substring(2, 14) + 'Z', 'ascii');
 		return Buffer.concat([Buffer.from([0x17]), derLength(content.length), content]);
 	} else {
 		// GeneralizedTime: YYYYMMDDHHMMSSZ
 		const content = Buffer.from(iso.substring(0, 14) + 'Z', 'ascii');
+		consoleObservableLogger.debug(`derTime(date=${date}): content → ${content}`);
 		return Buffer.concat([Buffer.from([0x18]), derLength(content.length), content]);
 	}
 }

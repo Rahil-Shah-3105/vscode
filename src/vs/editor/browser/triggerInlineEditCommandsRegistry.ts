@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -11,10 +12,14 @@ export abstract class TriggerInlineEditCommandsRegistry {
 	private static REGISTERED_COMMANDS = new Set<string>();
 
 	public static getRegisteredCommands(): readonly string[] {
+		consoleObservableLogger.debug('>>> Entering getRegisteredCommands()');
+		consoleObservableLogger.debug('<<< Exiting getRegisteredCommands()');
 		return [...TriggerInlineEditCommandsRegistry.REGISTERED_COMMANDS];
 	}
 
 	public static registerCommand(commandId: string): void {
+		consoleObservableLogger.debug(`>>> Entering registerCommand(commandId=${commandId})`);
 		TriggerInlineEditCommandsRegistry.REGISTERED_COMMANDS.add(commandId);
+		consoleObservableLogger.debug(`<<< Exiting registerCommand(commandId=${commandId})`);
 	}
 }

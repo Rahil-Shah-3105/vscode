@@ -6,6 +6,7 @@
 import '../../../browser/media/sidebarActionButton.css';
 import './media/customizationsToolbar.css';
 import * as DOM from '../../../../base/browser/dom.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { Codicon } from '../../../../base/common/codicons.js';
 import { Emitter } from '../../../../base/common/event.js';
 import { Disposable, DisposableStore } from '../../../../base/common/lifecycle.js';
@@ -86,31 +87,42 @@ export class AICustomizationShortcutsWidget extends Disposable {
 
 	private _renderForCurrentMode(): void {
 		if (!this._wrapper) {
+			consoleObservableLogger.debug('>>> Entering _renderForCurrentMode()');
 			return;
 		}
 		this._renderDisposables.clear();
 		this._scrollableElement = undefined;
 		this._toolbar = undefined;
+		consoleObservableLogger.debug(`_renderForCurrentMode(): this._scrollableElement → ${this._scrollableElement}`);
 		this._headerElement = undefined;
 		this._headerTotalCountElement = undefined;
+		consoleObservableLogger.debug(`_renderForCurrentMode(): this._toolbar → ${this._toolbar}`);
 		this._chevronElement = undefined;
 		this._toolbarContentElement = undefined;
+		consoleObservableLogger.debug(`_renderForCurrentMode(): this._headerElement → ${this._headerElement}`);
 		this._scrollableDomNode = undefined;
 		this._rootVerticalPadding = 0;
+		consoleObservableLogger.debug(`_renderForCurrentMode(): this._headerTotalCountElement → ${this._headerTotalCountElement}`);
 		this._headerTotalCount = 0;
 		DOM.clearNode(this._wrapper);
+		consoleObservableLogger.debug(`_renderForCurrentMode(): this._chevronElement → ${this._chevronElement}`);
 		this._render(this._wrapper, this._options);
 		this._setCollapsed(this._collapsed);
+		consoleObservableLogger.debug(`_renderForCurrentMode(): this._toolbarContentElement → ${this._toolbarContentElement}`);
 	}
 
 	private _totalCount() {
+		consoleObservableLogger.debug('>>> Entering _totalCount()');
 		return derived(reader => {
 			this.harnessService.activeHarness.read(reader);
 			this.harnessService.availableHarnesses.read(reader);
 			const hidden = new Set(this.harnessService.getActiveDescriptor().hiddenSections ?? []);
 			let total = 0;
 			for (const config of CUSTOMIZATION_ITEMS) {
+				consoleObservableLogger.debug(`_totalCount(): total → ${total}`);
+				consoleObservableLogger.debug(`_totalCount(): hidden → ${hidden}`);
 				if (config.section && hidden.has(config.section)) {
+					consoleObservableLogger.debug('<<< Exiting _totalCount()');
 					continue;
 				}
 				if (config.modelSection) {
@@ -127,16 +139,21 @@ export class AICustomizationShortcutsWidget extends Disposable {
 
 	private _render(parent: HTMLElement, options: IAICustomizationShortcutsWidgetOptions | undefined): void {
 		const container = DOM.append(parent, $('.ai-customization-toolbar'));
+		consoleObservableLogger.debug(`_render(parent=${parent},options=${options}): container → ${container}`);
 		this._setRootPadding(container, CUSTOMIZATIONS_VERTICAL_PADDING, CUSTOMIZATIONS_VERTICAL_PADDING);
 
 		// Header
 		const header = DOM.append(container, $('.ai-customization-header'));
+		consoleObservableLogger.debug(`_render(parent=${parent},options=${options}): header → ${header}`);
 		this._headerElement = header;
 		header.setAttribute('role', 'button');
 		header.setAttribute('aria-expanded', 'true');
+		consoleObservableLogger.debug(`_render(parent=${parent},options=${options}): this._headerElement → ${this._headerElement}`);
+		consoleObservableLogger.debug(`_render(parent=${parent},options=${options}): header.tabIndex → ${header.tabIndex}`);
 		header.tabIndex = 0;
 
 		const headerLabel = DOM.append(header, $('span.ai-customization-header-label'));
+		consoleObservableLogger.debug(`_render(parent=${parent},options=${options}): headerLabel → ${headerLabel}`);
 		headerLabel.textContent = localize('customizations', "Customizations");
 		this._headerTotalCountElement = DOM.append(header, $('span.ai-customization-header-total-count.hidden'));
 
@@ -145,8 +162,11 @@ export class AICustomizationShortcutsWidget extends Disposable {
 		this._updateChevron();
 
 		const totalCount = this._totalCount();
+		consoleObservableLogger.debug(`_render(parent=${parent},options=${options}): totalCount → ${totalCount}`);
 		this._renderDisposables.add(autorun(reader => {
+			consoleObservableLogger.debug(`>>> Entering _render(parent=${parent},options=${options})`);
 			this._headerTotalCount = totalCount.read(reader);
+			consoleObservableLogger.debug(`<<< Exiting _render(parent=${parent},options=${options})`);
 			this._renderHeaderTotalCount();
 		}));
 
@@ -160,7 +180,9 @@ export class AICustomizationShortcutsWidget extends Disposable {
 
 		// Toolbar container
 		const scrollContent = $('.ai-customization-toolbar-content-scrollable');
+		consoleObservableLogger.debug(`_render(parent=${parent},options=${options}): scrollContent → ${scrollContent}`);
 		const toolbarContainer = DOM.append(scrollContent, $('.ai-customization-toolbar-content.sidebar-action-list'));
+		consoleObservableLogger.debug(`_render(parent=${parent},options=${options}): toolbarContainer → ${toolbarContainer}`);
 		this._toolbarContentElement = toolbarContainer;
 		const scrollableElement = this._renderDisposables.add(new DomScrollableElement(scrollContent, {
 			horizontal: ScrollbarVisibility.Hidden,
@@ -168,6 +190,7 @@ export class AICustomizationShortcutsWidget extends Disposable {
 			useShadows: false,
 		}));
 		this._scrollableElement = scrollableElement;
+		consoleObservableLogger.debug(`_render(parent=${parent},options=${options}): this._toolbarContentElement → ${this._toolbarContentElement}`);
 		this._scrollableDomNode = DOM.append(container, scrollableElement.getDomNode());
 
 		const toolbar = this._renderDisposables.add(this.instantiationService.createInstance(MenuWorkbenchToolBar, toolbarContainer, Menus.SidebarCustomizations, {
@@ -176,9 +199,13 @@ export class AICustomizationShortcutsWidget extends Disposable {
 			telemetrySource: 'sidebarCustomizations',
 		}));
 		this._toolbar = toolbar;
+		consoleObservableLogger.debug(`_render(parent=${parent},options=${options}): this._scrollableElement → ${this._scrollableElement}`);
 
 		// Re-layout when toolbar items change (e.g., Plugins item appearing after extension activation)
 		this._renderDisposables.add(toolbar.onDidChangeMenuItems(() => {
+			consoleObservableLogger.debug(`_render(parent=${parent},options=${options}): scrollableElement → ${scrollableElement}`);
+			consoleObservableLogger.debug(`_render(parent=${parent},options=${options}): this._toolbar → ${this._toolbar}`);
+			consoleObservableLogger.debug(`_render(parent=${parent},options=${options}): toolbar → ${toolbar}`);
 			this._scrollableElement?.scanDomNode();
 			this._onDidChangeHeight.fire();
 			options?.onDidChangeLayout?.();
@@ -200,23 +227,30 @@ export class AICustomizationShortcutsWidget extends Disposable {
 	}
 
 	private _setRootPadding(element: HTMLElement, top: number, bottom: number): void {
+		consoleObservableLogger.debug(`>>> Entering _setRootPadding(element=${element},top=${top},bottom=${bottom})`);
 		element.style.padding = `${top}px 0 ${bottom}px 0`;
 		this._rootVerticalPadding = top + bottom;
+		consoleObservableLogger.debug(`_setRootPadding(element=${element},top=${top},bottom=${bottom}): this._rootVerticalPadding → ${this._rootVerticalPadding}`);
 	}
 
 	private _toggleCollapsed(): void {
+		consoleObservableLogger.debug('>>> Entering _toggleCollapsed()');
 		this._setCollapsed(!this._collapsed);
 		this.storageService.store(CUSTOMIZATIONS_COLLAPSED_STORAGE_KEY, this._collapsed, StorageScope.PROFILE, StorageTarget.USER);
 		this._onDidToggleCollapsed.fire(this._collapsed);
 		this._onDidChangeHeight.fire();
+		consoleObservableLogger.debug('<<< Exiting _toggleCollapsed()');
 	}
 
 	private _setCollapsed(collapsed: boolean): void {
 		if (collapsed && this._scrollableDomNode?.contains(DOM.getActiveElement())) {
+			consoleObservableLogger.debug(`>>> Entering _setCollapsed(collapsed=${collapsed})`);
+			consoleObservableLogger.debug(`<<< Exiting _setCollapsed(collapsed=${collapsed})`);
 			this._headerElement?.focus();
 		}
 		this._collapsed = collapsed;
 		this._headerElement?.classList.toggle('collapsed', collapsed);
+		consoleObservableLogger.debug(`_setCollapsed(collapsed=${collapsed}): this._collapsed → ${this._collapsed}`);
 		this._headerElement?.setAttribute('aria-expanded', String(!collapsed));
 		if (this._scrollableDomNode) {
 			this._scrollableDomNode.style.display = collapsed ? 'none' : '';
@@ -227,6 +261,8 @@ export class AICustomizationShortcutsWidget extends Disposable {
 
 	private _updateChevron(): void {
 		if (!this._chevronElement) {
+			consoleObservableLogger.debug('>>> Entering _updateChevron()');
+			consoleObservableLogger.debug('<<< Exiting _updateChevron()');
 			return;
 		}
 		this._chevronElement.className = 'ai-customization-chevron';
@@ -235,6 +271,8 @@ export class AICustomizationShortcutsWidget extends Disposable {
 
 	private _renderHeaderTotalCount(): void {
 		if (!this._headerTotalCountElement) {
+			consoleObservableLogger.debug('>>> Entering _renderHeaderTotalCount()');
+			consoleObservableLogger.debug('<<< Exiting _renderHeaderTotalCount()');
 			return;
 		}
 		this._headerTotalCountElement.textContent = this._headerTotalCount > 0 ? `${this._headerTotalCount}` : '';
@@ -243,6 +281,8 @@ export class AICustomizationShortcutsWidget extends Disposable {
 
 	layout(_height: number, _width: number): void {
 		if (this._collapsed) {
+			consoleObservableLogger.debug(`>>> Entering layout(_height=${_height},_width=${_width})`);
+			consoleObservableLogger.debug(`<<< Exiting layout(_height=${_height},_width=${_width})`);
 			return;
 		}
 		this._scrollableElement?.scanDomNode();
@@ -250,7 +290,9 @@ export class AICustomizationShortcutsWidget extends Disposable {
 
 	focus(): void {
 		if (this._collapsed) {
+			consoleObservableLogger.debug('>>> Entering focus()');
 			this._headerElement?.focus();
+			consoleObservableLogger.debug('<<< Exiting focus()');
 			return;
 		}
 		this._toolbar?.focus();

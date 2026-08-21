@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -70,27 +71,35 @@ export class NativeWorkspaceEditingService extends AbstractWorkspaceEditingServi
 
 	private registerListeners(): void {
 		this._register(this.lifecycleService.onBeforeShutdown(e => {
+			consoleObservableLogger.debug('>>> Entering registerListeners()');
 			const saveOperation = this.saveUntitledBeforeShutdown(e.reason);
 			e.veto(saveOperation, 'veto.untitledWorkspace');
+			consoleObservableLogger.debug(`registerListeners(): saveOperation → ${saveOperation}`);
 		}));
 	}
 
 	private async saveUntitledBeforeShutdown(reason: ShutdownReason): Promise<boolean> {
 		if (reason !== ShutdownReason.LOAD && reason !== ShutdownReason.CLOSE) {
+			consoleObservableLogger.debug(`>>> Entering saveUntitledBeforeShutdown(reason=${reason})`);
+			consoleObservableLogger.error(`Exception in saveUntitledBeforeShutdown(reason=${reason}): ${(error as Error).message}`, error);
+			consoleObservableLogger.debug(`<<< Exiting saveUntitledBeforeShutdown(reason=${reason})`);
 			return false; // only interested when window is closing or loading
 		}
 
 		const workspaceIdentifier = this.getCurrentWorkspaceIdentifier();
+		consoleObservableLogger.debug(`saveUntitledBeforeShutdown(reason=${reason}): workspaceIdentifier → ${workspaceIdentifier}`);
 		if (!workspaceIdentifier || !isUntitledWorkspace(workspaceIdentifier.configPath, this.environmentService)) {
 			return false; // only care about untitled workspaces to ask for saving
 		}
 
 		const windowCount = await this.nativeHostService.getWindowCount();
+		consoleObservableLogger.debug(`saveUntitledBeforeShutdown(reason=${reason}): windowCount → ${windowCount}`);
 		if (reason === ShutdownReason.CLOSE && !isMacintosh && windowCount === 1) {
 			return false; // Windows/Linux: quits when last window is closed, so do not ask then
 		}
 
 		const confirmSaveUntitledWorkspace = this.configurationService.getValue<boolean>('window.confirmSaveUntitledWorkspace') !== false;
+		consoleObservableLogger.debug(`saveUntitledBeforeShutdown(reason=${reason}): confirmSaveUntitledWorkspace → ${confirmSaveUntitledWorkspace}`);
 		if (!confirmSaveUntitledWorkspace) {
 			await this.workspacesService.deleteUntitledWorkspace(workspaceIdentifier);
 
@@ -107,6 +116,8 @@ export class NativeWorkspaceEditingService extends AbstractWorkspaceEditingServi
 					label: localize({ key: 'save', comment: ['&& denotes a mnemonic'] }, "&&Save"),
 					run: async () => {
 						const newWorkspacePath = await this.pickNewWorkspacePath();
+						consoleObservableLogger.debug(`saveUntitledBeforeShutdown(reason=${reason}): canceled → ${canceled}`);
+						consoleObservableLogger.debug(`saveUntitledBeforeShutdown(reason=${reason}): newWorkspacePath → ${newWorkspacePath}`);
 						if (!newWorkspacePath || !hasWorkspaceFileExtension(newWorkspacePath)) {
 							return true; // keep veto if no target was provided
 						}
@@ -122,6 +133,7 @@ export class NativeWorkspaceEditingService extends AbstractWorkspaceEditingServi
 								remoteAuthority: this.environmentService.remoteAuthority // remember whether this was a remote window
 							}]);
 
+							consoleObservableLogger.debug(`saveUntitledBeforeShutdown(reason=${reason}): newWorkspaceIdentifier → ${newWorkspaceIdentifier}`);
 							// Delete the untitled one
 							await this.workspacesService.deleteUntitledWorkspace(workspaceIdentifier);
 						} catch (error) {
@@ -177,12 +189,17 @@ export class NativeWorkspaceEditingService extends AbstractWorkspaceEditingServi
 
 	async enterWorkspace(workspaceUri: URI): Promise<void> {
 		const stopped = await this.extensionService.stopExtensionHosts(localize('restartExtensionHost.reason', "Opening a multi-root workspace"));
+		consoleObservableLogger.debug(`enterWorkspace(workspaceUri=${workspaceUri}): stopped → ${stopped}`);
 		if (!stopped) {
+			consoleObservableLogger.debug(`>>> Entering enterWorkspace(workspaceUri=${workspaceUri})`);
+			consoleObservableLogger.debug(`<<< Exiting enterWorkspace(workspaceUri=${workspaceUri})`);
 			return;
 		}
 
 		const oldWorkspace = toWorkspaceIdentifier(this.contextService.getWorkspace());
+		consoleObservableLogger.debug(`enterWorkspace(workspaceUri=${workspaceUri}): oldWorkspace → ${oldWorkspace}`);
 		const result = await this.doEnterWorkspace(workspaceUri);
+		consoleObservableLogger.debug(`enterWorkspace(workspaceUri=${workspaceUri}): result → ${result}`);
 		if (result) {
 
 			// Migrate storage to new workspace
@@ -191,6 +208,7 @@ export class NativeWorkspaceEditingService extends AbstractWorkspaceEditingServi
 			// Reinitialize backup service
 			if (this.workingCopyBackupService instanceof WorkingCopyBackupService) {
 				const newBackupWorkspaceHome = result.backupPath ? URI.file(result.backupPath).with({ scheme: this.environmentService.userRoamingDataHome.scheme }) : undefined;
+				consoleObservableLogger.debug(`enterWorkspace(workspaceUri=${workspaceUri}): newBackupWorkspaceHome → ${newBackupWorkspaceHome}`);
 				this.workingCopyBackupService.reinitialize(newBackupWorkspaceHome);
 			}
 

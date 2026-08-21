@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -68,14 +69,17 @@ registerAction2(class extends Action2 {
 			f1: true,
 			precondition: ContextKeyExpr.equals(`config.${RemoteAgentHostsEnabledSettingId}`, true),
 		});
+		consoleObservableLogger.debug('<<< Exiting constructor()');
 	}
 
 	override async run(accessor: ServicesAccessor): Promise<void> {
 		const remoteAgentHostService = accessor.get(IRemoteAgentHostService);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): remoteAgentHostService → ${remoteAgentHostService}`);
 		const quickInputService = accessor.get(IQuickInputService);
 		const notificationService = accessor.get(INotificationService);
 
 		// Prompt for address
+		consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor})`);
 		const address = await quickInputService.input({
 			title: localize('addRemoteTitle', "Add Remote Agent Host"),
 			prompt: localize('addRemotePrompt', "Paste a host, host:port, or WebSocket URL. Example: {0}", 'ws://127.0.0.1:8089'),
@@ -84,6 +88,7 @@ registerAction2(class extends Action2 {
 			validateInput: async value => {
 				const result = parseRemoteAgentHostInput(value);
 				if (result.error === RemoteAgentHostInputValidationError.Empty) {
+					consoleObservableLogger.debug(`run(accessor=${accessor}): result → ${result}`);
 					return localize('addRemoteValidationEmpty', "Enter a remote agent host address.");
 				}
 				if (result.error === RemoteAgentHostInputValidationError.Invalid) {
@@ -93,9 +98,11 @@ registerAction2(class extends Action2 {
 			},
 		});
 		if (!address) {
+			consoleObservableLogger.debug(`run(accessor=${accessor}): address → ${address}`);
 			return;
 		}
 		const parsed = parseRemoteAgentHostInput(address);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): parsed → ${parsed}`);
 		if (!parsed.parsed) {
 			return;
 		}
@@ -112,6 +119,7 @@ registerAction2(class extends Action2 {
 			validateInput: async value => value.trim() ? undefined : localize('nameRemoteValidationEmpty', "Enter a name for this remote agent host."),
 		});
 		if (!name?.trim()) {
+			consoleObservableLogger.debug(`run(accessor=${accessor}): name → ${name}`);
 			return;
 		}
 
@@ -126,8 +134,12 @@ registerAction2(class extends Action2 {
 				},
 			});
 		} catch {
+			consoleObservableLogger.error(`Exception in run(accessor=${accessor}): (no error binding)`);
 			notificationService.error(localize('addRemoteFailed', "Failed to connect to remote agent host {0}.", parsed.parsed.address));
 		}
+		consoleObservableLogger.error(`Exception in run(accessor=${accessor}): ${(err as Error).message}`, err);
+		consoleObservableLogger.error(`Exception in run(accessor=${accessor},onBack=${onBack}): ${(err as Error).message}`, err);
+		consoleObservableLogger.debug(`<<< Exiting run(accessor=${accessor})`);
 	}
 });
 
@@ -143,10 +155,13 @@ interface ISSHAuthMethodPickItem extends IQuickPickItem {
  */
 export function parseSSHHostInput(value: string): { host: string; username?: string; port?: number } | undefined {
 	const trimmed = value.trim();
+	consoleObservableLogger.debug(`parseSSHHostInput(value=${value}): trimmed → ${trimmed}`);
 	if (!trimmed) {
+		consoleObservableLogger.debug(`>>> Entering parseSSHHostInput(value=${value})`);
 		return undefined;
 	}
 	const atIdx = trimmed.indexOf('@');
+	consoleObservableLogger.debug(`parseSSHHostInput(value=${value}): atIdx → ${atIdx}`);
 	if (atIdx === 0 || atIdx === trimmed.length - 1) {
 		return undefined;
 	}
@@ -167,11 +182,13 @@ export function parseSSHHostInput(value: string): { host: string; username?: str
 	if (colonIdx !== -1) {
 		host = hostPart.substring(0, colonIdx);
 		const portStr = hostPart.substring(colonIdx + 1);
+		consoleObservableLogger.debug(`parseSSHHostInput(value=${value}): portStr → ${portStr}`);
 		if (!host) {
 			return undefined;
 		}
 		if (portStr) {
 			const portNum = Number(portStr);
+			consoleObservableLogger.debug(`parseSSHHostInput(value=${value}): portNum → ${portNum}`);
 			if (!Number.isInteger(portNum) || portNum <= 0 || portNum > 65535) {
 				return undefined;
 			}
@@ -181,6 +198,7 @@ export function parseSSHHostInput(value: string): { host: string; username?: str
 		host = hostPart;
 	}
 	if (!host) {
+	consoleObservableLogger.debug(`parseSSHHostInput(value=${value}): colonIdx → ${colonIdx}`);
 		return undefined;
 	}
 	return { host, username, port };
@@ -188,10 +206,13 @@ export function parseSSHHostInput(value: string): { host: string; username?: str
 
 function validateSSHHostInput(value: string): string | undefined {
 	const v = value.trim();
+	consoleObservableLogger.debug(`validateSSHHostInput(value=${value}): v → ${v}`);
 	if (!v) {
+		consoleObservableLogger.debug(`>>> Entering validateSSHHostInput(value=${value})`);
 		return localize('sshHostEmpty', "Enter an SSH host.");
 	}
 	const atIdx = v.indexOf('@');
+	consoleObservableLogger.debug(`validateSSHHostInput(value=${value}): atIdx → ${atIdx}`);
 	if (atIdx === 0) {
 		return localize('sshUsernameMissingInHost', "Enter a username before '@'.");
 	}
@@ -199,12 +220,14 @@ function validateSSHHostInput(value: string): string | undefined {
 		return localize('sshHostMissingAfterAt', "Enter a host name after '@'.");
 	}
 	const hostPart = atIdx !== -1 ? v.substring(atIdx + 1) : v;
+	consoleObservableLogger.debug(`validateSSHHostInput(value=${value}): hostPart → ${hostPart}`);
 	if (!hostPart) {
 		return localize('sshHostMissingAfterAt', "Enter a host name after '@'.");
 	}
 	const colonIdx = hostPart.lastIndexOf(':');
 	if (colonIdx !== -1) {
 		const hostName = hostPart.substring(0, colonIdx);
+		consoleObservableLogger.debug(`validateSSHHostInput(value=${value}): hostName → ${hostName}`);
 		const portStr = hostPart.substring(colonIdx + 1);
 		if (!hostName) {
 			return localize('sshHostMissingAfterAt', "Enter a host name after '@'.");
@@ -282,6 +305,7 @@ async function promptToConnectViaSSH(
 
 		let newHostVisible = false;
 		const updateItems = () => {
+			consoleObservableLogger.debug('>>> Entering updateItems()');
 			const items: SSHHostPickerItem[] = [...aliasItems];
 			if (newHostVisible) {
 				items.push(newHostItem);
@@ -656,6 +680,7 @@ registerAction2(class extends Action2 {
 
 	override async run(accessor: ServicesAccessor, onBack?: () => void): Promise<void> {
 		const result = await promptToConnectViaSSH(accessor, { showBackButton: !!onBack });
+		consoleObservableLogger.debug(`run(accessor=${accessor},onBack=${onBack}): result → ${result}`);
 		if (result === 'back') {
 			onBack?.();
 		}
@@ -675,8 +700,11 @@ registerAction2(class extends Action2 {
 
 	override async run(accessor: ServicesAccessor): Promise<void> {
 		const sshService = accessor.get(ISSHRemoteAgentHostService);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): sshService → ${sshService}`);
 		const editorService = accessor.get(IEditorService);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): editorService → ${editorService}`);
 		const fileService = accessor.get(IFileService);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): fileService → ${fileService}`);
 		const notificationService = accessor.get(INotificationService);
 
 		let configUri;
@@ -684,19 +712,24 @@ registerAction2(class extends Action2 {
 			configUri = await sshService.ensureUserSSHConfig();
 		} catch (err) {
 			notificationService.error(localize('sshConfigCreateFailed', "Failed to create SSH config file: {0}", String(err)));
+		consoleObservableLogger.debug(`run(accessor=${accessor}): configUri → ${configUri}`);
 			return;
 		}
 
 		const editorPane = await editorService.openEditor({ resource: configUri, options: { pinned: true } satisfies ITextEditorOptions });
+		consoleObservableLogger.debug(`run(accessor=${accessor}): editorPane → ${editorPane}`);
 		if (!editorPane) {
 			return;
 		}
 		const control = editorPane.getControl();
+		consoleObservableLogger.debug(`run(accessor=${accessor}): control → ${control}`);
 		if (!isCodeEditor(control) || !control.hasModel()) {
 			return;
 		}
 		const editor = control as ICodeEditor;
+		consoleObservableLogger.debug(`run(accessor=${accessor}): editor → ${editor}`);
 		const model = editor.getModel();
+		consoleObservableLogger.debug(`run(accessor=${accessor}): model → ${model}`);
 		if (!model) {
 			return;
 		}
@@ -704,22 +737,30 @@ registerAction2(class extends Action2 {
 		// Append a snippet at end of document. Read file content for length;
 		// fall back to model length to avoid races.
 		let appendNewline = false;
+		consoleObservableLogger.debug(`run(accessor=${accessor}): appendNewline → ${appendNewline}`);
 		try {
 			const stat = await fileService.stat(configUri);
+			consoleObservableLogger.debug(`run(accessor=${accessor}): stat → ${stat}`);
 			if (stat.size > 0) {
 				const content = model.getValueInRange(model.getFullModelRange(), EndOfLinePreference.LF);
+				consoleObservableLogger.debug(`run(accessor=${accessor}): content → ${content}`);
 				appendNewline = content.length > 0 && !content.endsWith('\n');
 			}
 		} catch {
 			// ignore
 		}
 		const lastLine = model.getLineCount();
+		consoleObservableLogger.debug(`run(accessor=${accessor}): lastLine → ${lastLine}`);
 		const lastCol = model.getLineMaxColumn(lastLine);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): lastCol → ${lastCol}`);
 		editor.setSelection(new Range(lastLine, lastCol, lastLine, lastCol));
 
 		const snippet = (appendNewline ? '\n' : '') + 'Host ${1:alias}\n    HostName ${2:hostname}\n    User ${3:user}\n';
+		consoleObservableLogger.debug(`run(accessor=${accessor}): snippet → ${snippet}`);
 		SnippetController2.get(editor)?.insert(snippet);
 		editor.focus();
+		consoleObservableLogger.debug(`run(accessor=${accessor},onBack=${onBack}): sshService → ${sshService}`);
+		consoleObservableLogger.debug(`run(accessor=${accessor},onBack=${onBack}): editorService → ${editorService}`);
 	}
 });
 
@@ -792,6 +833,8 @@ registerAction2(class extends Action2 {
 			picker.placeholder = localize('sshConfigPickPlaceholder', "Select an SSH configuration file");
 			picker.items = items;
 			if (onBack) {
+				consoleObservableLogger.debug(`run(accessor=${accessor},onBack=${onBack}): picker → ${picker}`);
+				consoleObservableLogger.debug(`run(accessor=${accessor},onBack=${onBack}): store → ${store}`);
 				picker.buttons = [quickInputService.backButton];
 			}
 			store.add(picker.onDidTriggerButton(button => {
@@ -910,7 +953,9 @@ async function promptToConnectViaTunnel(
 		}));
 
 	const updateTunnelPickerItems = () => {
+		consoleObservableLogger.debug('>>> Entering updateTunnelPickerItems()');
 		tunnelPicker.items = toTunnelPickItems(tunnels);
+		consoleObservableLogger.debug('<<< Exiting updateTunnelPickerItems()');
 	};
 	if (toTunnelPickItems(tunnels).length === 0) {
 		store.dispose();
@@ -1318,18 +1363,26 @@ registerAction2(class extends Action2 {
 
 	override async run(accessor: ServicesAccessor): Promise<void> {
 		const sessionsProvidersService = accessor.get(ISessionsProvidersService);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): sessionsProvidersService → ${sessionsProvidersService}`);
 		const quickInputService = accessor.get(IQuickInputService);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): quickInputService → ${quickInputService}`);
 		const notificationService = accessor.get(INotificationService);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): notificationService → ${notificationService}`);
+		consoleObservableLogger.debug(`run(accessor=${accessor},onBack=${onBack}): quickInputService → ${quickInputService}`);
+		consoleObservableLogger.debug(`run(accessor=${accessor},onBack=${onBack}): notificationService → ${notificationService}`);
 		const instantiationService = accessor.get(IInstantiationService);
 
 		const remoteHosts = sessionsProvidersService.getProviders()
 			.filter(isAgentHostProvider)
 			.filter(provider => !!provider.remoteAddress);
 		let incompatibleCount = 0;
+		consoleObservableLogger.debug(`run(accessor=${accessor}): instantiationService → ${instantiationService}`);
 		const upgradable = remoteHosts
 			.map(provider => {
 				const status = provider.connectionStatus?.get();
 				if (!RemoteAgentHostConnectionStatus.isIncompatible(status)) {
+					consoleObservableLogger.debug(`run(accessor=${accessor}): remoteHosts → ${remoteHosts}`);
+					consoleObservableLogger.debug(`run(accessor=${accessor}): status → ${status}`);
 					return undefined;
 				}
 				incompatibleCount++;
@@ -1347,6 +1400,7 @@ registerAction2(class extends Action2 {
 		}
 
 		let target = upgradable[0];
+		consoleObservableLogger.debug(`run(accessor=${accessor}): target → ${target}`);
 		if (upgradable.length > 1) {
 			type UpdateHostPickItem = IQuickPickItem & { entry: { provider: IAgentHostSessionsProvider; method: string } };
 			const picked = await quickInputService.pick<UpdateHostPickItem>(
@@ -1358,9 +1412,11 @@ registerAction2(class extends Action2 {
 				{ placeHolder: localize('updateRemoteAgentHost.pick', "Select a remote agent host to update") },
 			);
 			if (!picked) {
+				consoleObservableLogger.debug(`run(accessor=${accessor},onBack=${onBack}): picked → ${picked}`);
 				return;
 			}
 			target = picked.entry;
+			consoleObservableLogger.debug(`run(accessor=${accessor}): picked → ${picked}`);
 		}
 
 		await instantiationService.invokeFunction(runServerUpgrade, target.provider, target.method);

@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -36,6 +37,7 @@ export class TestingProgressTrigger extends Disposable {
 		const barContributionRegistration = autorun(reader => {
 			const hasCoverage = !!testCoverageService.selected.read(reader);
 			if (!hasCoverage) {
+				consoleObservableLogger.debug(`constructor(resultService=${resultService},testCoverageService=${testCoverageService},configurationService=${configurationService},viewsService=${viewsService}): hasCoverage → ${hasCoverage}`);
 				return;
 			}
 
@@ -47,11 +49,13 @@ export class TestingProgressTrigger extends Disposable {
 	}
 
 	private attachAutoOpenForNewResults(result: LiveTestResult) {
+		consoleObservableLogger.debug(`>>> Entering attachAutoOpenForNewResults(result=${result})`);
 		if (result.request.preserveFocus === true) {
 			return;
 		}
 
 		const cfg = getTestingConfiguration(this.configurationService, TestingConfigKeys.OpenResults);
+		consoleObservableLogger.debug(`attachAutoOpenForNewResults(result=${result}): cfg → ${cfg}`);
 		if (cfg === AutoOpenTesting.NeverOpen) {
 			return;
 		}
@@ -61,11 +65,13 @@ export class TestingProgressTrigger extends Disposable {
 		}
 
 		if (cfg === AutoOpenTesting.OpenOnTestStart) {
+			consoleObservableLogger.debug(`<<< Exiting attachAutoOpenForNewResults(result=${result})`);
 			return this.openResultsView();
 		}
 
 		// open on failure
 		const disposable = new DisposableStore();
+		consoleObservableLogger.debug(`attachAutoOpenForNewResults(result=${result}): disposable → ${disposable}`);
 		disposable.add(result.onComplete(() => disposable.dispose()));
 		disposable.add(result.onChange(e => {
 			if (e.reason === TestResultItemChangeReason.OwnStateChange && isFailedState(e.item.ownComputedState)) {
@@ -76,10 +82,14 @@ export class TestingProgressTrigger extends Disposable {
 	}
 
 	private openExplorerView() {
+		consoleObservableLogger.debug('>>> Entering openExplorerView()');
 		this.viewsService.openView(Testing.ExplorerViewId, false);
+		consoleObservableLogger.debug('<<< Exiting openExplorerView()');
 	}
 
 	private openResultsView() {
+		consoleObservableLogger.debug('>>> Entering openResultsView()');
 		this.viewsService.openView(Testing.ResultsViewId, false);
+		consoleObservableLogger.debug('<<< Exiting openResultsView()');
 	}
 }

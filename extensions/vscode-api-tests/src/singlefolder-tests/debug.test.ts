@@ -4,13 +4,16 @@
  *--------------------------------------------------------------------------------------------*/
 
 import * as assert from 'assert';
+import logger from "../utils/logger.js";
 import { basename } from 'path';
 import { commands, debug, Disposable, FunctionBreakpoint, window, workspace } from 'vscode';
 import { assertNoRpc, closeAllEditors, createRandomFile, disposeAll } from '../utils';
 
 suite('vscode API - debug', function () {
+logger.debug('>>> Entering suite()');
 
 	teardown(async function () {
+		logger.debug('>>> Entering teardown()');
 		assertNoRpc();
 		await closeAllEditors();
 	});
@@ -26,6 +29,7 @@ suite('vscode API - debug', function () {
 	});
 
 	test('breakpoints', async function () {
+		logger.debug('>>> Entering test()');
 		assert.strictEqual(debug.breakpoints.length, 0);
 		let onDidChangeBreakpointsCounter = 0;
 		const toDispose: Disposable[] = [];
@@ -49,6 +53,7 @@ suite('vscode API - debug', function () {
 		assert.strictEqual(onDidChangeBreakpointsCounter, 3);
 		assert.strictEqual(debug.breakpoints.length, 0);
 
+		logger.error(`Exception in test(errorCount=${errorCount}): ${(e as Error).message}`, e);
 		disposeAll(toDispose);
 	});
 
@@ -70,6 +75,7 @@ suite('vscode API - debug', function () {
 		let configurationDoneReceived: () => void;
 		const toDispose: Disposable[] = [];
 		if (debug.activeDebugSession) {
+			logger.debug('>>> Entering skip()');
 			// We are re-running due to flakyness, make sure to clear out state
 			let sessionTerminatedRetry: () => void;
 			toDispose.push(debug.onDidTerminateDebugSession(() => {
@@ -85,6 +91,7 @@ suite('vscode API - debug', function () {
 			createDebugAdapterTracker: () => ({
 				onDidSendMessage: m => {
 					if (m.event === 'stopped') {
+						logger.debug(`skip(): firstVariablesRetrieved → ${firstVariablesRetrieved}`);
 						stoppedEvents++;
 					}
 					if (m.type === 'response' && m.command === 'variables') {
@@ -101,8 +108,11 @@ suite('vscode API - debug', function () {
 		}));
 
 		const initializedPromise = new Promise<void>(resolve => initializedReceived = resolve);
+		logger.debug(`skip(): initializedPromise → ${initializedPromise}`);
 		const configurationDonePromise = new Promise<void>(resolve => configurationDoneReceived = resolve);
+		logger.debug(`skip(): configurationDonePromise → ${configurationDonePromise}`);
 		const success = await debug.startDebugging(workspace.workspaceFolders![0], 'Launch debug.js');
+		logger.debug(`skip(): success → ${success}`);
 		assert.strictEqual(success, true);
 		await initializedPromise;
 		await configurationDonePromise;
@@ -112,6 +122,7 @@ suite('vscode API - debug', function () {
 		assert.strictEqual(stoppedEvents, 1);
 
 		const secondVariablesRetrieved = new Promise<void>(resolve => variablesReceived = resolve);
+		logger.debug(`skip(): secondVariablesRetrieved → ${secondVariablesRetrieved}`);
 		await commands.executeCommand('workbench.action.debug.stepOver');
 		await secondVariablesRetrieved;
 		assert.strictEqual(stoppedEvents, 2);
@@ -120,16 +131,19 @@ suite('vscode API - debug', function () {
 		assert.strictEqual(basename(editor!.document.fileName), 'debug.js');
 
 		const thirdVariablesRetrieved = new Promise<void>(resolve => variablesReceived = resolve);
+		logger.debug(`skip(): thirdVariablesRetrieved → ${thirdVariablesRetrieved}`);
 		await commands.executeCommand('workbench.action.debug.stepOver');
 		await thirdVariablesRetrieved;
 		assert.strictEqual(stoppedEvents, 3);
 
 		const fourthVariablesRetrieved = new Promise<void>(resolve => variablesReceived = resolve);
+		logger.debug(`skip(): fourthVariablesRetrieved → ${fourthVariablesRetrieved}`);
 		await commands.executeCommand('workbench.action.debug.stepInto');
 		await fourthVariablesRetrieved;
 		assert.strictEqual(stoppedEvents, 4);
 
 		const fifthVariablesRetrieved = new Promise<void>(resolve => variablesReceived = resolve);
+		logger.debug(`skip(): fifthVariablesRetrieved → ${fifthVariablesRetrieved}`);
 		await commands.executeCommand('workbench.action.debug.stepOut');
 		await fifthVariablesRetrieved;
 		assert.strictEqual(stoppedEvents, 5);
@@ -139,16 +153,19 @@ suite('vscode API - debug', function () {
 			sessionTerminated();
 		}));
 		const sessionTerminatedPromise = new Promise<void>(resolve => sessionTerminated = resolve);
+		logger.debug(`skip(): sessionTerminatedPromise → ${sessionTerminatedPromise}`);
 		await commands.executeCommand('workbench.action.debug.stop');
 		await sessionTerminatedPromise;
 		disposeAll(toDispose);
 	});
 
+	logger.debug('<<< Exiting suite()');
 	test('start debugging failure', async function () {
 		let errorCount = 0;
 		try {
 			await debug.startDebugging(workspace.workspaceFolders![0], 'non existent');
 		} catch (e) {
+			logger.error('Exception in suite():', (e as Error).message, e);
 			errorCount++;
 		}
 		assert.strictEqual(errorCount, 1);

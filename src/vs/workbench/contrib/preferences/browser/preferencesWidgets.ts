@@ -8,6 +8,7 @@ import { StandardKeyboardEvent } from '../../../../base/browser/keyboardEvent.js
 import { ActionBar, ActionsOrientation } from '../../../../base/browser/ui/actionbar/actionbar.js';
 import { BaseActionViewItem, IActionViewItemOptions } from '../../../../base/browser/ui/actionbar/actionViewItems.js';
 import type { IManagedHover } from '../../../../base/browser/ui/hover/hover.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { getDefaultHoverDelegate } from '../../../../base/browser/ui/hover/hoverDelegateFactory.js';
 import { HistoryInputBox, IHistoryInputOptions } from '../../../../base/browser/ui/inputbox/inputBox.js';
 import { Widget } from '../../../../base/browser/ui/widget.js';
@@ -58,12 +59,15 @@ export class FolderSettingsActionViewItem extends BaseActionViewItem {
 		@IHoverService private readonly hoverService: IHoverService,
 	) {
 		super(null, action);
+		consoleObservableLogger.debug(`>>> Entering constructor(action=${action},contextService=${contextService},contextMenuService=${contextMenuService},hoverService=${hoverService})`);
 		const workspace = this.contextService.getWorkspace();
+		consoleObservableLogger.debug(`constructor(action=${action},contextService=${contextService},contextMenuService=${contextMenuService},hoverService=${hoverService}): workspace → ${workspace}`);
 		this._folder = workspace.folders.length === 1 ? workspace.folders[0] : null;
 		this._register(this.contextService.onDidChangeWorkspaceFolders(() => this.onWorkspaceFoldersChanged()));
 	}
 
 	get folder(): IWorkspaceFolder | null {
+		consoleObservableLogger.debug(`>>> Entering folder(folder=${folder})`);
 		return this._folder;
 	}
 
@@ -74,7 +78,10 @@ export class FolderSettingsActionViewItem extends BaseActionViewItem {
 
 	setCount(settingsTarget: URI, count: number): void {
 		const workspaceFolder = this.contextService.getWorkspaceFolder(settingsTarget);
+		consoleObservableLogger.debug(`setCount(settingsTarget=${settingsTarget},count=${count}): workspaceFolder → ${workspaceFolder}`);
 		if (!workspaceFolder) {
+			consoleObservableLogger.debug(`>>> Entering setCount(settingsTarget=${settingsTarget},count=${count})`);
+			consoleObservableLogger.debug(`<<< Exiting setCount(settingsTarget=${settingsTarget},count=${count})`);
 			throw new Error('unknown folder');
 		}
 		const folder = workspaceFolder.uri;
@@ -83,9 +90,11 @@ export class FolderSettingsActionViewItem extends BaseActionViewItem {
 	}
 
 	override render(container: HTMLElement): void {
+		consoleObservableLogger.debug(`>>> Entering render(container=${container})`);
 		this.element = container;
 
 		this.container = container;
+		consoleObservableLogger.debug(`render(container=${container}): this.element → ${this.element}`);
 		this.labelElement = DOM.$('.action-title');
 		this.detailsElement = DOM.$('.action-details');
 		this.dropDownElement = DOM.$('.dropdown-icon.hide' + ThemeIcon.asCSSSelector(settingsScopeDropDownIcon));
@@ -102,6 +111,7 @@ export class FolderSettingsActionViewItem extends BaseActionViewItem {
 		DOM.append(this.container, this.anchorElement);
 
 		this.update();
+		consoleObservableLogger.debug(`render(container=${container}): this.container → ${this.container}`);
 	}
 
 	private onKeyUp(event: KeyboardEvent): void {
@@ -117,6 +127,8 @@ export class FolderSettingsActionViewItem extends BaseActionViewItem {
 	override onClick(event: DOM.EventLike): void {
 		DOM.EventHelper.stop(event, true);
 		if (!this.folder || this._action.checked) {
+			consoleObservableLogger.debug(`>>> Entering onClick(event=${event})`);
+			consoleObservableLogger.debug(`<<< Exiting onClick(event=${event})`);
 			this.showMenu();
 		} else {
 			this._action.run(this._folder);
@@ -124,16 +136,22 @@ export class FolderSettingsActionViewItem extends BaseActionViewItem {
 	}
 
 	protected override updateEnabled(): void {
+		consoleObservableLogger.debug('>>> Entering updateEnabled()');
 		this.update();
+		consoleObservableLogger.debug('<<< Exiting updateEnabled()');
 	}
 
 	protected override updateChecked(): void {
+		consoleObservableLogger.debug('>>> Entering updateChecked()');
 		this.update();
+		consoleObservableLogger.debug('<<< Exiting updateChecked()');
 	}
 
 	private onWorkspaceFoldersChanged(): void {
 		const oldFolder = this._folder;
 		const workspace = this.contextService.getWorkspace();
+		consoleObservableLogger.debug(`onWorkspaceFoldersChanged(): workspace → ${workspace}`);
+		consoleObservableLogger.debug('>>> Entering onWorkspaceFoldersChanged()');
 		if (oldFolder) {
 			this._folder = workspace.folders.filter(folder => isEqual(folder.uri, oldFolder.uri))[0] || workspace.folders[0];
 		}
@@ -143,22 +161,28 @@ export class FolderSettingsActionViewItem extends BaseActionViewItem {
 
 		if (this._action.checked) {
 			this._action.run(this._folder);
+			consoleObservableLogger.debug('<<< Exiting onWorkspaceFoldersChanged()');
 		}
 	}
 
 	private update(): void {
 		let total = 0;
+		consoleObservableLogger.debug(`update(): total → ${total}`);
 		this._folderSettingCounts.forEach(n => total += n);
 
 		const workspace = this.contextService.getWorkspace();
+		consoleObservableLogger.debug(`update(): workspace → ${workspace}`);
+		consoleObservableLogger.debug('>>> Entering update()');
 		if (this._folder) {
 			this.labelElement.textContent = this._folder.name;
 			this.anchorElementHover.update(this._folder.name);
 			const detailsText = this.labelWithCount(this._action.label, total);
+			consoleObservableLogger.debug(`update(): detailsText → ${detailsText}`);
 			this.detailsElement.textContent = detailsText;
 			this.dropDownElement.classList.toggle('hide', workspace.folders.length === 1 || !this._action.checked);
 		} else {
 			const labelText = this.labelWithCount(this._action.label, total);
+			consoleObservableLogger.debug(`update(): labelText → ${labelText}`);
 			this.labelElement.textContent = labelText;
 			this.detailsElement.textContent = '';
 			this.anchorElementHover.update(this._action.label);
@@ -167,6 +191,7 @@ export class FolderSettingsActionViewItem extends BaseActionViewItem {
 
 		this.anchorElement.classList.toggle('checked', this._action.checked);
 		this.container.classList.toggle('disabled', !this._action.enabled);
+		consoleObservableLogger.debug('<<< Exiting update()');
 	}
 
 	private showMenu(): void {
@@ -175,6 +200,8 @@ export class FolderSettingsActionViewItem extends BaseActionViewItem {
 			getActions: () => this.getDropdownMenuActions(),
 			getActionViewItem: () => undefined,
 			onHide: () => {
+				consoleObservableLogger.debug('>>> Entering showMenu()');
+				consoleObservableLogger.debug('<<< Exiting showMenu()');
 				this.anchorElement.blur();
 			}
 		});
@@ -184,6 +211,7 @@ export class FolderSettingsActionViewItem extends BaseActionViewItem {
 		const actions: IAction[] = [];
 		const workspaceFolders = this.contextService.getWorkspace().folders;
 		if (this.contextService.getWorkbenchState() === WorkbenchState.WORKSPACE && workspaceFolders.length > 0) {
+			consoleObservableLogger.debug('>>> Entering getDropdownMenuActions()');
 			actions.push(...workspaceFolders.map((folder, index) => {
 				const folderCount = this._folderSettingCounts.get(folder.uri.toString());
 				return {
@@ -203,6 +231,8 @@ export class FolderSettingsActionViewItem extends BaseActionViewItem {
 	private labelWithCount(label: string, count: number | undefined): string {
 		// Append the count if it's >0 and not undefined
 		if (count) {
+			consoleObservableLogger.debug(`>>> Entering labelWithCount(label=${label},count=${count})`);
+			consoleObservableLogger.debug(`<<< Exiting labelWithCount(label=${label},count=${count})`);
 			label += ` (${count})`;
 		}
 
@@ -241,19 +271,26 @@ export class SettingsTargetsWidget extends Widget {
 		@ILanguageService private readonly languageService: ILanguageService
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(parent=${parent},options=${options},contextService=${contextService},instantiationService=${instantiationService},environmentService=${environmentService},labelService=${labelService},languageService=${languageService})`);
 		this.options = options ?? {};
 		this.create(parent);
+		consoleObservableLogger.debug(`constructor(parent=${parent},options=${options},contextService=${contextService},instantiationService=${instantiationService},environmentService=${environmentService},labelService=${labelService},languageService=${languageService}): this.options → ${this.options}`);
 		this._register(this.contextService.onDidChangeWorkbenchState(() => this.onWorkbenchStateChanged()));
 		this._register(this.contextService.onDidChangeWorkspaceFolders(() => this.update()));
+		consoleObservableLogger.debug(`<<< Exiting constructor(parent=${parent},options=${options},contextService=${contextService},instantiationService=${instantiationService},environmentService=${environmentService},labelService=${labelService},languageService=${languageService})`);
 	}
 
 	private resetLabels() {
+		consoleObservableLogger.debug('>>> Entering resetLabels()');
 		const remoteAuthority = this.environmentService.remoteAuthority;
 		const hostLabel = remoteAuthority && this.labelService.getHostLabel(Schemas.vscodeRemote, remoteAuthority);
+		consoleObservableLogger.debug(`resetLabels(): remoteAuthority → ${remoteAuthority}`);
+		consoleObservableLogger.debug(`resetLabels(): hostLabel → ${hostLabel}`);
 		this.userLocalSettings.label = localize('userSettings', "User");
 		this.userRemoteSettings.label = localize('userSettingsRemote', "Remote") + (hostLabel ? ` [${hostLabel}]` : '');
 		this.workspaceSettings.label = this.contextService.getWorkspace().name || localize('workspaceSettings', "Workspace");
 		this.folderSettingsAction.label = localize('folderSettings', "Folder");
+		consoleObservableLogger.debug('<<< Exiting resetLabels()');
 	}
 
 	private create(parent: HTMLElement): void {
@@ -266,16 +303,20 @@ export class SettingsTargetsWidget extends Widget {
 			actionViewItemProvider: (action: IAction, options: IActionViewItemOptions) => action.id === 'folderSettings' ? this.folderSettings : undefined
 		}));
 
+		consoleObservableLogger.debug(`create(parent=${parent}): settingsTabsWidget → ${settingsTabsWidget}`);
 		this.userLocalSettings = this._register(new Action('userSettings', '', '.settings-tab', true, () => this.updateTarget(ConfigurationTarget.USER_LOCAL)));
 		this.userLocalSettings.tooltip = localize('userSettings', "User");
 
 		this.userRemoteSettings = this._register(new Action('userSettingsRemote', '', '.settings-tab', true, () => this.updateTarget(ConfigurationTarget.USER_REMOTE)));
 		const remoteAuthority = this.environmentService.remoteAuthority;
 		const hostLabel = remoteAuthority && this.labelService.getHostLabel(Schemas.vscodeRemote, remoteAuthority);
+		consoleObservableLogger.debug(`create(parent=${parent}): remoteAuthority → ${remoteAuthority}`);
+		consoleObservableLogger.debug(`create(parent=${parent}): hostLabel → ${hostLabel}`);
 		this.userRemoteSettings.tooltip = localize('userSettingsRemote', "Remote") + (hostLabel ? ` [${hostLabel}]` : '');
 
 		this.workspaceSettings = this._register(new Action('workspaceSettings', '', '.settings-tab', false, () => this.updateTarget(ConfigurationTarget.WORKSPACE)));
 
+		consoleObservableLogger.debug(`>>> Entering create(parent=${parent})`);
 		this.folderSettingsAction = this._register(new Action('folderSettings', '', '.settings-tab', false, async folder => {
 			this.updateTarget(isWorkspaceFolder(folder) ? folder.uri : ConfigurationTarget.USER_LOCAL);
 		}));
@@ -285,9 +326,12 @@ export class SettingsTargetsWidget extends Widget {
 		this.update();
 
 		this.settingsSwitcherBar.push([this.userLocalSettings, this.userRemoteSettings, this.workspaceSettings, this.folderSettingsAction]);
+		consoleObservableLogger.debug(`<<< Exiting create(parent=${parent})`);
 	}
 
 	get settingsTarget(): SettingsTarget | null {
+		consoleObservableLogger.debug(`>>> Entering settingsTarget(settingsTarget=${settingsTarget})`);
+		consoleObservableLogger.debug(`<<< Exiting settingsTarget(settingsTarget=${settingsTarget})`);
 		return this._settingsTarget;
 	}
 
@@ -306,14 +350,17 @@ export class SettingsTargetsWidget extends Widget {
 
 	setResultCount(settingsTarget: SettingsTarget, count: number): void {
 		if (settingsTarget === ConfigurationTarget.WORKSPACE) {
+			consoleObservableLogger.debug(`>>> Entering setResultCount(settingsTarget=${settingsTarget},count=${count})`);
 			let label = this.contextService.getWorkspace().name ?? localize('workspaceSettings', "Workspace");
 			if (count) {
 				label += ` (${count})`;
 			}
 
+			consoleObservableLogger.debug(`<<< Exiting setResultCount(settingsTarget=${settingsTarget},count=${count})`);
 			this.workspaceSettings.label = label;
 		} else if (settingsTarget === ConfigurationTarget.USER_LOCAL) {
 			let label = localize('userSettings', "User");
+			consoleObservableLogger.debug(`setResultCount(settingsTarget=${settingsTarget},count=${count}): label → ${label}`);
 			if (count) {
 				label += ` (${count})`;
 			}
@@ -325,15 +372,18 @@ export class SettingsTargetsWidget extends Widget {
 	}
 
 	updateLanguageFilterIndicators(filter: string | undefined) {
+		consoleObservableLogger.debug(`>>> Entering updateLanguageFilterIndicators(filter=${filter})`);
 		this.resetLabels();
 		if (filter) {
 			const languageToUse = this.languageService.getLanguageName(filter);
+			consoleObservableLogger.debug(`updateLanguageFilterIndicators(filter=${filter}): languageToUse → ${languageToUse}`);
 			if (languageToUse) {
 				const languageSuffix = ` [${languageToUse}]`;
 				this.userLocalSettings.label += languageSuffix;
 				this.userRemoteSettings.label += languageSuffix;
 				this.workspaceSettings.label += languageSuffix;
 				this.folderSettingsAction.label += languageSuffix;
+				consoleObservableLogger.debug(`<<< Exiting updateLanguageFilterIndicators(filter=${filter})`);
 			}
 		}
 	}
@@ -342,7 +392,9 @@ export class SettingsTargetsWidget extends Widget {
 		this.folderSettings.folder = null;
 		this.update();
 		if (this.settingsTarget === ConfigurationTarget.WORKSPACE && this.contextService.getWorkbenchState() === WorkbenchState.WORKSPACE) {
+			consoleObservableLogger.debug('>>> Entering onWorkbenchStateChanged()');
 			this.updateTarget(ConfigurationTarget.USER_LOCAL);
+			consoleObservableLogger.debug('<<< Exiting onWorkbenchStateChanged()');
 		}
 	}
 
@@ -353,8 +405,11 @@ export class SettingsTargetsWidget extends Widget {
 			isEqual(this.settingsTarget, settingsTarget);
 
 		if (!isSameTarget) {
+			consoleObservableLogger.debug(`>>> Entering updateTarget(settingsTarget=${settingsTarget})`);
 			this.settingsTarget = settingsTarget;
 			this._onDidTargetChange.fire(this.settingsTarget);
+			consoleObservableLogger.debug(`<<< Exiting updateTarget(settingsTarget=${settingsTarget})`);
+			consoleObservableLogger.debug(`updateTarget(settingsTarget=${settingsTarget}): this.settingsTarget → ${this.settingsTarget}`);
 		}
 
 		return Promise.resolve(undefined);
@@ -399,7 +454,9 @@ export class SearchWidget extends Widget {
 		@IKeybindingService protected readonly keybindingService: IKeybindingService
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(parent=${parent},options=${options},contextViewService=${contextViewService},instantiationService=${instantiationService},contextKeyService=${contextKeyService},keybindingService=${keybindingService})`);
 		this.create(parent);
+		consoleObservableLogger.debug(`<<< Exiting constructor(parent=${parent},options=${options},contextViewService=${contextViewService},instantiationService=${instantiationService},contextKeyService=${contextKeyService},keybindingService=${keybindingService})`);
 	}
 
 	private create(parent: HTMLElement) {
@@ -420,6 +477,7 @@ export class SearchWidget extends Widget {
 			this.inputBox.inputElement.setAttribute('aria-labelledBy', this.options.ariaLabelledBy);
 		}
 		const focusTracker = this._register(DOM.trackFocus(this.inputBox.inputElement));
+		consoleObservableLogger.debug(`create(parent=${parent}): focusTracker → ${focusTracker}`);
 		this._register(focusTracker.onDidFocus(() => this._onFocus.fire()));
 
 		const focusKey = this.options.focusKey;
@@ -430,27 +488,34 @@ export class SearchWidget extends Widget {
 	}
 
 	private createSearchContainer(searchContainer: HTMLElement) {
+		consoleObservableLogger.debug(`>>> Entering createSearchContainer(searchContainer=${searchContainer})`);
 		this.searchContainer = searchContainer;
 		const searchInput = DOM.append(this.searchContainer, DOM.$('div.settings-search-input'));
+		consoleObservableLogger.debug(`createSearchContainer(searchContainer=${searchContainer}): searchInput → ${searchInput}`);
 		this.inputBox = this._register(this.createInputBox(searchInput));
 		this._register(this.inputBox.onDidChange(value => this._onDidChange.fire(value)));
 	}
 
 	protected createInputBox(parent: HTMLElement): HistoryInputBox {
+		consoleObservableLogger.debug(`>>> Entering createInputBox(parent=${parent})`);
 		const showHistoryHint = () => showHistoryKeybindingHint(this.keybindingService);
+		consoleObservableLogger.debug(`<<< Exiting createInputBox(parent=${parent})`);
 		return new ContextScopedHistoryInputBox(parent, this.contextViewService, { ...this.options, showHistoryHint }, this.contextKeyService);
 	}
 
 	showMessage(message: string): void {
 		// Avoid setting the aria-label unnecessarily, the screenreader will read the count every time it's set, since it's aria-live:assertive. #50968
 		if (this.countElement && message !== this.countElement.textContent) {
+			consoleObservableLogger.debug(`>>> Entering showMessage(message=${message})`);
 			this.countElement.textContent = message;
 			this.inputBox.inputElement.setAttribute('aria-label', message);
 			this.inputBox.inputElement.style.paddingRight = this.getControlsWidth() + 'px';
+			consoleObservableLogger.debug(`<<< Exiting showMessage(message=${message})`);
 		}
 	}
 
 	layout(dimension: DOM.Dimension) {
+		consoleObservableLogger.debug(`>>> Entering layout(dimension=${dimension})`);
 		if (dimension.width < 400) {
 			this.countElement?.classList.add('hide');
 
@@ -459,30 +524,42 @@ export class SearchWidget extends Widget {
 			this.countElement?.classList.remove('hide');
 
 			this.inputBox.inputElement.style.paddingRight = this.getControlsWidth() + 'px';
+			consoleObservableLogger.debug(`<<< Exiting layout(dimension=${dimension})`);
 		}
 	}
 
 	private getControlsWidth(): number {
+		consoleObservableLogger.debug('>>> Entering getControlsWidth()');
 		const countWidth = this.countElement ? DOM.getTotalWidth(this.countElement) : 0;
+		consoleObservableLogger.debug(`getControlsWidth(): countWidth → ${countWidth}`);
+		consoleObservableLogger.debug('<<< Exiting getControlsWidth()');
 		return countWidth + 20;
 	}
 
 	focus() {
+		consoleObservableLogger.debug('>>> Entering focus()');
 		this.inputBox.focus();
 		if (this.getValue()) {
 			this.inputBox.select();
+			consoleObservableLogger.debug('<<< Exiting focus()');
 		}
 	}
 
 	hasFocus(): boolean {
+		consoleObservableLogger.debug('>>> Entering hasFocus()');
+		consoleObservableLogger.debug('<<< Exiting hasFocus()');
 		return this.inputBox.hasFocus();
 	}
 
 	clear() {
+		consoleObservableLogger.debug('>>> Entering clear()');
 		this.inputBox.value = '';
+		consoleObservableLogger.debug('<<< Exiting clear()');
 	}
 
 	getValue(): string {
+		consoleObservableLogger.debug('>>> Entering getValue()');
+		consoleObservableLogger.debug('<<< Exiting getValue()');
 		return this.inputBox.value;
 	}
 
@@ -491,8 +568,10 @@ export class SearchWidget extends Widget {
 	}
 
 	override dispose(): void {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		this.options.focusKey?.set(false);
 		super.dispose();
+		consoleObservableLogger.debug('<<< Exiting dispose()');
 	}
 }
 
@@ -508,12 +587,14 @@ export class EditPreferenceWidget<T> extends Disposable {
 
 	constructor(private editor: ICodeEditor) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(ICodeEditor=${ICodeEditor})`);
 		this._editPreferenceDecoration = this.editor.createDecorationsCollection();
 		this._register(this.editor.onMouseDown((e: IEditorMouseEvent) => {
 			if (e.target.type !== MouseTargetType.GUTTER_GLYPH_MARGIN || e.target.detail.isAfterLines || !this.isVisible()) {
 				return;
 			}
 			this._onClick.fire(e);
+			consoleObservableLogger.debug(`<<< Exiting constructor(ICodeEditor=${ICodeEditor})`);
 		}));
 	}
 
@@ -522,10 +603,13 @@ export class EditPreferenceWidget<T> extends Disposable {
 	}
 
 	getLine(): number {
+		consoleObservableLogger.debug('>>> Entering getLine()');
+		consoleObservableLogger.debug('<<< Exiting getLine()');
 		return this._line;
 	}
 
 	show(line: number, hoverMessage: string, preferences: T[]): void {
+		consoleObservableLogger.debug(`>>> Entering show(line=${line},hoverMessage=${hoverMessage},preferences=${preferences})`);
 		this._preferences = preferences;
 		const newDecoration: IModelDeltaDecoration[] = [];
 		this._line = line;
@@ -544,13 +628,18 @@ export class EditPreferenceWidget<T> extends Disposable {
 			}
 		});
 		this._editPreferenceDecoration.set(newDecoration);
+		consoleObservableLogger.debug(`show(line=${line},hoverMessage=${hoverMessage},preferences=${preferences}): this._line → ${this._line}`);
 	}
 
 	hide(): void {
+		consoleObservableLogger.debug('>>> Entering hide()');
 		this._editPreferenceDecoration.clear();
+		consoleObservableLogger.debug('<<< Exiting hide()');
 	}
 
 	isVisible(): boolean {
+		consoleObservableLogger.debug('>>> Entering isVisible()');
+		consoleObservableLogger.debug('<<< Exiting isVisible()');
 		return this._editPreferenceDecoration.length > 0;
 	}
 

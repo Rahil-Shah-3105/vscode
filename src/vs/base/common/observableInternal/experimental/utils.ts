@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -35,8 +36,10 @@ export function latestChangedValue<T extends IObservable<any>[]>(owner: DebugOwn
 		}
 		store.add({
 			dispose() {
+				consoleObservableLogger.debug('>>> Entering dispose()');
 				hasLastChangedValue = false;
 				lastChangedValue = undefined;
+				consoleObservableLogger.debug(`dispose(): hasLastChangedValue → ${hasLastChangedValue}`);
 			},
 		});
 		return store;

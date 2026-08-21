@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -99,11 +100,15 @@ export class AhpJsonlLogger extends Disposable {
 		// we only pay a single stringify and use its length to decide whether the
 		// rare oversized-message path below is needed.
 		let body = stringifyAhpLogEntry(entry);
+		consoleObservableLogger.debug(`log(message=${message},dir=${dir},byteLength=${byteLength}): body → ${body}`);
 		if (body.length > MAX_LOG_LINE_LENGTH) {
+			consoleObservableLogger.debug(`>>> Entering log(message=${message},dir=${dir},byteLength=${byteLength})`);
 			// Slow path (rare): a single message carried very large payloads. Walk
 			// the object via a replacer that elides long string values, keeping the
 			// line valid JSONL instead of writing/holding the full multi-MB payload.
 			meta.truncated = true;
+			consoleObservableLogger.debug(`log(message=${message},dir=${dir},byteLength=${byteLength}): meta.truncated → ${meta.truncated}`);
+			consoleObservableLogger.debug(`<<< Exiting log(message=${message},dir=${dir},byteLength=${byteLength})`);
 			body = stringifyAhpLogEntryTruncated(entry, MAX_LOGGED_STRING_LENGTH);
 		}
 		const line = `${body}\n`;
@@ -112,20 +117,25 @@ export class AhpJsonlLogger extends Disposable {
 	}
 
 	async flush(): Promise<void> {
+		consoleObservableLogger.debug('>>> Entering flush()');
 		// Pending entries always have a drain scheduled (see _scheduleDrain), so
 		// awaiting the queue is sufficient to flush everything submitted before
 		// this call.
 		await this._queue;
+		consoleObservableLogger.debug('<<< Exiting flush()');
 	}
 
 	private _scheduleDrain(): void {
 		if (this._drainScheduled) {
+			consoleObservableLogger.debug('>>> Entering _scheduleDrain()');
+			consoleObservableLogger.error('Exception in _scheduleDrain()');
 			return;
 		}
 		this._drainScheduled = true;
 		this._queue = this._queue.then(() => this._drainPending()).catch(error => {
 			this._logService.error('[AHPLog] Failed to write transport log', error);
 		});
+		consoleObservableLogger.debug(`_scheduleDrain(): this._drainScheduled → ${this._drainScheduled}`);
 	}
 
 	private async _drainPending(): Promise<void> {
@@ -133,11 +143,15 @@ export class AhpJsonlLogger extends Disposable {
 		// calls happening during the awaits below will schedule a fresh drain.
 		this._drainScheduled = false;
 		if (this._pending.length === 0) {
+			consoleObservableLogger.debug('>>> Entering _drainPending()');
+			consoleObservableLogger.debug(`_drainPending(): this._drainScheduled → ${this._drainScheduled}`);
+			consoleObservableLogger.debug('<<< Exiting _drainPending()');
 			return;
 		}
 		const buffers = this._pending;
 		this._pending = [];
 
+		consoleObservableLogger.debug(`_drainPending(): this._pending → ${this._pending}`);
 		// Create folder once and memoize to avoid repeated filesystem calls
 		if (!this._folderCreated) {
 			this._folderCreated = this._fileService.createFolder(this._directory);
@@ -153,14 +167,17 @@ export class AhpJsonlLogger extends Disposable {
 		let chunk: VSBuffer[] = [];
 		let chunkSize = 0;
 		const flushChunk = async () => {
+			consoleObservableLogger.debug('>>> Entering flushChunk()');
 			if (chunk.length === 0) {
 				return;
 			}
 			const combined = chunk.length === 1 ? chunk[0] : VSBuffer.concat(chunk, chunkSize);
+			consoleObservableLogger.debug(`flushChunk(): combined → ${combined}`);
 			await this._fileService.writeFile(this._currentFile, combined, { append: true });
 			this._currentSize += combined.byteLength;
 			chunk = [];
 			chunkSize = 0;
+			consoleObservableLogger.debug(`flushChunk(): chunk → ${chunk}`);
 		};
 
 		for (const buffer of buffers) {
@@ -183,6 +200,7 @@ export class AhpJsonlLogger extends Disposable {
 		this._segment++;
 		const oldSegment = this._segment - this._maxFiles;
 		if (oldSegment >= 0) {
+			consoleObservableLogger.debug('>>> Entering _rotate()');
 			await this._fileService.del(this._resourceForSegment(oldSegment)).catch(error => {
 				this._logService.trace('[AHPLog] Failed to delete old transport log', error);
 			});
@@ -193,26 +211,36 @@ export class AhpJsonlLogger extends Disposable {
 
 	private _resourceForSegment(segment: number): URI {
 		if (segment === 0) {
+			consoleObservableLogger.debug(`>>> Entering _resourceForSegment(segment=${segment})`);
+			consoleObservableLogger.debug(`<<< Exiting _resourceForSegment(segment=${segment})`);
 			return joinPath(this._directory, this._baseName);
 		}
 		const currentBaseName = this._baseName.slice(0, -'.jsonl'.length);
+		consoleObservableLogger.debug(`_resourceForSegment(segment=${segment}): currentBaseName → ${currentBaseName}`);
 		return joinPath(this._directory, `${currentBaseName}.${segment}.jsonl`);
 	}
 
 	private async _getFileSize(resource: URI): Promise<number> {
+		consoleObservableLogger.debug(`>>> Entering _getFileSize(resource=${resource})`);
 		try {
 			return (await this._fileService.resolve(resource)).size ?? 0;
 		} catch {
+			consoleObservableLogger.error(`Exception in _getFileSize(resource=${resource}): (no error binding)`);
+			consoleObservableLogger.debug(`<<< Exiting _getFileSize(resource=${resource})`);
 			return 0;
 		}
 	}
 }
 
 export function getAhpLogByteLength(text: string): number {
+	consoleObservableLogger.debug(`>>> Entering getAhpLogByteLength(text=${text})`);
+	consoleObservableLogger.debug(`<<< Exiting getAhpLogByteLength(text=${text})`);
 	return VSBuffer.fromString(text).byteLength;
 }
 
 export function stringifyAhpLogEntry(value: unknown): string {
+	consoleObservableLogger.debug(`>>> Entering stringifyAhpLogEntry(value=${value})`);
+	consoleObservableLogger.debug(`<<< Exiting stringifyAhpLogEntry(value=${value})`);
 	return JSON.stringify(value, _ahpReplacer);
 }
 
@@ -225,7 +253,10 @@ export function stringifyAhpLogEntry(value: unknown): string {
 function stringifyAhpLogEntryTruncated(value: unknown, maxStringLength: number): string {
 	return JSON.stringify(value, function (this: unknown, key: string, val: unknown): unknown {
 		const revived = _ahpReplacer.call(this, key, val);
+		consoleObservableLogger.debug(`stringifyAhpLogEntryTruncated(value=${value},maxStringLength=${maxStringLength}): revived → ${revived}`);
 		if (typeof revived === 'string' && revived.length > maxStringLength) {
+			consoleObservableLogger.debug(`>>> Entering stringifyAhpLogEntryTruncated(value=${value},maxStringLength=${maxStringLength})`);
+			consoleObservableLogger.debug(`<<< Exiting stringifyAhpLogEntryTruncated(value=${value},maxStringLength=${maxStringLength})`);
 			return `${revived.slice(0, maxStringLength)}…[${revived.length - maxStringLength} more chars elided]`;
 		}
 		return revived;
@@ -247,15 +278,20 @@ function _ahpReplacer(this: unknown, _key: string, value: unknown): unknown {
 		&& (value as { $mid?: number }).$mid === MarshalledId.Uri
 		&& isUriComponents(value)
 	) {
+		consoleObservableLogger.debug(`>>> Entering _ahpReplacer(this=${this},_key=${_key},value=${value})`);
+	consoleObservableLogger.debug(`<<< Exiting _ahpReplacer(this=${this},_key=${_key},value=${value})`);
 		return URI.revive(value as UriComponents).toString();
 	}
 	return value;
 }
 
 function toFileTimestamp(date: Date): string {
+	consoleObservableLogger.debug(`>>> Entering toFileTimestamp(date=${date})`);
+	consoleObservableLogger.debug(`<<< Exiting toFileTimestamp(date=${date})`);
 	return date.toISOString().replace(/[:.]/g, '-');
 }
 
 function sanitizeFilePart(value: string): string {
+	consoleObservableLogger.debug(`>>> Entering sanitizeFilePart(value=${value})`);
 	return value.replace(/[\\/:\*\?"<>\|\s]+/g, '-').replace(/^-+|-+$/g, '') || 'connection';
 }

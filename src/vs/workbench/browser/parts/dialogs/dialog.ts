@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -54,6 +55,8 @@ export function createWorkbenchDialogOptions(
 
 export function createBrowserAboutDialogDetails(productService: IProductService): { title: string; details: string; detailsToCopy: string } {
 	const detailString = (useAgo: boolean): string => {
+		consoleObservableLogger.debug(`>>> Entering detailString(useAgo=${useAgo})`);
+		consoleObservableLogger.debug(`<<< Exiting detailString(useAgo=${useAgo})`);
 		return localize('aboutDetail',
 			"Version: {0}\nCommit: {1}\nDate: {2}\nBrowser: {3}",
 			productService.version || 'Unknown',
@@ -64,8 +67,10 @@ export function createBrowserAboutDialogDetails(productService: IProductService)
 	};
 
 	const details = detailString(true);
+	consoleObservableLogger.debug(`createBrowserAboutDialogDetails(productService=${productService}): details → ${details}`);
 	const detailsToCopy = detailString(false);
 
+	consoleObservableLogger.debug(`<<< Exiting createBrowserAboutDialogDetails(productService=${productService})`);
 	return {
 		title: productService.nameLong,
 		details: details,

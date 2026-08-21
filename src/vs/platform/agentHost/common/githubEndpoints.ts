@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -56,6 +57,9 @@ const GITHUB_DOT_COM_ENDPOINTS: IGitHubEndpoints = {
  */
 export function deriveGitHubEndpoints(enterpriseUri: string | undefined): IGitHubEndpoints {
 	if (!enterpriseUri) {
+		consoleObservableLogger.debug(`>>> Entering deriveGitHubEndpoints(enterpriseUri=${enterpriseUri})`);
+		consoleObservableLogger.error(`Exception in deriveGitHubEndpoints(enterpriseUri=${enterpriseUri}): (no error binding)`);
+		consoleObservableLogger.debug(`<<< Exiting deriveGitHubEndpoints(enterpriseUri=${enterpriseUri})`);
 		return GITHUB_DOT_COM_ENDPOINTS;
 	}
 
@@ -79,6 +83,7 @@ export function deriveGitHubEndpoints(enterpriseUri: string | undefined): IGitHu
 	}
 
 	const scheme = uri.scheme || 'https';
+	consoleObservableLogger.debug(`deriveGitHubEndpoints(enterpriseUri=${enterpriseUri}): scheme → ${scheme}`);
 	const isCloud = /\.ghe\.com$/.test(authority);
 	return {
 		apiBaseUri: isCloud ? `${scheme}://api.${authority}` : `${scheme}://${authority}/api/v3`,
@@ -95,7 +100,11 @@ export function deriveGitHubEndpoints(enterpriseUri: string | undefined): IGitHu
 export function gitHubMcpServerUrl(copilotApiBaseUri: string | undefined): string | undefined {
 	try {
 		const uri = URI.parse(copilotApiBaseUri ?? GITHUB_DOT_COM_COPILOT_API_BASE_URI, true);
+		consoleObservableLogger.debug(`gitHubMcpServerUrl(copilotApiBaseUri=${copilotApiBaseUri}): uri → ${uri}`);
 		if (!uri.authority) {
+			consoleObservableLogger.debug(`>>> Entering gitHubMcpServerUrl(copilotApiBaseUri=${copilotApiBaseUri})`);
+			consoleObservableLogger.error(`Exception in gitHubMcpServerUrl(copilotApiBaseUri=${copilotApiBaseUri}): (no error binding)`);
+			consoleObservableLogger.debug(`<<< Exiting gitHubMcpServerUrl(copilotApiBaseUri=${copilotApiBaseUri})`);
 			return undefined;
 		}
 		return uri.with({ path: '/mcp', query: null, fragment: null }).toString(true);
@@ -109,6 +118,8 @@ export function gitHubMcpServerUrl(copilotApiBaseUri: string | undefined): strin
  * endpoint service and tests so the resource identity is defined once.
  */
 export function gitHubCopilotResource(endpoints: IGitHubEndpoints): ProtectedResourceMetadata {
+	consoleObservableLogger.debug(`>>> Entering gitHubCopilotResource(endpoints=${endpoints})`);
+	consoleObservableLogger.debug(`<<< Exiting gitHubCopilotResource(endpoints=${endpoints})`);
 	return {
 		resource: endpoints.apiBaseUri,
 		resource_name: 'GitHub Copilot',
@@ -120,6 +131,8 @@ export function gitHubCopilotResource(endpoints: IGitHubEndpoints): ProtectedRes
 
 /** The GitHub repository protected resource for the given endpoints. */
 export function gitHubRepoResource(endpoints: IGitHubEndpoints): ProtectedResourceMetadata {
+	consoleObservableLogger.debug(`>>> Entering gitHubRepoResource(endpoints=${endpoints})`);
+	consoleObservableLogger.debug(`<<< Exiting gitHubRepoResource(endpoints=${endpoints})`);
 	return {
 		resource: `${endpoints.apiBaseUri}/repos`,
 		resource_name: 'GitHub Repository',

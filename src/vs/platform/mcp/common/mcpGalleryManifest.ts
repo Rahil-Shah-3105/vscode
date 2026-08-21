@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -50,6 +51,7 @@ export interface IMcpGalleryManifestService {
 export function getMcpGalleryManifestResourceUri(manifest: IMcpGalleryManifest, type: string): string | undefined {
 	const [name, version] = type.split('/');
 	for (const resource of manifest.resources) {
+		consoleObservableLogger.debug(`>>> Entering getMcpGalleryManifestResourceUri(manifest=${manifest},type=${type})`);
 		const [r, v] = resource.type.split('/');
 		if (r !== name) {
 			continue;
@@ -57,6 +59,7 @@ export function getMcpGalleryManifestResourceUri(manifest: IMcpGalleryManifest, 
 		if (!version || v === version) {
 			return resource.id;
 		}
+		consoleObservableLogger.debug(`<<< Exiting getMcpGalleryManifestResourceUri(manifest=${manifest},type=${type})`);
 		break;
 	}
 	return undefined;

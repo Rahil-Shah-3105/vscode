@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -28,6 +29,8 @@ export abstract class ExtensionRecommendations extends Disposable {
 	get activated(): boolean { return this._activationPromise !== null; }
 	activate(): Promise<void> {
 		if (!this._activationPromise) {
+			consoleObservableLogger.debug('>>> Entering activate()');
+			consoleObservableLogger.debug('<<< Exiting activate()');
 			this._activationPromise = this.doActivate();
 		}
 		return this._activationPromise;

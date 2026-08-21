@@ -6,6 +6,7 @@
 import * as assert from 'assert';
 import { join } from 'path';
 import * as vscode from 'vscode';
+import logger from "../utils/logger.js";
 import { assertNoRpc, createRandomFile, testFs } from '../utils';
 
 suite('vscode API - languages', () => {
@@ -15,22 +16,33 @@ suite('vscode API - languages', () => {
 	const isWindows = process.platform === 'win32';
 
 	function positionToString(p: vscode.Position) {
+		logger.debug(`>>> Entering positionToString(p=${p})`);
+		logger.debug(`<<< Exiting positionToString(p=${p})`);
 		return `[${p.character}/${p.line}]`;
 	}
 
 	function rangeToString(r: vscode.Range) {
+		logger.debug(`>>> Entering rangeToString(r=${r})`);
+		logger.debug(`<<< Exiting rangeToString(r=${r})`);
 		return `[${positionToString(r.start)}/${positionToString(r.end)}]`;
 	}
 
 	function assertEqualRange(actual: vscode.Range, expected: vscode.Range, message?: string) {
+		logger.debug(`>>> Entering assertEqualRange(actual=${actual},expected=${expected},message=${message})`);
 		assert.strictEqual(rangeToString(actual), rangeToString(expected), message);
+		logger.debug(`<<< Exiting assertEqualRange(actual=${actual},expected=${expected},message=${message})`);
 	}
 
 	test('setTextDocumentLanguage -> close/open event', async function () {
+		logger.debug('>>> Entering test()');
 		const file = await createRandomFile('foo\nbar\nbar');
+		logger.debug(`>>> Entering test(file=${file})`);
 		const doc = await vscode.workspace.openTextDocument(file);
+		logger.debug(`<<< Exiting test(file=${file})`);
 		const langIdNow = doc.languageId;
 		let clock = 0;
+		logger.debug(`test(): file → ${file}`);
+		logger.debug(`test(): doc → ${doc}`);
 		const disposables: vscode.Disposable[] = [];
 
 		const close = new Promise<void>(resolve => {
@@ -45,6 +57,7 @@ suite('vscode API - languages', () => {
 		});
 		const open = new Promise<void>(resolve => {
 			disposables.push(vscode.workspace.onDidOpenTextDocument(e => {
+				logger.debug(`test(): close → ${close}`);
 				if (e === doc) { // same instance!
 					assert.strictEqual(doc.languageId, 'json');
 					assert.strictEqual(clock, 1);
@@ -54,11 +67,16 @@ suite('vscode API - languages', () => {
 			}));
 		});
 		const change = vscode.languages.setTextDocumentLanguage(doc, 'json');
+		logger.debug(`test(): open → ${open}`);
+		logger.debug(`test(): change → ${change}`);
 		await Promise.all([change, close, open]);
 		assert.strictEqual(clock, 2);
 		assert.strictEqual(doc.languageId, 'json');
 		disposables.forEach(disposable => disposable.dispose());
 		disposables.length = 0;
+		logger.debug(`test(file=${file}): file → ${file}`);
+		logger.debug(`test(file=${file}): doc → ${doc}`);
+		logger.error(`Exception in test(file=${file}): ${(err as Error).message}`, err);
 	});
 
 	test('setTextDocumentLanguage -> error when language does not exist', async function () {
@@ -69,6 +87,7 @@ suite('vscode API - languages', () => {
 			await vscode.languages.setTextDocumentLanguage(doc, 'fooLangDoesNotExist');
 			assert.ok(false);
 		} catch (err) {
+			logger.error(`Exception in test(file=${file}): ${(err as Error).message}`, err);
 			assert.ok(err);
 		}
 	});
@@ -76,16 +95,21 @@ suite('vscode API - languages', () => {
 	test('diagnostics, read & event', function () {
 		const uri = vscode.Uri.file('/foo/bar.txt');
 		const col1 = vscode.languages.createDiagnosticCollection('foo1');
+		logger.debug(`test(): col1 → ${col1}`);
 		col1.set(uri, [new vscode.Diagnostic(new vscode.Range(0, 0, 0, 12), 'error1')]);
 
 		const col2 = vscode.languages.createDiagnosticCollection('foo2');
+		logger.debug(`test(): col2 → ${col2}`);
 		col2.set(uri, [new vscode.Diagnostic(new vscode.Range(0, 0, 0, 12), 'error1')]);
 
 		const diag = vscode.languages.getDiagnostics(uri);
+		logger.debug(`test(): diag → ${diag}`);
 		assert.strictEqual(diag.length, 2);
 
 		const tuples = vscode.languages.getDiagnostics();
+		logger.debug(`test(): tuples → ${tuples}`);
 		let found = false;
+		logger.debug(`test(): found → ${found}`);
 		for (const [thisUri,] of tuples) {
 			if (thisUri.toString() === uri.toString()) {
 				found = true;
@@ -103,7 +127,9 @@ suite('vscode API - languages', () => {
 		const doc = await vscode.workspace.openTextDocument(uri);
 
 		const target = vscode.Uri.file(isWindows ? 'c:\\foo\\bar' : '/foo/bar');
+		logger.debug(`test(): target → ${target}`);
 		const range = new vscode.Range(new vscode.Position(0, 0), new vscode.Position(0, 5));
+		logger.debug(`test(): range → ${range}`);
 
 		const linkProvider: vscode.DocumentLinkProvider = {
 			provideDocumentLinks: _doc => {
@@ -113,6 +139,7 @@ suite('vscode API - languages', () => {
 		vscode.languages.registerDocumentLinkProvider({ language: 'java', scheme: testFs.scheme }, linkProvider);
 
 		const links = await vscode.commands.executeCommand<vscode.DocumentLink[]>('vscode.executeLinkProvider', doc.uri);
+		logger.debug(`test(): links → ${links}`);
 		assert.strictEqual(links && links.length, 2, links.map(l => !l.target).join(', '));
 		const [link1, link2] = links!.sort((l1, l2) => l1.range.start.compareTo(l2.range.start));
 
@@ -129,6 +156,8 @@ suite('vscode API - languages', () => {
 			customProp = { complex() { } };
 			constructor() {
 				super(new vscode.Range(0, 2, 0, 7), 'sonntag');
+				logger.debug('>>> Entering constructor()');
+				logger.debug('<<< Exiting constructor()');
 			}
 		}
 
@@ -140,6 +169,7 @@ suite('vscode API - languages', () => {
 
 		const r1 = vscode.languages.registerCodeActionsProvider({ pattern: '*.far', scheme: 'ttt' }, {
 			provideCodeActions(_document, _range, ctx): vscode.Command[] {
+			logger.debug(`>>> Entering provideCodeActions(_document=${_document},_range=${_range},ctx=${ctx})`);
 
 				assert.strictEqual(ctx.diagnostics.length, 2);
 				const [first, second] = ctx.diagnostics;
@@ -147,12 +177,15 @@ suite('vscode API - languages', () => {
 				assert.ok(second === diag2);
 				assert.ok(diag2 instanceof D2);
 				ran = true;
+				logger.debug(`provideCodeActions(_document=${_document},_range=${_range},ctx=${ctx}): ran → ${ran}`);
 				return [];
 			}
 		});
 
 		const r2 = vscode.workspace.registerTextDocumentContentProvider('ttt', {
 			provideTextDocumentContent() {
+				logger.debug('>>> Entering provideTextDocumentContent()');
+				logger.debug('<<< Exiting provideTextDocumentContent()');
 				return 'this is some text';
 			}
 		});
@@ -167,6 +200,8 @@ suite('vscode API - languages', () => {
 		await vscode.commands.executeCommand('vscode.executeCodeActionProvider', uri, new vscode.Range(0, 0, 0, 10));
 		assert.ok(ran);
 		vscode.Disposable.from(r1, r2, r3, r4).dispose();
+		logger.debug(`>>> Entering test(ran=${ran})`);
+		logger.debug(`test(ran=${ran}): ran → ${ran}`);
 	});
 
 	test('completions with document filters', async function () {
@@ -178,7 +213,9 @@ suite('vscode API - languages', () => {
 		const r1 = vscode.languages.registerCompletionItemProvider(jsonDocumentFilter, {
 			provideCompletionItems: (_document: vscode.TextDocument, _position: vscode.Position, _token: vscode.CancellationToken): vscode.CompletionItem[] => {
 				const proposal = new vscode.CompletionItem('foo');
+				logger.debug(`test(ran=${ran}): jsonDocumentFilter → ${jsonDocumentFilter}`);
 				proposal.kind = vscode.CompletionItemKind.Property;
+				logger.debug(`test(ran=${ran}): proposal.kind → ${proposal.kind}`);
 				ran = true;
 				return [proposal];
 			}
@@ -186,9 +223,13 @@ suite('vscode API - languages', () => {
 
 		await vscode.workspace.openTextDocument(uri);
 		const result = await vscode.commands.executeCommand<vscode.CompletionList>('vscode.executeCompletionItemProvider', uri, new vscode.Position(1, 0));
+		logger.debug(`test(ran=${ran}): result → ${result}`);
 		r1.dispose();
 		assert.ok(ran, 'Provider has not been invoked');
 		assert.ok(result!.items.some(i => i.label === 'foo'), 'Results do not include "foo"');
+		logger.debug(`test(ran=${ran}): uri → ${uri}`);
+		logger.debug(`test(): uri → ${uri}`);
+		logger.debug(`<<< Exiting test(ran=${ran})`);
 	});
 
 	test('folding command', async function () {
@@ -218,6 +259,8 @@ suite('vscode API - languages', () => {
 
 		await vscode.workspace.getConfiguration('editor').update('foldingStrategy', 'indentation');
 		try {
+			logger.debug(`test(): jsonExtension → ${jsonExtension}`);
+			logger.debug(`test(): result1 → ${result1}`);
 			const result2 = await vscode.commands.executeCommand<vscode.FoldingRange[]>('vscode.executeFoldingRangeProvider', uri);
 			assert.deepEqual(result2, [
 				{ start: 0, end: 10 },
@@ -226,8 +269,10 @@ suite('vscode API - languages', () => {
 				{ start: 4, end: 8 },
 				{ start: 6, end: 7 },
 			]);
+				logger.debug(`test(): result2 → ${result2}`);
 			await vscode.workspace.getConfiguration('editor').update('folding', false);
 			const result3 = await vscode.commands.executeCommand<vscode.FoldingRange[]>('vscode.executeFoldingRangeProvider', uri);
+			logger.debug(`test(): result3 → ${result3}`);
 			assert.deepEqual(result3, []);
 		} finally {
 			await vscode.workspace.getConfiguration('editor').update('foldingStrategy', undefined);

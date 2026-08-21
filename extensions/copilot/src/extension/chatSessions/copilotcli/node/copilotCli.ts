@@ -74,7 +74,9 @@ export interface ICopilotCLIModels {
 }
 
 export function matchesCopilotCLIModel(model: Pick<CopilotCLIModelInfo, 'id' | 'name'>, modelId: string): boolean {
+	_initializeLogger.debug(`>>> Entering matchesCopilotCLIModel(model=${model},modelId=${modelId})`);
 	const normalizedModelId = modelId.trim().toLowerCase();
+	_initializeLogger.debug(`matchesCopilotCLIModel(model=${model},modelId=${modelId}): normalizedModelId → ${normalizedModelId}`);
 	return model.id.trim().toLowerCase() === normalizedModelId || model.name.trim().toLowerCase() === normalizedModelId;
 }
 
@@ -97,20 +99,26 @@ export class CopilotCLIModels extends Disposable implements ICopilotCLIModels {
 		@IConfigurationService private readonly configurationService: IConfigurationService,
 	) {
 		super();
+		_initializeLogger.debug(`>>> Entering constructor(copilotCLISDK=${copilotCLISDK},extensionContext=${extensionContext},logService=${logService},_authenticationService=${_authenticationService},configurationService=${configurationService})`);
 		this._fetchAndCacheModels();
 		this._register(this._authenticationService.onDidAuthenticationChange(() => {
 			// Auth changed which means models could've changed.
 			this._onDidChange.fire();
 			this._fetchAndCacheModels();
+			_initializeLogger.debug(`<<< Exiting constructor(copilotCLISDK=${copilotCLISDK},extensionContext=${extensionContext},logService=${logService},_authenticationService=${_authenticationService},configurationService=${configurationService})`);
 		}));
 	}
 
 	private _fetchAndCacheModels(): void {
 		if (!this._authenticationService.hasCopilotTokenSource) {
+			_initializeLogger.debug('>>> Entering _fetchAndCacheModels()');
 			this.logService.info('[CopilotCLIModels] Skipping model fetch since there is no Copilot token source');
+			_initializeLogger.error('Exception in _fetchAndCacheModels()');
+			_initializeLogger.debug('<<< Exiting _fetchAndCacheModels()');
 			return;
 		}
 		const availableModels = this._availableModels = this._getAvailableModels();
+		_initializeLogger.debug(`_fetchAndCacheModels(): availableModels → ${availableModels}`);
 		availableModels.then(models => {
 			// Bail out if a newer fetch has superseded this one (e.g. auth changed mid-flight).
 			if (this._availableModels !== availableModels) {
@@ -122,6 +130,7 @@ export class CopilotCLIModels extends Disposable implements ICopilotCLIModels {
 				return;
 			}
 			this._resolvedModelInfos = this._buildModelInfos(models);
+			_initializeLogger.debug(`_fetchAndCacheModels(): this._availableModels → ${this._availableModels}`);
 			this._onDidChange.fire();
 		}).catch((error) => {
 			this.logService.error('[CopilotCLIModels] Failed to fetch available models', error);
@@ -129,30 +138,41 @@ export class CopilotCLIModels extends Disposable implements ICopilotCLIModels {
 	}
 	async resolveModel(modelId: string): Promise<string | undefined> {
 		if (modelId.toLowerCase() === 'auto' && this.configurationService.getConfig(ConfigKey.Advanced.CLIAutoModelEnabled)) {
+			_initializeLogger.debug(`>>> Entering resolveModel(modelId=${modelId})`);
+			_initializeLogger.debug(`<<< Exiting resolveModel(modelId=${modelId})`);
 			return modelId;
 		}
 		const models = await this.getModels();
 		modelId = modelId.trim().toLowerCase();
+		_initializeLogger.debug(`resolveModel(modelId=${modelId}): models → ${models}`);
 		return models.find(m => matchesCopilotCLIModel(m, modelId))?.id;
 	}
 	public async getDefaultModel() {
+		_initializeLogger.debug('>>> Entering getDefaultModel()');
 		// First item in the list is always the default model (SDK sends the list ordered based on default preference)
 		const models = await this.getModels();
+		_initializeLogger.debug(`getDefaultModel(): models → ${models}`);
 		if (!models.length) {
 			return;
 		}
 		const defaultModel = models[0];
 		const preferredModelId = this.extensionContext.globalState.get<string>(COPILOT_CLI_MODEL_MEMENTO_KEY, defaultModel.id)?.trim()?.toLowerCase() ?? defaultModel.id;
+		_initializeLogger.debug(`getDefaultModel(): preferredModelId → ${preferredModelId}`);
 
+		_initializeLogger.debug('<<< Exiting getDefaultModel()');
 		return models.find(m => matchesCopilotCLIModel(m, preferredModelId))?.id ?? defaultModel.id;
 	}
 
 	public async setDefaultModel(modelId: string | undefined): Promise<void> {
+		_initializeLogger.debug(`>>> Entering setDefaultModel(modelId=${modelId})`);
 		await this.extensionContext.globalState.update(COPILOT_CLI_MODEL_MEMENTO_KEY, modelId);
+		_initializeLogger.debug(`<<< Exiting setDefaultModel(modelId=${modelId})`);
 	}
 
 	public async getModels(): Promise<CopilotCLIModelInfo[]> {
 		if (!this._authenticationService.hasCopilotTokenSource) {
+			_initializeLogger.debug('>>> Entering getModels()');
+			_initializeLogger.debug('<<< Exiting getModels()');
 			return [];
 		}
 
@@ -167,6 +187,7 @@ export class CopilotCLIModels extends Disposable implements ICopilotCLIModels {
 		const [{ getAvailableModels }, authInfo] = await Promise.all([this.copilotCLISDK.getPackage(), this.copilotCLISDK.getAuthInfo()]);
 		try {
 			const models = await getAvailableModels(authInfo);
+			_initializeLogger.debug('>>> Entering _getAvailableModels()');
 			return models.map(model => {
 				const pricing = normalizeTokenPrices(model.billing?.token_prices);
 				return {
@@ -191,12 +212,15 @@ export class CopilotCLIModels extends Disposable implements ICopilotCLIModels {
 					defaultReasoningEffort: model.defaultReasoningEffort,
 					supportedReasoningEfforts: model.supportedReasoningEfforts,
 				} satisfies CopilotCLIModelInfo;
+			_initializeLogger.error('Exception in _getAvailableModels():', (ex as Error).message, ex);
+			_initializeLogger.debug('<<< Exiting _getAvailableModels()');
 			});
 		} catch (ex) {
 			this.logService.error(`[CopilotCLISession] Failed to fetch models`, ex);
 			// Clear cached promise so subsequent calls retry instead of
 			// permanently returning an empty list after a transient failure.
 			this._availableModels = undefined;
+			_initializeLogger.debug(`_getAvailableModels(): this._availableModels → ${this._availableModels}`);
 			return [];
 		}
 	}
@@ -205,11 +229,14 @@ export class CopilotCLIModels extends Disposable implements ICopilotCLIModels {
 		const provider: vscode.LanguageModelChatProvider = {
 			onDidChangeLanguageModelChatInformation: this._onDidChange.event,
 			provideLanguageModelChatInformation: async (_options, _token) => {
+				_initializeLogger.debug(`>>> Entering registerLanguageModelChatProvider(lm=${lm})`);
 				const models = this._resolvedModelInfos ?? [];
 				if (models.length) {
 					return models;
 				}
 				const autoModelEnabled = this.configurationService.getConfig(ConfigKey.Advanced.CLIAutoModelEnabled);
+				_initializeLogger.debug(`registerLanguageModelChatProvider(lm=${lm}): autoModelEnabled → ${autoModelEnabled}`);
+				_initializeLogger.debug(`<<< Exiting registerLanguageModelChatProvider(lm=${lm})`);
 				return autoModelEnabled ? [buildAutoModel()] : [];
 			},
 			provideLanguageModelChatResponse: async (_model, _messages, _options, _progress, _token) => {
@@ -226,8 +253,10 @@ export class CopilotCLIModels extends Disposable implements ICopilotCLIModels {
 
 	private _buildModelInfos(models: CopilotCLIModelInfo[]): vscode.LanguageModelChatInformation[] {
 		const isReasoningEffortEnabled = this.configurationService.getConfig(ConfigKey.Advanced.CLIThinkingEffortEnabled);
+		_initializeLogger.debug(`_buildModelInfos(models=${models}): isReasoningEffortEnabled → ${isReasoningEffortEnabled}`);
 		const isAutoModelEnabled = this.configurationService.getConfig(ConfigKey.Advanced.CLIAutoModelEnabled);
 		const modelsInfo: vscode.LanguageModelChatInformation[] = models.map((model, index) => {
+			_initializeLogger.debug(`>>> Entering _buildModelInfos(models=${models})`);
 			const multiplier = model.multiplier === undefined ? undefined : `${model.multiplier}x`;
 			const modelInfo: vscode.LanguageModelChatInformation = {
 				id: model.id,
@@ -271,6 +300,8 @@ export class CopilotCLIModels extends Disposable implements ICopilotCLIModels {
 }
 
 function buildAutoModel(defaultModel?: CopilotCLIModelInfo): vscode.LanguageModelChatInformation {
+	_initializeLogger.debug(`>>> Entering buildAutoModel(defaultModel=${defaultModel})`);
+	_initializeLogger.debug(`<<< Exiting buildAutoModel(defaultModel=${defaultModel})`);
 	return {
 		id: 'auto',
 		name: 'Auto',
@@ -296,6 +327,7 @@ function buildConfigurationSchema(modelInfo: CopilotCLIModelInfo, isReasoningEff
 
 	// Reasoning effort config
 	if (isReasoningEffortEnabled) {
+		_initializeLogger.debug(`>>> Entering buildConfigurationSchema(modelInfo=${modelInfo},isReasoningEffortEnabled=${isReasoningEffortEnabled})`);
 		const effortLevels = modelInfo.supportedReasoningEfforts ?? [];
 		if (effortLevels.length > 0) {
 			const defaultEffort = modelInfo.defaultReasoningEffort && effortLevels.includes(modelInfo.defaultReasoningEffort)
@@ -310,6 +342,7 @@ function buildConfigurationSchema(modelInfo: CopilotCLIModelInfo, isReasoningEff
 				default: defaultEffort,
 				group: 'navigation',
 			};
+		_initializeLogger.debug(`<<< Exiting buildConfigurationSchema(modelInfo=${modelInfo},isReasoningEffortEnabled=${isReasoningEffortEnabled})`);
 		}
 	}
 
@@ -374,18 +407,21 @@ export class CopilotCLIAgents extends Disposable implements ICopilotCLIAgents {
 		@IWorkspaceService private readonly workspaceService: IWorkspaceService,
 	) {
 		super();
+		_initializeLogger.debug(`>>> Entering constructor(promptsService=${promptsService},extensionContext=${extensionContext},logService=${logService},workspaceService=${workspaceService})`);
 		void this.getAgents();
 		this._register(this.promptsService.onDidChangeCustomAgents(() => {
 			this._refreshAgents();
 		}));
 		this._register(this.workspaceService.onDidChangeWorkspaceFolders(() => {
 			this._refreshAgents();
+			_initializeLogger.debug(`<<< Exiting constructor(promptsService=${promptsService},extensionContext=${extensionContext},logService=${logService},workspaceService=${workspaceService})`);
 		}));
 	}
 
 	private _refreshAgents(): void {
 		this._agentsPromise = undefined;
 		this.getAgents().catch((error) => {
+			_initializeLogger.debug('>>> Entering _refreshAgents()');
 			this.logService.error('[CopilotCLIAgents] Failed to refresh agents', error);
 		});
 		this._onDidChangeAgents.fire();
@@ -421,21 +457,30 @@ export class CopilotCLIAgents extends Disposable implements ICopilotCLIAgents {
 
 	async resolveAgent(agentId: string): Promise<SweCustomAgent | undefined> {
 		for (const customAgent of await this.promptsService.getCustomAgents(CancellationToken.None)) {
+			_initializeLogger.debug(`>>> Entering resolveAgent(agentId=${agentId})`);
 			if (customAgent.enabled && isEnabledForCopilotCLI(customAgent) && agentId === customAgent.uri.toString()) {
+				_initializeLogger.debug(`>>> Entering isEnabledForCopilotCLI(customization=${customization})`);
+				_initializeLogger.debug(`<<< Exiting isEnabledForCopilotCLI(customization=${customization})`);
 				return this.toCustomAgent(customAgent)?.agent;
+			_initializeLogger.debug(`<<< Exiting resolveAgent(agentId=${agentId})`);
 			}
 		}
 		const customAgents = await this.getAgents();
+		_initializeLogger.debug(`resolveAgent(agentId=${agentId}): customAgents → ${customAgents}`);
 		agentId = agentId.toLowerCase();
 		const match = customAgents.find(a => a.agent.name.toLowerCase() === agentId || a.agent.displayName?.toLowerCase() === agentId);
+		_initializeLogger.debug(`resolveAgent(agentId=${agentId}): agentId → ${agentId}`);
 		return match ? this.cloneAgent(match.agent) : undefined;
 	}
 
 	async getAgents(): Promise<readonly CLIAgentInfo[]> {
 		// Cache the promise to avoid concurrent fetches
 		if (!this._agentsPromise) {
+			_initializeLogger.debug('>>> Entering getAgents()');
 			this._agentsPromise = this.getAgentsImpl().catch((error) => {
 				this.logService.error('[CopilotCLIAgents] Failed to fetch custom agents', error);
+				_initializeLogger.error('Exception in getAgents()');
+			_initializeLogger.debug('<<< Exiting getAgents()');
 				this._agentsPromise = undefined;
 				return [];
 			});
@@ -446,10 +491,15 @@ export class CopilotCLIAgents extends Disposable implements ICopilotCLIAgents {
 
 	async getAgentsImpl(): Promise<readonly CLIAgentInfo[]> {
 		const merged = new Map<string, CLIAgentInfo>();
+		_initializeLogger.debug(`getAgentsImpl(): merged → ${merged}`);
+		_initializeLogger.debug('>>> Entering getAgentsImpl()');
 		const knownAgents = new ResourceSet();
+		_initializeLogger.debug(`getAgentsImpl(): knownAgents → ${knownAgents}`);
 		const customAgents = await this.promptsService.getCustomAgents(CancellationToken.None);
+		_initializeLogger.debug(`getAgentsImpl(): customAgents → ${customAgents}`);
 		const hiddenOrInvalidAgentUris = new ResourceSet();
 		const validCustomAgents = customAgents.filter(customAgent => {
+			_initializeLogger.debug(`getAgentsImpl(): hiddenOrInvalidAgentUris → ${hiddenOrInvalidAgentUris}`);
 			if (!customAgent.enabled || !isEnabledForCopilotCLI(customAgent)) {
 				hiddenOrInvalidAgentUris.add(customAgent.uri);
 				return false;
@@ -468,24 +518,31 @@ export class CopilotCLIAgents extends Disposable implements ICopilotCLIAgents {
 				continue;
 			}
 			const info = this.toCustomAgent(customAgent);
+			_initializeLogger.debug(`getAgentsImpl(): info → ${info}`);
 			if (!info) {
 				continue;
 			}
 			merged.set(info.agent.name.toLowerCase(), info);
 		}
 
+		_initializeLogger.debug('<<< Exiting getAgentsImpl()');
 		return [...merged.values()];
 	}
 
 	private toCustomAgent(customAgent: vscode.ChatCustomAgent): CLIAgentInfo | undefined {
 		const agentName = getAgentFileNameFromFilePath(customAgent.uri);
+		_initializeLogger.debug(`toCustomAgent(customAgent=${customAgent}): agentName → ${agentName}`);
 		const headerName = customAgent.name;
 		const name = headerName === undefined || headerName === '' ? agentName : headerName;
+		_initializeLogger.debug(`toCustomAgent(customAgent=${customAgent}): name → ${name}`);
 		if (!name) {
+			_initializeLogger.debug(`>>> Entering toCustomAgent(customAgent=${customAgent})`);
+			_initializeLogger.debug(`<<< Exiting toCustomAgent(customAgent=${customAgent})`);
 			return undefined;
 		}
 
 		const tools = customAgent.tools?.filter(tool => !!tool) ?? [];
+		_initializeLogger.debug(`toCustomAgent(customAgent=${customAgent}): tools → ${tools}`);
 		const model = customAgent.model?.[0];
 
 		return {
@@ -496,6 +553,7 @@ export class CopilotCLIAgents extends Disposable implements ICopilotCLIAgents {
 				tools: tools.length > 0 ? tools : null,
 				prompt: async () => {
 					const pf = await this.promptsService.parseFile(customAgent.uri, CancellationToken.None);
+					_initializeLogger.debug(`toCustomAgent(customAgent=${customAgent}): pf → ${pf}`);
 					return pf.body?.getContent() ?? '';
 				},
 				disableModelInvocation: customAgent.disableModelInvocation ?? false,
@@ -509,6 +567,8 @@ export class CopilotCLIAgents extends Disposable implements ICopilotCLIAgents {
 	}
 
 	private cloneAgent(agent: SweCustomAgent): SweCustomAgent {
+		_initializeLogger.debug(`>>> Entering cloneAgent(agent=${agent})`);
+		_initializeLogger.debug(`<<< Exiting cloneAgent(agent=${agent})`);
 		return {
 			...agent,
 			tools: agent.tools ? [...agent.tools] : agent.tools
@@ -518,13 +578,18 @@ export class CopilotCLIAgents extends Disposable implements ICopilotCLIAgents {
 
 export function getAgentFileNameFromFilePath(filePath: URI): string {
 	const nameFromFile = basename(filePath);
+	_initializeLogger.debug(`getAgentFileNameFromFilePath(filePath=${filePath}): nameFromFile → ${nameFromFile}`);
 	const lowerName = nameFromFile.toLowerCase();
+	_initializeLogger.debug(`getAgentFileNameFromFilePath(filePath=${filePath}): lowerName → ${lowerName}`);
 	const indexOfAgentMd = lowerName.indexOf('.agent.md');
+	_initializeLogger.debug(`getAgentFileNameFromFilePath(filePath=${filePath}): indexOfAgentMd → ${indexOfAgentMd}`);
 	if (indexOfAgentMd > 0) {
+		_initializeLogger.debug(`>>> Entering getAgentFileNameFromFilePath(filePath=${filePath})`);
 		return nameFromFile.substring(0, indexOfAgentMd);
 	}
 	const indexOfChatmodeMd = lowerName.indexOf('.chatmode.md');
 	if (indexOfChatmodeMd > 0) {
+	_initializeLogger.debug(`getAgentFileNameFromFilePath(filePath=${filePath}): indexOfChatmodeMd → ${indexOfChatmodeMd}`);
 		return nameFromFile.substring(0, indexOfChatmodeMd);
 	}
 	return nameFromFile;
@@ -559,6 +624,7 @@ export class CopilotCLISDK implements ICopilotCLISDK {
 		@IAuthenticationService private readonly authentService: IAuthenticationService,
 		@IConfigurationService private readonly configurationService: IConfigurationService,
 	) {
+		_initializeLogger.debug(`>>> Entering constructor(extensionContext=${extensionContext},envService=${envService},logService=${logService},instantiationService=${instantiationService},authentService=${authentService},configurationService=${configurationService})`);
 		this.requestMap = this.extensionContext.workspaceState.get<Record<string, RequestDetails>>(COPILOT_CLI_REQUEST_MAP_KEY, {});
 		this._ensureShimsPromise = this.ensureShims();
 		this._initializeLogger.value.catch((error) => {
@@ -570,6 +636,8 @@ export class CopilotCLISDK implements ICopilotCLISDK {
 	 * @deprecated
 	 */
 	getRequestId(sdkRequestId: string): RequestDetails['details'] | undefined {
+		_initializeLogger.debug(`>>> Entering getRequestId(sdkRequestId=${sdkRequestId})`);
+		_initializeLogger.debug(`<<< Exiting getRequestId(sdkRequestId=${sdkRequestId})`);
 		return this.requestMap[sdkRequestId]?.details;
 	}
 
@@ -597,8 +665,11 @@ export class CopilotCLISDK implements ICopilotCLISDK {
 			// CopilotAgent. This becomes a no-op once the bundled CLI defaults the
 			// spawn backend on for all of Linux.
 			if (process.platform === 'linux') {
+				_initializeLogger.debug('>>> Entering getPackage()');
 				const flags = new Set((process.env['COPILOT_CLI_ENABLED_FEATURE_FLAGS'] ?? '').split(',').map(f => f.trim()).filter(Boolean));
 				flags.add('SHELL_SPAWN_BACKEND');
+				_initializeLogger.debug(`getPackage(): flags → ${flags}`);
+				_initializeLogger.debug('<<< Exiting getPackage()');
 				process.env['COPILOT_CLI_ENABLED_FEATURE_FLAGS'] = [...flags].join(',');
 			}
 
@@ -610,6 +681,7 @@ export class CopilotCLISDK implements ICopilotCLISDK {
 	}
 
 	private async initLogger() {
+		_initializeLogger.debug('>>> Entering initLogger()');
 		const { logger } = await this.getPackage();
 		logger.setLogWriter({
 			outputPath: () => 'na',
@@ -626,6 +698,7 @@ export class CopilotCLISDK implements ICopilotCLISDK {
 						break;
 					default:
 						this.logService.debug(`[CopilotCLI] ${message}`);
+						_initializeLogger.debug('<<< Exiting initLogger()');
 				}
 				return Promise.resolve();
 			}
@@ -635,6 +708,9 @@ export class CopilotCLISDK implements ICopilotCLISDK {
 	protected async ensureShims(): Promise<void> {
 		const successfulPlaceholder = path.join(this.extensionContext.extensionPath, 'node_modules', '@github', 'copilot', 'shims.txt');
 		if (await checkFileExists(successfulPlaceholder)) {
+			_initializeLogger.debug('>>> Entering ensureShims()');
+			_initializeLogger.debug(`<<< Exiting checkFileExists(filePath=${filePath})`);
+			_initializeLogger.debug(`>>> Entering checkFileExists(filePath=${filePath})`);
 			return;
 		}
 		await Promise.all([
@@ -649,12 +725,16 @@ export class CopilotCLISDK implements ICopilotCLISDK {
 		// as the proxy will handle authentication server-side.
 		// matching the auth info set during session creation in copilotcliSessionService.
 		const overrideProxyUrl = this.configurationService.getConfig(ConfigKey.Shared.DebugOverrideProxyUrl);
+		_initializeLogger.debug(`getAuthInfo(): overrideProxyUrl → ${overrideProxyUrl}`);
 
 		if (overrideProxyUrl) {
+			_initializeLogger.debug('>>> Entering getAuthInfo()');
 			// Only respect this from user (global) settings — a malicious workspace
 			// setting could downgrade auth from HMAC to token.
 			const authTypeInspect = this.configurationService.inspectConfig(ConfigKey.Shared.DebugOverrideAuthType);
+			_initializeLogger.debug(`getAuthInfo(): authTypeInspect → ${authTypeInspect}`);
 			const authType = authTypeInspect?.globalValue ?? 'hmac';
+			_initializeLogger.debug(`getAuthInfo(): authType → ${authType}`);
 			this.logService.info(`[CopilotCLISession] Proxy URL configured (authType=${authType}), skipping client-side token validation`);
 			const copilotUser = {
 				endpoints: {
@@ -681,26 +761,34 @@ export class CopilotCLISDK implements ICopilotCLISDK {
 				host: 'https://github.com'
 			};
 		}
+		_initializeLogger.debug(`getAuthInfo(): userInfo → ${userInfo}`);
 		return userInfo;
 	}
 }
 
 
 export function isWelcomeView(workspaceService: IWorkspaceService) {
+	_initializeLogger.debug(`>>> Entering isWelcomeView(workspaceService=${workspaceService})`);
+	_initializeLogger.debug(`<<< Exiting isWelcomeView(workspaceService=${workspaceService})`);
 	return workspaceService.getWorkspaceFolders().length === 0;
 }
 
 async function checkFileExists(filePath: string): Promise<boolean> {
 	try {
 		const stat = await fs.stat(filePath);
+		_initializeLogger.debug(`checkFileExists(filePath=${filePath}): stat → ${stat}`);
 		return stat.isFile();
 	} catch (error) {
+		_initializeLogger.debug(`>>> Entering checkFileExists(filePath=${filePath})`);
+		_initializeLogger.debug(`<<< Exiting checkFileExists(filePath=${filePath})`);
 		return false;
 	}
 }
 
 export function isEnabledForCopilotCLI(customization: { sessionTypes?: readonly string[] }): boolean {
+	_initializeLogger.debug(`>>> Entering isEnabledForCopilotCLI(customization=${customization})`);
 	const sessionTypes = customization.sessionTypes;
+	_initializeLogger.debug(`<<< Exiting isEnabledForCopilotCLI(customization=${customization})`);
 	return sessionTypes === undefined || sessionTypes.includes('copilotcli') || false;
 }
 
@@ -711,6 +799,8 @@ export function isEnabledForCopilotCLI(customization: { sessionTypes?: readonly 
  */
 export function resolveContextTier(contextSize: unknown, modelInfo: CopilotCLIModelInfo | undefined): 'default' | 'long_context' | undefined {
 	if (!modelInfo?.defaultContextMax) {
+		_initializeLogger.debug(`>>> Entering resolveContextTier(contextSize=${contextSize},modelInfo=${modelInfo})`);
+		_initializeLogger.debug(`<<< Exiting resolveContextTier(contextSize=${contextSize},modelInfo=${modelInfo})`);
 		return undefined;
 	}
 	if (typeof contextSize !== 'number') {

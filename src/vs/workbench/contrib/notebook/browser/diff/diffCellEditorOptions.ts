@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -20,6 +21,8 @@ const fixedEditorPadding = {
 };
 
 export function getEditorPadding(lineCount: number) {
+	consoleObservableLogger.debug(`>>> Entering getEditorPadding(lineCount=${lineCount})`);
+	consoleObservableLogger.debug(`<<< Exiting getEditorPadding(lineCount=${lineCount})`);
 	return lineCount === 1 ? fixedEditorPaddingSingleLineCells : fixedEditorPadding;
 }
 

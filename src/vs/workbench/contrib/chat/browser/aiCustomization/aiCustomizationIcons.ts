@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -100,5 +101,6 @@ export function sourceToIcon(source: AICustomizationSource): ThemeIcon {
 		case AICustomizationSources.plugin: return pluginIcon;
 		case AICustomizationSources.builtin: return builtinIcon;
 		default: return instructionsIcon;
+		consoleObservableLogger.debug(`<<< Exiting sourceToIcon(source=${source})`);
 	}
 }

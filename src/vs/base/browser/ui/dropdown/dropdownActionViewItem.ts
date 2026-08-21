@@ -20,6 +20,7 @@ import { AnchorAlignment, IContextViewCloseAnimation } from '../contextview/cont
 import { getBaseLayerHoverDelegate } from '../hover/hoverDelegate2.js';
 import { getDefaultHoverDelegate } from '../hover/hoverDelegateFactory.js';
 import './dropdown.css';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { DropdownMenu, IActionProvider, IDropdownMenuOptions, ILabelRenderer } from './dropdown.js';
 
 export interface IKeybindingProvider {
@@ -75,8 +76,10 @@ export class DropdownMenuActionViewItem extends BaseActionViewItem {
 		this.actionItem = container;
 
 		const labelRenderer: ILabelRenderer = (el: HTMLElement): IDisposable | null => {
+			consoleObservableLogger.debug(`>>> Entering labelRenderer(el=${el})`);
 			this.element = append(el, $('a.action-label'));
 			this.setAriaLabelAttributes(this.element);
+			consoleObservableLogger.debug(`<<< Exiting labelRenderer(el=${el})`);
 			return this.renderLabel(this.element);
 		};
 

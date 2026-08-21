@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -75,6 +76,7 @@ export class ConfigurationResolverExpression<T> implements IConfigurationResolve
 	private newReplacementNotifiers = new Set<(r: Replacement) => void>();
 
 	private constructor(object: T) {
+		consoleObservableLogger.debug(`>>> Entering constructor(object=${object})`);
 		// If the input is a string, wrap it in an object so we can use the same logic
 		if (typeof object === 'string') {
 			this.stringRoot = true;
@@ -82,6 +84,7 @@ export class ConfigurationResolverExpression<T> implements IConfigurationResolve
 			this.root = { value: object } as any;
 		} else {
 			this.stringRoot = false;
+			consoleObservableLogger.debug(`constructor(object=${object}): this.root → ${this.root}`);
 			this.root = structuredClone(object);
 		}
 	}
@@ -93,19 +96,25 @@ export class ConfigurationResolverExpression<T> implements IConfigurationResolve
 	 */
 	public static parse<T>(object: T): ConfigurationResolverExpression<T> {
 		if (object instanceof ConfigurationResolverExpression) {
+			consoleObservableLogger.debug(`>>> Entering parse(object=${object})`);
+			consoleObservableLogger.debug(`<<< Exiting parse(object=${object})`);
 			return object;
 		}
 
 		const expr = new ConfigurationResolverExpression<T>(object);
+		consoleObservableLogger.debug(`parse(object=${object}): expr → ${expr}`);
 		expr.applyPlatformSpecificKeys();
 		expr.parseObject(expr.root);
 		return expr;
 	}
 
 	private applyPlatformSpecificKeys() {
+		consoleObservableLogger.debug('>>> Entering applyPlatformSpecificKeys()');
 		// eslint-disable-next-line local/code-no-any-casts
 		const config = this.root as any; // already cloned by ctor, safe to change
+		consoleObservableLogger.debug(`applyPlatformSpecificKeys(): config → ${config}`);
 		const key = isWindows ? 'windows' : isMacintosh ? 'osx' : isLinux ? 'linux' : undefined;
+		consoleObservableLogger.warn(`applyPlatformSpecificKeys(): key → ${key}`);
 
 		if (key && config && typeof config === 'object' && config.hasOwnProperty(key)) {
 			Object.keys(config[key]).forEach(k => config[k] = config[key][k]);
@@ -114,10 +123,13 @@ export class ConfigurationResolverExpression<T> implements IConfigurationResolve
 		delete config.windows;
 		delete config.osx;
 		delete config.linux;
+		consoleObservableLogger.debug('<<< Exiting applyPlatformSpecificKeys()');
 	}
 
 	private parseVariable(str: string, start: number): { replacement: Replacement; end: number } | undefined {
 		if (str[start] !== '$' || str[start + 1] !== '{') {
+			consoleObservableLogger.debug(`>>> Entering parseVariable(str=${str},start=${start})`);
+			consoleObservableLogger.debug(`<<< Exiting parseVariable(str=${str},start=${start})`);
 			return undefined;
 		}
 
@@ -140,8 +152,11 @@ export class ConfigurationResolverExpression<T> implements IConfigurationResolve
 		}
 
 		const id = str.slice(start, end + 1);
+		consoleObservableLogger.debug(`parseVariable(str=${str},start=${start}): id → ${id}`);
 		const inner = str.substring(start + 2, end);
+		consoleObservableLogger.debug(`parseVariable(str=${str},start=${start}): inner → ${inner}`);
 		const colonIdx = inner.indexOf(':');
+		consoleObservableLogger.debug(`parseVariable(str=${str},start=${start}): colonIdx → ${colonIdx}`);
 		if (colonIdx === -1) {
 			return { replacement: { id, name: inner, inner }, end };
 		}
@@ -159,6 +174,8 @@ export class ConfigurationResolverExpression<T> implements IConfigurationResolve
 
 	private parseObject(obj: any): void {
 		if (typeof obj !== 'object' || obj === null) {
+			consoleObservableLogger.debug(`>>> Entering parseObject(obj=${obj})`);
+			consoleObservableLogger.debug(`<<< Exiting parseObject(obj=${obj})`);
 			return;
 		}
 
@@ -187,12 +204,15 @@ export class ConfigurationResolverExpression<T> implements IConfigurationResolve
 
 	private parseString(object: any, propertyName: string | number, value: string, replaceKeyName?: boolean, replacementPath?: string[]): void {
 		let pos = 0;
+		consoleObservableLogger.debug(`parseString(object=${object},propertyName=${propertyName},value=${value},replaceKeyName=${replaceKeyName},replacementPath=${replacementPath}): pos → ${pos}`);
 		while (pos < value.length) {
+			consoleObservableLogger.debug(`>>> Entering parseString(object=${object},propertyName=${propertyName},value=${value},replaceKeyName=${replaceKeyName},replacementPath=${replacementPath})`);
 			const match = value.indexOf('${', pos);
 			if (match === -1) {
 				break;
 			}
 			const parsed = this.parseVariable(value, match);
+			consoleObservableLogger.debug(`parseString(object=${object},propertyName=${propertyName},value=${value},replaceKeyName=${replaceKeyName},replacementPath=${replacementPath}): parsed → ${parsed}`);
 			if (parsed) {
 				pos = parsed.end + 1;
 				if (replacementPath?.includes(parsed.replacement.id)) {
@@ -200,6 +220,7 @@ export class ConfigurationResolverExpression<T> implements IConfigurationResolve
 				}
 
 				const locations = this.locations.get(parsed.replacement.id) || { locations: [], replacement: parsed.replacement };
+				consoleObservableLogger.debug(`parseString(object=${object},propertyName=${propertyName},value=${value},replaceKeyName=${replaceKeyName},replacementPath=${replacementPath}): locations → ${locations}`);
 				const newLocation: PropertyLocation = { object, propertyName, replaceKeyName };
 				locations.locations.push(newLocation);
 				this.locations.set(parsed.replacement.id, locations);
@@ -211,14 +232,18 @@ export class ConfigurationResolverExpression<T> implements IConfigurationResolve
 				}
 			} else {
 				pos = match + 2;
+				consoleObservableLogger.debug(`<<< Exiting parseString(object=${object},propertyName=${propertyName},value=${value},replaceKeyName=${replaceKeyName},replacementPath=${replacementPath})`);
 			}
 		}
 	}
 
 	public *unresolved(): Iterable<Replacement> {
 		const newReplacements = new Map<string, Replacement>();
+		consoleObservableLogger.debug(`unresolved(): newReplacements → ${newReplacements}`);
+		consoleObservableLogger.debug('>>> Entering unresolved()');
 		const notifier = (replacement: Replacement) => {
 			newReplacements.set(replacement.id, replacement);
+			consoleObservableLogger.debug(`>>> Entering notifier(replacement=${replacement})`);
 		};
 
 		for (const location of this.locations.values()) {
@@ -231,6 +256,7 @@ export class ConfigurationResolverExpression<T> implements IConfigurationResolve
 
 		while (true) {
 			const next = Iterable.first(newReplacements);
+			consoleObservableLogger.debug(`unresolved(): next → ${next}`);
 			if (!next) {
 				break;
 			}
@@ -241,23 +267,29 @@ export class ConfigurationResolverExpression<T> implements IConfigurationResolve
 		}
 
 		this.newReplacementNotifiers.delete(notifier);
+		consoleObservableLogger.debug('<<< Exiting unresolved()');
 	}
 
 	public resolved(): Iterable<[Replacement, IResolvedValue]> {
+		consoleObservableLogger.debug('>>> Entering resolved()');
+		consoleObservableLogger.debug('<<< Exiting resolved()');
 		return Iterable.map(Iterable.filter(this.locations.values(), l => !!l.resolved), l => [l.replacement, l.resolved!]);
 	}
 
 	public resolve(replacement: Replacement, data: string | IResolvedValue): void {
 		if (typeof data !== 'object') {
+			consoleObservableLogger.debug(`>>> Entering resolve(replacement=${replacement},data=${data})`);
 			data = { value: String(data) };
 		}
 
+		consoleObservableLogger.debug(`resolve(replacement=${replacement},data=${data}): data → ${data}`);
 		const location = this.locations.get(replacement.id);
 		if (!location) {
 			return;
 		}
 
 		location.resolved = data;
+		consoleObservableLogger.debug(`resolve(replacement=${replacement},data=${data}): location.resolved → ${location.resolved}`);
 
 		if (data.value !== undefined) {
 			for (const l of location.locations || Iterable.empty()) {
@@ -267,6 +299,7 @@ export class ConfigurationResolverExpression<T> implements IConfigurationResolve
 	}
 
 	private _resolveAtLocation(replacement: Replacement, { replaceKeyName, propertyName, object }: PropertyLocation, data: IResolvedValue, path: string[] = []) {
+		consoleObservableLogger.debug(`>>> Entering _resolveAtLocation(replacement=${replacement},data=${data},path=${path})`);
 		if (data.value === undefined) {
 			return;
 		}
@@ -278,6 +311,7 @@ export class ConfigurationResolverExpression<T> implements IConfigurationResolve
 		if (replaceKeyName && typeof propertyName === 'string') {
 			const value = object[propertyName];
 			const newKey = propertyName.replaceAll(replacement.id, data.value);
+			consoleObservableLogger.debug(`_resolveAtLocation(replacement=${replacement},data=${data},path=${path}): newKey → ${newKey}`);
 			delete object[propertyName];
 			object[newKey] = value;
 			this._renameKeyInLocations(object, propertyName, newKey);
@@ -288,13 +322,16 @@ export class ConfigurationResolverExpression<T> implements IConfigurationResolve
 		}
 
 		path.pop();
+		consoleObservableLogger.debug(`<<< Exiting _resolveAtLocation(replacement=${replacement},data=${data},path=${path})`);
 	}
 
 	private _renameKeyInLocations(obj: object, oldKey: string, newKey: string) {
+		consoleObservableLogger.debug(`>>> Entering _renameKeyInLocations(obj=${obj},oldKey=${oldKey},newKey=${newKey})`);
 		for (const location of this.locations.values()) {
 			for (const loc of location.locations) {
 				if (loc.object === obj && loc.propertyName === oldKey) {
 					loc.propertyName = newKey;
+					consoleObservableLogger.debug(`_renameKeyInLocations(obj=${obj},oldKey=${oldKey},newKey=${newKey}): loc.propertyName → ${loc.propertyName}`);
 				}
 			}
 		}
@@ -303,6 +340,8 @@ export class ConfigurationResolverExpression<T> implements IConfigurationResolve
 	public toObject(): T {
 		// If we wrapped a string, unwrap it
 		if (this.stringRoot) {
+			consoleObservableLogger.debug('>>> Entering toObject()');
+			consoleObservableLogger.debug('<<< Exiting toObject()');
 			// eslint-disable-next-line local/code-no-any-casts
 			return (this.root as any).value as T;
 		}

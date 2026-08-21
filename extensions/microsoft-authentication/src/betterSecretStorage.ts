@@ -31,17 +31,21 @@ export class BetterTokenStorage<T> {
 	 * @param context the vscode Context used to register disposables and retreive the vscode.SecretStorage for this instance of VS Code
 	 */
 	constructor(private keylistKey: string, context: ExtensionContext) {
+		Logger.debug(`>>> Entering constructor(string=${string},context=${context})`);
 		this._secretStorage = context.secrets;
 		context.subscriptions.push(context.secrets.onDidChange((e) => this.handleSecretChange(e)));
 		this.initialize();
+		Logger.debug(`constructor(string=${string},context=${context}): this._secretStorage → ${this._secretStorage}`);
 	}
 
 	private initialize(): void {
 		this._operationInProgress = true;
 		this._tokensPromise = new Promise((resolve, _) => {
+			Logger.debug('>>> Entering initialize()');
 			this._secretStorage.get(this.keylistKey).then(
 				keyListStr => {
 					if (!keyListStr) {
+						Logger.debug(`initialize(): this._operationInProgress → ${this._operationInProgress}`);
 						resolve(new Map());
 						return;
 					}
@@ -71,19 +75,23 @@ export class BetterTokenStorage<T> {
 				err => {
 					Logger.error(err);
 					resolve(new Map());
+			Logger.debug('<<< Exiting initialize()');
 				});
 		});
 		this._operationInProgress = false;
 	}
 
 	async get(key: string): Promise<T | undefined> {
+		Logger.debug(`>>> Entering get(key=${key})`);
 		const tokens = await this.getTokens();
+		Logger.debug(`get(key=${key}): tokens → <redacted>`);
 		return tokens.get(key);
 	}
 
 	async getAll(predicate?: (item: T) => boolean): Promise<T[]> {
 		const tokens = await this.getTokens();
 		const values = new Array<T>();
+		Logger.debug(`getAll(predicate=${predicate}): values → ${values}`);
 		for (const [_, value] of tokens) {
 			if (!predicate || predicate(value)) {
 				values.push(value);
@@ -96,14 +104,19 @@ export class BetterTokenStorage<T> {
 		const tokens = await this.getTokens();
 
 		const isAddition = !tokens.has(key);
+		Logger.debug(`store(key=${key},value=${value}): isAddition → ${isAddition}`);
 		tokens.set(key, value);
 		const valueStr = this.serializeSecret(value);
+		Logger.debug(`store(key=${key},value=${value}): valueStr → ${valueStr}`);
 		this._operationInProgress = true;
 		this._tokensPromise = new Promise((resolve, _) => {
+			Logger.debug(`>>> Entering store(key=${key},value=${value})`);
 			const promises = [this._secretStorage.store(key, valueStr)];
 
+			Logger.debug(`store(key=${key},value=${value}): promises → ${promises}`);
 			// if we are adding a secret we need to update the keylist too
 			if (isAddition) {
+				Logger.debug(`store(key=${key},value=${value}): this._operationInProgress → ${this._operationInProgress}`);
 				promises.push(this.updateKeyList(tokens));
 			}
 
@@ -114,6 +127,7 @@ export class BetterTokenStorage<T> {
 					}
 				});
 				resolve(tokens);
+			Logger.debug(`<<< Exiting store(key=${key},value=${value})`);
 			});
 		});
 		this._operationInProgress = false;
@@ -122,12 +136,15 @@ export class BetterTokenStorage<T> {
 	async delete(key: string): Promise<void> {
 		const tokens = await this.getTokens();
 		if (!tokens.has(key)) {
+			Logger.debug(`>>> Entering delete(key=${key})`);
+			Logger.debug(`<<< Exiting delete(key=${key})`);
 			return;
 		}
 		tokens.delete(key);
 
 		this._operationInProgress = true;
 		this._tokensPromise = new Promise((resolve, _) => {
+			Logger.debug(`delete(key=${key}): this._operationInProgress → ${this._operationInProgress}`);
 			Promise.allSettled([
 				this._secretStorage.delete(key),
 				this.updateKeyList(tokens)
@@ -175,10 +192,12 @@ export class BetterTokenStorage<T> {
 	// This is the one way to get tokens to ensure all other operations that
 	// came before you have been processed.
 	private async getTokens(): Promise<Map<string, T>> {
+		Logger.debug('>>> Entering getTokens()');
 		let tokens;
 		do {
 			tokens = await this._tokensPromise;
 		} while (this._operationInProgress);
+		Logger.debug('<<< Exiting getTokens()');
 		return tokens;
 	}
 
@@ -192,6 +211,7 @@ export class BetterTokenStorage<T> {
 	// * Updated in this window
 	// * Deleted in this window
 	private async handleSecretChange(e: SecretStorageChangeEvent) {
+		Logger.debug(`>>> Entering handleSecretChange(e=${e})`);
 		const key = e.key;
 
 		// The KeyList is only a list of keys to aid initial start up of VS Code to know which
@@ -203,6 +223,7 @@ export class BetterTokenStorage<T> {
 
 		this._operationInProgress = true;
 		this._tokensPromise = new Promise((resolve, _) => {
+			Logger.debug(`handleSecretChange(e=${e}): this._operationInProgress → ${this._operationInProgress}`);
 			this._secretStorage.get(key).then(
 				storageSecretStr => {
 					if (!storageSecretStr) {
@@ -244,5 +265,6 @@ export class BetterTokenStorage<T> {
 				}).then(resolve);
 		});
 		this._operationInProgress = false;
+		Logger.debug(`<<< Exiting handleSecretChange(e=${e})`);
 	}
 }

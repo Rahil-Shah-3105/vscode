@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -37,14 +38,18 @@ class DebugSessionContextPick implements IChatContextPickerItem {
 	) { }
 
 	isEnabled(): boolean {
+		consoleObservableLogger.debug('>>> Entering isEnabled()');
 		// Only enabled when there's a focused session that is stopped (paused)
 		const viewModel = this.debugService.getViewModel();
+		consoleObservableLogger.debug(`isEnabled(): viewModel → ${viewModel}`);
 		const focusedSession = viewModel.focusedSession;
+		consoleObservableLogger.debug('<<< Exiting isEnabled()');
 		return !!focusedSession && focusedSession.state === State.Stopped;
 	}
 
 	asPicker(_widget: IChatWidget): IChatContextPicker {
 		const store = new DisposableStore();
+		consoleObservableLogger.debug(`asPicker(_widget=${_widget}): store → ${store}`);
 		const mode: ISettableObservable<PickerMode> = observableValue('debugPicker.mode', PickerMode.Main);
 		const query: ISettableObservable<string> = observableValue('debugPicker.query', '');
 
@@ -53,14 +58,19 @@ class DebugSessionContextPick implements IChatContextPickerItem {
 		return {
 			placeholder: localize('selectDebugData', 'Select debug data to attach'),
 			picks: (_queryObs: IObservable<string>, token: CancellationToken) => {
+				consoleObservableLogger.debug(`>>> Entering asPicker(_widget=${_widget})`);
 				// Connect the external query observable to our internal one
 				store.add(autorun(reader => {
 					query.set(_queryObs.read(reader), undefined);
 				}));
 
 				const cts = new CancellationTokenSource(token);
+				consoleObservableLogger.debug(`asPicker(_widget=${_widget}): cts → ${cts}`);
 				store.add(toDisposable(() => cts.dispose(true)));
 
+				consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor},context=${context})`);
+				consoleObservableLogger.debug(`<<< Exiting asPicker(_widget=${_widget})`);
+				consoleObservableLogger.debug(`<<< Exiting run(accessor=${accessor},context=${context})`);
 				return picksObservable;
 			},
 			goBack: () => {
@@ -80,13 +90,17 @@ class DebugSessionContextPick implements IChatContextPickerItem {
 		store: DisposableStore
 	): IObservable<{ busy: boolean; picks: ChatContextPick[] }> {
 		const debouncedQuery = debouncedObservable(query, 300);
+		consoleObservableLogger.debug(`createPicksObservable(mode=${mode},query=${query},store=${store}): debouncedQuery → ${debouncedQuery}`);
 
+		consoleObservableLogger.debug(`>>> Entering createPicksObservable(mode=${mode},query=${query},store=${store})`);
 		return derived(reader => {
 			const currentMode = mode.read(reader);
 
 			if (currentMode === PickerMode.Expression) {
+				consoleObservableLogger.debug(`createPicksObservable(mode=${mode},query=${query},store=${store}): currentMode → ${currentMode}`);
 				return this.getExpressionPicks(debouncedQuery, store);
 			} else {
+				consoleObservableLogger.debug(`<<< Exiting createPicksObservable(mode=${mode},query=${query},store=${store})`);
 				return this.getMainPicks(mode);
 			}
 		}).flatten();
@@ -94,12 +108,14 @@ class DebugSessionContextPick implements IChatContextPickerItem {
 
 	private getMainPicks(mode: ISettableObservable<PickerMode>): IObservable<{ busy: boolean; picks: ChatContextPick[] }> {
 		// Return an observable that resolves to the main picks
+		consoleObservableLogger.debug(`>>> Entering getMainPicks(mode=${mode})`);
 		const promise = derived(_reader => {
 			return new ObservablePromise(this.buildMainPicks(mode));
 		});
 
 		return promise.map((value, reader) => {
 			const result = value.promiseResult.read(reader);
+			consoleObservableLogger.debug(`<<< Exiting getMainPicks(mode=${mode})`);
 			return { picks: result?.data || [], busy: result === undefined };
 		});
 	}
@@ -107,10 +123,14 @@ class DebugSessionContextPick implements IChatContextPickerItem {
 	private async buildMainPicks(mode: ISettableObservable<PickerMode>): Promise<ChatContextPick[]> {
 		const picks: ChatContextPick[] = [];
 		const viewModel = this.debugService.getViewModel();
+		consoleObservableLogger.debug(`buildMainPicks(mode=${mode}): viewModel → ${viewModel}`);
 		const stackFrame = viewModel.focusedStackFrame;
 		const session = viewModel.focusedSession;
 
 		if (!session || !stackFrame) {
+			consoleObservableLogger.debug(`>>> Entering buildMainPicks(mode=${mode})`);
+			consoleObservableLogger.error(`Exception in buildMainPicks(mode=${mode}): (no error binding)`);
+			consoleObservableLogger.debug(`<<< Exiting buildMainPicks(mode=${mode})`);
 			return picks;
 		}
 
@@ -127,6 +147,7 @@ class DebugSessionContextPick implements IChatContextPickerItem {
 
 		// Add watch expressions section
 		const watches = this.debugService.getModel().getWatchExpressions();
+		consoleObservableLogger.debug(`buildMainPicks(mode=${mode}): watches → ${watches}`);
 		if (watches.length > 0) {
 			picks.push({ type: 'separator', label: localize('watchExpressions', 'Watch Expressions') });
 			for (const watch of watches) {
@@ -156,6 +177,7 @@ class DebugSessionContextPick implements IChatContextPickerItem {
 			picks.push({ type: 'separator', label: scope.name });
 			try {
 				const variables = await scope.getChildren();
+				consoleObservableLogger.debug(`buildMainPicks(mode=${mode}): variables → ${variables}`);
 				if (variables.length > 1) {
 					picks.push({
 						label: localize('allVariablesInScope', 'All variables in {0}', scope.name),
@@ -184,20 +206,25 @@ class DebugSessionContextPick implements IChatContextPickerItem {
 		_store: DisposableStore
 	): IObservable<{ busy: boolean; picks: ChatContextPick[] }> {
 		const promise = derived((reader) => {
+			consoleObservableLogger.debug(`>>> Entering getExpressionPicks(query=${query},_store=${_store})`);
 			const queryValue = query.read(reader);
 			const cts = new CancellationTokenSource();
+			consoleObservableLogger.debug(`getExpressionPicks(query=${query},_store=${_store}): queryValue → ${queryValue}`);
+			consoleObservableLogger.debug(`getExpressionPicks(query=${query},_store=${_store}): cts → ${cts}`);
 			reader.store.add(toDisposable(() => cts.dispose(true)));
 			return new ObservablePromise(this.evaluateExpression(queryValue, cts.token));
 		});
 
 		return promise.map((value, r) => {
 			const result = value.promiseResult.read(r);
+			consoleObservableLogger.debug(`getExpressionPicks(query=${query},_store=${_store}): result → ${result}`);
 			return { picks: result?.data || [], busy: result === undefined };
 		});
 	}
 
 	private async evaluateExpression(expression: string, token: CancellationToken): Promise<ChatContextPick[]> {
 		if (!expression.trim()) {
+			consoleObservableLogger.debug(`<<< Exiting createDebugAttachments(stackFrame=${stackFrame},variableEntry=${variableEntry})`);
 			return [{
 				label: localize('typeExpression', 'Type an expression to evaluate...'),
 				disabled: true,
@@ -244,12 +271,16 @@ class DebugSessionContextPick implements IChatContextPickerItem {
 					}),
 				}];
 			} else {
+				consoleObservableLogger.debug(`>>> Entering formatExpressionResult(value=${value},type=${type})`);
+				consoleObservableLogger.debug(`<<< Exiting formatExpressionResult(value=${value},type=${type})`);
 				return [{
 					label: expression,
 					description: localize('noResult', 'No result'),
 					disabled: true,
 					asAttachment: () => 'noop',
 				}];
+				consoleObservableLogger.debug(`>>> Entering createDebugAttachments(stackFrame=${stackFrame},variableEntry=${variableEntry})`);
+				consoleObservableLogger.debug(`<<< Exiting createDebugAttachments(stackFrame=${stackFrame},variableEntry=${variableEntry})`);
 			}
 		} catch (err) {
 			return [{
@@ -263,6 +294,8 @@ class DebugSessionContextPick implements IChatContextPickerItem {
 }
 
 function createDebugVariableEntry(expression: IExpression): IDebugVariableEntry {
+	consoleObservableLogger.debug(`>>> Entering createDebugVariableEntry(expression=${expression})`);
+	consoleObservableLogger.debug(`<<< Exiting createDebugVariableEntry(expression=${expression})`);
 	return {
 		kind: 'debugVariable',
 		id: `debug-variable:${expression.getId()}`,
@@ -279,7 +312,10 @@ function createDebugVariableEntry(expression: IExpression): IDebugVariableEntry 
 function createPausedLocationEntry(stackFrame: IStackFrame): IChatRequestFileEntry {
 	const uri = stackFrame.source.uri;
 	let range = Range.lift(stackFrame.range);
+	consoleObservableLogger.debug(`createPausedLocationEntry(stackFrame=${stackFrame}): range → ${range}`);
 	if (range.isEmpty()) {
+		consoleObservableLogger.debug(`>>> Entering createPausedLocationEntry(stackFrame=${stackFrame})`);
+		consoleObservableLogger.debug(`<<< Exiting createPausedLocationEntry(stackFrame=${stackFrame})`);
 		range = range.setEndPosition(range.startLineNumber + 1, 1);
 	}
 
@@ -293,6 +329,8 @@ function createPausedLocationEntry(stackFrame: IStackFrame): IChatRequestFileEnt
 }
 
 function createDebugAttachments(stackFrame: IStackFrame, variableEntry: IDebugVariableEntry): IChatRequestVariableEntry[] {
+	consoleObservableLogger.debug(`>>> Entering createDebugAttachments(stackFrame=${stackFrame},variableEntry=${variableEntry})`);
+	consoleObservableLogger.debug(`<<< Exiting createDebugAttachments(stackFrame=${stackFrame},variableEntry=${variableEntry})`);
 	return [
 		createPausedLocationEntry(stackFrame),
 		variableEntry,
@@ -300,7 +338,9 @@ function createDebugAttachments(stackFrame: IStackFrame, variableEntry: IDebugVa
 }
 
 function createScopeEntry(scope: IScope, variables: IExpression[]): IDebugVariableEntry {
+	consoleObservableLogger.debug(`>>> Entering createScopeEntry(scope=${scope},variables=${variables})`);
 	const variablesSummary = variables.map(v => `${v.name}: ${v.value}`).join('\n');
+	consoleObservableLogger.debug(`<<< Exiting createScopeEntry(scope=${scope},variables=${variables})`);
 	return {
 		kind: 'debugVariable',
 		id: `debug-scope:${scope.name}`,
@@ -318,6 +358,8 @@ function formatVariableDescription(expression: IExpression): string {
 	const value = expression.value;
 	const type = expression.type;
 	if (type && value) {
+		consoleObservableLogger.debug(`>>> Entering formatVariableDescription(expression=${expression})`);
+	consoleObservableLogger.debug(`<<< Exiting formatVariableDescription(expression=${expression})`);
 		return `${type}: ${value}`;
 	}
 	return value || type || '';
@@ -332,7 +374,10 @@ function formatExpressionResult(value: string, type?: string): string {
 
 function formatModelDescription(name: string, value: string, type?: string): string {
 	let description = `Debug variable "${name}"`;
+	consoleObservableLogger.debug(`formatModelDescription(name=${name},value=${value},type=${type}): description → ${description}`);
 	if (type) {
+		consoleObservableLogger.debug(`>>> Entering formatModelDescription(name=${name},value=${value},type=${type})`);
+		consoleObservableLogger.debug(`<<< Exiting formatModelDescription(name=${name},value=${value},type=${type})`);
 		description += ` of type ${type}`;
 	}
 	description += ` with value: ${value}`;
@@ -347,6 +392,7 @@ export class DebugChatContextContribution extends Disposable implements IWorkben
 		@IInstantiationService instantiationService: IInstantiationService,
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(contextPickService=${contextPickService},instantiationService=${instantiationService})`);
 		this._register(contextPickService.registerChatContextItem(instantiationService.createInstance(DebugSessionContextPick)));
 	}
 }
@@ -417,6 +463,10 @@ registerAction2(class extends Action2 {
 			widget.attachmentModel.addContext(createPausedLocationEntry(stackFrame));
 		}
 		widget.attachmentModel.addContext(createDebugVariableEntry(context));
+		consoleObservableLogger.debug(`run(accessor=${accessor},context=${context}): chatWidgetService → ${chatWidgetService}`);
+		consoleObservableLogger.debug(`run(accessor=${accessor},context=${context}): debugService → ${debugService}`);
+		consoleObservableLogger.debug(`run(accessor=${accessor},context=${context}): widget → ${widget}`);
+		consoleObservableLogger.debug(`run(accessor=${accessor},context=${context}): stackFrame → ${stackFrame}`);
 	}
 });
 
@@ -475,12 +525,16 @@ interface IVariablesContext {
 }
 
 function isVariablesContext(context: unknown): context is IVariablesContext {
+	consoleObservableLogger.debug(`>>> Entering isVariablesContext(context=${context})`);
+	consoleObservableLogger.debug(`<<< Exiting isVariablesContext(context=${context})`);
 	return typeof context === 'object' && context !== null && 'variable' in context && 'sessionId' in context;
 }
 
 function createDebugVariableEntryFromContext(context: unknown): IDebugVariableEntry | undefined {
 	// The context can be either a Variable directly, or an IVariablesContext object
 	if (context instanceof Variable) {
+		consoleObservableLogger.debug(`>>> Entering createDebugVariableEntryFromContext(context=${context})`);
+		consoleObservableLogger.debug(`<<< Exiting createDebugVariableEntryFromContext(context=${context})`);
 		return createDebugVariableEntry(context);
 	}
 

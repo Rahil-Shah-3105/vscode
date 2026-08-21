@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -39,11 +40,16 @@ const intlFileNameCollatorNumericCaseInsensitive: Lazy<{ collator: Intl.Collator
 /** Compares filenames without distinguishing the name from the extension. Disambiguates by unicode comparison. */
 export function compareFileNames(one: string | null, other: string | null, caseSensitive = false): number {
 	const a = one || '';
+	consoleObservableLogger.debug(`compareFileNames(one=${one},other=${other},caseSensitive=${caseSensitive}): a → ${a}`);
 	const b = other || '';
+	consoleObservableLogger.debug(`compareFileNames(one=${one},other=${other},caseSensitive=${caseSensitive}): b → ${b}`);
 	const result = intlFileNameCollatorBaseNumeric.value.collator.compare(a, b);
+	consoleObservableLogger.debug(`compareFileNames(one=${one},other=${other},caseSensitive=${caseSensitive}): result → ${result}`);
 
 	// Using the numeric option will make compare(`foo1`, `foo01`) === 0. Disambiguate.
 	if (intlFileNameCollatorBaseNumeric.value.collatorIsNumeric && result === 0 && a !== b) {
+		consoleObservableLogger.debug(`>>> Entering compareFileNames(one=${one},other=${other},caseSensitive=${caseSensitive})`);
+	consoleObservableLogger.debug(`<<< Exiting compareFileNames(one=${one},other=${other},caseSensitive=${caseSensitive})`);
 		return a < b ? -1 : 1;
 	}
 
@@ -52,37 +58,53 @@ export function compareFileNames(one: string | null, other: string | null, caseS
 
 /** Compares full filenames without grouping by case. */
 export function compareFileNamesDefault(one: string | null, other: string | null): number {
+	consoleObservableLogger.debug(`>>> Entering compareFileNamesDefault(one=${one},other=${other})`);
 	const collatorNumeric = intlFileNameCollatorNumeric.value.collator;
 	one = one || '';
 	other = other || '';
+	consoleObservableLogger.debug(`compareFileNamesDefault(one=${one},other=${other}): one → ${one}`);
+	consoleObservableLogger.debug(`compareFileNamesDefault(one=${one},other=${other}): other → ${other}`);
 
+	consoleObservableLogger.debug(`<<< Exiting compareFileNamesDefault(one=${one},other=${other})`);
 	return compareAndDisambiguateByLength(collatorNumeric, one, other);
 }
 
 /** Compares full filenames grouping uppercase names before lowercase. */
 export function compareFileNamesUpper(one: string | null, other: string | null) {
+	consoleObservableLogger.debug(`>>> Entering compareFileNamesUpper(one=${one},other=${other})`);
 	const collatorNumeric = intlFileNameCollatorNumeric.value.collator;
 	one = one || '';
 	other = other || '';
+	consoleObservableLogger.debug(`compareFileNamesUpper(one=${one},other=${other}): one → ${one}`);
+	consoleObservableLogger.debug(`compareFileNamesUpper(one=${one},other=${other}): other → ${other}`);
 
+	consoleObservableLogger.debug(`<<< Exiting compareFileNamesUpper(one=${one},other=${other})`);
 	return compareCaseUpperFirst(one, other) || compareAndDisambiguateByLength(collatorNumeric, one, other);
 }
 
 /** Compares full filenames grouping lowercase names before uppercase. */
 export function compareFileNamesLower(one: string | null, other: string | null) {
+	consoleObservableLogger.debug(`>>> Entering compareFileNamesLower(one=${one},other=${other})`);
 	const collatorNumeric = intlFileNameCollatorNumeric.value.collator;
 	one = one || '';
 	other = other || '';
+	consoleObservableLogger.debug(`compareFileNamesLower(one=${one},other=${other}): one → ${one}`);
+	consoleObservableLogger.debug(`compareFileNamesLower(one=${one},other=${other}): other → ${other}`);
 
+	consoleObservableLogger.debug(`<<< Exiting compareFileNamesLower(one=${one},other=${other})`);
 	return compareCaseLowerFirst(one, other) || compareAndDisambiguateByLength(collatorNumeric, one, other);
 }
 
 /** Compares full filenames by unicode value. */
 export function compareFileNamesUnicode(one: string | null, other: string | null) {
+	consoleObservableLogger.debug(`>>> Entering compareFileNamesUnicode(one=${one},other=${other})`);
 	one = one || '';
 	other = other || '';
+	consoleObservableLogger.debug(`compareFileNamesUnicode(one=${one},other=${other}): one → ${one}`);
+	consoleObservableLogger.debug(`compareFileNamesUnicode(one=${one},other=${other}): other → ${other}`);
 
 	if (one === other) {
+	consoleObservableLogger.debug(`<<< Exiting compareFileNamesUnicode(one=${one},other=${other})`);
 		return 0;
 	}
 
@@ -95,8 +117,10 @@ export function compareFileExtensions(one: string | null, other: string | null):
 	const [otherName, otherExtension] = extractNameAndExtension(other);
 
 	let result = intlFileNameCollatorBaseNumeric.value.collator.compare(oneExtension, otherExtension);
+	consoleObservableLogger.debug(`compareFileExtensions(one=${one},other=${other}): result → ${result}`);
 
 	if (result === 0) {
+		consoleObservableLogger.debug(`>>> Entering compareFileExtensions(one=${one},other=${other})`);
 		// Using the numeric option will  make compare(`foo1`, `foo01`) === 0. Disambiguate.
 		if (intlFileNameCollatorBaseNumeric.value.collatorIsNumeric && oneExtension !== otherExtension) {
 			return oneExtension < otherExtension ? -1 : 1;
@@ -107,6 +131,7 @@ export function compareFileExtensions(one: string | null, other: string | null):
 
 		if (intlFileNameCollatorBaseNumeric.value.collatorIsNumeric && result === 0 && oneName !== otherName) {
 			return oneName < otherName ? -1 : 1;
+		consoleObservableLogger.debug(`<<< Exiting compareFileExtensions(one=${one},other=${other})`);
 		}
 	}
 
@@ -115,26 +140,38 @@ export function compareFileExtensions(one: string | null, other: string | null):
 
 /** Compares filenames by extension, then by full filename. Mixes uppercase and lowercase names together. */
 export function compareFileExtensionsDefault(one: string | null, other: string | null): number {
+	consoleObservableLogger.debug(`>>> Entering compareFileExtensionsDefault(one=${one},other=${other})`);
 	one = one || '';
 	other = other || '';
+	consoleObservableLogger.debug(`compareFileExtensionsDefault(one=${one},other=${other}): one → ${one}`);
+	consoleObservableLogger.debug(`compareFileExtensionsDefault(one=${one},other=${other}): other → ${other}`);
 	const oneExtension = extractExtension(one);
 	const otherExtension = extractExtension(other);
+	consoleObservableLogger.debug(`compareFileExtensionsDefault(one=${one},other=${other}): oneExtension → ${oneExtension}`);
+	consoleObservableLogger.debug(`compareFileExtensionsDefault(one=${one},other=${other}): otherExtension → ${otherExtension}`);
 	const collatorNumeric = intlFileNameCollatorNumeric.value.collator;
 	const collatorNumericCaseInsensitive = intlFileNameCollatorNumericCaseInsensitive.value.collator;
 
+	consoleObservableLogger.debug(`<<< Exiting compareFileExtensionsDefault(one=${one},other=${other})`);
 	return compareAndDisambiguateByLength(collatorNumericCaseInsensitive, oneExtension, otherExtension) ||
 		compareAndDisambiguateByLength(collatorNumeric, one, other);
 }
 
 /** Compares filenames by extension, then case, then full filename. Groups uppercase names before lowercase. */
 export function compareFileExtensionsUpper(one: string | null, other: string | null): number {
+	consoleObservableLogger.debug(`>>> Entering compareFileExtensionsUpper(one=${one},other=${other})`);
 	one = one || '';
 	other = other || '';
+	consoleObservableLogger.debug(`compareFileExtensionsUpper(one=${one},other=${other}): one → ${one}`);
+	consoleObservableLogger.debug(`compareFileExtensionsUpper(one=${one},other=${other}): other → ${other}`);
 	const oneExtension = extractExtension(one);
 	const otherExtension = extractExtension(other);
+	consoleObservableLogger.debug(`compareFileExtensionsUpper(one=${one},other=${other}): oneExtension → ${oneExtension}`);
+	consoleObservableLogger.debug(`compareFileExtensionsUpper(one=${one},other=${other}): otherExtension → ${otherExtension}`);
 	const collatorNumeric = intlFileNameCollatorNumeric.value.collator;
 	const collatorNumericCaseInsensitive = intlFileNameCollatorNumericCaseInsensitive.value.collator;
 
+	consoleObservableLogger.debug(`<<< Exiting compareFileExtensionsUpper(one=${one},other=${other})`);
 	return compareAndDisambiguateByLength(collatorNumericCaseInsensitive, oneExtension, otherExtension) ||
 		compareCaseUpperFirst(one, other) ||
 		compareAndDisambiguateByLength(collatorNumeric, one, other);
@@ -142,13 +179,19 @@ export function compareFileExtensionsUpper(one: string | null, other: string | n
 
 /** Compares filenames by extension, then case, then full filename. Groups lowercase names before uppercase. */
 export function compareFileExtensionsLower(one: string | null, other: string | null): number {
+	consoleObservableLogger.debug(`>>> Entering compareFileExtensionsLower(one=${one},other=${other})`);
 	one = one || '';
 	other = other || '';
+	consoleObservableLogger.debug(`compareFileExtensionsLower(one=${one},other=${other}): one → ${one}`);
+	consoleObservableLogger.debug(`compareFileExtensionsLower(one=${one},other=${other}): other → ${other}`);
 	const oneExtension = extractExtension(one);
 	const otherExtension = extractExtension(other);
+	consoleObservableLogger.debug(`compareFileExtensionsLower(one=${one},other=${other}): oneExtension → ${oneExtension}`);
+	consoleObservableLogger.debug(`compareFileExtensionsLower(one=${one},other=${other}): otherExtension → ${otherExtension}`);
 	const collatorNumeric = intlFileNameCollatorNumeric.value.collator;
 	const collatorNumericCaseInsensitive = intlFileNameCollatorNumericCaseInsensitive.value.collator;
 
+	consoleObservableLogger.debug(`<<< Exiting compareFileExtensionsLower(one=${one},other=${other})`);
 	return compareAndDisambiguateByLength(collatorNumericCaseInsensitive, oneExtension, otherExtension) ||
 		compareCaseLowerFirst(one, other) ||
 		compareAndDisambiguateByLength(collatorNumeric, one, other);
@@ -156,10 +199,15 @@ export function compareFileExtensionsLower(one: string | null, other: string | n
 
 /** Compares filenames by case-insensitive extension unicode value, then by full filename unicode value. */
 export function compareFileExtensionsUnicode(one: string | null, other: string | null) {
+	consoleObservableLogger.debug(`>>> Entering compareFileExtensionsUnicode(one=${one},other=${other})`);
 	one = one || '';
 	other = other || '';
+	consoleObservableLogger.debug(`compareFileExtensionsUnicode(one=${one},other=${other}): one → ${one}`);
+	consoleObservableLogger.debug(`compareFileExtensionsUnicode(one=${one},other=${other}): other → ${other}`);
 	const oneExtension = extractExtension(one).toLowerCase();
 	const otherExtension = extractExtension(other).toLowerCase();
+	consoleObservableLogger.debug(`compareFileExtensionsUnicode(one=${one},other=${other}): oneExtension → ${oneExtension}`);
+	consoleObservableLogger.debug(`compareFileExtensionsUnicode(one=${one},other=${other}): otherExtension → ${otherExtension}`);
 
 	// Check for extension differences
 	if (oneExtension !== otherExtension) {
@@ -168,6 +216,7 @@ export function compareFileExtensionsUnicode(one: string | null, other: string |
 
 	// Check for full filename differences.
 	if (one !== other) {
+	consoleObservableLogger.debug(`<<< Exiting compareFileExtensionsUnicode(one=${one},other=${other})`);
 		return one < other ? -1 : 1;
 	}
 
@@ -179,12 +228,15 @@ const FileNameMatch = /^(.*?)(\.([^.]*))?$/;
 /** Extracts the name and extension from a full filename, with optional special handling for dotfiles */
 function extractNameAndExtension(str?: string | null, dotfilesAsNames = false): [string, string] {
 	const match = str ? FileNameMatch.exec(str) as Array<string> : ([] as Array<string>);
+	consoleObservableLogger.debug(`extractNameAndExtension(str=${str},dotfilesAsNames=${dotfilesAsNames}): match → ${match}`);
 
 	let result: [string, string] = [(match && match[1]) || '', (match && match[3]) || ''];
 
 	// if the dotfilesAsNames option is selected, treat an empty filename with an extension
 	// or a filename that starts with a dot, as a dotfile name
 	if (dotfilesAsNames && (!result[0] && result[1] || result[0] && result[0].charAt(0) === '.')) {
+		consoleObservableLogger.debug(`>>> Entering extractNameAndExtension(str=${str},dotfilesAsNames=${dotfilesAsNames})`);
+		consoleObservableLogger.debug(`<<< Exiting extractNameAndExtension(str=${str},dotfilesAsNames=${dotfilesAsNames})`);
 		result = [result[0] + '.' + result[1], ''];
 	}
 
@@ -193,14 +245,19 @@ function extractNameAndExtension(str?: string | null, dotfilesAsNames = false): 
 
 /** Extracts the extension from a full filename. Treats dotfiles as names, not extensions. */
 function extractExtension(str?: string | null): string {
+	consoleObservableLogger.debug(`>>> Entering extractExtension(str=${str})`);
 	const match = str ? FileNameMatch.exec(str) as Array<string> : ([] as Array<string>);
+	consoleObservableLogger.debug(`extractExtension(str=${str}): match → ${match}`);
 
+	consoleObservableLogger.debug(`<<< Exiting extractExtension(str=${str})`);
 	return (match && match[1] && match[1].charAt(0) !== '.' && match[3]) || '';
 }
 
 function compareAndDisambiguateByLength(collator: Intl.Collator, one: string, other: string) {
+	consoleObservableLogger.debug(`>>> Entering compareAndDisambiguateByLength(collator=${collator},one=${one},other=${other})`);
 	// Check for differences
 	const result = collator.compare(one, other);
+	consoleObservableLogger.debug(`compareAndDisambiguateByLength(collator=${collator},one=${one},other=${other}): result → ${result}`);
 	if (result !== 0) {
 		return result;
 	}
@@ -208,6 +265,7 @@ function compareAndDisambiguateByLength(collator: Intl.Collator, one: string, ot
 	// In a numeric comparison, `foo1` and `foo01` will compare as equivalent.
 	// Disambiguate by sorting the shorter string first.
 	if (one.length !== other.length) {
+	consoleObservableLogger.debug(`<<< Exiting compareAndDisambiguateByLength(collator=${collator},one=${one},other=${other})`);
 		return one.length < other.length ? -1 : 1;
 	}
 
@@ -216,15 +274,21 @@ function compareAndDisambiguateByLength(collator: Intl.Collator, one: string, ot
 
 /** @returns `true` if the string is starts with a lowercase letter. Otherwise, `false`. */
 function startsWithLower(string: string) {
+	consoleObservableLogger.debug(`>>> Entering startsWithLower(string=${string})`);
 	const character = string.charAt(0);
 
+	consoleObservableLogger.debug(`startsWithLower(string=${string}): character → ${character}`);
+	consoleObservableLogger.debug(`<<< Exiting startsWithLower(string=${string})`);
 	return (character.toLocaleUpperCase() !== character) ? true : false;
 }
 
 /** @returns `true` if the string starts with an uppercase letter. Otherwise, `false`. */
 function startsWithUpper(string: string) {
+	consoleObservableLogger.debug(`>>> Entering startsWithUpper(string=${string})`);
 	const character = string.charAt(0);
 
+	consoleObservableLogger.debug(`startsWithUpper(string=${string}): character → ${character}`);
+	consoleObservableLogger.debug(`<<< Exiting startsWithUpper(string=${string})`);
 	return (character.toLocaleLowerCase() !== character) ? true : false;
 }
 
@@ -240,6 +304,8 @@ function startsWithUpper(string: string) {
  */
 function compareCaseLowerFirst(one: string, other: string): number {
 	if (startsWithLower(one) && startsWithUpper(other)) {
+		consoleObservableLogger.debug(`>>> Entering compareCaseLowerFirst(one=${one},other=${other})`);
+	consoleObservableLogger.debug(`<<< Exiting compareCaseLowerFirst(one=${one},other=${other})`);
 		return -1;
 	}
 	return (startsWithUpper(one) && startsWithLower(other)) ? 1 : 0;
@@ -257,6 +323,8 @@ function compareCaseLowerFirst(one: string, other: string): number {
  */
 function compareCaseUpperFirst(one: string, other: string): number {
 	if (startsWithUpper(one) && startsWithLower(other)) {
+		consoleObservableLogger.debug(`>>> Entering compareCaseUpperFirst(one=${one},other=${other})`);
+	consoleObservableLogger.debug(`<<< Exiting compareCaseUpperFirst(one=${one},other=${other})`);
 		return -1;
 	}
 	return (startsWithLower(one) && startsWithUpper(other)) ? 1 : 0;
@@ -264,10 +332,14 @@ function compareCaseUpperFirst(one: string, other: string): number {
 
 function comparePathComponents(one: string, other: string, caseSensitive = false): number {
 	if (!caseSensitive) {
+		consoleObservableLogger.debug(`>>> Entering comparePathComponents(one=${one},other=${other},caseSensitive=${caseSensitive})`);
 		one = one && one.toLowerCase();
 		other = other && other.toLowerCase();
+		consoleObservableLogger.debug(`<<< Exiting comparePathComponents(one=${one},other=${other},caseSensitive=${caseSensitive})`);
+		consoleObservableLogger.debug(`comparePathComponents(one=${one},other=${other},caseSensitive=${caseSensitive}): one → ${one}`);
 	}
 
+	consoleObservableLogger.debug(`comparePathComponents(one=${one},other=${other},caseSensitive=${caseSensitive}): other → ${other}`);
 	if (one === other) {
 		return 0;
 	}
@@ -277,13 +349,16 @@ function comparePathComponents(one: string, other: string, caseSensitive = false
 
 export function comparePaths(one: string, other: string, caseSensitive = false): number {
 	const oneParts = one.split(sep);
+	consoleObservableLogger.debug(`comparePaths(one=${one},other=${other},caseSensitive=${caseSensitive}): oneParts → ${oneParts}`);
 	const otherParts = other.split(sep);
+	consoleObservableLogger.debug(`comparePaths(one=${one},other=${other},caseSensitive=${caseSensitive}): otherParts → ${otherParts}`);
 
 	const lastOne = oneParts.length - 1;
 	const lastOther = otherParts.length - 1;
 	let endOne: boolean, endOther: boolean;
 
 	for (let i = 0; ; i++) {
+		consoleObservableLogger.debug(`>>> Entering comparePaths(one=${one},other=${other},caseSensitive=${caseSensitive})`);
 		endOne = lastOne === i;
 		endOther = lastOther === i;
 
@@ -296,8 +371,10 @@ export function comparePaths(one: string, other: string, caseSensitive = false):
 		}
 
 		const result = comparePathComponents(oneParts[i], otherParts[i], caseSensitive);
+		consoleObservableLogger.debug(`comparePaths(one=${one},other=${other},caseSensitive=${caseSensitive}): result → ${result}`);
 
 		if (result !== 0) {
+			consoleObservableLogger.debug(`<<< Exiting comparePaths(one=${one},other=${other},caseSensitive=${caseSensitive})`);
 			return result;
 		}
 	}
@@ -305,23 +382,31 @@ export function comparePaths(one: string, other: string, caseSensitive = false):
 
 export function compareAnything(one: string, other: string, lookFor: string): number {
 	const elementAName = one.toLowerCase();
+	consoleObservableLogger.debug(`compareAnything(one=${one},other=${other},lookFor=${lookFor}): elementAName → ${elementAName}`);
 	const elementBName = other.toLowerCase();
+	consoleObservableLogger.debug(`compareAnything(one=${one},other=${other},lookFor=${lookFor}): elementBName → ${elementBName}`);
 
 	// Sort prefix matches over non prefix matches
 	const prefixCompare = compareByPrefix(one, other, lookFor);
+	consoleObservableLogger.debug(`compareAnything(one=${one},other=${other},lookFor=${lookFor}): prefixCompare → ${prefixCompare}`);
 	if (prefixCompare) {
+		consoleObservableLogger.debug(`>>> Entering compareAnything(one=${one},other=${other},lookFor=${lookFor})`);
+		consoleObservableLogger.debug(`<<< Exiting compareAnything(one=${one},other=${other},lookFor=${lookFor})`);
 		return prefixCompare;
 	}
 
 	// Sort suffix matches over non suffix matches
 	const elementASuffixMatch = elementAName.endsWith(lookFor);
+	consoleObservableLogger.debug(`compareAnything(one=${one},other=${other},lookFor=${lookFor}): elementASuffixMatch → ${elementASuffixMatch}`);
 	const elementBSuffixMatch = elementBName.endsWith(lookFor);
+	consoleObservableLogger.debug(`compareAnything(one=${one},other=${other},lookFor=${lookFor}): elementBSuffixMatch → ${elementBSuffixMatch}`);
 	if (elementASuffixMatch !== elementBSuffixMatch) {
 		return elementASuffixMatch ? -1 : 1;
 	}
 
 	// Understand file names
 	const r = compareFileNames(elementAName, elementBName);
+	consoleObservableLogger.debug(`compareAnything(one=${one},other=${other},lookFor=${lookFor}): r → ${r}`);
 	if (r !== 0) {
 		return r;
 	}
@@ -332,12 +417,17 @@ export function compareAnything(one: string, other: string, lookFor: string): nu
 
 export function compareByPrefix(one: string, other: string, lookFor: string): number {
 	const elementAName = one.toLowerCase();
+	consoleObservableLogger.debug(`compareByPrefix(one=${one},other=${other},lookFor=${lookFor}): elementAName → ${elementAName}`);
 	const elementBName = other.toLowerCase();
+	consoleObservableLogger.debug(`compareByPrefix(one=${one},other=${other},lookFor=${lookFor}): elementBName → ${elementBName}`);
 
 	// Sort prefix matches over non prefix matches
 	const elementAPrefixMatch = elementAName.startsWith(lookFor);
+	consoleObservableLogger.debug(`compareByPrefix(one=${one},other=${other},lookFor=${lookFor}): elementAPrefixMatch → ${elementAPrefixMatch}`);
 	const elementBPrefixMatch = elementBName.startsWith(lookFor);
 	if (elementAPrefixMatch !== elementBPrefixMatch) {
+		consoleObservableLogger.debug(`>>> Entering compareByPrefix(one=${one},other=${other},lookFor=${lookFor})`);
+		consoleObservableLogger.debug(`<<< Exiting compareByPrefix(one=${one},other=${other},lookFor=${lookFor})`);
 		return elementAPrefixMatch ? -1 : 1;
 	}
 

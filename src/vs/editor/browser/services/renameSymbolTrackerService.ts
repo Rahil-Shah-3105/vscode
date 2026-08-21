@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -56,6 +57,8 @@ export class NullRenameSymbolTrackerService implements IRenameSymbolTrackerServi
 	private readonly _trackedWord = observableValue<ITrackedWord | undefined>(this, undefined);
 	public readonly trackedWord: IObservable<ITrackedWord | undefined> = this._trackedWord;
 	constructor() {
+		consoleObservableLogger.debug('>>> Entering constructor()');
 		this._trackedWord.set(undefined, undefined);
+		consoleObservableLogger.debug('<<< Exiting constructor()');
 	}
 }

@@ -5,6 +5,7 @@
 import { stat } from 'node:fs/promises';
 import path from 'node:path';
 import esbuild from 'esbuild';
+import logger from './microsoft-authentication/src/logger';
 
 export interface RunConfig {
 	readonly srcDir: string;
@@ -88,10 +89,12 @@ async function watchWithParcel(
 ): Promise<void> {
 	let debounce: ReturnType<typeof setTimeout> | undefined;
 	const rebuild = () => {
+		logger.debug('>>> Entering rebuild()');
 		if (debounce) {
 			clearTimeout(debounce);
 		}
 		debounce = setTimeout(async () => {
+			logger.debug(`rebuild(): debounce → ${debounce}`);
 			try {
 				// Also instead of retaining the esbuild context, we are re-running the entire build on each change.
 				// This reduces memory usage since most projects don't need to be re-built often.
@@ -103,6 +106,7 @@ async function watchWithParcel(
 				console.error('[watch] build error:', error);
 			}
 		}, 100);
+		logger.debug('<<< Exiting rebuild()');
 	};
 
 	const watcher = await import('@parcel/watcher');
@@ -113,9 +117,13 @@ async function watchWithParcel(
 	}
 
 	const subscribe = async (watchPath: string, ignore: readonly string[]) => {
+		logger.debug(`>>> Entering subscribe(watchPath=${watchPath},ignore=${ignore})`);
 		const watchPathStat = await stat(watchPath);
 		const watchedFile = watchPathStat.isDirectory() ? undefined : path.resolve(watchPath);
+		logger.debug(`subscribe(watchPath=${watchPath},ignore=${ignore}): watchPathStat → ${watchPathStat}`);
+		logger.debug(`subscribe(watchPath=${watchPath},ignore=${ignore}): watchedFile → ${watchedFile}`);
 		const watchRoot = watchedFile ? path.dirname(watchedFile) : watchPath;
+		logger.debug(`<<< Exiting subscribe(watchPath=${watchPath},ignore=${ignore})`);
 		return watcher.subscribe(watchRoot, (error, events) => {
 			if (error) {
 				console.error('[watch] watcher error:', error);

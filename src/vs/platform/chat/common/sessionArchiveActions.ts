@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -67,12 +68,16 @@ const markAsDoneActionPresentation: IChatSessionArchiveActionPresentation = {
 };
 
 export function getChatSessionArchiveActionWording(configurationService: IConfigurationService): ChatSessionArchiveActionWording {
+	consoleObservableLogger.debug(`>>> Entering getChatSessionArchiveActionWording(configurationService=${configurationService})`);
+	consoleObservableLogger.debug(`<<< Exiting getChatSessionArchiveActionWording(configurationService=${configurationService})`);
 	return configurationService.getValue<ChatSessionArchiveActionWording>(ChatSessionArchiveActionWordingSettingId) === ChatSessionArchiveActionWording.MarkAsDone
 		? ChatSessionArchiveActionWording.MarkAsDone
 		: ChatSessionArchiveActionWording.Archive;
 }
 
 export function getChatSessionArchiveActionPresentation(wording: ChatSessionArchiveActionWording): IChatSessionArchiveActionPresentation {
+	consoleObservableLogger.debug(`>>> Entering getChatSessionArchiveActionPresentation(wording=${wording})`);
+	consoleObservableLogger.debug(`<<< Exiting getChatSessionArchiveActionPresentation(wording=${wording})`);
 	return wording === ChatSessionArchiveActionWording.MarkAsDone ? markAsDoneActionPresentation : archiveActionPresentation;
 }
 
@@ -81,6 +86,8 @@ export function getChatSessionArchiveActionPresentation(wording: ChatSessionArch
  * archive action wording.
  */
 export function getChatSessionArchivedSectionLabel(wording: ChatSessionArchiveActionWording): string {
+	consoleObservableLogger.debug(`>>> Entering getChatSessionArchivedSectionLabel(wording=${wording})`);
+	consoleObservableLogger.debug(`<<< Exiting getChatSessionArchivedSectionLabel(wording=${wording})`);
 	return wording === ChatSessionArchiveActionWording.MarkAsDone
 		? localize('chatSession.section.done', "Done")
 		: localize('chatSession.section.archived', "Archived");

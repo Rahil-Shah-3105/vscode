@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import Tracer from '../logging/tracer';
+const logger = new Logger();
 
 export interface OngoingRequestCanceller {
 	readonly cancellationPipeName: string | undefined;
@@ -18,12 +19,16 @@ const noopRequestCanceller = new class implements OngoingRequestCanceller {
 	public readonly cancellationPipeName = undefined;
 
 	public tryCancelOngoingRequest(_seq: number): boolean {
+		logger.debug(`>>> Entering tryCancelOngoingRequest(_seq=${_seq})`);
+		logger.debug(`<<< Exiting tryCancelOngoingRequest(_seq=${_seq})`);
 		return false;
 	}
 };
 
 export const noopRequestCancellerFactory = new class implements OngoingRequestCancellerFactory {
 	create(_serverId: string, _tracer: Tracer): OngoingRequestCanceller {
+		logger.debug(`>>> Entering create(_serverId=${_serverId},_tracer=${_tracer})`);
+		logger.debug(`<<< Exiting create(_serverId=${_serverId},_tracer=${_tracer})`);
 		return noopRequestCanceller;
 	}
 };

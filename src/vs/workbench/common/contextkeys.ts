@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -237,6 +238,7 @@ abstract class AbstractResourceContextKey {
 		@ILanguageService protected readonly _languageService: ILanguageService,
 		@IModelService protected readonly _modelService: IModelService
 	) {
+		consoleObservableLogger.debug(`>>> Entering constructor(_contextKeyService=${_contextKeyService},_fileService=${_fileService},_languageService=${_languageService},_modelService=${_modelService})`);
 		this._schemeKey = AbstractResourceContextKey.Scheme.bindTo(this._contextKeyService);
 		this._filenameKey = AbstractResourceContextKey.Filename.bindTo(this._contextKeyService);
 		this._dirnameKey = AbstractResourceContextKey.Dirname.bindTo(this._contextKeyService);
@@ -250,21 +252,26 @@ abstract class AbstractResourceContextKey {
 
 	protected _setLangId(): void {
 		const value = this.get();
+		consoleObservableLogger.debug(`_setLangId(): value → ${value}`);
+		consoleObservableLogger.debug('>>> Entering _setLangId()');
 		if (!value) {
 			this._langIdKey.set(null);
 			return;
 		}
 		const langId = this._modelService.getModel(value)?.getLanguageId() ?? this._languageService.guessLanguageIdByFilepathOrFirstLine(value);
 		this._langIdKey.set(langId);
+		consoleObservableLogger.debug(`_setLangId(): langId → ${langId}`);
 	}
 
 	set(value: URI | null | undefined) {
+		consoleObservableLogger.debug(`>>> Entering set(value=${value})`);
 		value = value ?? undefined;
 		if (isEqual(this._value, value)) {
 			return;
 		}
 		this._value = value;
 		this._contextKeyService.bufferChangeEvents(() => {
+			consoleObservableLogger.debug(`set(value=${value}): this._value → ${this._value}`);
 			this._resourceKey.set(value ? value.toString() : null);
 			this._schemeKey.set(value ? value.scheme : null);
 			this._filenameKey.set(value ? basename(value) : null);
@@ -275,10 +282,13 @@ abstract class AbstractResourceContextKey {
 			this._hasResource.set(Boolean(value));
 			this._isFileSystemResource.set(value ? this._fileService.hasProvider(value) : false);
 		});
+		consoleObservableLogger.debug(`<<< Exiting set(value=${value})`);
 	}
 
 	protected uriToPath(uri: URI): string {
 		if (uri.scheme === Schemas.file) {
+			consoleObservableLogger.debug(`>>> Entering uriToPath(uri=${uri})`);
+		consoleObservableLogger.debug(`<<< Exiting uriToPath(uri=${uri})`);
 			return uri.fsPath;
 		}
 		return uri.path;
@@ -287,19 +297,24 @@ abstract class AbstractResourceContextKey {
 	reset(): void {
 		this._value = undefined;
 		this._contextKeyService.bufferChangeEvents(() => {
+			consoleObservableLogger.debug('>>> Entering reset()');
 			this._resourceKey.reset();
 			this._schemeKey.reset();
+			consoleObservableLogger.debug(`reset(): this._value → ${this._value}`);
 			this._filenameKey.reset();
 			this._dirnameKey.reset();
 			this._pathKey.reset();
 			this._langIdKey.reset();
 			this._extensionKey.reset();
 			this._hasResource.reset();
+			consoleObservableLogger.debug('<<< Exiting reset()');
 			this._isFileSystemResource.reset();
 		});
 	}
 
 	get(): URI | undefined {
+		consoleObservableLogger.debug('>>> Entering get()');
+		consoleObservableLogger.debug('<<< Exiting get()');
 		return this._value;
 	}
 }
@@ -315,8 +330,10 @@ export class ResourceContextKey extends AbstractResourceContextKey {
 		@IModelService modelService: IModelService
 	) {
 		super(contextKeyService, fileService, languageService, modelService);
+		consoleObservableLogger.debug(`>>> Entering constructor(contextKeyService=${contextKeyService},fileService=${fileService},languageService=${languageService},modelService=${modelService})`);
 		this._disposables.add(fileService.onDidChangeFileSystemProviderRegistrations(() => {
 			const resource = this.get();
+			consoleObservableLogger.debug(`constructor(contextKeyService=${contextKeyService},fileService=${fileService},languageService=${languageService},modelService=${modelService}): resource → ${resource}`);
 			this._isFileSystemResource.set(Boolean(resource && fileService.hasProvider(resource)));
 		}));
 		this._disposables.add(modelService.onModelAdded(model => {
@@ -327,12 +344,15 @@ export class ResourceContextKey extends AbstractResourceContextKey {
 		this._disposables.add(modelService.onModelLanguageChanged(e => {
 			if (isEqual(e.model.uri, this.get())) {
 				this._setLangId();
+				consoleObservableLogger.debug(`<<< Exiting constructor(contextKeyService=${contextKeyService},fileService=${fileService},languageService=${languageService},modelService=${modelService})`);
 			}
 		}));
 	}
 
 	dispose(): void {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		this._disposables.dispose();
+		consoleObservableLogger.debug('<<< Exiting dispose()');
 	}
 }
 
@@ -347,12 +367,14 @@ export class StaticResourceContextKey extends AbstractResourceContextKey { }
 
 export function applyAvailableEditorIds(contextKey: IContextKey<string>, editor: EditorInput | undefined | null, editorResolverService: IEditorResolverService): void {
 	if (!editor) {
+		consoleObservableLogger.debug(`>>> Entering applyAvailableEditorIds(contextKey=${contextKey},editor=${editor},editorResolverService=${editorResolverService})`);
 		contextKey.set('');
 		return;
 	}
 
 	const editors = getAvailableEditorIds(editor, editorResolverService);
 	contextKey.set(editors.join(','));
+	consoleObservableLogger.debug(`applyAvailableEditorIds(contextKey=${contextKey},editor=${editor},editorResolverService=${editorResolverService}): editors → ${editors}`);
 }
 
 function getAvailableEditorIds(editor: EditorInput, editorResolverService: IEditorResolverService): string[] {
@@ -360,6 +382,8 @@ function getAvailableEditorIds(editor: EditorInput, editorResolverService: IEdit
 	// extensions so instead we disable this context key to prevent common
 	// commands that act on the active editor.
 	if (editor.resource?.scheme === Schemas.untitled && editor.editorId !== DEFAULT_EDITOR_ASSOCIATION.id) {
+		consoleObservableLogger.debug(`>>> Entering getAvailableEditorIds(editor=${editor},editorResolverService=${editorResolverService})`);
+		consoleObservableLogger.debug(`<<< Exiting getAvailableEditorIds(editor=${editor},editorResolverService=${editorResolverService})`);
 		return [];
 	}
 
@@ -367,12 +391,15 @@ function getAvailableEditorIds(editor: EditorInput, editorResolverService: IEdit
 	// *should* be the same, but calculate the set intersection just to be safe.
 	if (isDiffEditorInput(editor)) {
 		const original = getAvailableEditorIds(editor.original, editorResolverService);
+		consoleObservableLogger.debug(`getAvailableEditorIds(editor=${editor},editorResolverService=${editorResolverService}): original → ${original}`);
 		const modified = new Set(getAvailableEditorIds(editor.modified, editorResolverService));
+		consoleObservableLogger.debug(`getAvailableEditorIds(editor=${editor},editorResolverService=${editorResolverService}): modified → ${modified}`);
 		return original.filter(editor => modified.has(editor));
 	}
 
 	// Normal editors.
 	const resource = EditorResourceAccessor.getOriginalUri(editor);
+	consoleObservableLogger.debug(`getAvailableEditorIds(editor=${editor},editorResolverService=${editorResolverService}): resource → ${resource}`);
 	if (resource) {
 		return editorResolverService.getEditors(resource).map(editor => editor.id);
 	}

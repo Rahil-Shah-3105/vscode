@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -36,6 +37,8 @@ export interface IAgentHostClientProxyConnection {
  * `UtilityProcessServer.getChannel`) into an {@link IAgentHostClientProxyConnection}.
  */
 export function createAgentHostClientProxyConnection(channel: IChannel): IAgentHostClientProxyConnection {
+	consoleObservableLogger.debug(`>>> Entering createAgentHostClientProxyConnection(channel=${channel})`);
+	consoleObservableLogger.debug(`<<< Exiting createAgentHostClientProxyConnection(channel=${channel})`);
 	return {
 		resolveProxy: (url) => channel.call('resolveProxy', { url }) as Promise<string | undefined>,
 		lookupAuthorization: authInfo => channel.call('lookupAuthorization', { authInfo }) as Promise<Credentials | undefined>,
@@ -57,6 +60,8 @@ export class AgentHostClientProxyChannel implements IServerChannel {
 	) { }
 
 	listen<T>(_ctx: unknown, event: string): Event<T> {
+		consoleObservableLogger.debug(`>>> Entering listen(_ctx=${_ctx},event=${event})`);
+		consoleObservableLogger.debug(`<<< Exiting listen(_ctx=${_ctx},event=${event})`);
 		throw new Error(`No event '${event}' on AgentHostClientProxyChannel`);
 	}
 
@@ -76,6 +81,7 @@ export class AgentHostClientProxyChannel implements IServerChannel {
 				const { url } = arg as { url: string };
 				const authorization = await this._requestService.lookupKerberosAuthorization(url);
 				return authorization as T;
+			consoleObservableLogger.debug(`<<< Exiting call(_ctx=${_ctx},command=${command},arg=${arg})`);
 			}
 		}
 		throw new Error(`Unknown command '${command}' on AgentHostClientProxyChannel`);

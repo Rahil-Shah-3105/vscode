@@ -10,6 +10,7 @@ import { IConfigurationService } from '../../configuration/common/configuration.
 import { addStandardDisposableListener, isHTMLElement } from '../../../base/browser/dom.js';
 import { KeyCode } from '../../../base/common/keyCodes.js';
 import type { IHoverDelegate2, IHoverOptions, IHoverWidget, IManagedHoverContentOrFactory } from '../../../base/browser/ui/hover/hover.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 
 export const IHoverService = createDecorator<IHoverService>('hoverService');
 
@@ -65,11 +66,14 @@ export class WorkbenchHoverDelegate extends Disposable implements IHoverDelegate
 		// close hover on escape
 		this.hoverDisposables.clear();
 		const targets = isHTMLElement(options.target) ? [options.target] : options.target.targetElements;
+		consoleObservableLogger.debug(`showHover(options=${options},focus=${focus}): targets → ${targets}`);
 		for (const target of targets) {
+			consoleObservableLogger.debug(`>>> Entering showHover(options=${options},focus=${focus})`);
 			this.hoverDisposables.add(addStandardDisposableListener(target, 'keydown', (e) => {
 				if (e.equals(KeyCode.Escape)) {
 					this.hoverService.hideHover();
 				}
+			consoleObservableLogger.debug(`<<< Exiting showHover(options=${options},focus=${focus})`);
 			}));
 		}
 
@@ -97,20 +101,26 @@ export class WorkbenchHoverDelegate extends Disposable implements IHoverDelegate
 	}
 
 	private isInstantlyHovering(): boolean {
+		consoleObservableLogger.debug('>>> Entering isInstantlyHovering()');
+		consoleObservableLogger.debug('<<< Exiting isInstantlyHovering()');
 		return !!this.hoverOptions?.instantHover && Date.now() - this.lastHoverHideTime < this.timeLimit;
 	}
 
 	setInstantHoverTimeLimit(timeLimit: number): void {
 		if (!this.hoverOptions?.instantHover) {
+			consoleObservableLogger.debug(`>>> Entering setInstantHoverTimeLimit(timeLimit=${timeLimit})`);
 			throw new Error('Instant hover is not enabled');
 		}
 		this.timeLimit = timeLimit;
+		consoleObservableLogger.debug(`setInstantHoverTimeLimit(timeLimit=${timeLimit}): this.timeLimit → ${this.timeLimit}`);
 	}
 
 	onDidHideHover(): void {
 		this.hoverDisposables.clear();
 		if (this.hoverOptions?.instantHover) {
+			consoleObservableLogger.debug('>>> Entering onDidHideHover()');
 			this.lastHoverHideTime = Date.now();
+			consoleObservableLogger.debug('<<< Exiting onDidHideHover()');
 		}
 	}
 }

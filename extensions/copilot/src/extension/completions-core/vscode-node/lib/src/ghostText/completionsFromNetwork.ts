@@ -112,6 +112,7 @@ export class CompletionsFromNetwork {
 				const cacheDone = (async () => {
 					const apiChoices: APIChoice[] = processedFirstChoice !== undefined ? [processedFirstChoice] : [];
 					for await (const choice of choicesStream) {
+						logger.debug(`>>> Entering await(choicesStream=${choicesStream})`);
 						if (choice === undefined) { continue; }
 						logger.debug(this.logTarget,
 							`GhostText later completion (index ${choice?.choiceIndex}): ${JSON.stringify(choice.completionText)}`
@@ -120,6 +121,8 @@ export class CompletionsFromNetwork {
 						if (!processedChoice) { continue; }
 						apiChoices.push(processedChoice);
 						appendToCache(this.completionsCacheService, requestContext, processedChoice);
+						logger.debug(`<<< Exiting await(choicesStream=${choicesStream})`);
+						logger.debug(`await(choicesStream=${choicesStream}): processedChoice → ${processedChoice}`);
 					}
 				})();
 				if (this.runtimeMode.isRunningInTest()) {
@@ -242,6 +245,7 @@ export class CompletionsFromNetwork {
 				assertNever(result);
 		}
 		telemetryBuilder.setStatelessNextEditTelemetry(statelessTelemetryBuilder.build(editResult));
+		logger.debug(`<<< Exiting genericGetCompletionsFromNetwork(requestContext=${requestContext},baseTelemetryData=${baseTelemetryData},cancellationToken=<redacted>,finishedCb=${finishedCb},telemetryBuilder=${telemetryBuilder},what=${what},processChoices=${processChoices})`);
 		return result;
 	}
 
@@ -354,6 +358,7 @@ export class CompletionsFromNetwork {
 				this.instantiationService.invokeFunction(acc => logger.exception(acc, err, `Error on ghost text request`));
 				this.userErrorNotifier.notifyUser(err);
 				if (this.runtimeMode.shouldFailForDebugPurposes()) {
+					logger.debug(`<<< Exiting _genericGetCompletionsFromNetwork(requestContext=${requestContext},baseTelemetryData=${baseTelemetryData},cancellationToken=<redacted>,finishedCb=${finishedCb},telemetryBuilder=${telemetryBuilder},what=${what},processChoices=${processChoices})`);
 					throw err;
 				}
 				// not including err in this result because it'll end up in standard telemetry
@@ -387,6 +392,7 @@ export function postProcessChoices(
 export function makeGhostAPIChoice(choice: APIChoice, options: { forceSingleLine: boolean }): APIChoice {
 	const ghostChoice = { ...choice } as APIChoice;
 	if (options.forceSingleLine) {
+		logger.debug(`>>> Entering makeGhostAPIChoice(choice=${choice},options=${options})`);
 		const { completionText } = ghostChoice;
 		// Special case for when completion starts with a newline, don't count that as its own line
 		const initialLineBreak = completionText.match(/^\r?\n/);

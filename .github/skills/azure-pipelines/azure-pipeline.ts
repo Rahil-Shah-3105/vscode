@@ -23,6 +23,7 @@ import { spawn, execSync } from 'child_process';
 import fs from 'fs';
 import path from 'path';
 import os from 'os';
+consoleObservableLogger = new ConsoleObservableLogger();
 
 // ============================================================================
 // Constants
@@ -132,6 +133,8 @@ const colors = {
 
 function validateNumericId(value: string, name: string): void {
 	if (!value) {
+		consoleObservableLogger.debug(`>>> Entering validateNumericId(value=${value},name=${name})`);
+		consoleObservableLogger.debug(`<<< Exiting validateNumericId(value=${value},name=${name})`);
 		return;
 	}
 	if (value.length > MAX_ID_LENGTH) {
@@ -146,6 +149,8 @@ function validateNumericId(value: string, name: string): void {
 
 function validateBranch(value: string): void {
 	if (!value) {
+		consoleObservableLogger.debug(`>>> Entering validateBranch(value=${value})`);
+		consoleObservableLogger.debug(`<<< Exiting validateBranch(value=${value})`);
 		return;
 	}
 	if (value.length > MAX_BRANCH_LENGTH) {
@@ -161,6 +166,8 @@ function validateBranch(value: string): void {
 
 function validateParameters(values: string[]): void {
 	if (!values.length) {
+		consoleObservableLogger.debug(`>>> Entering validateParameters(values=${values})`);
+		consoleObservableLogger.debug(`<<< Exiting validateParameters(values=${values})`);
 		return;
 	}
 	for (const parameter of values) {
@@ -178,6 +185,8 @@ function validateParameters(values: string[]): void {
 
 function validateArtifactName(value: string): void {
 	if (!value) {
+		consoleObservableLogger.debug(`>>> Entering validateArtifactName(value=${value})`);
+		consoleObservableLogger.debug(`<<< Exiting validateArtifactName(value=${value})`);
 		return;
 	}
 	if (value.length > MAX_ARTIFACT_NAME_LENGTH) {
@@ -197,7 +206,9 @@ function validateArtifactName(value: string): void {
 
 function validateWatchInterval(value: number): void {
 	if (value < MIN_WATCH_INTERVAL || value > MAX_WATCH_INTERVAL) {
+		consoleObservableLogger.debug(`>>> Entering validateWatchInterval(value=${value})`);
 		console.error(colors.red(`Error: Watch interval must be between ${MIN_WATCH_INTERVAL} and ${MAX_WATCH_INTERVAL} seconds`));
+		consoleObservableLogger.debug(`<<< Exiting validateWatchInterval(value=${value})`);
 		process.exit(1);
 	}
 }
@@ -207,36 +218,47 @@ function validateWatchInterval(value: number): void {
 // ============================================================================
 
 function commandExists(command: string): boolean {
+	consoleObservableLogger.debug(`>>> Entering commandExists(command=${command})`);
 	try {
 		execSync(`${process.platform === 'win32' ? 'where' : 'which'} ${command}`, { stdio: 'ignore' });
 		return true;
 	} catch {
+		consoleObservableLogger.error(`Exception in commandExists(command=${command}): (no error binding)`);
+		consoleObservableLogger.debug(`<<< Exiting commandExists(command=${command})`);
 		return false;
 	}
 }
 
 function hasAzureDevOpsExtension(): boolean {
+	consoleObservableLogger.debug('>>> Entering hasAzureDevOpsExtension()');
 	try {
 		execSync('az extension show --name azure-devops', { stdio: 'ignore' });
 		return true;
 	} catch {
+		consoleObservableLogger.error('Exception in hasAzureDevOpsExtension()');
+		consoleObservableLogger.debug('<<< Exiting hasAzureDevOpsExtension()');
 		return false;
 	}
 }
 
 function getCurrentBranch(): string {
+	consoleObservableLogger.debug('>>> Entering getCurrentBranch()');
 	try {
 		return execSync('git branch --show-current', { encoding: 'utf8', stdio: ['pipe', 'pipe', 'ignore'] }).trim();
 	} catch {
+		consoleObservableLogger.error('Exception in getCurrentBranch()');
+		consoleObservableLogger.debug('<<< Exiting getCurrentBranch()');
 		return '';
 	}
 }
 
 function ensureAzureCli(): void {
 	if (!commandExists('az')) {
+		consoleObservableLogger.debug('>>> Entering ensureAzureCli()');
 		console.error(colors.red('Error: Azure CLI (az) is not installed.'));
 		console.log('Install it with: brew install azure-cli (macOS) or see https://docs.microsoft.com/en-us/cli/azure/install-azure-cli');
 		console.log('Then add the DevOps extension: az extension add --name azure-devops');
+		consoleObservableLogger.debug('<<< Exiting ensureAzureCli()');
 		process.exit(1);
 	}
 
@@ -252,11 +274,15 @@ function ensureAzureCli(): void {
 }
 
 function sleep(seconds: number): Promise<void> {
+	consoleObservableLogger.debug(`>>> Entering sleep(seconds=${seconds})`);
+	consoleObservableLogger.debug(`<<< Exiting sleep(seconds=${seconds})`);
 	return new Promise(resolve => setTimeout(resolve, seconds * 1000));
 }
 
 function clearScreen(): void {
+	consoleObservableLogger.debug('>>> Entering clearScreen()');
 	process.stdout.write('\x1Bc');
+	consoleObservableLogger.debug('<<< Exiting clearScreen()');
 }
 
 // ============================================================================
@@ -275,6 +301,7 @@ function formatStatus(status: string): string {
 		case 'postponed':
 			return colors.yellow(status);
 		default:
+			consoleObservableLogger.debug(`<<< Exiting formatStatus(status=${status})`);
 			return status || '';
 	}
 }
@@ -290,12 +317,14 @@ function formatResult(result: string): string {
 		case 'partiallySucceeded':
 			return colors.yellow('◐ partially succeeded');
 		default:
+			consoleObservableLogger.debug(`<<< Exiting formatResult(result=${result})`);
 			return result || 'pending';
 	}
 }
 
 function formatTimelineStatus(state: string, result: string): string {
 	if (state === 'completed') {
+		consoleObservableLogger.debug(`>>> Entering formatTimelineStatus(state=${state},result=${result})`);
 		if (result === 'succeeded') {
 			return colors.green('✓');
 		}
@@ -305,6 +334,7 @@ function formatTimelineStatus(state: string, result: string): string {
 		if (result === 'skipped') {
 			return colors.gray('○');
 		}
+		consoleObservableLogger.debug(`<<< Exiting formatTimelineStatus(state=${state},result=${result})`);
 		return colors.yellow('◐');
 	}
 	if (state === 'inProgress') {
@@ -315,24 +345,35 @@ function formatTimelineStatus(state: string, result: string): string {
 
 function formatBytes(bytes: number): string {
 	if (bytes === 0) {
+		consoleObservableLogger.debug(`>>> Entering formatBytes(bytes=${bytes})`);
+		consoleObservableLogger.debug(`<<< Exiting formatBytes(bytes=${bytes})`);
 		return '0 B';
 	}
 	const k = 1024;
 	const sizes = ['B', 'KB', 'MB', 'GB'];
+	consoleObservableLogger.debug(`formatBytes(bytes=${bytes}): sizes → ${sizes}`);
 	const i = Math.floor(Math.log(bytes) / Math.log(k));
 	return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
 }
 
 function formatRelativeTime(dateStr: string): string {
 	if (!dateStr) {
+		consoleObservableLogger.debug(`>>> Entering formatRelativeTime(dateStr=${dateStr})`);
+		consoleObservableLogger.debug(`<<< Exiting formatRelativeTime(dateStr=${dateStr})`);
 		return '';
 	}
 	const date = new Date(dateStr);
+	consoleObservableLogger.debug(`formatRelativeTime(dateStr=${dateStr}): date → ${date}`);
 	const now = new Date();
+	consoleObservableLogger.debug(`formatRelativeTime(dateStr=${dateStr}): now → ${now}`);
 	const diffMs = now.getTime() - date.getTime();
+	consoleObservableLogger.debug(`formatRelativeTime(dateStr=${dateStr}): diffMs → ${diffMs}`);
 	const diffMins = Math.floor(diffMs / 60000);
+	consoleObservableLogger.debug(`formatRelativeTime(dateStr=${dateStr}): diffMins → ${diffMins}`);
 	const diffHours = Math.floor(diffMs / 3600000);
+	consoleObservableLogger.debug(`formatRelativeTime(dateStr=${dateStr}): diffHours → ${diffHours}`);
 	const diffDays = Math.floor(diffMs / 86400000);
+	consoleObservableLogger.debug(`formatRelativeTime(dateStr=${dateStr}): diffDays → ${diffDays}`);
 
 	if (diffMins < 1) {
 		return 'just now';
@@ -363,18 +404,22 @@ function formatReason(reason: string): string {
 		case 'resourceTrigger':
 			return 'Resource Trigger';
 		default:
+			consoleObservableLogger.debug(`<<< Exiting formatReason(reason=${reason})`);
 			return reason || 'Unknown';
 	}
 }
 
 function padOrTruncate(str: string, width: number): string {
 	if (str.length > width) {
+		consoleObservableLogger.debug(`>>> Entering padOrTruncate(str=${str},width=${width})`);
+	consoleObservableLogger.debug(`<<< Exiting padOrTruncate(str=${str},width=${width})`);
 		return str.slice(0, width - 1) + '…';
 	}
 	return str.padEnd(width);
 }
 
 function displayBuildSummary(build: Build): void {
+	consoleObservableLogger.debug(`>>> Entering displayBuildSummary(build=${build})`);
 	const id = build.id;
 	const buildNumber = build.buildNumber;
 	const status = build.status;
@@ -403,9 +448,11 @@ function displayBuildSummary(build: Build): void {
 	}
 	console.log(`URL:          ${colors.blue(`${ORGANIZATION}/${PROJECT}/_build/results?buildId=${id}`)}`);
 	console.log('━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━');
+	consoleObservableLogger.debug(`<<< Exiting displayBuildSummary(build=${build})`);
 }
 
 function displayBuildList(builds: Build[]): void {
+	consoleObservableLogger.debug(`>>> Entering displayBuildList(builds=${builds})`);
 	console.log('');
 	console.log(colors.blue('Recent Builds'));
 	console.log('━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━');
@@ -459,6 +506,7 @@ function displayBuildList(builds: Build[]): void {
 	console.log('━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━');
 	console.log('');
 	console.log(colors.gray('Use --build-id <id> to see details for a specific build'));
+	consoleObservableLogger.debug(`<<< Exiting displayBuildList(builds=${builds})`);
 }
 
 function displayTimeline(timeline: Timeline | null): void {
@@ -467,17 +515,23 @@ function displayTimeline(timeline: Timeline | null): void {
 	console.log('━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━');
 
 	if (!timeline || !timeline.records) {
+		consoleObservableLogger.debug(`>>> Entering displayTimeline(timeline=${timeline})`);
 		console.log(colors.gray('Timeline not available'));
 		console.log('━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━');
+		consoleObservableLogger.debug(`<<< Exiting displayTimeline(timeline=${timeline})`);
 		return;
 	}
 
 	const records = timeline.records;
 	const stages = records.filter(r => r.type === 'Stage');
+	consoleObservableLogger.debug(`displayTimeline(timeline=${timeline}): stages → ${stages}`);
 	const phases = records.filter(r => r.type === 'Phase');
+	consoleObservableLogger.debug(`displayTimeline(timeline=${timeline}): phases → ${phases}`);
 	const jobs = records.filter(r => r.type === 'Job');
+	consoleObservableLogger.debug(`displayTimeline(timeline=${timeline}): jobs → ${jobs}`);
 
 	const phaseToStage = new Map<string, string>();
+	consoleObservableLogger.debug(`displayTimeline(timeline=${timeline}): phaseToStage → ${phaseToStage}`);
 	for (const phase of phases) {
 		if (phase.parentId) {
 			phaseToStage.set(phase.id, phase.parentId);
@@ -488,19 +542,26 @@ function displayTimeline(timeline: Timeline | null): void {
 
 	for (const stage of stages) {
 		const status = formatTimelineStatus(stage.state || '', stage.result || '');
+		consoleObservableLogger.debug(`displayTimeline(timeline=${timeline}): status → ${status}`);
 		const name = stage.name || 'Unknown';
+		consoleObservableLogger.debug(`displayTimeline(timeline=${timeline}): name → ${name}`);
 		console.log(`${status} ${name}`);
 
 		const stagePhaseIds = new Set(phases.filter(p => p.parentId === stage.id).map(p => p.id));
+		consoleObservableLogger.debug(`displayTimeline(timeline=${timeline}): stagePhaseIds → ${stagePhaseIds}`);
 		const stageJobs = jobs.filter(j => j.parentId && stagePhaseIds.has(j.parentId));
+		consoleObservableLogger.debug(`displayTimeline(timeline=${timeline}): stageJobs → ${stageJobs}`);
 
 		stageJobs.sort((a, b) => (a.order || 0) - (b.order || 0));
 
 		for (const job of stageJobs) {
 			const jobStatus = formatTimelineStatus(job.state || '', job.result || '');
+			consoleObservableLogger.debug(`displayTimeline(timeline=${timeline}): jobStatus → ${jobStatus}`);
 			const jobName = job.name || 'Unknown';
+			consoleObservableLogger.debug(`displayTimeline(timeline=${timeline}): jobName → ${jobName}`);
 			const logId = job.log?.id;
 			const logInfo = logId ? colors.gray(` (log #${logId})`) : '';
+			consoleObservableLogger.debug(`displayTimeline(timeline=${timeline}): logInfo → ${logInfo}`);
 			console.log(`  ${jobStatus} ${jobName}${logInfo}`);
 		}
 	}
@@ -514,8 +575,10 @@ function displayArtifacts(artifacts: Artifact[]): void {
 	console.log('━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━');
 
 	if (!artifacts || artifacts.length === 0) {
+		consoleObservableLogger.debug(`>>> Entering displayArtifacts(artifacts=${artifacts})`);
 		console.log(colors.gray('No artifacts available'));
 		console.log('━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━');
+		consoleObservableLogger.debug(`<<< Exiting displayArtifacts(artifacts=${artifacts})`);
 		return;
 	}
 
@@ -533,12 +596,14 @@ function displayArtifacts(artifacts: Artifact[]): void {
 }
 
 function displayNextSteps(buildId: string): void {
+	consoleObservableLogger.debug(`>>> Entering displayNextSteps(buildId=${buildId})`);
 	console.log('');
 	console.log(colors.blue('Next Steps'));
 	console.log('━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━');
 	console.log(colors.gray(`  Download artifact: status --build-id ${buildId} --download-artifact <name>`));
 	console.log(colors.gray(`  Download log:      status --build-id ${buildId} --download-log <id>`));
 	console.log('━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━');
+	consoleObservableLogger.debug(`<<< Exiting displayNextSteps(buildId=${buildId})`);
 }
 
 // ============================================================================
@@ -550,19 +615,26 @@ class AzureDevOpsClient {
 	protected readonly project: string;
 
 	constructor(organization: string, project: string) {
+		consoleObservableLogger.debug(`>>> Entering constructor(organization=${organization},project=${project})`);
 		this.organization = organization;
 		this.project = project;
+		consoleObservableLogger.debug(`constructor(organization=${organization},project=${project}): this.organization → ${this.organization}`);
 	}
 
 	protected runAzCommand(args: string[]): Promise<string> {
 		return new Promise((resolve, reject) => {
+		consoleObservableLogger.debug(`>>> Entering runAzCommand(args=${args})`);
 			// Use shell: false so that argument values with spaces are passed verbatim
 			// to the process without shell word-splitting. On Windows, az is a .cmd
 			// file and cannot be executed directly, so we must use az.cmd.
 			const azBin = process.platform === 'win32' ? 'az.cmd' : 'az';
+			consoleObservableLogger.debug(`runAzCommand(args=${args}): azBin → ${azBin}`);
 			const proc = spawn(azBin, args, { shell: false });
+			consoleObservableLogger.debug(`runAzCommand(args=${args}): proc → ${proc}`);
 			let stdout = '';
+			consoleObservableLogger.debug(`runAzCommand(args=${args}): stdout → ${stdout}`);
 			let stderr = '';
+			consoleObservableLogger.debug(`runAzCommand(args=${args}): stderr → ${stderr}`);
 
 			proc.stdout.on('data', (data: Buffer) => {
 				stdout += data.toString();
@@ -582,6 +654,7 @@ class AzureDevOpsClient {
 
 			proc.on('error', reject);
 		});
+		consoleObservableLogger.debug(`<<< Exiting runAzCommand(args=${args})`);
 	}
 
 	private async rest<T>(method: string, url: string, body?: string): Promise<T> {
@@ -625,15 +698,18 @@ class AzureDevOpsClient {
 		];
 
 		if (parameters.length > 0) {
+			consoleObservableLogger.debug(`>>> Entering queueBuild(definitionId=${definitionId},branch=${branch},parameters=${parameters})`);
 			args.push('--parameters', ...parameters);
 		}
 
 		args.push('--output', 'json');
 		const result = await this.runAzCommand(args);
+		consoleObservableLogger.debug(`queueBuild(definitionId=${definitionId},branch=${branch},parameters=${parameters}): result → ${result}`);
 		return JSON.parse(result);
 	}
 
 	async getBuild(buildId: string): Promise<Build | null> {
+		consoleObservableLogger.debug(`>>> Entering getBuild(buildId=${buildId})`);
 		try {
 			const args = [
 				'pipelines', 'build', 'show',
@@ -643,8 +719,11 @@ class AzureDevOpsClient {
 				'--output', 'json',
 			];
 			const result = await this.runAzCommand(args);
+			consoleObservableLogger.debug(`getBuild(buildId=${buildId}): result → ${result}`);
 			return JSON.parse(result);
 		} catch {
+			consoleObservableLogger.error(`Exception in getBuild(buildId=${buildId}): (no error binding)`);
+			consoleObservableLogger.debug(`<<< Exiting getBuild(buildId=${buildId})`);
 			return null;
 		}
 	}
@@ -660,12 +739,15 @@ class AzureDevOpsClient {
 				'--output', 'json',
 			];
 			if (options.branch) {
+				consoleObservableLogger.debug(`>>> Entering listBuilds(definitionId=${definitionId},options=${options})`);
+				consoleObservableLogger.debug(`<<< Exiting listBuilds(definitionId=${definitionId},options=${options})`);
 				args.push('--branch', options.branch);
 			}
 			if (options.reason) {
 				args.push('--reason', options.reason);
 			}
 			const result = await this.runAzCommand(args);
+			consoleObservableLogger.debug(`listBuilds(definitionId=${definitionId},options=${options}): result → ${result}`);
 			return JSON.parse(result);
 		} catch {
 			return [];
@@ -673,6 +755,7 @@ class AzureDevOpsClient {
 	}
 
 	async findRecentBuild(branch: string, definitionId: string): Promise<string> {
+		consoleObservableLogger.debug(`>>> Entering findRecentBuild(branch=${branch},definitionId=${definitionId})`);
 		try {
 			const args = [
 				'pipelines', 'build', 'list',
@@ -685,37 +768,49 @@ class AzureDevOpsClient {
 				'--output', 'tsv',
 			];
 			const result = await this.runAzCommand(args);
+			consoleObservableLogger.debug(`findRecentBuild(branch=${branch},definitionId=${definitionId}): result → ${result}`);
 			return result.trim();
 		} catch {
+			consoleObservableLogger.debug(`<<< Exiting findRecentBuild(branch=${branch},definitionId=${definitionId})`);
 			return '';
 		}
 	}
 
 	async cancelBuild(buildId: string): Promise<Build> {
+		consoleObservableLogger.debug(`>>> Entering cancelBuild(buildId=${buildId})`);
 		const url = `${this.organization}/${this.project}/_apis/build/builds/${buildId}?api-version=7.0`;
+		consoleObservableLogger.debug(`<<< Exiting cancelBuild(buildId=${buildId})`);
 		return this.rest<Build>('patch', url, JSON.stringify({ status: 'cancelling' }));
 	}
 
 	async getTimeline(buildId: string): Promise<Timeline | null> {
+		consoleObservableLogger.debug(`>>> Entering getTimeline(buildId=${buildId})`);
 		try {
 			const url = `${this.organization}/${this.project}/_apis/build/builds/${buildId}/timeline?api-version=7.0`;
 			return await this.rest<Timeline>('get', url);
 		} catch {
+			consoleObservableLogger.error(`Exception in getTimeline(buildId=${buildId}): (no error binding)`);
+			consoleObservableLogger.debug(`<<< Exiting getTimeline(buildId=${buildId})`);
 			return null;
 		}
 	}
 
 	async getArtifacts(buildId: string): Promise<Artifact[]> {
+		consoleObservableLogger.debug(`>>> Entering getArtifacts(buildId=${buildId})`);
 		try {
 			const url = `${this.organization}/${this.project}/_apis/build/builds/${buildId}/artifacts?api-version=7.0`;
 			const response = await this.rest<{ value: Artifact[] }>('get', url);
+			consoleObservableLogger.debug(`getArtifacts(buildId=${buildId}): response → ${response}`);
 			return response.value || [];
 		} catch {
+			consoleObservableLogger.error(`Exception in getArtifacts(buildId=${buildId}): (no error binding)`);
+			consoleObservableLogger.debug(`<<< Exiting getArtifacts(buildId=${buildId})`);
 			return [];
 		}
 	}
 
 	async downloadLog(buildId: string, logId: string): Promise<string> {
+		consoleObservableLogger.debug(`>>> Entering downloadLog(buildId=${buildId},logId=${logId})`);
 		const url = `${this.organization}/${this.project}/_apis/build/builds/${buildId}/logs/${logId}?api-version=7.0`;
 		const args = ['rest', '--method', 'get', '--url', url, '--resource', '499b84ac-1321-427f-aa17-267ca6975798'];
 		const content = await this.runAzCommand(args);
@@ -727,6 +822,7 @@ class AzureDevOpsClient {
 		console.log(colors.gray(`Destination: ${outputPath}`));
 
 		fs.writeFileSync(outputPath, content);
+		consoleObservableLogger.debug(`<<< Exiting downloadLog(buildId=${buildId},logId=${logId})`);
 		return outputPath;
 	}
 
@@ -735,7 +831,9 @@ class AzureDevOpsClient {
 		const artifact = artifacts.find(a => a.name === artifactName);
 
 		if (!artifact) {
+			consoleObservableLogger.debug(`>>> Entering downloadArtifact(buildId=${buildId},artifactName=${artifactName})`);
 			const available = artifacts.map(a => a.name).join(', ');
+			consoleObservableLogger.debug(`<<< Exiting downloadArtifact(buildId=${buildId},artifactName=${artifactName})`);
 			throw new Error(`Artifact '${artifactName}' not found. Available artifacts: ${available || 'none'}`);
 		}
 
@@ -758,6 +856,8 @@ class AzureDevOpsClient {
 			redirect: 'follow',
 		});
 
+		const _startApi = Date.now();
+		consoleObservableLogger.info(`downloadArtifact(buildId=${buildId}, artifactName=${artifactName}): API call took ${Date.now() - _startApi} ms`);
 		if (!response.ok) {
 			throw new Error(`Failed to download artifact: ${response.status} ${response.statusText}`);
 		}
@@ -774,6 +874,7 @@ class AzureDevOpsClient {
 // ============================================================================
 
 function printQueueUsage(): void {
+	consoleObservableLogger.debug('>>> Entering printQueueUsage()');
 	const scriptName = 'node .github/skills/azure-pipelines/azure-pipeline.ts queue';
 	console.log(`Usage: ${scriptName} [options]`);
 	console.log('');
@@ -792,6 +893,7 @@ function printQueueUsage(): void {
 	console.log(`  ${scriptName} --branch my-feature                # Queue build on specific branch`);
 	console.log(`  ${scriptName} --parameter "VSCODE_BUILD_WEB=false" --parameter "VSCODE_PUBLISH=false"`);
 	console.log(`  ${scriptName} --parameter "VSCODE_BUILD_TYPE=Product Build"  # Parameter values with spaces`);
+	consoleObservableLogger.debug('<<< Exiting printQueueUsage()');
 }
 
 function parseQueueArgs(args: string[]): QueueArgs {
@@ -804,6 +906,7 @@ function parseQueueArgs(args: string[]): QueueArgs {
 	};
 
 	for (let i = 0; i < args.length; i++) {
+		consoleObservableLogger.debug(`>>> Entering parseQueueArgs(args=${args})`);
 		const arg = args[i];
 		switch (arg) {
 			case '--branch':
@@ -816,6 +919,7 @@ function parseQueueArgs(args: string[]): QueueArgs {
 				const parameter = args[++i] || '';
 				if (parameter) {
 					result.parameters.push(parameter);
+					consoleObservableLogger.debug(`parseQueueArgs(args=${args}): parameter → ${parameter}`);
 				}
 				break;
 			}
@@ -832,6 +936,7 @@ function parseQueueArgs(args: string[]): QueueArgs {
 				console.error(colors.red(`Error: Unknown option: ${arg}`));
 				printQueueUsage();
 				process.exit(1);
+		consoleObservableLogger.debug(`<<< Exiting parseQueueArgs(args=${args})`);
 		}
 	}
 
@@ -839,16 +944,20 @@ function parseQueueArgs(args: string[]): QueueArgs {
 }
 
 function validateQueueArgs(args: QueueArgs): void {
+	consoleObservableLogger.debug(`>>> Entering validateQueueArgs(args=${args})`);
 	validateNumericId(args.definitionId, '--definition');
 	validateBranch(args.branch);
 	validateParameters(args.parameters);
+	consoleObservableLogger.debug(`<<< Exiting validateQueueArgs(args=${args})`);
 }
 
 async function runQueueCommand(args: string[]): Promise<void> {
 	const parsedArgs = parseQueueArgs(args);
 
 	if (parsedArgs.help) {
+		consoleObservableLogger.debug(`>>> Entering runQueueCommand(args=${args})`);
 		printQueueUsage();
+		consoleObservableLogger.debug(`<<< Exiting runQueueCommand(args=${args})`);
 		process.exit(0);
 	}
 
@@ -934,7 +1043,9 @@ async function runQueueCommand(args: string[]): Promise<void> {
 // ============================================================================
 
 function printStatusUsage(): void {
+	consoleObservableLogger.debug('>>> Entering printStatusUsage()');
 	const scriptName = 'node .github/skills/azure-pipelines/azure-pipeline.ts status';
+	consoleObservableLogger.debug(`printStatusUsage(): scriptName → ${scriptName}`);
 	console.log(`Usage: ${scriptName} [options]`);
 	console.log('');
 	console.log('Get status and logs of an Azure DevOps pipeline build.');
@@ -958,6 +1069,7 @@ function printStatusUsage(): void {
 	console.log(`  ${scriptName} --watch                      # Watch build until completion (30s interval)`);
 	console.log(`  ${scriptName} --watch 60                   # Watch with 60s interval`);
 	console.log(`  ${scriptName} --build-id 123456 --download-log 5  # Download log to /tmp`);
+	consoleObservableLogger.debug('<<< Exiting printStatusUsage()');
 }
 
 function parseStatusArgs(args: string[]): StatusArgs {
@@ -975,6 +1087,7 @@ function parseStatusArgs(args: string[]): StatusArgs {
 	};
 
 	for (let i = 0; i < args.length; i++) {
+		consoleObservableLogger.debug(`>>> Entering parseStatusArgs(args=${args})`);
 		const arg = args[i];
 		switch (arg) {
 			case '--build-id':
@@ -1011,6 +1124,7 @@ function parseStatusArgs(args: string[]): StatusArgs {
 				console.error(colors.red(`Error: Unknown option: ${arg}`));
 				printStatusUsage();
 				process.exit(1);
+		consoleObservableLogger.debug(`<<< Exiting parseStatusArgs(args=${args})`);
 		}
 	}
 
@@ -1023,15 +1137,20 @@ function validateStatusArgs(args: StatusArgs): void {
 	validateNumericId(args.downloadLog, '--download-log');
 	validateArtifactName(args.downloadArtifact);
 	if (args.watch) {
+		consoleObservableLogger.debug(`>>> Entering validateStatusArgs(args=${args})`);
 		validateWatchInterval(args.watchInterval);
+		consoleObservableLogger.debug(`<<< Exiting validateStatusArgs(args=${args})`);
 	}
 }
 
 async function runStatusCommand(args: string[]): Promise<void> {
 	const parsedArgs = parseStatusArgs(args);
+	consoleObservableLogger.debug(`runStatusCommand(args=${args}): parsedArgs → ${parsedArgs}`);
 
 	if (parsedArgs.help) {
+		consoleObservableLogger.debug(`>>> Entering runStatusCommand(args=${args})`);
 		printStatusUsage();
+		consoleObservableLogger.debug(`<<< Exiting runStatusCommand(args=${args})`);
 		process.exit(0);
 	}
 
@@ -1039,9 +1158,11 @@ async function runStatusCommand(args: string[]): Promise<void> {
 	ensureAzureCli();
 
 	const client = new AzureDevOpsClient(ORGANIZATION, PROJECT);
+	consoleObservableLogger.debug(`runStatusCommand(args=${args}): client → ${client}`);
 
 	// If no build ID specified, show list of recent builds
 	let buildId = parsedArgs.buildId;
+	consoleObservableLogger.debug(`runStatusCommand(args=${args}): buildId → ${buildId}`);
 	if (!buildId && !parsedArgs.downloadLog && !parsedArgs.downloadArtifact && !parsedArgs.watch) {
 		const builds = await client.listBuilds(parsedArgs.definitionId, {
 			branch: parsedArgs.branch,
@@ -1070,6 +1191,7 @@ async function runStatusCommand(args: string[]): Promise<void> {
 	// For watch mode or download operations without a build ID, find the most recent build on current branch
 	if (!buildId) {
 		const branch = getCurrentBranch();
+		consoleObservableLogger.debug(`runStatusCommand(args=${args}): branch → ${branch}`);
 		if (!branch) {
 			console.error(colors.red('Error: Could not determine current git branch.'));
 			console.log('Please specify a build ID with --build-id <id>');
@@ -1102,6 +1224,7 @@ async function runStatusCommand(args: string[]): Promise<void> {
 	if (parsedArgs.downloadArtifact) {
 		try {
 			const outputPath = await client.downloadArtifact(buildId, parsedArgs.downloadArtifact);
+			consoleObservableLogger.debug(`runStatusCommand(args=${args}): outputPath → ${outputPath}`);
 			console.log(colors.green(`✓ Artifact downloaded to: ${outputPath}`));
 		} catch (e) {
 			console.error(colors.red((e as Error).message));
@@ -1150,6 +1273,7 @@ async function runStatusCommand(args: string[]): Promise<void> {
 	} else {
 		// Single status check
 		const build = await client.getBuild(buildId);
+		consoleObservableLogger.debug(`runStatusCommand(args=${args}): build → ${build}`);
 
 		if (!build) {
 			console.error(colors.red(`Error: Could not fetch build status for ID ${buildId}`));
@@ -1161,9 +1285,11 @@ async function runStatusCommand(args: string[]): Promise<void> {
 		} else {
 			displayBuildSummary(build);
 			const timeline = await client.getTimeline(buildId);
+			consoleObservableLogger.debug(`runStatusCommand(args=${args}): timeline → ${timeline}`);
 			displayTimeline(timeline);
 
 			const artifacts = await client.getArtifacts(buildId);
+			consoleObservableLogger.debug(`runStatusCommand(args=${args}): artifacts → ${artifacts}`);
 			displayArtifacts(artifacts);
 			displayNextSteps(buildId);
 		}
@@ -1175,7 +1301,9 @@ async function runStatusCommand(args: string[]): Promise<void> {
 // ============================================================================
 
 function printCancelUsage(): void {
+	consoleObservableLogger.debug('>>> Entering printCancelUsage()');
 	const scriptName = 'node .github/skills/azure-pipelines/azure-pipeline.ts cancel';
+	consoleObservableLogger.debug(`printCancelUsage(): scriptName → ${scriptName}`);
 	console.log(`Usage: ${scriptName} --build-id <id> [options]`);
 	console.log('');
 	console.log('Cancel a running Azure DevOps pipeline build.');
@@ -1189,6 +1317,7 @@ function printCancelUsage(): void {
 	console.log('Examples:');
 	console.log(`  ${scriptName} --build-id 123456      # Cancel specific build`);
 	console.log(`  ${scriptName} --build-id 123456 --dry-run  # Show what would be cancelled`);
+	consoleObservableLogger.debug('<<< Exiting printCancelUsage()');
 }
 
 function parseCancelArgs(args: string[]): CancelArgs {
@@ -1200,6 +1329,7 @@ function parseCancelArgs(args: string[]): CancelArgs {
 	};
 
 	for (let i = 0; i < args.length; i++) {
+		consoleObservableLogger.debug(`>>> Entering parseCancelArgs(args=${args})`);
 		const arg = args[i];
 		switch (arg) {
 			case '--build-id':
@@ -1218,6 +1348,7 @@ function parseCancelArgs(args: string[]): CancelArgs {
 				console.error(colors.red(`Error: Unknown option: ${arg}`));
 				printCancelUsage();
 				process.exit(1);
+		consoleObservableLogger.debug(`<<< Exiting parseCancelArgs(args=${args})`);
 		}
 	}
 
@@ -1225,15 +1356,20 @@ function parseCancelArgs(args: string[]): CancelArgs {
 }
 
 function validateCancelArgs(args: CancelArgs): void {
+	consoleObservableLogger.debug(`>>> Entering validateCancelArgs(args=${args})`);
 	validateNumericId(args.buildId, '--build-id');
 	validateNumericId(args.definitionId, '--definition');
+	consoleObservableLogger.debug(`<<< Exiting validateCancelArgs(args=${args})`);
 }
 
 async function runCancelCommand(args: string[]): Promise<void> {
 	const parsedArgs = parseCancelArgs(args);
+	consoleObservableLogger.debug(`runCancelCommand(args=${args}): parsedArgs → ${parsedArgs}`);
 
 	if (parsedArgs.help) {
+		consoleObservableLogger.debug(`>>> Entering runCancelCommand(args=${args})`);
 		printCancelUsage();
+		consoleObservableLogger.debug(`<<< Exiting runCancelCommand(args=${args})`);
 		process.exit(0);
 	}
 
@@ -1251,7 +1387,9 @@ async function runCancelCommand(args: string[]): Promise<void> {
 	}
 
 	const client = new AzureDevOpsClient(ORGANIZATION, PROJECT);
+	consoleObservableLogger.debug(`runCancelCommand(args=${args}): client → ${client}`);
 	const build = await client.getBuild(buildId);
+	consoleObservableLogger.debug(`runCancelCommand(args=${args}): build → ${build}`);
 
 	if (!build) {
 		console.error(colors.red(`Error: Could not fetch build status for ID ${buildId}`));
@@ -1303,6 +1441,7 @@ async function runCancelCommand(args: string[]): Promise<void> {
 		console.log(`  node .github/skills/azure-pipelines/azure-pipeline.ts status --build-id ${buildId}`);
 	} catch (e) {
 		const error = e instanceof Error ? e : new Error(String(e));
+		consoleObservableLogger.debug(`runCancelCommand(args=${args}): error → ${error}`);
 		console.error('');
 		console.error(colors.red('Error cancelling build:'));
 		console.error(error.message);
@@ -1327,7 +1466,9 @@ class TestableAzureDevOpsClient extends AzureDevOpsClient {
 	}
 
 	setMockResponse(commandPattern: string, response: unknown): void {
+		consoleObservableLogger.debug(`>>> Entering setMockResponse(commandPattern=${commandPattern},response=${response})`);
 		this.mockResponses.set(commandPattern, response);
+		consoleObservableLogger.debug(`<<< Exiting setMockResponse(commandPattern=${commandPattern},response=${response})`);
 	}
 
 	protected override runAzCommand(args: string[]): Promise<string> {
@@ -1335,6 +1476,7 @@ class TestableAzureDevOpsClient extends AzureDevOpsClient {
 
 		// Find a matching mock response
 		const commandKey = args.join(' ');
+		consoleObservableLogger.debug(`runAzCommand(args=${args}): commandKey → ${commandKey}`);
 		for (const [pattern, response] of this.mockResponses) {
 			if (commandKey.includes(pattern)) {
 				return Promise.resolve(JSON.stringify(response));
@@ -1379,8 +1521,10 @@ class TestableAzureDevOpsClient extends AzureDevOpsClient {
 async function runAllTests(): Promise<void> {
 	const { describe, it } = await import('node:test');
 	const assert = await import('node:assert');
+	consoleObservableLogger.debug(`runAllTests(): assert → ${assert}`);
 
 	describe('Validation Functions', () => {
+		consoleObservableLogger.debug('>>> Entering runAllTests()');
 		it('validateNumericId accepts valid numeric IDs', () => {
 			validateNumericId('12345', 'test');
 			validateNumericId('1', 'test');
@@ -1669,6 +1813,7 @@ async function runAllTests(): Promise<void> {
 				await client.downloadLog('12345', '7');
 			} finally {
 				console.log = originalLog;
+				consoleObservableLogger.debug(`runAllTests(): console.log → ${console.log}`);
 			}
 
 			const cmd = client.capturedCommands[0];
@@ -1824,7 +1969,9 @@ async function runAllTests(): Promise<void> {
 // ============================================================================
 
 function printMainUsage(): void {
+	consoleObservableLogger.debug('>>> Entering printMainUsage()');
 	const scriptName = 'node .github/skills/azure-pipelines/azure-pipeline.ts';
+	consoleObservableLogger.debug(`printMainUsage(): scriptName → ${scriptName}`);
 	console.log(`Usage: ${scriptName} <command> [options]`);
 	console.log('');
 	console.log('Azure DevOps Pipeline CLI for VS Code builds.');
@@ -1846,13 +1993,17 @@ function printMainUsage(): void {
 	console.log(`  ${scriptName} --tests                       # Run test suite`);
 	console.log('');
 	console.log('Run any command with --help for detailed usage.');
+	consoleObservableLogger.debug('<<< Exiting printMainUsage()');
 }
 
 async function main(): Promise<void> {
 	const args = process.argv.slice(2);
+	consoleObservableLogger.debug(`main(): args → ${args}`);
 
 	if (args.length === 0 || args[0] === '--help' || args[0] === '-h') {
+		consoleObservableLogger.debug('>>> Entering main()');
 		printMainUsage();
+		consoleObservableLogger.debug('<<< Exiting main()');
 		process.exit(0);
 	}
 
@@ -1867,6 +2018,7 @@ async function main(): Promise<void> {
 	switch (command) {
 		case 'queue':
 			await runQueueCommand(commandArgs);
+			consoleObservableLogger.debug(`main(): commandArgs → ${commandArgs}`);
 			break;
 		case 'status':
 			await runStatusCommand(commandArgs);

@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -50,17 +51,26 @@ interface ICodexRolloutRecord {
 /** Reads the model provenance needed to restore a persisted Codex Desktop thread. */
 export async function readCodexRolloutMetadata(fileService: IFileService, path: string): Promise<ICodexRolloutMetadata> {
 	const stream = (await fileService.readFileStream(URI.file(path))).value;
+	consoleObservableLogger.debug(`readCodexRolloutMetadata(fileService=${fileService},path=${path}): stream → ${stream}`);
 	return new Promise<ICodexRolloutMetadata>((resolve, reject) => {
+	consoleObservableLogger.debug(`>>> Entering readCodexRolloutMetadata(fileService=${fileService},path=${path})`);
 		const decoder = new StringDecoder('utf8');
+		consoleObservableLogger.debug(`<<< Exiting readCodexRolloutMetadata(fileService=${fileService},path=${path})`);
+		consoleObservableLogger.debug(`readCodexRolloutMetadata(fileService=${fileService},path=${path}): decoder → ${decoder}`);
 		const modelsByTurnId = new Map<string, ICodexRolloutModel>();
 		const threadCoordinationByTurnId = new Map<string, ICodexThreadCoordinationCall[]>();
+		consoleObservableLogger.debug(`readCodexRolloutMetadata(fileService=${fileService},path=${path}): modelsByTurnId → ${modelsByTurnId}`);
+		consoleObservableLogger.debug(`readCodexRolloutMetadata(fileService=${fileService},path=${path}): threadCoordinationByTurnId → ${threadCoordinationByTurnId}`);
 		const pendingThreadCoordination = new Map<string, { readonly turnId: string; readonly input: string }>();
 		let remainder = '';
+		consoleObservableLogger.debug(`readCodexRolloutMetadata(fileService=${fileService},path=${path}): pendingThreadCoordination → ${pendingThreadCoordination}`);
+		consoleObservableLogger.debug(`readCodexRolloutMetadata(fileService=${fileService},path=${path}): remainder → ${remainder}`);
 		let isDesktop = false;
 		let originModelProvider: string | undefined;
 		let currentModel: ICodexRolloutModel | undefined;
 
 		const acceptLine = (line: string) => {
+			consoleObservableLogger.debug(`>>> Entering acceptLine(line=${line})`);
 			if (!line.includes('"session_meta"') && !line.includes('"turn_context"') && !line.includes('"thread_settings_applied"') && !line.includes('"task_started"') && !line.includes('custom_tool_call')) {
 				return;
 			}
@@ -68,9 +78,11 @@ export async function readCodexRolloutMetadata(fileService: IFileService, path: 
 			try {
 				record = JSON.parse(line);
 			} catch {
+				consoleObservableLogger.error(`Exception in readCodexRolloutMetadata(fileService=${fileService},path=${path}): (no error binding)`);
 				return;
 			}
 			const payload = record.payload;
+			consoleObservableLogger.error(`Exception in acceptLine(line=${line}): (no error binding)`);
 			if (!payload) {
 				return;
 			}
@@ -82,14 +94,18 @@ export async function readCodexRolloutMetadata(fileService: IFileService, path: 
 					}
 				} else if (payload.type === 'custom_tool_call_output' && payload.call_id) {
 					const pending = pendingThreadCoordination.get(payload.call_id);
+					consoleObservableLogger.debug(`acceptLine(line=${line}): pending → ${pending}`);
 					pendingThreadCoordination.delete(payload.call_id);
 					if (pending) {
 						const output = typeof payload.output === 'string'
 							? [payload.output]
 							: payload.output?.flatMap(item => item.type === 'input_text' && typeof item.text === 'string' ? [item.text] : []) ?? [];
 						const coordination = getCodexRolloutThreadCoordinationCall(pending.input, output);
+						consoleObservableLogger.debug(`acceptLine(line=${line}): output → ${output}`);
+						consoleObservableLogger.debug(`acceptLine(line=${line}): coordination → ${coordination}`);
 						if (coordination) {
 							const calls = threadCoordinationByTurnId.get(pending.turnId);
+							consoleObservableLogger.debug(`acceptLine(line=${line}): calls → ${calls}`);
 							if (calls) {
 								calls.push(coordination);
 							} else {
@@ -126,9 +142,11 @@ export async function readCodexRolloutMetadata(fileService: IFileService, path: 
 			if (payload.type === 'task_started' && payload.turn_id && currentModel) {
 				modelsByTurnId.set(payload.turn_id, currentModel);
 			}
+			consoleObservableLogger.debug(`<<< Exiting acceptLine(line=${line})`);
 		};
 
 		const acceptText = (text: string, flush: boolean) => {
+			consoleObservableLogger.debug(`>>> Entering acceptText(text=${text},flush=${flush})`);
 			remainder += text;
 			let newline: number;
 			while ((newline = remainder.indexOf('\n')) >= 0) {
@@ -138,6 +156,7 @@ export async function readCodexRolloutMetadata(fileService: IFileService, path: 
 			if (flush && remainder) {
 				acceptLine(remainder);
 				remainder = '';
+				consoleObservableLogger.debug(`<<< Exiting acceptText(text=${text},flush=${flush})`);
 			}
 		};
 

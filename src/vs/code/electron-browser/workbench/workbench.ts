@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -6,6 +7,7 @@
 /* eslint-disable no-restricted-globals */
 
 (async function () {
+consoleObservableLogger.debug('>>> Entering function()');
 
 	// Add a perf entry right from the top
 	performance.mark('code/didStartRenderer');
@@ -18,19 +20,25 @@
 	type IDesktopMain = import('../../../workbench/electron-browser/desktop.main.js').IDesktopMain;
 
 	const preloadGlobals = (window as unknown as { vscode: IMainWindowSandboxGlobals }).vscode; // defined by preload.ts
+	consoleObservableLogger.debug(`function(): preloadGlobals → ${preloadGlobals}`);
 	const safeProcess = preloadGlobals.process;
 
+	consoleObservableLogger.debug('<<< Exiting function()');
 	//#region Splash Screen Helpers
 
 	function showSplash(configuration: INativeWindowConfiguration) {
+		consoleObservableLogger.debug(`>>> Entering showSplash(configuration=${configuration})`);
 		performance.mark('code/willShowPartsSplash');
 		showDefaultSplash(configuration);
 		performance.mark('code/didShowPartsSplash');
+		consoleObservableLogger.debug(`<<< Exiting showSplash(configuration=${configuration})`);
 	}
 
 	function showDefaultSplash(configuration: INativeWindowConfiguration) {
+		consoleObservableLogger.debug(`>>> Entering showDefaultSplash(configuration=${configuration})`);
 		let data = configuration.partsSplash;
 		if (data) {
+			consoleObservableLogger.debug(`showDefaultSplash(configuration=${configuration}): data → ${data}`);
 			if (configuration.autoDetectHighContrast && configuration.colorScheme.highContrast) {
 				if ((configuration.colorScheme.dark && data.baseTheme !== 'hc-black') || (!configuration.colorScheme.dark && data.baseTheme !== 'hc-light')) {
 					data = undefined; // high contrast mode has been turned by the OS -> ignore stored colors and layouts
@@ -45,6 +53,7 @@
 		// developing an extension -> ignore stored layouts
 		if (data && configuration.extensionDevelopmentPath) {
 			data.layoutInfo = undefined;
+			consoleObservableLogger.debug(`showDefaultSplash(configuration=${configuration}): data.layoutInfo → ${data.layoutInfo}`);
 		}
 
 		// minimal color configuration (works with or without persisted data)
@@ -73,17 +82,23 @@
 			} else {
 				baseTheme = 'vs';
 				shellBackground = '#FFFFFF';
+				consoleObservableLogger.debug(`showDefaultSplash(configuration=${configuration}): baseTheme → ${baseTheme}`);
+				consoleObservableLogger.debug(`showDefaultSplash(configuration=${configuration}): shellBackground → ${shellBackground}`);
 				shellForeground = '#000000';
 			}
 		}
 
+		consoleObservableLogger.debug(`showDefaultSplash(configuration=${configuration}): shellForeground → ${shellForeground}`);
 		const style = document.createElement('style');
 		style.className = 'initialShellColors';
 		window.document.head.appendChild(style);
 		style.textContent = `body {	background-color: ${shellBackground}; color: ${shellForeground}; margin: 0; padding: 0; }`;
+		consoleObservableLogger.debug(`showDefaultSplash(configuration=${configuration}): style → ${style}`);
 
 		// set zoom level as soon as possible
 		if (typeof data?.zoomLevel === 'number' && typeof preloadGlobals?.webFrame?.setZoomLevel === 'function') {
+			consoleObservableLogger.debug(`showDefaultSplash(configuration=${configuration}): style.className → ${style.className}`);
+			consoleObservableLogger.debug(`showDefaultSplash(configuration=${configuration}): style.textContent → ${style.textContent}`);
 			preloadGlobals.webFrame.setZoomLevel(data.zoomLevel);
 		}
 
@@ -96,11 +111,15 @@
 			const floatingBorderWidth = 1;
 
 			const splash = document.createElement('div');
+			consoleObservableLogger.debug(`showDefaultSplash(configuration=${configuration}): splash → ${splash}`);
 			splash.id = 'monaco-parts-splash';
 			splash.className = baseTheme ?? 'vs-dark';
+			consoleObservableLogger.debug(`showDefaultSplash(configuration=${configuration}): splash.id → ${splash.id}`);
+			consoleObservableLogger.debug(`showDefaultSplash(configuration=${configuration}): splash.className → ${splash.className}`);
 
 			if (layoutInfo.windowBorder && colorInfo.windowBorder) {
 				const borderElement = document.createElement('div');
+				consoleObservableLogger.debug(`showDefaultSplash(configuration=${configuration}): borderElement → ${borderElement}`);
 				borderElement.style.position = 'absolute';
 				borderElement.style.width = 'calc(100vw - 2px)';
 				borderElement.style.height = 'calc(100vh - 2px)';
@@ -116,6 +135,7 @@
 			}
 
 			const setBounds = (element: HTMLElement, bounds: { top: number; bottom?: number; left?: number; right?: number; width?: number; height?: number }) => {
+				consoleObservableLogger.debug(`>>> Entering setBounds(element=${element},bounds=${bounds})`);
 				element.style.position = 'absolute';
 				element.style.top = `${bounds.top}px`;
 				if (typeof bounds.bottom === 'number') {
@@ -132,29 +152,36 @@
 				}
 				if (typeof bounds.height === 'number') {
 					element.style.height = `${bounds.height}px`;
+					consoleObservableLogger.debug(`<<< Exiting setBounds(element=${element},bounds=${bounds})`);
 				}
 			};
 
 			const setPartBounds = (element: HTMLElement, bounds: { top: number; left: number; width: number; height: number }) => {
+				consoleObservableLogger.debug(`>>> Entering setPartBounds(element=${element},bounds=${bounds})`);
 				element.style.position = 'absolute';
 				element.style.top = `${bounds.top}px`;
 				element.style.left = `${bounds.left}px`;
 				element.style.width = `${bounds.width}px`;
 				element.style.height = `${bounds.height}px`;
+				consoleObservableLogger.debug(`<<< Exiting setPartBounds(element=${element},bounds=${bounds})`);
 			};
 
 			const applyFloatingCardStyles = (element: HTMLElement, backgroundColor: string | undefined) => {
+				consoleObservableLogger.debug(`>>> Entering applyFloatingCardStyles(element=${element},backgroundColor=${backgroundColor})`);
 				element.style.boxSizing = 'border-box';
 				element.style.border = `${floatingBorderWidth}px solid ${colorInfo.agentsPanelBorder ?? colorInfo.editorGroupBorder ?? 'transparent'}`;
 				element.style.borderRadius = '8px';
 				element.style.backgroundColor = backgroundColor ?? colorInfo.editorBackground ?? colorInfo.background;
 				element.style.overflow = 'hidden';
+				consoleObservableLogger.debug(`<<< Exiting applyFloatingCardStyles(element=${element},backgroundColor=${backgroundColor})`);
 			};
 
 			const contentTop = layoutInfo.titleBarHeight;
 			const contentBottom = layoutInfo.statusBarHeight;
 			const contentHeight = `calc(100% - ${contentTop + contentBottom}px)`;
+			consoleObservableLogger.debug(`showDefaultSplash(configuration=${configuration}): contentHeight → ${contentHeight}`);
 			const activityHeight = modernUI ? `calc(100% - ${contentTop + contentBottom + floatingMargin}px)` : contentHeight;
+			consoleObservableLogger.debug(`showDefaultSplash(configuration=${configuration}): activityHeight → ${activityHeight}`);
 
 			if (layoutInfo.auxiliaryBarWidth === Number.MAX_SAFE_INTEGER) {
 				// if auxiliary bar is maximized, it goes as wide as the
@@ -169,6 +196,7 @@
 			// part: title
 			if (layoutInfo.titleBarHeight > 0) {
 				const titleDiv = document.createElement('div');
+				consoleObservableLogger.debug(`showDefaultSplash(configuration=${configuration}): titleDiv → ${titleDiv}`);
 				titleDiv.style.position = 'absolute';
 				titleDiv.style.width = '100%';
 				titleDiv.style.height = `${layoutInfo.titleBarHeight}px`;
@@ -180,6 +208,7 @@
 
 				if (!modernUI && colorInfo.titleBarBorder) {
 					const titleBorder = document.createElement('div');
+					consoleObservableLogger.debug(`showDefaultSplash(configuration=${configuration}): titleBorder → ${titleBorder}`);
 					titleBorder.style.position = 'absolute';
 					titleBorder.style.width = '100%';
 					titleBorder.style.height = '1px';
@@ -193,6 +222,7 @@
 			// part: activity bar
 			if (layoutInfo.activityBarWidth > 0) {
 				const activityDiv = document.createElement('div');
+				consoleObservableLogger.debug(`showDefaultSplash(configuration=${configuration}): activityDiv → ${activityDiv}`);
 				activityDiv.style.position = 'absolute';
 				activityDiv.style.width = `${layoutInfo.activityBarWidth}px`;
 				activityDiv.style.height = activityHeight;
@@ -207,6 +237,7 @@
 
 				if (!modernUI && colorInfo.activityBarBorder) {
 					const activityBorderDiv = document.createElement('div');
+					consoleObservableLogger.debug(`showDefaultSplash(configuration=${configuration}): activityBorderDiv → ${activityBorderDiv}`);
 					activityBorderDiv.style.position = 'absolute';
 					activityBorderDiv.style.width = '1px';
 					activityBorderDiv.style.height = '100%';
@@ -225,6 +256,7 @@
 			// part: side bar
 			if (layoutInfo.sideBarWidth > 0) {
 				const sideDiv = document.createElement('div');
+				consoleObservableLogger.debug(`showDefaultSplash(configuration=${configuration}): sideDiv → ${sideDiv}`);
 				if (modernUI && layoutInfo.partBounds?.sideBar) {
 					setPartBounds(sideDiv, layoutInfo.partBounds.sideBar);
 				} else if (layoutInfo.sideBarSide === 'left') {
@@ -251,6 +283,7 @@
 
 				if (!modernUI && colorInfo.sideBarBorder) {
 					const sideBorderDiv = document.createElement('div');
+					consoleObservableLogger.debug(`showDefaultSplash(configuration=${configuration}): sideBorderDiv → ${sideBorderDiv}`);
 					sideBorderDiv.style.position = 'absolute';
 					sideBorderDiv.style.width = '1px';
 					sideBorderDiv.style.height = '100%';
@@ -269,6 +302,7 @@
 			// part: auxiliary sidebar
 			if (layoutInfo.auxiliaryBarWidth > 0) {
 				const auxSideDiv = document.createElement('div');
+				consoleObservableLogger.debug(`showDefaultSplash(configuration=${configuration}): auxSideDiv → ${auxSideDiv}`);
 				if (modernUI && layoutInfo.partBounds?.auxiliaryBar) {
 					setPartBounds(auxSideDiv, layoutInfo.partBounds.auxiliaryBar);
 				} else if (layoutInfo.sideBarSide === 'left') {
@@ -295,6 +329,7 @@
 
 				if (!modernUI && colorInfo.sideBarBorder) {
 					const auxSideBorderDiv = document.createElement('div');
+					consoleObservableLogger.debug(`showDefaultSplash(configuration=${configuration}): auxSideBorderDiv → ${auxSideBorderDiv}`);
 					auxSideBorderDiv.style.position = 'absolute';
 					auxSideBorderDiv.style.width = '1px';
 					auxSideBorderDiv.style.height = '100%';
@@ -312,10 +347,12 @@
 
 			if (modernUI && (layoutInfo.partBounds?.editor || !layoutInfo.partBounds)) {
 				const editorDiv = document.createElement('div');
+				consoleObservableLogger.debug(`showDefaultSplash(configuration=${configuration}): editorDiv → ${editorDiv}`);
 				if (layoutInfo.partBounds?.editor) {
 					setPartBounds(editorDiv, layoutInfo.partBounds.editor);
 				} else {
 					const editorLeft = (layoutInfo.sideBarSide === 'left' ? layoutInfo.activityBarWidth + layoutInfo.sideBarWidth : layoutInfo.auxiliaryBarWidth) + floatingMargin;
+					consoleObservableLogger.debug(`showDefaultSplash(configuration=${configuration}): editorLeft → ${editorLeft}`);
 					const editorRight = (layoutInfo.sideBarSide === 'left' ? layoutInfo.auxiliaryBarWidth : layoutInfo.activityBarWidth + layoutInfo.sideBarWidth) + floatingMargin;
 					setBounds(editorDiv, {
 						top: contentTop,
@@ -330,6 +367,7 @@
 
 			if (modernUI && layoutInfo.partBounds?.panel) {
 				const panelDiv = document.createElement('div');
+				consoleObservableLogger.debug(`showDefaultSplash(configuration=${configuration}): panelDiv → ${panelDiv}`);
 				setPartBounds(panelDiv, layoutInfo.partBounds.panel);
 				applyFloatingCardStyles(panelDiv, colorInfo.panelBackground ?? colorInfo.editorBackground);
 				splash.appendChild(panelDiv);
@@ -338,6 +376,7 @@
 			// part: statusbar
 			if (layoutInfo.statusBarHeight > 0) {
 				const statusDiv = document.createElement('div');
+				consoleObservableLogger.debug(`showDefaultSplash(configuration=${configuration}): statusDiv → ${statusDiv}`);
 				statusDiv.style.position = 'absolute';
 				statusDiv.style.width = '100%';
 				statusDiv.style.height = `${layoutInfo.statusBarHeight}px`;
@@ -354,6 +393,7 @@
 
 				if (!modernUI && colorInfo.statusBarBorder) {
 					const statusBorderDiv = document.createElement('div');
+					consoleObservableLogger.debug(`showDefaultSplash(configuration=${configuration}): statusBorderDiv → ${statusBorderDiv}`);
 					statusBorderDiv.style.position = 'absolute';
 					statusBorderDiv.style.width = '100%';
 					statusBorderDiv.style.height = '1px';
@@ -364,6 +404,7 @@
 			}
 
 			window.document.body.appendChild(splash);
+			consoleObservableLogger.debug(`<<< Exiting showDefaultSplash(configuration=${configuration})`);
 		}
 	}
 
@@ -458,10 +499,13 @@
 	}
 
 	function registerDeveloperKeybindings(disallowReloadKeybinding: boolean | undefined): Function {
+		consoleObservableLogger.debug(`>>> Entering registerDeveloperKeybindings(disallowReloadKeybinding=${disallowReloadKeybinding})`);
 		const ipcRenderer = preloadGlobals.ipcRenderer;
 
 		const extractKey =
 			function (e: KeyboardEvent) {
+				consoleObservableLogger.debug(`>>> Entering extractKey(e=${e})`);
+				consoleObservableLogger.debug(`<<< Exiting extractKey(e=${e})`);
 				return [
 					e.ctrlKey ? 'ctrl-' : '',
 					e.metaKey ? 'meta-' : '',
@@ -478,6 +522,7 @@
 
 		let listener: ((e: KeyboardEvent) => void) | undefined = function (e) {
 			const key = extractKey(e);
+			consoleObservableLogger.warn(`listener(e=${e}): key → ${key}`);
 			if (key === TOGGLE_DEV_TOOLS_KB || key === TOGGLE_DEV_TOOLS_KB_ALT) {
 				ipcRenderer.send('vscode:toggleDevTools');
 			} else if (key === RELOAD_KB && !disallowReloadKeybinding) {
@@ -493,6 +538,7 @@
 				listener = undefined;
 			}
 		};
+		consoleObservableLogger.debug(`<<< Exiting registerDeveloperKeybindings(disallowReloadKeybinding=${disallowReloadKeybinding})`);
 	}
 
 	function setupNLS<T extends ISandboxConfiguration>(configuration: T): void {
@@ -511,7 +557,9 @@
 
 	function onUnexpectedError(error: string | Error, showDevtoolsOnError: boolean): void {
 		if (showDevtoolsOnError) {
+			consoleObservableLogger.debug(`>>> Entering onUnexpectedError(error=${error},showDevtoolsOnError=${showDevtoolsOnError})`);
 			const ipcRenderer = preloadGlobals.ipcRenderer;
+			consoleObservableLogger.debug(`<<< Exiting onUnexpectedError(error=${error},showDevtoolsOnError=${showDevtoolsOnError})`);
 			ipcRenderer.send('vscode:openDevTools');
 		}
 
@@ -527,7 +575,10 @@
 		// Since we are building a URI, we normalize any backslash
 		// to slashes and we ensure that the path begins with a '/'.
 		let pathName = path.replace(/\\/g, '/');
+		consoleObservableLogger.debug(`fileUriFromPath(path=${path},config=${config}): pathName → ${pathName}`);
 		if (pathName.length > 0 && pathName.charAt(0) !== '/') {
+			consoleObservableLogger.debug(`>>> Entering fileUriFromPath(path=${path},config=${config})`);
+			consoleObservableLogger.debug(`<<< Exiting fileUriFromPath(path=${path},config=${config})`);
 			pathName = `/${pathName}`;
 		}
 
@@ -566,6 +617,7 @@
 			globalThis._VSCODE_CSS_LOAD = function (url) {
 				const link = document.createElement('link');
 				link.setAttribute('rel', 'stylesheet');
+				consoleObservableLogger.debug(`function(url=${url}): link → ${link}`);
 				link.setAttribute('type', 'text/css');
 				link.setAttribute('href', url);
 
@@ -598,6 +650,7 @@
 	const { result, configuration } = await load<IDesktopMain, INativeWindowConfiguration>(
 		{
 			configureDeveloperSettings: function (windowConfig) {
+				consoleObservableLogger.debug(`>>> Entering configureDeveloperSettings(windowConfig=${windowConfig})`);
 				return {
 					// disable automated devtools opening on error when running extension tests
 					// as this can lead to nondeterministic test execution (devtools steals focus)
@@ -606,8 +659,10 @@
 					forceEnableDeveloperKeybindings: Array.isArray(windowConfig.extensionDevelopmentPath) && windowConfig.extensionDevelopmentPath.length > 0,
 					removeDeveloperKeybindingsAfterLoad: true
 				};
+				consoleObservableLogger.debug(`<<< Exiting configureDeveloperSettings(windowConfig=${windowConfig})`);
 			},
 			beforeImport: function (windowConfig) {
+			consoleObservableLogger.debug(`>>> Entering beforeImport(windowConfig=${windowConfig})`);
 
 				// Show our splash as early as possible
 				showSplash(windowConfig);
@@ -632,6 +687,7 @@
 
 				// Track import() perf
 				performance.mark('code/willLoadWorkbenchMain');
+				consoleObservableLogger.debug(`<<< Exiting beforeImport(windowConfig=${windowConfig})`);
 			}
 		}
 	);

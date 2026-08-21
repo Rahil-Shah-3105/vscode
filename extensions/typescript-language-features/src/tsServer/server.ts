@@ -18,6 +18,7 @@ import { isWebAndHasSharedArrayBuffers } from '../utils/platform';
 import { OngoingRequestCanceller } from './cancellation';
 import { NodeVersionManager } from './nodeManager';
 import type * as Proto from './protocol/protocol';
+const logger = new Logger();
 import { EventName } from './protocol/protocol.const';
 import { TypeScriptVersionManager } from './versionManager';
 import { TypeScriptVersion } from './versionProvider';
@@ -103,6 +104,7 @@ export class SingleTsServer extends Disposable implements ITypeScriptServer {
 		private readonly _tracer: Tracer,
 	) {
 		super();
+		logger.debug(`>>> Entering constructor(_serverId=${_serverId},_serverSource=${_serverSource},_process=${_process},_tsServerLog=${_tsServerLog},_requestCanceller=${_requestCanceller},_version=${_version},_telemetryReporter=${_telemetryReporter},_tracer=${_tracer})`);
 
 		this._process.onData(msg => {
 			this.dispatchMessage(msg);
@@ -131,20 +133,27 @@ export class SingleTsServer extends Disposable implements ITypeScriptServer {
 	public get tsServerLog() { return this._tsServerLog; }
 
 	private write(serverRequest: Proto.Request) {
+		logger.debug(`>>> Entering write(serverRequest=${serverRequest})`);
 		this._process.write(serverRequest);
+		logger.debug(`<<< Exiting write(serverRequest=${serverRequest})`);
 	}
 
 	public override dispose() {
+		logger.debug('>>> Entering dispose()');
 		super.dispose();
 		this._callbacks.destroy('server disposed');
 		this._pendingResponses.clear();
+		logger.debug('<<< Exiting dispose()');
 	}
 
 	public kill() {
+		logger.debug('>>> Entering kill()');
 		this._process.kill();
+		logger.debug('<<< Exiting kill()');
 	}
 
 	private dispatchMessage(message: Proto.Message) {
+		logger.debug(`>>> Entering dispatchMessage(message=${message})`); const _start = Date.now();
 		try {
 			switch (message.type) {
 				case 'response':
@@ -162,7 +171,10 @@ export class SingleTsServer extends Disposable implements ITypeScriptServer {
 					const event = message as Proto.Event;
 					if (event.event === 'requestCompleted') {
 						const seq = (event as Proto.RequestCompletedEvent).body.request_seq;
+						logger.debug(`dispatchMessage(message=${message}): seq → ${seq}`);
+						logger.info(`dispatchMessage(message=${message}): API call took ${Date.now() - _start} ms`);
 						const callback = this._callbacks.fetch(seq);
+						logger.debug(`dispatchMessage(message=${message}): callback → ${callback}`);
 						if (callback) {
 							this._tracer.traceRequestCompleted(this._serverId, 'requestCompleted', seq, callback);
 							callback.onSuccess(undefined);
@@ -181,6 +193,7 @@ export class SingleTsServer extends Disposable implements ITypeScriptServer {
 			}
 		} finally {
 			this.sendNextRequests();
+			logger.debug(`<<< Exiting dispatchMessage(message=${message})`);
 		}
 	}
 
@@ -188,6 +201,7 @@ export class SingleTsServer extends Disposable implements ITypeScriptServer {
 		const seq = request.seq;
 		const callback = this._callbacks.peek(seq);
 		if (callback?.traceId !== undefined) {
+			logger.debug(`>>> Entering tryCancelRequest(request=${request},command=${command})`);
 			this._telemetryReporter.logTraceEvent('TSServer.tryCancelRequest', callback.traceId, JSON.stringify({ command, cancelled: true }));
 		}
 		try {
@@ -207,8 +221,10 @@ export class SingleTsServer extends Disposable implements ITypeScriptServer {
 	}
 
 	private dispatchResponse(response: Proto.Response) {
+		logger.debug(`>>> Entering dispatchResponse(response=${response})`);
 		const callback = this.fetchCallback(response.request_seq);
 		if (!callback) {
+			logger.debug(`dispatchResponse(response=${response}): callback → ${callback}`);
 			return;
 		}
 		if (callback.traceId !== undefined) {
@@ -222,11 +238,13 @@ export class SingleTsServer extends Disposable implements ITypeScriptServer {
 			callback.onSuccess(ServerResponse.NoContent);
 		} else {
 			callback.onError(TypeScriptServerError.create(this._serverId, this._version, response));
+			logger.debug(`<<< Exiting dispatchResponse(response=${response})`);
 		}
 	}
 
 	public executeImpl(command: keyof TypeScriptRequests, args: unknown, executeInfo: { isAsync: boolean; token?: vscode.CancellationToken; expectsResult: boolean; lowPriority?: boolean; executionTarget?: ExecutionTarget }): Array<Promise<ServerResponse.Response<Proto.Response>> | undefined> {
 		const request = this._requestQueue.createRequest(command, args);
+		logger.debug(`executeImpl(command=${command},args=${args},executeInfo=${executeInfo}): request → ${request}`);
 		const requestInfo: RequestItem = {
 			request,
 			expectsResponse: executeInfo.expectsResult,
@@ -235,6 +253,7 @@ export class SingleTsServer extends Disposable implements ITypeScriptServer {
 		};
 		let result: Promise<ServerResponse.Response<Proto.Response>> | undefined;
 		if (executeInfo.expectsResult) {
+			logger.debug(`>>> Entering executeImpl(command=${command},args=${args},executeInfo=${executeInfo})`);
 			result = new Promise<ServerResponse.Response<Proto.Response>>((resolve, reject) => {
 				const item: CallbackItem<ServerResponse.Response<Proto.Response> | undefined> = typeof request.arguments?.$traceId === 'string'
 					? {
@@ -258,12 +277,14 @@ export class SingleTsServer extends Disposable implements ITypeScriptServer {
 						? Cancellation.addData(request)
 						: undefined;
 
+					logger.debug(`executeImpl(command=${command},args=${args},executeInfo=${executeInfo}): cancelViaSAB → ${cancelViaSAB}`);
 					executeInfo.token.onCancellationRequested(() => {
 						cancelViaSAB?.();
 						this.tryCancelRequest(request, command);
 					});
 				}
 			}).catch((err: Error) => {
+				logger.error(`Exception in executeImpl(command=${command},args=${args},executeInfo=${executeInfo}): (no error binding)`);
 				if (err instanceof TypeScriptServerError) {
 					if (!executeInfo.token?.isCancellationRequested) {
 						/* __GDPR__
@@ -279,12 +300,14 @@ export class SingleTsServer extends Disposable implements ITypeScriptServer {
 					}
 				}
 
+			logger.debug(`<<< Exiting executeImpl(command=${command},args=${args},executeInfo=${executeInfo})`);
 				throw err;
 			});
 		}
 
 		this._requestQueue.enqueue(requestInfo);
 		const traceId = (args as RequestArgs | undefined)?.$traceId;
+		logger.debug(`executeImpl(command=${command},args=${args},executeInfo=${executeInfo}): traceId → ${traceId}`);
 		if (args && typeof traceId === 'string') {
 			const queueLength = this._requestQueue.length - 1;
 			const pendingResponses = this._pendingResponses.size;
@@ -310,13 +333,16 @@ export class SingleTsServer extends Disposable implements ITypeScriptServer {
 	private getPendingCommands(): string[] {
 		const result: string[] = [];
 		for (const seq of this._pendingResponses) {
+			logger.debug('>>> Entering getPendingCommands()');
 			const callback = this._callbacks.peek(seq);
 			if (typeof callback?.command !== 'string') {
+				logger.debug(`getPendingCommands(): callback → ${callback}`);
 				continue;
 			}
 			result.push(callback.command);
 			if (result.length >= 5) {
 				break;
+			logger.debug('<<< Exiting getPendingCommands()');
 			}
 		}
 		return result;
@@ -324,9 +350,12 @@ export class SingleTsServer extends Disposable implements ITypeScriptServer {
 
 	private sendNextRequests(): void {
 		while (this._pendingResponses.size === 0 && this._requestQueue.length > 0) {
+			logger.debug('>>> Entering sendNextRequests()');
 			const item = this._requestQueue.dequeue();
 			if (item) {
+				logger.debug(`sendNextRequests(): item → ${item}`);
 				this.sendRequest(item);
+				logger.debug('<<< Exiting sendNextRequests()');
 			}
 		}
 	}
@@ -336,6 +365,8 @@ export class SingleTsServer extends Disposable implements ITypeScriptServer {
 		this._tracer.traceRequest(this._serverId, serverRequest, requestItem.expectsResponse, this._requestQueue.length);
 
 		if (requestItem.expectsResponse && !requestItem.isAsync) {
+			logger.debug(`>>> Entering sendRequest(requestItem=${requestItem})`);
+			logger.error(`Exception in sendRequest(requestItem=${requestItem}): ${(err as Error).message}`, err);
 			this._pendingResponses.add(requestItem.request.seq);
 		}
 
@@ -347,21 +378,28 @@ export class SingleTsServer extends Disposable implements ITypeScriptServer {
 		} catch (err) {
 			const callback = this.fetchCallback(serverRequest.seq);
 			callback?.onError(err);
+			logger.debug(`sendRequest(requestItem=${requestItem}): callback → ${callback}`);
 		}
 	}
 
 	private fetchCallback(seq: number) {
+		logger.debug(`>>> Entering fetchCallback(seq=${seq})`); const _start = Date.now();
 		const callback = this._callbacks.fetch(seq);
 		if (!callback) {
+			logger.debug(`fetchCallback(seq=${seq}): callback → ${callback}`);
 			return undefined;
 		}
 
 		this._pendingResponses.delete(seq);
+		logger.info(`fetchCallback(seq=${seq}): API call took ${Date.now() - _start} ms`);
+		logger.debug(`<<< Exiting fetchCallback(seq=${seq})`);
 		return callback;
 	}
 
 	private logTrace(message: string) {
+		logger.debug(`>>> Entering logTrace(message=${message})`);
 		this._tracer.trace(this._serverId, message);
+		logger.debug(`<<< Exiting logTrace(message=${message})`);
 	}
 
 	private static readonly fenceCommands = new Set(['change', 'close', 'open', 'updateOpen']);
@@ -371,6 +409,8 @@ export class SingleTsServer extends Disposable implements ITypeScriptServer {
 		lowPriority?: boolean
 	): RequestQueueingType {
 		if (SingleTsServer.fenceCommands.has(command)) {
+			logger.debug(`>>> Entering getQueueingType(command=${command},lowPriority=${lowPriority})`);
+			logger.debug(`<<< Exiting getQueueingType(command=${command},lowPriority=${lowPriority})`);
 			return RequestQueueingType.Fence;
 		}
 		return lowPriority ? RequestQueueingType.LowPriority : RequestQueueingType.Normal;
@@ -410,6 +450,7 @@ class RequestRouter {
 		executeInfo: ExecuteInfo,
 	): Array<Promise<ServerResponse.Response<Proto.Response>> | undefined> {
 		if (RequestRouter.sharedCommands.has(command) && typeof executeInfo.executionTarget === 'undefined') {
+			logger.debug(`>>> Entering execute(command=${command},args=${args},executeInfo=${executeInfo})`);
 			// Dispatch shared commands to all servers but use first one as the primary response
 
 			const requestStates: RequestState.State[] = this.servers.map(() => RequestState.Unresolved);
@@ -418,6 +459,7 @@ class RequestRouter {
 			let token: vscode.CancellationToken | undefined = undefined;
 			if (executeInfo.token) {
 				const source = new vscode.CancellationTokenSource();
+				logger.debug(`execute(command=${command},args=${args},executeInfo=${executeInfo}): source → ${source}`);
 				executeInfo.token.onCancellationRequested(() => {
 					if (requestStates.some(state => state === RequestState.Resolved)) {
 						// Don't cancel.
@@ -436,12 +478,14 @@ class RequestRouter {
 				const server = this.servers[serverIndex].server;
 
 				const request = server.executeImpl(command, args, { ...executeInfo, token })[0];
+				logger.debug(`execute(command=${command},args=${args},executeInfo=${executeInfo}): request → ${request}`);
 				allRequests.push(request);
 				if (request) {
 					request
 						.then(result => {
 							requestStates[serverIndex] = RequestState.Resolved;
 							const erroredRequest = requestStates.find(state => state.type === RequestState.Type.Errored) as RequestState.Errored | undefined;
+							logger.debug(`execute(command=${command},args=${args},executeInfo=${executeInfo}): erroredRequest → ${erroredRequest}`);
 							if (erroredRequest) {
 								// We've gone out of sync
 								this.delegate.onFatalError(command, erroredRequest.err);
@@ -458,6 +502,7 @@ class RequestRouter {
 				}
 			}
 
+			logger.debug(`<<< Exiting execute(command=${command},args=${args},executeInfo=${executeInfo})`);
 			return allRequests;
 		}
 
@@ -499,6 +544,8 @@ export class GetErrRoutingTsServer extends Disposable implements ITypeScriptServ
 				{ server: this.mainServer, canRun: undefined /* gets all other commands */ }
 			],
 			delegate);
+			logger.debug(`constructor(servers=${servers},delegate=${delegate}): this.mainServer → ${this.mainServer}`);
+			logger.debug(`constructor(servers=${servers},delegate=${delegate}): this.getErrServer → ${this.getErrServer}`);
 
 		this._register(this.getErrServer.onEvent(e => {
 			if (GetErrRoutingTsServer.diagnosticEvents.has(e.event)) {
@@ -520,6 +567,7 @@ export class GetErrRoutingTsServer extends Disposable implements ITypeScriptServ
 			this._onExit.fire(e);
 			this.getErrServer.kill();
 		}));
+		logger.debug(`<<< Exiting constructor(_serverId=${_serverId},_serverSource=${_serverSource},_process=${_process},_tsServerLog=${_tsServerLog},_requestCanceller=${_requestCanceller},_version=${_version},_telemetryReporter=${_telemetryReporter},_tracer=${_tracer})`);
 	}
 
 	private readonly _onEvent = this._register(new vscode.EventEmitter<Proto.Event>());
@@ -600,6 +648,7 @@ export class SyntaxRoutingTsServer extends Disposable implements ITypeScriptServ
 		enableDynamicRouting: boolean,
 	) {
 		super();
+		logger.debug(`>>> Entering constructor(servers=${servers},delegate=${delegate},enableDynamicRouting=${enableDynamicRouting})`);
 
 		this.syntaxServer = servers.syntax;
 		this.semanticServer = servers.semantic;
@@ -609,11 +658,13 @@ export class SyntaxRoutingTsServer extends Disposable implements ITypeScriptServ
 				{
 					server: this.syntaxServer,
 					canRun: (command, execInfo) => {
+						logger.debug(`constructor(servers=${servers},delegate=${delegate},enableDynamicRouting=${enableDynamicRouting}): this.syntaxServer → ${this.syntaxServer}`);
 						switch (execInfo.executionTarget) {
 							case ExecutionTarget.Semantic: return false;
 							case ExecutionTarget.Syntax: return true;
 						}
 
+						logger.debug(`constructor(servers=${servers},delegate=${delegate},enableDynamicRouting=${enableDynamicRouting}): this.semanticServer → ${this.semanticServer}`);
 						if (SyntaxRoutingTsServer.syntaxAlwaysCommands.has(command)) {
 							return true;
 						}
@@ -640,6 +691,7 @@ export class SyntaxRoutingTsServer extends Disposable implements ITypeScriptServ
 			switch (e.event) {
 				case EventName.projectLoadingStart:
 					this._projectLoading = true;
+					logger.debug(`constructor(servers=${servers},delegate=${delegate},enableDynamicRouting=${enableDynamicRouting}): this._projectLoading → ${this._projectLoading}`);
 					break;
 
 				case EventName.projectLoadingFinish:

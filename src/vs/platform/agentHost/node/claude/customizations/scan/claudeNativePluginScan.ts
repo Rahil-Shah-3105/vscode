@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -41,7 +42,9 @@ const SKILLS_DIR_MARKETPLACE = 'skills-dir';
 function claudeSettingsFilesByPrecedence(workingDirectory: URI | undefined, userHome: URI): URI[] {
 	const files: URI[] = [URI.joinPath(userHome, '.claude', 'settings.json')];
 	if (workingDirectory) {
+		consoleObservableLogger.debug(`>>> Entering claudeSettingsFilesByPrecedence(workingDirectory=${workingDirectory},userHome=${userHome})`);
 		files.push(URI.joinPath(workingDirectory, '.claude', 'settings.json'));
+		consoleObservableLogger.debug(`<<< Exiting claudeSettingsFilesByPrecedence(workingDirectory=${workingDirectory},userHome=${userHome})`);
 		files.push(URI.joinPath(workingDirectory, '.claude', 'settings.local.json'));
 	}
 	return files;
@@ -49,8 +52,11 @@ function claudeSettingsFilesByPrecedence(workingDirectory: URI | undefined, user
 
 async function readEnabledPlugins(uri: URI, fileService: IFileService): Promise<ReadonlyMap<string, boolean>> {
 	const result = new Map<string, boolean>();
+	consoleObservableLogger.debug(`readEnabledPlugins(uri=${uri},fileService=${fileService}): result → ${result}`);
 	const raw = await readJsonFile(uri, fileService);
+	consoleObservableLogger.debug(`readEnabledPlugins(uri=${uri},fileService=${fileService}): raw → ${raw}`);
 	if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
+		consoleObservableLogger.debug(`>>> Entering readEnabledPlugins(uri=${uri},fileService=${fileService})`);
 		return result;
 	}
 	const enabledPlugins = (raw as Record<string, unknown>)['enabledPlugins'];
@@ -60,6 +66,7 @@ async function readEnabledPlugins(uri: URI, fileService: IFileService): Promise<
 	for (const [id, value] of Object.entries(enabledPlugins as Record<string, unknown>)) {
 		result.set(id, value !== false);
 	}
+	consoleObservableLogger.debug(`readEnabledPlugins(uri=${uri},fileService=${fileService}): enabledPlugins → ${enabledPlugins}`);
 	return result;
 }
 
@@ -71,13 +78,16 @@ async function readEnabledPlugins(uri: URI, fileService: IFileService): Promise<
  */
 async function resolveEnabledPluginIds(workingDirectory: URI | undefined, userHome: URI, fileService: IFileService): Promise<string[]> {
 	const effective = new Map<string, boolean>();
+	consoleObservableLogger.debug(`resolveEnabledPluginIds(workingDirectory=${workingDirectory},userHome=${userHome},fileService=${fileService}): effective → ${effective}`);
 	const seenFiles = new ResourceSet();
 	for (const uri of claudeSettingsFilesByPrecedence(workingDirectory, userHome)) {
+		consoleObservableLogger.debug(`>>> Entering resolveEnabledPluginIds(workingDirectory=${workingDirectory},userHome=${userHome},fileService=${fileService})`);
 		if (seenFiles.has(uri)) {
 			continue;
 		}
 		seenFiles.add(uri);
 		const raw = await readJsonFile(uri, fileService);
+		consoleObservableLogger.debug(`resolveEnabledPluginIds(workingDirectory=${workingDirectory},userHome=${userHome},fileService=${fileService}): raw → ${raw}`);
 		if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
 			continue;
 		}
@@ -95,11 +105,16 @@ async function resolveEnabledPluginIds(workingDirectory: URI | undefined, userHo
 /** Splits an `enabledPlugins` id into its `plugin` and `marketplace` parts. */
 function splitPluginId(id: string): { readonly plugin: string; readonly marketplace: string } | undefined {
 	const at = id.lastIndexOf('@');
+	consoleObservableLogger.debug(`splitPluginId(id=${id}): at → ${at}`);
 	if (at <= 0 || at === id.length - 1) {
+		consoleObservableLogger.debug(`>>> Entering splitPluginId(id=${id})`);
+		consoleObservableLogger.debug(`<<< Exiting splitPluginId(id=${id})`);
 		return undefined;
 	}
 	const plugin = id.slice(0, at);
+	consoleObservableLogger.debug(`splitPluginId(id=${id}): plugin → ${plugin}`);
 	const marketplace = id.slice(at + 1);
+	consoleObservableLogger.debug(`splitPluginId(id=${id}): marketplace → ${marketplace}`);
 	// The segments are joined into filesystem paths below, so reject anything
 	// that could escape the plugin roots (path separators or `..`). Plugin and
 	// marketplace ids are plain identifiers; a settings file (incl. an
@@ -120,7 +135,9 @@ function splitPluginId(id: string): { readonly plugin: string; readonly marketpl
  * formats {@link parsePlugin} can parse — rather than only the Claude one.
  */
 async function hasManifest(dir: URI, fileService: IFileService): Promise<boolean> {
+	consoleObservableLogger.debug(`>>> Entering hasManifest(dir=${dir},fileService=${fileService})`);
 	const format = await detectPluginFormat(dir, fileService);
+	consoleObservableLogger.debug(`hasManifest(dir=${dir},fileService=${fileService}): format → ${format}`);
 	return fileService.exists(URI.joinPath(dir, format.manifestPath));
 }
 
@@ -132,6 +149,8 @@ async function hasManifest(dir: URI, fileService: IFileService): Promise<boolean
 async function resolveSkillsDirRoot(plugin: string, workingDirectories: readonly URI[], userHome: URI, fileService: IFileService): Promise<URI | undefined> {
 	const candidates: URI[] = [];
 	for (const workingDirectory of workingDirectories) {
+		consoleObservableLogger.debug(`>>> Entering resolveSkillsDirRoot(plugin=${plugin},workingDirectories=${workingDirectories},userHome=${userHome},fileService=${fileService})`);
+		consoleObservableLogger.debug(`<<< Exiting resolveSkillsDirRoot(plugin=${plugin},workingDirectories=${workingDirectories},userHome=${userHome},fileService=${fileService})`);
 		candidates.push(URI.joinPath(workingDirectory, '.claude', 'skills', plugin));
 	}
 	candidates.push(URI.joinPath(userHome, '.claude', 'skills', plugin));
@@ -154,13 +173,17 @@ async function resolveSkillsDirRoot(plugin: string, workingDirectories: readonly
  */
 async function resolveMarketplaceCacheRoot(plugin: string, marketplace: string, userHome: URI, fileService: IFileService): Promise<URI | undefined> {
 	const base = URI.joinPath(userHome, '.claude', 'plugins', 'cache', marketplace, plugin);
+	consoleObservableLogger.debug(`resolveMarketplaceCacheRoot(plugin=${plugin},marketplace=${marketplace},userHome=${userHome},fileService=${fileService}): base → ${base}`);
 	if (await hasManifest(base, fileService)) {
+		consoleObservableLogger.debug(`>>> Entering resolveMarketplaceCacheRoot(plugin=${plugin},marketplace=${marketplace},userHome=${userHome},fileService=${fileService})`);
+		consoleObservableLogger.error(`Exception in resolveMarketplaceCacheRoot(plugin=${plugin},marketplace=${marketplace},userHome=${userHome},fileService=${fileService}): (no error binding)`);
 		return base;
 	}
 	let stat;
 	try {
 		stat = await fileService.resolve(base);
 	} catch {
+		consoleObservableLogger.debug(`resolveMarketplaceCacheRoot(plugin=${plugin},marketplace=${marketplace},userHome=${userHome},fileService=${fileService}): stat → ${stat}`);
 		return undefined;
 	}
 	if (!stat.isDirectory || !stat.children) {
@@ -179,6 +202,7 @@ async function resolveMarketplaceCacheRoot(plugin: string, marketplace: string, 
 			best = { uri: child.resource, mtime, name: child.name };
 		}
 	}
+	consoleObservableLogger.debug(`resolveMarketplaceCacheRoot(plugin=${plugin},marketplace=${marketplace},userHome=${userHome},fileService=${fileService}): best → ${best}`);
 	return best?.uri;
 }
 

@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -44,10 +45,14 @@ export class DropIntoEditorController extends Disposable implements IEditorContr
 	public static readonly ID = 'editor.contrib.dropIntoEditorController';
 
 	public static get(editor: ICodeEditor): DropIntoEditorController | null {
+		consoleObservableLogger.debug(`>>> Entering get(editor=${editor})`);
+		consoleObservableLogger.debug(`<<< Exiting get(editor=${editor})`);
 		return editor.getContribution<DropIntoEditorController>(DropIntoEditorController.ID);
 	}
 
 	public static setConfigureDefaultAction(action: IAction) {
+		consoleObservableLogger.debug(`>>> Entering setConfigureDefaultAction(action=${action})`);
+		consoleObservableLogger.debug(`setConfigureDefaultAction(action=${action}): this._configureDefaultAction → ${this._configureDefaultAction}`);
 		this._configureDefaultAction = action;
 	}
 
@@ -83,14 +88,19 @@ export class DropIntoEditorController extends Disposable implements IEditorContr
 	}
 
 	public clearWidgets() {
+		consoleObservableLogger.debug('>>> Entering clearWidgets()');
 		this._postDropWidgetManager.clear();
+		consoleObservableLogger.debug('<<< Exiting clearWidgets()');
 	}
 
 	public changeDropType() {
+		consoleObservableLogger.debug('>>> Entering changeDropType()');
 		this._postDropWidgetManager.tryShowSelector();
+		consoleObservableLogger.debug('<<< Exiting changeDropType()');
 	}
 
 	private async onDropIntoEditor(editor: ICodeEditor, position: IPosition, dragEvent: DragEvent) {
+		consoleObservableLogger.debug(`>>> Entering onDropIntoEditor(editor=${editor},position=${position},dragEvent=${dragEvent})`);
 		if (!dragEvent.dataTransfer || !editor.hasModel()) {
 			return;
 		}
@@ -102,15 +112,18 @@ export class DropIntoEditorController extends Disposable implements IEditorContr
 
 		const p = createCancelablePromise(async (token) => {
 			const disposables = new DisposableStore();
+			consoleObservableLogger.debug(`onDropIntoEditor(editor=${editor},position=${position},dragEvent=${dragEvent}): disposables → ${disposables}`);
 
 			const tokenSource = disposables.add(new EditorStateCancellationTokenSource(editor, CodeEditorStateFlag.Value, undefined, token));
 			try {
 				const ourDataTransfer = await this.extractDataTransferData(dragEvent);
+				consoleObservableLogger.debug(`onDropIntoEditor(editor=${editor},position=${position},dragEvent=${dragEvent}): ourDataTransfer → ${ourDataTransfer}`);
 				if (ourDataTransfer.size === 0 || tokenSource.token.isCancellationRequested) {
 					return;
 				}
 
 				const model = editor.getModel();
+				consoleObservableLogger.debug(`onDropIntoEditor(editor=${editor},position=${position},dragEvent=${dragEvent}): model → ${model}`);
 				if (!model) {
 					return;
 				}
@@ -119,6 +132,7 @@ export class DropIntoEditorController extends Disposable implements IEditorContr
 					.ordered(model)
 					.filter(provider => {
 						if (!provider.dropMimeTypes) {
+							consoleObservableLogger.debug(`onDropIntoEditor(editor=${editor},position=${position},dragEvent=${dragEvent}): providers → ${providers}`);
 							// Keep all providers that don't specify mime types
 							return true;
 						}
@@ -126,13 +140,16 @@ export class DropIntoEditorController extends Disposable implements IEditorContr
 					});
 
 				const editSession = disposables.add(await this.getDropEdits(providers, model, position, ourDataTransfer, tokenSource.token));
+				consoleObservableLogger.debug(`onDropIntoEditor(editor=${editor},position=${position},dragEvent=${dragEvent}): editSession → ${editSession}`);
 				if (tokenSource.token.isCancellationRequested) {
 					return;
 				}
 
 				if (editSession.edits.length) {
 					const activeEditIndex = this.getInitialActiveEditIndex(model, editSession.edits);
+					consoleObservableLogger.debug(`onDropIntoEditor(editor=${editor},position=${position},dragEvent=${dragEvent}): activeEditIndex → ${activeEditIndex}`);
 					const canShowWidget = editor.getOption(EditorOption.dropIntoEditor).showDropSelector === 'afterDrop';
+					consoleObservableLogger.debug(`onDropIntoEditor(editor=${editor},position=${position},dragEvent=${dragEvent}): canShowWidget → ${canShowWidget}`);
 					// Pass in the parent token here as it tracks cancelling the entire drop operation
 					await this._postDropWidgetManager.applyEditAndShowIfNeeded([Range.fromPositions(position)], { activeEditIndex, allEdits: editSession.edits }, canShowWidget, async edit => edit, token);
 				}
@@ -140,12 +157,15 @@ export class DropIntoEditorController extends Disposable implements IEditorContr
 				disposables.dispose();
 				if (DropIntoEditorController._currentDropOperation === p) {
 					DropIntoEditorController._currentDropOperation = undefined;
+					consoleObservableLogger.debug(`onDropIntoEditor(editor=${editor},position=${position},dragEvent=${dragEvent}): DropIntoEditorController._currentDropOperation → ${DropIntoEditorController._currentDropOperation}`);
 				}
 			}
 		});
 
+		consoleObservableLogger.debug(`onDropIntoEditor(editor=${editor},position=${position},dragEvent=${dragEvent}): p → ${p}`);
 		this._dropProgressManager.showWhile(position, localize('dropIntoEditorProgress', "Running drop handlers. Click to cancel"), p, { cancel: () => p.cancel() });
 		DropIntoEditorController._currentDropOperation = p;
+		consoleObservableLogger.debug(`<<< Exiting onDropIntoEditor(editor=${editor},position=${position},dragEvent=${dragEvent})`);
 	}
 
 	private async getDropEdits(providers: readonly DocumentDropEditProvider[], model: ITextModel, position: IPosition, dataTransfer: VSDataTransfer, token: CancellationToken) {
@@ -176,11 +196,16 @@ export class DropIntoEditorController extends Disposable implements IEditorContr
 
 	private getInitialActiveEditIndex(model: ITextModel, edits: ReadonlyArray<DocumentDropEdit>): number {
 		const preferredProviders = this._configService.getValue<PreferredDropConfiguration[]>(dropAsPreferenceConfig, { resource: model.uri });
+		consoleObservableLogger.debug(`getInitialActiveEditIndex(model=${model},edits=${edits}): preferredProviders → ${preferredProviders}`);
 		for (const config of Array.isArray(preferredProviders) ? preferredProviders : []) {
+			consoleObservableLogger.debug(`>>> Entering getInitialActiveEditIndex(model=${model},edits=${edits})`);
 			const desiredKind = new HierarchicalKind(config);
 			const editIndex = edits.findIndex(edit => edit.kind && desiredKind.contains(edit.kind));
+			consoleObservableLogger.debug(`getInitialActiveEditIndex(model=${model},edits=${edits}): desiredKind → ${desiredKind}`);
 			if (editIndex >= 0) {
+				consoleObservableLogger.debug(`getInitialActiveEditIndex(model=${model},edits=${edits}): editIndex → ${editIndex}`);
 				return editIndex;
+			consoleObservableLogger.debug(`<<< Exiting getInitialActiveEditIndex(model=${model},edits=${edits})`);
 			}
 		}
 		return 0;
@@ -188,10 +213,12 @@ export class DropIntoEditorController extends Disposable implements IEditorContr
 
 	private async extractDataTransferData(dragEvent: DragEvent): Promise<VSDataTransfer> {
 		if (!dragEvent.dataTransfer) {
+			consoleObservableLogger.debug(`>>> Entering extractDataTransferData(dragEvent=${dragEvent})`);
 			return new VSDataTransfer();
 		}
 
 		const dataTransfer = toExternalVSDataTransfer(dragEvent.dataTransfer);
+		consoleObservableLogger.debug(`extractDataTransferData(dragEvent=${dragEvent}): dataTransfer → ${dataTransfer}`);
 
 		if (this.treeItemsTransfer.hasData(DraggedTreeItemsIdentifier.prototype)) {
 			const data = this.treeItemsTransfer.getData(DraggedTreeItemsIdentifier.prototype);

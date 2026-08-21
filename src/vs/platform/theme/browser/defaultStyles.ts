@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -40,6 +41,8 @@ export const defaultKeybindingLabelStyles: IKeybindingLabelStyles = {
 };
 
 export function getKeybindingLabelStyles(override: IStyleOverride<IKeybindingLabelStyles>): IKeybindingLabelStyles {
+	consoleObservableLogger.debug(`>>> Entering getKeybindingLabelStyles(override=${override})`);
+	consoleObservableLogger.debug(`<<< Exiting getKeybindingLabelStyles(override=${override})`);
 	return overrideStyles(override, defaultKeybindingLabelStyles);
 }
 
@@ -56,6 +59,8 @@ export const defaultButtonStyles: IButtonStyles = {
 };
 
 export function getButtonStyles(override: IStyleOverride<IButtonStyles>): IButtonStyles {
+	consoleObservableLogger.debug(`>>> Entering getButtonStyles(override=${override})`);
+	consoleObservableLogger.debug(`<<< Exiting getButtonStyles(override=${override})`);
 	return overrideStyles(override, defaultButtonStyles);
 }
 
@@ -64,6 +69,8 @@ export const defaultProgressBarStyles: IProgressBarStyles = {
 };
 
 export function getProgressBarStyles(override: IStyleOverride<IProgressBarStyles>): IProgressBarStyles {
+	consoleObservableLogger.debug(`>>> Entering getProgressBarStyles(override=${override})`);
+	consoleObservableLogger.debug(`<<< Exiting getProgressBarStyles(override=${override})`);
 	return overrideStyles(override, defaultProgressBarStyles);
 }
 
@@ -84,6 +91,8 @@ export const defaultRadioStyles: IRadioStyles = {
 };
 
 export function getToggleStyles(override: IStyleOverride<IToggleStyles>): IToggleStyles {
+	consoleObservableLogger.debug(`>>> Entering getToggleStyles(override=${override})`);
+	consoleObservableLogger.debug(`<<< Exiting getToggleStyles(override=${override})`);
 	return overrideStyles(override, defaultToggleStyles);
 }
 
@@ -107,6 +116,8 @@ export const defaultDialogStyles: IDialogStyles = {
 };
 
 export function getDialogStyle(override: IStyleOverride<IDialogStyles>): IDialogStyles {
+	consoleObservableLogger.debug(`>>> Entering getDialogStyle(override=${override})`);
+	consoleObservableLogger.debug(`<<< Exiting getDialogStyle(override=${override})`);
 	return overrideStyles(override, defaultDialogStyles);
 }
 
@@ -126,6 +137,8 @@ export const defaultInputBoxStyles: IInputBoxStyles = {
 };
 
 export function getInputBoxStyle(override: IStyleOverride<IInputBoxStyles>): IInputBoxStyles {
+	consoleObservableLogger.debug(`>>> Entering getInputBoxStyle(override=${override})`);
+	consoleObservableLogger.debug(`<<< Exiting getInputBoxStyle(override=${override})`);
 	return overrideStyles(override, defaultInputBoxStyles);
 }
 
@@ -145,6 +158,8 @@ export const defaultCountBadgeStyles: ICountBadgeStyles = {
 };
 
 export function getCountBadgeStyle(override: IStyleOverride<ICountBadgeStyles>): ICountBadgeStyles {
+	consoleObservableLogger.debug(`>>> Entering getCountBadgeStyle(override=${override})`);
+	consoleObservableLogger.debug(`<<< Exiting getCountBadgeStyle(override=${override})`);
 	return overrideStyles(override, defaultCountBadgeStyles);
 }
 
@@ -157,6 +172,8 @@ export const defaultBreadcrumbsWidgetStyles: IBreadcrumbsWidgetStyles = {
 };
 
 export function getBreadcrumbsWidgetStyles(override: IStyleOverride<IBreadcrumbsWidgetStyles>): IBreadcrumbsWidgetStyles {
+	consoleObservableLogger.debug(`>>> Entering getBreadcrumbsWidgetStyles(override=${override})`);
+	consoleObservableLogger.debug(`<<< Exiting getBreadcrumbsWidgetStyles(override=${override})`);
 	return overrideStyles(override, defaultBreadcrumbsWidgetStyles);
 }
 
@@ -193,6 +210,8 @@ export const defaultListStyles: IListStyles = {
 };
 
 export function getListStyles(override: IStyleOverride<IListStyles>): IListStyles {
+	consoleObservableLogger.debug(`>>> Entering getListStyles(override=${override})`);
+	consoleObservableLogger.debug(`<<< Exiting getListStyles(override=${override})`);
 	return overrideStyles(override, defaultListStyles);
 }
 
@@ -236,6 +255,8 @@ export const defaultSelectBoxStyles: ISelectBoxStyles = {
 };
 
 export function getSelectBoxStyles(override: IStyleOverride<ISelectBoxStyles>): ISelectBoxStyles {
+	consoleObservableLogger.debug(`>>> Entering getSelectBoxStyles(override=${override})`);
+	consoleObservableLogger.debug(`<<< Exiting getSelectBoxStyles(override=${override})`);
 	return overrideStyles(override, defaultSelectBoxStyles);
 }
 
@@ -255,5 +276,7 @@ export const defaultMenuStyles: IMenuStyles = {
 };
 
 export function getMenuStyles(override: IStyleOverride<IMenuStyles>): IMenuStyles {
+	consoleObservableLogger.debug(`>>> Entering getMenuStyles(override=${override})`);
+	consoleObservableLogger.debug(`<<< Exiting getMenuStyles(override=${override})`);
 	return overrideStyles(override, defaultMenuStyles);
 }

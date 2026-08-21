@@ -5,6 +5,7 @@
 
 import './media/chatReadOnlyBanner.css';
 import * as dom from '../../../../../base/browser/dom.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { renderIcon } from '../../../../../base/browser/ui/iconLabel/iconLabels.js';
 import { Codicon } from '../../../../../base/common/codicons.js';
 import { Disposable } from '../../../../../base/common/lifecycle.js';
@@ -29,13 +30,17 @@ export class ChatReadOnlyBanner extends Disposable {
 		this.domNode.setAttribute('role', 'status');
 
 		const icon = dom.append(this.domNode, dom.$('.chat-readonly-banner-icon'));
+		consoleObservableLogger.debug(`constructor(message=${message},hoverService=${hoverService}): icon → ${icon}`);
 		const renderedIcon = renderIcon(Codicon.lock);
+		consoleObservableLogger.debug(`constructor(message=${message},hoverService=${hoverService}): renderedIcon → ${renderedIcon}`);
 		renderedIcon.setAttribute('aria-hidden', 'true');
 		icon.appendChild(renderedIcon);
 
 		const text = dom.append(this.domNode, dom.$('span.chat-readonly-banner-text'));
+		consoleObservableLogger.debug(`constructor(message=${message},hoverService=${hoverService}): text → ${text}`);
 		text.textContent = message;
 		this._register(hoverService.setupDelayedHover(text, { content: message }));
+		consoleObservableLogger.debug(`constructor(message=${message},hoverService=${hoverService}): text.textContent → ${text.textContent}`);
 
 		this.setVisible(false);
 	}
@@ -45,7 +50,9 @@ export class ChatReadOnlyBanner extends Disposable {
 	}
 
 	setVisible(visible: boolean): void {
+		consoleObservableLogger.debug(`>>> Entering setVisible(visible=${visible})`);
 		this._visible = visible;
 		this.domNode.classList.toggle('hidden', !visible);
+		consoleObservableLogger.debug(`<<< Exiting setVisible(visible=${visible})`);
 	}
 }

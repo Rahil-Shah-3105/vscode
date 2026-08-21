@@ -6,6 +6,7 @@
 import { OperatingSystem } from '../../../../../../../base/common/platform.js';
 import { isPowerShell } from '../../runInTerminalHelpers.js';
 import type { ICommandLinePresenter, ICommandLinePresenterOptions, ICommandLinePresenterResult } from './commandLinePresenter.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 
 /**
  * Command line presenter for Ruby inline commands (`ruby -e "..."`).
@@ -15,7 +16,9 @@ export class RubyCommandLinePresenter implements ICommandLinePresenter {
 	present(options: ICommandLinePresenterOptions): ICommandLinePresenterResult | undefined {
 		const commandLine = options.commandLine.forDisplay;
 		const extractedRuby = extractRubyCommand(commandLine, options.shell, options.os);
+		consoleObservableLogger.debug(`present(options=${options}): extractedRuby → ${extractedRuby}`);
 		if (extractedRuby) {
+			consoleObservableLogger.debug(`>>> Entering present(options=${options})`);
 			return {
 				commandLine: extractedRuby,
 				language: 'ruby',
@@ -38,7 +41,9 @@ export class RubyCommandLinePresenter implements ICommandLinePresenter {
 export function extractRubyCommand(commandLine: string, shell: string, os: OperatingSystem): string | undefined {
 	// Match ruby -e "..." pattern (double quotes)
 	const doubleQuoteMatch = commandLine.match(/^ruby\s+-e\s+"(?<code>.+)"$/s);
+	consoleObservableLogger.debug(`extractRubyCommand(commandLine=${commandLine},shell=${shell},os=${os}): doubleQuoteMatch → ${doubleQuoteMatch}`);
 	if (doubleQuoteMatch?.groups?.code) {
+		consoleObservableLogger.debug(`>>> Entering extractRubyCommand(commandLine=${commandLine},shell=${shell},os=${os})`);
 		let rubyCode = doubleQuoteMatch.groups.code.trim();
 
 		// Return undefined if the trimmed code is empty
@@ -55,6 +60,7 @@ export function extractRubyCommand(commandLine: string, shell: string, os: Opera
 			rubyCode = rubyCode.replace(/\\"/g, '"');
 		}
 
+		consoleObservableLogger.debug(`<<< Exiting extractRubyCommand(commandLine=${commandLine},shell=${shell},os=${os})`);
 		return rubyCode;
 	}
 
@@ -62,8 +68,10 @@ export function extractRubyCommand(commandLine: string, shell: string, os: Opera
 	// Single quotes in bash/sh/zsh are literal - no escaping inside
 	// Single quotes in PowerShell are also literal
 	const singleQuoteMatch = commandLine.match(/^ruby\s+-e\s+'(?<code>.+)'$/s);
+	consoleObservableLogger.debug(`extractRubyCommand(commandLine=${commandLine},shell=${shell},os=${os}): singleQuoteMatch → ${singleQuoteMatch}`);
 	if (singleQuoteMatch?.groups?.code) {
 		const rubyCode = singleQuoteMatch.groups.code.trim();
+		consoleObservableLogger.debug(`extractRubyCommand(commandLine=${commandLine},shell=${shell},os=${os}): rubyCode → ${rubyCode}`);
 
 		// Return undefined if the trimmed code is empty
 		if (!rubyCode) {

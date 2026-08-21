@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -28,12 +29,18 @@ registerAction2(class CopySessionBranchNameAction extends Action2 {
 				),
 			}]
 		});
+		consoleObservableLogger.debug('<<< Exiting constructor()');
 	}
 
 	async run(accessor: ServicesAccessor, context?: ISession | ISession[]): Promise<void> {
 		const session = Array.isArray(context) ? context[0] : context;
+		consoleObservableLogger.debug(`run(accessor=${accessor},context=${context}): session → ${session}`);
+		consoleObservableLogger.info(`run(accessor=${accessor}, context=${context}): API call took ${Date.now() - _start} ms`);
 		const branchName = session?.workspace.get()?.folders[0]?.gitRepository?.branchName?.trim();
+		consoleObservableLogger.debug(`run(accessor=${accessor},context=${context}): branchName → ${branchName}`);
 		if (!branchName) {
+			consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor},context=${context})`); const _start = Date.now();
+			consoleObservableLogger.debug(`<<< Exiting run(accessor=${accessor},context=${context})`);
 			return;
 		}
 

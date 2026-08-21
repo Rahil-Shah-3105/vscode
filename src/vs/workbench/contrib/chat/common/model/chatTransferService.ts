@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -31,21 +32,31 @@ export class ChatTransferService implements IChatTransferService {
 	) { }
 
 	private deleteWorkspaceFromTransferredList(workspace: URI): void {
+		consoleObservableLogger.debug(`>>> Entering deleteWorkspaceFromTransferredList(workspace=${workspace})`);
 		const transferredWorkspaces = this.storageService.getObject<string[]>(transferredWorkspacesKey, StorageScope.PROFILE, []);
+		consoleObservableLogger.debug(`deleteWorkspaceFromTransferredList(workspace=${workspace}): transferredWorkspaces → ${transferredWorkspaces}`);
 		const updatedWorkspaces = transferredWorkspaces.filter(uri => uri !== workspace.toString());
+		consoleObservableLogger.debug(`deleteWorkspaceFromTransferredList(workspace=${workspace}): updatedWorkspaces → ${updatedWorkspaces}`);
 		this.storageService.store(transferredWorkspacesKey, updatedWorkspaces, StorageScope.PROFILE, StorageTarget.MACHINE);
+		consoleObservableLogger.debug(`<<< Exiting deleteWorkspaceFromTransferredList(workspace=${workspace})`);
 	}
 
 	addWorkspaceToTransferred(workspace: URI): void {
+		consoleObservableLogger.debug(`>>> Entering addWorkspaceToTransferred(workspace=${workspace})`);
 		const transferredWorkspaces = this.storageService.getObject<string[]>(transferredWorkspacesKey, StorageScope.PROFILE, []);
+		consoleObservableLogger.debug(`addWorkspaceToTransferred(workspace=${workspace}): transferredWorkspaces → ${transferredWorkspaces}`);
 		transferredWorkspaces.push(workspace.toString());
 		this.storageService.store(transferredWorkspacesKey, transferredWorkspaces, StorageScope.PROFILE, StorageTarget.MACHINE);
+		consoleObservableLogger.debug(`<<< Exiting addWorkspaceToTransferred(workspace=${workspace})`);
 	}
 
 	async checkAndSetTransferredWorkspaceTrust(): Promise<void> {
 		const workspace = this.workspaceService.getWorkspace();
+		consoleObservableLogger.debug(`checkAndSetTransferredWorkspaceTrust(): workspace → ${workspace}`);
 		const currentWorkspaceUri = workspace.folders[0]?.uri;
 		if (!currentWorkspaceUri) {
+			consoleObservableLogger.debug('>>> Entering checkAndSetTransferredWorkspaceTrust()');
+			consoleObservableLogger.debug('<<< Exiting checkAndSetTransferredWorkspaceTrust()');
 			return;
 		}
 		if (this.isChatTransferredWorkspace(currentWorkspaceUri, this.storageService) && await areWorkspaceFoldersEmpty(workspace, this.fileService)) {
@@ -56,6 +67,8 @@ export class ChatTransferService implements IChatTransferService {
 
 	private isChatTransferredWorkspace(workspace: URI, storageService: IStorageService): boolean {
 		if (!workspace) {
+			consoleObservableLogger.debug(`>>> Entering isChatTransferredWorkspace(workspace=${workspace},storageService=${storageService})`);
+			consoleObservableLogger.debug(`<<< Exiting isChatTransferredWorkspace(workspace=${workspace},storageService=${storageService})`);
 			return false;
 		}
 		const chatWorkspaceTransfer: URI[] = storageService.getObject(transferredWorkspacesKey, StorageScope.PROFILE, []);

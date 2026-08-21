@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -26,7 +27,9 @@ import { createChatReferenceVariableEntry, type IChatRequestChatReferenceVariabl
  * completed history request that is only displayed) the entry is restored without a range.
  */
 export function restoreChatReferenceVariableEntryFromAttachment(attachment: MessageChatAttachment, messageText?: string): IChatRequestChatReferenceVariableEntry {
+	consoleObservableLogger.debug(`>>> Entering restoreChatReferenceVariableEntryFromAttachment(attachment=${attachment},messageText=${messageText})`);
 	const range = messageText !== undefined ? textRangeToOffsetRange(messageText, attachment.range) : undefined;
+	consoleObservableLogger.debug(`restoreChatReferenceVariableEntryFromAttachment(attachment=${attachment},messageText=${messageText}): range → ${range}`);
 	return createChatReferenceVariableEntry(URI.parse(attachment.resource), attachment.endTurn, attachment.label, attachment._meta, range);
 }
 
@@ -39,11 +42,13 @@ export function restoreChatReferenceVariableEntryFromAttachment(attachment: Mess
  */
 function textRangeToOffsetRange(messageText: string, range: TextRange | undefined): IOffsetRange | undefined {
 	if (!range) {
+		consoleObservableLogger.debug(`>>> Entering textRangeToOffsetRange(messageText=${messageText},range=${range})`);
 		return undefined;
 	}
 	const start = positionToOffset(messageText, range.start.line, range.start.character);
 	const endExclusive = positionToOffset(messageText, range.end.line, range.end.character);
 	if (start < 0 || endExclusive > messageText.length || start > endExclusive) {
+	consoleObservableLogger.debug(`textRangeToOffsetRange(messageText=${messageText},range=${range}): endExclusive → ${endExclusive}`);
 		return undefined;
 	}
 	return { start, endExclusive };
@@ -56,8 +61,10 @@ function textRangeToOffsetRange(messageText: string, range: TextRange | undefine
 function positionToOffset(text: string, line: number, character: number): number {
 	let offset = 0;
 	for (let currentLine = 0; currentLine < line; currentLine++) {
+		consoleObservableLogger.debug(`>>> Entering positionToOffset(text=${text},line=${line},character=${character})`);
 		const newline = text.indexOf('\n', offset);
 		if (newline === -1) {
+			consoleObservableLogger.debug(`positionToOffset(text=${text},line=${line},character=${character}): newline → ${newline}`);
 			return text.length;
 		}
 		offset = newline + 1;

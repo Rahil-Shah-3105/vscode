@@ -18,6 +18,7 @@ import { mixin } from '../../../../base/common/objects.js';
 import * as platform from '../../../../base/common/platform.js';
 import * as resources from '../../../../base/common/resources.js';
 import Severity from '../../../../base/common/severity.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { isDefined } from '../../../../base/common/types.js';
 import { URI } from '../../../../base/common/uri.js';
 import { generateUuid } from '../../../../base/common/uuid.js';
@@ -199,7 +200,9 @@ export class DebugSession implements IDebugSession {
 	}
 
 	setSubId(subId: string | undefined) {
+		consoleObservableLogger.debug('>>> Entering setSubId()');
 		this._subId = subId;
+		consoleObservableLogger.debug('<<< Exiting setSubId()');
 	}
 
 	getMemory(memoryReference: string): IMemoryRegion {
@@ -255,7 +258,9 @@ export class DebugSession implements IDebugSession {
 	}
 
 	setConfiguration(configuration: { resolved: IConfig; unresolved: IConfig | undefined }) {
+		consoleObservableLogger.debug('>>> Entering setConfiguration()');
 		this._configuration = configuration;
+		consoleObservableLogger.debug('<<< Exiting setConfiguration()');
 	}
 
 	getLabel(): string {
@@ -414,6 +419,7 @@ export class DebugSession implements IDebugSession {
 	 * Terminate any linked test run.
 	 */
 	cancelCorrelatedTestRun() {
+		consoleObservableLogger.debug('>>> Entering cancelCorrelatedTestRun()');
 		if (this.correlatedTestRun && !this.correlatedTestRun.completedAt) {
 			this.didTerminateTestRun = true;
 			this.testService.cancelTestRun(this.correlatedTestRun.id);
@@ -727,9 +733,11 @@ export class DebugSession implements IDebugSession {
 	}
 
 	private setLastSteppingGranularity(threadId: number, granularity?: DebugProtocol.SteppingGranularity) {
+		consoleObservableLogger.debug('>>> Entering setLastSteppingGranularity()');
 		const thread = this.getThread(threadId);
 		if (thread) {
 			thread.lastSteppingGranularity = granularity;
+			consoleObservableLogger.debug('<<< Exiting setLastSteppingGranularity()');
 		}
 	}
 
@@ -1033,7 +1041,9 @@ export class DebugSession implements IDebugSession {
 	}
 
 	private waitForTriggeredBreakpoints() {
+		consoleObservableLogger.debug('>>> Entering waitForTriggeredBreakpoints()');
 		if (!this._waitToResume) {
+		consoleObservableLogger.debug('<<< Exiting waitForTriggeredBreakpoints()');
 			return;
 		}
 
@@ -1076,6 +1086,7 @@ export class DebugSession implements IDebugSession {
 			);
 
 			const sendConfigurationDone = async () => {
+				consoleObservableLogger.debug('>>> Entering sendConfigurationDone()');
 				if (this.raw && this.raw.capabilities.supportsConfigurationDoneRequest) {
 					try {
 						await this.raw.configurationDone();
@@ -1086,6 +1097,7 @@ export class DebugSession implements IDebugSession {
 					}
 				}
 
+				consoleObservableLogger.debug('<<< Exiting sendConfigurationDone()');
 				return undefined;
 			};
 

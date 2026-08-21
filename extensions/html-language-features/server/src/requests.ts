@@ -1,3 +1,4 @@
+import logger from "./utils/logger.js";
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -62,14 +63,22 @@ export function getFileSystemProvider(handledSchemas: string[], connection: Conn
 	const fileFs = runtime.fileFs && handledSchemas.indexOf('file') !== -1 ? runtime.fileFs : undefined;
 	return {
 		async stat(uri: string): Promise<FileStat> {
+			logger.debug(`getFileSystemProvider(handledSchemas=${handledSchemas},connection=${connection},runtime=${runtime}): fileFs → ${fileFs}`);
 			if (fileFs && uri.startsWith('file:')) {
+				logger.debug(`>>> Entering getFileSystemProvider(handledSchemas=${handledSchemas},connection=${connection},runtime=${runtime})`);
+				logger.debug(`<<< Exiting getFileSystemProvider(handledSchemas=${handledSchemas},connection=${connection},runtime=${runtime})`);
 				return fileFs.stat(uri);
 			}
+			logger.debug(`>>> Entering stat(uri=${uri})`);
 			const res = await connection.sendRequest(FsStatRequest.type, uri.toString());
+			logger.debug(`stat(uri=${uri}): res → ${res}`);
+			logger.debug(`<<< Exiting stat(uri=${uri})`);
 			return res;
 		},
 		readDirectory(uri: string): Promise<[string, FileType][]> {
 			if (fileFs && uri.startsWith('file:')) {
+				logger.debug(`>>> Entering readDirectory(uri=${uri})`);
+			logger.debug(`<<< Exiting readDirectory(uri=${uri})`);
 				return fileFs.readDirectory(uri);
 			}
 			return connection.sendRequest(FsReadDirRequest.type, uri.toString());

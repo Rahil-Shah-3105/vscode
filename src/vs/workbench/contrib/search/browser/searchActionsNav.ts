@@ -12,6 +12,7 @@ import { WorkbenchCompressibleAsyncDataTree } from '../../../../platform/list/br
 import { IViewsService } from '../../../services/views/common/viewsService.js';
 import * as Constants from '../common/constants.js';
 import * as SearchEditorConstants from '../../searchEditor/browser/constants.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { SearchEditor } from '../../searchEditor/browser/searchEditor.js';
 import { SearchEditorInput } from '../../searchEditor/browser/searchEditorInput.js';
 import { IEditorService } from '../../../services/editor/common/editorService.js';
@@ -40,15 +41,19 @@ registerAction2(class ToggleQueryDetailsAction extends Action2 {
 				primary: KeyMod.CtrlCmd | KeyMod.Shift | KeyCode.KeyJ,
 			},
 		});
+		consoleObservableLogger.debug('<<< Exiting constructor()');
 	}
 	run(accessor: ServicesAccessor, ...args: unknown[]) {
+		consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor},args=${args})`);
 		const options = args[0] as { show?: boolean } | undefined;
+		consoleObservableLogger.debug(`<<< Exiting run(accessor=${accessor})`);
 		const contextService = accessor.get(IContextKeyService).getContext(getActiveElement());
 		if (contextService.getValue(SearchEditorConstants.InSearchEditor.serialize())) {
 			(accessor.get(IEditorService).activeEditorPane as SearchEditor).toggleQueryDetails(options?.show);
 		} else if (contextService.getValue(Constants.SearchContext.SearchViewFocusedKey.serialize())) {
 			const searchView = getSearchView(accessor.get(IViewsService));
 			assertReturnsDefined(searchView).toggleQueryDetails(undefined, options?.show);
+			consoleObservableLogger.debug(`<<< Exiting run(accessor=${accessor},args=${args})`);
 		}
 	}
 });
@@ -67,6 +72,7 @@ registerAction2(class CloseReplaceAction extends Action2 {
 		});
 	}
 	run(accessor: ServicesAccessor) {
+	consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor})`);
 
 		const searchView = getSearchView(accessor.get(IViewsService));
 		if (searchView) {

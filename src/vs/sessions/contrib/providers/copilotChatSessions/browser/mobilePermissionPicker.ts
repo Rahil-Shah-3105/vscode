@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -48,6 +49,8 @@ export class MobilePermissionPicker extends PermissionPicker {
 
 	override showPicker(): void {
 		if (!this._triggerElement || this.actionWidgetService.isVisible || this._isResolving()) {
+			consoleObservableLogger.debug('>>> Entering showPicker()');
+			consoleObservableLogger.debug('<<< Exiting showPicker()');
 			return;
 		}
 		if (!isPhoneLayout(this._layoutService)) {
@@ -56,6 +59,7 @@ export class MobilePermissionPicker extends PermissionPicker {
 		}
 
 		const policyRestricted = this.configurationService.inspect<boolean>(ChatConfiguration.GlobalAutoApprove).policyValue === false;
+		consoleObservableLogger.debug(`showPicker(): policyRestricted → ${policyRestricted}`);
 
 		const levels = this._delegate.availableLevels ?? DEFAULT_PERMISSION_LEVELS;
 		const items: IMobilePickerSheetItem[] = levels.map(level => {
@@ -79,6 +83,7 @@ export class MobilePermissionPicker extends PermissionPicker {
 		});
 
 		const trigger = this._triggerElement;
+		consoleObservableLogger.debug(`showPicker(): trigger → ${trigger}`);
 		trigger.setAttribute('aria-expanded', 'true');
 		showMobilePickerSheet(
 			this._layoutService.mainContainer,

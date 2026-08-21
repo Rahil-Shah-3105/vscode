@@ -159,6 +159,7 @@ class ExecutionSubagentTool implements ICopilotTool<IExecutionSubagentParams> {
 	}
 
 	async resolveInput(input: IExecutionSubagentParams, promptContext: IBuildPromptContext, _mode: CopilotToolMode): Promise<IExecutionSubagentParams> {
+		loopResult.debug(`>>> Entering resolveInput(input=${input},promptContext=${promptContext},_mode=${_mode})`);
 		this._inputContext = promptContext;
 		return input;
 	}

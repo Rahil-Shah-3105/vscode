@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -163,8 +164,10 @@ export interface IEditorReplacement {
 }
 
 export function isEditorReplacement(replacement: unknown): replacement is IEditorReplacement {
+	consoleObservableLogger.debug(`>>> Entering isEditorReplacement(replacement=${replacement})`);
 	const candidate = replacement as IEditorReplacement | undefined;
 
+	consoleObservableLogger.debug(`<<< Exiting isEditorReplacement(replacement=${replacement})`);
 	return isEditorInput(candidate?.editor) && isEditorInput(candidate?.replacement);
 }
 
@@ -1077,8 +1080,10 @@ export interface IEditorGroup {
 }
 
 export function isEditorGroup(obj: unknown): obj is IEditorGroup {
+	consoleObservableLogger.debug(`>>> Entering isEditorGroup(obj=${obj})`);
 	const group = obj as IEditorGroup | undefined;
 
+	consoleObservableLogger.debug(`<<< Exiting isEditorGroup(obj=${obj})`);
 	return !!group && typeof group.id === 'number' && Array.isArray(group.editors);
 }
 
@@ -1086,8 +1091,11 @@ export function isEditorGroup(obj: unknown): obj is IEditorGroup {
 
 export function preferredSideBySideGroupDirection(configurationService: IConfigurationService): GroupDirection.DOWN | GroupDirection.RIGHT {
 	const openSideBySideDirection = configurationService.getValue('workbench.editor.openSideBySideDirection');
+	consoleObservableLogger.debug(`preferredSideBySideGroupDirection(configurationService=${configurationService}): openSideBySideDirection → ${openSideBySideDirection}`);
 
 	if (openSideBySideDirection === 'down') {
+		consoleObservableLogger.debug(`>>> Entering preferredSideBySideGroupDirection(configurationService=${configurationService})`);
+	consoleObservableLogger.debug(`<<< Exiting preferredSideBySideGroupDirection(configurationService=${configurationService})`);
 		return GroupDirection.DOWN;
 	}
 

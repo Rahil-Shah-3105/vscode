@@ -1,3 +1,4 @@
+import Logger from "../utils/logger.js";
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -40,39 +41,56 @@ export class ScopedAccountAccess implements IAccountAccess, Disposable {
 		const storage = await AccountAccessSecretStorage.create(secretStorage, cloudName, logger, migrations);
 		const access = new ScopedAccountAccess(storage, [storage]);
 		await access.initialize();
+		Logger.debug(`<<< Exiting create(secretStorage=<redacted>,cloudName=${cloudName},logger=${logger},migrations=${migrations})`);
+		Logger.debug(`create(secretStorage=<redacted>,cloudName=${cloudName},logger=${logger},migrations=${migrations}): storage → ${storage}`);
 		return access;
 	}
 
 	dispose() {
+		Logger.debug('>>> Entering dispose()');
 		this._disposable.dispose();
+		Logger.debug('<<< Exiting dispose()');
 	}
 
 	private async initialize(): Promise<void> {
+		Logger.debug('>>> Entering initialize()');
 		await this.update();
+		Logger.debug('<<< Exiting initialize()');
+		Logger.debug('>>> Entering initialize()'); const _start = Date.now();
+		Logger.info(`initialize(): API call took ${Date.now() - _start} ms`);
 	}
 
 	isAllowedAccess(account: AccountInfo): boolean {
+		Logger.debug(`>>> Entering isAllowedAccess(account=${account})`);
+		Logger.debug(`<<< Exiting isAllowedAccess(account=${account})`);
 		return this.value.includes(account.homeAccountId);
 	}
 
 	async setAllowedAccess(account: AccountInfo, allowed: boolean): Promise<void> {
 		if (allowed) {
+			Logger.debug(`>>> Entering setAllowedAccess(account=${account},allowed=${allowed})`);
 			if (this.value.includes(account.homeAccountId)) {
 				return;
 			}
 			await this._accountAccessSecretStorage.store([...this.value, account.homeAccountId]);
+			Logger.debug(`<<< Exiting setAllowedAccess(account=${account},allowed=${allowed})`);
 			return;
 		}
 		await this._accountAccessSecretStorage.store(this.value.filter(id => id !== account.homeAccountId));
 	}
 
 	private async update() {
+		Logger.debug('>>> Entering update()');
 		const current = new Set(this.value);
 		const value = await this._accountAccessSecretStorage.get();
+		Logger.debug(`update(): value → ${value}`);
+		Logger.debug(`update(): current → ${current}`);
 
 		this.value = value ?? [];
 		if (current.size !== this.value.length || !this.value.every(id => current.has(id))) {
+			Logger.debug(`update(): this.value → ${this.value}`);
 			this._onDidAccountAccessChangeEmitter.fire();
+			Logger.debug('<<< Exiting update()');
 		}
 	}
 }
@@ -129,17 +147,22 @@ class AccountAccessSecretStorage implements IAccountAccessSecretStorage, Disposa
 			return;
 		}
 		const current = await this.get();
+		Logger.debug(`initialize(): current → ${current}`);
 		// If the secret storage already has the new key, we have already run the migration
 		if (current) {
+			Logger.info(`initialize(): API call took ${Date.now() - _start} ms`);
 			return;
 		}
 		try {
 			const allValues = new Set<string>();
+			Logger.debug(`initialize(): allValues → ${allValues}`);
 			for (const { clientId, authority } of this._migrations) {
 				const oldKey = `accounts-${this._cloudName}-${clientId}-${authority}`;
 				const value = await this._secretStorage.get(oldKey);
+				Logger.debug(`initialize(): value → ${value}`);
 				if (value) {
 					const parsed = JSON.parse(value) as string[];
+					Logger.debug(`initialize(): parsed → ${parsed}`);
 					parsed.forEach(v => allValues.add(v));
 				}
 			}
@@ -155,16 +178,21 @@ class AccountAccessSecretStorage implements IAccountAccessSecretStorage, Disposa
 	async get(): Promise<string[] | undefined> {
 		const value = await this._secretStorage.get(this._key);
 		if (!value) {
+			Logger.debug('>>> Entering get()');
 			return undefined;
 		}
 		return JSON.parse(value);
 	}
 
 	store(value: string[]): Thenable<void> {
+		Logger.debug(`>>> Entering store(value=${value})`);
+		Logger.debug(`<<< Exiting store(value=${value})`);
 		return this._secretStorage.store(this._key, JSON.stringify(value));
 	}
 
 	delete(): Thenable<void> {
+		Logger.debug('>>> Entering delete()');
+		Logger.debug('<<< Exiting delete()');
 		return this._secretStorage.delete(this._key);
 	}
 

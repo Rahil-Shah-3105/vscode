@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import './media/chatCompositeBar.css';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { Disposable, DisposableStore, MutableDisposable } from '../../../base/common/lifecycle.js';
 import { URI } from '../../../base/common/uri.js';
 import { Emitter, Event } from '../../../base/common/event.js';
@@ -160,8 +161,10 @@ export class ChatCompositeBar extends Disposable {
 		this._tabsRow.appendChild(this._tabsScrollbar.getDomNode());
 
 		const preventMiddleButtonDefault = (e: MouseEvent) => {
+			consoleObservableLogger.debug(`>>> Entering preventMiddleButtonDefault(e=${e})`);
 			if (e.button === 1 && !this._isInTabInput(e)) {
 				e.preventDefault();
+				consoleObservableLogger.debug(`<<< Exiting preventMiddleButtonDefault(e=${e})`);
 			}
 		};
 		this._register(addDisposableGenericMouseDownListener(this._tabsContainer, preventMiddleButtonDefault));
@@ -181,6 +184,8 @@ export class ChatCompositeBar extends Disposable {
 			async () => this._delegate?.newChat(),
 		));
 		const newChatActionBar = this._register(new ActionBar(this._tabsRow, { actionViewItemProvider: undefined }));
+		consoleObservableLogger.debug(`constructor(_themeService=${_themeService},_sessionsManagementService=${_sessionsManagementService},_contextMenuService=${_contextMenuService},_contextViewService=${_contextViewService},_hoverService=${_hoverService},_instantiationService=${_instantiationService},_sessionsProvidersService=${_sessionsProvidersService},_commandService=${_commandService}): newChatAction → ${newChatAction}`);
+		consoleObservableLogger.debug(`constructor(_themeService=${_themeService},_sessionsManagementService=${_sessionsManagementService},_contextMenuService=${_contextMenuService},_contextViewService=${_contextViewService},_hoverService=${_hoverService},_instantiationService=${_instantiationService},_sessionsProvidersService=${_sessionsProvidersService},_commandService=${_commandService}): newChatActionBar → ${newChatActionBar}`);
 		newChatActionBar.push(newChatAction, { icon: true, label: false });
 		this._newChatContainer = newChatActionBar.getContainer();
 		this._newChatContainer.classList.add('chat-composite-bar-new-chat');
@@ -203,12 +208,14 @@ export class ChatCompositeBar extends Disposable {
 			this._revealActiveTab();
 		}));
 		this._register(resizeObserver.observe(this._tabsContainer));
+		consoleObservableLogger.debug(`constructor(_themeService=${_themeService},_sessionsManagementService=${_sessionsManagementService},_contextMenuService=${_contextMenuService},_contextViewService=${_contextViewService},_hoverService=${_hoverService},_instantiationService=${_instantiationService},_sessionsProvidersService=${_sessionsProvidersService},_commandService=${_commandService}): resizeObserver → ${resizeObserver}`);
 
 		// Report height changes so the host can re-layout
 		const heightObserver = this._register(new DisposableResizeObserver('ChatCompositeBar.height', () => {
 			this._onDidChangeHeight.fire();
 		}));
 		this._register(heightObserver.observe(this._container));
+		consoleObservableLogger.debug(`constructor(_themeService=${_themeService},_sessionsManagementService=${_sessionsManagementService},_contextMenuService=${_contextMenuService},_contextViewService=${_contextViewService},_hoverService=${_hoverService},_instantiationService=${_instantiationService},_sessionsProvidersService=${_sessionsProvidersService},_commandService=${_commandService}): heightObserver → ${heightObserver}`);
 
 		this._setVisible(false);
 		this._updateStyles();
@@ -221,12 +228,16 @@ export class ChatCompositeBar extends Disposable {
 	 */
 	setGroup(delegate: IChatCompositeBarDelegate | undefined): void {
 		if (this._delegate === delegate) {
+			consoleObservableLogger.debug(`>>> Entering setGroup(delegate=${delegate})`);
+			consoleObservableLogger.debug(`<<< Exiting setGroup(delegate=${delegate})`);
 			return;
 		}
 
 		this._delegate = delegate;
 
+		consoleObservableLogger.debug(`setGroup(delegate=${delegate}): this._delegate → ${this._delegate}`);
 		const store = new DisposableStore();
+		consoleObservableLogger.debug(`setGroup(delegate=${delegate}): store → ${store}`);
 		this._groupDisposables.value = store;
 
 		if (!delegate) {
@@ -239,8 +250,11 @@ export class ChatCompositeBar extends Disposable {
 		this._setVisible(false);
 		store.add(autorun(reader => {
 			const chats = delegate.chats.read(reader);
+			consoleObservableLogger.debug(`setGroup(delegate=${delegate}): chats → ${chats}`);
 			const activeChatUri = delegate.activeChatResource.read(reader);
+			consoleObservableLogger.debug(`setGroup(delegate=${delegate}): activeChatUri → ${activeChatUri}`);
 			const mainChatUri = delegate.mainChatResource.read(reader);
+			consoleObservableLogger.debug(`setGroup(delegate=${delegate}): mainChatUri → ${mainChatUri}`);
 			this._rebuildTabs(chats, activeChatUri, mainChatUri);
 
 			// The trailing "New Chat" action only applies to sessions that support
@@ -248,6 +262,7 @@ export class ChatCompositeBar extends Disposable {
 			// sessions without that capability, so gate the action on the
 			// capability rather than on tab-strip visibility.
 			const supportsMultipleChats = delegate.session.capabilities.read(reader).supportsMultipleChats;
+			consoleObservableLogger.debug(`setGroup(delegate=${delegate}): supportsMultipleChats → ${supportsMultipleChats}`);
 			this._newChatContainer.classList.toggle('hidden', !supportsMultipleChats);
 			// Archived sessions are read-only, so disable the trailing New Chat
 			// action (mirrors the header action's SessionIsArchivedContext gating).
@@ -258,7 +273,9 @@ export class ChatCompositeBar extends Disposable {
 	}
 
 	setAriaLabel(label: string): void {
+		consoleObservableLogger.debug(`>>> Entering setAriaLabel(label=${label})`);
 		this._tabsContainer.setAttribute('aria-label', label);
+		consoleObservableLogger.debug(`<<< Exiting setAriaLabel(label=${label})`);
 	}
 
 	private _rebuildTabs(chats: readonly IChat[], activeChatId: string, mainChatId: string): void {
@@ -268,6 +285,8 @@ export class ChatCompositeBar extends Disposable {
 		reset(this._tabsContainer);
 
 		for (const chat of chats) {
+			consoleObservableLogger.debug(`>>> Entering _rebuildTabs(chats=${chats},activeChatId=${activeChatId},mainChatId=${mainChatId})`);
+			consoleObservableLogger.debug(`<<< Exiting _rebuildTabs(chats=${chats},activeChatId=${activeChatId},mainChatId=${mainChatId})`);
 			this._createTab(chat, chat.resource.toString() === mainChatId, activeChatId);
 		}
 
@@ -278,38 +297,51 @@ export class ChatCompositeBar extends Disposable {
 	}
 
 	private _updateScrollDimensions(): void {
+		consoleObservableLogger.debug('>>> Entering _updateScrollDimensions()');
 		this._tabsScrollbar.setScrollDimensions({
 			width: this._tabsContainer.clientWidth,
 			scrollWidth: this._tabsContainer.scrollWidth,
 		});
+		consoleObservableLogger.debug('<<< Exiting _updateScrollDimensions()');
 	}
 
 	private _createTab(chat: IChat, isMainChat: boolean, _activeChatId: string): void {
 		const delegate = this._delegate;
 		const session = delegate?.session;
 		const tab = $('.chat-composite-bar-tab.modern-ui-editor-tab');
+		consoleObservableLogger.debug(`_createTab(chat=${chat},isMainChat=${isMainChat},_activeChatId=${_activeChatId}): tab → ${tab}`);
 		tab.tabIndex = 0;
 		tab.setAttribute('role', 'tab');
+		consoleObservableLogger.debug(`_createTab(chat=${chat},isMainChat=${isMainChat},_activeChatId=${_activeChatId}): tab.tabIndex → ${tab.tabIndex}`);
+		consoleObservableLogger.debug(`_createTab(chat=${chat},isMainChat=${isMainChat},_activeChatId=${_activeChatId}): tab.draggable → ${tab.draggable}`);
 		tab.draggable = true;
 		// Expose the bound chat resource for diagnostics / test automation.
 		tab.dataset.chatResource = chat.resource.toString();
 		tab.dataset.isMainChat = String(isMainChat);
 
 		const tabFill = $('.chat-composite-bar-tab-fill.modern-ui-editor-tab-fill', { 'aria-hidden': true });
+		consoleObservableLogger.debug(`_createTab(chat=${chat},isMainChat=${isMainChat},_activeChatId=${_activeChatId}): tabFill → ${tabFill}`);
 		tab.appendChild(tabFill);
 
 		const labelEl = $('.chat-composite-bar-tab-label.modern-ui-editor-tab-label');
+		consoleObservableLogger.debug(`_createTab(chat=${chat},isMainChat=${isMainChat},_activeChatId=${_activeChatId}): labelEl → ${labelEl}`);
 		this._tabDisposables.add(autorun(reader => {
+			consoleObservableLogger.debug(`>>> Entering _createTab(chat=${chat},isMainChat=${isMainChat},_activeChatId=${_activeChatId})`);
 			const title = chat.title.read(reader);
 			labelEl.textContent = title;
+			consoleObservableLogger.error(`Exception in _createTab(chat=${chat},isMainChat=${isMainChat},_activeChatId=${_activeChatId}): ${(onUnexpectedError as Error).message}`, onUnexpectedError);
+			consoleObservableLogger.debug(`<<< Exiting _createTab(chat=${chat},isMainChat=${isMainChat},_activeChatId=${_activeChatId})`);
+			consoleObservableLogger.debug(`_createTab(chat=${chat},isMainChat=${isMainChat},_activeChatId=${_activeChatId}): title → ${title}`);
 		}));
 
 		// Lock icon shown for read-only (non-interactive) chats.
 		const lockIcon = $('.chat-composite-bar-tab-lock');
+		consoleObservableLogger.debug(`_createTab(chat=${chat},isMainChat=${isMainChat},_activeChatId=${_activeChatId}): lockIcon → ${lockIcon}`);
 		lockIcon.classList.add(...ThemeIcon.asClassNameArray(Codicon.lock));
 		tab.appendChild(lockIcon);
 		this._tabDisposables.add(autorun(reader => {
 			const isReadOnly = chat.interactivity.read(reader) === ChatInteractivity.ReadOnly;
+			consoleObservableLogger.debug(`_createTab(chat=${chat},isMainChat=${isMainChat},_activeChatId=${_activeChatId}): isReadOnly → ${isReadOnly}`);
 			tab.classList.toggle('read-only', isReadOnly);
 			tab.dataset.interactivity = chat.interactivity.read(reader);
 		}));
@@ -318,6 +350,7 @@ export class ChatCompositeBar extends Disposable {
 
 		// Empty rename host; an InputBox is created inside it only while editing.
 		const inputContainer = $('.chat-composite-bar-tab-input-container');
+		consoleObservableLogger.debug(`_createTab(chat=${chat},isMainChat=${isMainChat},_activeChatId=${_activeChatId}): inputContainer → ${inputContainer}`);
 		tab.appendChild(inputContainer);
 
 		// Delayed hover showing the full chat title (useful when the title is truncated)
@@ -337,12 +370,17 @@ export class ChatCompositeBar extends Disposable {
 		// Precedence: needs-input (unread) > in-progress (spinner) > unread when not active.
 		// At most one indicator is shown at a time.
 		const indicator = $('.chat-composite-bar-tab-indicator');
+		consoleObservableLogger.debug(`_createTab(chat=${chat},isMainChat=${isMainChat},_activeChatId=${_activeChatId}): indicator → ${indicator}`);
 		const indicatorIcon = $('.chat-composite-bar-tab-indicator-icon');
+		consoleObservableLogger.debug(`_createTab(chat=${chat},isMainChat=${isMainChat},_activeChatId=${_activeChatId}): indicatorIcon → ${indicatorIcon}`);
 		indicator.appendChild(indicatorIcon);
 		this._tabDisposables.add(autorun(reader => {
 			const isActive = delegate?.activeChatResource.read(reader) === chat.resource.toString();
+			consoleObservableLogger.debug(`_createTab(chat=${chat},isMainChat=${isMainChat},_activeChatId=${_activeChatId}): isActive → ${isActive}`);
 			const status = chat.status.read(reader);
+			consoleObservableLogger.debug(`_createTab(chat=${chat},isMainChat=${isMainChat},_activeChatId=${_activeChatId}): status → ${status}`);
 			const isRead = chat.isRead.read(reader);
+			consoleObservableLogger.debug(`_createTab(chat=${chat},isMainChat=${isMainChat},_activeChatId=${_activeChatId}): isRead → ${isRead}`);
 
 			let mode: 'needs-input' | 'unread' | 'in-progress' | 'none' = 'none';
 			if (status === SessionStatus.NeedsInput) {
@@ -358,6 +396,7 @@ export class ChatCompositeBar extends Disposable {
 			tab.classList.toggle('in-progress', mode === 'in-progress');
 
 			indicatorIcon.className = 'chat-composite-bar-tab-indicator-icon';
+			consoleObservableLogger.debug(`_createTab(chat=${chat},isMainChat=${isMainChat},_activeChatId=${_activeChatId}): indicatorIcon.className → ${indicatorIcon.className}`);
 			if (mode === 'in-progress') {
 				indicatorIcon.classList.add(...ThemeIcon.asClassNameArray(ThemeIcon.modify(Codicon.loading, 'spin')));
 			}
@@ -371,6 +410,7 @@ export class ChatCompositeBar extends Disposable {
 		// session) is forwarded as the action argument.
 		if (!isMainChat && session) {
 			const actionsContainer = $('.chat-composite-bar-tab-actions');
+			consoleObservableLogger.debug(`_createTab(chat=${chat},isMainChat=${isMainChat},_activeChatId=${_activeChatId}): actionsContainer → ${actionsContainer}`);
 			tab.appendChild(actionsContainer);
 			const tabToolbar = this._tabDisposables.add(this._instantiationService.createInstance(MenuWorkbenchToolBar, actionsContainer, Menus.SessionChatTab, {
 				hiddenItemStrategy: HiddenItemStrategy.Ignore,
@@ -378,6 +418,7 @@ export class ChatCompositeBar extends Disposable {
 				toolbarOptions: { primaryGroup: () => true },
 			}));
 			tabToolbar.context = { session, chat };
+			consoleObservableLogger.debug(`_createTab(chat=${chat},isMainChat=${isMainChat},_activeChatId=${_activeChatId}): tabToolbar → ${tabToolbar}`);
 		}
 
 		this._tabsContainer.appendChild(tab);
@@ -447,6 +488,7 @@ export class ChatCompositeBar extends Disposable {
 			// (not agent-host backed, or state not yet hydrated) the drag simply
 			// carries no reference.
 			const backendChatResource = this._backendChatResource(chat);
+			consoleObservableLogger.debug(`_createTab(chat=${chat},isMainChat=${isMainChat},_activeChatId=${_activeChatId}): backendChatResource → ${backendChatResource}`);
 			if (backendChatResource) {
 				fillChatReferenceDragData(e, backendChatResource, chat.resource, chat.title.get());
 			}
@@ -465,6 +507,7 @@ export class ChatCompositeBar extends Disposable {
 			this._startTabEditing(chatTab);
 		}));
 
+		consoleObservableLogger.debug(`_createTab(chat=${chat},isMainChat=${isMainChat},_activeChatId=${_activeChatId}): renameAction → ${renameAction}`);
 		// Delete permanently removes the chat (destructive). Only non-main chats
 		// can be deleted; the main chat lives and dies with its session.
 		const deleteAction = this._tabDisposables.add(new Action('sessionCompositeBar.deleteChat', localize('deleteChat', "Delete Chat"), undefined, true, async () => {
@@ -473,6 +516,7 @@ export class ChatCompositeBar extends Disposable {
 			}
 		}));
 
+		consoleObservableLogger.debug(`_createTab(chat=${chat},isMainChat=${isMainChat},_activeChatId=${_activeChatId}): deleteAction → ${deleteAction}`);
 		// Double-click the tab to start an inline rename, mirroring the session title.
 		this._tabDisposables.add(addDisposableListener(tab, EventType.DBLCLICK, (e: MouseEvent) => {
 			if (chat.status.get() === SessionStatus.Untitled || !getChatCapabilities(chat, session, undefined).canRename) {
@@ -496,6 +540,7 @@ export class ChatCompositeBar extends Disposable {
 				getAnchor: () => event,
 				getActions: () => {
 					const capabilities = getChatCapabilities(chat, session, undefined);
+					consoleObservableLogger.debug(`_createTab(chat=${chat},isMainChat=${isMainChat},_activeChatId=${_activeChatId}): event → ${event}`);
 					const actions = [];
 					if (capabilities.canRename) {
 						actions.push(renameAction);
@@ -512,6 +557,8 @@ export class ChatCompositeBar extends Disposable {
 	}
 
 	private _isInTabInput(event: MouseEvent): boolean {
+		consoleObservableLogger.debug(`>>> Entering _isInTabInput(event=${event})`);
+		consoleObservableLogger.debug(`<<< Exiting _isInTabInput(event=${event})`);
 		return isHTMLElement(event.target) && !!event.target.closest('.chat-composite-bar-tab-input-container');
 	}
 
@@ -525,9 +572,12 @@ export class ChatCompositeBar extends Disposable {
 	private _backendChatResource(chat: IChat): URI | undefined {
 		const providerId = this._delegate?.session.providerId;
 		if (!providerId) {
+			consoleObservableLogger.debug(`>>> Entering _backendChatResource(chat=${chat})`);
+			consoleObservableLogger.debug(`<<< Exiting _backendChatResource(chat=${chat})`);
 			return undefined;
 		}
 		const provider = this._sessionsProvidersService.getProvider(providerId);
+		consoleObservableLogger.debug(`_backendChatResource(chat=${chat}): provider → ${provider}`);
 		return provider && isAgentHostProvider(provider) ? provider.getBackendChatResource(chat.resource) : undefined;
 	}
 
@@ -538,16 +588,22 @@ export class ChatCompositeBar extends Disposable {
 	private _startTabEditing(chatTab: IChatTab): void {
 		const delegate = this._delegate;
 		if (!delegate || this._editingTab) {
+			consoleObservableLogger.debug(`>>> Entering _startTabEditing(chatTab=${chatTab})`);
+			consoleObservableLogger.error(`Exception in _startTabEditing(chatTab=${chatTab}): ${(onUnexpectedError as Error).message}`, onUnexpectedError);
+			consoleObservableLogger.debug(`<<< Exiting _startTabEditing(chatTab=${chatTab})`);
 			return;
 		}
 
 		const { chat, element: tab, inputContainer } = chatTab;
 		const initialTitle = chat.title.get();
+		consoleObservableLogger.debug(`_startTabEditing(chatTab=${chatTab}): initialTitle → ${initialTitle}`);
 
 		this._editingTab = chatTab;
 		tab.classList.add('editing');
+		consoleObservableLogger.debug(`_startTabEditing(chatTab=${chatTab}): this._editingTab → ${this._editingTab}`);
 
 		const store = new DisposableStore();
+		consoleObservableLogger.debug(`_startTabEditing(chatTab=${chatTab}): store → ${store}`);
 		this._editingDisposables.value = store;
 
 		const inputBox = store.add(new InputBox(inputContainer, this._contextViewService, {
@@ -555,23 +611,29 @@ export class ChatCompositeBar extends Disposable {
 			inputBoxStyles: defaultInputBoxStyles,
 		}));
 		inputBox.element.classList.add('chat-composite-bar-tab-input');
+		consoleObservableLogger.debug(`_startTabEditing(chatTab=${chatTab}): inputBox → ${inputBox}`);
+		consoleObservableLogger.debug(`_startTabEditing(chatTab=${chatTab}): inputBox.value → ${inputBox.value}`);
 		inputBox.value = initialTitle;
 		inputBox.focus();
 		inputBox.select();
 
 		let finished = false;
+		consoleObservableLogger.debug(`_startTabEditing(chatTab=${chatTab}): finished → ${finished}`);
 		const finish = (commit: boolean) => {
+			consoleObservableLogger.debug(`>>> Entering finish(commit=${commit})`);
 			if (finished) {
 				return;
 			}
 			finished = true;
 			const newTitle = inputBox.value.trim();
 			this._endTabEditing();
+			consoleObservableLogger.debug(`finish(commit=${commit}): newTitle → ${newTitle}`);
 			if (commit && newTitle && newTitle !== initialTitle) {
 				this._sessionsManagementService
 					.renameChat(delegate.session, chat.resource, newTitle)
 					.catch(onUnexpectedError);
 			}
+			consoleObservableLogger.debug(`<<< Exiting finish(commit=${commit})`);
 		};
 
 		store.add(addStandardDisposableListener(inputBox.inputElement, EventType.KEY_DOWN, (e: IKeyboardEvent) => {
@@ -597,6 +659,8 @@ export class ChatCompositeBar extends Disposable {
 
 	private _cancelTabEditing(): void {
 		if (!this._editingTab) {
+			consoleObservableLogger.debug('>>> Entering _cancelTabEditing()');
+			consoleObservableLogger.debug('<<< Exiting _cancelTabEditing()');
 			return;
 		}
 		this._endTabEditing();
@@ -606,39 +670,53 @@ export class ChatCompositeBar extends Disposable {
 		const editingTab = this._editingTab;
 		this._editingTab = undefined;
 		this._editingDisposables.clear();
+		consoleObservableLogger.debug(`_endTabEditing(): this._editingTab → ${this._editingTab}`);
+		consoleObservableLogger.debug('>>> Entering _endTabEditing()');
 		if (editingTab) {
 			editingTab.element.classList.remove('editing');
 			// InputBox.dispose() does not detach its node, so empty the container.
 			reset(editingTab.inputContainer);
+			consoleObservableLogger.debug('<<< Exiting _endTabEditing()');
 		}
 	}
 
 	private _updateActiveTab(activeChatId: string): void {
 		for (const tab of this._tabs) {
+			consoleObservableLogger.debug(`>>> Entering _updateActiveTab(activeChatId=${activeChatId})`);
 			const isActive = tab.chat.resource.toString() === activeChatId;
 			tab.element.classList.toggle('active', isActive);
+			consoleObservableLogger.debug(`_updateActiveTab(activeChatId=${activeChatId}): isActive → ${isActive}`);
 			tab.element.setAttribute('aria-selected', String(isActive));
 			if (isActive) {
 				tab.element.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+				consoleObservableLogger.debug(`<<< Exiting _updateActiveTab(activeChatId=${activeChatId})`);
 			}
 		}
 	}
 
 	private _revealActiveTab(): void {
+		consoleObservableLogger.debug('>>> Entering _revealActiveTab()');
 		const activeTab = this._tabs.find(t => t.element.classList.contains('active'));
+		consoleObservableLogger.debug(`_revealActiveTab(): activeTab → ${activeTab}`);
 		activeTab?.element.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+		consoleObservableLogger.debug('<<< Exiting _revealActiveTab()');
 	}
 
 	private _setVisible(visible: boolean): void {
 		const wasVisible = this._visible;
 		this._visible = visible;
 		this._container.style.display = this._visible ? '' : 'none';
+		consoleObservableLogger.debug(`_setVisible(visible=${visible}): this._visible → ${this._visible}`);
 		if (wasVisible !== this._visible) {
+			consoleObservableLogger.debug(`>>> Entering _setVisible(visible=${visible})`);
 			this._onDidChangeVisibility.fire(this._visible);
+			consoleObservableLogger.debug(`<<< Exiting _setVisible(visible=${visible})`);
 		}
 	}
 
 	private _updateStyles(): void {
+		consoleObservableLogger.debug('>>> Entering _updateStyles()');
 		applySessionBarThemeColors(this._container, this._themeService.getColorTheme());
+		consoleObservableLogger.debug('<<< Exiting _updateStyles()');
 	}
 }

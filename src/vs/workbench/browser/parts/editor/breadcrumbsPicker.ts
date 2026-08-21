@@ -13,6 +13,7 @@ import { posix, relative } from '../../../../base/common/path.js';
 import { basename, dirname, isEqual } from '../../../../base/common/resources.js';
 import { URI } from '../../../../base/common/uri.js';
 import './media/breadcrumbscontrol.css';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { IConfigurationService } from '../../../../platform/configuration/common/configuration.js';
 import { FileKind, FileSystemProviderCapabilities, IFileService, IFileStat } from '../../../../platform/files/common/files.js';
 import { IInstantiationService } from '../../../../platform/instantiation/common/instantiation.js';
@@ -69,23 +70,28 @@ export abstract class BreadcrumbsPicker<TInput, TElement> {
 		@IThemeService protected readonly _themeService: IThemeService,
 		@IConfigurationService protected readonly _configurationService: IConfigurationService,
 	) {
+		consoleObservableLogger.debug(`>>> Entering constructor(parent=${parent},resource=${resource},_instantiationService=${_instantiationService},_themeService=${_themeService},_configurationService=${_configurationService})`);
 		this._domNode = document.createElement('div');
 		this._domNode.className = 'monaco-breadcrumbs-picker show-file-icons';
 		parent.appendChild(this._domNode);
 	}
 
 	dispose(): void {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		this._disposables.dispose();
 		this._previewDispoables.dispose();
 		this._onWillPickElement.dispose();
 		this._domNode.remove();
 		setTimeout(() => this._tree.dispose(), 0); // tree cannot be disposed while being opened...
+		consoleObservableLogger.debug('<<< Exiting dispose()');
 	}
 
 	async show(input: FileElement | OutlineElement2, maxHeight: number, width: number, arrowSize: number, arrowOffset: number): Promise<void> {
 
 		const theme = this._themeService.getColorTheme();
+		consoleObservableLogger.debug(`show(input=${input},maxHeight=${maxHeight},width=${width},arrowSize=${arrowSize},arrowOffset=${arrowOffset}): theme → ${theme}`);
 		const color = theme.getColor(breadcrumbsPickerBackground);
+		consoleObservableLogger.debug(`show(input=${input},maxHeight=${maxHeight},width=${width},arrowSize=${arrowSize},arrowOffset=${arrowOffset}): color → ${color}`);
 
 		this._arrow = document.createElement('div');
 		this._arrow.className = 'arrow';
@@ -102,12 +108,17 @@ export abstract class BreadcrumbsPicker<TInput, TElement> {
 
 		this._layoutInfo = { maxHeight, width, arrowSize, arrowOffset, inputHeight: 0 };
 		this._tree = this._createTree(this._treeContainer, input);
+		consoleObservableLogger.debug(`show(input=${input},maxHeight=${maxHeight},width=${width},arrowSize=${arrowSize},arrowOffset=${arrowOffset}): this._layoutInfo → ${this._layoutInfo}`);
 
 		this._disposables.add(this._tree.onDidOpen(async e => {
+			consoleObservableLogger.debug(`>>> Entering show(input=${input},maxHeight=${maxHeight},width=${width},arrowSize=${arrowSize},arrowOffset=${arrowOffset})`);
 			const { element, editorOptions, sideBySide } = e;
 			const didReveal = await this._revealElement(element, { ...editorOptions, preserveFocus: false }, sideBySide);
+			consoleObservableLogger.debug(`show(input=${input},maxHeight=${maxHeight},width=${width},arrowSize=${arrowSize},arrowOffset=${arrowOffset}): didReveal → ${didReveal}`);
 			if (!didReveal) {
 				return;
+			consoleObservableLogger.error(`Exception in show(input=${input},maxHeight=${maxHeight},width=${width},arrowSize=${arrowSize},arrowOffset=${arrowOffset}): ${(err as Error).message}`, err);
+			consoleObservableLogger.debug(`<<< Exiting show(input=${input},maxHeight=${maxHeight},width=${width},arrowSize=${arrowSize},arrowOffset=${arrowOffset})`);
 			}
 		}));
 		this._disposables.add(this._tree.onDidChangeFocus(e => {
@@ -127,9 +138,11 @@ export abstract class BreadcrumbsPicker<TInput, TElement> {
 	}
 
 	protected _layout(): void {
+	consoleObservableLogger.debug('>>> Entering _layout()');
 
 		const headerHeight = 2 * this._layoutInfo.arrowSize;
 		const treeHeight = Math.min(this._layoutInfo.maxHeight - headerHeight, this._tree.contentHeight);
+		consoleObservableLogger.debug(`_layout(): treeHeight → ${treeHeight}`);
 		const totalHeight = treeHeight + headerHeight;
 
 		this._domNode.style.height = `${totalHeight}px`;
@@ -140,6 +153,7 @@ export abstract class BreadcrumbsPicker<TInput, TElement> {
 		this._treeContainer.style.height = `${treeHeight}px`;
 		this._treeContainer.style.width = `${this._layoutInfo.width}px`;
 		this._tree.layout(treeHeight, this._layoutInfo.width);
+		consoleObservableLogger.debug('<<< Exiting _layout()');
 	}
 
 	restoreViewState(): void { }
@@ -155,9 +169,13 @@ export abstract class BreadcrumbsPicker<TInput, TElement> {
 
 class FileVirtualDelegate implements IListVirtualDelegate<IFileStat | IWorkspaceFolder> {
 	getHeight(_element: IFileStat | IWorkspaceFolder) {
+		consoleObservableLogger.debug(`>>> Entering getHeight(_element=${_element})`);
+		consoleObservableLogger.debug(`<<< Exiting getHeight(_element=${_element})`);
 		return 22;
 	}
 	getTemplateId(_element: IFileStat | IWorkspaceFolder): string {
+		consoleObservableLogger.debug(`>>> Entering getTemplateId(_element=${_element})`);
+		consoleObservableLogger.debug(`<<< Exiting getTemplateId(_element=${_element})`);
 		return 'FileStat';
 	}
 }
@@ -165,6 +183,8 @@ class FileVirtualDelegate implements IListVirtualDelegate<IFileStat | IWorkspace
 class FileIdentityProvider implements IIdentityProvider<IWorkspace | IWorkspaceFolder | IFileStat | URI> {
 	getId(element: IWorkspace | IWorkspaceFolder | IFileStat | URI): { toString(): string } {
 		if (URI.isUri(element)) {
+			consoleObservableLogger.debug(`>>> Entering getId(element=${element})`);
+			consoleObservableLogger.debug(`<<< Exiting getId(element=${element})`);
 			return element.toString();
 		} else if (isWorkspace(element)) {
 			return element.id;
@@ -184,6 +204,8 @@ class FileDataSource implements IAsyncDataSource<IWorkspace | URI, IWorkspaceFol
 	) { }
 
 	hasChildren(element: IWorkspace | URI | IWorkspaceFolder | IFileStat): boolean {
+		consoleObservableLogger.debug(`>>> Entering hasChildren(element=${element})`);
+		consoleObservableLogger.debug(`<<< Exiting hasChildren(element=${element})`);
 		return URI.isUri(element)
 			|| isWorkspace(element)
 			|| isWorkspaceFolder(element)
@@ -192,6 +214,7 @@ class FileDataSource implements IAsyncDataSource<IWorkspace | URI, IWorkspaceFol
 
 	async getChildren(element: IWorkspace | URI | IWorkspaceFolder | IFileStat): Promise<(IWorkspaceFolder | IFileStat)[]> {
 		if (isWorkspace(element)) {
+			consoleObservableLogger.debug(`>>> Entering getChildren(element=${element})`);
 			return element.folders;
 		}
 		let uri: URI;
@@ -203,6 +226,7 @@ class FileDataSource implements IAsyncDataSource<IWorkspace | URI, IWorkspaceFol
 			uri = element.resource;
 		}
 		const stat = await this._fileService.resolve(uri);
+		consoleObservableLogger.debug(`getChildren(element=${element}): stat → ${stat}`);
 		return stat.children ?? [];
 	}
 }
@@ -218,20 +242,25 @@ class FileRenderer implements ITreeRenderer<IFileStat | IWorkspaceFolder, FuzzyS
 
 
 	renderTemplate(container: HTMLElement): IResourceLabel {
+		consoleObservableLogger.debug(`>>> Entering renderTemplate(container=${container})`);
+		consoleObservableLogger.debug(`<<< Exiting renderTemplate(container=${container})`);
 		return this._labels.create(container, { supportHighlights: true });
 	}
 
 	renderElement(node: ITreeNode<IWorkspaceFolder | IFileStat, [number, number, number]>, index: number, templateData: IResourceLabel): void {
 		const fileDecorations = this._configService.getValue<{ colors: boolean; badges: boolean }>('explorer.decorations');
+		consoleObservableLogger.debug(`renderElement(node=${node},index=${index},templateData=${templateData}): fileDecorations → ${fileDecorations}`);
 		const { element } = node;
 		let resource: URI;
 		let fileKind: FileKind;
 		if (isWorkspaceFolder(element)) {
+			consoleObservableLogger.debug(`>>> Entering renderElement(node=${node},index=${index},templateData=${templateData})`);
 			resource = element.uri;
 			fileKind = FileKind.ROOT_FOLDER;
 		} else {
 			resource = element.resource;
 			fileKind = element.isDirectory ? FileKind.FOLDER : FileKind.FILE;
+			consoleObservableLogger.debug(`renderElement(node=${node},index=${index},templateData=${templateData}): resource → ${resource}`);
 		}
 		templateData.setFile(resource, {
 			fileKind,
@@ -243,13 +272,17 @@ class FileRenderer implements ITreeRenderer<IFileStat | IWorkspaceFolder, FuzzyS
 	}
 
 	disposeTemplate(templateData: IResourceLabel): void {
+		consoleObservableLogger.debug(`>>> Entering disposeTemplate(templateData=${templateData})`);
 		templateData.dispose();
+		consoleObservableLogger.debug(`<<< Exiting disposeTemplate(templateData=${templateData})`);
 	}
 }
 
 class FileNavigationLabelProvider implements IKeyboardNavigationLabelProvider<IWorkspaceFolder | IFileStat> {
 
 	getKeyboardNavigationLabel(element: IWorkspaceFolder | IFileStat): { toString(): string } {
+		consoleObservableLogger.debug(`>>> Entering getKeyboardNavigationLabel(element=${element})`);
+		consoleObservableLogger.debug(`<<< Exiting getKeyboardNavigationLabel(element=${element})`);
 		return element.name;
 	}
 }
@@ -257,6 +290,10 @@ class FileNavigationLabelProvider implements IKeyboardNavigationLabelProvider<IW
 class FileAccessibilityProvider implements IListAccessibilityProvider<IWorkspaceFolder | IFileStat> {
 
 	getWidgetAriaLabel(): string {
+		consoleObservableLogger.debug('>>> Entering getWidgetAriaLabel()');
+		consoleObservableLogger.debug(`>>> Entering getAriaLabel(element=${element})`);
+		consoleObservableLogger.debug(`<<< Exiting getAriaLabel(element=${element})`);
+		consoleObservableLogger.debug('<<< Exiting getWidgetAriaLabel()');
 		return localize('breadcrumbs', "Breadcrumbs");
 	}
 
@@ -275,8 +312,11 @@ class FileFilter implements ITreeFilter<IWorkspaceFolder | IFileStat> {
 		@IConfigurationService configService: IConfigurationService,
 		@IFileService fileService: IFileService,
 	) {
+		consoleObservableLogger.debug(`>>> Entering constructor(_workspaceService=${_workspaceService},configService=${configService},fileService=${fileService})`);
 		const config = BreadcrumbsConfig.FileExcludes.bindTo(configService);
+		consoleObservableLogger.debug(`constructor(_workspaceService=${_workspaceService},configService=${configService},fileService=${fileService}): config → ${config}`);
 		const update = () => {
+			consoleObservableLogger.debug('>>> Entering update()');
 			_workspaceService.getWorkspace().folders.forEach(folder => {
 				const excludesConfig = config.getValue({ resource: folder.uri });
 				if (!excludesConfig) {
@@ -298,11 +338,13 @@ class FileFilter implements ITreeFilter<IWorkspaceFolder | IFileStat> {
 				const ignoreCase = !fileService.hasCapability(folder.uri, FileSystemProviderCapabilities.PathCaseSensitive);
 				this._cachedExpressions.set(folder.uri.toString(), glob.parse(adjustedConfig, { ignoreCase }));
 			});
+			consoleObservableLogger.debug('<<< Exiting update()');
 		};
 		update();
 		this._disposables.add(config);
 		this._disposables.add(config.onDidChange(update));
 		this._disposables.add(_workspaceService.onDidChangeWorkspaceFolders(update));
+		consoleObservableLogger.debug(`<<< Exiting constructor(_workspaceService=${_workspaceService},configService=${configService},fileService=${fileService})`);
 	}
 
 	dispose(): void {
@@ -311,16 +353,20 @@ class FileFilter implements ITreeFilter<IWorkspaceFolder | IFileStat> {
 
 	filter(element: IWorkspaceFolder | IFileStat, _parentVisibility: TreeVisibility): boolean {
 		if (isWorkspaceFolder(element)) {
+			consoleObservableLogger.debug(`>>> Entering filter(element=${element},_parentVisibility=${_parentVisibility})`);
 			// not a file
+			consoleObservableLogger.debug(`<<< Exiting filter(element=${element},_parentVisibility=${_parentVisibility})`);
 			return true;
 		}
 		const folder = this._workspaceService.getWorkspaceFolder(element.resource);
+		consoleObservableLogger.debug(`filter(element=${element},_parentVisibility=${_parentVisibility}): folder → ${folder}`);
 		if (!folder || !this._cachedExpressions.has(folder.uri.toString())) {
 			// no folder or no filer
 			return true;
 		}
 
 		const expression = this._cachedExpressions.get(folder.uri.toString())!;
+		consoleObservableLogger.debug(`filter(element=${element},_parentVisibility=${_parentVisibility}): expression → ${expression}`);
 		return !expression(relative(folder.uri.path, element.resource.path), basename(element.resource));
 	}
 }
@@ -329,6 +375,8 @@ class FileFilter implements ITreeFilter<IWorkspaceFolder | IFileStat> {
 export class FileSorter implements ITreeSorter<IFileStat | IWorkspaceFolder> {
 	compare(a: IFileStat | IWorkspaceFolder, b: IFileStat | IWorkspaceFolder): number {
 		if (isWorkspaceFolder(a) && isWorkspaceFolder(b)) {
+			consoleObservableLogger.debug(`>>> Entering compare(a=${a},b=${b})`);
+			consoleObservableLogger.debug(`<<< Exiting compare(a=${a},b=${b})`);
 			return a.index - b.index;
 		}
 		if ((a as IFileStat).isDirectory === (b as IFileStat).isDirectory) {
@@ -354,21 +402,26 @@ export class BreadcrumbsFilePicker extends BreadcrumbsPicker<IWorkspace | URI, I
 		@IEditorService private readonly _editorService: IEditorService,
 	) {
 		super(parent, resource, instantiationService, themeService, configService);
+		consoleObservableLogger.debug(`>>> Entering constructor(parent=${parent},resource=${resource},instantiationService=${instantiationService},themeService=${themeService},configService=${configService},_workspaceService=${_workspaceService},_editorService=${_editorService})`);
 	}
 
 	protected _createTree(container: HTMLElement) {
+	consoleObservableLogger.debug(`>>> Entering _createTree(container=${container})`);
 
 		// tree icon theme specials
 		this._treeContainer.classList.add('file-icon-themable-tree');
 		this._treeContainer.classList.add('show-file-icons');
 		const onFileIconThemeChange = (fileIconTheme: IFileIconTheme) => {
+			consoleObservableLogger.debug(`>>> Entering onFileIconThemeChange(fileIconTheme=${fileIconTheme})`);
 			this._treeContainer.classList.toggle('align-icons-and-twisties', fileIconTheme.hasFileIcons && !fileIconTheme.hasFolderIcons);
 			this._treeContainer.classList.toggle('hide-arrows', fileIconTheme.hidesExplorerArrows === true);
+			consoleObservableLogger.debug(`<<< Exiting onFileIconThemeChange(fileIconTheme=${fileIconTheme})`);
 		};
 		this._disposables.add(this._themeService.onDidFileIconThemeChange(onFileIconThemeChange));
 		onFileIconThemeChange(this._themeService.getFileIconTheme());
 
 		const labels = this._instantiationService.createInstance(ResourceLabels, DEFAULT_LABELS_CONTAINER /* TODO@Jo visibility propagation */);
+		consoleObservableLogger.debug(`_createTree(container=${container}): labels → ${labels}`);
 		this._disposables.add(labels);
 
 		return this._instantiationService.createInstance(
@@ -396,9 +449,11 @@ export class BreadcrumbsFilePicker extends BreadcrumbsPicker<IWorkspace | URI, I
 		const { uri, kind } = (element as FileElement);
 		let input: IWorkspace | URI;
 		if (kind === FileKind.ROOT_FOLDER) {
+			consoleObservableLogger.debug(`>>> Entering _setInput(element=${element})`);
 			input = this._workspaceService.getWorkspace();
 		} else {
 			input = dirname(uri);
+			consoleObservableLogger.debug(`_setInput(element=${element}): input → ${input}`);
 		}
 
 		const tree = this._tree as WorkbenchAsyncDataTree<IWorkspace | URI, IWorkspaceFolder | IFileStat, FuzzyScore>;
@@ -410,6 +465,7 @@ export class BreadcrumbsFilePicker extends BreadcrumbsPicker<IWorkspace | URI, I
 				break;
 			} else if (isEqual((element as IFileStat).resource, uri)) {
 				focusElement = element as IFileStat;
+				consoleObservableLogger.debug(`_setInput(element=${element}): focusElement → ${focusElement}`);
 				break;
 			}
 		}
@@ -418,16 +474,26 @@ export class BreadcrumbsFilePicker extends BreadcrumbsPicker<IWorkspace | URI, I
 			tree.setFocus([focusElement], this._fakeEvent);
 		}
 		tree.domFocus();
+		consoleObservableLogger.debug(`<<< Exiting _setInput(element=${element})`);
+		consoleObservableLogger.debug(`_setInput(element=${element}): tree → ${tree}`);
+		consoleObservableLogger.debug(`_setInput(input=${input}): tree → ${tree}`);
+		consoleObservableLogger.debug(`>>> Entering _setInput(input=${input})`);
+		consoleObservableLogger.debug(`<<< Exiting _setInput(input=${input})`);
 	}
 
 	protected _previewElement(_element: unknown): IDisposable {
+		consoleObservableLogger.debug(`>>> Entering _previewElement(_element=${_element})`);
+		consoleObservableLogger.debug(`<<< Exiting _previewElement(_element=${_element})`);
+		consoleObservableLogger.debug(`<<< Exiting _previewElement(element=${element})`);
 		return Disposable.None;
 	}
 
 	protected async _revealElement(element: IFileStat | IWorkspaceFolder, options: IEditorOptions, sideBySide: boolean): Promise<boolean> {
 		if (!isWorkspaceFolder(element) && element.isFile) {
+			consoleObservableLogger.debug(`>>> Entering _revealElement(element=${element},options=${options},sideBySide=${sideBySide})`);
 			this._onWillPickElement.fire();
 			await this._editorService.openEditor({ resource: element.resource, options }, sideBySide ? SIDE_GROUP : undefined);
+		consoleObservableLogger.debug(`<<< Exiting _revealElement(element=${element},options=${options},sideBySide=${sideBySide})`);
 			return true;
 		}
 		return false;
@@ -446,7 +512,9 @@ class OutlineTreeSorter<E> implements ITreeSorter<E> {
 		uri: URI | undefined,
 		@ITextResourceConfigurationService configService: ITextResourceConfigurationService,
 	) {
+		consoleObservableLogger.debug(`>>> Entering constructor(comparator=${comparator},uri=${uri},configService=${configService})`);
 		this._order = configService.getValue(uri, 'breadcrumbs.symbolSortOrder');
+		consoleObservableLogger.debug(`<<< Exiting constructor(comparator=${comparator},uri=${uri},configService=${configService})`);
 	}
 
 	compare(a: E, b: E): number {
@@ -487,6 +555,7 @@ export class BreadcrumbsOutlinePicker extends BreadcrumbsPicker<IOutline<unknown
 	protected _setInput(input: OutlineElement2): Promise<void> {
 
 		const viewState = input.outline.captureViewState();
+		consoleObservableLogger.debug(`_setInput(input=${input}): viewState → ${viewState}`);
 		this.restoreViewState = () => { viewState.dispose(); };
 
 		const tree = this._tree as WorkbenchDataTree<IOutline<unknown>, unknown, FuzzyScore>;

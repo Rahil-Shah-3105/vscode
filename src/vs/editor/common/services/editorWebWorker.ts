@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -77,35 +78,49 @@ export class EditorWorker implements IDisposable, IWorkerTextModelSyncChannelSer
 	) { }
 
 	dispose(): void {
+	consoleObservableLogger.debug('>>> Entering dispose()');
 	}
 
 	public async $ping() {
+		consoleObservableLogger.debug('>>> Entering ping()');
+		consoleObservableLogger.debug('<<< Exiting ping()');
 		return 'pong';
 	}
 
 	protected _getModel(uri: string): ICommonModel | undefined {
+		consoleObservableLogger.debug(`>>> Entering _getModel(uri=${uri})`);
+		consoleObservableLogger.debug(`<<< Exiting _getModel(uri=${uri})`);
 		return this._workerTextModelSyncServer.getModel(uri);
 	}
 
 	public getModels(): ICommonModel[] {
+		consoleObservableLogger.debug('>>> Entering getModels()');
+		consoleObservableLogger.debug('<<< Exiting getModels()');
 		return this._workerTextModelSyncServer.getModels();
 	}
 
 	public $acceptNewModel(data: IRawModelData): void {
+		consoleObservableLogger.debug(`>>> Entering $acceptNewModel(data=${data})`);
 		this._workerTextModelSyncServer.$acceptNewModel(data);
+		consoleObservableLogger.debug(`<<< Exiting $acceptNewModel(data=${data})`);
 	}
 
 	public $acceptModelChanged(uri: string, e: IModelChangedEvent): void {
+		consoleObservableLogger.debug(`>>> Entering $acceptModelChanged(uri=${uri},e=${e})`);
 		this._workerTextModelSyncServer.$acceptModelChanged(uri, e);
+		consoleObservableLogger.debug(`<<< Exiting $acceptModelChanged(uri=${uri},e=${e})`);
 	}
 
 	public $acceptRemovedModel(uri: string): void {
+		consoleObservableLogger.debug(`>>> Entering $acceptRemovedModel(uri=${uri})`);
 		this._workerTextModelSyncServer.$acceptRemovedModel(uri);
+		consoleObservableLogger.debug(`<<< Exiting $acceptRemovedModel(uri=${uri})`);
 	}
 
 	public async $computeUnicodeHighlights(url: string, options: UnicodeHighlighterOptions, range?: IRange): Promise<IUnicodeHighlightsResult> {
 		const model = this._getModel(url);
 		if (!model) {
+			consoleObservableLogger.debug(`>>> Entering $computeUnicodeHighlights(url=${url},options=${options},range=${range})`);
 			return { ranges: [], hasMore: false, ambiguousCharacterCount: 0, invisibleCharacterCount: 0, nonBasicAsciiCharacterCount: 0 };
 		}
 		return UnicodeTextModelHighlighter.computeUnicodeHighlights(model, options, range);
@@ -114,6 +129,7 @@ export class EditorWorker implements IDisposable, IWorkerTextModelSyncChannelSer
 	public async $findSectionHeaders(url: string, options: FindSectionHeaderOptions): Promise<SectionHeader[]> {
 		const model = this._getModel(url);
 		if (!model) {
+			consoleObservableLogger.debug(`>>> Entering $findSectionHeaders(url=${url},options=${options})`);
 			return [];
 		}
 		return findSectionHeaders(model, options);
@@ -123,13 +139,19 @@ export class EditorWorker implements IDisposable, IWorkerTextModelSyncChannelSer
 
 	public async $computeDiff(originalUrl: string, modifiedUrl: string, options: IDocumentDiffProviderOptions, algorithm: DiffAlgorithmName): Promise<IDiffComputationResult | null> {
 		const original = this._getModel(originalUrl);
+		consoleObservableLogger.debug(`$computeDiff(originalUrl=${originalUrl},modifiedUrl=${modifiedUrl},options=${options},algorithm=${algorithm}): original → ${original}`);
 		const modified = this._getModel(modifiedUrl);
+		consoleObservableLogger.debug(`$computeDiff(originalUrl=${originalUrl},modifiedUrl=${modifiedUrl},options=${options},algorithm=${algorithm}): modified → ${modified}`);
 		if (!original || !modified) {
+			consoleObservableLogger.debug(`>>> Entering $computeDiff(originalUrl=${originalUrl},modifiedUrl=${modifiedUrl},options=${options},algorithm=${algorithm})`);
 			return null;
 		}
 
 		const diffAlgorithm = await resolveLinesDiffComputer(algorithm);
+		consoleObservableLogger.debug(`$computeDiff(originalUrl=${originalUrl},modifiedUrl=${modifiedUrl},options=${options},algorithm=${algorithm}): diffAlgorithm → ${diffAlgorithm}`);
 		const result = EditorWorker.computeDiff(original, modified, options, diffAlgorithm);
+		consoleObservableLogger.debug(`>>> Entering computeDiff(originalTextModel=${originalTextModel},modifiedTextModel=${modifiedTextModel},options=${options},diffAlgorithm=${diffAlgorithm})`);
+		consoleObservableLogger.debug(`<<< Exiting computeDiff(originalTextModel=${originalTextModel},modifiedTextModel=${modifiedTextModel},options=${options},diffAlgorithm=${diffAlgorithm})`);
 		return result;
 	}
 
@@ -143,6 +165,8 @@ export class EditorWorker implements IDisposable, IWorkerTextModelSyncChannelSer
 		const identical = (result.changes.length > 0 ? false : this._modelsAreIdentical(originalTextModel, modifiedTextModel));
 
 		function getLineChanges(changes: readonly DetailedLineRangeMapping[]): ILineChange[] {
+			consoleObservableLogger.debug(`>>> Entering getLineChanges(changes=${changes})`);
+			consoleObservableLogger.debug(`<<< Exiting getLineChanges(changes=${changes})`);
 			return changes.map(m => ([m.original.startLineNumber, m.original.endLineNumberExclusive, m.modified.startLineNumber, m.modified.endLineNumberExclusive, m.innerChanges?.map(m => [
 				m.originalRange.startLineNumber,
 				m.originalRange.startColumn,
@@ -171,13 +195,19 @@ export class EditorWorker implements IDisposable, IWorkerTextModelSyncChannelSer
 
 	private static _modelsAreIdentical(original: ICommonModel | ITextModel, modified: ICommonModel | ITextModel): boolean {
 		const originalLineCount = original.getLineCount();
+		consoleObservableLogger.debug(`_modelsAreIdentical(original=${original},modified=${modified}): originalLineCount → ${originalLineCount}`);
 		const modifiedLineCount = modified.getLineCount();
+		consoleObservableLogger.debug(`_modelsAreIdentical(original=${original},modified=${modified}): modifiedLineCount → ${modifiedLineCount}`);
 		if (originalLineCount !== modifiedLineCount) {
+			consoleObservableLogger.debug(`>>> Entering _modelsAreIdentical(original=${original},modified=${modified})`);
+			consoleObservableLogger.debug(`<<< Exiting _modelsAreIdentical(original=${original},modified=${modified})`);
 			return false;
 		}
 		for (let line = 1; line <= originalLineCount; line++) {
 			const originalLine = original.getLineContent(line);
+			consoleObservableLogger.debug(`_modelsAreIdentical(original=${original},modified=${modified}): originalLine → ${originalLine}`);
 			const modifiedLine = modified.getLineContent(line);
+			consoleObservableLogger.debug(`_modelsAreIdentical(original=${original},modified=${modified}): modifiedLine → ${modifiedLine}`);
 			if (originalLine !== modifiedLine) {
 				return false;
 			}
@@ -187,12 +217,16 @@ export class EditorWorker implements IDisposable, IWorkerTextModelSyncChannelSer
 
 	public async $computeDirtyDiff(originalUrl: string, modifiedUrl: string, ignoreTrimWhitespace: boolean): Promise<IChange[] | null> {
 		const original = this._getModel(originalUrl);
+		consoleObservableLogger.debug(`$computeDirtyDiff(originalUrl=${originalUrl},modifiedUrl=${modifiedUrl},ignoreTrimWhitespace=${ignoreTrimWhitespace}): original → ${original}`);
 		const modified = this._getModel(modifiedUrl);
+		consoleObservableLogger.debug(`$computeDirtyDiff(originalUrl=${originalUrl},modifiedUrl=${modifiedUrl},ignoreTrimWhitespace=${ignoreTrimWhitespace}): modified → ${modified}`);
 		if (!original || !modified) {
+			consoleObservableLogger.debug(`>>> Entering $computeDirtyDiff(originalUrl=${originalUrl},modifiedUrl=${modifiedUrl},ignoreTrimWhitespace=${ignoreTrimWhitespace})`);
 			return null;
 		}
 
 		const originalLines = original.getLinesContent();
+		consoleObservableLogger.debug(`$computeDirtyDiff(originalUrl=${originalUrl},modifiedUrl=${modifiedUrl},ignoreTrimWhitespace=${ignoreTrimWhitespace}): originalLines → ${originalLines}`);
 		const modifiedLines = modified.getLinesContent();
 		const diffComputer = new DiffComputer(originalLines, modifiedLines, {
 			shouldComputeCharChanges: false,
@@ -201,10 +235,13 @@ export class EditorWorker implements IDisposable, IWorkerTextModelSyncChannelSer
 			shouldMakePrettyDiff: true,
 			maxComputationTime: 1000
 		});
+		consoleObservableLogger.debug(`$computeDirtyDiff(originalUrl=${originalUrl},modifiedUrl=${modifiedUrl},ignoreTrimWhitespace=${ignoreTrimWhitespace}): modifiedLines → ${modifiedLines}`);
 		return diffComputer.computeDiff().changes;
 	}
 
 	public async $computeStringDiff(original: string, modified: string, options: { maxComputationTimeMs: number }, algorithm: DiffAlgorithmName): Promise<ISerializedStringEdit> {
+		consoleObservableLogger.debug(`>>> Entering computeStringDiff(original=${original},modified=${modified},options=${options},algorithm=${algorithm})`);
+		consoleObservableLogger.debug(`<<< Exiting computeStringDiff(original=${original},modified=${modified},options=${options},algorithm=${algorithm})`);
 		return (await computeStringDiff(original, modified, options, algorithm)).toJson();
 	}
 
@@ -217,7 +254,10 @@ export class EditorWorker implements IDisposable, IWorkerTextModelSyncChannelSer
 
 	public async $computeMoreMinimalEdits(modelUrl: string, edits: TextEdit[], pretty: boolean): Promise<TextEdit[]> {
 		const model = this._getModel(modelUrl);
+		consoleObservableLogger.debug(`$computeMoreMinimalEdits(modelUrl=${modelUrl},edits=${edits},pretty=${pretty}): model → ${model}`);
 		if (!model) {
+			consoleObservableLogger.debug(`>>> Entering $computeMoreMinimalEdits(modelUrl=${modelUrl},edits=${edits},pretty=${pretty})`);
+			consoleObservableLogger.debug(`<<< Exiting $computeMoreMinimalEdits(modelUrl=${modelUrl},edits=${edits},pretty=${pretty})`);
 			return edits;
 		}
 
@@ -246,6 +286,7 @@ export class EditorWorker implements IDisposable, IWorkerTextModelSyncChannelSer
 			}
 		}
 		edits.length = writeIndex + 1;
+		consoleObservableLogger.debug(`$computeMoreMinimalEdits(modelUrl=${modelUrl},edits=${edits},pretty=${pretty}): edits.length → ${edits.length}`);
 
 		for (let { range, text, eol } of edits) {
 
@@ -259,6 +300,7 @@ export class EditorWorker implements IDisposable, IWorkerTextModelSyncChannelSer
 			}
 
 			const original = model.getValueInRange(range);
+			consoleObservableLogger.debug(`$computeMoreMinimalEdits(modelUrl=${modelUrl},edits=${edits},pretty=${pretty}): original → ${original}`);
 			text = text.replace(/\r\n|\n|\r/g, model.eol);
 
 			if (original === text) {
@@ -274,11 +316,14 @@ export class EditorWorker implements IDisposable, IWorkerTextModelSyncChannelSer
 
 			// compute diff between original and edit.text
 			const changes = stringDiff(original, text, pretty);
+			consoleObservableLogger.debug(`$computeMoreMinimalEdits(modelUrl=${modelUrl},edits=${edits},pretty=${pretty}): changes → ${changes}`);
 			const editOffset = model.offsetAt(Range.lift(range).getStartPosition());
+			consoleObservableLogger.debug(`$computeMoreMinimalEdits(modelUrl=${modelUrl},edits=${edits},pretty=${pretty}): editOffset → ${editOffset}`);
 
 			for (const change of changes) {
 				const start = model.positionAt(editOffset + change.originalStart);
 				const end = model.positionAt(editOffset + change.originalStart + change.originalLength);
+				consoleObservableLogger.debug(`$computeMoreMinimalEdits(modelUrl=${modelUrl},edits=${edits},pretty=${pretty}): end → ${end}`);
 				const newEdit: TextEdit = {
 					text: text.substr(change.modifiedStart, change.modifiedLength),
 					range: { startLineNumber: start.lineNumber, startColumn: start.column, endLineNumber: end.lineNumber, endColumn: end.column }
@@ -290,6 +335,7 @@ export class EditorWorker implements IDisposable, IWorkerTextModelSyncChannelSer
 			}
 		}
 
+		consoleObservableLogger.debug(`$computeMoreMinimalEdits(modelUrl=${modelUrl},edits=${edits},pretty=${pretty}): text → ${text}`);
 		if (typeof lastEol === 'number') {
 			result.push({ eol: lastEol, text: '', range: { startLineNumber: 0, startColumn: 0, endLineNumber: 0, endColumn: 0 } });
 		}
@@ -299,7 +345,10 @@ export class EditorWorker implements IDisposable, IWorkerTextModelSyncChannelSer
 
 	public $computeHumanReadableDiff(modelUrl: string, edits: TextEdit[], options: ILinesDiffComputerOptions): TextEdit[] {
 		const model = this._getModel(modelUrl);
+		consoleObservableLogger.debug(`$computeHumanReadableDiff(modelUrl=${modelUrl},edits=${edits},options=${options}): model → ${model}`);
 		if (!model) {
+			consoleObservableLogger.debug(`>>> Entering $computeHumanReadableDiff(modelUrl=${modelUrl},edits=${edits},options=${options})`);
+			consoleObservableLogger.debug(`<<< Exiting $computeHumanReadableDiff(modelUrl=${modelUrl},edits=${edits},options=${options})`);
 			return edits;
 		}
 
@@ -328,6 +377,7 @@ export class EditorWorker implements IDisposable, IWorkerTextModelSyncChannelSer
 			}
 
 			const original = model.getValueInRange(range);
+			consoleObservableLogger.debug(`$computeHumanReadableDiff(modelUrl=${modelUrl},edits=${edits},options=${options}): original → ${original}`);
 			text = text.replace(/\r\n|\n|\r/g, model.eol);
 
 			if (original === text) {
@@ -344,19 +394,25 @@ export class EditorWorker implements IDisposable, IWorkerTextModelSyncChannelSer
 			// compute diff between original and edit.text
 
 			const originalLines = original.split(/\r\n|\n|\r/);
+			consoleObservableLogger.debug(`$computeHumanReadableDiff(modelUrl=${modelUrl},edits=${edits},options=${options}): originalLines → ${originalLines}`);
 			const modifiedLines = text.split(/\r\n|\n|\r/);
+			consoleObservableLogger.debug(`$computeHumanReadableDiff(modelUrl=${modelUrl},edits=${edits},options=${options}): modifiedLines → ${modifiedLines}`);
 
 			const diff = linesDiffComputers.getDefault().computeDiff(originalLines, modifiedLines, options);
+			consoleObservableLogger.debug(`$computeHumanReadableDiff(modelUrl=${modelUrl},edits=${edits},options=${options}): diff → ${diff}`);
 
 			const start = Range.lift(range).getStartPosition();
 
 			function addPositions(pos1: Position, pos2: Position): Position {
+				consoleObservableLogger.debug(`>>> Entering addPositions(pos1=${pos1},pos2=${pos2})`);
+				consoleObservableLogger.debug(`<<< Exiting addPositions(pos1=${pos1},pos2=${pos2})`);
 				return new Position(pos1.lineNumber + pos2.lineNumber - 1, pos2.lineNumber === 1 ? pos1.column + pos2.column - 1 : pos2.column);
 			}
 
 			function getText(lines: string[], range: Range): string[] {
 				const result: string[] = [];
 				for (let i = range.startLineNumber; i <= range.endLineNumber; i++) {
+					consoleObservableLogger.debug(`>>> Entering getText(lines=${lines},range=${range})`);
 					const line = lines[i - 1];
 					if (i === range.startLineNumber && i === range.endLineNumber) {
 						result.push(line.substring(range.startColumn - 1, range.endColumn - 1));
@@ -366,6 +422,7 @@ export class EditorWorker implements IDisposable, IWorkerTextModelSyncChannelSer
 						result.push(line.substring(0, range.endColumn - 1));
 					} else {
 						result.push(line);
+					consoleObservableLogger.debug(`<<< Exiting getText(lines=${lines},range=${range})`);
 					}
 				}
 				return result;
@@ -388,6 +445,7 @@ export class EditorWorker implements IDisposable, IWorkerTextModelSyncChannelSer
 			}
 		}
 
+		consoleObservableLogger.debug(`$computeHumanReadableDiff(modelUrl=${modelUrl},edits=${edits},options=${options}): text → ${text}`);
 		if (typeof lastEol === 'number') {
 			result.push({ eol: lastEol, text: '', range: { startLineNumber: 0, startColumn: 0, endLineNumber: 0, endColumn: 0 } });
 		}
@@ -399,7 +457,10 @@ export class EditorWorker implements IDisposable, IWorkerTextModelSyncChannelSer
 
 	public async $computeLinks(modelUrl: string): Promise<ILink[] | null> {
 		const model = this._getModel(modelUrl);
+		consoleObservableLogger.debug(`$computeLinks(modelUrl=${modelUrl}): model → ${model}`);
 		if (!model) {
+			consoleObservableLogger.debug(`>>> Entering $computeLinks(modelUrl=${modelUrl})`);
+		consoleObservableLogger.debug(`<<< Exiting $computeLinks(modelUrl=${modelUrl})`);
 			return null;
 		}
 
@@ -411,6 +472,7 @@ export class EditorWorker implements IDisposable, IWorkerTextModelSyncChannelSer
 	public async $computeDefaultDocumentColors(modelUrl: string): Promise<IColorInformation[] | null> {
 		const model = this._getModel(modelUrl);
 		if (!model) {
+			consoleObservableLogger.debug(`>>> Entering $computeDefaultDocumentColors(modelUrl=${modelUrl})`);
 			return null;
 		}
 		return computeDefaultDocumentColors(model);
@@ -423,12 +485,17 @@ export class EditorWorker implements IDisposable, IWorkerTextModelSyncChannelSer
 	public async $textualSuggest(modelUrls: string[], leadingWord: string | undefined, wordDef: string, wordDefFlags: string): Promise<{ words: string[]; duration: number } | null> {
 
 		const sw = new StopWatch();
+		consoleObservableLogger.debug(`$textualSuggest(modelUrls=${modelUrls},leadingWord=${leadingWord},wordDef=${wordDef},wordDefFlags=${wordDefFlags}): sw → ${sw}`);
 		const wordDefRegExp = new RegExp(wordDef, wordDefFlags);
+		consoleObservableLogger.debug(`$textualSuggest(modelUrls=${modelUrls},leadingWord=${leadingWord},wordDef=${wordDef},wordDefFlags=${wordDefFlags}): wordDefRegExp → ${wordDefRegExp}`);
 		const seen = new Set<string>();
+		consoleObservableLogger.debug(`$textualSuggest(modelUrls=${modelUrls},leadingWord=${leadingWord},wordDef=${wordDef},wordDefFlags=${wordDefFlags}): seen → ${seen}`);
 
 		outer: for (const url of modelUrls) {
+			consoleObservableLogger.debug(`>>> Entering $textualSuggest(modelUrls=${modelUrls},leadingWord=${leadingWord},wordDef=${wordDef},wordDefFlags=${wordDefFlags})`);
 			const model = this._getModel(url);
 			if (!model) {
+				consoleObservableLogger.debug(`$textualSuggest(modelUrls=${modelUrls},leadingWord=${leadingWord},wordDef=${wordDef},wordDefFlags=${wordDefFlags}): model → ${model}`);
 				continue;
 			}
 
@@ -440,6 +507,7 @@ export class EditorWorker implements IDisposable, IWorkerTextModelSyncChannelSer
 				if (seen.size > EditorWorker._suggestionsLimit) {
 					break outer;
 				}
+			consoleObservableLogger.debug(`<<< Exiting $textualSuggest(modelUrls=${modelUrls},leadingWord=${leadingWord},wordDef=${wordDef},wordDefFlags=${wordDefFlags})`);
 			}
 		}
 
@@ -453,10 +521,13 @@ export class EditorWorker implements IDisposable, IWorkerTextModelSyncChannelSer
 
 	public async $computeWordRanges(modelUrl: string, range: IRange, wordDef: string, wordDefFlags: string): Promise<{ [word: string]: IRange[] }> {
 		const model = this._getModel(modelUrl);
+		consoleObservableLogger.debug(`$computeWordRanges(modelUrl=${modelUrl},range=${range},wordDef=${wordDef},wordDefFlags=${wordDefFlags}): model → ${model}`);
 		if (!model) {
+			consoleObservableLogger.debug(`>>> Entering $computeWordRanges(modelUrl=${modelUrl},range=${range},wordDef=${wordDef},wordDefFlags=${wordDefFlags})`);
 			return Object.create(null);
 		}
 		const wordDefRegExp = new RegExp(wordDef, wordDefFlags);
+		consoleObservableLogger.debug(`$computeWordRanges(modelUrl=${modelUrl},range=${range},wordDef=${wordDef},wordDefFlags=${wordDefFlags}): wordDefRegExp → ${wordDefRegExp}`);
 		const result: { [word: string]: IRange[] } = Object.create(null);
 		for (let line = range.startLineNumber; line < range.endLineNumber; line++) {
 			const words = model.getLineWords(line, wordDefRegExp);
@@ -465,6 +536,7 @@ export class EditorWorker implements IDisposable, IWorkerTextModelSyncChannelSer
 					continue;
 				}
 				let array = result[word.word];
+				consoleObservableLogger.debug(`$computeWordRanges(modelUrl=${modelUrl},range=${range},wordDef=${wordDef},wordDefFlags=${wordDefFlags}): array → ${array}`);
 				if (!array) {
 					array = [];
 					result[word.word] = array;
@@ -484,11 +556,14 @@ export class EditorWorker implements IDisposable, IWorkerTextModelSyncChannelSer
 
 	public async $navigateValueSet(modelUrl: string, range: IRange, up: boolean, wordDef: string, wordDefFlags: string): Promise<IInplaceReplaceSupportResult | null> {
 		const model = this._getModel(modelUrl);
+		consoleObservableLogger.debug(`$navigateValueSet(modelUrl=${modelUrl},range=${range},up=${up},wordDef=${wordDef},wordDefFlags=${wordDefFlags}): model → ${model}`);
 		if (!model) {
+			consoleObservableLogger.debug(`>>> Entering $navigateValueSet(modelUrl=${modelUrl},range=${range},up=${up},wordDef=${wordDef},wordDefFlags=${wordDefFlags})`);
 			return null;
 		}
 
 		const wordDefRegExp = new RegExp(wordDef, wordDefFlags);
+		consoleObservableLogger.debug(`$navigateValueSet(modelUrl=${modelUrl},range=${range},up=${up},wordDef=${wordDef},wordDefFlags=${wordDefFlags}): wordDefRegExp → ${wordDefRegExp}`);
 
 		if (range.startColumn === range.endColumn) {
 			range = {
@@ -500,13 +575,17 @@ export class EditorWorker implements IDisposable, IWorkerTextModelSyncChannelSer
 		}
 
 		const selectionText = model.getValueInRange(range);
+		consoleObservableLogger.debug(`$navigateValueSet(modelUrl=${modelUrl},range=${range},up=${up},wordDef=${wordDef},wordDefFlags=${wordDefFlags}): selectionText → ${selectionText}`);
 
 		const wordRange = model.getWordAtPosition({ lineNumber: range.startLineNumber, column: range.startColumn }, wordDefRegExp);
+		consoleObservableLogger.debug(`$navigateValueSet(modelUrl=${modelUrl},range=${range},up=${up},wordDef=${wordDef},wordDefFlags=${wordDefFlags}): wordRange → ${wordRange}`);
 		if (!wordRange) {
 			return null;
 		}
 		const word = model.getValueInRange(wordRange);
+		consoleObservableLogger.debug(`$navigateValueSet(modelUrl=${modelUrl},range=${range},up=${up},wordDef=${wordDef},wordDefFlags=${wordDefFlags}): word → ${word}`);
 		const result = BasicInplaceReplace.INSTANCE.navigateValueSet(range, selectionText, wordRange, word, up);
+		consoleObservableLogger.debug(`$navigateValueSet(modelUrl=${modelUrl},range=${range},up=${up},wordDef=${wordDef},wordDefFlags=${wordDefFlags}): result → ${result}`);
 		return result;
 	}
 
@@ -515,6 +594,8 @@ export class EditorWorker implements IDisposable, IWorkerTextModelSyncChannelSer
 	// foreign method request
 	public $fmr(method: string, args: unknown[]): Promise<unknown> {
 		if (!this._foreignModule || typeof (this._foreignModule as Record<string, unknown>)[method] !== 'function') {
+			consoleObservableLogger.debug(`>>> Entering $fmr(method=${method},args=${args})`);
+			consoleObservableLogger.debug(`<<< Exiting $fmr(method=${method},args=${args})`);
 			return Promise.reject(new Error('Missing requestHandler or method: ' + method));
 		}
 
@@ -542,6 +623,7 @@ function resolveLinesDiffComputer(algorithm: DiffAlgorithmName): ILinesDiffCompu
 		case 'advanced': return linesDiffComputers.getDefault();
 		case 'advanced-external': return linesDiffComputers.getAdvancedExternal();
 		case 'advanced-wasm': return linesDiffComputers.getAdvancedWasm();
+		consoleObservableLogger.debug(`<<< Exiting resolveLinesDiffComputer(algorithm=${algorithm})`);
 	}
 }
 

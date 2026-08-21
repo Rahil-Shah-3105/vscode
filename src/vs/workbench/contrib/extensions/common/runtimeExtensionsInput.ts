@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import * as nls from '../../../../nls.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { URI } from '../../../../base/common/uri.js';
 import { EditorInputCapabilities, IUntypedEditorInput } from '../../../common/editor.js';
 import { EditorInput } from '../../../common/editor/editorInput.js';
@@ -27,10 +28,12 @@ export class RuntimeExtensionsInput extends EditorInput {
 
 	static _instance: RuntimeExtensionsInput;
 	static get instance() {
+		consoleObservableLogger.debug('>>> Entering instance()');
 		if (!RuntimeExtensionsInput._instance || RuntimeExtensionsInput._instance.isDisposed()) {
 			RuntimeExtensionsInput._instance = new RuntimeExtensionsInput();
 		}
 
+		consoleObservableLogger.debug('<<< Exiting instance()');
 		return RuntimeExtensionsInput._instance;
 	}
 
@@ -40,15 +43,21 @@ export class RuntimeExtensionsInput extends EditorInput {
 	});
 
 	override getName(): string {
+		consoleObservableLogger.debug('>>> Entering getName()');
+		consoleObservableLogger.debug('<<< Exiting getName()');
 		return nls.localize('extensionsInputName', "Running Extensions");
 	}
 
 	override getIcon(): ThemeIcon {
+		consoleObservableLogger.debug('>>> Entering getIcon()');
+		consoleObservableLogger.debug('<<< Exiting getIcon()');
 		return RuntimeExtensionsEditorIcon;
 	}
 
 	override matches(other: EditorInput | IUntypedEditorInput): boolean {
 		if (super.matches(other)) {
+			consoleObservableLogger.debug(`>>> Entering matches(other=${other})`);
+		consoleObservableLogger.debug(`<<< Exiting matches(other=${other})`);
 			return true;
 		}
 		return other instanceof RuntimeExtensionsInput;

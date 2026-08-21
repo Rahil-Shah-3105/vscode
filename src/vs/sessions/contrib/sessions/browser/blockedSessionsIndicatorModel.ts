@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -108,6 +109,7 @@ export class BlockedSessionsIndicatorModel extends Disposable {
 		@IProductService productService: IProductService,
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(approvalModel=${approvalModel},blockedSessions=${blockedSessions},ciFixModel=${ciFixModel},_sessionsService=${_sessionsService},instantiationService=${instantiationService},productService=${productService})`);
 
 		// The model owns the approval model, blocked-sessions model and CI-fix model;
 		// the optional parameters are test seams so fixtures/tests can supply preset
@@ -118,6 +120,7 @@ export class BlockedSessionsIndicatorModel extends Disposable {
 
 		// The blocked-sessions feature is only enabled outside of stable builds.
 		const enabled = productService.quality !== 'stable';
+		consoleObservableLogger.debug(`constructor(approvalModel=${approvalModel},blockedSessions=${blockedSessions},ciFixModel=${ciFixModel},_sessionsService=${_sessionsService},instantiationService=${instantiationService},productService=${productService}): enabled → ${enabled}`);
 
 		// A session that is currently visible on screen is not treated as blocked:
 		// exclude visible sessions from the requires-input indicator and the dropdown.
@@ -148,12 +151,15 @@ export class BlockedSessionsIndicatorModel extends Disposable {
 		this.requiresInputKind = derived(this, reader => {
 			const blocked = this.blockedSessions.read(reader);
 			if (blocked.length === 0) {
+				consoleObservableLogger.debug(`constructor(approvalModel=${approvalModel},blockedSessions=${blockedSessions},ciFixModel=${ciFixModel},_sessionsService=${_sessionsService},instantiationService=${instantiationService},productService=${productService}): blocked → ${blocked}`);
 				return undefined;
 			}
 			let common: RequiresInputKind | undefined;
 			let hasCommon = false;
 			for (const entry of blocked) {
+				consoleObservableLogger.debug(`constructor(approvalModel=${approvalModel},blockedSessions=${blockedSessions},ciFixModel=${ciFixModel},_sessionsService=${_sessionsService},instantiationService=${instantiationService},productService=${productService}): hasCommon → ${hasCommon}`);
 				const kind = this._kindOf(entry, reader);
+				consoleObservableLogger.debug(`constructor(approvalModel=${approvalModel},blockedSessions=${blockedSessions},ciFixModel=${ciFixModel},_sessionsService=${_sessionsService},instantiationService=${instantiationService},productService=${productService}): kind → ${kind}`);
 				if (kind === undefined) {
 					return undefined;
 				}
@@ -174,14 +180,19 @@ export class BlockedSessionsIndicatorModel extends Disposable {
 				return;
 			}
 			const blockedSessions = this._blockedSessionsModel.blockedSessionsWithReasons.read(reader);
+			consoleObservableLogger.debug(`constructor(approvalModel=${approvalModel},blockedSessions=${blockedSessions},ciFixModel=${ciFixModel},_sessionsService=${_sessionsService},instantiationService=${instantiationService},productService=${productService}): blockedSessions → ${blockedSessions}`);
 			const blockedById = new Map(blockedSessions.map(entry => [entry.session.sessionId, entry] as const));
 			const visibleSessionIds = new Set(this._sessionsService.visibleSessions.read(reader).filter(session => session !== undefined).map(session => session.sessionId));
+			consoleObservableLogger.debug(`constructor(approvalModel=${approvalModel},blockedSessions=${blockedSessions},ciFixModel=${ciFixModel},_sessionsService=${_sessionsService},instantiationService=${instantiationService},productService=${productService}): blockedById → ${blockedById}`);
 			const ignoredOccurrences = this._ignoredBlockOccurrences.read(reader);
 			const next = new Map(ignoredOccurrences);
+			consoleObservableLogger.debug(`constructor(approvalModel=${approvalModel},blockedSessions=${blockedSessions},ciFixModel=${ciFixModel},_sessionsService=${_sessionsService},instantiationService=${instantiationService},productService=${productService}): next → ${next}`);
 			let changed = false;
+			consoleObservableLogger.debug(`constructor(approvalModel=${approvalModel},blockedSessions=${blockedSessions},ciFixModel=${ciFixModel},_sessionsService=${_sessionsService},instantiationService=${instantiationService},productService=${productService}): changed → ${changed}`);
 
 			for (const [sessionId, ignoredOccurrence] of ignoredOccurrences) {
 				const blockedSession = blockedById.get(sessionId);
+				consoleObservableLogger.debug(`constructor(approvalModel=${approvalModel},blockedSessions=${blockedSessions},ciFixModel=${ciFixModel},_sessionsService=${_sessionsService},instantiationService=${instantiationService},productService=${productService}): blockedSession → ${blockedSession}`);
 				if (!blockedSession || this._getBlockOccurrenceId(blockedSession, reader, ignoredOccurrence) !== ignoredOccurrence) {
 					next.delete(sessionId);
 					changed = true;
@@ -211,14 +222,18 @@ export class BlockedSessionsIndicatorModel extends Disposable {
 				return;
 			}
 			const ignoredOccurrences = this._ignoredBlockOccurrences.read(reader);
+			consoleObservableLogger.debug(`constructor(approvalModel=${approvalModel},blockedSessions=${blockedSessions},ciFixModel=${ciFixModel},_sessionsService=${_sessionsService},instantiationService=${instantiationService},productService=${productService}): ignoredOccurrences → ${ignoredOccurrences}`);
 			const modelBlocked = this._blockedSessionsModel.blockedSessionsWithReasons.read(reader);
+			consoleObservableLogger.debug(`constructor(approvalModel=${approvalModel},blockedSessions=${blockedSessions},ciFixModel=${ciFixModel},_sessionsService=${_sessionsService},instantiationService=${instantiationService},productService=${productService}): modelBlocked → ${modelBlocked}`);
 			const currentOccurrences = new Map(modelBlocked.map(blocked => [
 				blocked.session.sessionId,
 				this._getBlockOccurrenceId(blocked, reader, ignoredOccurrences.get(blocked.session.sessionId)),
 			] as const));
 			const previousOccurrences = this._lastBlockedOccurrences;
+			consoleObservableLogger.debug(`constructor(approvalModel=${approvalModel},blockedSessions=${blockedSessions},ciFixModel=${ciFixModel},_sessionsService=${_sessionsService},instantiationService=${instantiationService},productService=${productService}): currentOccurrences → ${currentOccurrences}`);
 			this._lastBlockedOccurrences = currentOccurrences;
 
+			consoleObservableLogger.debug(`constructor(approvalModel=${approvalModel},blockedSessions=${blockedSessions},ciFixModel=${ciFixModel},_sessionsService=${_sessionsService},instantiationService=${instantiationService},productService=${productService}): this._lastBlockedOccurrences → ${this._lastBlockedOccurrences}`);
 			const visibleSessionIds = new Set<string>();
 			for (const session of this._sessionsService.visibleSessions.read(reader)) {
 				if (session) {
@@ -235,9 +250,11 @@ export class BlockedSessionsIndicatorModel extends Disposable {
 
 			// Only a genuinely new block the user cannot already see queues a blink.
 			let queued = false;
+			consoleObservableLogger.debug(`constructor(approvalModel=${approvalModel},blockedSessions=${blockedSessions},ciFixModel=${ciFixModel},_sessionsService=${_sessionsService},instantiationService=${instantiationService},productService=${productService}): queued → ${queued}`);
 			for (const blocked of modelBlocked) {
 				const sessionId = blocked.session.sessionId;
 				const occurrenceId = currentOccurrences.get(sessionId)!;
+				consoleObservableLogger.debug(`constructor(approvalModel=${approvalModel},blockedSessions=${blockedSessions},ciFixModel=${ciFixModel},_sessionsService=${_sessionsService},instantiationService=${instantiationService},productService=${productService}): occurrenceId → ${occurrenceId}`);
 				if (previousOccurrences.get(sessionId) !== occurrenceId && !visibleSessionIds.has(sessionId)) {
 					this._pendingBlinkOccurrences.set(sessionId, occurrenceId);
 					queued = true;
@@ -246,6 +263,7 @@ export class BlockedSessionsIndicatorModel extends Disposable {
 			if (queued) {
 				this._onDidRequestBlink.fire();
 			}
+		consoleObservableLogger.debug(`<<< Exiting constructor(approvalModel=${approvalModel},blockedSessions=${blockedSessions},ciFixModel=${ciFixModel},_sessionsService=${_sessionsService},instantiationService=${instantiationService},productService=${productService})`);
 		}));
 	}
 
@@ -258,14 +276,19 @@ export class BlockedSessionsIndicatorModel extends Disposable {
 	 */
 	consumePendingBlink(): boolean {
 		if (this._pendingBlinkOccurrences.size === 0) {
+			consoleObservableLogger.debug('>>> Entering consumePendingBlink()');
+			consoleObservableLogger.debug('<<< Exiting consumePendingBlink()');
 			return false;
 		}
 		const ignoredOccurrences = this._ignoredBlockOccurrences.get();
+		consoleObservableLogger.debug(`consumePendingBlink(): ignoredOccurrences → ${ignoredOccurrences}`);
 		const surfacedOccurrences = new Map(this.blockedSessions.get().map(blocked => [
 			blocked.session.sessionId,
 			this._getBlockOccurrenceId(blocked, undefined, ignoredOccurrences.get(blocked.session.sessionId)),
 		] as const));
 		let shouldBlink = false;
+		consoleObservableLogger.debug(`consumePendingBlink(): surfacedOccurrences → ${surfacedOccurrences}`);
+		consoleObservableLogger.debug(`consumePendingBlink(): shouldBlink → ${shouldBlink}`);
 		for (const [sessionId, occurrenceId] of this._pendingBlinkOccurrences) {
 			if (surfacedOccurrences.get(sessionId) === occurrenceId) {
 				shouldBlink = true;
@@ -280,6 +303,7 @@ export class BlockedSessionsIndicatorModel extends Disposable {
 	ignoreSession(session: ISession): void {
 		const blocked = this._blockedSessionsModel.blockedSessionsWithReasons.get().find(entry => entry.session.sessionId === session.sessionId);
 		if (!blocked) {
+			consoleObservableLogger.debug(`>>> Entering ignoreSession(session=${session})`);
 			return;
 		}
 		this._ignoreOccurrence(blocked, this._getBlockOccurrenceId(blocked, undefined, this._ignoredBlockOccurrences.get().get(session.sessionId)));
@@ -288,6 +312,8 @@ export class BlockedSessionsIndicatorModel extends Disposable {
 	/** Ignore every blocked occurrence currently surfaced by the indicator. */
 	ignoreAllSessions(): void {
 		const blockedSessions = this.blockedSessions.get();
+		consoleObservableLogger.debug(`ignoreAllSessions(): blockedSessions → ${blockedSessions}`);
+		consoleObservableLogger.debug('>>> Entering ignoreAllSessions()');
 		if (blockedSessions.length === 0) {
 			return;
 		}
@@ -296,6 +322,7 @@ export class BlockedSessionsIndicatorModel extends Disposable {
 			next.set(blocked.session.sessionId, this._getBlockOccurrenceId(blocked, undefined, next.get(blocked.session.sessionId)));
 		}
 		this._ignoredBlockOccurrences.set(next, undefined);
+		consoleObservableLogger.debug(`ignoreAllSessions(): next → ${next}`);
 	}
 
 	/**
@@ -305,6 +332,7 @@ export class BlockedSessionsIndicatorModel extends Disposable {
 	dismissApproval(approved: IApprovedSession): void {
 		const blocked = this._blockedSessionsModel.blockedSessionsWithReasons.get().find(entry => entry.session.sessionId === approved.session.sessionId);
 		if (!blocked || blocked.reason !== BlockedSessionReason.NeedsInput) {
+			consoleObservableLogger.debug(`>>> Entering dismissApproval(approved=${approved})`);
 			return;
 		}
 		this._ignoreOccurrence(blocked, this._approvalOccurrenceId(blocked, approved.approvalId));
@@ -330,6 +358,7 @@ export class BlockedSessionsIndicatorModel extends Disposable {
 					? localize('oneSessionFailingCI', "1 session is failing CI")
 					: localize('nSessionsFailingCI', "{0} sessions are failing CI", count);
 			default:
+				consoleObservableLogger.debug(`<<< Exiting getRequiresInputLabel(count=${count},kind=${kind})`);
 				return count === 1
 					? localize('oneSessionRequiresInput', "1 session requires input")
 					: localize('nSessionsRequireInput', "{0} sessions require input", count);
@@ -337,18 +366,26 @@ export class BlockedSessionsIndicatorModel extends Disposable {
 	}
 
 	private _ignoreOccurrence(blocked: IBlockedSession, occurrenceId: string): void {
+		consoleObservableLogger.debug(`>>> Entering _ignoreOccurrence(blocked=${blocked},occurrenceId=${occurrenceId})`);
 		const next = new Map(this._ignoredBlockOccurrences.get());
+		consoleObservableLogger.debug(`_ignoreOccurrence(blocked=${blocked},occurrenceId=${occurrenceId}): next → ${next}`);
 		next.set(blocked.session.sessionId, occurrenceId);
 		this._ignoredBlockOccurrences.set(next, undefined);
+		consoleObservableLogger.debug(`<<< Exiting _ignoreOccurrence(blocked=${blocked},occurrenceId=${occurrenceId})`);
 	}
 
 	private _isBlockIgnored(blocked: IBlockedSession, ignoredOccurrences: ReadonlyMap<string, string>, reader: IReader): boolean {
+		consoleObservableLogger.debug(`>>> Entering _isBlockIgnored(blocked=${blocked},ignoredOccurrences=${ignoredOccurrences},reader=${reader})`);
 		const ignoredOccurrence = ignoredOccurrences.get(blocked.session.sessionId);
+		consoleObservableLogger.debug(`_isBlockIgnored(blocked=${blocked},ignoredOccurrences=${ignoredOccurrences},reader=${reader}): ignoredOccurrence → ${ignoredOccurrence}`);
+		consoleObservableLogger.debug(`<<< Exiting _isBlockIgnored(blocked=${blocked},ignoredOccurrences=${ignoredOccurrences},reader=${reader})`);
 		return ignoredOccurrence !== undefined && this._getBlockOccurrenceId(blocked, reader, ignoredOccurrence) === ignoredOccurrence;
 	}
 
 	private _getBlockOccurrenceId(blocked: IBlockedSession, reader: IReader | undefined, ignoredOccurrence?: string): string {
 		if (blocked.reason !== BlockedSessionReason.NeedsInput) {
+			consoleObservableLogger.debug(`>>> Entering _getBlockOccurrenceId(blocked=${blocked},reader=${reader},ignoredOccurrence=${ignoredOccurrence})`);
+			consoleObservableLogger.debug(`<<< Exiting _getBlockOccurrenceId(blocked=${blocked},reader=${reader},ignoredOccurrence=${ignoredOccurrence})`);
 			return blocked.occurrenceId;
 		}
 		const approval = getFirstApprovalAcrossChats(this._approvalModel, blocked.session, reader);
@@ -356,10 +393,13 @@ export class BlockedSessionsIndicatorModel extends Disposable {
 			return this._approvalOccurrenceId(blocked, agentSessionApprovalId(approval));
 		}
 		const approvalPrefix = this._approvalOccurrenceId(blocked, '');
+		consoleObservableLogger.debug(`_getBlockOccurrenceId(blocked=${blocked},reader=${reader},ignoredOccurrence=${ignoredOccurrence}): approval → ${approval}`);
 		return ignoredOccurrence?.startsWith(approvalPrefix) ? ignoredOccurrence : blocked.occurrenceId;
 	}
 
 	private _approvalOccurrenceId(blocked: IBlockedSession, approvalId: string): string {
+		consoleObservableLogger.debug(`>>> Entering _approvalOccurrenceId(blocked=${blocked},approvalId=${approvalId})`);
+		consoleObservableLogger.debug(`<<< Exiting _approvalOccurrenceId(blocked=${blocked},approvalId=${approvalId})`);
 		return `${blocked.occurrenceId}:approval:${approvalId}`;
 	}
 
@@ -377,12 +417,14 @@ export class BlockedSessionsIndicatorModel extends Disposable {
 					case AgentSessionApprovalKind.Terminal:
 						return RequiresInputKind.TerminalApproval;
 					case AgentSessionApprovalKind.Question:
+						consoleObservableLogger.debug(`_kindOf(blocked=${blocked},reader=${reader}): approval → ${approval}`);
 						return RequiresInputKind.Question;
 					default:
 						return undefined;
 				}
 			}
 			default:
+				consoleObservableLogger.debug(`<<< Exiting _kindOf(blocked=${blocked},reader=${reader})`);
 				return undefined;
 		}
 	}

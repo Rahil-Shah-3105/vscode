@@ -58,6 +58,7 @@ import { WorkbenchStateContext } from '../../../common/contextkeys.js';
 import { IEditorOpenContext, IEditorSerializer } from '../../../common/editor.js';
 import { IWebviewElement, IWebviewService } from '../../webview/browser/webview.js';
 import './gettingStartedColors.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { GettingStartedDetailsRenderer } from './gettingStartedDetailsRenderer.js';
 import { gettingStartedCheckedCodicon, gettingStartedUncheckedCodicon } from './gettingStartedIcons.js';
 import { GettingStartedEditorOptions, GettingStartedInput } from './gettingStartedInput.js';
@@ -222,18 +223,23 @@ export class GettingStartedPage extends EditorPane {
 		this._register(this.dispatchListeners);
 
 		const rerender = () => {
+			consoleObservableLogger.debug('>>> Entering rerender()');
 			this.gettingStartedCategories = this.gettingStartedService.getWalkthroughs();
 			if (this.currentWalkthrough) {
 				const existingSteps = this.currentWalkthrough.steps.map(step => step.id);
+				consoleObservableLogger.debug(`rerender(): existingSteps → ${existingSteps}`);
 				const newCategory = this.gettingStartedCategories.find(category => this.currentWalkthrough?.id === category.id);
+				consoleObservableLogger.debug(`rerender(): newCategory → ${newCategory}`);
 				if (newCategory) {
 					const newSteps = newCategory.steps.map(step => step.id);
+					consoleObservableLogger.debug(`rerender(): newSteps → ${newSteps}`);
 					if (!equals(newSteps, existingSteps)) {
 						this.buildSlideThrottle.queue(() => this.buildCategoriesSlide());
 					}
 				}
 			} else {
 				this.buildSlideThrottle.queue(() => this.buildCategoriesSlide());
+				consoleObservableLogger.debug('<<< Exiting rerender()');
 			}
 		};
 
@@ -248,9 +254,12 @@ export class GettingStartedPage extends EditorPane {
 
 		this._register(this.gettingStartedService.onDidChangeWalkthrough(category => {
 			const ourCategory = this.gettingStartedCategories.find(c => c.id === category.id);
+			consoleObservableLogger.debug(`constructor(group=${group},commandService=${commandService},productService=${productService},keybindingService=${keybindingService},gettingStartedService=${gettingStartedService},configurationService=${configurationService},telemetryService=${telemetryService},languageService=${languageService},fileService=${fileService},openerService=${openerService},themeService=${themeService},storageService=${storageService},extensionService=${extensionService},instantiationService=${instantiationService},notificationService=${notificationService},groupsService=${groupsService},contextService=${contextService},quickInputService=${quickInputService},workspacesService=${workspacesService},labelService=${labelService},hostService=${hostService},webviewService=${webviewService},workspaceContextService=${workspaceContextService},accessibilityService=${accessibilityService},markdownRendererService=${markdownRendererService},chatEntitlementService=${chatEntitlementService}): ourCategory → ${ourCategory}`);
 			if (!ourCategory) { return; }
 
 			ourCategory.title = category.title;
+			consoleObservableLogger.debug(`constructor(group=${group},commandService=${commandService},productService=${productService},keybindingService=${keybindingService},gettingStartedService=${gettingStartedService},configurationService=${configurationService},telemetryService=${telemetryService},languageService=${languageService},fileService=${fileService},openerService=${openerService},themeService=${themeService},storageService=${storageService},extensionService=${extensionService},instantiationService=${instantiationService},notificationService=${notificationService},groupsService=${groupsService},contextService=${contextService},quickInputService=${quickInputService},workspacesService=${workspacesService},labelService=${labelService},hostService=${hostService},webviewService=${webviewService},workspaceContextService=${workspaceContextService},accessibilityService=${accessibilityService},markdownRendererService=${markdownRendererService},chatEntitlementService=${chatEntitlementService}): ourCategory.title → ${ourCategory.title}`);
+			consoleObservableLogger.debug(`constructor(group=${group},commandService=${commandService},productService=${productService},keybindingService=${keybindingService},gettingStartedService=${gettingStartedService},configurationService=${configurationService},telemetryService=${telemetryService},languageService=${languageService},fileService=${fileService},openerService=${openerService},themeService=${themeService},storageService=${storageService},extensionService=${extensionService},instantiationService=${instantiationService},notificationService=${notificationService},groupsService=${groupsService},contextService=${contextService},quickInputService=${quickInputService},workspacesService=${workspacesService},labelService=${labelService},hostService=${hostService},webviewService=${webviewService},workspaceContextService=${workspaceContextService},accessibilityService=${accessibilityService},markdownRendererService=${markdownRendererService},chatEntitlementService=${chatEntitlementService}): ourCategory.description → ${ourCategory.description}`);
 			ourCategory.description = category.description;
 
 			// eslint-disable-next-line no-restricted-syntax
@@ -267,22 +276,27 @@ export class GettingStartedPage extends EditorPane {
 
 		this._register(this.gettingStartedService.onDidProgressStep(step => {
 			const category = this.gettingStartedCategories.find(c => c.id === step.category);
+			consoleObservableLogger.debug(`constructor(group=${group},commandService=${commandService},productService=${productService},keybindingService=${keybindingService},gettingStartedService=${gettingStartedService},configurationService=${configurationService},telemetryService=${telemetryService},languageService=${languageService},fileService=${fileService},openerService=${openerService},themeService=${themeService},storageService=${storageService},extensionService=${extensionService},instantiationService=${instantiationService},notificationService=${notificationService},groupsService=${groupsService},contextService=${contextService},quickInputService=${quickInputService},workspacesService=${workspacesService},labelService=${labelService},hostService=${hostService},webviewService=${webviewService},workspaceContextService=${workspaceContextService},accessibilityService=${accessibilityService},markdownRendererService=${markdownRendererService},chatEntitlementService=${chatEntitlementService}): category → ${category}`);
 			if (!category) { throw Error('Could not find category with ID: ' + step.category); }
 			const ourStep = category.steps.find(_step => _step.id === step.id);
+			consoleObservableLogger.debug(`constructor(group=${group},commandService=${commandService},productService=${productService},keybindingService=${keybindingService},gettingStartedService=${gettingStartedService},configurationService=${configurationService},telemetryService=${telemetryService},languageService=${languageService},fileService=${fileService},openerService=${openerService},themeService=${themeService},storageService=${storageService},extensionService=${extensionService},instantiationService=${instantiationService},notificationService=${notificationService},groupsService=${groupsService},contextService=${contextService},quickInputService=${quickInputService},workspacesService=${workspacesService},labelService=${labelService},hostService=${hostService},webviewService=${webviewService},workspaceContextService=${workspaceContextService},accessibilityService=${accessibilityService},markdownRendererService=${markdownRendererService},chatEntitlementService=${chatEntitlementService}): ourStep → ${ourStep}`);
 			if (!ourStep) {
 				throw Error('Could not find step with ID: ' + step.id);
 			}
 
 			const stats = this.getWalkthroughCompletionStats(category);
+			consoleObservableLogger.debug(`constructor(group=${group},commandService=${commandService},productService=${productService},keybindingService=${keybindingService},gettingStartedService=${gettingStartedService},configurationService=${configurationService},telemetryService=${telemetryService},languageService=${languageService},fileService=${fileService},openerService=${openerService},themeService=${themeService},storageService=${storageService},extensionService=${extensionService},instantiationService=${instantiationService},notificationService=${notificationService},groupsService=${groupsService},contextService=${contextService},quickInputService=${quickInputService},workspacesService=${workspacesService},labelService=${labelService},hostService=${hostService},webviewService=${webviewService},workspaceContextService=${workspaceContextService},accessibilityService=${accessibilityService},markdownRendererService=${markdownRendererService},chatEntitlementService=${chatEntitlementService}): stats → ${stats}`);
 			if (!ourStep.done && stats.stepsComplete === stats.stepsTotal - 1) {
 				this.hideCategory(category.id);
 			}
 
 			ourStep.done = step.done;
+			consoleObservableLogger.debug(`constructor(group=${group},commandService=${commandService},productService=${productService},keybindingService=${keybindingService},gettingStartedService=${gettingStartedService},configurationService=${configurationService},telemetryService=${telemetryService},languageService=${languageService},fileService=${fileService},openerService=${openerService},themeService=${themeService},storageService=${storageService},extensionService=${extensionService},instantiationService=${instantiationService},notificationService=${notificationService},groupsService=${groupsService},contextService=${contextService},quickInputService=${quickInputService},workspacesService=${workspacesService},labelService=${labelService},hostService=${hostService},webviewService=${webviewService},workspaceContextService=${workspaceContextService},accessibilityService=${accessibilityService},markdownRendererService=${markdownRendererService},chatEntitlementService=${chatEntitlementService}): ourStep.done → ${ourStep.done}`);
 
 			if (category.id === this.currentWalkthrough?.id) {
 				// eslint-disable-next-line no-restricted-syntax
 				const badgeelements = assertReturnsDefined(this.window.document.querySelectorAll(`[data-done-step-id="${step.id}"]`));
+				consoleObservableLogger.debug(`constructor(group=${group},commandService=${commandService},productService=${productService},keybindingService=${keybindingService},gettingStartedService=${gettingStartedService},configurationService=${configurationService},telemetryService=${telemetryService},languageService=${languageService},fileService=${fileService},openerService=${openerService},themeService=${themeService},storageService=${storageService},extensionService=${extensionService},instantiationService=${instantiationService},notificationService=${notificationService},groupsService=${groupsService},contextService=${contextService},quickInputService=${quickInputService},workspacesService=${workspacesService},labelService=${labelService},hostService=${hostService},webviewService=${webviewService},workspaceContextService=${workspaceContextService},accessibilityService=${accessibilityService},markdownRendererService=${markdownRendererService},chatEntitlementService=${chatEntitlementService}): badgeelements → ${badgeelements}`);
 				badgeelements.forEach(badgeelement => {
 					if (step.done) {
 						badgeelement.setAttribute('aria-checked', 'true');
@@ -321,6 +335,7 @@ export class GettingStartedPage extends EditorPane {
 
 			const editorPane = this.groupsService.activeGroup.activeEditorPane;
 			if (!(editorPane instanceof GettingStartedPage)) {
+			consoleObservableLogger.debug(`constructor(group=${group},commandService=${commandService},productService=${productService},keybindingService=${keybindingService},gettingStartedService=${gettingStartedService},configurationService=${configurationService},telemetryService=${telemetryService},languageService=${languageService},fileService=${fileService},openerService=${openerService},themeService=${themeService},storageService=${storageService},extensionService=${extensionService},instantiationService=${instantiationService},notificationService=${notificationService},groupsService=${groupsService},contextService=${contextService},quickInputService=${quickInputService},workspacesService=${workspacesService},labelService=${labelService},hostService=${hostService},webviewService=${webviewService},workspaceContextService=${workspaceContextService},accessibilityService=${accessibilityService},markdownRendererService=${markdownRendererService},chatEntitlementService=${chatEntitlementService}): editorPane → ${editorPane}`);
 				return;
 			}
 
@@ -335,17 +350,21 @@ export class GettingStartedPage extends EditorPane {
 
 	// remove when 'workbench.welcomePage.preferReducedMotion' deprecated
 	private shouldAnimate() {
+		consoleObservableLogger.debug('>>> Entering shouldAnimate()');
 		if (this.configurationService.getValue(REDUCED_MOTION_KEY)) {
 			return false;
 		}
 		if (this.accessibilityService.isMotionReduced()) {
+		consoleObservableLogger.debug('<<< Exiting shouldAnimate()');
 			return false;
 		}
 		return true;
 	}
 
 	private getWalkthroughCompletionStats(walkthrough: IResolvedWalkthrough): { stepsComplete: number; stepsTotal: number } {
+		consoleObservableLogger.debug(`>>> Entering getWalkthroughCompletionStats(walkthrough=${walkthrough})`);
 		const activeSteps = walkthrough.steps.filter(s => this.contextService.contextMatchesRules(s.when));
+		consoleObservableLogger.debug(`<<< Exiting getWalkthroughCompletionStats(walkthrough=${walkthrough})`);
 		return {
 			stepsComplete: activeSteps.filter(s => s.done).length,
 			stepsTotal: activeSteps.length,
@@ -362,6 +381,8 @@ export class GettingStartedPage extends EditorPane {
 	override async setOptions(options: GettingStartedEditorOptions | undefined): Promise<void> {
 		super.setOptions(options);
 		if (!this.editorInput) {
+			consoleObservableLogger.debug(`>>> Entering setOptions(options=${options})`);
+			consoleObservableLogger.debug(`<<< Exiting setOptions(options=${options})`);
 			return;
 		}
 
@@ -375,6 +396,8 @@ export class GettingStartedPage extends EditorPane {
 
 	private async applyInput(options: GettingStartedEditorOptions | undefined): Promise<void> {
 		if (!this.editorInput) {
+			consoleObservableLogger.debug(`>>> Entering applyInput(options=${options})`);
+			consoleObservableLogger.debug(`<<< Exiting applyInput(options=${options})`);
 			return;
 		}
 		this.editorInput.showTelemetryNotice = options?.showTelemetryNotice ?? true;
@@ -390,10 +413,13 @@ export class GettingStartedPage extends EditorPane {
 	}
 
 	async makeCategoryVisibleWhenAvailable(categoryID: string, stepId?: string) {
+		consoleObservableLogger.debug(`>>> Entering makeCategoryVisibleWhenAvailable(categoryID=${categoryID},stepId=${stepId})`);
 		this.scrollToCategory(categoryID, stepId);
+		consoleObservableLogger.debug(`<<< Exiting makeCategoryVisibleWhenAvailable(categoryID=${categoryID},stepId=${stepId})`);
 	}
 
 	private registerDispatchListeners() {
+		consoleObservableLogger.debug('>>> Entering registerDispatchListeners()');
 		this.dispatchListeners.clear();
 
 		// eslint-disable-next-line no-restricted-syntax
@@ -417,6 +443,7 @@ export class GettingStartedPage extends EditorPane {
 						case KeyCode.Enter:
 						case KeyCode.Space:
 							this.runDispatchCommand(command, argument);
+							consoleObservableLogger.debug('<<< Exiting registerDispatchListeners()');
 							return;
 					}
 				}));
@@ -425,6 +452,7 @@ export class GettingStartedPage extends EditorPane {
 	}
 
 	private async runDispatchCommand(command: string, argument: string) {
+		consoleObservableLogger.debug(`>>> Entering runDispatchCommand(command=${command},argument=${argument})`);
 		this.commandService.executeCommand('workbench.action.keepEditor');
 		this.telemetryService.publicLog2<GettingStartedActionEvent, GettingStartedActionClassification>('gettingStarted.ActionExecuted', { command, argument, walkthroughId: this.currentWalkthrough?.id });
 		switch (command) {
@@ -496,6 +524,7 @@ export class GettingStartedPage extends EditorPane {
 				break;
 			}
 			case 'openLink': {
+				consoleObservableLogger.debug(`<<< Exiting runDispatchCommand(command=${command},argument=${argument})`);
 				this.openerService.open(argument);
 				break;
 			}
@@ -507,13 +536,17 @@ export class GettingStartedPage extends EditorPane {
 	}
 
 	private hideCategory(categoryId: string) {
+		consoleObservableLogger.debug(`>>> Entering hideCategory(categoryId=${categoryId})`);
 		const selectedCategory = this.gettingStartedCategories.find(category => category.id === categoryId);
 		if (!selectedCategory) { throw Error('Could not find category with ID ' + categoryId); }
+		consoleObservableLogger.debug(`hideCategory(categoryId=${categoryId}): selectedCategory → ${selectedCategory}`);
 		this.setHiddenCategories([...this.getHiddenCategories().add(categoryId)]);
 		this.gettingStartedList.value?.rerender();
+		consoleObservableLogger.debug(`<<< Exiting hideCategory(categoryId=${categoryId})`);
 	}
 
 	private markAllStepsComplete() {
+		consoleObservableLogger.debug('>>> Entering markAllStepsComplete()');
 		if (this.currentWalkthrough) {
 			this.currentWalkthrough?.steps.forEach(step => {
 				if (!step.done) {
@@ -523,20 +556,25 @@ export class GettingStartedPage extends EditorPane {
 			this.hideCategory(this.currentWalkthrough?.id);
 			this.scrollPrev();
 		} else {
+			consoleObservableLogger.debug('<<< Exiting markAllStepsComplete()');
 			throw Error('No walkthrough opened');
 		}
 	}
 
 	private toggleStepCompletion(argument: string) {
+		consoleObservableLogger.debug(`>>> Entering toggleStepCompletion(argument=${argument})`);
 		const stepToggle = assertReturnsDefined(this.currentWalkthrough?.steps.find(step => step.id === argument));
 		if (stepToggle.done) {
+			consoleObservableLogger.debug(`toggleStepCompletion(argument=${argument}): stepToggle → ${stepToggle}`);
 			this.gettingStartedService.deprogressStep(argument);
 		} else {
 			this.gettingStartedService.progressStep(argument);
+			consoleObservableLogger.debug(`<<< Exiting toggleStepCompletion(argument=${argument})`);
 		}
 	}
 
 	private async openWalkthroughSelector() {
+		consoleObservableLogger.debug('>>> Entering openWalkthroughSelector()');
 		const selection = await this.quickInputService.pick(this.gettingStartedCategories
 			.filter(c => this.contextService.contextMatchesRules(c.when))
 			.map(x => ({
@@ -547,32 +585,40 @@ export class GettingStartedPage extends EditorPane {
 			})), { canPickMany: false, matchOnDescription: true, matchOnDetail: true, title: localize('pickWalkthroughs', "Open Walkthrough...") });
 		if (selection) {
 			this.runDispatchCommand('selectCategory', selection.id);
+			consoleObservableLogger.debug('<<< Exiting openWalkthroughSelector()');
 		}
 	}
 
 	private getHiddenCategories(): Set<string> {
+		consoleObservableLogger.debug('>>> Entering getHiddenCategories()'); const _start = Date.now();
+		consoleObservableLogger.info(`getHiddenCategories(): API call took ${Date.now() - _start} ms`);
 		return new Set(JSON.parse(this.storageService.get(hiddenEntriesConfigurationKey, StorageScope.PROFILE, '[]')));
 	}
 
 	private setHiddenCategories(hidden: string[]) {
+		consoleObservableLogger.debug(`>>> Entering setHiddenCategories(hidden=${hidden})`);
 		this.storageService.store(
 			hiddenEntriesConfigurationKey,
 			JSON.stringify(hidden),
 			StorageScope.PROFILE,
 			StorageTarget.USER);
+			consoleObservableLogger.debug(`<<< Exiting setHiddenCategories(hidden=${hidden})`);
 	}
 
 	private currentMediaComponent: string | undefined = undefined;
 	private currentMediaType: string | undefined = undefined;
 	private async buildMediaComponent(stepId: string, forceRebuild: boolean = false) {
+		consoleObservableLogger.debug(`>>> Entering buildMediaComponent(stepId=${stepId},forceRebuild=${forceRebuild})`);
 		if (!this.currentWalkthrough) {
 			throw Error('no walkthrough selected');
 		}
 		const stepToExpand = assertReturnsDefined(this.currentWalkthrough.steps.find(step => step.id === stepId));
+		consoleObservableLogger.debug(`buildMediaComponent(stepId=${stepId},forceRebuild=${forceRebuild}): stepToExpand → ${stepToExpand}`);
 
 		if (!forceRebuild && this.currentMediaComponent === stepId) { return; }
 		this.currentMediaComponent = stepId;
 
+		consoleObservableLogger.debug(`buildMediaComponent(stepId=${stepId},forceRebuild=${forceRebuild}): this.currentMediaComponent → ${this.currentMediaComponent}`);
 		this.stepDisposables.clear();
 
 		this.stepDisposables.add({
@@ -586,6 +632,7 @@ export class GettingStartedPage extends EditorPane {
 
 			this.currentMediaType = stepToExpand.media.type;
 
+			consoleObservableLogger.debug(`buildMediaComponent(stepId=${stepId},forceRebuild=${forceRebuild}): this.currentMediaType → ${this.currentMediaType}`);
 			this.mediaDisposables.add(toDisposable(() => {
 				this.currentMediaType = undefined;
 			}));
@@ -612,6 +659,7 @@ export class GettingStartedPage extends EditorPane {
 
 			const media = stepToExpand.media;
 			const mediaElement = $<HTMLImageElement>('img');
+			consoleObservableLogger.debug(`buildMediaComponent(stepId=${stepId},forceRebuild=${forceRebuild}): mediaElement → ${mediaElement}`);
 			clearNode(this.stepMediaComponent);
 			this.stepMediaComponent.appendChild(mediaElement);
 			mediaElement.setAttribute('alt', media.altText);
@@ -619,6 +667,7 @@ export class GettingStartedPage extends EditorPane {
 
 			this.stepDisposables.add(addDisposableListener(this.stepMediaComponent, 'click', () => {
 				const hrefs = stepToExpand.description.map(lt => lt.nodes.filter((node): node is ILink => typeof node !== 'string').map(node => node.href)).flat();
+				consoleObservableLogger.debug(`buildMediaComponent(stepId=${stepId},forceRebuild=${forceRebuild}): hrefs → ${hrefs}`);
 				if (hrefs.length === 1) {
 					const href = hrefs[0];
 					if (href.startsWith('http')) {
@@ -630,6 +679,7 @@ export class GettingStartedPage extends EditorPane {
 
 			this.stepDisposables.add(this.themeService.onDidColorThemeChange(() => this.updateMediaSourceForColorMode(mediaElement, media.path)));
 
+		consoleObservableLogger.debug(`<<< Exiting buildMediaComponent(stepId=${stepId},forceRebuild=${forceRebuild})`);
 		}
 		else if (stepToExpand.media.type === 'svg') {
 			this.stepsContent.classList.add('image');
@@ -684,8 +734,10 @@ export class GettingStartedPage extends EditorPane {
 				.replace(/&amp;/g, '&'));
 
 			const postTrueKeysMessage = () => {
+				consoleObservableLogger.debug('>>> Entering postTrueKeysMessage()');
 				const enabledContextKeys = serializedContextKeyExprs?.filter(expr => this.contextService.contextMatchesRules(ContextKeyExpr.deserialize(expr)));
 				if (enabledContextKeys) {
+					consoleObservableLogger.debug('<<< Exiting postTrueKeysMessage()');
 					this.webview.postMessage({
 						enabledContextKeys
 					});
@@ -786,6 +838,7 @@ export class GettingStartedPage extends EditorPane {
 	}
 
 	async selectStepLoose(id: string) {
+		consoleObservableLogger.debug(`>>> Entering selectStepLoose(id=${id})`);
 		if (!this.editorInput) {
 			return;
 		}
@@ -795,24 +848,30 @@ export class GettingStartedPage extends EditorPane {
 		} else {
 			const toSelect = this.editorInput.selectedCategory + '#' + id;
 			this.selectStep(toSelect);
+			consoleObservableLogger.debug(`selectStepLoose(id=${id}): toSelect → ${toSelect}`);
 		}
 	}
 
 	private provideScreenReaderUpdate(): string {
 		if (this.configurationService.getValue(AccessibilityVerbositySettingId.Walkthrough)) {
+			consoleObservableLogger.debug('>>> Entering provideScreenReaderUpdate()');
 			const kbLabel = this.keybindingService.lookupKeybinding(AccessibleViewAction.id)?.getAriaLabel();
+			consoleObservableLogger.debug('<<< Exiting provideScreenReaderUpdate()');
+			consoleObservableLogger.debug(`provideScreenReaderUpdate(): kbLabel → ${kbLabel}`);
 			return kbLabel ? localize('acessibleViewHint', "Inspect this in the accessible view ({0}).\n", kbLabel) : localize('acessibleViewHintNoKbOpen', "Inspect this in the accessible view via the command Open Accessible View which is currently not triggerable via keybinding.\n");
 		}
 		return '';
 	}
 
 	private async selectStep(id: string | undefined, delayFocus = true, preserveFocus?: boolean) {
+		consoleObservableLogger.debug(`>>> Entering selectStep(id=${id},delayFocus=${delayFocus},preserveFocus=${preserveFocus})`);
 		if (!this.editorInput) {
 			return;
 		}
 		if (id) {
 			// eslint-disable-next-line no-restricted-syntax
 			let stepElement = this.container.querySelector<HTMLDivElement>(`[data-step-id="${id}"]`);
+			consoleObservableLogger.debug(`selectStep(id=${id},delayFocus=${delayFocus},preserveFocus=${preserveFocus}): stepElement → ${stepElement}`);
 			if (!stepElement) {
 				// Selected an element that is not in-context, just fallback to whatever.
 				// eslint-disable-next-line no-restricted-syntax
@@ -846,35 +905,44 @@ export class GettingStartedPage extends EditorPane {
 			this.buildMediaComponent(id, true);
 			// eslint-disable-next-line no-restricted-syntax
 			const codiconElement = stepElement.querySelector('.codicon');
+			consoleObservableLogger.debug(`selectStep(id=${id},delayFocus=${delayFocus},preserveFocus=${preserveFocus}): codiconElement → ${codiconElement}`);
 			if (codiconElement) {
 				codiconElement.setAttribute('tabindex', '0');
 			}
 			this.gettingStartedService.progressByEvent('stepSelected:' + id);
 			const step = this.currentWalkthrough?.steps?.find(step => step.id === id);
+			consoleObservableLogger.debug(`selectStep(id=${id},delayFocus=${delayFocus},preserveFocus=${preserveFocus}): step → ${step}`);
 			if (step) {
 				stepElement.setAttribute('aria-label', `${this.provideScreenReaderUpdate()} ${step.title}`);
 			}
 		} else {
+			consoleObservableLogger.debug(`selectStep(id=${id},delayFocus=${delayFocus},preserveFocus=${preserveFocus}): id → ${id}`);
 			this.editorInput.selectedStep = undefined;
 		}
 
 		this.detailsPageScrollbar?.scanDomNode();
 		this.detailsScrollbar.value?.scanDomNode();
+		consoleObservableLogger.debug(`<<< Exiting selectStep(id=${id},delayFocus=${delayFocus},preserveFocus=${preserveFocus})`);
 	}
 
 	private updateMediaSourceForColorMode(element: HTMLImageElement, sources: { hcDark: URI; hcLight: URI; dark: URI; light: URI }) {
+		consoleObservableLogger.debug(`>>> Entering updateMediaSourceForColorMode(element=${element},sources=${sources})`);
 		const themeType = this.themeService.getColorTheme().type;
 		const src = sources[themeType].toString(true).replace(/ /g, '%20');
+		consoleObservableLogger.debug(`updateMediaSourceForColorMode(element=${element},sources=${sources}): themeType → ${themeType}`);
+		consoleObservableLogger.debug(`updateMediaSourceForColorMode(element=${element},sources=${sources}): src → ${src}`);
 		element.srcset = src.toLowerCase().endsWith('.svg') ? src : (src + ' 1.5x');
 	}
 
 	protected createEditor(parent: HTMLElement) {
+		consoleObservableLogger.debug(`>>> Entering createEditor(parent=${parent})`);
 		if (this.detailsPageScrollbar) { this.detailsPageScrollbar.dispose(); }
 		if (this.categoriesPageScrollbar) { this.categoriesPageScrollbar.dispose(); }
 
 		this.categoriesSlide = $('.gettingStartedSlideCategories.gettingStartedSlide');
 
 		const prevButton = $('button.prev-button.button-link', { 'x-dispatch': 'scrollPrev' }, $('span.scroll-button.codicon.codicon-chevron-left'), $('span.moreText', {}, localize('goBack', "Go Back")));
+		consoleObservableLogger.debug(`createEditor(parent=${parent}): prevButton → ${prevButton}`);
 		this.stepsSlide = $('.gettingStartedSlideDetails.gettingStartedSlide', {}, prevButton);
 
 		this.stepsContent = $('.gettingStartedDetailsContent', {});
@@ -885,15 +953,18 @@ export class GettingStartedPage extends EditorPane {
 		this.stepsSlide.appendChild(this.detailsPageScrollbar.getDomNode());
 
 		const gettingStartedPage = $('.gettingStarted', {}, this.categoriesPageScrollbar.getDomNode(), this.stepsSlide);
+		consoleObservableLogger.debug(`createEditor(parent=${parent}): gettingStartedPage → ${gettingStartedPage}`);
 		this.container.appendChild(gettingStartedPage);
 
 		this.categoriesPageScrollbar.scanDomNode();
 		this.detailsPageScrollbar.scanDomNode();
 
 		parent.appendChild(this.container);
+		consoleObservableLogger.debug(`<<< Exiting createEditor(parent=${parent})`);
 	}
 
 	private async buildCategoriesSlide(preserveFocus?: boolean) {
+	consoleObservableLogger.debug(`>>> Entering buildCategoriesSlide(preserveFocus=${preserveFocus})`);
 
 		this.categoriesSlideDisposables.clear();
 		const showOnStartupCheckbox = new Toggle({
@@ -904,14 +975,18 @@ export class GettingStartedPage extends EditorPane {
 			...defaultToggleStyles
 		});
 		showOnStartupCheckbox.domNode.id = 'showOnStartup';
+		consoleObservableLogger.debug(`buildCategoriesSlide(preserveFocus=${preserveFocus}): showOnStartupCheckbox → ${showOnStartupCheckbox}`);
 		const showOnStartupLabel = $('label.caption', { for: 'showOnStartup' }, localize('welcomePage.showOnStartup', "Show welcome page on startup"));
+		consoleObservableLogger.debug(`buildCategoriesSlide(preserveFocus=${preserveFocus}): showOnStartupLabel → ${showOnStartupLabel}`);
 		const onShowOnStartupChanged = () => {
+			consoleObservableLogger.debug('>>> Entering onShowOnStartupChanged()');
 			if (showOnStartupCheckbox.checked) {
 				this.telemetryService.publicLog2<GettingStartedActionEvent, GettingStartedActionClassification>('gettingStarted.ActionExecuted', { command: 'showOnStartupChecked', argument: undefined, walkthroughId: this.currentWalkthrough?.id });
 				this.configurationService.updateValue(configurationKey, 'welcomePage');
 			} else {
 				this.telemetryService.publicLog2<GettingStartedActionEvent, GettingStartedActionClassification>('gettingStarted.ActionExecuted', { command: 'showOnStartupUnchecked', argument: undefined, walkthroughId: this.currentWalkthrough?.id });
 				this.configurationService.updateValue(configurationKey, 'none');
+				consoleObservableLogger.debug('<<< Exiting onShowOnStartupChanged()');
 			}
 		};
 		this.categoriesSlideDisposables.add(showOnStartupCheckbox);
@@ -920,6 +995,7 @@ export class GettingStartedPage extends EditorPane {
 		}));
 		this.categoriesSlideDisposables.add(addDisposableListener(showOnStartupLabel, 'click', () => {
 			showOnStartupCheckbox.checked = !showOnStartupCheckbox.checked;
+			consoleObservableLogger.debug(`buildCategoriesSlide(preserveFocus=${preserveFocus}): showOnStartupCheckbox.checked → ${showOnStartupCheckbox.checked}`);
 			onShowOnStartupChanged();
 		}));
 
@@ -929,11 +1005,16 @@ export class GettingStartedPage extends EditorPane {
 		);
 
 		const leftColumn = $('.categories-column.categories-column-left', {},);
+		consoleObservableLogger.debug(`buildCategoriesSlide(preserveFocus=${preserveFocus}): leftColumn → ${leftColumn}`);
 		const rightColumn = $('.categories-column.categories-column-right', {},);
+		consoleObservableLogger.debug(`buildCategoriesSlide(preserveFocus=${preserveFocus}): rightColumn → ${rightColumn}`);
 
 		const startList = this.buildStartList();
+		consoleObservableLogger.debug(`buildCategoriesSlide(preserveFocus=${preserveFocus}): startList → ${startList}`);
 		const recentList = this.buildRecentlyOpenedList();
+		consoleObservableLogger.debug(`buildCategoriesSlide(preserveFocus=${preserveFocus}): recentList → ${recentList}`);
 		const gettingStartedList = this.buildGettingStartedWalkthroughsList();
+		consoleObservableLogger.debug(`buildCategoriesSlide(preserveFocus=${preserveFocus}): gettingStartedList → ${gettingStartedList}`);
 
 		const footerChildren: HTMLElement[] = [];
 		if (canShowAgentsBanner(this.chatEntitlementService)) {
@@ -954,8 +1035,10 @@ export class GettingStartedPage extends EditorPane {
 		));
 
 		const footer = $('.footer', {}, ...footerChildren);
+		consoleObservableLogger.debug(`buildCategoriesSlide(preserveFocus=${preserveFocus}): footer → ${footer}`);
 
 		const layoutLists = () => {
+			consoleObservableLogger.debug('>>> Entering layoutLists()');
 			if (gettingStartedList.itemCount) {
 				this.container.classList.remove('noWalkthroughs');
 				reset(rightColumn, gettingStartedList.getDomElement());
@@ -966,9 +1049,11 @@ export class GettingStartedPage extends EditorPane {
 			}
 			setTimeout(() => this.categoriesPageScrollbar?.scanDomNode(), 50);
 			layoutRecentList();
+			consoleObservableLogger.debug('<<< Exiting layoutLists()');
 		};
 
 		const layoutRecentList = () => {
+			consoleObservableLogger.debug('>>> Entering layoutRecentList()');
 			if (this.container.classList.contains('noWalkthroughs')) {
 				recentList.setLimit(10);
 				reset(leftColumn, startList.getDomElement());
@@ -976,6 +1061,7 @@ export class GettingStartedPage extends EditorPane {
 			} else {
 				recentList.setLimit(5);
 				reset(leftColumn, startList.getDomElement(), recentList.getDomElement());
+				consoleObservableLogger.debug('<<< Exiting layoutRecentList()');
 			}
 		};
 
@@ -1010,18 +1096,26 @@ export class GettingStartedPage extends EditorPane {
 
 		if (this.editorInput?.showTelemetryNotice && this.productService.openToWelcomeMainPage) {
 			const telemetryNotice = $('p.telemetry-notice');
+			consoleObservableLogger.debug(`buildCategoriesSlide(preserveFocus=${preserveFocus}): telemetryNotice → ${telemetryNotice}`);
 			this.buildTelemetryFooter(telemetryNotice);
 			footer.appendChild(telemetryNotice);
 		} else if (!this.productService.openToWelcomeMainPage && this.showFeaturedWalkthrough && this.storageService.isNew(StorageScope.APPLICATION) && !this.configurationService.getValue<boolean>('workbench.welcomePage.experimentalOnboarding')) {
 			const firstSessionDateString = this.storageService.get(firstSessionDateStorageKey, StorageScope.APPLICATION) || new Date().toUTCString();
+			const _startApi = Date.now();
+			consoleObservableLogger.info(`buildCategoriesSlide(preserveFocus=${preserveFocus}): API call took ${Date.now() - _startApi} ms`);
+			consoleObservableLogger.debug(`buildCategoriesSlide(preserveFocus=${preserveFocus}): firstSessionDateString → ${firstSessionDateString}`);
 			const daysSinceFirstSession = ((+new Date()) - (+new Date(firstSessionDateString))) / 1000 / 60 / 60 / 24;
 			const fistContentBehaviour = daysSinceFirstSession < 1 ? 'openToFirstCategory' : 'index';
 
+			consoleObservableLogger.debug(`buildCategoriesSlide(preserveFocus=${preserveFocus}): daysSinceFirstSession → ${daysSinceFirstSession}`);
 			if (fistContentBehaviour === 'openToFirstCategory') {
+				consoleObservableLogger.debug(`buildCategoriesSlide(preserveFocus=${preserveFocus}): fistContentBehaviour → ${fistContentBehaviour}`);
 				const first = this.gettingStartedCategories.filter(c => !c.when || this.contextService.contextMatchesRules(c.when))[0];
+				consoleObservableLogger.debug(`buildCategoriesSlide(preserveFocus=${preserveFocus}): first → ${first}`);
 				if (first && this.editorInput) {
 					this.currentWalkthrough = first;
 					this.editorInput.selectedCategory = this.currentWalkthrough?.id;
+					consoleObservableLogger.debug(`buildCategoriesSlide(preserveFocus=${preserveFocus}): this.currentWalkthrough → ${this.currentWalkthrough}`);
 					this.editorInput.walkthroughPageTitle = this.currentWalkthrough.walkthroughPageTitle;
 					this.buildCategorySlide(this.editorInput.selectedCategory, undefined, preserveFocus);
 					this.setSlide('details', true /* firstLaunch */);
@@ -1031,11 +1125,14 @@ export class GettingStartedPage extends EditorPane {
 		}
 
 		this.setSlide('categories');
+		consoleObservableLogger.debug(`<<< Exiting buildCategoriesSlide(preserveFocus=${preserveFocus})`);
 	}
 
 	private buildRecentlyOpenedList(): GettingStartedIndexList<RecentEntry> {
 		const renderRecent = (recent: RecentEntry) => {
+			consoleObservableLogger.debug('>>> Entering buildRecentlyOpenedList()');
 			let fullPath: string;
+			consoleObservableLogger.debug(`>>> Entering renderRecent(recent=${recent})`);
 			let windowOpenable: IWindowOpenable;
 			let resourceUri: URI;
 			if (isRecentFolder(recent)) {
@@ -1051,9 +1148,13 @@ export class GettingStartedPage extends EditorPane {
 			const { name, parentPath } = splitRecentLabel(fullPath);
 
 			const li = $('li');
+			consoleObservableLogger.debug(`renderRecent(recent=${recent}): li → ${li}`);
 			const link = $('button.button-link');
+			consoleObservableLogger.debug(`renderRecent(recent=${recent}): link → ${link}`);
 
 			link.innerText = name;
+			consoleObservableLogger.debug(`buildRecentlyOpenedList(): link.innerText → ${link.innerText}`);
+			consoleObservableLogger.debug(`buildRecentlyOpenedList(): link.title → ${link.title}`);
 			link.title = fullPath;
 			link.setAttribute('aria-label', localize('welcomePage.openFolderWithPath', "Open folder {0} with path {1}", name, parentPath));
 			link.addEventListener('click', e => {
@@ -1063,14 +1164,18 @@ export class GettingStartedPage extends EditorPane {
 					remoteAuthority: recent.remoteAuthority || null // local window if remoteAuthority is not set or can not be deducted from the openable
 				});
 				e.preventDefault();
+				consoleObservableLogger.debug(`renderRecent(recent=${recent}): link.innerText → ${link.innerText}`);
 				e.stopPropagation();
 			});
 			li.appendChild(link);
 
 			const span = $('span');
+			consoleObservableLogger.debug(`renderRecent(recent=${recent}): span → ${span}`);
 			span.classList.add('path');
 			span.classList.add('detail');
 			span.innerText = parentPath;
+			consoleObservableLogger.debug(`buildRecentlyOpenedList(): span.innerText → ${span.innerText}`);
+			consoleObservableLogger.debug(`buildRecentlyOpenedList(): span.title → ${span.title}`);
 			span.title = fullPath;
 			li.appendChild(span);
 
@@ -1081,9 +1186,13 @@ export class GettingStartedPage extends EditorPane {
 				'aria-label': localize('welcomePage.removeRecentAriaLabel', "Remove {0} from Recently Opened", name),
 			});
 			const handleDelete = async (e: Event) => {
+				consoleObservableLogger.debug(`>>> Entering handleDelete(e=${e})`);
 				e.preventDefault();
+				consoleObservableLogger.debug(`renderRecent(recent=${recent}): span.innerText → ${span.innerText}`);
+				consoleObservableLogger.debug(`renderRecent(recent=${recent}): span.title → ${span.title}`);
 				e.stopPropagation();
 				await this.workspacesService.removeRecentlyOpened([resourceUri]);
+				consoleObservableLogger.debug(`<<< Exiting handleDelete(e=${e})`);
 			};
 			deleteButton.addEventListener('click', handleDelete);
 			deleteButton.addEventListener('keydown', async e => {
@@ -1094,6 +1203,8 @@ export class GettingStartedPage extends EditorPane {
 			});
 			li.appendChild(deleteButton);
 
+			consoleObservableLogger.debug(`<<< Exiting renderRecent(recent=${recent})`);
+			consoleObservableLogger.debug('<<< Exiting buildRecentlyOpenedList()');
 			return li;
 		};
 
@@ -1120,9 +1231,13 @@ export class GettingStartedPage extends EditorPane {
 		recentlyOpenedList.onDidChange(() => this.registerDispatchListeners());
 		this.recentlyOpened.then(({ workspaces }) => {
 			const workspacesWithID = this.filterRecentlyOpened(workspaces);
+			consoleObservableLogger.debug(`buildRecentlyOpenedList(): recentlyOpenedList → ${recentlyOpenedList}`);
+			consoleObservableLogger.debug(`buildRecentlyOpenedList(): workspacesWithID → ${workspacesWithID}`);
 
 			const updateEntries = () => {
+				consoleObservableLogger.debug('>>> Entering updateEntries()');
 				recentlyOpenedList.setEntries(workspacesWithID);
+				consoleObservableLogger.debug('<<< Exiting updateEntries()');
 			};
 
 			updateEntries();
@@ -1133,6 +1248,8 @@ export class GettingStartedPage extends EditorPane {
 	}
 
 	private filterRecentlyOpened(workspaces: (IRecentFolder | IRecentWorkspace)[]): RecentEntry[] {
+		consoleObservableLogger.debug(`>>> Entering filterRecentlyOpened(workspaces=${workspaces})`);
+		consoleObservableLogger.debug(`<<< Exiting filterRecentlyOpened(workspaces=${workspaces})`);
 		return workspaces
 			.filter(recent => !this.workspaceContextService.isCurrentWorkspace(isRecentWorkspace(recent) ? recent.workspace : recent.folderUri))
 			.map(recent => ({ ...recent, id: isRecentWorkspace(recent) ? recent.workspace.id : recent.folderUri.toString() }));
@@ -1140,16 +1257,20 @@ export class GettingStartedPage extends EditorPane {
 
 	private refreshRecentlyOpened(): void {
 		if (!this.recentlyOpenedList.value) {
+			consoleObservableLogger.debug('>>> Entering refreshRecentlyOpened()');
+			consoleObservableLogger.error('Exception in refreshRecentlyOpened():', (onUnexpectedError as Error).message, onUnexpectedError);
 			return;
 		}
 
 		this.recentlyOpened.then(({ workspaces }) => {
 			const workspacesWithID = this.filterRecentlyOpened(workspaces);
+			consoleObservableLogger.debug(`refreshRecentlyOpened(): workspacesWithID → ${workspacesWithID}`);
 			this.recentlyOpenedList.value?.setEntries(workspacesWithID);
 		}).catch(onUnexpectedError);
 	}
 
 	private buildStartList(): GettingStartedIndexList<IWelcomePageStartEntry> {
+		consoleObservableLogger.debug('>>> Entering buildStartList()');
 		const renderStartEntry = (entry: IWelcomePageStartEntry): HTMLElement =>
 			$('li',
 				{}, $('button.button-link',
@@ -1170,22 +1291,27 @@ export class GettingStartedPage extends EditorPane {
 				contextService: this.contextService
 			});
 
+		consoleObservableLogger.debug(`buildStartList(): startList → ${startList}`);
 		startList.setEntries(parsedStartEntries);
 		startList.onDidChange(() => this.registerDispatchListeners());
+		consoleObservableLogger.debug('<<< Exiting buildStartList()');
 		return startList;
 	}
 
 	private buildGettingStartedWalkthroughsList(): GettingStartedIndexList<IResolvedWalkthrough> {
 
 		const renderGetttingStaredWalkthrough = (category: IResolvedWalkthrough): HTMLElement => {
+		consoleObservableLogger.debug('>>> Entering buildGettingStartedWalkthroughsList()');
 
 			const renderNewBadge = (category.newItems || category.newEntry) && !category.isFeatured;
 			const newBadge = $('.new-badge', {});
 			if (category.newEntry) {
 				reset(newBadge, $('.new-category', {}, localize('new', "New")));
+				const startTime: number = Date.now();
 			} else if (category.newItems) {
 				reset(newBadge, $('.new-items', {}, localize({ key: 'newItems', comment: ['Shown when a list of items has changed based on an update from a remote source'] }, "Updated")));
 			}
+			consoleObservableLogger.info(`buildGettingStartedWalkthroughsList()=: update operation took ${Date.now() - startTime} ms`);
 
 			const featuredBadge = $('.featured-badge', {});
 			const descriptionContent = $('.description-content', {},);
@@ -1225,6 +1351,7 @@ export class GettingStartedPage extends EditorPane {
 
 
 		const rankWalkthrough = (e: IResolvedWalkthrough) => {
+			consoleObservableLogger.debug(`>>> Entering rankWalkthrough(e=${e})`);
 			let rank: number | null = e.order;
 
 			if (e.isFeatured) { rank += 7; }
@@ -1233,6 +1360,7 @@ export class GettingStartedPage extends EditorPane {
 			if (e.recencyBonus) { rank += 4 * e.recencyBonus; }
 
 			if (this.getHiddenCategories().has(e.id)) { rank = null; }
+			consoleObservableLogger.debug(`<<< Exiting rankWalkthrough(e=${e})`);
 			return rank;
 		};
 
@@ -1247,9 +1375,12 @@ export class GettingStartedPage extends EditorPane {
 				contextService: this.contextService,
 			});
 
+		consoleObservableLogger.debug(`buildGettingStartedWalkthroughsList(): gettingStartedList → ${gettingStartedList}`);
 		gettingStartedList.onDidChange(() => {
 			const hidden = this.getHiddenCategories();
+			consoleObservableLogger.debug(`buildGettingStartedWalkthroughsList(): hidden → ${hidden}`);
 			const someWalkthroughsHidden = hidden.size || gettingStartedList.itemCount < this.gettingStartedCategories.filter(c => this.contextService.contextMatchesRules(c.when)).length;
+			consoleObservableLogger.debug(`buildGettingStartedWalkthroughsList(): someWalkthroughsHidden → ${someWalkthroughsHidden}`);
 			this.container.classList.toggle('someWalkthroughsHidden', !!someWalkthroughsHidden);
 			this.registerDispatchListeners();
 			allWalkthroughsHiddenContext.bindTo(this.contextService).set(gettingStartedList.itemCount === 0);
@@ -1259,10 +1390,12 @@ export class GettingStartedPage extends EditorPane {
 		gettingStartedList.setEntries(this.gettingStartedCategories);
 		allWalkthroughsHiddenContext.bindTo(this.contextService).set(gettingStartedList.itemCount === 0);
 
+		consoleObservableLogger.debug('<<< Exiting buildGettingStartedWalkthroughsList()');
 		return gettingStartedList;
 	}
 
 	layout(size: Dimension) {
+		consoleObservableLogger.debug(`>>> Entering layout(size=${size})`);
 		this.detailsScrollbar.value?.scanDomNode();
 
 		this.categoriesPageScrollbar?.scanDomNode();
@@ -1287,23 +1420,30 @@ export class GettingStartedPage extends EditorPane {
 		this.categoriesPageScrollbar?.scanDomNode();
 		this.detailsPageScrollbar?.scanDomNode();
 		this.detailsScrollbar.value?.scanDomNode();
+		consoleObservableLogger.debug(`<<< Exiting layout(size=${size})`);
 	}
 
 	private updateCategoryProgress() {
+		consoleObservableLogger.debug('>>> Entering updateCategoryProgress()');
 		// eslint-disable-next-line no-restricted-syntax
 		this.window.document.querySelectorAll('.category-progress').forEach(element => {
 			const categoryID = element.getAttribute('x-data-category-id');
+			consoleObservableLogger.debug(`updateCategoryProgress(): categoryID → ${categoryID}`);
 			const category = this.gettingStartedCategories.find(c => c.id === categoryID);
+			consoleObservableLogger.debug(`updateCategoryProgress(): category → ${category}`);
 			if (!category) { return; }
 
 			const stats = this.getWalkthroughCompletionStats(category);
+			consoleObservableLogger.debug(`updateCategoryProgress(): stats → ${stats}`);
 
 			// eslint-disable-next-line no-restricted-syntax
 			const bar = assertReturnsDefined(element.querySelector('.progress-bar-inner')) as HTMLDivElement;
+			consoleObservableLogger.debug(`updateCategoryProgress(): bar → ${bar}`);
 			bar.setAttribute('aria-valuemin', '0');
 			bar.setAttribute('aria-valuenow', '' + stats.stepsComplete);
 			bar.setAttribute('aria-valuemax', '' + stats.stepsTotal);
 			const progress = (stats.stepsComplete / stats.stepsTotal) * 100;
+			consoleObservableLogger.debug(`updateCategoryProgress(): progress → ${progress}`);
 			bar.style.width = `${progress}%`;
 
 			(element.parentElement as HTMLElement).classList.toggle('no-progress', stats.stepsComplete === 0);
@@ -1313,17 +1453,20 @@ export class GettingStartedPage extends EditorPane {
 			}
 			else {
 				bar.title = localize('gettingStarted.someStepsComplete', "{0} of {1} steps complete", stats.stepsComplete, stats.stepsTotal);
+				consoleObservableLogger.debug('<<< Exiting updateCategoryProgress()');
 			}
 		});
 	}
 
 	private async scrollToCategory(categoryID: string, stepId?: string) {
+	consoleObservableLogger.debug(`>>> Entering scrollToCategory(categoryID=${categoryID},stepId=${stepId})`);
 
 		if (!this.gettingStartedCategories.some(c => c.id === categoryID)) {
 			this.gettingStartedCategories = this.gettingStartedService.getWalkthroughs();
 		}
 
 		const ourCategory = this.gettingStartedCategories.find(c => c.id === categoryID);
+		consoleObservableLogger.debug(`scrollToCategory(categoryID=${categoryID},stepId=${stepId}): ourCategory → ${ourCategory}`);
 		if (!ourCategory) {
 			throw Error('Could not find category with ID: ' + categoryID);
 		}
@@ -1338,32 +1481,44 @@ export class GettingStartedPage extends EditorPane {
 			this.editorInput.walkthroughPageTitle = ourCategory.walkthroughPageTitle;
 			this.currentWalkthrough = ourCategory;
 			this.buildCategorySlide(categoryID, stepId);
+			consoleObservableLogger.debug(`scrollToCategory(categoryID=${categoryID},stepId=${stepId}): this.currentWalkthrough → ${this.currentWalkthrough}`);
 			this.setSlide('details');
 		});
+		consoleObservableLogger.debug(`<<< Exiting scrollToCategory(categoryID=${categoryID},stepId=${stepId})`);
 	}
 
 	private iconWidgetFor(category: IResolvedWalkthrough | { icon: { type: 'icon'; icon: ThemeIcon } }) {
+		consoleObservableLogger.debug(`>>> Entering iconWidgetFor(category=${category})`);
 		const widget = category.icon.type === 'icon' ? $(ThemeIcon.asCSSSelector(category.icon.icon)) : $('img.category-icon', { src: category.icon.path });
 		widget.classList.add('icon-widget');
+		consoleObservableLogger.debug(`iconWidgetFor(category=${category}): widget → ${widget}`);
+		consoleObservableLogger.debug(`<<< Exiting iconWidgetFor(category=${category})`);
 		return widget;
 	}
 
 	private focusSideEditorGroup() {
+		consoleObservableLogger.debug('>>> Entering focusSideEditorGroup()');
 		const fullSize = this.groupsService.getPart(this.group).contentDimension;
 		if (!fullSize || fullSize.width <= 700 || this.container.classList.contains('width-constrained') || this.container.classList.contains('width-semi-constrained')) { return; }
+		consoleObservableLogger.debug(`focusSideEditorGroup(): fullSize → ${fullSize}`);
 		if (this.groupsService.count === 1) {
 			const editorGroupSplitDirection = preferredSideBySideGroupDirection(this.configurationService);
+			consoleObservableLogger.debug(`focusSideEditorGroup(): editorGroupSplitDirection → ${editorGroupSplitDirection}`);
 			const sideGroup = this.groupsService.addGroup(this.groupsService.groups[0], editorGroupSplitDirection);
+			consoleObservableLogger.debug(`focusSideEditorGroup(): sideGroup → ${sideGroup}`);
 			this.groupsService.activateGroup(sideGroup);
 		}
 
 		const nonGettingStartedGroup = this.groupsService.getGroups(GroupsOrder.MOST_RECENTLY_ACTIVE).find(group => !(group.activeEditor instanceof GettingStartedInput));
+		consoleObservableLogger.debug(`focusSideEditorGroup(): nonGettingStartedGroup → ${nonGettingStartedGroup}`);
 		if (nonGettingStartedGroup) {
 			this.groupsService.activateGroup(nonGettingStartedGroup);
 			nonGettingStartedGroup.focus();
+			consoleObservableLogger.debug('<<< Exiting focusSideEditorGroup()');
 		}
 	}
 	private runStepCommand(href: string) {
+	consoleObservableLogger.debug(`>>> Entering runStepCommand(href=${href})`);
 
 		const isCommand = href.startsWith('command:');
 		const toSide = href.startsWith('command:toSide:');
@@ -1382,6 +1537,7 @@ export class GettingStartedPage extends EditorPane {
 			try {
 				args = parse(decodeURIComponent(commandURI.query));
 			} catch {
+				consoleObservableLogger.error(`Exception in runStepCommand(href=${href}): (no error binding)`);
 				// ignore and retry
 				try {
 					args = parse(commandURI.query);
@@ -1435,22 +1591,29 @@ export class GettingStartedPage extends EditorPane {
 
 		if (!isCommand && (href.startsWith('https://') || href.startsWith('http://'))) {
 			this.gettingStartedService.progressByEvent('onLink:' + href);
+			consoleObservableLogger.debug(`<<< Exiting runStepCommand(href=${href})`);
 		}
 	}
 
 	private buildMarkdownDescription(container: HTMLElement, text: LinkedText[]) {
+		consoleObservableLogger.debug(`>>> Entering buildMarkdownDescription(container=${container},text=${text})`);
 		while (container.firstChild) { container.firstChild.remove(); }
 
 		for (const linkedText of text) {
 			if (linkedText.nodes.length === 1 && typeof linkedText.nodes[0] !== 'string') {
 				const node = linkedText.nodes[0];
 				const buttonContainer = append(container, $('.button-container'));
+				consoleObservableLogger.debug(`buildMarkdownDescription(container=${container},text=${text}): buttonContainer → ${buttonContainer}`);
 				const button = new Button(buttonContainer, { title: node.title, supportIcons: true, ...defaultButtonStyles });
+				consoleObservableLogger.debug(`buildMarkdownDescription(container=${container},text=${text}): button → ${button}`);
 
 				const isCommand = node.href.startsWith('command:');
+				consoleObservableLogger.debug(`buildMarkdownDescription(container=${container},text=${text}): isCommand → ${isCommand}`);
 				const command = node.href.replace(/command:(toSide:)?/, 'command:');
+				consoleObservableLogger.debug(`buildMarkdownDescription(container=${container},text=${text}): command → ${command}`);
 
 				button.label = node.label;
+				consoleObservableLogger.debug(`buildMarkdownDescription(container=${container},text=${text}): button.label → ${button.label}`);
 				button.onDidClick(e => {
 					e.stopPropagation();
 					e.preventDefault();
@@ -1459,10 +1622,13 @@ export class GettingStartedPage extends EditorPane {
 
 				if (isCommand) {
 					const keybinding = this.getKeyBinding(command);
+					consoleObservableLogger.debug(`buildMarkdownDescription(container=${container},text=${text}): keybinding → ${keybinding}`);
 					if (keybinding) {
 						const shortcutMessage = $('span.shortcut-message', {}, localize('gettingStarted.keyboardTip', 'Tip: Use keyboard shortcut '));
+						consoleObservableLogger.debug(`buildMarkdownDescription(container=${container},text=${text}): shortcutMessage → ${shortcutMessage}`);
 						container.appendChild(shortcutMessage);
 						const label = new KeybindingLabel(shortcutMessage, OS, { ...defaultKeybindingLabelStyles });
+						consoleObservableLogger.debug(`buildMarkdownDescription(container=${container},text=${text}): label → ${label}`);
 						label.set(keybinding);
 						this.detailsPageDisposables.add(label);
 					}
@@ -1474,6 +1640,7 @@ export class GettingStartedPage extends EditorPane {
 				for (const node of linkedText.nodes) {
 					if (typeof node === 'string') {
 						const labelWithIcon = renderLabelWithIcons(node);
+						consoleObservableLogger.debug(`buildMarkdownDescription(container=${container},text=${text}): labelWithIcon → ${labelWithIcon}`);
 						for (const element of labelWithIcon) {
 							if (typeof element === 'string') {
 								p.appendChild(renderFormattedText(element, { renderCodeSegments: true }, $('span')));
@@ -1484,6 +1651,7 @@ export class GettingStartedPage extends EditorPane {
 					} else {
 						const nodeWithTitle: ILink = matchesScheme(node.href, Schemas.http) || matchesScheme(node.href, Schemas.https) ? { ...node, title: node.href } : node;
 						const link = this.instantiationService.createInstance(Link, p, nodeWithTitle, { opener: (href) => this.runStepCommand(href) });
+						consoleObservableLogger.debug(`buildMarkdownDescription(container=${container},text=${text}): link → ${link}`);
 						this.detailsPageDisposables.add(link);
 					}
 				}
@@ -1493,11 +1661,14 @@ export class GettingStartedPage extends EditorPane {
 	}
 
 	override clearInput() {
+		consoleObservableLogger.debug('>>> Entering clearInput()');
 		this.stepDisposables.clear();
 		super.clearInput();
+		consoleObservableLogger.debug('<<< Exiting clearInput()');
 	}
 
 	private buildCategorySlide(categoryID: string, selectedStep?: string, preserveFocus?: boolean) {
+		consoleObservableLogger.debug(`>>> Entering buildCategorySlide(categoryID=${categoryID},selectedStep=${selectedStep},preserveFocus=${preserveFocus})`);
 		if (!this.editorInput) {
 			return;
 		}
@@ -1512,11 +1683,13 @@ export class GettingStartedPage extends EditorPane {
 		this.mediaDisposables.clear();
 
 		const category = this.gettingStartedCategories.find(category => category.id === categoryID);
+		consoleObservableLogger.debug(`buildCategorySlide(categoryID=${categoryID},selectedStep=${selectedStep},preserveFocus=${preserveFocus}): category → ${category}`);
 		if (!category) {
 			throw Error('could not find category with ID ' + categoryID);
 		}
 
 		const descriptionContainer = $('.category-description.description.max-lines-3', { 'x-category-description-for': category.id });
+		consoleObservableLogger.debug(`buildCategorySlide(categoryID=${categoryID},selectedStep=${selectedStep},preserveFocus=${preserveFocus}): descriptionContainer → ${descriptionContainer}`);
 		this.buildMarkdownDescription(descriptionContainer, parseDescription(category.description));
 
 		const categoryDescriptorComponent =
@@ -1527,11 +1700,13 @@ export class GettingStartedPage extends EditorPane {
 					descriptionContainer));
 
 		const stepListContainer = $('.step-list-container');
+		consoleObservableLogger.debug(`buildCategorySlide(categoryID=${categoryID},selectedStep=${selectedStep},preserveFocus=${preserveFocus}): stepListContainer → ${stepListContainer}`);
 
 		this.detailsPageDisposables.add(addDisposableListener(stepListContainer, 'keydown', (e) => {
 			const event = new StandardKeyboardEvent(e);
 			const currentStepIndex = () =>
 				category.steps.findIndex(e => e.id === this.editorInput?.selectedStep);
+				consoleObservableLogger.debug(`buildCategorySlide(categoryID=${categoryID},selectedStep=${selectedStep},preserveFocus=${preserveFocus}): event → ${event}`);
 
 			if (event.keyCode === KeyCode.UpArrow) {
 				const toExpand = category.steps.filter((step, index) => index < currentStepIndex() && this.contextService.contextMatchesRules(step.when));
@@ -1550,8 +1725,10 @@ export class GettingStartedPage extends EditorPane {
 		let renderedSteps: IResolvedWalkthroughStep[] | undefined = undefined;
 
 		const contextKeysToWatch = new Set(category.steps.flatMap(step => step.when.keys()));
+		consoleObservableLogger.debug(`buildCategorySlide(categoryID=${categoryID},selectedStep=${selectedStep},preserveFocus=${preserveFocus}): contextKeysToWatch → ${contextKeysToWatch}`);
 
 		const buildStepList = () => {
+		consoleObservableLogger.debug('>>> Entering buildStepList()');
 
 			category.steps.sort((a, b) => a.order - b.order);
 			const toRender = category.steps
@@ -1607,6 +1784,7 @@ export class GettingStartedPage extends EditorPane {
 						},
 						codicon,
 						stepDescription);
+						consoleObservableLogger.debug('<<< Exiting buildStepList()');
 				}));
 		};
 
@@ -1632,10 +1810,13 @@ export class GettingStartedPage extends EditorPane {
 					: []),
 			)
 		);
+		consoleObservableLogger.debug(`buildCategorySlide(categoryID=${categoryID},selectedStep=${selectedStep},preserveFocus=${preserveFocus}): showNextCategory → ${showNextCategory}`);
 		this.detailsScrollbar.value = new DomScrollableElement(stepsContainer, { className: 'steps-container' });
 		const stepListComponent = this.detailsScrollbar.value.getDomNode();
+		consoleObservableLogger.debug(`buildCategorySlide(categoryID=${categoryID},selectedStep=${selectedStep},preserveFocus=${preserveFocus}): stepListComponent → ${stepListComponent}`);
 
 		const categoryFooter = $('.getting-started-footer');
+		consoleObservableLogger.debug(`buildCategorySlide(categoryID=${categoryID},selectedStep=${selectedStep},preserveFocus=${preserveFocus}): categoryFooter → ${categoryFooter}`);
 		if (this.editorInput.showTelemetryNotice && getTelemetryLevel(this.configurationService) !== TelemetryLevel.NONE && this.productService.enableTelemetry) {
 			this.buildTelemetryFooter(categoryFooter);
 		}
@@ -1643,49 +1824,66 @@ export class GettingStartedPage extends EditorPane {
 		reset(this.stepsContent, categoryDescriptorComponent, stepListComponent, this.stepMediaComponent, categoryFooter);
 
 		const toExpand = category.steps.find(step => this.contextService.contextMatchesRules(step.when) && !step.done) ?? category.steps[0];
+		consoleObservableLogger.debug(`buildCategorySlide(categoryID=${categoryID},selectedStep=${selectedStep},preserveFocus=${preserveFocus}): toExpand → ${toExpand}`);
 		this.selectStep(selectedStep ?? toExpand.id, !selectedStep, preserveFocus);
 
 		this.detailsScrollbar.value?.scanDomNode();
 		this.detailsPageScrollbar?.scanDomNode();
 
 		this.registerDispatchListeners();
+		consoleObservableLogger.debug(`<<< Exiting buildCategorySlide(categoryID=${categoryID},selectedStep=${selectedStep},preserveFocus=${preserveFocus})`);
 	}
 
 	private buildTelemetryFooter(parent: HTMLElement) {
+		consoleObservableLogger.debug(`>>> Entering buildTelemetryFooter(parent=${parent})`);
 		const privacyStatementCopy = localize('privacy statement', "privacy statement");
 		const privacyStatementButton = `[${privacyStatementCopy}](command:workbench.action.openPrivacyStatementUrl)`;
+		consoleObservableLogger.debug(`buildTelemetryFooter(parent=${parent}): privacyStatementCopy → ${privacyStatementCopy}`);
+		consoleObservableLogger.debug(`buildTelemetryFooter(parent=${parent}): privacyStatementButton → ${privacyStatementButton}`);
 
 		const optOutCopy = localize('optOut', "opt out");
+		consoleObservableLogger.debug(`buildTelemetryFooter(parent=${parent}): optOutCopy → ${optOutCopy}`);
 		const optOutButton = `[${optOutCopy}](command:settings.filterByTelemetry)`;
+		consoleObservableLogger.debug(`buildTelemetryFooter(parent=${parent}): optOutButton → ${optOutButton}`);
 
 		const text = localize({ key: 'footer', comment: ['fist substitution is "vs code", second is "privacy statement", third is "opt out".'] },
 			"{0} collects usage data. Read our {1} and learn how to {2}.", this.productService.nameShort, privacyStatementButton, optOutButton);
 
 		const renderedContents = this.detailsPageDisposables.add(this.markdownRendererService.render({ value: text, isTrusted: true }));
 		parent.append(renderedContents.element);
+		consoleObservableLogger.debug(`buildTelemetryFooter(parent=${parent}): renderedContents → ${renderedContents}`);
 	}
 
 	private getKeybindingLabel(command: string) {
+		consoleObservableLogger.debug(`>>> Entering getKeybindingLabel(command=${command})`);
 		command = command.replace(/^command:/, '');
 		const label = this.keybindingService.lookupKeybinding(command)?.getLabel();
+		consoleObservableLogger.debug(`getKeybindingLabel(command=${command}): command → ${command}`);
 		if (!label) { return ''; }
 		else {
+			consoleObservableLogger.debug(`getKeybindingLabel(command=${command}): label → ${label}`);
+			consoleObservableLogger.debug(`<<< Exiting getKeybindingLabel(command=${command})`);
 			return `(${label})`;
 		}
 	}
 
 	private getKeyBinding(command: string) {
+		consoleObservableLogger.debug(`>>> Entering getKeyBinding(command=${command})`);
 		command = command.replace(/^command:/, '');
+		consoleObservableLogger.debug(`getKeyBinding(command=${command}): command → ${command}`);
 		return this.keybindingService.lookupKeybinding(command);
 	}
 
 	private async scrollPrev() {
+		consoleObservableLogger.debug('>>> Entering scrollPrev()');
 		this.inProgressScroll = this.inProgressScroll.then(async () => {
 			if (this.prevWalkthrough && this.prevWalkthrough !== this.currentWalkthrough) {
 				this.currentWalkthrough = this.prevWalkthrough;
 				this.prevWalkthrough = undefined;
+				consoleObservableLogger.debug(`scrollPrev(): this.currentWalkthrough → ${this.currentWalkthrough}`);
 				this.makeCategoryVisibleWhenAvailable(this.currentWalkthrough.id);
 			} else if (this.editorInput?.returnToCommand) {
+				consoleObservableLogger.debug(`scrollPrev(): this.prevWalkthrough → ${this.prevWalkthrough}`);
 				// Execute the specified command to return to the origin page
 				this.commandService.executeCommand(this.editorInput.returnToCommand);
 			} else {
@@ -1706,25 +1904,32 @@ export class GettingStartedPage extends EditorPane {
 				this.selectStep(undefined);
 				this.setSlide('categories');
 				this.container.focus();
+				consoleObservableLogger.debug('<<< Exiting scrollPrev()');
 			}
 		});
 	}
 
 	private runSkip() {
+		consoleObservableLogger.debug('>>> Entering runSkip()');
 		this.commandService.executeCommand('workbench.action.closeActiveEditor');
+		consoleObservableLogger.debug('<<< Exiting runSkip()');
 	}
 
 	escape() {
+		consoleObservableLogger.debug('>>> Entering escape()');
 		if (this.editorInput?.selectedCategory) {
 			this.scrollPrev();
 		} else {
 			this.runSkip();
+			consoleObservableLogger.debug('<<< Exiting escape()');
 		}
 	}
 
 	private setSlide(toEnable: 'details' | 'categories', firstLaunch: boolean = false) {
+		consoleObservableLogger.debug(`>>> Entering setSlide(toEnable=${toEnable},firstLaunch=${firstLaunch})`);
 		// eslint-disable-next-line no-restricted-syntax
 		const slideManager = assertReturnsDefined(this.container.querySelector('.gettingStarted'));
+		consoleObservableLogger.debug(`setSlide(toEnable=${toEnable},firstLaunch=${firstLaunch}): slideManager → ${slideManager}`);
 		if (toEnable === 'categories') {
 			slideManager.classList.remove('showDetails');
 			slideManager.classList.add('showCategories');
@@ -1741,9 +1946,11 @@ export class GettingStartedPage extends EditorPane {
 			slideManager.classList.remove('showCategories');
 			// eslint-disable-next-line no-restricted-syntax
 			const prevButton = this.container.querySelector<HTMLButtonElement>('.prev-button.button-link');
+			consoleObservableLogger.debug(`setSlide(toEnable=${toEnable},firstLaunch=${firstLaunch}): prevButton → ${prevButton}`);
 			prevButton!.style.display = this.editorInput?.showWelcome || this.editorInput?.returnToCommand || this.prevWalkthrough ? 'block' : 'none';
 			// eslint-disable-next-line no-restricted-syntax
 			const moreTextElement = prevButton!.querySelector('.moreText');
+			consoleObservableLogger.debug(`setSlide(toEnable=${toEnable},firstLaunch=${firstLaunch}): moreTextElement → ${moreTextElement}`);
 			moreTextElement!.textContent = firstLaunch ? localize('welcome', "Welcome") : localize('goBack', "Go Back");
 
 			// eslint-disable-next-line no-restricted-syntax
@@ -1752,15 +1959,18 @@ export class GettingStartedPage extends EditorPane {
 			this.container.querySelector('.gettingStartedSlideCategories')!.querySelectorAll('button').forEach(button => button.disabled = true);
 			// eslint-disable-next-line no-restricted-syntax
 			this.container.querySelector('.gettingStartedSlideCategories')!.querySelectorAll('input').forEach(button => button.disabled = true);
+			consoleObservableLogger.debug(`<<< Exiting setSlide(toEnable=${toEnable},firstLaunch=${firstLaunch})`);
 		}
 	}
 
 	override focus() {
+		consoleObservableLogger.debug('>>> Entering focus()');
 		super.focus();
 
 		const active = this.container.ownerDocument.activeElement;
 
 		let parent = this.container.parentElement;
+		consoleObservableLogger.debug(`focus(): parent → ${parent}`);
 		while (parent && parent !== active) {
 			parent = parent.parentElement;
 		}
@@ -1769,21 +1979,27 @@ export class GettingStartedPage extends EditorPane {
 			// Only set focus if there is no other focued element outside this chain.
 			// This prevents us from stealing back focus from other focused elements such as quick pick due to delayed load.
 			this.container.focus();
+			consoleObservableLogger.debug('<<< Exiting focus()');
 		}
 	}
 }
 
 export class GettingStartedInputSerializer implements IEditorSerializer {
 	public canSerialize(editorInput: GettingStartedInput): boolean {
+		consoleObservableLogger.debug(`>>> Entering canSerialize(editorInput=${editorInput})`);
+		consoleObservableLogger.debug(`<<< Exiting canSerialize(editorInput=${editorInput})`);
 		return true;
 	}
 
 	public serialize(editorInput: GettingStartedInput): string {
+		consoleObservableLogger.debug(`>>> Entering serialize(editorInput=${editorInput})`);
+		consoleObservableLogger.debug(`<<< Exiting serialize(editorInput=${editorInput})`);
 		return JSON.stringify({ selectedCategory: editorInput.selectedCategory, selectedStep: editorInput.selectedStep });
 	}
 
 	public deserialize(instantiationService: IInstantiationService, serializedEditorInput: string): GettingStartedInput {
 
+		consoleObservableLogger.debug(`>>> Entering deserialize(instantiationService=${instantiationService},serializedEditorInput=${serializedEditorInput})`);
 		return instantiationService.invokeFunction(accessor => {
 			try {
 				const { selectedCategory, selectedStep } = JSON.parse(serializedEditorInput);
@@ -1792,5 +2008,6 @@ export class GettingStartedInputSerializer implements IEditorSerializer {
 			return new GettingStartedInput({});
 
 		});
+		consoleObservableLogger.error(`Exception in deserialize(instantiationService=${instantiationService},serializedEditorInput=${serializedEditorInput}): (no error binding)`);
 	}
 }

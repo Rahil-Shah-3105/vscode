@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -35,18 +36,26 @@ class OpenUrlAction extends Action2 {
 			category: Categories.Developer,
 			f1: true
 		});
+		consoleObservableLogger.debug('<<< Exiting constructor()');
 	}
 
 	async run(accessor: ServicesAccessor): Promise<void> {
 		const quickInputService = accessor.get(IQuickInputService);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): quickInputService → ${quickInputService}`);
 		const urlService = accessor.get(IURLService);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): urlService → ${urlService}`);
 		const storageService = accessor.get(IStorageService);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): storageService → ${storageService}`);
 
 		const value = storageService.get(OpenUrlAction.STORAGE_KEY, StorageScope.WORKSPACE, '');
+		consoleObservableLogger.debug(`run(accessor=${accessor}): value → ${value}`);
 
 		return quickInputService.input({ prompt: localize('urlToOpen', "URL to open"), value }).then(input => {
+		consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor})`);
 			if (input) {
+				consoleObservableLogger.debug(`<<< Exiting run(accessor=${accessor})`);
 				const uri = URI.parse(input);
+				consoleObservableLogger.debug(`run(accessor=${accessor}): uri → ${uri}`);
 				urlService.open(uri, { originalUrl: input });
 				storageService.store(OpenUrlAction.STORAGE_KEY, input, StorageScope.WORKSPACE, StorageTarget.MACHINE);
 			}

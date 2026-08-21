@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import * as DOM from '../../../../../../base/browser/dom.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { Codicon } from '../../../../../../base/common/codicons.js';
 import { ThemeIcon } from '../../../../../../base/common/themables.js';
 import { localize } from '../../../../../../nls.js';
@@ -22,11 +23,14 @@ export class CollapsedCellOutput extends CellContentPart {
 		super();
 
 		const placeholder = DOM.append(cellOutputCollapseContainer, $('span.expandOutputPlaceholder')) as HTMLElement;
+		consoleObservableLogger.debug(`constructor(notebookEditor=${notebookEditor},cellOutputCollapseContainer=${cellOutputCollapseContainer},keybindingService=${keybindingService}): placeholder → ${placeholder}`);
 		placeholder.textContent = localize('cellOutputsCollapsedMsg', "Outputs are collapsed");
 		const expandIcon = DOM.append(cellOutputCollapseContainer, $('span.expandOutputIcon'));
+		consoleObservableLogger.debug(`constructor(notebookEditor=${notebookEditor},cellOutputCollapseContainer=${cellOutputCollapseContainer},keybindingService=${keybindingService}): expandIcon → ${expandIcon}`);
 		expandIcon.classList.add(...ThemeIcon.asClassNameArray(Codicon.more));
 
 		const keybinding = keybindingService.lookupKeybinding(EXPAND_CELL_OUTPUT_COMMAND_ID);
+		consoleObservableLogger.debug(`constructor(notebookEditor=${notebookEditor},cellOutputCollapseContainer=${cellOutputCollapseContainer},keybindingService=${keybindingService}): keybinding → ${keybinding}`);
 		if (keybinding) {
 			placeholder.title = localize('cellExpandOutputButtonLabelWithDoubleClick', "Double-click to expand cell output ({0})", keybinding.getLabel());
 			cellOutputCollapseContainer.title = localize('cellExpandOutputButtonLabel', "Expand Cell Output (${0})", keybinding.getLabel());
@@ -39,6 +43,7 @@ export class CollapsedCellOutput extends CellContentPart {
 	}
 
 	private expand() {
+		consoleObservableLogger.debug('>>> Entering expand()');
 		if (!this.currentCell) {
 			return;
 		}
@@ -55,5 +60,6 @@ export class CollapsedCellOutput extends CellContentPart {
 		}
 
 		this.currentCell.isOutputCollapsed = !this.currentCell.isOutputCollapsed;
+		consoleObservableLogger.debug('<<< Exiting expand()');
 	}
 }

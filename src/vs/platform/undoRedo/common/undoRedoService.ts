@@ -9,6 +9,7 @@ import { Schemas } from '../../../base/common/network.js';
 import Severity from '../../../base/common/severity.js';
 import { URI } from '../../../base/common/uri.js';
 import * as nls from '../../../nls.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { IDialogService } from '../../dialogs/common/dialogs.js';
 import { InstantiationType, registerSingleton } from '../../instantiation/common/extensions.js';
 import { INotificationService } from '../../notification/common/notification.js';
@@ -17,6 +18,8 @@ import { IPastFutureElements, IResourceUndoRedoElement, IUndoRedoElement, IUndoR
 const DEBUG = false;
 
 function getResourceLabel(resource: URI): string {
+	consoleObservableLogger.debug(`>>> Entering getResourceLabel(resource=${resource})`);
+	consoleObservableLogger.debug(`<<< Exiting getResourceLabel(resource=${resource})`);
 	return resource.scheme === Schemas.file ? resource.fsPath : resource.path;
 }
 
@@ -40,25 +43,40 @@ class ResourceStackElement {
 	public isValid: boolean;
 
 	constructor(actual: IUndoRedoElement, resourceLabel: string, strResource: string, groupId: number, groupOrder: number, sourceId: number, sourceOrder: number) {
+		consoleObservableLogger.debug(`>>> Entering constructor(actual=${actual},resourceLabel=${resourceLabel},strResource=${strResource},groupId=${groupId},groupOrder=${groupOrder},sourceId=${sourceId},sourceOrder=${sourceOrder})`);
 		this.actual = actual;
+		consoleObservableLogger.debug(`<<< Exiting constructor(returnValue=${returnValue})`);
 		this.label = actual.label;
 		this.confirmBeforeUndo = actual.confirmBeforeUndo || false;
+		consoleObservableLogger.debug(`constructor(actual=${actual},resourceLabel=${resourceLabel},strResource=${strResource},groupId=${groupId},groupOrder=${groupOrder},sourceId=${sourceId},sourceOrder=${sourceOrder}): this.actual → ${this.actual}`);
 		this.resourceLabel = resourceLabel;
 		this.strResource = strResource;
+		consoleObservableLogger.debug(`constructor(actual=${actual},resourceLabel=${resourceLabel},strResource=${strResource},groupId=${groupId},groupOrder=${groupOrder},sourceId=${sourceId},sourceOrder=${sourceOrder}): this.label → ${this.label}`);
 		this.resourceLabels = [this.resourceLabel];
 		this.strResources = [this.strResource];
+		consoleObservableLogger.debug(`constructor(actual=${actual},resourceLabel=${resourceLabel},strResource=${strResource},groupId=${groupId},groupOrder=${groupOrder},sourceId=${sourceId},sourceOrder=${sourceOrder}): this.confirmBeforeUndo → ${this.confirmBeforeUndo}`);
 		this.groupId = groupId;
 		this.groupOrder = groupOrder;
+		consoleObservableLogger.debug(`constructor(actual=${actual},resourceLabel=${resourceLabel},strResource=${strResource},groupId=${groupId},groupOrder=${groupOrder},sourceId=${sourceId},sourceOrder=${sourceOrder}): this.resourceLabel → ${this.resourceLabel}`);
 		this.sourceId = sourceId;
 		this.sourceOrder = sourceOrder;
+		consoleObservableLogger.debug(`constructor(actual=${actual},resourceLabel=${resourceLabel},strResource=${strResource},groupId=${groupId},groupOrder=${groupOrder},sourceId=${sourceId},sourceOrder=${sourceOrder}): this.strResource → ${this.strResource}`);
+		consoleObservableLogger.debug(`constructor(editStacks=${editStacks}): this._versionIds → ${this._versionIds}`);
 		this.isValid = true;
 	}
 
 	public setValid(isValid: boolean): void {
+		consoleObservableLogger.debug(`>>> Entering setValid(isValid=${isValid})`);
 		this.isValid = isValid;
+		consoleObservableLogger.debug(`<<< Exiting setValid(isValid=${isValid})`);
+		consoleObservableLogger.debug(`>>> Entering setValid(resourceLabel=${resourceLabel},strResource=${strResource},isValid=${isValid})`);
+		consoleObservableLogger.debug(`setValid(resourceLabel=${resourceLabel},strResource=${strResource},isValid=${isValid}): this.invalidatedResources → ${this.invalidatedResources}`);
+		consoleObservableLogger.debug(`<<< Exiting setValid(resourceLabel=${resourceLabel},strResource=${strResource},isValid=${isValid})`);
 	}
 
 	public toString(): string {
+		consoleObservableLogger.debug('>>> Entering toString()');
+		consoleObservableLogger.debug('<<< Exiting toString()');
 		return `[id:${this.id}] [group:${this.groupId}] [${this.isValid ? '  VALID' : 'INVALID'}] ${this.actual.constructor.name} - ${this.actual}`;
 	}
 }
@@ -82,11 +100,13 @@ class RemovedResources {
 		const externalRemoval: string[] = [];
 		const noParallelUniverses: string[] = [];
 		for (const [, element] of this.elements) {
+			consoleObservableLogger.debug('>>> Entering createMessage()');
 			const dest = (
 				element.reason === RemovedResourceReason.ExternalRemoval
 					? externalRemoval
 					: noParallelUniverses
 			);
+			consoleObservableLogger.debug('<<< Exiting createMessage()');
 			dest.push(element.resourceLabel);
 		}
 
@@ -114,14 +134,20 @@ class RemovedResources {
 	}
 
 	public has(strResource: string): boolean {
+		consoleObservableLogger.debug(`>>> Entering has(strResource=${strResource})`);
+		consoleObservableLogger.debug(`<<< Exiting has(strResource=${strResource})`);
 		return this.elements.has(strResource);
 	}
 
 	public set(strResource: string, value: ResourceReasonPair): void {
+		consoleObservableLogger.debug(`>>> Entering set(strResource=${strResource},value=${value})`);
 		this.elements.set(strResource, value);
+		consoleObservableLogger.debug(`<<< Exiting set(strResource=${strResource},value=${value})`);
 	}
 
 	public delete(strResource: string): boolean {
+		consoleObservableLogger.debug(`>>> Entering delete(strResource=${strResource})`);
+		consoleObservableLogger.debug(`<<< Exiting delete(strResource=${strResource})`);
 		return this.elements.delete(strResource);
 	}
 }
@@ -143,25 +169,36 @@ class WorkspaceStackElement {
 	public invalidatedResources: RemovedResources | null;
 
 	constructor(actual: IWorkspaceUndoRedoElement, resourceLabels: string[], strResources: string[], groupId: number, groupOrder: number, sourceId: number, sourceOrder: number) {
+		consoleObservableLogger.debug(`>>> Entering constructor(actual=${actual},resourceLabels=${resourceLabels},strResources=${strResources},groupId=${groupId},groupOrder=${groupOrder},sourceId=${sourceId},sourceOrder=${sourceOrder})`);
 		this.actual = actual;
 		this.label = actual.label;
 		this.confirmBeforeUndo = actual.confirmBeforeUndo || false;
+		consoleObservableLogger.debug(`constructor(actual=${actual},resourceLabels=${resourceLabels},strResources=${strResources},groupId=${groupId},groupOrder=${groupOrder},sourceId=${sourceId},sourceOrder=${sourceOrder}): this.actual → ${this.actual}`);
 		this.resourceLabels = resourceLabels;
 		this.strResources = strResources;
+		consoleObservableLogger.debug(`constructor(actual=${actual},resourceLabels=${resourceLabels},strResources=${strResources},groupId=${groupId},groupOrder=${groupOrder},sourceId=${sourceId},sourceOrder=${sourceOrder}): this.label → ${this.label}`);
 		this.groupId = groupId;
 		this.groupOrder = groupOrder;
+		consoleObservableLogger.debug(`constructor(actual=${actual},resourceLabels=${resourceLabels},strResources=${strResources},groupId=${groupId},groupOrder=${groupOrder},sourceId=${sourceId},sourceOrder=${sourceOrder}): this.confirmBeforeUndo → ${this.confirmBeforeUndo}`);
 		this.sourceId = sourceId;
 		this.sourceOrder = sourceOrder;
+		consoleObservableLogger.debug(`constructor(actual=${actual},resourceLabels=${resourceLabels},strResources=${strResources},groupId=${groupId},groupOrder=${groupOrder},sourceId=${sourceId},sourceOrder=${sourceOrder}): this.resourceLabels → ${this.resourceLabels}`);
+		consoleObservableLogger.debug(`constructor(actual=${actual},resourceLabels=${resourceLabels},strResources=${strResources},groupId=${groupId},groupOrder=${groupOrder},sourceId=${sourceId},sourceOrder=${sourceOrder}): this.groupId → ${this.groupId}`);
+		consoleObservableLogger.debug(`constructor(actual=${actual},resourceLabels=${resourceLabels},strResources=${strResources},groupId=${groupId},groupOrder=${groupOrder},sourceId=${sourceId},sourceOrder=${sourceOrder}): this.invalidatedResources → ${this.invalidatedResources}`);
 		this.removedResources = null;
 		this.invalidatedResources = null;
 	}
 
 	public canSplit(): this is WorkspaceStackElement & { actual: { split(): IResourceUndoRedoElement[] } } {
+		consoleObservableLogger.debug('>>> Entering canSplit()');
+		consoleObservableLogger.debug('<<< Exiting canSplit()');
 		return (typeof this.actual.split === 'function');
 	}
 
 	public removeResource(resourceLabel: string, strResource: string, reason: RemovedResourceReason): void {
 		if (!this.removedResources) {
+			consoleObservableLogger.debug(`>>> Entering removeResource(resourceLabel=${resourceLabel},strResource=${strResource},reason=${reason})`);
+			consoleObservableLogger.debug(`<<< Exiting removeResource(resourceLabel=${resourceLabel},strResource=${strResource},reason=${reason})`);
 			this.removedResources = new RemovedResources();
 		}
 		if (!this.removedResources.has(strResource)) {
@@ -203,18 +240,24 @@ class ResourceEditStack {
 	public versionId: number;
 
 	constructor(resourceLabel: string, strResource: string) {
+		consoleObservableLogger.debug(`>>> Entering constructor(resourceLabel=${resourceLabel},strResource=${strResource})`);
 		this.resourceLabel = resourceLabel;
 		this.strResource = strResource;
 		this._past = [];
+		consoleObservableLogger.debug(`constructor(resourceLabel=${resourceLabel},strResource=${strResource}): this.resourceLabel → ${this.resourceLabel}`);
 		this._future = [];
 		this.locked = false;
+		consoleObservableLogger.debug(`constructor(resourceLabel=${resourceLabel},strResource=${strResource}): this.strResource → ${this.strResource}`);
+		consoleObservableLogger.debug(`constructor(resourceLabel=${resourceLabel},strResource=${strResource}): this.versionId → ${this.versionId}`);
 		this.versionId = 1;
 	}
 
 	public dispose(): void {
 		for (const element of this._past) {
+			consoleObservableLogger.debug('>>> Entering dispose()');
 			if (element.type === UndoRedoElementType.Workspace) {
 				element.removeResource(this.resourceLabel, this.strResource, RemovedResourceReason.ExternalRemoval);
+			consoleObservableLogger.debug('<<< Exiting dispose()');
 			}
 		}
 		for (const element of this._future) {
@@ -238,17 +281,21 @@ class ResourceEditStack {
 	}
 
 	public flushAllElements(): void {
+		consoleObservableLogger.debug('>>> Entering flushAllElements()');
 		this._past = [];
 		this._future = [];
 		this.versionId++;
+		consoleObservableLogger.debug(`flushAllElements(): this._past → ${this._past}`);
 	}
 
 	public setElementsIsValid(isValid: boolean): void {
 		for (const element of this._past) {
+			consoleObservableLogger.debug(`>>> Entering setElementsIsValid(isValid=${isValid})`);
 			if (element.type === UndoRedoElementType.Workspace) {
 				element.setValid(this.resourceLabel, this.strResource, isValid);
 			} else {
 				element.setValid(isValid);
+			consoleObservableLogger.debug(`<<< Exiting setElementsIsValid(isValid=${isValid})`);
 			}
 		}
 		for (const element of this._future) {
@@ -262,6 +309,8 @@ class ResourceEditStack {
 
 	private _setElementValidFlag(element: StackElement, isValid: boolean): void {
 		if (element.type === UndoRedoElementType.Workspace) {
+			consoleObservableLogger.debug(`>>> Entering _setElementValidFlag(element=${element},isValid=${isValid})`);
+			consoleObservableLogger.debug(`<<< Exiting _setElementValidFlag(element=${element},isValid=${isValid})`);
 			element.setValid(this.resourceLabel, this.strResource, isValid);
 		} else {
 			element.setValid(isValid);
@@ -284,19 +333,26 @@ class ResourceEditStack {
 	public pushElement(element: StackElement): void {
 		// remove the future
 		for (const futureElement of this._future) {
+			consoleObservableLogger.debug(`>>> Entering pushElement(element=${element})`);
 			if (futureElement.type === UndoRedoElementType.Workspace) {
 				futureElement.removeResource(this.resourceLabel, this.strResource, RemovedResourceReason.NoParallelUniverses);
 			}
 		}
 		this._future = [];
 		this._past.push(element);
+		consoleObservableLogger.debug(`pushElement(element=${element}): this._future → ${this._future}`);
 		this.versionId++;
+		consoleObservableLogger.debug(`<<< Exiting pushElement(element=${element})`);
+		consoleObservableLogger.debug(`>>> Entering pushElement(element=${element},group=${group},source=${source})`);
+		consoleObservableLogger.debug(`<<< Exiting pushElement(element=${element},group=${group},source=${source})`);
 	}
 
 	public createSnapshot(resource: URI): ResourceEditStackSnapshot {
 		const elements: number[] = [];
 
 		for (let i = 0, len = this._past.length; i < len; i++) {
+			consoleObservableLogger.debug(`>>> Entering createSnapshot(resource=${resource})`);
+			consoleObservableLogger.debug(`<<< Exiting createSnapshot(resource=${resource})`);
 			elements.push(this._past[i].id);
 		}
 		for (let i = this._future.length - 1; i >= 0; i--) {
@@ -309,9 +365,12 @@ class ResourceEditStack {
 	public restoreSnapshot(snapshot: ResourceEditStackSnapshot): void {
 		const snapshotLength = snapshot.elements.length;
 		let isOK = true;
+		consoleObservableLogger.debug(`restoreSnapshot(snapshot=${snapshot}): isOK → ${isOK}`);
 		let snapshotIndex = 0;
 		let removePastAfter = -1;
+		consoleObservableLogger.debug(`restoreSnapshot(snapshot=${snapshot}): removePastAfter → ${removePastAfter}`);
 		for (let i = 0, len = this._past.length; i < len; i++, snapshotIndex++) {
+			consoleObservableLogger.debug(`>>> Entering restoreSnapshot(snapshot=${snapshot})`);
 			const element = this._past[i];
 			if (isOK && (snapshotIndex >= snapshotLength || element.id !== snapshot.elements[snapshotIndex])) {
 				isOK = false;
@@ -319,9 +378,11 @@ class ResourceEditStack {
 			}
 			if (!isOK && element.type === UndoRedoElementType.Workspace) {
 				element.removeResource(this.resourceLabel, this.strResource, RemovedResourceReason.ExternalRemoval);
+			consoleObservableLogger.debug(`<<< Exiting restoreSnapshot(snapshot=${snapshot})`);
 			}
 		}
 		let removeFutureBefore = -1;
+		consoleObservableLogger.debug(`restoreSnapshot(snapshot=${snapshot}): removeFutureBefore → ${removeFutureBefore}`);
 		for (let i = this._future.length - 1; i >= 0; i--, snapshotIndex++) {
 			const element = this._future[i];
 			if (isOK && (snapshotIndex >= snapshotLength || element.id !== snapshot.elements[snapshotIndex])) {
@@ -346,6 +407,9 @@ class ResourceEditStack {
 		const future: IUndoRedoElement[] = [];
 
 		for (const element of this._past) {
+			consoleObservableLogger.debug('>>> Entering getElements()');
+			consoleObservableLogger.debug('<<< Exiting getElements()');
+			consoleObservableLogger.debug(`<<< Exiting getElements(resource=${resource})`);
 			past.push(element.actual);
 		}
 		for (const element of this._future) {
@@ -357,6 +421,8 @@ class ResourceEditStack {
 
 	public getClosestPastElement(): StackElement | null {
 		if (this._past.length === 0) {
+			consoleObservableLogger.debug('>>> Entering getClosestPastElement()');
+		consoleObservableLogger.debug('<<< Exiting getClosestPastElement()');
 			return null;
 		}
 		return this._past[this._past.length - 1];
@@ -364,6 +430,8 @@ class ResourceEditStack {
 
 	public getSecondClosestPastElement(): StackElement | null {
 		if (this._past.length < 2) {
+			consoleObservableLogger.debug('>>> Entering getSecondClosestPastElement()');
+		consoleObservableLogger.debug('<<< Exiting getSecondClosestPastElement()');
 			return null;
 		}
 		return this._past[this._past.length - 2];
@@ -371,21 +439,28 @@ class ResourceEditStack {
 
 	public getClosestFutureElement(): StackElement | null {
 		if (this._future.length === 0) {
+			consoleObservableLogger.debug('>>> Entering getClosestFutureElement()');
+		consoleObservableLogger.debug('<<< Exiting getClosestFutureElement()');
 			return null;
 		}
 		return this._future[this._future.length - 1];
 	}
 
 	public hasPastElements(): boolean {
+		consoleObservableLogger.debug('>>> Entering hasPastElements()');
+		consoleObservableLogger.debug('<<< Exiting hasPastElements()');
 		return (this._past.length > 0);
 	}
 
 	public hasFutureElements(): boolean {
+		consoleObservableLogger.debug('>>> Entering hasFutureElements()');
+		consoleObservableLogger.debug('<<< Exiting hasFutureElements()');
 		return (this._future.length > 0);
 	}
 
 	public splitPastWorkspaceElement(toRemove: WorkspaceStackElement, individualMap: Map<string, ResourceStackElement>): void {
 		for (let j = this._past.length - 1; j >= 0; j--) {
+			consoleObservableLogger.debug(`>>> Entering splitPastWorkspaceElement(toRemove=${toRemove},individualMap=${individualMap})`);
 			if (this._past[j] === toRemove) {
 				if (individualMap.has(this.strResource)) {
 					// gets replaced
@@ -395,6 +470,7 @@ class ResourceEditStack {
 					this._past.splice(j, 1);
 				}
 				break;
+			consoleObservableLogger.debug(`<<< Exiting splitPastWorkspaceElement(toRemove=${toRemove},individualMap=${individualMap})`);
 			}
 		}
 		this.versionId++;
@@ -402,6 +478,7 @@ class ResourceEditStack {
 
 	public splitFutureWorkspaceElement(toRemove: WorkspaceStackElement, individualMap: Map<string, ResourceStackElement>): void {
 		for (let j = this._future.length - 1; j >= 0; j--) {
+			consoleObservableLogger.debug(`>>> Entering splitFutureWorkspaceElement(toRemove=${toRemove},individualMap=${individualMap})`);
 			if (this._future[j] === toRemove) {
 				if (individualMap.has(this.strResource)) {
 					// gets replaced
@@ -411,21 +488,26 @@ class ResourceEditStack {
 					this._future.splice(j, 1);
 				}
 				break;
+			consoleObservableLogger.debug(`<<< Exiting splitFutureWorkspaceElement(toRemove=${toRemove},individualMap=${individualMap})`);
 			}
 		}
 		this.versionId++;
 	}
 
 	public moveBackward(element: StackElement): void {
+		consoleObservableLogger.debug(`>>> Entering moveBackward(element=${element})`);
 		this._past.pop();
 		this._future.push(element);
 		this.versionId++;
+		consoleObservableLogger.debug(`<<< Exiting moveBackward(element=${element})`);
 	}
 
 	public moveForward(element: StackElement): void {
+		consoleObservableLogger.debug(`>>> Entering moveForward(element=${element})`);
 		this._future.pop();
 		this._past.push(element);
 		this.versionId++;
+		consoleObservableLogger.debug(`<<< Exiting moveForward(element=${element})`);
 	}
 }
 
@@ -435,10 +517,13 @@ class EditStackSnapshot {
 	private readonly _versionIds: number[];
 
 	constructor(editStacks: ResourceEditStack[]) {
+		consoleObservableLogger.debug(`>>> Entering constructor(editStacks=${editStacks})`);
 		this.editStacks = editStacks;
 		this._versionIds = [];
 		for (let i = 0, len = this.editStacks.length; i < len; i++) {
+			consoleObservableLogger.debug(`constructor(editStacks=${editStacks}): this.editStacks → ${this.editStacks}`);
 			this._versionIds[i] = this.editStacks[i].versionId;
+			consoleObservableLogger.debug(`<<< Exiting constructor(editStacks=${editStacks})`);
 		}
 	}
 
@@ -465,6 +550,7 @@ export class UndoRedoService implements IUndoRedoService {
 		@IDialogService private readonly _dialogService: IDialogService,
 		@INotificationService private readonly _notificationService: INotificationService,
 	) {
+		consoleObservableLogger.debug(`>>> Entering constructor(_dialogService=${_dialogService},_notificationService=${_notificationService})`);
 		this._editStacks = new Map<string, ResourceEditStack>();
 		this._uriComparisonKeyComputers = [];
 	}
@@ -473,11 +559,13 @@ export class UndoRedoService implements IUndoRedoService {
 		this._uriComparisonKeyComputers.push([scheme, uriComparisonKeyComputer]);
 		return {
 			dispose: () => {
+				consoleObservableLogger.debug(`>>> Entering registerUriComparisonKeyComputer(scheme=${scheme},uriComparisonKeyComputer=${uriComparisonKeyComputer})`);
 				for (let i = 0, len = this._uriComparisonKeyComputers.length; i < len; i++) {
 					if (this._uriComparisonKeyComputers[i][1] === uriComparisonKeyComputer) {
 						this._uriComparisonKeyComputers.splice(i, 1);
 						return;
 					}
+				consoleObservableLogger.debug(`<<< Exiting registerUriComparisonKeyComputer(scheme=${scheme},uriComparisonKeyComputer=${uriComparisonKeyComputer})`);
 				}
 			}
 		};
@@ -485,8 +573,10 @@ export class UndoRedoService implements IUndoRedoService {
 
 	public getUriComparisonKey(resource: URI): string {
 		for (const uriComparisonKeyComputer of this._uriComparisonKeyComputers) {
+			consoleObservableLogger.debug(`>>> Entering getUriComparisonKey(resource=${resource})`);
 			if (uriComparisonKeyComputer[0] === resource.scheme) {
 				return uriComparisonKeyComputer[1].getComparisonKey(resource);
+			consoleObservableLogger.debug(`<<< Exiting getUriComparisonKey(resource=${resource})`);
 			}
 		}
 		return resource.toString();
@@ -497,6 +587,8 @@ export class UndoRedoService implements IUndoRedoService {
 		console.log(`AFTER ${label}: `);
 		const str: string[] = [];
 		for (const element of this._editStacks) {
+			consoleObservableLogger.debug(`>>> Entering _print(label=${label})`);
+			consoleObservableLogger.debug(`<<< Exiting _print(label=${label})`);
 			str.push(element[1].toString());
 		}
 		console.log(str.join('\n'));
@@ -509,11 +601,14 @@ export class UndoRedoService implements IUndoRedoService {
 			this._pushElement(new ResourceStackElement(element, resourceLabel, strResource, group.id, group.nextOrder(), source.id, source.nextOrder()));
 		} else {
 			const seen = new Set<string>();
+			consoleObservableLogger.debug(`pushElement(element=${element},group=${group},source=${source}): seen → ${seen}`);
 			const resourceLabels: string[] = [];
 			const strResources: string[] = [];
 			for (const resource of element.resources) {
 				const resourceLabel = getResourceLabel(resource);
+				consoleObservableLogger.debug(`pushElement(element=${element},group=${group},source=${source}): resourceLabel → ${resourceLabel}`);
 				const strResource = this.getUriComparisonKey(resource);
+				consoleObservableLogger.debug(`pushElement(element=${element},group=${group},source=${source}): strResource → ${strResource}`);
 
 				if (seen.has(strResource)) {
 					continue;
@@ -536,6 +631,7 @@ export class UndoRedoService implements IUndoRedoService {
 
 	private _pushElement(element: StackElement): void {
 		for (let i = 0, len = element.strResources.length; i < len; i++) {
+			consoleObservableLogger.debug(`>>> Entering _pushElement(element=${element})`);
 			const resourceLabel = element.resourceLabels[i];
 			const strResource = element.strResources[i];
 
@@ -548,17 +644,22 @@ export class UndoRedoService implements IUndoRedoService {
 			}
 
 			editStack.pushElement(element);
+			consoleObservableLogger.debug(`<<< Exiting _pushElement(element=${element})`);
 		}
 	}
 
 	public getLastElement(resource: URI): IUndoRedoElement | null {
 		const strResource = this.getUriComparisonKey(resource);
+		consoleObservableLogger.debug(`getLastElement(resource=${resource}): strResource → ${strResource}`);
 		if (this._editStacks.has(strResource)) {
+			consoleObservableLogger.debug(`>>> Entering getLastElement(resource=${resource})`);
 			const editStack = this._editStacks.get(strResource)!;
 			if (editStack.hasFutureElements()) {
 				return null;
 			}
 			const closestPastElement = editStack.getClosestPastElement();
+			consoleObservableLogger.debug(`<<< Exiting getLastElement(resource=${resource})`);
+			consoleObservableLogger.debug(`getLastElement(resource=${resource}): editStack → ${editStack}`);
 			return closestPastElement ? closestPastElement.actual : null;
 		}
 		return null;
@@ -566,12 +667,18 @@ export class UndoRedoService implements IUndoRedoService {
 
 	private _splitPastWorkspaceElement(toRemove: WorkspaceStackElement & { actual: { split(): IResourceUndoRedoElement[] } }, ignoreResources: RemovedResources | null): void {
 		const individualArr = toRemove.actual.split();
+		consoleObservableLogger.debug(`_splitPastWorkspaceElement(toRemove=${toRemove},ignoreResources=${ignoreResources}): individualArr → ${individualArr}`);
 		const individualMap = new Map<string, ResourceStackElement>();
+		consoleObservableLogger.debug(`_splitPastWorkspaceElement(toRemove=${toRemove},ignoreResources=${ignoreResources}): individualMap → ${individualMap}`);
 		for (const _element of individualArr) {
+			consoleObservableLogger.debug(`>>> Entering _splitPastWorkspaceElement(toRemove=${toRemove},ignoreResources=${ignoreResources})`);
 			const resourceLabel = getResourceLabel(_element.resource);
 			const strResource = this.getUriComparisonKey(_element.resource);
+			consoleObservableLogger.debug(`_splitPastWorkspaceElement(toRemove=${toRemove},ignoreResources=${ignoreResources}): resourceLabel → ${resourceLabel}`);
+			consoleObservableLogger.debug(`_splitPastWorkspaceElement(toRemove=${toRemove},ignoreResources=${ignoreResources}): strResource → ${strResource}`);
 			const element = new ResourceStackElement(_element, resourceLabel, strResource, 0, 0, 0, 0);
 			individualMap.set(element.strResource, element);
+			consoleObservableLogger.debug(`_splitPastWorkspaceElement(toRemove=${toRemove},ignoreResources=${ignoreResources}): element → ${element}`);
 		}
 
 		for (const strResource of toRemove.strResources) {
@@ -580,17 +687,24 @@ export class UndoRedoService implements IUndoRedoService {
 			}
 			const editStack = this._editStacks.get(strResource)!;
 			editStack.splitPastWorkspaceElement(toRemove, individualMap);
+			consoleObservableLogger.debug(`_splitPastWorkspaceElement(toRemove=${toRemove},ignoreResources=${ignoreResources}): editStack → ${editStack}`);
 		}
 	}
 
 	private _splitFutureWorkspaceElement(toRemove: WorkspaceStackElement & { actual: { split(): IResourceUndoRedoElement[] } }, ignoreResources: RemovedResources | null): void {
 		const individualArr = toRemove.actual.split();
+		consoleObservableLogger.debug(`_splitFutureWorkspaceElement(toRemove=${toRemove},ignoreResources=${ignoreResources}): individualArr → ${individualArr}`);
 		const individualMap = new Map<string, ResourceStackElement>();
+		consoleObservableLogger.debug(`_splitFutureWorkspaceElement(toRemove=${toRemove},ignoreResources=${ignoreResources}): individualMap → ${individualMap}`);
 		for (const _element of individualArr) {
+			consoleObservableLogger.debug(`>>> Entering _splitFutureWorkspaceElement(toRemove=${toRemove},ignoreResources=${ignoreResources})`);
 			const resourceLabel = getResourceLabel(_element.resource);
 			const strResource = this.getUriComparisonKey(_element.resource);
+			consoleObservableLogger.debug(`_splitFutureWorkspaceElement(toRemove=${toRemove},ignoreResources=${ignoreResources}): resourceLabel → ${resourceLabel}`);
+			consoleObservableLogger.debug(`_splitFutureWorkspaceElement(toRemove=${toRemove},ignoreResources=${ignoreResources}): strResource → ${strResource}`);
 			const element = new ResourceStackElement(_element, resourceLabel, strResource, 0, 0, 0, 0);
 			individualMap.set(element.strResource, element);
+			consoleObservableLogger.debug(`_splitFutureWorkspaceElement(toRemove=${toRemove},ignoreResources=${ignoreResources}): element → ${element}`);
 		}
 
 		for (const strResource of toRemove.strResources) {
@@ -599,14 +713,19 @@ export class UndoRedoService implements IUndoRedoService {
 			}
 			const editStack = this._editStacks.get(strResource)!;
 			editStack.splitFutureWorkspaceElement(toRemove, individualMap);
+			consoleObservableLogger.debug(`_splitFutureWorkspaceElement(toRemove=${toRemove},ignoreResources=${ignoreResources}): editStack → ${editStack}`);
 		}
 	}
 
 	public removeElements(resource: URI | string): void {
 		const strResource = typeof resource === 'string' ? resource : this.getUriComparisonKey(resource);
+		consoleObservableLogger.debug(`removeElements(resource=${resource}): strResource → ${strResource}`);
 		if (this._editStacks.has(strResource)) {
+			consoleObservableLogger.debug(`>>> Entering removeElements(resource=${resource})`);
 			const editStack = this._editStacks.get(strResource)!;
 			editStack.dispose();
+			consoleObservableLogger.debug(`removeElements(resource=${resource}): editStack → ${editStack}`);
+			consoleObservableLogger.debug(`<<< Exiting removeElements(resource=${resource})`);
 			this._editStacks.delete(strResource);
 		}
 		if (DEBUG) {
@@ -616,8 +735,10 @@ export class UndoRedoService implements IUndoRedoService {
 
 	public setElementsValidFlag(resource: URI, isValid: boolean, filter: (element: IUndoRedoElement) => boolean): void {
 		const strResource = this.getUriComparisonKey(resource);
+		consoleObservableLogger.debug(`setElementsValidFlag(resource=${resource},isValid=${isValid},filter=${filter}): strResource → ${strResource}`);
 		if (this._editStacks.has(strResource)) {
 			const editStack = this._editStacks.get(strResource)!;
+			consoleObservableLogger.debug(`setElementsValidFlag(resource=${resource},isValid=${isValid},filter=${filter}): editStack → ${editStack}`);
 			editStack.setElementsValidFlag(isValid, filter);
 		}
 		if (DEBUG) {
@@ -627,7 +748,10 @@ export class UndoRedoService implements IUndoRedoService {
 
 	public hasElements(resource: URI): boolean {
 		const strResource = this.getUriComparisonKey(resource);
+		consoleObservableLogger.debug(`hasElements(resource=${resource}): strResource → ${strResource}`);
 		if (this._editStacks.has(strResource)) {
+			consoleObservableLogger.debug(`>>> Entering hasElements(resource=${resource})`);
+			consoleObservableLogger.debug(`<<< Exiting hasElements(resource=${resource})`);
 			const editStack = this._editStacks.get(strResource)!;
 			return (editStack.hasPastElements() || editStack.hasFutureElements());
 		}
@@ -645,6 +769,7 @@ export class UndoRedoService implements IUndoRedoService {
 
 	public restoreSnapshot(snapshot: ResourceEditStackSnapshot): void {
 		const strResource = this.getUriComparisonKey(snapshot.resource);
+		consoleObservableLogger.debug(`restoreSnapshot(snapshot=${snapshot}): strResource → ${strResource}`);
 		if (this._editStacks.has(strResource)) {
 			const editStack = this._editStacks.get(strResource)!;
 			editStack.restoreSnapshot(snapshot);
@@ -671,6 +796,7 @@ export class UndoRedoService implements IUndoRedoService {
 
 	private _findClosestUndoElementWithSource(sourceId: number): [StackElement | null, string | null] {
 		if (!sourceId) {
+			consoleObservableLogger.debug(`>>> Entering _findClosestUndoElementWithSource(sourceId=${sourceId})`);
 			return [null, null];
 		}
 
@@ -691,17 +817,22 @@ export class UndoRedoService implements IUndoRedoService {
 			}
 		}
 
+		consoleObservableLogger.debug(`_findClosestUndoElementWithSource(sourceId=${sourceId}): matchedStrResource → ${matchedStrResource}`);
 		return [matchedElement, matchedStrResource];
 	}
 
 	public canUndo(resourceOrSource: URI | UndoRedoSource): boolean {
 		if (resourceOrSource instanceof UndoRedoSource) {
+			consoleObservableLogger.debug(`>>> Entering canUndo(resourceOrSource=${resourceOrSource})`);
 			const [, matchedStrResource] = this._findClosestUndoElementWithSource(resourceOrSource.id);
+			consoleObservableLogger.debug(`<<< Exiting canUndo(resourceOrSource=${resourceOrSource})`);
 			return matchedStrResource ? true : false;
 		}
 		const strResource = this.getUriComparisonKey(resourceOrSource);
+		consoleObservableLogger.debug(`canUndo(resourceOrSource=${resourceOrSource}): strResource → ${strResource}`);
 		if (this._editStacks.has(strResource)) {
 			const editStack = this._editStacks.get(strResource)!;
+			consoleObservableLogger.debug(`canUndo(resourceOrSource=${resourceOrSource}): editStack → ${editStack}`);
 			return editStack.hasPastElements();
 		}
 		return false;
@@ -711,6 +842,8 @@ export class UndoRedoService implements IUndoRedoService {
 		onUnexpectedError(err);
 		// An error occurred while undoing or redoing => drop the undo/redo stack for all affected resources
 		for (const strResource of element.strResources) {
+			consoleObservableLogger.debug(`>>> Entering _onError(err=${err},element=${element})`);
+			consoleObservableLogger.debug(`<<< Exiting _onError(err=${err},element=${element})`);
 			this.removeElements(strResource);
 		}
 		this._notificationService.error(err);
@@ -739,11 +872,13 @@ export class UndoRedoService implements IUndoRedoService {
 
 	private _safeInvokeWithLocks(element: StackElement, invoke: () => Promise<void> | void, editStackSnapshot: EditStackSnapshot, cleanup: IDisposable, continuation: () => Promise<void> | void): Promise<void> | void {
 		const releaseLocks = this._acquireLocks(editStackSnapshot);
+		consoleObservableLogger.debug(`_safeInvokeWithLocks(element=${element},invoke=${invoke},editStackSnapshot=${editStackSnapshot},cleanup=${cleanup},continuation=${continuation}): releaseLocks → ${releaseLocks}`);
 
 		let result: Promise<void> | void;
 		try {
 			result = invoke();
 		} catch (err) {
+			consoleObservableLogger.error(`Exception in _safeInvokeWithLocks(element=${element},invoke=${invoke},editStackSnapshot=${editStackSnapshot},cleanup=${cleanup},continuation=${continuation}): ${(err as Error).message}`, err);
 			releaseLocks();
 			cleanup.dispose();
 			return this._onError(err, element);
@@ -773,9 +908,12 @@ export class UndoRedoService implements IUndoRedoService {
 
 	private async _invokeWorkspacePrepare(element: WorkspaceStackElement): Promise<IDisposable> {
 		if (typeof element.actual.prepareUndoRedo === 'undefined') {
+			consoleObservableLogger.debug(`>>> Entering _invokeWorkspacePrepare(element=${element})`);
+			consoleObservableLogger.debug(`<<< Exiting _invokeWorkspacePrepare(element=${element})`);
 			return Disposable.None;
 		}
 		const result = element.actual.prepareUndoRedo();
+		consoleObservableLogger.debug(`_invokeWorkspacePrepare(element=${element}): result → ${result}`);
 		if (typeof result === 'undefined') {
 			return Disposable.None;
 		}
@@ -789,6 +927,7 @@ export class UndoRedoService implements IUndoRedoService {
 		}
 
 		const r = element.actual.prepareUndoRedo();
+		consoleObservableLogger.debug(`_invokeResourcePrepare(element=${element},callback=${callback}): r → ${r}`);
 		if (!r) {
 			// nothing to clean up
 			return callback(Disposable.None);
@@ -806,6 +945,8 @@ export class UndoRedoService implements IUndoRedoService {
 	private _getAffectedEditStacks(element: WorkspaceStackElement): EditStackSnapshot {
 		const affectedEditStacks: ResourceEditStack[] = [];
 		for (const strResource of element.strResources) {
+			consoleObservableLogger.debug(`>>> Entering _getAffectedEditStacks(element=${element})`);
+			consoleObservableLogger.debug(`<<< Exiting _getAffectedEditStacks(element=${element})`);
 			affectedEditStacks.push(this._editStacks.get(strResource) || missingEditStack);
 		}
 		return new EditStackSnapshot(affectedEditStacks);
@@ -813,8 +954,10 @@ export class UndoRedoService implements IUndoRedoService {
 
 	private _tryToSplitAndUndo(strResource: string, element: WorkspaceStackElement, ignoreResources: RemovedResources | null, message: string): WorkspaceVerificationError {
 		if (element.canSplit()) {
+			consoleObservableLogger.debug(`>>> Entering _tryToSplitAndUndo(strResource=${strResource},element=${element},ignoreResources=${ignoreResources},message=${message})`);
 			this._splitPastWorkspaceElement(element, ignoreResources);
 			this._notificationService.warn(message);
+			consoleObservableLogger.debug(`<<< Exiting _tryToSplitAndUndo(strResource=${strResource},element=${element},ignoreResources=${ignoreResources},message=${message})`);
 			return new WorkspaceVerificationError(this._undo(strResource, 0, true));
 		} else {
 			// Cannot safely split this workspace element => flush all undo/redo stacks
@@ -828,6 +971,7 @@ export class UndoRedoService implements IUndoRedoService {
 
 	private _checkWorkspaceUndo(strResource: string, element: WorkspaceStackElement, editStackSnapshot: EditStackSnapshot, checkInvalidatedResources: boolean): WorkspaceVerificationError | null {
 		if (element.removedResources) {
+			consoleObservableLogger.debug(`>>> Entering _checkWorkspaceUndo(strResource=${strResource},element=${element},editStackSnapshot=${editStackSnapshot},checkInvalidatedResources=${checkInvalidatedResources})`);
 			return this._tryToSplitAndUndo(
 				strResource,
 				element,
@@ -905,8 +1049,10 @@ export class UndoRedoService implements IUndoRedoService {
 
 	private _workspaceUndo(strResource: string, element: WorkspaceStackElement, undoConfirmed: boolean): Promise<void> | void {
 		const affectedEditStacks = this._getAffectedEditStacks(element);
+		consoleObservableLogger.debug(`_workspaceUndo(strResource=${strResource},element=${element},undoConfirmed=${undoConfirmed}): affectedEditStacks → ${affectedEditStacks}`);
 		const verificationError = this._checkWorkspaceUndo(strResource, element, affectedEditStacks, /*invalidated resources will be checked after the prepare call*/false);
 		if (verificationError) {
+			consoleObservableLogger.debug(`>>> Entering _workspaceUndo(strResource=${strResource},element=${element},undoConfirmed=${undoConfirmed})`);
 			return verificationError.returnValue;
 		}
 		return this._confirmAndExecuteWorkspaceUndo(strResource, element, affectedEditStacks, undoConfirmed);
@@ -914,16 +1060,20 @@ export class UndoRedoService implements IUndoRedoService {
 
 	private _isPartOfUndoGroup(element: WorkspaceStackElement): boolean {
 		if (!element.groupId) {
+			consoleObservableLogger.debug(`>>> Entering _isPartOfUndoGroup(element=${element})`);
+			consoleObservableLogger.debug(`<<< Exiting _isPartOfUndoGroup(element=${element})`);
 			return false;
 		}
 		// check that there is at least another element with the same groupId ready to be undone
 		for (const [, editStack] of this._editStacks) {
 			const pastElement = editStack.getClosestPastElement();
+			consoleObservableLogger.debug(`_isPartOfUndoGroup(element=${element}): pastElement → ${pastElement}`);
 			if (!pastElement) {
 				continue;
 			}
 			if (pastElement === element) {
 				const secondPastElement = editStack.getSecondClosestPastElement();
+				consoleObservableLogger.debug(`_isPartOfUndoGroup(element=${element}): secondPastElement → ${secondPastElement}`);
 				if (secondPastElement && secondPastElement.groupId === element.groupId) {
 					// there is another element with the same group id in the same stack!
 					return true;
@@ -940,6 +1090,7 @@ export class UndoRedoService implements IUndoRedoService {
 	private async _confirmAndExecuteWorkspaceUndo(strResource: string, element: WorkspaceStackElement, editStackSnapshot: EditStackSnapshot, undoConfirmed: boolean): Promise<void> {
 
 		if (element.canSplit() && !this._isPartOfUndoGroup(element)) {
+			consoleObservableLogger.debug(`>>> Entering _confirmAndExecuteWorkspaceUndo(strResource=${strResource},element=${element},editStackSnapshot=${editStackSnapshot},undoConfirmed=${undoConfirmed})`);
 			// this element can be split
 
 			enum UndoChoice {
@@ -981,10 +1132,13 @@ export class UndoRedoService implements IUndoRedoService {
 
 			// At this point, it is possible that the element has been made invalid in the meantime (due to the confirmation await)
 			const verificationError1 = this._checkWorkspaceUndo(strResource, element, editStackSnapshot, /*invalidated resources will be checked after the prepare call*/false);
+			consoleObservableLogger.debug(`_confirmAndExecuteWorkspaceUndo(strResource=${strResource},element=${element},editStackSnapshot=${editStackSnapshot},undoConfirmed=${undoConfirmed}): verificationError1 → ${verificationError1}`);
 			if (verificationError1) {
 				return verificationError1.returnValue;
 			}
 
+			consoleObservableLogger.error(`Exception in _confirmAndExecuteWorkspaceUndo(strResource=${strResource},element=${element},editStackSnapshot=${editStackSnapshot},undoConfirmed=${undoConfirmed}): ${(err as Error).message}`, err);
+			consoleObservableLogger.debug(`<<< Exiting _confirmAndExecuteWorkspaceUndo(strResource=${strResource},element=${element},editStackSnapshot=${editStackSnapshot},undoConfirmed=${undoConfirmed})`);
 			undoConfirmed = true;
 		}
 
@@ -998,6 +1152,7 @@ export class UndoRedoService implements IUndoRedoService {
 
 		// At this point, it is possible that the element has been made invalid in the meantime (due to the prepare await)
 		const verificationError2 = this._checkWorkspaceUndo(strResource, element, editStackSnapshot, /*now also check that there are no more invalidated resources*/true);
+		consoleObservableLogger.debug(`_confirmAndExecuteWorkspaceUndo(strResource=${strResource},element=${element},editStackSnapshot=${editStackSnapshot},undoConfirmed=${undoConfirmed}): verificationError2 → ${verificationError2}`);
 		if (verificationError2) {
 			cleanup.dispose();
 			return verificationError2.returnValue;
@@ -1011,8 +1166,10 @@ export class UndoRedoService implements IUndoRedoService {
 
 	private _resourceUndo(editStack: ResourceEditStack, element: ResourceStackElement, undoConfirmed: boolean): Promise<void> | void {
 		if (!element.isValid) {
+			consoleObservableLogger.debug(`>>> Entering _resourceUndo(editStack=${editStack},element=${element},undoConfirmed=${undoConfirmed})`);
 			// invalid element => immediately flush edit stack!
 			editStack.flushAllElements();
+			consoleObservableLogger.debug(`<<< Exiting _resourceUndo(editStack=${editStack},element=${element},undoConfirmed=${undoConfirmed})`);
 			return;
 		}
 		if (editStack.locked) {
@@ -1031,6 +1188,7 @@ export class UndoRedoService implements IUndoRedoService {
 
 	private _findClosestUndoElementInGroup(groupId: number): [StackElement | null, string | null] {
 		if (!groupId) {
+			consoleObservableLogger.debug(`>>> Entering _findClosestUndoElementInGroup(groupId=${groupId})`);
 			return [null, null];
 		}
 
@@ -1051,11 +1209,14 @@ export class UndoRedoService implements IUndoRedoService {
 			}
 		}
 
+		consoleObservableLogger.debug(`_findClosestUndoElementInGroup(groupId=${groupId}): matchedStrResource → ${matchedStrResource}`);
 		return [matchedElement, matchedStrResource];
 	}
 
 	private _continueUndoInGroup(groupId: number, undoConfirmed: boolean): Promise<void> | void {
 		if (!groupId) {
+			consoleObservableLogger.debug(`>>> Entering _continueUndoInGroup(groupId=${groupId},undoConfirmed=${undoConfirmed})`);
+			consoleObservableLogger.debug(`<<< Exiting _continueUndoInGroup(groupId=${groupId},undoConfirmed=${undoConfirmed})`);
 			return;
 		}
 
@@ -1067,7 +1228,9 @@ export class UndoRedoService implements IUndoRedoService {
 
 	public undo(resourceOrSource: URI | UndoRedoSource): Promise<void> | void {
 		if (resourceOrSource instanceof UndoRedoSource) {
+			consoleObservableLogger.debug(`>>> Entering undo(resourceOrSource=${resourceOrSource})`);
 			const [, matchedStrResource] = this._findClosestUndoElementWithSource(resourceOrSource.id);
+			consoleObservableLogger.debug(`<<< Exiting undo(resourceOrSource=${resourceOrSource})`);
 			return matchedStrResource ? this._undo(matchedStrResource, resourceOrSource.id, false) : undefined;
 		}
 		if (typeof resourceOrSource === 'string') {
@@ -1078,11 +1241,15 @@ export class UndoRedoService implements IUndoRedoService {
 
 	private _undo(strResource: string, sourceId: number = 0, undoConfirmed: boolean): Promise<void> | void {
 		if (!this._editStacks.has(strResource)) {
+			consoleObservableLogger.debug(`>>> Entering _undo(strResource=${strResource},sourceId=${sourceId},undoConfirmed=${undoConfirmed})`);
+			consoleObservableLogger.debug(`<<< Exiting _undo(strResource=${strResource},sourceId=${sourceId},undoConfirmed=${undoConfirmed})`);
 			return;
 		}
 
 		const editStack = this._editStacks.get(strResource)!;
+		consoleObservableLogger.debug(`_undo(strResource=${strResource},sourceId=${sourceId},undoConfirmed=${undoConfirmed}): editStack → ${editStack}`);
 		const element = editStack.getClosestPastElement();
+		consoleObservableLogger.debug(`_undo(strResource=${strResource},sourceId=${sourceId},undoConfirmed=${undoConfirmed}): element → ${element}`);
 		if (!element) {
 			return;
 		}
@@ -1097,6 +1264,7 @@ export class UndoRedoService implements IUndoRedoService {
 		}
 
 		const shouldPromptForConfirmation = (element.sourceId !== sourceId || element.confirmBeforeUndo);
+		consoleObservableLogger.debug(`_undo(strResource=${strResource},sourceId=${sourceId},undoConfirmed=${undoConfirmed}): shouldPromptForConfirmation → ${shouldPromptForConfirmation}`);
 		if (shouldPromptForConfirmation && !undoConfirmed) {
 			// Hit a different source or the element asks for prompt before undo, prompt for confirmation
 			return this._confirmAndContinueUndo(strResource, sourceId, element);
@@ -1122,7 +1290,10 @@ export class UndoRedoService implements IUndoRedoService {
 			cancelButton: nls.localize('confirmDifferentSource.no', "No")
 		});
 
+		consoleObservableLogger.debug(`_confirmAndContinueUndo(strResource=${strResource},sourceId=${sourceId},element=${element}): result → ${result}`);
 		if (!result.confirmed) {
+			consoleObservableLogger.debug(`>>> Entering _confirmAndContinueUndo(strResource=${strResource},sourceId=${sourceId},element=${element})`);
+		consoleObservableLogger.debug(`<<< Exiting _confirmAndContinueUndo(strResource=${strResource},sourceId=${sourceId},element=${element})`);
 			return;
 		}
 
@@ -1131,6 +1302,7 @@ export class UndoRedoService implements IUndoRedoService {
 
 	private _findClosestRedoElementWithSource(sourceId: number): [StackElement | null, string | null] {
 		if (!sourceId) {
+			consoleObservableLogger.debug(`>>> Entering _findClosestRedoElementWithSource(sourceId=${sourceId})`);
 			return [null, null];
 		}
 
@@ -1151,17 +1323,22 @@ export class UndoRedoService implements IUndoRedoService {
 			}
 		}
 
+		consoleObservableLogger.debug(`_findClosestRedoElementWithSource(sourceId=${sourceId}): matchedStrResource → ${matchedStrResource}`);
 		return [matchedElement, matchedStrResource];
 	}
 
 	public canRedo(resourceOrSource: URI | UndoRedoSource): boolean {
 		if (resourceOrSource instanceof UndoRedoSource) {
+			consoleObservableLogger.debug(`>>> Entering canRedo(resourceOrSource=${resourceOrSource})`);
 			const [, matchedStrResource] = this._findClosestRedoElementWithSource(resourceOrSource.id);
+			consoleObservableLogger.debug(`<<< Exiting canRedo(resourceOrSource=${resourceOrSource})`);
 			return matchedStrResource ? true : false;
 		}
 		const strResource = this.getUriComparisonKey(resourceOrSource);
+		consoleObservableLogger.debug(`canRedo(resourceOrSource=${resourceOrSource}): strResource → ${strResource}`);
 		if (this._editStacks.has(strResource)) {
 			const editStack = this._editStacks.get(strResource)!;
+			consoleObservableLogger.debug(`canRedo(resourceOrSource=${resourceOrSource}): editStack → ${editStack}`);
 			return editStack.hasFutureElements();
 		}
 		return false;
@@ -1169,8 +1346,10 @@ export class UndoRedoService implements IUndoRedoService {
 
 	private _tryToSplitAndRedo(strResource: string, element: WorkspaceStackElement, ignoreResources: RemovedResources | null, message: string): WorkspaceVerificationError {
 		if (element.canSplit()) {
+			consoleObservableLogger.debug(`>>> Entering _tryToSplitAndRedo(strResource=${strResource},element=${element},ignoreResources=${ignoreResources},message=${message})`);
 			this._splitFutureWorkspaceElement(element, ignoreResources);
 			this._notificationService.warn(message);
+			consoleObservableLogger.debug(`<<< Exiting _tryToSplitAndRedo(strResource=${strResource},element=${element},ignoreResources=${ignoreResources},message=${message})`);
 			return new WorkspaceVerificationError(this._redo(strResource));
 		} else {
 			// Cannot safely split this workspace element => flush all undo/redo stacks
@@ -1184,6 +1363,7 @@ export class UndoRedoService implements IUndoRedoService {
 
 	private _checkWorkspaceRedo(strResource: string, element: WorkspaceStackElement, editStackSnapshot: EditStackSnapshot, checkInvalidatedResources: boolean): WorkspaceVerificationError | null {
 		if (element.removedResources) {
+			consoleObservableLogger.debug(`>>> Entering _checkWorkspaceRedo(strResource=${strResource},element=${element},editStackSnapshot=${editStackSnapshot},checkInvalidatedResources=${checkInvalidatedResources})`);
 			return this._tryToSplitAndRedo(
 				strResource,
 				element,
@@ -1261,8 +1441,10 @@ export class UndoRedoService implements IUndoRedoService {
 
 	private _workspaceRedo(strResource: string, element: WorkspaceStackElement): Promise<void> | void {
 		const affectedEditStacks = this._getAffectedEditStacks(element);
+		consoleObservableLogger.debug(`_workspaceRedo(strResource=${strResource},element=${element}): affectedEditStacks → ${affectedEditStacks}`);
 		const verificationError = this._checkWorkspaceRedo(strResource, element, affectedEditStacks, /*invalidated resources will be checked after the prepare call*/false);
 		if (verificationError) {
+			consoleObservableLogger.debug(`>>> Entering _workspaceRedo(strResource=${strResource},element=${element})`);
 			return verificationError.returnValue;
 		}
 		return this._executeWorkspaceRedo(strResource, element, affectedEditStacks);
@@ -1274,11 +1456,15 @@ export class UndoRedoService implements IUndoRedoService {
 		try {
 			cleanup = await this._invokeWorkspacePrepare(element);
 		} catch (err) {
+			consoleObservableLogger.debug(`>>> Entering _executeWorkspaceRedo(strResource=${strResource},element=${element},editStackSnapshot=${editStackSnapshot})`);
+			consoleObservableLogger.error(`Exception in _executeWorkspaceRedo(strResource=${strResource},element=${element},editStackSnapshot=${editStackSnapshot}): ${(err as Error).message}`, err);
+			consoleObservableLogger.debug(`<<< Exiting _executeWorkspaceRedo(strResource=${strResource},element=${element},editStackSnapshot=${editStackSnapshot})`);
 			return this._onError(err, element);
 		}
 
 		// At this point, it is possible that the element has been made invalid in the meantime (due to the prepare await)
 		const verificationError = this._checkWorkspaceRedo(strResource, element, editStackSnapshot, /*now also check that there are no more invalidated resources*/true);
+		consoleObservableLogger.debug(`_executeWorkspaceRedo(strResource=${strResource},element=${element},editStackSnapshot=${editStackSnapshot}): verificationError → ${verificationError}`);
 		if (verificationError) {
 			cleanup.dispose();
 			return verificationError.returnValue;
@@ -1292,8 +1478,10 @@ export class UndoRedoService implements IUndoRedoService {
 
 	private _resourceRedo(editStack: ResourceEditStack, element: ResourceStackElement): Promise<void> | void {
 		if (!element.isValid) {
+			consoleObservableLogger.debug(`>>> Entering _resourceRedo(editStack=${editStack},element=${element})`);
 			// invalid element => immediately flush edit stack!
 			editStack.flushAllElements();
+			consoleObservableLogger.debug(`<<< Exiting _resourceRedo(editStack=${editStack},element=${element})`);
 			return;
 		}
 		if (editStack.locked) {
@@ -1313,6 +1501,7 @@ export class UndoRedoService implements IUndoRedoService {
 
 	private _findClosestRedoElementInGroup(groupId: number): [StackElement | null, string | null] {
 		if (!groupId) {
+			consoleObservableLogger.debug(`>>> Entering _findClosestRedoElementInGroup(groupId=${groupId})`);
 			return [null, null];
 		}
 
@@ -1333,11 +1522,14 @@ export class UndoRedoService implements IUndoRedoService {
 			}
 		}
 
+		consoleObservableLogger.debug(`_findClosestRedoElementInGroup(groupId=${groupId}): matchedStrResource → ${matchedStrResource}`);
 		return [matchedElement, matchedStrResource];
 	}
 
 	private _continueRedoInGroup(groupId: number): Promise<void> | void {
 		if (!groupId) {
+			consoleObservableLogger.debug(`>>> Entering _continueRedoInGroup(groupId=${groupId})`);
+			consoleObservableLogger.debug(`<<< Exiting _continueRedoInGroup(groupId=${groupId})`);
 			return;
 		}
 
@@ -1349,7 +1541,9 @@ export class UndoRedoService implements IUndoRedoService {
 
 	public redo(resourceOrSource: URI | UndoRedoSource | string): Promise<void> | void {
 		if (resourceOrSource instanceof UndoRedoSource) {
+			consoleObservableLogger.debug(`>>> Entering redo(resourceOrSource=${resourceOrSource})`);
 			const [, matchedStrResource] = this._findClosestRedoElementWithSource(resourceOrSource.id);
+			consoleObservableLogger.debug(`<<< Exiting redo(resourceOrSource=${resourceOrSource})`);
 			return matchedStrResource ? this._redo(matchedStrResource) : undefined;
 		}
 		if (typeof resourceOrSource === 'string') {
@@ -1360,11 +1554,15 @@ export class UndoRedoService implements IUndoRedoService {
 
 	private _redo(strResource: string): Promise<void> | void {
 		if (!this._editStacks.has(strResource)) {
+			consoleObservableLogger.debug(`>>> Entering _redo(strResource=${strResource})`);
+			consoleObservableLogger.debug(`<<< Exiting _redo(strResource=${strResource})`);
 			return;
 		}
 
 		const editStack = this._editStacks.get(strResource)!;
+		consoleObservableLogger.debug(`_redo(strResource=${strResource}): editStack → ${editStack}`);
 		const element = editStack.getClosestFutureElement();
+		consoleObservableLogger.debug(`_redo(strResource=${strResource}): element → ${element}`);
 		if (!element) {
 			return;
 		}

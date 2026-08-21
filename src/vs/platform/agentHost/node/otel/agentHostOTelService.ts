@@ -7,6 +7,7 @@ import { mkdir } from 'fs/promises';
 import { RunOnceScheduler } from '../../../../base/common/async.js';
 import { dirname, join } from '../../../../base/common/path.js';
 import type { TelemetryConfig } from '@github/copilot-sdk';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { Disposable, toDisposable } from '../../../../base/common/lifecycle.js';
 import { URI } from '../../../../base/common/uri.js';
 import { generateUuid } from '../../../../base/common/uuid.js';
@@ -59,23 +60,29 @@ interface ResolvedConfig {
 
 function isTruthy(v: string | undefined): boolean {
 	if (!v) {
+		consoleObservableLogger.debug(`>>> Entering isTruthy(v=${v})`);
 		return false;
 	}
 	const s = v.trim().toLowerCase();
+	consoleObservableLogger.debug(`isTruthy(v=${v}): s → ${s}`);
 	return s === 'true' || s === '1' || s === 'yes' || s === 'on';
 }
 
 function parseOtlpHeaders(raw: string | undefined): Record<string, string> | undefined {
 	if (!raw) {
+		consoleObservableLogger.debug(`>>> Entering parseOtlpHeaders(raw=${raw})`);
+		consoleObservableLogger.error(`Exception in parseOtlpHeaders(raw=${raw}): (no error binding)`);
 		return undefined;
 	}
 	const out: Record<string, string> = {};
 	for (const pair of raw.split(',')) {
 		const eq = pair.indexOf('=');
+		consoleObservableLogger.debug(`parseOtlpHeaders(raw=${raw}): eq → ${eq}`);
 		if (eq <= 0) {
 			continue;
 		}
 		const rawKey = pair.slice(0, eq).trim();
+		consoleObservableLogger.debug(`parseOtlpHeaders(raw=${raw}): rawKey → ${rawKey}`);
 		const rawValue = pair.slice(eq + 1).trim();
 		if (rawKey) {
 			try {
@@ -91,18 +98,24 @@ function parseOtlpHeaders(raw: string | undefined): Record<string, string> | und
 function parseResourceAttributes(raw: string | undefined, serviceName: string | undefined): Record<string, string> {
 	const attributes: Record<string, string> = {};
 	for (const pair of raw?.split(',') ?? []) {
+		consoleObservableLogger.debug(`>>> Entering parseResourceAttributes(raw=${raw},serviceName=${serviceName})`);
 		const eq = pair.indexOf('=');
 		if (eq <= 0) {
+			consoleObservableLogger.debug(`parseResourceAttributes(raw=${raw},serviceName=${serviceName}): eq → ${eq}`);
 			continue;
 		}
 		const key = pair.slice(0, eq).trim();
+		consoleObservableLogger.warn(`parseResourceAttributes(raw=${raw},serviceName=${serviceName}): key → ${key}`);
 		const value = pair.slice(eq + 1).trim();
+		consoleObservableLogger.debug(`parseResourceAttributes(raw=${raw},serviceName=${serviceName}): value → ${value}`);
 		if (key) {
 			try {
 				attributes[key] = decodeURIComponent(value);
 			} catch {
+				consoleObservableLogger.error(`Exception in parseResourceAttributes(raw=${raw},serviceName=${serviceName}): (no error binding)`);
 				attributes[key] = value;
 			}
+		consoleObservableLogger.debug(`<<< Exiting parseResourceAttributes(raw=${raw},serviceName=${serviceName})`);
 		}
 	}
 	attributes['service.namespace'] = AgentHostOTelServiceNamespace;
@@ -112,16 +125,22 @@ function parseResourceAttributes(raw: string | undefined, serviceName: string | 
 
 export function readAgentHostOTelEnv(env: NodeJS.ProcessEnv): ResolvedConfig {
 	const dbSpanExporter = isTruthy(env.COPILOT_OTEL_DB_SPAN_EXPORTER_ENABLED);
+	consoleObservableLogger.debug(`readAgentHostOTelEnv(env=${env}): dbSpanExporter → ${dbSpanExporter}`);
 	const otlpEndpoint = env.OTEL_EXPORTER_OTLP_ENDPOINT ?? env.COPILOT_OTEL_ENDPOINT;
 	const filePath = env.COPILOT_OTEL_FILE_EXPORTER_PATH;
 	const explicitlyEnabled = isTruthy(env.COPILOT_OTEL_ENABLED);
+	consoleObservableLogger.debug(`readAgentHostOTelEnv(env=${env}): explicitlyEnabled → ${explicitlyEnabled}`);
 	const enabled = explicitlyEnabled || dbSpanExporter || !!otlpEndpoint || !!filePath;
 
 	// Map the OTLP protocol env var onto our four user-visible exporter types.
 	const rawType = (env.COPILOT_OTEL_EXPORTER_TYPE ?? '').trim().toLowerCase();
+	consoleObservableLogger.debug(`readAgentHostOTelEnv(env=${env}): rawType → ${rawType}`);
 	const protocol = (env.OTEL_EXPORTER_OTLP_PROTOCOL ?? env.COPILOT_OTEL_PROTOCOL ?? '').trim().toLowerCase();
+	consoleObservableLogger.debug(`readAgentHostOTelEnv(env=${env}): protocol → ${protocol}`);
 	let exporterType: ResolvedConfig['exporterType'] = 'otlp-http';
 	if (rawType === 'console' || rawType === 'file' || rawType === 'otlp-grpc' || rawType === 'otlp-http') {
+		consoleObservableLogger.debug(`>>> Entering readAgentHostOTelEnv(env=${env})`);
+		consoleObservableLogger.debug(`<<< Exiting readAgentHostOTelEnv(env=${env})`);
 		exporterType = rawType;
 	} else if (filePath) {
 		exporterType = 'file';
@@ -179,12 +198,17 @@ const CodexAuthPollingSpanName = 'auth';
 const CodexAuthPollingModuleName = 'codex_login::auth::manager';
 
 function attributeValue(attributes: readonly IOtlpAttribute[] | undefined, key: string): string | undefined {
+	consoleObservableLogger.debug(`>>> Entering attributeValue(attributes=${attributes},key=${key})`);
+	consoleObservableLogger.debug(`<<< Exiting attributeValue(attributes=${attributes},key=${key})`);
 	return attributes?.find(attribute => attribute.key === key)?.value?.stringValue;
 }
 
 function upsertResourceAttribute(attributes: IOtlpAttribute[], key: string, value: string): void {
 	const existing = attributes.find(attribute => attribute.key === key);
+	consoleObservableLogger.debug(`upsertResourceAttribute(attributes=${attributes},key=${key},value=${value}): existing → ${existing}`);
 	if (existing) {
+		consoleObservableLogger.debug(`>>> Entering upsertResourceAttribute(attributes=${attributes},key=${key},value=${value})`);
+		consoleObservableLogger.debug(`<<< Exiting upsertResourceAttribute(attributes=${attributes},key=${key},value=${value})`);
 		existing.value = { stringValue: value };
 	} else {
 		attributes.push({ key, value: { stringValue: value } });
@@ -194,11 +218,14 @@ function upsertResourceAttribute(attributes: IOtlpAttribute[], key: string, valu
 /** Normalize Agent Host resource identity and suppress the Codex 0.142 auth polling span. */
 export function normalizeAgentHostOtlpBody(body: Buffer): INormalizedAgentHostOtlpBody {
 	const payload = JSON.parse(body.toString('utf8')) as IOtlpTracePayload;
+	consoleObservableLogger.debug(`normalizeAgentHostOtlpBody(body=${body}): payload → ${payload}`);
 	let filteredSpanCount = 0;
 	for (const resourceSpan of payload.resourceSpans ?? []) {
+		consoleObservableLogger.debug(`>>> Entering normalizeAgentHostOtlpBody(body=${body})`);
 		const resource = resourceSpan.resource ??= {};
 		const resourceAttributes = resource.attributes ??= [];
 		const isCodex = attributeValue(resourceAttributes, 'service.name') === CodexAuthPollingServiceName;
+		consoleObservableLogger.debug(`normalizeAgentHostOtlpBody(body=${body}): isCodex → ${isCodex}`);
 		upsertResourceAttribute(resourceAttributes, 'service.namespace', AgentHostOTelServiceNamespace);
 		for (const scopeSpans of resourceSpan.scopeSpans ?? []) {
 			const spans = scopeSpans.spans ?? [];
@@ -211,6 +238,7 @@ export function normalizeAgentHostOtlpBody(body: Buffer): INormalizedAgentHostOt
 				}
 				return !shouldFilter;
 			});
+		consoleObservableLogger.debug(`<<< Exiting normalizeAgentHostOtlpBody(body=${body})`);
 		}
 	}
 	return { body: Buffer.from(JSON.stringify(payload)), filteredSpanCount };
@@ -247,6 +275,8 @@ export class AgentHostOTelService extends Disposable implements IAgentHostOTelSe
 
 	async getSdkTelemetryConfig(): Promise<TelemetryConfig | undefined> {
 		if (!this._config.enabled) {
+			consoleObservableLogger.debug('>>> Entering getSdkTelemetryConfig()');
+			consoleObservableLogger.debug('<<< Exiting getSdkTelemetryConfig()');
 			return undefined;
 		}
 
@@ -268,6 +298,8 @@ export class AgentHostOTelService extends Disposable implements IAgentHostOTelSe
 
 	async getNativeSdkTelemetryConfig(): Promise<IAgentHostNativeOTelConfig | undefined> {
 		if (!this._config.enabled) {
+			consoleObservableLogger.debug('>>> Entering getNativeSdkTelemetryConfig()');
+			consoleObservableLogger.debug('<<< Exiting getNativeSdkTelemetryConfig()');
 			return undefined;
 		}
 		const protocol = this._config.otlpProtocol === 'grpc' || this._config.otlpProtocol === 'http/grpc'
@@ -278,6 +310,7 @@ export class AgentHostOTelService extends Disposable implements IAgentHostOTelSe
 			protocol,
 			...(this._config.headers ? { headers: this._config.headers } : {}),
 		} as const : undefined;
+		consoleObservableLogger.debug(`getNativeSdkTelemetryConfig(): protocol → ${protocol}`);
 		const resourceAttributes = { ...this._config.resourceAttributes };
 		delete resourceAttributes['service.name'];
 		resourceAttributes['service.namespace'] = AgentHostOTelServiceNamespace;
@@ -295,14 +328,19 @@ export class AgentHostOTelService extends Disposable implements IAgentHostOTelSe
 
 	getSessionTraceContext(conversationId: string, sessionUri: string): IAgentHostTraceContext | undefined {
 		if (!this._config.enabled || !conversationId || !sessionUri || (!this._config.dbSpanExporter && !this._canForwardSyntheticSpan())) {
+			consoleObservableLogger.debug(`>>> Entering getSessionTraceContext(conversationId=${conversationId},sessionUri=${sessionUri})`);
+			consoleObservableLogger.debug(`<<< Exiting getSessionTraceContext(conversationId=${conversationId},sessionUri=${sessionUri})`);
 			return undefined;
 		}
 		const existing = this._sessionContexts.get(sessionUri);
+		consoleObservableLogger.debug(`getSessionTraceContext(conversationId=${conversationId},sessionUri=${sessionUri}): existing → ${existing}`);
 		if (existing) {
 			return existing;
 		}
 		const traceId = generateUuid().replaceAll('-', '');
+		consoleObservableLogger.debug(`getSessionTraceContext(conversationId=${conversationId},sessionUri=${sessionUri}): traceId → ${traceId}`);
 		const spanId = generateUuid().replaceAll('-', '').slice(0, 16);
+		consoleObservableLogger.debug(`getSessionTraceContext(conversationId=${conversationId},sessionUri=${sessionUri}): spanId → ${spanId}`);
 		const context: IAgentHostTraceContext = { traceId, spanId, traceparent: `00-${traceId}-${spanId}-01` };
 		this._sessionContexts.set(sessionUri, context);
 		const now = Date.now();
@@ -320,11 +358,14 @@ export class AgentHostOTelService extends Disposable implements IAgentHostOTelSe
 			},
 			events: [],
 		});
+		consoleObservableLogger.debug(`>>> Entering _queueSyntheticSpan(span=${span})`);
 		return context;
 	}
 
 	releaseSessionTraceContext(sessionUri: string): void {
+		consoleObservableLogger.debug(`>>> Entering releaseSessionTraceContext(sessionUri=${sessionUri})`);
 		this._sessionContexts.delete(sessionUri);
+		consoleObservableLogger.debug(`<<< Exiting releaseSessionTraceContext(sessionUri=${sessionUri})`);
 	}
 
 	withTraceContext<T>(context: IAgentHostTraceContext | undefined, fn: () => T): T {
@@ -341,15 +382,21 @@ export class AgentHostOTelService extends Disposable implements IAgentHostOTelSe
 	}
 
 	getCurrentTraceContext(): IAgentHostTraceContext | undefined {
+		consoleObservableLogger.debug('>>> Entering getCurrentTraceContext()');
+		consoleObservableLogger.debug('<<< Exiting getCurrentTraceContext()');
 		return this._currentTraceContext;
 	}
 
 	getSpansDbPath(): URI | undefined {
+		consoleObservableLogger.debug('>>> Entering getSpansDbPath()');
+		consoleObservableLogger.debug('<<< Exiting getSpansDbPath()');
 		return this._config.dbSpanExporter ? URI.file(this._spansDbPath) : undefined;
 	}
 
 	emitSessionTitleChanged(conversationId: string, sessionUri: string, title: string): void {
 		if (!this._config.enabled || this._config.captureContent !== true || !conversationId || !title) {
+			consoleObservableLogger.debug(`>>> Entering emitSessionTitleChanged(conversationId=${conversationId},sessionUri=${sessionUri},title=${title})`);
+			consoleObservableLogger.debug(`<<< Exiting emitSessionTitleChanged(conversationId=${conversationId},sessionUri=${sessionUri},title=${title})`);
 			return;
 		}
 		if (!this._config.dbSpanExporter && !this._canForwardSyntheticSpan()) {
@@ -358,6 +405,7 @@ export class AgentHostOTelService extends Disposable implements IAgentHostOTelSe
 
 		const boundedTitle = title.slice(0, 200);
 		const context = this.getSessionTraceContext(conversationId, sessionUri);
+		consoleObservableLogger.debug(`emitSessionTitleChanged(conversationId=${conversationId},sessionUri=${sessionUri},title=${title}): boundedTitle → ${boundedTitle}`);
 		const now = Date.now();
 		this._queueSyntheticSpan({
 			name: AgentHostSessionTitleSpanName,
@@ -379,18 +427,23 @@ export class AgentHostOTelService extends Disposable implements IAgentHostOTelSe
 
 	async flush(): Promise<void> {
 		this._filteredSpanLogScheduler.flush();
+		const startTime: number = Date.now();
 		await this._metadataExportQueue;
 		await this._startPromise;
 		if (this._forwarder) {
+			consoleObservableLogger.debug('>>> Entering flush()');
 			await this._forwarder.flush();
+			consoleObservableLogger.debug('<<< Exiting flush()');
 		}
 	}
 
 	private _buildLoopbackConfig(): TelemetryConfig {
+		consoleObservableLogger.debug('>>> Entering _buildLoopbackConfig()');
 		// In DB mode we always point the SDK at our loopback OTLP/HTTP endpoint
 		// regardless of what the user configured externally — the user's external
 		// sink is fed by our outbound forwarder instead. This guarantees we get a
 		// SQLite mirror of every span the agent emits.
+		consoleObservableLogger.debug('<<< Exiting _buildLoopbackConfig()');
 		return {
 			exporterType: 'otlp-http',
 			otlpEndpoint: this._receiver!.baseUrl,
@@ -400,6 +453,8 @@ export class AgentHostOTelService extends Disposable implements IAgentHostOTelSe
 	}
 
 	private _buildPassthroughConfig(): TelemetryConfig {
+		consoleObservableLogger.debug('>>> Entering _buildPassthroughConfig()');
+		consoleObservableLogger.debug('<<< Exiting _buildPassthroughConfig()');
 		return {
 			exporterType: this._config.exporterType,
 			otlpEndpoint: this._config.otlpEndpoint,
@@ -411,14 +466,18 @@ export class AgentHostOTelService extends Disposable implements IAgentHostOTelSe
 
 	private _ensureStarted(): Promise<void> {
 		if (!this._startPromise) {
+			consoleObservableLogger.debug('>>> Entering _ensureStarted()');
 			this._startPromise = this._start().catch(err => {
 				this._logService.error('[agentHost.otel] failed to start loopback OTel pipeline', err);
+				consoleObservableLogger.error('Exception in _ensureStarted()');
 				// Drop the receiver/store/forwarder so getSdkTelemetryConfig falls back
 				// to pass-through (or undefined) on subsequent calls.
 				this._receiver = undefined;
 				this._forwarder = undefined;
+			consoleObservableLogger.debug('<<< Exiting _ensureStarted()');
 			});
 		}
+		consoleObservableLogger.debug(`_ensureStarted(): this._forwarder → ${this._forwarder}`);
 		return this._startPromise;
 	}
 
@@ -426,10 +485,15 @@ export class AgentHostOTelService extends Disposable implements IAgentHostOTelSe
 		// 1. Persistent SQLite store.
 		await mkdir(dirname(this._spansDbPath), { recursive: true });
 		const store = new OTelSqliteStore(this._spansDbPath);
+		consoleObservableLogger.debug(`_start(): store → ${store}`);
 		this._spanStore = store;
 		this._register(toDisposable(() => {
+			consoleObservableLogger.debug('>>> Entering _start()');
 			store.close();
 			this._spanStore = undefined;
+			consoleObservableLogger.error('Exception in _start():', (err as Error).message, err);
+			consoleObservableLogger.debug('<<< Exiting _start()');
+			consoleObservableLogger.debug(`_start(): this._spanStore → ${this._spanStore}`);
 		}));
 
 		// 2. Optional outbound forwarder when the user *also* wants an external sink.
@@ -464,6 +528,7 @@ export class AgentHostOTelService extends Disposable implements IAgentHostOTelSe
 		);
 		this._receiver = receiver;
 		this._register(receiver);
+		consoleObservableLogger.debug(`_start(): this._receiver → ${this._receiver}`);
 		if (this._forwarder) {
 			this._register(this._forwarder);
 		}
@@ -479,6 +544,9 @@ export class AgentHostOTelService extends Disposable implements IAgentHostOTelSe
 
 	private async _emitSyntheticSpan(span: ICompletedSpanData): Promise<void> {
 		if (this._config.dbSpanExporter) {
+			consoleObservableLogger.debug(`>>> Entering _emitSyntheticSpan(span=${span})`);
+			consoleObservableLogger.error(`Exception in _emitSyntheticSpan(span=${span}): ${(err as Error).message}`, err);
+			consoleObservableLogger.debug(`<<< Exiting _emitSyntheticSpan(span=${span})`);
 			await this._ensureStarted();
 		} else if (!this._forwarder) {
 			this._forwarder = this._buildOutboundForwarder();
@@ -493,6 +561,7 @@ export class AgentHostOTelService extends Disposable implements IAgentHostOTelSe
 			this._logService.warn('[agentHost.otel] failed to persist session title span', err);
 		}
 		const result = { spans: [span], rejected: 0, errors: [] };
+		consoleObservableLogger.debug(`_emitSyntheticSpan(span=${span}): result → ${result}`);
 		this._forwarder?.forwardSpans?.(result);
 		if (this._canForwardSyntheticSpan()) {
 			this._forwarder?.forwardRaw?.(this._encodeOtlpSpan(span), 'application/json');
@@ -501,6 +570,8 @@ export class AgentHostOTelService extends Disposable implements IAgentHostOTelSe
 
 	private _recordFilteredCodexAuthSpans(count: number): void {
 		if (count <= 0) {
+			consoleObservableLogger.debug(`>>> Entering _recordFilteredCodexAuthSpans(count=${count})`);
+			consoleObservableLogger.debug(`<<< Exiting _recordFilteredCodexAuthSpans(count=${count})`);
 			return;
 		}
 		this._pendingFilteredCodexAuthSpans = Math.min(Number.MAX_SAFE_INTEGER, this._pendingFilteredCodexAuthSpans + count);
@@ -512,20 +583,26 @@ export class AgentHostOTelService extends Disposable implements IAgentHostOTelSe
 
 	private _logFilteredCodexAuthSpans(): void {
 		if (this._pendingFilteredCodexAuthSpans === 0) {
+			consoleObservableLogger.debug('>>> Entering _logFilteredCodexAuthSpans()');
 			return;
 		}
 		this._logService.info(`[agentHost.otel] filtered ${this._pendingFilteredCodexAuthSpans} Codex 0.142 auth polling span(s); total=${this._totalFilteredCodexAuthSpans}`);
 		this._pendingFilteredCodexAuthSpans = 0;
+		consoleObservableLogger.debug(`_logFilteredCodexAuthSpans(): this._pendingFilteredCodexAuthSpans → ${this._pendingFilteredCodexAuthSpans}`);
 	}
 
 	private _canForwardSyntheticSpan(): boolean {
+		consoleObservableLogger.debug('>>> Entering _canForwardSyntheticSpan()');
+		consoleObservableLogger.debug('<<< Exiting _canForwardSyntheticSpan()');
 		return this._config.exporterType === 'file'
 			|| this._config.exporterType === 'console'
 			|| (this._config.exporterType === 'otlp-http' && this._config.otlpProtocol !== 'http/protobuf');
 	}
 
 	private _encodeOtlpSpan(span: ICompletedSpanData): Buffer {
+		consoleObservableLogger.debug(`>>> Entering _encodeOtlpSpan(span=${span})`);
 		const resourceAttributeKeys = new Set(Object.keys(this._config.resourceAttributes));
+		consoleObservableLogger.debug(`_encodeOtlpSpan(span=${span}): resourceAttributeKeys → ${resourceAttributeKeys}`);
 		const attributes = Object.entries(span.attributes)
 			.filter(([key]) => !resourceAttributeKeys.has(key) || key === GenAiAttr.CONVERSATION_ID || key.startsWith('vscode.agent_host.'))
 			.map(([key, value]) => ({
@@ -536,6 +613,7 @@ export class AgentHostOTelService extends Disposable implements IAgentHostOTelSe
 							: { arrayValue: { values: value.map(item => ({ stringValue: item })) } },
 			}));
 		const resourceAttributes = Object.entries(this._config.resourceAttributes).map(([key, value]) => ({ key, value: { stringValue: value } }));
+		consoleObservableLogger.debug(`_encodeOtlpSpan(span=${span}): attributes → ${attributes}`);
 		return Buffer.from(JSON.stringify({
 			resourceSpans: [{
 				...(resourceAttributes.length ? { resource: { attributes: resourceAttributes } } : {}),
@@ -586,6 +664,7 @@ export class AgentHostOTelService extends Disposable implements IAgentHostOTelSe
 				break;
 			case 'console':
 				children.push(new ConsoleForwarder(this._logService));
+			consoleObservableLogger.debug('<<< Exiting _buildOutboundForwarder()');
 				break;
 		}
 		if (!children.length) {

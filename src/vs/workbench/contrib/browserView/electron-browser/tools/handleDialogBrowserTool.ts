@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import type { CancellationToken } from '../../../../../base/common/cancellation.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { Codicon } from '../../../../../base/common/codicons.js';
 import { MarkdownString } from '../../../../../base/common/htmlContent.js';
 import { localize } from '../../../../../nls.js';
@@ -89,6 +90,7 @@ export class HandleDialogBrowserTool implements IToolImpl {
 			} else {
 				result = await this.playwrightService.replyToDialog(sessionId, params.pageId, params.acceptModal, params.promptText);
 			}
+			consoleObservableLogger.debug(`invoke(invocation=${invocation},_countTokens=<redacted>,_progress=${_progress},_token=<redacted>): result → ${result}`);
 			return { content: [{ kind: 'text', value: result.summary }] };
 		} catch (e) {
 			return errorResult(e instanceof Error ? e.message : String(e));

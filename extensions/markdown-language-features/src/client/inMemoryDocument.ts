@@ -5,6 +5,7 @@
 
 import { TextDocument } from 'vscode-languageserver-textdocument';
 import * as vscode from 'vscode';
+const logger = new VsCodeOutputLogger();
 import { ITextDocument } from '../types/textDocument';
 
 export class InMemoryDocument implements ITextDocument {
@@ -25,11 +26,16 @@ export class InMemoryDocument implements ITextDocument {
 	}
 
 	getText(range?: vscode.Range): string {
+		logger.debug(`>>> Entering getText(range=${range})`);
+		logger.debug(`<<< Exiting getText(range=${range})`);
 		return this.#doc.getText(range);
 	}
 
 	positionAt(offset: number): vscode.Position {
+		logger.debug(`>>> Entering positionAt(offset=${offset})`);
 		const pos = this.#doc.positionAt(offset);
+		logger.debug(`positionAt(offset=${offset}): pos → ${pos}`);
+		logger.debug(`<<< Exiting positionAt(offset=${offset})`);
 		return new vscode.Position(pos.line, pos.character);
 	}
 }

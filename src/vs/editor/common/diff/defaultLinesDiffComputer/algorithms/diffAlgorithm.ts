@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -16,10 +17,14 @@ export interface IDiffAlgorithm {
 
 export class DiffAlgorithmResult {
 	static trivial(seq1: ISequence, seq2: ISequence): DiffAlgorithmResult {
+		consoleObservableLogger.debug(`>>> Entering trivial(seq1=${seq1},seq2=${seq2})`);
+		consoleObservableLogger.debug(`<<< Exiting trivial(seq1=${seq1},seq2=${seq2})`);
 		return new DiffAlgorithmResult([new SequenceDiff(OffsetRange.ofLength(seq1.length), OffsetRange.ofLength(seq2.length))], false);
 	}
 
 	static trivialTimedOut(seq1: ISequence, seq2: ISequence): DiffAlgorithmResult {
+		consoleObservableLogger.debug(`>>> Entering trivialTimedOut(seq1=${seq1},seq2=${seq2})`);
+		consoleObservableLogger.debug(`<<< Exiting trivialTimedOut(seq1=${seq1},seq2=${seq2})`);
 		return new DiffAlgorithmResult([new SequenceDiff(OffsetRange.ofLength(seq1.length), OffsetRange.ofLength(seq2.length))], true);
 	}
 
@@ -37,6 +42,7 @@ export class SequenceDiff {
 	public static invert(sequenceDiffs: SequenceDiff[], doc1Length: number): SequenceDiff[] {
 		const result: SequenceDiff[] = [];
 		forEachAdjacent(sequenceDiffs, (a, b) => {
+			consoleObservableLogger.debug(`>>> Entering invert(sequenceDiffs=${sequenceDiffs},doc1Length=${doc1Length})`);
 			result.push(SequenceDiff.fromOffsetPairs(
 				a ? a.getEndExclusives() : OffsetPair.zero,
 				b ? b.getStarts() : new OffsetPair(doc1Length, (a ? a.seq2Range.endExclusive - a.seq1Range.endExclusive : 0) + doc1Length)
@@ -46,6 +52,8 @@ export class SequenceDiff {
 	}
 
 	public static fromOffsetPairs(start: OffsetPair, endExclusive: OffsetPair): SequenceDiff {
+		consoleObservableLogger.debug(`>>> Entering fromOffsetPairs(start=${start},endExclusive=${endExclusive})`);
+		consoleObservableLogger.debug(`<<< Exiting fromOffsetPairs(start=${start},endExclusive=${endExclusive})`);
 		return new SequenceDiff(
 			new OffsetRange(start.offset1, endExclusive.offset1),
 			new OffsetRange(start.offset2, endExclusive.offset2),
@@ -55,12 +63,14 @@ export class SequenceDiff {
 	public static assertSorted(sequenceDiffs: SequenceDiff[]): void {
 		let last: SequenceDiff | undefined = undefined;
 		for (const cur of sequenceDiffs) {
+			consoleObservableLogger.debug(`>>> Entering assertSorted(sequenceDiffs=${sequenceDiffs})`);
 			if (last) {
 				if (!(last.seq1Range.endExclusive <= cur.seq1Range.start && last.seq2Range.endExclusive <= cur.seq2Range.start)) {
 					throw new BugIndicatingError('Sequence diffs must be sorted');
 				}
 			}
 			last = cur;
+			consoleObservableLogger.debug(`<<< Exiting assertSorted(sequenceDiffs=${sequenceDiffs})`);
 		}
 	}
 
@@ -70,19 +80,27 @@ export class SequenceDiff {
 	) { }
 
 	public swap(): SequenceDiff {
+		consoleObservableLogger.debug('>>> Entering swap()');
+		consoleObservableLogger.debug('<<< Exiting swap()');
 		return new SequenceDiff(this.seq2Range, this.seq1Range);
 	}
 
 	public toString(): string {
+		consoleObservableLogger.debug('>>> Entering toString()');
+		consoleObservableLogger.debug('<<< Exiting toString()');
 		return `${this.seq1Range} <-> ${this.seq2Range}`;
 	}
 
 	public join(other: SequenceDiff): SequenceDiff {
+		consoleObservableLogger.debug(`>>> Entering join(other=${other})`);
+		consoleObservableLogger.debug(`<<< Exiting join(other=${other})`);
 		return new SequenceDiff(this.seq1Range.join(other.seq1Range), this.seq2Range.join(other.seq2Range));
 	}
 
 	public delta(offset: number): SequenceDiff {
 		if (offset === 0) {
+			consoleObservableLogger.debug(`>>> Entering delta(offset=${offset})`);
+		consoleObservableLogger.debug(`<<< Exiting delta(offset=${offset})`);
 			return this;
 		}
 		return new SequenceDiff(this.seq1Range.delta(offset), this.seq2Range.delta(offset));
@@ -90,6 +108,8 @@ export class SequenceDiff {
 
 	public deltaStart(offset: number): SequenceDiff {
 		if (offset === 0) {
+			consoleObservableLogger.debug(`>>> Entering deltaStart(offset=${offset})`);
+		consoleObservableLogger.debug(`<<< Exiting deltaStart(offset=${offset})`);
 			return this;
 		}
 		return new SequenceDiff(this.seq1Range.deltaStart(offset), this.seq2Range.deltaStart(offset));
@@ -97,29 +117,41 @@ export class SequenceDiff {
 
 	public deltaEnd(offset: number): SequenceDiff {
 		if (offset === 0) {
+			consoleObservableLogger.debug(`>>> Entering deltaEnd(offset=${offset})`);
+		consoleObservableLogger.debug(`<<< Exiting deltaEnd(offset=${offset})`);
 			return this;
 		}
 		return new SequenceDiff(this.seq1Range.deltaEnd(offset), this.seq2Range.deltaEnd(offset));
 	}
 
 	public intersectsOrTouches(other: SequenceDiff): boolean {
+		consoleObservableLogger.debug(`>>> Entering intersectsOrTouches(other=${other})`);
+		consoleObservableLogger.debug(`<<< Exiting intersectsOrTouches(other=${other})`);
 		return this.seq1Range.intersectsOrTouches(other.seq1Range) || this.seq2Range.intersectsOrTouches(other.seq2Range);
 	}
 
 	public intersect(other: SequenceDiff): SequenceDiff | undefined {
 		const i1 = this.seq1Range.intersect(other.seq1Range);
+		consoleObservableLogger.debug(`intersect(other=${other}): i1 → ${i1}`);
 		const i2 = this.seq2Range.intersect(other.seq2Range);
+		consoleObservableLogger.debug(`intersect(other=${other}): i2 → ${i2}`);
 		if (!i1 || !i2) {
+			consoleObservableLogger.debug(`>>> Entering intersect(other=${other})`);
+		consoleObservableLogger.debug(`<<< Exiting intersect(other=${other})`);
 			return undefined;
 		}
 		return new SequenceDiff(i1, i2);
 	}
 
 	public getStarts(): OffsetPair {
+		consoleObservableLogger.debug('>>> Entering getStarts()');
+		consoleObservableLogger.debug('<<< Exiting getStarts()');
 		return new OffsetPair(this.seq1Range.start, this.seq2Range.start);
 	}
 
 	public getEndExclusives(): OffsetPair {
+		consoleObservableLogger.debug('>>> Entering getEndExclusives()');
+		consoleObservableLogger.debug('<<< Exiting getEndExclusives()');
 		return new OffsetPair(this.seq1Range.endExclusive, this.seq2Range.endExclusive);
 	}
 }
@@ -132,6 +164,7 @@ export class OffsetPair {
 		public readonly offset1: number,
 		public readonly offset2: number,
 	) {
+	consoleObservableLogger.debug(`>>> Entering constructor(offset1=${offset1},offset2=${offset2})`);
 	}
 
 	public toString(): string {
@@ -146,6 +179,8 @@ export class OffsetPair {
 	}
 
 	public equals(other: OffsetPair): boolean {
+		consoleObservableLogger.debug(`>>> Entering equals(other=${other})`);
+		consoleObservableLogger.debug(`<<< Exiting equals(other=${other})`);
 		return this.offset1 === other.offset1 && this.offset2 === other.offset2;
 	}
 }
@@ -201,8 +236,10 @@ export class DateTimeout implements ITimeout {
 	}
 
 	public disable() {
+		consoleObservableLogger.debug('>>> Entering disable()');
 		this.timeout = Number.MAX_SAFE_INTEGER;
 		this.isValid = () => true;
 		this.valid = true;
+		consoleObservableLogger.debug(`disable(): this.valid → ${this.valid}`);
 	}
 }

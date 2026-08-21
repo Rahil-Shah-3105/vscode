@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -121,43 +122,55 @@ export class TestExplorerFilterState extends Disposable implements ITestExplorer
 
 	/** @inheritdoc */
 	public didSelectTestInExplorer(testId: string) {
+		consoleObservableLogger.debug(`>>> Entering didSelectTestInExplorer(testId=${testId})`);
 		this.selectTestInExplorerEmitter.fire(testId);
+		consoleObservableLogger.debug(`<<< Exiting didSelectTestInExplorer(testId=${testId})`);
 	}
 
 	/** @inheritdoc */
 	public focusInput() {
+		consoleObservableLogger.debug('>>> Entering focusInput()');
 		this.focusEmitter.fire();
+		consoleObservableLogger.debug('<<< Exiting focusInput()');
 	}
 
 	/** @inheritdoc */
 	public setText(text: string) {
+		consoleObservableLogger.debug(`>>> Entering setText(text=${text})`);
 		if (text === this.text.value) {
 			return;
 		}
 
 		this.termFilterState = {};
 		this.globList = [];
+		consoleObservableLogger.debug(`setText(text=${text}): this.termFilterState → ${this.termFilterState}`);
 		this.includeTags.clear();
 		this.excludeTags.clear();
+		consoleObservableLogger.debug(`setText(text=${text}): this.globList → ${this.globList}`);
 
 		let globText = '';
+		consoleObservableLogger.debug(`setText(text=${text}): globText → ${globText}`);
 		let lastIndex = 0;
+		consoleObservableLogger.debug(`setText(text=${text}): lastIndex → ${lastIndex}`);
 		for (const match of text.matchAll(tagRe)) {
 			let nextIndex = match.index + match[0].length;
 
 			const tag = match[0];
 			const isFilterTerm = allTestFilterTerms.includes(tag as TestFilterTerm);
+			consoleObservableLogger.debug(`setText(text=${text}): isFilterTerm → ${isFilterTerm}`);
 			if (isFilterTerm) {
 				this.termFilterState[tag as TestFilterTerm] = true;
 			}
 
 			// recognize and parse @ctrlId:tagId or quoted like @ctrlId:"tag \\"id"
 			let isTag = false;
+			consoleObservableLogger.debug(`setText(text=${text}): isTag → ${isTag}`);
 			if (text[nextIndex] === ':') {
 				isTag = true;
 				nextIndex++;
 
 				let delimiter = text[nextIndex];
+				consoleObservableLogger.debug(`setText(text=${text}): delimiter → ${delimiter}`);
 				if (delimiter !== `"` && delimiter !== `'`) {
 					delimiter = ' ';
 				} else {
@@ -165,6 +178,7 @@ export class TestExplorerFilterState extends Disposable implements ITestExplorer
 				}
 
 				let tagId = '';
+				consoleObservableLogger.debug(`setText(text=${text}): tagId → ${tagId}`);
 				while (nextIndex < text.length && text[nextIndex] !== delimiter) {
 					if (text[nextIndex] === '\\') {
 						tagId += text[nextIndex + 1];
@@ -210,16 +224,21 @@ export class TestExplorerFilterState extends Disposable implements ITestExplorer
 
 	/** @inheritdoc */
 	public isFilteringFor(term: TestFilterTerm) {
+		consoleObservableLogger.debug(`>>> Entering isFilteringFor(term=${term})`);
+		consoleObservableLogger.debug(`<<< Exiting isFilteringFor(term=${term})`);
 		return !!this.termFilterState[term];
 	}
 
 	/** @inheritdoc */
 	public toggleFilteringFor(term: TestFilterTerm, shouldFilter?: boolean) {
+		consoleObservableLogger.debug(`>>> Entering toggleFilteringFor(term=${term},shouldFilter=${shouldFilter})`);
 		const text = this.text.value.trim();
 		if (shouldFilter !== false && !this.termFilterState[term]) {
+			consoleObservableLogger.debug(`toggleFilteringFor(term=${term},shouldFilter=${shouldFilter}): text → ${text}`);
 			this.setText(text ? `${text} ${term}` : term);
 		} else if (shouldFilter !== true && this.termFilterState[term]) {
 			this.setText(trimExtraWhitespace(text.replace(term, '')));
+			consoleObservableLogger.debug(`<<< Exiting toggleFilteringFor(term=${term},shouldFilter=${shouldFilter})`);
 		}
 	}
 }

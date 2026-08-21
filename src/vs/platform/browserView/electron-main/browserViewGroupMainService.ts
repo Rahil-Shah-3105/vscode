@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -37,10 +38,14 @@ export class BrowserViewGroupMainService extends Disposable implements IBrowserV
 
 	async createGroup(owner: IBrowserViewOwner, filter?: IBrowserViewGroupFilter): Promise<string> {
 		const id = generateUuid();
+		consoleObservableLogger.debug(`createGroup(owner=${owner},filter=${filter}): id → ${id}`);
 		const group = this.instantiationService.createInstance(BrowserViewGroup, id, owner, filter);
+		consoleObservableLogger.debug(`createGroup(owner=${owner},filter=${filter}): group → ${group}`);
 		this.groups.set(id, group);
 
 		Event.once(group.onDidDestroy)(() => {
+			consoleObservableLogger.debug(`>>> Entering createGroup(owner=${owner},filter=${filter})`);
+			consoleObservableLogger.debug(`<<< Exiting createGroup(owner=${owner},filter=${filter})`);
 			this.groups.deleteAndLeak(id);
 		});
 
@@ -54,18 +59,26 @@ export class BrowserViewGroupMainService extends Disposable implements IBrowserV
 	}
 
 	async destroyGroup(groupId: string): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering destroyGroup(groupId=${groupId})`);
 		this.groups.deleteAndDispose(groupId);
+		consoleObservableLogger.debug(`<<< Exiting destroyGroup(groupId=${groupId})`);
 	}
 
 	async sendCDPMessage(groupId: string, message: CDPRequest): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering sendCDPMessage(groupId=${groupId},message=${message})`);
+		consoleObservableLogger.debug(`<<< Exiting sendCDPMessage(groupId=${groupId},message=${message})`);
 		return this._getGroup(groupId).debugger.sendMessage(message);
 	}
 
 	onDynamicDidDestroy(groupId: string): Event<void> {
+		consoleObservableLogger.debug(`>>> Entering onDynamicDidDestroy(groupId=${groupId})`);
+		consoleObservableLogger.debug(`<<< Exiting onDynamicDidDestroy(groupId=${groupId})`);
 		return this._getGroup(groupId).onDidDestroy;
 	}
 
 	onDynamicCDPMessage(groupId: string): Event<CDPResponse | CDPEvent> {
+		consoleObservableLogger.debug(`>>> Entering onDynamicCDPMessage(groupId=${groupId})`);
+		consoleObservableLogger.debug(`<<< Exiting onDynamicCDPMessage(groupId=${groupId})`);
 		return this._getGroup(groupId).debugger.onMessage;
 	}
 
@@ -74,7 +87,10 @@ export class BrowserViewGroupMainService extends Disposable implements IBrowserV
 	 */
 	private _getGroup(groupId: string): BrowserViewGroup {
 		const group = this.groups.get(groupId);
+		consoleObservableLogger.debug(`_getGroup(groupId=${groupId}): group → ${group}`);
 		if (!group) {
+			consoleObservableLogger.debug(`>>> Entering _getGroup(groupId=${groupId})`);
+		consoleObservableLogger.debug(`<<< Exiting _getGroup(groupId=${groupId})`);
 			throw new Error(`Browser view group ${groupId} not found`);
 		}
 		return group;

@@ -4,7 +4,10 @@
  *--------------------------------------------------------------------------------------------*/
 
 import * as vscode from 'vscode';
+import logger from "./utils/logger.js";
 
 export function activate(_context: vscode.ExtensionContext): any {
+logger.debug(`>>> Entering activate(_context=${_context})`);
 
+logger.debug(`<<< Exiting activate(_context=${_context})`);
 }

@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -19,14 +20,19 @@ import { GITHUB_REMOTE_FILE_SCHEME } from '../../../services/sessions/common/ses
  */
 export function getGitHubRemoteFileDisplayName(uri: URI): string | undefined {
 	if (uri.scheme !== GITHUB_REMOTE_FILE_SCHEME) {
+		consoleObservableLogger.debug(`>>> Entering getGitHubRemoteFileDisplayName(uri=${uri})`);
+		consoleObservableLogger.debug(`<<< Exiting getGitHubRemoteFileDisplayName(uri=${uri})`);
 		return undefined;
 	}
 	const parts = uri.path.split('/').filter(Boolean);
+	consoleObservableLogger.debug(`getGitHubRemoteFileDisplayName(uri=${uri}): parts → ${parts}`);
 	// path = /{owner}/{repo}/{ref}/...
 	if (parts.length >= 3) {
 		const [, repo, ref] = parts;
 		const decodedRepo = decodeURIComponent(repo);
+		consoleObservableLogger.debug(`getGitHubRemoteFileDisplayName(uri=${uri}): decodedRepo → ${decodedRepo}`);
 		const decodedRef = decodeURIComponent(ref);
+		consoleObservableLogger.debug(`getGitHubRemoteFileDisplayName(uri=${uri}): decodedRef → ${decodedRef}`);
 		if (decodedRef === 'HEAD') {
 			return decodedRepo;
 		}
@@ -118,19 +124,27 @@ export class GitHubFileSystemProvider extends Disposable implements IFileSystemP
 		// authority = "github"
 		// path = /{owner}/{repo}/{ref}/{rest...}
 		const parts = resource.path.split('/').filter(Boolean);
+		consoleObservableLogger.debug(`parseUri(resource=${resource}): parts → ${parts}`);
 		if (parts.length < 3) {
+			consoleObservableLogger.debug(`>>> Entering parseUri(resource=${resource})`);
+			consoleObservableLogger.debug(`<<< Exiting parseUri(resource=${resource})`);
 			throw createFileSystemProviderError('Invalid github-remote-file URI: expected /{owner}/{repo}/{ref}/...', FileSystemProviderErrorCode.FileNotFound);
 		}
 
 		const owner = decodeURIComponent(parts[0]);
+		consoleObservableLogger.debug(`parseUri(resource=${resource}): owner → ${owner}`);
 		const repo = decodeURIComponent(parts[1]);
+		consoleObservableLogger.debug(`parseUri(resource=${resource}): repo → ${repo}`);
 		const ref = decodeURIComponent(parts[2]);
 		const path = parts.slice(3).map(decodeURIComponent).join('/');
 
+		consoleObservableLogger.debug(`parseUri(resource=${resource}): path → ${path}`);
 		return { owner, repo, ref, path };
 	}
 
 	private getCacheKey(owner: string, repo: string, ref: string): string {
+		consoleObservableLogger.debug(`>>> Entering getCacheKey(owner=${owner},repo=${repo},ref=${ref})`);
+		consoleObservableLogger.debug(`<<< Exiting getCacheKey(owner=${owner},repo=${repo},ref=${ref})`);
 		return `${owner}/${repo}/${ref}`;
 	}
 
@@ -139,6 +153,7 @@ export class GitHubFileSystemProvider extends Disposable implements IFileSystemP
 	private async getAuthToken(): Promise<string> {
 		let sessions = await this.authenticationService.getSessions('github', [], { silent: true });
 		if (!sessions || sessions.length === 0) {
+			consoleObservableLogger.debug('>>> Entering getAuthToken()');
 			sessions = await this.authenticationService.getSessions('github', [], { createIfNone: true });
 		}
 		if (!sessions || sessions.length === 0) {
@@ -149,21 +164,27 @@ export class GitHubFileSystemProvider extends Disposable implements IFileSystemP
 
 	private fetchTree(owner: string, repo: string, ref: string): Promise<ITreeCacheEntry> {
 		const cacheKey = this.getCacheKey(owner, repo, ref);
+		consoleObservableLogger.debug(`fetchTree(owner=${owner},repo=${repo},ref=${ref}): cacheKey → ${cacheKey}`);
 
 		// Check positive cache
 		const cached = this.treeCache.get(cacheKey);
+		consoleObservableLogger.debug(`fetchTree(owner=${owner},repo=${repo},ref=${ref}): cached → ${cached}`);
 		if (cached && (Date.now() - cached.fetchedAt) < GitHubFileSystemProvider.CACHE_TTL_MS) {
+			consoleObservableLogger.debug(`>>> Entering fetchTree(owner=${owner},repo=${repo},ref=${ref})`);
+			consoleObservableLogger.debug(`<<< Exiting fetchTree(owner=${owner},repo=${repo},ref=${ref})`);
 			return Promise.resolve(cached);
 		}
 
 		// Check negative cache (recently returned 404)
 		const notFoundAt = this.notFoundCache.get(cacheKey);
+		consoleObservableLogger.debug(`fetchTree(owner=${owner},repo=${repo},ref=${ref}): notFoundAt → ${notFoundAt}`);
 		if (notFoundAt !== undefined && (Date.now() - notFoundAt) < GitHubFileSystemProvider.NOT_FOUND_CACHE_TTL_MS) {
 			return Promise.reject(createFileSystemProviderError(`Tree not found for ${owner}/${repo}@${ref}`, FileSystemProviderErrorCode.FileNotFound));
 		}
 
 		// Deduplicate concurrent requests for the same tree
 		const pending = this.pendingFetches.get(cacheKey);
+		consoleObservableLogger.debug(`fetchTree(owner=${owner},repo=${repo},ref=${ref}): pending → ${pending}`);
 		if (pending) {
 			return pending;
 		}
@@ -172,6 +193,10 @@ export class GitHubFileSystemProvider extends Disposable implements IFileSystemP
 			this.pendingFetches.delete(cacheKey);
 		});
 		this.pendingFetches.set(cacheKey, promise);
+		consoleObservableLogger.debug(`fetchTree(owner=${owner},repo=${repo},ref=${ref}): promise → ${promise}`);
+		consoleObservableLogger.debug(`>>> Entering doFetchTree(owner=${owner},repo=${repo},ref=${ref},cacheKey=${cacheKey})`); const _start = Date.now();
+		consoleObservableLogger.info(`doFetchTree(owner=${owner}, repo=${repo}, ref=${ref}, cacheKey=${cacheKey}): API call took ${Date.now() - _start} ms`);
+		consoleObservableLogger.debug(`<<< Exiting doFetchTree(owner=${owner},repo=${repo},ref=${ref},cacheKey=${cacheKey})`);
 		return promise;
 	}
 
@@ -242,9 +267,13 @@ export class GitHubFileSystemProvider extends Disposable implements IFileSystemP
 	async stat(resource: URI): Promise<IStat> {
 		const { owner, repo, ref, path } = this.parseUri(resource);
 		const tree = await this.fetchTree(owner, repo, ref);
+		consoleObservableLogger.debug(`stat(resource=${resource}): tree → ${tree}`);
 		const entry = tree.entries.get(path);
+		consoleObservableLogger.debug(`stat(resource=${resource}): entry → ${entry}`);
 
 		if (!entry) {
+			consoleObservableLogger.debug(`>>> Entering stat(resource=${resource})`);
+		consoleObservableLogger.debug(`<<< Exiting stat(resource=${resource})`);
 			throw createFileSystemProviderError('File not found', FileSystemProviderErrorCode.FileNotFound);
 		}
 
@@ -259,19 +288,24 @@ export class GitHubFileSystemProvider extends Disposable implements IFileSystemP
 	async readdir(resource: URI): Promise<[string, FileType][]> {
 		const { owner, repo, ref, path } = this.parseUri(resource);
 		const tree = await this.fetchTree(owner, repo, ref);
+		consoleObservableLogger.debug(`readdir(resource=${resource}): tree → ${tree}`);
 
 		const prefix = path ? path + '/' : '';
+		consoleObservableLogger.debug(`readdir(resource=${resource}): prefix → ${prefix}`);
 		const result: [string, FileType][] = [];
 
 		for (const [entryPath, entry] of tree.entries) {
+			consoleObservableLogger.debug(`>>> Entering readdir(resource=${resource})`);
 			if (!entryPath.startsWith(prefix)) {
 				continue;
 			}
 
 			const relativePath = entryPath.slice(prefix.length);
+			consoleObservableLogger.debug(`readdir(resource=${resource}): relativePath → ${relativePath}`);
 			// Only include direct children (no nested paths)
 			if (relativePath && !relativePath.includes('/')) {
 				result.push([relativePath, entry.type]);
+			consoleObservableLogger.debug(`<<< Exiting readdir(resource=${resource})`);
 			}
 		}
 
@@ -281,9 +315,13 @@ export class GitHubFileSystemProvider extends Disposable implements IFileSystemP
 	async readFile(resource: URI): Promise<Uint8Array> {
 		const { owner, repo, ref, path } = this.parseUri(resource);
 		const tree = await this.fetchTree(owner, repo, ref);
+		consoleObservableLogger.debug(`readFile(resource=${resource}): tree → ${tree}`);
 		const entry = tree.entries.get(path);
+		consoleObservableLogger.debug(`readFile(resource=${resource}): entry → ${entry}`);
 
 		if (!entry || entry.type === FileType.Directory) {
+			consoleObservableLogger.debug(`>>> Entering readFile(resource=${resource})`); const _start = Date.now();
+			consoleObservableLogger.debug(`<<< Exiting readFile(resource=${resource})`);
 			throw createFileSystemProviderError('File not found', FileSystemProviderErrorCode.FileNotFound);
 		}
 
@@ -304,55 +342,76 @@ export class GitHubFileSystemProvider extends Disposable implements IFileSystemP
 
 		const data = await asJson<{ content: string; encoding: string }>(response);
 		if (!data) {
+			consoleObservableLogger.debug(`readFile(resource=${resource}): url → ${url}`);
+		consoleObservableLogger.debug(`readFile(resource=${resource}): response → ${response}`);
+		consoleObservableLogger.debug(`readFile(resource=${resource}): data → ${data}`);
 			throw createFileSystemProviderError(`Failed to read file ${path}`, FileSystemProviderErrorCode.Unavailable);
 		}
 
 		if (data.encoding === 'base64') {
 			const binaryString = atob(data.content.replace(/\n/g, ''));
+			consoleObservableLogger.debug(`readFile(resource=${resource}): binaryString → ${binaryString}`);
 			const bytes = new Uint8Array(binaryString.length);
+			consoleObservableLogger.debug(`readFile(resource=${resource}): bytes → ${bytes}`);
 			for (let i = 0; i < binaryString.length; i++) {
 				bytes[i] = binaryString.charCodeAt(i);
 			}
 			return bytes;
 		}
 
+		consoleObservableLogger.info(`readFile(resource=${resource}): API call took ${Date.now() - _start} ms`);
 		return new TextEncoder().encode(data.content);
 	}
 
 	// --- Readonly stubs
 
 	watch(): IDisposable {
+		consoleObservableLogger.debug('>>> Entering watch()');
+		consoleObservableLogger.debug('<<< Exiting watch()');
 		return Disposable.None;
 	}
 
 	async writeFile(_resource: URI, _content: Uint8Array, _opts: IFileWriteOptions): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering writeFile(_resource=${_resource},_content=${_content},_opts=${_opts})`);
+		consoleObservableLogger.debug(`<<< Exiting writeFile(_resource=${_resource},_content=${_content},_opts=${_opts})`);
 		throw createFileSystemProviderError('Operation not supported', FileSystemProviderErrorCode.NoPermissions);
 	}
 
 	async mkdir(_resource: URI): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering mkdir(_resource=${_resource})`);
+		consoleObservableLogger.debug(`<<< Exiting mkdir(_resource=${_resource})`);
 		throw createFileSystemProviderError('Operation not supported', FileSystemProviderErrorCode.NoPermissions);
 	}
 
 	async delete(_resource: URI, _opts: IFileDeleteOptions): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering delete(_resource=${_resource},_opts=${_opts})`);
+		consoleObservableLogger.debug(`<<< Exiting delete(_resource=${_resource},_opts=${_opts})`);
 		throw createFileSystemProviderError('Operation not supported', FileSystemProviderErrorCode.NoPermissions);
 	}
 
 	async rename(_from: URI, _to: URI, _opts: IFileOverwriteOptions): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering rename(_from=${_from},_to=${_to},_opts=${_opts})`);
+		consoleObservableLogger.debug(`<<< Exiting rename(_from=${_from},_to=${_to},_opts=${_opts})`);
 		throw createFileSystemProviderError('Operation not supported', FileSystemProviderErrorCode.NoPermissions);
 	}
 
 	// --- Cache management
 
 	invalidateCache(owner: string, repo: string, ref: string): void {
+		consoleObservableLogger.debug(`>>> Entering invalidateCache(owner=${owner},repo=${repo},ref=${ref})`);
 		const cacheKey = this.getCacheKey(owner, repo, ref);
+		consoleObservableLogger.debug(`invalidateCache(owner=${owner},repo=${repo},ref=${ref}): cacheKey → ${cacheKey}`);
 		this.treeCache.delete(cacheKey);
 		this.notFoundCache.delete(cacheKey);
+		consoleObservableLogger.debug(`<<< Exiting invalidateCache(owner=${owner},repo=${repo},ref=${ref})`);
 	}
 
 	override dispose(): void {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		this.treeCache.clear();
 		this.notFoundCache.clear();
 		this.pendingFetches.clear();
 		super.dispose();
+		consoleObservableLogger.debug('<<< Exiting dispose()');
 	}
 }

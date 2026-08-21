@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -33,17 +34,25 @@ export class MergeEditorOpenContentsFromJSON extends Action2 {
 			icon: Codicon.layoutCentered,
 			f1: true,
 		});
+		consoleObservableLogger.debug('<<< Exiting constructor()');
 	}
 
 	async run(accessor: ServicesAccessor, args?: { data?: MergeEditorContents; resultState?: 'initial' | 'current' }): Promise<void> {
 		const quickInputService = accessor.get(IQuickInputService);
+		consoleObservableLogger.debug(`run(accessor=${accessor},args=${args}): quickInputService → ${quickInputService}`);
 		const clipboardService = accessor.get(IClipboardService);
+		consoleObservableLogger.debug(`run(accessor=${accessor},args=${args}): clipboardService → ${clipboardService}`);
 		const editorService = accessor.get(IEditorService);
+		consoleObservableLogger.debug(`run(accessor=${accessor},args=${args}): editorService → ${editorService}`);
 		const languageService = accessor.get(ILanguageService);
+		consoleObservableLogger.debug(`run(accessor=${accessor},args=${args}): languageService → ${languageService}`);
 		const env = accessor.get(INativeEnvironmentService);
+		consoleObservableLogger.debug(`run(accessor=${accessor},args=${args}): env → ${env}`);
 		const fileService = accessor.get(IFileService);
+		consoleObservableLogger.debug(`run(accessor=${accessor},args=${args}): fileService → ${fileService}`);
 
 		if (!args) {
+			consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor},args=${args})`);
 			args = {};
 		}
 
@@ -54,6 +63,7 @@ export class MergeEditorOpenContentsFromJSON extends Action2 {
 				value: await clipboardService.readText(),
 			});
 			if (result === undefined) {
+				consoleObservableLogger.debug(`run(accessor=${accessor},args=${args}): result → ${result}`);
 				return;
 			}
 			content =
@@ -65,20 +75,30 @@ export class MergeEditorOpenContentsFromJSON extends Action2 {
 		}
 
 		const targetDir = URI.joinPath(env.tmpDir, randomPath());
+		consoleObservableLogger.debug(`run(accessor=${accessor},args=${args}): targetDir → ${targetDir}`);
 
 		const extension = languageService.getExtensions(content.languageId)[0] || '';
+		consoleObservableLogger.debug(`run(accessor=${accessor},args=${args}): extension → ${extension}`);
 
 		const baseUri = URI.joinPath(targetDir, `/base${extension}`);
+		consoleObservableLogger.debug(`run(accessor=${accessor},args=${args}): baseUri → ${baseUri}`);
 		const input1Uri = URI.joinPath(targetDir, `/input1${extension}`);
+		consoleObservableLogger.debug(`run(accessor=${accessor},args=${args}): input1Uri → ${input1Uri}`);
 		const input2Uri = URI.joinPath(targetDir, `/input2${extension}`);
+		consoleObservableLogger.debug(`run(accessor=${accessor},args=${args}): input2Uri → ${input2Uri}`);
 		const resultUri = URI.joinPath(targetDir, `/result${extension}`);
+		consoleObservableLogger.debug(`run(accessor=${accessor},args=${args}): resultUri → ${resultUri}`);
 		const initialResultUri = URI.joinPath(targetDir, `/initialResult${extension}`);
+		consoleObservableLogger.debug(`run(accessor=${accessor},args=${args}): initialResultUri → ${initialResultUri}`);
 
 		async function writeFile(uri: URI, content: string): Promise<void> {
+			consoleObservableLogger.debug(`>>> Entering writeFile(uri=${uri},content=${content})`);
 			await fileService.writeFile(uri, VSBuffer.fromString(content));
+			consoleObservableLogger.debug(`<<< Exiting writeFile(uri=${uri},content=${content})`);
 		}
 
 		const shouldOpenInitial = await promptOpenInitial(quickInputService, args.resultState);
+		consoleObservableLogger.debug(`run(accessor=${accessor},args=${args}): shouldOpenInitial → ${shouldOpenInitial}`);
 
 		await Promise.all([
 			writeFile(baseUri, content.base),
@@ -95,20 +115,25 @@ export class MergeEditorOpenContentsFromJSON extends Action2 {
 			result: { resource: resultUri },
 		};
 		editorService.openEditor(input);
+		consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor})`);
+		consoleObservableLogger.debug(`<<< Exiting run(accessor=${accessor},args=${args})`);
 	}
 }
 
 async function promptOpenInitial(quickInputService: IQuickInputService, resultStateOverride?: 'initial' | 'current') {
+	consoleObservableLogger.debug(`>>> Entering promptOpenInitial(quickInputService=${quickInputService},resultStateOverride=${resultStateOverride})`);
 	if (resultStateOverride) {
 		return resultStateOverride === 'initial';
 	}
 	const result = await quickInputService.pick([{ label: 'result', result: false }, { label: 'initial result', result: true }], { canPickMany: false });
+	consoleObservableLogger.debug(`promptOpenInitial(quickInputService=${quickInputService},resultStateOverride=${resultStateOverride}): result → ${result}`);
 	return result?.result;
 }
 
 abstract class MergeEditorAction extends Action2 {
 	constructor(desc: Readonly<IAction2Options>) {
 		super(desc);
+		consoleObservableLogger.debug(`>>> Entering constructor(desc=${desc})`);
 	}
 
 	run(accessor: ServicesAccessor): void {
@@ -119,6 +144,7 @@ abstract class MergeEditorAction extends Action2 {
 				return;
 			}
 			this.runWithViewModel(vm, accessor);
+			consoleObservableLogger.debug(`run(accessor=${accessor}): vm → ${vm}`);
 		}
 	}
 
@@ -137,8 +163,10 @@ export class OpenSelectionInTemporaryMergeEditor extends MergeEditorAction {
 	}
 
 	override async runWithViewModel(viewModel: MergeEditorViewModel, accessor: ServicesAccessor) {
+		consoleObservableLogger.debug(`>>> Entering runWithViewModel(viewModel=${viewModel},accessor=${accessor})`);
 		const rangesInBase = viewModel.selectionInBase.get()?.rangesInBase;
 		if (!rangesInBase || rangesInBase.length === 0) {
+			consoleObservableLogger.debug(`runWithViewModel(viewModel=${viewModel},accessor=${accessor}): rangesInBase → ${rangesInBase}`);
 			return;
 		}
 
@@ -183,5 +211,6 @@ export class OpenSelectionInTemporaryMergeEditor extends MergeEditorAction {
 				languageId: viewModel.resultCodeEditorView.editor.getModel()!.getLanguageId()
 			}
 		});
+		consoleObservableLogger.debug(`<<< Exiting runWithViewModel(viewModel=${viewModel},accessor=${accessor})`);
 	}
 }

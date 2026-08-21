@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -40,7 +41,9 @@ export type StoredMcpIcons = Dto<IIcon>[];
 function validateIcon(icon: MCP.Icon, launch: McpServerLaunch, logger: ILogger): URI | undefined {
 	const mimeType = icon.mimeType?.toLowerCase() || getMediaMime(icon.src);
 	if (!mimeType || !mcpAllowableContentTypes.includes(mimeType)) {
+		consoleObservableLogger.debug(`>>> Entering validateIcon(icon=${icon},launch=${launch},logger=${logger})`);
 		logger.debug(`Ignoring icon with unsupported mime type: ${icon.src} (${mimeType}), allowed: ${mcpAllowableContentTypes.join(', ')}`);
+		consoleObservableLogger.debug(`<<< Exiting validateIcon(icon=${icon},launch=${launch},logger=${logger})`);
 		return;
 	}
 
@@ -80,8 +83,10 @@ function validateIcon(icon: MCP.Icon, launch: McpServerLaunch, logger: ILogger):
 export function parseAndValidateMcpIcon(icons: MCP.Icons, launch: McpServerLaunch, logger: ILogger): ParsedMcpIcons {
 	const result: ParsedMcpIcons = [];
 	for (const icon of icons.icons || []) {
+		consoleObservableLogger.debug(`>>> Entering parseAndValidateMcpIcon(icons=${icons},launch=${launch},logger=${logger})`);
 		const uri = validateIcon(icon, launch, logger);
 		if (!uri) {
+			consoleObservableLogger.debug(`parseAndValidateMcpIcon(icons=${icons},launch=${launch},logger=${logger}): uri → ${uri}`);
 			continue;
 		}
 
@@ -92,6 +97,7 @@ export function parseAndValidateMcpIcon(icons: MCP.Icons, launch: McpServerLaunc
 			theme: icon.theme === 'light' ? IconTheme.Light : icon.theme === 'dark' ? IconTheme.Dark : IconTheme.Any,
 			sizes: sizesArr.map(size => {
 				const [widthStr, heightStr] = size.toLowerCase().split('x');
+				consoleObservableLogger.debug(`parseAndValidateMcpIcon(icons=${icons},launch=${launch},logger=${logger}): sizesArr → ${sizesArr}`);
 				return { width: Number(widthStr) || 0, height: Number(heightStr) || 0 };
 			}).sort((a, b) => a.width - b.width)
 		});
@@ -104,10 +110,14 @@ export function parseAndValidateMcpIcon(icons: MCP.Icons, launch: McpServerLaunc
 
 export class McpIcons implements IMcpIcons {
 	public static fromStored(icons: StoredMcpIcons | undefined) {
+		consoleObservableLogger.debug(`>>> Entering fromStored(icons=${icons})`);
+		consoleObservableLogger.debug(`<<< Exiting fromStored(icons=${icons})`);
 		return McpIcons.fromParsed(icons?.map(i => ({ src: URI.revive(i.src), theme: i.theme, sizes: i.sizes })));
 	}
 
 	public static fromParsed(icons: ParsedMcpIcons | undefined) {
+		consoleObservableLogger.debug(`>>> Entering fromParsed(icons=${icons})`);
+		consoleObservableLogger.debug(`<<< Exiting fromParsed(icons=${icons})`);
 		return new McpIcons(icons || []);
 	}
 
@@ -115,11 +125,15 @@ export class McpIcons implements IMcpIcons {
 
 	getUrl(size: number): { dark: URI; light?: URI } | undefined {
 		const dark = this.getSizeWithTheme(size, IconTheme.Dark);
+		consoleObservableLogger.debug(`getUrl(size=${size}): dark → ${dark}`);
 		if (dark?.theme === IconTheme.Any) {
+			consoleObservableLogger.debug(`>>> Entering getUrl(size=${size})`);
+			consoleObservableLogger.debug(`<<< Exiting getUrl(size=${size})`);
 			return { dark: dark.src };
 		}
 
 		const light = this.getSizeWithTheme(size, IconTheme.Light);
+		consoleObservableLogger.debug(`getUrl(size=${size}): light → ${light}`);
 		if (!light && !dark) {
 			return undefined;
 		}
@@ -131,13 +145,16 @@ export class McpIcons implements IMcpIcons {
 		let bestOfAnySize: IIcon | undefined;
 
 		for (const icon of this._icons) {
+			consoleObservableLogger.debug(`>>> Entering getSizeWithTheme(size=${size},theme=${theme})`);
 			if (icon.theme === theme || icon.theme === IconTheme.Any || icon.theme === undefined) { // undefined check for back compat
 				bestOfAnySize = icon;
 
 				const matchingSize = icon.sizes.find(s => s.width >= size);
+				consoleObservableLogger.debug(`getSizeWithTheme(size=${size},theme=${theme}): matchingSize → ${matchingSize}`);
 				if (matchingSize) {
 					return { ...icon, sizes: [matchingSize] };
 				}
+			consoleObservableLogger.debug(`<<< Exiting getSizeWithTheme(size=${size},theme=${theme})`);
 			}
 		}
 		return bestOfAnySize;

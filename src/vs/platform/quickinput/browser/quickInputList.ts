@@ -9,6 +9,7 @@ import { StandardKeyboardEvent } from '../../../base/browser/keyboardEvent.js';
 import { ToolBar } from '../../../base/browser/ui/toolbar/toolbar.js';
 import { AriaRole } from '../../../base/browser/ui/aria/aria.js';
 import type { IHoverWidget, IManagedHoverTooltipMarkdownString } from '../../../base/browser/ui/hover/hover.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { IHoverDelegate } from '../../../base/browser/ui/hover/hoverDelegate.js';
 import { HoverPosition } from '../../../base/browser/ui/hover/hoverWidget.js';
 import { IIconLabelValueOptions, IconLabel } from '../../../base/browser/ui/iconLabel/iconLabel.js';
@@ -92,6 +93,7 @@ class BaseQuickPickItemElement implements IQuickPickElement {
 		readonly hasCheckbox: boolean,
 		mainItem: QuickPickItem
 	) {
+		consoleObservableLogger.debug(`>>> Entering constructor(index=${index},hasCheckbox=${hasCheckbox},mainItem=${mainItem})`);
 		this._init = new Lazy(() => {
 			const saneLabel = mainItem.label ?? '';
 			const saneSortLabel = parseLabelWithIcons(saneLabel).text.trim();
@@ -109,17 +111,24 @@ class BaseQuickPickItemElement implements IQuickPickElement {
 		});
 		this._saneDescription = mainItem.description;
 		this._saneTooltip = mainItem.tooltip;
+		consoleObservableLogger.debug(`constructor(index=${index},hasCheckbox=${hasCheckbox},mainItem=${mainItem}): this._saneTooltip → ${this._saneTooltip}`);
 	}
 
 	// #region Lazy Getters
 
 	get saneLabel() {
+		consoleObservableLogger.debug('>>> Entering saneLabel()');
+		consoleObservableLogger.debug('<<< Exiting saneLabel()');
 		return this._init.value.saneLabel;
 	}
 	get saneSortLabel() {
+		consoleObservableLogger.debug('>>> Entering saneSortLabel()');
+		consoleObservableLogger.debug('<<< Exiting saneSortLabel()');
 		return this._init.value.saneSortLabel;
 	}
 	get saneAriaLabel() {
+		consoleObservableLogger.debug('>>> Entering saneAriaLabel()');
+		consoleObservableLogger.debug('<<< Exiting saneAriaLabel()');
 		return this._init.value.saneAriaLabel;
 	}
 
@@ -129,6 +138,8 @@ class BaseQuickPickItemElement implements IQuickPickElement {
 
 	private _element?: HTMLElement;
 	get element() {
+		consoleObservableLogger.debug('>>> Entering element()');
+		consoleObservableLogger.debug(`element(value=${value}): this._element → ${this._element}`);
 		return this._element;
 	}
 	set element(value: HTMLElement | undefined) {
@@ -137,6 +148,8 @@ class BaseQuickPickItemElement implements IQuickPickElement {
 
 	private _hidden = false;
 	get hidden() {
+		consoleObservableLogger.debug('>>> Entering hidden()');
+		consoleObservableLogger.debug(`hidden(value=${value}): this._hidden → ${this._hidden}`);
 		return this._hidden;
 	}
 	set hidden(value: boolean) {
@@ -145,6 +158,8 @@ class BaseQuickPickItemElement implements IQuickPickElement {
 
 	private _saneDescription?: string;
 	get saneDescription() {
+		consoleObservableLogger.debug('>>> Entering saneDescription()');
+		consoleObservableLogger.debug(`saneDescription(value=${value}): this._saneDescription → ${this._saneDescription}`);
 		return this._saneDescription;
 	}
 	set saneDescription(value: string | undefined) {
@@ -153,6 +168,8 @@ class BaseQuickPickItemElement implements IQuickPickElement {
 
 	protected _saneDetail?: string;
 	get saneDetail() {
+		consoleObservableLogger.debug('>>> Entering saneDetail()');
+		consoleObservableLogger.debug(`saneDetail(value=${value}): this._saneDetail → ${this._saneDetail}`);
 		return this._saneDetail;
 	}
 	set saneDetail(value: string | undefined) {
@@ -161,6 +178,8 @@ class BaseQuickPickItemElement implements IQuickPickElement {
 
 	private _saneTooltip?: string | IMarkdownString | HTMLElement;
 	get saneTooltip() {
+		consoleObservableLogger.debug('>>> Entering saneTooltip()');
+		consoleObservableLogger.debug(`saneTooltip(value=${value}): this._saneTooltip → ${this._saneTooltip}`);
 		return this._saneTooltip;
 	}
 	set saneTooltip(value: string | IMarkdownString | HTMLElement | undefined) {
@@ -169,6 +188,8 @@ class BaseQuickPickItemElement implements IQuickPickElement {
 
 	protected _labelHighlights?: IMatch[];
 	get labelHighlights() {
+		consoleObservableLogger.debug('>>> Entering labelHighlights()');
+		consoleObservableLogger.debug(`labelHighlights(value=${value}): this._labelHighlights → ${this._labelHighlights}`);
 		return this._labelHighlights;
 	}
 	set labelHighlights(value: IMatch[] | undefined) {
@@ -177,6 +198,8 @@ class BaseQuickPickItemElement implements IQuickPickElement {
 
 	protected _descriptionHighlights?: IMatch[];
 	get descriptionHighlights() {
+		consoleObservableLogger.debug('>>> Entering descriptionHighlights()');
+		consoleObservableLogger.debug(`descriptionHighlights(value=${value}): this._descriptionHighlights → ${this._descriptionHighlights}`);
 		return this._descriptionHighlights;
 	}
 	set descriptionHighlights(value: IMatch[] | undefined) {
@@ -185,6 +208,8 @@ class BaseQuickPickItemElement implements IQuickPickElement {
 
 	protected _detailHighlights?: IMatch[];
 	get detailHighlights() {
+		consoleObservableLogger.debug('>>> Entering detailHighlights()');
+		consoleObservableLogger.debug('<<< Exiting detailHighlights()');
 		return this._detailHighlights;
 	}
 	set detailHighlights(value: IMatch[] | undefined) {
@@ -205,18 +230,24 @@ class QuickPickItemElement extends BaseQuickPickItemElement {
 		private _separator: IQuickPickSeparator | undefined,
 	) {
 		super(index, hasCheckbox, item);
+		consoleObservableLogger.debug(`>>> Entering constructor(index=${index},childIndex=${childIndex},hasCheckbox=${hasCheckbox},fireButtonTriggered=${fireButtonTriggered},_onChecked=${_onChecked},item=${item},_separator=${_separator})`);
 
 		this.onChecked = hasCheckbox
 			? Event.map(Event.filter<{ element: IQuickPickElement; checked: boolean }>(this._onChecked.event, e => e.element === this), e => e.checked)
 			: Event.None;
 
+		consoleObservableLogger.debug(`constructor(index=${index},childIndex=${childIndex},hasCheckbox=${hasCheckbox},fireButtonTriggered=${fireButtonTriggered},_onChecked=${_onChecked},item=${item},_separator=${_separator}): this.onChecked → ${this.onChecked}`);
 		this._saneDetail = item.detail;
 		this._labelHighlights = item.highlights?.label;
+		consoleObservableLogger.debug(`constructor(index=${index},childIndex=${childIndex},hasCheckbox=${hasCheckbox},fireButtonTriggered=${fireButtonTriggered},_onChecked=${_onChecked},item=${item},_separator=${_separator}): this._saneDetail → ${this._saneDetail}`);
 		this._descriptionHighlights = item.highlights?.description;
 		this._detailHighlights = item.highlights?.detail;
+		consoleObservableLogger.debug(`constructor(index=${index},childIndex=${childIndex},hasCheckbox=${hasCheckbox},fireButtonTriggered=${fireButtonTriggered},_onChecked=${_onChecked},item=${item},_separator=${_separator}): this._detailHighlights → ${this._detailHighlights}`);
 	}
 
 	get separator() {
+		consoleObservableLogger.debug('>>> Entering separator()');
+		consoleObservableLogger.debug(`separator(value=${value}): this._separator → ${this._separator}`);
 		return this._separator;
 	}
 	set separator(value: IQuickPickSeparator | undefined) {
@@ -225,6 +256,8 @@ class QuickPickItemElement extends BaseQuickPickItemElement {
 
 	private _checked = false;
 	get checked() {
+		consoleObservableLogger.debug('>>> Entering checked()');
+		consoleObservableLogger.debug(`checked(value=${value}): this._checked → ${this._checked}`);
 		return this._checked;
 	}
 	set checked(value: boolean) {
@@ -235,6 +268,8 @@ class QuickPickItemElement extends BaseQuickPickItemElement {
 	}
 
 	get checkboxDisabled() {
+		consoleObservableLogger.debug('>>> Entering checkboxDisabled()');
+		consoleObservableLogger.debug('<<< Exiting checkboxDisabled()');
 		return !!this.item.disabled;
 	}
 }
@@ -269,6 +304,7 @@ class QuickPickSeparatorElement extends BaseQuickPickItemElement {
 		readonly separator: IQuickPickSeparator,
 	) {
 		super(index, false, separator);
+		consoleObservableLogger.debug(`>>> Entering constructor(index=${index},fireSeparatorButtonTriggered=${fireSeparatorButtonTriggered},separator=${separator})`);
 	}
 }
 
@@ -276,6 +312,8 @@ class QuickInputItemDelegate implements IListVirtualDelegate<IQuickPickElement> 
 	getHeight(element: IQuickPickElement): number {
 
 		if (element instanceof QuickPickSeparatorElement) {
+			consoleObservableLogger.debug(`>>> Entering getHeight(element=${element})`);
+		consoleObservableLogger.debug(`<<< Exiting getHeight(element=${element})`);
 			return 30;
 		}
 		return element.saneDetail ? 44 : 22;
@@ -283,6 +321,8 @@ class QuickInputItemDelegate implements IListVirtualDelegate<IQuickPickElement> 
 
 	getTemplateId(element: IQuickPickElement): string {
 		if (element instanceof QuickPickItemElement) {
+			consoleObservableLogger.debug(`>>> Entering getTemplateId(element=${element})`);
+			consoleObservableLogger.debug(`<<< Exiting getTemplateId(element=${element})`);
 			return QuickPickItemElementRenderer.ID;
 		} else {
 			return QuickPickSeparatorElementRenderer.ID;
@@ -293,6 +333,10 @@ class QuickInputItemDelegate implements IListVirtualDelegate<IQuickPickElement> 
 class QuickInputAccessibilityProvider implements IListAccessibilityProvider<IQuickPickElement> {
 
 	getWidgetAriaLabel(): string {
+		consoleObservableLogger.debug('>>> Entering getWidgetAriaLabel()');
+		consoleObservableLogger.debug(`>>> Entering getAriaLabel(element=${element})`);
+		consoleObservableLogger.debug(`<<< Exiting getAriaLabel(element=${element})`);
+		consoleObservableLogger.debug('<<< Exiting getWidgetAriaLabel()');
 		return localize('quickInput', "Quick Input");
 	}
 
@@ -303,6 +347,10 @@ class QuickInputAccessibilityProvider implements IListAccessibilityProvider<IQui
 	}
 
 	getWidgetRole(): AriaRole {
+		consoleObservableLogger.debug('>>> Entering getWidgetRole()');
+		consoleObservableLogger.debug(`>>> Entering getRole(element=${element})`);
+		consoleObservableLogger.debug(`<<< Exiting getRole(element=${element})`);
+		consoleObservableLogger.debug('<<< Exiting getWidgetRole()');
 		return 'listbox';
 	}
 
@@ -312,6 +360,8 @@ class QuickInputAccessibilityProvider implements IListAccessibilityProvider<IQui
 
 	isChecked(element: IQuickPickElement): IValueWithChangeEvent<boolean> | undefined {
 		if (!element.hasCheckbox || !(element instanceof QuickPickItemElement)) {
+			consoleObservableLogger.debug(`>>> Entering isChecked(element=${element})`);
+		consoleObservableLogger.debug(`<<< Exiting isChecked(element=${element})`);
 			return undefined;
 		}
 
@@ -341,6 +391,7 @@ abstract class BaseQuickInputListRenderer<T extends IQuickPickElement> extends D
 		private readonly contextMenuService: IContextMenuService
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(hoverDelegate=${hoverDelegate},toggleStyles=${toggleStyles},contextMenuService=${contextMenuService})`);
 	}
 
 	// TODO: only do the common stuff here and have a subclass handle their specific stuff
@@ -352,21 +403,28 @@ abstract class BaseQuickInputListRenderer<T extends IQuickPickElement> extends D
 
 		// Checkbox
 		const label = dom.append(data.entry, $('label.quick-input-list-label'));
+		consoleObservableLogger.debug(`renderTemplate(container=${container}): label → ${label}`);
 		data.outerLabel = label;
 		data.checkbox = data.toDisposeTemplate.add(new MutableDisposable());
+		consoleObservableLogger.debug(`renderTemplate(container=${container}): data.outerLabel → ${data.outerLabel}`);
 		data.toDisposeTemplate.add(dom.addStandardDisposableListener(label, dom.EventType.CLICK, e => {
+			consoleObservableLogger.debug(`>>> Entering renderTemplate(container=${container})`);
 			// `label` elements with role=checkboxes don't automatically toggle them like normal <checkbox> elements
 			if (data.checkbox.value && !e.defaultPrevented && data.checkbox.value.enabled) {
 				const checked = !data.checkbox.value.checked;
 				data.checkbox.value.checked = checked;
 				(data.element as QuickPickItemElement).checked = checked;
+			consoleObservableLogger.debug(`<<< Exiting renderTemplate(container=${container})`);
 			}
 		}));
 
 		// Rows
 		const rows = dom.append(label, $('.quick-input-list-rows'));
+		consoleObservableLogger.debug(`renderTemplate(container=${container}): rows → ${rows}`);
 		const row1 = dom.append(rows, $('.quick-input-list-row'));
+		consoleObservableLogger.debug(`renderTemplate(container=${container}): row1 → ${row1}`);
 		const row2 = dom.append(rows, $('.quick-input-list-row'));
+		consoleObservableLogger.debug(`renderTemplate(container=${container}): row2 → ${row2}`);
 
 		// Label
 		data.label = new IconLabel(row1, { supportHighlights: true, supportDescriptionHighlights: true, supportIcons: true, hoverDelegate: this.hoverDelegate });
@@ -375,11 +433,13 @@ abstract class BaseQuickInputListRenderer<T extends IQuickPickElement> extends D
 
 		// Keybinding
 		const keybindingContainer = dom.append(row1, $('.quick-input-list-entry-keybinding'));
+		consoleObservableLogger.debug(`renderTemplate(container=${container}): keybindingContainer → ${keybindingContainer}`);
 		data.keybinding = new KeybindingLabel(keybindingContainer, OS);
 		data.toDisposeTemplate.add(data.keybinding);
 
 		// Detail
 		const detailContainer = dom.append(row2, $('.quick-input-list-label-meta'));
+		consoleObservableLogger.debug(`renderTemplate(container=${container}): detailContainer → ${detailContainer}`);
 		data.detail = new IconLabel(detailContainer, { supportHighlights: true, supportIcons: true, hoverDelegate: this.hoverDelegate });
 		data.toDisposeTemplate.add(data.detail);
 
@@ -400,16 +460,20 @@ abstract class BaseQuickInputListRenderer<T extends IQuickPickElement> extends D
 	}
 
 	disposeTemplate(data: IQuickInputItemTemplateData): void {
+		consoleObservableLogger.debug(`>>> Entering disposeTemplate(data=${data})`);
 		data.toDisposeElement.dispose();
 		data.toDisposeTemplate.dispose();
+		consoleObservableLogger.debug(`<<< Exiting disposeTemplate(data=${data})`);
 	}
 
 	disposeElement(_element: ITreeNode<IQuickPickElement, void>, _index: number, data: IQuickInputItemTemplateData): void {
 		if (dom.isAncestorOfActiveElement(data.entry)) {
+			consoleObservableLogger.debug(`>>> Entering disposeElement(_element=${_element},_index=${_index},data=${data})`);
 			this._onDidDisposeFocusedElement.fire();
 		}
 		data.toDisposeElement.clear();
 		data.toolBar.setActions([]);
+		consoleObservableLogger.debug(`<<< Exiting disposeElement(_element=${_element},_index=${_index},data=${data})`);
 	}
 
 	// TODO: only do the common stuff here and have a subclass handle their specific stuff
@@ -429,13 +493,17 @@ class QuickPickItemElementRenderer extends BaseQuickInputListRenderer<QuickPickI
 		@IThemeService private readonly themeService: IThemeService,
 	) {
 		super(hoverDelegate, toggleStyles, contextMenuService);
+		consoleObservableLogger.debug(`>>> Entering constructor(hoverDelegate=${hoverDelegate},toggleStyles=${toggleStyles},contextMenuService=${contextMenuService},themeService=${themeService})`);
 	}
 
 	get templateId() {
+		consoleObservableLogger.debug('>>> Entering templateId()');
+		consoleObservableLogger.debug('<<< Exiting templateId()');
 		return QuickPickItemElementRenderer.ID;
 	}
 
 	private ensureCheckbox(element: QuickPickItemElement, data: IQuickInputItemTemplateData) {
+		consoleObservableLogger.debug(`>>> Entering ensureCheckbox(element=${element},data=${data})`);
 		if (!element.hasCheckbox) {
 			data.checkbox.value?.domNode.remove();
 			data.checkbox.clear();
@@ -443,6 +511,7 @@ class QuickPickItemElementRenderer extends BaseQuickInputListRenderer<QuickPickI
 		}
 
 		let checkbox = data.checkbox.value;
+		consoleObservableLogger.debug(`ensureCheckbox(element=${element},data=${data}): checkbox → ${checkbox}`);
 		if (!checkbox) {
 			checkbox = new Checkbox(element.saneLabel, element.checked, { ...defaultCheckboxStyles, size: 15 });
 			data.checkbox.value = checkbox;
@@ -461,13 +530,17 @@ class QuickPickItemElementRenderer extends BaseQuickInputListRenderer<QuickPickI
 		}
 
 		checkbox.checked = element.checked;
+		consoleObservableLogger.debug(`ensureCheckbox(element=${element},data=${data}): checkbox.checked → ${checkbox.checked}`);
 		data.toDisposeElement.add(element.onChecked(checked => checkbox.checked = checked));
 		data.toDisposeElement.add(checkbox.onChange(() => element.checked = checkbox.checked));
+		consoleObservableLogger.debug(`<<< Exiting ensureCheckbox(element=${element},data=${data})`);
 	}
 
 	renderElement(node: ITreeNode<QuickPickItemElement, void>, index: number, data: IQuickInputItemTemplateData): void {
 		const element = node.element;
 		data.element = element;
+		consoleObservableLogger.debug(`renderElement(node=${node},index=${index},data=${data}): data.element → ${data.element}`);
+		consoleObservableLogger.debug(`renderElement(node=${node},index=${index},data=${data}): element.element → ${element.element}`);
 		element.element = data.entry ?? undefined;
 		const mainItem: IQuickPickItem = element.item;
 
@@ -479,9 +552,13 @@ class QuickPickItemElementRenderer extends BaseQuickInputListRenderer<QuickPickI
 
 		// Icon
 		if (mainItem.iconPath) {
+			consoleObservableLogger.debug(`>>> Entering renderElement(node=${node},index=${index},data=${data})`);
 			const icon = isDark(this.themeService.getColorTheme().type) ? mainItem.iconPath.dark : (mainItem.iconPath.light ?? mainItem.iconPath.dark);
 			const iconUrl = URI.revive(icon);
+			consoleObservableLogger.debug(`renderElement(node=${node},index=${index},data=${data}): icon → ${icon}`);
+			consoleObservableLogger.debug(`renderElement(node=${node},index=${index},data=${data}): iconUrl → ${iconUrl}`);
 			data.icon.className = 'quick-input-list-icon';
+			consoleObservableLogger.debug(`<<< Exiting renderElement(node=${node},index=${index},data=${data})`);
 			data.icon.style.backgroundImage = cssJs.asCSSUrl(iconUrl);
 		} else {
 			data.icon.style.backgroundImage = '';
@@ -511,6 +588,9 @@ class QuickPickItemElementRenderer extends BaseQuickInputListRenderer<QuickPickI
 			labelEscapeNewLines: true
 		};
 		options.extraClasses = mainItem.iconClasses;
+		consoleObservableLogger.debug(`renderElement(node=${node},index=${index},data=${data}): options.extraClasses → ${options.extraClasses}`);
+		consoleObservableLogger.debug(`renderElement(node=${node},index=${index},data=${data}): options.italic → ${options.italic}`);
+		consoleObservableLogger.debug(`renderElement(node=${node},index=${index},data=${data}): options.strikethrough → ${options.strikethrough}`);
 		options.italic = mainItem.italic;
 		options.strikethrough = mainItem.strikethrough;
 		data.entry.classList.remove('quick-input-list-separator-as-item');
@@ -569,21 +649,30 @@ class QuickPickItemElementRenderer extends BaseQuickInputListRenderer<QuickPickI
 	}
 
 	override disposeElement(element: ITreeNode<QuickPickItemElement, void>, _index: number, data: IQuickInputItemTemplateData): void {
+		consoleObservableLogger.debug(`>>> Entering disposeElement(element=${element},_index=${_index},data=${data})`);
 		this.removeItemWithSeparator(element.element);
 		super.disposeElement(element, _index, data);
+		consoleObservableLogger.debug(`<<< Exiting disposeElement(element=${element},_index=${_index},data=${data})`);
 	}
 
 	isItemWithSeparatorVisible(item: QuickPickItemElement): boolean {
+		consoleObservableLogger.debug(`>>> Entering isItemWithSeparatorVisible(item=${item})`);
+		consoleObservableLogger.debug(`<<< Exiting isItemWithSeparatorVisible(item=${item})`);
 		return this._itemsWithSeparatorsFrequency.has(item);
 	}
 
 	private addItemWithSeparator(item: QuickPickItemElement): void {
+		consoleObservableLogger.debug(`>>> Entering addItemWithSeparator(item=${item})`);
 		this._itemsWithSeparatorsFrequency.set(item, (this._itemsWithSeparatorsFrequency.get(item) || 0) + 1);
+		consoleObservableLogger.debug(`<<< Exiting addItemWithSeparator(item=${item})`);
 	}
 
 	private removeItemWithSeparator(item: QuickPickItemElement): void {
 		const frequency = this._itemsWithSeparatorsFrequency.get(item) || 0;
+		consoleObservableLogger.debug(`removeItemWithSeparator(item=${item}): frequency → ${frequency}`);
 		if (frequency > 1) {
+			consoleObservableLogger.debug(`>>> Entering removeItemWithSeparator(item=${item})`);
+			consoleObservableLogger.debug(`<<< Exiting removeItemWithSeparator(item=${item})`);
 			this._itemsWithSeparatorsFrequency.set(item, frequency - 1);
 		} else {
 			this._itemsWithSeparatorsFrequency.delete(item);
@@ -615,6 +704,8 @@ class QuickPickSeparatorElementRenderer extends BaseQuickInputListRenderer<Quick
 	}
 
 	isSeparatorVisible(separator: QuickPickSeparatorElement): boolean {
+		consoleObservableLogger.debug(`>>> Entering isSeparatorVisible(separator=${separator})`);
+		consoleObservableLogger.debug(`<<< Exiting isSeparatorVisible(separator=${separator})`);
 		return this._visibleSeparatorsFrequency.has(separator);
 	}
 
@@ -686,12 +777,17 @@ class QuickPickSeparatorElementRenderer extends BaseQuickInputListRenderer<Quick
 	}
 
 	private addSeparator(separator: QuickPickSeparatorElement): void {
+		consoleObservableLogger.debug(`>>> Entering addSeparator(separator=${separator})`);
 		this._visibleSeparatorsFrequency.set(separator, (this._visibleSeparatorsFrequency.get(separator) || 0) + 1);
+		consoleObservableLogger.debug(`<<< Exiting addSeparator(separator=${separator})`);
 	}
 
 	private removeSeparator(separator: QuickPickSeparatorElement): void {
 		const frequency = this._visibleSeparatorsFrequency.get(separator) || 0;
+		consoleObservableLogger.debug(`removeSeparator(separator=${separator}): frequency → ${frequency}`);
 		if (frequency > 1) {
+			consoleObservableLogger.debug(`>>> Entering removeSeparator(separator=${separator})`);
+			consoleObservableLogger.debug(`<<< Exiting removeSeparator(separator=${separator})`);
 			this._visibleSeparatorsFrequency.set(separator, frequency - 1);
 		} else {
 			this._visibleSeparatorsFrequency.delete(separator);
@@ -774,6 +870,8 @@ export class QuickInputList extends Disposable {
 			{
 				filter: {
 					filter(element) {
+						consoleObservableLogger.debug(`>>> Entering filter(element=${element})`);
+						consoleObservableLogger.debug(`<<< Exiting filter(element=${element})`);
 						return element.hidden
 							? TreeVisibility.Hidden
 							: element instanceof QuickPickSeparatorElement
@@ -812,6 +910,8 @@ export class QuickInputList extends Disposable {
 
 	@memoize
 	get onDidChangeFocus() {
+		consoleObservableLogger.debug('>>> Entering onDidChangeFocus()');
+		consoleObservableLogger.debug('<<< Exiting onDidChangeFocus()');
 		return Event.map(
 			this._tree.onDidChangeFocus,
 			e => e.elements.filter((e): e is QuickPickItemElement => e instanceof QuickPickItemElement).map(e => e.item),
@@ -821,6 +921,8 @@ export class QuickInputList extends Disposable {
 
 	@memoize
 	get onDidChangeSelection() {
+		consoleObservableLogger.debug('>>> Entering onDidChangeSelection()');
+		consoleObservableLogger.debug('<<< Exiting onDidChangeSelection()');
 		return Event.map(
 			this._tree.onDidChangeSelection,
 			e => ({
@@ -832,6 +934,8 @@ export class QuickInputList extends Disposable {
 	}
 
 	get displayed() {
+		consoleObservableLogger.debug('>>> Entering displayed()');
+		consoleObservableLogger.debug('<<< Exiting displayed()');
 		return this._container.style.display !== 'none';
 	}
 
@@ -840,6 +944,8 @@ export class QuickInputList extends Disposable {
 	}
 
 	get scrollTop() {
+		consoleObservableLogger.debug('>>> Entering scrollTop()');
+		consoleObservableLogger.debug('<<< Exiting scrollTop()');
 		return this._tree.scrollTop;
 	}
 
@@ -848,6 +954,8 @@ export class QuickInputList extends Disposable {
 	}
 
 	get ariaLabel() {
+		consoleObservableLogger.debug('>>> Entering ariaLabel()');
+		consoleObservableLogger.debug('<<< Exiting ariaLabel()');
 		return this._tree.ariaLabel;
 	}
 
@@ -856,11 +964,15 @@ export class QuickInputList extends Disposable {
 	}
 
 	set enabled(value: boolean) {
+		consoleObservableLogger.debug(`>>> Entering enabled(value=${value})`);
 		this._tree.getHTMLElement().style.pointerEvents = value ? '' : 'none';
+		consoleObservableLogger.debug(`<<< Exiting enabled(value=${value})`);
 	}
 
 	private _matchOnDescription = false;
 	get matchOnDescription() {
+		consoleObservableLogger.debug('>>> Entering matchOnDescription()');
+		consoleObservableLogger.debug(`matchOnDescription(value=${value}): this._matchOnDescription → ${this._matchOnDescription}`);
 		return this._matchOnDescription;
 	}
 	set matchOnDescription(value: boolean) {
@@ -869,6 +981,8 @@ export class QuickInputList extends Disposable {
 
 	private _matchOnDetail = false;
 	get matchOnDetail() {
+		consoleObservableLogger.debug('>>> Entering matchOnDetail()');
+		consoleObservableLogger.debug(`matchOnDetail(value=${value}): this._matchOnDetail → ${this._matchOnDetail}`);
 		return this._matchOnDetail;
 	}
 	set matchOnDetail(value: boolean) {
@@ -877,6 +991,8 @@ export class QuickInputList extends Disposable {
 
 	private _matchOnLabel = true;
 	get matchOnLabel() {
+		consoleObservableLogger.debug('>>> Entering matchOnLabel()');
+		consoleObservableLogger.debug(`matchOnLabel(value=${value}): this._matchOnLabel → ${this._matchOnLabel}`);
 		return this._matchOnLabel;
 	}
 	set matchOnLabel(value: boolean) {
@@ -885,6 +1001,8 @@ export class QuickInputList extends Disposable {
 
 	private _matchOnLabelMode: 'fuzzy' | 'contiguous' = 'fuzzy';
 	get matchOnLabelMode() {
+		consoleObservableLogger.debug('>>> Entering matchOnLabelMode()');
+		consoleObservableLogger.debug(`matchOnLabelMode(value=${value}): this._matchOnLabelMode → ${this._matchOnLabelMode}`);
 		return this._matchOnLabelMode;
 	}
 	set matchOnLabelMode(value: 'fuzzy' | 'contiguous') {
@@ -893,6 +1011,8 @@ export class QuickInputList extends Disposable {
 
 	private _matchOnMeta = true;
 	get matchOnMeta() {
+		consoleObservableLogger.debug('>>> Entering matchOnMeta()');
+		consoleObservableLogger.debug(`matchOnMeta(value=${value}): this._matchOnMeta → ${this._matchOnMeta}`);
 		return this._matchOnMeta;
 	}
 	set matchOnMeta(value: boolean) {
@@ -901,6 +1021,8 @@ export class QuickInputList extends Disposable {
 
 	private _sortByLabel = true;
 	get sortByLabel() {
+		consoleObservableLogger.debug('>>> Entering sortByLabel()');
+		consoleObservableLogger.debug(`sortByLabel(value=${value}): this._sortByLabel → ${this._sortByLabel}`);
 		return this._sortByLabel;
 	}
 	set sortByLabel(value: boolean) {
@@ -909,6 +1031,8 @@ export class QuickInputList extends Disposable {
 
 	private _shouldLoop = true;
 	get shouldLoop() {
+		consoleObservableLogger.debug('>>> Entering shouldLoop()');
+		consoleObservableLogger.debug(`shouldLoop(value=${value}): this._shouldLoop → ${this._shouldLoop}`);
 		return this._shouldLoop;
 	}
 	set shouldLoop(value: boolean) {
@@ -920,6 +1044,7 @@ export class QuickInputList extends Disposable {
 	//#region register listeners
 
 	private _registerListeners() {
+		consoleObservableLogger.debug('>>> Entering _registerListeners()');
 		this._registerOnContainerClick();
 		this._registerOnMouseMiddleClick();
 		this._registerOnTreeModelChanged();
@@ -928,40 +1053,51 @@ export class QuickInputList extends Disposable {
 		this._registerHoverListeners();
 		this._registerSelectionChangeListener();
 		this._registerSeparatorActionShowingListeners();
+		consoleObservableLogger.debug('<<< Exiting _registerListeners()');
 	}
 
 	private _registerOnContainerClick() {
+		consoleObservableLogger.debug('>>> Entering _registerOnContainerClick()');
 		this._register(dom.addDisposableListener(this._container, dom.EventType.CLICK, e => {
 			if (e.x || e.y) { // Avoid 'click' triggered by 'space' on checkbox.
 				this._onLeave.fire();
+				consoleObservableLogger.debug('<<< Exiting _registerOnContainerClick()');
 			}
 		}));
 	}
 
 	private _registerOnMouseMiddleClick() {
+		consoleObservableLogger.debug('>>> Entering _registerOnMouseMiddleClick()');
 		this._register(dom.addDisposableListener(this._container, dom.EventType.AUXCLICK, e => {
 			if (e.button === 1) {
 				this._onLeave.fire();
+				consoleObservableLogger.debug('<<< Exiting _registerOnMouseMiddleClick()');
 			}
 		}));
 	}
 
 	private _registerOnTreeModelChanged() {
+		consoleObservableLogger.debug('>>> Entering _registerOnTreeModelChanged()');
 		this._register(this._tree.onDidChangeModel(() => {
 			const visibleCount = this._itemElements.filter(e => !e.hidden).length;
+			consoleObservableLogger.debug(`_registerOnTreeModelChanged(): visibleCount → ${visibleCount}`);
 			this._visibleCountObservable.set(visibleCount, undefined);
 			if (this._hasCheckboxes) {
 				this._updateCheckedObservables();
+				consoleObservableLogger.debug('<<< Exiting _registerOnTreeModelChanged()');
 			}
 		}));
 	}
 
 	private _registerOnElementChecked() {
+		consoleObservableLogger.debug('>>> Entering _registerOnElementChecked()');
 		// Only fire the last event when buffered
 		this._register(this._elementCheckedEventBufferer.wrapEvent(this._elementChecked.event, (_, e) => e)(_ => this._updateCheckedObservables()));
+		consoleObservableLogger.debug('<<< Exiting _registerOnElementChecked()');
 	}
 
 	private _registerOnContextMenu() {
+		consoleObservableLogger.debug('>>> Entering _registerOnContextMenu()');
 		this._register(this._tree.onContextMenu(e => {
 			if (e.element) {
 				e.browserEvent.preventDefault();
@@ -972,11 +1108,13 @@ export class QuickInputList extends Disposable {
 				// this enables for example macOS to Ctrl-
 				// click on an item to open it.
 				this._tree.setSelection([e.element]);
+				consoleObservableLogger.debug('<<< Exiting _registerOnContextMenu()');
 			}
 		}));
 	}
 
 	private _registerHoverListeners() {
+		consoleObservableLogger.debug('>>> Entering _registerHoverListeners()');
 		const delayer = this._register(new ThrottledDelayer(typeof this.hoverDelegate.delay === 'function' ? this.hoverDelegate.delay() : this.hoverDelegate.delay));
 		this._register(this._tree.onMouseOver(async e => {
 			// If we hover over an anchor element, we don't want to show the hover because
@@ -1000,6 +1138,7 @@ export class QuickInputList extends Disposable {
 					}
 				});
 			} catch (e) {
+				consoleObservableLogger.error('Exception in _registerHoverListeners():', (e as Error).message, e);
 				// Ignore cancellation errors due to mouse out
 				if (!isCancellationError(e)) {
 					throw e;
@@ -1014,6 +1153,7 @@ export class QuickInputList extends Disposable {
 				return;
 			}
 			delayer.cancel();
+			consoleObservableLogger.debug('<<< Exiting _registerHoverListeners()');
 		}));
 	}
 
@@ -1022,6 +1162,7 @@ export class QuickInputList extends Disposable {
 	 * separator's section are focused or hovered so that we can display the separator's actions
 	 */
 	private _registerSeparatorActionShowingListeners() {
+		consoleObservableLogger.debug('>>> Entering _registerSeparatorActionShowingListeners()');
 		this._register(this._tree.onDidChangeFocus(e => {
 			const parent = e.elements[0]
 				? this._tree.getParentElement(e.elements[0]) as QuickPickSeparatorElement
@@ -1031,6 +1172,7 @@ export class QuickInputList extends Disposable {
 				const value = separator === parent;
 				// get bitness of ACTIVE_ITEM and check if it changed
 				const currentActive = !!(separator.focusInsideSeparator & QuickPickSeparatorFocusReason.ACTIVE_ITEM);
+				consoleObservableLogger.debug(`_registerSeparatorActionShowingListeners(): currentActive → ${currentActive}`);
 				if (currentActive !== value) {
 					if (value) {
 						separator.focusInsideSeparator |= QuickPickSeparatorFocusReason.ACTIVE_ITEM;
@@ -1066,25 +1208,30 @@ export class QuickInputList extends Disposable {
 					continue;
 				}
 				const currentMouse = !!(separator.focusInsideSeparator & QuickPickSeparatorFocusReason.MOUSE_HOVER);
+				consoleObservableLogger.debug(`_registerSeparatorActionShowingListeners(): currentMouse → ${currentMouse}`);
 				if (currentMouse) {
 					separator.focusInsideSeparator &= ~QuickPickSeparatorFocusReason.MOUSE_HOVER;
 					this._tree.rerender(separator);
+					consoleObservableLogger.debug('<<< Exiting _registerSeparatorActionShowingListeners()');
 				}
 			}
 		}));
 	}
 
 	private _registerSelectionChangeListener() {
+		consoleObservableLogger.debug('>>> Entering _registerSelectionChangeListener()');
 		// When the user selects a separator, the separator will move to the top and focus will be
 		// set to the first element after the separator.
 		this._register(this._tree.onDidChangeSelection(e => {
 			const elementsWithoutSeparators = e.elements.filter((e): e is QuickPickItemElement => e instanceof QuickPickItemElement);
+			consoleObservableLogger.debug(`_registerSelectionChangeListener(): elementsWithoutSeparators → ${elementsWithoutSeparators}`);
 			if (elementsWithoutSeparators.length !== e.elements.length) {
 				if (e.elements.length === 1 && e.elements[0] instanceof QuickPickSeparatorElement) {
 					this._tree.setFocus([e.elements[0].children[0]]);
 					this._tree.reveal(e.elements[0], 0);
 				}
 				this._tree.setSelection(elementsWithoutSeparators);
+				consoleObservableLogger.debug('<<< Exiting _registerSelectionChangeListener()');
 			}
 		}));
 	}
@@ -1094,11 +1241,13 @@ export class QuickInputList extends Disposable {
 	//#region public methods
 
 	setAllVisibleChecked(checked: boolean) {
+		consoleObservableLogger.debug(`>>> Entering setAllVisibleChecked(checked=${checked})`);
 		this._elementCheckedEventBufferer.bufferEvents(() => {
 			this._itemElements.forEach(element => {
 				if (!element.hidden && !element.checkboxDisabled && element.item.pickable !== false) {
 					// Would fire an event if we didn't beffer the events
 					element.checked = checked;
+					consoleObservableLogger.debug(`setAllVisibleChecked(checked=${checked}): element.checked → ${element.checked}`);
 				}
 			});
 		});
@@ -1108,10 +1257,13 @@ export class QuickInputList extends Disposable {
 		this._elementDisposable.clear();
 		this._lastQueryString = undefined;
 		this._inputElements = inputElements;
+		consoleObservableLogger.debug(`setElements(inputElements=${inputElements}): this._lastQueryString → ${this._lastQueryString}`);
 		this._hasCheckboxes = this.parent.classList.contains('show-checkboxes');
 		let currentSeparatorElement: QuickPickSeparatorElement | undefined;
 		this._itemElements = new Array<QuickPickItemElement>();
+		consoleObservableLogger.debug(`setElements(inputElements=${inputElements}): this._inputElements → ${this._inputElements}`);
 		this._elementTree = inputElements.reduce((result, item, index) => {
+			consoleObservableLogger.debug(`>>> Entering setElements(inputElements=${inputElements})`);
 			let element: IQuickPickElement;
 			if (item.type === 'separator') {
 				if (!item.buttons) {
@@ -1142,6 +1294,7 @@ export class QuickInputList extends Disposable {
 					separator,
 				);
 				this._itemElements.push(qpi);
+				consoleObservableLogger.debug(`setElements(inputElements=${inputElements}): qpi → ${qpi}`);
 
 				if (currentSeparatorElement) {
 					currentSeparatorElement.children.push(qpi);
@@ -1151,6 +1304,7 @@ export class QuickInputList extends Disposable {
 			}
 
 			result.push(element);
+			consoleObservableLogger.debug(`<<< Exiting setElements(inputElements=${inputElements})`);
 			return result;
 		}, new Array<IQuickPickElement>());
 
@@ -1162,6 +1316,7 @@ export class QuickInputList extends Disposable {
 			disposableTimeout(() => {
 				// eslint-disable-next-line no-restricted-syntax
 				const focusedElement = this._tree.getHTMLElement().querySelector(`.monaco-list-row.focused`);
+				consoleObservableLogger.debug(`setElements(inputElements=${inputElements}): focusedElement → ${focusedElement}`);
 				const parent = focusedElement?.parentNode;
 				if (focusedElement && parent) {
 					const nextSibling = focusedElement.nextSibling;
@@ -1173,34 +1328,45 @@ export class QuickInputList extends Disposable {
 	}
 
 	setFocusedElements(items: IQuickPickItem[]) {
+		consoleObservableLogger.debug(`>>> Entering setFocusedElements(items=${items})`);
 		const elements = items.map(item => this._itemElements.find(e => e.item === item))
 			.filter((e): e is QuickPickItemElement => !!e)
 			.filter(e => !e.hidden);
 		this._tree.setFocus(elements);
+		consoleObservableLogger.debug(`setFocusedElements(items=${items}): elements → ${elements}`);
 		if (items.length > 0) {
 			const focused = this._tree.getFocus()[0];
+			consoleObservableLogger.debug(`setFocusedElements(items=${items}): focused → ${focused}`);
 			if (focused) {
 				this._tree.reveal(focused);
+				consoleObservableLogger.debug(`<<< Exiting setFocusedElements(items=${items})`);
 			}
 		}
 	}
 
 	getActiveDescendant() {
+		consoleObservableLogger.debug('>>> Entering getActiveDescendant()');
+		consoleObservableLogger.debug('<<< Exiting getActiveDescendant()');
 		return this._tree.getHTMLElement().getAttribute('aria-activedescendant');
 	}
 
 	setSelectedElements(items: IQuickPickItem[]) {
+		consoleObservableLogger.debug(`>>> Entering setSelectedElements(items=${items})`);
 		const elements = items.map(item => this._itemElements.find(e => e.item === item))
 			.filter((e): e is QuickPickItemElement => !!e);
 		this._tree.setSelection(elements);
+		consoleObservableLogger.debug(`<<< Exiting setSelectedElements(items=${items})`);
 	}
 
 	getCheckedElements() {
+		consoleObservableLogger.debug('>>> Entering getCheckedElements()');
+		consoleObservableLogger.debug('<<< Exiting getCheckedElements()');
 		return this._itemElements.filter(e => e.checked)
 			.map(e => e.item);
 	}
 
 	setCheckedElements(items: IQuickPickItem[]) {
+		consoleObservableLogger.debug(`>>> Entering setCheckedElements(items=${items})`);
 		this._elementCheckedEventBufferer.bufferEvents(() => {
 			const checked = new Set();
 			for (const item of items) {
@@ -1209,12 +1375,15 @@ export class QuickInputList extends Disposable {
 			for (const element of this._itemElements) {
 				// Would fire an event if we didn't beffer the events
 				element.checked = checked.has(element.item);
+				consoleObservableLogger.debug(`<<< Exiting setCheckedElements(items=${items})`);
 			}
 		});
 	}
 
 	focus(what: QuickPickFocus): void {
 		if (!this._itemElements.length) {
+			consoleObservableLogger.debug(`>>> Entering focus(what=${what})`);
+			consoleObservableLogger.debug(`<<< Exiting focus(what=${what})`);
 			return;
 		}
 
@@ -1232,6 +1401,7 @@ export class QuickInputList extends Disposable {
 				let isSecondItem = false;
 				this._tree.focusFirst(undefined, (e) => {
 					if (!(e.element instanceof QuickPickItemElement)) {
+						consoleObservableLogger.debug(`focus(what=${what}): isSecondItem → ${isSecondItem}`);
 						return false;
 					}
 					if (isSecondItem) {
@@ -1265,6 +1435,7 @@ export class QuickInputList extends Disposable {
 				const prevFocus = this._tree.getFocus();
 				this._tree.focusPrevious(undefined, this._shouldLoop, undefined, (e) => {
 					if (!(e.element instanceof QuickPickItemElement)) {
+						consoleObservableLogger.debug(`focus(what=${what}): prevFocus → ${prevFocus}`);
 						return false;
 					}
 					const parent = this._tree.getParentElement(e.element);
@@ -1278,6 +1449,7 @@ export class QuickInputList extends Disposable {
 				});
 				const currentFocus = this._tree.getFocus();
 				if (prevFocus.length && prevFocus[0] === currentFocus[0]) {
+					consoleObservableLogger.debug(`focus(what=${what}): currentFocus → ${currentFocus}`);
 					this._onLeave.fire();
 				}
 				break;
@@ -1297,6 +1469,7 @@ export class QuickInputList extends Disposable {
 						return false;
 					}
 					const parent = this._tree.getParentElement(e.element);
+					consoleObservableLogger.debug(`focus(what=${what}): parent → ${parent}`);
 					if (parent === null || (parent as QuickPickSeparatorElement).children[0] !== e.element) {
 						this._tree.reveal(e.element);
 					} else {
@@ -1310,8 +1483,10 @@ export class QuickInputList extends Disposable {
 				const before = this._tree.getFocus()[0];
 				this._tree.focusNext(undefined, true, undefined, (e) => {
 					if (foundSeparatorAsItem) {
+						consoleObservableLogger.debug(`focus(what=${what}): foundSeparatorAsItem → ${foundSeparatorAsItem}`);
 						// This should be the index right after the separator so it
 						// is the item we want to focus.
+						consoleObservableLogger.debug(`focus(what=${what}): before → ${before}`);
 						return true;
 					}
 
@@ -1343,6 +1518,7 @@ export class QuickInputList extends Disposable {
 				});
 				const after = this._tree.getFocus()[0];
 				if (before === after) {
+					consoleObservableLogger.debug(`focus(what=${what}): after → ${after}`);
 					// If we didn't move, then we should just move to the end
 					// of the list.
 					this._tree.scrollTop = this._tree.scrollHeight;
@@ -1358,6 +1534,7 @@ export class QuickInputList extends Disposable {
 				let foundSeparator = !!this._tree.getFocus()[0]?.separator;
 				this._tree.focusPrevious(undefined, true, undefined, (e) => {
 					if (e.element instanceof QuickPickSeparatorElement) {
+						consoleObservableLogger.debug(`focus(what=${what}): foundSeparator → ${foundSeparator}`);
 						if (foundSeparator) {
 							if (!focusElement) {
 								if (this._separatorRenderer.isSeparatorVisible(e.element)) {
@@ -1398,14 +1575,19 @@ export class QuickInputList extends Disposable {
 	}
 
 	clearFocus() {
+		consoleObservableLogger.debug('>>> Entering clearFocus()');
 		this._tree.setFocus([]);
+		consoleObservableLogger.debug('<<< Exiting clearFocus()');
 	}
 
 	domFocus() {
+		consoleObservableLogger.debug('>>> Entering domFocus()');
 		this._tree.domFocus();
+		consoleObservableLogger.debug('<<< Exiting domFocus()');
 	}
 
 	layout(maxHeight?: number): void {
+		consoleObservableLogger.debug(`>>> Entering layout(maxHeight=${maxHeight})`);
 		this._tree.getHTMLElement().style.maxHeight = maxHeight ? `${
 			// Make sure height aligns with list item heights
 			Math.floor(maxHeight / 44) * 44
@@ -1496,9 +1678,12 @@ export class QuickInputList extends Disposable {
 	}
 
 	toggleCheckbox() {
+		consoleObservableLogger.debug('>>> Entering toggleCheckbox()');
 		this._elementCheckedEventBufferer.bufferEvents(() => {
 			const elements = this._tree.getFocus().filter((e): e is QuickPickItemElement => e instanceof QuickPickItemElement);
+			consoleObservableLogger.debug(`toggleCheckbox(): elements → ${elements}`);
 			const allChecked = this._allVisibleChecked(elements);
+			consoleObservableLogger.debug(`toggleCheckbox(): allChecked → ${allChecked}`);
 			for (const element of elements) {
 				if (!element.checkboxDisabled) {
 					// Would fire an event if we didn't have the flag set
@@ -1509,10 +1694,13 @@ export class QuickInputList extends Disposable {
 	}
 
 	style(styles: IListStyles) {
+		consoleObservableLogger.debug(`>>> Entering style(styles=${styles})`);
 		this._tree.style(styles);
+		consoleObservableLogger.debug(`<<< Exiting style(styles=${styles})`);
 	}
 
 	toggleHover() {
+		consoleObservableLogger.debug('>>> Entering toggleHover()');
 		const focused: IQuickPickElement | null = this._tree.getFocus()[0];
 		if (!focused?.saneTooltip || !(focused instanceof QuickPickItemElement)) {
 			return;
@@ -1536,6 +1724,7 @@ export class QuickInputList extends Disposable {
 			store.add(this._lastHover);
 		}
 		this._elementDisposable.add(store);
+		consoleObservableLogger.debug(`toggleHover(): store → ${store}`);
 	}
 
 	//#endregion
@@ -1543,6 +1732,7 @@ export class QuickInputList extends Disposable {
 	//#region private methods
 
 	private _setElementsToTree(elements: IQuickPickElement[]) {
+		consoleObservableLogger.debug(`>>> Entering _setElementsToTree(elements=${elements})`);
 		const treeElements = new Array<IObjectTreeElement<IQuickPickElement>>();
 		for (const element of elements) {
 			if (element instanceof QuickPickSeparatorElement) {
@@ -1565,9 +1755,11 @@ export class QuickInputList extends Disposable {
 			}
 		}
 		this._tree.setChildren(null, treeElements);
+		consoleObservableLogger.debug(`_setElementsToTree(elements=${elements}): treeElements → ${treeElements}`);
 	}
 
 	private _allVisibleChecked(elements: QuickPickItemElement[], whenNoneVisible = true) {
+		consoleObservableLogger.debug(`>>> Entering _allVisibleChecked(elements=${elements},whenNoneVisible=${whenNoneVisible})`);
 		for (let i = 0, n = elements.length; i < n; i++) {
 			const element = elements[i];
 			if (!element.hidden && element.item.pickable !== false) {
@@ -1578,16 +1770,20 @@ export class QuickInputList extends Disposable {
 				}
 			}
 		}
+		consoleObservableLogger.debug(`<<< Exiting _allVisibleChecked(elements=${elements},whenNoneVisible=${whenNoneVisible})`);
 		return whenNoneVisible;
 	}
 
 	private _updateCheckedObservables() {
+		consoleObservableLogger.debug('>>> Entering _updateCheckedObservables()');
 		transaction((tx) => {
 			this._allVisibleCheckedObservable.set(this._allVisibleChecked(this._itemElements, false), tx);
 			const checkedCount = this._itemElements.filter(element => element.checked).length;
+			consoleObservableLogger.debug(`_updateCheckedObservables(): checkedCount → ${checkedCount}`);
 			this._checkedCountObservable.set(checkedCount, tx);
 			this._checkedElementsObservable.set(this.getCheckedElements(), tx);
 		});
+		consoleObservableLogger.debug('<<< Exiting _updateCheckedObservables()');
 	}
 
 	/**
@@ -1596,7 +1792,9 @@ export class QuickInputList extends Disposable {
 	 */
 	private showHover(element: QuickPickItemElement): void {
 		if (this._lastHover && !this._lastHover.isDisposed) {
+			consoleObservableLogger.debug(`>>> Entering showHover(element=${element})`);
 			this.hoverDelegate.onDidHideHover?.();
+			consoleObservableLogger.debug(`<<< Exiting showHover(element=${element})`);
 			this._lastHover?.dispose();
 		}
 
@@ -1626,16 +1824,20 @@ function matchesContiguousIconAware(query: string, target: IParsedLabelWithIcons
 
 	// Return early if there are no icon markers in the word to match against
 	if (!iconOffsets || iconOffsets.length === 0) {
+		consoleObservableLogger.debug(`>>> Entering matchesContiguousIconAware(query=${query},target=${target})`);
+		consoleObservableLogger.debug(`<<< Exiting matchesContiguousIconAware(query=${query},target=${target})`);
 		return matchesContiguous(query, text);
 	}
 
 	// Trim the word to match against because it could have leading
 	// whitespace now if the word started with an icon
 	const wordToMatchAgainstWithoutIconsTrimmed = ltrim(text, ' ');
+	consoleObservableLogger.debug(`matchesContiguousIconAware(query=${query},target=${target}): wordToMatchAgainstWithoutIconsTrimmed → ${wordToMatchAgainstWithoutIconsTrimmed}`);
 	const leadingWhitespaceOffset = text.length - wordToMatchAgainstWithoutIconsTrimmed.length;
 
 	// match on value without icon
 	const matches = matchesContiguous(query, wordToMatchAgainstWithoutIconsTrimmed);
+	consoleObservableLogger.debug(`matchesContiguousIconAware(query=${query},target=${target}): matches → ${matches}`);
 
 	// Map matches back to offsets with icon and trimming
 	if (matches) {
@@ -1652,6 +1854,7 @@ function matchesContiguousIconAware(query: string, target: IParsedLabelWithIcons
 function matchesContiguous(word: string, wordToMatchAgainst: string): IMatch[] | null {
 	const matchIndex = wordToMatchAgainst.toLowerCase().indexOf(word.toLowerCase());
 	if (matchIndex !== -1) {
+		consoleObservableLogger.debug(`>>> Entering matchesContiguous(word=${word},wordToMatchAgainst=${wordToMatchAgainst})`);
 		return [{ start: matchIndex, end: matchIndex + word.length }];
 	}
 	return null;
@@ -1662,6 +1865,8 @@ function compareEntries(elementA: IQuickPickElement, elementB: IQuickPickElement
 	const labelHighlightsA = elementA.labelHighlights || [];
 	const labelHighlightsB = elementB.labelHighlights || [];
 	if (labelHighlightsA.length && !labelHighlightsB.length) {
+		consoleObservableLogger.debug(`>>> Entering compareEntries(elementA=${elementA},elementB=${elementB},lookFor=${lookFor})`);
+		consoleObservableLogger.debug(`<<< Exiting compareEntries(elementA=${elementA},elementB=${elementB},lookFor=${lookFor})`);
 		return -1;
 	}
 

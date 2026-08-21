@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -36,11 +37,14 @@ export class ChatWorkspaceEditContentPart extends Disposable implements IChatCon
 		this.domNode = $('.chat-workspace-edit-content-part');
 
 		const renderEntry = (message: string, icon: ThemeIcon) => {
+			consoleObservableLogger.debug(`>>> Entering renderEntry(message=${message},icon=${icon})`);
 			const result = this._register(chatContentMarkdownRenderer.render(new MarkdownString(message, { isTrusted: true })));
 			result.element.classList.add('progress-step');
+			consoleObservableLogger.debug(`renderEntry(message=${message},icon=${icon}): result → ${result}`);
 			renderFileWidgets(result.element, this.instantiationService, this.chatMarkdownAnchorService, this._store);
 			const progressPart = this._register(this.instantiationService.createInstance(ChatProgressSubPart, result.element, icon, undefined));
 			append(this.domNode, progressPart.domNode);
+			consoleObservableLogger.debug(`renderEntry(message=${message},icon=${icon}): progressPart → ${progressPart}`);
 		};
 
 		for (const edit of workspaceEdit.edits) {
@@ -57,6 +61,8 @@ export class ChatWorkspaceEditContentPart extends Disposable implements IChatCon
 
 	hasSameContent(other: IChatRendererContent, _followingContent: IChatRendererContent[], _element: ChatTreeItem): boolean {
 		if (other.kind !== 'workspaceEdit') {
+			consoleObservableLogger.debug(`>>> Entering hasSameContent(other=${other},_followingContent=${_followingContent},_element=${_element})`);
+			consoleObservableLogger.debug(`<<< Exiting hasSameContent(other=${other},_followingContent=${_followingContent},_element=${_element})`);
 			return false;
 		}
 		// Check if the edits are the same

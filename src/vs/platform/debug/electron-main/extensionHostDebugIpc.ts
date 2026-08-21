@@ -5,6 +5,7 @@
 
 import { BrowserWindow } from 'electron';
 import type { Server } from 'http';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { Socket } from 'net';
 import { VSBuffer } from '../../../base/common/buffer.js';
 import { DisposableStore, toDisposable } from '../../../base/common/lifecycle.js';
@@ -26,6 +27,8 @@ export class ElectronExtensionHostDebugBroadcastChannel<TContext> extends Extens
 
 	override call(ctx: TContext, command: string, arg?: any): Promise<any> {
 		if (command === 'openExtensionDevelopmentHostWindow') {
+			consoleObservableLogger.debug(`>>> Entering call(ctx=${ctx},command=${command},arg=${arg})`);
+			consoleObservableLogger.debug(`<<< Exiting call(ctx=${ctx},command=${command},arg=${arg})`);
 			return this.openExtensionDevelopmentHostWindow(arg[0], arg[1]);
 		} else if (command === 'attachToCurrentWindowRenderer') {
 			return this.attachToCurrentWindowRenderer(arg[0]);
@@ -36,7 +39,10 @@ export class ElectronExtensionHostDebugBroadcastChannel<TContext> extends Extens
 
 	private async attachToCurrentWindowRenderer(windowId: number): Promise<IOpenExtensionWindowResult> {
 		const codeWindow = this.windowsMainService.getWindowById(windowId);
+		consoleObservableLogger.debug(`attachToCurrentWindowRenderer(windowId=${windowId}): codeWindow → ${codeWindow}`);
 		if (!codeWindow?.win) {
+			consoleObservableLogger.debug(`>>> Entering attachToCurrentWindowRenderer(windowId=${windowId})`);
+		consoleObservableLogger.debug(`<<< Exiting attachToCurrentWindowRenderer(windowId=${windowId})`);
 			return { success: false };
 		}
 
@@ -45,10 +51,14 @@ export class ElectronExtensionHostDebugBroadcastChannel<TContext> extends Extens
 
 	private async openExtensionDevelopmentHostWindow(args: string[], debugRenderer: boolean): Promise<IOpenExtensionWindowResult> {
 		const pargs = parseArgs(args, OPTIONS);
+		consoleObservableLogger.debug(`openExtensionDevelopmentHostWindow(args=${args},debugRenderer=${debugRenderer}): pargs → ${pargs}`);
 		pargs.debugRenderer = debugRenderer;
 
+		consoleObservableLogger.debug(`openExtensionDevelopmentHostWindow(args=${args},debugRenderer=${debugRenderer}): pargs.debugRenderer → ${pargs.debugRenderer}`);
 		const extDevPaths = pargs.extensionDevelopmentPath;
 		if (!extDevPaths) {
+			consoleObservableLogger.debug(`>>> Entering openExtensionDevelopmentHostWindow(args=${args},debugRenderer=${debugRenderer})`);
+			consoleObservableLogger.debug(`<<< Exiting openExtensionDevelopmentHostWindow(args=${args},debugRenderer=${debugRenderer})`);
 			return { success: false };
 		}
 
@@ -97,13 +107,18 @@ export class ElectronExtensionHostDebugBroadcastChannel<TContext> extends Extens
 			}
 
 			res.statusCode = 404;
+			consoleObservableLogger.debug(`openCdpServer(ident=${ident},onSocket=${onSocket}): res.statusCode → ${res.statusCode}`);
 			res.end();
 		});
 
+		consoleObservableLogger.debug(`openCdpServer(ident=${ident},onSocket=${onSocket}): server → ${server}`);
 		await new Promise<void>(r => server.listen(0, '127.0.0.1', r));
 		const serverAddr = server.address();
+		consoleObservableLogger.debug(`openCdpServer(ident=${ident},onSocket=${onSocket}): serverAddr → ${serverAddr}`);
 		const port = typeof serverAddr === 'object' && serverAddr ? serverAddr.port : 0;
+		consoleObservableLogger.debug(`openCdpServer(ident=${ident},onSocket=${onSocket}): port → ${port}`);
 		const serverAddrBase = typeof serverAddr === 'string' ? serverAddr : `ws://127.0.0.1:${serverAddr?.port}`;
+		consoleObservableLogger.debug(`openCdpServer(ident=${ident},onSocket=${onSocket}): serverAddrBase → ${serverAddrBase}`);
 		const wsUrl = `${serverAddrBase}/${ident}`;
 
 		server.on('upgrade', (req, socket) => {
@@ -128,8 +143,11 @@ export class ElectronExtensionHostDebugBroadcastChannel<TContext> extends Extens
 		const debug = win.webContents.debugger;
 
 		let listeners = debug.isAttached() ? Infinity : 0;
+		consoleObservableLogger.debug(`openCdp(win=${win},debugRenderer=${debugRenderer}): listeners → ${listeners}`);
 		const ident = generateUuid();
+		consoleObservableLogger.debug(`openCdp(win=${win},debugRenderer=${debugRenderer}): ident → ${ident}`);
 		const pageSessionId = debugRenderer ? `page-${ident}` : undefined;
+		consoleObservableLogger.debug(`>>> Entering openCdp(win=${win},debugRenderer=${debugRenderer})`);
 		const { server, wsUrl, port } = await this.openCdpServer(ident, listener => {
 			if (listeners++ === 0) {
 				debug.attach();
@@ -139,8 +157,11 @@ export class ElectronExtensionHostDebugBroadcastChannel<TContext> extends Extens
 			store.add(listener);
 
 			const writeMessage = (message: object) => {
+				consoleObservableLogger.debug(`>>> Entering writeMessage(message=${message})`);
 				if (!store.isDisposed) { // in case sendCommand promises settle after closed
+					consoleObservableLogger.debug(`openCdp(win=${win},debugRenderer=${debugRenderer}): store → ${store}`);
 					listener.write(VSBuffer.fromString(JSON.stringify(message))); // null-delimited, CDP-compatible
+					consoleObservableLogger.debug(`<<< Exiting writeMessage(message=${message})`);
 				}
 			};
 
@@ -148,8 +169,10 @@ export class ElectronExtensionHostDebugBroadcastChannel<TContext> extends Extens
 				writeMessage({ method, params, sessionId: sessionId || pageSessionId });
 
 			const onWindowClose = () => {
+				consoleObservableLogger.debug('>>> Entering onWindowClose()');
 				listener.end();
 				store.dispose();
+				consoleObservableLogger.debug('<<< Exiting onWindowClose()');
 			};
 
 			win.addListener('close', onWindowClose);
@@ -199,6 +222,7 @@ export class ElectronExtensionHostDebugBroadcastChannel<TContext> extends Extens
 			}));
 
 			store.add(listener.onClose(() => {
+				consoleObservableLogger.error(`Exception in openCdp(win=${win},debugRenderer=${debugRenderer}): ${(e as Error).message}`, e);
 				if (--listeners === 0) {
 					debug.detach();
 				}
@@ -207,6 +231,7 @@ export class ElectronExtensionHostDebugBroadcastChannel<TContext> extends Extens
 
 		win.on('close', () => server.close());
 
+		consoleObservableLogger.debug(`<<< Exiting openCdp(win=${win},debugRenderer=${debugRenderer})`);
 		return { rendererDebugAddr: wsUrl, success: true, port: port };
 	}
 }

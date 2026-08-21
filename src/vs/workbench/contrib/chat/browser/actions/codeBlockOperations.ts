@@ -9,6 +9,7 @@ import { CharCode } from '../../../../../base/common/charCode.js';
 import { isCancellationError } from '../../../../../base/common/errors.js';
 import { isEqual } from '../../../../../base/common/resources.js';
 import * as strings from '../../../../../base/common/strings.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { URI } from '../../../../../base/common/uri.js';
 import { getCodeEditor, IActiveCodeEditor } from '../../../../../editor/browser/editorBrowser.js';
 import { IBulkEditService, ResourceTextEdit } from '../../../../../editor/browser/services/bulkEditService.js';
@@ -50,9 +51,11 @@ export class InsertCodeBlockOperation {
 		@IDialogService private readonly dialogService: IDialogService,
 		@IAiEditTelemetryService private readonly aiEditTelemetryService: IAiEditTelemetryService,
 	) {
+	consoleObservableLogger.debug(`>>> Entering constructor(editorService=${editorService},textFileService=${textFileService},bulkEditService=${bulkEditService},codeEditorService=${codeEditorService},chatService=${chatService},languageService=${languageService},dialogService=${dialogService},aiEditTelemetryService=${aiEditTelemetryService})`);
 	}
 
 	public async run(context: ICodeBlockActionContext) {
+		consoleObservableLogger.debug(`>>> Entering run(context=${context})`);
 		const activeEditorControl = getEditableActiveCodeEditor(this.editorService);
 		if (activeEditorControl) {
 			await this.handleTextEditor(activeEditorControl, context);
@@ -64,6 +67,8 @@ export class InsertCodeBlockOperation {
 				this.notify(localize('insertCodeBlock.noActiveEditor', "To insert the code block, open a code editor or notebook editor and set the cursor at the location where to insert the code block."));
 			}
 		}
+		consoleObservableLogger.info(`run(context)=${context}: save operation took ${Date.now() - startTime} ms`);
+		const startTime: number = Date.now();
 
 		if (isResponseVM(context.element)) {
 			const requestId = context.element.requestId;
@@ -77,6 +82,7 @@ export class InsertCodeBlockOperation {
 				modelId: request?.modelId ?? '',
 			});
 
+			consoleObservableLogger.debug(`<<< Exiting run(context=${context})`);
 			const codeBlockInfo = context.element.model.codeBlockInfos?.at(context.codeBlockIndex);
 
 			this.aiEditTelemetryService.handleCodeAccepted({
@@ -92,16 +98,22 @@ export class InsertCodeBlockOperation {
 				source: undefined,
 				sourceRequestId: undefined,
 			});
+		consoleObservableLogger.error(`Exception in run(context=${context}): ${(e as Error).message}`, e);
 		}
 	}
 
 	private async handleNotebookEditor(notebookEditor: IActiveNotebookEditor, codeBlockContext: ICodeBlockActionContext): Promise<boolean> {
 		if (notebookEditor.isReadOnly) {
+			consoleObservableLogger.debug(`>>> Entering handleNotebookEditor(notebookEditor=${notebookEditor},codeBlockContext=${codeBlockContext})`);
 			this.notify(localize('insertCodeBlock.readonlyNotebook', "Cannot insert the code block to read-only notebook editor."));
+			consoleObservableLogger.debug(`<<< Exiting handleNotebookEditor(notebookEditor=${notebookEditor},codeBlockContext=${codeBlockContext})`);
+			consoleObservableLogger.debug(`<<< Exiting handleNotebookEditor(notebookEditor=${notebookEditor},chatSessionResource=${chatSessionResource},code=${code})`);
 			return false;
 		}
 		const focusRange = notebookEditor.getFocus();
+		consoleObservableLogger.debug(`handleNotebookEditor(notebookEditor=${notebookEditor},codeBlockContext=${codeBlockContext}): focusRange → ${focusRange}`);
 		const next = Math.max(focusRange.end - 1, 0);
+		consoleObservableLogger.debug(`handleNotebookEditor(notebookEditor=${notebookEditor},codeBlockContext=${codeBlockContext}): next → ${next}`);
 		insertCell(this.languageService, notebookEditor, next, CellKind.Code, 'below', codeBlockContext.code, true);
 		return true;
 	}
@@ -109,22 +121,30 @@ export class InsertCodeBlockOperation {
 	private async handleTextEditor(codeEditor: IActiveCodeEditor, codeBlockContext: ICodeBlockActionContext): Promise<boolean> {
 		const activeModel = codeEditor.getModel();
 		if (isReadOnly(activeModel, this.textFileService)) {
+			consoleObservableLogger.debug(`>>> Entering handleTextEditor(codeEditor=${codeEditor},codeBlockContext=${codeBlockContext})`);
 			this.notify(localize('insertCodeBlock.readonly', "Cannot insert the code block to read-only code editor."));
+			consoleObservableLogger.debug(`<<< Exiting handleTextEditor(codeEditor=${codeEditor},codeBlockContext=${codeBlockContext})`);
+			consoleObservableLogger.debug(`<<< Exiting handleTextEditor(codeEditor=${codeEditor},chatSessionResource=${chatSessionResource},code=${code},applyCodeBlockSuggestionId=${applyCodeBlockSuggestionId})`);
 			return false;
 		}
 
 		const range = codeEditor.getSelection() ?? new Range(activeModel.getLineCount(), 1, activeModel.getLineCount(), 1);
+		consoleObservableLogger.debug(`handleTextEditor(codeEditor=${codeEditor},codeBlockContext=${codeBlockContext}): range → ${range}`);
 		const text = reindent(codeBlockContext.code, activeModel, range.startLineNumber);
+		consoleObservableLogger.debug(`handleTextEditor(codeEditor=${codeEditor},codeBlockContext=${codeBlockContext}): text → ${text}`);
 
 		const edits = [new ResourceTextEdit(activeModel.uri, { range, text })];
+		consoleObservableLogger.debug(`handleTextEditor(codeEditor=${codeEditor},codeBlockContext=${codeBlockContext}): edits → ${edits}`);
 		await this.bulkEditService.apply(edits);
 		this.codeEditorService.listCodeEditors().find(editor => isEqual(editor.getModel()?.uri, activeModel.uri))?.focus();
 		return true;
 	}
 
 	private notify(message: string) {
+		consoleObservableLogger.debug(`>>> Entering notify(message=${message})`);
 		//this.notificationService.notify({ severity: Severity.Info, message });
 		this.dialogService.info(message);
+		consoleObservableLogger.debug(`<<< Exiting notify(message=${message})`);
 	}
 }
 
@@ -150,8 +170,10 @@ export class ApplyCodeBlockOperation {
 
 	public async run(context: ICodeBlockActionContext): Promise<void> {
 		let activeEditorControl = getEditableActiveCodeEditor(this.editorService);
+		consoleObservableLogger.debug(`run(context=${context}): activeEditorControl → ${activeEditorControl}`);
 
 		const codemapperUri = await this.evaluateURIToUse(context.codemapperUri, activeEditorControl);
+		consoleObservableLogger.debug(`run(context=${context}): codemapperUri → ${codemapperUri}`);
 		if (!codemapperUri) {
 			return;
 		}
@@ -160,7 +182,9 @@ export class ApplyCodeBlockOperation {
 			// reveal the target file
 			try {
 				const editorPane = await this.editorService.openEditor({ resource: codemapperUri });
+				consoleObservableLogger.debug(`run(context=${context}): editorPane → ${editorPane}`);
 				const codeEditor = getCodeEditor(editorPane?.getControl());
+				consoleObservableLogger.debug(`run(context=${context}): codeEditor → ${codeEditor}`);
 				if (codeEditor && codeEditor.hasModel()) {
 					this.tryToRevealCodeBlock(codeEditor, context.code);
 					activeEditorControl = codeEditor;
@@ -178,6 +202,7 @@ export class ApplyCodeBlockOperation {
 
 		if (isResponseVM(context.element)) {
 			const codeBlockInfo = context.element.model.codeBlockInfos?.at(context.codeBlockIndex);
+			consoleObservableLogger.debug(`run(context=${context}): codeBlockInfo → ${codeBlockInfo}`);
 			if (codeBlockInfo) {
 				codeBlockSuggestionId = codeBlockInfo.suggestionId;
 			}
@@ -189,6 +214,7 @@ export class ApplyCodeBlockOperation {
 			result = await this.handleTextEditor(activeEditorControl, context.chatSessionResource, context.code, codeBlockSuggestionId);
 		} else {
 			const activeNotebookEditor = getActiveNotebookEditor(this.editorService);
+			consoleObservableLogger.debug(`run(context=${context}): activeNotebookEditor → ${activeNotebookEditor}`);
 			if (activeNotebookEditor) {
 				result = await this.handleNotebookEditor(activeNotebookEditor, context.chatSessionResource, context.code);
 			} else {
@@ -214,11 +240,15 @@ export class ApplyCodeBlockOperation {
 
 	private async evaluateURIToUse(resource: URI | undefined, activeEditorControl: IActiveCodeEditor | undefined): Promise<URI | undefined> {
 		if (resource && await this.fileService.exists(resource)) {
+			consoleObservableLogger.debug(`>>> Entering evaluateURIToUse(resource=${resource},activeEditorControl=${activeEditorControl})`);
+			consoleObservableLogger.error(`Exception in evaluateURIToUse(resource=${resource},activeEditorControl=${activeEditorControl}): ${(error as Error).message}`, error);
 			return resource;
 		}
 
 		const activeEditorOption = activeEditorControl?.getModel().uri ? { label: localize('activeEditor', "Active editor '{0}'", this.labelService.getUriLabel(activeEditorControl.getModel().uri, { relative: true })), id: 'activeEditor' } : undefined;
+		consoleObservableLogger.debug(`evaluateURIToUse(resource=${resource},activeEditorControl=${activeEditorControl}): activeEditorOption → ${activeEditorOption}`);
 		const untitledEditorOption = { label: localize('newUntitledFile', "New untitled editor"), id: 'newUntitledFile' };
+		consoleObservableLogger.debug(`evaluateURIToUse(resource=${resource},activeEditorControl=${activeEditorControl}): untitledEditorOption → ${untitledEditorOption}`);
 
 		const options = [];
 		if (resource) {
@@ -255,6 +285,7 @@ export class ApplyCodeBlockOperation {
 					return activeEditorControl?.getModel().uri;
 			}
 		}
+		consoleObservableLogger.debug(`evaluateURIToUse(resource=${resource},activeEditorControl=${activeEditorControl}): selected → ${selected}`);
 		return undefined;
 	}
 
@@ -349,7 +380,9 @@ export class ApplyCodeBlockOperation {
 					executor.emitOne(edit);
 				},
 				notebookEdit(_resource, _edit) {
+					consoleObservableLogger.debug(`>>> Entering notebookEdit(_resource=${_resource},_edit=${_edit})`);
 					//
+					consoleObservableLogger.debug(`<<< Exiting notebookEdit(_resource=${_resource},_edit=${_edit})`);
 				},
 			};
 			const result = await this.codeMapperService.mapCode(request, response, token);
@@ -371,7 +404,9 @@ export class ApplyCodeBlockOperation {
 					executor.emitOne([target, edits]);
 				},
 				notebookEdit(_resource, edit) {
+					consoleObservableLogger.debug(`>>> Entering notebookEdit(_resource=${_resource},edit=${edit})`);
 					executor.emitOne(edit);
+					consoleObservableLogger.debug(`<<< Exiting notebookEdit(_resource=${_resource},edit=${edit})`);
 				},
 			};
 			const result = await this.codeMapperService.mapCode(request, response, token);
@@ -413,10 +448,14 @@ export class ApplyCodeBlockOperation {
 
 	private tryToRevealCodeBlock(codeEditor: IActiveCodeEditor, codeBlock: string): void {
 		const match = codeBlock.match(/(\S[^\n]*)\n/); // substring that starts with a non-whitespace character and ends with a newline
+		consoleObservableLogger.debug(`tryToRevealCodeBlock(codeEditor=${codeEditor},codeBlock=${codeBlock}): match → ${match}`);
 		if (match && match[1].length > 10) {
+			consoleObservableLogger.debug(`>>> Entering tryToRevealCodeBlock(codeEditor=${codeEditor},codeBlock=${codeBlock})`);
 			const findMatch = codeEditor.getModel().findNextMatch(match[1], { lineNumber: 1, column: 1 }, false, false, null, false);
 			if (findMatch) {
+				consoleObservableLogger.debug(`tryToRevealCodeBlock(codeEditor=${codeEditor},codeBlock=${codeBlock}): findMatch → ${findMatch}`);
 				codeEditor.revealRangeInCenter(findMatch.range);
+				consoleObservableLogger.debug(`<<< Exiting tryToRevealCodeBlock(codeEditor=${codeEditor},codeBlock=${codeBlock})`);
 			}
 		}
 	}
@@ -429,6 +468,7 @@ export class ApplyCodeBlockOperation {
 }
 
 function notifyUserAction(chatService: IChatService, context: ICodeBlockActionContext, action: ChatUserAction) {
+	consoleObservableLogger.debug(`>>> Entering notifyUserAction(chatService=${chatService},context=${context},action=${action})`);
 	if (isResponseVM(context.element)) {
 		chatService.notifyUserAction({
 			agentId: context.element.agent?.id,
@@ -439,11 +479,13 @@ function notifyUserAction(chatService: IChatService, context: ICodeBlockActionCo
 			action
 		});
 	}
+	consoleObservableLogger.debug(`<<< Exiting notifyUserAction(chatService=${chatService},context=${context},action=${action})`);
 }
 
 function getActiveNotebookEditor(editorService: IEditorService): IActiveNotebookEditor | undefined {
 	const activeEditorPane = editorService.activeEditorPane;
 	if (activeEditorPane?.getId() === NOTEBOOK_EDITOR_ID) {
+		consoleObservableLogger.debug(`>>> Entering getActiveNotebookEditor(editorService=${editorService})`);
 		const notebookEditor = activeEditorPane.getControl() as INotebookEditor;
 		if (notebookEditor.hasModel()) {
 			return notebookEditor;
@@ -454,11 +496,15 @@ function getActiveNotebookEditor(editorService: IEditorService): IActiveNotebook
 
 function getEditableActiveCodeEditor(editorService: IEditorService): IActiveCodeEditor | undefined {
 	const activeCodeEditorInNotebook = getActiveNotebookEditor(editorService)?.activeCodeEditor;
+	consoleObservableLogger.debug(`getEditableActiveCodeEditor(editorService=${editorService}): activeCodeEditorInNotebook → ${activeCodeEditorInNotebook}`);
 	if (activeCodeEditorInNotebook && activeCodeEditorInNotebook.hasTextFocus() && activeCodeEditorInNotebook.hasModel()) {
+		consoleObservableLogger.debug(`>>> Entering getEditableActiveCodeEditor(editorService=${editorService})`);
+		consoleObservableLogger.debug(`<<< Exiting getEditableActiveCodeEditor(editorService=${editorService})`);
 		return activeCodeEditorInNotebook;
 	}
 
 	let codeEditor = getCodeEditor(editorService.activeTextEditorControl);
+	consoleObservableLogger.debug(`getEditableActiveCodeEditor(editorService=${editorService}): codeEditor → ${codeEditor}`);
 	if (!codeEditor) {
 		for (const editor of editorService.visibleTextEditorControls) {
 			codeEditor = getCodeEditor(editor);
@@ -475,27 +521,36 @@ function getEditableActiveCodeEditor(editorService: IEditorService): IActiveCode
 }
 
 function isReadOnly(model: ITextModel, textFileService: ITextFileService): boolean {
+	consoleObservableLogger.debug(`>>> Entering isReadOnly(model=${model},textFileService=${textFileService})`);
 	// Check if model is editable, currently only support untitled and text file
 	const activeTextModel = textFileService.files.get(model.uri) ?? textFileService.untitled.get(model.uri);
+	consoleObservableLogger.debug(`isReadOnly(model=${model},textFileService=${textFileService}): activeTextModel → ${activeTextModel}`);
 	return !!activeTextModel?.isReadonly();
 }
 
 function reindent(codeBlockContent: string, model: ITextModel, seletionStartLine: number): string {
 	const newContent = strings.splitLines(codeBlockContent);
+	consoleObservableLogger.debug(`reindent(codeBlockContent=${codeBlockContent},model=${model},seletionStartLine=${seletionStartLine}): newContent → ${newContent}`);
 	if (newContent.length === 0) {
+		consoleObservableLogger.debug(`>>> Entering reindent(codeBlockContent=${codeBlockContent},model=${model},seletionStartLine=${seletionStartLine})`);
+		consoleObservableLogger.debug(`<<< Exiting reindent(codeBlockContent=${codeBlockContent},model=${model},seletionStartLine=${seletionStartLine})`);
 		return codeBlockContent;
 	}
 
 	const formattingOptions = model.getFormattingOptions();
+	consoleObservableLogger.debug(`reindent(codeBlockContent=${codeBlockContent},model=${model},seletionStartLine=${seletionStartLine}): formattingOptions → ${formattingOptions}`);
 	const codeIndentLevel = computeIndentation(model.getLineContent(seletionStartLine), formattingOptions.tabSize).level;
+	consoleObservableLogger.debug(`reindent(codeBlockContent=${codeBlockContent},model=${model},seletionStartLine=${seletionStartLine}): codeIndentLevel → ${codeIndentLevel}`);
 
 	const indents = newContent.map(line => computeIndentation(line, formattingOptions.tabSize));
+	consoleObservableLogger.debug(`reindent(codeBlockContent=${codeBlockContent},model=${model},seletionStartLine=${seletionStartLine}): indents → ${indents}`);
 
 	// find the smallest indent level in the code block
 	const newContentIndentLevel = indents.reduce<number>((min, indent, index) => {
 		if (indent.length !== newContent[index].length) { // ignore empty lines
 			return Math.min(indent.level, min);
 		}
+	consoleObservableLogger.debug(`reindent(codeBlockContent=${codeBlockContent},model=${model},seletionStartLine=${seletionStartLine}): newContentIndentLevel → ${newContentIndentLevel}`);
 		return min;
 	}, Number.MAX_VALUE);
 
@@ -507,9 +562,13 @@ function reindent(codeBlockContent: string, model: ITextModel, seletionStartLine
 	for (let i = 0; i < newContent.length; i++) {
 		const { level, length } = indents[i];
 		const newLevel = Math.max(0, codeIndentLevel + level - newContentIndentLevel);
+		consoleObservableLogger.debug(`reindent(codeBlockContent=${codeBlockContent},model=${model},seletionStartLine=${seletionStartLine}): newLevel → ${newLevel}`);
 		const newIndentation = formattingOptions.insertSpaces ? ' '.repeat(formattingOptions.tabSize * newLevel) : '\t'.repeat(newLevel);
+		consoleObservableLogger.debug(`reindent(codeBlockContent=${codeBlockContent},model=${model},seletionStartLine=${seletionStartLine}): newIndentation → ${newIndentation}`);
 		newLines.push(newIndentation + newContent[i].substring(length));
 	}
+	consoleObservableLogger.debug(`>>> Entering computeIndentation(line=${line},tabSize=${tabSize})`);
+	consoleObservableLogger.debug(`<<< Exiting computeIndentation(line=${line},tabSize=${tabSize})`);
 	return newLines.join('\n');
 }
 
@@ -520,13 +579,17 @@ function reindent(codeBlockContent: string, model: ITextModel, seletionStartLine
  */
 export function computeIndentation(line: string, tabSize: number): { level: number; length: number } {
 	let nSpaces = 0;
+	consoleObservableLogger.debug(`computeIndentation(line=${line},tabSize=${tabSize}): nSpaces → ${nSpaces}`);
 	let level = 0;
 	let i = 0;
 	let length = 0;
+	consoleObservableLogger.debug(`computeIndentation(line=${line},tabSize=${tabSize}): length → ${length}`);
 	const len = line.length;
 	while (i < len) {
+		consoleObservableLogger.debug(`>>> Entering computeIndentation(line=${line},tabSize=${tabSize})`);
 		const chCode = line.charCodeAt(i);
 		if (chCode === CharCode.Space) {
+			consoleObservableLogger.debug(`computeIndentation(line=${line},tabSize=${tabSize}): chCode → ${chCode}`);
 			nSpaces++;
 			if (nSpaces === tabSize) {
 				level++;

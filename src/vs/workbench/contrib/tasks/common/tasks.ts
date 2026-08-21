@@ -8,6 +8,7 @@ import * as Types from '../../../../base/common/types.js';
 import * as resources from '../../../../base/common/resources.js';
 import { IJSONSchemaMap } from '../../../../base/common/jsonSchema.js';
 import * as Objects from '../../../../base/common/objects.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { UriComponents, URI } from '../../../../base/common/uri.js';
 
 import { ProblemMatcher } from './problemMatcher.js';
@@ -51,6 +52,9 @@ export const CUSTOMIZED_TASK_TYPE = '$customized';
 export namespace ShellQuoting {
 	export function from(this: void, value: string): ShellQuoting {
 		if (!value) {
+			consoleObservableLogger.debug(`>>> Entering from(this=${this},value=${value})`);
+			consoleObservableLogger.debug(`<<< Exiting from(this=${this},value=${value})`);
+			consoleObservableLogger.debug(`<<< Exiting from(value=${value})`);
 			return ShellQuoting.Strong;
 		}
 		switch (value.toLowerCase()) {
@@ -157,6 +161,8 @@ export namespace RevealKind {
 			case 'never':
 				return RevealKind.Never;
 			default:
+				consoleObservableLogger.debug(`<<< Exiting fromString(this=${this},value=${value})`);
+				consoleObservableLogger.debug(`<<< Exiting fromString(value=${value})`);
 				return RevealKind.Always;
 		}
 	}
@@ -317,6 +323,7 @@ export namespace RuntimeType {
 			case RuntimeType.Process: return 'process';
 			case RuntimeType.CustomExecution: return 'customExecution';
 			default: return 'process';
+			consoleObservableLogger.debug(`<<< Exiting toString(value=${value})`);
 		}
 	}
 }
@@ -331,6 +338,8 @@ export type CommandString = string | IQuotedString;
 export namespace CommandString {
 	export function value(value: CommandString): string {
 		if (Types.isString(value)) {
+			consoleObservableLogger.debug(`>>> Entering value(value=${value})`);
+			consoleObservableLogger.debug(`<<< Exiting value(value=${value})`);
 			return value;
 		} else {
 			return value.value;
@@ -387,6 +396,8 @@ export namespace TaskGroup {
 	export const Test: TaskGroup = { _id: 'test', isDefault: false };
 
 	export function is(value: unknown): value is string {
+		consoleObservableLogger.debug(`>>> Entering is(value=${value})`);
+		consoleObservableLogger.debug(`<<< Exiting is(value=${value})`);
 		return value === Clean._id || value === Build._id || value === Rebuild._id || value === Test._id;
 	}
 
@@ -427,6 +438,7 @@ export namespace TaskSourceKind {
 			case TaskSourceKind.User: return ConfigurationTarget.USER;
 			case TaskSourceKind.WorkspaceFile: return ConfigurationTarget.WORKSPACE;
 			default: return ConfigurationTarget.WORKSPACE_FOLDER;
+			consoleObservableLogger.debug(`<<< Exiting toConfigurationTarget(kind=${kind})`);
 		}
 	}
 }
@@ -633,94 +645,130 @@ export abstract class CommonTask {
 
 	protected constructor(id: string, label: string | undefined, type: string | undefined, runOptions: IRunOptions,
 		configurationProperties: IConfigurationProperties, source: IBaseTaskSource) {
+		consoleObservableLogger.debug(`>>> Entering constructor(id=${id},label=${label},type=${type},runOptions=${runOptions},configurationProperties=${configurationProperties},source=${source})`);
 		this._id = id;
 		if (label) {
 			this._label = label;
+			consoleObservableLogger.debug(`constructor(id=${id},label=${label},type=${type},runOptions=${runOptions},configurationProperties=${configurationProperties},source=${source}): this._id → ${this._id}`);
 		}
 		if (type) {
+			consoleObservableLogger.debug(`constructor(id=${id},label=${label},type=${type},runOptions=${runOptions},configurationProperties=${configurationProperties},source=${source}): this._label → ${this._label}`);
 			this.type = type;
 		}
 		this.runOptions = runOptions;
+		consoleObservableLogger.debug(`constructor(id=${id},label=${label},type=${type},runOptions=${runOptions},configurationProperties=${configurationProperties},source=${source}): this.type → ${this.type}`);
+		consoleObservableLogger.debug(`constructor(id=${id},label=${label},type=${type},runOptions=${runOptions},configurationProperties=${configurationProperties},source=${source}): this.runOptions → ${this.runOptions}`);
+		consoleObservableLogger.debug(`constructor(id=${id},label=${label},type=${type},runOptions=${runOptions},configurationProperties=${configurationProperties},source=${source}): this.configurationProperties → ${this.configurationProperties}`);
 		this.configurationProperties = configurationProperties;
 		this._source = source;
 	}
 
 	public getDefinition(useSource?: boolean): KeyedTaskIdentifier | undefined {
+		consoleObservableLogger.debug(`>>> Entering getDefinition(useSource=${useSource})`);
+		consoleObservableLogger.debug(`<<< Exiting getDefinition(useSource=${useSource})`);
+		consoleObservableLogger.debug('<<< Exiting getDefinition()');
 		return undefined;
 	}
 
 	public getMapKey(): string {
+		consoleObservableLogger.debug('>>> Entering getMapKey()');
+		consoleObservableLogger.debug('<<< Exiting getMapKey()');
 		return this._id;
 	}
 
 	public getKey(): string | undefined {
+		consoleObservableLogger.debug('>>> Entering getKey()');
+		consoleObservableLogger.debug('<<< Exiting getKey()');
 		return undefined;
 	}
 
 	protected abstract getFolderId(): string | undefined;
 
 	public getCommonTaskId(): string {
+		consoleObservableLogger.debug('>>> Entering getCommonTaskId()');
 		interface IRecentTaskKey {
 			folder: string | undefined;
 			id: string;
 		}
 
 		const key: IRecentTaskKey = { folder: this.getFolderId(), id: this._id };
+		consoleObservableLogger.debug('<<< Exiting getCommonTaskId()');
 		return JSON.stringify(key);
 	}
 
 	public clone(): Task {
+		consoleObservableLogger.debug('>>> Entering clone()');
+		consoleObservableLogger.debug('<<< Exiting clone()');
 		return this.fromObject(Object.assign({}, this as unknown as Record<string, unknown>));
 	}
 
 	protected abstract fromObject(object: Record<string, unknown>): Task;
 
 	public getWorkspaceFolder(): IWorkspaceFolder | undefined {
+		consoleObservableLogger.debug('>>> Entering getWorkspaceFolder()');
+		consoleObservableLogger.debug('<<< Exiting getWorkspaceFolder()');
+		consoleObservableLogger.debug(`>>> Entering fromObject(object=${object})`);
+		consoleObservableLogger.debug(`<<< Exiting fromObject(object=${object})`);
 		return undefined;
 	}
 
 	public getWorkspaceFileName(): string | undefined {
+		consoleObservableLogger.debug('>>> Entering getWorkspaceFileName()');
+		consoleObservableLogger.debug('<<< Exiting getWorkspaceFileName()');
 		return undefined;
 	}
 
 	public getTelemetryKind(): string {
+		consoleObservableLogger.debug('>>> Entering getTelemetryKind()');
+		consoleObservableLogger.debug('<<< Exiting getTelemetryKind()');
 		return 'unknown';
 	}
 
 	public matches(key: string | KeyedTaskIdentifier | undefined, compareId: boolean = false): boolean {
 		if (key === undefined) {
+			consoleObservableLogger.debug(`>>> Entering matches(key=${key},compareId=${compareId})`);
+			consoleObservableLogger.debug(`<<< Exiting matches(key=${key},compareId=${compareId})`);
 			return false;
 		}
 		if (Types.isString(key)) {
 			return key === this._label || key === this.configurationProperties.identifier || (compareId && key === this._id);
 		}
 		const identifier = this.getDefinition(true);
+		consoleObservableLogger.debug(`matches(key=${key},compareId=${compareId}): identifier → ${identifier}`);
 		return identifier !== undefined && identifier._key === key._key;
 	}
 
 	public getQualifiedLabel(): string {
 		const workspaceFolder = this.getWorkspaceFolder();
+		consoleObservableLogger.debug(`getQualifiedLabel(): workspaceFolder → ${workspaceFolder}`);
+		consoleObservableLogger.debug('>>> Entering getQualifiedLabel()');
 		if (workspaceFolder) {
 			return `${this._label} (${workspaceFolder.name})`;
 		} else {
+			consoleObservableLogger.debug('<<< Exiting getQualifiedLabel()');
 			return this._label;
 		}
 	}
 
 	public getTaskExecution(): ITaskExecution {
+		consoleObservableLogger.debug('>>> Entering getTaskExecution()');
 		const result: ITaskExecution = {
 			id: this._id,
 			task: this as unknown as Task
 		};
+		consoleObservableLogger.debug('<<< Exiting getTaskExecution()');
 		return result;
 	}
 
 	public addTaskLoadMessages(messages: string[] | undefined) {
+		consoleObservableLogger.debug(`>>> Entering addTaskLoadMessages(messages=${messages})`);
 		if (this._taskLoadMessages === undefined) {
 			this._taskLoadMessages = [];
 		}
 		if (messages) {
+			consoleObservableLogger.debug(`addTaskLoadMessages(messages=${messages}): this._taskLoadMessages → ${this._taskLoadMessages}`);
 			this._taskLoadMessages = this._taskLoadMessages.concat(messages);
+			consoleObservableLogger.debug(`<<< Exiting addTaskLoadMessages(messages=${messages})`);
 		}
 	}
 
@@ -756,11 +804,15 @@ export class CustomTask extends CommonTask {
 	public constructor(id: string, source: FileBasedTaskSource, label: string, type: string, command: ICommandConfiguration | undefined,
 		hasDefinedMatchers: boolean, runOptions: IRunOptions, configurationProperties: IConfigurationProperties) {
 		super(id, label, undefined, runOptions, configurationProperties, source);
+		consoleObservableLogger.debug(`>>> Entering constructor(id=${id},source=${source},label=${label},type=${type},command=${command},hasDefinedMatchers=${hasDefinedMatchers},runOptions=${runOptions},configurationProperties=${configurationProperties})`);
 		this._source = source;
 		this.hasDefinedMatchers = hasDefinedMatchers;
+		consoleObservableLogger.debug(`constructor(id=${id},source=${source},label=${label},type=${type},command=${command},hasDefinedMatchers=${hasDefinedMatchers},runOptions=${runOptions},configurationProperties=${configurationProperties}): this._source → ${this._source}`);
 		if (command) {
 			this.command = command;
+			consoleObservableLogger.debug(`constructor(id=${id},source=${source},label=${label},type=${type},command=${command},hasDefinedMatchers=${hasDefinedMatchers},runOptions=${runOptions},configurationProperties=${configurationProperties}): this.command → ${this.command}`);
 		}
+		consoleObservableLogger.debug(`<<< Exiting constructor(workspaceFolders=${workspaceFolders})`);
 	}
 
 	public override clone(): CustomTask {
@@ -769,6 +821,8 @@ export class CustomTask extends CommonTask {
 
 	public customizes(): KeyedTaskIdentifier | undefined {
 		if (this._source && this._source.customizes) {
+			consoleObservableLogger.debug('>>> Entering customizes()');
+		consoleObservableLogger.debug('<<< Exiting customizes()');
 			return this._source.customizes;
 		}
 		return undefined;
@@ -820,6 +874,8 @@ export class CustomTask extends CommonTask {
 	}
 
 	protected getFolderId(): string | undefined {
+		consoleObservableLogger.debug('>>> Entering getFolderId()');
+		consoleObservableLogger.debug('<<< Exiting getFolderId()');
 		return this._source.kind === TaskSourceKind.User ? USER_TASKS_GROUP_KEY : this._source.config.workspaceFolder?.uri.toString();
 	}
 
@@ -887,8 +943,10 @@ export class ConfiguringTask extends CommonTask {
 	public constructor(id: string, source: FileBasedTaskSource, label: string | undefined, type: string | undefined,
 		configures: KeyedTaskIdentifier, runOptions: IRunOptions, configurationProperties: IConfigurationProperties) {
 		super(id, label, type, runOptions, configurationProperties, source);
+		consoleObservableLogger.debug(`>>> Entering constructor(id=${id},source=${source},label=${label},type=${type},configures=${configures},runOptions=${runOptions},configurationProperties=${configurationProperties})`);
 		this._source = source;
 		this.configures = configures;
+		consoleObservableLogger.debug(`constructor(id=${id},source=${source},label=${label},type=${type},configures=${configures},runOptions=${runOptions},configurationProperties=${configurationProperties}): this.configures → ${this.configures}`);
 	}
 
 	public static is(value: unknown): value is ConfiguringTask {
@@ -970,10 +1028,14 @@ export class ContributedTask extends CommonTask {
 		command: ICommandConfiguration, hasDefinedMatchers: boolean, runOptions: IRunOptions,
 		configurationProperties: IConfigurationProperties) {
 		super(id, label, type, runOptions, configurationProperties, source);
+		consoleObservableLogger.debug(`>>> Entering constructor(id=${id},source=${source},label=${label},type=${type},defines=${defines},command=${command},hasDefinedMatchers=${hasDefinedMatchers},runOptions=${runOptions},configurationProperties=${configurationProperties})`);
 		this.defines = defines;
 		this.hasDefinedMatchers = hasDefinedMatchers;
+		consoleObservableLogger.debug(`constructor(id=${id},source=${source},label=${label},type=${type},defines=${defines},command=${command},hasDefinedMatchers=${hasDefinedMatchers},runOptions=${runOptions},configurationProperties=${configurationProperties}): this.defines → ${this.defines}`);
 		this.command = command;
 		this.icon = configurationProperties.icon;
+		consoleObservableLogger.debug(`constructor(id=${id},source=${source},label=${label},type=${type},defines=${defines},command=${command},hasDefinedMatchers=${hasDefinedMatchers},runOptions=${runOptions},configurationProperties=${configurationProperties}): this.hasDefinedMatchers → ${this.hasDefinedMatchers}`);
+		consoleObservableLogger.debug(`constructor(id=${id},source=${source},label=${label},type=${type},defines=${defines},command=${command},hasDefinedMatchers=${hasDefinedMatchers},runOptions=${runOptions},configurationProperties=${configurationProperties}): this.hide → ${this.hide}`);
 		this.hide = configurationProperties.hide;
 	}
 
@@ -1043,7 +1105,9 @@ export class InMemoryTask extends CommonTask {
 	public constructor(id: string, source: IInMemoryTaskSource, label: string, type: string,
 		runOptions: IRunOptions, configurationProperties: IConfigurationProperties) {
 		super(id, label, type, runOptions, configurationProperties, source);
+		consoleObservableLogger.debug(`>>> Entering constructor(id=${id},source=${source},label=${label},type=${type},runOptions=${runOptions},configurationProperties=${configurationProperties})`);
 		this._source = source;
+		consoleObservableLogger.debug(`constructor(id=${id},source=${source},label=${label},type=${type},runOptions=${runOptions},configurationProperties=${configurationProperties}): this._source → ${this._source}`);
 	}
 
 	public override clone(): InMemoryTask {
@@ -1113,21 +1177,28 @@ export class TaskSorter {
 	constructor(workspaceFolders: IWorkspaceFolder[]) {
 		for (let i = 0; i < workspaceFolders.length; i++) {
 			this._order.set(workspaceFolders[i].uri.toString(), i);
+			consoleObservableLogger.debug(`<<< Exiting constructor(workspaceFolders=${workspaceFolders})`);
 		}
 	}
 
 	public compare(a: Task | ConfiguringTask, b: Task | ConfiguringTask): number {
 		const aw = a.getWorkspaceFolder();
+		consoleObservableLogger.debug(`compare(a=${a},b=${b}): aw → ${aw}`);
 		const bw = b.getWorkspaceFolder();
+		consoleObservableLogger.debug(`compare(a=${a},b=${b}): bw → ${bw}`);
 		if (aw && bw) {
+			consoleObservableLogger.debug(`>>> Entering compare(a=${a},b=${b})`);
 			let ai = this._order.get(aw.uri.toString());
 			ai = ai === undefined ? 0 : ai + 1;
+			consoleObservableLogger.debug(`compare(a=${a},b=${b}): ai → ${ai}`);
 			let bi = this._order.get(bw.uri.toString());
+			consoleObservableLogger.debug(`compare(a=${a},b=${b}): bi → ${bi}`);
 			bi = bi === undefined ? 0 : bi + 1;
 			if (ai === bi) {
 				return a._label.localeCompare(b._label);
 			} else {
 				return ai - bi;
+			consoleObservableLogger.debug(`<<< Exiting compare(a=${a},b=${b})`);
 			}
 		} else if (!aw && bw) {
 			return -1;
@@ -1262,6 +1333,8 @@ export const enum TaskRunSource {
 
 export namespace TaskEvent {
 	function common(task: Task): ITaskCommon {
+		consoleObservableLogger.debug(`>>> Entering common(task=${task})`);
+		consoleObservableLogger.debug(`<<< Exiting common(task=${task})`);
 		return {
 			taskId: task._id,
 			taskName: task.configurationProperties.name,
@@ -1272,6 +1345,8 @@ export namespace TaskEvent {
 	}
 
 	export function start(task: Task, terminalId: number, resolvedVariables: Map<string, string>): ITaskStartedEvent {
+		consoleObservableLogger.debug(`>>> Entering start(task=${task},terminalId=${terminalId},resolvedVariables=${resolvedVariables})`);
+		consoleObservableLogger.debug(`<<< Exiting start(task=${task},terminalId=${terminalId},resolvedVariables=${resolvedVariables})`);
 		return {
 			...common(task),
 			kind: TaskEventKind.Start,
@@ -1281,6 +1356,8 @@ export namespace TaskEvent {
 	}
 
 	export function processStarted(task: Task, terminalId: number, processId: number): ITaskProcessStartedEvent {
+		consoleObservableLogger.debug(`>>> Entering processStarted(task=${task},terminalId=${terminalId},processId=${processId})`);
+		consoleObservableLogger.debug(`<<< Exiting processStarted(task=${task},terminalId=${terminalId},processId=${processId})`);
 		return {
 			...common(task),
 			kind: TaskEventKind.ProcessStarted,
@@ -1289,6 +1366,8 @@ export namespace TaskEvent {
 		};
 	}
 	export function processEnded(task: Task, terminalId: number | undefined, exitCode: number | undefined, durationMs?: number): ITaskProcessEndedEvent {
+		consoleObservableLogger.debug(`>>> Entering processEnded(task=${task},terminalId=${terminalId},exitCode=${exitCode},durationMs=${durationMs})`);
+		consoleObservableLogger.debug(`<<< Exiting processEnded(task=${task},terminalId=${terminalId},exitCode=${exitCode},durationMs=${durationMs})`);
 		return {
 			...common(task),
 			kind: TaskEventKind.ProcessEnded,
@@ -1299,6 +1378,8 @@ export namespace TaskEvent {
 	}
 
 	export function inactive(task: Task, terminalId?: number, durationMs?: number): ITaskInactiveEvent {
+		consoleObservableLogger.debug(`>>> Entering inactive(task=${task},terminalId=${terminalId},durationMs=${durationMs})`);
+		consoleObservableLogger.debug(`<<< Exiting inactive(task=${task},terminalId=${terminalId},durationMs=${durationMs})`);
 		return {
 			...common(task),
 			kind: TaskEventKind.Inactive,
@@ -1308,6 +1389,8 @@ export namespace TaskEvent {
 	}
 
 	export function terminated(task: Task, terminalId: number, exitReason: TerminalExitReason | undefined): ITaskTerminatedEvent {
+		consoleObservableLogger.debug(`>>> Entering terminated(task=${task},terminalId=${terminalId},exitReason=${exitReason})`);
+		consoleObservableLogger.debug(`<<< Exiting terminated(task=${task},terminalId=${terminalId},exitReason=${exitReason})`);
 		return {
 			...common(task),
 			kind: TaskEventKind.Terminated,
@@ -1317,6 +1400,8 @@ export namespace TaskEvent {
 	}
 
 	export function general(kind: TaskEventKind.AcquiredInput | TaskEventKind.DependsOnStarted | TaskEventKind.Active | TaskEventKind.Inactive | TaskEventKind.End | TaskEventKind.ProblemMatcherStarted | TaskEventKind.ProblemMatcherFoundErrors, task: Task, terminalId?: number): ITaskGeneralEvent {
+		consoleObservableLogger.debug(`>>> Entering general(kind=${kind},task=${task},terminalId=${terminalId})`);
+		consoleObservableLogger.debug(`<<< Exiting general(kind=${kind},task=${task},terminalId=${terminalId})`);
 		return {
 			...common(task),
 			kind,
@@ -1325,6 +1410,8 @@ export namespace TaskEvent {
 	}
 
 	export function problemMatcherEnded(task: Task, hasErrors: boolean, terminalId?: number): ITaskProblemMatcherEndedEvent {
+		consoleObservableLogger.debug(`>>> Entering problemMatcherEnded(task=${task},hasErrors=${hasErrors},terminalId=${terminalId})`);
+		consoleObservableLogger.debug(`<<< Exiting problemMatcherEnded(task=${task},hasErrors=${hasErrors},terminalId=${terminalId})`);
 		return {
 			...common(task),
 			kind: TaskEventKind.ProblemMatcherEnded,
@@ -1333,6 +1420,8 @@ export namespace TaskEvent {
 	}
 
 	export function changed(): ITaskChangedEvent {
+		consoleObservableLogger.debug('>>> Entering changed()');
+		consoleObservableLogger.debug('<<< Exiting changed()');
 		return { kind: TaskEventKind.Changed };
 	}
 }
@@ -1340,22 +1429,30 @@ export namespace TaskEvent {
 export namespace KeyedTaskIdentifier {
 	function sortedStringify(literal: Record<string, unknown>): string {
 		const keys = Object.keys(literal).sort();
+		consoleObservableLogger.debug(`sortedStringify(literal=${literal}): keys → ${keys}`);
 		let result: string = '';
 		for (const key of keys) {
+			consoleObservableLogger.debug(`>>> Entering sortedStringify(literal=${literal})`);
 			let stringified = literal[key];
 			if (stringified instanceof Object) {
+				consoleObservableLogger.debug(`sortedStringify(literal=${literal}): stringified → ${stringified}`);
 				stringified = sortedStringify(stringified as Record<string, unknown>);
 			} else if (typeof stringified === 'string') {
 				stringified = stringified.replace(/,/g, ',,');
 			}
+			consoleObservableLogger.debug(`<<< Exiting sortedStringify(literal=${literal})`);
 			result += key + ',' + stringified + ',';
 		}
 		return result;
 	}
 	export function create(value: ITaskIdentifier): KeyedTaskIdentifier {
+		consoleObservableLogger.debug(`>>> Entering create(value=${value})`);
 		const resultKey = sortedStringify(value);
+		consoleObservableLogger.debug(`create(value=${value}): resultKey → ${resultKey}`);
 		const result = { _key: resultKey, type: value.taskType as string };
+		consoleObservableLogger.debug(`create(value=${value}): result → ${result}`);
 		Object.assign(result, value);
+		consoleObservableLogger.debug(`<<< Exiting create(value=${value})`);
 		return result;
 	}
 }
@@ -1390,15 +1487,20 @@ export const enum TasksSchemaProperties {
 export namespace TaskDefinition {
 	export function createTaskIdentifier(external: ITaskIdentifier, reporter: { error(message: string): void }): KeyedTaskIdentifier | undefined {
 		const definition = TaskDefinitionRegistry.get(external.type);
+		consoleObservableLogger.debug(`createTaskIdentifier(external=${external},reporter=${reporter}): definition → ${definition}`);
 		if (definition === undefined) {
+			consoleObservableLogger.debug(`>>> Entering createTaskIdentifier(external=${external},reporter=${reporter})`);
 			// We have no task definition so we can't sanitize the literal. Take it as is
 			const copy = Objects.deepClone(external);
+			consoleObservableLogger.debug(`createTaskIdentifier(external=${external},reporter=${reporter}): copy → ${copy}`);
 			delete copy._key;
+			consoleObservableLogger.debug(`<<< Exiting createTaskIdentifier(external=${external},reporter=${reporter})`);
 			return KeyedTaskIdentifier.create(copy);
 		}
 
 		const literal: { type: string;[name: string]: unknown } = Object.create(null);
 		literal.type = definition.taskType;
+		consoleObservableLogger.debug(`createTaskIdentifier(external=${external},reporter=${reporter}): literal.type → ${literal.type}`);
 		const required: Set<string> = new Set();
 		definition.required.forEach(element => required.add(element));
 

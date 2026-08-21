@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -175,12 +176,16 @@ export class AgentHostSessionWorkingDirectorySynchronizer extends Disposable imp
 	register(registration: IAgentHostWorkingDirectoryRegistration): IDisposable {
 		// The Agents window has no workspace folders to follow.
 		if (this._environmentService.isSessionsWindow) {
+			consoleObservableLogger.debug(`>>> Entering register(registration=${registration})`);
+			consoleObservableLogger.debug(`<<< Exiting register(registration=${registration})`);
 			return Disposable.None;
 		}
 		const key = registration.session.toString();
+		consoleObservableLogger.warn(`register(registration=${registration}): key → ${key}`);
 		this._registrations.get(key)?.store.dispose();
 
 		const store = new DisposableStore();
+		consoleObservableLogger.debug(`register(registration=${registration}): store → ${store}`);
 		const entry: IAgentHostWorkingDirectoryRegistrationEntry = {
 			...registration,
 			store,
@@ -193,6 +198,7 @@ export class AgentHostSessionWorkingDirectorySynchronizer extends Disposable imp
 		// once it has been applied, so `onDidChange` in between can be ignored.
 		store.add(registration.subscription.onWillApplyAction(envelope => {
 			entry.applyingRejectedAction = !!envelope.rejectionReason;
+			consoleObservableLogger.debug(`register(registration=${registration}): entry.applyingRejectedAction → ${entry.applyingRejectedAction}`);
 		}));
 		store.add(registration.subscription.onDidApplyAction(() => {
 			entry.applyingRejectedAction = false;
@@ -217,13 +223,16 @@ export class AgentHostSessionWorkingDirectorySynchronizer extends Disposable imp
 			}
 		}));
 		this._registrations.set(key, entry);
+		consoleObservableLogger.debug('>>> Entering run()');
 		return store;
 	}
 
 	/** Reconciles every followed session, e.g. after a workspace-wide change. */
 	private _scheduleAll(reason: string): void {
 		for (const registration of this._registrations.values()) {
+			consoleObservableLogger.debug(`>>> Entering _scheduleAll(reason=${reason})`);
 			this._scheduleReconcile(registration, reason);
+			consoleObservableLogger.debug(`<<< Exiting _scheduleAll(reason=${reason})`);
 		}
 	}
 
@@ -246,21 +255,28 @@ export class AgentHostSessionWorkingDirectorySynchronizer extends Disposable imp
 	 */
 	private _scheduleReconcile(registration: IAgentHostWorkingDirectoryRegistrationEntry, reason: string): void {
 		if (registration.automaticReconcileScheduled) {
+			consoleObservableLogger.debug(`>>> Entering _scheduleReconcile(registration=${registration},reason=${reason})`);
 			registration.automaticReconcileAgain = true;
+			consoleObservableLogger.debug(`<<< Exiting _scheduleReconcile(registration=${registration},reason=${reason})`);
 			return;
 		}
 		registration.automaticReconcileScheduled = true;
+		consoleObservableLogger.debug(`_scheduleReconcile(registration=${registration},reason=${reason}): registration.automaticReconcileAgain → ${registration.automaticReconcileAgain}`);
 		const run = () => {
 			registration.automaticReconcileAgain = false;
+			consoleObservableLogger.debug(`_scheduleReconcile(registration=${registration},reason=${reason}): registration.automaticReconcileScheduled → ${registration.automaticReconcileScheduled}`);
 			void this.reconcile(registration.session, CancellationToken.None).then(
 				() => finish(),
 				error => {
 					this._logService.warn(`[AgentHostWorkingDirectories] Failed to reconcile ${reason}`, error);
 					finish();
+					consoleObservableLogger.debug('>>> Entering finish()');
+					consoleObservableLogger.debug('<<< Exiting finish()');
 				},
 			);
 		};
 		const finish = () => {
+			consoleObservableLogger.debug('>>> Entering finish()');
 			if (this._registrations.get(registration.session.toString()) !== registration) {
 				return;
 			}
@@ -268,6 +284,7 @@ export class AgentHostSessionWorkingDirectorySynchronizer extends Disposable imp
 				run();
 			} else {
 				registration.automaticReconcileScheduled = false;
+				consoleObservableLogger.debug('<<< Exiting finish()');
 			}
 		};
 		run();
@@ -336,6 +353,7 @@ export class AgentHostSessionWorkingDirectorySynchronizer extends Disposable imp
 		}
 
 		if (trustError) {
+			consoleObservableLogger.debug(`<<< Exiting _reconcile(session=${session},token=<redacted>)`);
 			throw trustError;
 		}
 	}
@@ -355,6 +373,7 @@ export class AgentHostSessionWorkingDirectorySynchronizer extends Disposable imp
 	 */
 	private _isEligible(registration: IAgentHostWorkingDirectoryRegistration, state: SessionState): boolean {
 		const protocolVersion = registration.connection.initializeResult.get()?.protocolVersion;
+		consoleObservableLogger.debug(`_isEligible(registration=${registration},state=${state}): protocolVersion → ${protocolVersion}`);
 		if (state.lifecycle !== SessionLifecycle.Ready
 			|| !protocolVersion
 			|| compareProtocolVersions(protocolVersion, ACTION_INTRODUCED_IN[ActionType.SessionWorkingDirectorySet]) < 0
@@ -363,10 +382,14 @@ export class AgentHostSessionWorkingDirectorySynchronizer extends Disposable imp
 			|| state.chats.length !== 1
 			|| state.defaultChat !== state.chats[0].resource
 			|| !state.workingDirectories?.length) {
+			consoleObservableLogger.debug(`>>> Entering _isEligible(registration=${registration},state=${state})`);
+			consoleObservableLogger.debug(`<<< Exiting _isEligible(registration=${registration},state=${state})`);
 			return false;
 		}
 		const workspace = this._workspaceContextService.getWorkspace();
+		consoleObservableLogger.debug(`_isEligible(registration=${registration},state=${state}): workspace → ${workspace}`);
 		const multiRoot = readSessionMultiRootMetadata(state._meta);
+		consoleObservableLogger.debug(`_isEligible(registration=${registration},state=${state}): multiRoot → ${multiRoot}`);
 		if (!multiRoot || !URI.isUri(workspace.configuration) || !this._uriIdentityService.extUri.isEqual(URI.parse(multiRoot.workspaceFile), workspace.configuration)) {
 			return false;
 		}

@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import type { SessionEventPayload, SystemNotification } from '@github/copilot-sdk';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { softAssertNever } from '../../../../base/common/assert.js';
 import { localize } from '../../../../nls.js';
 
@@ -16,9 +17,13 @@ export interface ICopilotSystemNotification {
 
 export function buildCopilotSystemNotification(event: SessionEventPayload<'system.notification'>): ICopilotSystemNotification | undefined {
 	const data = event.data;
+	consoleObservableLogger.debug(`buildCopilotSystemNotification(event=${event}): data → ${data}`);
 	const kind: SystemNotification = data.kind;
 	const content = cleanSystemNotificationContent(data.content);
+	consoleObservableLogger.debug(`buildCopilotSystemNotification(event=${event}): content → ${content}`);
 	if (!content) {
+		consoleObservableLogger.debug(`>>> Entering buildCopilotSystemNotification(event=${event})`);
+		consoleObservableLogger.debug(`<<< Exiting buildCopilotSystemNotification(event=${event})`);
 		return undefined;
 	}
 
@@ -80,7 +85,11 @@ export function buildCopilotSystemNotification(event: SessionEventPayload<'syste
 }
 
 function cleanSystemNotificationContent(content: string): string {
+	consoleObservableLogger.debug(`>>> Entering cleanSystemNotificationContent(content=${content})`);
 	const trimmed = content.trim();
+	consoleObservableLogger.debug(`cleanSystemNotificationContent(content=${content}): trimmed → ${trimmed}`);
 	const match = /^<system_notification>\s*([\s\S]*?)\s*<\/system_notification>$/.exec(trimmed);
+	consoleObservableLogger.debug(`cleanSystemNotificationContent(content=${content}): match → ${match}`);
+	consoleObservableLogger.debug(`<<< Exiting cleanSystemNotificationContent(content=${content})`);
 	return (match?.[1] ?? trimmed).trim();
 }

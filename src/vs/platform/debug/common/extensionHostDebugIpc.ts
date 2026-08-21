@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -26,6 +27,7 @@ export class ExtensionHostDebugBroadcastChannel<TContext> extends Disposable imp
 			case 'terminate':
 				return Promise.resolve(this._onTerminateEmitter.fire({ sessionId: arg[0] }));
 			case 'attach':
+			consoleObservableLogger.debug(`<<< Exiting call(ctx=${ctx},command=${command},arg=${arg})`);
 				return Promise.resolve(this._onAttachEmitter.fire({ sessionId: arg[0], port: arg[1], subId: arg[2] }));
 		}
 		throw new Error('Method not implemented.');
@@ -40,6 +42,7 @@ export class ExtensionHostDebugBroadcastChannel<TContext> extends Disposable imp
 			case 'terminate':
 				return this._onTerminateEmitter.event;
 			case 'attach':
+			consoleObservableLogger.debug(`<<< Exiting listen(ctx=${ctx},event=${event},arg=${arg})`);
 				return this._onAttachEmitter.event;
 		}
 		throw new Error('Method not implemented.');
@@ -52,6 +55,8 @@ export class ExtensionHostDebugChannelClient extends Disposable implements IExte
 
 	constructor(private channel: IChannel) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(IChannel=${IChannel})`);
+		consoleObservableLogger.debug(`<<< Exiting constructor(IChannel=${IChannel})`);
 	}
 
 	reload(sessionId: string): void {
@@ -87,10 +92,14 @@ export class ExtensionHostDebugChannelClient extends Disposable implements IExte
 	}
 
 	openExtensionDevelopmentHostWindow(args: string[], debugRenderer: boolean): Promise<IOpenExtensionWindowResult> {
+		consoleObservableLogger.debug(`>>> Entering openExtensionDevelopmentHostWindow(args=${args},debugRenderer=${debugRenderer})`);
+		consoleObservableLogger.debug(`<<< Exiting openExtensionDevelopmentHostWindow(args=${args},debugRenderer=${debugRenderer})`);
 		return this.channel.call('openExtensionDevelopmentHostWindow', [args, debugRenderer]);
 	}
 
 	attachToCurrentWindowRenderer(windowId: number): Promise<IOpenExtensionWindowResult> {
+		consoleObservableLogger.debug(`>>> Entering attachToCurrentWindowRenderer(windowId=${windowId})`);
+		consoleObservableLogger.debug(`<<< Exiting attachToCurrentWindowRenderer(windowId=${windowId})`);
 		return this.channel.call('attachToCurrentWindowRenderer', [windowId]);
 	}
 }

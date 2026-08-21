@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -26,25 +27,31 @@ export class ColorizedBracketPairsDecorationProvider extends Disposable implemen
 
 	constructor(private readonly textModel: TextModel) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(TextModel=${TextModel})`);
 
 		this.colorizationOptions = textModel.getOptions().bracketPairColorizationOptions;
 
 		this._register(textModel.bracketPairs.onDidChange(e => {
 			this.onDidChangeEmitter.fire();
+			consoleObservableLogger.debug(`<<< Exiting constructor(TextModel=${TextModel})`);
 		}));
 	}
 
 	//#region TextModel events
 
 	public handleDidChangeOptions(e: IModelOptionsChangedEvent): void {
+		consoleObservableLogger.debug(`>>> Entering handleDidChangeOptions(e=${e})`);
 		this.colorizationOptions = this.textModel.getOptions().bracketPairColorizationOptions;
+		consoleObservableLogger.debug(`<<< Exiting handleDidChangeOptions(e=${e})`);
 	}
 
 	//#endregion
 
 	getDecorationsInRange(range: Range, ownerId?: number, filterOutValidation?: boolean, filterFontDecorations?: boolean, onlyMinimapDecorations?: boolean): IModelDecoration[] {
 		if (onlyMinimapDecorations) {
+			consoleObservableLogger.debug(`>>> Entering getDecorationsInRange(range=${range},ownerId=${ownerId},filterOutValidation=${filterOutValidation},filterFontDecorations=${filterFontDecorations},onlyMinimapDecorations=${onlyMinimapDecorations})`);
 			// Bracket pair colorization decorations are not rendered in the minimap
+			consoleObservableLogger.debug(`<<< Exiting getDecorationsInRange(range=${range},ownerId=${ownerId},filterOutValidation=${filterOutValidation},filterFontDecorations=${filterFontDecorations},onlyMinimapDecorations=${onlyMinimapDecorations})`);
 			return [];
 		}
 		if (ownerId === undefined) {
@@ -72,6 +79,8 @@ export class ColorizedBracketPairsDecorationProvider extends Disposable implemen
 
 	getAllDecorations(ownerId?: number, filterOutValidation?: boolean, filterFontDecorations?: boolean): IModelDecoration[] {
 		if (ownerId === undefined) {
+			consoleObservableLogger.debug(`>>> Entering getAllDecorations(ownerId=${ownerId},filterOutValidation=${filterOutValidation},filterFontDecorations=${filterFontDecorations})`);
+			consoleObservableLogger.debug(`<<< Exiting getAllDecorations(ownerId=${ownerId},filterOutValidation=${filterOutValidation},filterFontDecorations=${filterFontDecorations})`);
 			return [];
 		}
 		if (!this.colorizationOptions.enabled) {
@@ -91,14 +100,18 @@ class ColorProvider {
 
 	getInlineClassName(bracket: BracketInfo, independentColorPoolPerBracketType: boolean): string {
 		if (bracket.isInvalid) {
+			consoleObservableLogger.debug(`>>> Entering getInlineClassName(bracket=${bracket},independentColorPoolPerBracketType=${independentColorPoolPerBracketType})`);
+		consoleObservableLogger.debug(`<<< Exiting getInlineClassName(bracket=${bracket},independentColorPoolPerBracketType=${independentColorPoolPerBracketType})`);
 			return this.unexpectedClosingBracketClassName;
 		}
 		return this.getInlineClassNameOfLevel(independentColorPoolPerBracketType ? bracket.nestingLevelOfEqualBracketType : bracket.nestingLevel);
 	}
 
 	getInlineClassNameOfLevel(level: number): string {
+		consoleObservableLogger.debug(`>>> Entering getInlineClassNameOfLevel(level=${level})`);
 		// To support a dynamic amount of colors up to 6 colors,
 		// we use a number that is a lcm of all numbers from 1 to 6.
+		consoleObservableLogger.debug(`<<< Exiting getInlineClassNameOfLevel(level=${level})`);
 		return `bracket-highlighting-${level % 30}`;
 	}
 }

@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -23,7 +24,9 @@ export class AiEditTelemetryServiceImpl implements IAiEditTelemetryService {
 	}
 
 	public createSuggestionId(data: Omit<IEditTelemetryCodeSuggestedData, 'suggestionId'>): EditSuggestionId {
+		consoleObservableLogger.debug(`>>> Entering createSuggestionId(data=${data})`);
 		const suggestionId = EditSuggestionId.newId(ns => this._randomService.generatePrefixedUuid(ns));
+		consoleObservableLogger.debug(`createSuggestionId(data=${data}): suggestionId → ${suggestionId}`);
 		this._telemetryService.publicLog2<{
 			eventId: string | undefined;
 			suggestionId: string | undefined;
@@ -93,10 +96,12 @@ export class AiEditTelemetryServiceImpl implements IAiEditTelemetryService {
 			...forwardToChannelIf(isCopilotLikeExtension(data.source?.extensionId)),
 		});
 
+		consoleObservableLogger.debug(`<<< Exiting createSuggestionId(data=${data})`);
 		return suggestionId;
 	}
 
 	public handleCodeAccepted(data: IEditTelemetryCodeAcceptedData): void {
+		consoleObservableLogger.debug(`>>> Entering handleCodeAccepted(data=${data})`);
 		this._telemetryService.publicLog2<{
 			eventId: string | undefined;
 			suggestionId: string | undefined;
@@ -177,9 +182,11 @@ export class AiEditTelemetryServiceImpl implements IAiEditTelemetryService {
 
 			...forwardToChannelIf(isCopilotLikeExtension(data.source?.extensionId)),
 		});
+		consoleObservableLogger.debug(`<<< Exiting handleCodeAccepted(data=${data})`);
 	}
 
 	public handleCodeRejected(data: IEditTelemetryCodeRejectedData): void {
+		consoleObservableLogger.debug(`>>> Entering handleCodeRejected(data=${data})`);
 		this._telemetryService.publicLog2<{
 			eventId: string | undefined;
 			suggestionId: string | undefined;
@@ -253,5 +260,6 @@ export class AiEditTelemetryServiceImpl implements IAiEditTelemetryService {
 
 			...forwardToChannelIf(isCopilotLikeExtension(data.source?.extensionId)),
 		});
+		consoleObservableLogger.debug(`<<< Exiting handleCodeRejected(data=${data})`);
 	}
 }

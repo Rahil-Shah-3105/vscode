@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import * as DOM from '../../../../../../base/browser/dom.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { INotebookEditor } from '../../notebookBrowser.js';
 import { CellContentPart } from '../cellPart.js';
 

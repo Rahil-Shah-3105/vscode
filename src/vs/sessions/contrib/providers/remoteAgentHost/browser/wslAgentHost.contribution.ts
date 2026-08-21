@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -32,6 +33,8 @@ const WSL_RECONNECT_PAUSE_AUTO_RESUME_MS = 5 * 60 * 1000;
 const WSL_RUNNING_POLL_MS = 5 * 60 * 1000;
 
 export function shouldPauseWSLReconnectAfterFailure(err: unknown): boolean {
+	consoleObservableLogger.debug(`>>> Entering shouldPauseWSLReconnectAfterFailure(err=${err})`);
+	consoleObservableLogger.debug(`<<< Exiting shouldPauseWSLReconnectAfterFailure(err=${err})`);
 	return isCancellationError(err);
 }
 
@@ -93,28 +96,35 @@ export class WSLAgentHostContribution extends ManagedReconnectAgentHostContribut
 	}
 
 	private _reconcile(): void {
+		consoleObservableLogger.debug('>>> Entering _reconcile()');
 		this._reconcileProviders();
 		this._wireConnections();
 		this._updateConnectionStatuses();
 		void this._reconnectWSLEntriesIfRunning();
+		consoleObservableLogger.debug('<<< Exiting _reconcile()');
 	}
 
 	// -- Provider management --
 
 	private _reconcileProviders(): void {
 		const entries = this._enabled ? this._getCachedWSLEntries() : [];
+		consoleObservableLogger.debug(`_reconcileProviders(): entries → ${entries}`);
 		const desiredAddresses = new Set(entries.map(e => e.address));
+		consoleObservableLogger.debug(`_reconcileProviders(): desiredAddresses → ${desiredAddresses}`);
 
 		// Remove providers whose distro is no longer cached.
 		for (const [address] of this._providerStores) {
+			consoleObservableLogger.debug('>>> Entering _reconcileProviders()');
 			if (!desiredAddresses.has(address)) {
 				this._providerStores.deleteAndDispose(address);
+			consoleObservableLogger.debug('<<< Exiting _reconcileProviders()');
 			}
 		}
 
 		// Add or recreate providers for cached distros.
 		for (const entry of entries) {
 			const existing = this._providerInstances.get(entry.address);
+			consoleObservableLogger.debug(`_reconcileProviders(): existing → ${existing}`);
 			if (existing && existing.label !== (entry.name || entry.address)) {
 				// Name changed — recreate since ISessionsProvider.label is readonly.
 				this._providerStores.deleteAndDispose(entry.address);
@@ -135,13 +145,17 @@ export class WSLAgentHostContribution extends ManagedReconnectAgentHostContribut
 	/** Wire live connections to their providers so session operations work. */
 	private _wireConnections(): void {
 		for (const [address, provider] of this._providerInstances) {
+			consoleObservableLogger.debug('>>> Entering _wireConnections()');
 			const connectionInfo = this._remoteAgentHostService.connections.find(
 				c => c.address === address && RemoteAgentHostConnectionStatus.isConnected(c.status)
 			);
 			if (connectionInfo) {
+				consoleObservableLogger.debug(`_wireConnections(): connectionInfo → ${connectionInfo}`);
 				const connection = this._remoteAgentHostService.getConnection(address);
+				consoleObservableLogger.debug(`_wireConnections(): connection → ${connection}`);
 				if (connection) {
 					provider.setConnection(connection, connectionInfo.defaultDirectory);
+					consoleObservableLogger.debug('<<< Exiting _wireConnections()');
 				}
 			}
 		}
@@ -149,8 +163,10 @@ export class WSLAgentHostContribution extends ManagedReconnectAgentHostContribut
 
 	private _updateConnectionStatuses(): void {
 		for (const [address, provider] of this._providerInstances) {
+			consoleObservableLogger.debug('>>> Entering _updateConnectionStatuses()');
 			const connectionInfo = this._remoteAgentHostService.connections.find(c => c.address === address);
 			if (connectionInfo) {
+				consoleObservableLogger.debug(`_updateConnectionStatuses(): connectionInfo → ${connectionInfo}`);
 				// Service has an entry for this address — its status is
 				// authoritative (including `incompatible` from the WebSocket
 				// connect failure path and `connecting` from a fresh reconnect).
@@ -161,15 +177,20 @@ export class WSLAgentHostContribution extends ManagedReconnectAgentHostContribut
 				// No service entry. Preserve incompatible state set by the
 				// reconnect catch; otherwise fall back to disconnected.
 				provider.setConnectionStatus(RemoteAgentHostConnectionStatus.disconnected);
+				consoleObservableLogger.debug('<<< Exiting _updateConnectionStatuses()');
 			}
 		}
 	}
 
 	private _distroForAddress(address: string): string {
+		consoleObservableLogger.debug(`>>> Entering _distroForAddress(address=${address})`);
+		consoleObservableLogger.debug(`<<< Exiting _distroForAddress(address=${address})`);
 		return address.startsWith(WSL_ADDRESS_PREFIX) ? address.slice(WSL_ADDRESS_PREFIX.length) : address;
 	}
 
 	private _getCachedWSLEntries(): readonly { distro: string; name: string; address: string }[] {
+		consoleObservableLogger.debug('>>> Entering _getCachedWSLEntries()');
+		consoleObservableLogger.debug('<<< Exiting _getCachedWSLEntries()');
 		return this._wslService.getCachedDistros().map(({ distro, name }) => ({
 			distro,
 			name,
@@ -186,6 +207,9 @@ export class WSLAgentHostContribution extends ManagedReconnectAgentHostContribut
 	 */
 	private async _reconnectWSLEntriesIfRunning(): Promise<void> {
 		if (!isWindows) {
+			consoleObservableLogger.debug('>>> Entering _reconnectWSLEntriesIfRunning()');
+			consoleObservableLogger.error('Exception in _reconnectWSLEntriesIfRunning()');
+			consoleObservableLogger.debug('<<< Exiting _reconnectWSLEntriesIfRunning()');
 			return;
 		}
 		if (!this._enabled) {
@@ -202,12 +226,16 @@ export class WSLAgentHostContribution extends ManagedReconnectAgentHostContribut
 		}
 		this._lastKnownRunningDistros = running;
 		if (newlyRunning.length > 0) {
+			consoleObservableLogger.debug(`_reconnectWSLEntriesIfRunning(): this._lastKnownRunningDistros → ${this._lastKnownRunningDistros}`);
 			this._logService.info(`[WSLAgentHost] Newly running WSL distro(s): ${newlyRunning.join(', ')}`);
 		}
 
 		const autoConnect = this._configurationService.getValue<boolean>(RemoteAgentHostAutoConnectSettingId);
+		consoleObservableLogger.debug(`_reconnectWSLEntriesIfRunning(): autoConnect → ${autoConnect}`);
 		const entries = this._getCachedWSLEntries();
+		consoleObservableLogger.debug(`_reconnectWSLEntriesIfRunning(): entries → ${entries}`);
 		const stillCached = new Set<string>();
+		consoleObservableLogger.debug(`_reconnectWSLEntriesIfRunning(): stillCached → ${stillCached}`);
 		for (const entry of entries) {
 			stillCached.add(entry.distro);
 			if (!running.has(entry.distro)) {
@@ -217,6 +245,7 @@ export class WSLAgentHostContribution extends ManagedReconnectAgentHostContribut
 				c => c.address === entry.address && RemoteAgentHostConnectionStatus.isConnected(c.status)
 			);
 			if (hasConnection) {
+				consoleObservableLogger.debug(`_reconnectWSLEntriesIfRunning(): hasConnection → ${hasConnection}`);
 				this._reconnectStates.deleteAndDispose(entry.distro);
 				continue;
 			}
@@ -231,6 +260,7 @@ export class WSLAgentHostContribution extends ManagedReconnectAgentHostContribut
 			}
 			if (state?.paused) {
 				const pausedMs = Date.now() - state.pausedAt;
+				consoleObservableLogger.debug(`_reconnectWSLEntriesIfRunning(): pausedMs → ${pausedMs}`);
 				if (pausedMs < WSL_RECONNECT_PAUSE_AUTO_RESUME_MS) {
 					this._logService.trace(`[WSLAgentHost] WSL reconnect for ${entry.distro}: paused (${Math.round(pausedMs / 1000)}s ago), skipping`);
 					continue;
@@ -254,6 +284,7 @@ export class WSLAgentHostContribution extends ManagedReconnectAgentHostContribut
 	}
 
 	private async _attemptWSLReconnect(distro: string, name: string, address: string, options: { userInitiated?: boolean } = {}): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering _attemptWSLReconnect(distro=${distro},name=${name},address=${address},options=${options})`);
 		await this._attemptManagedReconnect({
 			kind: 'WSL',
 			key: distro,
@@ -272,12 +303,15 @@ export class WSLAgentHostContribution extends ManagedReconnectAgentHostContribut
 				}
 				const stillCached = this._wslService.getCachedDistros().some(d => d.distro === distro);
 				if (!stillCached) {
+					consoleObservableLogger.debug(`_attemptWSLReconnect(distro=${distro},name=${name},address=${address},options=${options}): stillCached → ${stillCached}`);
 					this._reconnectStates.deleteAndDispose(distro);
 					return { skip: true };
 				}
 				const running = new Set<string>(await this._wslService.listRunningDistros().catch(() => []));
 				this._lastKnownRunningDistros = running;
 				if (!running.has(distro)) {
+					consoleObservableLogger.debug(`_attemptWSLReconnect(distro=${distro},name=${name},address=${address},options=${options}): running → ${running}`);
+					consoleObservableLogger.error(`Exception in _attemptWSLReconnect(distro=${distro},name=${name},address=${address},options=${options}): (no error binding)`);
 					return { skip: true, reason: `distro ${distro} not running` };
 				}
 				return undefined;
@@ -289,8 +323,10 @@ export class WSLAgentHostContribution extends ManagedReconnectAgentHostContribut
 
 	private _scheduleWSLReconnect(distro: string, name: string, address: string, state: ManagedReconnectState): void {
 		const delay = Math.min(WSL_RECONNECT_INITIAL_DELAY * Math.pow(2, state.attempts - 1), WSL_RECONNECT_MAX_DELAY);
+		consoleObservableLogger.debug(`_scheduleWSLReconnect(distro=${distro},name=${name},address=${address},state=${state}): delay → ${delay}`);
 		this._logService.info(`[WSLAgentHost] Scheduling WSL reconnect for ${distro} in ${delay}ms (attempt ${state.attempts + 1}/${WSL_RECONNECT_MAX_ATTEMPTS})`);
 		state.scheduleRetry(delay, () => {
+			consoleObservableLogger.debug(`>>> Entering _scheduleWSLReconnect(distro=${distro},name=${name},address=${address},state=${state})`);
 			if (!this._enabled) {
 				this._reconnectStates.deleteAndDispose(distro);
 				return;
@@ -299,6 +335,7 @@ export class WSLAgentHostContribution extends ManagedReconnectAgentHostContribut
 				return;
 			}
 			const live = this._remoteAgentHostService.connections.find(c => c.address === address);
+			consoleObservableLogger.debug(`_scheduleWSLReconnect(distro=${distro},name=${name},address=${address},state=${state}): live → ${live}`);
 			if (live && RemoteAgentHostConnectionStatus.isConnected(live.status)) {
 				this._reconnectStates.deleteAndDispose(distro);
 				return;
@@ -306,6 +343,7 @@ export class WSLAgentHostContribution extends ManagedReconnectAgentHostContribut
 			if (this._pendingReconnects.has(distro)) {
 				return;
 			}
+			consoleObservableLogger.debug(`<<< Exiting _scheduleWSLReconnect(distro=${distro},name=${name},address=${address},state=${state})`);
 			void this._attemptWSLReconnect(distro, name, address);
 		});
 	}
@@ -314,14 +352,19 @@ export class WSLAgentHostContribution extends ManagedReconnectAgentHostContribut
 
 	private async _connectWSLOnDemand(distro: string, name: string, address: string): Promise<void> {
 		while (true) {
+			consoleObservableLogger.debug(`>>> Entering _connectWSLOnDemand(distro=${distro},name=${name},address=${address})`);
 			const inFlight = this._pendingReconnects.get(distro);
 			if (!inFlight) {
+				consoleObservableLogger.debug(`_connectWSLOnDemand(distro=${distro},name=${name},address=${address}): inFlight → ${inFlight}`);
 				break;
 			}
 			await inFlight.catch(() => undefined);
+			consoleObservableLogger.error(`Exception in _connectWSLOnDemand(distro=${distro},name=${name},address=${address}): (no error binding)`);
 			const live = this._remoteAgentHostService.connections.find(c => c.address === address);
+			consoleObservableLogger.debug(`_connectWSLOnDemand(distro=${distro},name=${name},address=${address}): live → ${live}`);
 			if (live && RemoteAgentHostConnectionStatus.isConnected(live.status)) {
 				return;
+			consoleObservableLogger.debug(`<<< Exiting _connectWSLOnDemand(distro=${distro},name=${name},address=${address})`);
 			}
 		}
 		this._reconnectStates.get(distro)?.resetForResume();
@@ -336,9 +379,11 @@ export class WSLAgentHostContribution extends ManagedReconnectAgentHostContribut
 	 * teardown so the subsequent close event can't trip auto-reconnect.
 	 */
 	private async _disconnectWSLOnDemand(distro: string, address: string): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering _disconnectWSLOnDemand(distro=${distro},address=${address})`);
 		this._reconnectStates.deleteAndDispose(distro);
 		await this._remoteAgentHostService.removeRemoteAgentHost(address);
 		await this._wslService.disconnect(distro);
+		consoleObservableLogger.debug(`<<< Exiting _disconnectWSLOnDemand(distro=${distro},address=${address})`);
 	}
 }
 

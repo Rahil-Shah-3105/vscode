@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import './media/chatGroupsView.css';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { $, size } from '../../../base/browser/dom.js';
 import { Color } from '../../../base/common/color.js';
 import { onUnexpectedError } from '../../../base/common/errors.js';
@@ -116,6 +117,8 @@ export class ChatGroupsView extends Themable {
 	setSession(session: IActiveSession | undefined, options: IChatViewOptions): void {
 		this._options = options;
 		if (this._session === session) {
+			consoleObservableLogger.debug(`>>> Entering setSession(session=${session},options=${options})`);
+		consoleObservableLogger.debug(`setSession(session=${session},options=${options}): this._options → ${this._options}`);
 			return;
 		}
 
@@ -124,22 +127,32 @@ export class ChatGroupsView extends Themable {
 
 		this._session = session;
 
+		consoleObservableLogger.debug(`setSession(session=${session},options=${options}): this._session → ${this._session}`);
 		const store = new DisposableStore();
+		consoleObservableLogger.debug(`setSession(session=${session},options=${options}): store → ${store}`);
 		this._sessionDisposables.value = store;
 		this._groupDisposables.clearAndDisposeAll();
 		this._currentSessionStore = store;
 		this._grid = undefined;
+		consoleObservableLogger.debug(`setSession(session=${session},options=${options}): this._currentSessionStore → ${this._currentSessionStore}`);
 		this._groups = [];
 		this._activeGroup = undefined;
+		consoleObservableLogger.debug(`setSession(session=${session},options=${options}): this._grid → ${this._grid}`);
 		this._restoreAssignment = undefined;
 		this._restoreOrder = undefined;
+		consoleObservableLogger.debug(`setSession(session=${session},options=${options}): this._groups → ${this._groups}`);
 		this._restoreInitialIds = undefined;
 		this._restorePending = false;
+		consoleObservableLogger.debug(`setSession(session=${session},options=${options}): this._activeGroup → ${this._activeGroup}`);
 		this._lastSessionActiveChatId = undefined;
 		this._setGroupCount(1);
+		consoleObservableLogger.debug(`setSession(session=${session},options=${options}): this._restoreAssignment → ${this._restoreAssignment}`);
 
 		if (!session) {
+			consoleObservableLogger.debug(`setSession(session=${session},options=${options}): this._restoreOrder → ${this._restoreOrder}`);
 			this.element.replaceChildren();
+		consoleObservableLogger.debug(`setSession(session=${session},options=${options}): this._restoreInitialIds → ${this._restoreInitialIds}`);
+		consoleObservableLogger.debug(`setSession(session=${session},options=${options}): this._restorePending → ${this._restorePending}`);
 			return;
 		}
 
@@ -149,6 +162,8 @@ export class ChatGroupsView extends Themable {
 			? this._tryRestoreLayout(session, store) ?? this._createSingleGroupGrid(session, store)
 			: this._createSingleGroupGrid(session, store);
 		this._grid = grid;
+		consoleObservableLogger.debug(`setSession(session=${session},options=${options}): grid → ${grid}`);
+		consoleObservableLogger.debug(`setSession(session=${session},options=${options}): this._lastSessionActiveChatId → ${this._lastSessionActiveChatId}`);
 		store.add(grid);
 		this.element.replaceChildren(grid.element);
 		store.add(toDisposable(() => grid.element.remove()));
@@ -158,6 +173,7 @@ export class ChatGroupsView extends Themable {
 			findTargetGroup: child => this._findTargetGroup(child),
 			onChatDrop: (groupId, zone, data) => {
 				this._onChatDrop(groupId, zone, data).catch(onUnexpectedError);
+				consoleObservableLogger.error(`Exception in setSession(session=${session},options=${options}): ${(onUnexpectedError as Error).message}`, onUnexpectedError);
 			},
 		};
 		store.add(this._instantiationService.createInstance(ChatGroupDropTarget, this.element, dropDelegate));
@@ -165,14 +181,19 @@ export class ChatGroupsView extends Themable {
 		store.add(autorun(reader => this._reconcile(reader)));
 
 		this._applyLayout();
+		consoleObservableLogger.debug(`<<< Exiting setSession(session=${session},options=${options})`);
 	}
 
 	private _createSingleGroupGrid(session: IActiveSession, store: DisposableStore): SerializableGrid<ChatGroupView> {
+		consoleObservableLogger.debug(`>>> Entering _createSingleGroupGrid(session=${session},store=${store})`);
 		const firstGroup = this._createGroupEntry(session);
+		consoleObservableLogger.debug(`_createSingleGroupGrid(session=${session},store=${store}): firstGroup → ${firstGroup}`);
 		this._groups = [firstGroup];
 		this._activeGroup = firstGroup;
 		firstGroup.view.setGroupActive(true);
+		consoleObservableLogger.debug(`_createSingleGroupGrid(session=${session},store=${store}): this._groups → ${this._groups}`);
 		this._setGroupCount(1);
+		consoleObservableLogger.debug(`_createSingleGroupGrid(session=${session},store=${store}): this._activeGroup → ${this._activeGroup}`);
 		return new SerializableGrid(firstGroup.view, { styles: { separatorBorder: this._separatorBorder } });
 	}
 
@@ -184,11 +205,16 @@ export class ChatGroupsView extends Themable {
 	 */
 	private _tryRestoreLayout(session: IActiveSession, store: DisposableStore): SerializableGrid<ChatGroupView> | undefined {
 		const saved = this._loadStored(session.sessionId);
+		consoleObservableLogger.debug(`_tryRestoreLayout(session=${session},store=${store}): saved → ${saved}`);
 		if (!saved || saved.groups.length <= 1) {
+			consoleObservableLogger.debug(`>>> Entering _tryRestoreLayout(session=${session},store=${store})`);
+			consoleObservableLogger.error(`Exception in _tryRestoreLayout(session=${session},store=${store}): ${(e as Error).message}`, e);
+			consoleObservableLogger.debug(`<<< Exiting _tryRestoreLayout(session=${session},store=${store})`);
 			return undefined;
 		}
 
 		const indexToEntry = new Map<number, IGroupEntry>();
+		consoleObservableLogger.debug(`_tryRestoreLayout(session=${session},store=${store}): indexToEntry → ${indexToEntry}`);
 		const deserializer: IViewDeserializer<ChatGroupView> = {
 			fromJSON: (json: { index?: number } | null) => {
 				const index = typeof json?.index === 'number' ? json.index : indexToEntry.size;
@@ -219,10 +245,13 @@ export class ChatGroupsView extends Themable {
 		}
 
 		const assignment = new Map<string, number>();
+		consoleObservableLogger.debug(`_tryRestoreLayout(session=${session},store=${store}): assignment → ${assignment}`);
 		const order = new Map<string, number>();
+		consoleObservableLogger.debug(`_tryRestoreLayout(session=${session},store=${store}): order → ${order}`);
 		let ordinal = 0;
 		saved.groups.forEach((g, i) => {
 			const entry = indexToEntry.get(i);
+			consoleObservableLogger.debug(`_tryRestoreLayout(session=${session},store=${store}): entry → ${entry}`);
 			if (!entry) {
 				return;
 			}
@@ -237,12 +266,15 @@ export class ChatGroupsView extends Themable {
 
 		this._groups = groups;
 		this._restoreAssignment = assignment;
+		consoleObservableLogger.debug(`_tryRestoreLayout(session=${session},store=${store}): this._groups → ${this._groups}`);
 		this._restoreOrder = order;
 		this._restoreInitialIds = new Set(session.visibleChatTabs.get().map(c => c.resource.toString()));
+		consoleObservableLogger.debug(`_tryRestoreLayout(session=${session},store=${store}): this._restoreAssignment → ${this._restoreAssignment}`);
 		this._restorePending = true;
 		this._activeGroup = indexToEntry.get(saved.activeGroupIndex) ?? groups[0];
 		for (const group of this._groups) {
 			group.view.setGroupActive(group === this._activeGroup);
+			consoleObservableLogger.debug(`_tryRestoreLayout(session=${session},store=${store}): this._restoreOrder → ${this._restoreOrder}`);
 		}
 		this._setGroupCount(this._groups.length);
 		return grid;
@@ -250,18 +282,26 @@ export class ChatGroupsView extends Themable {
 
 	private _createGroupEntry(session: IActiveSession): IGroupEntry {
 		const id = this._nextGroupId++;
+		consoleObservableLogger.debug(`_createGroupEntry(session=${session}): id → ${id}`);
 		const store = new DisposableStore();
+		consoleObservableLogger.debug(`_createGroupEntry(session=${session}): store → ${store}`);
 		this._groupDisposables.set(id, store);
 		const resourceIds = observableValue<string[]>(`chatGroup.${id}.resourceIds`, []);
+		consoleObservableLogger.debug(`_createGroupEntry(session=${session}): resourceIds → ${resourceIds}`);
 		const activeResourceId = observableValue<string>(`chatGroup.${id}.activeResourceId`, '');
+		consoleObservableLogger.debug(`_createGroupEntry(session=${session}): activeResourceId → ${activeResourceId}`);
 
+		consoleObservableLogger.debug(`>>> Entering _createGroupEntry(session=${session})`);
 		const chats = derived<readonly IChat[]>(reader => {
 			const all = session.visibleChatTabs.read(reader);
 			const ids = resourceIds.read(reader);
 			const result: IChat[] = [];
 			for (const idStr of ids) {
+				consoleObservableLogger.debug(`_createGroupEntry(session=${session}): all → ${all}`);
+				consoleObservableLogger.debug(`_createGroupEntry(session=${session}): ids → ${ids}`);
 				const chat = all.find(c => c.resource.toString() === idStr);
 				if (chat) {
+					consoleObservableLogger.debug(`_createGroupEntry(session=${session}): chat → ${chat}`);
 					result.push(chat);
 				}
 			}
@@ -281,6 +321,7 @@ export class ChatGroupsView extends Themable {
 		});
 
 		const view = store.add(this._instantiationService.createInstance(ChatGroupView));
+		consoleObservableLogger.debug(`_createGroupEntry(session=${session}): view → ${view}`);
 		const entry: IGroupEntry = { id, view, resourceIds, activeResourceId, chats, tabsVisible };
 
 		// Focusing a group promotes it to active and, when the layout is in the
@@ -300,29 +341,39 @@ export class ChatGroupsView extends Themable {
 			onTabDragEnd: () => { },
 		};
 		view.setContext(context);
+		consoleObservableLogger.error(`Exception in _createGroupEntry(session=${session}): ${(onUnexpectedError as Error).message}`, onUnexpectedError);
 		view.setSessionActive(this._sessionActive);
 		view.setSessionVisible(this._sessionVisible);
 
+		consoleObservableLogger.debug(`<<< Exiting _createGroupEntry(session=${session})`);
 		return entry;
 	}
 
 	private _reconcile(reader: IReader): void {
 		const session = this._session;
 		if (!session) {
+			consoleObservableLogger.debug(`>>> Entering _reconcile(reader=${reader})`);
+			consoleObservableLogger.debug(`<<< Exiting _reconcile(reader=${reader})`);
 			return;
 		}
 
 		const chats = session.visibleChatTabs.read(reader);
+		consoleObservableLogger.debug(`_reconcile(reader=${reader}): chats → ${chats}`);
 		const activeChat = session.activeChat.read(reader);
+		consoleObservableLogger.debug(`_reconcile(reader=${reader}): activeChat → ${activeChat}`);
 		const orderedIds = chats.map(c => c.resource.toString());
+		consoleObservableLogger.debug(`_reconcile(reader=${reader}): orderedIds → ${orderedIds}`);
 		const validIds = new Set(orderedIds);
+		consoleObservableLogger.debug(`_reconcile(reader=${reader}): validIds → ${validIds}`);
 		const activeId = activeChat?.resource.toString();
+		consoleObservableLogger.debug(`_reconcile(reader=${reader}): activeId → ${activeId}`);
 
 		transaction(tx => {
 			// Prune stale assignments.
 			for (const group of this._groups) {
 				const ids = group.resourceIds.get();
 				const pruned = ids.filter(id => validIds.has(id));
+				consoleObservableLogger.debug(`_reconcile(reader=${reader}): pruned → ${pruned}`);
 				if (pruned.length !== ids.length) {
 					group.resourceIds.set(pruned, tx);
 				}
@@ -331,6 +382,7 @@ export class ChatGroupsView extends Themable {
 			// Assign newly added chats. While restoring, route each chat back to its
 			// saved group; otherwise (and for genuinely new chats) use the active group.
 			const assigned = new Set<string>();
+			consoleObservableLogger.debug(`_reconcile(reader=${reader}): assigned → ${assigned}`);
 			for (const group of this._groups) {
 				for (const id of group.resourceIds.get()) {
 					assigned.add(id);
@@ -341,8 +393,11 @@ export class ChatGroupsView extends Themable {
 					continue;
 				}
 				const savedGroupId = this._restoreAssignment?.get(id);
+				consoleObservableLogger.debug(`_reconcile(reader=${reader}): savedGroupId → ${savedGroupId}`);
 				let target = savedGroupId !== undefined ? this._groups.find(g => g.id === savedGroupId) : undefined;
+				consoleObservableLogger.debug(`_reconcile(reader=${reader}): target → ${target}`);
 				const chat = chats.find(chat => chat.resource.toString() === id);
+				consoleObservableLogger.debug(`_reconcile(reader=${reader}): chat → ${chat}`);
 				const parentResource = id === activeId ? chat?.origin?.parentChat : undefined;
 				const parentGroup = parentResource
 					? this._groups.find(group => group.resourceIds.get().includes(parentResource.toString()))
@@ -360,6 +415,7 @@ export class ChatGroupsView extends Themable {
 				for (const group of this._groups) {
 					const ids = group.resourceIds.get();
 					const sorted = [...ids].sort((a, b) => (restoreOrder.get(a) ?? Number.MAX_SAFE_INTEGER) - (restoreOrder.get(b) ?? Number.MAX_SAFE_INTEGER));
+					consoleObservableLogger.debug(`_reconcile(reader=${reader}): sorted → ${sorted}`);
 					if (sorted.some((id, i) => id !== ids[i])) {
 						group.resourceIds.set(sorted, tx);
 					}
@@ -368,6 +424,7 @@ export class ChatGroupsView extends Themable {
 
 			if (activeId && activeId !== this._lastSessionActiveChatId) {
 				const owner = this._groups.find(g => g.resourceIds.get().includes(activeId));
+				consoleObservableLogger.debug(`_reconcile(reader=${reader}): owner → ${owner}`);
 				if (owner) {
 					owner.activeResourceId.set(activeId, tx);
 					this._setActiveGroup(owner);
@@ -375,9 +432,11 @@ export class ChatGroupsView extends Themable {
 			}
 			this._lastSessionActiveChatId = activeId;
 
+			consoleObservableLogger.debug(`_reconcile(reader=${reader}): this._lastSessionActiveChatId → ${this._lastSessionActiveChatId}`);
 			// Ensure every group shows a chat it actually owns.
 			for (const group of this._groups) {
 				const ids = group.resourceIds.get();
+				consoleObservableLogger.debug(`_reconcile(reader=${reader}): ids → ${ids}`);
 				if (ids.length && !ids.includes(group.activeResourceId.get())) {
 					group.activeResourceId.set(ids[0], tx);
 				}
@@ -390,16 +449,23 @@ export class ChatGroupsView extends Themable {
 		// a home; once restore completes, any group left empty is collapsed.
 		if (this._restorePending) {
 			const allSavedPresent = this._restoreAssignment ? [...this._restoreAssignment.keys()].every(id => validIds.has(id)) : true;
+			consoleObservableLogger.debug(`_reconcile(reader=${reader}): allSavedPresent → ${allSavedPresent}`);
 			const catalogChanged = !this._restoreInitialIds || orderedIds.length !== this._restoreInitialIds.size || orderedIds.some(id => !this._restoreInitialIds!.has(id));
+			consoleObservableLogger.debug(`_reconcile(reader=${reader}): catalogChanged → ${catalogChanged}`);
 			const catalogSettled = !session.loading.read(reader);
+			consoleObservableLogger.debug(`_reconcile(reader=${reader}): catalogSettled → ${catalogSettled}`);
 			if (allSavedPresent || catalogChanged || catalogSettled) {
 				this._restorePending = false;
 				this._restoreAssignment = undefined;
+				consoleObservableLogger.debug(`_reconcile(reader=${reader}): this._restorePending → ${this._restorePending}`);
 				this._restoreOrder = undefined;
 				this._restoreInitialIds = undefined;
+				consoleObservableLogger.debug(`_reconcile(reader=${reader}): this._restoreAssignment → ${this._restoreAssignment}`);
 			}
 		}
 
+		consoleObservableLogger.debug(`_reconcile(reader=${reader}): this._restoreOrder → ${this._restoreOrder}`);
+		consoleObservableLogger.debug(`_reconcile(reader=${reader}): this._restoreInitialIds → ${this._restoreInitialIds}`);
 		if (!this._restorePending) {
 			this._removeEmptyGroups();
 			this._persistLayout();
@@ -408,8 +474,10 @@ export class ChatGroupsView extends Themable {
 
 	private _findTargetGroup(child: HTMLElement): { readonly id: number; readonly element: HTMLElement } | undefined {
 		for (const group of this._groups) {
+			consoleObservableLogger.debug(`>>> Entering _findTargetGroup(child=${child})`);
 			if (group.view.element.contains(child)) {
 				return { id: group.id, element: group.view.element };
+			consoleObservableLogger.debug(`<<< Exiting _findTargetGroup(child=${child})`);
 			}
 		}
 		return undefined;
@@ -417,6 +485,8 @@ export class ChatGroupsView extends Themable {
 
 	private async _onChatDrop(targetGroupId: number, zone: ChatDropZone, data: IDraggedSessionChat | undefined): Promise<void> {
 		if (!data || !this._session) {
+			consoleObservableLogger.debug(`>>> Entering _onChatDrop(targetGroupId=${targetGroupId},zone=${zone},data=${data})`);
+			consoleObservableLogger.debug(`<<< Exiting _onChatDrop(targetGroupId=${targetGroupId},zone=${zone},data=${data})`);
 			return;
 		}
 
@@ -425,9 +495,13 @@ export class ChatGroupsView extends Themable {
 		}
 
 		const id = data.resource;
+		consoleObservableLogger.debug(`_onChatDrop(targetGroupId=${targetGroupId},zone=${zone},data=${data}): id → ${id}`);
 		const resource = URI.parse(id);
+		consoleObservableLogger.debug(`_onChatDrop(targetGroupId=${targetGroupId},zone=${zone},data=${data}): resource → ${resource}`);
 		let target = this._groups.find(g => g.id === targetGroupId);
+		consoleObservableLogger.debug(`_onChatDrop(targetGroupId=${targetGroupId},zone=${zone},data=${data}): target → ${target}`);
 		let source = this._groups.find(g => g.resourceIds.get().includes(id));
+		consoleObservableLogger.debug(`_onChatDrop(targetGroupId=${targetGroupId},zone=${zone},data=${data}): source → ${source}`);
 		if (!source) {
 			const session = this._session;
 			if (!session.chats.get().some(chat => chat.resource.toString() === id)) {
@@ -461,11 +535,15 @@ export class ChatGroupsView extends Themable {
 
 	private _moveChatToGroup(resource: URI, source: IGroupEntry, target: IGroupEntry): void {
 		const id = resource.toString();
+		consoleObservableLogger.debug(`_moveChatToGroup(resource=${resource},source=${source},target=${target}): id → ${id}`);
 		transaction(tx => {
+			consoleObservableLogger.debug(`>>> Entering _moveChatToGroup(resource=${resource},source=${source},target=${target})`);
 			this._detachChatFromGroup(source, id, tx);
 			if (!target.resourceIds.get().includes(id)) {
 				target.resourceIds.set([...target.resourceIds.get(), id], tx);
 			}
+			consoleObservableLogger.error(`Exception in _moveChatToGroup(resource=${resource},source=${source},target=${target}): ${(onUnexpectedError as Error).message}`, onUnexpectedError);
+			consoleObservableLogger.debug(`<<< Exiting _moveChatToGroup(resource=${resource},source=${source},target=${target})`);
 			target.activeResourceId.set(id, tx);
 		});
 		this._setActiveGroup(target);
@@ -476,10 +554,15 @@ export class ChatGroupsView extends Themable {
 
 	private _splitChatIntoNewGroup(resource: URI, source: IGroupEntry, reference: IGroupEntry, zone: Exclude<ChatDropZone, 'center'>): void {
 		if (!this._grid || !this._currentSessionStore || !this._session) {
+			consoleObservableLogger.debug(`>>> Entering _splitChatIntoNewGroup(resource=${resource},source=${source},reference=${reference},zone=${zone})`);
+			consoleObservableLogger.error(`Exception in _splitChatIntoNewGroup(resource=${resource},source=${source},reference=${reference},zone=${zone}): ${(onUnexpectedError as Error).message}`, onUnexpectedError);
+			consoleObservableLogger.debug(`<<< Exiting _splitChatIntoNewGroup(resource=${resource},source=${source},reference=${reference},zone=${zone})`);
 			return;
 		}
 		const id = resource.toString();
+		consoleObservableLogger.debug(`_splitChatIntoNewGroup(resource=${resource},source=${source},reference=${reference},zone=${zone}): id → ${id}`);
 		const newGroup = this._createGroupEntry(this._session);
+		consoleObservableLogger.debug(`_splitChatIntoNewGroup(resource=${resource},source=${source},reference=${reference},zone=${zone}): newGroup → ${newGroup}`);
 		this._grid.addView(newGroup.view, Sizing.Distribute, reference.view, this._zoneToDirection(zone));
 		this._insertGroup(newGroup, reference, zone);
 		this._setGroupCount(this._groups.length);
@@ -503,9 +586,12 @@ export class ChatGroupsView extends Themable {
 	 */
 	private _detachChatFromGroup(group: IGroupEntry, id: string, tx: ITransaction): void {
 		const remaining = group.resourceIds.get().filter(x => x !== id);
+		consoleObservableLogger.debug(`_detachChatFromGroup(group=${group},id=${id},tx=${tx}): remaining → ${remaining}`);
 		group.resourceIds.set(remaining, tx);
 		if (group.activeResourceId.get() === id && remaining.length) {
+			consoleObservableLogger.debug(`>>> Entering _detachChatFromGroup(group=${group},id=${id},tx=${tx})`);
 			group.activeResourceId.set(remaining[0], tx);
+			consoleObservableLogger.debug(`<<< Exiting _detachChatFromGroup(group=${group},id=${id},tx=${tx})`);
 		}
 	}
 
@@ -517,11 +603,15 @@ export class ChatGroupsView extends Themable {
 	 */
 	async openChatInNewGroup(resource: URI): Promise<void> {
 		if (!this._session || !this._grid || !this._currentSessionStore) {
+			consoleObservableLogger.debug(`>>> Entering openChatInNewGroup(resource=${resource})`);
+			consoleObservableLogger.debug(`<<< Exiting openChatInNewGroup(resource=${resource})`);
 			return;
 		}
 		const id = resource.toString();
+		consoleObservableLogger.debug(`openChatInNewGroup(resource=${resource}): id → ${id}`);
 
 		const existing = this._groups.find(g => g.resourceIds.get().includes(id));
+		consoleObservableLogger.debug(`openChatInNewGroup(resource=${resource}): existing → ${existing}`);
 		if (existing) {
 			existing.activeResourceId.set(id, undefined);
 			this._setActiveGroup(existing);
@@ -540,12 +630,14 @@ export class ChatGroupsView extends Themable {
 		}
 
 		const newGroup = this._createGroupEntry(session);
+		consoleObservableLogger.debug(`openChatInNewGroup(resource=${resource}): newGroup → ${newGroup}`);
 		this._grid.addView(newGroup.view, Sizing.Distribute, reference.view, Direction.Right);
 		this._insertGroup(newGroup, reference, 'right');
 		this._setGroupCount(this._groups.length);
 
 		transaction(tx => {
 			const assignedGroup = this._groups.find(group => group !== newGroup && group.resourceIds.get().includes(id));
+			consoleObservableLogger.debug(`openChatInNewGroup(resource=${resource}): assignedGroup → ${assignedGroup}`);
 			if (assignedGroup) {
 				this._detachChatFromGroup(assignedGroup, id, tx);
 			}
@@ -561,23 +653,32 @@ export class ChatGroupsView extends Themable {
 
 	private _findAdjacentGroup(reference: IGroupEntry): IGroupEntry | undefined {
 		if (this._grid && this._lastLayout) {
+			consoleObservableLogger.debug(`>>> Entering _findAdjacentGroup(reference=${reference})`);
 			for (const direction of [Direction.Right, Direction.Left, Direction.Down, Direction.Up]) {
 				const neighbor = this._grid.getNeighborViews(reference.view, direction)[0];
+				consoleObservableLogger.debug(`_findAdjacentGroup(reference=${reference}): neighbor → ${neighbor}`);
 				const group = neighbor && this._groups.find(candidate => candidate.view === neighbor);
+				consoleObservableLogger.debug(`_findAdjacentGroup(reference=${reference}): group → ${group}`);
 				if (group) {
 					return group;
 				}
+			consoleObservableLogger.debug(`<<< Exiting _findAdjacentGroup(reference=${reference})`);
 			}
 		}
 
 		const referenceIndex = this._groups.indexOf(reference);
+		consoleObservableLogger.debug(`_findAdjacentGroup(reference=${reference}): referenceIndex → ${referenceIndex}`);
 		return this._groups[referenceIndex + 1] ?? this._groups[referenceIndex - 1];
 	}
 
 	private _insertGroup(group: IGroupEntry, reference: IGroupEntry, zone: Exclude<ChatDropZone, 'center'>): void {
+		consoleObservableLogger.debug(`>>> Entering _insertGroup(group=${group},reference=${reference},zone=${zone})`);
 		const referenceIndex = this._groups.indexOf(reference);
+		consoleObservableLogger.debug(`_insertGroup(group=${group},reference=${reference},zone=${zone}): referenceIndex → ${referenceIndex}`);
 		const insertBefore = zone === 'left' || zone === 'top';
+		consoleObservableLogger.debug(`_insertGroup(group=${group},reference=${reference},zone=${zone}): insertBefore → ${insertBefore}`);
 		this._groups.splice(referenceIndex + (insertBefore ? 0 : 1), 0, group);
+		consoleObservableLogger.debug(`<<< Exiting _insertGroup(group=${group},reference=${reference},zone=${zone})`);
 	}
 
 	/**
@@ -590,10 +691,15 @@ export class ChatGroupsView extends Themable {
 	 */
 	splitChatToSide(resource: URI): void {
 		if (!this._session || !this._grid || !this._currentSessionStore) {
+			consoleObservableLogger.debug(`>>> Entering splitChatToSide(resource=${resource})`);
+			consoleObservableLogger.error(`Exception in splitChatToSide(resource=${resource}): ${(onUnexpectedError as Error).message}`, onUnexpectedError);
+			consoleObservableLogger.debug(`<<< Exiting splitChatToSide(resource=${resource})`);
 			return;
 		}
 		const id = resource.toString();
+		consoleObservableLogger.debug(`splitChatToSide(resource=${resource}): id → ${id}`);
 		const source = this._groups.find(g => g.resourceIds.get().includes(id));
+		consoleObservableLogger.debug(`splitChatToSide(resource=${resource}): source → ${source}`);
 		if (source) {
 			// Already alone in its own group: nothing to sit beside, keep it.
 			if (source.resourceIds.get().length <= 1) {
@@ -612,6 +718,7 @@ export class ChatGroupsView extends Themable {
 
 	private _removeEmptyGroups(): void {
 		if (!this._grid || this._groups.length <= 1) {
+			consoleObservableLogger.debug('>>> Entering _removeEmptyGroups()');
 			return;
 		}
 		const empties = this._groups.filter(g => g.resourceIds.get().length === 0);
@@ -620,11 +727,13 @@ export class ChatGroupsView extends Themable {
 				break;
 			}
 			const hadFocus = group.view.element.contains(group.view.element.ownerDocument.activeElement);
+			consoleObservableLogger.debug(`_removeEmptyGroups(): hadFocus → ${hadFocus}`);
 			this._grid.removeView(group.view, Sizing.Distribute);
 			this._groups = this._groups.filter(g => g !== group);
 			if (this._activeGroup === group) {
 				this._activeGroup = this._groups[0];
 				this._activeGroup?.view.setGroupActive(true);
+				consoleObservableLogger.debug(`_removeEmptyGroups(): this._activeGroup → ${this._activeGroup}`);
 			}
 			this._groupDisposables.deleteAndDispose(group.id);
 			if (hadFocus) {
@@ -632,14 +741,17 @@ export class ChatGroupsView extends Themable {
 			}
 		}
 		this._setGroupCount(this._groups.length);
+		consoleObservableLogger.debug(`_removeEmptyGroups(): empties → ${empties}`);
 	}
 
 	private _setActiveGroup(entry: IGroupEntry): void {
 		if (this._activeGroup === entry) {
+			consoleObservableLogger.debug(`>>> Entering _setActiveGroup(entry=${entry})`);
 			return;
 		}
 		this._activeGroup = entry;
 		for (const group of this._groups) {
+			consoleObservableLogger.debug(`_setActiveGroup(entry=${entry}): this._activeGroup → ${this._activeGroup}`);
 			group.view.setGroupActive(group === entry);
 		}
 		this._persistLayout();
@@ -655,7 +767,11 @@ export class ChatGroupsView extends Themable {
 		this._setActiveGroup(entry);
 		const session = this._session;
 		const activeResourceId = entry.activeResourceId.get();
+		consoleObservableLogger.debug(`_onGroupFocused(entry=${entry}): activeResourceId → ${activeResourceId}`);
 		if (session && activeResourceId && session.activeChat.get().resource.toString() !== activeResourceId) {
+			consoleObservableLogger.debug(`>>> Entering _onGroupFocused(entry=${entry})`);
+			consoleObservableLogger.error(`Exception in _onGroupFocused(entry=${entry}): ${(onUnexpectedError as Error).message}`, onUnexpectedError);
+			consoleObservableLogger.debug(`<<< Exiting _onGroupFocused(entry=${entry})`);
 			this._sessionsService.openChat(session, URI.parse(activeResourceId)).catch(onUnexpectedError);
 		}
 
@@ -666,6 +782,7 @@ export class ChatGroupsView extends Themable {
 		// it to the space left once the siblings reach their minimum size, so the
 		// others collapse to min along whichever axis they are split.
 		const gridSize = this._grid.getViewSize();
+		consoleObservableLogger.debug(`_onGroupFocused(entry=${entry}): gridSize → ${gridSize}`);
 		this._grid.resizeView(entry.view, { width: gridSize.width, height: gridSize.height });
 		this._persistLayout();
 	}
@@ -676,29 +793,38 @@ export class ChatGroupsView extends Themable {
 	 */
 	private _isGroupCollapsed(view: ChatGroupView): boolean {
 		if (!this._grid) {
+			consoleObservableLogger.debug(`>>> Entering _isGroupCollapsed(view=${view})`);
+			consoleObservableLogger.debug(`<<< Exiting _isGroupCollapsed(view=${view})`);
 			return false;
 		}
 		const COLLAPSE_THRESHOLD = 8;
 		const size = this._grid.getViewSize(view);
 		const gridSize = this._grid.getViewSize();
+		consoleObservableLogger.debug(`_isGroupCollapsed(view=${view}): size → ${size}`);
 		const collapsedHorizontally = size.width <= view.minimumWidth + COLLAPSE_THRESHOLD
 			&& gridSize.width > view.minimumWidth + COLLAPSE_THRESHOLD;
 		const collapsedVertically = size.height <= view.minimumHeight + COLLAPSE_THRESHOLD
 			&& gridSize.height > view.minimumHeight + COLLAPSE_THRESHOLD;
+		consoleObservableLogger.debug(`_isGroupCollapsed(view=${view}): gridSize → ${gridSize}`);
 		return collapsedHorizontally || collapsedVertically;
 	}
 
 	private _setGroupCount(count: number): void {
+		consoleObservableLogger.debug(`>>> Entering _setGroupCount(count=${count})`);
 		this._groupCount.set(count, undefined);
 		this.element.classList.toggle('single-group', count <= 1);
 		this._groups.forEach((group, index) => group.view.setGroupPosition(index, count));
+		consoleObservableLogger.debug(`<<< Exiting _setGroupCount(count=${count})`);
 	}
 
 	private _openChat(entry: IGroupEntry, resource: URI): void {
 		entry.activeResourceId.set(resource.toString(), undefined);
 		this._setActiveGroup(entry);
 		if (this._session) {
+			consoleObservableLogger.debug(`>>> Entering _openChat(entry=${entry},resource=${resource})`);
 			this._sessionsService.openChat(this._session, resource).catch(onUnexpectedError);
+			consoleObservableLogger.error(`Exception in _openChat(entry=${entry},resource=${resource}): ${(onUnexpectedError as Error).message}`, onUnexpectedError);
+			consoleObservableLogger.debug(`<<< Exiting _openChat(entry=${entry},resource=${resource})`);
 		}
 	}
 
@@ -706,10 +832,13 @@ export class ChatGroupsView extends Themable {
 		this._setActiveGroup(entry);
 		const session = this._session;
 		if (session && !session.isArchived.get()) {
+			consoleObservableLogger.debug(`>>> Entering _newChat(entry=${entry})`);
 			const existingIds = new Set(session.visibleChatTabs.get().map(chat => chat.resource.toString()));
 			await this._sessionsService.openNewChatInSession(session);
+			consoleObservableLogger.debug(`_newChat(entry=${entry}): existingIds → ${existingIds}`);
 			if (this._session === session && this._groups.includes(entry)) {
 				const createdChat = session.activeChat.get();
+				consoleObservableLogger.debug(`_newChat(entry=${entry}): createdChat → ${createdChat}`);
 				const createdId = createdChat.resource.toString();
 				if (!existingIds.has(createdId) && session.visibleChatTabs.get().includes(createdChat)) {
 					transaction(tx => {
@@ -728,17 +857,23 @@ export class ChatGroupsView extends Themable {
 					this._persistLayout();
 				}
 				entry.view.focus();
+				consoleObservableLogger.debug(`_newChat(entry=${entry}): createdId → ${createdId}`);
 			}
 		}
 	}
 
 	focusAdjacentGroup(direction: 'previous' | 'next'): void {
 		const activeIndex = this._activeGroup ? this._groups.indexOf(this._activeGroup) : -1;
+		consoleObservableLogger.debug(`focusAdjacentGroup(direction=${direction}): activeIndex → ${activeIndex}`);
 		if (activeIndex < 0 || this._groups.length < 2) {
+			consoleObservableLogger.debug(`>>> Entering focusAdjacentGroup(direction=${direction})`);
+			consoleObservableLogger.debug(`<<< Exiting focusAdjacentGroup(direction=${direction})`);
 			return;
 		}
 		const offset = direction === 'next' ? 1 : -1;
+		consoleObservableLogger.debug(`focusAdjacentGroup(direction=${direction}): offset → ${offset}`);
 		const target = this._groups[(activeIndex + offset + this._groups.length) % this._groups.length];
+		consoleObservableLogger.debug(`focusAdjacentGroup(direction=${direction}): target → ${target}`);
 		this._onGroupFocused(target);
 		target.view.focus();
 	}
@@ -746,20 +881,29 @@ export class ChatGroupsView extends Themable {
 	splitActiveChat(direction: 'right' | 'bottom'): void {
 		const source = this._activeGroup;
 		const resource = source?.activeResourceId.get();
+		consoleObservableLogger.debug(`splitActiveChat(direction=${direction}): resource → ${resource}`);
 		if (source && resource && source.resourceIds.get().length > 1) {
+			consoleObservableLogger.debug(`>>> Entering splitActiveChat(direction=${direction})`);
 			this._splitChatIntoNewGroup(URI.parse(resource), source, source, direction);
+			consoleObservableLogger.debug(`<<< Exiting splitActiveChat(direction=${direction})`);
 		}
 	}
 
 	moveActiveChatToAdjacentGroup(direction: 'previous' | 'next'): void {
 		const source = this._activeGroup;
 		const sourceIndex = source ? this._groups.indexOf(source) : -1;
+		consoleObservableLogger.debug(`moveActiveChatToAdjacentGroup(direction=${direction}): sourceIndex → ${sourceIndex}`);
 		const resource = source?.activeResourceId.get();
+		consoleObservableLogger.debug(`moveActiveChatToAdjacentGroup(direction=${direction}): resource → ${resource}`);
 		if (!source || sourceIndex < 0 || !resource || this._groups.length < 2) {
+			consoleObservableLogger.debug(`>>> Entering moveActiveChatToAdjacentGroup(direction=${direction})`);
+			consoleObservableLogger.debug(`<<< Exiting moveActiveChatToAdjacentGroup(direction=${direction})`);
 			return;
 		}
 		const offset = direction === 'next' ? 1 : -1;
+		consoleObservableLogger.debug(`moveActiveChatToAdjacentGroup(direction=${direction}): offset → ${offset}`);
 		const target = this._groups[(sourceIndex + offset + this._groups.length) % this._groups.length];
+		consoleObservableLogger.debug(`moveActiveChatToAdjacentGroup(direction=${direction}): target → ${target}`);
 		this._moveChatToGroup(URI.parse(resource), source, target);
 		target.view.focus();
 	}
@@ -771,60 +915,83 @@ export class ChatGroupsView extends Themable {
 			case 'top': return Direction.Up;
 			case 'bottom': return Direction.Down;
 			default: return Direction.Right;
+			consoleObservableLogger.debug(`<<< Exiting _zoneToDirection(zone=${zone})`);
 		}
 	}
 
 	setSessionActive(active: boolean): void {
 		if (this._sessionActive === active) {
+			consoleObservableLogger.debug(`>>> Entering setSessionActive(active=${active})`);
+			consoleObservableLogger.debug(`<<< Exiting setSessionActive(active=${active})`);
 			return;
 		}
 		this._sessionActive = active;
 		for (const group of this._groups) {
+			consoleObservableLogger.debug(`setSessionActive(active=${active}): this._sessionActive → ${this._sessionActive}`);
 			group.view.setSessionActive(active);
 		}
 	}
 
 	setSessionVisible(visible: boolean): void {
 		if (this._sessionVisible === visible) {
+			consoleObservableLogger.debug(`>>> Entering setSessionVisible(visible=${visible})`);
+			consoleObservableLogger.debug(`<<< Exiting setSessionVisible(visible=${visible})`);
 			return;
 		}
 		this._sessionVisible = visible;
 		for (const group of this._groups) {
+			consoleObservableLogger.debug(`setSessionVisible(visible=${visible}): this._sessionVisible → ${this._sessionVisible}`);
 			group.view.setSessionVisible(visible);
 		}
 	}
 
 	submitInput(): Promise<boolean> {
+		consoleObservableLogger.debug('>>> Entering submitInput()');
+		consoleObservableLogger.debug('<<< Exiting submitInput()');
 		return this._activeGroup?.view.submitInput() ?? Promise.resolve(false);
 	}
 
 	selectWorkspace(folderUri: URI, providerId?: string): void {
+		consoleObservableLogger.debug(`>>> Entering selectWorkspace(folderUri=${folderUri},providerId=${providerId})`);
 		this._activeGroup?.view.selectWorkspace(folderUri, providerId);
+		consoleObservableLogger.debug(`<<< Exiting selectWorkspace(folderUri=${folderUri},providerId=${providerId})`);
 	}
 
 	prefillInput(text: string): void {
+		consoleObservableLogger.debug(`>>> Entering prefillInput(text=${text})`);
 		this._activeGroup?.view.prefillInput(text);
+		consoleObservableLogger.debug(`<<< Exiting prefillInput(text=${text})`);
 	}
 
 	sendQuery(text: string): void {
+		consoleObservableLogger.debug(`>>> Entering sendQuery(text=${text})`);
 		this._activeGroup?.view.sendQuery(text);
+		consoleObservableLogger.debug(`<<< Exiting sendQuery(text=${text})`);
 	}
 
 	attach(uris: URI[]): void {
+		consoleObservableLogger.debug(`>>> Entering attach(uris=${uris})`);
 		this._activeGroup?.view.attach(uris);
+		consoleObservableLogger.debug(`<<< Exiting attach(uris=${uris})`);
 	}
 
 	focus(): void {
+		consoleObservableLogger.debug('>>> Entering focus()');
 		this._activeGroup?.view.focus();
+		consoleObservableLogger.debug('<<< Exiting focus()');
 	}
 
 	layout(width: number, height: number, top: number, left: number): void {
+		consoleObservableLogger.debug(`>>> Entering layout(width=${width},height=${height},top=${top},left=${left})`);
 		this._lastLayout = { width, height, top, left };
 		this._applyLayout();
+		consoleObservableLogger.debug(`layout(width=${width},height=${height},top=${top},left=${left}): this._lastLayout → ${this._lastLayout}`);
 	}
 
 	private _applyLayout(): void {
 		if (!this._lastLayout) {
+			consoleObservableLogger.debug('>>> Entering _applyLayout()');
+			consoleObservableLogger.debug('<<< Exiting _applyLayout()');
 			return;
 		}
 		const { width, height, top, left } = this._lastLayout;
@@ -837,13 +1004,17 @@ export class ChatGroupsView extends Themable {
 	}
 
 	override updateStyles(): void {
+		consoleObservableLogger.debug('>>> Entering updateStyles()');
 		super.updateStyles();
 		this._grid?.style({ separatorBorder: this._separatorBorder });
+		consoleObservableLogger.debug('<<< Exiting updateStyles()');
 	}
 
 	/** Persists the current grid layout for the active session (or clears it when a single group). */
 	private _persistLayout(): void {
 		if (!this._session || !this._grid || this._restorePending) {
+			consoleObservableLogger.debug('>>> Entering _persistLayout()');
+			consoleObservableLogger.debug('<<< Exiting _persistLayout()');
 			return;
 		}
 		const sessionId = this._session.sessionId;
@@ -867,12 +1038,16 @@ export class ChatGroupsView extends Themable {
 
 	private _readStoredLayouts(): Record<string, ISerializedChatGroupsLayout> {
 		const raw = this._storageService.get(ChatGroupsView.STORAGE_KEY, StorageScope.WORKSPACE);
+		consoleObservableLogger.debug(`_readStoredLayouts(): raw → ${raw}`);
+		consoleObservableLogger.debug('>>> Entering _readStoredLayouts()'); const _start = Date.now();
 		if (!raw) {
 			return {};
 		}
 		try {
 			return JSON.parse(raw) as Record<string, ISerializedChatGroupsLayout>;
 		} catch {
+			consoleObservableLogger.info(`_readStoredLayouts(): API call took ${Date.now() - _start} ms`);
+			consoleObservableLogger.debug('<<< Exiting _readStoredLayouts()');
 			return {};
 		}
 	}
@@ -895,7 +1070,9 @@ export class ChatGroupsView extends Themable {
 	}
 
 	override dispose(): void {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		this._persistLayout();
 		super.dispose();
+		consoleObservableLogger.debug('<<< Exiting dispose()');
 	}
 }

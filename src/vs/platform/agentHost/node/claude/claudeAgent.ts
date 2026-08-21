@@ -55,6 +55,7 @@ import { ClaudeAgentSession } from './claudeAgentSession.js';
 import { handleCanUseTool } from './claudeCanUseTool.js';
 import { handleElicitation } from './claudeElicitationBridge.js';
 import type { IAgentServerToolHost } from '../../common/agentServerTools.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { createPricingMetaFromBilling, normalizeCAPIBilling } from '../../common/agentModelPricing.js';
 import { tryParseClaudeModelId } from './claudeModelId.js';
 import { resolvePromptToContentBlocks } from './claudePromptResolver.js';
@@ -76,6 +77,8 @@ const USER_AGENT_PREFIX = 'vscode_claude_code';
  * synthetic ids like `auto` that aren't real Claude endpoints.
  */
 function isClaudeModel(m: CCAModel): boolean {
+	consoleObservableLogger.debug(`>>> Entering isClaudeModel(m=${m})`);
+	consoleObservableLogger.debug(`<<< Exiting isClaudeModel(m=${m})`);
 	return (
 		m.vendor === 'Anthropic' &&
 		!!m.supported_endpoints?.includes('/v1/messages') &&
@@ -109,15 +112,20 @@ interface IClaudeModelSupports {
  * Copilot group and an Anthropic group.
  */
 function toAgentModelInfo(m: CCAModel, provider: AgentProvider): IAgentModelInfo {
+	consoleObservableLogger.debug(`>>> Entering toAgentModelInfo(m=${m},provider=${provider})`);
 	const supports = m.capabilities?.supports;
 	const supportedEfforts = ((supports as IClaudeModelSupports | undefined)?.reasoning_effort ?? []).filter(isClaudeEffortLevel);
+	consoleObservableLogger.debug(`toAgentModelInfo(m=${m},provider=${provider}): supportedEfforts → ${supportedEfforts}`);
 	const configSchema = createClaudeThinkingLevelSchema(supportedEfforts);
+	consoleObservableLogger.debug(`toAgentModelInfo(m=${m},provider=${provider}): configSchema → ${configSchema}`);
 	const policyState = m.policy?.state as PolicyState | undefined;
 	const billing = normalizeCAPIBilling(m.billing);
+	consoleObservableLogger.debug(`toAgentModelInfo(m=${m},provider=${provider}): billing → ${billing}`);
 	// priceCategory may appear as a top-level model field depending on the CAPI version.
 	const priceCategory = typeof m.model_picker_price_category === 'string'
 		? m.model_picker_price_category
 		: undefined;
+	consoleObservableLogger.debug(`<<< Exiting toAgentModelInfo(m=${m},provider=${provider})`);
 	return {
 		provider,
 		// CAPI/endpoint format, dotted version (e.g. `claude-haiku-4.5`) — the
@@ -151,6 +159,8 @@ const SDK_DEFAULT_MODEL_VALUE = 'default';
  * the published catalog (microsoft/vscode#329983).
  */
 function isSdkDefaultModel(m: ModelInfo): boolean {
+	consoleObservableLogger.debug(`>>> Entering isSdkDefaultModel(m=${m})`);
+	consoleObservableLogger.debug(`<<< Exiting isSdkDefaultModel(m=${m})`);
 	return m.value === SDK_DEFAULT_MODEL_VALUE;
 }
 
@@ -162,8 +172,11 @@ function isSdkDefaultModel(m: ModelInfo): boolean {
  * the thinking-level picker matches the proxied projection.
  */
 export function fromSdkModelInfo(m: ModelInfo, provider: AgentProvider): IAgentModelInfo {
+	consoleObservableLogger.debug(`>>> Entering fromSdkModelInfo(m=${m},provider=${provider})`);
 	const supportedEfforts = (m.supportedEffortLevels ?? []).filter(isClaudeEffortLevel);
+	consoleObservableLogger.debug(`fromSdkModelInfo(m=${m},provider=${provider}): supportedEfforts → ${supportedEfforts}`);
 	const configSchema = createClaudeThinkingLevelSchema(supportedEfforts);
+	consoleObservableLogger.debug(`<<< Exiting fromSdkModelInfo(m=${m},provider=${provider})`);
 	return {
 		provider,
 		// SDK-canonical id (`m.value`, e.g. `claude-sonnet-4-5-20250929`). Native
@@ -248,6 +261,8 @@ interface IResolvedClaudeChatContext {
  * unchanged.
  */
 function _toPersistedChat(backing: IClaudeChatBacking): IPersistedChat {
+	consoleObservableLogger.debug(`>>> Entering _toPersistedChat(backing=${backing})`);
+	consoleObservableLogger.debug(`<<< Exiting _toPersistedChat(backing=${backing})`);
 	return { sdkSessionId: backing.sdkSessionId, ...(backing.model ? { model: backing.model } : {}), ...(backing.sideChat ? { sideChat: backing.sideChat } : {}) };
 }
 
@@ -285,6 +300,7 @@ class ClaudeActiveClientHandle implements IActiveClient {
 	) { }
 
 	get tools(): readonly ToolDefinition[] {
+		consoleObservableLogger.debug(`>>> Entering tools(tools=${tools})`);
 		return this._tools;
 	}
 	set tools(tools: readonly ToolDefinition[]) {
@@ -293,6 +309,7 @@ class ClaudeActiveClientHandle implements IActiveClient {
 	}
 
 	get customizations(): readonly ClientPluginCustomization[] {
+		consoleObservableLogger.debug(`>>> Entering customizations(customizations=${customizations})`);
 		return this._customizations;
 	}
 	set customizations(customizations: readonly ClientPluginCustomization[]) {
@@ -309,7 +326,10 @@ class ClaudeActiveClientHandle implements IActiveClient {
 	/** Records the host's latest published customization snapshot for this handle's owning scope, if supplied. */
 	setHostCustomizations(hostCustomizations: readonly Customization[] | undefined): void {
 		if (hostCustomizations !== undefined) {
+			consoleObservableLogger.debug(`>>> Entering setHostCustomizations(hostCustomizations=${hostCustomizations})`);
+			consoleObservableLogger.debug(`setHostCustomizations(hostCustomizations=${hostCustomizations}): this._hostCustomizations → ${this._hostCustomizations}`);
 			this._hostCustomizations = hostCustomizations;
+			consoleObservableLogger.debug(`<<< Exiting setHostCustomizations(hostCustomizations=${hostCustomizations})`);
 		}
 	}
 
@@ -321,7 +341,9 @@ class ClaudeActiveClientHandle implements IActiveClient {
 	refresh(): void {
 		this._setTools(this.chat, this._tools);
 		if (this._customizationsAssigned) {
+			consoleObservableLogger.debug('>>> Entering refresh()');
 			this._syncCustomizations(this.chat, this._customizations, this._hostCustomizations);
+			consoleObservableLogger.debug('<<< Exiting refresh()');
 		}
 	}
 }
@@ -470,6 +492,8 @@ export class ClaudeAgent extends Disposable implements IAgent {
 	 * suppress from the top-level session list.
 	 */
 	private _chatBackingResult(backing: IClaudeChatBacking): IAgentCreateChatResult {
+		consoleObservableLogger.debug(`>>> Entering _chatBackingResult(backing=${backing})`);
+		consoleObservableLogger.debug(`<<< Exiting _chatBackingResult(backing=${backing})`);
 		return {
 			providerData: encodeProviderData(_toPersistedChat(backing)),
 			backingSession: AgentSession.uri(this.id, backing.sdkSessionId),
@@ -477,7 +501,9 @@ export class ClaudeAgent extends Disposable implements IAgent {
 	}
 
 	private _findChatByUri(chat: URI | string): ClaudeAgentSession | undefined {
+		consoleObservableLogger.debug(`>>> Entering _findChatByUri(chat=${chat})`);
 		const sdkSessionId = this._chatBackings.get(typeof chat === 'string' ? chat : chat.toString())?.sdkSessionId;
+		consoleObservableLogger.debug(`<<< Exiting _findChatByUri(chat=${chat})`);
 		return sdkSessionId ? this._findAnySession(sdkSessionId) : undefined;
 	}
 
@@ -495,10 +521,15 @@ export class ClaudeAgent extends Disposable implements IAgent {
 	 * the chat's exact backing.
 	 */
 	private _resolveChatContext(chat: URI, context: URI | IAgentChatContext): IResolvedClaudeChatContext {
+		consoleObservableLogger.debug(`>>> Entering _resolveChatContext(chat=${chat},context=${context})`);
 		const resolved = resolveAgentChatContext(context, chat);
+		consoleObservableLogger.debug(`_resolveChatContext(chat=${chat},context=${context}): resolved → ${resolved}`);
 		const chatKey = chat.toString();
+		consoleObservableLogger.debug(`_resolveChatContext(chat=${chat},context=${context}): chatKey → ${chatKey}`);
 		const backing = this._chatBackings.get(chatKey);
+		consoleObservableLogger.debug(`_resolveChatContext(chat=${chat},context=${context}): backing → ${backing}`);
 		const sdkSessionId = backing?.sdkSessionId;
+		consoleObservableLogger.debug(`<<< Exiting _resolveChatContext(chat=${chat},context=${context})`);
 		return {
 			configurationResource: resolved.configurationResource,
 			sessionId: AgentSession.id(resolved.configurationResource),
@@ -515,11 +546,15 @@ export class ClaudeAgent extends Disposable implements IAgent {
 
 	/** Records `chat`'s exact scope binding, populated on create and materialize. */
 	private _recordChatScope(chat: URI, configurationResource: URI, resource: URI): void {
+		consoleObservableLogger.debug(`>>> Entering _recordChatScope(chat=${chat},configurationResource=${configurationResource},resource=${resource})`);
 		this._chatConfigScopes.set(chat.toString(), { configurationResource, resource });
+		consoleObservableLogger.debug(`<<< Exiting _recordChatScope(chat=${chat},configurationResource=${configurationResource},resource=${resource})`);
 	}
 
 	/** Resolves the scope binding recorded for an exact source chat. */
 	private _sourceChatScope(source: URI): IChatScopeBinding | undefined {
+		consoleObservableLogger.debug(`>>> Entering _sourceChatScope(source=${source})`);
+		consoleObservableLogger.debug(`<<< Exiting _sourceChatScope(source=${source})`);
 		return this._chatConfigScopes.get(source.toString());
 	}
 
@@ -531,6 +566,8 @@ export class ClaudeAgent extends Disposable implements IAgent {
 	 */
 	private _requireChatContext(chat: URI, context: URI | IAgentChatContext | undefined, operation: string): URI | IAgentChatContext {
 		if (!context) {
+			consoleObservableLogger.debug(`>>> Entering _requireChatContext(chat=${chat},context=${context},operation=${operation})`);
+		consoleObservableLogger.debug(`<<< Exiting _requireChatContext(chat=${chat},context=${context},operation=${operation})`);
 			throw new Error(`[Claude] ${operation} requires host chat context for ${chat.toString()}`);
 		}
 		return context;
@@ -544,15 +581,21 @@ export class ClaudeAgent extends Disposable implements IAgent {
 	private _wireEntry(session: ClaudeAgentSession): ClaudeChatEntry {
 		const entry = new ClaudeChatEntry(session);
 		entry.addDisposable(session.onDidSessionProgress(signal => {
+			consoleObservableLogger.debug(`>>> Entering _wireEntry(session=${session})`);
 			this._onDidChatProgress.fire(signal);
+			consoleObservableLogger.debug(`<<< Exiting _wireEntry(session=${session})`);
 			this._emitSpawnedChatEvents(signal);
 		}));
 		entry.addDisposable(session.onDidCustomizationsChange(() => this._onDidCustomizationsChange.fire()));
+		consoleObservableLogger.debug(`>>> Entering addDisposable(disposable=${disposable})`);
+		consoleObservableLogger.debug(`<<< Exiting addDisposable(disposable=${disposable})`);
 		return entry;
 	}
 
 	private _registerLiveChat(chat: URI, session: ClaudeAgentSession): void {
+		consoleObservableLogger.debug(`>>> Entering _registerLiveChat(chat=${chat},session=${session})`);
 		const current = this._chatBackings.get(chat.toString());
+		consoleObservableLogger.debug(`_registerLiveChat(chat=${chat},session=${session}): current → ${current}`);
 		this._deleteLiveChat(chat.toString());
 		this._chatEntriesBySdkId.deleteAndDispose(session.sessionId);
 		this._chatEntriesBySdkId.set(session.sessionId, this._wireEntry(session));
@@ -561,12 +604,16 @@ export class ClaudeAgent extends Disposable implements IAgent {
 			...(current?.model ? { model: current.model } : {}),
 			...(current?.sideChat ? { sideChat: current.sideChat } : {}),
 		});
+		consoleObservableLogger.debug(`<<< Exiting _registerLiveChat(chat=${chat},session=${session})`);
 	}
 
 	private _deleteLiveChat(chatKey: string): void {
 		const backing = this._chatBackings.get(chatKey);
+		consoleObservableLogger.debug(`_deleteLiveChat(chatKey=${chatKey}): backing → ${backing}`);
 		if (backing?.sdkSessionId) {
+			consoleObservableLogger.debug(`>>> Entering _deleteLiveChat(chatKey=${chatKey})`);
 			this._chatEntriesBySdkId.deleteAndDispose(backing.sdkSessionId);
+			consoleObservableLogger.debug(`<<< Exiting _deleteLiveChat(chatKey=${chatKey})`);
 		}
 	}
 
@@ -579,7 +626,9 @@ export class ClaudeAgent extends Disposable implements IAgent {
 	 * provider-specific persistence classes.
 	 */
 	private _deleteSession(session: ClaudeAgentSession): void {
+		consoleObservableLogger.debug(`>>> Entering _deleteSession(session=${session})`);
 		this._chatEntriesBySdkId.deleteAndDispose(session.sessionId);
+		consoleObservableLogger.debug(`<<< Exiting _deleteSession(session=${session})`);
 	}
 
 	/**
@@ -595,8 +644,11 @@ export class ClaudeAgent extends Disposable implements IAgent {
 	 */
 	private _emitSpawnedChatEvents(signal: AgentSignal): void {
 		const spawn = SubagentChatSignal.toSpawnEvent(signal);
+		consoleObservableLogger.debug(`_emitSpawnedChatEvents(signal=${signal}): spawn → ${spawn}`);
 		if (spawn) {
+			consoleObservableLogger.debug(`>>> Entering _emitSpawnedChatEvents(signal=${signal})`);
 			this._onDidSpawnChat.fire(spawn);
+			consoleObservableLogger.debug(`<<< Exiting _emitSpawnedChatEvents(signal=${signal})`);
 		}
 	}
 
@@ -656,7 +708,10 @@ export class ClaudeAgent extends Disposable implements IAgent {
 	 * provider-qualified model bypasses this and routes on its own provider.
 	 */
 	private _defaultTransportMode(): ClaudeTransportMode {
+		consoleObservableLogger.debug('>>> Entering _defaultTransportMode()');
 		const allowSignedOutWhenUsable = this._configurationService.getRootValue(agentHostCustomizationConfigSchema, AgentHostConfigKey.AllowSignedOutWhenUsable) === true;
+		consoleObservableLogger.debug(`_defaultTransportMode(): allowSignedOutWhenUsable → ${allowSignedOutWhenUsable}`);
+		consoleObservableLogger.debug('<<< Exiting _defaultTransportMode()');
 		return resolveClaudeTransportMode({ allowSignedOutWhenUsable, hasGitHubToken: this._proxyHandle !== undefined, hasExistingSetup: this._hasUsableNativeSetup() });
 	}
 
@@ -667,6 +722,8 @@ export class ClaudeAgent extends Disposable implements IAgent {
 	 * the model-less transport default so the two cannot disagree.
 	 */
 	private _hasUsableNativeSetup(): boolean {
+		consoleObservableLogger.debug('>>> Entering _hasUsableNativeSetup()');
+		consoleObservableLogger.debug('<<< Exiting _hasUsableNativeSetup()');
 		return this._configurationService.getRootValue(agentHostCustomizationConfigSchema, AgentHostConfigKey.AllowSignedOutWhenUsable) === true
 			&& detectExistingClaudeSetup(this._environmentService.userHome.fsPath);
 	}
@@ -674,6 +731,8 @@ export class ClaudeAgent extends Disposable implements IAgent {
 	// #region Descriptor + auth
 
 	getDescriptor(): IAgentDescriptor {
+		consoleObservableLogger.debug('>>> Entering getDescriptor()');
+		consoleObservableLogger.debug('<<< Exiting getDescriptor()');
 		return {
 			provider: this.id,
 			displayName: localize('claudeAgent.displayName', "Claude"),
@@ -686,16 +745,21 @@ export class ClaudeAgent extends Disposable implements IAgent {
 	}
 
 	private _isMultiRootEnabled(): boolean {
+		consoleObservableLogger.debug('>>> Entering _isMultiRootEnabled()');
+		consoleObservableLogger.debug('<<< Exiting _isMultiRootEnabled()');
 		return this._configurationService.getRootValue(platformRootSchema, AgentHostClaudeMultiRootEnabledConfigKey) === true;
 	}
 
 	getProtectedResources(): ProtectedResourceMetadata[] {
+		consoleObservableLogger.debug('>>> Entering getProtectedResources()');
 		// Kept in the list even when optional, never dropped:
 		// `authenticateProtectedResources` matches on `resource` and ignores
 		// `required`, so advertising it is what lets the host silently forward a
 		// token to an already-signed-in user — and acquire the proxy handle
 		// Copilot-routed models need — without forcing sign-in on anyone else.
 		const copilotResource = this._gitHubEndpointService.getCopilotResource();
+		consoleObservableLogger.debug(`getProtectedResources(): copilotResource → ${copilotResource}`);
+		consoleObservableLogger.debug('<<< Exiting getProtectedResources()');
 		return [
 			this._hasUsableNativeSetup() ? { ...copilotResource, required: false } : copilotResource,
 			this._gitHubEndpointService.getRepoResource(),
@@ -718,6 +782,8 @@ export class ClaudeAgent extends Disposable implements IAgent {
 			defaultMode: this._defaultTransportMode(),
 		});
 		if (transport !== 'proxy') {
+			consoleObservableLogger.debug(`>>> Entering _ensureAuthenticated(model=${model})`);
+			consoleObservableLogger.debug(`<<< Exiting _ensureAuthenticated(model=${model})`);
 			return { kind: 'native' };
 		}
 		const handle = this._proxyHandle;
@@ -837,6 +903,7 @@ export class ClaudeAgent extends Disposable implements IAgent {
 	 * are not answered by a refresh bound to the superseded input.
 	 */
 	refreshModels(): Promise<void> {
+		consoleObservableLogger.debug('>>> Entering refreshModels()');
 		return this._modelRefreshInFlight ?? this._startModelRefresh();
 	}
 
@@ -847,11 +914,15 @@ export class ClaudeAgent extends Disposable implements IAgent {
 	 */
 	private _startModelRefresh(): Promise<void> {
 		const refresh = this._refreshModels().finally(() => {
+			consoleObservableLogger.debug('>>> Entering _startModelRefresh()');
 			if (this._modelRefreshInFlight === refresh) {
 				this._modelRefreshInFlight = undefined;
 			}
 		});
 		this._modelRefreshInFlight = refresh;
+		consoleObservableLogger.debug(`_startModelRefresh(): this._modelRefreshInFlight → ${this._modelRefreshInFlight}`);
+		consoleObservableLogger.debug('>>> Entering _refreshModels()');
+		consoleObservableLogger.debug('<<< Exiting _refreshModels()');
 		return refresh;
 	}
 
@@ -901,6 +972,7 @@ export class ClaudeAgent extends Disposable implements IAgent {
 		// Unwrap each settled fetch: its models on success, or an empty list on
 		// rejection (logged) so the other provider's catalog still publishes.
 		const settledCatalog = (outcome: PromiseSettledResult<readonly IAgentModelInfo[]>, label: string): readonly IAgentModelInfo[] => {
+			consoleObservableLogger.debug(`>>> Entering settledCatalog(outcome=${outcome},label=${label})`);
 			if (outcome.status === 'fulfilled') {
 				return outcome.value;
 			}
@@ -924,15 +996,20 @@ export class ClaudeAgent extends Disposable implements IAgent {
 	 * {@link isSdkDefaultModel} alias row.
 	 */
 	private async _fetchNativeModels(): Promise<readonly IAgentModelInfo[]> {
+		consoleObservableLogger.debug('>>> Entering _fetchNativeModels()');
 		// A prompt iterable that never yields: enumeration only needs the
 		// control-request channel (`Query.supportedModels()`), not a real turn.
 		const neverYieldingPrompt: AsyncIterable<SDKUserMessage> = {
 			[Symbol.asyncIterator]: () => ({ next: () => new Promise<IteratorResult<SDKUserMessage>>(() => { /* never resolves */ }) }),
 		};
 		const options = buildModelEnumerationOptions();
+		consoleObservableLogger.debug(`_fetchNativeModels(): options → ${options}`);
 		const query = await this._sdkService.query({ prompt: neverYieldingPrompt, options });
+		consoleObservableLogger.debug(`_fetchNativeModels(): query → ${query}`);
 		try {
 			const models = await query.supportedModels();
+			consoleObservableLogger.debug(`_fetchNativeModels(): models → ${models}`);
+			consoleObservableLogger.debug('<<< Exiting _fetchNativeModels()');
 			return models
 				.filter(m => !isSdkDefaultModel(m))
 				.map(m => fromSdkModelInfo(m, this.id));
@@ -983,14 +1060,18 @@ export class ClaudeAgent extends Disposable implements IAgent {
 	 */
 	private async _seedEagerActiveClient(chat: URI, context: IAgentChatContext, activeClient: IAgentCreateChatOptions['activeClient']): Promise<void> {
 		if (!activeClient) {
+			consoleObservableLogger.debug(`>>> Entering _seedEagerActiveClient(chat=${chat},context=${context},activeClient=${activeClient})`);
+			consoleObservableLogger.debug(`<<< Exiting _seedEagerActiveClient(chat=${chat},context=${context},activeClient=${activeClient})`);
 			return;
 		}
 		// The host has published no customization snapshot for a session it is
 		// still creating, so none is passed here — deliberately distinct from
 		// publishing an empty list.
 		const handle = this.getOrCreateActiveClient(chat, context, { clientId: activeClient.clientId, displayName: activeClient.displayName });
+		consoleObservableLogger.debug(`_seedEagerActiveClient(chat=${chat},context=${context},activeClient=${activeClient}): handle → ${handle}`);
 		handle.tools = activeClient.tools;
 		if (activeClient.customizations !== undefined) {
+			consoleObservableLogger.debug(`_seedEagerActiveClient(chat=${chat},context=${context},activeClient=${activeClient}): handle.tools → ${handle.tools}`);
 			await this.syncClientCustomizations(chat, context, activeClient.clientId, activeClient.customizations, { quiet: true });
 		}
 	}
@@ -1012,11 +1093,15 @@ export class ClaudeAgent extends Disposable implements IAgent {
 	 */
 	async truncateChat(chat: URI, turnId: string | undefined, context?: URI | IAgentChatContext): Promise<void> {
 		if (!context) {
+			consoleObservableLogger.debug(`>>> Entering truncateChat(chat=${chat},turnId=${turnId},context=${context})`);
+			consoleObservableLogger.debug(`<<< Exiting truncateChat(chat=${chat},turnId=${turnId},context=${context})`);
 			throw new Error(`[Claude] truncateChat requires host chat context for ${chat.toString()}`);
 		}
 		const initialContext = this._resolveChatContext(chat, context);
+		consoleObservableLogger.debug(`truncateChat(chat=${chat},turnId=${turnId},context=${context}): initialContext → ${initialContext}`);
 		await this._sessionSequencer.queue(initialContext.sequencerKey, async () => {
 			const current = this._resolveChatContext(chat, context);
+			consoleObservableLogger.debug(`truncateChat(chat=${chat},turnId=${turnId},context=${context}): current → ${current}`);
 			const existing = current.target;
 			const sdkSessionId = current.sdkSessionId;
 			if (!sdkSessionId) {
@@ -1033,7 +1118,9 @@ export class ClaudeAgent extends Disposable implements IAgent {
 			}
 
 			const messages = await this._sdkService.getSessionMessages(sdkSessionId, { includeSystemMessages: true });
+			consoleObservableLogger.debug(`truncateChat(chat=${chat},turnId=${turnId},context=${context}): messages → ${messages}`);
 			const anchor = resolveForkAnchorUuid(messages, turnId);
+			consoleObservableLogger.debug(`truncateChat(chat=${chat},turnId=${turnId},context=${context}): anchor → ${anchor}`);
 			if (anchor === undefined) {
 				throw new Error(`Cannot truncate session ${sdkSessionId}: turn ${turnId} not found in transcript`);
 			}
@@ -1042,6 +1129,7 @@ export class ClaudeAgent extends Disposable implements IAgent {
 			// there is a single code path that sets the anchor on a live
 			// pipeline (the next send applies it).
 			const live = existing ?? await this._ensureResolvedChatSession(current);
+			consoleObservableLogger.debug(`truncateChat(chat=${chat},turnId=${turnId},context=${context}): live → ${live}`);
 			await live.truncateToTurn(turnId, anchor, current.resource);
 			this._logService.info(`[Claude:${sdkSessionId}] truncateChat kept [0..${turnId}] (anchor=${anchor})`);
 		});
@@ -1106,6 +1194,8 @@ export class ClaudeAgent extends Disposable implements IAgent {
 		sendMessage: (chatUri, prompt, workingDirectoriesOrDirectory, attachments, turnId, senderClientId, clientTypeOrContext, context) => {
 			const workingDirectories = Array.isArray(workingDirectoriesOrDirectory) ? workingDirectoriesOrDirectory : workingDirectoriesOrDirectory ? [workingDirectoriesOrDirectory] : undefined;
 			const operationContext = context ?? (typeof clientTypeOrContext === 'string' ? undefined : clientTypeOrContext);
+			consoleObservableLogger.debug(`>>> Entering _releaseChat(chat=${chat},operationContext=${operationContext})`);
+			consoleObservableLogger.debug(`<<< Exiting _releaseChat(chat=${chat},operationContext=${operationContext})`);
 			return this._sendMessage(chatUri, prompt, workingDirectories, attachments, turnId, senderClientId, operationContext);
 		},
 		abort: (chatUri, context) => {
@@ -1247,7 +1337,10 @@ export class ClaudeAgent extends Disposable implements IAgent {
 				...(session.provisionalAgent ? { agent: session.provisionalAgent } : {}),
 			});
 		} catch (err) {
+			consoleObservableLogger.debug(`>>> Entering _persistSessionOverlay(resource=${resource},configResource=${configResource},session=${session},transportKind=${transportKind})`);
 			this._logService.error(`[Claude] Failed to persist customization directory; aborting materialize`, err);
+			consoleObservableLogger.error(`Exception in _persistSessionOverlay(resource=${resource},configResource=${configResource},session=${session},transportKind=${transportKind}): ${(err as Error).message}`, err);
+			consoleObservableLogger.debug(`<<< Exiting _persistSessionOverlay(resource=${resource},configResource=${configResource},session=${session},transportKind=${transportKind})`);
 			throw err;
 		}
 	}
@@ -1260,12 +1353,16 @@ export class ClaudeAgent extends Disposable implements IAgent {
 	 * validator shouldn't have accepted (defense-in-depth).
 	 */
 	private _resolvePermissionMode(config: Record<string, unknown> | undefined): ClaudePermissionMode {
+		consoleObservableLogger.debug(`>>> Entering _resolvePermissionMode(config=${config})`);
+		consoleObservableLogger.debug(`<<< Exiting _resolvePermissionMode(config=${config})`);
 		return narrowClaudePermissionMode(config?.[ClaudeSessionConfigKey.PermissionMode]) ?? 'default';
 	}
 
 	private async _disposeLiveSession(session: ClaudeAgentSession): Promise<void> {
 		session.abortController.abort();
 		if (!session.isPipelineReady) {
+			consoleObservableLogger.debug(`>>> Entering _disposeLiveSession(session=${session})`);
+			consoleObservableLogger.debug(`<<< Exiting _disposeLiveSession(session=${session})`);
 			// Nothing else to tear down yet.
 		} else {
 			session.abort();
@@ -1304,14 +1401,18 @@ export class ClaudeAgent extends Disposable implements IAgent {
 		const model = options?.importConversation?.model ?? options?.model;
 		// An inherited model is resolved from the source conversation at materialization.
 		if (model || (!options?.fork && !options?.sideChat)) {
+			consoleObservableLogger.debug(`>>> Entering _createChat(chat=${chat},context=${context},options=${options})`);
+			consoleObservableLogger.debug(`<<< Exiting _createChat(chat=${chat},context=${context},options=${options})`);
 			this._ensureAuthenticated(model);
 		}
 		const chatKey = chat.toString();
+		consoleObservableLogger.debug(`_createChat(chat=${chat},context=${context},options=${options}): chatKey → ${chatKey}`);
 		// Record this chat's own scope now — the only place a later fork
 		// naming this chat as its source resolves that source's scope from.
 		this._recordChatScope(chat, context.configurationResource, context.resource);
 		return this._sessionSequencer.queue(chatKey, async () => {
 			const existing = this._chatBackings.get(chatKey);
+			consoleObservableLogger.debug(`_createChat(chat=${chat},context=${context},options=${options}): existing → ${existing}`);
 			const created = existing
 				? this._recreatedChatResult(existing, options)
 				: await this._bindChatConversation(chat, context, model, options);
@@ -1330,8 +1431,11 @@ export class ClaudeAgent extends Disposable implements IAgent {
 	 * together with whatever its live runtime (if any) has resolved so far.
 	 */
 	private _recreatedChatResult(backing: IClaudeChatBacking, options?: IAgentCreateChatOptions): IAgentCreateChatResult {
+		consoleObservableLogger.debug(`>>> Entering _recreatedChatResult(backing=${backing},options=${options})`);
 		const live = this._findAnySession(backing.sdkSessionId);
+		consoleObservableLogger.debug(`_recreatedChatResult(backing=${backing},options=${options}): live → ${live}`);
 		const resolvedWorkingDirectory = live?.workingDirectory ?? options?.workingDirectories?.[0];
+		consoleObservableLogger.debug(`<<< Exiting _recreatedChatResult(backing=${backing},options=${options})`);
 		return {
 			...(live?.project ? { project: live.project } : {}),
 			...(resolvedWorkingDirectory ? { resolvedWorkingDirectory } : {}),
@@ -1346,7 +1450,9 @@ export class ClaudeAgent extends Disposable implements IAgent {
 	 * freshly minted one otherwise.
 	 */
 	private async _bindChatConversation(chat: URI, context: IAgentChatContext, model: ModelSelection | undefined, options?: IAgentCreateChatOptions): Promise<IAgentCreateChatResult> {
+		consoleObservableLogger.debug(`>>> Entering _bindChatConversation(chat=${chat},context=${context},model=${model},options=${options})`);
 		const { sdkSessionId, sideChat } = await this._inheritSourceConversation(options);
+		consoleObservableLogger.debug(`<<< Exiting _bindChatConversation(chat=${chat},context=${context},model=${model},options=${options})`);
 		return sdkSessionId !== undefined
 			? this._bindInheritedConversation(chat, context, sdkSessionId, sideChat, model, options)
 			: this._bindFreshConversation(chat, context, sideChat, model, options);
@@ -1366,7 +1472,9 @@ export class ClaudeAgent extends Disposable implements IAgent {
 	 */
 	private async _inheritSourceConversation(options?: IAgentCreateChatOptions): Promise<{ readonly sdkSessionId?: string; readonly sideChat?: IPersistedChat['sideChat'] }> {
 		if (options?.fork) {
+			consoleObservableLogger.debug(`>>> Entering _inheritSourceConversation(options=${options})`);
 			const forked = await this._forkChat(options.fork);
+			consoleObservableLogger.debug(`<<< Exiting _inheritSourceConversation(options=${options})`);
 			return forked ? { sdkSessionId: forked.sessionId } : {};
 		}
 		if (!options?.sideChat) {
@@ -1374,6 +1482,7 @@ export class ClaudeAgent extends Disposable implements IAgent {
 		}
 		const source = options.sideChat;
 		const forked = await this._forkChat({ source: source.source, turnId: source.providerAnchorTurnId ?? source.turnId });
+		consoleObservableLogger.debug(`_inheritSourceConversation(options=${options}): forked → ${forked}`);
 		// The bounded source-chat context is a host fact whenever Agent Host
 		// can produce one (an active or host-only local source turn): it hands
 		// it over on `sideChat.sourceContext`, and it wins outright — a fork
@@ -1507,6 +1616,7 @@ export class ClaudeAgent extends Disposable implements IAgent {
 		model: ModelSelection | undefined,
 		options?: IAgentCreateChatOptions,
 	): Promise<IAgentCreateChatResult> {
+		consoleObservableLogger.debug(`>>> Entering _bindFreshConversation(chat=${chat},context=${context},sideChat=${sideChat},model=${model},options=${options})`);
 		const sdkSessionId = generateUuid();
 		// A chat AH resolved no working directory for (a workspace-less quick
 		// chat) runs in a stable per-session scratch dir shared with the Copilot
@@ -1514,9 +1624,11 @@ export class ClaudeAgent extends Disposable implements IAgent {
 		// marker itself is owned/persisted centrally by the AH service.
 		const requestedWorkingDirectory = options?.workingDirectories?.[0];
 		const workingDirectory = requestedWorkingDirectory ?? await ensureWorkspacelessScratchDir(this._environmentService.userHome, AgentSession.id(context.configurationResource));
+		consoleObservableLogger.debug(`_bindFreshConversation(chat=${chat},context=${context},sideChat=${sideChat},model=${model},options=${options}): workingDirectory → ${workingDirectory}`);
 		// Only probe for a project when AH resolved a real folder; a scratch dir
 		// is never a code project.
 		const project = requestedWorkingDirectory ? await this._resolveProject(requestedWorkingDirectory) : undefined;
+		consoleObservableLogger.debug(`_bindFreshConversation(chat=${chat},context=${context},sideChat=${sideChat},model=${model},options=${options}): project → ${project}`);
 		const backing = this._recordChatBacking(chat, { sdkSessionId, ...(model ? { model } : {}), ...(sideChat ? { sideChat } : {}) });
 		const session = ClaudeAgentSession.createProvisional(
 			sdkSessionId,
@@ -1532,6 +1644,7 @@ export class ClaudeAgent extends Disposable implements IAgent {
 			options?.workingDirectories?.slice(1) ?? [],
 		);
 		this._registerLiveChat(chat, session);
+		consoleObservableLogger.debug(`_bindFreshConversation(chat=${chat},context=${context},sideChat=${sideChat},model=${model},options=${options}): backing → ${backing}`);
 		this._logService.info(`[Claude] Bound chat ${chat.toString()} to fresh conversation ${sdkSessionId} for scope ${context.configurationResource.toString()}`);
 		return {
 			resolvedWorkingDirectory: workingDirectory,
@@ -1539,11 +1652,14 @@ export class ClaudeAgent extends Disposable implements IAgent {
 			...(project ? { project } : {}),
 			...this._chatBackingResult(backing),
 		};
+		consoleObservableLogger.debug(`<<< Exiting _bindFreshConversation(chat=${chat},context=${context},sideChat=${sideChat},model=${model},options=${options})`);
 	}
 
 	/** Record a chat's exact backing, replacing any previous one. */
 	private _recordChatBacking(chat: URI, backing: IClaudeChatBacking): IClaudeChatBacking {
+		consoleObservableLogger.debug(`>>> Entering _recordChatBacking(chat=${chat},backing=${backing})`);
 		this._chatBackings.set(chat.toString(), backing);
+		consoleObservableLogger.debug(`<<< Exiting _recordChatBacking(chat=${chat},backing=${backing})`);
 		return backing;
 	}
 
@@ -1552,7 +1668,10 @@ export class ClaudeAgent extends Disposable implements IAgent {
 		try {
 			return await projectFromCopilotContext({ cwd: workingDirectory.fsPath }, this._gitService);
 		} catch (err) {
+			consoleObservableLogger.debug(`>>> Entering _resolveProject(workingDirectory=${workingDirectory})`);
 			this._logService.warn(`[Claude] project resolution failed for ${workingDirectory.toString()}; continuing without project`, err);
+			consoleObservableLogger.error(`Exception in _resolveProject(workingDirectory=${workingDirectory}): ${(err as Error).message}`, err);
+			consoleObservableLogger.debug(`<<< Exiting _resolveProject(workingDirectory=${workingDirectory})`);
 			return undefined;
 		}
 	}
@@ -1573,15 +1692,20 @@ export class ClaudeAgent extends Disposable implements IAgent {
 	 */
 	private async _disposeChat(chat: URI, operationContext: URI | IAgentChatContext): Promise<void> {
 		const chatKey = chat.toString();
+		consoleObservableLogger.debug(`_disposeChat(chat=${chat},operationContext=${operationContext}): chatKey → ${chatKey}`);
 		const initialContext = this._resolveChatContext(chat, operationContext);
+		consoleObservableLogger.debug(`_disposeChat(chat=${chat},operationContext=${operationContext}): initialContext → ${initialContext}`);
 		await this._sessionSequencer.queue(initialContext.sequencerKey, async () => {
+			consoleObservableLogger.debug(`>>> Entering _disposeChat(chat=${chat},operationContext=${operationContext})`);
 			const target = this._findChatByUri(chatKey);
 			if (target) {
+				consoleObservableLogger.debug(`_disposeChat(chat=${chat},operationContext=${operationContext}): target → ${target}`);
 				await this._disposeLiveSession(target);
 			}
 			this._chatBackings.delete(chatKey);
 			this._chatConfigScopes.delete(chatKey);
 			this._pruneActiveClientHandlesForChat(chat);
+			consoleObservableLogger.debug(`<<< Exiting _disposeChat(chat=${chat},operationContext=${operationContext})`);
 			this._otelService.releaseSessionTraceContext(initialContext.resource.toString());
 		});
 		// The Claude SDK exposes no delete-chat RPC, so the forked /
@@ -1618,12 +1742,17 @@ export class ClaudeAgent extends Disposable implements IAgent {
 	 */
 	private async _forkChat(fork: { readonly source: URI; readonly turnId: string }): Promise<{ sessionId: string; inheritedTurnId: string | undefined } | undefined> {
 		const sourceSdkId = this._sourceChatSdkId(fork.source);
+		consoleObservableLogger.debug(`_forkChat(fork=${fork}): sourceSdkId → ${sourceSdkId}`);
 		if (!sourceSdkId) {
+			consoleObservableLogger.debug(`>>> Entering _forkChat(fork=${fork})`);
 			this._logService.warn(`[Claude] createChat fork: source ${fork.source.toString()} has no SDK chat; creating fresh chat`);
+			consoleObservableLogger.debug(`<<< Exiting _forkChat(fork=${fork})`);
 			return undefined;
 		}
 		const messages = await this._sdkService.getSessionMessages(sourceSdkId, { includeSystemMessages: true });
+		consoleObservableLogger.debug(`_forkChat(fork=${fork}): messages → ${messages}`);
 		const upToMessageId = resolveForkAnchorUuid(messages, fork.turnId);
+		consoleObservableLogger.debug(`_forkChat(fork=${fork}): upToMessageId → ${upToMessageId}`);
 		if (upToMessageId === undefined) {
 			this._logService.warn(`[Claude] createChat fork: turn ${fork.turnId} not found in source ${sourceSdkId}; creating fresh chat`);
 			return undefined;
@@ -1631,12 +1760,15 @@ export class ClaudeAgent extends Disposable implements IAgent {
 		const { sessionId } = await this._sdkService.forkSession(sourceSdkId, { upToMessageId });
 		const anchorIndex = messages.findIndex(message => message.uuid === upToMessageId);
 		const inheritedTurns = mapSessionMessagesToTurns(messages.slice(0, anchorIndex + 1), fork.source, this._logService);
+		consoleObservableLogger.debug(`_forkChat(fork=${fork}): anchorIndex → ${anchorIndex}`);
 		return { sessionId, inheritedTurnId: inheritedTurns.at(-1)?.id };
 	}
 
 
 	/** Resolves the SDK conversation recorded for an exact source chat. */
 	private _sourceChatSdkId(source: URI): string | undefined {
+		consoleObservableLogger.debug(`>>> Entering _sourceChatSdkId(source=${source})`);
+		consoleObservableLogger.debug(`<<< Exiting _sourceChatSdkId(source=${source})`);
 		return this._chatBackings.get(source.toString())?.sdkSessionId;
 	}
 
@@ -1656,10 +1788,14 @@ export class ClaudeAgent extends Disposable implements IAgent {
 	 */
 	private async _buildSideChatContextFromTranscript(source: URI, turnId: string): Promise<string | undefined> {
 		const sourceSdkId = this._sourceChatSdkId(source);
+		consoleObservableLogger.debug(`_buildSideChatContextFromTranscript(source=${source},turnId=${turnId}): sourceSdkId → ${sourceSdkId}`);
 		if (!sourceSdkId) {
+			consoleObservableLogger.debug(`>>> Entering _buildSideChatContextFromTranscript(source=${source},turnId=${turnId})`);
+			consoleObservableLogger.debug(`<<< Exiting _buildSideChatContextFromTranscript(source=${source},turnId=${turnId})`);
 			return undefined;
 		}
 		const turns = await this._reconstructTurns(sourceSdkId, source, undefined);
+		consoleObservableLogger.debug(`_buildSideChatContextFromTranscript(source=${source},turnId=${turnId}): turns → ${turns}`);
 		if (turns.length === 0) {
 			this._logService.info(`[Claude] createChat side chat: source ${source.toString()} (sdk ${sourceSdkId}) has no readable transcript to bound context from`);
 			return undefined;
@@ -1675,23 +1811,32 @@ export class ClaudeAgent extends Disposable implements IAgent {
 	private async _resolveOrResumeChatSessionLocked(context: IResolvedClaudeChatContext, workingDirectories?: readonly URI[]): Promise<ClaudeAgentSession> {
 		const { configurationResource, chat, chatKey, resource } = context;
 		const existing = this._findChatByUri(chatKey);
+		consoleObservableLogger.debug(`_resolveOrResumeChatSessionLocked(context=${context},workingDirectories=${workingDirectories}): existing → ${existing}`);
 		if (existing?.isPipelineReady) {
+			consoleObservableLogger.debug(`>>> Entering _resolveOrResumeChatSessionLocked(context=${context},workingDirectories=${workingDirectories})`);
+			consoleObservableLogger.error(`Exception in _resolveOrResumeChatSessionLocked(context=${context},workingDirectories=${workingDirectories}): ${(err as Error).message}`, err);
+			consoleObservableLogger.debug(`<<< Exiting _resolveOrResumeChatSessionLocked(context=${context},workingDirectories=${workingDirectories})`);
 			return existing;
 		}
 		// The send's own resolved snapshot is the last-resort placement for a
 		// chat whose conversation never reached the SDK and whose overlay was
 		// never written (a fresh chat created in a previous window).
 		const chatSession = existing ?? await this._createProvisionalChatSession(configurationResource, chat, resource, workingDirectories);
+		consoleObservableLogger.debug(`_resolveOrResumeChatSessionLocked(context=${context},workingDirectories=${workingDirectories}): chatSession → ${chatSession}`);
 		// Resume when the SDK already has a transcript for this chat
 		// (forked or restored); otherwise materialize a fresh one.
 		const sdkInfo = await this._sdkService.getSessionInfo(chatSession.sessionId);
+		consoleObservableLogger.debug(`_resolveOrResumeChatSessionLocked(context=${context},workingDirectories=${workingDirectories}): sdkInfo → ${sdkInfo}`);
 		// Fail fast on a signed-out proxy before materializing, keeping the throw at
 		// this pre-`try` site so the freshly-built chat is left registered for a
 		// retry rather than disposed. The resolved transport is passed into materialize
 		// as a value; a per-session provider switch is pushed in later at send time.
 		const transport = this._ensureAuthenticated(chatSession.provisionalModel);
+		consoleObservableLogger.debug(`_resolveOrResumeChatSessionLocked(context=${context},workingDirectories=${workingDirectories}): transport → ${transport}`);
 		const canUseTool = this._makeCanUseTool(chatSession.sessionId, configurationResource);
+		consoleObservableLogger.debug(`_resolveOrResumeChatSessionLocked(context=${context},workingDirectories=${workingDirectories}): canUseTool → ${canUseTool}`);
 		const onElicitation = this._makeOnElicitation(chatSession.sessionId);
+		consoleObservableLogger.debug(`_resolveOrResumeChatSessionLocked(context=${context},workingDirectories=${workingDirectories}): onElicitation → ${onElicitation}`);
 		this._recordChatScope(chat, configurationResource, resource);
 		try {
 			await chatSession.materialize({
@@ -1731,6 +1876,8 @@ export class ClaudeAgent extends Disposable implements IAgent {
 	private async _ensureResolvedChatSession(context: IResolvedClaudeChatContext, workingDirectories?: readonly URI[]): Promise<ClaudeAgentSession> {
 		const existing = context.target;
 		if (existing?.isPipelineReady) {
+			consoleObservableLogger.debug(`>>> Entering _ensureResolvedChatSession(context=${context},workingDirectories=${workingDirectories})`);
+			consoleObservableLogger.debug(`<<< Exiting _ensureResolvedChatSession(context=${context},workingDirectories=${workingDirectories})`);
 			return existing;
 		}
 		if (existing) {
@@ -1745,7 +1892,10 @@ export class ClaudeAgent extends Disposable implements IAgent {
 	 */
 	private async _createProvisionalChatSession(configurationResource: URI, chat: URI, resource: URI, fallbackWorkingDirectories?: readonly URI[]): Promise<ClaudeAgentSession> {
 		const info = this._chatBackings.get(chat.toString());
+		consoleObservableLogger.debug(`_createProvisionalChatSession(configurationResource=${configurationResource},chat=${chat},resource=${resource},fallbackWorkingDirectories=${fallbackWorkingDirectories}): info → ${info}`);
 		if (!info) {
+			consoleObservableLogger.debug(`>>> Entering _createProvisionalChatSession(configurationResource=${configurationResource},chat=${chat},resource=${resource},fallbackWorkingDirectories=${fallbackWorkingDirectories})`);
+			consoleObservableLogger.error(`Exception in _createProvisionalChatSession(configurationResource=${configurationResource},chat=${chat},resource=${resource},fallbackWorkingDirectories=${fallbackWorkingDirectories}): ${(err as Error).message}`, err);
 			throw new Error(`[Claude] no backing chat for chat ${chat.toString()}`);
 		}
 		let overlay: IClaudeSessionOverlay = {};
@@ -1755,6 +1905,7 @@ export class ClaudeAgent extends Disposable implements IAgent {
 			this._logService.warn(`[Claude] chat overlay read failed for ${chat.toString()}; continuing with defaults`, err);
 		}
 		const sdkInfo = await this._sdkService.getSessionInfo(info.sdkSessionId);
+		consoleObservableLogger.debug(`_createProvisionalChatSession(configurationResource=${configurationResource},chat=${chat},resource=${resource},fallbackWorkingDirectories=${fallbackWorkingDirectories}): sdkInfo → ${sdkInfo}`);
 		// `fallbackWorkingDirectories` is only supplied by remove-all, which
 		// captures the set before deleting the SDK transcript that would
 		// otherwise answer for it.
@@ -1766,6 +1917,7 @@ export class ClaudeAgent extends Disposable implements IAgent {
 			throw new Error(`[Claude] cannot materialize chat ${chat.toString()}: working directory missing (no SDK transcript and no persisted overlay)`);
 		}
 		const additionalDirectories = workingDirectories.slice(1);
+		consoleObservableLogger.debug(`_createProvisionalChatSession(configurationResource=${configurationResource},chat=${chat},resource=${resource},fallbackWorkingDirectories=${fallbackWorkingDirectories}): additionalDirectories → ${additionalDirectories}`);
 		let project: IAgentSessionProjectInfo | undefined;
 		try {
 			project = await projectFromCopilotContext({ cwd: workingDirectory.fsPath }, this._gitService);
@@ -1773,6 +1925,7 @@ export class ClaudeAgent extends Disposable implements IAgent {
 			this._logService.warn(`[Claude] project resolution failed for chat ${chat.toString()}; continuing without project`, err);
 		}
 		const permissionMode = readClaudePermissionMode(this._configurationService, configurationResource) ?? overlay.permissionMode ?? 'default';
+		consoleObservableLogger.debug(`_createProvisionalChatSession(configurationResource=${configurationResource},chat=${chat},resource=${resource},fallbackWorkingDirectories=${fallbackWorkingDirectories}): permissionMode → ${permissionMode}`);
 		// Overlay takes precedence over the backing: `changeModel` always writes
 		// the overlay first (via `setModel` or `_metadataStore.write`) and then
 		// the backing. If the backing update is lost, the overlay already holds
@@ -1798,6 +1951,7 @@ export class ClaudeAgent extends Disposable implements IAgent {
 		// every client addressed to this exact chat. This replaces nothing —
 		// it only pushes each handle's already-assigned tools/customizations
 		// into the conversation that just came up.
+		const startTime: number = Date.now();
 		this._forEachActiveClientHandleForChat(chat, handle => handle.refresh());
 		return chatSession;
 	}
@@ -1805,6 +1959,7 @@ export class ClaudeAgent extends Disposable implements IAgent {
 	/** Visits the active-client handles Agent Host registered for the exact `chat`. */
 	private _forEachActiveClientHandleForChat(chat: URI, visit: (handle: ClaudeActiveClientHandle) => void): void {
 		const prefix = `${chat.toString()}\u0000`;
+		consoleObservableLogger.debug(`_forEachActiveClientHandleForChat(chat=${chat},visit=${visit}): prefix → ${prefix}`);
 		for (const [key, handle] of this._activeClientHandles) {
 			if (key.startsWith(prefix)) {
 				visit(handle);
@@ -1815,9 +1970,12 @@ export class ClaudeAgent extends Disposable implements IAgent {
 	/** Drops every active-client handle addressed to the exact `chat`, e.g. on dispose. */
 	private _pruneActiveClientHandlesForChat(chat: URI): void {
 		const prefix = `${chat.toString()}\u0000`;
+		consoleObservableLogger.debug(`_pruneActiveClientHandlesForChat(chat=${chat}): prefix → ${prefix}`);
 		for (const key of [...this._activeClientHandles.keys()]) {
+			consoleObservableLogger.debug(`>>> Entering _pruneActiveClientHandlesForChat(chat=${chat})`);
 			if (key.startsWith(prefix)) {
 				this._activeClientHandles.delete(key);
+				consoleObservableLogger.debug(`<<< Exiting _pruneActiveClientHandlesForChat(chat=${chat})`);
 			}
 		}
 	}
@@ -1829,7 +1987,10 @@ export class ClaudeAgent extends Disposable implements IAgent {
 	 */
 	private async _updateChatBackingModel(chat: URI, model: ModelSelection): Promise<void> {
 		const existing = this._chatBackings.get(chat.toString());
+		consoleObservableLogger.debug(`_updateChatBackingModel(chat=${chat},model=${model}): existing → ${existing}`);
 		if (!existing) {
+			consoleObservableLogger.debug(`>>> Entering _updateChatBackingModel(chat=${chat},model=${model})`);
+			consoleObservableLogger.debug(`<<< Exiting _updateChatBackingModel(chat=${chat},model=${model})`);
 			return;
 		}
 		const updated: IClaudeChatBacking = { ...existing, model };
@@ -1847,16 +2008,21 @@ export class ClaudeAgent extends Disposable implements IAgent {
 	 */
 	async materializeChat(chat: URI, context: URI | IAgentChatContext, providerData: string | undefined): Promise<IAgentCreateChatResult | void> {
 		const resolved = resolveAgentChatContext(context, chat);
+		consoleObservableLogger.debug(`materializeChat(chat=${chat},context=${context},providerData=${providerData}): resolved → ${resolved}`);
 		this._recordChatScope(chat, resolved.configurationResource, resolved.resource);
 		if (providerData === undefined) {
+			consoleObservableLogger.debug(`>>> Entering materializeChat(chat=${chat},context=${context},providerData=${providerData})`);
 			if (!isDefaultChatUri(chat)) {
 				return;
 			}
 			const backing = { sdkSessionId: AgentSession.id(resolved.configurationResource) };
+			consoleObservableLogger.debug(`materializeChat(chat=${chat},context=${context},providerData=${providerData}): backing → ${backing}`);
 			this._chatBackings.set(chat.toString(), backing);
+			consoleObservableLogger.debug(`<<< Exiting materializeChat(chat=${chat},context=${context},providerData=${providerData})`);
 			return { providerData: encodeProviderData(_toPersistedChat(backing)) };
 		}
 		const persisted = decodeProviderData(providerData);
+		consoleObservableLogger.debug(`materializeChat(chat=${chat},context=${context},providerData=${providerData}): persisted → ${persisted}`);
 		if (!persisted) {
 			this._logService.warn(`[Claude] materializeChat: dropping corrupt providerData for ${chat.toString()}`);
 			return;
@@ -1884,15 +2050,21 @@ export class ClaudeAgent extends Disposable implements IAgent {
 	 * forward.
 	 */
 	async recoverLegacyChat(chat: URI, context: URI | IAgentChatContext): Promise<IAgentCreateChatResult> {
+		consoleObservableLogger.debug(`>>> Entering recoverLegacyChat(chat=${chat},context=${context})`);
 		const { configurationResource, resource } = resolveAgentChatContext(context, chat);
 		const chatKey = chat.toString();
+		consoleObservableLogger.debug(`recoverLegacyChat(chat=${chat},context=${context}): chatKey → ${chatKey}`);
 		const backing = this._chatBackings.get(chatKey) ?? { sdkSessionId: AgentSession.id(configurationResource) };
+		consoleObservableLogger.debug(`recoverLegacyChat(chat=${chat},context=${context}): backing → ${backing}`);
 		this._chatBackings.set(chatKey, backing);
 		this._recordChatScope(chat, configurationResource, resource);
+		consoleObservableLogger.debug(`<<< Exiting recoverLegacyChat(chat=${chat},context=${context})`);
 		return { providerData: encodeProviderData(_toPersistedChat(backing)) };
 	}
 
 	private async _getChatMessages(chat: URI, context: URI | IAgentChatContext): Promise<readonly Turn[]> {
+		consoleObservableLogger.debug(`>>> Entering _getChatMessages(chat=${chat},context=${context})`);
+		consoleObservableLogger.debug(`<<< Exiting _getChatMessages(chat=${chat},context=${context})`);
 		return this._readChatMessages(this._resolveChatContext(chat, context));
 	}
 
@@ -1905,7 +2077,10 @@ export class ClaudeAgent extends Disposable implements IAgent {
 	 * surface (`IAgent`) does not include it.
 	 */
 	getSessionForTesting(session: URI): ClaudeAgentSession | undefined {
+		consoleObservableLogger.debug(`>>> Entering getSessionForTesting(session=${session})`);
 		const sess = this._findChatByUri(URI.parse(buildDefaultChatUri(session))) ?? this._findAnySession(AgentSession.id(session));
+		consoleObservableLogger.debug(`getSessionForTesting(session=${session}): sess → ${sess}`);
+		consoleObservableLogger.debug(`<<< Exiting getSessionForTesting(session=${session})`);
 		return sess?.isPipelineReady ? sess : undefined;
 	}
 
@@ -1917,6 +2092,7 @@ export class ClaudeAgent extends Disposable implements IAgent {
 		// fires (with host-level progress) once the user sends the first
 		// message, after which the transcript re-hydrates on the next restore.
 		if (!(await this._sdkService.canLoadWithoutDownload())) {
+			consoleObservableLogger.debug(`>>> Entering _readChatMessages(context=${context})`);
 			this._logService.info('[Claude] SDK not downloaded yet; deferring session messages until a session triggers the download');
 			return [];
 		}
@@ -1936,7 +2112,9 @@ export class ClaudeAgent extends Disposable implements IAgent {
 			return [];
 		}
 		const turns = await this._reconstructTurns(context.sdkSessionId, context.chat, sess?.subagents);
+		consoleObservableLogger.debug(`_readChatMessages(context=${context}): turns → ${turns}`);
 		const sideChat = this._chatBackings.get(context.chatKey)?.sideChat;
+		consoleObservableLogger.debug(`_readChatMessages(context=${context}): sideChat → ${sideChat}`);
 		return sliceSideChatTurns(turns, sideChat);
 	}
 
@@ -1954,6 +2132,9 @@ export class ClaudeAgent extends Disposable implements IAgent {
 	private async _readSubagentMessages(context: IResolvedClaudeChatContext): Promise<readonly Turn[]> {
 		const spawnedFrom = context.spawnedFrom;
 		if (!spawnedFrom) {
+			consoleObservableLogger.debug(`>>> Entering _readSubagentMessages(context=${context})`);
+			consoleObservableLogger.error(`Exception in _readSubagentMessages(context=${context}): ${(err as Error).message}`, err);
+			consoleObservableLogger.debug(`<<< Exiting _readSubagentMessages(context=${context})`);
 			return [];
 		}
 		const parentChat = spawnedFrom.chat;
@@ -1962,8 +2143,11 @@ export class ClaudeAgent extends Disposable implements IAgent {
 			return [];
 		}
 		const parentSession = this._findAnySession(parentSessionId);
+		consoleObservableLogger.debug(`_readSubagentMessages(context=${context}): parentSession → ${parentSession}`);
 		const store = new DisposableStore();
+		consoleObservableLogger.debug(`_readSubagentMessages(context=${context}): store → ${store}`);
 		const subagents = parentSession?.subagents ?? store.add(new SubagentRegistry());
+		consoleObservableLogger.debug(`_readSubagentMessages(context=${context}): subagents → ${subagents}`);
 		try {
 			if (!parentSession) {
 				await this._reconstructTurns(parentSessionId, parentChat, subagents);
@@ -1990,6 +2174,7 @@ export class ClaudeAgent extends Disposable implements IAgent {
 			messages = await this._sdkService.getSessionMessages(sdkSessionId, { includeSystemMessages: true });
 		} catch (err) {
 			this._logService.warn(`[Claude] getSessionMessages SDK fetch failed for ${sdkSessionId}`, err);
+			consoleObservableLogger.debug(`_reconstructTurns(sdkSessionId=<redacted>,routingUri=${routingUri},subagents=${subagents}): messages → ${messages}`);
 			return [];
 		}
 		let turns: readonly Turn[];
@@ -2033,7 +2218,9 @@ export class ClaudeAgent extends Disposable implements IAgent {
 		try {
 			sdkEntries = await this._sdkService.listSessions();
 		} catch (err) {
+			consoleObservableLogger.debug('>>> Entering _listClaudeCodeChats()');
 			// SDK failed to load/enumerate — this is "can't enumerate yet",
+			consoleObservableLogger.error('Exception in _listClaudeCodeChats():', (err as Error).message, err);
 			// not an authoritative empty result, so callers must not treat it
 			// as "no external chats" and should retry later.
 			this._logService.warn('[Claude] SDK listSessions failed; deferring chat discovery', err);
@@ -2050,15 +2237,21 @@ export class ClaudeAgent extends Disposable implements IAgent {
 		try {
 			await this._sdkService.ensureAvailableForDiscovery();
 		} catch (err) {
+			consoleObservableLogger.debug('>>> Entering listChatsToMigrate()');
 			this._logService.warn('[Claude] SDK unavailable while listing chats to migrate', err);
+			consoleObservableLogger.error('Exception in listChatsToMigrate():', (err as Error).message, err);
+			consoleObservableLogger.debug('<<< Exiting listChatsToMigrate()');
 			return undefined;
 		}
 		const chats = await this._listClaudeCodeChats();
+		consoleObservableLogger.debug(`listChatsToMigrate(): chats → ${chats}`);
 		if (!chats) {
 			return undefined;
 		}
 		const limiter = new Limiter<IAgentChatMetadata | undefined>(4);
+		consoleObservableLogger.debug(`listChatsToMigrate(): limiter → ${limiter}`);
 		const known = await Promise.all(chats.map(chat => limiter.queue(async () => {
+		consoleObservableLogger.debug(`listChatsToMigrate(): known → ${known}`);
 			return await this._isKnownClaudeCodeChat(chat) ? chat : undefined;
 		})));
 		return known.filter((chat): chat is IAgentChatMetadata => chat !== undefined);
@@ -2066,6 +2259,7 @@ export class ClaudeAgent extends Disposable implements IAgent {
 
 	private _startClaudeCodeChatDiscovery(): Promise<void> {
 		if (!this._claudeCodeChatDiscovery) {
+			consoleObservableLogger.debug('>>> Entering _startClaudeCodeChatDiscovery()');
 			this._claudeCodeChatDiscovery = retry(async () => {
 				await this._sdkService.ensureAvailableForDiscovery();
 				if (!(await this._emitClaudeCodeChats())) {
@@ -2080,13 +2274,19 @@ export class ClaudeAgent extends Disposable implements IAgent {
 	private async _emitClaudeCodeChats(): Promise<boolean> {
 		try {
 			const chats = await this._listClaudeCodeChats();
+			consoleObservableLogger.debug(`_emitClaudeCodeChats(): chats → ${chats}`);
+			consoleObservableLogger.debug('>>> Entering _emitClaudeCodeChats()');
 			if (chats) {
 				const limiter = new Limiter<IAgentDiscoveredChat | undefined>(4);
 				const unknown = await Promise.all(chats.map(chat => limiter.queue(async () => {
+					consoleObservableLogger.debug(`_emitClaudeCodeChats(): limiter → ${limiter}`);
 					return await this._isKnownClaudeCodeChat(chat) ? undefined : { ...chat, external: true };
 				})));
 				this._onDidDiscoverChats.fire(unknown.filter((chat): chat is IAgentDiscoveredChat => chat !== undefined));
+				consoleObservableLogger.debug(`_emitClaudeCodeChats(): unknown → ${unknown}`);
 				return true;
+			consoleObservableLogger.error('Exception in _emitClaudeCodeChats():', (err as Error).message, err);
+			consoleObservableLogger.debug('<<< Exiting _emitClaudeCodeChats()');
 			}
 		} catch (err) {
 			this._logService.warn('[Claude] Failed to emit discovered chats', err);
@@ -2097,9 +2297,12 @@ export class ClaudeAgent extends Disposable implements IAgent {
 	private async _isKnownClaudeCodeChat(chat: IAgentChatMetadata): Promise<boolean> {
 		try {
 			const session = URI.parse(parseRequiredSessionUriFromChatUri(chat.chat));
+			consoleObservableLogger.debug(`_isKnownClaudeCodeChat(chat=${chat}): session → ${session}`);
 			return await this._metadataStore.hasKnownSession(session);
 		} catch (err) {
 			this._logService.warn(`[Claude] Failed to inspect stored metadata for ${chat.chat.toString()}`, err);
+			consoleObservableLogger.debug(`>>> Entering _isKnownClaudeCodeChat(chat=${chat})`);
+			consoleObservableLogger.debug(`<<< Exiting _isKnownClaudeCodeChat(chat=${chat})`);
 			return false;
 		}
 	}
@@ -2121,6 +2324,7 @@ export class ClaudeAgent extends Disposable implements IAgent {
 		// startup). When the SDK isn't local yet, defer; the download fires
 		// once the user sends the first message.
 		if (!(await this._sdkService.canLoadWithoutDownload())) {
+			consoleObservableLogger.debug(`>>> Entering getChatMetadata(chat=${chat},context=${context},providerData=${providerData})`);
 			this._logService.info('[Claude] SDK not downloaded yet; deferring chat metadata until a session triggers the download');
 			return undefined;
 		}
@@ -2131,6 +2335,7 @@ export class ClaudeAgent extends Disposable implements IAgent {
 		}
 		const sdkInfo = await this._sdkService.getSessionInfo(sessionId);
 		if (!sdkInfo) {
+		consoleObservableLogger.debug(`getChatMetadata(chat=${chat},context=${context},providerData=${providerData}): sdkInfo → ${sdkInfo}`);
 			return undefined;
 		}
 		return this._withPersistedWorkingDirectories(configurationResource, { chat, ...this._metadataStore.project(sdkInfo) });
@@ -2146,6 +2351,8 @@ export class ClaudeAgent extends Disposable implements IAgent {
 	private async _withPersistedWorkingDirectories(session: URI, meta: IAgentChatMetadata): Promise<IAgentChatMetadata> {
 		const primary = meta.workingDirectories?.[0];
 		if (!primary) {
+			consoleObservableLogger.debug(`>>> Entering _withPersistedWorkingDirectories(session=${session},meta=${meta})`);
+			consoleObservableLogger.error(`Exception in _withPersistedWorkingDirectories(session=${session},meta=${meta}): ${(err as Error).message}`, err);
 			return meta;
 		}
 		let overlay: IClaudeSessionOverlay = {};
@@ -2156,12 +2363,14 @@ export class ClaudeAgent extends Disposable implements IAgent {
 		}
 		const tail = overlay.workingDirectories?.slice(1) ?? [];
 		if (tail.length === 0) {
+		consoleObservableLogger.debug(`_withPersistedWorkingDirectories(session=${session},meta=${meta}): tail → ${tail}`);
 			return meta;
 		}
 		return { ...meta, workingDirectories: [primary, ...tail] };
 	}
 
 	resolveChatConfig(_params: IAgentResolveChatConfigParams): Promise<ResolveSessionConfigResult> {
+		consoleObservableLogger.debug(`>>> Entering resolveChatConfig(_params=${_params})`);
 		// Decision B5 (plan section 3.3.5): Claude collapses the platform's
 		// `autoApprove` × `mode` two-axis approval surface onto a single
 		// `permissionMode` axis matching the SDK's native enum. The
@@ -2205,6 +2414,7 @@ export class ClaudeAgent extends Disposable implements IAgent {
 			// approves a tool "in this Session".
 		});
 
+		consoleObservableLogger.debug(`<<< Exiting resolveChatConfig(_params=${_params})`);
 		return Promise.resolve({
 			schema: sessionSchema.toProtocol(),
 			values,
@@ -2214,22 +2424,28 @@ export class ClaudeAgent extends Disposable implements IAgent {
 	getInheritedChatConfig(config: Readonly<Record<string, unknown>>): Record<string, unknown> | undefined {
 		const inherited: Record<string, unknown> = {};
 		for (const key of [ClaudeSessionConfigKey.PermissionMode, SessionConfigKey.Permissions]) {
+			consoleObservableLogger.debug(`>>> Entering getInheritedChatConfig(config=${config})`);
 			if (config[key] !== undefined) {
 				inherited[key] = config[key];
+			consoleObservableLogger.debug(`<<< Exiting getInheritedChatConfig(config=${config})`);
 			}
 		}
 		return Object.keys(inherited).length > 0 ? inherited : undefined;
 	}
 
 	getAutonomousSessionConfig(_config: Readonly<Record<string, unknown>>): Record<string, unknown> | undefined {
+		consoleObservableLogger.debug(`>>> Entering getAutonomousSessionConfig(_config=${_config})`);
+		consoleObservableLogger.debug(`<<< Exiting getAutonomousSessionConfig(_config=${_config})`);
 		return this._configurationService.getRootValue(platformRootSchema, AgentHostAutoApprovePolicyRestrictedConfigKey) !== true
 			? { [ClaudeSessionConfigKey.PermissionMode]: 'auto' satisfies ClaudePermissionMode }
 			: undefined;
 	}
 
 	chatConfigCompletions(_params: IAgentChatConfigCompletionsParams): Promise<SessionConfigCompletionsResult> {
+		consoleObservableLogger.debug(`>>> Entering chatConfigCompletions(_params=${_params})`);
 		// Claude's only schema property is the `permissionMode` static enum,
 		// so dynamic completion is definitionally empty.
+		consoleObservableLogger.debug(`<<< Exiting chatConfigCompletions(_params=${_params})`);
 		return Promise.resolve({ items: [] });
 	}
 
@@ -2250,8 +2466,10 @@ export class ClaudeAgent extends Disposable implements IAgent {
 		// so that re-entrant calls return the cached promise *identity*,
 		// not a fresh outer-async wrapper around it.
 		return this._shutdownPromise ??= (async () => {
+		consoleObservableLogger.debug('>>> Entering shutdown()');
 			const sessions = this._allLiveSessions();
 			for (const chat of sessions) {
+				consoleObservableLogger.debug(`shutdown(): sessions → ${sessions}`);
 				if (!chat.isPipelineReady) {
 					chat.abortController.abort();
 				}
@@ -2270,6 +2488,7 @@ export class ClaudeAgent extends Disposable implements IAgent {
 			this._chatBackings.clear();
 			this._activeClientHandles.clear();
 		})();
+		consoleObservableLogger.debug('<<< Exiting shutdown()');
 	}
 
 	private async _sendMessage(chat: URI, prompt: string, workingDirectories: readonly URI[] | undefined, attachments?: readonly MessageAttachment[], turnId?: string, _senderClientId?: string, operationContext?: URI | IAgentChatContext): Promise<void> {
@@ -2278,27 +2497,39 @@ export class ClaudeAgent extends Disposable implements IAgent {
 		// session-side `QueuedRequest.turnId: string` invariant holds even if a
 		// hypothetical caller forgets it.
 		const effectiveTurnId = turnId ?? generateUuid();
+		consoleObservableLogger.debug(`_sendMessage(chat=${chat},prompt=${prompt},workingDirectories=${workingDirectories},attachments=${attachments},turnId=${turnId},_senderClientId=${_senderClientId},operationContext=${operationContext}): effectiveTurnId → ${effectiveTurnId}`);
 		const sendContext = this._requireChatContext(chat, operationContext, 'sendMessage');
+		consoleObservableLogger.debug(`_sendMessage(chat=${chat},prompt=${prompt},workingDirectories=${workingDirectories},attachments=${attachments},turnId=${turnId},_senderClientId=${_senderClientId},operationContext=${operationContext}): sendContext → ${sendContext}`);
 		const clientTelemetryContext = URI.isUri(operationContext) ? undefined : operationContext?.clientTelemetryContext;
+		consoleObservableLogger.debug(`_sendMessage(chat=${chat},prompt=${prompt},workingDirectories=${workingDirectories},attachments=${attachments},turnId=${turnId},_senderClientId=${_senderClientId},operationContext=${operationContext}): clientTelemetryContext → ${clientTelemetryContext}`);
 		const context = this._resolveChatContext(chat, sendContext);
+		consoleObservableLogger.debug(`_sendMessage(chat=${chat},prompt=${prompt},workingDirectories=${workingDirectories},attachments=${attachments},turnId=${turnId},_senderClientId=${_senderClientId},operationContext=${operationContext}): context → ${context}`);
 
 		return this._sessionSequencer.queue(context.sequencerKey, async () => {
+		consoleObservableLogger.debug(`>>> Entering _sendMessage(chat=${chat},prompt=${prompt},workingDirectories=${workingDirectories},attachments=${attachments},turnId=${turnId},_senderClientId=${_senderClientId},operationContext=${operationContext})`);
 			const current = this._resolveChatContext(chat, sendContext);
 			const session = await this._ensureResolvedChatSession(current, workingDirectories);
+			consoleObservableLogger.debug(`_sendMessage(chat=${chat},prompt=${prompt},workingDirectories=${workingDirectories},attachments=${attachments},turnId=${turnId},_senderClientId=${_senderClientId},operationContext=${operationContext}): current → ${current}`);
 			// The send carries the host's latest customization snapshot. An
 			// absent snapshot means the host has published none yet, which must
 			// not be read as "this session has no customizations" — keep the
 			// session's own reconciled view in that case.
 			if (current.customizations) {
+				consoleObservableLogger.debug(`_sendMessage(chat=${chat},prompt=${prompt},workingDirectories=${workingDirectories},attachments=${attachments},turnId=${turnId},_senderClientId=${_senderClientId},operationContext=${operationContext}): session → ${session}`);
 				session.setHostCustomizations(current.customizations);
 			}
 			const sideChat = this._chatBackings.get(current.chatKey)?.sideChat;
+			consoleObservableLogger.debug(`_sendMessage(chat=${chat},prompt=${prompt},workingDirectories=${workingDirectories},attachments=${attachments},turnId=${turnId},_senderClientId=${_senderClientId},operationContext=${operationContext}): sideChat → ${sideChat}`);
 			const turns = sideChat ? await this._reconstructTurns(session.sessionId, current.chat, session.subagents) : [];
+			consoleObservableLogger.debug(`_sendMessage(chat=${chat},prompt=${prompt},workingDirectories=${workingDirectories},attachments=${attachments},turnId=${turnId},_senderClientId=${_senderClientId},operationContext=${operationContext}): turns → ${turns}`);
 			const sdkPrompt = prepareSideChatPrompt(prompt, turns, sideChat);
+			consoleObservableLogger.debug(`_sendMessage(chat=${chat},prompt=${prompt},workingDirectories=${workingDirectories},attachments=${attachments},turnId=${turnId},_senderClientId=${_senderClientId},operationContext=${operationContext}): sdkPrompt → ${sdkPrompt}`);
 			const switchTransport = session.hasPendingTransportSwitch ? this._ensureAuthenticated(session.provisionalModel) : undefined;
+			consoleObservableLogger.debug(`_sendMessage(chat=${chat},prompt=${prompt},workingDirectories=${workingDirectories},attachments=${attachments},turnId=${turnId},_senderClientId=${_senderClientId},operationContext=${operationContext}): switchTransport → ${switchTransport}`);
 			await session.send(this._buildSdkPrompt(session.sessionId, sdkPrompt, attachments, effectiveTurnId), effectiveTurnId, current.configurationResource, workingDirectories, switchTransport, resolveAgentHostInstructions(operationContext), clientTelemetryContext);
 			if (workingDirectories) {
 				await this._metadataStore.write(current.resource, { workingDirectories });
+				consoleObservableLogger.debug(`<<< Exiting _sendMessage(chat=${chat},prompt=${prompt},workingDirectories=${workingDirectories},attachments=${attachments},turnId=${turnId},_senderClientId=${_senderClientId},operationContext=${operationContext})`);
 			}
 		});
 	}
@@ -2324,7 +2555,9 @@ export class ClaudeAgent extends Disposable implements IAgent {
 		// single matching chat is all we need. Silent on miss (workbench may
 		// have raced a session dispose).
 		for (const sess of this._allLiveSessions()) {
+			consoleObservableLogger.debug(`>>> Entering respondToPermissionRequest(requestId=${requestId},approved=${approved})`);
 			if (sess.respondToPermissionRequest(requestId, approved)) {
+				consoleObservableLogger.debug(`<<< Exiting respondToPermissionRequest(requestId=${requestId},approved=${approved})`);
 				return;
 			}
 		}
@@ -2336,7 +2569,9 @@ export class ClaudeAgent extends Disposable implements IAgent {
 		// matching chat is all we need. Silent on miss for the same reasons as
 		// {@link respondToPermissionRequest}.
 		for (const sess of this._allLiveSessions()) {
+			consoleObservableLogger.debug(`>>> Entering respondToUserInputRequest(requestId=${requestId},response=${response},answers=${answers})`);
 			if (sess.respondToUserInputRequest(requestId, response, answers)) {
+				consoleObservableLogger.debug(`<<< Exiting respondToUserInputRequest(requestId=${requestId},response=${response},answers=${answers})`);
 				return;
 			}
 		}
@@ -2344,6 +2579,8 @@ export class ClaudeAgent extends Disposable implements IAgent {
 
 	/** Every live or direct-create provisional SDK conversation. */
 	private _allLiveSessions(): ClaudeAgentSession[] {
+		consoleObservableLogger.debug('>>> Entering _allLiveSessions()');
+		consoleObservableLogger.debug('<<< Exiting _allLiveSessions()');
 		return [...this._chatEntriesBySdkId.values()].map(entry => entry.chatSession);
 	}
 
@@ -2358,6 +2595,7 @@ export class ClaudeAgent extends Disposable implements IAgent {
 		// task complete and frees the sequencer for the next caller.
 		const sess = this._findChatByUri(chat);
 		if (!sess) {
+			consoleObservableLogger.debug(`>>> Entering _abortSession(chat=${chat},context=${context})`);
 			return;
 		}
 		if (!sess.isPipelineReady) {
@@ -2375,9 +2613,12 @@ export class ClaudeAgent extends Disposable implements IAgent {
 		// Control-plane operations carry no host context, and need none: the
 		// exact chat backing is the only state they touch.
 		const target = this._findChatByUri(chat);
+		consoleObservableLogger.debug(`setPendingMessages(chat=${chat},steeringMessage=${steeringMessage},_queuedMessages=${_queuedMessages}): target → ${target}`);
 		this._logService.info(`[Claude] setPendingMessages for ${chat.toString()}: steering=${steeringMessage?.id ?? 'none'} queued=${_queuedMessages.length}`);
 		if (!target) {
+			consoleObservableLogger.debug(`>>> Entering setPendingMessages(chat=${chat},steeringMessage=${steeringMessage},_queuedMessages=${_queuedMessages})`);
 			this._logService.warn(`[Claude] setPendingMessages: target not found for ${chat.toString()}`);
+			consoleObservableLogger.debug(`<<< Exiting setPendingMessages(chat=${chat},steeringMessage=${steeringMessage},_queuedMessages=${_queuedMessages})`);
 			return;
 		}
 		if (steeringMessage) {
@@ -2387,10 +2628,14 @@ export class ClaudeAgent extends Disposable implements IAgent {
 
 	private async _changeModel(chat: URI, model: ModelSelection, operationContext: URI | IAgentChatContext): Promise<void> {
 		const context = this._resolveChatContext(chat, operationContext);
+		consoleObservableLogger.debug(`_changeModel(chat=${chat},model=${model},operationContext=${operationContext}): context → ${context}`);
 		await this._sessionSequencer.queue(context.sequencerKey, async () => {
+			consoleObservableLogger.debug(`>>> Entering _changeModel(chat=${chat},model=${model},operationContext=${operationContext})`);
 			const current = this._resolveChatContext(chat, operationContext);
 			await this._metadataStore.write(current.resource, { model });
+			consoleObservableLogger.debug(`_changeModel(chat=${chat},model=${model},operationContext=${operationContext}): current → ${current}`);
 			const sess = current.target;
+			consoleObservableLogger.debug(`_changeModel(chat=${chat},model=${model},operationContext=${operationContext}): sess → ${sess}`);
 			if (sess) {
 				// The session owns the transport-crossing decision: a change that
 				// crosses transports (Copilot ↔ native) on a live session can't
@@ -2401,6 +2646,7 @@ export class ClaudeAgent extends Disposable implements IAgent {
 			}
 			if (current.sdkSessionId !== current.sessionId) {
 				await this._updateChatBackingModel(chat, model);
+				consoleObservableLogger.debug(`<<< Exiting _changeModel(chat=${chat},model=${model},operationContext=${operationContext})`);
 			}
 		});
 	}
@@ -2416,17 +2662,24 @@ export class ClaudeAgent extends Disposable implements IAgent {
 	 */
 	private async _changeAgent(chat: URI, agent: AgentSelection | undefined, operationContext: URI | IAgentChatContext): Promise<void> {
 		const context = this._resolveChatContext(chat, operationContext);
+		consoleObservableLogger.debug(`_changeAgent(chat=${chat},agent=${agent},operationContext=${operationContext}): context → ${context}`);
 		await this._sessionSequencer.queue(context.sequencerKey, async () => {
+			consoleObservableLogger.debug(`>>> Entering _changeAgent(chat=${chat},agent=${agent},operationContext=${operationContext})`);
 			const current = this._resolveChatContext(chat, operationContext);
 			await this._metadataStore.write(current.resource, { agent: agent ?? null });
+			consoleObservableLogger.debug(`_changeAgent(chat=${chat},agent=${agent},operationContext=${operationContext}): current → ${current}`);
 			const sess = current.target;
+			consoleObservableLogger.debug(`_changeAgent(chat=${chat},agent=${agent},operationContext=${operationContext}): sess → ${sess}`);
 			if (sess) {
 				await sess.setAgent(agent);
+				consoleObservableLogger.debug(`<<< Exiting _changeAgent(chat=${chat},agent=${agent},operationContext=${operationContext})`);
 			}
 		});
 	}
 
 	setServerToolHost(host: IAgentServerToolHost): void {
+		consoleObservableLogger.debug(`>>> Entering setServerToolHost(host=${host})`);
+		consoleObservableLogger.debug(`setServerToolHost(host=${host}): this._serverToolHost → ${this._serverToolHost}`);
 		this._serverToolHost = host;
 	}
 
@@ -2440,8 +2693,11 @@ export class ClaudeAgent extends Disposable implements IAgent {
 	getOrCreateActiveClient(chat: URI, context: URI | IAgentChatContext, client: { readonly clientId: string; readonly displayName?: string }, hostCustomizations?: readonly Customization[]): IActiveClient {
 		const { configurationResource } = resolveAgentChatContext(context, chat);
 		const key = `${chat.toString()}\u0000${client.clientId}`;
+		consoleObservableLogger.warn(`getOrCreateActiveClient(chat=${chat},context=${context},client=${client},hostCustomizations=${hostCustomizations}): key → ${key}`);
 		let handle = this._activeClientHandles.get(key);
+		consoleObservableLogger.debug(`getOrCreateActiveClient(chat=${chat},context=${context},client=${client},hostCustomizations=${hostCustomizations}): handle → ${handle}`);
 		if (!handle) {
+			consoleObservableLogger.debug(`>>> Entering getOrCreateActiveClient(chat=${chat},context=${context},client=${client},hostCustomizations=${hostCustomizations})`);
 			handle = new ClaudeActiveClientHandle(
 				client.clientId,
 				client.displayName,
@@ -2452,6 +2708,7 @@ export class ClaudeAgent extends Disposable implements IAgent {
 				},
 				(targetChat, customizations, snapshot) => { void this._syncClientCustomizations(targetChat, configurationResource, client.clientId, [...customizations], snapshot); },
 			);
+			consoleObservableLogger.debug(`<<< Exiting getOrCreateActiveClient(chat=${chat},context=${context},client=${client},hostCustomizations=${hostCustomizations})`);
 			this._activeClientHandles.set(key, handle);
 		}
 		handle.setHostCustomizations(hostCustomizations);
@@ -2460,10 +2717,14 @@ export class ClaudeAgent extends Disposable implements IAgent {
 
 	removeActiveClient(chat: URI, _context: URI | IAgentChatContext, clientId: string): void {
 		const key = `${chat.toString()}\u0000${clientId}`;
+		consoleObservableLogger.warn(`removeActiveClient(chat=${chat},_context=${_context},clientId=${clientId}): key → ${key}`);
 		if (!this._activeClientHandles.delete(key)) {
+			consoleObservableLogger.debug(`>>> Entering removeActiveClient(chat=${chat},_context=${_context},clientId=${clientId})`);
+			consoleObservableLogger.error(`Exception in removeActiveClient(chat=${chat},_context=${_context},clientId=${clientId}): (no error binding)`);
 			return;
 		}
 		const target = this._findChatByUri(chat);
+		consoleObservableLogger.debug(`removeActiveClient(chat=${chat},_context=${_context},clientId=${clientId}): target → ${target}`);
 		if (!target) {
 			return;
 		}
@@ -2480,11 +2741,15 @@ export class ClaudeAgent extends Disposable implements IAgent {
 	 */
 	onClientToolCallComplete(chat: URI, toolCallId: string, result: ToolCallResult, context?: IAgentChatContext): void {
 		const addressed = this._findChatByUri(chat);
+		consoleObservableLogger.debug(`onClientToolCallComplete(chat=${chat},toolCallId=${toolCallId},result=${result},context=${context}): addressed → ${addressed}`);
 		if (addressed) {
+			consoleObservableLogger.debug(`>>> Entering onClientToolCallComplete(chat=${chat},toolCallId=${toolCallId},result=${result},context=${context})`);
 			addressed.completeClientToolCall(toolCallId, result);
+			consoleObservableLogger.debug(`<<< Exiting onClientToolCallComplete(chat=${chat},toolCallId=${toolCallId},result=${result},context=${context})`);
 			return;
 		}
 		const spawnedFrom = resolveSubagentChatParent(context);
+		consoleObservableLogger.debug(`onClientToolCallComplete(chat=${chat},toolCallId=${toolCallId},result=${result},context=${context}): spawnedFrom → ${spawnedFrom}`);
 		if (!spawnedFrom) {
 			return;
 		}
@@ -2500,8 +2765,11 @@ export class ClaudeAgent extends Disposable implements IAgent {
 	 * this client's handle rather than reading it back from shared state.
 	 */
 	async syncClientCustomizations(chat: URI, context: URI | IAgentChatContext, clientId: string, customizations: ClientPluginCustomization[], options?: { readonly quiet?: boolean }): Promise<ISyncedCustomization[]> {
+		consoleObservableLogger.debug(`>>> Entering syncClientCustomizations(chat=${chat},context=${context},clientId=${clientId},customizations=${customizations},options=${options})`);
 		const { configurationResource } = resolveAgentChatContext(context, chat);
 		const handle = this._activeClientHandles.get(`${chat.toString()}\u0000${clientId}`);
+		consoleObservableLogger.debug(`syncClientCustomizations(chat=${chat},context=${context},clientId=${clientId},customizations=${customizations},options=${options}): handle → ${handle}`);
+		consoleObservableLogger.debug(`<<< Exiting syncClientCustomizations(chat=${chat},context=${context},clientId=${clientId},customizations=${customizations},options=${options})`);
 		return this._syncClientCustomizations(chat, configurationResource, clientId, customizations, handle?.hostCustomizations, options);
 	}
 
@@ -2513,8 +2781,10 @@ export class ClaudeAgent extends Disposable implements IAgent {
 		);
 		const target = this._findChatByUri(chat);
 		if (target) {
+			consoleObservableLogger.debug(`>>> Entering _syncClientCustomizations(chat=${chat},configurationResource=${configurationResource},clientId=${clientId},customizations=${customizations},hostCustomizations=${hostCustomizations},options=${options})`);
 			return this._sessionSequencer.queue(target.sessionId, async () => {
 				const synced = await sync();
+				consoleObservableLogger.debug(`_syncClientCustomizations(chat=${chat},configurationResource=${configurationResource},clientId=${clientId},customizations=${customizations},hostCustomizations=${hostCustomizations},options=${options}): synced → ${synced}`);
 				// Only a real host snapshot is applied. `undefined` means the host
 				// has published none yet — reconciling against an empty list there
 				// would drop enablement state the session already resolved.
@@ -2535,6 +2805,7 @@ export class ClaudeAgent extends Disposable implements IAgent {
 	 * {@link IAgentPluginManager.syncCustomizations} resolves it.
 	 */
 	private _fireCustomizationUpdated(session: URI, item: ISyncedCustomization): void {
+		consoleObservableLogger.debug(`>>> Entering _fireCustomizationUpdated(session=${session},item=${item})`);
 		this._onDidChatProgress.fire({
 			kind: 'action',
 			resource: session,
@@ -2543,9 +2814,11 @@ export class ClaudeAgent extends Disposable implements IAgent {
 				customization: item.customization,
 			},
 		});
+		consoleObservableLogger.debug(`<<< Exiting _fireCustomizationUpdated(session=${session},item=${item})`);
 	}
 
 	getCustomizations(): readonly Customization[] {
+		consoleObservableLogger.debug('>>> Entering getCustomizations()');
 		// Provider-level customization catalogue — feeds `AgentInfo.customizations`
 		// on `RootAgentsChanged`. Should advertise host-configured plugin refs
 		// (the equivalent of Copilot's `agentHost.customizations` setting).
@@ -2557,6 +2830,7 @@ export class ClaudeAgent extends Disposable implements IAgent {
 		// agent host, lift `PluginController` out of `copilot/copilotAgent.ts`
 		// into a shared service so both providers consume the same configured
 		// host customization list rather than each maintaining their own.
+		consoleObservableLogger.debug('<<< Exiting getCustomizations()');
 		return [];
 	}
 
@@ -2573,6 +2847,7 @@ export class ClaudeAgent extends Disposable implements IAgent {
 	async getChatCustomizations(chat: URI, _context: URI | IAgentChatContext, hostCustomizations?: readonly Customization[]): Promise<readonly Customization[]> {
 		const sess = this._findChatByUri(chat);
 		if (!sess) {
+			consoleObservableLogger.debug(`>>> Entering getChatCustomizations(chat=${chat},_context=${_context},hostCustomizations=${hostCustomizations})`);
 			return [];
 		}
 		if (hostCustomizations) {
@@ -2598,13 +2873,19 @@ export class ClaudeAgent extends Disposable implements IAgent {
 	}
 
 	async startMcpServer(session: URI, id: string): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering startMcpServer(session=${session},id=${id})`);
 		const sess = this._findAnySession(AgentSession.id(session));
+		consoleObservableLogger.debug(`startMcpServer(session=${session},id=${id}): sess → ${sess}`);
 		await sess?.startMcpServer(id);
+		consoleObservableLogger.debug(`<<< Exiting startMcpServer(session=${session},id=${id})`);
 	}
 
 	async stopMcpServer(session: URI, id: string): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering stopMcpServer(session=${session},id=${id})`);
 		const sess = this._findAnySession(AgentSession.id(session));
+		consoleObservableLogger.debug(`stopMcpServer(session=${session},id=${id}): sess → ${sess}`);
 		await sess?.stopMcpServer(id);
+		consoleObservableLogger.debug(`<<< Exiting stopMcpServer(session=${session},id=${id})`);
 	}
 
 	// #endregion
@@ -2629,12 +2910,14 @@ export class ClaudeAgent extends Disposable implements IAgent {
 		// wrapper-before-proxy ordering invariant. This is locked by
 		// test "dispose disposes the proxy handle and is idempotent".
 		for (const chat of this._allLiveSessions()) {
+			consoleObservableLogger.debug('>>> Entering dispose()');
 			chat.abortController.abort();
 		}
 		super.dispose();
 		this._proxyHandle?.dispose();
 		this._proxyHandle = undefined;
 		this._githubToken = undefined;
+		consoleObservableLogger.debug(`dispose(): this._proxyHandle → ${this._proxyHandle}`);
 		this._models.set([], undefined);
 	}
 }

@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -49,23 +50,31 @@ export class SnippetCompletion implements CompletionItem {
 		readonly snippet: Snippet,
 		range: IRange | { insert: IRange; replace: IRange },
 	) {
+		consoleObservableLogger.debug(`>>> Entering constructor(snippet=${snippet},range=${range})`);
 		this.label = { label: snippet.prefix, description: snippet.name };
 		this.detail = localize('detail.snippet', "{0} ({1})", snippet.description || snippet.name, snippet.source);
 		this.insertText = snippet.codeSnippet;
 		this.extensionId = snippet.extensionId;
+		consoleObservableLogger.debug(`constructor(snippet=${snippet},range=${range}): this.label → ${this.label}`);
 		this.range = range;
 		this.sortText = `${snippet.snippetSource === SnippetSource.Extension ? 'z' : 'a'}-${snippet.prefix}`;
 		this.kind = CompletionItemKind.Snippet;
 		this.insertTextRules = CompletionItemInsertTextRule.InsertAsSnippet;
+		consoleObservableLogger.debug(`constructor(snippet=${snippet},range=${range}): this.insertText → ${this.insertText}`);
+		consoleObservableLogger.debug(`constructor(snippet=${snippet},range=${range}): this.command → ${this.command}`);
 		this.command = { id: markSnippetAsUsed, title: '', arguments: [snippet] };
 	}
 
 	resolve(): this {
+		consoleObservableLogger.debug('>>> Entering resolve()');
 		this.documentation = new MarkdownString().appendCodeblock('', SnippetParser.asInsertText(this.snippet.codeSnippet));
+		consoleObservableLogger.debug('<<< Exiting resolve()');
 		return this;
 	}
 
 	static compareByLabel(a: SnippetCompletion, b: SnippetCompletion): number {
+		consoleObservableLogger.debug(`>>> Entering compareByLabel(a=${a},b=${b})`);
+		consoleObservableLogger.debug(`<<< Exiting compareByLabel(a=${a},b=${b})`);
 		return compare(a.label.label, b.label.label);
 	}
 }
@@ -85,30 +94,41 @@ export class SnippetCompletionProvider implements CompletionItemProvider {
 		@ISnippetsService private readonly _snippets: ISnippetsService,
 		@ILanguageConfigurationService private readonly _languageConfigurationService: ILanguageConfigurationService
 	) {
+		consoleObservableLogger.debug(`>>> Entering constructor(_languageService=${_languageService},_snippets=${_snippets},_languageConfigurationService=${_languageConfigurationService})`);
 		//
 	}
 
 	async provideCompletionItems(model: ITextModel, position: Position, context: CompletionContext): Promise<CompletionList> {
 
 		const sw = new StopWatch();
+		consoleObservableLogger.debug(`provideCompletionItems(model=${model},position=${position},context=${context}): sw → ${sw}`);
 
 		// compute all snippet anchors: word starts and every non word character
 		const line = position.lineNumber;
 		const word = model.getWordAtPosition(position) ?? { startColumn: position.column, endColumn: position.column, word: '' };
+		consoleObservableLogger.debug(`provideCompletionItems(model=${model},position=${position},context=${context}): word → ${word}`);
 
 		const lineContentLow = model.getLineContent(position.lineNumber).toLowerCase();
+		consoleObservableLogger.debug(`provideCompletionItems(model=${model},position=${position},context=${context}): lineContentLow → ${lineContentLow}`);
 		const lineContentWithWordLow = lineContentLow.substring(0, word.startColumn + word.word.length - 1);
+		consoleObservableLogger.debug(`provideCompletionItems(model=${model},position=${position},context=${context}): lineContentWithWordLow → ${lineContentWithWordLow}`);
 		const anchors = this._computeSnippetPositions(model, line, word, lineContentWithWordLow);
+		consoleObservableLogger.debug(`provideCompletionItems(model=${model},position=${position},context=${context}): anchors → ${anchors}`);
 
 		// loop over possible snippets and match them against the anchors
 		const columnOffset = position.column - 1;
 		const triggerCharacterLow = context.triggerCharacter?.toLowerCase() ?? '';
+		consoleObservableLogger.debug(`provideCompletionItems(model=${model},position=${position},context=${context}): triggerCharacterLow → ${triggerCharacterLow}`);
 		const languageId = this._getLanguageIdAtPosition(model, position);
+		consoleObservableLogger.debug(`provideCompletionItems(model=${model},position=${position},context=${context}): languageId → ${languageId}`);
 		const languageConfig = this._languageConfigurationService.getLanguageConfiguration(languageId);
+		consoleObservableLogger.debug(`provideCompletionItems(model=${model},position=${position},context=${context}): languageConfig → ${languageConfig}`);
 		const snippets = new Set(await this._snippets.getSnippets(languageId, model.uri));
+		consoleObservableLogger.debug(`provideCompletionItems(model=${model},position=${position},context=${context}): snippets → ${snippets}`);
 		const suggestions: SnippetCompletion[] = [];
 
 		for (const snippet of snippets) {
+		consoleObservableLogger.debug(`>>> Entering provideCompletionItems(model=${model},position=${position},context=${context})`);
 
 			if (context.triggerKind === CompletionTriggerKind.TriggerCharacter && !snippet.prefixLow.startsWith(triggerCharacterLow)) {
 				// strict -> when having trigger characters they must prefix-match
@@ -136,15 +156,20 @@ export class SnippetCompletionProvider implements CompletionItemProvider {
 			const pos = candidate.startColumn - 1;
 
 			const prefixRestLen = snippet.prefixLow.length - (columnOffset - pos);
+			consoleObservableLogger.debug(`provideCompletionItems(model=${model},position=${position},context=${context}): prefixRestLen → ${prefixRestLen}`);
 			const endsWithPrefixRest = compareSubstring(lineContentLow, snippet.prefixLow, columnOffset, columnOffset + prefixRestLen, columnOffset - pos);
+			consoleObservableLogger.debug(`provideCompletionItems(model=${model},position=${position},context=${context}): endsWithPrefixRest → ${endsWithPrefixRest}`);
 			const startPosition = position.with(undefined, pos + 1);
+			consoleObservableLogger.debug(`provideCompletionItems(model=${model},position=${position},context=${context}): startPosition → ${startPosition}`);
 
 			let endColumn = endsWithPrefixRest === 0 ? position.column + prefixRestLen : position.column;
 
 			// First check if there is anything to the right of the cursor
 			if (columnOffset < lineContentLow.length) {
 				const autoClosingPairs = languageConfig.getAutoClosingPairs();
+				consoleObservableLogger.debug(`provideCompletionItems(model=${model},position=${position},context=${context}): autoClosingPairs → ${autoClosingPairs}`);
 				const standardAutoClosingPairConditionals = autoClosingPairs.autoClosingPairsCloseSingleChar.get(lineContentLow[columnOffset]);
+				consoleObservableLogger.debug(`provideCompletionItems(model=${model},position=${position},context=${context}): standardAutoClosingPairConditionals → ${standardAutoClosingPairConditionals}`);
 				// If the character to the right of the cursor is a closing character of an autoclosing pair
 				if (standardAutoClosingPairConditionals?.some(p =>
 					// and the start position is the opening character of an autoclosing pair
@@ -170,7 +195,9 @@ export class SnippetCompletionProvider implements CompletionItemProvider {
 		if (!triggerCharacterLow && (/\s/.test(lineContentLow[position.column - 2]) /*end in whitespace */ || !lineContentLow /*empty line*/)) {
 			for (const snippet of snippets) {
 				const insert = Range.fromPositions(position);
+				consoleObservableLogger.debug(`provideCompletionItems(model=${model},position=${position},context=${context}): insert → ${insert}`);
 				const replace = lineContentLow.indexOf(snippet.prefixLow, columnOffset) === columnOffset ? insert.setEndPosition(position.lineNumber, position.column + snippet.prefixLow.length) : insert;
+				consoleObservableLogger.debug(`provideCompletionItems(model=${model},position=${position},context=${context}): replace → ${replace}`);
 				suggestions.push(new SnippetCompletion(snippet, { replace, insert }));
 			}
 		}
@@ -178,6 +205,7 @@ export class SnippetCompletionProvider implements CompletionItemProvider {
 		// dismbiguate suggestions with same labels
 		this._disambiguateSnippets(suggestions);
 
+		consoleObservableLogger.debug(`<<< Exiting provideCompletionItems(model=${model},position=${position},context=${context})`);
 		return {
 			suggestions,
 			duration: sw.elapsed()
@@ -185,6 +213,7 @@ export class SnippetCompletionProvider implements CompletionItemProvider {
 	}
 
 	private _disambiguateSnippets(suggestions: SnippetCompletion[]) {
+		consoleObservableLogger.debug(`>>> Entering _disambiguateSnippets(suggestions=${suggestions})`);
 		suggestions.sort(SnippetCompletion.compareByLabel);
 		for (let i = 0; i < suggestions.length; i++) {
 			const item = suggestions[i];
@@ -195,11 +224,14 @@ export class SnippetCompletionProvider implements CompletionItemProvider {
 			if (to > i + 1) {
 				suggestions[i].label.label = localize('snippetSuggest.longLabel', "{0}, {1}", suggestions[i].label.label, suggestions[i].snippet.name);
 				i = to;
+				consoleObservableLogger.debug(`<<< Exiting _disambiguateSnippets(suggestions=${suggestions})`);
 			}
 		}
 	}
 
 	resolveCompletionItem(item: CompletionItem): CompletionItem {
+		consoleObservableLogger.debug(`>>> Entering resolveCompletionItem(item=${item})`);
+		consoleObservableLogger.debug(`<<< Exiting resolveCompletionItem(item=${item})`);
 		return (item instanceof SnippetCompletion) ? item.resolve() : item;
 	}
 
@@ -207,6 +239,7 @@ export class SnippetCompletionProvider implements CompletionItemProvider {
 		const result: ISnippetPosition[] = [];
 
 		for (let column = 1; column < word.startColumn; column++) {
+			consoleObservableLogger.debug(`>>> Entering _computeSnippetPositions(model=${model},line=${line},word=${word},lineContentWithWordLow=${lineContentWithWordLow})`);
 			const wordInfo = model.getWordAtPosition(new Position(line, column));
 			result.push({
 				startColumn: column,
@@ -214,6 +247,7 @@ export class SnippetCompletionProvider implements CompletionItemProvider {
 				isWord: Boolean(wordInfo)
 			});
 			if (wordInfo) {
+				consoleObservableLogger.debug(`_computeSnippetPositions(model=${model},line=${line},word=${word},lineContentWithWordLow=${lineContentWithWordLow}): wordInfo → ${wordInfo}`);
 				column = wordInfo.endColumn;
 
 				// the character right after a word is an anchor, always
@@ -222,9 +256,11 @@ export class SnippetCompletionProvider implements CompletionItemProvider {
 					prefixLow: lineContentWithWordLow.substring(wordInfo.endColumn - 1),
 					isWord: false
 				});
+			consoleObservableLogger.debug(`<<< Exiting _computeSnippetPositions(model=${model},line=${line},word=${word},lineContentWithWordLow=${lineContentWithWordLow})`);
 			}
 		}
 
+		consoleObservableLogger.debug(`_computeSnippetPositions(model=${model},line=${line},word=${word},lineContentWithWordLow=${lineContentWithWordLow}): column → ${column}`);
 		if (word.word.length > 0 || result.length === 0) {
 			result.push({
 				startColumn: word.startColumn,
@@ -242,7 +278,10 @@ export class SnippetCompletionProvider implements CompletionItemProvider {
 		// snippets, else fall back to the outer language
 		model.tokenization.tokenizeIfCheap(position.lineNumber);
 		let languageId = model.getLanguageIdAtPosition(position.lineNumber, position.column);
+		consoleObservableLogger.debug(`_getLanguageIdAtPosition(model=${model},position=${position}): languageId → ${languageId}`);
 		if (!this._languageService.getLanguageName(languageId)) {
+			consoleObservableLogger.debug(`>>> Entering _getLanguageIdAtPosition(model=${model},position=${position})`);
+			consoleObservableLogger.debug(`<<< Exiting _getLanguageIdAtPosition(model=${model},position=${position})`);
 			languageId = model.getLanguageId();
 		}
 		return languageId;

@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -31,24 +32,33 @@ const widgets: IHistoryNavigationWidget[] = [];
 
 export function registerAndCreateHistoryNavigationContext(scopedContextKeyService: IContextKeyService, widget: IHistoryNavigationWidget): IHistoryNavigationContext {
 	if (widgets.includes(widget)) {
+		consoleObservableLogger.debug(`>>> Entering registerAndCreateHistoryNavigationContext(scopedContextKeyService=${scopedContextKeyService},widget=${widget})`);
 		throw new Error('Cannot register the same widget multiple times');
 	}
 
 	widgets.push(widget);
 	const disposableStore = new DisposableStore();
+	consoleObservableLogger.debug(`registerAndCreateHistoryNavigationContext(scopedContextKeyService=${scopedContextKeyService},widget=${widget}): disposableStore → ${disposableStore}`);
 	const historyNavigationWidgetFocus = new RawContextKey<boolean>(HistoryNavigationWidgetFocusContext, false).bindTo(scopedContextKeyService);
+	consoleObservableLogger.debug(`registerAndCreateHistoryNavigationContext(scopedContextKeyService=${scopedContextKeyService},widget=${widget}): historyNavigationWidgetFocus → ${historyNavigationWidgetFocus}`);
 	const historyNavigationForwardsEnablement = new RawContextKey<boolean>(HistoryNavigationForwardsEnablementContext, true).bindTo(scopedContextKeyService);
+	consoleObservableLogger.debug(`registerAndCreateHistoryNavigationContext(scopedContextKeyService=${scopedContextKeyService},widget=${widget}): historyNavigationForwardsEnablement → ${historyNavigationForwardsEnablement}`);
 	const historyNavigationBackwardsEnablement = new RawContextKey<boolean>(HistoryNavigationBackwardsEnablementContext, true).bindTo(scopedContextKeyService);
+	consoleObservableLogger.debug(`registerAndCreateHistoryNavigationContext(scopedContextKeyService=${scopedContextKeyService},widget=${widget}): historyNavigationBackwardsEnablement → ${historyNavigationBackwardsEnablement}`);
 
 	const onDidFocus = () => {
+		consoleObservableLogger.debug('>>> Entering onDidFocus()');
 		historyNavigationWidgetFocus.set(true);
 		lastFocusedWidget = widget;
+		consoleObservableLogger.debug('<<< Exiting onDidFocus()');
 	};
 
 	const onDidBlur = () => {
+		consoleObservableLogger.debug('>>> Entering onDidBlur()');
 		historyNavigationWidgetFocus.set(false);
 		if (lastFocusedWidget === widget) {
 			lastFocusedWidget = undefined;
+			consoleObservableLogger.debug('<<< Exiting onDidBlur()');
 		}
 	};
 
@@ -68,7 +78,9 @@ export function registerAndCreateHistoryNavigationContext(scopedContextKeyServic
 		historyNavigationForwardsEnablement,
 		historyNavigationBackwardsEnablement,
 		dispose() {
+			consoleObservableLogger.debug('>>> Entering dispose()');
 			disposableStore.dispose();
+			consoleObservableLogger.debug('<<< Exiting dispose()');
 		}
 	};
 }
@@ -79,7 +91,9 @@ export class ContextScopedHistoryInputBox extends HistoryInputBox {
 		@IContextKeyService contextKeyService: IContextKeyService
 	) {
 		super(container, contextViewProvider, options);
+		consoleObservableLogger.debug(`>>> Entering constructor(container=${container},contextViewProvider=${contextViewProvider},options=${options},contextKeyService=${contextKeyService})`);
 		const scopedContextKeyService = this._register(contextKeyService.createScoped(this.element));
+		consoleObservableLogger.debug(`>>> Entering constructor(container=${container},contextViewProvider=${contextViewProvider},options=${options},contextKeyService=${contextKeyService},showReplaceOptions=${showReplaceOptions})`);
 		this._register(registerAndCreateHistoryNavigationContext(scopedContextKeyService, this));
 	}
 
@@ -103,6 +117,8 @@ export class ContextScopedReplaceInput extends ReplaceInput {
 	) {
 		super(container, contextViewProvider, showReplaceOptions, options);
 		const scopedContextKeyService = this._register(contextKeyService.createScoped(this.inputBox.element));
+		consoleObservableLogger.debug(`constructor(container=${container},contextViewProvider=${contextViewProvider},options=${options},contextKeyService=${contextKeyService}): scopedContextKeyService → ${scopedContextKeyService}`);
+		consoleObservableLogger.debug(`constructor(container=${container},contextViewProvider=${contextViewProvider},options=${options},contextKeyService=${contextKeyService},showReplaceOptions=${showReplaceOptions}): scopedContextKeyService → ${scopedContextKeyService}`);
 		this._register(registerAndCreateHistoryNavigationContext(scopedContextKeyService, this.inputBox));
 	}
 

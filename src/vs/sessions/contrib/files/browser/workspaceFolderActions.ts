@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -53,19 +54,27 @@ export class OpenFilesViewAction extends Action2 {
 				when: ContextKeyExpr.and(SessionHasWorkspaceContext, IsQuickChatSessionContext.negate())
 			},
 		});
+		consoleObservableLogger.debug('<<< Exiting constructor()');
 	}
 
 	override async run(accessor: ServicesAccessor, session?: IActiveSession): Promise<void> {
 		const sessionsService = accessor.get(ISessionsService);
+		consoleObservableLogger.debug(`run(accessor=${accessor},session=${session}): sessionsService → ${sessionsService}`);
 		const viewsService = accessor.get(IViewsService);
+		consoleObservableLogger.debug(`run(accessor=${accessor},session=${session}): viewsService → ${viewsService}`);
 		const commandService = accessor.get(ICommandService);
+		consoleObservableLogger.debug(`run(accessor=${accessor},session=${session}): commandService → ${commandService}`);
 		const layoutService = accessor.get(IAgentWorkbenchLayoutService);
+		consoleObservableLogger.debug(`run(accessor=${accessor},session=${session}): layoutService → ${layoutService}`);
 
 		// The clicked session is forwarded as the argument by the session header,
 		// which has already promoted it to be the active session. Fall back to the
 		// active session when invoked without an explicit argument.
 		const targetSession = session ?? sessionsService.activeSession.get();
+		consoleObservableLogger.debug(`run(accessor=${accessor},session=${session}): targetSession → ${targetSession}`);
 		if (!targetSession) {
+			consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor},session=${session})`);
+			consoleObservableLogger.debug(`<<< Exiting run(accessor=${accessor},session=${session})`);
 			return;
 		}
 
@@ -105,11 +114,14 @@ export class OpenFilesViewActionViewItem extends SessionHeaderMetaActionViewItem
 		@ISessionContext sessionContext: ISessionContext,
 	) {
 		super(undefined, action, options);
+		consoleObservableLogger.debug(`>>> Entering constructor(action=${action},options=${options},sessionContext=${sessionContext})`);
 
 		this._workspaceObs = derivedOpts<IWorkspaceInfo | undefined>({ owner: this, equalsFn: structuralEquals }, reader => {
 			const session = sessionContext.session.read(reader);
 			const workspace = session?.workspace.read(reader);
 			if (!workspace?.label) {
+				consoleObservableLogger.debug(`constructor(action=${action},options=${options},sessionContext=${sessionContext}): workspace → ${workspace}`);
+				consoleObservableLogger.debug(`constructor(action=${action},options=${options},sessionContext=${sessionContext}): session → ${session}`);
 				return undefined;
 			}
 			// Path and branch still describe the checkout while the worktree is pending, so withhold them.
@@ -127,31 +139,43 @@ export class OpenFilesViewActionViewItem extends SessionHeaderMetaActionViewItem
 			this.updateLabel();
 			this.updateTooltip();
 			this.updateAriaLabel();
+			consoleObservableLogger.debug(`<<< Exiting constructor(action=${action},options=${options},sessionContext=${sessionContext})`);
 		}));
 	}
 
 	override render(container: HTMLElement): void {
+		consoleObservableLogger.debug(`>>> Entering render(container=${container})`);
 		super.render(container);
 		this.element?.classList.add('chat-composite-bar-meta-workspace-item');
 		this.button?.element.classList.add('chat-composite-bar-meta-workspace-button');
+		consoleObservableLogger.debug(`<<< Exiting render(container=${container})`);
 	}
 
 	protected override getIconElement(): HTMLElement | undefined {
+		consoleObservableLogger.debug('>>> Entering getIconElement()');
 		const icon = this._workspaceObs.get()?.icon ?? Codicon.folder;
+		consoleObservableLogger.debug(`getIconElement(): icon → ${icon}`);
 		return $(`span.chat-composite-bar-meta-item-icon${ThemeIcon.asCSSSelector(icon)}`);
 	}
 
 	protected override getLabelText(): string {
+		consoleObservableLogger.debug('>>> Entering getLabelText()');
+		consoleObservableLogger.debug('<<< Exiting getLabelText()');
 		return this._workspaceObs.get()?.label ?? '';
 	}
 
 	protected override getTooltip(): string {
+		consoleObservableLogger.debug('>>> Entering getTooltip()');
+		consoleObservableLogger.debug('<<< Exiting getTooltip()');
 		return localize('agentSessions.openFilesView.tooltip', "Open Files");
 	}
 
 	protected override getAriaLabel(): string {
 		const workspace = this._workspaceObs.get();
+		consoleObservableLogger.debug(`getAriaLabel(): workspace → ${workspace}`);
+		consoleObservableLogger.debug('>>> Entering getAriaLabel()');
 		if (!workspace?.label) {
+		consoleObservableLogger.debug('<<< Exiting getAriaLabel()');
 			return this.getTooltip();
 		}
 		return workspace.worktreePending
@@ -161,9 +185,12 @@ export class OpenFilesViewActionViewItem extends SessionHeaderMetaActionViewItem
 
 	protected override getHoverContents(): IManagedHoverContent {
 		const workspace = this._workspaceObs.get();
+		consoleObservableLogger.debug(`getHoverContents(): workspace → ${workspace}`);
+		consoleObservableLogger.debug('>>> Entering getHoverContents()');
 		if (workspace?.worktreePending) {
 			const message = localize('agentSessions.openFilesView.worktreePending', "Creating worktree… Its folder and branch are shown once ready.");
 			const md = new MarkdownString('', { supportThemeIcons: true });
+			consoleObservableLogger.debug(`getHoverContents(): message → ${message}`);
 			md.appendMarkdown(`$(${Codicon.worktree.id}) `);
 			md.appendText(message);
 			return { markdown: md, markdownNotSupportedFallback: message };
@@ -174,6 +201,7 @@ export class OpenFilesViewActionViewItem extends SessionHeaderMetaActionViewItem
 		}
 
 		const md = new MarkdownString('', { supportThemeIcons: true });
+		consoleObservableLogger.debug(`getHoverContents(): md → ${md}`);
 		const fallbackLines: string[] = [];
 		md.appendMarkdown(`$(${Codicon.folder.id}) `);
 		md.appendText(workspace.workingDirectoryPath);
@@ -185,6 +213,7 @@ export class OpenFilesViewActionViewItem extends SessionHeaderMetaActionViewItem
 			fallbackLines.push(workspace.branch);
 		}
 
+		consoleObservableLogger.debug('<<< Exiting getHoverContents()');
 		return { markdown: md, markdownNotSupportedFallback: fallbackLines.join('\n') };
 	}
 }
@@ -202,6 +231,7 @@ class OpenFilesViewActionViewItemContribution extends Disposable implements IWor
 		@IActionViewItemService actionViewItemService: IActionViewItemService,
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(actionViewItemService=${actionViewItemService})`);
 
 		// The action view item service only notifies toolbars of a factory via
 		// the event passed to register(), not on registration itself. A session
@@ -216,6 +246,7 @@ class OpenFilesViewActionViewItemContribution extends Disposable implements IWor
 			return instantiationService.createInstance(OpenFilesViewActionViewItem, action, options);
 		}, onDidRegister.event));
 		onDidRegister.fire();
+		consoleObservableLogger.debug(`constructor(actionViewItemService=${actionViewItemService}): onDidRegister → ${onDidRegister}`);
 	}
 }
 

@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -25,7 +26,9 @@ class MainThreadNotebook {
 	) { }
 
 	dispose() {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		this.disposables.dispose();
+		consoleObservableLogger.debug('<<< Exiting dispose()');
 	}
 }
 
@@ -45,10 +48,12 @@ export class MainThreadNotebookEditors implements MainThreadNotebookEditorsShape
 		@IEditorGroupsService private readonly _editorGroupService: IEditorGroupsService,
 		@IConfigurationService private readonly _configurationService: IConfigurationService
 	) {
+		consoleObservableLogger.debug(`>>> Entering constructor(extHostContext=${extHostContext},_editorService=${_editorService},_notebookEditorService=${_notebookEditorService},_editorGroupService=${_editorGroupService},_configurationService=${_configurationService})`);
 		this._proxy = extHostContext.getProxy(ExtHostContext.ExtHostNotebookEditors);
 
 		this._editorService.onDidActiveEditorChange(() => this._updateEditorViewColumns(), this, this._disposables);
 		this._editorGroupService.onDidRemoveGroup(() => this._updateEditorViewColumns(), this, this._disposables);
+		consoleObservableLogger.debug(`<<< Exiting constructor(extHostContext=${extHostContext},_editorService=${_editorService},_notebookEditorService=${_notebookEditorService},_editorGroupService=${_editorGroupService},_configurationService=${_configurationService})`);
 		this._editorGroupService.onDidMoveGroup(() => this._updateEditorViewColumns(), this, this._disposables);
 	}
 
@@ -60,8 +65,10 @@ export class MainThreadNotebookEditors implements MainThreadNotebookEditorsShape
 	handleEditorsAdded(editors: readonly INotebookEditor[]): void {
 
 		for (const editor of editors) {
+		consoleObservableLogger.debug(`>>> Entering handleEditorsAdded(editors=${editors})`);
 
 			const editorDisposables = new DisposableStore();
+			consoleObservableLogger.debug(`handleEditorsAdded(editors=${editors}): editorDisposables → ${editorDisposables}`);
 			editorDisposables.add(editor.onDidChangeVisibleRanges(() => {
 				this._proxy.$acceptEditorPropertiesChanged(editor.getId(), { visibleRanges: { ranges: editor.visibleRanges } });
 			}));
@@ -72,27 +79,33 @@ export class MainThreadNotebookEditors implements MainThreadNotebookEditorsShape
 
 			const wrapper = new MainThreadNotebook(editor, editorDisposables);
 			this._mainThreadEditors.set(editor.getId(), wrapper);
+			consoleObservableLogger.debug(`handleEditorsAdded(editors=${editors}): wrapper → ${wrapper}`);
 		}
 	}
 
 	handleEditorsRemoved(editorIds: readonly string[]): void {
 		for (const id of editorIds) {
+			consoleObservableLogger.debug(`>>> Entering handleEditorsRemoved(editorIds=${editorIds})`);
 			this._mainThreadEditors.get(id)?.dispose();
 			this._mainThreadEditors.delete(id);
+			consoleObservableLogger.debug(`<<< Exiting handleEditorsRemoved(editorIds=${editorIds})`);
 		}
 	}
 
 	private _updateEditorViewColumns(): void {
 		const result: INotebookEditorViewColumnInfo = Object.create(null);
 		for (const editorPane of this._editorService.visibleEditorPanes) {
+			consoleObservableLogger.debug('>>> Entering _updateEditorViewColumns()');
 			const candidate = getNotebookEditorFromEditorPane(editorPane);
 			if (candidate && this._mainThreadEditors.has(candidate.getId())) {
+				consoleObservableLogger.debug(`_updateEditorViewColumns(): candidate → ${candidate}`);
 				result[candidate.getId()] = editorGroupToColumn(this._editorGroupService, editorPane.group);
 			}
 		}
 		if (!equals(result, this._currentViewColumnInfo)) {
 			this._currentViewColumnInfo = result;
 			this._proxy.$acceptEditorViewColumns(result);
+			consoleObservableLogger.debug(`_updateEditorViewColumns(): this._currentViewColumnInfo → ${this._currentViewColumnInfo}`);
 		}
 	}
 
@@ -110,9 +123,13 @@ export class MainThreadNotebookEditors implements MainThreadNotebookEditorsShape
 		};
 
 		const editorPane = await this._editorService.openEditor({ resource: URI.revive(resource), options: editorOptions }, columnToEditorGroup(this._editorGroupService, this._configurationService, options.position));
+		consoleObservableLogger.debug(`$tryShowNotebookDocument(resource=${resource},viewType=${viewType},options=${options}): editorPane → ${editorPane}`);
 		const notebookEditor = getNotebookEditorFromEditorPane(editorPane);
+		consoleObservableLogger.debug(`$tryShowNotebookDocument(resource=${resource},viewType=${viewType},options=${options}): notebookEditor → ${notebookEditor}`);
 
 		if (notebookEditor) {
+			consoleObservableLogger.debug(`>>> Entering $tryShowNotebookDocument(resource=${resource},viewType=${viewType},options=${options})`);
+			consoleObservableLogger.debug(`<<< Exiting $tryShowNotebookDocument(resource=${resource},viewType=${viewType},options=${options})`);
 			return notebookEditor.getId();
 		} else {
 			throw new Error(`Notebook Editor creation failure for document ${JSON.stringify(resource)}`);
@@ -121,7 +138,10 @@ export class MainThreadNotebookEditors implements MainThreadNotebookEditorsShape
 
 	async $tryRevealRange(id: string, range: ICellRange, revealType: NotebookEditorRevealType): Promise<void> {
 		const editor = this._notebookEditorService.getNotebookEditor(id);
+		consoleObservableLogger.debug(`$tryRevealRange(id=${id},range=${range},revealType=${revealType}): editor → ${editor}`);
 		if (!editor) {
+			consoleObservableLogger.debug(`>>> Entering $tryRevealRange(id=${id},range=${range},revealType=${revealType})`);
+			consoleObservableLogger.debug(`<<< Exiting $tryRevealRange(id=${id},range=${range},revealType=${revealType})`);
 			return;
 		}
 		const notebookEditor = editor;
@@ -139,6 +159,7 @@ export class MainThreadNotebookEditors implements MainThreadNotebookEditorsShape
 			case NotebookEditorRevealType.Default:
 				return notebookEditor.revealCellRangeInView(range);
 			case NotebookEditorRevealType.InCenter:
+				consoleObservableLogger.debug(`$tryRevealRange(id=${id},range=${range},revealType=${revealType}): cell → ${cell}`);
 				return notebookEditor.revealInCenter(cell);
 			case NotebookEditorRevealType.InCenterIfOutsideViewport:
 				return notebookEditor.revealInCenterIfOutsideViewport(cell);
@@ -149,7 +170,10 @@ export class MainThreadNotebookEditors implements MainThreadNotebookEditorsShape
 
 	$trySetSelections(id: string, ranges: ICellRange[]): void {
 		const editor = this._notebookEditorService.getNotebookEditor(id);
+		consoleObservableLogger.debug(`$trySetSelections(id=${id},ranges=${ranges}): editor → ${editor}`);
 		if (!editor) {
+			consoleObservableLogger.debug(`>>> Entering $trySetSelections(id=${id},ranges=${ranges})`);
+			consoleObservableLogger.debug(`<<< Exiting $trySetSelections(id=${id},ranges=${ranges})`);
 			return;
 		}
 

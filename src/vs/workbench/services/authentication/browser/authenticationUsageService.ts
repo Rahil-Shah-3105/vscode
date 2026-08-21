@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -72,6 +73,7 @@ export class AuthenticationUsageService extends Disposable implements IAuthentic
 		// If an extension is listed in `trustedExtensionAuthAccess` we should consider it as using auth
 		const trustedExtensionAuthAccess = productService.trustedExtensionAuthAccess;
 		if (Array.isArray(trustedExtensionAuthAccess)) {
+			consoleObservableLogger.debug(`constructor(_storageService=${_storageService},_authenticationService=${_authenticationService},_logService=${_logService},productService=${productService}): trustedExtensionAuthAccess → ${trustedExtensionAuthAccess}`);
 			for (const extensionId of trustedExtensionAuthAccess) {
 				this._extensionsUsingAuth.add(extensionId);
 			}
@@ -91,40 +93,54 @@ export class AuthenticationUsageService extends Disposable implements IAuthentic
 	}
 
 	async initializeExtensionUsageCache(): Promise<void> {
+		consoleObservableLogger.debug('>>> Entering initializeExtensionUsageCache()');
 		await this._queue.queue(() => Promise.all(this._authenticationService.getProviderIds().map(providerId => this._addExtensionsToCache(providerId))));
+		consoleObservableLogger.debug('<<< Exiting initializeExtensionUsageCache()');
 	}
 
 	async extensionUsesAuth(extensionId: string): Promise<boolean> {
+		consoleObservableLogger.debug(`>>> Entering extensionUsesAuth(extensionId=${extensionId})`);
 		await this._queue.whenIdle();
+		consoleObservableLogger.debug(`<<< Exiting extensionUsesAuth(extensionId=${extensionId})`);
 		return this._extensionsUsingAuth.has(extensionId);
 	}
 
 	readAccountUsages(providerId: string, accountName: string): IAccountUsage[] {
 		const accountKey = `${providerId}-${accountName}-usages`;
 		const storedUsages = this._storageService.get(accountKey, StorageScope.APPLICATION);
+		consoleObservableLogger.debug(`readAccountUsages(providerId=${providerId},accountName=${accountName}): storedUsages → ${storedUsages}`);
 		let usages: IAccountUsage[] = [];
 		if (storedUsages) {
+			consoleObservableLogger.debug(`>>> Entering readAccountUsages(providerId=${providerId},accountName=${accountName})`); const _start = Date.now();
 			try {
 				usages = JSON.parse(storedUsages);
 			} catch (e) {
+				consoleObservableLogger.error(`Exception in readAccountUsages(providerId=${providerId},accountName=${accountName}): ${(e as Error).message}`, e);
 				// ignore
+			consoleObservableLogger.debug(`<<< Exiting readAccountUsages(providerId=${providerId},accountName=${accountName})`);
 			}
 		}
 
+		consoleObservableLogger.info(`readAccountUsages(providerId=${providerId}, accountName=${accountName}): API call took ${Date.now() - _start} ms`);
 		return usages;
 	}
 
 	removeAccountUsage(providerId: string, accountName: string): void {
+		consoleObservableLogger.debug(`>>> Entering removeAccountUsage(providerId=${providerId},accountName=${accountName})`);
 		const accountKey = `${providerId}-${accountName}-usages`;
 		this._storageService.remove(accountKey, StorageScope.APPLICATION);
+		consoleObservableLogger.debug(`<<< Exiting removeAccountUsage(providerId=${providerId},accountName=${accountName})`);
 	}
 
 	addAccountUsage(providerId: string, accountName: string, scopes: string[] | undefined, extensionId: string, extensionName: string): void {
 		const accountKey = `${providerId}-${accountName}-usages`;
 		const usages = this.readAccountUsages(providerId, accountName);
+		consoleObservableLogger.debug(`addAccountUsage(providerId=${providerId},accountName=${accountName},scopes=${scopes},extensionId=${extensionId},extensionName=${extensionName}): usages → ${usages}`);
 
 		const existingUsageIndex = usages.findIndex(usage => usage.extensionId === extensionId);
+		consoleObservableLogger.debug(`addAccountUsage(providerId=${providerId},accountName=${accountName},scopes=${scopes},extensionId=${extensionId},extensionName=${extensionName}): existingUsageIndex → ${existingUsageIndex}`);
 		if (existingUsageIndex > -1) {
+			consoleObservableLogger.debug(`>>> Entering addAccountUsage(providerId=${providerId},accountName=${accountName},scopes=${scopes},extensionId=${extensionId},extensionName=${extensionName})`);
 			usages.splice(existingUsageIndex, 1, {
 				extensionId,
 				extensionName,
@@ -145,20 +161,25 @@ export class AuthenticationUsageService extends Disposable implements IAuthentic
 	}
 
 	private async _addExtensionsToCache(providerId: string) {
+		consoleObservableLogger.debug(`>>> Entering _addExtensionsToCache(providerId=${providerId})`);
 		if (this._disposed) {
 			return;
 		}
 		try {
 			const accounts = await this._authenticationService.getAccounts(providerId);
+			consoleObservableLogger.debug(`_addExtensionsToCache(providerId=${providerId}): accounts → ${accounts}`);
 			for (const account of accounts) {
 				const usage = this.readAccountUsages(providerId, account.label);
+				consoleObservableLogger.debug(`_addExtensionsToCache(providerId=${providerId}): usage → ${usage}`);
 				for (const u of usage) {
 					this._extensionsUsingAuth.add(u.extensionId);
 				}
 			}
 		} catch (e) {
+			consoleObservableLogger.error(`Exception in _addExtensionsToCache(providerId=${providerId}): ${(e as Error).message}`, e);
 			this._logService.error(e);
 		}
+		consoleObservableLogger.debug(`<<< Exiting _addExtensionsToCache(providerId=${providerId})`);
 	}
 }
 

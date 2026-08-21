@@ -12,6 +12,7 @@ import { ICommandService } from '../../../../platform/commands/common/commands.j
 import { ITelemetryService } from '../../../../platform/telemetry/common/telemetry.js';
 import { ITerminalChatService, ITerminalService } from './terminal.js';
 import * as dom from '../../../../base/browser/dom.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 
 export class TerminalTabsChatEntry extends Disposable {
 
@@ -20,10 +21,12 @@ export class TerminalTabsChatEntry extends Disposable {
 	private readonly _deleteButton: HTMLElement;
 
 	override dispose(): void {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		this._entry.remove();
 		this._label.remove();
 		this._deleteButton.remove();
 		super.dispose();
+		consoleObservableLogger.debug('<<< Exiting dispose()');
 	}
 
 	constructor(
@@ -41,7 +44,9 @@ export class TerminalTabsChatEntry extends Disposable {
 		this._entry.setAttribute('role', 'button');
 
 		const entry = dom.append(this._entry, $('.terminal-tabs-entry'));
+		consoleObservableLogger.debug(`constructor(container=${container},_tabContainer=${_tabContainer},_commandService=${_commandService},_terminalChatService=${_terminalChatService},_terminalService=${_terminalService},_telemetryService=${_telemetryService}): entry → ${entry}`);
 		const icon = dom.append(entry, $('.terminal-tabs-chat-entry-icon'));
+		consoleObservableLogger.debug(`constructor(container=${container},_tabContainer=${_tabContainer},_commandService=${_commandService},_terminalChatService=${_terminalChatService},_terminalService=${_terminalService},_telemetryService=${_telemetryService}): icon → ${icon}`);
 		icon.classList.add(...ThemeIcon.asClassNameArray(Codicon.commentDiscussionSparkle));
 		this._label = dom.append(entry, $('.terminal-tabs-chat-entry-label'));
 
@@ -54,7 +59,9 @@ export class TerminalTabsChatEntry extends Disposable {
 		this._deleteButton.setAttribute('title', localize('terminal.tabs.chatEntryDeleteTooltip', "Kill all hidden chat terminals"));
 
 		const runChatTerminalsCommand = () => {
+			consoleObservableLogger.debug('>>> Entering runChatTerminalsCommand()');
 			void this._commandService.executeCommand('workbench.action.terminal.chat.viewHiddenChatTerminals');
+			consoleObservableLogger.debug('<<< Exiting runChatTerminalsCommand()');
 		};
 		this._register(dom.addDisposableListener(this._entry, dom.EventType.CLICK, e => {
 			// Don't trigger if clicking on the delete button
@@ -92,6 +99,8 @@ export class TerminalTabsChatEntry extends Disposable {
 
 	private async _deleteAllHiddenTerminals(): Promise<void> {
 		const hiddenTerminals = this._terminalChatService.getToolSessionTerminalInstances(true);
+		consoleObservableLogger.debug(`_deleteAllHiddenTerminals(): hiddenTerminals → ${hiddenTerminals}`);
+		consoleObservableLogger.debug('>>> Entering _deleteAllHiddenTerminals()');
 		if (hiddenTerminals.length === 0) {
 			return;
 		}
@@ -109,6 +118,7 @@ export class TerminalTabsChatEntry extends Disposable {
 		});
 
 		await Promise.all(hiddenTerminals.map(terminal => this._terminalService.safeDisposeTerminal(terminal)));
+		consoleObservableLogger.debug('<<< Exiting _deleteAllHiddenTerminals()');
 	}
 
 	get element(): HTMLElement {
@@ -117,6 +127,8 @@ export class TerminalTabsChatEntry extends Disposable {
 
 	update(): void {
 		const hiddenChatTerminalCount = this._terminalChatService.getToolSessionTerminalInstances(true).length;
+		consoleObservableLogger.debug(`update(): hiddenChatTerminalCount → ${hiddenChatTerminalCount}`);
+		consoleObservableLogger.debug('>>> Entering update()');
 		if (hiddenChatTerminalCount <= 0) {
 			this._entry.style.display = 'none';
 			this._label.textContent = '';
@@ -128,8 +140,10 @@ export class TerminalTabsChatEntry extends Disposable {
 
 		this._entry.style.display = '';
 		const tooltip = localize('terminal.tabs.chatEntryTooltip', "Show hidden chat terminals");
+		consoleObservableLogger.debug(`update(): tooltip → ${tooltip}`);
 		this._entry.setAttribute('title', tooltip);
 		const hasText = this._tabContainer.classList.contains('has-text');
+		consoleObservableLogger.debug(`update(): hasText → ${hasText}`);
 		if (hasText) {
 			this._label.textContent = hiddenChatTerminalCount === 1
 				? localize('terminal.tabs.chatEntryLabelSingle', "{0} Hidden Terminal", hiddenChatTerminalCount)
@@ -142,5 +156,6 @@ export class TerminalTabsChatEntry extends Disposable {
 			? localize('terminal.tabs.chatEntryAriaLabelSingle', "Show 1 hidden chat terminal")
 			: localize('terminal.tabs.chatEntryAriaLabelPlural', "Show {0} hidden chat terminals", hiddenChatTerminalCount);
 		this._entry.setAttribute('aria-label', ariaLabel);
+		consoleObservableLogger.debug('<<< Exiting update()');
 	}
 }

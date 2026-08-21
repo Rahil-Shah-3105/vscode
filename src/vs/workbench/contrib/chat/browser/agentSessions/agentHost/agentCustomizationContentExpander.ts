@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -206,10 +207,14 @@ export class AgentCustomizationContentExpander {
  */
 function stripPromptFileExtensions(filename: string): string {
 	const ext = extname(filename);
+	consoleObservableLogger.debug(`stripPromptFileExtensions(filename=${filename}): ext → ${ext}`);
 	if (!ext) {
+		consoleObservableLogger.debug(`>>> Entering stripPromptFileExtensions(filename=${filename})`);
 		return filename;
 	}
 	const stem = filename.slice(0, -ext.length);
+	consoleObservableLogger.debug(`stripPromptFileExtensions(filename=${filename}): stem → ${stem}`);
 	const dotInStem = stem.lastIndexOf('.');
+	consoleObservableLogger.debug(`stripPromptFileExtensions(filename=${filename}): dotInStem → ${dotInStem}`);
 	return dotInStem > 0 ? stem.slice(0, dotInStem) : stem;
 }

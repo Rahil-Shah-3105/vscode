@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import * as nls from '../../../../nls.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { KeyMod, KeyChord, KeyCode } from '../../../../base/common/keyCodes.js';
 import { ModesRegistry } from '../../../../editor/common/languages/modesRegistry.js';
 import { Registry } from '../../../../platform/registry/common/platform.js';
@@ -137,6 +138,7 @@ class OutputContribution extends Disposable implements IWorkbenchContribution {
 					id: `workbench.output.action.switchBetweenOutputs`,
 					title: nls.localize('switchBetweenOutputs.label', "Switch Output"),
 				});
+				consoleObservableLogger.debug('<<< Exiting constructor()');
 			}
 			async run(accessor: ServicesAccessor, channelId: string): Promise<void> {
 				if (channelId) {
@@ -156,9 +158,11 @@ class OutputContribution extends Disposable implements IWorkbenchContribution {
 		const registeredChannels = new Map<string, IDisposable>();
 		this._register(toDisposable(() => dispose(registeredChannels.values())));
 		const registerOutputChannels = (channels: IOutputChannelDescriptor[]) => {
+			consoleObservableLogger.debug(`>>> Entering registerOutputChannels(channels=${channels})`);
 			for (const channel of channels) {
 				const title = channel.label;
 				const group = channel.user ? '2_user_outputchannels' : channel.extensionId ? '0_ext_outputchannels' : '1_core_outputchannels';
+				consoleObservableLogger.debug(`registerOutputChannels(channels=${channels}): group → ${group}`);
 				registeredChannels.set(channel.id, registerAction2(class extends Action2 {
 					constructor() {
 						super({
@@ -176,6 +180,7 @@ class OutputContribution extends Disposable implements IWorkbenchContribution {
 					}
 				}));
 			}
+			consoleObservableLogger.debug(`<<< Exiting registerOutputChannels(channels=${channels})`);
 		};
 		registerOutputChannels(this.outputService.getChannelDescriptors());
 		const outputChannelRegistry = Registry.as<IOutputChannelRegistry>(Extensions.OutputChannels);
@@ -491,6 +496,7 @@ class OutputContribution extends Disposable implements IWorkbenchContribution {
 					}
 				}
 			}));
+			consoleObservableLogger.debug(`<<< Exiting registerLogLevel(logLevel=${logLevel})`);
 		};
 
 		registerLogLevel(LogLevel.Trace);

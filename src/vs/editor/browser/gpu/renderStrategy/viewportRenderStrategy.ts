@@ -16,6 +16,7 @@ import { InlineDecoration } from '../../../common/viewModel/inlineDecorations.js
 import type { ViewContext } from '../../../common/viewModel/viewContext.js';
 import type { ViewLineOptions } from '../../viewParts/viewLines/viewLineOptions.js';
 import type { ITextureAtlasPageGlyph } from '../atlas/atlas.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { createContentSegmenter, type IContentSegmenter } from '../contentSegmenter.js';
 import { BindingId } from '../gpu.js';
 import { GPULifecycle } from '../gpuDisposable.js';
@@ -101,10 +102,12 @@ export class ViewportRenderStrategy extends BaseRenderStrategy {
 	}
 
 	private _rebuildCellBuffer(lineCount: number) {
+		consoleObservableLogger.debug(`>>> Entering _rebuildCellBuffer(lineCount=${lineCount})`);
 		this._cellBindBuffer?.destroy();
 
 		// Increase in chunks so resizing a window by hand doesn't keep allocating and throwing away
 		const lineCountWithIncrement = (Math.floor(lineCount / Constants.CellBindBufferCapacityIncrement) + 1) * Constants.CellBindBufferCapacityIncrement;
+		consoleObservableLogger.debug(`_rebuildCellBuffer(lineCount=${lineCount}): lineCountWithIncrement → ${lineCountWithIncrement}`);
 
 		const bufferSize = lineCountWithIncrement * ViewportRenderStrategy.maxSupportedColumns * Constants.IndicesPerCell * Float32Array.BYTES_PER_ELEMENT;
 		this._cellBindBuffer = this._register(GPULifecycle.createBuffer(this._device, {
@@ -117,9 +120,12 @@ export class ViewportRenderStrategy extends BaseRenderStrategy {
 			new ArrayBuffer(bufferSize),
 		];
 		this._cellBindBufferLineCapacity = lineCountWithIncrement;
+		consoleObservableLogger.debug(`_rebuildCellBuffer(lineCount=${lineCount}): this._cellValueBuffers → ${this._cellValueBuffers}`);
+		consoleObservableLogger.debug(`_rebuildCellBuffer(lineCount=${lineCount}): this._cellBindBufferLineCapacity → ${this._cellBindBufferLineCapacity}`);
 		this._lastViewportLineCount = 0;
 
 		this._onDidChangeBindGroupEntries.fire();
+		consoleObservableLogger.debug(`_rebuildCellBuffer(lineCount=${lineCount}): this._lastViewportLineCount → ${this._lastViewportLineCount}`);
 	}
 
 	// #region Event handlers
@@ -133,34 +139,49 @@ export class ViewportRenderStrategy extends BaseRenderStrategy {
 	//    cleared and uploaded to the GPU.
 
 	public override onConfigurationChanged(e: ViewConfigurationChangedEvent): boolean {
+		consoleObservableLogger.debug(`>>> Entering onConfigurationChanged(e=${e})`);
+		consoleObservableLogger.debug(`<<< Exiting onConfigurationChanged(e=${e})`);
 		return true;
 	}
 
 	public override onDecorationsChanged(e: ViewDecorationsChangedEvent): boolean {
+		consoleObservableLogger.debug(`>>> Entering onDecorationsChanged(e=${e})`);
+		consoleObservableLogger.debug(`<<< Exiting onDecorationsChanged(e=${e})`);
 		return true;
 	}
 
 	public override onTokensChanged(e: ViewTokensChangedEvent): boolean {
+		consoleObservableLogger.debug(`>>> Entering onTokensChanged(e=${e})`);
+		consoleObservableLogger.debug(`<<< Exiting onTokensChanged(e=${e})`);
 		return true;
 	}
 
 	public override onLinesDeleted(e: ViewLinesDeletedEvent): boolean {
+		consoleObservableLogger.debug(`>>> Entering onLinesDeleted(e=${e})`);
+		consoleObservableLogger.debug(`<<< Exiting onLinesDeleted(e=${e})`);
 		return true;
 	}
 
 	public override onLinesInserted(e: ViewLinesInsertedEvent): boolean {
+		consoleObservableLogger.debug(`>>> Entering onLinesInserted(e=${e})`);
+		consoleObservableLogger.debug(`<<< Exiting onLinesInserted(e=${e})`);
 		return true;
 	}
 
 	public override onLinesChanged(e: ViewLinesChangedEvent): boolean {
+		consoleObservableLogger.debug(`>>> Entering onLinesChanged(e=${e})`);
+		consoleObservableLogger.debug(`<<< Exiting onLinesChanged(e=${e})`);
 		return true;
 	}
 
 	public override onScrollChanged(e?: ViewScrollChangedEvent): boolean {
 		if (this._store.isDisposed) {
+			consoleObservableLogger.debug(`>>> Entering onScrollChanged(e=${e})`);
+			consoleObservableLogger.debug(`<<< Exiting onScrollChanged(e=${e})`);
 			return false;
 		}
 		const dpr = getActiveWindow().devicePixelRatio;
+		consoleObservableLogger.debug(`onScrollChanged(e=${e}): dpr → ${dpr}`);
 		this._scrollOffsetValueBuffer[0] = (e?.scrollLeft ?? this._context.viewLayout.getCurrentScrollLeft()) * dpr;
 		this._scrollOffsetValueBuffer[1] = (e?.scrollTop ?? this._context.viewLayout.getCurrentScrollTop()) * dpr;
 		this._device.queue.writeBuffer(this._scrollOffsetBindBuffer, 0, this._scrollOffsetValueBuffer as Float32Array<ArrayBuffer>);
@@ -168,27 +189,36 @@ export class ViewportRenderStrategy extends BaseRenderStrategy {
 	}
 
 	public override onThemeChanged(e: ViewThemeChangedEvent): boolean {
+		consoleObservableLogger.debug(`>>> Entering onThemeChanged(e=${e})`);
+		consoleObservableLogger.debug(`<<< Exiting onThemeChanged(e=${e})`);
 		return true;
 	}
 
 	public override onLineMappingChanged(e: ViewLineMappingChangedEvent): boolean {
+		consoleObservableLogger.debug(`>>> Entering onLineMappingChanged(e=${e})`);
+		consoleObservableLogger.debug(`<<< Exiting onLineMappingChanged(e=${e})`);
 		return true;
 	}
 
 	public override onZonesChanged(e: ViewZonesChangedEvent): boolean {
+		consoleObservableLogger.debug(`>>> Entering onZonesChanged(e=${e})`);
+		consoleObservableLogger.debug(`<<< Exiting onZonesChanged(e=${e})`);
 		return true;
 	}
 
 	// #endregion
 
 	reset() {
+		consoleObservableLogger.debug('>>> Entering reset()');
 		for (const bufferIndex of [0, 1]) {
 			// Zero out buffer and upload to GPU to prevent stale rows from rendering
 			const buffer = new Float32Array(this._cellValueBuffers[bufferIndex]);
+			consoleObservableLogger.debug(`reset(): buffer → ${buffer}`);
 			buffer.fill(0, 0, buffer.length);
 			this._device.queue.writeBuffer(this._cellBindBuffer, 0, buffer.buffer, 0, buffer.byteLength);
 		}
 		this._lastViewportLineCount = 0;
+		consoleObservableLogger.debug(`reset(): this._lastViewportLineCount → ${this._lastViewportLineCount}`);
 	}
 
 	update(viewportData: ViewportData, viewLineOptions: ViewLineOptions): number {
@@ -198,15 +228,20 @@ export class ViewportRenderStrategy extends BaseRenderStrategy {
 		// dropped frames.
 
 		let chars = '';
+		consoleObservableLogger.debug(`update(viewportData=${viewportData},viewLineOptions=${viewLineOptions}): chars → ${chars}`);
 		let segment: string | undefined;
 		let charWidth = 0;
+		consoleObservableLogger.debug(`update(viewportData=${viewportData},viewLineOptions=${viewLineOptions}): charWidth → ${charWidth}`);
 		let y = 0;
 		let x = 0;
 		let absoluteOffsetX = 0;
+		consoleObservableLogger.debug(`update(viewportData=${viewportData},viewLineOptions=${viewLineOptions}): absoluteOffsetX → ${absoluteOffsetX}`);
 		let absoluteOffsetY = 0;
 		let tabXOffset = 0;
+		consoleObservableLogger.debug(`update(viewportData=${viewportData},viewLineOptions=${viewLineOptions}): tabXOffset → ${tabXOffset}`);
 		let glyph: Readonly<ITextureAtlasPageGlyph>;
 		let cellIndex = 0;
+		consoleObservableLogger.debug(`update(viewportData=${viewportData},viewLineOptions=${viewLineOptions}): cellIndex → ${cellIndex}`);
 
 		let tokenStartIndex = 0;
 		let tokenEndIndex = 0;
@@ -222,23 +257,29 @@ export class ViewportRenderStrategy extends BaseRenderStrategy {
 		let lineData: ViewLineRenderingData;
 		let decoration: InlineDecoration;
 		let fillStartIndex = 0;
+		consoleObservableLogger.debug(`update(viewportData=${viewportData},viewLineOptions=${viewLineOptions}): fillStartIndex → ${fillStartIndex}`);
 		let fillEndIndex = 0;
+		consoleObservableLogger.debug(`update(viewportData=${viewportData},viewLineOptions=${viewLineOptions}): fillEndIndex → ${fillEndIndex}`);
 
 		let tokens: IViewLineTokens;
 
 		const dpr = getActiveWindow().devicePixelRatio;
+		consoleObservableLogger.debug(`update(viewportData=${viewportData},viewLineOptions=${viewLineOptions}): dpr → ${dpr}`);
 		let contentSegmenter: IContentSegmenter;
 
 		if (!this._scrollInitialized) {
+			consoleObservableLogger.debug(`>>> Entering update(viewportData=${viewportData},viewLineOptions=${viewLineOptions})`);
 			this.onScrollChanged();
 			this._scrollInitialized = true;
 		}
 
+		consoleObservableLogger.debug(`update(viewportData=${viewportData},viewLineOptions=${viewLineOptions}): this._scrollInitialized → ${this._scrollInitialized}`);
 		// Zero out cell buffer or rebuild if needed
 		if (this._cellBindBufferLineCapacity < viewportData.endLineNumber - viewportData.startLineNumber + 1) {
 			this._rebuildCellBuffer(viewportData.endLineNumber - viewportData.startLineNumber + 1);
 		}
 		const cellBuffer = new Float32Array(this._cellValueBuffers[this._activeDoubleBufferIndex]);
+		consoleObservableLogger.debug(`update(viewportData=${viewportData},viewLineOptions=${viewLineOptions}): cellBuffer → ${cellBuffer}`);
 		cellBuffer.fill(0);
 
 		const lineIndexCount = ViewportRenderStrategy.maxSupportedColumns * Constants.IndicesPerCell;
@@ -304,6 +345,7 @@ export class ViewportRenderStrategy extends BaseRenderStrategy {
 						}
 
 						const rules = ViewGpuContext.decorationCssRuleExtractor.getStyleRules(this._viewGpuContext.canvas.domNode, decoration.inlineClassName);
+						consoleObservableLogger.debug(`update(viewportData=${viewportData},viewLineOptions=${viewLineOptions}): rules → ${rules}`);
 						for (const rule of rules) {
 							for (const r of rule.style) {
 								const value = rule.styleMap.get(r)?.toString() ?? '';
@@ -313,6 +355,7 @@ export class ViewportRenderStrategy extends BaseRenderStrategy {
 										//       to DOM works
 										const parsedColor = Color.Format.CSS.parse(value);
 										if (!parsedColor) {
+											consoleObservableLogger.debug(`update(viewportData=${viewportData},viewLineOptions=${viewLineOptions}): value → ${value}`);
 											throw new BugIndicatingError('Invalid color format ' + value);
 										}
 										decorationStyleSetColor = parsedColor.toNumber32Bit();
@@ -356,6 +399,7 @@ export class ViewportRenderStrategy extends BaseRenderStrategy {
 										}
 										const parsedColor = Color.Format.CSS.parse(colorValue);
 										if (parsedColor) {
+											consoleObservableLogger.debug(`update(viewportData=${viewportData},viewLineOptions=${viewLineOptions}): parsedColor → ${parsedColor}`);
 											decorationStyleSetStrikethroughColor = parsedColor.toNumber32Bit();
 										}
 										break;
@@ -389,6 +433,7 @@ export class ViewportRenderStrategy extends BaseRenderStrategy {
 					}
 
 					const decorationStyleSetId = ViewGpuContext.decorationStyleCache.getOrCreateEntry(decorationStyleSetColor, decorationStyleSetBold, decorationStyleSetOpacity, decorationStyleSetStrikethrough, decorationStyleSetStrikethroughThickness, decorationStyleSetStrikethroughColor);
+					consoleObservableLogger.debug(`update(viewportData=${viewportData},viewLineOptions=${viewLineOptions}): decorationStyleSetId → ${decorationStyleSetId}`);
 					glyph = this._viewGpuContext.atlas.getGlyph(this.glyphRasterizer, chars, tokenMetadata, decorationStyleSetId, absoluteOffsetX);
 
 					absoluteOffsetY = Math.round(
@@ -424,6 +469,7 @@ export class ViewportRenderStrategy extends BaseRenderStrategy {
 		}
 
 		const visibleObjectCount = (viewportData.endLineNumber - viewportData.startLineNumber + 1) * lineIndexCount;
+		consoleObservableLogger.debug(`update(viewportData=${viewportData},viewLineOptions=${viewLineOptions}): visibleObjectCount → ${visibleObjectCount}`);
 		const viewportLineCount = viewportData.endLineNumber - viewportData.startLineNumber + 1;
 
 		// This render strategy always uploads the whole viewport
@@ -451,15 +497,20 @@ export class ViewportRenderStrategy extends BaseRenderStrategy {
 		}
 		this._lastViewportLineCount = viewportLineCount;
 
+		consoleObservableLogger.debug(`update(viewportData=${viewportData},viewLineOptions=${viewLineOptions}): this._lastViewportLineCount → ${this._lastViewportLineCount}`);
 		this._activeDoubleBufferIndex = this._activeDoubleBufferIndex ? 0 : 1;
 
+		consoleObservableLogger.debug(`update(viewportData=${viewportData},viewLineOptions=${viewLineOptions}): this._activeDoubleBufferIndex → ${this._activeDoubleBufferIndex}`);
 		this._visibleObjectCount = visibleObjectCount;
 
+		consoleObservableLogger.debug(`update(viewportData=${viewportData},viewLineOptions=${viewLineOptions}): this._visibleObjectCount → ${this._visibleObjectCount}`);
 		return visibleObjectCount;
 	}
 
 	draw(pass: GPURenderPassEncoder, viewportData: ViewportData): void {
 		if (this._visibleObjectCount <= 0) {
+			consoleObservableLogger.debug(`>>> Entering draw(pass=${pass},viewportData=${viewportData})`);
+			consoleObservableLogger.debug(`<<< Exiting draw(pass=${pass},viewportData=${viewportData})`);
 			throw new BugIndicatingError('Attempt to draw 0 objects');
 		}
 		pass.draw(quadVertices.length / 2, this._visibleObjectCount);
@@ -467,17 +518,21 @@ export class ViewportRenderStrategy extends BaseRenderStrategy {
 }
 
 function parseCssFontWeight(value: string) {
+	consoleObservableLogger.debug(`>>> Entering parseCssFontWeight(value=${value})`);
 	switch (value) {
 		case 'lighter':
 		case 'normal': return 400;
 		case 'bolder':
 		case 'bold': return 700;
 	}
+	consoleObservableLogger.debug(`<<< Exiting parseCssFontWeight(value=${value})`);
 	return parseInt(value);
 }
 
 function parseCssOpacity(value: string): number {
 	if (value.endsWith('%')) {
+		consoleObservableLogger.debug(`>>> Entering parseCssOpacity(value=${value})`);
+		consoleObservableLogger.debug(`<<< Exiting parseCssOpacity(value=${value})`);
 		return parseFloat(value.substring(0, value.length - 1)) / 100;
 	}
 	if (value.match(/^\d+(?:\.\d*)/)) {

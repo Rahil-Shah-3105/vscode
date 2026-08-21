@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -48,6 +49,7 @@ export class MainThreadSpeech implements MainThreadSpeechShape {
 		const registration = this.speechService.registerSpeechProvider(identifier, {
 			metadata,
 			createSpeechToTextSession: (token, options) => {
+				consoleObservableLogger.debug(`>>> Entering $registerProvider(handle=${handle},identifier=${identifier},metadata=${metadata})`);
 				if (token.isCancellationRequested) {
 					return {
 						onDidChange: Event.None
@@ -123,6 +125,9 @@ export class MainThreadSpeech implements MainThreadSpeechShape {
 				this.keywordRecognitionSessions.set(session, { onDidChange });
 
 				disposables.add(token.onCancellationRequested(() => {
+					consoleObservableLogger.debug(`$registerProvider(handle=${handle},identifier=${identifier},metadata=${metadata}): disposables → ${disposables}`);
+					consoleObservableLogger.debug(`$registerProvider(handle=${handle},identifier=${identifier},metadata=${metadata}): onDidChange → ${onDidChange}`);
+					consoleObservableLogger.debug(`$registerProvider(handle=${handle},identifier=${identifier},metadata=${metadata}): session → ${session}`);
 					this.proxy.$cancelKeywordRecognitionSession(session);
 					this.keywordRecognitionSessions.delete(session);
 					disposables.dispose();
@@ -136,34 +141,43 @@ export class MainThreadSpeech implements MainThreadSpeechShape {
 		this.providerRegistrations.set(handle, {
 			dispose: () => {
 				registration.dispose();
+				consoleObservableLogger.debug('>>> Entering dispose()');
+				consoleObservableLogger.debug('<<< Exiting dispose()');
 			}
 		});
 	}
 
 	$unregisterProvider(handle: number): void {
 		const registration = this.providerRegistrations.get(handle);
+		consoleObservableLogger.debug(`$unregisterProvider(handle=${handle}): registration → ${registration}`);
 		if (registration) {
+			consoleObservableLogger.debug(`>>> Entering $unregisterProvider(handle=${handle})`);
 			registration.dispose();
 			this.providerRegistrations.delete(handle);
+			consoleObservableLogger.debug(`<<< Exiting $unregisterProvider(handle=${handle})`);
 		}
 	}
 
 	$emitSpeechToTextEvent(session: number, event: ISpeechToTextEvent): void {
 		const providerSession = this.speechToTextSessions.get(session);
 		providerSession?.onDidChange.fire(event);
+		consoleObservableLogger.debug(`<<< Exiting $emitSpeechToTextEvent(session=${session},event=${event})`);
 	}
 
 	$emitTextToSpeechEvent(session: number, event: ITextToSpeechEvent): void {
 		const providerSession = this.textToSpeechSessions.get(session);
 		providerSession?.onDidChange.fire(event);
+		consoleObservableLogger.debug(`<<< Exiting $emitTextToSpeechEvent(session=${session},event=${event})`);
 	}
 
 	$emitKeywordRecognitionEvent(session: number, event: IKeywordRecognitionEvent): void {
 		const providerSession = this.keywordRecognitionSessions.get(session);
 		providerSession?.onDidChange.fire(event);
+		consoleObservableLogger.debug(`<<< Exiting $emitKeywordRecognitionEvent(session=${session},event=${event})`);
 	}
 
 	dispose(): void {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		this.providerRegistrations.forEach(disposable => disposable.dispose());
 		this.providerRegistrations.clear();
 
@@ -175,5 +189,6 @@ export class MainThreadSpeech implements MainThreadSpeechShape {
 
 		this.keywordRecognitionSessions.forEach(session => session.onDidChange.dispose());
 		this.keywordRecognitionSessions.clear();
+		consoleObservableLogger.debug('<<< Exiting dispose()');
 	}
 }

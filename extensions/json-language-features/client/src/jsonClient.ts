@@ -1,3 +1,4 @@
+import logger from "./utils/logger.js";
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -181,12 +182,14 @@ export interface AsyncDisposable {
 
 export async function startClient(context: ExtensionContext, newLanguageClient: LanguageClientConstructor, runtime: Runtime): Promise<AsyncDisposable> {
 	const languageParticipants = getLanguageParticipants();
+	logger.debug(`startClient(context=${context},newLanguageClient=${newLanguageClient},runtime=${runtime}): languageParticipants → ${languageParticipants}`);
 	context.subscriptions.push(languageParticipants);
 
 	let client: Disposable | undefined = await startClientWithParticipants(context, languageParticipants, newLanguageClient, runtime);
 
 	let restartTrigger: Disposable | undefined;
 	languageParticipants.onDidChange(() => {
+		logger.debug(`>>> Entering startClient(context=${context},newLanguageClient=${newLanguageClient},runtime=${runtime})`);
 		if (restartTrigger) {
 			restartTrigger.dispose();
 		}
@@ -208,6 +211,8 @@ export async function startClient(context: ExtensionContext, newLanguageClient: 
 			await client?.dispose();
 		}
 	};
+	logger.debug(`>>> Entering startClientWithParticipants(_context=${_context},languageParticipants=${languageParticipants},newLanguageClient=${newLanguageClient},runtime=${runtime})`);
+	logger.debug(`<<< Exiting startClientWithParticipants(_context=${_context},languageParticipants=${languageParticipants},newLanguageClient=${newLanguageClient},runtime=${runtime})`);
 }
 
 async function startClientWithParticipants(_context: ExtensionContext, languageParticipants: LanguageParticipants, newLanguageClient: LanguageClientConstructor, runtime: Runtime): Promise<AsyncDisposable> {
@@ -221,25 +226,33 @@ async function startClientWithParticipants(_context: ExtensionContext, languageP
 	const documentSelector = languageParticipants.documentSelector;
 
 	const schemaResolutionErrorStatusBarItem = window.createStatusBarItem('status.json.resolveError', StatusBarAlignment.Right, 0);
+	logger.debug(`startClientWithParticipants(_context=${_context},languageParticipants=${languageParticipants},newLanguageClient=${newLanguageClient},runtime=${runtime}): schemaResolutionErrorStatusBarItem → ${schemaResolutionErrorStatusBarItem}`);
 	schemaResolutionErrorStatusBarItem.name = l10n.t('JSON: Schema Resolution Error');
 	schemaResolutionErrorStatusBarItem.text = '$(alert)';
 	toDispose.push(schemaResolutionErrorStatusBarItem);
 
 	const fileSchemaErrors = new Map<string, string>();
+	logger.debug(`startClientWithParticipants(_context=${_context},languageParticipants=${languageParticipants},newLanguageClient=${newLanguageClient},runtime=${runtime}): fileSchemaErrors → ${fileSchemaErrors}`);
 	let schemaDownloadEnabled = !!workspace.getConfiguration().get(SettingIds.enableSchemaDownload);
+	logger.debug(`startClientWithParticipants(_context=${_context},languageParticipants=${languageParticipants},newLanguageClient=${newLanguageClient},runtime=${runtime}): schemaDownloadEnabled → ${schemaDownloadEnabled}`);
 	let trustedDomains = workspace.getConfiguration().get<Record<string, boolean>>(SettingIds.trustedDomains, {});
+	logger.debug(`startClientWithParticipants(_context=${_context},languageParticipants=${languageParticipants},newLanguageClient=${newLanguageClient},runtime=${runtime}): trustedDomains → ${trustedDomains}`);
 
 	let isClientReady = false;
 
 	const documentSymbolsLimitStatusbarItem = createLimitStatusItem((limit: number) => createDocumentSymbolsLimitItem(documentSelector, SettingIds.maxItemsComputed, limit));
+	logger.debug(`startClientWithParticipants(_context=${_context},languageParticipants=${languageParticipants},newLanguageClient=${newLanguageClient},runtime=${runtime}): documentSymbolsLimitStatusbarItem → ${documentSymbolsLimitStatusbarItem}`);
 	toDispose.push(documentSymbolsLimitStatusbarItem);
 
 	const schemaLoadStatusItem = createSchemaLoadStatusItem((diagnostic: Diagnostic) => createSchemaLoadIssueItem(documentSelector, schemaDownloadEnabled, diagnostic));
+	logger.debug(`startClientWithParticipants(_context=${_context},languageParticipants=${languageParticipants},newLanguageClient=${newLanguageClient},runtime=${runtime}): schemaLoadStatusItem → ${schemaLoadStatusItem}`);
 	toDispose.push(schemaLoadStatusItem);
 
 	toDispose.push(commands.registerCommand(CommandIds.clearCacheCommandId, async () => {
+		logger.debug(`>>> Entering startClientWithParticipants(_context=${_context},languageParticipants=${languageParticipants},newLanguageClient=${newLanguageClient},runtime=${runtime})`);
 		if (isClientReady && runtime.schemaRequests.clearCache) {
 			const cachedSchemas = await runtime.schemaRequests.clearCache();
+			logger.debug(`startClientWithParticipants(_context=${_context},languageParticipants=${languageParticipants},newLanguageClient=${newLanguageClient},runtime=${runtime}): cachedSchemas → ${cachedSchemas}`);
 			await client.sendNotification(SchemaContentChangeNotification.type, cachedSchemas);
 		}
 		window.showInformationMessage(l10n.t('JSON schema cache cleared.'));
@@ -257,6 +270,7 @@ async function startClientWithParticipants(_context: ExtensionContext, languageP
 			if (textEditor) {
 				const documentOptions = textEditor.options;
 				const textEdits = await getSortTextEdits(textEditor.document, documentOptions.tabSize, documentOptions.insertSpaces);
+				logger.debug(`startClientWithParticipants(_context=${_context},languageParticipants=${languageParticipants},newLanguageClient=${newLanguageClient},runtime=${runtime}): textEdits → ${textEdits}`);
 				const success = await textEditor.edit(mutator => {
 					for (const edit of textEdits) {
 						mutator.replace(client.protocol2CodeConverter.asRange(edit.range), edit.newText);
@@ -265,6 +279,8 @@ async function startClientWithParticipants(_context: ExtensionContext, languageP
 				if (!success) {
 					window.showErrorMessage(l10n.t('Failed to sort the JSONC document, please consider opening an issue.'));
 				}
+				logger.debug(`>>> Entering getSortTextEdits(document=${document},tabSize=${tabSize},insertSpaces=${insertSpaces})`);
+				logger.debug(`<<< Exiting getSortTextEdits(document=${document},tabSize=${tabSize},insertSpaces=${insertSpaces})`);
 			}
 		}
 	}));
@@ -272,6 +288,8 @@ async function startClientWithParticipants(_context: ExtensionContext, languageP
 	function handleSchemaErrorDiagnostics(uri: Uri, diagnostics: Diagnostic[]): Diagnostic[] {
 		schemaLoadStatusItem.update(uri, diagnostics);
 		if (!schemaDownloadEnabled) {
+			logger.debug(`>>> Entering handleSchemaErrorDiagnostics(uri=${uri},diagnostics=${diagnostics})`);
+		logger.debug(`<<< Exiting handleSchemaErrorDiagnostics(uri=${uri},diagnostics=${diagnostics})`);
 			return diagnostics.filter(d => !isSchemaResolveError(d));
 		}
 		return diagnostics;
@@ -301,6 +319,7 @@ async function startClientWithParticipants(_context: ExtensionContext, languageP
 					const uri = uriOrDoc instanceof Uri ? uriOrDoc : uriOrDoc.uri;
 					diagnostics.items = handleSchemaErrorDiagnostics(uri, diagnostics.items);
 				}
+				logger.debug(`>>> Entering getSettings(forceRefresh=${forceRefresh})`);
 				return diagnostics;
 			},
 			handleDiagnostics: (uri: Uri, diagnostics: Diagnostic[], next: HandleDiagnosticsSignature) => {
@@ -310,17 +329,21 @@ async function startClientWithParticipants(_context: ExtensionContext, languageP
 			// testing the replace / insert mode
 			provideCompletionItem(document: TextDocument, position: Position, context: CompletionContext, token: CancellationToken, next: ProvideCompletionItemsSignature): ProviderResult<CompletionItem[] | CompletionList> {
 				function update(item: CompletionItem) {
+					logger.debug(`>>> Entering update(item=${item})`);
 					const range = item.range;
 					if (range instanceof Range && range.end.isAfter(position) && range.start.isBeforeOrEqual(position)) {
 						item.range = { inserting: new Range(range.start, position), replacing: range };
 					}
 					if (item.documentation instanceof MarkdownString) {
 						item.documentation = updateMarkdownString(item.documentation);
+					logger.debug(`<<< Exiting update(item=${item})`);
 					}
 
 				}
 				function updateProposals(r: CompletionItem[] | CompletionList | null | undefined): CompletionItem[] | CompletionList | null | undefined {
 					if (r) {
+						logger.debug(`>>> Entering updateProposals(r=${r})`);
+						logger.debug(`<<< Exiting updateProposals(r=${r})`);
 						(Array.isArray(r) ? r : r.items).forEach(update);
 					}
 					return r;
@@ -335,12 +358,15 @@ async function startClientWithParticipants(_context: ExtensionContext, languageP
 			provideHover(document: TextDocument, position: Position, token: CancellationToken, next: ProvideHoverSignature) {
 				function updateHover(r: Hover | null | undefined): Hover | null | undefined {
 					if (r && Array.isArray(r.contents)) {
+						logger.debug(`>>> Entering updateHover(r=${r})`);
+						logger.debug(`<<< Exiting updateHover(r=${r})`);
 						r.contents = r.contents.map(h => h instanceof MarkdownString ? updateMarkdownString(h) : h);
 					}
 					return r;
 				}
 				const r = next(document, position, token);
 				if (isThenable<Hover | null | undefined>(r)) {
+					logger.debug(`>>> Entering updateMarkdownString(h=${h})`);
 					return r.then(updateHover);
 				}
 				return updateHover(r);
@@ -362,13 +388,19 @@ async function startClientWithParticipants(_context: ExtensionContext, languageP
 			provideDocumentSymbols(document: TextDocument, token: CancellationToken, next: ProvideDocumentSymbolsSignature) {
 				type T = SymbolInformation[] | DocumentSymbol[];
 				function countDocumentSymbols(symbols: DocumentSymbol[]): number {
+					logger.debug(`>>> Entering countDocumentSymbols(symbols=${symbols})`);
+					logger.debug(`<<< Exiting countDocumentSymbols(symbols=${symbols})`);
 					return symbols.reduce((previousValue, s) => previousValue + 1 + countDocumentSymbols(s.children), 0);
 				}
 				function isDocumentSymbol(r: T): r is DocumentSymbol[] {
+					logger.debug(`>>> Entering isDocumentSymbol(r=${r})`);
+					logger.debug(`<<< Exiting isDocumentSymbol(r=${r})`);
 					return r[0] instanceof DocumentSymbol;
 				}
 				function checkLimit(r: T | null | undefined): T | null | undefined {
 					if (Array.isArray(r) && (isDocumentSymbol(r) ? countDocumentSymbols(r) : r.length) > resultLimit) {
+						logger.debug(`>>> Entering checkLimit(r=${r})`);
+						logger.debug(`<<< Exiting checkLimit(r=${r})`);
 						documentSymbolsLimitStatusbarItem.update(document, resultLimit);
 					} else {
 						documentSymbolsLimitStatusbarItem.update(document, false);
@@ -420,6 +452,7 @@ async function startClientWithParticipants(_context: ExtensionContext, languageP
 				throw new ResponseError(SchemaRequestServiceErrors.UntrustedWorkspaceError, l10n.t('Downloading schemas is disabled in untrusted workspaces'));
 			}
 			if (!await isTrusted(uri)) {
+				logger.debug(`>>> Entering isTrusted(uri=${uri})`);
 				throw new ResponseError(SchemaRequestServiceErrors.UntrustedSchemaError, l10n.t('Location {0} is untrusted', uriString));
 			}
 			if (runtime.telemetry && uri.authority === 'schema.management.azure.com') {
@@ -447,8 +480,10 @@ async function startClientWithParticipants(_context: ExtensionContext, languageP
 	isClientReady = true;
 
 	const handleContentChange = (uriString: string) => {
+		logger.debug(`>>> Entering handleContentChange(uriString=${uriString})`);
 		if (schemaDocuments[uriString]) {
 			client.sendNotification(SchemaContentChangeNotification.type, uriString);
+		logger.debug(`<<< Exiting handleContentChange(uriString=${uriString})`);
 			return true;
 		}
 		return false;
@@ -458,6 +493,7 @@ async function startClientWithParticipants(_context: ExtensionContext, languageP
 			delete schemaDocuments[uriString];
 		}
 		fileSchemaErrors.delete(uriString);
+		logger.debug(`<<< Exiting handleContentClosed(uriString=${uriString})`);
 	};
 
 	const watchers: Map<string, Disposable> = new Map();
@@ -469,8 +505,10 @@ async function startClientWithParticipants(_context: ExtensionContext, languageP
 
 
 	const ensureFilesystemWatcherInstalled = (uri: Uri) => {
+	logger.debug(`>>> Entering ensureFilesystemWatcherInstalled(uri=${uri})`);
 
 		const uriString = uri.toString();
+		logger.debug(`ensureFilesystemWatcherInstalled(uri=${uri}): uriString → ${uriString}`);
 		if (!watchers.has(uriString)) {
 			try {
 				const watcher = workspace.createFileSystemWatcher(new RelativePattern(uri, '*'));
@@ -479,7 +517,9 @@ async function startClientWithParticipants(_context: ExtensionContext, languageP
 					client.sendNotification(SchemaContentChangeNotification.type, uriString);
 				};
 				const createListener = watcher.onDidCreate(handleChange);
+				logger.debug(`ensureFilesystemWatcherInstalled(uri=${uri}): createListener → ${createListener}`);
 				const changeListener = watcher.onDidChange(handleChange);
+				logger.debug(`ensureFilesystemWatcherInstalled(uri=${uri}): changeListener → ${changeListener}`);
 				const deleteListener = watcher.onDidDelete(() => {
 					const watcher = watchers.get(uriString);
 					if (watcher) {
@@ -488,8 +528,11 @@ async function startClientWithParticipants(_context: ExtensionContext, languageP
 					}
 				});
 				watchers.set(uriString, Disposable.from(watcher, createListener, changeListener, deleteListener));
+				logger.debug(`ensureFilesystemWatcherInstalled(uri=${uri}): deleteListener → ${deleteListener}`);
 			} catch {
+				logger.error(`Exception in ensureFilesystemWatcherInstalled(uri=${uri}): (no error binding)`);
 				runtime.logOutputChannel.info('Problem installing a file system watcher for ' + uriString);
+				logger.debug(`<<< Exiting ensureFilesystemWatcherInstalled(uri=${uri})`);
 			}
 		}
 	};
@@ -547,6 +590,7 @@ async function startClientWithParticipants(_context: ExtensionContext, languageP
 	let schemaAssociationRefreshGeneration = 0;
 	let schemaAssociationRefreshTrigger: Disposable | undefined;
 	const refreshSchemaAssociations = () => {
+		logger.debug('>>> Entering refreshSchemaAssociations()');
 		const generation = ++schemaAssociationRefreshGeneration;
 		schemaAssociationRefreshTrigger?.dispose();
 		schemaAssociationRefreshTrigger = runtime.timer.setTimeout(async () => {
@@ -554,8 +598,10 @@ async function startClientWithParticipants(_context: ExtensionContext, languageP
 			const associations = await getSchemaAssociations(true);
 			if (generation === schemaAssociationRefreshGeneration) {
 				client.sendNotification(SchemaAssociationNotification.type, associations);
+				logger.debug(`>>> Entering getSchemaAssociations(forceRefresh=${forceRefresh})`);
 			}
 		}, 500);
+		logger.debug('<<< Exiting refreshSchemaAssociations()');
 	};
 	toDispose.push(new Disposable(() => {
 		schemaAssociationRefreshGeneration++;
@@ -564,8 +610,10 @@ async function startClientWithParticipants(_context: ExtensionContext, languageP
 
 	const registryWatchers = new Map<string, Disposable>();
 	const updateRegistryWatchers = () => {
+		logger.debug('>>> Entering updateRegistryWatchers()');
 		const registryUris = new Set(getSchemaRegistryUris().map(uri => uri.toString()));
 		for (const [uri, watcher] of registryWatchers) {
+			logger.debug(`updateRegistryWatchers(): registryUris → ${registryUris}`);
 			if (!registryUris.has(uri)) {
 				watcher.dispose();
 				registryWatchers.delete(uri);
@@ -574,10 +622,14 @@ async function startClientWithParticipants(_context: ExtensionContext, languageP
 		for (const uri of registryUris) {
 			if (!registryWatchers.has(uri)) {
 				const registryUri = Uri.parse(uri);
+				logger.debug(`updateRegistryWatchers(): registryUri → ${registryUri}`);
 				const fileName = registryUri.path.substring(registryUri.path.lastIndexOf('/') + 1);
+				logger.debug(`updateRegistryWatchers(): fileName → ${fileName}`);
 				const parentUri = registryUri.with({ path: registryUri.path.substring(0, registryUri.path.length - fileName.length), query: undefined, fragment: undefined });
+				logger.debug(`updateRegistryWatchers(): parentUri → ${parentUri}`);
 				const watcher = workspace.createFileSystemWatcher(new RelativePattern(parentUri, fileName));
 				registryWatchers.set(uri, Disposable.from(watcher, watcher.onDidCreate(refreshSchemaAssociations), watcher.onDidChange(refreshSchemaAssociations), watcher.onDidDelete(refreshSchemaAssociations)));
+				logger.debug(`updateRegistryWatchers(): watcher → ${watcher}`);
 			}
 		}
 	};
@@ -611,14 +663,17 @@ async function startClientWithParticipants(_context: ExtensionContext, languageP
 	toDispose.push(createLanguageStatusItem(documentSelector, (uri: string) => client.sendRequest(LanguageStatusRequest.type, uri)));
 
 	function updateFormatterRegistration() {
+		logger.debug('>>> Entering updateFormatterRegistration()');
 		const formatEnabled = workspace.getConfiguration().get(SettingIds.enableFormatter);
 		if (!formatEnabled && rangeFormatting) {
+			logger.debug(`updateFormatterRegistration(): formatEnabled → ${formatEnabled}`);
 			rangeFormatting.dispose();
 			rangeFormatting = undefined;
 		} else if (formatEnabled && !rangeFormatting) {
 			rangeFormatting = languages.registerDocumentRangeFormattingEditProvider(documentSelector, {
 				provideDocumentRangeFormattingEdits(document: TextDocument, range: Range, options: FormattingOptions, token: CancellationToken): ProviderResult<TextEdit[]> {
 					const filesConfig = workspace.getConfiguration('files', document);
+					logger.debug(`updateFormatterRegistration(): rangeFormatting → ${rangeFormatting}`);
 					const fileFormattingOptions = {
 						trimTrailingWhitespace: filesConfig.get<boolean>('trimTrailingWhitespace'),
 						trimFinalNewlines: filesConfig.get<boolean>('trimFinalNewlines'),
@@ -630,6 +685,7 @@ async function startClientWithParticipants(_context: ExtensionContext, languageP
 						options: client.code2ProtocolConverter.asFormattingOptions(options, fileFormattingOptions)
 					};
 
+					logger.debug(`updateFormatterRegistration(): filesConfig → ${filesConfig}`);
 					return client.sendRequest(DocumentRangeFormattingRequest.type, params, token).then(
 						client.protocol2CodeConverter.asTextEdits,
 						(error) => {
@@ -640,20 +696,24 @@ async function startClientWithParticipants(_context: ExtensionContext, languageP
 				}
 			});
 		}
+		logger.debug('<<< Exiting updateFormatterRegistration()');
 	}
 
 	async function triggerValidation() {
+		logger.debug('>>> Entering triggerValidation()');
 		const activeTextEditor = window.activeTextEditor;
 		if (activeTextEditor && languageParticipants.hasLanguage(activeTextEditor.document.languageId)) {
 			schemaResolutionErrorStatusBarItem.text = '$(watch)';
 			schemaResolutionErrorStatusBarItem.tooltip = l10n.t('Validating...');
 			const activeDocUri = activeTextEditor.document.uri.toString();
 			await client.sendRequest(ForceValidateRequest.type, activeDocUri);
+			logger.debug(`triggerValidation(): activeDocUri → ${activeDocUri}`);
 		}
 	}
 
 	async function getSortTextEdits(document: TextDocument, tabSize: string | number = 4, insertSpaces: string | boolean = true): Promise<TextEdit[]> {
 		const filesConfig = workspace.getConfiguration('files', document);
+		logger.debug(`getSortTextEdits(document=${document},tabSize=${tabSize},insertSpaces=${insertSpaces}): filesConfig → ${filesConfig}`);
 		const options: SortOptions = {
 			tabSize: Number(tabSize),
 			insertSpaces: Boolean(insertSpaces),
@@ -666,8 +726,10 @@ async function startClientWithParticipants(_context: ExtensionContext, languageP
 			options
 		};
 		const edits = await client.sendRequest(DocumentSortingRequest.type, params);
+		logger.debug(`getSortTextEdits(document=${document},tabSize=${tabSize},insertSpaces=${insertSpaces}): edits → ${edits}`);
 		// Here we convert the JSON objects to real TextEdit objects
 		return edits.map((edit) => {
+		logger.debug(`>>> Entering getSortTextEdits(document=${document},tabSize=${tabSize},insertSpaces=${insertSpaces})`);
 			return new TextEdit(
 				new Range(edit.range.start.line, edit.range.start.character, edit.range.end.line, edit.range.end.character),
 				edit.newText
@@ -684,16 +746,20 @@ async function startClientWithParticipants(_context: ExtensionContext, languageP
 
 	async function getSchemaAssociations(forceRefresh: boolean): Promise<ISchemaAssociation[]> {
 		if (!schemaAssociationsCache || forceRefresh) {
+			logger.debug(`>>> Entering getSchemaAssociations(forceRefresh=${forceRefresh})`);
 			schemaAssociationsCache = computeSchemaAssociations();
 		}
+		logger.debug(`getSchemaAssociations(forceRefresh=${forceRefresh}): schemaAssociationsCache → ${schemaAssociationsCache}`);
 		return schemaAssociationsCache;
 	}
 
 	async function isTrusted(uri: Uri): Promise<boolean> {
 		if (uri.scheme !== 'http' && uri.scheme !== 'https') {
+			logger.debug(`>>> Entering isTrusted(uri=${uri})`);
 			return true;
 		}
 		const uriString = uri.toString(true);
+		logger.debug(`isTrusted(uri=${uri}): uriString → ${uriString}`);
 
 		// Check against trustedDomains setting
 		if (matchesUrlPattern(uri, trustedDomains)) {
@@ -701,6 +767,7 @@ async function startClientWithParticipants(_context: ExtensionContext, languageP
 		}
 
 		const knownAssociations = await getSchemaAssociations(false);
+		logger.debug(`isTrusted(uri=${uri}): knownAssociations → ${knownAssociations}`);
 		for (const association of knownAssociations) {
 			if (association.uri === uriString) {
 				return true;
@@ -715,6 +782,7 @@ async function startClientWithParticipants(_context: ExtensionContext, languageP
 				}
 			}
 		}
+		logger.debug(`isTrusted(uri=${uri}): settingsCache → ${settingsCache}`);
 		return false;
 	}
 
@@ -726,12 +794,18 @@ async function startClientWithParticipants(_context: ExtensionContext, languageP
 		}
 
 		const normalizeTrustedDomains = (domains: Record<string, boolean>): Record<string, boolean> => {
+			logger.debug(`>>> Entering configureTrustedDomains(schemaUri=${schemaUri})`);
+			logger.debug(`>>> Entering normalizeTrustedDomains(domains=${domains})`);
+			logger.error(`Exception in configureTrustedDomains(schemaUri=${schemaUri}): ${(e as Error).message}`, e);
+			logger.debug(`<<< Exiting configureTrustedDomains(schemaUri=${schemaUri})`);
 			return Object.fromEntries(Object.entries(domains).sort(([a], [b]) => a.localeCompare(b)));
 		};
 
 		const updateTrustedDomains = async (updateDomain: string): Promise<void> => {
+			logger.debug(`>>> Entering updateTrustedDomains(updateDomain=${updateDomain})`);
 			const config = workspace.getConfiguration();
 			const currentDomains = config.get<Record<string, boolean>>(SettingIds.trustedDomains, {});
+			logger.debug(`updateTrustedDomains(updateDomain=${updateDomain}): config → ${config}`);
 			if (currentDomains[updateDomain] === true) {
 				return;
 			}
@@ -740,12 +814,14 @@ async function startClientWithParticipants(_context: ExtensionContext, languageP
 				[updateDomain]: true
 			});
 			await config.update(SettingIds.trustedDomains, nextDomains, true);
+			logger.debug(`updateTrustedDomains(updateDomain=${updateDomain}): currentDomains → ${currentDomains}`);
 		};
 
 		const items: QuickPickItemWithAction[] = [];
 
 		try {
 			const uri = Uri.parse(schemaUri);
+			logger.debug(`configureTrustedDomains(schemaUri=${schemaUri}): uri → ${uri}`);
 			const domain = `${uri.scheme}://${uri.authority}`;
 
 			// Add "Trust domain" option
@@ -801,17 +877,25 @@ async function startClientWithParticipants(_context: ExtensionContext, languageP
 }
 
 async function computeSchemaAssociations(): Promise<ISchemaAssociation[]> {
+	logger.debug('>>> Entering computeSchemaAssociations()');
 	const extensionAssociations = getSchemaExtensionAssociations();
+	logger.debug(`computeSchemaAssociations(): extensionAssociations → ${extensionAssociations}`);
 	return extensionAssociations.concat(await getSchemaRegistryAssociations());
 }
 
 function resolveExtensionResource(extensionUri: Uri, resource: string): Uri {
+	logger.debug(`>>> Entering resolveExtensionResource(extensionUri=${extensionUri},resource=${resource})`);
+	logger.debug(`<<< Exiting resolveExtensionResource(extensionUri=${extensionUri},resource=${resource})`);
+	logger.debug('>>> Entering getSchemaRegistryAssociations()');
+	logger.error('Exception in getSchemaRegistryAssociations()');
+	logger.debug('<<< Exiting getSchemaRegistryAssociations()');
 	return resource.startsWith('./') ? Uri.joinPath(extensionUri, resource) : Uri.parse(resource);
 }
 
 function getSchemaExtensionAssociations(): ISchemaAssociation[] {
 	const associations: ISchemaAssociation[] = [];
 	extensions.allAcrossExtensionHosts.forEach(extension => {
+		logger.debug('>>> Entering getSchemaExtensionAssociations()');
 		const packageJSON = extension.packageJSON;
 		if (packageJSON && packageJSON.contributes && packageJSON.contributes.jsonValidation) {
 			const jsonValidation = packageJSON.contributes.jsonValidation;
@@ -840,6 +924,7 @@ function getSchemaExtensionAssociations(): ISchemaAssociation[] {
 					}
 				});
 			}
+		logger.debug('<<< Exiting getSchemaExtensionAssociations()');
 		}
 	});
 	return associations;
@@ -848,6 +933,7 @@ function getSchemaExtensionAssociations(): ISchemaAssociation[] {
 function getSchemaRegistryUris(): Uri[] {
 	const result: Uri[] = [];
 	for (const extension of extensions.allAcrossExtensionHosts) {
+		logger.debug('>>> Entering getSchemaRegistryUris()');
 		const registrys = extension.packageJSON?.contributes?.jsonValidationRegistry;
 		if (Array.isArray(registrys)) {
 			for (const registry of registrys) {
@@ -855,6 +941,7 @@ function getSchemaRegistryUris(): Uri[] {
 					result.push(resolveExtensionResource(extension.extensionUri, registry.url));
 				}
 			}
+		logger.debug('<<< Exiting getSchemaRegistryUris()');
 		}
 	}
 	return result;
@@ -863,10 +950,14 @@ function getSchemaRegistryUris(): Uri[] {
 async function getSchemaRegistryAssociations(): Promise<ISchemaAssociation[]> {
 	const result: ISchemaAssociation[] = [];
 	for (const registryUri of getSchemaRegistryUris()) {
+		logger.debug('>>> Entering getSchemaRegistryAssociations()');
 		try {
 			const data = await workspace.fs.readFile(registryUri);
+			logger.debug(`getSchemaRegistryAssociations(): data → ${data}`);
 			const rawStr = new TextDecoder().decode(data);
+			logger.debug(`getSchemaRegistryAssociations(): rawStr → ${rawStr}`);
 			const registry = <{ schemas?: { url?: string; fileMatch?: string[] }[] }>JSON.parse(rawStr);
+			logger.debug(`getSchemaRegistryAssociations(): registry → ${registry}`);
 			if (Array.isArray(registry.schemas)) {
 				for (const schema of registry.schemas) {
 					if (typeof schema.url === 'string' && Array.isArray(schema.fileMatch) && schema.fileMatch.every(fileMatch => typeof fileMatch === 'string')) {
@@ -878,6 +969,7 @@ async function getSchemaRegistryAssociations(): Promise<ISchemaAssociation[]> {
 				}
 			}
 		} catch {
+			logger.error('Exception in getSchemaRegistryAssociations()');
 			// Ignore unavailable or invalid registry.
 		}
 	}
@@ -888,13 +980,17 @@ async function getSchemaRegistryAssociations(): Promise<ISchemaAssociation[]> {
 
 function computeSettings(): Settings {
 	const configuration = workspace.getConfiguration();
+	logger.debug(`computeSettings(): configuration → ${configuration}`);
 	const httpSettings = workspace.getConfiguration('http');
+	logger.debug(`computeSettings(): httpSettings → ${httpSettings}`);
 
 	const normalizeLimit = (settingValue: any) => Math.trunc(Math.max(0, Number(settingValue))) || 5000;
 
 	resultLimit = normalizeLimit(workspace.getConfiguration().get(SettingIds.maxItemsComputed));
 	const editorJSONSettings = workspace.getConfiguration(SettingIds.editorSection, { languageId: 'json' });
 	const editorJSONCSettings = workspace.getConfiguration(SettingIds.editorSection, { languageId: 'jsonc' });
+	logger.debug(`computeSettings(): editorJSONSettings → ${editorJSONSettings}`);
+	logger.debug(`computeSettings(): editorJSONCSettings → ${editorJSONCSettings}`);
 
 	jsonFoldingLimit = normalizeLimit(editorJSONSettings.get(SettingIds.foldingMaximumRegions));
 	jsoncFoldingLimit = normalizeLimit(editorJSONCSettings.get(SettingIds.foldingMaximumRegions));
@@ -927,12 +1023,16 @@ function computeSettings(): Settings {
 	 * settingsLocation against which path relative schema URLs are resolved
 	 */
 	const collectSchemaSettings = (schemaSettings: JSONSchemaSettings[] | undefined, folderUri: string | undefined, settingsLocation: Uri | undefined) => {
+		logger.debug('>>> Entering computeSettings()');
 		if (schemaSettings) {
+			logger.debug(`>>> Entering collectSchemaSettings(schemaSettings=${schemaSettings},folderUri=${folderUri},settingsLocation=${settingsLocation})`);
 			for (const setting of schemaSettings) {
 				const url = getSchemaId(setting, settingsLocation);
+				logger.debug(`collectSchemaSettings(schemaSettings=${schemaSettings},folderUri=${folderUri},settingsLocation=${settingsLocation}): url → ${url}`);
 				if (url) {
 					const schemaSetting: JSONSchemaSettings = { url, fileMatch: setting.fileMatch, folderUri, schema: setting.schema };
 					schemas.push(schemaSetting);
+					logger.debug(`<<< Exiting collectSchemaSettings(schemaSettings=${schemaSettings},folderUri=${folderUri},settingsLocation=${settingsLocation})`);
 				}
 			}
 		}
@@ -947,12 +1047,14 @@ function computeSettings(): Settings {
 		if (workspace.workspaceFile) {
 			if (schemaConfigInfo.workspaceValue) {
 				const settingsLocation = Uri.joinPath(workspace.workspaceFile, '..');
+				logger.debug(`computeSettings(): settingsLocation → ${settingsLocation}`);
 				// settings in the workspace configuration file apply to all files (also external files)
 				collectSchemaSettings(schemaConfigInfo.workspaceValue, undefined, settingsLocation);
 			}
 			for (const folder of folders) {
 				const folderUri = folder.uri;
 				const folderSchemaConfigInfo = workspace.getConfiguration('json', folderUri).inspect<JSONSchemaSettings[]>('schemas');
+				logger.debug(`computeSettings(): folderSchemaConfigInfo → ${folderSchemaConfigInfo}`);
 				collectSchemaSettings(folderSchemaConfigInfo?.workspaceFolderValue, folderUri.toString(false), folderUri);
 			}
 		} else {
@@ -962,12 +1064,14 @@ function computeSettings(): Settings {
 			}
 		}
 	}
+	logger.debug(`computeSettings(): schemaConfigInfo → ${schemaConfigInfo}`);
 	return settings;
 }
 
 function getSchemaId(schema: JSONSchemaSettings, settingsLocation?: Uri): string | undefined {
 	let url = schema.url;
 	if (!url) {
+		logger.debug(`>>> Entering getSchemaId(schema=${schema},settingsLocation=${settingsLocation})`);
 		if (schema.schema) {
 			url = schema.schema.id || `vscode://schemas/custom/${encodeURIComponent(hash(schema.schema).toString(16))}`;
 		}
@@ -982,8 +1086,11 @@ function isThenable<T>(obj: unknown): obj is Thenable<T> {
 }
 
 function updateMarkdownString(h: MarkdownString): MarkdownString {
+	logger.debug(`>>> Entering updateMarkdownString(h=${h})`);
 	const n = new MarkdownString(h.value, true);
+	logger.debug(`updateMarkdownString(h=${h}): n → ${n}`);
 	n.isTrusted = h.isTrusted;
+	logger.debug(`updateMarkdownString(h=${h}): n.isTrusted → ${n.isTrusted}`);
 	return n;
 }
 
@@ -994,6 +1101,8 @@ export namespace ErrorCodes {
 }
 
 export function isSchemaResolveError(d: Diagnostic) {
+	logger.debug(`>>> Entering isSchemaResolveError(d=${d})`);
+	logger.debug(`<<< Exiting isSchemaResolveError(d=${d})`);
 	return typeof d.code === 'number' && d.code >= ErrorCodes.SchemaResolveError;
 }
 

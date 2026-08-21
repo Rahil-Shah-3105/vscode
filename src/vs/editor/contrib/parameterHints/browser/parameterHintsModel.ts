@@ -13,6 +13,7 @@ import { CharacterSet } from '../../../common/core/characterClassifier.js';
 import { ICursorSelectionChangedEvent } from '../../../common/cursorEvents.js';
 import { LanguageFeatureRegistry } from '../../../common/languageFeatureRegistry.js';
 import * as languages from '../../../common/languages.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { provideSignatureHelp } from './provideSignatureHelp.js';
 
 export interface TriggerContext {
@@ -74,9 +75,12 @@ export class ParameterHintsModel extends Disposable {
 		delay: number = ParameterHintsModel.DEFAULT_DELAY
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(editor=${editor},providers=${providers},delay=${delay})`);
 
 		this.editor = editor;
 		this.providers = providers;
+		consoleObservableLogger.debug(`constructor(editor=${editor},providers=${providers},delay=${delay}): this.editor → ${this.editor}`);
+		consoleObservableLogger.debug(`constructor(editor=${editor},providers=${providers},delay=${delay}): this.providers → ${this.providers}`);
 
 		this.throttledDelayer = this._register(new Delayer(delay));
 
@@ -91,29 +95,39 @@ export class ParameterHintsModel extends Disposable {
 
 		this.onEditorConfigurationChange();
 		this.onModelChanged();
+		consoleObservableLogger.debug(`<<< Exiting constructor(editor=${editor},providers=${providers},delay=${delay})`);
 	}
 
 	private get state() { return this._state; }
 	private set state(value: ParameterHintState.State) {
+		consoleObservableLogger.debug(`>>> Entering state(value=${value})`);
 		if (this._state.type === ParameterHintState.Type.Pending) {
 			this._state.request.cancel();
 		}
 		this._state = value;
+		consoleObservableLogger.debug(`state(value=${value}): this._state → ${this._state}`);
 	}
 
 	cancel(silent: boolean = false): void {
 		this.state = ParameterHintState.Default;
 
+		consoleObservableLogger.debug(`cancel(silent=${silent}): this.state → ${this.state}`);
 		this.throttledDelayer.cancel();
 
 		if (!silent) {
+			consoleObservableLogger.debug(`>>> Entering cancel(silent=${silent})`);
 			this._onChangedHints.fire(undefined);
+			consoleObservableLogger.debug(`<<< Exiting cancel(silent=${silent})`);
 		}
 	}
 
 	trigger(context: TriggerContext, delay?: number): void {
 		const model = this.editor.getModel();
+		consoleObservableLogger.debug(`trigger(context=${context},delay=${delay}): model → ${model}`);
 		if (!model || !this.providers.has(model)) {
+			consoleObservableLogger.debug(`>>> Entering trigger(context=${context},delay=${delay})`);
+			consoleObservableLogger.error(`Exception in trigger(context=${context},delay=${delay}): ${(onUnexpectedError as Error).message}`, onUnexpectedError);
+			consoleObservableLogger.debug(`<<< Exiting trigger(context=${context},delay=${delay})`);
 			return;
 		}
 
@@ -128,13 +142,17 @@ export class ParameterHintsModel extends Disposable {
 
 	public next(): void {
 		if (this.state.type !== ParameterHintState.Type.Active) {
+			consoleObservableLogger.debug('>>> Entering next()');
+			consoleObservableLogger.debug('<<< Exiting next()');
 			return;
 		}
 
 		const length = this.state.hints.signatures.length;
 		const activeSignature = this.state.hints.activeSignature;
 		const last = (activeSignature % length) === (length - 1);
+		consoleObservableLogger.debug(`next(): last → ${last}`);
 		const cycle = this.editor.getOption(EditorOption.parameterHints).cycle;
+		consoleObservableLogger.debug(`next(): cycle → ${cycle}`);
 
 		// If there is only one signature, or we're on last signature of list
 		if ((length < 2 || last) && !cycle) {
@@ -147,6 +165,8 @@ export class ParameterHintsModel extends Disposable {
 
 	public previous(): void {
 		if (this.state.type !== ParameterHintState.Type.Active) {
+			consoleObservableLogger.debug('>>> Entering previous()');
+			consoleObservableLogger.debug('<<< Exiting previous()');
 			return;
 		}
 
@@ -154,6 +174,7 @@ export class ParameterHintsModel extends Disposable {
 		const activeSignature = this.state.hints.activeSignature;
 		const first = activeSignature === 0;
 		const cycle = this.editor.getOption(EditorOption.parameterHints).cycle;
+		consoleObservableLogger.debug(`previous(): cycle → ${cycle}`);
 
 		// If there is only one signature, or we're on first signature of list
 		if ((length < 2 || first) && !cycle) {
@@ -179,12 +200,16 @@ export class ParameterHintsModel extends Disposable {
 		this.cancel(true);
 
 		if (this._pendingTriggers.length === 0) {
+			consoleObservableLogger.debug(`>>> Entering doTrigger(triggerId=${triggerId})`);
+			consoleObservableLogger.error(`Exception in doTrigger(triggerId=${triggerId}): ${(error as Error).message}`, error);
+			consoleObservableLogger.debug(`<<< Exiting doTrigger(triggerId=${triggerId})`);
 			return false;
 		}
 
 		const context: TriggerContext = this._pendingTriggers.reduce(mergeTriggerContexts);
 		this._pendingTriggers = [];
 
+		consoleObservableLogger.debug(`doTrigger(triggerId=${triggerId}): this._pendingTriggers → ${this._pendingTriggers}`);
 		const triggerContext = {
 			triggerKind: context.triggerKind,
 			triggerCharacter: context.triggerCharacter,
@@ -197,14 +222,17 @@ export class ParameterHintsModel extends Disposable {
 		}
 
 		const model = this.editor.getModel();
+		consoleObservableLogger.debug(`doTrigger(triggerId=${triggerId}): model → ${model}`);
 		const position = this.editor.getPosition();
 
 		this.state = new ParameterHintState.Pending(
 			createCancelablePromise(token => provideSignatureHelp(this.providers, model, position, triggerContext, token)),
 			activeSignatureHelp);
 
+		consoleObservableLogger.debug(`doTrigger(triggerId=${triggerId}): position → ${position}`);
 		try {
 			const result = await this.state.request;
+			consoleObservableLogger.debug(`doTrigger(triggerId=${triggerId}): result → ${result}`);
 
 			// Check that we are still resolving the correct signature help
 			if (triggerId !== this.triggerId) {
@@ -227,6 +255,7 @@ export class ParameterHintsModel extends Disposable {
 		} catch (error) {
 			if (triggerId === this.triggerId) {
 				this.state = ParameterHintState.Default;
+				consoleObservableLogger.debug(`doTrigger(triggerId=${triggerId}): this.state → ${this.state}`);
 			}
 			onUnexpectedError(error);
 			return false;
@@ -238,6 +267,7 @@ export class ParameterHintsModel extends Disposable {
 			case ParameterHintState.Type.Active: return this.state.hints;
 			case ParameterHintState.Type.Pending: return this.state.previouslyActiveHints;
 			default: return undefined;
+			consoleObservableLogger.debug('<<< Exiting getLastActiveHints()');
 		}
 	}
 
@@ -254,6 +284,8 @@ export class ParameterHintsModel extends Disposable {
 		this.retriggerChars.clear();
 
 		const model = this.editor.getModel();
+		consoleObservableLogger.debug(`onModelChanged(): model → ${model}`);
+		consoleObservableLogger.debug('>>> Entering onModelChanged()');
 		if (!model) {
 			return;
 		}
@@ -262,6 +294,7 @@ export class ParameterHintsModel extends Disposable {
 			for (const ch of support.signatureHelpTriggerCharacters || []) {
 				if (ch.length) {
 					const charCode = ch.charCodeAt(0);
+					consoleObservableLogger.debug(`onModelChanged(): charCode → ${charCode}`);
 					this.triggerChars.add(charCode);
 
 					// All trigger characters are also considered retrigger characters
@@ -275,15 +308,18 @@ export class ParameterHintsModel extends Disposable {
 				}
 			}
 		}
+		consoleObservableLogger.debug('<<< Exiting onModelChanged()');
 	}
 
 	private onDidType(text: string) {
+		consoleObservableLogger.debug(`>>> Entering onDidType(text=${text})`);
 		if (!this.triggerOnType) {
 			return;
 		}
 
 		const lastCharIndex = text.length - 1;
 		const triggerCharCode = text.charCodeAt(lastCharIndex);
+		consoleObservableLogger.debug(`onDidType(text=${text}): triggerCharCode → ${triggerCharCode}`);
 
 		if (this.triggerChars.has(triggerCharCode) || this.isTriggered && this.retriggerChars.has(triggerCharCode)) {
 			this.trigger({
@@ -291,10 +327,13 @@ export class ParameterHintsModel extends Disposable {
 				triggerCharacter: text.charAt(lastCharIndex),
 			});
 		}
+		consoleObservableLogger.debug(`<<< Exiting onDidType(text=${text})`);
 	}
 
 	private onCursorChange(e: ICursorSelectionChangedEvent): void {
 		if (e.source === 'mouse') {
+			consoleObservableLogger.debug(`>>> Entering onCursorChange(e=${e})`);
+			consoleObservableLogger.debug(`<<< Exiting onCursorChange(e=${e})`);
 			this.cancel();
 		} else if (this.isTriggered) {
 			this.trigger({ triggerKind: languages.SignatureHelpTriggerKind.ContentChange });
@@ -303,7 +342,9 @@ export class ParameterHintsModel extends Disposable {
 
 	private onModelContentChange(): void {
 		if (this.isTriggered) {
+			consoleObservableLogger.debug('>>> Entering onModelContentChange()');
 			this.trigger({ triggerKind: languages.SignatureHelpTriggerKind.ContentChange });
+			consoleObservableLogger.debug('<<< Exiting onModelContentChange()');
 		}
 	}
 
@@ -311,17 +352,22 @@ export class ParameterHintsModel extends Disposable {
 		this.triggerOnType = this.editor.getOption(EditorOption.parameterHints).enabled;
 
 		if (!this.triggerOnType) {
+			consoleObservableLogger.debug('>>> Entering onEditorConfigurationChange()');
 			this.cancel();
+			consoleObservableLogger.debug('<<< Exiting onEditorConfigurationChange()');
 		}
 	}
 
 	override dispose(): void {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		this.cancel(true);
 		super.dispose();
+		consoleObservableLogger.debug('<<< Exiting dispose()');
 	}
 }
 
 function mergeTriggerContexts(previous: TriggerContext, current: TriggerContext) {
+	consoleObservableLogger.debug(`>>> Entering mergeTriggerContexts(previous=${previous},current=${current})`);
 	switch (current.triggerKind) {
 		case languages.SignatureHelpTriggerKind.Invoke:
 			// Invoke overrides previous triggers.
@@ -333,6 +379,7 @@ function mergeTriggerContexts(previous: TriggerContext, current: TriggerContext)
 
 		case languages.SignatureHelpTriggerKind.TriggerCharacter:
 		default:
+			consoleObservableLogger.debug(`<<< Exiting mergeTriggerContexts(previous=${previous},current=${current})`);
 			return current;
 	}
 }

@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -26,6 +27,8 @@ export class ImplicitActivationEventsImpl {
 	 */
 	public readActivationEvents(extensionDescription: IExtensionDescription): string[] {
 		if (!this._cache.has(extensionDescription)) {
+			consoleObservableLogger.debug(`>>> Entering readActivationEvents(extensionDescription=${extensionDescription})`);
+			consoleObservableLogger.debug(`<<< Exiting readActivationEvents(extensionDescription=${extensionDescription})`);
 			this._cache.set(extensionDescription, this._readActivationEvents(extensionDescription));
 		}
 		return this._cache.get(extensionDescription)!;
@@ -38,9 +41,12 @@ export class ImplicitActivationEventsImpl {
 	public createActivationEventsMap(extensionDescriptions: IExtensionDescription[]): { [extensionId: string]: string[] } {
 		const result: { [extensionId: string]: string[] } = Object.create(null);
 		for (const extensionDescription of extensionDescriptions) {
+			consoleObservableLogger.debug(`>>> Entering createActivationEventsMap(extensionDescriptions=${extensionDescriptions})`);
 			const activationEvents = this.readActivationEvents(extensionDescription);
 			if (activationEvents.length > 0) {
+				consoleObservableLogger.debug(`createActivationEventsMap(extensionDescriptions=${extensionDescriptions}): activationEvents → ${activationEvents}`);
 				result[ExtensionIdentifier.toKey(extensionDescription.identifier)] = activationEvents;
+			consoleObservableLogger.debug(`<<< Exiting createActivationEventsMap(extensionDescriptions=${extensionDescriptions})`);
 			}
 		}
 		return result;
@@ -48,6 +54,9 @@ export class ImplicitActivationEventsImpl {
 
 	private _readActivationEvents(desc: IExtensionDescription): string[] {
 		if (typeof desc.main === 'undefined' && typeof desc.browser === 'undefined') {
+			consoleObservableLogger.debug(`>>> Entering _readActivationEvents(desc=${desc})`);
+			consoleObservableLogger.error(`Exception in _readActivationEvents(desc=${desc}): ${(err as Error).message}`, err);
+			consoleObservableLogger.debug(`<<< Exiting _readActivationEvents(desc=${desc})`);
 			return [];
 		}
 
@@ -67,12 +76,15 @@ export class ImplicitActivationEventsImpl {
 
 		for (const extPointName in desc.contributes) {
 			const generator = this._generators.get(extPointName);
+			consoleObservableLogger.debug(`_readActivationEvents(desc=${desc}): generator → ${generator}`);
 			if (!generator) {
 				// There's no generator for this extension point
 				continue;
 			}
 			const contrib = (desc.contributes as IStringDictionary<unknown>)[extPointName];
+			consoleObservableLogger.debug(`_readActivationEvents(desc=${desc}): contrib → ${contrib}`);
 			const contribArr = Array.isArray(contrib) ? contrib : [contrib];
+			consoleObservableLogger.debug(`_readActivationEvents(desc=${desc}): contribArr → ${contribArr}`);
 			try {
 				activationEvents.push(...generator(contribArr));
 			} catch (err) {

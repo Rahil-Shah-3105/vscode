@@ -7,6 +7,7 @@ import * as dom from '../../dom.js';
 import { EventType, Gesture } from '../../touch.js';
 import { ISelectBoxDelegate, ISelectBoxOptions, ISelectBoxStyles, ISelectData, ISelectOptionItem } from './selectBox.js';
 import * as arrays from '../../../common/arrays.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { Emitter, Event } from '../../../common/event.js';
 import { KeyCode } from '../../../common/keyCodes.js';
 import { Disposable } from '../../../common/lifecycle.js';
@@ -23,9 +24,11 @@ export class SelectBoxNative extends Disposable implements ISelectBoxDelegate {
 
 	constructor(options: ISelectOptionItem[], selected: number, styles: ISelectBoxStyles, selectBoxOptions?: ISelectBoxOptions) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(options=${options},selected=${selected},styles=${styles},selectBoxOptions=${selectBoxOptions})`);
 		this.selectBoxOptions = selectBoxOptions || Object.create(null);
 
 		this.options = [];
+		consoleObservableLogger.debug(`constructor(options=${options},selected=${selected},styles=${styles},selectBoxOptions=${selectBoxOptions}): this.options → ${this.options}`);
 
 		this.selectElement = document.createElement('select');
 
@@ -43,11 +46,14 @@ export class SelectBoxNative extends Disposable implements ISelectBoxDelegate {
 
 		this.styles = styles;
 
+		consoleObservableLogger.debug(`constructor(options=${options},selected=${selected},styles=${styles},selectBoxOptions=${selectBoxOptions}): this.styles → ${this.styles}`);
 		this.registerListeners();
 		this.setOptions(options, selected);
+		consoleObservableLogger.debug(`<<< Exiting constructor(options=${options},selected=${selected},styles=${styles},selectBoxOptions=${selectBoxOptions})`);
 	}
 
 	private registerListeners() {
+		consoleObservableLogger.debug('>>> Entering registerListeners()');
 		this._register(Gesture.addTarget(this.selectElement));
 		[EventType.Tap].forEach(eventType => {
 			this._register(dom.addDisposableListener(this.selectElement, eventType, (e) => {
@@ -69,6 +75,7 @@ export class SelectBoxNative extends Disposable implements ISelectBoxDelegate {
 
 		this._register(dom.addStandardDisposableListener(this.selectElement, 'keydown', (e) => {
 			let showSelect = false;
+			consoleObservableLogger.debug(`registerListeners(): showSelect → ${showSelect}`);
 
 			if (isMacintosh) {
 				if (e.keyCode === KeyCode.DownArrow || e.keyCode === KeyCode.UpArrow || e.keyCode === KeyCode.Space) {
@@ -83,6 +90,7 @@ export class SelectBoxNative extends Disposable implements ISelectBoxDelegate {
 			if (showSelect) {
 				// Space, Enter, is used to expand select box, do not propagate it (prevent action bar action run)
 				e.stopPropagation();
+				consoleObservableLogger.debug('<<< Exiting registerListeners()');
 			}
 		}));
 	}
@@ -94,11 +102,14 @@ export class SelectBoxNative extends Disposable implements ISelectBoxDelegate {
 	public setOptions(options: ISelectOptionItem[], selected?: number): void {
 
 		if (!this.options || !arrays.equals(this.options, options)) {
+			consoleObservableLogger.debug(`>>> Entering setOptions(options=${options},selected=${selected})`);
 			this.options = options;
 			this.selectElement.options.length = 0;
+			consoleObservableLogger.debug(`setOptions(options=${options},selected=${selected}): this.options → ${this.options}`);
 
 			this.options.forEach((option, index) => {
 				this.selectElement.add(this.createOption(option.text, index, option.isDisabled, option.isSeparator));
+			consoleObservableLogger.debug(`<<< Exiting setOptions(options=${options},selected=${selected})`);
 			});
 
 		}
@@ -110,8 +121,11 @@ export class SelectBoxNative extends Disposable implements ISelectBoxDelegate {
 
 	public select(index: number): void {
 		if (this.options.length === 0) {
+			consoleObservableLogger.debug(`>>> Entering select(index=${index})`);
+			consoleObservableLogger.debug(`<<< Exiting select(index=${index})`);
 			this.selected = 0;
 		} else if (index >= 0 && index < this.options.length) {
+			consoleObservableLogger.debug(`select(index=${index}): this.selected → ${this.selected}`);
 			this.selected = index;
 		} else if (index > this.options.length - 1) {
 			// Adjust index to end of list
@@ -130,40 +144,53 @@ export class SelectBoxNative extends Disposable implements ISelectBoxDelegate {
 	}
 
 	public setAriaLabel(label: string): void {
+		consoleObservableLogger.debug(`>>> Entering setAriaLabel(label=${label})`);
 		this.selectBoxOptions.ariaLabel = label;
 		this.selectElement.setAttribute('aria-label', label);
+		consoleObservableLogger.debug(`<<< Exiting setAriaLabel(label=${label})`);
 	}
 
 	public focus(): void {
 		if (this.selectElement) {
+			consoleObservableLogger.debug('>>> Entering focus()');
 			this.selectElement.tabIndex = 0;
 			this.selectElement.focus();
+			consoleObservableLogger.debug('<<< Exiting focus()');
 		}
 	}
 
 	public blur(): void {
 		if (this.selectElement) {
+			consoleObservableLogger.debug('>>> Entering blur()');
 			this.selectElement.tabIndex = -1;
 			this.selectElement.blur();
+			consoleObservableLogger.debug('<<< Exiting blur()');
 		}
 	}
 
 	public setEnabled(enable: boolean): void {
+		consoleObservableLogger.debug(`>>> Entering setEnabled(enable=${enable})`);
 		this.selectElement.disabled = !enable;
+		consoleObservableLogger.debug(`<<< Exiting setEnabled(enable=${enable})`);
 	}
 
 	public setFocusable(focusable: boolean): void {
+		consoleObservableLogger.debug(`>>> Entering setFocusable(focusable=${focusable})`);
 		this.selectElement.tabIndex = focusable ? 0 : -1;
+		consoleObservableLogger.debug(`<<< Exiting setFocusable(focusable=${focusable})`);
 	}
 
 	public render(container: HTMLElement): void {
+		consoleObservableLogger.debug(`>>> Entering render(container=${container})`);
 		container.classList.add('select-container');
 		container.appendChild(this.selectElement);
 		this.setOptions(this.options, this.selected);
 		this.applyStyles();
+		consoleObservableLogger.debug(`<<< Exiting render(container=${container})`);
 	}
 
 	public style(styles: ISelectBoxStyles): void {
+		consoleObservableLogger.debug(`>>> Entering style(styles=${styles})`);
 		this.styles = styles;
 		this.applyStyles();
 	}
@@ -172,8 +199,10 @@ export class SelectBoxNative extends Disposable implements ISelectBoxDelegate {
 
 		// Style native select
 		if (this.selectElement) {
+			consoleObservableLogger.debug('>>> Entering applyStyles()');
 			this.selectElement.style.backgroundColor = this.styles.selectBackground ?? '';
 			this.selectElement.style.color = this.styles.selectForeground ?? '';
+			consoleObservableLogger.debug('<<< Exiting applyStyles()');
 			this.selectElement.style.borderColor = this.styles.selectBorder ?? '';
 		}
 
@@ -181,11 +210,17 @@ export class SelectBoxNative extends Disposable implements ISelectBoxDelegate {
 
 	private createOption(value: string, index: number, disabled?: boolean, isSeparator?: boolean): HTMLOptionElement {
 		const option = document.createElement('option');
+		consoleObservableLogger.debug(`createOption(value=${value},index=${index},disabled=${disabled},isSeparator=${isSeparator}): option → ${option}`);
 		option.value = value;
 		option.text = value;
+		consoleObservableLogger.debug(`createOption(value=${value},index=${index},disabled=${disabled},isSeparator=${isSeparator}): option.value → ${option.value}`);
+		consoleObservableLogger.debug(`createOption(value=${value},index=${index},disabled=${disabled},isSeparator=${isSeparator}): option.text → ${option.text}`);
+		consoleObservableLogger.debug(`createOption(value=${value},index=${index},disabled=${disabled},isSeparator=${isSeparator}): option.disabled → ${option.disabled}`);
 		option.disabled = !!disabled || !!isSeparator;
 
 		if (isSeparator) {
+			consoleObservableLogger.debug(`>>> Entering createOption(value=${value},index=${index},disabled=${disabled},isSeparator=${isSeparator})`);
+			consoleObservableLogger.debug(`<<< Exiting createOption(value=${value},index=${index},disabled=${disabled},isSeparator=${isSeparator})`);
 			option.setAttribute('role', 'separator');
 		}
 

@@ -5,10 +5,13 @@
 
 import * as vscode from 'vscode';
 import type { ICompletionResource } from '../types';
+import logger from "../utils/logger.js";
 import { type ExecOptionsWithStringEncoding } from 'node:child_process';
 import { execHelper } from './common';
 
 export async function getPwshGlobals(options: ExecOptionsWithStringEncoding, existingCommands?: Set<string>): Promise<(string | ICompletionResource)[]> {
+	logger.debug(`>>> Entering getPwshGlobals(options=${options},existingCommands=${existingCommands})`);
+	logger.debug(`<<< Exiting getPwshGlobals(options=${options},existingCommands=${existingCommands})`);
 	return [
 		...await getAliases(options, existingCommands),
 		...await getCommands(options, existingCommands),
@@ -60,10 +63,13 @@ async function getAliases(options: ExecOptionsWithStringEncoding, existingComman
 		maxBuffer: 1024 * 1024 * 100 // This is a lot of content, increase buffer size
 	});
 	let json: any;
+	logger.debug(`getAliases(options=${options},existingCommands=${existingCommands}): output → ${output}`);
 	try {
 		json = JSON.parse(output);
 	} catch (e) {
+		logger.debug(`>>> Entering getAliases(options=${options},existingCommands=${existingCommands})`);
 		console.error('Error parsing output:', e);
+		logger.debug(`<<< Exiting getAliases(options=${options},existingCommands=${existingCommands})`);
 		return [];
 	}
 	if (!Array.isArray(json)) {
@@ -106,10 +112,13 @@ async function getCommands(options: ExecOptionsWithStringEncoding, existingComma
 		maxBuffer: 1024 * 1024 * 100 // This is a lot of content, increase buffer size
 	});
 	let json: unknown;
+	logger.debug(`getCommands(options=${options},existingCommands=${existingCommands}): output → ${output}`);
 	try {
 		json = JSON.parse(output);
 	} catch (e) {
+		logger.debug(`>>> Entering getCommands(options=${options},existingCommands=${existingCommands})`);
 		console.error('Error parsing pwsh output:', e);
+		logger.debug(`<<< Exiting getCommands(options=${options},existingCommands=${existingCommands})`);
 		return [];
 	}
 	if (!Array.isArray(json)) {
@@ -146,6 +155,8 @@ interface IPwshGetCommandEntry {
 }
 
 function isPwshGetCommandEntry(entry: unknown): entry is IPwshGetCommandEntry {
+	logger.debug(`>>> Entering isPwshGetCommandEntry(entry=${entry})`);
+	logger.debug(`<<< Exiting isPwshGetCommandEntry(entry=${entry})`);
 	return (
 		isObject(entry) &&
 		'Name' in entry && typeof entry.Name === 'string' &&
@@ -162,9 +173,11 @@ function isPwshGetCommandEntry(entry: unknown): entry is IPwshGetCommandEntry {
  *	`null`, an `array`, a `regexp`, nor a `date`.
  */
 export function isObject(obj: unknown): obj is Object {
+	logger.debug(`>>> Entering isObject(obj=${obj})`);
 	// The method can't do a type cast since there are type (like strings) which
 	// are subclasses of any put not positvely matched by the function. Hence type
 	// narrowing results in wrong results.
+	logger.debug(`<<< Exiting isObject(obj=${obj})`);
 	return typeof obj === 'object'
 		&& obj !== null
 		&& !Array.isArray(obj)

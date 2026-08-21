@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -25,6 +26,8 @@ export class MainThreadTestCollection extends AbstractIncrementalTestCollection<
 	 * @inheritdoc
 	 */
 	public get busyProviders() {
+		consoleObservableLogger.debug('>>> Entering busyProviders()');
+		consoleObservableLogger.debug('<<< Exiting busyProviders()');
 		return this.busyControllerCount;
 	}
 
@@ -32,6 +35,8 @@ export class MainThreadTestCollection extends AbstractIncrementalTestCollection<
 	 * @inheritdoc
 	 */
 	public get rootItems() {
+		consoleObservableLogger.debug('>>> Entering rootItems()');
+		consoleObservableLogger.debug('<<< Exiting rootItems()');
 		return this.roots;
 	}
 
@@ -39,10 +44,14 @@ export class MainThreadTestCollection extends AbstractIncrementalTestCollection<
 	 * @inheritdoc
 	 */
 	public get all() {
+		consoleObservableLogger.debug('>>> Entering all()');
+		consoleObservableLogger.debug('<<< Exiting all()');
 		return this.getIterator();
 	}
 
 	public get rootIds() {
+		consoleObservableLogger.debug('>>> Entering rootIds()');
+		consoleObservableLogger.debug('<<< Exiting rootIds()');
 		return Iterable.map(this.roots.values(), r => r.item.extId);
 	}
 
@@ -57,17 +66,22 @@ export class MainThreadTestCollection extends AbstractIncrementalTestCollection<
 	 */
 	public expand(testId: string, levels: number): Promise<void> {
 		const test = this.items.get(testId);
+		consoleObservableLogger.debug(`expand(testId=${testId},levels=${levels}): test → ${test}`);
 		if (!test) {
+			consoleObservableLogger.debug(`>>> Entering expand(testId=${testId},levels=${levels})`);
+			consoleObservableLogger.debug(`<<< Exiting expand(testId=${testId},levels=${levels})`);
 			return Promise.resolve();
 		}
 
 		// simple cache to avoid duplicate/unnecessary expansion calls
 		const existing = this.expandPromises.get(test);
+		consoleObservableLogger.debug(`expand(testId=${testId},levels=${levels}): existing → ${existing}`);
 		if (existing && existing.pendingLvl >= levels) {
 			return existing.prom;
 		}
 
 		const prom = this.expandActual(test.item.extId, levels);
+		consoleObservableLogger.debug(`expand(testId=${testId},levels=${levels}): prom → ${prom}`);
 		const record = { doneLvl: existing ? existing.doneLvl : -1, pendingLvl: levels, prom };
 		this.expandPromises.set(test, record);
 
@@ -80,6 +94,8 @@ export class MainThreadTestCollection extends AbstractIncrementalTestCollection<
 	 * @inheritdoc
 	 */
 	public getNodeById(id: string) {
+		consoleObservableLogger.debug(`>>> Entering getNodeById(id=${id})`);
+		consoleObservableLogger.debug(`<<< Exiting getNodeById(id=${id})`);
 		return this.items.get(id);
 	}
 
@@ -87,6 +103,8 @@ export class MainThreadTestCollection extends AbstractIncrementalTestCollection<
 	 * @inheritdoc
 	 */
 	public getNodeByUrl(uri: URI): Iterable<IncrementalTestCollectionItem> {
+		consoleObservableLogger.debug(`>>> Entering getNodeByUrl(uri=${uri})`);
+		consoleObservableLogger.debug(`<<< Exiting getNodeByUrl(uri=${uri})`);
 		return this.testsByUrl.get(uri) || Iterable.empty();
 	}
 
@@ -94,6 +112,7 @@ export class MainThreadTestCollection extends AbstractIncrementalTestCollection<
 	 * @inheritdoc
 	 */
 	public getReviverDiff() {
+		consoleObservableLogger.debug('>>> Entering getReviverDiff()');
 		const ops: TestsDiff = [{ op: TestDiffOpType.IncrementPendingExtHosts, amount: this.pendingRootCount }];
 
 		const queue = [this.rootIds];
@@ -109,9 +128,11 @@ export class MainThreadTestCollection extends AbstractIncrementalTestCollection<
 					}
 				});
 				queue.push(item.children);
+				consoleObservableLogger.debug(`getReviverDiff(): item → ${item}`);
 			}
 		}
 
+		consoleObservableLogger.debug('<<< Exiting getReviverDiff()');
 		return ops;
 	}
 
@@ -119,11 +140,13 @@ export class MainThreadTestCollection extends AbstractIncrementalTestCollection<
 	 * Applies the diff to the collection.
 	 */
 	public override apply(diff: TestsDiff) {
+		consoleObservableLogger.debug(`>>> Entering apply(diff=${diff})`);
 		const prevBusy = this.busyControllerCount;
 		super.apply(diff);
 
 		if (prevBusy !== this.busyControllerCount) {
 			this.busyProvidersChangeEmitter.fire(this.busyControllerCount);
+			consoleObservableLogger.debug(`<<< Exiting apply(diff=${diff})`);
 		}
 	}
 
@@ -132,6 +155,7 @@ export class MainThreadTestCollection extends AbstractIncrementalTestCollection<
 	 * that action.
 	 */
 	public clear() {
+		consoleObservableLogger.debug('>>> Entering clear()');
 		const ops: TestsDiff = [];
 		for (const root of this.roots) {
 			ops.push({ op: TestDiffOpType.Remove, itemId: root.item.extId });
@@ -140,6 +164,7 @@ export class MainThreadTestCollection extends AbstractIncrementalTestCollection<
 		this.roots.clear();
 		this.items.clear();
 
+		consoleObservableLogger.debug('<<< Exiting clear()');
 		return ops;
 	}
 
@@ -147,6 +172,8 @@ export class MainThreadTestCollection extends AbstractIncrementalTestCollection<
 	 * @override
 	 */
 	protected createItem(internal: InternalTestItem): IncrementalTestCollectionItem {
+		consoleObservableLogger.debug(`>>> Entering createItem(internal=${internal})`);
+		consoleObservableLogger.debug(`<<< Exiting createItem(internal=${internal})`);
 		return { ...internal, children: new Set() };
 	}
 
@@ -181,18 +208,24 @@ export class MainThreadTestCollection extends AbstractIncrementalTestCollection<
 	};
 
 	protected override createChangeCollector(): IncrementalChangeCollector<IncrementalTestCollectionItem> {
+		consoleObservableLogger.debug('>>> Entering createChangeCollector()');
+		consoleObservableLogger.debug('<<< Exiting createChangeCollector()');
 		return this.changeCollector;
 	}
 
 	private *getIterator() {
+		consoleObservableLogger.debug('>>> Entering getIterator()');
 		const queue = new LinkedList<Iterable<string>>();
 		queue.push(this.rootIds);
+		consoleObservableLogger.debug(`getIterator(): queue → ${queue}`);
 
 		while (queue.size > 0) {
 			for (const id of queue.pop()!) {
 				const node = this.getNodeById(id)!;
+				consoleObservableLogger.debug(`getIterator(): node → ${node}`);
 				yield node;
 				queue.push(node.children);
+				consoleObservableLogger.debug('<<< Exiting getIterator()');
 			}
 		}
 	}

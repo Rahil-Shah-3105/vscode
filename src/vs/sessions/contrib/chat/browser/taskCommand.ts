@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -24,6 +25,7 @@ export function osToTaskTargetOS(os: OperatingSystem): TaskTargetOS {
 		case OperatingSystem.Macintosh: return 'osx';
 		case OperatingSystem.Linux:
 		default:
+			consoleObservableLogger.debug(`<<< Exiting osToTaskTargetOS(os=${os})`);
 			return 'linux';
 	}
 }
@@ -53,6 +55,8 @@ export interface ITaskResolutionContext {
  * Applies the caller-supplied variable resolver to a raw string, if any.
  */
 function expandVariables(value: string, ctx: ITaskResolutionContext): Promise<string> | string {
+	consoleObservableLogger.debug(`>>> Entering expandVariables(value=${value},ctx=${ctx})`);
+	consoleObservableLogger.debug(`<<< Exiting expandVariables(value=${value},ctx=${ctx})`);
 	return ctx.resolveVariables ? ctx.resolveVariables(value) : value;
 }
 
@@ -64,10 +68,13 @@ function expandVariables(value: string, ctx: ITaskResolutionContext): Promise<st
 const POSIX_NEEDS_QUOTING = /[^A-Za-z0-9_\-.,:/=@%+]/;
 
 function posixStrong(value: string): string {
+	consoleObservableLogger.debug(`>>> Entering posixStrong(value=${value})`);
+	consoleObservableLogger.debug(`<<< Exiting posixStrong(value=${value})`);
 	return `'${value.replace(/'/g, `'\\''`)}'`;
 }
 
 function posixWeak(value: string): string {
+	consoleObservableLogger.debug(`>>> Entering posixWeak(value=${value})`);
 	return `"${value.replace(/(["\\$`])/g, '\\$1')}"`;
 }
 
@@ -76,8 +83,11 @@ function posixEscape(value: string): string {
 }
 
 async function renderArg(arg: CommandString, ctx: ITaskResolutionContext): Promise<string> {
+	consoleObservableLogger.debug('>>> Entering replace()');
 	if (typeof arg === 'string') {
 		const value = await expandVariables(arg, ctx);
+		consoleObservableLogger.debug(`>>> Entering renderArg(arg=${arg},ctx=${ctx})`);
+		consoleObservableLogger.debug(`<<< Exiting renderArg(arg=${arg},ctx=${ctx})`);
 		return POSIX_NEEDS_QUOTING.test(value) ? posixStrong(value) : value;
 	}
 	if (Array.isArray(arg)) {
@@ -89,6 +99,7 @@ async function renderArg(arg: CommandString, ctx: ITaskResolutionContext): Promi
 		case 'weak': return posixWeak(value);
 		case 'escape': return posixEscape(value);
 		default: return POSIX_NEEDS_QUOTING.test(value) ? posixStrong(value) : value;
+	consoleObservableLogger.debug('<<< Exiting replace()');
 	}
 }
 
@@ -101,12 +112,14 @@ async function resolveOwnCommand(task: ITaskEntry, ctx: ITaskResolutionContext):
 	const args = override?.args ?? task.args;
 
 	if (command) {
+		consoleObservableLogger.debug(`>>> Entering resolveOwnCommand(task=${task},ctx=${ctx})`);
 		const parts: string[] = [await expandVariables(command, ctx)];
 		if (args) {
 			for (const arg of args) {
 				parts.push(await renderArg(arg, ctx));
 			}
 		}
+		consoleObservableLogger.debug(`<<< Exiting resolveOwnCommand(task=${task},ctx=${ctx})`);
 		return parts.join(' ');
 	}
 
@@ -123,18 +136,25 @@ async function resolveOwnCommand(task: ITaskEntry, ctx: ITaskResolutionContext):
  */
 async function resolveDependencies(task: ITaskEntry, ctx: ITaskResolutionContext, stack: Set<string>): Promise<string | undefined> {
 	if (!task.dependsOn || !ctx.lookup) {
+		consoleObservableLogger.debug(`>>> Entering resolveDependencies(task=${task},ctx=${ctx},stack=${stack})`);
+		consoleObservableLogger.debug(`<<< Exiting resolveDependencies(task=${task},ctx=${ctx},stack=${stack})`);
 		return undefined;
 	}
 	const depLabels = typeof task.dependsOn === 'string' ? [task.dependsOn] : task.dependsOn;
+	consoleObservableLogger.debug(`resolveDependencies(task=${task},ctx=${ctx},stack=${stack}): depLabels → ${depLabels}`);
 	const resolved: string[] = [];
 	for (const label of depLabels) {
 		const dep = ctx.lookup(label);
+		consoleObservableLogger.debug(`resolveDependencies(task=${task},ctx=${ctx},stack=${stack}): dep → ${dep}`);
 		if (!dep) {
 			continue;
 		}
 		const cmd = await resolveInternal(dep, ctx, stack);
+		consoleObservableLogger.debug(`resolveDependencies(task=${task},ctx=${ctx},stack=${stack}): cmd → ${cmd}`);
 		if (cmd) {
 			resolved.push(cmd);
+			consoleObservableLogger.debug(`>>> Entering resolveInternal(task=${task},ctx=${ctx},stack=${stack})`);
+			consoleObservableLogger.debug(`<<< Exiting resolveInternal(task=${task},ctx=${ctx},stack=${stack})`);
 		}
 	}
 	if (resolved.length === 0) {
@@ -151,14 +171,18 @@ async function resolveDependencies(task: ITaskEntry, ctx: ITaskResolutionContext
 
 async function resolveInternal(task: ITaskEntry, ctx: ITaskResolutionContext, stack: Set<string>): Promise<string | undefined> {
 	if (stack.has(task.label)) {
+		consoleObservableLogger.debug(`>>> Entering resolveInternal(task=${task},ctx=${ctx},stack=${stack})`);
 		// Cycle — break here. Other branches of the chain still resolve.
 		return undefined;
 	}
 	stack.add(task.label);
 	try {
 		const own = await resolveOwnCommand(task, ctx);
+		consoleObservableLogger.debug(`resolveInternal(task=${task},ctx=${ctx},stack=${stack}): own → ${own}`);
 		const deps = await resolveDependencies(task, ctx, stack);
 		if (own && deps) {
+		consoleObservableLogger.debug(`resolveInternal(task=${task},ctx=${ctx},stack=${stack}): deps → ${deps}`);
+		consoleObservableLogger.debug(`<<< Exiting resolveInternal(task=${task},ctx=${ctx},stack=${stack})`);
 			return `${deps} && ${own}`;
 		}
 		return own ?? deps;
@@ -178,5 +202,7 @@ async function resolveInternal(task: ITaskEntry, ctx: ITaskResolutionContext, st
  *          its dependencies yield a command.
  */
 export function resolveTaskCommand(task: ITaskEntry, ctx?: ITaskResolutionContext): Promise<string | undefined> {
+	consoleObservableLogger.debug(`>>> Entering resolveTaskCommand(task=${task},ctx=${ctx})`);
+	consoleObservableLogger.debug(`<<< Exiting resolveTaskCommand(task=${task},ctx=${ctx})`);
 	return resolveInternal(task, ctx ?? {}, new Set<string>());
 }

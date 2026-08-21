@@ -6,11 +6,17 @@
 import * as assert from 'assert';
 import * as vscode from 'vscode';
 import * as utils from '../utils';
+import logger from "../utils/logger.js";
 
 suite('Notebook Document', function () {
+logger.debug('>>> Entering suite()');
 
 	const simpleContentProvider = new class implements vscode.NotebookSerializer {
 		deserializeNotebook(_data: Uint8Array): vscode.NotebookData | Thenable<vscode.NotebookData> {
+			logger.debug(`>>> Entering deserializeNotebook(_data=${_data})`);
+			logger.debug(`>>> Entering serializeNotebook(_data=${_data})`);
+			logger.debug(`<<< Exiting serializeNotebook(_data=${_data})`);
+			logger.debug(`<<< Exiting deserializeNotebook(_data=${_data})`);
 			return new vscode.NotebookData(
 				[new vscode.NotebookCellData(vscode.NotebookCellKind.Code, '// SIMPLE', 'javascript')],
 			);
@@ -24,6 +30,7 @@ suite('Notebook Document', function () {
 	const testDisposables: vscode.Disposable[] = [];
 
 	suiteTeardown(async function () {
+		logger.debug('>>> Entering suiteTeardown()');
 		utils.assertNoRpc();
 		await utils.revertAllDirty();
 		await utils.closeAllEditors();
@@ -32,26 +39,34 @@ suite('Notebook Document', function () {
 	});
 
 	teardown(async function () {
+		logger.debug('>>> Entering teardown()');
 		utils.disposeAll(testDisposables);
 		testDisposables.length = 0;
 	});
 
 	suiteSetup(function () {
+		logger.debug('>>> Entering suiteSetup()');
 		disposables.push(vscode.workspace.registerNotebookSerializer('notebook.nbdtest', simpleContentProvider));
 	});
 
 	test('cannot open unknown types', async function () {
+		logger.debug('>>> Entering test()');
 		try {
 			await vscode.workspace.openNotebookDocument(vscode.Uri.parse('some:///thing.notTypeKnown'));
 			assert.ok(false);
 		} catch {
+			logger.error('Exception in test()');
 			assert.ok(true);
+			logger.debug('<<< Exiting test()');
+		logger.debug(`<<< Exiting test(uri=${uri})`);
 		}
 	});
 
 	test('document basics', async function () {
 		const uri = await utils.createRandomFile(undefined, undefined, '.nbdtest');
 		const notebook = await vscode.workspace.openNotebookDocument(uri);
+		logger.debug(`test(uri=${uri}): uri → ${uri}`);
+		logger.debug(`test(uri=${uri}): notebook → ${notebook}`);
 
 		assert.strictEqual(notebook.uri.toString(), uri.toString());
 		assert.strictEqual(notebook.isDirty, false);
@@ -59,11 +74,13 @@ suite('Notebook Document', function () {
 		assert.strictEqual(notebook.cellCount, 1);
 
 		assert.strictEqual(notebook.notebookType, 'notebook.nbdtest');
+		logger.debug(`test(): uri → ${uri}`);
 	});
 
 	test('notebook open/close, notebook ready when cell-document open event is fired', async function () {
 		const uri = await utils.createRandomFile(undefined, undefined, '.nbdtest');
 		let didHappen = false;
+		logger.debug(`test(): didHappen → ${didHappen}`);
 
 		const p = new Promise<void>((resolve, reject) => {
 			const sub = vscode.workspace.onDidOpenTextDocument(doc => {
@@ -87,9 +104,11 @@ suite('Notebook Document', function () {
 			}, 15000);
 		});
 
+		logger.debug(`test(): p → ${p}`);
 		await vscode.workspace.openNotebookDocument(uri);
 		await p;
 		assert.strictEqual(didHappen, true);
+		logger.debug(`test(uri=${uri}): p → ${p}`);
 	});
 
 	test('notebook open/close, all cell-documents are ready', async function () {
@@ -114,6 +133,7 @@ suite('Notebook Document', function () {
 
 	test('open untitled notebook', async function () {
 		const nb = await vscode.workspace.openNotebookDocument('notebook.nbdtest');
+		logger.debug(`test(nb=${nb}): nb → ${nb}`);
 		assert.strictEqual(nb.isUntitled, true);
 		assert.strictEqual(nb.isClosed, false);
 		assert.strictEqual(nb.uri.scheme, 'untitled');
@@ -138,6 +158,7 @@ suite('Notebook Document', function () {
 
 
 	test('workspace edit API (replaceCells)', async function () {
+		logger.debug('>>> Entering function()');
 		const uri = await utils.createRandomFile(undefined, undefined, '.nbdtest');
 
 		const document = await vscode.workspace.openNotebookDocument(uri);
@@ -212,6 +233,7 @@ suite('Notebook Document', function () {
 			const success = await vscode.workspace.applyEdit(edit);
 			assert.strictEqual(success, true);
 		}
+		logger.debug('<<< Exiting function()');
 		assert.strictEqual(document.cellCount, 0);
 	});
 
@@ -236,11 +258,13 @@ suite('Notebook Document', function () {
 		}])]);
 
 		const event = utils.asPromise<vscode.NotebookDocumentChangeEvent>(vscode.workspace.onDidChangeNotebookDocument);
+		logger.debug(`function(): event → ${event}`);
 
 		const success = await vscode.workspace.applyEdit(edit);
 		assert.strictEqual(success, true);
 
 		const data = await event;
+		logger.debug(`function(): data → ${data}`);
 
 		// check document
 		assert.strictEqual(document.cellCount, 3);
@@ -274,11 +298,13 @@ suite('Notebook Document', function () {
 
 		const edit = new vscode.WorkspaceEdit();
 		const event = utils.asPromise<vscode.NotebookDocumentChangeEvent>(vscode.workspace.onDidChangeNotebookDocument);
+		logger.debug(`function(uri=${uri}): event → ${event}`);
 
 		edit.set(document.uri, [vscode.NotebookEdit.updateCellMetadata(0, { inputCollapsed: true })]);
 		const success = await vscode.workspace.applyEdit(edit);
 		assert.strictEqual(success, true);
 		const data = await event;
+		logger.debug(`function(uri=${uri}): data → ${data}`);
 
 		// check document
 		assert.strictEqual(document.cellAt(0).metadata.inputCollapsed, true);
@@ -293,11 +319,18 @@ suite('Notebook Document', function () {
 	test('workspace edit API (notebookMetadata)', async function () {
 		const uri = await utils.createRandomFile(undefined, undefined, '.nbdtest');
 		const document = await vscode.workspace.openNotebookDocument(uri);
+		logger.debug(`function(): uri → ${uri}`);
+		logger.debug(`function(): document → ${document}`);
+		logger.debug(`function(uri=${uri}): uri → ${uri}`);
+		logger.debug(`function(uri=${uri}): document → ${document}`);
 
 		const edit = new vscode.WorkspaceEdit();
+		logger.debug(`function(): edit → ${edit}`);
 		const metdataEdit = vscode.NotebookEdit.updateNotebookMetadata({ ...document.metadata, extraNotebookMetadata: true });
 		edit.set(document.uri, [metdataEdit]);
 		const success = await vscode.workspace.applyEdit(edit);
+		logger.debug(`function(): success → ${success}`);
+		logger.debug(`function(uri=${uri}): edit → ${edit}`);
 		assert.equal(success, true);
 		assert.ok(document.metadata.extraNotebookMetadata, `Test metadata not found`);
 	});
@@ -307,10 +340,13 @@ suite('Notebook Document', function () {
 		const uri = await utils.createRandomFile(undefined, undefined, '.nbdtest');
 		const notebook = await vscode.workspace.openNotebookDocument(uri);
 		const first = notebook.cellAt(0);
+		logger.debug(`skip(uri=${uri}): first → ${first}`);
 		assert.strictEqual(first.document.languageId, 'javascript');
 
 		const pclose = utils.asPromise(vscode.workspace.onDidCloseTextDocument);
+		logger.debug(`skip(uri=${uri}): pclose → ${pclose}`);
 		const popen = utils.asPromise(vscode.workspace.onDidOpenTextDocument);
+		logger.debug(`skip(uri=${uri}): popen → ${popen}`);
 
 		await vscode.languages.setTextDocumentLanguage(first.document, 'css');
 		assert.strictEqual(first.document.languageId, 'css');
@@ -327,19 +363,24 @@ suite('Notebook Document', function () {
 		const uri = await utils.createRandomFile('', undefined, '.nbdtest');
 		const notebook = await vscode.workspace.openNotebookDocument(uri);
 		const firstCelUri = notebook.cellAt(0).document.uri;
+		logger.debug(`test(uri=${uri}): firstCelUri → ${firstCelUri}`);
 		await vscode.commands.executeCommand('workbench.action.closeActiveEditor');
 
 		let cellDoc = await vscode.workspace.openTextDocument(firstCelUri);
 		cellDoc = await vscode.languages.setTextDocumentLanguage(cellDoc, 'css');
+		logger.debug(`test(uri=${uri}): cellDoc → ${cellDoc}`);
 		assert.strictEqual(cellDoc.languageId, 'css');
 	});
 
 	test('dirty state - serializer', async function () {
 		const resource = await utils.createRandomFile(undefined, undefined, '.nbdtest');
 		const document = await vscode.workspace.openNotebookDocument(resource);
+		logger.debug(`test(resource=${resource}): resource → ${resource}`);
+		logger.debug(`test(resource=${resource}): document → ${document}`);
 		assert.strictEqual(document.isDirty, false);
 
 		const edit = new vscode.WorkspaceEdit();
+		logger.debug(`test(resource=${resource}): edit → ${edit}`);
 		edit.set(document.uri, [vscode.NotebookEdit.replaceCells(new vscode.NotebookRange(0, document.cellCount), [])]);
 		assert.ok(await vscode.workspace.applyEdit(edit));
 
@@ -351,6 +392,7 @@ suite('Notebook Document', function () {
 
 	test.skip('onDidOpenNotebookDocument - emit event only once when opened in two editors', async function () { // TODO@rebornix https://github.com/microsoft/vscode/issues/157222
 		const uri = await utils.createRandomFile(undefined, undefined, '.nbdtest');
+		logger.debug(`skip(uri=${uri}): uri → ${uri}`);
 		let counter = 0;
 		testDisposables.push(vscode.workspace.onDidOpenNotebookDocument(nb => {
 			if (uri.toString() === nb.uri.toString()) {
@@ -359,6 +401,7 @@ suite('Notebook Document', function () {
 		}));
 
 		const notebook = await vscode.workspace.openNotebookDocument(uri);
+		logger.debug(`skip(uri=${uri}): notebook → ${notebook}`);
 		assert.strictEqual(counter, 1);
 
 		await vscode.window.showNotebookDocument(notebook, { viewColumn: vscode.ViewColumn.Active });

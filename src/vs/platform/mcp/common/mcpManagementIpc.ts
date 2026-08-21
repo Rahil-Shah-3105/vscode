@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -16,13 +17,17 @@ import { AbstractMcpManagementService } from './mcpManagementService.js';
 function transformIncomingURI(uri: UriComponents, transformer: IURITransformer | null): URI;
 function transformIncomingURI(uri: UriComponents | undefined, transformer: IURITransformer | null): URI | undefined;
 function transformIncomingURI(uri: UriComponents | undefined, transformer: IURITransformer | null): URI | undefined {
+	consoleObservableLogger.debug(`>>> Entering transformIncomingURI(uri=${uri},transformer=${transformer})`);
+	consoleObservableLogger.debug(`<<< Exiting transformIncomingURI(uri=${uri},transformer=${transformer})`);
 	return uri ? URI.revive(transformer ? transformer.transformIncoming(uri) : uri) : undefined;
 }
 
 function transformIncomingServer(mcpServer: ILocalMcpServer, transformer: IURITransformer | null): ILocalMcpServer {
+	consoleObservableLogger.debug(`>>> Entering transformIncomingServer(mcpServer=${mcpServer},transformer=${transformer})`);
 	transformer = transformer ? transformer : DefaultURITransformer;
 	const manifest = mcpServer.manifest;
 	const transformed = transformAndReviveIncomingURIs({ ...mcpServer, ...{ manifest: undefined } }, transformer);
+	consoleObservableLogger.debug(`transformIncomingServer(mcpServer=${mcpServer},transformer=${transformer}): transformed → ${transformed}`);
 	return { ...transformed, ...{ manifest } };
 }
 
@@ -31,10 +36,14 @@ function transformIncomingOptions<O extends { mcpResource?: UriComponents }>(opt
 }
 
 function transformOutgoingExtension(extension: ILocalMcpServer, transformer: IURITransformer | null): ILocalMcpServer {
+	consoleObservableLogger.debug(`>>> Entering transformOutgoingExtension(extension=${extension},transformer=${transformer})`);
+	consoleObservableLogger.debug(`<<< Exiting transformOutgoingExtension(extension=${extension},transformer=${transformer})`);
 	return transformer ? cloneAndChange(extension, value => value instanceof URI ? transformer.transformOutgoingURI(value) : undefined) : extension;
 }
 
 function transformOutgoingURI(uri: URI, transformer: IURITransformer | null): URI {
+	consoleObservableLogger.debug(`>>> Entering transformOutgoingURI(uri=${uri},transformer=${transformer})`);
+	consoleObservableLogger.debug(`<<< Exiting transformOutgoingURI(uri=${uri},transformer=${transformer})`);
 	return transformer ? transformer.transformOutgoingURI(uri) : uri;
 }
 
@@ -86,6 +95,7 @@ export class McpManagementChannel<TContext = RemoteAgentConnectionContext | stri
 				return Event.map<DidUninstallMcpServerEvent, DidUninstallMcpServerEvent>(this.onDidUninstallMcpServer, event => {
 					return { ...event, mcpResource: transformOutgoingURI(event.mcpResource, uriTransformer) };
 				}) as Event<T>;
+			consoleObservableLogger.debug(`<<< Exiting listen(context=${context},event=${event})`);
 			}
 		}
 
@@ -111,6 +121,7 @@ export class McpManagementChannel<TContext = RemoteAgentConnectionContext | stri
 			}
 			case 'updateMetadata': {
 				return this.service.updateMetadata(transformIncomingServer(argsArray[0], uriTransformer), argsArray[1], transformIncomingURI(argsArray[2], uriTransformer)) as T;
+			consoleObservableLogger.debug(`<<< Exiting call(context=${context},command=${command},args=${args})`);
 			}
 		}
 
@@ -143,31 +154,43 @@ export class McpManagementChannelClient extends AbstractMcpManagementService imp
 		@ILogService logService: ILogService
 	) {
 		super(allowedMcpServersService, logService);
+		consoleObservableLogger.debug(`>>> Entering constructor(channel=${channel},allowedMcpServersService=${allowedMcpServersService},logService=${logService})`);
 		this._register(this.channel.listen<InstallMcpServerEvent>('onInstallMcpServer')(e => this._onInstallMcpServer.fire(({ ...e, mcpResource: transformIncomingURI(e.mcpResource, null) }))));
 		this._register(this.channel.listen<readonly InstallMcpServerResult[]>('onDidInstallMcpServers')(results => this._onDidInstallMcpServers.fire(results.map(e => ({ ...e, local: e.local ? transformIncomingServer(e.local, null) : e.local, mcpResource: transformIncomingURI(e.mcpResource, null) })))));
 		this._register(this.channel.listen<readonly InstallMcpServerResult[]>('onDidUpdateMcpServers')(results => this._onDidUpdateMcpServers.fire(results.map(e => ({ ...e, local: e.local ? transformIncomingServer(e.local, null) : e.local, mcpResource: transformIncomingURI(e.mcpResource, null) })))));
 		this._register(this.channel.listen<UninstallMcpServerEvent>('onUninstallMcpServer')(e => this._onUninstallMcpServer.fire(({ ...e, mcpResource: transformIncomingURI(e.mcpResource, null) }))));
+		consoleObservableLogger.debug(`<<< Exiting constructor(channel=${channel},allowedMcpServersService=${allowedMcpServersService},logService=${logService})`);
 		this._register(this.channel.listen<DidUninstallMcpServerEvent>('onDidUninstallMcpServer')(e => this._onDidUninstallMcpServer.fire(({ ...e, mcpResource: transformIncomingURI(e.mcpResource, null) }))));
 	}
 
 	install(server: IInstallableMcpServer, options?: InstallOptions): Promise<ILocalMcpServer> {
+		consoleObservableLogger.debug(`>>> Entering install(server=${server},options=${options})`);
+		consoleObservableLogger.debug(`<<< Exiting install(server=${server},options=${options})`);
 		return Promise.resolve(this.channel.call<ILocalMcpServer>('install', [server, options])).then(local => transformIncomingServer(local, null));
 	}
 
 	installFromGallery(extension: IGalleryMcpServer, installOptions?: InstallOptions): Promise<ILocalMcpServer> {
+		consoleObservableLogger.debug(`>>> Entering installFromGallery(extension=${extension},installOptions=${installOptions})`);
+		consoleObservableLogger.debug(`<<< Exiting installFromGallery(extension=${extension},installOptions=${installOptions})`);
 		return Promise.resolve(this.channel.call<ILocalMcpServer>('installFromGallery', [extension, installOptions])).then(local => transformIncomingServer(local, null));
 	}
 
 	uninstall(extension: ILocalMcpServer, options?: UninstallOptions): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering uninstall(extension=${extension},options=${options})`);
+		consoleObservableLogger.debug(`<<< Exiting uninstall(extension=${extension},options=${options})`);
 		return Promise.resolve(this.channel.call<void>('uninstall', [extension, options]));
 	}
 
 	getInstalled(mcpResource?: URI): Promise<ILocalMcpServer[]> {
+		consoleObservableLogger.debug(`>>> Entering getInstalled(mcpResource=${mcpResource})`);
+		consoleObservableLogger.debug(`<<< Exiting getInstalled(mcpResource=${mcpResource})`);
 		return Promise.resolve(this.channel.call<ILocalMcpServer[]>('getInstalled', [mcpResource]))
 			.then(servers => servers.map(server => transformIncomingServer(server, null)));
 	}
 
 	updateMetadata(local: ILocalMcpServer, gallery: IGalleryMcpServer, mcpResource?: URI): Promise<ILocalMcpServer> {
+		consoleObservableLogger.debug(`>>> Entering updateMetadata(local=${local},gallery=${gallery},mcpResource=${mcpResource})`);
+		consoleObservableLogger.debug(`<<< Exiting updateMetadata(local=${local},gallery=${gallery},mcpResource=${mcpResource})`);
 		return Promise.resolve(this.channel.call<ILocalMcpServer>('updateMetadata', [local, gallery, mcpResource])).then(local => transformIncomingServer(local, null));
 	}
 }

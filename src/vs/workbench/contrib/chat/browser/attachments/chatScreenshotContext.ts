@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -10,6 +11,8 @@ import { IChatRequestVariableEntry } from '../../common/attachments/chatVariable
 export const ScreenshotVariableId = 'screenshot-focused-window';
 
 export function convertBufferToScreenshotVariable(buffer: VSBuffer): IChatRequestVariableEntry {
+	consoleObservableLogger.debug(`>>> Entering convertBufferToScreenshotVariable(buffer=${buffer})`);
+	consoleObservableLogger.debug(`<<< Exiting convertBufferToScreenshotVariable(buffer=${buffer})`);
 	return {
 		id: ScreenshotVariableId,
 		name: localize('screenshot', 'Screenshot'),

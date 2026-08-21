@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -22,15 +23,19 @@ export class ToggleStatusbarEntryVisibilityAction extends Action {
 
 	constructor(id: string, label: string, private model: StatusbarViewModel) {
 		super(id, label, undefined, true);
+		consoleObservableLogger.debug(`>>> Entering constructor(id=${id},label=${label},StatusbarViewModel=${StatusbarViewModel})`);
 
 		this.checked = !model.isHidden(id);
+		consoleObservableLogger.debug(`<<< Exiting constructor(id=${id},label=${label},StatusbarViewModel=${StatusbarViewModel})`);
 	}
 
 	override async run(): Promise<void> {
 		if (this.model.isHidden(this.id)) {
+			consoleObservableLogger.debug('>>> Entering run()');
 			this.model.show(this.id);
 		} else {
 			this.model.hide(this.id);
+			consoleObservableLogger.debug('<<< Exiting run()');
 		}
 	}
 }
@@ -39,6 +44,7 @@ export class HideStatusbarEntryAction extends Action {
 
 	constructor(id: string, name: string, private model: StatusbarViewModel) {
 		super(id, localize('hide', "Hide '{0}'", name), undefined, true);
+		consoleObservableLogger.debug(`>>> Entering constructor(id=${id},name=${name},StatusbarViewModel=${StatusbarViewModel})`);
 	}
 
 	override async run(): Promise<void> {
@@ -53,9 +59,12 @@ export class ManageExtensionAction extends Action {
 		@ICommandService private readonly commandService: ICommandService
 	) {
 		super('statusbar.manage.extension', localize('manageExtension', "Manage Extension"));
+		consoleObservableLogger.debug(`>>> Entering constructor(extensionId=${extensionId},commandService=${commandService})`);
 	}
 
 	override run(): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor})`);
+		consoleObservableLogger.debug(`<<< Exiting run(accessor=${accessor})`);
 		return this.commandService.executeCommand('_extensions.manage', this.extensionId);
 	}
 }
@@ -137,6 +146,7 @@ class FocusStatusBarAction extends Action2 {
 
 	async run(accessor: ServicesAccessor): Promise<void> {
 		const layoutService = accessor.get(IWorkbenchLayoutService);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): layoutService → ${layoutService}`);
 		layoutService.focusPart(Parts.STATUSBAR_PART, getActiveWindow());
 	}
 }

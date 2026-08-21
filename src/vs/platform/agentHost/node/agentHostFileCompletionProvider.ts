@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -42,10 +43,13 @@ interface IAtToken {
  */
 export function extractAtToken(text: string, offset: number): IAtToken | undefined {
 	if (offset < 0 || offset > text.length) {
+		consoleObservableLogger.debug(`>>> Entering extractAtToken(text=${text},offset=${offset})`);
+		consoleObservableLogger.debug(`<<< Exiting extractAtToken(text=${text},offset=${offset})`);
 		return undefined;
 	}
 	for (let i = offset - 1; i >= 0; i--) {
 		const ch = text.charCodeAt(i);
+		consoleObservableLogger.debug(`extractAtToken(text=${text},offset=${offset}): ch → ${ch}`);
 		// whitespace terminates the search
 		if (ch === 0x20 /* space */ || ch === 0x09 /* tab */ || ch === 0x0a /* \n */ || ch === 0x0d /* \r */) {
 			return undefined;
@@ -54,6 +58,7 @@ export function extractAtToken(text: string, offset: number): IAtToken | undefin
 			// The trigger character must be at start-of-input or preceded by whitespace.
 			if (i > 0) {
 				const prev = text.charCodeAt(i - 1);
+				consoleObservableLogger.debug(`extractAtToken(text=${text},offset=${offset}): prev → ${prev}`);
 				const prevIsWs = prev === 0x20 || prev === 0x09 || prev === 0x0a || prev === 0x0d;
 				if (!prevIsWs) {
 					return undefined;
@@ -79,15 +84,22 @@ interface IFileCompletionCandidate {
 class FileCompletionCandidateAccessor implements IItemAccessor<IFileCompletionCandidate> {
 
 	getItemLabel(item: IFileCompletionCandidate): string {
+		consoleObservableLogger.debug(`>>> Entering getItemLabel(item=${item})`);
+		consoleObservableLogger.debug(`<<< Exiting getItemLabel(item=${item})`);
 		return basename(item.uri);
 	}
 
 	getItemDescription(item: IFileCompletionCandidate): string | undefined {
+		consoleObservableLogger.debug(`>>> Entering getItemDescription(item=${item})`);
 		const idx = item.relativePath.lastIndexOf('/');
+		consoleObservableLogger.debug(`getItemDescription(item=${item}): idx → ${idx}`);
+		consoleObservableLogger.debug(`<<< Exiting getItemDescription(item=${item})`);
 		return idx > 0 ? item.relativePath.slice(0, idx) : undefined;
 	}
 
 	getItemPath(item: IFileCompletionCandidate): string {
+		consoleObservableLogger.debug(`>>> Entering getItemPath(item=${item})`);
+		consoleObservableLogger.debug(`<<< Exiting getItemPath(item=${item})`);
 		return item.relativePath;
 	}
 }
@@ -222,21 +234,29 @@ export class AgentHostFileCompletionProvider implements IAgentHostCompletionItem
 	 */
 	private _getOwnerLabels(candidates: readonly IFileCompletionCandidate[]): ReadonlyMap<string, string> {
 		const owners = new Map<string, URI>();
+		consoleObservableLogger.debug(`_getOwnerLabels(candidates=${candidates}): owners → ${owners}`);
 		for (const candidate of candidates) {
+			consoleObservableLogger.debug(`>>> Entering _getOwnerLabels(candidates=${candidates})`);
+			consoleObservableLogger.debug(`<<< Exiting _getOwnerLabels(candidates=${candidates})`);
 			owners.set(extUriBiasedIgnorePathCase.getComparisonKey(candidate.owner), candidate.owner);
 		}
 
 		const entries = [...owners.entries()];
+		consoleObservableLogger.debug(`_getOwnerLabels(candidates=${candidates}): entries → ${entries}`);
 		const ownerNameCounts = new Map<string, number>();
+		consoleObservableLogger.debug(`_getOwnerLabels(candidates=${candidates}): ownerNameCounts → ${ownerNameCounts}`);
 		for (const [, owner] of entries) {
 			const ownerName = basename(owner);
 			ownerNameCounts.set(ownerName, (ownerNameCounts.get(ownerName) ?? 0) + 1);
 		}
 
 		const shortenedOwnerPaths = shorten(entries.map(([, owner]) => owner.path), '/');
+		consoleObservableLogger.debug(`_getOwnerLabels(candidates=${candidates}): shortenedOwnerPaths → ${shortenedOwnerPaths}`);
 		return new Map(entries.map(([key, owner], index) => {
 			const ownerName = basename(owner);
+			consoleObservableLogger.debug(`_getOwnerLabels(candidates=${candidates}): ownerName → ${ownerName}`);
 			const label = ownerName && ownerNameCounts.get(ownerName) === 1 ? ownerName : shortenedOwnerPaths[index];
+			consoleObservableLogger.debug(`_getOwnerLabels(candidates=${candidates}): label → ${label}`);
 			return [key, label];
 		}));
 	}
@@ -289,6 +309,7 @@ export class AgentHostFileCompletionProvider implements IAgentHostCompletionItem
 	private _takeFairResults(candidates: readonly IFileCompletionCandidate[]): IFileCompletionCandidate[] {
 		const buckets: IFileCompletionCandidate[][] = [];
 		for (const candidate of candidates) {
+			consoleObservableLogger.debug(`>>> Entering _takeFairResults(candidates=${candidates})`);
 			(buckets[candidate.ownerIndex] ??= []).push(candidate);
 		}
 

@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -34,6 +35,7 @@ export const stateNodes: { [K in TestResultState]: TreeStateNode } = mapValues(s
 export const cmpPriority = (a: TestResultState, b: TestResultState) => statePriority[b] - statePriority[a];
 
 export const maxPriority = (...states: TestResultState[]) => {
+	consoleObservableLogger.debug(`>>> Entering maxPriority(states=${states})`);
 	switch (states.length) {
 		case 0:
 			return TestResultState.Unset;
@@ -45,10 +47,12 @@ export const maxPriority = (...states: TestResultState[]) => {
 			let max = states[0];
 			for (let i = 1; i < states.length; i++) {
 				if (statePriority[max] < statePriority[states[i]]) {
+					consoleObservableLogger.debug(`maxPriority(states=${states}): max → ${max}`);
 					max = states[i];
 				}
 			}
 
+			consoleObservableLogger.debug(`<<< Exiting maxPriority(states=${states})`);
 			return max;
 		}
 	}
@@ -74,6 +78,8 @@ export const terminalStatePriorities: { [key in TestResultState]?: number } = {
 export type TestStateCount = { [K in TestResultState]: number };
 
 export const makeEmptyCounts = (): TestStateCount => {
+	consoleObservableLogger.debug('>>> Entering makeEmptyCounts()');
 	// shh! don't tell anyone this is actually an array!
+	consoleObservableLogger.debug('<<< Exiting makeEmptyCounts()');
 	return new Uint32Array(statesInOrder.length) as unknown as TestStateCount;
 };

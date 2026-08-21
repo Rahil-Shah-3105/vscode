@@ -13,6 +13,7 @@ import { ILogService } from '../../../log/common/log.js';
 import { ITelemetryService } from '../../../telemetry/common/telemetry.js';
 import { AgentSession } from '../../common/agent.js';
 import type { IAgentHostClientTelemetryContext } from '../../common/agentHostTelemetry.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { isAhpChatChannel, parseRequiredSessionUriFromChatUri } from '../../common/state/sessionState.js';
 import { toInitiatorTelemetry, type IAgentHostInitiatorClassification, type IAgentHostInitiatorTelemetry } from '../agentHostTelemetryReporter.js';
 import { computeChunkedEditSurvival, computeWholeFileEditSurvival } from './editSurvivalTracker.js';
@@ -80,6 +81,9 @@ export interface IEditSurvivalReporterFactory {
 export class NullEditSurvivalReporterFactory implements IEditSurvivalReporterFactory {
 	readonly _serviceBrand: undefined;
 	launch(_params: IEditSurvivalReporterLaunchParams): IDisposable {
+		consoleObservableLogger.debug(`>>> Entering launch(_params=${_params})`);
+		consoleObservableLogger.debug(`<<< Exiting launch(_params=${_params})`);
+		consoleObservableLogger.debug(`<<< Exiting launch(params=${params})`);
 		return { dispose() { } };
 	}
 }
@@ -146,19 +150,25 @@ class SessionEditSurvivalReporter extends Disposable {
 		private readonly _telemetryService: ITelemetryService,
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(_params=${_params},_fileService=${_fileService},_logService=${_logService},_telemetryService=${_telemetryService})`);
+		consoleObservableLogger.debug(`<<< Exiting constructor(_params=${_params},_fileService=${_fileService},_logService=${_logService},_telemetryService=${_telemetryService})`);
 		this._scheduleNext();
 	}
 
 	private _scheduleNext(): void {
 		if (this._samplesTaken >= SAMPLE_SCHEDULE_MS.length) {
+			consoleObservableLogger.debug('>>> Entering _scheduleNext()');
 			this.dispose();
 			return;
 		}
 
 		const elapsed = Date.now() - this._startTime;
+		consoleObservableLogger.debug(`_scheduleNext(): elapsed → ${elapsed}`);
 		const delay = Math.max(0, SAMPLE_SCHEDULE_MS[this._samplesTaken] - elapsed);
+		consoleObservableLogger.debug(`_scheduleNext(): delay → ${delay}`);
 		const timer = this._register(new TimeoutTimer());
 		timer.setIfNotSet(() => this._takeSample(), delay);
+		consoleObservableLogger.debug(`_scheduleNext(): timer → ${timer}`);
 	}
 
 	private async _takeSample(): Promise<void> {
@@ -168,11 +178,15 @@ class SessionEditSurvivalReporter extends Disposable {
 		try {
 			let currentText: string;
 			let didFileGetDeleted = false;
+			consoleObservableLogger.debug(`_takeSample(): didFileGetDeleted → ${didFileGetDeleted}`);
 			try {
 				const content = await this._fileService.readFile(URI.file(this._params.filePath));
+				consoleObservableLogger.debug(`_takeSample(): content → ${content}`);
 				currentText = content.value.toString();
 			} catch (err) {
+				consoleObservableLogger.debug('>>> Entering _takeSample()');
 				// Only treat genuine "file is gone" as a delete event.
+				consoleObservableLogger.error('Exception in _takeSample():', (err as Error).message, err);
 				// Other failures (permissions, transient provider hiccups,
 				// FILE_TOO_LARGE, etc.) shouldn't bias the telemetry as
 				// reverts -- skip this sample and try again next time.
@@ -183,12 +197,14 @@ class SessionEditSurvivalReporter extends Disposable {
 					this._logService.warn(`[EditSurvivalReporter] readFile failed for ${this._params.filePath}, skipping sample: ${err}`);
 					this._scheduleNext();
 					return;
+				consoleObservableLogger.debug('<<< Exiting _takeSample()');
 				}
 			}
 
 			const aiChunks = this._params.aiChunks ?? [];
 			const useChunked = aiChunks.length > 0;
 			const aiCharCount = useChunked ? aiChunks.reduce((sum, c) => sum + c.length, 0) : 0;
+			consoleObservableLogger.debug(`_takeSample(): aiCharCount → ${aiCharCount}`);
 			const scores = didFileGetDeleted
 				? { fourGram: 0, noRevert: 0 }
 				: useChunked
@@ -225,6 +241,7 @@ class SessionEditSurvivalReporter extends Disposable {
 				},
 			);
 
+			consoleObservableLogger.debug(`_takeSample(): sessionUri → ${sessionUri}`);
 			if (didFileGetDeleted) {
 				// Once the file is gone all further samples would report
 				// the same; stop early.

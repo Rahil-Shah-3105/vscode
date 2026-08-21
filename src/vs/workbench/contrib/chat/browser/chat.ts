@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -335,6 +336,8 @@ export interface IChatViewViewContext {
 }
 
 export function isIChatViewViewContext(context: IChatWidgetViewContext): context is IChatViewViewContext {
+	consoleObservableLogger.debug(`>>> Entering isIChatViewViewContext(context=${context})`);
+	consoleObservableLogger.debug(`<<< Exiting isIChatViewViewContext(context=${context})`);
 	return typeof (context as IChatViewViewContext).viewId === 'string';
 }
 
@@ -344,6 +347,8 @@ export interface IChatResourceViewContext {
 }
 
 export function isIChatResourceViewContext(context: IChatWidgetViewContext): context is IChatResourceViewContext {
+	consoleObservableLogger.debug(`>>> Entering isIChatResourceViewContext(context=${context})`);
+	consoleObservableLogger.debug(`<<< Exiting isIChatResourceViewContext(context=${context})`);
 	return !isIChatViewViewContext(context);
 }
 
@@ -548,6 +553,7 @@ export interface IChatFindController {
  */
 export function setModelPreservingInputTypedWhileLoading(widget: IChatWidget, inputBeforeLoad: string, setModel: () => void): void {
 	const typedWhileLoading = widget.getInput();
+	consoleObservableLogger.debug(`setModelPreservingInputTypedWhileLoading(widget=${widget},inputBeforeLoad=${inputBeforeLoad},setModel=${setModel}): typedWhileLoading → ${typedWhileLoading}`);
 	setModel();
 	// Restore only genuinely new text onto a session that has no draft of its own,
 	// so we never clobber a persisted draft or carry over a leftover draft.

@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -43,6 +44,8 @@ export class BracketPairsTree extends Disposable {
 	private readonly brackets;
 
 	public didLanguageChange(languageId: string): boolean {
+		consoleObservableLogger.debug(`>>> Entering didLanguageChange(languageId=${languageId})`);
+		consoleObservableLogger.debug(`<<< Exiting didLanguageChange(languageId=${languageId})`);
 		return this.brackets.didLanguageChange(languageId);
 	}
 
@@ -55,6 +58,7 @@ export class BracketPairsTree extends Disposable {
 		private readonly getLanguageConfiguration: (languageId: string) => ResolvedLanguageConfiguration
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(textModel=${textModel},getLanguageConfiguration=${getLanguageConfiguration})`);
 		this.didChangeEmitter = this._register(new Emitter<void>());
 		this.denseKeyProvider = new DenseKeyProvider<string>();
 		this.brackets = new LanguageAgnosticBracketTokens(this.denseKeyProvider, this.getLanguageConfiguration);
@@ -63,19 +67,26 @@ export class BracketPairsTree extends Disposable {
 		this.queuedTextEdits = [];
 
 		if (!textModel.tokenization.hasTokens) {
+			consoleObservableLogger.debug(`constructor(textModel=${textModel},getLanguageConfiguration=${getLanguageConfiguration}): this.onDidChange → ${this.onDidChange}`);
 			const brackets = this.brackets.getSingleLanguageBracketTokens(this.textModel.getLanguageId());
+			consoleObservableLogger.debug(`constructor(textModel=${textModel},getLanguageConfiguration=${getLanguageConfiguration}): brackets → ${brackets}`);
 			const tokenizer = new FastTokenizer(this.textModel.getValue(), brackets);
 			this.initialAstWithoutTokens = parseDocument(tokenizer, [], undefined, true);
 			this.astWithTokens = this.initialAstWithoutTokens;
 		} else if (textModel.tokenization.backgroundTokenizationState === BackgroundTokenizationState.Completed) {
+			consoleObservableLogger.debug(`constructor(textModel=${textModel},getLanguageConfiguration=${getLanguageConfiguration}): this.queuedTextEditsForInitialAstWithoutTokens → ${this.queuedTextEditsForInitialAstWithoutTokens}`);
 			// Skip the initial ast, as there is no flickering.
 			// Directly create the tree with token information.
 			this.initialAstWithoutTokens = undefined;
+			consoleObservableLogger.debug(`constructor(textModel=${textModel},getLanguageConfiguration=${getLanguageConfiguration}): this.queuedTextEdits → ${this.queuedTextEdits}`);
 			this.astWithTokens = this.parseDocumentFromTextBuffer([], undefined, false);
 		} else {
 			// We missed some token changes already, so we cannot use the fast tokenizer + delta increments
 			this.initialAstWithoutTokens = this.parseDocumentFromTextBuffer([], undefined, true);
+			consoleObservableLogger.debug(`constructor(textModel=${textModel},getLanguageConfiguration=${getLanguageConfiguration}): this.astWithTokens → ${this.astWithTokens}`);
+			consoleObservableLogger.debug(`constructor(textModel=${textModel},getLanguageConfiguration=${getLanguageConfiguration}): this.initialAstWithoutTokens → ${this.initialAstWithoutTokens}`);
 			this.astWithTokens = this.initialAstWithoutTokens;
+			consoleObservableLogger.debug(`<<< Exiting constructor(textModel=${textModel},getLanguageConfiguration=${getLanguageConfiguration})`);
 		}
 	}
 
@@ -83,11 +94,14 @@ export class BracketPairsTree extends Disposable {
 
 	public handleDidChangeBackgroundTokenizationState(): void {
 		if (this.textModel.tokenization.backgroundTokenizationState === BackgroundTokenizationState.Completed) {
+			consoleObservableLogger.debug('>>> Entering handleDidChangeBackgroundTokenizationState()');
 			const wasUndefined = this.initialAstWithoutTokens === undefined;
 			// Clear the initial tree as we can use the tree with token information now.
 			this.initialAstWithoutTokens = undefined;
 			if (!wasUndefined) {
+				consoleObservableLogger.debug(`handleDidChangeBackgroundTokenizationState(): this.initialAstWithoutTokens → ${this.initialAstWithoutTokens}`);
 				this.didChangeEmitter.fire();
+				consoleObservableLogger.debug('<<< Exiting handleDidChangeBackgroundTokenizationState()');
 			}
 		}
 	}
@@ -104,13 +118,17 @@ export class BracketPairsTree extends Disposable {
 		this.handleEdits(edits, true);
 
 		if (!this.initialAstWithoutTokens) {
+			consoleObservableLogger.debug('>>> Entering handleDidChangeTokens()');
 			this.didChangeEmitter.fire();
+			consoleObservableLogger.debug('<<< Exiting handleDidChangeTokens()');
 		}
 	}
 
 	public handleContentChanged(change: IModelContentChangedEvent) {
+		consoleObservableLogger.debug(`>>> Entering handleContentChanged(change=${change})`);
 		const edits = TextEditInfo.fromModelContentChanges(change.changes);
 		this.handleEdits(edits, false);
+		consoleObservableLogger.debug(`handleContentChanged(change=${change}): edits → ${edits}`);
 	}
 
 	private handleEdits(edits: TextEditInfo[], tokenChange: boolean): void {
@@ -126,11 +144,13 @@ export class BracketPairsTree extends Disposable {
 	//#endregion
 
 	private flushQueue() {
+		consoleObservableLogger.debug('>>> Entering flushQueue()');
 		if (this.queuedTextEdits.length > 0) {
 			this.astWithTokens = this.parseDocumentFromTextBuffer(this.queuedTextEdits, this.astWithTokens, false);
 			this.queuedTextEdits = [];
 		}
 		if (this.queuedTextEditsForInitialAstWithoutTokens.length > 0) {
+			consoleObservableLogger.debug(`flushQueue(): this.queuedTextEdits → ${this.queuedTextEdits}`);
 			if (this.initialAstWithoutTokens) {
 				this.initialAstWithoutTokens = this.parseDocumentFromTextBuffer(this.queuedTextEditsForInitialAstWithoutTokens, this.initialAstWithoutTokens, false);
 			}
@@ -142,11 +162,15 @@ export class BracketPairsTree extends Disposable {
 	 * @pure (only if isPure = true)
 	*/
 	private parseDocumentFromTextBuffer(edits: TextEditInfo[], previousAst: AstNode | undefined, immutable: boolean): AstNode {
+		consoleObservableLogger.debug(`>>> Entering parseDocumentFromTextBuffer(edits=${edits},previousAst=${previousAst},immutable=${immutable})`);
 		// Is much faster if `isPure = false`.
 		const isPure = false;
 		const previousAstClone = isPure ? previousAst?.deepClone() : previousAst;
+		consoleObservableLogger.debug(`parseDocumentFromTextBuffer(edits=${edits},previousAst=${previousAst},immutable=${immutable}): previousAstClone → ${previousAstClone}`);
 		const tokenizer = new TextBufferTokenizer(this.textModel, this.brackets);
 		const result = parseDocument(tokenizer, edits, previousAstClone, immutable);
+		consoleObservableLogger.debug(`parseDocumentFromTextBuffer(edits=${edits},previousAst=${previousAst},immutable=${immutable}): result → ${result}`);
+		consoleObservableLogger.debug(`<<< Exiting parseDocumentFromTextBuffer(edits=${edits},previousAst=${previousAst},immutable=${immutable})`);
 		return result;
 	}
 
@@ -154,19 +178,25 @@ export class BracketPairsTree extends Disposable {
 		this.flushQueue();
 
 		const startOffset = toLength(range.startLineNumber - 1, range.startColumn - 1);
+		consoleObservableLogger.debug(`getBracketsInRange(range=${range},onlyColorizedBrackets=${onlyColorizedBrackets}): startOffset → ${startOffset}`);
 		const endOffset = toLength(range.endLineNumber - 1, range.endColumn - 1);
+		consoleObservableLogger.debug(`>>> Entering getBracketsInRange(range=${range},onlyColorizedBrackets=${onlyColorizedBrackets})`);
 		return new CallbackIterable(cb => {
 			const node = this.initialAstWithoutTokens || this.astWithTokens!;
 			collectBrackets(node, lengthZero, node.length, startOffset, endOffset, cb, 0, 0, new Map(), onlyColorizedBrackets);
 		});
+		consoleObservableLogger.debug(`<<< Exiting getBracketsInRange(range=${range},onlyColorizedBrackets=${onlyColorizedBrackets})`);
 	}
 
 	public getBracketPairsInRange(range: Range, includeMinIndentation: boolean): CallbackIterable<BracketPairWithMinIndentationInfo> {
 		this.flushQueue();
 
 		const startLength = positionToLength(range.getStartPosition());
+		consoleObservableLogger.debug(`getBracketPairsInRange(range=${range},includeMinIndentation=${includeMinIndentation}): startLength → ${startLength}`);
 		const endLength = positionToLength(range.getEndPosition());
+		consoleObservableLogger.debug(`getBracketPairsInRange(range=${range},includeMinIndentation=${includeMinIndentation}): endLength → ${endLength}`);
 
+		consoleObservableLogger.debug(`>>> Entering getBracketPairsInRange(range=${range},includeMinIndentation=${includeMinIndentation})`);
 		return new CallbackIterable(cb => {
 			const node = this.initialAstWithoutTokens || this.astWithTokens!;
 			const context = new CollectBracketPairsContext(cb, includeMinIndentation, this.textModel);
@@ -175,16 +205,22 @@ export class BracketPairsTree extends Disposable {
 	}
 
 	public getFirstBracketAfter(position: Position): IFoundBracket | null {
+		consoleObservableLogger.debug(`>>> Entering getFirstBracketAfter(position=${position})`);
 		this.flushQueue();
 
 		const node = this.initialAstWithoutTokens || this.astWithTokens!;
+		consoleObservableLogger.debug(`<<< Exiting getFirstBracketAfter(position=${position})`);
 		return getFirstBracketAfter(node, lengthZero, node.length, positionToLength(position));
 	}
 
 	public getFirstBracketBefore(position: Position): IFoundBracket | null {
+		consoleObservableLogger.debug(`>>> Entering getFirstBracketBefore(position=${position})`);
+		consoleObservableLogger.debug(`>>> Entering getFirstBracketBefore(node=${node},nodeOffsetStart=${nodeOffsetStart},nodeOffsetEnd=${nodeOffsetEnd},position=${position})`);
 		this.flushQueue();
 
 		const node = this.initialAstWithoutTokens || this.astWithTokens!;
+		consoleObservableLogger.debug(`<<< Exiting getFirstBracketBefore(position=${position})`);
+		consoleObservableLogger.debug(`<<< Exiting getFirstBracketBefore(node=${node},nodeOffsetStart=${nodeOffsetStart},nodeOffsetEnd=${nodeOffsetEnd},position=${position})`);
 		return getFirstBracketBefore(node, lengthZero, node.length, positionToLength(position));
 	}
 }

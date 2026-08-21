@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -12,16 +13,20 @@ export interface IVisualizationEffect {
 }
 
 export function setVisualization(data: object, visualization: IVisualizationEffect): void {
+	consoleObservableLogger.debug(`>>> Entering setVisualization(data=${data},visualization=${visualization})`);
 	// eslint-disable-next-line local/code-no-any-casts
 	(data as any)['$$visualization'] = visualization;
+	consoleObservableLogger.debug(`<<< Exiting setVisualization(data=${data},visualization=${visualization})`);
 }
 
 export function debugLogRects(rects: Record<string, Rect> | Rect[], elem: HTMLElement): object {
 	if (Array.isArray(rects)) {
+		consoleObservableLogger.debug(`>>> Entering debugLogRects(rects=${rects},elem=${elem})`);
 		const record: Record<string, Rect> = {};
 		rects.forEach((rect, index) => {
 			record[index.toString()] = rect;
 		});
+		consoleObservableLogger.debug(`<<< Exiting debugLogRects(rects=${rects},elem=${elem})`);
 		rects = record;
 	}
 
@@ -30,21 +35,27 @@ export function debugLogRects(rects: Record<string, Rect> | Rect[], elem: HTMLEl
 }
 
 export function debugLogRect(rect: Rect, elem: HTMLElement, name: string): Rect {
+	consoleObservableLogger.debug(`>>> Entering debugLogRect(rect=${rect},elem=${elem},name=${name})`);
 	setVisualization(rect, new HtmlRectVisualizer(rect, elem, name));
+	consoleObservableLogger.debug(`<<< Exiting debugLogRect(rect=${rect},elem=${elem},name=${name})`);
 	return rect;
 }
 
 export function debugLogHorizontalOffsetRange(rect: Rect, elem: HTMLElement, name: string): Rect {
+	consoleObservableLogger.debug(`>>> Entering debugLogHorizontalOffsetRange(rect=${rect},elem=${elem},name=${name})`);
 	setVisualization(rect, new HtmlHorizontalOffsetRangeVisualizer(rect, elem, name, 0, 'above'));
+	consoleObservableLogger.debug(`<<< Exiting debugLogHorizontalOffsetRange(rect=${rect},elem=${elem},name=${name})`);
 	return rect;
 }
 
 export function debugLogHorizontalOffsetRanges(rects: Record<string, Rect> | Rect[], elem: HTMLElement): object {
 	if (Array.isArray(rects)) {
+		consoleObservableLogger.debug(`>>> Entering debugLogHorizontalOffsetRanges(rects=${rects},elem=${elem})`);
 		const record: Record<string, Rect> = {};
 		rects.forEach((rect, index) => {
 			record[index.toString()] = rect;
 		});
+		consoleObservableLogger.debug(`<<< Exiting debugLogHorizontalOffsetRanges(rects=${rects},elem=${elem})`);
 		rects = record;
 	}
 
@@ -61,7 +72,9 @@ class ManyRectVisualizer implements IVisualizationEffect {
 	visualize(): IDisposable {
 		const d: IDisposable[] = [];
 		for (const key in this._rects) {
+			consoleObservableLogger.debug('>>> Entering visualize()');
 			const v = new HtmlRectVisualizer(this._rects[key], this._elem, key);
+			consoleObservableLogger.debug('<<< Exiting visualize()');
 			d.push(v.visualize());
 		}
 
@@ -169,8 +182,10 @@ class HtmlHorizontalOffsetRangeVisualizer implements IVisualizationEffect {
 		container.appendChild(label);
 
 		const updatePosition = () => {
+			consoleObservableLogger.debug('>>> Entering updatePosition()');
 			const elemRect = this._elem.getBoundingClientRect();
 			const centerY = this._rect.top + (this._rect.height / 2) + this._verticalOffset;
+			consoleObservableLogger.debug(`updatePosition(): centerY → ${centerY}`);
 			const left = elemRect.left + this._rect.left;
 			const width = this._rect.width;
 
@@ -180,6 +195,7 @@ class HtmlHorizontalOffsetRangeVisualizer implements IVisualizationEffect {
 			container.style.height = '8px';
 
 			horizontalLine.style.width = width + 'px';
+			consoleObservableLogger.debug('<<< Exiting updatePosition()');
 		};
 
 		// This is for debugging only
@@ -196,6 +212,8 @@ class HtmlHorizontalOffsetRangeVisualizer implements IVisualizationEffect {
 				container.remove();
 			}
 		};
+		consoleObservableLogger.debug(`visualize(): label → ${label}`);
+		consoleObservableLogger.debug(`visualize(): observer → ${observer}`);
 	}
 }
 
@@ -228,6 +246,7 @@ class HtmlRectVisualizer implements IVisualizationEffect {
 			const elemRect = this._elem.getBoundingClientRect();
 			console.log(elemRect);
 			div.style.left = (elemRect.left + this._rect.left) + 'px';
+			consoleObservableLogger.debug(`updatePosition(): elemRect → ${elemRect}`);
 			div.style.top = (elemRect.top + this._rect.top) + 'px';
 			div.style.width = this._rect.width + 'px';
 			div.style.height = this._rect.height + 'px';
@@ -252,13 +271,17 @@ class HtmlRectVisualizer implements IVisualizationEffect {
 
 export function debugView(value: unknown, reader: IReader): void {
 	if (typeof value === 'object' && value && '$$visualization' in value) {
+		consoleObservableLogger.debug(`>>> Entering debugView(value=${value},reader=${reader})`);
 		const vis = value['$$visualization'] as IVisualizationEffect;
 		debugReadDisposable(vis.visualize(), reader);
+		consoleObservableLogger.debug(`debugView(value=${value},reader=${reader}): vis → ${vis}`);
 	}
 }
 
 function debugReadDisposable(d: IDisposable, reader: IReader): void {
 	derived({ name: 'debugReadDisposable' }, (_reader) => {
+		consoleObservableLogger.debug(`>>> Entering debugReadDisposable(d=${d},reader=${reader})`);
+		consoleObservableLogger.debug(`<<< Exiting debugReadDisposable(d=${d},reader=${reader})`);
 		_reader.store.add(d);
 		return undefined;
 	}).read(reader);

@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -17,6 +18,8 @@ const terminalCommandPasteDontAskAgainStorageKey = 'chat.terminalCommandPaste.do
  * inputs use this to switch to a monospace font while a command is composed.
  */
 export function isTerminalCommandInput(value: string, prefix: string | undefined): boolean {
+	consoleObservableLogger.debug(`>>> Entering isTerminalCommandInput(value=${value},prefix=${prefix})`);
+	consoleObservableLogger.debug(`<<< Exiting isTerminalCommandInput(value=${value},prefix=${prefix})`);
 	return !!prefix && value.startsWith(prefix);
 }
 
@@ -32,13 +35,18 @@ interface ITerminalCommandPaste {
 /** Returns whether applying the paste would make the input start with the command prefix. */
 export function isTerminalCommandPaste(paste: ITerminalCommandPaste): boolean {
 	const selectionStartOffset = Math.max(0, Math.min(paste.selectionStartOffset, paste.currentValue.length));
+	consoleObservableLogger.debug(`isTerminalCommandPaste(paste=${paste}): selectionStartOffset → ${selectionStartOffset}`);
 	const selectionEndOffset = Math.max(selectionStartOffset, Math.min(paste.selectionEndOffset, paste.currentValue.length));
+	consoleObservableLogger.debug(`isTerminalCommandPaste(paste=${paste}): selectionEndOffset → ${selectionEndOffset}`);
 
 	if (paste.currentValue.length !== 0 && selectionStartOffset !== 0) {
+		consoleObservableLogger.debug(`>>> Entering isTerminalCommandPaste(paste=${paste})`);
+		consoleObservableLogger.debug(`<<< Exiting isTerminalCommandPaste(paste=${paste})`);
 		return false;
 	}
 
 	const resultingText = paste.currentValue.slice(0, selectionStartOffset) + paste.pastedText + paste.currentValue.slice(selectionEndOffset);
+	consoleObservableLogger.debug(`isTerminalCommandPaste(paste=${paste}): resultingText → ${resultingText}`);
 
 	// Match the host-side bang parser (`parseBangCommand`): the prefix only runs
 	// as a terminal command when it is at offset 0 with no leading whitespace.
@@ -47,6 +55,8 @@ export function isTerminalCommandPaste(paste: ITerminalCommandPaste): boolean {
 
 /** Returns whether the user has globally suppressed terminal command paste warnings. */
 function isTerminalCommandPasteWarningSuppressed(storageService: IStorageService): boolean {
+	consoleObservableLogger.debug(`>>> Entering isTerminalCommandPasteWarningSuppressed(storageService=${storageService})`);
+	consoleObservableLogger.debug(`<<< Exiting isTerminalCommandPasteWarningSuppressed(storageService=${storageService})`);
 	return storageService.getBoolean(terminalCommandPasteDontAskAgainStorageKey, StorageScope.APPLICATION, false);
 }
 

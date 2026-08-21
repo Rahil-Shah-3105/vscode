@@ -11,6 +11,7 @@ import { IConfigurationService } from '../../../../../../platform/configuration/
 import { ITerminalLogService } from '../../../../../../platform/terminal/common/terminal.js';
 import { waitForIdle, waitForIdleWithPromptHeuristics, type ITerminalExecuteStrategy, type ITerminalExecuteStrategyResult } from './executeStrategy.js';
 import type { IMarker as IXtermMarker } from '@xterm/xterm';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { ITerminalInstance } from '../../../../terminal/browser/terminal.js';
 import { createAltBufferPromise, setupRecreatingStartMarker, stripCommandEchoAndPrompt } from './strategyHelpers.js';
 import { TerminalChatAgentToolsSettingId } from '../../common/terminalChatAgentToolsConfiguration.js';
@@ -191,6 +192,8 @@ export class NoneExecuteStrategy extends Disposable implements ITerminalExecuteS
 	}
 
 	private _log(message: string) {
+		consoleObservableLogger.debug(`>>> Entering _log(message=${message})`);
 		this._logService.debug(`RunInTerminalTool#None: ${message}`);
+		consoleObservableLogger.debug(`<<< Exiting _log(message=${message})`);
 	}
 }

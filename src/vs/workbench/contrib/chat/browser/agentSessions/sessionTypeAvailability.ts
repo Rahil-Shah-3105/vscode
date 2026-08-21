@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -25,6 +26,8 @@ export enum SessionTypeAvailability {
 }
 
 export function getSessionTypePickerAvailability(type: string, availability: SessionTypeAvailability, allowSignedOutWhenUsable: boolean): SessionTypeAvailability {
+	consoleObservableLogger.debug(`>>> Entering getSessionTypePickerAvailability(type=${type},availability=${availability},allowSignedOutWhenUsable=${allowSignedOutWhenUsable})`);
+	consoleObservableLogger.debug(`<<< Exiting getSessionTypePickerAvailability(type=${type},availability=${availability},allowSignedOutWhenUsable=${allowSignedOutWhenUsable})`);
 	return allowSignedOutWhenUsable && type === SessionType.AgentHostCopilot && availability === SessionTypeAvailability.SignInRequired
 		? SessionTypeAvailability.Available
 		: availability;
@@ -75,6 +78,8 @@ export function getSessionTypeAvailability(
 	const hasVisibleByokModels = allowSignedOutWhenUsable && chatEntitlementService.clientByokEnabled && hasVisibleByokModelsTargetingSessionType(languageModelsService, type);
 	// A visible Agent Host BYOK model can run without a Copilot account.
 	if (entitlement === ChatEntitlement.Unknown && !chatEntitlementService.anonymous && chatSessionsService.requiresCopilotSignInForSessionType(type) && !hasVisibleByokModels) {
+		consoleObservableLogger.debug(`>>> Entering hasVisibleByokModelsTargetingSessionType(languageModelsService=${languageModelsService},type=${type})`);
+		consoleObservableLogger.debug(`<<< Exiting hasVisibleByokModelsTargetingSessionType(languageModelsService=${languageModelsService},type=${type})`);
 		return SessionTypeAvailability.SignInRequired;
 	}
 	// Signed in: a model targeting the type (e.g. BYOK) or an "Auto" fallback
@@ -102,16 +107,21 @@ export function getSessionTypeAvailability(
  */
 function hasModelsTargetingSessionType(languageModelsService: ILanguageModelsService, type: string): boolean {
 	return languageModelsService.getLanguageModelIds().some(id => {
+	consoleObservableLogger.debug(`>>> Entering hasModelsTargetingSessionType(languageModelsService=${languageModelsService},type=${type})`);
 		const metadata = languageModelsService.lookupLanguageModel(id);
+		consoleObservableLogger.debug(`<<< Exiting hasModelsTargetingSessionType(languageModelsService=${languageModelsService},type=${type})`);
 		return metadata?.targetChatSessionType === type;
 	});
 }
 
 export function hasVisibleByokModelsTargetingSessionType(languageModelsService: ILanguageModelsService, type: string): boolean {
 	return languageModelsService.getLanguageModelIds().some(id => {
+	consoleObservableLogger.debug(`>>> Entering hasVisibleByokModelsTargetingSessionType(languageModelsService=${languageModelsService},type=${type})`);
 		const metadata = languageModelsService.lookupLanguageModel(id);
+		consoleObservableLogger.debug(`hasVisibleByokModelsTargetingSessionType(languageModelsService=${languageModelsService},type=${type}): metadata → ${metadata}`);
 		const byokIdentifier = metadata?.byokModelIdentifier;
 		const byokSource = byokIdentifier ? languageModelsService.lookupLanguageModel(byokIdentifier) : undefined;
+		consoleObservableLogger.debug(`hasVisibleByokModelsTargetingSessionType(languageModelsService=${languageModelsService},type=${type}): byokSource → ${byokSource}`);
 		return metadata?.targetChatSessionType === type
 			&& byokIdentifier !== undefined
 			&& byokSource?.isBYOK === true
@@ -140,6 +150,7 @@ export function getSessionTypeUnavailableDescription(availability: SessionTypeAv
 		case SessionTypeAvailability.NoModels:
 			return new MarkdownString(localize('chat.sessionType.noModels', "No models available"));
 		default:
+			consoleObservableLogger.debug(`<<< Exiting getSessionTypeUnavailableDescription(availability=${availability})`);
 			return undefined;
 	}
 }
@@ -164,6 +175,7 @@ export function getSessionTypeUnavailableHover(availability: SessionTypeAvailabi
 		case SessionTypeAvailability.NoModels:
 			return new MarkdownString(localize('chat.sessionType.noModelsHover', "No models are available for this agent."));
 		default:
+			consoleObservableLogger.debug(`<<< Exiting getSessionTypeUnavailableHover(availability=${availability})`);
 			return undefined;
 	}
 }
@@ -181,6 +193,7 @@ export function getSessionTypeUnavailableLabel(availability: SessionTypeAvailabi
 		case SessionTypeAvailability.NoModels:
 			return localize('chat.sessionType.noModels', "No models available");
 		default:
+			consoleObservableLogger.debug(`<<< Exiting getSessionTypeUnavailableLabel(availability=${availability})`);
 			return undefined;
 	}
 }

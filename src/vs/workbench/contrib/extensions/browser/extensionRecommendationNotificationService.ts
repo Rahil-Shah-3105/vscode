@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -94,10 +95,12 @@ class RecommendationsNotification extends Disposable {
 	private readonly onDidCloseDisposable = this._register(new MutableDisposable());
 	private readonly onDidChangeVisibilityDisposable = this._register(new MutableDisposable());
 	private updateNotificationHandle(notificationHandle: INotificationHandle) {
+		consoleObservableLogger.debug(`>>> Entering updateNotificationHandle(notificationHandle=${notificationHandle})`);
 		this.onDidCloseDisposable.clear();
 		this.onDidChangeVisibilityDisposable.clear();
 		this.notificationHandle = notificationHandle;
 
+		consoleObservableLogger.debug(`updateNotificationHandle(notificationHandle=${notificationHandle}): this.notificationHandle → ${this.notificationHandle}`);
 		this.onDidCloseDisposable.value = this.notificationHandle.onDidClose(() => {
 			this.onDidCloseDisposable.dispose();
 			this.onDidChangeVisibilityDisposable.dispose();
@@ -108,6 +111,7 @@ class RecommendationsNotification extends Disposable {
 			this._onDidChangeVisibility.dispose();
 		});
 		this.onDidChangeVisibilityDisposable.value = this.notificationHandle.onDidChangeVisibility((e) => this._onDidChangeVisibility.fire(e));
+		consoleObservableLogger.debug(`<<< Exiting updateNotificationHandle(notificationHandle=${notificationHandle})`);
 	}
 }
 
@@ -278,6 +282,7 @@ export class ExtensionRecommendationNotificationService extends Disposable imple
 			let accepted = false;
 			const choices: (IPromptChoice | IPromptChoiceWithMenu)[] = [];
 			const installExtensions = async (isMachineScoped: boolean) => {
+				consoleObservableLogger.debug(`>>> Entering installExtensions(isMachineScoped=${isMachineScoped})`);
 				this.extensionsWorkbenchService.openSearch(searchValue);
 				onDidInstallRecommendedExtensions(extensions);
 				const galleryExtensions: IGalleryExtension[] = [], resourceExtensions: IExtension[] = [];
@@ -286,6 +291,7 @@ export class ExtensionRecommendationNotificationService extends Disposable imple
 						galleryExtensions.push(extension.gallery);
 					} else if (extension.resourceExtension) {
 						resourceExtensions.push(extension);
+						consoleObservableLogger.debug(`<<< Exiting installExtensions(isMachineScoped=${isMachineScoped})`);
 					}
 				}
 				await Promises.settled<any>([
@@ -461,15 +467,19 @@ export class ExtensionRecommendationNotificationService extends Disposable imple
 	}
 
 	private addToImportantRecommendationsIgnore(id: string) {
+		consoleObservableLogger.debug(`>>> Entering addToImportantRecommendationsIgnore(id=${id})`);
 		const importantRecommendationsIgnoreList = [...this.ignoredRecommendations];
 		if (!importantRecommendationsIgnoreList.includes(id.toLowerCase())) {
 			importantRecommendationsIgnoreList.push(id.toLowerCase());
 			this.storageService.store(ignoreImportantExtensionRecommendationStorageKey, JSON.stringify(importantRecommendationsIgnoreList), StorageScope.PROFILE, StorageTarget.USER);
+			consoleObservableLogger.debug(`<<< Exiting addToImportantRecommendationsIgnore(id=${id})`);
 		}
 	}
 
 	private setIgnoreRecommendationsConfig(configVal: boolean) {
+		consoleObservableLogger.debug(`>>> Entering setIgnoreRecommendationsConfig(configVal=${configVal})`);
 		this.configurationService.updateValue('extensions.ignoreRecommendations', configVal);
+		consoleObservableLogger.debug(`<<< Exiting setIgnoreRecommendationsConfig(configVal=${configVal})`);
 	}
 
 	private _registerP<T>(o: CancelablePromise<T>): CancelablePromise<T> {

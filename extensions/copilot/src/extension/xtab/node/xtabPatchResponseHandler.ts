@@ -49,7 +49,10 @@ class Patch {
 
 	public static ofLine(line: string, patchIndex: number): Patch | null {
 		const match = line.match(/^(.+):(\d+)$/);
+		tracer.debug(`ofLine(line=${line},patchIndex=${patchIndex}): match → ${match}`);
 		if (!match) {
+			tracer.debug(`>>> Entering ofLine(line=${line},patchIndex=${patchIndex})`);
+			tracer.debug(`<<< Exiting ofLine(line=${line},patchIndex=${patchIndex})`);
 			return null;
 		}
 		const [, filename, lineNumber] = match;
@@ -69,20 +72,30 @@ class Patch {
 	 * applying the original patch.
 	 */
 	public static progressiveRevealParts(source: Patch): { early: Patch; continuation: Patch } {
+		tracer.debug(`>>> Entering progressiveRevealParts(source=${source})`);
 		const early = new Patch(source.filePath, source.lineNumZeroBased, source.patchIndex);
+		tracer.debug(`progressiveRevealParts(source=${source}): early → ${early}`);
 		early.removedLines = [source.removedLines[0]];
 		early.addedLines = [...source.addedLines];
+		tracer.debug(`progressiveRevealParts(source=${source}): early.removedLines → ${early.removedLines}`);
+		tracer.debug(`progressiveRevealParts(source=${source}): early.addedLines → ${early.addedLines}`);
+		tracer.debug(`progressiveRevealParts(source=${source}): early.isProgressiveRevealEarlyEdit → ${early.isProgressiveRevealEarlyEdit}`);
 		early.isProgressiveRevealEarlyEdit = true;
 
 		const continuation = new Patch(source.filePath, source.lineNumZeroBased + 1, source.patchIndex);
+		tracer.debug(`progressiveRevealParts(source=${source}): continuation → ${continuation}`);
 		continuation.removedLines = source.removedLines.slice(1);
+		tracer.debug(`<<< Exiting progressiveRevealParts(source=${source})`);
 		return { early, continuation };
 	}
 
 	addLine(line: string): boolean {
 		const contentLine = line.slice(1);
+		tracer.debug(`addLine(line=${line}): contentLine → ${contentLine}`);
 		if (line.startsWith('-')) {
+			tracer.debug(`>>> Entering addLine(line=${line})`);
 			this.removedLines.push(contentLine);
+			tracer.debug(`<<< Exiting addLine(line=${line})`);
 			return true;
 		}
 		if (line.startsWith('+')) {
@@ -93,6 +106,8 @@ class Patch {
 	}
 
 	public toString(): string {
+		tracer.debug('>>> Entering toString()');
+		tracer.debug('<<< Exiting toString()');
 		return [
 			`${this.filePath}:${this.lineNumZeroBased}`,
 			...this.removedLines.map(l => `-${l}`),
@@ -127,6 +142,8 @@ export interface DuplicateAdditionRemoval {
  * frequently appear both in legitimate additions and in surrounding context.
  */
 function isMeaningfulLine(line: string): boolean {
+	tracer.debug(`>>> Entering isMeaningfulLine(line=${line})`);
+	tracer.debug(`<<< Exiting isMeaningfulLine(line=${line})`);
 	return line.trim().length > 1;
 }
 
@@ -314,6 +331,8 @@ function applyDuplicatePolicy(
  * `DropAllRemaining` may drop a whole patch.
  */
 function duplicateModePreservesRemovedRange(mode: DuplicateAdditionsMode): boolean {
+	tracer.debug(`>>> Entering duplicateModePreservesRemovedRange(mode=${mode})`);
+	tracer.debug(`<<< Exiting duplicateModePreservesRemovedRange(mode=${mode})`);
 	return mode === DuplicateAdditionsMode.Off || mode === DuplicateAdditionsMode.TrimDuplicate;
 }
 
@@ -326,6 +345,8 @@ function duplicateModePreservesRemovedRange(mode: DuplicateAdditionsMode): boole
  * would leave stale lines below the cursor.
  */
 function allowsMultiLineProgressiveReveal(enableProgressiveGhostText: boolean, enableProgressiveGhostTextMultiLine: boolean, duplicateAdditionsMode: DuplicateAdditionsMode): boolean {
+	tracer.debug(`>>> Entering allowsMultiLineProgressiveReveal(enableProgressiveGhostText=${enableProgressiveGhostText},enableProgressiveGhostTextMultiLine=${enableProgressiveGhostTextMultiLine},duplicateAdditionsMode=${duplicateAdditionsMode})`);
+	tracer.debug(`<<< Exiting allowsMultiLineProgressiveReveal(enableProgressiveGhostText=${enableProgressiveGhostText},enableProgressiveGhostTextMultiLine=${enableProgressiveGhostTextMultiLine},duplicateAdditionsMode=${duplicateAdditionsMode})`);
 	return enableProgressiveGhostText && enableProgressiveGhostTextMultiLine && duplicateModePreservesRemovedRange(duplicateAdditionsMode);
 }
 
@@ -337,6 +358,8 @@ function allowsMultiLineProgressiveReveal(enableProgressiveGhostText: boolean, e
  * cursor-line deletion — when it coincides with the line just below the cursor (a cascade edit).
  */
 function shouldApplyDuplicatePolicy(edit: Patch, isActiveDoc: boolean, duplicateAdditionsMode: DuplicateAdditionsMode): duplicateAdditionsMode is Exclude<DuplicateAdditionsMode, DuplicateAdditionsMode.Off> {
+	tracer.debug(`>>> Entering shouldApplyDuplicatePolicy(edit=${edit},isActiveDoc=${isActiveDoc},duplicateAdditionsMode=${duplicateAdditionsMode})`);
+	tracer.debug(`<<< Exiting shouldApplyDuplicatePolicy(edit=${edit},isActiveDoc=${isActiveDoc},duplicateAdditionsMode=${duplicateAdditionsMode})`);
 	return duplicateAdditionsMode !== DuplicateAdditionsMode.Off && isActiveDoc && !edit.isProgressiveRevealEarlyEdit;
 }
 
@@ -348,6 +371,8 @@ function shouldApplyDuplicatePolicy(edit: Patch, isActiveDoc: boolean, duplicate
  */
 function isEmptyCursorLineShiftUp(patch: Patch): boolean {
 	if (patch.removedLines.length < 2 || patch.removedLines[0].trim() !== '') {
+		tracer.debug(`>>> Entering isEmptyCursorLineShiftUp(patch=${patch})`);
+		tracer.debug(`<<< Exiting isEmptyCursorLineShiftUp(patch=${patch})`);
 		return false;
 	}
 	const firstAddedLine = patch.addedLines[0];
@@ -389,6 +414,8 @@ export namespace XtabPatchResponseHandler {
 	export function splitReplacement(replacement: LineReplacement, removedLines: readonly string[]): LineReplacement[] {
 		const addedLines = replacement.newLines;
 		if (removedLines.length === 0 || addedLines.length === 0) {
+			tracer.debug(`>>> Entering splitReplacement(replacement=${replacement},removedLines=${removedLines})`);
+			tracer.debug(`<<< Exiting splitReplacement(replacement=${replacement},removedLines=${removedLines})`);
 			return [replacement];
 		}
 
@@ -398,6 +425,7 @@ export namespace XtabPatchResponseHandler {
 			computeMoves: false,
 		});
 		if (diff.hitTimeout || diff.changes.length <= 1) {
+			tracer.debug(`splitReplacement(replacement=${replacement},removedLines=${removedLines}): diff → ${diff}`);
 			return [replacement];
 		}
 
@@ -490,11 +518,15 @@ export namespace XtabPatchResponseHandler {
 	}
 
 	function resolveEdit(patch: Patch): LineReplacement {
+		tracer.debug(`>>> Entering resolveEdit(patch=${patch})`);
+		tracer.debug(`<<< Exiting resolveEdit(patch=${patch})`);
 		return new LineReplacement(new LineRange(patch.lineNumZeroBased + 1, patch.lineNumZeroBased + 1 + patch.removedLines.length), patch.addedLines);
 	}
 
 	function resolveTargetDocument(filePath: string, workspaceRoot: URI | undefined): DocumentId | undefined {
 		if (isAbsolute(filePath)) {
+			tracer.debug(`>>> Entering resolveTargetDocument(filePath=${filePath},workspaceRoot=${workspaceRoot})`);
+			tracer.debug(`<<< Exiting resolveTargetDocument(filePath=${filePath},workspaceRoot=${workspaceRoot})`);
 			return DocumentId.create(URI.file(filePath).toString());
 		}
 		if (workspaceRoot) {
@@ -516,6 +548,8 @@ export namespace XtabPatchResponseHandler {
 	 */
 	export function isGhostTextPatch(patch: Patch, cursorLineZeroBased: number, activeDocRelativePath: string, allowMultiLineRemoval: boolean): boolean {
 		if (patch.lineNumZeroBased !== cursorLineZeroBased || patch.filePath !== activeDocRelativePath) {
+			tracer.debug(`>>> Entering isGhostTextPatch(patch=${patch},cursorLineZeroBased=${cursorLineZeroBased},activeDocRelativePath=${activeDocRelativePath},allowMultiLineRemoval=${allowMultiLineRemoval})`);
+			tracer.debug(`<<< Exiting isGhostTextPatch(patch=${patch},cursorLineZeroBased=${cursorLineZeroBased},activeDocRelativePath=${activeDocRelativePath},allowMultiLineRemoval=${allowMultiLineRemoval})`);
 			return false; // not the cursor line in the active document
 		}
 		const removedLinesQualify = allowMultiLineRemoval ? patch.removedLines.length >= 1 : patch.removedLines.length === 1;
@@ -551,14 +585,17 @@ export namespace XtabPatchResponseHandler {
 		// Parses a header line into a patch, allocating it the next patch index.
 		// Returns null for lines that aren't valid headers, which don't consume an index.
 		const parseNextPatchHeader = (line: string): Patch | null => {
+			tracer.debug(`>>> Entering parseNextPatchHeader(line=${line})`);
 			const patch = Patch.ofLine(line, nextPatchIndex);
 			if (patch !== null) {
 				nextPatchIndex++;
 			}
+			tracer.debug(`parseNextPatchHeader(line=${line}): patch → ${patch}`);
 			return patch;
 		};
 
 		for await (const line of linesStream) {
+			tracer.debug(`>>> Entering await(linesStream=${linesStream})`);
 			if (line.trim() === ResponseTags.NO_EDIT) {
 				break;
 			}
@@ -592,6 +629,7 @@ export namespace XtabPatchResponseHandler {
 			}
 			currentPatch = parseNextPatchHeader(line);
 			isFirstPatch = false;
+			tracer.debug(`await(linesStream=${linesStream}): currentPatch → ${currentPatch}`);
 		}
 		if (currentPatch && (currentPatch.removedLines.length > 0 || currentPatch.addedLines.length > 0)) {
 			yield currentPatch;

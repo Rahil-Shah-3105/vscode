@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -18,6 +19,7 @@ class Protocol implements IMessagePassingProtocol {
 	readonly onMessage;
 
 	constructor(private port: MessagePortMain) {
+		consoleObservableLogger.debug(`>>> Entering constructor(MessagePortMain=${MessagePortMain})`);
 		this.onMessage = Event.fromNodeEventEmitter<VSBuffer>(this.port, 'message', (e: MessageEvent) => {
 			if (e.data) {
 				return VSBuffer.wrap(e.data as Uint8Array);
@@ -26,14 +28,19 @@ class Protocol implements IMessagePassingProtocol {
 		});
 		// we must call start() to ensure messages are flowing
 		port.start();
+		consoleObservableLogger.debug(`<<< Exiting constructor(MessagePortMain=${MessagePortMain})`);
 	}
 
 	send(message: VSBuffer): void {
+		consoleObservableLogger.debug(`>>> Entering send(message=${message})`);
 		this.port.postMessage(message.buffer);
+		consoleObservableLogger.debug(`<<< Exiting send(message=${message})`);
 	}
 
 	disconnect(): void {
+		consoleObservableLogger.debug('>>> Entering disconnect()');
 		this.port.close();
+		consoleObservableLogger.debug('<<< Exiting disconnect()');
 	}
 }
 
@@ -60,13 +67,16 @@ export class Server extends IPCServer {
 		assertType(isUtilityProcess(process), 'Electron Utility Process');
 
 		const onCreateMessageChannel = new Emitter<MessagePortMain>();
+		consoleObservableLogger.debug(`getOnDidClientConnect(filter=${filter}): onCreateMessageChannel → ${onCreateMessageChannel}`);
 
 		process.parentPort.on('message', (e: MessageEvent) => {
+			consoleObservableLogger.debug(`>>> Entering getOnDidClientConnect(filter=${filter})`);
 			if (filter?.handledClientConnection(e)) {
 				return;
 			}
 
 			const port = e.ports.at(0);
+			consoleObservableLogger.debug(`getOnDidClientConnect(filter=${filter}): port → ${port}`);
 			if (port) {
 				onCreateMessageChannel.fire(port);
 			}
@@ -89,6 +99,7 @@ export class Server extends IPCServer {
 
 	constructor(filter?: IClientConnectionFilter) {
 		super(Server.getOnDidClientConnect(filter));
+		consoleObservableLogger.debug(`>>> Entering constructor(filter=${filter})`);
 	}
 }
 
@@ -99,9 +110,11 @@ interface INodeMessagePortFragment {
 
 export function once(port: INodeMessagePortFragment, message: unknown, callback: () => void): void {
 	const listener = (e: MessageEvent) => {
+		consoleObservableLogger.debug(`>>> Entering listener(e=${e})`);
 		if (e.data === message) {
 			port.removeListener('message', listener);
 			callback();
+			consoleObservableLogger.debug(`<<< Exiting listener(e=${e})`);
 		}
 	};
 

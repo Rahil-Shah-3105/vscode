@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -19,5 +20,7 @@ export function setProgressAccessibilitySignalScheduler(progressAccessibilitySig
 }
 
 export function getProgressAccessibilitySignalScheduler(msDelayTime: number, msLoopTime?: number): IScopedAccessibilityProgressSignalDelegate {
+	consoleObservableLogger.debug(`>>> Entering getProgressAccessibilitySignalScheduler(msDelayTime=${msDelayTime},msLoopTime=${msLoopTime})`);
+	consoleObservableLogger.debug(`<<< Exiting getProgressAccessibilitySignalScheduler(msDelayTime=${msDelayTime},msLoopTime=${msLoopTime})`);
 	return progressAccessibilitySignalSchedulerFactory(msDelayTime, msLoopTime);
 }

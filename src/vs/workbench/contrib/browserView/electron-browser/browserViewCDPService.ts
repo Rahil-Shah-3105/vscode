@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -23,9 +24,12 @@ export class BrowserViewCDPService extends Disposable implements IBrowserViewCDP
 		super();
 		const channel = mainProcessService.getChannel(ipcBrowserViewGroupChannelName);
 		this._groupService = ProxyChannel.toService<IBrowserViewGroupService>(channel);
+		consoleObservableLogger.debug(`constructor(mainProcessService=${mainProcessService}): channel → ${channel}`);
 	}
 
 	async createSessionGroup(browserId: string): Promise<string> {
+		consoleObservableLogger.debug(`>>> Entering createSessionGroup(browserId=${browserId})`);
+		consoleObservableLogger.debug(`<<< Exiting createSessionGroup(browserId=${browserId})`);
 		return this._groupService.createGroup(
 			{ mainWindowId: mainWindow.vscodeWindowId },
 			{ browserIds: [browserId] }
@@ -33,18 +37,26 @@ export class BrowserViewCDPService extends Disposable implements IBrowserViewCDP
 	}
 
 	async destroySessionGroup(groupId: string): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering destroySessionGroup(groupId=${groupId})`);
 		await this._groupService.destroyGroup(groupId);
+		consoleObservableLogger.debug(`<<< Exiting destroySessionGroup(groupId=${groupId})`);
 	}
 
 	async sendCDPMessage(groupId: string, message: CDPRequest): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering sendCDPMessage(groupId=${groupId},message=${message})`);
 		await this._groupService.sendCDPMessage(groupId, message);
+		consoleObservableLogger.debug(`<<< Exiting sendCDPMessage(groupId=${groupId},message=${message})`);
 	}
 
 	onCDPMessage(groupId: string): Event<CDPResponse | CDPEvent> {
+		consoleObservableLogger.debug(`>>> Entering onCDPMessage(groupId=${groupId})`);
+		consoleObservableLogger.debug(`<<< Exiting onCDPMessage(groupId=${groupId})`);
 		return this._groupService.onDynamicCDPMessage(groupId);
 	}
 
 	onDidDestroy(groupId: string): Event<void> {
+		consoleObservableLogger.debug(`>>> Entering onDidDestroy(groupId=${groupId})`);
+		consoleObservableLogger.debug(`<<< Exiting onDidDestroy(groupId=${groupId})`);
 		return this._groupService.onDynamicDidDestroy(groupId);
 	}
 }

@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -41,14 +42,17 @@ class SharedProcessTunnel extends Disposable implements RemoteTunnel {
 
 	private _updateAddress(): void {
 		this._addressProvider.getAddress().then((address) => {
+			consoleObservableLogger.debug('>>> Entering _updateAddress()');
 			this._sharedProcessTunnelService.setAddress(this._id, address);
 		});
 	}
 
 	public override async dispose(): Promise<void> {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		this._onBeforeDispose();
 		super.dispose();
 		await this._sharedProcessTunnelService.destroyTunnel(this._id);
+		consoleObservableLogger.debug('<<< Exiting dispose()');
 	}
 }
 
@@ -76,11 +80,14 @@ export class TunnelService extends AbstractTunnelService {
 	}
 
 	public isPortPrivileged(port: number): boolean {
+		consoleObservableLogger.debug(`>>> Entering isPortPrivileged(port=${port})`);
+		consoleObservableLogger.debug(`<<< Exiting isPortPrivileged(port=${port})`);
 		return isPortPrivileged(port, this.defaultTunnelHost, OS, this._nativeWorkbenchEnvironmentService.os.release);
 	}
 
 	protected retainOrCreateTunnel(addressOrTunnelProvider: IAddressProvider | ITunnelProvider, remoteHost: string, remotePort: number, localHost: string, localPort: number | undefined, elevateIfNeeded: boolean, privacy?: string, protocol?: string): Promise<RemoteTunnel | string | undefined> | undefined {
 		const existing = this.getTunnelFromMap(remoteHost, remotePort);
+		consoleObservableLogger.debug(`>>> Entering retainOrCreateTunnel(addressOrTunnelProvider=${addressOrTunnelProvider},remoteHost=${remoteHost},remotePort=${remotePort},localHost=${localHost},localPort=${localPort},elevateIfNeeded=${elevateIfNeeded},privacy=${privacy},protocol=${protocol})`);
 		if (existing) {
 			++existing.refcount;
 			return existing.value;
@@ -92,8 +99,10 @@ export class TunnelService extends AbstractTunnelService {
 			this.logService.trace(`ForwardedPorts: (TunnelService) Creating tunnel without provider ${remoteHost}:${remotePort} on local port ${localPort}.`);
 
 			const tunnel = this._createSharedProcessTunnel(addressOrTunnelProvider, remoteHost, remotePort, localHost, localPort, elevateIfNeeded);
+			consoleObservableLogger.debug(`retainOrCreateTunnel(addressOrTunnelProvider=${addressOrTunnelProvider},remoteHost=${remoteHost},remotePort=${remotePort},localHost=${localHost},localPort=${localPort},elevateIfNeeded=${elevateIfNeeded},privacy=${privacy},protocol=${protocol}): tunnel → ${tunnel}`);
 			this.logService.trace('ForwardedPorts: (TunnelService) Tunnel created without provider.');
 			this.addTunnelToMap(remoteHost, remotePort, tunnel);
+			consoleObservableLogger.debug(`<<< Exiting retainOrCreateTunnel(addressOrTunnelProvider=${addressOrTunnelProvider},remoteHost=${remoteHost},remotePort=${remotePort},localHost=${localHost},localPort=${localPort},elevateIfNeeded=${elevateIfNeeded},privacy=${privacy},protocol=${protocol})`);
 			return tunnel;
 		}
 	}
@@ -102,14 +111,18 @@ export class TunnelService extends AbstractTunnelService {
 		const { id } = await this._sharedProcessTunnelService.createTunnel();
 		this._activeSharedProcessTunnels.add(id);
 		const authority = this._environmentService.remoteAuthority!;
+		consoleObservableLogger.debug(`_createSharedProcessTunnel(addressProvider=${addressProvider},tunnelRemoteHost=${tunnelRemoteHost},tunnelRemotePort=${tunnelRemotePort},tunnelLocalHost=${tunnelLocalHost},tunnelLocalPort=${tunnelLocalPort},elevateIfNeeded=${elevateIfNeeded}): authority → ${authority}`);
 		const result = await this._sharedProcessTunnelService.startTunnel(authority, id, tunnelRemoteHost, tunnelRemotePort, tunnelLocalHost, tunnelLocalPort, elevateIfNeeded);
 		const tunnel = this._instantiationService.createInstance(SharedProcessTunnel, id, addressProvider, tunnelRemoteHost, tunnelRemotePort, result.tunnelLocalPort, result.localAddress, () => {
+			consoleObservableLogger.debug(`>>> Entering _createSharedProcessTunnel(addressProvider=${addressProvider},tunnelRemoteHost=${tunnelRemoteHost},tunnelRemotePort=${tunnelRemotePort},tunnelLocalHost=${tunnelLocalHost},tunnelLocalPort=${tunnelLocalPort},elevateIfNeeded=${elevateIfNeeded})`);
 			this._activeSharedProcessTunnels.delete(id);
 		});
 		return tunnel;
 	}
 
 	override canTunnel(uri: URI): boolean {
+		consoleObservableLogger.debug(`>>> Entering canTunnel(uri=${uri})`);
+		consoleObservableLogger.debug(`<<< Exiting canTunnel(uri=${uri})`);
 		return super.canTunnel(uri) && !!this._environmentService.remoteAuthority;
 	}
 }

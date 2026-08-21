@@ -12,6 +12,7 @@ import * as typeConverters from '../typeConverters';
 import { ClientCapability, ITypeScriptServiceClient } from '../typescriptService';
 import { DiagnosticsManager } from './diagnostics';
 import FileConfigurationManager from './fileConfigurationManager';
+const logger = new Logger();
 import { conditionalRegistration, requireSomeCapability } from './util/dependentRegistration';
 
 
@@ -131,6 +132,8 @@ class SourceFixAll extends SourceAction {
 
 	constructor() {
 		super(vscode.l10n.t("Fix all fixable JS/TS issues"), SourceFixAll.kind);
+		logger.debug('>>> Entering constructor()');
+		logger.debug('<<< Exiting constructor()');
 	}
 
 	async build(client: ITypeScriptServiceClient, file: string, diagnostics: readonly vscode.Diagnostic[], token: vscode.CancellationToken): Promise<void> {
@@ -214,6 +217,7 @@ class TypeScriptAutoFixProvider implements vscode.CodeActionProvider {
 
 		const file = this.client.toOpenTsFilePath(document);
 		if (!file) {
+			logger.debug(`<<< Exiting provideCodeActions(document=${document},_range=${_range},context=${context},token=<redacted>)`);
 			return undefined;
 		}
 
@@ -236,6 +240,8 @@ class TypeScriptAutoFixProvider implements vscode.CodeActionProvider {
 	}
 
 	private getFixAllActions(only: vscode.CodeActionKind): SourceAction[] {
+		logger.debug(`>>> Entering getFixAllActions(only=${only})`);
+		logger.debug(`<<< Exiting getFixAllActions(only=${only})`);
 		return TypeScriptAutoFixProvider.kindProviders
 			.filter(provider => only.intersects(provider.kind))
 			.map(provider => new provider());

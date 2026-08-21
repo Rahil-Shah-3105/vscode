@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -66,6 +67,7 @@ export class ChatContextContribution extends Disposable implements IWorkbenchCon
 				}
 				for (const contribution of ext.value) {
 					const icon = contribution.icon ? ThemeIcon.fromString(contribution.icon) : undefined;
+					consoleObservableLogger.debug(`constructor(_chatContextService=${_chatContextService}): icon → ${icon}`);
 					if (!icon && contribution.icon) {
 						ext.collector.error(localize('chatContextExtPoint.invalidIcon', "Invalid icon format for chat context contribution '{0}'. Icon must be in the format '{1}' or '{2}', e.g. '{3}'.", contribution.id, '$(iconId)', '$(iconId~spin)', '$(copilot)'));
 						continue;

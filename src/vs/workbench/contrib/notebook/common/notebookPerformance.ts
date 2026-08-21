@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -16,7 +17,9 @@ export class NotebookPerfMarks {
 
 	mark(name: PerfName): void {
 		if (this._marks[name]) {
+			consoleObservableLogger.debug(`>>> Entering mark(name=${name})`);
 			console.error(`Skipping overwrite of notebook perf value: ${name}`);
+			consoleObservableLogger.debug(`<<< Exiting mark(name=${name})`);
 			return;
 		}
 

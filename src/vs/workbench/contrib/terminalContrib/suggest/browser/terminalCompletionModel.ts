@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -19,6 +20,7 @@ export class TerminalCompletionModel extends SimpleCompletionModel<TerminalCompl
 }
 
 const compareCompletionsFn = (leadingLineContent: string, a: TerminalCompletionItem, b: TerminalCompletionItem) => {
+	consoleObservableLogger.debug(`>>> Entering compareCompletionsFn(leadingLineContent=${leadingLineContent},a=${a},b=${b})`);
 	// Boost always on top inline completions
 	if (a.completion.kind === TerminalCompletionItemKind.InlineSuggestionAlwaysOnTop && a.completion.kind !== b.completion.kind) {
 		return -1;
@@ -29,6 +31,7 @@ const compareCompletionsFn = (leadingLineContent: string, a: TerminalCompletionI
 
 	// Sort by the score
 	let score = b.score[0] - a.score[0];
+	consoleObservableLogger.debug(`compareCompletionsFn(leadingLineContent=${leadingLineContent},a=${a},b=${b}): score → ${score}`);
 	if (score !== 0) {
 		return score;
 	}
@@ -49,6 +52,7 @@ const compareCompletionsFn = (leadingLineContent: string, a: TerminalCompletionI
 
 	// Sort files of the same name by extension
 	const isArg = leadingLineContent.includes(' ');
+	consoleObservableLogger.debug(`compareCompletionsFn(leadingLineContent=${leadingLineContent},a=${a},b=${b}): isArg → ${isArg}`);
 	if (!isArg && a.completion.kind === TerminalCompletionItemKind.File && b.completion.kind === TerminalCompletionItemKind.File) {
 		// If the file name excluding the extension is different, just do a regular sort
 		if (a.labelLowExcludeFileExt !== b.labelLowExcludeFileExt) {
@@ -76,9 +80,13 @@ const compareCompletionsFn = (leadingLineContent: string, a: TerminalCompletionI
 	//       completion type is a branch
 	if (a.completion.kind === TerminalCompletionItemKind.Argument && b.completion.kind === TerminalCompletionItemKind.Argument && /^\s*git\b/.test(leadingLineContent)) {
 		const aLabel = isString(a.completion.label) ? a.completion.label : a.completion.label.label;
+		consoleObservableLogger.debug(`compareCompletionsFn(leadingLineContent=${leadingLineContent},a=${a},b=${b}): aLabel → ${aLabel}`);
 		const bLabel = isString(b.completion.label) ? b.completion.label : b.completion.label.label;
+		consoleObservableLogger.debug(`compareCompletionsFn(leadingLineContent=${leadingLineContent},a=${a},b=${b}): bLabel → ${bLabel}`);
 		const aIsMainOrMaster = aLabel === 'main' || aLabel === 'master';
+		consoleObservableLogger.debug(`compareCompletionsFn(leadingLineContent=${leadingLineContent},a=${a},b=${b}): aIsMainOrMaster → ${aIsMainOrMaster}`);
 		const bIsMainOrMaster = bLabel === 'main' || bLabel === 'master';
+		consoleObservableLogger.debug(`compareCompletionsFn(leadingLineContent=${leadingLineContent},a=${a},b=${b}): bIsMainOrMaster → ${bIsMainOrMaster}`);
 
 		if (aIsMainOrMaster && !bIsMainOrMaster) {
 			return -1;
@@ -147,6 +155,7 @@ const compareCompletionsFn = (leadingLineContent: string, a: TerminalCompletionI
 
 	// Sort alphabetically, ignoring punctuation causes dot files to be mixed in rather than
 	// all at the top
+	consoleObservableLogger.debug(`<<< Exiting compareCompletionsFn(leadingLineContent=${leadingLineContent},a=${a},b=${b})`);
 	return a.labelLow.localeCompare(b.labelLow, undefined, { ignorePunctuation: true });
 };
 
@@ -197,5 +206,7 @@ const fileExtScores = new Map<string, number>(isWindows ? [
 ]);
 
 function fileExtScore(ext: string): number {
+	consoleObservableLogger.debug(`>>> Entering fileExtScore(ext=${ext})`);
+	consoleObservableLogger.debug(`<<< Exiting fileExtScore(ext=${ext})`);
 	return fileExtScores.get(ext) || 0;
 }

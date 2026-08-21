@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -180,6 +181,7 @@ export class WalkthroughsService extends Disposable implements IWalkthroughsServ
 	}
 
 	private registerWalkthroughs() {
+	consoleObservableLogger.debug('>>> Entering registerWalkthroughs()');
 
 		walkthroughs.forEach(async (category, index) => {
 
@@ -233,9 +235,13 @@ export class WalkthroughsService extends Disposable implements IWalkthroughsServ
 			added.map(e => this.registerExtensionWalkthroughContributions(e.description));
 			removed.map(e => this.unregisterExtensionWalkthroughContributions(e.description));
 		});
+		consoleObservableLogger.debug('<<< Exiting registerWalkthroughs()');
+		consoleObservableLogger.debug(`>>> Entering convertRelativeMediaPathsToWebviewURIs(basePath=${basePath},path=${path})`);
+		consoleObservableLogger.debug(`<<< Exiting convertRelativeMediaPathsToWebviewURIs(basePath=${basePath},path=${path})`);
 	}
 
 	private initCompletionEventListeners() {
+		consoleObservableLogger.debug('>>> Entering initCompletionEventListeners()');
 		this._register(this.commandService.onDidExecuteCommand(command => this.progressByEvent(`onCommand:${command.commandId}`)));
 
 		this.extensionManagementService.getInstalled().then(installed => {
@@ -276,25 +282,32 @@ export class WalkthroughsService extends Disposable implements IWalkthroughsServ
 		if (this.userDataSyncEnablementService.isEnabled()) { this.progressByEvent('onEvent:sync-enabled'); }
 		this._register(this.userDataSyncEnablementService.onDidChangeEnablement(() => {
 			if (this.userDataSyncEnablementService.isEnabled()) { this.progressByEvent('onEvent:sync-enabled'); }
+			consoleObservableLogger.debug('<<< Exiting initCompletionEventListeners()');
 		}));
 	}
 
 	markWalkthroughOpened(id: string) {
+		consoleObservableLogger.debug(`>>> Entering markWalkthroughOpened(id=${id})`);
 		const walkthrough = this.gettingStartedContributions.get(id);
 		const prior = this.metadata.get(id);
+		consoleObservableLogger.debug(`markWalkthroughOpened(id=${id}): walkthrough → ${walkthrough}`);
+		consoleObservableLogger.debug(`markWalkthroughOpened(id=${id}): prior → ${prior}`);
 		if (prior && walkthrough) {
 			this.metadata.set(id, { ...prior, manaullyOpened: true, stepIDs: walkthrough.steps.map(s => s.id) });
 		}
 
 		this.storageService.store(walkthroughMetadataConfigurationKey, JSON.stringify([...this.metadata.entries()]), StorageScope.PROFILE, StorageTarget.USER);
+		consoleObservableLogger.debug(`<<< Exiting markWalkthroughOpened(id=${id})`);
 	}
 
 	private async registerExtensionWalkthroughContributions(extension: IExtensionDescription) {
+		consoleObservableLogger.debug(`>>> Entering registerExtensionWalkthroughContributions(extension=${extension})`);
 		const convertExtensionPathToFileURI = (path: string) => path.startsWith('https://')
 			? URI.parse(path, true)
 			: FileAccess.uriToFileUri(joinPath(extension.extensionLocation, path));
 
 		const convertExtensionRelativePathsToBrowserURIs = (path: string | { hc: string; hcLight?: string; dark: string; light: string }): { hcDark: URI; hcLight: URI; dark: URI; light: URI } => {
+			consoleObservableLogger.debug(`>>> Entering convertExtensionRelativePathsToBrowserURIs(path=${path})`);
 			const convertPath = (path: string) => path.startsWith('https://')
 				? URI.parse(path, true)
 				: FileAccess.uriToBrowserUri(joinPath(extension.extensionLocation, path));
@@ -318,10 +331,13 @@ export class WalkthroughsService extends Disposable implements IWalkthroughsServ
 
 		let sectionToOpen: string | undefined;
 		let sectionToOpenIndex = Math.min(); // '+Infinity';
+		consoleObservableLogger.debug(`registerExtensionWalkthroughContributions(extension=${extension}): sectionToOpenIndex → ${sectionToOpenIndex}`);
 		await Promise.all(extension.contributes?.walkthroughs?.map(async (walkthrough, index) => {
 			const categoryID = extension.identifier.value + '#' + walkthrough.id;
+			consoleObservableLogger.debug(`registerExtensionWalkthroughContributions(extension=${extension}): categoryID → ${categoryID}`);
 
 			const isNewlyInstalled = !this.metadata.get(categoryID);
+			consoleObservableLogger.debug(`registerExtensionWalkthroughContributions(extension=${extension}): isNewlyInstalled → ${isNewlyInstalled}`);
 			if (isNewlyInstalled) {
 				this.metadata.set(categoryID, { firstSeen: +new Date(), stepIDs: walkthrough.steps?.map(s => s.id) ?? [], manaullyOpened: false });
 			}
@@ -342,8 +358,11 @@ export class WalkthroughsService extends Disposable implements IWalkthroughsServ
 			}
 
 			const steps = (walkthrough.steps ?? []).map((step, index) => {
+				consoleObservableLogger.debug(`registerExtensionWalkthroughContributions(extension=${extension}): steps → ${steps}`);
 				const description = parseDescription(step.description || '');
+				consoleObservableLogger.debug(`registerExtensionWalkthroughContributions(extension=${extension}): description → ${description}`);
 				const fullyQualifiedID = extension.identifier.value + '#' + walkthrough.id + '#' + step.id;
+				consoleObservableLogger.debug(`registerExtensionWalkthroughContributions(extension=${extension}): fullyQualifiedID → ${fullyQualifiedID}`);
 
 				let media: IWalkthroughStep['media'];
 
@@ -460,15 +479,18 @@ export class WalkthroughsService extends Disposable implements IWalkthroughsServ
 				inactive: this.layoutService.hasFocus(Parts.EDITOR_PART) // do not steal the active editor away
 			});
 		}
+		consoleObservableLogger.debug(`<<< Exiting registerExtensionWalkthroughContributions(extension=${extension})`);
 	}
 
 	private unregisterExtensionWalkthroughContributions(extension: IExtensionDescription) {
+		consoleObservableLogger.debug(`>>> Entering unregisterExtensionWalkthroughContributions(extension=${extension})`);
 		if (!(extension.contributes?.walkthroughs?.length)) {
 			return;
 		}
 
 		extension.contributes?.walkthroughs?.forEach(section => {
 			const categoryID = extension.identifier.value + '#' + section.id;
+			consoleObservableLogger.debug(`unregisterExtensionWalkthroughContributions(extension=${extension}): categoryID → ${categoryID}`);
 			section.steps.forEach(step => {
 				const fullyQualifiedID = extension.identifier.value + '#' + section.id + '#' + step.id;
 				this.steps.delete(fullyQualifiedID);
@@ -476,20 +498,26 @@ export class WalkthroughsService extends Disposable implements IWalkthroughsServ
 			this.gettingStartedContributions.delete(categoryID);
 			this._onDidRemoveWalkthrough.fire(categoryID);
 		});
+		consoleObservableLogger.debug(`<<< Exiting unregisterExtensionWalkthroughContributions(extension=${extension})`);
 	}
 
 	getWalkthrough(id: string): IResolvedWalkthrough {
+	consoleObservableLogger.debug(`>>> Entering getWalkthrough(id=${id})`);
 
 		const walkthrough = this.gettingStartedContributions.get(id);
+		consoleObservableLogger.debug(`getWalkthrough(id=${id}): walkthrough → ${walkthrough}`);
 		if (!walkthrough) { throw Error('Trying to get unknown walkthrough: ' + id); }
+		consoleObservableLogger.debug(`<<< Exiting getWalkthrough(id=${id})`);
 		return this.resolveWalkthrough(walkthrough);
 	}
 
 	getWalkthroughs(): IResolvedWalkthrough[] {
 
 		const registeredCategories = [...this.gettingStartedContributions.values()];
+		consoleObservableLogger.debug(`getWalkthroughs(): registeredCategories → ${registeredCategories}`);
 		const categoriesWithCompletion = registeredCategories
 			.map(category => {
+				consoleObservableLogger.debug('>>> Entering getWalkthroughs()');
 				return {
 					...category,
 					content: {
@@ -508,23 +536,34 @@ export class WalkthroughsService extends Disposable implements IWalkthroughsServ
 	private resolveWalkthrough(category: IWalkthrough): IResolvedWalkthrough {
 
 		const stepsWithProgress = category.steps.map(step => this.getStepProgress(step));
+		consoleObservableLogger.debug(`resolveWalkthrough(category=${category}): stepsWithProgress → ${stepsWithProgress}`);
 
 		const hasOpened = this.metadata.get(category.id)?.manaullyOpened;
+		consoleObservableLogger.debug(`resolveWalkthrough(category=${category}): hasOpened → ${hasOpened}`);
 		const firstSeenDate = this.metadata.get(category.id)?.firstSeen;
+		consoleObservableLogger.debug(`resolveWalkthrough(category=${category}): firstSeenDate → ${firstSeenDate}`);
 		const isNew = firstSeenDate && firstSeenDate > (+new Date() - NEW_WALKTHROUGH_TIME);
+		consoleObservableLogger.debug(`resolveWalkthrough(category=${category}): isNew → ${isNew}`);
 
 		const lastStepIDs = this.metadata.get(category.id)?.stepIDs;
+		consoleObservableLogger.debug(`resolveWalkthrough(category=${category}): lastStepIDs → ${lastStepIDs}`);
 		const rawCategory = this.gettingStartedContributions.get(category.id);
+		consoleObservableLogger.debug(`resolveWalkthrough(category=${category}): rawCategory → ${rawCategory}`);
 		if (!rawCategory) { throw Error('Could not find walkthrough with id ' + category.id); }
 
 		const currentStepIds: string[] = rawCategory.steps.map(s => s.id);
 
 		const hasNewSteps = lastStepIDs && (currentStepIds.length !== lastStepIDs.length || currentStepIds.some((id, index) => id !== lastStepIDs[index]));
+		consoleObservableLogger.debug(`resolveWalkthrough(category=${category}): hasNewSteps → ${hasNewSteps}`);
 
 		let recencyBonus = 0;
+		consoleObservableLogger.debug(`resolveWalkthrough(category=${category}): recencyBonus → ${recencyBonus}`);
 		if (firstSeenDate) {
+			consoleObservableLogger.debug(`>>> Entering resolveWalkthrough(category=${category})`);
 			const currentDate = +new Date();
 			const timeSinceFirstSeen = currentDate - firstSeenDate;
+			consoleObservableLogger.debug(`resolveWalkthrough(category=${category}): currentDate → ${currentDate}`);
+			consoleObservableLogger.debug(`<<< Exiting resolveWalkthrough(category=${category})`);
 			recencyBonus = Math.max(0, (NEW_WALKTHROUGH_TIME - timeSinceFirstSeen) / NEW_WALKTHROUGH_TIME);
 		}
 
@@ -538,6 +577,8 @@ export class WalkthroughsService extends Disposable implements IWalkthroughsServ
 	}
 
 	private getStepProgress(step: IWalkthroughStep): IResolvedWalkthroughStep {
+		consoleObservableLogger.debug(`>>> Entering getStepProgress(step=${step})`);
+		consoleObservableLogger.debug(`<<< Exiting getStepProgress(step=${step})`);
 		return {
 			...step,
 			done: false,
@@ -546,42 +587,53 @@ export class WalkthroughsService extends Disposable implements IWalkthroughsServ
 	}
 
 	progressStep(id: string) {
+		consoleObservableLogger.debug(`>>> Entering progressStep(id=${id})`);
 		const oldProgress = this.stepProgress[id];
 		if (!oldProgress || oldProgress.done !== true) {
 			this.stepProgress[id] = { done: true };
 			this.memento.saveMemento();
 			const step = this.getStep(id);
+			consoleObservableLogger.debug(`progressStep(id=${id}): step → ${step}`);
 			if (!step) { throw Error('Tried to progress unknown step'); }
 
 			this._onDidProgressStep.fire(this.getStepProgress(step));
+			consoleObservableLogger.debug(`<<< Exiting progressStep(id=${id})`);
 		}
 	}
 
 	deprogressStep(id: string) {
+		consoleObservableLogger.debug(`>>> Entering deprogressStep(id=${id})`);
 		delete this.stepProgress[id];
 		this.memento.saveMemento();
 		const step = this.getStep(id);
 		this._onDidProgressStep.fire(this.getStepProgress(step));
+		consoleObservableLogger.debug(`deprogressStep(id=${id}): step → ${step}`);
 	}
 
 	progressByEvent(event: string): void {
+		consoleObservableLogger.debug(`>>> Entering progressByEvent(event=${event})`);
 		if (this.sessionEvents.has(event)) { return; }
 
 		this.sessionEvents.add(event);
 		this.completionListeners.get(event)?.forEach(id => this.progressStep(id));
+		consoleObservableLogger.debug(`<<< Exiting progressByEvent(event=${event})`);
 	}
 
 	registerWalkthrough(walkthoughDescriptor: IWalkthroughLoose) {
+		consoleObservableLogger.debug(`>>> Entering registerWalkthrough(walkthoughDescriptor=${walkthoughDescriptor})`);
 		this._registerWalkthrough({
 			...walkthoughDescriptor,
 			steps: walkthoughDescriptor.steps.map(step => ({ ...step, description: parseDescription(step.description) }))
 		});
+		consoleObservableLogger.debug(`<<< Exiting registerWalkthrough(walkthoughDescriptor=${walkthoughDescriptor})`);
 	}
 
 	_registerWalkthrough(walkthroughDescriptor: IWalkthrough): void {
 		const oldCategory = this.gettingStartedContributions.get(walkthroughDescriptor.id);
 		if (oldCategory) {
+			consoleObservableLogger.debug(`>>> Entering _registerWalkthrough(walkthroughDescriptor=${walkthroughDescriptor})`);
 			console.error(`Skipping attempt to overwrite walkthrough. (${walkthroughDescriptor.id})`);
+			consoleObservableLogger.debug(`<<< Exiting _registerWalkthrough(walkthroughDescriptor=${walkthroughDescriptor})`);
 			return;
 		}
 
@@ -598,6 +650,7 @@ export class WalkthroughsService extends Disposable implements IWalkthroughsServ
 	}
 
 	private registerDoneListeners(step: IWalkthroughStep) {
+		consoleObservableLogger.debug(`>>> Entering registerDoneListeners(step=${step})`);
 		// eslint-disable-next-line local/code-no-any-casts
 		if ((step as any).doneOn) {
 			console.error(`wakthrough step`, step, `uses deprecated 'doneOn' property. Adopt 'completionEvents' to silence this warning`);
@@ -667,18 +720,24 @@ export class WalkthroughsService extends Disposable implements IWalkthroughsServ
 
 			this.registerCompletionListener(event, step);
 		}
+		consoleObservableLogger.debug(`<<< Exiting registerDoneListeners(step=${step})`);
 	}
 
 	private registerCompletionListener(event: string, step: IWalkthroughStep) {
+		consoleObservableLogger.debug(`>>> Entering registerCompletionListener(event=${event},step=${step})`);
 		if (!this.completionListeners.has(event)) {
 			this.completionListeners.set(event, new Set());
 		}
 		this.completionListeners.get(event)?.add(step.id);
+		consoleObservableLogger.debug(`<<< Exiting registerCompletionListener(event=${event},step=${step})`);
 	}
 
 	private getStep(id: string): IWalkthroughStep {
+		consoleObservableLogger.debug(`>>> Entering getStep(id=${id})`);
 		const step = this.steps.get(id);
+		consoleObservableLogger.debug(`getStep(id=${id}): step → ${step}`);
 		if (!step) { throw Error('Attempting to access step which does not exist in registry ' + id); }
+		consoleObservableLogger.debug(`<<< Exiting getStep(id=${id})`);
 		return step;
 	}
 }
@@ -693,10 +752,13 @@ const convertInternalMediaPathToBrowserURI = (path: string) => path.startsWith('
 	? URI.parse(path, true)
 	: FileAccess.asBrowserUri(`vs/workbench/contrib/welcomeGettingStarted/common/media/${path}`);
 const convertInternalMediaPathsToBrowserURIs = (path: string | { hc: string; hcLight?: string; dark: string; light: string }): { hcDark: URI; hcLight: URI; dark: URI; light: URI } => {
+	consoleObservableLogger.debug(`>>> Entering convertInternalMediaPathsToBrowserURIs(path=${path})`);
 	if (typeof path === 'string') {
 		const converted = convertInternalMediaPathToBrowserURI(path);
+		consoleObservableLogger.debug(`convertInternalMediaPathsToBrowserURIs(path=${path}): converted → ${converted}`);
 		return { hcDark: converted, hcLight: converted, dark: converted, light: converted };
 	} else {
+		consoleObservableLogger.debug(`<<< Exiting convertInternalMediaPathsToBrowserURIs(path=${path})`);
 		return {
 			hcDark: convertInternalMediaPathToBrowserURI(path.hc),
 			hcLight: convertInternalMediaPathToBrowserURI(path.hcLight ?? path.light),
@@ -707,12 +769,14 @@ const convertInternalMediaPathsToBrowserURIs = (path: string | { hc: string; hcL
 };
 
 const convertRelativeMediaPathsToWebviewURIs = (basePath: URI, path: string | { hc: string; hcLight?: string; dark: string; light: string }): { hcDark: URI; hcLight: URI; dark: URI; light: URI } => {
+	consoleObservableLogger.debug(`>>> Entering convertRelativeMediaPathsToWebviewURIs(basePath=${basePath},path=${path})`);
 	const convertPath = (path: string) => path.startsWith('https://')
 		? URI.parse(path, true)
 		: asWebviewUri(joinPath(basePath, path));
 
 	if (typeof path === 'string') {
 		const converted = convertPath(path);
+		consoleObservableLogger.debug(`convertPath(path=${path}): converted → ${converted}`);
 		return { hcDark: converted, hcLight: converted, dark: converted, light: converted };
 	} else {
 		return {
@@ -739,6 +803,7 @@ registerAction2(class extends Action2 {
 	}
 
 	run(accessor: ServicesAccessor) {
+		consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor})`);
 		const gettingStartedService = accessor.get(IWalkthroughsService);
 		const storageService = accessor.get(IStorageService);
 
@@ -754,8 +819,11 @@ registerAction2(class extends Action2 {
 			StorageScope.PROFILE,
 			StorageTarget.USER);
 
+		consoleObservableLogger.debug(`run(accessor=${accessor}): gettingStartedService → ${gettingStartedService}`);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): storageService → ${storageService}`);
 		const memento = new Memento('gettingStartedService', accessor.get(IStorageService));
 		const record = memento.getMemento(StorageScope.PROFILE, StorageTarget.USER);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): memento → ${memento}`);
 		for (const key in record) {
 			if (Object.prototype.hasOwnProperty.call(record, key)) {
 				try {
@@ -766,6 +834,7 @@ registerAction2(class extends Action2 {
 			}
 		}
 		memento.saveMemento();
+		consoleObservableLogger.debug(`run(accessor=${accessor}): record → ${record}`);
 	}
 });
 

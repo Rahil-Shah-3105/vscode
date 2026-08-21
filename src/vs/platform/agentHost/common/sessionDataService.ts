@@ -9,6 +9,7 @@ import { URI } from '../../../base/common/uri.js';
 import { createDecorator } from '../../instantiation/common/instantiation.js';
 import { Event } from '../../../base/common/event.js';
 import type { FileEditKind, Message } from './state/sessionState.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 
 export const ISessionDataService = createDecorator<ISessionDataService>('sessionDataService');
 
@@ -25,8 +26,11 @@ export const SESSION_DB_FILENAME = 'session.db';
 export const SESSION_ATTACHMENTS_DIRNAME = 'attachments';
 
 export function isSessionAttachmentPath(sessionDataService: ISessionDataService, session: URI, filePath: string): boolean {
+	consoleObservableLogger.debug(`>>> Entering isSessionAttachmentPath(sessionDataService=${sessionDataService},session=${session},filePath=${filePath})`);
 	const attachmentsDir = normalizePath(URI.joinPath(sessionDataService.getSessionDataDir(session), SESSION_ATTACHMENTS_DIRNAME));
+	consoleObservableLogger.debug(`isSessionAttachmentPath(sessionDataService=${sessionDataService},session=${session},filePath=${filePath}): attachmentsDir → ${attachmentsDir}`);
 	const fileUri = normalizePath(URI.file(filePath));
+	consoleObservableLogger.debug(`isSessionAttachmentPath(sessionDataService=${sessionDataService},session=${session},filePath=${filePath}): fileUri → ${fileUri}`);
 	return extUriBiasedIgnorePathCase.isEqualOrParent(fileUri, attachmentsDir);
 }
 

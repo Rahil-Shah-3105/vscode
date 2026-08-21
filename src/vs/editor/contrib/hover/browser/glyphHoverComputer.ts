@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -30,6 +31,8 @@ export class GlyphHoverComputer implements IHoverComputer<GlyphHoverComputerOpti
 	public computeSync(opts: GlyphHoverComputerOptions): IHoverMessage[] {
 
 		const toHoverMessage = (contents: IMarkdownString): IHoverMessage => {
+			consoleObservableLogger.debug(`>>> Entering computeSync(opts=${opts})`);
+			consoleObservableLogger.debug(`>>> Entering toHoverMessage(contents=${contents})`);
 			return {
 				value: contents
 			};
@@ -38,7 +41,9 @@ export class GlyphHoverComputer implements IHoverComputer<GlyphHoverComputerOpti
 		const lineDecorations = this._editor.getLineDecorations(opts.lineNumber);
 
 		const result: IHoverMessage[] = [];
+		consoleObservableLogger.debug(`computeSync(opts=${opts}): lineDecorations → ${lineDecorations}`);
 		const isLineHover = opts.laneOrLine === 'lineNo';
+		consoleObservableLogger.debug(`computeSync(opts=${opts}): isLineHover → ${isLineHover}`);
 		if (!lineDecorations) {
 			return result;
 		}

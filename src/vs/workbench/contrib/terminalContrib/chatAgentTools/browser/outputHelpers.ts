@@ -5,6 +5,7 @@
 
 import { ITerminalInstance } from '../../../terminal/browser/terminal.js';
 import type { IMarker as IXtermMarker } from '@xterm/xterm';
+consoleObservableLogger = new ConsoleObservableLogger();
 
 export const MAX_OUTPUT_LENGTH = 20000;
 const PREVIEW_CHARS = 500;
@@ -23,22 +24,28 @@ export interface IGetOutputOptions {
 export function truncateLargeOutput(output: string, filePath?: string): string {
 	const totalLength = output.length;
 	const previewEnd = Math.min(PREVIEW_CHARS, totalLength);
+	consoleObservableLogger.debug(`truncateLargeOutput(output=${output},filePath=${filePath}): previewEnd → ${previewEnd}`);
 	const preview = output.slice(0, previewEnd);
+	consoleObservableLogger.debug(`truncateLargeOutput(output=${output},filePath=${filePath}): preview → ${preview}`);
 
 	const sizeKB = Math.ceil(totalLength / 1024);
+	consoleObservableLogger.debug(`truncateLargeOutput(output=${output},filePath=${filePath}): sizeKB → ${sizeKB}`);
 	let header: string;
 	if (filePath) {
+		consoleObservableLogger.debug(`>>> Entering truncateLargeOutput(output=${output},filePath=${filePath})`);
 		header = `[Output too large (${sizeKB}KB). Full output saved to: ${filePath}]\n[Use readFile or grep to examine the full output.]\n\n`;
 	} else {
 		header = `[Output too large (${sizeKB}KB). Showing preview and tail.]\n\n`;
 	}
 	const separator = '\n\n[... middle of output truncated ...]\n\n';
 
+	consoleObservableLogger.debug(`truncateLargeOutput(output=${output},filePath=${filePath}): separator → ${separator}`);
 	const availableForTail = MAX_OUTPUT_LENGTH - header.length - preview.length - separator.length;
 	if (availableForTail <= 0) {
 		return (header + preview).slice(0, MAX_OUTPUT_LENGTH);
 	}
 	const tail = output.slice(-availableForTail);
+	consoleObservableLogger.debug(`truncateLargeOutput(output=${output},filePath=${filePath}): tail → ${tail}`);
 	return header + preview + separator + tail;
 }
 
@@ -47,25 +54,31 @@ export function truncateLargeOutput(output: string, filePath?: string): string {
  */
 export function getRawOutput(instance: ITerminalInstance, startMarker?: IXtermMarker, options?: IGetOutputOptions): string {
 	if (!instance.xterm || !instance.xterm.raw) {
+		consoleObservableLogger.debug(`>>> Entering getRawOutput(instance=${instance},startMarker=${startMarker},options=${options})`);
+		consoleObservableLogger.debug(`<<< Exiting getRawOutput(instance=${instance},startMarker=${startMarker},options=${options})`);
 		return '';
 	}
 
 	const buffer = instance.xterm.raw.buffer.active;
 	let startLine = Math.max(startMarker?.line ?? 0, 0);
+	consoleObservableLogger.debug(`getRawOutput(instance=${instance},startMarker=${startMarker},options=${options}): startLine → ${startLine}`);
 	while (startLine > 0 && buffer.getLine(startLine)?.isWrapped) {
 		startLine--;
 	}
 	const endLine = buffer.length;
 	const lines: string[] = [];
 	let currentLine = '';
+	consoleObservableLogger.debug(`getRawOutput(instance=${instance},startMarker=${startMarker},options=${options}): currentLine → ${currentLine}`);
 
 	for (let y = startLine; y < endLine; y++) {
 		const line = buffer.getLine(y);
+		consoleObservableLogger.debug(`getRawOutput(instance=${instance},startMarker=${startMarker},options=${options}): line → ${line}`);
 		if (!line) {
 			continue;
 		}
 		// NOTE: xterm stores wrapping state on the *next* line, not the current one.
 		const isWrapped = !!buffer.getLine(y + 1)?.isWrapped;
+		consoleObservableLogger.debug(`getRawOutput(instance=${instance},startMarker=${startMarker},options=${options}): isWrapped → ${isWrapped}`);
 		currentLine += line.translateToString(!isWrapped);
 		if (!isWrapped) {
 			lines.push(currentLine);
@@ -77,9 +90,11 @@ export function getRawOutput(instance: ITerminalInstance, startMarker?: IXtermMa
 	}
 
 	const output = lines.join('\n');
+	consoleObservableLogger.debug(`getRawOutput(instance=${instance},startMarker=${startMarker},options=${options}): output → ${output}`);
 
 	if (options?.lastNLines !== undefined) {
 		const nonEmpty = output.split('\n').filter(line => line.trim().length > 0);
+		consoleObservableLogger.debug(`getRawOutput(instance=${instance},startMarker=${startMarker},options=${options}): nonEmpty → ${nonEmpty}`);
 		return nonEmpty.slice(-options.lastNLines).join('\n');
 	}
 
@@ -94,5 +109,7 @@ export function getRawOutput(instance: ITerminalInstance, startMarker?: IXtermMa
  * handle large output (writes to file + truncates inline).
  */
 export function getOutput(instance: ITerminalInstance, startMarker?: IXtermMarker, options?: IGetOutputOptions): string {
+	consoleObservableLogger.debug(`>>> Entering getOutput(instance=${instance},startMarker=${startMarker},options=${options})`);
+	consoleObservableLogger.debug(`<<< Exiting getOutput(instance=${instance},startMarker=${startMarker},options=${options})`);
 	return getRawOutput(instance, startMarker, options);
 }

@@ -7,6 +7,7 @@ import { localize } from '../../../../nls.js';
 import type { ToolDefinition } from '../../common/state/sessionState.js';
 import type { AgentHostStateManager } from '../agentHostStateManager.js';
 import type { IServerToolDisplay, IServerToolDisplayResult, IServerToolGroup } from './agentServerToolHost.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 
 export const readAgentMergeCIToolName = 'readAgentMergeCI';
 export const replyToAgentMergeReviewThreadToolName = 'replyToAgentMergeReviewThread';
@@ -63,6 +64,7 @@ export function createAgentMergeServerToolGroup(accessor?: IAgentMergeToolAccess
 		definitions,
 		isEnabled: toolName => accessor?.isEnabled() === true && definitions.some(definition => definition.name === toolName),
 		execute: (_stateManager: AgentHostStateManager, context, toolName: string, rawArgs: unknown) => {
+			consoleObservableLogger.debug(`>>> Entering createAgentMergeServerToolGroup(accessor=${accessor})`);
 			if (!accessor) {
 				throw new Error('Agent Merge tools are not available without an Agent Merge controller.');
 			}
@@ -88,6 +90,7 @@ export function createAgentMergeServerToolGroup(accessor?: IAgentMergeToolAccess
 				}
 				default:
 					throw new Error(`Unknown Agent Merge server tool: ${toolName}`);
+			consoleObservableLogger.debug(`<<< Exiting createAgentMergeServerToolGroup(accessor=${accessor})`);
 			}
 		},
 		getDisplay: (toolName, _args, result) => getDisplay(toolName, result),
@@ -121,12 +124,15 @@ function getDisplay(toolName: string, result: IServerToolDisplayResult | undefin
 					: localize('agentMerge.tool.rerunWorkflow.complete', "Reran failed workflow"),
 			};
 		default:
+			consoleObservableLogger.debug(`<<< Exiting getDisplay(toolName=${toolName},result=${result})`);
 			return undefined;
 	}
 }
 
 function asRecord(value: unknown, toolName: string): Record<string, unknown> {
 	if (typeof value !== 'object' || value === null || Array.isArray(value)) {
+		consoleObservableLogger.debug(`>>> Entering asRecord(value=${value},toolName=${toolName})`);
+	consoleObservableLogger.debug(`<<< Exiting asRecord(value=${value},toolName=${toolName})`);
 		throw new Error(`Invalid ${toolName} input: expected an object.`);
 	}
 	return value as Record<string, unknown>;
@@ -134,6 +140,8 @@ function asRecord(value: unknown, toolName: string): Record<string, unknown> {
 
 function requiredString(value: unknown, field: string, toolName: string): string {
 	if (typeof value !== 'string' || value.trim().length === 0) {
+		consoleObservableLogger.debug(`>>> Entering requiredString(value=${value},field=${field},toolName=${toolName})`);
+	consoleObservableLogger.debug(`<<< Exiting requiredString(value=${value},field=${field},toolName=${toolName})`);
 		throw new Error(`Invalid ${toolName} input: ${field} must be a non-empty string.`);
 	}
 	return value;
@@ -141,6 +149,8 @@ function requiredString(value: unknown, field: string, toolName: string): string
 
 function optionalBoolean(value: unknown, field: string, toolName: string): boolean | undefined {
 	if (value === undefined) {
+		consoleObservableLogger.debug(`>>> Entering optionalBoolean(value=${value},field=${field},toolName=${toolName})`);
+		consoleObservableLogger.debug(`<<< Exiting optionalBoolean(value=${value},field=${field},toolName=${toolName})`);
 		return undefined;
 	}
 	if (typeof value !== 'boolean') {

@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -23,17 +24,23 @@ import { RemoteAgentConnectionContext } from '../../remote/common/remoteAgentEnv
 function transformIncomingURI(uri: UriComponents, transformer: IURITransformer | null): URI;
 function transformIncomingURI(uri: UriComponents | undefined, transformer: IURITransformer | null): URI | undefined;
 function transformIncomingURI(uri: UriComponents | undefined, transformer: IURITransformer | null): URI | undefined {
+	consoleObservableLogger.debug(`>>> Entering transformIncomingURI(uri=${uri},transformer=${transformer})`);
+	consoleObservableLogger.debug(`<<< Exiting transformIncomingURI(uri=${uri},transformer=${transformer})`);
 	return uri ? URI.revive(transformer ? transformer.transformIncoming(uri) : uri) : undefined;
 }
 
 function transformOutgoingURI(uri: URI, transformer: IURITransformer | null): URI {
+	consoleObservableLogger.debug(`>>> Entering transformOutgoingURI(uri=${uri},transformer=${transformer})`);
+	consoleObservableLogger.debug(`<<< Exiting transformOutgoingURI(uri=${uri},transformer=${transformer})`);
 	return transformer ? transformer.transformOutgoingURI(uri) : uri;
 }
 
 function transformIncomingExtension(extension: ILocalExtension, transformer: IURITransformer | null): ILocalExtension {
+	consoleObservableLogger.debug(`>>> Entering transformIncomingExtension(extension=${extension},transformer=${transformer})`);
 	transformer = transformer ? transformer : DefaultURITransformer;
 	const manifest = extension.manifest;
 	const transformed = transformAndReviveIncomingURIs({ ...extension, ...{ manifest: undefined } }, transformer);
+	consoleObservableLogger.debug(`transformIncomingExtension(extension=${extension},transformer=${transformer}): transformed → ${transformed}`);
 	return { ...transformed, ...{ manifest } };
 }
 
@@ -42,6 +49,8 @@ function transformIncomingOptions<O extends { profileLocation?: UriComponents }>
 }
 
 function transformOutgoingExtension(extension: ILocalExtension, transformer: IURITransformer | null): ILocalExtension {
+	consoleObservableLogger.debug(`>>> Entering transformOutgoingExtension(extension=${extension},transformer=${transformer})`);
+	consoleObservableLogger.debug(`<<< Exiting transformOutgoingExtension(extension=${extension},transformer=${transformer})`);
 	return transformer ? cloneAndChange(extension, value => value instanceof URI ? transformer.transformOutgoingURI(value) : undefined) : extension;
 }
 
@@ -59,6 +68,7 @@ export class ExtensionManagementChannel<TContext = RemoteAgentConnectionContext 
 		this.onUninstallExtension = Event.buffer(service.onUninstallExtension, 'onUninstallExtension', true);
 		this.onDidUninstallExtension = Event.buffer(service.onDidUninstallExtension, 'onDidUninstallExtension', true);
 		this.onDidUpdateExtensionMetadata = Event.buffer(service.onDidUpdateExtensionMetadata, 'onDidUpdateExtensionMetadata', true);
+		consoleObservableLogger.debug(`<<< Exiting constructor(IExtensionTipsService=${IExtensionTipsService})`);
 	}
 
 	// eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -104,6 +114,7 @@ export class ExtensionManagementChannel<TContext = RemoteAgentConnectionContext 
 						profileLocation: transformOutgoingURI(e.profileLocation, uriTransformer)
 					};
 				});
+			consoleObservableLogger.debug(`<<< Exiting listen(context=${context},event=${event})`);
 			}
 		}
 
@@ -174,6 +185,7 @@ export class ExtensionManagementChannel<TContext = RemoteAgentConnectionContext 
 			}
 			case 'cleanUp': {
 				return this.service.cleanUp();
+			consoleObservableLogger.debug(`<<< Exiting call(context=${context},command=${command},args=${args})`);
 			}
 		}
 
@@ -212,35 +224,49 @@ export class ExtensionManagementChannelClient extends CommontExtensionManagement
 		allowedExtensionsService: IAllowedExtensionsService,
 	) {
 		super(productService, allowedExtensionsService);
+		consoleObservableLogger.debug(`>>> Entering constructor(channel=${channel},productService=${productService},allowedExtensionsService=${allowedExtensionsService})`);
 		this._register(this.channel.listen<InstallExtensionEvent>('onInstallExtension')(e => this.onInstallExtensionEvent({ ...e, source: this.isUriComponents(e.source) ? URI.revive(e.source) : e.source, profileLocation: URI.revive(e.profileLocation) })));
 		this._register(this.channel.listen<readonly InstallExtensionResult[]>('onDidInstallExtensions')(results => this.onDidInstallExtensionsEvent(results.map(e => ({ ...e, local: e.local ? transformIncomingExtension(e.local, null) : e.local, source: this.isUriComponents(e.source) ? URI.revive(e.source) : e.source, profileLocation: URI.revive(e.profileLocation) })))));
 		this._register(this.channel.listen<UninstallExtensionEvent>('onUninstallExtension')(e => this.onUninstallExtensionEvent({ ...e, profileLocation: URI.revive(e.profileLocation) })));
 		this._register(this.channel.listen<DidUninstallExtensionEvent>('onDidUninstallExtension')(e => this.onDidUninstallExtensionEvent({ ...e, profileLocation: URI.revive(e.profileLocation) })));
 		this._register(this.channel.listen<DidUpdateExtensionMetadata>('onDidUpdateExtensionMetadata')(e => this.onDidUpdateExtensionMetadataEvent({ profileLocation: URI.revive(e.profileLocation), local: transformIncomingExtension(e.local, null) })));
+		consoleObservableLogger.debug(`<<< Exiting constructor(channel=${channel},productService=${productService},allowedExtensionsService=${allowedExtensionsService})`);
 	}
 
 	protected onInstallExtensionEvent(event: InstallExtensionEvent): void {
+		consoleObservableLogger.debug(`>>> Entering onInstallExtensionEvent(event=${event})`);
 		this._onInstallExtension.fire(event);
+		consoleObservableLogger.debug(`<<< Exiting onInstallExtensionEvent(event=${event})`);
 	}
 
 	protected onDidInstallExtensionsEvent(results: readonly InstallExtensionResult[]): void {
+		consoleObservableLogger.debug(`>>> Entering onDidInstallExtensionsEvent(results=${results})`);
 		this._onDidInstallExtensions.fire(results);
+		consoleObservableLogger.debug(`<<< Exiting onDidInstallExtensionsEvent(results=${results})`);
 	}
 
 	protected onUninstallExtensionEvent(event: UninstallExtensionEvent): void {
+		consoleObservableLogger.debug(`>>> Entering onUninstallExtensionEvent(event=${event})`);
 		this._onUninstallExtension.fire(event);
+		consoleObservableLogger.debug(`<<< Exiting onUninstallExtensionEvent(event=${event})`);
 	}
 
 	protected onDidUninstallExtensionEvent(event: DidUninstallExtensionEvent): void {
+		consoleObservableLogger.debug(`>>> Entering onDidUninstallExtensionEvent(event=${event})`);
 		this._onDidUninstallExtension.fire(event);
+		consoleObservableLogger.debug(`<<< Exiting onDidUninstallExtensionEvent(event=${event})`);
 	}
 
 	protected onDidUpdateExtensionMetadataEvent(event: DidUpdateExtensionMetadata): void {
+		consoleObservableLogger.debug(`>>> Entering onDidUpdateExtensionMetadataEvent(event=${event})`);
 		this._onDidUpdateExtensionMetadata.fire(event);
+		consoleObservableLogger.debug(`<<< Exiting onDidUpdateExtensionMetadataEvent(event=${event})`);
 	}
 
 	private isUriComponents(obj: unknown): obj is UriComponents {
 		if (!obj) {
+			consoleObservableLogger.debug(`>>> Entering isUriComponents(obj=${obj})`);
+			consoleObservableLogger.debug(`<<< Exiting isUriComponents(obj=${obj})`);
 			return false;
 		}
 		const thing = obj as UriComponents | undefined;
@@ -251,43 +277,63 @@ export class ExtensionManagementChannelClient extends CommontExtensionManagement
 	protected _targetPlatformPromise: Promise<TargetPlatform> | undefined;
 	getTargetPlatform(): Promise<TargetPlatform> {
 		if (!this._targetPlatformPromise) {
+			consoleObservableLogger.debug('>>> Entering getTargetPlatform()');
+			consoleObservableLogger.debug('<<< Exiting getTargetPlatform()');
 			this._targetPlatformPromise = this.channel.call<TargetPlatform>('getTargetPlatform');
 		}
 		return this._targetPlatformPromise;
 	}
 
 	zip(extension: ILocalExtension): Promise<URI> {
+		consoleObservableLogger.debug(`>>> Entering zip(extension=${extension})`);
+		consoleObservableLogger.debug(`<<< Exiting zip(extension=${extension})`);
 		return Promise.resolve(this.channel.call<UriComponents>('zip', [extension]).then(result => URI.revive(result)));
 	}
 
 	install(vsix: URI, options?: InstallOptions): Promise<ILocalExtension> {
+		consoleObservableLogger.debug(`>>> Entering install(vsix=${vsix},options=${options})`);
+		consoleObservableLogger.debug(`<<< Exiting install(vsix=${vsix},options=${options})`);
 		return Promise.resolve(this.channel.call<ILocalExtension>('install', [vsix, options])).then(local => transformIncomingExtension(local, null));
 	}
 
 	installFromLocation(location: URI, profileLocation: URI): Promise<ILocalExtension> {
+		consoleObservableLogger.debug(`>>> Entering installFromLocation(location=${location},profileLocation=${profileLocation})`);
+		consoleObservableLogger.debug(`<<< Exiting installFromLocation(location=${location},profileLocation=${profileLocation})`);
 		return Promise.resolve(this.channel.call<ILocalExtension>('installFromLocation', [location, profileLocation])).then(local => transformIncomingExtension(local, null));
 	}
 
 	async installExtensionsFromProfile(extensions: IExtensionIdentifier[], fromProfileLocation: URI, toProfileLocation: URI): Promise<ILocalExtension[]> {
+		consoleObservableLogger.debug(`>>> Entering installExtensionsFromProfile(extensions=${extensions},fromProfileLocation=${fromProfileLocation},toProfileLocation=${toProfileLocation})`);
 		const result = await this.channel.call<ILocalExtension[]>('installExtensionsFromProfile', [extensions, fromProfileLocation, toProfileLocation]);
+		consoleObservableLogger.debug(`installExtensionsFromProfile(extensions=${extensions},fromProfileLocation=${fromProfileLocation},toProfileLocation=${toProfileLocation}): result → ${result}`);
+		consoleObservableLogger.debug(`<<< Exiting installExtensionsFromProfile(extensions=${extensions},fromProfileLocation=${fromProfileLocation},toProfileLocation=${toProfileLocation})`);
 		return result.map(local => transformIncomingExtension(local, null));
 	}
 
 	getManifest(vsix: URI): Promise<IExtensionManifest> {
+		consoleObservableLogger.debug(`>>> Entering getManifest(vsix=${vsix})`);
+		consoleObservableLogger.debug(`<<< Exiting getManifest(vsix=${vsix})`);
 		return Promise.resolve(this.channel.call<IExtensionManifest>('getManifest', [vsix]));
 	}
 
 	installFromGallery(extension: IGalleryExtension, installOptions?: InstallOptions): Promise<ILocalExtension> {
+		consoleObservableLogger.debug(`>>> Entering installFromGallery(extension=${extension},installOptions=${installOptions})`);
+		consoleObservableLogger.debug(`<<< Exiting installFromGallery(extension=${extension},installOptions=${installOptions})`);
 		return Promise.resolve(this.channel.call<ILocalExtension>('installFromGallery', [extension, installOptions])).then(local => transformIncomingExtension(local, null));
 	}
 
 	async installGalleryExtensions(extensions: InstallExtensionInfo[]): Promise<InstallExtensionResult[]> {
+		consoleObservableLogger.debug(`>>> Entering installGalleryExtensions(extensions=${extensions})`);
 		const results = await this.channel.call<InstallExtensionResult[]>('installGalleryExtensions', [extensions]);
+		consoleObservableLogger.debug(`installGalleryExtensions(extensions=${extensions}): results → ${results}`);
+		consoleObservableLogger.debug(`<<< Exiting installGalleryExtensions(extensions=${extensions})`);
 		return results.map(e => ({ ...e, local: e.local ? transformIncomingExtension(e.local, null) : e.local, source: this.isUriComponents(e.source) ? URI.revive(e.source) : e.source, profileLocation: URI.revive(e.profileLocation) }));
 	}
 
 	uninstall(extension: ILocalExtension, options?: UninstallOptions): Promise<void> {
 		if (extension.isWorkspaceScoped) {
+			consoleObservableLogger.debug(`>>> Entering uninstall(extension=${extension},options=${options})`);
+		consoleObservableLogger.debug(`<<< Exiting uninstall(extension=${extension},options=${options})`);
 			throw new Error('Cannot uninstall a workspace extension');
 		}
 		return Promise.resolve(this.channel.call<void>('uninstall', [extension, options]));
@@ -295,6 +341,8 @@ export class ExtensionManagementChannelClient extends CommontExtensionManagement
 
 	uninstallExtensions(extensions: UninstallExtensionInfo[]): Promise<void> {
 		if (extensions.some(e => e.extension.isWorkspaceScoped)) {
+			consoleObservableLogger.debug(`>>> Entering uninstallExtensions(extensions=${extensions})`);
+		consoleObservableLogger.debug(`<<< Exiting uninstallExtensions(extensions=${extensions})`);
 			throw new Error('Cannot uninstall a workspace extension');
 		}
 		return Promise.resolve(this.channel.call<void>('uninstallExtensions', [extensions]));
@@ -302,11 +350,15 @@ export class ExtensionManagementChannelClient extends CommontExtensionManagement
 	}
 
 	getInstalled(type: ExtensionType | null = null, extensionsProfileResource?: URI, productVersion?: IProductVersion): Promise<ILocalExtension[]> {
+		consoleObservableLogger.debug(`>>> Entering getInstalled(type=${type},extensionsProfileResource=${extensionsProfileResource},productVersion=${productVersion})`);
+		consoleObservableLogger.debug(`<<< Exiting getInstalled(type=${type},extensionsProfileResource=${extensionsProfileResource},productVersion=${productVersion})`);
 		return Promise.resolve(this.channel.call<ILocalExtension[]>('getInstalled', [type, extensionsProfileResource, productVersion, language]))
 			.then(extensions => extensions.map(extension => transformIncomingExtension(extension, null)));
 	}
 
 	updateMetadata(local: ILocalExtension, metadata: Partial<Metadata>, extensionsProfileResource?: URI): Promise<ILocalExtension> {
+		consoleObservableLogger.debug(`>>> Entering updateMetadata(local=${local},metadata=${metadata},extensionsProfileResource=${extensionsProfileResource})`);
+		consoleObservableLogger.debug(`<<< Exiting updateMetadata(local=${local},metadata=${metadata},extensionsProfileResource=${extensionsProfileResource})`);
 		return Promise.resolve(this.channel.call<ILocalExtension>('updateMetadata', [local, metadata, extensionsProfileResource]))
 			.then(extension => transformIncomingExtension(extension, null));
 	}
@@ -316,15 +368,21 @@ export class ExtensionManagementChannelClient extends CommontExtensionManagement
 	}
 
 	toggleApplicationScope(local: ILocalExtension, fromProfileLocation: URI): Promise<ILocalExtension> {
+		consoleObservableLogger.debug(`>>> Entering toggleApplicationScope(local=${local},fromProfileLocation=${fromProfileLocation})`);
+		consoleObservableLogger.debug(`<<< Exiting toggleApplicationScope(local=${local},fromProfileLocation=${fromProfileLocation})`);
 		return this.channel.call<ILocalExtension>('toggleApplicationScope', [local, fromProfileLocation])
 			.then(extension => transformIncomingExtension(extension, null));
 	}
 
 	copyExtensions(fromProfileLocation: URI, toProfileLocation: URI): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering copyExtensions(fromProfileLocation=${fromProfileLocation},toProfileLocation=${toProfileLocation})`);
+		consoleObservableLogger.debug(`<<< Exiting copyExtensions(fromProfileLocation=${fromProfileLocation},toProfileLocation=${toProfileLocation})`);
 		return this.channel.call<void>('copyExtensions', [fromProfileLocation, toProfileLocation]);
 	}
 
 	getExtensionsControlManifest(): Promise<IExtensionsControlManifest> {
+		consoleObservableLogger.debug('>>> Entering getExtensionsControlManifest()');
+		consoleObservableLogger.debug('<<< Exiting getExtensionsControlManifest()');
 		return Promise.resolve(this.channel.call<IExtensionsControlManifest>('getExtensionsControlManifest'));
 	}
 
@@ -334,6 +392,8 @@ export class ExtensionManagementChannelClient extends CommontExtensionManagement
 	}
 
 	async cleanUp(): Promise<void> {
+		consoleObservableLogger.debug('>>> Entering cleanUp()');
+		consoleObservableLogger.debug('<<< Exiting cleanUp()');
 		return this.channel.call('cleanUp');
 	}
 
@@ -343,6 +403,7 @@ export class ExtensionManagementChannelClient extends CommontExtensionManagement
 export class ExtensionTipsChannel implements IServerChannel {
 
 	constructor(private service: IExtensionTipsService) {
+	consoleObservableLogger.debug(`>>> Entering constructor(IExtensionTipsService=${IExtensionTipsService})`);
 	}
 
 	// eslint-disable-next-line @typescript-eslint/no-explicit-any

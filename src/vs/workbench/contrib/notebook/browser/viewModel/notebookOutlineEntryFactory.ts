@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -29,17 +30,22 @@ type entryDesc = {
 };
 
 function getMarkdownHeadersInCellFallbackToHtmlTags(fullContent: string) {
+	consoleObservableLogger.debug(`>>> Entering getMarkdownHeadersInCellFallbackToHtmlTags(fullContent=${fullContent})`);
 	const headers = Array.from(getMarkdownHeadersInCell(fullContent));
 	if (headers.length) {
+		consoleObservableLogger.debug(`getMarkdownHeadersInCellFallbackToHtmlTags(fullContent=${fullContent}): headers → ${headers}`);
 		return headers;
 	}
 	// no markdown syntax headers, try to find html tags
 	const match = fullContent.match(/<h([1-6]).*>(.*)<\/h\1>/i);
 	if (match) {
 		const level = parseInt(match[1]);
+		consoleObservableLogger.debug(`getMarkdownHeadersInCellFallbackToHtmlTags(fullContent=${fullContent}): level → ${level}`);
 		const text = match[2].trim();
+		consoleObservableLogger.debug(`getMarkdownHeadersInCellFallbackToHtmlTags(fullContent=${fullContent}): text → ${text}`);
 		headers.push({ depth: level, text });
 	}
+	consoleObservableLogger.debug(`getMarkdownHeadersInCellFallbackToHtmlTags(fullContent=${fullContent}): match → ${match}`);
 	return headers;
 }
 
@@ -73,13 +79,18 @@ export class NotebookOutlineEntryFactory implements INotebookOutlineEntryFactory
 		// - for MD prefer headings (each header is an entry)
 		// - otherwise use the first none-empty line of the cell (MD or code)
 		let content = getCellFirstNonEmptyLine(cell);
+		consoleObservableLogger.debug(`getOutlineEntries(cell=${cell},index=${index}): content → ${content}`);
 		let hasHeader = false;
 
 		if (isMarkdown) {
+			consoleObservableLogger.debug(`>>> Entering getOutlineEntries(cell=${cell},index=${index})`);
 			const fullContent = cell.getText().substring(0, 10000);
 			const cache = this.cachedMarkdownOutlineEntries.get(cell);
+			consoleObservableLogger.debug(`getOutlineEntries(cell=${cell},index=${index}): fullContent → ${fullContent}`);
+			consoleObservableLogger.debug(`getOutlineEntries(cell=${cell},index=${index}): cache → ${cache}`);
 			const headers = cache?.alternativeId === cell.getAlternativeId() ? cache.headers : Array.from(getMarkdownHeadersInCellFallbackToHtmlTags(fullContent));
 			this.cachedMarkdownOutlineEntries.set(cell, { alternativeId: cell.getAlternativeId(), headers });
+			consoleObservableLogger.debug(`getOutlineEntries(cell=${cell},index=${index}): headers → ${headers}`);
 
 			for (const { depth, text } of headers) {
 				hasHeader = true;
@@ -88,12 +99,15 @@ export class NotebookOutlineEntryFactory implements INotebookOutlineEntryFactory
 
 			if (!hasHeader) {
 				content = renderAsPlaintext({ value: content });
+			consoleObservableLogger.debug(`<<< Exiting getOutlineEntries(cell=${cell},index=${index})`);
 			}
 		}
 
 		if (!hasHeader) {
 			const exeState = !isMarkdown && this.executionStateService.getCellExecution(cell.uri);
+			consoleObservableLogger.debug(`getOutlineEntries(cell=${cell},index=${index}): exeState → ${exeState}`);
 			let preview = content.trim();
+			consoleObservableLogger.debug(`getOutlineEntries(cell=${cell},index=${index}): preview → ${preview}`);
 
 			if (!isMarkdown) {
 				const cached = this.cellOutlineEntryCache[cell.id];
@@ -144,23 +158,29 @@ type documentSymbol = ReturnType<outlineModel['getTopLevelSymbols']>[number];
 function createOutlineEntries(symbols: documentSymbol[], level: number): entryDesc[] {
 	const entries: entryDesc[] = [];
 	symbols.forEach(symbol => {
+		consoleObservableLogger.debug(`>>> Entering createOutlineEntries(symbols=${symbols},level=${level})`);
 		entries.push({ name: symbol.name, range: symbol.range, level, kind: symbol.kind });
 		if (symbol.children) {
 			entries.push(...createOutlineEntries(symbol.children, level + 1));
+		consoleObservableLogger.debug(`<<< Exiting createOutlineEntries(symbols=${symbols},level=${level})`);
 		}
 	});
 	return entries;
 }
 
 function getCellFirstNonEmptyLine(cell: ICellViewModel) {
+	consoleObservableLogger.debug(`>>> Entering getCellFirstNonEmptyLine(cell=${cell})`);
 	const textBuffer = cell.textBuffer;
 	for (let i = 0; i < textBuffer.getLineCount(); i++) {
 		const firstNonWhitespace = textBuffer.getLineFirstNonWhitespaceColumn(i + 1);
+		consoleObservableLogger.debug(`getCellFirstNonEmptyLine(cell=${cell}): firstNonWhitespace → ${firstNonWhitespace}`);
 		const lineLength = textBuffer.getLineLength(i + 1);
+		consoleObservableLogger.debug(`getCellFirstNonEmptyLine(cell=${cell}): lineLength → ${lineLength}`);
 		if (firstNonWhitespace < lineLength) {
 			return textBuffer.getLineContent(i + 1);
 		}
 	}
 
+	consoleObservableLogger.debug(`<<< Exiting getCellFirstNonEmptyLine(cell=${cell})`);
 	return cell.getText().substring(0, 100);
 }

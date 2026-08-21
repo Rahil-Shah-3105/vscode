@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -106,7 +107,9 @@ export class UtilityProcessWorkerWorkbenchService extends Disposable implements 
 		// Get ready to acquire the message port from the utility process worker
 		const nonce = generateUuid();
 		const responseChannel = 'vscode:createUtilityProcessWorkerMessageChannelResult';
+		consoleObservableLogger.debug(`createWorker(process=${process}): responseChannel → ${responseChannel}`);
 		const portPromise = acquirePort(undefined /* we trigger the request via service call! */, responseChannel, nonce);
+		consoleObservableLogger.debug(`createWorker(process=${process}): portPromise → ${portPromise}`);
 
 		// Actually talk with the utility process service
 		// to create a new process from a worker
@@ -115,9 +118,12 @@ export class UtilityProcessWorkerWorkbenchService extends Disposable implements 
 			reply: { windowId: this.windowId, channel: responseChannel, nonce }
 		});
 
+		consoleObservableLogger.debug(`createWorker(process=${process}): onDidTerminate → ${onDidTerminate}`);
 		// Dispose worker upon disposal via utility process service
 		const disposables = new DisposableStore();
+		consoleObservableLogger.debug(`createWorker(process=${process}): disposables → ${disposables}`);
 		disposables.add(toDisposable(() => {
+			consoleObservableLogger.debug(`>>> Entering createWorker(process=${process})`);
 			this.logService.trace('Renderer->UtilityProcess#disposeWorker', process);
 
 			this.utilityProcessWorkerService.disposeWorker({
@@ -128,6 +134,7 @@ export class UtilityProcessWorkerWorkbenchService extends Disposable implements 
 
 		const port = await portPromise;
 		const client = disposables.add(new MessagePortClient(port, `window:${this.windowId},module:${process.moduleId}`));
+		consoleObservableLogger.debug(`createWorker(process=${process}): client → ${client}`);
 		this.logService.trace('Renderer->UtilityProcess#createWorkerChannel: connection established');
 
 		onDidTerminate.then(({ reason }) => {
@@ -143,7 +150,9 @@ export class UtilityProcessWorkerWorkbenchService extends Disposable implements 
 
 	notifyRestored(): void {
 		if (!this.restoredBarrier.isOpen()) {
+			consoleObservableLogger.debug('>>> Entering notifyRestored()');
 			this.restoredBarrier.open();
+			consoleObservableLogger.debug('<<< Exiting notifyRestored()');
 		}
 	}
 }

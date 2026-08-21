@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -27,6 +28,7 @@ export class MainThreadDataChannels extends Disposable implements MainThreadData
 		@ILinkPresentationService private readonly _linkPresentationService: ILinkPresentationService,
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(extHostContext=${extHostContext},_dataChannelService=${_dataChannelService},_linkPresentationService=${_linkPresentationService})`);
 		this._proxy = extHostContext.getProxy(ExtHostContext.ExtHostDataChannels);
 
 		this._register(this._dataChannelService.onDidSendData(e => {
@@ -41,6 +43,7 @@ export class MainThreadDataChannels extends Disposable implements MainThreadData
 			}))
 		);
 		updateLinkPresentationRules();
+		consoleObservableLogger.debug(`<<< Exiting constructor(extHostContext=${extHostContext},_dataChannelService=${_dataChannelService},_linkPresentationService=${_linkPresentationService})`);
 		this._register(this._linkPresentationService.onDidChangeLinkPresentationRules(updateLinkPresentationRules));
 	}
 
@@ -65,10 +68,12 @@ export class MainThreadDataChannels extends Disposable implements MainThreadData
 		}));
 		store.add(watcher);
 		this._linkPresentationWatchers.set(handle, store);
+		consoleObservableLogger.debug(`<<< Exiting $createLinkPresentationWatcher(handle=${handle},providerId=${providerId},resource=${resource})`);
 	}
 
 	$disposeLinkPresentationWatcher(handle: number): void {
 		this._linkPresentationWatchers.deleteAndDispose(handle);
+		consoleObservableLogger.debug(`<<< Exiting $disposeLinkPresentationWatcher(handle=${handle})`);
 	}
 
 	$registerLinkPresentationProvider(handle: number, extensionId: string, providerId: string): void {
@@ -79,20 +84,25 @@ export class MainThreadDataChannels extends Disposable implements MainThreadData
 			handle,
 			this._linkPresentationService.registerExtensionLinkPresentationProvider(extensionId, providerId, provider),
 		);
+		consoleObservableLogger.debug(`<<< Exiting $registerLinkPresentationProvider(handle=${handle},extensionId=${extensionId},providerId=${providerId})`);
 	}
 
 	$unregisterLinkPresentationProvider(handle: number): void {
 		this._linkPresentationProviders.deleteAndDispose(handle);
+		consoleObservableLogger.debug(`<<< Exiting $unregisterLinkPresentationProvider(handle=${handle})`);
 	}
 
 	$acceptLinkPresentationProviderData(handle: number, data: unknown): void {
 		this._providedLinkPresentationWatchers.get(handle)?.acceptPresentation(data);
+		consoleObservableLogger.debug(`<<< Exiting $acceptLinkPresentationProviderData(handle=${handle},data=${data})`);
 	}
 
 	private _createExtensionLinkPresentationWatcher(providerHandle: number, resource: URI): ILinkPresentationWatcher {
 		const handle = MainThreadDataChannels._providedLinkPresentationWatcherHandlePool++;
 		const watcher = new MainThreadExtensionLinkPresentationWatcher(() => {
+			consoleObservableLogger.debug(`>>> Entering _createExtensionLinkPresentationWatcher(providerHandle=${providerHandle},resource=${resource})`);
 			this._providedLinkPresentationWatchers.deleteAndLeak(handle);
+			consoleObservableLogger.debug(`<<< Exiting _createExtensionLinkPresentationWatcher(providerHandle=${providerHandle},resource=${resource})`);
 			this._proxy.$disposeLinkPresentationWatcher(handle);
 		});
 		this._providedLinkPresentationWatchers.set(handle, watcher);
@@ -123,22 +133,29 @@ class MainThreadExtensionLinkPresentationWatcher extends Disposable implements I
 
 	acceptPresentation(data: unknown): void {
 		if (!this._isDisposed) {
+			consoleObservableLogger.debug(`>>> Entering acceptPresentation(data=${data})`);
 			this._presentation.set(parseLinkPresentation(data), undefined);
+			consoleObservableLogger.debug(`<<< Exiting acceptPresentation(data=${data})`);
 		}
 	}
 
 	initializePresentation(data: unknown): void {
 		if (!this._isDisposed && !this._presentation.get()) {
+			consoleObservableLogger.debug(`>>> Entering initializePresentation(data=${data})`);
 			this.acceptPresentation(data);
+			consoleObservableLogger.debug(`<<< Exiting initializePresentation(data=${data})`);
 		}
 	}
 
 	override dispose(): void {
 		if (this._isDisposed) {
+			consoleObservableLogger.debug('>>> Entering dispose()');
+			consoleObservableLogger.debug('<<< Exiting dispose()');
 			return;
 		}
 		this._isDisposed = true;
 		super.dispose();
+		consoleObservableLogger.debug(`dispose(): this._isDisposed → ${this._isDisposed}`);
 		this._onDispose();
 	}
 }

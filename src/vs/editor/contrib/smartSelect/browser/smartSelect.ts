@@ -21,6 +21,7 @@ import * as languages from '../../../common/languages.js';
 import { BracketSelectionRangeProvider } from './bracketSelections.js';
 import { WordSelectionRangeProvider } from './wordSelections.js';
 import * as nls from '../../../../nls.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { MenuId } from '../../../../platform/actions/common/actions.js';
 import { CommandsRegistry } from '../../../../platform/commands/common/commands.js';
 import { KeybindingWeight } from '../../../../platform/keybinding/common/keybindingsRegistry.js';
@@ -40,9 +41,12 @@ class SelectionRanges {
 	mov(fwd: boolean): SelectionRanges {
 		const index = this.index + (fwd ? 1 : -1);
 		if (index < 0 || index >= this.ranges.length) {
+			consoleObservableLogger.debug(`>>> Entering mov(fwd=${fwd})`);
+			consoleObservableLogger.debug(`<<< Exiting mov(fwd=${fwd})`);
 			return this;
 		}
 		const res = new SelectionRanges(index, this.ranges);
+		consoleObservableLogger.debug(`mov(fwd=${fwd}): res → ${res}`);
 		if (res.ranges[index].equalsRange(this.ranges[this.index])) {
 			// next range equals this range, retry with next-next
 			return res.mov(fwd);
@@ -56,6 +60,8 @@ export class SmartSelectController implements IEditorContribution {
 	static readonly ID = 'editor.contrib.smartSelectController';
 
 	static get(editor: ICodeEditor): SmartSelectController | null {
+		consoleObservableLogger.debug(`>>> Entering get(editor=${editor})`);
+		consoleObservableLogger.debug(`<<< Exiting get(editor=${editor})`);
 		return editor.getContribution<SmartSelectController>(SmartSelectController.ID);
 	}
 
@@ -69,16 +75,21 @@ export class SmartSelectController implements IEditorContribution {
 	) { }
 
 	dispose(): void {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		this._selectionListener?.dispose();
+		consoleObservableLogger.debug('<<< Exiting dispose()');
 	}
 
 	async run(forward: boolean): Promise<void> {
 		if (!this._editor.hasModel()) {
+			consoleObservableLogger.debug(`>>> Entering run(forward=${forward})`);
 			return;
 		}
 
 		const selections = this._editor.getSelections();
+		consoleObservableLogger.debug(`run(forward=${forward}): selections → ${selections}`);
 		const model = this._editor.getModel();
+		consoleObservableLogger.debug(`run(forward=${forward}): model → ${model}`);
 
 		if (!this._state) {
 
@@ -115,18 +126,23 @@ export class SmartSelectController implements IEditorContribution {
 			});
 		}
 
+		consoleObservableLogger.debug(`run(forward=${forward}): this._state → ${this._state}`);
 		if (!this._state) {
 			// no state
 			return;
 		}
 		this._state = this._state.map(state => state.mov(forward));
 		const newSelections = this._state.map(state => Selection.fromPositions(state.ranges[state.index].getStartPosition(), state.ranges[state.index].getEndPosition()));
+		consoleObservableLogger.debug(`run(forward=${forward}): newSelections → ${newSelections}`);
 		this._ignoreSelection = true;
 		try {
 			this._editor.setSelections(newSelections);
+			consoleObservableLogger.debug(`run(forward=${forward}): this._ignoreSelection → ${this._ignoreSelection}`);
 		} finally {
 			this._ignoreSelection = false;
 		}
+		consoleObservableLogger.debug(`>>> Entering run(_accessor=${_accessor},editor=${editor})`);
+		consoleObservableLogger.debug(`<<< Exiting run(forward=${forward})`);
 	}
 }
 
@@ -136,11 +152,15 @@ abstract class AbstractSmartSelect extends EditorAction {
 
 	constructor(forward: boolean, opts: IActionOptions) {
 		super(opts);
+		consoleObservableLogger.debug(`>>> Entering constructor(forward=${forward},opts=${opts})`);
 		this._forward = forward;
+		consoleObservableLogger.debug(`constructor(forward=${forward},opts=${opts}): this._forward → ${this._forward}`);
+		consoleObservableLogger.debug('>>> Entering constructor()');
 	}
 
 	async run(_accessor: ServicesAccessor, editor: ICodeEditor): Promise<void> {
 		const controller = SmartSelectController.get(editor);
+		consoleObservableLogger.debug(`run(_accessor=${_accessor},editor=${editor}): controller → ${controller}`);
 		if (controller) {
 			await controller.run(this._forward);
 		}
@@ -304,17 +324,22 @@ export async function provideSelectionRanges(registry: LanguageFeatureRegistry<l
 
 
 CommandsRegistry.registerCommand('_executeSelectionRangeProvider', async function (accessor, ...args) {
+consoleObservableLogger.debug(`>>> Entering registerCommand(positions=${positions})`); const _start = Date.now();
 
 	const [resource, positions] = args;
 	assertType(URI.isUri(resource));
 	assertType(isArrayOf(positions, p => Position.isIPosition(p)));
 
 	const registry = accessor.get(ILanguageFeaturesService).selectionRangeProvider;
+	consoleObservableLogger.debug(`registerCommand(positions=${positions}): registry → ${registry}`);
 	const reference = await accessor.get(ITextModelService).createModelReference(resource);
+	consoleObservableLogger.debug(`registerCommand(positions=${positions}): reference → ${reference}`);
 
 	try {
+		consoleObservableLogger.info(`registerCommand(positions=${positions}): API call took ${Date.now() - _start} ms`);
 		return provideSelectionRanges(registry, reference.object.textEditorModel, positions.map(Position.lift), { selectLeadingAndTrailingWhitespace: true, selectSubwords: true }, CancellationToken.None);
 	} finally {
 		reference.dispose();
+		consoleObservableLogger.debug(`<<< Exiting registerCommand(positions=${positions})`);
 	}
 });

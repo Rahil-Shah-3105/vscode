@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -47,6 +48,7 @@ export class GitHubPullRequestContextFetcher {
 
 	async getPullRequestContext(owner: string, repo: string, number: number): Promise<IGitHubPullRequestContext> {
 		const root = `/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}`;
+		consoleObservableLogger.warn(`getPullRequestContext(owner=${owner},repo=${repo},number=${number}): root → ${root}`);
 		const [pullRequestResponse, files, issueComments, reviewComments] = await Promise.all([
 			this._apiClient.request<IGitHubPullRequestContextResponse>('GET', `${root}/pulls/${number}`, 'githubApi.getPullRequestContext'),
 			this._getAll<IGitHubPullRequestFileResponse>(`${root}/pulls/${number}/files`, 'githubApi.getPullRequestContextFiles'),
@@ -55,6 +57,8 @@ export class GitHubPullRequestContextFetcher {
 		]);
 		const pullRequest = pullRequestResponse.data;
 		if (!pullRequest) {
+			consoleObservableLogger.debug(`>>> Entering getPullRequestContext(owner=${owner},repo=${repo},number=${number})`);
+		consoleObservableLogger.debug(`<<< Exiting getPullRequestContext(owner=${owner},repo=${repo},number=${number})`);
 			throw new Error(`GitHub pull request not found: ${owner}/${repo}#${number}`);
 		}
 
@@ -82,10 +86,13 @@ export class GitHubPullRequestContextFetcher {
 	private async _getAll<T>(path: string, callSite: string): Promise<readonly T[]> {
 		const result: T[] = [];
 		for (let page = 1; ; page++) {
+			consoleObservableLogger.debug(`>>> Entering _getAll(path=${path},callSite=${callSite})`);
 			const response = await this._apiClient.request<readonly T[]>('GET', `${path}?per_page=100&page=${page}`, callSite);
 			const items = response.data ?? [];
+			consoleObservableLogger.debug(`_getAll(path=${path},callSite=${callSite}): response → ${response}`);
 			result.push(...items);
 			if (items.length < 100) {
+				consoleObservableLogger.debug(`<<< Exiting _getAll(path=${path},callSite=${callSite})`);
 				return result;
 			}
 		}
@@ -93,6 +100,8 @@ export class GitHubPullRequestContextFetcher {
 }
 
 function createPatch(files: readonly IGitHubPullRequestFileResponse[]): string {
+	consoleObservableLogger.debug(`>>> Entering createPatch(files=${files})`);
+	consoleObservableLogger.debug(`<<< Exiting createPatch(files=${files})`);
 	return files.map(file => [
 		`diff --git a/${file.filename} b/${file.filename}`,
 		file.patch ?? `[Patch unavailable: ${file.status}, +${file.additions} -${file.deletions}]`,
@@ -100,7 +109,10 @@ function createPatch(files: readonly IGitHubPullRequestFileResponse[]): string {
 }
 
 function mapComment(kind: 'issue' | 'review', comment: IGitHubIssueCommentResponse | IGitHubReviewCommentResponse): IGitHubPullRequestContextComment {
+	consoleObservableLogger.debug(`>>> Entering mapComment(kind=${kind},comment=${comment})`);
 	const reviewComment = kind === 'review' ? comment as IGitHubReviewCommentResponse : undefined;
+	consoleObservableLogger.debug(`mapComment(kind=${kind},comment=${comment}): reviewComment → ${reviewComment}`);
+	consoleObservableLogger.debug(`<<< Exiting mapComment(kind=${kind},comment=${comment})`);
 	return {
 		kind,
 		author: comment.user.login,

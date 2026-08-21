@@ -14,6 +14,7 @@ import { URI } from '../../../base/common/uri.js';
 import { localize } from '../../../nls.js';
 import { Extensions as JSONExtensions, IJSONContributionRegistry } from '../../jsonschemas/common/jsonContributionRegistry.js';
 import * as platform from '../../registry/common/platform.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { Disposable } from '../../../base/common/lifecycle.js';
 
 //  ------ API types
@@ -43,8 +44,10 @@ export namespace IconContribution {
 	export function getDefinition(contribution: IconContribution, registry: IIconRegistry): IconDefinition | undefined {
 		let definition = contribution.defaults;
 		while (ThemeIcon.isThemeIcon(definition)) {
+			consoleObservableLogger.debug(`>>> Entering getDefinition(contribution=${contribution},registry=${registry})`);
 			const c = iconRegistry.getIcon(definition.id);
 			if (!c) {
+				consoleObservableLogger.debug(`getDefinition(contribution=${contribution},registry=${registry}): c → ${c}`);
 				return undefined;
 			}
 			definition = c.defaults;
@@ -66,6 +69,8 @@ export interface IconFontDefinition {
 
 export namespace IconFontDefinition {
 	export function toJSONObject(iconFont: IconFontDefinition): any {
+		consoleObservableLogger.debug(`>>> Entering toJSONObject(iconFont=${iconFont})`);
+		consoleObservableLogger.debug(`<<< Exiting toJSONObject(iconFont=${iconFont})`);
 		return {
 			weight: iconFont.weight,
 			style: iconFont.style,
@@ -75,6 +80,7 @@ export namespace IconFontDefinition {
 	export function fromJSONObject(json: any): IconFontDefinition | undefined {
 		const stringOrUndef = (s: any) => isString(s) ? s : undefined;
 		if (json && Array.isArray(json.src) && json.src.every((s: any) => isString(s.format) && isString(s.location))) {
+			consoleObservableLogger.debug(`>>> Entering fromJSONObject(json=${json})`);
 			return {
 				weight: stringOrUndef(json.weight),
 				style: stringOrUndef(json.style),
@@ -184,22 +190,27 @@ class IconRegistry extends Disposable implements IIconRegistry {
 
 	constructor() {
 		super();
+		consoleObservableLogger.debug('>>> Entering constructor()');
 		this.iconsById = {};
 		this.iconFontsById = {};
+		consoleObservableLogger.debug(`constructor(): this.iconsById → ${this.iconsById}`);
 	}
 
 	public registerIcon(id: string, defaults: IconDefaults, description?: string, deprecationMessage?: string): ThemeIcon {
 		const existing = this.iconsById[id];
 		if (existing) {
+			consoleObservableLogger.debug(`>>> Entering registerIcon(id=${id},defaults=${defaults},description=${description},deprecationMessage=${deprecationMessage})`);
 			if (description && !existing.description) {
 				existing.description = description;
 				this.iconSchema.properties[id].markdownDescription = `${description} $(${id})`;
 				const enumIndex = this.iconReferenceSchema.enum.indexOf(id);
+				consoleObservableLogger.debug(`registerIcon(id=${id},defaults=${defaults},description=${description},deprecationMessage=${deprecationMessage}): enumIndex → ${enumIndex}`);
 				if (enumIndex !== -1) {
 					this.iconReferenceSchema.enumDescriptions[enumIndex] = description;
 				}
 				this._onDidChange.fire();
 			}
+			consoleObservableLogger.debug(`<<< Exiting registerIcon(id=${id},defaults=${defaults},description=${description},deprecationMessage=${deprecationMessage})`);
 			return existing;
 		}
 		const iconContribution: IconContribution = { id, description, defaults, deprecationMessage };
@@ -207,6 +218,7 @@ class IconRegistry extends Disposable implements IIconRegistry {
 		const propertySchema: IJSONSchema = { $ref: '#/definitions/icons' };
 		if (deprecationMessage) {
 			propertySchema.deprecationMessage = deprecationMessage;
+			consoleObservableLogger.debug(`registerIcon(id=${id},defaults=${defaults},description=${description},deprecationMessage=${deprecationMessage}): propertySchema.deprecationMessage → ${propertySchema.deprecationMessage}`);
 		}
 		if (description) {
 			propertySchema.markdownDescription = `${description}: $(${id})`;
@@ -225,31 +237,43 @@ class IconRegistry extends Disposable implements IIconRegistry {
 		delete this.iconSchema.properties[id];
 		const index = this.iconReferenceSchema.enum.indexOf(id);
 		if (index !== -1) {
+			consoleObservableLogger.debug(`>>> Entering deregisterIcon(id=${id})`);
 			this.iconReferenceSchema.enum.splice(index, 1);
+			consoleObservableLogger.debug(`<<< Exiting deregisterIcon(id=${id})`);
 			this.iconReferenceSchema.enumDescriptions.splice(index, 1);
 		}
 		this._onDidChange.fire();
 	}
 
 	public getIcons(): IconContribution[] {
+		consoleObservableLogger.debug('>>> Entering getIcons()');
+		consoleObservableLogger.debug('<<< Exiting getIcons()');
 		return Object.keys(this.iconsById).map(id => this.iconsById[id]);
 	}
 
 	public getIcon(id: string): IconContribution | undefined {
+		consoleObservableLogger.debug(`>>> Entering getIcon(id=${id})`);
+		consoleObservableLogger.debug(`<<< Exiting getIcon(id=${id})`);
 		return this.iconsById[id];
 	}
 
 	public getIconSchema(): IJSONSchema {
+		consoleObservableLogger.debug('>>> Entering getIconSchema()');
+		consoleObservableLogger.debug('<<< Exiting getIconSchema()');
 		return this.iconSchema;
 	}
 
 	public getIconReferenceSchema(): IJSONSchema {
+		consoleObservableLogger.debug('>>> Entering getIconReferenceSchema()');
+		consoleObservableLogger.debug('<<< Exiting getIconReferenceSchema()');
 		return this.iconReferenceSchema;
 	}
 
 	public registerIconFont(id: string, definition: IconFontDefinition): IconFontDefinition {
 		const existing = this.iconFontsById[id];
 		if (existing) {
+			consoleObservableLogger.debug(`>>> Entering registerIconFont(id=${id},definition=${definition})`);
+			consoleObservableLogger.debug(`<<< Exiting registerIconFont(id=${id},definition=${definition})`);
 			return existing;
 		}
 		this.iconFontsById[id] = definition;
@@ -258,21 +282,30 @@ class IconRegistry extends Disposable implements IIconRegistry {
 	}
 
 	public deregisterIconFont(id: string): void {
+		consoleObservableLogger.debug(`>>> Entering deregisterIconFont(id=${id})`);
 		delete this.iconFontsById[id];
+		consoleObservableLogger.debug(`<<< Exiting deregisterIconFont(id=${id})`);
 	}
 
 	public getIconFont(id: string): IconFontDefinition | undefined {
+		consoleObservableLogger.debug(`>>> Entering getIconFont(id=${id})`);
+		consoleObservableLogger.debug(`<<< Exiting getIconFont(id=${id})`);
 		return this.iconFontsById[id];
 	}
 
 	public override toString() {
+		consoleObservableLogger.debug('>>> Entering toString()');
 		const sorter = (i1: IconContribution, i2: IconContribution) => {
+			consoleObservableLogger.debug(`>>> Entering sorter(i1=${i1},i2=${i2})`);
+			consoleObservableLogger.debug(`<<< Exiting sorter(i1=${i1},i2=${i2})`);
 			return i1.id.localeCompare(i2.id);
 		};
 		const classNames = (i: IconContribution) => {
+			consoleObservableLogger.debug(`>>> Entering classNames(i=${i})`);
 			while (ThemeIcon.isThemeIcon(i.defaults)) {
 				i = this.iconsById[i.defaults.id];
 			}
+			consoleObservableLogger.debug(`<<< Exiting classNames(i=${i})`);
 			return `codicon codicon-${i ? i.id : ''}`;
 		};
 
@@ -281,6 +314,7 @@ class IconRegistry extends Disposable implements IIconRegistry {
 		reference.push(`| preview     | identifier                        | default codicon ID                | description`);
 		reference.push(`| ----------- | --------------------------------- | --------------------------------- | --------------------------------- |`);
 		const contributions = Object.keys(this.iconsById).map(key => this.iconsById[key]);
+		consoleObservableLogger.debug(`toString(): contributions → ${contributions}`);
 
 		for (const i of contributions.filter(i => !!i.description).sort(sorter)) {
 			reference.push(`|<i class="${classNames(i)}"></i>|${i.id}|${ThemeIcon.isThemeIcon(i.defaults) ? i.defaults.id : i.id}|${i.description || ''}|`);
@@ -294,6 +328,7 @@ class IconRegistry extends Disposable implements IIconRegistry {
 
 		}
 
+		consoleObservableLogger.debug('<<< Exiting toString()');
 		return reference.join('\n');
 	}
 
@@ -307,14 +342,19 @@ export function registerIcon(id: string, defaults: IconDefaults, description: st
 }
 
 export function getIconRegistry(): IIconRegistry {
+	consoleObservableLogger.debug('>>> Entering getIconRegistry()');
+	consoleObservableLogger.debug('<<< Exiting getIconRegistry()');
 	return iconRegistry;
 }
 
 function initialize() {
+	consoleObservableLogger.debug('>>> Entering initialize()');
 	const codiconFontCharacters = getCodiconFontCharacters();
 	for (const icon in codiconFontCharacters) {
+		consoleObservableLogger.debug(`initialize(): codiconFontCharacters → ${codiconFontCharacters}`);
 		const fontCharacter = '\\' + codiconFontCharacters[icon].toString(16);
 		iconRegistry.registerIcon(icon, { fontCharacter });
+		consoleObservableLogger.debug(`initialize(): fontCharacter → ${fontCharacter}`);
 	}
 }
 initialize();

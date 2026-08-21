@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -165,7 +166,9 @@ export interface IByokLmModelInfo {
  * provider-local id do not collide.
  */
 export function getByokLmSelectionModelId(model: IByokLmModelInfo): string {
+	consoleObservableLogger.debug(`>>> Entering getByokLmSelectionModelId(model=${model})`);
 	const vendorPrefix = `${model.vendor}/`;
+	consoleObservableLogger.debug(`<<< Exiting getByokLmSelectionModelId(model=${model})`);
 	return model.modelIdentifier?.startsWith(vendorPrefix)
 		? model.modelIdentifier.slice(vendorPrefix.length)
 		: model.id;
@@ -173,12 +176,16 @@ export function getByokLmSelectionModelId(model: IByokLmModelInfo): string {
 
 /** Returns the provider-qualified model id advertised by the agent host. */
 export function getByokLmAgentModelId(model: IByokLmModelInfo): string {
+	consoleObservableLogger.debug(`>>> Entering getByokLmAgentModelId(model=${model})`);
+	consoleObservableLogger.debug(`<<< Exiting getByokLmAgentModelId(model=${model})`);
 	return `${model.vendor}/${getByokLmSelectionModelId(model)}`;
 }
 
 /** Resolves BYOK enablement and trace context from synchronized root configuration. */
 export function resolveByokLmEnablement(rootConfigValue: boolean | undefined): { readonly enabled: boolean; readonly trace: string } {
+	consoleObservableLogger.debug(`>>> Entering resolveByokLmEnablement(rootConfigValue=${rootConfigValue})`);
 	const enabled = rootConfigValue === true;
+	consoleObservableLogger.debug(`<<< Exiting resolveByokLmEnablement(rootConfigValue=${rootConfigValue})`);
 	return {
 		enabled,
 		trace: `enabled: ${enabled} (root config: ${rootConfigValue ?? 'unset'})`,

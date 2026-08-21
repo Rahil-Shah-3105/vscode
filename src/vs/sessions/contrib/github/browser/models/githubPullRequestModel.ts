@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -23,17 +24,22 @@ export class GitHubPullRequestModelReferenceCollection extends ReferenceCollecti
 		@ILogService private readonly _logService: ILogService
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(apiClient=${apiClient},_logService=${_logService})`);
 		this._fetcher = new GitHubPRFetcher(apiClient);
 	}
 
 	protected override createReferencedObject(key: string, owner: string, repo: string, prNumber: number): GitHubPullRequestModel {
+		consoleObservableLogger.debug(`>>> Entering createReferencedObject(key=${key},owner=${owner},repo=${repo},prNumber=${prNumber})`);
 		this._logService.trace(`${TRACE_PREFIX} [GitHubPullRequestModelReferenceCollection][createReferencedObject] Creating PR model for ${key}`);
+		consoleObservableLogger.debug(`<<< Exiting createReferencedObject(key=${key},owner=${owner},repo=${repo},prNumber=${prNumber})`);
 		return new GitHubPullRequestModel(owner, repo, prNumber, this._fetcher, this._logService);
 	}
 
 	protected override destroyReferencedObject(key: string, object: GitHubPullRequestModel): void {
+		consoleObservableLogger.debug(`>>> Entering destroyReferencedObject(key=${key},object=${object})`);
 		this._logService.trace(`${TRACE_PREFIX} [GitHubPullRequestModelReferenceCollection][destroyReferencedObject] Disposing PR model for ${key}`);
 		object.dispose();
+		consoleObservableLogger.debug(`<<< Exiting destroyReferencedObject(key=${key},object=${object})`);
 	}
 }
 
@@ -67,8 +73,10 @@ export class GitHubPullRequestModel extends Disposable {
 		private readonly _logService: ILogService,
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(owner=${owner},repo=${repo},prNumber=${prNumber},_fetcher=${_fetcher},_logService=${_logService})`);
 
 		this._pollScheduler = this._register(new RunOnceScheduler(() => this._poll(), DEFAULT_POLL_INTERVAL_MS));
+		consoleObservableLogger.debug(`<<< Exiting constructor(owner=${owner},repo=${repo},prNumber=${prNumber},_fetcher=${_fetcher},_logService=${_logService})`);
 	}
 
 	/**
@@ -76,9 +84,11 @@ export class GitHubPullRequestModel extends Disposable {
 	 */
 	refresh(): Promise<void> {
 		if (!this._refreshPromise) {
+			consoleObservableLogger.debug('>>> Entering refresh()');
 			this._refreshPromise = this._refresh()
 				.finally(() => {
 					this._refreshPromise = undefined;
+			consoleObservableLogger.debug('<<< Exiting refresh()');
 				});
 		}
 
@@ -89,6 +99,8 @@ export class GitHubPullRequestModel extends Disposable {
 	 * Post a top-level issue comment on the PR.
 	 */
 	async postIssueComment(body: string): Promise<IGitHubPRComment> {
+		consoleObservableLogger.debug(`>>> Entering postIssueComment(body=${body})`);
+		consoleObservableLogger.debug(`<<< Exiting postIssueComment(body=${body})`);
 		return this._fetcher.postIssueComment(this.owner, this.repo, this.prNumber, body);
 	}
 
@@ -97,10 +109,12 @@ export class GitHubPullRequestModel extends Disposable {
 	 */
 	startPolling(intervalMs: number = DEFAULT_POLL_INTERVAL_MS): IDisposable {
 		const disposable = toDisposable(() => {
+			consoleObservableLogger.debug(`>>> Entering startPolling(intervalMs=${intervalMs})`);
 			this._pollingDisposables.deleteAndDispose(disposable);
 
 			if (this._pollingDisposables.size === 0) {
 				this._pollScheduler.cancel();
+			consoleObservableLogger.debug(`<<< Exiting startPolling(intervalMs=${intervalMs})`);
 			}
 		});
 		this._pollingDisposables.add(disposable);
@@ -115,10 +129,13 @@ export class GitHubPullRequestModel extends Disposable {
 
 	private async _poll(): Promise<void> {
 		this._logService.trace(`${TRACE_PREFIX} [PRModel] Poll cycle for ${this.owner}/${this.repo}#${this.prNumber}`);
+		const startTime: number = Date.now();
 		await this.refresh();
 		// Re-schedule for next poll cycle (RunOnceScheduler is one-shot)
 		if (!this._store.isDisposed && this._pollingDisposables.size > 0) {
+			consoleObservableLogger.debug('>>> Entering _poll()');
 			this._pollScheduler.schedule();
+			consoleObservableLogger.debug('<<< Exiting _poll()');
 		}
 	}
 
@@ -131,14 +148,17 @@ export class GitHubPullRequestModel extends Disposable {
 			]);
 
 			transaction(tx => {
+				consoleObservableLogger.debug('>>> Entering _refresh()');
 				if (pr.statusCode === 200 && pr.data) {
 					this._pullRequestEtag = pr.etag;
 					this._pullRequest.set(pr.data, tx);
+					consoleObservableLogger.debug(`_refresh(): this._pullRequestEtag → ${this._pullRequestEtag}`);
 				}
 
 				if (reviews.statusCode === 200 && reviews.data) {
 					this._reviewsEtag = reviews.etag;
 					this._reviews.set(reviews.data, tx);
+					consoleObservableLogger.debug(`_refresh(): this._reviewsEtag → ${this._reviewsEtag}`);
 				}
 
 				// Recompute mergeability if either the pull request or reviews changed. Both
@@ -146,16 +166,22 @@ export class GitHubPullRequestModel extends Disposable {
 				// before updating.
 				if (pr.statusCode === 200 || reviews.statusCode === 200) {
 					const prData = pr.data ?? this._pullRequest.get();
+					consoleObservableLogger.debug(`_refresh(): prData → ${prData}`);
 					const reviewsData = reviews.data ?? this._reviews.get();
+					consoleObservableLogger.debug(`_refresh(): reviewsData → ${reviewsData}`);
 
 					if (prData && reviewsData) {
 						const mergeability = computeMergeability(prData, reviewsData);
+						consoleObservableLogger.debug(`_refresh(): mergeability → ${mergeability}`);
 						this._mergeability.set(mergeability, tx);
 					}
+				consoleObservableLogger.error('Exception in _refresh():', (err as Error).message, err);
+				consoleObservableLogger.debug('<<< Exiting _refresh()');
 				}
 			});
 
 			const current = this._pullRequest.get();
+			consoleObservableLogger.debug(`_refresh(): current → ${current}`);
 			this._logService.trace(`${TRACE_PREFIX} [PRModel] Refreshed ${this.owner}/${this.repo}#${this.prNumber}: prStatus ${pr.statusCode}, reviewsStatus ${reviews.statusCode}, state ${current?.state ?? 'unknown'}, isDraft ${current?.isDraft ?? 'unknown'}, headSha ${current?.headSha ?? 'unknown'}`);
 		} catch (err) {
 			this._logService.error(`${TRACE_PREFIX} ${LOG_PREFIX} Failed to refresh PR #${this.prNumber}:`, err);
@@ -163,6 +189,8 @@ export class GitHubPullRequestModel extends Disposable {
 	}
 
 	override dispose(): void {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		super.dispose();
+		consoleObservableLogger.debug('<<< Exiting dispose()');
 	}
 }

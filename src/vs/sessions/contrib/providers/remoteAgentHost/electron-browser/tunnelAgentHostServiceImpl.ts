@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -53,6 +54,8 @@ const AUTO_CONNECT_SUPPRESSED_TUNNELS_KEY = 'tunnelAgentHost.autoConnectSuppress
 
 /** Endpoints of `type`, sorted deterministically by `instanceId`. */
 function sortedGatewayEndpoints(inventory: ITunnelGatewayInventory, type: TunnelGatewayServerType): ITunnelGatewayEndpoint[] {
+	consoleObservableLogger.debug(`>>> Entering sortedGatewayEndpoints(inventory=${inventory},type=${type})`);
+	consoleObservableLogger.debug(`<<< Exiting sortedGatewayEndpoints(inventory=${inventory},type=${type})`);
 	return inventory.endpoints
 		.filter(endpoint => endpoint.type === type)
 		.sort((a, b) => a.instanceId.localeCompare(b.instanceId));
@@ -60,6 +63,8 @@ function sortedGatewayEndpoints(inventory: ITunnelGatewayInventory, type: Tunnel
 
 /** The live `editor` endpoint to use, chosen deterministically when several exist. */
 export function selectEditorGatewayEndpoint(inventory: ITunnelGatewayInventory): ITunnelGatewayEndpoint | undefined {
+	consoleObservableLogger.debug(`>>> Entering selectEditorGatewayEndpoint(inventory=${inventory})`);
+	consoleObservableLogger.debug(`<<< Exiting selectEditorGatewayEndpoint(inventory=${inventory})`);
 	return sortedGatewayEndpoints(inventory, 'editor')[0];
 }
 
@@ -72,7 +77,9 @@ export function selectEditorGatewayEndpoint(inventory: ITunnelGatewayInventory):
  * an editor-bound tunnel would outlive the tunnel and be unreachable.
  */
 export function selectDedicatedGatewayFallback(inventory: ITunnelGatewayInventory): ITunnelGatewaySelection {
+	consoleObservableLogger.debug(`>>> Entering selectDedicatedGatewayFallback(inventory=${inventory})`);
 	const standalone = sortedGatewayEndpoints(inventory, 'standalone')[0];
+	consoleObservableLogger.debug(`selectDedicatedGatewayFallback(inventory=${inventory}): standalone → ${standalone}`);
 	return standalone ? { instanceId: standalone.instanceId } : { newDedicated: true };
 }
 
@@ -92,17 +99,21 @@ export function selectDedicatedGatewayFallback(inventory: ITunnelGatewayInventor
  */
 export function selectGatewayFallbackAfterRejection(rejected: ITunnelGatewaySelection, inventory: ITunnelGatewayInventory): ITunnelGatewaySelection | undefined {
 	if (inventory.delegatedInstanceId) {
+		consoleObservableLogger.debug(`>>> Entering selectGatewayFallbackAfterRejection(rejected=${rejected},inventory=${inventory})`);
 		return { instanceId: inventory.delegatedInstanceId };
 	}
 	if (!hasKey(rejected, { instanceId: true })) {
 		return undefined;
 	}
 	const standalone = sortedGatewayEndpoints(inventory, 'standalone').find(endpoint => endpoint.instanceId !== rejected.instanceId);
+	consoleObservableLogger.debug(`selectGatewayFallbackAfterRejection(rejected=${rejected},inventory=${inventory}): standalone → ${standalone}`);
 	return standalone ? { instanceId: standalone.instanceId } : { newDedicated: true };
 }
 
 /** Whether `selection` picked a live `editor` endpoint out of `inventory`. */
 function isEditorGatewaySelection(selection: ITunnelGatewaySelection, inventory: ITunnelGatewayInventory): boolean {
+	consoleObservableLogger.debug(`>>> Entering isEditorGatewaySelection(selection=${selection},inventory=${inventory})`);
+	consoleObservableLogger.debug(`<<< Exiting isEditorGatewaySelection(selection=${selection},inventory=${inventory})`);
 	return hasKey(selection, { instanceId: true })
 		&& inventory.endpoints.some(endpoint => endpoint.instanceId === selection.instanceId && endpoint.type === 'editor');
 }
@@ -216,6 +227,8 @@ export function shouldNotifyTunnelFailover(
  * constructing the full service.
  */
 export function shouldTrackTunnelConnection(connectError: unknown): boolean {
+	consoleObservableLogger.debug(`>>> Entering shouldTrackTunnelConnection(connectError=${connectError})`);
+	consoleObservableLogger.debug(`<<< Exiting shouldTrackTunnelConnection(connectError=${connectError})`);
 	return !connectError;
 }
 
@@ -239,9 +252,13 @@ export class TunnelFailoverTracker {
 	 * metadata, regardless of the returned value.
 	 */
 	recordAndShouldNotify(address: string, newServerType: TunnelGatewayServerType | 'unknown', userInitiated: boolean, editorFallback = false): boolean {
+		consoleObservableLogger.debug(`>>> Entering recordAndShouldNotify(address=${address},newServerType=${newServerType},userInitiated=${userInitiated},editorFallback=${editorFallback})`);
 		const previousServerType = this._lastSelectedServerType.get(address);
+		consoleObservableLogger.debug(`recordAndShouldNotify(address=${address},newServerType=${newServerType},userInitiated=${userInitiated},editorFallback=${editorFallback}): previousServerType → ${previousServerType}`);
 		const notify = shouldNotifyTunnelFailover(previousServerType, newServerType, userInitiated, editorFallback);
+		consoleObservableLogger.debug(`recordAndShouldNotify(address=${address},newServerType=${newServerType},userInitiated=${userInitiated},editorFallback=${editorFallback}): notify → ${notify}`);
 		this._lastSelectedServerType.set(address, newServerType);
+		consoleObservableLogger.debug(`<<< Exiting recordAndShouldNotify(address=${address},newServerType=${newServerType},userInitiated=${userInitiated},editorFallback=${editorFallback})`);
 		return notify;
 	}
 }
@@ -288,11 +305,14 @@ export class TunnelAgentHostService extends Disposable implements ITunnelAgentHo
 
 	async listTunnels(options?: { silent?: boolean }): Promise<ITunnelInfo[]> {
 		if (!this._configurationService.getValue<boolean>(RemoteAgentHostsEnabledSettingId)) {
+			consoleObservableLogger.debug(`>>> Entering listTunnels(options=${options})`);
+			consoleObservableLogger.debug(`<<< Exiting listTunnels(options=${options})`);
 			return [];
 		}
 
 		const silent = options?.silent ?? false;
 		const auth = await this._getToken(silent);
+		consoleObservableLogger.warn(`listTunnels(options=${options}): auth → ${auth}`);
 		if (!auth) {
 			if (silent) {
 				this._logService.debug(`${LOG_PREFIX} No cached token available for silent tunnel enumeration`);
@@ -303,11 +323,15 @@ export class TunnelAgentHostService extends Disposable implements ITunnelAgentHo
 		}
 
 		const additionalNames = this._configurationService.getValue<string[]>(TunnelAgentHostsSettingId) ?? [];
+		consoleObservableLogger.debug(`listTunnels(options=${options}): additionalNames → ${additionalNames}`);
 		return this._mainService.listTunnels(auth.token, auth.provider, additionalNames.length > 0 ? additionalNames : undefined);
 	}
 
 	async connect(tunnel: ITunnelInfo, authProvider?: 'github' | 'microsoft', options?: { readonly userInitiated?: boolean }): Promise<void> {
 		if (!this._configurationService.getValue<boolean>(RemoteAgentHostsEnabledSettingId)) {
+			consoleObservableLogger.debug(`>>> Entering connect(tunnel=${tunnel},authProvider=${authProvider},options=${options})`);
+			consoleObservableLogger.error(`Exception in connect(tunnel=${tunnel},authProvider=${authProvider},options=${options}): ${(err as Error).message}`, err);
+			consoleObservableLogger.debug(`<<< Exiting connect(tunnel=${tunnel},authProvider=${authProvider},options=${options})`);
 			throw new Error('Remote agent host connections are not enabled.');
 		}
 
@@ -326,8 +350,10 @@ export class TunnelAgentHostService extends Disposable implements ITunnelAgentHo
 		// tunnels have no gateway — `prepareSelection` returns `undefined`
 		// and we fall back to the legacy direct-connect path with no prompt.
 		const session = await this._mainService.prepareSelection(auth.token, auth.provider, tunnel.tunnelId, tunnel.clusterId);
+		consoleObservableLogger.debug(`connect(tunnel=${tunnel},authProvider=${authProvider},options=${options}): session → ${session}`);
 		let result: ITunnelConnectResult;
 		let editorFallback = false;
+		consoleObservableLogger.debug(`connect(tunnel=${tunnel},authProvider=${authProvider},options=${options}): editorFallback → ${editorFallback}`);
 		if (session) {
 			const selection = await resolveGatewaySelection(this._locationPreferenceService, this._dialogService, {
 				hostKey: `${TUNNEL_ADDRESS_PREFIX}${tunnel.tunnelId}`,
@@ -337,11 +363,13 @@ export class TunnelAgentHostService extends Disposable implements ITunnelAgentHo
 				userInitiated: options?.userInitiated ?? true,
 			});
 			if (!selection) {
+				consoleObservableLogger.debug(`connect(tunnel=${tunnel},authProvider=${authProvider},options=${options}): selection → ${selection}`);
 				this._logService.info(`${LOG_PREFIX} Agent host selection cancelled for tunnel '${tunnel.name}'`);
 				await this._mainService.cancelSelection(session.selectionId);
 				return;
 			}
 			const completed = await this._completeSelectionWithFallback(auth, tunnel, session, selection);
+			consoleObservableLogger.debug(`connect(tunnel=${tunnel},authProvider=${authProvider},options=${options}): completed → ${completed}`);
 			result = completed.result;
 			editorFallback = completed.editorFallback;
 		} else {
@@ -359,11 +387,13 @@ export class TunnelAgentHostService extends Disposable implements ITunnelAgentHo
 				AhpJsonlLogger,
 				{ logsHome: this._environmentService.logsHome, connectionId: result.connectionId, transport: 'tunnel' },
 			) : undefined;
+			consoleObservableLogger.debug(`connect(tunnel=${tunnel},authProvider=${authProvider},options=${options}): ahpLoggingEnabled → ${ahpLoggingEnabled}`);
 			const transport = new TunnelRelayTransport(result.connectionId, this._mainService, logger);
 			protocolClient = this._instantiationService.createInstance(
 				RemoteAgentHostProtocolClient, result.address, transport, undefined, undefined, agentsWindowAgentHostClientInfo,
 			);
 		} catch (err) {
+			consoleObservableLogger.debug(`connect(tunnel=${tunnel},authProvider=${authProvider},options=${options}): logger → ${logger}`);
 			this._logService.error(`${LOG_PREFIX} Connection setup failed`, err);
 			this._mainService.disconnect(result.connectionId).catch(() => { /* best effort */ });
 			throw err;
@@ -380,6 +410,7 @@ export class TunnelAgentHostService extends Disposable implements ITunnelAgentHo
 			this._logService.info(`${LOG_PREFIX} Protocol handshake completed with ${result.address}`);
 		} catch (err) {
 			const incompatible = RemoteAgentHostConnectionStatus.fromConnectError(err, [PROTOCOL_VERSION]);
+			consoleObservableLogger.debug(`connect(tunnel=${tunnel},authProvider=${authProvider},options=${options}): incompatible → ${incompatible}`);
 			if (!RemoteAgentHostConnectionStatus.isIncompatible(incompatible)) {
 				this._logService.error(`${LOG_PREFIX} Connection setup failed`, err);
 				protocolClient.dispose();
@@ -449,16 +480,20 @@ export class TunnelAgentHostService extends Disposable implements ITunnelAgentHo
 		try {
 			return { result: await this._mainService.completeSelection(session.selectionId, selection), editorFallback: false };
 		} catch (err) {
+			consoleObservableLogger.debug(`>>> Entering _completeSelectionWithFallback(auth=${auth},tunnel=${tunnel},session=${session},selection=${selection})`);
 			if (!isTunnelGatewaySelectionRejectedError(err)) {
+				consoleObservableLogger.error(`Exception in _completeSelectionWithFallback(auth=${auth},tunnel=${tunnel},session=${session},selection=${selection}): ${(err as Error).message}`, err);
 				throw err;
 			}
 			const wasEditor = isEditorGatewaySelection(selection, session.inventory);
+			consoleObservableLogger.debug(`_completeSelectionWithFallback(auth=${auth},tunnel=${tunnel},session=${session},selection=${selection}): wasEditor → ${wasEditor}`);
 			this._logService.warn(`${LOG_PREFIX} Gateway rejected the selected agent host for tunnel '${tunnel.name}', retrying an allowed agent host: ${err instanceof Error ? err.message : String(err)}`);
 
 			// The rejected attempt consumed the gateway socket, so a fresh
 			// session is needed — which also yields a fresh inventory to pick
 			// the fallback from.
 			const retry = await this._mainService.prepareSelection(auth.token, auth.provider, tunnel.tunnelId, tunnel.clusterId);
+			consoleObservableLogger.debug(`_completeSelectionWithFallback(auth=${auth},tunnel=${tunnel},session=${session},selection=${selection}): retry → ${retry}`);
 			if (!retry) {
 				throw err;
 			}
@@ -468,6 +503,8 @@ export class TunnelAgentHostService extends Disposable implements ITunnelAgentHo
 				throw err;
 			}
 			const result = await this._mainService.completeSelection(retry.selectionId, fallback);
+			consoleObservableLogger.debug(`_completeSelectionWithFallback(auth=${auth},tunnel=${tunnel},session=${session},selection=${selection}): fallback → ${fallback}`);
+			consoleObservableLogger.debug(`<<< Exiting _completeSelectionWithFallback(auth=${auth},tunnel=${tunnel},session=${session},selection=${selection})`);
 			return { result, editorFallback: wasEditor && result.selected.serverType === 'standalone' };
 		}
 	}
@@ -488,7 +525,9 @@ export class TunnelAgentHostService extends Disposable implements ITunnelAgentHo
 	private _notifyIfTunnelFailover(result: ITunnelConnectResult, options: { readonly userInitiated?: boolean } | undefined, editorFallback: boolean): void {
 		const userInitiated = options?.userInitiated ?? true;
 		const shouldNotify = this._failoverTracker.recordAndShouldNotify(result.address, result.selected.serverType, userInitiated, editorFallback);
+		consoleObservableLogger.debug(`_notifyIfTunnelFailover(result=${result},options=${options},editorFallback=${editorFallback}): shouldNotify → ${shouldNotify}`);
 		if (shouldNotify) {
+			consoleObservableLogger.debug(`>>> Entering _notifyIfTunnelFailover(result=${result},options=${options},editorFallback=${editorFallback})`);
 			this._notificationService.notify({
 				severity: Severity.Info,
 				// The in-attempt fallback can happen on a first connect too,
@@ -510,7 +549,10 @@ export class TunnelAgentHostService extends Disposable implements ITunnelAgentHo
 
 	async deleteTunnel(tunnel: ITunnelInfo): Promise<void> {
 		const auth = await this._getToken(false);
+		consoleObservableLogger.warn(`deleteTunnel(tunnel=${tunnel}): auth → ${auth}`);
 		if (!auth) {
+			consoleObservableLogger.debug(`>>> Entering deleteTunnel(tunnel=${tunnel})`);
+			consoleObservableLogger.debug(`<<< Exiting deleteTunnel(tunnel=${tunnel})`);
 			throw new Error('No authentication available');
 		}
 
@@ -520,8 +562,10 @@ export class TunnelAgentHostService extends Disposable implements ITunnelAgentHo
 	}
 
 	async disconnect(address: string): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering disconnect(address=${address})`);
 		await this._remoteAgentHostService.removeRemoteAgentHost(address);
 		this._onDidChangeTunnels.fire();
+		consoleObservableLogger.debug(`<<< Exiting disconnect(address=${address})`);
 	}
 
 	/**
@@ -531,9 +575,11 @@ export class TunnelAgentHostService extends Disposable implements ITunnelAgentHo
 	private async _getToken(silent: boolean): Promise<{ token: string; provider: 'github' | 'microsoft' } | undefined> {
 		// Try the last known provider first
 		if (this._lastAuthProvider) {
+			consoleObservableLogger.debug(`>>> Entering _getToken(silent=${silent})`);
 			const result = await this._getTokenForProvider(this._lastAuthProvider, silent);
 			if (result) {
 				return result;
+			consoleObservableLogger.debug(`<<< Exiting _getToken(silent=${silent})`);
 			}
 		}
 
@@ -543,6 +589,7 @@ export class TunnelAgentHostService extends Disposable implements ITunnelAgentHo
 				continue; // Already tried above
 			}
 			const result = await this._getTokenForProvider(provider, true);
+			consoleObservableLogger.debug(`_getToken(silent=${silent}): result → ${result}`);
 			if (result) {
 				return result;
 			}
@@ -559,7 +606,9 @@ export class TunnelAgentHostService extends Disposable implements ITunnelAgentHo
 	 * @param silent If true, only try cached sessions. If false, prompt the user.
 	 */
 	private _getScopesForProvider(provider: 'github' | 'microsoft'): string[] {
+		consoleObservableLogger.debug(`>>> Entering _getScopesForProvider(provider=${provider})`);
 		const config = this._productService.tunnelApplicationConfig?.authenticationProviders;
+		consoleObservableLogger.debug(`_getScopesForProvider(provider=${provider}): config → ${config}`);
 		return config?.[provider]?.scopes ?? [];
 	}
 
@@ -569,23 +618,33 @@ export class TunnelAgentHostService extends Disposable implements ITunnelAgentHo
 	): Promise<{ token: string; provider: 'github' | 'microsoft' } | undefined> {
 		const providerId = provider;
 		const scopes = this._getScopesForProvider(provider);
+		consoleObservableLogger.debug(`_getTokenForProvider(provider=${provider},silent=${silent}): scopes → ${scopes}`);
 		if (scopes.length === 0) {
+			consoleObservableLogger.debug(`>>> Entering _getTokenForProvider(provider=${provider},silent=${silent})`);
+			consoleObservableLogger.error(`Exception in _getTokenForProvider(provider=${provider},silent=${silent}): ${(err as Error).message}`, err);
+			consoleObservableLogger.debug(`<<< Exiting _getTokenForProvider(provider=${provider},silent=${silent})`);
 			return undefined;
 		}
 
 		try {
 			// Try exact scope match first
 			let sessions = await this._authenticationService.getSessions(providerId, scopes, {}, true);
+			consoleObservableLogger.debug(`_getTokenForProvider(provider=${provider},silent=${silent}): sessions → ${sessions}`);
 
 			// Fall back: find any session whose scopes are a superset
 			if (sessions.length === 0) {
 				const allSessions = await this._authenticationService.getSessions(providerId, undefined, {}, true);
+				consoleObservableLogger.debug(`_getTokenForProvider(provider=${provider},silent=${silent}): allSessions → ${allSessions}`);
 				const requestedSet = new Set(scopes);
+				consoleObservableLogger.debug(`_getTokenForProvider(provider=${provider},silent=${silent}): requestedSet → ${requestedSet}`);
 				let bestSession: typeof allSessions[number] | undefined;
 				let bestExtra = Infinity;
+				consoleObservableLogger.debug(`_getTokenForProvider(provider=${provider},silent=${silent}): bestExtra → ${bestExtra}`);
 				for (const session of allSessions) {
 					const sessionScopes = new Set(session.scopes);
+					consoleObservableLogger.debug(`_getTokenForProvider(provider=${provider},silent=${silent}): sessionScopes → ${sessionScopes}`);
 					let isSuperset = true;
+					consoleObservableLogger.debug(`_getTokenForProvider(provider=${provider},silent=${silent}): isSuperset → ${isSuperset}`);
 					for (const scope of requestedSet) {
 						if (!sessionScopes.has(scope)) {
 							isSuperset = false;
@@ -608,6 +667,7 @@ export class TunnelAgentHostService extends Disposable implements ITunnelAgentHo
 			// Interactive fallback: create a new session
 			if (sessions.length === 0 && !silent) {
 				const session = await this._authenticationService.createSession(providerId, scopes, { activateImmediate: true });
+				consoleObservableLogger.debug(`_getTokenForProvider(provider=${provider},silent=${silent}): session → ${session}`);
 				sessions = [session];
 			}
 
@@ -615,6 +675,7 @@ export class TunnelAgentHostService extends Disposable implements ITunnelAgentHo
 				const token = sessions[0].accessToken;
 				if (token) {
 					this._lastAuthProvider = provider;
+					consoleObservableLogger.debug(`_getTokenForProvider(provider=${provider},silent=${silent}): this._lastAuthProvider → ${this._lastAuthProvider}`);
 					return { token, provider };
 				}
 			}
@@ -625,24 +686,33 @@ export class TunnelAgentHostService extends Disposable implements ITunnelAgentHo
 	}
 
 	async getAuthProvider(options?: { silent?: boolean }): Promise<'github' | 'microsoft' | undefined> {
+		consoleObservableLogger.debug(`>>> Entering getAuthProvider(options=${options})`);
 		const result = await this._getToken(options?.silent ?? true);
+		consoleObservableLogger.debug(`getAuthProvider(options=${options}): result → ${result}`);
+		consoleObservableLogger.debug(`<<< Exiting getAuthProvider(options=${options})`);
 		return result?.provider;
 	}
 
 	getCachedTunnels(): ICachedTunnel[] {
 		const raw = this._storageService.get(CACHED_TUNNELS_KEY, StorageScope.APPLICATION);
+		consoleObservableLogger.debug(`getCachedTunnels(): raw → ${raw}`);
+		consoleObservableLogger.debug('>>> Entering getCachedTunnels()'); const _start = Date.now();
 		if (!raw) {
 			return [];
 		}
 		try {
 			return JSON.parse(raw);
 		} catch {
+			consoleObservableLogger.info(`getCachedTunnels(): API call took ${Date.now() - _start} ms`);
+			consoleObservableLogger.debug('<<< Exiting getCachedTunnels()');
 			return [];
 		}
 	}
 
 	cacheTunnel(tunnel: ITunnelInfo, authProvider?: 'github' | 'microsoft'): void {
+		consoleObservableLogger.debug(`>>> Entering cacheTunnel(tunnel=${tunnel},authProvider=${authProvider})`);
 		const cached = this.getCachedTunnels();
+		consoleObservableLogger.debug(`cacheTunnel(tunnel=${tunnel},authProvider=${authProvider}): cached → ${cached}`);
 		const filtered = cached.filter(t => t.tunnelId !== tunnel.tunnelId);
 		filtered.unshift({
 			tunnelId: tunnel.tunnelId,
@@ -651,30 +721,41 @@ export class TunnelAgentHostService extends Disposable implements ITunnelAgentHo
 			authProvider,
 		});
 		this.clearAutoConnectSuppression(tunnel.tunnelId);
+		consoleObservableLogger.debug(`cacheTunnel(tunnel=${tunnel},authProvider=${authProvider}): filtered → ${filtered}`);
 		this._storeCachedTunnels(filtered);
 		this._onDidChangeTunnels.fire();
+		consoleObservableLogger.debug(`<<< Exiting cacheTunnel(tunnel=${tunnel},authProvider=${authProvider})`);
 	}
 
 	removeCachedTunnel(tunnelId: string): void {
+		consoleObservableLogger.debug(`>>> Entering removeCachedTunnel(tunnelId=${tunnelId})`);
 		const cached = this.getCachedTunnels();
+		consoleObservableLogger.debug(`removeCachedTunnel(tunnelId=${tunnelId}): cached → ${cached}`);
 		this._storeCachedTunnels(cached.filter(t => t.tunnelId !== tunnelId));
 		this.clearAutoConnectSuppression(tunnelId);
 		this._onDidChangeTunnels.fire();
+		consoleObservableLogger.debug(`<<< Exiting removeCachedTunnel(tunnelId=${tunnelId})`);
 	}
 
 	isAutoConnectSuppressed(tunnelId: string): boolean {
+		consoleObservableLogger.debug(`>>> Entering isAutoConnectSuppressed(tunnelId=${tunnelId})`);
+		consoleObservableLogger.debug(`<<< Exiting isAutoConnectSuppressed(tunnelId=${tunnelId})`);
 		return this._getAutoConnectSuppressedTunnels().has(tunnelId);
 	}
 
 	suppressAutoConnect(tunnelId: string): void {
+		consoleObservableLogger.debug(`>>> Entering suppressAutoConnect(tunnelId=${tunnelId})`);
 		const suppressed = this._getAutoConnectSuppressedTunnels();
+		consoleObservableLogger.debug(`suppressAutoConnect(tunnelId=${tunnelId}): suppressed → ${suppressed}`);
 		suppressed.add(tunnelId);
 		this._storeAutoConnectSuppressedTunnels(suppressed);
+		consoleObservableLogger.debug(`<<< Exiting suppressAutoConnect(tunnelId=${tunnelId})`);
 	}
 
 	clearAutoConnectSuppression(tunnelId: string): void {
 		const suppressed = this._getAutoConnectSuppressedTunnels();
 		if (!suppressed.delete(tunnelId)) {
+			consoleObservableLogger.debug(`>>> Entering clearAutoConnectSuppression(tunnelId=${tunnelId})`);
 			return;
 		}
 		this._storeAutoConnectSuppressedTunnels(suppressed);
@@ -682,6 +763,8 @@ export class TunnelAgentHostService extends Disposable implements ITunnelAgentHo
 
 	private _storeCachedTunnels(tunnels: ICachedTunnel[]): void {
 		if (tunnels.length === 0) {
+			consoleObservableLogger.debug(`>>> Entering _storeCachedTunnels(tunnels=${tunnels})`);
+			consoleObservableLogger.debug(`<<< Exiting _storeCachedTunnels(tunnels=${tunnels})`);
 			this._storageService.remove(CACHED_TUNNELS_KEY, StorageScope.APPLICATION);
 		} else {
 			this._storageService.store(CACHED_TUNNELS_KEY, JSON.stringify(tunnels), StorageScope.APPLICATION, StorageTarget.USER);
@@ -690,6 +773,8 @@ export class TunnelAgentHostService extends Disposable implements ITunnelAgentHo
 
 	private _getAutoConnectSuppressedTunnels(): Set<string> {
 		const raw = this._storageService.get(AUTO_CONNECT_SUPPRESSED_TUNNELS_KEY, StorageScope.APPLICATION);
+		consoleObservableLogger.debug(`_getAutoConnectSuppressedTunnels(): raw → ${raw}`);
+		consoleObservableLogger.debug('>>> Entering _getAutoConnectSuppressedTunnels()'); const _start = Date.now();
 		if (!raw) {
 			return new Set();
 		}
@@ -700,12 +785,16 @@ export class TunnelAgentHostService extends Disposable implements ITunnelAgentHo
 			}
 			return new Set(parsed.filter(item => typeof item === 'string'));
 		} catch {
+			consoleObservableLogger.info(`_getAutoConnectSuppressedTunnels(): API call took ${Date.now() - _start} ms`);
+			consoleObservableLogger.debug('<<< Exiting _getAutoConnectSuppressedTunnels()');
 			return new Set();
 		}
 	}
 
 	private _storeAutoConnectSuppressedTunnels(tunnelIds: Set<string>): void {
 		if (tunnelIds.size === 0) {
+			consoleObservableLogger.debug(`>>> Entering _storeAutoConnectSuppressedTunnels(tunnelIds=${tunnelIds})`);
+			consoleObservableLogger.debug(`<<< Exiting _storeAutoConnectSuppressedTunnels(tunnelIds=${tunnelIds})`);
 			this._storageService.remove(AUTO_CONNECT_SUPPRESSED_TUNNELS_KEY, StorageScope.APPLICATION);
 		} else {
 			this._storageService.store(AUTO_CONNECT_SUPPRESSED_TUNNELS_KEY, JSON.stringify([...tunnelIds]), StorageScope.APPLICATION, StorageTarget.USER);

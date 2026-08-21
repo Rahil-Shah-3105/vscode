@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -55,6 +56,7 @@ export class MainThreadBrowsers extends Disposable implements MainThreadBrowsers
 
 	async $openBrowserTab(url: string, viewColumn?: EditorGroupColumn, options?: IEditorOptions): Promise<BrowserTabDto> {
 		const id = generateUuid();
+		consoleObservableLogger.debug(`$openBrowserTab(url=${url},viewColumn=${viewColumn},options=${options}): id → ${id}`);
 		const browserUri = BrowserViewUri.forId(id);
 
 		await this.editorService.openEditor(
@@ -65,7 +67,11 @@ export class MainThreadBrowsers extends Disposable implements MainThreadBrowsers
 			columnToEditorGroup(this.editorGroupsService, this.configurationService, viewColumn),
 		);
 		const known = this._knownBrowsers.get(id);
+		consoleObservableLogger.debug(`$openBrowserTab(url=${url},viewColumn=${viewColumn},options=${options}): browserUri → ${browserUri}`);
+		consoleObservableLogger.debug(`$openBrowserTab(url=${url},viewColumn=${viewColumn},options=${options}): known → ${known}`);
 		if (!known) {
+			consoleObservableLogger.debug(`>>> Entering $openBrowserTab(url=${url},viewColumn=${viewColumn},options=${options})`);
+		consoleObservableLogger.debug(`<<< Exiting $openBrowserTab(url=${url},viewColumn=${viewColumn},options=${options})`);
 			throw new Error('Failed to open browser tab');
 		}
 
@@ -79,22 +85,28 @@ export class MainThreadBrowsers extends Disposable implements MainThreadBrowsers
 	private _lastActiveBrowserId: string | undefined = undefined;
 	private async _syncActiveBrowserTab(): Promise<void> {
 		const active = this.editorService.activeEditorPane?.input;
+		consoleObservableLogger.debug(`_syncActiveBrowserTab(): active → ${active}`);
 		let activeId: string | undefined;
 		if (active instanceof BrowserEditorInput) {
+			consoleObservableLogger.debug('>>> Entering _syncActiveBrowserTab()');
 			this._track(active);
 			activeId = active.id;
 		}
 		if (this._lastActiveBrowserId !== activeId) {
 			this._lastActiveBrowserId = activeId;
 			this._proxy.$onDidChangeActiveBrowserTab(activeId);
+			consoleObservableLogger.debug(`_syncActiveBrowserTab(): this._lastActiveBrowserId → ${this._lastActiveBrowserId}`);
 		}
 	}
 
 	private _track(input: BrowserEditorInput): void {
 		if (this._knownBrowsers.has(input.id)) {
+			consoleObservableLogger.debug(`>>> Entering _track(input=${input})`);
+			consoleObservableLogger.debug(`<<< Exiting _track(input=${input})`);
 			return;
 		}
 		const disposables = new DisposableStore();
+		consoleObservableLogger.debug(`_track(input=${input}): disposables → ${disposables}`);
 
 		// Track property changes. Currently all the tracked properties are covered under the `onDidChangeLabel` event.
 		disposables.add(input.onDidChangeLabel(() => {
@@ -112,6 +124,8 @@ export class MainThreadBrowsers extends Disposable implements MainThreadBrowsers
 	}
 
 	private _toDto(input: BrowserEditorInput): BrowserTabDto {
+		consoleObservableLogger.debug(`>>> Entering _toDto(input=${input})`);
+		consoleObservableLogger.debug(`<<< Exiting _toDto(input=${input})`);
 		return {
 			id: input.id,
 			url: input.url || 'about:blank',
@@ -165,6 +179,7 @@ export class MainThreadBrowsers extends Disposable implements MainThreadBrowsers
 	async $closeBrowserTab(browserId: string): Promise<void> {
 		const known = this._knownBrowsers.get(browserId);
 		if (!known) {
+			consoleObservableLogger.debug(`>>> Entering $closeBrowserTab(browserId=${browserId})`);
 			throw new Error(`Unknown browser id: ${browserId}`);
 		}
 		known.input.dispose();

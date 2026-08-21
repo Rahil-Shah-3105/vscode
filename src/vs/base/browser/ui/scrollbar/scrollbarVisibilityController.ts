@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -34,6 +35,7 @@ export class ScrollbarVisibilityController extends Disposable {
 
 	public setVisibility(visibility: ScrollbarVisibility): void {
 		if (this._visibility !== visibility) {
+			consoleObservableLogger.debug(`>>> Entering setVisibility(visibility=${visibility})`);
 			this._visibility = visibility;
 			this._updateShouldBeVisible();
 		}
@@ -42,12 +44,16 @@ export class ScrollbarVisibilityController extends Disposable {
 	// ----------------- Hide / Reveal
 
 	public setShouldBeVisible(rawShouldBeVisible: boolean): void {
+		consoleObservableLogger.debug(`>>> Entering setShouldBeVisible(rawShouldBeVisible=${rawShouldBeVisible})`);
 		this._rawShouldBeVisible = rawShouldBeVisible;
 		this._updateShouldBeVisible();
+		consoleObservableLogger.debug(`setShouldBeVisible(rawShouldBeVisible=${rawShouldBeVisible}): this._rawShouldBeVisible → ${this._rawShouldBeVisible}`);
 	}
 
 	private _applyVisibilitySetting(): boolean {
 		if (this._visibility === ScrollbarVisibility.Hidden) {
+			consoleObservableLogger.debug('>>> Entering _applyVisibilitySetting()');
+			consoleObservableLogger.debug('<<< Exiting _applyVisibilitySetting()');
 			return false;
 		}
 		if (this._visibility === ScrollbarVisibility.Visible) {
@@ -58,33 +64,42 @@ export class ScrollbarVisibilityController extends Disposable {
 
 	private _updateShouldBeVisible(): void {
 		const shouldBeVisible = this._applyVisibilitySetting();
+		consoleObservableLogger.debug(`_updateShouldBeVisible(): shouldBeVisible → ${shouldBeVisible}`);
 
 		if (this._shouldBeVisible !== shouldBeVisible) {
+			consoleObservableLogger.debug('>>> Entering _updateShouldBeVisible()');
 			this._shouldBeVisible = shouldBeVisible;
 			this.ensureVisibility();
+			consoleObservableLogger.debug(`_updateShouldBeVisible(): this._shouldBeVisible → ${this._shouldBeVisible}`);
 		}
 	}
 
 	public setIsNeeded(isNeeded: boolean): void {
 		if (this._isNeeded !== isNeeded) {
+			consoleObservableLogger.debug(`>>> Entering setIsNeeded(isNeeded=${isNeeded})`);
 			this._isNeeded = isNeeded;
 			this.ensureVisibility();
+			consoleObservableLogger.debug(`setIsNeeded(isNeeded=${isNeeded}): this._isNeeded → ${this._isNeeded}`);
 		}
 	}
 
 	public setDomNode(domNode: FastDomNode<HTMLElement>): void {
+		consoleObservableLogger.debug(`>>> Entering setDomNode(domNode=${domNode})`);
 		this._domNode = domNode;
 		this._domNode.setClassName(this._invisibleClassName);
 
 		// Now that the flags & the dom node are in a consistent state, ensure the Hidden/Visible configuration
 		this.setShouldBeVisible(false);
+		consoleObservableLogger.debug(`setDomNode(domNode=${domNode}): this._domNode → ${this._domNode}`);
 	}
 
 	public ensureVisibility(): void {
 
 		if (!this._isNeeded) {
+			consoleObservableLogger.debug('>>> Entering ensureVisibility()');
 			// Nothing to be rendered
 			this._hide(false);
+			consoleObservableLogger.debug('<<< Exiting ensureVisibility()');
 			return;
 		}
 
@@ -97,10 +112,13 @@ export class ScrollbarVisibilityController extends Disposable {
 
 	private _reveal(): void {
 		if (this._isVisible) {
+			consoleObservableLogger.debug('>>> Entering _reveal()');
+			consoleObservableLogger.debug('<<< Exiting _reveal()');
 			return;
 		}
 		this._isVisible = true;
 
+		consoleObservableLogger.debug(`_reveal(): this._isVisible → ${this._isVisible}`);
 		// The CSS animation doesn't play otherwise
 		this._revealTimer.setIfNotSet(() => {
 			this._domNode?.setClassName(this._visibleClassName);
@@ -110,6 +128,7 @@ export class ScrollbarVisibilityController extends Disposable {
 	private _hide(withFadeAway: boolean): void {
 		this._revealTimer.cancel();
 		if (!this._isVisible) {
+			consoleObservableLogger.debug(`>>> Entering _hide(withFadeAway=${withFadeAway})`);
 			return;
 		}
 		this._isVisible = false;

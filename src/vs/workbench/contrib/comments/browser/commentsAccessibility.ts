@@ -8,6 +8,7 @@ import { IInstantiationService, ServicesAccessor } from '../../../../platform/in
 import { ctxCommentEditorFocused } from './simpleCommentEditor.js';
 import { CommentContextKeys } from '../common/commentContextKeys.js';
 import * as nls from '../../../../nls.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { AccessibilityVerbositySettingId } from '../../accessibility/browser/accessibilityConfiguration.js';
 import { CommentCommandId } from '../common/commentCommandIds.js';
 import { ToggleTabFocusModeAction } from '../../../../editor/contrib/toggleTabFocusMode/browser/toggleTabFocusMode.js';
@@ -37,10 +38,14 @@ export class CommentsAccessibilityHelpProvider extends Disposable implements IAc
 	options: IAccessibleViewOptions = { type: AccessibleViewType.Help };
 	private _element: HTMLElement | undefined;
 	provideContent(): string {
+		consoleObservableLogger.debug('>>> Entering provideContent()');
+		consoleObservableLogger.debug('<<< Exiting provideContent()');
 		return [CommentAccessibilityHelpNLS.tabFocus, CommentAccessibilityHelpNLS.commentCommands, CommentAccessibilityHelpNLS.escape, CommentAccessibilityHelpNLS.addComment, CommentAccessibilityHelpNLS.submitComment, CommentAccessibilityHelpNLS.nextRange, CommentAccessibilityHelpNLS.previousRange].join('\n');
 	}
 	onClose(): void {
+		consoleObservableLogger.debug('>>> Entering onClose()');
 		this._element?.focus();
+		consoleObservableLogger.debug('<<< Exiting onClose()');
 	}
 }
 
@@ -50,6 +55,8 @@ export class CommentsAccessibilityHelp implements IAccessibleViewImplementation 
 	readonly type = AccessibleViewType.Help;
 	readonly when = ContextKeyExpr.or(ctxCommentEditorFocused, CommentContextKeys.commentFocused);
 	getProvider(accessor: ServicesAccessor) {
+		consoleObservableLogger.debug(`>>> Entering getProvider(accessor=${accessor})`);
+		consoleObservableLogger.debug(`<<< Exiting getProvider(accessor=${accessor})`);
 		return accessor.get(IInstantiationService).createInstance(CommentsAccessibilityHelpProvider);
 	}
 }

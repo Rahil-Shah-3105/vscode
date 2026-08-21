@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -85,13 +86,16 @@ export abstract class EditorPane<MementoType extends object = object> extends Co
 		storageService: IStorageService
 	) {
 		super(id, telemetryService, themeService, storageService);
+		consoleObservableLogger.debug(`>>> Entering constructor(id=${id},group=${group},telemetryService=${telemetryService},themeService=${themeService},storageService=${storageService})`);
 	}
 
 	override create(parent: HTMLElement): void {
+		consoleObservableLogger.debug(`>>> Entering create(parent=${parent})`);
 		super.create(parent);
 
 		// Create Editor
 		this.createEditor(parent);
+		consoleObservableLogger.debug(`<<< Exiting create(parent=${parent})`);
 	}
 
 	/**
@@ -130,8 +134,10 @@ export abstract class EditorPane<MementoType extends object = object> extends Co
 	 * method, rather refer to the listeners on `IEditorGroup` via `IEditorGroupsService`.
 	 */
 	clearInput(): void {
+		consoleObservableLogger.debug('>>> Entering clearInput()');
 		this._input = undefined;
 		this._options = undefined;
+		consoleObservableLogger.debug(`clearInput(): this._options → ${this._options}`);
 	}
 
 	/**
@@ -142,14 +148,18 @@ export abstract class EditorPane<MementoType extends object = object> extends Co
 	 * to the current input.
 	 */
 	setOptions(options: IEditorOptions | undefined): void {
+		consoleObservableLogger.debug(`>>> Entering setOptions(options=${options})`);
+		consoleObservableLogger.debug(`setOptions(options=${options}): this._options → ${this._options}`);
 		this._options = options;
 	}
 
 	override setVisible(visible: boolean): void {
+		consoleObservableLogger.debug(`>>> Entering setVisible(visible=${visible})`);
 		super.setVisible(visible);
 
 		// Propagate to Editor
 		this.setEditorVisible(visible);
+		consoleObservableLogger.debug(`<<< Exiting setVisible(visible=${visible})`);
 	}
 
 	/**
@@ -158,19 +168,27 @@ export abstract class EditorPane<MementoType extends object = object> extends Co
 	 * @param visible the state of visibility of this editor
 	 */
 	protected setEditorVisible(visible: boolean): void {
+		consoleObservableLogger.debug(`>>> Entering setEditorVisible(visible=${visible})`);
 		// Subclasses can implement
+		consoleObservableLogger.debug(`<<< Exiting setEditorVisible(visible=${visible})`);
 	}
 
 	setBoundarySashes(_sashes: IBoundarySashes) {
+		consoleObservableLogger.debug(`>>> Entering setBoundarySashes(_sashes=${_sashes})`);
 		// Subclasses can implement
+		consoleObservableLogger.debug(`<<< Exiting setBoundarySashes(_sashes=${_sashes})`);
 	}
 
 	protected getEditorMemento<T>(editorGroupService: IEditorGroupsService, configurationService: ITextResourceConfigurationService, key: string, limit: number = 10): IEditorMemento<T> {
 		const mementoKey = `${this.getId()}${key}`;
+		consoleObservableLogger.debug(`getEditorMemento(editorGroupService=${editorGroupService},configurationService=${configurationService},key=${key},limit=${limit}): mementoKey → ${mementoKey}`);
 
 		let editorMemento = EditorPane.EDITOR_MEMENTOS.get(mementoKey);
+		consoleObservableLogger.debug(`getEditorMemento(editorGroupService=${editorGroupService},configurationService=${configurationService},key=${key},limit=${limit}): editorMemento → ${editorMemento}`);
 		if (!editorMemento) {
+			consoleObservableLogger.debug(`>>> Entering getEditorMemento(editorGroupService=${editorGroupService},configurationService=${configurationService},key=${key},limit=${limit})`);
 			editorMemento = this._register(new EditorMemento(this.getId(), key, this.getMemento(StorageScope.WORKSPACE, StorageTarget.MACHINE), limit, editorGroupService, configurationService));
+			consoleObservableLogger.debug(`<<< Exiting getEditorMemento(editorGroupService=${editorGroupService},configurationService=${configurationService},key=${key},limit=${limit})`);
 			EditorPane.EDITOR_MEMENTOS.set(mementoKey, editorMemento);
 		}
 
@@ -178,8 +196,10 @@ export abstract class EditorPane<MementoType extends object = object> extends Co
 	}
 
 	getViewState(): object | undefined {
+	consoleObservableLogger.debug('>>> Entering getViewState()');
 
 		// Subclasses to override
+		consoleObservableLogger.debug('<<< Exiting getViewState()');
 		return undefined;
 	}
 
@@ -187,19 +207,25 @@ export abstract class EditorPane<MementoType extends object = object> extends Co
 
 		// Save all editor memento for this editor type
 		for (const [, editorMemento] of EditorPane.EDITOR_MEMENTOS) {
+			consoleObservableLogger.debug('>>> Entering saveState()');
 			if (editorMemento.id === this.getId()) {
 				editorMemento.saveState();
+			consoleObservableLogger.debug('<<< Exiting saveState()');
 			}
 		}
 
 		super.saveState();
+		consoleObservableLogger.debug(`saveState(): this.cleanedUp → ${this.cleanedUp}`);
 	}
 
 	override dispose(): void {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		this._input = undefined;
 		this._options = undefined;
 
+		consoleObservableLogger.debug(`dispose(): this._input → ${this._input}`);
 		super.dispose();
+		consoleObservableLogger.debug('<<< Exiting dispose()');
 	}
 }
 
@@ -225,18 +251,24 @@ export class EditorMemento<T> extends Disposable implements IEditorMemento<T> {
 		private readonly configurationService: ITextResourceConfigurationService
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(id=${id},key=${key},memento=${memento},limit=${limit},editorGroupService=${editorGroupService},configurationService=${configurationService})`);
 
 		this.updateConfiguration(undefined);
 		this.registerListeners();
+		consoleObservableLogger.debug(`<<< Exiting constructor(id=${id},key=${key},memento=${memento},limit=${limit},editorGroupService=${editorGroupService},configurationService=${configurationService})`);
 	}
 
 	private registerListeners(): void {
+		consoleObservableLogger.debug('>>> Entering registerListeners()');
 		this._register(this.configurationService.onDidChangeConfiguration(e => this.updateConfiguration(e)));
+		consoleObservableLogger.debug('<<< Exiting registerListeners()');
 	}
 
 	private updateConfiguration(e: ITextResourceConfigurationChangeEvent | undefined): void {
 		if (!e || e.affectsConfiguration(undefined, 'workbench.editor.sharedViewState')) {
+			consoleObservableLogger.debug(`>>> Entering updateConfiguration(e=${e})`);
 			this.shareEditorState = this.configurationService.getValue(undefined, 'workbench.editor.sharedViewState') === true;
+			consoleObservableLogger.debug(`<<< Exiting updateConfiguration(e=${e})`);
 		}
 	}
 
@@ -244,14 +276,19 @@ export class EditorMemento<T> extends Disposable implements IEditorMemento<T> {
 	saveEditorState(group: IEditorGroup, editor: EditorInput, state: T): void;
 	saveEditorState(group: IEditorGroup, resourceOrEditor: URI | EditorInput, state: T): void {
 		const resource = this.doGetResource(resourceOrEditor);
+		consoleObservableLogger.debug(`saveEditorState(group=${group},resourceOrEditor=${resourceOrEditor},state=${state}): resource → ${resource}`);
 		if (!resource || !group) {
+			consoleObservableLogger.debug(`>>> Entering saveEditorState(group=${group},resourceOrEditor=${resourceOrEditor},state=${state})`);
+			consoleObservableLogger.debug(`<<< Exiting saveEditorState(group=${group},resourceOrEditor=${resourceOrEditor},state=${state})`);
 			return; // we are not in a good state to save any state for a resource
 		}
 
 		const cache = this.doLoad();
+		consoleObservableLogger.debug(`saveEditorState(group=${group},resourceOrEditor=${resourceOrEditor},state=${state}): cache → ${cache}`);
 
 		// Ensure mementos for resource map
 		let mementosForResource = cache.get(resource.toString());
+		consoleObservableLogger.debug(`saveEditorState(group=${group},resourceOrEditor=${resourceOrEditor},state=${state}): mementosForResource → ${mementosForResource}`);
 		if (!mementosForResource) {
 			mementosForResource = Object.create(null) as MapGroupToMemento<T>;
 			cache.set(resource.toString(), mementosForResource);
@@ -275,11 +312,15 @@ export class EditorMemento<T> extends Disposable implements IEditorMemento<T> {
 	loadEditorState(group: IEditorGroup, editor: EditorInput): T | undefined;
 	loadEditorState(group: IEditorGroup, resourceOrEditor: URI | EditorInput): T | undefined {
 		const resource = this.doGetResource(resourceOrEditor);
+		consoleObservableLogger.debug(`loadEditorState(group=${group},resourceOrEditor=${resourceOrEditor}): resource → ${resource}`);
 		if (!resource || !group) {
+			consoleObservableLogger.debug(`>>> Entering loadEditorState(group=${group},resourceOrEditor=${resourceOrEditor})`);
+			consoleObservableLogger.debug(`<<< Exiting loadEditorState(group=${group},resourceOrEditor=${resourceOrEditor})`);
 			return; // we are not in a good state to load any state for a resource
 		}
 
 		const cache = this.doLoad();
+		consoleObservableLogger.debug(`loadEditorState(group=${group},resourceOrEditor=${resourceOrEditor}): cache → ${cache}`);
 
 		const mementosForResource = cache.get(resource.toString());
 		if (mementosForResource) {
@@ -296,6 +337,7 @@ export class EditorMemento<T> extends Disposable implements IEditorMemento<T> {
 			}
 		}
 
+		consoleObservableLogger.debug(`loadEditorState(group=${group},resourceOrEditor=${resourceOrEditor}): mementosForResource → ${mementosForResource}`);
 		return undefined;
 	}
 
@@ -303,16 +345,21 @@ export class EditorMemento<T> extends Disposable implements IEditorMemento<T> {
 	clearEditorState(editor: EditorInput, group?: IEditorGroup): void;
 	clearEditorState(resourceOrEditor: URI | EditorInput, group?: IEditorGroup): void {
 		if (isEditorInput(resourceOrEditor)) {
+			consoleObservableLogger.debug(`>>> Entering clearEditorState(resourceOrEditor=${resourceOrEditor},group=${group})`);
+			consoleObservableLogger.debug(`<<< Exiting clearEditorState(resourceOrEditor=${resourceOrEditor},group=${group})`);
 			this.editorDisposables?.delete(resourceOrEditor);
 		}
 
 		const resource = this.doGetResource(resourceOrEditor);
+		consoleObservableLogger.debug(`clearEditorState(resourceOrEditor=${resourceOrEditor},group=${group}): resource → ${resource}`);
 		if (resource) {
 			const cache = this.doLoad();
+			consoleObservableLogger.debug(`clearEditorState(resourceOrEditor=${resourceOrEditor},group=${group}): cache → ${cache}`);
 
 			// Clear state for group
 			if (group) {
 				const mementosForResource = cache.get(resource.toString());
+				consoleObservableLogger.debug(`clearEditorState(resourceOrEditor=${resourceOrEditor},group=${group}): mementosForResource → ${mementosForResource}`);
 				if (mementosForResource) {
 					delete mementosForResource[group.id];
 
@@ -331,6 +378,8 @@ export class EditorMemento<T> extends Disposable implements IEditorMemento<T> {
 
 	clearEditorStateOnDispose(resource: URI, editor: EditorInput): void {
 		if (!this.editorDisposables) {
+			consoleObservableLogger.debug(`>>> Entering clearEditorStateOnDispose(resource=${resource},editor=${editor})`);
+			consoleObservableLogger.debug(`<<< Exiting clearEditorStateOnDispose(resource=${resource},editor=${editor})`);
 			this.editorDisposables = new Map<EditorInput, IDisposable>();
 		}
 
@@ -344,13 +393,17 @@ export class EditorMemento<T> extends Disposable implements IEditorMemento<T> {
 
 	moveEditorState(source: URI, target: URI, comparer: IExtUri): void {
 		const cache = this.doLoad();
+		consoleObservableLogger.debug(`moveEditorState(source=${source},target=${target},comparer=${comparer}): cache → ${cache}`);
 
 		// We need a copy of the keys to not iterate over
 		// newly inserted elements.
 		const cacheKeys = [...cache.keys()];
+		consoleObservableLogger.debug(`moveEditorState(source=${source},target=${target},comparer=${comparer}): cacheKeys → ${cacheKeys}`);
 		for (const cacheKey of cacheKeys) {
+			consoleObservableLogger.debug(`>>> Entering moveEditorState(source=${source},target=${target},comparer=${comparer})`);
 			const resource = URI.parse(cacheKey);
 
+			consoleObservableLogger.debug(`moveEditorState(source=${source},target=${target},comparer=${comparer}): resource → ${resource}`);
 			if (!comparer.isEqualOrParent(resource, source)) {
 				continue; // not matching our resource
 			}
@@ -366,15 +419,19 @@ export class EditorMemento<T> extends Disposable implements IEditorMemento<T> {
 
 			// Don't modify LRU state
 			const value = cache.get(cacheKey, Touch.None);
+			consoleObservableLogger.debug(`moveEditorState(source=${source},target=${target},comparer=${comparer}): value → ${value}`);
 			if (value) {
 				cache.delete(cacheKey);
 				cache.set(targetResource.toString(), value);
+				consoleObservableLogger.debug(`<<< Exiting moveEditorState(source=${source},target=${target},comparer=${comparer})`);
 			}
 		}
 	}
 
 	private doGetResource(resourceOrEditor: URI | EditorInput): URI | undefined {
 		if (isEditorInput(resourceOrEditor)) {
+			consoleObservableLogger.debug(`>>> Entering doGetResource(resourceOrEditor=${resourceOrEditor})`);
+		consoleObservableLogger.debug(`<<< Exiting doGetResource(resourceOrEditor=${resourceOrEditor})`);
 			return resourceOrEditor.resource;
 		}
 
@@ -383,12 +440,14 @@ export class EditorMemento<T> extends Disposable implements IEditorMemento<T> {
 
 	private doLoad(): LRUCache<string, MapGroupToMemento<T>> {
 		if (!this.cache) {
+			consoleObservableLogger.debug('>>> Entering doLoad()');
 			this.cache = new LRUCache<string, MapGroupToMemento<T>>(this.limit);
 
 			// Restore from serialized map state
 			const rawEditorMemento = this.memento[this.key as keyof T];
 			if (Array.isArray(rawEditorMemento)) {
 				this.cache.fromJSON(rawEditorMemento);
+			consoleObservableLogger.debug('<<< Exiting doLoad()');
 			}
 		}
 
@@ -397,6 +456,7 @@ export class EditorMemento<T> extends Disposable implements IEditorMemento<T> {
 
 	saveState(): void {
 		const cache = this.doLoad();
+		consoleObservableLogger.debug(`saveState(): cache → ${cache}`);
 
 		// Cleanup once during session
 		if (!this.cleanedUp) {
@@ -409,10 +469,13 @@ export class EditorMemento<T> extends Disposable implements IEditorMemento<T> {
 
 	private cleanUp(): void {
 		const cache = this.doLoad();
+		consoleObservableLogger.debug(`cleanUp(): cache → ${cache}`);
 
 		// Remove groups from states that no longer exist. Since we modify the
 		// cache and its is a LRU cache make a copy to ensure iteration succeeds
 		const entries = [...cache.entries()];
+		consoleObservableLogger.debug(`cleanUp(): entries → ${entries}`);
+		consoleObservableLogger.debug('>>> Entering cleanUp()');
 		for (const [resource, mapGroupToMementos] of entries) {
 			for (const group of Object.keys(mapGroupToMementos)) {
 				const groupId: GroupIdentifier = Number(group);
@@ -424,6 +487,7 @@ export class EditorMemento<T> extends Disposable implements IEditorMemento<T> {
 					delete mapGroupToMementos[groupId];
 					if (isEmptyObject(mapGroupToMementos)) {
 						cache.delete(resource);
+						consoleObservableLogger.debug('<<< Exiting cleanUp()');
 					}
 				}
 			}

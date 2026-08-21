@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -80,14 +81,18 @@ export class HoverOperation<TArgs, TResult> extends Disposable {
 		private readonly _computer: IHoverComputer<TArgs, TResult>
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(_editor=${_editor},_computer=${_computer})`);
 	}
 
 	public override dispose(): void {
 		if (this._asyncIterable) {
+			consoleObservableLogger.debug('>>> Entering dispose()');
 			this._asyncIterable.cancel();
 			this._asyncIterable = null;
 		}
 		this._options = undefined;
+		consoleObservableLogger.debug(`dispose(): this._asyncIterable → ${this._asyncIterable}`);
+		consoleObservableLogger.debug(`dispose(): this._options → ${this._options}`);
 		super.dispose();
 	}
 
@@ -108,9 +113,11 @@ export class HoverOperation<TArgs, TResult> extends Disposable {
 	}
 
 	private _setState(state: HoverOperationState, options: TArgs): void {
+		consoleObservableLogger.debug(`>>> Entering _setState(state=${state},options=${options})`);
 		this._options = options;
 		this._state = state;
 		this._fireResult(options);
+		consoleObservableLogger.debug(`_setState(state=${state},options=${options}): this._options → ${this._options}`);
 	}
 
 	private _triggerAsyncComputation(options: TArgs): void {
@@ -118,15 +125,19 @@ export class HoverOperation<TArgs, TResult> extends Disposable {
 		this._syncComputationScheduler.schedule(options, this._secondWaitTime);
 
 		if (this._computer.computeAsync) {
+			consoleObservableLogger.debug(`>>> Entering _triggerAsyncComputation(options=${options})`);
 			this._asyncIterableDone = false;
 			this._asyncIterable = createCancelableAsyncIterableProducer(token => this._computer.computeAsync!(options, token));
+			consoleObservableLogger.debug(`_triggerAsyncComputation(options=${options}): this._asyncIterableDone → ${this._asyncIterableDone}`);
 
 			(async () => {
 				try {
 					for await (const item of this._asyncIterable!) {
+						consoleObservableLogger.debug('>>> Entering await()');
 						if (item) {
 							this._result.push(item);
 							this._fireResult(options);
+							consoleObservableLogger.debug('<<< Exiting await()');
 						}
 					}
 					this._asyncIterableDone = true;
@@ -136,8 +147,10 @@ export class HoverOperation<TArgs, TResult> extends Disposable {
 					}
 
 				} catch (e) {
+					consoleObservableLogger.error(`Exception in _triggerAsyncComputation(options=${options}): ${(e as Error).message}`, e);
 					onUnexpectedError(e);
 				}
+			consoleObservableLogger.debug(`<<< Exiting _triggerAsyncComputation(options=${options})`);
 			})();
 
 		} else {
@@ -147,6 +160,7 @@ export class HoverOperation<TArgs, TResult> extends Disposable {
 
 	private _triggerSyncComputation(options: TArgs): void {
 		if (this._computer.computeSync) {
+			consoleObservableLogger.debug(`>>> Entering _triggerSyncComputation(options=${options})`);
 			this._result = this._result.concat(this._computer.computeSync(options));
 		}
 		this._setState(this._asyncIterableDone ? HoverOperationState.Idle : HoverOperationState.WaitingForAsync, options);
@@ -154,26 +168,33 @@ export class HoverOperation<TArgs, TResult> extends Disposable {
 
 	private _triggerLoadingMessage(options: TArgs): void {
 		if (this._state === HoverOperationState.WaitingForAsync) {
+			consoleObservableLogger.debug(`>>> Entering _triggerLoadingMessage(options=${options})`);
 			this._setState(HoverOperationState.WaitingForAsyncShowingLoading, options);
+			consoleObservableLogger.debug(`<<< Exiting _triggerLoadingMessage(options=${options})`);
 		}
 	}
 
 	private _fireResult(options: TArgs): void {
 		if (this._state === HoverOperationState.FirstWait || this._state === HoverOperationState.SecondWait) {
+			consoleObservableLogger.debug(`>>> Entering _fireResult(options=${options})`);
 			// Do not send out results before the hover time
 			return;
 		}
 		const isComplete = (this._state === HoverOperationState.Idle);
+		consoleObservableLogger.debug(`_fireResult(options=${options}): isComplete → ${isComplete}`);
 		const hasLoadingMessage = (this._state === HoverOperationState.WaitingForAsyncShowingLoading);
 		this._onResult.fire(new HoverResult(this._result.slice(0), isComplete, hasLoadingMessage, options));
+		consoleObservableLogger.debug(`_fireResult(options=${options}): hasLoadingMessage → ${hasLoadingMessage}`);
 	}
 
 	public start(mode: HoverStartMode, options: TArgs): void {
 		if (mode === HoverStartMode.Delayed) {
+			consoleObservableLogger.debug(`>>> Entering start(mode=${mode},options=${options})`);
 			if (this._state === HoverOperationState.Idle) {
 				this._setState(HoverOperationState.FirstWait, options);
 				this._asyncComputationScheduler.schedule(options, this._firstWaitTime);
 				this._loadingMessageScheduler.schedule(options, this._loadingMessageTime);
+			consoleObservableLogger.debug(`<<< Exiting start(mode=${mode},options=${options})`);
 			}
 		} else {
 			switch (this._state) {
@@ -195,12 +216,15 @@ export class HoverOperation<TArgs, TResult> extends Disposable {
 		this._syncComputationScheduler.cancel();
 		this._loadingMessageScheduler.cancel();
 		if (this._asyncIterable) {
+			consoleObservableLogger.debug('>>> Entering cancel()');
 			this._asyncIterable.cancel();
 			this._asyncIterable = null;
 		}
 		this._result = [];
+		consoleObservableLogger.debug(`cancel(): this._asyncIterable → ${this._asyncIterable}`);
 		this._options = undefined;
 		this._state = HoverOperationState.Idle;
+		consoleObservableLogger.debug(`cancel(): this._result → ${this._result}`);
 	}
 
 	public get options(): TArgs | undefined {
@@ -220,8 +244,10 @@ class Debouncer<TArgs> extends Disposable {
 	}
 
 	schedule(options: TArgs, debounceTimeMs: number): void {
+		consoleObservableLogger.debug(`>>> Entering schedule(options=${options},debounceTimeMs=${debounceTimeMs})`);
 		this._options = options;
 		this._scheduler.schedule(debounceTimeMs);
+		consoleObservableLogger.debug(`schedule(options=${options},debounceTimeMs=${debounceTimeMs}): this._options → ${this._options}`);
 	}
 
 	cancel(): void {

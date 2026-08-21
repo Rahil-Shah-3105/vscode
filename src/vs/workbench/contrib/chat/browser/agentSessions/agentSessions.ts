@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -32,6 +33,8 @@ export enum AgentSessionProviders {
 export type AgentSessionTarget = AgentSessionProviders | (string & {});
 
 export function isBuiltInAgentSessionProvider(provider: AgentSessionTarget): boolean {
+	consoleObservableLogger.debug(`>>> Entering isBuiltInAgentSessionProvider(provider=${provider})`);
+	consoleObservableLogger.debug(`<<< Exiting isBuiltInAgentSessionProvider(provider=${provider})`);
 	return provider === AgentSessionProviders.Local ||
 		provider === AgentSessionProviders.Background ||
 		provider === AgentSessionProviders.Cloud;
@@ -49,6 +52,7 @@ export function getAgentSessionProvider(sessionResource: URI | string): AgentSes
 		case AgentSessionProviders.AgentHostCodex:
 			return type;
 		default:
+			consoleObservableLogger.debug(`<<< Exiting getAgentSessionProvider(sessionResource=${sessionResource})`);
 			return undefined;
 	}
 }
@@ -71,6 +75,7 @@ export function getAgentSessionProviderName(provider: AgentSessionTarget): strin
 		case AgentSessionProviders.AgentHostCopilot:
 			return localize('chat.session.providerLabel.agentHostCopilot', "Copilot");
 		default:
+			consoleObservableLogger.debug(`<<< Exiting getAgentSessionProviderName(provider=${provider})`);
 			return provider;
 	}
 }
@@ -93,6 +98,7 @@ export function getAgentSessionProviderIcon(provider: AgentSessionTarget): Theme
 		case AgentSessionProviders.AgentHostCopilot:
 			return Codicon.vm;
 		default:
+			consoleObservableLogger.debug(`<<< Exiting getAgentSessionProviderIcon(provider=${provider})`);
 			return Codicon.extensions;
 	}
 }
@@ -110,6 +116,7 @@ export function isFirstPartyAgentSessionProvider(provider: AgentSessionTarget): 
 		case AgentSessionProviders.Growth:
 			return false;
 		default:
+			consoleObservableLogger.debug(`<<< Exiting isFirstPartyAgentSessionProvider(provider=${provider})`);
 			return false;
 	}
 }
@@ -164,6 +171,7 @@ export function getAgentCanContinueIn(provider: AgentSessionTarget): boolean {
 		case AgentSessionProviders.Growth:
 			return false;
 		default:
+			consoleObservableLogger.debug(`<<< Exiting getAgentCanContinueIn(provider=${provider})`);
 			return isAgentHostTarget(provider);
 	}
 }
@@ -187,6 +195,7 @@ export function getAgentSessionProviderDescription(provider: AgentSessionTarget)
 		case AgentSessionProviders.AgentHostCopilot:
 			return localize('chat.session.providerDescription.agentHostCopilot', "Run a Copilot SDK agent in the local agent host process.");
 		default:
+			consoleObservableLogger.debug(`<<< Exiting getAgentSessionProviderDescription(provider=${provider})`);
 			return '';
 	}
 }

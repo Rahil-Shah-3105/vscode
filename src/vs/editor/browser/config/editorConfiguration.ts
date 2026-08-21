@@ -9,6 +9,7 @@ import { Emitter, Event } from '../../../base/common/event.js';
 import { Disposable } from '../../../base/common/lifecycle.js';
 import * as objects from '../../../base/common/objects.js';
 import * as platform from '../../../base/common/platform.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { ElementSizeObserver } from './elementSizeObserver.js';
 import { FontMeasurements } from './fontMeasurements.js';
 import { migrateOptions } from './migrateOptions.js';
@@ -78,16 +79,20 @@ export class EditorConfiguration extends Disposable implements IEditorConfigurat
 		@IAccessibilityService private readonly _accessibilityService: IAccessibilityService
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(isSimpleWidget=${isSimpleWidget},contextMenuId=${contextMenuId},options=${options},container=${container},_accessibilityService=${_accessibilityService})`);
 		this.isSimpleWidget = isSimpleWidget;
 		this.contextMenuId = contextMenuId;
+		consoleObservableLogger.debug(`constructor(isSimpleWidget=${isSimpleWidget},contextMenuId=${contextMenuId},options=${options},container=${container},_accessibilityService=${_accessibilityService}): this.isSimpleWidget → ${this.isSimpleWidget}`);
 		this._containerObserver = this._register(new ElementSizeObserver(container, options.dimension));
 		this._targetWindowId = getWindow(container).vscodeWindowId;
 
 		this._rawOptions = deepCloneAndMigrateOptions(options);
+		consoleObservableLogger.debug(`constructor(isSimpleWidget=${isSimpleWidget},contextMenuId=${contextMenuId},options=${options},container=${container},_accessibilityService=${_accessibilityService}): this.contextMenuId → ${this.contextMenuId}`);
 		this._validatedOptions = EditorOptionsUtil.validateOptions(this._rawOptions);
 		this.options = this._computeOptions();
 
 		if (this.options.get(EditorOption.automaticLayout)) {
+			consoleObservableLogger.debug(`constructor(isSimpleWidget=${isSimpleWidget},contextMenuId=${contextMenuId},options=${options},container=${container},_accessibilityService=${_accessibilityService}): options → ${options}`);
 			this._containerObserver.startObserving();
 		}
 
@@ -97,12 +102,16 @@ export class EditorConfiguration extends Disposable implements IEditorConfigurat
 		this._register(FontMeasurements.onDidChange(() => this._recomputeOptions()));
 		this._register(PixelRatio.getInstance(getWindow(container)).onDidChange(() => this._recomputeOptions()));
 		this._register(this._accessibilityService.onDidChangeScreenReaderOptimized(() => this._recomputeOptions()));
+		consoleObservableLogger.debug(`<<< Exiting constructor(isSimpleWidget=${isSimpleWidget},contextMenuId=${contextMenuId},options=${options},container=${container},_accessibilityService=${_accessibilityService})`);
 		this._register(InputMode.onDidChangeInputMode(() => this._recomputeOptions()));
 	}
 
 	private _recomputeOptions(): void {
 		const newOptions = this._computeOptions();
+		consoleObservableLogger.debug(`_recomputeOptions(): newOptions → ${newOptions}`);
+		consoleObservableLogger.debug('>>> Entering _recomputeOptions()');
 		const changeEvent = EditorOptionsUtil.checkEquals(this.options, newOptions);
+		consoleObservableLogger.debug(`_recomputeOptions(): changeEvent → ${changeEvent}`);
 		if (changeEvent === null) {
 			// nothing changed!
 			return;
@@ -110,12 +119,17 @@ export class EditorConfiguration extends Disposable implements IEditorConfigurat
 
 		this.options = newOptions;
 		this._onDidChangeFast.fire(changeEvent);
+		consoleObservableLogger.debug(`_recomputeOptions(): this.options → ${this.options}`);
 		this._onDidChange.fire(changeEvent);
+		consoleObservableLogger.debug('<<< Exiting _recomputeOptions()');
 	}
 
 	private _computeOptions(): ComputedEditorOptions {
+		consoleObservableLogger.debug('>>> Entering _computeOptions()');
 		const partialEnv = this._readEnvConfiguration();
+		consoleObservableLogger.debug(`_computeOptions(): partialEnv → ${partialEnv}`);
 		const bareFontInfo = createBareFontInfoFromValidatedSettings(this._validatedOptions, partialEnv.pixelRatio, this.isSimpleWidget);
+		consoleObservableLogger.debug(`_computeOptions(): bareFontInfo → ${bareFontInfo}`);
 		const fontInfo = this._readFontInfo(bareFontInfo);
 		const env: IEnvironmentalOptions = {
 			memory: this._computeOptionsMemory,
@@ -134,10 +148,13 @@ export class EditorConfiguration extends Disposable implements IEditorConfigurat
 			glyphMarginDecorationLaneCount: this._glyphMarginDecorationLaneCount,
 			editContextSupported: partialEnv.editContextSupported
 		};
+		consoleObservableLogger.debug(`_computeOptions(): fontInfo → ${fontInfo}`);
 		return EditorOptionsUtil.computeOptions(this._validatedOptions, env);
 	}
 
 	protected _readEnvConfiguration(): IEnvConfiguration {
+		consoleObservableLogger.debug('>>> Entering _readEnvConfiguration()');
+		consoleObservableLogger.debug('<<< Exiting _readEnvConfiguration()');
 		return {
 			extraEditorClassName: getExtraEditorClassName(),
 			outerWidth: this._containerObserver.getWidth(),
@@ -155,18 +172,25 @@ export class EditorConfiguration extends Disposable implements IEditorConfigurat
 	}
 
 	protected _readFontInfo(bareFontInfo: BareFontInfo): FontInfo {
+		consoleObservableLogger.debug(`>>> Entering _readFontInfo(bareFontInfo=${bareFontInfo})`);
+		consoleObservableLogger.debug(`<<< Exiting _readFontInfo(bareFontInfo=${bareFontInfo})`);
 		return FontMeasurements.readFontInfo(getWindowById(this._targetWindowId, true).window, bareFontInfo);
 	}
 
 	public getRawOptions(): IEditorOptions {
+		consoleObservableLogger.debug('>>> Entering getRawOptions()');
+		consoleObservableLogger.debug('<<< Exiting getRawOptions()');
 		return this._rawOptions;
 	}
 
 	public updateOptions(_newOptions: Readonly<IEditorOptions>): void {
 		const newOptions = deepCloneAndMigrateOptions(_newOptions);
+		consoleObservableLogger.debug(`updateOptions(_newOptions=${_newOptions}): newOptions → ${newOptions}`);
 
 		const didChange = EditorOptionsUtil.applyUpdate(this._rawOptions, newOptions);
+		consoleObservableLogger.debug(`updateOptions(_newOptions=${_newOptions}): didChange → ${didChange}`);
 		if (!didChange) {
+			consoleObservableLogger.debug(`>>> Entering updateOptions(_newOptions=${_newOptions})`);
 			return;
 		}
 
@@ -175,11 +199,14 @@ export class EditorConfiguration extends Disposable implements IEditorConfigurat
 	}
 
 	public observeContainer(dimension?: IDimension): void {
+		consoleObservableLogger.debug(`>>> Entering observeContainer(dimension=${dimension})`);
 		this._containerObserver.observe(dimension);
+		consoleObservableLogger.debug(`<<< Exiting observeContainer(dimension=${dimension})`);
 	}
 
 	public setIsDominatedByLongLines(isDominatedByLongLines: boolean): void {
 		if (this._isDominatedByLongLines === isDominatedByLongLines) {
+			consoleObservableLogger.debug(`>>> Entering setIsDominatedByLongLines(isDominatedByLongLines=${isDominatedByLongLines})`);
 			return;
 		}
 		this._isDominatedByLongLines = isDominatedByLongLines;
@@ -188,22 +215,28 @@ export class EditorConfiguration extends Disposable implements IEditorConfigurat
 
 	public setModelLineCount(modelLineCount: number): void {
 		const lineNumbersDigitCount = digitCount(modelLineCount);
+		consoleObservableLogger.debug(`setModelLineCount(modelLineCount=${modelLineCount}): lineNumbersDigitCount → ${lineNumbersDigitCount}`);
 		if (this._lineNumbersDigitCount === lineNumbersDigitCount) {
+			consoleObservableLogger.debug(`>>> Entering setModelLineCount(modelLineCount=${modelLineCount})`);
 			return;
 		}
 		this._lineNumbersDigitCount = lineNumbersDigitCount;
 		this._recomputeOptions();
+		consoleObservableLogger.debug(`setModelLineCount(modelLineCount=${modelLineCount}): this._lineNumbersDigitCount → ${this._lineNumbersDigitCount}`);
 	}
 
 	public setViewLineCount(viewLineCount: number): void {
 		if (this._viewLineCount === viewLineCount) {
+			consoleObservableLogger.debug(`>>> Entering setViewLineCount(viewLineCount=${viewLineCount})`);
 			return;
 		}
 		this._viewLineCount = viewLineCount;
 		this._recomputeOptions();
+		consoleObservableLogger.debug(`setViewLineCount(viewLineCount=${viewLineCount}): this._viewLineCount → ${this._viewLineCount}`);
 	}
 
 	public setReservedHeight(reservedHeight: number) {
+		consoleObservableLogger.debug(`>>> Entering setReservedHeight(reservedHeight=${reservedHeight})`);
 		if (this._reservedHeight === reservedHeight) {
 			return;
 		}
@@ -213,6 +246,7 @@ export class EditorConfiguration extends Disposable implements IEditorConfigurat
 
 	public setGlyphMarginDecorationLaneCount(decorationLaneCount: number): void {
 		if (this._glyphMarginDecorationLaneCount === decorationLaneCount) {
+			consoleObservableLogger.debug(`>>> Entering setGlyphMarginDecorationLaneCount(decorationLaneCount=${decorationLaneCount})`);
 			return;
 		}
 		this._glyphMarginDecorationLaneCount = decorationLaneCount;
@@ -223,8 +257,11 @@ export class EditorConfiguration extends Disposable implements IEditorConfigurat
 function digitCount(n: number): number {
 	let r = 0;
 	while (n) {
+		consoleObservableLogger.debug(`>>> Entering digitCount(n=${n})`);
 		n = Math.floor(n / 10);
 		r++;
+		consoleObservableLogger.debug(`<<< Exiting digitCount(n=${n})`);
+		consoleObservableLogger.debug(`digitCount(n=${n}): n → ${n}`);
 	}
 	return r ? r : 1;
 }
@@ -232,6 +269,7 @@ function digitCount(n: number): number {
 function getExtraEditorClassName(): string {
 	let extra = '';
 	if (browser.isSafari || browser.isWebkitWebView) {
+		consoleObservableLogger.debug('>>> Entering getExtraEditorClassName()');
 		// See https://github.com/microsoft/vscode/issues/108822
 		extra += 'no-minimap-shadow ';
 		extra += 'enable-user-select ';
@@ -258,13 +296,20 @@ export interface IEnvConfiguration {
 class ValidatedEditorOptions implements IValidatedEditorOptions {
 	private readonly _values: unknown[] = [];
 	public _read<T>(option: EditorOption): T {
+		consoleObservableLogger.debug(`>>> Entering _read(option=${option})`);
+		consoleObservableLogger.debug(`<<< Exiting _read(option=${option})`);
+		consoleObservableLogger.debug(`<<< Exiting _read(id=${id})`);
 		return this._values[option] as T;
 	}
 	public get<T extends EditorOption>(id: T): FindComputedEditorOptionValueById<T> {
+		consoleObservableLogger.debug(`>>> Entering get(id=${id})`);
+		consoleObservableLogger.debug(`<<< Exiting get(id=${id})`);
 		return this._values[id] as FindComputedEditorOptionValueById<T>;
 	}
 	public _write<T>(option: EditorOption, value: T): void {
+		consoleObservableLogger.debug(`>>> Entering _write(option=${option},value=${value})`);
 		this._values[option] = value;
+		consoleObservableLogger.debug(`<<< Exiting _write(option=${option},value=${value})`);
 	}
 }
 
@@ -288,16 +333,22 @@ class EditorOptionsUtil {
 
 	public static validateOptions(options: IEditorOptions): ValidatedEditorOptions {
 		const result = new ValidatedEditorOptions();
+		consoleObservableLogger.debug(`validateOptions(options=${options}): result → ${result}`);
 		for (const editorOption of editorOptionsRegistry) {
+			consoleObservableLogger.debug(`>>> Entering validateOptions(options=${options})`);
 			const value = (editorOption.name === '_never_' ? undefined : (options as Record<string, unknown>)[editorOption.name]);
 			result._write(editorOption.id, editorOption.validate(value));
+			consoleObservableLogger.debug(`validateOptions(options=${options}): value → ${value}`);
 		}
 		return result;
 	}
 
 	public static computeOptions(options: ValidatedEditorOptions, env: IEnvironmentalOptions): ComputedEditorOptions {
 		const result = new ComputedEditorOptions();
+		consoleObservableLogger.debug(`computeOptions(options=${options},env=${env}): result → ${result}`);
 		for (const editorOption of editorOptionsRegistry) {
+			consoleObservableLogger.debug(`>>> Entering computeOptions(options=${options},env=${env})`);
+			consoleObservableLogger.debug(`<<< Exiting computeOptions(options=${options},env=${env})`);
 			result._write(editorOption.id, editorOption.compute(env, result, options._read(editorOption.id)));
 		}
 		return result;
@@ -305,6 +356,8 @@ class EditorOptionsUtil {
 
 	private static _deepEquals<T>(a: T, b: T): boolean {
 		if (typeof a !== 'object' || typeof b !== 'object' || !a || !b) {
+			consoleObservableLogger.debug(`>>> Entering _deepEquals(a=${a},b=${b})`);
+			consoleObservableLogger.debug(`<<< Exiting _deepEquals(a=${a},b=${b})`);
 			return a === b;
 		}
 		if (Array.isArray(a) || Array.isArray(b)) {
@@ -325,8 +378,10 @@ class EditorOptionsUtil {
 		const result: boolean[] = [];
 		let somethingChanged = false;
 		for (const editorOption of editorOptionsRegistry) {
+			consoleObservableLogger.debug(`>>> Entering checkEquals(a=${a},b=${b})`);
 			const changed = !EditorOptionsUtil._deepEquals(a._read(editorOption.id), b._read(editorOption.id));
 			result[editorOption.id] = changed;
+			consoleObservableLogger.debug(`checkEquals(a=${a},b=${b}): changed → ${changed}`);
 			if (changed) {
 				somethingChanged = true;
 			}
@@ -341,8 +396,10 @@ class EditorOptionsUtil {
 	public static applyUpdate(options: IEditorOptions, update: Readonly<IEditorOptions>): boolean {
 		let changed = false;
 		for (const editorOption of editorOptionsRegistry) {
+			consoleObservableLogger.debug(`>>> Entering applyUpdate(options=${options},update=${update})`);
 			if (update.hasOwnProperty(editorOption.name)) {
 				const result = editorOption.applyUpdate((options as Record<string, unknown>)[editorOption.name], (update as Record<string, unknown>)[editorOption.name]);
+				consoleObservableLogger.debug(`applyUpdate(options=${options},update=${update}): result → ${result}`);
 				(options as Record<string, unknown>)[editorOption.name] = result.newValue;
 				changed = changed || result.didChange;
 			}
@@ -352,7 +409,10 @@ class EditorOptionsUtil {
 }
 
 function deepCloneAndMigrateOptions(_options: Readonly<IEditorOptions>): IEditorOptions {
+	consoleObservableLogger.debug(`>>> Entering deepCloneAndMigrateOptions(_options=${_options})`);
 	const options = objects.deepClone(_options);
+	consoleObservableLogger.debug(`deepCloneAndMigrateOptions(_options=${_options}): options → ${options}`);
 	migrateOptions(options);
+	consoleObservableLogger.debug(`<<< Exiting deepCloneAndMigrateOptions(_options=${_options})`);
 	return options;
 }

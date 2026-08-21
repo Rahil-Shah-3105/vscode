@@ -5,6 +5,7 @@
 
 import { DeferredPromise, disposableTimeout, raceTimeout } from '../../../../../base/common/async.js';
 import type { CancellationToken } from '../../../../../base/common/cancellation.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { Codicon } from '../../../../../base/common/codicons.js';
 import { CancellationError } from '../../../../../base/common/errors.js';
 import { Event } from '../../../../../base/common/event.js';
@@ -134,20 +135,25 @@ export class ToolTerminalCreator {
 	 * Only upgrade quality just in case.
 	 */
 	refreshShellIntegrationQuality(toolTerminal: IToolTerminal) {
+		consoleObservableLogger.debug(`>>> Entering refreshShellIntegrationQuality(toolTerminal=${toolTerminal})`);
 		const commandDetection = toolTerminal.instance.capabilities.get(TerminalCapability.CommandDetection);
 		if (commandDetection) {
+			consoleObservableLogger.debug(`refreshShellIntegrationQuality(toolTerminal=${toolTerminal}): commandDetection → ${commandDetection}`);
 			if (
 				toolTerminal.shellIntegrationQuality === ShellIntegrationQuality.None ||
 				toolTerminal.shellIntegrationQuality === ShellIntegrationQuality.Basic
 			) {
 				toolTerminal.shellIntegrationQuality = commandDetection.hasRichCommandDetection ? ShellIntegrationQuality.Rich : ShellIntegrationQuality.Basic;
+				consoleObservableLogger.debug(`refreshShellIntegrationQuality(toolTerminal=${toolTerminal}): toolTerminal.shellIntegrationQuality → ${toolTerminal.shellIntegrationQuality}`);
 			}
 		}
 	}
 
 	private _createCopilotTerminal(shellOrProfile: string | ITerminalProfile, os: OperatingSystem) {
+		consoleObservableLogger.debug(`>>> Entering _createCopilotTerminal(shellOrProfile=${shellOrProfile},os=${os})`);
 		const shellPath = isString(shellOrProfile) ? shellOrProfile : shellOrProfile.path;
 
+		consoleObservableLogger.debug(`_createCopilotTerminal(shellOrProfile=${shellOrProfile},os=${os}): shellPath → ${shellPath}`);
 		const env: Record<string, string> = {
 			// Let CLI tools detect that they are running inside an AI agent.
 			// This allows programs to adapt their output (e.g. JSON instead of
@@ -172,6 +178,7 @@ export class ToolTerminalCreator {
 		};
 
 		const preventShellHistory = this._configurationService.getValue(TerminalChatAgentToolsSettingId.PreventShellHistory) === true;
+		consoleObservableLogger.debug(`_createCopilotTerminal(shellOrProfile=${shellOrProfile},os=${os}): preventShellHistory → ${preventShellHistory}`);
 		if (preventShellHistory) {
 			// Check if the shell supports history exclusion via shell integration scripts
 			if (
@@ -203,6 +210,9 @@ export class ToolTerminalCreator {
 		} else {
 			config.executable = shellOrProfile.path;
 			config.args = shellOrProfile.args;
+			consoleObservableLogger.debug(`_createCopilotTerminal(shellOrProfile=${shellOrProfile},os=${os}): config.args → ${config.args}`);
+			consoleObservableLogger.debug(`_createCopilotTerminal(shellOrProfile=${shellOrProfile},os=${os}): config.icon → ${config.icon}`);
+			consoleObservableLogger.debug(`_createCopilotTerminal(shellOrProfile=${shellOrProfile},os=${os}): config.color → ${config.color}`);
 			config.icon = shellOrProfile.icon ?? config.icon;
 			config.color = shellOrProfile.color;
 			config.env = {
@@ -211,6 +221,8 @@ export class ToolTerminalCreator {
 			};
 		}
 
+		consoleObservableLogger.debug(`_createCopilotTerminal(shellOrProfile=${shellOrProfile},os=${os}): config.env → ${config.env}`);
+		consoleObservableLogger.debug(`<<< Exiting _createCopilotTerminal(shellOrProfile=${shellOrProfile},os=${os})`);
 		return this._terminalService.createTerminal({ config });
 	}
 
@@ -219,7 +231,9 @@ export class ToolTerminalCreator {
 		timeoutMs: number
 	): Promise<ShellIntegrationQuality> {
 		const store = new DisposableStore();
+		consoleObservableLogger.debug(`_waitForShellIntegration(instance=${instance},timeoutMs=${timeoutMs}): store → ${store}`);
 		const result = new DeferredPromise<ShellIntegrationQuality>();
+		consoleObservableLogger.debug(`_waitForShellIntegration(instance=${instance},timeoutMs=${timeoutMs}): result → ${result}`);
 
 		// When screen reader mode is on, allow extra time before giving up on shell integration.
 		// Cold-loading PSReadLine on Windows PowerShell 5.1 with accessibility mode enabled can
@@ -227,14 +241,18 @@ export class ToolTerminalCreator {
 		// causes `shellIntegrationQuality` to be stuck at `None` and the "Enable shell integration"
 		// banner to show up incorrectly. Only extend non-zero timeouts so tests using 0 remain 0.
 		const isScreenReaderOptimized = this._accessibilityService.isScreenReaderOptimized();
+		consoleObservableLogger.debug(`_waitForShellIntegration(instance=${instance},timeoutMs=${timeoutMs}): isScreenReaderOptimized → ${isScreenReaderOptimized}`);
 		const effectiveTimeoutMs = timeoutMs > 0 && isScreenReaderOptimized
 			? timeoutMs + 3000
 			: timeoutMs;
 		this._logService.info(`ToolTerminalCreator#_waitForShellIntegration: base ${timeoutMs}ms, effective ${effectiveTimeoutMs}ms, screenReaderOptimized=${isScreenReaderOptimized}`);
 
 		const siNoneTimer = store.add(new MutableDisposable());
+		consoleObservableLogger.debug(`_waitForShellIntegration(instance=${instance},timeoutMs=${timeoutMs}): siNoneTimer → ${siNoneTimer}`);
 		siNoneTimer.value = disposableTimeout(() => {
+			consoleObservableLogger.debug(`>>> Entering _waitForShellIntegration(instance=${instance},timeoutMs=${timeoutMs})`);
 			this._logService.info(`ToolTerminalCreator#_waitForShellIntegration: Timed out ${effectiveTimeoutMs}ms, using no SI`);
+			consoleObservableLogger.debug(`<<< Exiting _waitForShellIntegration(instance=${instance},timeoutMs=${timeoutMs})`);
 			result.complete(ShellIntegrationQuality.None);
 		}, effectiveTimeoutMs);
 
@@ -245,6 +263,7 @@ export class ToolTerminalCreator {
 			result.complete(ShellIntegrationQuality.Rich);
 		} else {
 			const onSetRichCommandDetection = store.add(this._terminalService.createOnInstanceCapabilityEvent(TerminalCapability.CommandDetection, e => e.onSetRichCommandDetection));
+			consoleObservableLogger.debug(`_waitForShellIntegration(instance=${instance},timeoutMs=${timeoutMs}): onSetRichCommandDetection → ${onSetRichCommandDetection}`);
 			store.add(onSetRichCommandDetection.event((e) => {
 				if (e.instance !== instance) {
 					return;
@@ -256,6 +275,7 @@ export class ToolTerminalCreator {
 			}));
 
 			const commandDetection = instance.capabilities.get(TerminalCapability.CommandDetection);
+			consoleObservableLogger.debug(`_waitForShellIntegration(instance=${instance},timeoutMs=${timeoutMs}): commandDetection → ${commandDetection}`);
 			if (commandDetection) {
 				siNoneTimer.clear();
 				// When SI lights up, allow up to 200ms for the rich command

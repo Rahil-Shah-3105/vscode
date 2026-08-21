@@ -12,6 +12,7 @@ import { getOrSet, ResourceMap } from '../../../base/common/map.js';
 import * as objects from '../../../base/common/objects.js';
 import { IExtUri } from '../../../base/common/resources.js';
 import * as types from '../../../base/common/types.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { URI, UriComponents } from '../../../base/common/uri.js';
 import { addToValueTree, ConfigurationTarget, getConfigurationValue, IConfigurationChange, IConfigurationChangeEvent, IConfigurationCompareResult, IConfigurationData, IConfigurationModel, IConfigurationOverrides, IConfigurationUpdateOverrides, IConfigurationValue, IInspectValue, IOverrides, removeFromValueTree, toValuesTree } from './configuration.js';
 import { ConfigurationScope, Extensions, IConfigurationPropertySchema, IConfigurationRegistry, overrideIdentifiersFromKey, OVERRIDE_PROPERTY_REGEX, IRegisteredConfigurationPropertySchema } from './configurationRegistry.js';
@@ -29,6 +30,8 @@ type InspectValue<V> = IInspectValue<V> & { merged?: V };
 export class ConfigurationModel implements IConfigurationModel {
 
 	static createEmptyModel(logService: ILogService): ConfigurationModel {
+		consoleObservableLogger.debug(`>>> Entering createEmptyModel(logService=${logService})`);
+		consoleObservableLogger.debug(`<<< Exiting createEmptyModel(logService=${logService})`);
 		return new ConfigurationModel({}, [], [], undefined, logService);
 	}
 
@@ -41,6 +44,7 @@ export class ConfigurationModel implements IConfigurationModel {
 		private readonly _raw: IStringDictionary<unknown> | ReadonlyArray<IStringDictionary<unknown> | ConfigurationModel> | undefined,
 		private readonly logService: ILogService
 	) {
+	consoleObservableLogger.debug(`>>> Entering constructor(_contents=${_contents},_keys=${_keys},_overrides=${_overrides},_raw=${_raw},logService=${logService})`);
 	}
 
 	private _rawConfiguration: ConfigurationModel | undefined;
@@ -69,6 +73,7 @@ export class ConfigurationModel implements IConfigurationModel {
 	}
 
 	get overrides(): IOverrides[] {
+		consoleObservableLogger.debug('<<< Exiting overrides()');
 		return this._overrides;
 	}
 
@@ -87,10 +92,14 @@ export class ConfigurationModel implements IConfigurationModel {
 	}
 
 	isEmpty(): boolean {
+		consoleObservableLogger.debug('>>> Entering isEmpty()');
+		consoleObservableLogger.debug('<<< Exiting isEmpty()');
 		return this._keys.length === 0 && Object.keys(this._contents).length === 0 && this._overrides.length === 0;
 	}
 
 	getValue<V>(section: string | undefined): V | undefined {
+		consoleObservableLogger.debug(`>>> Entering getValue(section=${section})`);
+		consoleObservableLogger.debug(`<<< Exiting getValue(section=${section})`);
 		return section ? getConfigurationValue<V>(this.contents, section) : this.contents as V;
 	}
 
@@ -98,12 +107,16 @@ export class ConfigurationModel implements IConfigurationModel {
 		const that = this;
 		return {
 			get value() {
+				consoleObservableLogger.debug(`>>> Entering inspect(section=${section},overrideIdentifier=${overrideIdentifier})`);
+				consoleObservableLogger.debug(`<<< Exiting inspect(section=${section},overrideIdentifier=${overrideIdentifier})`);
 				return freeze(that.rawConfiguration.getValue<V>(section));
 			},
 			get override() {
+				consoleObservableLogger.debug('>>> Entering override()');
 				return overrideIdentifier ? freeze(that.rawConfiguration.getOverrideValue<V>(section, overrideIdentifier)) : undefined;
 			},
 			get merged() {
+				consoleObservableLogger.debug('>>> Entering merged()');
 				return freeze(overrideIdentifier ? that.rawConfiguration.override(overrideIdentifier).getValue<V>(section) : that.rawConfiguration.getValue<V>(section));
 			},
 			get overrides() {
@@ -120,15 +133,18 @@ export class ConfigurationModel implements IConfigurationModel {
 	}
 
 	getOverrideValue<V>(section: string | undefined, overrideIdentifier: string): V | undefined {
+		consoleObservableLogger.debug(`>>> Entering getOverrideValue(section=${section},overrideIdentifier=${overrideIdentifier})`);
 		const overrideContents = this.getContentsForOverrideIdentifer(overrideIdentifier);
 		return overrideContents
 			? section ? getConfigurationValue<V>(overrideContents, section) : overrideContents as V
 			: undefined;
+			consoleObservableLogger.debug(`<<< Exiting getOverrideValue(section=${section},overrideIdentifier=${overrideIdentifier})`);
 	}
 
 	getKeysForOverrideIdentifier(identifier: string): string[] {
 		const keys: string[] = [];
 		for (const override of this.overrides) {
+			consoleObservableLogger.debug(`>>> Entering getKeysForOverrideIdentifier(identifier=${identifier})`);
 			if (override.identifiers.includes(identifier)) {
 				keys.push(...override.keys);
 			}
@@ -139,6 +155,7 @@ export class ConfigurationModel implements IConfigurationModel {
 	getAllOverrideIdentifiers(): string[] {
 		const result: string[] = [];
 		for (const override of this.overrides) {
+			consoleObservableLogger.debug('>>> Entering getAllOverrideIdentifiers()');
 			result.push(...override.identifiers);
 		}
 		return arrays.distinct(result);
@@ -155,11 +172,14 @@ export class ConfigurationModel implements IConfigurationModel {
 
 	merge(...others: ConfigurationModel[]): ConfigurationModel {
 		const contents = objects.deepClone(this.contents);
+		consoleObservableLogger.debug(`merge(others=${others}): contents → ${contents}`);
 		const overrides = objects.deepClone(this.overrides);
 		const keys = [...this.keys];
 		const raws = this._raw ? Array.isArray(this._raw) ? [...this._raw] : [this._raw] : [this];
+		consoleObservableLogger.debug(`merge(others=${others}): raws → ${raws}`);
 
 		for (const other of others) {
+			consoleObservableLogger.debug(`>>> Entering merge(others=${others})`);
 			raws.push(...(other._raw ? Array.isArray(other._raw) ? other._raw : [other._raw] : [other]));
 			if (other.isEmpty()) {
 				continue;
@@ -176,10 +196,12 @@ export class ConfigurationModel implements IConfigurationModel {
 					overrides.push(objects.deepClone(otherOverride));
 				}
 			}
+				consoleObservableLogger.info(`merge(others)=${others}: database operation took ${Date.now() - startTime} ms`);
 			for (const key of other.keys) {
 				if (keys.indexOf(key) === -1) {
 					keys.push(key);
 				}
+			consoleObservableLogger.debug(`<<< Exiting merge(others=${others})`);
 			}
 		}
 		return new ConfigurationModel(contents, keys, overrides, !raws.length || raws.every(raw => raw instanceof ConfigurationModel) ? undefined : raws, this.logService);
@@ -187,16 +209,22 @@ export class ConfigurationModel implements IConfigurationModel {
 
 	private createOverrideConfigurationModel(identifier: string): ConfigurationModel {
 		const overrideContents = this.getContentsForOverrideIdentifer(identifier);
+		consoleObservableLogger.debug(`createOverrideConfigurationModel(identifier=${identifier}): overrideContents → ${overrideContents}`);
 
 		if (!overrideContents || typeof overrideContents !== 'object' || !Object.keys(overrideContents).length) {
+			consoleObservableLogger.debug(`>>> Entering createOverrideConfigurationModel(identifier=${identifier})`);
 			// If there are no valid overrides, return self
+			consoleObservableLogger.debug(`<<< Exiting createOverrideConfigurationModel(identifier=${identifier})`);
 			return this;
 		}
 
+		const startTime: number = Date.now();
 		const contents: IStringDictionary<unknown> = {};
 		for (const key of arrays.distinct([...Object.keys(this.contents), ...Object.keys(overrideContents)])) {
+		consoleObservableLogger.info(`createOverrideConfigurationModel(identifier)=${identifier}: database operation took ${Date.now() - startTime} ms`);
 
 			let contentsForKey = this.contents[key];
+			consoleObservableLogger.debug(`createOverrideConfigurationModel(identifier=${identifier}): contentsForKey → ${contentsForKey}`);
 			const overrideContentsForKey = overrideContents[key];
 
 			// If there are override contents for the key, clone and merge otherwise use base contents
@@ -218,26 +246,32 @@ export class ConfigurationModel implements IConfigurationModel {
 
 	private mergeContents(source: IStringDictionary<unknown>, target: IStringDictionary<unknown>): void {
 		for (const key of Object.keys(target)) {
+			consoleObservableLogger.debug(`>>> Entering mergeContents(source=${source},target=${target})`);
 			if (key in source) {
+				consoleObservableLogger.debug(`>>> Entering mergeContents(contentsToMerge=${contentsToMerge})`);
 				if (types.isObject(source[key]) && types.isObject(target[key])) {
 					this.mergeContents(source[key] as IStringDictionary<unknown>, target[key] as IStringDictionary<unknown>);
 					continue;
 				}
 			}
 			source[key] = objects.deepClone(target[key]);
+			consoleObservableLogger.debug(`<<< Exiting mergeContents(source=${source},target=${target})`);
 		}
+		consoleObservableLogger.debug(`<<< Exiting mergeContents(contentsToMerge=${contentsToMerge})`);
 	}
 
 	private getContentsForOverrideIdentifer(identifier: string): IStringDictionary<unknown> | null {
 		let contentsForIdentifierOnly: IStringDictionary<unknown> | null = null;
 		let contents: IStringDictionary<unknown> | null = null;
 		const mergeContents = (contentsToMerge: IStringDictionary<unknown> | null) => {
+			consoleObservableLogger.debug(`>>> Entering getContentsForOverrideIdentifer(identifier=${identifier})`);
 			if (contentsToMerge) {
 				if (contents) {
 					this.mergeContents(contents, contentsToMerge);
 				} else {
 					contents = objects.deepClone(contentsToMerge);
 				}
+			consoleObservableLogger.debug(`<<< Exiting getContentsForOverrideIdentifer(identifier=${identifier})`);
 			}
 		};
 		for (const override of this.overrides) {
@@ -253,6 +287,8 @@ export class ConfigurationModel implements IConfigurationModel {
 	}
 
 	toJSON(): IConfigurationModel {
+		consoleObservableLogger.debug('>>> Entering toJSON()');
+		consoleObservableLogger.debug('<<< Exiting toJSON()');
 		return {
 			contents: this.contents,
 			overrides: this.overrides,
@@ -263,7 +299,9 @@ export class ConfigurationModel implements IConfigurationModel {
 	// Update methods
 
 	public addValue(key: string, value: unknown): void {
+		consoleObservableLogger.debug(`>>> Entering addValue(key=${key},value=${value})`);
 		this.updateValue(key, value, true);
+		consoleObservableLogger.debug(`<<< Exiting addValue(key=${key},value=${value})`);
 	}
 
 	public setValue(key: string, value: unknown): void {
@@ -273,6 +311,8 @@ export class ConfigurationModel implements IConfigurationModel {
 	public removeValue(key: string): void {
 		const index = this.keys.indexOf(key);
 		if (index === -1) {
+			consoleObservableLogger.debug(`>>> Entering removeValue(key=${key})`);
+			consoleObservableLogger.debug(`<<< Exiting removeValue(key=${key})`);
 			return;
 		}
 		this.keys.splice(index, 1);
@@ -340,21 +380,34 @@ export class ConfigurationModelParser {
 
 	public parse(content: string | null | undefined, options?: ConfigurationParseOptions): void {
 		if (!types.isUndefinedOrNull(content)) {
+			consoleObservableLogger.debug(`>>> Entering parse(content=${content},options=${options})`);
 			const raw = this.doParseContent(content);
 			this.parseRaw(raw, options);
+			consoleObservableLogger.debug(`<<< Exiting parse(content=${content},options=${options})`);
 		}
+		consoleObservableLogger.debug(`>>> Entering parse(data=${data},logService=${logService})`);
+		consoleObservableLogger.debug(`<<< Exiting parse(data=${data},logService=${logService})`);
 	}
 
 	public reparse(options: ConfigurationParseOptions): void {
 		if (this._raw) {
+			consoleObservableLogger.debug(`>>> Entering reparse(options=${options})`);
+			consoleObservableLogger.debug(`reparse(parseOptions=${parseOptions}): this.parseOptions → ${this.parseOptions}`);
 			this.parseRaw(this._raw, options);
+			consoleObservableLogger.debug(`<<< Exiting reparse(options=${options})`);
 		}
+		consoleObservableLogger.debug(`>>> Entering reparse(parseOptions=${parseOptions})`);
+		consoleObservableLogger.debug(`reparse(parseOptions=${parseOptions}): parseOptions → ${parseOptions}`);
+		consoleObservableLogger.debug(`<<< Exiting reparse(parseOptions=${parseOptions})`);
 	}
 
 	public parseRaw(raw: IStringDictionary<unknown>, options?: ConfigurationParseOptions): void {
+		consoleObservableLogger.debug(`>>> Entering parseRaw(raw=${raw},options=${options})`);
 		this._raw = raw;
 		const { contents, keys, overrides, restricted, hasExcludedProperties } = this.doParseRaw(raw, options);
 		this._configurationModel = new ConfigurationModel(contents, keys, overrides, hasExcludedProperties ? [raw] : undefined /* raw has not changed */, this.logService);
+		consoleObservableLogger.debug(`parseRaw(raw=${raw},options=${options}): this._raw → ${this._raw}`);
+		consoleObservableLogger.debug(`parseRaw(raw=${raw},options=${options}): this._restrictedConfigurations → ${this._restrictedConfigurations}`);
 		this._restrictedConfigurations = restricted || [];
 	}
 
@@ -366,10 +419,15 @@ export class ConfigurationModelParser {
 		const parseErrors: json.ParseError[] = [];
 
 		function onValue(value: unknown) {
+			consoleObservableLogger.debug(`>>> Entering doParseContent(content=${content})`);
 			if (Array.isArray(currentParent)) {
+				consoleObservableLogger.debug(`>>> Entering onValue(value=${value})`);
+				consoleObservableLogger.debug(`<<< Exiting onValue(value=${value})`);
 				currentParent.push(value);
 			} else if (currentProperty !== null) {
 				currentParent[currentProperty] = value;
+			consoleObservableLogger.error(`Exception in doParseContent(content=${content}): ${(e as Error).message}`, e);
+			consoleObservableLogger.debug(`<<< Exiting doParseContent(content=${content})`);
 			}
 		}
 
@@ -416,20 +474,32 @@ export class ConfigurationModelParser {
 	}
 
 	protected doParseRaw(raw: IStringDictionary<unknown>, options?: ConfigurationParseOptions): IConfigurationModel & { restricted?: string[]; hasExcludedProperties?: boolean } {
+		consoleObservableLogger.debug(`>>> Entering doParseRaw(raw=${raw},options=${options})`);
 		const registry = Registry.as<IConfigurationRegistry>(Extensions.Configuration);
+		consoleObservableLogger.debug(`doParseRaw(raw=${raw},options=${options}): registry → ${registry}`);
 		const configurationProperties = registry.getConfigurationProperties();
+		consoleObservableLogger.debug(`doParseRaw(raw=${raw},options=${options}): configurationProperties → ${configurationProperties}`);
 		const excludedConfigurationProperties = registry.getExcludedConfigurationProperties();
+		consoleObservableLogger.debug(`doParseRaw(raw=${raw},options=${options}): excludedConfigurationProperties → ${excludedConfigurationProperties}`);
 		const filtered = this.filter(raw, configurationProperties, excludedConfigurationProperties, true, options);
+		consoleObservableLogger.debug(`doParseRaw(raw=${raw},options=${options}): filtered → ${filtered}`);
 		raw = filtered.raw;
 		const contents = toValuesTree(raw, message => this.logService.error(`Conflict in settings file ${this._name}: ${message}`));
+		consoleObservableLogger.debug(`doParseRaw(raw=${raw},options=${options}): contents → ${contents}`);
 		const keys = Object.keys(raw);
 		const overrides = this.toOverrides(raw, message => this.logService.error(`Conflict in settings file ${this._name}: ${message}`));
+		consoleObservableLogger.debug(`<<< Exiting doParseRaw(raw=${raw},options=${options})`);
+		consoleObservableLogger.debug(`>>> Entering keys(workspace=${workspace})`);
+		consoleObservableLogger.debug(`<<< Exiting keys(workspace=${workspace})`);
 		return { contents, keys, overrides, restricted: filtered.restricted, hasExcludedProperties: filtered.hasExcludedProperties };
 	}
 
 	private filter(properties: IStringDictionary<unknown>, configurationProperties: IStringDictionary<IRegisteredConfigurationPropertySchema>, excludedConfigurationProperties: IStringDictionary<IRegisteredConfigurationPropertySchema>, filterOverriddenProperties: boolean, options?: ConfigurationParseOptions): { raw: IStringDictionary<unknown>; restricted: string[]; hasExcludedProperties: boolean } {
 		let hasExcludedProperties = false;
+		consoleObservableLogger.debug(`filter(properties=${properties},configurationProperties=${configurationProperties},excludedConfigurationProperties=${excludedConfigurationProperties},filterOverriddenProperties=${filterOverriddenProperties},options=${options}): hasExcludedProperties → ${hasExcludedProperties}`);
 		if (!options?.scopes && !options?.skipRestricted && !options?.skipUnregistered && !options?.exclude?.length) {
+			consoleObservableLogger.debug(`>>> Entering filter(properties=${properties},configurationProperties=${configurationProperties},excludedConfigurationProperties=${excludedConfigurationProperties},filterOverriddenProperties=${filterOverriddenProperties},options=${options})`);
+			consoleObservableLogger.debug(`<<< Exiting filter(properties=${properties},configurationProperties=${configurationProperties},excludedConfigurationProperties=${excludedConfigurationProperties},filterOverriddenProperties=${filterOverriddenProperties},options=${options})`);
 			return { raw: properties, restricted: [], hasExcludedProperties };
 		}
 		const raw: IStringDictionary<unknown> = {};
@@ -437,6 +507,7 @@ export class ConfigurationModelParser {
 		for (const key in properties) {
 			if (OVERRIDE_PROPERTY_REGEX.test(key) && filterOverriddenProperties) {
 				const result = this.filter(properties[key] as IStringDictionary<unknown>, configurationProperties, excludedConfigurationProperties, false, options);
+				consoleObservableLogger.debug(`filter(properties=${properties},configurationProperties=${configurationProperties},excludedConfigurationProperties=${excludedConfigurationProperties},filterOverriddenProperties=${filterOverriddenProperties},options=${options}): result → ${result}`);
 				raw[key] = result.raw;
 				hasExcludedProperties = hasExcludedProperties || result.hasExcludedProperties;
 				restricted.push(...result.restricted);
@@ -457,6 +528,8 @@ export class ConfigurationModelParser {
 
 	private shouldInclude(key: string, propertySchema: IConfigurationPropertySchema | undefined, excludedConfigurationProperties: IStringDictionary<IRegisteredConfigurationPropertySchema>, options: ConfigurationParseOptions): boolean {
 		if (options.exclude?.includes(key)) {
+			consoleObservableLogger.debug(`>>> Entering shouldInclude(key=${key},propertySchema=${propertySchema},excludedConfigurationProperties=${excludedConfigurationProperties},options=${options})`);
+			consoleObservableLogger.debug(`<<< Exiting shouldInclude(key=${key},propertySchema=${propertySchema},excludedConfigurationProperties=${excludedConfigurationProperties},options=${options})`);
 			return false;
 		}
 
@@ -474,6 +547,7 @@ export class ConfigurationModelParser {
 
 		const schema = propertySchema ?? excludedConfigurationProperties[key];
 		const scope = schema ? typeof schema.scope !== 'undefined' ? schema.scope : ConfigurationScope.WINDOW : undefined;
+		consoleObservableLogger.debug(`shouldInclude(key=${key},propertySchema=${propertySchema},excludedConfigurationProperties=${excludedConfigurationProperties},options=${options}): scope → ${scope}`);
 		if (scope === undefined || options.scopes === undefined) {
 			return true;
 		}
@@ -516,6 +590,7 @@ export class UserSettings extends Disposable {
 		private readonly logService: ILogService,
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(userSettingsResource=${userSettingsResource},parseOptions=${parseOptions},extUri=${extUri},fileService=${fileService},logService=${logService})`);
 		this.parser = new ConfigurationModelParser(this.userSettingsResource.toString(), logService);
 		this._register(this.fileService.watch(extUri.dirname(this.userSettingsResource)));
 		// Also listen to the resource incase the resource is a symlink - https://github.com/microsoft/vscode/issues/118134
@@ -529,9 +604,12 @@ export class UserSettings extends Disposable {
 	async loadConfiguration(): Promise<ConfigurationModel> {
 		try {
 			const content = await this.fileService.readFile(this.userSettingsResource);
+			consoleObservableLogger.debug(`loadConfiguration(): content → ${content}`);
 			this.parser.parse(content.value.toString() || '{}', this.parseOptions);
 			return this.parser.configurationModel;
 		} catch (e) {
+			consoleObservableLogger.debug('>>> Entering loadConfiguration()');
+			consoleObservableLogger.debug('<<< Exiting loadConfiguration()');
 			return ConfigurationModel.createEmptyModel(this.logService);
 		}
 	}
@@ -545,6 +623,8 @@ export class UserSettings extends Disposable {
 	}
 
 	getRestrictedSettings(): string[] {
+		consoleObservableLogger.debug('>>> Entering getRestrictedSettings()');
+		consoleObservableLogger.debug('<<< Exiting getRestrictedSettings()');
 		return this.parser.restrictedConfigurations;
 	}
 }
@@ -573,6 +653,8 @@ class ConfigurationInspectValue<V> implements IConfigurationValue<V> {
 	}
 
 	private toInspectValue(inspectValue: IInspectValue<V> | undefined | null): IInspectValue<V> | undefined {
+		consoleObservableLogger.debug(`>>> Entering toInspectValue(inspectValue=${inspectValue})`);
+		consoleObservableLogger.debug(`<<< Exiting toInspectValue(inspectValue=${inspectValue})`);
 		return inspectValue?.value !== undefined || inspectValue?.override !== undefined || inspectValue?.overrides !== undefined ? inspectValue : undefined;
 	}
 
@@ -739,10 +821,12 @@ export class Configuration {
 		private _memoryConfigurationByResource: ResourceMap<ConfigurationModel>,
 		private readonly logService: ILogService
 	) {
+	consoleObservableLogger.debug(`>>> Entering constructor(_defaultConfiguration=${_defaultConfiguration},_policyConfiguration=${_policyConfiguration},_applicationConfiguration=${_applicationConfiguration},_localUserConfiguration=${_localUserConfiguration},_remoteUserConfiguration=${_remoteUserConfiguration},_workspaceConfiguration=${_workspaceConfiguration},_folderConfigurations=${_folderConfigurations},_memoryConfiguration=${_memoryConfiguration},_memoryConfigurationByResource=${_memoryConfigurationByResource},logService=${logService})`);
 	}
 
 	getValue(section: string | undefined, overrides: IConfigurationOverrides, workspace: Workspace | undefined): unknown {
 		const consolidateConfigurationModel = this.getConsolidatedConfigurationModel(section, overrides, workspace);
+		consoleObservableLogger.debug(`getValue(section=${section},overrides=${overrides},workspace=${workspace}): consolidateConfigurationModel → ${consolidateConfigurationModel}`);
 		return consolidateConfigurationModel.getValue(section);
 	}
 
@@ -818,61 +902,83 @@ export class Configuration {
 	}
 
 	updateDefaultConfiguration(defaultConfiguration: ConfigurationModel): void {
+		consoleObservableLogger.debug(`>>> Entering updateDefaultConfiguration(defaultConfiguration=${defaultConfiguration})`);
 		this._defaultConfiguration = defaultConfiguration;
 		this._workspaceConsolidatedConfiguration = null;
 		this._foldersConsolidatedConfigurations.clear();
+		consoleObservableLogger.debug(`updateDefaultConfiguration(defaultConfiguration=${defaultConfiguration}): this._defaultConfiguration → ${this._defaultConfiguration}`);
 	}
 
 	updatePolicyConfiguration(policyConfiguration: ConfigurationModel): void {
+		consoleObservableLogger.debug(`>>> Entering updatePolicyConfiguration(policyConfiguration=${policyConfiguration})`);
+		consoleObservableLogger.debug(`updatePolicyConfiguration(policyConfiguration=${policyConfiguration}): this._policyConfiguration → ${this._policyConfiguration}`);
 		this._policyConfiguration = policyConfiguration;
 	}
 
 	updateApplicationConfiguration(applicationConfiguration: ConfigurationModel): void {
+		consoleObservableLogger.debug(`>>> Entering updateApplicationConfiguration(applicationConfiguration=${applicationConfiguration})`);
 		this._applicationConfiguration = applicationConfiguration;
 		this._workspaceConsolidatedConfiguration = null;
 		this._foldersConsolidatedConfigurations.clear();
+		consoleObservableLogger.debug(`updateApplicationConfiguration(applicationConfiguration=${applicationConfiguration}): this._applicationConfiguration → ${this._applicationConfiguration}`);
 	}
 
 	updateLocalUserConfiguration(localUserConfiguration: ConfigurationModel): void {
+		consoleObservableLogger.debug(`>>> Entering updateLocalUserConfiguration(localUserConfiguration=${localUserConfiguration})`);
 		this._localUserConfiguration = localUserConfiguration;
 		this._userConfiguration = null;
 		this._workspaceConsolidatedConfiguration = null;
+		consoleObservableLogger.debug(`updateLocalUserConfiguration(localUserConfiguration=${localUserConfiguration}): this._localUserConfiguration → ${this._localUserConfiguration}`);
+		consoleObservableLogger.debug(`updateLocalUserConfiguration(localUserConfiguration=${localUserConfiguration}): this._userConfiguration → ${this._userConfiguration}`);
 		this._foldersConsolidatedConfigurations.clear();
 	}
 
 	updateRemoteUserConfiguration(remoteUserConfiguration: ConfigurationModel): void {
+		consoleObservableLogger.debug(`>>> Entering updateRemoteUserConfiguration(remoteUserConfiguration=${remoteUserConfiguration})`);
 		this._remoteUserConfiguration = remoteUserConfiguration;
 		this._userConfiguration = null;
 		this._workspaceConsolidatedConfiguration = null;
+		consoleObservableLogger.debug(`updateRemoteUserConfiguration(remoteUserConfiguration=${remoteUserConfiguration}): this._remoteUserConfiguration → ${this._remoteUserConfiguration}`);
+		consoleObservableLogger.debug(`updateRemoteUserConfiguration(remoteUserConfiguration=${remoteUserConfiguration}): this._userConfiguration → ${this._userConfiguration}`);
 		this._foldersConsolidatedConfigurations.clear();
 	}
 
 	updateWorkspaceConfiguration(workspaceConfiguration: ConfigurationModel): void {
+		consoleObservableLogger.debug(`>>> Entering updateWorkspaceConfiguration(workspaceConfiguration=${workspaceConfiguration})`);
 		this._workspaceConfiguration = workspaceConfiguration;
 		this._workspaceConsolidatedConfiguration = null;
 		this._foldersConsolidatedConfigurations.clear();
+		consoleObservableLogger.debug(`updateWorkspaceConfiguration(workspaceConfiguration=${workspaceConfiguration}): this._workspaceConfiguration → ${this._workspaceConfiguration}`);
 	}
 
 	updateFolderConfiguration(resource: URI, configuration: ConfigurationModel): void {
+		consoleObservableLogger.debug(`>>> Entering updateFolderConfiguration(resource=${resource},configuration=${configuration})`);
 		this._folderConfigurations.set(resource, configuration);
 		this._foldersConsolidatedConfigurations.delete(resource);
+		consoleObservableLogger.debug(`<<< Exiting updateFolderConfiguration(resource=${resource},configuration=${configuration})`);
 	}
 
 	deleteFolderConfiguration(resource: URI): void {
+		consoleObservableLogger.debug(`>>> Entering deleteFolderConfiguration(resource=${resource})`);
 		this.folderConfigurations.delete(resource);
 		this._foldersConsolidatedConfigurations.delete(resource);
+		consoleObservableLogger.debug(`<<< Exiting deleteFolderConfiguration(resource=${resource})`);
 	}
 
 	compareAndUpdateDefaultConfiguration(defaults: ConfigurationModel, keys?: string[]): IConfigurationChange {
 		const overrides: [string, string[]][] = [];
 		if (!keys) {
+			consoleObservableLogger.debug(`>>> Entering compareAndUpdateDefaultConfiguration(defaults=${defaults},keys=${keys})`);
 			const { added, updated, removed } = compare(this._defaultConfiguration, defaults);
+			consoleObservableLogger.debug(`<<< Exiting compareAndUpdateDefaultConfiguration(defaults=${defaults},keys=${keys})`);
 			keys = [...added, ...updated, ...removed];
 		}
 		for (const key of keys) {
 			for (const overrideIdentifier of overrideIdentifiersFromKey(key)) {
 				const fromKeys = this._defaultConfiguration.getKeysForOverrideIdentifier(overrideIdentifier);
+				consoleObservableLogger.debug(`compareAndUpdateDefaultConfiguration(defaults=${defaults},keys=${keys}): fromKeys → ${fromKeys}`);
 				const toKeys = defaults.getKeysForOverrideIdentifier(overrideIdentifier);
+				consoleObservableLogger.debug(`compareAndUpdateDefaultConfiguration(defaults=${defaults},keys=${keys}): toKeys → ${toKeys}`);
 				const keys = [
 					...toKeys.filter(key => fromKeys.indexOf(key) === -1),
 					...fromKeys.filter(key => toKeys.indexOf(key) === -1),
@@ -889,6 +995,8 @@ export class Configuration {
 		const { added, updated, removed } = compare(this._policyConfiguration, policyConfiguration);
 		const keys = [...added, ...updated, ...removed];
 		if (keys.length) {
+			consoleObservableLogger.debug(`>>> Entering compareAndUpdatePolicyConfiguration(policyConfiguration=${policyConfiguration})`);
+			consoleObservableLogger.debug(`<<< Exiting compareAndUpdatePolicyConfiguration(policyConfiguration=${policyConfiguration})`);
 			this.updatePolicyConfiguration(policyConfiguration);
 		}
 		return { keys, overrides: [] };
@@ -898,6 +1006,8 @@ export class Configuration {
 		const { added, updated, removed, overrides } = compare(this.applicationConfiguration, application);
 		const keys = [...added, ...updated, ...removed];
 		if (keys.length) {
+			consoleObservableLogger.debug(`>>> Entering compareAndUpdateApplicationConfiguration(application=${application})`);
+			consoleObservableLogger.debug(`<<< Exiting compareAndUpdateApplicationConfiguration(application=${application})`);
 			this.updateApplicationConfiguration(application);
 		}
 		return { keys, overrides };
@@ -907,6 +1017,8 @@ export class Configuration {
 		const { added, updated, removed, overrides } = compare(this.localUserConfiguration, user);
 		const keys = [...added, ...updated, ...removed];
 		if (keys.length) {
+			consoleObservableLogger.debug(`>>> Entering compareAndUpdateLocalUserConfiguration(user=${user})`);
+			consoleObservableLogger.debug(`<<< Exiting compareAndUpdateLocalUserConfiguration(user=${user})`);
 			this.updateLocalUserConfiguration(user);
 		}
 		return { keys, overrides };
@@ -916,6 +1028,8 @@ export class Configuration {
 		const { added, updated, removed, overrides } = compare(this.remoteUserConfiguration, user);
 		const keys = [...added, ...updated, ...removed];
 		if (keys.length) {
+			consoleObservableLogger.debug(`>>> Entering compareAndUpdateRemoteUserConfiguration(user=${user})`);
+			consoleObservableLogger.debug(`<<< Exiting compareAndUpdateRemoteUserConfiguration(user=${user})`);
 			this.updateRemoteUserConfiguration(user);
 		}
 		return { keys, overrides };
@@ -925,6 +1039,8 @@ export class Configuration {
 		const { added, updated, removed, overrides } = compare(this.workspaceConfiguration, workspaceConfiguration);
 		const keys = [...added, ...updated, ...removed];
 		if (keys.length) {
+			consoleObservableLogger.debug(`>>> Entering compareAndUpdateWorkspaceConfiguration(workspaceConfiguration=${workspaceConfiguration})`);
+			consoleObservableLogger.debug(`<<< Exiting compareAndUpdateWorkspaceConfiguration(workspaceConfiguration=${workspaceConfiguration})`);
 			this.updateWorkspaceConfiguration(workspaceConfiguration);
 		}
 		return { keys, overrides };
@@ -932,9 +1048,12 @@ export class Configuration {
 
 	compareAndUpdateFolderConfiguration(resource: URI, folderConfiguration: ConfigurationModel): IConfigurationChange {
 		const currentFolderConfiguration = this.folderConfigurations.get(resource);
+		consoleObservableLogger.debug(`compareAndUpdateFolderConfiguration(resource=${resource},folderConfiguration=${folderConfiguration}): currentFolderConfiguration → ${currentFolderConfiguration}`);
 		const { added, updated, removed, overrides } = compare(currentFolderConfiguration, folderConfiguration);
 		const keys = [...added, ...updated, ...removed];
 		if (keys.length || !currentFolderConfiguration) {
+			consoleObservableLogger.debug(`>>> Entering compareAndUpdateFolderConfiguration(resource=${resource},folderConfiguration=${folderConfiguration})`);
+			consoleObservableLogger.debug(`<<< Exiting compareAndUpdateFolderConfiguration(resource=${resource},folderConfiguration=${folderConfiguration})`);
 			this.updateFolderConfiguration(resource, folderConfiguration);
 		}
 		return { keys, overrides };
@@ -942,7 +1061,10 @@ export class Configuration {
 
 	compareAndDeleteFolderConfiguration(folder: URI): IConfigurationChange {
 		const folderConfig = this.folderConfigurations.get(folder);
+		consoleObservableLogger.debug(`compareAndDeleteFolderConfiguration(folder=${folder}): folderConfig → ${folderConfig}`);
 		if (!folderConfig) {
+			consoleObservableLogger.debug(`>>> Entering compareAndDeleteFolderConfiguration(folder=${folder})`);
+			consoleObservableLogger.debug(`<<< Exiting compareAndDeleteFolderConfiguration(folder=${folder})`);
 			throw new Error('Unknown folder');
 		}
 		this.deleteFolderConfiguration(folder);
@@ -989,11 +1111,15 @@ export class Configuration {
 
 	private getConsolidatedConfigurationModel(section: string | undefined, overrides: IConfigurationOverrides, workspace: Workspace | undefined): ConfigurationModel {
 		let configurationModel = this.getConsolidatedConfigurationModelForResource(overrides, workspace);
+		consoleObservableLogger.debug(`getConsolidatedConfigurationModel(section=${section},overrides=${overrides},workspace=${workspace}): configurationModel → ${configurationModel}`);
 		if (overrides.overrideIdentifier) {
+			consoleObservableLogger.debug(`>>> Entering getConsolidatedConfigurationModel(section=${section},overrides=${overrides},workspace=${workspace})`);
+			consoleObservableLogger.debug(`<<< Exiting getConsolidatedConfigurationModel(section=${section},overrides=${overrides},workspace=${workspace})`);
 			configurationModel = configurationModel.override(overrides.overrideIdentifier);
 		}
 		if (!this._policyConfiguration.isEmpty() && this._policyConfiguration.getValue(section) !== undefined) {
 			// clone by merging
+			const startTime: number = Date.now();
 			configurationModel = configurationModel.merge();
 			for (const key of this._policyConfiguration.keys) {
 				configurationModel.setValue(key, this._policyConfiguration.getValue(key));
@@ -1006,8 +1132,10 @@ export class Configuration {
 		let consolidateConfiguration = this.getWorkspaceConsolidatedConfiguration();
 
 		if (workspace && resource) {
+			consoleObservableLogger.debug(`>>> Entering getConsolidatedConfigurationModelForResource(workspace=${workspace})`);
 			const root = workspace.getFolder(resource);
 			if (root) {
+				consoleObservableLogger.warn(`getConsolidatedConfigurationModelForResource(workspace=${workspace}): root → ${root}`);
 				consolidateConfiguration = this.getFolderConsolidatedConfiguration(root.uri) || consolidateConfiguration;
 			}
 			const memoryConfigurationForResource = this._memoryConfigurationByResource.get(resource);
@@ -1021,6 +1149,8 @@ export class Configuration {
 
 	private getWorkspaceConsolidatedConfiguration(): ConfigurationModel {
 		if (!this._workspaceConsolidatedConfiguration) {
+			consoleObservableLogger.debug('>>> Entering getWorkspaceConsolidatedConfiguration()');
+			consoleObservableLogger.debug('<<< Exiting getWorkspaceConsolidatedConfiguration()');
 			this._workspaceConsolidatedConfiguration = this._defaultConfiguration.merge(this.applicationConfiguration, this.userConfiguration, this._workspaceConfiguration, this._memoryConfiguration);
 		}
 		return this._workspaceConsolidatedConfiguration;
@@ -1028,14 +1158,19 @@ export class Configuration {
 
 	private getFolderConsolidatedConfiguration(folder: URI): ConfigurationModel {
 		let folderConsolidatedConfiguration = this._foldersConsolidatedConfigurations.get(folder);
+		consoleObservableLogger.debug(`getFolderConsolidatedConfiguration(folder=${folder}): folderConsolidatedConfiguration → ${folderConsolidatedConfiguration}`);
 		if (!folderConsolidatedConfiguration) {
+			consoleObservableLogger.debug(`>>> Entering getFolderConsolidatedConfiguration(folder=${folder})`);
 			const workspaceConsolidateConfiguration = this.getWorkspaceConsolidatedConfiguration();
 			const folderConfiguration = this._folderConfigurations.get(folder);
+			consoleObservableLogger.debug(`getFolderConsolidatedConfiguration(folder=${folder}): workspaceConsolidateConfiguration → ${workspaceConsolidateConfiguration}`);
+			consoleObservableLogger.debug(`getFolderConsolidatedConfiguration(folder=${folder}): folderConfiguration → ${folderConfiguration}`);
 			if (folderConfiguration) {
 				folderConsolidatedConfiguration = workspaceConsolidateConfiguration.merge(folderConfiguration);
 				this._foldersConsolidatedConfigurations.set(folder, folderConsolidatedConfiguration);
 			} else {
 				folderConsolidatedConfiguration = workspaceConsolidateConfiguration;
+			consoleObservableLogger.debug(`<<< Exiting getFolderConsolidatedConfiguration(folder=${folder})`);
 			}
 		}
 		return folderConsolidatedConfiguration;
@@ -1043,15 +1178,20 @@ export class Configuration {
 
 	private getFolderConfigurationModelForResource(resource: URI | null | undefined, workspace: Workspace | undefined): ConfigurationModel | undefined {
 		if (workspace && resource) {
+			consoleObservableLogger.debug(`>>> Entering getFolderConfigurationModelForResource(resource=${resource},workspace=${workspace})`);
 			const root = workspace.getFolder(resource);
 			if (root) {
+				consoleObservableLogger.warn(`getFolderConfigurationModelForResource(resource=${resource},workspace=${workspace}): root → ${root}`);
 				return this._folderConfigurations.get(root.uri);
+			consoleObservableLogger.debug(`<<< Exiting getFolderConfigurationModelForResource(resource=${resource},workspace=${workspace})`);
 			}
 		}
 		return undefined;
 	}
 
 	toData(): IConfigurationData {
+		consoleObservableLogger.debug('>>> Entering toData()');
+		consoleObservableLogger.debug('<<< Exiting toData()');
 		return {
 			defaults: {
 				contents: this._defaultConfiguration.contents,
@@ -1095,39 +1235,51 @@ export class Configuration {
 	}
 
 	allKeys(): string[] {
+		consoleObservableLogger.debug('>>> Entering allKeys()');
 		const keys: Set<string> = new Set<string>();
 		this._defaultConfiguration.keys.forEach(key => keys.add(key));
 		this.userConfiguration.keys.forEach(key => keys.add(key));
 		this._workspaceConfiguration.keys.forEach(key => keys.add(key));
 		this._folderConfigurations.forEach(folderConfiguration => folderConfiguration.keys.forEach(key => keys.add(key)));
+		consoleObservableLogger.debug('<<< Exiting allKeys()');
 		return [...keys.values()];
 	}
 
 	protected allOverrideIdentifiers(): string[] {
+		consoleObservableLogger.debug('>>> Entering allOverrideIdentifiers()');
 		const keys: Set<string> = new Set<string>();
 		this._defaultConfiguration.getAllOverrideIdentifiers().forEach(key => keys.add(key));
 		this.userConfiguration.getAllOverrideIdentifiers().forEach(key => keys.add(key));
 		this._workspaceConfiguration.getAllOverrideIdentifiers().forEach(key => keys.add(key));
 		this._folderConfigurations.forEach(folderConfiguration => folderConfiguration.getAllOverrideIdentifiers().forEach(key => keys.add(key)));
+		consoleObservableLogger.debug('<<< Exiting allOverrideIdentifiers()');
 		return [...keys.values()];
 	}
 
 	protected getAllKeysForOverrideIdentifier(overrideIdentifier: string): string[] {
+		consoleObservableLogger.debug(`>>> Entering getAllKeysForOverrideIdentifier(overrideIdentifier=${overrideIdentifier})`);
 		const keys: Set<string> = new Set<string>();
 		this._defaultConfiguration.getKeysForOverrideIdentifier(overrideIdentifier).forEach(key => keys.add(key));
 		this.userConfiguration.getKeysForOverrideIdentifier(overrideIdentifier).forEach(key => keys.add(key));
 		this._workspaceConfiguration.getKeysForOverrideIdentifier(overrideIdentifier).forEach(key => keys.add(key));
 		this._folderConfigurations.forEach(folderConfiguration => folderConfiguration.getKeysForOverrideIdentifier(overrideIdentifier).forEach(key => keys.add(key)));
+		consoleObservableLogger.debug(`<<< Exiting getAllKeysForOverrideIdentifier(overrideIdentifier=${overrideIdentifier})`);
 		return [...keys.values()];
 	}
 
 	static parse(data: IConfigurationData, logService: ILogService): Configuration {
 		const defaultConfiguration = this.parseConfigurationModel(data.defaults, logService);
+		consoleObservableLogger.debug(`parse(data=${data},logService=${logService}): defaultConfiguration → ${defaultConfiguration}`);
 		const policyConfiguration = this.parseConfigurationModel(data.policy, logService);
+		consoleObservableLogger.debug(`parse(data=${data},logService=${logService}): policyConfiguration → ${policyConfiguration}`);
 		const applicationConfiguration = this.parseConfigurationModel(data.application, logService);
+		consoleObservableLogger.debug(`parse(data=${data},logService=${logService}): applicationConfiguration → ${applicationConfiguration}`);
 		const userLocalConfiguration = this.parseConfigurationModel(data.userLocal, logService);
+		consoleObservableLogger.debug(`parse(data=${data},logService=${logService}): userLocalConfiguration → ${userLocalConfiguration}`);
 		const userRemoteConfiguration = this.parseConfigurationModel(data.userRemote, logService);
+		consoleObservableLogger.debug(`parse(data=${data},logService=${logService}): userRemoteConfiguration → ${userRemoteConfiguration}`);
 		const workspaceConfiguration = this.parseConfigurationModel(data.workspace, logService);
+		consoleObservableLogger.debug(`parse(data=${data},logService=${logService}): workspaceConfiguration → ${workspaceConfiguration}`);
 		const folders: ResourceMap<ConfigurationModel> = data.folders.reduce((result, value) => {
 			result.set(URI.revive(value[0]), this.parseConfigurationModel(value[1], logService));
 			return result;
@@ -1147,6 +1299,8 @@ export class Configuration {
 	}
 
 	private static parseConfigurationModel(model: IConfigurationModel, logService: ILogService): ConfigurationModel {
+		consoleObservableLogger.debug(`>>> Entering parseConfigurationModel(model=${model},logService=${logService})`);
+		consoleObservableLogger.debug(`<<< Exiting parseConfigurationModel(model=${model},logService=${logService})`);
 		return new ConfigurationModel(model.contents, model.keys, model.overrides, model.raw, logService);
 	}
 
@@ -1154,17 +1308,22 @@ export class Configuration {
 
 export function mergeChanges(...changes: IConfigurationChange[]): IConfigurationChange {
 	if (changes.length === 0) {
+		consoleObservableLogger.debug('>>> Entering mergeChanges()');
+		consoleObservableLogger.debug('<<< Exiting mergeChanges()');
 		return { keys: [], overrides: [] };
 	}
 	if (changes.length === 1) {
 		return changes[0];
 	}
 	const keysSet = new Set<string>();
+	consoleObservableLogger.debug(`mergeChanges(): keysSet → ${keysSet}`);
 	const overridesMap = new Map<string, Set<string>>();
+	consoleObservableLogger.debug(`mergeChanges(): overridesMap → ${overridesMap}`);
 	for (const change of changes) {
 		change.keys.forEach(key => keysSet.add(key));
 		change.overrides.forEach(([identifier, keys]) => {
 			const result = getOrSet(overridesMap, identifier, new Set<string>());
+			consoleObservableLogger.debug(`mergeChanges(): result → ${result}`);
 			keys.forEach(key => result.add(key));
 		});
 	}
@@ -1190,6 +1349,7 @@ export class ConfigurationChangeEvent implements IConfigurationChangeEvent {
 		private readonly currentWorkspace: Workspace | undefined,
 		private readonly logService: ILogService
 	) {
+		consoleObservableLogger.debug(`>>> Entering constructor(change=${change},previous=${previous},currentConfiguraiton=${currentConfiguraiton},currentWorkspace=${currentWorkspace},logService=${logService})`);
 		for (const key of change.keys) {
 			this.affectedKeys.add(key);
 		}
@@ -1202,7 +1362,9 @@ export class ConfigurationChangeEvent implements IConfigurationChangeEvent {
 		// Example: '\nfoo.bar\nabc.def\n'
 		this._affectsConfigStr = this._marker;
 		for (const key of this.affectedKeys) {
+			consoleObservableLogger.debug(`constructor(change=${change},previous=${previous},currentConfiguraiton=${currentConfiguraiton},currentWorkspace=${currentWorkspace},logService=${logService}): this._affectsConfigStr → ${this._affectsConfigStr}`);
 			this._affectsConfigStr += key + this._marker;
+			consoleObservableLogger.debug(`<<< Exiting constructor(change=${change},previous=${previous},currentConfiguraiton=${currentConfiguraiton},currentWorkspace=${currentWorkspace},logService=${logService})`);
 		}
 	}
 
@@ -1219,8 +1381,11 @@ export class ConfigurationChangeEvent implements IConfigurationChangeEvent {
 		// and check that either find it padded or before a segment character
 		const needle = this._marker + section;
 		const idx = this._affectsConfigStr.indexOf(needle);
+		consoleObservableLogger.debug(`affectsConfiguration(section=${section},overrides=${overrides}): idx → ${idx}`);
 		if (idx < 0) {
+			consoleObservableLogger.debug(`>>> Entering affectsConfiguration(section=${section},overrides=${overrides})`);
 			// NOT: (marker + section)
+			consoleObservableLogger.debug(`<<< Exiting affectsConfiguration(section=${section},overrides=${overrides})`);
 			return false;
 		}
 		const pos = idx + needle.length;
@@ -1228,6 +1393,7 @@ export class ConfigurationChangeEvent implements IConfigurationChangeEvent {
 			return false;
 		}
 		const code = this._affectsConfigStr.charCodeAt(pos);
+		consoleObservableLogger.debug(`affectsConfiguration(section=${section},overrides=${overrides}): code → ${code}`);
 		if (code !== this._markerCode1 && code !== this._markerCode2) {
 			// NOT: section + (marker | segment)
 			return false;
@@ -1235,6 +1401,7 @@ export class ConfigurationChangeEvent implements IConfigurationChangeEvent {
 		if (overrides) {
 			const value1 = this.previousConfiguration ? this.previousConfiguration.getValue(section, overrides, this.previous?.workspace) : undefined;
 			const value2 = this.currentConfiguraiton.getValue(section, overrides, this.currentWorkspace);
+			consoleObservableLogger.debug(`affectsConfiguration(section=${section},overrides=${overrides}): value1 → ${value1}`);
 			return !objects.equals(value1, value2);
 		}
 		return true;
@@ -1246,17 +1413,23 @@ function compare(from: ConfigurationModel | undefined, to: ConfigurationModel | 
 	const overrides: [string, string[]][] = [];
 
 	const fromOverrideIdentifiers = from?.getAllOverrideIdentifiers() || [];
+	consoleObservableLogger.debug(`compare(from=${from},to=${to}): fromOverrideIdentifiers → ${fromOverrideIdentifiers}`);
 	const toOverrideIdentifiers = to?.getAllOverrideIdentifiers() || [];
+	consoleObservableLogger.debug(`compare(from=${from},to=${to}): toOverrideIdentifiers → ${toOverrideIdentifiers}`);
 
 	if (to) {
+		consoleObservableLogger.debug(`>>> Entering compare(from=${from},to=${to})`);
 		const addedOverrideIdentifiers = toOverrideIdentifiers.filter(key => !fromOverrideIdentifiers.includes(key));
 		for (const identifier of addedOverrideIdentifiers) {
+			consoleObservableLogger.debug(`compare(from=${from},to=${to}): addedOverrideIdentifiers → ${addedOverrideIdentifiers}`);
 			overrides.push([identifier, to.getKeysForOverrideIdentifier(identifier)]);
+		consoleObservableLogger.debug(`<<< Exiting compare(from=${from},to=${to})`);
 		}
 	}
 
 	if (from) {
 		const removedOverrideIdentifiers = fromOverrideIdentifiers.filter(key => !toOverrideIdentifiers.includes(key));
+		consoleObservableLogger.debug(`compare(from=${from},to=${to}): removedOverrideIdentifiers → ${removedOverrideIdentifiers}`);
 		for (const identifier of removedOverrideIdentifiers) {
 			overrides.push([identifier, from.getKeysForOverrideIdentifier(identifier)]);
 		}
@@ -1266,6 +1439,7 @@ function compare(from: ConfigurationModel | undefined, to: ConfigurationModel | 
 		for (const identifier of fromOverrideIdentifiers) {
 			if (toOverrideIdentifiers.includes(identifier)) {
 				const result = compareConfigurationContents({ contents: from.getOverrideValue(undefined, identifier) || {}, keys: from.getKeysForOverrideIdentifier(identifier) }, { contents: to.getOverrideValue(undefined, identifier) || {}, keys: to.getKeysForOverrideIdentifier(identifier) });
+				consoleObservableLogger.debug(`compare(from=${from},to=${to}): result → ${result}`);
 				overrides.push([identifier, [...result.added, ...result.removed, ...result.updated]]);
 			}
 		}
@@ -1275,6 +1449,7 @@ function compare(from: ConfigurationModel | undefined, to: ConfigurationModel | 
 }
 
 function compareConfigurationContents(to: { keys: string[]; contents: IStringDictionary<unknown> } | undefined, from: { keys: string[]; contents: IStringDictionary<unknown> } | undefined) {
+	consoleObservableLogger.debug(`>>> Entering compareConfigurationContents(to=${to},from=${from})`);
 	const added = to
 		? from ? to.keys.filter(key => from.keys.indexOf(key) === -1) : [...to.keys]
 		: [];
@@ -1287,6 +1462,7 @@ function compareConfigurationContents(to: { keys: string[]; contents: IStringDic
 		for (const key of from.keys) {
 			if (to.keys.indexOf(key) !== -1) {
 				const value1 = getConfigurationValue(from.contents, key);
+				consoleObservableLogger.debug(`compareConfigurationContents(to=${to},from=${from}): value1 → ${value1}`);
 				const value2 = getConfigurationValue(to.contents, key);
 				if (!objects.equals(value1, value2)) {
 					updated.push(key);

@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -24,12 +25,16 @@ export class FindMatchDecorationModel extends Disposable {
 	}
 
 	public get currentMatchDecorations() {
+		consoleObservableLogger.debug('>>> Entering currentMatchDecorations()');
+		consoleObservableLogger.debug('<<< Exiting currentMatchDecorations()');
 		return this._currentMatchDecorations;
 	}
 
 	private clearDecorations() {
+		consoleObservableLogger.debug('>>> Entering clearDecorations()');
 		this.clearCurrentFindMatchDecoration();
 		this.setAllFindMatchesDecorations([]);
+		consoleObservableLogger.debug('<<< Exiting clearDecorations()');
 	}
 
 
@@ -40,6 +45,7 @@ export class FindMatchDecorationModel extends Disposable {
 		// match is an editor FindMatch, we update find match decoration in the editor
 		// we will highlight the match in the webview
 		this._notebookEditor.changeModelDecorations(accessor => {
+			consoleObservableLogger.debug(`>>> Entering highlightCurrentFindMatchDecorationInCell(cell=${cell},cellRange=${cellRange})`);
 			const findMatchesOptions: ModelDecorationOptions = FindDecorations._CURRENT_FIND_MATCH_DECORATION;
 
 			const decorations: IModelDeltaDecoration[] = [
@@ -68,14 +74,17 @@ export class FindMatchDecorationModel extends Disposable {
 			}
 		}]);
 
+		consoleObservableLogger.debug(`highlightCurrentFindMatchDecorationInCell(cell=${cell},cellRange=${cellRange}): this._currentMatchDecorations → ${this._currentMatchDecorations}`);
 		return null;
 	}
 
 	public async highlightCurrentFindMatchDecorationInWebview(cell: ICellViewModel, index: number): Promise<number | null> {
+	consoleObservableLogger.debug(`>>> Entering highlightCurrentFindMatchDecorationInWebview(cell=${cell},index=${index})`);
 
 		this.clearCurrentFindMatchDecoration();
 
 		const offset = await this._notebookEditor.findHighlightCurrent(index, this.ownerID);
+		consoleObservableLogger.debug(`highlightCurrentFindMatchDecorationInWebview(cell=${cell},index=${index}): offset → ${offset}`);
 		this._currentMatchDecorations = { kind: 'output', index: index };
 
 		this._currentMatchCellDecorations = this._notebookEditor.deltaCellDecorations(this._currentMatchCellDecorations, [{
@@ -90,23 +99,28 @@ export class FindMatchDecorationModel extends Disposable {
 			}
 		} satisfies INotebookDeltaDecoration]);
 
+		consoleObservableLogger.debug(`highlightCurrentFindMatchDecorationInWebview(cell=${cell},index=${index}): this._currentMatchDecorations → ${this._currentMatchDecorations}`);
 		return offset;
 	}
 
 	public clearCurrentFindMatchDecoration() {
+		consoleObservableLogger.debug('>>> Entering clearCurrentFindMatchDecoration()');
 		if (this._currentMatchDecorations?.kind === 'input') {
 			this._notebookEditor.changeModelDecorations(accessor => {
 				accessor.deltaDecorations(this._currentMatchDecorations?.kind === 'input' ? this._currentMatchDecorations.decorations : [], []);
 				this._currentMatchDecorations = null;
 			});
 		} else if (this._currentMatchDecorations?.kind === 'output') {
+			consoleObservableLogger.debug(`clearCurrentFindMatchDecoration(): this._currentMatchDecorations → ${this._currentMatchDecorations}`);
 			this._notebookEditor.findUnHighlightCurrent(this._currentMatchDecorations.index, this.ownerID);
 		}
 
 		this._currentMatchCellDecorations = this._notebookEditor.deltaCellDecorations(this._currentMatchCellDecorations, []);
+		consoleObservableLogger.debug('<<< Exiting clearCurrentFindMatchDecoration()');
 	}
 
 	public setAllFindMatchesDecorations(cellFindMatches: CellFindMatchWithIndex[]) {
+		consoleObservableLogger.debug(`>>> Entering setAllFindMatchesDecorations(cellFindMatches=${cellFindMatches})`);
 		this._notebookEditor.changeModelDecorations((accessor) => {
 
 			const findMatchesOptions: ModelDecorationOptions = FindDecorations._FIND_MATCH_DECORATION;
@@ -141,15 +155,20 @@ export class FindMatchDecorationModel extends Disposable {
 				}
 			};
 		}));
+		consoleObservableLogger.debug(`<<< Exiting setAllFindMatchesDecorations(cellFindMatches=${cellFindMatches})`);
 	}
 
 	stopWebviewFind() {
+		consoleObservableLogger.debug('>>> Entering stopWebviewFind()');
 		this._notebookEditor.findStop(this.ownerID);
+		consoleObservableLogger.debug('<<< Exiting stopWebviewFind()');
 	}
 
 	override dispose() {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		this.clearDecorations();
 		super.dispose();
+		consoleObservableLogger.debug('<<< Exiting dispose()');
 	}
 
 }

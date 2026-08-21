@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -12,6 +13,7 @@ import { PromptsType } from '../../common/promptSyntax/promptTypes.js';
 export function truncateToFirstLine(text: string): string {
 	const newlineIndex = text.search(/[\r\n]/);
 	if (newlineIndex !== -1) {
+		consoleObservableLogger.debug(`>>> Entering truncateToFirstLine(text=${text})`);
 		return text.substring(0, newlineIndex);
 	}
 	return text;
@@ -22,6 +24,8 @@ export function truncateToFirstLine(text: string): string {
  */
 export function getCustomizationSecondaryText(description: string | undefined, filename: string, promptType: PromptsType): string {
 	if (!description) {
+		consoleObservableLogger.debug(`>>> Entering getCustomizationSecondaryText(description=${description},filename=${filename},promptType=${promptType})`);
+	consoleObservableLogger.debug(`<<< Exiting getCustomizationSecondaryText(description=${description},filename=${filename},promptType=${promptType})`);
 		return filename;
 	}
 
@@ -41,6 +45,7 @@ export function getCustomizationSecondaryText(description: string | undefined, f
  */
 export function extractExtensionIdFromPath(uriPath: string): string | undefined {
 	const segments = uriPath.split('/');
+	consoleObservableLogger.debug(`extractExtensionIdFromPath(uriPath=${uriPath}): segments → ${segments}`);
 
 	// `~/<userdata>/User/globalStorage/<extensionId>/...`
 	// Require at least one segment after `<extensionId>` so we only match
@@ -51,6 +56,7 @@ export function extractExtensionIdFromPath(uriPath: string): string | undefined 
 		&& segments[globalStorageIdx - 1] === 'User'
 		&& globalStorageIdx + 2 < segments.length
 	) {
+		consoleObservableLogger.debug(`>>> Entering extractExtensionIdFromPath(uriPath=${uriPath})`);
 		const candidate = segments[globalStorageIdx + 1];
 		// Extension IDs are `<publisher>.<name>` (alphanumeric/hyphen each side).
 		if (/^[a-z0-9][a-z0-9-]*\.[a-z0-9][a-z0-9-]*$/i.test(candidate)) {
@@ -60,6 +66,7 @@ export function extractExtensionIdFromPath(uriPath: string): string | undefined 
 
 	// `~/.vscode/extensions/<extensionId>-<version>/...`
 	const extensionsIdx = segments.lastIndexOf('extensions');
+	consoleObservableLogger.debug(`extractExtensionIdFromPath(uriPath=${uriPath}): extensionsIdx → ${extensionsIdx}`);
 	if (extensionsIdx < 0 || extensionsIdx + 1 >= segments.length) {
 		return undefined;
 	}
@@ -67,5 +74,6 @@ export function extractExtensionIdFromPath(uriPath: string): string | undefined 
 	// Strip version suffix: the version starts with digits after the last hyphen
 	// e.g. "github.copilot-chat-0.43.2026040602" → "github.copilot-chat"
 	const versionMatch = folderName.match(/^(.+)-\d+\./);
+	consoleObservableLogger.debug(`extractExtensionIdFromPath(uriPath=${uriPath}): versionMatch → ${versionMatch}`);
 	return versionMatch ? versionMatch[1] : undefined;
 }

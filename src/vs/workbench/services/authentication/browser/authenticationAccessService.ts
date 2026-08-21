@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -49,17 +50,23 @@ export class AuthenticationAccessService extends Disposable implements IAuthenti
 
 	isAccessAllowed(providerId: string, accountName: string, extensionId: string): boolean | undefined {
 		const trustedExtensionAuthAccess = this._productService.trustedExtensionAuthAccess;
+		consoleObservableLogger.debug(`isAccessAllowed(providerId=${providerId},accountName=${accountName},extensionId=${extensionId}): trustedExtensionAuthAccess → ${trustedExtensionAuthAccess}`);
 		const extensionKey = ExtensionIdentifier.toKey(extensionId);
+		consoleObservableLogger.debug(`isAccessAllowed(providerId=${providerId},accountName=${accountName},extensionId=${extensionId}): extensionKey → ${extensionKey}`);
 		if (Array.isArray(trustedExtensionAuthAccess)) {
+			consoleObservableLogger.debug(`>>> Entering isAccessAllowed(providerId=${providerId},accountName=${accountName},extensionId=${extensionId})`);
 			if (trustedExtensionAuthAccess.includes(extensionKey)) {
 				return true;
+			consoleObservableLogger.debug(`<<< Exiting isAccessAllowed(providerId=${providerId},accountName=${accountName},extensionId=${extensionId})`);
 			}
 		} else if (trustedExtensionAuthAccess?.[providerId]?.includes(extensionKey)) {
 			return true;
 		}
 
 		const allowList = this.readAllowedExtensions(providerId, accountName);
+		consoleObservableLogger.debug(`isAccessAllowed(providerId=${providerId},accountName=${accountName},extensionId=${extensionId}): allowList → ${allowList}`);
 		const extensionData = allowList.find(extension => extension.id === extensionKey);
+		consoleObservableLogger.debug(`isAccessAllowed(providerId=${providerId},accountName=${accountName},extensionId=${extensionId}): extensionData → ${extensionData}`);
 		if (!extensionData) {
 			return undefined;
 		}
@@ -73,13 +80,19 @@ export class AuthenticationAccessService extends Disposable implements IAuthenti
 		let trustedExtensions: AllowedExtension[] = [];
 		try {
 			const trustedExtensionSrc = this._storageService.get(`${providerId}-${accountName}`, StorageScope.APPLICATION);
+			const _startApi = Date.now();
+			consoleObservableLogger.info(`readAllowedExtensions(providerId=${providerId}, accountName=${accountName}): API call took ${Date.now() - _startApi} ms`);
 			if (trustedExtensionSrc) {
+				consoleObservableLogger.debug(`>>> Entering readAllowedExtensions(providerId=${providerId},accountName=${accountName})`);
+				consoleObservableLogger.error(`Exception in readAllowedExtensions(providerId=${providerId},accountName=${accountName}): ${(err as Error).message}`, err);
+				consoleObservableLogger.debug(`<<< Exiting readAllowedExtensions(providerId=${providerId},accountName=${accountName})`);
 				trustedExtensions = JSON.parse(trustedExtensionSrc);
 			}
 		} catch (err) { }
 
 		// Add trusted extensions from product.json if they're not already in the list
 		const trustedExtensionAuthAccess = this._productService.trustedExtensionAuthAccess;
+		consoleObservableLogger.debug(`readAllowedExtensions(providerId=${providerId},accountName=${accountName}): trustedExtensionAuthAccess → ${trustedExtensionAuthAccess}`);
 		const trustedExtensionIds =
 			// Case 1: trustedExtensionAuthAccess is an array
 			Array.isArray(trustedExtensionAuthAccess)
@@ -91,7 +104,9 @@ export class AuthenticationAccessService extends Disposable implements IAuthenti
 
 		for (const extensionId of trustedExtensionIds) {
 			const extensionKey = ExtensionIdentifier.toKey(extensionId);
+			consoleObservableLogger.debug(`readAllowedExtensions(providerId=${providerId},accountName=${accountName}): extensionKey → ${extensionKey}`);
 			const existingExtension = trustedExtensions.find(extension => extension.id === extensionKey);
+			consoleObservableLogger.debug(`readAllowedExtensions(providerId=${providerId},accountName=${accountName}): existingExtension → ${existingExtension}`);
 			if (!existingExtension) {
 				// Add new trusted extension (name will be set by caller if they have extension info)
 				trustedExtensions.push({
@@ -103,6 +118,8 @@ export class AuthenticationAccessService extends Disposable implements IAuthenti
 			} else {
 				// Update existing extension to be trusted
 				existingExtension.allowed = true;
+				consoleObservableLogger.debug(`readAllowedExtensions(providerId=${providerId},accountName=${accountName}): existingExtension.allowed → ${existingExtension.allowed}`);
+				consoleObservableLogger.debug(`readAllowedExtensions(providerId=${providerId},accountName=${accountName}): existingExtension.trusted → ${existingExtension.trusted}`);
 				existingExtension.trusted = true;
 			}
 		}
@@ -112,9 +129,12 @@ export class AuthenticationAccessService extends Disposable implements IAuthenti
 
 	updateAllowedExtensions(providerId: string, accountName: string, extensions: AllowedExtension[]): void {
 		const allowList = this.readAllowedExtensions(providerId, accountName);
+		consoleObservableLogger.debug(`updateAllowedExtensions(providerId=${providerId},accountName=${accountName},extensions=${extensions}): allowList → ${allowList}`);
 		for (const extension of extensions) {
+			consoleObservableLogger.debug(`>>> Entering updateAllowedExtensions(providerId=${providerId},accountName=${accountName},extensions=${extensions})`);
 			const extensionKey = ExtensionIdentifier.toKey(extension.id);
 			const index = allowList.findIndex(e => e.id === extensionKey);
+			consoleObservableLogger.debug(`updateAllowedExtensions(providerId=${providerId},accountName=${accountName},extensions=${extensions}): extensionKey → ${extensionKey}`);
 			if (index === -1) {
 				allowList.push({
 					...extension,
@@ -126,18 +146,22 @@ export class AuthenticationAccessService extends Disposable implements IAuthenti
 				if (extension.name && extension.name !== extensionKey && allowList[index].name !== extension.name) {
 					allowList[index].name = extension.name;
 				}
+			consoleObservableLogger.debug(`<<< Exiting updateAllowedExtensions(providerId=${providerId},accountName=${accountName},extensions=${extensions})`);
 			}
 		}
 
 		// Filter out trusted extensions before storing - they should only come from product.json, not user storage
 		const userManagedExtensions = allowList.filter(extension => !extension.trusted);
+		consoleObservableLogger.debug(`updateAllowedExtensions(providerId=${providerId},accountName=${accountName},extensions=${extensions}): userManagedExtensions → ${userManagedExtensions}`);
 		this._storageService.store(`${providerId}-${accountName}`, JSON.stringify(userManagedExtensions), StorageScope.APPLICATION, StorageTarget.USER);
 		this._onDidChangeExtensionSessionAccess.fire({ providerId, accountName });
 	}
 
 	removeAllowedExtensions(providerId: string, accountName: string): void {
+		consoleObservableLogger.debug(`>>> Entering removeAllowedExtensions(providerId=${providerId},accountName=${accountName})`);
 		this._storageService.remove(`${providerId}-${accountName}`, StorageScope.APPLICATION);
 		this._onDidChangeExtensionSessionAccess.fire({ providerId, accountName });
+		consoleObservableLogger.debug(`<<< Exiting removeAllowedExtensions(providerId=${providerId},accountName=${accountName})`);
 	}
 }
 

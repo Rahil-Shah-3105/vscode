@@ -15,6 +15,7 @@ import { RenderingContext, RestrictedRenderingContext } from '../../view/renderi
 import { ViewContext } from '../../../common/viewModel/viewContext.js';
 import { EditorTheme } from '../../../common/editorTheme.js';
 import * as viewEvents from '../../../common/viewEvents.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { EditorOption } from '../../../common/config/editorOptions.js';
 import { OverviewRulerDecorationsGroup } from '../../../common/viewModel.js';
 import { equals } from '../../../../base/common/arrays.js';
@@ -47,6 +48,7 @@ class Settings {
 	public readonly w: number[];
 
 	constructor(config: IEditorConfiguration, theme: EditorTheme) {
+		consoleObservableLogger.debug(`>>> Entering constructor(config=${config},theme=${theme})`);
 		const options = config.options;
 		this.lineHeight = options.get(EditorOption.lineHeight);
 		this.pixelRatio = options.get(EditorOption.pixelRatio);
@@ -55,22 +57,29 @@ class Settings {
 		this.renderBorder = options.get(EditorOption.overviewRulerBorder);
 		const borderColor = theme.getColor(editorOverviewRulerBorder);
 		this.borderColor = borderColor ? borderColor.toString() : null;
+		consoleObservableLogger.debug(`constructor(config=${config},theme=${theme}): borderColor → ${borderColor}`);
 
 		this.hideCursor = options.get(EditorOption.hideCursorInOverviewRuler);
 		const cursorColorSingle = theme.getColor(editorCursorForeground);
 		this.cursorColorSingle = cursorColorSingle ? cursorColorSingle.transparent(0.7).toString() : null;
+		consoleObservableLogger.debug(`constructor(config=${config},theme=${theme}): cursorColorSingle → ${cursorColorSingle}`);
 		const cursorColorPrimary = theme.getColor(editorMultiCursorPrimaryForeground);
+		consoleObservableLogger.debug(`constructor(config=${config},theme=${theme}): cursorColorPrimary → ${cursorColorPrimary}`);
 		this.cursorColorPrimary = cursorColorPrimary ? cursorColorPrimary.transparent(0.7).toString() : null;
 		const cursorColorSecondary = theme.getColor(editorMultiCursorSecondaryForeground);
+		consoleObservableLogger.debug(`constructor(config=${config},theme=${theme}): cursorColorSecondary → ${cursorColorSecondary}`);
 		this.cursorColorSecondary = cursorColorSecondary ? cursorColorSecondary.transparent(0.7).toString() : null;
 
 		this.themeType = theme.type;
 
 		const minimapOpts = options.get(EditorOption.minimap);
+		consoleObservableLogger.debug(`constructor(config=${config},theme=${theme}): minimapOpts → ${minimapOpts}`);
 		const minimapEnabled = minimapOpts.enabled;
 		const minimapSide = minimapOpts.side;
 		const themeColor = theme.getColor(editorOverviewRulerBackground);
+		consoleObservableLogger.debug(`constructor(config=${config},theme=${theme}): themeColor → ${themeColor}`);
 		const defaultBackground = TokenizationRegistry.getDefaultBackground();
+		consoleObservableLogger.debug(`constructor(config=${config},theme=${theme}): defaultBackground → ${defaultBackground}`);
 
 		if (themeColor) {
 			this.backgroundColor = themeColor;
@@ -81,29 +90,38 @@ class Settings {
 		}
 
 		const layoutInfo = options.get(EditorOption.layoutInfo);
+		consoleObservableLogger.debug(`constructor(config=${config},theme=${theme}): layoutInfo → ${layoutInfo}`);
 		const position = layoutInfo.overviewRuler;
 		this.top = position.top;
 		this.right = position.right;
+		consoleObservableLogger.debug(`constructor(config=${config},theme=${theme}): this.top → ${this.top}`);
 		this.domWidth = position.width;
 		this.domHeight = position.height;
+		consoleObservableLogger.debug(`constructor(config=${config},theme=${theme}): this.right → ${this.right}`);
 		if (this.overviewRulerLanes === 0) {
 			// overview ruler is off
 			this.canvasWidth = 0;
+			consoleObservableLogger.debug(`constructor(config=${config},theme=${theme}): this.domWidth → ${this.domWidth}`);
 			this.canvasHeight = 0;
 		} else {
 			this.canvasWidth = (this.domWidth * this.pixelRatio) | 0;
+			consoleObservableLogger.debug(`constructor(config=${config},theme=${theme}): this.domHeight → ${this.domHeight}`);
 			this.canvasHeight = (this.domHeight * this.pixelRatio) | 0;
 		}
 
 		const [x, w] = this._initLanes(1, this.canvasWidth, this.overviewRulerLanes);
+		consoleObservableLogger.debug(`constructor(config=${config},theme=${theme}): this.canvasWidth → ${this.canvasWidth}`);
 		this.x = x;
 		this.w = w;
+		consoleObservableLogger.debug(`constructor(config=${config},theme=${theme}): this.w → ${this.w}`);
+		consoleObservableLogger.debug(`<<< Exiting constructor(context=${context})`);
 	}
 
 	private _initLanes(canvasLeftOffset: number, canvasWidth: number, laneCount: number): [number[], number[]] {
 		const remainingWidth = canvasWidth - canvasLeftOffset;
 
 		if (laneCount >= 3) {
+			consoleObservableLogger.debug(`>>> Entering _initLanes(canvasLeftOffset=${canvasLeftOffset},canvasWidth=${canvasWidth},laneCount=${laneCount})`);
 			const leftWidth = Math.floor(remainingWidth / 3);
 			const rightWidth = Math.floor(remainingWidth / 3);
 			const centerWidth = remainingWidth - leftWidth - rightWidth;
@@ -134,6 +152,7 @@ class Settings {
 			];
 		} else if (laneCount === 2) {
 			const leftWidth = Math.floor(remainingWidth / 2);
+			consoleObservableLogger.debug(`_initLanes(canvasLeftOffset=${canvasLeftOffset},canvasWidth=${canvasWidth},laneCount=${laneCount}): leftWidth → ${leftWidth}`);
 			const rightWidth = remainingWidth - leftWidth;
 			const leftOffset = canvasLeftOffset;
 			const rightOffset = leftOffset + leftWidth;
@@ -188,6 +207,8 @@ class Settings {
 	}
 
 	public equals(other: Settings): boolean {
+		consoleObservableLogger.debug(`>>> Entering equals(other=${other})`);
+		consoleObservableLogger.debug(`<<< Exiting equals(other=${other})`);
 		return (
 			this.lineHeight === other.lineHeight
 			&& this.pixelRatio === other.pixelRatio
@@ -246,6 +267,7 @@ export class DecorationsOverviewRuler extends ViewPart {
 
 	constructor(context: ViewContext) {
 		super(context);
+		consoleObservableLogger.debug(`>>> Entering constructor(context=${context})`);
 
 		this._domNode = createFastDomNode(document.createElement('canvas'));
 		this._domNode.setClassName('decorationsOverviewRuler');
@@ -266,19 +288,25 @@ export class DecorationsOverviewRuler extends ViewPart {
 	}
 
 	public override dispose(): void {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		super.dispose();
 		this._tokensColorTrackerListener.dispose();
+		consoleObservableLogger.debug('<<< Exiting dispose()');
 	}
 
 	private _updateSettings(renderNow: boolean): boolean {
 		const newSettings = new Settings(this._context.configuration, this._context.theme);
+		consoleObservableLogger.debug(`_updateSettings(renderNow=${renderNow}): newSettings → ${newSettings}`);
 		if (this._settings && this._settings.equals(newSettings)) {
+			consoleObservableLogger.debug(`>>> Entering _updateSettings(renderNow=${renderNow})`);
 			// nothing to do
+			consoleObservableLogger.debug(`<<< Exiting _updateSettings(renderNow=${renderNow})`);
 			return false;
 		}
 
 		this._settings = newSettings;
 
+		consoleObservableLogger.debug(`_updateSettings(renderNow=${renderNow}): this._settings → ${this._settings}`);
 		this._domNode.setTop(this._settings.top);
 		this._domNode.setRight(this._settings.right);
 		this._domNode.setWidth(this._settings.domWidth);
@@ -296,25 +324,35 @@ export class DecorationsOverviewRuler extends ViewPart {
 	// ---- begin view event handlers
 
 	private _markRenderingIsNeeded(): true {
+		consoleObservableLogger.debug('>>> Entering _markRenderingIsNeeded()');
 		this._actualShouldRender = ShouldRenderValue.Needed;
+		consoleObservableLogger.debug(`_markRenderingIsNeeded(): this._actualShouldRender → ${this._actualShouldRender}`);
 		return true;
 	}
 
 	private _markRenderingIsMaybeNeeded(): true {
+		consoleObservableLogger.debug('>>> Entering _markRenderingIsMaybeNeeded()');
 		this._actualShouldRender = ShouldRenderValue.Maybe;
+		consoleObservableLogger.debug(`_markRenderingIsMaybeNeeded(): this._actualShouldRender → ${this._actualShouldRender}`);
 		return true;
 	}
 
 	public override onConfigurationChanged(e: viewEvents.ViewConfigurationChangedEvent): boolean {
+		consoleObservableLogger.debug(`>>> Entering onConfigurationChanged(e=${e})`);
+		consoleObservableLogger.debug(`<<< Exiting onConfigurationChanged(e=${e})`);
 		return this._updateSettings(false) ? this._markRenderingIsNeeded() : false;
 	}
 	public override onCursorStateChanged(e: viewEvents.ViewCursorStateChangedEvent): boolean {
 		this._cursorPositions = [];
 		for (let i = 0, len = e.selections.length; i < len; i++) {
+			consoleObservableLogger.debug(`>>> Entering onCursorStateChanged(e=${e})`);
 			let color = this._settings.cursorColorSingle;
 			if (len > 1) {
+				consoleObservableLogger.debug(`onCursorStateChanged(e=${e}): color → ${color}`);
+				consoleObservableLogger.debug(`onCursorStateChanged(e=${e}): this._cursorPositions → ${this._cursorPositions}`);
 				color = i === 0 ? this._settings.cursorColorPrimary : this._settings.cursorColorSecondary;
 			}
+			consoleObservableLogger.debug(`<<< Exiting onCursorStateChanged(e=${e})`);
 			this._cursorPositions.push({ position: e.selections[i].getPosition(), color });
 		}
 		this._cursorPositions.sort((a, b) => Position.compare(a.position, b.position));
@@ -322,54 +360,74 @@ export class DecorationsOverviewRuler extends ViewPart {
 	}
 	public override onDecorationsChanged(e: viewEvents.ViewDecorationsChangedEvent): boolean {
 		if (e.affectsOverviewRuler) {
+			consoleObservableLogger.debug(`>>> Entering onDecorationsChanged(e=${e})`);
+		consoleObservableLogger.debug(`<<< Exiting onDecorationsChanged(e=${e})`);
 			return this._markRenderingIsMaybeNeeded();
 		}
 		return false;
 	}
 	public override onFlushed(e: viewEvents.ViewFlushedEvent): boolean {
+		consoleObservableLogger.debug(`>>> Entering onFlushed(e=${e})`);
+		consoleObservableLogger.debug(`<<< Exiting onFlushed(e=${e})`);
 		return this._markRenderingIsNeeded();
 	}
 	public override onScrollChanged(e: viewEvents.ViewScrollChangedEvent): boolean {
+		consoleObservableLogger.debug(`>>> Entering onScrollChanged(e=${e})`);
+		consoleObservableLogger.debug(`<<< Exiting onScrollChanged(e=${e})`);
 		return e.scrollHeightChanged ? this._markRenderingIsNeeded() : false;
 	}
 	public override onZonesChanged(e: viewEvents.ViewZonesChangedEvent): boolean {
+		consoleObservableLogger.debug(`>>> Entering onZonesChanged(e=${e})`);
+		consoleObservableLogger.debug(`<<< Exiting onZonesChanged(e=${e})`);
 		return this._markRenderingIsNeeded();
 	}
 	public override onThemeChanged(e: viewEvents.ViewThemeChangedEvent): boolean {
+		consoleObservableLogger.debug(`>>> Entering onThemeChanged(e=${e})`);
+		consoleObservableLogger.debug(`<<< Exiting onThemeChanged(e=${e})`);
 		return this._updateSettings(false) ? this._markRenderingIsNeeded() : false;
 	}
 
 	// ---- end view event handlers
 
 	public getDomNode(): HTMLElement {
+		consoleObservableLogger.debug('>>> Entering getDomNode()');
+		consoleObservableLogger.debug('<<< Exiting getDomNode()');
 		return this._domNode.domNode;
 	}
 
 	public prepareRender(ctx: RenderingContext): void {
+		consoleObservableLogger.debug(`>>> Entering prepareRender(ctx=${ctx})`);
 		// Nothing to read
+		consoleObservableLogger.debug(`<<< Exiting prepareRender(ctx=${ctx})`);
 	}
 
 	public render(editorCtx: RestrictedRenderingContext): void {
+		consoleObservableLogger.debug(`>>> Entering render(editorCtx=${editorCtx})`);
 		this._render();
 		this._actualShouldRender = ShouldRenderValue.NotNeeded;
+		consoleObservableLogger.debug(`render(editorCtx=${editorCtx}): this._actualShouldRender → ${this._actualShouldRender}`);
 	}
 
 	private _render(): void {
 		const backgroundColor = this._settings.backgroundColor;
 		if (this._settings.overviewRulerLanes === 0) {
+			consoleObservableLogger.debug('>>> Entering _render()');
 			// overview ruler is off
 			this._domNode.setBackgroundColor(backgroundColor ? Color.Format.CSS.formatHexA(backgroundColor) : '');
 			this._domNode.setDisplay('none');
+			consoleObservableLogger.debug('<<< Exiting _render()');
 			return;
 		}
 
 		const decorations = this._context.viewModel.getAllOverviewRulerDecorations(this._context.theme);
+		consoleObservableLogger.debug(`_render(): decorations → ${decorations}`);
 		decorations.sort(OverviewRulerDecorationsGroup.compareByRenderingProps);
 
 		if (this._actualShouldRender === ShouldRenderValue.Maybe && !OverviewRulerDecorationsGroup.equalsArr(this._renderedDecorations, decorations)) {
 			this._actualShouldRender = ShouldRenderValue.Needed;
 		}
 		if (this._actualShouldRender === ShouldRenderValue.Maybe && !equals(this._renderedCursorPositions, this._cursorPositions, (a, b) => a.position.lineNumber === b.position.lineNumber && a.color === b.color)) {
+			consoleObservableLogger.debug(`_render(): this._actualShouldRender → ${this._actualShouldRender}`);
 			this._actualShouldRender = ShouldRenderValue.Needed;
 		}
 		if (this._actualShouldRender === ShouldRenderValue.Maybe) {
@@ -378,19 +436,25 @@ export class DecorationsOverviewRuler extends ViewPart {
 		}
 		this._renderedDecorations = decorations;
 		this._renderedCursorPositions = this._cursorPositions;
+		consoleObservableLogger.debug(`_render(): this._renderedDecorations → ${this._renderedDecorations}`);
 
 		this._domNode.setDisplay('block');
+		consoleObservableLogger.debug(`_render(): this._renderedCursorPositions → ${this._renderedCursorPositions}`);
 		const canvasWidth = this._settings.canvasWidth;
 		const canvasHeight = this._settings.canvasHeight;
 		const lineHeight = this._settings.lineHeight;
 		const viewLayout = this._context.viewLayout;
 		const outerHeight = this._context.viewLayout.getScrollHeight();
+		consoleObservableLogger.debug(`_render(): outerHeight → ${outerHeight}`);
 		const heightRatio = canvasHeight / outerHeight;
 
 		const minDecorationHeight = (Constants.MIN_DECORATION_HEIGHT * this._settings.pixelRatio) | 0;
+		consoleObservableLogger.debug(`_render(): minDecorationHeight → ${minDecorationHeight}`);
 		const halfMinDecorationHeight = (minDecorationHeight / 2) | 0;
+		consoleObservableLogger.debug(`_render(): halfMinDecorationHeight → ${halfMinDecorationHeight}`);
 
 		const canvasCtx = this._domNode.domNode.getContext('2d')!;
+		consoleObservableLogger.debug(`_render(): canvasCtx → ${canvasCtx}`);
 		if (backgroundColor) {
 			if (backgroundColor.isOpaque()) {
 				// We have a background color which is opaque, we can just paint the entire surface with it
@@ -418,8 +482,10 @@ export class DecorationsOverviewRuler extends ViewPart {
 			const decorationGroupData = decorationGroup.data;
 
 			canvasCtx.fillStyle = color;
+			consoleObservableLogger.debug(`_render(): canvasCtx.fillStyle → ${canvasCtx.fillStyle}`);
 
 			let prevLane = 0;
+			consoleObservableLogger.debug(`_render(): prevLane → ${prevLane}`);
 			let prevY1 = 0;
 			let prevY2 = 0;
 			for (let i = 0, len = decorationGroupData.length / 3; i < len; i++) {
@@ -462,12 +528,16 @@ export class DecorationsOverviewRuler extends ViewPart {
 		// Draw cursors
 		if (!this._settings.hideCursor) {
 			const cursorHeight = (2 * this._settings.pixelRatio) | 0;
+			consoleObservableLogger.debug(`_render(): cursorHeight → ${cursorHeight}`);
 			const halfCursorHeight = (cursorHeight / 2) | 0;
+			consoleObservableLogger.debug(`_render(): halfCursorHeight → ${halfCursorHeight}`);
 			const cursorX = this._settings.x[OverviewRulerLane.Full];
 			const cursorW = this._settings.w[OverviewRulerLane.Full];
 
 			let prevY1 = -100;
+			consoleObservableLogger.debug(`_render(): prevY1 → ${prevY1}`);
 			let prevY2 = -100;
+			consoleObservableLogger.debug(`_render(): prevY2 → ${prevY2}`);
 			let prevColor: string | null = null;
 			for (let i = 0, len = this._cursorPositions.length; i < len; i++) {
 				const color = this._cursorPositions[i].color;
@@ -477,6 +547,7 @@ export class DecorationsOverviewRuler extends ViewPart {
 				const cursor = this._cursorPositions[i].position;
 
 				let yCenter = (viewLayout.getVerticalOffsetForLineNumber(cursor.lineNumber) * heightRatio) | 0;
+				consoleObservableLogger.debug(`_render(): yCenter → ${yCenter}`);
 				if (yCenter < halfCursorHeight) {
 					yCenter = halfCursorHeight;
 				} else if (yCenter + halfCursorHeight > canvasHeight) {
@@ -509,6 +580,8 @@ export class DecorationsOverviewRuler extends ViewPart {
 		if (this._settings.renderBorder && this._settings.borderColor && this._settings.overviewRulerLanes > 0) {
 			canvasCtx.beginPath();
 			canvasCtx.lineWidth = 1;
+			consoleObservableLogger.debug(`_render(): canvasCtx.lineWidth → ${canvasCtx.lineWidth}`);
+			consoleObservableLogger.debug(`_render(): canvasCtx.strokeStyle → ${canvasCtx.strokeStyle}`);
 			canvasCtx.strokeStyle = this._settings.borderColor;
 			canvasCtx.moveTo(0, 0);
 			canvasCtx.lineTo(0, canvasHeight);

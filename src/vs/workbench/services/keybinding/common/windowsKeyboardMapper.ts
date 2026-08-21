@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -17,7 +18,9 @@ import { IWindowsKeyboardMapping } from '../../../../platform/keyboardLayout/com
 const LOG = false;
 function log(str: string): void {
 	if (LOG) {
+		consoleObservableLogger.debug(`>>> Entering log(str=${str})`);
 		console.info(str);
+		consoleObservableLogger.debug(`<<< Exiting log(str=${str})`);
 	}
 }
 
@@ -37,11 +40,15 @@ export class WindowsNativeResolvedKeybinding extends BaseResolvedKeybinding<KeyC
 
 	constructor(mapper: WindowsKeyboardMapper, chords: KeyCodeChord[]) {
 		super(OperatingSystem.Windows, chords);
+		consoleObservableLogger.debug(`>>> Entering constructor(mapper=${mapper},chords=${chords})`);
 		this._mapper = mapper;
+		consoleObservableLogger.debug(`constructor(mapper=${mapper},chords=${chords}): this._mapper → ${this._mapper}`);
 	}
 
 	protected _getLabel(chord: KeyCodeChord): string | null {
 		if (chord.isDuplicateModifierCase()) {
+			consoleObservableLogger.debug(`>>> Entering _getLabel(chord=${chord})`);
+		consoleObservableLogger.debug(`<<< Exiting _getLabel(chord=${chord})`);
 			return '';
 		}
 		return this._mapper.getUILabelForKeyCode(chord.keyCode);
@@ -49,28 +56,38 @@ export class WindowsNativeResolvedKeybinding extends BaseResolvedKeybinding<KeyC
 
 	private _getUSLabelForKeybinding(chord: KeyCodeChord): string | null {
 		if (chord.isDuplicateModifierCase()) {
+			consoleObservableLogger.debug(`>>> Entering _getUSLabelForKeybinding(chord=${chord})`);
+		consoleObservableLogger.debug(`<<< Exiting _getUSLabelForKeybinding(chord=${chord})`);
 			return '';
 		}
 		return KeyCodeUtils.toString(chord.keyCode);
 	}
 
 	public getUSLabel(): string | null {
+		consoleObservableLogger.debug('>>> Entering getUSLabel()');
+		consoleObservableLogger.debug('<<< Exiting getUSLabel()');
 		return UILabelProvider.toLabel(this._os, this._chords, (keybinding) => this._getUSLabelForKeybinding(keybinding));
 	}
 
 	protected _getAriaLabel(chord: KeyCodeChord): string | null {
 		if (chord.isDuplicateModifierCase()) {
+			consoleObservableLogger.debug(`>>> Entering _getAriaLabel(chord=${chord})`);
+		consoleObservableLogger.debug(`<<< Exiting _getAriaLabel(chord=${chord})`);
 			return '';
 		}
 		return this._mapper.getAriaLabelForKeyCode(chord.keyCode);
 	}
 
 	protected _getElectronAccelerator(chord: KeyCodeChord): string | null {
+		consoleObservableLogger.debug(`>>> Entering _getElectronAccelerator(chord=${chord})`);
+		consoleObservableLogger.debug(`<<< Exiting _getElectronAccelerator(chord=${chord})`);
 		return this._mapper.getElectronAcceleratorForKeyBinding(chord);
 	}
 
 	protected _getUserSettingsLabel(chord: KeyCodeChord): string | null {
 		if (chord.isDuplicateModifierCase()) {
+			consoleObservableLogger.debug(`>>> Entering _getUserSettingsLabel(chord=${chord})`);
+			consoleObservableLogger.debug(`<<< Exiting _getUserSettingsLabel(chord=${chord})`);
 			return '';
 		}
 		const result = this._mapper.getUserSettingsLabelForKeyCode(chord.keyCode);
@@ -78,6 +95,8 @@ export class WindowsNativeResolvedKeybinding extends BaseResolvedKeybinding<KeyC
 	}
 
 	protected _isWYSIWYG(chord: KeyCodeChord): boolean {
+		consoleObservableLogger.debug(`>>> Entering _isWYSIWYG(chord=${chord})`);
+		consoleObservableLogger.debug(`<<< Exiting _isWYSIWYG(chord=${chord})`);
 		return this.__isWYSIWYG(chord.keyCode);
 	}
 
@@ -88,18 +107,24 @@ export class WindowsNativeResolvedKeybinding extends BaseResolvedKeybinding<KeyC
 			|| keyCode === KeyCode.RightArrow
 			|| keyCode === KeyCode.DownArrow
 		) {
+			consoleObservableLogger.debug(`>>> Entering __isWYSIWYG(keyCode=${keyCode})`);
+			consoleObservableLogger.debug(`<<< Exiting __isWYSIWYG(keyCode=${keyCode})`);
 			return true;
 		}
 		const ariaLabel = this._mapper.getAriaLabelForKeyCode(keyCode);
 		const userSettingsLabel = this._mapper.getUserSettingsLabelForKeyCode(keyCode);
+		consoleObservableLogger.debug(`__isWYSIWYG(keyCode=${keyCode}): ariaLabel → ${ariaLabel}`);
 		return (ariaLabel === userSettingsLabel);
 	}
 
 	protected _getChordDispatch(chord: KeyCodeChord): string | null {
 		if (chord.isModifierKey()) {
+			consoleObservableLogger.debug(`>>> Entering _getChordDispatch(chord=${chord})`);
+			consoleObservableLogger.debug(`<<< Exiting _getChordDispatch(chord=${chord})`);
 			return null;
 		}
 		let result = '';
+		consoleObservableLogger.debug(`_getChordDispatch(chord=${chord}): result → ${result}`);
 
 		if (chord.ctrlKey) {
 			result += 'ctrl+';
@@ -120,6 +145,8 @@ export class WindowsNativeResolvedKeybinding extends BaseResolvedKeybinding<KeyC
 
 	protected _getSingleModifierChordDispatch(chord: KeyCodeChord): SingleModifierChord | null {
 		if (chord.keyCode === KeyCode.Ctrl && !chord.shiftKey && !chord.altKey && !chord.metaKey) {
+			consoleObservableLogger.debug(`>>> Entering _getSingleModifierChordDispatch(chord=${chord})`);
+			consoleObservableLogger.debug(`<<< Exiting _getSingleModifierChordDispatch(chord=${chord})`);
 			return 'ctrl';
 		}
 		if (chord.keyCode === KeyCode.Shift && !chord.ctrlKey && !chord.altKey && !chord.metaKey) {
@@ -271,6 +298,7 @@ export class WindowsKeyboardMapper implements IKeyboardMapper {
 			if (!producesLetter[charCode]) {
 				this._keyCodeToLabel[keyCode] = String.fromCharCode(charCode);
 			}
+			consoleObservableLogger.debug(`<<< Exiting _registerLetterIfMissing(charCode=${charCode},keyCode=${keyCode})`);
 		};
 		_registerLetterIfMissing(CharCode.A, KeyCode.KeyA);
 		_registerLetterIfMissing(CharCode.B, KeyCode.KeyB);
@@ -309,6 +337,7 @@ export class WindowsKeyboardMapper implements IKeyboardMapper {
 				// if (existingCharCode < 32 || existingCharCode > 126) {
 				this._keyCodeToLabel[keyCode] = String.fromCharCode(charCode);
 				// }
+				consoleObservableLogger.debug(`<<< Exiting _registerLabel(keyCode=${keyCode},charCode=${charCode})`);
 			};
 			_registerLabel(KeyCode.Semicolon, CharCode.Semicolon);
 			_registerLabel(KeyCode.Equal, CharCode.Equals);
@@ -335,6 +364,7 @@ export class WindowsKeyboardMapper implements IKeyboardMapper {
 		let cnt = 0;
 		result.push(`-----------------------------------------------------------------------------------------------------------------------------------------`);
 		for (let scanCode = ScanCode.None; scanCode < ScanCode.MAX_VALUE; scanCode++) {
+			consoleObservableLogger.debug('>>> Entering dumpDebugInfo()');
 			if (IMMUTABLE_CODE_TO_KEY_CODE[scanCode] !== KeyCode.DependsOnKbLayout) {
 				if (immutableSamples.indexOf(scanCode) === -1) {
 					continue;
@@ -349,27 +379,44 @@ export class WindowsKeyboardMapper implements IKeyboardMapper {
 
 			const mapping = this._codeInfo[scanCode];
 			const strCode = ScanCodeUtils.toString(scanCode);
+			consoleObservableLogger.debug(`dumpDebugInfo(): strCode → ${strCode}`);
 
 			const mods = [0b000, 0b010, 0b101, 0b111];
 			for (const mod of mods) {
 				const ctrlKey = (mod & 0b001) ? true : false;
+				consoleObservableLogger.debug(`dumpDebugInfo(): ctrlKey → ${ctrlKey}`);
 				const shiftKey = (mod & 0b010) ? true : false;
+				consoleObservableLogger.debug(`dumpDebugInfo(): shiftKey → ${shiftKey}`);
 				const altKey = (mod & 0b100) ? true : false;
+				consoleObservableLogger.debug(`dumpDebugInfo(): altKey → ${altKey}`);
 				const scanCodeChord = new ScanCodeChord(ctrlKey, shiftKey, altKey, false, scanCode);
+				consoleObservableLogger.debug(`dumpDebugInfo(): scanCodeChord → ${scanCodeChord}`);
 				const keyCodeChord = this._resolveChord(scanCodeChord);
+				consoleObservableLogger.debug(`dumpDebugInfo(): keyCodeChord → ${keyCodeChord}`);
 				const strKeyCode = (keyCodeChord ? KeyCodeUtils.toString(keyCodeChord.keyCode) : null);
+				consoleObservableLogger.debug(`dumpDebugInfo(): strKeyCode → ${strKeyCode}`);
 				const resolvedKb = (keyCodeChord ? new WindowsNativeResolvedKeybinding(this, [keyCodeChord]) : null);
+				consoleObservableLogger.debug(`dumpDebugInfo(): resolvedKb → ${resolvedKb}`);
 
 				const outScanCode = `${ctrlKey ? 'Ctrl+' : ''}${shiftKey ? 'Shift+' : ''}${altKey ? 'Alt+' : ''}${strCode}`;
+				consoleObservableLogger.debug(`dumpDebugInfo(): outScanCode → ${outScanCode}`);
 				const ariaLabel = (resolvedKb ? resolvedKb.getAriaLabel() : null);
+				consoleObservableLogger.debug(`dumpDebugInfo(): ariaLabel → ${ariaLabel}`);
 				const outUILabel = (ariaLabel ? ariaLabel.replace(/Control\+/, 'Ctrl+') : null);
+				consoleObservableLogger.debug(`dumpDebugInfo(): outUILabel → ${outUILabel}`);
 				const outUserSettings = (resolvedKb ? resolvedKb.getUserSettingsLabel() : null);
+				consoleObservableLogger.debug(`dumpDebugInfo(): outUserSettings → ${outUserSettings}`);
 				const outKey = WindowsNativeResolvedKeybinding.getProducedChar(scanCodeChord, mapping);
+				consoleObservableLogger.debug(`dumpDebugInfo(): outKey → ${outKey}`);
 				const outKb = (strKeyCode ? `${ctrlKey ? 'Ctrl+' : ''}${shiftKey ? 'Shift+' : ''}${altKey ? 'Alt+' : ''}${strKeyCode}` : null);
+				consoleObservableLogger.debug(`dumpDebugInfo(): outKb → ${outKb}`);
 				const isWYSIWYG = (resolvedKb ? resolvedKb.isWYSIWYG() : false);
+				consoleObservableLogger.debug(`dumpDebugInfo(): isWYSIWYG → ${isWYSIWYG}`);
 				const outWYSIWYG = (isWYSIWYG ? '       ' : '   NO  ');
+				consoleObservableLogger.debug(`dumpDebugInfo(): outWYSIWYG → ${outWYSIWYG}`);
 				result.push(`| ${this._leftPad(outScanCode, 30)} | ${outKey} | ${this._leftPad(outKb, 25)} | ${this._leftPad(outUILabel, 25)} |  ${this._leftPad(outUserSettings, 25)} | ${outWYSIWYG} |`);
 			}
+			consoleObservableLogger.debug('<<< Exiting dumpDebugInfo()');
 			result.push(`-----------------------------------------------------------------------------------------------------------------------------------------`);
 		}
 
@@ -379,46 +426,66 @@ export class WindowsKeyboardMapper implements IKeyboardMapper {
 
 	private _leftPad(str: string | null, cnt: number): string {
 		if (str === null) {
+			consoleObservableLogger.debug(`>>> Entering _leftPad(str=${str},cnt=${cnt})`);
+			consoleObservableLogger.debug(`<<< Exiting _leftPad(str=${str},cnt=${cnt})`);
 			str = 'null';
 		}
 		while (str.length < cnt) {
 			str = ' ' + str;
 		}
+		consoleObservableLogger.debug(`_leftPad(str=${str},cnt=${cnt}): str → ${str}`);
 		return str;
 	}
 
 	public getUILabelForKeyCode(keyCode: KeyCode): string {
+		consoleObservableLogger.debug(`>>> Entering getUILabelForKeyCode(keyCode=${keyCode})`);
+		consoleObservableLogger.debug(`<<< Exiting getUILabelForKeyCode(keyCode=${keyCode})`);
 		return this._getLabelForKeyCode(keyCode);
 	}
 
 	public getAriaLabelForKeyCode(keyCode: KeyCode): string {
+		consoleObservableLogger.debug(`>>> Entering getAriaLabelForKeyCode(keyCode=${keyCode})`);
+		consoleObservableLogger.debug(`<<< Exiting getAriaLabelForKeyCode(keyCode=${keyCode})`);
 		return this._getLabelForKeyCode(keyCode);
 	}
 
 	public getUserSettingsLabelForKeyCode(keyCode: KeyCode): string {
 		if (this._isUSStandard) {
+			consoleObservableLogger.debug(`>>> Entering getUserSettingsLabelForKeyCode(keyCode=${keyCode})`);
+		consoleObservableLogger.debug(`<<< Exiting getUserSettingsLabelForKeyCode(keyCode=${keyCode})`);
 			return KeyCodeUtils.toUserSettingsUS(keyCode);
 		}
 		return KeyCodeUtils.toUserSettingsGeneral(keyCode);
 	}
 
 	public getElectronAcceleratorForKeyBinding(chord: KeyCodeChord): string | null {
+		consoleObservableLogger.debug(`>>> Entering getElectronAcceleratorForKeyBinding(chord=${chord})`);
+		consoleObservableLogger.debug(`<<< Exiting getElectronAcceleratorForKeyBinding(chord=${chord})`);
 		return KeyCodeUtils.toElectronAccelerator(chord.keyCode);
 	}
 
 	private _getLabelForKeyCode(keyCode: KeyCode): string {
+		consoleObservableLogger.debug(`>>> Entering _getLabelForKeyCode(keyCode=${keyCode})`);
+		consoleObservableLogger.debug(`<<< Exiting _getLabelForKeyCode(keyCode=${keyCode})`);
 		return this._keyCodeToLabel[keyCode] || KeyCodeUtils.toString(KeyCode.Unknown);
 	}
 
 	public resolveKeyboardEvent(keyboardEvent: IKeyboardEvent): WindowsNativeResolvedKeybinding {
+		consoleObservableLogger.debug(`>>> Entering resolveKeyboardEvent(keyboardEvent=${keyboardEvent})`);
 		const ctrlKey = keyboardEvent.ctrlKey || (this._mapAltGrToCtrlAlt && keyboardEvent.altGraphKey);
+		consoleObservableLogger.debug(`resolveKeyboardEvent(keyboardEvent=${keyboardEvent}): ctrlKey → ${ctrlKey}`);
 		const altKey = keyboardEvent.altKey || (this._mapAltGrToCtrlAlt && keyboardEvent.altGraphKey);
+		consoleObservableLogger.debug(`resolveKeyboardEvent(keyboardEvent=${keyboardEvent}): altKey → ${altKey}`);
 		const chord = new KeyCodeChord(ctrlKey, keyboardEvent.shiftKey, altKey, keyboardEvent.metaKey, keyboardEvent.keyCode);
+		consoleObservableLogger.debug(`resolveKeyboardEvent(keyboardEvent=${keyboardEvent}): chord → ${chord}`);
+		consoleObservableLogger.debug(`<<< Exiting resolveKeyboardEvent(keyboardEvent=${keyboardEvent})`);
 		return new WindowsNativeResolvedKeybinding(this, [chord]);
 	}
 
 	private _resolveChord(chord: Chord | null): KeyCodeChord | null {
 		if (!chord) {
+			consoleObservableLogger.debug(`>>> Entering _resolveChord(chord=${chord})`);
+			consoleObservableLogger.debug(`<<< Exiting _resolveChord(chord=${chord})`);
 			return null;
 		}
 		if (chord instanceof KeyCodeChord) {
@@ -437,6 +504,8 @@ export class WindowsKeyboardMapper implements IKeyboardMapper {
 	public resolveKeybinding(keybinding: Keybinding): ResolvedKeybinding[] {
 		const chords: KeyCodeChord[] = toEmptyArrayIfContainsNull(keybinding.chords.map(chord => this._resolveChord(chord)));
 		if (chords.length > 0) {
+			consoleObservableLogger.debug(`>>> Entering resolveKeybinding(keybinding=${keybinding})`);
+		consoleObservableLogger.debug(`<<< Exiting resolveKeybinding(keybinding=${keybinding})`);
 			return [new WindowsNativeResolvedKeybinding(this, chords)];
 		}
 		return [];

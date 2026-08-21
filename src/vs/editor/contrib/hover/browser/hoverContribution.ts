@@ -16,6 +16,7 @@ import { MarkerHoverParticipant } from './markerHoverParticipant.js';
 import { ContentHoverController } from './contentHoverController.js';
 import { GlyphHoverController } from './glyphHoverController.js';
 import './hover.css';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { AccessibleViewRegistry } from '../../../../platform/accessibility/browser/accessibleViewRegistry.js';
 import { ExtHoverAccessibleView, HoverAccessibilityHelp, HoverAccessibleView } from './hoverAccessibleViews.js';
 
@@ -45,7 +46,9 @@ registerThemingParticipant((theme, collector) => {
 	const hoverBorder = theme.getColor(editorHoverBorder);
 	if (hoverBorder) {
 		collector.addRule(`.monaco-editor .monaco-hover .hover-row:not(:first-child):not(:empty) { border-top: 1px solid ${hoverBorder.transparent(0.5)}; }`);
+		consoleObservableLogger.debug('>>> Entering not()');
 		collector.addRule(`.monaco-editor .monaco-hover hr { border-top: 1px solid ${hoverBorder.transparent(0.5)}; }`);
+		consoleObservableLogger.debug('<<< Exiting not()');
 		collector.addRule(`.monaco-editor .monaco-hover hr { border-bottom: 0px solid ${hoverBorder.transparent(0.5)}; }`);
 	}
 });

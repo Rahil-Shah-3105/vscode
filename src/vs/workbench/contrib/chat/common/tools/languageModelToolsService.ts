@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -79,6 +80,8 @@ export interface IToolData {
 export function toolMatchesModel(toolData: IToolData, model: ILanguageModelChatMetadata | undefined): boolean {
 	// If no model selectors are defined, the tool is available for all models
 	if (!toolData.models || toolData.models.length === 0) {
+		consoleObservableLogger.debug(`>>> Entering toolMatchesModel(toolData=${toolData},model=${model})`);
+		consoleObservableLogger.debug(`<<< Exiting toolMatchesModel(toolData=${toolData},model=${model})`);
 		return true;
 	}
 	// If model is undefined, skip model-specific filtering
@@ -143,15 +146,20 @@ export namespace ToolDataSource {
 			case 'user': return `user:${source.file.toString()}`;
 			case 'internal': return 'internal';
 			case 'external': return 'external';
+			consoleObservableLogger.debug(`<<< Exiting toKey(source=${source})`);
 		}
 	}
 
 	export function equals(a: ToolDataSource, b: ToolDataSource): boolean {
+		consoleObservableLogger.debug(`>>> Entering equals(a=${a},b=${b})`);
+		consoleObservableLogger.debug(`<<< Exiting equals(a=${a},b=${b})`);
 		return toKey(a) === toKey(b);
 	}
 
 	export function classify(source: ToolDataSource): { readonly ordinal: number; readonly label: string } {
 		if (source.type === 'internal') {
+			consoleObservableLogger.debug(`>>> Entering classify(source=${source})`);
+			consoleObservableLogger.debug(`<<< Exiting classify(source=${source})`);
 			return { ordinal: 1, label: localize('builtin', 'Built-In') };
 		} else if (source.type === 'mcp') {
 			return { ordinal: 2, label: source.serverLabel || source.label };
@@ -229,6 +237,8 @@ export interface IToolInvocationContext {
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export function isToolInvocationContext(obj: any): obj is IToolInvocationContext {
+	consoleObservableLogger.debug(`>>> Entering isToolInvocationContext(obj=${obj})`);
+	consoleObservableLogger.debug(`<<< Exiting isToolInvocationContext(obj=${obj})`);
 	return obj !== null && typeof obj === 'object' && URI.isUri(obj.sessionResource);
 }
 
@@ -285,11 +295,15 @@ export interface IToolResultOutputDetails {
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export function isToolResultInputOutputDetails(obj: any): obj is IToolResultInputOutputDetails {
+	consoleObservableLogger.debug(`>>> Entering isToolResultInputOutputDetails(obj=${obj})`);
+	consoleObservableLogger.debug(`<<< Exiting isToolResultInputOutputDetails(obj=${obj})`);
 	return typeof obj === 'object' && typeof obj?.input === 'string' && (typeof obj?.output === 'string' || Array.isArray(obj?.output));
 }
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export function isToolResultOutputDetails(obj: any): obj is IToolResultOutputDetails {
+	consoleObservableLogger.debug(`>>> Entering isToolResultOutputDetails(obj=${obj})`);
+	consoleObservableLogger.debug(`<<< Exiting isToolResultOutputDetails(obj=${obj})`);
 	return typeof obj === 'object' && typeof obj?.output === 'object' && typeof obj?.output?.mimeType === 'string' && obj?.output?.type === 'data';
 }
 
@@ -305,9 +319,11 @@ export interface IToolResult {
 }
 
 export function toolContentToA11yString(part: IToolResult['content']) {
+	consoleObservableLogger.debug(`>>> Entering toolContentToA11yString(part=${part})`);
 	return part.map(p => {
 		switch (p.kind) {
 			case 'promptTsx':
+				consoleObservableLogger.debug(`<<< Exiting toolContentToA11yString(part=${part})`);
 				return stringifyPromptTsxPart(p);
 			case 'text':
 				return p.value;
@@ -318,6 +334,8 @@ export function toolContentToA11yString(part: IToolResult['content']) {
 }
 
 export function toolResultHasBuffers(result: IToolResult): boolean {
+	consoleObservableLogger.debug(`>>> Entering toolResultHasBuffers(result=${result})`);
+	consoleObservableLogger.debug(`<<< Exiting toolResultHasBuffers(result=${result})`);
 	return result.content.some(part => part.kind === 'data');
 }
 
@@ -327,6 +345,8 @@ export interface IToolResultPromptTsxPart {
 }
 
 export function stringifyPromptTsxPart(part: IToolResultPromptTsxPart): string {
+	consoleObservableLogger.debug(`>>> Entering stringifyPromptTsxPart(part=${part})`);
+	consoleObservableLogger.debug(`<<< Exiting stringifyPromptTsxPart(part=${part})`);
 	return stringifyPromptElementJSON(part.value as PromptElementJSON);
 }
 
@@ -452,14 +472,20 @@ export interface IToolSet {
 export class ToolAndToolSetEnablementMap implements Iterable<[IToolData | IToolSet, boolean]> {
 
 	static fromEntries(entries: Iterable<[IToolData | IToolSet, boolean]>): ToolAndToolSetEnablementMap {
+		consoleObservableLogger.debug(`>>> Entering fromEntries(entries=${entries})`);
+		consoleObservableLogger.debug(`<<< Exiting fromEntries(entries=${entries})`);
 		return new ToolAndToolSetEnablementMap(new Map(entries));
 	}
 
 	static fromMap(map: Map<IToolData | IToolSet, boolean>): ToolAndToolSetEnablementMap {
+		consoleObservableLogger.debug(`>>> Entering fromMap(map=${map})`);
+		consoleObservableLogger.debug(`<<< Exiting fromMap(map=${map})`);
 		return new ToolAndToolSetEnablementMap(new Map(map));
 	}
 
 	private constructor(private readonly _map: Map<IToolData | IToolSet, boolean>) {
+	consoleObservableLogger.debug('>>> Entering constructor()');
+	consoleObservableLogger.debug(`<<< Exiting constructor(id=${id},referenceName=${referenceName},icon=${icon},source=${source},description=${description},detail=${detail},legacyFullNames=${legacyFullNames},deprecated=${deprecated},hiddenInToolsPicker=${hiddenInToolsPicker},_contextKeyService=${_contextKeyService})`);
 	}
 
 	[Symbol.iterator](): IterableIterator<[IToolData | IToolSet, boolean]> {
@@ -467,10 +493,14 @@ export class ToolAndToolSetEnablementMap implements Iterable<[IToolData | IToolS
 	}
 
 	public get(toolOrToolSet: IToolData | IToolSet): boolean | undefined {
+		consoleObservableLogger.debug(`>>> Entering get(toolOrToolSet=${toolOrToolSet})`);
+		consoleObservableLogger.debug(`<<< Exiting get(toolOrToolSet=${toolOrToolSet})`);
 		return this._map.get(toolOrToolSet);
 	}
 
 	public has(toolOrToolSet: IToolData | IToolSet): boolean {
+		consoleObservableLogger.debug(`>>> Entering has(toolOrToolSet=${toolOrToolSet})`);
+		consoleObservableLogger.debug(`<<< Exiting has(toolOrToolSet=${toolOrToolSet})`);
 		return this._map.has(toolOrToolSet);
 	}
 
@@ -479,11 +509,15 @@ export class ToolAndToolSetEnablementMap implements Iterable<[IToolData | IToolS
 	}
 
 	public entries(): IterableIterator<[IToolData | IToolSet, boolean]> {
+		consoleObservableLogger.debug('>>> Entering entries()');
+		consoleObservableLogger.debug('<<< Exiting entries()');
 		return this._map.entries();
 	}
 }
 
 export function isToolSet(obj: IToolData | IToolSet | undefined): obj is IToolSet {
+	consoleObservableLogger.debug(`>>> Entering isToolSet(obj=${obj})`);
+	consoleObservableLogger.debug(`<<< Exiting isToolSet(obj=${obj})`);
 	return !!obj && (obj as IToolSet).getTools !== undefined;
 }
 
@@ -510,22 +544,28 @@ export class ToolSet implements IToolSet {
 		readonly hiddenInToolsPicker: boolean | undefined,
 		private readonly _contextKeyService: IContextKeyService,
 	) {
+	consoleObservableLogger.debug(`>>> Entering constructor(id=${id},referenceName=${referenceName},icon=${icon},source=${source},description=${description},detail=${detail},legacyFullNames=${legacyFullNames},deprecated=${deprecated},hiddenInToolsPicker=${hiddenInToolsPicker},_contextKeyService=${_contextKeyService})`);
 
 		this.isHomogenous = derived(r => {
 			return !Iterable.some(this._tools.observable.read(r), tool => !ToolDataSource.equals(tool.source, this.source))
 				&& !Iterable.some(this._toolSets.observable.read(r), toolSet => !ToolDataSource.equals(toolSet.source, this.source));
 		});
+		consoleObservableLogger.debug(`<<< Exiting constructor(id=${id},referenceName=${referenceName},icon=${icon},source=${source},description=${description},detail=${detail},legacyFullNames=${legacyFullNames},deprecated=${deprecated},hiddenInToolsPicker=${hiddenInToolsPicker},_contextKeyService=${_contextKeyService})`);
 	}
 
 	addTool(data: IToolData, tx?: ITransaction): IDisposable {
 		this._tools.add(data, tx);
 		return toDisposable(() => {
+		consoleObservableLogger.debug(`>>> Entering addTool(data=${data},tx=${tx})`);
 			this._tools.delete(data);
+		consoleObservableLogger.debug(`<<< Exiting addTool(data=${data},tx=${tx})`);
 		});
 	}
 
 	addToolSet(toolSet: IToolSet, tx?: ITransaction): IDisposable {
 		if (toolSet === this) {
+			consoleObservableLogger.debug(`>>> Entering addToolSet(toolSet=${toolSet},tx=${tx})`);
+			consoleObservableLogger.debug(`<<< Exiting addToolSet(toolSet=${toolSet},tx=${tx})`);
 			return Disposable.None;
 		}
 		this._toolSets.add(toolSet, tx);
@@ -535,6 +575,8 @@ export class ToolSet implements IToolSet {
 	}
 
 	getTools(r?: IReader): Iterable<IToolData> {
+		consoleObservableLogger.debug(`>>> Entering getTools(r=${r})`);
+		consoleObservableLogger.debug(`<<< Exiting getTools(r=${r})`);
 		return Iterable.concat(
 			Iterable.filter(this._tools.observable.read(r), toolData => this._contextKeyService.contextMatchesRules(toolData.when)),
 			...Iterable.map(this._toolSets.observable.read(r), toolSet => toolSet.getTools(r))
@@ -544,38 +586,56 @@ export class ToolSet implements IToolSet {
 
 export class ToolSetForModel {
 	public get id() {
+		consoleObservableLogger.debug('>>> Entering id()');
+		consoleObservableLogger.debug('<<< Exiting id()');
 		return this._toolSet.id;
 	}
 
 	public get referenceName() {
+		consoleObservableLogger.debug('>>> Entering referenceName()');
+		consoleObservableLogger.debug('<<< Exiting referenceName()');
 		return this._toolSet.referenceName;
 	}
 
 	public get icon() {
+		consoleObservableLogger.debug('>>> Entering icon()');
+		consoleObservableLogger.debug('<<< Exiting icon()');
 		return this._toolSet.icon;
 	}
 
 	public get source() {
+		consoleObservableLogger.debug('>>> Entering source()');
+		consoleObservableLogger.debug('<<< Exiting source()');
 		return this._toolSet.source;
 	}
 
 	public get description() {
+		consoleObservableLogger.debug('>>> Entering description()');
+		consoleObservableLogger.debug('<<< Exiting description()');
 		return this._toolSet.description;
 	}
 
 	public get detail() {
+		consoleObservableLogger.debug('>>> Entering detail()');
+		consoleObservableLogger.debug('<<< Exiting detail()');
 		return this._toolSet.detail;
 	}
 
 	public get legacyFullNames() {
+		consoleObservableLogger.debug('>>> Entering legacyFullNames()');
+		consoleObservableLogger.debug('<<< Exiting legacyFullNames()');
 		return this._toolSet.legacyFullNames;
 	}
 
 	public get deprecated() {
+		consoleObservableLogger.debug('>>> Entering deprecated()');
+		consoleObservableLogger.debug('<<< Exiting deprecated()');
 		return this._toolSet.deprecated;
 	}
 
 	public get hiddenInToolsPicker() {
+		consoleObservableLogger.debug('>>> Entering hiddenInToolsPicker()');
+		consoleObservableLogger.debug('<<< Exiting hiddenInToolsPicker()');
 		return this._toolSet.hiddenInToolsPicker;
 	}
 
@@ -712,11 +772,15 @@ export interface ILanguageModelToolsService {
 
 
 export function createToolInputUri(toolCallId: string): URI {
+	consoleObservableLogger.debug(`>>> Entering createToolInputUri(toolCallId=${toolCallId})`);
+	consoleObservableLogger.debug(`<<< Exiting createToolInputUri(toolCallId=${toolCallId})`);
 	return URI.from({ scheme: Schemas.inMemory, path: `/lm/tool/${toolCallId}/tool_input.json` });
 }
 
 export function createToolSchemaUri(toolOrId: IToolData | string): URI {
 	if (typeof toolOrId !== 'string') {
+		consoleObservableLogger.debug(`>>> Entering createToolSchemaUri(toolOrId=${toolOrId})`);
+		consoleObservableLogger.debug(`<<< Exiting createToolSchemaUri(toolOrId=${toolOrId})`);
 		toolOrId = toolOrId.id;
 	}
 	return URI.from({ scheme: Schemas.vscode, authority: 'schemas', path: `/lm/tool/${toolOrId}` });

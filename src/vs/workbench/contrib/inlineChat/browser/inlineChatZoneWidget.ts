@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 import { addDisposableListener, Dimension, $, getWindow } from '../../../../base/browser/dom.js';
 import * as aria from '../../../../base/browser/ui/aria/aria.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { renderMarkdown, renderAsPlaintext } from '../../../../base/browser/markdownRenderer.js';
 import { DomScrollableElement } from '../../../../base/browser/ui/scrollbar/scrollableElement.js';
 import { ActionViewItem } from '../../../../base/browser/ui/actionbar/actionViewItems.js';
@@ -57,6 +58,7 @@ class StatusPlaceholder extends Action2 {
 				order: Number.MAX_SAFE_INTEGER
 			}
 		});
+		consoleObservableLogger.debug('<<< Exiting constructor()');
 	}
 
 	run() { }
@@ -85,11 +87,14 @@ export class InlineChatZoneWidget extends ZoneWidget {
 
 	static #findByDom(element: HTMLElement): InlineChatZoneWidget | undefined {
 		const widgetDom = element.closest('.inline-chat-widget');
+		consoleObservableLogger.debug(`findByDom(element=${element}): widgetDom → ${widgetDom}`);
 		if (widgetDom) {
+			consoleObservableLogger.debug(`>>> Entering findByDom(element=${element})`);
 			for (const instance of InlineChatZoneWidget.#instances) {
 				if (instance.domNode === widgetDom) {
 					return instance;
 				}
+			consoleObservableLogger.debug(`<<< Exiting findByDom(element=${element})`);
 			}
 		}
 		return undefined;
@@ -125,8 +130,10 @@ export class InlineChatZoneWidget extends ZoneWidget {
 		@IContextKeyService contextKeyService: IContextKeyService,
 	) {
 		super(editors.editor, InlineChatZoneWidget.#options);
+		consoleObservableLogger.debug(`>>> Entering constructor(location=${location},options=${options},editors=${editors},clearDelegate=${clearDelegate},instaService=${instaService},actionViewItemService=${actionViewItemService},logService=${logService},contextKeyService=${contextKeyService})`);
 		this.notebookEditor = editors.notebookEditor;
 
+		consoleObservableLogger.debug(`constructor(location=${location},options=${options},editors=${editors},clearDelegate=${clearDelegate},instaService=${instaService},actionViewItemService=${actionViewItemService},logService=${logService},contextKeyService=${contextKeyService}): this.notebookEditor → ${this.notebookEditor}`);
 		this.#logService = logService;
 
 		// Build termination card DOM
@@ -145,6 +152,7 @@ export class InlineChatZoneWidget extends ZoneWidget {
 
 		// Toolbar row
 		const contentRow = $('div.content-row');
+		consoleObservableLogger.debug(`constructor(location=${location},options=${options},editors=${editors},clearDelegate=${clearDelegate},instaService=${instaService},actionViewItemService=${actionViewItemService},logService=${logService},contextKeyService=${contextKeyService}): contentRow → ${contentRow}`);
 		this.#terminationToolbar = $('div.toolbar');
 		contentRow.appendChild(this.#terminationToolbar);
 		this.#terminationCard.appendChild(contentRow);
@@ -189,15 +197,19 @@ export class InlineChatZoneWidget extends ZoneWidget {
 						// because actionbar calls render() before appending the element
 						// to the DOM, so closest() would fail during render().
 						const targetWindow = getWindow(container);
+						consoleObservableLogger.debug(`render(container=${container}): targetWindow → ${targetWindow}`);
 						let handle = targetWindow.requestAnimationFrame(() => {
+							consoleObservableLogger.debug(`>>> Entering render(container=${container})`);
 							handle = 0;
 							const widget = InlineChatZoneWidget.#findByDom(container);
+							consoleObservableLogger.debug(`render(container=${container}): widget → ${widget}`);
 							if (widget) {
 								this._store.add(autorun(r => {
 									const value = widget.status.read(r) ?? '';
 									this.action.label = value;
 									this.updateLabel();
 								}));
+							consoleObservableLogger.debug(`<<< Exiting render(container=${container})`);
 							}
 						});
 						this._store.add(toDisposable(() => {
@@ -245,6 +257,7 @@ export class InlineChatZoneWidget extends ZoneWidget {
 				// only relayout when visible
 				revealFn ??= this.#createZoneAndScrollRestoreFn(this.position);
 				const height = this.#computeHeight();
+				consoleObservableLogger.debug(`constructor(location=${location},options=${options},editors=${editors},clearDelegate=${clearDelegate},instaService=${instaService},actionViewItemService=${actionViewItemService},logService=${logService},contextKeyService=${contextKeyService}): height → ${height}`);
 				this._relayout(height.linesValue);
 				revealFn?.();
 				revealFn = undefined;
@@ -255,6 +268,7 @@ export class InlineChatZoneWidget extends ZoneWidget {
 
 		this._disposables.add(autorun(r => {
 			const isBusy = this.widget.requestInProgress.read(r);
+			consoleObservableLogger.debug(`constructor(location=${location},options=${options},editors=${editors},clearDelegate=${clearDelegate},instaService=${instaService},actionViewItemService=${actionViewItemService},logService=${logService},contextKeyService=${contextKeyService}): isBusy → ${isBusy}`);
 			this.domNode.firstElementChild?.classList.toggle('busy', isBusy);
 		}));
 
@@ -267,6 +281,7 @@ export class InlineChatZoneWidget extends ZoneWidget {
 
 		// todo@jrieken listen ONLY when showing
 		const updateCursorIsAboveContextKey = () => {
+			consoleObservableLogger.debug('>>> Entering updateCursorIsAboveContextKey()');
 			if (!this.position || !this.editor.hasModel()) {
 				this.#ctxCursorPosition.reset();
 			} else if (this.position.lineNumber === this.editor.getPosition().lineNumber) {
@@ -275,19 +290,23 @@ export class InlineChatZoneWidget extends ZoneWidget {
 				this.#ctxCursorPosition.set('below');
 			} else {
 				this.#ctxCursorPosition.reset();
+				consoleObservableLogger.debug('<<< Exiting updateCursorIsAboveContextKey()');
 			}
 		};
 		this._disposables.add(this.editor.onDidChangeCursorPosition(e => updateCursorIsAboveContextKey()));
 		this._disposables.add(this.editor.onDidFocusEditorText(e => updateCursorIsAboveContextKey()));
 		updateCursorIsAboveContextKey();
+		consoleObservableLogger.debug(`<<< Exiting constructor(location=${location},options=${options},editors=${editors},clearDelegate=${clearDelegate},instaService=${instaService},actionViewItemService=${actionViewItemService},logService=${logService},contextKeyService=${contextKeyService})`);
 	}
 
 	protected override _fillContainer(container: HTMLElement): void {
+	consoleObservableLogger.debug(`>>> Entering _fillContainer(container=${container})`);
 
 		container.style.setProperty('--vscode-inlineChat-background', 'var(--vscode-editor-background)');
 
 		container.appendChild(this.widget.domNode);
 		container.appendChild(this.#terminationCard);
+		consoleObservableLogger.debug(`<<< Exiting _fillContainer(container=${container})`);
 	}
 
 	showTerminationCard(message: string | IMarkdownString, instaService: IInstantiationService): void {
@@ -297,10 +316,13 @@ export class InlineChatZoneWidget extends ZoneWidget {
 			? new MarkdownString(message, { supportThemeIcons: true })
 			: message;
 		const text = renderAsPlaintext(typeof message === 'string' ? new MarkdownString(message) : message);
+		consoleObservableLogger.debug(`showTerminationCard(message=${message},instaService=${instaService}): markdownMessage → ${markdownMessage}`);
+		consoleObservableLogger.debug(`showTerminationCard(message=${message},instaService=${instaService}): text → ${text}`);
 
 		// Markdown rendering with $(info) icon prefix in scrollable area
 		this.#terminationMarkdownMessage.replaceChildren();
 		const rendered = this.#terminationStore.add(renderMarkdown(markdownMessage));
+		consoleObservableLogger.debug(`showTerminationCard(message=${message},instaService=${instaService}): rendered → ${rendered}`);
 		this.#terminationMarkdownMessage.appendChild(rendered.element);
 		this.#terminationMarkdownScrollable.getDomNode().classList.remove('hidden');
 		this.#terminationMarkdownScrollable.scanDomNode();
@@ -310,6 +332,7 @@ export class InlineChatZoneWidget extends ZoneWidget {
 		const editor = this.editor;
 		const actionRunner = this.#terminationStore.add(new class extends ActionRunner {
 			protected override async runAction(action: IAction, context?: unknown): Promise<void> {
+				consoleObservableLogger.debug(`>>> Entering runAction(action=${action},context=${context})`);
 				editor.focus();
 				return super.runAction(action, context);
 			}
@@ -335,9 +358,13 @@ export class InlineChatZoneWidget extends ZoneWidget {
 
 		// Relayout
 		if (this.position) {
+			consoleObservableLogger.debug(`>>> Entering showTerminationCard(message=${message},instaService=${instaService})`);
 			const revealFn = this.#createZoneAndScrollRestoreFn(this.position);
 			const height = this.#computeHeight();
+			consoleObservableLogger.debug(`showTerminationCard(message=${message},instaService=${instaService}): revealFn → ${revealFn}`);
+			consoleObservableLogger.debug(`showTerminationCard(message=${message},instaService=${instaService}): height → ${height}`);
 			this._relayout(height.linesValue);
+			consoleObservableLogger.debug(`<<< Exiting showTerminationCard(message=${message},instaService=${instaService})`);
 			revealFn();
 		}
 	}
@@ -349,10 +376,14 @@ export class InlineChatZoneWidget extends ZoneWidget {
 
 		// Relayout
 		if (this.position) {
+			consoleObservableLogger.debug('>>> Entering hideTerminationCard()');
 			const revealFn = this.#createZoneAndScrollRestoreFn(this.position);
 			const height = this.#computeHeight();
+			consoleObservableLogger.debug(`hideTerminationCard(): revealFn → ${revealFn}`);
+			consoleObservableLogger.debug(`hideTerminationCard(): height → ${height}`);
 			this._relayout(height.linesValue);
 			revealFn();
+			consoleObservableLogger.debug('<<< Exiting hideTerminationCard()');
 		}
 	}
 
@@ -365,6 +396,7 @@ export class InlineChatZoneWidget extends ZoneWidget {
 		this.#updatePadding();
 
 		const info = this.editor.getLayoutInfo();
+		consoleObservableLogger.debug(`_doLayout(heightInPixel=${heightInPixel}): info → ${info}`);
 		const width = info.contentWidth - info.verticalScrollbarWidth;
 		// width = Math.min(850, width);
 
@@ -372,20 +404,25 @@ export class InlineChatZoneWidget extends ZoneWidget {
 		this.widget.layout(this.#dimension);
 
 		if (this.isShowingTerminationCard) {
+			consoleObservableLogger.debug(`>>> Entering _doLayout(heightInPixel=${heightInPixel})`);
 			// Set explicit maxHeight on the scrollable and its container so DomScrollableElement
 			// knows it needs to show a scrollbar (same pattern as the overlay widget)
 			const maxHeight = Math.max(50, heightInPixel - 40); // reserve space for toolbar row
 			this.#terminationMarkdownScrollable.getDomNode().style.maxHeight = `${maxHeight}px`;
 			this.#terminationMarkdownContainer.style.maxHeight = `${maxHeight}px`;
 			this.#terminationMarkdownScrollable.scanDomNode();
+			consoleObservableLogger.debug(`_doLayout(heightInPixel=${heightInPixel}): maxHeight → ${maxHeight}`);
 		}
 	}
 
 	#computeHeight(): { linesValue: number; pixelsValue: number } {
 		const editorHeight = this.notebookEditor?.getLayoutInfo().height ?? this.editor.getLayoutInfo().height;
+		consoleObservableLogger.debug(`computeHeight(): editorHeight → ${editorHeight}`);
 
 		let innerHeight: number;
 		if (this.isShowingTerminationCard) {
+			consoleObservableLogger.debug('>>> Entering computeHeight()');
+			consoleObservableLogger.debug('<<< Exiting computeHeight()');
 			innerHeight = this.#terminationCard.offsetHeight || 80; // fallback before first layout
 		} else {
 			innerHeight = this.widget.contentHeight;
@@ -393,16 +430,21 @@ export class InlineChatZoneWidget extends ZoneWidget {
 
 		const contentHeight = this._decoratingElementsHeight() + Math.min(innerHeight, Math.max(this.widget.minHeight, editorHeight * 0.42));
 		const heightInLines = contentHeight / this.editor.getOption(EditorOption.lineHeight);
+		consoleObservableLogger.debug(`computeHeight(): contentHeight → ${contentHeight}`);
 		return { linesValue: heightInLines, pixelsValue: contentHeight };
 	}
 
 	protected override _getResizeBounds(): { minLines: number; maxLines: number } {
+		consoleObservableLogger.debug('>>> Entering _getResizeBounds()');
 		const lineHeight = this.editor.getOption(EditorOption.lineHeight);
+		consoleObservableLogger.debug(`_getResizeBounds(): lineHeight → ${lineHeight}`);
 		const decoHeight = this._decoratingElementsHeight();
+		consoleObservableLogger.debug(`_getResizeBounds(): decoHeight → ${decoHeight}`);
 
 		const minHeightPx = decoHeight + this.widget.minHeight;
 		const maxHeightPx = decoHeight + this.widget.contentHeight;
 
+		consoleObservableLogger.debug('<<< Exiting _getResizeBounds()');
 		return {
 			minLines: minHeightPx / lineHeight,
 			maxLines: maxHeightPx / lineHeight
@@ -411,47 +453,62 @@ export class InlineChatZoneWidget extends ZoneWidget {
 
 	protected override _onWidth(_widthInPixel: number): void {
 		if (this.#dimension) {
+			consoleObservableLogger.debug(`>>> Entering _onWidth(_widthInPixel=${_widthInPixel})`);
 			this._doLayout(this.#dimension.height);
+			consoleObservableLogger.debug(`<<< Exiting _onWidth(_widthInPixel=${_widthInPixel})`);
 		}
 	}
 
 	override show(position: Position): void {
+		consoleObservableLogger.debug(`>>> Entering show(position=${position})`);
 		assertType(this.container);
 
 		this.#updatePadding();
 
 		const revealZone = this.#createZoneAndScrollRestoreFn(position);
+		consoleObservableLogger.debug(`show(position=${position}): revealZone → ${revealZone}`);
 		super.show(position, this.#computeHeight().linesValue);
 		this.widget.chatWidget.setVisible(true);
 		this.widget.focus();
 
 		revealZone();
+		consoleObservableLogger.debug(`<<< Exiting show(position=${position})`);
 	}
 
 	#updatePadding() {
+		consoleObservableLogger.debug('>>> Entering updatePadding()');
 		assertType(this.container);
 
 		const info = this.editor.getLayoutInfo();
+		consoleObservableLogger.debug(`updatePadding(): info → ${info}`);
 		const marginWithoutIndentation = info.glyphMarginWidth + info.lineNumbersWidth + info.decorationsWidth;
 		this.container.style.paddingLeft = `${marginWithoutIndentation}px`;
+		consoleObservableLogger.debug('<<< Exiting updatePadding()');
 	}
 
 	reveal(position: Position) {
+		consoleObservableLogger.debug(`>>> Entering reveal(position=${position})`);
 		const stickyScroll = this.editor.getOption(EditorOption.stickyScroll);
 		const magicValue = stickyScroll.enabled ? stickyScroll.maxLineCount : 0;
+		consoleObservableLogger.debug(`reveal(position=${position}): stickyScroll → ${stickyScroll}`);
 		this.editor.revealLines(position.lineNumber + magicValue, position.lineNumber + magicValue, ScrollType.Immediate);
 		this.updatePositionAndHeight(position);
+		consoleObservableLogger.debug(`<<< Exiting reveal(position=${position})`);
 	}
 
 	override updatePositionAndHeight(position: Position): void {
+		consoleObservableLogger.debug(`>>> Entering updatePositionAndHeight(position=${position})`);
 		const revealZone = this.#createZoneAndScrollRestoreFn(position);
+		consoleObservableLogger.debug(`updatePositionAndHeight(position=${position}): revealZone → ${revealZone}`);
 		super.updatePositionAndHeight(position, !this._usesResizeHeight ? this.#computeHeight().linesValue : undefined);
 		revealZone();
+		consoleObservableLogger.debug(`<<< Exiting updatePositionAndHeight(position=${position})`);
 	}
 
 	#createZoneAndScrollRestoreFn(position: Position): () => void {
 
 		const scrollState = StableEditorBottomScrollState.capture(this.editor);
+		consoleObservableLogger.debug(`createZoneAndScrollRestoreFn(position=${position}): scrollState → ${scrollState}`);
 
 		const lineNumber = position.lineNumber <= 1 ? 1 : 1 + position.lineNumber;
 
@@ -459,13 +516,20 @@ export class InlineChatZoneWidget extends ZoneWidget {
 			scrollState.restore(this.editor);
 
 			const scrollTop = this.editor.getScrollTop();
+			consoleObservableLogger.debug(`createZoneAndScrollRestoreFn(position=${position}): scrollTop → ${scrollTop}`);
 			const lineTop = this.editor.getTopForLineNumber(lineNumber);
+			consoleObservableLogger.debug(`createZoneAndScrollRestoreFn(position=${position}): lineTop → ${lineTop}`);
 			const zoneTop = lineTop - this.#computeHeight().pixelsValue;
+			consoleObservableLogger.debug(`createZoneAndScrollRestoreFn(position=${position}): zoneTop → ${zoneTop}`);
 			const editorHeight = this.editor.getLayoutInfo().height;
+			consoleObservableLogger.debug(`createZoneAndScrollRestoreFn(position=${position}): editorHeight → ${editorHeight}`);
 			const lineBottom = this.editor.getBottomForLineNumber(lineNumber);
+			consoleObservableLogger.debug(`createZoneAndScrollRestoreFn(position=${position}): lineBottom → ${lineBottom}`);
 
 			let newScrollTop = zoneTop;
+			consoleObservableLogger.debug(`createZoneAndScrollRestoreFn(position=${position}): newScrollTop → ${newScrollTop}`);
 			let forceScrollTop = false;
+			consoleObservableLogger.debug(`createZoneAndScrollRestoreFn(position=${position}): forceScrollTop → ${forceScrollTop}`);
 
 			if (lineBottom >= (scrollTop + editorHeight)) {
 				// revealing the top of the zone would push out the line we are interested in and
@@ -482,11 +546,15 @@ export class InlineChatZoneWidget extends ZoneWidget {
 	}
 
 	protected override revealRange(range: Range, isLastLine: boolean): void {
+		consoleObservableLogger.debug(`>>> Entering revealRange(range=${range},isLastLine=${isLastLine})`);
 		// noop
+		consoleObservableLogger.debug(`<<< Exiting revealRange(range=${range},isLastLine=${isLastLine})`);
 	}
 
 	override hide(): void {
+		consoleObservableLogger.debug('>>> Entering hide()');
 		const scrollState = StableEditorBottomScrollState.capture(this.editor);
+		consoleObservableLogger.debug(`hide(): scrollState → ${scrollState}`);
 		this.#ctxCursorPosition.reset();
 		this.#terminationStore.clear();
 		this.#terminationCard.classList.add('hidden');
@@ -495,5 +563,6 @@ export class InlineChatZoneWidget extends ZoneWidget {
 		super.hide();
 		aria.status(localize('inlineChatClosed', 'Closed inline chat widget'));
 		scrollState.restore(this.editor);
+		consoleObservableLogger.debug('<<< Exiting hide()');
 	}
 }

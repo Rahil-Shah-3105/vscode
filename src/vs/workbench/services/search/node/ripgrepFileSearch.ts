@@ -10,14 +10,18 @@ import { normalizeNFD } from '../../../../base/common/normalization.js';
 import * as extpath from '../../../../base/common/extpath.js';
 import { isMacintosh as isMac } from '../../../../base/common/platform.js';
 import * as strings from '../../../../base/common/strings.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { IFileQuery, IFolderQuery } from '../common/search.js';
 import { anchorGlob } from './ripgrepSearchUtils.js';
 import { rgDiskPath } from '../../../../base/node/ripgrep.js';
 
 export async function spawnRipgrepCmd(config: IFileQuery, folderQuery: IFolderQuery, includePattern?: glob.IExpression, excludePattern?: glob.IExpression, numThreads?: number) {
+	consoleObservableLogger.debug(`>>> Entering spawnRipgrepCmd(config=${config},folderQuery=${folderQuery},includePattern=${includePattern},excludePattern=${excludePattern},numThreads=${numThreads})`);
 	const rgArgs = getRgArgs(config, folderQuery, includePattern, excludePattern, numThreads);
 	const cwd = folderQuery.folder.fsPath;
+	consoleObservableLogger.debug(`spawnRipgrepCmd(config=${config},folderQuery=${folderQuery},includePattern=${includePattern},excludePattern=${excludePattern},numThreads=${numThreads}): rgArgs → ${rgArgs}`);
 	const resolvedRgDiskPath = await rgDiskPath();
+	consoleObservableLogger.debug(`<<< Exiting spawnRipgrepCmd(config=${config},folderQuery=${folderQuery},includePattern=${includePattern},excludePattern=${excludePattern},numThreads=${numThreads})`);
 	return {
 		cmd: cp.spawn(resolvedRgDiskPath, rgArgs.args, { cwd }),
 		rgDiskPath: resolvedRgDiskPath,
@@ -28,8 +32,10 @@ export async function spawnRipgrepCmd(config: IFileQuery, folderQuery: IFolderQu
 }
 
 function getRgArgs(config: IFileQuery, folderQuery: IFolderQuery, includePattern?: glob.IExpression, excludePattern?: glob.IExpression, numThreads?: number) {
+	consoleObservableLogger.debug(`>>> Entering getRgArgs(config=${config},folderQuery=${folderQuery},includePattern=${includePattern},excludePattern=${excludePattern},numThreads=${numThreads})`);
 	const args = ['--files', '--hidden', '--case-sensitive', '--no-require-git'];
 
+	consoleObservableLogger.debug(`getRgArgs(config=${config},folderQuery=${folderQuery},includePattern=${includePattern},excludePattern=${excludePattern},numThreads=${numThreads}): args → ${args}`);
 	if (config.ignoreGlobCase || folderQuery.ignoreGlobCase) {
 		args.push('--glob-case-insensitive');
 		args.push('--ignore-file-case-insensitive');
@@ -48,6 +54,7 @@ function getRgArgs(config: IFileQuery, folderQuery: IFolderQuery, includePattern
 	});
 
 	const rgGlobs = foldersToRgExcludeGlobs([folderQuery], excludePattern, undefined, false);
+	consoleObservableLogger.debug(`getRgArgs(config=${config},folderQuery=${folderQuery},includePattern=${includePattern},excludePattern=${excludePattern},numThreads=${numThreads}): rgGlobs → ${rgGlobs}`);
 	rgGlobs.globArgs.forEach(globArg => {
 		const exclusion = `!${anchorGlob(globArg)}`;
 		args.push('-g', exclusion);
@@ -83,10 +90,13 @@ function getRgArgs(config: IFileQuery, folderQuery: IFolderQuery, includePattern
 		args.push('--no-ignore-global');
 	}
 
+	consoleObservableLogger.debug(`>>> Entering foldersToIncludeGlobs(folderQueries=${folderQueries},globalInclude=${globalInclude},absoluteGlobs=${absoluteGlobs})`);
+	consoleObservableLogger.debug(`<<< Exiting foldersToIncludeGlobs(folderQueries=${folderQueries},globalInclude=${globalInclude},absoluteGlobs=${absoluteGlobs})`);
 	return {
 		args,
 		siblingClauses: rgGlobs.siblingClauses
 	};
+	consoleObservableLogger.debug(`<<< Exiting getRgArgs(config=${config},folderQuery=${folderQuery},includePattern=${includePattern},excludePattern=${excludePattern},numThreads=${numThreads})`);
 }
 
 interface IRgGlobResult {
@@ -98,11 +108,15 @@ function foldersToRgExcludeGlobs(folderQueries: IFolderQuery[], globalExclude?: 
 	const globArgs: string[] = [];
 	let siblingClauses: glob.IExpression = {};
 	folderQueries.forEach(folderQuery => {
+		consoleObservableLogger.debug(`>>> Entering foldersToRgExcludeGlobs(folderQueries=${folderQueries},globalExclude=${globalExclude},excludesToSkip=${excludesToSkip},absoluteGlobs=${absoluteGlobs})`);
 		const totalExcludePattern = Object.assign({}, folderQuery.excludePattern || {}, globalExclude || {});
 		const result = globExprsToRgGlobs(totalExcludePattern, absoluteGlobs ? folderQuery.folder.fsPath : undefined, excludesToSkip);
+		consoleObservableLogger.debug(`foldersToRgExcludeGlobs(folderQueries=${folderQueries},globalExclude=${globalExclude},excludesToSkip=${excludesToSkip},absoluteGlobs=${absoluteGlobs}): totalExcludePattern → ${totalExcludePattern}`);
+		consoleObservableLogger.debug(`foldersToRgExcludeGlobs(folderQueries=${folderQueries},globalExclude=${globalExclude},excludesToSkip=${excludesToSkip},absoluteGlobs=${absoluteGlobs}): result → ${result}`);
 		globArgs.push(...result.globArgs);
 		if (result.siblingClauses) {
 			siblingClauses = Object.assign(siblingClauses, result.siblingClauses);
+		consoleObservableLogger.debug(`<<< Exiting foldersToRgExcludeGlobs(folderQueries=${folderQueries},globalExclude=${globalExclude},excludesToSkip=${excludesToSkip},absoluteGlobs=${absoluteGlobs})`);
 		}
 	});
 
@@ -125,6 +139,7 @@ function globExprsToRgGlobs(patterns: glob.IExpression, folder?: string, exclude
 	const siblingClauses: glob.IExpression = {};
 	Object.keys(patterns)
 		.forEach(key => {
+			consoleObservableLogger.debug(`>>> Entering globExprsToRgGlobs(patterns=${patterns},folder=${folder},excludesToSkip=${excludesToSkip})`);
 			if (excludesToSkip && excludesToSkip.has(key)) {
 				return;
 			}
@@ -153,6 +168,7 @@ function globExprsToRgGlobs(patterns: glob.IExpression, folder?: string, exclude
 				globArgs.push(fixDriveC(key));
 			} else if (value && value.when) {
 				siblingClauses[key] = value;
+			consoleObservableLogger.debug(`<<< Exiting globExprsToRgGlobs(patterns=${patterns},folder=${folder},excludesToSkip=${excludesToSkip})`);
 			}
 		});
 
@@ -166,18 +182,25 @@ function globExprsToRgGlobs(patterns: glob.IExpression, folder?: string, exclude
  * Exported for testing
  */
 export function getAbsoluteGlob(folder: string, key: string): string {
+	consoleObservableLogger.debug(`>>> Entering getAbsoluteGlob(folder=${folder},key=${key})`);
+	consoleObservableLogger.debug(`<<< Exiting getAbsoluteGlob(folder=${folder},key=${key})`);
 	return path.isAbsolute(key) ?
 		key :
 		path.join(folder, key);
 }
 
 function trimTrailingSlash(str: string): string {
+	consoleObservableLogger.debug(`>>> Entering trimTrailingSlash(str=${str})`);
 	str = strings.rtrim(str, '\\');
+	consoleObservableLogger.debug(`trimTrailingSlash(str=${str}): str → ${str}`);
 	return strings.rtrim(str, '/');
 }
 
 export function fixDriveC(path: string): string {
+	consoleObservableLogger.debug(`>>> Entering fixDriveC(path=${path})`);
 	const root = extpath.getRoot(path);
+	consoleObservableLogger.warn(`fixDriveC(path=${path}): root → ${root}`);
+	consoleObservableLogger.debug(`<<< Exiting fixDriveC(path=${path})`);
 	return root.toLowerCase() === 'c:/' ?
 		path.replace(/^c:[/\\]/i, '/') :
 		path;

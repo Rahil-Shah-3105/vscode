@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -31,18 +32,23 @@ export class BrowserClipboardService extends BaseBrowserClipboardService {
 	override async writeText(text: string, type?: string): Promise<void> {
 		this.logService.trace('BrowserClipboardService#writeText called with type:', type, ' with text.length:', text.length);
 		if (!!this.environmentService.extensionTestsLocationURI && typeof type !== 'string') {
+			consoleObservableLogger.debug(`>>> Entering writeText(text=${text},type=${type})`);
+			consoleObservableLogger.debug(`<<< Exiting writeText(text=${text},type=${type})`);
 			type = 'vscode-tests'; // force in-memory clipboard for tests to avoid permission issues
 		}
 		this.logService.trace('BrowserClipboardService#super.writeText');
+		consoleObservableLogger.debug(`writeText(text=${text},type=${type}): type → ${type}`);
 		return super.writeText(text, type);
 	}
 
 	override async readText(type?: string): Promise<string> {
 		this.logService.trace('BrowserClipboardService#readText called with type:', type);
 		if (!!this.environmentService.extensionTestsLocationURI && typeof type !== 'string') {
+			consoleObservableLogger.debug(`>>> Entering readText(type=${type})`);
 			type = 'vscode-tests'; // force in-memory clipboard for tests to avoid permission issues
 		}
 
+		consoleObservableLogger.debug(`readText(type=${type}): type → ${type}`);
 		if (type) {
 			this.logService.trace('BrowserClipboardService#super.readText');
 			return super.readText(type);

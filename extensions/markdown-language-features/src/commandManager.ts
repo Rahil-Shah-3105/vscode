@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import * as vscode from 'vscode';
+const logger = new VsCodeOutputLogger();
 
 export interface Command {
 	readonly id: string;
@@ -15,16 +16,20 @@ export class CommandManager {
 	readonly #commands = new Map<string, vscode.Disposable>();
 
 	public dispose() {
+		logger.debug('>>> Entering dispose()');
 		for (const registration of this.#commands.values()) {
 			registration.dispose();
 		}
 		this.#commands.clear();
+		logger.debug('<<< Exiting dispose()');
 	}
 
 	public register<T extends Command>(command: T): vscode.Disposable {
 		this.#registerCommand(command.id, command.execute, command);
 		return new vscode.Disposable(() => {
+		logger.debug(`>>> Entering register(command=${command})`);
 			this.#commands.delete(command.id);
+		logger.debug(`<<< Exiting register(command=${command})`);
 		});
 	}
 

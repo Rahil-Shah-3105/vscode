@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -71,16 +72,20 @@ export class StickyModelProvider extends Disposable implements IStickyModelProvi
 	}
 
 	public override dispose(): void {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		this._modelProviders.forEach(provider => provider.dispose());
 		this._updateOperation.clear();
 		this._cancelModelPromise();
 		super.dispose();
+		consoleObservableLogger.debug('<<< Exiting dispose()');
 	}
 
 	private _cancelModelPromise(): void {
 		if (this._modelPromise) {
+			consoleObservableLogger.debug('>>> Entering _cancelModelPromise()');
 			this._modelPromise.cancel();
 			this._modelPromise = null;
+			consoleObservableLogger.debug(`_cancelModelPromise(): this._modelPromise → ${this._modelPromise}`);
 		}
 	}
 
@@ -144,7 +149,9 @@ abstract class StickyModelCandidateProvider<T> extends Disposable implements ISt
 	}
 
 	private _invalid(): Status {
+		consoleObservableLogger.debug('>>> Entering _invalid()');
 		this._stickyModel = null;
+		consoleObservableLogger.debug(`_invalid(): this._stickyModel → ${this._stickyModel}`);
 		return Status.INVALID;
 	}
 
@@ -180,6 +187,8 @@ abstract class StickyModelCandidateProvider<T> extends Disposable implements ISt
 	 * @returns boolean indicating whether the model is valid
 	 */
 	protected isModelValid(model: T): boolean {
+		consoleObservableLogger.debug(`>>> Entering isModelValid(model=${model})`);
+		consoleObservableLogger.debug(`<<< Exiting isModelValid(model=${model})`);
 		return true;
 	}
 
@@ -189,6 +198,8 @@ abstract class StickyModelCandidateProvider<T> extends Disposable implements ISt
 	 * @returns boolean indicating whether the provider is valid
 	 */
 	protected isProviderValid(): boolean {
+		consoleObservableLogger.debug('>>> Entering isProviderValid()');
+		consoleObservableLogger.debug('<<< Exiting isProviderValid()');
 		return true;
 	}
 
@@ -212,6 +223,7 @@ class StickyModelFromCandidateOutlineProvider extends StickyModelCandidateProvid
 
 	constructor(_editor: IActiveCodeEditor, @ILanguageFeaturesService private readonly _languageFeaturesService: ILanguageFeaturesService) {
 		super(_editor);
+		consoleObservableLogger.debug(`>>> Entering constructor(_editor=${_editor},ILanguageFeaturesService=${ILanguageFeaturesService})`);
 	}
 
 	protected createModelFromProvider(token: CancellationToken): Promise<OutlineModel> {
@@ -233,15 +245,20 @@ class StickyModelFromCandidateOutlineProvider extends StickyModelCandidateProvid
 		let outlineElements: Map<string, OutlineElement>;
 		// When several possible outline providers
 		if (Iterable.first(outlineModel.children.values()) instanceof OutlineGroup) {
+			consoleObservableLogger.debug(`>>> Entering _stickyModelFromOutlineModel(outlineModel=${outlineModel},preferredProvider=${preferredProvider})`);
 			const provider = Iterable.find(outlineModel.children.values(), outlineGroupOfModel => outlineGroupOfModel.id === preferredProvider);
 			if (provider) {
+				consoleObservableLogger.debug(`_stickyModelFromOutlineModel(outlineModel=${outlineModel},preferredProvider=${preferredProvider}): provider → ${provider}`);
 				outlineElements = provider.children;
 			} else {
 				let tempID = '';
+				consoleObservableLogger.debug(`_stickyModelFromOutlineModel(outlineModel=${outlineModel},preferredProvider=${preferredProvider}): tempID → ${tempID}`);
 				let maxTotalSumOfRanges = -1;
+				consoleObservableLogger.debug(`_stickyModelFromOutlineModel(outlineModel=${outlineModel},preferredProvider=${preferredProvider}): maxTotalSumOfRanges → ${maxTotalSumOfRanges}`);
 				let optimalOutlineGroup: OutlineGroup | OutlineElement | undefined = undefined;
 				for (const [_key, outlineGroup] of outlineModel.children.entries()) {
 					const totalSumRanges = this._findSumOfRangesOfGroup(outlineGroup);
+					consoleObservableLogger.debug(`_stickyModelFromOutlineModel(outlineModel=${outlineModel},preferredProvider=${preferredProvider}): totalSumRanges → ${totalSumRanges}`);
 					if (totalSumRanges > maxTotalSumOfRanges) {
 						optimalOutlineGroup = outlineGroup;
 						maxTotalSumOfRanges = totalSumRanges;
@@ -250,6 +267,7 @@ class StickyModelFromCandidateOutlineProvider extends StickyModelCandidateProvid
 				}
 				preferredProvider = tempID;
 				outlineElements = optimalOutlineGroup!.children;
+			consoleObservableLogger.debug(`<<< Exiting _stickyModelFromOutlineModel(outlineModel=${outlineModel},preferredProvider=${preferredProvider})`);
 			}
 		} else {
 			outlineElements = outlineModel.children as Map<string, OutlineElement>;
@@ -261,6 +279,7 @@ class StickyModelFromCandidateOutlineProvider extends StickyModelCandidateProvid
 			return this._comparator(range1, range2);
 		});
 		for (const outlineElement of outlineElementsArray) {
+			consoleObservableLogger.debug(`_stickyModelFromOutlineModel(outlineModel=${outlineModel},preferredProvider=${preferredProvider}): outlineElementsArray → ${outlineElementsArray}`);
 			stickyChildren.push(this._stickyModelFromOutlineElement(outlineElement, outlineElement.symbol.selectionRange.startLineNumber));
 		}
 		const stickyOutlineElement = new StickyElement(undefined, stickyChildren, undefined);
@@ -274,6 +293,7 @@ class StickyModelFromCandidateOutlineProvider extends StickyModelCandidateProvid
 	private _stickyModelFromOutlineElement(outlineElement: OutlineElement, previousStartLine: number): StickyElement {
 		const children: StickyElement[] = [];
 		for (const child of outlineElement.children.values()) {
+			consoleObservableLogger.debug(`>>> Entering _stickyModelFromOutlineElement(outlineElement=${outlineElement},previousStartLine=${previousStartLine})`);
 			if (child.symbol.selectionRange.startLineNumber !== child.symbol.range.endLineNumber) {
 				if (child.symbol.selectionRange.startLineNumber !== previousStartLine) {
 					children.push(this._stickyModelFromOutlineElement(child, child.symbol.selectionRange.startLineNumber));
@@ -282,15 +302,19 @@ class StickyModelFromCandidateOutlineProvider extends StickyModelCandidateProvid
 						children.push(this._stickyModelFromOutlineElement(subchild, child.symbol.selectionRange.startLineNumber));
 					}
 				}
+			consoleObservableLogger.debug(`<<< Exiting _stickyModelFromOutlineElement(outlineElement=${outlineElement},previousStartLine=${previousStartLine})`);
 			}
 		}
 		children.sort((child1, child2) => this._comparator(child1.range!, child2.range!));
 		const range = new StickyRange(outlineElement.symbol.selectionRange.startLineNumber, outlineElement.symbol.range.endLineNumber);
+		consoleObservableLogger.debug(`_stickyModelFromOutlineElement(outlineElement=${outlineElement},previousStartLine=${previousStartLine}): range → ${range}`);
 		return new StickyElement(range, children, undefined);
 	}
 
 	private _comparator(range1: StickyRange, range2: StickyRange): number {
 		if (range1.startLineNumber !== range2.startLineNumber) {
+			consoleObservableLogger.debug(`>>> Entering _comparator(range1=${range1},range2=${range2})`);
+			consoleObservableLogger.debug(`<<< Exiting _comparator(range1=${range1},range2=${range2})`);
 			return range1.startLineNumber - range2.startLineNumber;
 		} else {
 			return range2.endLineNumber - range1.endLineNumber;
@@ -300,6 +324,8 @@ class StickyModelFromCandidateOutlineProvider extends StickyModelCandidateProvid
 	private _findSumOfRangesOfGroup(outline: OutlineGroup | OutlineElement): number {
 		let res = 0;
 		for (const child of outline.children.values()) {
+			consoleObservableLogger.debug(`>>> Entering _findSumOfRangesOfGroup(outline=${outline})`);
+			consoleObservableLogger.debug(`<<< Exiting _findSumOfRangesOfGroup(outline=${outline})`);
 			res += this._findSumOfRangesOfGroup(child);
 		}
 		if (outline instanceof OutlineElement) {
@@ -316,7 +342,9 @@ abstract class StickyModelFromCandidateFoldingProvider extends StickyModelCandid
 
 	constructor(editor: IActiveCodeEditor) {
 		super(editor);
+		consoleObservableLogger.debug(`>>> Entering constructor(editor=${editor})`);
 		this._foldingLimitReporter = this._register(new RangesLimitReporter(editor));
+		consoleObservableLogger.debug(`<<< Exiting constructor(editor=${editor})`);
 	}
 
 	protected createStickyModel(token: CancellationToken, model: FoldingRegions): StickyModel {
@@ -341,9 +369,12 @@ abstract class StickyModelFromCandidateFoldingProvider extends StickyModelCandid
 			undefined
 		);
 
+		consoleObservableLogger.debug(`_fromFoldingRegions(foldingRegions=${foldingRegions}): stickyOutlineElement → ${stickyOutlineElement}`);
 		for (let i = 0; i < length; i++) {
+			consoleObservableLogger.debug(`>>> Entering _fromFoldingRegions(foldingRegions=${foldingRegions})`);
 			// Finding the parent index of the current range
 			const parentIndex = foldingRegions.getParentIndex(i);
+			consoleObservableLogger.debug(`_fromFoldingRegions(foldingRegions=${foldingRegions}): parentIndex → ${parentIndex}`);
 
 			let parentNode;
 			if (parentIndex !== -1) {
@@ -360,6 +391,8 @@ abstract class StickyModelFromCandidateFoldingProvider extends StickyModelCandid
 				parentNode
 			);
 			parentNode.children.push(child);
+			consoleObservableLogger.debug(`_fromFoldingRegions(foldingRegions=${foldingRegions}): parentNode → ${parentNode}`);
+			consoleObservableLogger.debug(`<<< Exiting _fromFoldingRegions(foldingRegions=${foldingRegions})`);
 			orderedStickyElements.push(child);
 		}
 		return stickyOutlineElement;
@@ -374,7 +407,9 @@ class StickyModelFromCandidateIndentationFoldingProvider extends StickyModelFrom
 		editor: IActiveCodeEditor,
 		@ILanguageConfigurationService private readonly _languageConfigurationService: ILanguageConfigurationService) {
 		super(editor);
+		consoleObservableLogger.debug(`>>> Entering constructor(editor=${editor},_languageConfigurationService=${_languageConfigurationService})`);
 
+		consoleObservableLogger.debug(`<<< Exiting constructor(editor=${editor},_languageConfigurationService=${_languageConfigurationService})`);
 		this.provider = this._register(new IndentRangeProvider(editor.getModel(), this._languageConfigurationService, this._foldingLimitReporter));
 	}
 
@@ -393,14 +428,17 @@ class StickyModelFromCandidateSyntaxFoldingProvider extends StickyModelFromCandi
 		@ILanguageFeaturesService private readonly _languageFeaturesService: ILanguageFeaturesService
 	) {
 		super(editor);
+		consoleObservableLogger.debug(`>>> Entering constructor(editor=${editor},onProviderUpdate=${onProviderUpdate},_languageFeaturesService=${_languageFeaturesService})`);
 		this._register(this._languageFeaturesService.foldingRangeProvider.onDidChange(() => {
 			this._updateProvider(editor, onProviderUpdate);
 		}));
 		this._updateProvider(editor, onProviderUpdate);
+		consoleObservableLogger.debug(`<<< Exiting constructor(editor=${editor},onProviderUpdate=${onProviderUpdate},_languageFeaturesService=${_languageFeaturesService})`);
 	}
 
 	private _updateProvider(editor: IActiveCodeEditor, onProviderUpdate: () => void): void {
 		const selectedProviders = FoldingController.getFoldingRangeProviders(this._languageFeaturesService, editor.getModel());
+		consoleObservableLogger.debug(`_updateProvider(editor=${editor},onProviderUpdate=${onProviderUpdate}): selectedProviders → ${selectedProviders}`);
 		if (selectedProviders.length === 0) {
 			return;
 		}

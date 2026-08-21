@@ -156,6 +156,7 @@ export class McpServerMetadataCache extends Disposable {
 		@IStorageService storageService: IStorageService,
 	) {
 		super();
+		_logger.debug(`>>> Entering constructor(scope=${scope},storageService=${storageService})`);
 
 		type StoredType = {
 			extensionServers: [string, IServerCacheEntry][];
@@ -163,6 +164,7 @@ export class McpServerMetadataCache extends Disposable {
 		};
 
 		const storageKey = 'mcpToolCache';
+		_logger.debug(`constructor(scope=${scope},storageService=${storageService}): storageKey → ${storageKey}`);
 		this._register(storageService.onWillSaveState(() => {
 			if (this.didChange) {
 				storageService.store(storageKey, {
@@ -173,47 +175,61 @@ export class McpServerMetadataCache extends Disposable {
 			}
 		}));
 
+		_logger.debug(`constructor(scope=${scope},storageService=${storageService}): this.didChange → ${this.didChange}`);
 		try {
 			const cached: StoredType | undefined = storageService.getObject(storageKey, scope);
 			this.extensionServers = new Map(cached?.extensionServers ?? []);
 			cached?.serverTools?.forEach(([k, v]) => this.cache.set(k, v));
 		} catch {
+			_logger.debug(`<<< Exiting constructor(scope=${scope},storageService=${storageService})`);
 			// ignored
 		}
+		_logger.debug(`constructor(_server=${_server},_definition=${_definition}): this.name → ${this.name}`);
 	}
 
 	/** Resets the cache for primitives and extension servers */
 	reset() {
+		_logger.debug('>>> Entering reset()');
 		this.cache.clear();
 		this.extensionServers.clear();
 		this.didChange = true;
+		_logger.debug(`reset(): this.didChange → ${this.didChange}`);
 	}
 
 	/** Gets cached primitives for a server (used before a server is running) */
 	get(definitionId: string) {
+		_logger.debug(`>>> Entering get(definitionId=${definitionId})`);
+		_logger.debug(`<<< Exiting get(definitionId=${definitionId})`);
 		return this.cache.get(definitionId);
 	}
 
 	/** Sets cached primitives for a server */
 	store(definitionId: string, entry: Partial<IToolCacheEntry>): void {
+		_logger.debug(`>>> Entering store(definitionId=${definitionId},entry=${entry})`);
 		const prev = this.get(definitionId) || emptyToolEntry;
+		_logger.debug(`store(definitionId=${definitionId},entry=${entry}): prev → ${prev}`);
 		this.cache.set(definitionId, { ...prev, ...entry });
 		this.didChange = true;
+		_logger.debug(`store(definitionId=${definitionId},entry=${entry}): this.didChange → ${this.didChange}`);
 	}
 
 	/** Gets cached servers for a collection (used for extensions, before the extension activates) */
 	getServers(collectionId: string) {
+		_logger.debug(`>>> Entering getServers(collectionId=${collectionId})`);
+		_logger.debug(`<<< Exiting getServers(collectionId=${collectionId})`);
 		return this.extensionServers.get(collectionId);
 	}
 
 	/** Sets cached servers for a collection */
 	storeServers(collectionId: string, entry: IServerCacheEntry | undefined): void {
 		if (entry) {
+			_logger.debug(`>>> Entering storeServers(collectionId=${collectionId},entry=${entry})`);
 			this.extensionServers.set(collectionId, entry);
 		} else {
 			this.extensionServers.delete(collectionId);
 		}
 		this.didChange = true;
+		_logger.debug(`storeServers(collectionId=${collectionId},entry=${entry}): this.didChange → ${this.didChange}`);
 	}
 }
 
@@ -231,9 +247,13 @@ export class McpPrefixGenerator {
 
 	take(name: string): IReference<string> {
 		const safeName = name.toLowerCase().replace(/[^a-z0-9_.-]+/g, '_').slice(0, McpToolName.MaxPrefixLen - McpToolName.Prefix.length - 1);
+		_logger.debug(`take(name=${name}): safeName → ${safeName}`);
 		let bucket = this._buckets.get(safeName);
+		_logger.debug(`take(name=${name}): bucket → ${bucket}`);
 		if (!bucket) {
+			_logger.debug(`>>> Entering take(name=${name})`);
 			bucket = { usedIndexes: new Set(), size: 0 };
+			_logger.debug(`<<< Exiting take(name=${name})`);
 			this._buckets.set(safeName, bucket);
 		}
 
@@ -248,12 +268,14 @@ export class McpPrefixGenerator {
 		// MaxPrefixLen. The bucket is keyed on the un-trimmed safeName so collisions
 		// are still detected consistently across indexes.
 		const suffix = (index === 1 ? '' : String(index)) + '_';
+		_logger.debug(`take(name=${name}): suffix → ${suffix}`);
 		const maxNameLen = McpToolName.MaxPrefixLen - McpToolName.Prefix.length - suffix.length;
 		const prefix = McpToolName.Prefix + safeName.slice(0, maxNameLen) + suffix;
 
 		return {
 			object: prefix,
 			dispose: () => {
+				_logger.debug(`take(name=${name}): prefix → ${prefix}`);
 				bucket!.usedIndexes.delete(index);
 				bucket!.size--;
 				if (bucket!.size === 0) {
@@ -325,6 +347,8 @@ class CachedPrimitive<T, C> {
 	}
 
 	public hasStaticDefinition(reader: IReader | undefined) {
+		_logger.debug(`>>> Entering hasStaticDefinition(reader=${reader})`);
+		_logger.debug(`<<< Exiting hasStaticDefinition(reader=${reader})`);
 		return !!this._fromStaticDefinition?.read(reader);
 	}
 
@@ -424,6 +448,8 @@ export class McpServer extends Disposable implements IMcpServer {
 
 	private readonly _capabilities: CachedPrimitive<number | undefined, number | undefined>;
 	public get capabilities() {
+		_logger.debug('>>> Entering capabilities()');
+		_logger.debug('<<< Exiting capabilities()');
 		return this._capabilities.value;
 	}
 
@@ -431,6 +457,8 @@ export class McpServer extends Disposable implements IMcpServer {
 	/** Cached tools are suppressed while the server is blocked by policy so they cannot be listed, referenced, or executed. */
 	private readonly _gatedTools: IObservable<readonly IMcpTool[]> = derived(reader => this._policyBlock.read(reader) ? [] : this._tools.value.read(reader));
 	public get tools() {
+		_logger.debug('>>> Entering tools()');
+		_logger.debug('<<< Exiting tools()');
 		return this._gatedTools;
 	}
 
@@ -438,15 +466,21 @@ export class McpServer extends Disposable implements IMcpServer {
 	/** Cached prompts are suppressed while the server is blocked by policy. */
 	private readonly _gatedPrompts: IObservable<readonly IMcpPrompt[]> = derived(reader => this._policyBlock.read(reader) ? [] : this._prompts.value.read(reader));
 	public get prompts() {
+		_logger.debug('>>> Entering prompts()');
+		_logger.debug('<<< Exiting prompts()');
 		return this._gatedPrompts;
 	}
 
 	private readonly _serverMetadata: CachedPrimitive<ServerMetadata, StoredServerMetadata | undefined>;
 	public get serverMetadata() {
+		_logger.debug('>>> Entering serverMetadata()');
+		_logger.debug('<<< Exiting serverMetadata()');
 		return this._serverMetadata.value;
 	}
 
 	public get trustedAtNonce() {
+		_logger.debug('>>> Entering trustedAtNonce()');
+		_logger.debug('<<< Exiting trustedAtNonce()');
 		return this._primitiveCache.get(this.definition.id)?.trustedAtNonce;
 	}
 
@@ -462,11 +496,13 @@ export class McpServer extends Disposable implements IMcpServer {
 	public readonly cacheState = derived(reader => {
 		const currentNonce = () => this._fullDefinitions.read(reader)?.server?.cacheNonce;
 		const stateWhenServingFromCache = () => {
+			_logger.debug('>>> Entering stateWhenServingFromCache()');
 			if (this._tools.hasStaticDefinition(reader)) {
 				return McpServerCacheState.Cached;
 			}
 
 			if (!this._tools.fromCache) {
+			_logger.debug('<<< Exiting stateWhenServingFromCache()');
 				return McpServerCacheState.Unknown;
 			}
 
@@ -534,9 +570,11 @@ export class McpServer extends Disposable implements IMcpServer {
 		@IWorkbenchEnvironmentService environmentService: IWorkbenchEnvironmentService,
 	) {
 		super();
+		_logger.debug(`>>> Entering constructor(initialCollection=${initialCollection},definition=${definition},explicitRoots=${explicitRoots},_requiresExtensionActivation=${_requiresExtensionActivation},_primitiveCache=${_primitiveCache},prefixGenerator=${prefixGenerator},enablementModel=${enablementModel},_mcpRegistry=${_mcpRegistry},_allowedMcpServersService=${_allowedMcpServersService},workspacesService=${workspacesService},_extensionService=${_extensionService},_loggerService=${_loggerService},_outputService=${_outputService},_telemetryService=${_telemetryService},_commandService=${_commandService},_instantiationService=${_instantiationService},_dialogService=${_dialogService},_notificationService=${_notificationService},_openerService=${_openerService},_samplingService=${_samplingService},_elicitationService=${_elicitationService},_mcpSandboxService=${_mcpSandboxService},environmentService=${environmentService})`);
 
 		this.collection = initialCollection;
 		this._fullDefinitions = this._mcpRegistry.getServerDefinition(this.collection, this.definition);
+		_logger.debug(`constructor(initialCollection=${initialCollection},definition=${definition},explicitRoots=${explicitRoots},_requiresExtensionActivation=${_requiresExtensionActivation},_primitiveCache=${_primitiveCache},prefixGenerator=${prefixGenerator},enablementModel=${enablementModel},_mcpRegistry=${_mcpRegistry},_allowedMcpServersService=${_allowedMcpServersService},workspacesService=${workspacesService},_extensionService=${_extensionService},_loggerService=${_loggerService},_outputService=${_outputService},_telemetryService=${_telemetryService},_commandService=${_commandService},_instantiationService=${_instantiationService},_dialogService=${_dialogService},_notificationService=${_notificationService},_openerService=${_openerService},_samplingService=${_samplingService},_elicitationService=${_elicitationService},_mcpSandboxService=${_mcpSandboxService},environmentService=${environmentService}): this.collection → ${this.collection}`);
 		this.enablement = derived(r => enablementModel.readEnabled(definition.id, r));
 
 		this._policyEpoch = observableFromEvent(this, this._allowedMcpServersService.onDidChangeAllowedMcpServers, () => undefined);
@@ -544,6 +582,7 @@ export class McpServer extends Disposable implements IMcpServer {
 			this._policyEpoch.read(reader);
 			const connection = this._connection.read(reader);
 			if (connection) {
+				_logger.debug(`constructor(initialCollection=${initialCollection},definition=${definition},explicitRoots=${explicitRoots},_requiresExtensionActivation=${_requiresExtensionActivation},_primitiveCache=${_primitiveCache},prefixGenerator=${prefixGenerator},enablementModel=${enablementModel},_mcpRegistry=${_mcpRegistry},_allowedMcpServersService=${_allowedMcpServersService},workspacesService=${workspacesService},_extensionService=${_extensionService},_loggerService=${_loggerService},_outputService=${_outputService},_telemetryService=${_telemetryService},_commandService=${_commandService},_instantiationService=${_instantiationService},_dialogService=${_dialogService},_notificationService=${_notificationService},_openerService=${_openerService},_samplingService=${_samplingService},_elicitationService=${_elicitationService},_mcpSandboxService=${_mcpSandboxService},environmentService=${environmentService}): connection → ${connection}`);
 				// Authoritative: the connection carries the fully resolved launch.
 				return this._evaluatePolicy(this._identityFromLaunch(connection.launchDefinition));
 			}
@@ -556,10 +595,12 @@ export class McpServer extends Disposable implements IMcpServer {
 			// and deny-by-name are still enforced at start(), and access also by the enablement layer.
 			const launch = this._fullDefinitions.read(reader).server?.launch;
 			if (!launch) {
+				_logger.debug(`constructor(initialCollection=${initialCollection},definition=${definition},explicitRoots=${explicitRoots},_requiresExtensionActivation=${_requiresExtensionActivation},_primitiveCache=${_primitiveCache},prefixGenerator=${prefixGenerator},enablementModel=${enablementModel},_mcpRegistry=${_mcpRegistry},_allowedMcpServersService=${_allowedMcpServersService},workspacesService=${workspacesService},_extensionService=${_extensionService},_loggerService=${_loggerService},_outputService=${_outputService},_telemetryService=${_telemetryService},_commandService=${_commandService},_instantiationService=${_instantiationService},_dialogService=${_dialogService},_notificationService=${_notificationService},_openerService=${_openerService},_samplingService=${_samplingService},_elicitationService=${_elicitationService},_mcpSandboxService=${_mcpSandboxService},environmentService=${environmentService}): launch → ${launch}`);
 				return undefined;
 			}
 			const identity = this._identityFromLaunch(launch);
 			if (McpServer._hasUnresolvedVariables(identity)) {
+				_logger.debug(`constructor(initialCollection=${initialCollection},definition=${definition},explicitRoots=${explicitRoots},_requiresExtensionActivation=${_requiresExtensionActivation},_primitiveCache=${_primitiveCache},prefixGenerator=${prefixGenerator},enablementModel=${enablementModel},_mcpRegistry=${_mcpRegistry},_allowedMcpServersService=${_allowedMcpServersService},workspacesService=${workspacesService},_extensionService=${_extensionService},_loggerService=${_loggerService},_outputService=${_outputService},_telemetryService=${_telemetryService},_commandService=${_commandService},_instantiationService=${_instantiationService},_dialogService=${_dialogService},_notificationService=${_notificationService},_openerService=${_openerService},_samplingService=${_samplingService},_elicitationService=${_elicitationService},_mcpSandboxService=${_mcpSandboxService},environmentService=${environmentService}): identity → ${identity}`);
 				return undefined;
 			}
 			return this._evaluatePolicy(identity);
@@ -576,6 +617,7 @@ export class McpServer extends Disposable implements IMcpServer {
 
 		this._loggerId = `mcpServer.${definition.id}`;
 		this._logger = this._register(_loggerService.createLogger(this._loggerId, { hidden: true, name: `MCP: ${definition.label}` }));
+		_logger.debug(`constructor(initialCollection=${initialCollection},definition=${definition},explicitRoots=${explicitRoots},_requiresExtensionActivation=${_requiresExtensionActivation},_primitiveCache=${_primitiveCache},prefixGenerator=${prefixGenerator},enablementModel=${enablementModel},_mcpRegistry=${_mcpRegistry},_allowedMcpServersService=${_allowedMcpServersService},workspacesService=${workspacesService},_extensionService=${_extensionService},_loggerService=${_loggerService},_outputService=${_outputService},_telemetryService=${_telemetryService},_commandService=${_commandService},_instantiationService=${_instantiationService},_dialogService=${_dialogService},_notificationService=${_notificationService},_openerService=${_openerService},_samplingService=${_samplingService},_elicitationService=${_elicitationService},_mcpSandboxService=${_mcpSandboxService},environmentService=${environmentService}): this._loggerId → ${this._loggerId}`);
 
 		const that = this;
 		this._register(this._instantiationService.createInstance(McpDevModeServerAttache, this, { get lastModeDebugged() { return that._lastModeDebugged; } }));
@@ -594,9 +636,11 @@ export class McpServer extends Disposable implements IMcpServer {
 			);
 
 		const uriTransformer = environmentService.remoteAuthority ? createURITransformer(environmentService.remoteAuthority) : undefined;
+		_logger.debug(`constructor(initialCollection=${initialCollection},definition=${definition},explicitRoots=${explicitRoots},_requiresExtensionActivation=${_requiresExtensionActivation},_primitiveCache=${_primitiveCache},prefixGenerator=${prefixGenerator},enablementModel=${enablementModel},_mcpRegistry=${_mcpRegistry},_allowedMcpServersService=${_allowedMcpServersService},workspacesService=${workspacesService},_extensionService=${_extensionService},_loggerService=${_loggerService},_outputService=${_outputService},_telemetryService=${_telemetryService},_commandService=${_commandService},_instantiationService=${_instantiationService},_dialogService=${_dialogService},_notificationService=${_notificationService},_openerService=${_openerService},_samplingService=${_samplingService},_elicitationService=${_elicitationService},_mcpSandboxService=${_mcpSandboxService},environmentService=${environmentService}): uriTransformer → ${uriTransformer}`);
 
 		this._register(autorun(reader => {
 			const cnx = this._connection.read(reader)?.handler.read(reader);
+			_logger.debug(`constructor(initialCollection=${initialCollection},definition=${definition},explicitRoots=${explicitRoots},_requiresExtensionActivation=${_requiresExtensionActivation},_primitiveCache=${_primitiveCache},prefixGenerator=${prefixGenerator},enablementModel=${enablementModel},_mcpRegistry=${_mcpRegistry},_allowedMcpServersService=${_allowedMcpServersService},workspacesService=${workspacesService},_extensionService=${_extensionService},_loggerService=${_loggerService},_outputService=${_outputService},_telemetryService=${_telemetryService},_commandService=${_commandService},_instantiationService=${_instantiationService},_dialogService=${_dialogService},_notificationService=${_notificationService},_openerService=${_openerService},_samplingService=${_samplingService},_elicitationService=${_elicitationService},_mcpSandboxService=${_mcpSandboxService},environmentService=${environmentService}): cnx → ${cnx}`);
 			if (!cnx) {
 				return;
 			}
@@ -617,6 +661,7 @@ export class McpServer extends Disposable implements IMcpServer {
 		this._register(autorun(reader => {
 			const cnx = this._connection.read(reader);
 			const handler = cnx?.handler.read(reader);
+			_logger.debug(`constructor(initialCollection=${initialCollection},definition=${definition},explicitRoots=${explicitRoots},_requiresExtensionActivation=${_requiresExtensionActivation},_primitiveCache=${_primitiveCache},prefixGenerator=${prefixGenerator},enablementModel=${enablementModel},_mcpRegistry=${_mcpRegistry},_allowedMcpServersService=${_allowedMcpServersService},workspacesService=${workspacesService},_extensionService=${_extensionService},_loggerService=${_loggerService},_outputService=${_outputService},_telemetryService=${_telemetryService},_commandService=${_commandService},_instantiationService=${_instantiationService},_dialogService=${_dialogService},_notificationService=${_notificationService},_openerService=${_openerService},_samplingService=${_samplingService},_elicitationService=${_elicitationService},_mcpSandboxService=${_mcpSandboxService},environmentService=${environmentService}): handler → ${handler}`);
 			if (handler) {
 				this._populateLiveData(handler, cnx?.definition.cacheNonce, reader.store);
 			} else if (this._tools) {
@@ -643,12 +688,16 @@ export class McpServer extends Disposable implements IMcpServer {
 			undefined,
 		);
 
+		_logger.debug(`constructor(initialCollection=${initialCollection},definition=${definition},explicitRoots=${explicitRoots},_requiresExtensionActivation=${_requiresExtensionActivation},_primitiveCache=${_primitiveCache},prefixGenerator=${prefixGenerator},enablementModel=${enablementModel},_mcpRegistry=${_mcpRegistry},_allowedMcpServersService=${_allowedMcpServersService},workspacesService=${workspacesService},_extensionService=${_extensionService},_loggerService=${_loggerService},_outputService=${_outputService},_telemetryService=${_telemetryService},_commandService=${_commandService},_instantiationService=${_instantiationService},_dialogService=${_dialogService},_notificationService=${_notificationService},_openerService=${_openerService},_samplingService=${_samplingService},_elicitationService=${_elicitationService},_mcpSandboxService=${_mcpSandboxService},environmentService=${environmentService}): staticMetadata → ${staticMetadata}`);
 		// Form the tool prefix from the server-announced name when known so that
 		// registry-style mcp.json keys like `io.github.upstash/context7` don't end
 		// up in `mcp_io_github_ups_*` truncated names. See #299749.
 		const preferredName = derived(reader => this._serverMetadata.value.read(reader)?.serverName || this.definition.label);
+		_logger.debug(`constructor(initialCollection=${initialCollection},definition=${definition},explicitRoots=${explicitRoots},_requiresExtensionActivation=${_requiresExtensionActivation},_primitiveCache=${_primitiveCache},prefixGenerator=${prefixGenerator},enablementModel=${enablementModel},_mcpRegistry=${_mcpRegistry},_allowedMcpServersService=${_allowedMcpServersService},workspacesService=${workspacesService},_extensionService=${_extensionService},_loggerService=${_loggerService},_outputService=${_outputService},_telemetryService=${_telemetryService},_commandService=${_commandService},_instantiationService=${_instantiationService},_dialogService=${_dialogService},_notificationService=${_notificationService},_openerService=${_openerService},_samplingService=${_samplingService},_elicitationService=${_elicitationService},_mcpSandboxService=${_mcpSandboxService},environmentService=${environmentService}): preferredName → ${preferredName}`);
 		const prefixRef = derivedDisposable(reader => prefixGenerator.take(preferredName.read(reader)));
+		_logger.debug(`constructor(initialCollection=${initialCollection},definition=${definition},explicitRoots=${explicitRoots},_requiresExtensionActivation=${_requiresExtensionActivation},_primitiveCache=${_primitiveCache},prefixGenerator=${prefixGenerator},enablementModel=${enablementModel},_mcpRegistry=${_mcpRegistry},_allowedMcpServersService=${_allowedMcpServersService},workspacesService=${workspacesService},_extensionService=${_extensionService},_loggerService=${_loggerService},_outputService=${_outputService},_telemetryService=${_telemetryService},_commandService=${_commandService},_instantiationService=${_instantiationService},_dialogService=${_dialogService},_notificationService=${_notificationService},_openerService=${_openerService},_samplingService=${_samplingService},_elicitationService=${_elicitationService},_mcpSandboxService=${_mcpSandboxService},environmentService=${environmentService}): prefixRef → ${prefixRef}`);
 		const toolPrefix = prefixRef.map(ref => ref.object);
+		_logger.debug(`constructor(initialCollection=${initialCollection},definition=${definition},explicitRoots=${explicitRoots},_requiresExtensionActivation=${_requiresExtensionActivation},_primitiveCache=${_primitiveCache},prefixGenerator=${prefixGenerator},enablementModel=${enablementModel},_mcpRegistry=${_mcpRegistry},_allowedMcpServersService=${_allowedMcpServersService},workspacesService=${workspacesService},_extensionService=${_extensionService},_loggerService=${_loggerService},_outputService=${_outputService},_telemetryService=${_telemetryService},_commandService=${_commandService},_instantiationService=${_instantiationService},_dialogService=${_dialogService},_notificationService=${_notificationService},_openerService=${_openerService},_samplingService=${_samplingService},_elicitationService=${_elicitationService},_mcpSandboxService=${_mcpSandboxService},environmentService=${environmentService}): toolPrefix → ${toolPrefix}`);
 
 		// 3. Publish tools
 		this._tools = new CachedPrimitive<readonly IMcpTool[], readonly ValidatedMcpTool[]>(
@@ -687,14 +736,19 @@ export class McpServer extends Disposable implements IMcpServer {
 		// Hold the prefix for the lifetime of the server so its tool name stays
 		// stable even when no one is currently observing the tools list.
 		prefixRef.recomputeInitiallyAndOnChange(this._store);
+		_logger.debug(`<<< Exiting constructor(initialCollection=${initialCollection},definition=${definition},explicitRoots=${explicitRoots},_requiresExtensionActivation=${_requiresExtensionActivation},_primitiveCache=${_primitiveCache},prefixGenerator=${prefixGenerator},enablementModel=${enablementModel},_mcpRegistry=${_mcpRegistry},_allowedMcpServersService=${_allowedMcpServersService},workspacesService=${workspacesService},_extensionService=${_extensionService},_loggerService=${_loggerService},_outputService=${_outputService},_telemetryService=${_telemetryService},_commandService=${_commandService},_instantiationService=${_instantiationService},_dialogService=${_dialogService},_notificationService=${_notificationService},_openerService=${_openerService},_samplingService=${_samplingService},_elicitationService=${_elicitationService},_mcpSandboxService=${_mcpSandboxService},environmentService=${environmentService})`);
 	}
 
 	public readDefinitions(): IObservable<{ server: McpServerDefinition | undefined; collection: McpCollectionDefinition | undefined }> {
+		_logger.debug('>>> Entering readDefinitions()');
+		_logger.debug('<<< Exiting readDefinitions()');
 		return this._fullDefinitions;
 	}
 
 	public showOutput(preserveFocus?: boolean) {
+		_logger.debug(`>>> Entering showOutput(preserveFocus=${preserveFocus})`);
 		this._loggerService.setVisibility(this._loggerId, true);
+		_logger.debug(`<<< Exiting showOutput(preserveFocus=${preserveFocus})`);
 		return this._outputService.showChannel(this._loggerId, preserveFocus);
 	}
 
@@ -715,12 +769,15 @@ export class McpServer extends Disposable implements IMcpServer {
 	public resourceTemplates(token?: CancellationToken): Promise<IMcpResourceTemplate[]> {
 		return McpServer.callOn(this, async (handler) => {
 			const templates = await handler.listResourceTemplates({}, token);
+			_logger.debug(`resourceTemplates(token=<redacted>): templates → ${templates}`);
 			return templates.map(t => new McpResourceTemplate(this, t, McpIcons.fromParsed(this._parseIcons(t))));
 		}, token);
 	}
 
 	private _identityFromLaunch(launch: McpServerLaunch | undefined): IMcpServerIdentity {
 		if (launch?.type === McpServerTransportType.HTTP) {
+			_logger.debug(`>>> Entering _identityFromLaunch(launch=${launch})`);
+			_logger.debug(`<<< Exiting _identityFromLaunch(launch=${launch})`);
 			return { name: this.definition.label, url: launch.uri.toString(true) };
 		}
 		if (launch?.type === McpServerTransportType.Stdio) {
@@ -741,7 +798,10 @@ export class McpServer extends Disposable implements IMcpServer {
 	}
 
 	private _evaluatePolicy(identity: IMcpServerIdentity): McpConnectionState.Error | undefined {
+		_logger.debug(`>>> Entering _evaluatePolicy(identity=${identity})`);
 		const allowed = this._allowedMcpServersService.isServerAllowed(identity);
+		_logger.debug(`_evaluatePolicy(identity=${identity}): allowed → ${allowed}`);
+		_logger.debug(`<<< Exiting _evaluatePolicy(identity=${identity})`);
 		return allowed === true ? undefined : { state: McpConnectionState.Kind.Error, message: allowed.value };
 	}
 
@@ -752,7 +812,9 @@ export class McpServer extends Disposable implements IMcpServer {
 	 * verbatim and is not considered here.
 	 */
 	private static _hasUnresolvedVariables(identity: IMcpServerIdentity): boolean {
+		_logger.debug(`>>> Entering _hasUnresolvedVariables(identity=${identity})`);
 		const variableMarker = ConfigurationResolverExpression.VARIABLE_LHS;
+		_logger.debug(`<<< Exiting _hasUnresolvedVariables(identity=${identity})`);
 		return !!identity.url?.includes(variableMarker) || !!identity.command?.some(arg => arg.includes(variableMarker));
 	}
 
@@ -760,14 +822,18 @@ export class McpServer extends Disposable implements IMcpServer {
 		interaction?.participants.set(this.definition.id, { s: 'unknown' });
 
 		return this._connectionSequencer.queue<McpConnectionState>(async () => {
+		_logger.debug(`>>> Entering start(arg=${arg})`);
 			// Evaluated against the definition here (no connection yet). `_policyBlock` re-evaluates
+			_logger.debug(`<<< Exiting start(arg=${arg})`);
 			// against the resolved launch once the connection exists (checked again below).
 			const preStartBlock = this._policyBlock.get();
+			_logger.debug(`start(arg=${arg}): preStartBlock → ${preStartBlock}`);
 			if (preStartBlock) {
 				return preStartBlock;
 			}
 
 			const activationEvent = mcpActivationEvent(this.collection.id.slice(extensionMcpCollectionPrefix.length));
+			_logger.debug(`start(arg=${arg}): activationEvent → ${activationEvent}`);
 			if (this._requiresExtensionActivation && !this._extensionService.activationEventIsDone(activationEvent)) {
 				await this._extensionService.activateByEvent(activationEvent);
 				await Promise.all(this._mcpRegistry.delegates.get()
@@ -780,9 +846,11 @@ export class McpServer extends Disposable implements IMcpServer {
 			}
 
 			let connection = this._connection.get();
+			_logger.debug(`start(arg=${arg}): connection → ${connection}`);
 			this._isQuietStart = !!errorOnUserInteraction;
 			if (connection && McpConnectionState.canBeStarted(connection.state.get().state)) {
 				connection.dispose();
+				_logger.debug(`start(arg=${arg}): this._isQuietStart → ${this._isQuietStart}`);
 				connection = undefined;
 				this._connection.set(connection, undefined);
 			}
@@ -806,6 +874,7 @@ export class McpServer extends Disposable implements IMcpServer {
 					taskManager: this._taskManager,
 				});
 				if (!connection) {
+					_logger.debug(`start(arg=${arg}): this._lastModeDebugged → ${this._lastModeDebugged}`);
 					return { state: McpConnectionState.Kind.Stopped };
 				}
 
@@ -826,6 +895,7 @@ export class McpServer extends Disposable implements IMcpServer {
 			// identity that actually launches may differ from the one checked before resolution.
 			// `_policyBlock` now sees the live connection and uses its resolved launch.
 			const resolvedBlock = this._policyBlock.get();
+			_logger.debug(`start(arg=${arg}): resolvedBlock → ${resolvedBlock}`);
 			if (resolvedBlock) {
 				this._connection.set(undefined, undefined); // dispose the just-resolved connection
 				return resolvedBlock;
@@ -908,6 +978,7 @@ export class McpServer extends Disposable implements IMcpServer {
 	}
 
 	private showInteractiveError(cnx: IMcpServerConnection, error: McpConnectionState.Error, debug?: boolean) {
+		_logger.debug(`>>> Entering showInteractiveError(cnx=${cnx},error=${error},debug=${debug})`);
 		if (cnx.definition.sandboxEnabled) {
 			if (!this.showSandboxConfigSuggestionFromPotentialBlocks(cnx, this._potentialSandboxBlocks)) {
 				this._notificationService.warn(localize('mcpServerError', 'The MCP server {0} could not be started: {1}', cnx.definition.label, error.message));
@@ -955,10 +1026,13 @@ export class McpServer extends Disposable implements IMcpServer {
 		} else {
 			this._notificationService.warn(localize('mcpServerError', 'The MCP server {0} could not be started: {1}', cnx.definition.label, error.message));
 		}
+		_logger.debug(`<<< Exiting showInteractiveError(cnx=${cnx},error=${error},debug=${debug})`);
 	}
 
 	public showSandboxConfigSuggestionFromPotentialBlocks(cnx: IMcpServerConnection, potentialBlocks: readonly IMcpPotentialSandboxBlock[]): boolean {
 		if (!cnx.definition.sandboxEnabled || !potentialBlocks.length || this._isSandboxSuggestionDialogVisible) {
+			_logger.debug(`>>> Entering showSandboxConfigSuggestionFromPotentialBlocks(cnx=${cnx},potentialBlocks=${potentialBlocks})`);
+			_logger.debug(`<<< Exiting showSandboxConfigSuggestionFromPotentialBlocks(cnx=${cnx},potentialBlocks=${potentialBlocks})`);
 			return false;
 		}
 		if (this._isQuietStart) {
@@ -966,7 +1040,9 @@ export class McpServer extends Disposable implements IMcpServer {
 		}
 
 		const existingSandboxConfig = this._fullDefinitions.get().collection?.sandbox;
+		_logger.debug(`showSandboxConfigSuggestionFromPotentialBlocks(cnx=${cnx},potentialBlocks=${potentialBlocks}): existingSandboxConfig → ${existingSandboxConfig}`);
 		const suggestion = this._mcpSandboxService.getSandboxConfigSuggestionMessage(cnx.definition.label, potentialBlocks, existingSandboxConfig);
+		_logger.debug(`showSandboxConfigSuggestionFromPotentialBlocks(cnx=${cnx},potentialBlocks=${potentialBlocks}): suggestion → ${suggestion}`);
 		if (!suggestion) {
 			// clear potential blocks as there are no suggestions for them.
 			this._removePotentialSandboxBlocks(potentialBlocks);
@@ -980,6 +1056,7 @@ export class McpServer extends Disposable implements IMcpServer {
 	private _confirmAndApplySandboxConfigSuggestion(cnx: IMcpServerConnection, potentialBlocks: readonly IMcpPotentialSandboxBlock[], suggestion: NonNullable<ReturnType<IMcpSandboxService['getSandboxConfigSuggestionMessage']>>): void {
 		const mcpResource = cnx.definition.presentation?.origin?.uri ?? this.collection.presentation?.origin;
 		const configTarget = this._fullDefinitions.get().collection?.configTarget;
+		_logger.debug(`_confirmAndApplySandboxConfigSuggestion(cnx=${cnx},potentialBlocks=${potentialBlocks},suggestion=${suggestion}): configTarget → ${configTarget}`);
 		this._isSandboxSuggestionDialogVisible = true;
 
 		void this._dialogService.confirm({
@@ -989,7 +1066,9 @@ export class McpServer extends Disposable implements IMcpServer {
 			primaryButton: localize('mcpSandboxSuggestion.confirm.yes', "Yes"),
 			cancelButton: localize('mcpSandboxSuggestion.confirm.no', "No"),
 		}).then(async result => {
+			_logger.debug(`>>> Entering _confirmAndApplySandboxConfigSuggestion(cnx=${cnx},potentialBlocks=${potentialBlocks},suggestion=${suggestion})`);
 			if (!result.confirmed) {
+			_logger.debug(`_confirmAndApplySandboxConfigSuggestion(cnx=${cnx},potentialBlocks=${potentialBlocks},suggestion=${suggestion}): this._isSandboxSuggestionDialogVisible → ${this._isSandboxSuggestionDialogVisible}`);
 				return;
 			}
 
@@ -1000,12 +1079,15 @@ export class McpServer extends Disposable implements IMcpServer {
 
 			try {
 				const updated = await this._mcpSandboxService.applySandboxConfigSuggestion(cnx.definition, mcpResource, configTarget, potentialBlocks, suggestion.sandboxConfig);
+				_logger.debug(`_confirmAndApplySandboxConfigSuggestion(cnx=${cnx},potentialBlocks=${potentialBlocks},suggestion=${suggestion}): updated → ${updated}`);
 				if (updated) {
 					this._removePotentialSandboxBlocks(potentialBlocks);
 					this._notificationService.info(localize('mcpSandboxSuggestion.apply.success', "Updated sandbox configuration for {0} in mcp.json. Restart server.", cnx.definition.label));
 				}
 			} catch (e) {
+				_logger.error(`Exception in _confirmAndApplySandboxConfigSuggestion(cnx=${cnx},potentialBlocks=${potentialBlocks},suggestion=${suggestion}): ${(e as Error).message}`, e);
 				this._notificationService.error(localize('mcpSandboxSuggestion.apply.error', "Failed to update sandbox configuration for {0}: {1}", cnx.definition.label, e instanceof Error ? e.message : String(e)));
+			_logger.debug(`<<< Exiting _confirmAndApplySandboxConfigSuggestion(cnx=${cnx},potentialBlocks=${potentialBlocks},suggestion=${suggestion})`);
 			}
 		}).finally(() => {
 			this._isSandboxSuggestionDialogVisible = false;
@@ -1015,10 +1097,13 @@ export class McpServer extends Disposable implements IMcpServer {
 	public recordPotentialSandboxBlock(block: IMcpPotentialSandboxBlock): void {
 		this._potentialSandboxBlocks.push(block);
 		if (this._potentialSandboxBlocks.length > 200) {
+			_logger.debug(`>>> Entering recordPotentialSandboxBlock(block=${block})`);
+			_logger.debug(`<<< Exiting recordPotentialSandboxBlock(block=${block})`);
 			this._potentialSandboxBlocks.splice(0, this._potentialSandboxBlocks.length - 200);
 		}
 
 		const connection = this._connection.get();
+		_logger.debug(`recordPotentialSandboxBlock(block=${block}): connection → ${connection}`);
 		if (connection?.state.get().state === McpConnectionState.Kind.Running) {
 			this.showSandboxConfigSuggestionFromPotentialBlocks(connection, this._potentialSandboxBlocks);
 		}
@@ -1026,21 +1111,27 @@ export class McpServer extends Disposable implements IMcpServer {
 
 	private _removePotentialSandboxBlocks(blocks: readonly IMcpPotentialSandboxBlock[]): void {
 		if (!blocks.length || !this._potentialSandboxBlocks.length) {
+			_logger.debug(`>>> Entering _removePotentialSandboxBlocks(blocks=${blocks})`);
 			return;
 		}
 
 		const toRemove = new Set(blocks);
 		this._potentialSandboxBlocks = this._potentialSandboxBlocks.filter(block => !toRemove.has(block));
+		_logger.debug(`_removePotentialSandboxBlocks(blocks=${blocks}): toRemove → ${toRemove}`);
 	}
 
 	public stop(): Promise<void> {
+		_logger.debug('>>> Entering stop()');
+		_logger.debug('<<< Exiting stop()');
 		return this._connection.get()?.stop() || Promise.resolve();
 	}
 
 	/** Waits for any ongoing tools to be refreshed before resolving. */
 	public awaitToolRefresh() {
+		_logger.debug('>>> Entering awaitToolRefresh()');
 		return new Promise<void>(resolve => {
 			autorunSelfDisposable(reader => {
+				_logger.debug('<<< Exiting awaitToolRefresh()');
 				const promise = this._tools.fromServerPromise.read(reader);
 				const result = promise?.promiseResult.read(reader);
 				if (result) {
@@ -1051,10 +1142,12 @@ export class McpServer extends Disposable implements IMcpServer {
 	}
 
 	private resetLiveData() {
+		_logger.debug('>>> Entering resetLiveData()');
 		transaction(tx => {
 			this._tools.fromServerPromise.set(undefined, tx);
 			this._prompts.fromServerPromise.set(undefined, tx);
 		});
+		_logger.debug('<<< Exiting resetLiveData()');
 	}
 
 	private async _normalizeTool(originalTool: MCP.Tool): Promise<ValidatedMcpTool | { error: string[] }> {
@@ -1064,6 +1157,7 @@ export class McpServer extends Disposable implements IMcpServer {
 		// Compute visibility from _meta.ui.visibility, defaulting to Model | App
 		let visibility: McpToolVisibility = McpToolVisibility.Model | McpToolVisibility.App;
 		if (uiMeta?.visibility && Array.isArray(uiMeta.visibility)) {
+			_logger.debug(`>>> Entering _normalizeTool(originalTool=${originalTool})`);
 			visibility &= 0;
 
 			if (uiMeta.visibility.includes('model')) {
@@ -1071,6 +1165,7 @@ export class McpServer extends Disposable implements IMcpServer {
 			}
 			if (uiMeta.visibility.includes('app')) {
 				visibility |= McpToolVisibility.App;
+			_logger.error(`Exception in _normalizeTool(originalTool=${originalTool}): ${(e as Error).message}`, e);
 			}
 		}
 
@@ -1085,6 +1180,7 @@ export class McpServer extends Disposable implements IMcpServer {
 			// Ensure a description is provided for each tool, #243919
 			this._logger.warn(`Tool ${tool.name} does not have a description. Tools must be accurately described to be called`);
 			tool.description = '<empty>';
+			_logger.debug(`_normalizeTool(originalTool=${originalTool}): tool.description → ${tool.description}`);
 		}
 
 		if (toolInvalidCharRe.test(tool.name)) {
@@ -1097,14 +1193,17 @@ export class McpServer extends Disposable implements IMcpServer {
 		// object if not present. https://github.com/microsoft/vscode/issues/251723
 		if (tool.inputSchema && !tool.inputSchema.properties) {
 			tool.inputSchema = { ...tool.inputSchema, properties: {} };
+			_logger.debug(`_normalizeTool(originalTool=${originalTool}): tool.inputSchema → ${tool.inputSchema}`);
 		}
 
 		type JsonDiagnostic = { message: string; range: { line: number; character: number }[] };
 
 		let diagnostics: JsonDiagnostic[] = [];
 		const toolJson = JSON.stringify(tool.inputSchema);
+		_logger.debug(`_normalizeTool(originalTool=${originalTool}): toolJson → ${toolJson}`);
 		try {
 			const schemaUri = URI.parse('https://json-schema.org/draft-07/schema');
+			_logger.debug(`_normalizeTool(originalTool=${originalTool}): schemaUri → ${schemaUri}`);
 			diagnostics = await this._commandService.executeCommand<JsonDiagnostic[]>('json.validate', schemaUri, toolJson) || [];
 		} catch (e) {
 			// ignored (error in json extension?);
@@ -1119,6 +1218,7 @@ export class McpServer extends Disposable implements IMcpServer {
 		const messages = diagnostics.map(d => {
 			const node = json.findNodeAtOffset(tree, d.range[0].character);
 			const path = node && `/${json.getNodePath(node).join('/')}`;
+		_logger.debug(`_normalizeTool(originalTool=${originalTool}): tree → ${tree}`);
 			return d.message + (path ? ` (at ${path})` : '');
 		});
 
@@ -1131,6 +1231,7 @@ export class McpServer extends Disposable implements IMcpServer {
 		const validations = await Promise.all(tools.map(t => this._normalizeTool(t)));
 		const validated: ValidatedMcpTool[] = [];
 		for (const [i, result] of validations.entries()) {
+			_logger.debug(`>>> Entering _getValidatedTools(tools=${tools})`);
 			if ('error' in result) {
 				error += localize('mcpBadSchema.tool', 'Tool `{0}` has invalid JSON parameters:', tools[i].name) + '\n';
 				for (const message of result.error) {
@@ -1139,6 +1240,7 @@ export class McpServer extends Disposable implements IMcpServer {
 				error += `\t- Schema: ${JSON.stringify(tools[i].inputSchema)}\n\n`;
 			} else {
 				validated.push(result);
+			_logger.debug(`<<< Exiting _getValidatedTools(tools=${tools})`);
 			}
 		}
 
@@ -1157,8 +1259,11 @@ export class McpServer extends Disposable implements IMcpServer {
 	 * and rehydrated later.
 	 */
 	private _parseIcons(icons: MCP.Icons) {
+		_logger.debug(`>>> Entering _parseIcons(icons=${icons})`);
 		const cnx = this._connection.get();
 		if (!cnx) {
+			_logger.debug(`_parseIcons(icons=${icons}): cnx → ${cnx}`);
+		_logger.debug(`<<< Exiting _parseIcons(icons=${icons})`);
 			return [];
 		}
 
@@ -1191,6 +1296,8 @@ export class McpServer extends Disposable implements IMcpServer {
 	}
 
 	private _toStoredMetadata(serverInfo?: MCP.Implementation, instructions?: string): StoredServerMetadata {
+		_logger.debug(`>>> Entering _toStoredMetadata(serverInfo=${serverInfo},instructions=${instructions})`);
+		_logger.debug(`<<< Exiting _toStoredMetadata(serverInfo=${serverInfo},instructions=${instructions})`);
 		return {
 			serverName: serverInfo ? serverInfo.title || serverInfo.name : undefined,
 			serverInstructions: instructions,
@@ -1216,11 +1323,14 @@ export class McpServer extends Disposable implements IMcpServer {
 		store.add(toDisposable(() => cts.dispose(true)));
 
 		const updateTools = (tx: ITransaction | undefined) => {
+			_logger.debug(`>>> Entering updateTools(tx=${tx})`);
 			const toolPromise = handler.capabilities.tools ? handler.listTools({}, cts.token) : Promise.resolve([]);
+			_logger.debug(`updateTools(tx=${tx}): toolPromise → ${toolPromise}`);
 			return this._setServerTools(cacheNonce, toolPromise, tx);
 		};
 
 		const updatePrompts = (tx: ITransaction | undefined) => {
+			_logger.debug(`>>> Entering updatePrompts(tx=${tx})`);
 			const promptsPromise = handler.capabilities.prompts ? handler.listPrompts({}, cts.token) : Promise.resolve([]);
 			return this._setServerPrompts(cacheNonce, promptsPromise, tx);
 		};
@@ -1266,16 +1376,19 @@ class McpPrompt implements IMcpPrompt {
 		private readonly _server: McpServer,
 		private readonly _definition: StoredMcpPrompt,
 	) {
+		_logger.debug(`>>> Entering constructor(_server=${_server},_definition=${_definition})`);
 		this.id = mcpPromptReplaceSpecialChars(this._server.definition.label + '.' + _definition.name);
 		this.name = _definition.name;
 		this.title = _definition.title;
 		this.description = _definition.description;
 		this.arguments = _definition.arguments || [];
 		this.icons = McpIcons.fromStored(this._definition._icons);
+		_logger.debug(`<<< Exiting constructor(_server=${_server},_definition=${_definition})`);
 	}
 
 	async resolve(args: Record<string, string>, token?: CancellationToken): Promise<IMcpPromptMessage[]> {
 		const result = await McpServer.callOn(this._server, h => h.getPrompt({ name: this._definition.name, arguments: args }, token), token);
+		_logger.debug(`resolve(args=${args},token=<redacted>): result → ${result}`);
 		return result.messages;
 	}
 
@@ -1294,9 +1407,11 @@ function encodeCapabilities(cap: MCP.ServerCapabilities): McpCapability {
 	if (cap.logging) { out |= McpCapability.Logging; }
 	if (cap.completions) { out |= McpCapability.Completions; }
 	if (cap.prompts) {
+		_logger.debug(`>>> Entering encodeCapabilities(cap=${cap})`);
 		out |= McpCapability.Prompts;
 		if (cap.prompts.listChanged) {
 			out |= McpCapability.PromptsListChanged;
+		_logger.debug(`<<< Exiting encodeCapabilities(cap=${cap})`);
 		}
 	}
 	if (cap.resources) {
@@ -1333,10 +1448,12 @@ export class McpTool implements IMcpTool {
 		private readonly _definition: ValidatedMcpTool,
 		@IMcpElicitationService private readonly _elicitationService: IMcpElicitationService,
 	) {
+		_logger.debug(`>>> Entering constructor(_server=${_server},idPrefix=${idPrefix},_definition=${_definition},_elicitationService=${_elicitationService})`);
 		this.referenceName = _definition.name.replaceAll('.', '_');
 		this.id = (idPrefix + _definition.name).replaceAll('.', '_').slice(0, McpToolName.MaxLength);
 		this.icons = McpIcons.fromStored(this._definition._icons);
 		this.visibility = _definition.visibility ?? (McpToolVisibility.Model | McpToolVisibility.App);
+		_logger.debug(`<<< Exiting constructor(_server=${_server},idPrefix=${idPrefix},_definition=${_definition},_elicitationService=${_elicitationService})`);
 	}
 
 	async call(params: Record<string, unknown>, context?: IMcpToolCallContext, token?: CancellationToken): Promise<MCP.CallToolResult> {
@@ -1448,13 +1565,17 @@ export class McpTool implements IMcpTool {
 	}
 
 	compare(other: IMcpTool): number {
+		_logger.debug(`>>> Entering compare(other=${other})`);
+		_logger.debug(`<<< Exiting compare(other=${other})`);
 		return this._definition.name.localeCompare(other.definition.name);
 	}
 }
 
 function warnInvalidTools(instaService: IInstantiationService, serverName: string, errorText: string) {
+	_logger.debug(`>>> Entering warnInvalidTools(instaService=${instaService},serverName=${serverName},errorText=${errorText})`);
 	instaService.invokeFunction((accessor) => {
 		const notificationService = accessor.get(INotificationService);
+		_logger.debug(`<<< Exiting warnInvalidTools(instaService=${instaService},serverName=${serverName},errorText=${errorText})`);
 		const editorService = accessor.get(IEditorService);
 		notificationService.notify({
 			severity: Severity.Warning,
@@ -1492,13 +1613,16 @@ class McpResource implements IMcpResource {
 		original: MCP.Resource,
 		public readonly icons: IMcpIcons,
 	) {
+		_logger.debug(`>>> Entering constructor(server=${server},original=${original},icons=${icons})`);
 		this.mcpUri = original.uri;
 		this.title = original.title;
 		this.uri = McpResourceURI.fromServer(server.definition, original.uri);
+		_logger.debug(`constructor(server=${server},original=${original},icons=${icons}): this.mcpUri → ${this.mcpUri}`);
 		this.name = original.name;
 		this.description = original.description;
 		this.mimeType = original.mimeType;
 		this.sizeInBytes = original.size;
+		_logger.debug(`constructor(server=${server},original=${original},icons=${icons}): this.sizeInBytes → ${this.sizeInBytes}`);
 	}
 }
 
@@ -1514,15 +1638,20 @@ class McpResourceTemplate implements IMcpResourceTemplate {
 		private readonly _definition: MCP.ResourceTemplate,
 		public readonly icons: IMcpIcons,
 	) {
+		_logger.debug(`>>> Entering constructor(_server=${_server},_definition=${_definition},icons=${icons})`);
 		this.name = _definition.name;
 		this.description = _definition.description;
 		this.mimeType = _definition.mimeType;
 		this.title = _definition.title;
+		_logger.debug(`constructor(_server=${_server},_definition=${_definition},icons=${icons}): this.name → ${this.name}`);
 		this.template = UriTemplate.parse(_definition.uriTemplate);
 	}
 
 	public resolveURI(vars: Record<string, unknown>): URI {
+		_logger.debug(`>>> Entering resolveURI(vars=${vars})`);
 		const serverUri = this.template.resolve(vars);
+		_logger.debug(`resolveURI(vars=${vars}): serverUri → ${serverUri}`);
+		_logger.debug(`<<< Exiting resolveURI(vars=${vars})`);
 		return McpResourceURI.fromServer(this._server.definition, serverUri);
 	}
 

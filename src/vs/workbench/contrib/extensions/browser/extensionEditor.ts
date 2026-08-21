@@ -22,6 +22,7 @@ import { isUndefined } from '../../../../base/common/types.js';
 import { URI } from '../../../../base/common/uri.js';
 import { generateUuid } from '../../../../base/common/uuid.js';
 import './media/extensionEditor.css';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { EditorContextKeys } from '../../../../editor/common/editorContextKeys.js';
 import { TokenizationRegistry } from '../../../../editor/common/languages.js';
 import { ILanguageService } from '../../../../editor/common/languages/language.js';
@@ -105,9 +106,12 @@ class NavBar extends Disposable {
 
 	constructor(container: HTMLElement) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(container=${container})`);
 		const element = append(container, $('.navbar'));
+		consoleObservableLogger.debug(`constructor(container=${container}): element → ${element}`);
 		this.actions = [];
 		this.actionbar = this._register(new ActionBar(element));
+		consoleObservableLogger.debug(`<<< Exiting constructor(container=${container})`);
 	}
 
 	push(id: string, label: string, tooltip: string): void {
@@ -183,11 +187,13 @@ abstract class ExtensionWithDifferentGalleryVersionWidget extends ExtensionWidge
 	private _gallery: IGalleryExtension | null = null;
 	get gallery(): IGalleryExtension | null { return this._gallery; }
 	set gallery(gallery: IGalleryExtension | null) {
+		consoleObservableLogger.debug(`>>> Entering gallery(gallery=${gallery})`);
 		if (this.extension && gallery && !areSameExtensions(this.extension.identifier, gallery.identifier)) {
 			return;
 		}
 		this._gallery = gallery;
 		this.update();
+		consoleObservableLogger.debug(`<<< Exiting gallery(gallery=${gallery})`);
 	}
 }
 
@@ -398,7 +404,9 @@ export class ExtensionEditor extends EditorPane {
 
 		otherExtensionContainers.push(extensionStatusAction, new class extends ExtensionWidget {
 			render() {
+				consoleObservableLogger.debug('>>> Entering render()');
 				actionsAndStatusContainer.classList.toggle('list-layout', this.extension?.state === ExtensionState.Installed);
+				consoleObservableLogger.debug('<<< Exiting render()');
 			}
 		}());
 
@@ -440,8 +448,10 @@ export class ExtensionEditor extends EditorPane {
 			actionsAndStatusContainer,
 			extensionActionBar,
 			set extension(extension: IExtension) {
+				consoleObservableLogger.debug(`>>> Entering extension(extension=${extension})`);
 				extensionContainers.extension = extension;
 				let lastNonEmptySubtitleEntryContainer;
+				consoleObservableLogger.debug(`extension(extension=${extension}): extensionContainers.extension → ${extensionContainers.extension}`);
 				for (const subTitleEntryElement of subTitleEntryContainers) {
 					subTitleEntryElement.classList.remove('last-non-empty');
 					if (subTitleEntryElement.children.length > 0) {
@@ -449,14 +459,18 @@ export class ExtensionEditor extends EditorPane {
 					}
 				}
 				if (lastNonEmptySubtitleEntryContainer) {
+					consoleObservableLogger.debug(`extension(extension=${extension}): lastNonEmptySubtitleEntryContainer → ${lastNonEmptySubtitleEntryContainer}`);
 					lastNonEmptySubtitleEntryContainer.classList.add('last-non-empty');
+					consoleObservableLogger.debug(`<<< Exiting extension(extension=${extension})`);
 				}
 			},
 			set gallery(gallery: IGalleryExtension | null) {
 				versionWidget.gallery = gallery;
 			},
 			set manifest(manifest: IExtensionManifest | null) {
+				consoleObservableLogger.debug(`>>> Entering manifest(manifest=${manifest})`);
 				installAction.manifest = manifest;
+				consoleObservableLogger.debug(`<<< Exiting manifest(manifest=${manifest})`);
 			}
 		};
 	}

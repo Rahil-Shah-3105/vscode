@@ -5,14 +5,17 @@
 
 import { TextDocument, SemanticTokenData } from './languageModes.js';
 import * as ts from 'typescript';
+import logger from "../utils/logger.js";
 
 export function getSemanticTokenLegend() {
+	logger.debug('>>> Entering getSemanticTokenLegend()');
 	if (tokenTypes.length !== TokenType._) {
 		console.warn('TokenType has added new entries.');
 	}
 	if (tokenModifiers.length !== TokenModifier._) {
 		console.warn('TokenModifier has added new entries.');
 	}
+	logger.debug('<<< Exiting getSemanticTokenLegend()');
 	return { types: tokenTypes, modifiers: tokenModifiers };
 }
 
@@ -77,12 +80,16 @@ const enum TokenEncodingConsts {
 
 function getTokenTypeFromClassification(tsClassification: number): number | undefined {
 	if (tsClassification > TokenEncodingConsts.modifierMask) {
+		logger.debug(`>>> Entering getTokenTypeFromClassification(tsClassification=${tsClassification})`);
+	logger.debug(`<<< Exiting getTokenTypeFromClassification(tsClassification=${tsClassification})`);
 		return (tsClassification >> TokenEncodingConsts.typeOffset) - 1;
 	}
 	return undefined;
 }
 
 function getTokenModifierFromClassification(tsClassification: number) {
+	logger.debug(`>>> Entering getTokenModifierFromClassification(tsClassification=${tsClassification})`);
+	logger.debug(`<<< Exiting getTokenModifierFromClassification(tsClassification=${tsClassification})`);
 	return tsClassification & TokenEncodingConsts.modifierMask;
 }
 

@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -26,9 +27,11 @@ export class ExtHostConsoleForwarder extends AbstractExtHostConsoleForwarder {
 
 	protected override _nativeConsoleLogMessage(method: 'log' | 'info' | 'warn' | 'error' | 'debug', original: (...args: unknown[]) => void, args: unknown[]): void {
 		const stream = method === 'error' || method === 'warn' ? process.stderr : process.stdout;
+		consoleObservableLogger.debug(`_nativeConsoleLogMessage(method=${method},original=${original},args=${args}): stream → ${stream}`);
 		this._isMakingConsoleCall = true;
 		stream.write(`\n${NativeLogMarkers.Start}\n`);
 		original.apply(console, args);
+		consoleObservableLogger.debug(`_nativeConsoleLogMessage(method=${method},original=${original},args=${args}): this._isMakingConsoleCall → ${this._isMakingConsoleCall}`);
 		stream.write(`\n${NativeLogMarkers.End}\n`);
 		this._isMakingConsoleCall = false;
 	}
@@ -40,6 +43,7 @@ export class ExtHostConsoleForwarder extends AbstractExtHostConsoleForwarder {
 	 * to the debugger/CLI.
 	 */
 	private _wrapStream(streamName: 'stdout' | 'stderr', severity: 'log' | 'warn' | 'error') {
+		consoleObservableLogger.debug(`>>> Entering _wrapStream(streamName=${streamName},severity=${severity})`);
 		const stream = process[streamName];
 		const original = stream.write;
 
@@ -49,9 +53,11 @@ export class ExtHostConsoleForwarder extends AbstractExtHostConsoleForwarder {
 			set: () => { },
 			get: () => (chunk: Uint8Array | string, encoding?: BufferEncoding, callback?: (err?: Error | null) => void) => {
 				if (!this._isMakingConsoleCall) {
+					consoleObservableLogger.debug(`_wrapStream(streamName=${streamName},severity=${severity}): buf → ${buf}`);
 					// eslint-disable-next-line local/code-no-any-casts
 					buf += (chunk as any).toString(encoding);
 					const eol = buf.length > MAX_STREAM_BUFFER_LENGTH ? buf.length : buf.lastIndexOf('\n');
+					consoleObservableLogger.debug(`_wrapStream(streamName=${streamName},severity=${severity}): eol → ${eol}`);
 					if (eol !== -1) {
 						console[severity](buf.slice(0, eol));
 						buf = buf.slice(eol + 1);
@@ -59,6 +65,7 @@ export class ExtHostConsoleForwarder extends AbstractExtHostConsoleForwarder {
 				}
 
 				original.call(stream, chunk, encoding, callback);
+				consoleObservableLogger.debug(`<<< Exiting _wrapStream(streamName=${streamName},severity=${severity})`);
 			},
 		});
 	}

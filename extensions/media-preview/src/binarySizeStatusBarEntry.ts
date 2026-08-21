@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import * as vscode from 'vscode';
+import logger from "./utils/logger.js";
 import { PreviewStatusBarEntry } from './ownedStatusBarEntry';
 
 
@@ -15,6 +16,8 @@ class BinarySize {
 
 	static formatSize(size: number): string {
 		if (size < BinarySize.KB) {
+			logger.debug(`>>> Entering formatSize(size=${size})`);
+			logger.debug(`<<< Exiting formatSize(size=${size})`);
 			return vscode.l10n.t("{0}B", size);
 		}
 
@@ -38,13 +41,17 @@ export class BinarySizeStatusBarEntry extends PreviewStatusBarEntry {
 
 	constructor() {
 		super('status.imagePreview.binarySize', vscode.l10n.t("Image Binary Size"), vscode.StatusBarAlignment.Right, 100);
+		logger.debug('>>> Entering constructor()');
+		logger.debug('<<< Exiting constructor()');
 	}
 
 	public show(owner: unknown, size: number | undefined) {
+		logger.debug(`>>> Entering show(owner=${owner},size=${size})`);
 		if (typeof size === 'number') {
 			super.showItem(owner, BinarySize.formatSize(size));
 		} else {
 			this.hide(owner);
+			logger.debug(`<<< Exiting show(owner=${owner},size=${size})`);
 		}
 	}
 }

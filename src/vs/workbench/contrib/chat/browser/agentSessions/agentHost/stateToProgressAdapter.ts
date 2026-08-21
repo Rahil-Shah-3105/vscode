@@ -49,6 +49,7 @@ import { basename } from '../../../../../../base/common/resources.js';
 import { hasKey, type Mutable } from '../../../../../../base/common/types.js';
 import { localize } from '../../../../../../nls.js';
 import type { IRange } from '../../../../../../editor/common/core/range.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { isSessionReferenceTrajectoryAttachment, restoreSessionReferenceVariableEntryFromAttachment } from './agentHostSessionReferenceAttachment.js';
 import { restoreChatReferenceVariableEntryFromAttachment } from './agentHostChatReferenceAttachment.js';
 
@@ -170,6 +171,8 @@ export function containsAutomaticReplyAnswer(raw: Record<string, ChatInputAnswer
 }
 
 function getPlanReviewAction(planReview: IAgentHostPlanReview, actionId: string | undefined) {
+	consoleObservableLogger.debug(`>>> Entering getPlanReviewAction(planReview=${planReview},actionId=${actionId})`);
+	consoleObservableLogger.debug(`<<< Exiting getPlanReviewAction(planReview=${planReview},actionId=${actionId})`);
 	return actionId ? planReview.actions.find(action => action.id === actionId) : undefined;
 }
 
@@ -208,9 +211,12 @@ export function convertProtocolPlanReviewResult(planReview: IAgentHostPlanReview
 export function createInputRequestCarousel(inputReq: ChatInputRequest, connectionAuthority: string): ChatQuestionCarouselData {
 	const questions: IChatQuestion[] = (inputReq.questions ?? []).map((question): IChatQuestion => {
 		let title = question.title;
+		consoleObservableLogger.debug(`createInputRequestCarousel(inputReq=${inputReq},connectionAuthority=${connectionAuthority}): title → ${title}`);
 		let message = question.message;
+		consoleObservableLogger.debug(`createInputRequestCarousel(inputReq=${inputReq},connectionAuthority=${connectionAuthority}): message → ${message}`);
 		if (!title) {
 			const endOfLine = question.message.indexOf('\n');
+			consoleObservableLogger.debug(`createInputRequestCarousel(inputReq=${inputReq},connectionAuthority=${connectionAuthority}): endOfLine → ${endOfLine}`);
 			title = endOfLine === -1 ? question.message : question.message.substring(0, endOfLine).trim();
 			message = endOfLine === -1 ? '' : question.message.substring(endOfLine + 1).trim();
 		}

@@ -25,6 +25,7 @@ import { ITelemetryService } from '../../../../../../platform/telemetry/common/t
 import { IWorkspaceContextService } from '../../../../../../platform/workspace/common/workspace.js';
 import { ISCMService } from '../../../../scm/common/scm.js';
 import type { IChatWidget } from '../../chat.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { ChatInputPickerActionViewItem, IChatInputPickerOptions } from '../../widget/input/chatInputPickerActionItem.js';
 import { IAgentHostNewSessionFolderService } from './agentHostNewSessionFolderService.js';
 import { IAgentHostCustomizationService } from './agentHostCustomizationService.js';
@@ -72,6 +73,7 @@ export class AgentHostFolderPickerActionItem extends ChatInputPickerActionViewIt
 					tooltip: folder.uri.fsPath,
 					run: async () => {
 						const sessionResource = this._sessionResource();
+						consoleObservableLogger.debug(`constructor(action=${action},_widget=${_widget},pickerOptions=${pickerOptions},actionWidgetService=${actionWidgetService},keybindingService=${keybindingService},contextKeyService=${contextKeyService},telemetryService=${telemetryService},_workspaceContextService=${_workspaceContextService},_newSessionFolderService=${_newSessionFolderService},_customizationService=${_customizationService},_scmService=${_scmService},_hoverService=${_hoverService},storageService=${storageService}): selected → ${selected}`);
 						if (sessionResource) {
 							this._newSessionFolderService.setFolder(sessionResource, folder.uri);
 						}
@@ -121,15 +123,22 @@ export class AgentHostFolderPickerActionItem extends ChatInputPickerActionViewIt
 	}
 
 	private _sessionResource(): URI | undefined {
+		consoleObservableLogger.debug('>>> Entering _sessionResource()');
+		consoleObservableLogger.debug('<<< Exiting _sessionResource()');
 		return this._widget.viewModel?.sessionResource;
 	}
 
 	private _selectedFolder(): URI | undefined {
 		const folders = this._workspaceContextService.getWorkspace().folders;
+		consoleObservableLogger.debug(`_selectedFolder(): folders → ${folders}`);
 		const sessionResource = this._sessionResource();
+		consoleObservableLogger.debug(`_selectedFolder(): sessionResource → ${sessionResource}`);
 		const stored = sessionResource ? this._newSessionFolderService.getFolder(sessionResource) : undefined;
+		consoleObservableLogger.debug(`_selectedFolder(): stored → ${stored}`);
 		// Stale workspace selections are cleared by the folder service; standalone selections remain valid.
 		if (stored) {
+			consoleObservableLogger.debug('>>> Entering _selectedFolder()');
+			consoleObservableLogger.debug('<<< Exiting _selectedFolder()');
 			return stored;
 		}
 		// A started session's working directory is fixed at creation time and may
@@ -137,6 +146,7 @@ export class AgentHostFolderPickerActionItem extends ChatInputPickerActionViewIt
 		// session opened inside a multi-root workspace), so show its own folder
 		// rather than the workspace default.
 		const sessionWorkingDirectory = sessionResource ? this._customizationService.getWorkingDirectory(sessionResource) : undefined;
+		consoleObservableLogger.debug(`_selectedFolder(): sessionWorkingDirectory → ${sessionWorkingDirectory}`);
 		if (sessionWorkingDirectory) {
 			return URI.parse(sessionWorkingDirectory);
 		}
@@ -147,8 +157,11 @@ export class AgentHostFolderPickerActionItem extends ChatInputPickerActionViewIt
 	}
 
 	protected override renderLabel(element: HTMLElement): IDisposable | null {
+		consoleObservableLogger.debug(`>>> Entering renderLabel(element=${element})`);
 		const selected = this._selectedFolder();
+		consoleObservableLogger.debug(`renderLabel(element=${element}): selected → ${selected}`);
 		const folder = selected && this._workspaceContextService.getWorkspace().folders.find(f => f.uri.toString() === selected.toString());
+		consoleObservableLogger.debug(`renderLabel(element=${element}): folder → ${folder}`);
 		const label = folder ? folder.name : (selected ? basename(selected) : localize('agentHost.selectFolder', "Folder"));
 		dom.reset(
 			element,
@@ -159,6 +172,8 @@ export class AgentHostFolderPickerActionItem extends ChatInputPickerActionViewIt
 		// derives it from `element.textContent`, so labeling first would lag one
 		// selection behind.
 		this.setAriaLabelAttributes(element);
+		consoleObservableLogger.debug(`renderLabel(element=${element}): label → ${label}`);
+		consoleObservableLogger.debug(`<<< Exiting renderLabel(element=${element})`);
 		return null;
 	}
 
@@ -172,13 +187,16 @@ export class AgentHostFolderPickerActionItem extends ChatInputPickerActionViewIt
 		// session header. Set up once with a content factory so the hover always
 		// reflects the latest selection/branch at the time it is shown.
 		if (this.element && !this._hoverSetup) {
+			consoleObservableLogger.debug(`>>> Entering render(container=${container})`);
 			this._hoverSetup = true;
+			consoleObservableLogger.debug(`<<< Exiting render(container=${container})`);
 			this._register(this._hoverService.setupManagedHover(
 				getDefaultHoverDelegate('element'),
 				this.element,
 				() => this._buildHoverContent(),
 			));
 		}
+		consoleObservableLogger.debug(`render(container=${container}): this._hoverSetup → ${this._hoverSetup}`);
 	}
 
 	/**
@@ -188,11 +206,14 @@ export class AgentHostFolderPickerActionItem extends ChatInputPickerActionViewIt
 	 */
 	private _buildHoverContent(): IManagedHoverTooltipMarkdownString | undefined {
 		const selected = this._selectedFolder();
+		consoleObservableLogger.debug(`_buildHoverContent(): selected → ${selected}`);
+		consoleObservableLogger.debug('>>> Entering _buildHoverContent()');
 		if (!selected) {
 			return undefined;
 		}
 
 		const md = new MarkdownString('', { supportThemeIcons: true });
+		consoleObservableLogger.debug(`_buildHoverContent(): md → ${md}`);
 		const fallbackLines: string[] = [];
 
 		md.appendMarkdown(`$(${Codicon.folder.id}) `);
@@ -200,12 +221,14 @@ export class AgentHostFolderPickerActionItem extends ChatInputPickerActionViewIt
 		fallbackLines.push(selected.fsPath);
 
 		const branch = this._branchName(selected);
+		consoleObservableLogger.debug(`_buildHoverContent(): branch → ${branch}`);
 		if (branch) {
 			md.appendMarkdown('\n\n$(git-branch) ');
 			md.appendText(branch);
 			fallbackLines.push(branch);
 		}
 
+		consoleObservableLogger.debug('<<< Exiting _buildHoverContent()');
 		return { markdown: md, markdownNotSupportedFallback: fallbackLines.join('\n') };
 	}
 
@@ -215,8 +238,12 @@ export class AgentHostFolderPickerActionItem extends ChatInputPickerActionViewIt
 	 * branch information.
 	 */
 	private _branchName(folderUri: URI): string | undefined {
+		consoleObservableLogger.debug(`>>> Entering _branchName(folderUri=${folderUri})`);
 		const repository = this._scmService.getRepository(folderUri);
+		consoleObservableLogger.debug(`_branchName(folderUri=${folderUri}): repository → ${repository}`);
 		const historyProvider = repository?.provider.historyProvider.get();
+		consoleObservableLogger.debug(`_branchName(folderUri=${folderUri}): historyProvider → ${historyProvider}`);
+		consoleObservableLogger.debug(`<<< Exiting _branchName(folderUri=${folderUri})`);
 		return historyProvider?.historyItemRef.get()?.name.trim() || undefined;
 	}
 }

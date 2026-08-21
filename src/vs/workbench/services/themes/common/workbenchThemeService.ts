@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -63,6 +64,7 @@ export function migrateThemeSettingsId(settingsId: string): string {
 		case 'VS Code Dark':
 			return ThemeSettingDefaults.COLOR_THEME_DARK;
 		case 'Experimental Light':
+		consoleObservableLogger.debug(`<<< Exiting migrateThemeSettingsId(settingsId=${settingsId})`);
 		case 'VS Code Light':
 			return ThemeSettingDefaults.COLOR_THEME_LIGHT;
 	}
@@ -518,15 +520,21 @@ export interface ExtensionData {
 
 export namespace ExtensionData {
 	export function toJSONObject(d: ExtensionData | undefined): any {
+		consoleObservableLogger.debug(`>>> Entering toJSONObject(d=${d})`);
+		consoleObservableLogger.debug(`<<< Exiting toJSONObject(d=${d})`);
 		return d && { _extensionId: d.extensionId, _extensionIsBuiltin: d.extensionIsBuiltin, _extensionName: d.extensionName, _extensionPublisher: d.extensionPublisher };
 	}
 	export function fromJSONObject(o: any): ExtensionData | undefined {
 		if (o && isString(o._extensionId) && isBoolean(o._extensionIsBuiltin) && isString(o._extensionName) && isString(o._extensionPublisher)) {
+			consoleObservableLogger.debug(`>>> Entering fromJSONObject(o=${o})`);
+		consoleObservableLogger.debug(`<<< Exiting fromJSONObject(o=${o})`);
 			return { extensionId: o._extensionId, extensionIsBuiltin: o._extensionIsBuiltin, extensionName: o._extensionName, extensionPublisher: o._extensionPublisher };
 		}
 		return undefined;
 	}
 	export function fromName(publisher: string, name: string, isBuiltin = false): ExtensionData {
+		consoleObservableLogger.debug(`>>> Entering fromName(publisher=${publisher},name=${name},isBuiltin=${isBuiltin})`);
+		consoleObservableLogger.debug(`<<< Exiting fromName(publisher=${publisher},name=${name},isBuiltin=${isBuiltin})`);
 		return { extensionPublisher: publisher, extensionId: `${publisher}.${name}`, extensionName: name, extensionIsBuiltin: isBuiltin };
 	}
 }

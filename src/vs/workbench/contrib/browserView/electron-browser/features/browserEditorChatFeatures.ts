@@ -49,6 +49,7 @@ import { AccessibilityVerbositySettingId } from '../../../accessibility/browser/
 
 // Register tools
 import '../tools/browserTools.contribution.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 
 /**
  * Setting that controls whether a screenshot of the selected element is attached
@@ -61,6 +62,8 @@ const BrowserSendElementsToChatAttachImagesSettingId = 'workbench.browser.sendEl
  */
 function formatElementPath(ancestors: readonly IElementAncestor[] | undefined): string | undefined {
 	if (!ancestors || ancestors.length === 0) {
+		consoleObservableLogger.debug(`>>> Entering formatElementPath(ancestors=${ancestors})`);
+	consoleObservableLogger.debug(`<<< Exiting formatElementPath(ancestors=${ancestors})`);
 		return undefined;
 	}
 
@@ -79,10 +82,13 @@ function createElementContextValue(elementData: IElementData, displayName: strin
 	sections.push(`Element: ${displayName}`);
 
 	if (elementData.url) {
+		consoleObservableLogger.debug(`>>> Entering createElementContextValue(elementData=${elementData},displayName=${displayName})`);
+		consoleObservableLogger.debug(`<<< Exiting createElementContextValue(elementData=${elementData},displayName=${displayName})`);
 		sections.push(`URL: ${elementData.url}`);
 	}
 
 	const htmlPath = formatElementPath(elementData.ancestors);
+	consoleObservableLogger.debug(`createElementContextValue(elementData=${elementData},displayName=${displayName}): htmlPath → ${htmlPath}`);
 	if (htmlPath) {
 		sections.push(`HTML Path: ${htmlPath}`);
 	}
@@ -116,7 +122,10 @@ class BrowserElementCommentingAccessibilityHelp implements IAccessibleViewImplem
 
 	getProvider(accessor: ServicesAccessor): AccessibleContentProvider | undefined {
 		const editorPane = accessor.get(IEditorService).activeEditorPane;
+		consoleObservableLogger.debug(`getProvider(accessor=${accessor}): editorPane → ${editorPane}`);
 		if (!(editorPane instanceof BrowserEditor)) {
+			consoleObservableLogger.debug(`>>> Entering getProvider(accessor=${accessor})`);
+		consoleObservableLogger.debug(`<<< Exiting getProvider(accessor=${accessor})`);
 			return undefined;
 		}
 		return new AccessibleContentProvider(
@@ -193,6 +202,7 @@ export class BrowserEditorChatIntegration extends BrowserEditorContribution {
 			{ position: { hoverPosition: HoverPosition.ABOVE } }
 		));
 
+		consoleObservableLogger.debug(`constructor(editor=${editor},contextKeyService=${contextKeyService},instantiationService=${instantiationService},telemetryService=${telemetryService},logService=${logService},chatWidgetService=${chatWidgetService},chatService=${chatService},configurationService=${configurationService},dialogService=${dialogService},storageService=${storageService},workspaceTrustManagementService=${workspaceTrustManagementService},accessibilityService=${accessibilityService},accessibleViewService=${accessibleViewService}): hoverDelegate → ${hoverDelegate}`);
 		this._shareButtonContainer = $('.browser-share-toggle-container');
 		this._shareButton = this._register(new Button(this._shareButtonContainer, {
 			supportIcons: true,
@@ -216,7 +226,9 @@ export class BrowserEditorChatIntegration extends BrowserEditorContribution {
 				.filter(([, reference]) => reference.widget.viewModel && isEqual(reference.widget.viewModel.sessionResource, event.chatSessionResource));
 			if (submittedComments.length > 0) {
 				const browserModels = new Set(submittedComments.map(([, reference]) => reference.browserModel));
+				consoleObservableLogger.debug(`constructor(editor=${editor},contextKeyService=${contextKeyService},instantiationService=${instantiationService},telemetryService=${telemetryService},logService=${logService},chatWidgetService=${chatWidgetService},chatService=${chatService},configurationService=${configurationService},dialogService=${dialogService},storageService=${storageService},workspaceTrustManagementService=${workspaceTrustManagementService},accessibilityService=${accessibilityService},accessibleViewService=${accessibleViewService}): browserModels → ${browserModels}`);
 				const widgets = new Set(submittedComments.map(([, reference]) => reference.widget));
+				consoleObservableLogger.debug(`constructor(editor=${editor},contextKeyService=${contextKeyService},instantiationService=${instantiationService},telemetryService=${telemetryService},logService=${logService},chatWidgetService=${chatWidgetService},chatService=${chatService},configurationService=${configurationService},dialogService=${dialogService},storageService=${storageService},workspaceTrustManagementService=${workspaceTrustManagementService},accessibilityService=${accessibilityService},accessibleViewService=${accessibleViewService}): widgets → ${widgets}`);
 				for (const [attachmentId] of submittedComments) {
 					this._commentReferences.delete(attachmentId);
 				}
@@ -226,6 +238,7 @@ export class BrowserEditorChatIntegration extends BrowserEditorContribution {
 				for (const browserModel of browserModels) {
 					this._syncElementComments(browserModel);
 					this._disposeCommentModelListenerIfUnused(browserModel);
+					consoleObservableLogger.debug(`<<< Exiting constructor(editor=${editor},contextKeyService=${contextKeyService},instantiationService=${instantiationService},telemetryService=${telemetryService},logService=${logService},chatWidgetService=${chatWidgetService},chatService=${chatService},configurationService=${configurationService},dialogService=${dialogService},storageService=${storageService},workspaceTrustManagementService=${workspaceTrustManagementService},accessibilityService=${accessibilityService},accessibleViewService=${accessibleViewService})`);
 				}
 			}
 		}));
@@ -239,6 +252,9 @@ export class BrowserEditorChatIntegration extends BrowserEditorContribution {
 		// Manage sharing state
 		this._updateSharingState(true);
 		store.add(model.onDidChangeSharingState(() => {
+			consoleObservableLogger.debug(`>>> Entering onModelAttached(model=${model},store=${store})`);
+			consoleObservableLogger.error(`Exception in onModelAttached(model=${model},store=${store}): ${(error as Error).message}`, error);
+			consoleObservableLogger.debug(`<<< Exiting onModelAttached(model=${model},store=${store})`);
 			this._updateSharingState(false);
 		}));
 		store.add(model.onDidSelectElement(async data => {
@@ -247,6 +263,7 @@ export class BrowserEditorChatIntegration extends BrowserEditorContribution {
 				this._ensureCommentModelListeners(model);
 			}
 			let attached = false;
+			consoleObservableLogger.debug(`onModelAttached(model=${model},store=${store}): attached → ${attached}`);
 			try {
 				attached = await this._attachElementDataToChat(data, model);
 			} catch (error) {
@@ -263,6 +280,7 @@ export class BrowserEditorChatIntegration extends BrowserEditorContribution {
 		// Sync context key with model state
 		this._elementSelectionMode = model.elementSelectionState.active ? model.elementSelectionState.options.mode : undefined;
 		this._elementSelectionModeContext.set(this._elementSelectionMode);
+		consoleObservableLogger.debug(`onModelAttached(model=${model},store=${store}): this._elementSelectionMode → ${this._elementSelectionMode}`);
 		store.add(model.onDidChangeElementSelectionState(state => {
 			const wasCommenting = this._elementSelectionMode === BrowserElementSelectionMode.Comment;
 			this._elementSelectionMode = state.active ? state.options.mode : undefined;
@@ -294,6 +312,7 @@ export class BrowserEditorChatIntegration extends BrowserEditorContribution {
 
 	override onModelDetached(): void {
 		if (this.editor.model) {
+			consoleObservableLogger.debug('>>> Entering onModelDetached()');
 			this._commentSessionsWithComments.delete(this.editor.model);
 		}
 		this._elementSelectionModeContext.reset();
@@ -306,12 +325,14 @@ export class BrowserEditorChatIntegration extends BrowserEditorContribution {
 	private _toggleShareWithAgent(): void {
 		const model = this.editor.model;
 		if (!model) {
+			consoleObservableLogger.debug('>>> Entering _toggleShareWithAgent()');
 			return;
 		}
 		model.setSharedWithAgent(model.sharingState !== BrowserViewSharingState.Shared);
 	}
 
 	private _updateSharingState(isInitialState: boolean): void {
+		consoleObservableLogger.debug(`>>> Entering _updateSharingState(isInitialState=${isInitialState})`);
 		const model = this.editor.model;
 		const isShared = model?.sharingState === BrowserViewSharingState.Shared;
 		const isUnavailable = !model || model.sharingState === BrowserViewSharingState.Unavailable;
@@ -330,6 +351,7 @@ export class BrowserEditorChatIntegration extends BrowserEditorContribution {
 			: localize('browser.shareWithAgent', "Share with Agent");
 		this._shareButton.setTitle(title);
 		this._shareButton.element.setAttribute('aria-label', title);
+		consoleObservableLogger.debug(`<<< Exiting _updateSharingState(isInitialState=${isInitialState})`);
 	}
 
 	private static readonly SHARING_CONTENT_WARNING_DONT_ASK_KEY = 'browserView.agentSharingContentWarning.dontAskAgain';
@@ -342,14 +364,19 @@ export class BrowserEditorChatIntegration extends BrowserEditorContribution {
 	private async _confirmContentAttachmentRisk(url: string): Promise<boolean> {
 		// If the user previously chose "Don't show again", skip the dialog
 		if (this.storageService.getBoolean(BrowserEditorChatIntegration.SHARING_CONTENT_WARNING_DONT_ASK_KEY, StorageScope.PROFILE)) {
+			consoleObservableLogger.debug(`>>> Entering _confirmContentAttachmentRisk(url=${url})`);
+			consoleObservableLogger.error(`Exception in _confirmContentAttachmentRisk(url=${url}): (no error binding)`);
+			consoleObservableLogger.debug(`<<< Exiting _confirmContentAttachmentRisk(url=${url})`);
 			return true;
 		}
 
 		try {
 			const parsedUrl = new URL(url);
+			consoleObservableLogger.debug(`_confirmContentAttachmentRisk(url=${url}): parsedUrl → ${parsedUrl}`);
 			if (parsedUrl.protocol === 'file:') {
 				// Query the workspace trust service for file URLs
 				const trustInfo = await this.workspaceTrustManagementService.getUriTrustInfo(URI.file(parsedUrl.pathname));
+				consoleObservableLogger.debug(`_confirmContentAttachmentRisk(url=${url}): trustInfo → ${trustInfo}`);
 				if (trustInfo.trusted) {
 					return true;
 				}
@@ -369,6 +396,7 @@ export class BrowserEditorChatIntegration extends BrowserEditorContribution {
 			checkbox: { label: localize('browser.agentSharingContentWarning.dontShowAgain', "Don't show again"), checked: false },
 		});
 
+		consoleObservableLogger.debug(`_confirmContentAttachmentRisk(url=${url}): result → ${result}`);
 		if (result.confirmed && result.checkboxChecked) {
 			this.storageService.store(BrowserEditorChatIntegration.SHARING_CONTENT_WARNING_DONT_ASK_KEY, true, StorageScope.PROFILE, StorageTarget.USER);
 		}
@@ -389,7 +417,10 @@ export class BrowserEditorChatIntegration extends BrowserEditorContribution {
 	 */
 	private async _revealChatWidgetForAttachment(preserveFocus = false): Promise<IChatWidget | undefined> {
 		const widget = await this.chatWidgetService.revealWidget(preserveFocus) ?? this.chatWidgetService.lastFocusedWidget;
+		consoleObservableLogger.debug(`_revealChatWidgetForAttachment(preserveFocus=${preserveFocus}): widget → ${widget}`);
 		if (widget && !widget.viewModel) {
+			consoleObservableLogger.debug(`>>> Entering _revealChatWidgetForAttachment(preserveFocus=${preserveFocus})`);
+			consoleObservableLogger.debug(`<<< Exiting _revealChatWidgetForAttachment(preserveFocus=${preserveFocus})`);
 			await Event.toPromise(widget.onDidChangeViewModel);
 		}
 		return widget;
@@ -401,7 +432,10 @@ export class BrowserEditorChatIntegration extends BrowserEditorContribution {
 	 */
 	private async _attachToChat(entries: readonly IChatRequestVariableEntry[]): Promise<boolean> {
 		const widget = await this._revealChatWidgetForAttachment();
+		consoleObservableLogger.debug(`_attachToChat(entries=${entries}): widget → ${widget}`);
 		if (!widget?.attachmentModel) {
+			consoleObservableLogger.debug(`>>> Entering _attachToChat(entries=${entries})`);
+			consoleObservableLogger.debug(`<<< Exiting _attachToChat(entries=${entries})`);
 			return false;
 		}
 		widget.attachmentModel.addContext(...entries);
@@ -415,25 +449,34 @@ export class BrowserEditorChatIntegration extends BrowserEditorContribution {
 		const toAttach: IChatRequestVariableEntry[] = [];
 
 		const container = document.createElement('div');
+		consoleObservableLogger.debug(`_attachElementDataToChat(elementData=${elementData},model=${model}): container → ${container}`);
 		safeSetInnerHtml(container, elementData.outerHTML);
 		const element = container.firstElementChild;
 		const innerText = container.textContent;
 
 		let displayNameShort = element ? `${element.tagName.toLowerCase()}${element.id ? `#${element.id}` : ''}` : '';
+		consoleObservableLogger.debug(`_attachElementDataToChat(elementData=${elementData},model=${model}): displayNameShort → ${displayNameShort}`);
 		let displayNameFull = element ? `${displayNameShort}${element.classList.length ? `.${[...element.classList].join('.')}` : ''}` : '';
+		consoleObservableLogger.debug(`_attachElementDataToChat(elementData=${elementData},model=${model}): displayNameFull → ${displayNameFull}`);
 		if (elementData.ancestors && elementData.ancestors.length > 0) {
+			consoleObservableLogger.debug(`>>> Entering _attachElementDataToChat(elementData=${elementData},model=${model})`);
 			let last = elementData.ancestors[elementData.ancestors.length - 1];
 			let pseudo = '';
+			consoleObservableLogger.debug(`_attachElementDataToChat(elementData=${elementData},model=${model}): last → ${last}`);
+			consoleObservableLogger.debug(`_attachElementDataToChat(elementData=${elementData},model=${model}): pseudo → ${pseudo}`);
 			if (last.tagName.startsWith('::') && elementData.ancestors.length > 1) {
 				pseudo = last.tagName;
 				last = elementData.ancestors[elementData.ancestors.length - 2];
 			}
 			displayNameShort = `${last.tagName.toLowerCase()}${last.id ? `#${last.id}` : ''}${pseudo}`;
+			consoleObservableLogger.debug(`<<< Exiting _attachElementDataToChat(elementData=${elementData},model=${model})`);
 			displayNameFull = `${last.tagName.toLowerCase()}${last.id ? `#${last.id}` : ''}${last.classNames && last.classNames.length ? `.${last.classNames.join('.')}` : ''}${pseudo}`;
 		}
 
 		const value = createElementContextValue(elementData, displayNameFull);
+		consoleObservableLogger.debug(`_attachElementDataToChat(elementData=${elementData},model=${model}): value → ${value}`);
 		const attachImages = this.configurationService.getValue<boolean>(BrowserSendElementsToChatAttachImagesSettingId);
+		consoleObservableLogger.debug(`_attachElementDataToChat(elementData=${elementData},model=${model}): attachImages → ${attachImages}`);
 		const screenshotBuffer = attachImages
 			? await model.captureScreenshot({
 				quality: 90,
@@ -464,6 +507,7 @@ export class BrowserEditorChatIntegration extends BrowserEditorContribution {
 			return false;
 		}
 		const widget = await this._revealChatWidgetForAttachment(elementData.comment !== undefined);
+		consoleObservableLogger.debug(`_attachElementDataToChat(elementData=${elementData},model=${model}): widget → ${widget}`);
 		if (!widget?.attachmentModel || this._disposedCommentModels.has(model)) {
 			return false;
 		}
@@ -498,22 +542,31 @@ export class BrowserEditorChatIntegration extends BrowserEditorContribution {
 
 	private _insertElementCommentReference(widget: IChatWidget, browserModel: IBrowserViewModel, attachment: IChatRequestVariableEntry, attachmentIds: readonly string[], elementId: string, comment: string): boolean {
 		const inputModel = widget.inputEditor.getModel();
+		consoleObservableLogger.debug(`_insertElementCommentReference(widget=${widget},browserModel=${browserModel},attachment=${attachment},attachmentIds=${attachmentIds},elementId=${elementId},comment=${comment}): inputModel → ${inputModel}`);
 		const dynamicVariableModel = widget.getContrib<ChatDynamicVariableModel>(ChatDynamicVariableModel.ID);
+		consoleObservableLogger.debug(`_insertElementCommentReference(widget=${widget},browserModel=${browserModel},attachment=${attachment},attachmentIds=${attachmentIds},elementId=${elementId},comment=${comment}): dynamicVariableModel → ${dynamicVariableModel}`);
 		if (!inputModel || !dynamicVariableModel) {
+			consoleObservableLogger.debug(`>>> Entering _insertElementCommentReference(widget=${widget},browserModel=${browserModel},attachment=${attachment},attachmentIds=${attachmentIds},elementId=${elementId},comment=${comment})`);
+			consoleObservableLogger.debug(`<<< Exiting _insertElementCommentReference(widget=${widget},browserModel=${browserModel},attachment=${attachment},attachmentIds=${attachmentIds},elementId=${elementId},comment=${comment})`);
 			return false;
 		}
 
 		const insertionPosition = widget.inputEditor.getPosition() ?? inputModel.getFullModelRange().getEndPosition();
+		consoleObservableLogger.debug(`_insertElementCommentReference(widget=${widget},browserModel=${browserModel},attachment=${attachment},attachmentIds=${attachmentIds},elementId=${elementId},comment=${comment}): insertionPosition → ${insertionPosition}`);
 		const prefix = insertionPosition.column > 1 ? '\n' : '';
+		consoleObservableLogger.debug(`_insertElementCommentReference(widget=${widget},browserModel=${browserModel},attachment=${attachment},attachmentIds=${attachmentIds},elementId=${elementId},comment=${comment}): prefix → ${prefix}`);
 		const suffix = insertionPosition.column < inputModel.getLineMaxColumn(insertionPosition.lineNumber) ? '\n' : '';
+		consoleObservableLogger.debug(`_insertElementCommentReference(widget=${widget},browserModel=${browserModel},attachment=${attachment},attachmentIds=${attachmentIds},elementId=${elementId},comment=${comment}): suffix → ${suffix}`);
 		const reference = `@${attachment.name}`;
 		const commentText = comment ? ` ${comment}` : '';
+		consoleObservableLogger.debug(`_insertElementCommentReference(widget=${widget},browserModel=${browserModel},attachment=${attachment},attachmentIds=${attachmentIds},elementId=${elementId},comment=${comment}): commentText → ${commentText}`);
 		const text = `${prefix}${reference}${commentText}${suffix}`;
 		if (!widget.inputEditor.executeEdits('browserElementComment', [{ range: Range.fromPositions(insertionPosition), text }])) {
 			return false;
 		}
 		const referenceStart = prefix ? { lineNumber: insertionPosition.lineNumber + 1, column: 1 } : insertionPosition;
 		const referenceRange = new Range(referenceStart.lineNumber, referenceStart.column, referenceStart.lineNumber, referenceStart.column + reference.length);
+		consoleObservableLogger.debug(`_insertElementCommentReference(widget=${widget},browserModel=${browserModel},attachment=${attachment},attachmentIds=${attachmentIds},elementId=${elementId},comment=${comment}): referenceRange → ${referenceRange}`);
 		dynamicVariableModel.addReference(toAttachedContextDynamicVariable(attachment, referenceRange));
 		widget.inputEditor.setPosition({
 			lineNumber: referenceRange.endLineNumber,
@@ -529,9 +582,12 @@ export class BrowserEditorChatIntegration extends BrowserEditorContribution {
 
 	private _ensureCommentReferenceListeners(widget: IChatWidget, dynamicVariableModel: ChatDynamicVariableModel): void {
 		if (this._commentReferenceListeners.has(widget)) {
+			consoleObservableLogger.debug(`>>> Entering _ensureCommentReferenceListeners(widget=${widget},dynamicVariableModel=${dynamicVariableModel})`);
+			consoleObservableLogger.debug(`<<< Exiting _ensureCommentReferenceListeners(widget=${widget},dynamicVariableModel=${dynamicVariableModel})`);
 			return;
 		}
 		const store = new DisposableStore();
+		consoleObservableLogger.debug(`_ensureCommentReferenceListeners(widget=${widget},dynamicVariableModel=${dynamicVariableModel}): store → ${store}`);
 		store.add(dynamicVariableModel.onDidChangeReferences(() => this._syncElementCommentsForWidget(widget)));
 		store.add(widget.inputEditor.onDidChangeModelContent(() => this._syncElementCommentsForWidget(widget)));
 		store.add(widget.attachmentModel.onDidChange(event => {
@@ -546,9 +602,12 @@ export class BrowserEditorChatIntegration extends BrowserEditorContribution {
 
 	private _ensureCommentModelListeners(browserModel: IBrowserViewModel): void {
 		if (this._commentModelListeners.has(browserModel)) {
+			consoleObservableLogger.debug(`>>> Entering _ensureCommentModelListeners(browserModel=${browserModel})`);
+			consoleObservableLogger.debug(`<<< Exiting _ensureCommentModelListeners(browserModel=${browserModel})`);
 			return;
 		}
 		const store = new DisposableStore();
+		consoleObservableLogger.debug(`_ensureCommentModelListeners(browserModel=${browserModel}): store → ${store}`);
 		store.add(browserModel.onDidRemoveElementComment(elementId => this._removeElementCommentReference(browserModel, elementId)));
 		store.add(browserModel.onDidNavigate(() => this._detachElementCommentReferences(browserModel)));
 		store.add(browserModel.onWillDispose(() => {
@@ -560,9 +619,12 @@ export class BrowserEditorChatIntegration extends BrowserEditorContribution {
 
 	private _syncElementCommentsForWidget(widget: IChatWidget): void {
 		const browserModels = new Set<IBrowserViewModel>();
+		consoleObservableLogger.debug(`_syncElementCommentsForWidget(widget=${widget}): browserModels → ${browserModels}`);
 		for (const reference of this._commentReferences.values()) {
+			consoleObservableLogger.debug(`>>> Entering _syncElementCommentsForWidget(widget=${widget})`);
 			if (reference.widget === widget) {
 				browserModels.add(reference.browserModel);
+			consoleObservableLogger.debug(`<<< Exiting _syncElementCommentsForWidget(widget=${widget})`);
 			}
 		}
 		for (const browserModel of browserModels) {
@@ -573,15 +635,19 @@ export class BrowserEditorChatIntegration extends BrowserEditorContribution {
 	private _syncElementComments(browserModel: IBrowserViewModel, pendingCommentIdsToDiscard?: readonly string[]): void {
 		const comments: { elementId: string; body: string }[] = [];
 		for (const [attachmentId, tracked] of this._commentReferences) {
+			consoleObservableLogger.debug(`>>> Entering _syncElementComments(browserModel=${browserModel},pendingCommentIdsToDiscard=${pendingCommentIdsToDiscard})`);
 			if (tracked.browserModel !== browserModel) {
 				continue;
 			}
 			const inputModel = tracked.widget.inputEditor.getModel();
+			consoleObservableLogger.debug(`_syncElementComments(browserModel=${browserModel},pendingCommentIdsToDiscard=${pendingCommentIdsToDiscard}): inputModel → ${inputModel}`);
 			const dynamicVariableModel = tracked.widget.getContrib<ChatDynamicVariableModel>(ChatDynamicVariableModel.ID);
+			consoleObservableLogger.debug(`_syncElementComments(browserModel=${browserModel},pendingCommentIdsToDiscard=${pendingCommentIdsToDiscard}): dynamicVariableModel → ${dynamicVariableModel}`);
 			if (!inputModel || !dynamicVariableModel) {
 				continue;
 			}
 			const variable = dynamicVariableModel.variables.find(candidate => candidate.id === attachmentId && candidate.isAttachmentReference);
+			consoleObservableLogger.debug(`_syncElementComments(browserModel=${browserModel},pendingCommentIdsToDiscard=${pendingCommentIdsToDiscard}): variable → ${variable}`);
 			if (!variable) {
 				this._deleteCommentAttachments(attachmentId, tracked);
 				continue;
@@ -597,11 +663,14 @@ export class BrowserEditorChatIntegration extends BrowserEditorContribution {
 
 	private _removeElementCommentReference(browserModel: IBrowserViewModel, elementId: string): void {
 		for (const [attachmentId, tracked] of this._commentReferences) {
+			consoleObservableLogger.debug(`>>> Entering _removeElementCommentReference(browserModel=${browserModel},elementId=${elementId})`);
 			if (tracked.browserModel !== browserModel || tracked.elementId !== elementId) {
 				continue;
 			}
 			const dynamicVariableModel = tracked.widget.getContrib<ChatDynamicVariableModel>(ChatDynamicVariableModel.ID);
+			consoleObservableLogger.debug(`_removeElementCommentReference(browserModel=${browserModel},elementId=${elementId}): dynamicVariableModel → ${dynamicVariableModel}`);
 			const variable = dynamicVariableModel?.variables.find(candidate => candidate.id === attachmentId && candidate.isAttachmentReference);
+			consoleObservableLogger.debug(`_removeElementCommentReference(browserModel=${browserModel},elementId=${elementId}): variable → ${variable}`);
 			const inputModel = tracked.widget.inputEditor.getModel();
 			if (variable && inputModel) {
 				const lineNumber = variable.range.startLineNumber;
@@ -616,16 +685,20 @@ export class BrowserEditorChatIntegration extends BrowserEditorContribution {
 				}]);
 			}
 			this._deleteCommentAttachments(attachmentId, tracked);
+			consoleObservableLogger.debug(`_removeElementCommentReference(browserModel=${browserModel},elementId=${elementId}): inputModel → ${inputModel}`);
 		}
 	}
 
 	private _detachElementCommentReferences(browserModel: IBrowserViewModel, syncComments = true): void {
 		this._commentSessionsWithComments.delete(browserModel);
 		const widgets = new Set<IChatWidget>();
+		consoleObservableLogger.debug(`_detachElementCommentReferences(browserModel=${browserModel},syncComments=${syncComments}): widgets → ${widgets}`);
 		for (const [attachmentId, reference] of this._commentReferences) {
+			consoleObservableLogger.debug(`>>> Entering _detachElementCommentReferences(browserModel=${browserModel},syncComments=${syncComments})`);
 			if (reference.browserModel === browserModel) {
 				widgets.add(reference.widget);
 				this._commentReferences.delete(attachmentId);
+			consoleObservableLogger.debug(`<<< Exiting _detachElementCommentReferences(browserModel=${browserModel},syncComments=${syncComments})`);
 			}
 		}
 		for (const widget of widgets) {
@@ -639,24 +712,30 @@ export class BrowserEditorChatIntegration extends BrowserEditorContribution {
 
 	private _focusChatInputForComments(browserModel: IBrowserViewModel): void {
 		for (const reference of this._commentReferences.values()) {
+			consoleObservableLogger.debug(`>>> Entering _focusChatInputForComments(browserModel=${browserModel})`);
 			if (reference.browserModel === browserModel) {
 				reference.widget.focusInput();
+				consoleObservableLogger.debug(`<<< Exiting _focusChatInputForComments(browserModel=${browserModel})`);
 				return;
 			}
 		}
 	}
 
 	private _deleteCommentAttachments(elementAttachmentId: string, tracked: { attachmentIds: readonly string[]; widget: IChatWidget; browserModel: IBrowserViewModel }): void {
+		consoleObservableLogger.debug(`>>> Entering _deleteCommentAttachments(elementAttachmentId=${elementAttachmentId},tracked=${tracked})`);
 		this._commentReferences.delete(elementAttachmentId);
 		tracked.widget.attachmentModel.delete(...tracked.attachmentIds);
 		this._disposeCommentReferenceListenerIfUnused(tracked.widget);
 		this._disposeCommentModelListenerIfUnused(tracked.browserModel);
+		consoleObservableLogger.debug(`<<< Exiting _deleteCommentAttachments(elementAttachmentId=${elementAttachmentId},tracked=${tracked})`);
 	}
 
 	private _disposeCommentReferenceListenerIfUnused(widget: IChatWidget): void {
 		for (const reference of this._commentReferences.values()) {
+			consoleObservableLogger.debug(`>>> Entering _disposeCommentReferenceListenerIfUnused(widget=${widget})`);
 			if (reference.widget === widget) {
 				return;
+			consoleObservableLogger.debug(`<<< Exiting _disposeCommentReferenceListenerIfUnused(widget=${widget})`);
 			}
 		}
 		this._commentReferenceListeners.deleteAndDispose(widget);
@@ -664,8 +743,10 @@ export class BrowserEditorChatIntegration extends BrowserEditorContribution {
 
 	private _disposeCommentModelListenerIfUnused(browserModel: IBrowserViewModel): void {
 		for (const reference of this._commentReferences.values()) {
+			consoleObservableLogger.debug(`>>> Entering _disposeCommentModelListenerIfUnused(browserModel=${browserModel})`);
 			if (reference.browserModel === browserModel) {
 				return;
+			consoleObservableLogger.debug(`<<< Exiting _disposeCommentModelListenerIfUnused(browserModel=${browserModel})`);
 			}
 		}
 		this._commentModelListeners.deleteAndDispose(browserModel);
@@ -679,11 +760,15 @@ export class BrowserEditorChatIntegration extends BrowserEditorContribution {
 	async addConsoleLogsToChat(): Promise<void> {
 		const model = this.editor.model;
 		if (!model) {
+			consoleObservableLogger.debug('>>> Entering addConsoleLogsToChat()');
+			consoleObservableLogger.error('Exception in addConsoleLogsToChat():', (error as Error).message, error);
+			consoleObservableLogger.debug('<<< Exiting addConsoleLogsToChat()');
 			return;
 		}
 
 		try {
 			const logs = await model.getConsoleLogs();
+			consoleObservableLogger.debug(`addConsoleLogsToChat(): logs → ${logs}`);
 			if (!logs) {
 				return;
 			}
@@ -717,6 +802,9 @@ export class BrowserEditorChatIntegration extends BrowserEditorContribution {
 	async addScreenshotToChat(): Promise<void> {
 		const model = this.editor.model;
 		if (!model) {
+			consoleObservableLogger.debug('>>> Entering addScreenshotToChat()');
+			consoleObservableLogger.error('Exception in addScreenshotToChat():', (error as Error).message, error);
+			consoleObservableLogger.debug('<<< Exiting addScreenshotToChat()');
 			return;
 		}
 
@@ -726,6 +814,7 @@ export class BrowserEditorChatIntegration extends BrowserEditorContribution {
 			// not a reflowed version of the page after the panel opens or a later version
 			// after the dialog appears.
 			const screenshotBuffer = await model.captureScreenshot({ quality: 80 });
+			consoleObservableLogger.debug(`addScreenshotToChat(): screenshotBuffer → ${screenshotBuffer}`);
 
 			if (!await this._confirmContentAttachmentRisk(model.url)) {
 				return;
@@ -759,6 +848,9 @@ export class BrowserEditorChatIntegration extends BrowserEditorContribution {
 	async addAreaScreenshotToChat(): Promise<void> {
 		const model = this.editor.model;
 		if (!model) {
+			consoleObservableLogger.debug('>>> Entering addAreaScreenshotToChat()');
+			consoleObservableLogger.error('Exception in addAreaScreenshotToChat():', (error as Error).message, error);
+			consoleObservableLogger.debug('<<< Exiting addAreaScreenshotToChat()');
 			return;
 		}
 
@@ -774,6 +866,7 @@ export class BrowserEditorChatIntegration extends BrowserEditorContribution {
 		// or `undefined` on cancellation, so we don't have to reconcile rect vs.
 		// activation-state events across the IPC boundary.
 		const pickPromise = Event.toPromise(Event.once(model.onDidPickArea));
+		consoleObservableLogger.debug(`addAreaScreenshotToChat(): pickPromise → ${pickPromise}`);
 		void model.toggleAreaSelection(true);
 		const rect = await pickPromise;
 
@@ -785,6 +878,7 @@ export class BrowserEditorChatIntegration extends BrowserEditorContribution {
 			// Added awaitNextPaint because the area selection UI (a dashed rectangle) was every so often making its way
 			// into the captured screenshot.
 			const screenshotBuffer = await model.captureScreenshot({ quality: 80, pageRect: rect, awaitNextPaint: true });
+			consoleObservableLogger.debug(`addAreaScreenshotToChat(): screenshotBuffer → ${screenshotBuffer}`);
 
 			if (!await this._confirmContentAttachmentRisk(model.url)) {
 				return;
@@ -817,11 +911,15 @@ export class BrowserEditorChatIntegration extends BrowserEditorContribution {
 	async addFullPageScreenshotToChat(): Promise<void> {
 		const model = this.editor.model;
 		if (!model) {
+			consoleObservableLogger.debug('>>> Entering addFullPageScreenshotToChat()');
+			consoleObservableLogger.error('Exception in addFullPageScreenshotToChat():', (error as Error).message, error);
+			consoleObservableLogger.debug('<<< Exiting addFullPageScreenshotToChat()');
 			return;
 		}
 
 		try {
 			const screenshotBuffer = await model.captureScreenshot({ fullPage: true, format: 'png' });
+			consoleObservableLogger.debug(`addFullPageScreenshotToChat(): screenshotBuffer → ${screenshotBuffer}`);
 
 			if (!await this._confirmContentAttachmentRisk(model.url)) {
 				return;
@@ -882,13 +980,16 @@ class AddElementToChatAction extends Action2 {
 
 	run(accessor: ServicesAccessor, argument?: IBrowserElementSelectionOptions | BrowserEditor): void {
 		const browserEditor = argument instanceof BrowserEditor ? argument : accessor.get(IEditorService).activeEditorPane;
+		consoleObservableLogger.debug(`run(accessor=${accessor},argument=${argument}): browserEditor → ${browserEditor}`);
 		if (browserEditor instanceof BrowserEditor) {
+			consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor},argument=${argument})`);
 			browserEditor.ensureBrowserFocus();
 			const model = browserEditor.model;
 			if (model) {
 				const options = argument instanceof BrowserEditor ? undefined : argument;
 				const isActiveMode = model.elementSelectionState.active && model.elementSelectionState.options.mode !== BrowserElementSelectionMode.Comment;
 				void model.toggleElementSelection(!isActiveMode, { ...options, continuous: false, mode: BrowserElementSelectionMode.Select });
+				consoleObservableLogger.debug(`<<< Exiting run(accessor=${accessor},argument=${argument})`);
 			}
 		}
 	}
@@ -950,8 +1051,11 @@ class StopElementSelectionAction extends Action2 {
 
 	run(accessor: ServicesAccessor): void {
 		const browserEditor = accessor.get(IEditorService).activeEditorPane;
+		consoleObservableLogger.debug(`run(accessor=${accessor}): browserEditor → ${browserEditor}`);
 		if (browserEditor instanceof BrowserEditor) {
+			consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor})`);
 			void browserEditor.model?.toggleElementSelection(false);
+			consoleObservableLogger.debug(`<<< Exiting run(accessor=${accessor})`);
 		}
 	}
 }
@@ -978,7 +1082,9 @@ class AddConsoleLogsToChatAction extends Action2 {
 
 	async run(accessor: ServicesAccessor, browserEditor = accessor.get(IEditorService).activeEditorPane): Promise<void> {
 		if (browserEditor instanceof BrowserEditor) {
+			consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor},browserEditor=${browserEditor})`);
 			await browserEditor.getContribution(BrowserEditorChatIntegration)?.addConsoleLogsToChat();
+			consoleObservableLogger.debug(`<<< Exiting run(accessor=${accessor},browserEditor=${browserEditor})`);
 		}
 	}
 }

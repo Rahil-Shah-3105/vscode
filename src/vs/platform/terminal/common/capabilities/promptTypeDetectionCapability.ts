@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -17,7 +18,9 @@ export class PromptTypeDetectionCapability extends Disposable implements IPrompt
 	readonly onPromptTypeChanged = this._onPromptTypeChanged.event;
 
 	setPromptType(value: string): void {
+		consoleObservableLogger.debug(`>>> Entering setPromptType(value=${value})`);
 		this._promptType = value;
 		this._onPromptTypeChanged.fire(value);
+		consoleObservableLogger.debug(`<<< Exiting setPromptType(value=${value})`);
 	}
 }

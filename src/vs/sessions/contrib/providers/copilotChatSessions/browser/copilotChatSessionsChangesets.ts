@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -26,6 +27,7 @@ class GitRepositoryChangesetResolver implements IChangesetResolver {
 		workspace: IObservable<ISessionWorkspace | undefined>,
 		@IGitService private readonly _gitService: IGitService
 	) {
+		consoleObservableLogger.debug(`>>> Entering constructor(workspace=${workspace},_gitService=${_gitService})`);
 		this._repositoryUriObs = derivedOpts({ equalsFn: isEqual }, reader => {
 			const gitRepository = workspace.read(reader)?.folders[0].gitRepository;
 			return gitRepository?.workTreeUri ?? gitRepository?.uri;
@@ -34,11 +36,15 @@ class GitRepositoryChangesetResolver implements IChangesetResolver {
 
 	async resolve(firstCheckpointRef: string, lastCheckpointRef: string | undefined): Promise<IChatSessionFileChange2[] | undefined> {
 		const repositoryUri = this._repositoryUriObs.get();
+		consoleObservableLogger.debug(`resolve(firstCheckpointRef=${firstCheckpointRef},lastCheckpointRef=${lastCheckpointRef}): repositoryUri → ${repositoryUri}`);
 		if (!repositoryUri) {
+			consoleObservableLogger.debug(`>>> Entering resolve(firstCheckpointRef=${firstCheckpointRef},lastCheckpointRef=${lastCheckpointRef})`);
+			consoleObservableLogger.debug(`<<< Exiting resolve(firstCheckpointRef=${firstCheckpointRef},lastCheckpointRef=${lastCheckpointRef})`);
 			return [];
 		}
 
 		const repository = await this._gitService.openRepository(repositoryUri);
+		consoleObservableLogger.debug(`resolve(firstCheckpointRef=${firstCheckpointRef},lastCheckpointRef=${lastCheckpointRef}): repository → ${repository}`);
 
 		const ref = lastCheckpointRef
 			? `${firstCheckpointRef}..${lastCheckpointRef}`
@@ -56,6 +62,7 @@ class GitHubRepositoryChangesetResolver implements IChangesetResolver {
 		workspace: IObservable<ISessionWorkspace | undefined>,
 		@IGitHubService private readonly _gitHubService: IGitHubService
 	) {
+		consoleObservableLogger.debug(`>>> Entering constructor(workspace=${workspace},_gitHubService=${_gitHubService})`);
 		this._gitHubInfoObs = derivedOpts({ equalsFn: gitHubInfoEqual }, reader => {
 			const gitRepository = workspace.read(reader)?.folders[0].gitRepository;
 			return gitRepository?.gitHubInfo.read(reader);
@@ -156,7 +163,9 @@ abstract class AbstractChangeset implements ISessionChangeset {
 	constructor(protected readonly _chats: IObservable<readonly IChat[]>) { }
 
 	async invokeOperation(_operationId: string, _target?: ISessionChangesetOperationTarget): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering invokeOperation(_operationId=${_operationId},_target=${_target})`);
 		// No-op: copilot chat changesets do not advertise server-driven operations.
+		consoleObservableLogger.debug(`<<< Exiting invokeOperation(_operationId=${_operationId},_target=${_target})`);
 	}
 }
 
@@ -186,20 +195,26 @@ export class BranchChangesChangeset extends AbstractChangeset {
 		chatsObs: IObservable<readonly IChat[]>,
 	) {
 		super(chatsObs);
+		consoleObservableLogger.debug(`>>> Entering constructor(workspaceObs=${workspaceObs},chatsObs=${chatsObs})`);
 
 		const gitRepository = workspaceObs.get()?.folders[0].gitRepository;
+		consoleObservableLogger.debug(`constructor(workspaceObs=${workspaceObs},chatsObs=${chatsObs}): gitRepository → ${gitRepository}`);
 		const branchName = gitRepository?.branchName;
+		consoleObservableLogger.debug(`constructor(workspaceObs=${workspaceObs},chatsObs=${chatsObs}): branchName → ${branchName}`);
 		const baseBranchName = gitRepository?.baseBranchName;
+		consoleObservableLogger.debug(`constructor(workspaceObs=${workspaceObs},chatsObs=${chatsObs}): baseBranchName → ${baseBranchName}`);
 
 		this.description = branchName && baseBranchName
 			? `${branchName} → ${baseBranchName}`
 			: branchName;
 
+		consoleObservableLogger.debug(`constructor(workspaceObs=${workspaceObs},chatsObs=${chatsObs}): this.description → ${this.description}`);
 		this.originalCheckpointRef = derived(reader => {
 			return chatsObs.read(reader)[0]?.checkpoints.read(reader)?.firstCheckpointRef;
 		});
 
 		const isArchivedObs = derived(reader => chatsObs.read(reader)[0]?.isArchived.read(reader) === true);
+		consoleObservableLogger.debug(`constructor(workspaceObs=${workspaceObs},chatsObs=${chatsObs}): isArchivedObs → ${isArchivedObs}`);
 		this.isDefault = derived(reader => !isArchivedObs.read(reader));
 		this.isEnabled = derived(reader => !isArchivedObs.read(reader));
 
@@ -395,6 +410,7 @@ export class LastTurnChangesChangeset extends AbstractChangeset {
 			const modifiedCheckpointRef = this.modifiedCheckpointRef.read(reader);
 
 			if (!originalCheckpointRef || !modifiedCheckpointRef) {
+				consoleObservableLogger.debug(`constructor(workspaceObs=${workspaceObs},chatsObs=${chatsObs}): originalCheckpointRef → ${originalCheckpointRef}`);
 				return constObservable([]);
 			}
 
@@ -418,9 +434,13 @@ export class LastTurnChangesChangeset extends AbstractChangeset {
 
 function sortDateDesc(dateA: Date | undefined, dateB: Date | undefined): number {
 	const chatALastTurnEnd = dateA?.getTime();
+	consoleObservableLogger.debug(`sortDateDesc(dateA=${dateA},dateB=${dateB}): chatALastTurnEnd → ${chatALastTurnEnd}`);
 	const chatBLastTurnEnd = dateB?.getTime();
+	consoleObservableLogger.debug(`sortDateDesc(dateA=${dateA},dateB=${dateB}): chatBLastTurnEnd → ${chatBLastTurnEnd}`);
 
 	if (!chatALastTurnEnd && !chatBLastTurnEnd) {
+		consoleObservableLogger.debug(`>>> Entering sortDateDesc(dateA=${dateA},dateB=${dateB})`);
+		consoleObservableLogger.debug(`<<< Exiting sortDateDesc(dateA=${dateA},dateB=${dateB})`);
 		return 0;
 	}
 
@@ -436,6 +456,8 @@ function sortDateDesc(dateA: Date | undefined, dateB: Date | undefined): number 
 }
 
 function toIChatSessionFileChange2(changes: GitDiffChange[], originalRef: string | undefined, modifiedRef: string | undefined): IChatSessionFileChange2[] {
+	consoleObservableLogger.debug(`>>> Entering toIChatSessionFileChange2(changes=${changes},originalRef=${originalRef},modifiedRef=${modifiedRef})`);
+	consoleObservableLogger.debug(`<<< Exiting toIChatSessionFileChange2(changes=${changes},originalRef=${originalRef},modifiedRef=${modifiedRef})`);
 	return changes.map(change => ({
 		uri: change.uri,
 		originalUri: change.originalUri

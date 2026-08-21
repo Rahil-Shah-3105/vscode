@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import * as nls from '../../../../nls.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { Registry } from '../../../../platform/registry/common/platform.js';
 import { IRemoteAgentService, remoteConnectionLatencyMeasurer } from '../../../services/remote/common/remoteAgentService.js';
 import { Disposable } from '../../../../base/common/lifecycle.js';
@@ -42,11 +43,15 @@ class RemoteAgentDiagnosticListener implements IWorkbenchContribution {
 		@IRemoteAgentService remoteAgentService: IRemoteAgentService,
 		@ILabelService labelService: ILabelService
 	) {
+		consoleObservableLogger.debug(`>>> Entering constructor(remoteAgentService=${remoteAgentService},labelService=${labelService})`);
 		ipcRenderer.on('vscode:getDiagnosticInfo', (event: unknown, ...args: unknown[]): void => {
+			consoleObservableLogger.debug(`>>> Entering constructor(remoteAgentService=${remoteAgentService},remoteResolverService=${remoteResolverService},extensionService=${extensionService})`);
 			const request = args[0] as { replyChannel: string; args: IDiagnosticInfoOptions };
 			const connection = remoteAgentService.getConnection();
+			consoleObservableLogger.debug(`constructor(remoteAgentService=${remoteAgentService},labelService=${labelService}): connection → ${connection}`);
 			if (connection) {
 				const hostName = labelService.getHostLabel(Schemas.vscodeRemote, connection.remoteAuthority);
+				consoleObservableLogger.debug(`constructor(remoteAgentService=${remoteAgentService},labelService=${labelService}): hostName → ${hostName}`);
 				remoteAgentService.getDiagnosticInfo(request.args)
 					.then(info => {
 						if (info) {
@@ -63,10 +68,12 @@ class RemoteAgentDiagnosticListener implements IWorkbenchContribution {
 					})
 					.catch(e => {
 						const errorMessage = e && e.message ? `Connection to '${hostName}' could not be established  ${e.message}` : `Connection to '${hostName}' could not be established `;
+						consoleObservableLogger.error(`Exception in constructor(remoteAgentService=${remoteAgentService},labelService=${labelService}): (no error binding)`);
 						ipcRenderer.send(request.replyChannel, { hostName, errorMessage });
 					});
 			} else {
 				ipcRenderer.send(request.replyChannel);
+				consoleObservableLogger.debug(`<<< Exiting constructor(remoteAgentService=${remoteAgentService},labelService=${labelService})`);
 			}
 		});
 	}
@@ -81,12 +88,15 @@ class RemoteExtensionHostEnvironmentUpdater extends Disposable implements IWorkb
 		super();
 
 		const connection = remoteAgentService.getConnection();
+		consoleObservableLogger.debug(`constructor(remoteAgentService=${remoteAgentService},remoteResolverService=${remoteResolverService},extensionService=${extensionService}): connection → ${connection}`);
 		if (connection) {
 			this._register(connection.onDidStateChange(async e => {
 				if (e.type === PersistentConnectionEventType.ConnectionGain) {
 					const resolveResult = await remoteResolverService.resolveAuthority(connection.remoteAuthority);
+					consoleObservableLogger.debug(`constructor(remoteAgentService=${remoteAgentService},remoteResolverService=${remoteResolverService},extensionService=${extensionService}): resolveResult → ${resolveResult}`);
 					if (resolveResult.options && resolveResult.options.extensionHostEnv) {
 						await extensionService.setRemoteEnvironment(resolveResult.options.extensionHostEnv);
+						consoleObservableLogger.debug(`<<< Exiting constructor(remoteAgentService=${remoteAgentService},remoteResolverService=${remoteResolverService},extensionService=${extensionService})`);
 					}
 				}
 			}));
@@ -104,17 +114,21 @@ class RemoteTelemetryEnablementUpdater extends Disposable implements IWorkbenchC
 		@ITelemetryService private readonly telemetryService: ITelemetryService,
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(remoteAgentService=${remoteAgentService},configurationService=${configurationService},telemetryService=${telemetryService})`);
 
 		this.updateRemoteTelemetryEnablement();
 
 		this._register(configurationService.onDidChangeConfiguration(e => {
 			if (e.affectsConfiguration(TELEMETRY_SETTING_ID) || e.affectsConfiguration(TELEMETRY_OLD_SETTING_ID) || e.affectsConfiguration(TELEMETRY_CRASH_REPORTER_SETTING_ID)) {
 				this.updateRemoteTelemetryEnablement();
+				consoleObservableLogger.debug(`<<< Exiting constructor(remoteAgentService=${remoteAgentService},configurationService=${configurationService},telemetryService=${telemetryService})`);
 			}
 		}));
 	}
 
 	private updateRemoteTelemetryEnablement(): Promise<void> {
+		consoleObservableLogger.debug('>>> Entering updateRemoteTelemetryEnablement()');
+		consoleObservableLogger.debug('<<< Exiting updateRemoteTelemetryEnablement()');
 		return this.remoteAgentService.updateTelemetryLevel(Math.min(getTelemetryLevel(this.configurationService), this.telemetryService.telemetryLevel));
 	}
 }
@@ -132,13 +146,18 @@ class RemoteEmptyWorkbenchPresentation extends Disposable implements IWorkbenchC
 		@IWorkspaceContextService contextService: IWorkspaceContextService
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(environmentService=${environmentService},remoteAuthorityResolverService=${remoteAuthorityResolverService},configurationService=${configurationService},commandService=${commandService},contextService=${contextService})`);
 
 		function shouldShowExplorer(): boolean {
+			consoleObservableLogger.debug('>>> Entering shouldShowExplorer()');
 			const startupEditor = configurationService.getValue<string>('workbench.startupEditor');
+			consoleObservableLogger.debug(`shouldShowExplorer(): startupEditor → ${startupEditor}`);
 			return startupEditor !== 'welcomePage' && startupEditor !== 'welcomePageInEmptyWorkbench';
 		}
 
 		function shouldShowTerminal(): boolean {
+			consoleObservableLogger.debug('>>> Entering shouldShowTerminal()');
+			consoleObservableLogger.debug('<<< Exiting shouldShowTerminal()');
 			return shouldShowExplorer();
 		}
 
@@ -150,6 +169,7 @@ class RemoteEmptyWorkbenchPresentation extends Disposable implements IWorkbenchC
 				}
 				if (shouldShowTerminal()) {
 					commandService.executeCommand('workbench.action.terminal.toggleTerminal');
+					consoleObservableLogger.debug(`<<< Exiting constructor(environmentService=${environmentService},remoteAuthorityResolverService=${remoteAuthorityResolverService},configurationService=${configurationService},commandService=${commandService},contextService=${contextService})`);
 				}
 			});
 		}
@@ -170,14 +190,20 @@ class WSLContextKeyInitializer extends Disposable implements IWorkbenchContribut
 		@ILifecycleService lifecycleService: ILifecycleService
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(contextKeyService=${contextKeyService},nativeHostService=${nativeHostService},storageService=${storageService},lifecycleService=${lifecycleService})`);
 
 		const contextKeyId = 'wslFeatureInstalled';
+		consoleObservableLogger.debug(`constructor(contextKeyService=${contextKeyService},nativeHostService=${nativeHostService},storageService=${storageService},lifecycleService=${lifecycleService}): contextKeyId → ${contextKeyId}`);
 		const storageKey = 'remote.wslFeatureInstalled';
+		consoleObservableLogger.debug(`constructor(contextKeyService=${contextKeyService},nativeHostService=${nativeHostService},storageService=${storageService},lifecycleService=${lifecycleService}): storageKey → ${storageKey}`);
 
 		const defaultValue = storageService.getBoolean(storageKey, StorageScope.APPLICATION, undefined);
+		consoleObservableLogger.debug(`constructor(contextKeyService=${contextKeyService},nativeHostService=${nativeHostService},storageService=${storageService},lifecycleService=${lifecycleService}): defaultValue → ${defaultValue}`);
 
 		const hasWSLFeatureContext = new RawContextKey<boolean>(contextKeyId, !!defaultValue, nls.localize('wslFeatureInstalled', "Whether the platform has the WSL feature installed"));
+		consoleObservableLogger.debug(`constructor(contextKeyService=${contextKeyService},nativeHostService=${nativeHostService},storageService=${storageService},lifecycleService=${lifecycleService}): hasWSLFeatureContext → ${hasWSLFeatureContext}`);
 		const contextKey = hasWSLFeatureContext.bindTo(contextKeyService);
+		consoleObservableLogger.debug(`constructor(contextKeyService=${contextKeyService},nativeHostService=${nativeHostService},storageService=${storageService},lifecycleService=${lifecycleService}): contextKey → ${contextKey}`);
 
 		if (defaultValue === undefined) {
 			lifecycleService.when(LifecyclePhase.Eventually).then(async () => {
@@ -267,10 +293,13 @@ registerAction2(class extends Action2 {
 	}
 
 	async run(accessor: ServicesAccessor) {
+		consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor})`);
 		const remoteExplorerService = accessor.get(IRemoteExplorerService);
 		const ports: Tunnel[] = [];
+		consoleObservableLogger.debug(`run(accessor=${accessor}): remoteExplorerService → ${remoteExplorerService}`);
 		// collect all forwarded ports and filter out those who do not have a process running
 		const forwarded = remoteExplorerService.tunnelModel.forwarded;
+		consoleObservableLogger.debug(`run(accessor=${accessor}): forwarded → ${forwarded}`);
 		for (const [_, tunnel] of forwarded) {
 			if (tunnel.hasRunningProcess === false) {
 				ports.push(tunnel);
@@ -280,6 +309,7 @@ registerAction2(class extends Action2 {
 		// Close the collected unused ports
 		if (ports.length) {
 			for (const port of ports) {
+				consoleObservableLogger.debug(`<<< Exiting run(accessor=${accessor})`);
 				await remoteExplorerService.close({
 					host: port.remoteHost,
 					port: port.remotePort

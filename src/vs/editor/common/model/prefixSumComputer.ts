@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -24,23 +25,30 @@ export class PrefixSumComputer {
 	private readonly prefixSumValidIndex: Int32Array;
 
 	constructor(values: Uint32Array) {
+		consoleObservableLogger.debug(`>>> Entering constructor(values=${values})`);
 		this.values = values;
 		this.prefixSum = new Uint32Array(values.length);
 		this.prefixSumValidIndex = new Int32Array(1);
 		this.prefixSumValidIndex[0] = -1;
+		consoleObservableLogger.debug(`constructor(values=${values}): this._isValid → ${this._isValid}`);
 	}
 
 	public getCount(): number {
+		consoleObservableLogger.debug('>>> Entering getCount()');
+		consoleObservableLogger.debug('<<< Exiting getCount()');
 		return this.values.length;
 	}
 
 	public insertValues(insertIndex: number, insertValues: Uint32Array): boolean {
 		insertIndex = toUint32(insertIndex);
 		const oldValues = this.values;
+		consoleObservableLogger.debug(`insertValues(insertIndex=${insertIndex},insertValues=${insertValues}): insertIndex → ${insertIndex}`);
 		const oldPrefixSum = this.prefixSum;
 		const insertValuesLen = insertValues.length;
 
 		if (insertValuesLen === 0) {
+			consoleObservableLogger.debug(`>>> Entering insertValues(insertIndex=${insertIndex},insertValues=${insertValues})`);
+			consoleObservableLogger.debug(`<<< Exiting insertValues(insertIndex=${insertIndex},insertValues=${insertValues})`);
 			return false;
 		}
 
@@ -77,17 +85,22 @@ export class PrefixSumComputer {
 	public removeValues(startIndex: number, count: number): boolean {
 		startIndex = toUint32(startIndex);
 		count = toUint32(count);
+		consoleObservableLogger.debug(`removeValues(startIndex=${startIndex},count=${count}): startIndex → ${startIndex}`);
 
 		const oldValues = this.values;
 		const oldPrefixSum = this.prefixSum;
 
 		if (startIndex >= oldValues.length) {
+			consoleObservableLogger.debug(`>>> Entering removeValues(startIndex=${startIndex},count=${count})`);
+			consoleObservableLogger.debug(`<<< Exiting removeValues(startIndex=${startIndex},count=${count})`);
+			consoleObservableLogger.debug(`<<< Exiting removeValues(start=${start},deleteCount=${deleteCount})`);
 			return false;
 		}
 
 		const maxCount = oldValues.length - startIndex;
 		if (count >= maxCount) {
 			count = maxCount;
+			consoleObservableLogger.debug(`removeValues(startIndex=${startIndex},count=${count}): count → ${count}`);
 		}
 
 		if (count === 0) {
@@ -110,6 +123,8 @@ export class PrefixSumComputer {
 
 	public getTotalSum(): number {
 		if (this.values.length === 0) {
+			consoleObservableLogger.debug('>>> Entering getTotalSum()');
+		consoleObservableLogger.debug('<<< Exiting getTotalSum()');
 			return 0;
 		}
 		return this._getPrefixSum(this.values.length - 1);
@@ -121,6 +136,9 @@ export class PrefixSumComputer {
 	 */
 	public getPrefixSum(index: number): number {
 		if (index < 0) {
+			consoleObservableLogger.debug(`>>> Entering getPrefixSum(index=${index})`);
+			consoleObservableLogger.debug(`<<< Exiting getPrefixSum(index=${index})`);
+			consoleObservableLogger.debug(`<<< Exiting getPrefixSum(count=${count})`);
 			return 0;
 		}
 
@@ -130,6 +148,8 @@ export class PrefixSumComputer {
 
 	private _getPrefixSum(index: number): number {
 		if (index <= this.prefixSumValidIndex[0]) {
+			consoleObservableLogger.debug(`>>> Entering _getPrefixSum(index=${index})`);
+			consoleObservableLogger.debug(`<<< Exiting _getPrefixSum(index=${index})`);
 			return this.prefixSum[index];
 		}
 
@@ -153,16 +173,23 @@ export class PrefixSumComputer {
 	public getIndexOf(sum: number): PrefixSumIndexOfResult {
 		sum = Math.floor(sum);
 
+		consoleObservableLogger.debug(`getIndexOf(sum=${sum}): sum → ${sum}`);
 		// Compute all sums (to get a fully valid prefixSum)
 		this.getTotalSum();
 
 		let low = 0;
+		consoleObservableLogger.debug(`getIndexOf(sum=${sum}): low → ${low}`);
 		let high = this.values.length - 1;
+		consoleObservableLogger.debug(`getIndexOf(sum=${sum}): high → ${high}`);
 		let mid = 0;
+		consoleObservableLogger.debug(`getIndexOf(sum=${sum}): mid → ${mid}`);
 		let midStop = 0;
+		consoleObservableLogger.debug(`getIndexOf(sum=${sum}): midStop → ${midStop}`);
 		let midStart = 0;
+		consoleObservableLogger.debug(`getIndexOf(sum=${sum}): midStart → ${midStart}`);
 
 		while (low <= high) {
+			consoleObservableLogger.debug(`>>> Entering getIndexOf(sum=${sum})`);
 			mid = low + ((high - low) / 2) | 0;
 
 			midStop = this.prefixSum[mid];
@@ -174,6 +201,7 @@ export class PrefixSumComputer {
 				low = mid + 1;
 			} else {
 				break;
+			consoleObservableLogger.debug(`<<< Exiting getIndexOf(sum=${sum})`);
 			}
 		}
 
@@ -205,8 +233,10 @@ export class ConstantTimePrefixSumComputer {
 		this._values = values;
 		this._isValid = false;
 		this._validEndIndex = -1;
+		consoleObservableLogger.debug(`constructor(values=${values}): this._values → ${this._values}`);
 		this._prefixSum = [];
 		this._indexBySum = [];
+		consoleObservableLogger.debug(`constructor(values=${values}): this._indexBySum → ${this._indexBySum}`);
 	}
 
 	/**
@@ -256,12 +286,15 @@ export class ConstantTimePrefixSumComputer {
 	}
 
 	private _invalidate(index: number): void {
+		consoleObservableLogger.debug(`>>> Entering _invalidate(index=${index})`);
 		this._isValid = false;
 		this._validEndIndex = Math.min(this._validEndIndex, index - 1);
+		consoleObservableLogger.debug(`<<< Exiting _invalidate(index=${index})`);
 	}
 
 	private _ensureValid(): void {
 		if (this._isValid) {
+			consoleObservableLogger.debug('>>> Entering _ensureValid()');
 			return;
 		}
 
@@ -282,6 +315,7 @@ export class ConstantTimePrefixSumComputer {
 		// mark as valid
 		this._isValid = true;
 		this._validEndIndex = this._values.length - 1;
+		consoleObservableLogger.debug(`_ensureValid(): this._isValid → ${this._isValid}`);
 	}
 
 	public setValue(index: number, value: number): void {
@@ -302,7 +336,9 @@ export class PrefixSumIndexOfResult {
 		public readonly index: number,
 		public readonly remainder: number
 	) {
+		consoleObservableLogger.debug(`>>> Entering constructor(index=${index},remainder=${remainder})`);
 		this.index = index;
 		this.remainder = remainder;
+		consoleObservableLogger.debug(`constructor(index=${index},remainder=${remainder}): this.remainder → ${this.remainder}`);
 	}
 }

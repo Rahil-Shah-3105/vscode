@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -83,22 +84,29 @@ export class KeymapInfo {
 	}
 
 	static createKeyboardLayoutFromDebugInfo(layout: IKeyboardLayoutInfo, value: IRawMixedKeyboardMapping, isUserKeyboardLayout?: boolean): KeymapInfo {
+		consoleObservableLogger.debug(`>>> Entering createKeyboardLayoutFromDebugInfo(layout=${layout},value=${value},isUserKeyboardLayout=${isUserKeyboardLayout})`);
 		const keyboardLayoutInfo = new KeymapInfo(layout, [], {}, true);
+		consoleObservableLogger.debug(`createKeyboardLayoutFromDebugInfo(layout=${layout},value=${value},isUserKeyboardLayout=${isUserKeyboardLayout}): keyboardLayoutInfo → ${keyboardLayoutInfo}`);
 		keyboardLayoutInfo.mapping = value;
+		consoleObservableLogger.debug(`createKeyboardLayoutFromDebugInfo(layout=${layout},value=${value},isUserKeyboardLayout=${isUserKeyboardLayout}): keyboardLayoutInfo.mapping → ${keyboardLayoutInfo.mapping}`);
 		return keyboardLayoutInfo;
 	}
 
 	update(other: KeymapInfo) {
+		consoleObservableLogger.debug(`>>> Entering update(other=${other})`);
 		this.layout = other.layout;
 		this.secondaryLayouts = other.secondaryLayouts;
 		this.mapping = other.mapping;
+		consoleObservableLogger.debug(`update(other=${other}): this.layout → ${this.layout}`);
 		this.isUserKeyboardLayout = other.isUserKeyboardLayout;
 		this.layout.isUserKeyboardLayout = other.isUserKeyboardLayout;
+		consoleObservableLogger.debug(`update(other=${other}): this.secondaryLayouts → ${this.secondaryLayouts}`);
 	}
 
 	getScore(other: IRawMixedKeyboardMapping): number {
 		let score = 0;
 		for (const key in other) {
+			consoleObservableLogger.debug(`>>> Entering getScore(other=${other})`);
 			if (isWindows && (key === 'Backslash' || key === 'KeyQ')) {
 				// keymap from Chromium is probably wrong.
 				continue;
@@ -119,6 +127,7 @@ export class KeymapInfo {
 
 			if (currentMapping && otherMapping && currentMapping.value !== otherMapping.value) {
 				score -= 1;
+			consoleObservableLogger.debug(`<<< Exiting getScore(other=${other})`);
 			}
 		}
 
@@ -127,6 +136,8 @@ export class KeymapInfo {
 
 	equal(other: KeymapInfo): boolean {
 		if (this.isUserKeyboardLayout !== other.isUserKeyboardLayout) {
+			consoleObservableLogger.debug(`>>> Entering equal(other=${other})`);
+			consoleObservableLogger.debug(`<<< Exiting equal(other=${other})`);
 			return false;
 		}
 
@@ -139,6 +150,7 @@ export class KeymapInfo {
 
 	fuzzyEqual(other: IRawMixedKeyboardMapping): boolean {
 		for (const key in other) {
+			consoleObservableLogger.debug(`>>> Entering fuzzyEqual(other=${other})`);
 			if (isWindows && (key === 'Backslash' || key === 'KeyQ')) {
 				// keymap from Chromium is probably wrong.
 				continue;
@@ -152,6 +164,7 @@ export class KeymapInfo {
 
 			if (currentMapping.value !== otherMapping.value) {
 				return false;
+			consoleObservableLogger.debug(`<<< Exiting fuzzyEqual(other=${other})`);
 			}
 		}
 

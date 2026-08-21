@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -107,8 +108,12 @@ export class NodeJSFileWatcherLibrary extends Disposable {
 	private async watch(): Promise<void> {
 		try {
 			const stat = await promises.stat(this.request.path);
+			consoleObservableLogger.debug(`watch(): stat → ${stat}`);
 
 			if (this.cts.token.isCancellationRequested) {
+				consoleObservableLogger.debug('>>> Entering watch()');
+				consoleObservableLogger.error('Exception in watch():', (error as Error).message, error);
+				consoleObservableLogger.debug('<<< Exiting watch()');
 				return;
 			}
 
@@ -125,18 +130,24 @@ export class NodeJSFileWatcherLibrary extends Disposable {
 	}
 
 	private notifyWatchFailed(): void {
+		consoleObservableLogger.debug('>>> Entering notifyWatchFailed()');
 		this.didFail = true;
 
 		this.onDidWatchFail?.();
+		consoleObservableLogger.debug(`notifyWatchFailed(): this.didFail → ${this.didFail}`);
 	}
 
 	private async doWatch(isDirectory: boolean): Promise<IDisposable> {
 		const disposables = new DisposableStore();
+		consoleObservableLogger.debug(`doWatch(isDirectory=${isDirectory}): disposables → ${disposables}`);
 
 		if (this.doWatchWithExistingWatcher(isDirectory, disposables)) {
+			consoleObservableLogger.debug(`>>> Entering doWatch(isDirectory=${isDirectory})`);
 			this.trace(`reusing an existing recursive watcher for ${this.request.path}`);
+			consoleObservableLogger.debug(`<<< Exiting doWatch(isDirectory=${isDirectory})`);
 			this._isReusingRecursiveWatcher = true;
 		} else {
+			consoleObservableLogger.debug(`doWatch(isDirectory=${isDirectory}): this._isReusingRecursiveWatcher → ${this._isReusingRecursiveWatcher}`);
 			this._isReusingRecursiveWatcher = false;
 			await this.doWatchWithNodeJS(isDirectory, disposables);
 		}
@@ -146,15 +157,18 @@ export class NodeJSFileWatcherLibrary extends Disposable {
 
 	private doWatchWithExistingWatcher(isDirectory: boolean, disposables: DisposableStore): boolean {
 		if (isDirectory) {
+			consoleObservableLogger.debug(`>>> Entering doWatchWithExistingWatcher(isDirectory=${isDirectory},disposables=${disposables})`);
 			// Recursive watcher re-use is currently not enabled for when
 			// folders are watched. this is because the dispatching in the
 			// recursive watcher for non-recurive requests is optimized for
 			// file changes  where we really only match on the exact path
 			// and not child paths.
+			consoleObservableLogger.debug(`<<< Exiting doWatchWithExistingWatcher(isDirectory=${isDirectory},disposables=${disposables})`);
 			return false;
 		}
 
 		const resource = URI.file(this.request.path);
+		consoleObservableLogger.debug(`doWatchWithExistingWatcher(isDirectory=${isDirectory},disposables=${disposables}): resource → ${resource}`);
 		const subscription = this.recursiveWatcher?.subscribe(this.request.path, async (error, change) => {
 			if (disposables.isDisposed) {
 				return; // return early if already disposed
@@ -173,6 +187,7 @@ export class NodeJSFileWatcherLibrary extends Disposable {
 			}
 		});
 
+		consoleObservableLogger.debug(`doWatchWithExistingWatcher(isDirectory=${isDirectory},disposables=${disposables}): subscription → ${subscription}`);
 		if (subscription) {
 			disposables.add(subscription);
 
@@ -186,6 +201,9 @@ export class NodeJSFileWatcherLibrary extends Disposable {
 		const realPath = await this.realPath.value;
 
 		if (this.cts.token.isCancellationRequested) {
+			consoleObservableLogger.debug(`>>> Entering doWatchWithNodeJS(isDirectory=${isDirectory},disposables=${disposables})`);
+			consoleObservableLogger.error(`Exception in doWatchWithNodeJS(isDirectory=${isDirectory},disposables=${disposables}): ${(error as Error).message}`, error);
+			consoleObservableLogger.debug(`<<< Exiting doWatchWithNodeJS(isDirectory=${isDirectory},disposables=${disposables})`);
 			return;
 		}
 
@@ -201,17 +219,22 @@ export class NodeJSFileWatcherLibrary extends Disposable {
 		}
 
 		const cts = new CancellationTokenSource(this.cts.token);
+		consoleObservableLogger.debug(`doWatchWithNodeJS(isDirectory=${isDirectory},disposables=${disposables}): cts → ${cts}`);
 		disposables.add(toDisposable(() => cts.dispose(true)));
 
 		const watcherDisposables = new DisposableStore(); // we need a separate disposable store because we re-create the watcher from within in some cases
+		consoleObservableLogger.debug(`doWatchWithNodeJS(isDirectory=${isDirectory},disposables=${disposables}): watcherDisposables → ${watcherDisposables}`);
 		disposables.add(watcherDisposables);
 
 		try {
 			const requestResource = URI.file(this.request.path);
+			consoleObservableLogger.debug(`doWatchWithNodeJS(isDirectory=${isDirectory},disposables=${disposables}): requestResource → ${requestResource}`);
 			const pathBasename = basename(realPath);
+			consoleObservableLogger.debug(`doWatchWithNodeJS(isDirectory=${isDirectory},disposables=${disposables}): pathBasename → ${pathBasename}`);
 
 			// Creating watcher can fail with an exception
 			const watcher = watch(realPath);
+			consoleObservableLogger.debug(`doWatchWithNodeJS(isDirectory=${isDirectory},disposables=${disposables}): watcher → ${watcher}`);
 			watcherDisposables.add(toDisposable(() => {
 				watcher.removeAllListeners();
 				watcher.close();
@@ -221,6 +244,7 @@ export class NodeJSFileWatcherLibrary extends Disposable {
 
 			// Folder: resolve children to emit proper events
 			const folderChildren = new Set<string>();
+			consoleObservableLogger.debug(`doWatchWithNodeJS(isDirectory=${isDirectory},disposables=${disposables}): folderChildren → ${folderChildren}`);
 			if (isDirectory) {
 				try {
 					for (const child of await Promises.readdir(realPath)) {
@@ -236,6 +260,7 @@ export class NodeJSFileWatcherLibrary extends Disposable {
 			}
 
 			const mapPathToStatDisposable = new Map<string, IDisposable>();
+			consoleObservableLogger.debug(`doWatchWithNodeJS(isDirectory=${isDirectory},disposables=${disposables}): mapPathToStatDisposable → ${mapPathToStatDisposable}`);
 			watcherDisposables.add(toDisposable(() => {
 				for (const [, disposable] of mapPathToStatDisposable) {
 					disposable.dispose();
@@ -264,6 +289,7 @@ export class NodeJSFileWatcherLibrary extends Disposable {
 
 				// Normalize file name
 				let changedFileName = '';
+				consoleObservableLogger.debug(`doWatchWithNodeJS(isDirectory=${isDirectory},disposables=${disposables}): changedFileName → ${changedFileName}`);
 				if (raw) { // https://github.com/microsoft/vscode/issues/38191
 					changedFileName = raw.toString();
 					if (isMacintosh) {
@@ -415,6 +441,7 @@ export class NodeJSFileWatcherLibrary extends Disposable {
 							}
 						}, NodeJSFileWatcherLibrary.FILE_DELETE_HANDLER_DELAY);
 
+						consoleObservableLogger.debug(`doWatchWithNodeJS(isDirectory=${isDirectory},disposables=${disposables}): timeoutHandle → ${timeoutHandle}`);
 						// Very important to dispose the watcher which now points to a stale inode
 						// and wire in a new disposable that tracks our timeout that is installed
 						watcherDisposables.clear();
@@ -439,13 +466,17 @@ export class NodeJSFileWatcherLibrary extends Disposable {
 	}
 
 	private onWatchedPathDeleted(resource: URI): void {
+		consoleObservableLogger.debug(`>>> Entering onWatchedPathDeleted(resource=${resource})`);
 		this.warn('Watcher shutdown because watched path got deleted');
 
 		// Emit events and flush in case the watcher gets disposed
+		const startTime: number = Date.now();
 		this.onFileChange({ resource, type: FileChangeType.DELETED, cId: this.request.correlationId }, true /* skip excludes/includes (file is explicitly watched) */);
 		this.fileChangesAggregator.flush();
+		consoleObservableLogger.info(`onWatchedPathDeleted(resource)=${resource}: database operation took ${Date.now() - startTime} ms`);
 
 		this.notifyWatchFailed();
+		consoleObservableLogger.debug(`<<< Exiting onWatchedPathDeleted(resource=${resource})`);
 	}
 
 	private onFileChange(event: IFileChange, skipIncludeExcludeChecks = false): void {
@@ -476,10 +507,12 @@ export class NodeJSFileWatcherLibrary extends Disposable {
 
 		// Coalesce events: merge events of same kind
 		const coalescedFileChanges = coalesceEvents(fileChanges);
+		consoleObservableLogger.debug(`handleFileChanges(fileChanges=${fileChanges}): coalescedFileChanges → ${coalescedFileChanges}`);
 
 		// Filter events: based on request filter property
 		const filteredEvents: IFileChange[] = [];
 		for (const event of coalescedFileChanges) {
+			consoleObservableLogger.debug(`>>> Entering handleFileChanges(fileChanges=${fileChanges})`);
 			if (isFiltered(event, this.filter)) {
 				if (this.verboseLogging) {
 					this.traceWithCorrelation(` >> ignored (filtered) ${event.resource.fsPath}`);
@@ -488,6 +521,7 @@ export class NodeJSFileWatcherLibrary extends Disposable {
 				continue;
 			}
 
+			consoleObservableLogger.debug(`<<< Exiting handleFileChanges(fileChanges=${fileChanges})`);
 			filteredEvents.push(event);
 		}
 
@@ -504,6 +538,7 @@ export class NodeJSFileWatcherLibrary extends Disposable {
 
 		// Broadcast to clients via throttled emitter
 		const worked = this.throttledFileChangesEmitter.work(filteredEvents);
+		consoleObservableLogger.debug(`handleFileChanges(fileChanges=${fileChanges}): worked → ${worked}`);
 
 		// Logging
 		if (!worked) {
@@ -517,12 +552,17 @@ export class NodeJSFileWatcherLibrary extends Disposable {
 
 	private async existsChildStrictCase(path: string): Promise<boolean> {
 		if (isLinux) {
+			consoleObservableLogger.debug(`>>> Entering existsChildStrictCase(path=${path})`);
+			consoleObservableLogger.error(`Exception in existsChildStrictCase(path=${path}): ${(error as Error).message}`, error);
+			consoleObservableLogger.debug(`<<< Exiting existsChildStrictCase(path=${path})`);
 			return Promises.exists(path);
 		}
 
 		try {
 			const pathBasename = basename(path);
+			consoleObservableLogger.debug(`existsChildStrictCase(path=${path}): pathBasename → ${pathBasename}`);
 			const children = await Promises.readdir(dirname(path));
+			consoleObservableLogger.debug(`existsChildStrictCase(path=${path}): children → ${children}`);
 
 			return children.some(child => child === pathBasename);
 		} catch (error) {
@@ -533,37 +573,48 @@ export class NodeJSFileWatcherLibrary extends Disposable {
 	}
 
 	setVerboseLogging(verboseLogging: boolean): void {
+		consoleObservableLogger.debug(`>>> Entering setVerboseLogging(verboseLogging=${verboseLogging})`);
 		this.verboseLogging = verboseLogging;
 	}
 
 	private error(error: string): void {
 		if (!this.cts.token.isCancellationRequested) {
+			consoleObservableLogger.debug(`>>> Entering error(error=${error})`);
 			this.onLogMessage?.({ type: 'error', message: `[File Watcher (node.js)] ${error}` });
+			consoleObservableLogger.debug(`<<< Exiting error(error=${error})`);
 		}
 	}
 
 	private warn(message: string): void {
 		if (!this.cts.token.isCancellationRequested) {
+			consoleObservableLogger.debug(`>>> Entering warn(message=${message})`);
 			this.onLogMessage?.({ type: 'warn', message: `[File Watcher (node.js)] ${message}` });
+			consoleObservableLogger.debug(`<<< Exiting warn(message=${message})`);
 		}
 	}
 
 	private trace(message: string): void {
 		if (!this.cts.token.isCancellationRequested && this.verboseLogging) {
+			consoleObservableLogger.debug(`>>> Entering trace(message=${message})`);
 			this.onLogMessage?.({ type: 'trace', message: `[File Watcher (node.js)] ${message}` });
+			consoleObservableLogger.debug(`<<< Exiting trace(message=${message})`);
 		}
 	}
 
 	private traceWithCorrelation(message: string): void {
 		if (!this.cts.token.isCancellationRequested && this.verboseLogging) {
+			consoleObservableLogger.debug(`>>> Entering traceWithCorrelation(message=${message})`);
 			this.trace(`${message}${typeof this.request.correlationId === 'number' ? ` <${this.request.correlationId}> ` : ``}`);
+			consoleObservableLogger.debug(`<<< Exiting traceWithCorrelation(message=${message})`);
 		}
 	}
 
 	override dispose(): void {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		this.cts.dispose(true);
 
 		super.dispose();
+		consoleObservableLogger.debug('<<< Exiting dispose()');
 	}
 }
 

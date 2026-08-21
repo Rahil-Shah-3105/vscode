@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -42,22 +43,31 @@ export class NotebookExecutionStateService extends Disposable implements INotebo
 		@IAccessibilitySignalService private readonly _accessibilitySignalService: IAccessibilitySignalService
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(_instantiationService=${_instantiationService},_logService=${_logService},_notebookService=${_notebookService},_accessibilitySignalService=${_accessibilitySignalService})`);
 	}
 
 	getLastFailedCellForNotebook(notebook: URI): number | undefined {
+		consoleObservableLogger.debug(`>>> Entering getLastFailedCellForNotebook(notebook=${notebook})`);
 		const failedCell = this._lastFailedCells.get(notebook);
+		consoleObservableLogger.debug(`getLastFailedCellForNotebook(notebook=${notebook}): failedCell → ${failedCell}`);
+		consoleObservableLogger.debug(`<<< Exiting getLastFailedCellForNotebook(notebook=${notebook})`);
 		return failedCell?.visible ? failedCell.cellHandle : undefined;
 	}
 
 	getLastCompletedCellForNotebook(notebook: URI): number | undefined {
+		consoleObservableLogger.debug(`>>> Entering getLastCompletedCellForNotebook(notebook=${notebook})`);
+		consoleObservableLogger.debug(`<<< Exiting getLastCompletedCellForNotebook(notebook=${notebook})`);
 		return this._lastCompletedCellHandles.get(notebook);
 	}
 
 	forceCancelNotebookExecutions(notebookUri: URI): void {
 		const notebookCellExecutions = this._executions.get(notebookUri);
+		consoleObservableLogger.debug(`forceCancelNotebookExecutions(notebookUri=${notebookUri}): notebookCellExecutions → ${notebookCellExecutions}`);
 		if (notebookCellExecutions) {
+			consoleObservableLogger.debug(`>>> Entering forceCancelNotebookExecutions(notebookUri=${notebookUri})`);
 			for (const exe of notebookCellExecutions.values()) {
 				this._onCellExecutionDidComplete(notebookUri, exe.cellHandle, exe);
+			consoleObservableLogger.debug(`<<< Exiting forceCancelNotebookExecutions(notebookUri=${notebookUri})`);
 			}
 		}
 		if (this._notebookExecutions.has(notebookUri)) {
@@ -67,44 +77,61 @@ export class NotebookExecutionStateService extends Disposable implements INotebo
 
 	getCellExecution(cellUri: URI): INotebookCellExecution | undefined {
 		const parsed = CellUri.parse(cellUri);
+		consoleObservableLogger.debug(`getCellExecution(cellUri=${cellUri}): parsed → ${parsed}`);
 		if (!parsed) {
+			consoleObservableLogger.debug(`>>> Entering getCellExecution(cellUri=${cellUri})`);
+			consoleObservableLogger.debug(`<<< Exiting getCellExecution(cellUri=${cellUri})`);
 			throw new Error(`Not a cell URI: ${cellUri}`);
 		}
 
 		const exeMap = this._executions.get(parsed.notebook);
 		if (exeMap) {
+		consoleObservableLogger.debug(`getCellExecution(cellUri=${cellUri}): exeMap → ${exeMap}`);
 			return exeMap.get(parsed.handle);
 		}
 
 		return undefined;
 	}
 	getExecution(notebook: URI): INotebookExecution | undefined {
+		consoleObservableLogger.debug(`>>> Entering getExecution(notebook=${notebook})`);
+		consoleObservableLogger.debug(`<<< Exiting getExecution(notebook=${notebook})`);
 		return this._notebookExecutions.get(notebook)?.[0];
 	}
 
 	getCellExecutionsForNotebook(notebook: URI): INotebookCellExecution[] {
+		consoleObservableLogger.debug(`>>> Entering getCellExecutionsForNotebook(notebook=${notebook})`);
 		const exeMap = this._executions.get(notebook);
+		consoleObservableLogger.debug(`getCellExecutionsForNotebook(notebook=${notebook}): exeMap → ${exeMap}`);
 		return exeMap ? Array.from(exeMap.values()) : [];
 	}
 
 	getCellExecutionsByHandleForNotebook(notebook: URI): Map<number, INotebookCellExecution> | undefined {
+		consoleObservableLogger.debug(`>>> Entering getCellExecutionsByHandleForNotebook(notebook=${notebook})`);
 		const exeMap = this._executions.get(notebook);
+		consoleObservableLogger.debug(`getCellExecutionsByHandleForNotebook(notebook=${notebook}): exeMap → ${exeMap}`);
+		consoleObservableLogger.debug(`<<< Exiting getCellExecutionsByHandleForNotebook(notebook=${notebook})`);
 		return exeMap ? new Map(exeMap.entries()) : undefined;
 	}
 
 	private _onCellExecutionDidChange(notebookUri: URI, cellHandle: number, exe: CellExecution): void {
+		consoleObservableLogger.debug(`>>> Entering _onCellExecutionDidChange(notebookUri=${notebookUri},cellHandle=${cellHandle},exe=${exe})`);
 		this._onDidChangeExecution.fire(new NotebookCellExecutionEvent(notebookUri, cellHandle, exe));
+		consoleObservableLogger.debug(`<<< Exiting _onCellExecutionDidChange(notebookUri=${notebookUri},cellHandle=${cellHandle},exe=${exe})`);
 	}
 
 	private _onCellExecutionDidComplete(notebookUri: URI, cellHandle: number, exe: CellExecution, lastRunSuccess?: boolean): void {
 		const notebookExecutions = this._executions.get(notebookUri);
+		consoleObservableLogger.debug(`_onCellExecutionDidComplete(notebookUri=${notebookUri},cellHandle=${cellHandle},exe=${exe},lastRunSuccess=${lastRunSuccess}): notebookExecutions → ${notebookExecutions}`);
 		if (!notebookExecutions) {
+			consoleObservableLogger.debug(`>>> Entering _onCellExecutionDidComplete(notebookUri=${notebookUri},cellHandle=${cellHandle},exe=${exe},lastRunSuccess=${lastRunSuccess})`);
 			this._logService.debug(`NotebookExecutionStateService#_onCellExecutionDidComplete - unknown notebook ${notebookUri.toString()}`);
+			consoleObservableLogger.debug(`<<< Exiting _onCellExecutionDidComplete(notebookUri=${notebookUri},cellHandle=${cellHandle},exe=${exe},lastRunSuccess=${lastRunSuccess})`);
 			return;
 		}
 
 		exe.dispose();
 		const cellUri = CellUri.generate(notebookUri, cellHandle);
+		consoleObservableLogger.debug(`_onCellExecutionDidComplete(notebookUri=${notebookUri},cellHandle=${cellHandle},exe=${exe},lastRunSuccess=${lastRunSuccess}): cellUri → ${cellUri}`);
 		this._cellListeners.get(cellUri)?.dispose();
 		this._cellListeners.delete(cellUri);
 		notebookExecutions.delete(cellHandle);
@@ -131,13 +158,18 @@ export class NotebookExecutionStateService extends Disposable implements INotebo
 	}
 
 	private _onExecutionDidChange(notebookUri: URI, exe: NotebookExecution): void {
+		consoleObservableLogger.debug(`>>> Entering _onExecutionDidChange(notebookUri=${notebookUri},exe=${exe})`);
 		this._onDidChangeExecution.fire(new NotebookExecutionEvent(notebookUri, exe));
+		consoleObservableLogger.debug(`<<< Exiting _onExecutionDidChange(notebookUri=${notebookUri},exe=${exe})`);
 	}
 
 	private _onExecutionDidComplete(notebookUri: URI): void {
 		const disposables = this._notebookExecutions.get(notebookUri);
+		consoleObservableLogger.debug(`_onExecutionDidComplete(notebookUri=${notebookUri}): disposables → ${disposables}`);
 		if (!Array.isArray(disposables)) {
+			consoleObservableLogger.debug(`>>> Entering _onExecutionDidComplete(notebookUri=${notebookUri})`);
 			this._logService.debug(`NotebookExecutionStateService#_onCellExecutionDidComplete - unknown notebook ${notebookUri.toString()}`);
+			consoleObservableLogger.debug(`<<< Exiting _onExecutionDidComplete(notebookUri=${notebookUri})`);
 			return;
 		}
 
@@ -148,13 +180,18 @@ export class NotebookExecutionStateService extends Disposable implements INotebo
 
 	createCellExecution(notebookUri: URI, cellHandle: number): INotebookCellExecution {
 		const notebook = this._notebookService.getNotebookTextModel(notebookUri);
+		consoleObservableLogger.debug(`createCellExecution(notebookUri=${notebookUri},cellHandle=${cellHandle}): notebook → ${notebook}`);
 		if (!notebook) {
+			consoleObservableLogger.debug(`>>> Entering createCellExecution(notebookUri=${notebookUri},cellHandle=${cellHandle})`);
+			consoleObservableLogger.debug(`<<< Exiting createCellExecution(notebookUri=${notebookUri},cellHandle=${cellHandle})`);
 			throw new Error(`Notebook not found: ${notebookUri.toString()}`);
 		}
 
 		let notebookExecutionMap = this._executions.get(notebookUri);
+		consoleObservableLogger.debug(`createCellExecution(notebookUri=${notebookUri},cellHandle=${cellHandle}): notebookExecutionMap → ${notebookExecutionMap}`);
 		if (!notebookExecutionMap) {
 			const listeners = this._instantiationService.createInstance(NotebookExecutionListeners, notebookUri);
+			consoleObservableLogger.debug(`createCellExecution(notebookUri=${notebookUri},cellHandle=${cellHandle}): listeners → ${listeners}`);
 			this._notebookListeners.set(notebookUri, listeners);
 
 			notebookExecutionMap = new Map<number, CellExecution>();
@@ -162,6 +199,7 @@ export class NotebookExecutionStateService extends Disposable implements INotebo
 		}
 
 		let exe = notebookExecutionMap.get(cellHandle);
+		consoleObservableLogger.debug(`createCellExecution(notebookUri=${notebookUri},cellHandle=${cellHandle}): exe → ${exe}`);
 		if (!exe) {
 			exe = this._createNotebookCellExecution(notebook, cellHandle);
 			notebookExecutionMap.set(cellHandle, exe);
@@ -173,16 +211,21 @@ export class NotebookExecutionStateService extends Disposable implements INotebo
 	}
 	createExecution(notebookUri: URI): INotebookExecution {
 		const notebook = this._notebookService.getNotebookTextModel(notebookUri);
+		consoleObservableLogger.debug(`createExecution(notebookUri=${notebookUri}): notebook → ${notebook}`);
 		if (!notebook) {
+			consoleObservableLogger.debug(`>>> Entering createExecution(notebookUri=${notebookUri})`);
+			consoleObservableLogger.debug(`<<< Exiting createExecution(notebookUri=${notebookUri})`);
 			throw new Error(`Notebook not found: ${notebookUri.toString()}`);
 		}
 
 		if (!this._notebookListeners.has(notebookUri)) {
 			const listeners = this._instantiationService.createInstance(NotebookExecutionListeners, notebookUri);
+			consoleObservableLogger.debug(`createExecution(notebookUri=${notebookUri}): listeners → ${listeners}`);
 			this._notebookListeners.set(notebookUri, listeners);
 		}
 
 		let info = this._notebookExecutions.get(notebookUri);
+		consoleObservableLogger.debug(`createExecution(notebookUri=${notebookUri}): info → ${info}`);
 		if (!info) {
 			info = this._createNotebookExecution(notebook);
 			this._notebookExecutions.set(notebookUri, info);
@@ -193,6 +236,7 @@ export class NotebookExecutionStateService extends Disposable implements INotebo
 	}
 
 	private _createNotebookCellExecution(notebook: NotebookTextModel, cellHandle: number): CellExecution {
+		consoleObservableLogger.debug(`>>> Entering _createNotebookCellExecution(notebook=${notebook},cellHandle=${cellHandle})`);
 		const notebookUri = notebook.uri;
 		const exe: CellExecution = this._instantiationService.createInstance(CellExecution, cellHandle, notebook);
 		const disposable = combinedDisposable(
@@ -200,22 +244,29 @@ export class NotebookExecutionStateService extends Disposable implements INotebo
 			exe.onDidComplete(lastRunSuccess => this._onCellExecutionDidComplete(notebookUri, cellHandle, exe, lastRunSuccess)));
 		this._cellListeners.set(CellUri.generate(notebookUri, cellHandle), disposable);
 
+		consoleObservableLogger.debug(`<<< Exiting _createNotebookCellExecution(notebook=${notebook},cellHandle=${cellHandle})`);
 		return exe;
 	}
 
 	private _createNotebookExecution(notebook: NotebookTextModel): [NotebookExecution, IDisposable] {
+		consoleObservableLogger.debug(`>>> Entering _createNotebookExecution(notebook=${notebook})`);
 		const notebookUri = notebook.uri;
 		const exe: NotebookExecution = this._instantiationService.createInstance(NotebookExecution, notebook);
 		const disposable = combinedDisposable(
 			exe.onDidUpdate(() => this._onExecutionDidChange(notebookUri, exe)),
 			exe.onDidComplete(() => this._onExecutionDidComplete(notebookUri)));
+		consoleObservableLogger.debug(`<<< Exiting _createNotebookExecution(notebook=${notebook})`);
 		return [exe, disposable];
 	}
 
 	private _setLastFailedCell(notebookURI: URI, cellHandle: number): void {
 		const prevLastFailedCellInfo = this._lastFailedCells.get(notebookURI);
+		consoleObservableLogger.debug(`_setLastFailedCell(notebookURI=${notebookURI},cellHandle=${cellHandle}): prevLastFailedCellInfo → ${prevLastFailedCellInfo}`);
 		const notebook = this._notebookService.getNotebookTextModel(notebookURI);
+		consoleObservableLogger.debug(`_setLastFailedCell(notebookURI=${notebookURI},cellHandle=${cellHandle}): notebook → ${notebook}`);
 		if (!notebook) {
+			consoleObservableLogger.debug(`>>> Entering _setLastFailedCell(notebookURI=${notebookURI},cellHandle=${cellHandle})`);
+			consoleObservableLogger.debug(`<<< Exiting _setLastFailedCell(notebookURI=${notebookURI},cellHandle=${cellHandle})`);
 			return;
 		}
 
@@ -232,8 +283,10 @@ export class NotebookExecutionStateService extends Disposable implements INotebo
 
 	private _setLastFailedCellVisibility(notebookURI: URI, visible: boolean): void {
 		const lastFailedCellInfo = this._lastFailedCells.get(notebookURI);
+		consoleObservableLogger.debug(`_setLastFailedCellVisibility(notebookURI=${notebookURI},visible=${visible}): lastFailedCellInfo → ${lastFailedCellInfo}`);
 
 		if (lastFailedCellInfo) {
+			consoleObservableLogger.debug(`>>> Entering _setLastFailedCellVisibility(notebookURI=${notebookURI},visible=${visible})`);
 			this._lastFailedCells.set(notebookURI, {
 				cellHandle: lastFailedCellInfo.cellHandle,
 				disposable: lastFailedCellInfo.disposable,
@@ -246,9 +299,12 @@ export class NotebookExecutionStateService extends Disposable implements INotebo
 
 	private _clearLastFailedCell(notebookURI: URI): void {
 		const lastFailedCellInfo = this._lastFailedCells.get(notebookURI);
+		consoleObservableLogger.debug(`_clearLastFailedCell(notebookURI=${notebookURI}): lastFailedCellInfo → ${lastFailedCellInfo}`);
 
 		if (lastFailedCellInfo) {
+			consoleObservableLogger.debug(`>>> Entering _clearLastFailedCell(notebookURI=${notebookURI})`);
 			lastFailedCellInfo.disposable?.dispose();
+			consoleObservableLogger.debug(`<<< Exiting _clearLastFailedCell(notebookURI=${notebookURI})`);
 			this._lastFailedCells.delete(notebookURI);
 		}
 
@@ -257,9 +313,12 @@ export class NotebookExecutionStateService extends Disposable implements INotebo
 
 	private _getFailedCellListener(notebook: NotebookTextModel): IDisposable {
 		return notebook.onWillAddRemoveCells((e: NotebookTextModelWillAddRemoveEvent) => {
+		consoleObservableLogger.debug(`>>> Entering _getFailedCellListener(notebook=${notebook})`);
 			const lastFailedCell = this._lastFailedCells.get(notebook.uri)?.cellHandle;
 			if (lastFailedCell !== undefined) {
+				consoleObservableLogger.debug(`_getFailedCellListener(notebook=${notebook}): lastFailedCell → ${lastFailedCell}`);
 				const lastFailedCellPos = notebook.cells.findIndex(c => c.handle === lastFailedCell);
+				consoleObservableLogger.debug(`_getFailedCellListener(notebook=${notebook}): lastFailedCellPos → ${lastFailedCellPos}`);
 				e.rawEvent.changes.forEach(([start, deleteCount, addedCells]) => {
 					if (deleteCount) {
 						if (lastFailedCellPos >= start && lastFailedCellPos < start + deleteCount) {
@@ -272,6 +331,7 @@ export class NotebookExecutionStateService extends Disposable implements INotebo
 					}
 
 				});
+				consoleObservableLogger.debug(`<<< Exiting _getFailedCellListener(notebook=${notebook})`);
 			}
 		});
 	}
@@ -279,7 +339,9 @@ export class NotebookExecutionStateService extends Disposable implements INotebo
 	override dispose(): void {
 		super.dispose();
 		this._executions.forEach(executionMap => {
+			consoleObservableLogger.debug('>>> Entering dispose()');
 			executionMap.forEach(execution => execution.dispose());
+			consoleObservableLogger.debug('<<< Exiting dispose()');
 			executionMap.clear();
 		});
 		this._executions.clear();
@@ -303,11 +365,16 @@ class NotebookCellExecutionEvent implements ICellExecutionStateChangedEvent {
 	) { }
 
 	affectsCell(cell: URI): boolean {
+		consoleObservableLogger.debug(`>>> Entering affectsCell(cell=${cell})`);
 		const parsedUri = CellUri.parse(cell);
+		consoleObservableLogger.debug(`affectsCell(cell=${cell}): parsedUri → ${parsedUri}`);
+		consoleObservableLogger.debug(`<<< Exiting affectsCell(cell=${cell})`);
 		return !!parsedUri && isEqual(this.notebook, parsedUri.notebook) && this.cellHandle === parsedUri.handle;
 	}
 
 	affectsNotebook(notebook: URI): boolean {
+		consoleObservableLogger.debug(`>>> Entering affectsNotebook(notebook=${notebook})`);
+		consoleObservableLogger.debug(`<<< Exiting affectsNotebook(notebook=${notebook})`);
 		return isEqual(this.notebook, notebook);
 	}
 }
@@ -349,25 +416,35 @@ class NotebookExecutionListeners extends Disposable {
 	}
 
 	private cancelAll(): void {
+		consoleObservableLogger.debug('>>> Entering cancelAll()');
 		this._logService.debug(`NotebookExecutionListeners#cancelAll`);
 		const exes = this._notebookExecutionStateService.getCellExecutionsForNotebook(this._notebookModel.uri);
+		consoleObservableLogger.debug(`cancelAll(): exes → ${exes}`);
 		this._notebookExecutionService.cancelNotebookCellHandles(this._notebookModel, exes.map(exe => exe.cellHandle));
+		consoleObservableLogger.debug('<<< Exiting cancelAll()');
 	}
 
 	private onWillDisposeDocument(): void {
+		consoleObservableLogger.debug('>>> Entering onWillDisposeDocument()');
 		this._logService.debug(`NotebookExecution#onWillDisposeDocument`);
 		this.cancelAll();
+		consoleObservableLogger.debug('<<< Exiting onWillDisposeDocument()');
 	}
 
 	private onWillAddRemoveCells(e: NotebookTextModelWillAddRemoveEvent): void {
 		const notebookExes = this._notebookExecutionStateService.getCellExecutionsByHandleForNotebook(this._notebookModel.uri);
+		consoleObservableLogger.debug(`onWillAddRemoveCells(e=${e}): notebookExes → ${notebookExes}`);
 
 		const executingDeletedHandles = new Set<number>();
+		consoleObservableLogger.debug(`onWillAddRemoveCells(e=${e}): executingDeletedHandles → ${executingDeletedHandles}`);
 		const pendingDeletedHandles = new Set<number>();
+		consoleObservableLogger.debug(`onWillAddRemoveCells(e=${e}): pendingDeletedHandles → ${pendingDeletedHandles}`);
 		if (notebookExes) {
+			consoleObservableLogger.debug(`>>> Entering onWillAddRemoveCells(e=${e})`);
 			e.rawEvent.changes.forEach(([start, deleteCount]) => {
 				if (deleteCount) {
 					const deletedHandles = this._notebookModel.cells.slice(start, start + deleteCount).map(c => c.handle);
+					consoleObservableLogger.debug(`onWillAddRemoveCells(e=${e}): deletedHandles → ${deletedHandles}`);
 					deletedHandles.forEach(h => {
 						const exe = notebookExes.get(h);
 						if (exe?.state === NotebookCellExecutionState.Executing) {
@@ -377,11 +454,13 @@ class NotebookExecutionListeners extends Disposable {
 						}
 					});
 				}
+			consoleObservableLogger.debug(`<<< Exiting onWillAddRemoveCells(e=${e})`);
 			});
 		}
 
 		if (executingDeletedHandles.size || pendingDeletedHandles.size) {
 			const kernel = this._notebookKernelService.getSelectedOrSuggestedKernel(this._notebookModel);
+			consoleObservableLogger.debug(`onWillAddRemoveCells(e=${e}): kernel → ${kernel}`);
 			if (kernel) {
 				const implementsInterrupt = kernel.implementsInterrupt;
 				const handlesToCancel = implementsInterrupt ? [...executingDeletedHandles] : [...executingDeletedHandles, ...pendingDeletedHandles];
@@ -396,6 +475,7 @@ class NotebookExecutionListeners extends Disposable {
 
 function updateToEdit(update: ICellExecuteUpdate, cellHandle: number): ICellEditOperation {
 	if (update.editType === CellExecutionUpdateType.Output) {
+		consoleObservableLogger.debug(`>>> Entering updateToEdit(update=${update},cellHandle=${cellHandle})`);
 		return {
 			editType: CellEditType.Output,
 			handle: update.cellHandle,
@@ -413,9 +493,11 @@ function updateToEdit(update: ICellExecuteUpdate, cellHandle: number): ICellEdit
 		const newInternalMetadata: Partial<NotebookCellInternalMetadata> = {};
 		if (typeof update.executionOrder !== 'undefined') {
 			newInternalMetadata.executionOrder = update.executionOrder;
+			consoleObservableLogger.debug(`updateToEdit(update=${update},cellHandle=${cellHandle}): newInternalMetadata.executionOrder → ${newInternalMetadata.executionOrder}`);
 		}
 		if (typeof update.runStartTime !== 'undefined') {
 			newInternalMetadata.runStartTime = update.runStartTime;
+			consoleObservableLogger.debug(`updateToEdit(update=${update},cellHandle=${cellHandle}): newInternalMetadata.runStartTime → ${newInternalMetadata.runStartTime}`);
 		}
 		return {
 			editType: CellEditType.PartialInternalMetadata,
@@ -436,6 +518,8 @@ class CellExecution extends Disposable implements INotebookCellExecution {
 
 	private _state: NotebookCellExecutionState = NotebookCellExecutionState.Unconfirmed;
 	get state() {
+		consoleObservableLogger.debug('>>> Entering state()');
+		consoleObservableLogger.debug('<<< Exiting state()');
 		return this._state;
 	}
 
@@ -445,11 +529,15 @@ class CellExecution extends Disposable implements INotebookCellExecution {
 
 	private _didPause = false;
 	get didPause() {
+		consoleObservableLogger.debug('>>> Entering didPause()');
+		consoleObservableLogger.debug('<<< Exiting didPause()');
 		return this._didPause;
 	}
 
 	private _isPaused = false;
 	get isPaused() {
+		consoleObservableLogger.debug('>>> Entering isPaused()');
+		consoleObservableLogger.debug('<<< Exiting isPaused()');
 		return this._isPaused;
 	}
 
@@ -459,10 +547,13 @@ class CellExecution extends Disposable implements INotebookCellExecution {
 		@ILogService private readonly _logService: ILogService,
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(cellHandle=${cellHandle},_notebookModel=${_notebookModel},_logService=${_logService})`);
 		this._logService.debug(`CellExecution#ctor ${this.getCellLog()}`);
+		consoleObservableLogger.debug(`<<< Exiting constructor(cellHandle=${cellHandle},_notebookModel=${_notebookModel},_logService=${_logService})`);
 	}
 
 	initialize() {
+		consoleObservableLogger.debug('>>> Entering initialize()');
 		const startExecuteEdit: ICellEditOperation = {
 			editType: CellEditType.PartialInternalMetadata,
 			handle: this.cellHandle,
@@ -476,43 +567,58 @@ class CellExecution extends Disposable implements INotebookCellExecution {
 			}
 		};
 		this._applyExecutionEdits([startExecuteEdit]);
+		consoleObservableLogger.debug('<<< Exiting initialize()');
 	}
 
 	private getCellLog(): string {
+		consoleObservableLogger.debug('>>> Entering getCellLog()');
+		consoleObservableLogger.debug('<<< Exiting getCellLog()');
 		return `${this._notebookModel.uri.toString()}, ${this.cellHandle}`;
 	}
 
 	private logUpdates(updates: ICellExecuteUpdate[]): void {
+		consoleObservableLogger.debug(`>>> Entering logUpdates(updates=${updates})`);
 		const updateTypes = updates.map(u => CellExecutionUpdateType[u.editType]).join(', ');
+		consoleObservableLogger.debug(`logUpdates(updates=${updates}): updateTypes → ${updateTypes}`);
 		this._logService.debug(`CellExecution#updateExecution ${this.getCellLog()}, [${updateTypes}]`);
+		consoleObservableLogger.debug(`<<< Exiting logUpdates(updates=${updates})`);
 	}
 
 	confirm() {
+		consoleObservableLogger.debug('>>> Entering confirm()');
 		this._logService.debug(`CellExecution#confirm ${this.getCellLog()}`);
 		this._state = NotebookCellExecutionState.Pending;
 		this._onDidUpdate.fire();
+		consoleObservableLogger.debug(`confirm(): this._state → ${this._state}`);
 	}
 
 	update(updates: ICellExecuteUpdate[]): void {
 		this.logUpdates(updates);
 		if (updates.some(u => u.editType === CellExecutionUpdateType.ExecutionState)) {
+			consoleObservableLogger.debug(`>>> Entering update(updates=${updates})`);
+			consoleObservableLogger.debug(`<<< Exiting update(updates=${updates})`);
 			this._state = NotebookCellExecutionState.Executing;
 		}
 
+		consoleObservableLogger.debug(`update(updates=${updates}): this._state → ${this._state}`);
 		if (!this._didPause && updates.some(u => u.editType === CellExecutionUpdateType.ExecutionState && u.didPause)) {
 			this._didPause = true;
 		}
 
+		consoleObservableLogger.debug(`update(updates=${updates}): this._didPause → ${this._didPause}`);
 		const lastIsPausedUpdate = [...updates].reverse().find(u => u.editType === CellExecutionUpdateType.ExecutionState && typeof u.isPaused === 'boolean');
+		consoleObservableLogger.debug(`update(updates=${updates}): lastIsPausedUpdate → ${lastIsPausedUpdate}`);
 		if (lastIsPausedUpdate) {
 			this._isPaused = (lastIsPausedUpdate as ICellExecutionStateUpdate).isPaused!;
 		}
 
 		const cellModel = this._notebookModel.cells.find(c => c.handle === this.cellHandle);
+		consoleObservableLogger.debug(`update(updates=${updates}): cellModel → ${cellModel}`);
 		if (!cellModel) {
 			this._logService.debug(`CellExecution#update, updating cell not in notebook: ${this._notebookModel.uri.toString()}, ${this.cellHandle}`);
 		} else {
 			const edits = updates.map(update => updateToEdit(update, this.cellHandle));
+			consoleObservableLogger.debug(`update(updates=${updates}): edits → ${edits}`);
 			this._applyExecutionEdits(edits);
 		}
 
@@ -523,7 +629,9 @@ class CellExecution extends Disposable implements INotebookCellExecution {
 
 	complete(completionData: ICellExecutionComplete): void {
 		const cellModel = this._notebookModel.cells.find(c => c.handle === this.cellHandle);
+		consoleObservableLogger.debug(`complete(completionData=${completionData}): cellModel → ${cellModel}`);
 		if (!cellModel) {
+			consoleObservableLogger.debug(`>>> Entering complete(completionData=${completionData})`);
 			this._logService.debug(`CellExecution#complete, completing cell not in notebook: ${this._notebookModel.uri.toString()}, ${this.cellHandle}`);
 		} else {
 			const edit: ICellEditOperation = {
@@ -540,10 +648,15 @@ class CellExecution extends Disposable implements INotebookCellExecution {
 		}
 
 		this._onDidComplete.fire(completionData.lastRunSuccess);
+		consoleObservableLogger.debug(`<<< Exiting complete(completionData=${completionData})`);
+		consoleObservableLogger.debug('>>> Entering complete()');
+		consoleObservableLogger.debug('<<< Exiting complete()');
 	}
 
 	private _applyExecutionEdits(edits: ICellEditOperation[]): void {
+		consoleObservableLogger.debug(`>>> Entering _applyExecutionEdits(edits=${edits})`);
 		this._notebookModel.applyEdits(edits, true, undefined, () => undefined, undefined, false);
+		consoleObservableLogger.debug(`<<< Exiting _applyExecutionEdits(edits=${edits})`);
 	}
 }
 
@@ -568,10 +681,14 @@ class NotebookExecution extends Disposable implements INotebookExecution {
 		@ILogService private readonly _logService: ILogService,
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(_notebookModel=${_notebookModel},_logService=${_logService})`);
 		this._logService.debug(`NotebookExecution#ctor`);
+		consoleObservableLogger.debug(`<<< Exiting constructor(_notebookModel=${_notebookModel},_logService=${_logService})`);
 	}
 	private debug(message: string) {
+		consoleObservableLogger.debug(`>>> Entering debug(message=${message})`);
 		this._logService.debug(`${message} ${this._notebookModel.uri.toString()}`);
+		consoleObservableLogger.debug(`<<< Exiting debug(message=${message})`);
 	}
 
 	confirm() {
@@ -581,9 +698,11 @@ class NotebookExecution extends Disposable implements INotebookExecution {
 	}
 
 	begin(): void {
+		consoleObservableLogger.debug('>>> Entering begin()');
 		this.debug(`Execution#begin`);
 		this._state = NotebookExecutionState.Executing;
 		this._onDidUpdate.fire();
+		consoleObservableLogger.debug(`begin(): this._state → ${this._state}`);
 	}
 
 	complete(): void {

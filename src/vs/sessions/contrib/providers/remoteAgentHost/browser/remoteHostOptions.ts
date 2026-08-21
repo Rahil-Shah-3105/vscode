@@ -10,6 +10,7 @@ import { timeout } from '../../../../../base/common/async.js';
 import { autorun } from '../../../../../base/common/observable.js';
 import { toAction } from '../../../../../base/common/actions.js';
 import Severity from '../../../../../base/common/severity.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { IRemoteAgentHostService, RemoteAgentHostConnectionStatus } from '../../../../../platform/agentHost/common/remoteAgentHostService.js';
 import { TUNNEL_ADDRESS_PREFIX } from '../../../../../platform/agentHost/common/tunnelAgentHost.js';
 import { IRemoteAgentHostLocationPreferenceService } from '../../../../../platform/agentHost/common/remoteAgentHostLocationPreference.js';
@@ -26,6 +27,8 @@ import { IProgressService, ProgressLocation } from '../../../../../platform/prog
 
 export async function reconnectRemoteHost(provider: IAgentHostSessionsProvider, remoteAgentHostService: IRemoteAgentHostService): Promise<void> {
 	if (provider.connect) {
+		consoleObservableLogger.debug(`>>> Entering reconnectRemoteHost(provider=${provider},remoteAgentHostService=${remoteAgentHostService})`);
+		consoleObservableLogger.debug(`<<< Exiting reconnectRemoteHost(provider=${provider},remoteAgentHostService=${remoteAgentHostService})`);
 		await provider.connect();
 	} else if (provider.remoteAddress) {
 		remoteAgentHostService.reconnect(provider.remoteAddress);
@@ -34,6 +37,8 @@ export async function reconnectRemoteHost(provider: IAgentHostSessionsProvider, 
 
 export async function removeRemoteHost(provider: IAgentHostSessionsProvider, remoteAgentHostService: IRemoteAgentHostService): Promise<void> {
 	if (provider.disconnect) {
+		consoleObservableLogger.debug(`>>> Entering removeRemoteHost(provider=${provider},remoteAgentHostService=${remoteAgentHostService})`);
+		consoleObservableLogger.debug(`<<< Exiting removeRemoteHost(provider=${provider},remoteAgentHostService=${remoteAgentHostService})`);
 		await provider.disconnect();
 	} else if (provider.remoteAddress) {
 		await remoteAgentHostService.removeRemoteAgentHost(provider.remoteAddress);
@@ -41,6 +46,8 @@ export async function removeRemoteHost(provider: IAgentHostSessionsProvider, rem
 }
 
 export function hasUpgradeReconnectStarted(status: RemoteAgentHostConnectionStatus): boolean {
+	consoleObservableLogger.debug(`>>> Entering hasUpgradeReconnectStarted(status=${status})`);
+	consoleObservableLogger.debug(`<<< Exiting hasUpgradeReconnectStarted(status=${status})`);
 	return RemoteAgentHostConnectionStatus.isConnecting(status) || RemoteAgentHostConnectionStatus.isConnected(status);
 }
 
@@ -195,6 +202,8 @@ export function watchForIncompatibleNotifications(
 				),
 				actions: { primary: primaryActions },
 			});
+			consoleObservableLogger.debug(`>>> Entering showRemoteHostOptions(accessor=${accessor},provider=${provider},options=${options})`);
+			consoleObservableLogger.debug(`<<< Exiting showRemoteHostOptions(accessor=${accessor},provider=${provider},options=${options})`);
 		}
 		lastWasIncompatible = isIncompatible;
 	});
@@ -209,6 +218,7 @@ export function getStatusLabel(status: RemoteAgentHostConnectionStatus): string 
 		case 'disconnected':
 			return localize('workspacePicker.statusOffline', "Offline");
 		case 'incompatible':
+			consoleObservableLogger.debug(`<<< Exiting getStatusLabel(status=${status})`);
 			return localize('workspacePicker.statusIncompatible', "Incompatible");
 	}
 }
@@ -229,6 +239,8 @@ export function getStatusHover(status: RemoteAgentHostConnectionStatus, address?
 				: localize('workspacePicker.hoverDisconnected', "Remote agent host is disconnected.");
 		case 'incompatible': {
 			const offered = status.supportedByClient.join(', ');
+			consoleObservableLogger.debug(`getStatusHover(status=${status},address=${address}): offered → ${offered}`);
+			consoleObservableLogger.debug(`<<< Exiting getStatusHover(status=${status},address=${address})`);
 			return address
 				? localize('workspacePicker.hoverIncompatibleAddr', "Cannot connect to remote agent host: {0}\n\nThis client speaks protocol version {1}.\n\nAddress: {2}", status.message, offered, address)
 				: localize('workspacePicker.hoverIncompatible', "Cannot connect to remote agent host: {0}\n\nThis client speaks protocol version {1}.", status.message, offered);
@@ -266,6 +278,8 @@ const SSH_ADDRESS_PREFIX = 'ssh:';
  */
 export function supportsRemoteAgentHostLocationPreference(preferenceKey: string, isWebPlatform: boolean = isWeb): boolean {
 	if (isWebPlatform) {
+		consoleObservableLogger.debug(`>>> Entering supportsRemoteAgentHostLocationPreference(preferenceKey=${preferenceKey},isWebPlatform=${isWebPlatform})`);
+	consoleObservableLogger.debug(`<<< Exiting supportsRemoteAgentHostLocationPreference(preferenceKey=${preferenceKey},isWebPlatform=${isWebPlatform})`);
 		return false;
 	}
 	return preferenceKey.startsWith(SSH_ADDRESS_PREFIX) || preferenceKey.startsWith(TUNNEL_ADDRESS_PREFIX);
@@ -299,6 +313,8 @@ export interface IBuildRemoteHostOptionItemsOptions {
 export function buildRemoteHostOptionItems(options: IBuildRemoteHostOptionItemsOptions): RemoteOptionPickItem[] {
 	const items: RemoteOptionPickItem[] = [];
 	if (options.upgradeMethod) {
+		consoleObservableLogger.debug(`>>> Entering buildRemoteHostOptionItems(options=${options})`);
+		consoleObservableLogger.debug(`<<< Exiting buildRemoteHostOptionItems(options=${options})`);
 		items.push({ label: '$(cloud-download) ' + localize('workspacePicker.updateServer', "Update Server"), id: 'upgrade' });
 	}
 	if (!options.isConnected) {
@@ -357,8 +373,13 @@ export interface IChangeRemoteAgentHostLocationPreferenceOptions {
  */
 export async function changeRemoteAgentHostLocationPreference(options: IChangeRemoteAgentHostLocationPreferenceOptions): Promise<void> {
 	const currentPreference = options.locationPreferenceService.getPreference(options.preferenceKey);
+	consoleObservableLogger.debug(`changeRemoteAgentHostLocationPreference(options=${options}): currentPreference → ${currentPreference}`);
 	const preference = await promptRemoteAgentHostLocationPreference(options.dialogService, options.hostLabel, options.productName, currentPreference);
+	consoleObservableLogger.debug(`changeRemoteAgentHostLocationPreference(options=${options}): preference → ${preference}`);
 	if (!preference) {
+		consoleObservableLogger.debug(`>>> Entering changeRemoteAgentHostLocationPreference(options=${options})`);
+		consoleObservableLogger.error(`Exception in changeRemoteAgentHostLocationPreference(options=${options}): ${(err as Error).message}`, err);
+		consoleObservableLogger.debug(`<<< Exiting changeRemoteAgentHostLocationPreference(options=${options})`);
 		return;
 	}
 	options.locationPreferenceService.setPreference(options.preferenceKey, preference);
@@ -401,18 +422,28 @@ export async function changeRemoteAgentHostLocationPreference(options: IChangeRe
 export async function showRemoteHostOptions(accessor: ServicesAccessor, provider: IAgentHostSessionsProvider, options: IShowRemoteHostOptionsOptions = {}): Promise<'back' | undefined> {
 	const address = provider.remoteAddress;
 	if (!address) {
+		consoleObservableLogger.debug(`>>> Entering showRemoteHostOptions(accessor=${accessor},provider=${provider},options=${options})`);
 		return undefined;
 	}
 
 	const quickInputService = accessor.get(IQuickInputService);
+	consoleObservableLogger.debug(`showRemoteHostOptions(accessor=${accessor},provider=${provider},options=${options}): quickInputService → ${quickInputService}`);
 	const remoteAgentHostService = accessor.get(IRemoteAgentHostService);
+	consoleObservableLogger.debug(`showRemoteHostOptions(accessor=${accessor},provider=${provider},options=${options}): remoteAgentHostService → ${remoteAgentHostService}`);
 	const clipboardService = accessor.get(IClipboardService);
+	consoleObservableLogger.debug(`showRemoteHostOptions(accessor=${accessor},provider=${provider},options=${options}): clipboardService → ${clipboardService}`);
 	const preferencesService = accessor.get(IPreferencesService);
+	consoleObservableLogger.debug(`showRemoteHostOptions(accessor=${accessor},provider=${provider},options=${options}): preferencesService → ${preferencesService}`);
 	const productService = accessor.get(IProductService);
+	consoleObservableLogger.debug(`showRemoteHostOptions(accessor=${accessor},provider=${provider},options=${options}): productService → ${productService}`);
 	const instantiationService = accessor.get(IInstantiationService);
+	consoleObservableLogger.debug(`showRemoteHostOptions(accessor=${accessor},provider=${provider},options=${options}): instantiationService → ${instantiationService}`);
 	const dialogService = accessor.get(IDialogService);
+	consoleObservableLogger.debug(`showRemoteHostOptions(accessor=${accessor},provider=${provider},options=${options}): dialogService → ${dialogService}`);
 	const notificationService = accessor.get(INotificationService);
+	consoleObservableLogger.debug(`showRemoteHostOptions(accessor=${accessor},provider=${provider},options=${options}): notificationService → ${notificationService}`);
 	const progressService = accessor.get(IProgressService);
+	consoleObservableLogger.debug(`showRemoteHostOptions(accessor=${accessor},provider=${provider},options=${options}): progressService → ${progressService}`);
 	// IRemoteAgentHostLocationPreferenceService is only registered on
 	// desktop (see sessions.desktop.main.ts) - the web tunnel service does
 	// not honor a preference at all, so avoid resolving an unregistered
@@ -420,36 +451,48 @@ export async function showRemoteHostOptions(accessor: ServicesAccessor, provider
 	// the 'locationPreference' item on web, so this only gates the eager
 	// DI lookup, not user-visible behavior.
 	const locationPreferenceService = isWeb ? undefined : accessor.get(IRemoteAgentHostLocationPreferenceService);
+	consoleObservableLogger.debug(`showRemoteHostOptions(accessor=${accessor},provider=${provider},options=${options}): locationPreferenceService → ${locationPreferenceService}`);
 
 	const status = provider.connectionStatus?.get();
+	consoleObservableLogger.debug(`showRemoteHostOptions(accessor=${accessor},provider=${provider},options=${options}): status → ${status}`);
 	const isConnected = RemoteAgentHostConnectionStatus.isConnected(status);
+	consoleObservableLogger.debug(`showRemoteHostOptions(accessor=${accessor},provider=${provider},options=${options}): isConnected → ${isConnected}`);
 	const upgradeMethod = RemoteAgentHostConnectionStatus.isIncompatible(status) ? status.vscodeUpgradeMethod : undefined;
+	consoleObservableLogger.debug(`showRemoteHostOptions(accessor=${accessor},provider=${provider},options=${options}): upgradeMethod → ${upgradeMethod}`);
 	// Distinct from `address` for SSH hosts, whose live address is a
 	// forwarded local endpoint - falls back to `address` for hosts with no
 	// separate stable identity (tunnels, WSL, cloud sandbox).
 	const preferenceKey = provider.remoteLocationPreferenceKey ?? address;
 
 	const items = buildRemoteHostOptionItems({ address, preferenceKey, isConnected, upgradeMethod });
+	consoleObservableLogger.debug(`showRemoteHostOptions(accessor=${accessor},provider=${provider},options=${options}): items → ${items}`);
 
 	const result = await new Promise<'back' | RemoteOptionPickItem | undefined>((resolve) => {
 		const store = new DisposableStore();
+		consoleObservableLogger.debug(`showRemoteHostOptions(accessor=${accessor},provider=${provider},options=${options}): store → ${store}`);
 		const picker = store.add(quickInputService.createQuickPick<RemoteOptionPickItem>());
+		consoleObservableLogger.debug(`showRemoteHostOptions(accessor=${accessor},provider=${provider},options=${options}): picker → ${picker}`);
 		picker.placeholder = localize('workspacePicker.remoteOptionsTitle', "Options for {0}", provider.label);
 		picker.items = items;
+		consoleObservableLogger.debug(`showRemoteHostOptions(accessor=${accessor},provider=${provider},options=${options}): picker.items → ${picker.items}`);
 
 		if (RemoteAgentHostConnectionStatus.isIncompatible(status)) {
 			const offered = status.supportedByClient.join(', ');
+			consoleObservableLogger.debug(`showRemoteHostOptions(accessor=${accessor},provider=${provider},options=${options}): offered → ${offered}`);
 			const served = status.offeredByServer?.length
 				? status.offeredByServer.join(', ')
 				: undefined;
 			picker.severity = Severity.Warning;
+			consoleObservableLogger.debug(`showRemoteHostOptions(accessor=${accessor},provider=${provider},options=${options}): picker.severity → ${picker.severity}`);
 			picker.validationMessage = served
 				? localize('workspacePicker.incompatibleValidationServer', "Incompatible protocol version. We speak {0}, but {1} speaks {2}. Ensure {3} and {1} are both up to date.", offered, provider.label, served, productService.nameShort)
 				: localize('workspacePicker.incompatibleValidationClient', "Incompatible protocol version. We speak {0}. Error from {1}: {2}\n\n Ensure {3} and {1} are both up to date.", offered, provider.label, status.message, productService.nameShort);
 		}
 
+		consoleObservableLogger.debug(`showRemoteHostOptions(accessor=${accessor},provider=${provider},options=${options}): picker.validationMessage → ${picker.validationMessage}`);
 		if (options.showBackButton) {
 			picker.buttons = [quickInputService.backButton];
+			consoleObservableLogger.debug(`showRemoteHostOptions(accessor=${accessor},provider=${provider},options=${options}): picker.buttons → ${picker.buttons}`);
 		}
 		store.add(picker.onDidTriggerButton(button => {
 			if (button === quickInputService.backButton) {
@@ -468,6 +511,7 @@ export async function showRemoteHostOptions(accessor: ServicesAccessor, provider
 		picker.show();
 	});
 
+	consoleObservableLogger.debug(`showRemoteHostOptions(accessor=${accessor},provider=${provider},options=${options}): result → ${result}`);
 	if (result === 'back') {
 		return 'back';
 	}

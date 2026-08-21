@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import * as dom from '../../../../base/browser/dom.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { mainWindow } from '../../../../base/browser/window.js';
 import { StandardKeyboardEvent } from '../../../../base/browser/keyboardEvent.js';
 import { Event } from '../../../../base/common/event.js';
@@ -45,6 +46,7 @@ class IssueReporterOpenStateContribution extends Disposable {
 		super();
 		const ctx = IssueReporterOpenContext.bindTo(contextKeyService);
 		const update = () => {
+			consoleObservableLogger.debug('>>> Entering update()');
 			this.issueReporterOpen = this.editorService.editors.some(e => e instanceof IssueReporterEditorInput);
 			ctx.set(this.issueReporterOpen);
 		};
@@ -58,9 +60,12 @@ class IssueReporterOpenStateContribution extends Disposable {
 
 	private dispatchCapturePhase(e: KeyboardEvent): void {
 		if (!this.issueReporterOpen) {
+			consoleObservableLogger.debug(`>>> Entering dispatchCapturePhase(e=${e})`);
+			consoleObservableLogger.debug(`<<< Exiting dispatchCapturePhase(e=${e})`);
 			return;
 		}
 		const evt = new StandardKeyboardEvent(e);
+		consoleObservableLogger.debug(`dispatchCapturePhase(e=${e}): evt → ${evt}`);
 		const primaryMod = isMacintosh ? evt.metaKey : evt.ctrlKey;
 		const otherMod = isMacintosh ? evt.ctrlKey : evt.metaKey;
 		if (!primaryMod || !evt.shiftKey || evt.altKey || otherMod) {
@@ -89,7 +94,9 @@ function withWizard(fn: (pane: IssueReporterEditorPane, wizard: IssueReporterOve
 	// pane per group, so we can't rely on it when the user has switched to
 	// another tab to set up a screenshot.
 	const pane = IssueReporterEditorPane.getAnyLiveInstance();
+	consoleObservableLogger.debug(`withWizard(fn=${fn}): pane → ${pane}`);
 	const wizard = pane?.getWizard();
+	consoleObservableLogger.debug(`withWizard(fn=${fn}): wizard → ${wizard}`);
 	if (pane && wizard) {
 		fn(pane, wizard);
 	}

@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -227,9 +228,11 @@ export const SPEECH_LANGUAGES = {
 
 export function speechLanguageConfigToLanguage(config: unknown, lang = language): string {
 	if (typeof config === 'string') {
+		consoleObservableLogger.debug(`>>> Entering speechLanguageConfigToLanguage(config=${config},lang=${lang})`);
 		if (config === 'auto') {
 			if (lang !== 'en') {
 				const langParts = lang.split('-');
+				consoleObservableLogger.debug(`speechLanguageConfigToLanguage(config=${config},lang=${lang}): langParts → ${langParts}`);
 
 				return speechLanguageConfigToLanguage(`${langParts[0]}-${(langParts[1] ?? langParts[0]).toUpperCase()}`);
 			}
@@ -237,6 +240,7 @@ export function speechLanguageConfigToLanguage(config: unknown, lang = language)
 			if (SPEECH_LANGUAGES[config as keyof typeof SPEECH_LANGUAGES]) {
 				return config;
 			}
+		consoleObservableLogger.debug(`<<< Exiting speechLanguageConfigToLanguage(config=${config},lang=${lang})`);
 		}
 	}
 

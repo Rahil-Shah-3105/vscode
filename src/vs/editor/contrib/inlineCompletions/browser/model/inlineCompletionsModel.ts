@@ -17,6 +17,7 @@ import { IInstantiationService } from '../../../../../platform/instantiation/com
 import { ICodeEditor } from '../../../../browser/editorBrowser.js';
 import { observableCodeEditor } from '../../../../browser/observableCodeEditor.js';
 import product from '../../../../../platform/product/common/product.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { EditorOption } from '../../../../common/config/editorOptions.js';
 import { CursorColumns } from '../../../../common/core/cursorColumns.js';
 import { LineRange } from '../../../../common/core/ranges/lineRange.js';
@@ -103,6 +104,8 @@ export class InlineCompletionsModel extends Disposable {
 	private readonly _isInSnippetMode;
 
 	get editor() {
+		consoleObservableLogger.debug('>>> Entering editor()');
+		consoleObservableLogger.debug('<<< Exiting editor()');
 		return this._editor;
 	}
 
@@ -283,8 +286,10 @@ export class InlineCompletionsModel extends Disposable {
 	}
 
 	public getIndentationInfo(reader: IReader) {
+		consoleObservableLogger.debug(`>>> Entering getIndentationInfo(reader=${reader})`);
 		let startsWithIndentation = false;
 		let startsWithIndentationLessThanTabSize = true;
+		consoleObservableLogger.debug(`getIndentationInfo(reader=${reader}): startsWithIndentation → ${startsWithIndentation}`);
 		const ghostText = this?.primaryGhostText.read(reader);
 		if (!!this?._selectedSuggestItem && ghostText && ghostText.parts.length > 0) {
 			const { column, lines } = ghostText.parts[0];
@@ -292,20 +297,25 @@ export class InlineCompletionsModel extends Disposable {
 			const firstLine = lines[0].line;
 
 			const indentationEndColumn = this.textModel.getLineIndentColumn(ghostText.lineNumber);
+			consoleObservableLogger.debug(`getIndentationInfo(reader=${reader}): indentationEndColumn → ${indentationEndColumn}`);
 			const inIndentation = column <= indentationEndColumn;
 
 			if (inIndentation) {
 				let firstNonWsIdx = firstNonWhitespaceIndex(firstLine);
+				consoleObservableLogger.debug(`getIndentationInfo(reader=${reader}): firstNonWsIdx → ${firstNonWsIdx}`);
 				if (firstNonWsIdx === -1) {
 					firstNonWsIdx = firstLine.length - 1;
 				}
 				startsWithIndentation = firstNonWsIdx > 0;
 
 				const tabSize = this.textModel.getOptions().tabSize;
+				consoleObservableLogger.debug(`getIndentationInfo(reader=${reader}): tabSize → ${tabSize}`);
 				const visibleColumnIndentation = CursorColumns.visibleColumnFromColumn(firstLine, firstNonWsIdx + 1, tabSize);
+				consoleObservableLogger.debug(`getIndentationInfo(reader=${reader}): visibleColumnIndentation → ${visibleColumnIndentation}`);
 				startsWithIndentationLessThanTabSize = visibleColumnIndentation < tabSize;
 			}
 		}
+		consoleObservableLogger.debug(`<<< Exiting getIndentationInfo(reader=${reader})`);
 		return {
 			startsWithIndentation,
 			startsWithIndentationLessThanTabSize,

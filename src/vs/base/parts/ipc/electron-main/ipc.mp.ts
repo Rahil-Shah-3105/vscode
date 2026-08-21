@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -28,6 +29,7 @@ export class Client extends MessagePortClient implements IDisposable {
 			start: () => port.start(),
 			close: () => port.close()
 		}, clientId);
+		consoleObservableLogger.debug(`<<< Exiting constructor(port=${port},clientId=${clientId})`);
 	}
 }
 
@@ -40,6 +42,8 @@ export async function connect(window: BrowserWindow): Promise<MessagePortMain> {
 
 	// Assert healthy window to talk to
 	if (window.isDestroyed() || window.webContents.isDestroyed()) {
+		consoleObservableLogger.debug(`>>> Entering connect(window=${window})`);
+		consoleObservableLogger.debug(`<<< Exiting connect(window=${window})`);
 		throw new Error('ipc.mp#connect: Cannot talk to window because it is closed or destroyed');
 	}
 
@@ -52,6 +56,7 @@ export async function connect(window: BrowserWindow): Promise<MessagePortMain> {
 	// We need to filter by the `nonce` to ensure we listen
 	// to the right response.
 	const onMessageChannelResult = Event.fromNodeEventEmitter<{ nonce: string; port: MessagePortMain }>(validatedIpcMain, 'vscode:createMessageChannelResult', (e: IpcMainEvent, nonce: string) => ({ nonce, port: e.ports[0] }));
+	consoleObservableLogger.debug(`connect(window=${window}): onMessageChannelResult → ${onMessageChannelResult}`);
 	const { port } = await Event.toPromise(Event.once(Event.filter(onMessageChannelResult, e => e.nonce === nonce)));
 
 	return port;

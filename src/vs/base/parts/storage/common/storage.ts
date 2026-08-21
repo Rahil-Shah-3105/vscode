@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -37,8 +38,10 @@ export interface IStorageItemsChangeEvent {
 }
 
 export function isStorageItemsChangeEvent(thing: unknown): thing is IStorageItemsChangeEvent {
+	consoleObservableLogger.debug(`>>> Entering isStorageItemsChangeEvent(thing=${thing})`);
 	const candidate = thing as IStorageItemsChangeEvent | undefined;
 
+	consoleObservableLogger.debug(`<<< Exiting isStorageItemsChangeEvent(thing=${thing})`);
 	return candidate?.changed instanceof Map || candidate?.deleted instanceof Set;
 }
 
@@ -142,10 +145,13 @@ export class Storage extends Disposable implements IStorage {
 	}
 
 	private registerListeners(): void {
+		consoleObservableLogger.debug('>>> Entering registerListeners()');
 		this._register(this.database.onDidChangeItemsExternal(e => this.onDidChangeItemsExternal(e)));
+		consoleObservableLogger.debug('<<< Exiting registerListeners()');
 	}
 
 	private onDidChangeItemsExternal(e: IStorageItemsChangeEvent): void {
+		consoleObservableLogger.debug(`>>> Entering onDidChangeItemsExternal(e=${e})`);
 		this._onDidChangeStorage.pause();
 
 		try {
@@ -159,14 +165,18 @@ export class Storage extends Disposable implements IStorage {
 		} finally {
 			this._onDidChangeStorage.resume();
 		}
+		consoleObservableLogger.debug(`<<< Exiting onDidChangeItemsExternal(e=${e})`);
 	}
 
 	private acceptExternal(key: string, value: string | undefined): void {
 		if (this.state === StorageState.Closed) {
+			consoleObservableLogger.debug(`>>> Entering acceptExternal(key=${key},value=${value})`);
+			consoleObservableLogger.debug(`<<< Exiting acceptExternal(key=${key},value=${value})`);
 			return; // Return early if we are already closed
 		}
 
 		let changed = false;
+		consoleObservableLogger.debug(`acceptExternal(key=${key},value=${value}): changed → ${changed}`);
 
 		// Item got removed, check for deletion
 		if (isUndefinedOrNull(value)) {
@@ -176,6 +186,7 @@ export class Storage extends Disposable implements IStorage {
 		// Item got updated, check for change
 		else {
 			const currentValue = this.cache.get(key);
+			consoleObservableLogger.debug(`acceptExternal(key=${key},value=${value}): currentValue → ${currentValue}`);
 			if (currentValue !== value) {
 				this.cache.set(key, value);
 				changed = true;
@@ -198,10 +209,13 @@ export class Storage extends Disposable implements IStorage {
 
 	async init(): Promise<void> {
 		if (this.state !== StorageState.None) {
+			consoleObservableLogger.debug('>>> Entering init()');
+			consoleObservableLogger.debug('<<< Exiting init()');
 			return; // either closed or already initialized
 		}
 
 		this.state = StorageState.Initialized;
+		consoleObservableLogger.debug(`init(): this.state → ${this.state}`);
 
 		if (this.options.hint === StorageHint.STORAGE_DOES_NOT_EXIST) {
 			// return early if we know the storage file does not exist. this is a performance
@@ -219,6 +233,8 @@ export class Storage extends Disposable implements IStorage {
 		const value = this.cache.get(key);
 
 		if (isUndefinedOrNull(value)) {
+			consoleObservableLogger.debug(`>>> Entering get(key=${key},fallbackValue=${fallbackValue})`);
+		consoleObservableLogger.debug(`<<< Exiting get(key=${key},fallbackValue=${fallbackValue})`);
 			return fallbackValue;
 		}
 
@@ -229,8 +245,11 @@ export class Storage extends Disposable implements IStorage {
 	getBoolean(key: string, fallbackValue?: boolean): boolean | undefined;
 	getBoolean(key: string, fallbackValue?: boolean): boolean | undefined {
 		const value = this.get(key);
+		consoleObservableLogger.debug(`getBoolean(key=${key},fallbackValue=${fallbackValue}): value → ${value}`);
 
 		if (isUndefinedOrNull(value)) {
+			consoleObservableLogger.debug(`>>> Entering getBoolean(key=${key},fallbackValue=${fallbackValue})`);
+		consoleObservableLogger.debug(`<<< Exiting getBoolean(key=${key},fallbackValue=${fallbackValue})`);
 			return fallbackValue;
 		}
 
@@ -241,8 +260,11 @@ export class Storage extends Disposable implements IStorage {
 	getNumber(key: string, fallbackValue?: number): number | undefined;
 	getNumber(key: string, fallbackValue?: number): number | undefined {
 		const value = this.get(key);
+		consoleObservableLogger.debug(`getNumber(key=${key},fallbackValue=${fallbackValue}): value → ${value}`);
 
 		if (isUndefinedOrNull(value)) {
+			consoleObservableLogger.debug(`>>> Entering getNumber(key=${key},fallbackValue=${fallbackValue})`);
+		consoleObservableLogger.debug(`<<< Exiting getNumber(key=${key},fallbackValue=${fallbackValue})`);
 			return fallbackValue;
 		}
 
@@ -253,8 +275,11 @@ export class Storage extends Disposable implements IStorage {
 	getObject(key: string, fallbackValue?: object | undefined): object | undefined;
 	getObject(key: string, fallbackValue?: object): object | undefined {
 		const value = this.get(key);
+		consoleObservableLogger.debug(`getObject(key=${key},fallbackValue=${fallbackValue}): value → ${value}`);
 
 		if (isUndefinedOrNull(value)) {
+			consoleObservableLogger.debug(`>>> Entering getObject(key=${key},fallbackValue=${fallbackValue})`);
+		consoleObservableLogger.debug(`<<< Exiting getObject(key=${key},fallbackValue=${fallbackValue})`);
 			return fallbackValue;
 		}
 
@@ -263,6 +288,8 @@ export class Storage extends Disposable implements IStorage {
 
 	async set(key: string, value: string | boolean | number | null | undefined | object, external = false): Promise<void> {
 		if (this.state === StorageState.Closed) {
+			consoleObservableLogger.debug(`>>> Entering set(key=${key},value=${value},external=${external})`);
+			consoleObservableLogger.debug(`<<< Exiting set(key=${key},value=${value},external=${external})`);
 			return; // Return early if we are already closed
 		}
 
@@ -273,9 +300,11 @@ export class Storage extends Disposable implements IStorage {
 
 		// Otherwise, convert to String and store
 		const valueStr = isObject(value) || Array.isArray(value) ? stringify(value) : String(value);
+		consoleObservableLogger.debug(`set(key=${key},value=${value},external=${external}): valueStr → ${valueStr}`);
 
 		// Return early if value already set
 		const currentValue = this.cache.get(key);
+		consoleObservableLogger.debug(`set(key=${key},value=${value},external=${external}): currentValue → ${currentValue}`);
 		if (currentValue === valueStr) {
 			return;
 		}
@@ -294,11 +323,14 @@ export class Storage extends Disposable implements IStorage {
 
 	async delete(key: string, external = false): Promise<void> {
 		if (this.state === StorageState.Closed) {
+			consoleObservableLogger.debug(`>>> Entering delete(key=${key},external=${external})`);
+			consoleObservableLogger.debug(`<<< Exiting delete(key=${key},external=${external})`);
 			return; // Return early if we are already closed
 		}
 
 		// Remove from cache and add to pending
 		const wasDeleted = this.cache.delete(key);
+		consoleObservableLogger.debug(`delete(key=${key},external=${external}): wasDeleted → ${wasDeleted}`);
 		if (!wasDeleted) {
 			return; // Return early if value already deleted
 		}
@@ -318,11 +350,14 @@ export class Storage extends Disposable implements IStorage {
 
 	async optimize(): Promise<void> {
 		if (this.state === StorageState.Closed) {
+			consoleObservableLogger.debug('>>> Entering optimize()');
+			consoleObservableLogger.debug('<<< Exiting optimize()');
 			return; // Return early if we are already closed
 		}
 
 		// Await pending data to be flushed to the DB
 		// before attempting to optimize the DB
+		const startTime: number = Date.now();
 		await this.flush(0);
 
 		return this.database.optimize();
@@ -330,6 +365,8 @@ export class Storage extends Disposable implements IStorage {
 
 	async close(): Promise<void> {
 		if (!this.pendingClose) {
+			consoleObservableLogger.debug('>>> Entering close()');
+			consoleObservableLogger.debug('<<< Exiting close()');
 			this.pendingClose = this.doClose();
 		}
 
@@ -337,9 +374,11 @@ export class Storage extends Disposable implements IStorage {
 	}
 
 	private async doClose(): Promise<void> {
+	consoleObservableLogger.debug('>>> Entering doClose()');
 
 		// Update state
 		this.state = StorageState.Closed;
+		consoleObservableLogger.debug(`doClose(): this.state → ${this.state}`);
 
 		// Trigger new flush to ensure data is persisted and then close
 		// even if there is an error flushing. We must always ensure
@@ -350,18 +389,24 @@ export class Storage extends Disposable implements IStorage {
 		try {
 			await this.doFlush(0 /* as soon as possible */);
 		} catch {
+			consoleObservableLogger.error('Exception in doClose()');
 			// Ignore
 		}
 
 		await this.database.close(() => this.cache);
+		consoleObservableLogger.debug('<<< Exiting doClose()');
 	}
 
 	private get hasPending() {
+		consoleObservableLogger.debug('>>> Entering hasPending()');
+		consoleObservableLogger.debug('<<< Exiting hasPending()');
 		return this.pendingInserts.size > 0 || this.pendingDeletes.size > 0;
 	}
 
 	private async flushPending(): Promise<void> {
 		if (!this.hasPending) {
+			consoleObservableLogger.debug('>>> Entering flushPending()');
+			consoleObservableLogger.debug('<<< Exiting flushPending()');
 			return; // return early if nothing to do
 		}
 
@@ -388,6 +433,8 @@ export class Storage extends Disposable implements IStorage {
 			this.state === StorageState.Closed || 	// Return early if we are already closed
 			this.pendingClose 						// return early if nothing to do
 		) {
+			consoleObservableLogger.debug(`>>> Entering flush(delay=${delay})`);
+		consoleObservableLogger.debug(`<<< Exiting flush(delay=${delay})`);
 			return;
 		}
 
@@ -396,6 +443,8 @@ export class Storage extends Disposable implements IStorage {
 
 	private async doFlush(delay?: number): Promise<void> {
 		if (this.options.hint === StorageHint.STORAGE_IN_MEMORY) {
+			consoleObservableLogger.debug(`>>> Entering doFlush(delay=${delay})`);
+		consoleObservableLogger.debug(`<<< Exiting doFlush(delay=${delay})`);
 			return this.flushPending(); // return early if in-memory
 		}
 
@@ -404,6 +453,8 @@ export class Storage extends Disposable implements IStorage {
 
 	async whenFlushed(): Promise<void> {
 		if (!this.hasPending) {
+			consoleObservableLogger.debug('>>> Entering whenFlushed()');
+		consoleObservableLogger.debug('<<< Exiting whenFlushed()');
 			return; // return early if nothing to do
 		}
 
@@ -411,6 +462,8 @@ export class Storage extends Disposable implements IStorage {
 	}
 
 	isInMemory(): boolean {
+		consoleObservableLogger.debug('>>> Entering isInMemory()');
+		consoleObservableLogger.debug('<<< Exiting isInMemory()');
 		return this.options.hint === StorageHint.STORAGE_IN_MEMORY;
 	}
 }
@@ -422,13 +475,17 @@ export class InMemoryStorageDatabase implements IStorageDatabase {
 	private readonly items = new Map<string, string>();
 
 	async getItems(): Promise<Map<string, string>> {
+		consoleObservableLogger.debug('>>> Entering getItems()');
+		consoleObservableLogger.debug('<<< Exiting getItems()');
 		return this.items;
 	}
 
 	async updateItems(request: IUpdateRequest): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering updateItems(request=${request})`);
 		request.insert?.forEach((value, key) => this.items.set(key, value));
 
 		request.delete?.forEach(key => this.items.delete(key));
+		consoleObservableLogger.debug(`<<< Exiting updateItems(request=${request})`);
 	}
 
 	async optimize(): Promise<void> { }
@@ -452,8 +509,10 @@ export class MigratingStorage extends Storage {
 	}
 
 	public setFallbackStorage(storage: IStorage, isReadonly: boolean): void {
+		consoleObservableLogger.debug(`>>> Entering setFallbackStorage(storage=${storage},isReadonly=${isReadonly})`);
 		this.fallbackStorage = storage;
 		this.isFallbackStorageReadonly = isReadonly;
+		consoleObservableLogger.debug(`setFallbackStorage(storage=${storage},isReadonly=${isReadonly}): this.isFallbackStorageReadonly → ${this.isFallbackStorageReadonly}`);
 	}
 
 	private static readonly INTERNAL_KEY_PREFIX = '__$__';
@@ -483,9 +542,11 @@ export class MigratingStorage extends Storage {
 	private loadMigratedKeys(): Set<string> {
 		const raw = super.get(MIGRATED_KEY);
 		if (raw) {
+			consoleObservableLogger.debug('>>> Entering loadMigratedKeys()');
 			try {
 				return new Set(JSON.parse(raw));
 			} catch {
+				consoleObservableLogger.error('Exception in loadMigratedKeys()');
 				// Fail gracefully
 			}
 		}
@@ -493,7 +554,9 @@ export class MigratingStorage extends Storage {
 	}
 
 	private persistMigratedKeys(): void {
+		consoleObservableLogger.debug('>>> Entering persistMigratedKeys()');
 		this.set(MIGRATED_KEY, JSON.stringify([...this.migratedKeys]));
+		consoleObservableLogger.debug('<<< Exiting persistMigratedKeys()');
 	}
 }
 

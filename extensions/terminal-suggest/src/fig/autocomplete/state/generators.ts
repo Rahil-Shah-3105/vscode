@@ -9,6 +9,7 @@ import { AutocompleteState } from './types';
 import { GeneratorState, GeneratorContext } from '../generators/helpers';
 import { sleep } from '../../shared/utils';
 import type { ArgumentParserResult } from '../../autocomplete-parser/parseArguments';
+import logger from "../../../utils/logger.js";
 import { getCustomSuggestions } from '../generators/customSuggestionsGenerator';
 import { IFigExecuteExternals } from '../../execute';
 
@@ -22,9 +23,11 @@ export const shellContextSelector = ({
 });
 
 const getGeneratorContext = (state: AutocompleteState): GeneratorContext => {
+	logger.debug(`>>> Entering getGeneratorContext(state=${state})`);
 	const { command, parserResult } = state;
 	const { currentArg, searchTerm, annotations, commandIndex } = parserResult;
 	const tokens = command?.tokens ?? [];
+	logger.debug(`<<< Exiting getGeneratorContext(state=${state})`);
 	return {
 		...shellContextSelector(state),
 		annotations: annotations.slice(commandIndex),
@@ -81,6 +84,7 @@ export const createGeneratorState = (
 	// 	return generatorState;
 	// }
 	const triggerGenerator = (currentState: GeneratorState, executeExternals: IFigExecuteExternals) => {
+		logger.debug(`>>> Entering triggerGenerator(currentState=${currentState},executeExternals=${executeExternals})`);
 		const { generator, context } = currentState;
 		let request: Promise<Fig.Suggestion[] | undefined>;
 
@@ -88,6 +92,7 @@ export const createGeneratorState = (
 			// TODO: Implement template generators
 			// request = getTemplateSuggestions(generator, context);
 			request = Promise.resolve(undefined);
+			logger.debug(`<<< Exiting updateGeneratorOnResult(generatorState=${generatorState})`);
 		}
 		else if (generator.script) {
 			request = getScriptSuggestions(
@@ -123,12 +128,14 @@ export const createGeneratorState = (
 		parserResult: ArgumentParserResult,
 		executeExternals: IFigExecuteExternals,
 	): GeneratorState[] => {
+		logger.debug(`>>> Entering triggerGenerators(parserResult=${parserResult},executeExternals=${executeExternals})`);
 		const {
 			parserResult: { currentArg: previousArg, searchTerm: previousSearchTerm },
 		} = state;
 		const { currentArg, searchTerm } = parserResult;
 		const generators = currentArg?.generators ?? [];
 		const context = getGeneratorContext({ ...state, parserResult });
+		logger.debug(`triggerGenerators(parserResult=${parserResult},executeExternals=${executeExternals}): context → ${context}`);
 
 		return generators.map((generator: Fig.Generator, index: number) => {
 			const { trigger } = generator;
@@ -175,6 +182,7 @@ export const createGeneratorState = (
 				try {
 					shouldTrigger = triggerFn(searchTerm, previousSearchTerm);
 				} catch (_err) {
+					logger.error(`Exception in triggerGenerators(parserResult=${parserResult},executeExternals=${executeExternals}): ${(_err as Error).message}`, _err);
 					shouldTrigger = true;
 				}
 			}

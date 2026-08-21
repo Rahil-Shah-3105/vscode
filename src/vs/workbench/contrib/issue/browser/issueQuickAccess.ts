@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -33,17 +34,25 @@ export class IssueQuickAccess extends PickerQuickAccessProvider<IPickerQuickAcce
 
 	protected override _getPicks(filter: string): Picks<IPickerQuickAccessItem> | FastAndSlowPicks<IPickerQuickAccessItem> | Promise<Picks<IPickerQuickAccessItem> | FastAndSlowPicks<IPickerQuickAccessItem>> | null {
 		const issuePicksConst = new Array<IPickerQuickAccessItem | IQuickPickSeparator>();
+		consoleObservableLogger.debug(`_getPicks(filter=${filter}): issuePicksConst → ${issuePicksConst}`);
 		const issuePicksParts = new Array<IPickerQuickAccessItem | IQuickPickSeparator>();
+		consoleObservableLogger.debug(`_getPicks(filter=${filter}): issuePicksParts → ${issuePicksParts}`);
 		const extensionIdSet = new Set<string>();
+		consoleObservableLogger.debug(`_getPicks(filter=${filter}): extensionIdSet → ${extensionIdSet}`);
 
 		// Add default items
 		const productLabel = this.productService.nameLong;
+		consoleObservableLogger.debug(`_getPicks(filter=${filter}): productLabel → ${productLabel}`);
 		const marketPlaceLabel = localize("reportExtensionMarketplace", "Extension Marketplace");
+		consoleObservableLogger.debug(`_getPicks(filter=${filter}): marketPlaceLabel → ${marketPlaceLabel}`);
 		const productFilter = matchesFuzzy(filter, productLabel, true);
+		consoleObservableLogger.debug(`_getPicks(filter=${filter}): productFilter → ${productFilter}`);
 		const marketPlaceFilter = matchesFuzzy(filter, marketPlaceLabel, true);
+		consoleObservableLogger.debug(`_getPicks(filter=${filter}): marketPlaceFilter → ${marketPlaceFilter}`);
 
 		// Add product pick if product filter matches
 		if (productFilter) {
+			consoleObservableLogger.debug(`>>> Entering _getPicks(filter=${filter})`);
 			issuePicksConst.push({
 				label: productLabel,
 				ariaLabel: productLabel,
@@ -67,6 +76,7 @@ export class IssueQuickAccess extends PickerQuickAccessProvider<IPickerQuickAcce
 
 		// gets menu actions from contributed
 		const actions = this.menuService.getMenuActions(MenuId.IssueReporter, this.contextKeyService, { renderShortTitle: true }).flatMap(entry => entry[1]);
+		consoleObservableLogger.debug(`_getPicks(filter=${filter}): actions → ${actions}`);
 
 		// create picks from contributed menu
 		actions.forEach(action => {
@@ -85,7 +95,9 @@ export class IssueQuickAccess extends PickerQuickAccessProvider<IPickerQuickAcce
 		this.extensionService.extensions.forEach(extension => {
 			if (!extension.isBuiltin) {
 				const pick = this._createPick(filter, undefined, extension);
+				consoleObservableLogger.debug(`_getPicks(filter=${filter}): pick → ${pick}`);
 				const id = extension.identifier.value;
+				consoleObservableLogger.debug(`_getPicks(filter=${filter}): id → ${id}`);
 				if (pick && !extensionIdSet.has(id)) {
 					issuePicksParts.push(pick);
 				}
@@ -95,7 +107,9 @@ export class IssueQuickAccess extends PickerQuickAccessProvider<IPickerQuickAcce
 
 		issuePicksParts.sort((a, b) => {
 			const aLabel = a.label ?? '';
+			consoleObservableLogger.debug(`_getPicks(filter=${filter}): aLabel → ${aLabel}`);
 			const bLabel = b.label ?? '';
+			consoleObservableLogger.debug(`_getPicks(filter=${filter}): bLabel → ${bLabel}`);
 			return aLabel.localeCompare(bLabel);
 		});
 
@@ -112,6 +126,7 @@ export class IssueQuickAccess extends PickerQuickAccessProvider<IPickerQuickAcce
 		let trigger: () => TriggerAction;
 		let accept: () => void;
 		if (action && 'source' in action.item && action.item.source) {
+			consoleObservableLogger.debug(`>>> Entering _createPick(filter=${filter},action=${action},extension=${extension})`);
 			label = action.item.source?.title;
 			trigger = () => {
 				if ('source' in action.item && action.item.source) {
@@ -121,6 +136,7 @@ export class IssueQuickAccess extends PickerQuickAccessProvider<IPickerQuickAcce
 			};
 			accept = () => {
 				action.run();
+			consoleObservableLogger.debug(`<<< Exiting _createPick(filter=${filter},action=${action},extension=${extension})`);
 			};
 
 		} else if (extension) {
@@ -138,6 +154,7 @@ export class IssueQuickAccess extends PickerQuickAccessProvider<IPickerQuickAcce
 		}
 
 		const highlights = matchesFuzzy(filter, label, true);
+		consoleObservableLogger.debug(`_createPick(filter=${filter},action=${action},extension=${extension}): highlights → ${highlights}`);
 		if (highlights) {
 			return {
 				label,

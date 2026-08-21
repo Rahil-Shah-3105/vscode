@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -49,6 +50,8 @@ export class McpResourceFilesystem extends Disposable implements IWorkbenchContr
 	private readonly _momentaryCache = new ResourceMap<{ pool: CancellationTokenPool; promise: Promise<IReadData> }>();
 
 	private get _mcpService() {
+		consoleObservableLogger.debug('>>> Entering _mcpService()');
+		consoleObservableLogger.debug('<<< Exiting _mcpService()');
 		return this._mcpServiceLazy.value;
 	}
 
@@ -76,6 +79,8 @@ export class McpResourceFilesystem extends Disposable implements IWorkbenchContr
 	//#region Filesystem API
 
 	public async readFile(resource: URI): Promise<Uint8Array> {
+		consoleObservableLogger.debug(`>>> Entering readFile(resource=${resource})`);
+		consoleObservableLogger.debug(`<<< Exiting readFile(resource=${resource})`);
 		return this._readFile(resource);
 	}
 
@@ -103,23 +108,29 @@ export class McpResourceFilesystem extends Disposable implements IWorkbenchContr
 	public watch(uri: URI, _opts: IWatchOptions): IDisposable {
 		const { resourceURI, server } = this._decodeURI(uri);
 		const cap = server.capabilities.get();
+		consoleObservableLogger.debug(`watch(uri=${uri},_opts=${_opts}): cap → ${cap}`);
 		if (cap !== undefined && !(cap & McpCapability.ResourcesSubscribe)) {
+			consoleObservableLogger.debug(`>>> Entering watch(uri=${uri},_opts=${_opts})`);
 			return Disposable.None;
 		}
 
 		server.start();
 
 		const store = new DisposableStore();
+		consoleObservableLogger.debug(`watch(uri=${uri},_opts=${_opts}): store → ${store}`);
 		let watchedOnHandler: McpServerRequestHandler | undefined;
 		const watchListener = store.add(new MutableDisposable());
+		consoleObservableLogger.debug(`watch(uri=${uri},_opts=${_opts}): watchListener → ${watchListener}`);
 		const callCts = store.add(new MutableDisposable<CancellationTokenSource>());
 		store.add(autorun(reader => {
 			const connection = server.connection.read(reader);
+			consoleObservableLogger.debug(`watch(uri=${uri},_opts=${_opts}): connection → ${connection}`);
 			if (!connection) {
 				return;
 			}
 
 			const handler = connection.handler.read(reader);
+			consoleObservableLogger.debug(`watch(uri=${uri},_opts=${_opts}): handler → ${handler}`);
 			if (!handler || watchedOnHandler === handler) {
 				return;
 			}
@@ -145,12 +156,15 @@ export class McpResourceFilesystem extends Disposable implements IWorkbenchContr
 			);
 		}));
 
+		consoleObservableLogger.debug(`watch(uri=${uri},_opts=${_opts}): callCts → ${callCts}`);
 		return store;
 	}
 
 	public async stat(resource: URI): Promise<IStat> {
 		const { forSameURI, contents } = await this._readURI(resource);
 		if (!contents.length) {
+			consoleObservableLogger.debug(`>>> Entering stat(resource=${resource})`);
+		consoleObservableLogger.debug(`<<< Exiting stat(resource=${resource})`);
 			throw createFileSystemProviderError(`File not found`, FileSystemProviderErrorCode.FileNotFound);
 		}
 
@@ -165,14 +179,20 @@ export class McpResourceFilesystem extends Disposable implements IWorkbenchContr
 	public async readdir(resource: URI): Promise<[string, FileType][]> {
 		const { forSameURI, contents, resourceURI } = await this._readURI(resource);
 		if (forSameURI.length > 0) {
+			consoleObservableLogger.debug(`>>> Entering readdir(resource=${resource})`);
+			consoleObservableLogger.debug(`<<< Exiting readdir(resource=${resource})`);
 			throw createFileSystemProviderError(`File is not a directory`, FileSystemProviderErrorCode.FileNotADirectory);
 		}
 		const resourcePathParts = resourceURI.pathname.split('/');
+		consoleObservableLogger.debug(`readdir(resource=${resource}): resourcePathParts → ${resourcePathParts}`);
 
 		const output = new Map<string, FileType>();
+		consoleObservableLogger.debug(`readdir(resource=${resource}): output → ${output}`);
 		for (const content of contents) {
 			const contentURI = URI.parse(content.uri);
+			consoleObservableLogger.debug(`readdir(resource=${resource}): contentURI → ${contentURI}`);
 			const contentPathParts = contentURI.path.split('/');
+			consoleObservableLogger.debug(`readdir(resource=${resource}): contentPathParts → ${contentPathParts}`);
 
 			// Skip contents that are not in the same directory
 			if (contentPathParts.length <= resourcePathParts.length || !resourcePathParts.every((part, index) => equalsIgnoreCase(part, contentPathParts[index]))) {
@@ -187,23 +207,34 @@ export class McpResourceFilesystem extends Disposable implements IWorkbenchContr
 			else {
 				// resource in the same directory, emit the file
 				const name = contentPathParts[contentPathParts.length - 1];
+				consoleObservableLogger.debug(`readdir(resource=${resource}): name → ${name}`);
 				output.set(name, contentToBuffer(content).byteLength > 0 ? FileType.File : FileType.Directory);
 			}
 		}
 
+		consoleObservableLogger.debug(`>>> Entering contentToBuffer(content=${content})`);
+		consoleObservableLogger.debug(`<<< Exiting contentToBuffer(content=${content})`);
 		return [...output];
 	}
 
 	public mkdir(resource: URI): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering mkdir(resource=${resource})`);
+		consoleObservableLogger.debug(`<<< Exiting mkdir(resource=${resource})`);
 		throw createFileSystemProviderError('write is not supported', FileSystemProviderErrorCode.NoPermissions);
 	}
 	public writeFile(resource: URI, content: Uint8Array, opts: IFileWriteOptions): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering writeFile(resource=${resource},content=${content},opts=${opts})`);
+		consoleObservableLogger.debug(`<<< Exiting writeFile(resource=${resource},content=${content},opts=${opts})`);
 		throw createFileSystemProviderError('write is not supported', FileSystemProviderErrorCode.NoPermissions);
 	}
 	public delete(resource: URI, opts: IFileDeleteOptions): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering delete(resource=${resource},opts=${opts})`);
+		consoleObservableLogger.debug(`<<< Exiting delete(resource=${resource},opts=${opts})`);
 		throw createFileSystemProviderError('delete is not supported', FileSystemProviderErrorCode.NoPermissions);
 	}
 	public rename(from: URI, to: URI, opts: IFileOverwriteOptions): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering rename(from=${from},to=${to},opts=${opts})`);
+		consoleObservableLogger.debug(`<<< Exiting rename(from=${from},to=${to},opts=${opts})`);
 		throw createFileSystemProviderError('rename is not supported', FileSystemProviderErrorCode.NoPermissions);
 	}
 
@@ -222,15 +253,18 @@ export class McpResourceFilesystem extends Disposable implements IWorkbenchContr
 			}
 		}
 
+		consoleObservableLogger.debug(`<<< Exiting _readFile(resource=${resource},token=<redacted>)`);
 		return contentToBuffer(forSameURI[0]);
 	}
 
 	private _decodeURI(uri: URI) {
+		consoleObservableLogger.debug(`>>> Entering _decodeURI(uri=${uri})`);
 		let definitionId: string;
 		let resourceURL: URL;
 		try {
 			({ definitionId, resourceURL } = McpResourceURI.toServer(uri));
 		} catch (e) {
+			consoleObservableLogger.error(`Exception in _decodeURI(uri=${uri}): ${(e as Error).message}`, e);
 			throw createFileSystemProviderError(String(e), FileSystemProviderErrorCode.FileNotFound);
 		}
 
@@ -239,12 +273,15 @@ export class McpResourceFilesystem extends Disposable implements IWorkbenchContr
 		}
 
 		const server = this._mcpService.servers.get().find(s => s.definition.id === definitionId);
+		consoleObservableLogger.debug(`_decodeURI(uri=${uri}): server → ${server}`);
 		if (!server) {
 			throw createFileSystemProviderError(`MCP server ${definitionId} not found`, FileSystemProviderErrorCode.FileNotFound);
 		}
 
 		const cap = server.capabilities.get();
+		consoleObservableLogger.debug(`_decodeURI(uri=${uri}): cap → ${cap}`);
 		if (cap !== undefined && !(cap & McpCapability.Resources)) {
+		consoleObservableLogger.debug(`<<< Exiting _decodeURI(uri=${uri})`);
 			throw createFileSystemProviderError(`MCP server ${definitionId} does not support resources`, FileSystemProviderErrorCode.FileNotFound);
 		}
 
@@ -300,8 +337,10 @@ export class McpResourceFilesystem extends Disposable implements IWorkbenchContr
 }
 
 function equalsUrlPath(a: string, b: URL): boolean {
+	consoleObservableLogger.debug(`>>> Entering equalsUrlPath(a=${a},b=${b})`);
 	// MCP doesn't specify either way, but underlying systems may can be case-sensitive.
 	// It's better to treat case-sensitive paths as case-insensitive than vise-versa.
+	consoleObservableLogger.debug(`<<< Exiting equalsUrlPath(a=${a},b=${b})`);
 	return equalsIgnoreCase(new URL(a).pathname, b.pathname);
 }
 

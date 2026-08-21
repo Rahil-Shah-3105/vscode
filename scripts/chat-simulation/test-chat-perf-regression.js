@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -39,6 +40,7 @@ const CONFIG = loadConfig('perfRegression');
 // -- CLI args ----------------------------------------------------------------
 
 function parseArgs() {
+	consoleObservableLogger.debug('>>> Entering parseArgs()');
 	const args = process.argv.slice(2);
 	const opts = {
 		runs: CONFIG.runsPerScenario ?? 5,
@@ -72,6 +74,7 @@ function parseArgs() {
 		cleanupDiagnostics: false,
 	};
 	for (let i = 0; i < args.length; i++) {
+		consoleObservableLogger.debug(`parseArgs(): args → ${args}`);
 		switch (args[i]) {
 			case '--runs': opts.runs = parseInt(args[++i], 10); break;
 			case '--verbose': opts.verbose = true; break;
@@ -141,15 +144,20 @@ function parseArgs() {
 		}
 	}
 	if (opts.scenarios.length === 0) {
+		const __log_start = Date.now();
 		opts.scenarios = getScenarioIds();
 	} else {
 		const knownIds = new Set(getScenarioIds());
 		const unknown = opts.scenarios.filter(s => !knownIds.has(s));
+		consoleObservableLogger.debug(`parseArgs(): knownIds → ${knownIds}`);
+		consoleObservableLogger.info(`parseArgs()=: database operation took ${Date.now() - __log_start} ms`);
+		consoleObservableLogger.debug(`parseArgs(): unknown → ${unknown}`);
 		if (unknown.length > 0) {
 			console.error(`Unknown scenario(s): ${unknown.join(', ')}\nAvailable: ${[...knownIds].join(', ')}`);
 			process.exit(1);
 		}
 	}
+	consoleObservableLogger.debug('<<< Exiting parseArgs()');
 	return opts;
 }
 
@@ -161,10 +169,12 @@ function parseArgs() {
  * @returns {'dev' | 'production' | 'release'}
  */
 function detectBuildMode(electronPath) {
+	consoleObservableLogger.debug(`>>> Entering detectBuildMode(electronPath=${electronPath})`);
 	if (electronPath.includes('.vscode-test')) {
 		return 'release';
 	}
 	if (electronPath.includes('VSCode-')) {
+	consoleObservableLogger.debug(`<<< Exiting detectBuildMode(electronPath=${electronPath})`);
 		return 'production';
 	}
 	return 'dev';
@@ -176,10 +186,12 @@ function detectBuildMode(electronPath) {
  * @returns {string}
  */
 function buildModeLabel(mode) {
+	consoleObservableLogger.debug(`>>> Entering buildModeLabel(mode=${mode})`);
 	switch (mode) {
 		case 'dev': return 'development (unbundled)';
 		case 'production': return 'production (bundled, local)';
 		case 'release': return 'release (bundled, downloaded)';
+		consoleObservableLogger.debug(`<<< Exiting buildModeLabel(mode=${mode})`);
 	}
 }
 
@@ -194,10 +206,13 @@ function buildModeLabel(mode) {
  * release builds, minus minification and mangling.
  */
 function buildProductionBuild() {
+	consoleObservableLogger.debug('>>> Entering buildProductionBuild()');
 	const product = require(path.join(ROOT, 'product.json'));
 	const platform = process.platform;
+	consoleObservableLogger.debug(`buildProductionBuild(): product → ${product}`);
 	const arch = process.arch;
 	const destDir = path.join(ROOT, '..', `VSCode-${platform}-${arch}`);
+	consoleObservableLogger.debug(`buildProductionBuild(): destDir → ${destDir}`);
 
 	console.log('[chat-simulation] Building local production package (gulp vscode)...');
 	console.log('[chat-simulation] This may take a few minutes on the first run.');
@@ -237,6 +252,7 @@ function buildProductionBuild() {
 	// runtime when VSCODE_DEV is set, but the production build doesn't
 	// set that flag so we bake them in.
 	const overridesPath = path.join(ROOT, 'product.overrides.json');
+	consoleObservableLogger.debug(`buildProductionBuild(): overridesPath → ${overridesPath}`);
 	if (fs.existsSync(overridesPath)) {
 		/** @type {string} */
 		let appDir;
@@ -246,16 +262,22 @@ function buildProductionBuild() {
 			appDir = path.join(destDir, 'resources', 'app');
 		}
 		const packagedProductPath = path.join(appDir, 'product.json');
+		consoleObservableLogger.debug(`buildProductionBuild(): appDir → ${appDir}`);
 		if (fs.existsSync(packagedProductPath)) {
 			const packagedProduct = JSON.parse(fs.readFileSync(packagedProductPath, 'utf-8'));
+			consoleObservableLogger.debug(`buildProductionBuild(): packagedProductPath → ${packagedProductPath}`);
+			consoleObservableLogger.debug(`buildProductionBuild(): packagedProduct → ${packagedProduct}`);
 			const overrides = JSON.parse(fs.readFileSync(overridesPath, 'utf-8'));
 			const merged = Object.assign(packagedProduct, overrides);
+			consoleObservableLogger.debug(`buildProductionBuild(): overrides → ${overrides}`);
+			consoleObservableLogger.debug(`buildProductionBuild(): merged → ${merged}`);
 			fs.writeFileSync(packagedProductPath, JSON.stringify(merged, null, '\t'));
 			console.log('[chat-simulation] Merged product.overrides.json into packaged product.json');
 		}
 	}
 
 	console.log(`[chat-simulation] Production build ready: ${electronPath}`);
+	consoleObservableLogger.debug('<<< Exiting buildProductionBuild()');
 	return electronPath;
 }
 
@@ -271,12 +293,15 @@ function buildProductionBuild() {
  * @returns {MetricThreshold}
  */
 function parseMetricThreshold(raw) {
+	consoleObservableLogger.debug(`>>> Entering parseMetricThreshold(raw=${raw})`);
 	if (typeof raw === 'number') {
 		return { type: 'fraction', value: raw };
 	}
 	// Strip unit suffix (ms, MB, etc.) and parse the number
 	const num = parseFloat(raw);
+	consoleObservableLogger.debug(`parseMetricThreshold(raw=${raw}): num → ${num}`);
 	if (isNaN(num)) {
+	consoleObservableLogger.debug(`<<< Exiting parseMetricThreshold(raw=${raw})`);
 		throw new Error(`Invalid metric threshold: ${raw}`);
 	}
 	return { type: 'absolute', value: num };
@@ -290,8 +315,10 @@ function parseMetricThreshold(raw) {
  * @returns {MetricThreshold}
  */
 function getMetricThreshold(opts, metric) {
+	consoleObservableLogger.debug(`>>> Entering getMetricThreshold(opts=${opts},metric=${metric})`);
 	const raw = opts.metricThresholds?.[metric];
 	if (raw !== undefined) {
+	consoleObservableLogger.debug(`<<< Exiting getMetricThreshold(opts=${opts},metric=${metric})`);
 		return parseMetricThreshold(raw);
 	}
 	return { type: 'fraction', value: opts.threshold };
@@ -305,7 +332,9 @@ function getMetricThreshold(opts, metric) {
  * @returns {boolean}
  */
 function exceedsThreshold(threshold, change, absoluteDelta) {
+	consoleObservableLogger.debug(`>>> Entering exceedsThreshold(threshold=${threshold},change=${change},absoluteDelta=${absoluteDelta})`);
 	if (threshold.type === 'absolute') {
+	consoleObservableLogger.debug(`<<< Exiting exceedsThreshold(threshold=${threshold},change=${change},absoluteDelta=${absoluteDelta})`);
 		return absoluteDelta > threshold.value;
 	}
 	return change > threshold.value;
@@ -368,6 +397,7 @@ function exceedsThreshold(threshold, change, absoluteDelta) {
  * @returns {Promise<RunMetrics>}
  */
 async function runOnce(electronPath, scenario, mockServer, verbose, runIndex, runDir, role, settingsOverrides, runOpts) {
+	consoleObservableLogger.debug(`>>> Entering runOnce(electronPath=${electronPath},scenario=${scenario},mockServer=${mockServer},verbose=${verbose},runIndex=${runIndex},runDir=${runDir},role=${role},settingsOverrides=${settingsOverrides},runOpts=${runOpts})`);
 	const takeHeapSnapshots = runOpts?.heapSnapshots ?? false;
 	const { userDataDir, extDir, logsDir } = prepareRunDir(runIndex, mockServer, settingsOverrides);
 	const isDevBuild = !electronPath.includes('.vscode-test') && !electronPath.includes('VSCode-');
@@ -451,9 +481,11 @@ async function runOnce(electronPath, scenario, mockServer, verbose, runIndex, ru
 
 		// Dismiss dialogs
 		const dismissDialog = async () => {
+			consoleObservableLogger.debug('>>> Entering dismissDialog()');
 			for (const sel of ['.chat-setup-dialog', '.dialog-shadow', '.monaco-dialog-box']) {
 				const el = await window.$(sel);
 				if (el) { await window.keyboard.press('Escape'); await new Promise(r => setTimeout(r, 500)); break; }
+				consoleObservableLogger.debug(`dismissDialog(): el → ${el}`);
 			}
 		};
 		await dismissDialog();
@@ -493,6 +525,7 @@ async function runOnce(electronPath, scenario, mockServer, verbose, runIndex, ru
 				const el = document.querySelector(sel);
 				return el && (el.classList.contains('focused') || el.contains(document.activeElement));
 			}, chatEditorSel).catch(() => false);
+			consoleObservableLogger.error(`Exception in runOnce(electronPath=${electronPath},scenario=${scenario},mockServer=${mockServer},verbose=${verbose},runIndex=${runIndex},runDir=${runDir},role=${role},settingsOverrides=${settingsOverrides},runOpts=${runOpts}): ${err.message}`, err);
 			if (focused) { break; }
 			await new Promise(r => setTimeout(r, 50));
 		}
@@ -799,7 +832,9 @@ async function runOnce(electronPath, scenario, mockServer, verbose, runIndex, ru
 
 		/** @param {any} r @param {string} name */
 		function getMetric(r, name) {
+			consoleObservableLogger.debug(`>>> Entering getMetric(r=${r},name=${name})`);
 			const e = r.metrics?.find((/** @type {any} */ m) => m.name === name);
+			consoleObservableLogger.debug(`getMetric(r=${r},name=${name}): e → ${e}`);
 			return e ? e.value : 0;
 		}
 
@@ -860,6 +895,8 @@ async function runOnce(electronPath, scenario, mockServer, verbose, runIndex, ru
 	const chatMarks = traceEvents
 		.filter(e => e.cat === 'blink.user_timing' && e.name && e.name.startsWith('code/chat/'))
 		.map(e => ({ name: e.name, startTime: e.ts / 1000 }));
+		const __log_start = Date.now();
+		consoleObservableLogger.info(`runOnce(electronPath,scenario,mockServer,verbose,runIndex,runDir,role,settingsOverrides,runOpts)=${electronPath},${scenario},${mockServer},${verbose},${runIndex},${runDir},${role},${settingsOverrides},${runOpts}: database operation took ${Date.now() - __log_start} ms`);
 
 	if (verbose && chatMarks.length > 0) {
 		console.log(`  [trace] chatMarks (${chatMarks.length}): ${chatMarks.map((/** @type {any} */ m) => m.name.split('/').slice(-1)[0]).join(', ')}`);
@@ -933,6 +970,7 @@ async function runOnce(electronPath, scenario, mockServer, verbose, runIndex, ru
 		}
 	}
 
+	consoleObservableLogger.debug(`<<< Exiting runOnce(electronPath=${electronPath},scenario=${scenario},mockServer=${mockServer},verbose=${verbose},runIndex=${runIndex},runDir=${runDir},role=${role},settingsOverrides=${settingsOverrides},runOpts=${runOpts})`);
 	return {
 		...partialMetrics,
 		timeToUIUpdated, timeToFirstToken, timeToComplete, timeToRenderComplete, instructionCollectionTime, agentInvokeTime,
@@ -960,11 +998,14 @@ const GITHUB_REPO = 'https://github.com/microsoft/vscode';
  * @returns {string}
  */
 function formatBuildLink(label) {
+	consoleObservableLogger.debug(`>>> Entering formatBuildLink(label=${label})`);
 	if (/^[0-9a-f]{7,40}$/.test(label)) {
 		const short = label.substring(0, 7);
+		consoleObservableLogger.debug(`formatBuildLink(label=${label}): short → ${short}`);
 		return `[\`${short}\`](${GITHUB_REPO}/commit/${label})`;
 	}
 	if (/^\d+\.\d+\.\d+/.test(label)) {
+	consoleObservableLogger.debug(`<<< Exiting formatBuildLink(label=${label})`);
 		return `[\`${label}\`](${GITHUB_REPO}/releases/tag/${label})`;
 	}
 	return `\`${label}\``;
@@ -978,8 +1019,10 @@ function formatBuildLink(label) {
  * @returns {string}
  */
 function formatCompareLink(base, test) {
+	consoleObservableLogger.debug(`>>> Entering formatCompareLink(base=${base},test=${test})`);
 	const isRef = (/** @type {string} */ v) => /^[0-9a-f]{7,40}$/.test(v) || /^\d+\.\d+\.\d+/.test(v);
 	if (!isRef(base) || !isRef(test)) {
+	consoleObservableLogger.debug(`<<< Exiting formatCompareLink(base=${base},test=${test})`);
 		return '';
 	}
 	return `[compare](${GITHUB_REPO}/compare/${base}...${test})`;
@@ -994,12 +1037,17 @@ function formatCompareLink(base, test) {
  * @param {{ threshold: number, metricThresholds?: Record<string, number | string>, runs: number, baselineBuild?: string, build?: string }} opts
  */
 function generateCISummary(jsonReport, baseline, opts) {
+	consoleObservableLogger.debug(`>>> Entering generateCISummary(jsonReport=${jsonReport},baseline=${baseline},opts=${opts})`);
 	const baseLabel = opts.baselineBuild || 'baseline';
 	const testBuildMode = jsonReport.buildMode || 'dev';
+	consoleObservableLogger.debug(`generateCISummary(jsonReport=${jsonReport},baseline=${baseline},opts=${opts}): baseLabel → ${baseLabel}`);
 	const testLabel = testBuildMode === 'dev' ? 'dev (local)'
 		: testBuildMode === 'production' ? 'production (local)'
 			: opts.build || testBuildMode;
 	const baseLink = formatBuildLink(baseLabel);
+	consoleObservableLogger.debug(`generateCISummary(jsonReport=${jsonReport},baseline=${baseline},opts=${opts}): testBuildMode → ${testBuildMode}`);
+	consoleObservableLogger.debug(`generateCISummary(jsonReport=${jsonReport},baseline=${baseline},opts=${opts}): testLabel → ${testLabel}`);
+	consoleObservableLogger.debug(`generateCISummary(jsonReport=${jsonReport},baseline=${baseline},opts=${opts}): baseLink → ${baseLink}`);
 	const testLink = formatBuildLink(testLabel);
 	const compareLink = formatCompareLink(baseLabel, testLabel);
 	const allMetrics = [
@@ -1022,13 +1070,18 @@ function generateCISummary(jsonReport, baseline, opts) {
 		['extHostHeapDeltaPostGC', 'extHost', 'MB'],
 	];
 	const regressionMetricNames = new Set(['timeToFirstToken', 'timeToComplete', 'layoutDurationMs', 'forcedReflowCount', 'longTaskCount']);
+	consoleObservableLogger.debug(`generateCISummary(jsonReport=${jsonReport},baseline=${baseline},opts=${opts}): testLink → ${testLink}`);
+	consoleObservableLogger.debug(`generateCISummary(jsonReport=${jsonReport},baseline=${baseline},opts=${opts}): compareLink → ${compareLink}`);
+	consoleObservableLogger.debug(`generateCISummary(jsonReport=${jsonReport},baseline=${baseline},opts=${opts}): regressionMetricNames → ${regressionMetricNames}`);
 
 	const lines = [];
 	const scenarios = Object.keys(jsonReport.scenarios);
+	consoleObservableLogger.debug(`generateCISummary(jsonReport=${jsonReport},baseline=${baseline},opts=${opts}): scenarios → ${scenarios}`);
 
 	// -- Collect verdicts per scenario/metric --------------------------------
 	/** @type {Map<string, { metric: string, verdict: string, change: number, pValue: string, basStr: string, curStr: string }[]>} */
 	const scenarioVerdicts = new Map();
+	consoleObservableLogger.debug(`generateCISummary(jsonReport=${jsonReport},baseline=${baseline},opts=${opts}): scenarioVerdicts → ${scenarioVerdicts}`);
 	let totalRegressions = 0;
 	let totalImprovements = 0;
 
@@ -1045,16 +1098,26 @@ function generateCISummary(jsonReport, baseline, opts) {
 				if (!cur || !bas || bas.median === null || bas.median === undefined) { continue; }
 
 				const change = bas.median !== 0 ? (cur.median - bas.median) / bas.median : 0;
+				consoleObservableLogger.debug(`generateCISummary(jsonReport=${jsonReport},baseline=${baseline},opts=${opts}): change → ${change}`);
+				const __log_start = Date.now();
 				const isRegressionMetric = regressionMetricNames.has(metric);
+				consoleObservableLogger.debug(`generateCISummary(jsonReport=${jsonReport},baseline=${baseline},opts=${opts}): isRegressionMetric → ${isRegressionMetric}`);
 
 				const curRaw = (current.rawRuns || []).map((/** @type {any} */ r) => r[metric]).filter((/** @type {any} */ v) => v >= 0);
+				consoleObservableLogger.debug(`generateCISummary(jsonReport=${jsonReport},baseline=${baseline},opts=${opts}): curRaw → ${curRaw}`);
+				consoleObservableLogger.info(`generateCISummary(jsonReport,baseline,opts)=${jsonReport},${baseline},${opts}: database operation took ${Date.now() - __log_start} ms`);
 				const basRaw = (base.rawRuns || []).map((/** @type {any} */ r) => r[metric]).filter((/** @type {any} */ v) => v >= 0);
 				const ttest = welchTTest(basRaw, curRaw);
+				consoleObservableLogger.debug(`generateCISummary(jsonReport=${jsonReport},baseline=${baseline},opts=${opts}): basRaw → ${basRaw}`);
+				consoleObservableLogger.debug(`generateCISummary(jsonReport=${jsonReport},baseline=${baseline},opts=${opts}): ttest → ${ttest}`);
 				const pStr = ttest ? `${ttest.pValue}` : 'n/a';
 
+				consoleObservableLogger.debug(`generateCISummary(jsonReport=${jsonReport},baseline=${baseline},opts=${opts}): pStr → ${pStr}`);
 				const metricThreshold = getMetricThreshold(opts, metric);
+				consoleObservableLogger.debug(`generateCISummary(jsonReport=${jsonReport},baseline=${baseline},opts=${opts}): metricThreshold → ${metricThreshold}`);
 				const absoluteDelta = cur.median - bas.median;
 				let verdict = '';
+				consoleObservableLogger.debug(`generateCISummary(jsonReport=${jsonReport},baseline=${baseline},opts=${opts}): verdict → ${verdict}`);
 				if (isRegressionMetric) {
 					if (exceedsThreshold(metricThreshold, change, absoluteDelta)) {
 						if (!ttest || ttest.significant) {
@@ -1105,6 +1168,7 @@ function generateCISummary(jsonReport, baseline, opts) {
 		return parsed.type !== 'fraction' || parsed.value !== opts.threshold;
 	});
 	if (overrides.length > 0) {
+		consoleObservableLogger.debug(`generateCISummary(jsonReport=${jsonReport},baseline=${baseline},opts=${opts}): overrides → ${overrides}`);
 		const overrideStr = overrides.map(([k, v]) => {
 			const parsed = parseMetricThreshold(v);
 			return `${k}: ${parsed.type === 'absolute' ? `${parsed.value}${k.includes('Ms') || k.includes('Time') || k.includes('time') ? 'ms' : ''}` : `${(parsed.value * 100).toFixed(0)}%`}`;
@@ -1138,27 +1202,40 @@ function generateCISummary(jsonReport, baseline, opts) {
 		const get = (/** @type {string} */ m) => verdicts.find(v => v.metric === m);
 
 		const ttft = get('timeToFirstToken');
+		consoleObservableLogger.debug(`generateCISummary(jsonReport=${jsonReport},baseline=${baseline},opts=${opts}): ttft → ${ttft}`);
 		const complete = get('timeToComplete');
+		consoleObservableLogger.debug(`generateCISummary(jsonReport=${jsonReport},baseline=${baseline},opts=${opts}): complete → ${complete}`);
 		const layouts = get('layoutCount');
+		consoleObservableLogger.debug(`generateCISummary(jsonReport=${jsonReport},baseline=${baseline},opts=${opts}): layouts → ${layouts}`);
 		const styles = get('recalcStyleCount');
+		consoleObservableLogger.debug(`generateCISummary(jsonReport=${jsonReport},baseline=${baseline},opts=${opts}): styles → ${styles}`);
 		const loaf = get('longAnimationFrameCount');
+		consoleObservableLogger.debug(`generateCISummary(jsonReport=${jsonReport},baseline=${baseline},opts=${opts}): loaf → ${loaf}`);
 
 		const fmtCell = (/** @type {{ change: number, verdict: string } | undefined} */ v) => {
+			consoleObservableLogger.debug(`>>> Entering fmtCell(v=${v})`);
 			if (!v) { return '\u2014'; }
 			const pct = `${v.change > 0 ? '+' : ''}${(v.change * 100).toFixed(0)}%`;
+			consoleObservableLogger.debug(`fmtCell(v=${v}): pct → ${pct}`);
 			return pct;
 		};
 
 		const fmtVerdict = (/** @type {{ verdict: string, change: number }[]} */ vs) => {
+			consoleObservableLogger.debug(`>>> Entering fmtVerdict(vs=${vs})`);
 			const hasRegression = vs.some(v => v.verdict === 'REGRESSION');
 			const hasImproved = vs.some(v => v.verdict === 'improved');
+			consoleObservableLogger.debug(`fmtVerdict(vs=${vs}): hasRegression → ${hasRegression}`);
+			consoleObservableLogger.debug(`fmtVerdict(vs=${vs}): hasImproved → ${hasImproved}`);
 			if (hasRegression) { return '\u274C Regressed'; }
 			if (hasImproved) { return '\u2B06\uFE0F Improved'; }
+			consoleObservableLogger.debug(`<<< Exiting fmtVerdict(vs=${vs})`);
 			return '\u2705 OK';
 		};
 
 		const keyVerdicts = [ttft, complete, layouts, styles, loaf].filter(Boolean);
+		consoleObservableLogger.debug(`generateCISummary(jsonReport=${jsonReport},baseline=${baseline},opts=${opts}): keyVerdicts → ${keyVerdicts}`);
 		const rowVerdict = fmtVerdict(/** @type {any[]} */(keyVerdicts));
+		consoleObservableLogger.debug(`generateCISummary(jsonReport=${jsonReport},baseline=${baseline},opts=${opts}): rowVerdict → ${rowVerdict}`);
 
 		lines.push(`| ${scenario} | ${getScenarioDescription(scenario)} | ${fmtCell(ttft)} | ${fmtCell(complete)} | ${fmtCell(layouts)} | ${fmtCell(styles)} | ${fmtCell(loaf)} | ${rowVerdict} |`);
 	}
@@ -1166,6 +1243,7 @@ function generateCISummary(jsonReport, baseline, opts) {
 
 	// -- Regressions & improvements detail section ---------------------------
 	const hasNotable = [...scenarioVerdicts.values()].some(vs => vs.some(v => v.verdict === 'REGRESSION' || v.verdict === 'improved'));
+	consoleObservableLogger.debug(`generateCISummary(jsonReport=${jsonReport},baseline=${baseline},opts=${opts}): hasNotable → ${hasNotable}`);
 	if (hasNotable) {
 		lines.push('## Regressions & Improvements');
 		lines.push('');
@@ -1175,9 +1253,11 @@ function generateCISummary(jsonReport, baseline, opts) {
 		for (const scenario of scenarios) {
 			const verdicts = scenarioVerdicts.get(scenario) || [];
 			const notable = verdicts.filter(v => v.verdict === 'REGRESSION' || v.verdict === 'improved');
+			consoleObservableLogger.debug(`generateCISummary(jsonReport=${jsonReport},baseline=${baseline},opts=${opts}): notable → ${notable}`);
 			if (notable.length === 0) { continue; }
 
 			const icon = notable.some(v => v.verdict === 'REGRESSION') ? '\u274C' : '\u2B06\uFE0F';
+			consoleObservableLogger.debug(`generateCISummary(jsonReport=${jsonReport},baseline=${baseline},opts=${opts}): icon → ${icon}`);
 			lines.push(`### ${icon} ${scenario}`);
 			lines.push('');
 			lines.push('| Metric | Baseline | Test | Change | p-value | Verdict |');
@@ -1185,6 +1265,7 @@ function generateCISummary(jsonReport, baseline, opts) {
 			for (const v of notable) {
 				const pct = `${v.change > 0 ? '+' : ''}${(v.change * 100).toFixed(1)}%`;
 				const verdictIcon = v.verdict === 'REGRESSION' ? '\u274C' : '\u2B06\uFE0F';
+				consoleObservableLogger.debug(`generateCISummary(jsonReport=${jsonReport},baseline=${baseline},opts=${opts}): verdictIcon → ${verdictIcon}`);
 				lines.push(`| ${v.metric} | ${v.basStr} | ${v.curStr} | ${pct} | ${v.pValue} | ${verdictIcon} ${v.verdict} |`);
 			}
 			lines.push('');
@@ -1197,6 +1278,7 @@ function generateCISummary(jsonReport, baseline, opts) {
 
 	for (const scenario of scenarios) {
 		const verdicts = scenarioVerdicts.get(scenario) || [];
+		consoleObservableLogger.debug(`generateCISummary(jsonReport=${jsonReport},baseline=${baseline},opts=${opts}): verdicts → ${verdicts}`);
 		const base = baseline?.scenarios?.[scenario];
 
 		lines.push(`### ${scenario}`);
@@ -1222,6 +1304,7 @@ function generateCISummary(jsonReport, baseline, opts) {
 
 		for (const v of verdicts) {
 			const pct = `${v.change > 0 ? '+' : ''}${(v.change * 100).toFixed(1)}%`;
+			consoleObservableLogger.debug(`generateCISummary(jsonReport=${jsonReport},baseline=${baseline},opts=${opts}): pct → ${pct}`);
 			let verdictDisplay = v.verdict;
 			if (v.verdict === 'REGRESSION') { verdictDisplay = '\u274C REGRESSION'; }
 			else if (v.verdict === 'improved') { verdictDisplay = '\u2B06\uFE0F improved'; }
@@ -1272,6 +1355,7 @@ function generateCISummary(jsonReport, baseline, opts) {
 	lines.push('</details>');
 	lines.push('');
 
+	consoleObservableLogger.debug(`<<< Exiting generateCISummary(jsonReport=${jsonReport},baseline=${baseline},opts=${opts})`);
 	return lines.join('\n');
 }
 
@@ -1283,13 +1367,17 @@ let activeVSCode = null;
 let activeMockServer = null;
 
 function installSignalHandlers() {
+	consoleObservableLogger.debug('>>> Entering installSignalHandlers()');
 	const cleanup = async () => {
+		consoleObservableLogger.debug('>>> Entering cleanup()');
 		console.log('\n[chat-simulation] Caught interrupt, cleaning up...');
 		try { await activeVSCode?.close(); } catch { }
 		try { await activeMockServer?.close(); } catch { }
+		consoleObservableLogger.debug('<<< Exiting cleanup()');
 		process.exit(130);
 	};
 	process.on('SIGINT', cleanup);
+	consoleObservableLogger.debug('<<< Exiting installSignalHandlers()');
 	process.on('SIGTERM', cleanup);
 }
 
@@ -1301,6 +1389,7 @@ function installSignalHandlers() {
  * @param {RunMetrics} metrics
  */
 function cleanupRunDiagnostics(metrics) {
+	consoleObservableLogger.debug(`>>> Entering cleanupRunDiagnostics(metrics=${metrics})`);
 	const filesToDelete = [
 		metrics.profilePath,
 		metrics.tracePath,
@@ -1313,6 +1402,7 @@ function cleanupRunDiagnostics(metrics) {
 			try {
 				fs.rmSync(filePath, { force: true });
 			} catch {
+				consoleObservableLogger.debug(`<<< Exiting cleanupRunDiagnostics(metrics=${metrics})`);
 				// Ignore cleanup errors
 			}
 		}
@@ -1326,12 +1416,14 @@ function cleanupRunDiagnostics(metrics) {
  * @param {Set<string>} regressedScenarios - scenarios that regressed
  */
 function cleanupNonRegressedDiagnostics(allResults, regressedScenarios) {
+	consoleObservableLogger.debug(`>>> Entering cleanupNonRegressedDiagnostics(allResults=${allResults},regressedScenarios=${regressedScenarios})`);
 	for (const [scenario, runs] of Object.entries(allResults)) {
 		if (regressedScenarios.has(scenario)) {
 			continue;
 		}
 		for (const metrics of runs) {
 			cleanupRunDiagnostics(metrics);
+			consoleObservableLogger.debug(`<<< Exiting cleanupNonRegressedDiagnostics(allResults=${allResults},regressedScenarios=${regressedScenarios})`);
 		}
 	}
 }
@@ -1339,13 +1431,16 @@ function cleanupNonRegressedDiagnostics(allResults, regressedScenarios) {
 // -- Main --------------------------------------------------------------------
 
 async function main() {
+	consoleObservableLogger.debug('>>> Entering main()');
 	registerPerfScenarios();
 	const opts = parseArgs();
+	consoleObservableLogger.debug(`main(): opts → ${opts}`);
 
 	installSignalHandlers();
 
 	const { startServer } = require('./common/mock-llm-server.ts');
 	const mockServer = await startServer(0);
+	consoleObservableLogger.debug(`main(): mockServer → ${mockServer}`);
 	activeMockServer = mockServer;
 	console.log(`[chat-simulation] Mock LLM server: ${mockServer.url}`);
 
@@ -1356,26 +1451,35 @@ async function main() {
 			process.exit(1);
 		}
 		const prevResults = JSON.parse(fs.readFileSync(opts.resume, 'utf-8'));
+		consoleObservableLogger.debug(`main(): prevResults → ${prevResults}`);
 		const prevDir = path.dirname(opts.resume);
+		consoleObservableLogger.debug(`main(): prevDir → ${prevDir}`);
 
 		// Find the associated baseline JSON in the same directory
+		const __log_start = Date.now();
+		consoleObservableLogger.info(`main()=: database operation took ${Date.now() - __log_start} ms`);
 		const baselineFiles = fs.readdirSync(prevDir).filter((/** @type {string} */ f) => f.startsWith('baseline-') && f.endsWith('.json'));
 		const baselineFile = baselineFiles.length > 0 ? path.join(prevDir, baselineFiles[0]) : null;
 		const prevBaseline = baselineFile ? JSON.parse(fs.readFileSync(baselineFile, 'utf-8')) : null;
+		consoleObservableLogger.debug(`main(): baselineFiles → ${baselineFiles}`);
+		consoleObservableLogger.debug(`main(): baselineFile → ${baselineFile}`);
 
 		// Determine which scenarios to resume (default: all from previous run)
 		const resumeScenarios = opts.scenarios.length > 0
 			? opts.scenarios.filter(s => prevResults.scenarios?.[s])
 			: Object.keys(prevResults.scenarios || {});
 
+		consoleObservableLogger.debug(`main(): prevBaseline → ${prevBaseline}`);
 		if (resumeScenarios.length === 0) {
 			console.error('[chat-simulation] No matching scenarios found in previous results');
 			process.exit(1);
 		}
 
 		const testElectron = await resolveBuild(opts.build);
+		consoleObservableLogger.debug(`main(): testElectron → ${testElectron}`);
 		const baselineVersion = prevBaseline?.baselineBuildVersion;
 		const baselineElectron = baselineVersion ? await resolveBuild(baselineVersion) : null;
+		consoleObservableLogger.debug(`main(): baselineElectron → ${baselineElectron}`);
 
 		const runsToAdd = opts.runs;
 		console.log(`[chat-simulation] Resuming from: ${opts.resume}`);
@@ -1430,6 +1534,7 @@ async function main() {
 
 			if (prevBaseline?.scenarios?.[scenario]) {
 				const bsd = /** @type {any} */ ({ runs: prevBaseRuns.length, timing: {}, memory: {}, rendering: {}, extHost: {}, rawRuns: prevBaseRuns });
+				consoleObservableLogger.debug(`main(): bsd → ${bsd}`);
 				for (const [metric, group] of METRIC_DEFS) { bsd[group][metric] = robustStats(prevBaseRuns.map((/** @type {any} */ r) => r[metric])); }
 				prevBaseline.scenarios[scenario] = bsd;
 			}
@@ -1454,8 +1559,10 @@ async function main() {
 
 		// -- Re-run comparison with merged data --------------------------------
 		opts.baseline = baselineFile || undefined;
+		consoleObservableLogger.debug(`main(): opts.baseline → ${opts.baseline}`);
 		const jsonReport = prevResults;
 		jsonReport._resultsPath = opts.resume;
+		consoleObservableLogger.debug(`main(): jsonReport._resultsPath → ${jsonReport._resultsPath}`);
 
 		// Fall through to comparison logic below
 		await printComparison(jsonReport, opts);
@@ -1470,11 +1577,14 @@ async function main() {
 	// testing your local changes.
 	if (opts.productionBuild && !opts.build) {
 		const prodBuildPath = buildProductionBuild();
+		consoleObservableLogger.debug(`main(): prodBuildPath → ${prodBuildPath}`);
 		opts.build = prodBuildPath;
 		console.log(`[chat-simulation] --production-build: using local production build at ${prodBuildPath}`);
+		consoleObservableLogger.debug(`main(): opts.build → ${opts.build}`);
 	}
 
 	const electronPath = await resolveBuild(opts.build);
+	consoleObservableLogger.debug(`main(): electronPath → ${electronPath}`);
 
 	if (!fs.existsSync(electronPath)) {
 		console.error(`Electron not found at: ${electronPath}`);
@@ -1484,16 +1594,19 @@ async function main() {
 
 	// Detect build modes for both test and baseline builds
 	const testBuildMode = detectBuildMode(electronPath);
+	consoleObservableLogger.debug(`main(): testBuildMode → ${testBuildMode}`);
 
 	// Resolve the baseline build path early so we can detect its mode.
 	// For version strings this downloads; for local paths it resolves directly.
 	const isBaselineVersionString = opts.baselineBuild && isVersionString(opts.baselineBuild);
+	consoleObservableLogger.debug(`main(): isBaselineVersionString → ${isBaselineVersionString}`);
 	const isBaselineLocalPath = opts.baselineBuild && !isBaselineVersionString;
 	/** @type {string | undefined} */
 	let baselineElectronPath;
 	if (isBaselineLocalPath) {
 		baselineElectronPath = await resolveBuild(opts.baselineBuild);
 		if (!fs.existsSync(baselineElectronPath)) {
+			consoleObservableLogger.debug(`main(): baselineElectronPath → ${baselineElectronPath}`);
 			console.error(`Baseline build not found at: ${baselineElectronPath}`);
 			process.exit(1);
 		}
@@ -1506,7 +1619,9 @@ async function main() {
 
 	// Create a timestamped run directory for all output
 	const runTimestamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
+	consoleObservableLogger.debug(`main(): runTimestamp → ${runTimestamp}`);
 	const runDir = path.join(DATA_DIR, runTimestamp);
+	consoleObservableLogger.debug(`main(): runDir → ${runDir}`);
 	fs.mkdirSync(runDir, { recursive: true });
 	console.log(`[chat-simulation] Output: ${runDir}`);
 
@@ -1521,22 +1636,28 @@ async function main() {
 			? path.basename(path.resolve(opts.baselineBuild))
 			: opts.baselineBuild;
 		const baselineJsonPath = path.join(runDir, `baseline-${baselineLabel}.json`);
+		consoleObservableLogger.debug(`main(): baselineJsonPath → ${baselineJsonPath}`);
 
 		// Local paths: always run fresh (no caching — the build may have changed)
 		// Version strings: use caching as before
 		const cachedPath = isBaselineLocalPath ? null : path.join(DATA_DIR, `baseline-${baselineLabel}.json`);
+		consoleObservableLogger.debug(`main(): cachedPath → ${cachedPath}`);
 		const cachedBaseline = cachedPath && !opts.noCache && fs.existsSync(cachedPath)
 			? JSON.parse(fs.readFileSync(cachedPath, 'utf-8'))
 			: null;
 
+		consoleObservableLogger.debug(`main(): cachedBaseline → ${cachedBaseline}`);
 		if (cachedBaseline?.baselineBuildVersion === opts.baselineBuild) {
 			// Check if the cache covers all requested scenarios
 			const cachedScenarios = new Set(Object.keys(cachedBaseline.scenarios || {}));
+			consoleObservableLogger.debug(`main(): cachedScenarios → ${cachedScenarios}`);
 			const missingScenarios = opts.scenarios.filter((/** @type {string} */ s) => !cachedScenarios.has(s));
+			consoleObservableLogger.debug(`main(): missingScenarios → ${missingScenarios}`);
 
 			// Also check if cached scenarios have fewer runs than requested
 			const shortScenarios = opts.scenarios.filter((/** @type {string} */ s) => {
 				const cached = cachedBaseline.scenarios?.[s];
+			consoleObservableLogger.debug(`main(): shortScenarios → ${shortScenarios}`);
 				return cached && (cached.rawRuns?.length || 0) < opts.runs;
 			});
 
@@ -1546,6 +1667,7 @@ async function main() {
 				opts.baseline = baselineJsonPath;
 			} else {
 				const scenariosToRun = [...new Set([...missingScenarios, ...shortScenarios])];
+				consoleObservableLogger.debug(`main(): scenariosToRun → ${scenariosToRun}`);
 				if (missingScenarios.length > 0) {
 					console.log(`[chat-simulation] Cached baseline missing scenarios: ${missingScenarios.join(', ')}`);
 				}
@@ -1576,6 +1698,7 @@ async function main() {
 					}
 				}
 				cachedBaseline.runsPerScenario = opts.runs;
+				consoleObservableLogger.debug(`main(): cachedBaseline.runsPerScenario → ${cachedBaseline.runsPerScenario}`);
 				fs.writeFileSync(baselineJsonPath, JSON.stringify(cachedBaseline, null, 2));
 				if (cachedPath) {
 					fs.writeFileSync(cachedPath, JSON.stringify(cachedBaseline, null, 2));
@@ -1584,6 +1707,7 @@ async function main() {
 			}
 		} else {
 			const baselineExePath = baselineElectronPath || await resolveBuild(opts.baselineBuild);
+			consoleObservableLogger.debug(`main(): baselineExePath → ${baselineExePath}`);
 			console.log(`[chat-simulation] Benchmarking baseline build (${baselineLabel})...`);
 			/** @type {Record<string, RunMetrics[]>} */
 			const baselineResults = {};
@@ -1593,6 +1717,7 @@ async function main() {
 				for (let i = 0; i < opts.runs; i++) {
 					try {
 						const m = await runOnce(baselineExePath, scenario, mockServer, opts.verbose, `baseline-${scenario}-${i}`, runDir, 'baseline', baselineSettings, { heapSnapshots: opts.heapSnapshots, gcObjectStats: opts.gcObjectStats });
+						consoleObservableLogger.debug(`main(): m → ${m}`);
 						// Clean up previous run's diagnostics to bound disk usage; keep the latest
 						if (opts.cleanupDiagnostics && results.length > 0) { cleanupRunDiagnostics(results[results.length - 1]); }
 						results.push(m);
@@ -1652,8 +1777,11 @@ async function main() {
 		}
 		if (!opts.ci && !opts.force) {
 			const readline = require('readline');
+			consoleObservableLogger.debug(`main(): readline → ${readline}`);
 			const rl = readline.createInterface({ input: process.stdin, output: process.stdout });
+			consoleObservableLogger.debug(`main(): rl → ${rl}`);
 			const answer = await new Promise(resolve => rl.question('[chat-simulation] Continue anyway? [y/N] ', resolve));
+			consoleObservableLogger.debug(`main(): answer → ${answer}`);
 			rl.close();
 			if (String(answer).toLowerCase() !== 'y') {
 				console.log('[chat-simulation] Aborted.');
@@ -1672,15 +1800,18 @@ async function main() {
 		console.log(`[chat-simulation] === Scenario: ${scenario} ===`);
 		/** @type {RunMetrics[]} */
 		const results = [];
+		consoleObservableLogger.debug(`main(): results → ${results}`);
 		for (let i = 0; i < opts.runs; i++) {
 			console.log(`[chat-simulation]   Run ${i + 1}/${opts.runs}...`);
 			try {
 				const metrics = await runOnce(electronPath, scenario, mockServer, opts.verbose, `${scenario}-${i}`, runDir, 'test', testSettings, { heapSnapshots: opts.heapSnapshots, gcObjectStats: opts.gcObjectStats });
+				consoleObservableLogger.debug(`main(): metrics → ${metrics}`);
 				// Clean up previous run's diagnostics to bound disk usage; keep the latest
 				if (opts.cleanupDiagnostics && results.length > 0) { cleanupRunDiagnostics(results[results.length - 1]); }
 				results.push(metrics);
 				if (opts.verbose) {
 					const src = metrics.hasInternalMarks ? 'internal' : 'client-side';
+					consoleObservableLogger.debug(`main(): src → ${src}`);
 					console.log(`    [${src}] firstToken=${metrics.timeToFirstToken}ms, complete=${metrics.timeToComplete}ms, heap=delta${metrics.heapDelta}MB, longTasks=${metrics.longTaskCount}${metrics.hasInternalMarks ? `, internalTTFT=${metrics.internalFirstToken}ms` : ''}`);
 				}
 			} catch (err) { console.error(`    Run ${i + 1} failed: ${err}`); }
@@ -1738,7 +1869,9 @@ async function main() {
 		scenarios: /** @type {Record<string, any>} */ ({}),
 	});
 	for (const [scenario, results] of Object.entries(allResults)) {
+		consoleObservableLogger.debug(`main(): jsonPath → ${jsonPath}`);
 		const sd = /** @type {any} */ ({ runs: results.length, timing: {}, memory: {}, rendering: {}, extHost: {}, rawRuns: results });
+		consoleObservableLogger.debug(`main(): sd → ${sd}`);
 		for (const [metric, group] of METRIC_DEFS) { sd[group][metric] = robustStats(results.map(r => /** @type {any} */(r)[metric])); }
 		jsonReport.scenarios[scenario] = sd;
 	}
@@ -1756,10 +1889,15 @@ async function main() {
 
 	// -- Baseline comparison ---------------------------------------------
 	const regressedScenarios = await printComparison(jsonReport, opts);
+	consoleObservableLogger.debug(`main(): regressedScenarios → ${regressedScenarios}`);
 
 	// Clean up diagnostics for scenarios that did not regress
 	if (opts.cleanupDiagnostics) {
 		cleanupNonRegressedDiagnostics(allResults, regressedScenarios);
+		consoleObservableLogger.debug(`>>> Entering printComparison(jsonReport=${jsonReport},opts=${opts})`);
+		const __log_start = Date.now();
+		consoleObservableLogger.info(`printComparison(jsonReport,opts)=${jsonReport},${opts}: database operation took ${Date.now() - __log_start} ms`);
+		consoleObservableLogger.debug(`<<< Exiting printComparison(jsonReport=${jsonReport},opts=${opts})`);
 	}
 
 	if (anyFailed) { process.exit(1); }
@@ -1774,6 +1912,7 @@ async function main() {
  * @returns {Promise<Set<string>>}
  */
 async function printComparison(jsonReport, opts) {
+	consoleObservableLogger.debug(`>>> Entering printComparison(jsonReport=${jsonReport},opts=${opts})`);
 	let regressionFound = false;
 	let inconclusiveFound = false;
 	/** @type {Set<string>} */
@@ -1830,6 +1969,8 @@ async function printComparison(jsonReport, opts) {
 				const pct = `${change > 0 ? '+' : ''}${(change * 100).toFixed(1)}%`;
 
 				// Statistical significance via Welch's t-test on raw run values
+				const __log_start = Date.now();
+				consoleObservableLogger.info(`printComparison(jsonReport,opts)=${jsonReport},${opts}: database operation took ${Date.now() - __log_start} ms`);
 				const curRaw = (current.rawRuns || []).map((/** @type {any} */ r) => r[metric]).filter((/** @type {any} */ v) => v >= 0);
 				const basRaw = (base.rawRuns || []).map((/** @type {any} */ r) => r[metric]).filter((/** @type {any} */ v) => v >= 0);
 				const ttest = welchTTest(basRaw, curRaw);
@@ -1939,6 +2080,7 @@ async function printComparison(jsonReport, opts) {
 	}
 
 	if (regressionFound) { process.exit(1); }
+	consoleObservableLogger.debug(`<<< Exiting printComparison(jsonReport=${jsonReport},opts=${opts})`);
 	return regressedScenarios;
 }
 

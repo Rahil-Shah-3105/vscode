@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -21,7 +22,9 @@ const _enableAllTracing = false
 class CyclicDependencyError extends Error {
 	constructor(graph: Graph<any>) {
 		super('cyclic dependency between services');
+		consoleObservableLogger.debug(`>>> Entering constructor(graph=${graph})`);
 		this.message = graph.findCycleSlow() ?? `UNABLE to detect cycle, dumping graph: \n${graph.toString()}`;
+		consoleObservableLogger.debug(`<<< Exiting constructor(graph=${graph})`);
 	}
 }
 

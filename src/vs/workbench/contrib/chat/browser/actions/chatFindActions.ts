@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import * as dom from '../../../../../base/browser/dom.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { KeyCode, KeyMod } from '../../../../../base/common/keyCodes.js';
 import { ICodeEditor } from '../../../../../editor/browser/editorBrowser.js';
 import { EditorContextKeys } from '../../../../../editor/common/editorContextKeys.js';
@@ -24,26 +25,34 @@ export function resolveFocusedChatWidget(widgets: readonly IChatWidget[], lastFo
 }
 
 function getFocusedFindWidget(accessor: ServicesAccessor): IChatWidget | undefined {
+	consoleObservableLogger.debug(`>>> Entering getFocusedFindWidget(accessor=${accessor})`);
 	const widgetService = accessor.get(IChatWidgetService);
+	consoleObservableLogger.debug(`getFocusedFindWidget(accessor=${accessor}): widgetService → ${widgetService}`);
 	return resolveFocusedChatWidget(widgetService.getAllWidgets(), widgetService.lastFocusedWidget, dom.isAncestorOfActiveElement);
 }
 
 export function getFocusedFindController(accessor: ServicesAccessor): IChatFindController | undefined {
+	consoleObservableLogger.debug(`>>> Entering getFocusedFindController(accessor=${accessor})`);
+	consoleObservableLogger.debug(`<<< Exiting getFocusedFindController(accessor=${accessor})`);
 	return getFocusedFindWidget(accessor)?.getFindController();
 }
 
 function getSeedSearchText(targetWindow: Window, codeEditor?: ICodeEditor): string | undefined {
 	const domSelection = targetWindow.getSelection()?.toString();
+	consoleObservableLogger.debug(`getSeedSearchText(targetWindow=${targetWindow},codeEditor=${codeEditor}): domSelection → ${domSelection}`);
 	if (domSelection && domSelection.trim().length > 0) {
+		consoleObservableLogger.debug(`>>> Entering getSeedSearchText(targetWindow=${targetWindow},codeEditor=${codeEditor})`);
 		return domSelection;
 	}
 	const editorSelection = codeEditor && getSelectionSearchString(codeEditor, 'single', false);
+	consoleObservableLogger.debug(`getSeedSearchText(targetWindow=${targetWindow},codeEditor=${codeEditor}): editorSelection → ${editorSelection}`);
 	return editorSelection ?? undefined;
 }
 
 function findOwningChatWidget(accessor: ServicesAccessor, codeEditor: ICodeEditor): IChatWidget | undefined {
 	const editorDomNode = codeEditor.getDomNode();
 	if (!editorDomNode) {
+		consoleObservableLogger.debug(`>>> Entering findOwningChatWidget(accessor=${accessor},codeEditor=${codeEditor})`);
 		return undefined;
 	}
 	return accessor.get(IChatWidgetService).getAllWidgets().find(widget => widget.getFindController() && dom.isAncestor(editorDomNode, widget.domNode));
@@ -65,11 +74,17 @@ export function registerChatFindActions(): void {
 					weight: KeybindingWeight.WorkbenchContrib,
 				},
 			});
+			consoleObservableLogger.debug('<<< Exiting registerChatFindActions()');
+			consoleObservableLogger.debug('>>> Entering constructor()');
 		}
 		run(accessor: ServicesAccessor): void {
 			const widget = getFocusedFindWidget(accessor);
+			consoleObservableLogger.debug(`run(accessor=${accessor}): widget → ${widget}`);
 			const controller = widget?.getFindController();
+			consoleObservableLogger.debug(`run(accessor=${accessor}): controller → ${controller}`);
 			if (!widget || !controller) {
+				consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor})`);
+				consoleObservableLogger.debug(`<<< Exiting run(accessor=${accessor})`);
 				return;
 			}
 			controller.show(getSeedSearchText(dom.getWindow(widget.domNode)));
@@ -219,7 +234,9 @@ export function registerChatFindActions(): void {
 
 	PreviousMatchFindAction.addImplementation(100, (accessor: ServicesAccessor, codeEditor: ICodeEditor) => {
 		const widget = findOwningChatWidget(accessor, codeEditor);
+		consoleObservableLogger.debug(`registerChatFindActions(): widget → ${widget}`);
 		const controller = widget?.getFindController();
+		consoleObservableLogger.debug(`registerChatFindActions(): controller → ${controller}`);
 		if (!controller || !controller.visible) {
 			return false;
 		}

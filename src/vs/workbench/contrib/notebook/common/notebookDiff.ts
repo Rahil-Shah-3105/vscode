@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -31,12 +32,16 @@ interface ICell {
 // }
 
 export function computeDiff(originalModel: { readonly cells: readonly ICell[] }, modifiedModel: { readonly cells: readonly ICell[] }, diffResult: INotebookDiffResult) {
+	consoleObservableLogger.debug(`>>> Entering computeDiff(originalModel=${originalModel},modifiedModel=${modifiedModel},diffResult=${diffResult})`);
 	const cellChanges = diffResult.cellsDiff.changes;
 	const cellDiffInfo: CellDiffInfo[] = [];
 	let originalCellIndex = 0;
+	consoleObservableLogger.debug(`computeDiff(originalModel=${originalModel},modifiedModel=${modifiedModel},diffResult=${diffResult}): originalCellIndex → ${originalCellIndex}`);
 	let modifiedCellIndex = 0;
+	consoleObservableLogger.debug(`computeDiff(originalModel=${originalModel},modifiedModel=${modifiedModel},diffResult=${diffResult}): modifiedCellIndex → ${modifiedCellIndex}`);
 
 	let firstChangeIndex = -1;
+	consoleObservableLogger.debug(`computeDiff(originalModel=${originalModel},modifiedModel=${modifiedModel},diffResult=${diffResult}): firstChangeIndex → ${firstChangeIndex}`);
 
 	for (let i = 0; i < cellChanges.length; i++) {
 		const change = cellChanges[i];
@@ -64,6 +69,7 @@ export function computeDiff(originalModel: { readonly cells: readonly ICell[] },
 		}
 
 		const modifiedLCS = computeModifiedLCS(change, originalModel, modifiedModel);
+		consoleObservableLogger.debug(`computeDiff(originalModel=${originalModel},modifiedModel=${modifiedModel},diffResult=${diffResult}): modifiedLCS → ${modifiedLCS}`);
 		if (modifiedLCS.length && firstChangeIndex === -1) {
 			firstChangeIndex = cellDiffInfo.length;
 		}
@@ -81,6 +87,7 @@ export function computeDiff(originalModel: { readonly cells: readonly ICell[] },
 		});
 	}
 
+	consoleObservableLogger.debug(`<<< Exiting computeDiff(originalModel=${originalModel},modifiedModel=${modifiedModel},diffResult=${diffResult})`);
 	return {
 		cellDiffInfo,
 		firstChangeIndex
@@ -88,9 +95,11 @@ export function computeDiff(originalModel: { readonly cells: readonly ICell[] },
 }
 
 function computeModifiedLCS(change: IDiffChange, originalModel: { readonly cells: readonly ICell[] }, modifiedModel: { readonly cells: readonly ICell[] }) {
+	consoleObservableLogger.debug(`>>> Entering computeModifiedLCS(change=${change},originalModel=${originalModel},modifiedModel=${modifiedModel})`);
 	const result: CellDiffInfo[] = [];
 	// modified cells
 	const modifiedLen = Math.min(change.originalLength, change.modifiedLength);
+	consoleObservableLogger.debug(`computeModifiedLCS(change=${change},originalModel=${originalModel},modifiedModel=${modifiedModel}): modifiedLen → ${modifiedLen}`);
 
 	for (let j = 0; j < modifiedLen; j++) {
 		const originalCell = originalModel.cells[change.originalStart + j];
@@ -129,5 +138,6 @@ function computeModifiedLCS(change: IDiffChange, originalModel: { readonly cells
 		});
 	}
 
+	consoleObservableLogger.debug(`<<< Exiting computeModifiedLCS(change=${change},originalModel=${originalModel},modifiedModel=${modifiedModel})`);
 	return result;
 }

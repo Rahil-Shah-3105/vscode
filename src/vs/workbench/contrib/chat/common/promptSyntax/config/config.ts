@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import type { IConfigurationService } from '../../../../../../platform/configuration/common/configuration.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { URI } from '../../../../../../base/common/uri.js';
 import { PromptFileSource, PromptsType } from '../promptTypes.js';
 import { getPromptFileDefaultLocations, IPromptSourceFolder } from './promptFileLocations.js';
@@ -141,9 +142,13 @@ export namespace PromptsConfig {
 	 */
 	export function getLocationsValue(configService: IConfigurationService, type: PromptsType): Record<string, boolean> | undefined {
 		const key = getPromptFileLocationsConfigKey(type);
+		consoleObservableLogger.warn(`getLocationsValue(configService=${configService},type=${type}): key → ${key}`);
 		const configValue = configService.getValue(key);
+		consoleObservableLogger.debug(`getLocationsValue(configService=${configService},type=${type}): configValue → ${configValue}`);
 
 		if (configValue === undefined || configValue === null || Array.isArray(configValue)) {
+			consoleObservableLogger.debug(`>>> Entering getLocationsValue(configService=${configService},type=${type})`);
+			consoleObservableLogger.debug(`<<< Exiting getLocationsValue(configService=${configService},type=${type})`);
 			return undefined;
 		}
 
@@ -154,7 +159,9 @@ export namespace PromptsConfig {
 
 			for (const [path, value] of Object.entries(configValue)) {
 				const cleanPath = path.trim();
+				consoleObservableLogger.debug(`getLocationsValue(configService=${configService},type=${type}): cleanPath → ${cleanPath}`);
 				const booleanValue = asBoolean(value);
+				consoleObservableLogger.debug(`getLocationsValue(configService=${configService},type=${type}): booleanValue → ${booleanValue}`);
 
 				// if value can be mapped to a boolean, and the clean
 				// path is not empty, add it to the map
@@ -175,12 +182,16 @@ export namespace PromptsConfig {
 	 */
 	export function promptSourceFolders(configService: IConfigurationService, type: PromptsType): IPromptSourceFolder[] {
 		const value = getLocationsValue(configService, type);
+		consoleObservableLogger.debug(`promptSourceFolders(configService=${configService},type=${type}): value → ${value}`);
 		const defaultSourceFolders = getPromptFileDefaultLocations(type);
+		consoleObservableLogger.debug(`promptSourceFolders(configService=${configService},type=${type}): defaultSourceFolders → ${defaultSourceFolders}`);
 
 		// note! the `value &&` part handles the `undefined`, `null`, and `false` cases
 		if (value && (typeof value === 'object')) {
+			consoleObservableLogger.debug(`>>> Entering promptSourceFolders(configService=${configService},type=${type})`);
 			const paths: IPromptSourceFolder[] = [];
 			const defaultFolderPathsSet = new Set(defaultSourceFolders.map(f => f.path));
+			consoleObservableLogger.debug(`promptSourceFolders(configService=${configService},type=${type}): defaultFolderPathsSet → ${defaultFolderPathsSet}`);
 
 			// add default source folders that are not explicitly disabled
 			for (const defaultFolder of defaultSourceFolders) {
@@ -198,7 +209,9 @@ export namespace PromptsConfig {
 
 				// determine location type in the general case
 				const storage = isTildePath(path) ? PromptsStorage.user : PromptsStorage.local;
+				consoleObservableLogger.debug(`promptSourceFolders(configService=${configService},type=${type}): storage → ${storage}`);
 				paths.push({ path, source: storage === PromptsStorage.local ? PromptFileSource.ConfigWorkspace : PromptFileSource.ConfigPersonal, storage });
+			consoleObservableLogger.debug(`<<< Exiting promptSourceFolders(configService=${configService},type=${type})`);
 			}
 
 			return paths;
@@ -217,8 +230,11 @@ export namespace PromptsConfig {
 	export function getPromptFilesRecommendationsValue(configService: IConfigurationService, resource?: URI): Record<string, boolean | string> | undefined {
 		// Get the merged configuration value (VS Code automatically merges all levels: default → user → workspace → folder)
 		const configValue = configService.getValue(PromptsConfig.PROMPT_FILES_SUGGEST_KEY, { resource });
+		consoleObservableLogger.debug(`getPromptFilesRecommendationsValue(configService=${configService},resource=${resource}): configValue → ${configValue}`);
 
 		if (!configValue || typeof configValue !== 'object' || Array.isArray(configValue)) {
+			consoleObservableLogger.debug(`>>> Entering getPromptFilesRecommendationsValue(configService=${configService},resource=${resource})`);
+			consoleObservableLogger.debug(`<<< Exiting getPromptFilesRecommendationsValue(configService=${configService},resource=${resource})`);
 			return undefined;
 		}
 
@@ -226,6 +242,7 @@ export namespace PromptsConfig {
 
 		for (const [promptName, value] of Object.entries(configValue)) {
 			const cleanPromptName = promptName.trim();
+			consoleObservableLogger.debug(`getPromptFilesRecommendationsValue(configService=${configService},resource=${resource}): cleanPromptName → ${cleanPromptName}`);
 
 			// Skip empty prompt names
 			if (!cleanPromptName) {
@@ -241,6 +258,7 @@ export namespace PromptsConfig {
 			// Accept string values as when clauses
 			if (typeof value === 'string') {
 				const cleanValue = value.trim();
+				consoleObservableLogger.debug(`getPromptFilesRecommendationsValue(configService=${configService},resource=${resource}): cleanValue → ${cleanValue}`);
 				if (cleanValue) {
 					suggestions[cleanPromptName] = cleanValue;
 				}
@@ -249,6 +267,7 @@ export namespace PromptsConfig {
 
 			// Convert other truthy/falsy values to boolean
 			const booleanValue = asBoolean(value);
+			consoleObservableLogger.debug(`getPromptFilesRecommendationsValue(configService=${configService},resource=${resource}): booleanValue → ${booleanValue}`);
 			if (booleanValue !== undefined) {
 				suggestions[cleanPromptName] = booleanValue;
 			}
@@ -272,6 +291,7 @@ export function getPromptFileLocationsConfigKey(type: PromptsType): string {
 			return PromptsConfig.SKILLS_LOCATION_KEY;
 		case PromptsType.hook:
 			return PromptsConfig.HOOKS_LOCATION_KEY;
+		consoleObservableLogger.debug(`<<< Exiting getPromptFileLocationsConfigKey(type=${type})`);
 		default:
 			throw new Error('Unknown prompt type');
 	}
@@ -287,11 +307,14 @@ export function getPromptFileLocationsConfigKey(type: PromptsType): string {
  */
 export function asBoolean(value: unknown): boolean | undefined {
 	if (typeof value === 'boolean') {
+		consoleObservableLogger.debug(`>>> Entering asBoolean(value=${value})`);
+		consoleObservableLogger.debug(`<<< Exiting asBoolean(value=${value})`);
 		return value;
 	}
 
 	if (typeof value === 'string') {
 		const cleanValue = value.trim().toLowerCase();
+		consoleObservableLogger.debug(`asBoolean(value=${value}): cleanValue → ${cleanValue}`);
 		if (cleanValue === 'true') {
 			return true;
 		}
@@ -315,5 +338,7 @@ export function asBoolean(value: unknown): boolean | undefined {
  * @returns `true` if the path starts with `~/`
  */
 export function isTildePath(path: string): boolean {
+	consoleObservableLogger.debug(`>>> Entering isTildePath(path=${path})`);
+	consoleObservableLogger.debug(`<<< Exiting isTildePath(path=${path})`);
 	return path.startsWith('~/');
 }

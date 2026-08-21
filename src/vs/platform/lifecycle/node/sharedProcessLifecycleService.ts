@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -34,8 +35,10 @@ export class SharedProcessLifecycleService extends Disposable implements IShared
 	}
 
 	fireOnWillShutdown(): void {
+		consoleObservableLogger.debug('>>> Entering fireOnWillShutdown()');
 		this.logService.trace('Lifecycle#onWillShutdown.fire()');
 
 		this._onWillShutdown.fire();
+		consoleObservableLogger.debug('<<< Exiting fireOnWillShutdown()');
 	}
 }

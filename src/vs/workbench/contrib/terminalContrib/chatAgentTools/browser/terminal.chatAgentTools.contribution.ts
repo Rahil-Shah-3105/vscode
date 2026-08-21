@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -54,13 +55,17 @@ class ShellIntegrationTimeoutMigrationContribution extends Disposable implements
 		@IConfigurationService configurationService: IConfigurationService,
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(configurationService=${configurationService})`);
 		const deprecated = configurationService.inspect<number>(TerminalChatAgentToolsSettingId.ShellIntegrationTimeout);
 		const target = configurationService.inspect<number>(TerminalSettingId.ShellIntegrationTimeout);
+		consoleObservableLogger.debug(`constructor(configurationService=${configurationService}): deprecated → ${deprecated}`);
+		consoleObservableLogger.debug(`constructor(configurationService=${configurationService}): target → ${target}`);
 		if (deprecated.userValue !== undefined && target.userValue === undefined && isNumber(deprecated.userValue)) {
 			configurationService.updateValue(TerminalSettingId.ShellIntegrationTimeout, deprecated.userValue, ConfigurationTarget.USER);
 		}
 		if (deprecated.workspaceValue !== undefined && target.workspaceValue === undefined && isNumber(deprecated.workspaceValue)) {
 			configurationService.updateValue(TerminalSettingId.ShellIntegrationTimeout, deprecated.workspaceValue, ConfigurationTarget.WORKSPACE);
+			consoleObservableLogger.debug(`<<< Exiting constructor(configurationService=${configurationService})`);
 		}
 	}
 }
@@ -75,6 +80,7 @@ class OutputLocationMigrationContribution extends Disposable implements IWorkben
 		super();
 		// Migrate legacy 'none' value to 'chat'
 		const currentValue = configurationService.getValue<unknown>(TerminalChatAgentToolsSettingId.OutputLocation);
+		consoleObservableLogger.debug(`constructor(configurationService=${configurationService}): currentValue → ${currentValue}`);
 		if (currentValue === 'none') {
 			configurationService.updateValue(TerminalChatAgentToolsSettingId.OutputLocation, 'chat');
 		}
@@ -96,31 +102,38 @@ export class ChatAgentToolsContribution extends Disposable implements IWorkbench
 		@IToolResultCompressor toolResultCompressor: IToolResultCompressor,
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(_instantiationService=${_instantiationService},_toolsService=${_toolsService},_configurationService=${_configurationService},toolResultCompressor=${toolResultCompressor})`);
 
 		registerTerminalCompressors(toolResultCompressor);
 
 		// #region Terminal
 
 		const confirmTerminalCommandTool = _instantiationService.createInstance(ConfirmTerminalCommandTool);
+		consoleObservableLogger.debug(`constructor(_instantiationService=${_instantiationService},_toolsService=${_toolsService},_configurationService=${_configurationService},toolResultCompressor=${toolResultCompressor}): confirmTerminalCommandTool → ${confirmTerminalCommandTool}`);
 		this._register(_toolsService.registerTool(ConfirmTerminalCommandToolData, confirmTerminalCommandTool));
 		const getTerminalOutputTool = _instantiationService.createInstance(GetTerminalOutputTool);
+		consoleObservableLogger.debug(`constructor(_instantiationService=${_instantiationService},_toolsService=${_toolsService},_configurationService=${_configurationService},toolResultCompressor=${toolResultCompressor}): getTerminalOutputTool → ${getTerminalOutputTool}`);
 		this._register(_toolsService.registerTool(GetTerminalOutputToolData, getTerminalOutputTool));
 		this._register(_toolsService.executeToolSet.addTool(GetTerminalOutputToolData));
 
 		const killTerminalTool = _instantiationService.createInstance(KillTerminalTool);
+		consoleObservableLogger.debug(`constructor(_instantiationService=${_instantiationService},_toolsService=${_toolsService},_configurationService=${_configurationService},toolResultCompressor=${toolResultCompressor}): killTerminalTool → ${killTerminalTool}`);
 		this._register(_toolsService.registerTool(KillTerminalToolData, killTerminalTool));
 		this._register(_toolsService.executeToolSet.addTool(KillTerminalToolData));
 
 		const sendToTerminalTool = _instantiationService.createInstance(SendToTerminalTool);
+		consoleObservableLogger.debug(`constructor(_instantiationService=${_instantiationService},_toolsService=${_toolsService},_configurationService=${_configurationService},toolResultCompressor=${toolResultCompressor}): sendToTerminalTool → ${sendToTerminalTool}`);
 		this._register(_toolsService.registerTool(SendToTerminalToolData, sendToTerminalTool));
 		this._register(_toolsService.executeToolSet.addTool(SendToTerminalToolData));
 
 		this._registerRunInTerminalTool();
 
 		const getTerminalSelectionTool = _instantiationService.createInstance(GetTerminalSelectionTool);
+		consoleObservableLogger.debug(`constructor(_instantiationService=${_instantiationService},_toolsService=${_toolsService},_configurationService=${_configurationService},toolResultCompressor=${toolResultCompressor}): getTerminalSelectionTool → ${getTerminalSelectionTool}`);
 		this._register(_toolsService.registerTool(GetTerminalSelectionToolData, getTerminalSelectionTool));
 
 		const getTerminalLastCommandTool = _instantiationService.createInstance(GetTerminalLastCommandTool);
+		consoleObservableLogger.debug(`constructor(_instantiationService=${_instantiationService},_toolsService=${_toolsService},_configurationService=${_configurationService},toolResultCompressor=${toolResultCompressor}): getTerminalLastCommandTool → ${getTerminalLastCommandTool}`);
 		this._register(_toolsService.registerTool(GetTerminalLastCommandToolData, getTerminalLastCommandTool));
 
 		this._register(_toolsService.readToolSet.addTool(GetTerminalSelectionToolData));
@@ -131,12 +144,15 @@ export class ChatAgentToolsContribution extends Disposable implements IWorkbench
 		// #region Tasks
 
 		const runTaskTool = _instantiationService.createInstance(RunTaskTool);
+		consoleObservableLogger.debug(`constructor(_instantiationService=${_instantiationService},_toolsService=${_toolsService},_configurationService=${_configurationService},toolResultCompressor=${toolResultCompressor}): runTaskTool → ${runTaskTool}`);
 		this._register(_toolsService.registerTool(RunTaskToolData, runTaskTool));
 
 		const getTaskOutputTool = _instantiationService.createInstance(GetTaskOutputTool);
+		consoleObservableLogger.debug(`constructor(_instantiationService=${_instantiationService},_toolsService=${_toolsService},_configurationService=${_configurationService},toolResultCompressor=${toolResultCompressor}): getTaskOutputTool → ${getTaskOutputTool}`);
 		this._register(_toolsService.registerTool(GetTaskOutputToolData, getTaskOutputTool));
 
 		const createAndRunTaskTool = _instantiationService.createInstance(CreateAndRunTaskTool);
+		consoleObservableLogger.debug(`constructor(_instantiationService=${_instantiationService},_toolsService=${_toolsService},_configurationService=${_configurationService},toolResultCompressor=${toolResultCompressor}): createAndRunTaskTool → ${createAndRunTaskTool}`);
 		this._register(_toolsService.registerTool(CreateAndRunTaskToolData, createAndRunTaskTool));
 		this._register(_toolsService.executeToolSet.addTool(RunTaskToolData));
 		this._register(_toolsService.executeToolSet.addTool(CreateAndRunTaskToolData));
@@ -160,6 +176,7 @@ export class ChatAgentToolsContribution extends Disposable implements IWorkbench
 				e.affectsConfiguration(TerminalChatAgentToolsSettingId.AgentSandboxWindowsFileSystem)
 			) {
 				this._registerRunInTerminalTool();
+				consoleObservableLogger.debug(`<<< Exiting constructor(_instantiationService=${_instantiationService},_toolsService=${_toolsService},_configurationService=${_configurationService},toolResultCompressor=${toolResultCompressor})`);
 			}
 		}));
 	}
@@ -169,6 +186,7 @@ export class ChatAgentToolsContribution extends Disposable implements IWorkbench
 	private _registerRunInTerminalTool(): void {
 		const version = ++this._runInTerminalToolRegistrationVersion;
 		this._instantiationService.invokeFunction(createRunInTerminalToolData).then(runInTerminalToolData => {
+			consoleObservableLogger.debug('>>> Entering _registerRunInTerminalTool()');
 			if (this._store.isDisposed || version !== this._runInTerminalToolRegistrationVersion) {
 				return;
 			}
@@ -180,8 +198,10 @@ export class ChatAgentToolsContribution extends Disposable implements IWorkbench
 			this._runInTerminalToolRegistration.value = undefined;
 			const store = new DisposableStore();
 			store.add(this._toolsService.registerToolData(runInTerminalToolData));
+			consoleObservableLogger.debug(`_registerRunInTerminalTool(): store → ${store}`);
 			store.add(this._toolsService.registerToolImplementation(runInTerminalToolData.id, this._runInTerminalTool));
 			store.add(this._toolsService.executeToolSet.addTool(runInTerminalToolData));
+			consoleObservableLogger.debug('<<< Exiting _registerRunInTerminalTool()');
 			this._runInTerminalToolRegistration.value = store;
 		});
 	}

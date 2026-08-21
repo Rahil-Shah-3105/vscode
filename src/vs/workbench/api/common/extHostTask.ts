@@ -22,6 +22,7 @@ import { IExtHostInitDataService } from './extHostInitDataService.js';
 import { createDecorator } from '../../../platform/instantiation/common/instantiation.js';
 import { Schemas } from '../../../base/common/network.js';
 import * as Platform from '../../../base/common/platform.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { ILogService } from '../../../platform/log/common/log.js';
 import { IExtHostApiDeprecationService } from './extHostApiDeprecationService.js';
 import { USER_TASKS_GROUP_KEY } from '../../contrib/tasks/common/tasks.js';
@@ -364,7 +365,9 @@ class TaskExecutionImpl implements vscode.TaskExecution {
 	private _terminal: vscode.Terminal | undefined;
 
 	constructor(tasks: ExtHostTaskBase, readonly _id: string, private readonly _task: vscode.Task) {
+		consoleObservableLogger.debug(`>>> Entering constructor(tasks=${tasks},string=${string})`);
 		this.#tasks = tasks;
+		consoleObservableLogger.debug(`<<< Exiting constructor(tasks=${tasks},string=${string})`);
 	}
 
 	public get task(): vscode.Task {
@@ -382,6 +385,8 @@ class TaskExecutionImpl implements vscode.TaskExecution {
 	}
 
 	public get terminal(): vscode.Terminal | undefined {
+		consoleObservableLogger.debug(`>>> Entering terminal(term=${term})`);
+		consoleObservableLogger.debug(`<<< Exiting terminal(term=${term})`);
 		return this._terminal;
 	}
 
@@ -712,9 +717,11 @@ export abstract class ExtHostTaskBase implements ExtHostTaskShape, IExtHostTask 
 	}
 
 	protected checkDeprecation(task: vscode.Task, handler: HandlerData) {
+		consoleObservableLogger.debug(`>>> Entering checkDeprecation(task=${task},handler=${handler})`);
 		const tTask = (task as types.Task);
 		if (tTask._deprecated) {
 			this._deprecationService.report('Task.constructor', handler.extension, 'Use the Task constructor that takes a `scope` instead.');
+			consoleObservableLogger.debug(`<<< Exiting checkDeprecation(task=${task},handler=${handler})`);
 		}
 	}
 

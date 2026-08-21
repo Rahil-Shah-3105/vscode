@@ -5,8 +5,11 @@
 
 import { AppResourcePath, nodeModulesAsarUnpackedPath, nodeModulesPath } from '../../../base/common/network.js';
 import product from '../../product/common/product.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 
 function hasUnpackedNodeModulesArchive(): boolean {
+	consoleObservableLogger.debug('>>> Entering hasUnpackedNodeModulesArchive()');
+	consoleObservableLogger.debug('<<< Exiting hasUnpackedNodeModulesArchive()');
 	return !!process.versions['electron'] && !!product.commit && !process.env['VSCODE_DEV'];
 }
 
@@ -15,6 +18,8 @@ function hasUnpackedNodeModulesArchive(): boolean {
  * Code's bundled modules, suitable for passing to `FileAccess.asFileUri`.
  */
 export function getAppNodeModulesPath(): AppResourcePath {
+	consoleObservableLogger.debug('>>> Entering getAppNodeModulesPath()');
+	consoleObservableLogger.debug('<<< Exiting getAppNodeModulesPath()');
 	return hasUnpackedNodeModulesArchive() ? nodeModulesAsarUnpackedPath : nodeModulesPath;
 }
 
@@ -23,5 +28,7 @@ export function getAppNodeModulesPath(): AppResourcePath {
  * resolved root, for callers that build paths from an app root themselves.
  */
 export function getAppNodeModulesDirName(): 'node_modules' | 'node_modules.asar.unpacked' {
+	consoleObservableLogger.debug('>>> Entering getAppNodeModulesDirName()');
+	consoleObservableLogger.debug('<<< Exiting getAppNodeModulesDirName()');
 	return hasUnpackedNodeModulesArchive() ? 'node_modules.asar.unpacked' : 'node_modules';
 }

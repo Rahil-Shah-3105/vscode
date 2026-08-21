@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -19,9 +20,14 @@ export abstract class ValidatorBase<T> implements IValidator<T> {
 
 	validateOrThrow(content: unknown): T {
 		const result = this.validate(content);
+		consoleObservableLogger.debug(`validateOrThrow(content=${content}): result → ${result}`);
 		if (result.error) {
+			consoleObservableLogger.debug(`>>> Entering validateOrThrow(content=${content})`);
+		consoleObservableLogger.debug(`<<< Exiting validateOrThrow(content=${content})`);
 			throw new Error(result.error.message);
 		}
+		consoleObservableLogger.debug('>>> Entering getJSONSchema()');
+		consoleObservableLogger.debug('<<< Exiting getJSONSchema()');
 		return result.content;
 	}
 }
@@ -43,6 +49,8 @@ type TypeOfMap = {
 class TypeofValidator<TKey extends keyof TypeOfMap> extends ValidatorBase<TypeOfMap[TKey]> {
 	constructor(private readonly type: TKey) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(TKey=${TKey})`);
+		consoleObservableLogger.debug(`<<< Exiting constructor(TKey=${TKey})`);
 	}
 
 	validate(content: unknown): { content: TypeOfMap[TKey]; error: undefined } | { content: undefined; error: ValidationError } {
@@ -100,10 +108,14 @@ class UndefinedValidator extends ValidatorBase<undefined> {
 }
 
 export function vUndefined(): ValidatorBase<undefined> {
+	consoleObservableLogger.debug('>>> Entering vUndefined()');
+	consoleObservableLogger.debug('<<< Exiting vUndefined()');
 	return new UndefinedValidator();
 }
 
 export function vUnknown(): ValidatorBase<unknown> {
+	consoleObservableLogger.debug('>>> Entering vUnknown()');
+	consoleObservableLogger.debug('<<< Exiting vUnknown()');
 	return vUnchecked();
 }
 
@@ -134,6 +146,9 @@ export type vObjType<T extends Record<string, IValidator<unknown> | Optional<IVa
 class ObjValidator<T extends Record<string, IValidator<unknown> | Optional<IValidator<unknown>>>> extends ValidatorBase<vObjType<T>> {
 	constructor(private readonly properties: T) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(T=${T})`);
+		consoleObservableLogger.debug('>>> Entering constructor()');
+		consoleObservableLogger.debug('<<< Exiting constructor()');
 	}
 
 	validate(content: unknown): { content: vObjType<T>; error: undefined } | { content: undefined; error: ValidationError } {
@@ -380,6 +395,7 @@ class UseRefSchemaValidator<T> extends ValidatorBase<T> {
 		private readonly _validator: IValidator<T>
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(_ref=${_ref},_validator=${_validator})`);
 	}
 
 	validate(content: unknown): { content: T; error: undefined } | { content: undefined; error: ValidationError } {

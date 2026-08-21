@@ -5,6 +5,7 @@
 
 import * as picomatch from 'picomatch';
 import * as vscode from 'vscode';
+const logger = new VsCodeOutputLogger();
 import { TextDocumentEdit } from 'vscode-languageclient';
 import { Utils } from 'vscode-uri';
 import { MdLanguageClient } from '../client/client';
@@ -41,6 +42,7 @@ class UpdateLinksOnFileRenameHandler extends Disposable {
 		client: MdLanguageClient,
 	) {
 		super();
+		logger.debug(`>>> Entering constructor(client=${client})`);
 		this.#client = client;
 
 		this._register(vscode.workspace.onDidRenameFiles(async (e) => {
@@ -52,6 +54,7 @@ class UpdateLinksOnFileRenameHandler extends Disposable {
 
 			if (this.#pendingRenames.size) {
 				this.#delayer.trigger(() => {
+					logger.debug(`<<< Exiting constructor(client=${client})`);
 					vscode.window.withProgress({
 						location: vscode.ProgressLocation.Window,
 						title: vscode.l10n.t("Checking for Markdown links to update")
@@ -63,19 +66,25 @@ class UpdateLinksOnFileRenameHandler extends Disposable {
 
 	async #flushRenames(): Promise<void> {
 		const renames = Array.from(this.#pendingRenames);
+		logger.debug(`flushRenames(): renames → ${renames}`);
 		this.#pendingRenames.clear();
 
 		const result = await this.#getEditsForFileRename(renames, noopToken);
+		logger.debug(`flushRenames(): result → ${result}`);
 
 		if (result?.edit.size) {
+			logger.debug('>>> Entering flushRenames()');
 			if (await this.#confirmActionWithUser(result.resourcesBeingRenamed)) {
 				await vscode.workspace.applyEdit(result.edit);
+				logger.debug('<<< Exiting flushRenames()');
 			}
 		}
 	}
 
 	async #confirmActionWithUser(newResources: readonly vscode.Uri[]): Promise<boolean> {
 		if (!newResources.length) {
+			logger.debug(`>>> Entering confirmActionWithUser(newResources=${newResources})`);
+			logger.debug(`<<< Exiting confirmActionWithUser(newResources=${newResources})`);
 			return false;
 		}
 
@@ -85,20 +94,27 @@ class UpdateLinksOnFileRenameHandler extends Disposable {
 			case UpdateLinksOnFileMoveSetting.Prompt:
 				return this.#promptUser(newResources);
 			case UpdateLinksOnFileMoveSetting.Always:
+				logger.debug(`confirmActionWithUser(newResources=${newResources}): config → ${config}`);
 				return true;
 			case UpdateLinksOnFileMoveSetting.Never:
 			default:
+				logger.debug(`confirmActionWithUser(newResources=${newResources}): setting → ${setting}`);
 				return false;
 		}
 	}
 	async #shouldParticipateInLinkUpdate(newUri: vscode.Uri): Promise<boolean> {
 		const config = vscode.workspace.getConfiguration('markdown', newUri);
+		logger.debug(`shouldParticipateInLinkUpdate(newUri=${newUri}): config → ${config}`);
 		const setting = config.get<UpdateLinksOnFileMoveSetting>(settingNames.enabled);
+		logger.debug(`shouldParticipateInLinkUpdate(newUri=${newUri}): setting → ${setting}`);
 		if (setting === UpdateLinksOnFileMoveSetting.Never) {
+			logger.debug(`>>> Entering shouldParticipateInLinkUpdate(newUri=${newUri})`);
+			logger.debug(`<<< Exiting shouldParticipateInLinkUpdate(newUri=${newUri})`);
 			return false;
 		}
 
 		const externalGlob = config.get<string[]>(settingNames.include);
+		logger.debug(`shouldParticipateInLinkUpdate(newUri=${newUri}): externalGlob → ${externalGlob}`);
 		if (externalGlob) {
 			for (const glob of externalGlob) {
 				if (picomatch.isMatch(newUri.fsPath, glob)) {
@@ -108,6 +124,7 @@ class UpdateLinksOnFileRenameHandler extends Disposable {
 		}
 
 		const stat = await vscode.workspace.fs.stat(newUri);
+		logger.debug(`shouldParticipateInLinkUpdate(newUri=${newUri}): stat → ${stat}`);
 		if (stat.type === vscode.FileType.Directory) {
 			return config.get<boolean>(settingNames.enableForDirectories, true);
 		}
@@ -117,6 +134,8 @@ class UpdateLinksOnFileRenameHandler extends Disposable {
 
 	async #promptUser(newResources: readonly vscode.Uri[]): Promise<boolean> {
 		if (!newResources.length) {
+			logger.debug(`>>> Entering promptUser(newResources=${newResources})`);
+			logger.debug(`<<< Exiting promptUser(newResources=${newResources})`);
 			return false;
 		}
 
@@ -168,6 +187,8 @@ class UpdateLinksOnFileRenameHandler extends Disposable {
 				return false;
 			}
 			default: {
+				logger.debug(`>>> Entering getConfirmMessage(start=${start},resourcesToConfirm=${resourcesToConfirm})`);
+				logger.debug(`<<< Exiting getConfirmMessage(start=${start},resourcesToConfirm=${resourcesToConfirm})`);
 				return false;
 			}
 		}
@@ -215,7 +236,10 @@ class UpdateLinksOnFileRenameHandler extends Disposable {
 
 	#getConfigTargetScope(config: vscode.WorkspaceConfiguration, settingsName: string): vscode.ConfigurationTarget {
 		const inspected = config.inspect(settingsName);
+		logger.debug(`getConfigTargetScope(config=${config},settingsName=${settingsName}): inspected → ${inspected}`);
 		if (inspected?.workspaceFolderValue) {
+			logger.debug(`>>> Entering getConfigTargetScope(config=${config},settingsName=${settingsName})`);
+			logger.debug(`<<< Exiting getConfigTargetScope(config=${config},settingsName=${settingsName})`);
 			return vscode.ConfigurationTarget.WorkspaceFolder;
 		}
 
@@ -228,5 +252,7 @@ class UpdateLinksOnFileRenameHandler extends Disposable {
 }
 
 export function registerUpdateLinksOnRename(client: MdLanguageClient): vscode.Disposable {
+	logger.debug(`>>> Entering registerUpdateLinksOnRename(client=${client})`);
+	logger.debug(`<<< Exiting registerUpdateLinksOnRename(client=${client})`);
 	return new UpdateLinksOnFileRenameHandler(client);
 }

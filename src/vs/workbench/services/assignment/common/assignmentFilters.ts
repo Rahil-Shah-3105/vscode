@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import type { IExperimentationFilterProvider } from 'tas-client';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { Emitter } from '../../../../base/common/event.js';
 import { Disposable } from '../../../../base/common/lifecycle.js';
 import { getInternalOrg } from '../../../../platform/assignment/common/assignment.js';
@@ -91,9 +92,12 @@ export class CopilotAssignmentFilterProvider extends Disposable implements IExpe
 		@IDefaultAccountService private readonly _defaultAccountService: IDefaultAccountService,
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(_extensionService=${_extensionService},_logService=${_logService},_storageService=${_storageService},_chatEntitlementService=${_chatEntitlementService},_defaultAccountService=${_defaultAccountService})`);
+		const _start = Date.now();
 
 		this.copilotExtensionVersion = this._storageService.get(StorageVersionKeys.CopilotExtensionVersion, StorageScope.PROFILE);
 		this.copilotChatExtensionVersion = this._storageService.get(StorageVersionKeys.CopilotChatExtensionVersion, StorageScope.PROFILE);
+		consoleObservableLogger.info(`constructor(_extensionService=${_extensionService}, _logService=${_logService}, _storageService=${_storageService}, _chatEntitlementService=${_chatEntitlementService}, _defaultAccountService=${_defaultAccountService}): API call took ${Date.now() - _start} ms`);
 		this.copilotCompletionsVersion = this._storageService.get(StorageVersionKeys.CompletionsVersion, StorageScope.PROFILE);
 		this.copilotSku = this._storageService.get(StorageVersionKeys.CopilotSku, StorageScope.PROFILE);
 		this.copilotInternalOrg = this._storageService.get(StorageVersionKeys.CopilotInternalOrg, StorageScope.PROFILE);
@@ -117,10 +121,12 @@ export class CopilotAssignmentFilterProvider extends Disposable implements IExpe
 
 		this._register(this._defaultAccountService.onDidChangeCopilotTokenInfo(() => {
 			this.updateCopilotTokenInfo();
+			consoleObservableLogger.debug(`<<< Exiting constructor(_extensionService=${_extensionService},_logService=${_logService},_storageService=${_storageService},_chatEntitlementService=${_chatEntitlementService},_defaultAccountService=${_defaultAccountService})`);
 		}));
 	}
 
 	private async updateExtensionVersions() {
+		consoleObservableLogger.debug('>>> Entering updateExtensionVersions()');
 		let copilotExtensionVersion;
 		let copilotChatExtensionVersion;
 		let copilotCompletionsVersion;
@@ -133,8 +139,12 @@ export class CopilotAssignmentFilterProvider extends Disposable implements IExpe
 
 			copilotExtensionVersion = copilotExtension?.version;
 			copilotChatExtensionVersion = copilotChatExtension?.version;
+			consoleObservableLogger.debug(`updateExtensionVersions(): copilotExtensionVersion → ${copilotExtensionVersion}`);
+			consoleObservableLogger.debug(`updateExtensionVersions(): copilotChatExtensionVersion → ${copilotChatExtensionVersion}`);
 			copilotCompletionsVersion = (copilotChatExtension as typeof copilotChatExtension & { completionsCoreVersion?: string })?.completionsCoreVersion;
 		} catch (error) {
+			consoleObservableLogger.error('Exception in updateExtensionVersions():', (error as Error).message, error);
+			consoleObservableLogger.debug(`updateExtensionVersions(): copilotCompletionsVersion → ${copilotCompletionsVersion}`);
 			this._logService.error('Failed to update extension version assignments', error);
 		}
 
@@ -146,41 +156,55 @@ export class CopilotAssignmentFilterProvider extends Disposable implements IExpe
 
 		this.copilotExtensionVersion = copilotExtensionVersion;
 		this.copilotChatExtensionVersion = copilotChatExtensionVersion;
+		consoleObservableLogger.debug(`updateExtensionVersions(): this.copilotExtensionVersion → ${this.copilotExtensionVersion}`);
 		this.copilotCompletionsVersion = copilotCompletionsVersion;
 
+		consoleObservableLogger.debug(`updateExtensionVersions(): this.copilotChatExtensionVersion → ${this.copilotChatExtensionVersion}`);
 		this._storageService.store(StorageVersionKeys.CopilotExtensionVersion, this.copilotExtensionVersion, StorageScope.PROFILE, StorageTarget.MACHINE);
 		this._storageService.store(StorageVersionKeys.CopilotChatExtensionVersion, this.copilotChatExtensionVersion, StorageScope.PROFILE, StorageTarget.MACHINE);
+		consoleObservableLogger.debug(`updateExtensionVersions(): this.copilotCompletionsVersion → ${this.copilotCompletionsVersion}`);
 		this._storageService.store(StorageVersionKeys.CompletionsVersion, this.copilotCompletionsVersion, StorageScope.PROFILE, StorageTarget.MACHINE);
 
 		// Notify that the filters have changed.
 		this._onDidChangeFilters.fire();
+		consoleObservableLogger.debug('<<< Exiting updateExtensionVersions()');
 	}
 
 	private updateCopilotEntitlementInfo() {
+		consoleObservableLogger.debug('>>> Entering updateCopilotEntitlementInfo()');
 		const newSku = this._chatEntitlementService.sku;
 		const newTrackingId = this._chatEntitlementService.copilotTrackingId;
+		consoleObservableLogger.debug(`updateCopilotEntitlementInfo(): newSku → ${newSku}`);
+		consoleObservableLogger.debug(`updateCopilotEntitlementInfo(): newTrackingId → ${newTrackingId}`);
 		const newInternalOrg = getInternalOrg(this._chatEntitlementService.organisations);
 
+		consoleObservableLogger.debug(`updateCopilotEntitlementInfo(): newInternalOrg → ${newInternalOrg}`);
 		if (this.copilotSku === newSku && this.copilotInternalOrg === newInternalOrg && this.copilotTrackingId === newTrackingId) {
 			return;
 		}
 
 		this.copilotSku = newSku;
 		this.copilotInternalOrg = newInternalOrg;
+		consoleObservableLogger.debug(`updateCopilotEntitlementInfo(): this.copilotSku → ${this.copilotSku}`);
 		this.copilotTrackingId = newTrackingId;
 
+		consoleObservableLogger.debug(`updateCopilotEntitlementInfo(): this.copilotInternalOrg → ${this.copilotInternalOrg}`);
 		this._storageService.store(StorageVersionKeys.CopilotSku, this.copilotSku, StorageScope.PROFILE, StorageTarget.MACHINE);
 		this._storageService.store(StorageVersionKeys.CopilotInternalOrg, this.copilotInternalOrg, StorageScope.PROFILE, StorageTarget.MACHINE);
+		consoleObservableLogger.debug(`updateCopilotEntitlementInfo(): this.copilotTrackingId → ${this.copilotTrackingId}`);
 		this._storageService.store(StorageVersionKeys.CopilotTrackingId, this.copilotTrackingId, StorageScope.PROFILE, StorageTarget.MACHINE);
 
 		// Notify that the filters have changed.
 		this._onDidChangeFilters.fire();
+		consoleObservableLogger.debug('<<< Exiting updateCopilotEntitlementInfo()');
 	}
 
 	private updateCopilotTokenInfo() {
+		consoleObservableLogger.debug('>>> Entering updateCopilotTokenInfo()');
 		const tokenInfo = this._defaultAccountService.copilotTokenInfo;
 		const newIsSn = tokenInfo?.sn === '1' ? '1' : '0';
 		const newIsFcv1 = tokenInfo?.fcv1 === '1' ? '1' : '0';
+		consoleObservableLogger.debug(`updateCopilotTokenInfo(): newIsFcv1 → ${newIsFcv1}`);
 
 		if (this.copilotIsSn === newIsSn && this.copilotIsFcv1 === newIsFcv1) {
 			return;
@@ -188,12 +212,15 @@ export class CopilotAssignmentFilterProvider extends Disposable implements IExpe
 
 		this.copilotIsSn = newIsSn;
 		this.copilotIsFcv1 = newIsFcv1;
+		consoleObservableLogger.debug(`updateCopilotTokenInfo(): this.copilotIsSn → ${this.copilotIsSn}`);
 
 		this._storageService.store(StorageVersionKeys.CopilotIsSn, this.copilotIsSn, StorageScope.PROFILE, StorageTarget.MACHINE);
+		consoleObservableLogger.debug(`updateCopilotTokenInfo(): this.copilotIsFcv1 → ${this.copilotIsFcv1}`);
 		this._storageService.store(StorageVersionKeys.CopilotIsFcv1, this.copilotIsFcv1, StorageScope.PROFILE, StorageTarget.MACHINE);
 
 		// Notify that the filters have changed.
 		this._onDidChangeFilters.fire();
+		consoleObservableLogger.debug('<<< Exiting updateCopilotTokenInfo()');
 	}
 
 	/**
@@ -204,9 +231,12 @@ export class CopilotAssignmentFilterProvider extends Disposable implements IExpe
 	 * @param version Version string to be trimmed.
 	*/
 	private static trimVersionSuffix(version: string): string {
+		consoleObservableLogger.debug(`>>> Entering trimVersionSuffix(version=${version})`);
 		const regex = /\-[a-zA-Z0-9]+$/;
 		const result = version.split(regex);
+		consoleObservableLogger.debug(`trimVersionSuffix(version=${version}): result → ${result}`);
 
+		consoleObservableLogger.debug(`<<< Exiting trimVersionSuffix(version=${version})`);
 		return result[0];
 	}
 
@@ -229,6 +259,7 @@ export class CopilotAssignmentFilterProvider extends Disposable implements IExpe
 			case ExtensionsFilter.CopilotIsFcv1:
 				return this.copilotIsFcv1 ?? null;
 			default:
+				consoleObservableLogger.debug(`<<< Exiting getFilterValue(filter=${filter})`);
 				return null;
 		}
 	}
@@ -236,10 +267,13 @@ export class CopilotAssignmentFilterProvider extends Disposable implements IExpe
 	getFilters(): Map<string, string | null> {
 		const filters = new Map<string, string | null>();
 		const filterValues = Object.values(ExtensionsFilter);
+		consoleObservableLogger.debug(`getFilters(): filterValues → ${filterValues}`);
+		consoleObservableLogger.debug('>>> Entering getFilters()');
 		for (const value of filterValues) {
 			filters.set(value, this.getFilterValue(value));
 		}
 
+		consoleObservableLogger.debug('<<< Exiting getFilters()');
 		return filters;
 	}
 }
@@ -270,6 +304,7 @@ export class GitHubCoreAssignmentsFilterProvider extends Disposable implements I
 		@IChatEntitlementService private readonly _chatEntitlementService: IChatEntitlementService,
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(_chatEntitlementService=${_chatEntitlementService})`);
 
 		this._register(this._chatEntitlementService.onDidChangeEntitlement(() => this.update()));
 		this.update();
@@ -277,16 +312,21 @@ export class GitHubCoreAssignmentsFilterProvider extends Disposable implements I
 
 	private update(): void {
 		const newTrackingId = this._chatEntitlementService.copilotTrackingId ?? this.copilotTrackingId;
+		consoleObservableLogger.debug(`update(): newTrackingId → ${newTrackingId}`);
 		const newInternalOrg = getInternalOrg(this._chatEntitlementService.organisations);
+		consoleObservableLogger.debug(`update(): newInternalOrg → ${newInternalOrg}`);
 
 		if (this.copilotTrackingId === newTrackingId && this.internalOrg === newInternalOrg) {
+			consoleObservableLogger.debug('>>> Entering update()');
 			return;
 		}
 
 		this.copilotTrackingId = newTrackingId;
 		this.internalOrg = newInternalOrg;
+		consoleObservableLogger.debug(`update(): this.copilotTrackingId → ${this.copilotTrackingId}`);
 
 		this._onDidChangeFilters.fire();
+		consoleObservableLogger.debug(`update(): this.internalOrg → ${this.internalOrg}`);
 	}
 
 	getFilterValue(filter: string): string | null {
@@ -311,6 +351,7 @@ export class GitHubCoreAssignmentsFilterProvider extends Disposable implements I
 						? 'microsoft'
 						: 'external';
 			default:
+				consoleObservableLogger.debug(`getFilterValue(filter=${filter}): copilotTrackingId → ${copilotTrackingId}`);
 				return null;
 		}
 	}

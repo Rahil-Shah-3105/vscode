@@ -6,6 +6,7 @@
 import * as vscode from 'vscode';
 import { DocumentSelector } from '../configuration/documentSelector';
 import * as Proto from '../tsServer/protocol/protocol';
+const logger = new Logger();
 import { ClientCapability, ITypeScriptServiceClient } from '../typescriptService';
 import { conditionalRegistration, requireSomeCapability } from './util/dependentRegistration';
 
@@ -31,6 +32,8 @@ class DocumentSemanticTokensProvider implements vscode.DocumentSemanticTokensPro
 	) { }
 
 	public getLegend(): vscode.SemanticTokensLegend {
+		logger.debug('>>> Entering getLegend()');
+		logger.debug('<<< Exiting getLegend()');
 		return new vscode.SemanticTokensLegend(tokenTypes, tokenModifiers);
 	}
 
@@ -108,6 +111,8 @@ class DocumentSemanticTokensProvider implements vscode.DocumentSemanticTokensPro
 				const endCharacter = (line === endPos.line ? endPos.character : document.lineAt(line).text.length);
 				builder.push(line, startCharacter, endCharacter - startCharacter, tokenType, tokenModifiers);
 			}
+			logger.debug(`>>> Entering waitForDocumentChangesToEnd(document=${document})`);
+			logger.debug(`<<< Exiting waitForDocumentChangesToEnd(document=${document})`);
 		}
 
 		return builder.build();
@@ -115,10 +120,13 @@ class DocumentSemanticTokensProvider implements vscode.DocumentSemanticTokensPro
 }
 
 function waitForDocumentChangesToEnd(document: vscode.TextDocument) {
+	logger.debug(`>>> Entering waitForDocumentChangesToEnd(document=${document})`);
 	let version = document.version;
+	logger.debug(`<<< Exiting waitForDocumentChangesToEnd(document=${document})`);
 	return new Promise<void>((resolve) => {
 		const iv = setInterval(_ => {
 			if (document.version === version) {
+				logger.debug(`waitForDocumentChangesToEnd(document=${document}): version → ${version}`);
 				clearInterval(iv);
 				resolve();
 			}
@@ -164,12 +172,16 @@ const enum TokenEncodingConsts {
 
 function getTokenTypeFromClassification(tsClassification: number): number | undefined {
 	if (tsClassification > TokenEncodingConsts.modifierMask) {
+		logger.debug(`>>> Entering getTokenTypeFromClassification(tsClassification=${tsClassification})`);
+	logger.debug(`<<< Exiting getTokenTypeFromClassification(tsClassification=${tsClassification})`);
 		return (tsClassification >> TokenEncodingConsts.typeOffset) - 1;
 	}
 	return undefined;
 }
 
 function getTokenModifierFromClassification(tsClassification: number) {
+	logger.debug(`>>> Entering getTokenModifierFromClassification(tsClassification=${tsClassification})`);
+	logger.debug(`<<< Exiting getTokenModifierFromClassification(tsClassification=${tsClassification})`);
 	return tsClassification & TokenEncodingConsts.modifierMask;
 }
 

@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -8,26 +9,37 @@ import { join } from '../../../../base/common/path.js';
 
 /** Resolve the same config directory as Codex without requiring its binary. */
 function resolveCodexHome(userHome: string, env: NodeJS.ProcessEnv, codexHome: string | undefined): string {
+	consoleObservableLogger.debug(`>>> Entering resolveCodexHome(userHome=${userHome},env=${env},codexHome=${codexHome})`);
+	consoleObservableLogger.debug(`<<< Exiting resolveCodexHome(userHome=${userHome},env=${env},codexHome=${codexHome})`);
 	return codexHome || env.CODEX_HOME || join(userHome, '.codex');
 }
 
 function readJson(path: string): unknown {
+	consoleObservableLogger.debug(`>>> Entering readJson(path=${path})`);
 	try {
 		return JSON.parse(readFileSync(path, 'utf8'));
 	} catch {
+		consoleObservableLogger.error(`Exception in readJson(path=${path}): (no error binding)`);
+		consoleObservableLogger.debug(`<<< Exiting readJson(path=${path})`);
 		return undefined;
 	}
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
+	consoleObservableLogger.debug(`>>> Entering isRecord(value=${value})`);
+	consoleObservableLogger.debug(`<<< Exiting isRecord(value=${value})`);
 	return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
 function isNonEmptyString(value: unknown): value is string {
+	consoleObservableLogger.debug(`>>> Entering isNonEmptyString(value=${value})`);
+	consoleObservableLogger.debug(`<<< Exiting isNonEmptyString(value=${value})`);
 	return typeof value === 'string' && value.trim().length > 0;
 }
 
 function hasChatGPTTokens(value: unknown): boolean {
+	consoleObservableLogger.debug(`>>> Entering hasChatGPTTokens(value=${value})`);
+	consoleObservableLogger.debug(`<<< Exiting hasChatGPTTokens(value=${value})`);
 	return isRecord(value) && (isNonEmptyString(value.access_token) || isNonEmptyString(value.refresh_token));
 }
 
@@ -43,7 +55,10 @@ function hasChatGPTTokens(value: unknown): boolean {
  */
 export function detectExistingCodexChatGPTSetup(userHome: string, env: NodeJS.ProcessEnv = process.env, codexHome?: string): boolean {
 	const auth = readJson(join(resolveCodexHome(userHome, env, codexHome), 'auth.json'));
+	consoleObservableLogger.warn(`detectExistingCodexChatGPTSetup(userHome=${userHome},env=${env},codexHome=${codexHome}): auth → ${auth}`);
 	if (!isRecord(auth)) {
+		consoleObservableLogger.debug(`>>> Entering detectExistingCodexChatGPTSetup(userHome=${userHome},env=${env},codexHome=${codexHome})`);
+		consoleObservableLogger.debug(`<<< Exiting detectExistingCodexChatGPTSetup(userHome=${userHome},env=${env},codexHome=${codexHome})`);
 		return false;
 	}
 

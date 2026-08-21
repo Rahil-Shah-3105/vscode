@@ -4,13 +4,16 @@
  *--------------------------------------------------------------------------------------------*/
 
 import * as vscode from 'vscode';
+const logger = new VsCodeOutputLogger();
 import { Command } from '../commandManager';
 
 export class ReopenAsPreviewCommand implements Command {
 	public readonly id = 'markdown.reopenAsPreview';
 
 	public async execute() {
+		logger.debug('>>> Entering execute()');
 		await vscode.commands.executeCommand('reopenActiveEditorWith', 'vscode.markdown.preview.editor');
+		logger.debug('<<< Exiting execute()');
 	}
 }
 

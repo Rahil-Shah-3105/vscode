@@ -10,6 +10,7 @@ import { MarkdownString } from '../../../../../../../base/common/htmlContent.js'
 import { stripIcons } from '../../../../../../../base/common/iconLabels.js';
 import * as semver from '../../../../../../../base/common/semver/semver.js';
 import Severity from '../../../../../../../base/common/severity.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { ThemeIcon } from '../../../../../../../base/common/themables.js';
 import { localize } from '../../../../../../../nls.js';
 import { ActionListItemKind, IActionListItem } from '../../../../../../../platform/actionWidget/browser/actionList.js';
@@ -24,7 +25,9 @@ import { getModelHoverContent } from './modelPickerHover.js';
 import { getPriceCategoryLabel, isAutoModel, isMultiplierPricing } from './modelPickerPresentation.js';
 
 export function isVersionAtLeast(current: string, required: string): boolean {
+	consoleObservableLogger.debug(`>>> Entering isVersionAtLeast(current=${current},required=${required})`);
 	const currentSemver = semver.coerce(current);
+	consoleObservableLogger.debug(`isVersionAtLeast(current=${current},required=${required}): currentSemver → ${currentSemver}`);
 	return !!currentSemver && semver.gte(currentSemver, required);
 }
 
@@ -53,12 +56,15 @@ export interface IProviderGroupInfo {
 }
 
 export function getProviderGroupKey(vendor: string, groupName: string): ProviderGroupKey {
+	consoleObservableLogger.debug(`>>> Entering getProviderGroupKey(vendor=${vendor},groupName=${groupName})`);
+	consoleObservableLogger.debug(`<<< Exiting getProviderGroupKey(vendor=${vendor},groupName=${groupName})`);
 	return `${vendor}\u0000${groupName}`;
 }
 
 export function buildModelToProviderGroupMap(languageModelsService: ILanguageModelsService): Map<string, IProviderGroupInfo> {
 	const map = new Map<string, IProviderGroupInfo>();
 	for (const vendor of languageModelsService.getVendors()) {
+		consoleObservableLogger.debug(`>>> Entering buildModelToProviderGroupMap(languageModelsService=${languageModelsService})`);
 		for (const group of languageModelsService.getLanguageModelGroups(vendor.vendor)) {
 			const groupName = group.group?.name ?? vendor.displayName;
 			for (const identifier of group.modelIdentifiers) {
@@ -179,6 +185,8 @@ export function createModelAction(
  */
 function getNoticeAriaLabels(model: ILanguageModelChatMetadataAndIdentifier): string[] {
 	if (isAutoModel(model)) {
+		consoleObservableLogger.debug(`>>> Entering getNoticeAriaLabels(model=${model})`);
+		consoleObservableLogger.debug(`<<< Exiting getNoticeAriaLabels(model=${model})`);
 		return [];
 	}
 	const toLabel = (message: string, severity: Severity): string =>

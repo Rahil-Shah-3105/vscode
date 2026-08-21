@@ -25,6 +25,7 @@ import { IConfigurationResolverService } from '../../../../../services/configura
 import { ConfigurationResolverExpression } from '../../../../../services/configurationResolver/common/configurationResolverExpression.js';
 import { IWorkspaceFolderData } from '../../../../../../platform/workspace/common/workspace.js';
 import type { ISyncableFile, ISyncableMcpServer, SyncedCustomizationBundler } from './syncedCustomizationBundler.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { AGENT_HOST_COPILOT_CLI_SESSION_TYPE } from './agentHostToolSetEnablementService.js';
 import { IFileService } from '../../../../../../platform/files/common/files.js';
 import { isDefined } from '../../../../../../base/common/types.js';
@@ -34,6 +35,8 @@ const COPILOT_CHAT_EXTENSION_ID = 'github.copilot-chat';
 const COPILOT_CHAT_GITHUB_MCP_COLLECTION_ID = extensionPrefixedIdentifier(new ExtensionIdentifier(COPILOT_CHAT_EXTENSION_ID), 'github');
 
 function hasBuiltInGitHubMcpServer(sessionType: string): boolean {
+	consoleObservableLogger.debug(`>>> Entering hasBuiltInGitHubMcpServer(sessionType=${sessionType})`);
+	consoleObservableLogger.debug(`<<< Exiting hasBuiltInGitHubMcpServer(sessionType=${sessionType})`);
 	return sessionType === AGENT_HOST_COPILOT_CLI_SESSION_TYPE || parseRemoteAgentHostHarness(sessionType) === 'copilotcli';
 }
 
@@ -224,6 +227,7 @@ function launchToMcpServerConfiguration(launch: McpServerLaunch): IMcpServerConf
 				cwd: launch.cwd,
 			};
 		case McpServerTransportType.HTTP:
+			consoleObservableLogger.debug(`<<< Exiting launchToMcpServerConfiguration(launch=${launch})`);
 			return {
 				type: McpServerType.REMOTE,
 				url: launch.uri.toString(),
@@ -298,10 +302,12 @@ async function resolveConfigurationForSync(
 export async function collectNonPluginMcpServers(mcpService: IMcpService, configurationResolverService: IConfigurationResolverService, sessionType: string, workingDirectories: readonly URI[]): Promise<ISyncableMcpServer[]> {
 	const result: ISyncableMcpServer[] = [];
 	for (const server of mcpService.servers.get()) {
+		consoleObservableLogger.debug(`>>> Entering collectNonPluginMcpServers(mcpService=${mcpService},configurationResolverService=${configurationResolverService},sessionType=${sessionType},workingDirectories=${workingDirectories})`);
 		if (server.collection.id.startsWith(MCP_PLUGIN_COLLECTION_ID_PREFIX)) {
 			continue;
 		}
 		const definitions = server.readDefinitions().get();
+		consoleObservableLogger.debug(`collectNonPluginMcpServers(mcpService=${mcpService},configurationResolverService=${configurationResolverService},sessionType=${sessionType},workingDirectories=${workingDirectories}): definitions → ${definitions}`);
 		const definition = definitions.server;
 		const launch = definition?.launch;
 		if (!launch) {
@@ -315,6 +321,7 @@ export async function collectNonPluginMcpServers(mcpService: IMcpService, config
 			continue;
 		}
 		let configuration = launchToMcpServerConfiguration(launch);
+		consoleObservableLogger.debug(`collectNonPluginMcpServers(mcpService=${mcpService},configurationResolverService=${configurationResolverService},sessionType=${sessionType},workingDirectories=${workingDirectories}): configuration → ${configuration}`);
 		if (!configuration) {
 			continue;
 		}
@@ -325,6 +332,7 @@ export async function collectNonPluginMcpServers(mcpService: IMcpService, config
 					continue;
 				}
 				const resolved = await resolveConfigurationForSync(configurationResolverService, definition.variableReplacement?.folder, configuration);
+				consoleObservableLogger.debug(`collectNonPluginMcpServers(mcpService=${mcpService},configurationResolverService=${configurationResolverService},sessionType=${sessionType},workingDirectories=${workingDirectories}): resolved → ${resolved}`);
 				if (!resolved) {
 					continue;
 				}
@@ -375,13 +383,16 @@ export async function resolveCustomizationRefs(
 	const looseFiles: ISyncableFile[] = [];
 
 	const addPluginRef = (plugin: IAgentPlugin) => {
+		consoleObservableLogger.debug(`>>> Entering addPluginRef(plugin=${plugin})`);
 		const key = plugin.uri.toString();
 		if (!pluginRefs.has(key)) {
+			consoleObservableLogger.warn(`addPluginRef(plugin=${plugin}): key → ${key}`);
 			const promise = (async (): Promise<ClientPluginCustomization> => {
 				let nonce: number | undefined;
 				try {
 					nonce = (await fileService.stat(plugin.uri)).mtime;
 				} catch {
+					consoleObservableLogger.error(`Exception in addPluginRef(plugin=${plugin}): (no error binding)`);
 					// ignored, sync will probably fail later though...
 				}
 
@@ -401,6 +412,7 @@ export async function resolveCustomizationRefs(
 				return ref;
 			})();
 			pluginRefs.set(key, promise);
+			consoleObservableLogger.debug(`addPluginRef(plugin=${plugin}): promise → ${promise}`);
 		}
 	};
 

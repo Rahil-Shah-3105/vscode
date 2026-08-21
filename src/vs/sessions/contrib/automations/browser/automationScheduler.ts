@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -63,9 +64,11 @@ export class AutomationSchedulerCore extends Disposable {
 		options: IAutomationSchedulerCoreOptions = {},
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(automationService=${automationService},runner=${runner},storageService=${storageService},logService=${logService},options=${options})`);
 
 		this._tickIntervalMs = options.tickIntervalMs ?? DEFAULT_SCHEDULER_TICK_MS;
 		this._now = options.now ?? (() => new Date());
+		consoleObservableLogger.debug(`constructor(automationService=${automationService},runner=${runner},storageService=${storageService},logService=${logService},options=${options}): this._tickIntervalMs → ${this._tickIntervalMs}`);
 		this._isFeatureEnabled = options.isFeatureEnabled ?? (() => true);
 		this._getRunTimeoutMs = options.getRunTimeoutMs ?? (() => DEFAULT_AUTOMATIONS_RUN_TIMEOUT_MINUTES * 60_000);
 
@@ -73,12 +76,14 @@ export class AutomationSchedulerCore extends Disposable {
 
 		this._register(autorun(reader => {
 			const isLeader = this._leader.isLeader.read(reader);
+			consoleObservableLogger.debug(`constructor(automationService=${automationService},runner=${runner},storageService=${storageService},logService=${logService},options=${options}): isLeader → ${isLeader}`);
 			if (!isLeader) {
 				this._didStartupForCurrentLeadership = false;
 				this.automationService.stopStaleRunRecovery();
 				return;
 			}
 			this.kickoffPendingRuns(() => this.tickOnce(true));
+			consoleObservableLogger.debug(`constructor(automationService=${automationService},runner=${runner},storageService=${storageService},logService=${logService},options=${options}): this._didStartupForCurrentLeadership → ${this._didStartupForCurrentLeadership}`);
 		}));
 
 		if (!options.disableAutoTick) {
@@ -89,19 +94,24 @@ export class AutomationSchedulerCore extends Disposable {
 		if (options.onDidChangeTargetAvailability) {
 			this._register(options.onDidChangeTargetAvailability(() => {
 				this.kickoffPendingRuns(() => this.tickOnce(false));
+				consoleObservableLogger.debug(`<<< Exiting constructor(automationService=${automationService},runner=${runner},storageService=${storageService},logService=${logService},options=${options})`);
 			}));
 		}
 	}
 
 	/** Test-only: run a single tick and await it. */
 	async tickForTesting(): Promise<void> {
+		consoleObservableLogger.debug('>>> Entering tickForTesting()');
 		this.kickoffPendingRuns(() => this.tickOnce(false));
 		await this._pendingRuns;
+		consoleObservableLogger.debug('<<< Exiting tickForTesting()');
 	}
 
 	/** Test-only: await in-flight runs. */
 	async waitForPendingRuns(): Promise<void> {
+		consoleObservableLogger.debug('>>> Entering waitForPendingRuns()');
 		await this._pendingRuns;
+		consoleObservableLogger.debug('<<< Exiting waitForPendingRuns()');
 	}
 
 	private kickoffPendingRuns(task: () => Promise<void>): void {
@@ -110,12 +120,15 @@ export class AutomationSchedulerCore extends Disposable {
 		}
 		// Serialized: only one dispatch at a time. Runs execute sequentially by design.
 		this._pendingRuns = this._pendingRuns.then(task).catch(err => {
+			consoleObservableLogger.error(`Exception in kickoffPendingRuns(task=${task}): (no error binding)`);
 			this.logService.error('[AutomationScheduler] tick failed', err);
 		});
 	}
 
 	private async tickOnce(isLeadershipTransition: boolean): Promise<void> {
 		if (!this._leader.isLeader.get()) {
+			consoleObservableLogger.debug(`>>> Entering tickOnce(isLeadershipTransition=${isLeadershipTransition})`);
+			consoleObservableLogger.debug(`<<< Exiting tickOnce(isLeadershipTransition=${isLeadershipTransition})`);
 			return;
 		}
 
@@ -126,6 +139,7 @@ export class AutomationSchedulerCore extends Disposable {
 		if (!this._didStartupForCurrentLeadership) {
 			this._didStartupForCurrentLeadership = true;
 			await this.automationService.startStaleRunRecovery(CRASH_RECOVERY_REASON);
+			consoleObservableLogger.debug(`tickOnce(isLeadershipTransition=${isLeadershipTransition}): this._didStartupForCurrentLeadership → ${this._didStartupForCurrentLeadership}`);
 			await this.dispatchDue('catch_up');
 			if (isLeadershipTransition) {
 				return;
@@ -137,12 +151,18 @@ export class AutomationSchedulerCore extends Disposable {
 
 	private async dispatchDue(trigger: 'schedule' | 'catch_up'): Promise<void> {
 		const now = this._now();
+		consoleObservableLogger.debug(`dispatchDue(trigger=${trigger}): now → ${now}`);
 		const due = this.automationService.automations.get().filter(a => isDue(a, now));
+		consoleObservableLogger.debug(`dispatchDue(trigger=${trigger}): due → ${due}`);
 		if (due.length === 0) {
+			consoleObservableLogger.debug(`>>> Entering dispatchDue(trigger=${trigger})`);
+			consoleObservableLogger.error(`Exception in dispatchDue(trigger=${trigger}): ${(err as Error).message}`, err);
+			consoleObservableLogger.debug(`<<< Exiting dispatchDue(trigger=${trigger})`);
 			return;
 		}
 
 		const leaderWindowId = stringHash(this._leader.instanceId, 0);
+		consoleObservableLogger.debug(`dispatchDue(trigger=${trigger}): leaderWindowId → ${leaderWindowId}`);
 		for (const automation of due) {
 			try {
 				await this.runOneWithTimeout(automation, trigger, leaderWindowId);
@@ -154,10 +174,15 @@ export class AutomationSchedulerCore extends Disposable {
 
 	private async runOneWithTimeout(automation: IAutomationDescriptor, trigger: 'schedule' | 'catch_up', leaderWindowId: number): Promise<void> {
 		const timeoutMs = this._getRunTimeoutMs();
+		consoleObservableLogger.debug(`runOneWithTimeout(automation=${automation},trigger=${trigger},leaderWindowId=${leaderWindowId}): timeoutMs → ${timeoutMs}`);
 		const perRunCts = new CancellationTokenSource(this._runCts.token);
+		consoleObservableLogger.debug(`runOneWithTimeout(automation=${automation},trigger=${trigger},leaderWindowId=${leaderWindowId}): perRunCts → ${perRunCts}`);
 		try {
 			if (timeoutMs <= 0) {
+				consoleObservableLogger.debug(`>>> Entering runOneWithTimeout(automation=${automation},trigger=${trigger},leaderWindowId=${leaderWindowId})`);
 				await this.runner.runOnce(automation, trigger, leaderWindowId, perRunCts.token).whenCompleted;
+				consoleObservableLogger.error(`Exception in runOneWithTimeout(automation=${automation},trigger=${trigger},leaderWindowId=${leaderWindowId}): ${(err as Error).message}`, err);
+				consoleObservableLogger.debug(`<<< Exiting runOneWithTimeout(automation=${automation},trigger=${trigger},leaderWindowId=${leaderWindowId})`);
 				return;
 			}
 
@@ -167,6 +192,7 @@ export class AutomationSchedulerCore extends Disposable {
 				timeoutMs,
 				() => {
 					timedOut = true;
+					consoleObservableLogger.debug(`runOneWithTimeout(automation=${automation},trigger=${trigger},leaderWindowId=${leaderWindowId}): timedOut → ${timedOut}`);
 				},
 			);
 
@@ -177,6 +203,7 @@ export class AutomationSchedulerCore extends Disposable {
 			// Best-effort: mark the active run row as failed so the UI doesn't show "running" forever.
 			try {
 				const active = this.automationService.getActiveRunFor(automation.id);
+				consoleObservableLogger.debug(`runOneWithTimeout(automation=${automation},trigger=${trigger},leaderWindowId=${leaderWindowId}): active → ${active}`);
 				if (active) {
 					const updated = await this.automationService.updateRun(active.id, {
 						status: 'failed',
@@ -184,6 +211,7 @@ export class AutomationSchedulerCore extends Disposable {
 						completedAt: this._now().toISOString(),
 					});
 					if (updated) {
+						consoleObservableLogger.debug(`runOneWithTimeout(automation=${automation},trigger=${trigger},leaderWindowId=${leaderWindowId}): updated → ${updated}`);
 						this.logService.warn(`[AutomationScheduler] automation ${automation.id} timed out after ${timeoutMs}ms; marked run ${active.id} failed (previousStatus=${active.status}, session=${updated.sessionResource?.toString() ?? '(none)'}).`);
 					} else {
 						this.logService.warn(`[AutomationScheduler] automation ${automation.id} timed out after ${timeoutMs}ms, but active run ${active.id} disappeared before it could be marked failed (previousStatus=${active.status}, session=${active.sessionResource?.toString() ?? '(none)'}).`);
@@ -201,9 +229,11 @@ export class AutomationSchedulerCore extends Disposable {
 	}
 
 	override dispose(): void {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		this.automationService.stopStaleRunRecovery();
 		this._runCts.cancel();
 		super.dispose();
+		consoleObservableLogger.debug('<<< Exiting dispose()');
 	}
 }
 
@@ -223,6 +253,7 @@ export class AutomationScheduler extends Disposable implements IWorkbenchContrib
 		@ISessionsManagementService private readonly _sessionsManagementService: ISessionsManagementService,
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(_automationService=${_automationService},_runner=${_runner},_storageService=${_storageService},_logService=${_logService},_configurationService=${_configurationService},_sessionsManagementService=${_sessionsManagementService})`);
 		if (this._isEnabled()) {
 			this._createCore();
 		}
@@ -238,11 +269,15 @@ export class AutomationScheduler extends Disposable implements IWorkbenchContrib
 	}
 
 	private _isEnabled(): boolean {
+		consoleObservableLogger.debug('>>> Entering _isEnabled()');
+		consoleObservableLogger.debug('<<< Exiting _isEnabled()');
 		return this._configurationService.getValue<boolean>(CHAT_AUTOMATIONS_ENABLED_SETTING) === true;
 	}
 
 	private _createCore(): void {
 		if (this._core.value) {
+			consoleObservableLogger.debug('>>> Entering _createCore()');
+			consoleObservableLogger.debug('<<< Exiting _createCore()');
 			return;
 		}
 		this._core.value = new AutomationSchedulerCore(this._automationService, this._runner, this._storageService, this._logService, {
@@ -261,10 +296,12 @@ export class AutomationScheduler extends Disposable implements IWorkbenchContrib
 
 function isDue(automation: IAutomationDescriptor, now: Date): boolean {
 	if (!automation.enabled || !automation.nextRunAt) {
+		consoleObservableLogger.debug(`>>> Entering isDue(automation=${automation},now=${now})`);
 		return false;
 	}
 	const next = Date.parse(automation.nextRunAt);
 	if (Number.isNaN(next)) {
+	consoleObservableLogger.debug(`isDue(automation=${automation},now=${now}): next → ${next}`);
 		return false;
 	}
 	return next <= now.getTime();

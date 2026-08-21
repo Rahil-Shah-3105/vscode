@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import type { Mutable } from '../../../../base/common/types.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 
 /** Anything carrying a tool call's `_meta` bag (persisted state or wire actions). */
 interface IHasToolCallMeta {
@@ -76,11 +77,15 @@ export interface IToolCallUiMeta {
 }
 
 function isToolKind(value: unknown): value is ToolKind {
+	consoleObservableLogger.debug(`>>> Entering isToolKind(value=${value})`);
+	consoleObservableLogger.debug(`<<< Exiting isToolKind(value=${value})`);
 	return value === 'terminal' || value === 'subagent' || value === 'search' || value === 'read';
 }
 
 function readToolCallUiMeta(value: unknown): IToolCallUiMeta | undefined {
 	if (!value || typeof value !== 'object' || Array.isArray(value)) {
+		consoleObservableLogger.debug(`>>> Entering readToolCallUiMeta(value=${value})`);
+		consoleObservableLogger.debug(`<<< Exiting readToolCallUiMeta(value=${value})`);
 		return undefined;
 	}
 	const raw = value as Record<string, unknown>;
@@ -90,12 +95,15 @@ function readToolCallUiMeta(value: unknown): IToolCallUiMeta | undefined {
 	const result: Mutable<IToolCallUiMeta> = { resourceUri: raw['resourceUri'] };
 	if (typeof raw['channel'] === 'string' && raw['channel'].length > 0) {
 		result.channel = raw['channel'];
+		consoleObservableLogger.debug(`readToolCallUiMeta(value=${value}): result.channel → ${result.channel}`);
 	}
 	return result;
 }
 
 function readToolSearchCandidates(value: unknown): readonly IToolSearchCandidate[] | undefined {
 	if (!Array.isArray(value)) {
+		consoleObservableLogger.debug(`>>> Entering readToolSearchCandidates(value=${value})`);
+		consoleObservableLogger.debug(`<<< Exiting readToolSearchCandidates(value=${value})`);
 		return undefined;
 	}
 	const result: IToolSearchCandidate[] = [];
@@ -122,6 +130,7 @@ function readToolSearchCandidates(value: unknown): readonly IToolSearchCandidate
 export function readToolCallMeta(source: IHasToolCallMeta): IToolCallMeta {
 	const meta = source._meta;
 	if (!meta) {
+		consoleObservableLogger.debug(`>>> Entering readToolCallMeta(source=${source})`);
 		return {};
 	}
 	const result: Mutable<IToolCallMeta> = {};
@@ -135,9 +144,11 @@ export function readToolCallMeta(source: IHasToolCallMeta): IToolCallMeta {
 	if (typeof meta['autoApproveBySetting'] === 'boolean') { result.autoApproveBySetting = meta['autoApproveBySetting']; }
 	if (typeof meta['autoApproveRuleResolvable'] === 'boolean') { result.autoApproveRuleResolvable = meta['autoApproveRuleResolvable']; }
 	const toolSearchCandidates = readToolSearchCandidates(meta['toolSearchCandidates']);
+	consoleObservableLogger.debug(`readToolCallMeta(source=${source}): toolSearchCandidates → ${toolSearchCandidates}`);
 	if (toolSearchCandidates) { result.toolSearchCandidates = toolSearchCandidates; }
 	const ui = readToolCallUiMeta(meta['ui']);
 	if (ui) { result.ui = ui; }
+	consoleObservableLogger.debug(`readToolCallMeta(source=${source}): ui → ${ui}`);
 	return result;
 }
 
@@ -150,8 +161,10 @@ export function readToolCallMeta(source: IHasToolCallMeta): IToolCallMeta {
 export function toToolCallMeta(meta: IToolCallMeta): Record<string, unknown> | undefined {
 	const result: Record<string, unknown> = {};
 	for (const [key, value] of Object.entries(meta)) {
+		consoleObservableLogger.debug(`>>> Entering toToolCallMeta(meta=${meta})`);
 		if (value !== undefined) {
 			result[key] = value;
+		consoleObservableLogger.debug(`<<< Exiting toToolCallMeta(meta=${meta})`);
 		}
 	}
 	return Object.keys(result).length > 0 ? result : undefined;

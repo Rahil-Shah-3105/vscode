@@ -57,6 +57,8 @@ async function initializeSession(
 }
 
 function parseSessionOptions(args: readonly string[], serverMode: ts.LanguageServiceMode | undefined): StartSessionOptions {
+	logger.debug(`>>> Entering parseSessionOptions(args=${args},serverMode=${serverMode})`);
+	logger.debug(`<<< Exiting parseSessionOptions(args=${args},serverMode=${serverMode})`);
 	return {
 		globalPlugins: findArgumentStringArray(args, '--globalPlugins'),
 		pluginProbeLocations: findArgumentStringArray(args, '--pluginProbeLocations'),
@@ -72,6 +74,7 @@ function parseSessionOptions(args: readonly string[], serverMode: ts.LanguageSer
 
 let hasInitialized = false;
 const listener = async (e: any) => {
+	logger.debug(`>>> Entering listener(e=${e})`);
 	if (!hasInitialized) {
 		hasInitialized = true;
 		if ('args' in e.data) {
@@ -85,5 +88,6 @@ const listener = async (e: any) => {
 		return;
 	}
 	console.error(`unexpected message on main channel: ${JSON.stringify(e)}`);
+	logger.debug(`<<< Exiting listener(e=${e})`);
 };
 addEventListener('message', listener);

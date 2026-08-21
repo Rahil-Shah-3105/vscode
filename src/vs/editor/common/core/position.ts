@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -31,8 +32,10 @@ export class Position {
 	public readonly column: number;
 
 	constructor(lineNumber: number, column: number) {
+		consoleObservableLogger.debug(`>>> Entering constructor(lineNumber=${lineNumber},column=${column})`);
 		this.lineNumber = lineNumber;
 		this.column = column;
+		consoleObservableLogger.debug(`constructor(lineNumber=${lineNumber},column=${column}): this.lineNumber → ${this.lineNumber}`);
 	}
 
 	/**
@@ -43,6 +46,8 @@ export class Position {
 	 */
 	with(newLineNumber: number = this.lineNumber, newColumn: number = this.column): Position {
 		if (newLineNumber === this.lineNumber && newColumn === this.column) {
+			consoleObservableLogger.debug(`>>> Entering with(newLineNumber=${newLineNumber},newColumn=${newColumn})`);
+			consoleObservableLogger.debug(`<<< Exiting with(newLineNumber=${newLineNumber},newColumn=${newColumn})`);
 			return this;
 		} else {
 			return new Position(newLineNumber, newColumn);
@@ -56,6 +61,8 @@ export class Position {
 	 * @param deltaColumn column delta
 	 */
 	delta(deltaLineNumber: number = 0, deltaColumn: number = 0): Position {
+		consoleObservableLogger.debug(`>>> Entering delta(deltaLineNumber=${deltaLineNumber},deltaColumn=${deltaColumn})`);
+		consoleObservableLogger.debug(`<<< Exiting delta(deltaLineNumber=${deltaLineNumber},deltaColumn=${deltaColumn})`);
 		return this.with(Math.max(1, this.lineNumber + deltaLineNumber), Math.max(1, this.column + deltaColumn));
 	}
 
@@ -63,6 +70,9 @@ export class Position {
 	 * Test if this position equals other position
 	 */
 	public equals(other: IPosition): boolean {
+		consoleObservableLogger.debug(`>>> Entering equals(a=${a},b=${b})`);
+		consoleObservableLogger.debug(`>>> Entering equals(other=${other})`);
+		consoleObservableLogger.debug(`<<< Exiting equals(a=${a},b=${b})`);
 		return Position.equals(this, other);
 	}
 
@@ -86,6 +96,9 @@ export class Position {
 	 * If the two positions are equal, the result will be false.
 	 */
 	public isBefore(other: IPosition): boolean {
+		consoleObservableLogger.debug(`>>> Entering isBefore(other=${other})`);
+		consoleObservableLogger.debug(`>>> Entering isBefore(a=${a},b=${b})`);
+		consoleObservableLogger.debug(`<<< Exiting isBefore(a=${a},b=${b})`);
 		return Position.isBefore(this, other);
 	}
 
@@ -108,6 +121,9 @@ export class Position {
 	 * If the two positions are equal, the result will be true.
 	 */
 	public isBeforeOrEqual(other: IPosition): boolean {
+		consoleObservableLogger.debug(`>>> Entering isBeforeOrEqual(other=${other})`);
+		consoleObservableLogger.debug(`>>> Entering isBeforeOrEqual(a=${a},b=${b})`);
+		consoleObservableLogger.debug(`<<< Exiting isBeforeOrEqual(a=${a},b=${b})`);
 		return Position.isBeforeOrEqual(this, other);
 	}
 
@@ -133,7 +149,9 @@ export class Position {
 		const bLineNumber = b.lineNumber | 0;
 
 		if (aLineNumber === bLineNumber) {
+			consoleObservableLogger.debug(`>>> Entering compare(a=${a},b=${b})`);
 			const aColumn = a.column | 0;
+			consoleObservableLogger.debug(`<<< Exiting compare(a=${a},b=${b})`);
 			const bColumn = b.column | 0;
 			return aColumn - bColumn;
 		}
@@ -145,6 +163,8 @@ export class Position {
 	 * Clone this position.
 	 */
 	public clone(): Position {
+		consoleObservableLogger.debug('>>> Entering clone()');
+		consoleObservableLogger.debug('<<< Exiting clone()');
 		return new Position(this.lineNumber, this.column);
 	}
 
@@ -152,6 +172,8 @@ export class Position {
 	 * Convert to a human-readable representation.
 	 */
 	public toString(): string {
+		consoleObservableLogger.debug('>>> Entering toString()');
+		consoleObservableLogger.debug('<<< Exiting toString()');
 		return '(' + this.lineNumber + ',' + this.column + ')';
 	}
 
@@ -161,6 +183,8 @@ export class Position {
 	 * Create a `Position` from an `IPosition`.
 	 */
 	public static lift(pos: IPosition): Position {
+		consoleObservableLogger.debug(`>>> Entering lift(pos=${pos})`);
+		consoleObservableLogger.debug(`<<< Exiting lift(pos=${pos})`);
 		return new Position(pos.lineNumber, pos.column);
 	}
 
@@ -168,6 +192,8 @@ export class Position {
 	 * Test if `obj` is an `IPosition`.
 	 */
 	public static isIPosition(obj: unknown): obj is IPosition {
+		consoleObservableLogger.debug(`>>> Entering isIPosition(obj=${obj})`);
+		consoleObservableLogger.debug(`<<< Exiting isIPosition(obj=${obj})`);
 		return (
 			!!obj
 			&& (typeof (obj as IPosition).lineNumber === 'number')
@@ -176,6 +202,8 @@ export class Position {
 	}
 
 	public toJSON(): IPosition {
+		consoleObservableLogger.debug('>>> Entering toJSON()');
+		consoleObservableLogger.debug('<<< Exiting toJSON()');
 		return {
 			lineNumber: this.lineNumber,
 			column: this.column

@@ -12,6 +12,7 @@ import { IPreferencesService } from '../../../services/preferences/common/prefer
 import { Event, Emitter } from '../../../../base/common/event.js';
 import { Registry } from '../../../../platform/registry/common/platform.js';
 import * as JSONContributionRegistry from '../../../../platform/jsonschemas/common/jsonContributionRegistry.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { VSBuffer } from '../../../../base/common/buffer.js';
 import { ILogService, LogLevel } from '../../../../platform/log/common/log.js';
 import { isEqual } from '../../../../base/common/resources.js';
@@ -48,6 +49,7 @@ export class SettingsFileSystemProvider extends Disposable implements IFileSyste
 
 	async readFile(uri: URI): Promise<Uint8Array> {
 		if (uri.scheme !== SettingsFileSystemProvider.SCHEMA) {
+			consoleObservableLogger.debug(`>>> Entering readFile(uri=${uri})`);
 			throw new NotSupportedError();
 		}
 		let content: string | undefined;
@@ -55,6 +57,7 @@ export class SettingsFileSystemProvider extends Disposable implements IFileSyste
 			content = this.getSchemaContent(uri);
 		} else if (uri.authority === SettingsFileSystemProvider.SCHEMA_ASSOCIATIONS.authority) {
 			const schemas = Object.entries(schemaRegistry.getSchemaAssociations()).map(([url, fileMatch]) => ({ url, fileMatch }));
+			consoleObservableLogger.debug(`readFile(uri=${uri}): schemas → ${schemas}`);
 			content = JSON.stringify({ schemas });
 		} else if (uri.authority === 'defaultsettings') {
 			content = this.preferencesService.getDefaultSettingsContent(uri);
@@ -67,6 +70,7 @@ export class SettingsFileSystemProvider extends Disposable implements IFileSyste
 
 	async stat(uri: URI): Promise<IStat> {
 		if (schemaRegistry.hasSchemaContent(uri.toString()) || this.preferencesService.hasDefaultSettingsContent(uri)) {
+			consoleObservableLogger.debug(`>>> Entering stat(uri=${uri})`);
 			const currentTime = Date.now();
 			return {
 				type: FileType.File,
@@ -100,16 +104,23 @@ export class SettingsFileSystemProvider extends Disposable implements IFileSyste
 	async delete(resource: URI, opts: IFileDeleteOptions): Promise<void> { }
 
 	async writeFile() {
+		consoleObservableLogger.debug('>>> Entering writeFile()');
+		consoleObservableLogger.debug('<<< Exiting writeFile()');
 		throw new NotSupportedError();
 	}
 
 	private getSchemaContent(uri: URI): string {
 		const startTime = Date.now();
 		const content = schemaRegistry.getSchemaContent(uri.toString()) ?? '{}' /* Use empty schema if not yet registered */;
+		consoleObservableLogger.debug(`getSchemaContent(uri=${uri}): content → ${content}`);
 		const logLevel = this.logService.getLevel();
+		consoleObservableLogger.debug(`getSchemaContent(uri=${uri}): logLevel → ${logLevel}`);
 		if (logLevel === LogLevel.Debug || logLevel === LogLevel.Trace) {
+			consoleObservableLogger.debug(`>>> Entering getSchemaContent(uri=${uri})`);
 			const endTime = Date.now();
 			const uncompressed = JSON.stringify(schemaRegistry.getSchemaContributions().schemas[uri.toString()]);
+			consoleObservableLogger.debug(`getSchemaContent(uri=${uri}): endTime → ${endTime}`);
+			consoleObservableLogger.debug(`getSchemaContent(uri=${uri}): uncompressed → ${uncompressed}`);
 			this.logService.debug(`${uri.toString()}: ${uncompressed.length} -> ${content.length} (${Math.round((uncompressed.length - content.length) / uncompressed.length * 100)}%) Took ${endTime - startTime}ms`);
 		}
 		return content;

@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 import '../colorPicker.css';
 import * as dom from '../../../../../base/browser/dom.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { GlobalPointerMoveMonitor } from '../../../../../base/browser/globalPointerMoveMonitor.js';
 import { Color, RGBA } from '../../../../../base/common/color.js';
 import { Emitter, Event } from '../../../../../base/common/event.js';
@@ -28,6 +29,7 @@ export abstract class Strip extends Disposable {
 
 	constructor(container: HTMLElement, protected model: ColorPickerModel, type: ColorPickerWidgetType) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(container=${container},ColorPickerModel=${ColorPickerModel},type=${type})`);
 		if (type === ColorPickerWidgetType.Standalone) {
 			this.domNode = dom.append(container, $('.standalone-strip'));
 			this.overlay = dom.append(this.domNode, $('.standalone-overlay'));
@@ -41,26 +43,36 @@ export abstract class Strip extends Disposable {
 		this._register(dom.addDisposableListener(this.domNode, dom.EventType.POINTER_DOWN, e => this.onPointerDown(e)));
 		this._register(model.onDidChangeColor(this.onDidChangeColor, this));
 		this.layout();
+		consoleObservableLogger.debug(`<<< Exiting constructor(container=${container},ColorPickerModel=${ColorPickerModel},type=${type})`);
 	}
 
 	layout(): void {
+		consoleObservableLogger.debug('>>> Entering layout()');
 		this.height = this.domNode.offsetHeight - this.slider.offsetHeight;
 
 		const value = this.getValue(this.model.color);
+		consoleObservableLogger.debug(`layout(): value → ${value}`);
+		consoleObservableLogger.debug(`layout(): this.height → ${this.height}`);
 		this.updateSliderPosition(value);
 	}
 
 	protected onDidChangeColor(color: Color) {
+		consoleObservableLogger.debug(`>>> Entering onDidChangeColor(color=${color})`);
 		const value = this.getValue(color);
 		this.updateSliderPosition(value);
+		consoleObservableLogger.debug(`<<< Exiting onDidChangeColor(color=${color})`);
 	}
 
 	private onPointerDown(e: PointerEvent): void {
 		if (!e.target || !(e.target instanceof Element)) {
+			consoleObservableLogger.debug(`>>> Entering onPointerDown(e=${e})`);
+			consoleObservableLogger.debug(`<<< Exiting onPointerDown(e=${e})`);
 			return;
 		}
 		const monitor = this._register(new GlobalPointerMoveMonitor());
+		consoleObservableLogger.debug(`onPointerDown(e=${e}): monitor → ${monitor}`);
 		const origin = dom.getDomNodePagePosition(this.domNode);
+		consoleObservableLogger.debug(`onPointerDown(e=${e}): origin → ${origin}`);
 		this.domNode.classList.add('grabbing');
 
 		if (e.target !== this.slider) {
@@ -78,14 +90,19 @@ export abstract class Strip extends Disposable {
 	}
 
 	private onDidChangeTop(top: number): void {
+		consoleObservableLogger.debug(`>>> Entering onDidChangeTop(top=${top})`);
 		const value = Math.max(0, Math.min(1, 1 - (top / this.height)));
+		consoleObservableLogger.debug(`onDidChangeTop(top=${top}): value → ${value}`);
 
 		this.updateSliderPosition(value);
 		this._onDidChange.fire(value);
+		consoleObservableLogger.debug(`<<< Exiting onDidChangeTop(top=${top})`);
 	}
 
 	private updateSliderPosition(value: number): void {
+		consoleObservableLogger.debug(`>>> Entering updateSliderPosition(value=${value})`);
 		this.slider.style.top = `${(1 - value) * this.height}px`;
+		consoleObservableLogger.debug(`<<< Exiting updateSliderPosition(value=${value})`);
 	}
 
 	protected abstract getValue(color: Color): number;
@@ -95,21 +112,27 @@ export class OpacityStrip extends Strip {
 
 	constructor(container: HTMLElement, model: ColorPickerModel, type: ColorPickerWidgetType) {
 		super(container, model, type);
+		consoleObservableLogger.debug(`>>> Entering constructor(container=${container},model=${model},type=${type})`);
 		this.domNode.classList.add('opacity-strip');
 
 		this.onDidChangeColor(this.model.color);
+		consoleObservableLogger.debug(`<<< Exiting constructor(container=${container},model=${model},type=${type})`);
 	}
 
 	protected override onDidChangeColor(color: Color): void {
 		super.onDidChangeColor(color);
 		const { r, g, b } = color.rgba;
 		const opaque = new Color(new RGBA(r, g, b, 1));
+		consoleObservableLogger.debug(`onDidChangeColor(color=${color}): opaque → ${opaque}`);
 		const transparent = new Color(new RGBA(r, g, b, 0));
+		consoleObservableLogger.debug(`onDidChangeColor(color=${color}): transparent → ${transparent}`);
 
 		this.overlay.style.background = `linear-gradient(to bottom, ${opaque} 0%, ${transparent} 100%)`;
 	}
 
 	protected getValue(color: Color): number {
+		consoleObservableLogger.debug(`>>> Entering getValue(color=${color})`);
+		consoleObservableLogger.debug(`<<< Exiting getValue(color=${color})`);
 		return color.hsva.a;
 	}
 }

@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -24,6 +25,7 @@ export class ReentrancyBarrier {
 		}
 		this._isOccupied = true;
 		try {
+			consoleObservableLogger.debug(`runExclusivelyOrSkip(runner=${runner}): this._isOccupied → ${this._isOccupied}`);
 			runner();
 		} finally {
 			this._isOccupied = false;
@@ -40,6 +42,7 @@ export class ReentrancyBarrier {
 		}
 		this._isOccupied = true;
 		try {
+			consoleObservableLogger.debug(`runExclusivelyOrThrow(runner=${runner}): this._isOccupied → ${this._isOccupied}`);
 			runner();
 		} finally {
 			this._isOccupied = false;
@@ -50,6 +53,8 @@ export class ReentrancyBarrier {
 	 * Indicates if some runner occupies this barrier.
 	*/
 	public get isOccupied() {
+		consoleObservableLogger.debug('>>> Entering isOccupied()');
+		consoleObservableLogger.debug('<<< Exiting isOccupied()');
 		return this._isOccupied;
 	}
 
@@ -60,6 +65,7 @@ export class ReentrancyBarrier {
 			}
 			this._isOccupied = true;
 			try {
+				consoleObservableLogger.debug(`makeExclusiveOrSkip(fn=${fn}): this._isOccupied → ${this._isOccupied}`);
 				return fn(...args);
 			} finally {
 				this._isOccupied = false;

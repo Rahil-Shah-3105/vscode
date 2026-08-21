@@ -55,6 +55,7 @@ export class ChatTitleProvider implements vscode.ChatTitleProvider {
 		);
 
 		const doRequest = async () => {
+			response.debug('>>> Entering doRequest()');
 			const response = await endpoint.makeChatRequest2({
 				debugName: 'title',
 				messages,
@@ -64,6 +65,7 @@ export class ChatTitleProvider implements vscode.ChatTitleProvider {
 				isConversationRequest: false,
 				interactionTypeOverride: 'conversation-background',
 			}, token);
+			response.debug('<<< Exiting doRequest()');
 			return response;
 		};
 

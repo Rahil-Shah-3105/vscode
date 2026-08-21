@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -12,10 +13,15 @@ import { IDisposable } from '../../base/common/lifecycle.js';
 
 function printTime(ms: number): string {
 	let h = 0;
+	consoleObservableLogger.debug(`printTime(ms=${ms}): h → ${h}`);
 	let m = 0;
+	consoleObservableLogger.debug(`printTime(ms=${ms}): m → ${m}`);
 	let s = 0;
+	consoleObservableLogger.debug(`printTime(ms=${ms}): s → ${s}`);
 	if (ms >= 1000) {
+		consoleObservableLogger.debug(`>>> Entering printTime(ms=${ms})`);
 		s = Math.floor(ms / 1000);
+		consoleObservableLogger.debug(`<<< Exiting printTime(ms=${ms})`);
 		ms -= s * 1000;
 	}
 	if (s >= 60) {
@@ -85,12 +91,16 @@ export class ManagementConnection {
 	}
 
 	private _log(_str: string): void {
+		consoleObservableLogger.debug(`>>> Entering _log(_str=${_str})`);
 		this._logService.info(`[${this._remoteAddress}][${this._reconnectionToken.substr(0, 8)}][ManagementConnection] ${_str}`);
+		consoleObservableLogger.debug(`<<< Exiting _log(_str=${_str})`);
 	}
 
 	public shortenReconnectionGraceTimeIfNecessary(): void {
 		if (this._disconnectRunner2.isScheduled()) {
+			consoleObservableLogger.debug('>>> Entering shortenReconnectionGraceTimeIfNecessary()');
 			// we are disconnected and already running the short reconnection timer
+			consoleObservableLogger.debug('<<< Exiting shortenReconnectionGraceTimeIfNecessary()');
 			return;
 		}
 		if (this._disconnectRunner1.isScheduled()) {
@@ -102,14 +112,18 @@ export class ManagementConnection {
 
 	private _cleanResources(): void {
 		if (this._disposed) {
+			consoleObservableLogger.debug('>>> Entering _cleanResources()');
 			// already called
+			consoleObservableLogger.debug('<<< Exiting _cleanResources()');
 			return;
 		}
 		this._disposed = true;
 		this._disconnectRunner1.dispose();
+		consoleObservableLogger.debug(`_cleanResources(): this._disposed → ${this._disposed}`);
 		this._disconnectRunner2.dispose();
 		this._socketCloseListener.dispose();
 		const socket = this.protocol.getSocket();
+		consoleObservableLogger.debug(`_cleanResources(): socket → ${socket}`);
 		this.protocol.sendDisconnect();
 		this.protocol.dispose();
 		socket.end();
@@ -118,11 +132,14 @@ export class ManagementConnection {
 	}
 
 	public acceptReconnection(remoteAddress: string, socket: ISocket, initialDataChunk: VSBuffer): void {
+		consoleObservableLogger.debug(`>>> Entering acceptReconnection(remoteAddress=${remoteAddress},socket=${socket},initialDataChunk=${initialDataChunk})`);
 		this._remoteAddress = remoteAddress;
 		this._log(`The client has reconnected.`);
 		this._disconnectRunner1.cancel();
+		consoleObservableLogger.debug(`acceptReconnection(remoteAddress=${remoteAddress},socket=${socket},initialDataChunk=${initialDataChunk}): this._remoteAddress → ${this._remoteAddress}`);
 		this._disconnectRunner2.cancel();
 		this.protocol.beginAcceptReconnection(socket, initialDataChunk);
 		this.protocol.endAcceptReconnection();
+		consoleObservableLogger.debug(`<<< Exiting acceptReconnection(remoteAddress=${remoteAddress},socket=${socket},initialDataChunk=${initialDataChunk})`);
 	}
 }

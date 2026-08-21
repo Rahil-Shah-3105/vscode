@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import './media/editordroptarget.css';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { DataTransfers } from '../../../../base/browser/dnd.js';
 import { $, addDisposableListener, DragAndDropObserver, EventHelper, EventType, getWindow, isAncestor } from '../../../../base/browser/dom.js';
 import { renderFormattedText } from '../../../../base/browser/formattedTextRenderer.js';
@@ -33,10 +34,14 @@ interface IDropOperation {
 }
 
 function isDropIntoEditorEnabledGlobally(configurationService: IConfigurationService) {
+	consoleObservableLogger.debug(`>>> Entering isDropIntoEditorEnabledGlobally(configurationService=${configurationService})`);
+	consoleObservableLogger.debug(`<<< Exiting isDropIntoEditorEnabledGlobally(configurationService=${configurationService})`);
 	return configurationService.getValue<boolean>('editor.dropIntoEditor.enabled');
 }
 
 function isDragIntoEditorEvent(e: DragEvent): boolean {
+	consoleObservableLogger.debug(`>>> Entering isDragIntoEditorEvent(e=${e})`);
+	consoleObservableLogger.debug(`<<< Exiting isDragIntoEditorEvent(e=${e})`);
 	return e.shiftKey;
 }
 
@@ -82,16 +87,20 @@ class DropOverlay extends Themable {
 
 	private create(): void {
 		const overlayOffsetHeight = this.getOverlayOffsetHeight();
+		consoleObservableLogger.debug(`create(): overlayOffsetHeight → ${overlayOffsetHeight}`);
 
 		// Container
 		const container = this.container = $('div', { id: DropOverlay.OVERLAY_ID });
+		consoleObservableLogger.debug(`create(): container → ${container}`);
 		container.style.top = `${overlayOffsetHeight}px`;
 
 		// Parent
 		this.groupView.element.appendChild(container);
 		this.groupView.element.classList.add('dragged-over');
 		this._register(toDisposable(() => {
+			consoleObservableLogger.debug('>>> Entering create()');
 			container.remove();
+			consoleObservableLogger.debug('<<< Exiting create()');
 			this.groupView.element.classList.remove('dragged-over');
 		}));
 
@@ -99,11 +108,13 @@ class DropOverlay extends Themable {
 		this.overlay = $('.editor-group-overlay-indicator');
 		container.appendChild(this.overlay);
 
+		const startTime: number = Date.now();
 		if (this.enableDropIntoEditor) {
 			this.dropIntoPromptElement = renderFormattedText(localize('dropIntoEditorPrompt', "Hold __{0}__ to drop into editor", isMacintosh ? '⇧' : 'Shift'), {});
 			this.dropIntoPromptElement.classList.add('editor-group-overlay-drop-into-prompt');
 			this.overlay.appendChild(this.dropIntoPromptElement);
 		}
+		consoleObservableLogger.info(`create()=: database operation took ${Date.now() - startTime} ms`);
 
 		// Overlay Event Handling
 		this.registerListeners(container);
@@ -114,33 +125,39 @@ class DropOverlay extends Themable {
 
 	override updateStyles(): void {
 		const overlay = assertReturnsDefined(this.overlay);
+		consoleObservableLogger.debug(`updateStyles(): overlay → ${overlay}`);
 
 		// Overlay drop background
 		overlay.style.backgroundColor = this.getColor(EDITOR_DRAG_AND_DROP_BACKGROUND) || '';
 
 		// Overlay contrast border (if any)
 		const activeContrastBorderColor = this.getColor(activeContrastBorder);
+		consoleObservableLogger.debug(`updateStyles(): activeContrastBorderColor → ${activeContrastBorderColor}`);
 		overlay.style.outlineColor = activeContrastBorderColor || '';
 		overlay.style.outlineOffset = activeContrastBorderColor ? '-2px' : '';
 		overlay.style.outlineStyle = activeContrastBorderColor ? 'dashed' : '';
 		overlay.style.outlineWidth = activeContrastBorderColor ? '2px' : '';
 
 		if (this.dropIntoPromptElement) {
+			consoleObservableLogger.debug('>>> Entering updateStyles()');
 			this.dropIntoPromptElement.style.backgroundColor = this.getColor(EDITOR_DROP_INTO_PROMPT_BACKGROUND) ?? '';
 			this.dropIntoPromptElement.style.color = this.getColor(EDITOR_DROP_INTO_PROMPT_FOREGROUND) ?? '';
 
 			const borderColor = this.getColor(EDITOR_DROP_INTO_PROMPT_BORDER);
+			consoleObservableLogger.debug(`updateStyles(): borderColor → ${borderColor}`);
 			if (borderColor) {
 				this.dropIntoPromptElement.style.borderWidth = '1px';
 				this.dropIntoPromptElement.style.borderStyle = 'solid';
 				this.dropIntoPromptElement.style.borderColor = borderColor;
 			} else {
 				this.dropIntoPromptElement.style.borderWidth = '0';
+				consoleObservableLogger.debug('<<< Exiting updateStyles()');
 			}
 		}
 	}
 
 	private registerListeners(container: HTMLElement): void {
+		consoleObservableLogger.debug(`>>> Entering registerListeners(container=${container})`);
 		this._register(new DragAndDropObserver(container, {
 			onDragOver: e => {
 				if (this.enableDropIntoEditor && isDragIntoEditorEvent(e)) {
@@ -154,15 +171,19 @@ class DropOverlay extends Themable {
 				// Update the dropEffect to "copy" if there is no local data to be dragged because
 				// in that case we can only copy the data into and not move it from its source
 				if (!isDraggingEditor && !isDraggingGroup && e.dataTransfer) {
+					consoleObservableLogger.debug(`registerListeners(container=${container}): isDraggingEditor → ${isDraggingEditor}`);
+					consoleObservableLogger.debug(`registerListeners(container=${container}): isDraggingGroup → ${isDraggingGroup}`);
 					e.dataTransfer.dropEffect = 'copy';
 				}
 
 				// Find out if operation is valid
 				let isCopy = true;
 				if (isDraggingGroup) {
+					consoleObservableLogger.debug(`registerListeners(container=${container}): isCopy → ${isCopy}`);
 					isCopy = this.isCopyOperation(e);
 				} else if (isDraggingEditor) {
 					const data = this.editorTransfer.getData(DraggedEditorIdentifier.prototype);
+					consoleObservableLogger.debug(`registerListeners(container=${container}): data → ${data}`);
 					if (Array.isArray(data) && data.length > 0) {
 						isCopy = this.isCopyOperation(e, data[0].identifier);
 					}
@@ -170,6 +191,7 @@ class DropOverlay extends Themable {
 
 				if (!isCopy) {
 					const sourceGroupView = this.findSourceGroupView();
+					consoleObservableLogger.debug(`registerListeners(container=${container}): sourceGroupView → ${sourceGroupView}`);
 					if (sourceGroupView === this.groupView) {
 						if (isDraggingGroup || (isDraggingEditor && sourceGroupView.count < 2)) {
 							this.hideOverlay();
@@ -183,6 +205,7 @@ class DropOverlay extends Themable {
 				// keymodifiers used.
 				let splitOnDragAndDrop = !!this.groupView.groupsView.partOptions.splitOnDragAndDrop;
 				if (this.isToggleSplitOperation(e)) {
+					consoleObservableLogger.debug(`registerListeners(container=${container}): splitOnDragAndDrop → ${splitOnDragAndDrop}`);
 					splitOnDragAndDrop = !splitOnDragAndDrop;
 				}
 				this.positionOverlay(e.offsetX, e.offsetY, isDraggingGroup, splitOnDragAndDrop);
@@ -219,11 +242,16 @@ class DropOverlay extends Themable {
 			// actual DROP event that can also trigger a mouse over event.
 			if (!this.cleanupOverlayScheduler.isScheduled()) {
 				this.cleanupOverlayScheduler.schedule();
+				consoleObservableLogger.debug(`<<< Exiting registerListeners(container=${container})`);
 			}
 		}));
+		consoleObservableLogger.debug('>>> Entering registerListeners()');
+		consoleObservableLogger.debug('<<< Exiting registerListeners()');
 	}
 
 	private isDropIntoActiveEditorEnabled(): boolean {
+		consoleObservableLogger.debug('>>> Entering isDropIntoActiveEditorEnabled()');
+		consoleObservableLogger.debug('<<< Exiting isDropIntoActiveEditorEnabled()');
 		return !!this.groupView.activeEditor?.hasCapability(EditorInputCapabilities.CanDropIntoEditor);
 	}
 
@@ -231,9 +259,11 @@ class DropOverlay extends Themable {
 
 		// Check for group transfer
 		if (this.groupTransfer.hasData(DraggedEditorGroupIdentifier.prototype)) {
+			consoleObservableLogger.debug('>>> Entering findSourceGroupView()');
 			const data = this.groupTransfer.getData(DraggedEditorGroupIdentifier.prototype);
 			if (Array.isArray(data) && data.length > 0) {
 				return this.editorGroupService.getGroup(data[0].identifier);
+			consoleObservableLogger.debug('<<< Exiting findSourceGroupView()');
 			}
 		}
 
@@ -252,13 +282,16 @@ class DropOverlay extends Themable {
 
 		// Determine target group
 		const ensureTargetGroup = () => {
+			consoleObservableLogger.debug(`>>> Entering handleDrop(event=${event},splitDirection=${splitDirection})`);
 			let targetGroup: IEditorGroup;
+			consoleObservableLogger.debug('>>> Entering ensureTargetGroup()');
 			if (typeof splitDirection === 'number') {
 				targetGroup = this.editorGroupService.addGroup(this.groupView, splitDirection);
 			} else {
 				targetGroup = this.groupView;
 			}
 
+			consoleObservableLogger.debug('<<< Exiting ensureTargetGroup()');
 			return targetGroup;
 		};
 
@@ -309,8 +342,10 @@ class DropOverlay extends Themable {
 				const firstDraggedEditor = data[0].identifier;
 
 				const sourceGroup = this.editorGroupService.getGroup(firstDraggedEditor.groupId);
+				consoleObservableLogger.debug(`handleDrop(event=${event},splitDirection=${splitDirection}): sourceGroup → ${sourceGroup}`);
 				if (sourceGroup) {
 					const copyEditor = this.isCopyOperation(event, firstDraggedEditor);
+					consoleObservableLogger.debug(`handleDrop(event=${event},splitDirection=${splitDirection}): copyEditor → ${copyEditor}`);
 					let targetGroup: IEditorGroup | undefined = undefined;
 
 					// Optimization: if we move the last editor of an editor group
@@ -328,6 +363,7 @@ class DropOverlay extends Themable {
 						}
 
 						const editorsWithOptions = prepareMoveCopyEditors(this.groupView, draggedEditors.map(editor => editor.identifier.editor));
+						consoleObservableLogger.debug(`handleDrop(event=${event},splitDirection=${splitDirection}): editorsWithOptions → ${editorsWithOptions}`);
 						if (!copyEditor) {
 							sourceGroup.moveEditors(editorsWithOptions, targetGroup);
 						} else {
@@ -346,12 +382,15 @@ class DropOverlay extends Themable {
 		// Check for tree items
 		else if (this.treeItemsTransfer.hasData(DraggedTreeItemsIdentifier.prototype)) {
 			const data = this.treeItemsTransfer.getData(DraggedTreeItemsIdentifier.prototype);
+			consoleObservableLogger.debug(`handleDrop(event=${event},splitDirection=${splitDirection}): data → ${data}`);
 			if (Array.isArray(data) && data.length > 0) {
 				const editors: IUntypedEditorInput[] = [];
 				for (const id of data) {
 					const dataTransferItem = await this.treeViewsDragAndDropService.removeDragOperationTransfer(id.identifier);
+					consoleObservableLogger.debug(`handleDrop(event=${event},splitDirection=${splitDirection}): dataTransferItem → ${dataTransferItem}`);
 					if (dataTransferItem) {
 						const treeDropData = await extractTreeDropData(dataTransferItem);
+						consoleObservableLogger.debug(`handleDrop(event=${event},splitDirection=${splitDirection}): treeDropData → ${treeDropData}`);
 						editors.push(...treeDropData.map(editor => ({ ...editor, options: { ...editor.options, pinned: true } })));
 					}
 				}
@@ -372,6 +411,8 @@ class DropOverlay extends Themable {
 
 	private isCopyOperation(e: DragEvent, draggedEditor?: IEditorIdentifier): boolean {
 		if (draggedEditor?.editor.hasCapability(EditorInputCapabilities.Singleton)) {
+			consoleObservableLogger.debug(`>>> Entering isCopyOperation(e=${e},draggedEditor=${draggedEditor})`);
+		consoleObservableLogger.debug(`<<< Exiting isCopyOperation(e=${e},draggedEditor=${draggedEditor})`);
 			return false; // Singleton editors cannot be split
 		}
 
@@ -379,18 +420,23 @@ class DropOverlay extends Themable {
 	}
 
 	private isToggleSplitOperation(e: DragEvent): boolean {
+		consoleObservableLogger.debug(`>>> Entering isToggleSplitOperation(e=${e})`);
+		consoleObservableLogger.debug(`<<< Exiting isToggleSplitOperation(e=${e})`);
 		return (e.altKey && !isMacintosh) || (e.shiftKey && isMacintosh);
 	}
 
 	private positionOverlay(mousePosX: number, mousePosY: number, isDraggingGroup: boolean, enableSplitting: boolean): void {
 		const preferSplitVertically = this.groupView.groupsView.partOptions.openSideBySideDirection === 'right';
+		consoleObservableLogger.debug(`positionOverlay(mousePosX=${mousePosX},mousePosY=${mousePosY},isDraggingGroup=${isDraggingGroup},enableSplitting=${enableSplitting}): preferSplitVertically → ${preferSplitVertically}`);
 
 		const editorControlWidth = this.groupView.element.clientWidth;
 		const editorControlHeight = this.groupView.element.clientHeight - this.getOverlayOffsetHeight();
+		consoleObservableLogger.debug(`positionOverlay(mousePosX=${mousePosX},mousePosY=${mousePosY},isDraggingGroup=${isDraggingGroup},enableSplitting=${enableSplitting}): editorControlHeight → ${editorControlHeight}`);
 
 		let edgeWidthThresholdFactor: number;
 		let edgeHeightThresholdFactor: number;
 		if (enableSplitting) {
+			consoleObservableLogger.debug(`>>> Entering positionOverlay(mousePosX=${mousePosX},mousePosY=${mousePosY},isDraggingGroup=${isDraggingGroup},enableSplitting=${enableSplitting})`);
 			if (isDraggingGroup) {
 				edgeWidthThresholdFactor = preferSplitVertically ? 0.3 : 0.1; // give larger threshold when dragging group depending on preferred split direction
 			} else {
@@ -493,6 +539,7 @@ class DropOverlay extends Themable {
 
 		// Make sure the overlay is visible now
 		const overlay = assertReturnsDefined(this.overlay);
+		consoleObservableLogger.debug(`positionOverlay(mousePosX=${mousePosX},mousePosY=${mousePosY},isDraggingGroup=${isDraggingGroup},enableSplitting=${enableSplitting}): overlay → ${overlay}`);
 		overlay.style.opacity = '1';
 
 		// Enable transition after a timeout to prevent initial animation
@@ -500,6 +547,7 @@ class DropOverlay extends Themable {
 
 		// Remember as current split direction
 		this.currentDropOperation = { splitDirection };
+		consoleObservableLogger.debug(`positionOverlay(mousePosX=${mousePosX},mousePosY=${mousePosY},isDraggingGroup=${isDraggingGroup},enableSplitting=${enableSplitting}): this.currentDropOperation → ${this.currentDropOperation}`);
 	}
 
 	private doPositionOverlay(options: { top: string; left: string; width: string; height: string }): void {
@@ -507,7 +555,10 @@ class DropOverlay extends Themable {
 
 		// Container
 		const offsetHeight = this.getOverlayOffsetHeight();
+		consoleObservableLogger.debug(`doPositionOverlay(options=${options}): offsetHeight → ${offsetHeight}`);
 		if (offsetHeight) {
+			consoleObservableLogger.debug(`>>> Entering doPositionOverlay(options=${options})`);
+			consoleObservableLogger.debug(`<<< Exiting doPositionOverlay(options=${options})`);
 			container.style.height = `calc(100% - ${offsetHeight}px)`;
 		} else {
 			container.style.height = '100%';
@@ -524,6 +575,8 @@ class DropOverlay extends Themable {
 
 		// With tabs and opened editors: use the area below tabs as drop target
 		if (!this.groupView.isEmpty && this.groupView.groupsView.partOptions.showTabs === 'multiple') {
+			consoleObservableLogger.debug('>>> Entering getOverlayOffsetHeight()');
+		consoleObservableLogger.debug('<<< Exiting getOverlayOffsetHeight()');
 			return this.groupView.titleHeight.offset;
 		}
 
@@ -532,7 +585,9 @@ class DropOverlay extends Themable {
 	}
 
 	private hideOverlay(): void {
+		consoleObservableLogger.debug('>>> Entering hideOverlay()');
 		const overlay = assertReturnsDefined(this.overlay);
+		consoleObservableLogger.debug(`hideOverlay(): overlay → ${overlay}`);
 
 		// Reset overlay
 		this.doPositionOverlay({ top: '0', left: '0', width: '100%', height: '100%' });
@@ -541,23 +596,30 @@ class DropOverlay extends Themable {
 
 		// Reset current operation
 		this.currentDropOperation = undefined;
+		consoleObservableLogger.debug(`hideOverlay(): this.currentDropOperation → ${this.currentDropOperation}`);
 	}
 
 	private toggleDropIntoPrompt(showing: boolean) {
+		consoleObservableLogger.debug(`>>> Entering toggleDropIntoPrompt(showing=${showing})`);
 		if (!this.dropIntoPromptElement) {
 			return;
 		}
 		this.dropIntoPromptElement.style.opacity = showing ? '1' : '0';
+		consoleObservableLogger.debug(`<<< Exiting toggleDropIntoPrompt(showing=${showing})`);
 	}
 
 	contains(element: HTMLElement): boolean {
+		consoleObservableLogger.debug(`>>> Entering contains(element=${element})`);
+		consoleObservableLogger.debug(`<<< Exiting contains(element=${element})`);
 		return element === this.container || element === this.overlay;
 	}
 
 	override dispose(): void {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		super.dispose();
 
 		this._disposed = true;
+		consoleObservableLogger.debug(`dispose(): this._disposed → ${this._disposed}`);
 	}
 }
 
@@ -602,6 +664,8 @@ export class EditorDropTarget extends Themable {
 
 	private onDragEnter(event: DragEvent): void {
 		if (isDropIntoEditorEnabledGlobally(this.configurationService) && isDragIntoEditorEvent(event)) {
+			consoleObservableLogger.debug(`>>> Entering onDragEnter(event=${event})`);
+			consoleObservableLogger.debug(`<<< Exiting onDragEnter(event=${event})`);
 			return;
 		}
 
@@ -614,7 +678,9 @@ export class EditorDropTarget extends Themable {
 			event.dataTransfer
 		) {
 			const dndContributions = Registry.as<IDragAndDropContributionRegistry>(DragAndDropExtensions.DragAndDropContribution).getAll();
+			consoleObservableLogger.debug(`onDragEnter(event=${event}): dndContributions → ${dndContributions}`);
 			const dndContributionKeys = Array.from(dndContributions).map(e => e.dataFormatKey);
+			consoleObservableLogger.debug(`onDragEnter(event=${event}): dndContributionKeys → ${dndContributionKeys}`);
 			if (!containsDragType(event, DataTransfers.FILES, CodeDataTransfers.FILES, DataTransfers.RESOURCES, CodeDataTransfers.EDITORS, ...dndContributionKeys)) { // see https://github.com/microsoft/vscode/issues/25789
 				event.dataTransfer.dropEffect = 'none';
 				return; // unsupported transfer
@@ -643,6 +709,7 @@ export class EditorDropTarget extends Themable {
 			// Create overlay over target
 			if (!this.overlay) {
 				const targetGroupView = this.findTargetGroupView(target);
+				consoleObservableLogger.debug(`onDragEnter(event=${event}): targetGroupView → ${targetGroupView}`);
 				if (targetGroupView) {
 					this._overlay = this.instantiationService.createInstance(DropOverlay, targetGroupView);
 				}
@@ -654,25 +721,35 @@ export class EditorDropTarget extends Themable {
 		this.counter--;
 
 		if (this.counter === 0) {
+			consoleObservableLogger.debug('>>> Entering onDragLeave()');
 			this.updateContainer(false);
+			consoleObservableLogger.debug('<<< Exiting onDragLeave()');
 		}
 	}
 
 	private onDragEnd(): void {
+		consoleObservableLogger.debug('>>> Entering onDragEnd()');
 		this.counter = 0;
 
 		this.updateContainer(false);
+		consoleObservableLogger.debug(`onDragEnd(): this.counter → ${this.counter}`);
 		this.disposeOverlay();
+		consoleObservableLogger.debug('<<< Exiting onDragEnd()');
 	}
 
 	private findTargetGroupView(child: HTMLElement): IEditorGroupView | undefined {
+		consoleObservableLogger.debug(`>>> Entering findTargetGroupView(child=${child})`);
 		const groups = this.editorGroupService.groups as IEditorGroupView[];
+		consoleObservableLogger.debug(`findTargetGroupView(child=${child}): groups → ${groups}`);
 
+		consoleObservableLogger.debug(`<<< Exiting findTargetGroupView(child=${child})`);
 		return groups.find(groupView => isAncestor(child, groupView.element) || this.delegate.containsGroup?.(groupView));
 	}
 
 	private updateContainer(isDraggedOver: boolean): void {
+		consoleObservableLogger.debug(`>>> Entering updateContainer(isDraggedOver=${isDraggedOver})`);
 		this.container.classList.toggle('dragged-over', isDraggedOver);
+		consoleObservableLogger.debug(`<<< Exiting updateContainer(isDraggedOver=${isDraggedOver})`);
 	}
 
 	override dispose(): void {
@@ -683,8 +760,10 @@ export class EditorDropTarget extends Themable {
 
 	private disposeOverlay(): void {
 		if (this.overlay) {
+			consoleObservableLogger.debug('>>> Entering disposeOverlay()');
 			this.overlay.dispose();
 			this._overlay = undefined;
+			consoleObservableLogger.debug(`disposeOverlay(): this._overlay → ${this._overlay}`);
 		}
 	}
 }

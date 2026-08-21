@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -34,6 +35,8 @@ export class WebExtensionManagementService extends AbstractExtensionManagementSe
 
 	get onProfileAwareDidInstallExtensions() { return super.onDidInstallExtensions; }
 	override get onDidInstallExtensions() {
+		consoleObservableLogger.debug('>>> Entering onDidInstallExtensions()');
+		consoleObservableLogger.debug('<<< Exiting onDidInstallExtensions()');
 		return Event.filter(
 			Event.map(this.onProfileAwareDidInstallExtensions, results => results.filter(e => this.filterEvent(e)), this.disposables),
 			results => results.length > 0, this.disposables);

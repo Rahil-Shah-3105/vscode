@@ -54,6 +54,7 @@ import { TestId } from '../common/testId.js';
 import { TestingContextKeys } from '../common/testingContextKeys.js';
 import { CoverageDetails, DetailType, ICoverageCount, IDeclarationCoverage, ITestItem, TestResultState } from '../common/testTypes.js';
 import * as coverUtils from './codeCoverageDisplayUtils.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { testingStatesToIcons, testingWasCovered } from './icons.js';
 import { CoverageBarSource, ManagedTestCoverageBars } from './testCoverageBars.js';
 
@@ -92,16 +93,22 @@ export class TestCoverageView extends ViewPane {
 		super.renderBody(container);
 
 		this._register(autorun(reader => {
+			consoleObservableLogger.debug(`>>> Entering renderBody(container=${container})`);
 			const order = this.sortOrder.read(reader);
 			this.storageService.store('testing.coverageSortOrder', order, StorageScope.WORKSPACE, StorageTarget.MACHINE);
+			consoleObservableLogger.debug(`<<< Exiting renderBody(container=${container})`);
+			consoleObservableLogger.debug(`renderBody(container=${container}): order → ${order}`);
 		}));
 
 		const labels = this._register(this.instantiationService.createInstance(ResourceLabels, { onDidChangeVisibility: this.onDidChangeBodyVisibility }));
+		consoleObservableLogger.debug(`renderBody(container=${container}): labels → ${labels}`);
 
 		this._register(autorun(reader => {
 			const coverage = this.coverageService.selected.read(reader);
+			consoleObservableLogger.debug(`renderBody(container=${container}): coverage → ${coverage}`);
 			if (coverage) {
 				const t = (this.tree.value ??= this.instantiationService.createInstance(TestCoverageTree, container, labels, this.sortOrder));
+				consoleObservableLogger.debug(`renderBody(container=${container}): t → ${t}`);
 				t.setInput(coverage, this.coverageService.filterToTest.read(reader));
 			} else {
 				this.tree.clear();
@@ -110,12 +117,16 @@ export class TestCoverageView extends ViewPane {
 	}
 
 	protected override layoutBody(height: number, width: number): void {
+		consoleObservableLogger.debug(`>>> Entering layoutBody(height=${height},width=${width})`);
 		super.layoutBody(height, width);
 		this.tree.value?.layout(height, width);
+		consoleObservableLogger.debug(`<<< Exiting layoutBody(height=${height},width=${width})`);
 	}
 
 	public collapseAll(): void {
+		consoleObservableLogger.debug('>>> Entering collapseAll()');
 		this.tree.value?.collapseAll();
+		consoleObservableLogger.debug('<<< Exiting collapseAll()');
 	}
 }
 
@@ -127,19 +138,27 @@ class DeclarationCoverageNode {
 	public readonly children: DeclarationCoverageNode[] = [];
 
 	public get hits() {
+		consoleObservableLogger.debug('>>> Entering hits()');
+		consoleObservableLogger.debug('<<< Exiting hits()');
 		return this.data.count;
 	}
 
 	public get label() {
+		consoleObservableLogger.debug('>>> Entering label()');
+		consoleObservableLogger.debug('<<< Exiting label()');
 		return this.data.name;
 	}
 
 	public get location() {
+		consoleObservableLogger.debug('>>> Entering location()');
+		consoleObservableLogger.debug('<<< Exiting location()');
 		return this.data.location;
 	}
 
 	public get tpc() {
+		consoleObservableLogger.debug('>>> Entering tpc()');
 		const attr = this.attributableCoverage();
+		consoleObservableLogger.debug(`tpc(): attr → ${attr}`);
 		return attr && getTotalCoveragePercent(attr.statement, attr.branch, undefined);
 	}
 
@@ -148,10 +167,12 @@ class DeclarationCoverageNode {
 		private readonly data: IDeclarationCoverage,
 		details: readonly CoverageDetails[],
 	) {
+		consoleObservableLogger.debug(`>>> Entering constructor(uri=${uri},data=${data},details=${details})`);
 		if (data.location instanceof Range) {
 			for (const detail of details) {
 				if (this.contains(detail.location)) {
 					this.containedDetails.add(detail);
+					consoleObservableLogger.debug(`<<< Exiting constructor(uri=${uri},data=${data},details=${details})`);
 				}
 			}
 		}
@@ -159,7 +180,9 @@ class DeclarationCoverageNode {
 
 	/** Gets whether this function has a defined range and contains the given range. */
 	public contains(location: Range | Position) {
+		consoleObservableLogger.debug(`>>> Entering contains(location=${location})`);
 		const own = this.data.location;
+		consoleObservableLogger.debug(`<<< Exiting contains(location=${location})`);
 		return own instanceof Range && (location instanceof Range ? own.containsRange(location) : own.containsPosition(location));
 	}
 
@@ -170,6 +193,7 @@ class DeclarationCoverageNode {
 	 */
 	@memoize
 	public attributableCoverage() {
+		consoleObservableLogger.debug('>>> Entering attributableCoverage()');
 		const { location, count } = this.data;
 		if (!(location instanceof Range) || !count) {
 			return;
@@ -192,6 +216,7 @@ class DeclarationCoverageNode {
 			}
 		}
 
+		consoleObservableLogger.debug('<<< Exiting attributableCoverage()');
 		return { statement, branch } satisfies CoverageBarSource;
 	}
 }
@@ -262,9 +287,13 @@ class TestCoverageTree extends Disposable {
 				sorter: new Sorter(sortOrder),
 				keyboardNavigationLabelProvider: {
 					getCompressedNodeKeyboardNavigationLabel(elements: CoverageTreeElement[]) {
+						consoleObservableLogger.debug(`>>> Entering getCompressedNodeKeyboardNavigationLabel(elements=${elements})`);
+						consoleObservableLogger.debug(`<<< Exiting getCompressedNodeKeyboardNavigationLabel(elements=${elements})`);
 						return elements.map(e => this.getKeyboardNavigationLabel(e)).join('/');
 					},
 					getKeyboardNavigationLabel(e: CoverageTreeElement) {
+						consoleObservableLogger.debug(`>>> Entering getKeyboardNavigationLabel(e=${e})`);
+						consoleObservableLogger.debug(`<<< Exiting getKeyboardNavigationLabel(e=${e})`);
 						return isFileCoverage(e)
 							? basenameOrAuthority(e.value!.uri)
 							: e.label;
@@ -272,14 +301,19 @@ class TestCoverageTree extends Disposable {
 				},
 				accessibilityProvider: {
 					getAriaLabel(element: CoverageTreeElement) {
+						consoleObservableLogger.debug(`>>> Entering getAriaLabel(element=${element})`);
 						if (isFileCoverage(element)) {
 							const name = basenameOrAuthority(element.value!.uri);
+							consoleObservableLogger.debug(`getAriaLabel(element=${element}): name → ${name}`);
 							return localize('testCoverageItemLabel', "{0} coverage: {0}%", name, (element.value!.tpc * 100).toFixed(2));
 						} else {
+							consoleObservableLogger.debug(`<<< Exiting getAriaLabel(element=${element})`);
 							return element.label;
 						}
 					},
 					getWidgetAriaLabel() {
+						consoleObservableLogger.debug('>>> Entering getWidgetAriaLabel()');
+						consoleObservableLogger.debug('<<< Exiting getWidgetAriaLabel()');
 						return localize('testCoverageTreeLabel', "Test Coverage Explorer");
 					}
 				},
@@ -355,7 +389,9 @@ class TestCoverageTree extends Disposable {
 		}
 
 		const toChild = (value: TestCoverageFileNode): ICompressedTreeElement<CoverageTreeElement> => {
+			consoleObservableLogger.debug(`>>> Entering toChild(value=${value})`);
 			const isFile = !value.children?.size;
+			consoleObservableLogger.debug(`<<< Exiting toChild(value=${value})`);
 			return {
 				element: value,
 				incompressible: isFile,
@@ -374,6 +410,8 @@ class TestCoverageTree extends Disposable {
 					Iterable.map(toRender.children?.values() || [], toChild),
 					{ diffIdentityProvider: { getId: el => (el as TestCoverageFileNode).value!.id } }
 				);
+				consoleObservableLogger.debug(`>>> Entering getId(element=${element})`);
+				consoleObservableLogger.debug(`<<< Exiting getId(element=${element})`);
 			}
 		}));
 
@@ -393,7 +431,9 @@ class TestCoverageTree extends Disposable {
 	}
 
 	public layout(height: number, width: number) {
+		consoleObservableLogger.debug(`>>> Entering layout(height=${height},width=${width})`);
 		this.tree.layout(height, width);
+		consoleObservableLogger.debug(`<<< Exiting layout(height=${height},width=${width})`);
 	}
 
 	public collapseAll() {
@@ -401,6 +441,7 @@ class TestCoverageTree extends Disposable {
 	}
 
 	private updateWithDetails(el: IPrefixTreeNode<FileCoverage>, details: readonly CoverageDetails[]) {
+		consoleObservableLogger.debug(`>>> Entering updateWithDetails(el=${el},details=${details})`);
 		if (!this.tree.hasElement(el)) {
 			return; // avoid any issues if the tree changes in the meanwhile
 		}
@@ -412,8 +453,10 @@ class TestCoverageTree extends Disposable {
 			}
 
 			let arr = decl;
+			consoleObservableLogger.debug(`updateWithDetails(el=${el},details=${details}): arr → ${arr}`);
 			while (true) {
 				const parent = arr.find(p => p.containedDetails.has(fn));
+				consoleObservableLogger.debug(`updateWithDetails(el=${el},details=${details}): parent → ${parent}`);
 				if (parent) {
 					arr = parent.children;
 				} else {
@@ -433,16 +476,21 @@ class TestCoverageTree extends Disposable {
 		});
 
 		this.tree.setChildren(el, decl.map(makeChild));
+		consoleObservableLogger.debug(`<<< Exiting updateWithDetails(el=${el},details=${details})`);
 	}
 }
 
 class TestCoverageTreeListDelegate implements IListVirtualDelegate<CoverageTreeElement> {
 	getHeight(element: CoverageTreeElement): number {
+		consoleObservableLogger.debug(`>>> Entering getHeight(element=${element})`);
+		consoleObservableLogger.debug(`<<< Exiting getHeight(element=${element})`);
 		return 22;
 	}
 
 	getTemplateId(element: CoverageTreeElement): string {
 		if (isFileCoverage(element)) {
+			consoleObservableLogger.debug(`>>> Entering getTemplateId(element=${element})`);
+			consoleObservableLogger.debug(`<<< Exiting getTemplateId(element=${element})`);
 			return FileCoverageRenderer.ID;
 		}
 		if (isDeclarationCoverage(element)) {
@@ -462,13 +510,16 @@ class Sorter implements ITreeSorter<CoverageTreeElement> {
 	constructor(private readonly order: IObservable<CoverageSortOrder>) { }
 	compare(a: CoverageTreeElement, b: CoverageTreeElement): number {
 		const order = this.order.get();
+		consoleObservableLogger.debug(`compare(a=${a},b=${b}): order → ${order}`);
 		if (isFileCoverage(a) && isFileCoverage(b)) {
+			consoleObservableLogger.debug(`>>> Entering compare(a=${a},b=${b})`);
 			switch (order) {
 				case CoverageSortOrder.Location:
 				case CoverageSortOrder.Name:
 					return a.value!.uri.toString().localeCompare(b.value!.uri.toString());
 				case CoverageSortOrder.Coverage:
 					return b.value!.tpc - a.value!.tpc;
+			consoleObservableLogger.debug(`<<< Exiting compare(a=${a},b=${b})`);
 			}
 		} else if (isDeclarationCoverage(a) && isDeclarationCoverage(b)) {
 			switch (order) {
@@ -508,33 +559,45 @@ class CurrentlyFilteredToRenderer implements ICompressibleTreeRenderer<CoverageT
 	) { }
 
 	renderCompressedElements(node: ITreeNode<ICompressedTreeNode<CoverageTreeElement>, FuzzyScore>, index: number, templateData: IFilteredToTemplate): void {
+		consoleObservableLogger.debug(`>>> Entering renderCompressedElements(node=${node},index=${index},templateData=${templateData})`);
 		this.renderInner(node.element.elements[node.element.elements.length - 1] as CurrentlyFilteredTo, templateData);
+		consoleObservableLogger.debug(`<<< Exiting renderCompressedElements(node=${node},index=${index},templateData=${templateData})`);
 	}
 
 	renderTemplate(container: HTMLElement): IFilteredToTemplate {
+		consoleObservableLogger.debug(`>>> Entering renderTemplate(container=${container})`);
 		container.classList.add('testing-stdtree-container');
 		const label = dom.append(container, dom.$('.label'));
 		const menu = this.menuService.getMenuActions(MenuId.TestCoverageFilterItem, this.contextKeyService, {
 			shouldForwardArgs: true,
 		});
 
+		consoleObservableLogger.debug(`renderTemplate(container=${container}): menu → ${menu}`);
 		const actions = new ActionBar(container);
+		consoleObservableLogger.debug(`renderTemplate(container=${container}): actions → ${actions}`);
 		actions.push(getActionBarActions(menu, 'inline').primary, { icon: true, label: false });
 		actions.domNode.style.display = 'block';
 
+		consoleObservableLogger.debug(`<<< Exiting renderTemplate(container=${container})`);
 		return { label, actions };
 	}
 
 	renderElement(element: ITreeNode<CoverageTreeElement, FuzzyScore>, index: number, templateData: IFilteredToTemplate): void {
+		consoleObservableLogger.debug(`>>> Entering renderElement(element=${element},index=${index},templateData=${templateData})`);
 		this.renderInner(element.element as CurrentlyFilteredTo, templateData);
+		consoleObservableLogger.debug(`<<< Exiting renderElement(element=${element},index=${index},templateData=${templateData})`);
 	}
 
 	disposeTemplate(templateData: IFilteredToTemplate): void {
+		consoleObservableLogger.debug(`>>> Entering disposeTemplate(templateData=${templateData})`);
 		templateData.actions.dispose();
+		consoleObservableLogger.debug(`<<< Exiting disposeTemplate(templateData=${templateData})`);
 	}
 
 	private renderInner(element: CurrentlyFilteredTo, container: IFilteredToTemplate) {
+		consoleObservableLogger.debug(`>>> Entering renderInner(element=${element},container=${container})`);
 		container.label.innerText = element.label;
+		consoleObservableLogger.debug(`<<< Exiting renderInner(element=${element},container=${container})`);
 	}
 }
 
@@ -574,12 +637,16 @@ class FileCoverageRenderer implements ICompressibleTreeRenderer<CoverageTreeElem
 
 	/** @inheritdoc */
 	public renderElement(node: ITreeNode<CoverageTreeElement, FuzzyScore>, _index: number, templateData: FileTemplateData): void {
+		consoleObservableLogger.debug(`>>> Entering renderElement(node=${node},_index=${_index},templateData=${templateData})`);
 		this.doRender(node.element as TestCoverageFileNode, templateData, node.filterData);
+		consoleObservableLogger.debug(`<<< Exiting renderElement(node=${node},_index=${_index},templateData=${templateData})`);
 	}
 
 	/** @inheritdoc */
 	public renderCompressedElements(node: ITreeNode<ICompressedTreeNode<CoverageTreeElement>, FuzzyScore>, _index: number, templateData: FileTemplateData): void {
+		consoleObservableLogger.debug(`>>> Entering renderCompressedElements(node=${node},_index=${_index},templateData=${templateData})`);
 		this.doRender(node.element.elements, templateData, node.filterData);
+		consoleObservableLogger.debug(`<<< Exiting renderCompressedElements(node=${node},_index=${_index},templateData=${templateData})`);
 	}
 
 	public disposeTemplate(templateData: FileTemplateData) {
@@ -588,11 +655,14 @@ class FileCoverageRenderer implements ICompressibleTreeRenderer<CoverageTreeElem
 
 	/** @inheritdoc */
 	private doRender(element: CoverageTreeElement | CoverageTreeElement[], templateData: FileTemplateData, filterData: FuzzyScore | undefined) {
+		consoleObservableLogger.debug(`>>> Entering doRender(element=${element},templateData=${templateData},filterData=${filterData})`);
 		templateData.elementsDisposables.clear();
 
 		const stat = (element instanceof Array ? element[element.length - 1] : element) as TestCoverageFileNode;
+		consoleObservableLogger.debug(`doRender(element=${element},templateData=${templateData},filterData=${filterData}): stat → ${stat}`);
 		const file = stat.value!;
 		const name = element instanceof Array ? element.map(e => basenameOrAuthority((e as TestCoverageFileNode).value!.uri)) : basenameOrAuthority(file.uri);
+		consoleObservableLogger.debug(`doRender(element=${element},templateData=${templateData},filterData=${filterData}): name → ${name}`);
 		if (file instanceof BypassedFileCoverage) {
 			templateData.bars.setCoverageInfo(undefined);
 		} else {
@@ -602,6 +672,7 @@ class FileCoverageRenderer implements ICompressibleTreeRenderer<CoverageTreeElem
 			}));
 
 			templateData.bars.setCoverageInfo(file);
+			consoleObservableLogger.debug(`<<< Exiting doRender(element=${element},templateData=${templateData},filterData=${filterData})`);
 		}
 
 		templateData.label.setResource({ resource: file.uri, name }, {
@@ -649,25 +720,34 @@ class DeclarationCoverageRenderer implements ICompressibleTreeRenderer<CoverageT
 	/** @inheritdoc */
 	public renderElement(node: ITreeNode<CoverageTreeElement, FuzzyScore>, _index: number, templateData: DeclarationTemplateData): void {
 		this.doRender(node.element as DeclarationCoverageNode, templateData, node.filterData);
+		consoleObservableLogger.debug(`>>> Entering renderElement(node=${node},index=${index},container=${container})`);
+		consoleObservableLogger.debug(`<<< Exiting renderElement(node=${node},index=${index},container=${container})`);
 	}
 
 	/** @inheritdoc */
 	public renderCompressedElements(node: ITreeNode<ICompressedTreeNode<CoverageTreeElement>, FuzzyScore>, _index: number, templateData: DeclarationTemplateData): void {
 		this.doRender(node.element.elements[node.element.elements.length - 1] as DeclarationCoverageNode, templateData, node.filterData);
+		consoleObservableLogger.debug(`>>> Entering renderCompressedElements(node=${node},_index=${_index},container=${container})`);
+		consoleObservableLogger.debug(`<<< Exiting renderCompressedElements(node=${node},_index=${_index},container=${container})`);
 	}
 
 	public disposeTemplate(templateData: DeclarationTemplateData) {
 		templateData.templateDisposables.dispose();
+		consoleObservableLogger.debug('>>> Entering disposeTemplate()');
+		consoleObservableLogger.debug('<<< Exiting disposeTemplate()');
 	}
 
 	/** @inheritdoc */
 	private doRender(element: DeclarationCoverageNode, templateData: DeclarationTemplateData, _filterData: FuzzyScore | undefined) {
+		consoleObservableLogger.debug(`>>> Entering doRender(element=${element},templateData=${templateData},_filterData=${_filterData})`);
 		const covered = !!element.hits;
 		const icon = covered ? testingWasCovered : testingStatesToIcons.get(TestResultState.Unset);
+		consoleObservableLogger.debug(`doRender(element=${element},templateData=${templateData},_filterData=${_filterData}): icon → ${icon}`);
 		templateData.container.classList.toggle('not-covered', !covered);
 		templateData.icon.className = `computed-state ${ThemeIcon.asClassName(icon!)}`;
 		templateData.label.innerText = element.label;
 		templateData.bars.setCoverageInfo(element.attributableCoverage());
+		consoleObservableLogger.debug(`<<< Exiting doRender(element=${element},templateData=${templateData},_filterData=${_filterData})`);
 	}
 }
 
@@ -698,6 +778,7 @@ class BasicRenderer implements ICompressibleTreeRenderer<CoverageTreeElement, Fu
 
 class TestCoverageIdentityProvider implements IIdentityProvider<CoverageTreeElement> {
 	public getId(element: CoverageTreeElement) {
+		consoleObservableLogger.debug(`>>> Entering getId(element=${element})`);
 		return isFileCoverage(element)
 			? element.value!.uri.toString()
 			: element.id;
@@ -729,17 +810,27 @@ registerAction2(class TestCoverageChangePerTestFilterAction extends Action2 {
 
 	override run(accessor: ServicesAccessor): void {
 		const coverageService = accessor.get(ITestCoverageService);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): coverageService → ${coverageService}`);
 		const quickInputService = accessor.get(IQuickInputService);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): quickInputService → ${quickInputService}`);
 		const coverage = coverageService.selected.get();
+		consoleObservableLogger.debug(`run(accessor=${accessor}): coverage → ${coverage}`);
 		if (!coverage) {
+			consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor})`);
+			consoleObservableLogger.debug(`<<< Exiting run(accessor=${accessor})`);
 			return;
 		}
 
 		const tests = [...coverage.allPerTestIDs()].map(TestId.fromString);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): tests → ${tests}`);
 		const commonPrefix = TestId.getLengthOfCommonPrefix(tests.length, i => tests[i]);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): commonPrefix → ${commonPrefix}`);
 		const result = coverage.result;
+		consoleObservableLogger.debug(`run(accessor=${accessor}): result → ${result}`);
 		const previousSelection = coverageService.filterToTest.get();
+		consoleObservableLogger.debug(`run(accessor=${accessor}): previousSelection → ${previousSelection}`);
 		const previousSelectionStr = previousSelection?.toString();
+		consoleObservableLogger.debug(`run(accessor=${accessor}): previousSelectionStr → ${previousSelectionStr}`);
 
 		type TItem = { label: string; description?: string; testId?: TestId };
 
@@ -778,10 +869,13 @@ registerAction2(class TestCoverageChangeSortingAction extends ViewAction<TestCov
 	}
 
 	override runInView(accessor: ServicesAccessor, view: TestCoverageView) {
+		consoleObservableLogger.debug(`>>> Entering runInView(accessor=${accessor},view=${view})`);
 		type Item = IQuickPickItem & { value: CoverageSortOrder };
 
 		const disposables = new DisposableStore();
+		consoleObservableLogger.debug(`runInView(accessor=${accessor},view=${view}): disposables → ${disposables}`);
 		const quickInput = disposables.add(accessor.get(IQuickInputService).createQuickPick<Item>());
+		consoleObservableLogger.debug(`runInView(accessor=${accessor},view=${view}): quickInput → ${quickInput}`);
 		const items: Item[] = [
 			{ label: localize('testing.coverageSortByLocation', 'Sort by Location'), value: CoverageSortOrder.Location, description: localize('testing.coverageSortByLocationDescription', 'Files are sorted alphabetically, declarations are sorted by position') },
 			{ label: localize('testing.coverageSortByCoverage', 'Sort by Coverage'), value: CoverageSortOrder.Coverage, description: localize('testing.coverageSortByCoverageDescription', 'Files and declarations are sorted by total coverage') },
@@ -790,6 +884,7 @@ registerAction2(class TestCoverageChangeSortingAction extends ViewAction<TestCov
 
 		quickInput.placeholder = localize('testing.coverageSortPlaceholder', 'Sort the Test Coverage view...');
 		quickInput.items = items;
+		consoleObservableLogger.debug(`runInView(accessor=${accessor},view=${view}): quickInput.items → ${quickInput.items}`);
 		quickInput.show();
 		disposables.add(quickInput.onDidHide(() => disposables.dispose()));
 		disposables.add(quickInput.onDidAccept(() => {
@@ -797,6 +892,7 @@ registerAction2(class TestCoverageChangeSortingAction extends ViewAction<TestCov
 			if (picked !== undefined) {
 				view.sortOrder.set(picked, undefined);
 				quickInput.dispose();
+				consoleObservableLogger.debug(`<<< Exiting runInView(accessor=${accessor},view=${view})`);
 			}
 		}));
 	}
@@ -819,6 +915,8 @@ registerAction2(class TestCoverageCollapseAllAction extends ViewAction<TestCover
 	}
 
 	override runInView(_accessor: ServicesAccessor, view: TestCoverageView) {
+		consoleObservableLogger.debug(`>>> Entering runInView(_accessor=${_accessor},view=${view})`);
 		view.collapseAll();
+		consoleObservableLogger.debug(`<<< Exiting runInView(_accessor=${_accessor},view=${view})`);
 	}
 });

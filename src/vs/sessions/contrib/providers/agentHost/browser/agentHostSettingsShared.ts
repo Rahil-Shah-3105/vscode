@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -65,16 +66,23 @@ export abstract class AbstractSessionsAgentHostConfigFileSystemProvider<TContext
 	}
 
 	protected _resolveTarget(ctx: TContext): IAgentHostSessionsProvider | undefined {
+		consoleObservableLogger.debug(`>>> Entering _resolveTarget(ctx=${ctx})`);
+		consoleObservableLogger.debug(`<<< Exiting _resolveTarget(ctx=${ctx})`);
 		return this._lookupProvider(ctx.providerId);
 	}
 
 	protected override _missingTargetError(ctx: TContext): Error {
+		consoleObservableLogger.debug(`>>> Entering _missingTargetError(ctx=${ctx})`);
+		consoleObservableLogger.debug(`<<< Exiting _missingTargetError(ctx=${ctx})`);
 		return createFileSystemProviderError(`Unknown agent host provider: ${ctx.providerId}`, FileSystemProviderErrorCode.FileNotFound);
 	}
 
 	protected _lookupProvider(providerId: string): IAgentHostSessionsProvider | undefined {
 		const provider = this._sessionsProvidersService.getProvider(providerId);
+		consoleObservableLogger.debug(`_lookupProvider(providerId=${providerId}): provider → ${provider}`);
 		if (!provider || !isAgentHostProvider(provider)) {
+			consoleObservableLogger.debug(`>>> Entering _lookupProvider(providerId=${providerId})`);
+		consoleObservableLogger.debug(`<<< Exiting _lookupProvider(providerId=${providerId})`);
 			return undefined;
 		}
 		return provider;
@@ -97,6 +105,7 @@ export abstract class AbstractMultiProviderAgentHostConfigSchemaRegistrar<TTarge
 		@ISessionsProvidersService protected readonly _sessionsProvidersService: ISessionsProvidersService,
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(_sessionsProvidersService=${_sessionsProvidersService})`);
 
 		for (const provider of this._sessionsProvidersService.getProviders()) {
 			this._onProviderAdded(provider);
@@ -107,6 +116,7 @@ export abstract class AbstractMultiProviderAgentHostConfigSchemaRegistrar<TTarge
 			}
 			for (const provider of e.removed) {
 				this._providerSubscriptions.deleteAndDispose(provider.id);
+				consoleObservableLogger.debug(`<<< Exiting constructor(_sessionsProvidersService=${_sessionsProvidersService})`);
 			}
 		}));
 	}
@@ -131,6 +141,8 @@ export abstract class AbstractMultiProviderAgentHostConfigSchemaRegistrar<TTarge
 
 	private _onProviderAdded(provider: ISessionsProvider): void {
 		if (!isAgentHostProvider(provider)) {
+			consoleObservableLogger.debug(`>>> Entering _onProviderAdded(provider=${provider})`);
+			consoleObservableLogger.debug(`<<< Exiting _onProviderAdded(provider=${provider})`);
 			return;
 		}
 		const store = new DisposableStore();
@@ -141,6 +153,7 @@ export abstract class AbstractMultiProviderAgentHostConfigSchemaRegistrar<TTarge
 				// Only refresh if we already have a registration; otherwise the
 				// next `readFile` will pick up the latest schema on demand.
 				if (!this._isRegistered(target)) {
+					consoleObservableLogger.debug(`_onProviderAdded(provider=${provider}): store → ${store}`);
 					return;
 				}
 				this._refreshSchema(target);

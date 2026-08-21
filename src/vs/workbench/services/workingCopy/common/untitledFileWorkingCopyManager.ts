@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -162,20 +163,27 @@ export class UntitledFileWorkingCopyManager<M extends IUntitledFileWorkingCopyMo
 	resolve(options?: INewUntitledFileWorkingCopyWithAssociatedResourceOptions): Promise<IUntitledFileWorkingCopy<M>>;
 	resolve(options?: INewOrExistingUntitledFileWorkingCopyOptions): Promise<IUntitledFileWorkingCopy<M>>;
 	async resolve(options?: IInternalUntitledFileWorkingCopyOptions): Promise<IUntitledFileWorkingCopy<M>> {
+		consoleObservableLogger.debug(`>>> Entering resolve(options=${options})`);
 		const workingCopy = this.doCreateOrGet(options);
+		consoleObservableLogger.debug(`resolve(options=${options}): workingCopy → ${workingCopy}`);
 		await workingCopy.resolve();
 
+		consoleObservableLogger.debug(`<<< Exiting resolve(options=${options})`);
 		return workingCopy;
 	}
 
 	private doCreateOrGet(options: IInternalUntitledFileWorkingCopyOptions = Object.create(null)): IUntitledFileWorkingCopy<M> {
 		const massagedOptions = this.massageOptions(options);
+		consoleObservableLogger.debug(`doCreateOrGet(options=${options}): massagedOptions → ${massagedOptions}`);
 
 		// Return existing instance if asked for it
 		if (massagedOptions.untitledResource) {
+			consoleObservableLogger.debug(`>>> Entering doCreateOrGet(options=${options})`);
 			const existingWorkingCopy = this.get(massagedOptions.untitledResource);
 			if (existingWorkingCopy) {
+				consoleObservableLogger.debug(`doCreateOrGet(options=${options}): existingWorkingCopy → ${existingWorkingCopy}`);
 				return existingWorkingCopy;
+			consoleObservableLogger.debug(`<<< Exiting doCreateOrGet(options=${options})`);
 			}
 		}
 
@@ -188,6 +196,7 @@ export class UntitledFileWorkingCopyManager<M extends IUntitledFileWorkingCopyMo
 
 		// Handle associated resource
 		if (options.associatedResource) {
+			consoleObservableLogger.debug(`>>> Entering massageOptions(options=${options})`);
 			massagedOptions.untitledResource = URI.from({
 				scheme: Schemas.untitled,
 				authority: options.associatedResource.authority,
@@ -195,6 +204,7 @@ export class UntitledFileWorkingCopyManager<M extends IUntitledFileWorkingCopyMo
 				path: options.associatedResource.path,
 				query: options.associatedResource.query
 			});
+			consoleObservableLogger.debug(`<<< Exiting massageOptions(options=${options})`);
 			massagedOptions.associatedResource = options.associatedResource;
 		}
 
@@ -217,6 +227,7 @@ export class UntitledFileWorkingCopyManager<M extends IUntitledFileWorkingCopyMo
 		// Create a new untitled resource if none is provided
 		let untitledResource = options.untitledResource;
 		if (!untitledResource) {
+			consoleObservableLogger.debug(`>>> Entering doCreate(options=${options})`);
 			let counter = 1;
 			do {
 				untitledResource = URI.from({
@@ -227,6 +238,7 @@ export class UntitledFileWorkingCopyManager<M extends IUntitledFileWorkingCopyMo
 						undefined							 // keep untitled resources for text files as they are (when `typeId === ''`)
 				});
 				counter++;
+			consoleObservableLogger.debug(`<<< Exiting doCreate(options=${options})`);
 			} while (this.has(untitledResource));
 		}
 
@@ -245,6 +257,7 @@ export class UntitledFileWorkingCopyManager<M extends IUntitledFileWorkingCopyMo
 			this.logService
 		);
 
+		consoleObservableLogger.debug(`doCreate(options=${options}): workingCopy → ${workingCopy}`);
 		// Register
 		this.registerWorkingCopy(workingCopy);
 
@@ -255,6 +268,7 @@ export class UntitledFileWorkingCopyManager<M extends IUntitledFileWorkingCopyMo
 
 		// Install working copy listeners
 		const workingCopyListeners = new DisposableStore();
+		consoleObservableLogger.debug(`registerWorkingCopy(workingCopy=${workingCopy}): workingCopyListeners → ${workingCopyListeners}`);
 		workingCopyListeners.add(workingCopy.onDidChangeDirty(() => this._onDidChangeDirty.fire(workingCopy)));
 		workingCopyListeners.add(workingCopy.onWillDispose(() => this._onWillDispose.fire(workingCopy)));
 
@@ -267,17 +281,22 @@ export class UntitledFileWorkingCopyManager<M extends IUntitledFileWorkingCopyMo
 		// If the working copy is dirty right from the beginning,
 		// make sure to emit this as an event
 		if (workingCopy.isDirty()) {
+			consoleObservableLogger.debug(`>>> Entering registerWorkingCopy(workingCopy=${workingCopy})`);
 			this._onDidChangeDirty.fire(workingCopy);
+			consoleObservableLogger.debug(`<<< Exiting registerWorkingCopy(workingCopy=${workingCopy})`);
 		}
 	}
 
 	protected override remove(resource: URI): boolean {
 		const removed = super.remove(resource);
+		consoleObservableLogger.debug(`remove(resource=${resource}): removed → ${removed}`);
 
 		// Dispose any existing working copy listeners
 		const workingCopyListener = this.mapResourceToWorkingCopyListeners.get(resource);
 		if (workingCopyListener) {
+			consoleObservableLogger.debug(`>>> Entering remove(resource=${resource})`);
 			dispose(workingCopyListener);
+			consoleObservableLogger.debug(`<<< Exiting remove(resource=${resource})`);
 			this.mapResourceToWorkingCopyListeners.delete(resource);
 		}
 
@@ -289,16 +308,20 @@ export class UntitledFileWorkingCopyManager<M extends IUntitledFileWorkingCopyMo
 	//#region Lifecycle
 
 	override dispose(): void {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		super.dispose();
 
 		// Dispose the working copy change listeners
 		dispose(this.mapResourceToWorkingCopyListeners.values());
 		this.mapResourceToWorkingCopyListeners.clear();
+		consoleObservableLogger.debug('<<< Exiting dispose()');
 	}
 
 	//#endregion
 
 	notifyDidSave(source: URI, target: URI): void {
+		consoleObservableLogger.debug(`>>> Entering notifyDidSave(source=${source},target=${target})`);
 		this._onDidSave.fire({ source, target });
+		consoleObservableLogger.debug(`<<< Exiting notifyDidSave(source=${source},target=${target})`);
 	}
 }

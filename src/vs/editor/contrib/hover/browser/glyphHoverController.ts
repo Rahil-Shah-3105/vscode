@@ -14,6 +14,7 @@ import { IHoverWidget } from './hoverTypes.js';
 import { RunOnceScheduler } from '../../../../base/common/async.js';
 import { isMousePositionWithinElement, isTriggerModifierPressed, shouldShowHover } from './hoverUtils.js';
 import './hover.css';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { GlyphHoverWidget } from './glyphHoverWidget.js';
 
 // sticky hover widget which doesn't disappear on focus out and such
@@ -68,18 +69,23 @@ export class GlyphHoverController extends Disposable implements IEditorContribut
 	}
 
 	static get(editor: ICodeEditor): GlyphHoverController | null {
+		consoleObservableLogger.debug(`>>> Entering get(editor=${editor})`);
+		consoleObservableLogger.debug(`<<< Exiting get(editor=${editor})`);
 		return editor.getContribution<GlyphHoverController>(GlyphHoverController.ID);
 	}
 
 	private _hookListeners(): void {
 
 		const hoverOpts = this._editor.getOption(EditorOption.hover);
+		consoleObservableLogger.debug(`_hookListeners(): hoverOpts → ${hoverOpts}`);
 		this._hoverSettings = {
 			enabled: hoverOpts.enabled,
 			sticky: hoverOpts.sticky,
 			hidingDelay: hoverOpts.hidingDelay
 		};
 
+		consoleObservableLogger.debug(`_hookListeners(): this._hoverSettings → ${this._hoverSettings}`);
+		consoleObservableLogger.debug('>>> Entering _hookListeners()');
 		if (hoverOpts.enabled !== 'off') {
 			this._listenersStore.add(this._editor.onMouseDown((e: IEditorMouseEvent) => this._onEditorMouseDown(e)));
 			this._listenersStore.add(this._editor.onMouseUp(() => this._onEditorMouseUp()));
@@ -97,20 +103,26 @@ export class GlyphHoverController extends Disposable implements IEditorContribut
 		}));
 		this._listenersStore.add(this._editor.onDidChangeModelContent(() => this._cancelScheduler()));
 		this._listenersStore.add(this._editor.onDidScrollChange((e: IScrollEvent) => this._onEditorScrollChanged(e)));
+		consoleObservableLogger.debug('<<< Exiting _hookListeners()');
 	}
 
 	private _unhookListeners(): void {
+		consoleObservableLogger.debug('>>> Entering _unhookListeners()');
 		this._listenersStore.clear();
+		consoleObservableLogger.debug('<<< Exiting _unhookListeners()');
 	}
 
 	private _cancelScheduler() {
+		consoleObservableLogger.debug('>>> Entering _cancelScheduler()');
 		this._mouseMoveEvent = undefined;
 		this._reactToEditorMouseMoveRunner.cancel();
 	}
 
 	private _onEditorScrollChanged(e: IScrollEvent): void {
 		if (e.scrollTopChanged || e.scrollLeftChanged) {
+			consoleObservableLogger.debug(`>>> Entering _onEditorScrollChanged(e=${e})`);
 			this.hideGlyphHover();
+			consoleObservableLogger.debug(`<<< Exiting _onEditorScrollChanged(e=${e})`);
 		}
 	}
 
@@ -118,6 +130,7 @@ export class GlyphHoverController extends Disposable implements IEditorContribut
 		this._hoverState.mouseDown = true;
 		const shouldNotHideCurrentHoverWidget = this._isMouseOnGlyphHoverWidget(mouseEvent);
 		if (shouldNotHideCurrentHoverWidget) {
+			consoleObservableLogger.debug(`>>> Entering _onEditorMouseDown(mouseEvent=${mouseEvent})`);
 			return;
 		}
 		this.hideGlyphHover();
@@ -125,18 +138,24 @@ export class GlyphHoverController extends Disposable implements IEditorContribut
 
 	private _isMouseOnGlyphHoverWidget(mouseEvent: IPartialEditorMouseEvent): boolean {
 		const glyphHoverWidgetNode = this._glyphWidget?.getDomNode();
+		consoleObservableLogger.debug(`_isMouseOnGlyphHoverWidget(mouseEvent=${mouseEvent}): glyphHoverWidgetNode → ${glyphHoverWidgetNode}`);
 		if (glyphHoverWidgetNode) {
+			consoleObservableLogger.debug(`>>> Entering _isMouseOnGlyphHoverWidget(mouseEvent=${mouseEvent})`);
+		consoleObservableLogger.debug(`<<< Exiting _isMouseOnGlyphHoverWidget(mouseEvent=${mouseEvent})`);
 			return isMousePositionWithinElement(glyphHoverWidgetNode, mouseEvent.event.posx, mouseEvent.event.posy);
 		}
 		return false;
 	}
 
 	private _onEditorMouseUp(): void {
+		consoleObservableLogger.debug('>>> Entering _onEditorMouseUp()');
 		this._hoverState.mouseDown = false;
+		consoleObservableLogger.debug('<<< Exiting _onEditorMouseUp()');
 	}
 
 	private _onEditorMouseLeave(mouseEvent: IPartialEditorMouseEvent): void {
 		if (this.shouldKeepOpenOnEditorMouseMoveOrLeave) {
+			consoleObservableLogger.debug(`>>> Entering _onEditorMouseLeave(mouseEvent=${mouseEvent})`);
 			return;
 		}
 
@@ -149,31 +168,39 @@ export class GlyphHoverController extends Disposable implements IEditorContribut
 			return;
 		}
 		this.hideGlyphHover();
+		consoleObservableLogger.debug(`_onEditorMouseLeave(mouseEvent=${mouseEvent}): shouldNotHideCurrentHoverWidget → ${shouldNotHideCurrentHoverWidget}`);
 	}
 
 	private _shouldNotRecomputeCurrentHoverWidget(mouseEvent: IEditorMouseEvent): boolean {
+		consoleObservableLogger.debug(`>>> Entering _shouldNotRecomputeCurrentHoverWidget(mouseEvent=${mouseEvent})`);
 		const isHoverSticky = this._hoverSettings.sticky;
 		const isMouseOnGlyphHoverWidget = this._isMouseOnGlyphHoverWidget(mouseEvent);
+		consoleObservableLogger.debug(`_shouldNotRecomputeCurrentHoverWidget(mouseEvent=${mouseEvent}): isMouseOnGlyphHoverWidget → ${isMouseOnGlyphHoverWidget}`);
+		consoleObservableLogger.debug(`<<< Exiting _shouldNotRecomputeCurrentHoverWidget(mouseEvent=${mouseEvent})`);
 		return isHoverSticky && isMouseOnGlyphHoverWidget;
 	}
 
 	private _onEditorMouseMove(mouseEvent: IEditorMouseEvent): void {
 		if (this.shouldKeepOpenOnEditorMouseMoveOrLeave) {
+			consoleObservableLogger.debug(`>>> Entering _onEditorMouseMove(mouseEvent=${mouseEvent})`);
 			return;
 		}
 
 		this._mouseMoveEvent = mouseEvent;
 		const shouldNotRecomputeCurrentHoverWidget = this._shouldNotRecomputeCurrentHoverWidget(mouseEvent);
+		consoleObservableLogger.debug(`_onEditorMouseMove(mouseEvent=${mouseEvent}): this._mouseMoveEvent → ${this._mouseMoveEvent}`);
 		if (shouldNotRecomputeCurrentHoverWidget) {
 			this._reactToEditorMouseMoveRunner.cancel();
 			return;
 		}
 		this._reactToEditorMouseMove(mouseEvent);
+		consoleObservableLogger.debug(`_onEditorMouseMove(mouseEvent=${mouseEvent}): shouldNotRecomputeCurrentHoverWidget → ${shouldNotRecomputeCurrentHoverWidget}`);
 	}
 
 	private _reactToEditorMouseMove(mouseEvent: IEditorMouseEvent | undefined): void {
 
 		if (!mouseEvent) {
+			consoleObservableLogger.debug(`>>> Entering _reactToEditorMouseMove(mouseEvent=${mouseEvent})`);
 			return;
 		}
 		if (!shouldShowHover(
@@ -195,15 +222,20 @@ export class GlyphHoverController extends Disposable implements IEditorContribut
 			return;
 		}
 		this.hideGlyphHover();
+		consoleObservableLogger.debug(`_reactToEditorMouseMove(mouseEvent=${mouseEvent}): glyphWidgetShowsOrWillShow → ${glyphWidgetShowsOrWillShow}`);
 	}
 
 	private _tryShowHoverWidget(mouseEvent: IEditorMouseEvent): boolean {
+		consoleObservableLogger.debug(`>>> Entering _tryShowHoverWidget(mouseEvent=${mouseEvent})`);
 		const glyphWidget: IHoverWidget = this._getOrCreateGlyphWidget();
+		consoleObservableLogger.debug(`<<< Exiting _tryShowHoverWidget(mouseEvent=${mouseEvent})`);
 		return glyphWidget.showsOrWillShow(mouseEvent);
 	}
 
 	private _onKeyDown(e: IKeyboardEvent): void {
 		if (!this._editor.hasModel()) {
+			consoleObservableLogger.debug(`>>> Entering _onKeyDown(e=${e})`);
+			consoleObservableLogger.debug(`<<< Exiting _onKeyDown(e=${e})`);
 			return;
 		}
 
@@ -223,6 +255,8 @@ export class GlyphHoverController extends Disposable implements IEditorContribut
 
 	public hideGlyphHover(): void {
 		if (_sticky) {
+			consoleObservableLogger.debug('>>> Entering hideGlyphHover()');
+			consoleObservableLogger.debug('<<< Exiting hideGlyphHover()');
 			return;
 		}
 		this._glyphWidget?.hide();
@@ -230,15 +264,19 @@ export class GlyphHoverController extends Disposable implements IEditorContribut
 
 	private _getOrCreateGlyphWidget(): GlyphHoverWidget {
 		if (!this._glyphWidget) {
+			consoleObservableLogger.debug('>>> Entering _getOrCreateGlyphWidget()');
+			consoleObservableLogger.debug('<<< Exiting _getOrCreateGlyphWidget()');
 			this._glyphWidget = this._instantiationService.createInstance(GlyphHoverWidget, this._editor);
 		}
 		return this._glyphWidget;
 	}
 
 	public override dispose(): void {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		super.dispose();
 		this._unhookListeners();
 		this._listenersStore.dispose();
 		this._glyphWidget?.dispose();
+		consoleObservableLogger.debug('<<< Exiting dispose()');
 	}
 }

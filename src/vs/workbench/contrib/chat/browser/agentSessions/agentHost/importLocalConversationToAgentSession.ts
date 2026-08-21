@@ -11,11 +11,14 @@ import { localize } from '../../../../../../nls.js';
 import { MessageKind, ResponsePartKind, ToolCallConfirmationReason, ToolCallStatus, ToolResultContentType, TurnState, type ErrorInfo, type ResponsePart, type ToolCallCompletedState, type ToolResultContent, type Turn } from '../../../../../../platform/agentHost/common/state/sessionState.js';
 import { IChatToolInvocation, type IChatContentInlineReference, type IChatToolInvocationSerialized } from '../../../common/chatService/chatService.js';
 import type { IChatModel, IChatRequestModel } from '../../../common/model/chatModel.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { isToolResultInputOutputDetails } from '../../../common/tools/languageModelToolsService.js';
 
 /** Renders a chat message (plain string or markdown) as plain text. */
 function stringifyChatMessage(message: string | IMarkdownString | undefined): string {
 	if (message === undefined) {
+		consoleObservableLogger.debug(`>>> Entering stringifyChatMessage(message=${message})`);
+	consoleObservableLogger.debug(`<<< Exiting stringifyChatMessage(message=${message})`);
 		return '';
 	}
 	return typeof message === 'string' ? message : message.value;
@@ -24,6 +27,9 @@ function stringifyChatMessage(message: string | IMarkdownString | undefined): st
 /** Serializes a tool's raw input to a JSON string, tolerating non-serializable values. */
 function stringifyToolInput(rawInput: unknown): string {
 	if (typeof rawInput === 'string') {
+		consoleObservableLogger.debug(`>>> Entering stringifyToolInput(rawInput=${rawInput})`);
+		consoleObservableLogger.error(`Exception in stringifyToolInput(rawInput=${rawInput}): (no error binding)`);
+		consoleObservableLogger.debug(`<<< Exiting stringifyToolInput(rawInput=${rawInput})`);
 		return rawInput;
 	}
 	try {
@@ -48,7 +54,9 @@ function inlineReferenceToMarkdown(reference: IChatContentInlineReference['inlin
 	let uri: URI | undefined;
 	let label = name;
 	let isSymbol = false;
+	consoleObservableLogger.debug(`inlineReferenceToMarkdown(reference=${reference},name=${name}): isSymbol → ${isSymbol}`);
 	if (URI.isUri(reference)) {
+		consoleObservableLogger.debug(`>>> Entering inlineReferenceToMarkdown(reference=${reference},name=${name})`);
 		uri = reference;
 	} else {
 		// `Location` carries the URI directly; `IWorkspaceSymbol` nests it under
@@ -88,13 +96,19 @@ function inlineReferenceToMarkdown(reference: IChatContentInlineReference['inlin
  */
 function toolCallResponsePart(part: IChatToolInvocation | IChatToolInvocationSerialized): ResponsePart {
 	const invocationMessage = stringifyChatMessage(part.invocationMessage);
+	consoleObservableLogger.debug(`toolCallResponsePart(part=${part}): invocationMessage → ${invocationMessage}`);
 	const resultDetails = IChatToolInvocation.resultDetails(part);
+	consoleObservableLogger.debug(`toolCallResponsePart(part=${part}): resultDetails → ${resultDetails}`);
 	const subagentData = part.toolSpecificData?.kind === 'subagent' ? part.toolSpecificData : undefined;
+	consoleObservableLogger.debug(`toolCallResponsePart(part=${part}): subagentData → ${subagentData}`);
 
 	let outputText = '';
+	consoleObservableLogger.debug(`toolCallResponsePart(part=${part}): outputText → ${outputText}`);
 	let isError = false;
+	consoleObservableLogger.debug(`toolCallResponsePart(part=${part}): isError → ${isError}`);
 	let resultInput: string | undefined;
 	if (resultDetails && isToolResultInputOutputDetails(resultDetails)) {
+		consoleObservableLogger.debug(`>>> Entering toolCallResponsePart(part=${part})`);
 		if (Array.isArray(resultDetails.output)) {
 			for (const item of resultDetails.output) {
 				if (item.type === 'embed' && item.isText) {
@@ -103,6 +117,7 @@ function toolCallResponsePart(part: IChatToolInvocation | IChatToolInvocationSer
 			}
 		}
 		isError = !!resultDetails.isError;
+		consoleObservableLogger.debug(`<<< Exiting toolCallResponsePart(part=${part})`);
 		resultInput = resultDetails.input;
 	}
 	// Fall back to the sub-agent summary when the generic result details are empty.
@@ -114,6 +129,8 @@ function toolCallResponsePart(part: IChatToolInvocation | IChatToolInvocationSer
 		? stringifyToolInput(part.toolSpecificData.rawInput)
 		: (resultInput ?? subagentData?.prompt ?? '');
 	const toolCallId = part.toolCallId || generateUuid();
+	consoleObservableLogger.debug(`toolCallResponsePart(part=${part}): toolInput → ${toolInput}`);
+	consoleObservableLogger.debug(`toolCallResponsePart(part=${part}): toolCallId → ${toolCallId}`);
 	const content: ToolResultContent[] = [];
 	if (outputText) {
 		content.push({ type: ToolResultContentType.Text, text: outputText });
@@ -162,6 +179,7 @@ function responsePartsFromRequest(request: IChatRequestModel): ResponsePart[] {
 	const responseParts: ResponsePart[] = [];
 	const response = request.response;
 	if (response) {
+		consoleObservableLogger.debug(`>>> Entering responsePartsFromRequest(request=${request})`);
 		for (const part of response.entireResponse.value) {
 			if (part.kind === 'markdownContent') {
 				const content = part.content.value;
@@ -177,6 +195,7 @@ function responsePartsFromRequest(request: IChatRequestModel): ResponsePart[] {
 				// A file/symbol chip interleaved with the response text; render it
 				// as a markdown link so it survives instead of leaving a gap.
 				const content = inlineReferenceToMarkdown(part.inlineReference, part.name);
+				consoleObservableLogger.debug(`responsePartsFromRequest(request=${request}): content → ${content}`);
 				if (content) {
 					responseParts.push({ kind: ResponsePartKind.Markdown, id: generateUuid(), content });
 				}
@@ -197,7 +216,10 @@ function responsePartsFromRequest(request: IChatRequestModel): ResponsePart[] {
  */
 function turnOutcomeFromRequest(request: IChatRequestModel): { state: TurnState; error?: ErrorInfo } {
 	const response = request.response;
+	consoleObservableLogger.debug(`turnOutcomeFromRequest(request=${request}): response → ${response}`);
 	if (!response) {
+		consoleObservableLogger.debug(`>>> Entering turnOutcomeFromRequest(request=${request})`);
+		consoleObservableLogger.debug(`<<< Exiting turnOutcomeFromRequest(request=${request})`);
 		return { state: TurnState.Complete };
 	}
 	if (response.isCanceled) {
@@ -227,8 +249,10 @@ function turnOutcomeFromRequest(request: IChatRequestModel): { state: TurnState;
 export function importedTurnsFromChatModel(model: IChatModel): Turn[] {
 	const turns: Turn[] = [];
 	for (const request of model.getRequests()) {
+		consoleObservableLogger.debug(`>>> Entering importedTurnsFromChatModel(model=${model})`);
 		const responseParts = responsePartsFromRequest(request);
 		const outcome = turnOutcomeFromRequest(request);
+		consoleObservableLogger.debug(`importedTurnsFromChatModel(model=${model}): responseParts → ${responseParts}`);
 		if (request.isSystemInitiated) {
 			// Not a genuine user message; append its output to the previous
 			// turn so the agent's continued work is preserved without surfacing
@@ -239,6 +263,8 @@ export function importedTurnsFromChatModel(model: IChatModel): Turn[] {
 			if (previous) {
 				previous.responseParts.push(...responseParts);
 				previous.state = outcome.state;
+				consoleObservableLogger.debug(`importedTurnsFromChatModel(model=${model}): previous.state → ${previous.state}`);
+				consoleObservableLogger.debug(`importedTurnsFromChatModel(model=${model}): previous.error → ${previous.error}`);
 				previous.error = outcome.error;
 			}
 			continue;

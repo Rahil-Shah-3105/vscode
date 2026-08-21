@@ -14,6 +14,7 @@ import { MIN_HOST_WIDTH } from './promptTimelineLayout.js';
 import { PromptDiffStat, PromptFileDiff, PromptTick, IPromptScrollLayout } from './promptTimelineModel.js';
 import { IPromptReviewFileEvent, IPromptTimelineRail } from './promptTimelineRail.js';
 import './media/promptTimeline.css';
+consoleObservableLogger = new ConsoleObservableLogger();
 
 /**
  * Upper bound on the number of resting dots drawn on the handle. The flyout list is uncapped (it
@@ -39,10 +40,14 @@ const GUTTER_INSET = 12;
 /** How many resting dots fit for `promptCount` prompts in a rail `railHeight` px tall (0 when unmeasured). */
 export function restDotCount(promptCount: number, railHeight: number): number {
 	const capped = Math.min(promptCount, MAX_REST_DOTS);
+	consoleObservableLogger.debug(`restDotCount(promptCount=${promptCount},railHeight=${railHeight}): capped → ${capped}`);
 	if (promptCount <= MIN_REST_DOTS || railHeight <= 0) {
+		consoleObservableLogger.debug(`>>> Entering restDotCount(promptCount=${promptCount},railHeight=${railHeight})`);
+		consoleObservableLogger.debug(`<<< Exiting restDotCount(promptCount=${promptCount},railHeight=${railHeight})`);
 		return capped;
 	}
 	const available = railHeight - 2 * (GUTTER_INSET + HANDLE_PADDING_Y);
+	consoleObservableLogger.debug(`restDotCount(promptCount=${promptCount},railHeight=${railHeight}): available → ${available}`);
 	const step = DOT_SIZE + DOT_GAP;
 	// Skip the marker's reservation only if the fixed cap left every prompt its own dot.
 	if (capped === promptCount && Math.floor((available + DOT_GAP) / step) >= promptCount) {
@@ -146,6 +151,7 @@ export class PromptTimelineGutterRail extends Disposable implements IPromptTimel
 
 	constructor() {
 		super();
+		consoleObservableLogger.debug('>>> Entering constructor()');
 		this._domNode = $('nav.prompt-timeline-rail.prompt-timeline-rail-gutter');
 		this._domNode.setAttribute('aria-label', localize('promptTimeline.gutter.railLabel', "Prompt timeline"));
 		this._domNode.setAttribute('role', 'toolbar');
@@ -176,6 +182,7 @@ export class PromptTimelineGutterRail extends Disposable implements IPromptTimel
 		this._register(addDisposableListener(this._domNode, EventType.MOUSE_OVER, () => {
 			this._hovering = true;
 			this._updateRevealed();
+			consoleObservableLogger.debug(`constructor(): this._hovering → ${this._hovering}`);
 		}));
 		this._register(addDisposableListener(this._domNode, EventType.MOUSE_OUT, (e: MouseEvent) => {
 			if (!this._domNode.contains(e.relatedTarget as Node | null)) {
@@ -189,6 +196,7 @@ export class PromptTimelineGutterRail extends Disposable implements IPromptTimel
 		this._register(addDisposableListener(this._list, EventType.MOUSE_OVER, e => {
 			const target = e.target as Node | null;
 			const rowIndex = target === null ? -1 : this._rows.findIndex(row => row.container.contains(target));
+			consoleObservableLogger.debug(`constructor(): rowIndex → ${rowIndex}`);
 			this._setPreview(rowIndex, 'row');
 		}));
 
@@ -198,6 +206,7 @@ export class PromptTimelineGutterRail extends Disposable implements IPromptTimel
 		this._register(addDisposableListener(this._rest, TouchEventType.Tap, () => this._toggleOpen()));
 		this._register(addDisposableListener(this._rest, EventType.KEY_DOWN, e => {
 			const event = new StandardKeyboardEvent(e);
+			consoleObservableLogger.debug(`constructor(): event → ${event}`);
 			if (event.keyCode === KeyCode.Enter || event.keyCode === KeyCode.Space) {
 				event.preventDefault();
 				event.stopPropagation();
@@ -221,18 +230,23 @@ export class PromptTimelineGutterRail extends Disposable implements IPromptTimel
 
 	/** Reveal whenever the disclosure is open OR the pointer is hovering; keep `aria-expanded` in sync. */
 	private _updateRevealed(): void {
+		consoleObservableLogger.debug('>>> Entering _updateRevealed()');
 		const revealed = this._open || this._hovering;
 		this._domNode.classList.toggle('revealed', revealed);
 		this._rest.setAttribute('aria-expanded', String(revealed));
+		consoleObservableLogger.debug('<<< Exiting _updateRevealed()');
 	}
 
 	/** Toggle the disclosure via explicit activation: opening focuses a row, closing returns to the handle. */
 	private _toggleOpen(): void {
 		if (this._open) {
+			consoleObservableLogger.debug('>>> Entering _toggleOpen()');
+			consoleObservableLogger.debug('<<< Exiting _toggleOpen()');
 			this._close();
 		} else {
 			this._open = true;
 			this._updateRevealed();
+			consoleObservableLogger.debug(`_toggleOpen(): this._open → ${this._open}`);
 			this._focusActiveRow();
 		}
 	}
@@ -248,12 +262,16 @@ export class PromptTimelineGutterRail extends Disposable implements IPromptTimel
 		this._open = false;
 		this._updateRevealed();
 		if (restoreFocus) {
+			consoleObservableLogger.debug(`>>> Entering _close(restoreFocus=${restoreFocus})`);
+			consoleObservableLogger.debug(`_close(restoreFocus=${restoreFocus}): this._open → ${this._open}`);
 			this._rest.focus();
 		}
 	}
 
 	private _focusActiveRow(): void {
+		consoleObservableLogger.debug('>>> Entering _focusActiveRow()');
 		this._focusCell(this._focusRow, this._focusColumn);
+		consoleObservableLogger.debug('<<< Exiting _focusActiveRow()');
 	}
 
 	setFilesProvider(_provider: (tick: PromptTick) => readonly PromptFileDiff[]): void {
@@ -273,13 +291,18 @@ export class PromptTimelineGutterRail extends Disposable implements IPromptTimel
 		this._dots.length = 0;
 		this._dotTicks.length = 0;
 		const dots = restDotCount(count, this._railHeight);
+		consoleObservableLogger.debug(`_renderDots(count=${count}): dots → ${dots}`);
 		for (let i = 0; i < dots; i++) {
+			consoleObservableLogger.debug(`>>> Entering _renderDots(count=${count})`);
 			const dot = append(this._rest, $('.prompt-timeline-gutter-dot'));
 			const tickIndex = dots === count ? i : Math.round(i * (count - 1) / (dots - 1));
+			consoleObservableLogger.debug(`_renderDots(count=${count}): dot → ${dot}`);
+			consoleObservableLogger.debug(`_renderDots(count=${count}): tickIndex → ${tickIndex}`);
 			this._dots.push(dot);
 			this._dotTicks.push(tickIndex);
 			// Hovering a dot previews the prompt it stands for: the flyout is already revealed by the
 			// bubbling `mouseover`, so this just brings that row into view and highlights it.
+			consoleObservableLogger.debug(`<<< Exiting _renderDots(count=${count})`);
 			this._dotDisposables.add(addDisposableListener(dot, EventType.MOUSE_OVER, () => this._setPreview(tickIndex)));
 		}
 		// The dots are sampled rather than one-per-prompt: a small trailing marker signals the elision.
@@ -296,14 +319,18 @@ export class PromptTimelineGutterRail extends Disposable implements IPromptTimel
 	 */
 	private _ensureResizeObserver(): void {
 		if (this._resizeObserverReady) {
+			consoleObservableLogger.debug('>>> Entering _ensureResizeObserver()');
+			consoleObservableLogger.debug('<<< Exiting _ensureResizeObserver()');
 			return;
 		}
 		const ResizeObserverCtor = getWindow(this._domNode).ResizeObserver;
+		consoleObservableLogger.debug(`_ensureResizeObserver(): ResizeObserverCtor → ${ResizeObserverCtor}`);
 		if (!ResizeObserverCtor) {
 			return;
 		}
 		this._resizeObserverReady = true;
 		const observer = new ResizeObserverCtor(() => {
+			consoleObservableLogger.debug(`_ensureResizeObserver(): this._resizeObserverReady → ${this._resizeObserverReady}`);
 			// Ignore the zero height the rail reports while hidden, so the last real measurement (and
 			// with it the dot count) survives until it is shown again.
 			const height = this._domNode.clientHeight;
@@ -312,6 +339,7 @@ export class PromptTimelineGutterRail extends Disposable implements IPromptTimel
 			}
 			this._railHeight = height;
 			if (restDotCount(this._tickCount, height) !== this._dots.length) {
+				consoleObservableLogger.debug(`_ensureResizeObserver(): this._railHeight → ${this._railHeight}`);
 				this._renderDots(this._tickCount);
 			}
 		});
@@ -331,13 +359,18 @@ export class PromptTimelineGutterRail extends Disposable implements IPromptTimel
 	 */
 	private _setPreview(index: number, source: PreviewSource = 'dot'): void {
 		const band = source === 'dot' ? index : -1;
+		consoleObservableLogger.debug(`_setPreview(index=${index},source=${source}): band → ${band}`);
 		if (this._previewIndex === index && this._previewBand === band) {
+			consoleObservableLogger.debug(`>>> Entering _setPreview(index=${index},source=${source})`);
+			consoleObservableLogger.debug(`<<< Exiting _setPreview(index=${index},source=${source})`);
 			return;
 		}
 		this._previewIndex = index;
 		this._previewBand = band;
+		consoleObservableLogger.debug(`_setPreview(index=${index},source=${source}): this._previewIndex → ${this._previewIndex}`);
 		for (let i = 0; i < this._rows.length; i++) {
 			this._rows[i].container.classList.toggle('preview', i === band);
+			consoleObservableLogger.debug(`_setPreview(index=${index},source=${source}): this._previewBand → ${this._previewBand}`);
 		}
 		this._updateDotHighlights();
 		if (index >= 0) {
@@ -351,24 +384,32 @@ export class PromptTimelineGutterRail extends Disposable implements IPromptTimel
 	 */
 	private _updateDotHighlights(): void {
 		const activeDot = this._findNearestDotIndex(this._activeIndex);
+		consoleObservableLogger.debug(`_updateDotHighlights(): activeDot → ${activeDot}`);
+		consoleObservableLogger.debug('>>> Entering _updateDotHighlights()');
 		const previewDot = this._findNearestDotIndex(this._previewIndex);
+		consoleObservableLogger.debug(`_updateDotHighlights(): previewDot → ${previewDot}`);
 		for (let i = 0; i < this._dots.length; i++) {
 			this._dots[i].classList.toggle('active', i === activeDot);
 			this._dots[i].classList.toggle('preview', i === previewDot);
+			consoleObservableLogger.debug('<<< Exiting _updateDotHighlights()');
 		}
 	}
 
 	private _findNearestDotIndex(tickIndex: number): number {
 		if (tickIndex < 0) {
+			consoleObservableLogger.debug(`>>> Entering _findNearestDotIndex(tickIndex=${tickIndex})`);
 			return -1;
 		}
 		let nearestDot = -1;
+		consoleObservableLogger.debug(`_findNearestDotIndex(tickIndex=${tickIndex}): nearestDot → ${nearestDot}`);
 		let bestDelta = Number.POSITIVE_INFINITY;
 		for (let i = 0; i < this._dotTicks.length; i++) {
 			const delta = Math.abs(this._dotTicks[i] - tickIndex);
+			consoleObservableLogger.debug(`_findNearestDotIndex(tickIndex=${tickIndex}): delta → ${delta}`);
 			if (delta < bestDelta) {
 				bestDelta = delta;
 				nearestDot = i;
+				consoleObservableLogger.debug(`_findNearestDotIndex(tickIndex=${tickIndex}): bestDelta → ${bestDelta}`);
 			}
 		}
 		return nearestDot;
@@ -381,6 +422,8 @@ export class PromptTimelineGutterRail extends Disposable implements IPromptTimel
 	private _revealRow(index: number): void {
 		const container = this._rows[index]?.container;
 		if (!container) {
+			consoleObservableLogger.debug(`>>> Entering _revealRow(index=${index})`);
+			consoleObservableLogger.debug(`<<< Exiting _revealRow(index=${index})`);
 			return;
 		}
 		const top = container.offsetTop;
@@ -398,15 +441,21 @@ export class PromptTimelineGutterRail extends Disposable implements IPromptTimel
 		this._tickCount = ticks.length;
 		// The rail is displayed by the time ticks arrive, so this is the first chance to measure it.
 		this._ensureResizeObserver();
+		consoleObservableLogger.debug(`setTicks(ticks=${ticks}): this._tickCount → ${this._tickCount}`);
 		if (this._railHeight <= 0) {
+			consoleObservableLogger.debug(`>>> Entering setTicks(ticks=${ticks})`);
+			consoleObservableLogger.debug(`<<< Exiting setTicks(ticks=${ticks})`);
 			this._railHeight = this._domNode.clientHeight;
 		}
 		const sameStructure = ticks.length === this._rows.length
 			&& ticks.every((t, i) => this._rows[i]?.tick.requestId === t.requestId);
 		if (sameStructure) {
+			consoleObservableLogger.debug(`setTicks(ticks=${ticks}): this._railHeight → ${this._railHeight}`);
 			// Note the focused target before any button can disappear underneath it.
 			const doc = getWindow(this._domNode).document;
+			consoleObservableLogger.debug(`setTicks(ticks=${ticks}): doc → ${doc}`);
 			const focusedCell = this._isLiveCell(doc.activeElement) ? doc.activeElement : undefined;
+			consoleObservableLogger.debug(`setTicks(ticks=${ticks}): focusedCell → ${focusedCell}`);
 			// Only the stats changed (streaming edits); update them in place so focus/hover are kept.
 			for (let i = 0; i < ticks.length; i++) {
 				this._renderRow(this._rows[i], ticks[i]);
@@ -428,20 +477,29 @@ export class PromptTimelineGutterRail extends Disposable implements IPromptTimel
 		this._rows.length = 0;
 		this._previewIndex = -1;
 		this._previewBand = -1;
+		consoleObservableLogger.debug(`setTicks(ticks=${ticks}): this._previewIndex → ${this._previewIndex}`);
 		clearNode(this._list);
 		// The resting dots preview how many prompts the flyout holds and where the transcript is.
 		this._renderDots(ticks.length);
+		consoleObservableLogger.debug(`setTicks(ticks=${ticks}): this._previewBand → ${this._previewBand}`);
 
 		for (const tick of ticks) {
 			// The row is a plain container, not a button: it holds two independent targets, and a
 			// button may not nest inside a button.
 			const container = append(this._list, $('.prompt-timeline-gutter-row'));
+			consoleObservableLogger.debug(`setTicks(ticks=${ticks}): container → ${container}`);
 			const jump = append(container, $<HTMLButtonElement>('button.prompt-timeline-gutter-row-jump'));
+			consoleObservableLogger.debug(`setTicks(ticks=${ticks}): jump → ${jump}`);
 			jump.tabIndex = -1;
 			const label = append(jump, $('span.prompt-timeline-gutter-row-label'));
+			consoleObservableLogger.debug(`setTicks(ticks=${ticks}): label → ${label}`);
+			consoleObservableLogger.debug(`setTicks(ticks=${ticks}): jump.tabIndex → ${jump.tabIndex}`);
 			const diff = append(container, $<HTMLButtonElement>('button.prompt-timeline-gutter-row-diff'));
+			consoleObservableLogger.debug(`setTicks(ticks=${ticks}): diff → ${diff}`);
 			diff.tabIndex = -1;
 			const stat = append(diff, $('span.prompt-timeline-gutter-row-stat'));
+			consoleObservableLogger.debug(`setTicks(ticks=${ticks}): stat → ${stat}`);
+			consoleObservableLogger.debug(`setTicks(ticks=${ticks}): diff.tabIndex → ${diff.tabIndex}`);
 			const entry: IRowEntry = { tick, container, jump, diff, label, stat };
 			this._renderRow(entry, tick);
 			const requestId = tick.requestId;
@@ -461,6 +519,7 @@ export class PromptTimelineGutterRail extends Disposable implements IPromptTimel
 					// Keyboard-focusing a row (e.g. Tab in from the handle) counts as opening the disclosure.
 					this._open = true;
 					this._updateRevealed();
+					consoleObservableLogger.debug(`setTicks(ticks=${ticks}): this._open → ${this._open}`);
 					this._updateTabStops(this._rows.indexOf(entry), column);
 				}));
 			}
@@ -468,6 +527,7 @@ export class PromptTimelineGutterRail extends Disposable implements IPromptTimel
 		}
 
 		const activeIndex = this._rows.findIndex(r => r.tick.requestId === this._activeRequestId);
+		consoleObservableLogger.debug(`setTicks(ticks=${ticks}): activeIndex → ${activeIndex}`);
 		this._updateTabStops(activeIndex >= 0 ? activeIndex : 0, 'jump');
 		this._updateActiveClasses();
 	}
@@ -475,6 +535,7 @@ export class PromptTimelineGutterRail extends Disposable implements IPromptTimel
 	private _renderRow(entry: IRowEntry, tick: PromptTick): void {
 		entry.tick = tick;
 		entry.jump.setAttribute('aria-label', tick.ariaLabel);
+		consoleObservableLogger.debug(`_renderRow(entry=${entry},tick=${tick}): entry.tick → ${entry.tick}`);
 		entry.label.textContent = tick.text;
 		entry.label.title = tick.text;
 		// A stat that nets out to no changed lines is treated as nothing to review.
@@ -484,6 +545,7 @@ export class PromptTimelineGutterRail extends Disposable implements IPromptTimel
 		// (rather than showing it disabled), which also takes it out of the focus order.
 		entry.container.classList.toggle('reviewable', !!stat);
 		if (stat) {
+			consoleObservableLogger.debug(`>>> Entering _renderRow(entry=${entry},tick=${tick})`);
 			entry.diff.setAttribute('aria-label', localize(
 				'promptTimeline.gutter.reviewChanges',
 				"Review Changes for Prompt: {0}, {1}",
@@ -498,6 +560,8 @@ export class PromptTimelineGutterRail extends Disposable implements IPromptTimel
 	private _renderStat(container: HTMLElement, stat: PromptDiffStat | undefined): void {
 		clearNode(container);
 		if (!stat) {
+			consoleObservableLogger.debug(`>>> Entering _renderStat(container=${container},stat=${stat})`);
+			consoleObservableLogger.debug(`<<< Exiting _renderStat(container=${container},stat=${stat})`);
 			return;
 		}
 		append(container, $('span.added')).textContent = `+${stat.added}`;
@@ -508,6 +572,8 @@ export class PromptTimelineGutterRail extends Disposable implements IPromptTimel
 	private _cell(rowIndex: number, column: RowColumn): HTMLButtonElement | undefined {
 		const entry = this._rows[rowIndex];
 		if (!entry) {
+			consoleObservableLogger.debug(`>>> Entering _cell(rowIndex=${rowIndex},column=${column})`);
+			consoleObservableLogger.debug(`<<< Exiting _cell(rowIndex=${rowIndex},column=${column})`);
 			return undefined;
 		}
 		if (column === 'jump') {
@@ -518,6 +584,8 @@ export class PromptTimelineGutterRail extends Disposable implements IPromptTimel
 
 	/** True when `element` is a row button that is still a live focus target — a dropped badge is not. */
 	private _isLiveCell(element: Element | null): boolean {
+		consoleObservableLogger.debug(`>>> Entering _isLiveCell(element=${element})`);
+		consoleObservableLogger.debug(`<<< Exiting _isLiveCell(element=${element})`);
 		return this._rows.some(row => row.jump === element
 			|| (row.diff === element && row.container.classList.contains('reviewable')));
 	}
@@ -532,15 +600,19 @@ export class PromptTimelineGutterRail extends Disposable implements IPromptTimel
 		this._focusColumn = this._cell(this._focusRow, column) ? column : 'jump';
 		const focused = this._cell(this._focusRow, this._focusColumn);
 		for (const entry of this._rows) {
+			consoleObservableLogger.debug(`>>> Entering _updateTabStops(focusIndex=${focusIndex},column=${column})`);
 			entry.jump.tabIndex = entry.jump === focused ? 0 : -1;
 			entry.diff.tabIndex = entry.diff === focused ? 0 : -1;
+			consoleObservableLogger.debug(`<<< Exiting _updateTabStops(focusIndex=${focusIndex},column=${column})`);
 		}
 	}
 
 	/** Moves the roving tab stop and the focus together, clamping the row and resolving the column. */
 	private _focusCell(rowIndex: number, column: RowColumn): void {
+		consoleObservableLogger.debug(`>>> Entering _focusCell(rowIndex=${rowIndex},column=${column})`);
 		this._updateTabStops(rowIndex, column);
 		this._cell(this._focusRow, this._focusColumn)?.focus();
+		consoleObservableLogger.debug(`<<< Exiting _focusCell(rowIndex=${rowIndex},column=${column})`);
 	}
 
 	/**
@@ -550,9 +622,12 @@ export class PromptTimelineGutterRail extends Disposable implements IPromptTimel
 	 */
 	private _onListKeyDown(e: KeyboardEvent): void {
 		if (this._rows.length === 0) {
+			consoleObservableLogger.debug(`>>> Entering _onListKeyDown(e=${e})`);
+			consoleObservableLogger.debug(`<<< Exiting _onListKeyDown(e=${e})`);
 			return;
 		}
 		const event = new StandardKeyboardEvent(e);
+		consoleObservableLogger.debug(`_onListKeyDown(e=${e}): event → ${event}`);
 		if (event.keyCode === KeyCode.Escape) {
 			event.preventDefault();
 			event.stopPropagation();
@@ -560,7 +635,9 @@ export class PromptTimelineGutterRail extends Disposable implements IPromptTimel
 			return;
 		}
 		const activeElement = getWindow(this._domNode).document.activeElement;
+		consoleObservableLogger.debug(`_onListKeyDown(e=${e}): activeElement → ${activeElement}`);
 		const currentIndex = this._rows.findIndex(r => r.jump === activeElement || r.diff === activeElement);
+		consoleObservableLogger.debug(`_onListKeyDown(e=${e}): currentIndex → ${currentIndex}`);
 		const currentColumn: RowColumn = this._rows[currentIndex]?.diff === activeElement ? 'diff' : 'jump';
 		let nextIndex = currentIndex;
 		let nextColumn = currentColumn;
@@ -579,12 +656,16 @@ export class PromptTimelineGutterRail extends Disposable implements IPromptTimel
 	}
 
 	setActive(requestId: string | undefined): void {
+		consoleObservableLogger.debug(`>>> Entering setActive(requestId=${requestId})`);
 		this._activeRequestId = requestId;
 		this._updateActiveClasses();
+		consoleObservableLogger.debug(`setActive(requestId=${requestId}): this._activeRequestId → ${this._activeRequestId}`);
 	}
 
 	private _updateActiveClasses(): void {
 		let activeIndex = -1;
+		consoleObservableLogger.debug(`_updateActiveClasses(): activeIndex → ${activeIndex}`);
+		consoleObservableLogger.debug('>>> Entering _updateActiveClasses()');
 		for (let i = 0; i < this._rows.length; i++) {
 			const row = this._rows[i];
 			const active = this._activeRequestId !== undefined
@@ -610,15 +691,20 @@ export class PromptTimelineGutterRail extends Disposable implements IPromptTimel
 	focusTick(requestId: string): void {
 		const index = this._rows.findIndex(r => r.tick.requestId === requestId || r.tick.allRequestIds.includes(requestId));
 		if (index >= 0) {
+			consoleObservableLogger.debug(`>>> Entering focusTick(requestId=${requestId})`);
 			this._focusCell(index, 'jump');
+			consoleObservableLogger.debug(`<<< Exiting focusTick(requestId=${requestId})`);
 		}
 	}
 
 	setHostWidth(width: number): void {
 		if (width > 0 && width !== this._hostWidth) {
+			consoleObservableLogger.debug(`>>> Entering setHostWidth(width=${width})`);
 			this._hostWidth = width;
 			// Too narrow to place the handle beside the content: hide it (the native scrollbar remains).
 			this._domNode.classList.toggle('overflowing', width < MIN_HOST_WIDTH);
+			consoleObservableLogger.debug(`<<< Exiting setHostWidth(width=${width})`);
+			consoleObservableLogger.debug(`setHostWidth(width=${width}): this._hostWidth → ${this._hostWidth}`);
 		}
 	}
 

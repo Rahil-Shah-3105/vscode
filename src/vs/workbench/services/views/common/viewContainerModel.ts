@@ -63,6 +63,7 @@ class ViewDescriptorsState extends Disposable {
 		@ILoggerService loggerService: ILoggerService,
 	) {
 		super();
+		logger.debug(`>>> Entering constructor(viewContainerStorageId=${viewContainerStorageId},viewContainerName=${viewContainerName},storageService=${storageService},loggerService=${loggerService})`);
 
 		this.logger = new Lazy(() => loggerService.createLogger(VIEWS_LOG_ID, { name: VIEWS_LOG_NAME, group: windowLogGroup }));
 
@@ -70,15 +71,21 @@ class ViewDescriptorsState extends Disposable {
 		this.workspaceViewsStateStorageId = viewContainerStorageId;
 		this._register(this.storageService.onDidChangeValue(StorageScope.PROFILE, this.globalViewsStateStorageId, this._store)(() => this.onDidStorageChange()));
 
+		logger.debug(`constructor(viewContainerStorageId=${viewContainerStorageId},viewContainerName=${viewContainerName},storageService=${storageService},loggerService=${loggerService}): this.workspaceViewsStateStorageId → ${this.workspaceViewsStateStorageId}`);
 		this.state = this.initialize();
 
+	logger.debug(`<<< Exiting constructor(viewContainerStorageId=${viewContainerStorageId},viewContainerName=${viewContainerName},storageService=${storageService},loggerService=${loggerService})`);
 	}
 
 	set(id: string, state: IViewDescriptorState): void {
+		logger.debug(`>>> Entering set(id=${id},state=${state})`);
 		this.state.set(id, state);
+		logger.debug(`<<< Exiting set(id=${id},state=${state})`);
 	}
 
 	get(id: string): IViewDescriptorState | undefined {
+		logger.debug(`>>> Entering get(id=${id})`);
+		logger.debug(`<<< Exiting get(id=${id})`);
 		return this.state.get(id);
 	}
 
@@ -89,15 +96,19 @@ class ViewDescriptorsState extends Disposable {
 
 	private updateWorkspaceState(viewDescriptors: ReadonlyArray<IViewDescriptor>): void {
 		const storedViewsStates = this.getStoredWorkspaceState();
+		logger.debug(`updateWorkspaceState(viewDescriptors=${viewDescriptors}): storedViewsStates → ${storedViewsStates}`);
 		for (const viewDescriptor of viewDescriptors) {
+			logger.debug(`>>> Entering updateWorkspaceState(viewDescriptors=${viewDescriptors})`);
 			const viewState = this.get(viewDescriptor.id);
 			if (viewState) {
+				logger.debug(`updateWorkspaceState(viewDescriptors=${viewDescriptors}): viewState → ${viewState}`);
 				storedViewsStates[viewDescriptor.id] = {
 					collapsed: !!viewState.collapsed,
 					isHidden: !viewState.visibleWorkspace,
 					size: viewState.size,
 					order: viewDescriptor.workspace && viewState ? viewState.order : undefined
 				};
+			logger.debug(`<<< Exiting updateWorkspaceState(viewDescriptors=${viewDescriptors})`);
 			}
 		}
 
@@ -111,6 +122,7 @@ class ViewDescriptorsState extends Disposable {
 	private updateGlobalState(viewDescriptors: ReadonlyArray<IViewDescriptor>): void {
 		const storedGlobalState = this.getStoredGlobalState();
 		for (const viewDescriptor of viewDescriptors) {
+			logger.debug(`>>> Entering updateGlobalState(viewDescriptors=${viewDescriptors})`);
 			const state = this.get(viewDescriptor.id);
 			storedGlobalState.set(viewDescriptor.id, {
 				id: viewDescriptor.id,
@@ -123,10 +135,14 @@ class ViewDescriptorsState extends Disposable {
 
 	private onDidStorageChange(): void {
 		if (this.globalViewsStatesValue !== this.getStoredGlobalViewsStatesValue() /* This checks if current window changed the value or not */) {
+			logger.debug('>>> Entering onDidStorageChange()');
 			this._globalViewsStatesValue = undefined;
 			const storedViewsVisibilityStates = this.getStoredGlobalState();
+			logger.debug(`onDidStorageChange(): this._globalViewsStatesValue → ${this._globalViewsStatesValue}`);
+			logger.debug(`onDidStorageChange(): storedViewsVisibilityStates → ${storedViewsVisibilityStates}`);
 			const storedWorkspaceViewsStates = this.getStoredWorkspaceState();
 			const changedStates: { id: string; visible: boolean }[] = [];
+			logger.debug(`onDidStorageChange(): storedWorkspaceViewsStates → ${storedWorkspaceViewsStates}`);
 			for (const [id, storedState] of storedViewsVisibilityStates) {
 				const state = this.get(id);
 				if (state) {
@@ -156,6 +172,7 @@ class ViewDescriptorsState extends Disposable {
 					const state = this.get(changedState.id);
 					if (state) {
 						state.visibleGlobal = changedState.visible;
+						logger.debug(`onDidStorageChange(): state.visibleGlobal → ${state.visibleGlobal}`);
 					}
 				}
 			}
@@ -164,7 +181,10 @@ class ViewDescriptorsState extends Disposable {
 
 	private initialize(): Map<string, IViewDescriptorState> {
 		const viewStates = new Map<string, IViewDescriptorState>();
+		logger.debug(`initialize(): viewStates → ${viewStates}`);
+		logger.debug('>>> Entering initialize()'); const _start = Date.now();
 		const workspaceViewsStates = this.getStoredWorkspaceState();
+		logger.debug(`initialize(): workspaceViewsStates → ${workspaceViewsStates}`);
 		for (const id of Object.keys(workspaceViewsStates)) {
 			const workspaceViewState = workspaceViewsStates[id];
 			viewStates.set(id, {
@@ -179,6 +199,7 @@ class ViewDescriptorsState extends Disposable {
 
 		// Migrate to `viewletStateStorageId`
 		const value = this.storageService.get(this.globalViewsStateStorageId, StorageScope.WORKSPACE, '[]');
+		logger.debug(`initialize(): value → ${value}`);
 		const { state: workspaceVisibilityStates } = this.parseStoredGlobalState(value);
 		if (workspaceVisibilityStates.size > 0) {
 			for (const { id, isHidden } of workspaceVisibilityStates.values()) {
@@ -187,6 +208,7 @@ class ViewDescriptorsState extends Disposable {
 				if (viewState) {
 					if (isUndefined(viewState.visibleWorkspace)) {
 						viewState.visibleWorkspace = !isHidden;
+						logger.debug(`initialize(): viewState.visibleWorkspace → ${viewState.visibleWorkspace}`);
 					}
 				} else {
 					viewStates.set(id, {
@@ -208,8 +230,10 @@ class ViewDescriptorsState extends Disposable {
 			const viewState = viewStates.get(id);
 			if (viewState) {
 				viewState.visibleGlobal = !isHidden;
+				logger.debug(`initialize(): viewState.visibleGlobal → ${viewState.visibleGlobal}`);
 				if (!isUndefined(order)) {
 					viewState.order = order;
+					logger.debug(`initialize(): viewState.order → ${viewState.order}`);
 				}
 			} else {
 				viewStates.set(id, {
@@ -225,27 +249,36 @@ class ViewDescriptorsState extends Disposable {
 	}
 
 	private getStoredWorkspaceState(): IStringDictionary<IStoredWorkspaceViewState> {
+		logger.debug('>>> Entering getStoredWorkspaceState()'); const _start = Date.now();
+		logger.info(`getStoredWorkspaceState(): API call took ${Date.now() - _start} ms`);
 		return JSON.parse(this.storageService.get(this.workspaceViewsStateStorageId, StorageScope.WORKSPACE, '{}'));
 	}
 
 	private getStoredGlobalState(): Map<string, IStoredGlobalViewState> {
+		logger.debug('>>> Entering getStoredGlobalState()');
+		logger.debug('<<< Exiting getStoredGlobalState()');
 		return this.parseStoredGlobalState(this.globalViewsStatesValue).state;
 	}
 
 	private setStoredGlobalState(storedGlobalState: Map<string, IStoredGlobalViewState>): void {
+		logger.debug(`>>> Entering setStoredGlobalState(storedGlobalState=${storedGlobalState})`);
 		this.globalViewsStatesValue = JSON.stringify([...storedGlobalState.values()]);
+		logger.debug(`<<< Exiting setStoredGlobalState(storedGlobalState=${storedGlobalState})`);
 	}
 
 	private parseStoredGlobalState(value: string): { state: Map<string, IStoredGlobalViewState>; hasDuplicates: boolean } {
 		const storedValue: Array<string | IStoredGlobalViewState> = JSON.parse(value);
 		let hasDuplicates = false;
+		logger.debug(`parseStoredGlobalState(value=${value}): hasDuplicates → ${hasDuplicates}`);
 		const state = storedValue.reduce((result, storedState) => {
+			logger.debug(`>>> Entering parseStoredGlobalState(value=${value})`);
 			if (typeof storedState === 'string' /* migration */) {
 				hasDuplicates = hasDuplicates || result.has(storedState);
 				result.set(storedState, { id: storedState, isHidden: true });
 			} else {
 				hasDuplicates = hasDuplicates || result.has(storedState.id);
 				result.set(storedState.id, storedState);
+			logger.debug(`<<< Exiting parseStoredGlobalState(value=${value})`);
 			}
 			return result;
 		}, new Map<string, IStoredGlobalViewState>());
@@ -258,6 +291,7 @@ class ViewDescriptorsState extends Disposable {
 			this._globalViewsStatesValue = this.getStoredGlobalViewsStatesValue();
 		}
 
+		logger.debug(`>>> Entering globalViewsStatesValue(globalViewsStatesValue=${globalViewsStatesValue})`);
 		return this._globalViewsStatesValue;
 	}
 
@@ -269,11 +303,15 @@ class ViewDescriptorsState extends Disposable {
 	}
 
 	private getStoredGlobalViewsStatesValue(): string {
+		logger.debug('>>> Entering getStoredGlobalViewsStatesValue()'); const _start = Date.now();
+		logger.info(`getStoredGlobalViewsStatesValue(): API call took ${Date.now() - _start} ms`);
 		return this.storageService.get(this.globalViewsStateStorageId, StorageScope.PROFILE, '[]');
 	}
 
 	private setStoredGlobalViewsStatesValue(value: string): void {
+		logger.debug(`>>> Entering setStoredGlobalViewsStatesValue(value=${value})`);
 		this.storageService.store(this.globalViewsStateStorageId, value, StorageScope.PROFILE, StorageTarget.USER);
+		logger.debug(`<<< Exiting setStoredGlobalViewsStatesValue(value=${value})`);
 	}
 
 }
@@ -333,6 +371,7 @@ export class ViewContainerModel extends Disposable implements IViewContainerMode
 		@ILoggerService loggerService: ILoggerService,
 	) {
 		super();
+		logger.debug(`>>> Entering constructor(viewContainer=${viewContainer},instantiationService=${instantiationService},contextKeyService=${contextKeyService},loggerService=${loggerService})`);
 
 		this.logger = new Lazy(() => loggerService.createLogger(VIEWS_LOG_ID, { name: VIEWS_LOG_NAME, group: windowLogGroup }));
 
@@ -346,11 +385,16 @@ export class ViewContainerModel extends Disposable implements IViewContainerMode
 	private updateContainerInfo(): void {
 		/* Use default container info if one of the visible view descriptors belongs to the current container by default */
 		const useDefaultContainerInfo = this.viewContainer.alwaysUseContainerInfo || this.visibleViewDescriptors.length === 0 || this.visibleViewDescriptors.some(v => Registry.as<IViewsRegistry>(ViewExtensions.ViewsRegistry).getViewContainer(v.id) === this.viewContainer);
+		logger.debug(`updateContainerInfo(): useDefaultContainerInfo → ${useDefaultContainerInfo}`);
 		const title = useDefaultContainerInfo ? (typeof this.viewContainer.title === 'string' ? this.viewContainer.title : this.viewContainer.title.value) : this.visibleViewDescriptors[0]?.containerTitle || this.visibleViewDescriptors[0]?.name?.value || '';
+		logger.debug(`updateContainerInfo(): title → ${title}`);
 		let titleChanged: boolean = false;
 		if (this._title !== title) {
+			logger.debug('>>> Entering updateContainerInfo()');
 			this._title = title;
 			titleChanged = true;
+			logger.debug('<<< Exiting updateContainerInfo()');
+			logger.debug(`updateContainerInfo(): this._title → ${this._title}`);
 		}
 
 		const icon = useDefaultContainerInfo ? this.viewContainer.icon : this.visibleViewDescriptors[0]?.containerIcon || defaultViewIcon;
@@ -358,13 +402,16 @@ export class ViewContainerModel extends Disposable implements IViewContainerMode
 		if (!this.isEqualIcon(icon)) {
 			this._icon = icon;
 			iconChanged = true;
+			logger.debug(`updateContainerInfo(): this._icon → ${this._icon}`);
 		}
 
 		const keybindingId = this.viewContainer.openCommandActionDescriptor?.id ?? this.activeViewDescriptors.find(v => v.openCommandActionDescriptor)?.openCommandActionDescriptor?.id;
+		logger.debug(`updateContainerInfo(): keybindingId → ${keybindingId}`);
 		let keybindingIdChanged: boolean = false;
 		if (this._keybindingId !== keybindingId) {
 			this._keybindingId = keybindingId;
 			keybindingIdChanged = true;
+			logger.debug(`updateContainerInfo(): this._keybindingId → ${this._keybindingId}`);
 		}
 
 		if (titleChanged || iconChanged || keybindingIdChanged) {
@@ -374,6 +421,8 @@ export class ViewContainerModel extends Disposable implements IViewContainerMode
 
 	private isEqualIcon(icon: URI | ThemeIcon | undefined): boolean {
 		if (URI.isUri(icon)) {
+			logger.debug(`>>> Entering isEqualIcon(icon=${icon})`);
+			logger.debug(`<<< Exiting isEqualIcon(icon=${icon})`);
 			return URI.isUri(this._icon) && isEqual(icon, this._icon);
 		} else if (ThemeIcon.isThemeIcon(icon)) {
 			return ThemeIcon.isThemeIcon(this._icon) && ThemeIcon.isEqual(icon, this._icon);
@@ -383,14 +432,19 @@ export class ViewContainerModel extends Disposable implements IViewContainerMode
 
 	isVisible(id: string): boolean {
 		const viewDescriptorItem = this.viewDescriptorItems.find(v => v.viewDescriptor.id === id);
+		logger.debug(`isVisible(id=${id}): viewDescriptorItem → ${viewDescriptorItem}`);
 		if (!viewDescriptorItem) {
+			logger.debug(`>>> Entering isVisible(id=${id})`);
+		logger.debug(`<<< Exiting isVisible(id=${id})`);
 			throw new Error(`Unknown view ${id}`);
 		}
 		return this.isViewDescriptorVisible(viewDescriptorItem);
 	}
 
 	setVisible(id: string, visible: boolean): void {
+		logger.debug(`>>> Entering setVisible(id=${id},visible=${visible})`);
 		this.updateVisibility([{ id, visible }]);
+		logger.debug(`<<< Exiting setVisible(id=${id},visible=${visible})`);
 	}
 
 	private updateVisibility(viewDescriptors: { id: string; visible: boolean }[]): void {
@@ -398,9 +452,12 @@ export class ViewContainerModel extends Disposable implements IViewContainerMode
 		const viewDescriptorItemsToHide = coalesce(viewDescriptors.filter(({ visible }) => !visible)
 			.map(({ id }) => this.findAndIgnoreIfNotFound(id)));
 		const removed: IViewDescriptorRef[] = [];
+		logger.debug(`updateVisibility(viewDescriptors=${viewDescriptors}): viewDescriptorItemsToHide → ${viewDescriptorItemsToHide}`);
 		for (const { viewDescriptorItem, visibleIndex } of viewDescriptorItemsToHide) {
+			logger.debug(`>>> Entering updateVisibility(viewDescriptors=${viewDescriptors})`);
 			if (this.updateViewDescriptorItemVisibility(viewDescriptorItem, false)) {
 				removed.push({ viewDescriptor: viewDescriptorItem.viewDescriptor, index: visibleIndex });
+			logger.debug(`<<< Exiting updateVisibility(viewDescriptors=${viewDescriptors})`);
 			}
 		}
 		if (removed.length) {
@@ -414,6 +471,7 @@ export class ViewContainerModel extends Disposable implements IViewContainerMode
 				continue;
 			}
 			const foundViewDescriptor = this.findAndIgnoreIfNotFound(id);
+			logger.debug(`updateVisibility(viewDescriptors=${viewDescriptors}): foundViewDescriptor → ${foundViewDescriptor}`);
 			if (!foundViewDescriptor) {
 				continue;
 			}
@@ -429,6 +487,8 @@ export class ViewContainerModel extends Disposable implements IViewContainerMode
 
 	private updateViewDescriptorItemVisibility(viewDescriptorItem: IViewDescriptorItem, visible: boolean): boolean {
 		if (!viewDescriptorItem.viewDescriptor.canToggleVisibility) {
+			logger.debug(`>>> Entering updateViewDescriptorItemVisibility(viewDescriptorItem=${viewDescriptorItem},visible=${visible})`);
+			logger.debug(`<<< Exiting updateViewDescriptorItemVisibility(viewDescriptorItem=${viewDescriptorItem},visible=${visible})`);
 			return false;
 		}
 		if (this.isViewDescriptorVisibleWhenActive(viewDescriptorItem) === visible) {
@@ -450,26 +510,34 @@ export class ViewContainerModel extends Disposable implements IViewContainerMode
 	}
 
 	isCollapsed(id: string): boolean {
+		logger.debug(`>>> Entering isCollapsed(id=${id})`);
+		logger.debug(`<<< Exiting isCollapsed(id=${id})`);
 		return !!this.find(id).viewDescriptorItem.state.collapsed;
 	}
 
 	setCollapsed(id: string, collapsed: boolean): void {
 		const { viewDescriptorItem } = this.find(id);
 		if (viewDescriptorItem.state.collapsed !== collapsed) {
+			logger.debug(`>>> Entering setCollapsed(id=${id},collapsed=${collapsed})`);
+			logger.debug(`<<< Exiting setCollapsed(id=${id},collapsed=${collapsed})`);
 			viewDescriptorItem.state.collapsed = collapsed;
 		}
 		this.viewDescriptorsState.updateState(this.allViewDescriptors);
 	}
 
 	getSize(id: string): number | undefined {
+		logger.debug(`>>> Entering getSize(id=${id})`);
+		logger.debug(`<<< Exiting getSize(id=${id})`);
 		return this.find(id).viewDescriptorItem.state.size;
 	}
 
 	setSizes(newSizes: readonly { id: string; size: number }[]): void {
 		for (const { id, size } of newSizes) {
+			logger.debug(`>>> Entering setSizes(newSizes=${newSizes})`);
 			const { viewDescriptorItem } = this.find(id);
 			if (viewDescriptorItem.state.size !== size) {
 				viewDescriptorItem.state.size = size;
+			logger.debug(`<<< Exiting setSizes(newSizes=${newSizes})`);
 			}
 		}
 		this.viewDescriptorsState.updateState(this.allViewDescriptors);
@@ -477,7 +545,9 @@ export class ViewContainerModel extends Disposable implements IViewContainerMode
 
 	move(from: string, to: string): void {
 		const fromIndex = this.viewDescriptorItems.findIndex(v => v.viewDescriptor.id === from);
+		logger.debug(`move(from=${from},to=${to}): fromIndex → ${fromIndex}`);
 		const toIndex = this.viewDescriptorItems.findIndex(v => v.viewDescriptor.id === to);
+		logger.debug(`move(from=${from},to=${to}): toIndex → ${toIndex}`);
 
 		const fromViewDescriptor = this.viewDescriptorItems[fromIndex];
 		const toViewDescriptor = this.viewDescriptorItems[toIndex];
@@ -485,6 +555,8 @@ export class ViewContainerModel extends Disposable implements IViewContainerMode
 		move(this.viewDescriptorItems, fromIndex, toIndex);
 
 		for (let index = 0; index < this.viewDescriptorItems.length; index++) {
+			logger.debug(`>>> Entering move(from=${from},to=${to})`);
+			logger.debug(`<<< Exiting move(from=${from},to=${to})`);
 			this.viewDescriptorItems[index].state.order = index;
 		}
 
@@ -494,6 +566,7 @@ export class ViewContainerModel extends Disposable implements IViewContainerMode
 	add(addedViewDescriptorStates: IAddedViewDescriptorState[]): void {
 		const addedItems: IViewDescriptorItem[] = [];
 		for (const addedViewDescriptorState of addedViewDescriptorStates) {
+			logger.debug(`>>> Entering add(addedViewDescriptorStates=${addedViewDescriptorStates})`);
 			const viewDescriptor = addedViewDescriptorState.viewDescriptor;
 
 			if (viewDescriptor.when) {
@@ -525,6 +598,7 @@ export class ViewContainerModel extends Disposable implements IViewContainerMode
 			}
 			this.viewDescriptorsState.set(viewDescriptor.id, state);
 			state.active = this.contextKeyService.contextMatchesRules(viewDescriptor.when);
+			logger.debug(`<<< Exiting add(addedViewDescriptorStates=${addedViewDescriptorStates})`);
 			addedItems.push({ viewDescriptor, state });
 		}
 		this.viewDescriptorItems.push(...addedItems);
@@ -558,6 +632,7 @@ export class ViewContainerModel extends Disposable implements IViewContainerMode
 		const removedVisibleDescriptors: IViewDescriptorRef[] = [];
 
 		for (const viewDescriptor of viewDescriptors) {
+			logger.debug(`>>> Entering remove(viewDescriptors=${viewDescriptors})`);
 			if (viewDescriptor.when) {
 				for (const key of viewDescriptor.when.keys()) {
 					this.contextKeys.delete(key);
@@ -575,6 +650,7 @@ export class ViewContainerModel extends Disposable implements IViewContainerMode
 					removedVisibleDescriptors.push({ index: visibleIndex, viewDescriptor: viewDescriptorItem.viewDescriptor });
 				}
 				removedItems.push(viewDescriptorItem);
+			logger.debug(`<<< Exiting remove(viewDescriptors=${viewDescriptors})`);
 			}
 		}
 
@@ -595,14 +671,17 @@ export class ViewContainerModel extends Disposable implements IViewContainerMode
 		const removedActiveItems: IViewDescriptorItem[] = [];
 
 		for (const item of this.viewDescriptorItems) {
+			logger.debug('>>> Entering onDidChangeContext()');
 			const wasActive = item.state.active;
 			const isActive = this.contextKeyService.contextMatchesRules(item.viewDescriptor.when);
+			logger.debug(`onDidChangeContext(): isActive → ${isActive}`);
 			if (wasActive !== isActive) {
 				if (isActive) {
 					addedActiveItems.push({ item, visibleWhenActive: this.isViewDescriptorVisibleWhenActive(item) });
 				} else {
 					removedActiveItems.push(item);
 				}
+			logger.debug('<<< Exiting onDidChangeContext()');
 			}
 		}
 
@@ -636,21 +715,27 @@ export class ViewContainerModel extends Disposable implements IViewContainerMode
 
 	private broadCastAddedVisibleViewDescriptors(added: IAddedViewDescriptorRef[]): void {
 		if (added.length) {
+			logger.debug(`>>> Entering broadCastAddedVisibleViewDescriptors(added=${added})`);
 			this._onDidAddVisibleViewDescriptors.fire(added.sort((a, b) => a.index - b.index));
 			this.updateState(`Added views:${added.map(v => v.viewDescriptor.id).join(',')} in ${this.viewContainer.id}`);
+			logger.debug(`<<< Exiting broadCastAddedVisibleViewDescriptors(added=${added})`);
 		}
 	}
 
 	private broadCastRemovedVisibleViewDescriptors(removed: IViewDescriptorRef[]): void {
 		if (removed.length) {
+			logger.debug(`>>> Entering broadCastRemovedVisibleViewDescriptors(removed=${removed})`);
 			this._onDidRemoveVisibleViewDescriptors.fire(removed.sort((a, b) => b.index - a.index));
 			this.updateState(`Removed views:${removed.map(v => v.viewDescriptor.id).join(',')} from ${this.viewContainer.id}`);
+			logger.debug(`<<< Exiting broadCastRemovedVisibleViewDescriptors(removed=${removed})`);
 		}
 	}
 
 	private broadCastMovedViewDescriptors(from: IViewDescriptorRef, to: IViewDescriptorRef): void {
+		logger.debug(`>>> Entering broadCastMovedViewDescriptors(from=${from},to=${to})`);
 		this._onDidMoveVisibleViewDescriptors.fire({ from, to });
 		this.updateState(`Moved view ${from.viewDescriptor.id} to ${to.viewDescriptor.id} in ${this.viewContainer.id}`);
+		logger.debug(`<<< Exiting broadCastMovedViewDescriptors(from=${from},to=${to})`);
 	}
 
 	private updateState(reason: string): void {
@@ -661,6 +746,8 @@ export class ViewContainerModel extends Disposable implements IViewContainerMode
 
 	private isViewDescriptorVisible(viewDescriptorItem: IViewDescriptorItem): boolean {
 		if (!viewDescriptorItem.state.active) {
+			logger.debug(`>>> Entering isViewDescriptorVisible(viewDescriptorItem=${viewDescriptorItem})`);
+		logger.debug(`<<< Exiting isViewDescriptorVisible(viewDescriptorItem=${viewDescriptorItem})`);
 			return false;
 		}
 		return this.isViewDescriptorVisibleWhenActive(viewDescriptorItem);
@@ -668,6 +755,8 @@ export class ViewContainerModel extends Disposable implements IViewContainerMode
 
 	private isViewDescriptorVisibleWhenActive(viewDescriptorItem: IViewDescriptorItem): boolean {
 		if (viewDescriptorItem.viewDescriptor.workspace) {
+			logger.debug(`>>> Entering isViewDescriptorVisibleWhenActive(viewDescriptorItem=${viewDescriptorItem})`);
+		logger.debug(`<<< Exiting isViewDescriptorVisibleWhenActive(viewDescriptorItem=${viewDescriptorItem})`);
 			return !!viewDescriptorItem.state.visibleWorkspace;
 		}
 		return !!viewDescriptorItem.state.visibleGlobal;
@@ -676,6 +765,7 @@ export class ViewContainerModel extends Disposable implements IViewContainerMode
 	private find(id: string): { index: number; visibleIndex: number; viewDescriptorItem: IViewDescriptorItem } {
 		const result = this.findAndIgnoreIfNotFound(id);
 		if (result) {
+			logger.debug(`>>> Entering find(id=${id})`);
 			return result;
 		}
 		throw new Error(`view descriptor ${id} not found`);
@@ -683,12 +773,14 @@ export class ViewContainerModel extends Disposable implements IViewContainerMode
 
 	private findAndIgnoreIfNotFound(id: string): { index: number; visibleIndex: number; viewDescriptorItem: IViewDescriptorItem } | undefined {
 		for (let i = 0, visibleIndex = 0; i < this.viewDescriptorItems.length; i++) {
+			logger.debug(`>>> Entering findAndIgnoreIfNotFound(id=${id})`);
 			const viewDescriptorItem = this.viewDescriptorItems[i];
 			if (viewDescriptorItem.viewDescriptor.id === id) {
 				return { index: i, visibleIndex, viewDescriptorItem: viewDescriptorItem };
 			}
 			if (this.isViewDescriptorVisible(viewDescriptorItem)) {
 				visibleIndex++;
+			logger.debug(`<<< Exiting findAndIgnoreIfNotFound(id=${id})`);
 			}
 		}
 		return undefined;
@@ -696,6 +788,8 @@ export class ViewContainerModel extends Disposable implements IViewContainerMode
 
 	private compareViewDescriptors(a: IViewDescriptorItem, b: IViewDescriptorItem): number {
 		if (a.viewDescriptor.id === b.viewDescriptor.id) {
+			logger.debug(`>>> Entering compareViewDescriptors(a=${a},b=${b})`);
+		logger.debug(`<<< Exiting compareViewDescriptors(a=${a},b=${b})`);
 			return 0;
 		}
 
@@ -703,16 +797,21 @@ export class ViewContainerModel extends Disposable implements IViewContainerMode
 	}
 
 	private getViewOrder(viewDescriptorItem: IViewDescriptorItem): number {
+		logger.debug(`>>> Entering getViewOrder(viewDescriptorItem=${viewDescriptorItem})`);
 		const viewOrder = typeof viewDescriptorItem.state.order === 'number' ? viewDescriptorItem.state.order : viewDescriptorItem.viewDescriptor.order;
+		logger.debug(`getViewOrder(viewDescriptorItem=${viewDescriptorItem}): viewOrder → ${viewOrder}`);
+		logger.debug(`<<< Exiting getViewOrder(viewDescriptorItem=${viewDescriptorItem})`);
 		return typeof viewOrder === 'number' ? viewOrder : Number.MAX_VALUE;
 	}
 
 	private getGroupOrderResult(a: IViewDescriptor, b: IViewDescriptor) {
+		logger.debug(`>>> Entering getGroupOrderResult(a=${a},b=${b})`);
 		if (!a.group || !b.group) {
 			return 0;
 		}
 
 		if (a.group === b.group) {
+		logger.debug(`<<< Exiting getGroupOrderResult(a=${a},b=${b})`);
 			return 0;
 		}
 

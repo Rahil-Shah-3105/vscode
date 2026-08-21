@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import * as nls from '../../../../../../nls.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { Disposable, DisposableStore, IDisposable, MutableDisposable } from '../../../../../../base/common/lifecycle.js';
 import { Schemas } from '../../../../../../base/common/network.js';
 import { ILanguageFeaturesService } from '../../../../../../editor/common/services/languageFeatures.js';
@@ -34,12 +35,16 @@ class ImplictKernelSelector implements IDisposable {
 		@ILanguageFeaturesService languageFeaturesService: ILanguageFeaturesService,
 		@ILogService logService: ILogService
 	) {
+		consoleObservableLogger.debug(`>>> Entering constructor(notebook=${notebook},suggested=${suggested},notebookKernelService=${notebookKernelService},languageFeaturesService=${languageFeaturesService},logService=${logService})`);
 		const disposables = new DisposableStore();
 		this.dispose = disposables.dispose.bind(disposables);
+		consoleObservableLogger.debug(`constructor(notebook=${notebook},suggested=${suggested},notebookKernelService=${notebookKernelService},languageFeaturesService=${languageFeaturesService},logService=${logService}): disposables → ${disposables}`);
 
 		const selectKernel = () => {
+			consoleObservableLogger.debug('>>> Entering selectKernel()');
 			disposables.clear();
 			notebookKernelService.selectKernelForNotebook(suggested, notebook);
+			consoleObservableLogger.debug('<<< Exiting selectKernel()');
 		};
 
 		// IMPLICITLY select a suggested kernel when the notebook has been changed
@@ -64,8 +69,10 @@ class ImplictKernelSelector implements IDisposable {
 		// add more triggers like goto-providers or completion-providers
 		disposables.add(languageFeaturesService.hoverProvider.register({ scheme: Schemas.vscodeNotebookCell, pattern: notebook.uri.path }, {
 			provideHover() {
+				consoleObservableLogger.debug('>>> Entering provideHover()');
 				logService.trace('IMPLICIT kernel selection because of hover');
 				selectKernel();
+				consoleObservableLogger.debug('<<< Exiting provideHover()');
 				return undefined;
 			}
 		}));
@@ -84,14 +91,18 @@ class KernelStatus extends Disposable implements IWorkbenchContribution {
 		@IInstantiationService private readonly _instantiationService: IInstantiationService,
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(_editorService=${_editorService},_statusbarService=${_statusbarService},_notebookKernelService=${_notebookKernelService},_instantiationService=${_instantiationService})`);
 		this._register(this._editorService.onDidActiveEditorChange(() => this._updateStatusbar()));
 		this._updateStatusbar();
+		consoleObservableLogger.debug(`<<< Exiting constructor(_editorService=${_editorService},_statusbarService=${_statusbarService},_notebookKernelService=${_notebookKernelService},_instantiationService=${_instantiationService})`);
 	}
 
 	private _updateStatusbar() {
+		consoleObservableLogger.debug('>>> Entering _updateStatusbar()');
 		this._editorDisposables.clear();
 
 		const activeEditor = getNotebookEditorFromEditorPane(this._editorService.activeEditorPane);
+		consoleObservableLogger.debug(`_updateStatusbar(): activeEditor → ${activeEditor}`);
 		if (!activeEditor) {
 			// not a notebook -> clean-up, done
 			this._kernelInfoElement.clear();
@@ -99,6 +110,7 @@ class KernelStatus extends Disposable implements IWorkbenchContribution {
 		}
 
 		const updateStatus = () => {
+			consoleObservableLogger.debug('>>> Entering updateStatus()');
 			if (activeEditor.notebookOptions.getDisplayOptions().globalToolbar) {
 				// kernel info rendered in the notebook toolbar already
 				this._kernelInfoElement.clear();
@@ -111,6 +123,7 @@ class KernelStatus extends Disposable implements IWorkbenchContribution {
 			} else {
 				this._kernelInfoElement.clear();
 			}
+			consoleObservableLogger.debug('<<< Exiting updateStatus()');
 		};
 
 		this._editorDisposables.add(this._notebookKernelService.onDidAddKernel(updateStatus));
@@ -119,9 +132,11 @@ class KernelStatus extends Disposable implements IWorkbenchContribution {
 		this._editorDisposables.add(activeEditor.onDidChangeModel(updateStatus));
 		this._editorDisposables.add(activeEditor.notebookOptions.onDidChangeOptions(updateStatus));
 		updateStatus();
+		consoleObservableLogger.debug('<<< Exiting _updateStatusbar()');
 	}
 
 	private _showKernelStatus(notebook: NotebookTextModel) {
+	consoleObservableLogger.debug(`>>> Entering _showKernelStatus(notebook=${notebook})`);
 
 		this._kernelInfoElement.clear();
 
@@ -129,6 +144,8 @@ class KernelStatus extends Disposable implements IWorkbenchContribution {
 		const suggested = (suggestions.length === 1 ? suggestions[0] : undefined)
 			?? (all.length === 1) ? all[0] : undefined;
 		let isSuggested = false;
+		consoleObservableLogger.debug(`_showKernelStatus(notebook=${notebook}): suggested → ${suggested}`);
+		consoleObservableLogger.debug(`_showKernelStatus(notebook=${notebook}): isSuggested → ${isSuggested}`);
 
 		if (all.length === 0) {
 			// no kernel -> no status
@@ -137,6 +154,7 @@ class KernelStatus extends Disposable implements IWorkbenchContribution {
 		} else if (selected || suggested) {
 			// selected or single kernel
 			let kernel = selected;
+			consoleObservableLogger.debug(`_showKernelStatus(notebook=${notebook}): kernel → ${kernel}`);
 
 			if (!kernel) {
 				// proceed with suggested kernel - show UI and install handler that selects the kernel
@@ -177,6 +195,7 @@ class KernelStatus extends Disposable implements IWorkbenchContribution {
 				10
 			));
 		}
+		consoleObservableLogger.debug(`<<< Exiting _showKernelStatus(notebook=${notebook})`);
 	}
 }
 
@@ -190,11 +209,14 @@ class ActiveCellStatus extends Disposable implements IWorkbenchContribution {
 		@IStatusbarService private readonly _statusbarService: IStatusbarService,
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(_editorService=${_editorService},_statusbarService=${_statusbarService})`);
 		this._register(this._editorService.onDidActiveEditorChange(() => this._update()));
 		this._update();
+		consoleObservableLogger.debug(`<<< Exiting constructor(_editorService=${_editorService},_statusbarService=${_statusbarService})`);
 	}
 
 	private _update() {
+		consoleObservableLogger.debug('>>> Entering _update()');
 		this._itemDisposables.clear();
 		const activeEditor = getNotebookEditorFromEditorPane(this._editorService.activeEditorPane);
 		if (activeEditor) {
@@ -203,10 +225,12 @@ class ActiveCellStatus extends Disposable implements IWorkbenchContribution {
 			this._show(activeEditor);
 		} else {
 			this._accessor.clear();
+			consoleObservableLogger.debug('<<< Exiting _update()');
 		}
 	}
 
 	private _show(editor: INotebookEditor) {
+		consoleObservableLogger.debug(`>>> Entering _show(editor=${editor})`);
 		if (!editor.hasModel()) {
 			this._accessor.clear();
 			return;
@@ -238,17 +262,23 @@ class ActiveCellStatus extends Disposable implements IWorkbenchContribution {
 
 	private _getSelectionsText(editor: INotebookEditor): string | undefined {
 		if (!editor.hasModel()) {
+			consoleObservableLogger.debug(`>>> Entering _getSelectionsText(editor=${editor})`);
+			consoleObservableLogger.debug(`<<< Exiting _getSelectionsText(editor=${editor})`);
 			return undefined;
 		}
 
 		const activeCell = editor.getActiveCell();
+		consoleObservableLogger.debug(`_getSelectionsText(editor=${editor}): activeCell → ${activeCell}`);
 		if (!activeCell) {
 			return undefined;
 		}
 
 		const idxFocused = editor.getCellIndex(activeCell) + 1;
+		consoleObservableLogger.debug(`_getSelectionsText(editor=${editor}): idxFocused → ${idxFocused}`);
 		const numSelected = editor.getSelections().reduce((prev, range) => prev + (range.end - range.start), 0);
+		consoleObservableLogger.debug(`_getSelectionsText(editor=${editor}): numSelected → ${numSelected}`);
 		const totalCells = editor.getLength();
+		consoleObservableLogger.debug(`_getSelectionsText(editor=${editor}): totalCells → ${totalCells}`);
 		return numSelected > 1 ?
 			nls.localize('notebook.multiActiveCellIndicator', "Cell {0} ({1} selected)", idxFocused, numSelected) :
 			nls.localize('notebook.singleActiveCellIndicator', "Cell {0} of {1}", idxFocused, totalCells);
@@ -268,6 +298,7 @@ class NotebookIndentationStatus extends Disposable {
 		@IConfigurationService private readonly _configurationService: IConfigurationService,
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(_editorService=${_editorService},_statusbarService=${_statusbarService},_configurationService=${_configurationService})`);
 		this._register(this._editorService.onDidActiveEditorChange(() => this._update()));
 		this._register(this._configurationService.onDidChangeConfiguration(e => {
 			if (e.affectsConfiguration('editor') || e.affectsConfiguration('notebook')) {
@@ -275,11 +306,13 @@ class NotebookIndentationStatus extends Disposable {
 			}
 		}));
 		this._update();
+		consoleObservableLogger.debug(`<<< Exiting constructor(_editorService=${_editorService},_statusbarService=${_statusbarService},_configurationService=${_configurationService})`);
 	}
 
 	private _update() {
 		this._itemDisposables.clear();
 		const activeEditor = getNotebookEditorFromEditorPane(this._editorService.activeEditorPane);
+		consoleObservableLogger.debug(`_update(): activeEditor → ${activeEditor}`);
 		if (activeEditor) {
 			this._show(activeEditor);
 			this._itemDisposables.add(activeEditor.onDidChangeSelection(() => {
@@ -298,20 +331,27 @@ class NotebookIndentationStatus extends Disposable {
 		}
 
 		const cellOptions = editor.getActiveCell()?.textModel?.getOptions();
+		consoleObservableLogger.debug(`_show(editor=${editor}): cellOptions → ${cellOptions}`);
 		if (!cellOptions) {
 			this._accessor.clear();
 			return;
 		}
 
 		const cellEditorOverridesRaw = editor.notebookOptions.getDisplayOptions().editorOptionsCustomizations;
+		consoleObservableLogger.debug(`_show(editor=${editor}): cellEditorOverridesRaw → ${cellEditorOverridesRaw}`);
 		const indentSize = cellEditorOverridesRaw?.['editor.indentSize'] ?? cellOptions?.indentSize;
+		consoleObservableLogger.debug(`_show(editor=${editor}): indentSize → ${indentSize}`);
 		const insertSpaces = cellEditorOverridesRaw?.['editor.insertSpaces'] ?? cellOptions?.insertSpaces;
+		consoleObservableLogger.debug(`_show(editor=${editor}): insertSpaces → ${insertSpaces}`);
 		const tabSize = cellEditorOverridesRaw?.['editor.tabSize'] ?? cellOptions?.tabSize;
+		consoleObservableLogger.debug(`_show(editor=${editor}): tabSize → ${tabSize}`);
 
 		const width = typeof indentSize === 'number' ? indentSize : tabSize;
+		consoleObservableLogger.debug(`_show(editor=${editor}): width → ${width}`);
 
 		const message = insertSpaces ? `Spaces: ${width}` : `Tab Size: ${width}`;
 		const newText = message;
+		consoleObservableLogger.debug(`_show(editor=${editor}): newText → ${newText}`);
 		if (!newText) {
 			this._accessor.clear();
 			return;
@@ -346,22 +386,28 @@ class NotebookEditorStatusContribution extends Disposable implements IWorkbenchC
 		@IEditorGroupsService private readonly editorGroupService: IEditorGroupsService
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(editorGroupService=${editorGroupService})`);
 
 		for (const part of editorGroupService.parts) {
 			this.createNotebookStatus(part);
 		}
 
 		this._register(editorGroupService.onDidCreateAuxiliaryEditorPart(part => this.createNotebookStatus(part)));
+		consoleObservableLogger.debug(`<<< Exiting constructor(editorGroupService=${editorGroupService})`);
 	}
 
 	private createNotebookStatus(part: IEditorPart): void {
+		consoleObservableLogger.debug(`>>> Entering createNotebookStatus(part=${part})`);
 		const disposables = new DisposableStore();
+		consoleObservableLogger.debug(`createNotebookStatus(part=${part}): disposables → ${disposables}`);
 		Event.once(part.onWillDispose)(() => disposables.dispose());
 
 		const scopedInstantiationService = this.editorGroupService.getScopedInstantiationService(part);
+		consoleObservableLogger.debug(`createNotebookStatus(part=${part}): scopedInstantiationService → ${scopedInstantiationService}`);
 		disposables.add(scopedInstantiationService.createInstance(KernelStatus));
 		disposables.add(scopedInstantiationService.createInstance(ActiveCellStatus));
 		disposables.add(scopedInstantiationService.createInstance(NotebookIndentationStatus));
+		consoleObservableLogger.debug(`<<< Exiting createNotebookStatus(part=${part})`);
 	}
 }
 

@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -24,6 +25,8 @@ export class EditSessionIdentityService implements IEditSessionIdentityService {
 
 	registerEditSessionIdentityProvider(provider: IEditSessionIdentityProvider): IDisposable {
 		if (this._editSessionIdentifierProviders.get(provider.scheme)) {
+			consoleObservableLogger.debug(`>>> Entering registerEditSessionIdentityProvider(provider=${provider})`);
+			consoleObservableLogger.debug(`<<< Exiting registerEditSessionIdentityProvider(provider=${provider})`);
 			throw new Error(`A provider has already been registered for scheme ${provider.scheme}`);
 		}
 
@@ -65,20 +68,27 @@ export class EditSessionIdentityService implements IEditSessionIdentityService {
 	private _participants: IEditSessionIdentityCreateParticipant[] = [];
 
 	addEditSessionIdentityCreateParticipant(participant: IEditSessionIdentityCreateParticipant): IDisposable {
+		consoleObservableLogger.debug(`>>> Entering addEditSessionIdentityCreateParticipant(participant=${participant})`);
 		const dispose = insert(this._participants, participant);
+		consoleObservableLogger.debug(`addEditSessionIdentityCreateParticipant(participant=${participant}): dispose → ${dispose}`);
 
+		consoleObservableLogger.debug(`<<< Exiting addEditSessionIdentityCreateParticipant(participant=${participant})`);
 		return toDisposable(() => dispose());
 	}
 
 	private async activateProvider(scheme: string) {
+		consoleObservableLogger.debug(`>>> Entering activateProvider(scheme=${scheme})`);
 		const transformedScheme = scheme === 'vscode-remote' ? 'file' : scheme;
 
+		consoleObservableLogger.debug(`activateProvider(scheme=${scheme}): transformedScheme → ${transformedScheme}`);
 		const provider = this._editSessionIdentifierProviders.get(scheme);
+		consoleObservableLogger.debug(`activateProvider(scheme=${scheme}): provider → ${provider}`);
 		if (provider) {
 			return provider;
 		}
 
 		await this._extensionService.activateByEvent(`onEditSession:${transformedScheme}`);
+		consoleObservableLogger.debug(`<<< Exiting activateProvider(scheme=${scheme})`);
 		return this._editSessionIdentifierProviders.get(scheme);
 	}
 }

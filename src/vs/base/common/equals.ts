@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import * as arrays from './arrays.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 
 /*
  * Each function in this file which offers an equality comparison, has an accompanying
@@ -104,6 +105,8 @@ export function structuralEqualsC<T>(): EqualityComparer<T> {
  * (assuming that a and b are not cyclic structures and nothing extends globalThis Array).
 */
 export function getStructuralKey(t: unknown): string {
+	consoleObservableLogger.debug(`>>> Entering getStructuralKey(t=${t})`);
+	consoleObservableLogger.debug(`<<< Exiting getStructuralKey(t=${t})`);
 	return JSON.stringify(toNormalizedJsonStructure(t));
 }
 
@@ -112,6 +115,8 @@ const objIds = new WeakMap<object, number>();
 
 function toNormalizedJsonStructure(t: unknown): unknown {
 	if (Array.isArray(t)) {
+		consoleObservableLogger.debug(`>>> Entering toNormalizedJsonStructure(t=${t})`);
+		consoleObservableLogger.debug(`<<< Exiting toNormalizedJsonStructure(t=${t})`);
 		return t.map(toNormalizedJsonStructure);
 	}
 
@@ -125,6 +130,7 @@ function toNormalizedJsonStructure(t: unknown): unknown {
 			return res;
 		} else {
 			let objId = objIds.get(t);
+			consoleObservableLogger.debug(`toNormalizedJsonStructure(t=${t}): objId → ${objId}`);
 			if (objId === undefined) {
 				objId = objectId++;
 				objIds.set(t, objId);

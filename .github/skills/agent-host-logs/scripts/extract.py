@@ -12,6 +12,8 @@ import struct
 import tempfile
 import unicodedata
 import zipfile
+import logging
+logger = logging.getLogger(__name__)
 
 MAX_ENTRIES = 10_000
 MAX_CENTRAL_DIRECTORY_BYTES = 128 * 1024 * 1024
@@ -38,17 +40,25 @@ CENTRAL_DIRECTORY_STRUCT = struct.Struct('<4s6H3L5H2L')
 
 
 def preflight_archive(archive: Path) -> None:
+	logger.debug(">>> Entering preflight_archive(archive=%s)", archive)
 	archive_size = archive.stat().st_size
+	logger.debug("preflight_archive(archive=%s): archive_size → %s", archive, archive_size)
 	tail_size = min(archive_size, EOCD_STRUCT.size + 65_535)
 	with archive.open('rb') as file:
+		logger.debug("preflight_archive(archive=%s): tail_size → %s", archive, tail_size)
 		file.seek(archive_size - tail_size)
 		tail = file.read(tail_size)
+		logger.error("Exception in preflight_archive(archive=%s)", archive, exc_info=True)
+		logger.debug("preflight_archive(archive=%s): tail → %s", archive, tail)
 		tail_start = archive_size - tail_size
 
 		eocd_index = tail.rfind(EOCD_SIGNATURE)
+		logger.debug("preflight_archive(archive=%s): tail_start → %s", archive, tail_start)
+		logger.debug("preflight_archive(archive=%s): eocd_index → %s", archive, eocd_index)
 		while eocd_index >= 0:
 			if eocd_index + EOCD_STRUCT.size <= len(tail):
 				eocd = EOCD_STRUCT.unpack_from(tail, eocd_index)
+				logger.debug("preflight_archive(archive=%s): eocd → %s", archive, eocd)
 				if eocd_index + EOCD_STRUCT.size + eocd[7] == len(tail):
 					break
 			eocd_index = tail.rfind(EOCD_SIGNATURE, 0, eocd_index)
@@ -57,17 +67,22 @@ def preflight_archive(archive: Path) -> None:
 
 		_, disk, central_directory_disk, disk_entries, total_entries, central_directory_size, central_directory_offset, _ = eocd
 		eocd_offset = tail_start + eocd_index
+		logger.debug("preflight_archive(archive=%s): eocd_offset → %s", archive, eocd_offset)
 		central_directory_end_offset = eocd_offset
+		logger.debug("preflight_archive(archive=%s): central_directory_end_offset → %s", archive, central_directory_end_offset)
 		if total_entries == 0xFFFF or central_directory_size == 0xFFFFFFFF or central_directory_offset == 0xFFFFFFFF:
 			locator_offset = eocd_offset - ZIP64_LOCATOR_STRUCT.size
+			logger.debug("preflight_archive(archive=%s): locator_offset → %s", archive, locator_offset)
 			if locator_offset < 0:
 				raise ValueError('Archive has no valid ZIP64 locator')
 			file.seek(locator_offset)
 			locator = ZIP64_LOCATOR_STRUCT.unpack(file.read(ZIP64_LOCATOR_STRUCT.size))
+			logger.debug("preflight_archive(archive=%s): locator → %s", archive, locator)
 			if locator[0] != b'PK\x06\x07' or locator[1] != 0 or locator[3] != 1:
 				raise ValueError('Multi-disk ZIP64 archives are not supported')
 			file.seek(locator[2])
 			zip64_eocd = ZIP64_EOCD_STRUCT.unpack(file.read(ZIP64_EOCD_STRUCT.size))
+			logger.debug("preflight_archive(archive=%s): zip64_eocd → %s", archive, zip64_eocd)
 			if zip64_eocd[0] != b'PK\x06\x06' or zip64_eocd[4] != 0 or zip64_eocd[5] != 0:
 				raise ValueError('Archive has an invalid ZIP64 end-of-central-directory record')
 			disk_entries, total_entries, central_directory_size, central_directory_offset = zip64_eocd[6:]
@@ -84,15 +99,20 @@ def preflight_archive(archive: Path) -> None:
 
 		file.seek(central_directory_offset)
 		remaining = central_directory_size
+		logger.debug("preflight_archive(archive=%s): remaining → %s", archive, remaining)
 		entry_count = 0
+		logger.debug("preflight_archive(archive=%s): entry_count → %s", archive, entry_count)
 		while remaining:
 			if remaining < CENTRAL_DIRECTORY_STRUCT.size:
 				raise ValueError('Archive has a truncated central-directory entry')
 			header = CENTRAL_DIRECTORY_STRUCT.unpack(file.read(CENTRAL_DIRECTORY_STRUCT.size))
+			logger.debug("preflight_archive(archive=%s): header → %s", archive, header)
 			if header[0] != b'PK\x01\x02':
 				raise ValueError('Archive has an invalid central-directory entry')
 			variable_size = header[10] + header[11] + header[12]
+			logger.debug("preflight_archive(archive=%s): variable_size → %s", archive, variable_size)
 			entry_size = CENTRAL_DIRECTORY_STRUCT.size + variable_size
+			logger.debug("preflight_archive(archive=%s): entry_size → %s", archive, entry_size)
 			if entry_size > remaining:
 				raise ValueError('Archive has a truncated central-directory entry')
 			file.seek(variable_size, 1)
@@ -102,21 +122,27 @@ def preflight_archive(archive: Path) -> None:
 				raise ValueError(f'Archive has too many entries: more than {MAX_ENTRIES}')
 		if entry_count != total_entries:
 			raise ValueError(f'Archive entry count mismatch: header reports {total_entries}, found {entry_count}')
+			logger.debug("<<< Exiting preflight_archive(archive=%s)", archive)
 
 
 def validate_windows_path(path: PurePosixPath, filename: str) -> None:
+	logger.debug(">>> Entering validate_windows_path(path=%s,filename=%s)", path, filename)
 	for part in path.parts:
 		if WINDOWS_INVALID_CHARS.intersection(part) or part.endswith((' ', '.')):
 			raise ValueError(f'Archive path is not portable to Windows: {filename!r}')
 		if part.split('.', 1)[0].upper() in WINDOWS_RESERVED_NAMES:
 			raise ValueError(f'Archive path uses a reserved Windows name: {filename!r}')
+			logger.debug("<<< Exiting validate_windows_path(path=%s,filename=%s)", path, filename)
 
 
 def validate_entries(source: zipfile.ZipFile, root: Path) -> list[tuple[zipfile.ZipInfo, Path]]:
+	logger.debug(">>> Entering validate_entries(source=%s,root=%s)", source, root)
 	entries = source.infolist()
+	logger.debug("validate_entries(source=%s,root=%s): entries → %s", source, root, entries)
 	if len(entries) > MAX_ENTRIES:
 		raise ValueError(f'Archive has too many entries: {len(entries)}')
 	max_total_bytes = min(MAX_TOTAL_BYTES, shutil.disk_usage(root).free // 4)
+	logger.debug("validate_entries(source=%s,root=%s): max_total_bytes → %s", source, root, max_total_bytes)
 	total_bytes = 0
 	validated: list[tuple[zipfile.ZipInfo, Path]] = []
 	for info in entries:

@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -11,5 +12,7 @@ const _rgDiskPath = new Lazy(async () => {
 });
 
 export function rgDiskPath(): Promise<string> {
+	consoleObservableLogger.debug('>>> Entering rgDiskPath()');
+	consoleObservableLogger.debug('<<< Exiting rgDiskPath()');
 	return _rgDiskPath.value;
 }

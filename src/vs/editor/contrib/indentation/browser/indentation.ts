@@ -27,6 +27,7 @@ import { IModelService } from '../../../common/services/model.js';
 import { getStandardTokenTypeAtPosition } from '../../../common/tokens/lineTokens.js';
 import { getReindentEditOperations } from '../common/indentation.js';
 import * as indentUtils from '../common/indentUtils.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 
 export class IndentationToSpacesAction extends EditorAction {
 	public static readonly ID = 'editor.action.indentationToSpaces';
@@ -40,19 +41,25 @@ export class IndentationToSpacesAction extends EditorAction {
 				description: nls.localize2('indentationToSpacesDescription', "Convert the tab indentation to spaces."),
 			}
 		});
+		consoleObservableLogger.debug(`<<< Exiting constructor(selection=${selection},tabSize=${tabSize})`);
 	}
 
 	public run(accessor: ServicesAccessor, editor: ICodeEditor): void {
 		const model = editor.getModel();
 		if (!model) {
+			consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor},editor=${editor})`);
+			consoleObservableLogger.debug(`<<< Exiting run(accessor=${accessor},editor=${editor})`);
 			return;
 		}
 		const modelOpts = model.getOptions();
+		consoleObservableLogger.debug(`run(accessor=${accessor},editor=${editor}): modelOpts → ${modelOpts}`);
 		const selection = editor.getSelection();
+		consoleObservableLogger.debug(`run(accessor=${accessor},editor=${editor}): selection → ${selection}`);
 		if (!selection) {
 			return;
 		}
 		const command = new IndentationToSpacesCommand(selection, modelOpts.tabSize);
+		consoleObservableLogger.debug(`run(accessor=${accessor},editor=${editor}): command → ${command}`);
 
 		editor.pushUndoStop();
 		editor.executeCommands(this.id, [command]);
@@ -104,11 +111,14 @@ export class ChangeIndentationSizeAction extends EditorAction {
 
 	constructor(private readonly insertSpaces: boolean, private readonly displaySizeOnly: boolean, opts: IActionOptions) {
 		super(opts);
+		consoleObservableLogger.debug(`>>> Entering constructor(boolean=${boolean},boolean=${boolean},opts=${opts})`);
 	}
 
 	public run(accessor: ServicesAccessor, editor: ICodeEditor): void {
 		const quickInputService = accessor.get(IQuickInputService);
+		consoleObservableLogger.debug(`run(accessor=${accessor},editor=${editor}): quickInputService → ${quickInputService}`);
 		const modelService = accessor.get(IModelService);
+		consoleObservableLogger.debug(`run(accessor=${accessor},editor=${editor}): modelService → ${modelService}`);
 
 		const model = editor.getModel();
 		if (!model) {
@@ -116,6 +126,7 @@ export class ChangeIndentationSizeAction extends EditorAction {
 		}
 
 		const creationOpts = modelService.getCreationOptions(model.getLanguageId(), model.uri, model.isForSimpleWidget);
+		consoleObservableLogger.debug(`run(accessor=${accessor},editor=${editor}): creationOpts → ${creationOpts}`);
 		const modelOpts = model.getOptions();
 		const picks = [1, 2, 3, 4, 5, 6, 7, 8].map(n => ({
 			id: n.toString(),
@@ -134,6 +145,7 @@ export class ChangeIndentationSizeAction extends EditorAction {
 
 		// auto focus the tabSize set for the current editor
 		const autoFocusIndex = Math.min(model.getOptions().tabSize - 1, 7);
+		consoleObservableLogger.debug(`run(accessor=${accessor},editor=${editor}): autoFocusIndex → ${autoFocusIndex}`);
 
 		setTimeout(() => {
 			quickInputService.pick(picks, { placeHolder: nls.localize({ key: 'selectTabWidth', comment: ['Tab corresponds to the tab key'] }, "Select Tab Size for Current File"), activeItem: picks[autoFocusIndex] }).then(pick => {
@@ -255,11 +267,14 @@ export class ReindentLinesAction extends EditorAction {
 			return;
 		}
 		const edits = getReindentEditOperations(model, languageConfigurationService, 1, model.getLineCount());
+		consoleObservableLogger.debug(`run(accessor=${accessor},editor=${editor}): edits → ${edits}`);
 		if (edits.length > 0) {
 			editor.pushUndoStop();
 			editor.executeEdits(this.id, edits);
 			editor.pushUndoStop();
 		}
+		consoleObservableLogger.debug(`run(accessor=${accessor},editor=${editor}): languageConfigurationService → ${languageConfigurationService}`);
+		consoleObservableLogger.debug(`run(accessor=${accessor},editor=${editor}): model → ${model}`);
 	}
 }
 
@@ -285,6 +300,7 @@ export class ReindentSelectedLinesAction extends EditorAction {
 		}
 
 		const selections = editor.getSelections();
+		consoleObservableLogger.debug(`run(accessor=${accessor},editor=${editor}): selections → ${selections}`);
 		if (selections === null) {
 			return;
 		}
@@ -308,6 +324,7 @@ export class ReindentSelectedLinesAction extends EditorAction {
 			}
 
 			const editOperations = getReindentEditOperations(model, languageConfigurationService, startLineNumber, endLineNumber);
+			consoleObservableLogger.debug(`run(accessor=${accessor},editor=${editor}): editOperations → ${editOperations}`);
 			edits.push(...editOperations);
 		}
 
@@ -327,23 +344,30 @@ export class AutoIndentOnPasteCommand implements ICommand {
 	private _selectionId: string | null;
 
 	constructor(edits: TextEdit[], initialSelection: Selection) {
+		consoleObservableLogger.debug(`>>> Entering constructor(edits=${edits},initialSelection=${initialSelection})`);
 		this._initialSelection = initialSelection;
 		this._edits = [];
 		this._selectionId = null;
+		consoleObservableLogger.debug(`constructor(edits=${edits},initialSelection=${initialSelection}): this._initialSelection → ${this._initialSelection}`);
 
 		for (const edit of edits) {
+			consoleObservableLogger.debug(`constructor(edits=${edits},initialSelection=${initialSelection}): this._edits → ${this._edits}`);
 			if (edit.range && typeof edit.text === 'string') {
 				this._edits.push(edit as { range: IRange; text: string; eol?: EndOfLineSequence });
+				consoleObservableLogger.debug(`constructor(edits=${edits},initialSelection=${initialSelection}): this._selectionId → ${this._selectionId}`);
 			}
 		}
 	}
 
 	public getEditOperations(model: ITextModel, builder: IEditOperationBuilder): void {
 		for (const edit of this._edits) {
+			consoleObservableLogger.debug(`>>> Entering getEditOperations(model=${model},builder=${builder})`);
+			consoleObservableLogger.debug(`<<< Exiting getEditOperations(model=${model},builder=${builder})`);
 			builder.addEditOperation(Range.lift(edit.range), edit.text);
 		}
 
 		let selectionIsSet = false;
+		consoleObservableLogger.debug(`getEditOperations(model=${model},builder=${builder}): selectionIsSet → ${selectionIsSet}`);
 		if (Array.isArray(this._edits) && this._edits.length === 1 && this._initialSelection.isEmpty()) {
 			if (this._edits[0].range.startColumn === this._initialSelection.endColumn &&
 				this._edits[0].range.startLineNumber === this._initialSelection.endLineNumber) {
@@ -362,6 +386,8 @@ export class AutoIndentOnPasteCommand implements ICommand {
 	}
 
 	public computeCursorState(model: ITextModel, helper: ICursorStateComputerData): Selection {
+		consoleObservableLogger.debug(`>>> Entering computeCursorState(model=${model},helper=${helper})`);
+		consoleObservableLogger.debug(`<<< Exiting computeCursorState(model=${model},helper=${helper})`);
 		return helper.getTrackedSelection(this._selectionId!);
 	}
 }
@@ -376,10 +402,12 @@ export class AutoIndentOnPaste implements IEditorContribution {
 		private readonly editor: ICodeEditor,
 		@ILanguageConfigurationService private readonly _languageConfigurationService: ILanguageConfigurationService
 	) {
+	consoleObservableLogger.debug(`>>> Entering constructor(editor=${editor},_languageConfigurationService=${_languageConfigurationService})`);
 
 		this.callOnDispose.add(editor.onDidChangeConfiguration(() => this.update()));
 		this.callOnDispose.add(editor.onDidChangeModel(() => this.update()));
 		this.callOnDispose.add(editor.onDidChangeModelLanguage(() => this.update()));
+		consoleObservableLogger.debug(`<<< Exiting constructor(editor=${editor},_languageConfigurationService=${_languageConfigurationService})`);
 	}
 
 	private update(): void {
@@ -389,6 +417,8 @@ export class AutoIndentOnPaste implements IEditorContribution {
 
 		// we are disabled
 		if (!this.editor.getOption(EditorOption.autoIndentOnPaste) || this.editor.getOption(EditorOption.autoIndent) < EditorAutoIndentStrategy.Full) {
+			consoleObservableLogger.debug('>>> Entering update()');
+			consoleObservableLogger.debug('<<< Exiting update()');
 			return;
 		}
 
@@ -404,25 +434,33 @@ export class AutoIndentOnPaste implements IEditorContribution {
 
 	public trigger(range: Range): void {
 		const selections = this.editor.getSelections();
+		consoleObservableLogger.debug(`trigger(range=${range}): selections → ${selections}`);
 		if (selections === null || selections.length > 1) {
+			consoleObservableLogger.debug(`>>> Entering trigger(range=${range})`);
+			consoleObservableLogger.debug(`<<< Exiting trigger(range=${range})`);
 			return;
 		}
 
 		const model = this.editor.getModel();
+		consoleObservableLogger.debug(`trigger(range=${range}): model → ${model}`);
 		if (!model) {
 			return;
 		}
 		const containsOnlyWhitespace = this.rangeContainsOnlyWhitespaceCharacters(model, range);
+		consoleObservableLogger.debug(`trigger(range=${range}): containsOnlyWhitespace → ${containsOnlyWhitespace}`);
 		if (containsOnlyWhitespace) {
 			return;
 		}
 		if (!this.editor.getOption(EditorOption.autoIndentOnPasteWithinString) && isStartOrEndInString(model, range)) {
+			consoleObservableLogger.debug(`>>> Entering isStartOrEndInString(model=${model},range=${range})`);
+			consoleObservableLogger.debug(`<<< Exiting isStartOrEndInString(model=${model},range=${range})`);
 			return;
 		}
 		if (!model.tokenization.isCheapToTokenize(range.getStartPosition().lineNumber)) {
 			return;
 		}
 		const autoIndent = this.editor.getOption(EditorOption.autoIndent);
+		consoleObservableLogger.debug(`trigger(range=${range}): autoIndent → ${autoIndent}`);
 		const { tabSize, indentSize, insertSpaces } = model.getOptions();
 		const textEdits: TextEdit[] = [];
 
@@ -438,13 +476,18 @@ export class AutoIndentOnPaste implements IEditorContribution {
 		let startLineNumber = range.startLineNumber;
 
 		let firstLineText = model.getLineContent(startLineNumber);
+		consoleObservableLogger.debug(`trigger(range=${range}): firstLineText → ${firstLineText}`);
 		if (!/\S/.test(firstLineText.substring(0, range.startColumn - 1))) {
 			const indentOfFirstLine = getGoodIndentForLine(autoIndent, model, model.getLanguageId(), startLineNumber, indentConverter, this._languageConfigurationService);
+			consoleObservableLogger.debug(`trigger(range=${range}): indentOfFirstLine → ${indentOfFirstLine}`);
 
 			if (indentOfFirstLine !== null) {
 				const oldIndentation = strings.getLeadingWhitespace(firstLineText);
+				consoleObservableLogger.debug(`trigger(range=${range}): oldIndentation → ${oldIndentation}`);
 				const newSpaceCnt = indentUtils.getSpaceCnt(indentOfFirstLine, tabSize);
+				consoleObservableLogger.debug(`trigger(range=${range}): newSpaceCnt → ${newSpaceCnt}`);
 				const oldSpaceCnt = indentUtils.getSpaceCnt(oldIndentation, tabSize);
+				consoleObservableLogger.debug(`trigger(range=${range}): oldSpaceCnt → ${oldSpaceCnt}`);
 
 				if (newSpaceCnt !== oldSpaceCnt) {
 					const newIndent = indentUtils.generateIndent(newSpaceCnt, tabSize, insertSpaces);
@@ -455,6 +498,7 @@ export class AutoIndentOnPaste implements IEditorContribution {
 					firstLineText = newIndent + firstLineText.substring(oldIndentation.length);
 				} else {
 					const indentMetadata = getIndentMetadata(model, startLineNumber, this._languageConfigurationService);
+					consoleObservableLogger.debug(`trigger(range=${range}): indentMetadata → ${indentMetadata}`);
 
 					if (indentMetadata === 0 || indentMetadata === IndentConsts.UNINDENT_MASK) {
 						// we paste content into a line where only contains whitespaces
@@ -500,18 +544,25 @@ export class AutoIndentOnPaste implements IEditorContribution {
 				}
 			};
 			const indentOfSecondLine = getGoodIndentForLine(autoIndent, virtualModel, model.getLanguageId(), startLineNumber + 1, indentConverter, this._languageConfigurationService);
+			consoleObservableLogger.debug(`trigger(range=${range}): indentOfSecondLine → ${indentOfSecondLine}`);
 			if (indentOfSecondLine !== null) {
 				const newSpaceCntOfSecondLine = indentUtils.getSpaceCnt(indentOfSecondLine, tabSize);
+				consoleObservableLogger.debug(`trigger(range=${range}): newSpaceCntOfSecondLine → ${newSpaceCntOfSecondLine}`);
 				const oldSpaceCntOfSecondLine = indentUtils.getSpaceCnt(strings.getLeadingWhitespace(model.getLineContent(startLineNumber + 1)), tabSize);
+				consoleObservableLogger.debug(`trigger(range=${range}): oldSpaceCntOfSecondLine → ${oldSpaceCntOfSecondLine}`);
 
 				if (newSpaceCntOfSecondLine !== oldSpaceCntOfSecondLine) {
 					const spaceCntOffset = newSpaceCntOfSecondLine - oldSpaceCntOfSecondLine;
 					for (let i = startLineNumber + 1; i <= range.endLineNumber; i++) {
 						const lineContent = model.getLineContent(i);
+						consoleObservableLogger.debug(`trigger(range=${range}): lineContent → ${lineContent}`);
 						const originalIndent = strings.getLeadingWhitespace(lineContent);
+						consoleObservableLogger.debug(`trigger(range=${range}): originalIndent → ${originalIndent}`);
 						const originalSpacesCnt = indentUtils.getSpaceCnt(originalIndent, tabSize);
+						consoleObservableLogger.debug(`trigger(range=${range}): originalSpacesCnt → ${originalSpacesCnt}`);
 						const newSpacesCnt = originalSpacesCnt + spaceCntOffset;
 						const newIndent = indentUtils.generateIndent(newSpacesCnt, tabSize, insertSpaces);
+						consoleObservableLogger.debug(`trigger(range=${range}): newIndent → ${newIndent}`);
 
 						if (newIndent !== originalIndent) {
 							textEdits.push({
@@ -527,6 +578,7 @@ export class AutoIndentOnPaste implements IEditorContribution {
 		if (textEdits.length > 0) {
 			this.editor.pushUndoStop();
 			const cmd = new AutoIndentOnPasteCommand(textEdits, this.editor.getSelection()!);
+			consoleObservableLogger.debug(`trigger(range=${range}): cmd → ${cmd}`);
 			this.editor.executeCommand('autoIndentOnPaste', cmd);
 			this.editor.pushUndoStop();
 		}
@@ -534,6 +586,9 @@ export class AutoIndentOnPaste implements IEditorContribution {
 
 	private rangeContainsOnlyWhitespaceCharacters(model: ITextModel, range: Range): boolean {
 		const lineContainsOnlyWhitespace = (content: string): boolean => {
+			consoleObservableLogger.debug(`>>> Entering rangeContainsOnlyWhitespaceCharacters(model=${model},range=${range})`);
+			consoleObservableLogger.debug(`>>> Entering lineContainsOnlyWhitespace(content=${content})`);
+			consoleObservableLogger.debug(`<<< Exiting rangeContainsOnlyWhitespaceCharacters(model=${model},range=${range})`);
 			return content.trim().length === 0;
 		};
 		let containsOnlyWhitespace: boolean = true;
@@ -544,11 +599,13 @@ export class AutoIndentOnPaste implements IEditorContribution {
 		} else {
 			for (let i = range.startLineNumber; i <= range.endLineNumber; i++) {
 				const lineContent = model.getLineContent(i);
+				consoleObservableLogger.debug(`rangeContainsOnlyWhitespaceCharacters(model=${model},range=${range}): lineContent → ${lineContent}`);
 				if (i === range.startLineNumber) {
 					const linePart = lineContent.substring(range.startColumn - 1);
 					containsOnlyWhitespace = lineContainsOnlyWhitespace(linePart);
 				} else if (i === range.endLineNumber) {
 					const linePart = lineContent.substring(0, range.endColumn - 1);
+					consoleObservableLogger.debug(`rangeContainsOnlyWhitespaceCharacters(model=${model},range=${range}): linePart → ${linePart}`);
 					containsOnlyWhitespace = lineContainsOnlyWhitespace(linePart);
 				} else {
 					containsOnlyWhitespace = model.getLineFirstNonWhitespaceColumn(i) === 0;
@@ -562,14 +619,19 @@ export class AutoIndentOnPaste implements IEditorContribution {
 	}
 
 	public dispose(): void {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		this.callOnDispose.dispose();
 		this.callOnModel.dispose();
+		consoleObservableLogger.debug('<<< Exiting dispose()');
 	}
 }
 
 function isStartOrEndInString(model: ITextModel, range: Range): boolean {
 	const isPositionInString = (position: Position): boolean => {
+		consoleObservableLogger.debug(`>>> Entering isStartOrEndInString(model=${model},range=${range})`);
 		const tokenType = getStandardTokenTypeAtPosition(model, position);
+		consoleObservableLogger.debug(`>>> Entering isPositionInString(position=${position})`);
+	consoleObservableLogger.debug(`<<< Exiting isStartOrEndInString(model=${model},range=${range})`);
 		return tokenType === StandardTokenType.String;
 	};
 	return isPositionInString(range.getStartPosition()) || isPositionInString(range.getEndPosition());
@@ -577,19 +639,24 @@ function isStartOrEndInString(model: ITextModel, range: Range): boolean {
 
 function getIndentationEditOperations(model: ITextModel, builder: IEditOperationBuilder, tabSize: number, tabsToSpaces: boolean): void {
 	if (model.getLineCount() === 1 && model.getLineMaxColumn(1) === 1) {
+		consoleObservableLogger.debug(`>>> Entering getIndentationEditOperations(model=${model},builder=${builder},tabSize=${tabSize},tabsToSpaces=${tabsToSpaces})`);
 		// Model is empty
+		consoleObservableLogger.debug(`<<< Exiting getIndentationEditOperations(model=${model},builder=${builder},tabSize=${tabSize},tabsToSpaces=${tabsToSpaces})`);
 		return;
 	}
 
 	let spaces = '';
+	consoleObservableLogger.debug(`getIndentationEditOperations(model=${model},builder=${builder},tabSize=${tabSize},tabsToSpaces=${tabsToSpaces}): spaces → ${spaces}`);
 	for (let i = 0; i < tabSize; i++) {
 		spaces += ' ';
 	}
 
 	const spacesRegExp = new RegExp(spaces, 'gi');
+	consoleObservableLogger.debug(`getIndentationEditOperations(model=${model},builder=${builder},tabSize=${tabSize},tabsToSpaces=${tabsToSpaces}): spacesRegExp → ${spacesRegExp}`);
 
 	for (let lineNumber = 1, lineCount = model.getLineCount(); lineNumber <= lineCount; lineNumber++) {
 		let lastIndentationColumn = model.getLineFirstNonWhitespaceColumn(lineNumber);
+		consoleObservableLogger.debug(`getIndentationEditOperations(model=${model},builder=${builder},tabSize=${tabSize},tabsToSpaces=${tabsToSpaces}): lastIndentationColumn → ${lastIndentationColumn}`);
 		if (lastIndentationColumn === 0) {
 			lastIndentationColumn = model.getLineMaxColumn(lineNumber);
 		}
@@ -599,6 +666,7 @@ function getIndentationEditOperations(model: ITextModel, builder: IEditOperation
 		}
 
 		const originalIndentationRange = new Range(lineNumber, 1, lineNumber, lastIndentationColumn);
+		consoleObservableLogger.debug(`getIndentationEditOperations(model=${model},builder=${builder},tabSize=${tabSize},tabsToSpaces=${tabsToSpaces}): originalIndentationRange → ${originalIndentationRange}`);
 		const originalIndentation = model.getValueInRange(originalIndentationRange);
 		const newIndentation = (
 			tabsToSpaces
@@ -606,6 +674,7 @@ function getIndentationEditOperations(model: ITextModel, builder: IEditOperation
 				: originalIndentation.replace(spacesRegExp, '\t')
 		);
 
+		consoleObservableLogger.debug(`getIndentationEditOperations(model=${model},builder=${builder},tabSize=${tabSize},tabsToSpaces=${tabsToSpaces}): originalIndentation → ${originalIndentation}`);
 		builder.addEditOperation(originalIndentationRange, newIndentation);
 	}
 }

@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -40,7 +41,9 @@ export class MainThreadLanguageModelTools extends Disposable implements MainThre
 	}
 
 	private getToolDtos(): IToolDataDto[] {
+		consoleObservableLogger.debug('>>> Entering getToolDtos()');
 		const fullReferenceNameMap = this._languageModelToolsService.getFullReferenceNameMap();
+		consoleObservableLogger.debug(`getToolDtos(): fullReferenceNameMap → ${fullReferenceNameMap}`);
 		return Array.from(this._languageModelToolsService.getAllToolsIncludingDisabled())
 			.map(tool => ({
 				id: tool.id,
@@ -57,6 +60,8 @@ export class MainThreadLanguageModelTools extends Disposable implements MainThre
 	}
 
 	async $getTools(): Promise<IToolDataDto[]> {
+		consoleObservableLogger.debug('>>> Entering $getTools()');
+		consoleObservableLogger.debug('<<< Exiting $getTools()');
 		return this.getToolDtos();
 	}
 
@@ -77,7 +82,9 @@ export class MainThreadLanguageModelTools extends Disposable implements MainThre
 	}
 
 	$acceptToolProgress(callId: string, progress: IToolProgressStep): void {
+		consoleObservableLogger.debug(`>>> Entering $acceptToolProgress(callId=${callId},progress=${progress})`);
 		this._runningToolCalls.get(callId)?.progress.report(progress);
+		consoleObservableLogger.debug(`<<< Exiting $acceptToolProgress(callId=${callId},progress=${progress})`);
 	}
 
 	$countTokensForInvocation(callId: string, input: string, token: CancellationToken): Promise<number> {
@@ -180,6 +187,8 @@ export class MainThreadLanguageModelTools extends Disposable implements MainThre
 	}
 
 	$unregisterTool(name: string): void {
+		consoleObservableLogger.debug(`>>> Entering $unregisterTool(name=${name})`);
 		this._tools.deleteAndDispose(name);
+		consoleObservableLogger.debug(`<<< Exiting $unregisterTool(name=${name})`);
 	}
 }

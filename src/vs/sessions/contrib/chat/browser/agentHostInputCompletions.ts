@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -226,7 +227,9 @@ export class AgentHostInputCompletionHandler extends AgentHostInputCompletionsBa
 		let currentScheme: string | undefined;
 		this._register(autorun(reader => {
 			const session = this._sessionContext.session.read(reader);
+			consoleObservableLogger.debug(`constructor(_editor=${_editor},_contextAttachments=${_contextAttachments},languageFeaturesService=${languageFeaturesService},_sessionContext=${_sessionContext},chatSessionsService=${chatSessionsService},_codeEditorService=${_codeEditorService},_themeService=${_themeService},_configurationService=${_configurationService}): session → ${session}`);
 			const scheme = session ? getChatSessionType(session.resource) : undefined;
+			consoleObservableLogger.debug(`constructor(_editor=${_editor},_contextAttachments=${_contextAttachments},languageFeaturesService=${languageFeaturesService},_sessionContext=${_sessionContext},chatSessionsService=${chatSessionsService},_codeEditorService=${_codeEditorService},_themeService=${_themeService},_configurationService=${_configurationService}): scheme → ${scheme}`);
 			if (scheme === currentScheme) {
 				return;
 			}
@@ -240,18 +243,23 @@ export class AgentHostInputCompletionHandler extends AgentHostInputCompletionsBa
 
 	private async _registerForScheme(scheme: string): Promise<void> {
 		const triggerCharacters = await this._chatSessionsService.getChatInputCompletionTriggerCharacters(scheme);
+		consoleObservableLogger.debug(`_registerForScheme(scheme=${scheme}): triggerCharacters → ${triggerCharacters}`);
 		if (!triggerCharacters || triggerCharacters.length === 0) {
+			consoleObservableLogger.debug(`>>> Entering _registerForScheme(scheme=${scheme})`);
+			consoleObservableLogger.debug(`<<< Exiting _registerForScheme(scheme=${scheme})`);
 			return;
 		}
 
 		// The scoped session may have changed mid-await — bail if its
 		// resource scheme is no longer the one we registered for.
 		const activeSession = this._sessionContext.session.get();
+		consoleObservableLogger.debug(`_registerForScheme(scheme=${scheme}): activeSession → ${activeSession}`);
 		if (!activeSession || getChatSessionType(activeSession.resource) !== scheme) {
 			return;
 		}
 
 		const editorUri = this._editor.getModel()?.uri;
+		consoleObservableLogger.debug(`_registerForScheme(scheme=${scheme}): editorUri → ${editorUri}`);
 		if (!editorUri) {
 			return;
 		}
@@ -269,9 +277,12 @@ export class AgentHostInputCompletionHandler extends AgentHostInputCompletionsBa
 		// by the `#session` provider); suppress host-supplied completions (e.g.
 		// the host's `#file` list) so only sessions are offered.
 		if (/^\s*\/troubleshoot\b/.test(model.getValue())) {
+			consoleObservableLogger.debug(`>>> Entering _resolveContext(model=${model},scheme=${scheme})`);
+			consoleObservableLogger.debug(`<<< Exiting _resolveContext(model=${model},scheme=${scheme})`);
 			return undefined;
 		}
 		const session = this._sessionContext.session.get();
+		consoleObservableLogger.debug(`_resolveContext(model=${model},scheme=${scheme}): session → ${session}`);
 		if (!session) {
 			return undefined;
 		}
@@ -288,6 +299,7 @@ export class AgentHostInputCompletionHandler extends AgentHostInputCompletionsBa
 
 	protected override _buildItem(position: Position, item: IChatInputCompletionItem): CompletionItem | undefined {
 		const replaceRange = AgentHostInputCompletionHandler.computeRange(position, item);
+		consoleObservableLogger.debug(`_buildItem(position=${position},item=${item}): replaceRange → ${replaceRange}`);
 		const attachment = item.attachment;
 		switch (attachment.kind) {
 			case 'command': {
@@ -303,6 +315,7 @@ export class AgentHostInputCompletionHandler extends AgentHostInputCompletionsBa
 					// items (non-empty insertText) retain the `/command ` text and
 					// its argument-hint reference; toggle items insert nothing.
 					const keep = item.insertText !== '';
+					consoleObservableLogger.debug(`_buildItem(position=${position},item=${item}): keep → ${keep}`);
 					const label = item.label ?? item.insertText;
 					const referenceText = item.insertText.trimEnd();
 					const entry = keep
@@ -386,6 +399,7 @@ export class AgentHostInputCompletionHandler extends AgentHostInputCompletionsBa
 					kind: attachment.isDirectory ? 'directory' : 'file',
 					_meta: attachment._meta,
 				};
+				consoleObservableLogger.debug(`<<< Exiting _buildItem(position=${position},item=${item})`);
 				return {
 					label: { label, description },
 					insertText: item.insertText,
@@ -408,7 +422,10 @@ export class AgentHostInputCompletionHandler extends AgentHostInputCompletionsBa
 	}
 
 	private _basename(uri: URI): string {
+		consoleObservableLogger.debug(`>>> Entering _basename(uri=${uri})`);
 		const idx = uri.path.lastIndexOf('/');
+		consoleObservableLogger.debug(`_basename(uri=${uri}): idx → ${idx}`);
+		consoleObservableLogger.debug(`<<< Exiting _basename(uri=${uri})`);
 		return idx >= 0 ? uri.path.slice(idx + 1) : uri.path;
 	}
 
@@ -421,9 +438,11 @@ export class AgentHostInputCompletionHandler extends AgentHostInputCompletionsBa
 	 * highlighted in the editor.
 	 */
 	acceptCompletion(entry: IChatRequestVariableEntry, insertText: string, range: OffsetRange | undefined): void {
+		consoleObservableLogger.debug(`>>> Entering acceptCompletion(entry=${entry},insertText=${insertText},range=${range})`);
 		this._insertedReferences.set(entry.id, { text: insertText, range });
 		this._contextAttachments.setAttachments([...this._contextAttachments.attachments.filter(e => e.id !== entry.id), entry]);
 		this._updateDecorations();
+		consoleObservableLogger.debug(`<<< Exiting acceptCompletion(entry=${entry},insertText=${insertText},range=${range})`);
 	}
 
 	/**
@@ -436,58 +455,75 @@ export class AgentHostInputCompletionHandler extends AgentHostInputCompletionsBa
 	 */
 	async applyConfigAction(accessor: ServicesAccessor, arg: IConfigActionArg): Promise<void> {
 		const session = this._sessionContext.session.get();
+		consoleObservableLogger.debug(`applyConfigAction(accessor=${accessor},arg=${arg}): session → ${session}`);
 		if (!session) {
+			consoleObservableLogger.debug(`>>> Entering applyConfigAction(accessor=${accessor},arg=${arg})`);
+			consoleObservableLogger.error(`Exception in applyConfigAction(accessor=${accessor},arg=${arg}): (no error binding)`);
+			consoleObservableLogger.debug(`<<< Exiting applyConfigAction(accessor=${accessor},arg=${arg})`);
 			return;
 		}
 		const dialogService = accessor.get(IDialogService);
+		consoleObservableLogger.debug(`applyConfigAction(accessor=${accessor},arg=${arg}): dialogService → ${dialogService}`);
 		const storageService = accessor.get(IStorageService);
+		consoleObservableLogger.debug(`applyConfigAction(accessor=${accessor},arg=${arg}): storageService → ${storageService}`);
 		const sessionsProvidersService = accessor.get(ISessionsProvidersService);
+		consoleObservableLogger.debug(`applyConfigAction(accessor=${accessor},arg=${arg}): sessionsProvidersService → ${sessionsProvidersService}`);
 		const applied = await applyAgentHostCompletionAction(arg.action, dialogService, storageService, async config => {
 			const provider = sessionsProvidersService.getProvider(session.providerId);
 			if (provider && isAgentHostProvider(provider)) {
+				consoleObservableLogger.debug(`applyConfigAction(accessor=${accessor},arg=${arg}): provider → ${provider}`);
 				await Promise.all(Object.entries(config).map(([key, value]) => provider.setSessionConfigValue(session.sessionId, key, value).catch(() => { /* best-effort */ })));
 			}
 		});
 		// Keep-text items add their argument-hint reference once applied. Toggle
 		// items insert nothing, so there is no text to remove.
 		if (applied && arg.entry) {
+			consoleObservableLogger.debug(`applyConfigAction(accessor=${accessor},arg=${arg}): applied → ${applied}`);
 			this.acceptCompletion(arg.entry, arg.referenceText, arg.referenceRange);
 		}
 	}
 
 	getAttachmentsForSend(messageText?: string, messageOffset = 0): IChatRequestVariableEntry[] {
 		const model = this._editor.getModel();
+		consoleObservableLogger.debug(`getAttachmentsForSend(messageText=${messageText},messageOffset=${messageOffset}): model → ${model}`);
 		const value = model?.getValue() ?? '';
+		consoleObservableLogger.debug(`getAttachmentsForSend(messageText=${messageText},messageOffset=${messageOffset}): value → ${value}`);
 		const messageLength = messageText?.length ?? value.length;
 		const result: IChatRequestVariableEntry[] = [];
 		for (const entry of this._contextAttachments.attachments) {
+			consoleObservableLogger.debug(`>>> Entering getAttachmentsForSend(messageText=${messageText},messageOffset=${messageOffset})`);
 			const reference = this._insertedReferences.get(entry.id)
 				?? (isAgentHostCompletionVariableEntry(entry) ? { text: entry.name, range: undefined } : undefined);
 			if (!reference) {
+				consoleObservableLogger.debug(`getAttachmentsForSend(messageText=${messageText},messageOffset=${messageOffset}): reference → ${reference}`);
 				if (!isPastedTextArtifact(entry) || !entry.range) {
 					result.push(entry);
 				}
 				continue;
 			}
 			const range = getAgentHostCompletionAttachmentRange(value, reference.text, reference.range, messageOffset, messageLength);
+			consoleObservableLogger.debug(`getAttachmentsForSend(messageText=${messageText},messageOffset=${messageOffset}): range → ${range}`);
 			if (!range) {
 				if (!isAgentHostCompletionVariableEntry(entry) && (!isPastedTextArtifact(entry) || !entry.range)) {
 					result.push(entry);
 				}
 				continue;
 			}
+			consoleObservableLogger.debug(`<<< Exiting getAttachmentsForSend(messageText=${messageText},messageOffset=${messageOffset})`);
 			result.push({ ...entry, range });
 		}
 		return result;
 	}
 
 	private _registerDecorations(): void {
+		consoleObservableLogger.debug('>>> Entering _registerDecorations()');
 		// Re-decorate when the editor content changes (the user typed,
 		// pasted, or the inserted text moved) and when attachments change
 		// (a chip was removed, draft state restored, etc.).
 		this._register(this._editor.onDidChangeModelContent(() => this._updateDecorations()));
 		this._register(this._contextAttachments.onDidChangeContext(() => this._updateDecorations()));
 		this._updateDecorations();
+		consoleObservableLogger.debug('<<< Exiting _registerDecorations()');
 	}
 
 	/**
@@ -497,23 +533,31 @@ export class AgentHostInputCompletionHandler extends AgentHostInputCompletionsBa
 	 * cleanup below must not run a competing edit while that undo is unwinding.
 	 */
 	forgetReference(id: string): void {
+		consoleObservableLogger.debug(`>>> Entering forgetReference(id=${id})`);
 		this._insertedReferences.delete(id);
 		this._artifactReferenceIds.delete(id);
+		consoleObservableLogger.debug(`<<< Exiting forgetReference(id=${id})`);
 	}
 
 	/** Removes an inline reference's text, including one trailing space. */
 	private _removeReferenceText(text: string, preferredRange: OffsetRange | undefined): void {
 		const model = this._editor.getModel();
+		consoleObservableLogger.debug(`_removeReferenceText(text=${text},preferredRange=${preferredRange}): model → ${model}`);
 		if (!model) {
+			consoleObservableLogger.debug(`>>> Entering _removeReferenceText(text=${text},preferredRange=${preferredRange})`);
+			consoleObservableLogger.debug(`<<< Exiting _removeReferenceText(text=${text},preferredRange=${preferredRange})`);
 			return;
 		}
 		const value = model.getValue();
+		consoleObservableLogger.debug(`_removeReferenceText(text=${text},preferredRange=${preferredRange}): value → ${value}`);
 		const range = getAgentHostCompletionAttachmentRange(value, text, preferredRange, 0, value.length);
+		consoleObservableLogger.debug(`_removeReferenceText(text=${text},preferredRange=${preferredRange}): range → ${range}`);
 		if (!range) {
 			return;
 		}
 		const endExclusive = value.charAt(range.endExclusive) === ' ' ? range.endExclusive + 1 : range.endExclusive;
 		const start = model.getPositionAt(range.start);
+		consoleObservableLogger.debug(`_removeReferenceText(text=${text},preferredRange=${preferredRange}): endExclusive → ${endExclusive}`);
 		const end = model.getPositionAt(endExclusive);
 		this._editor.executeEdits('sessionsChat.removeAttachmentReference', [{
 			range: Range.fromPositions(start, end),
@@ -527,9 +571,12 @@ export class AgentHostInputCompletionHandler extends AgentHostInputCompletionsBa
 		// gone, even if its inserted text still happens to appear in the
 		// editor.
 		const attachedIds = new Set(this._contextAttachments.attachments.map(a => a.id));
+		consoleObservableLogger.debug(`_updateDecorations(): attachedIds → ${attachedIds}`);
+		consoleObservableLogger.debug('>>> Entering _updateDecorations()');
 		for (const id of [...this._insertedReferences.keys()]) {
 			if (!attachedIds.has(id)) {
 				const removed = this._insertedReferences.get(id);
+				consoleObservableLogger.debug(`_updateDecorations(): removed → ${removed}`);
 				this._insertedReferences.delete(id);
 				// A pasted-text artifact is bound to its inline reference, so removing
 				// the chip takes the reference text with it rather than leaving a token
@@ -541,10 +588,12 @@ export class AgentHostInputCompletionHandler extends AgentHostInputCompletionsBa
 		}
 
 		const model = this._editor.getModel();
+		consoleObservableLogger.debug(`_updateDecorations(): model → ${model}`);
 		if (!model) {
 			return;
 		}
 		const value = model.getValue();
+		consoleObservableLogger.debug(`_updateDecorations(): value → ${value}`);
 		const orphanedArtifacts: string[] = [];
 		for (const entry of this._contextAttachments.attachments) {
 			if (!isPastedTextArtifact(entry) || !entry.range) {
@@ -552,6 +601,7 @@ export class AgentHostInputCompletionHandler extends AgentHostInputCompletionsBa
 			}
 			const text = `${chatVariableLeader}attachment:${entry.name}`;
 			const preferredRange = new OffsetRange(entry.range.start, entry.range.endExclusive);
+			consoleObservableLogger.debug(`_updateDecorations(): preferredRange → ${preferredRange}`);
 			const range = getAgentHostCompletionAttachmentRange(value, text, preferredRange, 0, value.length);
 			if (range) {
 				this._artifactReferenceIds.add(entry.id);
@@ -569,10 +619,12 @@ export class AgentHostInputCompletionHandler extends AgentHostInputCompletionsBa
 		const decos: IModelDeltaDecoration[] = [];
 		for (const reference of this._insertedReferences.values()) {
 			const range = getAgentHostCompletionAttachmentRange(value, reference.text, reference.range, 0, value.length);
+			consoleObservableLogger.debug(`_updateDecorations(): range → ${range}`);
 			if (!range) {
 				continue;
 			}
 			const startPos = model.getPositionAt(range.start);
+			consoleObservableLogger.debug(`_updateDecorations(): startPos → ${startPos}`);
 			const endPos = model.getPositionAt(range.endExclusive);
 			decos.push({
 				range: {
@@ -592,6 +644,7 @@ export class AgentHostInputCompletionHandler extends AgentHostInputCompletionsBa
 			AgentHostInputCompletionHandler._argumentHintDecorationType,
 			this._getArgumentHintDecorations(model, value),
 		);
+		consoleObservableLogger.debug('<<< Exiting _updateDecorations()');
 	}
 
 	/**
@@ -602,7 +655,10 @@ export class AgentHostInputCompletionHandler extends AgentHostInputCompletionsBa
 	 */
 	private _getArgumentHintDecorations(model: ITextModel, value: string): IDecorationOptions[] {
 		const placeholder = getCommandArgumentHintPlaceholder(value, this._contextAttachments.attachments, this._insertedReferences);
+		consoleObservableLogger.debug(`_getArgumentHintDecorations(model=${model},value=${value}): placeholder → ${placeholder}`);
 		if (!placeholder) {
+			consoleObservableLogger.debug(`>>> Entering _getArgumentHintDecorations(model=${model},value=${value})`);
+			consoleObservableLogger.debug(`<<< Exiting _getArgumentHintDecorations(model=${model},value=${value})`);
 			return [];
 		}
 		const endPos = model.getPositionAt(placeholder.endOffset);
@@ -615,6 +671,8 @@ export class AgentHostInputCompletionHandler extends AgentHostInputCompletionsBa
 	private _toOffsetRange(range: Range, insertText: string): OffsetRange | undefined {
 		const model = this._editor.getModel();
 		if (!model) {
+			consoleObservableLogger.debug(`>>> Entering _toOffsetRange(range=${range},insertText=${insertText})`);
+			consoleObservableLogger.debug(`<<< Exiting _toOffsetRange(range=${range},insertText=${insertText})`);
 			return undefined;
 		}
 		const start = model.getOffsetAt(range.getStartPosition());

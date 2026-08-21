@@ -14,6 +14,7 @@ import { KeyCode } from '../../../../base/common/keyCodes.js';
 import { ResolvedKeybinding } from '../../../../base/common/keybindings.js';
 import * as dom from '../../../../base/browser/dom.js';
 import * as aria from '../../../../base/browser/ui/aria/aria.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { IKeyboardEvent, StandardKeyboardEvent } from '../../../../base/browser/keyboardEvent.js';
 import { FastDomNode, createFastDomNode } from '../../../../base/browser/fastDomNode.js';
 import { IKeybindingService } from '../../../../platform/keybinding/common/keybinding.js';
@@ -58,35 +59,45 @@ export class KeybindingsSearchWidget extends SearchWidget {
 		@IKeybindingService keybindingService: IKeybindingService,
 	) {
 		super(parent, options, contextViewService, instantiationService, contextKeyService, keybindingService);
+		consoleObservableLogger.debug(`>>> Entering constructor(parent=${parent},options=${options},contextViewService=${contextViewService},instantiationService=${instantiationService},contextKeyService=${contextKeyService},keybindingService=${keybindingService})`);
 
 		this._register(toDisposable(() => this.stopRecordingKeys()));
 
 		this._chords = null;
 		this._inputValue = '';
+		consoleObservableLogger.debug(`constructor(parent=${parent},options=${options},contextViewService=${contextViewService},instantiationService=${instantiationService},contextKeyService=${contextKeyService},keybindingService=${keybindingService}): this._chords → ${this._chords}`);
 	}
 
 	override clear(): void {
+		consoleObservableLogger.debug('>>> Entering clear()');
 		this._chords = null;
 		super.clear();
+		consoleObservableLogger.debug(`clear(): this._chords → ${this._chords}`);
 	}
 
 	startRecordingKeys(): void {
 		this.recordDisposables.add(dom.addDisposableListener(this.inputBox.inputElement, dom.EventType.KEY_DOWN, (e: KeyboardEvent) => this._onKeyDown(new StandardKeyboardEvent(e))));
 		this.recordDisposables.add(dom.addDisposableListener(this.inputBox.inputElement, dom.EventType.BLUR, () => this._onBlur.fire()));
 		this.recordDisposables.add(dom.addDisposableListener(this.inputBox.inputElement, dom.EventType.INPUT, () => {
+			consoleObservableLogger.debug('>>> Entering startRecordingKeys()');
 			// Prevent other characters from showing up
 			this.setInputValue(this._inputValue);
+			consoleObservableLogger.debug('<<< Exiting startRecordingKeys()');
 		}));
 	}
 
 	stopRecordingKeys(): void {
+		consoleObservableLogger.debug('>>> Entering stopRecordingKeys()');
 		this._chords = null;
 		this.recordDisposables.clear();
+		consoleObservableLogger.debug(`stopRecordingKeys(): this._chords → ${this._chords}`);
 	}
 
 	setInputValue(value: string): void {
+		consoleObservableLogger.debug(`>>> Entering setInputValue(value=${value})`);
 		this._inputValue = value;
 		this.inputBox.value = this._inputValue;
+		consoleObservableLogger.debug(`setInputValue(value=${value}): this._inputValue → ${this._inputValue}`);
 	}
 
 	private _onKeyDown(keyboardEvent: IKeyboardEvent): void {
@@ -94,7 +105,9 @@ export class KeybindingsSearchWidget extends SearchWidget {
 		keyboardEvent.stopPropagation();
 		const options = this.options as KeybindingsSearchOptions;
 		if (!options.recordEnter && keyboardEvent.equals(KeyCode.Enter)) {
+			consoleObservableLogger.debug(`>>> Entering _onKeyDown(keyboardEvent=${keyboardEvent})`);
 			this._onEnter.fire();
+			consoleObservableLogger.debug(`<<< Exiting _onKeyDown(keyboardEvent=${keyboardEvent})`);
 			return;
 		}
 		if (keyboardEvent.equals(KeyCode.Escape)) {
@@ -106,15 +119,21 @@ export class KeybindingsSearchWidget extends SearchWidget {
 
 	private printKeybinding(keyboardEvent: IKeyboardEvent): void {
 		const keybinding = this.keybindingService.resolveKeyboardEvent(keyboardEvent);
+		consoleObservableLogger.debug(`printKeybinding(keyboardEvent=${keyboardEvent}): keybinding → ${keybinding}`);
 		const info = `code: ${keyboardEvent.browserEvent.code}, keyCode: ${keyboardEvent.browserEvent.keyCode}, key: ${keyboardEvent.browserEvent.key} => UI: ${keybinding.getAriaLabel()}, user settings: ${keybinding.getUserSettingsLabel()}, dispatch: ${keybinding.getDispatchChords()[0]}`;
+		consoleObservableLogger.debug(`printKeybinding(keyboardEvent=${keyboardEvent}): info → ${info}`);
 		const options = this.options as KeybindingsSearchOptions;
 
 		if (!this._chords) {
+			consoleObservableLogger.debug(`>>> Entering printKeybinding(keyboardEvent=${keyboardEvent})`);
+			consoleObservableLogger.debug(`<<< Exiting printKeybinding(keyboardEvent=${keyboardEvent})`);
 			this._chords = [];
 		}
 
+		consoleObservableLogger.debug(`printKeybinding(keyboardEvent=${keyboardEvent}): this._chords → ${this._chords}`);
 		// TODO: note that we allow a keybinding "shift shift", but this widget doesn't allow input "shift shift" because the first "shift" will be incomplete - this is _not_ a regression
 		const hasIncompleteChord = this._chords.length > 0 && this._chords[this._chords.length - 1].getDispatchChords()[0] === null;
+		consoleObservableLogger.debug(`printKeybinding(keyboardEvent=${keyboardEvent}): hasIncompleteChord → ${hasIncompleteChord}`);
 		if (hasIncompleteChord) {
 			this._chords[this._chords.length - 1] = keybinding;
 		} else {
@@ -125,6 +144,7 @@ export class KeybindingsSearchWidget extends SearchWidget {
 		}
 
 		const value = this._chords.map((keybinding) => keybinding.getUserSettingsLabel() || '').join(' ');
+		consoleObservableLogger.debug(`printKeybinding(keyboardEvent=${keyboardEvent}): value → ${value}`);
 		this.setInputValue(options.quoteRecordedKeys ? `"${value}"` : value);
 
 		this.inputBox.inputElement.title = info;
@@ -159,6 +179,7 @@ export class DefineKeybindingWidget extends Widget {
 		@IInstantiationService private readonly instantiationService: IInstantiationService,
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(parent=${parent},instantiationService=${instantiationService})`);
 
 		this._domNode = createFastDomNode(document.createElement('div'));
 		this._domNode.setDisplay('none');
@@ -167,6 +188,7 @@ export class DefineKeybindingWidget extends Widget {
 		this._domNode.setHeight(DefineKeybindingWidget.HEIGHT);
 
 		const message = nls.localize('defineKeybinding.initial', "Press desired key combination and then press ENTER.");
+		consoleObservableLogger.debug(`constructor(parent=${parent},instantiationService=${instantiationService}): message → ${message}`);
 		dom.append(this._domNode.domNode, dom.$('.message', undefined, message));
 
 		this._domNode.domNode.style.backgroundColor = asCssVariable(editorWidgetBackground);
@@ -184,6 +206,7 @@ export class DefineKeybindingWidget extends Widget {
 
 		if (parent) {
 			dom.append(parent, this._domNode.domNode);
+			consoleObservableLogger.debug(`<<< Exiting constructor(parent=${parent},instantiationService=${instantiationService})`);
 		}
 	}
 
@@ -194,12 +217,16 @@ export class DefineKeybindingWidget extends Widget {
 	define(): Promise<string | null> {
 		this._keybindingInputWidget.clear();
 		return Promises.withAsyncBody<string | null>(async (c) => {
+		consoleObservableLogger.debug('>>> Entering define()');
 			if (!this._isVisible) {
+				consoleObservableLogger.debug('<<< Exiting define()');
 				this._isVisible = true;
 				this._domNode.setDisplay('block');
+				consoleObservableLogger.debug(`define(): this._isVisible → ${this._isVisible}`);
 
 				this._chords = null;
 				this._keybindingInputWidget.setInputValue('');
+				consoleObservableLogger.debug(`define(): this._chords → ${this._chords}`);
 				dom.clearNode(this._outputNode);
 				dom.clearNode(this._showExistingKeybindingsNode);
 
@@ -217,23 +244,31 @@ export class DefineKeybindingWidget extends Widget {
 	}
 
 	layout(layout: dom.Dimension): void {
+		consoleObservableLogger.debug(`>>> Entering layout(layout=${layout})`);
 		const top = Math.round((layout.height - DefineKeybindingWidget.HEIGHT) / 2);
+		consoleObservableLogger.debug(`layout(layout=${layout}): top → ${top}`);
 		this._domNode.setTop(top);
 
 		const left = Math.round((layout.width - DefineKeybindingWidget.WIDTH) / 2);
+		consoleObservableLogger.debug(`layout(layout=${layout}): left → ${left}`);
 		this._domNode.setLeft(left);
+		consoleObservableLogger.debug(`<<< Exiting layout(layout=${layout})`);
 	}
 
 	printExisting(numberOfExisting: number): void {
 		if (numberOfExisting > 0) {
+			consoleObservableLogger.debug(`>>> Entering printExisting(numberOfExisting=${numberOfExisting})`);
 			const existingElement = dom.$('span.existingText');
 			const text = numberOfExisting === 1 ? nls.localize('defineKeybinding.oneExists', "1 existing command has this keybinding", numberOfExisting) : nls.localize('defineKeybinding.existing', "{0} existing commands have this keybinding", numberOfExisting);
+			consoleObservableLogger.debug(`printExisting(numberOfExisting=${numberOfExisting}): existingElement → ${existingElement}`);
+			consoleObservableLogger.debug(`printExisting(numberOfExisting=${numberOfExisting}): text → ${text}`);
 			dom.append(existingElement, document.createTextNode(text));
 			aria.alert(text);
 			this._showExistingKeybindingsNode.appendChild(existingElement);
 			existingElement.onmousedown = (e) => { e.preventDefault(); };
 			existingElement.onmouseup = (e) => { e.preventDefault(); };
 			existingElement.onclick = () => { this._onShowExistingKeybindings.fire(this.getUserSettingsLabel()); };
+			consoleObservableLogger.debug(`<<< Exiting printExisting(numberOfExisting=${numberOfExisting})`);
 		}
 	}
 
@@ -241,20 +276,26 @@ export class DefineKeybindingWidget extends Widget {
 		this._keybindingDisposables.clear();
 		this._chords = keybinding;
 		dom.clearNode(this._outputNode);
+		consoleObservableLogger.debug(`onKeybinding(keybinding=${keybinding}): this._chords → ${this._chords}`);
 		dom.clearNode(this._showExistingKeybindingsNode);
 
 		const firstLabel = this._keybindingDisposables.add(new KeybindingLabel(this._outputNode, OS, defaultKeybindingLabelStyles));
+		consoleObservableLogger.debug(`onKeybinding(keybinding=${keybinding}): firstLabel → ${firstLabel}`);
 		firstLabel.set(this._chords?.[0] ?? undefined);
 
 		if (this._chords) {
+			consoleObservableLogger.debug(`>>> Entering onKeybinding(keybinding=${keybinding})`);
 			for (let i = 1; i < this._chords.length; i++) {
 				this._outputNode.appendChild(document.createTextNode(nls.localize('defineKeybinding.chordsTo', "chord to")));
 				const chordLabel = this._keybindingDisposables.add(new KeybindingLabel(this._outputNode, OS, defaultKeybindingLabelStyles));
+				consoleObservableLogger.debug(`onKeybinding(keybinding=${keybinding}): chordLabel → ${chordLabel}`);
 				chordLabel.set(this._chords[i]);
+			consoleObservableLogger.debug(`<<< Exiting onKeybinding(keybinding=${keybinding})`);
 			}
 		}
 
 		const label = this.getUserSettingsLabel();
+		consoleObservableLogger.debug(`onKeybinding(keybinding=${keybinding}): label → ${label}`);
 		if (label) {
 			this._onDidChange.fire(label);
 		}
@@ -263,31 +304,40 @@ export class DefineKeybindingWidget extends Widget {
 	private getUserSettingsLabel(): string | null {
 		let label: string | null = null;
 		if (this._chords) {
+			consoleObservableLogger.debug('>>> Entering getUserSettingsLabel()');
+			consoleObservableLogger.debug('<<< Exiting getUserSettingsLabel()');
 			label = this._chords.map(keybinding => keybinding.getUserSettingsLabel()).join(' ');
 		}
 		return label;
 	}
 
 	private onCancel(): void {
+		consoleObservableLogger.debug('>>> Entering onCancel()');
 		this._chords = null;
 		this.hide();
+		consoleObservableLogger.debug(`onCancel(): this._chords → ${this._chords}`);
 	}
 
 	private clearOrHide(): void {
 		if (this._chords === null) {
+			consoleObservableLogger.debug('>>> Entering clearOrHide()');
+			consoleObservableLogger.debug('<<< Exiting clearOrHide()');
 			this.hide();
 		} else {
 			this._chords = null;
 			this._keybindingInputWidget.clear();
+			consoleObservableLogger.debug(`clearOrHide(): this._chords → ${this._chords}`);
 			dom.clearNode(this._outputNode);
 			dom.clearNode(this._showExistingKeybindingsNode);
 		}
 	}
 
 	private hide(): void {
+		consoleObservableLogger.debug('>>> Entering hide()');
 		this._domNode.setDisplay('none');
 		this._isVisible = false;
 		this._onHide.fire();
+		consoleObservableLogger.debug('<<< Exiting hide()');
 	}
 }
 
@@ -301,36 +351,48 @@ export class DefineKeybindingOverlayWidget extends Disposable implements IOverla
 		@IInstantiationService instantiationService: IInstantiationService
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(_editor=${_editor},instantiationService=${instantiationService})`);
 
 		this._widget = this._register(instantiationService.createInstance(DefineKeybindingWidget, null));
 		this._editor.addOverlayWidget(this);
 	}
 
 	getId(): string {
+		consoleObservableLogger.debug('>>> Entering getId()');
+		consoleObservableLogger.debug('<<< Exiting getId()');
 		return DefineKeybindingOverlayWidget.ID;
 	}
 
 	getDomNode(): HTMLElement {
+		consoleObservableLogger.debug('>>> Entering getDomNode()');
+		consoleObservableLogger.debug('<<< Exiting getDomNode()');
 		return this._widget.domNode;
 	}
 
 	getPosition(): IOverlayWidgetPosition {
+		consoleObservableLogger.debug('>>> Entering getPosition()');
+		consoleObservableLogger.debug('<<< Exiting getPosition()');
 		return {
 			preference: null
 		};
 	}
 
 	override dispose(): void {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		this._editor.removeOverlayWidget(this);
 		super.dispose();
+		consoleObservableLogger.debug('<<< Exiting dispose()');
 	}
 
 	start(): Promise<string | null> {
 		if (this._editor.hasModel()) {
+			consoleObservableLogger.debug('>>> Entering start()');
+			consoleObservableLogger.debug('<<< Exiting start()');
 			this._editor.revealPositionInCenterIfOutsideViewport(this._editor.getPosition(), ScrollType.Smooth);
 		}
 		const layoutInfo = this._editor.getLayoutInfo();
 		this._widget.layout(new dom.Dimension(layoutInfo.width, layoutInfo.height));
+		consoleObservableLogger.debug(`start(): layoutInfo → ${layoutInfo}`);
 		return this._widget.define();
 	}
 }

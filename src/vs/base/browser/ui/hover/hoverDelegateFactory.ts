@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -24,6 +25,8 @@ export function setHoverDelegateFactory(hoverDelegateProvider: ((placement: 'mou
 // TODO: Refine type for use in new IHoverService interface
 export function getDefaultHoverDelegate(placement: 'mouse' | 'element'): IHoverDelegate {
 	if (placement === 'element') {
+		consoleObservableLogger.debug(`>>> Entering getDefaultHoverDelegate(placement=${placement})`);
+	consoleObservableLogger.debug(`<<< Exiting getDefaultHoverDelegate(placement=${placement})`);
 		return defaultHoverDelegateElement.value;
 	}
 	return defaultHoverDelegateMouse.value;
@@ -31,8 +34,10 @@ export function getDefaultHoverDelegate(placement: 'mouse' | 'element'): IHoverD
 
 // TODO: Create equivalent in IHoverService
 export function createInstantHoverDelegate(): IScopedHoverDelegate {
+	consoleObservableLogger.debug('>>> Entering createInstantHoverDelegate()');
 	// Creates a hover delegate with instant hover enabled.
 	// This hover belongs to the consumer and requires the them to dispose it.
 	// Instant hover only makes sense for 'element' placement.
+	consoleObservableLogger.debug('<<< Exiting createInstantHoverDelegate()');
 	return hoverDelegateFactory('element', true);
 }

@@ -7,6 +7,7 @@ import { generateUuid } from '../../../base/common/uuid.js';
 import { IExtHostRpcService } from '../common/extHostRpcService.js';
 import { BaseExtHostTerminalService, ExtHostTerminal, ITerminalInternalOptions } from '../common/extHostTerminalService.js';
 import type * as vscode from 'vscode';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { IExtHostCommands } from '../common/extHostCommands.js';
 
 export class ExtHostTerminalService extends BaseExtHostTerminalService {
@@ -19,13 +20,18 @@ export class ExtHostTerminalService extends BaseExtHostTerminalService {
 	}
 
 	public createTerminal(name?: string, shellPath?: string, shellArgs?: string[] | string): vscode.Terminal {
+		consoleObservableLogger.debug(`>>> Entering createTerminal(name=${name},shellPath=${shellPath},shellArgs=${shellArgs})`);
+		consoleObservableLogger.debug(`<<< Exiting createTerminal(name=${name},shellPath=${shellPath},shellArgs=${shellArgs})`);
 		return this.createTerminalFromOptions({ name, shellPath, shellArgs });
 	}
 
 	public createTerminalFromOptions(options: vscode.TerminalOptions, internalOptions?: ITerminalInternalOptions): vscode.Terminal {
+		consoleObservableLogger.debug(`>>> Entering createTerminalFromOptions(options=${options},internalOptions=${internalOptions})`);
 		const terminal = new ExtHostTerminal(this._proxy, generateUuid(), options, options.name);
+		consoleObservableLogger.debug(`createTerminalFromOptions(options=${options},internalOptions=${internalOptions}): terminal → ${terminal}`);
 		this._terminals.push(terminal);
 		terminal.create(options, this._serializeParentTerminal(options, internalOptions));
+		consoleObservableLogger.debug(`<<< Exiting createTerminalFromOptions(options=${options},internalOptions=${internalOptions})`);
 		return terminal.value;
 	}
 }

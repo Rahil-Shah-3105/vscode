@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import './media/editorstatus.css';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { localize, localize2 } from '../../../../nls.js';
 import { getWindowById, runAtThisOrScheduleAtNextAnimationFrame } from '../../../../base/browser/dom.js';
 import { format, compare, splitLines } from '../../../../base/common/strings.js';
@@ -63,11 +64,16 @@ class SideBySideEditorEncodingSupport implements IEncodingSupport {
 	constructor(private primary: IEncodingSupport, private secondary: IEncodingSupport) { }
 
 	getEncoding(): string | undefined {
+		consoleObservableLogger.debug('>>> Entering getEncoding()');
+		consoleObservableLogger.debug('<<< Exiting constructor()');
+		consoleObservableLogger.debug('<<< Exiting getEncoding()');
 		return this.primary.getEncoding(); // always report from modified (right hand) side
 	}
 
 	async setEncoding(encoding: string, mode: EncodingMode): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering setEncoding(encoding=${encoding},mode=${mode})`);
 		await Promises.settled([this.primary, this.secondary].map(editor => editor.setEncoding(encoding, mode)));
+		consoleObservableLogger.debug(`<<< Exiting setEncoding(encoding=${encoding},mode=${mode})`);
 	}
 }
 
@@ -76,7 +82,9 @@ class SideBySideEditorLanguageSupport implements ILanguageSupport {
 	constructor(private primary: ILanguageSupport, private secondary: ILanguageSupport) { }
 
 	setLanguageId(languageId: string, source?: string): void {
+		consoleObservableLogger.debug(`>>> Entering setLanguageId(languageId=${languageId},source=${source})`);
 		[this.primary, this.secondary].forEach(editor => editor.setLanguageId(languageId, source));
+		consoleObservableLogger.debug(`<<< Exiting setLanguageId(languageId=${languageId},source=${source})`);
 	}
 }
 
@@ -84,13 +92,17 @@ function toEditorWithEncodingSupport(input: EditorInput): IEncodingSupport | nul
 
 	// Untitled Text Editor
 	if (input instanceof UntitledTextEditorInput) {
+		consoleObservableLogger.debug(`>>> Entering toEditorWithEncodingSupport(input=${input})`);
+		consoleObservableLogger.debug(`<<< Exiting toEditorWithEncodingSupport(input=${input})`);
 		return input;
 	}
 
 	// Side by Side (diff) Editor
 	if (input instanceof SideBySideEditorInput) {
 		const primaryEncodingSupport = toEditorWithEncodingSupport(input.primary);
+		consoleObservableLogger.debug(`toEditorWithEncodingSupport(input=${input}): primaryEncodingSupport → ${primaryEncodingSupport}`);
 		const secondaryEncodingSupport = toEditorWithEncodingSupport(input.secondary);
+		consoleObservableLogger.debug(`toEditorWithEncodingSupport(input=${input}): secondaryEncodingSupport → ${secondaryEncodingSupport}`);
 
 		if (primaryEncodingSupport && secondaryEncodingSupport) {
 			return new SideBySideEditorEncodingSupport(primaryEncodingSupport, secondaryEncodingSupport);
@@ -113,13 +125,17 @@ function toEditorWithLanguageSupport(input: EditorInput): ILanguageSupport | nul
 
 	// Untitled Text Editor
 	if (input instanceof UntitledTextEditorInput) {
+		consoleObservableLogger.debug(`>>> Entering toEditorWithLanguageSupport(input=${input})`);
+		consoleObservableLogger.debug(`<<< Exiting toEditorWithLanguageSupport(input=${input})`);
 		return input;
 	}
 
 	// Side by Side (diff) Editor
 	if (input instanceof SideBySideEditorInput) {
 		const primaryLanguageSupport = toEditorWithLanguageSupport(input.primary);
+		consoleObservableLogger.debug(`toEditorWithLanguageSupport(input=${input}): primaryLanguageSupport → ${primaryLanguageSupport}`);
 		const secondaryLanguageSupport = toEditorWithLanguageSupport(input.secondary);
+		consoleObservableLogger.debug(`toEditorWithLanguageSupport(input=${input}): secondaryLanguageSupport → ${secondaryLanguageSupport}`);
 
 		if (primaryLanguageSupport && secondaryLanguageSupport) {
 			return new SideBySideEditorLanguageSupport(primaryLanguageSupport, secondaryLanguageSupport);
@@ -156,19 +172,27 @@ class StateChange {
 	metadata: boolean = false;
 
 	combine(other: StateChange) {
+		consoleObservableLogger.debug(`>>> Entering combine(other=${other})`);
 		this.indentation = this.indentation || other.indentation;
 		this.selectionStatus = this.selectionStatus || other.selectionStatus;
 		this.languageId = this.languageId || other.languageId;
+		consoleObservableLogger.debug(`combine(other=${other}): this.indentation → ${this.indentation}`);
 		this.languageStatus = this.languageStatus || other.languageStatus;
 		this.encoding = this.encoding || other.encoding;
+		consoleObservableLogger.debug(`combine(other=${other}): this.selectionStatus → ${this.selectionStatus}`);
 		this.EOL = this.EOL || other.EOL;
 		this.tabFocusMode = this.tabFocusMode || other.tabFocusMode;
+		consoleObservableLogger.debug(`combine(other=${other}): this.languageId → ${this.languageId}`);
 		this.inputMode = this.inputMode || other.inputMode;
 		this.columnSelectionMode = this.columnSelectionMode || other.columnSelectionMode;
+		consoleObservableLogger.debug(`combine(other=${other}): this.languageStatus → ${this.languageStatus}`);
+		consoleObservableLogger.debug(`combine(other=${other}): this.metadata → ${this.metadata}`);
 		this.metadata = this.metadata || other.metadata;
 	}
 
 	hasChanges(): boolean {
+		consoleObservableLogger.debug('>>> Entering hasChanges()');
+		consoleObservableLogger.debug('<<< Exiting hasChanges()');
 		return this.indentation
 			|| this.selectionStatus
 			|| this.languageId
@@ -231,6 +255,7 @@ class State {
 				if (this._selectionStatus !== update.selectionStatus) {
 					this._selectionStatus = update.selectionStatus;
 					change.selectionStatus = true;
+					consoleObservableLogger.debug(`update(update=${update}): this._selectionStatus → ${this._selectionStatus}`);
 				}
 				break;
 
@@ -238,6 +263,7 @@ class State {
 				if (this._indentation !== update.indentation) {
 					this._indentation = update.indentation;
 					change.indentation = true;
+					consoleObservableLogger.debug(`update(update=${update}): this._indentation → ${this._indentation}`);
 				}
 				break;
 
@@ -245,6 +271,7 @@ class State {
 				if (this._languageId !== update.languageId) {
 					this._languageId = update.languageId;
 					change.languageId = true;
+					consoleObservableLogger.debug(`update(update=${update}): this._languageId → ${this._languageId}`);
 				}
 				break;
 
@@ -252,6 +279,7 @@ class State {
 				if (this._encoding !== update.encoding) {
 					this._encoding = update.encoding;
 					change.encoding = true;
+					consoleObservableLogger.debug(`update(update=${update}): this._encoding → ${this._encoding}`);
 				}
 				break;
 
@@ -259,6 +287,7 @@ class State {
 				if (this._EOL !== update.EOL) {
 					this._EOL = update.EOL;
 					change.EOL = true;
+					consoleObservableLogger.debug(`update(update=${update}): this._EOL → ${this._EOL}`);
 				}
 				break;
 
@@ -266,6 +295,7 @@ class State {
 				if (this._tabFocusMode !== update.tabFocusMode) {
 					this._tabFocusMode = update.tabFocusMode;
 					change.tabFocusMode = true;
+					consoleObservableLogger.debug(`update(update=${update}): this._tabFocusMode → ${this._tabFocusMode}`);
 				}
 				break;
 
@@ -273,6 +303,7 @@ class State {
 				if (this._inputMode !== update.inputMode) {
 					this._inputMode = update.inputMode;
 					change.inputMode = true;
+					consoleObservableLogger.debug(`update(update=${update}): this._inputMode → ${this._inputMode}`);
 				}
 				break;
 
@@ -280,6 +311,7 @@ class State {
 				if (this._columnSelectionMode !== update.columnSelectionMode) {
 					this._columnSelectionMode = update.columnSelectionMode;
 					change.columnSelectionMode = true;
+					consoleObservableLogger.debug(`update(update=${update}): this._columnSelectionMode → ${this._columnSelectionMode}`);
 				}
 				break;
 
@@ -288,6 +320,9 @@ class State {
 					this._metadata = update.metadata;
 					change.metadata = true;
 				}
+				consoleObservableLogger.debug(`update(update=${update}): this._metadata → ${this._metadata}`);
+			consoleObservableLogger.debug(`<<< Exiting update(update=${update})`);
+			consoleObservableLogger.debug(`<<< Exiting update(editor=${editor})`);
 				break;
 		}
 
@@ -313,11 +348,14 @@ class TabFocusMode extends Disposable {
 		this._register(TabFocus.onDidChangeTabFocus(tabFocusMode => this._onDidChange.fire(tabFocusMode)));
 
 		this._register(this.configurationService.onDidChangeConfiguration(e => {
+			consoleObservableLogger.debug('>>> Entering registerListeners()');
 			if (e.affectsConfiguration('editor.tabFocusMode')) {
 				const tabFocusModeConfig = this.configurationService.getValue<boolean>('editor.tabFocusMode') === true;
+				consoleObservableLogger.debug(`registerListeners(): tabFocusModeConfig → ${tabFocusModeConfig}`);
 				TabFocus.setTabFocusMode(tabFocusModeConfig);
 
 				this._onDidChange.fire(tabFocusModeConfig);
+				consoleObservableLogger.debug('<<< Exiting registerListeners()');
 			}
 		}));
 	}
@@ -399,11 +437,15 @@ class EditorStatus extends Disposable {
 	}
 
 	private registerCommands(): void {
+		consoleObservableLogger.debug('>>> Entering registerCommands()');
 		this._register(CommandsRegistry.registerCommand({ id: `changeEditorIndentation${this.targetWindowId}`, handler: () => this.showIndentationPicker() }));
+		consoleObservableLogger.debug('<<< Exiting registerCommands()');
 	}
 
 	private async showIndentationPicker(): Promise<unknown> {
 		const activeTextEditorControl = getCodeEditor(this.editorService.activeTextEditorControl);
+		consoleObservableLogger.debug(`showIndentationPicker(): activeTextEditorControl → ${activeTextEditorControl}`);
+		consoleObservableLogger.debug('>>> Entering showIndentationPicker()');
 		if (!activeTextEditorControl) {
 			return this.quickInputService.pick([{ label: localize('noEditor', "No text editor active at this time") }]);
 		}
@@ -428,6 +470,8 @@ class EditorStatus extends Disposable {
 				run: () => {
 					activeTextEditorControl.focus();
 					a.run();
+					consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor},languageMode=${languageMode})`);
+					consoleObservableLogger.debug(`<<< Exiting run(accessor=${accessor},languageMode=${languageMode})`);
 				}
 			};
 		});
@@ -436,11 +480,13 @@ class EditorStatus extends Disposable {
 		picks.unshift({ type: 'separator', label: localize('indentView', "change view") });
 
 		const action = await this.quickInputService.pick(picks, { placeHolder: localize('pickAction', "Select Action"), matchOnDetail: true });
+		consoleObservableLogger.debug(`showIndentationPicker(): action → ${action}`);
 		return action?.run();
 	}
 
 	private updateTabFocusModeElement(visible: boolean): void {
 		if (visible) {
+			consoleObservableLogger.debug(`>>> Entering updateTabFocusModeElement(visible=${visible})`);
 			if (!this.tabFocusModeElement.value) {
 				const text = localize('tabFocusModeEnabled', "Tab Moves Focus");
 				this.tabFocusModeElement.value = this.statusbarService.addEntry({
@@ -451,6 +497,7 @@ class EditorStatus extends Disposable {
 					command: 'editor.action.toggleTabFocusMode',
 					kind: 'prominent'
 				}, 'status.editor.tabFocusMode', StatusbarAlignment.RIGHT, 100.7);
+			consoleObservableLogger.debug(`<<< Exiting updateTabFocusModeElement(visible=${visible})`);
 			}
 		} else {
 			this.tabFocusModeElement.clear();
@@ -459,8 +506,10 @@ class EditorStatus extends Disposable {
 
 	private updateInputModeElement(inputMode: 'overtype' | 'insert' | undefined): void {
 		if (inputMode === 'overtype') {
+			consoleObservableLogger.debug(`>>> Entering updateInputModeElement(inputMode=${inputMode})`);
 			if (!this.inputModeElement.value) {
 				const text = localize('inputModeOvertype', 'OVR');
+				consoleObservableLogger.debug(`updateInputModeElement(inputMode=${inputMode}): text → ${text}`);
 				const name = localize('status.editor.enableInsertMode', "Enable Insert Mode");
 				this.inputModeElement.value = this.statusbarService.addEntry({
 					name,
@@ -470,6 +519,7 @@ class EditorStatus extends Disposable {
 					command: 'editor.action.toggleOvertypeInsertMode',
 					kind: 'prominent'
 				}, 'status.editor.inputMode', StatusbarAlignment.RIGHT, 100.6);
+			consoleObservableLogger.debug(`<<< Exiting updateInputModeElement(inputMode=${inputMode})`);
 			}
 		} else {
 			this.inputModeElement.clear();
@@ -478,6 +528,7 @@ class EditorStatus extends Disposable {
 
 	private updateColumnSelectionModeElement(visible: boolean): void {
 		if (visible) {
+			consoleObservableLogger.debug(`>>> Entering updateColumnSelectionModeElement(visible=${visible})`);
 			if (!this.columnSelectionModeElement.value) {
 				const text = localize('columnSelectionModeEnabled', "Column Selection");
 				this.columnSelectionModeElement.value = this.statusbarService.addEntry({
@@ -488,6 +539,7 @@ class EditorStatus extends Disposable {
 					command: 'editor.action.toggleColumnSelection',
 					kind: 'prominent'
 				}, 'status.editor.columnSelectionMode', StatusbarAlignment.RIGHT, 100.8);
+			consoleObservableLogger.debug(`<<< Exiting updateColumnSelectionModeElement(visible=${visible})`);
 			}
 		} else {
 			this.columnSelectionModeElement.clear();
@@ -496,11 +548,14 @@ class EditorStatus extends Disposable {
 
 	private updateSelectionElement(text: string | undefined): void {
 		if (!text) {
+			consoleObservableLogger.debug(`>>> Entering updateSelectionElement(text=${text})`);
 			this.selectionElement.clear();
+			consoleObservableLogger.debug(`<<< Exiting updateSelectionElement(text=${text})`);
 			return;
 		}
 
 		const editorURI = getCodeEditor(this.editorService.activeTextEditorControl)?.getModel()?.uri;
+		consoleObservableLogger.debug(`updateSelectionElement(text=${text}): editorURI → ${editorURI}`);
 		if (editorURI?.scheme === Schemas.vscodeNotebookCell) {
 			this.selectionElement.clear();
 			return;
@@ -519,11 +574,14 @@ class EditorStatus extends Disposable {
 
 	private updateIndentationElement(text: string | undefined): void {
 		if (!text) {
+			consoleObservableLogger.debug(`>>> Entering updateIndentationElement(text=${text})`);
 			this.indentationElement.clear();
+			consoleObservableLogger.debug(`<<< Exiting updateIndentationElement(text=${text})`);
 			return;
 		}
 
 		const editorURI = getCodeEditor(this.editorService.activeTextEditorControl)?.getModel()?.uri;
+		consoleObservableLogger.debug(`updateIndentationElement(text=${text}): editorURI → ${editorURI}`);
 		if (editorURI?.scheme === Schemas.vscodeNotebookCell) {
 			this.indentationElement.clear();
 			return;
@@ -542,7 +600,9 @@ class EditorStatus extends Disposable {
 
 	private updateEncodingElement(text: string | undefined): void {
 		if (!text) {
+			consoleObservableLogger.debug(`>>> Entering updateEncodingElement(text=${text})`);
 			this.encodingElement.clear();
+			consoleObservableLogger.debug(`<<< Exiting updateEncodingElement(text=${text})`);
 			return;
 		}
 
@@ -559,7 +619,9 @@ class EditorStatus extends Disposable {
 
 	private updateEOLElement(text: string | undefined): void {
 		if (!text) {
+			consoleObservableLogger.debug(`>>> Entering updateEOLElement(text=${text})`);
 			this.eolElement.clear();
+			consoleObservableLogger.debug(`<<< Exiting updateEOLElement(text=${text})`);
 			return;
 		}
 
@@ -576,7 +638,9 @@ class EditorStatus extends Disposable {
 
 	private updateLanguageIdElement(text: string | undefined): void {
 		if (!text) {
+			consoleObservableLogger.debug(`>>> Entering updateLanguageIdElement(text=${text})`);
 			this.languageElement.clear();
+			consoleObservableLogger.debug(`<<< Exiting updateLanguageIdElement(text=${text})`);
 			return;
 		}
 
@@ -593,7 +657,9 @@ class EditorStatus extends Disposable {
 
 	private updateMetadataElement(text: string | undefined): void {
 		if (!text) {
+			consoleObservableLogger.debug(`>>> Entering updateMetadataElement(text=${text})`);
 			this.metadataElement.clear();
+			consoleObservableLogger.debug(`<<< Exiting updateMetadataElement(text=${text})`);
 			return;
 		}
 
@@ -608,10 +674,12 @@ class EditorStatus extends Disposable {
 	}
 
 	private updateElement(element: MutableDisposable<IStatusbarEntryAccessor>, props: IStatusbarEntry, id: string, alignment: StatusbarAlignment, priority: number) {
+		consoleObservableLogger.debug(`>>> Entering updateElement(element=${element},props=${props},id=${id},alignment=${alignment},priority=${priority})`);
 		if (!element.value) {
 			element.value = this.statusbarService.addEntry(props, id, alignment, priority);
 		} else {
 			element.value.update(props);
+			consoleObservableLogger.debug(`<<< Exiting updateElement(element=${element},props=${props},id=${id},alignment=${alignment},priority=${priority})`);
 		}
 	}
 
@@ -639,6 +707,7 @@ class EditorStatus extends Disposable {
 	}
 
 	private doRenderNow(): void {
+		consoleObservableLogger.debug('>>> Entering doRenderNow()');
 		this.updateTabFocusModeElement(!!this.state.tabFocusMode);
 		this.updateInputModeElement(this.state.inputMode);
 		this.updateColumnSelectionModeElement(!!this.state.columnSelectionMode);
@@ -648,10 +717,13 @@ class EditorStatus extends Disposable {
 		this.updateEOLElement(this.state.EOL ? this.state.EOL === '\r\n' ? nlsEOLCRLF : nlsEOLLF : undefined);
 		this.updateLanguageIdElement(this.state.languageId);
 		this.updateMetadataElement(this.state.metadata);
+		consoleObservableLogger.debug('<<< Exiting doRenderNow()');
 	}
 
 	private getSelectionLabel(info: IEditorSelectionStatus): string | undefined {
 		if (!info?.selections) {
+			consoleObservableLogger.debug(`>>> Entering getSelectionLabel(info=${info})`);
+			consoleObservableLogger.debug(`<<< Exiting getSelectionLabel(info=${info})`);
 			return undefined;
 		}
 
@@ -676,8 +748,11 @@ class EditorStatus extends Disposable {
 
 	private updateStatusBar(): void {
 		const activeInput = this.editorService.activeEditor;
+		consoleObservableLogger.debug(`updateStatusBar(): activeInput → ${activeInput}`);
 		const activeEditorPane = this.editorService.activeEditorPane;
+		consoleObservableLogger.debug(`updateStatusBar(): activeEditorPane → ${activeEditorPane}`);
 		const activeCodeEditor = activeEditorPane ? getCodeEditor(activeEditorPane.getControl()) ?? undefined : undefined;
+		consoleObservableLogger.debug(`updateStatusBar(): activeCodeEditor → ${activeCodeEditor}`);
 
 		// Update all states
 		this.onColumnSelectionModeChange(activeCodeEditor);
@@ -694,11 +769,13 @@ class EditorStatus extends Disposable {
 
 		// Attach new listeners to active editor
 		if (activeEditorPane) {
+			consoleObservableLogger.debug('>>> Entering updateStatusBar()');
 			this.activeEditorListeners.add(activeEditorPane.onDidChangeControl(() => {
 				// Since our editor status is mainly observing the
 				// active editor control, do a full update whenever
 				// the control changes.
 				this.updateStatusBar();
+			consoleObservableLogger.debug('<<< Exiting updateStatusBar()');
 			}));
 		}
 
@@ -729,6 +806,7 @@ class EditorStatus extends Disposable {
 				this.currentMarkerStatus.update(activeCodeEditor);
 
 				const selections = activeCodeEditor.getSelections();
+				consoleObservableLogger.debug(`updateStatusBar(): selections → ${selections}`);
 				if (selections) {
 					for (const inner of e) {
 						for (const change of inner.changes) {
@@ -752,11 +830,13 @@ class EditorStatus extends Disposable {
 			const binaryEditors: BaseBinaryResourceEditor[] = [];
 			if (activeEditorPane instanceof BinaryResourceDiffEditor) {
 				const primary = activeEditorPane.getPrimaryEditorPane();
+				consoleObservableLogger.debug(`updateStatusBar(): primary → ${primary}`);
 				if (primary instanceof BaseBinaryResourceEditor) {
 					binaryEditors.push(primary);
 				}
 
 				const secondary = activeEditorPane.getSecondaryEditorPane();
+				consoleObservableLogger.debug(`updateStatusBar(): secondary → ${secondary}`);
 				if (secondary instanceof BaseBinaryResourceEditor) {
 					binaryEditors.push(secondary);
 				}
@@ -781,10 +861,14 @@ class EditorStatus extends Disposable {
 
 		// We only support text based editors
 		if (editorWidget && editorInput && toEditorWithLanguageSupport(editorInput)) {
+			consoleObservableLogger.debug(`>>> Entering onLanguageChange(editorWidget=${editorWidget},editorInput=${editorInput})`);
 			const textModel = editorWidget.getModel();
 			if (textModel) {
+				consoleObservableLogger.debug(`onLanguageChange(editorWidget=${editorWidget},editorInput=${editorInput}): textModel → ${textModel}`);
 				const languageId = textModel.getLanguageId();
+				consoleObservableLogger.debug(`onLanguageChange(editorWidget=${editorWidget},editorInput=${editorInput}): languageId → ${languageId}`);
 				info.languageId = this.languageService.getLanguageName(languageId) ?? undefined;
+			consoleObservableLogger.debug(`<<< Exiting onLanguageChange(editorWidget=${editorWidget},editorInput=${editorInput})`);
 			}
 		}
 
@@ -795,8 +879,10 @@ class EditorStatus extends Disposable {
 		const update: StateDelta = { type: 'indentation', indentation: undefined };
 
 		if (editorWidget) {
+			consoleObservableLogger.debug(`>>> Entering onIndentationChange(editorWidget=${editorWidget})`);
 			const model = editorWidget.getModel();
 			if (model) {
+				consoleObservableLogger.debug(`onIndentationChange(editorWidget=${editorWidget}): model → ${model}`);
 				const modelOpts = model.getOptions();
 				update.indentation = (
 					modelOpts.insertSpaces
@@ -805,6 +891,7 @@ class EditorStatus extends Disposable {
 							: localize('spacesAndTabsSize', "Spaces: {0} (Tab Size: {1})", modelOpts.indentSize, modelOpts.tabSize)
 						: localize({ key: 'tabSize', comment: ['Tab corresponds to the tab key'] }, "Tab Size: {0}", modelOpts.tabSize)
 				);
+			consoleObservableLogger.debug(`<<< Exiting onIndentationChange(editorWidget=${editorWidget})`);
 			}
 		}
 
@@ -815,6 +902,8 @@ class EditorStatus extends Disposable {
 		const update: StateDelta = { type: 'metadata', metadata: undefined };
 
 		if (editor instanceof BaseBinaryResourceEditor || editor instanceof BinaryResourceDiffEditor) {
+			consoleObservableLogger.debug(`>>> Entering onMetadataChange(editor=${editor})`);
+			consoleObservableLogger.debug(`<<< Exiting onMetadataChange(editor=${editor})`);
 			update.metadata = editor.getMetadata();
 		}
 
@@ -825,9 +914,12 @@ class EditorStatus extends Disposable {
 		const info: StateDelta = { type: 'columnSelectionMode', columnSelectionMode: false };
 
 		if (editorWidget?.getOption(EditorOption.columnSelection)) {
+			consoleObservableLogger.debug(`>>> Entering onColumnSelectionModeChange(editorWidget=${editorWidget})`);
+			consoleObservableLogger.debug(`<<< Exiting onColumnSelectionModeChange(editorWidget=${editorWidget})`);
 			info.columnSelectionMode = true;
 		}
 
+		consoleObservableLogger.debug(`onColumnSelectionModeChange(editorWidget=${editorWidget}): info.columnSelectionMode → ${info.columnSelectionMode}`);
 		this.updateState(info);
 	}
 
@@ -836,13 +928,16 @@ class EditorStatus extends Disposable {
 
 		// We only support text based editors
 		if (editorWidget) {
+		consoleObservableLogger.debug(`>>> Entering onSelectionChange(editorWidget=${editorWidget})`);
 
 			// Compute selection(s)
 			info.selections = editorWidget.getSelections() || [];
 
 			// Compute selection length
 			info.charactersSelected = 0;
+			consoleObservableLogger.debug(`onSelectionChange(editorWidget=${editorWidget}): info.charactersSelected → ${info.charactersSelected}`);
 			const textModel = editorWidget.getModel();
+			consoleObservableLogger.debug(`onSelectionChange(editorWidget=${editorWidget}): textModel → ${textModel}`);
 			if (textModel) {
 				for (const selection of info.selections) {
 					if (typeof info.charactersSelected !== 'number') {
@@ -864,20 +959,26 @@ class EditorStatus extends Disposable {
 					editorPosition ? editorWidget.getStatusbarColumn(editorPosition) : info.selections[0].positionColumn
 				);
 
+				consoleObservableLogger.debug(`onSelectionChange(editorWidget=${editorWidget}): editorPosition → ${editorPosition}`);
+				consoleObservableLogger.debug(`onSelectionChange(editorWidget=${editorWidget}): selectionClone → ${selectionClone}`);
 				info.selections[0] = selectionClone;
 			}
 		}
 
 		this.updateState({ type: 'selectionStatus', selectionStatus: this.getSelectionLabel(info) });
+		consoleObservableLogger.debug(`<<< Exiting onSelectionChange(editorWidget=${editorWidget})`);
 	}
 
 	private onEOLChange(editorWidget: ICodeEditor | undefined): void {
 		const info: StateDelta = { type: 'EOL', EOL: undefined };
 
 		if (editorWidget && !editorWidget.getOption(EditorOption.readOnly)) {
+			consoleObservableLogger.debug(`>>> Entering onEOLChange(editorWidget=${editorWidget})`);
 			const codeEditorModel = editorWidget.getModel();
 			if (codeEditorModel) {
+				consoleObservableLogger.debug(`onEOLChange(editorWidget=${editorWidget}): codeEditorModel → ${codeEditorModel}`);
 				info.EOL = codeEditorModel.getEOL();
+			consoleObservableLogger.debug(`<<< Exiting onEOLChange(editorWidget=${editorWidget})`);
 			}
 		}
 
@@ -886,6 +987,8 @@ class EditorStatus extends Disposable {
 
 	private onEncodingChange(editor: IEditorPane | undefined, editorWidget: ICodeEditor | undefined): void {
 		if (editor && !this.isActiveEditor(editor)) {
+			consoleObservableLogger.debug(`>>> Entering onEncodingChange(editor=${editor},editorWidget=${editorWidget})`);
+			consoleObservableLogger.debug(`<<< Exiting onEncodingChange(editor=${editor},editorWidget=${editorWidget})`);
 			return;
 		}
 
@@ -898,10 +1001,13 @@ class EditorStatus extends Disposable {
 			const encodingSupport: IEncodingSupport | null = editor.input ? toEditorWithEncodingSupport(editor.input) : null;
 			if (encodingSupport) {
 				const rawEncoding = encodingSupport.getEncoding();
+				consoleObservableLogger.debug(`onEncodingChange(editor=${editor},editorWidget=${editorWidget}): rawEncoding → ${rawEncoding}`);
 				const encodingInfo = typeof rawEncoding === 'string' ? SUPPORTED_ENCODINGS[rawEncoding] : undefined;
+				consoleObservableLogger.debug(`onEncodingChange(editor=${editor},editorWidget=${editorWidget}): encodingInfo → ${encodingInfo}`);
 				if (encodingInfo) {
 					info.encoding = encodingInfo.labelShort; // if we have a label, take it from there
 				} else {
+					consoleObservableLogger.debug(`onEncodingChange(editor=${editor},editorWidget=${editorWidget}): info.encoding → ${info.encoding}`);
 					info.encoding = rawEncoding; // otherwise use it raw
 				}
 			}
@@ -912,29 +1018,41 @@ class EditorStatus extends Disposable {
 
 	private onResourceEncodingChange(resource: URI): void {
 		const activeEditorPane = this.editorService.activeEditorPane;
+		consoleObservableLogger.debug(`onResourceEncodingChange(resource=${resource}): activeEditorPane → ${activeEditorPane}`);
 		if (activeEditorPane) {
+			consoleObservableLogger.debug(`>>> Entering onResourceEncodingChange(resource=${resource})`);
 			const activeResource = EditorResourceAccessor.getCanonicalUri(activeEditorPane.input, { supportSideBySide: SideBySideEditor.PRIMARY });
 			if (activeResource && isEqual(activeResource, resource)) {
+				consoleObservableLogger.debug(`onResourceEncodingChange(resource=${resource}): activeResource → ${activeResource}`);
 				const activeCodeEditor = getCodeEditor(activeEditorPane.getControl()) ?? undefined;
 
+				consoleObservableLogger.debug(`onResourceEncodingChange(resource=${resource}): activeCodeEditor → ${activeCodeEditor}`);
+				consoleObservableLogger.debug(`<<< Exiting onResourceEncodingChange(resource=${resource})`);
 				return this.onEncodingChange(activeEditorPane, activeCodeEditor); // only update if the encoding changed for the active resource
 			}
 		}
 	}
 
 	private onTabFocusModeChange(tabFocusMode: boolean): void {
+		consoleObservableLogger.debug(`>>> Entering onTabFocusModeChange(tabFocusMode=${tabFocusMode})`);
 		const info: StateDelta = { type: 'tabFocusMode', tabFocusMode };
 		this.updateState(info);
+		consoleObservableLogger.debug(`<<< Exiting onTabFocusModeChange(tabFocusMode=${tabFocusMode})`);
 	}
 
 	private onInputModeChange(inputMode: 'insert' | 'overtype'): void {
+		consoleObservableLogger.debug(`>>> Entering onInputModeChange(inputMode=${inputMode})`);
 		const info: StateDelta = { type: 'inputMode', inputMode };
 		this.updateState(info);
+		consoleObservableLogger.debug(`<<< Exiting onInputModeChange(inputMode=${inputMode})`);
 	}
 
 	private isActiveEditor(control: IEditorPane): boolean {
+		consoleObservableLogger.debug(`>>> Entering isActiveEditor(control=${control})`);
 		const activeEditorPane = this.editorService.activeEditorPane;
+		consoleObservableLogger.debug(`isActiveEditor(control=${control}): activeEditorPane → ${activeEditorPane}`);
 
+		consoleObservableLogger.debug(`<<< Exiting isActiveEditor(control=${control})`);
 		return !!activeEditorPane && activeEditorPane === control;
 	}
 }
@@ -956,11 +1074,15 @@ export class EditorStatusContribution extends Disposable implements IWorkbenchCo
 	}
 
 	private createEditorStatus(part: IEditorPart): void {
+		consoleObservableLogger.debug(`>>> Entering createEditorStatus(part=${part})`);
 		const disposables = new DisposableStore();
+		consoleObservableLogger.debug(`createEditorStatus(part=${part}): disposables → ${disposables}`);
 		Event.once(part.onWillDispose)(() => disposables.dispose());
 
 		const scopedInstantiationService = this.editorGroupService.getScopedInstantiationService(part);
+		consoleObservableLogger.debug(`createEditorStatus(part=${part}): scopedInstantiationService → ${scopedInstantiationService}`);
 		disposables.add(scopedInstantiationService.createInstance(EditorStatus, part.windowId));
+		consoleObservableLogger.debug(`<<< Exiting createEditorStatus(part=${part})`);
 	}
 }
 
@@ -995,9 +1117,12 @@ class ShowCurrentMarkerInStatusbarContribution extends Disposable {
 		const previousMarker = this.currentMarker;
 		this.currentMarker = this.getMarker();
 		if (this.hasToUpdateStatus(previousMarker, this.currentMarker)) {
+			consoleObservableLogger.debug('>>> Entering updateStatus()');
 			if (this.currentMarker) {
 				const line = splitLines(this.currentMarker.message)[0];
+				consoleObservableLogger.debug(`updateStatus(): line → ${line}`);
 				const text = `${this.getType(this.currentMarker)} ${line}`;
+				consoleObservableLogger.debug(`updateStatus(): text → ${text}`);
 				if (!this.statusBarEntryAccessor.value) {
 					this.statusBarEntryAccessor.value = this.statusbarService.addEntry({ name: localize('currentProblem', "Current Problem"), text, ariaLabel: text }, 'statusbar.currentProblem', StatusbarAlignment.LEFT);
 				} else {
@@ -1005,12 +1130,15 @@ class ShowCurrentMarkerInStatusbarContribution extends Disposable {
 				}
 			} else {
 				this.statusBarEntryAccessor.clear();
+				consoleObservableLogger.debug('<<< Exiting updateStatus()');
 			}
 		}
 	}
 
 	private hasToUpdateStatus(previousMarker: IMarker | null, currentMarker: IMarker | null): boolean {
 		if (!currentMarker) {
+			consoleObservableLogger.debug(`>>> Entering hasToUpdateStatus(previousMarker=${previousMarker},currentMarker=${currentMarker})`);
+			consoleObservableLogger.debug(`<<< Exiting hasToUpdateStatus(previousMarker=${previousMarker},currentMarker=${currentMarker})`);
 			return true;
 		}
 
@@ -1025,6 +1153,7 @@ class ShowCurrentMarkerInStatusbarContribution extends Disposable {
 		switch (marker.severity) {
 			case MarkerSeverity.Error: return '$(error)';
 			case MarkerSeverity.Warning: return '$(warning)';
+			consoleObservableLogger.debug(`<<< Exiting getType(marker=${marker})`);
 			case MarkerSeverity.Info: return '$(info)';
 		}
 
@@ -1033,6 +1162,8 @@ class ShowCurrentMarkerInStatusbarContribution extends Disposable {
 
 	private getMarker(): IMarker | null {
 		if (!this.configurationService.getValue<boolean>('problems.showCurrentInStatus')) {
+			consoleObservableLogger.debug('>>> Entering getMarker()');
+			consoleObservableLogger.debug('<<< Exiting getMarker()');
 			return null;
 		}
 
@@ -1041,12 +1172,14 @@ class ShowCurrentMarkerInStatusbarContribution extends Disposable {
 		}
 
 		const model = this.editor.getModel();
+		consoleObservableLogger.debug(`getMarker(): model → ${model}`);
 		if (!model) {
 			return null;
 		}
 
 		const position = this.editor.getPosition();
 		if (!position) {
+		consoleObservableLogger.debug(`getMarker(): position → ${position}`);
 			return null;
 		}
 
@@ -1055,10 +1188,13 @@ class ShowCurrentMarkerInStatusbarContribution extends Disposable {
 
 	private onMarkerChanged(changedResources: readonly URI[]): void {
 		if (!this.editor) {
+			consoleObservableLogger.debug(`>>> Entering onMarkerChanged(changedResources=${changedResources})`);
+			consoleObservableLogger.debug(`<<< Exiting onMarkerChanged(changedResources=${changedResources})`);
 			return;
 		}
 
 		const model = this.editor.getModel();
+		consoleObservableLogger.debug(`onMarkerChanged(changedResources=${changedResources}): model → ${model}`);
 		if (!model) {
 			return;
 		}
@@ -1072,10 +1208,13 @@ class ShowCurrentMarkerInStatusbarContribution extends Disposable {
 
 	private updateMarkers(): void {
 		if (!this.editor) {
+			consoleObservableLogger.debug('>>> Entering updateMarkers()');
+			consoleObservableLogger.debug('<<< Exiting updateMarkers()');
 			return;
 		}
 
 		const model = this.editor.getModel();
+		consoleObservableLogger.debug(`updateMarkers(): model → ${model}`);
 		if (!model) {
 			return;
 		}
@@ -1090,12 +1229,15 @@ class ShowCurrentMarkerInStatusbarContribution extends Disposable {
 			this.markers = [];
 		}
 
+		consoleObservableLogger.debug(`updateMarkers(): this.markers → ${this.markers}`);
 		this.updateStatus();
 	}
 
 	private compareMarker(a: IMarker, b: IMarker): number {
 		let res = compare(a.resource.toString(), b.resource.toString());
 		if (res === 0) {
+			consoleObservableLogger.debug(`>>> Entering compareMarker(a=${a},b=${b})`);
+			consoleObservableLogger.debug(`<<< Exiting compareMarker(a=${a},b=${b})`);
 			res = MarkerSeverity.compare(a.severity, b.severity);
 		}
 
@@ -1103,6 +1245,7 @@ class ShowCurrentMarkerInStatusbarContribution extends Disposable {
 			res = Range.compareRangesUsingStarts(a, b);
 		}
 
+		consoleObservableLogger.debug(`compareMarker(a=${a},b=${b}): res → ${res}`);
 		return res;
 	}
 }
@@ -1137,21 +1280,30 @@ export class ChangeLanguageAction extends Action2 {
 		const quickInputService = accessor.get(IQuickInputService);
 		const editorService = accessor.get(IEditorService);
 		const languageService = accessor.get(ILanguageService);
+		consoleObservableLogger.debug(`run(accessor=${accessor},languageMode=${languageMode}): languageService → ${languageService}`);
 		const languageDetectionService = accessor.get(ILanguageDetectionService);
+		consoleObservableLogger.debug(`run(accessor=${accessor},languageMode=${languageMode}): languageDetectionService → ${languageDetectionService}`);
 		const textFileService = accessor.get(ITextFileService);
 		const preferencesService = accessor.get(IPreferencesService);
+		consoleObservableLogger.debug(`run(accessor=${accessor},languageMode=${languageMode}): preferencesService → ${preferencesService}`);
 		const configurationService = accessor.get(IConfigurationService);
+		consoleObservableLogger.debug(`run(accessor=${accessor},languageMode=${languageMode}): configurationService → ${configurationService}`);
 		const telemetryService = accessor.get(ITelemetryService);
+		consoleObservableLogger.debug(`run(accessor=${accessor},languageMode=${languageMode}): telemetryService → ${telemetryService}`);
 		const commandService = accessor.get(ICommandService);
+		consoleObservableLogger.debug(`run(accessor=${accessor},languageMode=${languageMode}): commandService → ${commandService}`);
 		const galleryService = accessor.get(IExtensionGalleryService);
+		consoleObservableLogger.debug(`run(accessor=${accessor},languageMode=${languageMode}): galleryService → ${galleryService}`);
 
 		const activeTextEditorControl = getCodeEditor(editorService.activeTextEditorControl);
 		if (!activeTextEditorControl) {
+			consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor},languageMode=${languageMode})`);
 			await quickInputService.pick([{ label: localize('noEditor', "No text editor active at this time") }]);
 			return;
 		}
 
 		const textModel = activeTextEditorControl.getModel();
+		consoleObservableLogger.debug(`run(accessor=${accessor},languageMode=${languageMode}): textModel → ${textModel}`);
 		const resource = EditorResourceAccessor.getOriginalUri(editorService.activeEditor, { supportSideBySide: SideBySideEditor.PRIMARY });
 
 		// Compute language
@@ -1163,20 +1315,24 @@ export class ChangeLanguageAction extends Action2 {
 		}
 
 		let hasLanguageSupport = !!resource;
+		consoleObservableLogger.debug(`run(accessor=${accessor},languageMode=${languageMode}): hasLanguageSupport → ${hasLanguageSupport}`);
 		if (resource?.scheme === Schemas.untitled && !textFileService.untitled.get(resource)?.hasAssociatedFilePath) {
 			hasLanguageSupport = false; // no configuration for untitled resources (e.g. "Untitled-1")
 		}
 
 		// All languages are valid picks
 		const languages = languageService.getSortedRegisteredLanguageNames();
+		consoleObservableLogger.debug(`run(accessor=${accessor},languageMode=${languageMode}): languages → ${languages}`);
 		const picks: QuickPickInput[] = languages
 			.map(({ languageName, languageId }) => {
 				const extensions = languageService.getExtensions(languageId).join(' ');
+				consoleObservableLogger.debug(`run(accessor=${accessor},languageMode=${languageMode}): extensions → ${extensions}`);
 				let description: string;
 				if (currentLanguageName === languageName) {
 					description = localize('languageDescription', "({0}) - Configured Language", languageId);
 				} else {
 					description = localize('languageDescriptionConfigured', "({0})", languageId);
+					consoleObservableLogger.debug(`run(accessor=${accessor},languageMode=${languageMode}): description → ${description}`);
 				}
 
 				return {
@@ -1196,6 +1352,7 @@ export class ChangeLanguageAction extends Action2 {
 		let galleryAction: IAction | undefined;
 		if (hasLanguageSupport && resource) {
 			const ext = extname(resource) || basename(resource);
+			consoleObservableLogger.debug(`run(accessor=${accessor},languageMode=${languageMode}): ext → ${ext}`);
 
 			if (galleryService.isEnabled()) {
 				galleryAction = toAction({
@@ -1219,6 +1376,7 @@ export class ChangeLanguageAction extends Action2 {
 		}
 
 		const pick = typeof languageMode === 'string' ? { label: languageMode } : await quickInputService.pick(picks, { placeHolder: localize('pickLanguage', "Select Language Mode"), matchOnDescription: true });
+		consoleObservableLogger.debug(`run(accessor=${accessor},languageMode=${languageMode}): pick → ${pick}`);
 		if (!pick) {
 			return;
 		}
@@ -1244,8 +1402,10 @@ export class ChangeLanguageAction extends Action2 {
 
 		// Change language for active editor
 		const activeEditor = editorService.activeEditor;
+		consoleObservableLogger.debug(`run(accessor=${accessor},languageMode=${languageMode}): activeEditor → ${activeEditor}`);
 		if (activeEditor) {
 			const languageSupport = toEditorWithLanguageSupport(activeEditor);
+			consoleObservableLogger.debug(`run(accessor=${accessor},languageMode=${languageMode}): languageSupport → ${languageSupport}`);
 			if (languageSupport) {
 
 				// Find language
@@ -1268,11 +1428,13 @@ export class ChangeLanguageAction extends Action2 {
 					}
 				} else {
 					languageSelection = languageService.createById(pick.id);
+					consoleObservableLogger.debug(`run(accessor=${accessor},languageMode=${languageMode}): languageSelection → ${languageSelection}`);
 
 					if (resource) {
 						// fire and forget to not slow things down
 						languageDetectionService.detectLanguage(resource).then(detectedLanguageId => {
 							const chosenLanguageId = languageService.getLanguageIdByLanguageName(pick.label) || 'unknown';
+							consoleObservableLogger.debug(`run(accessor=${accessor},languageMode=${languageMode}): chosenLanguageId → ${chosenLanguageId}`);
 							if (detectedLanguageId === currentLanguageId && currentLanguageId !== chosenLanguageId) {
 								// If they didn't choose the detected language (which should also be the active language if automatic detection is enabled)
 								// then the automatic language detection was likely wrong and the user is correcting it. In this case, we want telemetry.
@@ -1329,15 +1491,21 @@ export class ChangeLanguageAction extends Action2 {
 
 			activeTextEditorControl.focus();
 		}
+		consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor})`);
 	}
 
 	private configureFileAssociation(resource: URI, languageService: ILanguageService, quickInputService: IQuickInputService, configurationService: IConfigurationService): void {
 		const extension = extname(resource);
+		consoleObservableLogger.debug(`configureFileAssociation(resource=${resource},languageService=${languageService},quickInputService=${quickInputService},configurationService=${configurationService}): extension → ${extension}`);
 		const base = basename(resource);
+		consoleObservableLogger.debug(`configureFileAssociation(resource=${resource},languageService=${languageService},quickInputService=${quickInputService},configurationService=${configurationService}): base → ${base}`);
 		const currentAssociation = languageService.guessLanguageIdByFilepathOrFirstLine(URI.file(base));
+		consoleObservableLogger.debug(`configureFileAssociation(resource=${resource},languageService=${languageService},quickInputService=${quickInputService},configurationService=${configurationService}): currentAssociation → ${currentAssociation}`);
 
 		const languages = languageService.getSortedRegisteredLanguageNames();
+		consoleObservableLogger.debug(`configureFileAssociation(resource=${resource},languageService=${languageService},quickInputService=${quickInputService},configurationService=${configurationService}): languages → ${languages}`);
 		const picks: IQuickPickItem[] = languages.map(({ languageName, languageId }) => {
+			consoleObservableLogger.debug(`>>> Entering configureFileAssociation(resource=${resource},languageService=${languageService},quickInputService=${quickInputService},configurationService=${configurationService})`);
 			return {
 				id: languageId,
 				label: languageName,
@@ -1350,6 +1518,7 @@ export class ChangeLanguageAction extends Action2 {
 			const language = await quickInputService.pick(picks, { placeHolder: localize('pickLanguageToConfigure', "Select Language Mode to Associate with '{0}'", extension || base) });
 			if (language) {
 				const fileAssociationsConfig = configurationService.inspect<{}>(FILES_ASSOCIATIONS_CONFIG);
+				consoleObservableLogger.debug(`configureFileAssociation(resource=${resource},languageService=${languageService},quickInputService=${quickInputService},configurationService=${configurationService}): fileAssociationsConfig → ${fileAssociationsConfig}`);
 
 				let associationKey: string;
 				if (extension && base[0] !== '.') {
@@ -1360,12 +1529,14 @@ export class ChangeLanguageAction extends Action2 {
 
 				// If the association is already being made in the workspace, make sure to target workspace settings
 				let target = ConfigurationTarget.USER;
+				consoleObservableLogger.debug(`configureFileAssociation(resource=${resource},languageService=${languageService},quickInputService=${quickInputService},configurationService=${configurationService}): target → ${target}`);
 				if (fileAssociationsConfig.workspaceValue?.[associationKey as keyof typeof fileAssociationsConfig.workspaceValue]) {
 					target = ConfigurationTarget.WORKSPACE;
 				}
 
 				// Make sure to write into the value of the target and not the merged value from USER and WORKSPACE config
 				const currentAssociations = deepClone((target === ConfigurationTarget.WORKSPACE) ? fileAssociationsConfig.workspaceValue : fileAssociationsConfig.userValue) || Object.create(null);
+				consoleObservableLogger.debug(`configureFileAssociation(resource=${resource},languageService=${languageService},quickInputService=${quickInputService},configurationService=${configurationService}): currentAssociations → ${currentAssociations}`);
 				currentAssociations[associationKey] = language.id;
 
 				configurationService.updateValue(FILES_ASSOCIATIONS_CONFIG, currentAssociations, target);
@@ -1394,6 +1565,7 @@ export class ChangeEOLAction extends Action2 {
 
 		const activeTextEditorControl = getCodeEditor(editorService.activeTextEditorControl);
 		if (!activeTextEditorControl) {
+			consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor})`);
 			await quickInputService.pick([{ label: localize('noEditor', "No text editor active at this time") }]);
 			return;
 		}
@@ -1404,6 +1576,7 @@ export class ChangeEOLAction extends Action2 {
 		}
 
 		let textModel = activeTextEditorControl.getModel();
+		consoleObservableLogger.debug(`run(accessor=${accessor}): textModel → ${textModel}`);
 
 		const EOLOptions: IChangeEOLEntry[] = [
 			{ label: nlsEOLLF, eol: EndOfLineSequence.LF },
@@ -1411,10 +1584,13 @@ export class ChangeEOLAction extends Action2 {
 		];
 
 		const selectedIndex = (textModel?.getEOL() === '\n') ? 0 : 1;
+		consoleObservableLogger.debug(`run(accessor=${accessor}): selectedIndex → ${selectedIndex}`);
 
 		const eol = await quickInputService.pick(EOLOptions, { placeHolder: localize('pickEndOfLine', "Select End of Line Sequence"), activeItem: EOLOptions[selectedIndex] });
+		consoleObservableLogger.debug(`run(accessor=${accessor}): eol → ${eol}`);
 		if (eol) {
 			const activeCodeEditor = getCodeEditor(editorService.activeTextEditorControl);
+			consoleObservableLogger.debug(`run(accessor=${accessor}): activeCodeEditor → ${activeCodeEditor}`);
 			if (activeCodeEditor?.hasModel() && !editorService.activeEditor?.isReadonly()) {
 				textModel = activeCodeEditor.getModel();
 				textModel.pushStackElement();
@@ -1424,6 +1600,8 @@ export class ChangeEOLAction extends Action2 {
 		}
 
 		activeTextEditorControl.focus();
+		consoleObservableLogger.debug(`run(accessor=${accessor}): saveWithEncodingPick.detail → ${saveWithEncodingPick.detail}`);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): reopenWithEncodingPick.detail → ${reopenWithEncodingPick.detail}`);
 	}
 }
 
@@ -1439,20 +1617,32 @@ export class ChangeEncodingAction extends Action2 {
 
 	async run(accessor: ServicesAccessor): Promise<void> {
 		const editorService = accessor.get(IEditorService);
+		consoleObservableLogger.debug(`run(accessor=${accessor},languageMode=${languageMode}): editorService → ${editorService}`);
 		const quickInputService = accessor.get(IQuickInputService);
+		consoleObservableLogger.debug(`run(accessor=${accessor},languageMode=${languageMode}): quickInputService → ${quickInputService}`);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): editorService → ${editorService}`);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): quickInputService → ${quickInputService}`);
 		const fileService = accessor.get(IFileService);
 		const textFileService = accessor.get(ITextFileService);
+		consoleObservableLogger.debug(`run(accessor=${accessor},languageMode=${languageMode}): textFileService → ${textFileService}`);
 		const textResourceConfigurationService = accessor.get(ITextResourceConfigurationService);
 		const dialogService = accessor.get(IDialogService);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): fileService → ${fileService}`);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): textFileService → ${textFileService}`);
 
 		const activeTextEditorControl = getCodeEditor(editorService.activeTextEditorControl);
+		consoleObservableLogger.debug(`run(accessor=${accessor},languageMode=${languageMode}): activeTextEditorControl → ${activeTextEditorControl}`);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): activeTextEditorControl → ${activeTextEditorControl}`);
 		if (!activeTextEditorControl) {
 			await quickInputService.pick([{ label: localize('noEditor', "No text editor active at this time") }]);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): textResourceConfigurationService → ${textResourceConfigurationService}`);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): dialogService → ${dialogService}`);
 			return;
 		}
 
 		const activeEditorPane = editorService.activeEditorPane;
 		if (!activeEditorPane) {
+			consoleObservableLogger.debug(`run(accessor=${accessor}): activeEditorPane → ${activeEditorPane}`);
 			await quickInputService.pick([{ label: localize('noEditor', "No text editor active at this time") }]);
 			return;
 		}
@@ -1468,11 +1658,13 @@ export class ChangeEncodingAction extends Action2 {
 
 		if (!Language.isDefaultVariant()) {
 			const saveWithEncodingAlias = 'Save with Encoding';
+			consoleObservableLogger.debug(`run(accessor=${accessor}): saveWithEncodingAlias → ${saveWithEncodingAlias}`);
 			if (saveWithEncodingAlias !== saveWithEncodingPick.label) {
 				saveWithEncodingPick.detail = saveWithEncodingAlias;
 			}
 
 			const reopenWithEncodingAlias = 'Reopen with Encoding';
+			consoleObservableLogger.debug(`run(accessor=${accessor}): reopenWithEncodingAlias → ${reopenWithEncodingAlias}`);
 			if (reopenWithEncodingAlias !== reopenWithEncodingPick.label) {
 				reopenWithEncodingPick.detail = reopenWithEncodingAlias;
 			}
@@ -1494,6 +1686,8 @@ export class ChangeEncodingAction extends Action2 {
 		await timeout(50); // quick input is sensitive to being opened so soon after another
 
 		const resource = EditorResourceAccessor.getOriginalUri(activeEditorPane.input, { supportSideBySide: SideBySideEditor.PRIMARY });
+		consoleObservableLogger.debug(`run(accessor=${accessor},languageMode=${languageMode}): resource → ${resource}`);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): resource → ${resource}`);
 		if (!resource || (!fileService.hasProvider(resource) && resource.scheme !== Schemas.untitled)) {
 			return; // encoding detection only possible for resources the file service can handle or that are untitled
 		}
@@ -1505,11 +1699,14 @@ export class ChangeEncodingAction extends Action2 {
 				candidateGuessEncodings: textResourceConfigurationService.getValue(resource, 'files.candidateGuessEncodings')
 			});
 			guessedEncoding = content.encoding;
+			consoleObservableLogger.debug(`run(accessor=${accessor}): content → ${content}`);
 		}
 
 		const isReopenWithEncoding = (action === reopenWithEncodingPick);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): isReopenWithEncoding → ${isReopenWithEncoding}`);
 
 		const configuredEncoding = textResourceConfigurationService.getValue(resource, 'files.encoding');
+		consoleObservableLogger.debug(`run(accessor=${accessor}): configuredEncoding → ${configuredEncoding}`);
 
 		let directMatchIndex: number | undefined;
 		let aliasMatchIndex: number | undefined;
@@ -1543,6 +1740,7 @@ export class ChangeEncodingAction extends Action2 {
 			});
 
 		const items = picks.slice() as IQuickPickItem[];
+		consoleObservableLogger.debug(`run(accessor=${accessor}): items → ${items}`);
 
 		// If we have a guessed encoding, show it first unless it matches the configured encoding
 		if (guessedEncoding && configuredEncoding !== guessedEncoding && SUPPORTED_ENCODINGS[guessedEncoding]) {
@@ -1556,6 +1754,7 @@ export class ChangeEncodingAction extends Action2 {
 		});
 
 		if (!encoding) {
+			consoleObservableLogger.debug(`run(accessor=${accessor}): encoding → ${encoding}`);
 			return;
 		}
 
@@ -1564,6 +1763,7 @@ export class ChangeEncodingAction extends Action2 {
 		}
 
 		const activeEncodingSupport = toEditorWithEncodingSupport(editorService.activeEditorPane.input);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): activeEncodingSupport → ${activeEncodingSupport}`);
 		if (typeof encoding.id !== 'undefined' && activeEncodingSupport) {
 
 			// Re-open with encoding does not work on dirty editors, ask to revert

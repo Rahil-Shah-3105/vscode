@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -83,6 +84,8 @@ export class FromEventObservable<TArgs, T> extends BaseObservable<T> {
 	}
 
 	private getDebugName(): string | undefined {
+		consoleObservableLogger.debug('>>> Entering getDebugName()');
+		consoleObservableLogger.debug('<<< Exiting getDebugName()');
 		return this._debugNameData.getDebugName(this);
 	}
 
@@ -92,7 +95,9 @@ export class FromEventObservable<TArgs, T> extends BaseObservable<T> {
 	}
 
 	protected override onFirstObserverAdded(): void {
+		consoleObservableLogger.debug('>>> Entering onFirstObserverAdded()');
 		this._subscription = this.event(this.handleEvent);
+		consoleObservableLogger.debug('<<< Exiting onFirstObserverAdded()');
 	}
 
 	private readonly handleEvent = (args: TArgs | undefined) => {
@@ -133,31 +138,41 @@ export class FromEventObservable<TArgs, T> extends BaseObservable<T> {
 	};
 
 	protected override onLastObserverRemoved(): void {
+		consoleObservableLogger.debug('>>> Entering onLastObserverRemoved()');
 		this._subscription!.dispose();
 		this._subscription = undefined;
 		this._hasValue = false;
+		consoleObservableLogger.debug(`onLastObserverRemoved(): this._subscription → ${this._subscription}`);
+		consoleObservableLogger.debug(`onLastObserverRemoved(): this._hasValue → ${this._hasValue}`);
 		this._value = undefined;
 	}
 
 	public get(): T {
 		if (this._subscription) {
+			consoleObservableLogger.debug('>>> Entering get()');
 			if (!this._hasValue) {
 				this.handleEvent(undefined);
 			}
+			consoleObservableLogger.debug('<<< Exiting get()');
 			return this._value!;
 		} else {
 			// no cache, as there are no subscribers to keep it updated
 			const value = this._getValue(undefined);
+			consoleObservableLogger.debug(`get(): value → ${value}`);
 			return value;
 		}
 	}
 
 	public debugSetValue(value: unknown): void {
+		consoleObservableLogger.debug(`>>> Entering debugSetValue(value=${value})`);
 		// eslint-disable-next-line local/code-no-any-casts
 		this._value = value as any;
+		consoleObservableLogger.debug(`debugSetValue(value=${value}): this._value → ${this._value}`);
 	}
 
 	public debugGetState() {
+		consoleObservableLogger.debug('>>> Entering debugGetState()');
+		consoleObservableLogger.debug('<<< Exiting debugGetState()');
 		return { value: this._value, hasValue: this._hasValue };
 	}
 }
@@ -167,8 +182,10 @@ export namespace observableFromEvent {
 
 	export function batchEventsGlobally(tx: ITransaction, fn: () => void): void {
 		let didSet = false;
+		consoleObservableLogger.debug(`batchEventsGlobally(tx=${tx},fn=${fn}): didSet → ${didSet}`);
 		if (FromEventObservable.globalTransaction === undefined) {
 			FromEventObservable.globalTransaction = tx;
+			consoleObservableLogger.debug(`batchEventsGlobally(tx=${tx},fn=${fn}): FromEventObservable.globalTransaction → ${FromEventObservable.globalTransaction}`);
 			didSet = true;
 		}
 		try {

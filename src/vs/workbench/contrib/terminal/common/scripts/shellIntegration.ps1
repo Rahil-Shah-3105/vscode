@@ -100,10 +100,13 @@ function Global:__VSCode-Escape-Value([string]$value) {
 			-Join (
 				[System.Text.Encoding]::UTF8.GetBytes($match.Value) | ForEach-Object { '\x{0:x2}' -f $_ }
 			)
+		Write-Host "[DEBUG] >>> Entering Global()"
+		Write-Host "[DEBUG] <<< Exiting Global()"
 		})
 }
 
 function Global:Prompt() {
+	Write-Host "[DEBUG] >>> Entering Global()"
 	$FakeCode = [int]!$global:?
 	# NOTE: We disable strict mode for the scope of this function because it unhelpfully throws an
 	# error when $LastHistoryEntry is null, and is not otherwise useful.
@@ -255,9 +258,12 @@ else {
 
 # Set always on key handlers which map to default VS Code keybindings
 function Set-MappedKeyHandler {
+	Write-Host "[DEBUG] >>> Entering Set-MappedKeyHandler()"
 	param ([string[]] $Chord, [string[]]$Sequence)
 	try {
 		$Handler = Get-PSReadLineKeyHandler -Chord $Chord | Select-Object -First 1
+	Write-Host "[ERROR] Exception in Set-MappedKeyHandler(): $_.Exception.Message"
+	Write-Host "[DEBUG] <<< Exiting Set-MappedKeyHandler()"
 	}
  catch [System.Management.Automation.ParameterBindingException] {
 		# PowerShell 5.1 ships with PSReadLine 2.0.0 which does not have -Chord,
@@ -270,9 +276,11 @@ function Set-MappedKeyHandler {
 }
 
 function Set-MappedKeyHandlers {
+	Write-Host "[DEBUG] >>> Entering Set-MappedKeyHandlers()"
 	Set-MappedKeyHandler -Chord Ctrl+Spacebar -Sequence 'F12,a'
 	Set-MappedKeyHandler -Chord Alt+Spacebar -Sequence 'F12,b'
 	Set-MappedKeyHandler -Chord Shift+Enter -Sequence 'F12,c'
+	Write-Host "[DEBUG] <<< Exiting Set-MappedKeyHandlers()"
 	Set-MappedKeyHandler -Chord Shift+End -Sequence 'F12,d'
 }
 

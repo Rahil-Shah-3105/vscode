@@ -14,6 +14,7 @@ import { ITerminalOutputMatcher } from '../terminal.js';
 import { ICurrentPartialCommand, isFullTerminalCommand, PartialTerminalCommand, TerminalCommand } from './commandDetection/terminalCommand.js';
 import { PromptInputModel, type IPromptInputModel } from './commandDetection/promptInputModel.js';
 import type { IBuffer, IDisposable, IMarker, Terminal } from '@xterm/headless';
+consoleObservableLogger = new ConsoleObservableLogger();
 
 interface ITerminalDimensions {
 	cols: number;
@@ -93,6 +94,7 @@ export class CommandDetectionCapability extends Disposable implements ICommandDe
 			if (command.commandLineConfidence !== 'high') {
 				// HACK: onCommandExecuted actually fired with PartialTerminalCommand
 				const typedCommand = (command as ITerminalCommand | PartialTerminalCommand);
+				consoleObservableLogger.debug(`constructor(_terminal=${_terminal},_logService=${_logService}): typedCommand → ${typedCommand}`);
 				command.command = typedCommand.extractCommandLine();
 				command.commandLineConfidence = 'low';
 
@@ -159,13 +161,16 @@ export class CommandDetectionCapability extends Disposable implements ICommandDe
 	}
 
 	private _handleResize(e: { cols: number; rows: number }) {
+		consoleObservableLogger.debug(`>>> Entering _handleResize(e=${e})`);
 		this._ptyHeuristics.value.preHandleResize?.(e);
 		this._dimensions.cols = e.cols;
 		this._dimensions.rows = e.rows;
+		consoleObservableLogger.debug(`<<< Exiting _handleResize(e=${e})`);
 	}
 
 	@debounce(500)
 	private _handleCursorMove() {
+		consoleObservableLogger.debug('>>> Entering _handleCursorMove()');
 		if (this._store.isDisposed) {
 			return;
 		}
@@ -186,11 +191,14 @@ export class CommandDetectionCapability extends Disposable implements ICommandDe
 				this._onCurrentCommandInvalidated.fire({ reason: CommandInvalidationReason.Windows });
 			}
 		}
+		consoleObservableLogger.debug('<<< Exiting _handleCursorMove()');
 	}
 
 	private _clearCommandsInViewport(): void {
 		// Find the number of commands on the tail end of the array that are within the viewport
 		let count = 0;
+		consoleObservableLogger.debug(`_clearCommandsInViewport(): count → ${count}`);
+		consoleObservableLogger.debug('>>> Entering _clearCommandsInViewport()');
 		for (let i = this._commands.length - 1; i >= 0; i--) {
 			const line = this._commands[i].marker?.line;
 			if (line && line < this._terminal.buffer.active.baseY) {
@@ -201,25 +209,32 @@ export class CommandDetectionCapability extends Disposable implements ICommandDe
 		// Remove them
 		if (count > 0) {
 			this._onCommandInvalidated.fire(this._commands.splice(this._commands.length - count, count));
+			consoleObservableLogger.debug('<<< Exiting _clearCommandsInViewport()');
 		}
 	}
 
 	setContinuationPrompt(value: string): void {
+		consoleObservableLogger.debug(`>>> Entering setContinuationPrompt(value=${value})`);
 		this._promptInputModel.setContinuationPrompt(value);
+		consoleObservableLogger.debug(`<<< Exiting setContinuationPrompt(value=${value})`);
 	}
 
 	// TODO: Simplify this, can everything work off the last line?
 	setPromptTerminator(promptTerminator: string, lastPromptLine: string) {
+		consoleObservableLogger.debug(`>>> Entering setPromptTerminator(promptTerminator=${promptTerminator},lastPromptLine=${lastPromptLine})`);
 		this._logService.debug('CommandDetectionCapability#setPromptTerminator', promptTerminator);
 		this._promptTerminator = promptTerminator;
 		this._promptInputModel.setLastPromptLine(lastPromptLine);
 	}
 
 	setCwd(value: string) {
+		consoleObservableLogger.debug(`>>> Entering setCwd(value=${value})`);
 		this._cwd = value;
+		consoleObservableLogger.debug(`<<< Exiting setCwd(value=${value})`);
 	}
 
 	setIsWindowsPty(value: boolean) {
+		consoleObservableLogger.debug(`>>> Entering setIsWindowsPty(value=${value})`);
 		if (value && !(this._ptyHeuristics.value instanceof WindowsPtyHeuristics)) {
 			const that = this;
 			this._ptyHeuristics.value = new WindowsPtyHeuristics(
@@ -243,18 +258,24 @@ export class CommandDetectionCapability extends Disposable implements ICommandDe
 	}
 
 	setHasRichCommandDetection(value: boolean): void {
+		consoleObservableLogger.debug(`>>> Entering setHasRichCommandDetection(value=${value})`);
 		this._hasRichCommandDetection = value;
 		this._onSetRichCommandDetection.fire(value);
+		consoleObservableLogger.debug(`<<< Exiting setHasRichCommandDetection(value=${value})`);
 	}
 
 	setIsCommandStorageDisabled(): void {
+		consoleObservableLogger.debug('>>> Entering setIsCommandStorageDisabled()');
 		this.__isCommandStorageDisabled = true;
+		consoleObservableLogger.debug('<<< Exiting setIsCommandStorageDisabled()');
 	}
 
 	getCommandForLine(line: number): ITerminalCommand | ICurrentPartialCommand | undefined {
 		// Handle the current partial command first, anything below it's prompt is considered part
 		// of the current command
 		if (this._currentCommand.promptStartMarker && line >= this._currentCommand.promptStartMarker?.line) {
+			consoleObservableLogger.debug(`>>> Entering getCommandForLine(line=${line})`);
+			consoleObservableLogger.debug(`<<< Exiting getCommandForLine(line=${line})`);
 			return this._currentCommand;
 		}
 
@@ -282,11 +303,14 @@ export class CommandDetectionCapability extends Disposable implements ICommandDe
 		// Handle the current partial command first, anything below it's prompt is considered part
 		// of the current command
 		if (this._currentCommand.promptStartMarker && line >= this._currentCommand.promptStartMarker?.line) {
+			consoleObservableLogger.debug(`>>> Entering getCwdForLine(line=${line})`);
+			consoleObservableLogger.debug(`<<< Exiting getCwdForLine(line=${line})`);
 			return this._cwd;
 		}
 
 		const command = this.getCommandForLine(line);
 		if (command && isFullTerminalCommand(command)) {
+		consoleObservableLogger.debug(`getCwdForLine(line=${line}): command → ${command}`);
 			return command.cwd;
 		}
 
@@ -305,7 +329,10 @@ export class CommandDetectionCapability extends Disposable implements ICommandDe
 			lastCommand.endMarker.line === lastCommand.executedMarker.line &&
 			lastCommand.executedMarker.line < this._terminal.buffer.active.baseY + this._terminal.buffer.active.cursorY
 		) {
+			consoleObservableLogger.debug(`>>> Entering handlePromptStart(options=${options})`);
+			consoleObservableLogger.debug(`handlePromptStart(options=${options}): this._isCurrentCommandInterrupted → ${this._isCurrentCommandInterrupted}`);
 			this._logService.debug('CommandDetectionCapability#handlePromptStart adjusted commandFinished', `${lastCommand.endMarker.line} -> ${lastCommand.executedMarker.line + 1}`);
+			consoleObservableLogger.debug(`<<< Exiting handlePromptStart(options=${options})`);
 			lastCommand.endMarker = cloneMarker(this._terminal, lastCommand.executedMarker, 1);
 		}
 
@@ -323,13 +350,17 @@ export class CommandDetectionCapability extends Disposable implements ICommandDe
 	}
 
 	handleContinuationStart(): void {
+		consoleObservableLogger.debug('>>> Entering handleContinuationStart()');
 		this._currentCommand.currentContinuationMarker = this._terminal.registerMarker(0);
 		this._logService.debug('CommandDetectionCapability#handleContinuationStart', this._currentCommand.currentContinuationMarker);
+		consoleObservableLogger.debug('<<< Exiting handleContinuationStart()');
 	}
 
 	handleContinuationEnd(): void {
 		if (!this._currentCommand.currentContinuationMarker) {
+			consoleObservableLogger.debug('>>> Entering handleContinuationEnd()');
 			this._logService.warn('CommandDetectionCapability#handleContinuationEnd Received continuation end without start');
+			consoleObservableLogger.debug('<<< Exiting handleContinuationEnd()');
 			return;
 		}
 		if (!this._currentCommand.continuations) {
@@ -344,13 +375,17 @@ export class CommandDetectionCapability extends Disposable implements ICommandDe
 	}
 
 	handleRightPromptStart(): void {
+		consoleObservableLogger.debug('>>> Entering handleRightPromptStart()');
 		this._currentCommand.commandRightPromptStartX = this._terminal.buffer.active.cursorX;
 		this._logService.debug('CommandDetectionCapability#handleRightPromptStart', this._currentCommand.commandRightPromptStartX);
+		consoleObservableLogger.debug('<<< Exiting handleRightPromptStart()');
 	}
 
 	handleRightPromptEnd(): void {
+		consoleObservableLogger.debug('>>> Entering handleRightPromptEnd()');
 		this._currentCommand.commandRightPromptEndX = this._terminal.buffer.active.cursorX;
 		this._logService.debug('CommandDetectionCapability#handleRightPromptEnd', this._currentCommand.commandRightPromptEndX);
+		consoleObservableLogger.debug('<<< Exiting handleRightPromptEnd()');
 	}
 
 	handleCommandStart(options?: IHandleCommandOptions): void {
@@ -358,13 +393,16 @@ export class CommandDetectionCapability extends Disposable implements ICommandDe
 		this._currentCommand.cwd = this._cwd;
 		// Only update the column if the line has already been set
 		this._currentCommand.commandStartMarker = options?.marker || this._currentCommand.commandStartMarker;
+		consoleObservableLogger.debug(`handleCommandStart(options=${options}): this._handleCommandStartOptions → ${this._handleCommandStartOptions}`);
 		if (this._currentCommand.commandStartMarker?.line === this._terminal.buffer.active.cursorY) {
+			consoleObservableLogger.debug(`>>> Entering handleCommandStart(options=${options})`);
 			this._currentCommand.commandStartX = this._terminal.buffer.active.cursorX;
 			this._onCommandStartChanged.fire();
 			this._logService.debug('CommandDetectionCapability#handleCommandStart', this._currentCommand.commandStartX, this._currentCommand.commandStartMarker?.line);
 			return;
 		}
 		this._ptyHeuristics.value.handleCommandStart(options);
+		consoleObservableLogger.debug(`<<< Exiting handleCommandStart(options=${options})`);
 	}
 
 	/**
@@ -372,13 +410,17 @@ export class CommandDetectionCapability extends Disposable implements ICommandDe
 	 * This is useful when you want to pre-assign an ID before the shell sends the command start sequence.
 	 */
 	setNextCommandId(command: string, commandId: string): void {
+		consoleObservableLogger.debug(`>>> Entering setNextCommandId(command=${command},commandId=${commandId})`);
 		this._nextCommandId = { command, commandId };
+		consoleObservableLogger.debug(`<<< Exiting setNextCommandId(command=${command},commandId=${commandId})`);
 	}
 
 	handleCommandExecuted(options?: IHandleCommandOptions): void {
+		consoleObservableLogger.debug(`>>> Entering handleCommandExecuted(options=${options})`);
 		this._ensureCurrentCommandId(this._currentCommand.command ?? this._currentCommand.extractCommandLine());
 		this._ptyHeuristics.value.handleCommandExecuted(options);
 		this._currentCommand.markExecutedTime();
+		consoleObservableLogger.debug(`<<< Exiting handleCommandExecuted(options=${options})`);
 	}
 
 	handleCommandFinished(exitCode: number | undefined, options?: IHandleCommandOptions): void {
@@ -387,6 +429,7 @@ export class CommandDetectionCapability extends Disposable implements ICommandDe
 		// but the command line confidence will be low in the extension host for example and
 		// therefore cannot be trusted anyway.
 		if (!this._currentCommand.commandExecutedMarker) {
+			consoleObservableLogger.debug(`>>> Entering handleCommandFinished(exitCode=${exitCode},options=${options})`);
 			this.handleCommandExecuted();
 		}
 		this._currentCommand.markFinishedTime();
@@ -416,6 +459,7 @@ export class CommandDetectionCapability extends Disposable implements ICommandDe
 		this._ptyHeuristics.value.postHandleCommandFinished?.();
 
 		const newCommand = this._currentCommand.promoteToFullCommand(this._cwd, exitCode, this._handleCommandStartOptions?.ignoreCommandLine ?? false, options?.markProperties);
+		consoleObservableLogger.debug(`handleCommandFinished(exitCode=${exitCode},options=${options}): newCommand → ${newCommand}`);
 
 		if (newCommand) {
 			this._commands.push(newCommand);
@@ -433,6 +477,7 @@ export class CommandDetectionCapability extends Disposable implements ICommandDe
 
 	private _ensureCurrentCommandId(_commandLine: string | undefined): void {
 		if (this._nextCommandId?.commandId) {
+			consoleObservableLogger.debug(`>>> Entering _ensureCurrentCommandId(_commandLine=${_commandLine})`);
 			// Assign the pre-set command ID to the current command. The timing of setNextCommandId
 			// (called right before runCommand) and _ensureCurrentCommandId (called on command
 			// executed) ensures we're matching the right command without needing string comparison.
@@ -440,10 +485,12 @@ export class CommandDetectionCapability extends Disposable implements ICommandDe
 				this._currentCommand.id = this._nextCommandId.commandId;
 			}
 			this._nextCommandId = undefined;
+			consoleObservableLogger.debug(`<<< Exiting _ensureCurrentCommandId(_commandLine=${_commandLine})`);
 		}
 	}
 
 	setCommandLine(commandLine: string, isTrusted: boolean) {
+		consoleObservableLogger.debug(`>>> Entering setCommandLine(commandLine=${commandLine},isTrusted=${isTrusted})`);
 		this._logService.debug('CommandDetectionCapability#setCommandLine', commandLine, isTrusted);
 		this._currentCommand.command = commandLine;
 		this._currentCommand.commandLineConfidence = 'high';
@@ -451,6 +498,7 @@ export class CommandDetectionCapability extends Disposable implements ICommandDe
 
 		if (isTrusted) {
 			this._promptInputModel.setConfidentCommandLine(commandLine);
+			consoleObservableLogger.debug(`<<< Exiting setCommandLine(commandLine=${commandLine},isTrusted=${isTrusted})`);
 		}
 	}
 
@@ -458,6 +506,8 @@ export class CommandDetectionCapability extends Disposable implements ICommandDe
 		const commands: ISerializedTerminalCommand[] = this.commands.map(e => e.serialize(this.__isCommandStorageDisabled));
 		const partialCommand = this._currentCommand.serialize(this._cwd);
 		if (partialCommand) {
+			consoleObservableLogger.debug('>>> Entering serialize()');
+			consoleObservableLogger.debug('<<< Exiting serialize()');
 			commands.push(partialCommand);
 		}
 		return {
@@ -470,6 +520,8 @@ export class CommandDetectionCapability extends Disposable implements ICommandDe
 
 	deserialize(serialized: ISerializedCommandDetectionCapability): void {
 		if (serialized.isWindowsPty) {
+			consoleObservableLogger.debug(`>>> Entering deserialize(serialized=${serialized})`);
+			consoleObservableLogger.debug(`<<< Exiting deserialize(serialized=${serialized})`);
 			this.setIsWindowsPty(serialized.isWindowsPty);
 		}
 		if (serialized.hasRichCommandDetection) {
@@ -481,6 +533,7 @@ export class CommandDetectionCapability extends Disposable implements ICommandDe
 			if (!e.endLine) {
 				// Check for invalid command
 				const marker = e.startLine !== undefined ? this._terminal.registerMarker(e.startLine - (buffer.baseY + buffer.cursorY)) : undefined;
+				consoleObservableLogger.debug(`deserialize(serialized=${serialized}): marker → ${marker}`);
 				if (!marker) {
 					continue;
 				}
@@ -495,6 +548,7 @@ export class CommandDetectionCapability extends Disposable implements ICommandDe
 
 			// Full command
 			const newCommand = TerminalCommand.deserialize(this._terminal, e, this.__isCommandStorageDisabled);
+			consoleObservableLogger.debug(`deserialize(serialized=${serialized}): newCommand → ${newCommand}`);
 			if (!newCommand) {
 				continue;
 			}
@@ -504,6 +558,7 @@ export class CommandDetectionCapability extends Disposable implements ICommandDe
 			this._onCommandFinished.fire(newCommand);
 		}
 		if (serialized.promptInputModel) {
+			consoleObservableLogger.debug(`deserialize(serialized=${serialized}): this._cwd → ${this._cwd}`);
 			this._promptInputModel.deserialize(serialized.promptInputModel);
 		}
 	}
@@ -549,11 +604,14 @@ class UnixPtyHeuristics extends Disposable {
 	handleCommandStart(options?: IHandleCommandOptions) {
 		const currentCommand = this._capability.currentCommand;
 		currentCommand.commandStartX = this._terminal.buffer.active.cursorX;
+		consoleObservableLogger.debug(`handleCommandStart(options=${options}): currentCommand.commandStartX → ${currentCommand.commandStartX}`);
 		currentCommand.commandStartMarker = options?.marker || this._terminal.registerMarker(0);
 
 		// Clear executed as it must happen after command start
 		currentCommand.commandExecutedMarker?.dispose();
 		currentCommand.commandExecutedMarker = undefined;
+		consoleObservableLogger.debug(`handleCommandStart(options=${options}): currentCommand.commandExecutedMarker → ${currentCommand.commandExecutedMarker}`);
+		consoleObservableLogger.debug(`handleCommandStart(options=${options}): currentCommand.commandExecutedX → ${currentCommand.commandExecutedX}`);
 		currentCommand.commandExecutedX = undefined;
 		for (const m of this._hooks.commandMarkers) {
 			m.dispose();
@@ -563,12 +621,16 @@ class UnixPtyHeuristics extends Disposable {
 		// eslint-disable-next-line local/code-no-dangerous-type-assertions
 		this._hooks.onCommandStartedEmitter.fire({ marker: options?.marker || currentCommand.commandStartMarker, markProperties: options?.markProperties } as ITerminalCommand);
 		this._logService.debug('CommandDetectionCapability#handleCommandStart', currentCommand.commandStartX, currentCommand.commandStartMarker?.line);
+		consoleObservableLogger.debug('>>> Entering handleCommandStart()');
+		consoleObservableLogger.debug(`handleCommandStart(): this._tryAdjustCommandStartMarkerScannedLineCount → ${this._tryAdjustCommandStartMarkerScannedLineCount}`);
+		consoleObservableLogger.debug(`handleCommandStart(): this._tryAdjustCommandStartMarkerPollCount → ${this._tryAdjustCommandStartMarkerPollCount}`);
 	}
 
 	handleCommandExecuted(options?: IHandleCommandOptions) {
 		const currentCommand = this._capability.currentCommand;
 		currentCommand.commandExecutedMarker = options?.marker || this._terminal.registerMarker(0);
 		currentCommand.commandExecutedX = this._terminal.buffer.active.cursorX;
+		consoleObservableLogger.debug(`handleCommandExecuted(options=${options}): currentCommand.commandExecutedX → ${currentCommand.commandExecutedX}`);
 		this._logService.debug('CommandDetectionCapability#handleCommandExecuted', currentCommand.commandExecutedX, currentCommand.commandExecutedMarker?.line);
 
 		// Sanity check optional props
@@ -608,6 +670,7 @@ class WindowsPtyHeuristics extends Disposable {
 		@ILogService private readonly _logService: ILogService,
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(_terminal=${_terminal},_capability=${_capability},_hooks=${_hooks},_logService=${_logService})`);
 
 		this._register(this._capability.onBeforeCommandFinished(command => {
 			// For older Windows backends we cannot listen to CSI J, instead we assume running clear
@@ -619,11 +682,13 @@ class WindowsPtyHeuristics extends Disposable {
 				this._hooks.clearCommandsInViewport();
 				this._capability.currentCommand.isInvalid = true;
 				this._hooks.onCurrentCommandInvalidatedEmitter.fire({ reason: CommandInvalidationReason.Windows });
+				consoleObservableLogger.debug(`<<< Exiting constructor(_terminal=${_terminal},_capability=${_capability},_hooks=${_hooks},_logService=${_logService})`);
 			}
 		}));
 	}
 
 	preHandleResize(e: { cols: number; rows: number }) {
+		consoleObservableLogger.debug(`>>> Entering preHandleResize(e=${e})`);
 		// Resize behavior is different under conpty; instead of bringing parts of the scrollback
 		// back into the viewport, new lines are inserted at the bottom (ie. the same behavior as if
 		// there was no scrollback).
@@ -644,6 +709,7 @@ class WindowsPtyHeuristics extends Disposable {
 				// Calculate the number of lines the content may have shifted, this will max out at
 				// scrollback count since the standard behavior will be used then
 				const potentialShiftedLineCount = Math.min(rowsDifference, baseY);
+				consoleObservableLogger.debug(`preHandleResize(e=${e}): potentialShiftedLineCount → ${potentialShiftedLineCount}`);
 				// For each command within the viewport, assume commands are in the correct order
 				for (let i = this._capability.commands.length - 1; i >= 0; i--) {
 					const command = this._capability.commands[i];
@@ -651,11 +717,13 @@ class WindowsPtyHeuristics extends Disposable {
 						break;
 					}
 					const line = this._terminal.buffer.active.getLine(command.marker.line);
+					consoleObservableLogger.debug(`preHandleResize(e=${e}): line → ${line}`);
 					if (!line || line.translateToString(true) === command.commandStartLineContent) {
 						continue;
 					}
 					const shiftedY = command.marker.line - potentialShiftedLineCount;
 					const shiftedLine = this._terminal.buffer.active.getLine(shiftedY);
+					consoleObservableLogger.debug(`preHandleResize(e=${e}): shiftedLine → ${shiftedLine}`);
 					if (shiftedLine?.translateToString(true) !== command.commandStartLineContent) {
 						continue;
 					}
@@ -735,6 +803,7 @@ class WindowsPtyHeuristics extends Disposable {
 	}
 
 	private _tryAdjustCommandStartMarker(start: IMarker) {
+		consoleObservableLogger.debug(`>>> Entering _tryAdjustCommandStartMarker(start=${start})`);
 		if (this._store.isDisposed) {
 			return;
 		}
@@ -743,8 +812,10 @@ class WindowsPtyHeuristics extends Disposable {
 		while (scannedLineCount < AdjustCommandStartMarkerConstants.MaxCheckLineCount && start.line + scannedLineCount < buffer.baseY + this._terminal.rows) {
 			if (this._cursorOnNextLine()) {
 				const prompt = this._getWindowsPrompt(start.line + scannedLineCount);
+				consoleObservableLogger.debug(`_tryAdjustCommandStartMarker(start=${start}): prompt → ${prompt}`);
 				if (prompt) {
 					const adjustedPrompt = isString(prompt) ? prompt : prompt.prompt;
+					consoleObservableLogger.debug(`_tryAdjustCommandStartMarker(start=${start}): adjustedPrompt → ${adjustedPrompt}`);
 					this._capability.currentCommand.commandStartMarker = this._terminal.registerMarker(0)!;
 					if (!isString(prompt) && prompt.likelySingleLine) {
 						this._logService.debug('CommandDetectionCapability#_tryAdjustCommandStartMarker adjusted promptStart', `${this._capability.currentCommand.promptStartMarker?.line} -> ${this._capability.currentCommand.commandStartMarker.line}`);
@@ -753,6 +824,7 @@ class WindowsPtyHeuristics extends Disposable {
 						// Adjust the last command if it's not in the same position as the following
 						// prompt start marker
 						const lastCommand = this._capability.commands.at(-1);
+						consoleObservableLogger.debug(`_tryAdjustCommandStartMarker(start=${start}): lastCommand → ${lastCommand}`);
 						if (lastCommand && this._capability.currentCommand.commandStartMarker.line !== lastCommand.endMarker?.line) {
 							lastCommand.endMarker?.dispose();
 							lastCommand.endMarker = cloneMarker(this._terminal, this._capability.currentCommand.commandStartMarker);
@@ -777,9 +849,11 @@ class WindowsPtyHeuristics extends Disposable {
 		} else {
 			this._flushPendingHandleCommandStartTask();
 		}
+		consoleObservableLogger.debug(`<<< Exiting _tryAdjustCommandStartMarker(start=${start})`);
 	}
 
 	private _flushPendingHandleCommandStartTask() {
+		consoleObservableLogger.debug('>>> Entering _flushPendingHandleCommandStartTask()');
 		// Perform final try adjust if necessary
 		if (this._tryAdjustCommandStartMarkerScheduler) {
 			// Max out poll count to ensure it's the last run
@@ -787,11 +861,15 @@ class WindowsPtyHeuristics extends Disposable {
 			this._tryAdjustCommandStartMarkerScheduler.flush();
 			this._tryAdjustCommandStartMarkerScheduler = undefined;
 		}
+		const startTime: number = Date.now();
 
 		if (!this._capability.currentCommand.commandExecutedMarker) {
 			this._onCursorMoveListener.value = this._terminal.onCursorMove(() => {
+				consoleObservableLogger.debug(`_flushPendingHandleCommandStartTask(): this._tryAdjustCommandStartMarkerPollCount → ${this._tryAdjustCommandStartMarkerPollCount}`);
+				consoleObservableLogger.debug(`_flushPendingHandleCommandStartTask(): this._tryAdjustCommandStartMarkerScheduler → ${this._tryAdjustCommandStartMarkerScheduler}`);
 				if (this._hooks.commandMarkers.length === 0 || this._hooks.commandMarkers[this._hooks.commandMarkers.length - 1].line !== this._terminal.buffer.active.cursorY) {
 					const marker = this._terminal.registerMarker(0);
+					consoleObservableLogger.debug(`_flushPendingHandleCommandStartTask(): marker → ${marker}`);
 					if (marker) {
 						this._hooks.commandMarkers.push(marker);
 					}
@@ -801,6 +879,7 @@ class WindowsPtyHeuristics extends Disposable {
 
 		if (this._capability.currentCommand.commandStartMarker) {
 			const line = this._terminal.buffer.active.getLine(this._capability.currentCommand.commandStartMarker.line);
+			consoleObservableLogger.debug(`_flushPendingHandleCommandStartTask(): line → ${line}`);
 			if (line) {
 				this._capability.currentCommand.commandStartLineContent = line.translateToString(true);
 			}
@@ -808,6 +887,7 @@ class WindowsPtyHeuristics extends Disposable {
 		// eslint-disable-next-line local/code-no-dangerous-type-assertions
 		this._hooks.onCommandStartedEmitter.fire({ marker: this._capability.currentCommand.commandStartMarker } as ITerminalCommand);
 		this._logService.debug('CommandDetectionCapability#_handleCommandStartWindows', this._capability.currentCommand.commandStartX, this._capability.currentCommand.commandStartMarker?.line);
+		consoleObservableLogger.debug('<<< Exiting _flushPendingHandleCommandStartTask()');
 	}
 
 	handleCommandExecuted(options: IHandleCommandOptions | undefined) {
@@ -823,6 +903,7 @@ class WindowsPtyHeuristics extends Disposable {
 	}
 
 	preHandleCommandFinished() {
+		consoleObservableLogger.debug('>>> Entering preHandleCommandFinished()');
 		if (this._capability.currentCommand.commandExecutedMarker) {
 			return;
 		}
@@ -839,6 +920,7 @@ class WindowsPtyHeuristics extends Disposable {
 			}
 		}
 		this._evaluateCommandMarkers();
+		consoleObservableLogger.debug('<<< Exiting preHandleCommandFinished()');
 	}
 
 	postHandleCommandFinished(): void {
@@ -851,6 +933,8 @@ class WindowsPtyHeuristics extends Disposable {
 			commandLine === undefined || commandLine === -1 ||
 			executedLine === undefined || executedLine === -1
 		) {
+			consoleObservableLogger.debug('>>> Entering postHandleCommandFinished()');
+			consoleObservableLogger.debug('<<< Exiting postHandleCommandFinished()');
 			return;
 		}
 
@@ -859,8 +943,10 @@ class WindowsPtyHeuristics extends Disposable {
 		// least in the typical case as the entire command will still get matched.
 		let current = 0;
 		let found = false;
+		consoleObservableLogger.debug(`postHandleCommandFinished(): found → ${found}`);
 		for (let i = commandLine; i <= executedLine; i++) {
 			const line = this._terminal.buffer.active.getLine(i);
+			consoleObservableLogger.debug(`postHandleCommandFinished(): line → ${line}`);
 			if (!line) {
 				break;
 			}
@@ -900,12 +986,15 @@ class WindowsPtyHeuristics extends Disposable {
 		// On Windows, use the gathered cursor move markers to correct the command start and
 		// executed markers.
 		if (this._hooks.commandMarkers.length === 0) {
+			consoleObservableLogger.debug('>>> Entering _evaluateCommandMarkers()');
+			consoleObservableLogger.debug('<<< Exiting _evaluateCommandMarkers()');
 			return;
 		}
 		this._hooks.commandMarkers = this._hooks.commandMarkers.sort((a, b) => a.line - b.line);
 		this._capability.currentCommand.commandStartMarker = this._hooks.commandMarkers[0];
 		if (this._capability.currentCommand.commandStartMarker) {
 			const line = this._terminal.buffer.active.getLine(this._capability.currentCommand.commandStartMarker.line);
+			consoleObservableLogger.debug(`_evaluateCommandMarkers(): line → ${line}`);
 			if (line) {
 				this._capability.currentCommand.commandStartLineContent = line.translateToString(true);
 			}
@@ -917,15 +1006,19 @@ class WindowsPtyHeuristics extends Disposable {
 
 	private _cursorOnNextLine(): boolean {
 		const lastCommand = this._capability.commands.at(-1);
+		consoleObservableLogger.debug(`_cursorOnNextLine(): lastCommand → ${lastCommand}`);
 
 		// There is only a single command, so this check is unnecessary
 		if (!lastCommand) {
+			consoleObservableLogger.debug('>>> Entering _cursorOnNextLine()');
+			consoleObservableLogger.debug('<<< Exiting _cursorOnNextLine()');
 			return true;
 		}
 
 		const cursorYAbsolute = this._terminal.buffer.active.baseY + this._terminal.buffer.active.cursorY;
 		// If the cursor position is within the last command, we should poll.
 		const lastCommandYAbsolute = (lastCommand.endMarker ? lastCommand.endMarker.line : lastCommand.marker?.line) ?? -1;
+		consoleObservableLogger.debug(`_cursorOnNextLine(): lastCommandYAbsolute → ${lastCommandYAbsolute}`);
 		return cursorYAbsolute > lastCommandYAbsolute;
 	}
 
@@ -934,7 +1027,9 @@ class WindowsPtyHeuristics extends Disposable {
 		const cursorY = this._terminal.buffer.active.cursorY;
 		let totalDelay = 0;
 		return new Promise<void>((resolve, reject) => {
+		consoleObservableLogger.debug('>>> Entering _waitForCursorMove()');
 			const interval = setInterval(() => {
+				consoleObservableLogger.debug('<<< Exiting _waitForCursorMove()');
 				if (cursorX !== this._terminal.buffer.active.cursorX || cursorY !== this._terminal.buffer.active.cursorY) {
 					resolve();
 					clearInterval(interval);

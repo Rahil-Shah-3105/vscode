@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import type { IStringDictionary } from '../../../../../base/common/collections.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { localize } from '../../../../../nls.js';
 import { IConfigurationPropertySchema, IConfigurationNode, Extensions as ConfigurationExtensions, IConfigurationRegistry } from '../../../../../platform/configuration/common/configurationRegistry.js';
 import { Registry } from '../../../../../platform/registry/common/platform.js';
@@ -73,6 +74,7 @@ export interface ITerminalQuickSuggestionsOptions {
  */
 export function normalizeQuickSuggestionsConfig(config: ITerminalSuggestConfiguration['quickSuggestions']): ITerminalQuickSuggestionsOptions {
 	if (typeof config === 'boolean') {
+		consoleObservableLogger.debug(`>>> Entering normalizeQuickSuggestionsConfig(config=${config})`);
 		return config
 			? { commands: 'on', arguments: 'on', unknown: 'off' }
 			: { commands: 'off', arguments: 'off', unknown: 'off' };
@@ -211,6 +213,7 @@ export interface ITerminalSuggestProviderInfo {
 let terminalSuggestProvidersConfiguration: IConfigurationNode | undefined;
 
 export function registerTerminalSuggestProvidersConfiguration(providers?: Map<string, ITerminalSuggestProviderInfo>) {
+	consoleObservableLogger.debug(`>>> Entering registerTerminalSuggestProvidersConfiguration(providers=${providers})`);
 	const oldProvidersConfiguration = terminalSuggestProvidersConfiguration;
 
 	providers ??= new Map();
@@ -255,6 +258,7 @@ export function registerTerminalSuggestProvidersConfiguration(providers?: Map<st
 		}
 	};
 
+	consoleObservableLogger.debug(`<<< Exiting registerTerminalSuggestProvidersConfiguration(providers=${providers})`);
 	const registry = Registry.as<IConfigurationRegistry>(ConfigurationExtensions.Configuration);
 	registry.updateConfigurations({
 		add: [terminalSuggestProvidersConfiguration],

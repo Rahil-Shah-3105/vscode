@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import * as vscode from 'vscode';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { UriComponents, URI } from '../../../base/common/uri.js';
 import { createDecorator } from '../../../platform/instantiation/common/instantiation.js';
 import { ExtHostTimelineShape, MainThreadTimelineShape, IMainContext, MainContext } from './extHost.protocol.js';
@@ -45,6 +46,7 @@ export class ExtHostTimeline implements IExtHostTimeline {
 				if (arg && arg.$mid === MarshalledId.TimelineActionContext) {
 					if (this._providers.get(arg.source) && extension && isProposedApiEnabled(extension, 'timeline')) {
 						const uri = arg.uri === undefined ? undefined : URI.revive(arg.uri);
+						consoleObservableLogger.debug(`constructor(mainContext=${mainContext},commands=${commands}): uri → ${uri}`);
 						return this._itemsBySourceAndUriMap.get(arg.source)?.get(getUriKey(uri))?.get(arg.handle);
 					} else {
 						return undefined;
@@ -62,12 +64,16 @@ export class ExtHostTimeline implements IExtHostTimeline {
 
 	registerTimelineProvider(scheme: string | string[], provider: vscode.TimelineProvider, extensionId: ExtensionIdentifier, commandConverter: CommandsConverter): IDisposable {
 		const timelineDisposables = new DisposableStore();
+		consoleObservableLogger.debug(`registerTimelineProvider(scheme=${scheme},provider=${provider},extensionId=${extensionId},commandConverter=${commandConverter}): timelineDisposables → ${timelineDisposables}`);
 
 		const convertTimelineItem = this.convertTimelineItem(provider.id, commandConverter, timelineDisposables).bind(this);
 
 		let disposable: IDisposable | undefined;
 		if (provider.onDidChange) {
+			consoleObservableLogger.debug(`>>> Entering registerTimelineProvider(scheme=${scheme},provider=${provider},extensionId=${extensionId},commandConverter=${commandConverter})`);
 			disposable = provider.onDidChange(e => this._proxy.$emitTimelineChangeEvent({ uri: undefined, reset: true, ...e, id: provider.id }), this);
+			consoleObservableLogger.debug(`>>> Entering convertTimelineItem(source=${source},commandConverter=${commandConverter},disposables=${disposables})`);
+			consoleObservableLogger.debug(`<<< Exiting convertTimelineItem(source=${source},commandConverter=${commandConverter},disposables=${disposables})`);
 		}
 
 		const itemsBySourceAndUriMap = this._itemsBySourceAndUriMap;
@@ -99,23 +105,28 @@ export class ExtHostTimeline implements IExtHostTimeline {
 				};
 			},
 			dispose() {
+				consoleObservableLogger.debug('>>> Entering dispose()');
 				for (const sourceMap of itemsBySourceAndUriMap.values()) {
 					sourceMap.get(provider.id)?.clear();
 				}
 
 				disposable?.dispose();
 				timelineDisposables.dispose();
+				consoleObservableLogger.debug('<<< Exiting dispose()');
 			}
 		}, extensionId);
 	}
 
 	private convertTimelineItem(source: string, commandConverter: CommandsConverter, disposables: DisposableStore) {
+		consoleObservableLogger.debug(`>>> Entering convertTimelineItem(source=${source},commandConverter=${commandConverter},disposables=${disposables})`);
+		consoleObservableLogger.debug(`<<< Exiting convertTimelineItem(source=${source},commandConverter=${commandConverter},disposables=${disposables})`);
 		return (uri: URI, options?: TimelineOptions) => {
 			let items: Map<string, vscode.TimelineItem> | undefined;
 			if (options?.cacheResults) {
 				let itemsByUri = this._itemsBySourceAndUriMap.get(source);
 				if (itemsByUri === undefined) {
 					itemsByUri = new Map();
+					consoleObservableLogger.debug(`convertTimelineItem(source=${source},commandConverter=${commandConverter},disposables=${disposables}): itemsByUri → ${itemsByUri}`);
 					this._itemsBySourceAndUriMap.set(source, itemsByUri);
 				}
 
@@ -191,6 +202,8 @@ export class ExtHostTimeline implements IExtHostTimeline {
 
 		const existing = this._providers.get(provider.id);
 		if (existing) {
+			consoleObservableLogger.debug(`>>> Entering registerTimelineProviderCore(provider=${provider},extension=${extension})`);
+			consoleObservableLogger.debug(`<<< Exiting registerTimelineProviderCore(provider=${provider},extension=${extension})`);
 			throw new Error(`Timeline Provider ${provider.id} already exists.`);
 		}
 
@@ -214,5 +227,7 @@ export class ExtHostTimeline implements IExtHostTimeline {
 }
 
 function getUriKey(uri: URI | undefined): string | undefined {
+	consoleObservableLogger.debug(`>>> Entering getUriKey(uri=${uri})`);
+	consoleObservableLogger.debug(`<<< Exiting getUriKey(uri=${uri})`);
 	return uri?.toString();
 }

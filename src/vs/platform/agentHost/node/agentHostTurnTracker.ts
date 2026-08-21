@@ -14,6 +14,7 @@ import { canRefineContributor, toolSourceKindFromContributor } from './agentHost
 import { SessionInputRequestKind } from '../common/state/protocol/state.js';
 import type { ToolCallContributor } from '../common/state/sessionState.js';
 import type { AgentHostModelTelemetryKind, AgentHostTelemetryReporter, AgentHostTurnFailureStage, AgentHostTurnHangReason, AgentHostTurnResult, IAgentHostTurnFailure } from './agentHostTelemetryReporter.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 
 /**
  * How long a turn must go without any observed activity before the watchdog
@@ -136,14 +137,17 @@ export class AgentHostTurnTracker extends Disposable {
 
 	constructor(private readonly _reporter: AgentHostTelemetryReporter) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(AgentHostTelemetryReporter=${AgentHostTelemetryReporter})`);
 		this._register(toDisposable(() => {
 			this._turnTimings.clear();
 			this._turnUsages.clear();
 			this._blockerTurnKeys.clear();
+			consoleObservableLogger.debug(`<<< Exiting constructor(AgentHostTelemetryReporter=${AgentHostTelemetryReporter})`);
 		}));
 	}
 
 	turnStarted(provider: string, session: string, turnId: string, model: string | undefined, modelTelemetryKind: AgentHostModelTelemetryKind | undefined, modelSelectionKind: 'default' | 'auto' | 'explicit', permissionLevel: string | undefined, interactionMode: SessionMode | undefined, clientContext = createUnknownAgentHostClientTelemetryContext(AgentHostClientType.Unknown)): void {
+		consoleObservableLogger.debug(`>>> Entering turnStarted(provider=${provider},session=${session},turnId=${turnId},model=${model},modelTelemetryKind=${modelTelemetryKind},modelSelectionKind=${modelSelectionKind},permissionLevel=${permissionLevel},interactionMode=${interactionMode},clientContext=${clientContext})`);
 		const key = this._key(session, turnId);
 		this._turnTimings.set(key, {
 			stopWatch: StopWatch.create(false),
@@ -170,14 +174,19 @@ export class AgentHostTurnTracker extends Disposable {
 			quietWindows: 0,
 		});
 		this._turnUsages.set(key, {});
+		consoleObservableLogger.warn(`turnStarted(provider=${provider},session=${session},turnId=${turnId},model=${model},modelTelemetryKind=${modelTelemetryKind},modelSelectionKind=${modelSelectionKind},permissionLevel=${permissionLevel},interactionMode=${interactionMode},clientContext=${clientContext}): key → ${key}`);
 		this._armHangWatchdog(key);
 		this._onDidStartTurn.fire(provider);
+		consoleObservableLogger.debug(`<<< Exiting turnStarted(provider=${provider},session=${session},turnId=${turnId},model=${model},modelTelemetryKind=${modelTelemetryKind},modelSelectionKind=${modelSelectionKind},permissionLevel=${permissionLevel},interactionMode=${interactionMode},clientContext=${clientContext})`);
 	}
 
 	markFirstProgress(session: string, turnId: string): void {
 		const timing = this._turnTimings.get(this._key(session, turnId));
+		consoleObservableLogger.debug(`markFirstProgress(session=${session},turnId=${turnId}): timing → ${timing}`);
 		if (timing && timing.firstProgressMs === undefined) {
+			consoleObservableLogger.debug(`>>> Entering markFirstProgress(session=${session},turnId=${turnId})`);
 			timing.firstProgressMs = timing.stopWatch.elapsed();
+			consoleObservableLogger.debug(`<<< Exiting markFirstProgress(session=${session},turnId=${turnId})`);
 		}
 	}
 
@@ -193,8 +202,12 @@ export class AgentHostTurnTracker extends Disposable {
 	 */
 	markActivity(session: string, turnId: string, activityKind: string): void {
 		const key = this._key(session, turnId);
+		consoleObservableLogger.warn(`markActivity(session=${session},turnId=${turnId},activityKind=${activityKind}): key → ${key}`);
 		const timing = this._turnTimings.get(key);
+		consoleObservableLogger.debug(`markActivity(session=${session},turnId=${turnId},activityKind=${activityKind}): timing → ${timing}`);
 		if (!timing) {
+			consoleObservableLogger.debug(`>>> Entering markActivity(session=${session},turnId=${turnId},activityKind=${activityKind})`);
+			consoleObservableLogger.debug(`<<< Exiting markActivity(session=${session},turnId=${turnId},activityKind=${activityKind})`);
 			return;
 		}
 		timing.lastActivityKind = activityKind;
@@ -203,16 +216,23 @@ export class AgentHostTurnTracker extends Disposable {
 
 	setCurrentStage(session: string, turnId: string, stage: AgentHostTurnFailureStage): void {
 		const timing = this._turnTimings.get(this._key(session, turnId));
+		consoleObservableLogger.debug(`setCurrentStage(session=${session},turnId=${turnId},stage=${stage}): timing → ${timing}`);
+		consoleObservableLogger.debug(`setCurrentStage(session=${session},turnId=${turnId},stage=${stage}): timing.currentStage → ${timing.currentStage}`);
 		if (timing) {
+			consoleObservableLogger.debug(`>>> Entering setCurrentStage(session=${session},turnId=${turnId},stage=${stage})`);
 			timing.currentStage = stage;
+			consoleObservableLogger.debug(`<<< Exiting setCurrentStage(session=${session},turnId=${turnId},stage=${stage})`);
 		}
 	}
 
 	/** Resets the quiet period and re-arms the watchdog for a live turn. */
 	private _touch(key: string, timing: ITurnTiming): void {
+		consoleObservableLogger.debug(`>>> Entering _touch(key=${key},timing=${timing})`);
 		timing.quietStopWatch = StopWatch.create(true);
 		timing.quietWindows = 0;
+		consoleObservableLogger.debug(`_touch(key=${key},timing=${timing}): timing.quietWindows → ${timing.quietWindows}`);
 		this._armHangWatchdog(key);
+		consoleObservableLogger.debug(`<<< Exiting _touch(key=${key},timing=${timing})`);
 	}
 
 	/**
@@ -227,11 +247,13 @@ export class AgentHostTurnTracker extends Disposable {
 	 * only fires for blocked tool calls — cannot see them at all.
 	 */
 	toolCallStarted(session: string, turnId: string, toolCallId: string, toolName: string, contributor: ToolCallContributor | undefined): void {
+		consoleObservableLogger.debug(`>>> Entering toolCallStarted(session=${session},turnId=${turnId},toolCallId=${toolCallId},toolName=${toolName},contributor=${contributor})`);
 		this._turnTimings.get(this._key(session, turnId))?.inFlightToolCalls.set(toolCallId, {
 			toolId: toolName,
 			contributor,
 			toolSourceKind: toolSourceKindFromContributor(contributor),
 		});
+		consoleObservableLogger.debug(`<<< Exiting toolCallStarted(session=${session},turnId=${turnId},toolCallId=${toolCallId},toolName=${toolName},contributor=${contributor})`);
 	}
 
 	/**
@@ -242,14 +264,19 @@ export class AgentHostTurnTracker extends Disposable {
 	 */
 	toolCallMetadataUpdated(session: string, turnId: string, toolCallId: string, contributor: ToolCallContributor | undefined): void {
 		const inFlight = this._turnTimings.get(this._key(session, turnId))?.inFlightToolCalls.get(toolCallId);
+		consoleObservableLogger.debug(`toolCallMetadataUpdated(session=${session},turnId=${turnId},toolCallId=${toolCallId},contributor=${contributor}): inFlight → ${inFlight}`);
 		if (inFlight && contributor && canRefineContributor(inFlight.contributor, contributor)) {
+			consoleObservableLogger.debug(`>>> Entering toolCallMetadataUpdated(session=${session},turnId=${turnId},toolCallId=${toolCallId},contributor=${contributor})`);
 			inFlight.contributor = contributor;
 			inFlight.toolSourceKind = toolSourceKindFromContributor(contributor);
+			consoleObservableLogger.debug(`<<< Exiting toolCallMetadataUpdated(session=${session},turnId=${turnId},toolCallId=${toolCallId},contributor=${contributor})`);
 		}
 	}
 
 	toolCallEnded(session: string, turnId: string, toolCallId: string): void {
+		consoleObservableLogger.debug(`>>> Entering toolCallEnded(session=${session},turnId=${turnId},toolCallId=${toolCallId})`);
 		this._turnTimings.get(this._key(session, turnId))?.inFlightToolCalls.delete(toolCallId);
+		consoleObservableLogger.debug(`<<< Exiting toolCallEnded(session=${session},turnId=${turnId},toolCallId=${toolCallId})`);
 	}
 
 	/**
@@ -270,8 +297,12 @@ export class AgentHostTurnTracker extends Disposable {
 	 */
 	turnBlocked(session: string, turnId: string, requestId: string, kind: SessionInputRequestKind, toolCallId: string | undefined): void {
 		const turnKey = this._key(session, turnId);
+		consoleObservableLogger.debug(`turnBlocked(session=${session},turnId=${turnId},requestId=${requestId},kind=${kind},toolCallId=${toolCallId}): turnKey → ${turnKey}`);
 		const timing = this._turnTimings.get(turnKey);
+		consoleObservableLogger.debug(`turnBlocked(session=${session},turnId=${turnId},requestId=${requestId},kind=${kind},toolCallId=${toolCallId}): timing → ${timing}`);
 		if (!timing) {
+			consoleObservableLogger.debug(`>>> Entering turnBlocked(session=${session},turnId=${turnId},requestId=${requestId},kind=${kind},toolCallId=${toolCallId})`);
+			consoleObservableLogger.debug(`<<< Exiting turnBlocked(session=${session},turnId=${turnId},requestId=${requestId},kind=${kind},toolCallId=${toolCallId})`);
 			return;
 		}
 		timing.blockers.set(requestId, { kind, toolCallId });
@@ -287,12 +318,17 @@ export class AgentHostTurnTracker extends Disposable {
 
 	turnUnblocked(session: string, requestId: string): void {
 		const blockerKey = this._key(session, requestId);
+		consoleObservableLogger.debug(`turnUnblocked(session=${session},requestId=${requestId}): blockerKey → ${blockerKey}`);
 		const turnKey = this._blockerTurnKeys.get(blockerKey);
+		consoleObservableLogger.debug(`turnUnblocked(session=${session},requestId=${requestId}): turnKey → ${turnKey}`);
 		if (turnKey === undefined) {
+			consoleObservableLogger.debug(`>>> Entering turnUnblocked(session=${session},requestId=${requestId})`);
+			consoleObservableLogger.debug(`<<< Exiting turnUnblocked(session=${session},requestId=${requestId})`);
 			return;
 		}
 		this._blockerTurnKeys.delete(blockerKey);
 		const timing = this._turnTimings.get(turnKey);
+		consoleObservableLogger.debug(`turnUnblocked(session=${session},requestId=${requestId}): timing → ${timing}`);
 		if (!timing) {
 			return;
 		}
@@ -302,7 +338,9 @@ export class AgentHostTurnTracker extends Disposable {
 
 	updateModel(session: string, turnId: string, model: string, modelTelemetryKind: AgentHostModelTelemetryKind): void {
 		const timing = this._turnTimings.get(this._key(session, turnId));
+		consoleObservableLogger.debug(`updateModel(session=${session},turnId=${turnId},model=${model},modelTelemetryKind=${modelTelemetryKind}): timing → ${timing}`);
 		if (timing) {
+			consoleObservableLogger.debug(`>>> Entering updateModel(session=${session},turnId=${turnId},model=${model},modelTelemetryKind=${modelTelemetryKind})`);
 			timing.model = model;
 			timing.modelTelemetryKind = modelTelemetryKind;
 		}
@@ -310,31 +348,46 @@ export class AgentHostTurnTracker extends Disposable {
 
 	updateBilledNanoAiu(session: string, turnId: string, billedNanoAiu: number | undefined): void {
 		const usage = this._turnUsages.get(this._key(session, turnId));
+		consoleObservableLogger.debug(`updateBilledNanoAiu(session=${session},turnId=${turnId},billedNanoAiu=${billedNanoAiu}): usage → ${usage}`);
+		consoleObservableLogger.debug(`updateBilledNanoAiu(session=${session},turnId=${turnId},billedNanoAiu=${billedNanoAiu}): usage.billedNanoAiu → ${usage.billedNanoAiu}`);
 		if (usage && typeof billedNanoAiu === 'number' && Number.isFinite(billedNanoAiu) && billedNanoAiu >= 0) {
+			consoleObservableLogger.debug(`>>> Entering updateBilledNanoAiu(session=${session},turnId=${turnId},billedNanoAiu=${billedNanoAiu})`);
 			usage.billedNanoAiu = billedNanoAiu;
+			consoleObservableLogger.debug(`<<< Exiting updateBilledNanoAiu(session=${session},turnId=${turnId},billedNanoAiu=${billedNanoAiu})`);
 		}
 	}
 
 	modelCallCompleted(session: string, turnId: string, modelCallId: string): void {
+		consoleObservableLogger.debug(`>>> Entering modelCallCompleted(session=${session},turnId=${turnId},modelCallId=${modelCallId})`);
 		this._turnTimings.get(this._key(session, turnId))?.completedModelCallIds.add(modelCallId);
+		consoleObservableLogger.debug(`<<< Exiting modelCallCompleted(session=${session},turnId=${turnId},modelCallId=${modelCallId})`);
 	}
 
 	getModelTelemetryContext(session: string, turnId: string): { model: string | undefined; modelTelemetryKind: AgentHostModelTelemetryKind | undefined } | undefined {
+		consoleObservableLogger.debug(`>>> Entering getModelTelemetryContext(session=${session},turnId=${turnId})`);
 		const timing = this._turnTimings.get(this._key(session, turnId));
+		consoleObservableLogger.debug(`getModelTelemetryContext(session=${session},turnId=${turnId}): timing → ${timing}`);
 		return timing ? { model: timing.model, modelTelemetryKind: timing.modelTelemetryKind } : undefined;
 	}
 
 	getClientTelemetryContext(session: string, turnId: string): IAgentHostClientTelemetryContext | undefined {
+		consoleObservableLogger.debug(`>>> Entering getClientTelemetryContext(session=${session},turnId=${turnId})`);
+		consoleObservableLogger.debug(`<<< Exiting getClientTelemetryContext(session=${session},turnId=${turnId})`);
 		return this._turnTimings.get(this._key(session, turnId))?.clientContext;
 	}
 
 	turnCompleted(session: string, turnId: string, result: AgentHostTurnResult, failure?: IAgentHostTurnFailure, workspace?: { readonly isMultiRoot: boolean; readonly folderCount: number }): void {
 		const key = this._key(session, turnId);
+		consoleObservableLogger.warn(`turnCompleted(session=${session},turnId=${turnId},result=${result},failure=${failure},workspace=${workspace}): key → ${key}`);
 		const timing = this._turnTimings.get(key);
+		consoleObservableLogger.debug(`turnCompleted(session=${session},turnId=${turnId},result=${result},failure=${failure},workspace=${workspace}): timing → ${timing}`);
 		if (!timing) {
+			consoleObservableLogger.debug(`>>> Entering turnCompleted(session=${session},turnId=${turnId},result=${result},failure=${failure},workspace=${workspace})`);
+			consoleObservableLogger.debug(`<<< Exiting turnCompleted(session=${session},turnId=${turnId},result=${result},failure=${failure},workspace=${workspace})`);
 			return;
 		}
 		const usage = this._turnUsages.get(key);
+		consoleObservableLogger.debug(`turnCompleted(session=${session},turnId=${turnId},result=${result},failure=${failure},workspace=${workspace}): usage → ${usage}`);
 		this._disposeTurn(key, timing);
 
 		this._reporter.turnCompleted({
@@ -382,8 +435,10 @@ export class AgentHostTurnTracker extends Disposable {
 	clearSession(session: string): void {
 		const prefix = `${session}\0`;
 		for (const [key, timing] of this._turnTimings) {
+			consoleObservableLogger.debug(`>>> Entering clearSession(session=${session})`);
 			if (key.startsWith(prefix)) {
 				this._disposeTurn(key, timing);
+			consoleObservableLogger.debug(`<<< Exiting clearSession(session=${session})`);
 			}
 		}
 		for (const key of this._blockerTurnKeys.keys()) {
@@ -402,8 +457,10 @@ export class AgentHostTurnTracker extends Disposable {
 	clearTurnsExcept(session: string, keepTurnIds: ReadonlySet<string>): void {
 		const prefix = `${session}\0`;
 		for (const [key, timing] of this._turnTimings) {
+			consoleObservableLogger.debug(`>>> Entering clearTurnsExcept(session=${session},keepTurnIds=${keepTurnIds})`);
 			if (key.startsWith(prefix) && !keepTurnIds.has(timing.turnId)) {
 				this._disposeTurn(key, timing);
+				consoleObservableLogger.debug(`<<< Exiting clearTurnsExcept(session=${session},keepTurnIds=${keepTurnIds})`);
 			}
 		}
 	}
@@ -413,22 +470,30 @@ export class AgentHostTurnTracker extends Disposable {
 		this._turnUsages.delete(key);
 		this._hangWatchdogs.deleteAndDispose(key);
 		for (const requestId of timing.blockers.keys()) {
+			consoleObservableLogger.debug(`>>> Entering _disposeTurn(key=${key},timing=${timing})`);
 			this._blockerTurnKeys.delete(this._key(timing.session, requestId));
+			consoleObservableLogger.debug(`<<< Exiting _disposeTurn(key=${key},timing=${timing})`);
 		}
 	}
 
 	private _armHangWatchdog(key: string): void {
+		consoleObservableLogger.debug(`>>> Entering _armHangWatchdog(key=${key})`);
 		this._hangWatchdogs.set(key, disposableTimeout(() => this._onHangWatchdogFired(key), TURN_HANG_THRESHOLD_MS));
+		consoleObservableLogger.debug(`<<< Exiting _armHangWatchdog(key=${key})`);
 	}
 
 	private _onHangWatchdogFired(key: string): void {
 		const timing = this._turnTimings.get(key);
+		consoleObservableLogger.debug(`_onHangWatchdogFired(key=${key}): timing → ${timing}`);
 		if (!timing) {
+			consoleObservableLogger.debug(`>>> Entering _onHangWatchdogFired(key=${key})`);
+			consoleObservableLogger.debug(`<<< Exiting _onHangWatchdogFired(key=${key})`);
 			return;
 		}
 		timing.quietWindows++;
 
 		const hangReason = this._deriveHangReason(timing);
+		consoleObservableLogger.debug(`_onHangWatchdogFired(key=${key}): hangReason → ${hangReason}`);
 		// Report each reason at most once per turn: a turn quiet for an hour
 		// should not produce a dozen identical events, but a turn that moves
 		// from `waitingOnUser` to a genuine stall should still be reported.
@@ -438,6 +503,7 @@ export class AgentHostTurnTracker extends Disposable {
 			timing.lastHangReason = hangReason;
 			timing.lastHangStopWatch = StopWatch.create(true);
 			const userBlocker = this._firstUserBlocker(timing);
+			consoleObservableLogger.debug(`_onHangWatchdogFired(key=${key}): userBlocker → ${userBlocker}`);
 			const stuckTool = this._resolveStuckTool(timing, hangReason);
 			this._reporter.turnHung({
 				clientContext: timing.clientContext,
@@ -473,8 +539,10 @@ export class AgentHostTurnTracker extends Disposable {
 	 */
 	private _firstUserBlocker(timing: ITurnTiming): ITurnBlocker | undefined {
 		for (const blocker of timing.blockers.values()) {
+			consoleObservableLogger.debug(`>>> Entering _firstUserBlocker(timing=${timing})`);
 			if (blocker.kind !== SessionInputRequestKind.ToolClientExecution) {
 				return blocker;
+			consoleObservableLogger.debug(`<<< Exiting _firstUserBlocker(timing=${timing})`);
 			}
 		}
 		return undefined;
@@ -497,7 +565,10 @@ export class AgentHostTurnTracker extends Disposable {
 	 */
 	private _resolveStuckTool(timing: ITurnTiming, hangReason: AgentHostTurnHangReason): IInFlightToolCall | undefined {
 		if (hangReason === 'waitingOnUser') {
+			consoleObservableLogger.debug(`>>> Entering _resolveStuckTool(timing=${timing},hangReason=${hangReason})`);
 			const toolCallId = this._firstUserBlocker(timing)?.toolCallId;
+			consoleObservableLogger.debug(`_resolveStuckTool(timing=${timing},hangReason=${hangReason}): toolCallId → ${toolCallId}`);
+			consoleObservableLogger.debug(`<<< Exiting _resolveStuckTool(timing=${timing},hangReason=${hangReason})`);
 			return toolCallId === undefined ? undefined : timing.inFlightToolCalls.get(toolCallId);
 		}
 		if (hangReason === 'runningTool') {
@@ -511,6 +582,8 @@ export class AgentHostTurnTracker extends Disposable {
 		// call awaiting confirmation is both, and the human is the real reason
 		// the turn is quiet.
 		if (this._firstUserBlocker(timing) !== undefined) {
+			consoleObservableLogger.debug(`>>> Entering _deriveHangReason(timing=${timing})`);
+			consoleObservableLogger.debug(`<<< Exiting _deriveHangReason(timing=${timing})`);
 			return 'waitingOnUser';
 		}
 		if (timing.inFlightToolCalls.size > 0) {
@@ -524,6 +597,8 @@ export class AgentHostTurnTracker extends Disposable {
 	}
 
 	private _key(session: string, turnId: string): string {
+		consoleObservableLogger.debug(`>>> Entering _key(session=${session},turnId=${turnId})`);
+		consoleObservableLogger.debug(`<<< Exiting _key(session=${session},turnId=${turnId})`);
 		return `${session}\0${turnId}`;
 	}
 }

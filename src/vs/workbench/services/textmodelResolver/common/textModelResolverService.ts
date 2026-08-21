@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -31,30 +32,39 @@ class ResourceModelCollection extends ReferenceCollection<Promise<IResolvedTextE
 		@IModelService private readonly modelService: IModelService
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(instantiationService=${instantiationService},textFileService=${textFileService},fileService=${fileService},modelService=${modelService})`);
 	}
 
 	protected createReferencedObject(key: string): Promise<IResolvedTextEditorModel> {
+		consoleObservableLogger.debug(`>>> Entering createReferencedObject(key=${key})`);
+		consoleObservableLogger.debug(`<<< Exiting createReferencedObject(key=${key})`);
 		return this.doCreateReferencedObject(key);
 	}
 
 	private async doCreateReferencedObject(key: string, skipActivateProvider?: boolean): Promise<IResolvedTextEditorModel> {
 		const resource = URI.parse(key);
+		consoleObservableLogger.debug(`doCreateReferencedObject(key=${key},skipActivateProvider=${skipActivateProvider}): resource → ${resource}`);
 
 		// Untrack as being disposed
 		const pendingModel = this.modelsToDispose.get(key);
+		consoleObservableLogger.debug(`doCreateReferencedObject(key=${key},skipActivateProvider=${skipActivateProvider}): pendingModel → ${pendingModel}`);
 		this.modelsToDispose.delete(key);
 
 		// Untitled Schema: go through untitled text service
 		if (resource.scheme === Schemas.untitled) {
+			consoleObservableLogger.debug(`>>> Entering doCreateReferencedObject(key=${key},skipActivateProvider=${skipActivateProvider})`);
 			const model = await this.textFileService.untitled.resolve({ untitledResource: resource });
 			if (this.ensureResolvedModel(model, key)) {
 				return model;
+			consoleObservableLogger.error(`Exception in doCreateReferencedObject(key=${key},skipActivateProvider=${skipActivateProvider}): (no error binding)`);
+			consoleObservableLogger.debug(`<<< Exiting doCreateReferencedObject(key=${key},skipActivateProvider=${skipActivateProvider})`);
 			}
 		}
 
 		// File or remote file: go through text file service
 		if (this.fileService.hasProvider(resource)) {
 			const model = await this.textFileService.files.resolve(resource, { reason: TextFileResolveReason.REFERENCE });
+			consoleObservableLogger.debug(`doCreateReferencedObject(key=${key},skipActivateProvider=${skipActivateProvider}): model → ${model}`);
 			if (this.ensureResolvedModel(model, key)) {
 				return model;
 			}
@@ -98,6 +108,8 @@ class ResourceModelCollection extends ReferenceCollection<Promise<IResolvedTextE
 
 	private ensureResolvedModel(model: ITextEditorModel, key: string): model is IResolvedTextEditorModel {
 		if (isResolvedTextEditorModel(model)) {
+			consoleObservableLogger.debug(`>>> Entering ensureResolvedModel(model=${model},key=${key})`);
+			consoleObservableLogger.debug(`<<< Exiting ensureResolvedModel(model=${model},key=${key})`);
 			return true;
 		}
 
@@ -111,6 +123,7 @@ class ResourceModelCollection extends ReferenceCollection<Promise<IResolvedTextE
 		this.modelsToDispose.set(key, modelPromise);
 
 		(async () => {
+			consoleObservableLogger.debug(`>>> Entering destroyReferencedObject(key=${key},modelPromise=${modelPromise})`);
 			try {
 				const model = await modelPromise;
 
@@ -137,17 +150,22 @@ class ResourceModelCollection extends ReferenceCollection<Promise<IResolvedTextE
 				// Finally we can dispose the model
 				model.dispose();
 			} catch (error) {
+				consoleObservableLogger.error(`Exception in destroyReferencedObject(key=${key},modelPromise=${modelPromise}): ${(error as Error).message}`, error);
 				// ignore
 			} finally {
 				this.modelsToDispose.delete(key); // Untrack as being disposed
+			consoleObservableLogger.debug(`<<< Exiting destroyReferencedObject(key=${key},modelPromise=${modelPromise})`);
 			}
 		})();
 	}
 
 	registerTextModelContentProvider(scheme: string, provider: ITextModelContentProvider): IDisposable {
 		let providers = this.providers.get(scheme);
+		consoleObservableLogger.debug(`registerTextModelContentProvider(scheme=${scheme},provider=${provider}): providers → ${providers}`);
 		if (!providers) {
+			consoleObservableLogger.debug(`>>> Entering registerTextModelContentProvider(scheme=${scheme},provider=${provider})`);
 			providers = [];
+			consoleObservableLogger.debug(`<<< Exiting registerTextModelContentProvider(scheme=${scheme},provider=${provider})`);
 			this.providers.set(scheme, providers);
 		}
 
@@ -155,6 +173,7 @@ class ResourceModelCollection extends ReferenceCollection<Promise<IResolvedTextE
 
 		return toDisposable(() => {
 			const providersForScheme = this.providers.get(scheme);
+			consoleObservableLogger.debug(`registerTextModelContentProvider(scheme=${scheme},provider=${provider}): providersForScheme → ${providersForScheme}`);
 			if (!providersForScheme) {
 				return;
 			}
@@ -173,6 +192,8 @@ class ResourceModelCollection extends ReferenceCollection<Promise<IResolvedTextE
 	}
 
 	hasTextModelContentProvider(scheme: string): boolean {
+		consoleObservableLogger.debug(`>>> Entering hasTextModelContentProvider(scheme=${scheme})`);
+		consoleObservableLogger.debug(`<<< Exiting hasTextModelContentProvider(scheme=${scheme})`);
 		return this.providers.get(scheme) !== undefined;
 	}
 
@@ -180,13 +201,16 @@ class ResourceModelCollection extends ReferenceCollection<Promise<IResolvedTextE
 
 		// in-memory based
 		if (resource.scheme === Schemas.inMemory) {
+			consoleObservableLogger.debug(`>>> Entering ensureResolvedTextModelContent(resource=${resource})`);
 			if (this.modelService.getModel(resource)) {
 				return;
+			consoleObservableLogger.debug(`<<< Exiting ensureResolvedTextModelContent(resource=${resource})`);
 			}
 		}
 
 		// provider based
 		const providersForScheme = this.providers.get(resource.scheme) || [];
+		consoleObservableLogger.debug(`ensureResolvedTextModelContent(resource=${resource}): providersForScheme → ${providersForScheme}`);
 
 		for (const provider of providersForScheme) {
 			if (await provider.provideTextContent(resource)) {
@@ -204,19 +228,23 @@ export class TextModelResolverService extends Disposable implements ITextModelSe
 
 	private _resourceModelCollection: ResourceModelCollection & ReferenceCollection<Promise<IResolvedTextEditorModel>> /* TS Fail */ | undefined = undefined;
 	private get resourceModelCollection() {
+		consoleObservableLogger.debug('>>> Entering resourceModelCollection()');
 		if (!this._resourceModelCollection) {
 			this._resourceModelCollection = this.instantiationService.createInstance(ResourceModelCollection);
 		}
 
+		consoleObservableLogger.debug('<<< Exiting resourceModelCollection()');
 		return this._resourceModelCollection;
 	}
 
 	private _asyncModelCollection: AsyncReferenceCollection<IResolvedTextEditorModel> | undefined = undefined;
 	private get asyncModelCollection() {
+		consoleObservableLogger.debug('>>> Entering asyncModelCollection()');
 		if (!this._asyncModelCollection) {
 			this._asyncModelCollection = new AsyncReferenceCollection(this.resourceModelCollection);
 		}
 
+		consoleObservableLogger.debug('<<< Exiting asyncModelCollection()');
 		return this._asyncModelCollection;
 	}
 
@@ -228,17 +256,22 @@ export class TextModelResolverService extends Disposable implements ITextModelSe
 		@IUriIdentityService private readonly uriIdentityService: IUriIdentityService,
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(instantiationService=${instantiationService},fileService=${fileService},undoRedoService=${undoRedoService},modelService=${modelService},uriIdentityService=${uriIdentityService})`);
 
 		this._register(new ModelUndoRedoParticipant(this.modelService, this, this.undoRedoService));
+		consoleObservableLogger.debug(`<<< Exiting constructor(instantiationService=${instantiationService},fileService=${fileService},undoRedoService=${undoRedoService},modelService=${modelService},uriIdentityService=${uriIdentityService})`);
 	}
 
 	async createModelReference(resource: URI): Promise<IReference<IResolvedTextEditorModel>> {
+	consoleObservableLogger.debug(`>>> Entering createModelReference(resource=${resource})`);
 
 		// From this moment on, only operate on the canonical resource
 		// to ensure we reduce the chance of resolving the same resource
 		// with different resource forms (e.g. path casing on Windows)
 		resource = this.uriIdentityService.asCanonicalUri(resource);
 
+		consoleObservableLogger.debug(`createModelReference(resource=${resource}): resource → ${resource}`);
+		consoleObservableLogger.debug(`<<< Exiting createModelReference(resource=${resource})`);
 		return await this.asyncModelCollection.acquire(resource.toString());
 	}
 
@@ -248,6 +281,8 @@ export class TextModelResolverService extends Disposable implements ITextModelSe
 
 	canHandleResource(resource: URI): boolean {
 		if (this.fileService.hasProvider(resource) || resource.scheme === Schemas.untitled || resource.scheme === Schemas.inMemory) {
+			consoleObservableLogger.debug(`>>> Entering canHandleResource(resource=${resource})`);
+		consoleObservableLogger.debug(`<<< Exiting canHandleResource(resource=${resource})`);
 			return true; // we handle file://, untitled:// and inMemory:// automatically
 		}
 

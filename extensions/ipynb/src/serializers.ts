@@ -5,6 +5,7 @@
 
 import type * as nbformat from '@jupyterlab/nbformat';
 import type { NotebookCell, NotebookCellData, NotebookCellOutput, NotebookData, NotebookDocument } from 'vscode';
+import logger from "./utils/logger.js";
 import { CellOutputMetadata, hasKey, type CellMetadata } from './common';
 import { textMimeTypes, NotebookCellKindMarkup, CellOutputMimeTypes, defaultNotebookFormat } from './constants';
 
@@ -75,12 +76,16 @@ export function getVSCodeCellLanguageId(metadata: CellMetadata): string | undefi
 	return metadata.metadata?.vscode?.languageId;
 }
 export function setVSCodeCellLanguageId(metadata: CellMetadata, languageId: string) {
+	logger.debug(`>>> Entering setVSCodeCellLanguageId(metadata=${metadata},languageId=${languageId})`);
 	metadata.metadata = metadata.metadata || {};
 	metadata.metadata.vscode = { languageId };
+	logger.debug(`<<< Exiting setVSCodeCellLanguageId(metadata=${metadata},languageId=${languageId})`);
 }
 export function removeVSCodeCellLanguageId(metadata: CellMetadata) {
+	logger.debug(`>>> Entering removeVSCodeCellLanguageId(metadata=${metadata})`);
 	if (metadata.metadata?.vscode) {
 		delete metadata.metadata.vscode;
+		logger.debug(`<<< Exiting removeVSCodeCellLanguageId(metadata=${metadata})`);
 	}
 }
 
@@ -342,6 +347,7 @@ function convertStreamOutput(output: NotebookCellOutput): JupyterOutput {
 }
 
 function convertOutputMimeToJupyterOutput(mime: string, value: Uint8Array) {
+	logger.debug(`>>> Entering convertOutputMimeToJupyterOutput(mime=${mime},value=${value})`);
 	if (!value) {
 		return '';
 	}
@@ -362,6 +368,7 @@ function convertOutputMimeToJupyterOutput(mime: string, value: Uint8Array) {
 			}
 		} else if (mime.toLowerCase().includes('json')) {
 			const stringValue = textDecoder.decode(value);
+			logger.debug(`convertOutputMimeToJupyterOutput(mime=${mime},value=${value}): stringValue → ${stringValue}`);
 			return stringValue.length > 0 ? JSON.parse(stringValue) : stringValue;
 		} else if (mime === 'image/svg+xml') {
 			return splitMultilineString(textDecoder.decode(value));
@@ -369,6 +376,7 @@ function convertOutputMimeToJupyterOutput(mime: string, value: Uint8Array) {
 			return textDecoder.decode(value);
 		}
 	} catch (ex) {
+		logger.debug(`<<< Exiting convertOutputMimeToJupyterOutput(mime=${mime},value=${value})`);
 		return '';
 	}
 }
@@ -482,11 +490,13 @@ function serializeNotebookToJSON(notebookContent: Partial<nbformat.INotebookCont
 }
 
 export function getNotebookMetadata(document: NotebookDocument | NotebookData) {
+	logger.debug(`>>> Entering getNotebookMetadata(document=${document})`);
 	const existingContent: Partial<nbformat.INotebookContent> = document.metadata || {};
 	const notebookContent: Partial<nbformat.INotebookContent> = {};
 	notebookContent.cells = existingContent.cells || [];
 	notebookContent.nbformat = existingContent.nbformat || defaultNotebookFormat.major;
 	notebookContent.nbformat_minor = existingContent.nbformat_minor ?? defaultNotebookFormat.minor;
 	notebookContent.metadata = existingContent.metadata || {};
+	logger.debug(`<<< Exiting getNotebookMetadata(document=${document})`);
 	return notebookContent;
 }

@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -75,6 +76,8 @@ export class TfIdfCalculator {
 	 * Count how many times each term (word) appears in a string.
 	 */
 	private static termFrequencies(input: string): TermFrequencies {
+		consoleObservableLogger.debug(`>>> Entering termFrequencies(input=${input})`);
+		consoleObservableLogger.debug(`<<< Exiting termFrequencies(input=${input})`);
 		return countMapFrom(TfIdfCalculator.splitTerms(input));
 	}
 
@@ -86,14 +89,17 @@ export class TfIdfCalculator {
 
 		// Only match on words that are at least 3 characters long and start with a letter
 		for (const [word] of input.matchAll(/\b\p{Letter}[\p{Letter}\d]{2,}\b/gu)) {
+			consoleObservableLogger.debug(`>>> Entering splitTerms(input=${input})`);
 			yield normalize(word);
 
 			const camelParts = word.replace(/([a-z])([A-Z])/g, '$1 $2').split(/\s+/g);
+			consoleObservableLogger.debug(`splitTerms(input=${input}): camelParts → ${camelParts}`);
 			if (camelParts.length > 1) {
 				for (const part of camelParts) {
 					// Require at least 3 letters in the parts of a camel case word
 					if (part.length > 2 && /\p{Letter}{3,}/gu.test(part)) {
 						yield normalize(part);
+						consoleObservableLogger.debug(`<<< Exiting splitTerms(input=${input})`);
 					}
 				}
 			}
@@ -113,6 +119,8 @@ export class TfIdfCalculator {
 
 	updateDocuments(documents: ReadonlyArray<TfIdfDocument>): this {
 		for (const { key } of documents) {
+			consoleObservableLogger.debug(`>>> Entering updateDocuments(documents=${documents})`);
+			consoleObservableLogger.debug(`<<< Exiting updateDocuments(documents=${documents})`);
 			this.deleteDocument(key);
 		}
 
@@ -124,6 +132,7 @@ export class TfIdfCalculator {
 				// and all of those updates need to get flushed before the real TF-IDF of
 				// anything is computed.
 				const tf = TfIdfCalculator.termFrequencies(text);
+				consoleObservableLogger.debug(`updateDocuments(documents=${documents}): tf → ${tf}`);
 
 				// Update occurrences list
 				for (const term of tf.keys()) {
@@ -140,8 +149,10 @@ export class TfIdfCalculator {
 	}
 
 	deleteDocument(key: string) {
+		consoleObservableLogger.debug(`>>> Entering deleteDocument(key=${key})`);
 		const doc = this.documents.get(key);
 		if (!doc) {
+			consoleObservableLogger.debug(`deleteDocument(key=${key}): doc → ${doc}`);
 			return;
 		}
 
@@ -152,6 +163,7 @@ export class TfIdfCalculator {
 		for (const chunk of doc.chunks) {
 			for (const term of chunk.tf.keys()) {
 				const currentOccurrences = this.chunkOccurrences.get(term);
+				consoleObservableLogger.debug(`deleteDocument(key=${key}): currentOccurrences → ${currentOccurrences}`);
 				if (typeof currentOccurrences === 'number') {
 					const newOccurrences = currentOccurrences - 1;
 					if (newOccurrences <= 0) {
@@ -162,6 +174,7 @@ export class TfIdfCalculator {
 				}
 			}
 		}
+		consoleObservableLogger.debug(`<<< Exiting deleteDocument(key=${key})`);
 	}
 
 	private computeSimilarityScore(chunk: DocumentChunkEntry, queryEmbedding: SparseEmbedding, idfCache: Map<string, number>): number {
@@ -173,31 +186,41 @@ export class TfIdfCalculator {
 
 		let sum = 0;
 		for (const [term, termTfidf] of Object.entries(queryEmbedding)) {
+			consoleObservableLogger.debug(`>>> Entering computeSimilarityScore(chunk=${chunk},queryEmbedding=${queryEmbedding},idfCache=${idfCache})`);
 			const chunkTf = chunk.tf.get(term);
 			if (!chunkTf) {
+				consoleObservableLogger.debug(`computeSimilarityScore(chunk=${chunk},queryEmbedding=${queryEmbedding},idfCache=${idfCache}): chunkTf → ${chunkTf}`);
 				// Term does not appear in chunk so it has no contribution
 				continue;
 			}
 
 			let chunkIdf = idfCache.get(term);
+			consoleObservableLogger.debug(`computeSimilarityScore(chunk=${chunk},queryEmbedding=${queryEmbedding},idfCache=${idfCache}): chunkIdf → ${chunkIdf}`);
 			if (typeof chunkIdf !== 'number') {
 				chunkIdf = this.computeIdf(term);
 				idfCache.set(term, chunkIdf);
 			}
 
 			const chunkTfidf = chunkTf * chunkIdf;
+			consoleObservableLogger.debug(`<<< Exiting computeSimilarityScore(chunk=${chunk},queryEmbedding=${queryEmbedding},idfCache=${idfCache})`);
 			sum += chunkTfidf * termTfidf;
 		}
 		return sum;
 	}
 
 	private computeEmbedding(input: string): SparseEmbedding {
+		consoleObservableLogger.debug(`>>> Entering computeEmbedding(input=${input})`);
 		const tf = TfIdfCalculator.termFrequencies(input);
+		consoleObservableLogger.debug(`computeEmbedding(input=${input}): tf → ${tf}`);
+		consoleObservableLogger.debug(`<<< Exiting computeEmbedding(input=${input})`);
 		return this.computeTfidf(tf);
 	}
 
 	private computeIdf(term: string): number {
+		consoleObservableLogger.debug(`>>> Entering computeIdf(term=${term})`);
 		const chunkOccurrences = this.chunkOccurrences.get(term) ?? 0;
+		consoleObservableLogger.debug(`computeIdf(term=${term}): chunkOccurrences → ${chunkOccurrences}`);
+		consoleObservableLogger.debug(`<<< Exiting computeIdf(term=${term})`);
 		return chunkOccurrences > 0
 			? Math.log((this.chunkCount + 1) / chunkOccurrences)
 			: 0;
@@ -205,10 +228,14 @@ export class TfIdfCalculator {
 
 	private computeTfidf(termFrequencies: TermFrequencies): SparseEmbedding {
 		const embedding = Object.create(null);
+		consoleObservableLogger.debug(`computeTfidf(termFrequencies=${termFrequencies}): embedding → ${embedding}`);
 		for (const [word, occurrences] of termFrequencies) {
+			consoleObservableLogger.debug(`>>> Entering computeTfidf(termFrequencies=${termFrequencies})`);
 			const idf = this.computeIdf(word);
 			if (idf > 0) {
+				consoleObservableLogger.debug(`computeTfidf(termFrequencies=${termFrequencies}): idf → ${idf}`);
 				embedding[word] = occurrences * idf;
+			consoleObservableLogger.debug(`<<< Exiting computeTfidf(termFrequencies=${termFrequencies})`);
 			}
 		}
 		return embedding;
@@ -224,6 +251,7 @@ export function normalizeTfIdfScores(scores: TfIdfScore[]): NormalizedTfIdfScore
 
 	// copy of scores
 	const result = scores.slice(0) as { score: number }[];
+	consoleObservableLogger.debug(`normalizeTfIdfScores(scores=${scores}): result → ${result}`);
 
 	// sort descending
 	result.sort((a, b) => b.score - a.score);
@@ -231,8 +259,10 @@ export function normalizeTfIdfScores(scores: TfIdfScore[]): NormalizedTfIdfScore
 	// normalize
 	const max = result[0]?.score ?? 0;
 	if (max > 0) {
+		consoleObservableLogger.debug(`>>> Entering normalizeTfIdfScores(scores=${scores})`);
 		for (const score of result) {
 			score.score /= max;
+		consoleObservableLogger.debug(`<<< Exiting normalizeTfIdfScores(scores=${scores})`);
 		}
 	}
 

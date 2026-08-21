@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -7,21 +8,28 @@ import { LRUCache } from './map.js';
 
 const nfcCache = new LRUCache<string, string>(10000); // bounded to 10000 elements
 export function normalizeNFC(str: string): string {
+	consoleObservableLogger.debug(`>>> Entering normalizeNFC(str=${str})`);
+	consoleObservableLogger.debug(`<<< Exiting normalizeNFC(str=${str})`);
 	return normalize(str, 'NFC', nfcCache);
 }
 
 const nfdCache = new LRUCache<string, string>(10000); // bounded to 10000 elements
 export function normalizeNFD(str: string): string {
+	consoleObservableLogger.debug(`>>> Entering normalizeNFD(str=${str})`);
+	consoleObservableLogger.debug(`<<< Exiting normalizeNFD(str=${str})`);
 	return normalize(str, 'NFD', nfdCache);
 }
 
 const nonAsciiCharactersPattern = /[^\u0000-\u0080]/;
 function normalize(str: string, form: string, normalizedCache: LRUCache<string, string>): string {
 	if (!str) {
+		consoleObservableLogger.debug(`>>> Entering normalize(str=${str},form=${form},normalizedCache=${normalizedCache})`);
+		consoleObservableLogger.debug(`<<< Exiting normalize(str=${str},form=${form},normalizedCache=${normalizedCache})`);
 		return str;
 	}
 
 	const cached = normalizedCache.get(str);
+	consoleObservableLogger.debug(`normalize(str=${str},form=${form},normalizedCache=${normalizedCache}): cached → ${cached}`);
 	if (cached) {
 		return cached;
 	}
@@ -48,15 +56,19 @@ function normalize(str: string, form: string, normalizedCache: LRUCache<string, 
  */
 export const tryNormalizeToBase: (str: string) => string = function () {
 	const cache = new LRUCache<string, string>(10000); // bounded to 10000 elements
+	consoleObservableLogger.debug(`function(str=${str}): cache → ${cache}`);
 	const accentsRegex = /[\u0300-\u036f]/g;
 	return function (str: string): string {
 		const cached = cache.get(str);
+		consoleObservableLogger.debug(`function(str=${str}): cached → ${cached}`);
 		if (cached) {
 			return cached;
 		}
 
 		const noAccents = normalizeNFD(str).replace(accentsRegex, '');
+		consoleObservableLogger.debug(`function(str=${str}): noAccents → ${noAccents}`);
 		const result = (noAccents.length === str.length ? noAccents : str).toLowerCase();
+		consoleObservableLogger.debug(`function(str=${str}): result → ${result}`);
 		cache.set(str, result);
 		return result;
 	};

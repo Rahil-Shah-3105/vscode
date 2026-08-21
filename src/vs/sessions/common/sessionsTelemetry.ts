@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -17,6 +18,8 @@ export type SessionsTelemetryProviderId = 'default-copilot' | 'local-agent-host'
 /** Removes connection-specific details from a sessions provider identifier. */
 export function getSessionsTelemetryProviderId(providerId: string): SessionsTelemetryProviderId {
 	if (providerId === 'default-copilot' || providerId === LOCAL_AGENT_HOST_PROVIDER_ID) {
+		consoleObservableLogger.debug(`>>> Entering getSessionsTelemetryProviderId(providerId=${providerId})`);
+		consoleObservableLogger.debug(`<<< Exiting getSessionsTelemetryProviderId(providerId=${providerId})`);
 		return providerId;
 	}
 	if (providerId === 'remote-agent-host' || providerId.startsWith(REMOTE_AGENT_HOST_PROVIDER_PREFIX)) {
@@ -60,7 +63,9 @@ type SessionsInteractionClassification = {
  * Log a titlebar button interaction in the Agents window.
  */
 export function logSessionsInteraction(telemetryService: ITelemetryService, button: SessionsInteractionButton, source?: SessionsInteractionSource): void {
+	consoleObservableLogger.debug(`>>> Entering logSessionsInteraction(telemetryService=${telemetryService},button=${button},source=${source})`);
 	telemetryService.publicLog2<SessionsInteractionEvent, SessionsInteractionClassification>('vscodeAgents.interaction', source ? { button, source } : { button });
+	consoleObservableLogger.debug(`<<< Exiting logSessionsInteraction(telemetryService=${telemetryService},button=${button},source=${source})`);
 }
 
 // --- Changes panel interactions ---
@@ -76,7 +81,9 @@ type SidePanelToggleClassification = {
 };
 
 export function logSidePanelToggle(telemetryService: ITelemetryService, visible: boolean): void {
+	consoleObservableLogger.debug(`>>> Entering logSidePanelToggle(telemetryService=${telemetryService},visible=${visible})`);
 	telemetryService.publicLog2<SidePanelToggleEvent, SidePanelToggleClassification>('vscodeAgents.layout/toggleSidePanel', { visible });
+	consoleObservableLogger.debug(`<<< Exiting logSidePanelToggle(telemetryService=${telemetryService},visible=${visible})`);
 }
 
 type ChangesViewVersionModeChangeEvent = {
@@ -90,7 +97,9 @@ type ChangesViewVersionModeChangeClassification = {
 };
 
 export function logChangesViewVersionModeChange(telemetryService: ITelemetryService, mode: string): void {
+	consoleObservableLogger.debug(`>>> Entering logChangesViewVersionModeChange(telemetryService=${telemetryService},mode=${mode})`);
 	telemetryService.publicLog2<ChangesViewVersionModeChangeEvent, ChangesViewVersionModeChangeClassification>('vscodeAgents.changesView/versionModeChange', { mode });
+	consoleObservableLogger.debug(`<<< Exiting logChangesViewVersionModeChange(telemetryService=${telemetryService},mode=${mode})`);
 }
 
 type ChangesViewFileSelectEvent = {
@@ -104,7 +113,9 @@ type ChangesViewFileSelectClassification = {
 };
 
 export function logChangesViewFileSelect(telemetryService: ITelemetryService, changeType: string): void {
+	consoleObservableLogger.debug(`>>> Entering logChangesViewFileSelect(telemetryService=${telemetryService},changeType=${changeType})`);
 	telemetryService.publicLog2<ChangesViewFileSelectEvent, ChangesViewFileSelectClassification>('vscodeAgents.changesView/fileSelect', { changeType });
+	consoleObservableLogger.debug(`<<< Exiting logChangesViewFileSelect(telemetryService=${telemetryService},changeType=${changeType})`);
 }
 
 type ChangesViewViewModeChangeEvent = {
@@ -118,7 +129,9 @@ type ChangesViewViewModeChangeClassification = {
 };
 
 export function logChangesViewViewModeChange(telemetryService: ITelemetryService, mode: string): void {
+	consoleObservableLogger.debug(`>>> Entering logChangesViewViewModeChange(telemetryService=${telemetryService},mode=${mode})`);
 	telemetryService.publicLog2<ChangesViewViewModeChangeEvent, ChangesViewViewModeChangeClassification>('vscodeAgents.changesView/viewModeChange', { mode });
+	consoleObservableLogger.debug(`<<< Exiting logChangesViewViewModeChange(telemetryService=${telemetryService},mode=${mode})`);
 }
 
 // --- Shared multi-root topology helpers ---
@@ -142,6 +155,8 @@ export interface ISessionWorkspaceTopology {
  * convention shared across sessions telemetry).
  */
 export function classifySessionWorkspaceTopology(folderCount: number, gitFolderCount: number): ISessionWorkspaceTopology {
+	consoleObservableLogger.debug(`>>> Entering classifySessionWorkspaceTopology(folderCount=${folderCount},gitFolderCount=${gitFolderCount})`);
+	consoleObservableLogger.debug(`<<< Exiting classifySessionWorkspaceTopology(folderCount=${folderCount},gitFolderCount=${gitFolderCount})`);
 	return {
 		folderCount: folderCount,
 		gitFolderCount,
@@ -236,6 +251,7 @@ type TunnelConnectAttemptClassification = {
 };
 
 export function logTunnelConnectAttempt(telemetryService: ITelemetryService, data: { isReconnect: boolean; attempt: number; durationMs: number; success: boolean; errorCategory?: TunnelConnectErrorCategory }): void {
+	consoleObservableLogger.debug(`>>> Entering logTunnelConnectAttempt(telemetryService=${telemetryService},data=${data})`);
 	telemetryService.publicLog2<TunnelConnectAttemptEvent, TunnelConnectAttemptClassification>('vscodeAgents.tunnelConnect/attempt', {
 		isReconnect: data.isReconnect,
 		attempt: data.attempt,
@@ -243,6 +259,7 @@ export function logTunnelConnectAttempt(telemetryService: ITelemetryService, dat
 		success: data.success,
 		errorCategory: data.errorCategory ?? '',
 	});
+	consoleObservableLogger.debug(`<<< Exiting logTunnelConnectAttempt(telemetryService=${telemetryService},data=${data})`);
 }
 
 type TunnelConnectResolvedEvent = {
@@ -264,6 +281,7 @@ type TunnelConnectResolvedClassification = {
 };
 
 export function logTunnelConnectResolved(telemetryService: ITelemetryService, data: { isReconnect: boolean; totalAttempts: number; totalDurationMs: number; success: boolean; failureReason?: TunnelConnectFailureReason }): void {
+	consoleObservableLogger.debug(`>>> Entering logTunnelConnectResolved(telemetryService=${telemetryService},data=${data})`);
 	telemetryService.publicLog2<TunnelConnectResolvedEvent, TunnelConnectResolvedClassification>('vscodeAgents.tunnelConnect/resolved', {
 		isReconnect: data.isReconnect,
 		totalAttempts: data.totalAttempts,
@@ -271,6 +289,7 @@ export function logTunnelConnectResolved(telemetryService: ITelemetryService, da
 		success: data.success,
 		failureReason: data.failureReason ?? '',
 	});
+	consoleObservableLogger.debug(`<<< Exiting logTunnelConnectResolved(telemetryService=${telemetryService},data=${data})`);
 }
 
 // --- SSH agent host connect ---
@@ -285,6 +304,7 @@ export type SSHConnectErrorCategory =
 
 export function categorizeSSHConnectError(err: unknown): SSHConnectErrorCategory {
 	if (isCancellationError(err)) {
+		consoleObservableLogger.debug(`>>> Entering categorizeSSHConnectError(err=${err})`);
 		return 'cancelled';
 	}
 	if (isSSHHostKeyDeniedError(err)) {
@@ -298,6 +318,7 @@ export function categorizeSSHConnectError(err: unknown): SSHConnectErrorCategory
 		return 'authentication';
 	}
 	if (/ECONN|ENETUNREACH|EHOSTUNREACH|ENOTFOUND|ETIMEDOUT|network|handshake.*timed out|closed before the handshake completed/i.test(message)) {
+	consoleObservableLogger.debug(`categorizeSSHConnectError(err=${err}): message → ${message}`);
 		return 'network';
 	}
 	return 'other';
@@ -374,7 +395,9 @@ type SocketCloseClassification = {
 };
 
 export function logSocketClose(telemetryService: ITelemetryService, data: { closeCode: number; wasClean: boolean; lifetimeMs: number; messagesSent: number; messagesReceived: number; messagesDropped: number; trigger: SocketCloseTrigger }): void {
+	consoleObservableLogger.debug(`>>> Entering logSocketClose(telemetryService=${telemetryService},data=${data})`);
 	telemetryService.publicLog2<SocketCloseEvent, SocketCloseClassification>('vscodeAgents.socket/close', data);
+	consoleObservableLogger.debug(`<<< Exiting logSocketClose(telemetryService=${telemetryService},data=${data})`);
 }
 
 // --- Send dropped telemetry ---
@@ -394,7 +417,9 @@ type SendDroppedClassification = {
 };
 
 export function logSendDropped(telemetryService: ITelemetryService, data: { readyState: number; timeSinceLastReceiveMs: number; timeSinceLastSendMs: number }): void {
+	consoleObservableLogger.debug(`>>> Entering logSendDropped(telemetryService=${telemetryService},data=${data})`);
 	telemetryService.publicLog2<SendDroppedEvent, SendDroppedClassification>('vscodeAgents.socket/sendDropped', data);
+	consoleObservableLogger.debug(`<<< Exiting logSendDropped(telemetryService=${telemetryService},data=${data})`);
 }
 
 // --- Visibility resumed telemetry ---
@@ -414,7 +439,9 @@ type VisibilityResumedClassification = {
 };
 
 export function logVisibilityResumed(telemetryService: ITelemetryService, data: { hiddenDurationMs: number; socketAlive: boolean; forceClosed: boolean }): void {
+	consoleObservableLogger.debug(`>>> Entering logVisibilityResumed(telemetryService=${telemetryService},data=${data})`);
 	telemetryService.publicLog2<VisibilityResumedEvent, VisibilityResumedClassification>('vscodeAgents.socket/visibilityResumed', data);
+	consoleObservableLogger.debug(`<<< Exiting logVisibilityResumed(telemetryService=${telemetryService},data=${data})`);
 }
 
 // --- Terminal recovery telemetry ---
@@ -432,5 +459,7 @@ type TerminalRecoveryClassification = {
 };
 
 export function logTerminalRecovery(telemetryService: ITelemetryService, data: { recoveredCount: number; totalCount: number }): void {
+	consoleObservableLogger.debug(`>>> Entering logTerminalRecovery(telemetryService=${telemetryService},data=${data})`);
 	telemetryService.publicLog2<TerminalRecoveryEvent, TerminalRecoveryClassification>('vscodeAgents.terminal/recovery', data);
+	consoleObservableLogger.debug(`<<< Exiting logTerminalRecovery(telemetryService=${telemetryService},data=${data})`);
 }

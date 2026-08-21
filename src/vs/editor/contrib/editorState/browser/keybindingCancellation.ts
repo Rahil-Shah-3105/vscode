@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -33,6 +34,7 @@ registerSingleton(IEditorCancellationTokens, class implements IEditorCancellatio
 
 	add(editor: ICodeEditor, cts: CancellationTokenSource): () => void {
 		let data = this._tokens.get(editor);
+		consoleObservableLogger.debug(`add(editor=${editor},cts=${cts}): data → ${data}`);
 		if (!data) {
 			data = editor.invokeWithinContext(accessor => {
 				const key = ctxCancellableOperation.bindTo(accessor.get(IContextKeyService));
@@ -59,11 +61,15 @@ registerSingleton(IEditorCancellationTokens, class implements IEditorCancellatio
 
 	cancel(editor: ICodeEditor): void {
 		const data = this._tokens.get(editor);
+		consoleObservableLogger.debug(`cancel(editor=${editor}): data → ${data}`);
 		if (!data) {
+			consoleObservableLogger.debug(`>>> Entering cancel(editor=${editor})`);
+			consoleObservableLogger.debug(`<<< Exiting cancel(editor=${editor})`);
 			return;
 		}
 		// remove with cancellation
 		const cts = data.tokens.pop();
+		consoleObservableLogger.debug(`cancel(editor=${editor}): cts → ${cts}`);
 		if (cts) {
 			cts.cancel();
 			data.key.set(!data.tokens.isEmpty());
@@ -78,12 +84,18 @@ export class EditorKeybindingCancellationTokenSource extends CancellationTokenSo
 
 	constructor(readonly editor: ICodeEditor, parent?: CancellationToken) {
 		super(parent);
+		consoleObservableLogger.debug(`>>> Entering constructor(ICodeEditor=${ICodeEditor},parent=${parent})`);
 		this._unregister = editor.invokeWithinContext(accessor => accessor.get(IEditorCancellationTokens).add(editor, this));
+		consoleObservableLogger.debug(`<<< Exiting constructor(ICodeEditor=${ICodeEditor},parent=${parent})`);
+		consoleObservableLogger.debug('>>> Entering constructor()');
+		consoleObservableLogger.debug('<<< Exiting constructor()');
 	}
 
 	override dispose(): void {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		this._unregister();
 		super.dispose();
+		consoleObservableLogger.debug('<<< Exiting dispose()');
 	}
 }
 
@@ -101,6 +113,8 @@ registerEditorCommand(new class extends EditorCommand {
 	}
 
 	runEditorCommand(accessor: ServicesAccessor, editor: ICodeEditor): void {
+		consoleObservableLogger.debug(`>>> Entering runEditorCommand(accessor=${accessor},editor=${editor})`);
 		accessor.get(IEditorCancellationTokens).cancel(editor);
+		consoleObservableLogger.debug(`<<< Exiting runEditorCommand(accessor=${accessor},editor=${editor})`);
 	}
 });

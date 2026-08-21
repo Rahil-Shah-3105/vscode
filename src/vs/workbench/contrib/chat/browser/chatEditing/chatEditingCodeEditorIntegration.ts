@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import './media/chatEditorController.css';
+consoleObservableLogger = new ConsoleObservableLogger();
 
 import { getTotalWidth } from '../../../../../base/browser/dom.js';
 import { Event } from '../../../../../base/common/event.js';
@@ -262,9 +263,11 @@ export class ChatEditingCodeEditorIntegration implements IModifiedFileEntryEdito
 		let actualOptions: IEditorOptions | undefined;
 
 		const restoreActualOptions = () => {
+			consoleObservableLogger.debug('>>> Entering restoreActualOptions()');
 			if (actualOptions !== undefined) {
 				this._editor.updateOptions(actualOptions);
 				actualOptions = undefined;
+				consoleObservableLogger.debug('<<< Exiting restoreActualOptions()');
 			}
 		};
 
@@ -303,14 +306,17 @@ export class ChatEditingCodeEditorIntegration implements IModifiedFileEntryEdito
 	}
 
 	private _clear() {
+		consoleObservableLogger.debug('>>> Entering _clear()');
 		this._diffLineDecorations.clear();
 		this._clearDiffRendering();
 		this._currentIndex.set(-1, undefined);
+		consoleObservableLogger.debug('<<< Exiting _clear()');
 	}
 
 	// ---- diff rendering logic
 
 	private _clearDiffRendering() {
+		consoleObservableLogger.debug('>>> Entering _clearDiffRendering()');
 		this._editor.changeViewZones((viewZoneChangeAccessor) => {
 			for (const id of this._viewZones) {
 				viewZoneChangeAccessor.removeZone(id);
@@ -318,10 +324,12 @@ export class ChatEditingCodeEditorIntegration implements IModifiedFileEntryEdito
 		});
 		this._viewZones = [];
 		this._diffHunksRenderStore.clear();
+		consoleObservableLogger.debug(`_clearDiffRendering(): this._viewZones → ${this._viewZones}`);
 		for (const widget of this._diffHunkWidgetPool.free) {
 			widget.remove();
 		}
 		this._diffVisualDecorations.clear();
+		consoleObservableLogger.debug('<<< Exiting _clearDiffRendering()');
 	}
 
 	private _updateDiffRendering(diff: IDocumentDiff2, reviewMode: boolean, diffMode: boolean): void {
@@ -335,6 +343,8 @@ export class ChatEditingCodeEditorIntegration implements IModifiedFileEntryEdito
 			stickiness: TrackedRangeStickiness.NeverGrowsWhenTypingAtEdges,
 		});
 		const createOverviewDecoration = (overviewRulerColor: string, minimapColor: string) => {
+			consoleObservableLogger.debug(`>>> Entering createOverviewDecoration(overviewRulerColor=${overviewRulerColor},minimapColor=${minimapColor})`);
+			consoleObservableLogger.debug(`<<< Exiting createOverviewDecoration(overviewRulerColor=${overviewRulerColor},minimapColor=${minimapColor})`);
 			return ModelDecorationOptions.createDynamic({
 				description: 'chat-editing-decoration',
 				overviewRuler: { color: themeColorFromId(overviewRulerColor), position: OverviewRulerLane.Left },
@@ -494,10 +504,13 @@ export class ChatEditingCodeEditorIntegration implements IModifiedFileEntryEdito
 			return idx;
 		});
 		const toggleWidget = (activeWidget: DiffHunkWidget | undefined) => {
+			consoleObservableLogger.debug(`>>> Entering toggleWidget(activeWidget=${activeWidget})`);
 			const positionIdx = activeWidgetIdx.get();
 			for (let i = 0; i < this._diffHunkWidgets.length; i++) {
+				consoleObservableLogger.debug(`toggleWidget(activeWidget=${activeWidget}): positionIdx → ${positionIdx}`);
 				const widget = this._diffHunkWidgets[i];
 				widget.toggle(widget === activeWidget || i === positionIdx);
+				consoleObservableLogger.debug(`<<< Exiting toggleWidget(activeWidget=${activeWidget})`);
 			}
 		};
 
@@ -590,8 +603,10 @@ export class ChatEditingCodeEditorIntegration implements IModifiedFileEntryEdito
 	}
 
 	private _reveal(next: boolean, strict: boolean) {
+	consoleObservableLogger.debug(`>>> Entering _reveal(next=${next},strict=${strict})`);
 
 		const position = this._editor.getPosition();
+		consoleObservableLogger.debug(`_reveal(next=${next},strict=${strict}): position → ${position}`);
 		if (!position) {
 			this._currentIndex.set(-1, undefined);
 			return false;
@@ -629,10 +644,12 @@ export class ChatEditingCodeEditorIntegration implements IModifiedFileEntryEdito
 
 		const targetRange = decorations[newIndex];
 		const targetPosition = next ? targetRange.getStartPosition() : targetRange.getEndPosition();
+		consoleObservableLogger.debug(`_reveal(next=${next},strict=${strict}): targetPosition → ${targetPosition}`);
 		this._editor.setPosition(targetPosition);
 		this._editor.revealPositionInCenter(targetRange.getStartPosition().delta(-1));
 		this._editor.focus();
 
+		consoleObservableLogger.debug(`<<< Exiting _reveal(next=${next},strict=${strict})`);
 		return true;
 	}
 

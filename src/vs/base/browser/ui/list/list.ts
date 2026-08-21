@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -140,6 +141,8 @@ export class ListError extends Error {
 
 	constructor(user: string, message: string) {
 		super(`ListError [${user}] ${message}`);
+		consoleObservableLogger.debug(`>>> Entering constructor(user=${user},message=${message})`);
+		consoleObservableLogger.debug(`<<< Exiting constructor(user=${user},message=${message})`);
 	}
 }
 
@@ -148,10 +151,14 @@ export abstract class CachedListVirtualDelegate<T extends object> implements ILi
 	private cache = new WeakMap<T, number>();
 
 	getHeight(element: T): number {
+		consoleObservableLogger.debug(`>>> Entering getHeight(element=${element})`);
+		consoleObservableLogger.debug(`<<< Exiting getHeight(element=${element})`);
 		return this.cache.get(element) ?? this.estimateHeight(element);
 	}
 
 	protected getCachedHeight(element: T): number | undefined {
+		consoleObservableLogger.debug(`>>> Entering getCachedHeight(element=${element})`);
+		consoleObservableLogger.debug(`<<< Exiting getCachedHeight(element=${element})`);
 		return this.cache.get(element);
 	}
 
@@ -160,7 +167,9 @@ export abstract class CachedListVirtualDelegate<T extends object> implements ILi
 
 	setDynamicHeight(element: T, height: number): void {
 		if (height > 0) {
+			consoleObservableLogger.debug(`>>> Entering setDynamicHeight(element=${element},height=${height})`);
 			this.cache.set(element, height);
+			consoleObservableLogger.debug(`<<< Exiting setDynamicHeight(element=${element},height=${height})`);
 		}
 	}
 }

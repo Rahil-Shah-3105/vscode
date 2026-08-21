@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -8,6 +9,8 @@ import { ReplaceService, ReplacePreviewContentProvider } from './replaceService.
 import { WorkbenchPhase, registerWorkbenchContribution2 } from '../../../common/contributions.js';
 
 export function registerContributions(): void {
+	consoleObservableLogger.debug('>>> Entering registerContributions()');
 	registerSingleton(IReplaceService, ReplaceService, InstantiationType.Delayed);
 	registerWorkbenchContribution2(ReplacePreviewContentProvider.ID, ReplacePreviewContentProvider, WorkbenchPhase.BlockStartup /* registration only */);
+	consoleObservableLogger.debug('<<< Exiting registerContributions()');
 }

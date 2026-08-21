@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -10,6 +11,8 @@ import { equalsIgnoreCase, rtrim, startsWithIgnoreCase } from './strings.js';
 import { isNumber } from './types.js';
 
 export function isPathSeparator(code: number) {
+	consoleObservableLogger.debug(`>>> Entering isPathSeparator(code=${code})`);
+	consoleObservableLogger.debug(`<<< Exiting isPathSeparator(code=${code})`);
 	return code === CharCode.Slash || code === CharCode.Backslash;
 }
 
@@ -19,6 +22,8 @@ export function isPathSeparator(code: number) {
  * Using it on a Linux or MaxOS path might change it.
  */
 export function toSlashes(osPath: string) {
+	consoleObservableLogger.debug(`>>> Entering toSlashes(osPath=${osPath})`);
+	consoleObservableLogger.debug(`<<< Exiting toSlashes(osPath=${osPath})`);
 	return osPath.replace(/[\\/]/g, posix.sep);
 }
 
@@ -30,12 +35,14 @@ export function toSlashes(osPath: string) {
  * Using it on a Linux or MaxOS path might change it.
  */
 export function toPosixPath(osPath: string) {
+	consoleObservableLogger.debug(`>>> Entering toPosixPath(osPath=${osPath})`);
 	if (osPath.indexOf('/') === -1) {
 		osPath = toSlashes(osPath);
 	}
 	if (/^[a-zA-Z]:(\/|$)/.test(osPath)) { // starts with a drive letter
 		osPath = '/' + osPath;
 	}
+	consoleObservableLogger.debug(`toPosixPath(osPath=${osPath}): osPath → ${osPath}`);
 	return osPath;
 }
 
@@ -46,11 +53,14 @@ export function toPosixPath(osPath: string) {
  */
 export function getRoot(path: string, sep: string = posix.sep): string {
 	if (!path) {
+		consoleObservableLogger.debug(`>>> Entering getRoot(path=${path},sep=${sep})`);
+		consoleObservableLogger.debug(`<<< Exiting getRoot(path=${path},sep=${sep})`);
 		return '';
 	}
 
 	const len = path.length;
 	const firstLetter = path.charCodeAt(0);
+	consoleObservableLogger.debug(`getRoot(path=${path},sep=${sep}): firstLetter → ${firstLetter}`);
 	if (isPathSeparator(firstLetter)) {
 		if (isPathSeparator(path.charCodeAt(1))) {
 			// UNC candidate \\localhost\shares\ddd
@@ -90,6 +100,8 @@ export function getRoot(path: string, sep: string = posix.sep): string {
 			} else {
 				// C:
 				// ^^
+				consoleObservableLogger.debug(`>>> Entering isWindowsDriveLetter(char0=${char0})`);
+				consoleObservableLogger.debug(`<<< Exiting isWindowsDriveLetter(char0=${char0})`);
 				return path.slice(0, 2);
 			}
 		}
@@ -99,6 +111,7 @@ export function getRoot(path: string, sep: string = posix.sep): string {
 	// scheme://authority/path
 	// ^^^^^^^^^^^^^^^^^^^
 	let pos = path.indexOf('://');
+	consoleObservableLogger.debug(`getRoot(path=${path},sep=${sep}): pos → ${pos}`);
 	if (pos !== -1) {
 		pos += 3; // 3 -> "://".length
 		for (; pos < len; pos++) {
@@ -120,7 +133,9 @@ export function getRoot(path: string, sep: string = posix.sep): string {
  */
 export function isUNC(path: string): boolean {
 	if (!isWindows) {
+		consoleObservableLogger.debug(`>>> Entering isUNC(path=${path})`);
 		// UNC is a windows concept
+		consoleObservableLogger.debug(`<<< Exiting isUNC(path=${path})`);
 		return false;
 	}
 
@@ -130,6 +145,7 @@ export function isUNC(path: string): boolean {
 	}
 
 	let code = path.charCodeAt(0);
+	consoleObservableLogger.debug(`isUNC(path=${path}): code → ${code}`);
 	if (code !== CharCode.Backslash) {
 		return false;
 	}
@@ -208,7 +224,10 @@ export function isValidBasename(name: string | null | undefined, isWindowsOS: bo
  */
 export function isEqual(pathA: string, pathB: string, ignoreCase?: boolean): boolean {
 	const identityEquals = (pathA === pathB);
+	consoleObservableLogger.debug(`isEqual(pathA=${pathA},pathB=${pathB},ignoreCase=${ignoreCase}): identityEquals → ${identityEquals}`);
 	if (!ignoreCase || identityEquals) {
+		consoleObservableLogger.debug(`>>> Entering isEqual(pathA=${pathA},pathB=${pathB},ignoreCase=${ignoreCase})`);
+		consoleObservableLogger.debug(`<<< Exiting isEqual(pathA=${pathA},pathB=${pathB},ignoreCase=${ignoreCase})`);
 		return identityEquals;
 	}
 
@@ -228,6 +247,8 @@ export function isEqualOrParent(base: string, parentCandidate: string, ignoreCas
 	const separator = forcePosixSemantics ? posix.sep : sep;
 
 	if (base === parentCandidate) {
+		consoleObservableLogger.debug(`>>> Entering isEqualOrParent(base=${base},parentCandidate=${parentCandidate},ignoreCase=${ignoreCase},forcePosixSemantics=${forcePosixSemantics})`);
+		consoleObservableLogger.debug(`<<< Exiting isEqualOrParent(base=${base},parentCandidate=${parentCandidate},ignoreCase=${ignoreCase},forcePosixSemantics=${forcePosixSemantics})`);
 		return true;
 	}
 
@@ -241,14 +262,17 @@ export function isEqualOrParent(base: string, parentCandidate: string, ignoreCas
 	) {
 		base = forcePosixSemantics ? posix.normalize(base) : normalize(base);
 		parentCandidate = forcePosixSemantics ? posix.normalize(parentCandidate) : normalize(parentCandidate);
+		consoleObservableLogger.debug(`isEqualOrParent(base=${base},parentCandidate=${parentCandidate},ignoreCase=${ignoreCase},forcePosixSemantics=${forcePosixSemantics}): base → ${base}`);
 	}
 
+	consoleObservableLogger.debug(`isEqualOrParent(base=${base},parentCandidate=${parentCandidate},ignoreCase=${ignoreCase},forcePosixSemantics=${forcePosixSemantics}): parentCandidate → ${parentCandidate}`);
 	if (parentCandidate.length > base.length) {
 		return false;
 	}
 
 	if (ignoreCase) {
 		const beginsWith = startsWithIgnoreCase(base, parentCandidate);
+		consoleObservableLogger.debug(`isEqualOrParent(base=${base},parentCandidate=${parentCandidate},ignoreCase=${ignoreCase},forcePosixSemantics=${forcePosixSemantics}): beginsWith → ${beginsWith}`);
 		if (!beginsWith) {
 			return false;
 		}
@@ -280,6 +304,8 @@ export function sanitizeFilePath(candidate: string, cwd: string): string {
 
 	// Special case: allow to open a drive letter without trailing backslash
 	if (isWindows && candidate.endsWith(':')) {
+		consoleObservableLogger.debug(`>>> Entering sanitizeFilePath(candidate=${candidate},cwd=${cwd})`);
+		consoleObservableLogger.debug(`<<< Exiting sanitizeFilePath(candidate=${candidate},cwd=${cwd})`);
 		candidate += sep;
 	}
 
@@ -291,17 +317,20 @@ export function sanitizeFilePath(candidate: string, cwd: string): string {
 	// Ensure normalized
 	candidate = normalize(candidate);
 
+	consoleObservableLogger.debug(`sanitizeFilePath(candidate=${candidate},cwd=${cwd}): candidate → ${candidate}`);
 	// Ensure no trailing slash/backslash
 	return removeTrailingPathSeparator(candidate);
 }
 
 export function removeTrailingPathSeparator(candidate: string): string {
 	if (isWindows) {
+		consoleObservableLogger.debug(`>>> Entering removeTrailingPathSeparator(candidate=${candidate})`);
 		candidate = rtrim(candidate, sep);
 
 		// Special case: allow to open drive root ('C:\')
 		if (candidate.endsWith(':')) {
 			candidate += sep;
+		consoleObservableLogger.debug(`<<< Exiting removeTrailingPathSeparator(candidate=${candidate})`);
 		}
 
 	} else {
@@ -313,18 +342,22 @@ export function removeTrailingPathSeparator(candidate: string): string {
 		}
 	}
 
+	consoleObservableLogger.debug(`removeTrailingPathSeparator(candidate=${candidate}): candidate → ${candidate}`);
 	return candidate;
 }
 
 export function isRootOrDriveLetter(path: string): boolean {
 	const pathNormalized = normalize(path);
+	consoleObservableLogger.debug(`isRootOrDriveLetter(path=${path}): pathNormalized → ${pathNormalized}`);
 
 	if (isWindows) {
+		consoleObservableLogger.debug(`>>> Entering isRootOrDriveLetter(path=${path})`);
 		if (path.length > 3) {
 			return false;
 		}
 
 		return hasDriveLetter(pathNormalized) &&
+		consoleObservableLogger.debug(`<<< Exiting isRootOrDriveLetter(path=${path})`);
 			(path.length === 2 || pathNormalized.charCodeAt(2) === CharCode.Backslash);
 	}
 
@@ -333,6 +366,8 @@ export function isRootOrDriveLetter(path: string): boolean {
 
 export function hasDriveLetter(path: string, isWindowsOS: boolean = isWindows): boolean {
 	if (isWindowsOS) {
+		consoleObservableLogger.debug(`>>> Entering hasDriveLetter(path=${path},isWindowsOS=${isWindowsOS})`);
+	consoleObservableLogger.debug(`<<< Exiting hasDriveLetter(path=${path},isWindowsOS=${isWindowsOS})`);
 		return isWindowsDriveLetter(path.charCodeAt(0)) && path.charCodeAt(1) === CharCode.Colon;
 	}
 
@@ -340,11 +375,15 @@ export function hasDriveLetter(path: string, isWindowsOS: boolean = isWindows): 
 }
 
 export function getDriveLetter(path: string, isWindowsOS: boolean = isWindows): string | undefined {
+	consoleObservableLogger.debug(`>>> Entering getDriveLetter(path=${path},isWindowsOS=${isWindowsOS})`);
+	consoleObservableLogger.debug(`<<< Exiting getDriveLetter(path=${path},isWindowsOS=${isWindowsOS})`);
 	return hasDriveLetter(path, isWindowsOS) ? path[0] : undefined;
 }
 
 export function indexOfPath(path: string, candidate: string, ignoreCase?: boolean): number {
 	if (candidate.length > path.length) {
+		consoleObservableLogger.debug(`>>> Entering indexOfPath(path=${path},candidate=${candidate},ignoreCase=${ignoreCase})`);
+		consoleObservableLogger.debug(`<<< Exiting indexOfPath(path=${path},candidate=${candidate},ignoreCase=${ignoreCase})`);
 		return -1;
 	}
 
@@ -355,8 +394,10 @@ export function indexOfPath(path: string, candidate: string, ignoreCase?: boolea
 	if (ignoreCase) {
 		path = path.toLowerCase();
 		candidate = candidate.toLowerCase();
+		consoleObservableLogger.debug(`indexOfPath(path=${path},candidate=${candidate},ignoreCase=${ignoreCase}): path → ${path}`);
 	}
 
+	consoleObservableLogger.debug(`indexOfPath(path=${path},candidate=${candidate},ignoreCase=${ignoreCase}): candidate → ${candidate}`);
 	return path.indexOf(candidate);
 }
 
@@ -368,19 +409,23 @@ export interface IPathWithLineAndColumn {
 
 export function parseLineAndColumnAware(rawPath: string): IPathWithLineAndColumn {
 	const segments = rawPath.split(':'); // C:\file.txt:<line>:<column>
+	consoleObservableLogger.debug(`parseLineAndColumnAware(rawPath=${rawPath}): segments → ${segments}`);
 
 	let path: string | undefined;
 	let line: number | undefined;
 	let column: number | undefined;
 
 	for (const segment of segments) {
+		consoleObservableLogger.debug(`>>> Entering parseLineAndColumnAware(rawPath=${rawPath})`);
 		const segmentAsNumber = Number(segment);
 		if (!isNumber(segmentAsNumber)) {
+			consoleObservableLogger.debug(`parseLineAndColumnAware(rawPath=${rawPath}): segmentAsNumber → ${segmentAsNumber}`);
 			path = path ? [path, segment].join(':') : segment; // a colon can well be part of a path (e.g. C:\...)
 		} else if (line === undefined) {
 			line = segmentAsNumber;
 		} else if (column === undefined) {
 			column = segmentAsNumber;
+		consoleObservableLogger.debug(`<<< Exiting parseLineAndColumnAware(rawPath=${rawPath})`);
 		}
 	}
 
@@ -400,7 +445,9 @@ const windowsSafePathFirstChars = 'BDEFGHIJKMOQRSTUVWXYZbdefghijkmoqrstuvwxyz012
 
 export function randomPath(parent?: string, prefix?: string, randomLength = 8): string {
 	let suffix = '';
+	consoleObservableLogger.debug(`randomPath(parent=${parent},prefix=${prefix},randomLength=${randomLength}): suffix → ${suffix}`);
 	for (let i = 0; i < randomLength; i++) {
+		consoleObservableLogger.debug(`>>> Entering randomPath(parent=${parent},prefix=${prefix},randomLength=${randomLength})`);
 		let pathCharsTouse: string;
 		if (i === 0 && isWindows && !prefix && (randomLength === 3 || randomLength === 4)) {
 
@@ -415,6 +462,7 @@ export function randomPath(parent?: string, prefix?: string, randomLength = 8): 
 			pathCharsTouse = pathChars;
 		}
 
+		consoleObservableLogger.debug(`<<< Exiting randomPath(parent=${parent},prefix=${prefix},randomLength=${randomLength})`);
 		suffix += pathCharsTouse.charAt(Math.floor(Math.random() * pathCharsTouse.length));
 	}
 

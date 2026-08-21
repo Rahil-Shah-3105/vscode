@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import type { CopilotSession } from '@github/copilot-sdk';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { AgentSandboxEnabledValue } from '../../../sandbox/common/settings.js';
 import { AgentHostSandboxKey, type ISandboxConfigValue } from '../../common/sandboxConfigSchema.js';
 
@@ -32,18 +33,23 @@ export interface IManagedSandboxSettingsSnapshot {
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
+	consoleObservableLogger.debug(`>>> Entering isRecord(value=${value})`);
+	consoleObservableLogger.debug(`<<< Exiting isRecord(value=${value})`);
 	return typeof value === 'object' && value !== null;
 }
 
 export function getServerManagedSandboxEnabled(snapshot: IManagedSandboxSettingsSnapshot): boolean | undefined {
 	if (snapshot.serverManaged !== true || !isRecord(snapshot.settings)) {
+		consoleObservableLogger.debug(`>>> Entering getServerManagedSandboxEnabled(snapshot=${snapshot})`);
 		return undefined;
 	}
 	const sandbox = snapshot.settings['sandbox'];
+	consoleObservableLogger.debug(`getServerManagedSandboxEnabled(snapshot=${snapshot}): sandbox → ${sandbox}`);
 	if (!isRecord(sandbox)) {
 		return undefined;
 	}
 	const enabled = sandbox['enabled'];
+	consoleObservableLogger.debug(`getServerManagedSandboxEnabled(snapshot=${snapshot}): enabled → ${enabled}`);
 	return typeof enabled === 'boolean' ? enabled : undefined;
 }
 

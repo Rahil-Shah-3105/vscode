@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -26,7 +27,9 @@ export interface ICopilotConfigSlashSubmitResolution {
 
 /** Resolves a typed Copilot config slash command into a config change. */
 export function resolveCopilotConfigSlashSubmit(input: string): ICopilotConfigSlashSubmitResolution | undefined {
+	consoleObservableLogger.debug(`>>> Entering resolveCopilotConfigSlashSubmit(input=${input})`);
 	const slashCommand = parseLeadingSlashCommand(input);
+	consoleObservableLogger.debug(`resolveCopilotConfigSlashSubmit(input=${input}): slashCommand → ${slashCommand}`);
 	return slashCommand ? resolveCopilotConfigSlashCommandOnSend(slashCommand.command, slashCommand.rawRest) : undefined;
 }
 
@@ -53,9 +56,12 @@ export class CopilotConfigSlashSubmitHandlerContribution extends Disposable impl
 
 	private async _tryHandle(request: IChatSubmitRequest): Promise<boolean> {
 		if (getChatSessionType(request.sessionResource) !== SessionType.AgentHostCopilot) {
+			consoleObservableLogger.debug(`>>> Entering _tryHandle(request=${request})`);
+			consoleObservableLogger.debug(`<<< Exiting _tryHandle(request=${request})`);
 			return false;
 		}
 		const configAction = resolveCopilotConfigSlashSubmit(request.input);
+		consoleObservableLogger.debug(`_tryHandle(request=${request}): configAction → ${configAction}`);
 		if (!configAction) {
 			return false;
 		}

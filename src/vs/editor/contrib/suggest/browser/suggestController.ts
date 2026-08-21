@@ -28,6 +28,7 @@ import { SnippetParser } from '../../snippet/browser/snippetParser.js';
 import { ISuggestMemoryService } from './suggestMemory.js';
 import { WordContextKey } from './wordContextKey.js';
 import * as nls from '../../../../nls.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { CommandsRegistry, ICommandService } from '../../../../platform/commands/common/commands.js';
 import { ContextKeyExpr, IContextKeyService } from '../../../../platform/contextkey/common/contextkey.js';
 import { IInstantiationService } from '../../../../platform/instantiation/common/instantiation.js';
@@ -61,19 +62,24 @@ class LineSuffix {
 	private _marker: string | undefined;
 
 	constructor(private readonly _model: ITextModel, private readonly _position: IPosition) {
+		consoleObservableLogger.debug(`>>> Entering constructor(ITextModel=${ITextModel},IPosition=${IPosition})`);
 		// spy on what's happening right of the cursor. two cases:
 		// 1. end of line -> check that it's still end of line
 		// 2. mid of line -> add a marker and compute the delta
 		const maxColumn = _model.getLineMaxColumn(_position.lineNumber);
+		consoleObservableLogger.debug(`constructor(ITextModel=${ITextModel},IPosition=${IPosition}): maxColumn → ${maxColumn}`);
 		if (maxColumn !== _position.column) {
 			const offset = _model.getOffsetAt(_position);
+			consoleObservableLogger.debug(`constructor(ITextModel=${ITextModel},IPosition=${IPosition}): offset → ${offset}`);
 			const end = _model.getPositionAt(offset + 1);
+			consoleObservableLogger.debug(`constructor(ITextModel=${ITextModel},IPosition=${IPosition}): end → ${end}`);
 			_model.changeDecorations(accessor => {
 				if (this._marker) {
 					accessor.removeDecoration(this._marker);
 				}
 				this._marker = accessor.addDecoration(Range.fromPositions(_position, end), this._decorationOptions);
 			});
+			consoleObservableLogger.debug(`<<< Exiting constructor(ITextModel=${ITextModel},IPosition=${IPosition})`);
 		}
 	}
 
@@ -289,8 +295,10 @@ export class SuggestController implements IEditorContribution {
 		// Manage the acceptSuggestionsOnEnter context key
 		const acceptSuggestionsOnEnter = SuggestContext.AcceptSuggestionsOnEnter.bindTo(_contextKeyService);
 		const updateFromConfig = () => {
+			consoleObservableLogger.debug('>>> Entering updateFromConfig()');
 			const acceptSuggestionOnEnter = this.editor.getOption(EditorOption.acceptSuggestionOnEnter);
 			acceptSuggestionsOnEnter.set(acceptSuggestionOnEnter === 'on' || acceptSuggestionOnEnter === 'smart');
+			consoleObservableLogger.debug('<<< Exiting updateFromConfig()');
 		};
 		this._toDispose.add(this.editor.onDidChangeConfiguration(() => updateFromConfig()));
 		updateFromConfig();
@@ -614,17 +622,21 @@ export class SuggestController implements IEditorContribution {
 		const positionNow = this.editor.getPosition();
 
 		const fallback = () => {
+			consoleObservableLogger.debug('>>> Entering fallback()');
 			if (positionNow.equals(this.editor.getPosition()!)) {
 				this._commandService.executeCommand(arg.fallback);
+				consoleObservableLogger.debug('<<< Exiting fallback()');
 			}
 		};
 
 		const makesTextEdit = (item: CompletionItem): boolean => {
+			consoleObservableLogger.debug(`>>> Entering makesTextEdit(item=${item})`);
 			if (item.completion.insertTextRules! & CompletionItemInsertTextRule.InsertAsSnippet || item.completion.additionalTextEdits) {
 				// snippet, other editor -> makes edit
 				return true;
 			}
 			const position = this.editor.getPosition()!;
+			consoleObservableLogger.debug(`makesTextEdit(item=${item}): position → ${position}`);
 			const startColumn = item.editStart.column;
 			const endColumn = position.column;
 			if (endColumn - startColumn !== item.completion.insertText.length) {
@@ -638,6 +650,7 @@ export class SuggestController implements IEditorContribution {
 				endColumn
 			});
 			// unequal text -> makes edit
+			consoleObservableLogger.debug(`<<< Exiting makesTextEdit(item=${item})`);
 			return textNow !== item.completion.insertText;
 		};
 
@@ -687,11 +700,15 @@ export class SuggestController implements IEditorContribution {
 	}
 
 	acceptNextSuggestion() {
+		consoleObservableLogger.debug('>>> Entering acceptNextSuggestion()');
 		this._alternatives.value.next();
+		consoleObservableLogger.debug('<<< Exiting acceptNextSuggestion()');
 	}
 
 	acceptPrevSuggestion() {
+		consoleObservableLogger.debug('>>> Entering acceptPrevSuggestion()');
 		this._alternatives.value.prev();
+		consoleObservableLogger.debug('<<< Exiting acceptPrevSuggestion()');
 	}
 
 	cancelSuggestWidget(): void {
@@ -745,19 +762,23 @@ export class SuggestController implements IEditorContribution {
 	}
 
 	forceRenderingAbove() {
+		consoleObservableLogger.debug('>>> Entering forceRenderingAbove()');
 		if (this.widget.isInitialized) {
 			this.widget.value.forceRenderingAbove();
 		} else {
 			// Defer this until the widget is created
 			this._wantsForceRenderingAbove = true;
+			consoleObservableLogger.debug('<<< Exiting forceRenderingAbove()');
 		}
 	}
 
 	stopForceRenderingAbove() {
+		consoleObservableLogger.debug('>>> Entering stopForceRenderingAbove()');
 		if (this.widget.isInitialized) {
 			this.widget.value.stopForceRenderingAbove();
 		} else {
 			this._wantsForceRenderingAbove = false;
+			consoleObservableLogger.debug('<<< Exiting stopForceRenderingAbove()');
 		}
 	}
 

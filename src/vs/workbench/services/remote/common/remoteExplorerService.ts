@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import * as nls from '../../../../nls.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { Event, Emitter } from '../../../../base/common/event.js';
 import { IInstantiationService, createDecorator } from '../../../../platform/instantiation/common/instantiation.js';
 import { InstantiationType, registerSingleton } from '../../../../platform/instantiation/common/extensions.js';
@@ -180,14 +181,17 @@ class RemoteExplorerService implements IRemoteExplorerService {
 	}
 
 	set targetType(name: string[]) {
+		consoleObservableLogger.debug(`>>> Entering targetType(name=${name})`);
 		// Can just compare the first element of the array since there are no target overlaps
 		const current: string = this._targetType.length > 0 ? this._targetType[0] : '';
 		const newName: string = name.length > 0 ? name[0] : '';
 		if (current !== newName) {
 			this._targetType = name;
 			this.storageService.store(REMOTE_EXPLORER_TYPE_KEY, this._targetType.toString(), StorageScope.WORKSPACE, StorageTarget.MACHINE);
+			consoleObservableLogger.debug(`targetType(name=${name}): this._targetType → ${this._targetType}`);
 			this.storageService.store(REMOTE_EXPLORER_TYPE_KEY, this._targetType.toString(), StorageScope.PROFILE, StorageTarget.USER);
 			this._onDidChangeTargetType.fire(this._targetType);
+			consoleObservableLogger.debug(`<<< Exiting targetType(name=${name})`);
 		}
 	}
 	get targetType(): string[] {
@@ -199,15 +203,21 @@ class RemoteExplorerService implements IRemoteExplorerService {
 	}
 
 	forward(tunnelProperties: TunnelProperties, attributes?: Attributes | null): Promise<RemoteTunnel | string | undefined> {
+		consoleObservableLogger.debug(`>>> Entering forward(tunnelProperties=${tunnelProperties},attributes=${attributes})`);
+		consoleObservableLogger.debug(`<<< Exiting forward(tunnelProperties=${tunnelProperties},attributes=${attributes})`);
 		return this.tunnelModel.forward(tunnelProperties, attributes);
 	}
 
 	close(remote: { host: string; port: number }, reason: TunnelCloseReason): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering close(remote=${remote},reason=${reason})`);
+		consoleObservableLogger.debug(`<<< Exiting close(remote=${remote},reason=${reason})`);
 		return this.tunnelModel.close(remote.host, remote.port, reason);
 	}
 
 	setTunnelInformation(tunnelInformation: TunnelInformation | undefined): void {
 		if (tunnelInformation?.features) {
+			consoleObservableLogger.debug(`>>> Entering setTunnelInformation(tunnelInformation=${tunnelInformation})`);
+			consoleObservableLogger.debug(`<<< Exiting setTunnelInformation(tunnelInformation=${tunnelInformation})`);
 			this.tunnelService.setTunnelFeatures(tunnelInformation.features);
 		}
 		this.tunnelModel.addEnvironmentTunnels(tunnelInformation?.environmentTunnels);
@@ -215,14 +225,18 @@ class RemoteExplorerService implements IRemoteExplorerService {
 
 	setEditable(tunnelItem: ITunnelItem | undefined, editId: TunnelEditId, data: IEditableData | null): void {
 		if (!data) {
+			consoleObservableLogger.debug(`>>> Entering setEditable(tunnelItem=${tunnelItem},editId=${editId},data=${data})`);
 			this._editable = undefined;
 		} else {
+			consoleObservableLogger.debug(`setEditable(tunnelItem=${tunnelItem},editId=${editId},data=${data}): this._editable → ${this._editable}`);
 			this._editable = { tunnelItem, data, editId };
 		}
 		this._onDidChangeEditable.fire(tunnelItem ? { tunnel: tunnelItem, editId } : undefined);
 	}
 
 	getEditableData(tunnelItem: ITunnelItem | undefined, editId: TunnelEditId): IEditableData | undefined {
+		consoleObservableLogger.debug(`>>> Entering getEditableData(tunnelItem=${tunnelItem},editId=${editId})`);
+		consoleObservableLogger.debug(`<<< Exiting getEditableData(tunnelItem=${tunnelItem},editId=${editId})`);
 		return (this._editable &&
 			((!tunnelItem && (tunnelItem === this._editable.tunnelItem)) ||
 				(tunnelItem && (this._editable.tunnelItem?.remotePort === tunnelItem.remotePort) && (this._editable.tunnelItem.remoteHost === tunnelItem.remoteHost)
@@ -245,16 +259,22 @@ class RemoteExplorerService implements IRemoteExplorerService {
 	}
 
 	onFoundNewCandidates(candidates: CandidatePort[]): void {
+		consoleObservableLogger.debug(`>>> Entering onFoundNewCandidates(candidates=${candidates})`);
 		this.tunnelModel.setCandidates(candidates);
+		consoleObservableLogger.debug(`<<< Exiting onFoundNewCandidates(candidates=${candidates})`);
 	}
 
 	restore(): Promise<void> {
+		consoleObservableLogger.debug('>>> Entering restore()');
+		consoleObservableLogger.debug('<<< Exiting restore()');
 		return this.tunnelModel.restoreForwarded();
 	}
 
 	enablePortsFeatures(viewOnly: boolean): void {
+		consoleObservableLogger.debug(`>>> Entering enablePortsFeatures(viewOnly=${viewOnly})`);
 		this._portsFeaturesEnabled = viewOnly ? PortsEnablement.ViewOnly : PortsEnablement.AdditionalFeatures;
 		this._onEnabledPortsFeatures.fire();
+		consoleObservableLogger.debug(`enablePortsFeatures(viewOnly=${viewOnly}): this._portsFeaturesEnabled → ${this._portsFeaturesEnabled}`);
 	}
 
 	get portsFeaturesEnabled(): PortsEnablement {

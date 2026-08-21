@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -11,7 +12,9 @@ import { URI } from '../../../base/common/uri.js';
  * @returns URI - The normalized URI object.
  */
 function normalizeURL(url: string | URI): URI {
+	consoleObservableLogger.debug(`>>> Entering normalizeURL(url=${url})`);
 	const uri = typeof url === 'string' ? URI.parse(url) : url;
+	consoleObservableLogger.debug(`<<< Exiting normalizeURL(url=${url})`);
 	return uri.with({
 		// Remove trailing slashes
 		path: uri.path.replace(/\/+$/, ''),
@@ -30,15 +33,19 @@ function normalizeURL(url: string | URI): URI {
  */
 export function testUrlMatchesGlob(uri: string | URI, globUrl: string): boolean {
 	const normalizedUrl = normalizeURL(uri);
+	consoleObservableLogger.debug(`testUrlMatchesGlob(uri=${uri},globUrl=${globUrl}): normalizedUrl → ${normalizedUrl}`);
 	let normalizedGlobUrl: URI;
 
 	const globHasScheme = /^[^./:]*:\/\//.test(globUrl);
+	consoleObservableLogger.debug(`testUrlMatchesGlob(uri=${uri},globUrl=${globUrl}): globHasScheme → ${globHasScheme}`);
 	// if the glob does not have a scheme we assume the scheme is http or https
 	// so if the url doesn't have a scheme of http or https we return false
 	if (!globHasScheme) {
+		consoleObservableLogger.debug(`>>> Entering testUrlMatchesGlob(uri=${uri},globUrl=${globUrl})`);
 		if (normalizedUrl.scheme !== 'http' && normalizedUrl.scheme !== 'https') {
 			return false;
 		}
+		consoleObservableLogger.debug(`<<< Exiting testUrlMatchesGlob(uri=${uri},globUrl=${globUrl})`);
 		normalizedGlobUrl = normalizeURL(`${normalizedUrl.scheme}://${globUrl}`);
 	} else {
 		normalizedGlobUrl = normalizeURL(globUrl);

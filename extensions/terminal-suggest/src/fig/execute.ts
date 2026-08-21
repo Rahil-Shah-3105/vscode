@@ -1,3 +1,4 @@
+import logger from "../utils/logger.js";
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -22,8 +23,10 @@ export const executeCommandTimeout = async (
 	input: Fig.ExecuteCommandInput,
 	timeout = osIsWindows() ? 20000 : 5000,
 ): Promise<Fig.ExecuteCommandOutput> => {
+	logger.debug(`>>> Entering executeCommandTimeout(fallbacks=${fallbacks},input=${input},timeout=${timeout})`);
 	const command = [input.command, ...input.args].join(' ');
 	try {
+		logger.debug(`executeCommandTimeout(fallbacks=${fallbacks},input=${input},timeout=${timeout}): command → ${command}`);
 		console.debug(`About to run shell command '${command}'`);
 		const result = await withTimeout(
 			Math.max(timeout, input.timeout ?? 0),
@@ -34,8 +37,11 @@ export const executeCommandTimeout = async (
 			})
 		);
 
+		logger.debug(`executeCommandTimeout(fallbacks=${fallbacks},input=${input},timeout=${timeout}): result → ${result}`);
 		const cleanStdout = cleanOutput(result.stdout);
+		logger.debug(`executeCommandTimeout(fallbacks=${fallbacks},input=${input},timeout=${timeout}): cleanStdout → ${cleanStdout}`);
 		const cleanStderr = cleanOutput(result.stderr);
+		logger.debug(`executeCommandTimeout(fallbacks=${fallbacks},input=${input},timeout=${timeout}): cleanStderr → ${cleanStderr}`);
 
 		if (result.exitCode !== 0) {
 			console.warn(

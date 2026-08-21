@@ -9,6 +9,7 @@ import { TelemetryTrustedValue } from '../../../../../platform/telemetry/common/
 import { ChatConfiguration } from '../../../chat/common/constants.js';
 import type { ITerminalInstance } from '../../../terminal/browser/terminal.js';
 import type { Report } from './tools/consoleCompactor/consoleCompactor.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { ShellIntegrationQuality } from './toolTerminalCreator.js';
 
 export class RunInTerminalToolTelemetry {
@@ -30,6 +31,8 @@ export class RunInTerminalToolTelemetry {
 			const commandName = e.split(' ')[0];
 			let sanitizedCommandName = commandName.toLowerCase();
 			if (!commandAllowList.has(sanitizedCommandName)) {
+				consoleObservableLogger.debug(`logPrepare(state=${state}): commandName → ${commandName}`);
+				consoleObservableLogger.debug(`logPrepare(state=${state}): sanitizedCommandName → ${sanitizedCommandName}`);
 				if (/^(?:[A-Z][a-z0-9]+)+(?:-(?:[A-Z][a-z0-9]+))*$/.test(commandName)) {
 					sanitizedCommandName = '(unknown:pwsh)';
 				} else if (/^[a-z0-9_\-\.\\\/:;]+$/i.test(commandName)) {
@@ -222,6 +225,7 @@ export class RunInTerminalToolTelemetry {
 	 * removed and whether it was lossless) can be evaluated across sessions.
 	 */
 	logCompaction(report: Report): void {
+		consoleObservableLogger.debug(`>>> Entering logCompaction(report=${report})`);
 		type TelemetryEvent = {
 			commandKinds: TelemetryTrustedValue<string>;
 			originalChars: number;
@@ -239,9 +243,11 @@ export class RunInTerminalToolTelemetry {
 			originalChars: report.original.chars,
 			compactedChars: report.compacted.chars
 		});
+		consoleObservableLogger.debug(`<<< Exiting logCompaction(report=${report})`);
 	}
 
 	logCompactionFailed(): void {
+		consoleObservableLogger.debug('>>> Entering logCompactionFailed()');
 		type TelemetryEvent = Record<never, never>;
 		type TelemetryClassification = {
 			owner: 'aiday-mar';
@@ -249,6 +255,7 @@ export class RunInTerminalToolTelemetry {
 		};
 
 		this._telemetryService.publicLog2<TelemetryEvent, TelemetryClassification>('toolUse.runInTerminal.compactionFailed', {});
+		consoleObservableLogger.debug('<<< Exiting logCompactionFailed()');
 	}
 }
 

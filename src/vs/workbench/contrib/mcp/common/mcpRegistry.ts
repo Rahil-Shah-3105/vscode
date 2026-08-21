@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -109,8 +110,10 @@ export class McpRegistry extends Disposable implements IMcpRegistry {
 
 		return {
 			dispose: () => {
+				consoleObservableLogger.debug(`>>> Entering registerDelegate(delegate=${delegate})`);
 				const delegates = this._delegates.get().filter(d => d !== delegate);
 				this._delegates.set(delegates, undefined);
+				consoleObservableLogger.debug(`registerDelegate(delegate=${delegate}): delegates → ${delegates}`);
 			}
 		};
 	}
@@ -118,9 +121,11 @@ export class McpRegistry extends Disposable implements IMcpRegistry {
 	public registerCollection(collection: McpCollectionDefinition): IDisposable {
 		const currentCollections = this._collections.get();
 		const toReplace = currentCollections.find(c => c.id === collection.id);
+		consoleObservableLogger.debug(`registerCollection(collection=${collection}): toReplace → ${toReplace}`);
 
 		// Incoming collections replace the "lazy" versions. See `ExtensionMcpDiscovery` for an example.
 		if (toReplace && !toReplace.lazy) {
+			consoleObservableLogger.debug(`>>> Entering registerCollection(collection=${collection})`);
 			return Disposable.None;
 		} else if (toReplace) {
 			this._collections.set(currentCollections.map(c => c === toReplace ? collection : c), undefined);
@@ -133,34 +138,44 @@ export class McpRegistry extends Disposable implements IMcpRegistry {
 			dispose: () => {
 				const currentCollections = this._collections.get();
 				this._collections.set(currentCollections.filter(c => c !== collection), undefined);
+				consoleObservableLogger.debug(`registerCollection(collection=${collection}): currentCollections → ${currentCollections}`);
 			}
 		};
 	}
 
 	public getServerDefinition(collectionRef: McpDefinitionReference, definitionRef: McpDefinitionReference): IObservable<{ server: McpServerDefinition | undefined; collection: McpCollectionDefinition | undefined }> {
 		const collectionObs = this._collections.map(cols => cols.find(c => c.id === collectionRef.id));
+		consoleObservableLogger.debug(`getServerDefinition(collectionRef=${collectionRef},definitionRef=${definitionRef}): collectionObs → ${collectionObs}`);
 		return collectionObs.map((collection, reader) => {
+		consoleObservableLogger.debug(`>>> Entering getServerDefinition(collectionRef=${collectionRef},definitionRef=${definitionRef})`);
 			if (collection && !this.isCollectionAllowed(collection, this._strictPluginOnlyCustomization.read(reader))) {
 				return { collection: undefined, server: undefined };
 			}
 			const server = collection?.serverDefinitions.read(reader).find(s => s.id === definitionRef.id);
+			consoleObservableLogger.debug(`<<< Exiting getServerDefinition(collectionRef=${collectionRef},definitionRef=${definitionRef})`);
 			return { collection, server };
 		});
 	}
 
 	public async discoverCollections(): Promise<McpCollectionDefinition[]> {
 		const strictPluginOnly = this._strictPluginOnlyCustomization.get();
+		consoleObservableLogger.debug(`discoverCollections(): strictPluginOnly → ${strictPluginOnly}`);
 		const toDiscover = this._collections.get().filter(c => this.isCollectionAllowed(c, strictPluginOnly) && c.lazy && !c.lazy.isCached);
+		consoleObservableLogger.debug(`discoverCollections(): toDiscover → ${toDiscover}`);
 
 		this._ongoingLazyActivations.set(this._ongoingLazyActivations.get() + 1, undefined);
 		await Promise.all(toDiscover.map(c => c.lazy?.load())).finally(() => {
+			consoleObservableLogger.debug('>>> Entering discoverCollections()');
+			consoleObservableLogger.debug('<<< Exiting discoverCollections()');
 			this._ongoingLazyActivations.set(this._ongoingLazyActivations.get() - 1, undefined);
 		});
 
 		const found: McpCollectionDefinition[] = [];
 		const current = this._collections.get();
+		consoleObservableLogger.debug(`discoverCollections(): current → ${current}`);
 		for (const collection of toDiscover) {
 			const rec = current.find(c => c.id === collection.id);
+			consoleObservableLogger.debug(`discoverCollections(): rec → ${rec}`);
 			if (!rec) {
 				// ignored
 			} else if (rec.lazy) {
@@ -175,10 +190,14 @@ export class McpRegistry extends Disposable implements IMcpRegistry {
 	}
 
 	private _getInputStorage(scope: StorageScope): McpRegistryInputStorage {
+		consoleObservableLogger.debug(`>>> Entering _getInputStorage(scope=${scope})`);
+		consoleObservableLogger.debug(`<<< Exiting _getInputStorage(scope=${scope})`);
 		return scope === StorageScope.WORKSPACE ? this._workspaceStorage.value : this._profileStorage.value;
 	}
 
 	private _getInputStorageInConfigTarget(configTarget: ConfigurationTarget): McpRegistryInputStorage {
+		consoleObservableLogger.debug(`>>> Entering _getInputStorageInConfigTarget(configTarget=${configTarget})`);
+		consoleObservableLogger.debug(`<<< Exiting _getInputStorageInConfigTarget(configTarget=${configTarget})`);
 		return this._getInputStorage(
 			configTarget === ConfigurationTarget.WORKSPACE || configTarget === ConfigurationTarget.WORKSPACE_FOLDER
 				? StorageScope.WORKSPACE
@@ -187,30 +206,40 @@ export class McpRegistry extends Disposable implements IMcpRegistry {
 	}
 
 	public async clearSavedInputs(scope: StorageScope, inputId?: string) {
+		consoleObservableLogger.debug(`>>> Entering clearSavedInputs(scope=${scope},inputId=${inputId})`);
 		const storage = this._getInputStorage(scope);
 		if (inputId) {
+			consoleObservableLogger.debug(`clearSavedInputs(scope=${scope},inputId=${inputId}): storage → ${storage}`);
 			await storage.clear(inputId);
 		} else {
 			storage.clearAll();
 		}
 
 		this._onDidChangeInputs.fire();
+		consoleObservableLogger.debug(`<<< Exiting clearSavedInputs(scope=${scope},inputId=${inputId})`);
 	}
 
 	public async editSavedInput(inputId: string, folderData: IWorkspaceFolderData | undefined, configSection: string, target: ConfigurationTarget): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering editSavedInput(inputId=${inputId},folderData=${folderData},configSection=${configSection},target=${target})`);
 		const storage = this._getInputStorageInConfigTarget(target);
+		consoleObservableLogger.debug(`editSavedInput(inputId=${inputId},folderData=${folderData},configSection=${configSection},target=${target}): storage → ${storage}`);
 		const expr = ConfigurationResolverExpression.parse(inputId);
+		consoleObservableLogger.debug(`editSavedInput(inputId=${inputId},folderData=${folderData},configSection=${configSection},target=${target}): expr → ${expr}`);
 
 		const stored = await storage.getMap();
+		consoleObservableLogger.debug(`editSavedInput(inputId=${inputId},folderData=${folderData},configSection=${configSection},target=${target}): stored → ${stored}`);
 		const previous = stored[inputId].value;
 		await this._configurationResolverService.resolveWithInteraction(folderData, expr, configSection, previous ? { [inputId.slice(2, -1)]: previous } : {}, target);
 		await this._updateStorageWithExpressionInputs(storage, expr);
+		consoleObservableLogger.debug(`<<< Exiting editSavedInput(inputId=${inputId},folderData=${folderData},configSection=${configSection},target=${target})`);
 	}
 
 	public async setSavedInput(inputId: string, target: ConfigurationTarget, value: string): Promise<void> {
 		const storage = this._getInputStorageInConfigTarget(target);
+		consoleObservableLogger.debug(`setSavedInput(inputId=${inputId},target=${target},value=${value}): storage → ${storage}`);
 		const expr = ConfigurationResolverExpression.parse(inputId);
 		for (const unresolved of expr.unresolved()) {
+			consoleObservableLogger.debug(`>>> Entering setSavedInput(inputId=${inputId},target=${target},value=${value})`);
 			expr.resolve(unresolved, value);
 			break;
 		}
@@ -218,6 +247,8 @@ export class McpRegistry extends Disposable implements IMcpRegistry {
 	}
 
 	public getSavedInputs(scope: StorageScope): Promise<{ [id: string]: IResolvedValue }> {
+		consoleObservableLogger.debug(`>>> Entering getSavedInputs(scope=${scope})`);
+		consoleObservableLogger.debug(`<<< Exiting getSavedInputs(scope=${scope})`);
 		return this._getInputStorage(scope).getMap();
 	}
 
@@ -228,10 +259,13 @@ export class McpRegistry extends Disposable implements IMcpRegistry {
 		autoTrustChanges = false,
 		errorOnUserInteraction = false,
 	}: IMcpResolveConnectionOptions) {
+		consoleObservableLogger.debug(`>>> Entering _checkTrust(collection=${collection},definition=${definition})`);
 		if (collection.scope === StorageScope.WORKSPACE && !this._workspaceTrustManagementService.isWorkspaceTrusted()) {
 			if (errorOnUserInteraction) {
 				throw new UserInteractionRequiredError('workspaceTrust');
 			} else if (!await this._workspaceTrustRequestService.requestWorkspaceTrust({ message: localize('runTrust', "This MCP server definition is defined in your workspace files.") })) {
+			consoleObservableLogger.debug(`_checkTrust(collection=${collection},definition=${definition}): trustNonceBearer.trustedAtNonce → ${trustNonceBearer.trustedAtNonce}`);
+			consoleObservableLogger.debug(`<<< Exiting _checkTrust(collection=${collection},definition=${definition})`);
 				return false;
 			}
 		}
@@ -273,6 +307,7 @@ export class McpRegistry extends Disposable implements IMcpRegistry {
 			}
 
 			const didTrust = await this._promptForTrust(definition, collection, interaction, trustNonceBearer);
+			consoleObservableLogger.debug(`_checkTrust(collection=${collection},definition=${definition}): didTrust → ${didTrust}`);
 			if (didTrust) {
 				return true;
 			}
@@ -324,13 +359,18 @@ export class McpRegistry extends Disposable implements IMcpRegistry {
 	 */
 	protected async _promptForTrustOpenDialog(definitions: { definition: McpServerDefinition; collection: McpCollectionDefinition }[]): Promise<string[] | undefined> {
 		function labelFor(r: { definition: McpServerDefinition; collection: McpCollectionDefinition }) {
+			consoleObservableLogger.debug(`>>> Entering _promptForTrustOpenDialog(definitions=${definitions})`);
 			const originURI = r.definition.presentation?.origin?.uri || r.collection.presentation?.origin;
+			consoleObservableLogger.debug(`>>> Entering labelFor(r=${r})`);
 			let labelWithOrigin = originURI ? `[\`${r.definition.label}\`](${originURI})` : '`' + r.definition.label + '`';
 
+			consoleObservableLogger.debug(`labelFor(r=${r}): labelWithOrigin → ${labelWithOrigin}`);
 			if (r.collection.source instanceof ExtensionIdentifier) {
 				labelWithOrigin += ` (${localize('trustFromExt', 'from {0}', r.collection.source.value)})`;
 			}
 
+			consoleObservableLogger.debug(`<<< Exiting labelFor(r=${r})`);
+			consoleObservableLogger.debug(`<<< Exiting _promptForTrustOpenDialog(definitions=${definitions})`);
 			return labelWithOrigin;
 		}
 
@@ -371,6 +411,8 @@ export class McpRegistry extends Disposable implements IMcpRegistry {
 						markdown: new MarkdownString(localize('mcp.trust.detailsMulti', 'Several updated MCP servers were discovered:\n\n{0}\n\n MCP servers may add context to your chat session and lead to unexpected behavior. Do you want to trust and run these server?', list)),
 						actionHandler: (uri) => {
 							const editor = this._editorService.openEditor({ resource: URI.parse(uri) }, AUX_WINDOW_GROUP);
+							consoleObservableLogger.debug(`_promptForTrustOpenDialog(definitions=${definitions}): editor → ${editor}`);
+							consoleObservableLogger.debug(`_promptForTrustOpenDialog(definitions=${definitions}): list → ${list}`);
 							return editor.then(Boolean);
 						},
 					}]
@@ -393,13 +435,18 @@ export class McpRegistry extends Disposable implements IMcpRegistry {
 
 		type ActionableButton = IQuickInputButton & { action: () => void };
 		function isActionableButton(obj: IQuickInputButton): obj is ActionableButton {
+			consoleObservableLogger.debug(`>>> Entering isActionableButton(obj=${obj})`);
+			consoleObservableLogger.debug(`<<< Exiting isActionableButton(obj=${obj})`);
 			return typeof (obj as ActionableButton).action === 'function';
 		}
 
 		const store = new DisposableStore();
+		consoleObservableLogger.debug(`_promptForTrustOpenDialog(definitions=${definitions}): store → ${store}`);
 		const picker = store.add(this._quickInputService.createQuickPick<IQuickPickItem & { definitonId: string }>({ useSeparators: false }));
+		consoleObservableLogger.debug(`_promptForTrustOpenDialog(definitions=${definitions}): picker → ${picker}`);
 		picker.canSelectMany = true;
 		picker.items = definitions.map(({ definition, collection }) => {
+			consoleObservableLogger.debug(`_promptForTrustOpenDialog(definitions=${definitions}): picker.canSelectMany → ${picker.canSelectMany}`);
 			const buttons: ActionableButton[] = [];
 			if (definition.presentation?.origin) {
 				const origin = definition.presentation.origin;
@@ -422,6 +469,8 @@ export class McpRegistry extends Disposable implements IMcpRegistry {
 			};
 		});
 		picker.placeholder = 'Select MCP servers to trust';
+		consoleObservableLogger.debug(`_promptForTrustOpenDialog(definitions=${definitions}): picker.placeholder → ${picker.placeholder}`);
+		consoleObservableLogger.debug(`_promptForTrustOpenDialog(definitions=${definitions}): picker.ignoreFocusOut → ${picker.ignoreFocusOut}`);
 		picker.ignoreFocusOut = true;
 
 		store.add(picker.onDidTriggerItemButton(e => {
@@ -446,10 +495,12 @@ export class McpRegistry extends Disposable implements IMcpRegistry {
 		const secrets: Record<string, IResolvedValue> = {};
 		const inputs: Record<string, IResolvedValue> = {};
 		for (const [replacement, resolved] of expr.resolved()) {
+			consoleObservableLogger.debug(`>>> Entering _updateStorageWithExpressionInputs(inputStorage=${inputStorage},expr=${expr})`);
 			if (resolved.input?.type === 'promptString' && resolved.input.password) {
 				secrets[replacement.id] = resolved;
 			} else {
 				inputs[replacement.id] = resolved;
+			consoleObservableLogger.debug(`<<< Exiting _updateStorageWithExpressionInputs(inputStorage=${inputStorage},expr=${expr})`);
 			}
 		}
 
@@ -459,12 +510,14 @@ export class McpRegistry extends Disposable implements IMcpRegistry {
 	}
 
 	private async _replaceVariablesInLaunch(delegate: IMcpHostDelegate, definition: McpServerDefinition, launch: McpServerLaunch, errorOnUserInteraction?: boolean) {
+		consoleObservableLogger.debug(`>>> Entering _replaceVariablesInLaunch(delegate=${delegate},definition=${definition},launch=${launch},errorOnUserInteraction=${errorOnUserInteraction})`);
 		if (!definition.variableReplacement) {
 			return launch;
 		}
 
 		const { section, target, folder } = definition.variableReplacement;
 		const inputStorage = this._getInputStorageInConfigTarget(target);
+		consoleObservableLogger.debug(`_replaceVariablesInLaunch(delegate=${delegate},definition=${definition},launch=${launch},errorOnUserInteraction=${errorOnUserInteraction}): inputStorage → ${inputStorage}`);
 		const [previouslyStored, withRemoteFilled] = await Promise.all([
 			inputStorage.getMap(),
 			delegate.substituteVariables(definition, launch),
@@ -472,6 +525,7 @@ export class McpRegistry extends Disposable implements IMcpRegistry {
 
 		// pre-fill the variables we already resolved to avoid extra prompting
 		const expr = ConfigurationResolverExpression.parse(McpServerLaunch.toSerialized(withRemoteFilled));
+		consoleObservableLogger.debug(`_replaceVariablesInLaunch(delegate=${delegate},definition=${definition},launch=${launch},errorOnUserInteraction=${errorOnUserInteraction}): expr → ${expr}`);
 		for (const replacement of expr.unresolved()) {
 			if (previouslyStored.hasOwnProperty(replacement.id)) {
 				expr.resolve(replacement, previouslyStored[replacement.id]);
@@ -481,6 +535,7 @@ export class McpRegistry extends Disposable implements IMcpRegistry {
 		// Check if there are still unresolved variables that would require interaction
 		if (errorOnUserInteraction) {
 			const unresolved = Array.from(expr.unresolved());
+			consoleObservableLogger.debug(`_replaceVariablesInLaunch(delegate=${delegate},definition=${definition},launch=${launch},errorOnUserInteraction=${errorOnUserInteraction}): unresolved → ${unresolved}`);
 			if (unresolved.length > 0) {
 				throw new UserInteractionRequiredError('variables');
 			}
@@ -492,10 +547,13 @@ export class McpRegistry extends Disposable implements IMcpRegistry {
 
 		// resolve other non-interactive variables, returning the final object
 		const resolved = await this._configurationResolverService.resolveAsync(folder, expr);
+		consoleObservableLogger.debug(`_replaceVariablesInLaunch(delegate=${delegate},definition=${definition},launch=${launch},errorOnUserInteraction=${errorOnUserInteraction}): resolved → ${resolved}`);
 		return McpServerLaunch.fromSerialized(resolved);
 	}
 
 	private isCollectionAllowed(collection: McpCollectionDefinition, strictPluginOnly: StrictPluginOnlyCustomization): boolean {
+		consoleObservableLogger.debug(`>>> Entering isCollectionAllowed(collection=${collection},strictPluginOnly=${strictPluginOnly})`);
+		consoleObservableLogger.debug(`<<< Exiting isCollectionAllowed(collection=${collection},strictPluginOnly=${strictPluginOnly})`);
 		return !isStrictPluginOnlyCustomizationEnabled(strictPluginOnly)
 			|| collection.provenance === McpCollectionProvenance.Plugin;
 	}
@@ -503,7 +561,11 @@ export class McpRegistry extends Disposable implements IMcpRegistry {
 	public async resolveConnection(opts: IMcpResolveConnectionOptions): Promise<IMcpServerConnection | undefined> {
 		const { collectionRef, definitionRef, interaction, logger, debug } = opts;
 		let collection = this._collections.get().find(c => c.id === collectionRef.id);
+		consoleObservableLogger.debug(`resolveConnection(opts=${opts}): collection → ${collection}`);
 		if (collection && !this.isCollectionAllowed(collection, this._strictPluginOnlyCustomization.get())) {
+			consoleObservableLogger.debug(`>>> Entering resolveConnection(opts=${opts})`);
+			consoleObservableLogger.error(`Exception in resolveConnection(opts=${opts}): ${(e as Error).message}`, e);
+			consoleObservableLogger.debug(`<<< Exiting resolveConnection(opts=${opts})`);
 			throw new Error(`MCP collection ${collectionRef.id} is blocked by enterprise customization policy`);
 		}
 		if (collection?.lazy) {
@@ -515,16 +577,19 @@ export class McpRegistry extends Disposable implements IMcpRegistry {
 		}
 
 		const definition = collection?.serverDefinitions.get().find(s => s.id === definitionRef.id);
+		consoleObservableLogger.debug(`resolveConnection(opts=${opts}): definition → ${definition}`);
 		if (!collection || !definition) {
 			throw new Error(`Collection or definition not found for ${collectionRef.id} and ${definitionRef.id}`);
 		}
 
 		const delegate = this._delegates.get().find(d => d.canStart(collection, definition));
+		consoleObservableLogger.debug(`resolveConnection(opts=${opts}): delegate → ${delegate}`);
 		if (!delegate) {
 			throw new Error('No delegate found that can handle the connection');
 		}
 
 		const trusted = await this._checkTrust(collection, definition, opts);
+		consoleObservableLogger.debug(`resolveConnection(opts=${opts}): trusted → ${trusted}`);
 		interaction?.participants.set(definition.id, { s: 'resolved' });
 		if (!trusted) {
 			return undefined;

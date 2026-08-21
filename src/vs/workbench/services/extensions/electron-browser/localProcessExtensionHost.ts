@@ -18,6 +18,7 @@ import { IMessagePassingProtocol } from '../../../../base/parts/ipc/common/ipc.j
 import { BufferedEmitter } from '../../../../base/parts/ipc/common/ipc.net.js';
 import { acquirePort } from '../../../../base/parts/ipc/electron-browser/ipc.mp.js';
 import * as nls from '../../../../nls.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { IExtensionHostDebugService } from '../../../../platform/debug/common/extensionHostDebug.js';
 import { extensionHostGraceTimeMs, IExtensionHostProcessOptions, IExtensionHostStarter } from '../../../../platform/extensions/common/extensionHostStarter.js';
 import { ILabelService } from '../../../../platform/label/common/label.js';
@@ -73,22 +74,33 @@ export class ExtensionHostProcess {
 		id: string,
 		private readonly _extensionHostStarter: IExtensionHostStarter,
 	) {
+		consoleObservableLogger.debug(`>>> Entering constructor(id=${id},_extensionHostStarter=${_extensionHostStarter})`);
+		consoleObservableLogger.debug(`constructor(id=${id},_extensionHostStarter=${_extensionHostStarter}): this._id → ${this._id}`);
 		this._id = id;
 	}
 
 	public start(opts: IExtensionHostProcessOptions): Promise<{ pid: number | undefined }> {
+		consoleObservableLogger.debug(`>>> Entering start(opts=${opts})`);
+		consoleObservableLogger.debug(`<<< Exiting start(opts=${opts})`);
+		consoleObservableLogger.debug('<<< Exiting start()');
 		return this._extensionHostStarter.start(this._id, opts);
 	}
 
 	public enableInspectPort(): Promise<boolean> {
+		consoleObservableLogger.debug('>>> Entering enableInspectPort()');
+		consoleObservableLogger.debug('<<< Exiting enableInspectPort()');
 		return this._extensionHostStarter.enableInspectPort(this._id);
 	}
 
 	public waitForExit(maxWaitTimeMs: number): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering waitForExit(maxWaitTimeMs=${maxWaitTimeMs})`);
+		consoleObservableLogger.debug(`<<< Exiting waitForExit(maxWaitTimeMs=${maxWaitTimeMs})`);
 		return this._extensionHostStarter.waitForExit(this._id, maxWaitTimeMs);
 	}
 
 	public kill(): Promise<void> {
+		consoleObservableLogger.debug('>>> Entering kill()');
+		consoleObservableLogger.debug('<<< Exiting kill()');
 		return this._extensionHostStarter.kill(this._id);
 	}
 }
@@ -142,37 +154,52 @@ export class NativeLocalProcessExtensionHost extends Disposable implements IExte
 		@IWorkbenchAssignmentService private readonly _workbenchAssignmentService: IWorkbenchAssignmentService,
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(runningLocation=${runningLocation},startup=${startup},_initDataProvider=${_initDataProvider},_contextService=${_contextService},_notificationService=${_notificationService},_nativeHostService=${_nativeHostService},_lifecycleService=${_lifecycleService},_environmentService=${_environmentService},_userDataProfilesService=${_userDataProfilesService},_telemetryService=${_telemetryService},_logService=${_logService},_loggerService=${_loggerService},_labelService=${_labelService},_extensionHostDebugService=${_extensionHostDebugService},_hostService=${_hostService},_productService=${_productService},_shellEnvironmentService=${_shellEnvironmentService},_extensionHostStarter=${_extensionHostStarter},_defaultLogLevelsService=${_defaultLogLevelsService},_workbenchAssignmentService=${_workbenchAssignmentService})`);
 		const devOpts = parseExtensionDevOptions(this._environmentService);
+		consoleObservableLogger.debug(`constructor(runningLocation=${runningLocation},startup=${startup},_initDataProvider=${_initDataProvider},_contextService=${_contextService},_notificationService=${_notificationService},_nativeHostService=${_nativeHostService},_lifecycleService=${_lifecycleService},_environmentService=${_environmentService},_userDataProfilesService=${_userDataProfilesService},_telemetryService=${_telemetryService},_logService=${_logService},_loggerService=${_loggerService},_labelService=${_labelService},_extensionHostDebugService=${_extensionHostDebugService},_hostService=${_hostService},_productService=${_productService},_shellEnvironmentService=${_shellEnvironmentService},_extensionHostStarter=${_extensionHostStarter},_defaultLogLevelsService=${_defaultLogLevelsService},_workbenchAssignmentService=${_workbenchAssignmentService}): devOpts → ${devOpts}`);
 		this._isExtensionDevHost = devOpts.isExtensionDevHost;
 		this._isExtensionDevDebug = devOpts.isExtensionDevDebug;
 		this._isExtensionDevDebugBrk = devOpts.isExtensionDevDebugBrk;
+		consoleObservableLogger.debug(`constructor(runningLocation=${runningLocation},startup=${startup},_initDataProvider=${_initDataProvider},_contextService=${_contextService},_notificationService=${_notificationService},_nativeHostService=${_nativeHostService},_lifecycleService=${_lifecycleService},_environmentService=${_environmentService},_userDataProfilesService=${_userDataProfilesService},_telemetryService=${_telemetryService},_logService=${_logService},_loggerService=${_loggerService},_labelService=${_labelService},_extensionHostDebugService=${_extensionHostDebugService},_hostService=${_hostService},_productService=${_productService},_shellEnvironmentService=${_shellEnvironmentService},_extensionHostStarter=${_extensionHostStarter},_defaultLogLevelsService=${_defaultLogLevelsService},_workbenchAssignmentService=${_workbenchAssignmentService}): this._isExtensionDevHost → ${this._isExtensionDevHost}`);
 		this._isExtensionDevTestFromCli = devOpts.isExtensionDevTestFromCli;
 
+		consoleObservableLogger.debug(`constructor(runningLocation=${runningLocation},startup=${startup},_initDataProvider=${_initDataProvider},_contextService=${_contextService},_notificationService=${_notificationService},_nativeHostService=${_nativeHostService},_lifecycleService=${_lifecycleService},_environmentService=${_environmentService},_userDataProfilesService=${_userDataProfilesService},_telemetryService=${_telemetryService},_logService=${_logService},_loggerService=${_loggerService},_labelService=${_labelService},_extensionHostDebugService=${_extensionHostDebugService},_hostService=${_hostService},_productService=${_productService},_shellEnvironmentService=${_shellEnvironmentService},_extensionHostStarter=${_extensionHostStarter},_defaultLogLevelsService=${_defaultLogLevelsService},_workbenchAssignmentService=${_workbenchAssignmentService}): this._isExtensionDevDebug → ${this._isExtensionDevDebug}`);
 		this._terminating = false;
 		this._mainProcessHandlesExtHostShutdown = false;
+		consoleObservableLogger.debug(`constructor(runningLocation=${runningLocation},startup=${startup},_initDataProvider=${_initDataProvider},_contextService=${_contextService},_notificationService=${_notificationService},_nativeHostService=${_nativeHostService},_lifecycleService=${_lifecycleService},_environmentService=${_environmentService},_userDataProfilesService=${_userDataProfilesService},_telemetryService=${_telemetryService},_logService=${_logService},_loggerService=${_loggerService},_labelService=${_labelService},_extensionHostDebugService=${_extensionHostDebugService},_hostService=${_hostService},_productService=${_productService},_shellEnvironmentService=${_shellEnvironmentService},_extensionHostStarter=${_extensionHostStarter},_defaultLogLevelsService=${_defaultLogLevelsService},_workbenchAssignmentService=${_workbenchAssignmentService}): this._isExtensionDevDebugBrk → ${this._isExtensionDevDebugBrk}`);
 
 		this._inspectListener = null;
+		consoleObservableLogger.debug(`constructor(runningLocation=${runningLocation},startup=${startup},_initDataProvider=${_initDataProvider},_contextService=${_contextService},_notificationService=${_notificationService},_nativeHostService=${_nativeHostService},_lifecycleService=${_lifecycleService},_environmentService=${_environmentService},_userDataProfilesService=${_userDataProfilesService},_telemetryService=${_telemetryService},_logService=${_logService},_loggerService=${_loggerService},_labelService=${_labelService},_extensionHostDebugService=${_extensionHostDebugService},_hostService=${_hostService},_productService=${_productService},_shellEnvironmentService=${_shellEnvironmentService},_extensionHostStarter=${_extensionHostStarter},_defaultLogLevelsService=${_defaultLogLevelsService},_workbenchAssignmentService=${_workbenchAssignmentService}): this._isExtensionDevTestFromCli → ${this._isExtensionDevTestFromCli}`);
 		this._extensionHostProcess = null;
 		this._messageProtocol = null;
+		consoleObservableLogger.debug(`constructor(runningLocation=${runningLocation},startup=${startup},_initDataProvider=${_initDataProvider},_contextService=${_contextService},_notificationService=${_notificationService},_nativeHostService=${_nativeHostService},_lifecycleService=${_lifecycleService},_environmentService=${_environmentService},_userDataProfilesService=${_userDataProfilesService},_telemetryService=${_telemetryService},_logService=${_logService},_loggerService=${_loggerService},_labelService=${_labelService},_extensionHostDebugService=${_extensionHostDebugService},_hostService=${_hostService},_productService=${_productService},_shellEnvironmentService=${_shellEnvironmentService},_extensionHostStarter=${_extensionHostStarter},_defaultLogLevelsService=${_defaultLogLevelsService},_workbenchAssignmentService=${_workbenchAssignmentService}): this._terminating → ${this._terminating}`);
 
 		this._register(this._lifecycleService.onWillShutdown(e => this._onWillShutdown(e)));
+		consoleObservableLogger.debug(`constructor(runningLocation=${runningLocation},startup=${startup},_initDataProvider=${_initDataProvider},_contextService=${_contextService},_notificationService=${_notificationService},_nativeHostService=${_nativeHostService},_lifecycleService=${_lifecycleService},_environmentService=${_environmentService},_userDataProfilesService=${_userDataProfilesService},_telemetryService=${_telemetryService},_logService=${_logService},_loggerService=${_loggerService},_labelService=${_labelService},_extensionHostDebugService=${_extensionHostDebugService},_hostService=${_hostService},_productService=${_productService},_shellEnvironmentService=${_shellEnvironmentService},_extensionHostStarter=${_extensionHostStarter},_defaultLogLevelsService=${_defaultLogLevelsService},_workbenchAssignmentService=${_workbenchAssignmentService}): this._mainProcessHandlesExtHostShutdown → ${this._mainProcessHandlesExtHostShutdown}`);
 		this._register(this._extensionHostDebugService.onClose(event => {
 			if (this._isExtensionDevHost && this._environmentService.debugExtensionHost.debugId === event.sessionId) {
+				consoleObservableLogger.debug(`constructor(runningLocation=${runningLocation},startup=${startup},_initDataProvider=${_initDataProvider},_contextService=${_contextService},_notificationService=${_notificationService},_nativeHostService=${_nativeHostService},_lifecycleService=${_lifecycleService},_environmentService=${_environmentService},_userDataProfilesService=${_userDataProfilesService},_telemetryService=${_telemetryService},_logService=${_logService},_loggerService=${_loggerService},_labelService=${_labelService},_extensionHostDebugService=${_extensionHostDebugService},_hostService=${_hostService},_productService=${_productService},_shellEnvironmentService=${_shellEnvironmentService},_extensionHostStarter=${_extensionHostStarter},_defaultLogLevelsService=${_defaultLogLevelsService},_workbenchAssignmentService=${_workbenchAssignmentService}): this._inspectListener → ${this._inspectListener}`);
 				this._nativeHostService.closeWindow();
 			}
 		}));
 		this._register(this._extensionHostDebugService.onReload(event => {
+			consoleObservableLogger.debug(`constructor(runningLocation=${runningLocation},startup=${startup},_initDataProvider=${_initDataProvider},_contextService=${_contextService},_notificationService=${_notificationService},_nativeHostService=${_nativeHostService},_lifecycleService=${_lifecycleService},_environmentService=${_environmentService},_userDataProfilesService=${_userDataProfilesService},_telemetryService=${_telemetryService},_logService=${_logService},_loggerService=${_loggerService},_labelService=${_labelService},_extensionHostDebugService=${_extensionHostDebugService},_hostService=${_hostService},_productService=${_productService},_shellEnvironmentService=${_shellEnvironmentService},_extensionHostStarter=${_extensionHostStarter},_defaultLogLevelsService=${_defaultLogLevelsService},_workbenchAssignmentService=${_workbenchAssignmentService}): this._extensionHostProcess → ${this._extensionHostProcess}`);
+			consoleObservableLogger.debug(`constructor(runningLocation=${runningLocation},startup=${startup},_initDataProvider=${_initDataProvider},_contextService=${_contextService},_notificationService=${_notificationService},_nativeHostService=${_nativeHostService},_lifecycleService=${_lifecycleService},_environmentService=${_environmentService},_userDataProfilesService=${_userDataProfilesService},_telemetryService=${_telemetryService},_logService=${_logService},_loggerService=${_loggerService},_labelService=${_labelService},_extensionHostDebugService=${_extensionHostDebugService},_hostService=${_hostService},_productService=${_productService},_shellEnvironmentService=${_shellEnvironmentService},_extensionHostStarter=${_extensionHostStarter},_defaultLogLevelsService=${_defaultLogLevelsService},_workbenchAssignmentService=${_workbenchAssignmentService}): this._messageProtocol → ${this._messageProtocol}`);
 			if (this._isExtensionDevHost && this._environmentService.debugExtensionHost.debugId === event.sessionId) {
 				this._hostService.reload();
+				consoleObservableLogger.debug(`<<< Exiting constructor(runningLocation=${runningLocation},startup=${startup},_initDataProvider=${_initDataProvider},_contextService=${_contextService},_notificationService=${_notificationService},_nativeHostService=${_nativeHostService},_lifecycleService=${_lifecycleService},_environmentService=${_environmentService},_userDataProfilesService=${_userDataProfilesService},_telemetryService=${_telemetryService},_logService=${_logService},_loggerService=${_loggerService},_labelService=${_labelService},_extensionHostDebugService=${_extensionHostDebugService},_hostService=${_hostService},_productService=${_productService},_shellEnvironmentService=${_shellEnvironmentService},_extensionHostStarter=${_extensionHostStarter},_defaultLogLevelsService=${_defaultLogLevelsService},_workbenchAssignmentService=${_workbenchAssignmentService})`);
 			}
 		}));
 	}
 
 	public override dispose(): void {
 		if (!this._terminating) {
+			consoleObservableLogger.debug('>>> Entering dispose()');
 			this._terminating = true;
 		}
 		super.dispose();
+		consoleObservableLogger.debug(`dispose(): this._terminating → ${this._terminating}`);
+		consoleObservableLogger.debug(`dispose(): this._messageProtocol → ${this._messageProtocol}`);
 		this._messageProtocol = null;
 	}
 
@@ -182,6 +209,8 @@ export class NativeLocalProcessExtensionHost extends Disposable implements IExte
 		// Send the Terminate message so the extension host can run
 		// deactivation handlers and exit gracefully.
 		if (this._messageProtocol) {
+			consoleObservableLogger.debug('>>> Entering disconnect()');
+			consoleObservableLogger.debug(`disconnect(): this._terminating → ${this._terminating}`);
 			try {
 				const protocol = await Promise.race([
 					this._messageProtocol.then(protocol => protocol, () => undefined),
@@ -189,6 +218,7 @@ export class NativeLocalProcessExtensionHost extends Disposable implements IExte
 				]);
 				protocol?.send(createMessageOfType(MessageType.Terminate));
 			} catch {
+				consoleObservableLogger.error('Exception in disconnect()');
 				// ignore - extension host may have already exited
 			}
 		}
@@ -205,6 +235,7 @@ export class NativeLocalProcessExtensionHost extends Disposable implements IExte
 		}
 
 		this._messageProtocol = null;
+		consoleObservableLogger.debug(`disconnect(): this._messageProtocol → ${this._messageProtocol}`);
 	}
 
 	public start(): Promise<IMessagePassingProtocol> {
@@ -235,6 +266,8 @@ export class NativeLocalProcessExtensionHost extends Disposable implements IExte
 		});
 
 		if (this._environmentService.debugExtensionHost.env) {
+			consoleObservableLogger.debug('>>> Entering _start()');
+			consoleObservableLogger.debug('<<< Exiting _start()');
 			objects.mixin(env, this._environmentService.debugExtensionHost.env);
 		}
 
@@ -261,12 +294,14 @@ export class NativeLocalProcessExtensionHost extends Disposable implements IExte
 		};
 
 		const inspectHost = '127.0.0.1';
+		consoleObservableLogger.debug(`_start(): inspectHost → ${inspectHost}`);
 		if (portNumber !== 0) {
 			opts.execArgv = [
 				'--nolazy',
 				(this._isExtensionDevDebugBrk ? '--inspect-brk=' : '--inspect=') + `${inspectHost}:${portNumber}`
 			];
 		} else {
+			consoleObservableLogger.debug(`_start(): opts.execArgv → ${opts.execArgv}`);
 			opts.execArgv = ['--inspect-port=0'];
 		}
 
@@ -288,12 +323,14 @@ export class NativeLocalProcessExtensionHost extends Disposable implements IExte
 		// Catch all output coming from the extension host process
 		type Output = { data: string; format: string[] };
 		const onStdout = this._register(this._handleProcessOutputStream(this._extensionHostProcess.onStdout));
+		consoleObservableLogger.debug(`_start(): onStdout → ${onStdout}`);
 		const onStderr = this._register(this._handleProcessOutputStream(this._extensionHostProcess.onStderr));
 		const onOutput = Event.any(
 			Event.map(onStdout.event, o => ({ data: `%c${o}`, format: [''] })),
 			Event.map(onStderr.event, o => ({ data: `%c${o}`, format: ['color: red'] }))
 		);
 
+		consoleObservableLogger.debug(`_start(): onStderr → ${onStderr}`);
 		// Persist the raw extension host process output (stdout/stderr) to the
 		// renderer log. The output is otherwise only forwarded (debounced) to the
 		// renderer DevTools console. A native crash of the extension host process
@@ -316,9 +353,11 @@ export class NativeLocalProcessExtensionHost extends Disposable implements IExte
 				: { data: o.data, format: o.format };
 		}, 100);
 
+		consoleObservableLogger.debug(`_start(): onDebouncedOutput → ${onDebouncedOutput}`);
 		// Print out extension host output
 		this._register(onDebouncedOutput(output => {
 			const inspectorUrlMatch = output.data && output.data.match(/ws:\/\/([^\s]+):(\d+)\/([^\s]+)/);
+			consoleObservableLogger.debug(`_start(): inspectorUrlMatch → ${inspectorUrlMatch}`);
 			if (inspectorUrlMatch) {
 				const [, host, port, auth] = inspectorUrlMatch;
 				const devtoolsUrl = `devtools://devtools/bundled/js_app.html?v8only=true&ws=${host}:${port}/${auth}`;
@@ -349,6 +388,7 @@ export class NativeLocalProcessExtensionHost extends Disposable implements IExte
 			}
 			this._inspectListener = { port: portNumber, host: inspectHost };
 			this._onDidSetInspectPort.fire();
+			consoleObservableLogger.debug(`_start(): this._inspectListener → ${this._inspectListener}`);
 		}
 
 		// Help in case we fail to start it
@@ -376,6 +416,7 @@ export class NativeLocalProcessExtensionHost extends Disposable implements IExte
 
 		// Initialize extension host process with hand shakes
 		const protocol = await this._establishProtocol(this._extensionHostProcess, opts);
+		consoleObservableLogger.debug(`_start(): protocol → ${protocol}`);
 		await this._performHandshake(protocol);
 		clearTimeout(startupTimeoutHandle);
 		return protocol;
@@ -387,11 +428,15 @@ export class NativeLocalProcessExtensionHost extends Disposable implements IExte
 	private async _tryFindDebugPort(): Promise<number> {
 
 		if (typeof this._environmentService.debugExtensionHost.port !== 'number') {
+			consoleObservableLogger.debug('>>> Entering _tryFindDebugPort()');
+			consoleObservableLogger.debug('<<< Exiting _tryFindDebugPort()');
 			return 0;
 		}
 
 		const expected = this._environmentService.debugExtensionHost.port;
+		consoleObservableLogger.debug(`_tryFindDebugPort(): expected → ${expected}`);
 		const port = await this._nativeHostService.findFreePort(expected, 10 /* try 10 ports */, 5000 /* try up to 5 seconds */, 2048 /* skip 2048 ports between attempts */);
+		consoleObservableLogger.debug(`_tryFindDebugPort(): port → ${port}`);
 
 		if (!this._isExtensionDevTestFromCli) {
 			if (!port) {
@@ -417,13 +462,17 @@ export class NativeLocalProcessExtensionHost extends Disposable implements IExte
 
 		// Get ready to acquire the message port from the shared process worker
 		const portPromise = acquirePort(undefined /* we trigger the request via service call! */, opts.responseChannel, opts.responseNonce);
+		consoleObservableLogger.debug(`_establishProtocol(extensionHostProcess=${extensionHostProcess},opts=${opts}): portPromise → ${portPromise}`);
 
 		return new Promise<IMessagePassingProtocol>((resolve, reject) => {
+		consoleObservableLogger.debug(`>>> Entering _establishProtocol(extensionHostProcess=${extensionHostProcess},opts=${opts})`);
 
+			consoleObservableLogger.debug(`<<< Exiting _establishProtocol(extensionHostProcess=${extensionHostProcess},opts=${opts})`);
 			const handle = setTimeout(() => {
 				reject('The local extension host took longer than 60s to connect.');
 			}, 60 * 1000);
 
+			consoleObservableLogger.debug(`_establishProtocol(extensionHostProcess=${extensionHostProcess},opts=${opts}): handle → ${handle}`);
 			portPromise.then((port) => {
 				this._register(toDisposable(() => {
 					// Close the message port when the extension host is disposed
@@ -448,11 +497,13 @@ export class NativeLocalProcessExtensionHost extends Disposable implements IExte
 
 			// Now that the message port listener is installed, start the ext host process
 			const sw = StopWatch.create(false);
+			consoleObservableLogger.debug(`_establishProtocol(extensionHostProcess=${extensionHostProcess},opts=${opts}): sw → ${sw}`);
 			extensionHostProcess.start(opts).then(({ pid }) => {
 				if (pid) {
 					this.pid = pid;
 				}
 				this._logService.info(`Started local extension host with pid ${pid}.`);
+				consoleObservableLogger.debug(`_establishProtocol(extensionHostProcess=${extensionHostProcess},opts=${opts}): this.pid → ${this.pid}`);
 				const duration = sw.elapsed();
 				if (platform.isCI) {
 					this._logService.info(`IExtensionHostStarter.start() took ${duration} ms.`);
@@ -468,15 +519,20 @@ export class NativeLocalProcessExtensionHost extends Disposable implements IExte
 		// 1) wait for the incoming `ready` event and send the initialization data.
 		// 2) wait for the incoming `initialized` event.
 		return new Promise<void>((resolve, reject) => {
+		consoleObservableLogger.debug(`>>> Entering _performHandshake(protocol=${protocol})`);
 
 			let timeoutHandle: Timeout;
 			const installTimeoutCheck = () => {
+				consoleObservableLogger.debug('>>> Entering installTimeoutCheck()');
 				timeoutHandle = setTimeout(() => {
 					reject('The local extension host took longer than 60s to send its ready message.');
 				}, 60 * 1000);
+				consoleObservableLogger.debug('<<< Exiting installTimeoutCheck()');
 			};
 			const uninstallTimeoutCheck = () => {
+				consoleObservableLogger.debug('>>> Entering uninstallTimeoutCheck()');
 				clearTimeout(timeoutHandle);
+				consoleObservableLogger.debug('<<< Exiting uninstallTimeoutCheck()');
 			};
 
 			// Wait 60s for the ready message
@@ -496,6 +552,8 @@ export class NativeLocalProcessExtensionHost extends Disposable implements IExte
 
 						protocol.send(VSBuffer.fromString(JSON.stringify(data)));
 					});
+					consoleObservableLogger.debug('>>> Entering _createExtHostInitData()');
+					consoleObservableLogger.debug(`_createExtHostInitData(): this.extensions → ${this.extensions}`);
 					return;
 				}
 
@@ -516,6 +574,7 @@ export class NativeLocalProcessExtensionHost extends Disposable implements IExte
 			});
 
 		});
+		consoleObservableLogger.debug(`<<< Exiting _performHandshake(protocol=${protocol})`);
 	}
 
 	private async _createExtHostInitData(): Promise<IExtensionHostInitData> {
@@ -584,7 +643,9 @@ export class NativeLocalProcessExtensionHost extends Disposable implements IExte
 
 	private _onExtHostProcessExit(code: number, signal: string): void {
 		if (this._terminating) {
+			consoleObservableLogger.debug(`>>> Entering _onExtHostProcessExit(code=${code},signal=${signal})`);
 			// Expected termination path (we asked the process to terminate)
+			consoleObservableLogger.debug(`<<< Exiting _onExtHostProcessExit(code=${code},signal=${signal})`);
 			return;
 		}
 
@@ -592,14 +653,19 @@ export class NativeLocalProcessExtensionHost extends Disposable implements IExte
 	}
 
 	private _handleProcessOutputStream(stream: Event<string>) {
+		consoleObservableLogger.debug(`>>> Entering _handleProcessOutputStream(stream=${stream})`);
 		let last = '';
 		let isOmitting = false;
+		consoleObservableLogger.debug(`_handleProcessOutputStream(stream=${stream}): last → ${last}`);
+		consoleObservableLogger.debug(`_handleProcessOutputStream(stream=${stream}): isOmitting → ${isOmitting}`);
 		const event = new Emitter<string>();
 		stream((chunk) => {
+			consoleObservableLogger.debug(`_handleProcessOutputStream(stream=${stream}): event → ${event}`);
 			// not a fancy approach, but this is the same approach used by the split2
 			// module which is well-optimized (https://github.com/mcollina/split2)
 			last += chunk;
 			const lines = last.split(/\r?\n/g);
+			consoleObservableLogger.debug(`_handleProcessOutputStream(stream=${stream}): lines → ${lines}`);
 			last = lines.pop()!;
 
 			// protected against an extension spamming and leaking memory if no new line is written.
@@ -621,6 +687,7 @@ export class NativeLocalProcessExtensionHost extends Disposable implements IExte
 			}
 		}, undefined, this._store);
 
+		consoleObservableLogger.debug(`<<< Exiting _handleProcessOutputStream(stream=${stream})`);
 		return event;
 	}
 
@@ -643,6 +710,8 @@ export class NativeLocalProcessExtensionHost extends Disposable implements IExte
 	}
 
 	public getInspectPort(): IExtensionInspectInfo | undefined {
+		consoleObservableLogger.debug('>>> Entering getInspectPort()');
+		consoleObservableLogger.debug('<<< Exiting getInspectPort()');
 		return this._inspectListener ?? undefined;
 	}
 
@@ -652,8 +721,11 @@ export class NativeLocalProcessExtensionHost extends Disposable implements IExte
 		// If the extension development host was started without debugger attached we need
 		// to communicate this back to the main side to terminate the debug session
 		if (this._isExtensionDevHost && !this._isExtensionDevTestFromCli && !this._isExtensionDevDebug && this._environmentService.debugExtensionHost.debugId) {
+			consoleObservableLogger.debug(`>>> Entering _onWillShutdown(event=${event})`);
+			consoleObservableLogger.debug(`_onWillShutdown(event=${event}): this._mainProcessHandlesExtHostShutdown → ${this._mainProcessHandlesExtHostShutdown}`);
 			this._extensionHostDebugService.terminateSession(this._environmentService.debugExtensionHost.debugId);
 			event.join(timeout(100 /* wait a bit for IPC to get delivered */), { id: 'join.extensionDevelopment', label: nls.localize('join.extensionDevelopment', "Terminating extension debug session") });
+			consoleObservableLogger.debug(`<<< Exiting _onWillShutdown(event=${event})`);
 		}
 	}
 }

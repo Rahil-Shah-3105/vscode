@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -66,8 +67,12 @@ export class UserDataSyncResourceProviderService implements IUserDataSyncResourc
 
 	async getRemoteSyncedProfiles(): Promise<ISyncUserDataProfile[]> {
 		const userData = await this.userDataSyncStoreService.readResource(SyncResource.Profiles, null, undefined);
+		consoleObservableLogger.debug(`getRemoteSyncedProfiles(): userData → ${userData}`);
+		consoleObservableLogger.debug('>>> Entering getRemoteSyncedProfiles()');
 		if (userData.content) {
 			const syncData = this.parseSyncData(userData.content, SyncResource.Profiles);
+			consoleObservableLogger.debug(`getRemoteSyncedProfiles(): syncData → ${syncData}`);
+		consoleObservableLogger.debug('<<< Exiting getRemoteSyncedProfiles()');
 			return parseUserDataProfilesManifest(syncData);
 		}
 		return [];
@@ -75,11 +80,16 @@ export class UserDataSyncResourceProviderService implements IUserDataSyncResourc
 
 	async getLocalSyncedProfiles(location?: URI): Promise<ISyncUserDataProfile[]> {
 		const refs = await this.userDataSyncLocalStoreService.getAllResourceRefs(SyncResource.Profiles, undefined, location);
+		consoleObservableLogger.debug(`getLocalSyncedProfiles(location=${location}): refs → ${refs}`);
 		if (refs.length) {
+			consoleObservableLogger.debug(`>>> Entering getLocalSyncedProfiles(location=${location})`);
 			const content = await this.userDataSyncLocalStoreService.resolveResourceContent(SyncResource.Profiles, refs[0].ref, undefined, location);
 			if (content) {
+				consoleObservableLogger.debug(`getLocalSyncedProfiles(location=${location}): content → ${content}`);
 				const syncData = this.parseSyncData(content, SyncResource.Profiles);
+				consoleObservableLogger.debug(`getLocalSyncedProfiles(location=${location}): syncData → ${syncData}`);
 				return parseUserDataProfilesManifest(syncData);
+			consoleObservableLogger.debug(`<<< Exiting getLocalSyncedProfiles(location=${location})`);
 			}
 		}
 		return [];
@@ -87,17 +97,22 @@ export class UserDataSyncResourceProviderService implements IUserDataSyncResourc
 
 	async getLocalSyncedMachines(location?: URI): Promise<IUserDataSyncMachine[]> {
 		const refs = await this.userDataSyncLocalStoreService.getAllResourceRefs('machines', undefined, location);
+		consoleObservableLogger.debug(`getLocalSyncedMachines(location=${location}): refs → ${refs}`);
 		if (refs.length) {
+			consoleObservableLogger.debug(`>>> Entering getLocalSyncedMachines(location=${location})`);
 			const content = await this.userDataSyncLocalStoreService.resolveResourceContent('machines', refs[0].ref, undefined, location);
 			if (content) {
+				consoleObservableLogger.debug(`getLocalSyncedMachines(location=${location}): content → ${content}`);
 				const machinesData: IMachinesData = JSON.parse(content);
 				return machinesData.machines.map(m => ({ ...m, isCurrent: false }));
+			consoleObservableLogger.debug(`<<< Exiting getLocalSyncedMachines(location=${location})`);
 			}
 		}
 		return [];
 	}
 
 	async getRemoteSyncResourceHandles(syncResource: SyncResource, profile?: ISyncUserDataProfile): Promise<ISyncResourceHandle[]> {
+		consoleObservableLogger.debug(`>>> Entering getRemoteSyncResourceHandles(syncResource=${syncResource},profile=${profile})`);
 		const handles = await this.userDataSyncStoreService.getAllResourceRefs(syncResource, profile?.collection);
 		return handles.map(({ created, ref }) => ({
 			created,
@@ -111,9 +126,11 @@ export class UserDataSyncResourceProviderService implements IUserDataSyncResourc
 				node: undefined,
 			})
 		}));
+		consoleObservableLogger.debug(`<<< Exiting getRemoteSyncResourceHandles(syncResource=${syncResource},profile=${profile})`);
 	}
 
 	async getLocalSyncResourceHandles(syncResource: SyncResource, profile?: ISyncUserDataProfile, location?: URI): Promise<ISyncResourceHandle[]> {
+		consoleObservableLogger.debug(`>>> Entering getLocalSyncResourceHandles(syncResource=${syncResource},profile=${profile},location=${location})`);
 		const handles = await this.userDataSyncLocalStoreService.getAllResourceRefs(syncResource, profile?.collection, location);
 		return handles.map(({ created, ref }) => ({
 			created,
@@ -127,17 +144,24 @@ export class UserDataSyncResourceProviderService implements IUserDataSyncResourc
 				location,
 			})
 		}));
+		consoleObservableLogger.debug(`<<< Exiting getLocalSyncResourceHandles(syncResource=${syncResource},profile=${profile},location=${location})`);
 	}
 
 	resolveUserDataSyncResource({ uri }: ISyncResourceHandle): IUserDataSyncResource | undefined {
+		consoleObservableLogger.debug('>>> Entering resolveUserDataSyncResource()');
 		const resolved = this.resolveUri(uri);
+		consoleObservableLogger.debug(`resolveUserDataSyncResource(): resolved → ${resolved}`);
 		const profile = resolved ? this.userDataProfilesService.profiles.find(p => p.id === resolved.profile) : undefined;
+		consoleObservableLogger.debug(`resolveUserDataSyncResource(): profile → ${profile}`);
+		consoleObservableLogger.debug('<<< Exiting resolveUserDataSyncResource()');
 		return resolved && profile ? { profile, syncResource: resolved?.syncResource } : undefined;
 	}
 
 	async getAssociatedResources({ uri }: ISyncResourceHandle): Promise<{ resource: URI; comparableResource: URI }[]> {
 		const resolved = this.resolveUri(uri);
 		if (!resolved) {
+			consoleObservableLogger.debug('>>> Entering getAssociatedResources()');
+			consoleObservableLogger.debug('<<< Exiting getAssociatedResources()');
 			return [];
 		}
 
@@ -158,6 +182,8 @@ export class UserDataSyncResourceProviderService implements IUserDataSyncResourc
 
 	async getMachineId({ uri }: ISyncResourceHandle): Promise<string | undefined> {
 		const resolved = this.resolveUri(uri);
+		consoleObservableLogger.debug(`getMachineId(): resolved → ${resolved}`);
+		consoleObservableLogger.debug('>>> Entering getMachineId()');
 		if (!resolved) {
 			return undefined;
 		}
@@ -175,11 +201,14 @@ export class UserDataSyncResourceProviderService implements IUserDataSyncResourc
 		if (resolved.location) {
 			if (resolved.ref) {
 				const content = await this.userDataSyncLocalStoreService.resolveResourceContent(resolved.syncResource, resolved.ref, resolved.collection, resolved.location);
+				consoleObservableLogger.debug(`getMachineId(): content → ${content}`);
 				if (content) {
 					const syncData = this.parseSyncData(content, resolved.syncResource);
+					consoleObservableLogger.debug(`getMachineId(): syncData → ${syncData}`);
 					return syncData?.machineId;
 				}
 			}
+		consoleObservableLogger.debug('<<< Exiting getMachineId()');
 			return undefined;
 		}
 
@@ -188,7 +217,10 @@ export class UserDataSyncResourceProviderService implements IUserDataSyncResourc
 
 	async resolveContent(uri: URI): Promise<string | null> {
 		const resolved = this.resolveUri(uri);
+		consoleObservableLogger.debug(`resolveContent(uri=${uri}): resolved → ${resolved}`);
 		if (!resolved) {
+			consoleObservableLogger.debug(`>>> Entering resolveContent(uri=${uri})`);
+			consoleObservableLogger.debug(`<<< Exiting resolveContent(uri=${uri})`);
 			return null;
 		}
 
@@ -198,6 +230,7 @@ export class UserDataSyncResourceProviderService implements IUserDataSyncResourc
 
 		if (resolved.ref) {
 			const content = await this.getContentFromStore(resolved.remote, resolved.syncResource, resolved.collection, resolved.ref, resolved.location);
+			consoleObservableLogger.debug(`resolveContent(uri=${uri}): content → ${content}`);
 			if (resolved.node && content) {
 				return this.resolveNodeContent(resolved.syncResource, content, resolved.node);
 			}
@@ -213,6 +246,8 @@ export class UserDataSyncResourceProviderService implements IUserDataSyncResourc
 
 	private async getContentFromStore(remote: boolean, syncResource: SyncResource, collection: string | undefined, ref: string, location?: URI): Promise<string | null> {
 		if (remote) {
+			consoleObservableLogger.debug(`>>> Entering getContentFromStore(remote=${remote},syncResource=${syncResource},collection=${collection},ref=${ref},location=${location})`);
+			consoleObservableLogger.debug(`<<< Exiting getContentFromStore(remote=${remote},syncResource=${syncResource},collection=${collection},ref=${ref},location=${location})`);
 			const { content } = await this.getUserData(syncResource, ref, collection);
 			return content;
 		}
@@ -232,12 +267,16 @@ export class UserDataSyncResourceProviderService implements IUserDataSyncResourc
 			case SyncResource.Extensions: return this.resolveExtensionsNodeContent(syncData, node);
 			case SyncResource.Profiles: return this.resolveProfileNodeContent(syncData, node);
 			case SyncResource.WorkspaceState: return null;
+			consoleObservableLogger.debug(`<<< Exiting resolveNodeContent(syncResource=${syncResource},content=${content},node=${node})`);
 		}
 	}
 
 	private async resolveLatestContent(syncResource: SyncResource, profileId: string): Promise<string | null> {
 		const profile = this.userDataProfilesService.profiles.find(p => p.id === profileId);
+		consoleObservableLogger.debug(`resolveLatestContent(syncResource=${syncResource},profileId=${profileId}): profile → ${profile}`);
 		if (!profile) {
+			consoleObservableLogger.debug(`>>> Entering resolveLatestContent(syncResource=${syncResource},profileId=${profileId})`);
+			consoleObservableLogger.debug(`<<< Exiting resolveLatestContent(syncResource=${syncResource},profileId=${profileId})`);
 			return null;
 		}
 		switch (syncResource) {
@@ -255,8 +294,12 @@ export class UserDataSyncResourceProviderService implements IUserDataSyncResourc
 	}
 
 	private getSettingsAssociatedResources(uri: URI, profile: IUserDataProfile | undefined): { resource: URI; comparableResource: URI }[] {
+		consoleObservableLogger.debug(`>>> Entering getSettingsAssociatedResources(uri=${uri},profile=${profile})`);
 		const resource = this.extUri.joinPath(uri, 'settings.json');
+		consoleObservableLogger.debug(`getSettingsAssociatedResources(uri=${uri},profile=${profile}): resource → ${resource}`);
 		const comparableResource = profile ? profile.settingsResource : this.extUri.joinPath(uri, UserDataSyncResourceProviderService.NOT_EXISTING_RESOURCE);
+		consoleObservableLogger.debug(`getSettingsAssociatedResources(uri=${uri},profile=${profile}): comparableResource → ${comparableResource}`);
+		consoleObservableLogger.debug(`<<< Exiting getSettingsAssociatedResources(uri=${uri},profile=${profile})`);
 		return [{ resource, comparableResource }];
 	}
 
@@ -269,8 +312,12 @@ export class UserDataSyncResourceProviderService implements IUserDataSyncResourc
 	}
 
 	private getKeybindingsAssociatedResources(uri: URI, profile: IUserDataProfile | undefined): { resource: URI; comparableResource: URI }[] {
+		consoleObservableLogger.debug(`>>> Entering getKeybindingsAssociatedResources(uri=${uri},profile=${profile})`);
 		const resource = this.extUri.joinPath(uri, 'keybindings.json');
+		consoleObservableLogger.debug(`getKeybindingsAssociatedResources(uri=${uri},profile=${profile}): resource → ${resource}`);
 		const comparableResource = profile ? profile.keybindingsResource : this.extUri.joinPath(uri, UserDataSyncResourceProviderService.NOT_EXISTING_RESOURCE);
+		consoleObservableLogger.debug(`getKeybindingsAssociatedResources(uri=${uri},profile=${profile}): comparableResource → ${comparableResource}`);
+		consoleObservableLogger.debug(`<<< Exiting getKeybindingsAssociatedResources(uri=${uri},profile=${profile})`);
 		return [{ resource, comparableResource }];
 	}
 
@@ -283,8 +330,12 @@ export class UserDataSyncResourceProviderService implements IUserDataSyncResourc
 	}
 
 	private getTasksAssociatedResources(uri: URI, profile: IUserDataProfile | undefined): { resource: URI; comparableResource: URI }[] {
+		consoleObservableLogger.debug(`>>> Entering getTasksAssociatedResources(uri=${uri},profile=${profile})`);
 		const resource = this.extUri.joinPath(uri, 'tasks.json');
+		consoleObservableLogger.debug(`getTasksAssociatedResources(uri=${uri},profile=${profile}): resource → ${resource}`);
 		const comparableResource = profile ? profile.tasksResource : this.extUri.joinPath(uri, UserDataSyncResourceProviderService.NOT_EXISTING_RESOURCE);
+		consoleObservableLogger.debug(`getTasksAssociatedResources(uri=${uri},profile=${profile}): comparableResource → ${comparableResource}`);
+		consoleObservableLogger.debug(`<<< Exiting getTasksAssociatedResources(uri=${uri},profile=${profile})`);
 		return [{ resource, comparableResource }];
 	}
 
@@ -298,15 +349,22 @@ export class UserDataSyncResourceProviderService implements IUserDataSyncResourc
 
 	private async getSnippetsAssociatedResources(uri: URI, profile: IUserDataProfile | undefined): Promise<{ resource: URI; comparableResource: URI }[]> {
 		const content = await this.resolveContent(uri);
+		consoleObservableLogger.debug(`getSnippetsAssociatedResources(uri=${uri},profile=${profile}): content → ${content}`);
 		if (content) {
+			consoleObservableLogger.debug(`>>> Entering getSnippetsAssociatedResources(uri=${uri},profile=${profile})`);
 			const syncData = this.parseSyncData(content, SyncResource.Snippets);
 			if (syncData) {
+				consoleObservableLogger.debug(`getSnippetsAssociatedResources(uri=${uri},profile=${profile}): syncData → ${syncData}`);
 				const snippets = parseSnippets(syncData);
+				consoleObservableLogger.debug(`getSnippetsAssociatedResources(uri=${uri},profile=${profile}): snippets → ${snippets}`);
 				const result = [];
+				consoleObservableLogger.debug(`getSnippetsAssociatedResources(uri=${uri},profile=${profile}): result → ${result}`);
 				for (const snippet of Object.keys(snippets)) {
 					const resource = this.extUri.joinPath(uri, snippet);
+					consoleObservableLogger.debug(`getSnippetsAssociatedResources(uri=${uri},profile=${profile}): resource → ${resource}`);
 					const comparableResource = profile ? this.extUri.joinPath(profile.snippetsHome, snippet) : this.extUri.joinPath(uri, UserDataSyncResourceProviderService.NOT_EXISTING_RESOURCE);
 					result.push({ resource, comparableResource });
+					consoleObservableLogger.debug(`getSnippetsAssociatedResources(uri=${uri},profile=${profile}): comparableResource → ${comparableResource}`);
 				}
 				return result;
 			}
@@ -315,35 +373,48 @@ export class UserDataSyncResourceProviderService implements IUserDataSyncResourc
 	}
 
 	private resolveSnippetsNodeContent(syncData: ISyncData, node: string): string | null {
+		consoleObservableLogger.debug(`>>> Entering resolveSnippetsNodeContent(syncData=${syncData},node=${node})`);
+		consoleObservableLogger.debug(`<<< Exiting resolveSnippetsNodeContent(syncData=${syncData},node=${node})`);
 		return parseSnippets(syncData)[node] || null;
 	}
 
 	private async getPromptsAssociatedResources(uri: URI, profile: IUserDataProfile | undefined): Promise<{ resource: URI; comparableResource: URI }[]> {
 		const content = await this.resolveContent(uri);
+		consoleObservableLogger.debug(`getPromptsAssociatedResources(uri=${uri},profile=${profile}): content → ${content}`);
 		if (content) {
+			consoleObservableLogger.debug(`>>> Entering getPromptsAssociatedResources(uri=${uri},profile=${profile})`);
 			const syncData = this.parseSyncData(content, SyncResource.Prompts);
 			if (syncData) {
+				consoleObservableLogger.debug(`getPromptsAssociatedResources(uri=${uri},profile=${profile}): syncData → ${syncData}`);
 				const prompts = parsePrompts(syncData);
+				consoleObservableLogger.debug(`getPromptsAssociatedResources(uri=${uri},profile=${profile}): prompts → ${prompts}`);
 				const result = [];
+				consoleObservableLogger.debug(`getPromptsAssociatedResources(uri=${uri},profile=${profile}): result → ${result}`);
 				for (const prompt of Object.keys(prompts)) {
 					const resource = this.extUri.joinPath(uri, prompt);
+					consoleObservableLogger.debug(`getPromptsAssociatedResources(uri=${uri},profile=${profile}): resource → ${resource}`);
 					const comparableResource = (profile)
 						? this.extUri.joinPath(profile.promptsHome, prompt)
 						: this.extUri.joinPath(uri, UserDataSyncResourceProviderService.NOT_EXISTING_RESOURCE);
 					result.push({ resource, comparableResource });
 				}
 				return result;
+			consoleObservableLogger.debug(`<<< Exiting getPromptsAssociatedResources(uri=${uri},profile=${profile})`);
 			}
 		}
 		return [];
 	}
 
 	private resolvePromptsNodeContent(syncData: ISyncData, node: string): string | null {
+		consoleObservableLogger.debug(`>>> Entering resolvePromptsNodeContent(syncData=${syncData},node=${node})`);
+		consoleObservableLogger.debug(`<<< Exiting resolvePromptsNodeContent(syncData=${syncData},node=${node})`);
 		return parsePrompts(syncData)[node] || null;
 	}
 
 	private getExtensionsAssociatedResources(uri: URI, profile: IUserDataProfile | undefined): { resource: URI; comparableResource: URI }[] {
+		consoleObservableLogger.debug(`>>> Entering getExtensionsAssociatedResources(uri=${uri},profile=${profile})`);
 		const resource = this.extUri.joinPath(uri, 'extensions.json');
+		consoleObservableLogger.debug(`getExtensionsAssociatedResources(uri=${uri},profile=${profile}): resource → ${resource}`);
 		const comparableResource = profile
 			? this.toUri({
 				remote: false,
@@ -355,6 +426,7 @@ export class UserDataSyncResourceProviderService implements IUserDataSyncResourc
 				node: undefined,
 			})
 			: this.extUri.joinPath(uri, UserDataSyncResourceProviderService.NOT_EXISTING_RESOURCE);
+		consoleObservableLogger.debug(`<<< Exiting getExtensionsAssociatedResources(uri=${uri},profile=${profile})`);
 		return [{ resource, comparableResource }];
 	}
 
@@ -367,12 +439,16 @@ export class UserDataSyncResourceProviderService implements IUserDataSyncResourc
 	}
 
 	private async resolveLatestExtensionsContent(profile: IUserDataProfile): Promise<string | null> {
+		consoleObservableLogger.debug(`>>> Entering resolveLatestExtensionsContent(profile=${profile})`);
 		const { localExtensions } = await this.instantiationService.createInstance(LocalExtensionsProvider).getLocalExtensions(profile);
+		consoleObservableLogger.debug(`<<< Exiting resolveLatestExtensionsContent(profile=${profile})`);
 		return stringifyExtensions(localExtensions, true);
 	}
 
 	private getGlobalStateAssociatedResources(uri: URI, profile: IUserDataProfile | undefined): { resource: URI; comparableResource: URI }[] {
+		consoleObservableLogger.debug(`>>> Entering getGlobalStateAssociatedResources(uri=${uri},profile=${profile})`);
 		const resource = this.extUri.joinPath(uri, 'globalState.json');
+		consoleObservableLogger.debug(`getGlobalStateAssociatedResources(uri=${uri},profile=${profile}): resource → ${resource}`);
 		const comparableResource = profile
 			? this.toUri({
 				remote: false,
@@ -384,6 +460,7 @@ export class UserDataSyncResourceProviderService implements IUserDataSyncResourc
 				node: undefined,
 			})
 			: this.extUri.joinPath(uri, UserDataSyncResourceProviderService.NOT_EXISTING_RESOURCE);
+		consoleObservableLogger.debug(`<<< Exiting getGlobalStateAssociatedResources(uri=${uri},profile=${profile})`);
 		return [{ resource, comparableResource }];
 	}
 
@@ -396,11 +473,14 @@ export class UserDataSyncResourceProviderService implements IUserDataSyncResourc
 	}
 
 	private async resolveLatestGlobalStateContent(profile: IUserDataProfile): Promise<string | null> {
+		consoleObservableLogger.debug(`>>> Entering resolveLatestGlobalStateContent(profile=${profile})`);
 		const localGlobalState = await this.instantiationService.createInstance(LocalGlobalStateProvider).getLocalGlobalState(profile);
+		consoleObservableLogger.debug(`resolveLatestGlobalStateContent(profile=${profile}): localGlobalState → ${localGlobalState}`);
 		return stringifyGlobalState(localGlobalState, true);
 	}
 
 	private getProfilesAssociatedResources(uri: URI, profile: IUserDataProfile | undefined): { resource: URI; comparableResource: URI }[] {
+		consoleObservableLogger.debug(`>>> Entering getProfilesAssociatedResources(uri=${uri},profile=${profile})`);
 		const resource = this.extUri.joinPath(uri, 'profiles.json');
 		const comparableResource = this.toUri({
 			remote: false,
@@ -411,6 +491,7 @@ export class UserDataSyncResourceProviderService implements IUserDataSyncResourc
 			ref: undefined,
 			node: undefined,
 		});
+		consoleObservableLogger.debug(`getProfilesAssociatedResources(uri=${uri},profile=${profile}): resource → ${resource}`);
 		return [{ resource, comparableResource }];
 	}
 
@@ -423,15 +504,20 @@ export class UserDataSyncResourceProviderService implements IUserDataSyncResourc
 	}
 
 	private async resolveLatestProfilesContent(profile: IUserDataProfile): Promise<string | null> {
+		consoleObservableLogger.debug(`>>> Entering resolveLatestProfilesContent(profile=${profile})`);
+		consoleObservableLogger.debug(`<<< Exiting resolveLatestProfilesContent(profile=${profile})`);
 		return stringifyLocalProfiles(this.userDataProfilesService.profiles.filter(p => !p.isDefault && !p.isTransient), true);
 	}
 
 	private toUri(syncResourceUriInfo: ISyncResourceUriInfo): URI {
 		const authority = syncResourceUriInfo.remote ? UserDataSyncResourceProviderService.REMOTE_BACKUP_AUTHORITY : UserDataSyncResourceProviderService.LOCAL_BACKUP_AUTHORITY;
+		consoleObservableLogger.debug(`toUri(syncResourceUriInfo=${syncResourceUriInfo}): authority → ${authority}`);
 		const paths = [];
 		if (syncResourceUriInfo.location) {
+			consoleObservableLogger.debug(`>>> Entering toUri(syncResourceUriInfo=${syncResourceUriInfo})`);
 			paths.push(`scheme:${syncResourceUriInfo.location.scheme}`);
 			paths.push(`authority:${syncResourceUriInfo.location.authority}`);
+			consoleObservableLogger.debug(`<<< Exiting toUri(syncResourceUriInfo=${syncResourceUriInfo})`);
 			paths.push(trim(syncResourceUriInfo.location.path, '/'));
 		}
 		paths.push(`syncResource:${syncResourceUriInfo.syncResource}`);
@@ -450,6 +536,8 @@ export class UserDataSyncResourceProviderService implements IUserDataSyncResourc
 
 	private resolveUri(uri: URI): ISyncResourceUriInfo | undefined {
 		if (uri.scheme !== USER_DATA_SYNC_SCHEME) {
+			consoleObservableLogger.debug(`>>> Entering resolveUri(uri=${uri})`);
+			consoleObservableLogger.debug(`<<< Exiting resolveUri(uri=${uri})`);
 			return undefined;
 		}
 		const paths: string[] = [];
@@ -461,6 +549,8 @@ export class UserDataSyncResourceProviderService implements IUserDataSyncResourc
 			return undefined;
 		}
 		const remote = uri.authority === UserDataSyncResourceProviderService.REMOTE_BACKUP_AUTHORITY;
+		consoleObservableLogger.debug(`resolveUri(uri=${uri}): uri → ${uri}`);
+		consoleObservableLogger.debug(`resolveUri(uri=${uri}): remote → ${remote}`);
 		let scheme: string | undefined;
 		let authority: string | undefined;
 		const locationPaths: string[] = [];
@@ -471,6 +561,7 @@ export class UserDataSyncResourceProviderService implements IUserDataSyncResourc
 		let node: string | undefined;
 		while (paths.length) {
 			const path = paths.shift()!;
+			consoleObservableLogger.debug(`resolveUri(uri=${uri}): path → ${path}`);
 			if (path.startsWith('scheme:')) {
 				scheme = path.substring('scheme:'.length);
 			} else if (path.startsWith('authority:')) {
@@ -504,6 +595,9 @@ export class UserDataSyncResourceProviderService implements IUserDataSyncResourc
 		try {
 			const syncData: ISyncData = JSON.parse(content);
 			if (isSyncData(syncData)) {
+				consoleObservableLogger.debug(`>>> Entering parseSyncData(content=${content},syncResource=${syncResource})`);
+				consoleObservableLogger.error(`Exception in parseSyncData(content=${content},syncResource=${syncResource}): ${(error as Error).message}`, error);
+				consoleObservableLogger.debug(`<<< Exiting parseSyncData(content=${content},syncResource=${syncResource})`);
 				return syncData;
 			}
 		} catch (error) {
@@ -513,13 +607,19 @@ export class UserDataSyncResourceProviderService implements IUserDataSyncResourc
 	}
 
 	private async getUserData(syncResource: SyncResource, ref: string, collection?: string): Promise<IUserData> {
+		consoleObservableLogger.debug(`>>> Entering getUserData(syncResource=${syncResource},ref=${ref},collection=${collection})`);
 		const content = await this.userDataSyncStoreService.resolveResourceContent(syncResource, ref, collection);
+		consoleObservableLogger.debug(`getUserData(syncResource=${syncResource},ref=${ref},collection=${collection}): content → ${content}`);
 		return { ref, content };
 	}
 
 	private getMcpAssociatedResources(uri: URI, profile: IUserDataProfile | undefined): { resource: URI; comparableResource: URI }[] {
+		consoleObservableLogger.debug(`>>> Entering getMcpAssociatedResources(uri=${uri},profile=${profile})`);
 		const resource = this.extUri.joinPath(uri, 'mcp.json');
+		consoleObservableLogger.debug(`getMcpAssociatedResources(uri=${uri},profile=${profile}): resource → ${resource}`);
 		const comparableResource = profile ? profile.mcpResource : this.extUri.joinPath(uri, UserDataSyncResourceProviderService.NOT_EXISTING_RESOURCE);
+		consoleObservableLogger.debug(`getMcpAssociatedResources(uri=${uri},profile=${profile}): comparableResource → ${comparableResource}`);
+		consoleObservableLogger.debug(`<<< Exiting getMcpAssociatedResources(uri=${uri},profile=${profile})`);
 		return [{ resource, comparableResource }];
 	}
 

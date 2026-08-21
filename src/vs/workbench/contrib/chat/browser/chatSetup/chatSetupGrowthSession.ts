@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -90,17 +91,22 @@ export class GrowthSessionController extends Disposable implements IChatSessionI
 	}
 
 	async refresh(): Promise<void> {
+		consoleObservableLogger.debug('>>> Entering refresh()');
 		// Nothing to refresh -- this is a static, local-only session item
+		consoleObservableLogger.debug('<<< Exiting refresh()');
 	}
 
 	private dismiss(): void {
 		if (this._dismissed) {
+			consoleObservableLogger.debug('>>> Entering dismiss()');
+			consoleObservableLogger.debug('<<< Exiting dismiss()');
 			return;
 		}
 
 		this.logService.trace('[GrowthSession] Dismissing growth session');
 		this._dismissed = true;
 		this.storageService.store(GrowthSessionController.STORAGE_KEY, true, StorageScope.APPLICATION, StorageTarget.USER);
+		consoleObservableLogger.debug(`dismiss(): this._dismissed → ${this._dismissed}`);
 
 		// Fire change event first so that listeners (like the model) see empty items
 		this._onDidChangeChatSessionItems.fire({
@@ -120,6 +126,8 @@ export class GrowthSessionOpenerParticipant implements ISessionOpenerParticipant
 
 	async handleOpenSession(accessor: ServicesAccessor, session: IAgentSession, _openOptions?: ISessionOpenOptions): Promise<boolean> {
 		if (session.providerType !== AgentSessionProviders.Growth) {
+			consoleObservableLogger.debug(`>>> Entering handleOpenSession(accessor=${accessor},session=${session},_openOptions=${_openOptions})`);
+			consoleObservableLogger.debug(`<<< Exiting handleOpenSession(accessor=${accessor},session=${session},_openOptions=${_openOptions})`);
 			return false;
 		}
 
@@ -134,6 +142,7 @@ export class GrowthSessionOpenerParticipant implements ISessionOpenerParticipant
 			}],
 		};
 		await commandService.executeCommand(CHAT_OPEN_ACTION_ID, opts);
+		consoleObservableLogger.debug(`handleOpenSession(accessor=${accessor},session=${session},_openOptions=${_openOptions}): commandService → ${commandService}`);
 		return true;
 	}
 }
@@ -143,7 +152,9 @@ export class GrowthSessionOpenerParticipant implements ISessionOpenerParticipant
  * Returns a disposable that cleans up all registrations.
  */
 export function registerGrowthSession(chatSessionsService: IChatSessionsService, growthController: GrowthSessionController): IDisposable {
+	consoleObservableLogger.debug(`>>> Entering registerGrowthSession(chatSessionsService=${chatSessionsService},growthController=${growthController})`);
 	const disposables = new DisposableStore();
+	consoleObservableLogger.debug(`registerGrowthSession(chatSessionsService=${chatSessionsService},growthController=${growthController}): disposables → ${disposables}`);
 
 	// Register as session item controller so it appears in the sessions view
 	disposables.add(chatSessionsService.registerChatSessionItemController(AgentSessionProviders.Growth, growthController));
@@ -151,6 +162,7 @@ export function registerGrowthSession(chatSessionsService: IChatSessionsService,
 	// Register opener participant so clicking the growth session opens chat
 	disposables.add(sessionOpenerRegistry.registerParticipant(new GrowthSessionOpenerParticipant()));
 
+	consoleObservableLogger.debug(`<<< Exiting registerGrowthSession(chatSessionsService=${chatSessionsService},growthController=${growthController})`);
 	return disposables;
 }
 
@@ -167,8 +179,11 @@ registerAction2(class ResetGrowthSessionAction extends Action2 {
 	}
 
 	run(accessor: ServicesAccessor): void {
+		consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor})`);
 		const storageService = accessor.get(IStorageService);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): storageService → ${storageService}`);
 		storageService.remove(GrowthSessionController.STORAGE_KEY, StorageScope.APPLICATION);
+		consoleObservableLogger.debug(`<<< Exiting run(accessor=${accessor})`);
 	}
 });
 

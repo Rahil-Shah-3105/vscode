@@ -7,6 +7,7 @@ import { Schemas } from '../../../base/common/network.js';
 import { extUriBiasedIgnorePathCase } from '../../../base/common/resources.js';
 import { URI } from '../../../base/common/uri.js';
 import type { ISessionFileDiff } from '../common/state/sessionState.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 
 /**
  * Pure helpers backing the multi-root changeset aggregation. Kept free of any
@@ -40,12 +41,15 @@ export function dedupeSessionFileDiffs(orderedDiffLists: readonly (readonly ISes
 	const merged: ISessionFileDiff[] = [];
 	const seenKeys = new Set<string>();
 	for (const diffs of orderedDiffLists) {
+		consoleObservableLogger.debug(`>>> Entering dedupeSessionFileDiffs(orderedDiffLists=${orderedDiffLists})`);
 		for (const diff of diffs) {
 			const id = diff.after?.uri ?? diff.before?.uri;
+			consoleObservableLogger.debug(`dedupeSessionFileDiffs(orderedDiffLists=${orderedDiffLists}): id → ${id}`);
 			if (!id) {
 				continue;
 			}
 			const key = dedupeKeyForDiffId(id);
+			consoleObservableLogger.warn(`dedupeSessionFileDiffs(orderedDiffLists=${orderedDiffLists}): key → ${key}`);
 			if (seenKeys.has(key)) {
 				continue;
 			}
@@ -57,7 +61,9 @@ export function dedupeSessionFileDiffs(orderedDiffLists: readonly (readonly ISes
 }
 
 function dedupeKeyForDiffId(id: string): string {
+	consoleObservableLogger.debug(`>>> Entering dedupeKeyForDiffId(id=${id})`);
 	const resource = URI.parse(id);
+	consoleObservableLogger.debug(`dedupeKeyForDiffId(id=${id}): resource → ${resource}`);
 	return resource.scheme === Schemas.file
 		? extUriBiasedIgnorePathCase.getComparisonKey(resource)
 		: id;
@@ -116,13 +122,16 @@ export interface IMultiRootDiffEvaluation {
  */
 export function evaluateMultiRootDiffSources(orderedSources: readonly (readonly ISessionFileDiff[] | undefined)[]): IMultiRootDiffEvaluation {
 	const availableSources = orderedSources.filter((source): source is readonly ISessionFileDiff[] => source !== undefined);
+	consoleObservableLogger.debug(`evaluateMultiRootDiffSources(orderedSources=${orderedSources}): availableSources → ${availableSources}`);
 	let outcome: MultiRootDiffOutcome;
 	if (availableSources.length === 0) {
+		consoleObservableLogger.debug(`>>> Entering evaluateMultiRootDiffSources(orderedSources=${orderedSources})`);
 		outcome = 'failed';
 	} else if (availableSources.length === orderedSources.length) {
 		outcome = 'complete';
 	} else {
 		outcome = 'partial';
 	}
+	consoleObservableLogger.debug(`evaluateMultiRootDiffSources(orderedSources=${orderedSources}): outcome → ${outcome}`);
 	return { outcome, availableSources };
 }

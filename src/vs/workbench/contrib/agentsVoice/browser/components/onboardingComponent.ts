@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import * as dom from '../../../../../base/browser/dom.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { localize } from '../../../../../nls.js';
 import { FONT_SIZE, addKeyboardActivation } from './tokens.js';
 
@@ -24,79 +25,109 @@ export interface OnboardingComponent {
 }
 
 export function createOnboarding(): OnboardingComponent {
+	consoleObservableLogger.debug('>>> Entering createOnboarding()');
 	const container = dom.$('div');
+	consoleObservableLogger.debug(`createOnboarding(): container → ${container}`);
 	container.style.cssText = 'display:flex;flex-direction:column;gap:12px;padding:8px 0;';
 
 	const title = dom.$('span');
+	consoleObservableLogger.debug(`createOnboarding(): title → ${title}`);
 	title.style.cssText = 'font-size:14px;font-weight:600;color:var(--vscode-foreground);';
 	title.textContent = localize('agentsVoice.welcomeTitle', "Welcome to Voice Chat");
 
 	const descSection = dom.$('div');
+	consoleObservableLogger.debug(`createOnboarding(): descSection → ${descSection}`);
 	descSection.style.cssText = `display:flex;flex-direction:column;gap:10px;font-size:${ONBOARDING_FONT};color:var(--vscode-foreground);line-height:1.5;`;
 
 	// Welcome description row
 	const welcomeRow = dom.$('div');
+	consoleObservableLogger.debug(`createOnboarding(): welcomeRow → ${welcomeRow}`);
 	welcomeRow.style.cssText = 'display:flex;gap:10px;align-items:center;';
 	const welcomeIconWrap = dom.$('span');
+	consoleObservableLogger.debug(`createOnboarding(): welcomeIconWrap → ${welcomeIconWrap}`);
 	welcomeIconWrap.style.cssText = 'display:flex;justify-content:center;align-items:center;width:24px;flex-shrink:0;';
 	const welcomeIcon = dom.$('span.codicon.codicon-sparkle');
+	consoleObservableLogger.debug(`createOnboarding(): welcomeIcon → ${welcomeIcon}`);
 	welcomeIcon.style.fontSize = '20px';
 	welcomeIconWrap.append(welcomeIcon);
 	const welcomeText = dom.$('span');
+	consoleObservableLogger.debug(`createOnboarding(): welcomeText → ${welcomeText}`);
 	welcomeText.textContent = localize('agentsVoice.welcomeDesc', "Speak to an assistant that controls multiple coding agents at once. Get notified when work is done or input is needed.");
 	welcomeRow.append(welcomeIconWrap, welcomeText);
 
 	// PTT row
 	const pttRow = dom.$('div');
+	consoleObservableLogger.debug(`createOnboarding(): pttRow → ${pttRow}`);
 	pttRow.style.cssText = 'display:flex;gap:10px;align-items:center;';
 	const pttIconWrap = dom.$('span');
+	consoleObservableLogger.debug(`createOnboarding(): pttIconWrap → ${pttIconWrap}`);
 	pttIconWrap.style.cssText = 'display:flex;justify-content:center;align-items:center;width:24px;flex-shrink:0;';
 	const pttKeyChip = dom.$('span');
+	consoleObservableLogger.debug(`createOnboarding(): pttKeyChip → ${pttKeyChip}`);
 	pttKeyChip.role = 'button';
 	pttKeyChip.tabIndex = 0;
+	consoleObservableLogger.debug(`createOnboarding(): pttKeyChip.role → ${pttKeyChip.role}`);
+	consoleObservableLogger.debug(`createOnboarding(): pttKeyChip.tabIndex → ${pttKeyChip.tabIndex}`);
 	pttKeyChip.ariaLabel = localize('agentsVoice.changePttKey', "Change push-to-talk key");
 	pttKeyChip.style.cssText = `font-size:${FONT_SIZE.micro};padding:1px 4px;border:1px solid var(--vscode-descriptionForeground);border-radius:3px;line-height:1;color:var(--vscode-descriptionForeground);cursor:pointer;-webkit-app-region:no-drag;`;
 	addKeyboardActivation(pttKeyChip);
 	pttIconWrap.append(pttKeyChip);
 
 	const pttTextSpan = dom.$('span');
+	consoleObservableLogger.debug(`createOnboarding(): pttTextSpan → ${pttTextSpan}`);
 	const pttStrong = dom.$('strong');
+	consoleObservableLogger.debug(`createOnboarding(): pttStrong → ${pttStrong}`);
 	pttStrong.textContent = localize('agentsVoice.pttDesc', "Push-to-talk");
 	const pttHold = document.createTextNode(' ' + localize('agentsVoice.pttHoldDesc', "— hold the key while speaking, release when done.") + ' ');
+	consoleObservableLogger.debug(`createOnboarding(): pttHold → ${pttHold}`);
 	const pttLink = document.createElement('a');
+	consoleObservableLogger.debug(`createOnboarding(): pttLink → ${pttLink}`);
 	pttLink.href = '#';
 	pttLink.style.cssText = 'color:var(--vscode-textLink-foreground);cursor:pointer;text-decoration:none;';
+	consoleObservableLogger.debug(`createOnboarding(): pttLink.href → ${pttLink.href}`);
 	pttLink.textContent = localize('agentsVoice.configureHotkey', "Configure a keybinding");
 	const pttSuffix = document.createTextNode(' ' + localize('agentsVoice.changeHotkeySuffix', "to use it from any app."));
+	consoleObservableLogger.debug(`createOnboarding(): pttSuffix → ${pttSuffix}`);
 	pttTextSpan.append(pttStrong, pttHold, pttLink, pttSuffix);
 	pttRow.append(pttIconWrap, pttTextSpan);
 
 	// Feedback row
 	const feedbackRow = dom.$('div');
+	consoleObservableLogger.debug(`createOnboarding(): feedbackRow → ${feedbackRow}`);
 	feedbackRow.style.cssText = 'display:flex;gap:10px;align-items:center;';
 	const feedbackIconWrap = dom.$('span');
+	consoleObservableLogger.debug(`createOnboarding(): feedbackIconWrap → ${feedbackIconWrap}`);
 	feedbackIconWrap.style.cssText = 'display:flex;justify-content:center;align-items:center;width:24px;flex-shrink:0;';
 	const feedbackIcon = dom.$('span.codicon.codicon-feedback');
+	consoleObservableLogger.debug(`createOnboarding(): feedbackIcon → ${feedbackIcon}`);
 	feedbackIcon.style.fontSize = ONBOARDING_ICON_LG;
 	feedbackIconWrap.append(feedbackIcon);
 	const feedbackText = dom.$('span');
+	consoleObservableLogger.debug(`createOnboarding(): feedbackText → ${feedbackText}`);
 	feedbackText.textContent = localize('agentsVoice.feedbackDesc', "Use the feedback icon to help us improve your experience.");
 	feedbackRow.append(feedbackIconWrap, feedbackText);
 
 	// Mini-view row (conditionally shown)
 	const miniViewRow = dom.$('div');
+	consoleObservableLogger.debug(`createOnboarding(): miniViewRow → ${miniViewRow}`);
 	miniViewRow.style.cssText = 'display:flex;gap:10px;align-items:center;';
 	const miniViewIconWrap = dom.$('span');
+	consoleObservableLogger.debug(`createOnboarding(): miniViewIconWrap → ${miniViewIconWrap}`);
 	miniViewIconWrap.style.cssText = 'display:flex;justify-content:center;align-items:center;width:24px;flex-shrink:0;';
 	const miniViewIcon = dom.$('span.codicon.codicon-link-external');
+	consoleObservableLogger.debug(`createOnboarding(): miniViewIcon → ${miniViewIcon}`);
 	miniViewIcon.style.fontSize = FONT_SIZE.iconSm;
 	miniViewIconWrap.append(miniViewIcon);
 	const miniViewTextSpan = dom.$('span');
+	consoleObservableLogger.debug(`createOnboarding(): miniViewTextSpan → ${miniViewTextSpan}`);
 	const miniViewLink = document.createElement('a');
+	consoleObservableLogger.debug(`createOnboarding(): miniViewLink → ${miniViewLink}`);
 	miniViewLink.href = '#';
 	miniViewLink.style.cssText = 'color:var(--vscode-textLink-foreground);cursor:pointer;text-decoration:none;';
+	consoleObservableLogger.debug(`createOnboarding(): miniViewLink.href → ${miniViewLink.href}`);
 	miniViewLink.textContent = localize('agentsVoice.openMiniView', "Open the mini-view");
 	const miniViewSuffix = document.createTextNode(' ' + localize('agentsVoice.miniViewSuffix', "to multitask while VS Code is not in the foreground."));
+	consoleObservableLogger.debug(`createOnboarding(): miniViewSuffix → ${miniViewSuffix}`);
 	miniViewTextSpan.append(miniViewLink, miniViewSuffix);
 	miniViewRow.append(miniViewIconWrap, miniViewTextSpan);
 
@@ -104,6 +135,7 @@ export function createOnboarding(): OnboardingComponent {
 
 	// Get Started button
 	const button = document.createElement('button');
+	consoleObservableLogger.debug(`createOnboarding(): button → ${button}`);
 	button.style.cssText = `-webkit-app-region:no-drag;background:var(--vscode-button-background);border:none;color:var(--vscode-button-foreground);font-size:${ONBOARDING_FONT};padding:6px 14px;border-radius:3px;font-weight:500;align-self:stretch;margin-top:2px;`;
 	button.addEventListener('mouseenter', () => { if (!button.disabled) { button.style.background = 'var(--vscode-button-hoverBackground)'; } });
 	button.addEventListener('mouseleave', () => { button.style.background = 'var(--vscode-button-background)'; });
@@ -113,6 +145,7 @@ export function createOnboarding(): OnboardingComponent {
 	return {
 		element: container,
 		update(props: OnboardingProps) {
+			consoleObservableLogger.debug(`>>> Entering update(props=${props})`);
 			pttKeyChip.textContent = props.pttKeyLabel ?? 'Space';
 			pttKeyChip.onclick = (e) => { e.preventDefault(); props.onOpenPttKeySettings(e); };
 			pttLink.onclick = (e) => { e.preventDefault(); props.onOpenPttKeySettings(e); };

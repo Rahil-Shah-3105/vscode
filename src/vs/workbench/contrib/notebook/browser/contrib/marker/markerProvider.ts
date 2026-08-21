@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -27,18 +28,23 @@ class MarkerListProvider implements IMarkerListProvider {
 		@IMarkerNavigationService markerNavigation: IMarkerNavigationService,
 		@IConfigurationService private readonly _configService: IConfigurationService
 	) {
+		consoleObservableLogger.debug(`>>> Entering constructor(_markerService=${_markerService},markerNavigation=${markerNavigation},_configService=${_configService})`);
 		this._dispoables = markerNavigation.registerProvider(this);
 	}
 
 	dispose() {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		this._dispoables.dispose();
+		consoleObservableLogger.debug('<<< Exiting dispose()');
 	}
 
 	getMarkerList(resource: URI | undefined): MarkerList | undefined {
 		if (!resource) {
+			consoleObservableLogger.debug(`>>> Entering getMarkerList(resource=${resource})`);
 			return undefined;
 		}
 		const data = CellUri.parse(resource);
+		consoleObservableLogger.debug(`getMarkerList(resource=${resource}): data → ${data}`);
 		if (!data) {
 			return undefined;
 		}
@@ -57,18 +63,21 @@ class NotebookMarkerDecorationContribution extends Disposable implements INotebo
 		@IMarkerService private readonly _markerService: IMarkerService
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(_notebookEditor=${_notebookEditor},_markerService=${_markerService})`);
 
 		this._update();
 		this._register(this._notebookEditor.onDidChangeModel(() => this._update()));
 		this._register(this._markerService.onMarkerChanged(e => {
 			if (e.some(uri => this._notebookEditor.getCellsInRange().some(cell => isEqual(cell.uri, uri)))) {
 				this._update();
+				consoleObservableLogger.debug(`<<< Exiting constructor(_notebookEditor=${_notebookEditor},_markerService=${_markerService})`);
 			}
 		}));
 	}
 
 	@throttle(100)
 	private _update() {
+		consoleObservableLogger.debug('>>> Entering _update()');
 		if (!this._notebookEditor.hasModel()) {
 			return;
 		}
@@ -76,6 +85,7 @@ class NotebookMarkerDecorationContribution extends Disposable implements INotebo
 		const cellDecorations: INotebookDeltaDecoration[] = [];
 		this._notebookEditor.getCellsInRange().forEach(cell => {
 			const marker = this._markerService.read({ resource: cell.uri, severities: MarkerSeverity.Error | MarkerSeverity.Warning });
+			consoleObservableLogger.debug(`_update(): marker → ${marker}`);
 			marker.forEach(m => {
 				const color = m.severity === MarkerSeverity.Error ? editorErrorForeground : editorWarningForeground;
 				const range = { startLineNumber: m.startLineNumber, startColumn: m.startColumn, endLineNumber: m.endLineNumber, endColumn: m.endColumn };
@@ -94,6 +104,7 @@ class NotebookMarkerDecorationContribution extends Disposable implements INotebo
 		});
 
 		this._markersOverviewRulerDecorations = this._notebookEditor.deltaCellDecorations(this._markersOverviewRulerDecorations, cellDecorations);
+		consoleObservableLogger.debug('<<< Exiting _update()');
 	}
 }
 

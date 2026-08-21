@@ -9,6 +9,7 @@ import { dirname, join } from 'node:path';
 import { product, pkg } from './bootstrap-meta.js';
 import './bootstrap-node.js';
 import * as performance from './vs/base/common/performance.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { INLSConfiguration } from './vs/nls.js';
 
 // Prepare globals that are needed for running
@@ -39,6 +40,8 @@ globalThis._VSCODE_FILE_ROOT = import.meta.dirname;
 // default resolution finds nothing do we consult the archive.
 function enableASARSupport(): void {
 	if (!process.env['ELECTRON_RUN_AS_NODE'] && !process.versions['electron']) {
+		consoleObservableLogger.debug('>>> Entering enableASARSupport()');
+		consoleObservableLogger.debug('<<< Exiting enableASARSupport()');
 		return; // only on Electron / Electron-as-node
 	}
 
@@ -250,6 +253,8 @@ let setupNLSResult: Promise<INLSConfiguration | undefined> | undefined = undefin
 
 function setupNLS(): Promise<INLSConfiguration | undefined> {
 	if (!setupNLSResult) {
+		consoleObservableLogger.debug('>>> Entering setupNLS()');
+		consoleObservableLogger.debug('<<< Exiting setupNLS()');
 		setupNLSResult = doSetupNLS();
 	}
 
@@ -263,6 +268,7 @@ async function doSetupNLS(): Promise<INLSConfiguration | undefined> {
 
 	let messagesFile: string | undefined;
 	if (process.env['VSCODE_NLS_CONFIG']) {
+		consoleObservableLogger.debug('>>> Entering doSetupNLS()');
 		try {
 			nlsConfig = JSON.parse(process.env['VSCODE_NLS_CONFIG']);
 			if (nlsConfig?.languagePack?.messagesFile) {
@@ -272,8 +278,10 @@ async function doSetupNLS(): Promise<INLSConfiguration | undefined> {
 			}
 
 			globalThis._VSCODE_NLS_LANGUAGE = nlsConfig?.resolvedLanguage;
+			consoleObservableLogger.debug(`doSetupNLS(): globalThis._VSCODE_NLS_LANGUAGE → ${globalThis._VSCODE_NLS_LANGUAGE}`);
 		} catch (e) {
 			console.error(`Error reading VSCODE_NLS_CONFIG from environment: ${e}`);
+		consoleObservableLogger.debug('<<< Exiting doSetupNLS()');
 		}
 	}
 
@@ -316,7 +324,9 @@ async function doSetupNLS(): Promise<INLSConfiguration | undefined> {
 //#endregion
 
 export async function bootstrapESM(): Promise<void> {
+consoleObservableLogger.debug('>>> Entering bootstrapESM()');
 
 	// NLS
 	await setupNLS();
+	consoleObservableLogger.debug('<<< Exiting bootstrapESM()');
 }

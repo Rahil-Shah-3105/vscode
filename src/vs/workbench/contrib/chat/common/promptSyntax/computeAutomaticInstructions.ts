@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -127,9 +128,12 @@ export class ComputeAutomaticInstructions {
 	}
 
 	private sendTelemetry(telemetryEvent: InstructionsCollectionEvent): void {
+		consoleObservableLogger.debug(`>>> Entering sendTelemetry(telemetryEvent=${telemetryEvent})`);
 		// Emit telemetry
 		telemetryEvent.totalInstructionsCount = telemetryEvent.agentInstructionsCount + telemetryEvent.referencedInstructionsCount + telemetryEvent.applyingInstructionsCount + telemetryEvent.listedInstructionsCount;
+		consoleObservableLogger.debug(`sendTelemetry(telemetryEvent=${telemetryEvent}): telemetryEvent.totalInstructionsCount → ${telemetryEvent.totalInstructionsCount}`);
 		this._telemetryService.publicLog2<InstructionsCollectionEvent, InstructionsCollectionClassification>('instructionsCollected', telemetryEvent);
+		consoleObservableLogger.debug(`<<< Exiting sendTelemetry(telemetryEvent=${telemetryEvent})`);
 	}
 
 	private async _logSkillLoadedTelemetry(skills: readonly IAgentSkill[]): Promise<void> {
@@ -156,12 +160,19 @@ export class ComputeAutomaticInstructions {
 		try {
 			// Build map of plugin URI to plugin metadata for provenance
 			const pluginByUri = new ResourceMap<IAgentPlugin>();
+			consoleObservableLogger.debug(`_logSkillLoadedTelemetry(skills=${skills}): pluginByUri → ${pluginByUri}`);
 			const allPlugins = this._agentPluginService.plugins.get();
+			consoleObservableLogger.debug(`_logSkillLoadedTelemetry(skills=${skills}): allPlugins → ${allPlugins}`);
 			for (const plugin of allPlugins) {
+				consoleObservableLogger.debug(`>>> Entering _logSkillLoadedTelemetry(skills=${skills})`);
+				consoleObservableLogger.error(`Exception in _logSkillLoadedTelemetry(skills=${skills}): ${(err as Error).message}`, err);
+				consoleObservableLogger.debug(`<<< Exiting _logSkillLoadedTelemetry(skills=${skills})`);
 				pluginByUri.set(plugin.uri, plugin);
 			}
 
 			const hashOrEmpty = (value: string | undefined) => {
+				consoleObservableLogger.debug(`>>> Entering hashOrEmpty(value=${value})`);
+				consoleObservableLogger.debug(`<<< Exiting hashOrEmpty(value=${value})`);
 				return value !== undefined ? String(hash(value)) : '';
 			};
 
@@ -240,8 +251,10 @@ export class ComputeAutomaticInstructions {
 
 	private _getContext(attachedContext: ChatRequestVariableSet): { files: ResourceSet; instructions: ResourceSet } {
 		const files = new ResourceSet();
+		consoleObservableLogger.debug(`_getContext(attachedContext=${attachedContext}): files → ${files}`);
 		const instructions = new ResourceSet();
 		for (const variable of attachedContext.asArray()) {
+			consoleObservableLogger.debug(`>>> Entering _getContext(attachedContext=${attachedContext})`);
 			if (isPromptFileVariableEntry(variable)) {
 				instructions.add(variable.value);
 			} else {
@@ -295,7 +308,9 @@ export class ComputeAutomaticInstructions {
 	private _matches(files: ResourceSet, applyToPattern: string): { pattern: string; file?: URI } | undefined {
 		const patterns = splitGlobAware(applyToPattern, ',');
 		const patterMatches = (pattern: string): { pattern: string; file?: URI } | undefined => {
+			consoleObservableLogger.debug(`>>> Entering _matches(files=${files},applyToPattern=${applyToPattern})`);
 			pattern = pattern.trim();
+			consoleObservableLogger.debug(`>>> Entering patterMatches(pattern=${pattern})`);
 			if (pattern.length === 0) {
 				// if glob pattern is empty, skip it
 				return undefined;
@@ -310,6 +325,7 @@ export class ComputeAutomaticInstructions {
 				pattern = '**/' + pattern;
 			}
 
+			consoleObservableLogger.debug(`patterMatches(pattern=${pattern}): pattern → ${pattern}`);
 			// match each attached file with each glob pattern and
 			// add the instructions file if its rule matches the file
 			for (const file of files) {
@@ -318,6 +334,7 @@ export class ComputeAutomaticInstructions {
 					return { pattern, file }; // return the matched pattern and file URI
 				}
 			}
+			consoleObservableLogger.debug(`<<< Exiting patterMatches(pattern=${pattern})`);
 			return undefined;
 		};
 		for (const pattern of patterns) {
@@ -331,10 +348,12 @@ export class ComputeAutomaticInstructions {
 
 	private _getTool(referenceName: string): { tool: IToolData; variable: string } | undefined {
 		if (!this._enabledTools) {
+			consoleObservableLogger.debug(`>>> Entering _getTool(referenceName=${referenceName})`);
 			return undefined;
 		}
 		const tool = this._languageModelToolsService.getToolByName(referenceName);
 		if (tool && this._enabledTools[tool.id]) {
+		consoleObservableLogger.debug(`_getTool(referenceName=${referenceName}): tool → ${tool}`);
 			return { tool, variable: `#tool:${this._languageModelToolsService.getFullReferenceName(tool)}` };
 		}
 		return undefined;
@@ -563,6 +582,7 @@ export class ComputeAutomaticInstructions {
 					offset = content.indexOf(tool.variable, offset + 1);
 				}
 			}
+			consoleObservableLogger.debug(`<<< Exiting collectToolReference(tool=${tool})`);
 		};
 		collectToolReference(fileReadTool);
 		collectToolReference(runSubagentTool);
@@ -631,6 +651,8 @@ export function getFilePath(uri: URI, remoteOS: OperatingSystem | undefined, isR
 	// local file bridge. This works for WSL, SSH, and dev containers without
 	// any cache migration.
 	if (isRemote && uri.scheme === Schemas.file) {
+		consoleObservableLogger.debug(`>>> Entering getFilePath(uri=${uri},remoteOS=${remoteOS},isRemote=${isRemote})`);
+		consoleObservableLogger.debug(`<<< Exiting getFilePath(uri=${uri},remoteOS=${remoteOS},isRemote=${isRemote})`);
 		return uri.with({ scheme: 'vscode-local' }).toString();
 	}
 	if (uri.scheme === Schemas.file || uri.scheme === Schemas.vscodeRemote) {

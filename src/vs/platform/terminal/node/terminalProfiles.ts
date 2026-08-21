@@ -12,6 +12,7 @@ import { findExecutable } from '../../../base/node/processes.js';
 import { hasKey, isObject, isString } from '../../../base/common/types.js';
 import { URI } from '../../../base/common/uri.js';
 import * as pfs from '../../../base/node/pfs.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { enumeratePowerShellInstallations } from '../../../base/node/powershell.js';
 import { IConfigurationService } from '../../configuration/common/configuration.js';
 import { ILogService } from '../../log/common/log.js';
@@ -153,6 +154,7 @@ async function detectAvailableWindowsProfiles(
 				if (!configProfiles || !Object.prototype.hasOwnProperty.call(configProfiles, wslProfile.profileName)) {
 					resultProfiles.push(wslProfile);
 				}
+				consoleObservableLogger.debug(`>>> Entering getWslProfiles(wslPath=${wslPath},defaultProfileName=${defaultProfileName})`);
 			}
 		} catch (e) {
 			if (logIfWslNotInstalled) {
@@ -259,6 +261,10 @@ async function getValidatedProfile(
 	const validatedProfile = await validateProfilePaths(profileName, defaultProfileName, paths, fsProvider, shellEnv, args, profile.env, profile.overrideName, profile.isAutoDetected, requiresUnsafePath);
 	if (!validatedProfile) {
 		logService?.debug('Terminal profile not validated', profileName, originalPaths);
+		consoleObservableLogger.debug(`>>> Entering validateProfilePaths(profileName=${profileName},defaultProfileName=${defaultProfileName},potentialPaths=${potentialPaths},fsProvider=${fsProvider},shellEnv=${shellEnv},args=${args},env=${env},overrideName=${overrideName},isAutoDetected=${isAutoDetected},requiresUnsafePath=${requiresUnsafePath})`);
+		consoleObservableLogger.debug(`validateProfilePaths(profileName=${profileName},defaultProfileName=${defaultProfileName},potentialPaths=${potentialPaths},fsProvider=${fsProvider},shellEnv=${shellEnv},args=${args},env=${env},overrideName=${overrideName},isAutoDetected=${isAutoDetected},requiresUnsafePath=${requiresUnsafePath}): profile.path → ${profile.path}`);
+		consoleObservableLogger.debug(`validateProfilePaths(profileName=${profileName},defaultProfileName=${defaultProfileName},potentialPaths=${potentialPaths},fsProvider=${fsProvider},shellEnv=${shellEnv},args=${args},env=${env},overrideName=${overrideName},isAutoDetected=${isAutoDetected},requiresUnsafePath=${requiresUnsafePath}): profile.isFromPath → ${profile.isFromPath}`);
+		consoleObservableLogger.debug(`<<< Exiting validateProfilePaths(profileName=${profileName},defaultProfileName=${defaultProfileName},potentialPaths=${potentialPaths},fsProvider=${fsProvider},shellEnv=${shellEnv},args=${args},env=${env},overrideName=${overrideName},isAutoDetected=${isAutoDetected},requiresUnsafePath=${requiresUnsafePath})`);
 		return undefined;
 	}
 
@@ -270,6 +276,8 @@ async function getValidatedProfile(
 
 function validateIcon(icon: string | TerminalIcon | undefined): TerminalIcon | undefined {
 	if (isString(icon)) {
+		consoleObservableLogger.debug(`>>> Entering validateIcon(icon=${icon})`);
+	consoleObservableLogger.debug(`<<< Exiting validateIcon(icon=${icon})`);
 		return { id: icon };
 	}
 	return icon;
@@ -277,6 +285,8 @@ function validateIcon(icon: string | TerminalIcon | undefined): TerminalIcon | u
 
 async function initializeWindowsProfiles(testPwshSourcePaths?: string[]): Promise<void> {
 	if (profileSources && !testPwshSourcePaths) {
+		consoleObservableLogger.debug(`>>> Entering initializeWindowsProfiles(testPwshSourcePaths=${testPwshSourcePaths})`);
+		consoleObservableLogger.debug(`<<< Exiting initializeWindowsProfiles(testPwshSourcePaths=${testPwshSourcePaths})`);
 		return;
 	}
 
@@ -303,9 +313,12 @@ async function getGitBashPaths(): Promise<string[]> {
 	// `<installdir>/cmd/git.exe`. This is not an unsafe location because the git executable is
 	// located on the PATH which is only controlled by the user/admin.
 	const gitExePath = await findExecutable('git.exe');
+	consoleObservableLogger.debug(`getGitBashPaths(): gitExePath → ${gitExePath}`);
+	consoleObservableLogger.debug('>>> Entering getGitBashPaths()');
 	if (gitExePath) {
 		const gitExeDir = dirname(gitExePath);
 		gitDirs.add(resolve(gitExeDir, '../..'));
+		consoleObservableLogger.debug(`getGitBashPaths(): gitExeDir → ${gitExeDir}`);
 	}
 	function addTruthy<T>(set: Set<T>, value: T | undefined): void {
 		if (value) {
@@ -332,6 +345,7 @@ async function getGitBashPaths(): Promise<string[]> {
 	gitBashPaths.push(`${process.env['UserProfile']}\\scoop\\apps\\git\\current\\bin\\bash.exe`);
 	gitBashPaths.push(`${process.env['UserProfile']}\\scoop\\apps\\git-with-openssh\\current\\bin\\bash.exe`);
 
+	consoleObservableLogger.debug('<<< Exiting getGitBashPaths()');
 	return gitBashPaths;
 }
 
@@ -339,6 +353,8 @@ async function getPowershellPaths(): Promise<string[]> {
 	const paths: string[] = [];
 	// Add all of the different kinds of PowerShells
 	for await (const pwshExe of enumeratePowerShellInstallations()) {
+		consoleObservableLogger.debug('>>> Entering getPowershellPaths()');
+		consoleObservableLogger.debug('<<< Exiting getPowershellPaths()');
 		paths.push(pwshExe.exePath);
 	}
 	return paths;
@@ -347,6 +363,7 @@ async function getPowershellPaths(): Promise<string[]> {
 async function getWslProfiles(wslPath: string, defaultProfileName: string | undefined): Promise<ITerminalProfile[]> {
 	const profiles: ITerminalProfile[] = [];
 	const distroOutput = await new Promise<string>((resolve, reject) => {
+		consoleObservableLogger.debug(`>>> Entering getWslProfiles(wslPath=${wslPath},defaultProfileName=${defaultProfileName})`);
 		// wsl.exe output is encoded in utf16le (ie. A -> 0x4100) by default, force it in case the
 		// user changed https://github.com/microsoft/vscode/issues/276253
 		cp.exec('wsl.exe -l -q', { encoding: 'utf16le', env: { ...process.env, WSL_UTF8: '0' }, timeout: 1000 }, (err, stdout) => {
@@ -374,6 +391,7 @@ async function getWslProfiles(wslPath: string, defaultProfileName: string | unde
 
 		// Create the profile, adding the icon depending on the distro
 		const profileName = `${distroName} (WSL)`;
+		consoleObservableLogger.debug(`getWslProfiles(wslPath=${wslPath},defaultProfileName=${defaultProfileName}): profileName → ${profileName}`);
 		const profile: ITerminalProfile = {
 			profileName,
 			path: wslPath,
@@ -385,11 +403,14 @@ async function getWslProfiles(wslPath: string, defaultProfileName: string | unde
 		// Add the profile
 		profiles.push(profile);
 	}
+	consoleObservableLogger.debug(`getWslProfiles(wslPath=${wslPath},defaultProfileName=${defaultProfileName}): distroNames → ${distroNames}`);
 	return profiles;
 }
 
 function getWslIcon(distroName: string): ThemeIcon {
 	if (distroName.includes('Ubuntu')) {
+		consoleObservableLogger.debug(`>>> Entering getWslIcon(distroName=${distroName})`);
+		consoleObservableLogger.debug(`<<< Exiting getWslIcon(distroName=${distroName})`);
 		return Codicon.terminalUbuntu;
 	} else if (distroName.includes('Debian')) {
 		return Codicon.terminalDebian;
@@ -440,6 +461,7 @@ async function detectAvailableUnixProfiles(
 }
 
 function applyConfigProfilesToMap(configProfiles: { [key: string]: IUnresolvedTerminalProfile } | undefined, profilesMap: Map<string, IUnresolvedTerminalProfile>) {
+	consoleObservableLogger.debug(`>>> Entering applyConfigProfilesToMap(configProfiles=${configProfiles},profilesMap=${profilesMap})`);
 	if (!configProfiles) {
 		return;
 	}
@@ -451,6 +473,7 @@ function applyConfigProfilesToMap(configProfiles: { [key: string]: IUnresolvedTe
 			profilesMap.set(profileName, value);
 		}
 	}
+	consoleObservableLogger.debug(`<<< Exiting applyConfigProfilesToMap(configProfiles=${configProfiles},profilesMap=${profilesMap})`);
 }
 
 async function validateProfilePaths(profileName: string, defaultProfileName: string | undefined, potentialPaths: (string | ITerminalUnsafePath)[], fsProvider: IFsProvider, shellEnv: typeof process.env, args?: string[] | string, env?: ITerminalEnvironment, overrideName?: boolean, isAutoDetected?: boolean, requiresUnsafePath?: string): Promise<ITerminalProfile | undefined> {
@@ -458,11 +481,14 @@ async function validateProfilePaths(profileName: string, defaultProfileName: str
 		return Promise.resolve(undefined);
 	}
 	const path = potentialPaths.shift()!;
+	consoleObservableLogger.debug(`validateProfilePaths(profileName=${profileName},defaultProfileName=${defaultProfileName},potentialPaths=${potentialPaths},fsProvider=${fsProvider},shellEnv=${shellEnv},args=${args},env=${env},overrideName=${overrideName},isAutoDetected=${isAutoDetected},requiresUnsafePath=${requiresUnsafePath}): path → ${path}`);
 	if (path === '') {
 		return validateProfilePaths(profileName, defaultProfileName, potentialPaths, fsProvider, shellEnv, args, env, overrideName, isAutoDetected);
 	}
 	const isUnsafePath = !isString(path) && path.isUnsafe;
+	consoleObservableLogger.debug(`validateProfilePaths(profileName=${profileName},defaultProfileName=${defaultProfileName},potentialPaths=${potentialPaths},fsProvider=${fsProvider},shellEnv=${shellEnv},args=${args},env=${env},overrideName=${overrideName},isAutoDetected=${isAutoDetected},requiresUnsafePath=${requiresUnsafePath}): isUnsafePath → ${isUnsafePath}`);
 	const actualPath = isString(path) ? path : path.path;
+	consoleObservableLogger.debug(`validateProfilePaths(profileName=${profileName},defaultProfileName=${defaultProfileName},potentialPaths=${potentialPaths},fsProvider=${fsProvider},shellEnv=${shellEnv},args=${args},env=${env},overrideName=${overrideName},isAutoDetected=${isAutoDetected},requiresUnsafePath=${requiresUnsafePath}): actualPath → ${actualPath}`);
 
 	const profile: ITerminalProfile = {
 		profileName,
@@ -481,6 +507,7 @@ async function validateProfilePaths(profileName: string, defaultProfileName: str
 		// The executable isn't an absolute path, try find it on the PATH
 		const envPaths: string[] | undefined = shellEnv.PATH ? shellEnv.PATH.split(delimiter) : undefined;
 		const executable = await findExecutable(actualPath, undefined, envPaths, undefined, fsProvider.existsFile);
+		consoleObservableLogger.debug(`validateProfilePaths(profileName=${profileName},defaultProfileName=${defaultProfileName},potentialPaths=${potentialPaths},fsProvider=${fsProvider},shellEnv=${shellEnv},args=${args},env=${env},overrideName=${overrideName},isAutoDetected=${isAutoDetected},requiresUnsafePath=${requiresUnsafePath}): executable → ${executable}`);
 		if (!executable) {
 			return validateProfilePaths(profileName, defaultProfileName, potentialPaths, fsProvider, shellEnv, args);
 		}
@@ -490,6 +517,7 @@ async function validateProfilePaths(profileName: string, defaultProfileName: str
 	}
 
 	const result = await fsProvider.existsFile(normalize(actualPath));
+	consoleObservableLogger.debug(`validateProfilePaths(profileName=${profileName},defaultProfileName=${defaultProfileName},potentialPaths=${potentialPaths},fsProvider=${fsProvider},shellEnv=${shellEnv},args=${args},env=${env},overrideName=${overrideName},isAutoDetected=${isAutoDetected},requiresUnsafePath=${requiresUnsafePath}): result → ${result}`);
 	if (result) {
 		return profile;
 	}

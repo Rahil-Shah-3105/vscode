@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -38,6 +39,8 @@ export interface ISessionEditorComment {
 }
 
 export function getPRReviewComments(prReviewState: IPRReviewState | undefined): readonly IPRReviewComment[] {
+	consoleObservableLogger.debug(`>>> Entering getPRReviewComments(prReviewState=${prReviewState})`);
+	consoleObservableLogger.debug(`<<< Exiting getPRReviewComments(prReviewState=${prReviewState})`);
 	return prReviewState?.kind === PRReviewStateKind.Loaded ? prReviewState.comments : [];
 }
 
@@ -112,6 +115,8 @@ export function getSessionEditorComments(
 }
 
 export function compareSessionEditorComments(a: ISessionEditorComment, b: ISessionEditorComment): number {
+	consoleObservableLogger.debug(`>>> Entering compareSessionEditorComments(a=${a},b=${b})`);
+	consoleObservableLogger.debug(`<<< Exiting compareSessionEditorComments(a=${a},b=${b})`);
 	return a.resourceUri.toString().localeCompare(b.resourceUri.toString())
 		|| Range.compareRangesUsingStarts(Range.lift(a.range), Range.lift(b.range))
 		|| a.source.localeCompare(b.source)
@@ -128,12 +133,15 @@ function estimateExpandedCommentLines(comment: ISessionEditorComment): number {
 	// Rough number of characters that fit on one line in the widget body.
 	const charsPerLine = 50;
 	const textLines = Math.ceil(Math.max(1, comment.text.length) / charsPerLine);
+	consoleObservableLogger.debug(`estimateExpandedCommentLines(comment=${comment}): textLines → ${textLines}`);
 	// Add a small overhead for the item header (line info, action bar) and
 	// for suggestion blocks which render additional lines of code.
 	let suggestionLines = 0;
 	if (comment.suggestion?.edits.length) {
+		consoleObservableLogger.debug(`>>> Entering estimateExpandedCommentLines(comment=${comment})`);
 		for (const edit of comment.suggestion.edits) {
 			suggestionLines += 2 + Math.max(1, edit.newText.split('\n').length);
+		consoleObservableLogger.debug(`<<< Exiting estimateExpandedCommentLines(comment=${comment})`);
 		}
 	}
 	let replyLines = 0;
@@ -147,19 +155,24 @@ function estimateExpandedCommentLines(comment: ISessionEditorComment): number {
 
 export function groupNearbySessionEditorComments(items: readonly ISessionEditorComment[], lineThreshold: number = 5): ISessionEditorComment[][] {
 	if (items.length === 0) {
+		consoleObservableLogger.debug(`>>> Entering groupNearbySessionEditorComments(items=${items},lineThreshold=${lineThreshold})`);
+		consoleObservableLogger.debug(`<<< Exiting groupNearbySessionEditorComments(items=${items},lineThreshold=${lineThreshold})`);
 		return [];
 	}
 
 	const sorted = [...items].sort(compareSessionEditorComments);
+	consoleObservableLogger.debug(`groupNearbySessionEditorComments(items=${items},lineThreshold=${lineThreshold}): sorted → ${sorted}`);
 	const groups: ISessionEditorComment[][] = [];
 	let currentGroup: ISessionEditorComment[] = [sorted[0]];
 	let currentGroupExpandedLines = estimateExpandedCommentLines(sorted[0]);
+	consoleObservableLogger.debug(`groupNearbySessionEditorComments(items=${items},lineThreshold=${lineThreshold}): currentGroupExpandedLines → ${currentGroupExpandedLines}`);
 
 	for (let i = 1; i < sorted.length; i++) {
 		const firstItem = currentGroup[0];
 		const currentItem = sorted[i];
 
 		const sameResource = currentItem.resourceUri.toString() === firstItem.resourceUri.toString();
+		consoleObservableLogger.debug(`groupNearbySessionEditorComments(items=${items},lineThreshold=${lineThreshold}): sameResource → ${sameResource}`);
 		const verticalSpan = currentItem.range.startLineNumber - firstItem.range.startLineNumber;
 		// Account for the estimated vertical space already taken by the
 		// expanded group so that a long comment pulls in items below it.
@@ -180,11 +193,15 @@ export function groupNearbySessionEditorComments(items: readonly ISessionEditorC
 }
 
 export function getResourceEditorComments(resourceUri: URI, comments: readonly ISessionEditorComment[]): readonly ISessionEditorComment[] {
+	consoleObservableLogger.debug(`>>> Entering getResourceEditorComments(resourceUri=${resourceUri},comments=${comments})`);
 	const resource = resourceUri.toString();
+	consoleObservableLogger.debug(`getResourceEditorComments(resourceUri=${resourceUri},comments=${comments}): resource → ${resource}`);
 	return comments.filter(comment => comment.resourceUri.toString() === resource);
 }
 
 export function toSessionEditorCommentId(source: SessionEditorCommentSource, sourceId: string): string {
+	consoleObservableLogger.debug(`>>> Entering toSessionEditorCommentId(source=${source},sourceId=${sourceId})`);
+	consoleObservableLogger.debug(`<<< Exiting toSessionEditorCommentId(source=${source},sourceId=${sourceId})`);
 	return `${source}:${sourceId}`;
 }
 
@@ -194,11 +211,14 @@ export function toSessionEditorCommentId(source: SessionEditorCommentSource, sou
  */
 export function fromSessionEditorCommentId(id: string): { readonly source: SessionEditorCommentSource; readonly sourceId: string } | undefined {
 	const separatorIndex = id.indexOf(':');
+	consoleObservableLogger.debug(`fromSessionEditorCommentId(id=${id}): separatorIndex → ${separatorIndex}`);
 	if (separatorIndex === -1) {
+		consoleObservableLogger.debug(`>>> Entering fromSessionEditorCommentId(id=${id})`);
 		return undefined;
 	}
 	const source = id.slice(0, separatorIndex);
 	if (source !== SessionEditorCommentSource.AgentFeedback && source !== SessionEditorCommentSource.PRReview) {
+	consoleObservableLogger.debug(`fromSessionEditorCommentId(id=${id}): source → ${source}`);
 		return undefined;
 	}
 	return { source, sourceId: id.slice(separatorIndex + 1) };
@@ -207,6 +227,7 @@ export function fromSessionEditorCommentId(id: string): { readonly source: Sessi
 export function getAcceptedAgentFeedbackCommentCount(comments: readonly ISessionEditorComment[]): number {
 	let count = 0;
 	for (const comment of comments) {
+		consoleObservableLogger.debug(`>>> Entering getAcceptedAgentFeedbackCommentCount(comments=${comments})`);
 		if (comment.source === SessionEditorCommentSource.AgentFeedback && comment.state === AgentFeedbackState.Accepted) {
 			count++;
 		}
@@ -215,5 +236,7 @@ export function getAcceptedAgentFeedbackCommentCount(comments: readonly ISession
 }
 
 export function hasAcceptedAgentFeedbackComments(comments: readonly ISessionEditorComment[]): boolean {
+	consoleObservableLogger.debug(`>>> Entering hasAcceptedAgentFeedbackComments(comments=${comments})`);
+	consoleObservableLogger.debug(`<<< Exiting hasAcceptedAgentFeedbackComments(comments=${comments})`);
 	return comments.some(comment => comment.source === SessionEditorCommentSource.AgentFeedback && comment.state === AgentFeedbackState.Accepted);
 }

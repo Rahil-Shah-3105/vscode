@@ -7,6 +7,7 @@ import type { GuardianApprovalReviewAction } from './protocol/generated/v2/Guard
 import type { ItemGuardianApprovalReviewCompletedNotification } from './protocol/generated/v2/ItemGuardianApprovalReviewCompletedNotification.js';
 import type { RequestPermissionProfile } from './protocol/generated/v2/RequestPermissionProfile.js';
 import type { JsonValue } from './protocol/generated/serde_json/JsonValue.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { unwrapShellInvocation } from './codexShellCommand.js';
 
 /**
@@ -31,11 +32,14 @@ function guardianStatusToEvent(status: string): string {
 		case 'timedOut': return 'timed_out';
 		// `approved`, `denied`, `aborted` are identical in both casings.
 		default: return status;
+		consoleObservableLogger.debug(`<<< Exiting guardianStatusToEvent(status=${status})`);
 	}
 }
 
 /** camelCase {@link GuardianCommandSource} value -> snake_case. */
 function commandSourceToEvent(source: string): string {
+	consoleObservableLogger.debug(`>>> Entering commandSourceToEvent(source=${source})`);
+	consoleObservableLogger.debug(`<<< Exiting commandSourceToEvent(source=${source})`);
 	return source === 'unifiedExec' ? 'unified_exec' : source;
 }
 
@@ -46,6 +50,7 @@ function networkProtocolToEvent(protocol: string): string {
 		case 'socks5Udp': return 'socks5_udp';
 		// `http`, `https` are identical in both casings.
 		default: return protocol;
+		consoleObservableLogger.debug(`<<< Exiting networkProtocolToEvent(protocol=${protocol})`);
 	}
 }
 
@@ -61,15 +66,19 @@ function requestPermissionProfileToEvent(profile: RequestPermissionProfile): Jso
 	const fs = profile.fileSystem;
 	let fileSystem: JsonValue = null;
 	if (fs) {
+		consoleObservableLogger.debug(`>>> Entering requestPermissionProfileToEvent(profile=${profile})`);
 		const mapped: Record<string, JsonValue> = { read: fs.read, write: fs.write };
 		if (fs.globScanMaxDepth !== undefined) {
 			mapped.glob_scan_max_depth = fs.globScanMaxDepth;
+			consoleObservableLogger.debug(`requestPermissionProfileToEvent(profile=${profile}): mapped.glob_scan_max_depth → ${mapped.glob_scan_max_depth}`);
 		}
 		if (fs.entries !== undefined) {
 			mapped.entries = fs.entries as JsonValue;
+			consoleObservableLogger.debug(`requestPermissionProfileToEvent(profile=${profile}): mapped.entries → ${mapped.entries}`);
 		}
 		fileSystem = mapped;
 	}
+	consoleObservableLogger.debug(`requestPermissionProfileToEvent(profile=${profile}): fileSystem → ${fileSystem}`);
 	return { network: profile.network as JsonValue, file_system: fileSystem };
 }
 
@@ -91,6 +100,7 @@ export function guardianReviewActionToEventAction(action: GuardianApprovalReview
 		case 'mcpToolCall':
 			return { type: 'mcp_tool_call', server: action.server, tool_name: action.toolName, connector_id: action.connectorId, connector_name: action.connectorName, tool_title: action.toolTitle };
 		case 'requestPermissions':
+			consoleObservableLogger.debug(`<<< Exiting guardianReviewActionToEventAction(action=${action})`);
 			return { type: 'request_permissions', reason: action.reason, permissions: requestPermissionProfileToEvent(action.permissions) };
 	}
 }
@@ -109,22 +119,30 @@ export function toGuardianAssessmentEventJson(notification: ItemGuardianApproval
 		action: guardianReviewActionToEventAction(notification.action),
 	};
 	if (notification.targetItemId !== null) {
+		consoleObservableLogger.debug(`>>> Entering toGuardianAssessmentEventJson(notification=${notification})`);
+		consoleObservableLogger.debug(`<<< Exiting toGuardianAssessmentEventJson(notification=${notification})`);
 		event.target_item_id = notification.targetItemId;
 	}
 	if (notification.completedAtMs !== null && notification.completedAtMs !== undefined) {
+		consoleObservableLogger.debug(`toGuardianAssessmentEventJson(notification=${notification}): event.target_item_id → ${event.target_item_id}`);
+		consoleObservableLogger.debug(`toGuardianAssessmentEventJson(notification=${notification}): event.completed_at_ms → ${event.completed_at_ms}`);
 		event.completed_at_ms = notification.completedAtMs;
 	}
 	if (notification.review.riskLevel !== null) {
 		event.risk_level = notification.review.riskLevel;
+		consoleObservableLogger.debug(`toGuardianAssessmentEventJson(notification=${notification}): event.risk_level → ${event.risk_level}`);
 	}
 	if (notification.review.userAuthorization !== null) {
 		event.user_authorization = notification.review.userAuthorization;
+		consoleObservableLogger.debug(`toGuardianAssessmentEventJson(notification=${notification}): event.user_authorization → ${event.user_authorization}`);
 	}
 	if (notification.review.rationale !== null) {
 		event.rationale = notification.review.rationale;
+		consoleObservableLogger.debug(`toGuardianAssessmentEventJson(notification=${notification}): event.rationale → ${event.rationale}`);
 	}
 	if (notification.decisionSource !== null && notification.decisionSource !== undefined) {
 		event.decision_source = notification.decisionSource;
+		consoleObservableLogger.debug(`toGuardianAssessmentEventJson(notification=${notification}): event.decision_source → ${event.decision_source}`);
 	}
 	return event;
 }
@@ -157,12 +175,14 @@ export function summarizeGuardianReviewAction(action: GuardianApprovalReviewActi
 		case 'mcpToolCall':
 			return { title: 'MCP tool call', detail: `${action.server}/${action.toolName}` };
 		case 'requestPermissions':
+			consoleObservableLogger.debug(`<<< Exiting summarizeGuardianReviewAction(action=${action})`);
 			return { title: 'Elevated permissions', detail: action.reason ?? 'Requested additional permissions' };
 	}
 }
 
 /** Escape the inline-code span so an embedded backtick can't break out of it. */
 function inlineCode(text: string): string {
+	consoleObservableLogger.debug(`>>> Entering inlineCode(text=${text})`);
 	// Use a fence long enough to contain any run of backticks in the text, per
 	// CommonMark's variable-length code-span rule, and pad with spaces when the
 	// content itself starts/ends with a backtick.
@@ -184,17 +204,23 @@ function inlineCode(text: string): string {
  */
 export function formatGuardianDenialNotification(summary: IGuardianActionSummary, rationale: string | null): string {
 	const detail = summary.detail?.trim();
+	consoleObservableLogger.debug(`formatGuardianDenialNotification(summary=${summary},rationale=${rationale}): detail → ${detail}`);
 	const header = '**Auto-review denied**';
+	consoleObservableLogger.debug(`formatGuardianDenialNotification(summary=${summary},rationale=${rationale}): header → ${header}`);
 	const lines: string[] = [
 		detail
 			? `⚠️ ${header} — ${summary.title}: ${inlineCode(detail)}`
 			: `⚠️ ${header} — ${summary.title}`,
 	];
 	const reason = rationale?.trim();
+	consoleObservableLogger.debug(`formatGuardianDenialNotification(summary=${summary},rationale=${rationale}): reason → ${reason}`);
 	if (reason) {
+		consoleObservableLogger.debug(`>>> Entering formatGuardianDenialNotification(summary=${summary},rationale=${rationale})`);
+		consoleObservableLogger.debug(`<<< Exiting formatGuardianDenialNotification(summary=${summary},rationale=${rationale})`);
 		lines.push('', ...reason.split('\n'));
 	}
 	const quoted = lines.map(line => (line ? `> ${line}` : '>')).join('\n');
+	consoleObservableLogger.debug(`formatGuardianDenialNotification(summary=${summary},rationale=${rationale}): quoted → ${quoted}`);
 	// Leading blank line separates the blockquote from any preceding Markdown
 	// part; trailing newline keeps subsequent model output on its own block.
 	return `\n\n${quoted}\n`;

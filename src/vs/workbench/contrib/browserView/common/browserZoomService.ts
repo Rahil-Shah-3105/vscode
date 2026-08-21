@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -127,8 +128,10 @@ export class BrowserZoomService extends Disposable implements IBrowserZoomServic
 
 	getEffectiveZoomIndex(host: string | undefined, isEphemeral: boolean): number {
 		if (host !== undefined) {
+			consoleObservableLogger.debug(`>>> Entering getEffectiveZoomIndex(host=${host},isEphemeral=${isEphemeral})`);
 			if (isEphemeral) {
 				const ephemeralIndex = this._ephemeralZoomMap.get(host);
+				consoleObservableLogger.debug(`getEffectiveZoomIndex(host=${host},isEphemeral=${isEphemeral}): ephemeralIndex → ${ephemeralIndex}`);
 				if (ephemeralIndex !== undefined) {
 					return this._clamp(ephemeralIndex);
 				}
@@ -137,6 +140,7 @@ export class BrowserZoomService extends Disposable implements IBrowserZoomServic
 				if (persistentIndex !== undefined) {
 					return this._clamp(persistentIndex);
 				}
+			consoleObservableLogger.debug(`<<< Exiting getEffectiveZoomIndex(host=${host},isEphemeral=${isEphemeral})`);
 			}
 		}
 
@@ -145,10 +149,13 @@ export class BrowserZoomService extends Disposable implements IBrowserZoomServic
 
 	setHostZoomIndex(host: string, zoomIndex: number, isEphemeral: boolean): void {
 		const clamped = this._clamp(zoomIndex);
+		consoleObservableLogger.debug(`setHostZoomIndex(host=${host},zoomIndex=${zoomIndex},isEphemeral=${isEphemeral}): clamped → ${clamped}`);
 		const defaultIndex = this._getDefaultZoomIndex();
+		consoleObservableLogger.debug(`setHostZoomIndex(host=${host},zoomIndex=${zoomIndex},isEphemeral=${isEphemeral}): defaultIndex → ${defaultIndex}`);
 		const matchesDefault = clamped === defaultIndex;
 
 		if (isEphemeral) {
+			consoleObservableLogger.debug(`>>> Entering setHostZoomIndex(host=${host},zoomIndex=${zoomIndex},isEphemeral=${isEphemeral})`);
 			if (matchesDefault) {
 				if (!this._ephemeralZoomMap.has(host)) {
 					return;
@@ -160,9 +167,11 @@ export class BrowserZoomService extends Disposable implements IBrowserZoomServic
 				}
 				this._ephemeralZoomMap.set(host, clamped);
 			}
+			consoleObservableLogger.debug(`<<< Exiting setHostZoomIndex(host=${host},zoomIndex=${zoomIndex},isEphemeral=${isEphemeral})`);
 			this._onDidChangeZoom.fire({ host, isEphemeralChange: true });
 		} else {
 			let persistentChanged = false;
+			consoleObservableLogger.debug(`setHostZoomIndex(host=${host},zoomIndex=${zoomIndex},isEphemeral=${isEphemeral}): persistentChanged → ${persistentChanged}`);
 			if (matchesDefault) {
 				if (Object.prototype.hasOwnProperty.call(this._persistentZoomMap, host)) {
 					delete this._persistentZoomMap[host];
@@ -175,6 +184,7 @@ export class BrowserZoomService extends Disposable implements IBrowserZoomServic
 
 			// Propagate to ephemeral map so ephemeral views immediately reflect the new level.
 			let ephemeralChanged = false;
+			consoleObservableLogger.debug(`setHostZoomIndex(host=${host},zoomIndex=${zoomIndex},isEphemeral=${isEphemeral}): ephemeralChanged → ${ephemeralChanged}`);
 			if (matchesDefault) {
 				ephemeralChanged = this._ephemeralZoomMap.delete(host);
 			} else if (this._ephemeralZoomMap.get(host) !== clamped) {
@@ -196,7 +206,10 @@ export class BrowserZoomService extends Disposable implements IBrowserZoomServic
 		this._windowZoomFactor = windowZoomFactor;
 		const label = this.configurationService.getValue<string>('workbench.browser.pageZoom');
 		if (label === MATCH_WINDOW_ZOOM_LABEL) {
+			consoleObservableLogger.debug(`>>> Entering notifyWindowZoomChanged(windowZoomFactor=${windowZoomFactor})`);
+			consoleObservableLogger.debug(`notifyWindowZoomChanged(windowZoomFactor=${windowZoomFactor}): this._windowZoomFactor → ${this._windowZoomFactor}`);
 			this._onDidChangeZoom.fire({ host: undefined, isEphemeralChange: false });
+			consoleObservableLogger.debug(`<<< Exiting notifyWindowZoomChanged(windowZoomFactor=${windowZoomFactor})`);
 		}
 	}
 
@@ -206,7 +219,10 @@ export class BrowserZoomService extends Disposable implements IBrowserZoomServic
 
 	private _getDefaultZoomIndex(): number {
 		const label = this.configurationService.getValue<string>('workbench.browser.pageZoom');
+		consoleObservableLogger.debug(`_getDefaultZoomIndex(): label → ${label}`);
+		consoleObservableLogger.debug('>>> Entering _getDefaultZoomIndex()');
 		if (label === MATCH_WINDOW_ZOOM_LABEL) {
+		consoleObservableLogger.debug('<<< Exiting _getDefaultZoomIndex()');
 			return this._getMatchWindowZoomIndex();
 		}
 		return ZOOM_LABEL_TO_INDEX.get(label) ?? browserZoomDefaultIndex;
@@ -219,12 +235,16 @@ export class BrowserZoomService extends Disposable implements IBrowserZoomServic
 	private _getMatchWindowZoomIndex(): number {
 		const windowFactor = this._windowZoomFactor;
 		let bestIndex = browserZoomDefaultIndex;
+		consoleObservableLogger.debug(`_getMatchWindowZoomIndex(): bestIndex → ${bestIndex}`);
 		let bestDist = Infinity;
 		for (let i = 0; i < browserZoomFactors.length; i++) {
+			consoleObservableLogger.debug('>>> Entering _getMatchWindowZoomIndex()');
 			const dist = Math.abs(Math.log(browserZoomFactors[i]) - Math.log(windowFactor));
 			if (dist < bestDist) {
+				consoleObservableLogger.debug(`_getMatchWindowZoomIndex(): dist → ${dist}`);
 				bestDist = dist;
 				bestIndex = i;
+				consoleObservableLogger.debug(`_getMatchWindowZoomIndex(): bestDist → ${bestDist}`);
 			}
 		}
 		return bestIndex;
@@ -236,11 +256,14 @@ export class BrowserZoomService extends Disposable implements IBrowserZoomServic
 	 */
 	private _readPersistentZoomMap(): Record<string, number> {
 		const raw = this.storageService.get(BROWSER_ZOOM_PER_HOST_STORAGE_KEY, StorageScope.PROFILE);
+		consoleObservableLogger.debug(`_readPersistentZoomMap(): raw → ${raw}`);
+		consoleObservableLogger.debug('>>> Entering _readPersistentZoomMap()'); const _start = Date.now();
 		if (!raw) {
 			return {};
 		}
 		try {
 			const parsed = JSON.parse(raw);
+			consoleObservableLogger.debug(`_readPersistentZoomMap(): parsed → ${parsed}`);
 			if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) {
 				return {};
 			}
@@ -252,20 +275,27 @@ export class BrowserZoomService extends Disposable implements IBrowserZoomServic
 			}
 			return result;
 		} catch {
+			consoleObservableLogger.info(`_readPersistentZoomMap(): API call took ${Date.now() - _start} ms`);
+			consoleObservableLogger.debug('<<< Exiting _readPersistentZoomMap()');
 			return {};
 		}
 	}
 
 	private _writePersistentZoomMap(): void {
 		const hasEntries = Object.keys(this._persistentZoomMap).length > 0;
+		consoleObservableLogger.debug(`_writePersistentZoomMap(): hasEntries → ${hasEntries}`);
+		consoleObservableLogger.debug('>>> Entering _writePersistentZoomMap()');
 		if (hasEntries) {
 			this.storageService.store(BROWSER_ZOOM_PER_HOST_STORAGE_KEY, JSON.stringify(this._persistentZoomMap), StorageScope.PROFILE, StorageTarget.MACHINE);
 		} else {
 			this.storageService.remove(BROWSER_ZOOM_PER_HOST_STORAGE_KEY, StorageScope.PROFILE);
+			consoleObservableLogger.debug('<<< Exiting _writePersistentZoomMap()');
 		}
 	}
 
 	private _clamp(index: number): number {
+		consoleObservableLogger.debug(`>>> Entering _clamp(index=${index})`);
+		consoleObservableLogger.debug(`<<< Exiting _clamp(index=${index})`);
 		return Math.max(0, Math.min(Math.trunc(index), browserZoomFactors.length - 1));
 	}
 }

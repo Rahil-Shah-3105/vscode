@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -55,11 +56,15 @@ class ToggleSidebarVisibilityAction extends Action2 {
 				}
 			]
 		});
+		consoleObservableLogger.debug('<<< Exiting constructor()');
 	}
 
 	run(accessor: ServicesAccessor): void {
+		consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor})`);
 		const layoutService = accessor.get(IWorkbenchLayoutService);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): layoutService → ${layoutService}`);
 		const isCurrentlyVisible = layoutService.isVisible(Parts.SIDEBAR_PART);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): isCurrentlyVisible → ${isCurrentlyVisible}`);
 
 		layoutService.setPartHidden(isCurrentlyVisible, Parts.SIDEBAR_PART);
 
@@ -68,6 +73,7 @@ class ToggleSidebarVisibilityAction extends Action2 {
 			? localize('sidebarHidden', "Primary Side Bar hidden")
 			: localize('sidebarVisible', "Primary Side Bar shown");
 		alert(alertMessage);
+		consoleObservableLogger.debug(`<<< Exiting run(accessor=${accessor})`);
 	}
 }
 

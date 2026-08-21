@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -60,14 +61,20 @@ export class MockUserInteractionService implements IUserInteractionService {
 	) { }
 
 	readModifierKeyStatus(_element: HTMLElement | Window, _reader: IReader | undefined): IModifierKeyStatus {
+		consoleObservableLogger.debug(`>>> Entering readModifierKeyStatus(_element=${_element},_reader=${_reader})`);
+		consoleObservableLogger.debug(`<<< Exiting readModifierKeyStatus(_element=${_element},_reader=${_reader})`);
 		return this._modifiers;
 	}
 
 	createFocusTracker(_element: HTMLElement | Window, _store: DisposableStore): IObservable<boolean> {
+		consoleObservableLogger.debug(`>>> Entering createFocusTracker(_element=${_element},_store=${_store})`);
+		consoleObservableLogger.debug(`<<< Exiting createFocusTracker(_element=${_element},_store=${_store})`);
 		return constObservable(this._simulateFocus);
 	}
 
 	createHoverTracker(_element: Element, _store: DisposableStore): IObservable<boolean> {
+		consoleObservableLogger.debug(`>>> Entering createHoverTracker(_element=${_element},_store=${_store})`);
+		consoleObservableLogger.debug(`<<< Exiting createHoverTracker(_element=${_element},_store=${_store})`);
 		return constObservable(this._simulateHover);
 	}
 
@@ -81,6 +88,8 @@ export class MockUserInteractionService implements IUserInteractionService {
 			fireFocus(): void { this._onDidFocus.fire(); }
 		};
 		if (this._simulateFocus) {
+			consoleObservableLogger.debug(`>>> Entering createDomFocusTracker(_element=${_element})`);
+			consoleObservableLogger.debug(`<<< Exiting createDomFocusTracker(_element=${_element})`);
 			queueMicrotask(() => tracker.fireFocus());
 		}
 		return tracker;

@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -37,9 +38,11 @@ export const COLOR = {
  */
 export function addKeyboardActivation(el: HTMLElement): void {
 	el.addEventListener('keydown', (e: KeyboardEvent) => {
+		consoleObservableLogger.debug(`>>> Entering addKeyboardActivation(el=${el})`);
 		if (e.key === 'Enter' || e.key === ' ') {
 			e.preventDefault();
 			el.click();
+			consoleObservableLogger.debug(`<<< Exiting addKeyboardActivation(el=${el})`);
 		}
 	});
 }
@@ -50,5 +53,7 @@ export function addKeyboardActivation(el: HTMLElement): void {
  * from starting/stopping push-to-talk when the mic also opens a context menu.
  */
 export function isSecondaryPointerGesture(e: MouseEvent): boolean {
+	consoleObservableLogger.debug(`>>> Entering isSecondaryPointerGesture(e=${e})`);
+	consoleObservableLogger.debug(`<<< Exiting isSecondaryPointerGesture(e=${e})`);
 	return e.button !== 0 || (isMacintosh && e.ctrlKey);
 }

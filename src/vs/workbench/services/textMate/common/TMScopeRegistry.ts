@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import * as resources from '../../../../base/common/resources.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { URI } from '../../../../base/common/uri.js';
 import { LanguageId, StandardTokenType } from '../../../../editor/common/encodedTokenAttributes.js';
 
@@ -32,15 +33,20 @@ export class TMScopeRegistry {
 	private _scopeNameToLanguageRegistration: { [scopeName: string]: IValidGrammarDefinition };
 
 	constructor() {
+		consoleObservableLogger.debug('>>> Entering constructor()');
 		this._scopeNameToLanguageRegistration = Object.create(null);
+		consoleObservableLogger.debug('<<< Exiting constructor()');
 	}
 
 	public reset(): void {
+		consoleObservableLogger.debug('>>> Entering reset()');
 		this._scopeNameToLanguageRegistration = Object.create(null);
+		consoleObservableLogger.debug('<<< Exiting reset()');
 	}
 
 	public register(def: IValidGrammarDefinition): void {
 		if (this._scopeNameToLanguageRegistration[def.scopeName]) {
+			consoleObservableLogger.debug(`>>> Entering register(def=${def})`);
 			const existingRegistration = this._scopeNameToLanguageRegistration[def.scopeName];
 			if (!resources.isEqual(existingRegistration.location, def.location)) {
 				console.warn(
@@ -48,12 +54,15 @@ export class TMScopeRegistry {
 					`Old grammar file: ${existingRegistration.location.toString()}.\n` +
 					`New grammar file: ${def.location.toString()}`
 				);
+			consoleObservableLogger.debug(`<<< Exiting register(def=${def})`);
 			}
 		}
 		this._scopeNameToLanguageRegistration[def.scopeName] = def;
 	}
 
 	public getGrammarDefinition(scopeName: string): IValidGrammarDefinition | null {
+		consoleObservableLogger.debug(`>>> Entering getGrammarDefinition(scopeName=${scopeName})`);
+		consoleObservableLogger.debug(`<<< Exiting getGrammarDefinition(scopeName=${scopeName})`);
 		return this._scopeNameToLanguageRegistration[scopeName] || null;
 	}
 }

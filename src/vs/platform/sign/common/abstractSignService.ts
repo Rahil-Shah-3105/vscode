@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -28,6 +29,7 @@ export abstract class AbstractSignService implements ISignService {
 		try {
 			const validator = await this.getValidator();
 			if (validator) {
+				consoleObservableLogger.debug(`>>> Entering createNewMessage(value=${value})`);
 				const id = String(AbstractSignService._nextId++);
 				this.validators.set(id, validator);
 				return {
@@ -65,6 +67,8 @@ export abstract class AbstractSignService implements ISignService {
 		try {
 			return await this.signValue(value);
 		} catch (e) {
+			consoleObservableLogger.debug(`>>> Entering sign(value=${value})`);
+			consoleObservableLogger.debug(`<<< Exiting sign(value=${value})`);
 			// ignore errors silently
 		}
 		return value;

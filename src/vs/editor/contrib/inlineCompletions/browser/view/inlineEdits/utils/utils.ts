@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -35,14 +36,20 @@ import { Size2D } from '../../../../../../common/core/2d/size.js';
 */
 export function maxContentWidthInRange(editor: ObservableCodeEditor, range: LineRange, reader: IReader | undefined): number {
 	const model = editor.model.read(reader);
+	consoleObservableLogger.debug(`maxContentWidthInRange(editor=${editor},range=${range},reader=${reader}): model → ${model}`);
 	if (!model) { return 0; }
 	let maxContentWidth = 0;
+	consoleObservableLogger.debug(`maxContentWidthInRange(editor=${editor},range=${range},reader=${reader}): maxContentWidth → ${maxContentWidth}`);
 
 	for (let i = range.startLineNumber; i < range.endLineNumberExclusive; i++) {
+		consoleObservableLogger.debug(`>>> Entering maxContentWidthInRange(editor=${editor},range=${range},reader=${reader})`);
 		const lineContentWidth = editor.getWidthOfLine(i, reader);
 		maxContentWidth = Math.max(maxContentWidth, lineContentWidth);
+		consoleObservableLogger.debug(`<<< Exiting maxContentWidthInRange(editor=${editor},range=${range},reader=${reader})`);
+		consoleObservableLogger.debug(`maxContentWidthInRange(editor=${editor},range=${range},reader=${reader}): lineContentWidth → ${lineContentWidth}`);
 	}
 	const lines = range.mapToLineArray(l => model.getLineContent(l));
+	consoleObservableLogger.debug(`maxContentWidthInRange(editor=${editor},range=${range},reader=${reader}): lines → ${lines}`);
 
 	if (maxContentWidth < 5 && lines.some(l => l.length > 0) && model.uri.scheme !== 'file') {
 		console.log('unexpected width');
@@ -54,21 +61,28 @@ export function getContentSizeOfLines(editor: ObservableCodeEditor, range: LineR
 	observableSignalFromEvent(editor, editor.editor.onDidChangeLineHeight).read(reader);
 
 	const model = editor.model.read(reader);
+	consoleObservableLogger.debug(`getContentSizeOfLines(editor=${editor},range=${range},reader=${reader}): model → ${model}`);
 	if (!model) { throw new BugIndicatingError('Model is required'); }
 
 	const sizes: Size2D[] = [];
 
 	for (let i = range.startLineNumber; i < range.endLineNumberExclusive; i++) {
+		consoleObservableLogger.debug(`>>> Entering getContentSizeOfLines(editor=${editor},range=${range},reader=${reader})`);
 		let lineContentWidth = editor.getWidthOfLine(i, reader);
 		if (lineContentWidth === -1) {
+			consoleObservableLogger.debug(`getContentSizeOfLines(editor=${editor},range=${range},reader=${reader}): lineContentWidth → ${lineContentWidth}`);
 			// approximation
 			const column = model.getLineMaxColumn(i);
+			consoleObservableLogger.debug(`getContentSizeOfLines(editor=${editor},range=${range},reader=${reader}): column → ${column}`);
 			const typicalHalfwidthCharacterWidth = editor.editor.getOption(EditorOption.fontInfo).typicalHalfwidthCharacterWidth;
+			consoleObservableLogger.debug(`getContentSizeOfLines(editor=${editor},range=${range},reader=${reader}): typicalHalfwidthCharacterWidth → ${typicalHalfwidthCharacterWidth}`);
 			const approximation = column * typicalHalfwidthCharacterWidth;
 			lineContentWidth = approximation;
 		}
 
 		const height = editor.editor.getLineHeightForPosition(new Position(i, 1));
+		consoleObservableLogger.debug(`getContentSizeOfLines(editor=${editor},range=${range},reader=${reader}): height → ${height}`);
+		consoleObservableLogger.debug(`<<< Exiting getContentSizeOfLines(editor=${editor},range=${range},reader=${reader})`);
 		sizes.push(new Size2D(lineContentWidth, height));
 	}
 
@@ -76,31 +90,43 @@ export function getContentSizeOfLines(editor: ObservableCodeEditor, range: LineR
 }
 
 export function getOffsetForPos(editor: ObservableCodeEditor, pos: Position, reader: IReader): number {
+	consoleObservableLogger.debug(`>>> Entering getOffsetForPos(editor=${editor},pos=${pos},reader=${reader})`);
 	editor.layoutInfo.read(reader);
 	editor.value.read(reader);
 
 	const model = editor.model.read(reader);
+	consoleObservableLogger.debug(`getOffsetForPos(editor=${editor},pos=${pos},reader=${reader}): model → ${model}`);
 	if (!model) { return 0; }
 
 	editor.scrollTop.read(reader);
 	const lineContentWidth = editor.editor.getOffsetForColumn(pos.lineNumber, pos.column);
+	consoleObservableLogger.debug(`getOffsetForPos(editor=${editor},pos=${pos},reader=${reader}): lineContentWidth → ${lineContentWidth}`);
 
+	consoleObservableLogger.debug(`<<< Exiting getOffsetForPos(editor=${editor},pos=${pos},reader=${reader})`);
 	return lineContentWidth;
 }
 
 export function getPrefixTrim(diffRanges: Range[], originalLinesRange: LineRange, modifiedLines: string[], editor: ICodeEditor, reader: IReader | undefined = undefined): { prefixTrim: number; prefixLeftOffset: number } {
 	const textModel = editor.getModel();
+	consoleObservableLogger.debug(`getPrefixTrim(diffRanges=${diffRanges},originalLinesRange=${originalLinesRange},modifiedLines=${modifiedLines},editor=${editor},reader=${reader}): textModel → ${textModel}`);
 	if (!textModel) {
+		consoleObservableLogger.debug(`>>> Entering getPrefixTrim(diffRanges=${diffRanges},originalLinesRange=${originalLinesRange},modifiedLines=${modifiedLines},editor=${editor},reader=${reader})`);
+		consoleObservableLogger.debug(`<<< Exiting getPrefixTrim(diffRanges=${diffRanges},originalLinesRange=${originalLinesRange},modifiedLines=${modifiedLines},editor=${editor},reader=${reader})`);
 		return { prefixTrim: 0, prefixLeftOffset: 0 };
 	}
 
 	const replacementStart = diffRanges.map(r => r.isSingleLine() ? r.startColumn - 1 : 0);
+	consoleObservableLogger.debug(`getPrefixTrim(diffRanges=${diffRanges},originalLinesRange=${originalLinesRange},modifiedLines=${modifiedLines},editor=${editor},reader=${reader}): replacementStart → ${replacementStart}`);
 	const originalIndents = originalLinesRange.mapToLineArray(line => indentOfLine(textModel.getLineContent(line)));
+	consoleObservableLogger.debug(`getPrefixTrim(diffRanges=${diffRanges},originalLinesRange=${originalLinesRange},modifiedLines=${modifiedLines},editor=${editor},reader=${reader}): originalIndents → ${originalIndents}`);
 	const modifiedIndents = modifiedLines.filter(line => line !== '').map(line => indentOfLine(line));
+	consoleObservableLogger.debug(`getPrefixTrim(diffRanges=${diffRanges},originalLinesRange=${originalLinesRange},modifiedLines=${modifiedLines},editor=${editor},reader=${reader}): modifiedIndents → ${modifiedIndents}`);
 	const prefixTrim = Math.min(...replacementStart, ...originalIndents, ...modifiedIndents);
+	consoleObservableLogger.debug(`getPrefixTrim(diffRanges=${diffRanges},originalLinesRange=${originalLinesRange},modifiedLines=${modifiedLines},editor=${editor},reader=${reader}): prefixTrim → ${prefixTrim}`);
 
 	let prefixLeftOffset;
 	const startLineIndent = textModel.getLineIndentColumn(originalLinesRange.startLineNumber);
+	consoleObservableLogger.debug(`getPrefixTrim(diffRanges=${diffRanges},originalLinesRange=${originalLinesRange},modifiedLines=${modifiedLines},editor=${editor},reader=${reader}): startLineIndent → ${startLineIndent}`);
 	if (startLineIndent >= prefixTrim + 1) {
 		// We can use the editor to get the offset
 		// TODO go through other usages of getOffsetForColumn and come up with a robust reactive solution to read it
@@ -110,6 +136,7 @@ export function getPrefixTrim(diffRanges: Range[], originalLinesRange: LineRange
 		// Content is not in the editor, we can use the content width to calculate the offset
 		prefixLeftOffset = getContentRenderWidth(modifiedLines[0].slice(0, prefixTrim), editor, textModel);
 	} else {
+		consoleObservableLogger.debug(`getPrefixTrim(diffRanges=${diffRanges},originalLinesRange=${originalLinesRange},modifiedLines=${modifiedLines},editor=${editor},reader=${reader}): prefixLeftOffset → ${prefixLeftOffset}`);
 		// unable to approximate the offset
 		return { prefixTrim: 0, prefixLeftOffset: 0 };
 	}
@@ -118,23 +145,32 @@ export function getPrefixTrim(diffRanges: Range[], originalLinesRange: LineRange
 }
 
 export function getContentRenderWidth(content: string, editor: ICodeEditor, textModel: ITextModel) {
+	consoleObservableLogger.debug(`>>> Entering getContentRenderWidth(content=${content},editor=${editor},textModel=${textModel})`);
 	const w = editor.getOption(EditorOption.fontInfo).typicalHalfwidthCharacterWidth;
 	const tabSize = textModel.getOptions().tabSize * w;
+	consoleObservableLogger.debug(`getContentRenderWidth(content=${content},editor=${editor},textModel=${textModel}): w → ${w}`);
+	consoleObservableLogger.debug(`getContentRenderWidth(content=${content},editor=${editor},textModel=${textModel}): tabSize → ${tabSize}`);
 
 	const numTabs = content.split('\t').length - 1;
+	consoleObservableLogger.debug(`getContentRenderWidth(content=${content},editor=${editor},textModel=${textModel}): numTabs → ${numTabs}`);
 	const numNoneTabs = content.length - numTabs;
+	consoleObservableLogger.debug(`<<< Exiting getContentRenderWidth(content=${content},editor=${editor},textModel=${textModel})`);
 	return numNoneTabs * w + numTabs * tabSize;
 }
 
 export function getEditorValidOverlayRect(editor: ObservableCodeEditor): IObservable<Rect> {
 	const contentLeft = editor.layoutInfoContentLeft;
 
+	consoleObservableLogger.debug(`>>> Entering getEditorValidOverlayRect(editor=${editor})`);
 	const width = derived({ name: 'editor.validOverlay.width' }, r => {
 		const hasMinimapOnTheRight = editor.layoutInfoMinimap.read(r).minimapLeft !== 0;
 		const editorWidth = Math.max(0, editor.layoutInfoWidth.read(r) - contentLeft.read(r));
 
 		if (hasMinimapOnTheRight) {
+			consoleObservableLogger.debug(`getEditorValidOverlayRect(editor=${editor}): editorWidth → ${editorWidth}`);
+			consoleObservableLogger.debug(`getEditorValidOverlayRect(editor=${editor}): hasMinimapOnTheRight → ${hasMinimapOnTheRight}`);
 			const minimapAndScrollbarWidth = editor.layoutInfoMinimap.read(r).minimapWidth + editor.layoutInfoVerticalScrollbarWidth.read(r);
+			consoleObservableLogger.debug(`getEditorValidOverlayRect(editor=${editor}): minimapAndScrollbarWidth → ${minimapAndScrollbarWidth}`);
 			return Math.max(0, editorWidth - minimapAndScrollbarWidth);
 		}
 
@@ -142,7 +178,9 @@ export function getEditorValidOverlayRect(editor: ObservableCodeEditor): IObserv
 	});
 
 	const height = derived({ name: 'editor.validOverlay.height' }, r => editor.layoutInfoHeight.read(r) + editor.contentHeight.read(r));
+	consoleObservableLogger.debug(`getEditorValidOverlayRect(editor=${editor}): height → ${height}`);
 
+	consoleObservableLogger.debug(`<<< Exiting getEditorValidOverlayRect(editor=${editor})`);
 	return derived({ name: 'editor.validOverlay' }, r => Rect.fromLeftTopWidthHeight(contentLeft.read(r), 0, width.read(r), height.read(r)));
 }
 
@@ -152,13 +190,18 @@ export class StatusBarViewItem extends MenuEntryActionViewItem {
 	}));
 
 	protected override updateLabel() {
+		consoleObservableLogger.debug('>>> Entering updateLabel()');
 		const kb = this._keybindingService.lookupKeybinding(this._action.id, this._contextKeyService, true);
 		if (!kb) {
+			consoleObservableLogger.debug(`updateLabel(): kb → ${kb}`);
+			consoleObservableLogger.debug('<<< Exiting updateLabel()');
 			return super.updateLabel();
 		}
 		if (this.label) {
 			const div = h('div.keybinding').root;
+			consoleObservableLogger.debug(`updateLabel(): div → ${div}`);
 			const keybindingLabel = this._register(new KeybindingLabel(div, OS, { disableTitle: true, ...unthemedKeybindingLabelOptions }));
+			consoleObservableLogger.debug(`updateLabel(): keybindingLabel → ${keybindingLabel}`);
 			keybindingLabel.set(kb);
 			this.label.textContent = this._action.label;
 			this.label.appendChild(div);
@@ -167,7 +210,9 @@ export class StatusBarViewItem extends MenuEntryActionViewItem {
 	}
 
 	protected override updateTooltip(): void {
+		consoleObservableLogger.debug('>>> Entering updateTooltip()');
 		// NOOP, disable tooltip
+		consoleObservableLogger.debug('<<< Exiting updateTooltip()');
 	}
 }
 
@@ -179,6 +224,8 @@ export class UniqueUriGenerator {
 	) { }
 
 	public getUniqueUri(): URI {
+		consoleObservableLogger.debug('>>> Entering getUniqueUri()');
+		consoleObservableLogger.debug('<<< Exiting getUniqueUri()');
 		return URI.from({ scheme: this.scheme, path: new Date().toString() + String(UniqueUriGenerator._modelId++) });
 	}
 }
@@ -193,10 +240,14 @@ export function applyEditToModifiedRangeMappings(rangeMapping: RangeMapping[], e
 
 
 export function classNames(...classes: (string | false | undefined | null)[]) {
+	consoleObservableLogger.debug(`>>> Entering classNames(classes=${classes})`);
+	consoleObservableLogger.debug(`<<< Exiting classNames(classes=${classes})`);
 	return classes.filter(c => typeof c === 'string').join(' ');
 }
 
 function offsetRangeToRange(columnOffsetRange: OffsetRange, startPos: Position): Range {
+	consoleObservableLogger.debug(`>>> Entering offsetRangeToRange(columnOffsetRange=${columnOffsetRange},startPos=${startPos})`);
+	consoleObservableLogger.debug(`<<< Exiting offsetRangeToRange(columnOffsetRange=${columnOffsetRange},startPos=${startPos})`);
 	return new Range(
 		startPos.lineNumber,
 		startPos.column + columnOffsetRange.start,
@@ -212,10 +263,12 @@ function offsetRangeToRange(columnOffsetRange: OffsetRange, startPos: Position):
 function getIndentationSize(line: string, tabSize: number): number {
 	let currentSize = 0;
 	loop: for (let i = 0, len = line.length; i < len; i++) {
+		consoleObservableLogger.debug(`>>> Entering getIndentationSize(line=${line},tabSize=${tabSize})`);
 		switch (line.charCodeAt(i)) {
 			case CharCode.Tab: currentSize += tabSize; break;
 			case CharCode.Space: currentSize++; break;
 			default: break loop;
+		consoleObservableLogger.debug(`<<< Exiting getIndentationSize(line=${line},tabSize=${tabSize})`);
 		}
 	}
 	// if currentSize % tabSize !== 0,
@@ -229,8 +282,10 @@ function getIndentationSize(line: string, tabSize: number): number {
  */
 function indentSizeToIndentLength(line: string, indentSize: number, tabSize: number): number {
 	let remainingSize = indentSize - (indentSize % tabSize);
+	consoleObservableLogger.debug(`indentSizeToIndentLength(line=${line},indentSize=${indentSize},tabSize=${tabSize}): remainingSize → ${remainingSize}`);
 	let i = 0;
 	for (; i < line.length; i++) {
+		consoleObservableLogger.debug(`>>> Entering indentSizeToIndentLength(line=${line},indentSize=${indentSize},tabSize=${tabSize})`);
 		if (remainingSize === 0) {
 			break;
 		}
@@ -238,6 +293,7 @@ function indentSizeToIndentLength(line: string, indentSize: number, tabSize: num
 			case CharCode.Tab: remainingSize -= tabSize; break;
 			case CharCode.Space: remainingSize--; break;
 			default: throw new BugIndicatingError('Unexpected character found while calculating indent length');
+		consoleObservableLogger.debug(`<<< Exiting indentSizeToIndentLength(line=${line},indentSize=${indentSize},tabSize=${tabSize})`);
 		}
 	}
 	return i;
@@ -245,9 +301,11 @@ function indentSizeToIndentLength(line: string, indentSize: number, tabSize: num
 
 export function createReindentEdit(text: string, range: LineRange, tabSize: number): TextEdit {
 	const newLines = splitLines(text);
+	consoleObservableLogger.debug(`createReindentEdit(text=${text},range=${range},tabSize=${tabSize}): newLines → ${newLines}`);
 	const edits: TextReplacement[] = [];
 	const minIndentSize = findFirstMin(range.mapToLineArray(l => getIndentationSize(newLines[l - 1], tabSize)), numberComparator)!;
 	range.forEach(lineNumber => {
+		consoleObservableLogger.debug(`>>> Entering createReindentEdit(text=${text},range=${range},tabSize=${tabSize})`);
 		const indentLength = indentSizeToIndentLength(newLines[lineNumber - 1], minIndentSize, tabSize);
 		edits.push(new TextReplacement(offsetRangeToRange(new OffsetRange(0, indentLength), new Position(lineNumber, 1)), ''));
 	});
@@ -258,26 +316,36 @@ export class PathBuilder {
 	private _data: string = '';
 
 	public moveTo(point: Point): this {
+		consoleObservableLogger.debug(`>>> Entering moveTo(point=${point})`);
 		this._data += `M ${point.x} ${point.y} `;
+		consoleObservableLogger.debug(`<<< Exiting moveTo(point=${point})`);
 		return this;
 	}
 
 	public lineTo(point: Point): this {
+		consoleObservableLogger.debug(`>>> Entering lineTo(point=${point})`);
 		this._data += `L ${point.x} ${point.y} `;
+		consoleObservableLogger.debug(`<<< Exiting lineTo(point=${point})`);
 		return this;
 	}
 
 	public curveTo(cp: Point, to: Point): this {
+		consoleObservableLogger.debug(`>>> Entering curveTo(cp=${cp},to=${to})`);
 		this._data += `Q ${cp.x} ${cp.y} ${to.x} ${to.y} `;
+		consoleObservableLogger.debug(`<<< Exiting curveTo(cp=${cp},to=${to})`);
 		return this;
 	}
 
 	public curveTo2(cp1: Point, cp2: Point, to: Point): this {
+		consoleObservableLogger.debug(`>>> Entering curveTo2(cp1=${cp1},cp2=${cp2},to=${to})`);
 		this._data += `C ${cp1.x} ${cp1.y} ${cp2.x} ${cp2.y} ${to.x} ${to.y} `;
+		consoleObservableLogger.debug(`<<< Exiting curveTo2(cp1=${cp1},cp2=${cp2},to=${to})`);
 		return this;
 	}
 
 	public build(): string {
+		consoleObservableLogger.debug('>>> Entering build()');
+		consoleObservableLogger.debug('<<< Exiting build()');
 		return this._data;
 	}
 }
@@ -390,9 +458,12 @@ export function mapOutFalsy<T>(obs: IObservable<T>): IObservable<IObservable<Rem
 }
 
 export function observeElementPosition(element: HTMLElement, store: DisposableStore) {
+	consoleObservableLogger.debug(`>>> Entering observeElementPosition(element=${element},store=${store})`);
 	const topLeft = getDomNodePagePosition(element);
 	const top = observableValue<number>('top', topLeft.top);
+	consoleObservableLogger.debug(`observeElementPosition(element=${element},store=${store}): top → ${top}`);
 	const left = observableValue<number>('left', topLeft.left);
+	consoleObservableLogger.debug(`observeElementPosition(element=${element},store=${store}): left → ${left}`);
 
 	const resizeObserver = new ResizeObserver(() => {
 		transaction(tx => {
@@ -402,10 +473,12 @@ export function observeElementPosition(element: HTMLElement, store: DisposableSt
 		});
 	});
 
+	consoleObservableLogger.debug(`observeElementPosition(element=${element},store=${store}): resizeObserver → ${resizeObserver}`);
 	resizeObserver.observe(element);
 
 	store.add(toDisposable(() => resizeObserver.disconnect()));
 
+	consoleObservableLogger.debug(`<<< Exiting observeElementPosition(element=${element},store=${store})`);
 	return {
 		top,
 		left
@@ -440,8 +513,10 @@ export type FirstFnArg<T> = T extends (arg: infer U) => any ? U : never;
 
 export function observeEditorBoundingClientRect(editor: ICodeEditor, store: DisposableStore): IObservable<DOMRectReadOnly> {
 	const dom = editor.getContainerDomNode()!;
+	consoleObservableLogger.debug(`observeEditorBoundingClientRect(editor=${editor},store=${store}): dom → ${dom}`);
 	const initialDomRect = observableValue('domRect', dom.getBoundingClientRect());
 	store.add(editor.onDidLayoutChange(e => {
+		consoleObservableLogger.debug(`>>> Entering observeEditorBoundingClientRect(editor=${editor},store=${store})`);
 		initialDomRect.set(dom.getBoundingClientRect(), undefined);
 	}));
 	return initialDomRect;

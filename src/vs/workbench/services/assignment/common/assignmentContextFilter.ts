@@ -7,6 +7,7 @@ import { Emitter, Event } from '../../../../base/common/event.js';
 import { Disposable, DisposableStore } from '../../../../base/common/lifecycle.js';
 import { IStorageService, StorageScope, StorageTarget } from '../../../../platform/storage/common/storage.js';
 import type { IAssignmentFilter } from './assignmentService.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 
 /**
  * Applies the registered {@link IAssignmentFilter assignment filters} to the assignment context
@@ -57,8 +58,11 @@ export class AssignmentContextFilter extends Disposable {
 		// in a previous session and let it repopulate the cache as ids actually get filtered out.
 		this._registeredFilterIds.add(filter.id);
 		if (this._cachedFilteredOutIds.has(filter.id)) {
+			consoleObservableLogger.debug(`>>> Entering addFilter(filter=${filter})`);
 			const next = new Map(this._cachedFilteredOutIds);
 			next.delete(filter.id);
+			consoleObservableLogger.debug(`addFilter(filter=${filter}): next → ${next}`);
+			consoleObservableLogger.debug(`<<< Exiting addFilter(filter=${filter})`);
 			this._storeFilteredOutIds(next);
 		}
 
@@ -72,15 +76,20 @@ export class AssignmentContextFilter extends Disposable {
 	 */
 	filter(assignmentContext: string): string {
 		const assignments = assignmentContext.split(';');
+		consoleObservableLogger.debug(`filter(assignmentContext=${assignmentContext}): assignments → ${assignments}`);
 
 		// Fresh exclusions produced by the currently registered filters, keyed by filter id.
 		const freshFilteredOut = new Map<string, Set<string>>();
+		consoleObservableLogger.debug(`filter(assignmentContext=${assignmentContext}): freshFilteredOut → ${freshFilteredOut}`);
 
+		consoleObservableLogger.debug(`>>> Entering filter(assignmentContext=${assignmentContext})`);
 		const filteredAssignments = assignments.filter(assignment => {
 			let excluded = false;
 			for (const filter of this._filters) {
+				consoleObservableLogger.debug(`filter(assignmentContext=${assignmentContext}): excluded → ${excluded}`);
 				if (filter.exclude(assignment)) {
 					let set = freshFilteredOut.get(filter.id);
+					consoleObservableLogger.debug(`filter(assignmentContext=${assignmentContext}): set → ${set}`);
 					if (!set) {
 						set = new Set<string>();
 						freshFilteredOut.set(filter.id, set);
@@ -108,6 +117,7 @@ export class AssignmentContextFilter extends Disposable {
 		// currently exclude (dropping ids that are no longer filtered out), while entries owned
 		// by not-yet-registered filters are preserved.
 		const next = new Map<string, Set<string>>();
+		consoleObservableLogger.debug(`filter(assignmentContext=${assignmentContext}): next → ${next}`);
 		for (const [filterId, ids] of this._cachedFilteredOutIds) {
 			if (!this._registeredFilterIds.has(filterId)) {
 				next.set(filterId, ids);
@@ -118,22 +128,28 @@ export class AssignmentContextFilter extends Disposable {
 		}
 		this._storeFilteredOutIds(next);
 
+		consoleObservableLogger.debug(`<<< Exiting filter(assignmentContext=${assignmentContext})`);
 		return filteredAssignments.join(';');
 	}
 
 	private _loadFilteredOutIds(): Map<string, Set<string>> {
 		const result = new Map<string, Set<string>>();
+		consoleObservableLogger.debug(`_loadFilteredOutIds(): result → ${result}`);
+		consoleObservableLogger.debug('>>> Entering _loadFilteredOutIds()'); const _start = Date.now();
 		const raw = this.storageService.get(AssignmentContextFilter.STORAGE_KEY, StorageScope.APPLICATION);
+		consoleObservableLogger.debug(`_loadFilteredOutIds(): raw → ${raw}`);
 		if (!raw) {
 			return result;
 		}
 
 		try {
 			const parsed = JSON.parse(raw);
+			consoleObservableLogger.debug(`_loadFilteredOutIds(): parsed → ${parsed}`);
 			if (parsed && typeof parsed === 'object') {
 				for (const [filterId, ids] of Object.entries(parsed)) {
 					if (Array.isArray(ids)) {
 						const set = new Set(ids.filter((id): id is string => typeof id === 'string'));
+						consoleObservableLogger.debug(`_loadFilteredOutIds(): set → ${set}`);
 						if (set.size > 0) {
 							result.set(filterId, set);
 						}
@@ -141,18 +157,24 @@ export class AssignmentContextFilter extends Disposable {
 				}
 			}
 		} catch {
+			consoleObservableLogger.error('Exception in _loadFilteredOutIds()');
 			// Ignore malformed cache.
 		}
 
+		consoleObservableLogger.info(`_loadFilteredOutIds(): API call took ${Date.now() - _start} ms`);
+		consoleObservableLogger.debug('<<< Exiting _loadFilteredOutIds()');
 		return result;
 	}
 
 	private _storeFilteredOutIds(next: Map<string, Set<string>>): void {
 		// Drop empty entries so an id disappears from storage once nothing is filtered out for it.
 		const normalized = new Map<string, Set<string>>();
+		consoleObservableLogger.debug(`_storeFilteredOutIds(next=${next}): normalized → ${normalized}`);
 		for (const [filterId, ids] of next) {
+			consoleObservableLogger.debug(`>>> Entering _storeFilteredOutIds(next=${next})`);
 			if (ids.size > 0) {
 				normalized.set(filterId, ids);
+			consoleObservableLogger.debug(`<<< Exiting _storeFilteredOutIds(next=${next})`);
 			}
 		}
 
@@ -162,6 +184,7 @@ export class AssignmentContextFilter extends Disposable {
 
 		this._cachedFilteredOutIds = normalized;
 
+		consoleObservableLogger.debug(`_storeFilteredOutIds(next=${next}): this._cachedFilteredOutIds → ${this._cachedFilteredOutIds}`);
 		if (normalized.size === 0) {
 			this.storageService.remove(AssignmentContextFilter.STORAGE_KEY, StorageScope.APPLICATION);
 		} else {
@@ -176,6 +199,7 @@ export class AssignmentContextFilter extends Disposable {
 
 function areCachesEqual(a: Map<string, Set<string>>, b: Map<string, Set<string>>): boolean {
 	if (a.size !== b.size) {
+		consoleObservableLogger.debug(`>>> Entering areCachesEqual(a=${a},b=${b})`);
 		return false;
 	}
 	for (const [filterId, ids] of a) {

@@ -20,6 +20,7 @@ import { observableConfigValue } from '../../../../../platform/observable/common
 import { MonotonousIndexTransformer } from '../indexTransformer.js';
 import type { StateDeltas, TextMateTokenizationWorker } from './worker/textMateTokenizationWorker.worker.js';
 import type { applyStateStackDiff, StateStack } from 'vscode-textmate';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { linesLengthEditFromModelContentChange } from '../../../../../editor/common/model/textModelStringEdit.js';
 import { StringEdit } from '../../../../../editor/common/core/edits/stringEdit.js';
 import { OffsetRange } from '../../../../../editor/common/core/ranges/offsetRange.js';
@@ -101,12 +102,16 @@ export class TextMateWorkerTokenizerController extends Disposable {
 	}
 
 	public override dispose(): void {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		super.dispose();
 		this._worker.$acceptRemovedModel(this.controllerId);
+		consoleObservableLogger.debug('<<< Exiting dispose()');
 	}
 
 	public requestTokens(startLineNumber: number, endLineNumberExclusive: number): void {
+		consoleObservableLogger.debug(`>>> Entering requestTokens(startLineNumber=${startLineNumber},endLineNumberExclusive=${endLineNumberExclusive})`);
 		this._worker.$retokenize(this.controllerId, startLineNumber, endLineNumberExclusive);
+		consoleObservableLogger.debug(`<<< Exiting requestTokens(startLineNumber=${startLineNumber},endLineNumberExclusive=${endLineNumberExclusive})`);
 	}
 
 	/**
@@ -147,6 +152,7 @@ export class TextMateWorkerTokenizerController extends Disposable {
 		) {
 			const change = this._pendingChanges.shift()!;
 			this._states.acceptChanges(change.changes);
+			consoleObservableLogger.debug(`<<< Exiting changesToString(changes=${changes})`);
 		}
 
 		if (this._pendingChanges.length > 0) {
@@ -171,6 +177,8 @@ export class TextMateWorkerTokenizerController extends Disposable {
 						b.add(i, t.getLineTokens(i) as Uint32Array);
 					}
 				}
+				consoleObservableLogger.debug(`>>> Entering changesToString(changes=${changes})`);
+				consoleObservableLogger.debug(`<<< Exiting changesToString(changes=${changes})`);
 			}
 			tokens = b.finalize();
 
@@ -231,12 +239,16 @@ export class TextMateWorkerTokenizerController extends Disposable {
 	private _stringEditFromChanges(model: ITextModel, pendingChanges: IModelContentChangedEvent[]): StringEdit {
 		const edits: StringEdit[] = [];
 		for (const change of pendingChanges) {
+			consoleObservableLogger.debug(`>>> Entering _stringEditFromChanges(model=${model},pendingChanges=${pendingChanges})`);
 			for (const innerChanges of change.changes) {
 				const range = Range.lift(innerChanges.range);
+				consoleObservableLogger.debug(`_stringEditFromChanges(model=${model},pendingChanges=${pendingChanges}): range → ${range}`);
 				const text = innerChanges.text;
 				const offsetEditStart = model.getOffsetAt(range.getStartPosition());
+				consoleObservableLogger.debug(`_stringEditFromChanges(model=${model},pendingChanges=${pendingChanges}): offsetEditStart → ${offsetEditStart}`);
 				const offsetEditEnd = model.getOffsetAt(range.getEndPosition());
 				edits.push(StringEdit.replace(new OffsetRange(offsetEditStart, offsetEditEnd), text));
+				consoleObservableLogger.debug(`_stringEditFromChanges(model=${model},pendingChanges=${pendingChanges}): offsetEditEnd → ${offsetEditEnd}`);
 			}
 		}
 		return StringEdit.compose(edits);
@@ -247,5 +259,7 @@ export class TextMateWorkerTokenizerController extends Disposable {
 }
 
 function changesToString(changes: IModelContentChange[]): string {
+	consoleObservableLogger.debug(`>>> Entering changesToString(changes=${changes})`);
+	consoleObservableLogger.debug(`<<< Exiting changesToString(changes=${changes})`);
 	return changes.map(c => Range.lift(c.range).toString() + ' => ' + c.text).join(' & ');
 }

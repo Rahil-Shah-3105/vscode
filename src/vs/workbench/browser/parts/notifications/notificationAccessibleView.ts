@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -24,11 +25,15 @@ export class NotificationAccessibleView implements IAccessibleViewImplementation
 	readonly when = NotificationFocusedContext;
 	readonly type = AccessibleViewType.View;
 	getProvider(accessor: ServicesAccessor) {
+		consoleObservableLogger.debug(`>>> Entering getProvider(accessor=${accessor})`);
 		const accessibleViewService = accessor.get(IAccessibleViewService);
 		const listService = accessor.get(IListService);
 		const commandService = accessor.get(ICommandService);
+		consoleObservableLogger.debug(`getProvider(accessor=${accessor}): accessibleViewService → ${accessibleViewService}`);
 		const accessibilitySignalService = accessor.get(IAccessibilitySignalService);
 
+		consoleObservableLogger.debug(`getProvider(accessor=${accessor}): listService → ${listService}`);
+		consoleObservableLogger.debug(`getProvider(accessor=${accessor}): commandService → ${commandService}`);
 		function getProvider() {
 			const notification = getNotificationFromContext(listService);
 			if (!notification) {
@@ -37,6 +42,7 @@ export class NotificationAccessibleView implements IAccessibleViewImplementation
 			commandService.executeCommand('notifications.showList');
 			let notificationIndex: number | undefined;
 			const list = listService.lastFocusedList;
+			consoleObservableLogger.debug(`getProvider(): list → ${list}`);
 			if (list instanceof WorkbenchList) {
 				notificationIndex = list.indexOf(notification);
 			}
@@ -47,17 +53,22 @@ export class NotificationAccessibleView implements IAccessibleViewImplementation
 			function focusList(): void {
 				commandService.executeCommand('notifications.showList');
 				if (list && notificationIndex !== undefined) {
+					consoleObservableLogger.debug('>>> Entering focusList()');
 					list.domFocus();
 					try {
 						list.setFocus([notificationIndex]);
 					} catch { }
+					consoleObservableLogger.error('Exception in focusList()');
+					consoleObservableLogger.debug('<<< Exiting focusList()');
 				}
 			}
 
 			function getContentForNotification(): string | undefined {
 				const notification = getNotificationFromContext(listService);
+				consoleObservableLogger.debug(`getContentForNotification(): notification → ${notification}`);
 				const message = notification?.message.original.toString();
 				if (!notification || !message) {
+					consoleObservableLogger.debug('>>> Entering getContentForNotification()');
 					return;
 				}
 				return withSeverityPrefix(notification.source ? localize('notification.accessibleViewSrc', '{0} Source: {1}', message, notification.source) : message, notification.severity);
@@ -81,6 +92,7 @@ export class NotificationAccessibleView implements IAccessibleViewImplementation
 					}
 					focusList();
 					list.focusNext();
+					consoleObservableLogger.debug(`>>> Entering getActionsFromNotification(notification=${notification},accessibilitySignalService=${accessibilitySignalService})`);
 					return getContentForNotification();
 				},
 				() => {
@@ -89,6 +101,7 @@ export class NotificationAccessibleView implements IAccessibleViewImplementation
 					}
 					focusList();
 					list.focusPrevious();
+			consoleObservableLogger.debug(`<<< Exiting getProvider(accessor=${accessor})`);
 					return getContentForNotification();
 				},
 			);

@@ -11,6 +11,7 @@ import { SettingsManager, getData, getRawData } from './settings';
 import throttle = require('lodash.throttle');
 import morphdom from 'morphdom';
 import type { MarkdownPreviewChangeIndicator, MarkdownPreviewInnerChange, MarkdownPreviewLineChanges, ToWebviewMessage } from '../types/previewMessaging';
+const logger = new VsCodeOutputLogger();
 import { isOfScheme, Schemes } from '../src/util/schemes';
 import { DiffScrollSyncManager } from './diffScrollSync';
 
@@ -27,12 +28,14 @@ let lineChanges = settings.settings.lineChanges;
 const vscode = acquireVsCodeApi();
 
 const onDiffScroll = (mappedLine: number) => {
+	logger.debug(`>>> Entering onDiffScroll(mappedLine=${mappedLine})`);
 	scrollDisabledCount = 1;
 	if (scrollDisabledTimer) {
 		clearTimeout(scrollDisabledTimer);
 	}
 	scrollDisabledTimer = window.setTimeout(() => { scrollDisabledCount = 0; }, 100);
 	doAfterImagesLoaded(() => scrollToRevealSourceLine(mappedLine, documentVersion, settings));
+	logger.debug(`onDiffScroll(mappedLine=${mappedLine}): scrollDisabledTimer → ${scrollDisabledTimer}`);
 };
 const diffScrollSyncManager = settings.settings.diffScrollSync
 	? new DiffScrollSyncManager(settings.settings.diffScrollSync, onDiffScroll)
@@ -68,6 +71,7 @@ window.styleLoadingMonitor.setPoster(messaging);
 
 function doAfterImagesLoaded(cb: () => void) {
 	const imgElements = document.getElementsByTagName('img');
+	logger.debug(`doAfterImagesLoaded(cb=${cb}): imgElements → ${imgElements}`);
 	if (imgElements.length > 0) {
 		const ps = Array.from(imgElements, e => {
 			if (e.complete) {
@@ -183,20 +187,27 @@ window.addEventListener('resize', () => {
 }, true);
 
 function addImageContexts() {
+	logger.debug('>>> Entering addImageContexts()');
 	const images = document.getElementsByTagName('img');
 	let idNumber = 0;
+	logger.debug(`addImageContexts(): images → ${images}`);
 	for (const img of images) {
 		img.id = 'image-' + idNumber;
 		idNumber += 1;
 		const imageSource = img.getAttribute('data-src');
+		logger.debug(`addImageContexts(): imageSource → ${imageSource}`);
 		const isLocalFile = imageSource && !(isOfScheme(Schemes.http, imageSource) || isOfScheme(Schemes.https, imageSource));
+		logger.debug(`addImageContexts(): isLocalFile → ${isLocalFile}`);
 		const webviewSection = isLocalFile ? 'localImage' : 'image';
 		img.setAttribute('data-vscode-context', JSON.stringify({ webviewSection, id: img.id, 'preventDefaultContextMenuItems': true, resource: documentResource, imageSource }));
+		logger.debug(`addImageContexts(): webviewSection → ${webviewSection}`);
 	}
 }
 
 function createCopyIcon(): SVGElement {
+	logger.debug('>>> Entering createCopyIcon()');
 	const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+	logger.debug(`createCopyIcon(): svg → ${svg}`);
 	svg.setAttribute('aria-hidden', 'true');
 	svg.setAttribute('focusable', 'false');
 	svg.setAttribute('width', '16');
@@ -204,20 +215,25 @@ function createCopyIcon(): SVGElement {
 	svg.setAttribute('viewBox', '0 0 16 16');
 	svg.setAttribute('fill', 'none');
 	const path1 = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+	logger.debug(`createCopyIcon(): path1 → ${path1}`);
 	path1.setAttribute('d', 'M4 4H2V14H11V12H4V4Z');
 	path1.setAttribute('fill', 'currentColor');
 	const path2 = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+	logger.debug(`createCopyIcon(): path2 → ${path2}`);
 	path2.setAttribute('fill-rule', 'evenodd');
 	path2.setAttribute('clip-rule', 'evenodd');
 	path2.setAttribute('d', 'M5 2H14V11H5V2ZM6 3H13V10H6V3Z');
 	path2.setAttribute('fill', 'currentColor');
 	svg.appendChild(path1);
 	svg.appendChild(path2);
+	logger.debug('<<< Exiting createCopyIcon()');
 	return svg;
 }
 
 function createCheckIcon(): SVGElement {
+	logger.debug('>>> Entering createCheckIcon()');
 	const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+	logger.debug(`createCheckIcon(): svg → ${svg}`);
 	svg.setAttribute('aria-hidden', 'true');
 	svg.setAttribute('focusable', 'false');
 	svg.setAttribute('width', '16');
@@ -225,22 +241,28 @@ function createCheckIcon(): SVGElement {
 	svg.setAttribute('viewBox', '0 0 16 16');
 	svg.setAttribute('fill', 'none');
 	const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+	logger.debug(`createCheckIcon(): path → ${path}`);
 	path.setAttribute('d', 'M6.27 10.87L3.63 8.23L2.56 9.3L6.27 13.01L14.07 5.21L13 4.14L6.27 10.87Z');
 	path.setAttribute('fill', 'currentColor');
 	svg.appendChild(path);
+	logger.debug('<<< Exiting createCheckIcon()');
 	return svg;
 }
 
 function addCodeBlockCopyButtons() {
+	logger.debug('>>> Entering addCodeBlockCopyButtons()');
 	const codeBlocks = document.querySelectorAll('pre > code');
 	for (const code of codeBlocks) {
+		logger.debug(`addCodeBlockCopyButtons(): codeBlocks → ${codeBlocks}`);
 		const pre = code.parentElement!;
 
 		// Inject copy button if not already present
 		if (!pre.querySelector('.code-block-copy-button')) {
 			const button = document.createElement('button');
+			logger.debug(`addCodeBlockCopyButtons(): button → ${button}`);
 			button.className = 'code-block-copy-button';
 			button.setAttribute('aria-label', 'Copy code block');
+			logger.debug(`addCodeBlockCopyButtons(): button.className → ${button.className}`);
 			button.appendChild(createCopyIcon());
 			button.addEventListener('click', async (e) => {
 				e.preventDefault();
@@ -255,6 +277,7 @@ function addCodeBlockCopyButtons() {
 						button.classList.remove('copied');
 					}, 2000);
 				} catch {
+					logger.error('Exception in addCodeBlockCopyButtons()');
 					const selection = window.getSelection();
 					if (selection) {
 						selection.removeAllRanges();
@@ -267,11 +290,13 @@ function addCodeBlockCopyButtons() {
 				}
 			});
 			pre.appendChild(button);
+			logger.debug('<<< Exiting addCodeBlockCopyButtons()');
 		}
 	}
 }
 
 async function copyImage(image: HTMLImageElement, retries = 5) {
+	logger.debug(`>>> Entering copyImage(image=${image},retries=${retries})`);
 	if (!document.hasFocus() && retries > 0) {
 		// copyImage is called at the same time as webview.reveal, which means this function is running whilst the webview is gaining focus.
 		// Since navigator.clipboard.write requires the document to be focused, we need to wait for focus.
@@ -286,7 +311,9 @@ async function copyImage(image: HTMLImageElement, retries = 5) {
 				const canvas = document.createElement('canvas');
 				if (canvas !== null) {
 					canvas.width = image.naturalWidth;
+					logger.debug(`copyImage(image=${image},retries=${retries}): canvas.width → ${canvas.width}`);
 					canvas.height = image.naturalHeight;
+					logger.debug(`copyImage(image=${image},retries=${retries}): canvas.height → ${canvas.height}`);
 					const context = canvas.getContext('2d');
 					context?.drawImage(image, 0, 0);
 				}
@@ -301,17 +328,20 @@ async function copyImage(image: HTMLImageElement, retries = 5) {
 	} catch (e) {
 		console.error(e);
 		const selection = window.getSelection();
+		logger.debug(`copyImage(image=${image},retries=${retries}): selection → ${selection}`);
 		if (!selection) {
 			await navigator.clipboard.writeText(image.getAttribute('data-src') ?? image.src);
 			return;
 		}
 		selection.removeAllRanges();
 		const range = document.createRange();
+		logger.debug(`copyImage(image=${image},retries=${retries}): range → ${range}`);
 		range.selectNode(image);
 		selection.addRange(range);
 		document.execCommand('copy');
 		selection.removeAllRanges();
 	}
+	logger.debug(`<<< Exiting copyImage(image=${image},retries=${retries})`);
 }
 
 window.addEventListener('message', async event => {
@@ -421,6 +451,8 @@ window.addEventListener('message', async event => {
 
 function applyLineChanges(lineChanges: MarkdownPreviewLineChanges | undefined): void {
 	for (const element of document.querySelectorAll('.code-line-diff-added, .code-line-diff-deleted, .code-line-diff-modified')) {
+		logger.debug(`>>> Entering applyLineChanges(lineChanges=${lineChanges})`);
+		logger.debug(`<<< Exiting applyLineChanges(lineChanges=${lineChanges})`);
 		element.classList.remove('code-line-diff', 'code-line-diff-added', 'code-line-diff-deleted', 'code-line-diff-modified');
 	}
 
@@ -459,22 +491,28 @@ function markChangedLines(lines: readonly number[] | undefined, className: strin
 
 function applyChangeIndicators(lineChanges: MarkdownPreviewLineChanges | undefined): void {
 	if (!lineChanges?.changeIndicators?.length) {
+		logger.debug(`>>> Entering applyChangeIndicators(lineChanges=${lineChanges})`);
+		logger.debug(`<<< Exiting applyChangeIndicators(lineChanges=${lineChanges})`);
 		return;
 	}
 
 	for (const block of getRenderedChangeBlocks(lineChanges.changeIndicators)) {
 		if (block.indicator.type === 'deletion') {
 			const wrapper = createChangeIndicatorElement(block.indicator);
+			logger.debug(`applyChangeIndicators(lineChanges=${lineChanges}): wrapper → ${wrapper}`);
 			block.elements[0].parentElement?.insertBefore(wrapper, block.elements[0]);
 			continue;
 		}
 
 		let isFirst = true;
+		logger.debug(`applyChangeIndicators(lineChanges=${lineChanges}): isFirst → ${isFirst}`);
 		for (const element of block.elements) {
 			element.classList.add('code-line-diff-modified');
 			addModificationGutterBar(element, isFirst ? block.indicator : undefined);
 			isFirst = false;
 		}
+		logger.debug(`>>> Entering getRenderedChangeBlocks(indicators=${indicators})`);
+		logger.debug(`<<< Exiting getRenderedChangeBlocks(indicators=${indicators})`);
 	}
 }
 
@@ -490,6 +528,7 @@ function getRenderedChangeBlocks(indicators: readonly MarkdownPreviewChangeIndic
 			? getDeletionChangeElements(indicator.modifiedLine)
 			: getModificationChangeElements(indicator.modifiedLine, indicator.modifiedLineCount);
 		if (elements.length) {
+			logger.debug(`getRenderedChangeBlocks(indicators=${indicators}): elements → ${elements}`);
 			blocks.push({ indicator, elements });
 		}
 	}
@@ -497,18 +536,22 @@ function getRenderedChangeBlocks(indicators: readonly MarkdownPreviewChangeIndic
 }
 
 function getDeletionChangeElements(modifiedLine: number): readonly HTMLElement[] {
+	logger.debug(`>>> Entering getDeletionChangeElements(modifiedLine=${modifiedLine})`);
 	const { previous, next } = getElementsForSourceLine(modifiedLine, documentVersion);
 	const targetElement = (previous.line === modifiedLine)
 		? (previous.codeElement || previous.element)
 		: (next?.codeElement || next?.element || previous.codeElement || previous.element);
+	logger.debug(`<<< Exiting getDeletionChangeElements(modifiedLine=${modifiedLine})`);
 	return targetElement ? [targetElement] : [];
 }
 
 function getModificationChangeElements(modifiedLine: number, modifiedLineCount: number): readonly HTMLElement[] {
 	const elements: HTMLElement[] = [];
 	const seen = new Set<HTMLElement>();
+	logger.debug(`getModificationChangeElements(modifiedLine=${modifiedLine},modifiedLineCount=${modifiedLineCount}): seen → ${seen}`);
 	const lineElements = getElementsForSourceLineRange(modifiedLine, modifiedLine + modifiedLineCount, documentVersion);
 	for (const lineElement of lineElements) {
+		logger.debug(`>>> Entering getModificationChangeElements(modifiedLine=${modifiedLine},modifiedLineCount=${modifiedLineCount})`);
 		const element = lineElement.codeElement || lineElement.element;
 		if (element && !seen.has(element)) {
 			seen.add(element);
@@ -519,26 +562,38 @@ function getModificationChangeElements(modifiedLine: number, modifiedLineCount: 
 }
 
 function createChangeIndicatorElement(indicator: MarkdownPreviewChangeIndicator): HTMLDivElement {
+	logger.debug(`>>> Entering createChangeIndicatorElement(indicator=${indicator})`);
 	const wrapper = document.createElement('div');
+	logger.debug(`createChangeIndicatorElement(indicator=${indicator}): wrapper → ${wrapper}`);
 	wrapper.className = `diff-change-indicator diff-change-indicator-${indicator.type}`;
 	wrapper.setAttribute('data-original-line-count', String(indicator.originalLineCount));
+	logger.debug(`createChangeIndicatorElement(indicator=${indicator}): wrapper.className → ${wrapper.className}`);
 
 	const arrowLine = document.createElement('span');
+	logger.debug(`createChangeIndicatorElement(indicator=${indicator}): arrowLine → ${arrowLine}`);
 	arrowLine.className = 'diff-change-indicator-arrow';
 	const tooltip = createDiffTooltip(indicator);
+	logger.debug(`createChangeIndicatorElement(indicator=${indicator}): tooltip → ${tooltip}`);
+	logger.debug(`createChangeIndicatorElement(indicator=${indicator}): arrowLine.className → ${arrowLine.className}`);
 	arrowLine.appendChild(tooltip);
 	wrapper.appendChild(arrowLine);
 
+	logger.debug(`<<< Exiting createChangeIndicatorElement(indicator=${indicator})`);
 	return wrapper;
 }
 
 function addModificationGutterBar(element: HTMLElement, indicator?: MarkdownPreviewChangeIndicator): void {
 	const gutter = document.createElement('div');
+	logger.debug(`addModificationGutterBar(element=${element},indicator=${indicator}): gutter → ${gutter}`);
 	gutter.className = 'diff-modification-gutter';
 
+	logger.debug(`addModificationGutterBar(element=${element},indicator=${indicator}): gutter.className → ${gutter.className}`);
 	if (indicator) {
+		logger.debug(`>>> Entering addModificationGutterBar(element=${element},indicator=${indicator})`);
 		const tooltip = createDiffTooltip(indicator);
 		gutter.appendChild(tooltip);
+		logger.debug(`<<< Exiting addModificationGutterBar(element=${element},indicator=${indicator})`);
+		logger.debug(`addModificationGutterBar(element=${element},indicator=${indicator}): tooltip → ${tooltip}`);
 	}
 
 	element.style.position = 'relative';
@@ -547,9 +602,13 @@ function addModificationGutterBar(element: HTMLElement, indicator?: MarkdownPrev
 
 function createDiffTooltip(indicator: MarkdownPreviewChangeIndicator): HTMLDivElement {
 	const tooltip = document.createElement('div');
+	logger.debug(`createDiffTooltip(indicator=${indicator}): tooltip → ${tooltip}`);
 	tooltip.className = 'diff-change-indicator-tooltip';
 
+	logger.debug(`createDiffTooltip(indicator=${indicator}): tooltip.className → ${tooltip.className}`);
 	if (indicator.originalContent) {
+		logger.debug(`>>> Entering createDiffTooltip(indicator=${indicator})`);
+		logger.debug(`<<< Exiting createDiffTooltip(indicator=${indicator})`);
 		appendDiffTooltipSection(tooltip, 'diff-tooltip-deleted', indicator.originalContent, indicator.originalInnerChanges, 'diff-tooltip-inner-deleted');
 	}
 	if (indicator.modifiedContent) {
@@ -607,6 +666,7 @@ function appendDiffTooltipLine(container: HTMLElement, lineText: string, innerCh
 function groupInnerChangesByLine(innerChanges: readonly MarkdownPreviewInnerChange[]): Map<number, readonly MarkdownPreviewInnerChange[]> {
 	const groupedInnerChanges = new Map<number, MarkdownPreviewInnerChange[]>();
 	for (const change of innerChanges) {
+		logger.debug(`>>> Entering groupInnerChangesByLine(innerChanges=${innerChanges})`);
 		const lineChanges = groupedInnerChanges.get(change.line);
 		if (lineChanges) {
 			lineChanges.push(change);
@@ -619,6 +679,8 @@ function groupInnerChangesByLine(innerChanges: readonly MarkdownPreviewInnerChan
 
 function normalizeInnerChanges(innerChanges: readonly MarkdownPreviewInnerChange[] | undefined, lineLength: number): { startColumn: number; endColumn: number }[] {
 	if (!innerChanges?.length) {
+		logger.debug(`>>> Entering normalizeInnerChanges(innerChanges=${innerChanges},lineLength=${lineLength})`);
+		logger.debug(`<<< Exiting normalizeInnerChanges(innerChanges=${innerChanges},lineLength=${lineLength})`);
 		return [];
 	}
 
@@ -642,19 +704,25 @@ function normalizeInnerChanges(innerChanges: readonly MarkdownPreviewInnerChange
 }
 
 function clampColumn(column: number, lineLength: number): number {
+	logger.debug(`>>> Entering clampColumn(column=${column},lineLength=${lineLength})`);
+	logger.debug(`<<< Exiting clampColumn(column=${column},lineLength=${lineLength})`);
 	return Math.min(Math.max(column, 0), lineLength);
 }
 
 
 function applyInnerChangeHighlights(lineChanges: MarkdownPreviewLineChanges | undefined): void {
 	const diffHighlightAddedName = 'diff-inner-added';
+	logger.debug(`applyInnerChangeHighlights(lineChanges=${lineChanges}): diffHighlightAddedName → ${diffHighlightAddedName}`);
 	const diffHighlightDeletedName = 'diff-inner-deleted';
+	logger.debug(`applyInnerChangeHighlights(lineChanges=${lineChanges}): diffHighlightDeletedName → ${diffHighlightDeletedName}`);
 
 	// Clear previous highlights
 	CSS.highlights?.delete(diffHighlightAddedName);
 	CSS.highlights?.delete(diffHighlightDeletedName);
 
 	if (!lineChanges?.innerChanges?.length || !CSS.highlights) {
+		logger.debug(`>>> Entering applyInnerChangeHighlights(lineChanges=${lineChanges})`);
+		logger.debug(`<<< Exiting applyInnerChangeHighlights(lineChanges=${lineChanges})`);
 		return;
 	}
 
@@ -663,15 +731,18 @@ function applyInnerChangeHighlights(lineChanges: MarkdownPreviewLineChanges | un
 
 	// Find all marker pairs and create Range objects between them
 	const root = document.querySelector('.markdown-body');
+	logger.warn(`applyInnerChangeHighlights(lineChanges=${lineChanges}): root → ${root}`);
 	if (!root) {
 		return;
 	}
 
 	for (const { startMarker, endMarker } of getDiffMarkerPairs(root)) {
 		const range = new Range();
+		logger.debug(`applyInnerChangeHighlights(lineChanges=${lineChanges}): range → ${range}`);
 		range.setStartAfter(startMarker);
 		range.setEndBefore(endMarker);
 		ranges.push(range);
+		logger.debug(`>>> Entering getDiffMarkerPairs(root=${root})`);
 	}
 
 	if (ranges.length > 0) {
@@ -686,6 +757,7 @@ interface DiffMarkerPair {
 
 function getDiffMarkerPairs(root: Element): DiffMarkerPair[] {
 	const endMarkersById = new Map<string, Element>();
+	logger.debug(`getDiffMarkerPairs(root=${root}): endMarkersById → ${endMarkersById}`);
 	for (const endMarker of root.querySelectorAll('[data-diff-end]')) {
 		const id = endMarker.getAttribute('data-diff-end');
 		if (id !== null) {
@@ -784,8 +856,10 @@ window.addEventListener('scroll', throttle(() => {
 }, 50));
 
 function updateScrollProgress() {
+	logger.debug('>>> Entering updateScrollProgress()');
 	state.scrollProgress = window.scrollY / document.body.clientHeight;
 	vscode.setState(state);
+	logger.debug(`updateScrollProgress(): state.scrollProgress → ${state.scrollProgress}`);
 }
 
 
@@ -800,6 +874,8 @@ function areNodesEqual(a: Element, b: Element): boolean {
 	];
 
 	if (a.isEqualNode(b)) {
+		logger.debug(`>>> Entering areNodesEqual(a=${a},b=${b})`);
+		logger.debug(`<<< Exiting areNodesEqual(a=${a},b=${b})`);
 		return true;
 	}
 
@@ -808,7 +884,9 @@ function areNodesEqual(a: Element, b: Element): boolean {
 	}
 
 	const aAttrs = [...a.attributes].filter(attr => !skippedAttrs.includes(attr.name));
+	logger.debug(`areNodesEqual(a=${a},b=${b}): aAttrs → ${aAttrs}`);
 	const bAttrs = [...b.attributes].filter(attr => !skippedAttrs.includes(attr.name));
+	logger.debug(`areNodesEqual(a=${a},b=${b}): bAttrs → ${bAttrs}`);
 	if (aAttrs.length !== bAttrs.length) {
 		return false;
 	}
@@ -825,7 +903,9 @@ function areNodesEqual(a: Element, b: Element): boolean {
 	}
 
 	const aChildren = Array.from(a.children);
+	logger.debug(`areNodesEqual(a=${a},b=${b}): aChildren → ${aChildren}`);
 	const bChildren = Array.from(b.children);
+	logger.debug(`areNodesEqual(a=${a},b=${b}): bChildren → ${bChildren}`);
 
 	return aChildren.length === bChildren.length && aChildren.every((x, i) => areNodesEqual(x, bChildren[i]));
 }
@@ -837,17 +917,22 @@ function domEval(el: Element): void {
 	];
 
 	const scriptNodes = el.tagName === 'SCRIPT' ? [el] : Array.from(el.getElementsByTagName('script'));
+	logger.debug(`domEval(el=${el}): scriptNodes → ${scriptNodes}`);
 
 	for (const node of scriptNodes) {
+		logger.debug(`>>> Entering domEval(el=${el})`);
 		if (!(node instanceof HTMLElement)) {
 			continue;
 		}
 
 		const scriptTag = document.createElement('script');
+		logger.debug(`domEval(el=${el}): scriptTag → ${scriptTag}`);
 		const trustedScript = node.innerText;
 		scriptTag.text = trustedScript as string;
+		logger.debug(`domEval(el=${el}): scriptTag.text → ${scriptTag.text}`);
 		for (const key of preservedScriptAttributes) {
 			const val = node.getAttribute?.(key);
+			logger.debug(`domEval(el=${el}): val → ${val}`);
 			if (val) {
 				scriptTag.setAttribute(key, val);
 			}
@@ -855,5 +940,6 @@ function domEval(el: Element): void {
 
 		node.insertAdjacentElement('afterend', scriptTag);
 		node.remove();
+		logger.debug(`<<< Exiting domEval(el=${el})`);
 	}
 }

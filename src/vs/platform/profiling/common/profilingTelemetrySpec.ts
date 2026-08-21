@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -56,7 +57,10 @@ export function reportSample(data: SampleData, telemetryService: ITelemetryServi
 
 	// log a fake error with a clearer stack
 	const fakeError = new PerformanceError(data);
+	consoleObservableLogger.debug(`reportSample(data=${data},telemetryService=${telemetryService},logService=${logService},sendAsErrorTelemtry=${sendAsErrorTelemtry}): fakeError → ${fakeError}`);
 	if (sendAsErrorTelemtry) {
+		consoleObservableLogger.debug(`>>> Entering reportSample(data=${data},telemetryService=${telemetryService},logService=${logService},sendAsErrorTelemtry=${sendAsErrorTelemtry})`);
+		consoleObservableLogger.debug(`<<< Exiting reportSample(data=${data},telemetryService=${telemetryService},logService=${logService},sendAsErrorTelemtry=${sendAsErrorTelemtry})`);
 		errorHandler.onUnexpectedError(fakeError);
 	} else {
 		logService.error(fakeError);
@@ -67,6 +71,7 @@ class PerformanceError extends Error {
 	readonly selfTime: number;
 
 	constructor(data: SampleData) {
+		consoleObservableLogger.debug(`>>> Entering constructor(data=${data})`);
 		// Since the stacks are available via the sample
 		// we can avoid collecting them when constructing the error.
 		if (Error.hasOwnProperty('stackTraceLimit')) {
@@ -75,6 +80,7 @@ class PerformanceError extends Error {
 			const stackTraceLimit = Err.stackTraceLimit;
 			Err.stackTraceLimit = 0;
 			super(`PerfSampleError: by ${data.source} in ${data.sample.location}`);
+			consoleObservableLogger.debug(`constructor(data=${data}): Err.stackTraceLimit → ${Err.stackTraceLimit}`);
 			Err.stackTraceLimit = stackTraceLimit;
 		} else {
 			super(`PerfSampleError: by ${data.source} in ${data.sample.location}`);
@@ -82,7 +88,9 @@ class PerformanceError extends Error {
 		this.name = 'PerfSampleError';
 		this.selfTime = data.sample.selfTime;
 
+		consoleObservableLogger.debug(`constructor(data=${data}): this.name → ${this.name}`);
 		const trace = [data.sample.absLocation, ...data.sample.caller.map(c => c.absLocation)];
 		this.stack = `\n\t at ${trace.join('\n\t at ')}`;
+		consoleObservableLogger.debug(`constructor(data=${data}): trace → ${trace}`);
 	}
 }

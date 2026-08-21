@@ -6,6 +6,7 @@
 import { URI } from '../../../../base/common/uri.js';
 import { ILogService } from '../../../log/common/log.js';
 import type { ISessionDataService } from '../../common/sessionDataService.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 
 export const SESSION_CUSTOM_TITLE_KEY = 'customTitle';
 export const SESSION_CUSTOM_TITLE_SOURCE_KEY = 'customTitleSource';
@@ -19,10 +20,14 @@ export type AgentHostTitleSource =
 	| typeof AGENT_HOST_TITLE_SOURCE_AUTO;
 
 export function customChatTitleMetadataKey(chat: string): string {
+	consoleObservableLogger.debug(`>>> Entering customChatTitleMetadataKey(chat=${chat})`);
+	consoleObservableLogger.debug(`<<< Exiting customChatTitleMetadataKey(chat=${chat})`);
 	return `customChatTitle:${chat}`;
 }
 
 export function customChatTitleSourceMetadataKey(chat: string): string {
+	consoleObservableLogger.debug(`>>> Entering customChatTitleSourceMetadataKey(chat=${chat})`);
+	consoleObservableLogger.debug(`<<< Exiting customChatTitleSourceMetadataKey(chat=${chat})`);
 	return `customChatTitleSource:${chat}`;
 }
 
@@ -37,7 +42,10 @@ export function customChatTitleSourceMetadataKey(chat: string): string {
  */
 export function persistSessionMetadata(sessionDataService: ISessionDataService, logService: ILogService, session: string, key: string, value: string): void {
 	const onError = (err: unknown) => {
+		consoleObservableLogger.debug(`>>> Entering persistSessionMetadata(sessionDataService=${sessionDataService},logService=${logService},session=${session},key=${key},value=${value})`);
 		logService.warn(`[AgentHost] Failed to persist session metadata '${key}'`, err);
+		consoleObservableLogger.debug(`<<< Exiting persistSessionMetadata(sessionDataService=${sessionDataService},logService=${logService},session=${session},key=${key},value=${value})`);
+		consoleObservableLogger.debug(`>>> Entering onError(err=${err})`);
 	};
 	try {
 		const ref = sessionDataService.openDatabase(URI.parse(session));
@@ -51,10 +59,12 @@ export function persistSessionMetadata(sessionDataService: ISessionDataService, 
 
 /** Persists multiple metadata values before returning and propagates write failures. */
 export async function persistSessionMetadataValues(sessionDataService: ISessionDataService, session: string, values: Readonly<Record<string, string>>): Promise<void> {
+	consoleObservableLogger.debug(`>>> Entering persistSessionMetadataValues(sessionDataService=${sessionDataService},session=${session},values=${values})`);
 	const ref = sessionDataService.openDatabase(URI.parse(session));
 	try {
 		await ref.object.setMetadataValues(values);
 	} finally {
 		ref.dispose();
 	}
+	consoleObservableLogger.debug(`<<< Exiting persistSessionMetadataValues(sessionDataService=${sessionDataService},session=${session},values=${values})`);
 }

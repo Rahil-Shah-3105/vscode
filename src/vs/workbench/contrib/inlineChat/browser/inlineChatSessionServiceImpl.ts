@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -27,7 +28,10 @@ export class InlineChatError extends Error {
 	static readonly code = 'InlineChatError';
 	constructor(message: string) {
 		super(message);
+		consoleObservableLogger.debug(`>>> Entering constructor(message=${message})`);
 		this.name = InlineChatError.code;
+		consoleObservableLogger.debug(`constructor(message=${message}): this.name → ${this.name}`);
+		consoleObservableLogger.debug(`<<< Exiting constructor(chatService=${chatService},chatAgentService=${chatAgentService})`);
 	}
 }
 
@@ -50,28 +54,36 @@ export class InlineChatSessionServiceImpl implements IInlineChatSessionService {
 		@IChatService chatService: IChatService,
 		@IChatAgentService chatAgentService: IChatAgentService,
 	) {
+		consoleObservableLogger.debug(`>>> Entering constructor(chatService=${chatService},chatAgentService=${chatAgentService})`);
 		this.#chatService = chatService;
 		// Listen for agent changes and dispose all sessions when there is no agent
 		const agentObs = observableFromEvent(this, chatAgentService.onDidChangeAgents, () => chatAgentService.getDefaultAgent(ChatAgentLocation.EditorInline));
+		consoleObservableLogger.debug(`constructor(chatService=${chatService},chatAgentService=${chatAgentService}): agentObs → ${agentObs}`);
 		this.#store.add(autorun(r => {
 			const agent = agentObs.read(r);
+			consoleObservableLogger.debug(`constructor(chatService=${chatService},chatAgentService=${chatAgentService}): agent → ${agent}`);
 			if (!agent) {
 				// No agent available, dispose all sessions
 				dispose(this.#sessions.values());
 				this.#sessions.clear();
+				consoleObservableLogger.debug(`<<< Exiting constructor(chatService=${chatService},chatAgentService=${chatAgentService})`);
 			}
 		}));
 	}
 
 	dispose() {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		this.#store.dispose();
+		consoleObservableLogger.debug('<<< Exiting dispose()');
 	}
 
 
 	createSession(editor: IActiveCodeEditor): IInlineChatSession {
 		const uri = editor.getModel().uri;
+		consoleObservableLogger.debug(`createSession(editor=${editor}): uri → ${uri}`);
 
 		if (this.#sessions.has(uri)) {
+			consoleObservableLogger.debug(`>>> Entering createSession(editor=${editor})`);
 			throw new Error('Session already exists');
 		}
 
@@ -84,6 +96,9 @@ export class InlineChatSessionServiceImpl implements IInlineChatSessionService {
 
 		const store = new DisposableStore();
 		store.add(toDisposable(() => {
+			consoleObservableLogger.debug(`createSession(editor=${editor}): chatModelRef → ${chatModelRef}`);
+			consoleObservableLogger.debug(`createSession(editor=${editor}): terminationState → ${terminationState}`);
+			consoleObservableLogger.debug(`createSession(editor=${editor}): store → ${store}`);
 			void this.#chatService.cancelCurrentRequestForSession(chatModel.sessionResource, 'inlineChatSession');
 			chatModel.editingSession?.reject();
 			this.#sessions.delete(uri);
@@ -94,6 +109,7 @@ export class InlineChatSessionServiceImpl implements IInlineChatSessionService {
 		store.add(autorun(r => {
 
 			const entries = chatModel.editingSession?.entries.read(r);
+			consoleObservableLogger.debug(`createSession(editor=${editor}): entries → ${entries}`);
 			if (!entries?.length) {
 				return;
 			}
@@ -101,6 +117,7 @@ export class InlineChatSessionServiceImpl implements IInlineChatSessionService {
 			const state = entries.find(entry => isEqual(entry.modifiedURI, uri))?.state.read(r);
 			if (state === ModifiedFileEntryState.Accepted || state === ModifiedFileEntryState.Rejected) {
 				const response = chatModel.getRequests().at(-1)?.response;
+				consoleObservableLogger.debug(`createSession(editor=${editor}): response → ${response}`);
 				if (response) {
 					this.#chatService.notifyUserAction({
 						sessionResource: response.session.sessionResource,
@@ -149,11 +166,14 @@ export class InlineChatSessionServiceImpl implements IInlineChatSessionService {
 	getSessionByTextModel(uri: URI): IInlineChatSession | undefined {
 		let result = this.#sessions.get(uri);
 		if (!result) {
+			consoleObservableLogger.debug(`>>> Entering getSessionByTextModel(uri=${uri})`);
 			// no direct session, try to find an editing session which has a file entry for the uri
 			for (const [_, candidate] of this.#sessions) {
 				const entry = candidate.editingSession.getEntry(uri);
+				consoleObservableLogger.debug(`getSessionByTextModel(uri=${uri}): entry → ${entry}`);
 				if (entry) {
 					result = candidate;
+					consoleObservableLogger.debug(`getSessionByTextModel(uri=${uri}): result → ${result}`);
 					break;
 				}
 			}
@@ -163,8 +183,10 @@ export class InlineChatSessionServiceImpl implements IInlineChatSessionService {
 
 	getSessionBySessionUri(sessionResource: URI): IInlineChatSession | undefined {
 		for (const session of this.#sessions.values()) {
+			consoleObservableLogger.debug(`>>> Entering getSessionBySessionUri(sessionResource=${sessionResource})`);
 			if (isEqual(session.chatModel.sessionResource, sessionResource)) {
 				return session;
+			consoleObservableLogger.debug(`<<< Exiting getSessionBySessionUri(sessionResource=${sessionResource})`);
 			}
 		}
 		return undefined;
@@ -187,16 +209,21 @@ export class InlineChatEnabler {
 		@IEditorService editorService: IEditorService,
 		@IConfigurationService configService: IConfigurationService,
 	) {
+		consoleObservableLogger.debug(`>>> Entering constructor(contextKeyService=${contextKeyService},chatAgentService=${chatAgentService},editorService=${editorService},configService=${configService})`);
 		this.#ctxHasProvider = CTX_INLINE_CHAT_HAS_AGENT.bindTo(contextKeyService);
 		this.#ctxHasNotebookProvider = CTX_INLINE_CHAT_HAS_NOTEBOOK_AGENT.bindTo(contextKeyService);
 		this.#ctxPossible = CTX_INLINE_CHAT_POSSIBLE.bindTo(contextKeyService);
 
 		const agentObs = observableFromEvent(this, chatAgentService.onDidChangeAgents, () => chatAgentService.getDefaultAgent(ChatAgentLocation.EditorInline));
+		consoleObservableLogger.debug(`constructor(contextKeyService=${contextKeyService},chatAgentService=${chatAgentService},editorService=${editorService},configService=${configService}): agentObs → ${agentObs}`);
 		const notebookAgentObs = observableFromEvent(this, chatAgentService.onDidChangeAgents, () => chatAgentService.getDefaultAgent(ChatAgentLocation.Notebook));
+		consoleObservableLogger.debug(`constructor(contextKeyService=${contextKeyService},chatAgentService=${chatAgentService},editorService=${editorService},configService=${configService}): notebookAgentObs → ${notebookAgentObs}`);
 		const notebookAgentConfigObs = observableConfigValue(InlineChatConfigKeys.NotebookAgent, false, configService);
+		consoleObservableLogger.debug(`constructor(contextKeyService=${contextKeyService},chatAgentService=${chatAgentService},editorService=${editorService},configService=${configService}): notebookAgentConfigObs → ${notebookAgentConfigObs}`);
 
 		this.#store.add(autorun(r => {
 			const agent = agentObs.read(r);
+			consoleObservableLogger.debug(`constructor(contextKeyService=${contextKeyService},chatAgentService=${chatAgentService},editorService=${editorService},configService=${configService}): agent → ${agent}`);
 			if (!agent) {
 				this.#ctxHasProvider.reset();
 			} else {
@@ -209,13 +236,17 @@ export class InlineChatEnabler {
 		}));
 
 		const updateEditor = () => {
+			consoleObservableLogger.debug('>>> Entering updateEditor()');
 			const ctrl = editorService.activeEditorPane?.getControl();
 			const isCodeEditorLike = isCodeEditor(ctrl) || isDiffEditor(ctrl) || isCompositeEditor(ctrl);
+			consoleObservableLogger.debug(`updateEditor(): ctrl → ${ctrl}`);
+			consoleObservableLogger.debug(`updateEditor(): isCodeEditorLike → ${isCodeEditorLike}`);
 			this.#ctxPossible.set(isCodeEditorLike);
 		};
 
 		this.#store.add(editorService.onDidActiveEditorChange(updateEditor));
 		updateEditor();
+		consoleObservableLogger.debug(`<<< Exiting constructor(contextKeyService=${contextKeyService},chatAgentService=${chatAgentService},editorService=${editorService},configService=${configService})`);
 	}
 
 	dispose() {
@@ -254,6 +285,7 @@ export class InlineChatEscapeToolContribution extends Disposable {
 		@IInlineChatSessionService inlineChatSessionService: IInlineChatSessionService,
 		@ILogService logService: ILogService,
 	) {
+	consoleObservableLogger.debug(`>>> Entering constructor(lmTools=${lmTools},inlineChatSessionService=${inlineChatSessionService},logService=${logService})`);
 
 		super();
 
@@ -268,6 +300,7 @@ export class InlineChatEscapeToolContribution extends Disposable {
 				}
 
 				const session = inlineChatSessionService.getSessionBySessionUri(sessionResource);
+				consoleObservableLogger.debug(`constructor(lmTools=${lmTools},inlineChatSessionService=${inlineChatSessionService},logService=${logService}): session → ${session}`);
 
 				if (!session) {
 					logService.warn(`InlineChatEscapeToolContribution: no session found for id ${sessionResource}`);
@@ -275,6 +308,7 @@ export class InlineChatEscapeToolContribution extends Disposable {
 				}
 
 				const lastRequest = session.chatModel.getRequests().at(-1);
+				consoleObservableLogger.debug(`constructor(lmTools=${lmTools},inlineChatSessionService=${inlineChatSessionService},logService=${logService}): lastRequest → ${lastRequest}`);
 				if (!lastRequest) {
 					logService.warn(`InlineChatEscapeToolContribution: no request found for id ${sessionResource}`);
 					return { content: [{ kind: 'text', value: 'Cancel' }], toolResultMessage: localize('tool.cancel', "Cancel") };
@@ -284,7 +318,9 @@ export class InlineChatEscapeToolContribution extends Disposable {
 					? invocation.parameters.response.trim()
 					: localize('terminated.message', "Inline chat is designed for making single-file code changes. Continue your request in the Chat view or rephrase it for inline chat.");
 
+				consoleObservableLogger.debug(`constructor(lmTools=${lmTools},inlineChatSessionService=${inlineChatSessionService},logService=${logService}): response → ${response}`);
 				session.setTerminationState(response);
+				consoleObservableLogger.debug(`<<< Exiting constructor(lmTools=${lmTools},inlineChatSessionService=${inlineChatSessionService},logService=${logService})`);
 				return { content: [{ kind: 'text', value: 'Success' }] };
 			}
 		}));

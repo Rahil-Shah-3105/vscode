@@ -10,6 +10,7 @@ import { IExtensionTerminalProfile, ITerminalProfile, ITerminalProfileObject, Te
 import { getUriClasses, getColorClass, createColorStyleElement } from './terminalIcon.js';
 import { configureTerminalProfileIcon } from './terminalIcons.js';
 import * as nls from '../../../../nls.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { IThemeService } from '../../../../platform/theme/common/themeService.js';
 import { ThemeIcon } from '../../../../base/common/themables.js';
 import { ITerminalProfileResolverService, ITerminalProfileService } from '../common/terminal.js';
@@ -35,10 +36,14 @@ export class TerminalProfileQuickpick {
 
 	async showAndGetResult(type: 'setDefault' | 'createInstance'): Promise<IQuickPickTerminalObject | DefaultProfileName | undefined> {
 		const platformKey = await this._terminalProfileService.getPlatformKey();
+		consoleObservableLogger.debug(`showAndGetResult(type=${type}): platformKey → ${platformKey}`);
 		const profilesKey = TerminalSettingPrefix.Profiles + platformKey;
 		const result = await this._createAndShow(type);
+		consoleObservableLogger.debug(`showAndGetResult(type=${type}): result → ${result}`);
 		const defaultProfileKey = `${TerminalSettingPrefix.DefaultProfile}${platformKey}`;
 		if (!result) {
+			consoleObservableLogger.debug(`>>> Entering showAndGetResult(type=${type})`);
+			consoleObservableLogger.debug(`<<< Exiting showAndGetResult(type=${type})`);
 			return;
 		}
 		if (type === 'setDefault') {
@@ -62,12 +67,14 @@ export class TerminalProfileQuickpick {
 			// Add the profile to settings if necessary
 			if (hasKey(result.profile, { profileName: true })) {
 				const profilesConfig = await this._configurationService.getValue(profilesKey);
+				consoleObservableLogger.debug(`showAndGetResult(type=${type}): profilesConfig → ${profilesConfig}`);
 				if (typeof profilesConfig === 'object') {
 					const newProfile: ITerminalProfileObject = {
 						path: result.profile.path
 					};
 					if (result.profile.args) {
 						newProfile.args = result.profile.args;
+						consoleObservableLogger.debug(`showAndGetResult(type=${type}): newProfile.args → ${newProfile.args}`);
 					}
 					(profilesConfig as { [key: string]: ITerminalProfileObject })[result.profile.profileName] = this._createNewProfileConfig(result.profile);
 					await this._configurationService.updateValue(profilesKey, profilesConfig, ConfigurationTarget.USER);
@@ -97,6 +104,7 @@ export class TerminalProfileQuickpick {
 				};
 				if (result.profile.titleTemplate !== undefined) {
 					config.titleTemplate = result.profile.titleTemplate;
+					consoleObservableLogger.debug(`showAndGetResult(type=${type}): config.titleTemplate → ${config.titleTemplate}`);
 				}
 				return {
 					config,
@@ -112,13 +120,17 @@ export class TerminalProfileQuickpick {
 
 	private async _createAndShow(type: 'setDefault' | 'createInstance'): Promise<IProfileQuickPickItem | undefined> {
 		const platformKey = await this._terminalProfileService.getPlatformKey();
+		consoleObservableLogger.debug(`_createAndShow(type=${type}): platformKey → ${platformKey}`);
 		const profiles = this._terminalProfileService.availableProfiles;
+		consoleObservableLogger.debug(`_createAndShow(type=${type}): profiles → ${profiles}`);
 		const profilesKey = TerminalSettingPrefix.Profiles + platformKey;
 		const defaultProfileName = this._terminalProfileService.getDefaultProfileName();
+		consoleObservableLogger.debug(`_createAndShow(type=${type}): defaultProfileName → ${defaultProfileName}`);
 		let keyMods: IKeyMods | undefined;
 		const options: IPickOptions<IProfileQuickPickItem> = {
 			placeHolder: type === 'createInstance' ? nls.localize('terminal.integrated.selectProfileToCreate', "Select the terminal profile to create") : nls.localize('terminal.integrated.chooseDefaultProfile', "Select your default terminal profile"),
 			onDidTriggerItemButton: async (context) => {
+				consoleObservableLogger.debug(`>>> Entering _createAndShow(type=${type})`);
 				// Get the user's explicit permission to use a potentially unsafe path
 				if (!await this._isProfileSafe(context.item.profile)) {
 					return;
@@ -133,18 +145,21 @@ export class TerminalProfileQuickpick {
 					value: context.item.profile.profileName,
 					validateInput: async input => {
 						if (existingProfiles.includes(input)) {
+							consoleObservableLogger.debug(`_createAndShow(type=${type}): existingProfiles → ${existingProfiles}`);
 							return nls.localize('terminalProfileAlreadyExists', "A terminal profile already exists with that name");
 						}
 						return undefined;
 					}
 				});
 				if (!name) {
+					consoleObservableLogger.debug(`_createAndShow(type=${type}): name → ${name}`);
 					return;
 				}
 				const newConfigValue: { [key: string]: ITerminalExecutable | null | undefined } = {
 					...configProfiles,
 					[name]: this._createNewProfileConfig(context.item.profile)
 				};
+				consoleObservableLogger.debug(`<<< Exiting _createAndShow(type=${type})`);
 				await this._configurationService.updateValue(profilesKey, newConfigValue, ConfigurationTarget.USER);
 			},
 			onKeyMods: mods => keyMods = mods
@@ -153,7 +168,9 @@ export class TerminalProfileQuickpick {
 		// Build quick pick items
 		const quickPickItems: (IProfileQuickPickItem | IQuickPickSeparator)[] = [];
 		const configProfiles = profiles.filter(e => !e.isAutoDetected);
+		consoleObservableLogger.debug(`_createAndShow(type=${type}): configProfiles → ${configProfiles}`);
 		const autoDetectedProfiles = profiles.filter(e => e.isAutoDetected);
+		consoleObservableLogger.debug(`_createAndShow(type=${type}): autoDetectedProfiles → ${autoDetectedProfiles}`);
 
 		if (configProfiles.length > 0) {
 			quickPickItems.push({ type: 'separator', label: nls.localize('terminalProfiles', "profiles") });
@@ -176,6 +193,8 @@ export class TerminalProfileQuickpick {
 			}
 			const uriClasses = getUriClasses(contributed, this._themeService.getColorTheme().type, true);
 			const colorClass = getColorClass(contributed);
+			consoleObservableLogger.debug(`_createAndShow(type=${type}): uriClasses → ${uriClasses}`);
+			consoleObservableLogger.debug(`_createAndShow(type=${type}): colorClass → ${colorClass}`);
 			const iconClasses = [];
 			if (uriClasses) {
 				iconClasses.push(...uriClasses);
@@ -207,8 +226,10 @@ export class TerminalProfileQuickpick {
 			quickPickItems.push(...this._sortProfileQuickPickItems(autoDetectedProfiles.map(e => this._createProfileQuickPickItem(e)), defaultProfileName!));
 		}
 		const colorStyleDisposable = createColorStyleElement(this._themeService.getColorTheme());
+		consoleObservableLogger.debug(`_createAndShow(type=${type}): colorStyleDisposable → ${colorStyleDisposable}`);
 
 		const result = await this._quickInputService.pick(quickPickItems, options);
+		consoleObservableLogger.debug(`_createAndShow(type=${type}): result → ${result}`);
 		colorStyleDisposable.dispose();
 		if (!result) {
 			return undefined;
@@ -218,6 +239,7 @@ export class TerminalProfileQuickpick {
 		}
 		if (keyMods) {
 			result.keyMods = keyMods;
+			consoleObservableLogger.debug(`_createAndShow(type=${type}): result.keyMods → ${result.keyMods}`);
 		}
 		return result;
 	}
@@ -225,9 +247,12 @@ export class TerminalProfileQuickpick {
 	private _createNewProfileConfig(profile: ITerminalProfile): ITerminalExecutable {
 		const result: ITerminalExecutable = { path: profile.path };
 		if (profile.args) {
+			consoleObservableLogger.debug(`>>> Entering _createNewProfileConfig(profile=${profile})`);
 			result.args = profile.args;
 		}
 		if (profile.env) {
+			consoleObservableLogger.debug(`_createNewProfileConfig(profile=${profile}): result.args → ${result.args}`);
+			consoleObservableLogger.debug(`_createNewProfileConfig(profile=${profile}): result.env → ${result.env}`);
 			result.env = profile.env;
 		}
 		return result;
@@ -235,8 +260,12 @@ export class TerminalProfileQuickpick {
 
 	private async _isProfileSafe(profile: ITerminalProfile | IExtensionTerminalProfile): Promise<boolean> {
 		const isUnsafePath = hasKey(profile, { profileName: true }) && profile.isUnsafePath;
+		consoleObservableLogger.debug(`_isProfileSafe(profile=${profile}): isUnsafePath → ${isUnsafePath}`);
 		const requiresUnsafePath = hasKey(profile, { profileName: true }) && profile.requiresUnsafePath;
+		consoleObservableLogger.debug(`_isProfileSafe(profile=${profile}): requiresUnsafePath → ${requiresUnsafePath}`);
 		if (!isUnsafePath && !requiresUnsafePath) {
+			consoleObservableLogger.debug(`>>> Entering _isProfileSafe(profile=${profile})`);
+			consoleObservableLogger.debug(`<<< Exiting _isProfileSafe(profile=${profile})`);
 			return true;
 		}
 
@@ -263,6 +292,7 @@ export class TerminalProfileQuickpick {
 				}]
 			);
 			Event.once(handle.onDidClose)(() => {
+				consoleObservableLogger.debug(`_isProfileSafe(profile=${profile}): handle → ${handle}`);
 				r(false);
 			});
 		});
@@ -274,11 +304,17 @@ export class TerminalProfileQuickpick {
 			tooltip: nls.localize('createQuickLaunchProfile', "Configure Terminal Profile")
 		}];
 		const icon = (profile.icon && ThemeIcon.isThemeIcon(profile.icon)) ? profile.icon : Codicon.terminal;
+		consoleObservableLogger.debug(`_createProfileQuickPickItem(profile=${profile}): icon → ${icon}`);
 		const label = `$(${icon.id}) ${profile.profileName}`;
+		consoleObservableLogger.debug(`_createProfileQuickPickItem(profile=${profile}): label → ${label}`);
 		const friendlyPath = profile.isFromPath ? basename(profile.path) : profile.path;
+		consoleObservableLogger.debug(`_createProfileQuickPickItem(profile=${profile}): friendlyPath → ${friendlyPath}`);
 		const colorClass = getColorClass(profile);
+		consoleObservableLogger.debug(`_createProfileQuickPickItem(profile=${profile}): colorClass → ${colorClass}`);
 		const iconClasses = [];
 		if (colorClass) {
+			consoleObservableLogger.debug(`>>> Entering _createProfileQuickPickItem(profile=${profile})`);
+			consoleObservableLogger.debug(`<<< Exiting _createProfileQuickPickItem(profile=${profile})`);
 			iconClasses.push(colorClass);
 		}
 
@@ -298,6 +334,8 @@ export class TerminalProfileQuickpick {
 	}
 
 	private _sortProfileQuickPickItems(items: IProfileQuickPickItem[], defaultProfileName: string) {
+		consoleObservableLogger.debug(`>>> Entering _sortProfileQuickPickItems(items=${items},defaultProfileName=${defaultProfileName})`);
+		consoleObservableLogger.debug(`<<< Exiting _sortProfileQuickPickItems(items=${items},defaultProfileName=${defaultProfileName})`);
 		return items.sort((a, b) => {
 			if (b.profileName === defaultProfileName) {
 				return 1;

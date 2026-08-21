@@ -5,6 +5,7 @@
 
 import './media/noAgentHostEmptyState.css';
 import * as dom from '../../../../base/browser/dom.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { renderFormattedText } from '../../../../base/browser/formattedTextRenderer.js';
 import { renderLabelWithIcons } from '../../../../base/browser/ui/iconLabel/iconLabels.js';
 import { Codicon } from '../../../../base/common/codicons.js';
@@ -49,12 +50,16 @@ export class NoAgentHostEmptyState extends Disposable {
 
 		// --- Hero icon (skipped on phone-layout viewports for vertical room)
 		if (!isMobile) {
+			consoleObservableLogger.debug(`>>> Entering render(parent=${parent})`);
 			const iconWrap = dom.append(this._root, $('.no-agent-host-icon'));
 			iconWrap.append(...renderLabelWithIcons(`$(${Codicon.remote.id})`));
+			consoleObservableLogger.debug(`<<< Exiting render(parent=${parent})`);
+			consoleObservableLogger.debug(`render(parent=${parent}): iconWrap → ${iconWrap}`);
 		}
 
 		// --- Heading + description ------------------------------------------
 		const heading = dom.append(this._root, $('h2.no-agent-host-title'));
+		consoleObservableLogger.debug(`render(parent=${parent}): heading → ${heading}`);
 		heading.textContent = localize('noAgentHost.title', "Connect a host to get started");
 
 		// Pick the matching CLI binary for the channel the user is on so the
@@ -63,6 +68,7 @@ export class NoAgentHostEmptyState extends Disposable {
 		// exploration / dev). The agents window does not ship its own CLI —
 		// it relies on the regular VS Code CLI to expose the agent host.
 		const cliBinary = this._productService.quality === 'stable' ? 'code' : 'code-insiders';
+		consoleObservableLogger.debug(`render(parent=${parent}): cliBinary → ${cliBinary}`);
 		const command = `${cliBinary} tunnel`;
 
 		const description = dom.append(this._root, $('p.no-agent-host-description'));
@@ -76,9 +82,12 @@ export class NoAgentHostEmptyState extends Disposable {
 			description
 		);
 		description.appendChild(document.createTextNode(' '));
+		consoleObservableLogger.debug(`render(parent=${parent}): description → ${description}`);
 		const learnMore = dom.append(description, $('a.no-agent-host-link')) as HTMLAnchorElement;
+		consoleObservableLogger.debug(`render(parent=${parent}): learnMore → ${learnMore}`);
 		learnMore.textContent = localize('noAgentHost.learnMore', "Learn more");
 		learnMore.href = LEARN_MORE_URL;
+		consoleObservableLogger.debug(`render(parent=${parent}): learnMore.href → ${learnMore.href}`);
 		this._register(dom.addDisposableListener(learnMore, dom.EventType.CLICK, e => {
 			e.preventDefault();
 			this._openerService.open(URI.parse(LEARN_MORE_URL));
@@ -86,12 +95,16 @@ export class NoAgentHostEmptyState extends Disposable {
 	}
 
 	focus(): void {
+		consoleObservableLogger.debug('>>> Entering focus()');
 		this._root?.focus();
+		consoleObservableLogger.debug('<<< Exiting focus()');
 	}
 
 	override dispose(): void {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		this._root?.remove();
 		this._root = undefined;
 		super.dispose();
+		consoleObservableLogger.debug('<<< Exiting dispose()');
 	}
 }

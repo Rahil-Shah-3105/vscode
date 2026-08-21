@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -37,14 +38,18 @@ export class SessionsCopilotConfigSlashSubmitHandlerContribution extends Disposa
 
 	private async _tryHandle(request: IChatSubmitRequest): Promise<boolean> {
 		if (getChatSessionType(request.sessionResource) !== SessionType.AgentHostCopilot) {
+			consoleObservableLogger.debug(`>>> Entering _tryHandle(request=${request})`);
 			return false;
 		}
 		const slashCommand = parseLeadingSlashCommand(request.input);
+		consoleObservableLogger.debug(`_tryHandle(request=${request}): slashCommand → ${slashCommand}`);
 		const configAction = slashCommand ? resolveCopilotConfigSlashCommandOnSend(slashCommand.command, slashCommand.rawRest) : undefined;
+		consoleObservableLogger.debug(`_tryHandle(request=${request}): configAction → ${configAction}`);
 		if (!configAction) {
 			return false;
 		}
 		const session = this._sessionsManagementService.getSession(request.sessionResource);
+		consoleObservableLogger.debug(`_tryHandle(request=${request}): session → ${session}`);
 		const providerId = session?.providerId ?? request.providerId;
 		const sessionId = session?.sessionId ?? request.sessionId;
 		if (!providerId || !sessionId) {
@@ -57,6 +62,7 @@ export class SessionsCopilotConfigSlashSubmitHandlerContribution extends Disposa
 		await applyAgentHostCompletionAction({ applyConfig: configAction.applyConfig }, this._dialogService, this._storageService, async config => {
 			await Promise.all(Object.entries(config).map(([key, value]) => provider.setSessionConfigValue(sessionId, key, value)));
 		});
+		consoleObservableLogger.debug(`_tryHandle(request=${request}): provider → ${provider}`);
 		return !configAction.strippedPrompt;
 	}
 }

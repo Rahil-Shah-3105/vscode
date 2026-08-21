@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -19,6 +20,8 @@ import { readChangesetFileMeta } from '../../../../../platform/agentHost/common/
  */
 export function mapProtocolStatus(protocol: ProtocolSessionStatus): SessionStatus {
 	if ((protocol & ProtocolSessionStatus.InputNeeded) === ProtocolSessionStatus.InputNeeded) {
+		consoleObservableLogger.debug(`>>> Entering mapProtocolStatus(protocol=${protocol})`);
+		consoleObservableLogger.debug(`<<< Exiting mapProtocolStatus(protocol=${protocol})`);
 		return SessionStatus.NeedsInput;
 	}
 	if (protocol & ProtocolSessionStatus.InProgress) {
@@ -40,6 +43,7 @@ export function mapProtocolStatus(protocol: ProtocolSessionStatus): SessionStatu
  */
 export function diffToChange(file: ChangesetFile, mapUri?: (uri: URI) => URI): IChatSessionFileChange2 | undefined {
 	const normalized = normalizeFileEdit(file.edit);
+	consoleObservableLogger.debug(`diffToChange(file=${file},mapUri=${mapUri}): normalized → ${normalized}`);
 	if (!normalized) {
 		return undefined;
 	}
@@ -47,20 +51,24 @@ export function diffToChange(file: ChangesetFile, mapUri?: (uri: URI) => URI): I
 	const map = (uri: URI): URI => mapUri ? mapUri(uri) : uri;
 
 	const uri = map(normalized.resource);
+	consoleObservableLogger.debug(`diffToChange(file=${file},mapUri=${mapUri}): uri → ${uri}`);
 
 	// For deletions (no `after`), `modifiedUri` is `undefined` so the
 	// renderer treats the entry as a deletion and doesn't try to open the
 	// (now-missing) file as the "modified" side of the diff editor.
 	const modifiedUri = normalized.afterUri ? map(normalized.afterUri) : undefined;
+	consoleObservableLogger.debug(`diffToChange(file=${file},mapUri=${mapUri}): modifiedUri → ${modifiedUri}`);
 
 	// Use the before-content reference URI so the diff editor can
 	// fetch the snapshot of the file *before* the session's edits.
 	const originalUri = normalized.beforeContentUri ? map(normalized.beforeContentUri) : undefined;
+	consoleObservableLogger.debug(`diffToChange(file=${file},mapUri=${mapUri}): originalUri → ${originalUri}`);
 
 	// Extract reviewed status from meta. We
 	// do this for backward compatibility.
 	const meta = readChangesetFileMeta(file);
 
+	consoleObservableLogger.debug(`diffToChange(file=${file},mapUri=${mapUri}): meta → ${meta}`);
 	return {
 		uri,
 		modifiedUri,
@@ -119,8 +127,11 @@ export function diffsEqual(current: readonly ISessionFileChange[], diffs: readon
 			continue;
 		}
 		const parsed = URI.parse(rawUri);
+		consoleObservableLogger.debug(`diffsEqual(current=${current},diffs=${diffs},mapUri=${mapUri}): parsed → ${parsed}`);
 		const diffUri = mapUri ? mapUri(parsed) : parsed;
+		consoleObservableLogger.debug(`diffsEqual(current=${current},diffs=${diffs},mapUri=${mapUri}): diffUri → ${diffUri}`);
 		const cUri = isIChatSessionFileChange2(c) ? c.uri : c.modifiedUri;
+		consoleObservableLogger.debug(`diffsEqual(current=${current},diffs=${diffs},mapUri=${mapUri}): cUri → ${cUri}`);
 		if (cUri.toString() !== diffUri.toString() || c.insertions !== (d.diff?.added ?? 0) || c.deletions !== (d.diff?.removed ?? 0)) {
 			return false;
 		}
@@ -128,9 +139,12 @@ export function diffsEqual(current: readonly ISessionFileChange[], diffs: readon
 		const beforeContentUri = d.before?.content?.uri;
 		const beforeUri = d.before?.uri;
 		const currentOriginal = c.originalUri?.toString();
+		consoleObservableLogger.debug(`diffsEqual(current=${current},diffs=${diffs},mapUri=${mapUri}): currentOriginal → ${currentOriginal}`);
 		if (beforeContentUri && beforeUri) {
 			const parsedBefore = canonicalizeSessionDbUri(URI.parse(beforeContentUri), URI.parse(beforeUri));
+			consoleObservableLogger.debug(`diffsEqual(current=${current},diffs=${diffs},mapUri=${mapUri}): parsedBefore → ${parsedBefore}`);
 			const mappedBefore = mapUri ? mapUri(parsedBefore) : parsedBefore;
+			consoleObservableLogger.debug(`diffsEqual(current=${current},diffs=${diffs},mapUri=${mapUri}): mappedBefore → ${mappedBefore}`);
 			if (currentOriginal !== mappedBefore.toString()) {
 				return false;
 			}

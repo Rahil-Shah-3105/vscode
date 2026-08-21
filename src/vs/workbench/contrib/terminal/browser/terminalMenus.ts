@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -51,6 +52,7 @@ const TerminalDictationAvailable = ContextKeyExpr.or(
 );
 
 export function setupTerminalMenus(): void {
+	consoleObservableLogger.debug('>>> Entering setupTerminalMenus()');
 	MenuRegistry.appendMenuItems(
 		[
 			{
@@ -815,6 +817,7 @@ export function setupTerminalMenus(): void {
 			isHiddenByDefault: true
 		});
 	}
+	consoleObservableLogger.debug('<<< Exiting setupTerminalMenus()');
 }
 
 export function getTerminalActionBarArgs(location: ITerminalLocationOptions, profiles: ITerminalProfile[], defaultProfileName: string, contributedProfiles: readonly IExtensionTerminalProfile[], terminalService: ITerminalService, dropdownMenu: IMenu, disposableStore: DisposableStore): {
@@ -829,8 +832,10 @@ export function getTerminalActionBarArgs(location: ITerminalLocationOptions, pro
 	const dropdownActions: IAction[] = [];
 	const submenuActions: IAction[] = [];
 	const splitLocation = (location === TerminalLocation.Editor || (typeof location === 'object' && hasKey(location, { viewColumn: true }) && location.viewColumn === ACTIVE_GROUP)) ? { viewColumn: SIDE_GROUP } : { splitActiveTerminal: true };
+	consoleObservableLogger.debug(`getTerminalActionBarArgs(location=${location},profiles=${profiles},defaultProfileName=${defaultProfileName},contributedProfiles=${contributedProfiles},terminalService=${terminalService},dropdownMenu=${dropdownMenu},disposableStore=${disposableStore}): splitLocation → ${splitLocation}`);
 
 	if (location === TerminalLocation.Editor) {
+		consoleObservableLogger.debug(`>>> Entering getTerminalActionBarArgs(location=${location},profiles=${profiles},defaultProfileName=${defaultProfileName},contributedProfiles=${contributedProfiles},terminalService=${terminalService},dropdownMenu=${dropdownMenu},disposableStore=${disposableStore})`);
 		location = { viewColumn: ACTIVE_GROUP };
 	}
 
@@ -868,9 +873,11 @@ export function getTerminalActionBarArgs(location: ITerminalLocationOptions, pro
 		dropdownActions.push(new Separator());
 	}
 	const actions = dropdownMenu.getActions();
+	consoleObservableLogger.debug(`getTerminalActionBarArgs(location=${location},profiles=${profiles},defaultProfileName=${defaultProfileName},contributedProfiles=${contributedProfiles},terminalService=${terminalService},dropdownMenu=${dropdownMenu},disposableStore=${disposableStore}): actions → ${actions}`);
 	dropdownActions.push(...Separator.join(...actions.map(a => a[1])));
 
 	const dropdownAction = disposableStore.add(new Action('refresh profiles', localize('launchProfile', 'Launch Profile...'), 'codicon-chevron-down', true));
+	consoleObservableLogger.debug(`getTerminalActionBarArgs(location=${location},profiles=${profiles},defaultProfileName=${defaultProfileName},contributedProfiles=${contributedProfiles},terminalService=${terminalService},dropdownMenu=${dropdownMenu},disposableStore=${disposableStore}): dropdownAction → ${dropdownAction}`);
 	return { dropdownAction, dropdownMenuActions: dropdownActions, className: `terminal-tab-actions-${terminalService.resolveLocation(location)}` };
 }
 
@@ -878,10 +885,12 @@ function splitProfiles(profiles: readonly ITerminalProfile[]): [ITerminalProfile
 	const aiProfiles: ITerminalProfile[] = [];
 	const otherProfiles: ITerminalProfile[] = [];
 	for (const profile of profiles) {
+		consoleObservableLogger.debug(`>>> Entering splitProfiles(profiles=${profiles})`);
 		if (isAiProfileName(profile.profileName)) {
 			aiProfiles.push(profile);
 		} else {
 			otherProfiles.push(profile);
+		consoleObservableLogger.debug(`<<< Exiting splitProfiles(profiles=${profiles})`);
 		}
 	}
 	return [aiProfiles, otherProfiles];
@@ -891,10 +900,12 @@ function splitContributedProfiles(contributedProfiles: readonly IExtensionTermin
 	const aiContributedProfiles: IExtensionTerminalProfile[] = [];
 	const otherContributedProfiles: IExtensionTerminalProfile[] = [];
 	for (const profile of contributedProfiles) {
+		consoleObservableLogger.debug(`>>> Entering splitContributedProfiles(contributedProfiles=${contributedProfiles})`);
 		if (isAiContributedProfile(profile)) {
 			aiContributedProfiles.push(profile);
 		} else {
 			otherContributedProfiles.push(profile);
+		consoleObservableLogger.debug(`<<< Exiting splitContributedProfiles(contributedProfiles=${contributedProfiles})`);
 		}
 	}
 	return [aiContributedProfiles, otherContributedProfiles];
@@ -902,7 +913,10 @@ function splitContributedProfiles(contributedProfiles: readonly IExtensionTermin
 
 function isAiContributedProfile(profile: IExtensionTerminalProfile): boolean {
 	const extensionIdentifier = profile.extensionIdentifier.toLowerCase();
+	consoleObservableLogger.debug(`isAiContributedProfile(profile=${profile}): extensionIdentifier → ${extensionIdentifier}`);
 	if (extensionIdentifier === 'github.copilot-chat' || extensionIdentifier === 'anthropic.claude-code') {
+		consoleObservableLogger.debug(`>>> Entering isAiContributedProfile(profile=${profile})`);
+	consoleObservableLogger.debug(`<<< Exiting isAiContributedProfile(profile=${profile})`);
 		return true;
 	}
 
@@ -910,7 +924,9 @@ function isAiContributedProfile(profile: IExtensionTerminalProfile): boolean {
 }
 
 function isAiProfileName(name: string): boolean {
+	consoleObservableLogger.debug(`>>> Entering isAiProfileName(name=${name})`);
 	const lowerCaseName = name.toLowerCase();
+	consoleObservableLogger.debug(`isAiProfileName(name=${name}): lowerCaseName → ${lowerCaseName}`);
 	return lowerCaseName.includes('copilot') || lowerCaseName.includes('claude');
 }
 

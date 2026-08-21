@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -56,7 +57,9 @@ export type ParsedGroup = (ParsedClientLane | ParsedEnvLane) & {
 export class GroupNameError extends Error {
 	constructor(message: string) {
 		super(message);
+		consoleObservableLogger.debug(`>>> Entering constructor(message=${message})`);
 		this.name = 'GroupNameError';
+		consoleObservableLogger.debug(`constructor(message=${message}): this.name → ${this.name}`);
 	}
 }
 
@@ -74,6 +77,8 @@ const OPAQUE_ID = /^[A-Za-z0-9_-]+$/;
 
 function validateOpaqueId(name: 'uid' | 'eid' | 'cid', value: string): void {
 	if (value.length === 0) {
+		consoleObservableLogger.debug(`>>> Entering validateOpaqueId(name=${name},value=${value})`);
+		consoleObservableLogger.debug(`<<< Exiting validateOpaqueId(name=${name},value=${value})`);
 		throw new GroupNameError(`${name} segment is empty`);
 	}
 	if (!OPAQUE_ID.test(value)) {
@@ -87,7 +92,10 @@ function validateOpaqueId(name: 'uid' | 'eid' | 'cid', value: string): void {
  */
 export function parseGroupName(name: string, options: ParseGroupNameOptions = {}): ParsedGroup {
 	const byteLength = encoder.encode(name).byteLength;
+	consoleObservableLogger.debug(`parseGroupName(name=${name},options=${options}): byteLength → ${byteLength}`);
 	if (byteLength > MAX_GROUP_NAME_BYTES) {
+		consoleObservableLogger.debug(`>>> Entering parseGroupName(name=${name},options=${options})`);
+		consoleObservableLogger.debug(`<<< Exiting parseGroupName(name=${name},options=${options})`);
 		throw new GroupNameError(`group name is ${byteLength} bytes, exceeds ${MAX_GROUP_NAME_BYTES}-byte cap`);
 	}
 	if (byteLength === 0) {
@@ -95,6 +103,7 @@ export function parseGroupName(name: string, options: ParseGroupNameOptions = {}
 	}
 
 	const segments = name.split('.');
+	consoleObservableLogger.debug(`parseGroupName(name=${name},options=${options}): segments → ${segments}`);
 	if (segments.length < 5) {
 		throw new GroupNameError(`expected at least 5 segments, got ${segments.length}: ${name}`);
 	}
@@ -103,6 +112,7 @@ export function parseGroupName(name: string, options: ParseGroupNameOptions = {}
 		throw new GroupNameError(`expected first segment 'user', got '${segments[0]}'`);
 	}
 	const uid = segments[1] ?? '';
+	consoleObservableLogger.debug(`parseGroupName(name=${name},options=${options}): uid → ${uid}`);
 	validateOpaqueId('uid', uid);
 	if (options.expected?.uid !== undefined && uid !== options.expected.uid) {
 		throw new GroupNameError(`uid '${uid}' does not match expected '${options.expected.uid}'`);
@@ -112,18 +122,21 @@ export function parseGroupName(name: string, options: ParseGroupNameOptions = {}
 		throw new GroupNameError(`expected third segment 'env', got '${segments[2]}'`);
 	}
 	const eid = segments[3] ?? '';
+	consoleObservableLogger.debug(`parseGroupName(name=${name},options=${options}): eid → ${eid}`);
 	validateOpaqueId('eid', eid);
 	if (options.expected?.eid !== undefined && eid !== options.expected.eid) {
 		throw new GroupNameError(`eid '${eid}' does not match expected '${options.expected.eid}'`);
 	}
 
 	const lane = segments.slice(4);
+	consoleObservableLogger.debug(`parseGroupName(name=${name},options=${options}): lane → ${lane}`);
 
 	if (lane[0] === 'client') {
 		if (lane.length < 3) {
 			throw new GroupNameError(`client lane truncated: ${name}`);
 		}
 		const cid = lane[1] ?? '';
+		consoleObservableLogger.debug(`parseGroupName(name=${name},options=${options}): cid → ${cid}`);
 		validateOpaqueId('cid', cid);
 		if (options.expected?.cid !== undefined && cid !== options.expected.cid) {
 			throw new GroupNameError(`cid '${cid}' does not match expected '${options.expected.cid}'`);

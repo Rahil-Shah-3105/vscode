@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -18,6 +19,8 @@ export class NativeScreenshotService implements IScreenshotService {
 	async captureScreenshot(rect?: IRectangle): Promise<string | undefined> {
 		const buffer = await this.nativeHostService.getScreenshot(rect);
 		if (!buffer) {
+			consoleObservableLogger.debug(`>>> Entering captureScreenshot(rect=${rect})`);
+		consoleObservableLogger.debug(`<<< Exiting captureScreenshot(rect=${rect})`);
 			return undefined;
 		}
 

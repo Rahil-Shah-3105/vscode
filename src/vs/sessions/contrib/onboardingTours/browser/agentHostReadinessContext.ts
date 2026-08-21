@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -27,8 +28,10 @@ export class AgentHostReadinessContextContribution extends Disposable implements
 	}
 
 	private _update(): void {
+		consoleObservableLogger.debug('>>> Entering _update()');
 		this._agentHostSessionTypesAvailable.set(this._sessionsManagementService.getAllProviderSessionTypes()
 			.some(({ providerId }) => isAgentHostProviderId(providerId)));
+			consoleObservableLogger.debug('<<< Exiting _update()');
 	}
 }
 

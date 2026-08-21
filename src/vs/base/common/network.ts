@@ -8,6 +8,7 @@ import * as platform from './platform.js';
 import { equalsIgnoreCase, startsWithIgnoreCase } from './strings.js';
 import { URI } from './uri.js';
 import * as paths from './path.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 
 export namespace Schemas {
 
@@ -174,6 +175,8 @@ export namespace Schemas {
 
 export function matchesScheme(target: URI | string, scheme: string): boolean {
 	if (URI.isUri(target)) {
+		consoleObservableLogger.debug(`>>> Entering matchesScheme(target=${target},scheme=${scheme})`);
+		consoleObservableLogger.debug(`<<< Exiting matchesScheme(target=${target},scheme=${scheme})`);
 		return equalsIgnoreCase(target.scheme, scheme);
 	} else {
 		return startsWithIgnoreCase(target, scheme + ':');
@@ -181,6 +184,8 @@ export function matchesScheme(target: URI | string, scheme: string): boolean {
 }
 
 export function matchesSomeScheme(target: URI | string, ...schemes: string[]): boolean {
+	consoleObservableLogger.debug(`>>> Entering matchesSomeScheme(target=${target},schemes=${schemes})`);
+	consoleObservableLogger.debug(`<<< Exiting matchesSomeScheme(target=${target},schemes=${schemes})`);
 	return schemes.some(scheme => matchesScheme(target, scheme));
 }
 
@@ -196,18 +201,25 @@ class RemoteAuthoritiesImpl {
 	private _serverRootPath: string = '/';
 
 	setPreferredWebSchema(schema: 'http' | 'https') {
+		consoleObservableLogger.debug(`>>> Entering setPreferredWebSchema(schema=${schema})`);
+		consoleObservableLogger.debug(`setPreferredWebSchema(schema=${schema}): this._preferredWebSchema → ${this._preferredWebSchema}`);
 		this._preferredWebSchema = schema;
 	}
 
 	setDelegate(delegate: (uri: URI) => URI): void {
 		this._delegate = delegate;
+		consoleObservableLogger.debug(`setDelegate(delegate=${delegate}): this._delegate → ${this._delegate}`);
 	}
 
 	setServerRootPath(product: { quality?: string; commit?: string }, serverBasePath: string | undefined): void {
+		consoleObservableLogger.debug(`>>> Entering setServerRootPath(product=${product},serverBasePath=${serverBasePath})`);
 		this._serverRootPath = paths.posix.join(serverBasePath ?? '/', getServerProductSegment(product));
+		consoleObservableLogger.debug(`<<< Exiting setServerRootPath(product=${product},serverBasePath=${serverBasePath})`);
 	}
 
 	getServerRootPath(): string {
+		consoleObservableLogger.debug('>>> Entering getServerRootPath()');
+		consoleObservableLogger.debug('<<< Exiting getServerRootPath()');
 		return this._serverRootPath;
 	}
 
@@ -216,8 +228,10 @@ class RemoteAuthoritiesImpl {
 	}
 
 	set(authority: string, host: string, port: number): void {
+		consoleObservableLogger.debug(`>>> Entering set(authority=${authority},host=${host},port=${port})`);
 		this._hosts[authority] = host;
 		this._ports[authority] = port;
+		consoleObservableLogger.debug(`<<< Exiting set(authority=${authority},host=${host},port=${port})`);
 	}
 
 	setConnectionToken(authority: string, connectionToken: string): void {
@@ -225,26 +239,33 @@ class RemoteAuthoritiesImpl {
 	}
 
 	getPreferredWebSchema(): 'http' | 'https' {
+		consoleObservableLogger.debug('>>> Entering getPreferredWebSchema()');
+		consoleObservableLogger.debug('<<< Exiting getPreferredWebSchema()');
 		return this._preferredWebSchema;
 	}
 
 	rewrite(uri: URI): URI {
 		if (this._delegate) {
+			consoleObservableLogger.debug(`>>> Entering rewrite(uri=${uri})`);
 			try {
 				return this._delegate(uri);
 			} catch (err) {
+				consoleObservableLogger.error(`Exception in rewrite(uri=${uri}): ${(err as Error).message}`, err);
 				errors.onUnexpectedExternalError(err);
 				return uri;
+			consoleObservableLogger.debug(`<<< Exiting rewrite(uri=${uri})`);
 			}
 		}
 		const authority = uri.authority;
 		let host = this._hosts[authority];
+		consoleObservableLogger.debug(`rewrite(uri=${uri}): host → ${host}`);
 		if (host && host.indexOf(':') !== -1 && host.indexOf('[') === -1) {
 			host = `[${host}]`;
 		}
 		const port = this._ports[authority];
 		const connectionToken = this._connectionTokens[authority];
 		let query = `path=${encodeURIComponent(uri.path)}`;
+		consoleObservableLogger.debug(`rewrite(uri=${uri}): query → ${query}`);
 		if (typeof connectionToken === 'string') {
 			query += `&${connectionTokenQueryName}=${encodeURIComponent(connectionToken)}`;
 		}
@@ -260,6 +281,8 @@ class RemoteAuthoritiesImpl {
 export const RemoteAuthorities = new RemoteAuthoritiesImpl();
 
 export function getServerProductSegment(product: { quality?: string; commit?: string }) {
+	consoleObservableLogger.debug(`>>> Entering getServerProductSegment(product=${product})`);
+	consoleObservableLogger.debug(`<<< Exiting getServerProductSegment(product=${product})`);
 	return `${product.quality ?? 'oss'}-${product.commit ?? 'dev'}`;
 }
 
@@ -292,7 +315,10 @@ class FileAccessImpl {
 	 * **Note:** use `dom.ts#asCSSUrl` whenever the URL is to be used in CSS context.
 	 */
 	asBrowserUri(resourcePath: AppResourcePath | ''): URI {
+		consoleObservableLogger.debug(`>>> Entering asBrowserUri(resourcePath=${resourcePath})`);
 		const uri = this.toUri(resourcePath);
+		consoleObservableLogger.debug(`asBrowserUri(resourcePath=${resourcePath}): uri → ${uri}`);
+		consoleObservableLogger.debug(`<<< Exiting asBrowserUri(resourcePath=${resourcePath})`);
 		return this.uriToBrowserUri(uri);
 	}
 
@@ -305,6 +331,8 @@ class FileAccessImpl {
 	uriToBrowserUri(uri: URI): URI {
 		// Handle remote URIs via `RemoteAuthorities`
 		if (uri.scheme === Schemas.vscodeRemote) {
+			consoleObservableLogger.debug(`>>> Entering uriToBrowserUri(uri=${uri})`);
+			consoleObservableLogger.debug(`<<< Exiting uriToBrowserUri(uri=${uri})`);
 			return RemoteAuthorities.rewrite(uri);
 		}
 
@@ -339,7 +367,10 @@ class FileAccessImpl {
 	 * is responsible for loading.
 	 */
 	asFileUri(resourcePath: AppResourcePath | ''): URI {
+		consoleObservableLogger.debug(`>>> Entering asFileUri(resourcePath=${resourcePath})`);
 		const uri = this.toUri(resourcePath);
+		consoleObservableLogger.debug(`asFileUri(resourcePath=${resourcePath}): uri → ${uri}`);
+		consoleObservableLogger.debug(`<<< Exiting asFileUri(resourcePath=${resourcePath})`);
 		return this.uriToFileUri(uri);
 	}
 
@@ -350,6 +381,8 @@ class FileAccessImpl {
 	uriToFileUri(uri: URI): URI {
 		// Only convert the URI if it is `vscode-file:` scheme
 		if (uri.scheme === Schemas.vscodeFileResource) {
+			consoleObservableLogger.debug(`>>> Entering uriToFileUri(uri=${uri})`);
+		consoleObservableLogger.debug(`<<< Exiting uriToFileUri(uri=${uri})`);
 			return uri.with({
 				scheme: Schemas.file,
 				// Only preserve the `authority` if it is different from
@@ -366,6 +399,8 @@ class FileAccessImpl {
 
 	private toUri(uriOrModule: URI | string): URI {
 		if (URI.isUri(uriOrModule)) {
+			consoleObservableLogger.debug(`>>> Entering toUri(uriOrModule=${uriOrModule})`);
+			consoleObservableLogger.debug(`<<< Exiting toUri(uriOrModule=${uriOrModule})`);
 			return uriOrModule;
 		}
 
@@ -379,6 +414,7 @@ class FileAccessImpl {
 
 			// File Path (no scheme)
 			const modulePath = paths.join(rootUriOrPath, uriOrModule);
+			consoleObservableLogger.debug(`toUri(uriOrModule=${uriOrModule}): modulePath → ${modulePath}`);
 			return URI.file(modulePath);
 		}
 
@@ -414,6 +450,7 @@ export namespace COI {
 	export function getHeadersFromQuery(url: string | URI | URL): Record<string, string> | undefined {
 		let params: URLSearchParams | undefined;
 		if (typeof url === 'string') {
+			consoleObservableLogger.debug(`>>> Entering getHeadersFromQuery(url=${url})`);
 			params = new URL(url).searchParams;
 		} else if (url instanceof URL) {
 			params = url.searchParams;
@@ -422,6 +459,7 @@ export namespace COI {
 		}
 		const value = params?.get(coiSearchParamName);
 		if (!value) {
+		consoleObservableLogger.debug(`getHeadersFromQuery(url=${url}): value → ${value}`);
 			return undefined;
 		}
 		return coiHeaders.get(value);
@@ -433,10 +471,13 @@ export namespace COI {
 	 */
 	export function addSearchParam(urlOrSearch: URLSearchParams | Record<string, string>, coop: boolean, coep: boolean): void {
 		if (!(globalThis as typeof globalThis & { crossOriginIsolated?: boolean }).crossOriginIsolated) {
+			consoleObservableLogger.debug(`>>> Entering addSearchParam(urlOrSearch=${urlOrSearch},coop=${coop},coep=${coep})`);
 			// depends on the current context being COI
+			consoleObservableLogger.debug(`<<< Exiting addSearchParam(urlOrSearch=${urlOrSearch},coop=${coop},coep=${coep})`);
 			return;
 		}
 		const value = coop && coep ? '3' : coep ? '2' : '1';
+		consoleObservableLogger.debug(`addSearchParam(urlOrSearch=${urlOrSearch},coop=${coop},coep=${coep}): value → ${value}`);
 		if (urlOrSearch instanceof URLSearchParams) {
 			urlOrSearch.set(coiSearchParamName, value);
 		} else {

@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -60,6 +61,8 @@ export class ExtensionSignatureVerificationService implements IExtensionSignatur
 
 	private vsceSign(): Promise<typeof vsceSign> {
 		if (!this.moduleLoadingPromise) {
+			consoleObservableLogger.debug('>>> Entering vsceSign()');
+			consoleObservableLogger.debug('<<< Exiting vsceSign()');
 			this.moduleLoadingPromise = this.resolveVsceSign();
 		}
 
@@ -67,7 +70,9 @@ export class ExtensionSignatureVerificationService implements IExtensionSignatur
 	}
 
 	private async resolveVsceSign(): Promise<typeof vsceSign> {
+		consoleObservableLogger.debug('>>> Entering resolveVsceSign()');
 		const mod = '@vscode/vsce-sign';
+		consoleObservableLogger.debug(`resolveVsceSign(): mod → ${mod}`);
 		return import(mod);
 	}
 

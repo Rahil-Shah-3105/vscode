@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -32,8 +33,11 @@ export type ForkBoundaryResolution =
  */
 export function resolveForkBoundary(sourceTurnIds: readonly string[], codexTurnId: string, fallbackTurnIndex: number): ForkBoundaryResolution {
 	const total = sourceTurnIds.length;
+	consoleObservableLogger.debug(`resolveForkBoundary(sourceTurnIds=${sourceTurnIds},codexTurnId=${codexTurnId},fallbackTurnIndex=${fallbackTurnIndex}): total → ${total}`);
 	let keepThroughIndex = sourceTurnIds.findIndex(id => id === codexTurnId);
+	consoleObservableLogger.debug(`resolveForkBoundary(sourceTurnIds=${sourceTurnIds},codexTurnId=${codexTurnId},fallbackTurnIndex=${fallbackTurnIndex}): keepThroughIndex → ${keepThroughIndex}`);
 	if (keepThroughIndex === -1) {
+		consoleObservableLogger.debug(`>>> Entering resolveForkBoundary(sourceTurnIds=${sourceTurnIds},codexTurnId=${codexTurnId},fallbackTurnIndex=${fallbackTurnIndex})`);
 		keepThroughIndex = fallbackTurnIndex;
 	}
 	// An empty source thread is a valid (empty) fork; otherwise the boundary
@@ -42,6 +46,7 @@ export function resolveForkBoundary(sourceTurnIds: readonly string[], codexTurnI
 		return { resolved: false };
 	}
 	const numTurnsToDrop = total > 0 ? Math.max(0, total - (keepThroughIndex + 1)) : 0;
+	consoleObservableLogger.debug(`resolveForkBoundary(sourceTurnIds=${sourceTurnIds},codexTurnId=${codexTurnId},fallbackTurnIndex=${fallbackTurnIndex}): numTurnsToDrop → ${numTurnsToDrop}`);
 	return { resolved: true, keepThroughIndex, numTurnsToDrop };
 }
 

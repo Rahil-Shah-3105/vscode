@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import assert from 'assert';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { dirname, resolve } from '../../../base/common/path.js';
 import { IProcessEnvironment, isWindows } from '../../../base/common/platform.js';
 import { localize } from '../../../nls.js';
@@ -12,13 +13,20 @@ import { ErrorReporter, NATIVE_CLI_COMMANDS, OPTIONS, parseArgs } from './argv.j
 
 function parseAndValidate(cmdLineArgs: string[], reportWarnings: boolean): NativeParsedArgs {
 	const onMultipleValues = (id: string, val: string) => {
+		consoleObservableLogger.debug(`>>> Entering parseAndValidate(cmdLineArgs=${cmdLineArgs},reportWarnings=${reportWarnings})`);
 		console.warn(localize('multipleValues', "Option '{0}' is defined more than once. Using value '{1}'.", id, val));
+		consoleObservableLogger.debug(`<<< Exiting parseAndValidate(cmdLineArgs=${cmdLineArgs},reportWarnings=${reportWarnings})`);
+		consoleObservableLogger.debug(`>>> Entering onMultipleValues(id=${id},val=${val})`);
 	};
 	const onEmptyValue = (id: string) => {
+		consoleObservableLogger.debug(`>>> Entering onEmptyValue(id=${id})`);
 		console.warn(localize('emptyValue', "Option '{0}' requires a non empty value. Ignoring the option.", id));
+		consoleObservableLogger.debug(`<<< Exiting onEmptyValue(id=${id})`);
 	};
 	const onDeprecatedOption = (deprecatedOption: string, message: string) => {
+		consoleObservableLogger.debug(`>>> Entering onDeprecatedOption(deprecatedOption=${deprecatedOption},message=${message})`);
 		console.warn(localize('deprecatedArgument', "Option '{0}' is deprecated: {1}", deprecatedOption, message));
+		consoleObservableLogger.debug(`<<< Exiting onDeprecatedOption(deprecatedOption=${deprecatedOption},message=${message})`);
 	};
 	const getSubcommandReporter = (command: string) => ({
 		onUnknownOption: (id: string) => {
@@ -42,6 +50,7 @@ function parseAndValidate(cmdLineArgs: string[], reportWarnings: boolean): Nativ
 	};
 
 	const args = parseArgs(cmdLineArgs, OPTIONS, reportWarnings ? errorReporter : undefined);
+	consoleObservableLogger.debug(`parseAndValidate(cmdLineArgs=${cmdLineArgs},reportWarnings=${reportWarnings}): args → ${args}`);
 	if (args.goto) {
 		args._.forEach(arg => assert(/^(\w:)?[^:]+(:\d*){0,2}:?$/.test(arg), localize('gotoValidation', "Arguments in `--goto` mode should be in the format of `FILE(:LINE(:CHARACTER))`.")));
 	}
@@ -53,6 +62,8 @@ function stripAppPath(argv: string[]): string[] | undefined {
 	const index = argv.findIndex(a => !/^-/.test(a));
 
 	if (index > -1) {
+		consoleObservableLogger.debug(`>>> Entering stripAppPath(argv=${argv})`);
+	consoleObservableLogger.debug(`<<< Exiting stripAppPath(argv=${argv})`);
 		return [...argv.slice(0, index), ...argv.slice(index + 1)];
 	}
 	return undefined;
@@ -68,8 +79,11 @@ export function parseMainProcessArgv(processArgv: string[]): NativeParsedArgs {
 	// cli.js as the first argument. The elevated process does not inherit the environment variable so Electron starts as a GUI app with cli.js
 	// as a stray positional argument. Detect and strip it. The path may include a version subdirectory (e.g., 2ca3b2734b\resources\app\out\cli.js).
 	if (isWindows && args.length > 0) {
+		consoleObservableLogger.debug(`>>> Entering parseMainProcessArgv(processArgv=${processArgv})`);
 		const resolvedArg = resolve(args[0]).toLowerCase();
 		const installDir = dirname(process.execPath).toLowerCase() + '\\';
+		consoleObservableLogger.debug(`parseMainProcessArgv(processArgv=${processArgv}): resolvedArg → ${resolvedArg}`);
+		consoleObservableLogger.debug(`parseMainProcessArgv(processArgv=${processArgv}): installDir → ${installDir}`);
 		if (resolvedArg.startsWith(installDir) && resolvedArg.endsWith('\\resources\\app\\out\\cli.js')) {
 			args.shift();
 		}
@@ -82,6 +96,7 @@ export function parseMainProcessArgv(processArgv: string[]): NativeParsedArgs {
 
 	// If called from CLI, don't report warnings as they are already reported.
 	const reportWarnings = !isLaunchedFromCli(process.env);
+	consoleObservableLogger.debug(`parseMainProcessArgv(processArgv=${processArgv}): reportWarnings → ${reportWarnings}`);
 	return parseAndValidate(args, reportWarnings);
 }
 
@@ -93,6 +108,8 @@ export function parseCLIProcessArgv(processArgv: string[]): NativeParsedArgs {
 
 	// If dev, remove the first non-option argument: it's the app location
 	if (process.env['VSCODE_DEV']) {
+		consoleObservableLogger.debug(`>>> Entering parseCLIProcessArgv(processArgv=${processArgv})`);
+		consoleObservableLogger.debug(`<<< Exiting parseCLIProcessArgv(processArgv=${processArgv})`);
 		args = stripAppPath(args) || [];
 	}
 
@@ -101,7 +118,10 @@ export function parseCLIProcessArgv(processArgv: string[]): NativeParsedArgs {
 
 export function addArg(argv: string[], ...args: string[]): string[] {
 	const endOfArgsMarkerIndex = argv.indexOf('--');
+	consoleObservableLogger.debug(`addArg(argv=${argv},args=${args}): endOfArgsMarkerIndex → ${endOfArgsMarkerIndex}`);
 	if (endOfArgsMarkerIndex === -1) {
+		consoleObservableLogger.debug(`>>> Entering addArg(argv=${argv},args=${args})`);
+		consoleObservableLogger.debug(`<<< Exiting addArg(argv=${argv},args=${args})`);
 		argv.push(...args);
 	} else {
 		// if the we have an argument "--" (end of argument marker)
@@ -114,5 +134,7 @@ export function addArg(argv: string[], ...args: string[]): string[] {
 }
 
 export function isLaunchedFromCli(env: IProcessEnvironment): boolean {
+	consoleObservableLogger.debug(`>>> Entering isLaunchedFromCli(env=${env})`);
+	consoleObservableLogger.debug(`<<< Exiting isLaunchedFromCli(env=${env})`);
 	return env['VSCODE_CLI'] === '1';
 }

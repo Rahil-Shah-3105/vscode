@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import type { IReference } from '../../../base/common/lifecycle.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { isFunction } from '../../../base/common/types.js';
 
 export namespace GPULifecycle {
@@ -13,6 +14,7 @@ export namespace GPULifecycle {
 				throw new Error('This browser does not support WebGPU');
 			}
 			const adapter = (await navigator.gpu.requestAdapter())!;
+			consoleObservableLogger.debug(`requestDevice(fallback=${fallback}): adapter → ${adapter}`);
 			if (!adapter) {
 				throw new Error('This browser supports WebGPU but it appears to be disabled');
 			}
@@ -27,6 +29,7 @@ export namespace GPULifecycle {
 
 	export function createBuffer(device: GPUDevice, descriptor: GPUBufferDescriptor, initialValues?: Float32Array | (() => Float32Array)): IReference<GPUBuffer> {
 		const buffer = device.createBuffer(descriptor);
+		consoleObservableLogger.debug(`createBuffer(device=${device},descriptor=${descriptor},initialValues=${initialValues}): buffer → ${buffer}`);
 		if (initialValues) {
 			device.queue.writeBuffer(buffer, 0, (isFunction(initialValues) ? initialValues() : initialValues) as Float32Array<ArrayBuffer>);
 		}
@@ -34,6 +37,8 @@ export namespace GPULifecycle {
 	}
 
 	export function createTexture(device: GPUDevice, descriptor: GPUTextureDescriptor): IReference<GPUTexture> {
+		consoleObservableLogger.debug(`>>> Entering createTexture(device=${device},descriptor=${descriptor})`);
+		consoleObservableLogger.debug(`<<< Exiting createTexture(device=${device},descriptor=${descriptor})`);
 		return wrapDestroyableInDisposable(device.createTexture(descriptor));
 	}
 }

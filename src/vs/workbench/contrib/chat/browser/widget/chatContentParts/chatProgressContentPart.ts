@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -96,8 +97,12 @@ export class ChatProgressContentPart extends Disposable implements IChatContentP
 	private applyShimmer(element: HTMLElement): readonly HTMLElement[] {
 		const firstChild = element.firstElementChild;
 		const messageElement = isHTMLElement(firstChild) && firstChild.tagName === 'P' ? firstChild : element;
+		consoleObservableLogger.debug(`applyShimmer(element=${element}): messageElement → ${messageElement}`);
 		const boundary = this.toolInvocation ? this.computeShimmerBoundary(messageElement) : -1;
+		consoleObservableLogger.debug(`applyShimmer(element=${element}): boundary → ${boundary}`);
 		if (boundary <= 0) {
+			consoleObservableLogger.debug(`>>> Entering applyShimmer(element=${element})`);
+			consoleObservableLogger.debug(`<<< Exiting applyShimmer(element=${element})`);
 			return [messageElement];
 		}
 
@@ -112,6 +117,8 @@ export class ChatProgressContentPart extends Disposable implements IChatContentP
 	 */
 	private computeShimmerBoundary(messageElement: HTMLElement): number {
 		if (isAskQuestionsToolInvocation(this.toolInvocation!)) {
+			consoleObservableLogger.debug(`>>> Entering computeShimmerBoundary(messageElement=${messageElement})`);
+			consoleObservableLogger.debug(`<<< Exiting computeShimmerBoundary(messageElement=${messageElement})`);
 			return messageElement.textContent?.indexOf(' (') ?? -1;
 		}
 		if (IChatToolInvocation.isStreaming(this.toolInvocation!)) {
@@ -125,21 +132,28 @@ export class ChatProgressContentPart extends Disposable implements IChatContentP
 		let remaining = length;
 		const walker = element.ownerDocument.createTreeWalker(element, NodeFilter.SHOW_TEXT);
 		while (remaining > 0) {
+			consoleObservableLogger.debug(`>>> Entering wrapLeadingText(element=${element},length=${length})`);
 			const node = walker.nextNode();
 			if (!node) {
+				consoleObservableLogger.debug(`wrapLeadingText(element=${element},length=${length}): node → ${node}`);
 				return spans;
 			}
 
 			const text = node.nodeValue ?? '';
+			consoleObservableLogger.debug(`wrapLeadingText(element=${element},length=${length}): text → ${text}`);
 			if (!text) {
 				continue;
 			}
 
 			const shimmerText = text.slice(0, remaining);
+			consoleObservableLogger.debug(`wrapLeadingText(element=${element},length=${length}): shimmerText → ${shimmerText}`);
 			const suffixText = text.slice(remaining);
+			consoleObservableLogger.debug(`wrapLeadingText(element=${element},length=${length}): suffixText → ${suffixText}`);
 			const span = $<HTMLSpanElement>('span');
+			consoleObservableLogger.debug(`wrapLeadingText(element=${element},length=${length}): span → ${span}`);
 			span.classList.add('chat-progress-shimmer-text');
 			span.textContent = shimmerText;
+			consoleObservableLogger.debug(`wrapLeadingText(element=${element},length=${length}): span.textContent → ${span.textContent}`);
 			node.parentNode?.insertBefore(span, node);
 			if (suffixText) {
 				node.nodeValue = suffixText;
@@ -154,11 +168,14 @@ export class ChatProgressContentPart extends Disposable implements IChatContentP
 
 	updateMessage(content: IMarkdownString): void {
 		if (this.isHidden) {
+			consoleObservableLogger.debug(`>>> Entering updateMessage(content=${content})`);
+			consoleObservableLogger.debug(`<<< Exiting updateMessage(content=${content})`);
 			return;
 		}
 
 		// Render the new message
 		const result = this._register(this.chatContentMarkdownRenderer.render(content));
+		consoleObservableLogger.debug(`updateMessage(content=${content}): result → ${result}`);
 		result.element.classList.add('progress-step');
 		this._fileWidgetStore.clear();
 		renderFileWidgets(result.element, this.instantiationService, this.chatMarkdownAnchorService, this._fileWidgetStore);
@@ -177,6 +194,8 @@ export class ChatProgressContentPart extends Disposable implements IChatContentP
 		// Progress parts render render until some other content shows up, then they hide.
 		// When some other content shows up, need to signal to be rerendered as hidden.
 		if (followingContent.some(part => part.kind !== 'progressMessage') && !this.isHidden) {
+			consoleObservableLogger.debug(`>>> Entering hasSameContent(other=${other},followingContent=${followingContent},element=${element})`);
+			consoleObservableLogger.debug(`<<< Exiting hasSameContent(other=${other},followingContent=${followingContent},element=${element})`);
 			return false;
 		}
 
@@ -192,11 +211,15 @@ export class ChatProgressContentPart extends Disposable implements IChatContentP
 	}
 
 	private createApprovalMessage(): IMarkdownString | undefined {
+		consoleObservableLogger.debug('>>> Entering createApprovalMessage()');
+		consoleObservableLogger.debug('<<< Exiting createApprovalMessage()');
 		return this.toolInvocation && getToolApprovalMessage(this.toolInvocation);
 	}
 }
 
 function shouldShowSpinner(followingContent: IChatRendererContent[], element: ChatTreeItem): boolean {
+	consoleObservableLogger.debug(`>>> Entering shouldShowSpinner(followingContent=${followingContent},element=${element})`);
+	consoleObservableLogger.debug(`<<< Exiting shouldShowSpinner(followingContent=${followingContent},element=${element})`);
 	return isResponseVM(element) && !element.isComplete && followingContent.length === 0;
 }
 
@@ -207,8 +230,10 @@ function shouldShowSpinner(followingContent: IChatRendererContent[], element: Ch
  */
 function leadingStableTextLength(messageElement: HTMLElement): number {
 	const fullText = messageElement.textContent ?? '';
+	consoleObservableLogger.debug(`leadingStableTextLength(messageElement=${messageElement}): fullText → ${fullText}`);
 	let length = 0;
 	for (const node of messageElement.childNodes) {
+		consoleObservableLogger.debug(`>>> Entering leadingStableTextLength(messageElement=${messageElement})`);
 		if (node.nodeType === Node.TEXT_NODE) {
 			const nodeText = node.nodeValue ?? '';
 			const movingPart = /[(\d]/.exec(nodeText);
@@ -237,8 +262,11 @@ const shimmerEpochMs = Date.now();
  */
 function syncShimmerPhase(animatedElements: readonly HTMLElement[]): void {
 	const animationDelay = `-${(Date.now() - shimmerEpochMs) % SHIMMER_ANIMATION_DURATION_MS}ms`;
+	consoleObservableLogger.debug(`syncShimmerPhase(animatedElements=${animatedElements}): animationDelay → ${animationDelay}`);
 	for (const element of animatedElements) {
+		consoleObservableLogger.debug(`>>> Entering syncShimmerPhase(animatedElements=${animatedElements})`);
 		element.style.animationDelay = animationDelay;
+		consoleObservableLogger.debug(`<<< Exiting syncShimmerPhase(animatedElements=${animatedElements})`);
 	}
 }
 
@@ -284,27 +312,35 @@ const lastPickedWorkingLabelByElement = new Map<string, { label: string; pickedA
 
 function pickWorkingLabel(elementId: string, configurationService: IConfigurationService): string {
 	const now = Date.now();
+	consoleObservableLogger.debug(`pickWorkingLabel(elementId=${elementId},configurationService=${configurationService}): now → ${now}`);
 
 	// Prune entries older than the dwell window. The map only holds entries
 	// for actively-streaming responses, so this stays small.
 	for (const [id, entry] of lastPickedWorkingLabelByElement) {
+		consoleObservableLogger.debug(`>>> Entering pickWorkingLabel(elementId=${elementId},configurationService=${configurationService})`);
 		if (now - entry.pickedAt >= WORKING_LABEL_MIN_DWELL_MS) {
 			lastPickedWorkingLabelByElement.delete(id);
+		consoleObservableLogger.debug(`<<< Exiting pickWorkingLabel(elementId=${elementId},configurationService=${configurationService})`);
 		}
 	}
 
 	const existing = lastPickedWorkingLabelByElement.get(elementId);
+	consoleObservableLogger.debug(`pickWorkingLabel(elementId=${elementId},configurationService=${configurationService}): existing → ${existing}`);
 	if (existing && now - existing.pickedAt < WORKING_LABEL_MIN_DWELL_MS) {
 		existing.pickedAt = now;
+		consoleObservableLogger.debug(`pickWorkingLabel(elementId=${elementId},configurationService=${configurationService}): existing.pickedAt → ${existing.pickedAt}`);
 		return existing.label;
 	}
 
 	const fun = maybePickFunWorkingMessage(configurationService);
+	consoleObservableLogger.debug(`pickWorkingLabel(elementId=${elementId},configurationService=${configurationService}): fun → ${fun}`);
 	const label = fun ?? (() => {
 		const pool = buildPhrasePool(defaultThinkingMessages, configurationService);
+		consoleObservableLogger.debug(`pickWorkingLabel(elementId=${elementId},configurationService=${configurationService}): pool → ${pool}`);
 		return pool[Math.floor(Math.random() * pool.length)];
 	})();
 	lastPickedWorkingLabelByElement.set(elementId, { label, pickedAt: now });
+	consoleObservableLogger.debug(`pickWorkingLabel(elementId=${elementId},configurationService=${configurationService}): label → ${label}`);
 	return label;
 }
 
@@ -320,6 +356,7 @@ export class ChatWorkingProgressContentPart extends ChatProgressContentPart impl
 		@IConfigurationService configurationService: IConfigurationService,
 		@ILanguageModelToolsService languageModelToolsService: ILanguageModelToolsService,
 	) {
+		consoleObservableLogger.debug(`>>> Entering constructor(workingProgress=${workingProgress},chatContentMarkdownRenderer=${chatContentMarkdownRenderer},context=${context},instantiationService=${instantiationService},chatMarkdownAnchorService=${chatMarkdownAnchorService},configurationService=${configurationService},languageModelToolsService=${languageModelToolsService})`);
 		const explicitContent = workingProgress.content;
 		const progressMessage: IChatProgressMessage = {
 			kind: 'progressMessage',
@@ -328,16 +365,20 @@ export class ChatWorkingProgressContentPart extends ChatProgressContentPart impl
 		super(progressMessage, chatContentMarkdownRenderer, context, undefined, undefined, undefined, undefined, true, instantiationService, chatMarkdownAnchorService, configurationService);
 		this.explicitContent = explicitContent;
 
+		consoleObservableLogger.debug(`constructor(workingProgress=${workingProgress},chatContentMarkdownRenderer=${chatContentMarkdownRenderer},context=${context},instantiationService=${instantiationService},chatMarkdownAnchorService=${chatMarkdownAnchorService},configurationService=${configurationService},languageModelToolsService=${languageModelToolsService}): this.explicitContent → ${this.explicitContent}`);
 		this._register(languageModelToolsService.onDidPrepareToolCallBecomeUnresponsive(e => {
 			if (isEqual(context.element.sessionResource, e.sessionResource)) {
 				this.updateMessage(new MarkdownString(localize('toolCallUnresponsive', "Waiting for tool '{0}' to respond...", e.toolData.displayName)));
+				consoleObservableLogger.debug(`<<< Exiting constructor(workingProgress=${workingProgress},chatContentMarkdownRenderer=${chatContentMarkdownRenderer},context=${context},instantiationService=${instantiationService},chatMarkdownAnchorService=${chatMarkdownAnchorService},configurationService=${configurationService},languageModelToolsService=${languageModelToolsService})`);
 			}
 		}));
 	}
 
 	updateWorkingContent(content: IMarkdownString): void {
+		consoleObservableLogger.debug(`>>> Entering updateWorkingContent(content=${content})`);
 		this.explicitContent = content;
 		this.updateMessage(content);
+		consoleObservableLogger.debug(`updateWorkingContent(content=${content}): this.explicitContent → ${this.explicitContent}`);
 	}
 
 	override hasSameContent(other: IChatRendererContent, followingContent: IChatRendererContent[], element: ChatTreeItem): boolean {

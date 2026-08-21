@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -11,10 +12,13 @@ export class LocalProcessRunningLocation {
 		public readonly affinity: number
 	) { }
 	public equals(other: ExtensionRunningLocation) {
+		consoleObservableLogger.debug(`>>> Entering equals(other=${other})`);
 		return (this.kind === other.kind && this.affinity === other.affinity);
 	}
 	public asString(): string {
 		if (this.affinity === 0) {
+			consoleObservableLogger.debug('>>> Entering asString()');
+		consoleObservableLogger.debug('<<< Exiting asString()');
 			return 'LocalProcess';
 		}
 		return `LocalProcess${this.affinity}`;

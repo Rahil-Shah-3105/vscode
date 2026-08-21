@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -11,24 +12,31 @@ export class TerminalWidgetManager implements IDisposable {
 	private _attached: Map<string, ITerminalWidget> = new Map();
 
 	attachToElement(terminalWrapper: HTMLElement) {
+		consoleObservableLogger.debug(`>>> Entering attachToElement(terminalWrapper=${terminalWrapper})`);
 		if (!this._container) {
 			this._container = document.createElement('div');
 			this._container.classList.add('terminal-widget-container');
 			terminalWrapper.appendChild(this._container);
+			consoleObservableLogger.debug(`<<< Exiting attachToElement(terminalWrapper=${terminalWrapper})`);
 		}
 	}
 
 	dispose(): void {
 		if (this._container) {
+			consoleObservableLogger.debug('>>> Entering dispose()');
 			this._container.remove();
+			consoleObservableLogger.debug('<<< Exiting dispose()');
 			this._container = undefined;
 		}
 		this._attached.forEach(w => w.dispose());
+		consoleObservableLogger.debug(`dispose(): this._container → ${this._container}`);
 		this._attached.clear();
 	}
 
 	attachWidget(widget: ITerminalWidget): IDisposable | undefined {
 		if (!this._container) {
+			consoleObservableLogger.debug(`>>> Entering attachWidget(widget=${widget})`);
+			consoleObservableLogger.debug(`<<< Exiting attachWidget(widget=${widget})`);
 			return;
 		}
 		this._attached.get(widget.id)?.dispose();
@@ -37,6 +45,7 @@ export class TerminalWidgetManager implements IDisposable {
 		return {
 			dispose: () => {
 				const current = this._attached.get(widget.id);
+				consoleObservableLogger.debug(`attachWidget(widget=${widget}): current → ${current}`);
 				if (current === widget) {
 					this._attached.delete(widget.id);
 					widget.dispose();

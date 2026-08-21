@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -16,8 +17,10 @@ let unifiedQuickAccessInstance: UnifiedQuickAccess | undefined;
 
 function getUnifiedQuickAccess(instantiationService: IInstantiationService): UnifiedQuickAccess {
 	if (!unifiedQuickAccessInstance) {
+		consoleObservableLogger.debug(`>>> Entering getUnifiedQuickAccess(instantiationService=${instantiationService})`);
 		unifiedQuickAccessInstance = instantiationService.createInstance(UnifiedQuickAccess, DEFAULT_UNIFIED_QUICK_ACCESS_TABS);
 	}
+	consoleObservableLogger.debug(`getUnifiedQuickAccess(instantiationService=${instantiationService}): unifiedQuickAccessInstance → ${unifiedQuickAccessInstance}`);
 	return unifiedQuickAccessInstance;
 }
 
@@ -43,12 +46,17 @@ export class ShowUnifiedQuickAccessAction extends Action2 {
 				ContextKeyExpr.has(`config.${ChatConfiguration.UnifiedAgentsBar}`)
 			),
 		});
+		consoleObservableLogger.debug('<<< Exiting constructor()');
 	}
 
 	override run(accessor: ServicesAccessor, initialTabId?: string): void {
+		consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor},initialTabId=${initialTabId})`);
 		const instantiationService = accessor.get(IInstantiationService);
 		const unifiedQuickAccess = getUnifiedQuickAccess(instantiationService);
 		unifiedQuickAccess.show(initialTabId);
+		consoleObservableLogger.debug(`<<< Exiting run(accessor=${accessor},initialTabId=${initialTabId})`);
+		consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor})`);
+		consoleObservableLogger.debug(`<<< Exiting run(accessor=${accessor})`);
 	}
 }
 
@@ -101,6 +109,9 @@ export class ShowCommandsQuickAccessAction extends Action2 {
 		const instantiationService = accessor.get(IInstantiationService);
 		const unifiedQuickAccess = getUnifiedQuickAccess(instantiationService);
 		unifiedQuickAccess.show('commands');
+		consoleObservableLogger.debug(`run(accessor=${accessor},initialTabId=${initialTabId}): instantiationService → ${instantiationService}`);
+		consoleObservableLogger.debug(`run(accessor=${accessor},initialTabId=${initialTabId}): unifiedQuickAccess → ${unifiedQuickAccess}`);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): instantiationService → ${instantiationService}`);
 	}
 }
 

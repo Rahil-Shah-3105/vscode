@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -32,11 +33,14 @@ function kindLabel(kind: AgentFeedbackKind): string | undefined {
 		case AgentFeedbackKind.AgentReview:
 			return localize('agentFeedbackReview.agentReview', "Agent Review");
 		default:
+			consoleObservableLogger.debug(`<<< Exiting kindLabel(kind=${kind})`);
 			return undefined;
 	}
 }
 
 function getOwningSessionResource(sessionsManagementService: ISessionsManagementService, resource: URI): URI {
+	consoleObservableLogger.debug(`>>> Entering getOwningSessionResource(sessionsManagementService=${sessionsManagementService},resource=${resource})`);
+	consoleObservableLogger.debug(`<<< Exiting getOwningSessionResource(sessionsManagementService=${sessionsManagementService},resource=${resource})`);
 	return sessionsManagementService.getSessionForChatResource(resource)?.session.resource ?? resource;
 }
 
@@ -48,8 +52,10 @@ function getOwningSessionResource(sessionsManagementService: ISessionsManagement
  */
 export function registerAgentFeedbackReviewCommands(): IDisposable {
 	const registrations = new DisposableStore();
+	consoleObservableLogger.debug(`registerAgentFeedbackReviewCommands(): registrations → ${registrations}`);
 
 	registrations.add(CommandsRegistry.registerCommand(AgentFeedbackReviewCommandId.GetComments, (accessor, sessionOrChatResource: UriComponents): IChatAgentFeedbackReviewComment[] => {
+		consoleObservableLogger.debug('>>> Entering registerAgentFeedbackReviewCommands()');
 		const feedbackService = accessor.get(IAgentFeedbackService);
 		const resource = getOwningSessionResource(accessor.get(ISessionsManagementService), URI.revive(sessionOrChatResource));
 		return feedbackService.getFeedback(resource)
@@ -80,12 +86,14 @@ export function registerAgentFeedbackReviewCommands(): IDisposable {
 		const sessionResource = feedbackService.getFeedbackSessionResource(resource)
 			?? feedbackService.getMostRecentSessionForResource(resource);
 		if (!sessionResource) {
+			consoleObservableLogger.debug(`registerAgentFeedbackReviewCommands(): sessionResource → ${sessionResource}`);
 			return;
 		}
 		// Prefer revealing via the matching feedback item so its editor widget
 		// expands (the navigation anchor is set from the item id); fall back to
 		// opening the file at the range when no item matches.
 		const match = feedbackService.getFeedback(sessionResource).find(item => isEqual(item.resourceUri, resource) && Range.equalsRange(item.range, range));
+		consoleObservableLogger.debug(`registerAgentFeedbackReviewCommands(): match → ${match}`);
 		if (match) {
 			await feedbackService.revealFeedback(sessionResource, match.id);
 		} else {
@@ -96,11 +104,13 @@ export function registerAgentFeedbackReviewCommands(): IDisposable {
 	registrations.add(CommandsRegistry.registerCommand(AgentFeedbackReviewCommandId.Delete, (accessor, sessionOrChatResource: UriComponents, commentId: string): void => {
 		const feedbackService = accessor.get(IAgentFeedbackService);
 		const codeReviewService = accessor.get(ICodeReviewService);
+		consoleObservableLogger.debug(`registerAgentFeedbackReviewCommands(): codeReviewService → ${codeReviewService}`);
 		const resource = getOwningSessionResource(accessor.get(ISessionsManagementService), URI.revive(sessionOrChatResource));
 		// Suppress the originating PR comment first (before removing the mirror)
 		// so the PR-review seeder does not immediately re-create the mirror the
 		// user just deleted.
 		const item = feedbackService.getFeedback(resource).find(f => f.id === commentId);
+		consoleObservableLogger.debug(`registerAgentFeedbackReviewCommands(): item → ${item}`);
 		if (item?.kind === AgentFeedbackKind.PRReview && item.sourcePRReviewCommentId) {
 			codeReviewService.dismissPRReviewComment(resource, item.sourcePRReviewCommentId);
 		}
@@ -109,7 +119,9 @@ export function registerAgentFeedbackReviewCommands(): IDisposable {
 
 	registrations.add(CommandsRegistry.registerCommand(AgentFeedbackReviewCommandId.Accept, (accessor, sessionOrChatResource: UriComponents, commentIds: readonly string[]): void => {
 		const feedbackService = accessor.get(IAgentFeedbackService);
+		consoleObservableLogger.debug(`registerAgentFeedbackReviewCommands(): feedbackService → ${feedbackService}`);
 		const resource = getOwningSessionResource(accessor.get(ISessionsManagementService), URI.revive(sessionOrChatResource));
+		consoleObservableLogger.debug(`registerAgentFeedbackReviewCommands(): resource → ${resource}`);
 		for (const id of commentIds) {
 			feedbackService.acceptFeedback(resource, id, { revealToAgent: true });
 		}

@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import * as DOM from '../../../../../base/browser/dom.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { Disposable, IDisposable } from '../../../../../base/common/lifecycle.js';
 import { ICommandService } from '../../../../../platform/commands/common/commands.js';
 import { AICustomizationManagementSection } from './aiCustomizationManagement.js';
@@ -78,22 +79,32 @@ export class AICustomizationWelcomePage extends Disposable {
 	}
 
 	rebuildCards(visibleSectionIds: ReadonlySet<AICustomizationManagementSection>): void {
+		consoleObservableLogger.debug(`>>> Entering rebuildCards(visibleSectionIds=${visibleSectionIds})`);
 		this.implementation.rebuildCards(visibleSectionIds);
+		consoleObservableLogger.debug(`<<< Exiting rebuildCards(visibleSectionIds=${visibleSectionIds})`);
 	}
 
 	setHarnessLabel(label: string): void {
+		consoleObservableLogger.debug(`>>> Entering setHarnessLabel(label=${label})`);
 		this.implementation.setHarnessLabel(label);
+		consoleObservableLogger.debug(`<<< Exiting setHarnessLabel(label=${label})`);
 	}
 
 	setMigrationCategories(categories: readonly ICustomizationMigrationCategorySummary[]): void {
+		consoleObservableLogger.debug(`>>> Entering setMigrationCategories(categories=${categories})`);
 		this.implementation.setMigrationCategories(categories);
+		consoleObservableLogger.debug(`<<< Exiting setMigrationCategories(categories=${categories})`);
 	}
 
 	focus(): void {
+		consoleObservableLogger.debug('>>> Entering focus()');
 		this.implementation.focus();
+		consoleObservableLogger.debug('<<< Exiting focus()');
 	}
 
 	reset(): void {
+		consoleObservableLogger.debug('>>> Entering reset()');
 		this.implementation.reset?.();
+		consoleObservableLogger.debug('<<< Exiting reset()');
 	}
 }

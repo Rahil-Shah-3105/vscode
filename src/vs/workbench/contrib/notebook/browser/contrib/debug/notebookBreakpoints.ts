@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -27,6 +28,7 @@ class NotebookBreakpoints extends Disposable implements IWorkbenchContribution {
 		super();
 
 		const listeners = new ResourceMap<IDisposable>();
+		consoleObservableLogger.debug(`constructor(_debugService=${_debugService},_notebookService=${_notebookService},_editorService=${_editorService}): listeners → ${listeners}`);
 		this._register(_notebookService.onWillAddNotebookDocument(model => {
 			listeners.set(model.uri, model.onWillAddRemoveCells(e => {
 				// When deleting a cell, remove its breakpoints
@@ -60,19 +62,23 @@ class NotebookBreakpoints extends Disposable implements IWorkbenchContribution {
 
 		this._register(this._debugService.getModel().onDidChangeBreakpoints(e => {
 			const newCellBp = e?.added?.find(bp => hasKey(bp, { uri: true }) && bp.uri.scheme === Schemas.vscodeNotebookCell) as IBreakpoint | undefined;
+			consoleObservableLogger.debug(`constructor(_debugService=${_debugService},_notebookService=${_notebookService},_editorService=${_editorService}): newCellBp → ${newCellBp}`);
 			if (newCellBp) {
 				const parsed = CellUri.parse(newCellBp.uri);
+				consoleObservableLogger.debug(`constructor(_debugService=${_debugService},_notebookService=${_notebookService},_editorService=${_editorService}): parsed → ${parsed}`);
 				if (!parsed) {
 					return;
 				}
 
 				const editor = getNotebookEditorFromEditorPane(this._editorService.activeEditorPane);
+				consoleObservableLogger.debug(`constructor(_debugService=${_debugService},_notebookService=${_notebookService},_editorService=${_editorService}): editor → ${editor}`);
 				if (!editor || !editor.hasModel() || editor.textModel.uri.toString() !== parsed.notebook.toString()) {
 					return;
 				}
 
 
 				const cell = editor.getCellByHandle(parsed.handle);
+				consoleObservableLogger.debug(`constructor(_debugService=${_debugService},_notebookService=${_notebookService},_editorService=${_editorService}): cell → ${cell}`);
 				if (!cell) {
 					return;
 				}
@@ -84,27 +90,34 @@ class NotebookBreakpoints extends Disposable implements IWorkbenchContribution {
 
 	private updateBreakpoints(model: NotebookTextModel): void {
 		const bps = this._debugService.getModel().getBreakpoints();
+		consoleObservableLogger.debug(`updateBreakpoints(model=${model}): bps → ${bps}`);
 		if (!bps.length || !model.cells.length) {
+			consoleObservableLogger.debug(`>>> Entering updateBreakpoints(model=${model})`);
+			consoleObservableLogger.debug(`<<< Exiting updateBreakpoints(model=${model})`);
 			return;
 		}
 
 		const idxMap = new ResourceMap<number>();
+		consoleObservableLogger.debug(`updateBreakpoints(model=${model}): idxMap → ${idxMap}`);
 		model.cells.forEach((cell, i) => {
 			idxMap.set(cell.uri, i);
 		});
 
 		bps.forEach(bp => {
 			const idx = idxMap.get(bp.uri);
+			consoleObservableLogger.debug(`updateBreakpoints(model=${model}): idx → ${idx}`);
 			if (typeof idx !== 'number') {
 				return;
 			}
 
 			const notebook = CellUri.parse(bp.uri)?.notebook;
+			consoleObservableLogger.debug(`updateBreakpoints(model=${model}): notebook → ${notebook}`);
 			if (!notebook) {
 				return;
 			}
 
 			const newUri = CellUri.generate(notebook, idx);
+			consoleObservableLogger.debug(`updateBreakpoints(model=${model}): newUri → ${newUri}`);
 			if (isEqual(newUri, bp.uri)) {
 				return;
 			}

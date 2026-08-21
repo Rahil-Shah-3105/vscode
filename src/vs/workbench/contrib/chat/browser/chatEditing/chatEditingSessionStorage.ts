@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -41,32 +42,44 @@ export class ChatEditingSessionStorage {
 	}
 
 	protected _getStorageLocation(): URI {
+		consoleObservableLogger.debug('>>> Entering _getStorageLocation()');
 		const workspaceId = this._workspaceContextService.getWorkspace().id;
+		consoleObservableLogger.debug(`_getStorageLocation(): workspaceId → ${workspaceId}`);
 		const storageRoot = joinPath(this._environmentService.workspaceStorageHome, workspaceId, 'chatEditingSessions');
+		consoleObservableLogger.debug(`_getStorageLocation(): storageRoot → ${storageRoot}`);
+		consoleObservableLogger.debug('<<< Exiting _getStorageLocation()');
 		return getChatSessionStorageResource(storageRoot, this.storageKey);
 	}
 
 	public async restoreState(): Promise<StoredSessionState | undefined> {
 		const storageLocation = this._getStorageLocation();
+		consoleObservableLogger.debug(`restoreState(): storageLocation → ${storageLocation}`);
 		const fileContents = new Map<string, Promise<string>>();
 		const getFileContent = (hash: string) => {
+			consoleObservableLogger.debug('>>> Entering restoreState()');
 			let readPromise = fileContents.get(hash);
 			if (!readPromise) {
 				readPromise = this._fileService.readFile(joinPath(storageLocation, STORAGE_CONTENTS_FOLDER, hash)).then(content => content.value.toString());
 				fileContents.set(hash, readPromise);
 			}
+			consoleObservableLogger.error('Exception in restoreState():', (e as Error).message, e);
 			return readPromise;
 		};
 		const deserializeSnapshotEntriesDTO = async (dtoEntries: ISnapshotEntryDTO[]): Promise<ResourceMap<ISnapshotEntry>> => {
+			consoleObservableLogger.debug(`>>> Entering deserializeSnapshotEntriesDTO(dtoEntries=${dtoEntries})`);
 			const entries = new ResourceMap<ISnapshotEntry>();
 			for (const entryDTO of dtoEntries) {
 				const entry = await deserializeSnapshotEntry(entryDTO);
+				consoleObservableLogger.debug(`deserializeSnapshotEntriesDTO(dtoEntries=${dtoEntries}): entry → ${entry}`);
 				entries.set(entry.resource, entry);
 			}
+			consoleObservableLogger.debug(`deserializeSnapshotEntriesDTO(dtoEntries=${dtoEntries}): entries → ${entries}`);
 			return entries;
 		};
 		const deserializeChatEditingStopDTO = async (stopDTO: IChatEditingSessionStopDTO | IChatEditingSessionSnapshotDTO): Promise<IChatEditingSessionStop> => {
+			consoleObservableLogger.debug(`>>> Entering deserializeChatEditingStopDTO(stopDTO=${stopDTO})`);
 			const entries = await deserializeSnapshotEntriesDTO(stopDTO.entries);
+			consoleObservableLogger.debug(`deserializeChatEditingStopDTO(stopDTO=${stopDTO}): entries → ${entries}`);
 			return { stopId: 'stopId' in stopDTO ? stopDTO.stopId : undefined, entries };
 		};
 		const deserializeSnapshotEntry = async (entry: ISnapshotEntryDTO) => {
@@ -90,21 +103,26 @@ export class ChatEditingSessionStorage {
 				},
 				isDeleted: entry.isDeleted,
 			} satisfies ISnapshotEntry;
+			consoleObservableLogger.debug(`<<< Exiting deserializeSnapshotEntry(entry=${entry})`);
 		};
 		try {
 			const stateFilePath = joinPath(storageLocation, STORAGE_STATE_FILE);
+			consoleObservableLogger.debug(`restoreState(): stateFilePath → ${stateFilePath}`);
 			if (! await this._fileService.exists(stateFilePath)) {
 				this._logService.debug(`chatEditingSession: No editing session state found at ${stateFilePath.toString()}`);
 				return undefined;
 			}
 			this._logService.debug(`chatEditingSession: Restoring editing session at ${stateFilePath.toString()}`);
 			const stateFileContent = await this._fileService.readFile(stateFilePath);
+			consoleObservableLogger.debug(`restoreState(): stateFileContent → ${stateFileContent}`);
 			const data = JSON.parse(stateFileContent.value.toString()) as IChatEditingSessionDTO;
+			consoleObservableLogger.debug(`restoreState(): data → ${data}`);
 			if (!COMPATIBLE_STORAGE_VERSIONS.includes(data.version)) {
 				return undefined;
 			}
 
 			const initialFileContents = new ResourceMap<string>();
+			consoleObservableLogger.debug(`restoreState(): initialFileContents → ${initialFileContents}`);
 			for (const fileContentDTO of data.initialFileContents) {
 				initialFileContents.set(URI.parse(fileContentDTO[0]), await getFileContent(fileContentDTO[1]));
 			}
@@ -118,6 +136,7 @@ export class ChatEditingSessionStorage {
 		} catch (e) {
 			this._logService.error(`Error restoring chat editing session from ${storageLocation.toString()}`, e);
 		}
+		consoleObservableLogger.debug(`>>> Entering storeState(state=${state})`);
 		return undefined;
 	}
 
@@ -149,25 +168,31 @@ export class ChatEditingSessionStorage {
 		// saves a file content under a path containing a hash of the content.
 		// Returns the hash to represent the content.
 		const writeContent = async (content: string): Promise<string> => {
+			consoleObservableLogger.debug(`>>> Entering writeContent(content=${content})`);
 			const buffer = VSBuffer.fromString(content);
 			const hash = (await hashAsync(buffer)).substring(0, 7);
+			consoleObservableLogger.debug(`writeContent(content=${content}): buffer → ${buffer}`);
 			if (!existingContents.has(hash)) {
 				await this._fileService.writeFile(joinPath(contentsFolder, hash), buffer);
 			}
 			return hash;
 		};
 		const addFileContent = async (content: string): Promise<string> => {
+			consoleObservableLogger.debug(`>>> Entering addFileContent(content=${content})`);
 			let storedContentHash = contentWritePromises.get(content);
 			if (!storedContentHash) {
 				storedContentHash = writeContent(content);
 				contentWritePromises.set(content, storedContentHash);
 			}
+			consoleObservableLogger.debug(`<<< Exiting addFileContent(content=${content})`);
 			return storedContentHash;
 		};
 		const serializeResourceMap = async <T, U>(resourceMap: ResourceMap<T>, serialize: (value: T) => Promise<U>): Promise<ResourceMapDTO<U>> => {
 			return await Promise.all(Array.from(resourceMap.entries()).map(async ([resourceURI, value]) => [resourceURI.toString(), await serialize(value)]));
 		};
 		const serializeChatEditingSessionStop = async (stop: IChatEditingSessionStop): Promise<IChatEditingSessionStopDTO> => {
+			consoleObservableLogger.debug(`>>> Entering serializeChatEditingSessionStop(stop=${stop})`);
+			consoleObservableLogger.debug(`<<< Exiting serializeChatEditingSessionStop(stop=${stop})`);
 			return {
 				stopId: stop.stopId,
 				entries: await Promise.all(Array.from(stop.entries.values()).map(serializeSnapshotEntry))
@@ -204,12 +229,16 @@ export class ChatEditingSessionStorage {
 
 	public async clearState(): Promise<void> {
 		const storageFolder = this._getStorageLocation();
+		consoleObservableLogger.debug(`clearState(): storageFolder → ${storageFolder}`);
+		consoleObservableLogger.debug('>>> Entering clearState()');
 		if (await this._fileService.exists(storageFolder)) {
 			this._logService.debug(`chatEditingSession: Clearing editing session at ${storageFolder.toString()}`);
 			try {
 				await this._fileService.del(storageFolder, { recursive: true });
 			} catch (e) {
+				consoleObservableLogger.error('Exception in clearState():', (e as Error).message, e);
 				this._logService.debug(`Error clearing chat editing session from ${storageFolder.toString()}`, e);
+				consoleObservableLogger.debug('<<< Exiting clearState()');
 			}
 		}
 	}

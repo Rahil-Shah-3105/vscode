@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -31,6 +32,8 @@ import { ILanguageModelChatMetadata, ILanguageModelChatMetadataAndIdentifier, IL
  * agent declares its own value instead of this allow-list living in core.
  */
 export function agentHostProviderSupportsAutoModel(provider: string): boolean {
+	consoleObservableLogger.debug(`>>> Entering agentHostProviderSupportsAutoModel(provider=${provider})`);
+	consoleObservableLogger.debug(`<<< Exiting agentHostProviderSupportsAutoModel(provider=${provider})`);
 	return provider === 'copilotcli';
 }
 
@@ -56,8 +59,10 @@ export class AgentHostLanguageModelProvider extends Disposable implements ILangu
 	 * Called by {@link AgentHostContribution} when models change in root state.
 	 */
 	updateModels(models: readonly SessionModelInfo[]): void {
+		consoleObservableLogger.debug(`>>> Entering updateModels(models=${models})`);
 		this._models = models;
 		this._onDidChange.fire();
+		consoleObservableLogger.debug(`updateModels(models=${models}): this._models → ${this._models}`);
 	}
 
 	async provideLanguageModelChatInfo(_options: unknown, _token: CancellationToken): Promise<ILanguageModelChatMetadataAndIdentifier[]> {
@@ -128,6 +133,8 @@ export class AgentHostLanguageModelProvider extends Disposable implements ILangu
 
 	private _toLanguageModelConfigurationSchema(schema: ConfigSchema | undefined): ILanguageModelConfigurationSchema | undefined {
 		if (!schema) {
+			consoleObservableLogger.debug(`>>> Entering _toLanguageModelConfigurationSchema(schema=${schema})`);
+		consoleObservableLogger.debug(`<<< Exiting _toLanguageModelConfigurationSchema(schema=${schema})`);
 			return undefined;
 		}
 
@@ -153,6 +160,7 @@ export class AgentHostLanguageModelProvider extends Disposable implements ILangu
 			case 'thinkingLevel': return 'navigation';
 			case 'contextSize': return 'tokens';
 			default: return undefined;
+			consoleObservableLogger.debug(`<<< Exiting _groupForConfigKey(key=${key})`);
 		}
 	}
 
@@ -169,9 +177,13 @@ export class AgentHostLanguageModelProvider extends Disposable implements ILangu
 	 */
 	private _modelGroupFor(model: SessionModelInfo): ILanguageModelChatMetadata['modelGroup'] {
 		const explicitGroupId = readAgentModelGroupId(model);
+		consoleObservableLogger.debug(`_modelGroupFor(model=${model}): explicitGroupId → ${explicitGroupId}`);
 		const slash = model.id.indexOf('/');
+		consoleObservableLogger.debug(`_modelGroupFor(model=${model}): slash → ${slash}`);
 		const groupVendorId = explicitGroupId ?? (slash > 0 ? model.id.slice(0, slash) : model.provider);
 		if (!groupVendorId) {
+			consoleObservableLogger.debug(`>>> Entering _modelGroupFor(model=${model})`);
+			consoleObservableLogger.debug(`<<< Exiting _modelGroupFor(model=${model})`);
 			return undefined;
 		}
 		const sourceId = readAgentModelSourceId(model);
@@ -179,10 +191,14 @@ export class AgentHostLanguageModelProvider extends Disposable implements ILangu
 	}
 
 	async sendChatRequest(): Promise<never> {
+		consoleObservableLogger.debug('>>> Entering sendChatRequest()');
+		consoleObservableLogger.debug('<<< Exiting sendChatRequest()');
 		throw new Error('Agent-host models do not support direct chat requests');
 	}
 
 	async provideTokenCount(): Promise<number> {
+		consoleObservableLogger.debug('>>> Entering provideTokenCount()');
+		consoleObservableLogger.debug('<<< Exiting provideTokenCount()');
 		return 0;
 	}
 }

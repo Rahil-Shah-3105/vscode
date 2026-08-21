@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -25,6 +26,7 @@ export class BaseCodeEditorView extends CodeEditorView {
 		@IConfigurationService configurationService: IConfigurationService,
 	) {
 		super(instantiationService, viewModel, configurationService);
+		consoleObservableLogger.debug(`>>> Entering constructor(viewModel=${viewModel},instantiationService=${instantiationService},configurationService=${configurationService})`);
 
 		this._register(
 			createSelectionsAutorun(this, (baseRange, viewModel) => baseRange)
@@ -50,6 +52,7 @@ export class BaseCodeEditorView extends CodeEditorView {
 			autorun(reader => {
 				/** @description update labels & text model */
 				const vm = this.viewModel.read(reader);
+				consoleObservableLogger.debug(`constructor(viewModel=${viewModel},instantiationService=${instantiationService},configurationService=${configurationService}): vm → ${vm}`);
 				if (!vm) {
 					return;
 				}
@@ -57,17 +60,21 @@ export class BaseCodeEditorView extends CodeEditorView {
 				reset(this.htmlElements.title, ...renderLabelWithIcons(localize('base', 'Base')));
 
 				const baseShowDiffAgainst = vm.baseShowDiffAgainst.read(reader);
+				consoleObservableLogger.debug(`constructor(viewModel=${viewModel},instantiationService=${instantiationService},configurationService=${configurationService}): baseShowDiffAgainst → ${baseShowDiffAgainst}`);
 
 				let node: Node | undefined = undefined;
 				if (baseShowDiffAgainst) {
 					const label = localize('compareWith', 'Comparing with {0}', baseShowDiffAgainst === 1 ? vm.model.input1.title : vm.model.input2.title);
+					consoleObservableLogger.debug(`constructor(viewModel=${viewModel},instantiationService=${instantiationService},configurationService=${configurationService}): label → ${label}`);
 					const tooltip = localize('compareWithTooltip', 'Differences are highlighted with a background color.');
+					consoleObservableLogger.debug(`constructor(viewModel=${viewModel},instantiationService=${instantiationService},configurationService=${configurationService}): tooltip → ${tooltip}`);
 					node = h('span', { title: tooltip }, [label]).root;
 				}
 				reset(this.htmlElements.description, ...(node ? [node] : []));
 			})
 		);
 
+		consoleObservableLogger.debug(`<<< Exiting constructor(viewModel=${viewModel},instantiationService=${instantiationService},configurationService=${configurationService})`);
 		this._register(applyObservableDecorations(this.editor, this.decorations));
 	}
 

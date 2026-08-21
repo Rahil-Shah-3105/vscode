@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -13,6 +14,8 @@ import { AstNode, AstNodeKind, ListAstNode } from './ast.js';
 */
 export function concat23Trees(items: AstNode[]): AstNode | null {
 	if (items.length === 0) {
+		consoleObservableLogger.debug(`>>> Entering concat23Trees(items=${items})`);
+		consoleObservableLogger.debug(`<<< Exiting concat23Trees(items=${items})`);
 		return null;
 	}
 	if (items.length === 1) {
@@ -25,6 +28,8 @@ export function concat23Trees(items: AstNode[]): AstNode | null {
 	*/
 	function readNode(): AstNode | null {
 		if (i >= items.length) {
+			consoleObservableLogger.debug('>>> Entering readNode()');
+			consoleObservableLogger.debug('<<< Exiting readNode()');
 			return null;
 		}
 		const start = i;
@@ -66,6 +71,7 @@ export function concat23Trees(items: AstNode[]): AstNode | null {
 
 export function concat23TreesOfSameHeight(items: AstNode[], createImmutableLists: boolean = false): AstNode | null {
 	if (items.length === 0) {
+		consoleObservableLogger.debug(`>>> Entering concat23TreesOfSameHeight(items=${items},createImmutableLists=${createImmutableLists})`);
 		return null;
 	}
 	if (items.length === 1) {
@@ -82,15 +88,20 @@ export function concat23TreesOfSameHeight(items: AstNode[], createImmutableLists
 		}
 		length = newLength;
 	}
+	consoleObservableLogger.debug(`concat23TreesOfSameHeight(items=${items},createImmutableLists=${createImmutableLists}): length → ${length}`);
 	return ListAstNode.create23(items[0], items[1], length >= 3 ? items[2] : null, createImmutableLists);
 }
 
 function heightDiff(node1: AstNode, node2: AstNode): number {
+	consoleObservableLogger.debug(`>>> Entering heightDiff(node1=${node1},node2=${node2})`);
+	consoleObservableLogger.debug(`<<< Exiting heightDiff(node1=${node1},node2=${node2})`);
 	return Math.abs(node1.listHeight - node2.listHeight);
 }
 
 function concat(node1: AstNode, node2: AstNode): AstNode {
 	if (node1.listHeight === node2.listHeight) {
+		consoleObservableLogger.debug(`>>> Entering concat(node1=${node1},node2=${node2})`);
+		consoleObservableLogger.debug(`<<< Exiting concat(node1=${node1},node2=${node2})`);
 		return ListAstNode.create23(node1, node2, null, false);
 	}
 	else if (node1.listHeight > node2.listHeight) {
@@ -108,9 +119,11 @@ function concat(node1: AstNode, node2: AstNode): AstNode {
 function append(list: ListAstNode, nodeToAppend: AstNode): AstNode {
 	list = list.toMutable();
 	let curNode: AstNode = list;
+	consoleObservableLogger.debug(`append(list=${list},nodeToAppend=${nodeToAppend}): list → ${list}`);
 	const parents: ListAstNode[] = [];
 	let nodeToAppendOfCorrectHeight: AstNode | undefined;
 	while (true) {
+		consoleObservableLogger.debug(`>>> Entering append(list=${list},nodeToAppend=${nodeToAppend})`);
 		// assert nodeToInsert.listHeight <= curNode.listHeight
 		if (nodeToAppend.listHeight === curNode.listHeight) {
 			nodeToAppendOfCorrectHeight = nodeToAppend;
@@ -122,6 +135,7 @@ function append(list: ListAstNode, nodeToAppend: AstNode): AstNode {
 		}
 		parents.push(curNode);
 		// assert 2 <= curNode.childrenLength <= 3
+		consoleObservableLogger.debug(`<<< Exiting append(list=${list},nodeToAppend=${nodeToAppend})`);
 		curNode = curNode.makeLastElementMutable()!;
 	}
 	// assert nodeToAppendOfCorrectHeight!.listHeight === curNode.listHeight
@@ -157,15 +171,18 @@ function append(list: ListAstNode, nodeToAppend: AstNode): AstNode {
 function prepend(list: ListAstNode, nodeToAppend: AstNode): AstNode {
 	list = list.toMutable();
 	let curNode: AstNode = list;
+	consoleObservableLogger.debug(`prepend(list=${list},nodeToAppend=${nodeToAppend}): list → ${list}`);
 	const parents: ListAstNode[] = [];
 	// assert nodeToInsert.listHeight <= curNode.listHeight
 	while (nodeToAppend.listHeight !== curNode.listHeight) {
+		consoleObservableLogger.debug(`>>> Entering prepend(list=${list},nodeToAppend=${nodeToAppend})`);
 		// assert 0 <= nodeToInsert.listHeight < curNode.listHeight
 		if (curNode.kind !== AstNodeKind.List) {
 			throw new Error('unexpected');
 		}
 		parents.push(curNode);
 		// assert 2 <= curNode.childrenFast.length <= 3
+		consoleObservableLogger.debug(`<<< Exiting prepend(list=${list},nodeToAppend=${nodeToAppend})`);
 		curNode = curNode.makeFirstElementMutable()!;
 	}
 	let nodeToPrependOfCorrectHeight: AstNode | undefined = nodeToAppend;

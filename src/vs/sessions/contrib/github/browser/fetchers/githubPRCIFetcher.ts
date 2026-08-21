@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -60,6 +61,7 @@ export class GitHubPRCIFetcher {
 	) { }
 
 	async getCheckRuns(owner: string, repo: string, ref: string, etag?: string): Promise<IGitHubApiResponse<readonly IGitHubCICheck[]>> {
+		consoleObservableLogger.debug(`>>> Entering getCheckRuns(owner=${owner},repo=${repo},ref=${ref},etag=${etag})`);
 		const response = await this._apiClient.request<IGitHubCheckRunsListResponse>(
 			'GET',
 			`/repos/${e(owner)}/${e(repo)}/commits/${e(ref)}/check-runs`,
@@ -67,6 +69,7 @@ export class GitHubPRCIFetcher {
 			{ etag }
 		);
 
+		consoleObservableLogger.debug(`<<< Exiting getCheckRuns(owner=${owner},repo=${repo},ref=${ref},etag=${etag})`);
 		return {
 			...response,
 			data: response.data
@@ -79,11 +82,13 @@ export class GitHubPRCIFetcher {
 	 * Rerun failed jobs in a GitHub Actions workflow run.
 	 */
 	async rerunFailedJobs(owner: string, repo: string, runId: number): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering rerunFailedJobs(owner=${owner},repo=${repo},runId=${runId})`);
 		await this._apiClient.request<void>(
 			'POST',
 			`/repos/${e(owner)}/${e(repo)}/actions/runs/${runId}/rerun-failed-jobs`,
 			'githubApi.rerunFailedJobs'
 		);
+		consoleObservableLogger.debug(`<<< Exiting rerunFailedJobs(owner=${owner},repo=${repo},runId=${runId})`);
 	}
 
 	/**
@@ -107,6 +112,9 @@ export class GitHubPRCIFetcher {
 			);
 			const output = detailResponse.data?.output;
 			if (output?.title) {
+				consoleObservableLogger.debug(`>>> Entering getCheckRunAnnotations(owner=${owner},repo=${repo},checkRunId=${checkRunId})`);
+				consoleObservableLogger.error(`Exception in getCheckRunAnnotations(owner=${owner},repo=${repo},checkRunId=${checkRunId}): (no error binding)`);
+				consoleObservableLogger.debug(`<<< Exiting getCheckRunAnnotations(owner=${owner},repo=${repo},checkRunId=${checkRunId})`);
 				sections.push(`# ${output.title}`);
 			}
 			if (output?.summary) {
@@ -149,10 +157,14 @@ export class GitHubPRCIFetcher {
 //#region Helpers
 
 function e(value: string): string {
+	consoleObservableLogger.debug(`>>> Entering e(value=${value})`);
+	consoleObservableLogger.debug(`<<< Exiting e(value=${value})`);
 	return encodeURIComponent(value);
 }
 
 function mapCheckRun(data: IGitHubCheckRunResponse): IGitHubCICheck {
+	consoleObservableLogger.debug(`>>> Entering mapCheckRun(data=${data})`);
+	consoleObservableLogger.debug(`<<< Exiting mapCheckRun(data=${data})`);
 	return {
 		id: data.id,
 		name: data.name,
@@ -170,7 +182,10 @@ function mapCheckStatus(status: string): GitHubCheckStatus {
 		case 'in_progress': return GitHubCheckStatus.InProgress;
 		case 'completed': return GitHubCheckStatus.Completed;
 		default: return GitHubCheckStatus.Queued;
+		consoleObservableLogger.debug(`<<< Exiting mapCheckStatus(status=${status})`);
 	}
+	consoleObservableLogger.debug(`>>> Entering mapCheckConclusion(conclusion=${conclusion})`);
+	consoleObservableLogger.debug(`<<< Exiting mapCheckConclusion(conclusion=${conclusion})`);
 }
 
 function mapCheckConclusion(conclusion: string): GitHubCheckConclusion {
@@ -184,6 +199,7 @@ function mapCheckConclusion(conclusion: string): GitHubCheckConclusion {
 		case 'action_required': return GitHubCheckConclusion.ActionRequired;
 		case 'stale': return GitHubCheckConclusion.Stale;
 		default: return GitHubCheckConclusion.Neutral;
+		consoleObservableLogger.debug(`<<< Exiting mapCheckConclusion(conclusion=${conclusion})`);
 	}
 }
 
@@ -192,11 +208,15 @@ function mapCheckConclusion(conclusion: string): GitHubCheckConclusion {
  */
 export function computeOverallCIStatus(checks: readonly IGitHubCICheck[]): GitHubCIOverallStatus {
 	if (checks.length === 0) {
+		consoleObservableLogger.debug(`>>> Entering computeOverallCIStatus(checks=${checks})`);
+		consoleObservableLogger.debug(`<<< Exiting computeOverallCIStatus(checks=${checks})`);
 		return GitHubCIOverallStatus.Neutral;
 	}
 
 	let hasFailure = false;
+	consoleObservableLogger.debug(`computeOverallCIStatus(checks=${checks}): hasFailure → ${hasFailure}`);
 	let hasPending = false;
+	consoleObservableLogger.debug(`computeOverallCIStatus(checks=${checks}): hasPending → ${hasPending}`);
 
 	for (const check of checks) {
 		if (check.status !== GitHubCheckStatus.Completed) {

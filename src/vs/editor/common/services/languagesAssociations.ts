@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -37,7 +38,9 @@ let userRegisteredAssociations: ILanguageAssociationItem[] = [];
  * * **NOTE**: Use `clearPlatformLanguageAssociations` to remove all associations registered using this function.
  */
 export function registerPlatformLanguageAssociation(association: ILanguageAssociation, warnOnOverwrite = false): void {
+	consoleObservableLogger.debug(`>>> Entering registerPlatformLanguageAssociation(association=${association},warnOnOverwrite=${warnOnOverwrite})`);
 	_registerLanguageAssociation(association, false, warnOnOverwrite);
+	consoleObservableLogger.debug(`<<< Exiting registerPlatformLanguageAssociation(association=${association},warnOnOverwrite=${warnOnOverwrite})`);
 }
 
 /**
@@ -46,7 +49,9 @@ export function registerPlatformLanguageAssociation(association: ILanguageAssoci
  * * **NOTE**: Use `clearConfiguredLanguageAssociations` to remove all associations registered using this function.
  */
 export function registerConfiguredLanguageAssociation(association: ILanguageAssociation): void {
+	consoleObservableLogger.debug(`>>> Entering registerConfiguredLanguageAssociation(association=${association})`);
 	_registerLanguageAssociation(association, true, false);
+	consoleObservableLogger.debug(`<<< Exiting registerConfiguredLanguageAssociation(association=${association})`);
 }
 
 function _registerLanguageAssociation(association: ILanguageAssociation, userConfigured: boolean, warnOnOverwrite: boolean): void {
@@ -55,6 +60,8 @@ function _registerLanguageAssociation(association: ILanguageAssociation, userCon
 	const associationItem = toLanguageAssociationItem(association, userConfigured);
 	registeredAssociations.push(associationItem);
 	if (!associationItem.userConfigured) {
+		consoleObservableLogger.debug(`>>> Entering _registerLanguageAssociation(association=${association},userConfigured=${userConfigured},warnOnOverwrite=${warnOnOverwrite})`);
+		consoleObservableLogger.debug(`<<< Exiting _registerLanguageAssociation(association=${association},userConfigured=${userConfigured},warnOnOverwrite=${warnOnOverwrite})`);
 		nonUserRegisteredAssociations.push(associationItem);
 	} else {
 		userRegisteredAssociations.push(associationItem);
@@ -87,6 +94,8 @@ function _registerLanguageAssociation(association: ILanguageAssociation, userCon
 }
 
 function toLanguageAssociationItem(association: ILanguageAssociation, userConfigured: boolean): ILanguageAssociationItem {
+	consoleObservableLogger.debug(`>>> Entering toLanguageAssociationItem(association=${association},userConfigured=${userConfigured})`);
+	consoleObservableLogger.debug(`<<< Exiting toLanguageAssociationItem(association=${association},userConfigured=${userConfigured})`);
 	return {
 		id: association.id,
 		mime: association.mime,
@@ -104,16 +113,20 @@ function toLanguageAssociationItem(association: ILanguageAssociation, userConfig
  * Clear language associations from the registry (platform).
  */
 export function clearPlatformLanguageAssociations(): void {
+	consoleObservableLogger.debug('>>> Entering clearPlatformLanguageAssociations()');
 	registeredAssociations = registeredAssociations.filter(a => a.userConfigured);
 	nonUserRegisteredAssociations = [];
+	consoleObservableLogger.debug('<<< Exiting clearPlatformLanguageAssociations()');
 }
 
 /**
  * Clear language associations from the registry (configured).
  */
 export function clearConfiguredLanguageAssociations(): void {
+	consoleObservableLogger.debug('>>> Entering clearConfiguredLanguageAssociations()');
 	registeredAssociations = registeredAssociations.filter(a => !a.userConfigured);
 	userRegisteredAssociations = [];
+	consoleObservableLogger.debug('<<< Exiting clearConfiguredLanguageAssociations()');
 }
 
 interface IdAndMime {
@@ -126,6 +139,8 @@ interface IdAndMime {
  * based on the registered language associations.
  */
 export function getMimeTypes(resource: URI | null, firstLine?: string): string[] {
+	consoleObservableLogger.debug(`>>> Entering getMimeTypes(resource=${resource},firstLine=${firstLine})`);
+	consoleObservableLogger.debug(`<<< Exiting getMimeTypes(resource=${resource},firstLine=${firstLine})`);
 	return getAssociations(resource, firstLine).map(item => item.mime);
 }
 
@@ -133,12 +148,15 @@ export function getMimeTypes(resource: URI | null, firstLine?: string): string[]
  * @see `getMimeTypes`
  */
 export function getLanguageIds(resource: URI | null, firstLine?: string): string[] {
+	consoleObservableLogger.debug(`>>> Entering getLanguageIds(resource=${resource},firstLine=${firstLine})`);
+	consoleObservableLogger.debug(`<<< Exiting getLanguageIds(resource=${resource},firstLine=${firstLine})`);
 	return getAssociations(resource, firstLine).map(item => item.id);
 }
 
 function getAssociations(resource: URI | null, firstLine?: string): IdAndMime[] {
 	let path: string | undefined;
 	if (resource) {
+		consoleObservableLogger.debug(`>>> Entering getAssociations(resource=${resource},firstLine=${firstLine})`);
 		switch (resource.scheme) {
 			case Schemas.file:
 				path = resource.fsPath;
@@ -154,6 +172,7 @@ function getAssociations(resource: URI | null, firstLine?: string): IdAndMime[] 
 				break;
 			default:
 				path = resource.path;
+		consoleObservableLogger.debug(`<<< Exiting getAssociations(resource=${resource},firstLine=${firstLine})`);
 		}
 	}
 
@@ -164,15 +183,18 @@ function getAssociations(resource: URI | null, firstLine?: string): IdAndMime[] 
 	path = path.toLowerCase();
 
 	const filename = basename(path);
+	consoleObservableLogger.debug(`getAssociations(resource=${resource},firstLine=${firstLine}): filename → ${filename}`);
 
 	// 1.) User configured mappings have highest priority
 	const configuredLanguage = getAssociationByPath(path, filename, userRegisteredAssociations);
+	consoleObservableLogger.debug(`getAssociations(resource=${resource},firstLine=${firstLine}): configuredLanguage → ${configuredLanguage}`);
 	if (configuredLanguage) {
 		return [configuredLanguage, { id: PLAINTEXT_LANGUAGE_ID, mime: Mimes.text }];
 	}
 
 	// 2.) Registered mappings have middle priority
 	const registeredLanguage = getAssociationByPath(path, filename, nonUserRegisteredAssociations);
+	consoleObservableLogger.debug(`getAssociations(resource=${resource},firstLine=${firstLine}): registeredLanguage → ${registeredLanguage}`);
 	if (registeredLanguage) {
 		return [registeredLanguage, { id: PLAINTEXT_LANGUAGE_ID, mime: Mimes.text }];
 	}
@@ -180,6 +202,7 @@ function getAssociations(resource: URI | null, firstLine?: string): IdAndMime[] 
 	// 3.) Firstline has lowest priority
 	if (firstLine) {
 		const firstlineLanguage = getAssociationByFirstline(firstLine);
+		consoleObservableLogger.debug(`getAssociations(resource=${resource},firstLine=${firstLine}): firstlineLanguage → ${firstlineLanguage}`);
 		if (firstlineLanguage) {
 			return [firstlineLanguage, { id: PLAINTEXT_LANGUAGE_ID, mime: Mimes.text }];
 		}
@@ -196,6 +219,7 @@ function getAssociationByPath(path: string, filename: string, associations: ILan
 	// We want to prioritize associations based on the order they are registered so that the last registered
 	// association wins over all other. This is for https://github.com/microsoft/vscode/issues/20074
 	for (let i = associations.length - 1; i >= 0; i--) {
+		consoleObservableLogger.debug(`>>> Entering getAssociationByPath(path=${path},filename=${filename},associations=${associations})`);
 		const association = associations[i];
 
 		// First exact name match
@@ -221,6 +245,7 @@ function getAssociationByPath(path: string, filename: string, associations: ILan
 					extensionMatch = association;
 				}
 			}
+		consoleObservableLogger.debug(`<<< Exiting getAssociationByPath(path=${path},filename=${filename},associations=${associations})`);
 		}
 	}
 
@@ -244,9 +269,12 @@ function getAssociationByPath(path: string, filename: string, associations: ILan
 
 function getAssociationByFirstline(firstLine: string): ILanguageAssociationItem | undefined {
 	if (startsWithUTF8BOM(firstLine)) {
+		consoleObservableLogger.debug(`>>> Entering getAssociationByFirstline(firstLine=${firstLine})`);
+		consoleObservableLogger.debug(`<<< Exiting getAssociationByFirstline(firstLine=${firstLine})`);
 		firstLine = firstLine.substring(1);
 	}
 
+	consoleObservableLogger.debug(`getAssociationByFirstline(firstLine=${firstLine}): firstLine → ${firstLine}`);
 	if (firstLine.length > 0) {
 
 		// We want to prioritize associations based on the order they are registered so that the last registered
@@ -258,6 +286,7 @@ function getAssociationByFirstline(firstLine: string): ILanguageAssociationItem 
 			}
 
 			const matches = firstLine.match(association.firstline);
+			consoleObservableLogger.debug(`getAssociationByFirstline(firstLine=${firstLine}): matches → ${matches}`);
 			if (matches && matches.length > 0) {
 				return association;
 			}

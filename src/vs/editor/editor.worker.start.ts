@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -19,6 +20,7 @@ export function start<THost extends object, TClient extends object>(createClient
 
 		const host = new Proxy({}, {
 			get(target, prop, receiver) {
+				consoleObservableLogger.debug(`>>> Entering get(target=${target},prop=${prop},receiver=${receiver})`);
 				if (prop === 'then') {
 					// Don't forward the call when the proxy is returned in an async function and the runtime tries to .then it.
 					return undefined;
@@ -27,6 +29,7 @@ export function start<THost extends object, TClient extends object>(createClient
 					throw new Error(`Not supported`);
 				}
 				return (...args: unknown[]) => {
+				consoleObservableLogger.debug(`<<< Exiting get(target=${target},prop=${prop},receiver=${receiver})`);
 					return editorWorkerHost.$fhr(prop, args);
 				};
 			}

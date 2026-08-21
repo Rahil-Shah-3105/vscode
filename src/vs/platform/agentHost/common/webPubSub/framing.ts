@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -69,7 +70,10 @@ export interface BuildPublishOptions {
  * each carried by its own frame with its own `ackId`.
  */
 export function buildPublish(options: BuildPublishOptions): SendToGroupCommand[] {
+	consoleObservableLogger.debug(`>>> Entering buildPublish(options=${options})`);
 	const envelopes = chunk(options.payload, options.chunkOptions);
+	consoleObservableLogger.debug(`buildPublish(options=${options}): envelopes → ${envelopes}`);
+	consoleObservableLogger.debug(`<<< Exiting buildPublish(options=${options})`);
 	return envelopes.map(
 		envelope => ({
 			type: 'sendToGroup',
@@ -101,7 +105,9 @@ export type InboundResult =
 export class FramingError extends Error {
 	constructor(message: string) {
 		super(message);
+		consoleObservableLogger.debug(`>>> Entering constructor(message=${message})`);
 		this.name = 'FramingError';
+		consoleObservableLogger.debug(`constructor(message=${message}): this.name → ${this.name}`);
 	}
 }
 
@@ -115,6 +121,8 @@ export interface ParseInboundOptions {
 }
 
 function isObject(value: unknown): value is Record<string, unknown> {
+	consoleObservableLogger.debug(`>>> Entering isObject(value=${value})`);
+	consoleObservableLogger.debug(`<<< Exiting isObject(value=${value})`);
 	return typeof value === 'object' && value !== null;
 }
 
@@ -125,6 +133,7 @@ function isObject(value: unknown): value is Record<string, unknown> {
  */
 export function parseInbound(frame: unknown, options: ParseInboundOptions): InboundResult {
 	if (!isObject(frame)) {
+		consoleObservableLogger.debug(`>>> Entering parseInbound(frame=${frame},options=${options})`);
 		return { kind: 'ignored' };
 	}
 	if (frame['type'] !== 'message' || frame['from'] !== 'group') {
@@ -141,9 +150,12 @@ export function parseInbound(frame: unknown, options: ParseInboundOptions): Inbo
 	}
 
 	const group = parseGroupName(frame['group'], options.groupValidation);
+	consoleObservableLogger.debug(`parseInbound(frame=${frame},options=${options}): group → ${group}`);
 	const envelope = frame['data'] as ChunkEnvelope;
+	consoleObservableLogger.debug(`parseInbound(frame=${frame},options=${options}): envelope → ${envelope}`);
 	const payload = options.reassembler.ingest(envelope);
 	if (payload === null) {
+	consoleObservableLogger.debug(`parseInbound(frame=${frame},options=${options}): payload → ${payload}`);
 		return { kind: 'pending', group };
 	}
 	return { kind: 'payload', group, payload };

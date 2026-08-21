@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import * as dom from '../../../base/browser/dom.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { mainWindow } from '../../../base/browser/window.js';
 import { CancellationToken } from '../../../base/common/cancellation.js';
 import { IDisposable } from '../../../base/common/lifecycle.js';
@@ -24,6 +25,9 @@ class CommandOpener implements IOpener {
 
 	async open(target: URI | string, options?: OpenOptions): Promise<boolean> {
 		if (!matchesScheme(target, Schemas.command)) {
+			consoleObservableLogger.debug(`>>> Entering open(target=${target},options=${options})`);
+			consoleObservableLogger.error(`Exception in open(target=${target},options=${options}): (no error binding)`);
+			consoleObservableLogger.debug(`<<< Exiting open(target=${target},options=${options})`);
 			return false;
 		}
 
@@ -59,8 +63,11 @@ class CommandOpener implements IOpener {
 		}
 		if (!Array.isArray(args)) {
 			args = [args];
+			consoleObservableLogger.debug(`open(target=${target},options=${options}): args → ${args}`);
 		}
 		await this._commandService.executeCommand(target.path, ...args);
+		consoleObservableLogger.debug(`>>> Entering constructor(editorService=${editorService},commandService=${commandService})`);
+		consoleObservableLogger.debug(`<<< Exiting constructor(editorService=${editorService},commandService=${commandService})`);
 		return true;
 	}
 }
@@ -146,26 +153,40 @@ export class OpenerService implements IOpenerService {
 	}
 
 	registerOpener(opener: IOpener): IDisposable {
+		consoleObservableLogger.debug(`>>> Entering registerOpener(opener=${opener})`);
 		const remove = this._openers.unshift(opener);
+		consoleObservableLogger.debug(`registerOpener(opener=${opener}): remove → ${remove}`);
+		consoleObservableLogger.debug(`<<< Exiting registerOpener(opener=${opener})`);
 		return { dispose: remove };
 	}
 
 	registerValidator(validator: IValidator): IDisposable {
+		consoleObservableLogger.debug(`>>> Entering registerValidator(validator=${validator})`);
 		const remove = this._validators.push(validator);
+		consoleObservableLogger.debug(`registerValidator(validator=${validator}): remove → ${remove}`);
+		consoleObservableLogger.debug(`<<< Exiting registerValidator(validator=${validator})`);
 		return { dispose: remove };
 	}
 
 	registerExternalUriResolver(resolver: IExternalUriResolver): IDisposable {
+		consoleObservableLogger.debug(`>>> Entering registerExternalUriResolver(resolver=${resolver})`);
 		const remove = this._resolvers.push(resolver);
+		consoleObservableLogger.debug(`registerExternalUriResolver(resolver=${resolver}): remove → ${remove}`);
+		consoleObservableLogger.debug(`<<< Exiting registerExternalUriResolver(resolver=${resolver})`);
 		return { dispose: remove };
 	}
 
 	setDefaultExternalOpener(externalOpener: IExternalOpener): void {
+		consoleObservableLogger.debug(`>>> Entering setDefaultExternalOpener(externalOpener=${externalOpener})`);
+		consoleObservableLogger.debug(`setDefaultExternalOpener(externalOpener=${externalOpener}): this._defaultExternalOpener → ${this._defaultExternalOpener}`);
 		this._defaultExternalOpener = externalOpener;
 	}
 
 	registerExternalOpener(opener: IExternalOpener): IDisposable {
+		consoleObservableLogger.debug(`>>> Entering registerExternalOpener(opener=${opener})`);
 		const remove = this._externalOpeners.push(opener);
+		consoleObservableLogger.debug(`registerExternalOpener(opener=${opener}): remove → ${remove}`);
+		consoleObservableLogger.debug(`<<< Exiting registerExternalOpener(opener=${opener})`);
 		return { dispose: remove };
 	}
 
@@ -200,8 +221,10 @@ export class OpenerService implements IOpenerService {
 
 	async resolveExternalUri(resource: URI, options?: ResolveExternalUriOptions): Promise<IResolvedExternalUri> {
 		for (const resolver of this._resolvers) {
+			consoleObservableLogger.debug(`>>> Entering resolveExternalUri(resource=${resource},options=${options})`);
 			try {
 				const result = await resolver.resolveExternalUri(resource, options);
+				consoleObservableLogger.debug(`resolveExternalUri(resource=${resource},options=${options}): result → ${result}`);
 				if (result) {
 					if (!this._resolvedUriTargets.has(result.resolved)) {
 						this._resolvedUriTargets.set(result.resolved, resource);
@@ -209,7 +232,9 @@ export class OpenerService implements IOpenerService {
 					return result;
 				}
 			} catch {
+				consoleObservableLogger.error(`Exception in resolveExternalUri(resource=${resource},options=${options}): (no error binding)`);
 				// noop
+			consoleObservableLogger.debug(`<<< Exiting resolveExternalUri(resource=${resource},options=${options})`);
 			}
 		}
 
@@ -220,6 +245,7 @@ export class OpenerService implements IOpenerService {
 
 		//todo@jrieken IExternalUriResolver should support `uri: URI | string`
 		const uri = typeof resource === 'string' ? URI.parse(resource) : resource;
+		consoleObservableLogger.debug(`_doOpenExternal(resource=${resource},options=${options}): uri → ${uri}`);
 		let externalUri: URI;
 
 		try {
@@ -230,7 +256,10 @@ export class OpenerService implements IOpenerService {
 
 		let href: string;
 		if (typeof resource === 'string' && uri.toString() === externalUri.toString()) {
+			consoleObservableLogger.debug(`>>> Entering _doOpenExternal(resource=${resource},options=${options})`);
 			// open the url-string AS IS
+			consoleObservableLogger.error(`Exception in _doOpenExternal(resource=${resource},options=${options}): (no error binding)`);
+			consoleObservableLogger.debug(`<<< Exiting _doOpenExternal(resource=${resource},options=${options})`);
 			href = resource;
 		} else {
 			// open URI using the toString(noEncode)+encodeURI-trick
@@ -239,6 +268,7 @@ export class OpenerService implements IOpenerService {
 
 		if (options?.allowContributedOpeners) {
 			const preferredOpenerId = typeof options?.allowContributedOpeners === 'string' ? options?.allowContributedOpeners : undefined;
+			consoleObservableLogger.debug(`_doOpenExternal(resource=${resource},options=${options}): preferredOpenerId → ${preferredOpenerId}`);
 			for (const opener of this._externalOpeners) {
 				const didOpen = await opener.openExternal(href, {
 					sourceUri: uri,
@@ -254,6 +284,8 @@ export class OpenerService implements IOpenerService {
 	}
 
 	dispose() {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		this._validators.clear();
+		consoleObservableLogger.debug('<<< Exiting dispose()');
 	}
 }

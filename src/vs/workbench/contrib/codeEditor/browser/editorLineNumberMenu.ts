@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -31,6 +32,8 @@ export class GutterActionsRegistryImpl {
 	 */
 	public registerGutterActionsGenerator(gutterActionsGenerator: IGutterActionsGenerator): IDisposable {
 		this._registeredGutterActionsGenerators.add(gutterActionsGenerator);
+		consoleObservableLogger.debug(`>>> Entering registerGutterActionsGenerator(gutterActionsGenerator=${gutterActionsGenerator})`);
+		consoleObservableLogger.debug(`<<< Exiting registerGutterActionsGenerator(gutterActionsGenerator=${gutterActionsGenerator})`);
 		return {
 			dispose: () => {
 				this._registeredGutterActionsGenerators.delete(gutterActionsGenerator);
@@ -39,6 +42,8 @@ export class GutterActionsRegistryImpl {
 	}
 
 	public getGutterActionsGenerators(): IGutterActionsGenerator[] {
+		consoleObservableLogger.debug('>>> Entering getGutterActionsGenerators()');
+		consoleObservableLogger.debug('<<< Exiting getGutterActionsGenerators()');
 		return Array.from(this._registeredGutterActionsGenerators.values());
 	}
 }
@@ -57,18 +62,24 @@ export class EditorLineNumberContextMenu extends Disposable implements IEditorCo
 		@IInstantiationService private readonly instantiationService: IInstantiationService,
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(editor=${editor},contextMenuService=${contextMenuService},menuService=${menuService},contextKeyService=${contextKeyService},instantiationService=${instantiationService})`);
 
+		consoleObservableLogger.debug(`<<< Exiting constructor(editor=${editor},contextMenuService=${contextMenuService},menuService=${menuService},contextKeyService=${contextKeyService},instantiationService=${instantiationService})`);
 		this._register(this.editor.onMouseDown((e: IEditorMouseEvent) => this.doShow(e, false)));
 
 	}
 
 	public show(e: IEditorMouseEvent) {
+		consoleObservableLogger.debug(`>>> Entering show(e=${e})`);
 		this.doShow(e, true);
+		consoleObservableLogger.debug(`<<< Exiting show(e=${e})`);
 	}
 
 	private doShow(e: IEditorMouseEvent, force: boolean) {
+		consoleObservableLogger.debug(`>>> Entering doShow(e=${e},force=${force})`);
 		const model = this.editor.getModel();
 
+		consoleObservableLogger.debug(`doShow(e=${e},force=${force}): model → ${model}`);
 		// on macOS ctrl+click is interpreted as right click
 		if (!e.event.rightButton && !(isMacintosh && e.event.leftButton && e.event.ctrlKey) && !force
 			|| e.target.type !== MouseTargetType.GUTTER_LINE_NUMBERS && e.target.type !== MouseTargetType.GUTTER_GLYPH_MARGIN
@@ -80,7 +91,9 @@ export class EditorLineNumberContextMenu extends Disposable implements IEditorCo
 		const lineNumber = e.target.position.lineNumber;
 
 		const contextKeyService = this.contextKeyService.createOverlay([['editorLineNumber', lineNumber]]);
+		consoleObservableLogger.debug(`doShow(e=${e},force=${force}): contextKeyService → ${contextKeyService}`);
 		const menu = this.menuService.createMenu(MenuId.EditorLineNumberContext, contextKeyService);
+		consoleObservableLogger.debug(`doShow(e=${e},force=${force}): menu → ${menu}`);
 
 		const allActions: [string, (IAction | MenuItemAction | SubmenuItemAction)[]][] = [];
 
@@ -90,6 +103,7 @@ export class EditorLineNumberContextMenu extends Disposable implements IEditorCo
 				generator({ lineNumber, editor: this.editor, accessor }, {
 					push: (action: IAction, group: string = 'navigation') => {
 						const actions = (collectedActions.get(group) ?? []);
+						consoleObservableLogger.debug(`doShow(e=${e},force=${force}): collectedActions → ${collectedActions}`);
 						actions.push(action);
 						collectedActions.set(group, actions);
 					}
@@ -102,12 +116,14 @@ export class EditorLineNumberContextMenu extends Disposable implements IEditorCo
 			allActions.sort((a, b) => a[0].localeCompare(b[0]));
 
 			const menuActions = menu.getActions({ arg: { lineNumber, uri: model.uri }, shouldForwardArgs: true });
+			consoleObservableLogger.debug(`doShow(e=${e},force=${force}): menuActions → ${menuActions}`);
 			allActions.push(...menuActions);
 
 			// if the current editor selections do not contain the target line number,
 			// set the selection to the clicked line number
 			if (e.target.type === MouseTargetType.GUTTER_LINE_NUMBERS) {
 				const currentSelections = this.editor.getSelections();
+				consoleObservableLogger.debug(`doShow(e=${e},force=${force}): currentSelections → ${currentSelections}`);
 				const lineRange = {
 					startLineNumber: lineNumber,
 					endLineNumber: lineNumber,
@@ -115,6 +131,7 @@ export class EditorLineNumberContextMenu extends Disposable implements IEditorCo
 					endColumn: model.getLineLength(lineNumber) + 1
 				};
 				const containsSelection = currentSelections?.some(selection => !selection.isEmpty() && selection.intersectRanges(lineRange) !== null);
+				consoleObservableLogger.debug(`doShow(e=${e},force=${force}): containsSelection → ${containsSelection}`);
 				if (!containsSelection) {
 					this.editor.setSelection(lineRange, TextEditorSelectionSource.PROGRAMMATIC);
 				}
@@ -126,6 +143,7 @@ export class EditorLineNumberContextMenu extends Disposable implements IEditorCo
 				onHide: () => menu.dispose(),
 			});
 		});
+		consoleObservableLogger.debug(`<<< Exiting doShow(e=${e},force=${force})`);
 	}
 }
 

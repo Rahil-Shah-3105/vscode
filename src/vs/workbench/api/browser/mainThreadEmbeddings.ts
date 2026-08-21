@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -40,7 +41,9 @@ class EmbeddingsService implements IEmbeddingsService {
 	readonly onDidChange: Event<void> = this._onDidChange.event;
 
 	constructor() {
+		consoleObservableLogger.debug('>>> Entering constructor()');
 		this.providers = new Map<string, IEmbeddingsProvider>();
+		consoleObservableLogger.debug('<<< Exiting constructor()');
 	}
 
 	get allProviders(): Iterable<string> {
@@ -52,8 +55,12 @@ class EmbeddingsService implements IEmbeddingsService {
 		this._onDidChange.fire();
 		return {
 			dispose: () => {
+				consoleObservableLogger.debug(`>>> Entering registerProvider(id=${id},provider=${provider})`);
 				this.providers.delete(id);
 				this._onDidChange.fire();
+				consoleObservableLogger.debug('>>> Entering dispose()');
+				consoleObservableLogger.debug(`<<< Exiting registerProvider(id=${id},provider=${provider})`);
+				consoleObservableLogger.debug('<<< Exiting dispose()');
 			}
 		};
 	}
@@ -82,20 +89,25 @@ export class MainThreadEmbeddings implements MainThreadEmbeddingsShape {
 		context: IExtHostContext,
 		@IEmbeddingsService private readonly embeddingsService: IEmbeddingsService
 	) {
+		consoleObservableLogger.debug(`>>> Entering constructor(context=${context},embeddingsService=${embeddingsService})`);
 		this._proxy = context.getProxy(ExtHostContext.ExtHostEmbeddings);
 
 		this._store.add(embeddingsService.onDidChange((() => {
 			this._proxy.$acceptEmbeddingModels(Array.from(embeddingsService.allProviders));
+			consoleObservableLogger.debug(`<<< Exiting constructor(context=${context},embeddingsService=${embeddingsService})`);
 		})));
 	}
 
 	dispose(): void {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		this._store.dispose();
+		consoleObservableLogger.debug('<<< Exiting dispose()');
 	}
 
 	$registerEmbeddingProvider(handle: number, identifier: string): void {
 		const registration = this.embeddingsService.registerProvider(identifier, {
 			provideEmbeddings: (input: string[], token: CancellationToken): Promise<{ values: number[] }[]> => {
+				consoleObservableLogger.debug(`>>> Entering $registerEmbeddingProvider(handle=${handle},identifier=${identifier})`);
 				return this._proxy.$provideEmbeddings(handle, input, token);
 			}
 		});
@@ -103,7 +115,9 @@ export class MainThreadEmbeddings implements MainThreadEmbeddingsShape {
 	}
 
 	$unregisterEmbeddingProvider(handle: number): void {
+		consoleObservableLogger.debug(`>>> Entering $unregisterEmbeddingProvider(handle=${handle})`);
 		this._providers.deleteAndDispose(handle);
+		consoleObservableLogger.debug(`<<< Exiting $unregisterEmbeddingProvider(handle=${handle})`);
 	}
 
 	$computeEmbeddings(embeddingsModel: string, input: string[], token: CancellationToken): Promise<{ values: number[] }[]> {

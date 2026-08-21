@@ -8,6 +8,7 @@ import { getActiveDocument, getActiveWindow } from '../../../../base/browser/dom
 import { KeyCode, KeyMod } from '../../../../base/common/keyCodes.js';
 import * as platform from '../../../../base/common/platform.js';
 import * as nls from '../../../../nls.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { MenuId, MenuRegistry } from '../../../../platform/actions/common/actions.js';
 import { IClipboardService } from '../../../../platform/clipboard/common/clipboardService.js';
 import { ContextKeyExpr } from '../../../../platform/contextkey/common/contextkey.js';
@@ -166,23 +167,30 @@ class ExecCommandCopyWithSyntaxHighlightingAction extends EditorAction {
 				weight: KeybindingWeight.EditorContrib
 			}
 		});
+		consoleObservableLogger.debug('<<< Exiting constructor()');
 	}
 
 	public run(accessor: ServicesAccessor, editor: ICodeEditor): void {
 		const logService = accessor.get(ILogService);
+		consoleObservableLogger.debug(`run(accessor=${accessor},editor=${editor}): logService → ${logService}`);
 		const clipboardService = accessor.get(IClipboardService);
+		consoleObservableLogger.debug(`run(accessor=${accessor},editor=${editor}): clipboardService → ${clipboardService}`);
 		logService.trace('ExecCommandCopyWithSyntaxHighlightingAction#run');
 		if (!editor.hasModel()) {
+			consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor},editor=${editor})`);
+			consoleObservableLogger.debug(`<<< Exiting run(accessor=${accessor},editor=${editor})`);
 			return;
 		}
 
 		const emptySelectionClipboard = editor.getOption(EditorOption.emptySelectionClipboard);
+		consoleObservableLogger.debug(`run(accessor=${accessor},editor=${editor}): emptySelectionClipboard → ${emptySelectionClipboard}`);
 
 		if (!emptySelectionClipboard && editor.getSelection().isEmpty()) {
 			return;
 		}
 
 		CopyOptions.forceCopyWithSyntaxHighlighting = true;
+		consoleObservableLogger.debug(`run(accessor=${accessor},editor=${editor}): CopyOptions.forceCopyWithSyntaxHighlighting → ${CopyOptions.forceCopyWithSyntaxHighlighting}`);
 		editor.focus();
 		logService.trace('ExecCommandCopyWithSyntaxHighlightingAction (before execCommand copy)');
 		executeClipboardCopyWithWorkaround(editor, clipboardService);
@@ -192,12 +200,14 @@ class ExecCommandCopyWithSyntaxHighlightingAction extends EditorAction {
 }
 
 function executeClipboardCopyWithWorkaround(editor: IActiveCodeEditor, clipboardService: IClipboardService) {
+	consoleObservableLogger.debug(`>>> Entering executeClipboardCopyWithWorkaround(editor=${editor},clipboardService=${clipboardService})`);
 	// !!!!!
 	// This is a workaround for what we think is an Electron bug where
 	// execCommand('copy') does not always work (it does not fire a clipboard event)
 	// We will use this as a signal that we have executed a copy command
 	// !!!!!
 	CopyOptions.electronBugWorkaroundCopyEventHasFired = false;
+	consoleObservableLogger.debug(`executeClipboardCopyWithWorkaround(editor=${editor},clipboardService=${clipboardService}): CopyOptions.electronBugWorkaroundCopyEventHasFired → ${CopyOptions.electronBugWorkaroundCopyEventHasFired}`);
 	editor.getContainerDomNode().ownerDocument.execCommand('copy');
 	if (platform.isNative && CopyOptions.electronBugWorkaroundCopyEventHasFired === false) {
 		// We have encountered the Electron bug!
@@ -205,11 +215,14 @@ function executeClipboardCopyWithWorkaround(editor: IActiveCodeEditor, clipboard
 		// We will use the clipboard service (which in the native case will go to electron's clipboard API)
 		const { dataToCopy } = generateDataToCopyAndStoreInMemory(editor._getViewModel(), undefined, browser.isFirefox);
 		clipboardService.writeText(dataToCopy.text);
+		consoleObservableLogger.debug(`<<< Exiting executeClipboardCopyWithWorkaround(editor=${editor},clipboardService=${clipboardService})`);
 	}
 }
 
 function registerExecCommandImpl(target: MultiCommand | undefined, browserCommand: 'cut' | 'copy'): void {
 	if (!target) {
+		consoleObservableLogger.debug(`>>> Entering registerExecCommandImpl(target=${target},browserCommand=${browserCommand})`);
+		consoleObservableLogger.debug(`<<< Exiting registerExecCommandImpl(target=${target},browserCommand=${browserCommand})`);
 		return;
 	}
 
@@ -217,13 +230,17 @@ function registerExecCommandImpl(target: MultiCommand | undefined, browserComman
 	target.addImplementation(10000, 'code-editor', (accessor: ServicesAccessor, args: unknown) => {
 		const logService = accessor.get(ILogService);
 		const clipboardService = accessor.get(IClipboardService);
+		consoleObservableLogger.debug(`registerExecCommandImpl(target=${target},browserCommand=${browserCommand}): clipboardService → ${clipboardService}`);
 		logService.trace('registerExecCommandImpl (addImplementation code-editor for : ', browserCommand, ')');
 		// Only if editor text focus (i.e. not if editor has widget focus).
 		const focusedEditor = accessor.get(ICodeEditorService).getFocusedCodeEditor();
+		consoleObservableLogger.debug(`registerExecCommandImpl(target=${target},browserCommand=${browserCommand}): focusedEditor → ${focusedEditor}`);
 		if (focusedEditor && focusedEditor.hasTextFocus() && focusedEditor.hasModel()) {
 			// Do not execute if there is no selection and empty selection clipboard is off
 			const emptySelectionClipboard = focusedEditor.getOption(EditorOption.emptySelectionClipboard);
+			consoleObservableLogger.debug(`registerExecCommandImpl(target=${target},browserCommand=${browserCommand}): emptySelectionClipboard → ${emptySelectionClipboard}`);
 			const selection = focusedEditor.getSelection();
+			consoleObservableLogger.debug(`registerExecCommandImpl(target=${target},browserCommand=${browserCommand}): selection → ${selection}`);
 			if (selection && selection.isEmpty() && !emptySelectionClipboard) {
 				return true;
 			}
@@ -253,6 +270,7 @@ function registerExecCommandImpl(target: MultiCommand | undefined, browserComman
 	// 2. (default) handle case when focus is somewhere else.
 	target.addImplementation(0, 'generic-dom', (accessor: ServicesAccessor, args: unknown) => {
 		const logService = accessor.get(ILogService);
+		consoleObservableLogger.debug(`registerExecCommandImpl(target=${target},browserCommand=${browserCommand}): logService → ${logService}`);
 		logService.trace('registerExecCommandImpl (addImplementation generic-dom for : ', browserCommand, ')');
 		logService.trace('registerExecCommandImpl (before execCommand ' + browserCommand + ')');
 		getActiveDocument().execCommand(browserCommand);
@@ -262,11 +280,15 @@ function registerExecCommandImpl(target: MultiCommand | undefined, browserComman
 }
 
 function logCopyCommand(editor: ICodeEditor) {
+	consoleObservableLogger.debug(`>>> Entering logCopyCommand(editor=${editor})`);
 	const editContextEnabled = editor.getOption(EditorOption.effectiveEditContext);
 	if (editContextEnabled) {
+		consoleObservableLogger.debug(`logCopyCommand(editor=${editor}): editContextEnabled → ${editContextEnabled}`);
 		const nativeEditContext = NativeEditContextRegistry.get(editor.getId());
+		consoleObservableLogger.debug(`logCopyCommand(editor=${editor}): nativeEditContext → ${nativeEditContext}`);
 		if (nativeEditContext) {
 			nativeEditContext.handleWillCopy();
+			consoleObservableLogger.debug(`<<< Exiting logCopyCommand(editor=${editor})`);
 		}
 	}
 }

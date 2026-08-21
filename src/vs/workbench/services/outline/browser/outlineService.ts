@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -22,8 +23,10 @@ class OutlineService implements IOutlineService {
 
 	canCreateOutline(pane: IEditorPane): boolean {
 		for (const factory of this._factories) {
+			consoleObservableLogger.debug(`>>> Entering canCreateOutline(pane=${pane})`);
 			if (factory.matches(pane)) {
 				return true;
+			consoleObservableLogger.debug(`<<< Exiting canCreateOutline(pane=${pane})`);
 			}
 		}
 		return false;
@@ -40,11 +43,14 @@ class OutlineService implements IOutlineService {
 
 	registerOutlineCreator(creator: IOutlineCreator<any, any>): IDisposable {
 		const rm = this._factories.push(creator);
+		consoleObservableLogger.debug(`registerOutlineCreator(creator=${creator}): rm → ${rm}`);
 		this._onDidChange.fire();
 		return toDisposable(() => {
+		consoleObservableLogger.debug(`>>> Entering registerOutlineCreator(creator=${creator})`);
 			rm();
 			this._onDidChange.fire();
 		});
+		consoleObservableLogger.debug(`<<< Exiting registerOutlineCreator(creator=${creator})`);
 	}
 }
 

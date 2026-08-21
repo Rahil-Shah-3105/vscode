@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -30,57 +31,82 @@ export class ViewUserInputEvents {
 	private readonly _coordinatesConverter: ICoordinatesConverter;
 
 	constructor(coordinatesConverter: ICoordinatesConverter) {
+		consoleObservableLogger.debug(`>>> Entering constructor(coordinatesConverter=${coordinatesConverter})`);
+		consoleObservableLogger.debug(`constructor(coordinatesConverter=${coordinatesConverter}): this._coordinatesConverter → ${this._coordinatesConverter}`);
 		this._coordinatesConverter = coordinatesConverter;
 	}
 
 	public emitKeyDown(e: IKeyboardEvent): void {
+		consoleObservableLogger.debug(`>>> Entering emitKeyDown(e=${e})`);
 		this.onKeyDown?.(e);
+		consoleObservableLogger.debug(`<<< Exiting emitKeyDown(e=${e})`);
 	}
 
 	public emitKeyUp(e: IKeyboardEvent): void {
+		consoleObservableLogger.debug(`>>> Entering emitKeyUp(e=${e})`);
 		this.onKeyUp?.(e);
+		consoleObservableLogger.debug(`<<< Exiting emitKeyUp(e=${e})`);
 	}
 
 	public emitContextMenu(e: IEditorMouseEvent): void {
+		consoleObservableLogger.debug(`>>> Entering emitContextMenu(e=${e})`);
 		this.onContextMenu?.(this._convertViewToModelMouseEvent(e));
+		consoleObservableLogger.debug(`<<< Exiting emitContextMenu(e=${e})`);
 	}
 
 	public emitMouseMove(e: IEditorMouseEvent): void {
+		consoleObservableLogger.debug(`>>> Entering emitMouseMove(e=${e})`);
 		this.onMouseMove?.(this._convertViewToModelMouseEvent(e));
+		consoleObservableLogger.debug(`<<< Exiting emitMouseMove(e=${e})`);
 	}
 
 	public emitMouseLeave(e: IPartialEditorMouseEvent): void {
+		consoleObservableLogger.debug(`>>> Entering emitMouseLeave(e=${e})`);
 		this.onMouseLeave?.(this._convertViewToModelMouseEvent(e));
+		consoleObservableLogger.debug(`<<< Exiting emitMouseLeave(e=${e})`);
 	}
 
 	public emitMouseDown(e: IEditorMouseEvent): void {
+		consoleObservableLogger.debug(`>>> Entering emitMouseDown(e=${e})`);
 		this.onMouseDown?.(this._convertViewToModelMouseEvent(e));
+		consoleObservableLogger.debug(`<<< Exiting emitMouseDown(e=${e})`);
 	}
 
 	public emitMouseUp(e: IEditorMouseEvent): void {
+		consoleObservableLogger.debug(`>>> Entering emitMouseUp(e=${e})`);
 		this.onMouseUp?.(this._convertViewToModelMouseEvent(e));
+		consoleObservableLogger.debug(`<<< Exiting emitMouseUp(e=${e})`);
 	}
 
 	public emitMouseDrag(e: IEditorMouseEvent): void {
+		consoleObservableLogger.debug(`>>> Entering emitMouseDrag(e=${e})`);
 		this.onMouseDrag?.(this._convertViewToModelMouseEvent(e));
+		consoleObservableLogger.debug(`<<< Exiting emitMouseDrag(e=${e})`);
 	}
 
 	public emitMouseDrop(e: IPartialEditorMouseEvent): void {
+		consoleObservableLogger.debug(`>>> Entering emitMouseDrop(e=${e})`);
 		this.onMouseDrop?.(this._convertViewToModelMouseEvent(e));
+		consoleObservableLogger.debug(`<<< Exiting emitMouseDrop(e=${e})`);
 	}
 
 	public emitMouseDropCanceled(): void {
+		consoleObservableLogger.debug('>>> Entering emitMouseDropCanceled()');
 		this.onMouseDropCanceled?.();
+		consoleObservableLogger.debug('<<< Exiting emitMouseDropCanceled()');
 	}
 
 	public emitMouseWheel(e: IMouseWheelEvent): void {
+		consoleObservableLogger.debug(`>>> Entering emitMouseWheel(e=${e})`);
 		this.onMouseWheel?.(e);
+		consoleObservableLogger.debug(`<<< Exiting emitMouseWheel(e=${e})`);
 	}
 
 	private _convertViewToModelMouseEvent(e: IEditorMouseEvent): IEditorMouseEvent;
 	private _convertViewToModelMouseEvent(e: IPartialEditorMouseEvent): IPartialEditorMouseEvent;
 	private _convertViewToModelMouseEvent(e: IEditorMouseEvent | IPartialEditorMouseEvent): IEditorMouseEvent | IPartialEditorMouseEvent {
 		if (e.target) {
+			consoleObservableLogger.debug(`>>> Entering _convertViewToModelMouseEvent(e=${e})`);
 			return {
 				event: e.event,
 				target: this._convertViewToModelMouseTarget(e.target)
@@ -90,6 +116,10 @@ export class ViewUserInputEvents {
 	}
 
 	private _convertViewToModelMouseTarget(target: IMouseTarget): IMouseTarget {
+		consoleObservableLogger.debug(`>>> Entering _convertViewToModelMouseTarget(target=${target})`);
+		consoleObservableLogger.debug(`>>> Entering convertViewToModelMouseTarget(target=${target},coordinatesConverter=${coordinatesConverter})`);
+		consoleObservableLogger.debug(`<<< Exiting convertViewToModelMouseTarget(target=${target},coordinatesConverter=${coordinatesConverter})`);
+		consoleObservableLogger.debug(`<<< Exiting _convertViewToModelMouseTarget(target=${target})`);
 		return ViewUserInputEvents.convertViewToModelMouseTarget(target, this._coordinatesConverter);
 	}
 
@@ -108,6 +138,8 @@ export class ViewUserInputEvents {
 	}
 
 	private static convertViewToModelViewZoneData(data: IMouseTargetViewZoneData, coordinatesConverter: ICoordinatesConverter): IMouseTargetViewZoneData {
+		consoleObservableLogger.debug(`>>> Entering convertViewToModelViewZoneData(data=${data},coordinatesConverter=${coordinatesConverter})`);
+		consoleObservableLogger.debug(`<<< Exiting convertViewToModelViewZoneData(data=${data},coordinatesConverter=${coordinatesConverter})`);
 		return {
 			viewZoneId: data.viewZoneId,
 			positionBefore: data.positionBefore ? coordinatesConverter.convertViewPositionToModelPosition(data.positionBefore) : data.positionBefore,

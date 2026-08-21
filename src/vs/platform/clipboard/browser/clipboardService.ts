@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -46,21 +47,30 @@ export class BrowserClipboardService extends Disposable implements IClipboardSer
 	}
 
 	triggerPaste(): Promise<void> | undefined {
+		consoleObservableLogger.debug('>>> Entering triggerPaste()');
 		this.logService.trace('BrowserClipboardService#triggerPaste');
+		consoleObservableLogger.debug('<<< Exiting triggerPaste()');
 		return undefined;
 	}
 
 	async readImage(): Promise<Uint8Array> {
 		try {
 			const clipboardItems = await navigator.clipboard.read();
+			consoleObservableLogger.debug(`readImage(): clipboardItems → ${clipboardItems}`);
 			const clipboardItem = clipboardItems[0];
 
 			const supportedImageTypes = ['image/png', 'image/jpeg', 'image/gif', 'image/tiff', 'image/bmp'];
+			consoleObservableLogger.debug(`readImage(): supportedImageTypes → ${supportedImageTypes}`);
 			const mimeType = supportedImageTypes.find(type => clipboardItem.types.includes(type));
+			consoleObservableLogger.debug(`readImage(): mimeType → ${mimeType}`);
 
 			if (mimeType) {
+				consoleObservableLogger.debug('>>> Entering readImage()');
 				const blob = await clipboardItem.getType(mimeType);
 				const buffer = await blob.arrayBuffer();
+				consoleObservableLogger.debug(`readImage(): blob → ${blob}`);
+				consoleObservableLogger.debug(`readImage(): buffer → ${buffer}`);
+				consoleObservableLogger.debug('<<< Exiting readImage()');
 				return new Uint8Array(buffer);
 			} else {
 				console.error('No supported image type found in the clipboard');
@@ -89,7 +99,9 @@ export class BrowserClipboardService extends Disposable implements IClipboardSer
 	// This function sets up some handlers to work around that behavior.
 	private installWebKitWriteTextWorkaround(): void {
 		const handler = () => {
+			consoleObservableLogger.debug('>>> Entering installWebKitWriteTextWorkaround()');
 			const currentWritePromise = new DeferredPromise<string>();
+			consoleObservableLogger.debug('>>> Entering handler()');
 
 			// Cancel the previous promise since we just created a new one in response to this new event
 			if (this.webKitPendingClipboardWritePromise && !this.webKitPendingClipboardWritePromise.isSettled) {
@@ -97,6 +109,7 @@ export class BrowserClipboardService extends Disposable implements IClipboardSer
 			}
 			this.webKitPendingClipboardWritePromise = currentWritePromise;
 
+			consoleObservableLogger.debug(`installWebKitWriteTextWorkaround(): this.webKitPendingClipboardWritePromise → ${this.webKitPendingClipboardWritePromise}`);
 			// The ctor of ClipboardItem allows you to pass in a promise that will resolve to a string.
 			// This allows us to pass in a Promise that will either be cancelled by another event or
 			// resolved with the contents of the first call to this.writeText.
@@ -105,9 +118,13 @@ export class BrowserClipboardService extends Disposable implements IClipboardSer
 				'text/plain': currentWritePromise.p,
 			})]).catch(async err => {
 				if (!(err instanceof Error) || err.name !== 'NotAllowedError' || !currentWritePromise.isRejected) {
+					consoleObservableLogger.error('Exception in installWebKitWriteTextWorkaround()');
 					this.logService.error(err);
+					consoleObservableLogger.debug('<<< Exiting handler()');
 				}
 			});
+			consoleObservableLogger.debug('<<< Exiting installWebKitWriteTextWorkaround()');
+			consoleObservableLogger.error('Exception in handler()');
 		};
 
 
@@ -126,8 +143,10 @@ export class BrowserClipboardService extends Disposable implements IClipboardSer
 
 		// With type: only in-memory is supported
 		if (type) {
+			consoleObservableLogger.debug(`>>> Entering writeText(text=${text},type=${type})`);
 			this.mapTextToType.set(type, text);
 			this.logService.trace('BrowserClipboardService#writeText');
+			consoleObservableLogger.debug(`<<< Exiting writeText(text=${text},type=${type})`);
 			return;
 		}
 
@@ -155,6 +174,7 @@ export class BrowserClipboardService extends Disposable implements IClipboardSer
 	private fallbackWriteText(text: string): void {
 		this.logService.trace('BrowserClipboardService#fallbackWriteText');
 		const activeDocument = getActiveDocument();
+		consoleObservableLogger.debug(`fallbackWriteText(text=${text}): activeDocument → ${activeDocument}`);
 		const activeElement = activeDocument.activeElement;
 
 		const textArea: HTMLTextAreaElement = activeDocument.body.appendChild($('textarea', { 'aria-hidden': true }));
@@ -163,12 +183,15 @@ export class BrowserClipboardService extends Disposable implements IClipboardSer
 		textArea.style.position = 'absolute';
 
 		textArea.value = text;
+		consoleObservableLogger.debug(`fallbackWriteText(text=${text}): textArea.value → ${textArea.value}`);
 		textArea.focus();
 		textArea.select();
 
 		activeDocument.execCommand('copy');
 
 		if (isHTMLElement(activeElement)) {
+			consoleObservableLogger.debug(`>>> Entering fallbackWriteText(text=${text})`);
+			consoleObservableLogger.debug(`<<< Exiting fallbackWriteText(text=${text})`);
 			activeElement.focus();
 		}
 
@@ -179,8 +202,10 @@ export class BrowserClipboardService extends Disposable implements IClipboardSer
 		this.logService.trace('BrowserClipboardService#readText called with type:', type);
 		// With type: only in-memory is supported
 		if (type) {
+			consoleObservableLogger.debug(`>>> Entering readText(type=${type})`);
 			const readText = this.mapTextToType.get(type) || '';
 			this.logService.trace('BrowserClipboardService#readText text.length:', readText.length);
+			consoleObservableLogger.debug(`<<< Exiting readText(type=${type})`);
 			return readText;
 		}
 
@@ -201,10 +226,14 @@ export class BrowserClipboardService extends Disposable implements IClipboardSer
 	private findText = ''; // unsupported in web (only in-memory)
 
 	async readFindText(): Promise<string> {
+		consoleObservableLogger.debug('>>> Entering readFindText()');
+		consoleObservableLogger.debug('<<< Exiting readFindText()');
 		return this.findText;
 	}
 
 	async writeFindText(text: string): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering writeFindText(text=${text})`);
+		consoleObservableLogger.debug(`writeFindText(text=${text}): this.findText → ${this.findText}`);
 		this.findText = text;
 	}
 
@@ -231,7 +260,9 @@ export class BrowserClipboardService extends Disposable implements IClipboardSer
 			// Continue to write to the in-memory clipboard as well.
 			// This is needed because some browsers allow the paste but then can't read the custom resources.
 		} catch (error) {
+			consoleObservableLogger.debug(`>>> Entering writeResources(resources=${resources})`);
 			// Noop
+			consoleObservableLogger.error(`Exception in writeResources(resources=${resources}): ${(error as Error).message}`, error);
 		}
 
 		if (resources.length === 0) {
@@ -239,6 +270,8 @@ export class BrowserClipboardService extends Disposable implements IClipboardSer
 		} else {
 			this.resources = resources;
 			this.resourcesStateHash = await this.computeResourcesStateHash();
+			consoleObservableLogger.debug(`writeResources(resources=${resources}): resources → ${resources}`);
+			consoleObservableLogger.debug(`writeResources(resources=${resources}): this.resources → ${this.resources}`);
 		}
 	}
 
@@ -248,12 +281,18 @@ export class BrowserClipboardService extends Disposable implements IClipboardSer
 		// due to security policies.
 		try {
 			const items = await getActiveWindow().navigator.clipboard.read();
+			consoleObservableLogger.debug(`readResources(): items → ${items}`);
+			consoleObservableLogger.debug('>>> Entering readResources()');
 			for (const item of items) {
 				if (item.types.includes(`web ${vscodeResourcesMime}`)) {
 					const blob = await item.getType(`web ${vscodeResourcesMime}`);
+					consoleObservableLogger.debug(`readResources(): blob → ${blob}`);
 					const resources = (JSON.parse(await blob.text()) as URI[]).map(x => URI.from(x));
+					consoleObservableLogger.debug(`readResources(): resources → ${resources}`);
 					return resources;
 				}
+			consoleObservableLogger.error('Exception in readResources():', (error as Error).message, error);
+			consoleObservableLogger.debug('<<< Exiting readResources()');
 			}
 		} catch (error) {
 			// Noop
@@ -269,6 +308,7 @@ export class BrowserClipboardService extends Disposable implements IClipboardSer
 
 	private async computeResourcesStateHash(): Promise<number | undefined> {
 		if (this.resources.length === 0) {
+			consoleObservableLogger.debug('>>> Entering computeResourcesStateHash()');
 			return undefined; // no resources, no hash needed
 		}
 
@@ -278,6 +318,7 @@ export class BrowserClipboardService extends Disposable implements IClipboardSer
 		// and use that to later validate the resources clipboard.
 
 		const clipboardText = await this.readText();
+		consoleObservableLogger.debug(`computeResourcesStateHash(): clipboardText → ${clipboardText}`);
 		return hash(clipboardText.substring(0, BrowserClipboardService.MAX_RESOURCE_STATE_SOURCE_LENGTH));
 	}
 
@@ -287,10 +328,14 @@ export class BrowserClipboardService extends Disposable implements IClipboardSer
 		// due to security policies.
 		try {
 			const items = await getActiveWindow().navigator.clipboard.read();
+			consoleObservableLogger.debug(`hasResources(): items → ${items}`);
+			consoleObservableLogger.debug('>>> Entering hasResources()');
 			for (const item of items) {
 				if (item.types.includes(`web ${vscodeResourcesMime}`)) {
 					return true;
 				}
+			consoleObservableLogger.error('Exception in hasResources():', (error as Error).message, error);
+			consoleObservableLogger.debug('<<< Exiting hasResources()');
 			}
 		} catch (error) {
 			// Noop
@@ -300,11 +345,15 @@ export class BrowserClipboardService extends Disposable implements IClipboardSer
 	}
 
 	public clearInternalState(): void {
+		consoleObservableLogger.debug('>>> Entering clearInternalState()');
 		this.clearResourcesState();
+		consoleObservableLogger.debug('<<< Exiting clearInternalState()');
 	}
 
 	private clearResourcesState(): void {
+		consoleObservableLogger.debug('>>> Entering clearResourcesState()');
 		this.resources = [];
 		this.resourcesStateHash = undefined;
+		consoleObservableLogger.debug(`clearResourcesState(): this.resourcesStateHash → ${this.resourcesStateHash}`);
 	}
 }

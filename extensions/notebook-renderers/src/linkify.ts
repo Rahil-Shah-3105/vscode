@@ -1,3 +1,4 @@
+import logger from "./utils/logger.js";
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -37,14 +38,18 @@ export class LinkDetector {
 	static injectedHtmlCreator: (value: string) => string;
 
 	private shouldGenerateHtml(trustHtml: boolean) {
+		logger.debug(`>>> Entering shouldGenerateHtml(trustHtml=${trustHtml})`);
+		logger.debug(`<<< Exiting shouldGenerateHtml(trustHtml=${trustHtml})`);
 		return trustHtml && (!!LinkDetector.injectedHtmlCreator || !!ttPolicy);
 	}
 
 	private createHtml(value: string) {
+		logger.debug(`>>> Entering createHtml(value=${value})`);
 		if (LinkDetector.injectedHtmlCreator) {
 			return LinkDetector.injectedHtmlCreator(value);
 		}
 		else {
+			logger.debug(`<<< Exiting createHtml(value=${value})`);
 			return ttPolicy?.createHTML(value).toString();
 		}
 	}
@@ -58,8 +63,10 @@ export class LinkDetector {
 	 */
 	linkify(text: string, options: LinkOptions, splitLines?: boolean): HTMLElement {
 		if (splitLines) {
+			logger.debug(`>>> Entering linkify(text=${text},options=${options},splitLines=${splitLines})`);
 			const lines = text.split('\n');
 			for (let i = 0; i < lines.length - 1; i++) {
+				logger.debug(`linkify(text=${text},options=${options},splitLines=${splitLines}): lines → ${lines}`);
 				lines[i] = lines[i] + '\n';
 			}
 			if (!lines[lines.length - 1]) {
@@ -67,12 +74,16 @@ export class LinkDetector {
 				lines.pop();
 			}
 			const elements = lines.map(line => this.linkify(line, options, false));
+			logger.debug(`linkify(text=${text},options=${options},splitLines=${splitLines}): elements → ${elements}`);
 			if (elements.length === 1) {
 				// Do not wrap single line with extra span.
 				return elements[0];
 			}
 			const container = document.createElement('span');
+			logger.debug(`linkify(text=${text},options=${options},splitLines=${splitLines}): container → ${container}`);
 			elements.forEach(e => container.appendChild(e));
+			logger.error(`Exception in linkify(text=${text},options=${options},splitLines=${splitLines}): ${(e as Error).message}`, e);
+			logger.debug(`<<< Exiting linkify(text=${text},options=${options},splitLines=${splitLines})`);
 			return container;
 		}
 
@@ -102,8 +113,11 @@ export class LinkDetector {
 	}
 
 	private createWebLink(url: string): Node {
+		logger.debug(`>>> Entering createWebLink(url=${url})`);
 		const link = this.createLink(url);
+		logger.debug(`createWebLink(url=${url}): link → ${link}`);
 		link.href = url;
+		logger.debug(`createWebLink(url=${url}): link.href → ${link.href}`);
 		return link;
 	}
 
@@ -146,13 +160,18 @@ export class LinkDetector {
 	// }
 
 	private createLink(text: string): HTMLAnchorElement {
+		logger.debug(`>>> Entering createLink(text=${text})`);
 		const link = document.createElement('a');
+		logger.debug(`createLink(text=${text}): link → ${link}`);
 		link.textContent = text;
+		logger.debug(`createLink(text=${text}): link.textContent → ${link.textContent}`);
 		return link;
 	}
 
 	private detectLinks(text: string, trustHtml: boolean, detectFilepaths: boolean): LinkPart[] {
 		if (text.length > MAX_LENGTH) {
+			logger.debug(`>>> Entering detectLinks(text=${text},trustHtml=${trustHtml},detectFilepaths=${detectFilepaths})`);
+			logger.debug(`<<< Exiting detectLinks(text=${text},trustHtml=${trustHtml},detectFilepaths=${detectFilepaths})`);
 			return [{ kind: 'text', value: text, captures: [] }];
 		}
 
@@ -173,16 +192,21 @@ export class LinkDetector {
 
 
 		const splitOne = (text: string, regexIndex: number) => {
+			logger.debug(`>>> Entering splitOne(text=${text},regexIndex=${regexIndex})`);
 			if (regexIndex >= regexes.length) {
 				result.push({ value: text, kind: 'text', captures: [] });
 				return;
 			}
 			const regex = regexes[regexIndex];
 			let currentIndex = 0;
+			logger.debug(`splitOne(text=${text},regexIndex=${regexIndex}): currentIndex → ${currentIndex}`);
 			let match;
 			regex.lastIndex = 0;
+			logger.debug(`detectLinks(text=${text},trustHtml=${trustHtml},detectFilepaths=${detectFilepaths}): regex.lastIndex → ${regex.lastIndex}`);
 			while ((match = regex.exec(text)) !== null) {
+				logger.debug(`splitOne(text=${text},regexIndex=${regexIndex}): regex.lastIndex → ${regex.lastIndex}`);
 				const stringBeforeMatch = text.substring(currentIndex, match.index);
+				logger.debug(`splitOne(text=${text},regexIndex=${regexIndex}): stringBeforeMatch → ${stringBeforeMatch}`);
 				if (stringBeforeMatch) {
 					splitOne(stringBeforeMatch, regexIndex + 1);
 				}
@@ -195,9 +219,11 @@ export class LinkDetector {
 				currentIndex = match.index + value.length;
 			}
 			const stringAfterMatches = text.substring(currentIndex);
+			logger.debug(`splitOne(text=${text},regexIndex=${regexIndex}): stringAfterMatches → ${stringAfterMatches}`);
 			if (stringAfterMatches) {
 				splitOne(stringAfterMatches, regexIndex + 1);
 			}
+			logger.debug(`<<< Exiting splitOne(text=${text},regexIndex=${regexIndex})`);
 		};
 
 		splitOne(text, 0);

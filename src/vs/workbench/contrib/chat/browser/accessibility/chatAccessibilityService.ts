@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import * as dom from '../../../../../base/browser/dom.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { renderAsPlaintext } from '../../../../../base/browser/markdownRenderer.js';
 import { alert, status } from '../../../../../base/browser/ui/aria/aria.js';
 import { MarkdownString } from '../../../../../base/common/htmlContent.js';
@@ -43,6 +44,7 @@ export class ChatAccessibilityService extends Disposable implements IChatAccessi
 		super();
 		this._register(this._widgetService.onDidBackgroundSession(e => {
 			const session = this._chatService.getSession(e);
+			consoleObservableLogger.debug(`constructor(_accessibilitySignalService=${_accessibilitySignalService},_instantiationService=${_instantiationService},_configurationService=${_configurationService},_hostService=${_hostService},_widgetService=${_widgetService},_chatService=${_chatService}): session → ${session}`);
 			if (!session) {
 				return;
 			}
@@ -51,30 +53,41 @@ export class ChatAccessibilityService extends Disposable implements IChatAccessi
 				return;
 			}
 			this.disposeRequest(e);
+			consoleObservableLogger.debug(`constructor(_accessibilitySignalService=${_accessibilitySignalService},_instantiationService=${_instantiationService},_configurationService=${_configurationService},_hostService=${_hostService},_widgetService=${_widgetService},_chatService=${_chatService}): requestInProgress → ${requestInProgress}`);
 		}));
 	}
 
 	acceptRequest(uri: URI, skipRequestSignal?: boolean): void {
 		if (!skipRequestSignal) {
+			consoleObservableLogger.debug(`>>> Entering acceptRequest(uri=${uri},skipRequestSignal=${skipRequestSignal})`);
+			consoleObservableLogger.debug(`<<< Exiting acceptRequest(uri=${uri},skipRequestSignal=${skipRequestSignal})`);
 			this._accessibilitySignalService.playSignal(AccessibilitySignal.chatRequestSent, { allowManyInParallel: true });
 		}
 		this._pendingSignalMap.set(uri, this._instantiationService.createInstance(AccessibilityProgressSignalScheduler, CHAT_RESPONSE_PENDING_ALLOWANCE_MS, undefined));
 	}
 
 	disposeRequest(requestId: URI): void {
+		consoleObservableLogger.debug(`>>> Entering disposeRequest(requestId=${requestId})`);
 		this._pendingSignalMap.deleteAndDispose(requestId);
+		consoleObservableLogger.debug(`<<< Exiting disposeRequest(requestId=${requestId})`);
 	}
 
 	acceptResponse(widget: ChatWidget, container: HTMLElement, response: IChatResponseViewModel | string | undefined, requestId: URI, isVoiceInput?: boolean): void {
 		this._pendingSignalMap.deleteAndDispose(requestId);
 		const isPanelChat = typeof response !== 'string';
+		consoleObservableLogger.debug(`acceptResponse(widget=${widget},container=${container},response=${response},requestId=${requestId},isVoiceInput=${isVoiceInput}): isPanelChat → ${isPanelChat}`);
 		const responseContent = typeof response === 'string' ? response : response?.response.toString();
+		consoleObservableLogger.debug(`acceptResponse(widget=${widget},container=${container},response=${response},requestId=${requestId},isVoiceInput=${isVoiceInput}): responseContent → ${responseContent}`);
 		this._accessibilitySignalService.playSignal(AccessibilitySignal.chatResponseReceived, { allowManyInParallel: true });
 		if (!response || !responseContent) {
+			consoleObservableLogger.debug(`>>> Entering acceptResponse(widget=${widget},container=${container},response=${response},requestId=${requestId},isVoiceInput=${isVoiceInput})`);
+			consoleObservableLogger.debug(`<<< Exiting acceptResponse(widget=${widget},container=${container},response=${response},requestId=${requestId},isVoiceInput=${isVoiceInput})`);
 			return;
 		}
 		const plainTextResponse = renderAsPlaintext(new MarkdownString(responseContent));
+		consoleObservableLogger.debug(`acceptResponse(widget=${widget},container=${container},response=${response},requestId=${requestId},isVoiceInput=${isVoiceInput}): plainTextResponse → ${plainTextResponse}`);
 		const errorDetails = isPanelChat && response.errorDetails ? ` ${response.errorDetails.message}` : '';
+		consoleObservableLogger.debug(`acceptResponse(widget=${widget},container=${container},response=${response},requestId=${requestId},isVoiceInput=${isVoiceInput}): errorDetails → ${errorDetails}`);
 		this._showOSNotification(widget, container, plainTextResponse + errorDetails);
 		if (!isVoiceInput || this._configurationService.getValue(AccessibilityVoiceSettingId.AutoSynthesize) !== 'on') {
 			status(plainTextResponse + errorDetails);
@@ -82,26 +95,35 @@ export class ChatAccessibilityService extends Disposable implements IChatAccessi
 	}
 	acceptElicitation(elicitation: IChatElicitationRequest): void {
 		if (elicitation.state.get() !== ElicitationState.Pending) {
+			consoleObservableLogger.debug(`>>> Entering acceptElicitation(elicitation=${elicitation})`);
+			consoleObservableLogger.debug(`<<< Exiting acceptElicitation(elicitation=${elicitation})`);
 			return;
 		}
 		const title = typeof elicitation.title === 'string' ? elicitation.title : elicitation.title.value;
+		consoleObservableLogger.debug(`acceptElicitation(elicitation=${elicitation}): title → ${title}`);
 		const message = typeof elicitation.message === 'string' ? elicitation.message : elicitation.message.value;
+		consoleObservableLogger.debug(`acceptElicitation(elicitation=${elicitation}): message → ${message}`);
 		alert(title + ' ' + message);
 		this._accessibilitySignalService.playSignal(AccessibilitySignal.chatUserActionRequired, { allowManyInParallel: true });
 	}
 
 	private async _showOSNotification(widget: ChatWidget, container: HTMLElement, responseContent: string): Promise<void> {
 		const mode = this._configurationService.getValue<ChatNotificationMode>(ChatConfiguration.NotifyWindowOnResponseReceived);
+		consoleObservableLogger.debug(`_showOSNotification(widget=${widget},container=${container},responseContent=${responseContent}): mode → ${mode}`);
 		if (mode === ChatNotificationMode.Off) {
+			consoleObservableLogger.debug(`>>> Entering _showOSNotification(widget=${widget},container=${container},responseContent=${responseContent})`);
+			consoleObservableLogger.debug(`<<< Exiting _showOSNotification(widget=${widget},container=${container},responseContent=${responseContent})`);
 			return;
 		}
 
 		const targetWindow = dom.getWindow(container);
+		consoleObservableLogger.debug(`_showOSNotification(widget=${widget},container=${container},responseContent=${responseContent}): targetWindow → ${targetWindow}`);
 		if (!targetWindow) {
 			return;
 		}
 
 		const isFocused = targetWindow.document.hasFocus();
+		consoleObservableLogger.debug(`_showOSNotification(widget=${widget},container=${container},responseContent=${responseContent}): isFocused → ${isFocused}`);
 		if (mode !== ChatNotificationMode.Always && isFocused) {
 			return;
 		}
@@ -120,9 +142,12 @@ export class ChatAccessibilityService extends Disposable implements IChatAccessi
 		this.toasts.clearAndDisposeAll();
 
 		const title = widget?.viewModel?.model.title ? localize('chatTitle', "Chat: {0}", widget.viewModel.model.title) : localize('chat.untitledChat', "Untitled Chat");
+		consoleObservableLogger.debug(`_showOSNotification(widget=${widget},container=${container},responseContent=${responseContent}): title → ${title}`);
 
 		const cts = new CancellationTokenSource();
+		consoleObservableLogger.debug(`_showOSNotification(widget=${widget},container=${container},responseContent=${responseContent}): cts → ${cts}`);
 		const disposable = toDisposable(() => cts.dispose(true));
+		consoleObservableLogger.debug(`_showOSNotification(widget=${widget},container=${container},responseContent=${responseContent}): disposable → ${disposable}`);
 		this.toasts.add(disposable);
 
 		const { clicked } = await this._hostService.showToast({ title, body: localize('notificationDetail', "New chat response.") }, cts.token);

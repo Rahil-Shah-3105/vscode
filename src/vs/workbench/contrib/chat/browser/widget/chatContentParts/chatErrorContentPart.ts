@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import * as dom from '../../../../../../base/browser/dom.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { renderIcon } from '../../../../../../base/browser/ui/iconLabel/iconLabels.js';
 import { Codicon } from '../../../../../../base/common/codicons.js';
 import { IMarkdownString } from '../../../../../../base/common/htmlContent.js';
@@ -25,11 +26,14 @@ export class ChatErrorContentPart extends Disposable implements IChatContentPart
 		renderer: IMarkdownRenderer,
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(kind=${kind},content=${content},errorDetails=${errorDetails},renderer=${renderer})`);
 
 		this.domNode = this._register(new ChatErrorWidget(kind, content, renderer)).domNode;
 	}
 
 	hasSameContent(other: IChatRendererContent): boolean {
+		consoleObservableLogger.debug(`>>> Entering hasSameContent(other=${other})`);
+		consoleObservableLogger.debug(`<<< Exiting hasSameContent(other=${other})`);
 		return other.kind === this.errorDetails.kind;
 	}
 }
@@ -43,6 +47,7 @@ export class ChatErrorWidget extends Disposable {
 		renderer: IMarkdownRenderer,
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(kind=${kind},content=${content},renderer=${renderer})`);
 
 		this.domNode = $('.chat-notification-widget');
 		this.domNode.tabIndex = 0;
@@ -60,10 +65,13 @@ export class ChatErrorWidget extends Disposable {
 			case ChatErrorLevel.Info:
 				icon = Codicon.info;
 				iconClass = '.chat-info-codicon';
+				consoleObservableLogger.debug(`constructor(kind=${kind},content=${content},renderer=${renderer}): icon → ${icon}`);
+				consoleObservableLogger.debug(`constructor(kind=${kind},content=${content},renderer=${renderer}): iconClass → ${iconClass}`);
 				break;
 		}
 		this.domNode.appendChild($(iconClass, undefined, renderIcon(icon)));
 		const markdownContent = this._register(renderer.render(content));
 		this.domNode.appendChild(markdownContent.element);
+		consoleObservableLogger.debug(`constructor(kind=${kind},content=${content},renderer=${renderer}): markdownContent → ${markdownContent}`);
 	}
 }

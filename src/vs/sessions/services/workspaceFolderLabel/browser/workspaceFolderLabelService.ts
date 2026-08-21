@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -25,15 +26,19 @@ export class SessionsWorkspaceFolderLabelService implements IWorkspaceFolderLabe
 
 	getWorkspaceFolderLabel(workspaceFolder: IWorkspaceFolder, verbose?: boolean): string {
 		const workspace = this.sessionsService.activeSession.get()?.workspace.get();
+		consoleObservableLogger.debug(`getWorkspaceFolderLabel(workspaceFolder=${workspaceFolder},verbose=${verbose}): workspace → ${workspace}`);
 		const folder = workspace?.folders.find(folder => this.isWorkspaceFolder(folder, workspaceFolder))
 			?? this.sessionsManagementService.getSessions()
 				.flatMap(session => session.workspace.get()?.folders ?? [])
 				.find(folder => this.isWorkspaceFolder(folder, workspaceFolder));
 		if (folder) {
+			consoleObservableLogger.debug(`>>> Entering getWorkspaceFolderLabel(workspaceFolder=${workspaceFolder},verbose=${verbose})`);
 			const repositoryName = folder.name;
 			if (verbose && !this.uriIdentityService.extUri.isEqual(folder.root, folder.workingDirectory)) {
 				const branchName = folder.gitRepository?.branchName ?? this.labelService.getUriBasenameLabel(folder.workingDirectory);
+				consoleObservableLogger.debug(`getWorkspaceFolderLabel(workspaceFolder=${workspaceFolder},verbose=${verbose}): branchName → ${branchName}`);
 				return `${repositoryName} (${branchName})`;
+			consoleObservableLogger.debug(`<<< Exiting getWorkspaceFolderLabel(workspaceFolder=${workspaceFolder},verbose=${verbose})`);
 			}
 			return repositoryName;
 		}
@@ -42,6 +47,8 @@ export class SessionsWorkspaceFolderLabelService implements IWorkspaceFolderLabe
 	}
 
 	private isWorkspaceFolder(folder: ISessionFolder, workspaceFolder: IWorkspaceFolder): boolean {
+		consoleObservableLogger.debug(`>>> Entering isWorkspaceFolder(folder=${folder},workspaceFolder=${workspaceFolder})`);
+		consoleObservableLogger.debug(`<<< Exiting isWorkspaceFolder(folder=${folder},workspaceFolder=${workspaceFolder})`);
 		return this.uriIdentityService.extUri.isEqual(folder.workingDirectory, workspaceFolder.uri);
 	}
 }

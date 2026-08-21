@@ -6,6 +6,7 @@
 import { Disposable } from '../../../../../base/common/lifecycle.js';
 import { autorun, IObservable, ISettableObservable, observableValueOpts } from '../../../../../base/common/observable.js';
 import type { ToolDefinition } from '../../../common/state/protocol/state.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { ActiveClientToolSet, structuralToolsEqual } from '../../activeClientState.js';
 
 /**
@@ -36,24 +37,32 @@ export class SessionClientToolsModel {
 
 	/** Replace `clientId`'s contributed tools (full replacement). */
 	setTools(clientId: string, tools: readonly ToolDefinition[]): void {
+		consoleObservableLogger.debug(`>>> Entering setTools(clientId=${clientId},tools=${tools})`);
 		this._toolSet.set(clientId, tools);
 		this._merged.set(this._toolSet.merged(), undefined);
+		consoleObservableLogger.debug(`<<< Exiting setTools(clientId=${clientId},tools=${tools})`);
 	}
 
 	/** This client's contributed tools (empty when absent). */
 	getTools(clientId: string): readonly ToolDefinition[] {
+		consoleObservableLogger.debug(`>>> Entering getTools(clientId=${clientId})`);
+		consoleObservableLogger.debug(`<<< Exiting getTools(clientId=${clientId})`);
 		return this._toolSet.get(clientId);
 	}
 
 	/** Remove a client's tool contribution. */
 	removeClient(clientId: string): void {
 		if (this._toolSet.delete(clientId)) {
+			consoleObservableLogger.debug(`>>> Entering removeClient(clientId=${clientId})`);
 			this._merged.set(this._toolSet.merged(), undefined);
+			consoleObservableLogger.debug(`<<< Exiting removeClient(clientId=${clientId})`);
 		}
 	}
 
 	/** The `clientId` that owns the tool named `toolName`, or `undefined`. */
 	ownerOf(toolName: string, preferredClientId?: string): string | undefined {
+		consoleObservableLogger.debug(`>>> Entering ownerOf(toolName=${toolName},preferredClientId=${preferredClientId})`);
+		consoleObservableLogger.debug(`<<< Exiting ownerOf(toolName=${toolName},preferredClientId=${preferredClientId})`);
 		return this._toolSet.ownerOf(toolName, preferredClientId);
 	}
 }
@@ -84,17 +93,23 @@ export class SessionClientToolsDiff extends Disposable {
 
 	constructor() {
 		super();
+		consoleObservableLogger.debug('>>> Entering constructor()');
 		this._register(autorun(reader => {
 			const merged = this.model.merged.read(reader);
+			consoleObservableLogger.debug(`constructor(): merged → ${merged}`);
 			if (this._ignoreNextFire) {
 				this._ignoreNextFire = false;
 				this._lastAppliedTools = merged;
+				consoleObservableLogger.debug(`constructor(): this._ignoreNextFire → ${this._ignoreNextFire}`);
 				return;
 			}
 			if (!structuralToolsEqual(merged, this._lastAppliedTools)) {
+				consoleObservableLogger.debug(`constructor(): this._lastAppliedTools → ${this._lastAppliedTools}`);
 				this._dirty = true;
+				consoleObservableLogger.debug('<<< Exiting constructor()');
 			}
 		}));
+		consoleObservableLogger.debug(`constructor(): this._dirty → ${this._dirty}`);
 	}
 
 	get hasDifference(): boolean {
@@ -110,9 +125,12 @@ export class SessionClientToolsDiff extends Disposable {
 	 * stale state so the next sendMessage retries.
 	 */
 	consume(): readonly ToolDefinition[] {
+		consoleObservableLogger.debug('>>> Entering consume()');
 		const merged = this.model.merged.get();
+		consoleObservableLogger.debug(`consume(): merged → ${merged}`);
 		this._dirty = false;
 		this._lastAppliedTools = merged;
+		consoleObservableLogger.debug(`consume(): this._dirty → ${this._dirty}`);
 		return merged;
 	}
 
@@ -122,6 +140,8 @@ export class SessionClientToolsDiff extends Disposable {
 	 * the previous snapshot.
 	 */
 	markDirty(): void {
+		consoleObservableLogger.debug('>>> Entering markDirty()');
 		this._dirty = true;
+		consoleObservableLogger.debug('<<< Exiting markDirty()');
 	}
 }

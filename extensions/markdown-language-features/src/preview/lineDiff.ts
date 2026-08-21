@@ -5,6 +5,7 @@
 
 import * as vscode from 'vscode';
 import type { MarkdownPreviewChangeIndicator, MarkdownPreviewInnerChange, MarkdownPreviewLineChanges } from '../../types/previewMessaging';
+const logger = new VsCodeOutputLogger();
 
 interface LineChanges {
 	readonly added: readonly number[];
@@ -37,49 +38,69 @@ export class MarkdownPreviewLineDiffProvider {
 		originalDocument: vscode.TextDocument,
 		modifiedDocument: vscode.TextDocument,
 	) {
+		logger.debug(`>>> Entering constructor(originalDocument=${originalDocument},modifiedDocument=${modifiedDocument})`);
 		this.#originalDocument = originalDocument;
 		this.#modifiedDocument = modifiedDocument;
+		logger.debug(`<<< Exiting constructor(originalDocument=${originalDocument},modifiedDocument=${modifiedDocument})`);
 	}
 
 	public async getOriginalLineChanges(): Promise<MarkdownPreviewLineChanges | undefined> {
+		logger.debug('>>> Entering getOriginalLineChanges()');
 		const changes = await this.#getLineChanges();
+		logger.debug(`getOriginalLineChanges(): changes → ${changes}`);
 		const deleted = changes.deleted;
 		const innerChanges = changes.originalInnerChanges;
+		logger.debug('<<< Exiting getOriginalLineChanges()');
 		return deleted.length || innerChanges.length ? { deleted, innerChanges } : undefined;
 	}
 
 	public async getModifiedLineChanges(options?: { includeChangeIndicators?: boolean }): Promise<MarkdownPreviewLineChanges | undefined> {
+		logger.debug(`>>> Entering getModifiedLineChanges(options=${options})`);
 		const changes = await this.#getLineChanges();
+		logger.debug(`getModifiedLineChanges(options=${options}): changes → ${changes}`);
 		const added = changes.added;
 		const innerChanges = changes.modifiedInnerChanges;
 		const changeIndicators = options?.includeChangeIndicators === false ? [] : changes.changeIndicators;
+		logger.debug(`<<< Exiting getModifiedLineChanges(options=${options})`);
 		return added.length || innerChanges.length || changeIndicators.length ? { added, innerChanges, changeIndicators } : undefined;
 	}
 
 	public async getChangedLineRanges(): Promise<readonly ChangedLineRange[]> {
+		logger.debug('>>> Entering getChangedLineRanges()');
+		logger.debug('<<< Exiting getChangedLineRanges()');
 		return (await this.#getLineChanges()).changedLineRanges;
 	}
 
 	public async translateOriginalLineToModified(line: number): Promise<number> {
+		logger.debug(`>>> Entering translateOriginalLineToModified(line=${line})`);
+		logger.debug(`<<< Exiting translateOriginalLineToModified(line=${line})`);
 		return translateLine(line, (await this.#getLineChanges()).originalToModified, this.#modifiedDocument.lineCount);
 	}
 
 	public async translateModifiedLineToOriginal(line: number): Promise<number> {
+		logger.debug(`>>> Entering translateModifiedLineToOriginal(line=${line})`);
+		logger.debug(`<<< Exiting translateModifiedLineToOriginal(line=${line})`);
 		return translateLine(line, (await this.#getLineChanges()).modifiedToOriginal, this.#originalDocument.lineCount);
 	}
 
 	public async getOriginalToModifiedMappings(): Promise<readonly number[]> {
+		logger.debug('>>> Entering getOriginalToModifiedMappings()');
+		logger.debug('<<< Exiting getOriginalToModifiedMappings()');
 		return (await this.#getLineChanges()).originalToModified;
 	}
 
 	public async getModifiedToOriginalMappings(): Promise<readonly number[]> {
+		logger.debug('>>> Entering getModifiedToOriginalMappings()');
+		logger.debug('<<< Exiting getModifiedToOriginalMappings()');
 		return (await this.#getLineChanges()).modifiedToOriginal;
 	}
 
 	#getLineChanges(): Promise<LineChanges> {
 		if (!this.#cachedLineChanges || this.#cachedOriginalVersion !== this.#originalDocument.version || this.#cachedModifiedVersion !== this.#modifiedDocument.version) {
+			logger.debug('>>> Entering getLineChanges()');
 			this.#cachedOriginalVersion = this.#originalDocument.version;
 			this.#cachedModifiedVersion = this.#modifiedDocument.version;
+			logger.debug('<<< Exiting getLineChanges()');
 			this.#cachedLineChanges = computeLineChanges(this.#originalDocument, this.#modifiedDocument);
 		}
 
@@ -88,6 +109,7 @@ export class MarkdownPreviewLineDiffProvider {
 }
 
 async function computeLineChanges(originalDocument: vscode.TextDocument, modifiedDocument: vscode.TextDocument): Promise<LineChanges> {
+	logger.debug(`>>> Entering computeLineChanges(originalDocument=${originalDocument},modifiedDocument=${modifiedDocument})`);
 	const diff = vscode.workspace.getTextDiff(originalDocument, modifiedDocument, {
 		ignoreTrimWhitespace: false,
 		maxComputationTimeMs: 5000,
@@ -106,6 +128,7 @@ async function computeLineChanges(originalDocument: vscode.TextDocument, modifie
 	let lastModifiedEnd = 0;
 
 	for await (const change of diff.changes) {
+		logger.debug('>>> Entering await()');
 		const origStart = change.originalRange.start.line;
 		const origEnd = change.originalRange.end.line;
 		const modStart = change.modifiedRange.start.line;
@@ -140,6 +163,7 @@ async function computeLineChanges(originalDocument: vscode.TextDocument, modifie
 
 		lastOriginalEnd = origEnd;
 		lastModifiedEnd = modEnd;
+		logger.debug(`await(): lastOriginalEnd → ${lastOriginalEnd}`);
 	}
 
 	// Map unchanged lines after the last change
@@ -148,10 +172,12 @@ async function computeLineChanges(originalDocument: vscode.TextDocument, modifie
 	const splitChangedLineRanges = splitChangedLineRangesByMarkdownBlocks(changedLineRanges, originalDocument, modifiedDocument);
 	const changeIndicators = createChangeIndicators(splitChangedLineRanges, originalDocument, modifiedDocument, originalInnerChanges, modifiedInnerChanges);
 
+	logger.debug(`<<< Exiting computeLineChanges(originalDocument=${originalDocument},modifiedDocument=${modifiedDocument})`);
 	return { added, deleted, changedLineRanges, originalInnerChanges, modifiedInnerChanges, changeIndicators, ...mappings };
 }
 
 function createChangeIndicators(ranges: readonly ChangedLineRange[], originalDocument: vscode.TextDocument, modifiedDocument: vscode.TextDocument, originalInnerChanges: readonly MarkdownPreviewInnerChange[], modifiedInnerChanges: readonly MarkdownPreviewInnerChange[]): MarkdownPreviewChangeIndicator[] {
+	logger.debug(`>>> Entering createChangeIndicators(ranges=${ranges},originalDocument=${originalDocument},modifiedDocument=${modifiedDocument},originalInnerChanges=${originalInnerChanges},modifiedInnerChanges=${modifiedInnerChanges})`);
 	return ranges.map(range => {
 		const modifiedLineCount = range.modifiedRange.end.line - range.modifiedRange.start.line;
 		return {
@@ -165,17 +191,20 @@ function createChangeIndicators(ranges: readonly ChangedLineRange[], originalDoc
 			type: modifiedLineCount === 0 ? 'deletion' : 'modification',
 		};
 	});
+	logger.debug(`<<< Exiting createChangeIndicators(ranges=${ranges},originalDocument=${originalDocument},modifiedDocument=${modifiedDocument},originalInnerChanges=${originalInnerChanges},modifiedInnerChanges=${modifiedInnerChanges})`);
 }
 
 function getRelativeInnerChanges(innerChanges: readonly MarkdownPreviewInnerChange[], range: vscode.Range): MarkdownPreviewInnerChange[] | undefined {
 	const relativeInnerChanges: MarkdownPreviewInnerChange[] = [];
 	for (const change of innerChanges) {
+		logger.debug(`>>> Entering getRelativeInnerChanges(innerChanges=${innerChanges},range=${range})`);
 		if (change.line >= range.start.line && change.line < range.end.line) {
 			relativeInnerChanges.push({
 				line: change.line - range.start.line,
 				startColumn: change.startColumn,
 				endColumn: change.endColumn,
 			});
+		logger.debug(`<<< Exiting getRelativeInnerChanges(innerChanges=${innerChanges},range=${range})`);
 		}
 	}
 	return relativeInnerChanges.length ? relativeInnerChanges : undefined;
@@ -184,8 +213,10 @@ function getRelativeInnerChanges(innerChanges: readonly MarkdownPreviewInnerChan
 function splitChangedLineRangesByMarkdownBlocks(ranges: readonly ChangedLineRange[], originalDocument: vscode.TextDocument, modifiedDocument: vscode.TextDocument): ChangedLineRange[] {
 	const splitRanges: ChangedLineRange[] = [];
 	for (const range of ranges) {
+		logger.debug(`>>> Entering splitChangedLineRangesByMarkdownBlocks(ranges=${ranges},originalDocument=${originalDocument},modifiedDocument=${modifiedDocument})`);
 		const originalBlocks = getNonBlankLineRanges(originalDocument, range.originalRange);
 		const modifiedBlocks = getNonBlankLineRanges(modifiedDocument, range.modifiedRange);
+		logger.debug(`splitChangedLineRangesByMarkdownBlocks(ranges=${ranges},originalDocument=${originalDocument},modifiedDocument=${modifiedDocument}): originalBlocks → ${originalBlocks}`);
 		if (originalBlocks.length > 1 && originalBlocks.length === modifiedBlocks.length) {
 			for (let i = 0; i < originalBlocks.length; ++i) {
 				splitRanges.push({
@@ -204,6 +235,7 @@ function getNonBlankLineRanges(document: vscode.TextDocument, range: vscode.Rang
 	const ranges: vscode.Range[] = [];
 	let blockStartLine: number | undefined;
 	for (let line = range.start.line; line < range.end.line; ++line) {
+		logger.debug(`>>> Entering getNonBlankLineRanges(document=${document},range=${range})`);
 		if (document.lineAt(line).text.trim().length === 0) {
 			if (blockStartLine !== undefined) {
 				ranges.push(new vscode.Range(blockStartLine, 0, line, 0));
@@ -216,12 +248,15 @@ function getNonBlankLineRanges(document: vscode.TextDocument, range: vscode.Rang
 	if (blockStartLine !== undefined) {
 		ranges.push(new vscode.Range(blockStartLine, 0, range.end.line, 0));
 	}
+	logger.debug(`getNonBlankLineRanges(document=${document},range=${range}): blockStartLine → ${blockStartLine}`);
 	return ranges;
 }
 
 function getLineRangeText(document: vscode.TextDocument, range: vscode.Range): string {
 	const lines: string[] = [];
 	for (let line = range.start.line; line < range.end.line; ++line) {
+		logger.debug(`>>> Entering getLineRangeText(document=${document},range=${range})`);
+		logger.debug(`<<< Exiting getLineRangeText(document=${document},range=${range})`);
 		lines.push(document.lineAt(line).text);
 	}
 	return lines.join('\n');
@@ -236,6 +271,8 @@ function getLineRangeText(document: vscode.TextDocument, range: vscode.Range): s
  */
 function collectInnerChangesForSide(range: vscode.Range, out: MarkdownPreviewInnerChange[]): void {
 	if (range.isEmpty) {
+		logger.debug(`>>> Entering collectInnerChangesForSide(range=${range},out=${out})`);
+		logger.debug(`<<< Exiting collectInnerChangesForSide(range=${range},out=${out})`);
 		return;
 	}
 	if (range.isSingleLine) {
@@ -255,6 +292,8 @@ function collectInnerChangesForSide(range: vscode.Range, out: MarkdownPreviewInn
 }
 
 function createEmptyLineMappings(originalLineCount: number, modifiedLineCount: number): LineMappings {
+	logger.debug(`>>> Entering createEmptyLineMappings(originalLineCount=${originalLineCount},modifiedLineCount=${modifiedLineCount})`);
+	logger.debug(`<<< Exiting createEmptyLineMappings(originalLineCount=${originalLineCount},modifiedLineCount=${modifiedLineCount})`);
 	return {
 		originalToModified: new Array<number>(originalLineCount),
 		modifiedToOriginal: new Array<number>(modifiedLineCount),
@@ -299,5 +338,7 @@ function translateLine(line: number, mappings: readonly number[], targetLineCoun
 }
 
 function clampLine(line: number, lineCount: number): number {
+	logger.debug(`>>> Entering clampLine(line=${line},lineCount=${lineCount})`);
+	logger.debug(`<<< Exiting clampLine(line=${line},lineCount=${lineCount})`);
 	return Math.max(0, Math.min(line, lineCount - 1));
 }

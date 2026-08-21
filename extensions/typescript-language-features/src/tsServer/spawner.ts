@@ -8,6 +8,7 @@ import { SyntaxServerConfiguration, TsServerLogLevel, TypeScriptServiceConfigura
 import { Logger } from '../logging/logger';
 import { TelemetryReporter } from '../logging/telemetry';
 import Tracer from '../logging/tracer';
+const logger = new Logger();
 import { OngoingRequestCancellerFactory } from '../tsServer/cancellation';
 import { ClientCapabilities, ClientCapability, ServerType } from '../typescriptService';
 import { isWeb, isWebAndHasSharedArrayBuffers } from '../utils/platform';
@@ -63,6 +64,7 @@ export class TypeScriptServerSpawner {
 	): ITypeScriptServer {
 		let primaryServer: ITypeScriptServer;
 		const serverType = this.getCompositeServerType(version, capabilities, configuration);
+		logger.debug(`spawn(version=${version},capabilities=${capabilities},configuration=${configuration},pluginManager=${pluginManager},cancellerFactory=${cancellerFactory},delegate=${delegate}): serverType → ${serverType}`);
 		const shouldUseSeparateDiagnosticsServer = this.shouldUseSeparateDiagnosticsServer(configuration);
 
 		switch (serverType) {
@@ -85,6 +87,7 @@ export class TypeScriptServerSpawner {
 				{
 					primaryServer = this.spawnTsServer(TsServerProcessKind.Syntax, version, configuration, pluginManager, cancellerFactory);
 					break;
+			logger.debug(`<<< Exiting spawn(version=${version},capabilities=${capabilities},configuration=${configuration},pluginManager=${pluginManager},cancellerFactory=${cancellerFactory},delegate=${delegate})`);
 				}
 		}
 
@@ -104,6 +107,8 @@ export class TypeScriptServerSpawner {
 		configuration: TypeScriptServiceConfiguration,
 	): CompositeServerType {
 		if (!capabilities.has(ClientCapability.Semantic)) {
+			logger.debug(`>>> Entering getCompositeServerType(version=${version},capabilities=${capabilities},configuration=${configuration})`);
+			logger.debug(`<<< Exiting getCompositeServerType(version=${version},capabilities=${capabilities},configuration=${configuration})`);
 			return CompositeServerType.SyntaxOnly;
 		}
 
@@ -124,6 +129,8 @@ export class TypeScriptServerSpawner {
 	private shouldUseSeparateDiagnosticsServer(
 		configuration: TypeScriptServiceConfiguration,
 	): boolean {
+		logger.debug(`>>> Entering shouldUseSeparateDiagnosticsServer(configuration=${configuration})`);
+		logger.debug(`<<< Exiting shouldUseSeparateDiagnosticsServer(configuration=${configuration})`);
 		return configuration.enableProjectDiagnostics;
 	}
 
@@ -134,6 +141,7 @@ export class TypeScriptServerSpawner {
 		pluginManager: PluginManager,
 		cancellerFactory: OngoingRequestCancellerFactory,
 	): ITypeScriptServer {
+		logger.debug(`>>> Entering spawnTsServer(kind=${kind},version=${version},configuration=${configuration},pluginManager=${pluginManager},cancellerFactory=${cancellerFactory})`);
 		const apiVersion = version.apiVersion || API.defaultVersion;
 
 		const canceller = cancellerFactory.create(kind, this._tracer);
@@ -161,6 +169,7 @@ export class TypeScriptServerSpawner {
 		const process = this._factory.fork(version, args, kind, configuration, this._versionManager, this._nodeVersionManager, tsServerLog);
 		this._logger.info(`<${kind}> Starting...`);
 
+			logger.debug(`<<< Exiting spawnTsServer(kind=${kind},version=${version},configuration=${configuration},pluginManager=${pluginManager},cancellerFactory=${cancellerFactory})`);
 		return new SingleTsServer(
 			kind,
 			this.kindToServerType(kind),
@@ -181,6 +190,7 @@ export class TypeScriptServerSpawner {
 			case TsServerProcessKind.Semantic:
 			case TsServerProcessKind.Diagnostics:
 			default:
+				logger.debug(`<<< Exiting kindToServerType(kind=${kind})`);
 				return ServerType.Semantic;
 		}
 	}
@@ -198,10 +208,12 @@ export class TypeScriptServerSpawner {
 		let tsServerTraceDirectory: vscode.Uri | undefined;
 
 		if (kind === TsServerProcessKind.Syntax) {
+			logger.debug(`>>> Entering getTsServerArgs(kind=${kind},configuration=${configuration},currentVersion=${currentVersion},apiVersion=${apiVersion},pluginManager=${pluginManager},cancellationPipeName=${cancellationPipeName})`);
 			if (apiVersion.gte(API.v401)) {
 				args.push('--serverMode', 'partialSemantic');
 			} else {
 				args.push('--syntaxOnly');
+			logger.debug(`<<< Exiting getTsServerArgs(kind=${kind},configuration=${configuration},currentVersion=${currentVersion},apiVersion=${apiVersion},pluginManager=${pluginManager},cancellationPipeName=${cancellationPipeName})`);
 			}
 		}
 
@@ -293,10 +305,14 @@ export class TypeScriptServerSpawner {
 	}
 
 	private static isLoggingEnabled(configuration: TypeScriptServiceConfiguration) {
+		logger.debug(`>>> Entering isLoggingEnabled(configuration=${configuration})`);
+		logger.debug(`<<< Exiting isLoggingEnabled(configuration=${configuration})`);
 		return configuration.tsServerLogLevel !== TsServerLogLevel.Off;
 	}
 
 	private static getTsLocale(configuration: TypeScriptServiceConfiguration): string {
+		logger.debug(`>>> Entering getTsLocale(configuration=${configuration})`);
+		logger.debug(`<<< Exiting getTsLocale(configuration=${configuration})`);
 		return configuration.locale
 			? configuration.locale
 			: vscode.env.language;

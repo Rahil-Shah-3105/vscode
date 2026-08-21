@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -57,6 +58,7 @@ interface IChatFindAnchor {
 }
 
 function buildSegments(items: readonly ChatTreeItem[]): IChatFindSegment[] {
+	consoleObservableLogger.debug('>>> Entering buildSegments()');
 	const segments: IChatFindSegment[] = [];
 	for (const item of items) {
 		if (isRequestVM(item)) {
@@ -103,10 +105,12 @@ function buildSegments(items: readonly ChatTreeItem[]): IChatFindSegment[] {
 			}
 		}
 	}
+	consoleObservableLogger.debug('<<< Exiting buildSegments()');
 	return segments;
 }
 
 function findMatchesInSegment(segment: IChatFindSegment, regex: RegExp, limit: number): IChatFindMatch[] {
+	consoleObservableLogger.debug('>>> Entering findMatchesInSegment()');
 	const matches: IChatFindMatch[] = [];
 	regex.lastIndex = 0;
 	let occurrenceIndex = 0;
@@ -132,6 +136,7 @@ function findMatchesInSegment(segment: IChatFindSegment, regex: RegExp, limit: n
 			break;
 		}
 	}
+	consoleObservableLogger.debug('<<< Exiting findMatchesInSegment()');
 	return matches;
 }
 
@@ -180,9 +185,11 @@ export class ChatFindModel extends Disposable {
 	}
 
 	setQuery(query: string, options: IChatFindOptions): void {
+		consoleObservableLogger.debug(`>>> Entering setQuery(query=${query},options=${options})`);
 		this._query = query;
 		this._options = options;
 		this.recompute();
+		consoleObservableLogger.debug(`setQuery(query=${query},options=${options}): this._query → ${this._query}`);
 	}
 
 	/** Rebuilds matches from the current transcript, preserving the active match's anchor when it still exists. */
@@ -190,11 +197,18 @@ export class ChatFindModel extends Disposable {
 		const previousAnchor = this._activeAnchor;
 
 		if (!this._query) {
+			consoleObservableLogger.debug('>>> Entering recompute()');
 			this._matches = [];
 			this._activeIndex = -1;
+			consoleObservableLogger.debug(`recompute(): this._matches → ${this._matches}`);
 			this._activeAnchor = undefined;
 			this._invalidRegex = false;
+			consoleObservableLogger.debug(`recompute(): this._activeIndex → ${this._activeIndex}`);
+			consoleObservableLogger.error('Exception in recompute()');
+			consoleObservableLogger.debug('<<< Exiting recompute()');
 			this._onDidChangeMatches.fire();
+		consoleObservableLogger.debug(`recompute(): this._activeAnchor → ${this._activeAnchor}`);
+		consoleObservableLogger.debug(`recompute(): this._invalidRegex → ${this._invalidRegex}`);
 			return;
 		}
 
@@ -216,6 +230,7 @@ export class ChatFindModel extends Disposable {
 		}
 
 		const segments = buildSegments(this.getItems());
+		consoleObservableLogger.debug(`recompute(): segments → ${segments}`);
 		const matches: IChatFindMatch[] = [];
 		for (const segment of segments) {
 			if (matches.length >= MAX_FIND_MATCHES) {
@@ -239,6 +254,8 @@ export class ChatFindModel extends Disposable {
 
 	next(): IChatFindMatch | undefined {
 		if (this._matches.length === 0) {
+			consoleObservableLogger.debug('>>> Entering next()');
+			consoleObservableLogger.debug('<<< Exiting next()');
 			return undefined;
 		}
 		this._activeIndex = this._activeIndex < 0 ? 0 : (this._activeIndex + 1) % this._matches.length;
@@ -249,6 +266,8 @@ export class ChatFindModel extends Disposable {
 
 	previous(): IChatFindMatch | undefined {
 		if (this._matches.length === 0) {
+			consoleObservableLogger.debug('>>> Entering previous()');
+			consoleObservableLogger.debug('<<< Exiting previous()');
 			return undefined;
 		}
 		this._activeIndex = this._activeIndex <= 0 ? this._matches.length - 1 : this._activeIndex - 1;
@@ -258,15 +277,20 @@ export class ChatFindModel extends Disposable {
 	}
 
 	clear(): void {
+		consoleObservableLogger.debug('>>> Entering clear()');
 		this._query = '';
 		this._matches = [];
 		this._activeIndex = -1;
 		this._activeAnchor = undefined;
+		consoleObservableLogger.debug(`clear(): this._query → ${this._query}`);
+		consoleObservableLogger.debug(`clear(): this._invalidRegex → ${this._invalidRegex}`);
 		this._invalidRegex = false;
 	}
 
 	private _updateAnchor(): void {
+		consoleObservableLogger.debug('>>> Entering _updateAnchor()');
 		const active = this.activeMatch;
 		this._activeAnchor = active ? { itemId: active.itemId, partIndex: active.partIndex, occurrenceIndex: active.occurrenceIndex } : undefined;
+		consoleObservableLogger.debug('<<< Exiting _updateAnchor()');
 	}
 }

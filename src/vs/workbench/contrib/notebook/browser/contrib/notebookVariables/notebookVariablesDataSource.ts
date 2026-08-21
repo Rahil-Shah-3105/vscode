@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -40,21 +41,29 @@ export class NotebookVariableDataSource implements IAsyncDataSource<INotebookSco
 	private cancellationTokenSource: CancellationTokenSource;
 
 	constructor(private readonly notebookKernelService: INotebookKernelService) {
+		consoleObservableLogger.debug(`>>> Entering constructor(INotebookKernelService=${INotebookKernelService})`);
 		this.cancellationTokenSource = new CancellationTokenSource();
+		consoleObservableLogger.debug(`<<< Exiting constructor(INotebookKernelService=${INotebookKernelService})`);
 	}
 
 	hasChildren(element: INotebookScope | INotebookVariableElement): boolean {
+		consoleObservableLogger.debug(`>>> Entering hasChildren(element=${element})`);
+		consoleObservableLogger.debug(`<<< Exiting hasChildren(element=${element})`);
 		return element.kind === 'root' || element.hasNamedChildren || element.indexedChildrenCount > 0;
 	}
 
 	public cancel(): void {
+		consoleObservableLogger.debug('>>> Entering cancel()');
 		this.cancellationTokenSource.cancel();
 		this.cancellationTokenSource.dispose();
 		this.cancellationTokenSource = new CancellationTokenSource();
+		consoleObservableLogger.debug('<<< Exiting cancel()');
 	}
 
 	async getChildren(element: INotebookScope | INotebookVariableElement | IEmptyScope): Promise<Array<INotebookVariableElement>> {
 		if (element.kind === 'empty') {
+			consoleObservableLogger.debug(`>>> Entering getChildren(element=${element})`);
+			consoleObservableLogger.debug(`<<< Exiting getChildren(element=${element})`);
 			return [];
 		} else if (element.kind === 'root') {
 			return this.getRootVariables(element.notebook);
@@ -66,16 +75,21 @@ export class NotebookVariableDataSource implements IAsyncDataSource<INotebookSco
 	private async getVariables(parent: INotebookVariableElement): Promise<INotebookVariableElement[]> {
 		const selectedKernel = this.notebookKernelService.getMatchingKernel(parent.notebook).selected;
 		if (selectedKernel && selectedKernel.hasVariableProvider) {
+		consoleObservableLogger.debug(`>>> Entering getVariables(parent=${parent})`);
 
 			let children: INotebookVariableElement[] = [];
 			if (parent.hasNamedChildren) {
 				const variables = selectedKernel.provideVariables(parent.notebook.uri, parent.extHostId, 'named', 0, this.cancellationTokenSource.token);
+				consoleObservableLogger.debug(`getVariables(parent=${parent}): variables → ${variables}`);
 				for await (const variable of variables) {
+					consoleObservableLogger.debug(`>>> Entering await(variables=${variables})`);
 					children.push(this.createVariableElement(variable, parent.notebook));
+					consoleObservableLogger.debug(`<<< Exiting await(variables=${variables})`);
 				}
 			}
 			if (parent.indexedChildrenCount > 0) {
 				const childNodes = await this.getIndexedChildren(parent, selectedKernel);
+				consoleObservableLogger.debug(`getVariables(parent=${parent}): childNodes → ${childNodes}`);
 				children = children.concat(childNodes);
 			}
 
@@ -85,17 +99,21 @@ export class NotebookVariableDataSource implements IAsyncDataSource<INotebookSco
 	}
 
 	private async getIndexedChildren(parent: INotebookVariableElement, kernel: INotebookKernel) {
+		consoleObservableLogger.debug(`>>> Entering getIndexedChildren(parent=${parent},kernel=${kernel})`);
 		const childNodes: INotebookVariableElement[] = [];
 
 		if (parent.indexedChildrenCount > variablePageSize) {
 
 			const nestedPageSize = Math.floor(Math.max(parent.indexedChildrenCount / variablePageSize, 100));
+			consoleObservableLogger.debug(`getIndexedChildren(parent=${parent},kernel=${kernel}): nestedPageSize → ${nestedPageSize}`);
 
 			const indexedChildCountLimit = 1_000_000;
 			let start = parent.indexStart ?? 0;
 			const last = start + Math.min(parent.indexedChildrenCount, indexedChildCountLimit);
+			consoleObservableLogger.debug(`getIndexedChildren(parent=${parent},kernel=${kernel}): last → ${last}`);
 			for (; start < last; start += nestedPageSize) {
 				let end = start + nestedPageSize;
+				consoleObservableLogger.debug(`getIndexedChildren(parent=${parent},kernel=${kernel}): end → ${end}`);
 				if (end > last) {
 					end = last;
 				}
@@ -137,16 +155,21 @@ export class NotebookVariableDataSource implements IAsyncDataSource<INotebookSco
 			}
 
 		}
+		consoleObservableLogger.debug(`<<< Exiting getIndexedChildren(parent=${parent},kernel=${kernel})`);
 		return childNodes;
 	}
 
 	private async getRootVariables(notebook: NotebookTextModel): Promise<INotebookVariableElement[]> {
 		const selectedKernel = this.notebookKernelService.getMatchingKernel(notebook).selected;
+		consoleObservableLogger.debug(`getRootVariables(notebook=${notebook}): selectedKernel → ${selectedKernel}`);
 		if (selectedKernel && selectedKernel.hasVariableProvider) {
+			consoleObservableLogger.debug(`>>> Entering getRootVariables(notebook=${notebook})`);
 			const variables = selectedKernel.provideVariables(notebook.uri, undefined, 'named', 0, this.cancellationTokenSource.token);
 			const varElements: INotebookVariableElement[] = [];
+			consoleObservableLogger.debug(`getRootVariables(notebook=${notebook}): variables → ${variables}`);
 			for await (const variable of variables) {
 				varElements.push(this.createVariableElement(variable, notebook));
+			consoleObservableLogger.debug(`<<< Exiting getRootVariables(notebook=${notebook})`);
 			}
 			return varElements;
 		}
@@ -155,6 +178,8 @@ export class NotebookVariableDataSource implements IAsyncDataSource<INotebookSco
 	}
 
 	private createVariableElement(variable: VariablesResult, notebook: NotebookTextModel): INotebookVariableElement {
+		consoleObservableLogger.debug(`>>> Entering createVariableElement(variable=${variable},notebook=${notebook})`);
+		consoleObservableLogger.debug(`<<< Exiting createVariableElement(variable=${variable},notebook=${notebook})`);
 		return {
 			...variable,
 			kind: 'variable',

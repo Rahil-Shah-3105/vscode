@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -156,7 +157,9 @@ export class ExtensionPromptFileService extends Disposable {
 	public registerContributedFile(type: PromptsType, uri: URI, extension: IExtensionDescription, name?: string, description?: string, when?: string, sessionTypes?: readonly string[]): IDisposable {
 		const bucket = this.contributedFiles[type];
 		if (bucket.has(uri)) {
+			consoleObservableLogger.debug(`>>> Entering registerContributedFile(type=${type},uri=${uri},extension=${extension},name=${name},description=${description},when=${when},sessionTypes=${sessionTypes})`);
 			// keep first registration per extension (handler filters duplicates per extension already)
+			consoleObservableLogger.debug(`<<< Exiting registerContributedFile(type=${type},uri=${uri},extension=${extension},name=${name},description=${description},when=${when},sessionTypes=${sessionTypes})`);
 			return Disposable.None;
 		}
 		const entryPromise = (async () => {
@@ -212,10 +215,13 @@ export class ExtensionPromptFileService extends Disposable {
 		this._promptFileProviders.push(providerEntry);
 
 		const disposables = new DisposableStore();
+		consoleObservableLogger.debug(`registerPromptFileProvider(extension=${extension},type=${type},provider=${provider}): disposables → ${disposables}`);
 
 		if (provider.onDidChangePromptFiles) {
+			consoleObservableLogger.debug(`>>> Entering registerPromptFileProvider(extension=${extension},type=${type},provider=${provider})`);
 			disposables.add(provider.onDidChangePromptFiles(() => {
 				this._onDidChange.fire({ type });
+			consoleObservableLogger.debug(`<<< Exiting registerPromptFileProvider(extension=${extension},type=${type},provider=${provider})`);
 			}));
 		}
 
@@ -302,6 +308,7 @@ export class ExtensionPromptFileService extends Disposable {
 			case PromptsType.skill:
 				return SKILL_PROVIDER_ACTIVATION_EVENT;
 			case PromptsType.hook:
+				consoleObservableLogger.debug(`<<< Exiting _getProviderActivationEvent(type=${type})`);
 				return undefined; // hooks don't have extension providers
 		}
 	}
@@ -309,27 +316,34 @@ export class ExtensionPromptFileService extends Disposable {
 	private _enqueueReadonlyUpdate(uri: URI): void {
 		this._pendingReadonlyUris.push(uri);
 		if (!this._pendingReadonlyFlush) {
+			consoleObservableLogger.debug(`>>> Entering _enqueueReadonlyUpdate(uri=${uri})`);
 			this._pendingReadonlyFlush = true;
 			queueMicrotask(() => {
+				consoleObservableLogger.debug(`_enqueueReadonlyUpdate(uri=${uri}): this._pendingReadonlyFlush → ${this._pendingReadonlyFlush}`);
 				const uris = this._pendingReadonlyUris;
 				this._pendingReadonlyUris = [];
 				this._pendingReadonlyFlush = false;
+				consoleObservableLogger.debug(`_enqueueReadonlyUpdate(uri=${uri}): this._pendingReadonlyUris → ${this._pendingReadonlyUris}`);
 				void this.filesConfigService.updateReadonly(uris, true);
 			});
+			consoleObservableLogger.debug(`<<< Exiting _enqueueReadonlyUpdate(uri=${uri})`);
 		}
 	}
 
 	private _updateContributedWhenKeys(): void {
 		this._contributedWhenKeys.clear();
 		for (const whenClause of this._contributedWhenClauses.values()) {
+			consoleObservableLogger.debug('>>> Entering _updateContributedWhenKeys()');
 			const expr = ContextKeyExpr.deserialize(whenClause);
 			for (const key of expr?.keys() ?? []) {
 				this._contributedWhenKeys.add(key);
+			consoleObservableLogger.debug('<<< Exiting _updateContributedWhenKeys()');
 			}
 		}
 		for (const whenClauses of this._providerWhenClauses.values()) {
 			for (const whenClause of whenClauses) {
 				const expr = ContextKeyExpr.deserialize(whenClause);
+				consoleObservableLogger.debug(`_updateContributedWhenKeys(): expr → ${expr}`);
 				for (const key of expr?.keys() ?? []) {
 					this._contributedWhenKeys.add(key);
 				}
@@ -377,7 +391,9 @@ export class ExtensionPromptFileService extends Disposable {
 	}
 
 	private _sanitizeAgentSkillText(text: string): string {
+		consoleObservableLogger.debug(`>>> Entering _sanitizeAgentSkillText(text=${text})`);
 		// Remove XML tags
+		consoleObservableLogger.debug(`<<< Exiting _sanitizeAgentSkillText(text=${text})`);
 		return text.replace(/<[^>]+>/g, '');
 	}
 
@@ -385,6 +401,8 @@ export class ExtensionPromptFileService extends Disposable {
 		const MAX_NAME_LENGTH = 64;
 		const sanitized = this._sanitizeAgentSkillText(name);
 		if (sanitized !== name) {
+			consoleObservableLogger.debug(`>>> Entering _truncateAgentSkillName(name=${name},uri=${uri})`);
+			consoleObservableLogger.debug(`<<< Exiting _truncateAgentSkillName(name=${name},uri=${uri})`);
 			this.logger.debug(`[findAgentSkills] Agent skill name contains XML tags, removed: ${uri}`);
 		}
 		if (sanitized.length > MAX_NAME_LENGTH) {
@@ -398,6 +416,8 @@ export class ExtensionPromptFileService extends Disposable {
 		const MAX_DESCRIPTION_LENGTH = 1024;
 		const sanitized = this._sanitizeAgentSkillText(description);
 		if (sanitized !== description) {
+			consoleObservableLogger.debug(`>>> Entering _truncateAgentSkillDescription(description=${description},uri=${uri})`);
+			consoleObservableLogger.debug(`<<< Exiting _truncateAgentSkillDescription(description=${description},uri=${uri})`);
 			this.logger.debug(`[findAgentSkills] Agent skill description contains XML tags, removed: ${uri}`);
 		}
 		if (sanitized.length > MAX_DESCRIPTION_LENGTH) {

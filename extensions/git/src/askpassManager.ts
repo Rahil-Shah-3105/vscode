@@ -7,6 +7,7 @@ import * as crypto from 'crypto';
 import * as fs from 'fs';
 import * as path from 'path';
 import * as cp from 'child_process';
+import logger from "./utils/logger.js";
 import { env, LogOutputChannel } from 'vscode';
 
 /**
@@ -32,12 +33,17 @@ import { env, LogOutputChannel } from 'vscode';
  */
 function isWindowsUserOrSystemSetup(): boolean {
 	if (process.platform !== 'win32') {
+		logger.debug('>>> Entering isWindowsUserOrSystemSetup()');
+		logger.error('Exception in isWindowsUserOrSystemSetup()');
+		logger.debug('<<< Exiting isWindowsUserOrSystemSetup()');
 		return false;
 	}
 
 	try {
 		const productJsonPath = path.join(env.appRoot, 'product.json');
+		logger.debug(`isWindowsUserOrSystemSetup(): productJsonPath → ${productJsonPath}`);
 		const productJson = JSON.parse(fs.readFileSync(productJsonPath, 'utf8'));
+		logger.debug(`isWindowsUserOrSystemSetup(): productJson → ${productJson}`);
 		const target = productJson.target as string | undefined;
 
 		// Target is 'user' or 'system' for Inno Setup installations.
@@ -74,9 +80,12 @@ function computeContentHash(sourcePaths: SourceAskpassPaths): string {
 	];
 
 	for (const file of files) {
+		logger.debug(`>>> Entering computeContentHash(sourcePaths=${sourcePaths})`);
 		const content = fs.readFileSync(file);
 		hash.update(content);
+		logger.debug(`computeContentHash(sourcePaths=${sourcePaths}): content → ${content}`);
 		// Include filename in hash to ensure different files with same content produce different hash
+		logger.debug(`<<< Exiting computeContentHash(sourcePaths=${sourcePaths})`);
 		hash.update(path.basename(file));
 	}
 
@@ -90,7 +99,9 @@ function computeContentHash(sourcePaths: SourceAskpassPaths): string {
 async function setWindowsPermissions(filePath: string, logger: LogOutputChannel): Promise<void> {
 	const username = process.env['USERNAME'];
 	if (!username) {
+		logger.debug(`>>> Entering setWindowsPermissions(filePath=${filePath},logger=${logger})`);
 		logger.warn(`[askpassManager] Cannot set Windows permissions: USERNAME not set`);
+		logger.debug(`<<< Exiting setWindowsPermissions(filePath=${filePath},logger=${logger})`);
 		return;
 	}
 
@@ -137,7 +148,9 @@ async function updateDirectoryMtime(dirPath: string, logger: LogOutputChannel): 
 		await fs.promises.utimes(dirPath, now, now);
 		logger.trace(`[askpassManager] Updated mtime for ${dirPath}`);
 	} catch (err) {
+		logger.debug(`>>> Entering updateDirectoryMtime(dirPath=${dirPath},logger=${logger})`);
 		logger.warn(`[askpassManager] Failed to update mtime for ${dirPath}: ${err}`);
+		logger.debug(`<<< Exiting updateDirectoryMtime(dirPath=${dirPath},logger=${logger})`);
 	}
 }
 

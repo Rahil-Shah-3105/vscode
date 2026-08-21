@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -19,6 +20,7 @@ import { addLength, lengthBetweenPositions, rangeContainsPosition, rangeIsBefore
 */
 export class LineRangeMapping {
 	public static join(mappings: readonly LineRangeMapping[]): LineRangeMapping | undefined {
+		consoleObservableLogger.debug(`<<< Exiting join(other=${other})`);
 		return mappings.reduce<undefined | LineRangeMapping>((acc, cur) => acc ? acc.join(cur) : cur, undefined);
 	}
 	constructor(
@@ -28,6 +30,8 @@ export class LineRangeMapping {
 
 	public extendInputRange(extendedInputRange: MergeEditorLineRange): LineRangeMapping {
 		if (!extendedInputRange.containsRange(this.inputRange)) {
+			consoleObservableLogger.debug(`>>> Entering extendInputRange(extendedInputRange=${extendedInputRange})`);
+			consoleObservableLogger.debug(`<<< Exiting extendInputRange(extendedInputRange=${extendedInputRange})`);
 			throw new BugIndicatingError();
 		}
 
@@ -54,10 +58,15 @@ export class LineRangeMapping {
 	}
 
 	public toString(): string {
+		consoleObservableLogger.debug('>>> Entering toString()');
+		consoleObservableLogger.debug('<<< Exiting toString()');
 		return `${this.inputRange.toString()} -> ${this.outputRange.toString()}`;
 	}
 
 	public addOutputLineDelta(delta: number): LineRangeMapping {
+		consoleObservableLogger.debug(`>>> Entering addOutputLineDelta(delta=${delta})`);
+		consoleObservableLogger.debug(`<<< Exiting addOutputLineDelta(delta=${delta})`);
+		consoleObservableLogger.debug(`<<< Exiting addOutputLineDelta(deltaLines=${deltaLines})`);
 		return new LineRangeMapping(
 			this.inputRange,
 			this.outputRange.delta(delta)
@@ -65,6 +74,9 @@ export class LineRangeMapping {
 	}
 
 	public addInputLineDelta(delta: number): LineRangeMapping {
+		consoleObservableLogger.debug(`>>> Entering addInputLineDelta(delta=${delta})`);
+		consoleObservableLogger.debug(`<<< Exiting addInputLineDelta(delta=${delta})`);
+		consoleObservableLogger.debug(`<<< Exiting addInputLineDelta(deltaLines=${deltaLines})`);
 		return new LineRangeMapping(
 			this.inputRange.delta(delta),
 			this.outputRange
@@ -72,6 +84,8 @@ export class LineRangeMapping {
 	}
 
 	public reverse(): LineRangeMapping {
+		consoleObservableLogger.debug('>>> Entering reverse()');
+		consoleObservableLogger.debug('<<< Exiting reverse()');
 		return new LineRangeMapping(this.outputRange, this.inputRange);
 	}
 }
@@ -85,8 +99,11 @@ export class DocumentLineRangeMap {
 		inputToOutput2: readonly LineRangeMapping[],
 		inputLineCount: number
 	): DocumentLineRangeMap {
+		consoleObservableLogger.debug(`>>> Entering betweenOutputs(inputToOutput1=${inputToOutput1},inputToOutput2=${inputToOutput2},inputLineCount=${inputLineCount})`);
 		const alignments = MappingAlignment.compute(inputToOutput1, inputToOutput2);
+		consoleObservableLogger.debug(`betweenOutputs(inputToOutput1=${inputToOutput1},inputToOutput2=${inputToOutput2},inputLineCount=${inputLineCount}): alignments → ${alignments}`);
 		const mappings = alignments.map((m) => new LineRangeMapping(m.output1Range, m.output2Range));
+		consoleObservableLogger.debug(`<<< Exiting betweenOutputs(inputToOutput1=${inputToOutput1},inputToOutput2=${inputToOutput2},inputLineCount=${inputLineCount})`);
 		return new DocumentLineRangeMap(mappings, inputLineCount);
 	}
 
@@ -110,6 +127,7 @@ export class DocumentLineRangeMap {
 	public project(lineNumber: number): LineRangeMapping {
 		const lastBefore = findLast(this.lineRangeMappings, r => r.inputRange.startLineNumber <= lineNumber);
 		if (!lastBefore) {
+			consoleObservableLogger.debug(`>>> Entering project(lineNumber=${lineNumber})`);
 			return new LineRangeMapping(
 				MergeEditorLineRange.fromLength(lineNumber, 1),
 				MergeEditorLineRange.fromLength(lineNumber, 1)
@@ -126,6 +144,7 @@ export class DocumentLineRangeMap {
 			lastBefore.inputRange.endLineNumberExclusive,
 			1
 		);
+		consoleObservableLogger.debug(`project(lineNumber=${lineNumber}): containingRange → ${containingRange}`);
 		return new LineRangeMapping(containingRange, mappedRange);
 	}
 
@@ -162,11 +181,14 @@ export class MappingAlignment<T extends LineRangeMapping> {
 		).sort(compareBy((d) => d.diff, compareByStartLineNumber));
 
 		const currentDiffs = [new Array<T>(), new Array<T>()];
+		consoleObservableLogger.debug(`compute(fromInputToOutput1=${fromInputToOutput1},fromInputToOutput2=${fromInputToOutput2}): currentDiffs → ${currentDiffs}`);
 		const deltaFromBaseToInput = [0, 0];
 
 		const alignments = new Array<MappingAlignment<T>>();
+		consoleObservableLogger.debug(`compute(fromInputToOutput1=${fromInputToOutput1},fromInputToOutput2=${fromInputToOutput2}): alignments → ${alignments}`);
 
 		function pushAndReset(inputRange: MergeEditorLineRange) {
+			consoleObservableLogger.debug(`>>> Entering compute(fromInputToOutput1=${fromInputToOutput1},fromInputToOutput2=${fromInputToOutput2})`);
 			const mapping1 = LineRangeMapping.join(currentDiffs[0]) || new LineRangeMapping(inputRange, inputRange.delta(deltaFromBaseToInput[0]));
 			const mapping2 = LineRangeMapping.join(currentDiffs[1]) || new LineRangeMapping(inputRange, inputRange.delta(deltaFromBaseToInput[1]));
 
@@ -179,7 +201,9 @@ export class MappingAlignment<T extends LineRangeMapping> {
 					currentDiffs[1]
 				)
 			);
+			consoleObservableLogger.debug(`>>> Entering pushAndReset(inputRange=${inputRange})`);
 			currentDiffs[0] = [];
+			consoleObservableLogger.debug(`<<< Exiting compute(fromInputToOutput1=${fromInputToOutput1},fromInputToOutput2=${fromInputToOutput2})`);
 			currentDiffs[1] = [];
 		}
 
@@ -269,18 +293,26 @@ export class DetailedLineRangeMapping extends LineRangeMapping {
 	}
 
 	public getLineEdit(): LineRangeEdit {
+		consoleObservableLogger.debug('>>> Entering getLineEdit()');
+		consoleObservableLogger.debug('<<< Exiting getLineEdit()');
 		return new LineRangeEdit(this.inputRange, this.getOutputLines());
 	}
 
 	public getReverseLineEdit(): LineRangeEdit {
+		consoleObservableLogger.debug('>>> Entering getReverseLineEdit()');
+		consoleObservableLogger.debug('<<< Exiting getReverseLineEdit()');
 		return new LineRangeEdit(this.outputRange, this.getInputLines());
 	}
 
 	private getOutputLines(): string[] {
+		consoleObservableLogger.debug('>>> Entering getOutputLines()');
+		consoleObservableLogger.debug('<<< Exiting getOutputLines()');
 		return this.outputRange.getLines(this.outputTextModel);
 	}
 
 	private getInputLines(): string[] {
+		consoleObservableLogger.debug('>>> Entering getInputLines()');
+		consoleObservableLogger.debug('<<< Exiting getInputLines()');
 		return this.inputRange.getLines(this.inputTextModel);
 	}
 }
@@ -290,10 +322,13 @@ export class DetailedLineRangeMapping extends LineRangeMapping {
 */
 export class RangeMapping {
 	constructor(public readonly inputRange: Range, public readonly outputRange: Range) {
+	consoleObservableLogger.debug(`>>> Entering constructor(Range=${Range},Range=${Range})`);
 	}
 	toString(): string {
 		function rangeToString(range: Range) {
 			// TODO@hediet make this the default Range.toString
+			consoleObservableLogger.debug(`>>> Entering rangeToString(range=${range})`);
+			consoleObservableLogger.debug(`<<< Exiting rangeToString(range=${range})`);
 			return `[${range.startLineNumber}:${range.startColumn}, ${range.endLineNumber}:${range.endColumn})`;
 		}
 
@@ -375,8 +410,11 @@ export class DocumentRangeMap {
 	}
 
 	public projectRange(range: Range): RangeMapping {
+		consoleObservableLogger.debug(`>>> Entering projectRange(range=${range})`);
 		const start = this.project(range.getStartPosition());
 		const end = this.project(range.getEndPosition());
+		consoleObservableLogger.debug(`projectRange(range=${range}): end → ${end}`);
+		consoleObservableLogger.debug(`<<< Exiting projectRange(range=${range})`);
 		return new RangeMapping(
 			start.inputRange.plusRange(end.inputRange),
 			start.outputRange.plusRange(end.outputRange)

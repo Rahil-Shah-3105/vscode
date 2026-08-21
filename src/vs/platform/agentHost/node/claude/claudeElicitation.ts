@@ -5,6 +5,7 @@
 
 import type { ElicitationRequest, ElicitationResult } from '@anthropic-ai/claude-agent-sdk';
 import type { PrimitiveSchemaDefinition } from '@modelcontextprotocol/sdk/types.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { isObject, isString } from '../../../../base/common/types.js';
 import { vArray, vNumber, vObj, vOptionalProp, vString, vUnknown, type ValidatorType } from '../../../../base/common/validation.js';
 import { ChatInputAnswerState, ChatInputAnswerValueKind, ChatInputQuestionKind, ChatInputRequestPurpose, ChatInputResponseKind, type ChatInputAnswer, type ChatInputOption, type ChatInputQuestion, type ChatInputRequest } from '../../common/state/sessionState.js';
@@ -84,6 +85,8 @@ type IElicitationField = ValidatorType<typeof vElicitationField>;
  * human notices the new shape. It is type-only: never called, erased at runtime.
  */
 function _assertElicitationFieldCoversSchema(field: PrimitiveSchemaDefinition): IElicitationField {
+	consoleObservableLogger.debug(`>>> Entering _assertElicitationFieldCoversSchema(field=${field})`);
+	consoleObservableLogger.debug(`<<< Exiting _assertElicitationFieldCoversSchema(field=${field})`);
 	return field;
 }
 
@@ -106,14 +109,19 @@ interface IParsedElicitationSchema {
  */
 function parseElicitationSchema(schema: unknown): IParsedElicitationSchema | undefined {
 	if (!isObject(schema)) {
+		consoleObservableLogger.debug(`>>> Entering parseElicitationSchema(schema=${schema})`);
+		consoleObservableLogger.debug(`<<< Exiting parseElicitationSchema(schema=${schema})`);
 		return undefined;
 	}
 	const properties = (schema as { properties?: unknown }).properties;
+	consoleObservableLogger.debug(`parseElicitationSchema(schema=${schema}): properties → ${properties}`);
 	if (!isObject(properties)) {
 		return undefined;
 	}
 	const rawRequired = (schema as { required?: unknown }).required;
+	consoleObservableLogger.debug(`parseElicitationSchema(schema=${schema}): rawRequired → ${rawRequired}`);
 	const required = new Set<string>(Array.isArray(rawRequired) ? rawRequired.filter(isString) : []);
+	consoleObservableLogger.debug(`parseElicitationSchema(schema=${schema}): required → ${required}`);
 	const fields: Array<readonly [string, IElicitationField]> = [];
 	for (const [name, field] of Object.entries(properties)) {
 		const { content, error } = vElicitationField.validate(field);
@@ -135,17 +143,21 @@ function parseElicitationSchema(schema: unknown): IParsedElicitationSchema | und
  */
 export function buildElicitationRequest(requestId: string, request: ElicitationRequest): ChatInputRequest {
 	if (request.mode === 'url') {
+		consoleObservableLogger.debug(`>>> Entering buildElicitationRequest(requestId=${requestId},request=${request})`);
 		const result: ChatInputRequest = { id: requestId, purpose: ChatInputRequestPurpose.Elicitation, message: request.message };
 		if (request.url) {
 			result.url = request.url;
+			consoleObservableLogger.debug(`buildElicitationRequest(requestId=${requestId},request=${request}): result.url → ${result.url}`);
 		}
 		return result;
 	}
 	const schema = parseElicitationSchema(request.requestedSchema);
+	consoleObservableLogger.debug(`buildElicitationRequest(requestId=${requestId},request=${request}): schema → ${schema}`);
 	if (!schema || schema.fields.length === 0) {
 		return { id: requestId, purpose: ChatInputRequestPurpose.Elicitation, message: request.message };
 	}
 	const questions = schema.fields.map(([name, field]) => elicitationFieldToQuestion(name, field, schema.required.has(name)));
+	consoleObservableLogger.debug(`buildElicitationRequest(requestId=${requestId},request=${request}): questions → ${questions}`);
 	return { id: requestId, purpose: ChatInputRequestPurpose.Elicitation, message: request.message, questions };
 }
 
@@ -187,6 +199,8 @@ export function elicitationResultFromAnswers(
 
 /** Cancel result used when there is no session to route the elicitation to. */
 export function cancelledElicitationResult(): ElicitationResult {
+	consoleObservableLogger.debug('>>> Entering cancelledElicitationResult()');
+	consoleObservableLogger.debug('<<< Exiting cancelledElicitationResult()');
 	return { action: 'cancel' };
 }
 
@@ -245,6 +259,7 @@ function elicitationFieldToQuestion(id: string, field: IElicitationField, requir
 					options: field.enum.map((v, i): ChatInputOption => ({ id: v, label: names?.[i] || v })),
 				};
 			}
+			consoleObservableLogger.debug(`<<< Exiting elicitationFieldToQuestion(id=${id},field=${field},required=${required})`);
 			return {
 				...base,
 				kind: ChatInputQuestionKind.Text,
@@ -267,6 +282,8 @@ function elicitationFieldToQuestion(id: string, field: IElicitationField, requir
  */
 function elicitationAnswerToValue(field: IElicitationField, answer: ChatInputAnswer | undefined): ElicitationFieldValue | undefined {
 	if (!answer || answer.state === ChatInputAnswerState.Skipped) {
+		consoleObservableLogger.debug(`>>> Entering elicitationAnswerToValue(field=${field},answer=${answer})`);
+		consoleObservableLogger.debug(`<<< Exiting elicitationAnswerToValue(field=${field},answer=${answer})`);
 		return undefined;
 	}
 	const { value } = answer;

@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -50,6 +51,7 @@ export namespace Utils {
 	}
 
 	export function rewriteAbsolutePaths(profile: IV8Profile, replace: string = 'noAbsolutePaths') {
+		consoleObservableLogger.debug(`>>> Entering rewriteAbsolutePaths(profile=${profile},replace=${replace})`);
 		for (const node of profile.nodes) {
 			if (node.callFrame && node.callFrame.url) {
 				if (isAbsolute(node.callFrame.url) || /^\w[\w\d+.-]*:\/\/\/?/.test(node.callFrame.url)) {
@@ -57,6 +59,7 @@ export namespace Utils {
 				}
 			}
 		}
+		consoleObservableLogger.debug(`<<< Exiting rewriteAbsolutePaths(profile=${profile},replace=${replace})`);
 		return profile;
 	}
 }

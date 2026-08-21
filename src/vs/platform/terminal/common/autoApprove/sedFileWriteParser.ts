@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -20,15 +21,18 @@ export class SedFileWriteParser {
 	canHandle(commandText: string): boolean {
 		// Check if this is a sed command
 		if (!commandText.match(/^sed\s+/)) {
+			consoleObservableLogger.debug(`>>> Entering canHandle(commandText=${commandText})`);
 			return false;
 		}
 
 		// Check for -i, -I, or --in-place flag
 		const inPlaceRegex = /(?:^|\s)(-[a-zA-Z]*[iI][a-zA-Z]*\S*|--in-place(?:=\S*)?|(-i|-I)\s*'[^']*'|(-i|-I)\s*"[^"]*")(?:\s|$)/;
+		consoleObservableLogger.debug(`canHandle(commandText=${commandText}): inPlaceRegex → ${inPlaceRegex}`);
 		return inPlaceRegex.test(commandText);
 	}
 
 	extractFileWrites(commandText: string): string[] {
+		consoleObservableLogger.debug(`>>> Entering extractFileWrites(commandText=${commandText})`);
 		const tokens = this._tokenizeCommand(commandText);
 		return this._extractFileTargets(tokens);
 	}
@@ -39,11 +43,16 @@ export class SedFileWriteParser {
 	private _tokenizeCommand(commandText: string): string[] {
 		const tokens: string[] = [];
 		let current = '';
+		consoleObservableLogger.debug(`_tokenizeCommand(commandText=${commandText}): current → ${current}`);
 		let inSingleQuote = false;
+		consoleObservableLogger.debug(`_tokenizeCommand(commandText=${commandText}): inSingleQuote → ${inSingleQuote}`);
 		let inDoubleQuote = false;
+		consoleObservableLogger.debug(`_tokenizeCommand(commandText=${commandText}): inDoubleQuote → ${inDoubleQuote}`);
 		let escaped = false;
+		consoleObservableLogger.debug(`_tokenizeCommand(commandText=${commandText}): escaped → ${escaped}`);
 
 		for (let i = 0; i < commandText.length; i++) {
+			consoleObservableLogger.debug(`>>> Entering _tokenizeCommand(commandText=${commandText})`);
 			const char = commandText[i];
 
 			if (escaped) {
@@ -78,6 +87,7 @@ export class SedFileWriteParser {
 				continue;
 			}
 
+			consoleObservableLogger.debug(`<<< Exiting _tokenizeCommand(commandText=${commandText})`);
 			current += char;
 		}
 

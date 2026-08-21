@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import type { RootState } from './state/protocol/state.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 
 export const CODEX_ACCOUNT_META_KEY = 'vscode.codexAccount';
 export const CODEX_ACCOUNT_SIGN_IN_REQUEST_KEY = 'vscode.codexAccount.signInRequest';
@@ -30,6 +31,8 @@ export function readCodexAccountInfo(state: RootState | undefined): ICodexAccoun
 	const metaValue = state?._meta?.[CODEX_ACCOUNT_META_KEY];
 	const value = state?.config?.values[CODEX_ACCOUNT_META_KEY] ?? metaValue;
 	if (!value || typeof value !== 'object') {
+		consoleObservableLogger.debug(`>>> Entering readCodexAccountInfo(state=${state})`);
+		consoleObservableLogger.debug(`<<< Exiting readCodexAccountInfo(state=${state})`);
 		return { status: 'unknown' };
 	}
 	const account = value as Partial<ICodexAccountInfo>;

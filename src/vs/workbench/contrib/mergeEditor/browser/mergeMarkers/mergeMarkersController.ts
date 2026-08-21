@@ -11,6 +11,7 @@ import { ITextModel } from '../../../../../editor/common/model.js';
 import { MergeEditorLineRange } from '../model/lineRange.js';
 import { MergeEditorViewModel } from '../view/viewModel.js';
 import * as nls from '../../../../../nls.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 
 export const conflictMarkers = {
 	start: '<<<<<<<',
@@ -26,6 +27,7 @@ export class MergeMarkersController extends Disposable {
 		public readonly mergeEditorViewModel: IObservable<MergeEditorViewModel | undefined>,
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(editor=${editor},mergeEditorViewModel=${mergeEditorViewModel})`);
 
 		this._register(editor.onDidChangeModelContent(e => {
 			this.updateDecorations();
@@ -36,11 +38,15 @@ export class MergeMarkersController extends Disposable {
 		}));
 
 		this.updateDecorations();
+		consoleObservableLogger.debug(`<<< Exiting constructor(editor=${editor},mergeEditorViewModel=${mergeEditorViewModel})`);
 	}
 
 	private updateDecorations() {
+		consoleObservableLogger.debug('>>> Entering updateDecorations()');
 		const model = this.editor.getModel();
 		const blocks = model ? getBlocks(model, { blockToRemoveStartLinePrefix: conflictMarkers.start, blockToRemoveEndLinePrefix: conflictMarkers.end }) : { blocks: [] };
+		consoleObservableLogger.debug(`updateDecorations(): model → ${model}`);
+		consoleObservableLogger.debug(`updateDecorations(): blocks → ${blocks}`);
 
 		this.editor.setHiddenAreas(blocks.blocks.map(b => b.lineRange.deltaEnd(-1).toExclusiveRange()), this);
 		this.editor.changeViewZones(c => {
@@ -52,7 +58,9 @@ export class MergeMarkersController extends Disposable {
 			for (const b of blocks.blocks) {
 
 				const startLine = model!.getLineContent(b.lineRange.startLineNumber).substring(0, 20);
+				consoleObservableLogger.debug(`updateDecorations(): startLine → ${startLine}`);
 				const endLine = model!.getLineContent(b.lineRange.endLineNumberExclusive - 1).substring(0, 20);
+				consoleObservableLogger.debug(`updateDecorations(): endLine → ${endLine}`);
 
 				const conflictingLinesCount = b.lineRange.length - 2;
 
@@ -75,8 +83,10 @@ export class MergeMarkersController extends Disposable {
 				}));
 
 				const updateWidth = () => {
+					consoleObservableLogger.debug('>>> Entering updateWidth()');
 					const layoutInfo = this.editor.getLayoutInfo();
 					domNode.style.width = `${layoutInfo.contentWidth - layoutInfo.verticalScrollbarWidth}px`;
+					consoleObservableLogger.debug(`updateWidth(): layoutInfo → ${layoutInfo}`);
 				};
 
 				this.disposableStore.add(
@@ -106,9 +116,12 @@ export class MergeMarkersController extends Disposable {
 					}
 
 					domNode.className = classNames.join(' ');
+					consoleObservableLogger.debug('<<< Exiting updateDecorations()');
 				}));
 			}
 		});
+		consoleObservableLogger.debug(`>>> Entering getBlocks(document=${document},configuration=${configuration})`);
+		consoleObservableLogger.debug(`<<< Exiting getBlocks(document=${document},configuration=${configuration})`);
 	}
 }
 
@@ -118,7 +131,9 @@ function getBlocks(document: ITextModel, configuration: ProjectionConfiguration)
 	const transformedContent: string[] = [];
 
 	let inBlock = false;
+	consoleObservableLogger.debug(`getBlocks(document=${document},configuration=${configuration}): inBlock → ${inBlock}`);
 	let startLineNumber = -1;
+	consoleObservableLogger.debug(`getBlocks(document=${document},configuration=${configuration}): startLineNumber → ${startLineNumber}`);
 	let curLine = 0;
 
 	for (const line of document.getLinesContent()) {

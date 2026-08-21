@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -40,9 +41,12 @@ export class RangeHighlightDecorations extends Disposable {
 
 	constructor(@IEditorService private readonly editorService: IEditorService) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(IEditorService=${IEditorService})`);
+		consoleObservableLogger.debug(`<<< Exiting constructor(IEditorService=${IEditorService})`);
 	}
 
 	removeHighlightRange() {
+		consoleObservableLogger.debug('>>> Entering removeHighlightRange()');
 		if (this.editor && this.rangeHighlightDecorationId) {
 			const decorationId = this.rangeHighlightDecorationId;
 			this.editor.changeDecorations((accessor) => {
@@ -52,18 +56,23 @@ export class RangeHighlightDecorations extends Disposable {
 		}
 
 		this.rangeHighlightDecorationId = null;
+		consoleObservableLogger.debug(`removeHighlightRange(): this.rangeHighlightDecorationId → ${this.rangeHighlightDecorationId}`);
 	}
 
 	highlightRange(range: IRangeHighlightDecoration, editor?: unknown) {
+		consoleObservableLogger.debug(`>>> Entering highlightRange(range=${range},editor=${editor})`);
 		editor = editor ?? this.getEditor(range);
 		if (isCodeEditor(editor)) {
 			this.doHighlightRange(editor, range);
 		} else if (isCompositeEditor(editor) && isCodeEditor(editor.activeCodeEditor)) {
 			this.doHighlightRange(editor.activeCodeEditor, range);
+			consoleObservableLogger.debug(`<<< Exiting highlightRange(range=${range},editor=${editor})`);
+			consoleObservableLogger.debug(`highlightRange(range=${range},editor=${editor}): editor → ${editor}`);
 		}
 	}
 
 	private doHighlightRange(editor: ICodeEditor, selectionRange: IRangeHighlightDecoration) {
+		consoleObservableLogger.debug(`>>> Entering doHighlightRange(editor=${editor},selectionRange=${selectionRange})`);
 		this.removeHighlightRange();
 
 		editor.changeDecorations((changeAccessor: IModelDecorationsChangeAccessor) => {
@@ -71,11 +80,14 @@ export class RangeHighlightDecorations extends Disposable {
 		});
 
 		this.setEditor(editor);
+		consoleObservableLogger.debug(`<<< Exiting doHighlightRange(editor=${editor},selectionRange=${selectionRange})`);
 	}
 
 	private getEditor(resourceRange: IRangeHighlightDecoration): ICodeEditor | undefined {
 		const resource = this.editorService.activeEditor?.resource;
 		if (resource && isEqual(resource, resourceRange.resource) && isCodeEditor(this.editorService.activeTextEditorControl)) {
+			consoleObservableLogger.debug(`>>> Entering getEditor(resourceRange=${resourceRange})`);
+		consoleObservableLogger.debug(`<<< Exiting getEditor(resourceRange=${resourceRange})`);
 			return this.editorService.activeTextEditorControl;
 		}
 
@@ -83,10 +95,12 @@ export class RangeHighlightDecorations extends Disposable {
 	}
 
 	private setEditor(editor: ICodeEditor) {
+		consoleObservableLogger.debug(`>>> Entering setEditor(editor=${editor})`);
 		if (this.editor !== editor) {
 			this.editorDisposables.clear();
 			this.editor = editor;
 			this.editorDisposables.add(this.editor.onDidChangeCursorPosition((e: ICursorPositionChangedEvent) => {
+				consoleObservableLogger.debug(`setEditor(editor=${editor}): this.editor → ${this.editor}`);
 				if (
 					e.reason === CursorChangeReason.NotSet
 					|| e.reason === CursorChangeReason.Explicit
@@ -100,6 +114,7 @@ export class RangeHighlightDecorations extends Disposable {
 			this.editorDisposables.add(this.editor.onDidDispose(() => {
 				this.removeHighlightRange();
 				this.editor = null;
+				consoleObservableLogger.debug(`<<< Exiting setEditor(editor=${editor})`);
 			}));
 		}
 	}
@@ -118,15 +133,19 @@ export class RangeHighlightDecorations extends Disposable {
 	});
 
 	private createRangeHighlightDecoration(isWholeLine: boolean = true): ModelDecorationOptions {
+		consoleObservableLogger.debug(`>>> Entering createRangeHighlightDecoration(isWholeLine=${isWholeLine})`);
+		consoleObservableLogger.debug(`<<< Exiting createRangeHighlightDecoration(isWholeLine=${isWholeLine})`);
 		return (isWholeLine ? RangeHighlightDecorations._WHOLE_LINE_RANGE_HIGHLIGHT : RangeHighlightDecorations._RANGE_HIGHLIGHT);
 	}
 
 	override dispose() {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		super.dispose();
 
 		if (this.editor?.getModel()) {
 			this.removeHighlightRange();
 			this.editor = null;
+			consoleObservableLogger.debug(`dispose(): this.editor → ${this.editor}`);
 		}
 	}
 }
@@ -140,21 +159,28 @@ export class FloatingEditorClickWidget extends FloatingClickWidget implements IO
 		@IKeybindingService keybindingService: IKeybindingService
 	) {
 		super(keybindingService.appendKeybinding(label, keyBindingAction));
+		consoleObservableLogger.debug(`>>> Entering constructor(editor=${editor},label=${label},keyBindingAction=${keyBindingAction},keybindingService=${keybindingService})`);
 	}
 
 	getId(): string {
+		consoleObservableLogger.debug('>>> Entering getId()');
+		consoleObservableLogger.debug('<<< Exiting getId()');
 		return 'editor.overlayWidget.floatingClickWidget';
 	}
 
 	getPosition(): IOverlayWidgetPosition {
+		consoleObservableLogger.debug('>>> Entering getPosition()');
+		consoleObservableLogger.debug('<<< Exiting getPosition()');
 		return {
 			preference: OverlayWidgetPositionPreference.BOTTOM_RIGHT_CORNER
 		};
 	}
 
 	override render() {
+		consoleObservableLogger.debug('>>> Entering render()');
 		super.render();
 		this.editor.addOverlayWidget(this);
+		consoleObservableLogger.debug('<<< Exiting render()');
 	}
 
 	override dispose(): void {
@@ -174,18 +200,26 @@ export class FloatingEditorClickMenu extends AbstractFloatingClickMenu implement
 		@IContextKeyService contextKeyService: IContextKeyService
 	) {
 		super(MenuId.EditorContent, menuService, contextKeyService);
+		consoleObservableLogger.debug(`>>> Entering constructor(editor=${editor},instantiationService=${instantiationService},menuService=${menuService},contextKeyService=${contextKeyService})`);
 		this.render();
+		consoleObservableLogger.debug(`<<< Exiting constructor(editor=${editor},instantiationService=${instantiationService},menuService=${menuService},contextKeyService=${contextKeyService})`);
 	}
 
 	protected override createWidget(action: IAction): FloatingClickWidget {
+		consoleObservableLogger.debug(`>>> Entering createWidget(action=${action})`);
+		consoleObservableLogger.debug(`<<< Exiting createWidget(action=${action})`);
 		return this.instantiationService.createInstance(FloatingEditorClickWidget, this.editor, action.label, action.id);
 	}
 
 	protected override isVisible() {
+		consoleObservableLogger.debug('>>> Entering isVisible()');
+		consoleObservableLogger.debug('<<< Exiting isVisible()');
 		return !(this.editor instanceof EmbeddedCodeEditorWidget) && this.editor?.hasModel() && !this.editor.getOption(EditorOption.inDiffEditor);
 	}
 
 	protected override getActionArg(): unknown {
+		consoleObservableLogger.debug('>>> Entering getActionArg()');
+		consoleObservableLogger.debug('<<< Exiting getActionArg()');
 		return this.editor.getModel()?.uri;
 	}
 }

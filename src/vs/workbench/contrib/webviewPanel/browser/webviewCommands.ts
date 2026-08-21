@@ -6,6 +6,7 @@
 import { KeyCode, KeyMod } from '../../../../base/common/keyCodes.js';
 import { EditorContextKeys } from '../../../../editor/common/editorContextKeys.js';
 import * as nls from '../../../../nls.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { Action2, MenuId } from '../../../../platform/actions/common/actions.js';
 import { ContextKeyExpr } from '../../../../platform/contextkey/common/contextkey.js';
 import { ServicesAccessor } from '../../../../platform/instantiation/common/instantiation.js';
@@ -32,10 +33,13 @@ export class ShowWebViewEditorFindWidgetAction extends Action2 {
 				weight: KeybindingWeight.EditorContrib
 			}
 		});
+		consoleObservableLogger.debug('<<< Exiting constructor()');
 	}
 
 	public run(accessor: ServicesAccessor): void {
+		consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor})`);
 		getActiveWebviewEditor(accessor)?.showFind();
+		consoleObservableLogger.debug(`<<< Exiting run(accessor=${accessor})`);
 	}
 }
 
@@ -119,6 +123,7 @@ export class ReloadWebviewAction extends Action2 {
 
 	public async run(accessor: ServicesAccessor): Promise<void> {
 		const webviewService = accessor.get(IWebviewService);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): webviewService → ${webviewService}`);
 		for (const webview of webviewService.webviews) {
 			webview.reload();
 		}
@@ -126,7 +131,10 @@ export class ReloadWebviewAction extends Action2 {
 }
 
 function getActiveWebviewEditor(accessor: ServicesAccessor): IWebview | undefined {
+	consoleObservableLogger.debug(`>>> Entering getActiveWebviewEditor(accessor=${accessor})`);
 	const editorService = accessor.get(IEditorService);
+	consoleObservableLogger.debug(`getActiveWebviewEditor(accessor=${accessor}): editorService → ${editorService}`);
 	const activeEditor = editorService.activeEditor;
+	consoleObservableLogger.debug(`getActiveWebviewEditor(accessor=${accessor}): activeEditor → ${activeEditor}`);
 	return activeEditor instanceof WebviewInput ? activeEditor.webview : undefined;
 }

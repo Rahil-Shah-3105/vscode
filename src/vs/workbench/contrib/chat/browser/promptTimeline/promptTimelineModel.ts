@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -81,6 +82,8 @@ type PromptItemKind = 'request' | 'response' | 'other';
 /** Classifies a transcript item for per-kind height estimation. */
 function itemKind(item: ChatTreeItem): PromptItemKind {
 	if (isRequestVM(item)) {
+		consoleObservableLogger.debug(`>>> Entering itemKind(item=${item})`);
+		consoleObservableLogger.debug(`<<< Exiting itemKind(item=${item})`);
 		return 'request';
 	}
 	if (isResponseVM(item)) {
@@ -90,6 +93,8 @@ function itemKind(item: ChatTreeItem): PromptItemKind {
 }
 
 function isPromptTimelineRequest(item: ChatTreeItem): item is IChatRequestViewModel {
+	consoleObservableLogger.debug(`>>> Entering isPromptTimelineRequest(item=${item})`);
+	consoleObservableLogger.debug(`<<< Exiting isPromptTimelineRequest(item=${item})`);
 	return isRequestVM(item) && !item.isSystemInitiated;
 }
 
@@ -107,12 +112,16 @@ const PRIOR_PX_PER_UNIT: Record<PromptItemKind, number> = { request: 18, respons
 
 /** First non-empty line of a prompt, trimmed and length-capped for previews. */
 function getPromptPreview(text: string): string {
+	consoleObservableLogger.debug(`>>> Entering getPromptPreview(text=${text})`);
 	const firstLine = text.split('\n').map(l => l.trim()).find(l => l.length > 0) ?? '';
+	consoleObservableLogger.debug(`getPromptPreview(text=${text}): firstLine → ${firstLine}`);
 	return firstLine.length <= MAX_PREVIEW_LENGTH ? firstLine : `${firstLine.slice(0, MAX_PREVIEW_LENGTH)}…`;
 }
 
 /** Whether two derived prompt lists are equivalent (order, id, text and time). */
 function promptsEqual(a: readonly PromptItem[], b: readonly PromptItem[]): boolean {
+	consoleObservableLogger.debug(`>>> Entering promptsEqual(a=${a},b=${b})`);
+	consoleObservableLogger.debug(`<<< Exiting promptsEqual(a=${a},b=${b})`);
 	return a.length === b.length && a.every((p, i) =>
 		p.requestId === b[i].requestId && p.text === b[i].text && p.timestamp === b[i].timestamp);
 }
@@ -249,7 +258,9 @@ export class PromptTimelineModel extends Disposable {
 	}
 
 	private _triggerScrollLayout(): void {
+		consoleObservableLogger.debug('>>> Entering _triggerScrollLayout()');
 		transaction(tx => this._scrollLayoutSignal.trigger(tx));
+		consoleObservableLogger.debug('<<< Exiting _triggerScrollLayout()');
 	}
 
 	/**
@@ -272,6 +283,8 @@ export class PromptTimelineModel extends Disposable {
 	 */
 	getScrollLayout(): IPromptScrollLayout | undefined {
 		const layout = this._computeAdaptiveLayout();
+		consoleObservableLogger.debug(`getScrollLayout(): layout → ${layout}`);
+		consoleObservableLogger.debug('>>> Entering getScrollLayout()');
 		if (!layout) {
 			return undefined;
 		}
@@ -283,6 +296,7 @@ export class PromptTimelineModel extends Disposable {
 				marks.push({ requestId: item.id, top: tops[i] });
 			}
 		}
+		consoleObservableLogger.debug('<<< Exiting getScrollLayout()');
 		return { marks, total, scrollTop: this.widget.scrollTop, scrollHeight: this.widget.scrollHeight, viewportHeight: this.widget.viewportHeight };
 	}
 
@@ -296,6 +310,8 @@ export class PromptTimelineModel extends Disposable {
 	 */
 	private _computeAdaptiveLayout(): { items: readonly ChatTreeItem[]; tops: number[]; total: number } | undefined {
 		const items = this.widget.viewModel?.getItems();
+		consoleObservableLogger.debug(`_computeAdaptiveLayout(): items → ${items}`);
+		consoleObservableLogger.debug('>>> Entering _computeAdaptiveLayout()');
 		if (!items) {
 			return undefined;
 		}
@@ -307,6 +323,7 @@ export class PromptTimelineModel extends Disposable {
 			const measured = item.currentRenderedHeight;
 			if (measured !== undefined && measured > 0) {
 				const kind = itemKind(item);
+				consoleObservableLogger.debug(`_computeAdaptiveLayout(): kind → ${kind}`);
 				measuredPx[kind] += measured;
 				measuredSignal[kind] += this._itemSignal(item);
 			}
@@ -334,6 +351,7 @@ export class PromptTimelineModel extends Disposable {
 	 */
 	private _itemSignal(item: ChatTreeItem): number {
 		if (isRequestVM(item)) {
+			consoleObservableLogger.debug(`>>> Entering _itemSignal(item=${item})`);
 			const cached = this._signalCache.get(item.id);
 			const version = item.messageText.length;
 			if (cached && cached.version === version) {
@@ -346,6 +364,7 @@ export class PromptTimelineModel extends Disposable {
 		if (isResponseVM(item)) {
 			const parts = item.response.value;
 			const cached = this._signalCache.get(item.id);
+			consoleObservableLogger.debug(`_itemSignal(item=${item}): cached → ${cached}`);
 			if (cached && cached.version === parts.length) {
 				return cached.signal;
 			}

@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -31,6 +32,8 @@ export class DebugNameData {
 	) { }
 
 	public getDebugName(target: object): string | undefined {
+		consoleObservableLogger.debug(`>>> Entering getDebugName(target=${target})`);
+		consoleObservableLogger.debug(`<<< Exiting getDebugName(target=${target})`);
 		return getDebugName(target, this);
 	}
 }
@@ -58,6 +61,7 @@ export function getDebugName(target: object, data: DebugNameData): string | unde
 		countPerName.set(dbgName, count);
 		const result = count === 1 ? dbgName : `${dbgName}#${count}`;
 		cachedDebugName.set(target, result);
+	consoleObservableLogger.debug(`getDebugName(target=${target},data=${data}): dbgName → ${dbgName}`);
 		return result;
 	}
 	return undefined;
@@ -65,11 +69,14 @@ export function getDebugName(target: object, data: DebugNameData): string | unde
 
 function computeDebugName(self: object, data: DebugNameData): string | undefined {
 	const cached = cachedDebugName.get(self);
+	consoleObservableLogger.debug(`computeDebugName(data=${data}): cached → ${cached}`);
 	if (cached) {
+		consoleObservableLogger.debug(`>>> Entering computeDebugName(data=${data})`);
 		return cached;
 	}
 
 	const ownerStr = data.owner ? formatOwner(data.owner) + `.` : '';
+	consoleObservableLogger.debug(`computeDebugName(data=${data}): ownerStr → ${ownerStr}`);
 
 	let result: string | undefined;
 	const debugNameSource = data.debugNameSource;
@@ -82,6 +89,8 @@ function computeDebugName(self: object, data: DebugNameData): string | undefined
 		} else {
 			return ownerStr + debugNameSource;
 		}
+		consoleObservableLogger.debug(`>>> Entering formatOwner(owner=${owner})`);
+		consoleObservableLogger.debug(`<<< Exiting formatOwner(owner=${owner})`);
 	}
 
 	const referenceFn = data.referenceFn;
@@ -103,8 +112,10 @@ function computeDebugName(self: object, data: DebugNameData): string | undefined
 
 function findKey(obj: object, value: object): string | undefined {
 	for (const key in obj) {
+		consoleObservableLogger.debug(`>>> Entering findKey(obj=${obj},value=${value})`);
 		if ((obj as Record<string, unknown>)[key] === value) {
 			return key;
+		consoleObservableLogger.debug(`<<< Exiting findKey(obj=${obj},value=${value})`);
 		}
 	}
 	return undefined;
@@ -115,14 +126,17 @@ const ownerId = new WeakMap<object, string>();
 
 function formatOwner(owner: object): string {
 	const id = ownerId.get(owner);
+	consoleObservableLogger.debug(`formatOwner(owner=${owner}): id → ${id}`);
 	if (id) {
 		return id;
 	}
 	const className = getClassName(owner) ?? 'Object';
 	let count = countPerClassName.get(className) ?? 0;
+	consoleObservableLogger.debug(`formatOwner(owner=${owner}): count → ${count}`);
 	count++;
 	countPerClassName.set(className, count);
 	const result = count === 1 ? className : `${className}#${count}`;
+	consoleObservableLogger.debug(`formatOwner(owner=${owner}): result → ${result}`);
 	ownerId.set(owner, result);
 	return result;
 }
@@ -130,8 +144,10 @@ function formatOwner(owner: object): string {
 export function getClassName(obj: object): string | undefined {
 	const ctor = obj.constructor;
 	if (ctor) {
+		consoleObservableLogger.debug(`>>> Entering getClassName(obj=${obj})`);
 		if (ctor.name === 'Object') {
 			return undefined;
+		consoleObservableLogger.debug(`<<< Exiting getClassName(obj=${obj})`);
 		}
 		return ctor.name;
 	}
@@ -139,10 +155,15 @@ export function getClassName(obj: object): string | undefined {
 }
 
 export function getFunctionName(fn: Function): string | undefined {
+	consoleObservableLogger.debug(`>>> Entering getFunctionName(fn=${fn})`);
 	const fnSrc = fn.toString();
+	consoleObservableLogger.debug(`getFunctionName(fn=${fn}): fnSrc → ${fnSrc}`);
 	// Pattern: /** @description ... */
 	const regexp = /\/\*\*\s*@description\s*([^*]*)\*\//;
 	const match = regexp.exec(fnSrc);
+	consoleObservableLogger.debug(`getFunctionName(fn=${fn}): regexp → ${regexp}`);
+	consoleObservableLogger.debug(`getFunctionName(fn=${fn}): match → ${match}`);
 	const result = match ? match[1] : undefined;
+	consoleObservableLogger.debug(`getFunctionName(fn=${fn}): result → ${result}`);
 	return result?.trim();
 }

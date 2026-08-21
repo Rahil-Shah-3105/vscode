@@ -21,6 +21,7 @@ import { EditorOption } from '../../../common/config/editorOptions.js';
 import { IEditorContribution } from '../../../common/editorCommon.js';
 import { IOptions, IStyles, ZoneWidget } from '../../zoneWidget/browser/zoneWidget.js';
 import * as nls from '../../../../nls.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { createActionViewItem } from '../../../../platform/actions/browser/menuEntryActionViewItem.js';
 import { IContextKeyService, RawContextKey } from '../../../../platform/contextkey/common/contextkey.js';
 import { InstantiationType, registerSingleton } from '../../../../platform/instantiation/common/extensions.js';
@@ -46,10 +47,13 @@ registerSingleton(IPeekViewService, class implements IPeekViewService {
 			existing.widget.dispose();
 		}
 		const remove = () => {
+			consoleObservableLogger.debug('>>> Entering remove()');
 			const data = this._widgets.get(editor);
 			if (data && data.widget === widget) {
+				consoleObservableLogger.debug(`remove(): data → ${data}`);
 				data.listener.dispose();
 				this._widgets.delete(editor);
+				consoleObservableLogger.debug('<<< Exiting remove()');
 			}
 		};
 		this._widgets.set(editor, { widget, listener: widget.onDidClose(remove) });

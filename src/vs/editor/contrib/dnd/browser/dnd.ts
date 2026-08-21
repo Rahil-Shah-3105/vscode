@@ -9,6 +9,7 @@ import { KeyCode } from '../../../../base/common/keyCodes.js';
 import { Disposable } from '../../../../base/common/lifecycle.js';
 import { isMacintosh } from '../../../../base/common/platform.js';
 import './dnd.css';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { ICodeEditor, IEditorMouseEvent, IMouseTarget, IPartialEditorMouseEvent, MouseTargetType } from '../../../browser/editorBrowser.js';
 import { EditorContributionInstantiation, registerEditorContribution } from '../../../browser/editorExtensions.js';
 import { CodeEditorWidget } from '../../../browser/widget/codeEditor/codeEditorWidget.js';
@@ -46,8 +47,10 @@ export class DragAndDropController extends Disposable implements IEditorContribu
 
 	constructor(editor: ICodeEditor) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(editor=${editor})`);
 		this._editor = editor;
 		this._dndDecorationIds = this._editor.createDecorationsCollection();
+		consoleObservableLogger.debug(`constructor(editor=${editor}): this._editor → ${this._editor}`);
 		this._register(this._editor.onMouseDown((e: IEditorMouseEvent) => this._onEditorMouseDown(e)));
 		this._register(this._editor.onMouseUp((e: IEditorMouseEvent) => this._onEditorMouseUp(e)));
 		this._register(this._editor.onMouseDrag((e: IEditorMouseEvent) => this._onEditorMouseDrag(e)));
@@ -59,13 +62,17 @@ export class DragAndDropController extends Disposable implements IEditorContribu
 		this._register(this._editor.onDidBlurEditorText(() => this.onEditorBlur()));
 		this._mouseDown = false;
 		this._modifierPressed = false;
+		consoleObservableLogger.debug(`constructor(editor=${editor}): this._mouseDown → ${this._mouseDown}`);
+		consoleObservableLogger.debug(`constructor(editor=${editor}): this._dragSelection → ${this._dragSelection}`);
 		this._dragSelection = null;
 	}
 
 	private onEditorBlur() {
+		consoleObservableLogger.debug('>>> Entering onEditorBlur()');
 		this._removeDecoration();
 		this._dragSelection = null;
 		this._mouseDown = false;
+		consoleObservableLogger.debug(`onEditorBlur(): this._dragSelection → ${this._dragSelection}`);
 		this._modifierPressed = false;
 	}
 
@@ -146,6 +153,7 @@ export class DragAndDropController extends Disposable implements IEditorContribu
 	}
 
 	private _onEditorMouseDropCanceled() {
+		consoleObservableLogger.debug('>>> Entering _onEditorMouseDropCanceled()');
 		this._editor.updateOptions({
 			mouseStyle: 'text'
 		});

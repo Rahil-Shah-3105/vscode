@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -194,29 +195,41 @@ export class UntitledTextEditorService extends Disposable implements IUntitledTe
 	}
 
 	get(resource: URI): UntitledTextEditorModel | undefined {
+		consoleObservableLogger.debug(`>>> Entering get(resource=${resource})`);
+		consoleObservableLogger.debug(`<<< Exiting get(resource=${resource})`);
 		return this.mapResourceToModel.get(resource);
 	}
 
 	getValue(resource: URI): string | undefined {
+		consoleObservableLogger.debug(`>>> Entering getValue(resource=${resource})`);
+		consoleObservableLogger.debug(`<<< Exiting getValue(resource=${resource})`);
 		return this.get(resource)?.textEditorModel?.getValue();
 	}
 
 	async resolve(options?: IInternalUntitledTextEditorOptions): Promise<UntitledTextEditorModel> {
+		consoleObservableLogger.debug(`>>> Entering resolve(options=${options})`);
 		const model = this.doCreateOrGet(options);
+		consoleObservableLogger.debug(`resolve(options=${options}): model → ${model}`);
 		await model.resolve();
 
+		consoleObservableLogger.debug(`<<< Exiting resolve(options=${options})`);
 		return model;
 	}
 
 	create(options?: IInternalUntitledTextEditorOptions): UntitledTextEditorModel {
+		consoleObservableLogger.debug(`>>> Entering create(options=${options})`);
+		consoleObservableLogger.debug(`<<< Exiting create(options=${options})`);
 		return this.doCreateOrGet(options);
 	}
 
 	private doCreateOrGet(options: IInternalUntitledTextEditorOptions = Object.create(null)): UntitledTextEditorModel {
 		const massagedOptions = this.massageOptions(options);
+		consoleObservableLogger.debug(`doCreateOrGet(options=${options}): massagedOptions → ${massagedOptions}`);
 
 		// Return existing instance if asked for it
 		if (massagedOptions.untitledResource && this.mapResourceToModel.has(massagedOptions.untitledResource)) {
+			consoleObservableLogger.debug(`>>> Entering doCreateOrGet(options=${options})`);
+		consoleObservableLogger.debug(`<<< Exiting doCreateOrGet(options=${options})`);
 			return this.mapResourceToModel.get(massagedOptions.untitledResource)!;
 		}
 
@@ -229,6 +242,7 @@ export class UntitledTextEditorService extends Disposable implements IUntitledTe
 
 		// Figure out associated and untitled resource
 		if (options.associatedResource) {
+			consoleObservableLogger.debug(`>>> Entering massageOptions(options=${options})`);
 			massagedOptions.untitledResource = URI.from({
 				scheme: Schemas.untitled,
 				authority: options.associatedResource.authority,
@@ -236,6 +250,7 @@ export class UntitledTextEditorService extends Disposable implements IUntitledTe
 				path: options.associatedResource.path,
 				query: options.associatedResource.query
 			});
+			consoleObservableLogger.debug(`<<< Exiting massageOptions(options=${options})`);
 			massagedOptions.associatedResource = options.associatedResource;
 		} else {
 			if (options.untitledResource?.scheme === Schemas.untitled) {
@@ -248,6 +263,7 @@ export class UntitledTextEditorService extends Disposable implements IUntitledTe
 			massagedOptions.languageId = options.languageId;
 		} else if (!massagedOptions.associatedResource) {
 			const configuration = this.configurationService.getValue<IFilesConfiguration>();
+			consoleObservableLogger.debug(`massageOptions(options=${options}): configuration → ${configuration}`);
 			if (configuration.files?.defaultLanguage) {
 				massagedOptions.languageId = configuration.files.defaultLanguage;
 			}
@@ -264,16 +280,20 @@ export class UntitledTextEditorService extends Disposable implements IUntitledTe
 
 		// Create a new untitled resource if none is provided
 		let untitledResource = options.untitledResource;
+		consoleObservableLogger.debug(`doCreate(options=${options}): untitledResource → ${untitledResource}`);
 		if (!untitledResource) {
+			consoleObservableLogger.debug(`>>> Entering doCreate(options=${options})`);
 			let counter = 1;
 			do {
 				untitledResource = URI.from({ scheme: Schemas.untitled, path: `Untitled-${counter}` });
 				counter++;
+			consoleObservableLogger.debug(`<<< Exiting doCreate(options=${options})`);
 			} while (this.mapResourceToModel.has(untitledResource));
 		}
 
 		// Create new model with provided options
 		const model = this.instantiationService.createInstance(UntitledTextEditorModel, untitledResource, !!options.associatedResource, options.initialValue, options.languageId, options.encoding);
+		consoleObservableLogger.debug(`doCreate(options=${options}): model → ${model}`);
 
 		this.registerModel(model);
 
@@ -284,6 +304,7 @@ export class UntitledTextEditorService extends Disposable implements IUntitledTe
 
 		// Install model listeners
 		const modelListeners = new DisposableStore();
+		consoleObservableLogger.debug(`registerModel(model=${model}): modelListeners → ${modelListeners}`);
 		modelListeners.add(model.onDidChangeDirty(() => this._onDidChangeDirty.fire(model)));
 		modelListeners.add(model.onDidChangeName(() => this._onDidChangeLabel.fire(model)));
 		modelListeners.add(model.onDidChangeEncoding(() => this._onDidChangeEncoding.fire(model)));
@@ -291,6 +312,7 @@ export class UntitledTextEditorService extends Disposable implements IUntitledTe
 
 		// Remove from cache on dispose
 		Event.once(model.onWillDispose)(() => {
+		consoleObservableLogger.debug(`>>> Entering registerModel(model=${model})`);
 
 			// Registry
 			this.mapResourceToModel.deleteAndLeak(model.resource); // model is being disposed in this callback already
@@ -309,15 +331,20 @@ export class UntitledTextEditorService extends Disposable implements IUntitledTe
 		// make sure to emit this as an event
 		if (model.isDirty()) {
 			this._onDidChangeDirty.fire(model);
+			consoleObservableLogger.debug(`<<< Exiting registerModel(model=${model})`);
 		}
 	}
 
 	isUntitledWithAssociatedResource(resource: URI): boolean {
+		consoleObservableLogger.debug(`>>> Entering isUntitledWithAssociatedResource(resource=${resource})`);
+		consoleObservableLogger.debug(`<<< Exiting isUntitledWithAssociatedResource(resource=${resource})`);
 		return resource.scheme === Schemas.untitled && resource.path.length > 1 && !UntitledTextEditorService.UNTITLED_WITHOUT_ASSOCIATED_RESOURCE_REGEX.test(resource.path);
 	}
 
 	canDispose(model: UntitledTextEditorModel): true | Promise<true> {
 		if (model.isDisposed()) {
+			consoleObservableLogger.debug(`>>> Entering canDispose(model=${model})`);
+		consoleObservableLogger.debug(`<<< Exiting canDispose(model=${model})`);
 			return true; // quick return if model already disposed
 		}
 
@@ -331,6 +358,8 @@ export class UntitledTextEditorService extends Disposable implements IUntitledTe
 		// data loss cases. dirty models can only be disposed when they are
 		// either saved or reverted
 		if (model.isDirty()) {
+			consoleObservableLogger.debug(`>>> Entering doCanDispose(model=${model})`);
+			consoleObservableLogger.debug(`<<< Exiting doCanDispose(model=${model})`);
 			await Event.toPromise(model.onDidChangeDirty);
 
 			return this.canDispose(model);
@@ -340,7 +369,9 @@ export class UntitledTextEditorService extends Disposable implements IUntitledTe
 	}
 
 	notifyDidSave(source: URI, target: URI): void {
+		consoleObservableLogger.debug(`>>> Entering notifyDidSave(source=${source},target=${target})`);
 		this._onDidSave.fire({ source, target });
+		consoleObservableLogger.debug(`<<< Exiting notifyDidSave(source=${source},target=${target})`);
 	}
 }
 

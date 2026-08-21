@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -51,6 +52,8 @@ class TroubleShootState {
 
 	static fromJSON(raw: string | undefined): TroubleShootState | undefined {
 		if (!raw) {
+			consoleObservableLogger.debug(`>>> Entering fromJSON(raw=${raw})`);
+			consoleObservableLogger.debug(`<<< Exiting fromJSON(raw=${raw})`);
 			return undefined;
 		}
 		try {
@@ -97,14 +100,19 @@ class TroubleshootIssueService extends Disposable implements ITroubleshootIssueS
 		@IOpenerService private readonly openerService: IOpenerService,
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(userDataProfileService=${userDataProfileService},userDataProfilesService=${userDataProfilesService},userDataProfileManagementService=${userDataProfileManagementService},userDataProfileImportExportService=${userDataProfileImportExportService},dialogService=${dialogService},extensionBisectService=${extensionBisectService},notificationService=${notificationService},extensionManagementService=${extensionManagementService},extensionEnablementService=${extensionEnablementService},issueService=${issueService},productService=${productService},hostService=${hostService},storageService=${storageService},openerService=${openerService})`);
 	}
 
 	isActive(): boolean {
+		consoleObservableLogger.debug('>>> Entering isActive()');
+		consoleObservableLogger.debug('<<< Exiting isActive()');
 		return this.state !== undefined;
 	}
 
 	async start(): Promise<void> {
 		if (this.isActive()) {
+			consoleObservableLogger.debug('>>> Entering start()');
+			consoleObservableLogger.debug('<<< Exiting start()');
 			throw new Error('invalid state');
 		}
 
@@ -115,11 +123,13 @@ class TroubleshootIssueService extends Disposable implements ITroubleshootIssueS
 			custom: true
 		});
 
+		consoleObservableLogger.debug(`start(): res → ${res}`);
 		if (!res.confirmed) {
 			return;
 		}
 
 		const originalProfile = this.userDataProfileService.currentProfile;
+		consoleObservableLogger.debug(`start(): originalProfile → ${originalProfile}`);
 		await this.userDataProfileImportExportService.createTroubleshootProfile();
 		this.state = new TroubleShootState(TroubleshootStage.EXTENSIONS, originalProfile.id);
 		await this.resume();
@@ -127,6 +137,8 @@ class TroubleshootIssueService extends Disposable implements ITroubleshootIssueS
 
 	async resume(): Promise<void> {
 		if (!this.isActive()) {
+			consoleObservableLogger.debug('>>> Entering resume()');
+			consoleObservableLogger.debug('<<< Exiting resume()');
 			return;
 		}
 
@@ -143,6 +155,7 @@ class TroubleshootIssueService extends Disposable implements ITroubleshootIssueS
 
 	async stop(): Promise<void> {
 		if (!this.isActive()) {
+			consoleObservableLogger.debug('>>> Entering stop()');
 			return;
 		}
 
@@ -151,24 +164,31 @@ class TroubleshootIssueService extends Disposable implements ITroubleshootIssueS
 			this.notificationHandle = undefined;
 		}
 
+		consoleObservableLogger.debug(`stop(): this.notificationHandle → ${this.notificationHandle}`);
 		if (this.extensionBisectService.isActive) {
 			await this.extensionBisectService.reset();
 		}
 
 		const profile = this.userDataProfilesService.profiles.find(p => p.id === this.state?.profile) ?? this.userDataProfilesService.defaultProfile;
+		consoleObservableLogger.debug(`stop(): profile → ${profile}`);
 		this.state = undefined;
 		await this.userDataProfileManagementService.switchProfile(profile);
+		consoleObservableLogger.debug(`stop(): this.state → ${this.state}`);
 	}
 
 	private async reproduceIssueWithExtensionsDisabled(): Promise<void> {
 		if (!(await this.extensionManagementService.getInstalled(ExtensionType.User)).length) {
+			consoleObservableLogger.debug('>>> Entering reproduceIssueWithExtensionsDisabled()');
 			this.state = new TroubleShootState(TroubleshootStage.WORKBENCH, this.state!.profile);
+			consoleObservableLogger.debug('<<< Exiting reproduceIssueWithExtensionsDisabled()');
 			return;
 		}
 
 		const result = await this.askToReproduceIssue(localize('profile.extensions.disabled', "Issue troubleshooting is active and has temporarily disabled all installed extensions. Check if you can still reproduce the problem and proceed by selecting from these options."));
+		consoleObservableLogger.debug(`reproduceIssueWithExtensionsDisabled(): result → ${result}`);
 		if (result === 'good') {
 			const profile = this.userDataProfilesService.profiles.find(p => p.id === this.state!.profile) ?? this.userDataProfilesService.defaultProfile;
+			consoleObservableLogger.debug(`reproduceIssueWithExtensionsDisabled(): profile → ${profile}`);
 			await this.reproduceIssueWithExtensionsBisect(profile);
 		}
 		if (result === 'bad') {
@@ -183,6 +203,8 @@ class TroubleshootIssueService extends Disposable implements ITroubleshootIssueS
 		await this.userDataProfileManagementService.createAndEnterTransientProfile();
 		this.updateState(this.state);
 		const result = await this.askToReproduceIssue(localize('empty.profile', "Issue troubleshooting is active and has temporarily reset your configurations to defaults. Check if you can still reproduce the problem and proceed by selecting from these options."));
+		consoleObservableLogger.debug(`reproduceIssueWithEmptyProfile(): result → ${result}`);
+		consoleObservableLogger.debug('>>> Entering reproduceIssueWithEmptyProfile()');
 		if (result === 'stop') {
 			await this.stop();
 		}
@@ -191,18 +213,23 @@ class TroubleshootIssueService extends Disposable implements ITroubleshootIssueS
 		}
 		if (result === 'bad') {
 			await this.askToReportIssue(localize('issue is in core', "Issue troubleshooting has identified that the issue is with {0}.", this.productService.nameLong));
+			consoleObservableLogger.debug('<<< Exiting reproduceIssueWithEmptyProfile()');
 		}
 	}
 
 	private async reproduceIssueWithExtensionsBisect(profile: IUserDataProfile): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering reproduceIssueWithExtensionsBisect(profile=${profile})`);
 		await this.userDataProfileManagementService.switchProfile(profile);
 		const extensions = (await this.extensionManagementService.getInstalled(ExtensionType.User)).filter(ext => this.extensionEnablementService.isEnabled(ext));
+		consoleObservableLogger.debug(`reproduceIssueWithExtensionsBisect(profile=${profile}): extensions → ${extensions}`);
 		await this.extensionBisectService.start(extensions);
 		await this.hostService.reload();
+		consoleObservableLogger.debug(`<<< Exiting reproduceIssueWithExtensionsBisect(profile=${profile})`);
 	}
 
 	private askToReproduceIssue(message: string): Promise<TroubleShootResult> {
 		return new Promise((c, e) => {
+		consoleObservableLogger.debug(`>>> Entering askToReproduceIssue(message=${message})`);
 			const goodPrompt: IPromptChoice = {
 				label: localize('I cannot reproduce', "I Can't Reproduce"),
 				run: () => c('good')
@@ -226,9 +253,12 @@ class TroubleshootIssueService extends Disposable implements ITroubleshootIssueS
 
 	private async askToReportIssue(message: string): Promise<void> {
 		let isCheckedInInsiders = false;
+		consoleObservableLogger.debug(`askToReportIssue(message=${message}): isCheckedInInsiders → ${isCheckedInInsiders}`);
 		if (this.productService.quality === 'stable') {
+			consoleObservableLogger.debug(`>>> Entering askToReportIssue(message=${message})`);
 			const res = await this.askToReproduceIssueWithInsiders();
 			if (res === 'good') {
+				consoleObservableLogger.debug(`askToReportIssue(message=${message}): res → ${res}`);
 				await this.dialogService.prompt({
 					type: Severity.Info,
 					message: localize('troubleshoot issue', "Troubleshoot Issue"),
@@ -243,6 +273,7 @@ class TroubleshootIssueService extends Disposable implements ITroubleshootIssueS
 			}
 			if (res === 'bad') {
 				isCheckedInInsiders = true;
+			consoleObservableLogger.debug(`<<< Exiting askToReportIssue(message=${message})`);
 			}
 		}
 
@@ -263,11 +294,14 @@ class TroubleshootIssueService extends Disposable implements ITroubleshootIssueS
 			}
 		});
 
+		consoleObservableLogger.debug(`askToReproduceIssueWithInsiders(): confirmRes → ${confirmRes}`);
+		consoleObservableLogger.debug('>>> Entering askToReproduceIssueWithInsiders()');
 		if (!confirmRes.confirmed) {
 			return undefined;
 		}
 
 		const opened = await this.openerService.open(URI.parse('https://aka.ms/vscode-insiders'));
+		consoleObservableLogger.debug(`askToReproduceIssueWithInsiders(): opened → ${opened}`);
 		if (!opened) {
 			return undefined;
 		}
@@ -292,6 +326,10 @@ class TroubleshootIssueService extends Disposable implements ITroubleshootIssueS
 			}
 		});
 
+		consoleObservableLogger.debug(`askToReproduceIssueWithInsiders(): res → ${res}`);
+		consoleObservableLogger.debug('<<< Exiting askToReproduceIssueWithInsiders()');
+		consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor})`);
+		consoleObservableLogger.debug(`<<< Exiting run(accessor=${accessor})`);
 		return res.result;
 	}
 
@@ -301,6 +339,7 @@ class TroubleshootIssueService extends Disposable implements ITroubleshootIssueS
 			const raw = this.storageService.get(TroubleshootIssueService.storageKey, StorageScope.PROFILE);
 			this._state = TroubleShootState.fromJSON(raw);
 		}
+		consoleObservableLogger.debug(`>>> Entering state(state=${state})`);
 		return this._state || undefined;
 	}
 
@@ -328,17 +367,21 @@ class IssueTroubleshootUi extends Disposable {
 		@IStorageService storageService: IStorageService,
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(contextKeyService=${contextKeyService},troubleshootIssueService=${troubleshootIssueService},storageService=${storageService})`);
 		this.updateContext();
 		if (troubleshootIssueService.isActive()) {
 			troubleshootIssueService.resume();
 		}
 		this._register(storageService.onDidChangeValue(StorageScope.PROFILE, TroubleshootIssueService.storageKey, this._store)(() => {
 			this.updateContext();
+			consoleObservableLogger.debug(`<<< Exiting constructor(contextKeyService=${contextKeyService},troubleshootIssueService=${troubleshootIssueService},storageService=${storageService})`);
 		}));
 	}
 
 	private updateContext(): void {
+		consoleObservableLogger.debug('>>> Entering updateContext()');
 		IssueTroubleshootUi.ctxIsTroubleshootActive.bindTo(this.contextKeyService).set(this.troubleshootIssueService.isActive());
+		consoleObservableLogger.debug('<<< Exiting updateContext()');
 	}
 
 }
@@ -354,6 +397,7 @@ registerAction2(class TroubleshootIssueAction extends Action2 {
 			f1: true,
 			precondition: ContextKeyExpr.and(IssueTroubleshootUi.ctxIsTroubleshootActive.negate(), RemoteNameContext.isEqualTo(''), IsWebContext.negate()),
 		});
+		consoleObservableLogger.debug('<<< Exiting constructor()');
 	}
 	run(accessor: ServicesAccessor): Promise<void> {
 		return accessor.get(ITroubleshootIssueService).start();

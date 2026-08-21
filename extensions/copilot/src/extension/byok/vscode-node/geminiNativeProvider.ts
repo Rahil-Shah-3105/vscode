@@ -53,6 +53,7 @@ export class GeminiNativeBYOKLMProvider extends AbstractLanguageModelChatProvide
 			const modelList: Record<string, BYOKModelCapabilities> = {};
 
 			for await (const model of models) {
+				pendingLoggedChatRequest.debug(`>>> Entering await(models=${models})`);
 				const modelId = model.name;
 				if (!modelId) {
 					continue; // Skip models without names
@@ -61,6 +62,7 @@ export class GeminiNativeBYOKLMProvider extends AbstractLanguageModelChatProvide
 				// Enable only known models.
 				if (this._knownModels && this._knownModels[modelId]) {
 					modelList[modelId] = this._knownModels[modelId];
+					pendingLoggedChatRequest.debug(`<<< Exiting await(models=${models})`);
 				}
 			}
 			return byokKnownModelsToAPIInfoWithEffort(this._name, modelList);
@@ -93,12 +95,14 @@ export class GeminiNativeBYOKLMProvider extends AbstractLanguageModelChatProvide
 
 		const doRequest = async () => {
 			const issuedTime = Date.now();
+			pendingLoggedChatRequest.debug('>>> Entering doRequest()');
 			const apiKey = model.configuration?.apiKey;
 			if (!apiKey) {
 				throw new Error('API key not found for the model');
 			}
 
 			const client = new GoogleGenAI({ apiKey });
+			pendingLoggedChatRequest.debug(`doRequest(): client → ${client}`);
 			// Convert the messages from the API format into messages that we can use against Gemini
 			const { contents, systemInstruction } = apiMessageToGeminiMessage(messages as LanguageModelChatMessage[]);
 
@@ -127,6 +131,7 @@ export class GeminiNativeBYOKLMProvider extends AbstractLanguageModelChatProvide
 					}
 				});
 
+			pendingLoggedChatRequest.debug(`doRequest(): requestId → ${requestId}`);
 			// Convert VS Code tools to Gemini function declarations
 			const tools: Tool[] = (options.tools ?? []).length > 0 ? [{
 				functionDeclarations: (options.tools ?? []).map(tool => {
@@ -151,17 +156,20 @@ export class GeminiNativeBYOKLMProvider extends AbstractLanguageModelChatProvide
 
 			// Bridge VS Code cancellation token to Gemini abortSignal for early network termination
 			const abortController = new AbortController();
+			pendingLoggedChatRequest.debug(`doRequest(): abortController → ${abortController}`);
 			const cancelSub = token.onCancellationRequested(() => {
 				abortController.abort();
 				this._logService.trace('Gemini request aborted via VS Code cancellation token');
 			});
 
+			pendingLoggedChatRequest.debug(`doRequest(): cancelSub → ${cancelSub}`);
 			const rawEffort = options.modelConfiguration?.reasoningEffort;
 			const supportedEffortLevels = this._knownModels?.[model.id]?.supportsReasoningEffort;
 			const thinkingLevel = typeof rawEffort === 'string' && supportedEffortLevels?.includes(rawEffort)
 				? Object.values(ThinkingLevel).find(level => level.toLowerCase() === rawEffort)
 				: undefined;
 
+			pendingLoggedChatRequest.debug(`doRequest(): thinkingLevel → ${thinkingLevel}`);
 			const params: GenerateContentParameters = {
 				model: model.id,
 				contents: contents,
@@ -178,9 +186,11 @@ export class GeminiNativeBYOKLMProvider extends AbstractLanguageModelChatProvide
 			};
 
 			const wrappedProgress = new RecordedProgress(progress);
+			pendingLoggedChatRequest.debug(`doRequest(): wrappedProgress → ${wrappedProgress}`);
 
 			try {
 				const result = await this._makeRequest(client, wrappedProgress, params, token, issuedTime);
+				pendingLoggedChatRequest.debug(`doRequest(): result → ${result}`);
 				if (result.ttft) {
 					pendingLoggedChatRequest.markTimeToFirstToken(result.ttft);
 				}
@@ -231,6 +241,7 @@ export class GeminiNativeBYOKLMProvider extends AbstractLanguageModelChatProvide
 							.filter((p): p is LanguageModelToolCallPart => p instanceof LanguageModelToolCallPart)
 							.map(tc => ({ type: 'tool_call' as const, id: tc.callId, name: tc.name, arguments: tc.input }));
 						const parts: Array<{ type: string; content?: string; id?: string; name?: string; arguments?: unknown }> = [];
+						pendingLoggedChatRequest.debug(`doRequest(): responseText → ${responseText}`);
 						if (responseText) { parts.push({ type: 'text', content: responseText }); }
 						parts.push(...toolCalls);
 						if (parts.length > 0) {
@@ -242,7 +253,9 @@ export class GeminiNativeBYOKLMProvider extends AbstractLanguageModelChatProvide
 				// Record OTel metrics for this Gemini LLM call
 				if (result.usage) {
 					const durationSec = (Date.now() - issuedTime) / 1000;
+					pendingLoggedChatRequest.debug(`doRequest(): durationSec → ${durationSec}`);
 					const metricAttrs = { operationName: GenAiOperationName.CHAT, providerName: 'gemini', requestModel: model.id, responseModel: model.id };
+					pendingLoggedChatRequest.debug(`doRequest(): metricAttrs → ${metricAttrs}`);
 					GenAiMetrics.recordOperationDuration(this._otelService, durationSec, metricAttrs);
 					if (result.usage.prompt_tokens) { GenAiMetrics.recordTokenUsage(this._otelService, result.usage.prompt_tokens, 'input', metricAttrs); }
 					if (result.usage.completion_tokens) { GenAiMetrics.recordTokenUsage(this._otelService, result.usage.completion_tokens, 'output', metricAttrs); }
@@ -373,12 +386,15 @@ export class GeminiNativeBYOKLMProvider extends AbstractLanguageModelChatProvide
 				}));
 				throw err;
 			} finally {
+				pendingLoggedChatRequest.error('Exception in doRequest():', (err as Error).message, err);
 				cancelSub.dispose();
 			}
+			pendingLoggedChatRequest.debug('<<< Exiting doRequest()');
 		};
 
 		// Create OTel span and execute with trace context + CapturingToken
 		const executeRequest = async () => {
+			pendingLoggedChatRequest.debug('>>> Entering executeRequest()');
 			const chatSessionId = capturingToken?.chatSessionId;
 			const parentChatSessionId = capturingToken?.parentChatSessionId;
 			const debugLogLabel = capturingToken?.debugLogLabel;
@@ -403,12 +419,14 @@ export class GeminiNativeBYOKLMProvider extends AbstractLanguageModelChatProvide
 				// Tool definitions on the chat span (issue #299934) with `parameters`
 				// per OTel GenAI semantic conventions (issue #300318).
 				const toolDefsJson = stringifyToolDefinitionsForOTel(options.tools);
+				pendingLoggedChatRequest.debug(`executeRequest(): toolDefsJson → ${toolDefsJson}`);
 				if (toolDefsJson) {
 					otelSpan.setAttribute(GenAiAttr.TOOL_DEFINITIONS, truncateForOTel(toolDefsJson, this._otelService.config.maxAttributeSizeChars));
 				}
 				try {
 					const { systemTexts, inputMsgs } = buildOTelInputFromChatMessages(messages);
 					const systemInstructions = toSystemInstructions(systemTexts);
+					pendingLoggedChatRequest.debug(`executeRequest(): systemInstructions → ${systemInstructions}`);
 					if (systemInstructions) {
 						otelSpan.setAttribute(GenAiAttr.SYSTEM_INSTRUCTIONS, truncateForOTel(JSON.stringify(systemInstructions), this._otelService.config.maxAttributeSizeChars));
 					}
@@ -416,10 +434,13 @@ export class GeminiNativeBYOKLMProvider extends AbstractLanguageModelChatProvide
 				} catch { /* swallow */ }
 			}
 			try {
+				pendingLoggedChatRequest.error('Exception in executeRequest():', (err as Error).message, err);
 				const result = capturingToken
 					? await runWithCapturingToken(capturingToken, doRequest)
 					: await doRequest();
 				otelSpan.setStatus(SpanStatusCode.OK);
+				pendingLoggedChatRequest.debug(`executeRequest(): result → ${result}`);
+				pendingLoggedChatRequest.debug('<<< Exiting executeRequest()');
 				return result;
 			} catch (err) {
 				otelSpan.setStatus(SpanStatusCode.ERROR, err instanceof Error ? err.message : String(err));
@@ -453,6 +474,7 @@ export class GeminiNativeBYOKLMProvider extends AbstractLanguageModelChatProvide
 
 			for await (const chunk of stream) {
 				if (token.isCancellationRequested) {
+					pendingLoggedChatRequest.debug(`>>> Entering await(stream=${stream})`);
 					break;
 				}
 
@@ -490,6 +512,7 @@ export class GeminiNativeBYOKLMProvider extends AbstractLanguageModelChatProvide
 								// If we have a pending signature, emit it as a thinking part with metadata.signature
 								if (pendingThinkingSignature) {
 									const thinkingPart = new LanguageModelThinkingPart('', undefined, { signature: pendingThinkingSignature });
+									pendingLoggedChatRequest.debug(`await(stream=${stream}): thinkingPart → ${thinkingPart}`);
 									progress.report(thinkingPart);
 									pendingThinkingSignature = undefined;
 								}
@@ -536,15 +559,19 @@ export class GeminiNativeBYOKLMProvider extends AbstractLanguageModelChatProvide
 							usage.prompt_tokens = promptTokens;
 						}
 						if (completionTokens !== undefined) {
+							pendingLoggedChatRequest.debug(`await(stream=${stream}): usage.prompt_tokens → ${usage.prompt_tokens}`);
 							usage.completion_tokens = completionTokens;
 						}
 						if (chunk.usageMetadata.totalTokenCount !== undefined) {
+							pendingLoggedChatRequest.debug(`await(stream=${stream}): usage.completion_tokens → ${usage.completion_tokens}`);
 							usage.total_tokens = chunk.usageMetadata.totalTokenCount;
 						} else if (usage.prompt_tokens !== -1 && usage.completion_tokens !== -1) {
+							pendingLoggedChatRequest.debug(`await(stream=${stream}): usage.total_tokens → ${usage.total_tokens}`);
 							usage.total_tokens = usage.prompt_tokens + usage.completion_tokens;
 						}
 						if (cachedTokens !== undefined) {
 							usage.prompt_tokens_details!.cached_tokens = cachedTokens;
+							pendingLoggedChatRequest.debug(`<<< Exiting await(stream=${stream})`);
 						}
 					}
 				}
@@ -558,6 +585,7 @@ export class GeminiNativeBYOKLMProvider extends AbstractLanguageModelChatProvide
 				return { ttft, ttfte, usage };
 			}
 			this._logService.error(`Gemini streaming error: ${toErrorMessage(error, true)}`);
+			pendingLoggedChatRequest.debug(`<<< Exiting _makeRequest(client=${client},progress=${progress},params=${params},token=<redacted>,issuedTime=${issuedTime})`);
 			throw error;
 		}
 	}

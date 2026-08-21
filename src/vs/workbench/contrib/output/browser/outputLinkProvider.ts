@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -33,6 +34,7 @@ export class OutputLinkProvider extends Disposable {
 		@IWebWorkerService private readonly webWorkerService: IWebWorkerService,
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(contextService=${contextService},modelService=${modelService},languageFeaturesService=${languageFeaturesService},webWorkerService=${webWorkerService})`);
 
 		this.disposeWorkerScheduler = this._register(new RunOnceScheduler(() => this.disposeWorker(), OutputLinkProvider.DISPOSE_WORKER_TIME));
 
@@ -41,19 +43,25 @@ export class OutputLinkProvider extends Disposable {
 	}
 
 	private registerListeners(): void {
+		consoleObservableLogger.debug('>>> Entering registerListeners()');
 		this._register(this.contextService.onDidChangeWorkspaceFolders(() => this.updateLinkProviderWorker()));
+		consoleObservableLogger.debug('<<< Exiting registerListeners()');
 	}
 
 	private updateLinkProviderWorker(): void {
 
 		// Setup link provider depending on folders being opened or not
 		const folders = this.contextService.getWorkspace().folders;
+		consoleObservableLogger.debug(`updateLinkProviderWorker(): folders → ${folders}`);
+		consoleObservableLogger.debug('>>> Entering updateLinkProviderWorker()');
 		if (folders.length > 0) {
 			if (!this.linkProviderRegistration) {
 				this.linkProviderRegistration = this.languageFeaturesService.linkProvider.register([{ language: OUTPUT_MODE_ID, scheme: '*' }, { language: LOG_MODE_ID, scheme: '*' }], {
 					provideLinks: async model => {
 						const links = await this.provideLinks(model.uri);
 
+						consoleObservableLogger.debug(`>>> Entering provideLinks(modelUri=${modelUri})`);
+						consoleObservableLogger.debug(`<<< Exiting provideLinks(modelUri=${modelUri})`);
 						return links && { links };
 					}
 				});
@@ -63,15 +71,19 @@ export class OutputLinkProvider extends Disposable {
 			this.linkProviderRegistration = undefined;
 		}
 
+		consoleObservableLogger.debug(`updateLinkProviderWorker(): this.linkProviderRegistration → ${this.linkProviderRegistration}`);
 		// Dispose worker to recreate with folders on next provideLinks request
 		this.disposeWorker();
 		this.disposeWorkerScheduler.cancel();
+		consoleObservableLogger.debug('<<< Exiting updateLinkProviderWorker()');
 	}
 
 	private getOrCreateWorker(): OutputLinkWorkerClient {
 		this.disposeWorkerScheduler.schedule();
 
 		if (!this.worker) {
+			consoleObservableLogger.debug('>>> Entering getOrCreateWorker()');
+			consoleObservableLogger.debug('<<< Exiting getOrCreateWorker()');
 			this.worker = new OutputLinkWorkerClient(this.contextService, this.modelService, this.webWorkerService);
 		}
 
@@ -79,13 +91,17 @@ export class OutputLinkProvider extends Disposable {
 	}
 
 	private async provideLinks(modelUri: URI): Promise<ILink[]> {
+		consoleObservableLogger.debug(`>>> Entering provideLinks(modelUri=${modelUri})`);
+		consoleObservableLogger.debug(`<<< Exiting provideLinks(modelUri=${modelUri})`);
 		return this.getOrCreateWorker().provideLinks(modelUri);
 	}
 
 	private disposeWorker(): void {
 		if (this.worker) {
+			consoleObservableLogger.debug('>>> Entering disposeWorker()');
 			this.worker.dispose();
 			this.worker = undefined;
+			consoleObservableLogger.debug(`disposeWorker(): this.worker → ${this.worker}`);
 		}
 	}
 }
@@ -101,6 +117,7 @@ class OutputLinkWorkerClient extends Disposable {
 		@IWebWorkerService webWorkerService: IWebWorkerService,
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(contextService=${contextService},modelService=${modelService},webWorkerService=${webWorkerService})`);
 		this._workerClient = this._register(webWorkerService.createWorkerClient<OutputLinkComputer>(
 			new WebWorkerDescriptor({
 				esmModuleLocation: FileAccess.asBrowserUri('vs/workbench/contrib/output/common/outputLinkComputerMain.js'),
@@ -112,7 +129,9 @@ class OutputLinkWorkerClient extends Disposable {
 	}
 
 	private async _ensureWorkspaceFolders(): Promise<void> {
+		consoleObservableLogger.debug('>>> Entering _ensureWorkspaceFolders()');
 		await this._workerClient.proxy.$setWorkspaceFolders(this.contextService.getWorkspace().folders.map(folder => folder.uri.toString()));
+		consoleObservableLogger.debug('<<< Exiting _ensureWorkspaceFolders()');
 	}
 
 	public async provideLinks(modelUri: URI): Promise<ILink[]> {

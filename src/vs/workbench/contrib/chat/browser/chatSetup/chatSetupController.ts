@@ -19,6 +19,7 @@ import { Extensions as ConfigurationExtensions, IConfigurationRegistry } from '.
 import { IDialogService } from '../../../../../platform/dialogs/common/dialogs.js';
 import { ILogService } from '../../../../../platform/log/common/log.js';
 import product from '../../../../../platform/product/common/product.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { IProgressService, ProgressLocation } from '../../../../../platform/progress/common/progress.js';
 import { IQuickInputService } from '../../../../../platform/quickinput/common/quickInput.js';
 import { Registry } from '../../../../../platform/registry/common/platform.js';
@@ -80,11 +81,14 @@ export class ChatSetupController extends Disposable {
 	}
 
 	private registerListeners(): void {
+		consoleObservableLogger.debug('>>> Entering registerListeners()');
 		this._register(this.context.onDidChange(() => this._onDidChange.fire()));
+		consoleObservableLogger.debug('<<< Exiting registerListeners()');
 	}
 
 	private setStep(step: ChatSetupStep): void {
 		if (this._step === step) {
+			consoleObservableLogger.debug(`>>> Entering setStep(step=${step})`);
 			return;
 		}
 
@@ -93,13 +97,18 @@ export class ChatSetupController extends Disposable {
 	}
 
 	async setup(options: IChatSetupControllerOptions = {}): Promise<ChatSetupResultValue> {
+		consoleObservableLogger.debug(`>>> Entering setup(options=${options})`);
 		const watch = new StopWatch(false);
+		consoleObservableLogger.debug(`setup(options=${options}): watch → ${watch}`);
 		const title = localize('setupChatProgress', "Getting chat ready...");
 		const badge = this.activityService.showViewContainerActivity(ChatViewContainerId, {
 			badge: new ProgressBadge(() => title),
 		});
 
+		consoleObservableLogger.debug(`setup(options=${options}): title → ${title}`);
+		consoleObservableLogger.debug(`setup(options=${options}): badge → ${badge}`);
 		try {
+			consoleObservableLogger.debug(`<<< Exiting setup(options=${options})`);
 			return await this.progressService.withProgress({
 				location: ProgressLocation.Window,
 				command: CHAT_OPEN_ACTION_ID,
@@ -112,6 +121,8 @@ export class ChatSetupController extends Disposable {
 
 	private async doSetup(options: IChatSetupControllerOptions, watch: StopWatch): Promise<ChatSetupResultValue> {
 		if (options.cancellationToken?.isCancellationRequested) {
+			consoleObservableLogger.debug(`>>> Entering doSetup(options=${options},watch=${watch})`);
+			consoleObservableLogger.debug(`<<< Exiting doSetup(options=${options},watch=${watch})`);
 			return undefined;
 		}
 
@@ -137,11 +148,13 @@ export class ChatSetupController extends Disposable {
 			if (signIn) {
 				this.setStep(ChatSetupStep.SigningIn);
 				const result = await this.signIn(options);
+				consoleObservableLogger.debug(`doSetup(options=${options},watch=${watch}): result → ${result}`);
 				if (!result) {
 					return undefined;
 				}
 				if (!result.defaultAccount) {
 					const provider = options.useSocialProvider ?? (options.useEnterpriseProvider ? defaultChat.provider.enterprise.id : defaultChat.provider.default.id);
+					consoleObservableLogger.debug(`doSetup(options=${options},watch=${watch}): provider → ${provider}`);
 					this.telemetryService.publicLog2<InstallChatEvent, InstallChatClassification>('commandCenter.chatInstall', { installResult: 'failedNotSignedIn', installDuration: watch.elapsed(), signUpErrorCode: undefined, provider });
 					return undefined; // treat as cancelled because signing in already triggers an error dialog
 				}
@@ -166,7 +179,11 @@ export class ChatSetupController extends Disposable {
 
 	private async signIn(options: IChatSetupControllerOptions): Promise<{ defaultAccount: IDefaultAccount | undefined; entitlement: ChatEntitlement | undefined } | undefined> {
 		const authExtensionReEnabled = await maybeEnableAuthExtension(this.extensionsWorkbenchService, this.logService);
+		consoleObservableLogger.debug(`signIn(options=${options}): authExtensionReEnabled → ${authExtensionReEnabled}`);
 		if (authExtensionReEnabled) {
+			consoleObservableLogger.debug(`>>> Entering signIn(options=${options})`);
+			consoleObservableLogger.error(`Exception in signIn(options=${options}): ${(e as Error).message}`, e);
+			consoleObservableLogger.debug(`<<< Exiting signIn(options=${options})`);
 			refreshTokens(this.commandService);
 		}
 		if (options.cancellationToken?.isCancellationRequested) {
@@ -178,6 +195,7 @@ export class ChatSetupController extends Disposable {
 		let signInError: Error | undefined;
 		try {
 			const result = await raceCancellation(this.requests.signIn(options), options.cancellationToken ?? CancellationToken.None);
+			consoleObservableLogger.debug(`signIn(options=${options}): result → ${result}`);
 			if (!result) {
 				return undefined;
 			}
@@ -216,6 +234,9 @@ export class ChatSetupController extends Disposable {
 
 		let provider: string;
 		if (options.forceAnonymous && entitlement === ChatEntitlement.Unknown) {
+			consoleObservableLogger.debug(`>>> Entering install(entitlement=${entitlement},watch=${watch},options=${options})`);
+			consoleObservableLogger.error(`Exception in install(entitlement=${entitlement},watch=${watch},options=${options}): ${(error as Error).message}`, error);
+			consoleObservableLogger.debug(`<<< Exiting install(entitlement=${entitlement},watch=${watch},options=${options})`);
 			provider = 'anonymous';
 		} else {
 			provider = options.useSocialProvider ?? (options.useEnterpriseProvider ? defaultChat.provider.enterprise.id : defaultChat.provider.default.id);
@@ -267,7 +288,10 @@ export class ChatSetupController extends Disposable {
 		try {
 			await this.doInstall();
 		} catch (e) {
+			consoleObservableLogger.debug('>>> Entering doInstallWithRetry()');
 			this.logService.error(`[chat setup] install: error ${error}`);
+			consoleObservableLogger.error('Exception in doInstallWithRetry():', (e as Error).message, e);
+			consoleObservableLogger.debug('<<< Exiting doInstallWithRetry()');
 			error = e;
 		}
 
@@ -290,6 +314,7 @@ export class ChatSetupController extends Disposable {
 	}
 
 	private async doInstall(): Promise<void> {
+		consoleObservableLogger.debug('>>> Entering doInstall()');
 		await this.extensionsWorkbenchService.install(defaultChat.chatExtensionId, {
 			enable: true,
 			isApplicationScoped: true, 	// install into all profiles
@@ -297,10 +322,13 @@ export class ChatSetupController extends Disposable {
 			installEverywhere: true,	// install in local and remote
 			installPreReleaseVersion: this.productService.quality !== 'stable'
 		}, ChatViewId);
+		consoleObservableLogger.debug('<<< Exiting doInstall()');
 	}
 
 	async setupWithProvider(options: IChatSetupControllerOptions): Promise<ChatSetupResultValue> {
 		if (options.cancellationToken?.isCancellationRequested) {
+			consoleObservableLogger.debug(`>>> Entering setupWithProvider(options=${options})`);
+			consoleObservableLogger.debug(`<<< Exiting setupWithProvider(options=${options})`);
 			return undefined;
 		}
 
@@ -323,8 +351,10 @@ export class ChatSetupController extends Disposable {
 			}
 		});
 
+		consoleObservableLogger.debug(`setupWithProvider(options=${options}): registry → ${registry}`);
 		if (options.useEnterpriseProvider) {
 			const success = await this.handleEnterpriseInstance();
+			consoleObservableLogger.debug(`setupWithProvider(options=${options}): success → ${success}`);
 			if (!success) {
 				this.telemetryService.publicLog2<InstallChatEvent, InstallChatClassification>('commandCenter.chatInstall', { installResult: 'failedEnterpriseSetup', installDuration: 0, signUpErrorCode: undefined, provider: undefined });
 				return success; // not properly configured, abort
@@ -335,6 +365,7 @@ export class ChatSetupController extends Disposable {
 		}
 
 		let existingAdvancedSetting = this.configurationService.inspect(defaultChat.completionsAdvancedSetting).user?.value;
+		consoleObservableLogger.debug(`setupWithProvider(options=${options}): existingAdvancedSetting → ${existingAdvancedSetting}`);
 		if (!isObject(existingAdvancedSetting)) {
 			existingAdvancedSetting = {};
 		}
@@ -357,8 +388,11 @@ export class ChatSetupController extends Disposable {
 	private async handleEnterpriseInstance(): Promise<ChatSetupResultValue> {
 		const domainRegEx = /^[a-zA-Z\-_]+$/;
 		const fullUriRegEx = /^(https:\/\/)?([a-zA-Z0-9-]+\.)*[a-zA-Z0-9-]+\.ghe\.com\/?$/;
+		consoleObservableLogger.debug(`handleEnterpriseInstance(): fullUriRegEx → ${fullUriRegEx}`);
 
 		const uri = this.configurationService.getValue<string>(defaultChat.providerUriSetting);
+		consoleObservableLogger.debug(`handleEnterpriseInstance(): uri → ${uri}`);
+		consoleObservableLogger.debug('>>> Entering handleEnterpriseInstance()');
 		if (typeof uri === 'string' && fullUriRegEx.test(uri)) {
 			return true; // already setup with a valid URI
 		}
@@ -372,6 +406,7 @@ export class ChatSetupController extends Disposable {
 			validateInput: async value => {
 				isSingleWord = false;
 				if (!value) {
+					consoleObservableLogger.debug(`handleEnterpriseInstance(): isSingleWord → ${isSingleWord}`);
 					return undefined;
 				}
 
@@ -392,15 +427,18 @@ export class ChatSetupController extends Disposable {
 			}
 		});
 
+		consoleObservableLogger.debug(`handleEnterpriseInstance(): result → ${result}`);
 		if (!result) {
 			return undefined; // canceled
 		}
 
 		let resolvedUri = result;
+		consoleObservableLogger.debug(`handleEnterpriseInstance(): resolvedUri → ${resolvedUri}`);
 		if (isSingleWord) {
 			resolvedUri = `https://${resolvedUri}.ghe.com`;
 		} else {
 			const normalizedUri = result.toLowerCase();
+			consoleObservableLogger.debug(`handleEnterpriseInstance(): normalizedUri → ${normalizedUri}`);
 			const hasHttps = normalizedUri.startsWith('https://');
 			if (!hasHttps) {
 				resolvedUri = `https://${result}`;
@@ -409,6 +447,7 @@ export class ChatSetupController extends Disposable {
 
 		await this.configurationService.updateValue(defaultChat.providerUriSetting, resolvedUri, ConfigurationTarget.USER);
 
+		consoleObservableLogger.debug('<<< Exiting handleEnterpriseInstance()');
 		return true;
 	}
 }

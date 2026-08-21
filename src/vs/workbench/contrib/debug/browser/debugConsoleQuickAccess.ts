@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -51,7 +52,9 @@ export class DebugConsoleQuickAccess extends PickerQuickAccessProvider<IPickerQu
 		const label = session.name;
 
 		const highlights = matchesFuzzy(filter, label, true);
+		consoleObservableLogger.debug(`_createPick(session=${session},sessionIndex=${sessionIndex},filter=${filter}): highlights → ${highlights}`);
 		if (highlights) {
+			consoleObservableLogger.debug(`>>> Entering _createPick(session=${session},sessionIndex=${sessionIndex},filter=${filter})`);
 			return {
 				label,
 				highlights: { label: highlights },

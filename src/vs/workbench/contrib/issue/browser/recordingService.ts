@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -86,26 +87,38 @@ export class BrowserRecordingService implements IRecordingService {
 	readonly onDidChangeState = Event.None;
 
 	getSupportedFormats(): { mimeType: string; label: string; extension: string }[] {
+		consoleObservableLogger.debug('>>> Entering getSupportedFormats()');
+		consoleObservableLogger.debug('<<< Exiting getSupportedFormats()');
 		return [];
 	}
 
 	async startRecording(_mimeType?: string): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering startRecording(_mimeType=${_mimeType})`);
+		consoleObservableLogger.debug(`<<< Exiting startRecording(_mimeType=${_mimeType})`);
 		throw new Error('Recording is not supported in web browsers.');
 	}
 
 	async stopRecording(): Promise<IRecordingData | undefined> {
+		consoleObservableLogger.debug('>>> Entering stopRecording()');
+		consoleObservableLogger.debug('<<< Exiting stopRecording()');
 		return undefined;
 	}
 
 	discardRecording(): void {
+		consoleObservableLogger.debug('>>> Entering discardRecording()');
 		// No-op
+		consoleObservableLogger.debug('<<< Exiting discardRecording()');
 	}
 
 	async getScreenCapturePermissionStatus(): Promise<'granted'> {
+		consoleObservableLogger.debug('>>> Entering getScreenCapturePermissionStatus()');
+		consoleObservableLogger.debug('<<< Exiting getScreenCapturePermissionStatus()');
 		return 'granted';
 	}
 
 	openScreenCapturePermissionSettings(): void {
+		consoleObservableLogger.debug('>>> Entering openScreenCapturePermissionSettings()');
 		// No-op
+		consoleObservableLogger.debug('<<< Exiting openScreenCapturePermissionSettings()');
 	}
 }

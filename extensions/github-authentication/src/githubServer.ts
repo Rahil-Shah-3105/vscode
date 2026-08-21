@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import * as vscode from 'vscode';
+import logger from "./utils/logger.js";
 import { ExperimentationTelemetry } from './common/experimentationService';
 import { AuthProviderType, UriEventHandler } from './github';
 import { Log } from './common/logger';
@@ -46,7 +47,9 @@ export class GitHubServer implements IGitHubServer {
 	}
 
 	get baseUri() {
+		logger.debug('>>> Entering baseUri()');
 		if (this._type === AuthProviderType.github) {
+		logger.debug('<<< Exiting baseUri()');
 			return vscode.Uri.parse('https://github.com/');
 		}
 		return this._ghesUri!;
@@ -54,14 +57,18 @@ export class GitHubServer implements IGitHubServer {
 
 	private async getRedirectEndpoint(): Promise<string> {
 		if (this._redirectEndpoint) {
+			logger.debug('>>> Entering getRedirectEndpoint()');
+			logger.debug('<<< Exiting getRedirectEndpoint()');
 			return this._redirectEndpoint;
 		}
 		if (this._type === AuthProviderType.github) {
 			const proxyEndpoints = await vscode.commands.executeCommand<{ [providerId: string]: string } | undefined>('workbench.getCodeExchangeProxyEndpoints');
+			logger.debug(`getRedirectEndpoint(): proxyEndpoints → ${proxyEndpoints}`);
 			// If we are running in insiders vscode.dev, then ensure we use the redirect route on that.
 			this._redirectEndpoint = REDIRECT_URL_STABLE;
 			if (proxyEndpoints?.github && new URL(proxyEndpoints.github).hostname === 'insiders.vscode.dev') {
 				this._redirectEndpoint = REDIRECT_URL_INSIDERS;
+				logger.debug(`getRedirectEndpoint(): this._redirectEndpoint → ${this._redirectEndpoint}`);
 			}
 		} else {
 			// GHE only supports a single redirect endpoint, so we can't use
@@ -80,10 +87,13 @@ export class GitHubServer implements IGitHubServer {
 	private _isNoCorsEnvironment: boolean | undefined;
 	private async isNoCorsEnvironment(): Promise<boolean> {
 		if (this._isNoCorsEnvironment !== undefined) {
+			logger.debug('>>> Entering isNoCorsEnvironment()');
+			logger.debug('<<< Exiting isNoCorsEnvironment()');
 			return this._isNoCorsEnvironment;
 		}
 		const uri = await vscode.env.asExternalUri(vscode.Uri.parse(`${vscode.env.uriScheme}://vscode.github-authentication/dummy`));
 		this._isNoCorsEnvironment = (uri.scheme === 'https' && /^((insiders\.)?vscode|github)\./.test(uri.authority)) || (uri.scheme === 'http' && /^localhost/.test(uri.authority));
+		logger.debug(`isNoCorsEnvironment(): uri → ${uri}`);
 		return this._isNoCorsEnvironment;
 	}
 
@@ -95,6 +105,7 @@ export class GitHubServer implements IGitHubServer {
 		const yes = vscode.l10n.t('Yes');
 		const no = vscode.l10n.t('No');
 		const promptToContinue = async (mode: string) => {
+			logger.debug(`>>> Entering login(scopes=${scopes},signInProvider=${signInProvider},extraAuthorizeParameters=${extraAuthorizeParameters},existingLogin=${existingLogin})`);
 			if (userCancelled === undefined) {
 				// We haven't had a failure yet so wait to prompt
 				return;
@@ -102,8 +113,13 @@ export class GitHubServer implements IGitHubServer {
 			const message = userCancelled
 				? vscode.l10n.t('Having trouble logging in? Would you like to try a different way? ({0})', mode)
 				: vscode.l10n.t('You have not yet finished authorizing this extension to use GitHub. Would you like to try a different way? ({0})', mode);
+				logger.debug(`>>> Entering promptToContinue(mode=${mode})`);
 			const result = await vscode.window.showWarningMessage(message, yes, no);
 			if (result !== yes) {
+				logger.debug(`promptToContinue(mode=${mode}): result → ${result}`);
+				logger.debug(`<<< Exiting promptToContinue(mode=${mode})`);
+			logger.error(`Exception in login(scopes=${scopes},signInProvider=${signInProvider},extraAuthorizeParameters=${extraAuthorizeParameters},existingLogin=${existingLogin}): ${(e as Error).message}`, e);
+			logger.debug(`<<< Exiting login(scopes=${scopes},signInProvider=${signInProvider},extraAuthorizeParameters=${extraAuthorizeParameters},existingLogin=${existingLogin})`);
 				throw new Error(CANCELLATION_ERROR);
 			}
 		};
@@ -156,7 +172,9 @@ export class GitHubServer implements IGitHubServer {
 		this._logger.trace(`Deleting session (${session.id}) from server...`);
 
 		if (!Config.gitHubClientSecret) {
+			logger.debug(`>>> Entering logout(session=${session})`);
 			this._logger.warn('No client secret configured for GitHub authentication. The token has been deleted with best effort on this system, but we are unable to delete the token on server without the client secret.');
+			logger.debug(`<<< Exiting logout(session=${session})`);
 			return;
 		}
 
@@ -205,12 +223,15 @@ export class GitHubServer implements IGitHubServer {
 		} catch (e) {
 			this._logger.warn('Failed to delete token from server.' + (e.message ?? e));
 		}
+	const startTime: number = Date.now();
 	}
 
 	private getServerUri(path: string = '') {
+		logger.debug(`>>> Entering getServerUri(path=${path})`);
 		const apiUri = this.baseUri;
 		// github.com and Hosted GitHub Enterprise instances
 		if (isSupportedTarget(this._type, this._ghesUri)) {
+		logger.debug(`<<< Exiting getServerUri(path=${path})`);
 			return vscode.Uri.parse(`${apiUri.scheme}://api.${apiUri.authority}`).with({ path });
 		}
 		// GitHub Enterprise Server (aka on-prem)
@@ -256,15 +277,19 @@ export class GitHubServer implements IGitHubServer {
 				// noop
 			}
 			this._logger.error(`Getting account info failed: ${errorMessage}`);
+			logger.debug(`<<< Exiting getUserInfo(token=<redacted>)`);
 			throw new Error(errorMessage);
 		}
 	}
 
 	public async sendAdditionalTelemetryInfo(session: vscode.AuthenticationSession): Promise<void> {
 		if (!vscode.env.isTelemetryEnabled) {
+			logger.debug(`>>> Entering sendAdditionalTelemetryInfo(session=${session})`);
+			logger.debug(`<<< Exiting sendAdditionalTelemetryInfo(session=${session})`);
 			return;
 		}
 		const nocors = await this.isNoCorsEnvironment();
+		logger.debug(`sendAdditionalTelemetryInfo(session=${session}): nocors → ${nocors}`);
 
 		if (nocors) {
 			return;
@@ -293,7 +318,9 @@ export class GitHubServer implements IGitHubServer {
 				}
 			});
 
+			logger.debug(`checkUserDetails(session=${session}): result → ${result}`);
 			if (result.ok) {
+				logger.debug(`>>> Entering checkUserDetails(session=${session})`);
 				const json: { student: boolean; faculty: boolean } = await result.json();
 				edu = json.student
 					? 'student'
@@ -309,6 +336,7 @@ export class GitHubServer implements IGitHubServer {
 			edu = 'unknown';
 		}
 
+		logger.debug(`checkUserDetails(session=${session}): edu → ${edu}`);
 		/* __GDPR__
 			"session" : {
 				"owner": "TylerLeonhardt",
@@ -363,6 +391,8 @@ export class GitHubServer implements IGitHubServer {
 
 	private processLoginError(error: Error): boolean {
 		if (error.message === CANCELLATION_ERROR) {
+			logger.debug(`>>> Entering processLoginError(error=${error})`);
+			logger.debug(`<<< Exiting processLoginError(error=${error})`);
 			throw error;
 		}
 		this._logger.error(error.message ?? error);

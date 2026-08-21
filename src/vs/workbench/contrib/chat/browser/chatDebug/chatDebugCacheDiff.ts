@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -131,6 +132,9 @@ interface IRawMessage {
  */
 export function parseInputMessages(inputMessagesJson: string | undefined): readonly INormalizedMessage[] {
 	if (!inputMessagesJson) {
+		consoleObservableLogger.debug(`>>> Entering parseInputMessages(inputMessagesJson=${inputMessagesJson})`);
+		consoleObservableLogger.error(`Exception in parseInputMessages(inputMessagesJson=${inputMessagesJson}): (no error binding)`);
+		consoleObservableLogger.debug(`<<< Exiting parseInputMessages(inputMessagesJson=${inputMessagesJson})`);
 		return [];
 	}
 	let raw: unknown;
@@ -147,6 +151,7 @@ export function parseInputMessages(inputMessagesJson: string | undefined): reado
 	// carry `{id, response}` on the wire — the name lives on the assistant
 	// turn's matching `tool_call` part — so results are named by correlation.
 	const toolNameByCallId = new Map<string, string>();
+	consoleObservableLogger.debug(`parseInputMessages(inputMessagesJson=${inputMessagesJson}): toolNameByCallId → ${toolNameByCallId}`);
 	for (const m of raw as readonly IRawMessage[]) {
 		if (!m || typeof m !== 'object' || !Array.isArray(m.parts)) {
 			continue;
@@ -164,13 +169,20 @@ export function parseInputMessages(inputMessagesJson: string | undefined): reado
 			continue;
 		}
 		let role = typeof m.role === 'string' ? m.role : 'unknown';
+		consoleObservableLogger.debug(`parseInputMessages(inputMessagesJson=${inputMessagesJson}): role → ${role}`);
 		let name = typeof m.name === 'string' && m.name ? m.name : undefined;
+		consoleObservableLogger.debug(`parseInputMessages(inputMessagesJson=${inputMessagesJson}): name → ${name}`);
 		let text = '';
+		consoleObservableLogger.debug(`parseInputMessages(inputMessagesJson=${inputMessagesJson}): text → ${text}`);
 		let toolResponseName: string | undefined;
 		let hasToolResponse = false;
+		consoleObservableLogger.debug(`parseInputMessages(inputMessagesJson=${inputMessagesJson}): hasToolResponse → ${hasToolResponse}`);
 		let hasToolCall = false;
+		consoleObservableLogger.debug(`parseInputMessages(inputMessagesJson=${inputMessagesJson}): hasToolCall → ${hasToolCall}`);
 		let hasToolSearchOutput = false;
+		consoleObservableLogger.debug(`parseInputMessages(inputMessagesJson=${inputMessagesJson}): hasToolSearchOutput → ${hasToolSearchOutput}`);
 		let hasText = false;
+		consoleObservableLogger.debug(`parseInputMessages(inputMessagesJson=${inputMessagesJson}): hasText → ${hasText}`);
 		if (Array.isArray(m.parts)) {
 			for (const p of m.parts) {
 				if (!p || typeof p !== 'object') {
@@ -265,9 +277,12 @@ export function parseInputMessages(inputMessagesJson: string | undefined): reado
  * dependencies; the caller is welcome to wrap with logging when needed.
  */
 function stableStringify(value: unknown): string {
+	consoleObservableLogger.debug(`>>> Entering stableStringify(value=${value})`);
 	try {
 		return JSON.stringify(value);
 	} catch {
+		consoleObservableLogger.error(`Exception in stableStringify(value=${value}): (no error binding)`);
+		consoleObservableLogger.debug(`<<< Exiting stableStringify(value=${value})`);
 		return String(value);
 	}
 }
@@ -280,6 +295,8 @@ function stableStringify(value: unknown): string {
  * in length is wasted work.
  */
 function messagesEqual(a: INormalizedMessage, b: INormalizedMessage): boolean {
+	consoleObservableLogger.debug(`>>> Entering messagesEqual(a=${a},b=${b})`);
+	consoleObservableLogger.debug(`<<< Exiting messagesEqual(a=${a},b=${b})`);
 	return a.role === b.role && a.name === b.name && a.charLength === b.charLength && a.text === b.text;
 }
 
@@ -298,9 +315,12 @@ export function diffPromptSignature(a: readonly INormalizedMessage[], b: readonl
 	const counts = { identical: 0, contentDrift: 0, lengthChange: 0, onlyInA: 0, onlyInB: 0 };
 	let breakResult: ICacheBreak | undefined;
 	let broken = false;
+	consoleObservableLogger.debug(`diffPromptSignature(a=${a},b=${b}): broken → ${broken}`);
 
 	const max = Math.max(a.length, b.length);
+	consoleObservableLogger.debug(`diffPromptSignature(a=${a},b=${b}): max → ${max}`);
 	for (let i = 0; i < max; i++) {
+		consoleObservableLogger.debug(`>>> Entering diffPromptSignature(a=${a},b=${b})`);
 		const ai = a[i];
 		const bi = b[i];
 
@@ -353,6 +373,7 @@ export function diffPromptSignature(a: readonly INormalizedMessage[], b: readonl
 		if (!broken) {
 			broken = true;
 			breakResult = { index: i, kind };
+		consoleObservableLogger.debug(`<<< Exiting diffPromptSignature(a=${a},b=${b})`);
 		}
 	}
 
@@ -385,6 +406,7 @@ function insertPrefixComponent(drift: readonly IComponentDrift[], entry: ICompon
 	const prefixEntries: IComponentDrift[] = [];
 	const rest: IComponentDrift[] = [];
 	for (const d of drift) {
+		consoleObservableLogger.debug(`>>> Entering insertPrefixComponent(drift=${drift},entry=${entry})`);
 		if (PREFIX_COMPONENT_ORDER.includes(d.name)) {
 			// Defensive dedupe: if a caller already inserted an entry for the
 			// same prefix component (e.g. a refactor accidentally double-calls
@@ -395,6 +417,7 @@ function insertPrefixComponent(drift: readonly IComponentDrift[], entry: ICompon
 			}
 		} else {
 			rest.push(d);
+		consoleObservableLogger.debug(`<<< Exiting insertPrefixComponent(drift=${drift},entry=${entry})`);
 		}
 	}
 	prefixEntries.push(entry);
@@ -408,6 +431,8 @@ function insertPrefixComponent(drift: readonly IComponentDrift[], entry: ICompon
  */
 function classifyStringDrift(a: string | undefined, b: string | undefined): CacheDiffKind | undefined {
 	if (a === b) {
+		consoleObservableLogger.debug(`>>> Entering classifyStringDrift(a=${a},b=${b})`);
+		consoleObservableLogger.debug(`<<< Exiting classifyStringDrift(a=${a},b=${b})`);
 		return undefined;
 	}
 	if (!a) {

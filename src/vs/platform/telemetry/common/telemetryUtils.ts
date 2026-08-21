@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -49,11 +50,15 @@ export class NullEndpointTelemetryService implements ICustomEndpointTelemetrySer
 	_serviceBrand: undefined;
 
 	async publicLog(_endpoint: ITelemetryEndpoint, _eventName: string, _data?: ITelemetryData): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering publicLog(_endpoint=${_endpoint},_eventName=${_eventName},_data=${_data})`);
 		// noop
+		consoleObservableLogger.debug(`<<< Exiting publicLog(_endpoint=${_endpoint},_eventName=${_eventName},_data=${_data})`);
 	}
 
 	async publicLogError(_endpoint: ITelemetryEndpoint, _errorEventName: string, _data?: ITelemetryData): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering publicLogError(_endpoint=${_endpoint},_errorEventName=${_errorEventName},_data=${_data})`);
 		// noop
+		consoleObservableLogger.debug(`<<< Exiting publicLogError(_endpoint=${_endpoint},_errorEventName=${_errorEventName},_data=${_data})`);
 	}
 }
 
@@ -96,6 +101,8 @@ export interface URIDescriptor {
 export function supportsTelemetry(productService: IProductService, environmentService: IEnvironmentService): boolean {
 	// If it's OSS and telemetry isn't disabled via the CLI we will allow it for logging only purposes
 	if (!environmentService.isBuilt && !environmentService.disableTelemetry) {
+		consoleObservableLogger.debug(`>>> Entering supportsTelemetry(productService=${productService},environmentService=${environmentService})`);
+	consoleObservableLogger.debug(`<<< Exiting supportsTelemetry(productService=${productService},environmentService=${environmentService})`);
 		return true;
 	}
 	return !(environmentService.disableTelemetry || !productService.enableTelemetry);
@@ -111,6 +118,8 @@ export function supportsTelemetry(productService: IProductService, environmentSe
 export function isLoggingOnly(productService: IProductService, environmentService: IEnvironmentService): boolean {
 	// If we're testing an extension, log telemetry for debug purposes
 	if (environmentService.extensionTestsLocationURI) {
+		consoleObservableLogger.debug(`>>> Entering isLoggingOnly(productService=${productService},environmentService=${environmentService})`);
+		consoleObservableLogger.debug(`<<< Exiting isLoggingOnly(productService=${productService},environmentService=${environmentService})`);
 		return true;
 	}
 	// Logging only mode is only for OSS
@@ -137,9 +146,13 @@ export function isLoggingOnly(productService: IProductService, environmentServic
  */
 export function getTelemetryLevel(configurationService: IConfigurationService): TelemetryLevel {
 	const newConfig = configurationService.getValue<TelemetryConfiguration>(TELEMETRY_SETTING_ID);
+	consoleObservableLogger.debug(`getTelemetryLevel(configurationService=${configurationService}): newConfig → ${newConfig}`);
 	const crashReporterConfig = configurationService.getValue<boolean | undefined>(TELEMETRY_CRASH_REPORTER_SETTING_ID);
+	consoleObservableLogger.debug(`getTelemetryLevel(configurationService=${configurationService}): crashReporterConfig → ${crashReporterConfig}`);
 	const oldConfig = configurationService.getValue<boolean | undefined>(TELEMETRY_OLD_SETTING_ID);
+	consoleObservableLogger.debug(`getTelemetryLevel(configurationService=${configurationService}): oldConfig → ${oldConfig}`);
 
+	consoleObservableLogger.debug(`>>> Entering getTelemetryLevel(configurationService=${configurationService})`);
 	// If `telemetry.enableCrashReporter` is false or `telemetry.enableTelemetry' is false, disable telemetry
 	if (oldConfig === false || crashReporterConfig === false) {
 		return TelemetryLevel.NONE;

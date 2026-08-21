@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -73,8 +74,10 @@ export class StickyLineCandidateProvider extends Disposable implements IStickyLi
 		@ILanguageConfigurationService private readonly _languageConfigurationService: ILanguageConfigurationService,
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(editor=${editor},_languageFeaturesService=${_languageFeaturesService},_languageConfigurationService=${_languageConfigurationService})`);
 		this._editor = editor;
 		this._sessionStore = this._register(new DisposableStore());
+		consoleObservableLogger.debug(`constructor(editor=${editor},_languageFeaturesService=${_languageFeaturesService},_languageConfigurationService=${_languageConfigurationService}): this._editor → ${this._editor}`);
 		this._updateSoon = this._register(new RunOnceScheduler(() => this.update(), 50));
 
 		this._register(this._editor.onDidChangeConfiguration(e => {
@@ -82,6 +85,7 @@ export class StickyLineCandidateProvider extends Disposable implements IStickyLi
 				this.readConfiguration();
 			}
 		}));
+		consoleObservableLogger.debug(`<<< Exiting constructor(editor=${editor},_languageFeaturesService=${_languageFeaturesService},_languageConfigurationService=${_languageConfigurationService})`);
 		this.readConfiguration();
 	}
 
@@ -89,14 +93,17 @@ export class StickyLineCandidateProvider extends Disposable implements IStickyLi
 	 * Read and apply the sticky scroll configuration.
 	 */
 	private readConfiguration() {
+		consoleObservableLogger.debug('>>> Entering readConfiguration()');
 		this._sessionStore.clear();
 		const options = this._editor.getOption(EditorOption.stickyScroll);
+		consoleObservableLogger.debug(`readConfiguration(): options → ${options}`);
 		if (!options.enabled) {
 			return;
 		}
 		this._sessionStore.add(this._editor.onDidChangeModel(() => {
 			this._model = null;
 			this.updateStickyModelProvider();
+			consoleObservableLogger.debug(`readConfiguration(): this._model → ${this._model}`);
 			this._onDidChangeStickyScroll.fire();
 			this.update();
 		}));
@@ -108,13 +115,17 @@ export class StickyLineCandidateProvider extends Disposable implements IStickyLi
 			this._stickyModelProvider = null;
 		}));
 		this.updateStickyModelProvider();
+		consoleObservableLogger.debug(`readConfiguration(): this._stickyModelProvider → ${this._stickyModelProvider}`);
 		this.update();
+		consoleObservableLogger.debug('<<< Exiting readConfiguration()');
 	}
 
 	/**
 	 * Get the version ID of the sticky model.
 	 */
 	public getVersionId(): number | undefined {
+		consoleObservableLogger.debug('>>> Entering getVersionId()');
+		consoleObservableLogger.debug('<<< Exiting getVersionId()');
 		return this._model?.version;
 	}
 
@@ -122,9 +133,11 @@ export class StickyLineCandidateProvider extends Disposable implements IStickyLi
 	 * Update the sticky model provider.
 	 */
 	private updateStickyModelProvider() {
+		consoleObservableLogger.debug('>>> Entering updateStickyModelProvider()');
 		this._stickyModelProvider?.dispose();
 		this._stickyModelProvider = null;
 		if (this._editor.hasModel()) {
+			consoleObservableLogger.debug('<<< Exiting updateStickyModelProvider()');
 			this._stickyModelProvider = new StickyModelProvider(
 				this._editor,
 				() => this._updateSoon.schedule(),
@@ -132,16 +145,19 @@ export class StickyLineCandidateProvider extends Disposable implements IStickyLi
 				this._languageFeaturesService
 			);
 		}
+		consoleObservableLogger.debug(`updateStickyModelProvider(): this._stickyModelProvider → ${this._stickyModelProvider}`);
 	}
 
 	/**
 	 * Update the sticky line candidates.
 	 */
 	public async update(): Promise<void> {
+		consoleObservableLogger.debug('>>> Entering update()');
 		this._cts?.dispose(true);
 		this._cts = new CancellationTokenSource();
 		await this.updateStickyModel(this._cts.token);
 		this._onDidChangeStickyScroll.fire();
+		consoleObservableLogger.debug('<<< Exiting update()');
 	}
 
 	/**
@@ -163,6 +179,8 @@ export class StickyLineCandidateProvider extends Disposable implements IStickyLi
 	 */
 	public getCandidateStickyLinesIntersecting(range: StickyRange): StickyLineCandidate[] {
 		if (!this._model?.element) {
+			consoleObservableLogger.debug(`>>> Entering getCandidateStickyLinesIntersecting(range=${range})`);
+			consoleObservableLogger.debug(`<<< Exiting getCandidateStickyLinesIntersecting(range=${range})`);
 			return [];
 		}
 		const stickyLineCandidates: StickyLineCandidate[] = [];
@@ -182,13 +200,17 @@ export class StickyLineCandidateProvider extends Disposable implements IStickyLi
 		lastStartLineNumber: number
 	): void {
 		const textModel = this._editor.getModel();
+		consoleObservableLogger.debug(`getCandidateStickyLinesIntersectingFromStickyModel(range=${range},outlineModel=${outlineModel},result=${result},depth=${depth},top=${top},lastStartLineNumber=${lastStartLineNumber}): textModel → ${textModel}`);
 		if (!textModel) {
+			consoleObservableLogger.debug(`>>> Entering getCandidateStickyLinesIntersectingFromStickyModel(range=${range},outlineModel=${outlineModel},result=${result},depth=${depth},top=${top},lastStartLineNumber=${lastStartLineNumber})`);
+			consoleObservableLogger.debug(`<<< Exiting getCandidateStickyLinesIntersectingFromStickyModel(range=${range},outlineModel=${outlineModel},result=${result},depth=${depth},top=${top},lastStartLineNumber=${lastStartLineNumber})`);
 			return;
 		}
 		if (outlineModel.children.length === 0) {
 			return;
 		}
 		let lastLine = lastStartLineNumber;
+		consoleObservableLogger.debug(`getCandidateStickyLinesIntersectingFromStickyModel(range=${range},outlineModel=${outlineModel},result=${result},depth=${depth},top=${top},lastStartLineNumber=${lastStartLineNumber}): lastLine → ${lastLine}`);
 		const childrenStartLines: number[] = [];
 
 		for (let i = 0; i < outlineModel.children.length; i++) {
@@ -198,7 +220,9 @@ export class StickyLineCandidateProvider extends Disposable implements IStickyLi
 			}
 		}
 		const lowerBound = this.updateIndex(binarySearch(childrenStartLines, range.startLineNumber, (a: number, b: number) => { return a - b; }));
+		consoleObservableLogger.debug(`getCandidateStickyLinesIntersectingFromStickyModel(range=${range},outlineModel=${outlineModel},result=${result},depth=${depth},top=${top},lastStartLineNumber=${lastStartLineNumber}): lowerBound → ${lowerBound}`);
 		const upperBound = this.updateIndex(binarySearch(childrenStartLines, range.endLineNumber, (a: number, b: number) => { return a - b; }));
+		consoleObservableLogger.debug(`getCandidateStickyLinesIntersectingFromStickyModel(range=${range},outlineModel=${outlineModel},result=${result},depth=${depth},top=${top},lastStartLineNumber=${lastStartLineNumber}): upperBound → ${upperBound}`);
 
 		for (let i = lowerBound; i <= upperBound; i++) {
 			const child = outlineModel.children[i];
@@ -215,6 +239,7 @@ export class StickyLineCandidateProvider extends Disposable implements IStickyLi
 			) {
 				lastLine = startLineNumber;
 				const lineHeight = this._editor.getLineHeightForPosition(new Position(startLineNumber, 1));
+				consoleObservableLogger.debug(`getCandidateStickyLinesIntersectingFromStickyModel(range=${range},outlineModel=${outlineModel},result=${result},depth=${depth},top=${top},lastStartLineNumber=${lastStartLineNumber}): lineHeight → ${lineHeight}`);
 				result.push(new StickyLineCandidate(startLineNumber, endLineNumber - 1, top, lineHeight));
 				this.getCandidateStickyLinesIntersectingFromStickyModel(range, child, result, depth + 1, top + lineHeight, startLineNumber);
 			}
@@ -226,7 +251,10 @@ export class StickyLineCandidateProvider extends Disposable implements IStickyLi
 	 */
 	private filterHiddenRanges(stickyLineCandidates: StickyLineCandidate[]): StickyLineCandidate[] {
 		const hiddenRanges = this._editor._getViewModel()?.getHiddenAreas();
+		consoleObservableLogger.debug(`filterHiddenRanges(stickyLineCandidates=${stickyLineCandidates}): hiddenRanges → ${hiddenRanges}`);
 		if (!hiddenRanges) {
+			consoleObservableLogger.debug(`>>> Entering filterHiddenRanges(stickyLineCandidates=${stickyLineCandidates})`);
+			consoleObservableLogger.debug(`<<< Exiting filterHiddenRanges(stickyLineCandidates=${stickyLineCandidates})`);
 			return stickyLineCandidates;
 		}
 		return stickyLineCandidates.filter(candidate => {
@@ -242,6 +270,8 @@ export class StickyLineCandidateProvider extends Disposable implements IStickyLi
 	 */
 	private updateIndex(index: number): number {
 		if (index === -1) {
+			consoleObservableLogger.debug(`>>> Entering updateIndex(index=${index})`);
+			consoleObservableLogger.debug(`<<< Exiting updateIndex(index=${index})`);
 			return 0;
 		} else if (index < 0) {
 			return -index - 2;

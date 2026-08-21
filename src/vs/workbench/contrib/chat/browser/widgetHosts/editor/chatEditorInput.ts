@@ -31,6 +31,7 @@ import { IChatModel } from '../../../common/model/chatModel.js';
 import { LocalChatSessionUri, getChatSessionType, getNewChatSessionResource, isUntitledChatSession } from '../../../common/model/chatUri.js';
 import { IClearEditingSessionConfirmationOptions } from '../../actions/chatActions.js';
 import type { IChatEditorOptions } from './chatEditor.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 
 const ChatEditorIcon = registerIcon('chat-editor-label-icon', Codicon.chatSparkle, nls.localize('chatEditorLabelIcon', 'Icon of the chat editor label.'));
 
@@ -58,6 +59,8 @@ export class ChatEditorInput extends EditorInput implements IEditorCloseHandler 
 	}
 
 	static getNewEditorUri(): URI {
+		consoleObservableLogger.debug('>>> Entering getNewEditorUri()');
+		consoleObservableLogger.debug('<<< Exiting getNewEditorUri()');
 		return ChatEditorUri.getNewEditorUri();
 	}
 
@@ -75,9 +78,11 @@ export class ChatEditorInput extends EditorInput implements IEditorCloseHandler 
 		@IAgentHostEnablementService private readonly agentHostEnablementService: IAgentHostEnablementService,
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(resource=${resource},options=${options},chatService=${chatService},dialogService=${dialogService},configurationService=${configurationService},chatSessionsService=${chatSessionsService},instantiationService=${instantiationService},storageService=${storageService},logService=${logService},workspaceContextService=${workspaceContextService},agentHostEnablementService=${agentHostEnablementService})`);
 
 		if (resource.scheme === Schemas.vscodeChatEditor) {
 			const parsed = ChatEditorUri.parse(resource);
+			consoleObservableLogger.debug(`constructor(resource=${resource},options=${options},chatService=${chatService},dialogService=${dialogService},configurationService=${configurationService},chatSessionsService=${chatSessionsService},instantiationService=${instantiationService},storageService=${storageService},logService=${logService},workspaceContextService=${workspaceContextService},agentHostEnablementService=${agentHostEnablementService}): parsed → ${parsed}`);
 			if (!parsed || typeof parsed !== 'number') {
 				throw new Error('Invalid chat URI');
 			}
@@ -88,29 +93,41 @@ export class ChatEditorInput extends EditorInput implements IEditorCloseHandler 
 			}
 			this._sessionResource = resource;
 		} else {
+			consoleObservableLogger.debug(`constructor(resource=${resource},options=${options},chatService=${chatService},dialogService=${dialogService},configurationService=${configurationService},chatSessionsService=${chatSessionsService},instantiationService=${instantiationService},storageService=${storageService},logService=${logService},workspaceContextService=${workspaceContextService},agentHostEnablementService=${agentHostEnablementService}): this._sessionResource → ${this._sessionResource}`);
 			this._sessionResource = resource;
+			consoleObservableLogger.debug(`<<< Exiting constructor(resource=${resource},options=${options},chatService=${chatService},dialogService=${dialogService},configurationService=${configurationService},chatSessionsService=${chatSessionsService},instantiationService=${instantiationService},storageService=${storageService},logService=${logService},workspaceContextService=${workspaceContextService},agentHostEnablementService=${agentHostEnablementService})`);
 		}
 	}
 
 	override closeHandler = this;
 
 	showConfirm(): boolean {
+		consoleObservableLogger.debug('>>> Entering showConfirm()');
+		consoleObservableLogger.debug('<<< Exiting showConfirm()');
 		return !!(this.model && shouldShowClearEditingSessionConfirmation(this.model));
 	}
 
 	transferOutEditingSession(): IChatEditingSession | undefined {
+		consoleObservableLogger.debug('>>> Entering transferOutEditingSession()');
 		this.didTransferOutEditingSession = true;
+		consoleObservableLogger.debug(`transferOutEditingSession(): this.didTransferOutEditingSession → ${this.didTransferOutEditingSession}`);
 		return this.model?.editingSession;
 	}
 
 	async confirm(editors: ReadonlyArray<IEditorIdentifier>): Promise<ConfirmResult> {
 		if (!this.model?.editingSession || this.didTransferOutEditingSession || this.getSessionType() !== localChatSessionType) {
+			consoleObservableLogger.debug(`>>> Entering confirm(editors=${editors})`);
+			consoleObservableLogger.debug(`<<< Exiting confirm(editors=${editors})`);
 			return ConfirmResult.SAVE;
 		}
 
 		const titleOverride = nls.localize('chatEditorConfirmTitle', "Close Chat Editor");
+		consoleObservableLogger.debug(`confirm(editors=${editors}): titleOverride → ${titleOverride}`);
 		const messageOverride = nls.localize('chat.startEditing.confirmation.pending.message.default', "Closing the chat editor will end your current edit session.");
 		const result = await showClearEditingSessionConfirmation(this.model, this.dialogService, { titleOverride, messageOverride });
+		consoleObservableLogger.debug(`confirm(editors=${editors}): messageOverride → ${messageOverride}`);
+		consoleObservableLogger.debug(`>>> Entering showClearEditingSessionConfirmation(model=${model},dialogService=${dialogService},options=${options})`);
+		consoleObservableLogger.debug(`<<< Exiting showClearEditingSessionConfirmation(model=${model},dialogService=${dialogService},options=${options})`);
 		return result ? ConfirmResult.SAVE : ConfirmResult.CANCEL;
 	}
 
@@ -123,6 +140,8 @@ export class ChatEditorInput extends EditorInput implements IEditorCloseHandler 
 	}
 
 	override copy(): EditorInput {
+		consoleObservableLogger.debug('>>> Entering copy()');
+		consoleObservableLogger.debug('<<< Exiting copy()');
 		return this.instantiationService.createInstance(ChatEditorInput, this.getNewResourceForCopy(), {});
 	}
 
@@ -136,6 +155,8 @@ export class ChatEditorInput extends EditorInput implements IEditorCloseHandler 
 		if (sourceType !== undefined
 			&& (sourceType === localChatSessionType || isAgentHostTarget(sourceType))
 			&& isNewChatSessionTypeUsable(sourceType, this.configurationService, this.chatSessionsService, this.workspaceContextService.getWorkspace(), this.agentHostEnablementService.enabled.get())) {
+			consoleObservableLogger.debug('>>> Entering getNewResourceForCopy()');
+		consoleObservableLogger.debug('<<< Exiting getNewResourceForCopy()');
 			return getNewChatSessionResource(sourceType);
 		}
 		return ChatEditorInput.getNewEditorUri();
@@ -143,6 +164,8 @@ export class ChatEditorInput extends EditorInput implements IEditorCloseHandler 
 
 	override matches(otherInput: EditorInput | IUntypedEditorInput): boolean {
 		if (!(otherInput instanceof ChatEditorInput)) {
+			consoleObservableLogger.debug(`>>> Entering matches(otherInput=${otherInput})`);
+		consoleObservableLogger.debug(`<<< Exiting matches(otherInput=${otherInput})`);
 			return false;
 		}
 
@@ -156,7 +179,9 @@ export class ChatEditorInput extends EditorInput implements IEditorCloseHandler 
 	override getName(): string {
 		// If we have a resolved model, use its title
 		if (this.model?.title) {
+			consoleObservableLogger.debug('>>> Entering getName()');
 			// Only truncate if the default title is being used (don't truncate custom titles)
+			consoleObservableLogger.debug('<<< Exiting getName()');
 			return this.model.hasCustomTitle ? this.model.title : truncate(this.model.title, ChatEditorTitleMaxLength);
 		}
 
@@ -164,12 +189,14 @@ export class ChatEditorInput extends EditorInput implements IEditorCloseHandler 
 		if (this._sessionResource) {
 			// First try the active session registry
 			const existingSession = this.chatService.getSession(this._sessionResource);
+			consoleObservableLogger.debug(`getName(): existingSession → ${existingSession}`);
 			if (existingSession?.title) {
 				return existingSession.title;
 			}
 
 			// If not in active registry, try persisted session data
 			const persistedTitle = this.chatService.getSessionTitle(this._sessionResource);
+			consoleObservableLogger.debug(`getName(): persistedTitle → ${persistedTitle}`);
 			if (persistedTitle && persistedTitle.trim()) { // Only use non-empty persisted titles
 				return persistedTitle;
 			}
@@ -186,9 +213,13 @@ export class ChatEditorInput extends EditorInput implements IEditorCloseHandler 
 
 	override getTitle(verbosity?: Verbosity): string {
 		const name = this.getName();
+		consoleObservableLogger.debug(`getTitle(verbosity=${verbosity}): name → ${name}`);
 		if (verbosity === Verbosity.LONG) { // Verbosity LONG is used for tooltips
 			const sessionTypeDisplayName = this.getSessionTypeDisplayName();
+			consoleObservableLogger.debug(`getTitle(verbosity=${verbosity}): sessionTypeDisplayName → ${sessionTypeDisplayName}`);
 			if (sessionTypeDisplayName) {
+				consoleObservableLogger.debug(`>>> Entering getTitle(verbosity=${verbosity})`);
+				consoleObservableLogger.debug(`<<< Exiting getTitle(verbosity=${verbosity})`);
 				return `${name} | ${sessionTypeDisplayName}`;
 			}
 		}
@@ -197,18 +228,26 @@ export class ChatEditorInput extends EditorInput implements IEditorCloseHandler 
 
 	private getSessionTypeDisplayName(): string | undefined {
 		const sessionType = this.getSessionType();
+		consoleObservableLogger.debug(`getSessionTypeDisplayName(): sessionType → ${sessionType}`);
+		consoleObservableLogger.debug('>>> Entering getSessionTypeDisplayName()');
 		if (sessionType === localChatSessionType) {
 			return;
 		}
 		const contributions = this.chatSessionsService.getAllChatSessionContributions();
 		const contribution = contributions.find(c => c.type === sessionType);
+		consoleObservableLogger.debug(`getSessionTypeDisplayName(): contributions → ${contributions}`);
+		consoleObservableLogger.debug('<<< Exiting getSessionTypeDisplayName()');
 		return contribution?.displayName;
 	}
 
 	override getIcon(): ThemeIcon | URI | undefined {
 		const resolvedIcon = this.resolveIcon();
+		consoleObservableLogger.debug(`getIcon(): resolvedIcon → ${resolvedIcon}`);
+		consoleObservableLogger.debug('>>> Entering getIcon()');
 		if (resolvedIcon) {
 			this.cachedIcon = resolvedIcon;
+			consoleObservableLogger.debug(`getIcon(): this.cachedIcon → ${this.cachedIcon}`);
+		consoleObservableLogger.debug('<<< Exiting getIcon()');
 			return resolvedIcon;
 		}
 
@@ -220,6 +259,8 @@ export class ChatEditorInput extends EditorInput implements IEditorCloseHandler 
 		// TODO@osortega,@rebornix double check: Chat Session Item icon is reserved for chat session list and deprecated for chat session status. thus here we use session type icon. We may want to show status for the Editor Title.
 		const sessionType = this.getSessionType();
 		if (sessionType !== localChatSessionType) {
+			consoleObservableLogger.debug('>>> Entering resolveIcon()');
+		consoleObservableLogger.debug('<<< Exiting resolveIcon()');
 			return this.chatSessionsService.getChatSessionContribution(sessionType)?.icon;
 		}
 
@@ -230,18 +271,24 @@ export class ChatEditorInput extends EditorInput implements IEditorCloseHandler 
 	 * Returns chat session type from a URI, or {@linkcode localChatSessionType} if not specified or cannot be determined.
 	 */
 	public getSessionType(): string {
+		consoleObservableLogger.debug('>>> Entering getSessionType()');
+		consoleObservableLogger.debug('<<< Exiting getSessionType()');
 		return getChatSessionType(this._sessionResource ?? this.resource);
 	}
 
 	override async resolve(): Promise<ChatEditorModel | null> {
 		const searchParams = new URLSearchParams(this.resource.query);
+		consoleObservableLogger.debug(`resolve(): searchParams → ${searchParams}`);
 		const chatSessionType = searchParams.get('chatSessionType');
+		consoleObservableLogger.debug(`resolve(): chatSessionType → ${chatSessionType}`);
 		const inputType = chatSessionType ?? this.resource.authority;
 
 		if (this._sessionResource) {
+			consoleObservableLogger.debug('>>> Entering resolve()');
 			try {
 				this.modelRef.value = await this.chatService.acquireOrLoadSession(this._sessionResource, ChatAgentLocation.Chat, CancellationToken.None, 'ChatEditorInput#resolve');
 			} catch (error) {
+				consoleObservableLogger.error('Exception in resolve():', (error as Error).message, error);
 				this.logService.warn(`[ChatEditorInput] Failed to acquire session ${this._sessionResource.toString()}`, error);
 			}
 
@@ -252,6 +299,7 @@ export class ChatEditorInput extends EditorInput implements IEditorCloseHandler 
 
 			if (this.shouldReplaceEmptyLocalSession(this._sessionResource)) {
 				const defaultResource = getDefaultNewChatSessionResource(this.configurationService, this.chatSessionsService, this.storageService, this.workspaceContextService.getWorkspace(), this.agentHostEnablementService.enabled.get(), undefined, this.agentHostEnablementService.managedSandboxEnforced.get());
+				consoleObservableLogger.debug(`resolve(): defaultResource → ${defaultResource}`);
 				if (getChatSessionType(defaultResource) !== localChatSessionType) {
 					let modelRef: IChatModelReference | undefined;
 					try {
@@ -307,16 +355,21 @@ export class ChatEditorInput extends EditorInput implements IEditorCloseHandler 
 
 		// Check if icon has changed after model resolution
 		const newIcon = this.resolveIcon();
+		consoleObservableLogger.debug(`resolve(): newIcon → ${newIcon}`);
 		if (newIcon && (!this.cachedIcon || !this.iconsEqual(this.cachedIcon, newIcon))) {
 			this.cachedIcon = newIcon;
 		}
 
+		consoleObservableLogger.debug(`resolve(): this.cachedIcon → ${this.cachedIcon}`);
 		this._onDidChangeLabel.fire();
 
+		consoleObservableLogger.debug(`resolve(): this._isResolved → ${this._isResolved}`);
 		return this._register(new ChatEditorModel(this.model));
 	}
 
 	private shouldReplaceEmptyLocalSession(sessionResource: URI): boolean {
+		consoleObservableLogger.debug(`>>> Entering shouldReplaceEmptyLocalSession(sessionResource=${sessionResource})`);
+		consoleObservableLogger.debug(`<<< Exiting shouldReplaceEmptyLocalSession(sessionResource=${sessionResource})`);
 		return LocalChatSessionUri.isLocalSession(sessionResource)
 			&& this.options.explicitSessionType !== localChatSessionType
 			&& !!this.model
@@ -329,25 +382,32 @@ export class ChatEditorInput extends EditorInput implements IEditorCloseHandler 
 	 * from an untitled session to a real session.
 	 */
 	updateModel(model: IChatModel): void {
+		consoleObservableLogger.debug(`>>> Entering updateModel(model=${model})`);
 		this._sessionResource = model.sessionResource;
 		this.modelRef.value = this.chatService.acquireExistingSession(model.sessionResource, 'ChatEditorInput#updateModel');
 		this._trackModelChanges();
+		consoleObservableLogger.debug(`updateModel(model=${model}): this._sessionResource → ${this._sessionResource}`);
 		this.cachedIcon = undefined;
 		this._onDidChangeLabel.fire();
+		consoleObservableLogger.debug(`updateModel(model=${model}): this.cachedIcon → ${this.cachedIcon}`);
 	}
 
 	private _trackModelChanges(): void {
 		if (!this.model) {
+			consoleObservableLogger.debug('>>> Entering _trackModelChanges()');
 			return;
 		}
 		this._modelChangeListener.value = this.model.onDidChange(() => {
 			this.cachedIcon = undefined;
 			this._onDidChangeLabel.fire();
 		});
+		consoleObservableLogger.debug(`_trackModelChanges(): this.cachedIcon → ${this.cachedIcon}`);
 	}
 
 	private iconsEqual(a: ThemeIcon | URI, b: ThemeIcon | URI): boolean {
 		if (ThemeIcon.isThemeIcon(a) && ThemeIcon.isThemeIcon(b)) {
+			consoleObservableLogger.debug(`>>> Entering iconsEqual(a=${a},b=${b})`);
+			consoleObservableLogger.debug(`<<< Exiting iconsEqual(a=${a},b=${b})`);
 			return a.id === b.id;
 		}
 		if (a instanceof URI && b instanceof URI) {
@@ -364,16 +424,21 @@ export class ChatEditorModel extends Disposable {
 	constructor(
 		readonly model: IChatModel
 	) { super(); }
+		readonly model: IChatModel
 
 	async resolve(): Promise<void> {
 		this._isResolved = true;
 	}
 
 	isResolved(): boolean {
+		consoleObservableLogger.debug('>>> Entering isResolved()');
+		consoleObservableLogger.debug('<<< Exiting isResolved()');
 		return this._isResolved;
 	}
 
 	isDisposed(): boolean {
+		consoleObservableLogger.debug('>>> Entering isDisposed()');
+		consoleObservableLogger.debug('<<< Exiting isDisposed()');
 		return this._store.isDisposed;
 	}
 }
@@ -385,21 +450,26 @@ namespace ChatEditorUri {
 
 	export function getNewEditorUri(): URI {
 		const handle = Math.floor(Math.random() * 1e9);
+		consoleObservableLogger.debug(`getNewEditorUri(): handle → ${handle}`);
 		return URI.from({ scheme, path: `chat-${handle}` });
 	}
 
 	export function parse(resource: URI): number | undefined {
 		if (resource.scheme !== scheme) {
+			consoleObservableLogger.debug(`>>> Entering parse(resource=${resource})`);
+			consoleObservableLogger.debug(`<<< Exiting parse(resource=${resource})`);
 			return undefined;
 		}
 
 		const match = resource.path.match(/chat-(\d+)/);
+		consoleObservableLogger.debug(`parse(resource=${resource}): match → ${match}`);
 		const handleStr = match?.[1];
 		if (typeof handleStr !== 'string') {
 			return undefined;
 		}
 
 		const handle = parseInt(handleStr);
+		consoleObservableLogger.debug(`parse(resource=${resource}): handle → ${handle}`);
 		if (isNaN(handle)) {
 			return undefined;
 		}
@@ -416,11 +486,15 @@ interface ISerializedChatEditorInput {
 
 export class ChatEditorInputSerializer implements IEditorSerializer {
 	canSerialize(input: EditorInput): input is ChatEditorInput {
+		consoleObservableLogger.debug(`>>> Entering canSerialize(input=${input})`);
+		consoleObservableLogger.debug(`<<< Exiting canSerialize(input=${input})`);
 		return input instanceof ChatEditorInput && !!input.sessionResource;
 	}
 
 	serialize(input: EditorInput): string | undefined {
 		if (!this.canSerialize(input)) {
+			consoleObservableLogger.debug(`>>> Entering serialize(input=${input})`);
+			consoleObservableLogger.debug(`<<< Exiting serialize(input=${input})`);
 			return undefined;
 		}
 
@@ -438,15 +512,20 @@ export class ChatEditorInputSerializer implements IEditorSerializer {
 			// Old inputs have a session id for local session
 			// Use revive to properly restore URIs and other special objects in options.target.data
 			const parsed = revive(JSON.parse(serializedEditor));
+			consoleObservableLogger.debug(`deserialize(instantiationService=${instantiationService},serializedEditor=${serializedEditor}): parsed → ${parsed}`);
 
 			// First if we have a modern session resource, use that
 			if (parsed.sessionResource) {
+				consoleObservableLogger.debug(`>>> Entering deserialize(instantiationService=${instantiationService},serializedEditor=${serializedEditor})`);
 				const sessionResource = URI.revive(parsed.sessionResource);
+				consoleObservableLogger.debug(`deserialize(instantiationService=${instantiationService},serializedEditor=${serializedEditor}): sessionResource → ${sessionResource}`);
+				consoleObservableLogger.debug(`<<< Exiting deserialize(instantiationService=${instantiationService},serializedEditor=${serializedEditor})`);
 				return instantiationService.createInstance(ChatEditorInput, sessionResource, parsed.options);
 			}
 
 			// Otherwise check to see if we're a chat editor with a local session id
 			let resource = URI.revive(parsed.resource);
+			consoleObservableLogger.debug(`deserialize(instantiationService=${instantiationService},serializedEditor=${serializedEditor}): resource → ${resource}`);
 			if (resource.scheme === Schemas.vscodeChatEditor && parsed.sessionId) {
 				resource = LocalChatSessionUri.forSession(parsed.sessionId);
 			}
@@ -460,12 +539,15 @@ export class ChatEditorInputSerializer implements IEditorSerializer {
 
 export async function showClearEditingSessionConfirmation(model: IChatModel, dialogService: IDialogService, options?: IClearEditingSessionConfirmationOptions): Promise<boolean> {
 	const undecidedEdits = shouldShowClearEditingSessionConfirmation(model, options);
+	consoleObservableLogger.debug(`showClearEditingSessionConfirmation(model=${model},dialogService=${dialogService},options=${options}): undecidedEdits → ${undecidedEdits}`);
 	if (!undecidedEdits) {
 		return true; // safe to dispose without confirmation
 	}
 
 	const defaultPhrase = nls.localize('chat.startEditing.confirmation.pending.message.default1', "Starting a new chat will end your current edit session.");
+	consoleObservableLogger.debug(`showClearEditingSessionConfirmation(model=${model},dialogService=${dialogService},options=${options}): defaultPhrase → ${defaultPhrase}`);
 	const defaultTitle = nls.localize('chat.startEditing.confirmation.title', "Start new chat?");
+	consoleObservableLogger.debug(`showClearEditingSessionConfirmation(model=${model},dialogService=${dialogService},options=${options}): defaultTitle → ${defaultTitle}`);
 	const phrase = options?.messageOverride ?? defaultPhrase;
 	const title = options?.titleOverride ?? defaultTitle;
 
@@ -498,10 +580,13 @@ export async function showClearEditingSessionConfirmation(model: IChatModel, dia
 /** Returns the number of files in the  model's modifications that need a prompt before saving */
 export function shouldShowClearEditingSessionConfirmation(model: IChatModel, options?: IClearEditingSessionConfirmationOptions): number {
 	if (!model.editingSession || (model.willKeepAlive && !options?.isArchiveAction)) {
+		consoleObservableLogger.debug(`>>> Entering shouldShowClearEditingSessionConfirmation(model=${model},options=${options})`);
 		return 0; // safe to dispose without confirmation
 	}
 
 	const currentEdits = model.editingSession.entries.get();
+	consoleObservableLogger.debug(`shouldShowClearEditingSessionConfirmation(model=${model},options=${options}): currentEdits → ${currentEdits}`);
 	const undecidedEdits = currentEdits.filter((edit) => edit.state.get() === ModifiedFileEntryState.Modified);
+	consoleObservableLogger.debug(`shouldShowClearEditingSessionConfirmation(model=${model},options=${options}): undecidedEdits → ${undecidedEdits}`);
 	return undecidedEdits.length;
 }

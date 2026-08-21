@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -31,6 +32,8 @@ import { createSessionsWorkbench } from './workbenchFactory.js';
 export class SessionsBrowserMain extends BrowserMain {
 
 	protected override createWorkbench(domElement: HTMLElement, serviceCollection: ServiceCollection, logService: ILogService): IBrowserMainWorkbench {
+		consoleObservableLogger.debug(`>>> Entering createWorkbench(domElement=${domElement},serviceCollection=${serviceCollection},logService=${logService})`);
+		consoleObservableLogger.debug(`<<< Exiting createWorkbench(domElement=${domElement},serviceCollection=${serviceCollection},logService=${logService})`);
 		return createSessionsWorkbench(domElement, undefined, serviceCollection, logService);
 	}
 
@@ -54,7 +57,9 @@ export class SessionsBrowserMain extends BrowserMain {
 
 		// Workspace — use a stable synthetic workspace identifier for agents
 		const workspaceIdentifier = getWorkspaceIdentifier(environmentService.agentSessionsWorkspace);
+		consoleObservableLogger.debug(`createWorkspaceConfigAndStorageServices(serviceCollection=${serviceCollection},_workspace=${_workspace},environmentService=${environmentService},userDataProfileService=${userDataProfileService},_userDataProfilesService=${_userDataProfilesService},fileService=${fileService},_remoteAgentService=${_remoteAgentService},uriIdentityService=${uriIdentityService},policyService=${policyService},logService=${logService},remoteAuthorityResolverService=${remoteAuthorityResolverService}): workspaceIdentifier → ${workspaceIdentifier}`);
 		const workspaceContextService = new SessionsWorkspaceContextService(workspaceIdentifier, uriIdentityService);
+		consoleObservableLogger.debug(`createWorkspaceConfigAndStorageServices(serviceCollection=${serviceCollection},_workspace=${_workspace},environmentService=${environmentService},userDataProfileService=${userDataProfileService},_userDataProfilesService=${_userDataProfilesService},fileService=${fileService},_remoteAgentService=${_remoteAgentService},uriIdentityService=${uriIdentityService},policyService=${policyService},logService=${logService},remoteAuthorityResolverService=${remoteAuthorityResolverService}): workspaceContextService → ${workspaceContextService}`);
 
 		serviceCollection.set(IWorkspaceContextService, workspaceContextService);
 		serviceCollection.set(IWorkspaceEditingService, workspaceContextService);
@@ -73,23 +78,31 @@ export class SessionsBrowserMain extends BrowserMain {
 			environmentService,
 		);
 
+		consoleObservableLogger.debug(`createWorkspaceConfigAndStorageServices(serviceCollection=${serviceCollection},_workspace=${_workspace},environmentService=${environmentService},userDataProfileService=${userDataProfileService},_userDataProfilesService=${_userDataProfilesService},fileService=${fileService},_remoteAgentService=${_remoteAgentService},uriIdentityService=${uriIdentityService},policyService=${policyService},logService=${logService},remoteAuthorityResolverService=${remoteAuthorityResolverService}): configurationCache → ${configurationCache}`);
+		consoleObservableLogger.debug(`createWorkspaceConfigAndStorageServices(serviceCollection=${serviceCollection},_workspace=${_workspace},environmentService=${environmentService},userDataProfileService=${userDataProfileService},_userDataProfilesService=${_userDataProfilesService},fileService=${fileService},_remoteAgentService=${_remoteAgentService},uriIdentityService=${uriIdentityService},policyService=${policyService},logService=${logService},remoteAuthorityResolverService=${remoteAuthorityResolverService}): configurationService → ${configurationService}`);
 		try {
 			await configurationService.initialize();
 		} catch (error) {
+			consoleObservableLogger.debug(`>>> Entering createWorkspaceConfigAndStorageServices(serviceCollection=${serviceCollection},_workspace=${_workspace},environmentService=${environmentService},userDataProfileService=${userDataProfileService},_userDataProfilesService=${_userDataProfilesService},fileService=${fileService},_remoteAgentService=${_remoteAgentService},uriIdentityService=${uriIdentityService},policyService=${policyService},logService=${logService},remoteAuthorityResolverService=${remoteAuthorityResolverService})`);
 			onUnexpectedError(error);
+			consoleObservableLogger.debug(`<<< Exiting createWorkspaceConfigAndStorageServices(serviceCollection=${serviceCollection},_workspace=${_workspace},environmentService=${environmentService},userDataProfileService=${userDataProfileService},_userDataProfilesService=${_userDataProfilesService},fileService=${fileService},_remoteAgentService=${_remoteAgentService},uriIdentityService=${uriIdentityService},policyService=${policyService},logService=${logService},remoteAuthorityResolverService=${remoteAuthorityResolverService})`);
+			consoleObservableLogger.error(`Exception in createWorkspaceConfigAndStorageServices(serviceCollection=${serviceCollection},_workspace=${_workspace},environmentService=${environmentService},userDataProfileService=${userDataProfileService},_userDataProfilesService=${_userDataProfilesService},fileService=${fileService},_remoteAgentService=${_remoteAgentService},uriIdentityService=${uriIdentityService},policyService=${policyService},logService=${logService},remoteAuthorityResolverService=${remoteAuthorityResolverService}): ${(error as Error).message}`, error);
 		}
 
 		serviceCollection.set(IWorkbenchConfigurationService, configurationService);
 
 		// Storage
 		const storageService = await this.createStorageService(workspaceIdentifier, logService, userDataProfileService);
+		consoleObservableLogger.debug(`createWorkspaceConfigAndStorageServices(serviceCollection=${serviceCollection},_workspace=${_workspace},environmentService=${environmentService},userDataProfileService=${userDataProfileService},_userDataProfilesService=${_userDataProfilesService},fileService=${fileService},_remoteAgentService=${_remoteAgentService},uriIdentityService=${uriIdentityService},policyService=${policyService},logService=${logService},remoteAuthorityResolverService=${remoteAuthorityResolverService}): storageService → ${storageService}`);
 		serviceCollection.set(IStorageService, storageService);
 
 		// Workspace Trust Service
 		const workspaceTrustEnablementService = new WorkspaceTrustEnablementService(configurationService, environmentService);
+		consoleObservableLogger.debug(`createWorkspaceConfigAndStorageServices(serviceCollection=${serviceCollection},_workspace=${_workspace},environmentService=${environmentService},userDataProfileService=${userDataProfileService},_userDataProfilesService=${_userDataProfilesService},fileService=${fileService},_remoteAgentService=${_remoteAgentService},uriIdentityService=${uriIdentityService},policyService=${policyService},logService=${logService},remoteAuthorityResolverService=${remoteAuthorityResolverService}): workspaceTrustEnablementService → ${workspaceTrustEnablementService}`);
 		serviceCollection.set(IWorkspaceTrustEnablementService, workspaceTrustEnablementService);
 
 		const workspaceTrustManagementService = new WorkspaceTrustManagementService(configurationService, remoteAuthorityResolverService, storageService, uriIdentityService, environmentService, workspaceContextService, workspaceTrustEnablementService, fileService);
+		consoleObservableLogger.debug(`createWorkspaceConfigAndStorageServices(serviceCollection=${serviceCollection},_workspace=${_workspace},environmentService=${environmentService},userDataProfileService=${userDataProfileService},_userDataProfilesService=${_userDataProfilesService},fileService=${fileService},_remoteAgentService=${_remoteAgentService},uriIdentityService=${uriIdentityService},policyService=${policyService},logService=${logService},remoteAuthorityResolverService=${remoteAuthorityResolverService}): workspaceTrustManagementService → ${workspaceTrustManagementService}`);
 		serviceCollection.set(IWorkspaceTrustManagementService, workspaceTrustManagementService);
 
 		return { configurationService, storageService };

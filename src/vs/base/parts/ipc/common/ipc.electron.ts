@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -24,11 +25,16 @@ export class Protocol implements IMessagePassingProtocol {
 		try {
 			this.sender.send('vscode:message', message.buffer);
 		} catch (e) {
+			consoleObservableLogger.debug(`>>> Entering send(message=${message})`);
 			// systems are going down
+			consoleObservableLogger.error(`Exception in send(message=${message}): ${(e as Error).message}`, e);
+			consoleObservableLogger.debug(`<<< Exiting send(message=${message})`);
 		}
 	}
 
 	disconnect(): void {
+		consoleObservableLogger.debug('>>> Entering disconnect()');
 		this.sender.send('vscode:disconnect', null);
+		consoleObservableLogger.debug('<<< Exiting disconnect()');
 	}
 }

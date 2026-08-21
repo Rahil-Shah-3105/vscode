@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import * as eslint from 'eslint';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { normalize } from 'path';
 import { createImportRuleListener } from './utils.ts';
 
@@ -11,6 +12,8 @@ const REPO_ROOT = normalize(`${import.meta.dirname}/..`);
 const FACADE_PATH = normalize(`${REPO_ROOT}/build/gulp-facade.ts`);
 
 function isGulpModule(name: string): boolean {
+	consoleObservableLogger.debug(`>>> Entering isGulpModule(name=${name})`);
+	consoleObservableLogger.debug(`<<< Exiting isGulpModule(name=${name})`);
 	return name === 'gulp' || name.startsWith('gulp-');
 }
 
@@ -25,7 +28,10 @@ export default new class implements eslint.Rule.RuleModule {
 
 	create(context: eslint.Rule.RuleContext): eslint.Rule.RuleListener {
 		const filename = normalize(context.filename);
+		consoleObservableLogger.debug(`create(context=${context}): filename → ${filename}`);
 		if (filename === FACADE_PATH) {
+			consoleObservableLogger.debug(`>>> Entering create(context=${context})`);
+			consoleObservableLogger.debug(`<<< Exiting create(context=${context})`);
 			return {};
 		}
 

@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -121,22 +122,27 @@ export class CodeReviewService extends Disposable implements ICodeReviewService 
 		// only consume it here.
 		this._register(autorun(reader => {
 			const activeSessionResource = activeSessionResourceObs.read(reader);
+			consoleObservableLogger.debug(`constructor(_logService=${_logService},_gitHubService=${_gitHubService},_sessionsManagementService=${_sessionsManagementService},_sessionsService=${_sessionsService}): activeSessionResource → ${activeSessionResource}`);
 			if (!activeSessionResource) {
 				return;
 			}
 
 			const reviewThreadsModel = this._gitHubService.activeSessionPullRequestReviewThreadsObs.read(reader);
+			consoleObservableLogger.debug(`constructor(_logService=${_logService},_gitHubService=${_gitHubService},_sessionsManagementService=${_sessionsManagementService},_sessionsService=${_sessionsService}): reviewThreadsModel → ${reviewThreadsModel}`);
 			if (!reviewThreadsModel) {
 				return;
 			}
 
 			const data = this._getOrCreatePRReviewData(activeSessionResource);
+			consoleObservableLogger.debug(`constructor(_logService=${_logService},_gitHubService=${_gitHubService},_sessionsManagementService=${_sessionsManagementService},_sessionsService=${_sessionsService}): data → ${data}`);
 			if (data.state.read(undefined).kind === PRReviewStateKind.None) {
 				data.state.set({ kind: PRReviewStateKind.Loading }, undefined);
 			}
 
 			const session = this._sessionsManagementService.getSession(activeSessionResource);
+			consoleObservableLogger.debug(`constructor(_logService=${_logService},_gitHubService=${_gitHubService},_sessionsManagementService=${_sessionsManagementService},_sessionsService=${_sessionsService}): session → ${session}`);
 			const workspace = session?.workspace.read(undefined);
+			consoleObservableLogger.debug(`constructor(_logService=${_logService},_gitHubService=${_gitHubService},_sessionsManagementService=${_sessionsManagementService},_sessionsService=${_sessionsService}): workspace → ${workspace}`);
 
 			// Map review threads -> local state.
 			reader.store.add(autorun(innerReader => {
@@ -175,25 +181,34 @@ export class CodeReviewService extends Disposable implements ICodeReviewService 
 
 	private _registerSessionListeners(): void {
 		this._register(this._sessionsManagementService.onDidChangeSessions(e => {
+			consoleObservableLogger.debug('>>> Entering _registerSessionListeners()');
 			// Dispose PR review state for removed or archived sessions.
 			for (const session of [...e.removed, ...e.changed.filter(s => s.isArchived.get())]) {
 				this._disposePRReview(session.resource);
+				consoleObservableLogger.debug('<<< Exiting _registerSessionListeners()');
 			}
 		}));
 	}
 
 	getPRReviewState(sessionResource: URI): IObservable<IPRReviewState> {
+		consoleObservableLogger.debug(`>>> Entering getPRReviewState(sessionResource=${sessionResource})`);
+		consoleObservableLogger.debug(`<<< Exiting getPRReviewState(sessionResource=${sessionResource})`);
 		return this._getOrCreatePRReviewData(sessionResource).state;
 	}
 
 	async resolvePRReviewThread(sessionResource: URI, threadId: string): Promise<void> {
 		const session = this._sessionsManagementService.getSession(sessionResource);
+		consoleObservableLogger.debug(`resolvePRReviewThread(sessionResource=${sessionResource},threadId=${threadId}): session → ${session}`);
 		const gitHubInfo = session?.workspace.get()?.folders[0]?.gitRepository?.gitHubInfo.get();
+		consoleObservableLogger.debug(`resolvePRReviewThread(sessionResource=${sessionResource},threadId=${threadId}): gitHubInfo → ${gitHubInfo}`);
 		if (gitHubInfo?.pullRequest) {
+			consoleObservableLogger.debug(`>>> Entering resolvePRReviewThread(sessionResource=${sessionResource},threadId=${threadId})`);
 			const modelRef = this._gitHubService.createPullRequestReviewThreadsModelReference(gitHubInfo.owner, gitHubInfo.repo, gitHubInfo.pullRequest.number);
 			try {
+				consoleObservableLogger.debug(`resolvePRReviewThread(sessionResource=${sessionResource},threadId=${threadId}): modelRef → ${modelRef}`);
 				await modelRef.object.resolveThread(threadId);
 			} catch (err) {
+				consoleObservableLogger.error(`Exception in resolvePRReviewThread(sessionResource=${sessionResource},threadId=${threadId}): ${(err as Error).message}`, err);
 				this._logService.warn('[CodeReviewService] Failed to resolve PR thread on GitHub:', err);
 			} finally {
 				modelRef.dispose();
@@ -202,21 +217,28 @@ export class CodeReviewService extends Disposable implements ICodeReviewService 
 
 		// Remove from local state regardless of GitHub success
 		const data = this._prReviewBySession.get(sessionResource.toString());
+		consoleObservableLogger.debug(`resolvePRReviewThread(sessionResource=${sessionResource},threadId=${threadId}): data → ${data}`);
 		if (data) {
 			const currentState = data.state.get();
+			consoleObservableLogger.debug(`resolvePRReviewThread(sessionResource=${sessionResource},threadId=${threadId}): currentState → ${currentState}`);
 			if (currentState.kind === PRReviewStateKind.Loaded) {
 				const filtered = currentState.comments.filter(c => c.id !== threadId);
 				data.state.set({ kind: PRReviewStateKind.Loaded, comments: filtered }, undefined);
+				consoleObservableLogger.debug(`resolvePRReviewThread(sessionResource=${sessionResource},threadId=${threadId}): filtered → ${filtered}`);
 			}
 		}
 	}
 
 	markPRReviewCommentConverted(sessionResource: URI, commentId: string): void {
+		consoleObservableLogger.debug(`>>> Entering markPRReviewCommentConverted(sessionResource=${sessionResource},commentId=${commentId})`);
 		this._suppressPRReviewComment(sessionResource, commentId);
+		consoleObservableLogger.debug(`<<< Exiting markPRReviewCommentConverted(sessionResource=${sessionResource},commentId=${commentId})`);
 	}
 
 	dismissPRReviewComment(sessionResource: URI, commentId: string): void {
+		consoleObservableLogger.debug(`>>> Entering dismissPRReviewComment(sessionResource=${sessionResource},commentId=${commentId})`);
 		this._suppressPRReviewComment(sessionResource, commentId);
+		consoleObservableLogger.debug(`<<< Exiting dismissPRReviewComment(sessionResource=${sessionResource},commentId=${commentId})`);
 	}
 
 	/**
@@ -226,8 +248,11 @@ export class CodeReviewService extends Disposable implements ICodeReviewService 
 	 */
 	private _suppressPRReviewComment(sessionResource: URI, commentId: string): void {
 		const key = sessionResource.toString();
+		consoleObservableLogger.warn(`_suppressPRReviewComment(sessionResource=${sessionResource},commentId=${commentId}): key → ${key}`);
 		let converted = this._convertedPRCommentsBySession.get(key);
+		consoleObservableLogger.debug(`_suppressPRReviewComment(sessionResource=${sessionResource},commentId=${commentId}): converted → ${converted}`);
 		if (!converted) {
+			consoleObservableLogger.debug(`>>> Entering _suppressPRReviewComment(sessionResource=${sessionResource},commentId=${commentId})`);
 			converted = new Set();
 			this._convertedPRCommentsBySession.set(key, converted);
 		}
@@ -235,36 +260,48 @@ export class CodeReviewService extends Disposable implements ICodeReviewService 
 
 		// Immediately filter the comment from the observable PR review state
 		const data = this._prReviewBySession.get(key);
+		consoleObservableLogger.debug(`_suppressPRReviewComment(sessionResource=${sessionResource},commentId=${commentId}): data → ${data}`);
 		if (data) {
 			const currentState = data.state.get();
+			consoleObservableLogger.debug(`_suppressPRReviewComment(sessionResource=${sessionResource},commentId=${commentId}): currentState → ${currentState}`);
 			if (currentState.kind === PRReviewStateKind.Loaded) {
 				const filtered = currentState.comments.filter(c => c.id !== commentId);
 				data.state.set({ kind: PRReviewStateKind.Loaded, comments: filtered }, undefined);
+				consoleObservableLogger.debug(`_suppressPRReviewComment(sessionResource=${sessionResource},commentId=${commentId}): filtered → ${filtered}`);
 			}
 		}
 	}
 
 	private _getOrCreatePRReviewData(sessionResource: URI): IPRSessionReviewData {
 		const key = sessionResource.toString();
+		consoleObservableLogger.warn(`_getOrCreatePRReviewData(sessionResource=${sessionResource}): key → ${key}`);
 		let data = this._prReviewBySession.get(key);
+		consoleObservableLogger.debug(`_getOrCreatePRReviewData(sessionResource=${sessionResource}): data → ${data}`);
 		if (!data) {
+			consoleObservableLogger.debug(`>>> Entering _getOrCreatePRReviewData(sessionResource=${sessionResource})`);
 			data = {
 				state: observableValue<IPRReviewState>(`prReview.state.${key}`, { kind: PRReviewStateKind.None }),
 			};
+			consoleObservableLogger.debug(`<<< Exiting _getOrCreatePRReviewData(sessionResource=${sessionResource})`);
 			this._prReviewBySession.set(key, data);
 		}
 		return data;
 	}
 
 	private _disposePRReview(sessionResource: URI): void {
+		consoleObservableLogger.debug(`>>> Entering _disposePRReview(sessionResource=${sessionResource})`);
 		const key = sessionResource.toString();
+		consoleObservableLogger.warn(`_disposePRReview(sessionResource=${sessionResource}): key → ${key}`);
 		this._convertedPRCommentsBySession.delete(key);
 		this._prReviewBySession.delete(key);
+		consoleObservableLogger.debug(`<<< Exiting _disposePRReview(sessionResource=${sessionResource})`);
 	}
 
 	override dispose(): void {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		this._prReviewBySession.clear();
 
 		super.dispose();
+		consoleObservableLogger.debug('<<< Exiting dispose()');
 	}
 }

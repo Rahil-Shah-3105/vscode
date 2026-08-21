@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -49,9 +50,11 @@ export class BackupMainService implements IBackupMainService {
 	}
 
 	async initialize(): Promise<void> {
+	consoleObservableLogger.debug('>>> Entering initialize()');
 
 		// read backup workspaces
 		const serializedBackupWorkspaces = this.stateService.getItem<ISerializedBackupWorkspaces>(BackupMainService.backupWorkspacesMetadataStorageKey) ?? { workspaces: [], folders: [], emptyWindows: [] };
+		consoleObservableLogger.debug(`initialize(): serializedBackupWorkspaces → ${serializedBackupWorkspaces}`);
 
 		// validate empty workspaces backups first
 		this.emptyWindows = await this.validateEmptyWorkspaces(serializedBackupWorkspaces.emptyWindows);
@@ -64,11 +67,14 @@ export class BackupMainService implements IBackupMainService {
 
 		// store metadata in case some workspaces or folders have been removed
 		this.storeWorkspacesMetadata();
+		consoleObservableLogger.debug('<<< Exiting initialize()');
 	}
 
 	protected getWorkspaceBackups(): IWorkspaceBackupInfo[] {
 		if (this.isHotExitOnExitAndWindowClose()) {
+			consoleObservableLogger.debug('>>> Entering getWorkspaceBackups()');
 			// Only non-folder windows are restored on main process launch when
+			consoleObservableLogger.debug('<<< Exiting getWorkspaceBackups()');
 			// hot exit is configured as onExitAndWindowClose.
 			return [];
 		}
@@ -78,7 +84,9 @@ export class BackupMainService implements IBackupMainService {
 
 	protected getFolderBackups(): IFolderBackupInfo[] {
 		if (this.isHotExitOnExitAndWindowClose()) {
+			consoleObservableLogger.debug('>>> Entering getFolderBackups()');
 			// Only non-folder windows are restored on main process launch when
+			consoleObservableLogger.debug('<<< Exiting getFolderBackups()');
 			// hot exit is configured as onExitAndWindowClose.
 			return [];
 		}
@@ -87,20 +95,29 @@ export class BackupMainService implements IBackupMainService {
 	}
 
 	isHotExitEnabled(): boolean {
+		consoleObservableLogger.debug('>>> Entering isHotExitEnabled()');
+		consoleObservableLogger.debug('<<< Exiting isHotExitEnabled()');
 		return this.getHotExitConfig() !== HotExitConfiguration.OFF;
 	}
 
 	private isHotExitOnExitAndWindowClose(): boolean {
+		consoleObservableLogger.debug('>>> Entering isHotExitOnExitAndWindowClose()');
+		consoleObservableLogger.debug('<<< Exiting isHotExitOnExitAndWindowClose()');
 		return this.getHotExitConfig() === HotExitConfiguration.ON_EXIT_AND_WINDOW_CLOSE;
 	}
 
 	private getHotExitConfig(): string {
+		consoleObservableLogger.debug('>>> Entering getHotExitConfig()');
 		const config = this.configurationService.getValue<IFilesConfiguration>();
+		consoleObservableLogger.debug(`getHotExitConfig(): config → ${config}`);
 
+		consoleObservableLogger.debug('<<< Exiting getHotExitConfig()');
 		return config?.files?.hotExit || HotExitConfiguration.ON_EXIT;
 	}
 
 	getEmptyWindowBackups(): IEmptyWindowBackupInfo[] {
+		consoleObservableLogger.debug('>>> Entering getEmptyWindowBackups()');
+		consoleObservableLogger.debug('<<< Exiting getEmptyWindowBackups()');
 		return this.emptyWindows.slice(0); // return a copy
 	}
 
@@ -108,11 +125,14 @@ export class BackupMainService implements IBackupMainService {
 	registerWorkspaceBackup(workspaceInfo: IWorkspaceBackupInfo, migrateFrom: string): Promise<string>;
 	registerWorkspaceBackup(workspaceInfo: IWorkspaceBackupInfo, migrateFrom?: string): string | Promise<string> {
 		if (!this.workspaces.some(workspace => workspaceInfo.workspace.id === workspace.workspace.id)) {
+			consoleObservableLogger.debug(`>>> Entering registerWorkspaceBackup(workspaceInfo=${workspaceInfo},migrateFrom=${migrateFrom})`);
 			this.workspaces.push(workspaceInfo);
+			consoleObservableLogger.debug(`<<< Exiting registerWorkspaceBackup(workspaceInfo=${workspaceInfo},migrateFrom=${migrateFrom})`);
 			this.storeWorkspacesMetadata();
 		}
 
 		const backupPath = join(this.backupHome, workspaceInfo.workspace.id);
+		consoleObservableLogger.debug(`registerWorkspaceBackup(workspaceInfo=${workspaceInfo},migrateFrom=${migrateFrom}): backupPath → ${backupPath}`);
 
 		if (migrateFrom) {
 			return this.moveBackupFolder(backupPath, migrateFrom).then(() => backupPath);
@@ -125,6 +145,9 @@ export class BackupMainService implements IBackupMainService {
 
 		// Target exists: make sure to convert existing backups to empty window backups
 		if (await Promises.exists(backupPath)) {
+			consoleObservableLogger.debug(`>>> Entering moveBackupFolder(backupPath=${backupPath},moveFromPath=${moveFromPath})`);
+			consoleObservableLogger.error(`Exception in moveBackupFolder(backupPath=${backupPath},moveFromPath=${moveFromPath}): ${(error as Error).message}`, error);
+			consoleObservableLogger.debug(`<<< Exiting moveBackupFolder(backupPath=${backupPath},moveFromPath=${moveFromPath})`);
 			await this.convertToEmptyWindowBackup(backupPath);
 		}
 
@@ -140,7 +163,9 @@ export class BackupMainService implements IBackupMainService {
 
 	registerFolderBackup(folderInfo: IFolderBackupInfo): string {
 		if (!this.folders.some(folder => this.backupUriComparer.isEqual(folderInfo.folderUri, folder.folderUri))) {
+			consoleObservableLogger.debug(`>>> Entering registerFolderBackup(folderInfo=${folderInfo})`);
 			this.folders.push(folderInfo);
+			consoleObservableLogger.debug(`<<< Exiting registerFolderBackup(folderInfo=${folderInfo})`);
 			this.storeWorkspacesMetadata();
 		}
 
@@ -149,7 +174,9 @@ export class BackupMainService implements IBackupMainService {
 
 	registerEmptyWindowBackup(emptyWindowInfo: IEmptyWindowBackupInfo): string {
 		if (!this.emptyWindows.some(emptyWindow => !!emptyWindow.backupFolder && this.backupPathComparer.isEqual(emptyWindow.backupFolder, emptyWindowInfo.backupFolder))) {
+			consoleObservableLogger.debug(`>>> Entering registerEmptyWindowBackup(emptyWindowInfo=${emptyWindowInfo})`);
 			this.emptyWindows.push(emptyWindowInfo);
+			consoleObservableLogger.debug(`<<< Exiting registerEmptyWindowBackup(emptyWindowInfo=${emptyWindowInfo})`);
 			this.storeWorkspacesMetadata();
 		}
 
@@ -158,6 +185,8 @@ export class BackupMainService implements IBackupMainService {
 
 	private async validateWorkspaces(rootWorkspaces: IWorkspaceBackupInfo[]): Promise<IWorkspaceBackupInfo[]> {
 		if (!Array.isArray(rootWorkspaces)) {
+			consoleObservableLogger.debug(`>>> Entering validateWorkspaces(rootWorkspaces=${rootWorkspaces})`);
+			consoleObservableLogger.debug(`<<< Exiting validateWorkspaces(rootWorkspaces=${rootWorkspaces})`);
 			return [];
 		}
 
@@ -175,6 +204,7 @@ export class BackupMainService implements IBackupMainService {
 				seenIds.add(workspace.id);
 
 				const backupPath = join(this.backupHome, workspace.id);
+				consoleObservableLogger.debug(`validateWorkspaces(rootWorkspaces=${rootWorkspaces}): backupPath → ${backupPath}`);
 				const hasBackups = await this.doHasBackups(backupPath);
 
 				// If the workspace has no backups, ignore it
@@ -187,6 +217,8 @@ export class BackupMainService implements IBackupMainService {
 					}
 				} else {
 					await this.deleteStaleBackup(backupPath);
+					consoleObservableLogger.debug(`>>> Entering hasBackups(backupLocation=${backupLocation})`);
+					consoleObservableLogger.debug(`<<< Exiting hasBackups(backupLocation=${backupLocation})`);
 				}
 			}
 		}
@@ -196,6 +228,8 @@ export class BackupMainService implements IBackupMainService {
 
 	private async validateFolders(folderWorkspaces: IFolderBackupInfo[]): Promise<IFolderBackupInfo[]> {
 		if (!Array.isArray(folderWorkspaces)) {
+			consoleObservableLogger.debug(`>>> Entering validateFolders(folderWorkspaces=${folderWorkspaces})`);
+			consoleObservableLogger.debug(`<<< Exiting validateFolders(folderWorkspaces=${folderWorkspaces})`);
 			return [];
 		}
 
@@ -208,6 +242,7 @@ export class BackupMainService implements IBackupMainService {
 				seenIds.add(key);
 
 				const backupPath = join(this.backupHome, this.getFolderHash(folderInfo));
+				consoleObservableLogger.debug(`validateFolders(folderWorkspaces=${folderWorkspaces}): backupPath → ${backupPath}`);
 				const hasBackups = await this.doHasBackups(backupPath);
 
 				// If the folder has no backups, ignore it
@@ -229,6 +264,8 @@ export class BackupMainService implements IBackupMainService {
 
 	private async validateEmptyWorkspaces(emptyWorkspaces: IEmptyWindowBackupInfo[]): Promise<IEmptyWindowBackupInfo[]> {
 		if (!Array.isArray(emptyWorkspaces)) {
+			consoleObservableLogger.debug(`>>> Entering validateEmptyWorkspaces(emptyWorkspaces=${emptyWorkspaces})`);
+			consoleObservableLogger.debug(`<<< Exiting validateEmptyWorkspaces(emptyWorkspaces=${emptyWorkspaces})`);
 			return [];
 		}
 
@@ -261,7 +298,10 @@ export class BackupMainService implements IBackupMainService {
 		try {
 			await Promises.rm(backupPath, RimRafMode.MOVE);
 		} catch (error) {
+			consoleObservableLogger.debug(`>>> Entering deleteStaleBackup(backupPath=${backupPath})`);
 			this.logService.error(`Backup: Could not delete stale backup: ${error.toString()}`);
+			consoleObservableLogger.error(`Exception in deleteStaleBackup(backupPath=${backupPath}): ${(error as Error).message}`, error);
+			consoleObservableLogger.debug(`<<< Exiting deleteStaleBackup(backupPath=${backupPath})`);
 		}
 	}
 
@@ -274,6 +314,8 @@ export class BackupMainService implements IBackupMainService {
 
 		let emptyWorkspaceIdentifier = createEmptyWorkspaceIdentifier();
 		while (this.emptyWindows.some(emptyWindow => !!emptyWindow.backupFolder && this.backupPathComparer.isEqual(emptyWindow.backupFolder, emptyWorkspaceIdentifier.id))) {
+			consoleObservableLogger.debug('>>> Entering prepareNewEmptyWindowBackup()');
+			consoleObservableLogger.debug('<<< Exiting prepareNewEmptyWindowBackup()');
 			emptyWorkspaceIdentifier = createEmptyWorkspaceIdentifier();
 		}
 
@@ -285,10 +327,14 @@ export class BackupMainService implements IBackupMainService {
 
 		// Rename backupPath to new empty window backup path
 		const newEmptyWindowBackupPath = join(this.backupHome, newEmptyWindowBackupInfo.backupFolder);
+		consoleObservableLogger.debug(`convertToEmptyWindowBackup(backupPath=${backupPath}): newEmptyWindowBackupPath → ${newEmptyWindowBackupPath}`);
 		try {
 			await Promises.rename(backupPath, newEmptyWindowBackupPath, false /* no retry */);
 		} catch (error) {
+			consoleObservableLogger.debug(`>>> Entering convertToEmptyWindowBackup(backupPath=${backupPath})`);
 			this.logService.error(`Backup: Could not rename backup folder: ${error.toString()}`);
+			consoleObservableLogger.error(`Exception in convertToEmptyWindowBackup(backupPath=${backupPath}): ${(error as Error).message}`, error);
+			consoleObservableLogger.debug(`<<< Exiting convertToEmptyWindowBackup(backupPath=${backupPath})`);
 			return false;
 		}
 		this.emptyWindows.push(newEmptyWindowBackupInfo);
@@ -301,8 +347,10 @@ export class BackupMainService implements IBackupMainService {
 
 		// Workspaces with backups
 		for (const workspace of this.workspaces) {
+			consoleObservableLogger.debug('>>> Entering getDirtyWorkspaces()');
 			if ((await this.hasBackups(workspace))) {
 				dirtyWorkspaces.push(workspace);
+			consoleObservableLogger.debug('<<< Exiting getDirtyWorkspaces()');
 			}
 		}
 
@@ -321,6 +369,7 @@ export class BackupMainService implements IBackupMainService {
 
 		// Empty
 		if (isEmptyWindowBackupInfo(backupLocation)) {
+			consoleObservableLogger.debug(`>>> Entering hasBackups(backupLocation=${backupLocation})`);
 			backupPath = join(this.backupHome, backupLocation.backupFolder);
 		}
 
@@ -334,21 +383,27 @@ export class BackupMainService implements IBackupMainService {
 			backupPath = join(this.backupHome, backupLocation.workspace.id);
 		}
 
+		consoleObservableLogger.debug(`<<< Exiting hasBackups(backupLocation=${backupLocation})`);
 		return this.doHasBackups(backupPath);
 	}
 
 	private async doHasBackups(backupPath: string): Promise<boolean> {
 		try {
 			const backupSchemas = await Promises.readdir(backupPath);
+			consoleObservableLogger.debug(`doHasBackups(backupPath=${backupPath}): backupSchemas → ${backupSchemas}`);
 
 			for (const backupSchema of backupSchemas) {
+				consoleObservableLogger.debug(`>>> Entering doHasBackups(backupPath=${backupPath})`);
 				try {
 					const backupSchemaChildren = await Promises.readdir(join(backupPath, backupSchema));
+					consoleObservableLogger.debug(`doHasBackups(backupPath=${backupPath}): backupSchemaChildren → ${backupSchemaChildren}`);
 					if (backupSchemaChildren.length > 0) {
 						return true;
 					}
 				} catch {
+					consoleObservableLogger.error(`Exception in doHasBackups(backupPath=${backupPath}): (no error binding)`);
 					// invalid folder
+				consoleObservableLogger.debug(`<<< Exiting doHasBackups(backupPath=${backupPath})`);
 				}
 			}
 		} catch {
@@ -362,6 +417,7 @@ export class BackupMainService implements IBackupMainService {
 	private storeWorkspacesMetadata(): void {
 		const serializedBackupWorkspaces: ISerializedBackupWorkspaces = {
 			workspaces: this.workspaces.map(({ workspace, remoteAuthority }) => {
+				consoleObservableLogger.debug('>>> Entering storeWorkspacesMetadata()');
 				const serializedWorkspaceBackupInfo: ISerializedWorkspaceBackupInfo = {
 					id: workspace.id,
 					configURIPath: workspace.configPath.toString()
@@ -369,8 +425,10 @@ export class BackupMainService implements IBackupMainService {
 
 				if (remoteAuthority) {
 					serializedWorkspaceBackupInfo.remoteAuthority = remoteAuthority;
+					consoleObservableLogger.debug(`storeWorkspacesMetadata(): serializedWorkspaceBackupInfo.remoteAuthority → ${serializedWorkspaceBackupInfo.remoteAuthority}`);
 				}
 
+				consoleObservableLogger.debug('<<< Exiting storeWorkspacesMetadata()');
 				return serializedWorkspaceBackupInfo;
 			}),
 			folders: this.folders.map(({ folderUri, remoteAuthority }) => {
@@ -381,6 +439,7 @@ export class BackupMainService implements IBackupMainService {
 
 				if (remoteAuthority) {
 					serializedFolderBackupInfo.remoteAuthority = remoteAuthority;
+					consoleObservableLogger.debug(`storeWorkspacesMetadata(): serializedFolderBackupInfo.remoteAuthority → ${serializedFolderBackupInfo.remoteAuthority}`);
 				}
 
 				return serializedFolderBackupInfo;
@@ -392,6 +451,7 @@ export class BackupMainService implements IBackupMainService {
 
 				if (remoteAuthority) {
 					serializedEmptyWindowBackupInfo.remoteAuthority = remoteAuthority;
+					consoleObservableLogger.debug(`storeWorkspacesMetadata(): serializedEmptyWindowBackupInfo.remoteAuthority → ${serializedEmptyWindowBackupInfo.remoteAuthority}`);
 				}
 
 				return serializedEmptyWindowBackupInfo;
@@ -406,6 +466,8 @@ export class BackupMainService implements IBackupMainService {
 
 		let key: string;
 		if (folderUri.scheme === Schemas.file) {
+			consoleObservableLogger.debug(`>>> Entering getFolderHash(folder=${folder})`);
+			consoleObservableLogger.debug(`<<< Exiting getFolderHash(folder=${folder})`);
 			key = isLinux ? folderUri.fsPath : folderUri.fsPath.toLowerCase(); // for backward compatibility, use the fspath as key
 		} else {
 			key = folderUri.toString().toLowerCase();

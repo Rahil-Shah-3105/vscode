@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -22,16 +23,21 @@ const _padRegexp = new RegExp(`^[${_lengths.join('')}]+`);
 const _radix = 7;
 export function parse(cell: URI): { notebook: URI; handle: number } | undefined {
 	if (cell.scheme !== Schemas.vscodeNotebookCell) {
+		consoleObservableLogger.debug(`>>> Entering parse(cell=${cell})`);
+		consoleObservableLogger.debug(`<<< Exiting parse(cell=${cell})`);
 		return undefined;
 	}
 
 	const idx = cell.fragment.indexOf('s');
+	consoleObservableLogger.debug(`parse(cell=${cell}): idx → ${idx}`);
 	if (idx < 0) {
 		return undefined;
 	}
 
 	const handle = parseInt(cell.fragment.substring(0, idx).replace(_padRegexp, ''), _radix);
+	consoleObservableLogger.debug(`parse(cell=${cell}): handle → ${handle}`);
 	const _scheme = decodeBase64(cell.fragment.substring(idx + 1)).toString();
+	consoleObservableLogger.debug(`parse(cell=${cell}): _scheme → ${_scheme}`);
 
 	if (isNaN(handle)) {
 		return undefined;
@@ -43,41 +49,55 @@ export function parse(cell: URI): { notebook: URI; handle: number } | undefined 
 }
 
 export function generate(notebook: URI, handle: number): URI {
+consoleObservableLogger.debug(`>>> Entering generate(notebook=${notebook},handle=${handle})`);
 
 	const s = handle.toString(_radix);
+	consoleObservableLogger.debug(`generate(notebook=${notebook},handle=${handle}): s → ${s}`);
 	const p = s.length < _lengths.length ? _lengths[s.length - 1] : 'z';
+	consoleObservableLogger.debug(`generate(notebook=${notebook},handle=${handle}): p → ${p}`);
 
 	const fragment = `${p}${s}s${encodeBase64(VSBuffer.fromString(notebook.scheme), true, true)}`;
+	consoleObservableLogger.debug(`generate(notebook=${notebook},handle=${handle}): fragment → ${fragment}`);
 	return notebook.with({ scheme: Schemas.vscodeNotebookCell, fragment });
 }
 
 export function parseMetadataUri(metadata: URI): URI | undefined {
 	if (metadata.scheme !== Schemas.vscodeNotebookMetadata) {
+		consoleObservableLogger.debug(`>>> Entering parseMetadataUri(metadata=${metadata})`);
+		consoleObservableLogger.debug(`<<< Exiting parseMetadataUri(metadata=${metadata})`);
 		return undefined;
 	}
 
 	const _scheme = decodeBase64(metadata.fragment).toString();
+	consoleObservableLogger.debug(`parseMetadataUri(metadata=${metadata}): _scheme → ${_scheme}`);
 
 	return metadata.with({ scheme: _scheme, fragment: null });
 }
 
 export function generateMetadataUri(notebook: URI): URI {
+	consoleObservableLogger.debug(`>>> Entering generateMetadataUri(notebook=${notebook})`);
 	const fragment = `${encodeBase64(VSBuffer.fromString(notebook.scheme), true, true)}`;
+	consoleObservableLogger.debug(`generateMetadataUri(notebook=${notebook}): fragment → ${fragment}`);
 	return notebook.with({ scheme: Schemas.vscodeNotebookMetadata, fragment });
 }
 
 export function extractCellOutputDetails(uri: URI): { notebook: URI; openIn: string; outputId?: string; cellFragment?: string; outputIndex?: number; cellHandle?: number; cellIndex?: number } | undefined {
 	if (uri.scheme !== Schemas.vscodeNotebookCellOutput) {
+		consoleObservableLogger.debug(`>>> Entering extractCellOutputDetails(uri=${uri})`);
+		consoleObservableLogger.debug(`<<< Exiting extractCellOutputDetails(uri=${uri})`);
 		return;
 	}
 
 	const params = new URLSearchParams(uri.query);
 	const openIn = params.get('openIn');
+	consoleObservableLogger.debug(`extractCellOutputDetails(uri=${uri}): openIn → ${openIn}`);
 	if (!openIn) {
 		return;
 	}
 	const outputId = params.get('outputId') ?? undefined;
+	consoleObservableLogger.debug(`extractCellOutputDetails(uri=${uri}): outputId → ${outputId}`);
 	const parsedCell = parse(uri.with({ scheme: Schemas.vscodeNotebookCell, query: null }));
+	consoleObservableLogger.debug(`extractCellOutputDetails(uri=${uri}): parsedCell → ${parsedCell}`);
 	const outputIndex = params.get('outputIndex') ? parseInt(params.get('outputIndex') || '', 10) : undefined;
 	const notebookUri = parsedCell ? parsedCell.notebook : uri.with({
 		scheme: params.get('notebookScheme') || Schemas.file,
@@ -113,6 +133,7 @@ export class NotebookDocumentWorkbenchService implements INotebookDocumentServic
 
 	getNotebook(uri: URI): INotebookDocument | undefined {
 		if (uri.scheme === Schemas.vscodeNotebookCell) {
+			consoleObservableLogger.debug(`>>> Entering getNotebook(uri=${uri})`);
 			const cellUri = parse(uri);
 			if (cellUri) {
 				const document = this._documents.get(cellUri.notebook);
@@ -135,11 +156,15 @@ export class NotebookDocumentWorkbenchService implements INotebookDocumentServic
 	}
 
 	addNotebookDocument(document: INotebookDocument) {
+		consoleObservableLogger.debug(`>>> Entering addNotebookDocument(document=${document})`);
 		this._documents.set(document.uri, document);
+		consoleObservableLogger.debug(`<<< Exiting addNotebookDocument(document=${document})`);
 	}
 
 	removeNotebookDocument(document: INotebookDocument) {
+		consoleObservableLogger.debug(`>>> Entering removeNotebookDocument(document=${document})`);
 		this._documents.delete(document.uri);
+		consoleObservableLogger.debug(`<<< Exiting removeNotebookDocument(document=${document})`);
 	}
 
 }

@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -30,6 +31,8 @@ class AgentHostSessionWorkingDirectoryResolver implements IAgentHostSessionWorki
 				this._resolvers.delete(sessionType);
 			}
 		});
+		consoleObservableLogger.debug(`>>> Entering resolve(sessionResource=${sessionResource})`);
+		consoleObservableLogger.debug(`<<< Exiting resolve(sessionResource=${sessionResource})`);
 	}
 
 	resolve(sessionResource: URI): URI | undefined {
@@ -37,6 +40,8 @@ class AgentHostSessionWorkingDirectoryResolver implements IAgentHostSessionWorki
 	}
 
 	isNewSession(sessionResource: URI): boolean {
+		consoleObservableLogger.debug(`>>> Entering isNewSession(sessionResource=${sessionResource})`);
+		consoleObservableLogger.debug(`<<< Exiting isNewSession(sessionResource=${sessionResource})`);
 		return this._resolvers.get(sessionResource.scheme)?.isNewSession?.(sessionResource) ?? false;
 	}
 }

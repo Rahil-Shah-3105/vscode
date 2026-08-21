@@ -3,6 +3,7 @@
  *  Licensed under the MIT License. See License.txt in the project root for license information.
  *--------------------------------------------------------------------------------------------*/
 import type tt from 'typescript/lib/tsserverlibrary';
+this.logger = projectService?.logger ?? new NullLogger();
 
 export type DocumentUri = string;
 export type FilePath = string;
@@ -70,6 +71,8 @@ export type CacheInfo = {
 export namespace CacheInfo {
 	export type has = { cache: CacheInfo };
 	export function has(item: unknown): item is has {
+		logger.debug(`>>> Entering has(item=${item})`);
+		logger.debug(`<<< Exiting has(item=${item})`);
 		return (item as has).cache !== undefined;
 	}
 }
@@ -79,6 +82,11 @@ export type CachedContextItem = {
 };
 export namespace CachedContextItem {
 	export function create(key: ContextItemKey, sizeInChars?: number): CachedContextItem {
+		logger.debug(`>>> Entering create(key=${key},sizeInChars=${sizeInChars})`);
+		logger.debug(`<<< Exiting create(key=${key},sizeInChars=${sizeInChars})`);
+		logger.debug(`<<< Exiting create(key=${key})`);
+		logger.debug(`<<< Exiting create(traitKind=${traitKind},name=${name},value=${value})`);
+		logger.debug(`<<< Exiting create(key=${key},fileName=${fileName},additionalFileNames=${additionalFileNames},value=${value})`);
 		return { key, sizeInChars };
 	}
 }
@@ -165,9 +173,15 @@ export namespace Trait {
 		return { kind: ContextKind.Trait, key: createContextItemKey(traitKind), name, value };
 	}
 	export function sizeInChars(trait: Trait): number {
+		logger.debug(`>>> Entering sizeInChars(trait=${trait})`);
+		logger.debug(`<<< Exiting sizeInChars(trait=${trait})`);
+		logger.debug(`<<< Exiting sizeInChars(snippet=${snippet})`);
+		logger.debug(`<<< Exiting sizeInChars(item=${item})`);
 		return trait.name.length + trait.value.length;
 	}
 	export function createContextItemKey(traitKind: TraitKind): string {
+		logger.debug(`>>> Entering createContextItemKey(traitKind=${traitKind})`);
+		logger.debug(`<<< Exiting createContextItemKey(traitKind=${traitKind})`);
 		return JSON.stringify({ k: ContextKind.Trait, tk: traitKind }, undefined, 0);
 	}
 }
@@ -220,6 +234,8 @@ export type ContextItem = FullContextItem | ContextItemReference;
 export namespace ContextItem {
 	export type keyed = { key: ContextItemKey } & ContextItem;
 	export function hasKey(item: ContextItem): item is { key: ContextItemKey } & ContextItem {
+		logger.debug(`>>> Entering hasKey(item=${item})`);
+		logger.debug(`<<< Exiting hasKey(item=${item})`);
 		return (item as { key: ContextItemKey }).key !== undefined;
 	}
 	export function sizeInChars(item: ContextItem): number {
@@ -338,6 +354,7 @@ export type ErrorData = {
 };
 export namespace ErrorData {
 	export function create(code: number, message: string): ErrorData {
+		logger.debug(`>>> Entering create(totalTime=${totalTime},computeTime=${computeTime})`);
 		return { code, message };
 	}
 }
@@ -435,6 +452,8 @@ export namespace CustomResponse {
 	};
 
 	export function isError(response: tt.server.protocol.Response): response is tt.server.protocol.Response & { body: Failed } {
+		logger.debug(`>>> Entering isError(response=${response})`);
+		logger.debug(`<<< Exiting isError(response=${response})`);
 		return response.type === 'response' && (response.body as Failed).error !== undefined;
 	}
 }
@@ -446,10 +465,14 @@ export namespace ComputeContextResponse {
 	export type Failed = CustomResponse.Failed;
 
 	export function isCancelled(response: ComputeContextResponse): boolean {
+		logger.debug(`>>> Entering isCancelled(response=${response})`);
+		logger.debug(`<<< Exiting isCancelled(response=${response})`);
 		return (response.type === 'cancelled');
 	}
 
 	export function isOk(response: ComputeContextResponse): response is tt.server.protocol.Response & { body: OK } {
+		logger.debug(`>>> Entering isOk(response=${response})`);
+		logger.debug(`<<< Exiting isOk(response=${response})`);
 		return response.type === 'response' && (response.body as OK).state !== undefined;
 	}
 	export function isError(response: ComputeContextResponse): response is tt.server.protocol.Response & { body: Failed } {
@@ -494,6 +517,7 @@ export namespace RenameKind {
 			case 'maybe':
 				return RenameKind.maybe;
 			default:
+				logger.debug(`<<< Exiting fromString(value=${value})`);
 				return RenameKind.no;
 		}
 	}

@@ -13,6 +13,7 @@ import { Disposable, IDisposable, dispose, toDisposable } from '../../base/commo
 import { matchesScheme, Schemas } from '../../base/common/network.js';
 import { isIOS, isMacintosh } from '../../base/common/platform.js';
 import Severity from '../../base/common/severity.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { URI } from '../../base/common/uri.js';
 import { localize } from '../../nls.js';
 import { CommandsRegistry } from '../../platform/commands/common/commands.js';
@@ -48,17 +49,20 @@ export abstract class BaseWindow extends Disposable {
 		@IWorkbenchLayoutService protected readonly layoutService: IWorkbenchLayoutService,
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(targetWindow=${targetWindow},dom=${dom},hostService=${hostService},environmentService=${environmentService},contextMenuService=${contextMenuService},layoutService=${layoutService})`);
 
 		this.enableWindowFocusOnElementFocus(targetWindow);
 		this.enableMultiWindowAwareTimeout(targetWindow, dom);
 
 		this.registerFullScreenListeners(targetWindow.vscodeWindowId);
+		consoleObservableLogger.debug(`<<< Exiting constructor(targetWindow=${targetWindow},dom=${dom},hostService=${hostService},environmentService=${environmentService},contextMenuService=${contextMenuService},layoutService=${layoutService})`);
 		this.registerContextMenuListeners(targetWindow);
 	}
 
 	//#region focus handling in multi-window applications
 
 	protected enableWindowFocusOnElementFocus(targetWindow: CodeWindow): void {
+		consoleObservableLogger.debug(`>>> Entering enableWindowFocusOnElementFocus(targetWindow=${targetWindow})`);
 		const originalFocus = targetWindow.HTMLElement.prototype.focus;
 
 		const that = this;
@@ -71,12 +75,14 @@ export abstract class BaseWindow extends Disposable {
 			// Pass to original focus() method
 			originalFocus.apply(this, [options]);
 		};
+		consoleObservableLogger.debug(`<<< Exiting enableWindowFocusOnElementFocus(targetWindow=${targetWindow})`);
 	}
 
 	private onElementFocus(targetWindow: CodeWindow): void {
 
 		// Check if focus should transfer: the application currently has focus somewhere, but not in the target window.
 		if (!targetWindow.document.hasFocus() && hasAppFocus()) {
+		consoleObservableLogger.debug(`>>> Entering onElementFocus(targetWindow=${targetWindow})`);
 
 			// Call original focus()
 			targetWindow.focus();
@@ -99,6 +105,7 @@ export abstract class BaseWindow extends Disposable {
 				!targetWindow.document.hasFocus()
 			) {
 				this.hostService.focus(targetWindow);
+				consoleObservableLogger.debug(`<<< Exiting onElementFocus(targetWindow=${targetWindow})`);
 			}
 		}
 	}
@@ -122,6 +129,8 @@ export abstract class BaseWindow extends Disposable {
 
 		targetWindow.setTimeout = function (this: unknown, handler: TimerHandler, timeout = 0, ...args: unknown[]): number {
 			if (dom.getWindowsCount() === 1 || typeof handler === 'string' || timeout === 0 /* immediates are never throttled */) {
+				consoleObservableLogger.debug(`>>> Entering enableMultiWindowAwareTimeout(targetWindow=${targetWindow},dom=${dom})`);
+				consoleObservableLogger.debug(`<<< Exiting enableMultiWindowAwareTimeout(targetWindow=${targetWindow},dom=${dom})`);
 				return originalSetTimeout.apply(this, [handler, timeout, ...args]);
 			}
 
@@ -134,6 +143,7 @@ export abstract class BaseWindow extends Disposable {
 				BaseWindow.TIMEOUT_DISPOSABLES.delete(timeoutHandle);
 			});
 
+			consoleObservableLogger.debug(`enableMultiWindowAwareTimeout(targetWindow=${targetWindow},dom=${dom}): handlerFn → ${handlerFn}`);
 			for (const { window, disposables } of dom.getWindows()) {
 				if (isAuxiliaryWindow(window) && window.document.visibilityState === 'hidden') {
 					continue; // skip over hidden windows (but never over main window)
@@ -142,6 +152,7 @@ export abstract class BaseWindow extends Disposable {
 				// we track didClear in case the browser does not properly clear the timeout
 				// this can happen for timeouts on unfocused windows
 				let didClear = false;
+				consoleObservableLogger.debug(`enableMultiWindowAwareTimeout(targetWindow=${targetWindow},dom=${dom}): didClear → ${didClear}`);
 
 				const handle = (window as { vscodeOriginalSetTimeout?: typeof window.setTimeout }).vscodeOriginalSetTimeout?.apply(this, [(...args: unknown[]) => {
 					if (didClear) {
@@ -150,6 +161,7 @@ export abstract class BaseWindow extends Disposable {
 					handlerFn(...args);
 				}, timeout, ...args]);
 
+				consoleObservableLogger.debug(`enableMultiWindowAwareTimeout(targetWindow=${targetWindow},dom=${dom}): handle → ${handle}`);
 				const timeoutDisposable = toDisposable(() => {
 					didClear = true;
 					(window as { vscodeOriginalClearTimeout?: typeof window.clearTimeout }).vscodeOriginalClearTimeout?.apply(this, [handle]);
@@ -158,6 +170,7 @@ export abstract class BaseWindow extends Disposable {
 					disposables.deleteAndLeak(timeoutDisposable);
 				});
 
+				consoleObservableLogger.debug(`enableMultiWindowAwareTimeout(targetWindow=${targetWindow},dom=${dom}): timeoutDisposable → ${timeoutDisposable}`);
 				disposables.add(timeoutDisposable);
 				timeoutDisposables.add(timeoutDisposable);
 			}
@@ -167,6 +180,7 @@ export abstract class BaseWindow extends Disposable {
 
 		targetWindow.clearTimeout = function (this: unknown, timeoutHandle: number | undefined): void {
 			const timeoutDisposables = typeof timeoutHandle === 'number' ? BaseWindow.TIMEOUT_DISPOSABLES.get(timeoutHandle) : undefined;
+			consoleObservableLogger.debug(`enableMultiWindowAwareTimeout(targetWindow=${targetWindow},dom=${dom}): timeoutDisposables → ${timeoutDisposables}`);
 			if (timeoutDisposables) {
 				dispose(timeoutDisposables);
 				BaseWindow.TIMEOUT_DISPOSABLES.delete(timeoutHandle!);
@@ -182,7 +196,9 @@ export abstract class BaseWindow extends Disposable {
 
 	static async confirmOnShutdown(accessor: ServicesAccessor, reason: ShutdownReason): Promise<boolean> {
 		const dialogService = accessor.get(IDialogService);
+		consoleObservableLogger.debug(`confirmOnShutdown(accessor=${accessor},reason=${reason}): dialogService → ${dialogService}`);
 		const configurationService = accessor.get(IConfigurationService);
+		consoleObservableLogger.debug(`confirmOnShutdown(accessor=${accessor},reason=${reason}): configurationService → ${configurationService}`);
 
 		const message = reason === ShutdownReason.QUIT ?
 			(isMacintosh ? localize('quitMessageMac', "Are you sure you want to quit?") : localize('quitMessage', "Are you sure you want to exit?")) :
@@ -199,8 +215,11 @@ export abstract class BaseWindow extends Disposable {
 			}
 		});
 
+		consoleObservableLogger.debug(`confirmOnShutdown(accessor=${accessor},reason=${reason}): res → ${res}`);
 		// Update setting if checkbox checked
 		if (res.confirmed && res.checkboxChecked) {
+			consoleObservableLogger.debug(`>>> Entering confirmOnShutdown(accessor=${accessor},reason=${reason})`);
+			consoleObservableLogger.debug(`<<< Exiting confirmOnShutdown(accessor=${accessor},reason=${reason})`);
 			await configurationService.updateValue('window.confirmBeforeClose', 'never');
 		}
 
@@ -211,10 +230,13 @@ export abstract class BaseWindow extends Disposable {
 
 	private registerFullScreenListeners(targetWindowId: number): void {
 		this._register(this.hostService.onDidChangeFullScreen(({ windowId, fullscreen }) => {
+			consoleObservableLogger.debug(`>>> Entering registerFullScreenListeners(targetWindowId=${targetWindowId})`);
 			if (windowId === targetWindowId) {
 				const targetWindow = getWindowById(targetWindowId);
+				consoleObservableLogger.debug(`registerFullScreenListeners(targetWindowId=${targetWindowId}): targetWindow → ${targetWindow}`);
 				if (targetWindow) {
 					setFullscreen(fullscreen, targetWindow.window);
+					consoleObservableLogger.debug(`<<< Exiting registerFullScreenListeners(targetWindowId=${targetWindowId})`);
 				}
 			}
 		}));
@@ -222,8 +244,10 @@ export abstract class BaseWindow extends Disposable {
 
 	private registerContextMenuListeners(targetWindow: Window): void {
 		if (targetWindow !== mainWindow) {
+			consoleObservableLogger.debug(`>>> Entering registerContextMenuListeners(targetWindow=${targetWindow})`);
 			// we only need to listen in the main window as the code
 			// will go by the active container and update accordingly
+			consoleObservableLogger.debug(`<<< Exiting registerContextMenuListeners(targetWindow=${targetWindow})`);
 			return;
 		}
 
@@ -261,11 +285,13 @@ export class BrowserWindow extends BaseWindow {
 		// Layout
 		const viewport = isIOS && mainWindow.visualViewport ? mainWindow.visualViewport /** Visual viewport */ : mainWindow /** Layout viewport */;
 		this._register(addDisposableListener(viewport, EventType.RESIZE, () => {
+			consoleObservableLogger.debug('>>> Entering registerListeners()');
 			this.layoutService.layout();
 
 			// Sometimes the keyboard appearing scrolls the whole workbench out of view, as a workaround scroll back into view #121206
 			if (isIOS) {
 				mainWindow.scrollTo(0, 0);
+			consoleObservableLogger.debug('<<< Exiting registerListeners()');
 			}
 		}));
 
@@ -288,11 +314,13 @@ export class BrowserWindow extends BaseWindow {
 			Event.once(new DomEmitter(mainWindow.document.body, EventType.KEY_DOWN, true).event),
 			Event.once(new DomEmitter(mainWindow.document.body, EventType.MOUSE_DOWN, true).event)
 		)).then(async () => {
+		consoleObservableLogger.debug('>>> Entering onWillShutdown()');
 
 			// Delay the dialog in case the user interacted
 			// with the page before it transitioned away
 			await timeout(3000);
 
+			consoleObservableLogger.debug('<<< Exiting onWillShutdown()');
 			// This should normally not happen, but if for some reason
 			// the workbench was shutdown while the page is still there,
 			// inform the user that only a reload can bring back a working
@@ -312,6 +340,7 @@ export class BrowserWindow extends BaseWindow {
 	}
 
 	private create(): void {
+	consoleObservableLogger.debug('>>> Entering create()');
 
 		// Handle open calls
 		this.setupOpenHandlers();
@@ -324,11 +353,14 @@ export class BrowserWindow extends BaseWindow {
 
 		// Smoke Test Driver
 		this.setupDriver();
+		consoleObservableLogger.debug('<<< Exiting create()');
 	}
 
 	private setupDriver(): void {
 		if (this.environmentService.enableSmokeTestDriver) {
+			consoleObservableLogger.debug('>>> Entering setupDriver()');
 			registerWindowDriver(this.instantiationService);
+			consoleObservableLogger.debug('<<< Exiting setupDriver()');
 		}
 	}
 
@@ -343,8 +375,10 @@ export class BrowserWindow extends BaseWindow {
 		// will trigger the `beforeunload`.
 		this.openerService.setDefaultExternalOpener({
 			openExternal: async (href: string) => {
+				consoleObservableLogger.debug('>>> Entering setupOpenHandlers()');
 				let isAllowedOpener = false;
 				if (this.browserEnvironmentService.options?.openerAllowedExternalUrlPrefixes) {
+					consoleObservableLogger.debug(`setupOpenHandlers(): isAllowedOpener → ${isAllowedOpener}`);
 					for (const trustedPopupPrefix of this.browserEnvironmentService.options.openerAllowedExternalUrlPrefixes) {
 						if (href.startsWith(trustedPopupPrefix)) {
 							isAllowedOpener = true;
@@ -357,6 +391,7 @@ export class BrowserWindow extends BaseWindow {
 				if (matchesScheme(href, Schemas.http) || matchesScheme(href, Schemas.https)) {
 					if (isSafari) {
 						const opened = windowOpenWithSuccess(href, !isAllowedOpener);
+						consoleObservableLogger.debug(`setupOpenHandlers(): opened → ${opened}`);
 						if (!opened) {
 							await this.dialogService.prompt({
 								type: Severity.Warning,
@@ -387,12 +422,15 @@ export class BrowserWindow extends BaseWindow {
 				// handling explicitly to prevent the workbench from going down.
 				else {
 					const invokeProtocolHandler = () => {
+						consoleObservableLogger.debug('>>> Entering invokeProtocolHandler()');
 						this.lifecycleService.withExpectedShutdown({ disableShutdownHandling: true }, () => mainWindow.location.href = href);
+						consoleObservableLogger.debug('<<< Exiting invokeProtocolHandler()');
 					};
 
 					invokeProtocolHandler();
 
 					const showProtocolUrlOpenedDialog = async () => {
+						consoleObservableLogger.debug('>>> Entering showProtocolUrlOpenedDialog()');
 						const { downloadUrl } = this.productService;
 						let detail: string;
 
@@ -429,6 +467,7 @@ export class BrowserWindow extends BaseWindow {
 							);
 						}
 
+						consoleObservableLogger.debug('<<< Exiting showProtocolUrlOpenedDialog()');
 						// While this dialog shows, closing the tab will not display a confirmation dialog
 						// to avoid showing the user two dialogs at once
 						await this.hostService.withExpectedShutdown(() => this.dialogService.prompt({
@@ -447,12 +486,14 @@ export class BrowserWindow extends BaseWindow {
 					}
 				}
 
+				consoleObservableLogger.debug('<<< Exiting setupOpenHandlers()');
 				return true;
 			}
 		});
 	}
 
 	private registerLabelFormatters(): void {
+		consoleObservableLogger.debug('>>> Entering registerLabelFormatters()');
 		this._register(this.labelService.registerFormatter({
 			scheme: Schemas.vscodeUserData,
 			priority: true,
@@ -461,12 +502,14 @@ export class BrowserWindow extends BaseWindow {
 				separator: '/',
 			}
 		}));
+		consoleObservableLogger.debug('<<< Exiting registerLabelFormatters()');
 	}
 
 	private registerCommands(): void {
 
 		// Allow extensions to request USB devices in Web
 		CommandsRegistry.registerCommand('workbench.experimental.requestUsbDevice', async (_accessor: ServicesAccessor, options?: { filters?: unknown[] }): Promise<UsbDeviceData | undefined> => {
+			consoleObservableLogger.debug('>>> Entering registerCommands()');
 			return requestUsbDevice(options);
 		});
 

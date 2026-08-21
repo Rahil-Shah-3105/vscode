@@ -14,6 +14,7 @@ import { ExtHostDocumentData } from './extHostDocumentData.js';
 import { IExtHostRpcService } from './extHostRpcService.js';
 import { ExtHostTextEditor } from './extHostTextEditor.js';
 import * as typeConverters from './extHostTypeConverters.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { ILogService } from '../../../platform/log/common/log.js';
 import { ResourceMap } from '../../../base/common/map.js';
 import { Schemas } from '../../../base/common/network.js';
@@ -24,9 +25,13 @@ class Reference<T> {
 	private _count = 0;
 	constructor(readonly value: T) { }
 	ref() {
+		consoleObservableLogger.debug('>>> Entering ref()');
 		this._count++;
+		consoleObservableLogger.debug('<<< Exiting ref()');
 	}
 	unref() {
+		consoleObservableLogger.debug('>>> Entering unref()');
+		consoleObservableLogger.debug('<<< Exiting unref()');
 		return --this._count === 0;
 	}
 }
@@ -56,7 +61,9 @@ export class ExtHostDocumentsAndEditors implements ExtHostDocumentsAndEditorsSha
 	) { }
 
 	$acceptDocumentsAndEditorsDelta(delta: IDocumentsAndEditorsDelta): void {
+		consoleObservableLogger.debug(`>>> Entering $acceptDocumentsAndEditorsDelta(delta=${delta})`);
 		this.acceptDocumentsAndEditorsDelta(delta);
+		consoleObservableLogger.debug(`<<< Exiting $acceptDocumentsAndEditorsDelta(delta=${delta})`);
 	}
 
 	acceptDocumentsAndEditorsDelta(delta: IDocumentsAndEditorsDelta): void {
@@ -66,13 +73,17 @@ export class ExtHostDocumentsAndEditors implements ExtHostDocumentsAndEditorsSha
 		const removedEditors: ExtHostTextEditor[] = [];
 
 		if (delta.removedDocuments) {
+			consoleObservableLogger.debug(`>>> Entering acceptDocumentsAndEditorsDelta(delta=${delta})`);
 			for (const uriComponent of delta.removedDocuments) {
 				const uri = URI.revive(uriComponent);
+				consoleObservableLogger.debug(`acceptDocumentsAndEditorsDelta(delta=${delta}): uri → ${uri}`);
 				const data = this._documents.get(uri);
+				consoleObservableLogger.debug(`acceptDocumentsAndEditorsDelta(delta=${delta}): data → ${data}`);
 				if (data?.unref()) {
 					this._documents.delete(uri);
 					removedDocuments.push(data.value);
 				}
+			consoleObservableLogger.debug(`<<< Exiting acceptDocumentsAndEditorsDelta(delta=${delta})`);
 			}
 		}
 
@@ -120,6 +131,7 @@ export class ExtHostDocumentsAndEditors implements ExtHostDocumentsAndEditorsSha
 		if (delta.addedEditors) {
 			for (const data of delta.addedEditors) {
 				const resource = URI.revive(data.documentUri);
+				consoleObservableLogger.debug(`acceptDocumentsAndEditorsDelta(delta=${delta}): resource → ${resource}`);
 				assert.ok(this._documents.has(resource), `document '${resource}' does not exist`);
 				assert.ok(!this._editors.has(data.id), `editor '${data.id}' already exists!`);
 
@@ -135,6 +147,7 @@ export class ExtHostDocumentsAndEditors implements ExtHostDocumentsAndEditorsSha
 					typeof data.editorPosition === 'number' ? typeConverters.ViewColumn.to(data.editorPosition) : undefined
 				);
 				this._editors.set(data.id, editor);
+				consoleObservableLogger.debug(`acceptDocumentsAndEditorsDelta(delta=${delta}): editor → ${editor}`);
 			}
 		}
 
@@ -143,6 +156,7 @@ export class ExtHostDocumentsAndEditors implements ExtHostDocumentsAndEditorsSha
 			this._activeEditorId = delta.newActiveEditor;
 		}
 
+		consoleObservableLogger.debug(`acceptDocumentsAndEditorsDelta(delta=${delta}): this._activeEditorId → ${this._activeEditorId}`);
 		dispose(removedDocuments);
 		dispose(removedEditors);
 
@@ -163,14 +177,20 @@ export class ExtHostDocumentsAndEditors implements ExtHostDocumentsAndEditorsSha
 	}
 
 	getDocument(uri: URI): ExtHostDocumentData | undefined {
+		consoleObservableLogger.debug(`>>> Entering getDocument(uri=${uri})`);
+		consoleObservableLogger.debug(`<<< Exiting getDocument(uri=${uri})`);
 		return this._documents.get(uri)?.value;
 	}
 
 	allDocuments(): Iterable<ExtHostDocumentData> {
+		consoleObservableLogger.debug('>>> Entering allDocuments()');
+		consoleObservableLogger.debug('<<< Exiting allDocuments()');
 		return Iterable.map(this._documents.values(), ref => ref.value);
 	}
 
 	getEditor(id: string): ExtHostTextEditor | undefined {
+		consoleObservableLogger.debug(`>>> Entering getEditor(id=${id})`);
+		consoleObservableLogger.debug(`<<< Exiting getEditor(id=${id})`);
 		return this._editors.get(id);
 	}
 
@@ -178,9 +198,12 @@ export class ExtHostDocumentsAndEditors implements ExtHostDocumentsAndEditorsSha
 	activeEditor(internal: true): ExtHostTextEditor | undefined;
 	activeEditor(internal?: true): vscode.TextEditor | ExtHostTextEditor | undefined {
 		if (!this._activeEditorId) {
+			consoleObservableLogger.debug(`>>> Entering activeEditor(internal=${internal})`);
+			consoleObservableLogger.debug(`<<< Exiting activeEditor(internal=${internal})`);
 			return undefined;
 		}
 		const editor = this._editors.get(this._activeEditorId);
+		consoleObservableLogger.debug(`activeEditor(internal=${internal}): editor → ${editor}`);
 		if (internal) {
 			return editor;
 		} else {
@@ -189,6 +212,8 @@ export class ExtHostDocumentsAndEditors implements ExtHostDocumentsAndEditorsSha
 	}
 
 	allEditors(): ExtHostTextEditor[] {
+		consoleObservableLogger.debug('>>> Entering allEditors()');
+		consoleObservableLogger.debug('<<< Exiting allEditors()');
 		return [...this._editors.values()];
 	}
 }

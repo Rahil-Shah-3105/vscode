@@ -1,3 +1,4 @@
+import logger from "../utils/logger.js";
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -81,6 +82,8 @@ const suggestionCache = new Map<KeyValueSuggestions, Fig.Suggestion[]>();
 
 function appendToInsertValue(append: string, suggestions: Fig.Suggestion[]): Fig.Suggestion[] {
 	if (append.length === 0) {
+		logger.debug(`>>> Entering appendToInsertValue(append=${append},suggestions=${suggestions})`);
+	logger.debug(`<<< Exiting appendToInsertValue(append=${append},suggestions=${suggestions})`);
 		return suggestions;
 	}
 	return suggestions.map((item) =>
@@ -122,7 +125,9 @@ async function getSuggestions(
 }
 
 function shouldUseCache(isKey: boolean, cache: CacheValue) {
+	logger.debug(`>>> Entering shouldUseCache(isKey=${isKey},cache=${cache})`);
 	if (typeof cache === 'string') {
+	logger.debug(`<<< Exiting shouldUseCache(isKey=${isKey},cache=${cache})`);
 		return (isKey && cache === 'keys') || (!isKey && cache === 'values');
 	}
 	return cache;
@@ -130,6 +135,8 @@ function shouldUseCache(isKey: boolean, cache: CacheValue) {
 
 /** Get the final index of any of the strings */
 function lastIndexOf(haystack: string, ...needles: readonly string[]) {
+	logger.debug(`>>> Entering lastIndexOf(haystack=${haystack})`);
+	logger.debug(`<<< Exiting lastIndexOf(haystack=${haystack})`);
 	return Math.max(...needles.map((needle) => haystack.lastIndexOf(needle)));
 }
 

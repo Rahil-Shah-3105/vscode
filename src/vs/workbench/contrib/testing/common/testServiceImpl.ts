@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -130,13 +131,16 @@ export class TestService extends Disposable implements ITestService {
 	 * @inheritdoc
 	 */
 	public async expandTest(id: string, levels: number) {
+		consoleObservableLogger.debug(`>>> Entering expandTest(id=${id},levels=${levels})`);
 		await this.testControllers.get().get(TestId.fromString(id).controllerId)?.expandTest(id, levels);
+		consoleObservableLogger.debug(`<<< Exiting expandTest(id=${id},levels=${levels})`);
 	}
 
 	/**
 	 * @inheritdoc
 	 */
 	public cancelTestRun(runId?: string, taskId?: string) {
+		consoleObservableLogger.debug(`>>> Entering cancelTestRun(runId=${runId},taskId=${taskId})`);
 		this.cancelExtensionTestRunEmitter.fire({ runId, taskId });
 
 		if (runId === undefined) {
@@ -145,6 +149,7 @@ export class TestService extends Disposable implements ITestService {
 			}
 		} else if (!taskId) {
 			this.uiRunningTests.get(runId)?.cancel();
+			consoleObservableLogger.debug(`<<< Exiting cancelTestRun(runId=${runId},taskId=${taskId})`);
 		}
 	}
 
@@ -324,16 +329,20 @@ export class TestService extends Disposable implements ITestService {
 	 * @inheritdoc
 	 */
 	public publishDiff(_controllerId: string, diff: TestsDiff) {
+		consoleObservableLogger.debug(`>>> Entering publishDiff(_controllerId=${_controllerId},diff=${diff})`);
 		this.willProcessDiffEmitter.fire(diff);
 		this.collection.apply(diff);
 		this.updateEditorContextKeys();
 		this.didProcessDiffEmitter.fire(diff);
+		consoleObservableLogger.debug(`<<< Exiting publishDiff(_controllerId=${_controllerId},diff=${diff})`);
 	}
 
 	/**
 	 * @inheritdoc
 	 */
 	public getTestController(id: string) {
+		consoleObservableLogger.debug(`>>> Entering getTestController(id=${id})`);
+		consoleObservableLogger.debug(`<<< Exiting getTestController(id=${id})`);
 		return this.testControllers.get().get(id);
 	}
 
@@ -341,12 +350,15 @@ export class TestService extends Disposable implements ITestService {
 	 * @inheritdoc
 	 */
 	public async syncTests(): Promise<void> {
+		consoleObservableLogger.debug('>>> Entering syncTests()');
 		const cts = new CancellationTokenSource();
+		consoleObservableLogger.debug(`syncTests(): cts → ${cts}`);
 		try {
 			await Promise.all([...this.testControllers.get().values()].map(c => c.syncTests(cts.token)));
 		} finally {
 			cts.dispose(true);
 		}
+		consoleObservableLogger.debug('<<< Exiting syncTests()');
 	}
 
 	/**
@@ -354,11 +366,14 @@ export class TestService extends Disposable implements ITestService {
 	 */
 	public async refreshTests(controllerId?: string): Promise<void> {
 		const cts = new CancellationTokenSource();
+		consoleObservableLogger.debug(`refreshTests(controllerId=${controllerId}): cts → ${cts}`);
 		this.testRefreshCancellations.add(cts);
 		this.isRefreshingTests.set(true);
 
 		try {
 			if (controllerId) {
+				consoleObservableLogger.debug(`>>> Entering refreshTests(controllerId=${controllerId})`);
+				consoleObservableLogger.debug(`<<< Exiting refreshTests(controllerId=${controllerId})`);
 				await this.getTestController(controllerId)?.refreshTests(cts.token);
 			} else {
 				await Promise.all([...this.testControllers.get().values()].map(c => c.refreshTests(cts.token)));
@@ -375,6 +390,8 @@ export class TestService extends Disposable implements ITestService {
 	 */
 	public cancelRefreshTests(): void {
 		for (const cts of this.testRefreshCancellations) {
+			consoleObservableLogger.debug('>>> Entering cancelRefreshTests()');
+			consoleObservableLogger.debug('<<< Exiting cancelRefreshTests()');
 			cts.cancel();
 		}
 		this.testRefreshCancellations.clear();
@@ -385,7 +402,9 @@ export class TestService extends Disposable implements ITestService {
 	 * @inheritdoc
 	 */
 	public registerExtHost(controller: IMainThreadTestHostProxy): IDisposable {
+		consoleObservableLogger.debug(`>>> Entering registerExtHost(controller=${controller})`);
 		this.testExtHosts.add(controller);
+		consoleObservableLogger.debug(`<<< Exiting registerExtHost(controller=${controller})`);
 		return toDisposable(() => this.testExtHosts.delete(controller));
 	}
 
@@ -405,6 +424,7 @@ export class TestService extends Disposable implements ITestService {
 		this.testControllers.set(new Map(this.testControllers.get()).set(id, controller), undefined);
 
 		return toDisposable(() => {
+		consoleObservableLogger.debug(`>>> Entering registerTestController(id=${id},controller=${controller})`);
 			const diff: TestsDiff = [];
 			for (const root of this.collection.rootItems) {
 				if (root.controllerId === id) {
@@ -415,9 +435,11 @@ export class TestService extends Disposable implements ITestService {
 			this.publishDiff(id, diff);
 
 			const next = new Map(this.testControllers.get());
+			consoleObservableLogger.debug(`registerTestController(id=${id},controller=${controller}): next → ${next}`);
 			next.delete(id);
 			this.testControllers.set(next, undefined);
 		});
+		consoleObservableLogger.debug(`<<< Exiting registerTestController(id=${id},controller=${controller})`);
 	}
 
 	/**
@@ -428,19 +450,25 @@ export class TestService extends Disposable implements ITestService {
 	}
 
 	private updateEditorContextKeys() {
+		consoleObservableLogger.debug('>>> Entering updateEditorContextKeys()');
 		const uri = this.editorService.activeEditor?.resource;
 		if (uri) {
+			consoleObservableLogger.debug(`updateEditorContextKeys(): uri → ${uri}`);
 			this.activeEditorHasTests.set(!Iterable.isEmpty(this.collection.getNodeByUrl(uri)));
 		} else {
 			this.activeEditorHasTests.set(false);
+			consoleObservableLogger.debug('<<< Exiting updateEditorContextKeys()');
 		}
 	}
 
 	private async saveAllBeforeTest(req: ResolvedTestRunRequest, configurationService: IConfigurationService = this.configurationService, editorService: IEditorService = this.editorService): Promise<void> {
 		if (req.preserveFocus === true) {
+			consoleObservableLogger.debug(`>>> Entering saveAllBeforeTest(req=${req},configurationService=${configurationService},editorService=${editorService})`);
+			consoleObservableLogger.debug(`<<< Exiting saveAllBeforeTest(req=${req},configurationService=${configurationService},editorService=${editorService})`);
 			return;
 		}
 		const saveBeforeTest = getTestingConfiguration(this.configurationService, TestingConfigKeys.SaveBeforeTest);
+		consoleObservableLogger.debug(`saveAllBeforeTest(req=${req},configurationService=${configurationService},editorService=${editorService}): saveBeforeTest → ${saveBeforeTest}`);
 		if (saveBeforeTest) {
 			await editorService.saveAll();
 		}

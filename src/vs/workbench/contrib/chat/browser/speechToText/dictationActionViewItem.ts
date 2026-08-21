@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -49,6 +50,7 @@ export class DictationActionViewItem extends MenuEntryActionViewItem {
 	}
 
 	override render(container: HTMLElement): void {
+		consoleObservableLogger.debug(`>>> Entering render(container=${container})`);
 		super.render(container);
 
 		this._register(addMicButtonContextMenuListener(
@@ -57,10 +59,13 @@ export class DictationActionViewItem extends MenuEntryActionViewItem {
 			this._contextMenuService,
 		));
 		this._register(setupDictationMicGlow(container, this._speechToTextService, this._dictationAccessibilityService, this._isActive, this._dictationThemeService));
+		consoleObservableLogger.debug(`<<< Exiting render(container=${container})`);
 	}
 
 	protected override getHoverContents(): IManagedHoverContent {
 		if (this._isActive.get() && this._speechToTextService.isPreparingModel) {
+			consoleObservableLogger.debug('>>> Entering getHoverContents()');
+		consoleObservableLogger.debug('<<< Exiting getHoverContents()');
 			return getDictationDownloadHoverContent(this._speechToTextService);
 		}
 		return getDictationHoverContent(this.getTooltip() ?? '', this._configurationService);

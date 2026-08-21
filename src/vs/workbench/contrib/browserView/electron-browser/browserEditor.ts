@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import './media/browser.css';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { localize, localize2 } from '../../../../nls.js';
 import { $, Dimension, IDomPosition } from '../../../../base/browser/dom.js';
 import { CancellationToken } from '../../../../base/common/cancellation.js';
@@ -68,12 +69,14 @@ export abstract class BrowserEditorContribution extends Disposable {
 
 	constructor(protected readonly editor: BrowserEditor) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(BrowserEditor=${BrowserEditor})`);
 		this._register(editor.onDidChangeModel(({ model, isNew }) => {
 			this._modelStore.clear();
 			if (model) {
 				this.onModelAttached(model, this._modelStore, isNew);
 			} else {
 				this.onModelDetached();
+				consoleObservableLogger.debug(`<<< Exiting constructor(BrowserEditor=${BrowserEditor})`);
 			}
 		}));
 	}
@@ -409,16 +412,22 @@ export class BrowserEditor extends EditorPane {
 
 	private static readonly _contributions: IConstructorSignature<BrowserEditorContribution, [BrowserEditor]>[] = [];
 	static registerContribution<Services extends BrandedService[]>(ctor: { new(editor: BrowserEditor, ...services: Services): BrowserEditorContribution }): void {
+		consoleObservableLogger.debug(`>>> Entering registerContribution(ctor=${ctor})`);
 		BrowserEditor._contributions.push(ctor as IConstructorSignature<BrowserEditorContribution, [BrowserEditor]>);
+		consoleObservableLogger.debug(`<<< Exiting registerContribution(ctor=${ctor})`);
 	}
 
 	private readonly _contributionInstances = new Map<IConstructorSignature<BrowserEditorContribution, [BrowserEditor]>, BrowserEditorContribution>();
 	getContribution<T extends BrowserEditorContribution, Services extends BrandedService[]>(ctor: { new(editor: BrowserEditor, ...services: Services): T }): T | undefined {
+		consoleObservableLogger.debug(`>>> Entering getContribution(ctor=${ctor})`);
+		consoleObservableLogger.debug(`<<< Exiting getContribution(ctor=${ctor})`);
 		return this._contributionInstances.get(ctor as IConstructorSignature<BrowserEditorContribution, [BrowserEditor]>) as T | undefined;
 	}
 
 	/** All instantiated contributions in registration order. */
 	getContributions(): Iterable<BrowserEditorContribution> {
+		consoleObservableLogger.debug('>>> Entering getContributions()');
+		consoleObservableLogger.debug('<<< Exiting getContributions()');
 		return this._contributionInstances.values();
 	}
 
@@ -461,6 +470,7 @@ export class BrowserEditor extends EditorPane {
 	protected override createEditor(parent: HTMLElement): void {
 		// Create scoped context key service for this editor instance
 		const contextKeyService = this._register(this.contextKeyService.createScoped(parent));
+		consoleObservableLogger.debug(`createEditor(parent=${parent}): contextKeyService → ${contextKeyService}`);
 
 		this._hasUrlContext = CONTEXT_BROWSER_HAS_URL.bindTo(contextKeyService);
 		this._hasErrorContext = CONTEXT_BROWSER_HAS_ERROR.bindTo(contextKeyService);
@@ -473,22 +483,29 @@ export class BrowserEditor extends EditorPane {
 			new ServiceCollection([IContextKeyService, contextKeyService])
 		));
 
+		consoleObservableLogger.debug(`createEditor(parent=${parent}): scopedInstantiationService → ${scopedInstantiationService}`);
 		// Instantiate all registered contributions
 		for (const ctor of BrowserEditor._contributions) {
+			consoleObservableLogger.debug(`>>> Entering createEditor(parent=${parent})`);
 			const instance = this._register(scopedInstantiationService.createInstance(ctor, this));
 			this._contributionInstances.set(ctor, instance);
+			consoleObservableLogger.debug(`<<< Exiting createEditor(parent=${parent})`);
+			consoleObservableLogger.debug(`createEditor(parent=${parent}): instance → ${instance}`);
 		}
 
 		// Create root container
 		const root = $('.browser-root');
+		consoleObservableLogger.warn(`createEditor(parent=${parent}): root → ${root}`);
 		root.tabIndex = -1; // Click focusable (for kb shortcuts), but not in tab order
 		parent.appendChild(root);
 
 		// Collect widgets from all contributions, grouped by location.
 		const widgetsByLocation = new Map<BrowserWidgetLocation, IBrowserEditorWidget[]>();
+		consoleObservableLogger.debug(`createEditor(parent=${parent}): widgetsByLocation → ${widgetsByLocation}`);
 		for (const contribution of this._contributionInstances.values()) {
 			for (const widget of contribution.widgets) {
 				let bucket = widgetsByLocation.get(widget.location);
+				consoleObservableLogger.debug(`createEditor(parent=${parent}): bucket → ${bucket}`);
 				if (!bucket) {
 					bucket = [];
 					widgetsByLocation.set(widget.location, bucket);
@@ -527,6 +544,7 @@ export class BrowserEditor extends EditorPane {
 		// contribution-provided content area widgets (welcome placeholder,
 		// placeholder screenshot, overlay-pause, error overlay, ...).
 		const placeholderContents = $('.browser-placeholder-contents');
+		consoleObservableLogger.debug(`createEditor(parent=${parent}): placeholderContents → ${placeholderContents}`);
 		this._browserContainer.appendChild(placeholderContents);
 
 		// Container widgets — stacked inside the placeholder area.
@@ -537,6 +555,7 @@ export class BrowserEditor extends EditorPane {
 
 	override focus(): void {
 		for (const c of this._contributionInstances.values()) {
+			consoleObservableLogger.debug('>>> Entering focus()');
 			if (c.tryFocus()) {
 				return;
 			}
@@ -628,7 +647,9 @@ export class BrowserEditor extends EditorPane {
 
 	protected override setEditorVisible(visible: boolean): void {
 		for (const c of this._contributionInstances.values()) {
+			consoleObservableLogger.debug(`>>> Entering setEditorVisible(visible=${visible})`);
 			c.onPaneVisibilityChanged(visible);
+			consoleObservableLogger.debug(`<<< Exiting setEditorVisible(visible=${visible})`);
 		}
 	}
 
@@ -636,25 +657,32 @@ export class BrowserEditor extends EditorPane {
 	 * Make the browser container the active element without moving focus from the browser view.
 	 */
 	ensureBrowserFocus(): void {
+		consoleObservableLogger.debug('>>> Entering ensureBrowserFocus()');
 		originalHtmlElementFocus.call(this._browserContainer);
 		this.window.document.getSelection()?.removeAllRanges();
+		consoleObservableLogger.debug('<<< Exiting ensureBrowserFocus()');
 	}
 
 	/**
 	 * Close this editor tab (i.e. the editor input owning the current page).
 	 */
 	closeTab(): void {
+		consoleObservableLogger.debug('>>> Entering closeTab()');
 		this.group?.closeEditor(this.input);
+		consoleObservableLogger.debug('<<< Exiting closeTab()');
 	}
 
 	override layout(dimension?: Dimension, _position?: IDomPosition): void {
 		if (dimension) {
+			consoleObservableLogger.debug(`>>> Entering layout(dimension=${dimension},_position=${_position})`);
 			for (const contribution of this._contributionInstances.values()) {
 				contribution.onPaneResized(dimension.width);
+			consoleObservableLogger.debug(`<<< Exiting layout(dimension=${dimension},_position=${_position})`);
 			}
 		}
 
 		const whenContainerStylesLoaded = this.layoutService.whenContainerStylesLoaded(this.window);
+		consoleObservableLogger.debug(`layout(dimension=${dimension},_position=${_position}): whenContainerStylesLoaded → ${whenContainerStylesLoaded}`);
 		if (whenContainerStylesLoaded) {
 			// In floating windows, we need to ensure that the
 			// container is ready for us to compute certain
@@ -672,12 +700,15 @@ export class BrowserEditor extends EditorPane {
 	 */
 	layoutBrowserContainer(retries = 2): void {
 		if (!this._model) {
+			consoleObservableLogger.debug(`>>> Entering layoutBrowserContainer(retries=${retries})`);
+			consoleObservableLogger.debug(`<<< Exiting layoutBrowserContainer(retries=${retries})`);
 			return;
 		}
 
 		const overrides: IContainerLayoutOverride[] = [];
 		for (const c of this._contributionInstances.values()) {
 			const o = c.beforeContainerLayout();
+			consoleObservableLogger.debug(`layoutBrowserContainer(retries=${retries}): o → ${o}`);
 			if (o) {
 				overrides.push(o);
 			}
@@ -694,7 +725,9 @@ export class BrowserEditor extends EditorPane {
 		}
 		this._currentPadding = padding;
 
+		consoleObservableLogger.debug(`layoutBrowserContainer(retries=${retries}): this._currentPadding → ${this._currentPadding}`);
 		const wrapperRect = this._browserContainerWrapper.getBoundingClientRect();
+		consoleObservableLogger.debug(`layoutBrowserContainer(retries=${retries}): wrapperRect → ${wrapperRect}`);
 		if ((wrapperRect.width === 0 || wrapperRect.height === 0) && retries > 0) {
 			// Wrapper not measured yet; retry on the next frame.
 			this.window.requestAnimationFrame(() => this.layoutBrowserContainer(retries - 1));
@@ -706,7 +739,9 @@ export class BrowserEditor extends EditorPane {
 		// info also carries the absolute screen origin so contributions can
 		// reason about pixel alignment.
 		const paneWidth = Math.max(0, wrapperRect.width - padding.left - padding.right);
+		consoleObservableLogger.debug(`layoutBrowserContainer(retries=${retries}): paneWidth → ${paneWidth}`);
 		const paneHeight = Math.max(0, wrapperRect.height - padding.top - padding.bottom);
+		consoleObservableLogger.debug(`layoutBrowserContainer(retries=${retries}): paneHeight → ${paneHeight}`);
 		const pane: IContainerLayoutPane = {
 			width: paneWidth,
 			height: paneHeight,
@@ -714,16 +749,20 @@ export class BrowserEditor extends EditorPane {
 			originY: wrapperRect.top + padding.top,
 		};
 		const sorted = overrides.slice().sort((a, b) => (a.priority ?? 0) - (b.priority ?? 0));
+		consoleObservableLogger.debug(`layoutBrowserContainer(retries=${retries}): sorted → ${sorted}`);
 		let layout: IContainerLayout = { width: paneWidth, height: paneHeight, top: 0, left: 0 };
 		for (const o of sorted) {
 			const next = o.compute?.(layout, pane);
+			consoleObservableLogger.debug(`layoutBrowserContainer(retries=${retries}): next → ${next}`);
 			if (next) {
 				layout = next;
 			}
 		}
 
 		const left = padding.left + (layout.left ?? 0);
+		consoleObservableLogger.debug(`layoutBrowserContainer(retries=${retries}): left → ${left}`);
 		const top = padding.top + (layout.top ?? 0);
+		consoleObservableLogger.debug(`layoutBrowserContainer(retries=${retries}): top → ${top}`);
 
 		this._browserContainer.style.width = `${layout.width}px`;
 		this._browserContainer.style.height = `${layout.height}px`;
@@ -742,6 +781,7 @@ export class BrowserEditor extends EditorPane {
 			emulation: layout.emulation,
 		});
 
+		consoleObservableLogger.debug(`layoutBrowserContainer(retries=${retries}): cornerRadius → ${cornerRadius}`);
 		for (const c of this._contributionInstances.values()) {
 			c.afterContainerLayout();
 		}
@@ -764,8 +804,11 @@ export class BrowserEditor extends EditorPane {
 		this._inputDisposables.clear();
 
 		if (this._model) {
+			consoleObservableLogger.debug('>>> Entering clearInput()');
 			this._model = undefined;
 			this._onDidChangeModel.fire({ model: undefined, isNew: false });
+			consoleObservableLogger.debug('<<< Exiting clearInput()');
+			consoleObservableLogger.debug(`clearInput(): this._model → ${this._model}`);
 		}
 
 		this._hasUrlContext.reset();

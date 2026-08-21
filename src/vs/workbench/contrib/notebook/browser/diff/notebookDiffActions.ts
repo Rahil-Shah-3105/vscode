@@ -29,6 +29,7 @@ import { Codicon } from '../../../../../base/common/codicons.js';
 import type { URI } from '../../../../../base/common/uri.js';
 import { TextEditorSelectionRevealType, type ITextEditorOptions } from '../../../../../platform/editor/common/editor.js';
 import product from '../../../../../platform/product/common/product.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { ctxHasEditorModification, ctxHasRequestInProgress } from '../../../chat/browser/chatEditing/chatEditingEditorContextKeys.js';
 
 // ActiveEditorContext.isEqualTo(SearchEditorConstants.SearchEditorID)
@@ -46,13 +47,17 @@ registerAction2(class extends Action2 {
 				when: ContextKeyExpr.or(ActiveEditorContext.isEqualTo(NotebookTextDiffEditor.ID), ActiveEditorContext.isEqualTo(NotebookMultiTextDiffEditor.ID)),
 			}]
 		});
+		consoleObservableLogger.debug('<<< Exiting constructor()');
 	}
 
 	async run(accessor: ServicesAccessor): Promise<void> {
 		const editorService = accessor.get(IEditorService);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): editorService → ${editorService}`);
 
 		const activeEditor = editorService.activeEditorPane;
+		consoleObservableLogger.debug(`run(accessor=${accessor}): activeEditor → ${activeEditor}`);
 		if (!activeEditor) {
+			consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor})`);
 			return;
 		}
 		if (activeEditor instanceof NotebookTextDiffEditor || activeEditor instanceof NotebookMultiTextDiffEditor) {
@@ -60,6 +65,8 @@ registerAction2(class extends Action2 {
 			const resource = diffEditorInput.modified.resource;
 			await editorService.openEditor({ resource });
 		}
+		consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor},args=${args})`);
+		consoleObservableLogger.debug(`<<< Exiting run(accessor=${accessor})`);
 	}
 });
 
@@ -81,7 +88,9 @@ registerAction2(class extends Action2 {
 
 	run(accessor: ServicesAccessor, ...args: unknown[]): void {
 		const configurationService = accessor.get(IConfigurationService);
+		consoleObservableLogger.debug(`run(accessor=${accessor},args=${args}): configurationService → ${configurationService}`);
 		const newValue = !configurationService.getValue<boolean>('diffEditor.hideUnchangedRegions.enabled');
+		consoleObservableLogger.debug(`run(accessor=${accessor},args=${args}): newValue → ${newValue}`);
 		configurationService.updateValue('diffEditor.hideUnchangedRegions.enabled', newValue);
 	}
 });
@@ -123,6 +132,8 @@ registerAction2(class extends Action2 {
 					}
 				});
 		}
+		consoleObservableLogger.debug(`run(accessor=${accessor},args=${args}): activeEditor → ${activeEditor}`);
+		consoleObservableLogger.debug(`run(accessor=${accessor},args=${args}): editorService → ${editorService}`);
 	}
 });
 
@@ -200,6 +211,7 @@ registerAction2(class GoToFileAction extends Action2 {
 		const uri = args[0] as URI;
 		const editorService = accessor.get(IEditorService);
 		const activeEditorPane = editorService.activeEditorPane;
+		consoleObservableLogger.debug(`run(accessor=${accessor},args=${args}): activeEditorPane → ${activeEditorPane}`);
 		if (!(activeEditorPane instanceof NotebookMultiTextDiffEditor)) {
 			return;
 		}
@@ -210,6 +222,7 @@ registerAction2(class GoToFileAction extends Action2 {
 				selectionRevealType: TextEditorSelectionRevealType.CenterIfOutsideViewport,
 			} satisfies ITextEditorOptions,
 		});
+		consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor},context=${context})`);
 	}
 });
 
@@ -237,7 +250,9 @@ registerAction2(class extends Action2 {
 		}
 
 		const editorService = accessor.get(IEditorService);
+		consoleObservableLogger.debug(`run(accessor=${accessor},context=${context}): editorService → ${editorService}`);
 		const activeEditorPane = editorService.activeEditorPane;
+		consoleObservableLogger.debug(`run(accessor=${accessor},context=${context}): activeEditorPane → ${activeEditorPane}`);
 		if (!(activeEditorPane instanceof NotebookTextDiffEditor)) {
 			return;
 		}
@@ -275,6 +290,7 @@ registerAction2(class extends Action2 {
 		}
 
 		const item = activeEditorPane.getDiffElementViewModel(uri);
+		consoleObservableLogger.debug(`run(accessor=${accessor},args=${args}): item → ${item}`);
 		if (item && item instanceof SideBySideDiffElementViewModel) {
 			const modified = item.modified;
 			const original = item.original;
@@ -284,6 +300,7 @@ registerAction2(class extends Action2 {
 			}
 
 			const bulkEditService = accessor.get(IBulkEditService);
+			consoleObservableLogger.debug(`run(accessor=${accessor},args=${args}): bulkEditService → ${bulkEditService}`);
 			await bulkEditService.apply([
 				new ResourceTextEdit(modified.uri, { range: modified.textModel.getFullModelRange(), text: original.textModel.getValue() }),
 			], { quotableLabel: 'Revert Notebook Cell Content Change' });
@@ -323,6 +340,7 @@ registerAction2(class extends Action2 {
 			const original = item.original;
 
 			const modifiedCellIndex = item.modifiedDocument.cells.findIndex(cell => cell.handle === item.modified.handle);
+			consoleObservableLogger.debug(`run(accessor=${accessor},args=${args}): modifiedCellIndex → ${modifiedCellIndex}`);
 			if (modifiedCellIndex === -1) {
 				return;
 			}
@@ -407,6 +425,7 @@ registerAction2(class extends Action2 {
 		const modified = context.modified;
 
 		const modifiedCellIndex = context.mainDocumentTextModel.cells.indexOf(modified.textModel);
+		consoleObservableLogger.debug(`run(accessor=${accessor},context=${context}): modifiedCellIndex → ${modifiedCellIndex}`);
 		if (modifiedCellIndex === -1) {
 			return;
 		}
@@ -465,6 +484,7 @@ registerAction2(class extends Action2 {
 		}
 
 		context.renderOutput = !context.renderOutput;
+		consoleObservableLogger.debug(`run(accessor=${accessor},context=${context}): context.renderOutput → ${context.renderOutput}`);
 	}
 });
 
@@ -533,8 +553,11 @@ registerAction2(class extends Action2 {
 		}
 		const uri = cell.modified.uri;
 		const configService = accessor.get(ITextResourceConfigurationService);
+		consoleObservableLogger.debug(`run(accessor=${accessor},context=${context}): configService → ${configService}`);
 		const key = 'diffEditor.ignoreTrimWhitespace';
+		consoleObservableLogger.warn(`run(accessor=${accessor},context=${context}): key → ${key}`);
 		const val = configService.getValue(uri, key);
+		consoleObservableLogger.debug(`run(accessor=${accessor},context=${context}): val → ${val}`);
 		configService.updateValue(uri, key, !val);
 	}
 });
@@ -570,6 +593,7 @@ registerAction2(class extends Action2 {
 		}
 
 		const bulkEditService = accessor.get(IBulkEditService);
+		consoleObservableLogger.debug(`run(accessor=${accessor},context=${context}): bulkEditService → ${bulkEditService}`);
 		return bulkEditService.apply([
 			new ResourceTextEdit(modified.uri, { range: modified.textModel.getFullModelRange(), text: original.textModel.getValue() }),
 		], { quotableLabel: 'Revert Notebook Cell Content Change' });
@@ -590,14 +614,17 @@ class ToggleRenderAction extends Action2 {
 			}],
 			toggled: toggled
 		});
+		consoleObservableLogger.debug(`<<< Exiting constructor(id=${id},title=${title},precondition=${precondition},toggled=${toggled},order=${order},boolean=${boolean},boolean=${boolean})`);
 	}
 
 	async run(accessor: ServicesAccessor): Promise<void> {
 		const configurationService = accessor.get(IConfigurationService);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): configurationService → ${configurationService}`);
 
 		if (this.toggleOutputs !== undefined) {
 			const oldValue = configurationService.getValue('notebook.diff.ignoreOutputs');
 			configurationService.updateValue('notebook.diff.ignoreOutputs', !oldValue);
+			consoleObservableLogger.debug(`run(accessor=${accessor}): oldValue → ${oldValue}`);
 		}
 
 		if (this.toggleMetadata !== undefined) {
@@ -722,6 +749,7 @@ registerAction2(class extends Action2 {
 
 		const editor = editorService.activeEditorPane.getControl() as INotebookTextDiffEditor | undefined;
 		editor?.toggleInlineView();
+		consoleObservableLogger.debug(`run(accessor=${accessor}): editor → ${editor}`);
 	}
 });
 

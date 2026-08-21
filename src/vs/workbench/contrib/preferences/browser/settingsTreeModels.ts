@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import * as arrays from '../../../../base/common/arrays.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { Emitter } from '../../../../base/common/event.js';
 import { IJSONSchema } from '../../../../base/common/jsonSchema.js';
 import { Disposable, IDisposable } from '../../../../base/common/lifecycle.js';
@@ -48,10 +49,14 @@ export abstract class SettingsTreeElement extends Disposable {
 
 	constructor(_id: string) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(_id=${_id})`);
 		this.id = _id;
+		consoleObservableLogger.debug(`constructor(_id=${_id}): this.id → ${this.id}`);
+		consoleObservableLogger.debug(`<<< Exiting constructor(_id=${_id},extensionIds=${extensionIds})`);
 	}
 
 	get tabbable(): boolean {
+		consoleObservableLogger.debug(`>>> Entering tabbable(value=${value})`);
 		return this._tabbable;
 	}
 
@@ -73,6 +78,8 @@ export class SettingsTreeGroupElement extends SettingsTreeElement {
 	private _children: SettingsTreeGroupChild[] = [];
 
 	get children(): SettingsTreeGroupChild[] {
+		consoleObservableLogger.debug(`>>> Entering children(newChildren=${newChildren})`);
+		consoleObservableLogger.debug(`<<< Exiting children(newChildren=${newChildren})`);
 		return this._children;
 	}
 
@@ -89,9 +96,12 @@ export class SettingsTreeGroupElement extends SettingsTreeElement {
 
 	constructor(_id: string, count: number | undefined, label: string, level: number, isFirstGroup: boolean) {
 		super(_id);
+		consoleObservableLogger.debug(`>>> Entering constructor(_id=${_id},count=${count},label=${label},level=${level},isFirstGroup=${isFirstGroup})`);
 
 		this.count = count;
 		this.label = label;
+		consoleObservableLogger.debug(`constructor(_id=${_id},count=${count},label=${label},level=${level},isFirstGroup=${isFirstGroup}): this.count → ${this.count}`);
+		consoleObservableLogger.debug(`constructor(_id=${_id},count=${count},label=${label},level=${level},isFirstGroup=${isFirstGroup}): this.isFirstGroup → ${this.isFirstGroup}`);
 		this.level = level;
 		this.isFirstGroup = isFirstGroup;
 	}
@@ -107,6 +117,7 @@ export class SettingsTreeGroupElement extends SettingsTreeElement {
 export class SettingsTreeNewExtensionsElement extends SettingsTreeElement {
 	constructor(_id: string, public readonly extensionIds: string[]) {
 		super(_id);
+		consoleObservableLogger.debug(`>>> Entering constructor(_id=${_id},extensionIds=${extensionIds})`);
 	}
 }
 
@@ -220,16 +231,20 @@ export class SettingsTreeSettingElement extends SettingsTreeElement {
 	}
 
 	private initSettingDescription() {
+		consoleObservableLogger.debug('>>> Entering initSettingDescription()');
 		if (this.setting.description.length > SettingsTreeSettingElement.MAX_DESC_LINES) {
 			const truncatedDescLines = this.setting.description.slice(0, SettingsTreeSettingElement.MAX_DESC_LINES);
+			consoleObservableLogger.debug(`initSettingDescription(): truncatedDescLines → ${truncatedDescLines}`);
 			truncatedDescLines.push('[...]');
 			this.description = truncatedDescLines.join('\n');
 		} else {
 			this.description = this.setting.description.join('\n');
+			consoleObservableLogger.debug('<<< Exiting initSettingDescription()');
 		}
 	}
 
 	private initSettingValueType() {
+		consoleObservableLogger.debug('>>> Entering initSettingValueType()');
 		if (isExtensionToggleSetting(this.setting, this.productService)) {
 			this.valueType = SettingValueType.ExtensionToggle;
 		} else if (this.setting.enum && (!this.setting.type || settingTypeEnumRenderable(this.setting.type))) {
@@ -275,13 +290,17 @@ export class SettingsTreeSettingElement extends SettingsTreeElement {
 				this.valueType = SettingValueType.LanguageTag;
 			} else {
 				this.valueType = SettingValueType.Complex;
+				consoleObservableLogger.debug('<<< Exiting initSettingValueType()');
 			}
 		}
 	}
 
 	inspectSelf() {
+		consoleObservableLogger.debug('>>> Entering inspectSelf()');
 		const targetToInspect = this.getTargetToInspect(this.setting);
 		const inspectResult = inspectSetting(this.setting.key, targetToInspect, this.languageFilter, this.configurationService);
+		consoleObservableLogger.debug(`inspectSelf(): targetToInspect → ${targetToInspect}`);
+		consoleObservableLogger.debug(`inspectSelf(): inspectResult → ${inspectResult}`);
 		this.update(inspectResult, this.isWorkspaceTrusted);
 	}
 

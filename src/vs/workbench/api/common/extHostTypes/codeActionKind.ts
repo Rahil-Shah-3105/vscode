@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -26,14 +27,20 @@ export class CodeActionKind {
 	) { }
 
 	public append(parts: string): CodeActionKind {
+		consoleObservableLogger.debug(`>>> Entering append(parts=${parts})`);
+		consoleObservableLogger.debug(`<<< Exiting append(parts=${parts})`);
 		return new CodeActionKind(this.value ? this.value + CodeActionKind.sep + parts : parts);
 	}
 
 	public intersects(other: CodeActionKind): boolean {
+		consoleObservableLogger.debug(`>>> Entering intersects(other=${other})`);
+		consoleObservableLogger.debug(`<<< Exiting intersects(other=${other})`);
 		return this.contains(other) || other.contains(this);
 	}
 
 	public contains(other: CodeActionKind): boolean {
+		consoleObservableLogger.debug(`>>> Entering contains(other=${other})`);
+		consoleObservableLogger.debug(`<<< Exiting contains(other=${other})`);
 		return this.value === other.value || other.value.startsWith(this.value + CodeActionKind.sep);
 	}
 }

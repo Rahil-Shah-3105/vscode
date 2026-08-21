@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import content from './vs_code_editor_walkthrough.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { localize, localize2 } from '../../../../../nls.js';
 import { IEditorService } from '../../../../services/editor/common/editorService.js';
 import { IInstantiationService, ServicesAccessor } from '../../../../../platform/instantiation/common/instantiation.js';
@@ -44,13 +45,19 @@ export class EditorWalkThroughAction extends Action2 {
 				description: localize2('editorWalkThroughMetadata', "Opens an interactive playground for learning about the editor.")
 			}
 		});
+		consoleObservableLogger.debug('<<< Exiting constructor()');
 	}
 
 	public override run(serviceAccessor: ServicesAccessor): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering run(serviceAccessor=${serviceAccessor})`);
 		const editorService = serviceAccessor.get(IEditorService);
+		consoleObservableLogger.debug(`run(serviceAccessor=${serviceAccessor}): editorService → ${editorService}`);
 		const instantiationService = serviceAccessor.get(IInstantiationService);
+		consoleObservableLogger.debug(`run(serviceAccessor=${serviceAccessor}): instantiationService → ${instantiationService}`);
 		const input = instantiationService.createInstance(WalkThroughInput, inputOptions);
+		consoleObservableLogger.debug(`run(serviceAccessor=${serviceAccessor}): input → ${input}`);
 		// TODO @lramos15 adopt the resolver here
+		consoleObservableLogger.debug(`<<< Exiting run(serviceAccessor=${serviceAccessor})`);
 		return editorService.openEditor(input, { pinned: true })
 			.then(() => void (0));
 	}
@@ -61,14 +68,20 @@ export class EditorWalkThroughInputSerializer implements IEditorSerializer {
 	static readonly ID = typeId;
 
 	public canSerialize(editorInput: EditorInput): boolean {
+		consoleObservableLogger.debug(`>>> Entering canSerialize(editorInput=${editorInput})`);
+		consoleObservableLogger.debug(`<<< Exiting canSerialize(editorInput=${editorInput})`);
 		return true;
 	}
 
 	public serialize(editorInput: EditorInput): string {
+		consoleObservableLogger.debug(`>>> Entering serialize(editorInput=${editorInput})`);
+		consoleObservableLogger.debug(`<<< Exiting serialize(editorInput=${editorInput})`);
 		return '';
 	}
 
 	public deserialize(instantiationService: IInstantiationService): WalkThroughInput {
+		consoleObservableLogger.debug(`>>> Entering deserialize(instantiationService=${instantiationService})`);
+		consoleObservableLogger.debug(`<<< Exiting deserialize(instantiationService=${instantiationService})`);
 		return instantiationService.createInstance(WalkThroughInput, inputOptions);
 	}
 }

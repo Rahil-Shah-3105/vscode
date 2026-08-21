@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -57,13 +58,16 @@ export interface ITipBuildContext {
  */
 export function getCommandLabel(commandId: string): string {
 	const command = MenuRegistry.getCommand(commandId);
+	consoleObservableLogger.debug(`getCommandLabel(commandId=${commandId}): command → ${command}`);
 	if (command?.title) {
+		consoleObservableLogger.debug(`>>> Entering getCommandLabel(commandId=${commandId})`);
 		// Handle both string and ILocalizedString formats
 		return typeof command.title === 'string' ? command.title : command.title.value;
 	}
 	// Fallback: extract readable name from command ID
 	// e.g., 'workbench.action.chat.openEditSession' -> 'openEditSession'
 	const parts = commandId.split('.');
+	consoleObservableLogger.debug(`getCommandLabel(commandId=${commandId}): parts → ${parts}`);
 	return parts[parts.length - 1];
 }
 
@@ -72,7 +76,9 @@ export function getCommandLabel(commandId: string): string {
  * Returns empty string if no keybinding is bound.
  */
 function formatKeybinding(ctx: ITipBuildContext, commandId: string): string {
+	consoleObservableLogger.debug(`>>> Entering formatKeybinding(ctx=${ctx},commandId=${commandId})`);
 	const kb = ctx.keybindingService.lookupKeybinding(commandId);
+	consoleObservableLogger.debug(`formatKeybinding(ctx=${ctx},commandId=${commandId}): kb → ${kb}`);
 	return kb ? ` (${kb.getLabel()})` : '';
 }
 
@@ -82,9 +88,13 @@ function formatKeybinding(ctx: ITipBuildContext, commandId: string): string {
  */
 export function extractCommandIds(markdown: string): string[] {
 	const commandPattern = /\[.*?\]\(command:([^?\s)]+)/g;
+	consoleObservableLogger.debug(`extractCommandIds(markdown=${markdown}): commandPattern → ${commandPattern}`);
 	const commands = new Set<string>();
+	consoleObservableLogger.debug(`extractCommandIds(markdown=${markdown}): commands → ${commands}`);
 	let match;
 	while ((match = commandPattern.exec(markdown)) !== null) {
+		consoleObservableLogger.debug(`>>> Entering extractCommandIds(markdown=${markdown})`);
+		consoleObservableLogger.debug(`<<< Exiting extractCommandIds(markdown=${markdown})`);
 		commands.add(match[1]);
 	}
 	return [...commands];
@@ -148,6 +158,8 @@ export const TIP_CATALOG: readonly ITipDefinition[] = [
 		tier: ChatTipTier.Foundational,
 		priority: 0,
 		buildMessage(_ctx) {
+			consoleObservableLogger.debug(`>>> Entering buildMessage(_ctx=${_ctx})`);
+			consoleObservableLogger.debug('<<< Exiting buildMessage()');
 			return new MarkdownString(
 				localize(
 					'tip.switchToAuto',

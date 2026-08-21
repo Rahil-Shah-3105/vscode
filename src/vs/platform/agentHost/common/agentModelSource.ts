@@ -5,6 +5,7 @@
 
 import type { IAgentModelInfo } from './agent.js';
 import type { SessionModelInfo } from './state/protocol/state.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 
 /** Well-known source id for models provided by a user's ChatGPT subscription. */
 export const CHATGPT_SUBSCRIPTION_MODEL_SOURCE_ID = 'chatgptSubscription';
@@ -17,6 +18,8 @@ export const AGENT_MODEL_SOURCE_ID_META_KEY = 'modelSourceId';
  * producer cannot confidently identify the source.
  */
 export function createAgentModelSourceMeta(sourceId: string | undefined): Record<string, unknown> | undefined {
+	consoleObservableLogger.debug(`>>> Entering createAgentModelSourceMeta(sourceId=${sourceId})`);
+	consoleObservableLogger.debug(`<<< Exiting createAgentModelSourceMeta(sourceId=${sourceId})`);
 	return sourceId !== undefined ? { [AGENT_MODEL_SOURCE_ID_META_KEY]: sourceId } : undefined;
 }
 
@@ -24,6 +27,8 @@ export function createAgentModelSourceMeta(sourceId: string | undefined): Record
 export function readAgentModelSourceId(model: IAgentModelInfo | SessionModelInfo): string | undefined {
 	const meta = model._meta;
 	if (!meta) {
+		consoleObservableLogger.debug(`>>> Entering readAgentModelSourceId(model=${model})`);
+		consoleObservableLogger.debug(`<<< Exiting readAgentModelSourceId(model=${model})`);
 		return undefined;
 	}
 	const value = meta[AGENT_MODEL_SOURCE_ID_META_KEY];
@@ -43,6 +48,8 @@ export const AGENT_MODEL_GROUP_ID_META_KEY = 'modelGroupId';
  * {@link IAgentModelInfo.provider} free to stay the routing owner.
  */
 export function createAgentModelGroupMeta(groupId: string): Record<string, unknown> {
+	consoleObservableLogger.debug(`>>> Entering createAgentModelGroupMeta(groupId=${groupId})`);
+	consoleObservableLogger.debug(`<<< Exiting createAgentModelGroupMeta(groupId=${groupId})`);
 	return { [AGENT_MODEL_GROUP_ID_META_KEY]: groupId };
 }
 
@@ -50,6 +57,8 @@ export function createAgentModelGroupMeta(groupId: string): Record<string, unkno
 export function readAgentModelGroupId(model: IAgentModelInfo | SessionModelInfo): string | undefined {
 	const meta = model._meta;
 	if (!meta) {
+		consoleObservableLogger.debug(`>>> Entering readAgentModelGroupId(model=${model})`);
+		consoleObservableLogger.debug(`<<< Exiting readAgentModelGroupId(model=${model})`);
 		return undefined;
 	}
 	const value = meta[AGENT_MODEL_GROUP_ID_META_KEY];

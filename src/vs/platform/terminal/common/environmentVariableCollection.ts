@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -26,10 +27,13 @@ export class MergedEnvironmentVariableCollection implements IMergedEnvironmentVa
 		collections.forEach((collection, extensionIdentifier) => {
 			this.populateDescriptionMap(collection, extensionIdentifier);
 			const it = collection.map.entries();
+			consoleObservableLogger.debug(`constructor(collections=${collections}): it → ${it}`);
 			let next = it.next();
+			consoleObservableLogger.debug(`constructor(collections=${collections}): next → ${next}`);
 			while (!next.done) {
 				const mutator = next.value[1];
 				const key = next.value[0];
+				consoleObservableLogger.warn(`constructor(collections=${collections}): key → ${key}`);
 
 				if (this.blockPythonActivationVar(key, extensionIdentifier)) {
 					next = it.next();
@@ -37,6 +41,7 @@ export class MergedEnvironmentVariableCollection implements IMergedEnvironmentVa
 				}
 
 				let entry = this.map.get(key);
+				consoleObservableLogger.debug(`constructor(collections=${collections}): entry → ${entry}`);
 				if (!entry) {
 					entry = [];
 					this.map.set(key, entry);
@@ -71,13 +76,16 @@ export class MergedEnvironmentVariableCollection implements IMergedEnvironmentVa
 	async applyToProcessEnvironment(env: IProcessEnvironment, scope: EnvironmentVariableScope | undefined, variableResolver?: VariableResolver): Promise<void> {
 		let lowerToActualVariableNames: { [lowerKey: string]: string | undefined } | undefined;
 		if (isWindows) {
+			consoleObservableLogger.debug(`>>> Entering applyToProcessEnvironment(env=${env},scope=${scope},variableResolver=${variableResolver})`);
 			lowerToActualVariableNames = {};
 			Object.keys(env).forEach(e => lowerToActualVariableNames![e.toLowerCase()] = e);
 		}
 		for (const [variable, mutators] of this.getVariableMap(scope)) {
 			const actualVariable = isWindows ? lowerToActualVariableNames![variable.toLowerCase()] || variable : variable;
+			consoleObservableLogger.debug(`applyToProcessEnvironment(env=${env},scope=${scope},variableResolver=${variableResolver}): actualVariable → ${actualVariable}`);
 			for (const mutator of mutators) {
 				const value = variableResolver ? await variableResolver(mutator.value) : mutator.value;
+				consoleObservableLogger.debug(`applyToProcessEnvironment(env=${env},scope=${scope},variableResolver=${variableResolver}): value → ${value}`);
 
 				if (this.blockPythonActivationVar(mutator.variable, mutator.extensionIdentifier)) {
 					continue;
@@ -101,18 +109,23 @@ export class MergedEnvironmentVariableCollection implements IMergedEnvironmentVa
 				if (mutator.options?.applyAtShellIntegration ?? false) {
 					const key = `VSCODE_ENV_${mutatorTypeToLabelMap.get(mutator.type)!}`;
 					env[key] = (env[key] ? env[key] + ':' : '') + variable + '=' + this._encodeColons(value);
+					consoleObservableLogger.warn(`applyToProcessEnvironment(env=${env},scope=${scope},variableResolver=${variableResolver}): key → ${key}`);
 				}
 			}
 		}
 	}
 
 	private _encodeColons(value: string): string {
+		consoleObservableLogger.debug(`>>> Entering _encodeColons(value=${value})`);
+		consoleObservableLogger.debug(`<<< Exiting _encodeColons(value=${value})`);
 		return value.replaceAll(':', '\\x3a');
 	}
 
 	private blockPythonActivationVar(variable: string, extensionIdentifier: string): boolean {
 		// Only Python env extension can modify Python activate env var.
 		if (PYTHON_ACTIVATION_VARS_PATTERN.test(variable) && PYTHON_ENV_EXTENSION_ID !== extensionIdentifier) {
+			consoleObservableLogger.debug(`>>> Entering blockPythonActivationVar(variable=${variable},extensionIdentifier=${extensionIdentifier})`);
+		consoleObservableLogger.debug(`<<< Exiting blockPythonActivationVar(variable=${variable},extensionIdentifier=${extensionIdentifier})`);
 			return true;
 		}
 		return false;
@@ -125,10 +138,13 @@ export class MergedEnvironmentVariableCollection implements IMergedEnvironmentVa
 
 		// Find added
 		other.getVariableMap(scope).forEach((otherMutators, variable) => {
+			consoleObservableLogger.debug(`>>> Entering diff(other=${other},scope=${scope})`);
 			const currentMutators = this.getVariableMap(scope).get(variable);
 			const result = getMissingMutatorsFromArray(otherMutators, currentMutators);
+			consoleObservableLogger.debug(`diff(other=${other},scope=${scope}): currentMutators → ${currentMutators}`);
 			if (result) {
 				added.set(variable, result);
+			consoleObservableLogger.debug(`<<< Exiting diff(other=${other},scope=${scope})`);
 			}
 		});
 
@@ -144,7 +160,9 @@ export class MergedEnvironmentVariableCollection implements IMergedEnvironmentVa
 		// Find changed
 		this.getVariableMap(scope).forEach((currentMutators, variable) => {
 			const otherMutators = other.getVariableMap(scope).get(variable);
+			consoleObservableLogger.debug(`diff(other=${other},scope=${scope}): otherMutators → ${otherMutators}`);
 			const result = getChangedMutatorsFromArray(currentMutators, otherMutators);
+			consoleObservableLogger.debug(`diff(other=${other},scope=${scope}): result → ${result}`);
 			if (result) {
 				changed.set(variable, result);
 			}
@@ -154,6 +172,7 @@ export class MergedEnvironmentVariableCollection implements IMergedEnvironmentVa
 			return undefined;
 		}
 
+		consoleObservableLogger.debug(`>>> Entering getVariableMap(scope=${scope})`);
 		return { added, changed, removed };
 	}
 
@@ -172,6 +191,7 @@ export class MergedEnvironmentVariableCollection implements IMergedEnvironmentVa
 	getDescriptionMap(scope: EnvironmentVariableScope | undefined): Map<string, string | undefined> {
 		const result = new Map<string, string | undefined>();
 		for (const mutators of this.descriptionMap.values()) {
+			consoleObservableLogger.debug(`>>> Entering getDescriptionMap(scope=${scope})`);
 			const filteredMutators = mutators.filter(m => filterScope(m, scope, true));
 			for (const mutator of filteredMutators) {
 				result.set(mutator.extensionIdentifier, mutator.description);
@@ -182,14 +202,18 @@ export class MergedEnvironmentVariableCollection implements IMergedEnvironmentVa
 
 	private populateDescriptionMap(collection: IEnvironmentVariableCollection, extensionIdentifier: string): void {
 		if (!collection.descriptionMap) {
+			consoleObservableLogger.debug(`>>> Entering populateDescriptionMap(collection=${collection},extensionIdentifier=${extensionIdentifier})`);
 			return;
 		}
 		const it = collection.descriptionMap.entries();
+		consoleObservableLogger.debug(`populateDescriptionMap(collection=${collection},extensionIdentifier=${extensionIdentifier}): it → ${it}`);
 		let next = it.next();
 		while (!next.done) {
 			const mutator = next.value[1];
 			const key = next.value[0];
+			consoleObservableLogger.warn(`populateDescriptionMap(collection=${collection},extensionIdentifier=${extensionIdentifier}): key → ${key}`);
 			let entry = this.descriptionMap.get(key);
+			consoleObservableLogger.debug(`populateDescriptionMap(collection=${collection},extensionIdentifier=${extensionIdentifier}): entry → ${entry}`);
 			if (!entry) {
 				entry = [];
 				this.descriptionMap.set(key, entry);
@@ -207,6 +231,7 @@ export class MergedEnvironmentVariableCollection implements IMergedEnvironmentVa
 			next = it.next();
 		}
 
+	consoleObservableLogger.debug(`populateDescriptionMap(collection=${collection},extensionIdentifier=${extensionIdentifier}): next → ${next}`);
 	}
 }
 

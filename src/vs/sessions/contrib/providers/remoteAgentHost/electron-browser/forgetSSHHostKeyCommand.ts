@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -28,6 +29,8 @@ interface ITrustedHostPickItem extends IQuickPickItem {
  * to support.
  */
 export function toTrustedHostPickItems(hosts: readonly ISSHTrustedHost[]): ITrustedHostPickItem[] {
+	consoleObservableLogger.debug(`>>> Entering toTrustedHostPickItems(hosts=${hosts})`);
+	consoleObservableLogger.debug(`<<< Exiting toTrustedHostPickItems(hosts=${hosts})`);
 	return hosts
 		.slice()
 		.sort((a, b) => a.host.localeCompare(b.host) || a.port - b.port)
@@ -54,16 +57,23 @@ registerAction2(class extends Action2 {
 				ContextKeyExpr.equals(`config.${RemoteAgentHostsEnabledSettingId}`, true),
 			),
 		});
+		consoleObservableLogger.debug('<<< Exiting constructor()');
 	}
 
 	override async run(accessor: ServicesAccessor): Promise<void> {
 		const hostKeyTrustService = accessor.get(ISSHHostKeyTrustService);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): hostKeyTrustService → ${hostKeyTrustService}`);
 		const quickInputService = accessor.get(IQuickInputService);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): quickInputService → ${quickInputService}`);
 		const notificationService = accessor.get(INotificationService);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): notificationService → ${notificationService}`);
 
 		const hosts = hostKeyTrustService.listTrustedHosts();
+		consoleObservableLogger.debug(`run(accessor=${accessor}): hosts → ${hosts}`);
 		if (hosts.length === 0) {
+			consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor})`);
 			notificationService.info(localize('forgetSSHHostKey.none', "No SSH host keys have been saved yet."));
+			consoleObservableLogger.debug(`<<< Exiting run(accessor=${accessor})`);
 			return;
 		}
 
@@ -75,6 +85,7 @@ registerAction2(class extends Action2 {
 			},
 		);
 		if (!picked?.length) {
+			consoleObservableLogger.debug(`run(accessor=${accessor}): picked → ${picked}`);
 			return;
 		}
 

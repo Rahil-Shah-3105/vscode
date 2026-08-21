@@ -21,6 +21,7 @@ import { TextMateWorkerHost } from './worker/textMateWorkerHost.js';
 import { TextMateWorkerTokenizerController } from './textMateWorkerTokenizerController.js';
 import { IValidGrammarDefinition } from '../../common/TMScopeRegistry.js';
 import type { IRawTheme } from 'vscode-textmate';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { WebWorkerDescriptor } from '../../../../../platform/webWorker/browser/webWorkerDescriptor.js';
 import { IWebWorkerService } from '../../../../../platform/webWorker/browser/webWorkerService.js';
 import { IWebWorkerClient, Proxied } from '../../../../../base/common/worker/webWorker.js';
@@ -53,7 +54,9 @@ export class ThreadedBackgroundTokenizerFactory implements IDisposable {
 	}
 
 	public dispose(): void {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		this._disposeWorker();
+		consoleObservableLogger.debug('<<< Exiting dispose()');
 	}
 
 	// Will be recreated after worker is disposed (because tokenizer is re-registered when languages change)
@@ -109,20 +112,27 @@ export class ThreadedBackgroundTokenizerFactory implements IDisposable {
 	}
 
 	public setGrammarDefinitions(grammarDefinitions: IValidGrammarDefinition[]): void {
+		consoleObservableLogger.debug(`>>> Entering setGrammarDefinitions(grammarDefinitions=${grammarDefinitions})`);
 		this._grammarDefinitions = grammarDefinitions;
 		this._disposeWorker();
+		consoleObservableLogger.debug(`setGrammarDefinitions(grammarDefinitions=${grammarDefinitions}): this._grammarDefinitions → ${this._grammarDefinitions}`);
 	}
 
 	public acceptTheme(theme: IRawTheme, colorMap: string[]): void {
 		this._currentTheme = theme;
 		this._currentTokenColorMap = colorMap;
 		if (this._currentTheme && this._currentTokenColorMap && this._workerProxy) {
+			consoleObservableLogger.debug(`>>> Entering acceptTheme(theme=${theme},colorMap=${colorMap})`);
+			consoleObservableLogger.debug(`acceptTheme(theme=${theme},colorMap=${colorMap}): this._currentTheme → ${this._currentTheme}`);
+			consoleObservableLogger.debug(`acceptTheme(theme=${theme},colorMap=${colorMap}): this._currentTokenColorMap → ${this._currentTokenColorMap}`);
 			this._workerProxy.$acceptTheme(this._currentTheme, this._currentTokenColorMap);
 		}
 	}
 
 	private _getWorkerProxy(): Promise<Proxied<TextMateTokenizationWorker> | null> {
 		if (!this._workerProxyPromise) {
+			consoleObservableLogger.debug('>>> Entering _getWorkerProxy()');
+			consoleObservableLogger.debug('<<< Exiting _getWorkerProxy()');
 			this._workerProxyPromise = this._createWorkerProxy();
 		}
 		return this._workerProxyPromise;
@@ -133,6 +143,7 @@ export class ThreadedBackgroundTokenizerFactory implements IDisposable {
 		const onigurumaModuleLocationAsar: AppResourcePath = `${nodeModulesAsarPath}/vscode-oniguruma`;
 
 		const useAsar = this._environmentService.isBuilt && !isWeb;
+		consoleObservableLogger.debug(`_createWorkerProxy(): useAsar → ${useAsar}`);
 		const onigurumaLocation: AppResourcePath = useAsar ? onigurumaModuleLocationAsar : onigurumaModuleLocation;
 		const onigurumaWASM: AppResourcePath = `${onigurumaLocation}/release/onig.wasm`;
 
@@ -148,6 +159,7 @@ export class ThreadedBackgroundTokenizerFactory implements IDisposable {
 		);
 		TextMateWorkerHost.setChannel(worker, {
 			$readFile: async (_resource: UriComponents): Promise<string> => {
+				consoleObservableLogger.debug('>>> Entering _createWorkerProxy()');
 				const resource = URI.revive(_resource);
 				return this._extensionResourceLoaderService.readExtensionResource(resource);
 			},
@@ -157,6 +169,7 @@ export class ThreadedBackgroundTokenizerFactory implements IDisposable {
 				// However, the worker might still be sending tokens for that model,
 				// so we ignore the event when there is no controller.
 				if (controller) {
+					consoleObservableLogger.debug(`_createWorkerProxy(): controller → ${controller}`);
 					controller.setTokensAndStates(controllerId, versionId, tokens, fontTokens, lineEndStateDeltas);
 				}
 			},
@@ -172,6 +185,7 @@ export class ThreadedBackgroundTokenizerFactory implements IDisposable {
 		}
 		this._workerProxy = worker.proxy;
 		if (this._currentTheme && this._currentTokenColorMap) {
+			consoleObservableLogger.debug(`_createWorkerProxy(): this._workerProxy → ${this._workerProxy}`);
 			this._workerProxy.$acceptTheme(this._currentTheme, this._currentTokenColorMap);
 		}
 		return worker.proxy;
@@ -179,6 +193,7 @@ export class ThreadedBackgroundTokenizerFactory implements IDisposable {
 
 	private _disposeWorker(): void {
 		for (const controller of this._workerTokenizerControllers.values()) {
+			consoleObservableLogger.debug('>>> Entering _disposeWorker()');
 			controller.dispose();
 		}
 		this._workerTokenizerControllers.clear();
@@ -188,19 +203,25 @@ export class ThreadedBackgroundTokenizerFactory implements IDisposable {
 			this._worker = null;
 		}
 		this._workerProxy = null;
+		consoleObservableLogger.debug(`_disposeWorker(): this._worker → ${this._worker}`);
+		consoleObservableLogger.debug(`_disposeWorker(): this._workerProxyPromise → ${this._workerProxyPromise}`);
 		this._workerProxyPromise = null;
 	}
 }
 
 function keepAliveWhenAttached(textModel: ITextModel, factory: () => IDisposable): IDisposable {
 	const disposableStore = new DisposableStore();
+	consoleObservableLogger.debug(`keepAliveWhenAttached(textModel=${textModel},factory=${factory}): disposableStore → ${disposableStore}`);
 	const subStore = disposableStore.add(new DisposableStore());
+	consoleObservableLogger.debug(`keepAliveWhenAttached(textModel=${textModel},factory=${factory}): subStore → ${subStore}`);
 
 	function checkAttached() {
+		consoleObservableLogger.debug('>>> Entering checkAttached()');
 		if (textModel.isAttachedToEditor()) {
 			subStore.add(factory());
 		} else {
 			subStore.clear();
+			consoleObservableLogger.debug('<<< Exiting checkAttached()');
 		}
 	}
 

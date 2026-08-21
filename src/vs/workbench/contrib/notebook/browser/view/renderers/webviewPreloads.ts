@@ -9,6 +9,7 @@ import type * as webviewMessages from './webviewMessages.js';
 import type { NotebookCellMetadata } from '../../../common/notebookCommon.js';
 import type * as rendererApi from 'vscode-notebook-renderer';
 import type { NotebookCellOutputTransferData } from '../../../../../../platform/dnd/browser/dnd.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 
 // !! IMPORTANT !! ----------------------------------------------------------------------------------
 // import { RenderOutputType } from 'vs/workbench/contrib/notebook/browser/notebookBrowser';
@@ -90,6 +91,7 @@ declare function cancelIdleCallback(handle: number): void;
 declare function __import(path: string): Promise<any>;
 
 async function webviewPreloads(ctx: PreloadContext) {
+consoleObservableLogger.debug(`>>> Entering webviewPreloads(ctx=${ctx})`);
 
 	/* eslint-disable no-restricted-globals, no-restricted-syntax */
 
@@ -99,8 +101,11 @@ async function webviewPreloads(ctx: PreloadContext) {
 
 	const userAgent = navigator.userAgent;
 	const isChrome = (userAgent.indexOf('Chrome') >= 0);
+	consoleObservableLogger.debug(`webviewPreloads(ctx=${ctx}): isChrome → ${isChrome}`);
 	const textEncoder = new TextEncoder();
+	consoleObservableLogger.debug(`webviewPreloads(ctx=${ctx}): textEncoder → ${textEncoder}`);
 	const textDecoder = new TextDecoder();
+	consoleObservableLogger.debug(`webviewPreloads(ctx=${ctx}): textDecoder → ${textDecoder}`);
 
 	function promiseWithResolvers<T>(): { promise: Promise<T>; resolve: (value: T | PromiseLike<T>) => void; reject: (err?: any) => void } {
 		let resolve: (value: T | PromiseLike<T>) => void;
@@ -119,6 +124,7 @@ async function webviewPreloads(ctx: PreloadContext) {
 
 	const acquireVsCodeApi = globalThis.acquireVsCodeApi;
 	const vscode = acquireVsCodeApi();
+	consoleObservableLogger.debug(`webviewPreloads(ctx=${ctx}): vscode → ${vscode}`);
 	delete (globalThis as { acquireVsCodeApi: unknown }).acquireVsCodeApi;
 
 	const tokenizationStyle = new CSSStyleSheet();
@@ -134,6 +140,8 @@ async function webviewPreloads(ctx: PreloadContext) {
 				runner(Object.freeze({
 					didTimeout: true,
 					timeRemaining() {
+						consoleObservableLogger.debug('>>> Entering timeRemaining()');
+						consoleObservableLogger.debug('<<< Exiting timeRemaining()');
 						return Math.max(0, end - Date.now());
 					}
 				}));
@@ -141,9 +149,11 @@ async function webviewPreloads(ctx: PreloadContext) {
 			let disposed = false;
 			return {
 				dispose() {
+					consoleObservableLogger.debug('>>> Entering dispose()');
 					if (disposed) {
 						return;
 					}
+					consoleObservableLogger.debug('<<< Exiting dispose()');
 					disposed = true;
 				}
 			};
@@ -162,6 +172,7 @@ async function webviewPreloads(ctx: PreloadContext) {
 			};
 		};
 	function getOutputContainer(event: FocusEvent | MouseEvent) {
+		consoleObservableLogger.debug(`>>> Entering getOutputContainer(event=${event})`);
 		for (const node of event.composedPath()) {
 			if (node instanceof HTMLElement && node.classList.contains('output')) {
 				return {
@@ -169,6 +180,7 @@ async function webviewPreloads(ctx: PreloadContext) {
 				};
 			}
 		}
+		consoleObservableLogger.debug(`<<< Exiting getOutputContainer(event=${event})`);
 		return;
 	}
 	let lastFocusedOutput: { id: string } | undefined = undefined;
@@ -186,6 +198,7 @@ async function webviewPreloads(ctx: PreloadContext) {
 			}
 			postNotebookMessage<webviewMessages.IOutputBlurMessage>('outputBlur', outputFocus);
 		}, 0);
+		consoleObservableLogger.debug(`<<< Exiting handleOutputFocusOut(event=${event})`);
 	};
 
 	const hasActiveEditableElement = (
@@ -193,6 +206,7 @@ async function webviewPreloads(ctx: PreloadContext) {
 		root: ShadowRoot | Document = document
 	): boolean => {
 		const element = root.activeElement;
+		consoleObservableLogger.debug(`<<< Exiting hasActiveEditableElement(parent=${parent},root=${root})`);
 		return !!(element && parent.contains(element)
 			&& (element.matches(':read-write') || element.tagName.toLowerCase() === 'select'
 				|| (element.shadowRoot && hasActiveEditableElement(element.shadowRoot, element.shadowRoot)))
@@ -201,6 +215,7 @@ async function webviewPreloads(ctx: PreloadContext) {
 
 	// check if an input element is focused within the output element
 	const checkOutputInputFocus = (e: FocusEvent) => {
+		consoleObservableLogger.debug(`>>> Entering checkOutputInputFocus(e=${e})`);
 		lastFocusedOutput = getOutputContainer(e);
 		const activeElement = window.document.activeElement;
 		if (!activeElement) {
@@ -208,6 +223,7 @@ async function webviewPreloads(ctx: PreloadContext) {
 		}
 
 		const id = lastFocusedOutput?.id;
+		consoleObservableLogger.debug(`checkOutputInputFocus(e=${e}): id → ${id}`);
 		if (id && (hasActiveEditableElement(activeElement, window.document))) {
 			postNotebookMessage<webviewMessages.IOutputInputFocusMessage>('outputInputFocus', { inputFocused: true, id });
 
@@ -215,6 +231,7 @@ async function webviewPreloads(ctx: PreloadContext) {
 				postNotebookMessage<webviewMessages.IOutputInputFocusMessage>('outputInputFocus', { inputFocused: false, id });
 			}, { once: true });
 		}
+		consoleObservableLogger.debug(`<<< Exiting checkOutputInputFocus(e=${e})`);
 	};
 
 	const handleInnerClick = (event: MouseEvent) => {
@@ -283,44 +300,56 @@ async function webviewPreloads(ctx: PreloadContext) {
 		if (outputFocus) {
 			postNotebookMessage<webviewMessages.IOutputFocusMessage>('outputFocus', outputFocus);
 		}
+		consoleObservableLogger.debug(`<<< Exiting handleInnerClick(event=${event})`);
 	};
 
 	const blurOutput = () => {
+		consoleObservableLogger.debug('>>> Entering blurOutput()');
 		const selection = window.getSelection();
 		if (!selection) {
 			return;
 		}
 		selection.removeAllRanges();
+		consoleObservableLogger.debug(`blurOutput(): selection → ${selection}`);
 	};
 
 	const selectOutputContents = (cellOrOutputId: string) => {
+		consoleObservableLogger.debug(`>>> Entering selectOutputContents(cellOrOutputId=${cellOrOutputId})`);
 		const selection = window.getSelection();
 		if (!selection) {
+			consoleObservableLogger.debug(`selectOutputContents(cellOrOutputId=${cellOrOutputId}): selection → ${selection}`);
 			return;
 		}
 		const cellOutputContainer = window.document.getElementById(cellOrOutputId);
+		consoleObservableLogger.debug(`selectOutputContents(cellOrOutputId=${cellOrOutputId}): cellOutputContainer → ${cellOutputContainer}`);
 		if (!cellOutputContainer) {
 			return;
 		}
 		selection.removeAllRanges();
 		const range = document.createRange();
+		consoleObservableLogger.debug(`selectOutputContents(cellOrOutputId=${cellOrOutputId}): range → ${range}`);
 		range.selectNode(cellOutputContainer);
+		consoleObservableLogger.debug(`<<< Exiting selectOutputContents(cellOrOutputId=${cellOrOutputId})`);
 		selection.addRange(range);
 
 	};
 
 	const selectInputContents = (cellOrOutputId: string) => {
+		consoleObservableLogger.debug(`>>> Entering selectInputContents(cellOrOutputId=${cellOrOutputId})`);
 		const cellOutputContainer = window.document.getElementById(cellOrOutputId);
 		if (!cellOutputContainer) {
+			consoleObservableLogger.debug(`selectInputContents(cellOrOutputId=${cellOrOutputId}): cellOutputContainer → ${cellOutputContainer}`);
 			return;
 		}
 		const activeElement = window.document.activeElement;
 		if (activeElement && hasActiveEditableElement(activeElement, window.document)) {
 			(activeElement as HTMLInputElement).select();
 		}
+		consoleObservableLogger.debug(`<<< Exiting selectInputContents(cellOrOutputId=${cellOrOutputId})`);
 	};
 
 	const onPageUpDownSelectionHandler = (e: KeyboardEvent) => {
+		consoleObservableLogger.debug(`>>> Entering onPageUpDownSelectionHandler(e=${e})`);
 		if (!lastFocusedOutput?.id || !e.shiftKey) {
 			return;
 		}
@@ -336,7 +365,9 @@ async function webviewPreloads(ctx: PreloadContext) {
 			return;
 		}
 		const outputContainer = window.document.getElementById(lastFocusedOutput.id);
+		consoleObservableLogger.debug(`onPageUpDownSelectionHandler(e=${e}): outputContainer → ${outputContainer}`);
 		const selection = window.getSelection();
+		consoleObservableLogger.debug(`onPageUpDownSelectionHandler(e=${e}): selection → ${selection}`);
 		if (!outputContainer || !selection?.anchorNode) {
 			return;
 		}
@@ -352,6 +383,7 @@ async function webviewPreloads(ctx: PreloadContext) {
 
 		const { anchorNode, anchorOffset } = selection;
 		const range = document.createRange();
+		consoleObservableLogger.debug(`onPageUpDownSelectionHandler(e=${e}): range → ${range}`);
 		if (e.code === 'PageDown' || e.code === 'ArrowDown') {
 			range.setStart(anchorNode, anchorOffset);
 			range.setEnd(outputContainer, 1);
@@ -362,9 +394,11 @@ async function webviewPreloads(ctx: PreloadContext) {
 		}
 		selection.removeAllRanges();
 		selection.addRange(range);
+		consoleObservableLogger.debug(`<<< Exiting onPageUpDownSelectionHandler(e=${e})`);
 	};
 
 	const disableNativeSelectAll = (e: KeyboardEvent) => {
+		consoleObservableLogger.debug(`>>> Entering disableNativeSelectAll(e=${e})`);
 		if (!lastFocusedOutput?.id) {
 			return;
 		}
@@ -376,6 +410,7 @@ async function webviewPreloads(ctx: PreloadContext) {
 
 		if ((e.key === 'a' && e.ctrlKey) || (e.metaKey && e.key === 'a')) {
 			e.preventDefault(); // We will handle selection in editor code.
+			consoleObservableLogger.debug(`<<< Exiting disableNativeSelectAll(e=${e})`);
 			return;
 		}
 	};
@@ -385,19 +420,26 @@ async function webviewPreloads(ctx: PreloadContext) {
 			data,
 			downloadName
 		});
+		consoleObservableLogger.debug(`<<< Exiting handleDataUrl(data=${data},downloadName=${downloadName})`);
 	};
 
 	const handleBlobUrlClick = async (url: string, downloadName: string) => {
+		consoleObservableLogger.debug(`>>> Entering handleBlobUrlClick(url=${url},downloadName=${downloadName})`); const _start = Date.now();
 		try {
 			const response = await fetch(url);
+			consoleObservableLogger.debug(`handleBlobUrlClick(url=${url},downloadName=${downloadName}): response → ${response}`);
+			consoleObservableLogger.info(`handleBlobUrlClick(url=${url}, downloadName=${downloadName}): API call took ${Date.now() - _start} ms`);
 			const blob = await response.blob();
 			const reader = new FileReader();
+			consoleObservableLogger.debug(`handleBlobUrlClick(url=${url},downloadName=${downloadName}): reader → ${reader}`);
 			reader.addEventListener('load', () => {
 				handleDataUrl(reader.result, downloadName);
 			});
 			reader.readAsDataURL(blob);
 		} catch (e) {
 			console.error(e.message);
+			consoleObservableLogger.debug(`<<< Exiting handleBlobUrlClick(url=${url},downloadName=${downloadName})`);
+			consoleObservableLogger.debug('>>> Entering blob()');
 		}
 	};
 
@@ -434,6 +476,9 @@ async function webviewPreloads(ctx: PreloadContext) {
 	}
 
 	function createKernelContext(): KernelPreloadContext {
+		consoleObservableLogger.debug('>>> Entering createKernelContext()');
+		consoleObservableLogger.debug('>>> Entering text()');
+		consoleObservableLogger.debug('<<< Exiting createKernelContext()');
 		return Object.freeze({
 			onDidReceiveKernelMessage: onDidReceiveKernelMessage.event,
 			postKernelMessage: (data: unknown) => postNotebookMessage('customKernelMessage', { message: data }),
@@ -442,14 +487,19 @@ async function webviewPreloads(ctx: PreloadContext) {
 
 	async function runKernelPreload(url: string): Promise<void> {
 		try {
+			consoleObservableLogger.debug(`>>> Entering runKernelPreload(url=${url})`);
+			consoleObservableLogger.debug(`<<< Exiting runKernelPreload(url=${url})`);
 			return await activateModuleKernelPreload(url);
 		} catch (e) {
 			console.error(e);
+			consoleObservableLogger.debug(`>>> Entering activateModuleKernelPreload(url=${url})`);
+			consoleObservableLogger.debug(`<<< Exiting activateModuleKernelPreload(url=${url})`);
 			throw e;
 		}
 	}
 
 	async function activateModuleKernelPreload(url: string) {
+		consoleObservableLogger.debug(`>>> Entering activateModuleKernelPreload(url=${url})`);
 		const module: KernelPreloadModule = await __import(url);
 		if (!module.activate) {
 			console.error(`Notebook preload '${url}' was expected to be a module but it does not export an 'activate' function`);
@@ -462,12 +512,14 @@ async function webviewPreloads(ctx: PreloadContext) {
 		private readonly pending = new Map<string, webviewMessages.DimensionUpdate>();
 
 		updateHeight(id: string, height: number, options: { init?: boolean; isOutput?: boolean }) {
+			consoleObservableLogger.debug(`>>> Entering updateHeight(id=${id},height=${height},options=${options})`);
 			if (!this.pending.size) {
 				setTimeout(() => {
 					this.updateImmediately();
 				}, 0);
 			}
 			const update = this.pending.get(id);
+			consoleObservableLogger.debug(`updateHeight(id=${id},height=${height},options=${options}): update → ${update}`);
 			if (update && update.isOutput) {
 				this.pending.set(id, {
 					id,
@@ -476,6 +528,7 @@ async function webviewPreloads(ctx: PreloadContext) {
 					isOutput: update.isOutput
 				});
 			} else {
+				consoleObservableLogger.debug(`<<< Exiting updateHeight(id=${id},height=${height},options=${options})`);
 				this.pending.set(id, {
 					id,
 					height,
@@ -485,6 +538,7 @@ async function webviewPreloads(ctx: PreloadContext) {
 		}
 
 		updateImmediately() {
+			consoleObservableLogger.debug('>>> Entering updateImmediately()');
 			if (!this.pending.size) {
 				return;
 			}
@@ -493,11 +547,14 @@ async function webviewPreloads(ctx: PreloadContext) {
 				updates: Array.from(this.pending.values())
 			});
 			this.pending.clear();
+			consoleObservableLogger.debug('<<< Exiting updateImmediately()');
 		}
 	};
 
 	function elementHasContent(height: number) {
+		consoleObservableLogger.debug(`>>> Entering elementHasContent(height=${height})`);
 		// we need to account for a potential 1px top and bottom border on a child within the output container
+		consoleObservableLogger.debug(`<<< Exiting elementHasContent(height=${height})`);
 		return height > 2.1;
 	}
 
@@ -509,6 +566,7 @@ async function webviewPreloads(ctx: PreloadContext) {
 		private _outputResizeTimer: Timeout | undefined;
 
 		constructor() {
+			consoleObservableLogger.debug('>>> Entering constructor()');
 			this._observer = new ResizeObserver(entries => {
 				for (const entry of entries) {
 					if (!window.document.body.contains(entry.target)) {
@@ -516,6 +574,7 @@ async function webviewPreloads(ctx: PreloadContext) {
 					}
 
 					const observedElementInfo = this._observedElements.get(entry.target);
+					consoleObservableLogger.debug(`constructor(): observedElementInfo → ${observedElementInfo}`);
 					if (!observedElementInfo) {
 						continue;
 					}
@@ -537,6 +596,7 @@ async function webviewPreloads(ctx: PreloadContext) {
 					}
 
 					const hasContent = elementHasContent(entry.contentRect.height);
+					consoleObservableLogger.debug(`constructor(): hasContent → ${hasContent}`);
 					const shouldUpdatePadding =
 						(hasContent && observedElementInfo.lastKnownPadding === 0) ||
 						(!hasContent && observedElementInfo.lastKnownPadding !== 0);
@@ -553,30 +613,36 @@ async function webviewPreloads(ctx: PreloadContext) {
 						});
 					} else {
 						this.updateHeight(observedElementInfo, hasContent ? entry.target.offsetHeight : 0);
+						consoleObservableLogger.debug('<<< Exiting constructor()');
 					}
 				}
 			});
 		}
 
 		private updateHeight(observedElementInfo: IObservedElement, offsetHeight: number) {
+			consoleObservableLogger.debug(`>>> Entering updateHeight(observedElementInfo=${observedElementInfo},offsetHeight=${offsetHeight})`);
 			if (observedElementInfo.lastKnownHeight !== offsetHeight) {
 				observedElementInfo.lastKnownHeight = offsetHeight;
 				dimensionUpdater.updateHeight(observedElementInfo.id, offsetHeight, {
 					isOutput: observedElementInfo.output
 				});
+				consoleObservableLogger.debug(`<<< Exiting updateHeight(observedElementInfo=${observedElementInfo},offsetHeight=${offsetHeight})`);
 			}
 		}
 
 		public observe(container: Element, id: string, output: boolean, cellId: string) {
+			consoleObservableLogger.debug(`>>> Entering observe(container=${container},id=${id},output=${output},cellId=${cellId})`);
 			if (this._observedElements.has(container)) {
 				return;
 			}
 
 			this._observedElements.set(container, { id, output, lastKnownPadding: ctx.style.outputNodePadding, lastKnownHeight: -1, cellId });
 			this._observer.observe(container);
+			consoleObservableLogger.debug(`<<< Exiting observe(container=${container},id=${id},output=${output},cellId=${cellId})`);
 		}
 
 		private postResizeMessage(cellId: string) {
+			consoleObservableLogger.debug(`>>> Entering postResizeMessage(cellId=${cellId})`);
 			// Debounce this callback to only happen after
 			// 250 ms. Don't need resize events that often.
 			clearTimeout(this._outputResizeTimer);
@@ -584,6 +650,7 @@ async function webviewPreloads(ctx: PreloadContext) {
 				postNotebookMessage('outputResized', {
 					cellId
 				});
+			consoleObservableLogger.debug(`<<< Exiting postResizeMessage(cellId=${cellId})`);
 			}, 250);
 
 		}
@@ -594,6 +661,7 @@ async function webviewPreloads(ctx: PreloadContext) {
 	let scrolledElement: Element | undefined;
 	let lastTimeScrolled: number | undefined;
 	function flagRecentlyScrolled(node: Element, deltaY?: number) {
+		consoleObservableLogger.debug(`>>> Entering flagRecentlyScrolled(node=${node},deltaY=${deltaY})`);
 		scrolledElement = node;
 		if (deltaY === undefined) {
 			lastTimeScrolled = Date.now();
@@ -628,6 +696,7 @@ async function webviewPreloads(ctx: PreloadContext) {
 			}
 
 			previousDelta = deltaY;
+		consoleObservableLogger.debug(`<<< Exiting flagRecentlyScrolled(node=${node},deltaY=${deltaY})`);
 			return true;
 		}
 
@@ -635,6 +704,7 @@ async function webviewPreloads(ctx: PreloadContext) {
 	}
 
 	function eventTargetShouldHandleScroll(event: WheelEvent) {
+		consoleObservableLogger.debug(`>>> Entering eventTargetShouldHandleScroll(event=${event})`);
 		for (let node = event.target as Node | null; node; node = node.parentNode) {
 			if (!(node instanceof Element) || node.id === 'container' || node.classList.contains('cell_container') || node.classList.contains('markup') || node.classList.contains('output_container')) {
 				return false;
@@ -670,6 +740,7 @@ async function webviewPreloads(ctx: PreloadContext) {
 			}
 		}
 
+		consoleObservableLogger.debug(`<<< Exiting eventTargetShouldHandleScroll(event=${event})`);
 		return false;
 	}
 
@@ -692,16 +763,20 @@ async function webviewPreloads(ctx: PreloadContext) {
 				type: event.type
 			}
 		});
+		consoleObservableLogger.debug(`<<< Exiting handleWheel(event=${event})`);
 	};
 
 	function focusFirstFocusableOrContainerInOutput(cellOrOutputId: string, alternateId?: string) {
+		consoleObservableLogger.debug(`>>> Entering focusFirstFocusableOrContainerInOutput(cellOrOutputId=${cellOrOutputId},alternateId=${alternateId})`);
 		const cellOutputContainer = window.document.getElementById(cellOrOutputId) ??
 			(!!alternateId ? window.document.getElementById(alternateId) : undefined);
+			consoleObservableLogger.debug(`focusFirstFocusableOrContainerInOutput(cellOrOutputId=${cellOrOutputId},alternateId=${alternateId}): cellOutputContainer → ${cellOutputContainer}`);
 		if (!!cellOutputContainer) {
 			if (cellOutputContainer.contains(window.document.activeElement)) {
 				return;
 			}
 			let focusableElement = cellOutputContainer.querySelector('[tabindex="0"], [href], button, input, option, select, textarea') as HTMLElement | null;
+			consoleObservableLogger.debug(`focusFirstFocusableOrContainerInOutput(cellOrOutputId=${cellOrOutputId},alternateId=${alternateId}): focusableElement → ${focusableElement}`);
 			if (!focusableElement) {
 				focusableElement = cellOutputContainer;
 				focusableElement.tabIndex = -1;
@@ -713,11 +788,16 @@ async function webviewPreloads(ctx: PreloadContext) {
 			}
 			focusableElement.focus();
 		}
+		consoleObservableLogger.debug(`<<< Exiting focusFirstFocusableOrContainerInOutput(cellOrOutputId=${cellOrOutputId},alternateId=${alternateId})`);
 	}
 
 	function createFocusSink(cellId: string, focusNext?: boolean) {
+		consoleObservableLogger.debug(`>>> Entering createFocusSink(cellId=${cellId},focusNext=${focusNext})`);
 		const element = document.createElement('div');
 		element.id = `focus-sink-${cellId}`;
+		consoleObservableLogger.debug(`createFocusSink(cellId=${cellId},focusNext=${focusNext}): element → ${element}`);
+		consoleObservableLogger.debug(`createFocusSink(cellId=${cellId},focusNext=${focusNext}): element.id → ${element.id}`);
+		consoleObservableLogger.debug(`createFocusSink(cellId=${cellId},focusNext=${focusNext}): element.tabIndex → ${element.tabIndex}`);
 		element.tabIndex = 0;
 		element.addEventListener('focus', () => {
 			postNotebookMessage<webviewMessages.IFocusEditorMessage>('focus-editor', {
@@ -726,15 +806,19 @@ async function webviewPreloads(ctx: PreloadContext) {
 			});
 		});
 
+		consoleObservableLogger.debug(`<<< Exiting createFocusSink(cellId=${cellId},focusNext=${focusNext})`);
 		return element;
 	}
 
 	function _internalHighlightRange(range: Range, tagName = 'mark', attributes = {}) {
+		consoleObservableLogger.debug(`>>> Entering _internalHighlightRange(range=${range},tagName=${tagName},attributes=${attributes})`);
 		// derived from https://github.com/Treora/dom-highlight-range/blob/master/highlight-range.js
 
 		// Return an array of the text nodes in the range. Split the start and end nodes if required.
 		function _textNodesInRange(range: Range): Text[] {
 			if (!range.startContainer.ownerDocument) {
+				consoleObservableLogger.debug(`>>> Entering _textNodesInRange(range=${range})`);
+				consoleObservableLogger.debug(`<<< Exiting _textNodesInRange(range=${range})`);
 				return [];
 			}
 
@@ -743,6 +827,8 @@ async function webviewPreloads(ctx: PreloadContext) {
 				const startContainer = range.startContainer as Text;
 				const endOffset = range.endOffset; // (this may get lost when the splitting the node)
 				const createdNode = startContainer.splitText(range.startOffset);
+				consoleObservableLogger.debug(`_textNodesInRange(range=${range}): endOffset → ${endOffset}`);
+				consoleObservableLogger.debug(`_textNodesInRange(range=${range}): createdNode → ${createdNode}`);
 				if (range.endContainer === startContainer) {
 					// If the end was in the same container, it will now be in the newly created node.
 					range.setEnd(createdNode, endOffset - range.startOffset);
@@ -797,13 +883,17 @@ async function webviewPreloads(ctx: PreloadContext) {
 
 		// Replace [node] with <tagName ...attributes>[node]</tagName>
 		function wrapNodeInHighlight(node: Text, tagName: string, attributes: any) {
+			consoleObservableLogger.debug(`>>> Entering wrapNodeInHighlight(node=${node},tagName=${tagName},attributes=${attributes})`);
 			const highlightElement = node.ownerDocument.createElement(tagName);
 			Object.keys(attributes).forEach(key => {
+				consoleObservableLogger.debug(`wrapNodeInHighlight(node=${node},tagName=${tagName},attributes=${attributes}): highlightElement → ${highlightElement}`);
 				highlightElement.setAttribute(key, attributes[key]);
 			});
 			const tempRange = node.ownerDocument.createRange();
+			consoleObservableLogger.debug(`wrapNodeInHighlight(node=${node},tagName=${tagName},attributes=${attributes}): tempRange → ${tempRange}`);
 			tempRange.selectNode(node);
 			tempRange.surroundContents(highlightElement);
+			consoleObservableLogger.debug(`<<< Exiting wrapNodeInHighlight(node=${node},tagName=${tagName},attributes=${attributes})`);
 			return highlightElement;
 		}
 
@@ -826,6 +916,7 @@ async function webviewPreloads(ctx: PreloadContext) {
 
 		// Remove a highlight element created with wrapNodeInHighlight.
 		function _removeHighlight(highlightElement: Element) {
+			consoleObservableLogger.debug(`>>> Entering _removeHighlight(highlightElement=${highlightElement})`);
 			if (highlightElement.childNodes.length === 1) {
 				highlightElement.replaceWith(highlightElement.firstChild!);
 			} else {
@@ -834,29 +925,37 @@ async function webviewPreloads(ctx: PreloadContext) {
 					highlightElement.parentNode?.insertBefore(highlightElement.firstChild, highlightElement);
 				}
 				highlightElement.remove();
+				consoleObservableLogger.debug(`<<< Exiting _removeHighlight(highlightElement=${highlightElement})`);
 			}
 		}
 
 		// Return a function that cleans up the highlightElements.
 		function _removeHighlights() {
+			consoleObservableLogger.debug('>>> Entering _removeHighlights()');
 			// Remove each of the created highlightElements.
 			for (const highlightIdx in highlightElements) {
 				_removeHighlight(highlightElements[highlightIdx]);
+				consoleObservableLogger.debug('<<< Exiting _removeHighlights()');
 			}
 		}
 
 		function _updateHighlight(highlightElement: Element, attributes: any = {}) {
+			consoleObservableLogger.debug(`>>> Entering _updateHighlight(highlightElement=${highlightElement},attributes=${attributes})`);
 			Object.keys(attributes).forEach(key => {
 				highlightElement.setAttribute(key, attributes[key]);
 			});
+			consoleObservableLogger.debug(`<<< Exiting _updateHighlight(highlightElement=${highlightElement},attributes=${attributes})`);
 		}
 
 		function updateHighlights(attributes: any) {
+			consoleObservableLogger.debug(`>>> Entering updateHighlights(attributes=${attributes})`);
 			for (const highlightIdx in highlightElements) {
 				_updateHighlight(highlightElements[highlightIdx], attributes);
+				consoleObservableLogger.debug(`<<< Exiting updateHighlights(attributes=${attributes})`);
 			}
 		}
 
+		consoleObservableLogger.debug(`<<< Exiting _internalHighlightRange(range=${range},tagName=${tagName},attributes=${attributes})`);
 		return {
 			remove: _removeHighlights,
 			update: updateHighlights
@@ -880,28 +979,34 @@ async function webviewPreloads(ctx: PreloadContext) {
 	}
 
 	function selectRange(_range: ICommonRange) {
+		consoleObservableLogger.debug(`>>> Entering selectRange(_range=${_range})`);
 		const sel = window.getSelection();
 		if (sel) {
+			consoleObservableLogger.debug(`selectRange(_range=${_range}): sel → ${sel}`);
 			try {
 				sel.removeAllRanges();
 				const r = document.createRange();
+				consoleObservableLogger.debug(`selectRange(_range=${_range}): r → ${r}`);
 				r.setStart(_range.startContainer, _range.startOffset);
 				r.setEnd(_range.endContainer, _range.endOffset);
 				sel.addRange(r);
 			} catch (e) {
 				console.log(e);
+				consoleObservableLogger.debug(`<<< Exiting selectRange(_range=${_range})`);
 			}
 		}
 	}
 
 	function highlightRange(range: Range, useCustom: boolean, tagName = 'mark', attributes = {}): IHighlightResult {
 		if (useCustom) {
+			consoleObservableLogger.debug(`>>> Entering highlightRange(range=${range},useCustom=${useCustom},tagName=${tagName},attributes=${attributes})`);
 			const ret = _internalHighlightRange(range, tagName, attributes);
 			return {
 				range: range,
 				dispose: ret.remove,
 				update: (color: string | undefined, className: string | undefined) => {
 					if (className === undefined) {
+						consoleObservableLogger.debug(`highlightRange(range=${range},useCustom=${useCustom},tagName=${tagName},attributes=${attributes}): ret → ${ret}`);
 						ret.update({
 							'style': `background-color: ${color}`
 						});
@@ -915,6 +1020,7 @@ async function webviewPreloads(ctx: PreloadContext) {
 		} else {
 			window.document.execCommand('hiliteColor', false, matchColor);
 			const cloneRange = window.getSelection()!.getRangeAt(0).cloneRange();
+			consoleObservableLogger.debug(`highlightRange(range=${range},useCustom=${useCustom},tagName=${tagName},attributes=${attributes}): cloneRange → ${cloneRange}`);
 			const _range = {
 				collapsed: cloneRange.collapsed,
 				commonAncestorContainer: cloneRange.commonAncestorContainer,
@@ -956,11 +1062,14 @@ async function webviewPreloads(ctx: PreloadContext) {
 		const listeners = new Set<Listener<T>>();
 		return {
 			fire(data) {
+				consoleObservableLogger.debug(`>>> Entering fire(data=${data})`);
 				for (const listener of [...listeners]) {
 					listener.fn.call(listener.thisArg, data);
+					consoleObservableLogger.debug(`<<< Exiting fire(data=${data})`);
 				}
 			},
 			event(fn, thisArg, disposables) {
+				consoleObservableLogger.debug(`>>> Entering event(fn=${fn},thisArg=${thisArg},disposables=${disposables})`);
 				const listenerObj = { fn, thisArg };
 				const disposable: IDisposable = {
 					dispose: () => {
@@ -978,14 +1087,18 @@ async function webviewPreloads(ctx: PreloadContext) {
 					disposables.add(disposable);
 				}
 
+				consoleObservableLogger.debug(`<<< Exiting event(fn=${fn},thisArg=${thisArg},disposables=${disposables})`);
 				return disposable;
 			},
 		};
 	}
 
 	function showRenderError(errorText: string, outputNode: HTMLElement, errors: readonly Error[]) {
+		consoleObservableLogger.debug(`>>> Entering showRenderError(errorText=${errorText},outputNode=${outputNode},errors=${errors})`);
 		outputNode.innerText = errorText;
 		const errList = document.createElement('ul');
+		consoleObservableLogger.debug(`showRenderError(errorText=${errorText},outputNode=${outputNode},errors=${errors}): errList → ${errList}`);
+		consoleObservableLogger.debug(`showRenderError(errorText=${errorText},outputNode=${outputNode},errors=${errors}): outputNode.innerText → ${outputNode.innerText}`);
 		for (const result of errors) {
 			console.error(result);
 			const item = document.createElement('li');
@@ -993,6 +1106,7 @@ async function webviewPreloads(ctx: PreloadContext) {
 			errList.appendChild(item);
 		}
 		outputNode.appendChild(errList);
+		consoleObservableLogger.debug(`showRenderError(errorText=${errorText},outputNode=${outputNode},errors=${errors}): item → ${item}`);
 	}
 
 	const outputItemRequests = new class {
@@ -1000,23 +1114,28 @@ async function webviewPreloads(ctx: PreloadContext) {
 		private readonly _requests = new Map</*requestId*/number, { resolve: (x: webviewMessages.OutputItemEntry | undefined) => void }>();
 
 		getOutputItem(outputId: string, mime: string) {
+			consoleObservableLogger.debug(`>>> Entering getOutputItem(outputId=${outputId},mime=${mime})`);
 			const requestId = this._requestPool++;
 
 			const { promise, resolve } = promiseWithResolvers<webviewMessages.OutputItemEntry | undefined>();
 			this._requests.set(requestId, { resolve });
 
 			postNotebookMessage<webviewMessages.IGetOutputItemMessage>('getOutputItem', { requestId, outputId, mime });
+			consoleObservableLogger.debug(`<<< Exiting getOutputItem(outputId=${outputId},mime=${mime})`);
 			return promise;
 		}
 
 		resolveOutputItem(requestId: number, output: webviewMessages.OutputItemEntry | undefined) {
+			consoleObservableLogger.debug(`>>> Entering resolveOutputItem(requestId=${requestId},output=${output})`);
 			const request = this._requests.get(requestId);
 			if (!request) {
+				consoleObservableLogger.debug(`resolveOutputItem(requestId=${requestId},output=${output}): request → ${request}`);
 				return;
 			}
 
 			this._requests.delete(requestId);
 			request.resolve(output);
+			consoleObservableLogger.debug(`<<< Exiting resolveOutputItem(requestId=${requestId},output=${output})`);
 		}
 	};
 
@@ -1055,12 +1174,15 @@ async function webviewPreloads(ctx: PreloadContext) {
 
 				appendedText(): string | undefined {
 					if (appended) {
+						consoleObservableLogger.debug('>>> Entering appendedText()');
+					consoleObservableLogger.debug('<<< Exiting appendedText()');
 						return textDecoder.decode(appended.valueBytes);
 					}
 					return undefined;
 				},
 
 				data(): Uint8Array {
+					consoleObservableLogger.debug('>>> Entering data()');
 					return valueBytes;
 				},
 
@@ -1069,18 +1191,23 @@ async function webviewPreloads(ctx: PreloadContext) {
 				},
 
 				json() {
+					consoleObservableLogger.debug('>>> Entering json()');
+					consoleObservableLogger.debug('<<< Exiting json()');
 					return JSON.parse(this.text());
 				},
 
 				blob(): Blob {
+					consoleObservableLogger.debug('>>> Entering blob()');
 					return new Blob([valueBytes as Uint8Array<ArrayBuffer>], { type: this.mime });
 				},
 
 				get _allOutputItems() {
+					consoleObservableLogger.debug('>>> Entering _allOutputItems()');
 					if (!hasWarnedAboutAllOutputItemsProposal) {
 						hasWarnedAboutAllOutputItemsProposal = true;
 						console.warn(`'_allOutputItems' is proposed API. DO NOT ship an extension that depends on it!`);
 					}
+					consoleObservableLogger.debug('<<< Exiting _allOutputItems()');
 					return allOutputItemList;
 				},
 			});
@@ -1092,8 +1219,10 @@ async function webviewPreloads(ctx: PreloadContext) {
 			return Object.freeze({
 				mime,
 				getItem() {
+					consoleObservableLogger.debug('>>> Entering getItem()');
 					const existingTask = allOutputItemCache.get(mime);
 					if (existingTask) {
+						consoleObservableLogger.debug(`getItem(): existingTask → ${existingTask}`);
 						return existingTask;
 					}
 
@@ -1101,7 +1230,9 @@ async function webviewPreloads(ctx: PreloadContext) {
 						return item ? create(id, item.mime, metadata, item.valueBytes) : undefined;
 					});
 					allOutputItemCache.set(mime, task);
+					consoleObservableLogger.debug(`getItem(): task → ${task}`);
 
+					consoleObservableLogger.debug('<<< Exiting getItem()');
 					return task;
 				}
 			});
@@ -1166,12 +1297,14 @@ async function webviewPreloads(ctx: PreloadContext) {
 
 		addHighlights(matches: IFindMatch[], ownerID: string): void {
 			for (let i = matches.length - 1; i >= 0; i--) {
+				consoleObservableLogger.debug(`>>> Entering addHighlights(matches=${matches},ownerID=${ownerID})`);
 				const match = matches[i];
 				const ret = highlightRange(match.originalRange, true, 'mark', match.isShadow ? {
 					'style': 'background-color: ' + matchColor + ';',
 				} : {
 					'class': 'find-match'
 				});
+				consoleObservableLogger.debug(`<<< Exiting addHighlights(matches=${matches},ownerID=${ownerID})`);
 				match.highlightResult = ret;
 			}
 
@@ -1184,12 +1317,15 @@ async function webviewPreloads(ctx: PreloadContext) {
 
 		removeHighlights(ownerID: string): void {
 			this._activeHighlightInfo.get(ownerID)?.matches.forEach(match => {
+				consoleObservableLogger.debug(`>>> Entering removeHighlights(ownerID=${ownerID})`);
+				consoleObservableLogger.debug(`<<< Exiting removeHighlights(ownerID=${ownerID})`);
 				match.highlightResult?.dispose();
 			});
 			this._activeHighlightInfo.delete(ownerID);
 		}
 
 		highlightCurrentMatch(index: number, ownerID: string) {
+			consoleObservableLogger.debug(`>>> Entering highlightCurrentMatch(index=${index},ownerID=${ownerID})`);
 			const highlightInfo = this._activeHighlightInfo.get(ownerID);
 			if (!highlightInfo) {
 				console.error('Modified current highlight match before adding highlight list.');
@@ -1200,12 +1336,15 @@ async function webviewPreloads(ctx: PreloadContext) {
 
 			const match = highlightInfo.matches[index];
 			highlightInfo.currentMatchIndex = index;
+			consoleObservableLogger.debug(`highlightCurrentMatch(index=${index},ownerID=${ownerID}): highlightInfo.currentMatchIndex → ${highlightInfo.currentMatchIndex}`);
 			const sel = window.getSelection();
+			consoleObservableLogger.debug(`highlightCurrentMatch(index=${index},ownerID=${ownerID}): sel → ${sel}`);
 			if (!!match && !!sel && match.highlightResult) {
 				let offset = 0;
 				try {
 					const outputOffset = window.document.getElementById(match.id)!.getBoundingClientRect().top;
 					const tempRange = document.createRange();
+					consoleObservableLogger.debug(`highlightCurrentMatch(index=${index},ownerID=${ownerID}): tempRange → ${tempRange}`);
 					tempRange.selectNode(match.highlightResult.range.startContainer);
 
 					match.highlightResult.range.startContainer.parentElement?.scrollIntoView({ behavior: 'auto', block: 'end', inline: 'nearest' });
@@ -1225,9 +1364,11 @@ async function webviewPreloads(ctx: PreloadContext) {
 					offset
 				});
 			}
+			consoleObservableLogger.debug(`<<< Exiting highlightCurrentMatch(index=${index},ownerID=${ownerID})`);
 		}
 
 		unHighlightCurrentMatch(index: number, ownerID: string) {
+			consoleObservableLogger.debug(`>>> Entering unHighlightCurrentMatch(index=${index},ownerID=${ownerID})`);
 			const highlightInfo = this._activeHighlightInfo.get(ownerID);
 			if (!highlightInfo) {
 				return;
@@ -1236,6 +1377,7 @@ async function webviewPreloads(ctx: PreloadContext) {
 			if (oldMatch && oldMatch.highlightResult) {
 				oldMatch.highlightResult.update(matchColor, oldMatch.isShadow ? undefined : 'find-match');
 			}
+			consoleObservableLogger.debug(`<<< Exiting unHighlightCurrentMatch(index=${index},ownerID=${ownerID})`);
 		}
 
 		dispose() {
@@ -1264,6 +1406,7 @@ async function webviewPreloads(ctx: PreloadContext) {
 		}
 
 		_refreshRegistry(updateMatchesHighlight = true) {
+			consoleObservableLogger.debug(`>>> Entering _refreshRegistry(updateMatchesHighlight=${updateMatchesHighlight})`);
 			// for performance reasons, only update the full list of highlights when we need to
 			if (updateMatchesHighlight) {
 				this._matchesHighlight.clear();
@@ -1280,6 +1423,7 @@ async function webviewPreloads(ctx: PreloadContext) {
 				}
 				if (highlightInfo.currentMatchIndex < highlightInfo.matches.length && highlightInfo.currentMatchIndex >= 0) {
 					this._currentMatchesHighlight.add(highlightInfo.matches[highlightInfo.currentMatchIndex].originalRange);
+					consoleObservableLogger.debug(`<<< Exiting _refreshRegistry(updateMatchesHighlight=${updateMatchesHighlight})`);
 				}
 			});
 		}
@@ -1303,6 +1447,7 @@ async function webviewPreloads(ctx: PreloadContext) {
 
 		highlightCurrentMatch(index: number, ownerID: string): void {
 			const highlightInfo = this._activeHighlightInfo.get(ownerID);
+			consoleObservableLogger.debug(`highlightCurrentMatch(index=${index},ownerID=${ownerID}): highlightInfo → ${highlightInfo}`);
 			if (!highlightInfo) {
 				console.error('Modified current highlight match before adding highlight list.');
 				return;
@@ -1313,10 +1458,13 @@ async function webviewPreloads(ctx: PreloadContext) {
 
 			if (match) {
 				let offset = 0;
+				consoleObservableLogger.debug(`highlightCurrentMatch(index=${index},ownerID=${ownerID}): offset → ${offset}`);
 				try {
 					const outputOffset = window.document.getElementById(match.id)!.getBoundingClientRect().top;
+					consoleObservableLogger.debug(`highlightCurrentMatch(index=${index},ownerID=${ownerID}): outputOffset → ${outputOffset}`);
 					match.originalRange.startContainer.parentElement?.scrollIntoView({ behavior: 'auto', block: 'end', inline: 'nearest' });
 					const rangeOffset = match.originalRange.getBoundingClientRect().top;
+					consoleObservableLogger.debug(`highlightCurrentMatch(index=${index},ownerID=${ownerID}): rangeOffset → ${rangeOffset}`);
 					offset = rangeOffset - outputOffset;
 					postNotebookMessage('didFindHighlightCurrent', {
 						offset
@@ -1330,11 +1478,13 @@ async function webviewPreloads(ctx: PreloadContext) {
 
 		unHighlightCurrentMatch(index: number, ownerID: string): void {
 			const highlightInfo = this._activeHighlightInfo.get(ownerID);
+			consoleObservableLogger.debug(`unHighlightCurrentMatch(index=${index},ownerID=${ownerID}): highlightInfo → ${highlightInfo}`);
 			if (!highlightInfo) {
 				return;
 			}
 
 			highlightInfo.currentMatchIndex = -1;
+			consoleObservableLogger.debug(`unHighlightCurrentMatch(index=${index},ownerID=${ownerID}): highlightInfo.currentMatchIndex → ${highlightInfo.currentMatchIndex}`);
 		}
 
 		removeHighlights(ownerID: string) {
@@ -1352,11 +1502,15 @@ async function webviewPreloads(ctx: PreloadContext) {
 	const _highlighter = (CSS.highlights) ? new CSSHighlighter() : new JSHighlighter();
 
 	function extractSelectionLine(selection: Selection): ISearchPreviewInfo {
+		consoleObservableLogger.debug(`>>> Entering extractSelectionLine(selection=${selection})`);
 		const range = selection.getRangeAt(0);
+		consoleObservableLogger.debug(`extractSelectionLine(selection=${selection}): range → ${range}`);
 
 		// we need to keep a reference to the old selection range to re-apply later
 		const oldRange = range.cloneRange();
+		consoleObservableLogger.debug(`extractSelectionLine(selection=${selection}): oldRange → ${oldRange}`);
 		const captureLength = selection.toString().length;
+		consoleObservableLogger.debug(`extractSelectionLine(selection=${selection}): captureLength → ${captureLength}`);
 
 		// use selection API to modify selection to get entire line (the first line if multi-select)
 
@@ -1368,9 +1522,11 @@ async function webviewPreloads(ctx: PreloadContext) {
 		selection.modify('extend', 'forward', 'lineboundary');
 
 		const line = selection.toString();
+		consoleObservableLogger.debug(`extractSelectionLine(selection=${selection}): line → ${line}`);
 
 		// using the original range and the new range, we can find the offset of the match from the line start.
 		const rangeStart = getStartOffset(selection.getRangeAt(0), oldRange);
+		consoleObservableLogger.debug(`extractSelectionLine(selection=${selection}): rangeStart → ${rangeStart}`);
 
 		// line range for match
 		const lineRange = {
@@ -1382,24 +1538,32 @@ async function webviewPreloads(ctx: PreloadContext) {
 		selection.removeAllRanges();
 		selection.addRange(oldRange);
 
+		consoleObservableLogger.debug(`<<< Exiting extractSelectionLine(selection=${selection})`);
 		return { line, range: lineRange };
 	}
 
 	function getStartOffset(lineRange: Range, originalRange: Range) {
+		consoleObservableLogger.debug(`>>> Entering getStartOffset(lineRange=${lineRange},originalRange=${originalRange})`);
 		// sometimes, the old and new range are in different DOM elements (ie: when the match is inside of <b></b>)
 		// so we need to find the first common ancestor DOM element and find the positions of the old and new range relative to that.
 		const firstCommonAncestor = findFirstCommonAncestor(lineRange.startContainer, originalRange.startContainer);
+		consoleObservableLogger.debug(`getStartOffset(lineRange=${lineRange},originalRange=${originalRange}): firstCommonAncestor → ${firstCommonAncestor}`);
 
 		const selectionOffset = getSelectionOffsetRelativeTo(firstCommonAncestor, lineRange.startContainer) + lineRange.startOffset;
+		consoleObservableLogger.debug(`getStartOffset(lineRange=${lineRange},originalRange=${originalRange}): selectionOffset → ${selectionOffset}`);
 		const textOffset = getSelectionOffsetRelativeTo(firstCommonAncestor, originalRange.startContainer) + originalRange.startOffset;
+		consoleObservableLogger.debug(`getStartOffset(lineRange=${lineRange},originalRange=${originalRange}): textOffset → ${textOffset}`);
 		return textOffset - selectionOffset;
 	}
 
 	// modified from https://stackoverflow.com/a/68583466/16253823
 	function findFirstCommonAncestor(nodeA: Node, nodeB: Node) {
+		consoleObservableLogger.debug(`>>> Entering findFirstCommonAncestor(nodeA=${nodeA},nodeB=${nodeB})`);
 		const range = new Range();
 		range.setStart(nodeA, 0);
+		consoleObservableLogger.debug(`findFirstCommonAncestor(nodeA=${nodeA},nodeB=${nodeB}): range → ${range}`);
 		range.setEnd(nodeB, 0);
+		consoleObservableLogger.debug(`<<< Exiting findFirstCommonAncestor(nodeA=${nodeA},nodeB=${nodeB})`);
 		return range.commonAncestorContainer;
 	}
 
@@ -1407,6 +1571,8 @@ async function webviewPreloads(ctx: PreloadContext) {
 		let length = 0;
 
 		if (node.nodeType === Node.TEXT_NODE) {
+			consoleObservableLogger.debug(`>>> Entering getTextContentLength(node=${node})`);
+			consoleObservableLogger.debug(`<<< Exiting getTextContentLength(node=${node})`);
 			length += node.textContent?.length || 0;
 		} else {
 			for (const childNode of node.childNodes) {
@@ -1420,6 +1586,8 @@ async function webviewPreloads(ctx: PreloadContext) {
 	// modified from https://stackoverflow.com/a/48812529/16253823
 	function getSelectionOffsetRelativeTo(parentElement: Node, currentNode: Node | null): number {
 		if (!currentNode) {
+			consoleObservableLogger.debug(`>>> Entering getSelectionOffsetRelativeTo(parentElement=${parentElement},currentNode=${currentNode})`);
+			consoleObservableLogger.debug(`<<< Exiting getSelectionOffsetRelativeTo(parentElement=${parentElement},currentNode=${currentNode})`);
 			return 0;
 		}
 		let offset = 0;
@@ -1431,6 +1599,7 @@ async function webviewPreloads(ctx: PreloadContext) {
 
 		// count the number of chars before the current dom elem and the start of the dom
 		let prevSibling = currentNode.previousSibling;
+		consoleObservableLogger.debug(`getSelectionOffsetRelativeTo(parentElement=${parentElement},currentNode=${currentNode}): prevSibling → ${prevSibling}`);
 		while (prevSibling) {
 			offset += getTextContentLength(prevSibling);
 			prevSibling = prevSibling.previousSibling;
@@ -1440,12 +1609,15 @@ async function webviewPreloads(ctx: PreloadContext) {
 	}
 
 	const find = (query: string, options: { wholeWord?: boolean; caseSensitive?: boolean; includeMarkup: boolean; includeOutput: boolean; shouldGetSearchPreviewInfo: boolean; ownerID: string; findIds: string[] }) => {
+		consoleObservableLogger.debug(`>>> Entering find(query=${query},options=${options})`);
 		let find = true;
 		let matches: IFindMatch[] = [];
 
 		const range = document.createRange();
+		consoleObservableLogger.debug(`find(query=${query},options=${options}): range → ${range}`);
 		range.selectNodeContents(window.document.getElementById('findStart')!);
 		const sel = window.getSelection();
+		consoleObservableLogger.debug(`find(query=${query},options=${options}): sel → ${sel}`);
 		sel?.removeAllRanges();
 		sel?.addRange(range);
 
@@ -1464,6 +1636,7 @@ async function webviewPreloads(ctx: PreloadContext) {
 
 				if (find) {
 					const selection = window.getSelection();
+					consoleObservableLogger.debug(`find(query=${query},options=${options}): selection → ${selection}`);
 					if (!selection) {
 						console.log('no selection');
 						break;
@@ -1474,6 +1647,7 @@ async function webviewPreloads(ctx: PreloadContext) {
 						&& (selection.getRangeAt(0).startContainer as Element).classList.contains('markup')) {
 						// markdown preview container
 						const preview = (selection.anchorNode?.firstChild as Element);
+						consoleObservableLogger.debug(`find(query=${query},options=${options}): preview → ${preview}`);
 						const root = preview.shadowRoot as ShadowRoot & { getSelection: () => Selection };
 						const shadowSelection = root?.getSelection ? root?.getSelection() : null;
 						// find the match in the shadow dom by checking the selection inside the shadow dom
@@ -1497,7 +1671,9 @@ async function webviewPreloads(ctx: PreloadContext) {
 						const cellId = selection.getRangeAt(0).startContainer.parentElement!.id;
 						const outputNode = (selection.anchorNode?.firstChild as Element);
 						const root = outputNode.shadowRoot as ShadowRoot & { getSelection: () => Selection };
+						consoleObservableLogger.warn(`find(query=${query},options=${options}): root → ${root}`);
 						const shadowSelection = root?.getSelection ? root?.getSelection() : null;
+						consoleObservableLogger.debug(`find(query=${query},options=${options}): shadowSelection → ${shadowSelection}`);
 						if (shadowSelection && shadowSelection.anchorNode) {
 							matches.push({
 								type: 'output',
@@ -1565,8 +1741,10 @@ async function webviewPreloads(ctx: PreloadContext) {
 			}
 		} catch (e) {
 			console.log(e);
+		consoleObservableLogger.debug(`<<< Exiting find(query=${query},options=${options})`);
 		}
 
+consoleObservableLogger.debug(`find(query=${query},options=${options}): document.designMode → ${document.designMode}`);
 
 		matches = matches.filter(match => options.findIds.length ? options.findIds.includes(match.cellId) : true);
 		_highlighter.addHighlights(matches, options.ownerID);
@@ -1588,6 +1766,7 @@ async function webviewPreloads(ctx: PreloadContext) {
 	};
 
 	const copyOutputImage = async (outputId: string, altOutputId: string, textAlternates?: { mimeType: string; content: string }[], retries = 5) => {
+		consoleObservableLogger.debug(`>>> Entering copyOutputImage(outputId=${outputId},altOutputId=${altOutputId},textAlternates=${textAlternates},retries=${retries})`);
 		if (!window.document.hasFocus() && retries > 0) {
 			// copyImage can be called from outside of the webview, which means this function may be running whilst the webview is gaining focus.
 			// Since navigator.clipboard.write requires the document to be focused, we need to wait for focus.
@@ -1614,6 +1793,8 @@ async function webviewPreloads(ctx: PreloadContext) {
 
 			if (image) {
 				const ensureImageLoaded = (img: HTMLImageElement): Promise<HTMLImageElement> => {
+					consoleObservableLogger.debug(`>>> Entering ensureImageLoaded(img=${img})`);
+					consoleObservableLogger.debug(`<<< Exiting ensureImageLoaded(img=${img})`);
 					return new Promise((resolve, reject) => {
 						if (img.complete && img.naturalWidth > 0) {
 							resolve(img);
@@ -1660,6 +1841,7 @@ async function webviewPreloads(ctx: PreloadContext) {
 		} catch (e) {
 			console.error('Could not copy image:', e);
 		}
+		consoleObservableLogger.debug(`<<< Exiting copyOutputImage(outputId=${outputId},altOutputId=${altOutputId},textAlternates=${textAlternates},retries=${retries})`);
 	};
 
 	window.addEventListener('message', async rawEvent => {
@@ -1891,16 +2073,21 @@ async function webviewPreloads(ctx: PreloadContext) {
 		) { }
 
 		public receiveMessage(message: unknown) {
+			consoleObservableLogger.debug(`>>> Entering receiveMessage(message=${message})`);
 			this._onMessageEvent.fire(message);
+			consoleObservableLogger.debug(`<<< Exiting receiveMessage(message=${message})`);
 		}
 
 		public async renderOutputItem(item: rendererApi.OutputItem, element: HTMLElement, signal: AbortSignal): Promise<void> {
 			try {
 				await this.load();
 			} catch (e) {
+				consoleObservableLogger.debug(`>>> Entering renderOutputItem(item=${item},element=${element},signal=${signal})`);
 				if (!signal.aborted) {
 					showRenderError(`Error loading renderer '${this.data.id}'`, element, e instanceof Error ? [e] : []);
 				}
+				consoleObservableLogger.error(`Exception in renderOutputItem(item=${item},element=${element},signal=${signal}): ${(e as Error).message}`, e);
+				consoleObservableLogger.debug(`<<< Exiting renderOutputItem(item=${item},element=${element},signal=${signal})`);
 				return;
 			}
 
@@ -1913,6 +2100,7 @@ async function webviewPreloads(ctx: PreloadContext) {
 
 			try {
 				const renderStart = performance.now();
+				consoleObservableLogger.debug(`renderOutputItem(item=${item},element=${element},signal=${signal}): renderStart → ${renderStart}`);
 				await this._api.renderOutputItem(item, element, signal);
 				this.postDebugMessage('Rendered output item', { id: item.id, duration: `${performance.now() - renderStart}ms` });
 
@@ -1931,7 +2119,9 @@ async function webviewPreloads(ctx: PreloadContext) {
 		}
 
 		public disposeOutputItem(id?: string): void {
+			consoleObservableLogger.debug(`>>> Entering disposeOutputItem(id=${id})`);
 			this._api?.disposeOutputItem?.(id);
+			consoleObservableLogger.debug(`<<< Exiting disposeOutputItem(id=${id})`);
 		}
 
 		private createRendererContext(): RendererContext {
@@ -1939,7 +2129,9 @@ async function webviewPreloads(ctx: PreloadContext) {
 			const context: RendererContext = {
 				setState: newState => vscode.setState({ ...vscode.getState(), [id]: newState }),
 				getState: <T>() => {
+					consoleObservableLogger.debug('>>> Entering createRendererContext()');
 					const state = vscode.getState();
+					consoleObservableLogger.debug('<<< Exiting createRendererContext()');
 					return typeof state === 'object' && state ? state[id] as T : undefined;
 				},
 				getRenderer: async (id: string) => {
@@ -2239,6 +2431,12 @@ async function webviewPreloads(ctx: PreloadContext) {
 			// All renderers have failed and there is nothing left to fallback to
 			const errorMessage = (window.document.documentElement.style.getPropertyValue('--notebook-cell-renderer-fallbacks-exhausted') || '').replace('$0', () => item.mime);
 			this.showRenderError(item, element, errorMessage);
+			consoleObservableLogger.debug(`>>> Entering render(content=${content},preferredRendererId=${preferredRendererId},preloadErrors=${preloadErrors},signal=${signal})`);
+			consoleObservableLogger.debug(`render(content=${content},preferredRendererId=${preferredRendererId},preloadErrors=${preloadErrors},signal=${signal}): this.renderTaskAbort → ${this.renderTaskAbort}`);
+			consoleObservableLogger.debug(`render(content=${content},preferredRendererId=${preferredRendererId},preloadErrors=${preloadErrors},signal=${signal}): this._content → ${this._content}`);
+			consoleObservableLogger.debug(`render(content=${content},preferredRendererId=${preferredRendererId},preloadErrors=${preloadErrors},signal=${signal}): item → ${item}`);
+			consoleObservableLogger.debug(`render(content=${content},preferredRendererId=${preferredRendererId},preloadErrors=${preloadErrors},signal=${signal}): controller → ${controller}`);
+			consoleObservableLogger.debug(`render(content=${content},preferredRendererId=${preferredRendererId},preloadErrors=${preloadErrors},signal=${signal}): this.hasResizeObserver → ${this.hasResizeObserver}`);
 		}
 
 		private async _doRender(item: rendererApi.OutputItem, element: HTMLElement, renderer: Renderer, signal: AbortSignal): Promise<{ continue: boolean }> {
@@ -2927,6 +3125,7 @@ async function webviewPreloads(ctx: PreloadContext) {
 			left: number,
 			public readonly cellId: string
 		) {
+			consoleObservableLogger.debug(`>>> Entering constructor(outputId=${outputId},left=${left},cellId=${cellId})`);
 			this.element = document.createElement('div');
 			this.element.id = outputId;
 			this.element.classList.add('output');
@@ -2972,6 +3171,7 @@ async function webviewPreloads(ctx: PreloadContext) {
 			window.addEventListener('blur', () => {
 				this.element.draggable = this.isImageOutput;
 			});
+			consoleObservableLogger.debug(`<<< Exiting constructor(outputId=${outputId},left=${left},cellId=${cellId})`);
 		}
 
 		public dispose() {
@@ -2986,13 +3186,16 @@ async function webviewPreloads(ctx: PreloadContext) {
 			this._content = { preferredRendererId, preloadErrors };
 			if (content.type === 0 /* RenderOutputType.Html */) {
 				const trustedHtml = ttPolicy?.createHTML(content.htmlContent) ?? content.htmlContent;
+				consoleObservableLogger.debug(`render(content=${content},preferredRendererId=${preferredRendererId},preloadErrors=${preloadErrors},signal=${signal}): trustedHtml → ${trustedHtml}`);
 				this.element.innerHTML = trustedHtml as string;  // CodeQL [SM03712] The content comes from renderer extensions, not from direct user input.
 			} else if (preloadErrors.some(e => e instanceof Error)) {
 				const errors = preloadErrors.filter((e): e is Error => e instanceof Error);
+				consoleObservableLogger.debug(`render(content=${content},preferredRendererId=${preferredRendererId},preloadErrors=${preloadErrors},signal=${signal}): errors → ${errors}`);
 				showRenderError(`Error loading preloads`, this.element, errors);
 			} else {
 
 				const imageMimeTypes = ['image/png', 'image/jpeg', 'image/svg'];
+				consoleObservableLogger.debug(`render(content=${content},preferredRendererId=${preferredRendererId},preloadErrors=${preloadErrors},signal=${signal}): imageMimeTypes → ${imageMimeTypes}`);
 				this.isImageOutput = imageMimeTypes.includes(content.output.mime);
 				this.element.draggable = this.isImageOutput;
 
@@ -3020,7 +3223,9 @@ async function webviewPreloads(ctx: PreloadContext) {
 
 			const offsetHeight = this.element.offsetHeight;
 			const cps = document.defaultView!.getComputedStyle(this.element);
+			consoleObservableLogger.debug(`render(content=${content},preferredRendererId=${preferredRendererId},preloadErrors=${preloadErrors},signal=${signal}): cps → ${cps}`);
 			const verticalPadding = parseFloat(cps.paddingTop) + parseFloat(cps.paddingBottom);
+			consoleObservableLogger.debug(`render(content=${content},preferredRendererId=${preferredRendererId},preloadErrors=${preloadErrors},signal=${signal}): verticalPadding → ${verticalPadding}`);
 			const contentHeight = offsetHeight - verticalPadding;
 			if (elementHasContent(contentHeight) && cps.padding === '0px') {
 				// we set padding to zero if the output has no content (then we can have a zero-height output DOM node)
@@ -3056,8 +3261,10 @@ async function webviewPreloads(ctx: PreloadContext) {
 		}
 
 		public updateAndRerender(content: webviewMessages.ICreationContent) {
+			consoleObservableLogger.debug(`>>> Entering updateAndRerender(content=${content})`);
 			if (this._content) {
 				this.render(content, this._content.preferredRendererId, this._content.preloadErrors);
+				consoleObservableLogger.debug(`<<< Exiting updateAndRerender(content=${content})`);
 			}
 		}
 	}
@@ -3095,6 +3302,7 @@ async function webviewPreloads(ctx: PreloadContext) {
 		}
 
 		startDrag(e: DragEvent, cellId: string) {
+			consoleObservableLogger.debug(`>>> Entering startDrag(e=${e},cellId=${cellId})`);
 			if (!e.dataTransfer) {
 				return;
 			}
@@ -3105,6 +3313,7 @@ async function webviewPreloads(ctx: PreloadContext) {
 
 			this.currentDrag = { cellId, clientY: e.clientY };
 
+			consoleObservableLogger.debug(`startDrag(e=${e},cellId=${cellId}): this.currentDrag → ${this.currentDrag}`);
 			const overlayZIndex = 9999;
 			if (!this.dragOverlay) {
 				this.dragOverlay = document.createElement('div');
@@ -3128,6 +3337,7 @@ async function webviewPreloads(ctx: PreloadContext) {
 			// Continuously send updates while dragging instead of relying on `updateDrag`.
 			// This lets us scroll the list based on drag position.
 			const trySendDragUpdate = () => {
+				consoleObservableLogger.debug('>>> Entering trySendDragUpdate()');
 				if (this.currentDrag?.cellId !== cellId) {
 					return;
 				}
@@ -3137,33 +3347,42 @@ async function webviewPreloads(ctx: PreloadContext) {
 					dragOffsetY: this.currentDrag.clientY,
 				});
 				window.requestAnimationFrame(trySendDragUpdate);
+				consoleObservableLogger.debug('<<< Exiting trySendDragUpdate()');
 			};
 			window.requestAnimationFrame(trySendDragUpdate);
+			consoleObservableLogger.debug(`<<< Exiting startDrag(e=${e},cellId=${cellId})`);
 		}
 
 		updateDrag(e: DragEvent, cellId: string) {
+			consoleObservableLogger.debug(`>>> Entering updateDrag(e=${e},cellId=${cellId})`);
 			if (cellId !== this.currentDrag?.cellId) {
 				this.currentDrag = undefined;
 			} else {
 				this.currentDrag = { cellId, clientY: e.clientY };
+				consoleObservableLogger.debug(`<<< Exiting updateDrag(e=${e},cellId=${cellId})`);
 			}
 		}
 
 		endDrag(e: DragEvent, cellId: string) {
+			consoleObservableLogger.debug(`>>> Entering endDrag(e=${e},cellId=${cellId})`);
 			this.currentDrag = undefined;
 			(e.target as HTMLElement).classList.remove('dragging');
 			postNotebookMessage<webviewMessages.ICellDragEndMessage>('cell-drag-end', {
 				cellId: cellId
 			});
 
+			consoleObservableLogger.debug(`endDrag(e=${e},cellId=${cellId}): this.currentDrag → ${this.currentDrag}`);
 			if (this.dragOverlay) {
 				this.dragOverlay.remove();
 				this.dragOverlay = undefined;
 			}
 
+			consoleObservableLogger.debug(`endDrag(e=${e},cellId=${cellId}): this.dragOverlay → ${this.dragOverlay}`);
 			(e.target as HTMLElement).style.zIndex = '';
+			consoleObservableLogger.debug(`<<< Exiting endDrag(e=${e},cellId=${cellId})`);
 		}
 	}();
+	consoleObservableLogger.debug(`<<< Exiting webviewPreloads(ctx=${ctx})`);
 }
 
 export function preloadsScriptStr(styleValues: PreloadStyles, options: PreloadOptions, renderOptions: RenderOptions, renderers: readonly webviewMessages.RendererMetadata[], preloads: readonly webviewMessages.StaticPreloadMetadata[], isWorkspaceTrusted: boolean, nonce: string) {

@@ -33,6 +33,7 @@ import { ActiveJsTsEditorTracker } from './ui/activeJsTsEditorTracker';
 import { IntellisenseStatus } from './ui/intellisenseStatus';
 import * as LargeProjectStatus from './ui/largeProjectStatus';
 import TypingsStatus, { AtaProgressReporter } from './ui/typingsStatus';
+const logger = new Logger();
 import { VersionStatus } from './ui/versionStatus';
 import { coalesce } from './utils/arrays';
 import { Disposable } from './utils/dispose';
@@ -91,6 +92,7 @@ export default class TypeScriptServiceClientHost extends Disposable {
 			services,
 			allModeIds));
 
+		logger.debug(`constructor(descriptions=${descriptions},context=${context},onCaseInsensitiveFileSystem=${onCaseInsensitiveFileSystem},services=${services},onCompletionAccepted=${onCompletionAccepted}): allModeIds → ${allModeIds}`);
 		this.client.onDiagnosticsReceived(({ kind, resource, diagnostics, spans }) => {
 			this.diagnosticsReceived(kind, resource, diagnostics, spans);
 		}, null, this._disposables);
@@ -108,6 +110,7 @@ export default class TypeScriptServiceClientHost extends Disposable {
 
 		for (const description of descriptions) {
 			const manager = new LanguageProvider(this.client, description, this.commandManager, this.client.telemetryReporter, this.typingsStatus, this.fileConfigurationManager, onCompletionAccepted);
+			logger.debug(`constructor(descriptions=${descriptions},context=${context},onCaseInsensitiveFileSystem=${onCaseInsensitiveFileSystem},services=${services},onCompletionAccepted=${onCompletionAccepted}): manager → ${manager}`);
 			this.languages.push(manager);
 			this._register(manager);
 			this.languagePerId.set(description.id, manager);
@@ -122,6 +125,7 @@ export default class TypeScriptServiceClientHost extends Disposable {
 		this.client.ensureServiceStarted();
 		this.client.onReady(() => {
 			const languages = new Set<string>();
+			logger.debug(`constructor(descriptions=${descriptions},context=${context},onCaseInsensitiveFileSystem=${onCaseInsensitiveFileSystem},services=${services},onCompletionAccepted=${onCompletionAccepted}): languages → ${languages}`);
 			for (const plugin of services.pluginManager.plugins) {
 				if (plugin.configNamespace && plugin.languages.length) {
 					this.registerExtensionLanguageProvider({
@@ -164,12 +168,15 @@ export default class TypeScriptServiceClientHost extends Disposable {
 
 	private registerExtensionLanguageProvider(description: LanguageDescription, onCompletionAccepted: (item: vscode.CompletionItem) => void) {
 		const manager = new LanguageProvider(this.client, description, this.commandManager, this.client.telemetryReporter, this.typingsStatus, this.fileConfigurationManager, onCompletionAccepted);
+		logger.debug(`registerExtensionLanguageProvider(description=${description},onCompletionAccepted=${onCompletionAccepted}): manager → ${manager}`);
 		this.languages.push(manager);
 		this._register(manager);
 		this.languagePerId.set(description.id, manager);
 	}
 
 	private getAllModeIds(descriptions: LanguageDescription[], pluginManager: PluginManager) {
+		logger.debug(`>>> Entering getAllModeIds(descriptions=${descriptions},pluginManager=${pluginManager})`);
+		logger.debug(`<<< Exiting getAllModeIds(descriptions=${descriptions},pluginManager=${pluginManager})`);
 		return [
 			...descriptions.map(x => x.languageIds),
 			...pluginManager.plugins.map(x => x.languages)
@@ -181,20 +188,25 @@ export default class TypeScriptServiceClientHost extends Disposable {
 	}
 
 	public reloadProjects(): void {
+		logger.debug('>>> Entering reloadProjects()');
 		this.client.executeWithoutWaitingForResponse('reloadProjects', null);
 		this.triggerAllDiagnostics();
+		logger.debug('<<< Exiting reloadProjects()');
 	}
 
 	public async handles(resource: vscode.Uri): Promise<boolean> {
 		const provider = await this.findLanguage(resource);
 		if (provider) {
+			logger.debug(`>>> Entering handles(resource=${resource})`);
 			return true;
 		}
 		return this.client.bufferSyncSupport.handles(resource);
 	}
 
 	private configurationChanged(): void {
+		logger.debug('>>> Entering configurationChanged()');
 		this.reportStyleCheckAsWarnings = readUnifiedConfig<boolean>('reportStyleChecksAsWarnings', true, { scope: null, fallbackSection: 'typescript' });
+		logger.debug('<<< Exiting configurationChanged()');
 	}
 
 	private async findLanguage(resource: vscode.Uri): Promise<LanguageProvider | undefined> {
@@ -203,7 +215,9 @@ export default class TypeScriptServiceClientHost extends Disposable {
 			// This is not strictly correct but should be in the vast majority of cases
 			// (except when someone goes and maps `.js` to `typescript` or something...)
 			for (const language of this.languages) {
+				logger.debug(`>>> Entering findLanguage(resource=${resource})`);
 				if (language.handlesUri(resource)) {
+				logger.debug(`<<< Exiting findLanguage(resource=${resource})`);
 					return language;
 				}
 			}
@@ -212,6 +226,7 @@ export default class TypeScriptServiceClientHost extends Disposable {
 			// This is not ideal since we have to open the document but should always
 			// be correct
 			const doc = await vscode.workspace.openTextDocument(resource);
+			logger.debug(`findLanguage(resource=${resource}): doc → ${doc}`);
 			return this.languages.find(language => language.handlesDocument(doc));
 		} catch {
 			return undefined;
@@ -219,8 +234,10 @@ export default class TypeScriptServiceClientHost extends Disposable {
 	}
 
 	private triggerAllDiagnostics() {
+		logger.debug('>>> Entering triggerAllDiagnostics()');
 		for (const language of this.languagePerId.values()) {
 			language.triggerAllDiagnostics();
+			logger.debug('<<< Exiting triggerAllDiagnostics()');
 		}
 	}
 
@@ -228,7 +245,9 @@ export default class TypeScriptServiceClientHost extends Disposable {
 		this.fileConfigurationManager.reset();
 
 		for (const language of this.languagePerId.values()) {
+			logger.debug('>>> Entering populateService()');
 			language.reInitialize();
+			logger.debug('<<< Exiting populateService()');
 		}
 	}
 
@@ -239,12 +258,15 @@ export default class TypeScriptServiceClientHost extends Disposable {
 		spans: Proto.TextSpan[] | undefined,
 	): Promise<void> {
 		const language = await this.findLanguage(resource);
+		logger.debug(`diagnosticsReceived(kind=${kind},resource=${resource},diagnostics=${diagnostics},spans=${spans}): language → ${language}`);
 		if (language) {
+			logger.debug(`>>> Entering diagnosticsReceived(kind=${kind},resource=${resource},diagnostics=${diagnostics},spans=${spans})`);
 			language.diagnosticsReceived(
 				kind,
 				resource,
 				this.createMarkerDatas(diagnostics, language.diagnosticSource),
 				spans?.map(span => typeConverters.Range.fromTextSpan(span)));
+				logger.debug(`<<< Exiting diagnosticsReceived(kind=${kind},resource=${resource},diagnostics=${diagnostics},spans=${spans})`);
 		}
 	}
 
@@ -252,6 +274,8 @@ export default class TypeScriptServiceClientHost extends Disposable {
 		// See https://github.com/microsoft/TypeScript/issues/10384
 		const body = event.body;
 		if (!body?.diagnostics || !body.configFile) {
+			logger.debug(`>>> Entering configFileDiagnosticsReceived(event=${event})`);
+			logger.debug(`<<< Exiting configFileDiagnosticsReceived(event=${event})`);
 			return;
 		}
 
@@ -260,6 +284,7 @@ export default class TypeScriptServiceClientHost extends Disposable {
 				const range = tsDiag.start && tsDiag.end ? typeConverters.Range.fromTextSpan(tsDiag) : new vscode.Range(0, 0, 0, 1);
 				const diagnostic = new vscode.Diagnostic(range, tsDiag.text, this.getDiagnosticSeverity(tsDiag));
 				diagnostic.source = language.diagnosticSource;
+				logger.debug(`configFileDiagnosticsReceived(event=${event}): diagnostic.source → ${diagnostic.source}`);
 				return diagnostic;
 			}));
 		});
@@ -269,15 +294,21 @@ export default class TypeScriptServiceClientHost extends Disposable {
 		diagnostics: Proto.Diagnostic[],
 		source: string
 	): (vscode.Diagnostic & { reportUnnecessary: any; reportDeprecated: any })[] {
+		logger.debug(`>>> Entering createMarkerDatas(diagnostics=${diagnostics},source=${source})`);
+		logger.debug(`<<< Exiting createMarkerDatas(diagnostics=${diagnostics},source=${source})`);
 		return diagnostics.map(tsDiag => this.tsDiagnosticToVsDiagnostic(tsDiag, source));
 	}
 
 	private tsDiagnosticToVsDiagnostic(diagnostic: Proto.Diagnostic, source: string): vscode.Diagnostic & { reportUnnecessary: any; reportDeprecated: any } {
 		const { start, end, text } = diagnostic;
 		const range = new vscode.Range(typeConverters.Position.fromLocation(start), typeConverters.Position.fromLocation(end));
+		logger.debug(`tsDiagnosticToVsDiagnostic(diagnostic=${diagnostic},source=${source}): range → ${range}`);
 		const converted = new vscode.Diagnostic(range, text, this.getDiagnosticSeverity(diagnostic));
+		logger.debug(`tsDiagnosticToVsDiagnostic(diagnostic=${diagnostic},source=${source}): converted → ${converted}`);
 		converted.source = diagnostic.source || source;
 		if (diagnostic.code) {
+			logger.debug(`>>> Entering tsDiagnosticToVsDiagnostic(diagnostic=${diagnostic},source=${source})`);
+			logger.debug(`<<< Exiting tsDiagnosticToVsDiagnostic(diagnostic=${diagnostic},source=${source})`);
 			converted.code = diagnostic.code;
 		}
 		const relatedInformation = diagnostic.relatedInformation;
@@ -300,8 +331,10 @@ export default class TypeScriptServiceClientHost extends Disposable {
 		converted.tags = tags.length ? tags : undefined;
 
 		const resultConverted = converted as vscode.Diagnostic & { reportUnnecessary: any; reportDeprecated: any };
+		logger.debug(`tsDiagnosticToVsDiagnostic(diagnostic=${diagnostic},source=${source}): resultConverted → ${resultConverted}`);
 		resultConverted.reportUnnecessary = diagnostic.reportsUnnecessary;
 		resultConverted.reportDeprecated = diagnostic.reportsDeprecated;
+		logger.debug(`tsDiagnosticToVsDiagnostic(diagnostic=${diagnostic},source=${source}): resultConverted.reportUnnecessary → ${resultConverted.reportUnnecessary}`);
 		return resultConverted;
 	}
 
@@ -310,6 +343,10 @@ export default class TypeScriptServiceClientHost extends Disposable {
 			&& this.isStyleCheckDiagnostic(diagnostic.code)
 			&& diagnostic.category === PConst.DiagnosticCategory.error
 		) {
+			logger.debug(`>>> Entering getDiagnosticSeverity(diagnostic=${diagnostic})`);
+			logger.debug(`>>> Entering isStyleCheckDiagnostic(code=${code})`);
+			logger.debug(`<<< Exiting isStyleCheckDiagnostic(code=${code})`);
+			logger.debug(`<<< Exiting getDiagnosticSeverity(diagnostic=${diagnostic})`);
 			return vscode.DiagnosticSeverity.Warning;
 		}
 

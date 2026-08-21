@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -37,14 +38,20 @@ export class StandaloneCommandsQuickAccessProvider extends AbstractEditorCommand
 	}
 
 	protected async getCommandPicks(): Promise<Array<ICommandQuickPick>> {
+		consoleObservableLogger.debug('>>> Entering getCommandPicks()');
+		consoleObservableLogger.debug('<<< Exiting getCommandPicks()');
 		return this.getCodeEditorCommandPicks();
 	}
 
 	protected hasAdditionalCommandPicks(): boolean {
+		consoleObservableLogger.debug('>>> Entering hasAdditionalCommandPicks()');
+		consoleObservableLogger.debug('<<< Exiting hasAdditionalCommandPicks()');
 		return false;
 	}
 
 	protected async getAdditionalCommandPicks(): Promise<ICommandQuickPick[]> {
+		consoleObservableLogger.debug('>>> Entering getAdditionalCommandPicks()');
+		consoleObservableLogger.debug('<<< Exiting getAdditionalCommandPicks()');
 		return [];
 	}
 }
@@ -72,7 +79,9 @@ export class GotoLineAction extends EditorAction {
 	}
 
 	run(accessor: ServicesAccessor): void {
+		consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor})`);
 		accessor.get(IQuickInputService).quickAccess.show(StandaloneCommandsQuickAccessProvider.PREFIX);
+		consoleObservableLogger.debug(`<<< Exiting run(accessor=${accessor})`);
 	}
 }
 

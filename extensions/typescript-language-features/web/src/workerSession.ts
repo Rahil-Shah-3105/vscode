@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 import { FileSystem } from '@vscode/sync-api-client';
 import type * as ts from 'typescript/lib/tsserverlibrary';
+const logger = new Logger();
 import { Logger } from './logging';
 import { WebTypingsInstallerClient } from './typingsInstaller/typingsInstaller';
 import { hrtime } from './util/hrtime';
@@ -45,6 +46,7 @@ export function startWorkerSession(
 		private readonly listener: (message: any) => void;
 
 		constructor() {
+			logger.debug('>>> Entering constructor()');
 			const cancellationToken = new WasmCancellationToken();
 			const typingsInstaller = options.disableAutomaticTypingAcquisition || !fs ? ts.server.nullTypingsInstaller : new WebTypingsInstallerClient(host, '/vscode-global-typings/ts-nul-authority/projects');
 
@@ -59,11 +61,15 @@ export function startWorkerSession(
 				canUseEvents: true,
 			});
 			this.wasmCancellationToken = cancellationToken;
+			logger.debug(`constructor(): this.wasmCancellationToken → ${this.wasmCancellationToken}`);
 
 			this.listener = (message: any) => {
+				logger.debug('<<< Exiting constructor()');
 				// TEMP fix since Cancellation.retrieveCheck is not correct
 				function retrieveCheck2(data: any) {
+					logger.debug(`>>> Entering retrieveCheck2(data=${data})`);
 					if (!globalThis.crossOriginIsolated || !(data.$cancellationData instanceof SharedArrayBuffer)) {
+						logger.debug(`<<< Exiting retrieveCheck2(data=${data})`);
 						return () => false;
 					}
 					const typedArray = new Int32Array(data.$cancellationData, 0, 1);
@@ -95,6 +101,7 @@ export function startWorkerSession(
 		}
 
 		public override send(msg: ts.server.protocol.Message) {
+			logger.debug(`>>> Entering send(msg=${msg})`);
 			if (msg.type === 'event' && !this.canUseEvents) {
 				if (this.logger.hasLevel(ts.server.LogLevel.verbose)) {
 					this.logger.info(`Session does not support events: ignored event: ${JSON.stringify(msg)}`);
@@ -105,26 +112,35 @@ export function startWorkerSession(
 				this.logger.info(`${msg.type}:${indent(JSON.stringify(msg))}`);
 			}
 			port.postMessage(msg);
+			logger.debug(`<<< Exiting send(msg=${msg})`);
 		}
 
 		protected override parseMessage(message: {}): ts.server.protocol.Request {
+			logger.debug(`>>> Entering parseMessage(message=${message})`);
+			logger.debug(`<<< Exiting parseMessage(message=${message})`);
 			return message as ts.server.protocol.Request;
 		}
 
 		protected override toStringMessage(message: {}) {
+			logger.debug(`>>> Entering toStringMessage(message=${message})`);
+			logger.debug(`<<< Exiting toStringMessage(message=${message})`);
 			return JSON.stringify(message, undefined, 2);
 		}
 
 		override exit() {
+			logger.debug('>>> Entering exit()');
 			this.logger.info('Exiting...');
 			port.removeEventListener('message', this.listener);
 			this.projectService.closeLog();
 			close();
+			logger.debug('<<< Exiting exit()');
 		}
 
 		listen() {
+			logger.debug('>>> Entering listen()');
 			this.logger.info(`webServer.ts: tsserver starting to listen for messages on 'message'...`);
 			port.onmessage = this.listener;
+			logger.debug(`listen(): port.onmessage → ${port.onmessage}`);
 		}
 	}();
 

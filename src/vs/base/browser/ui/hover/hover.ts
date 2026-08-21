@@ -9,6 +9,7 @@ import type { CancellationToken } from '../../../common/cancellation.js';
 import type { IMarkdownString } from '../../../common/htmlContent.js';
 import type { AnchorAlignment } from '../../../common/layout.js';
 import type { IDisposable } from '../../../common/lifecycle.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 
 /**
  * Enables the convenient display of rich markdown-based hovers in the workbench.
@@ -430,7 +431,9 @@ export interface IManagedHoverTooltipMarkdownString {
 }
 
 export function isManagedHoverTooltipMarkdownString(obj: unknown): obj is IManagedHoverTooltipMarkdownString {
+	consoleObservableLogger.debug(`>>> Entering isManagedHoverTooltipMarkdownString(obj=${obj})`);
 	const candidate = obj as IManagedHoverTooltipMarkdownString;
+	consoleObservableLogger.debug(`<<< Exiting isManagedHoverTooltipMarkdownString(obj=${obj})`);
 	return typeof candidate === 'object' && 'markdown' in candidate && 'markdownNotSupportedFallback' in candidate;
 }
 
@@ -439,7 +442,9 @@ export interface IManagedHoverTooltipHTMLElement {
 }
 
 export function isManagedHoverTooltipHTMLElement(obj: unknown): obj is IManagedHoverTooltipHTMLElement {
+	consoleObservableLogger.debug(`>>> Entering isManagedHoverTooltipHTMLElement(obj=${obj})`);
 	const candidate = obj as IManagedHoverTooltipHTMLElement;
+	consoleObservableLogger.debug(`<<< Exiting isManagedHoverTooltipHTMLElement(obj=${obj})`);
 	return typeof candidate === 'object' && 'element' in candidate;
 }
 

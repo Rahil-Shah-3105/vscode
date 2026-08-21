@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import * as vscode from 'vscode';
+const logger = new VsCodeOutputLogger();
 import { Utils } from 'vscode-uri';
 import { Command } from '../commandManager';
 import { createUriListSnippet, linkEditKind } from '../languageFeatures/copyFiles/shared';
@@ -17,6 +18,7 @@ export class InsertLinkFromWorkspace implements Command {
 	public readonly id = 'markdown.editor.insertLinkFromWorkspace';
 
 	public async execute(resources?: vscode.Uri[]) {
+		logger.debug(`>>> Entering execute(resources=${resources})`);
 		const activeEditor = vscode.window.activeTextEditor;
 		if (!activeEditor) {
 			return;
@@ -31,6 +33,7 @@ export class InsertLinkFromWorkspace implements Command {
 			defaultUri: getDefaultUri(activeEditor.document),
 		});
 		if (!resources) {
+			logger.debug(`>>> Entering getDefaultUri(document=${document})`);
 			return;
 		}
 
@@ -76,12 +79,16 @@ function getDefaultUri(document: vscode.TextDocument) {
 
 async function insertLink(activeEditor: vscode.TextEditor, selectedFiles: readonly vscode.Uri[], insertAsMedia: boolean): Promise<void> {
 	const edit = createInsertLinkEdit(activeEditor, selectedFiles, insertAsMedia);
+	logger.debug(`insertLink(activeEditor=${activeEditor},selectedFiles=${selectedFiles},insertAsMedia=${insertAsMedia}): edit → ${edit}`);
 	if (edit) {
+		logger.debug(`>>> Entering insertLink(activeEditor=${activeEditor},selectedFiles=${selectedFiles},insertAsMedia=${insertAsMedia})`);
 		await vscode.workspace.applyEdit(edit);
+		logger.debug(`<<< Exiting insertLink(activeEditor=${activeEditor},selectedFiles=${selectedFiles},insertAsMedia=${insertAsMedia})`);
 	}
 }
 
 function createInsertLinkEdit(activeEditor: vscode.TextEditor, selectedFiles: readonly vscode.Uri[], insertAsMedia: boolean) {
+	logger.debug(`>>> Entering createInsertLinkEdit(activeEditor=${activeEditor},selectedFiles=${selectedFiles},insertAsMedia=${insertAsMedia})`);
 	const snippetEdits = coalesce(activeEditor.selections.map((selection, i): vscode.SnippetTextEdit | undefined => {
 		const selectionText = activeEditor.document.getText(selection);
 		const snippet = createUriListSnippet(activeEditor.document.uri, selectedFiles.map(uri => ({ uri })), {
@@ -94,10 +101,13 @@ function createInsertLinkEdit(activeEditor: vscode.TextEditor, selectedFiles: re
 		return snippet ? new vscode.SnippetTextEdit(selection, snippet.snippet) : undefined;
 	}));
 	if (!snippetEdits.length) {
+		logger.debug(`createInsertLinkEdit(activeEditor=${activeEditor},selectedFiles=${selectedFiles},insertAsMedia=${insertAsMedia}): snippetEdits → ${snippetEdits}`);
 		return;
 	}
 
 	const edit = new vscode.WorkspaceEdit();
+	logger.debug(`createInsertLinkEdit(activeEditor=${activeEditor},selectedFiles=${selectedFiles},insertAsMedia=${insertAsMedia}): edit → ${edit}`);
 	edit.set(activeEditor.document.uri, snippetEdits);
+	logger.debug(`<<< Exiting createInsertLinkEdit(activeEditor=${activeEditor},selectedFiles=${selectedFiles},insertAsMedia=${insertAsMedia})`);
 	return edit;
 }

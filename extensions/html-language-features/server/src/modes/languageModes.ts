@@ -1,3 +1,4 @@
+import logger from "../utils/logger.js";
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -64,6 +65,8 @@ export type CompletionItemData = {
 };
 
 export function isCompletionItemData(value: any): value is CompletionItemData {
+	logger.debug(`>>> Entering isCompletionItemData(value=${value})`);
+	logger.debug(`<<< Exiting isCompletionItemData(value=${value})`);
 	return value && typeof value.languageId === 'string' && typeof value.uri === 'string' && typeof value.offset === 'number';
 }
 
@@ -115,16 +118,22 @@ export const FILE_PROTOCOL = 'html-server';
 
 export function getLanguageModes(supportedLanguages: { [languageId: string]: boolean }, workspace: Workspace, clientCapabilities: HtmlClientCapabilities, requestService: FileSystemProvider): LanguageModes {
 	const htmlLanguageService = getHTMLLanguageService({ clientCapabilities, fileSystemProvider: requestService });
+	logger.debug(`getLanguageModes(supportedLanguages=${supportedLanguages},workspace=${workspace},clientCapabilities=${clientCapabilities},requestService=${requestService}): htmlLanguageService → ${htmlLanguageService}`);
 	const cssLanguageService = getCSSLanguageService({ clientCapabilities, fileSystemProvider: requestService });
+	logger.debug(`getLanguageModes(supportedLanguages=${supportedLanguages},workspace=${workspace},clientCapabilities=${clientCapabilities},requestService=${requestService}): cssLanguageService → ${cssLanguageService}`);
 
 	const documentRegions = getLanguageModelCache<HTMLDocumentRegions>(10, 60, document => getDocumentRegions(htmlLanguageService, document));
+	logger.debug(`getLanguageModes(supportedLanguages=${supportedLanguages},workspace=${workspace},clientCapabilities=${clientCapabilities},requestService=${requestService}): documentRegions → ${documentRegions}`);
 
 	let modelCaches: LanguageModelCache<any>[] = [];
 	modelCaches.push(documentRegions);
 
 	let modes = Object.create(null);
+	logger.debug(`getLanguageModes(supportedLanguages=${supportedLanguages},workspace=${workspace},clientCapabilities=${clientCapabilities},requestService=${requestService}): modes → ${modes}`);
 	modes['html'] = getHTMLMode(htmlLanguageService, workspace);
 	if (supportedLanguages['css']) {
+		logger.debug(`>>> Entering getLanguageModes(supportedLanguages=${supportedLanguages},workspace=${workspace},clientCapabilities=${clientCapabilities},requestService=${requestService})`);
+		logger.debug(`<<< Exiting getLanguageModes(supportedLanguages=${supportedLanguages},workspace=${workspace},clientCapabilities=${clientCapabilities},requestService=${requestService})`);
 		modes['css'] = getCSSMode(cssLanguageService, documentRegions, workspace);
 	}
 	if (supportedLanguages['javascript']) {
@@ -133,17 +142,22 @@ export function getLanguageModes(supportedLanguages: { [languageId: string]: boo
 	}
 	return {
 		async updateDataProviders(dataProviders: IHTMLDataProvider[]): Promise<void> {
+			logger.debug(`>>> Entering updateDataProviders(dataProviders=${dataProviders})`);
 			htmlLanguageService.setDataProviders(true, dataProviders);
 		},
 		getModeAtPosition(document: TextDocument, position: Position): LanguageMode | undefined {
 			const languageId = documentRegions.get(document).getLanguageAtPosition(position);
+			logger.debug(`getModeAtPosition(document=${document},position=${position}): languageId → ${languageId}`);
 			if (languageId) {
+				logger.debug(`>>> Entering getModeAtPosition(document=${document},position=${position})`);
+			logger.debug(`<<< Exiting getModeAtPosition(document=${document},position=${position})`);
 				return modes[languageId];
 			}
 			return undefined;
 		},
 		getModesInRange(document: TextDocument, range: Range): LanguageModeRange[] {
 			return documentRegions.get(document).getLanguageRanges(range).map((r): LanguageModeRange => {
+			logger.debug(`>>> Entering getModesInRange(document=${document},range=${range})`);
 				return {
 					start: r.start,
 					end: r.end,
@@ -155,6 +169,7 @@ export function getLanguageModes(supportedLanguages: { [languageId: string]: boo
 		getAllModesInDocument(document: TextDocument): LanguageMode[] {
 			const result = [];
 			for (const languageId of documentRegions.get(document).getLanguagesInDocument()) {
+				logger.debug(`>>> Entering getAllModesInDocument(document=${document})`);
 				const mode = modes[languageId];
 				if (mode) {
 					result.push(mode);
@@ -165,6 +180,7 @@ export function getLanguageModes(supportedLanguages: { [languageId: string]: boo
 		getAllModes(): LanguageMode[] {
 			const result = [];
 			for (const languageId in modes) {
+				logger.debug('>>> Entering getAllModes()');
 				const mode = modes[languageId];
 				if (mode) {
 					result.push(mode);
@@ -173,21 +189,27 @@ export function getLanguageModes(supportedLanguages: { [languageId: string]: boo
 			return result;
 		},
 		getMode(languageId: string): LanguageMode {
+			logger.debug(`>>> Entering getMode(languageId=${languageId})`);
+			logger.debug(`<<< Exiting getMode(languageId=${languageId})`);
 			return modes[languageId];
 		},
 		onDocumentRemoved(document: TextDocument) {
+			logger.debug(`>>> Entering onDocumentRemoved(document=${document})`);
 			modelCaches.forEach(mc => mc.onDocumentRemoved(document));
 			for (const mode in modes) {
 				modes[mode].onDocumentRemoved(document);
+				logger.debug(`<<< Exiting onDocumentRemoved(document=${document})`);
 			}
 		},
 		dispose(): void {
 			modelCaches.forEach(mc => mc.dispose());
 			modelCaches = [];
 			for (const mode in modes) {
+				logger.debug('>>> Entering dispose()');
 				modes[mode].dispose();
 			}
 			modes = {};
+			logger.debug(`dispose(): modelCaches → ${modelCaches}`);
 		}
 	};
 }

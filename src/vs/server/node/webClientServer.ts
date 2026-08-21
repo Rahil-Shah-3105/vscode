@@ -7,6 +7,7 @@ import { createReadStream, promises } from 'fs';
 import type * as http from 'http';
 import * as cookie from 'cookie';
 import * as crypto from 'crypto';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { isEqualOrParent } from '../../base/common/extpath.js';
 import { getMediaMime } from '../../base/common/mime.js';
 import { isLinux } from '../../base/common/platform.js';
@@ -40,8 +41,10 @@ const textMimeType: { [ext: string]: string | undefined } = {
  * Return an error to the client.
  */
 export async function serveError(req: http.IncomingMessage, res: http.ServerResponse, errorCode: number, errorMessage: string): Promise<void> {
+	consoleObservableLogger.debug(`>>> Entering serveError(req=${req},res=${res},errorCode=${errorCode},errorMessage=${errorMessage})`);
 	res.writeHead(errorCode, { 'Content-Type': 'text/plain' });
 	res.end(errorMessage);
+	consoleObservableLogger.debug(`<<< Exiting serveError(req=${req},res=${res},errorCode=${errorCode},errorMessage=${errorMessage})`);
 }
 
 export const enum CacheControl {
@@ -55,6 +58,7 @@ export async function serveFile(filePath: string, cacheControl: CacheControl, lo
 	try {
 		const stat = await promises.stat(filePath); // throws an error if file doesn't exist
 		if (cacheControl === CacheControl.ETAG) {
+		consoleObservableLogger.debug(`>>> Entering serveFile(filePath=${filePath},cacheControl=${cacheControl},logService=${logService},req=${req},res=${res},responseHeaders=${responseHeaders})`);
 
 			// Check if file modified since
 			const etag = `W/"${[stat.ino, stat.size, stat.mtime.getTime()].join('-')}"`; // weak validator (https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/ETag)
@@ -94,6 +98,7 @@ export async function serveFile(filePath: string, cacheControl: CacheControl, lo
 					res.destroy();
 				});
 			});
+		consoleObservableLogger.debug(`<<< Exiting serveFile(filePath=${filePath},cacheControl=${cacheControl},logService=${logService},req=${req},res=${res},responseHeaders=${responseHeaders})`);
 		});
 	} catch (error) {
 		if (error.code !== 'ENOENT') {
@@ -141,6 +146,8 @@ export class WebClientServer {
 	async handle(req: http.IncomingMessage, res: http.ServerResponse, parsedUrl: URL, pathname: string): Promise<void> {
 		try {
 			if (pathname.startsWith(STATIC_PATH) && pathname.charCodeAt(STATIC_PATH.length) === CharCode.Slash) {
+				consoleObservableLogger.debug(`>>> Entering handle(req=${req},res=${res},parsedUrl=${parsedUrl},pathname=${pathname})`);
+				consoleObservableLogger.debug(`<<< Exiting handle(req=${req},res=${res},parsedUrl=${parsedUrl},pathname=${pathname})`);
 				return this._handleStatic(req, res, pathname.substring(STATIC_PATH.length));
 			}
 			if (pathname === '/') {
@@ -173,8 +180,12 @@ export class WebClientServer {
 		// Strip the this._staticRoute from the path
 		const normalizedPathname = decodeURIComponent(resourcePath); // support paths that are uri-encoded (e.g. spaces => %20)
 
+		consoleObservableLogger.debug(`_handleStatic(req=${req},res=${res},resourcePath=${resourcePath}): normalizedPathname → ${normalizedPathname}`);
 		const filePath = join(APP_ROOT, normalizedPathname); // join also normalizes the path
+		consoleObservableLogger.debug(`_handleStatic(req=${req},res=${res},resourcePath=${resourcePath}): filePath → ${filePath}`);
 		if (!isEqualOrParent(filePath, APP_ROOT, !isLinux)) {
+			consoleObservableLogger.debug(`>>> Entering _handleStatic(req=${req},res=${res},resourcePath=${resourcePath})`);
+		consoleObservableLogger.debug(`<<< Exiting _handleStatic(req=${req},res=${res},resourcePath=${resourcePath})`);
 			return serveError(req, res, 400, `Bad request.`);
 		}
 
@@ -182,7 +193,9 @@ export class WebClientServer {
 	}
 
 	private _getResourceURLTemplateAuthority(uri: URI): string | undefined {
+		consoleObservableLogger.debug(`>>> Entering _getResourceURLTemplateAuthority(uri=${uri})`);
 		const index = uri.authority.indexOf('.');
+		consoleObservableLogger.debug(`<<< Exiting _getResourceURLTemplateAuthority(uri=${uri})`);
 		return index !== -1 ? uri.authority.substring(index + 1) : undefined;
 	}
 
@@ -192,28 +205,36 @@ export class WebClientServer {
 	 */
 	private async _handleWebExtensionResource(req: http.IncomingMessage, res: http.ServerResponse, resourcePath: string): Promise<void> {
 		if (!this._webExtensionResourceUrlTemplate) {
+			consoleObservableLogger.debug(`>>> Entering _handleWebExtensionResource(req=${req},res=${res},resourcePath=${resourcePath})`);
+			consoleObservableLogger.error(`Exception in _handleWebExtensionResource(req=${req},res=${res},resourcePath=${resourcePath}): ${(error as Error).message}`, error);
+			consoleObservableLogger.debug(`<<< Exiting _handleWebExtensionResource(req=${req},res=${res},resourcePath=${resourcePath})`);
 			return serveError(req, res, 500, 'No extension gallery service configured.');
 		}
 
 		const normalizedPathname = decodeURIComponent(resourcePath); // support paths that are uri-encoded (e.g. spaces => %20)
 		const path = normalize(normalizedPathname);
+		consoleObservableLogger.debug(`_handleWebExtensionResource(req=${req},res=${res},resourcePath=${resourcePath}): normalizedPathname → ${normalizedPathname}`);
 		const uri = URI.parse(path).with({
 			scheme: this._webExtensionResourceUrlTemplate.scheme,
 			authority: path.substring(0, path.indexOf('/')),
 			path: path.substring(path.indexOf('/') + 1)
 		});
 
+		consoleObservableLogger.debug(`_handleWebExtensionResource(req=${req},res=${res},resourcePath=${resourcePath}): path → ${path}`);
+		consoleObservableLogger.debug(`_handleWebExtensionResource(req=${req},res=${res},resourcePath=${resourcePath}): uri → ${uri}`);
 		if (this._getResourceURLTemplateAuthority(this._webExtensionResourceUrlTemplate) !== this._getResourceURLTemplateAuthority(uri)) {
 			return serveError(req, res, 403, 'Request Forbidden');
 		}
 
 		const headers: IHeaders = {};
 		const setRequestHeader = (header: string) => {
+			consoleObservableLogger.debug(`>>> Entering setRequestHeader(header=${header})`);
 			const value = req.headers[header];
 			if (value && (isString(value) || value[0])) {
 				headers[header] = isString(value) ? value : value[0];
 			} else if (header !== header.toLowerCase()) {
 				setRequestHeader(header.toLowerCase());
+				consoleObservableLogger.debug(`<<< Exiting setRequestHeader(header=${header})`);
 			}
 		};
 		setRequestHeader('X-Client-Name');
@@ -231,6 +252,10 @@ export class WebClientServer {
 		const status = context.res.statusCode || 500;
 		if (status !== 200) {
 			let text: string | null = null;
+			const _startApi = Date.now();
+			consoleObservableLogger.info(`_handleWebExtensionResource(req=${req}, res=${res}, resourcePath=${resourcePath}): API call took ${Date.now() - _startApi} ms`);
+			consoleObservableLogger.debug(`_handleWebExtensionResource(req=${req},res=${res},resourcePath=${resourcePath}): context → ${context}`);
+			consoleObservableLogger.debug(`_handleWebExtensionResource(req=${req},res=${res},resourcePath=${resourcePath}): status → ${status}`);
 			try {
 				text = await asTextOrError(context);
 			} catch (error) {/* Ignore */ }
@@ -239,17 +264,20 @@ export class WebClientServer {
 
 		const responseHeaders: Record<string, string | string[]> = Object.create(null);
 		const setResponseHeader = (header: string) => {
+			consoleObservableLogger.debug(`>>> Entering setResponseHeader(header=${header})`);
 			const value = context.res.headers[header];
 			if (value) {
 				responseHeaders[header] = value;
 			} else if (header !== header.toLowerCase()) {
 				setResponseHeader(header.toLowerCase());
+				consoleObservableLogger.debug(`<<< Exiting setResponseHeader(header=${header})`);
 			}
 		};
 		setResponseHeader('Cache-Control');
 		setResponseHeader('Content-Type');
 		res.writeHead(200, responseHeaders);
 		const buffer = await streamToBuffer(context.stream);
+		consoleObservableLogger.debug(`_handleWebExtensionResource(req=${req},res=${res},resourcePath=${resourcePath}): buffer → ${buffer}`);
 		return void res.end(buffer.buffer);
 	}
 
@@ -259,12 +287,17 @@ export class WebClientServer {
 	private async _handleRoot(req: http.IncomingMessage, res: http.ServerResponse, parsedUrl: URL): Promise<void> {
 
 		const getFirstHeader = (headerName: string) => {
+			consoleObservableLogger.debug(`>>> Entering _handleRoot(req=${req},res=${res},parsedUrl=${parsedUrl})`);
 			const val = req.headers[headerName];
+			consoleObservableLogger.debug(`>>> Entering getFirstHeader(headerName=${headerName})`);
+			consoleObservableLogger.debug(`<<< Exiting getFirstHeader(headerName=${headerName})`);
+			consoleObservableLogger.error(`Exception in _handleRoot(req=${req},res=${res},parsedUrl=${parsedUrl}): ${(err as Error).message}`, err);
 			return Array.isArray(val) ? val[0] : val;
 		};
 
 		// Prefix routes with basePath for clients
 		const basePath = getFirstHeader('x-forwarded-prefix') || this._basePath;
+		consoleObservableLogger.debug(`_handleRoot(req=${req},res=${res},parsedUrl=${parsedUrl}): basePath → ${basePath}`);
 
 		const queryConnectionTokens = parsedUrl.searchParams.getAll(connectionTokenQueryName);
 		if (queryConnectionTokens.length === 1) {
@@ -282,8 +315,10 @@ export class WebClientServer {
 			);
 
 			const newQuery = new URLSearchParams(parsedUrl.searchParams);
+			consoleObservableLogger.debug(`_handleRoot(req=${req},res=${res},parsedUrl=${parsedUrl}): newQuery → ${newQuery}`);
 			newQuery.delete(connectionTokenQueryName);
 			const queryString = newQuery.toString();
+			consoleObservableLogger.debug(`_handleRoot(req=${req},res=${res},parsedUrl=${parsedUrl}): queryString → ${queryString}`);
 			const newLocation = queryString ? `${basePath}?${queryString}` : basePath;
 			responseHeaders['Location'] = newLocation;
 
@@ -292,11 +327,14 @@ export class WebClientServer {
 		}
 
 		const replacePort = (host: string, port: string) => {
+			consoleObservableLogger.debug(`>>> Entering replacePort(host=${host},port=${port})`);
 			const index = host?.indexOf(':');
 			if (index !== -1) {
 				host = host?.substring(0, index);
 			}
 			host += `:${port}`;
+			consoleObservableLogger.debug(`replacePort(host=${host},port=${port}): host → ${host}`);
+			consoleObservableLogger.debug(`<<< Exiting replacePort(host=${host},port=${port})`);
 			return host;
 		};
 
@@ -307,14 +345,19 @@ export class WebClientServer {
 				: (getFirstHeader('x-original-host') || getFirstHeader('x-forwarded-host') || req.headers.host)
 		);
 		if (!remoteAuthority) {
+			consoleObservableLogger.debug(`_handleRoot(req=${req},res=${res},parsedUrl=${parsedUrl}): useTestResolver → ${useTestResolver}`);
+			consoleObservableLogger.debug(`_handleRoot(req=${req},res=${res},parsedUrl=${parsedUrl}): remoteAuthority → ${remoteAuthority}`);
 			return serveError(req, res, 400, `Bad request.`);
 		}
 		const forwardedPort = getFirstHeader('x-forwarded-port');
+		consoleObservableLogger.debug(`_handleRoot(req=${req},res=${res},parsedUrl=${parsedUrl}): forwardedPort → ${forwardedPort}`);
 		if (forwardedPort) {
 			remoteAuthority = replacePort(remoteAuthority, forwardedPort);
 		}
 
 		function asJSON(value: unknown): string {
+			consoleObservableLogger.debug(`>>> Entering asJSON(value=${value})`);
+			consoleObservableLogger.debug(`<<< Exiting asJSON(value=${value})`);
 			return JSON.stringify(value).replace(/"/g, '&quot;');
 		}
 
@@ -328,6 +371,7 @@ export class WebClientServer {
 		if (this._logService.getLevel() === LogLevel.Trace) {
 			['x-original-host', 'x-forwarded-host', 'x-forwarded-port', 'host'].forEach(header => {
 				const value = getFirstHeader(header);
+				consoleObservableLogger.debug(`_handleRoot(req=${req},res=${res},parsedUrl=${parsedUrl}): value → ${value}`);
 				if (value) {
 					this._logService.trace(`[WebClientServer] ${header}: ${value}`);
 				}
@@ -336,12 +380,16 @@ export class WebClientServer {
 		}
 
 		const staticRoute = posix.join(basePath, this._productPath, STATIC_PATH);
+		consoleObservableLogger.debug(`_handleRoot(req=${req},res=${res},parsedUrl=${parsedUrl}): staticRoute → ${staticRoute}`);
 		const callbackRoute = posix.join(basePath, this._productPath, CALLBACK_PATH);
+		consoleObservableLogger.debug(`_handleRoot(req=${req},res=${res},parsedUrl=${parsedUrl}): callbackRoute → ${callbackRoute}`);
 		const webExtensionRoute = posix.join(basePath, this._productPath, WEB_EXTENSION_PATH);
+		consoleObservableLogger.debug(`_handleRoot(req=${req},res=${res},parsedUrl=${parsedUrl}): webExtensionRoute → ${webExtensionRoute}`);
 
 		const resolveWorkspaceURI = (defaultLocation?: string) => defaultLocation && URI.file(resolve(defaultLocation)).with({ scheme: Schemas.vscodeRemote, authority: remoteAuthority });
 
 		const filePath = FileAccess.asFileUri(`vs/code/browser/workbench/workbench${this._environmentService.isBuilt ? '' : '-dev'}.html`).fsPath;
+		consoleObservableLogger.debug(`_handleRoot(req=${req},res=${res},parsedUrl=${parsedUrl}): filePath → ${filePath}`);
 		const authSessionInfo = !this._environmentService.isBuilt && this._environmentService.args['github-auth'] ? {
 			id: generateUuid(),
 			providerId: 'github',
@@ -349,6 +397,7 @@ export class WebClientServer {
 			scopes: [['user:email'], ['repo']]
 		} : undefined;
 
+		consoleObservableLogger.debug(`_handleRoot(req=${req},res=${res},parsedUrl=${parsedUrl}): authSessionInfo → ${authSessionInfo}`);
 		const productConfiguration: Partial<Mutable<IProductConfiguration>> = {
 			embedderIdentifier: 'server-distro',
 			voiceWsUrl: this._productService.voiceWsUrl,
@@ -365,6 +414,7 @@ export class WebClientServer {
 		if (!this._environmentService.isBuilt) {
 			try {
 				const productOverrides = JSON.parse((await promises.readFile(join(APP_ROOT, 'product.overrides.json'))).toString());
+				consoleObservableLogger.debug(`_handleRoot(req=${req},res=${res},parsedUrl=${parsedUrl}): productOverrides → ${productOverrides}`);
 				Object.assign(productConfiguration, productOverrides);
 			} catch (err) {/* Ignore Error */ }
 		}
@@ -385,6 +435,7 @@ export class WebClientServer {
 
 		const cookies = cookie.parse(req.headers.cookie || '');
 		const locale = cookies['vscode.nls.locale'] || req.headers['accept-language']?.split(',')[0]?.toLowerCase() || 'en';
+		consoleObservableLogger.debug(`_handleRoot(req=${req},res=${res},parsedUrl=${parsedUrl}): locale → ${locale}`);
 		let WORKBENCH_NLS_BASE_URL: string | undefined;
 		let WORKBENCH_NLS_URL: string;
 		if (!locale.startsWith('en') && this._productService.nlsCoreBaseUrl) {
@@ -409,6 +460,7 @@ export class WebClientServer {
 		// DEV ---------------------------------------------------------------------------------------
 		if (this._cssDevService.isEnabled) {
 			const cssModules = await this._cssDevService.getCssModules();
+			consoleObservableLogger.debug(`_handleRoot(req=${req},res=${res},parsedUrl=${parsedUrl}): cssModules → ${cssModules}`);
 			values['WORKBENCH_DEV_CSS_MODULES'] = JSON.stringify(cssModules);
 		}
 
@@ -416,6 +468,7 @@ export class WebClientServer {
 			const bundledExtensions: { extensionPath: string; packageJSON: IExtensionManifest }[] = [];
 			for (const extensionPath of ['vscode-test-resolver', 'github-authentication']) {
 				const packageJSON = JSON.parse((await promises.readFile(FileAccess.asFileUri(`${builtinExtensionsPath}/${extensionPath}/package.json`).fsPath)).toString());
+				consoleObservableLogger.debug(`_handleRoot(req=${req},res=${res},parsedUrl=${parsedUrl}): packageJSON → ${packageJSON}`);
 				bundledExtensions.push({ extensionPath, packageJSON });
 			}
 			values['WORKBENCH_BUILTIN_EXTENSIONS'] = asJSON(bundledExtensions);
@@ -424,6 +477,7 @@ export class WebClientServer {
 		let data;
 		try {
 			const workbenchTemplate = (await promises.readFile(filePath)).toString();
+			consoleObservableLogger.debug(`_handleRoot(req=${req},res=${res},parsedUrl=${parsedUrl}): workbenchTemplate → ${workbenchTemplate}`);
 			data = workbenchTemplate.replace(/\{\{([^}]+)\}\}/g, (_, key) => values[key] ?? 'undefined');
 		} catch (e) {
 			res.writeHead(404, { 'Content-Type': 'text/plain' });
@@ -472,9 +526,11 @@ export class WebClientServer {
 		// Compute the CSP hashes for line scripts. Uses regex
 		// which means it isn't 100% good.
 		const regex = /<script>([\s\S]+?)<\/script>/img;
+		consoleObservableLogger.debug(`_getScriptCspHashes(content=${content}): regex → ${regex}`);
 		const result: string[] = [];
 		let match: RegExpExecArray | null;
 		while (match = regex.exec(content)) {
+			consoleObservableLogger.debug(`>>> Entering _getScriptCspHashes(content=${content})`);
 			const hasher = crypto.createHash('sha256');
 			// This only works on Windows if we strip `\r` from `\r\n`.
 			const script = match[1].replace(/\r\n/g, '\n');
@@ -482,6 +538,8 @@ export class WebClientServer {
 				.update(Buffer.from(script))
 				.digest().toString('base64');
 
+			consoleObservableLogger.debug(`_getScriptCspHashes(content=${content}): script → ${script}`);
+			consoleObservableLogger.debug(`<<< Exiting _getScriptCspHashes(content=${content})`);
 			result.push(`'sha256-${hash}'`);
 		}
 		return result;
@@ -491,8 +549,11 @@ export class WebClientServer {
 	 * Handle HTTP requests for /callback
 	 */
 	private async _handleCallback(res: http.ServerResponse): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering _handleCallback(res=${res})`);
 		const filePath = FileAccess.asFileUri('vs/code/browser/workbench/callback.html').fsPath;
+		consoleObservableLogger.debug(`_handleCallback(res=${res}): filePath → ${filePath}`);
 		const data = (await promises.readFile(filePath)).toString();
+		consoleObservableLogger.debug(`_handleCallback(res=${res}): data → ${data}`);
 		const cspDirectives = [
 			'default-src \'self\';',
 			'img-src \'self\' https: data: blob:;',
@@ -506,6 +567,7 @@ export class WebClientServer {
 			'Content-Type': 'text/html',
 			'Content-Security-Policy': cspDirectives
 		});
+		consoleObservableLogger.debug(`<<< Exiting _handleCallback(res=${res})`);
 		return void res.end(data);
 	}
 }

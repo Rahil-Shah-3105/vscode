@@ -13,6 +13,7 @@ import { Event } from '../../../../../base/common/event.js';
 import { Disposable, MutableDisposable, combinedDisposable, toDisposable } from '../../../../../base/common/lifecycle.js';
 import { removeAnsiEscapeCodes } from '../../../../../base/common/strings.js';
 import './media/stickyScroll.css';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { localize } from '../../../../../nls.js';
 import { IMenu, IMenuService, MenuId } from '../../../../../platform/actions/common/actions.js';
 import { IConfigurationService } from '../../../../../platform/configuration/common/configuration.js';
@@ -147,14 +148,19 @@ export class TerminalStickyScrollOverlay extends Disposable {
 	}
 
 	lockHide() {
+		consoleObservableLogger.debug('>>> Entering lockHide()');
 		this._element?.classList.add('lock-hide');
+		consoleObservableLogger.debug('<<< Exiting lockHide()');
 	}
 
 	unlockHide() {
+		consoleObservableLogger.debug('>>> Entering unlockHide()');
 		this._element?.classList.remove('lock-hide');
+		consoleObservableLogger.debug('<<< Exiting unlockHide()');
 	}
 
 	private _setState(state: OverlayState) {
+		consoleObservableLogger.debug(`>>> Entering _setState(state=${state})`);
 		if (this._state === state) {
 			return;
 		}
@@ -170,10 +176,13 @@ export class TerminalStickyScrollOverlay extends Disposable {
 				this._installRefreshListeners();
 				break;
 			}
+			consoleObservableLogger.debug(`_setState(state=${state}): this._state → ${this._state}`);
 		}
+		consoleObservableLogger.debug(`<<< Exiting _setState(state=${state})`);
 	}
 
 	private _installRefreshListeners() {
+		consoleObservableLogger.debug('>>> Entering _installRefreshListeners()');
 		if (!this._refreshListeners.value) {
 			this._refreshListeners.value = combinedDisposable(
 				Event.any(
@@ -186,42 +195,54 @@ export class TerminalStickyScrollOverlay extends Disposable {
 				// eslint-disable-next-line no-restricted-syntax
 				addStandardDisposableListener(this._xterm.raw.element!.querySelector('.xterm-viewport')!, 'scroll', () => this._refresh()),
 			);
+			consoleObservableLogger.debug('<<< Exiting _installRefreshListeners()');
 		}
 	}
 
 	private _uninstallRefreshListeners() {
+		consoleObservableLogger.debug('>>> Entering _uninstallRefreshListeners()');
 		this._refreshListeners.clear();
+		consoleObservableLogger.debug('<<< Exiting _uninstallRefreshListeners()');
 	}
 
 	private _setVisible(isVisible: boolean) {
+		consoleObservableLogger.debug(`>>> Entering _setVisible(isVisible=${isVisible})`);
 		if (isVisible) {
 			this._pendingShowOperation = true;
 			this._show();
 		} else {
 			this._hide();
+			consoleObservableLogger.debug(`<<< Exiting _setVisible(isVisible=${isVisible})`);
 		}
 	}
 
 	@debounce(100)
 	private _show(): void {
 		if (this._pendingShowOperation) {
+			consoleObservableLogger.debug('>>> Entering _show()');
 			this._ensureElement();
 			this._element?.classList.toggle(CssClasses.Visible, true);
 		}
 		this._pendingShowOperation = false;
+		consoleObservableLogger.debug(`_show(): this._pendingShowOperation → ${this._pendingShowOperation}`);
 	}
 
 	private _hide(): void {
+		consoleObservableLogger.debug('>>> Entering _hide()');
 		this._pendingShowOperation = false;
 		this._element?.classList.toggle(CssClasses.Visible, false);
+		consoleObservableLogger.debug(`_hide(): this._pendingShowOperation → ${this._pendingShowOperation}`);
 	}
 
 	private _refresh(): void {
 		if (this._isRefreshQueued) {
+			consoleObservableLogger.debug('>>> Entering _refresh()');
+			consoleObservableLogger.debug('<<< Exiting _refresh()');
 			return;
 		}
 		this._isRefreshQueued = true;
 		queueMicrotask(() => {
+			consoleObservableLogger.debug(`_refresh(): this._isRefreshQueued → ${this._isRefreshQueued}`);
 			this._refreshNow();
 			this._isRefreshQueued = false;
 		});
@@ -229,14 +250,18 @@ export class TerminalStickyScrollOverlay extends Disposable {
 
 	private _refreshNow(): void {
 		const command = this._commandDetection.getCommandForLine(this._xterm.raw.buffer.active.viewportY);
+		consoleObservableLogger.debug(`_refreshNow(): command → ${command}`);
 
 		// The command from viewportY + 1 is used because this one will not be obscured by sticky
 		// scroll.
 		this._currentStickyCommand = undefined;
 
+		consoleObservableLogger.debug(`_refreshNow(): this._currentStickyCommand → ${this._currentStickyCommand}`);
 		// No command or ignored command
 		if (!command || this._isIgnoredCommand(command)) {
+			consoleObservableLogger.debug('>>> Entering _refreshNow()');
 			this._setVisible(false);
+			consoleObservableLogger.debug('<<< Exiting _refreshNow()');
 			return;
 		}
 
@@ -264,6 +289,7 @@ export class TerminalStickyScrollOverlay extends Disposable {
 	}
 
 	private _updateContent(command: ITerminalCommand | ICurrentPartialCommand, startMarker: IMarker) {
+		consoleObservableLogger.debug(`>>> Entering _updateContent(command=${command},startMarker=${startMarker})`);
 		const xterm = this._xterm.raw;
 		if (!xterm.element?.parentElement || !this._stickyScrollOverlay || !this._serializeAddon) {
 			return;
@@ -278,17 +304,24 @@ export class TerminalStickyScrollOverlay extends Disposable {
 		// Determine sticky scroll line count
 		const buffer = xterm.buffer.active;
 		const promptRowCount = command.getPromptRowCount();
+		consoleObservableLogger.debug(`_updateContent(command=${command},startMarker=${startMarker}): promptRowCount → ${promptRowCount}`);
 		const commandRowCount = command.getCommandRowCount();
+		consoleObservableLogger.debug(`_updateContent(command=${command},startMarker=${startMarker}): commandRowCount → ${commandRowCount}`);
 		const stickyScrollLineStart = startMarker.line - (promptRowCount - 1);
+		consoleObservableLogger.debug(`_updateContent(command=${command},startMarker=${startMarker}): stickyScrollLineStart → ${stickyScrollLineStart}`);
 
 		// Calculate the row offset, this is the number of rows that will be clipped from the top
 		// of the sticky overlay because we do not want to show any content above the bounds of the
 		// original terminal. This is done because it seems like scrolling flickers more when a
 		// partial line can be drawn on the top.
 		const isPartialCommand = !isFullTerminalCommand(command);
+		consoleObservableLogger.debug(`_updateContent(command=${command},startMarker=${startMarker}): isPartialCommand → ${isPartialCommand}`);
 		const rowOffset = !isPartialCommand && command.endMarker ? Math.max(buffer.viewportY - command.endMarker.line + 1, 0) : 0;
+		consoleObservableLogger.debug(`_updateContent(command=${command},startMarker=${startMarker}): rowOffset → ${rowOffset}`);
 		const maxLineCount = Math.min(this._rawMaxLineCount, Math.floor(xterm.rows * Constants.StickyScrollPercentageCap));
+		consoleObservableLogger.debug(`_updateContent(command=${command},startMarker=${startMarker}): maxLineCount → ${maxLineCount}`);
 		const stickyScrollLineCount = Math.min(promptRowCount + commandRowCount - 1, maxLineCount) - rowOffset;
+		consoleObservableLogger.debug(`_updateContent(command=${command},startMarker=${startMarker}): stickyScrollLineCount → ${stickyScrollLineCount}`);
 		const isTruncated = stickyScrollLineCount < promptRowCount + commandRowCount - 1;
 
 		// Hide sticky scroll if it's currently on a line that contains it
@@ -307,7 +340,9 @@ export class TerminalStickyScrollOverlay extends Disposable {
 				(buffer.cursorX === 1 && lineStartsWith(line, ':')) ||
 				(buffer.cursorX === 5 && lineStartsWith(line, '(END)'))
 			) {
+				consoleObservableLogger.debug(`_updateContent(command=${command},startMarker=${startMarker}): line → ${line}`);
 				this._setVisible(false);
+				consoleObservableLogger.debug(`<<< Exiting lineStartsWith(line=${line},text=${text})`);
 				return;
 			}
 		}
@@ -342,15 +377,18 @@ export class TerminalStickyScrollOverlay extends Disposable {
 			// this._stickyScrollOverlay.write(` [${command?.command}]`);
 		}
 
+		consoleObservableLogger.debug(`_updateContent(command=${command},startMarker=${startMarker}): this._currentContent → ${this._currentContent}`);
 		if (content) {
 			this._currentStickyCommand = command;
 			this._setVisible(true);
+			consoleObservableLogger.debug(`_updateContent(command=${command},startMarker=${startMarker}): this._currentStickyCommand → ${this._currentStickyCommand}`);
 
 			// Position the sticky scroll such that it never overlaps the prompt/output of the
 			// following command. This must happen after setVisible to ensure the element is
 			// initialized.
 			if (this._element) {
 				const termBox = xterm.element.getBoundingClientRect();
+				consoleObservableLogger.debug(`_updateContent(command=${command},startMarker=${startMarker}): termBox → ${termBox}`);
 				// Only try reposition if the element is visible, if not a refresh will occur when
 				// it becomes visible
 				if (termBox.height > 0) {
@@ -360,8 +398,10 @@ export class TerminalStickyScrollOverlay extends Disposable {
 					// Adjust sticky scroll content if it would below the end of the command, obscuring the
 					// following command.
 					let endMarkerOffset = 0;
+					consoleObservableLogger.debug(`_updateContent(command=${command},startMarker=${startMarker}): endMarkerOffset → ${endMarkerOffset}`);
 					if (!isPartialCommand && command.endMarker && command.endMarker.line !== -1) {
 						const lastLine = Math.min(command.endMarker.line, buffer.baseY + buffer.cursorY);
+						consoleObservableLogger.debug(`_updateContent(command=${command},startMarker=${startMarker}): lastLine → ${lastLine}`);
 						if (buffer.viewportY + stickyScrollLineCount > lastLine) {
 							const diff = buffer.viewportY + stickyScrollLineCount - lastLine;
 							endMarkerOffset = diff * rowHeight;
@@ -374,9 +414,11 @@ export class TerminalStickyScrollOverlay extends Disposable {
 		} else {
 			this._setVisible(false);
 		}
+		consoleObservableLogger.debug(`<<< Exiting _updateContent(command=${command},startMarker=${startMarker})`);
 	}
 
 	private _ensureElement() {
+		consoleObservableLogger.debug('>>> Entering _ensureElement()');
 		if (
 			// The element is already created
 			this._element ||
@@ -391,13 +433,16 @@ export class TerminalStickyScrollOverlay extends Disposable {
 		const overlay = this._stickyScrollOverlay;
 
 		const hoverOverlay = $('.hover-overlay');
+		consoleObservableLogger.debug(`_ensureElement(): hoverOverlay → ${hoverOverlay}`);
 		this._element = $('.terminal-sticky-scroll', undefined, hoverOverlay);
 		this._xterm.raw.element.parentElement.append(this._element);
 		this._register(toDisposable(() => this._element?.remove()));
 
 		// Fill tooltip
 		let hoverTitle = localize('stickyScrollHoverTitle', 'Navigate to Command');
+		consoleObservableLogger.debug(`_ensureElement(): hoverTitle → ${hoverTitle}`);
 		const scrollToPreviousCommandKeybinding = this._keybindingService.lookupKeybinding(TerminalCommandId.ScrollToPreviousCommand);
+		consoleObservableLogger.debug(`_ensureElement(): scrollToPreviousCommandKeybinding → ${scrollToPreviousCommandKeybinding}`);
 		if (scrollToPreviousCommandKeybinding) {
 			const label = scrollToPreviousCommandKeybinding.getLabel();
 			if (label) {
@@ -405,18 +450,22 @@ export class TerminalStickyScrollOverlay extends Disposable {
 			}
 		}
 		const scrollToNextCommandKeybinding = this._keybindingService.lookupKeybinding(TerminalCommandId.ScrollToNextCommand);
+		consoleObservableLogger.debug(`_ensureElement(): scrollToNextCommandKeybinding → ${scrollToNextCommandKeybinding}`);
 		if (scrollToNextCommandKeybinding) {
 			const label = scrollToNextCommandKeybinding.getLabel();
+			consoleObservableLogger.debug(`_ensureElement(): label → ${label}`);
 			if (label) {
 				hoverTitle += '\n' + localize('labelWithKeybinding', "{0} ({1})", terminalStrings.scrollToNextCommand.value, label);
 			}
 		}
 		hoverOverlay.title = hoverTitle;
+		consoleObservableLogger.debug(`_ensureElement(): hoverOverlay.title → ${hoverOverlay.title}`);
 
 		interface XtermWithCore extends XTermTerminal {
 			_core: IXtermCore;
 		}
 		const scrollBarWidth = (this._xterm.raw as XtermWithCore)._core.viewport?.scrollBarWidth;
+		consoleObservableLogger.debug(`_ensureElement(): scrollBarWidth → ${scrollBarWidth}`);
 		if (scrollBarWidth !== undefined) {
 			this._element.style.right = `${scrollBarWidth}px`;
 		}
@@ -467,20 +516,25 @@ export class TerminalStickyScrollOverlay extends Disposable {
 		// decorative characters like powerline symbols.
 		this._register(addStandardDisposableListener(hoverOverlay, 'mouseover', () => overlay.options.theme = this._getTheme(true)));
 		this._register(addStandardDisposableListener(hoverOverlay, 'mouseleave', () => overlay.options.theme = this._getTheme(false)));
+		consoleObservableLogger.debug('<<< Exiting _ensureElement()');
 	}
 
 	@throttle(0)
 	private _syncOptions() {
+		consoleObservableLogger.debug('>>> Entering _syncOptions()');
 		if (!this._stickyScrollOverlay) {
 			return;
 		}
 		this._stickyScrollOverlay.resize(this._xterm.raw.cols, this._stickyScrollOverlay.rows);
 		this._stickyScrollOverlay.options = this._getOptions();
 		this._refreshGpuAcceleration();
+		consoleObservableLogger.debug('<<< Exiting _syncOptions()');
 	}
 
 	private _getOptions(): ITerminalOptions {
+		consoleObservableLogger.debug('>>> Entering _getOptions()');
 		const o = this._xterm.raw.options;
+		consoleObservableLogger.debug('<<< Exiting _getOptions()');
 		return {
 			cursorInactiveStyle: 'none',
 			scrollback: 0,
@@ -502,8 +556,10 @@ export class TerminalStickyScrollOverlay extends Disposable {
 
 	@throttle(0)
 	private async _refreshGpuAcceleration() {
+		consoleObservableLogger.debug('>>> Entering _refreshGpuAcceleration()');
 		if (this._shouldLoadWebgl() && (!this._webglAddon.value || this._webglAddonCustomGlyphs !== this._terminalConfigurationService.config.customGlyphs)) {
 			const WebglAddon = await this._xtermAddonLoader.importAddon('webgl');
+			consoleObservableLogger.debug(`_refreshGpuAcceleration(): WebglAddon → ${WebglAddon}`);
 			if (this._store.isDisposed) {
 				return;
 			}
@@ -514,16 +570,22 @@ export class TerminalStickyScrollOverlay extends Disposable {
 			this._webglAddonCustomGlyphs = this._terminalConfigurationService.config.customGlyphs;
 			this._stickyScrollOverlay?.loadAddon(this._webglAddon.value);
 		} else if (!this._shouldLoadWebgl() && this._webglAddon.value) {
+			consoleObservableLogger.debug(`_refreshGpuAcceleration(): this._webglAddonCustomGlyphs → ${this._webglAddonCustomGlyphs}`);
 			this._webglAddon.clear();
 		}
+		consoleObservableLogger.debug('<<< Exiting _refreshGpuAcceleration()');
 	}
 
 	private _shouldLoadWebgl(): boolean {
+		consoleObservableLogger.debug('>>> Entering _shouldLoadWebgl()');
+		consoleObservableLogger.debug('<<< Exiting _shouldLoadWebgl()');
 		return this._terminalConfigurationService.config.gpuAcceleration === 'auto' || this._terminalConfigurationService.config.gpuAcceleration === 'on';
 	}
 
 	private _getTheme(isHovering: boolean): ITheme {
+		consoleObservableLogger.debug(`>>> Entering _getTheme(isHovering=${isHovering})`);
 		const theme = this._themeService.getColorTheme();
+		consoleObservableLogger.debug(`<<< Exiting _getTheme(isHovering=${isHovering})`);
 		return {
 			...this._xterm.getXtermTheme(),
 			background: isHovering
@@ -536,9 +598,12 @@ export class TerminalStickyScrollOverlay extends Disposable {
 
 	private _isIgnoredCommand(command: ITerminalCommand | ICurrentPartialCommand): boolean {
 		if (!command.command) {
+			consoleObservableLogger.debug(`>>> Entering _isIgnoredCommand(command=${command})`);
+			consoleObservableLogger.debug(`<<< Exiting _isIgnoredCommand(command=${command})`);
 			return false;
 		}
 		const trimmedCommand = command.command.trim().toLowerCase();
+		consoleObservableLogger.debug(`_isIgnoredCommand(command=${command}): trimmedCommand → ${trimmedCommand}`);
 		return this._ignoredCommands.some(cmd => cmd.toLowerCase() === trimmedCommand);
 	}
 }

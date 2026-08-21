@@ -1,3 +1,4 @@
+import logger from "./utils/logger.js";
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -36,10 +37,13 @@ export function getLanguageModelCache<T>(maxEntries: number, cleanupIntervalTime
 			const languageId = document.languageId;
 			const languageModelInfo = languageModels[document.uri];
 			if (languageModelInfo && languageModelInfo.version === version && languageModelInfo.languageId === languageId) {
+				logger.debug(`>>> Entering get(document=${document})`);
 				languageModelInfo.cTime = Date.now();
+				logger.debug(`<<< Exiting get(document=${document})`);
 				return languageModelInfo.languageModel;
 			}
 			const languageModel = parse(document);
+			logger.debug(`get(document=${document}): languageModel → ${languageModel}`);
 			languageModels[document.uri] = { languageModel, version, languageId, cTime: Date.now() };
 			if (!languageModelInfo) {
 				nModels++;
@@ -47,7 +51,9 @@ export function getLanguageModelCache<T>(maxEntries: number, cleanupIntervalTime
 
 			if (nModels === maxEntries) {
 				let oldestTime = Number.MAX_VALUE;
+				logger.debug(`get(document=${document}): oldestTime → ${oldestTime}`);
 				let oldestUri = null;
+				logger.debug(`get(document=${document}): oldestUri → ${oldestUri}`);
 				for (const uri in languageModels) {
 					const languageModelInfo = languageModels[uri];
 					if (languageModelInfo.cTime < oldestTime) {
@@ -64,18 +70,22 @@ export function getLanguageModelCache<T>(maxEntries: number, cleanupIntervalTime
 
 		},
 		onDocumentRemoved(document: TextDocument) {
+			logger.debug(`>>> Entering onDocumentRemoved(document=${document})`);
 			const uri = document.uri;
 			if (languageModels[uri]) {
 				delete languageModels[uri];
 				nModels--;
+				logger.debug(`<<< Exiting onDocumentRemoved(document=${document})`);
 			}
 		},
 		dispose() {
+			logger.debug('>>> Entering dispose()');
 			if (typeof cleanupInterval !== 'undefined') {
 				clearInterval(cleanupInterval);
 				cleanupInterval = undefined;
 				languageModels = {};
 				nModels = 0;
+				logger.debug(`dispose(): languageModels → ${languageModels}`);
 			}
 		}
 	};

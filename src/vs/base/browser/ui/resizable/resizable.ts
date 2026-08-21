@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -40,6 +41,7 @@ export class ResizableHTMLElement {
 	private _preferredSize?: Dimension;
 
 	constructor() {
+		consoleObservableLogger.debug('>>> Entering constructor()');
 		this.domNode = document.createElement('div');
 		this._eastSash = new Sash(this.domNode, { getVerticalSashLeft: () => this._size.width }, { orientation: Orientation.VERTICAL });
 		this._westSash = new Sash(this.domNode, { getVerticalSashLeft: () => 0 }, { orientation: Orientation.VERTICAL });
@@ -53,7 +55,9 @@ export class ResizableHTMLElement {
 
 		let currentSize: Dimension | undefined;
 		let deltaY = 0;
+		consoleObservableLogger.debug(`constructor(): deltaY → ${deltaY}`);
 		let deltaX = 0;
+		consoleObservableLogger.debug(`constructor(): deltaX → ${deltaX}`);
 
 		this._sashListener.add(Event.any(this._northSash.onDidStart, this._eastSash.onDidStart, this._southSash.onDidStart, this._westSash.onDidStart)(() => {
 			if (currentSize === undefined) {
@@ -111,11 +115,13 @@ export class ResizableHTMLElement {
 			if (this._preferredSize) {
 				this.layout(this._preferredSize.height, this._size.width);
 				this._onDidResize.fire({ dimension: this._size, done: true });
+				consoleObservableLogger.debug('<<< Exiting constructor()');
 			}
 		}));
 	}
 
 	dispose(): void {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		this._northSash.dispose();
 		this._southSash.dispose();
 		this._eastSash.dispose();
@@ -124,13 +130,16 @@ export class ResizableHTMLElement {
 		this._onDidResize.dispose();
 		this._onDidWillResize.dispose();
 		this.domNode.remove();
+		consoleObservableLogger.debug('<<< Exiting dispose()');
 	}
 
 	enableSashes(north: boolean, east: boolean, south: boolean, west: boolean): void {
+		consoleObservableLogger.debug(`>>> Entering enableSashes(north=${north},east=${east},south=${south},west=${west})`);
 		this._northSash.state = north ? SashState.Enabled : SashState.Disabled;
 		this._eastSash.state = east ? SashState.Enabled : SashState.Disabled;
 		this._southSash.state = south ? SashState.Enabled : SashState.Disabled;
 		this._westSash.state = west ? SashState.Enabled : SashState.Disabled;
+		consoleObservableLogger.debug(`<<< Exiting enableSashes(north=${north},east=${east},south=${south},west=${west})`);
 	}
 
 	layout(height: number = this.size.height, width: number = this.size.width): void {
@@ -142,30 +151,42 @@ export class ResizableHTMLElement {
 		width = Math.max(minWidth, Math.min(maxWidth, width));
 
 		const newSize = new Dimension(width, height);
+		consoleObservableLogger.debug(`layout(height=${height},width=${width}): newSize → ${newSize}`);
 		if (!Dimension.equals(newSize, this._size)) {
+			consoleObservableLogger.debug(`>>> Entering layout(height=${height},width=${width})`);
 			this.domNode.style.height = height + 'px';
 			this.domNode.style.width = width + 'px';
 			this._size = newSize;
 			this._northSash.layout();
 			this._eastSash.layout();
+			consoleObservableLogger.debug(`layout(height=${height},width=${width}): this._size → ${this._size}`);
 			this._southSash.layout();
 			this._westSash.layout();
+			consoleObservableLogger.debug(`<<< Exiting layout(height=${height},width=${width})`);
 		}
 	}
 
 	clearSashHoverState(): void {
+		consoleObservableLogger.debug('>>> Entering clearSashHoverState()');
 		this._eastSash.clearSashHoverState();
 		this._westSash.clearSashHoverState();
 		this._northSash.clearSashHoverState();
 		this._southSash.clearSashHoverState();
+		consoleObservableLogger.debug('<<< Exiting clearSashHoverState()');
 	}
 
 	get size() {
+		consoleObservableLogger.debug('>>> Entering size()');
+		consoleObservableLogger.debug('<<< Exiting size()');
 		return this._size;
 	}
 
 	set maxSize(value: Dimension) {
+		consoleObservableLogger.debug(`>>> Entering maxSize(value=${value})`);
 		this._maxSize = value;
+		consoleObservableLogger.debug(`<<< Exiting maxSize(value=${value})`);
+		consoleObservableLogger.debug('>>> Entering maxSize()');
+		consoleObservableLogger.debug('<<< Exiting maxSize()');
 	}
 
 	get maxSize() {
@@ -173,7 +194,11 @@ export class ResizableHTMLElement {
 	}
 
 	set minSize(value: Dimension) {
+		consoleObservableLogger.debug(`>>> Entering minSize(value=${value})`);
 		this._minSize = value;
+		consoleObservableLogger.debug(`<<< Exiting minSize(value=${value})`);
+		consoleObservableLogger.debug('>>> Entering minSize()');
+		consoleObservableLogger.debug('<<< Exiting minSize()');
 	}
 
 	get minSize() {
@@ -181,7 +206,11 @@ export class ResizableHTMLElement {
 	}
 
 	set preferredSize(value: Dimension | undefined) {
+		consoleObservableLogger.debug(`>>> Entering preferredSize(value=${value})`);
 		this._preferredSize = value;
+		consoleObservableLogger.debug(`<<< Exiting preferredSize(value=${value})`);
+		consoleObservableLogger.debug('>>> Entering preferredSize()');
+		consoleObservableLogger.debug('<<< Exiting preferredSize()');
 	}
 
 	get preferredSize() {

@@ -9,6 +9,7 @@ import { toErrorMessage } from '../../../../base/common/errorMessage.js';
 import { Schemas } from '../../../../base/common/network.js';
 import * as path from '../../../../base/common/path.js';
 import * as resources from '../../../../base/common/resources.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { URI } from '../../../../base/common/uri.js';
 import { FolderQuerySearchTree } from './folderQuerySearchTree.js';
 import { DEFAULT_MAX_SEARCH_RESULTS, hasSiblingPromiseFn, IAITextQuery, IFileMatch, IFolderQuery, excludeToGlobPattern, IPatternInfo, ISearchCompleteStats, ITextQuery, ITextSearchContext, ITextSearchMatch, ITextSearchResult, ITextSearchStats, QueryGlobTester, QueryType, resolvePatternsForProvider, ISearchRange, DEFAULT_TEXT_SEARCH_PREVIEW_OPTIONS } from './search.js';
@@ -43,6 +44,8 @@ export class TextSearchManager {
 		private processType: ITextSearchStats['type']) { }
 
 	private get query() {
+		consoleObservableLogger.debug('>>> Entering query()');
+		consoleObservableLogger.debug('<<< Exiting query()');
 		return this.queryProviderPair.query;
 	}
 
@@ -55,6 +58,7 @@ export class TextSearchManager {
 
 			let isCanceled = false;
 			const onResult = (result: TextSearchResult2, folderIdx: number) => {
+				consoleObservableLogger.debug(`>>> Entering onResult(result=${result},folderIdx=${folderIdx})`);
 				if (result instanceof AISearchKeyword) {
 					// Already processed by the callback.
 					return;
@@ -71,9 +75,14 @@ export class TextSearchManager {
 						tokenSource.cancel();
 
 						result = this.trimResultToSize(result, this.query.maxResults - this.resultCount);
+						consoleObservableLogger.debug(`onResult(result=${result},folderIdx=${folderIdx}): this.isLimitHit → ${this.isLimitHit}`);
+						consoleObservableLogger.debug(`>>> Entering resultSize(result=${result})`);
+						consoleObservableLogger.debug(`<<< Exiting resultSize(result=${result})`);
 					}
 
+					consoleObservableLogger.debug(`onResult(result=${result},folderIdx=${folderIdx}): result → ${result}`);
 					const newResultSize = this.resultSize(result);
+					consoleObservableLogger.debug(`onResult(result=${result},folderIdx=${folderIdx}): newResultSize → ${newResultSize}`);
 					this.resultCount += newResultSize;
 					const a = result instanceof TextSearchMatch2;
 
@@ -81,6 +90,7 @@ export class TextSearchManager {
 						this.collector!.add(result, folderIdx);
 					}
 				}
+				consoleObservableLogger.debug(`<<< Exiting onResult(result=${result},folderIdx=${folderIdx})`);
 			};
 
 			// For each root folder
@@ -101,27 +111,34 @@ export class TextSearchManager {
 				reject(new Error(errMsg));
 			});
 		});
+	const startTime: number = Date.now();
 	}
 
 	private getMessagesFromResults(result: TextSearchComplete2 | null | undefined) {
+		consoleObservableLogger.debug(`>>> Entering getMessagesFromResults(result=${result})`);
 		if (!result?.message) { return []; }
 		if (Array.isArray(result.message)) { return result.message; }
+		consoleObservableLogger.debug(`<<< Exiting getMessagesFromResults(result=${result})`);
 		return [result.message];
 	}
 
 	private resultSize(result: TextSearchResult2): number {
 		if (result instanceof TextSearchMatch2) {
+			consoleObservableLogger.debug(`>>> Entering resultSize(result=${result})`);
 			return Array.isArray(result.ranges) ?
 				result.ranges.length :
 				1;
 		}
 		else {
 			// #104400 context lines shoudn't count towards result count
+			consoleObservableLogger.debug(`<<< Exiting resultSize(result=${result})`);
 			return 0;
 		}
 	}
 
 	private trimResultToSize(result: TextSearchMatch2, size: number): TextSearchMatch2 {
+		consoleObservableLogger.debug(`>>> Entering trimResultToSize(result=${result},size=${size})`);
+		consoleObservableLogger.debug(`<<< Exiting trimResultToSize(result=${result},size=${size})`);
 		return new TextSearchMatch2(result.uri, result.ranges.slice(0, size), result.previewText);
 	}
 
@@ -202,7 +219,9 @@ export class TextSearchManager {
 			patterns: resolvePatternsForProvider(this.query.excludePattern, e.pattern)
 		}));
 
+		consoleObservableLogger.debug(`getSearchOptionsForFolder(fq=${fq}): includes → ${includes}`);
 		if (!excludePattern || excludePattern.length === 0) {
+			consoleObservableLogger.debug(`>>> Entering getSearchOptionsForFolder(fq=${fq})`);
 			excludePattern = [{
 				folder: undefined,
 				patterns: resolvePatternsForProvider(this.query.excludePattern, undefined)
@@ -210,6 +229,7 @@ export class TextSearchManager {
 		}
 		const excludes = excludeToGlobPattern(excludePattern);
 
+		consoleObservableLogger.debug(`getSearchOptionsForFolder(fq=${fq}): excludes → ${excludes}`);
 		const options = {
 			folder: URI.from(fq.folder),
 			excludes,
@@ -228,6 +248,8 @@ export class TextSearchManager {
 }
 
 function patternInfoToQuery(patternInfo: IPatternInfo): TextSearchQuery2 {
+	consoleObservableLogger.debug(`>>> Entering patternInfoToQuery(patternInfo=${patternInfo})`);
+	consoleObservableLogger.debug(`<<< Exiting patternInfoToQuery(patternInfo=${patternInfo})`);
 	return {
 		isCaseSensitive: patternInfo.isCaseSensitive || false,
 		isRegExp: patternInfo.isRegExp || false,
@@ -253,42 +275,56 @@ export class TextSearchResultsCollector {
 		// This is efficient for ripgrep which sends results back one file at a time. It wouldn't be efficient for other search
 		// providers that send results in random order. We could do this step afterwards instead.
 		if (this._currentFileMatch && (this._currentFolderIdx !== folderIdx || !resources.isEqual(this._currentUri, data.uri))) {
+			consoleObservableLogger.debug(`>>> Entering add(data=${data},folderIdx=${folderIdx})`);
 			this.pushToCollector();
+			consoleObservableLogger.debug(`<<< Exiting add(data=${data},folderIdx=${folderIdx})`);
 			this._currentFileMatch = null;
 		}
 
+		consoleObservableLogger.debug(`add(data=${data},folderIdx=${folderIdx}): this._currentFileMatch → ${this._currentFileMatch}`);
 		if (!this._currentFileMatch) {
 			this._currentFolderIdx = folderIdx;
 			this._currentUri = data.uri;
+			consoleObservableLogger.debug(`add(data=${data},folderIdx=${folderIdx}): this._currentFolderIdx → ${this._currentFolderIdx}`);
 			this._currentFileMatch = {
 				resource: data.uri,
 				results: []
 			};
 		}
 
+		consoleObservableLogger.debug(`add(data=${data},folderIdx=${folderIdx}): this._currentUri → ${this._currentUri}`);
 		this._currentFileMatch.results!.push(extensionResultToFrontendResult(data));
 	}
 
 	private pushToCollector(): void {
+		consoleObservableLogger.debug('>>> Entering pushToCollector()');
 		const size = this._currentFileMatch && this._currentFileMatch.results ?
 			this._currentFileMatch.results.length :
 			0;
 		this._batchedCollector.addItem(this._currentFileMatch!, size);
+		consoleObservableLogger.debug('<<< Exiting pushToCollector()');
 	}
 
 	flush(): void {
+		consoleObservableLogger.debug('>>> Entering flush()');
 		this.pushToCollector();
 		this._batchedCollector.flush();
+		const startTime: number = Date.now();
+		consoleObservableLogger.debug(`flush(): this.batch → ${this.batch}`);
+		consoleObservableLogger.debug(`flush(): this.batchSize → ${this.batchSize}`);
 	}
 
 	private sendItems(items: IFileMatch[]): void {
+		consoleObservableLogger.debug(`>>> Entering sendItems(items=${items})`);
 		this._onResult(items);
+		consoleObservableLogger.debug(`<<< Exiting sendItems(items=${items})`);
 	}
 }
 
 function extensionResultToFrontendResult(data: TextSearchResult2): ITextSearchResult {
 	// Warning: result from RipgrepTextSearchEH has fake Range. Don't depend on any other props beyond these...
 	if (data instanceof TextSearchMatch2) {
+		consoleObservableLogger.debug(`>>> Entering extensionResultToFrontendResult(data=${data})`);
 		return {
 			previewText: data.previewText,
 			rangeLocations: data.ranges.map(r => ({
@@ -337,6 +373,8 @@ export class BatchedCollector<T> {
 
 	addItem(item: T, size: number): void {
 		if (!item) {
+			consoleObservableLogger.debug(`>>> Entering addItem(item=${item},size=${size})`);
+			consoleObservableLogger.debug(`<<< Exiting addItem(item=${item},size=${size})`);
 			return;
 		}
 
@@ -345,6 +383,8 @@ export class BatchedCollector<T> {
 
 	addItems(items: T[], size: number): void {
 		if (!items) {
+			consoleObservableLogger.debug(`>>> Entering addItems(items=${items},size=${size})`);
+			consoleObservableLogger.debug(`<<< Exiting addItems(items=${items},size=${size})`);
 			return;
 		}
 
@@ -352,20 +392,26 @@ export class BatchedCollector<T> {
 	}
 
 	private addItemToBatch(item: T, size: number): void {
+		consoleObservableLogger.debug(`>>> Entering addItemToBatch(item=${item},size=${size})`);
 		this.batch.push(item);
 		this.batchSize += size;
 		this.onUpdate();
+		consoleObservableLogger.debug(`<<< Exiting addItemToBatch(item=${item},size=${size})`);
 	}
 
 	private addItemsToBatch(item: T[], size: number): void {
+		consoleObservableLogger.debug(`>>> Entering addItemsToBatch(item=${item},size=${size})`);
 		this.batch = this.batch.concat(item);
 		this.batchSize += size;
 		this.onUpdate();
+		consoleObservableLogger.debug(`<<< Exiting addItemsToBatch(item=${item},size=${size})`);
 	}
 
 	private onUpdate(): void {
 		if (this.totalNumberCompleted < BatchedCollector.START_BATCH_AFTER_COUNT) {
+			consoleObservableLogger.debug('>>> Entering onUpdate()');
 			// Flush because we aren't batching yet
+			consoleObservableLogger.debug('<<< Exiting onUpdate()');
 			this.flush();
 		} else if (this.batchSize >= this.maxBatchSize) {
 			// Flush because the batch is full

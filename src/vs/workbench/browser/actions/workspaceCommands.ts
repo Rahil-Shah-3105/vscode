@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -66,6 +67,7 @@ CommandsRegistry.registerCommand({
 
 		const folders = await selectWorkspaceFolders(accessor);
 		if (!folders?.length) {
+			consoleObservableLogger.debug(`<<< Exiting selectWorkspaceFolders(accessor=${accessor})`);
 			return;
 		}
 
@@ -81,6 +83,7 @@ CommandsRegistry.registerCommand({
 
 		const folders = await selectWorkspaceFolders(accessor);
 		if (!folders?.length) {
+			consoleObservableLogger.debug(`>>> Entering selectWorkspaceFolders(accessor=${accessor})`);
 			return;
 		}
 
@@ -89,7 +92,9 @@ CommandsRegistry.registerCommand({
 });
 
 async function selectWorkspaceFolders(accessor: ServicesAccessor): Promise<URI[] | undefined> {
+	consoleObservableLogger.debug(`>>> Entering selectWorkspaceFolders(accessor=${accessor})`);
 	const dialogsService = accessor.get(IFileDialogService);
+	consoleObservableLogger.debug(`selectWorkspaceFolders(accessor=${accessor}): dialogsService → ${dialogsService}`);
 	const pathService = accessor.get(IPathService);
 
 	const folders = await dialogsService.showOpenDialog({
@@ -101,17 +106,26 @@ async function selectWorkspaceFolders(accessor: ServicesAccessor): Promise<URI[]
 		availableFileSystems: [pathService.defaultUriScheme]
 	});
 
+	consoleObservableLogger.debug(`selectWorkspaceFolders(accessor=${accessor}): pathService → ${pathService}`);
+	consoleObservableLogger.debug(`<<< Exiting selectWorkspaceFolders(accessor=${accessor})`);
 	return folders;
 }
 
 CommandsRegistry.registerCommand(PICK_WORKSPACE_FOLDER_COMMAND_ID, async function (accessor, args?: [IPickOptions<IQuickPickItem>, CancellationToken]) {
+	consoleObservableLogger.debug('>>> Entering registerCommand()');
 	const quickInputService = accessor.get(IQuickInputService);
 	const labelService = accessor.get(ILabelService);
+	consoleObservableLogger.debug(`registerCommand(): quickInputService → ${quickInputService}`);
+	consoleObservableLogger.debug(`registerCommand(): labelService → ${labelService}`);
 	const contextService = accessor.get(IWorkspaceContextService);
 	const modelService = accessor.get(IModelService);
+	consoleObservableLogger.debug(`registerCommand(): contextService → ${contextService}`);
+	consoleObservableLogger.debug(`registerCommand(): modelService → ${modelService}`);
 	const languageService = accessor.get(ILanguageService);
 
+	consoleObservableLogger.debug(`registerCommand(): languageService → ${languageService}`);
 	const folders = contextService.getWorkspace().folders;
+	consoleObservableLogger.debug(`registerCommand(): folders → ${folders}`);
 	if (!folders.length) {
 		return;
 	}
@@ -132,6 +146,7 @@ CommandsRegistry.registerCommand(PICK_WORKSPACE_FOLDER_COMMAND_ID, async functio
 
 	if (!options.activeItem) {
 		options.activeItem = folderPicks[0];
+		consoleObservableLogger.debug(`registerCommand(): options.activeItem → ${options.activeItem}`);
 	}
 
 	if (!options.placeHolder) {
@@ -140,11 +155,14 @@ CommandsRegistry.registerCommand(PICK_WORKSPACE_FOLDER_COMMAND_ID, async functio
 
 	if (typeof options.matchOnDescription !== 'boolean') {
 		options.matchOnDescription = true;
+		consoleObservableLogger.debug(`registerCommand(): options.matchOnDescription → ${options.matchOnDescription}`);
 	}
 
 	const token: CancellationToken = (args ? args[1] : undefined) || CancellationToken.None;
 	const pick = await quickInputService.pick(folderPicks, options, token);
+	consoleObservableLogger.debug(`registerCommand(): pick → ${pick}`);
 	if (pick) {
+	consoleObservableLogger.debug('<<< Exiting registerCommand()');
 		return folders[folderPicks.indexOf(pick)];
 	}
 
@@ -304,11 +322,13 @@ CommandsRegistry.registerCommand('_workbench.addToRecentlyOpened', async functio
 	let recent: IRecent | undefined = undefined;
 	if (recentEntry.type === 'workspace') {
 		const workspace = await workspacesService.getWorkspaceIdentifier(uri);
+		consoleObservableLogger.debug(`registerCommand(workspacesService=${workspacesService}): workspace → ${workspace}`);
 		recent = { workspace, label, remoteAuthority };
 	} else if (recentEntry.type === 'folder') {
 		recent = { folderUri: uri, label, remoteAuthority };
 	} else {
 		recent = { fileUri: uri, label, remoteAuthority };
+		consoleObservableLogger.debug(`registerCommand(workspacesService=${workspacesService}): recent → ${recent}`);
 	}
 
 	return workspacesService.addRecentlyOpened([recent]);
@@ -316,6 +336,7 @@ CommandsRegistry.registerCommand('_workbench.addToRecentlyOpened', async functio
 
 CommandsRegistry.registerCommand('_workbench.getRecentlyOpened', async function (accessor: ServicesAccessor) {
 	const workspacesService = accessor.get(IWorkspacesService);
+	consoleObservableLogger.debug(`registerCommand(workspacesService=${workspacesService}): workspacesService → ${workspacesService}`);
 
 	return workspacesService.getRecentlyOpened();
 });

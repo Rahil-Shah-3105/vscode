@@ -186,6 +186,7 @@ export async function setupServerServices(connectionToken: ServerConnectionToken
 			oneDsAppender = new OneDataSystemAppender(requestService, isInternal, eventPrefix, null, productService.aiConfig.ariaKey);
 			disposables.add(toDisposable(() => oneDsAppender?.flush())); // Ensure the AI appender is disposed so that it flushes remaining data
 		}
+		const startTime: number = Date.now();
 
 		const config: ITelemetryServiceConfig = {
 			appenders: [oneDsAppender, new TelemetryLogAppender('', true, loggerService, environmentService, productService)],
@@ -414,6 +415,8 @@ export async function setupServerServices(connectionToken: ServerConnectionToken
 		};
 	});
 
+	loggerService.debug(`>>> Entering cleanupOlderLogs(logsPath=${logsPath})`);
+	loggerService.debug(`<<< Exiting cleanupOlderLogs(logsPath=${logsPath})`);
 	return { socketServer, instantiationService };
 }
 
@@ -421,6 +424,8 @@ const _uriTransformerCache: { [remoteAuthority: string]: IURITransformer } = Obj
 
 function getUriTransformer(remoteAuthority: string): IURITransformer {
 	if (!_uriTransformerCache[remoteAuthority]) {
+		loggerService.debug(`>>> Entering getUriTransformer(remoteAuthority=${remoteAuthority})`);
+		loggerService.debug(`<<< Exiting getUriTransformer(remoteAuthority=${remoteAuthority})`);
 		_uriTransformerCache[remoteAuthority] = createURITransformer(remoteAuthority);
 	}
 	return _uriTransformerCache[remoteAuthority];
@@ -431,13 +436,18 @@ export class SocketServer<TContext = string> extends IPCServer<TContext> {
 	private _onDidConnectEmitter: Emitter<ClientConnectionEvent>;
 
 	constructor() {
+		loggerService.debug('>>> Entering constructor()');
 		const emitter = new Emitter<ClientConnectionEvent>();
 		super(emitter.event);
 		this._onDidConnectEmitter = emitter;
+		loggerService.debug(`constructor(): this._onDidConnectEmitter → ${this._onDidConnectEmitter}`);
+		loggerService.debug(`<<< Exiting constructor(logLevel=${logLevel})`);
 	}
 
 	public acceptConnection(protocol: IMessagePassingProtocol, onDidClientDisconnect: Event<void>): void {
+		loggerService.debug(`>>> Entering acceptConnection(protocol=${protocol},onDidClientDisconnect=${onDidClientDisconnect})`);
 		this._onDidConnectEmitter.fire({ protocol, onDidClientDisconnect });
+		loggerService.debug(`<<< Exiting acceptConnection(protocol=${protocol},onDidClientDisconnect=${onDidClientDisconnect})`);
 	}
 }
 
@@ -446,72 +456,89 @@ class ServerLogger extends AbstractLogger {
 
 	constructor(logLevel: LogLevel = DEFAULT_LOG_LEVEL) {
 		super();
+		loggerService.debug(`>>> Entering constructor(logLevel=${logLevel})`);
 		this.setLevel(logLevel);
 		this.useColors = Boolean(process.stdout.isTTY);
 	}
 
 	trace(message: string, ...args: unknown[]): void {
 		if (this.canLog(LogLevel.Trace)) {
+			loggerService.debug(`>>> Entering trace(message=${message},args=${args})`);
 			if (this.useColors) {
 				console.log(`\x1b[90m[${now()}]\x1b[0m`, message, ...args);
 			} else {
 				console.log(`[${now()}]`, message, ...args);
+				loggerService.debug(`<<< Exiting trace(message=${message},args=${args})`);
 			}
 		}
 	}
 
 	debug(message: string, ...args: unknown[]): void {
 		if (this.canLog(LogLevel.Debug)) {
+			loggerService.debug(`>>> Entering debug(message=${message},args=${args})`);
 			if (this.useColors) {
 				console.log(`\x1b[90m[${now()}]\x1b[0m`, message, ...args);
 			} else {
 				console.log(`[${now()}]`, message, ...args);
+				loggerService.debug(`<<< Exiting debug(message=${message},args=${args})`);
 			}
 		}
 	}
 
 	info(message: string, ...args: unknown[]): void {
 		if (this.canLog(LogLevel.Info)) {
+			loggerService.debug(`>>> Entering info(message=${message},args=${args})`);
 			if (this.useColors) {
 				console.log(`\x1b[90m[${now()}]\x1b[0m`, message, ...args);
 			} else {
 				console.log(`[${now()}]`, message, ...args);
+				loggerService.debug(`<<< Exiting info(message=${message},args=${args})`);
 			}
 		}
 	}
 
 	warn(message: string | Error, ...args: unknown[]): void {
 		if (this.canLog(LogLevel.Warning)) {
+			loggerService.debug(`>>> Entering warn(message=${message},args=${args})`);
 			if (this.useColors) {
 				console.warn(`\x1b[93m[${now()}]\x1b[0m`, message, ...args);
 			} else {
 				console.warn(`[${now()}]`, message, ...args);
+				loggerService.debug(`<<< Exiting warn(message=${message},args=${args})`);
 			}
 		}
 	}
 
 	error(message: string, ...args: unknown[]): void {
 		if (this.canLog(LogLevel.Error)) {
+			loggerService.debug(`>>> Entering error(message=${message},args=${args})`);
 			if (this.useColors) {
 				console.error(`\x1b[91m[${now()}]\x1b[0m`, message, ...args);
 			} else {
 				console.error(`[${now()}]`, message, ...args);
+				loggerService.debug(`<<< Exiting error(message=${message},args=${args})`);
 			}
 		}
 	}
 
 	flush(): void {
+		loggerService.debug('>>> Entering flush()');
 		// noop
+		loggerService.debug('<<< Exiting flush()');
 	}
 }
 
 function now(): string {
+	loggerService.debug('>>> Entering now()');
 	const date = new Date();
+	loggerService.debug(`now(): date → ${date}`);
 	return `${twodigits(date.getHours())}:${twodigits(date.getMinutes())}:${twodigits(date.getSeconds())}`;
 }
 
 function twodigits(n: number): string {
 	if (n < 10) {
+		loggerService.debug(`>>> Entering twodigits(n=${n})`);
+	loggerService.debug(`<<< Exiting twodigits(n=${n})`);
 		return `0${n}`;
 	}
 	return String(n);
@@ -522,16 +549,23 @@ function twodigits(n: number): string {
  */
 async function cleanupOlderLogs(logsPath: string): Promise<void> {
 	const currentLog = path.basename(logsPath);
+	loggerService.debug(`cleanupOlderLogs(logsPath=${logsPath}): currentLog → ${currentLog}`);
 	const logsRoot = path.dirname(logsPath);
+	loggerService.debug(`cleanupOlderLogs(logsPath=${logsPath}): logsRoot → ${logsRoot}`);
 
 	if (!await Promises.exists(logsRoot)) {
+		loggerService.debug(`>>> Entering cleanupOlderLogs(logsPath=${logsPath})`);
 		return; // Logs root doesn't exist yet, nothing to clean up
 	}
 
 	const children = await Promises.readdir(logsRoot);
+	loggerService.debug(`cleanupOlderLogs(logsPath=${logsPath}): children → ${children}`);
 	const allSessions = children.filter(name => /^\d{8}T\d{6}$/.test(name));
+	loggerService.debug(`cleanupOlderLogs(logsPath=${logsPath}): allSessions → ${allSessions}`);
 	const oldSessions = allSessions.sort().filter((d) => d !== currentLog);
+	loggerService.debug(`cleanupOlderLogs(logsPath=${logsPath}): oldSessions → ${oldSessions}`);
 	const toDelete = oldSessions.slice(0, Math.max(0, oldSessions.length - 9));
+	loggerService.debug(`cleanupOlderLogs(logsPath=${logsPath}): toDelete → ${toDelete}`);
 
 	await Promise.all(toDelete.map(name => Promises.rm(path.join(logsRoot, name))));
 }

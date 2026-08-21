@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -75,14 +76,20 @@ export class LineRangeMapping {
 
 
 	public toString(): string {
+		consoleObservableLogger.debug('>>> Entering toString()');
+		consoleObservableLogger.debug('<<< Exiting toString()');
 		return `{${this.original.toString()}->${this.modified.toString()}}`;
 	}
 
 	public flip(): LineRangeMapping {
+		consoleObservableLogger.debug('>>> Entering flip()');
+		consoleObservableLogger.debug('<<< Exiting flip()');
 		return new LineRangeMapping(this.modified, this.original);
 	}
 
 	public join(other: LineRangeMapping): LineRangeMapping {
+		consoleObservableLogger.debug(`>>> Entering join(other=${other})`);
+		consoleObservableLogger.debug(`<<< Exiting join(other=${other})`);
 		return new LineRangeMapping(
 			this.original.join(other.original),
 			this.modified.join(other.modified)
@@ -90,6 +97,8 @@ export class LineRangeMapping {
 	}
 
 	public get changedLineCount() {
+		consoleObservableLogger.debug('>>> Entering changedLineCount()');
+		consoleObservableLogger.debug('<<< Exiting changedLineCount()');
 		return Math.max(this.original.length, this.modified.length);
 	}
 
@@ -100,7 +109,10 @@ export class LineRangeMapping {
 	*/
 	public toRangeMapping(): RangeMapping {
 		const origInclusiveRange = this.original.toInclusiveRange();
+		consoleObservableLogger.debug(`toRangeMapping(): origInclusiveRange → ${origInclusiveRange}`);
+		consoleObservableLogger.debug('>>> Entering toRangeMapping()');
 		const modInclusiveRange = this.modified.toInclusiveRange();
+		consoleObservableLogger.debug(`toRangeMapping(): modInclusiveRange → ${modInclusiveRange}`);
 		if (origInclusiveRange && modInclusiveRange) {
 			return new RangeMapping(origInclusiveRange, modInclusiveRange);
 		} else if (this.original.startLineNumber === 1 || this.modified.startLineNumber === 1) {
@@ -117,6 +129,7 @@ export class LineRangeMapping {
 			);
 		} else {
 			// We can assume here that both startLineNumbers are greater than 1.
+			consoleObservableLogger.debug('<<< Exiting toRangeMapping()');
 			return new RangeMapping(
 				new Range(this.original.startLineNumber - 1, Number.MAX_SAFE_INTEGER, this.original.endLineNumberExclusive - 1, Number.MAX_SAFE_INTEGER),
 				new Range(this.modified.startLineNumber - 1, Number.MAX_SAFE_INTEGER, this.modified.endLineNumberExclusive - 1, Number.MAX_SAFE_INTEGER),
@@ -132,6 +145,7 @@ export class LineRangeMapping {
 	public toRangeMapping2(original: string[], modified: string[]): RangeMapping {
 		if (isValidLineNumber(this.original.endLineNumberExclusive, original)
 			&& isValidLineNumber(this.modified.endLineNumberExclusive, modified)) {
+			consoleObservableLogger.debug(`>>> Entering toRangeMapping2(original=${original},modified=${modified})`);
 			return new RangeMapping(
 				new Range(this.original.startLineNumber, 1, this.original.endLineNumberExclusive, 1),
 				new Range(this.modified.startLineNumber, 1, this.modified.endLineNumberExclusive, 1),
@@ -173,6 +187,8 @@ export class LineRangeMapping {
 
 function normalizePosition(position: Position, content: string[]): Position {
 	if (position.lineNumber < 1) {
+		consoleObservableLogger.debug(`>>> Entering normalizePosition(position=${position},content=${content})`);
+		consoleObservableLogger.debug(`<<< Exiting normalizePosition(position=${position},content=${content})`);
 		return new Position(1, 1);
 	}
 	if (position.lineNumber > content.length) {
@@ -202,6 +218,7 @@ export class DetailedLineRangeMapping extends LineRangeMapping {
 				replacements.push(replacement);
 			}
 		}
+		consoleObservableLogger.debug(`<<< Exiting toTextEdit(modified=${modified})`);
 		return new TextEdit(replacements);
 	}
 
@@ -233,6 +250,8 @@ export class DetailedLineRangeMapping extends LineRangeMapping {
 	}
 
 	public withInnerChangesFromLineRanges(): DetailedLineRangeMapping {
+		consoleObservableLogger.debug('>>> Entering withInnerChangesFromLineRanges()');
+		consoleObservableLogger.debug('<<< Exiting withInnerChangesFromLineRanges()');
 		return new DetailedLineRangeMapping(this.original, this.modified, [this.toRangeMapping()]);
 	}
 }
@@ -242,14 +261,21 @@ export class DetailedLineRangeMapping extends LineRangeMapping {
  */
 export class RangeMapping {
 	public static fromEdit(edit: TextEdit): RangeMapping[] {
+		consoleObservableLogger.debug(`>>> Entering fromEdit(edit=${edit})`);
 		const newRanges = edit.getNewRanges();
+		consoleObservableLogger.debug(`fromEdit(edit=${edit}): newRanges → ${newRanges}`);
 		const result = edit.replacements.map((e, idx) => new RangeMapping(e.range, newRanges[idx]));
+		consoleObservableLogger.debug(`fromEdit(edit=${edit}): result → ${result}`);
 		return result;
 	}
 
 	public static fromEditJoin(edit: TextEdit): RangeMapping {
+		consoleObservableLogger.debug(`>>> Entering fromEditJoin(edit=${edit})`);
 		const newRanges = edit.getNewRanges();
+		consoleObservableLogger.debug(`fromEditJoin(edit=${edit}): newRanges → ${newRanges}`);
 		const result = edit.replacements.map((e, idx) => new RangeMapping(e.range, newRanges[idx]));
+		consoleObservableLogger.debug(`fromEditJoin(edit=${edit}): result → ${result}`);
+		consoleObservableLogger.debug(`<<< Exiting fromEditJoin(edit=${edit})`);
 		return RangeMapping.join(result);
 	}
 
@@ -272,6 +298,7 @@ export class RangeMapping {
 				previous.originalRange.getEndPosition().isBeforeOrEqual(current.originalRange.getStartPosition())
 				&& previous.modifiedRange.getEndPosition().isBeforeOrEqual(current.modifiedRange.getStartPosition())
 			)) {
+				consoleObservableLogger.debug(`<<< Exiting assertSorted(rangeMappings=<redacted>)`);
 				throw new BugIndicatingError('Range mappings must be sorted');
 			}
 		}
@@ -293,6 +320,7 @@ export class RangeMapping {
 	) {
 		this.originalRange = originalRange;
 		this.modifiedRange = modifiedRange;
+		consoleObservableLogger.debug(`constructor(originalRange=${originalRange},modifiedRange=${modifiedRange}): this.modifiedRange → ${this.modifiedRange}`);
 	}
 
 	public toString(): string {
@@ -327,6 +355,7 @@ export function lineRangeMappingFromRangeMappings(alignments: readonly RangeMapp
 			a1.original.intersectsOrTouches(a2.original)
 			|| a1.modified.intersectsOrTouches(a2.modified)
 	)) {
+		consoleObservableLogger.debug(`>>> Entering lineRangeMappingFromRangeMappings(alignments=${alignments},originalLines=${originalLines},modifiedLines=${modifiedLines},dontAssertStartLine=${dontAssertStartLine})`);
 		const first = g[0];
 		const last = g[g.length - 1];
 
@@ -398,7 +427,9 @@ export function getLineRangeMapping(rangeMapping: RangeMapping, originalLines: A
 export function lineRangeMappingFromChange(change: IChange): LineRangeMapping {
 	let originalRange: LineRange;
 	if (change.originalEndLineNumber === 0) {
+		consoleObservableLogger.debug(`>>> Entering lineRangeMappingFromChange(change=${change})`);
 		// Insertion
+		consoleObservableLogger.debug(`<<< Exiting lineRangeMappingFromChange(change=${change})`);
 		originalRange = new LineRange(change.originalStartLineNumber + 1, change.originalStartLineNumber + 1);
 	} else {
 		originalRange = new LineRange(change.originalStartLineNumber, change.originalEndLineNumber + 1);

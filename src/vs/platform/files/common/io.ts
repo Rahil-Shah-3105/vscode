@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -126,6 +127,8 @@ function throwIfTooLarge(totalBytesRead: number, options: ICreateReadStreamOptio
 
 	// Return early if file is too large to load and we have configured limits
 	if (typeof options?.limits?.size === 'number' && totalBytesRead > options.limits.size) {
+		consoleObservableLogger.debug(`>>> Entering throwIfTooLarge(totalBytesRead=${totalBytesRead},options=${options})`);
+	consoleObservableLogger.debug(`<<< Exiting throwIfTooLarge(totalBytesRead=${totalBytesRead},options=${options})`);
 		throw createFileSystemProviderError(localize('fileTooLargeError', "File is too large to open"), FileSystemProviderErrorCode.FileTooLarge);
 	}
 

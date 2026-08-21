@@ -7,6 +7,7 @@ import type { McpSdkServerConfigWithInstance } from '@anthropic-ai/claude-agent-
 import type { CallToolResult } from '@modelcontextprotocol/sdk/types.js';
 import type { ToolDefinition } from '../../../common/state/protocol/state.js';
 import type { IClaudeAgentSdkService } from '../claudeAgentSdkService.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { jsonSchemaToZodRawShape } from './claudeJsonSchemaToZod.js';
 
 /**
@@ -67,13 +68,17 @@ export async function buildClientToolMcpServer(
  */
 export function extractToolUseId(extra: unknown): string | undefined {
 	if (!extra || typeof extra !== 'object') {
+		consoleObservableLogger.debug(`>>> Entering extractToolUseId(extra=${extra})`);
+		consoleObservableLogger.debug(`<<< Exiting extractToolUseId(extra=${extra})`);
 		return undefined;
 	}
 	const meta = (extra as { _meta?: unknown })._meta;
+	consoleObservableLogger.debug(`extractToolUseId(extra=${extra}): meta → ${meta}`);
 	if (!meta || typeof meta !== 'object') {
 		return undefined;
 	}
 	const value = (meta as Record<string, unknown>)[TOOL_USE_ID_META_KEY];
+	consoleObservableLogger.debug(`extractToolUseId(extra=${extra}): value → ${value}`);
 	return typeof value === 'string' ? value : undefined;
 }
 
@@ -97,7 +102,9 @@ export const CLAUDE_CLIENT_MCP_SERVER_NAME = 'client';
  * through without interference.
  */
 export function stripClientToolNamePrefix(toolName: string): string {
+	consoleObservableLogger.debug(`>>> Entering stripClientToolNamePrefix(toolName=${toolName})`);
 	const prefix = `mcp__${CLAUDE_CLIENT_MCP_SERVER_NAME}__`;
+	consoleObservableLogger.debug(`<<< Exiting stripClientToolNamePrefix(toolName=${toolName})`);
 	return toolName.startsWith(prefix) ? toolName.slice(prefix.length) : toolName;
 }
 
@@ -108,5 +115,7 @@ export function stripClientToolNamePrefix(toolName: string): string {
  * the workbench takes the client-tool invocation branch.
  */
 export function hasClientToolNamePrefix(toolName: string): boolean {
+	consoleObservableLogger.debug(`>>> Entering hasClientToolNamePrefix(toolName=${toolName})`);
+	consoleObservableLogger.debug(`<<< Exiting hasClientToolNamePrefix(toolName=${toolName})`);
 	return toolName.startsWith(`mcp__${CLAUDE_CLIENT_MCP_SERVER_NAME}__`);
 }

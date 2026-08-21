@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -22,24 +23,33 @@ export class DiffEditorAccessibilityHelp implements IAccessibleViewImplementatio
 	readonly when = ContextKeyEqualsExpr.create('isInDiffEditor', true);
 	readonly type = AccessibleViewType.Help;
 	getProvider(accessor: ServicesAccessor) {
+		consoleObservableLogger.debug(`>>> Entering getProvider(accessor=${accessor})`);
 		const editorService = accessor.get(IEditorService);
 		const codeEditorService = accessor.get(ICodeEditorService);
+		consoleObservableLogger.debug(`getProvider(accessor=${accessor}): editorService → ${editorService}`);
+		consoleObservableLogger.debug(`getProvider(accessor=${accessor}): codeEditorService → ${codeEditorService}`);
 		const keybindingService = accessor.get(IKeybindingService);
 		const contextKeyService = accessor.get(IContextKeyService);
+		consoleObservableLogger.debug(`getProvider(accessor=${accessor}): keybindingService → ${keybindingService}`);
+		consoleObservableLogger.debug(`getProvider(accessor=${accessor}): contextKeyService → ${contextKeyService}`);
 
 		if (!(editorService.activeTextEditorControl instanceof DiffEditorWidget)) {
 			return;
 		}
 
 		const codeEditor = codeEditorService.getActiveCodeEditor() || codeEditorService.getFocusedCodeEditor();
+		consoleObservableLogger.debug(`getProvider(accessor=${accessor}): codeEditor → ${codeEditor}`);
 		if (!codeEditor) {
 			return;
 		}
 
 		const switchSides = localize('msg3', "Run the command Diff Editor: Switch Side{0} to toggle between the original and modified editors.", '<keybinding:diffEditor.switchSide>');
+		consoleObservableLogger.debug(`getProvider(accessor=${accessor}): switchSides → ${switchSides}`);
 		const diffEditorActiveAnnouncement = localize('msg5', "The setting, accessibility.verbosity.diffEditorActive, controls if a diff editor announcement is made when it becomes the active editor.");
+		consoleObservableLogger.debug(`getProvider(accessor=${accessor}): diffEditorActiveAnnouncement → ${diffEditorActiveAnnouncement}`);
 
 		const keys = ['accessibility.signals.diffLineDeleted', 'accessibility.signals.diffLineInserted', 'accessibility.signals.diffLineModified'];
+		consoleObservableLogger.debug(`getProvider(accessor=${accessor}): keys → ${keys}`);
 		const content = [
 			localize('msg1', "You are in a diff editor."),
 			localize('msg2', "View the next{0} or previous{1} diff in diff review mode, which is optimized for screen readers.", '<keybinding:' + AccessibleDiffViewerNext.id + '>', '<keybinding:' + AccessibleDiffViewerPrev.id + '>'),
@@ -48,9 +58,11 @@ export class DiffEditorAccessibilityHelp implements IAccessibleViewImplementatio
 			localize('msg4', "To control which accessibility signals should be played, the following settings can be configured: {0}.", keys.join(', ')),
 		];
 		const commentCommandInfo = getCommentCommandInfo(keybindingService, contextKeyService, codeEditor);
+		consoleObservableLogger.debug(`getProvider(accessor=${accessor}): commentCommandInfo → ${commentCommandInfo}`);
 		if (commentCommandInfo) {
 			content.push(commentCommandInfo);
 		}
+		consoleObservableLogger.debug(`<<< Exiting getProvider(accessor=${accessor})`);
 		return new AccessibleContentProvider(
 			AccessibleViewProviderId.DiffEditor,
 			{ type: AccessibleViewType.Help },

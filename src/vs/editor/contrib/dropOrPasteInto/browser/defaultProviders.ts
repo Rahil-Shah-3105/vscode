@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -33,9 +34,13 @@ abstract class SimplePasteAndDropProvider implements DocumentDropEditProvider, D
 	abstract readonly pasteMimeTypes: readonly string[];
 
 	constructor(kind: HierarchicalKind) {
+		consoleObservableLogger.debug(`>>> Entering constructor(kind=${kind})`);
 		this.kind = kind;
 		this.providedDropEditKinds = [this.kind];
 		this.providedPasteEditKinds = [this.kind];
+		consoleObservableLogger.debug(`constructor(kind=${kind}): this.providedPasteEditKinds → ${this.providedPasteEditKinds}`);
+		consoleObservableLogger.debug('>>> Entering constructor()');
+		consoleObservableLogger.debug('<<< Exiting constructor()');
 	}
 
 	async provideDocumentPasteEdits(_model: ITextModel, _ranges: readonly IRange[], dataTransfer: IReadonlyVSDataTransfer, context: DocumentPasteContext, token: CancellationToken): Promise<DocumentPasteEditsSession | undefined> {
@@ -156,6 +161,7 @@ class RelativePathProvider extends SimplePasteAndDropProvider {
 		@IWorkspaceContextService private readonly _workspaceContextService: IWorkspaceContextService
 	) {
 		super(HierarchicalKind.Empty.append('uri', 'path', 'relative'));
+		consoleObservableLogger.debug(`>>> Entering constructor(_workspaceContextService=${_workspaceContextService})`);
 	}
 
 	protected async getEdit(dataTransfer: IReadonlyVSDataTransfer, token: CancellationToken): Promise<DocumentPasteEdit | undefined> {
@@ -219,11 +225,16 @@ class PasteHtmlProvider implements DocumentPasteEditProvider {
 
 async function extractUriList(dataTransfer: IReadonlyVSDataTransfer): Promise<{ readonly uri: URI; readonly originalText: string }[]> {
 	const urlListEntry = dataTransfer.get(Mimes.uriList);
+	consoleObservableLogger.debug(`extractUriList(dataTransfer=${dataTransfer}): urlListEntry → ${urlListEntry}`);
 	if (!urlListEntry) {
+		consoleObservableLogger.debug(`>>> Entering extractUriList(dataTransfer=${dataTransfer})`);
+		consoleObservableLogger.error(`Exception in extractUriList(dataTransfer=${dataTransfer}): (no error binding)`);
+		consoleObservableLogger.debug(`<<< Exiting extractUriList(dataTransfer=${dataTransfer})`);
 		return [];
 	}
 
 	const strUriList = await urlListEntry.asString();
+	consoleObservableLogger.debug(`extractUriList(dataTransfer=${dataTransfer}): strUriList → ${strUriList}`);
 	const entries: { readonly uri: URI; readonly originalText: string }[] = [];
 	for (const entry of UriList.parse(strUriList)) {
 		try {
@@ -243,10 +254,12 @@ export class DefaultDropProvidersFeature extends Disposable {
 		@IWorkspaceContextService workspaceContextService: IWorkspaceContextService,
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(languageFeaturesService=${languageFeaturesService},workspaceContextService=${workspaceContextService})`);
 
 		this._register(languageFeaturesService.documentDropEditProvider.register(genericLanguageSelector, new DefaultTextPasteOrDropEditProvider()));
 		this._register(languageFeaturesService.documentDropEditProvider.register(genericLanguageSelector, new PathProvider()));
 		this._register(languageFeaturesService.documentDropEditProvider.register(genericLanguageSelector, new RelativePathProvider(workspaceContextService)));
+		consoleObservableLogger.debug(`<<< Exiting constructor(languageFeaturesService=${languageFeaturesService},workspaceContextService=${workspaceContextService})`);
 	}
 }
 

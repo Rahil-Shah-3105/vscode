@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -17,21 +18,29 @@ import { AuxiliaryBarPart } from './auxiliaryBarPart.js';
 export class SinglePaneAuxiliaryBarPart extends AuxiliaryBarPart {
 
 	override create(parent: HTMLElement): void {
+		consoleObservableLogger.debug(`>>> Entering create(parent=${parent})`);
 		// Clear `hasTitle` so PartLayout does not reserve title height (there is no title strip).
 		this.options = { ...this.options, hasTitle: false };
 		super.create(parent);
+		consoleObservableLogger.debug(`create(parent=${parent}): this.options → ${this.options}`);
 	}
 
 	protected override shouldShowCompositeBar(): boolean {
+		consoleObservableLogger.debug('>>> Entering shouldShowCompositeBar()');
+		consoleObservableLogger.debug('<<< Exiting shouldShowCompositeBar()');
 		return false;
 	}
 
 	protected override getPartBackgroundColor(): string {
+		consoleObservableLogger.debug('>>> Entering getPartBackgroundColor()');
+		consoleObservableLogger.debug('<<< Exiting getPartBackgroundColor()');
 		return this.getColor(editorBackground) || '';
 	}
 
 	override layout(width: number, height: number, top: number, left: number): void {
 		if (!this.layoutService.isVisible(Parts.AUXILIARYBAR_PART)) {
+			consoleObservableLogger.debug(`>>> Entering layout(width=${width},height=${height},top=${top},left=${left})`);
+			consoleObservableLogger.debug(`<<< Exiting layout(width=${width},height=${height},top=${top},left=${left})`);
 			return;
 		}
 

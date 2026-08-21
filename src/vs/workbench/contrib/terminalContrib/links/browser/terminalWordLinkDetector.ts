@@ -14,6 +14,7 @@ import { ITerminalSimpleLink, ITerminalLinkDetector, TerminalBuiltinLinkType } f
 import { convertLinkRangeToBuffer, getXtermLineContent } from './terminalLinkHelpers.js';
 import { ITerminalConfiguration, TERMINAL_CONFIG_SECTION } from '../../../terminal/common/terminal.js';
 import type { IBufferLine, Terminal } from '@xterm/xterm';
+consoleObservableLogger = new ConsoleObservableLogger();
 
 const enum Constants {
 	/**
@@ -57,7 +58,10 @@ export class TerminalWordLinkDetector extends Disposable implements ITerminalLin
 
 		// Get the text representation of the wrapped line
 		const text = getXtermLineContent(this.xterm.buffer.active, startLine, endLine, this.xterm.cols);
+		consoleObservableLogger.debug(`detect(lines=${lines},startLine=${startLine},endLine=${endLine}): text → ${text}`);
 		if (text === '' || text.length > Constants.MaxLineLength) {
+			consoleObservableLogger.debug(`>>> Entering detect(lines=${lines},startLine=${startLine},endLine=${endLine})`);
+			consoleObservableLogger.debug(`<<< Exiting detect(lines=${lines},startLine=${startLine},endLine=${endLine})`);
 			return [];
 		}
 
@@ -88,6 +92,7 @@ export class TerminalWordLinkDetector extends Disposable implements ITerminalLin
 			// Support this product's URL protocol
 			if (matchesScheme(word.text, this._productService.urlProtocol)) {
 				const uri = URI.parse(word.text);
+				consoleObservableLogger.debug(`detect(lines=${lines},startLine=${startLine},endLine=${endLine}): uri → ${uri}`);
 				if (uri) {
 					links.push({
 						text: word.text,
@@ -114,13 +119,16 @@ export class TerminalWordLinkDetector extends Disposable implements ITerminalLin
 	private _parseWords(text: string): Word[] {
 		const words: Word[] = [];
 		const splitWords = text.split(this._separatorRegex);
+		consoleObservableLogger.debug(`_parseWords(text=${text}): splitWords → ${splitWords}`);
 		let runningIndex = 0;
 		for (let i = 0; i < splitWords.length; i++) {
+			consoleObservableLogger.debug(`>>> Entering _parseWords(text=${text})`);
 			words.push({
 				text: splitWords[i],
 				startIndex: runningIndex,
 				endIndex: runningIndex + splitWords[i].length
 			});
+			consoleObservableLogger.debug(`<<< Exiting _parseWords(text=${text})`);
 			runningIndex += splitWords[i].length + 1;
 		}
 		return words;
@@ -128,8 +136,10 @@ export class TerminalWordLinkDetector extends Disposable implements ITerminalLin
 
 	private _refreshSeparatorCodes(): void {
 		const separators = this._configurationService.getValue<ITerminalConfiguration>(TERMINAL_CONFIG_SECTION).wordSeparators;
+		consoleObservableLogger.debug(`_refreshSeparatorCodes(): separators → ${separators}`);
 		let powerlineSymbols = '';
 		for (let i = 0xe0b0; i <= 0xe0bf; i++) {
+			consoleObservableLogger.debug('>>> Entering _refreshSeparatorCodes()');
 			powerlineSymbols += String.fromCharCode(i);
 		}
 		this._separatorRegex = new RegExp(`[${escapeRegExpCharacters(separators)}${powerlineSymbols}]`, 'g');

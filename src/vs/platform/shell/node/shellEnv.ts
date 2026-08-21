@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -33,8 +34,10 @@ export async function getResolvedShellEnv(configurationService: IConfigurationSe
 
 	// Skip if --force-disable-user-env
 	if (args['force-disable-user-env']) {
+		consoleObservableLogger.debug(`>>> Entering getResolvedShellEnv(configurationService=${configurationService},logService=${logService},args=${args},env=${env})`);
 		logService.trace('resolveShellEnv(): skipped (--force-disable-user-env)');
 
+		consoleObservableLogger.debug(`<<< Exiting getResolvedShellEnv(configurationService=${configurationService},logService=${logService},args=${args},env=${env})`);
 		return {};
 	}
 

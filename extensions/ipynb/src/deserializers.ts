@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import type * as nbformat from '@jupyterlab/nbformat';
+import logger from "./utils/logger.js";
 import { extensions, NotebookCellData, NotebookCellExecutionSummary, NotebookCellKind, NotebookCellOutput, NotebookCellOutputItem, NotebookData } from 'vscode';
 import { CellMetadata, CellOutputMetadata } from './common';
 import { textMimeTypes } from './constants';
@@ -18,6 +19,7 @@ const jupyterLanguageToMonacoLanguageMapping = new Map([
 ]);
 
 export function getPreferredLanguage(metadata?: nbformat.INotebookMetadata) {
+	logger.debug(`>>> Entering getPreferredLanguage(metadata=${metadata})`);
 	const jupyterLanguage =
 		metadata?.language_info?.name ||
 		(metadata?.kernelspec as unknown as { language: string })?.language;
@@ -29,12 +31,15 @@ export function getPreferredLanguage(metadata?: nbformat.INotebookMetadata) {
 			: (extensions.getExtension('ms-dotnettools.dotnet-interactive-vscode') ? 'csharp' : 'python');
 
 	// Note, whatever language is returned here, when the user selects a kernel, the cells (of blank documents) get updated based on that kernel selection.
+	logger.debug(`<<< Exiting getPreferredLanguage(metadata=${metadata})`);
 	return translateKernelLanguageToMonaco(jupyterLanguage || defaultLanguage);
 }
 
 function translateKernelLanguageToMonaco(language: string): string {
 	language = language.toLowerCase();
 	if (language.length === 2 && language.endsWith('#')) {
+		logger.debug(`>>> Entering translateKernelLanguageToMonaco(language=${language})`);
+	logger.debug(`translateKernelLanguageToMonaco(language=${language}): language → ${language}`);
 		return `${language.substring(0, 1)}sharp`;
 	}
 	return jupyterLanguageToMonacoLanguageMapping.get(language) || language;
@@ -58,14 +63,18 @@ const orderOfMimeTypes = [
 ];
 
 function isEmptyVendoredMimeType(outputItem: NotebookCellOutputItem) {
+	logger.debug(`>>> Entering isEmptyVendoredMimeType(outputItem=${outputItem})`);
 	if (outputItem.mime.startsWith('application/vnd.')) {
 		try {
 			return outputItem.data.byteLength === 0 || Buffer.from(outputItem.data).toString().length === 0;
 		} catch { }
+		logger.error(`Exception in isEmptyVendoredMimeType(outputItem=${outputItem}): (no error binding)`);
 	}
+	logger.debug(`<<< Exiting isEmptyVendoredMimeType(outputItem=${outputItem})`);
 	return false;
 }
 function isMimeTypeMatch(value: string, compareWith: string) {
+	logger.debug(`>>> Entering isMimeTypeMatch(value=${value},compareWith=${compareWith})`);
 	if (value.endsWith('.*')) {
 		value = value.substr(0, value.indexOf('.*'));
 	}
@@ -73,6 +82,8 @@ function isMimeTypeMatch(value: string, compareWith: string) {
 }
 
 function sortOutputItemsBasedOnDisplayOrder(outputItems: NotebookCellOutputItem[]): NotebookCellOutputItem[] {
+	logger.debug(`>>> Entering sortOutputItemsBasedOnDisplayOrder(outputItems=${outputItems})`);
+	logger.debug(`<<< Exiting sortOutputItemsBasedOnDisplayOrder(outputItems=${outputItems})`);
 	return outputItems
 		.map(item => {
 			let index = orderOfMimeTypes.findIndex((mime) => isMimeTypeMatch(mime, item.mime));
@@ -96,19 +107,24 @@ function sortOutputItemsBasedOnDisplayOrder(outputItems: NotebookCellOutputItem[
  * Same is done in serializer as well.
  */
 function concatMultilineCellSource(source: string | string[]): string {
+	logger.debug(`>>> Entering concatMultilineCellSource(source=${source})`);
+	logger.debug(`<<< Exiting concatMultilineCellSource(source=${source})`);
 	return concatMultilineString(source).replace(/\r\n/g, '\n');
 }
 
 function concatMultilineString(str: string | string[]): string {
 	if (Array.isArray(str)) {
+		logger.debug(`>>> Entering concatMultilineString(str=${str})`);
 		let result = '';
 		for (let i = 0; i < str.length; i += 1) {
+			logger.debug(`concatMultilineString(str=${str}): result → ${result}`);
 			const s = str[i];
 			if (i < str.length - 1 && !s.endsWith('\n')) {
 				result = result.concat(`${s}\n`);
 			} else {
 				result = result.concat(s);
 			}
+		logger.debug(`<<< Exiting concatMultilineString(str=${str})`);
 		}
 
 		return result;
@@ -118,6 +134,9 @@ function concatMultilineString(str: string | string[]): string {
 
 function convertJupyterOutputToBuffer(mime: string, value: unknown): NotebookCellOutputItem {
 	if (!value) {
+		logger.debug(`>>> Entering convertJupyterOutputToBuffer(mime=${mime},value=${value})`);
+		logger.error(`Exception in convertJupyterOutputToBuffer(mime=${mime},value=${value}): ${(ex as Error).message}`, ex);
+		logger.debug(`<<< Exiting convertJupyterOutputToBuffer(mime=${mime},value=${value})`);
 		return NotebookCellOutputItem.text('', mime);
 	}
 	try {
@@ -126,6 +145,7 @@ function convertJupyterOutputToBuffer(mime: string, value: unknown): NotebookCel
 			(Array.isArray(value) || typeof value === 'string')
 		) {
 			const stringValue = Array.isArray(value) ? concatMultilineString(value) : value;
+			logger.debug(`convertJupyterOutputToBuffer(mime=${mime},value=${value}): stringValue → ${stringValue}`);
 			return NotebookCellOutputItem.text(stringValue, mime);
 		} else if (mime.startsWith('image/') && typeof value === 'string' && mime !== 'image/svg+xml') {
 			// Images in Jupyter are stored in base64 encoded format.
@@ -134,6 +154,7 @@ function convertJupyterOutputToBuffer(mime: string, value: unknown): NotebookCel
 				return new NotebookCellOutputItem(Buffer.from(value, 'base64'), mime);
 			} else {
 				const data = Uint8Array.from(atob(value), c => c.charCodeAt(0));
+				logger.debug(`convertJupyterOutputToBuffer(mime=${mime},value=${value}): data → ${data}`);
 				return new NotebookCellOutputItem(data, mime);
 			}
 		} else if (typeof value === 'object' && value !== null && !Array.isArray(value)) {
@@ -143,6 +164,7 @@ function convertJupyterOutputToBuffer(mime: string, value: unknown): NotebookCel
 		} else {
 			// For everything else, treat the data as strings (or multi-line strings).
 			value = Array.isArray(value) ? concatMultilineString(value) : value;
+			logger.debug(`convertJupyterOutputToBuffer(mime=${mime},value=${value}): value → ${value}`);
 			return NotebookCellOutputItem.text(value as string, mime);
 		}
 	} catch (ex) {
@@ -157,10 +179,12 @@ function getNotebookCellMetadata(cell: nbformat.ICell): {
 	// Else we don't use this.
 	const cellMetadata: CellMetadata = {};
 	if (cell.cell_type === 'code') {
+		logger.debug(`>>> Entering getNotebookCellMetadata(cell=${cell})`);
 		if (typeof cell['execution_count'] === 'number') {
 			cellMetadata.execution_count = cell['execution_count'];
 		} else {
 			cellMetadata.execution_count = null;
+		logger.debug(`<<< Exiting getNotebookCellMetadata(cell=${cell})`);
 		}
 	}
 
@@ -170,6 +194,7 @@ function getNotebookCellMetadata(cell: nbformat.ICell): {
 
 	if (typeof cell.id === 'string') {
 		cellMetadata.id = cell.id;
+		logger.debug(`getNotebookCellMetadata(cell=${cell}): cellMetadata.id → ${cellMetadata.id}`);
 	}
 
 	if (cell['attachments']) {
@@ -184,6 +209,8 @@ function getOutputMetadata(output: nbformat.IOutput): CellOutputMetadata {
 		outputType: output.output_type
 	};
 	if (output.transient) {
+		logger.debug(`>>> Entering getOutputMetadata(output=${output})`);
+		logger.debug(`<<< Exiting getOutputMetadata(output=${output})`);
 		metadata.transient = output.transient;
 	}
 
@@ -235,7 +262,9 @@ function translateDisplayDataOutput(
 }
 
 function translateErrorOutput(output?: nbformat.IError): NotebookCellOutput {
+	logger.debug(`>>> Entering translateErrorOutput(output=${output})`);
 	output = output || { output_type: 'error', ename: '', evalue: '', traceback: [] };
+	logger.debug(`translateErrorOutput(output=${output}): output → ${output}`);
 	return new NotebookCellOutput(
 		[
 			NotebookCellOutputItem.error({
@@ -249,8 +278,11 @@ function translateErrorOutput(output?: nbformat.IError): NotebookCellOutput {
 }
 
 function translateStreamOutput(output: nbformat.IStream): NotebookCellOutput {
+	logger.debug(`>>> Entering translateStreamOutput(output=${output})`);
 	const value = concatMultilineString(output.text);
+	logger.debug(`translateStreamOutput(output=${output}): value → ${value}`);
 	const item = output.name === 'stderr' ? NotebookCellOutputItem.stderr(value) : NotebookCellOutputItem.stdout(value);
+	logger.debug(`translateStreamOutput(output=${output}): item → ${item}`);
 	return new NotebookCellOutput([item], getOutputMetadata(output));
 }
 
@@ -286,8 +318,10 @@ export function jupyterCellOutputToCellOutput(output: nbformat.IOutput): Noteboo
 	 *
 	 */
 	const fn = cellOutputMappers.get(output.output_type as nbformat.OutputType);
+	logger.debug(`jupyterCellOutputToCellOutput(output=${output}): fn → ${fn}`);
 	let result: NotebookCellOutput;
 	if (fn) {
+		logger.debug(`>>> Entering jupyterCellOutputToCellOutput(output=${output})`);
 		result = fn(output);
 	} else {
 		result = translateDisplayDataOutput(output as unknown as nbformat.IDisplayData | nbformat.IDisplayUpdate | nbformat.IExecuteResult);
@@ -296,39 +330,58 @@ export function jupyterCellOutputToCellOutput(output: nbformat.IOutput): Noteboo
 }
 
 function createNotebookCellDataFromRawCell(cell: nbformat.IRawCell): NotebookCellData {
+	logger.debug(`>>> Entering createNotebookCellDataFromRawCell(cell=${cell})`);
 	const cellData = new NotebookCellData(NotebookCellKind.Code, concatMultilineCellSource(cell.source), 'raw');
+	logger.debug(`createNotebookCellDataFromRawCell(cell=${cell}): cellData → ${cellData}`);
 	cellData.outputs = [];
 	cellData.metadata = getNotebookCellMetadata(cell);
+	logger.debug(`createNotebookCellDataFromRawCell(cell=${cell}): cellData.outputs → ${cellData.outputs}`);
+	logger.debug(`<<< Exiting createNotebookCellDataFromRawCell(cell=${cell})`);
 	return cellData;
 }
 function createNotebookCellDataFromMarkdownCell(cell: nbformat.IMarkdownCell): NotebookCellData {
+	logger.debug(`>>> Entering createNotebookCellDataFromMarkdownCell(cell=${cell})`);
 	const cellData = new NotebookCellData(
 		NotebookCellKind.Markup,
 		concatMultilineCellSource(cell.source),
 		'markdown'
 	);
 	cellData.outputs = [];
+	logger.debug(`createNotebookCellDataFromMarkdownCell(cell=${cell}): cellData → ${cellData}`);
+	logger.debug(`createNotebookCellDataFromMarkdownCell(cell=${cell}): cellData.outputs → ${cellData.outputs}`);
 	cellData.metadata = getNotebookCellMetadata(cell);
+	logger.debug(`<<< Exiting createNotebookCellDataFromMarkdownCell(cell=${cell})`);
 	return cellData;
 }
 function createNotebookCellDataFromCodeCell(cell: nbformat.ICodeCell, cellLanguage: string): NotebookCellData {
+	logger.debug(`>>> Entering createNotebookCellDataFromCodeCell(cell=${cell},cellLanguage=${cellLanguage})`);
 	const cellOutputs = Array.isArray(cell.outputs) ? cell.outputs : [];
+	logger.debug(`createNotebookCellDataFromCodeCell(cell=${cell},cellLanguage=${cellLanguage}): cellOutputs → ${cellOutputs}`);
 	const outputs = cellOutputs.map(jupyterCellOutputToCellOutput);
+	logger.debug(`createNotebookCellDataFromCodeCell(cell=${cell},cellLanguage=${cellLanguage}): outputs → ${outputs}`);
 	const hasExecutionCount = typeof cell.execution_count === 'number' && cell.execution_count > 0;
+	logger.debug(`createNotebookCellDataFromCodeCell(cell=${cell},cellLanguage=${cellLanguage}): hasExecutionCount → ${hasExecutionCount}`);
 
 	const source = concatMultilineCellSource(cell.source);
+	logger.debug(`createNotebookCellDataFromCodeCell(cell=${cell},cellLanguage=${cellLanguage}): source → ${source}`);
 
 	const executionSummary: NotebookCellExecutionSummary = hasExecutionCount
 		? { executionOrder: cell.execution_count as number }
 		: {};
 
 	const vscodeCustomMetadata = cell.metadata?.['vscode'] as { [key: string]: any } | undefined;
+	logger.debug(`createNotebookCellDataFromCodeCell(cell=${cell},cellLanguage=${cellLanguage}): vscodeCustomMetadata → ${vscodeCustomMetadata}`);
 	const cellLanguageId = vscodeCustomMetadata && vscodeCustomMetadata.languageId && typeof vscodeCustomMetadata.languageId === 'string' ? vscodeCustomMetadata.languageId : cellLanguage;
+	logger.debug(`createNotebookCellDataFromCodeCell(cell=${cell},cellLanguage=${cellLanguage}): cellLanguageId → ${cellLanguageId}`);
 	const cellData = new NotebookCellData(NotebookCellKind.Code, source, cellLanguageId);
+	logger.debug(`createNotebookCellDataFromCodeCell(cell=${cell},cellLanguage=${cellLanguage}): cellData → ${cellData}`);
 
 	cellData.outputs = outputs;
+	logger.debug(`createNotebookCellDataFromCodeCell(cell=${cell},cellLanguage=${cellLanguage}): cellData.outputs → ${cellData.outputs}`);
 	cellData.metadata = getNotebookCellMetadata(cell);
 	cellData.executionSummary = executionSummary;
+	logger.debug(`createNotebookCellDataFromCodeCell(cell=${cell},cellLanguage=${cellLanguage}): cellData.executionSummary → ${cellData.executionSummary}`);
+	logger.debug(`<<< Exiting createNotebookCellDataFromCodeCell(cell=${cell},cellLanguage=${cellLanguage})`);
 	return cellData;
 }
 

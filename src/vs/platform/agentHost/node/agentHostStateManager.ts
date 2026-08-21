@@ -23,6 +23,7 @@ import { ChangesSummary, ChatInteractivity, type ChatOrigin } from '../common/st
 import { arrayEquals, structuralEquals } from '../../../base/common/equals.js';
 import { preserveProviderBackedRootConfigValues } from '../common/agentCustomizationSettings.js';
 import type { IAgentHostClientTelemetryContext } from '../common/agentHostTelemetry.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 
 export interface IAgentHostStateManagerOptions {
 	readonly changesetStateRetention?: IAgentHostChangesetStateRetentionOptions;
@@ -118,50 +119,67 @@ class SessionSummaryNotifier extends Disposable {
 		private readonly _emit: (session: string, changes: Partial<SessionSummary>) => void,
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(_getSummary=${_getSummary},_emit=${_emit})`);
 	}
 
 	/** Records `summary` as the last value announced to clients for `session`. */
 	announce(session: string, summary: SessionSummary): void {
+		consoleObservableLogger.debug(`>>> Entering announce(session=${session},summary=${summary})`);
 		this._lastNotified.set(session, summary);
+		consoleObservableLogger.debug(`<<< Exiting announce(session=${session},summary=${summary})`);
 	}
 
 	/** Whether `session` has already been announced to clients. */
 	isAnnounced(session: string): boolean {
+		consoleObservableLogger.debug(`>>> Entering isAnnounced(session=${session})`);
+		consoleObservableLogger.debug(`<<< Exiting isAnnounced(session=${session})`);
 		return this._lastNotified.has(session);
 	}
 
 	/** The last summary announced to clients for `session`, if any. */
 	getAnnounced(session: string): SessionSummary | undefined {
+		consoleObservableLogger.debug(`>>> Entering getAnnounced(session=${session})`);
+		consoleObservableLogger.debug(`<<< Exiting getAnnounced(session=${session})`);
 		return this._lastNotified.get(session);
 	}
 
 	/** Marks `session` dirty and schedules a debounced flush. */
 	markDirty(session: string): void {
+		consoleObservableLogger.debug(`>>> Entering markDirty(session=${session})`);
 		this._dirty.add(session);
 		this._scheduler.schedule();
+		consoleObservableLogger.debug(`<<< Exiting markDirty(session=${session})`);
 	}
 
 	/** Whether `session` has a pending (unflushed) summary change. */
 	isDirty(session: string): boolean {
+		consoleObservableLogger.debug(`>>> Entering isDirty(session=${session})`);
+		consoleObservableLogger.debug(`<<< Exiting isDirty(session=${session})`);
 		return this._dirty.has(session);
 	}
 
 	/** Drops the pending dirty flag for `session` without flushing it. */
 	clearDirty(session: string): void {
+		consoleObservableLogger.debug(`>>> Entering clearDirty(session=${session})`);
 		this._dirty.delete(session);
+		consoleObservableLogger.debug(`<<< Exiting clearDirty(session=${session})`);
 	}
 
 	/** Drops all notification bookkeeping for `session`. */
 	remove(session: string): void {
+		consoleObservableLogger.debug(`>>> Entering remove(session=${session})`);
 		this._lastNotified.delete(session);
 		this._dirty.delete(session);
+		consoleObservableLogger.debug(`<<< Exiting remove(session=${session})`);
 	}
 
 	private _flushAll(): void {
 		for (const session of this._dirty) {
+			consoleObservableLogger.debug('>>> Entering _flushAll()');
 			this.flush(session);
 		}
 		this._dirty.clear();
+		const startTime: number = Date.now();
 	}
 
 	/**
@@ -171,8 +189,12 @@ class SessionSummaryNotifier extends Disposable {
 	 */
 	flush(session: string): void {
 		const current = this._getSummary(session);
+		consoleObservableLogger.debug(`flush(session=${session}): current → ${current}`);
 		const lastNotified = this._lastNotified.get(session);
+		consoleObservableLogger.debug(`flush(session=${session}): lastNotified → ${lastNotified}`);
 		if (!current || !lastNotified) {
+			consoleObservableLogger.debug(`>>> Entering flush(session=${session})`);
+			consoleObservableLogger.debug(`<<< Exiting flush(session=${session})`);
 			return;
 		}
 
@@ -290,6 +312,7 @@ export class AgentHostStateManager extends Disposable {
 		options: IAgentHostStateManagerOptions = {},
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(_logService=${_logService},options=${options})`);
 		this._changesets = new AgentHostChangesetStateCache(options.changesetStateRetention);
 		this._rootState = createRootState();
 		// Seed the host-level configuration schema + default values so that
@@ -313,8 +336,10 @@ export class AgentHostStateManager extends Disposable {
 				return entry ? this._toSummary(session, entry) : undefined;
 			},
 			(session, changes) => {
+				consoleObservableLogger.debug(`constructor(_logService=${_logService},options=${options}): this._rootState → ${this._rootState}`);
 				this._onDidChangeSessionSummary.fire({ session, changes });
 				if (this._publishedSessionSummaries.has(session)) {
+					consoleObservableLogger.debug(`<<< Exiting constructor(_logService=${_logService},options=${options})`);
 					this._onDidEmitNotification.fire({
 						type: 'root/sessionSummaryChanged',
 						channel: ROOT_STATE_URI,
@@ -352,8 +377,12 @@ export class AgentHostStateManager extends Disposable {
 		// chat URI is given the conversation contents are taken from that chat,
 		// while the session summary/config come from the owning session.
 		const isChat = isAhpChatChannel(sessionOrChat);
+		consoleObservableLogger.debug(`getSessionState(sessionOrChat=${sessionOrChat}): isChat → ${isChat}`);
 		const session = this._resolveOwningSession(sessionOrChat);
+		consoleObservableLogger.debug(`getSessionState(sessionOrChat=${sessionOrChat}): session → ${session}`);
 		if (session === undefined) {
+			consoleObservableLogger.debug(`>>> Entering getSessionState(sessionOrChat=${sessionOrChat})`);
+			consoleObservableLogger.debug(`<<< Exiting getSessionState(sessionOrChat=${sessionOrChat})`);
 			return undefined;
 		}
 		const entry = this._sessionStates.get(session);
@@ -361,6 +390,7 @@ export class AgentHostStateManager extends Disposable {
 			return undefined;
 		}
 		const chatUri = isChat ? sessionOrChat : buildDefaultChatUri(session);
+		consoleObservableLogger.debug(`getSessionState(sessionOrChat=${sessionOrChat}): entry → ${entry}`);
 		return mergeSessionWithDefaultChat(entry.state, this._chatEntries.get(chatUri)?.state);
 	}
 
@@ -375,6 +405,8 @@ export class AgentHostStateManager extends Disposable {
 	isUnusedDraft(sessionOrChat: URI): boolean | undefined {
 		const session = this._resolveOwningSession(sessionOrChat);
 		if (session === undefined) {
+			consoleObservableLogger.debug(`>>> Entering isUnusedDraft(sessionOrChat=${sessionOrChat})`);
+			consoleObservableLogger.debug(`<<< Exiting isUnusedDraft(sessionOrChat=${sessionOrChat})`);
 			return undefined;
 		}
 		const entry = this._sessionStates.get(session);
@@ -384,12 +416,18 @@ export class AgentHostStateManager extends Disposable {
 	/** Permanently marks a session as used, so it is never auto-collected. */
 	private _markSessionUsed(session: URI): void {
 		const entry = this._sessionStates.get(session);
+		consoleObservableLogger.debug(`_markSessionUsed(session=${session}): entry → ${entry}`);
+		consoleObservableLogger.debug(`_markSessionUsed(session=${session}): entry.use → ${entry.use}`);
 		if (entry) {
+			consoleObservableLogger.debug(`>>> Entering _markSessionUsed(session=${session})`);
 			entry.use = SessionUse.Used;
+			consoleObservableLogger.debug(`<<< Exiting _markSessionUsed(session=${session})`);
 		}
 	}
 
 	private _resolveOwningSession(sessionOrChat: URI): URI | undefined {
+		consoleObservableLogger.debug(`>>> Entering _resolveOwningSession(sessionOrChat=${sessionOrChat})`);
+		consoleObservableLogger.debug(`<<< Exiting _resolveOwningSession(sessionOrChat=${sessionOrChat})`);
 		return isAhpChatChannel(sessionOrChat) ? parseDefaultChatUri(sessionOrChat) : sessionOrChat;
 	}
 
@@ -402,12 +440,17 @@ export class AgentHostStateManager extends Disposable {
 	 * from the entry.
 	 */
 	getSessionSummary(session: URI): SessionSummary | undefined {
+		consoleObservableLogger.debug(`>>> Entering getSessionSummary(session=${session})`);
 		const entry = this._sessionStates.get(session);
+		consoleObservableLogger.debug(`getSessionSummary(session=${session}): entry → ${entry}`);
+		consoleObservableLogger.debug(`<<< Exiting getSessionSummary(session=${session})`);
 		return entry ? this._toSummary(session, entry) : undefined;
 	}
 
 	/** Returns an unrestored session's last surfaced summary, if any. */
 	getSurfacedSessionSummary(session: string): SessionSummary | undefined {
+		consoleObservableLogger.debug(`>>> Entering getSurfacedSessionSummary(session=${session})`);
+		consoleObservableLogger.debug(`<<< Exiting getSurfacedSessionSummary(session=${session})`);
 		return this._sessionStates.has(session) ? undefined : this._summaryNotifier.getAnnounced(session);
 	}
 
@@ -417,6 +460,7 @@ export class AgentHostStateManager extends Disposable {
 	 * {@link SessionState._meta} — the host treats the two as identical.
 	 */
 	private _toSummary(session: string, entry: ISessionEntry): SessionSummary {
+		consoleObservableLogger.debug(`>>> Entering _toSummary(session=${session},entry=${entry})`);
 		const { state } = entry;
 		const summary: SessionSummary = {
 			resource: session,
@@ -432,6 +476,7 @@ export class AgentHostStateManager extends Disposable {
 		if (state.annotations !== undefined) { summary.annotations = state.annotations; }
 		if (entry.changes !== undefined) { summary.changes = entry.changes; }
 		if (state._meta !== undefined) { summary._meta = state._meta; }
+		consoleObservableLogger.debug(`<<< Exiting _toSummary(session=${session},entry=${entry})`);
 		return summary;
 	}
 
@@ -441,6 +486,8 @@ export class AgentHostStateManager extends Disposable {
 	 * the root-channel catalog cares about.
 	 */
 	private _summaryFieldsEqual(a: SessionState, b: SessionState): boolean {
+		consoleObservableLogger.debug(`>>> Entering _summaryFieldsEqual(a=${a},b=${b})`);
+		consoleObservableLogger.debug(`<<< Exiting _summaryFieldsEqual(a=${a},b=${b})`);
 		return a.title === b.title
 			&& a.status === b.status
 			&& a.activity === b.activity
@@ -457,11 +504,15 @@ export class AgentHostStateManager extends Disposable {
 	 * pending/input state) rather than the session summary.
 	 */
 	getDefaultChatState(session: URI): ChatState | undefined {
+		consoleObservableLogger.debug(`>>> Entering getDefaultChatState(session=${session})`);
+		consoleObservableLogger.debug(`<<< Exiting getDefaultChatState(session=${session})`);
 		return this._chatEntries.get(buildDefaultChatUri(session))?.state;
 	}
 
 	/** Returns already-hydrated state without triggering resolution or I/O. */
 	getChatState(chat: URI): ChatState | undefined {
+		consoleObservableLogger.debug(`>>> Entering getChatState(chat=${chat})`);
+		consoleObservableLogger.debug(`<<< Exiting getChatState(chat=${chat})`);
 		return this._chatEntries.get(chat)?.state;
 	}
 
@@ -472,6 +523,8 @@ export class AgentHostStateManager extends Disposable {
 	 * {@link resolveChatState}. Origin is immutable, so no hydration is needed.
 	 */
 	getChatOrigin(chat: URI): ChatOrigin | undefined {
+		consoleObservableLogger.debug(`>>> Entering getChatOrigin(chat=${chat})`);
+		consoleObservableLogger.debug(`<<< Exiting getChatOrigin(chat=${chat})`);
 		return this._chatEntries.get(chat)?.summary.origin;
 	}
 
@@ -482,7 +535,10 @@ export class AgentHostStateManager extends Disposable {
 	 */
 	resolveChatState(chat: URI): Promise<ChatState | undefined> {
 		const entry = this._chatEntries.get(chat);
+		consoleObservableLogger.debug(`resolveChatState(chat=${chat}): entry → ${entry}`);
 		if (!entry || !entry.valid) {
+			consoleObservableLogger.debug(`>>> Entering resolveChatState(chat=${chat})`);
+			consoleObservableLogger.debug(`<<< Exiting resolveChatState(chat=${chat})`);
 			return Promise.resolve(undefined);
 		}
 		if (entry.state) {
@@ -497,6 +553,7 @@ export class AgentHostStateManager extends Disposable {
 
 		const inFlight = (async () => {
 			const restored = await entry.resolver!(entry.providerData);
+			consoleObservableLogger.debug(`resolveChatState(chat=${chat}): restored → ${restored}`);
 			if (!entry.valid || this._chatEntries.get(chat) !== entry) {
 				throw new Error(`Restored chat was invalidated while resolving: ${chat}`);
 			}
@@ -528,8 +585,12 @@ export class AgentHostStateManager extends Disposable {
 	/** Replaces a chat's opaque, agent-owned provider data without interpreting it. */
 	updateChatProviderData(chat: URI, providerData: string | undefined): void {
 		const entry = this._chatEntries.get(chat);
+		consoleObservableLogger.debug(`updateChatProviderData(chat=${chat},providerData=${providerData}): entry → ${entry}`);
+		consoleObservableLogger.debug(`updateChatProviderData(chat=${chat},providerData=${providerData}): entry.providerData → ${entry.providerData}`);
 		if (entry) {
+			consoleObservableLogger.debug(`>>> Entering updateChatProviderData(chat=${chat},providerData=${providerData})`);
 			entry.providerData = providerData;
+			consoleObservableLogger.debug(`<<< Exiting updateChatProviderData(chat=${chat},providerData=${providerData})`);
 		}
 	}
 
@@ -540,7 +601,10 @@ export class AgentHostStateManager extends Disposable {
 	 */
 	seedDefaultChatTurns(session: URI, turns: Turn[]): void {
 		const chatState = this._chatEntries.get(buildDefaultChatUri(session))?.state;
+		consoleObservableLogger.debug(`seedDefaultChatTurns(session=${session},turns=${turns}): chatState → ${chatState}`);
 		if (chatState) {
+			consoleObservableLogger.debug(`>>> Entering seedDefaultChatTurns(session=${session},turns=${turns})`);
+			consoleObservableLogger.debug(`<<< Exiting seedDefaultChatTurns(session=${session},turns=${turns})`);
 			chatState.turns = turns;
 		}
 		if (turns.length > 0) {
@@ -553,6 +617,8 @@ export class AgentHostStateManager extends Disposable {
 	}
 
 	getSessionUris(): string[] {
+		consoleObservableLogger.debug('>>> Entering getSessionUris()');
+		consoleObservableLogger.debug('<<< Exiting getSessionUris()');
 		return [...this._sessionStates.keys()];
 	}
 
@@ -572,9 +638,11 @@ export class AgentHostStateManager extends Disposable {
 	getOverlaySessionSummaries(): SessionSummary[] {
 		const summaries: SessionSummary[] = [];
 		for (const [key, entry] of this._sessionStates) {
+			consoleObservableLogger.debug('>>> Entering getOverlaySessionSummaries()');
 			if (this._isIdleProvisional(key, entry.state.lifecycle)) {
 				continue;
 			}
+			consoleObservableLogger.debug('<<< Exiting getOverlaySessionSummaries()');
 			summaries.push(this._toSummary(key, entry));
 		}
 		return summaries;
@@ -587,14 +655,20 @@ export class AgentHostStateManager extends Disposable {
 	 * session list (#321269). Returns `false` if the session has no tracked state.
 	 */
 	isIdleProvisionalSession(session: string): boolean {
+		consoleObservableLogger.debug(`>>> Entering isIdleProvisionalSession(session=${session})`);
 		const entry = this._sessionStates.get(session);
+		consoleObservableLogger.debug(`isIdleProvisionalSession(session=${session}): entry → ${entry}`);
+		consoleObservableLogger.debug(`<<< Exiting isIdleProvisionalSession(session=${session})`);
 		return entry ? this._isIdleProvisional(session, entry.state.lifecycle) : false;
 	}
 
 	private _isIdleProvisional(session: string, lifecycle: SessionLifecycle): boolean {
+		consoleObservableLogger.debug(`>>> Entering _isIdleProvisional(session=${session},lifecycle=${lifecycle})`);
 		// Turn activity lives on the session's default chat after the multi-chat
 		// protocol move, so consult that chat's turns/activeTurn.
 		const chat = this._chatEntries.get(buildDefaultChatUri(session))?.state;
+		consoleObservableLogger.debug(`_isIdleProvisional(session=${session},lifecycle=${lifecycle}): chat → ${chat}`);
+		consoleObservableLogger.debug(`<<< Exiting _isIdleProvisional(session=${session},lifecycle=${lifecycle})`);
 		return lifecycle === SessionLifecycle.Creating && !chat?.activeTurn && (chat?.turns.length ?? 0) === 0;
 	}
 
@@ -605,8 +679,10 @@ export class AgentHostStateManager extends Disposable {
 	getSessionUrisWithPrefix(prefix: string): string[] {
 		const result: string[] = [];
 		for (const key of this._sessionStates.keys()) {
+			consoleObservableLogger.debug(`>>> Entering getSessionUrisWithPrefix(prefix=${prefix})`);
 			if (key.startsWith(prefix)) {
 				result.push(key);
+			consoleObservableLogger.debug(`<<< Exiting getSessionUrisWithPrefix(prefix=${prefix})`);
 			}
 		}
 		return result;
@@ -621,6 +697,7 @@ export class AgentHostStateManager extends Disposable {
 	 */
 	getSnapshot(resource: URI): IStateSnapshot | undefined {
 		if (isAhpRootChannel(resource)) {
+			consoleObservableLogger.debug(`>>> Entering getSnapshot(resource=${resource})`);
 			return {
 				resource: ROOT_STATE_URI,
 				state: this._rootState,
@@ -632,6 +709,7 @@ export class AgentHostStateManager extends Disposable {
 		// before falling back to the session map so a session whose URI
 		// happens to share a prefix with a changeset never collides.
 		const changesetState = this._changesets.get(resource);
+		consoleObservableLogger.debug(`getSnapshot(resource=${resource}): changesetState → ${changesetState}`);
 		if (changesetState) {
 			return {
 				resource,
@@ -643,6 +721,7 @@ export class AgentHostStateManager extends Disposable {
 		// Chat channel URIs resolve to per-chat conversation state.
 		if (isAhpChatChannel(resource)) {
 			const chatState = this._chatEntries.get(resource)?.state;
+			consoleObservableLogger.debug(`getSnapshot(resource=${resource}): chatState → ${chatState}`);
 			if (!chatState) {
 				return undefined;
 			}
@@ -665,6 +744,7 @@ export class AgentHostStateManager extends Disposable {
 		}
 
 		const entry = this._sessionStates.get(resource);
+		consoleObservableLogger.debug(`getSnapshot(resource=${resource}): entry → ${entry}`);
 		if (!entry) {
 			return undefined;
 		}
@@ -678,12 +758,16 @@ export class AgentHostStateManager extends Disposable {
 
 	/** Read-only accessor for callers that only need to inspect a changeset (not subscribe). */
 	getChangesetState(changeset: URI): ChangesetState | undefined {
+		consoleObservableLogger.debug(`>>> Entering getChangesetState(changeset=${changeset})`);
+		consoleObservableLogger.debug(`<<< Exiting getChangesetState(changeset=${changeset})`);
 		return this._changesets.get(changeset);
 	}
 
 	/** Reconsiders changeset state retention after subscribers or computes release their pins. */
 	onChangesetLivenessChanged(): void {
+		consoleObservableLogger.debug('>>> Entering onChangesetLivenessChanged()');
 		this._changesets.trimEvictableEntries();
+		consoleObservableLogger.debug('<<< Exiting onChangesetLivenessChanged()');
 	}
 
 	// ---- Session lifecycle --------------------------------------------------
@@ -703,9 +787,13 @@ export class AgentHostStateManager extends Disposable {
 	 */
 	createSession(summary: SessionSummary, options?: { readonly emitNotification?: boolean }): SessionState {
 		const key = summary.resource;
+		consoleObservableLogger.warn(`createSession(summary=${summary},options=${options}): key → ${key}`);
 		const existing = this._sessionStates.get(key);
+		consoleObservableLogger.debug(`createSession(summary=${summary},options=${options}): existing → ${existing}`);
 		if (existing) {
+			consoleObservableLogger.debug(`>>> Entering createSession(summary=${summary},options=${options})`);
 			this._logService.warn(`[AgentHostStateManager] Session already exists: ${key}`);
+			consoleObservableLogger.debug(`<<< Exiting createSession(summary=${summary},options=${options})`);
 			return existing.state;
 		}
 
@@ -734,6 +822,8 @@ export class AgentHostStateManager extends Disposable {
 
 	/** Builds the authoritative {@link ISessionEntry} for a freshly seeded state. */
 	private _newEntry(state: SessionState, summary: SessionSummary, use: SessionUse): ISessionEntry {
+		consoleObservableLogger.debug(`>>> Entering _newEntry(state=${state},summary=${summary},use=${use})`);
+		consoleObservableLogger.debug(`<<< Exiting _newEntry(state=${state},summary=${summary},use=${use})`);
 		return { state, createdAt: summary.createdAt, modifiedAt: summary.modifiedAt, changes: summary.changes, use };
 	}
 
@@ -750,9 +840,13 @@ export class AgentHostStateManager extends Disposable {
 	 */
 	markSessionPersisted(session: URI, summary: SessionSummary, force = false): void {
 		const key = session.toString();
+		consoleObservableLogger.warn(`markSessionPersisted(session=${session},summary=${summary},force=${force}): key → ${key}`);
 		const entry = this._sessionStates.get(key);
+		consoleObservableLogger.debug(`markSessionPersisted(session=${session},summary=${summary},force=${force}): entry → ${entry}`);
 		if (!entry) {
+			consoleObservableLogger.debug(`>>> Entering markSessionPersisted(session=${session},summary=${summary},force=${force})`);
 			this._logService.warn(`[AgentHostStateManager] markSessionPersisted: unknown session ${key}`);
+			consoleObservableLogger.debug(`<<< Exiting markSessionPersisted(session=${session},summary=${summary},force=${force})`);
 			return;
 		}
 		if (!force && this._publishedSessionSummaries.has(key)) {
@@ -768,6 +862,7 @@ export class AgentHostStateManager extends Disposable {
 		entry.changes = summary.changes;
 		const full = this._toSummary(key, entry);
 		this._summaryNotifier.announce(key, full);
+		consoleObservableLogger.debug(`markSessionPersisted(session=${session},summary=${summary},force=${force}): full → ${full}`);
 		this._publishedSessionSummaries.add(key);
 		this._onDidEmitNotification.fire({
 			type: 'root/sessionAdded',
@@ -786,7 +881,9 @@ export class AgentHostStateManager extends Disposable {
 	announceSurfacedSession(summary: SessionSummary): void {
 		const key = summary.resource;
 		if (this._sessionStates.has(key)) {
+			consoleObservableLogger.debug(`>>> Entering announceSurfacedSession(summary=${summary})`);
 			this._logService.trace(`[AgentHostStateManager] announceSurfacedSession: already in state ${key}`);
+			consoleObservableLogger.debug(`<<< Exiting announceSurfacedSession(summary=${summary})`);
 			return;
 		}
 		if (this._publishedSessionSummaries.has(key)) {
@@ -805,6 +902,8 @@ export class AgentHostStateManager extends Disposable {
 	/** Removes a surfaced session without affecting a live session. */
 	retractSurfacedSession(session: string): void {
 		if (this._sessionStates.has(session)) {
+			consoleObservableLogger.debug(`>>> Entering retractSurfacedSession(session=${session})`);
+			consoleObservableLogger.debug(`<<< Exiting retractSurfacedSession(session=${session})`);
 			return;
 		}
 		if (!this._publishedSessionSummaries.delete(session)) {
@@ -821,15 +920,19 @@ export class AgentHostStateManager extends Disposable {
 	/** Publishes or unpublishes a live session summary without changing its session state. */
 	setSessionSummaryPublished(session: string, published: boolean): void {
 		if (published === this._publishedSessionSummaries.has(session)) {
+			consoleObservableLogger.debug(`>>> Entering setSessionSummaryPublished(session=${session},published=${published})`);
+			consoleObservableLogger.debug(`<<< Exiting setSessionSummaryPublished(session=${session},published=${published})`);
 			return;
 		}
 
 		if (published) {
 			const entry = this._sessionStates.get(session);
+			consoleObservableLogger.debug(`setSessionSummaryPublished(session=${session},published=${published}): entry → ${entry}`);
 			if (!entry) {
 				return;
 			}
 			const summary = this._toSummary(session, entry);
+			consoleObservableLogger.debug(`setSessionSummaryPublished(session=${session},published=${published}): summary → ${summary}`);
 			this._summaryNotifier.announce(session, summary);
 			this._publishedSessionSummaries.add(session);
 			this._onDidEmitNotification.fire({
@@ -861,9 +964,13 @@ export class AgentHostStateManager extends Disposable {
 	 */
 	restoreSession(summary: SessionSummary, turns: Turn[], options?: { readonly draft?: Message; readonly defaultChatTitle?: string }): SessionState {
 		const key = summary.resource;
+		consoleObservableLogger.warn(`restoreSession(summary=${summary},turns=${turns},options=${options}): key → ${key}`);
 		const existing = this._sessionStates.get(key);
+		consoleObservableLogger.debug(`restoreSession(summary=${summary},turns=${turns},options=${options}): existing → ${existing}`);
 		if (existing) {
+			consoleObservableLogger.debug(`>>> Entering restoreSession(summary=${summary},turns=${turns},options=${options})`);
 			this._logService.warn(`[AgentHostStateManager] Session already exists (restore): ${key}`);
+			consoleObservableLogger.debug(`<<< Exiting restoreSession(summary=${summary},turns=${turns},options=${options})`);
 			return existing.state;
 		}
 
@@ -880,6 +987,7 @@ export class AgentHostStateManager extends Disposable {
 		// next list reconcile. Never-announced sessions record the summary silently.
 		if (this._summaryNotifier.isAnnounced(key)) {
 			this._summaryNotifier.flush(key);
+			consoleObservableLogger.info(`restoreSession(summary,turns,options)=${summary},${turns},${options}: database operation took ${Date.now() - startTime} ms`);
 		} else {
 			this._summaryNotifier.announce(key, summary);
 		}
@@ -945,12 +1053,16 @@ export class AgentHostStateManager extends Disposable {
 	 */
 	addChat(session: URI, chatUri: URI, options?: { readonly title?: string; readonly turns?: Turn[]; readonly origin?: ChatOrigin; readonly providerData?: string; readonly interactivity?: ChatInteractivity }): ChatSummary | undefined {
 		const entry = this._sessionStates.get(session);
+		consoleObservableLogger.debug(`addChat(session=${session},chatUri=${chatUri},options=${options}): entry → ${entry}`);
 		if (!entry) {
+			consoleObservableLogger.debug(`>>> Entering addChat(session=${session},chatUri=${chatUri},options=${options})`);
 			this._logService.warn(`[AgentHostStateManager] addChat for unknown session: ${session}`);
+			consoleObservableLogger.debug(`<<< Exiting addChat(session=${session},chatUri=${chatUri},options=${options})`);
 			return undefined;
 		}
 		const sessionState = entry.state;
 		const existing = sessionState.chats.find(c => c.resource === chatUri);
+		consoleObservableLogger.debug(`addChat(session=${session},chatUri=${chatUri},options=${options}): existing → ${existing}`);
 		if (existing) {
 			return existing;
 		}
@@ -961,7 +1073,9 @@ export class AgentHostStateManager extends Disposable {
 		// an empty title (= inherit the session title), so renaming the session
 		// would also move the default chat tab and vice-versa.
 		const defaultChatUri = sessionState.defaultChat ?? buildDefaultChatUri(session);
+		consoleObservableLogger.debug(`addChat(session=${session},chatUri=${chatUri},options=${options}): defaultChatUri → ${defaultChatUri}`);
 		const defaultEntry = sessionState.chats.find(c => c.resource === defaultChatUri);
+		consoleObservableLogger.debug(`addChat(session=${session},chatUri=${chatUri},options=${options}): defaultEntry → ${defaultEntry}`);
 		if (defaultEntry && !defaultEntry.title && sessionState.title) {
 			this.updateChatTitle(session, defaultChatUri, sessionState.title);
 		}
@@ -991,16 +1105,23 @@ export class AgentHostStateManager extends Disposable {
 	 */
 	registerRestoredChatSummary(session: URI, chatUri: URI, options: { readonly title?: string; readonly origin?: ChatOrigin; readonly interactivity?: ChatInteractivity; readonly draft?: Message; readonly providerData?: string; readonly resolver?: RestoredChatResolver }): ChatSummary | undefined {
 		const entry = this._sessionStates.get(session);
+		consoleObservableLogger.debug(`registerRestoredChatSummary(session=${session},chatUri=${chatUri},options=${options}): entry → ${entry}`);
 		if (!entry) {
+			consoleObservableLogger.debug(`>>> Entering registerRestoredChatSummary(session=${session},chatUri=${chatUri},options=${options})`);
 			this._logService.warn(`[AgentHostStateManager] registerRestoredChatSummary for unknown session: ${session}`);
 			return undefined;
 		}
 		const sessionState = entry.state;
 		const existing = sessionState.chats.find(c => c.resource === chatUri);
+		consoleObservableLogger.debug(`registerRestoredChatSummary(session=${session},chatUri=${chatUri},options=${options}): existing → ${existing}`);
 		if (existing) {
 			const existingEntry = this._chatEntries.get(chatUri);
+			consoleObservableLogger.debug(`registerRestoredChatSummary(session=${session},chatUri=${chatUri},options=${options}): existingEntry → ${existingEntry}`);
 			if (existingEntry && !existingEntry.state && options.resolver) {
 				existingEntry.providerData = options.providerData;
+				consoleObservableLogger.debug(`registerRestoredChatSummary(session=${session},chatUri=${chatUri},options=${options}): existingEntry.providerData → ${existingEntry.providerData}`);
+				consoleObservableLogger.debug(`registerRestoredChatSummary(session=${session},chatUri=${chatUri},options=${options}): existingEntry.draft → ${existingEntry.draft}`);
+				consoleObservableLogger.debug(`registerRestoredChatSummary(session=${session},chatUri=${chatUri},options=${options}): existingEntry.resolver → ${existingEntry.resolver}`);
 				existingEntry.draft = options.draft;
 				existingEntry.resolver = options.resolver;
 			}
@@ -1025,6 +1146,7 @@ export class AgentHostStateManager extends Disposable {
 			resolver: options.resolver,
 			valid: true,
 		});
+		consoleObservableLogger.debug(`registerRestoredChatSummary(session=${session},chatUri=${chatUri},options=${options}): sessionState.chats → ${sessionState.chats}`);
 		return chatSummary;
 	}
 
@@ -1037,7 +1159,10 @@ export class AgentHostStateManager extends Disposable {
 	 */
 	removeChat(session: URI, chatUri: URI): void {
 		const entry = this._sessionStates.get(session);
+		consoleObservableLogger.debug(`removeChat(session=${session},chatUri=${chatUri}): entry → ${entry}`);
 		if (!entry || !entry.state.chats.some(c => c.resource === chatUri)) {
+			consoleObservableLogger.debug(`>>> Entering removeChat(session=${session},chatUri=${chatUri})`);
+			consoleObservableLogger.debug(`<<< Exiting removeChat(session=${session},chatUri=${chatUri})`);
 			return;
 		}
 		const sessionState = entry.state;
@@ -1062,6 +1187,7 @@ export class AgentHostStateManager extends Disposable {
 	 */
 	invalidateSessionChatResolutions(session: URI): void {
 		for (const entry of this._chatEntries.values()) {
+			consoleObservableLogger.debug(`>>> Entering invalidateSessionChatResolutions(session=${session})`);
 			if (entry.session === session) {
 				entry.valid = false;
 			}
@@ -1079,8 +1205,10 @@ export class AgentHostStateManager extends Disposable {
 	updateChatTitle(session: URI, chatUri: URI, title: string): void {
 		const chatState = this._chatEntries.get(chatUri)?.state;
 		if (chatState) {
+			consoleObservableLogger.debug(`>>> Entering updateChatTitle(session=${session},chatUri=${chatUri},title=${title})`);
 			const entry = this._chatEntries.get(chatUri)!;
 			entry.state = { ...chatState, title };
+			consoleObservableLogger.debug(`updateChatTitle(session=${session},chatUri=${chatUri},title=${title}): entry → ${entry}`);
 		}
 		this.dispatchServerAction(session, { type: ActionType.SessionChatUpdated, chat: chatUri, changes: { title } });
 	}
@@ -1108,7 +1236,10 @@ export class AgentHostStateManager extends Disposable {
 	 */
 	removeSession(session: URI): void {
 		const entry = this._sessionStates.get(session);
+		consoleObservableLogger.debug(`removeSession(session=${session}): entry → ${entry}`);
 		if (!entry) {
+			consoleObservableLogger.debug(`>>> Entering removeSession(session=${session})`);
+			consoleObservableLogger.debug(`<<< Exiting removeSession(session=${session})`);
 			return;
 		}
 		this.invalidateSessionChatResolutions(session);
@@ -1119,6 +1250,7 @@ export class AgentHostStateManager extends Disposable {
 		if (this._summaryNotifier.isDirty(session)) {
 			this._summaryNotifier.flush(session);
 		}
+		consoleObservableLogger.info(`removeSession(session)=${session}: database operation took ${Date.now() - startTime} ms`);
 
 		// Clean up active turn tracking. We must dispatch
 		// `RootActiveSessionsChanged` if the count actually changes so that
@@ -1156,6 +1288,7 @@ export class AgentHostStateManager extends Disposable {
 	 */
 	deleteSession(session: URI): void {
 		const wasPublished = this._publishedSessionSummaries.has(session.toString());
+		consoleObservableLogger.debug(`deleteSession(session=${session}): wasPublished → ${wasPublished}`);
 		// Drop any pending summary diff: the forthcoming SessionRemoved notification
 		// supersedes it and we don't want to emit spurious SessionSummaryChanged
 		// events just before the session disappears from the client's view.
@@ -1169,7 +1302,9 @@ export class AgentHostStateManager extends Disposable {
 		this.disposeSessionAnnotations(session);
 		this.removeSession(session);
 		if (wasPublished) {
+			consoleObservableLogger.debug(`>>> Entering deleteSession(session=${session})`);
 			this._publishedSessionSummaries.delete(session.toString());
+			consoleObservableLogger.debug(`<<< Exiting deleteSession(session=${session})`);
 			this._onDidEmitNotification.fire({
 				type: 'root/sessionRemoved',
 				channel: ROOT_STATE_URI,
@@ -1190,7 +1325,9 @@ export class AgentHostStateManager extends Disposable {
 	 * helpers in `sessionState.ts` to combine slots.
 	 */
 	setSessionMeta(session: URI, meta: SessionMeta | undefined): void {
+		consoleObservableLogger.debug(`>>> Entering setSessionMeta(session=${session},meta=${meta})`);
 		this.dispatchServerAction(session, { type: ActionType.SessionMetaChanged, _meta: meta });
+		consoleObservableLogger.debug(`<<< Exiting setSessionMeta(session=${session},meta=${meta})`);
 	}
 
 	/**
@@ -1207,6 +1344,7 @@ export class AgentHostStateManager extends Disposable {
 	setSessionConfig(session: URI, config: SessionConfigState | undefined): void {
 		const entry = this._sessionStates.get(session);
 		if (!entry) {
+			consoleObservableLogger.debug(`>>> Entering setSessionConfig(session=${session},config=${config})`);
 			this._logService.warn(`[AgentHostStateManager] setSessionConfig: unknown session ${session}`);
 			return;
 		}
@@ -1221,6 +1359,7 @@ export class AgentHostStateManager extends Disposable {
 	setSessionCustomizations(session: URI, customizations: readonly Customization[] | undefined): void {
 		const entry = this._sessionStates.get(session);
 		if (!entry) {
+			consoleObservableLogger.debug(`>>> Entering setSessionCustomizations(session=${session},customizations=${customizations})`);
 			this._logService.warn(`[AgentHostStateManager] setSessionCustomizations: unknown session ${session}`);
 			return;
 		}
@@ -1247,7 +1386,9 @@ export class AgentHostStateManager extends Disposable {
 	 * Returns the supplied changeset URI for caller convenience.
 	 */
 	registerChangeset(changesetUri: URI, initialStatus: ChangesetStatus = ChangesetStatus.Computing): URI {
+		consoleObservableLogger.debug(`>>> Entering registerChangeset(changesetUri=${changesetUri},initialStatus=${initialStatus})`);
 		this._changesets.register(changesetUri, initialStatus);
+		consoleObservableLogger.debug(`<<< Exiting registerChangeset(changesetUri=${changesetUri},initialStatus=${initialStatus})`);
 		return changesetUri;
 	}
 
@@ -1263,8 +1404,11 @@ export class AgentHostStateManager extends Disposable {
 	 */
 	setSessionSummaryChanges(session: URI, changes: ChangesSummary | undefined): void {
 		const entry = this._sessionStates.get(session);
+		consoleObservableLogger.debug(`setSessionSummaryChanges(session=${session},changes=${changes}): entry → ${entry}`);
 		if (!entry) {
+			consoleObservableLogger.debug(`>>> Entering setSessionSummaryChanges(session=${session},changes=${changes})`);
 			this._logService.warn(`[AgentHostStateManager] setSessionSummaryChanges: unknown session ${session}`);
+			consoleObservableLogger.debug(`<<< Exiting setSessionSummaryChanges(session=${session},changes=${changes})`);
 			return;
 		}
 		if (structuralEquals(entry.changes, changes)) {
@@ -1290,8 +1434,11 @@ export class AgentHostStateManager extends Disposable {
 	 */
 	setSessionChangesets(session: URI, changesets: readonly Changeset[] | undefined): void {
 		const entry = this._sessionStates.get(session);
+		consoleObservableLogger.debug(`setSessionChangesets(session=${session},changesets=${changesets}): entry → ${entry}`);
 		if (!entry) {
+			consoleObservableLogger.debug(`>>> Entering setSessionChangesets(session=${session},changesets=${changesets})`);
 			this._logService.warn(`[AgentHostStateManager] setSessionChangesets: unknown session ${session}`);
+			consoleObservableLogger.debug(`<<< Exiting setSessionChangesets(session=${session},changesets=${changesets})`);
 			return;
 		}
 		const state = entry.state;
@@ -1329,6 +1476,8 @@ export class AgentHostStateManager extends Disposable {
 	 */
 	disposeChangeset(changeset: URI): void {
 		if (!this._changesets.has(changeset)) {
+			consoleObservableLogger.debug(`>>> Entering disposeChangeset(changeset=${changeset})`);
+			consoleObservableLogger.debug(`<<< Exiting disposeChangeset(changeset=${changeset})`);
 			return;
 		}
 		this.dispatchServerAction(changeset, {
@@ -1347,9 +1496,12 @@ export class AgentHostStateManager extends Disposable {
 		// map via its envelope handler.
 		const toDispose: URI[] = [];
 		for (const uri of this._changesets.keys()) {
+			consoleObservableLogger.debug(`>>> Entering disposeSessionChangesets(session=${session})`);
 			const parsed = parseChangesetUri(uri);
 			if (parsed && parsed.sessionUri === session) {
+				consoleObservableLogger.debug(`disposeSessionChangesets(session=${session}): parsed → ${parsed}`);
 				toDispose.push(uri);
+			consoleObservableLogger.debug(`<<< Exiting disposeSessionChangesets(session=${session})`);
 			}
 		}
 		for (const uri of toDispose) {
@@ -1365,21 +1517,29 @@ export class AgentHostStateManager extends Disposable {
 	 */
 	disposeSessionAnnotations(session: URI): void {
 		for (const resource of this._annotations.keys()) {
+			consoleObservableLogger.debug(`>>> Entering disposeSessionAnnotations(session=${session})`);
 			const annotations = parseAnnotationsUri(resource);
 			const subagent = annotations ? parseSubagentSessionUri(annotations.sessionUri) : undefined;
+			consoleObservableLogger.debug(`disposeSessionAnnotations(session=${session}): annotations → ${annotations}`);
+			consoleObservableLogger.debug(`disposeSessionAnnotations(session=${session}): subagent → ${subagent}`);
 			if (annotations?.sessionUri === session || subagent?.parentSession.toString() === session) {
 				this._annotations.delete(resource);
+				consoleObservableLogger.debug(`<<< Exiting disposeSessionAnnotations(session=${session})`);
 			}
 		}
 	}
 
 	/** Restores a session's annotations before serving its first snapshot. */
 	restoreAnnotations(session: URI, state: AnnotationsState): void {
+		consoleObservableLogger.debug(`>>> Entering restoreAnnotations(session=${session},state=${state})`);
 		this._annotations.set(buildAnnotationsUri(session), state);
+		consoleObservableLogger.debug(`<<< Exiting restoreAnnotations(session=${session},state=${state})`);
 	}
 
 	/** Returns the current annotations state for a channel, when materialized. */
 	getAnnotationsState(resource: URI): AnnotationsState | undefined {
+		consoleObservableLogger.debug(`>>> Entering getAnnotationsState(resource=${resource})`);
+		consoleObservableLogger.debug(`<<< Exiting getAnnotationsState(resource=${resource})`);
 		return this._annotations.get(resource);
 	}
 
@@ -1391,7 +1551,10 @@ export class AgentHostStateManager extends Disposable {
 	 * with the correct active turn.
 	 */
 	getActiveTurnId(sessionOrChat: URI): string | undefined {
+		consoleObservableLogger.debug(`>>> Entering getActiveTurnId(sessionOrChat=${sessionOrChat})`);
 		const chatUri = isAhpChatChannel(sessionOrChat) ? sessionOrChat : buildDefaultChatUri(sessionOrChat);
+		consoleObservableLogger.debug(`getActiveTurnId(sessionOrChat=${sessionOrChat}): chatUri → ${chatUri}`);
+		consoleObservableLogger.debug(`<<< Exiting getActiveTurnId(sessionOrChat=${sessionOrChat})`);
 		return this._chatEntries.get(chatUri)?.state?.activeTurn?.id;
 	}
 
@@ -1407,7 +1570,9 @@ export class AgentHostStateManager extends Disposable {
 	 * for terminal actions, an expanded changeset URI for changeset actions.
 	 */
 	dispatchServerAction(channel: URI, action: StateAction): void {
+		consoleObservableLogger.debug(`>>> Entering dispatchServerAction(channel=${channel},action=${action})`);
 		this._applyAndEmit(channel, action, undefined);
+		consoleObservableLogger.debug(`<<< Exiting dispatchServerAction(channel=${channel},action=${action})`);
 	}
 
 	/**
@@ -1416,6 +1581,8 @@ export class AgentHostStateManager extends Disposable {
 	 * so the originating client can reconcile.
 	 */
 	dispatchClientAction(channel: URI, action: SessionAction | ChatAction | TerminalAction | ClientChangesetAction | ClientAnnotationsAction | IRootConfigChangedAction, origin: ActionOrigin, clientContext?: IAgentHostClientTelemetryContext): unknown {
+		consoleObservableLogger.debug(`>>> Entering dispatchClientAction(channel=${channel},action=${action},origin=${origin},clientContext=${clientContext})`);
+		consoleObservableLogger.debug(`<<< Exiting dispatchClientAction(channel=${channel},action=${action},origin=${origin},clientContext=${clientContext})`);
 		return this._applyAndEmit(channel, action, origin, clientContext);
 	}
 
@@ -1428,6 +1595,7 @@ export class AgentHostStateManager extends Disposable {
 	 * is deliberately NOT run, so no synchronized state changes.
 	 */
 	rejectClientAction(channel: URI, action: StateAction, origin: ActionOrigin, reason: string): void {
+		consoleObservableLogger.debug(`>>> Entering rejectClientAction(channel=${channel},action=${action},origin=${origin},reason=${reason})`);
 		const envelope: ActionEnvelope = {
 			channel,
 			action,
@@ -1437,26 +1605,35 @@ export class AgentHostStateManager extends Disposable {
 		};
 		this._logService.trace(`[AgentHostStateManager] Emitting rejection envelope: seq=${envelope.serverSeq}, channel=${envelope.channel}, type=${action.type}, origin=${origin.clientId}:${origin.clientSeq}, reason=${reason}`);
 		this._onDidEmitEnvelope.fire(envelope);
+		consoleObservableLogger.debug(`<<< Exiting rejectClientAction(channel=${channel},action=${action},origin=${origin},reason=${reason})`);
 	}
 
 	// ---- Internal -----------------------------------------------------------
 
 	private _invalidateChatEntry(chat: URI): void {
 		const entry = this._chatEntries.get(chat);
+		consoleObservableLogger.debug(`_invalidateChatEntry(chat=${chat}): entry → ${entry}`);
 		if (entry) {
+			consoleObservableLogger.debug(`>>> Entering _invalidateChatEntry(chat=${chat})`);
 			entry.valid = false;
 			this._chatEntries.delete(chat);
+			consoleObservableLogger.debug(`<<< Exiting _invalidateChatEntry(chat=${chat})`);
 		}
 	}
 
 	private _synchronizeChatEntries(session: URI, summaries: readonly ChatSummary[]): void {
 		const expected = new Set(summaries.map(summary => summary.resource));
+		consoleObservableLogger.debug(`_synchronizeChatEntries(session=${session},summaries=${summaries}): expected → ${expected}`);
 		for (const summary of summaries) {
+			consoleObservableLogger.debug(`>>> Entering _synchronizeChatEntries(session=${session},summaries=${summaries})`);
 			const existing = this._chatEntries.get(summary.resource);
 			if (existing) {
+				consoleObservableLogger.debug(`_synchronizeChatEntries(session=${session},summaries=${summaries}): existing → ${existing}`);
+				consoleObservableLogger.debug(`_synchronizeChatEntries(session=${session},summaries=${summaries}): existing.summary → ${existing.summary}`);
 				existing.summary = summary;
 				if (existing.state) {
 					existing.state = { ...existing.state, ...summary };
+					consoleObservableLogger.debug(`_synchronizeChatEntries(session=${session},summaries=${summaries}): existing.state → ${existing.state}`);
 				}
 			} else {
 				this._chatEntries.set(summary.resource, {
@@ -1464,6 +1641,7 @@ export class AgentHostStateManager extends Disposable {
 					summary,
 					valid: true,
 				});
+			consoleObservableLogger.debug(`<<< Exiting _synchronizeChatEntries(session=${session},summaries=${summaries})`);
 			}
 		}
 		for (const [chat, entry] of this._chatEntries) {
@@ -1476,6 +1654,7 @@ export class AgentHostStateManager extends Disposable {
 	private _applyAndEmit(channel: URI, action: StateAction, origin: ActionOrigin | undefined, clientContext?: IAgentHostClientTelemetryContext): unknown {
 		let resultingState: unknown = undefined;
 		if (action.type === ActionType.RootConfigChanged && action.replace) {
+			consoleObservableLogger.debug(`>>> Entering _applyAndEmit(channel=${channel},action=${action},origin=${origin},clientContext=${clientContext})`);
 			action = {
 				...action,
 				config: preserveProviderBackedRootConfigValues(this._rootState, action.config),
@@ -1507,12 +1686,15 @@ export class AgentHostStateManager extends Disposable {
 			const sessionAction = action as SessionAction;
 			const key = channel;
 			const entry = this._sessionStates.get(key);
+			consoleObservableLogger.debug(`_applyAndEmit(channel=${channel},action=${action},origin=${origin},clientContext=${clientContext}): entry → ${entry}`);
 			if (entry) {
 				const previousState = entry.state;
 				const newState = sessionReducer(previousState, sessionAction, this._log);
 				const summaryChanged = !this._summaryFieldsEqual(previousState, newState);
+				consoleObservableLogger.debug(`_applyAndEmit(channel=${channel},action=${action},origin=${origin},clientContext=${clientContext}): summaryChanged → ${summaryChanged}`);
 				entry.state = newState;
 				this._synchronizeChatEntries(key, newState.chats);
+				consoleObservableLogger.debug(`_applyAndEmit(channel=${channel},action=${action},origin=${origin},clientContext=${clientContext}): entry.state → ${entry.state}`);
 
 				if (previousState.title !== newState.title) {
 					this._onDidChangeSessionTitle.fire({ session: key, title: newState.title });
@@ -1548,11 +1730,14 @@ export class AgentHostStateManager extends Disposable {
 			const chatAction = action as ChatAction;
 			const sessionKey = parseRequiredSessionUriFromChatUri(channel);
 			const chatEntry = this._chatEntries.get(channel);
+			consoleObservableLogger.debug(`_applyAndEmit(channel=${channel},action=${action},origin=${origin},clientContext=${clientContext}): chatEntry → ${chatEntry}`);
 			const chat = chatEntry?.state;
 			if (chat && chatEntry && sessionKey !== undefined) {
 				const newChat = chatReducer(chat, chatAction, this._log);
+				consoleObservableLogger.debug(`_applyAndEmit(channel=${channel},action=${action},origin=${origin},clientContext=${clientContext}): newChat → ${newChat}`);
 				chatEntry.state = newChat;
 				this._onChatStateChanged(sessionKey, channel, chat, newChat);
+				consoleObservableLogger.debug(`_applyAndEmit(channel=${channel},action=${action},origin=${origin},clientContext=${clientContext}): chatEntry.state → ${chatEntry.state}`);
 				resultingState = newChat;
 			} else {
 				this._logService.warn(`[AgentHostStateManager] Action for unknown chat: ${channel}, type=${action.type}`);
@@ -1581,10 +1766,12 @@ export class AgentHostStateManager extends Disposable {
 		if (isAnnotationsAction(action)) {
 			const annotationsAction = action as AnnotationsAction;
 			const key = channel;
+			consoleObservableLogger.warn(`_applyAndEmit(channel=${channel},action=${action},origin=${origin},clientContext=${clientContext}): key → ${key}`);
 			// Annotations are client-dispatchable and lazily created: seed an
 			// empty state on first write rather than dropping the action.
 			const state = this._annotations.get(key) ?? { annotations: [] };
 			const newState = annotationsReducer(state, annotationsAction, this._log);
+			consoleObservableLogger.debug(`_applyAndEmit(channel=${channel},action=${action},origin=${origin},clientContext=${clientContext}): newState → ${newState}`);
 			if (newState !== state) {
 				this._annotations.set(key, newState);
 			}
@@ -1736,15 +1923,21 @@ export class AgentHostStateManager extends Disposable {
 	 */
 	private _aggregateChatSummaries(chats: readonly ChatSummary[], defaultChat: URI | undefined): { status?: SessionStatus; activity?: string; modifiedAt?: number } {
 		if (chats.length === 0) {
+			consoleObservableLogger.debug(`>>> Entering _aggregateChatSummaries(chats=${chats},defaultChat=${defaultChat})`);
 			return {};
 		}
 		const activityMask = ~(SessionStatus.IsRead | SessionStatus.IsArchived);
+		consoleObservableLogger.debug(`_aggregateChatSummaries(chats=${chats},defaultChat=${defaultChat}): activityMask → ${activityMask}`);
 		const base = (defaultChat !== undefined ? chats.find(c => c.resource === defaultChat) : undefined)
 			?? chats.reduce((a, b) => Date.parse(b.modifiedAt) > Date.parse(a.modifiedAt) ? b : a);
 		let status = base.status & activityMask;
+		consoleObservableLogger.debug(`_aggregateChatSummaries(chats=${chats},defaultChat=${defaultChat}): base → ${base}`);
+		consoleObservableLogger.debug(`_aggregateChatSummaries(chats=${chats},defaultChat=${defaultChat}): status → ${status}`);
 		let driver = base;
 		const errorChat = chats.find(c => (c.status & SessionStatus.Error) === SessionStatus.Error);
+		consoleObservableLogger.debug(`_aggregateChatSummaries(chats=${chats},defaultChat=${defaultChat}): errorChat → ${errorChat}`);
 		const inputChat = chats.find(c => (c.status & SessionStatus.InputNeeded) === SessionStatus.InputNeeded);
+		consoleObservableLogger.debug(`_aggregateChatSummaries(chats=${chats},defaultChat=${defaultChat}): inputChat → ${inputChat}`);
 		// `InputNeeded` is a superset of the `InProgress` bit, so exclude
 		// input-needed chats here to find one that is purely streaming.
 		const inProgressChat = chats.find(c => (c.status & SessionStatus.InputNeeded) === SessionStatus.InProgress);
@@ -1759,6 +1952,8 @@ export class AgentHostStateManager extends Disposable {
 			driver = inProgressChat;
 		}
 		const modifiedAt = chats.reduce((max, c) => Math.max(max, Date.parse(c.modifiedAt)), 0);
+		consoleObservableLogger.debug(`_aggregateChatSummaries(chats=${chats},defaultChat=${defaultChat}): driver → ${driver}`);
+		consoleObservableLogger.debug(`_aggregateChatSummaries(chats=${chats},defaultChat=${defaultChat}): inProgressChat → ${inProgressChat}`);
 		return { status, activity: driver.activity, modifiedAt };
 	}
 
@@ -1768,8 +1963,12 @@ export class AgentHostStateManager extends Disposable {
 	 * of {@link SessionStatus} and are owned by the session, not the chat.
 	 */
 	private _mergeSessionStatus(sessionStatus: SessionStatus, chatStatus: SessionStatus): SessionStatus {
+		consoleObservableLogger.debug(`>>> Entering _mergeSessionStatus(sessionStatus=${sessionStatus},chatStatus=${chatStatus})`);
 		const metaFlags = sessionStatus & (SessionStatus.IsRead | SessionStatus.IsArchived);
+		consoleObservableLogger.debug(`_mergeSessionStatus(sessionStatus=${sessionStatus},chatStatus=${chatStatus}): metaFlags → ${metaFlags}`);
 		const activityBits = chatStatus & ~(SessionStatus.IsRead | SessionStatus.IsArchived);
+		consoleObservableLogger.debug(`_mergeSessionStatus(sessionStatus=${sessionStatus},chatStatus=${chatStatus}): activityBits → ${activityBits}`);
+		consoleObservableLogger.debug(`<<< Exiting _mergeSessionStatus(sessionStatus=${sessionStatus},chatStatus=${chatStatus})`);
 		return activityBits | metaFlags;
 	}
 
@@ -1783,11 +1982,13 @@ export class AgentHostStateManager extends Disposable {
 	 * shared SDK download) rides the root channel rather than a per-session one.
 	 */
 	emitProgress(progress: Omit<ProgressParams, 'channel'>): void {
+		consoleObservableLogger.debug(`>>> Entering emitProgress(progress=${progress})`);
 		this._onDidEmitNotification.fire({
 			type: 'root/progress',
 			channel: ROOT_STATE_URI,
 			...progress,
 		});
+		consoleObservableLogger.debug(`<<< Exiting emitProgress(progress=${progress})`);
 	}
 
 	/**
@@ -1799,15 +2000,19 @@ export class AgentHostStateManager extends Disposable {
 	 * credential newly required) rather than a per-session one.
 	 */
 	emitAuthRequired(params: Omit<AuthRequiredParams, 'channel'>): void {
+		consoleObservableLogger.debug(`>>> Entering emitAuthRequired(params=${params})`);
 		this._onDidEmitNotification.fire({
 			type: 'auth/required',
 			channel: ROOT_STATE_URI,
 			...params,
 		});
+		consoleObservableLogger.debug(`<<< Exiting emitAuthRequired(params=${params})`);
 	}
 
 	override dispose(): void {
 		for (const entry of this._chatEntries.values()) {
+			consoleObservableLogger.debug('>>> Entering dispose()');
+			consoleObservableLogger.debug('<<< Exiting dispose()');
 			entry.valid = false;
 		}
 		this._chatEntries.clear();
@@ -1826,6 +2031,7 @@ export class AgentHostStateManager extends Disposable {
 export function resolveChatStateForUri(stateManager: AgentHostStateManager, chatUri: string): ChatState | undefined {
 	const peerState = stateManager.getChatState(chatUri);
 	if (peerState) {
+		consoleObservableLogger.debug(`>>> Entering resolveChatStateForUri(stateManager=${stateManager},chatUri=${chatUri})`);
 		return peerState;
 	}
 	if (!isAhpChatChannel(chatUri)) {

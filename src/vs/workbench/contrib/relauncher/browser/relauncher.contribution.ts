@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -119,6 +120,8 @@ export class SettingsChangeRelauncher extends Disposable implements IWorkbenchCo
 
 	private onConfigurationChange(e: IConfigurationChangeEvent): void {
 		if (e && !SettingsChangeRelauncher.SETTINGS.some(key => e.affectsConfiguration(key))) {
+			consoleObservableLogger.debug(`>>> Entering onConfigurationChange(e=${e})`);
+			consoleObservableLogger.debug(`<<< Exiting onConfigurationChange(e=${e})`);
 			return;
 		}
 
@@ -131,18 +134,25 @@ export class SettingsChangeRelauncher extends Disposable implements IWorkbenchCo
 	}
 
 	private isTurningOnSyncInProgress(): boolean {
+		consoleObservableLogger.debug('>>> Entering isTurningOnSyncInProgress()');
+		consoleObservableLogger.debug('<<< Exiting isTurningOnSyncInProgress()');
 		return !this.userDataSyncEnablementService.isEnabled() && this.userDataSyncService.status === SyncStatus.Syncing;
 	}
 
 	private update(askToRelaunch: boolean): void {
 		let changed = false;
+		consoleObservableLogger.debug(`update(askToRelaunch=${askToRelaunch}): changed → ${changed}`);
 
 		function processChanged(didChange: boolean) {
+			consoleObservableLogger.debug(`>>> Entering update(askToRelaunch=${askToRelaunch})`);
 			changed = changed || didChange;
+			consoleObservableLogger.debug(`<<< Exiting update(askToRelaunch=${askToRelaunch})`);
+			consoleObservableLogger.debug(`>>> Entering processChanged(didChange=${didChange})`);
 		}
 
 		const config = this.configurationService.getValue<IConfiguration>();
 		if (isNative) {
+		consoleObservableLogger.debug(`update(askToRelaunch=${askToRelaunch}): config → ${config}`);
 
 			// Titlebar style
 			processChanged((config.window.titleBarStyle === TitlebarStyle.NATIVE || config.window.titleBarStyle === TitlebarStyle.CUSTOM) && this.titleBarStyle.handleChange(config.window?.titleBarStyle));
@@ -167,6 +177,7 @@ export class SettingsChangeRelauncher extends Disposable implements IWorkbenchCo
 				this.accessibilitySupport = config.editor.accessibilitySupport;
 				if (this.accessibilitySupport === 'on') {
 					changed = true;
+					consoleObservableLogger.debug(`update(askToRelaunch=${askToRelaunch}): this.accessibilitySupport → ${this.accessibilitySupport}`);
 				}
 			}
 
@@ -239,6 +250,8 @@ interface TypeNameToType {
 class ChangeObserver<T> {
 
 	static create<TTypeName extends 'boolean' | 'string'>(typeName: TTypeName): ChangeObserver<TypeNameToType[TTypeName]> {
+		consoleObservableLogger.debug(`>>> Entering create(typeName=${typeName})`);
+		consoleObservableLogger.debug(`<<< Exiting create(typeName=${typeName})`);
 		return new ChangeObserver(typeName);
 	}
 
@@ -273,6 +286,7 @@ export class WorkspaceChangeExtHostRelauncher extends Disposable implements IWor
 		@IWorkbenchEnvironmentService environmentService: IWorkbenchEnvironmentService,
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(contextService=${contextService},extensionService=${extensionService},hostService=${hostService},environmentService=${environmentService})`);
 
 		this.extensionHostRestarter = this._register(new RunOnceScheduler(async () => {
 			if (!!environmentService.extensionTestsLocationURI) {
@@ -287,6 +301,7 @@ export class WorkspaceChangeExtHostRelauncher extends Disposable implements IWor
 				hostService.reload(); // TODO@aeschli, workaround
 			} else if (isNative) {
 				const stopped = await extensionService.stopExtensionHosts(localize('restartExtensionHost.reason', "Changing workspace folders"));
+				consoleObservableLogger.debug(`constructor(contextService=${contextService},extensionService=${extensionService},hostService=${hostService},environmentService=${environmentService}): stopped → ${stopped}`);
 				if (stopped) {
 					extensionService.startExtensionHosts();
 				}
@@ -297,6 +312,7 @@ export class WorkspaceChangeExtHostRelauncher extends Disposable implements IWor
 			.then(workspace => {
 				this.firstFolderResource = workspace.folders.length > 0 ? workspace.folders[0].uri : undefined;
 				this.handleWorkbenchState();
+				consoleObservableLogger.debug(`constructor(contextService=${contextService},extensionService=${extensionService},hostService=${hostService},environmentService=${environmentService}): this.firstFolderResource → ${this.firstFolderResource}`);
 				this._register(this.contextService.onDidChangeWorkbenchState(() => setTimeout(() => this.handleWorkbenchState())));
 			});
 
@@ -309,13 +325,16 @@ export class WorkspaceChangeExtHostRelauncher extends Disposable implements IWor
 
 		// React to folder changes when we are in workspace state
 		if (this.contextService.getWorkbenchState() === WorkbenchState.WORKSPACE) {
+		consoleObservableLogger.debug('>>> Entering handleWorkbenchState()');
 
 			// Update our known first folder path if we entered workspace
 			const workspace = this.contextService.getWorkspace();
+			consoleObservableLogger.debug(`handleWorkbenchState(): workspace → ${workspace}`);
 			this.firstFolderResource = workspace.folders.length > 0 ? workspace.folders[0].uri : undefined;
 
 			// Install workspace folder listener
 			if (!this.onDidChangeWorkspaceFoldersUnbind) {
+				consoleObservableLogger.debug(`handleWorkbenchState(): this.firstFolderResource → ${this.firstFolderResource}`);
 				this.onDidChangeWorkspaceFoldersUnbind = this.contextService.onDidChangeWorkspaceFolders(() => this.onDidChangeWorkspaceFolders());
 			}
 		}
@@ -324,18 +343,23 @@ export class WorkspaceChangeExtHostRelauncher extends Disposable implements IWor
 		else {
 			dispose(this.onDidChangeWorkspaceFoldersUnbind);
 			this.onDidChangeWorkspaceFoldersUnbind = undefined;
+			consoleObservableLogger.debug(`handleWorkbenchState(): this.onDidChangeWorkspaceFoldersUnbind → ${this.onDidChangeWorkspaceFoldersUnbind}`);
 		}
 	}
 
 	private onDidChangeWorkspaceFolders(): void {
 		const workspace = this.contextService.getWorkspace();
+		consoleObservableLogger.debug(`onDidChangeWorkspaceFolders(): workspace → ${workspace}`);
 
 		// Restart extension host if first root folder changed (impact on deprecated workspace.rootPath API)
 		const newFirstFolderResource = workspace.folders.length > 0 ? workspace.folders[0].uri : undefined;
 		if (!isEqual(this.firstFolderResource, newFirstFolderResource)) {
+			consoleObservableLogger.debug('>>> Entering onDidChangeWorkspaceFolders()');
 			this.firstFolderResource = newFirstFolderResource;
 
+			consoleObservableLogger.debug(`onDidChangeWorkspaceFolders(): this.firstFolderResource → ${this.firstFolderResource}`);
 			this.extensionHostRestarter.schedule(); // buffer calls to extension host restart
+			consoleObservableLogger.debug('<<< Exiting onDidChangeWorkspaceFolders()');
 		}
 	}
 }

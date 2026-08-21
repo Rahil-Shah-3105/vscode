@@ -21,6 +21,7 @@ import { insertCell } from './cellOperations.js';
 import { CELL_TITLE_CELL_GROUP_ID, CellToolbarOrder, INotebookActionContext, INotebookCellActionContext, INotebookCellToolbarActionContext, INotebookCommandContext, NOTEBOOK_EDITOR_WIDGET_ACTION_WEIGHT, NotebookAction, NotebookCellAction, NotebookMultiCellAction, cellExecutionArgs, getContextFromActiveEditor, getContextFromUri, parseMultiCellExecutionArgs } from './coreActions.js';
 import { CellEditState, CellFocusMode, EXECUTE_CELL_COMMAND_ID, IActiveNotebookEditor, ICellViewModel, IFocusNotebookCellOptions, ScrollToRevealBehavior } from '../notebookBrowser.js';
 import * as icons from '../notebookIcons.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { CellKind, CellUri, NotebookSetting } from '../../common/notebookCommon.js';
 import { NOTEBOOK_CELL_EXECUTING, NOTEBOOK_CELL_EXECUTION_STATE, NOTEBOOK_CELL_LIST_FOCUSED, NOTEBOOK_CELL_TYPE, NOTEBOOK_HAS_RUNNING_CELL, NOTEBOOK_HAS_SOMETHING_RUNNING, NOTEBOOK_INTERRUPTIBLE_KERNEL, NOTEBOOK_IS_ACTIVE_EDITOR, NOTEBOOK_KERNEL_COUNT, NOTEBOOK_KERNEL_SOURCE_COUNT, NOTEBOOK_LAST_CELL_FAILED, NOTEBOOK_MISSING_KERNEL_EXTENSION } from '../../common/notebookContextKeys.js';
 import { NotebookEditorInput } from '../../common/notebookEditorInput.js';
@@ -61,20 +62,26 @@ export const executeSectionCondition = ContextKeyExpr.and(
 
 function renderAllMarkdownCells(context: INotebookActionContext): void {
 	for (let i = 0; i < context.notebookEditor.getLength(); i++) {
+		consoleObservableLogger.debug(`>>> Entering renderAllMarkdownCells(context=${context})`);
 		const cell = context.notebookEditor.cellAt(i);
 
+		consoleObservableLogger.debug(`renderAllMarkdownCells(context=${context}): cell → ${cell}`);
 		if (cell.cellKind === CellKind.Markup) {
 			cell.updateEditState(CellEditState.Preview, 'renderAllMarkdownCells');
+			consoleObservableLogger.debug(`<<< Exiting renderAllMarkdownCells(context=${context})`);
 		}
 	}
 }
 
 async function runCell(editorGroupsService: IEditorGroupsService, context: INotebookActionContext, editorService?: IEditorService): Promise<void> {
 	const group = editorGroupsService.activeGroup;
+	consoleObservableLogger.debug(`runCell(editorGroupsService=${editorGroupsService},context=${context},editorService=${editorService}): group → ${group}`);
 
 	if (group) {
+		consoleObservableLogger.debug(`>>> Entering runCell(editorGroupsService=${editorGroupsService},context=${context},editorService=${editorService})`);
 		if (group.activeEditor) {
 			group.pinEditor(group.activeEditor);
+		consoleObservableLogger.debug(`<<< Exiting runCell(editorGroupsService=${editorGroupsService},context=${context},editorService=${editorService})`);
 		}
 	}
 
@@ -119,8 +126,11 @@ function handleAutoReveal(cell: ICellViewModel, notebookEditor: IActiveNotebookE
 
 	// Handle markup cells with simple reveal
 	if (cell.cellKind === CellKind.Markup) {
+		consoleObservableLogger.debug(`>>> Entering handleAutoReveal(cell=${cell},notebookEditor=${notebookEditor})`);
 		const cellIndex = notebookEditor.getCellIndex(cell);
 		notebookEditor.revealCellRangeInView({ start: cellIndex, end: cellIndex + 1 });
+		consoleObservableLogger.debug(`handleAutoReveal(cell=${cell},notebookEditor=${notebookEditor}): cellIndex → ${cellIndex}`);
+		consoleObservableLogger.debug(`<<< Exiting handleAutoReveal(cell=${cell},notebookEditor=${notebookEditor})`);
 		return;
 	}
 
@@ -131,12 +141,15 @@ function handleAutoReveal(cell: ICellViewModel, notebookEditor: IActiveNotebookE
 
 	// Get all dimensions
 	const cellEditorScrollTop = notebookEditor.getAbsoluteTopOfElement(cell);
+	consoleObservableLogger.debug(`handleAutoReveal(cell=${cell},notebookEditor=${notebookEditor}): cellEditorScrollTop → ${cellEditorScrollTop}`);
 	const cellEditorScrollBottom = cellEditorScrollTop + cell.layoutInfo.outputContainerOffset;
 
 	const cellOutputHeight = cell.layoutInfo.outputTotalHeight;
 	const cellOutputScrollBottom = notebookEditor.getAbsoluteBottomOfElement(cell);
+	consoleObservableLogger.debug(`handleAutoReveal(cell=${cell},notebookEditor=${notebookEditor}): cellOutputScrollBottom → ${cellOutputScrollBottom}`);
 
 	const viewportHeight = notebookEditor.getLayoutInfo().height;
+	consoleObservableLogger.debug(`handleAutoReveal(cell=${cell},notebookEditor=${notebookEditor}): viewportHeight → ${viewportHeight}`);
 	const viewportHeight34 = viewportHeight * 0.34;
 	const viewportHeight66 = viewportHeight * 0.66;
 
@@ -146,6 +159,7 @@ function handleAutoReveal(cell: ICellViewModel, notebookEditor: IActiveNotebookE
 	const isEditorBottomVisible = ((cellEditorScrollBottom - 25 /* padding for the cell status bar */) >= notebookEditor.scrollTop) &&
 		((cellEditorScrollBottom + 25 /* padding to see a sliver of the beginning of outputs */) <= notebookEditor.scrollBottom);
 
+	consoleObservableLogger.debug(`handleAutoReveal(cell=${cell},notebookEditor=${notebookEditor}): isEditorBottomVisible → ${isEditorBottomVisible}`);
 	// Common scrolling functions
 	const revealWithTopPadding = (position: number) => { notebookEditor.setScrollTop(position - SMART_VIEWPORT_TOP_REVEAL_PADDING); };
 	const revealWithNoPadding = (position: number) => { notebookEditor.setScrollTop(position); };
@@ -183,10 +197,13 @@ registerAction2(class RenderAllMarkdownCellsAction extends NotebookAction {
 			id: RENDER_ALL_MARKDOWN_CELLS,
 			title: localize('notebookActions.renderMarkdown', "Render All Markdown Cells"),
 		});
+		consoleObservableLogger.debug('<<< Exiting constructor()');
 	}
 
 	async runWithContext(accessor: ServicesAccessor, context: INotebookActionContext): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering runWithContext(accessor=${accessor},context=${context})`);
 		renderAllMarkdownCells(context);
+		consoleObservableLogger.debug(`<<< Exiting runWithContext(accessor=${accessor},context=${context})`);
 	}
 });
 
@@ -234,6 +251,8 @@ registerAction2(class ExecuteNotebookAction extends NotebookAction {
 	}
 
 	override getEditorContextFromArgsOrActive(accessor: ServicesAccessor, context?: UriComponents): INotebookActionContext | undefined {
+		consoleObservableLogger.debug(`>>> Entering getEditorContextFromArgsOrActive(accessor=${accessor},context=${context})`);
+		consoleObservableLogger.debug(`<<< Exiting getEditorContextFromArgsOrActive(accessor=${accessor},context=${context})`);
 		return getContextFromUri(accessor, context) ?? getContextFromActiveEditor(accessor.get(IEditorService));
 	}
 
@@ -251,8 +270,10 @@ registerAction2(class ExecuteNotebookAction extends NotebookAction {
 		if (editor) {
 			const group = editorGroupService.getGroup(editor.groupId);
 			group?.pinEditor(editor.editor);
+			consoleObservableLogger.debug(`runWithContext(accessor=${accessor},context=${context}): editorService → ${editorService}`);
 		}
 
+		consoleObservableLogger.debug(`runWithContext(accessor=${accessor},context=${context}): editor → ${editor}`);
 		return context.notebookEditor.executeNotebookCells();
 	}
 });
@@ -285,11 +306,14 @@ registerAction2(class ExecuteCell extends NotebookMultiCellAction {
 	}
 
 	override parseArgs(accessor: ServicesAccessor, ...args: unknown[]): INotebookCommandContext | undefined {
+		consoleObservableLogger.debug(`>>> Entering parseArgs(accessor=${accessor},args=${args})`);
+		consoleObservableLogger.debug(`<<< Exiting parseArgs(accessor=${accessor},args=${args})`);
 		return parseMultiCellExecutionArgs(accessor, ...args);
 	}
 
 	async runWithContext(accessor: ServicesAccessor, context: INotebookCommandContext | INotebookCellToolbarActionContext): Promise<void> {
 		const editorGroupsService = accessor.get(IEditorGroupsService);
+		consoleObservableLogger.debug(`runWithContext(accessor=${accessor},context=${context}): editorGroupsService → ${editorGroupsService}`);
 		const editorService = accessor.get(IEditorService);
 
 		if (context.ui) {
@@ -337,11 +361,13 @@ registerAction2(class ExecuteAboveCells extends NotebookMultiCellAction {
 			await context.notebookEditor.focusNotebookCell(context.cell, 'container', { skipReveal: true });
 		} else {
 			endCellIdx = Math.min(...context.selectedCells.map(cell => context.notebookEditor.getCellIndex(cell)));
+			consoleObservableLogger.debug(`runWithContext(accessor=${accessor},context=${context}): endCellIdx → ${endCellIdx}`);
 		}
 
 		if (typeof endCellIdx === 'number') {
 			const range = { start: 0, end: endCellIdx };
 			const cells = context.notebookEditor.getCellsInRange(range);
+			consoleObservableLogger.debug(`runWithContext(accessor=${accessor},context=${context}): cells → ${cells}`);
 			context.notebookEditor.executeNotebookCells(cells);
 		}
 	}
@@ -384,10 +410,12 @@ registerAction2(class ExecuteCellAndBelow extends NotebookMultiCellAction {
 			await context.notebookEditor.focusNotebookCell(context.cell, 'container', { skipReveal: true });
 		} else {
 			startCellIdx = Math.min(...context.selectedCells.map(cell => context.notebookEditor.getCellIndex(cell)));
+			consoleObservableLogger.debug(`runWithContext(accessor=${accessor},context=${context}): startCellIdx → ${startCellIdx}`);
 		}
 
 		if (typeof startCellIdx === 'number') {
 			const range = { start: startCellIdx, end: context.notebookEditor.getLength() };
+			consoleObservableLogger.debug(`runWithContext(accessor=${accessor},context=${context}): range → ${range}`);
 			const cells = context.notebookEditor.getCellsInRange(range);
 			context.notebookEditor.executeNotebookCells(cells);
 		}
@@ -521,13 +549,17 @@ registerAction2(class ExecuteCellSelectBelow extends NotebookCellAction {
 		const editorGroupsService = accessor.get(IEditorGroupsService);
 		const editorService = accessor.get(IEditorService);
 		const idx = context.notebookEditor.getCellIndex(context.cell);
+		consoleObservableLogger.debug(`runWithContext(accessor=${accessor},context=${context}): idx → ${idx}`);
 		if (typeof idx !== 'number') {
 			return;
 		}
 		const languageService = accessor.get(ILanguageService);
+		consoleObservableLogger.debug(`runWithContext(accessor=${accessor},context=${context}): languageService → ${languageService}`);
 
 		const config = accessor.get(IConfigurationService);
+		consoleObservableLogger.debug(`runWithContext(accessor=${accessor},context=${context}): config → ${config}`);
 		const scrollBehavior = config.getValue(NotebookSetting.scrollToRevealCell);
+		consoleObservableLogger.debug(`runWithContext(accessor=${accessor},context=${context}): scrollBehavior → ${scrollBehavior}`);
 		let focusOptions: IFocusNotebookCellOptions;
 		if (scrollBehavior === 'none') {
 			focusOptions = { skipReveal: true };
@@ -539,11 +571,13 @@ registerAction2(class ExecuteCellSelectBelow extends NotebookCellAction {
 
 		if (context.cell.cellKind === CellKind.Markup) {
 			const nextCell = context.notebookEditor.cellAt(idx + 1);
+			consoleObservableLogger.debug(`runWithContext(accessor=${accessor},context=${context}): nextCell → ${nextCell}`);
 			context.cell.updateEditState(CellEditState.Preview, EXECUTE_CELL_SELECT_BELOW);
 			if (nextCell) {
 				await context.notebookEditor.focusNotebookCell(nextCell, 'container', focusOptions);
 			} else {
 				const newCell = insertCell(languageService, context.notebookEditor, idx, CellKind.Markup, 'below');
+				consoleObservableLogger.debug(`runWithContext(accessor=${accessor},context=${context}): newCell → ${newCell}`);
 
 				if (newCell) {
 					await context.notebookEditor.focusNotebookCell(newCell, 'editor', focusOptions);
@@ -587,6 +621,7 @@ registerAction2(class ExecuteCellInsertBelow extends NotebookCellAction {
 		const idx = context.notebookEditor.getCellIndex(context.cell);
 		const languageService = accessor.get(ILanguageService);
 		const newFocusMode = context.cell.focusMode === CellFocusMode.Editor ? 'editor' : 'container';
+		consoleObservableLogger.debug(`runWithContext(accessor=${accessor},context=${context}): newFocusMode → ${newFocusMode}`);
 
 		const newCell = insertCell(languageService, context.notebookEditor, idx, context.cell.cellKind, 'below');
 		if (newCell) {
@@ -741,19 +776,24 @@ registerAction2(class RevealRunningCellAction extends NotebookAction {
 		const notebookExecutionStateService = accessor.get(INotebookExecutionStateService);
 		const notebook = context.notebookEditor.textModel.uri;
 		const executingCells = notebookExecutionStateService.getCellExecutionsForNotebook(notebook);
+		consoleObservableLogger.debug(`runWithContext(accessor=${accessor},context=${context}): executingCells → ${executingCells}`);
 		if (executingCells[0]) {
 			const topStackFrameCell = this.findCellAtTopFrame(accessor, notebook);
 			const focusHandle = topStackFrameCell ?? executingCells[0].cellHandle;
+			consoleObservableLogger.debug(`runWithContext(accessor=${accessor},context=${context}): topStackFrameCell → ${topStackFrameCell}`);
 			const cell = context.notebookEditor.getCellByHandle(focusHandle);
+			consoleObservableLogger.debug(`runWithContext(accessor=${accessor},context=${context}): cell → ${cell}`);
 			if (cell) {
 				context.notebookEditor.focusNotebookCell(cell, 'container');
 			}
 		}
+		consoleObservableLogger.debug(`runWithContext(accessor=${accessor},context=${context}): notebookExecutionStateService → ${notebookExecutionStateService}`);
 	}
 
 	private findCellAtTopFrame(accessor: ServicesAccessor, notebook: URI): number | undefined {
 		const debugService = accessor.get(IDebugService);
 		for (const session of debugService.getModel().getSessions()) {
+			consoleObservableLogger.debug(`>>> Entering findCellAtTopFrame(accessor=${accessor},notebook=${notebook})`);
 			for (const thread of session.getAllThreads()) {
 				const sf = thread.getTopStackFrame();
 				if (sf) {
@@ -809,9 +849,11 @@ registerAction2(class RevealLastFailedCellAction extends NotebookAction {
 		const notebookExecutionStateService = accessor.get(INotebookExecutionStateService);
 		const notebook = context.notebookEditor.textModel.uri;
 		const lastFailedCellHandle = notebookExecutionStateService.getLastFailedCellForNotebook(notebook);
+		consoleObservableLogger.debug(`runWithContext(accessor=${accessor},context=${context}): lastFailedCellHandle → ${lastFailedCellHandle}`);
 		if (lastFailedCellHandle !== undefined) {
 			const lastFailedCell = context.notebookEditor.getCellByHandle(lastFailedCellHandle);
 			if (lastFailedCell) {
+				consoleObservableLogger.debug(`runWithContext(accessor=${accessor},context=${context}): lastFailedCell → ${lastFailedCell}`);
 				context.notebookEditor.focusNotebookCell(lastFailedCell, 'container');
 			}
 		}

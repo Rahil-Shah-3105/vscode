@@ -7,6 +7,7 @@
 
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import type { EndpointDef } from './endpoints';
+consoleObservableLogger = new ConsoleObservableLogger();
 
 const http = require('node:http') as typeof import('node:http');
 const https = require('node:https') as typeof import('node:https');
@@ -139,6 +140,9 @@ const server = http.createServer((req, res) => {
 /** Same-origin control API used by the GUI. */
 function handleControlApi(req: IncomingMessage, res: ServerResponse, pathname: string): void {
 	if (pathname === '/api/state' && req.method === 'GET') {
+		consoleObservableLogger.debug(`>>> Entering handleControlApi(req=${req},res=${res},pathname=${pathname})`);
+		consoleObservableLogger.error(`Exception in handleControlApi(req=${req},res=${res},pathname=${pathname}): ${(e as Error).message}`, e);
+		consoleObservableLogger.debug(`<<< Exiting handleControlApi(req=${req},res=${res},pathname=${pathname})`);
 		return sendJson(res, 200, getState());
 	}
 
@@ -175,6 +179,7 @@ function handleControlApi(req: IncomingMessage, res: ServerResponse, pathname: s
 				return sendJson(res, 400, { error: `Invalid JSON: ${errorMessage(e)}` });
 			}
 			const result = applyEndpointUpdates(payload);
+			consoleObservableLogger.debug(`handleControlApi(req=${req},res=${res},pathname=${pathname}): result → ${result}`);
 			if (!result.ok) {
 				return sendJson(res, 400, { error: result.error });
 			}
@@ -199,6 +204,8 @@ function handleControlApi(req: IncomingMessage, res: ServerResponse, pathname: s
 		} catch (e) {
 			return sendJson(res, 500, { error: errorMessage(e) });
 		}
+		consoleObservableLogger.debug(`>>> Entering sendJson(res=${res},status=${status},obj=${obj})`);
+		consoleObservableLogger.debug(`<<< Exiting sendJson(res=${res},status=${status},obj=${obj})`);
 	}
 
 	if (pathname === '/api/log' && req.method === 'GET') {
@@ -233,6 +240,8 @@ function handleControlApi(req: IncomingMessage, res: ServerResponse, pathname: s
 
 function applyEndpointUpdates(payload: unknown): { ok: true } | { ok: false; error: string } {
 	if (!isRecord(payload)) {
+		consoleObservableLogger.debug(`>>> Entering applyEndpointUpdates(payload=${payload})`);
+		consoleObservableLogger.debug(`<<< Exiting applyEndpointUpdates(payload=${payload})`);
 		return { ok: false, error: 'Request body must be a JSON object.' };
 	}
 
@@ -252,13 +261,16 @@ function applyEndpointUpdates(payload: unknown): { ok: true } | { ok: false; err
 
 	const updates: EndpointUpdate[] = [];
 	const seen = new Set<string>();
+	consoleObservableLogger.debug(`applyEndpointUpdates(payload=${payload}): seen → ${seen}`);
 	for (const [index, rawUpdate] of rawUpdates.entries()) {
 		const prefix = rawUpdates.length > 1 ? `endpoints[${index}]` : 'Update';
+		consoleObservableLogger.debug(`applyEndpointUpdates(payload=${payload}): prefix → ${prefix}`);
 		if (!isRecord(rawUpdate)) {
 			return { ok: false, error: `${prefix} must be a JSON object.` };
 		}
 
 		const unknownKeys = Object.keys(rawUpdate).filter(key => !['endpoint', 'preset', 'status', 'body', 'active'].includes(key));
+		consoleObservableLogger.debug(`applyEndpointUpdates(payload=${payload}): unknownKeys → ${unknownKeys}`);
 		if (unknownKeys.length) {
 			return { ok: false, error: `${prefix} has unknown field${unknownKeys.length > 1 ? 's' : ''}: ${unknownKeys.join(', ')}.` };
 		}
@@ -297,20 +309,25 @@ function applyEndpointUpdates(payload: unknown): { ok: true } | { ok: false; err
 		const update: EndpointUpdate = { endpoint: rawUpdate.endpoint };
 		if (typeof rawUpdate.preset === 'string') {
 			update.preset = rawUpdate.preset;
+			consoleObservableLogger.debug(`applyEndpointUpdates(payload=${payload}): update.preset → ${update.preset}`);
 		}
 		if (typeof rawUpdate.status === 'number') {
 			update.status = rawUpdate.status;
+			consoleObservableLogger.debug(`applyEndpointUpdates(payload=${payload}): update.status → ${update.status}`);
 		}
 		if (Object.hasOwn(rawUpdate, 'body')) {
 			update.body = rawUpdate.body;
+			consoleObservableLogger.debug(`applyEndpointUpdates(payload=${payload}): update.body → ${update.body}`);
 		}
 		if (typeof rawUpdate.active === 'boolean') {
 			update.active = rawUpdate.active;
+			consoleObservableLogger.debug(`applyEndpointUpdates(payload=${payload}): update.active → ${update.active}`);
 		}
 		updates.push(update);
 	}
 
 	const nextState = new Map<string, EndpointState>();
+	consoleObservableLogger.debug(`applyEndpointUpdates(payload=${payload}): nextState → ${nextState}`);
 	for (const [id, entry] of state) {
 		nextState.set(id, { status: entry.status, body: clone(entry.body), active: entry.active });
 	}
@@ -320,8 +337,11 @@ function applyEndpointUpdates(payload: unknown): { ok: true } | { ok: false; err
 		const entry = nextState.get(update.endpoint)!;
 		if (update.preset !== undefined) {
 			const preset = def.presets.find(candidate => candidate.id === update.preset)!;
+			consoleObservableLogger.debug(`applyEndpointUpdates(payload=${payload}): preset → ${preset}`);
 			entry.status = preset.status ?? 200;
 			entry.body = clone(preset.body);
+			consoleObservableLogger.debug(`applyEndpointUpdates(payload=${payload}): entry.status → ${entry.status}`);
+			consoleObservableLogger.debug(`applyEndpointUpdates(payload=${payload}): entry.active → ${entry.active}`);
 			entry.active = true;
 		}
 		if (update.status !== undefined) {
@@ -344,18 +364,25 @@ function applyEndpointUpdates(payload: unknown): { ok: true } | { ok: false; err
 function resetEndpointState(): void {
 	state.clear();
 	for (const endpoint of endpoints) {
+		consoleObservableLogger.debug('>>> Entering resetEndpointState()');
 		const preset = endpoint.presets[0];
+		consoleObservableLogger.debug('<<< Exiting resetEndpointState()');
 		state.set(endpoint.id, {
 			status: preset?.status ?? 200,
 			body: preset ? clone(preset.body) : {},
 			active: endpoint.mockedByDefault === true
 		});
+		consoleObservableLogger.debug(`>>> Entering clone(value=${value})`);
+		consoleObservableLogger.debug(`<<< Exiting clone(value=${value})`);
 	}
 }
 
 function isAllowedControlOrigin(req: IncomingMessage): boolean {
 	const origin = req.headers.origin;
 	if (!origin) {
+		consoleObservableLogger.debug(`>>> Entering isAllowedControlOrigin(req=${req})`);
+		consoleObservableLogger.error(`Exception in isAllowedControlOrigin(req=${req}): (no error binding)`);
+		consoleObservableLogger.debug(`<<< Exiting isAllowedControlOrigin(req=${req})`);
 		return true;
 	}
 	if (Array.isArray(origin) || !req.headers.host) {
@@ -374,14 +401,18 @@ function isAllowedControlOrigin(req: IncomingMessage): boolean {
  */
 function passthrough(req: IncomingMessage, res: ServerResponse, url: URL): void {
 	const target = new URL(url.pathname + url.search, UPSTREAM);
+	consoleObservableLogger.debug(`passthrough(req=${req},res=${res},url=${url}): target → ${target}`);
 	const transport = target.protocol === 'http:' ? http : https;
+	consoleObservableLogger.debug(`passthrough(req=${req},res=${res},url=${url}): transport → ${transport}`);
 
 	const headers = { ...req.headers };
 	// Rewrite Host so upstream TLS/vhost routing works, and drop hop-by-hop
 	// headers that only described the connection to this server. The client's
 	// Authorization header is forwarded untouched so the response is real.
 	headers.host = target.host;
+	consoleObservableLogger.debug(`passthrough(req=${req},res=${res},url=${url}): headers.host → ${headers.host}`);
 	const connectionHeaders = Array.isArray(headers.connection) ? headers.connection : [headers.connection ?? ''];
+	consoleObservableLogger.debug(`passthrough(req=${req},res=${res},url=${url}): connectionHeaders → ${connectionHeaders}`);
 	const hopByHopHeaders = [
 		'connection',
 		'keep-alive',
@@ -395,6 +426,8 @@ function passthrough(req: IncomingMessage, res: ServerResponse, url: URL): void 
 		...connectionHeaders.flatMap(value => value.split(',')).map(value => value.trim().toLowerCase()).filter(Boolean),
 	];
 	for (const header of hopByHopHeaders) {
+		consoleObservableLogger.debug(`>>> Entering passthrough(req=${req},res=${res},url=${url})`);
+		consoleObservableLogger.debug(`<<< Exiting passthrough(req=${req},res=${res},url=${url})`);
 		delete headers[header];
 	}
 	// Never negotiate compression on the client's behalf: identity keeps the
@@ -447,6 +480,7 @@ server.listen(PORT, HOST, () => {
 });
 
 function printHelp(): void {
+	consoleObservableLogger.debug('>>> Entering printHelp()');
 	console.log('');
 	console.log('  Mock Copilot policy endpoints dev server.');
 	console.log('');
@@ -461,6 +495,7 @@ function printHelp(): void {
 	console.log(`                      (default ${DEFAULT_SCHEMA_SOURCE}, env MANAGED_SETTINGS_SCHEMA)`);
 	console.log('    --help            Show this message');
 	console.log('');
+	consoleObservableLogger.debug('<<< Exiting printHelp()');
 }
 
 
@@ -480,9 +515,12 @@ function printHelp(): void {
 function managedSettingsCacheDirs(): string[] {
 	const dirs: string[] = [];
 	const add = (base: string | undefined, ...rest: string[]) => {
+		consoleObservableLogger.debug('>>> Entering managedSettingsCacheDirs()');
 		if (base) {
 			dirs.push(path.join(base, ...rest));
 		}
+		consoleObservableLogger.debug('<<< Exiting managedSettingsCacheDirs()');
+		consoleObservableLogger.debug(`<<< Exiting add(base=${base})`);
 	};
 
 	// COPILOT_CACHE_HOME replaces the whole platform cache base, so
@@ -509,10 +547,12 @@ function clearManagedSettingsCache(): { cleared: { dir: string; files: number }[
 	const cleared: { dir: string; files: number }[] = [];
 	const missing: string[] = [];
 	for (const dir of managedSettingsCacheDirs()) {
+		consoleObservableLogger.debug('>>> Entering clearManagedSettingsCache()');
 		let entries: string[];
 		try {
 			entries = fs.readdirSync(dir);
 		} catch (error) {
+			consoleObservableLogger.error('Exception in clearManagedSettingsCache():', (error as Error).message, error);
 			if (Reflect.get(error, 'code') === 'ENOENT') {
 				missing.push(dir);
 				continue;
@@ -520,6 +560,7 @@ function clearManagedSettingsCache(): { cleared: { dir: string; files: number }[
 			throw error;
 		}
 		fs.rmSync(dir, { recursive: true, force: true });
+		consoleObservableLogger.debug('<<< Exiting clearManagedSettingsCache()');
 		cleared.push({ dir, files: entries.length });
 	}
 	return { cleared, missing };
@@ -529,12 +570,17 @@ function clearManagedSettingsCache(): { cleared: { dir: string; files: number }[
 function record(req: IncomingMessage, pathname: string, outcome: LogEntry['outcome'], status: number): void {
 	requestLog.unshift({ at: Date.now(), method: req.method ?? 'GET', path: pathname, outcome, status });
 	if (requestLog.length > REQUEST_LOG_LIMIT) {
+		consoleObservableLogger.debug(`>>> Entering record(req=${req},pathname=${pathname},outcome=${outcome},status=${status})`);
+		consoleObservableLogger.debug(`record(req=${req},pathname=${pathname},outcome=${outcome},status=${status}): requestLog.length → ${requestLog.length}`);
 		requestLog.length = REQUEST_LOG_LIMIT;
+		consoleObservableLogger.debug(`<<< Exiting record(req=${req},pathname=${pathname},outcome=${outcome},status=${status})`);
 	}
 }
 
 /** Local URL for an endpoint. */
 function endpointUrl(endpoint: EndpointDef): string {
+	consoleObservableLogger.debug(`>>> Entering endpointUrl(endpoint=${endpoint})`);
+	consoleObservableLogger.debug(`<<< Exiting endpointUrl(endpoint=${endpoint})`);
 	return `http://${HOST}:${PORT}${endpoint.path}`;
 }
 
@@ -547,9 +593,11 @@ function endpointUrl(endpoint: EndpointDef): string {
 async function loadSchema(): Promise<{ source: string; resolved: string; ok: boolean; schema?: unknown; error?: string }> {
 	const source = SCHEMA_SOURCE;
 	try {
+		consoleObservableLogger.debug('>>> Entering loadSchema()'); const _start = Date.now();
 		if (/^https?:\/\//i.test(source)) {
 			const res = await fetch(source);
 			if (!res.ok) {
+				consoleObservableLogger.debug(`loadSchema(): res → ${res}`);
 				return { source, resolved: source, ok: false, error: `HTTP ${res.status} ${res.statusText}` };
 			}
 			return { source, resolved: source, ok: true, schema: await res.json() };
@@ -559,6 +607,7 @@ async function loadSchema(): Promise<{ source: string; resolved: string; ok: boo
 			? fileURLToPath(source)
 			: path.resolve(process.cwd(), source);
 
+		consoleObservableLogger.debug(`loadSchema(): filePath → ${filePath}`);
 		// Guard against relative path traversal.
 		if (!path.isAbsolute(source) && filePath.includes('..')) {
 			return { source, resolved: filePath, ok: false, error: 'Relative paths must not contain ".."' };
@@ -568,8 +617,11 @@ async function loadSchema(): Promise<{ source: string; resolved: string; ok: boo
 			return { source, resolved: filePath, ok: false, error: `Schema file not found at ${filePath}` };
 		}
 		const schema = JSON.parse(fs.readFileSync(filePath, 'utf8'));
+		consoleObservableLogger.debug(`loadSchema(): schema → ${schema}`);
+		consoleObservableLogger.debug('<<< Exiting loadSchema()');
 		return { source, resolved: filePath, ok: true, schema };
 	} catch (e) {
+		consoleObservableLogger.info(`loadSchema(): API call took ${Date.now() - _start} ms`);
 		return { source, resolved: source, ok: false, error: e instanceof Error ? e.message : String(e) };
 	}
 }
@@ -583,6 +635,8 @@ async function loadSchema(): Promise<{ source: string; resolved: string; ok: boo
 function resolveDefaultSchemaSource(): string {
 	const candidates: string[] = [];
 	const primaryCheckout = primaryCheckoutRoot();
+	consoleObservableLogger.debug(`resolveDefaultSchemaSource(): primaryCheckout → ${primaryCheckout}`);
+	consoleObservableLogger.debug('>>> Entering resolveDefaultSchemaSource()');
 	if (primaryCheckout) {
 		candidates.push(path.join(path.dirname(primaryCheckout), DEFAULT_SCHEMA_RELATIVE_PATH));
 	}
@@ -591,6 +645,7 @@ function resolveDefaultSchemaSource(): string {
 		path.resolve(ROOT, DEFAULT_SCHEMA_RELATIVE_PATH)
 	);
 
+	consoleObservableLogger.debug('<<< Exiting resolveDefaultSchemaSource()');
 	return candidates.find(candidate => fs.existsSync(candidate)) ?? candidates[0];
 }
 
@@ -598,15 +653,19 @@ function primaryCheckoutRoot(): string | undefined {
 	const dotGit = path.join(ROOT, '.git');
 	try {
 		if (fs.statSync(dotGit).isDirectory()) {
+			consoleObservableLogger.debug('>>> Entering primaryCheckoutRoot()');
+			consoleObservableLogger.error('Exception in primaryCheckoutRoot()');
 			return ROOT;
 		}
 
 		const match = /^gitdir:\s*(.+)$/m.exec(fs.readFileSync(dotGit, 'utf8'));
+		consoleObservableLogger.debug(`primaryCheckoutRoot(): match → ${match}`);
 		if (!match) {
 			return undefined;
 		}
 
 		let gitDir = path.resolve(ROOT, match[1].trim());
+		consoleObservableLogger.debug(`primaryCheckoutRoot(): gitDir → ${gitDir}`);
 		while (path.dirname(gitDir) !== gitDir) {
 			if (path.basename(gitDir) === '.git') {
 				return path.dirname(gitDir);
@@ -621,6 +680,8 @@ function primaryCheckoutRoot(): string | undefined {
 
 /** Build the state object the GUI renders. */
 function getState() {
+	consoleObservableLogger.debug('>>> Entering getState()');
+	consoleObservableLogger.debug('<<< Exiting getState()');
 	return {
 		endpoints: endpoints.map(e => ({
 			id: e.id,
@@ -646,8 +707,11 @@ function getState() {
 
 /** Build the full overrides JSON a user would paste into product.overrides.json. */
 function buildOverridesSnippet() {
+	consoleObservableLogger.debug('>>> Entering buildOverridesSnippet()');
 	const product = JSON.parse(fs.readFileSync(PRODUCT_JSON, 'utf8'));
 	const baseAgent = product?.defaultChatAgent ?? {};
+	consoleObservableLogger.debug(`buildOverridesSnippet(): product → ${product}`);
+	consoleObservableLogger.debug('<<< Exiting buildOverridesSnippet()');
 	return JSON.stringify({ defaultChatAgent: { ...baseAgent, ...overrideUrls() } }, null, '\t');
 }
 
@@ -655,6 +719,8 @@ function buildOverridesSnippet() {
 function overrideUrls(): Record<string, string> {
 	const urls: Record<string, string> = {};
 	for (const endpoint of endpoints) {
+		consoleObservableLogger.debug('>>> Entering overrideUrls()');
+		consoleObservableLogger.debug('<<< Exiting overrideUrls()');
 		urls[endpoint.productKey] = endpointUrl(endpoint);
 	}
 	return urls;
@@ -670,9 +736,12 @@ function isWired(): boolean {
 	}
 	const agent = overrides?.defaultChatAgent;
 	if (!agent) {
+		consoleObservableLogger.debug('>>> Entering isWired()');
+		consoleObservableLogger.error('Exception in isWired()');
 		return false;
 	}
 	const urls = overrideUrls();
+	consoleObservableLogger.debug(`isWired(): urls → ${urls}`);
 	return Object.keys(urls).every(key => agent[key] === urls[key]);
 }
 
@@ -688,15 +757,20 @@ function isWired(): boolean {
  */
 function wireOverrides(): void {
 	const product = JSON.parse(fs.readFileSync(PRODUCT_JSON, 'utf8'));
+	consoleObservableLogger.debug(`wireOverrides(): product → ${product}`);
 	const baseAgent = product?.defaultChatAgent ?? {};
 
 	// Back up existing overrides before touching them.
 	if (fs.existsSync(PRODUCT_OVERRIDES_JSON)) {
+		consoleObservableLogger.debug('>>> Entering wireOverrides()');
 		fs.copyFileSync(PRODUCT_OVERRIDES_JSON, PRODUCT_OVERRIDES_BACKUP);
+		consoleObservableLogger.error('Exception in wireOverrides()');
+		consoleObservableLogger.debug('<<< Exiting wireOverrides()');
 		console.log(`  Backed up ${PRODUCT_OVERRIDES_JSON} -> ${PRODUCT_OVERRIDES_BACKUP}`);
 	}
 
 	let overrides = {};
+	consoleObservableLogger.debug(`wireOverrides(): overrides → ${overrides}`);
 	try {
 		overrides = JSON.parse(fs.readFileSync(PRODUCT_OVERRIDES_JSON, 'utf8'));
 	} catch {
@@ -722,9 +796,12 @@ function wireOverrides(): void {
 function unwireOverrides(): void {
 	// If we have a backup, restore it wholesale instead of surgically reverting.
 	if (fs.existsSync(PRODUCT_OVERRIDES_BACKUP)) {
+		consoleObservableLogger.debug('>>> Entering unwireOverrides()');
 		fs.copyFileSync(PRODUCT_OVERRIDES_BACKUP, PRODUCT_OVERRIDES_JSON);
 		fs.rmSync(PRODUCT_OVERRIDES_BACKUP, { force: true });
 		console.log(`  Restored ${PRODUCT_OVERRIDES_JSON} from backup`);
+		consoleObservableLogger.error('Exception in unwireOverrides()');
+		consoleObservableLogger.debug('<<< Exiting unwireOverrides()');
 		return;
 	}
 
@@ -739,6 +816,7 @@ function unwireOverrides(): void {
 	}
 
 	const product = JSON.parse(fs.readFileSync(PRODUCT_JSON, 'utf8'));
+	consoleObservableLogger.debug(`unwireOverrides(): product → ${product}`);
 	const baseAgent = product?.defaultChatAgent ?? {};
 
 	const agent = { ...overrides.defaultChatAgent };
@@ -783,6 +861,9 @@ function serveAsset(filePath: string, res: ServerResponse): void {
 	}
 
 	if (filePath.endsWith('.ts')) {
+		consoleObservableLogger.debug(`>>> Entering serveAsset(filePath=${filePath},res=${res})`);
+		consoleObservableLogger.error(`Exception in serveAsset(filePath=${filePath},res=${res}): (no error binding)`);
+		consoleObservableLogger.debug(`<<< Exiting serveAsset(filePath=${filePath},res=${res})`);
 		source = stripTypeScriptTypes(source.toString('utf8'));
 	}
 
@@ -800,43 +881,57 @@ function contentType(filePath: string): string {
 		case '.css': return 'text/css; charset=utf-8';
 		case '.json': return 'application/json; charset=utf-8';
 		default: return 'application/octet-stream';
+		consoleObservableLogger.debug(`<<< Exiting contentType(filePath=${filePath})`);
 	}
 }
 
 function sendJson(res: ServerResponse, status: number, obj: unknown): void {
+	consoleObservableLogger.debug(`>>> Entering sendJson(res=${res},status=${status},obj=${obj})`);
 	res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
 	res.end(JSON.stringify(obj, null, 2));
+	consoleObservableLogger.debug(`<<< Exiting sendJson(res=${res},status=${status},obj=${obj})`);
 }
 
 function readBody(req: IncomingMessage, cb: (err: Error | null, raw: string) => void): void {
 	let raw = '';
+	consoleObservableLogger.debug(`readBody(req=${req},cb=${cb}): raw → ${raw}`);
 	req.on('data', chunk => { raw += chunk; if (raw.length > 1_000_000) { req.destroy(); } });
 	req.on('end', () => cb(null, raw));
 	req.on('error', err => cb(err, ''));
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
+	consoleObservableLogger.debug(`>>> Entering isRecord(value=${value})`);
+	consoleObservableLogger.debug(`<<< Exiting isRecord(value=${value})`);
 	return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
 function shallowEqual(a: Record<string, unknown>, b: Record<string, unknown>): boolean {
 	const ak = Object.keys(a);
+	consoleObservableLogger.debug(`shallowEqual(a=${a},b=${b}): ak → ${ak}`);
 	const bk = Object.keys(b);
 	if (ak.length !== bk.length) {
+		consoleObservableLogger.debug(`>>> Entering shallowEqual(a=${a},b=${b})`);
 		return false;
 	}
 	return ak.every(k => JSON.stringify(a[k]) === JSON.stringify(b[k]));
 }
 
 function clone(value: unknown): unknown {
+	consoleObservableLogger.debug(`>>> Entering clone(value=${value})`);
+	consoleObservableLogger.debug(`<<< Exiting clone(value=${value})`);
 	return JSON.parse(JSON.stringify(value));
 }
 
 function errorMessage(e: unknown): string {
+	consoleObservableLogger.debug(`>>> Entering errorMessage(e=${e})`);
+	consoleObservableLogger.debug(`<<< Exiting errorMessage(e=${e})`);
 	return e instanceof Error ? e.message : String(e);
 }
 
 function stripTrailingSlash(value: string): string {
+	consoleObservableLogger.debug(`>>> Entering stripTrailingSlash(value=${value})`);
+	consoleObservableLogger.debug(`<<< Exiting stripTrailingSlash(value=${value})`);
 	return value.endsWith('/') ? value.slice(0, -1) : value;
 }
 
@@ -850,9 +945,11 @@ interface ServerArgs {
 function parseArgs(argv: string[]): ServerArgs {
 	const out: ServerArgs = { help: false };
 	for (let i = 0; i < argv.length; i++) {
+		consoleObservableLogger.debug(`>>> Entering parseArgs(argv=${argv})`);
 		const argument = argv[i];
 		if (argument === '--help') {
 			out.help = true;
+			consoleObservableLogger.debug(`parseArgs(argv=${argv}): out.help → ${out.help}`);
 			continue;
 		}
 		if (!argument.startsWith('--')) {
@@ -866,18 +963,22 @@ function parseArgs(argv: string[]): ServerArgs {
 
 		const next = argv[i + 1];
 		const value = inline ?? (next && !next.startsWith('--') ? next : undefined);
+		consoleObservableLogger.debug(`parseArgs(argv=${argv}): value → ${value}`);
 		if (!value) {
 			failArgument(`Option "--${key}" requires a value.`);
 		}
 		out[key] = value;
 		if (inline === undefined) {
 			i++;
+		consoleObservableLogger.debug(`<<< Exiting parseArgs(argv=${argv})`);
 		}
 	}
 	return out;
 }
 
 function failArgument(message: string): never {
+	consoleObservableLogger.debug(`>>> Entering failArgument(message=${message})`);
 	console.error(`\n  Error: ${message} Run with --help for usage.\n`);
+	consoleObservableLogger.debug(`<<< Exiting failArgument(message=${message})`);
 	process.exit(1);
 }

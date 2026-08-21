@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -36,14 +37,19 @@ class AnnounceChatConfirmationAction extends Action2 {
 				when: ContextKeyExpr.and(CONTEXT_ACCESSIBILITY_MODE_ENABLED, ChatContextKeys.Editing.hasQuestionCarousel.negate())
 			}
 		});
+		consoleObservableLogger.debug('<<< Exiting constructor()');
 	}
 
 	async run(accessor: ServicesAccessor): Promise<void> {
 		const chatWidgetService = accessor.get(IChatWidgetService);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): chatWidgetService → ${chatWidgetService}`);
 		const pendingWidget = chatWidgetService.getAllWidgets().find(widget => widget.viewModel?.model.requestNeedsInput.get());
+		consoleObservableLogger.debug(`run(accessor=${accessor}): pendingWidget → ${pendingWidget}`);
 
 		if (!pendingWidget) {
+			consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor})`);
 			alert(localize('noChatSession', 'No active chat session found.'));
+			consoleObservableLogger.debug(`<<< Exiting run(accessor=${accessor})`);
 			return;
 		}
 
@@ -62,12 +68,14 @@ class AnnounceChatConfirmationAction extends Action2 {
 		let firstConfirmationElement: HTMLElement | undefined;
 
 		const lastResponse = viewModel.getItems()[viewModel.getItems().length - 1];
+		consoleObservableLogger.debug(`run(accessor=${accessor}): lastResponse → ${lastResponse}`);
 		if (isResponseVM(lastResponse)) {
 			// Reveal the response so its confirmation widget is rendered (the
 			// chat list is virtualized — querying before reveal can miss it).
 			pendingWidget.reveal(lastResponse);
 			// eslint-disable-next-line no-restricted-syntax
 			const confirmationWidgets = pendingWidget.domNode.querySelectorAll<HTMLElement>('.chat-confirmation-widget-container[tabindex]');
+			consoleObservableLogger.debug(`run(accessor=${accessor}): confirmationWidgets → ${confirmationWidgets}`);
 			if (confirmationWidgets.length > 0) {
 				firstConfirmationElement = confirmationWidgets[confirmationWidgets.length - 1];
 			}
@@ -105,7 +113,9 @@ class ToggleThinkingContentAccessibleViewAction extends Action2 {
 
 	async run(accessor: ServicesAccessor): Promise<void> {
 		const storageService = accessor.get(IStorageService);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): storageService → ${storageService}`);
 		const includeThinking = isThinkingContentIncludedInAccessibleView(storageService);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): includeThinking → ${includeThinking}`);
 		const updatedValue = !includeThinking;
 		storageService.store(CHAT_ACCESSIBLE_VIEW_INCLUDE_THINKING_STORAGE_KEY, updatedValue, StorageScope.PROFILE, StorageTarget.USER);
 		alert(updatedValue
@@ -116,6 +126,8 @@ class ToggleThinkingContentAccessibleViewAction extends Action2 {
 }
 
 export function registerChatAccessibilityActions(): void {
+	consoleObservableLogger.debug('>>> Entering registerChatAccessibilityActions()');
 	registerAction2(AnnounceChatConfirmationAction);
 	registerAction2(ToggleThinkingContentAccessibleViewAction);
+	consoleObservableLogger.debug('<<< Exiting registerChatAccessibilityActions()');
 }

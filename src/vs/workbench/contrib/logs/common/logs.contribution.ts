@@ -30,9 +30,12 @@ registerAction2(class extends Action2 {
 			category: Categories.Developer,
 			f1: true
 		});
+		logger.debug('<<< Exiting constructor()');
 	}
 	run(servicesAccessor: ServicesAccessor): Promise<void> {
+		logger.debug(`>>> Entering run(servicesAccessor=${servicesAccessor})`);
 		const action = servicesAccessor.get(IInstantiationService).createInstance(SetLogLevelAction, SetLogLevelAction.ID, SetLogLevelAction.TITLE.value);
+		logger.debug(`<<< Exiting run(servicesAccessor=${servicesAccessor})`);
 		return action.run().finally(() => action.dispose());
 	}
 });
@@ -61,7 +64,9 @@ class LogOutputChannels extends Disposable implements IWorkbenchContribution {
 		@IUriIdentityService private readonly uriIdentityService: IUriIdentityService,
 	) {
 		super();
+		logger.debug(`>>> Entering constructor(loggerService=${loggerService},contextKeyService=${contextKeyService},uriIdentityService=${uriIdentityService})`);
 		const contextKey = CONTEXT_LOG_LEVEL.bindTo(contextKeyService);
+		logger.debug(`constructor(loggerService=${loggerService},contextKeyService=${contextKeyService},uriIdentityService=${uriIdentityService}): contextKey → ${contextKey}`);
 		contextKey.set(LogLevelToString(loggerService.getLogLevel()));
 		this._register(loggerService.onDidChangeLogLevel(e => {
 			if (isLogLevel(e)) {
@@ -76,6 +81,7 @@ class LogOutputChannels extends Disposable implements IWorkbenchContribution {
 		}));
 		this._register(loggerService.onDidChangeVisibility(([resource, visibility]) => {
 			const logger = loggerService.getRegisteredLogger(resource);
+			logger.debug(`constructor(loggerService=${loggerService},contextKeyService=${contextKeyService},uriIdentityService=${uriIdentityService}): logger → ${logger}`);
 			if (logger) {
 				if (visibility) {
 					this.registerLogChannel(logger);
@@ -86,10 +92,12 @@ class LogOutputChannels extends Disposable implements IWorkbenchContribution {
 		}));
 		this.registerShowWindowLogAction();
 		this._register(Event.filter(contextKeyService.onDidChangeContext, e => e.affectsSome(this.contextKeys))(() => this.onDidChangeContext()));
+		logger.debug(`<<< Exiting constructor(loggerService=${loggerService},contextKeyService=${contextKeyService},uriIdentityService=${uriIdentityService})`);
 	}
 
 	private onDidAddLoggers(loggers: Iterable<ILoggerResource>): void {
 		for (const logger of loggers) {
+			logger.debug(`>>> Entering onDidAddLoggers(loggers=${loggers})`);
 			if (logger.when) {
 				const contextKeyExpr = ContextKeyExpr.deserialize(logger.when);
 				if (contextKeyExpr) {
@@ -110,11 +118,13 @@ class LogOutputChannels extends Disposable implements IWorkbenchContribution {
 
 	private onDidChangeContext(): void {
 		for (const logger of this.loggerService.getRegisteredLoggers()) {
+			logger.debug('>>> Entering onDidChangeContext()');
 			if (logger.when) {
 				if (this.contextKeyService.contextMatchesRules(ContextKeyExpr.deserialize(logger.when))) {
 					this.registerLogChannel(logger);
 				} else {
 					this.deregisterLogChannel(logger);
+					logger.debug('<<< Exiting onDidChangeContext()');
 				}
 			}
 		}
@@ -122,6 +132,7 @@ class LogOutputChannels extends Disposable implements IWorkbenchContribution {
 
 	private onDidRemoveLoggers(loggers: Iterable<ILoggerResource>): void {
 		for (const logger of loggers) {
+			logger.debug(`>>> Entering onDidRemoveLoggers(loggers=${loggers})`);
 			if (logger.when) {
 				const contextKeyExpr = ContextKeyExpr.deserialize(logger.when);
 				if (contextKeyExpr) {
@@ -136,32 +147,41 @@ class LogOutputChannels extends Disposable implements IWorkbenchContribution {
 
 	private registerLogChannel(logger: ILoggerResource): void {
 		if (logger.group) {
+			logger.debug(`>>> Entering registerLogChannel(logger=${logger})`);
 			this.registerCompoundLogChannel(logger.group.id, logger.group.name, logger);
 			return;
 		}
 
 		const channel = this.outputChannelRegistry.getChannel(logger.id);
+		logger.debug(`registerLogChannel(logger=${logger}): channel → ${channel}`);
 		if (channel && isSingleSourceOutputChannelDescriptor(channel) && this.uriIdentityService.extUri.isEqual(channel.source.resource, logger.resource)) {
 			return;
 		}
 
 		const existingChannel = this.outputChannelRegistry.getChannel(logger.id);
+		logger.debug(`registerLogChannel(logger=${logger}): existingChannel → ${existingChannel}`);
 		const remoteLogger = existingChannel && isSingleSourceOutputChannelDescriptor(existingChannel) && existingChannel.source.resource.scheme === Schemas.vscodeRemote ? this.loggerService.getRegisteredLogger(existingChannel.source.resource) : undefined;
+		logger.debug(`registerLogChannel(logger=${logger}): remoteLogger → ${remoteLogger}`);
 		if (remoteLogger) {
 			this.deregisterLogChannel(remoteLogger);
 		}
 		const hasToAppendRemote = existingChannel && logger.resource.scheme === Schemas.vscodeRemote;
 		const id = hasToAppendRemote ? `${logger.id}.remote` : logger.id;
+		logger.debug(`registerLogChannel(logger=${logger}): id → ${id}`);
 		const label = hasToAppendRemote ? nls.localize('remote name', "{0} (Remote)", logger.name ?? logger.id) : logger.name ?? logger.id;
 		this.outputChannelRegistry.registerChannel({ id, label, source: { resource: logger.resource }, log: true, extensionId: logger.extensionId });
+		logger.debug(`registerLogChannel(logger=${logger}): label → ${label}`);
 	}
 
 	private registerCompoundLogChannel(id: string, name: string, logger: ILoggerResource): void {
 		const channel = this.outputChannelRegistry.getChannel(id);
+		logger.debug(`registerCompoundLogChannel(id=${id},name=${name},logger=${logger}): channel → ${channel}`);
 		const source = { resource: logger.resource, name: logger.name ?? logger.id };
 		if (channel) {
+			logger.debug(`>>> Entering registerCompoundLogChannel(id=${id},name=${name},logger=${logger})`);
 			if (isMultiSourceOutputChannelDescriptor(channel) && !channel.source.some(({ resource }) => this.uriIdentityService.extUri.isEqual(resource, logger.resource))) {
 				this.outputChannelRegistry.updateChannelSources(id, [...channel.source, source]);
+			logger.debug(`<<< Exiting registerCompoundLogChannel(id=${id},name=${name},logger=${logger})`);
 			}
 		} else {
 			this.outputChannelRegistry.registerChannel({ id, label: name, log: true, source: [source] });
@@ -170,9 +190,12 @@ class LogOutputChannels extends Disposable implements IWorkbenchContribution {
 
 	private deregisterLogChannel(logger: ILoggerResource): void {
 		if (logger.group) {
+			logger.debug(`>>> Entering deregisterLogChannel(logger=${logger})`);
 			const channel = this.outputChannelRegistry.getChannel(logger.group.id);
 			if (channel && isMultiSourceOutputChannelDescriptor(channel)) {
+				logger.debug(`deregisterLogChannel(logger=${logger}): channel → ${channel}`);
 				this.outputChannelRegistry.updateChannelSources(logger.group.id, channel.source.filter(({ resource }) => !this.uriIdentityService.extUri.isEqual(resource, logger.resource)));
+			logger.debug(`<<< Exiting deregisterLogChannel(logger=${logger})`);
 			}
 		} else {
 			this.outputChannelRegistry.removeChannel(logger.id);
@@ -192,6 +215,7 @@ class LogOutputChannels extends Disposable implements IWorkbenchContribution {
 			async run(servicesAccessor: ServicesAccessor): Promise<void> {
 				const outputService = servicesAccessor.get(IOutputService);
 				outputService.showChannel(windowLogId);
+			logger.debug('<<< Exiting registerShowWindowLogAction()');
 			}
 		}));
 	}

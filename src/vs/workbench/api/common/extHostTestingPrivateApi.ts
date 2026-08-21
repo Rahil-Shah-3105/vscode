@@ -5,6 +5,7 @@
 
 import { ExtHostTestItemEvent, InvalidTestItemError } from '../../contrib/testing/common/testItemCollection.js';
 import * as vscode from 'vscode';
+consoleObservableLogger = new ConsoleObservableLogger();
 
 export interface IExtHostTestItemApi {
 	controllerId: string;
@@ -15,8 +16,10 @@ export interface IExtHostTestItemApi {
 const eventPrivateApis = new WeakMap<vscode.TestItem, IExtHostTestItemApi>();
 
 export const createPrivateApiFor = (impl: vscode.TestItem, controllerId: string) => {
+	consoleObservableLogger.debug(`>>> Entering createPrivateApiFor(impl=${impl},controllerId=${controllerId})`);
 	const api: IExtHostTestItemApi = { controllerId };
 	eventPrivateApis.set(impl, api);
+	consoleObservableLogger.debug(`<<< Exiting createPrivateApiFor(impl=${impl},controllerId=${controllerId})`);
 	return api;
 };
 
@@ -26,8 +29,11 @@ export const createPrivateApiFor = (impl: vscode.TestItem, controllerId: string)
  * internals to extensions.
  */
 export const getPrivateApiFor = (impl: vscode.TestItem) => {
+	consoleObservableLogger.debug(`>>> Entering getPrivateApiFor(impl=${impl})`);
 	const api = eventPrivateApis.get(impl);
 	if (!api) {
+		consoleObservableLogger.debug(`getPrivateApiFor(impl=${impl}): api → ${api}`);
+	consoleObservableLogger.debug(`<<< Exiting getPrivateApiFor(impl=${impl})`);
 		throw new InvalidTestItemError(impl?.id || '<unknown>');
 	}
 

@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -241,10 +242,14 @@ export class ModelRawFlush {
 export class LineInjectedText {
 	public static applyInjectedText(lineText: string, injectedTexts: LineInjectedText[] | null): string {
 		if (!injectedTexts || injectedTexts.length === 0) {
+			consoleObservableLogger.debug(`>>> Entering applyInjectedText(lineText=${lineText},injectedTexts=${injectedTexts})`);
+			consoleObservableLogger.debug(`<<< Exiting applyInjectedText(lineText=${lineText},injectedTexts=${injectedTexts})`);
 			return lineText;
 		}
 		let result = '';
+		consoleObservableLogger.debug(`applyInjectedText(lineText=${lineText},injectedTexts=${injectedTexts}): result → ${result}`);
 		let lastOriginalOffset = 0;
+		consoleObservableLogger.debug(`applyInjectedText(lineText=${lineText},injectedTexts=${injectedTexts}): lastOriginalOffset → ${lastOriginalOffset}`);
 		for (const injectedText of injectedTexts) {
 			result += lineText.substring(lastOriginalOffset, injectedText.column - 1);
 			lastOriginalOffset = injectedText.column - 1;
@@ -257,6 +262,7 @@ export class LineInjectedText {
 	public static fromDecorations(decorations: IModelDecoration[]): LineInjectedText[] {
 		const result: LineInjectedText[] = [];
 		for (const decoration of decorations) {
+			consoleObservableLogger.debug(`>>> Entering fromDecorations(decorations=${decorations})`);
 			if (decoration.options.before && decoration.options.before.content.length > 0) {
 				result.push(new LineInjectedText(
 					decoration.ownerId,
@@ -274,6 +280,7 @@ export class LineInjectedText {
 					decoration.options.after,
 					1,
 				));
+			consoleObservableLogger.debug(`<<< Exiting fromDecorations(decorations=${decorations})`);
 			}
 		}
 		result.sort((a, b) => {
@@ -297,6 +304,8 @@ export class LineInjectedText {
 	) { }
 
 	public withText(text: string): LineInjectedText {
+		consoleObservableLogger.debug(`>>> Entering withText(text=${text})`);
+		consoleObservableLogger.debug(`<<< Exiting withText(text=${text})`);
 		return new LineInjectedText(this.ownerId, this.lineNumber, this.column, { ...this.options, content: text }, this.order);
 	}
 }
@@ -317,8 +326,10 @@ export class ModelRawLineChanged {
 	public readonly lineNumberPostEdit: number;
 
 	constructor(lineNumber: number, lineNumberPostEdit: number) {
+		consoleObservableLogger.debug(`>>> Entering constructor(lineNumber=${lineNumber},lineNumberPostEdit=${lineNumberPostEdit})`);
 		this.lineNumber = lineNumber;
 		this.lineNumberPostEdit = lineNumberPostEdit;
+		consoleObservableLogger.debug(`constructor(lineNumber=${lineNumber},lineNumberPostEdit=${lineNumberPostEdit}): this.lineNumberPostEdit → ${this.lineNumberPostEdit}`);
 	}
 }
 
@@ -346,9 +357,12 @@ export class ModelLineHeightChanged {
 	public readonly lineHeightMultiplier: number | null;
 
 	constructor(ownerId: number, decorationId: string, lineNumber: number, lineHeightMultiplier: number | null) {
+		consoleObservableLogger.debug(`>>> Entering constructor(ownerId=${ownerId},decorationId=${decorationId},lineNumber=${lineNumber},lineHeightMultiplier=${lineHeightMultiplier})`);
 		this.ownerId = ownerId;
 		this.decorationId = decorationId;
 		this.lineNumber = lineNumber;
+		consoleObservableLogger.debug(`constructor(ownerId=${ownerId},decorationId=${decorationId},lineNumber=${lineNumber},lineHeightMultiplier=${lineHeightMultiplier}): this.ownerId → ${this.ownerId}`);
+		consoleObservableLogger.debug(`constructor(ownerId=${ownerId},decorationId=${decorationId},lineNumber=${lineNumber},lineHeightMultiplier=${lineHeightMultiplier}): this.lineHeightMultiplier → ${this.lineHeightMultiplier}`);
 		this.lineHeightMultiplier = lineHeightMultiplier;
 	}
 }
@@ -368,8 +382,10 @@ export class ModelFontChanged {
 	public readonly lineNumber: number;
 
 	constructor(ownerId: number, lineNumber: number) {
+		consoleObservableLogger.debug(`>>> Entering constructor(ownerId=${ownerId},lineNumber=${lineNumber})`);
 		this.ownerId = ownerId;
 		this.lineNumber = lineNumber;
+		consoleObservableLogger.debug(`constructor(ownerId=${ownerId},lineNumber=${lineNumber}): this.lineNumber → ${this.lineNumber}`);
 	}
 }
 
@@ -393,9 +409,11 @@ export class ModelRawLinesDeleted {
 	public readonly lastUntouchedLinePostEdit: number;
 
 	constructor(fromLineNumber: number, toLineNumber: number, lastUntouchedLinePostEdit: number) {
+		consoleObservableLogger.debug(`>>> Entering constructor(fromLineNumber=${fromLineNumber},toLineNumber=${toLineNumber},lastUntouchedLinePostEdit=${lastUntouchedLinePostEdit})`);
 		this.fromLineNumber = fromLineNumber;
 		this.toLineNumber = toLineNumber;
 		this.lastUntouchedLinePostEdit = lastUntouchedLinePostEdit;
+		consoleObservableLogger.debug(`constructor(fromLineNumber=${fromLineNumber},toLineNumber=${toLineNumber},lastUntouchedLinePostEdit=${lastUntouchedLinePostEdit}): this.lastUntouchedLinePostEdit → ${this.lastUntouchedLinePostEdit}`);
 	}
 }
 
@@ -431,9 +449,11 @@ export class ModelRawLinesInserted {
 	}
 
 	constructor(fromLineNumber: number, fromLineNumberPostEdit: number, count: number) {
+		consoleObservableLogger.debug(`>>> Entering constructor(fromLineNumber=${fromLineNumber},fromLineNumberPostEdit=${fromLineNumberPostEdit},count=${count})`);
 		this.fromLineNumber = fromLineNumber;
 		this.fromLineNumberPostEdit = fromLineNumberPostEdit;
 		this.count = count;
+		consoleObservableLogger.debug(`constructor(fromLineNumber=${fromLineNumber},fromLineNumberPostEdit=${fromLineNumberPostEdit},count=${count}): this.count → ${this.count}`);
 	}
 }
 
@@ -473,28 +493,38 @@ export class ModelRawContentChangedEvent {
 	public resultingSelection: Selection[] | null;
 
 	constructor(changes: ModelRawChange[], versionId: number, isUndoing: boolean, isRedoing: boolean) {
+		consoleObservableLogger.debug(`>>> Entering constructor(changes=${changes},versionId=${versionId},isUndoing=${isUndoing},isRedoing=${isRedoing})`);
 		this.changes = changes;
 		this.versionId = versionId;
 		this.isUndoing = isUndoing;
+		consoleObservableLogger.debug(`constructor(changes=${changes},versionId=${versionId},isUndoing=${isUndoing},isRedoing=${isRedoing}): this.changes → ${this.changes}`);
 		this.isRedoing = isRedoing;
 		this.resultingSelection = null;
+		consoleObservableLogger.debug(`constructor(changes=${changes},versionId=${versionId},isUndoing=${isUndoing},isRedoing=${isRedoing}): this.resultingSelection → ${this.resultingSelection}`);
 	}
 
 	public containsEvent(type: RawContentChangedType): boolean {
 		for (let i = 0, len = this.changes.length; i < len; i++) {
+			consoleObservableLogger.debug(`>>> Entering containsEvent(type=${type})`);
 			const change = this.changes[i];
 			if (change.changeType === type) {
 				return true;
+			consoleObservableLogger.debug(`<<< Exiting containsEvent(type=${type})`);
 			}
 		}
 		return false;
 	}
 
 	public static merge(a: ModelRawContentChangedEvent, b: ModelRawContentChangedEvent): ModelRawContentChangedEvent {
+		consoleObservableLogger.debug(`>>> Entering merge(a=${a},b=${b})`);
 		const changes = ([] as ModelRawChange[]).concat(a.changes).concat(b.changes);
+		consoleObservableLogger.debug(`merge(a=${a},b=${b}): changes → ${changes}`);
 		const versionId = b.versionId;
 		const isUndoing = (a.isUndoing || b.isUndoing);
+		consoleObservableLogger.debug(`merge(a=${a},b=${b}): isUndoing → ${isUndoing}`);
 		const isRedoing = (a.isRedoing || b.isRedoing);
+		consoleObservableLogger.debug(`merge(a=${a},b=${b}): isRedoing → ${isRedoing}`);
+		consoleObservableLogger.debug(`<<< Exiting merge(a=${a},b=${b})`);
 		return new ModelRawContentChangedEvent(changes, versionId, isUndoing, isRedoing);
 	}
 }
@@ -508,6 +538,7 @@ export class ModelInjectedTextChangedEvent {
 	public readonly changes: ModelRawLineChanged[];
 
 	constructor(changes: ModelRawLineChanged[]) {
+		consoleObservableLogger.debug(`>>> Entering constructor(changes=${changes})`);
 		this.changes = changes;
 	}
 }
@@ -525,6 +556,7 @@ export class ModelLineHeightChangedEvent {
 	}
 
 	public affects(rangeOrPosition: IRange | IPosition) {
+		consoleObservableLogger.debug(`>>> Entering affects(rangeOrPosition=${rangeOrPosition})`);
 		if (Range.isIRange(rangeOrPosition)) {
 			for (const change of this.changes) {
 				if (change.lineNumber >= rangeOrPosition.startLineNumber && change.lineNumber <= rangeOrPosition.endLineNumber) {
@@ -538,6 +570,7 @@ export class ModelLineHeightChangedEvent {
 					return true;
 				}
 			}
+			consoleObservableLogger.debug(`<<< Exiting affects(rangeOrPosition=${rangeOrPosition})`);
 			return false;
 		}
 	}
@@ -568,17 +601,24 @@ export class InternalModelContentChangeEvent {
 	public merge(other: InternalModelContentChangeEvent): InternalModelContentChangeEvent {
 		const rawContentChangedEvent = ModelRawContentChangedEvent.merge(this.rawContentChangedEvent, other.rawContentChangedEvent);
 		const contentChangedEvent = InternalModelContentChangeEvent._mergeChangeEvents(this.contentChangedEvent, other.contentChangedEvent);
+		consoleObservableLogger.debug(`merge(other=${other}): contentChangedEvent → ${contentChangedEvent}`);
 		return new InternalModelContentChangeEvent(rawContentChangedEvent, contentChangedEvent);
 	}
 
 	private static _mergeChangeEvents(a: IModelContentChangedEvent, b: IModelContentChangedEvent): IModelContentChangedEvent {
+		consoleObservableLogger.debug(`>>> Entering _mergeChangeEvents(a=${a},b=${b})`);
 		const changes = ([] as IModelContentChange[]).concat(a.changes).concat(b.changes);
+		consoleObservableLogger.debug(`_mergeChangeEvents(a=${a},b=${b}): changes → ${changes}`);
 		const eol = b.eol;
 		const versionId = b.versionId;
 		const isUndoing = (a.isUndoing || b.isUndoing);
+		consoleObservableLogger.debug(`_mergeChangeEvents(a=${a},b=${b}): isUndoing → ${isUndoing}`);
 		const isRedoing = (a.isRedoing || b.isRedoing);
+		consoleObservableLogger.debug(`_mergeChangeEvents(a=${a},b=${b}): isRedoing → ${isRedoing}`);
 		const isFlush = (a.isFlush || b.isFlush);
+		consoleObservableLogger.debug(`_mergeChangeEvents(a=${a},b=${b}): isFlush → ${isFlush}`);
 		const isEolChange = a.isEolChange && b.isEolChange; // both must be true to not confuse listeners who skip such edits
+		consoleObservableLogger.debug(`<<< Exiting _mergeChangeEvents(a=${a},b=${b})`);
 		return {
 			changes: changes,
 			eol: eol,

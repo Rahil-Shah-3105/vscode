@@ -20,6 +20,7 @@ import * as types from '../../../common/types.js';
 import './actionbar.css';
 import * as nls from '../../../../nls.js';
 import type { IManagedHover, IManagedHoverContent, IManagedHoverOptions } from '../hover/hover.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { getBaseLayerHoverDelegate } from '../hover/hoverDelegate2.js';
 
 export interface IBaseActionViewItemOptions {
@@ -40,6 +41,8 @@ export class BaseActionViewItem extends Disposable implements IActionViewItem {
 	private customHover?: IManagedHover;
 
 	get action() {
+		consoleObservableLogger.debug('>>> Entering action()');
+		consoleObservableLogger.debug('<<< Exiting action()');
 		return this._action;
 	}
 
@@ -51,11 +54,14 @@ export class BaseActionViewItem extends Disposable implements IActionViewItem {
 		protected readonly options: IBaseActionViewItemOptions = {}
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(context=${context},action=${action},options=${options})`);
 
 		this._context = context || this;
 		this._action = action;
+		consoleObservableLogger.debug(`constructor(context=${context},action=${action},options=${options}): this._context → ${this._context}`);
 
 		if (action instanceof Action) {
+			consoleObservableLogger.debug(`constructor(context=${context},action=${action},options=${options}): this._action → ${this._action}`);
 			this._register(action.onDidChange(event => {
 				if (!this.element) {
 					// we have not been rendered yet, so there
@@ -64,12 +70,16 @@ export class BaseActionViewItem extends Disposable implements IActionViewItem {
 				}
 
 				this.handleActionChangeEvent(event);
+				consoleObservableLogger.debug(`<<< Exiting constructor(context=${context},action=${action},options=${options})`);
 			}));
 		}
+		consoleObservableLogger.debug(`constructor(context=${context},action=${action},options=${options}): this.options → ${this.options}`);
 	}
 
 	private handleActionChangeEvent(event: IActionChangeEvent): void {
 		if (event.enabled !== undefined) {
+			consoleObservableLogger.debug(`>>> Entering handleActionChangeEvent(event=${event})`);
+			consoleObservableLogger.debug(`<<< Exiting handleActionChangeEvent(event=${event})`);
 			this.updateEnabled();
 		}
 
@@ -96,6 +106,7 @@ export class BaseActionViewItem extends Disposable implements IActionViewItem {
 			this._actionRunner = this._register(new ActionRunner());
 		}
 
+		consoleObservableLogger.debug(`>>> Entering actionRunner(actionRunner=${actionRunner})`);
 		return this._actionRunner;
 	}
 
@@ -104,10 +115,14 @@ export class BaseActionViewItem extends Disposable implements IActionViewItem {
 	}
 
 	isEnabled(): boolean {
+		consoleObservableLogger.debug('>>> Entering isEnabled()');
+		consoleObservableLogger.debug('<<< Exiting isEnabled()');
 		return this._action.enabled;
 	}
 
 	setActionContext(newContext: unknown): void {
+		consoleObservableLogger.debug(`>>> Entering setActionContext(newContext=${newContext})`);
+		consoleObservableLogger.debug(`setActionContext(newContext=${newContext}): this._context → ${this._context}`);
 		this._context = newContext;
 	}
 
@@ -117,11 +132,14 @@ export class BaseActionViewItem extends Disposable implements IActionViewItem {
 
 		const enableDragging = this.options && this.options.draggable;
 		if (enableDragging) {
+			consoleObservableLogger.debug(`>>> Entering render(container=${container})`);
 			container.draggable = true;
 
+			consoleObservableLogger.debug(`render(container=${container}): container.draggable → ${container.draggable}`);
 			if (isFirefox) {
 				// Firefox: requires to set a text data transfer to get going
 				this._register(addDisposableListener(container, EventType.DRAG_START, e => e.dataTransfer?.setData(DataTransfers.TEXT, this._action.label)));
+			consoleObservableLogger.debug(`<<< Exiting render(container=${container})`);
 			}
 		}
 
@@ -171,37 +189,48 @@ export class BaseActionViewItem extends Disposable implements IActionViewItem {
 	}
 
 	onClick(event: EventLike, preserveFocus = false): void {
+		consoleObservableLogger.debug(`>>> Entering onClick(event=${event},preserveFocus=${preserveFocus})`);
 		EventHelper.stop(event, true);
 
 		const context = types.isUndefinedOrNull(this._context) ? this.options?.useEventAsContext ? event : { preserveFocus } : this._context;
+		consoleObservableLogger.debug(`onClick(event=${event},preserveFocus=${preserveFocus}): context → ${context}`);
 		this.actionRunner.run(this._action, context);
+		consoleObservableLogger.debug(`<<< Exiting onClick(event=${event},preserveFocus=${preserveFocus})`);
 	}
 
 	// Only set the tabIndex on the element once it is about to get focused
 	// That way this element wont be a tab stop when it is not needed #106441
 	focus(): void {
 		if (this.element) {
+			consoleObservableLogger.debug('>>> Entering focus()');
 			this.element.tabIndex = 0;
 			this.element.focus();
 			this.element.classList.add('focused');
+			consoleObservableLogger.debug('<<< Exiting focus()');
 		}
 	}
 
 	isFocused(): boolean {
+		consoleObservableLogger.debug('>>> Entering isFocused()');
+		consoleObservableLogger.debug('<<< Exiting isFocused()');
 		return !!this.element?.classList.contains('focused');
 	}
 
 	blur(): void {
 		if (this.element) {
+			consoleObservableLogger.debug('>>> Entering blur()');
 			this.element.blur();
 			this.element.tabIndex = -1;
 			this.element.classList.remove('focused');
+			consoleObservableLogger.debug('<<< Exiting blur()');
 		}
 	}
 
 	setFocusable(focusable: boolean): void {
 		if (this.element) {
+			consoleObservableLogger.debug(`>>> Entering setFocusable(focusable=${focusable})`);
 			this.element.tabIndex = focusable ? 0 : -1;
+			consoleObservableLogger.debug(`<<< Exiting setFocusable(focusable=${focusable})`);
 		}
 	}
 
@@ -210,38 +239,54 @@ export class BaseActionViewItem extends Disposable implements IActionViewItem {
 	}
 
 	protected updateEnabled(): void {
+		consoleObservableLogger.debug('>>> Entering updateEnabled()');
 		// implement in subclass
+		consoleObservableLogger.debug('<<< Exiting updateEnabled()');
 	}
 
 	protected updateLabel(): void {
+		consoleObservableLogger.debug('>>> Entering updateLabel()');
 		// implement in subclass
+		consoleObservableLogger.debug('<<< Exiting updateLabel()');
 	}
 
 	protected getClass(): string | undefined {
+		consoleObservableLogger.debug('>>> Entering getClass()');
+		consoleObservableLogger.debug('<<< Exiting getClass()');
 		return this.action.class;
 	}
 
 	protected getTooltip(): string | undefined {
+		consoleObservableLogger.debug('>>> Entering getTooltip()');
+		consoleObservableLogger.debug('<<< Exiting getTooltip()');
 		return this.action.tooltip;
 	}
 
 	protected getHoverContents(): IManagedHoverContent | undefined {
+		consoleObservableLogger.debug('>>> Entering getHoverContents()');
+		consoleObservableLogger.debug('<<< Exiting getHoverContents()');
 		return this.getTooltip();
 	}
 
 	protected getHoverOptions(): IManagedHoverOptions | undefined {
+		consoleObservableLogger.debug('>>> Entering getHoverOptions()');
+		consoleObservableLogger.debug('<<< Exiting getHoverOptions()');
 		return undefined;
 	}
 
 	protected updateTooltip(): void {
 		if (!this.element) {
+			consoleObservableLogger.debug('>>> Entering updateTooltip()');
+			consoleObservableLogger.debug('<<< Exiting updateTooltip()');
 			return;
 		}
 		const title = this.getHoverContents() ?? '';
+		consoleObservableLogger.debug(`updateTooltip(): title → ${title}`);
 		this.updateAriaLabel();
 
 		if (!this.customHover && title !== '') {
 			const hoverDelegate = this.options.hoverDelegate ?? getDefaultHoverDelegate('element');
+			consoleObservableLogger.debug(`updateTooltip(): hoverDelegate → ${hoverDelegate}`);
 			this.customHover = this._store.add(getBaseLayerHoverDelegate().setupManagedHover(hoverDelegate, this.element, title, this.getHoverOptions()));
 		} else if (this.customHover) {
 			this.customHover.update(title, this.getHoverOptions());
@@ -250,25 +295,33 @@ export class BaseActionViewItem extends Disposable implements IActionViewItem {
 
 	protected updateAriaLabel(): void {
 		if (this.element) {
+			consoleObservableLogger.debug('>>> Entering updateAriaLabel()');
 			const title = this.getTooltip() ?? '';
 			this.element.setAttribute('aria-label', title);
+			consoleObservableLogger.debug('<<< Exiting updateAriaLabel()');
 		}
 	}
 
 	protected updateClass(): void {
+		consoleObservableLogger.debug('>>> Entering updateClass()');
 		// implement in subclass
+		consoleObservableLogger.debug('<<< Exiting updateClass()');
 	}
 
 	protected updateChecked(): void {
+		consoleObservableLogger.debug('>>> Entering updateChecked()');
 		// implement in subclass
+		consoleObservableLogger.debug('<<< Exiting updateChecked()');
 	}
 
 	override dispose(): void {
 		if (this.element) {
+			consoleObservableLogger.debug('>>> Entering dispose()');
 			this.element.remove();
 			this.element = undefined;
 		}
 		this._context = undefined;
+		consoleObservableLogger.debug(`dispose(): this.element → ${this.element}`);
 		super.dispose();
 	}
 }
@@ -298,6 +351,7 @@ export class ActionViewItem extends BaseActionViewItem {
 
 		this.options = options;
 		this.cssClass = '';
+		consoleObservableLogger.debug(`constructor(context=${context},action=${action},options=${options}): this.cssClass → ${this.cssClass}`);
 	}
 
 	override render(container: HTMLElement): void {
@@ -310,10 +364,13 @@ export class ActionViewItem extends BaseActionViewItem {
 
 		this.label = label;
 		this.element.appendChild(label);
+		consoleObservableLogger.debug(`render(container=${container}): this.label → ${this.label}`);
 
 		if (this.options.label && this.options.keybinding && !this.options.keybindingNotRenderedWithLabel) {
 			const kbLabel = document.createElement('span');
 			kbLabel.classList.add('keybinding');
+			consoleObservableLogger.debug(`render(container=${container}): kbLabel → ${kbLabel}`);
+			consoleObservableLogger.debug(`render(container=${container}): kbLabel.textContent → ${kbLabel.textContent}`);
 			kbLabel.textContent = this.options.keybinding;
 			this.element.appendChild(kbLabel);
 		}
@@ -327,6 +384,8 @@ export class ActionViewItem extends BaseActionViewItem {
 
 	private getDefaultAriaRole(): 'presentation' | 'menuitem' | 'tab' | 'button' {
 		if (this._action.id === Separator.ID) {
+			consoleObservableLogger.debug('>>> Entering getDefaultAriaRole()');
+			consoleObservableLogger.debug('<<< Exiting getDefaultAriaRole()');
 			return 'presentation'; // A separator is a presentation item
 		} else {
 			if (this.options.isMenu) {
@@ -430,6 +489,7 @@ export class ActionViewItem extends BaseActionViewItem {
 		if (this.label) {
 			const title = this.getTooltip() ?? '';
 			this.label.setAttribute('aria-label', title);
+			consoleObservableLogger.debug(`updateAriaLabel(): title → ${title}`);
 		}
 	}
 
@@ -457,31 +517,43 @@ export class SelectActionViewItem<T = string> extends BaseActionViewItem {
 
 	constructor(ctx: unknown, action: IAction, options: ISelectOptionItem[], selected: number, contextViewProvider: IContextViewProvider, styles: ISelectBoxStyles, selectBoxOptions?: ISelectBoxOptions) {
 		super(ctx, action);
+		consoleObservableLogger.debug(`>>> Entering constructor(ctx=${ctx},action=${action},options=${options},selected=${selected},contextViewProvider=${contextViewProvider},styles=${styles},selectBoxOptions=${selectBoxOptions})`);
 
 		this.selectBox = new SelectBox(options, selected, contextViewProvider, styles, selectBoxOptions);
 		this.selectBox.setFocusable(false);
 
 		this._register(this.selectBox);
 		this.registerListeners();
+		consoleObservableLogger.debug(`<<< Exiting constructor(ctx=${ctx},action=${action},options=${options},selected=${selected},contextViewProvider=${contextViewProvider},styles=${styles},selectBoxOptions=${selectBoxOptions})`);
 	}
 
 	setOptions(options: ISelectOptionItem[], selected?: number): void {
+		consoleObservableLogger.debug(`>>> Entering setOptions(options=${options},selected=${selected})`);
 		this.selectBox.setOptions(options, selected);
+		consoleObservableLogger.debug(`<<< Exiting setOptions(options=${options},selected=${selected})`);
 	}
 
 	select(index: number): void {
+		consoleObservableLogger.debug(`>>> Entering select(index=${index})`);
 		this.selectBox.select(index);
+		consoleObservableLogger.debug(`<<< Exiting select(index=${index})`);
 	}
 
 	private registerListeners(): void {
+		consoleObservableLogger.debug('>>> Entering registerListeners()');
 		this._register(this.selectBox.onDidSelect(e => this.runAction(e.selected, e.index)));
+		consoleObservableLogger.debug('<<< Exiting registerListeners()');
 	}
 
 	protected runAction(option: string, index: number): void {
+		consoleObservableLogger.debug(`>>> Entering runAction(option=${option},index=${index})`);
 		this.actionRunner.run(this._action, this.getActionContext(option, index));
+		consoleObservableLogger.debug(`<<< Exiting runAction(option=${option},index=${index})`);
 	}
 
 	protected getActionContext(option: string, index: number): T | string {
+		consoleObservableLogger.debug(`>>> Entering getActionContext(option=${option},index=${index})`);
+		consoleObservableLogger.debug(`<<< Exiting getActionContext(option=${option},index=${index})`);
 		return option;
 	}
 

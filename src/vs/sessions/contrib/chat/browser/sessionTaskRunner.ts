@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -74,9 +75,12 @@ export class SessionTaskRunnerRegistry implements ISessionTaskRunnerRegistry {
 	register(runner: ISessionTaskRunner): IDisposable {
 		this._runners.push(runner);
 		return toDisposable(() => {
+		consoleObservableLogger.debug(`>>> Entering register(runner=${runner})`);
 			const idx = this._runners.indexOf(runner);
 			if (idx >= 0) {
+				consoleObservableLogger.debug(`register(runner=${runner}): idx → ${idx}`);
 				this._runners.splice(idx, 1);
+				consoleObservableLogger.debug(`<<< Exiting register(runner=${runner})`);
 			}
 		});
 	}
@@ -85,11 +89,13 @@ export class SessionTaskRunnerRegistry implements ISessionTaskRunnerRegistry {
 		let best: ISessionTaskRunner | undefined;
 		// Iterate forward so later registrations beat earlier ones at equal priority.
 		for (const runner of this._runners) {
+			consoleObservableLogger.debug(`>>> Entering getRunner(session=${session})`);
 			if (!runner.canRun(session)) {
 				continue;
 			}
 			if (!best || runner.priority >= best.priority) {
 				best = runner;
+			consoleObservableLogger.debug(`<<< Exiting getRunner(session=${session})`);
 			}
 		}
 		return best;

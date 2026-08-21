@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -48,6 +49,8 @@ class BrowserURLOpener implements IOpener {
 
 	async open(resource: string | URI, options?: OpenInternalOptions | OpenExternalOptions): Promise<boolean> {
 		if ((options as OpenExternalOptions | undefined)?.openExternal) {
+			consoleObservableLogger.debug(`>>> Entering open(resource=${resource},options=${options})`);
+			consoleObservableLogger.debug(`<<< Exiting open(resource=${resource},options=${options})`);
 			return false;
 		}
 
@@ -59,6 +62,7 @@ class BrowserURLOpener implements IOpener {
 			resource = URI.parse(resource);
 		}
 
+		consoleObservableLogger.debug(`open(resource=${resource},options=${options}): resource → ${resource}`);
 		return this.urlService.open(resource, { trusted: true });
 	}
 }
@@ -73,18 +77,23 @@ export class BrowserURLService extends AbstractURLService {
 		@IProductService productService: IProductService
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(environmentService=${environmentService},openerService=${openerService},productService=${productService})`);
 
 		this.provider = environmentService.options?.urlCallbackProvider;
 
 		if (this.provider) {
+			consoleObservableLogger.debug(`constructor(environmentService=${environmentService},openerService=${openerService},productService=${productService}): this.provider → ${this.provider}`);
 			this._register(this.provider.onCallback(uri => this.open(uri, { trusted: true })));
 		}
 
+		consoleObservableLogger.debug(`<<< Exiting constructor(environmentService=${environmentService},openerService=${openerService},productService=${productService})`);
 		this._register(openerService.registerOpener(new BrowserURLOpener(this, productService)));
 	}
 
 	create(options?: Partial<UriComponents>): URI {
 		if (this.provider) {
+			consoleObservableLogger.debug(`>>> Entering create(options=${options})`);
+		consoleObservableLogger.debug(`<<< Exiting create(options=${options})`);
 			return this.provider.create(options);
 		}
 

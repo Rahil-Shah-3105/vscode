@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -21,6 +22,7 @@ import { IChatService } from '../../common/chatService/chatService.js';
 import { ISCMService } from '../../../scm/common/scm.js';
 
 export function registerChatExportZipAction() {
+	consoleObservableLogger.debug('>>> Entering registerChatExportZipAction()');
 	registerAction2(class ExportChatAsZipAction extends Action2 {
 		constructor() {
 			super({
@@ -33,15 +35,24 @@ export function registerChatExportZipAction() {
 		}
 
 		async run(accessor: ServicesAccessor) {
+			consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor})`);
 			const widgetService = accessor.get(IChatWidgetService);
 			const fileDialogService = accessor.get(IFileDialogService);
+			consoleObservableLogger.debug(`run(accessor=${accessor}): widgetService → ${widgetService}`);
+			consoleObservableLogger.debug(`run(accessor=${accessor}): fileDialogService → ${fileDialogService}`);
 			const chatService = accessor.get(IChatService);
 			const nativeHostService = accessor.get(INativeHostService);
+			consoleObservableLogger.debug(`run(accessor=${accessor}): chatService → ${chatService}`);
+			consoleObservableLogger.debug(`run(accessor=${accessor}): nativeHostService → ${nativeHostService}`);
 			const notificationService = accessor.get(INotificationService);
 			const scmService = accessor.get(ISCMService);
+			consoleObservableLogger.debug(`run(accessor=${accessor}): notificationService → ${notificationService}`);
+			consoleObservableLogger.debug(`run(accessor=${accessor}): scmService → ${scmService}`);
 			const fileService = accessor.get(IFileService);
 
+			consoleObservableLogger.debug(`run(accessor=${accessor}): fileService → ${fileService}`);
 			const widget = widgetService.lastFocusedWidget;
+			consoleObservableLogger.debug(`run(accessor=${accessor}): widget → ${widget}`);
 			if (!widget || !widget.viewModel) {
 				return;
 			}
@@ -52,11 +63,14 @@ export function registerChatExportZipAction() {
 				filters: [{ name: 'Zip Archive', extensions: ['zip'] }]
 			});
 
+			consoleObservableLogger.debug(`run(accessor=${accessor}): defaultUri → ${defaultUri}`);
+			consoleObservableLogger.debug(`run(accessor=${accessor}): result → ${result}`);
 			if (!result) {
 				return;
 			}
 
 			const model = chatService.getSession(widget.viewModel.sessionResource);
+			consoleObservableLogger.debug(`run(accessor=${accessor}): model → ${model}`);
 			if (!model) {
 				return;
 			}
@@ -69,6 +83,7 @@ export function registerChatExportZipAction() {
 			];
 
 			const hasMessages = model.getRequests().length > 0;
+			consoleObservableLogger.debug(`run(accessor=${accessor}): hasMessages → ${hasMessages}`);
 
 			if (hasMessages) {
 				if (model.repoData) {
@@ -94,6 +109,7 @@ export function registerChatExportZipAction() {
 				}
 			} else {
 				const currentRepoData = await captureRepoInfo(scmService, fileService);
+				consoleObservableLogger.debug(`run(accessor=${accessor}): currentRepoData → ${currentRepoData}`);
 				if (currentRepoData) {
 					files.push({
 						path: 'chat.repo.begin.json',
@@ -115,6 +131,8 @@ export function registerChatExportZipAction() {
 					message: localize('chatExportZip.error', "Failed to export chat as zip: {0}", error instanceof Error ? error.message : String(error))
 				});
 			}
+			consoleObservableLogger.debug(`<<< Exiting run(accessor=${accessor})`);
 		}
 	});
+	consoleObservableLogger.debug('<<< Exiting registerChatExportZipAction()');
 }

@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -50,6 +51,8 @@ export class AITextSearchHeadingImpl extends TextSearchHeadingImpl<IAITextQuery>
 	}
 
 	override get query(): IAITextQuery | null {
+		consoleObservableLogger.debug(`>>> Entering query(query=${query})`);
+		consoleObservableLogger.debug(`<<< Exiting query(query=${query})`);
 		return this._query;
 	}
 

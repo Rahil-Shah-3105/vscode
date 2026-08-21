@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -94,8 +95,10 @@ export class CommandsQuickAccessProvider extends AbstractEditorCommandsQuickAcce
 	}
 
 	private get configuration() {
+		consoleObservableLogger.debug('>>> Entering configuration()');
 		const commandPaletteConfig = this.configurationService.getValue<IWorkbenchQuickAccessConfiguration>().workbench.commandPalette;
 
+		consoleObservableLogger.debug('<<< Exiting configuration()');
 		return {
 			preserveInput: commandPaletteConfig.preserveInput,
 			showAskInChat: commandPaletteConfig.showAskInChat,

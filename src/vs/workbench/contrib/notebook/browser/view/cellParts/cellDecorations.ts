@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import * as DOM from '../../../../../../base/browser/dom.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { ICellViewModel, INotebookEditorDelegate } from '../../notebookBrowser.js';
 import { CellContentPart } from '../cellPart.js';
 
@@ -19,8 +20,10 @@ export class CellDecorations extends CellContentPart {
 	override didRenderCell(element: ICellViewModel): void {
 		const removedClassNames: string[] = [];
 		this.rootContainer.classList.forEach(className => {
+			consoleObservableLogger.debug(`>>> Entering didRenderCell(element=${element})`);
 			if (/^nb\-.*$/.test(className)) {
 				removedClassNames.push(className);
+			consoleObservableLogger.debug(`<<< Exiting didRenderCell(element=${element})`);
 			}
 		});
 
@@ -31,15 +34,18 @@ export class CellDecorations extends CellContentPart {
 		this.decorationContainer.innerText = '';
 
 		const generateCellTopDecorations = () => {
+			consoleObservableLogger.debug('>>> Entering generateCellTopDecorations()');
 			this.decorationContainer.innerText = '';
 
 			element.getCellDecorations().filter(options => options.topClassName !== undefined).forEach(options => {
 				this.decorationContainer.append(DOM.$(`.${options.topClassName!}`));
 			});
+			consoleObservableLogger.debug('<<< Exiting generateCellTopDecorations()');
 		};
 
 		this.cellDisposables.add(element.onCellDecorationsChanged((e) => {
 			const modified = e.added.find(e => e.topClassName) || e.removed.find(e => e.topClassName);
+			consoleObservableLogger.debug(`didRenderCell(element=${element}): modified → ${modified}`);
 
 			if (modified) {
 				generateCellTopDecorations();
@@ -51,6 +57,7 @@ export class CellDecorations extends CellContentPart {
 	}
 
 	private registerDecorations() {
+		consoleObservableLogger.debug('>>> Entering registerDecorations()');
 		if (!this.currentCell) {
 			return;
 		}
@@ -79,5 +86,6 @@ export class CellDecorations extends CellContentPart {
 				this.notebookEditor.deltaCellContainerClassNames(this.currentCell.id, [options.outputClassName], [], this.currentCell.cellKind);
 			}
 		});
+		consoleObservableLogger.debug('<<< Exiting registerDecorations()');
 	}
 }

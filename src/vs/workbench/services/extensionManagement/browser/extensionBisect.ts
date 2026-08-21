@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -45,6 +46,8 @@ class BisectState {
 
 	static fromJSON(raw: string | undefined): BisectState | undefined {
 		if (!raw) {
+			consoleObservableLogger.debug(`>>> Entering fromJSON(raw=${raw})`);
+			consoleObservableLogger.debug(`<<< Exiting fromJSON(raw=${raw})`);
 			return undefined;
 		}
 		try {
@@ -78,8 +81,10 @@ class ExtensionBisectService implements IExtensionBisectService {
 		@IStorageService private readonly _storageService: IStorageService,
 		@IWorkbenchEnvironmentService private readonly _envService: IWorkbenchEnvironmentService
 	) {
+		consoleObservableLogger.debug(`>>> Entering constructor(logService=${logService},_storageService=${_storageService},_envService=${_envService})`);
 		const raw = _storageService.get(ExtensionBisectService._storageKey, StorageScope.APPLICATION);
 		this._state = BisectState.fromJSON(raw);
+		consoleObservableLogger.debug(`constructor(logService=${logService},_storageService=${_storageService},_envService=${_envService}): raw → ${raw}`);
 
 		if (this._state) {
 			const { mid, high } = this._state;
@@ -88,20 +93,27 @@ class ExtensionBisectService implements IExtensionBisectService {
 				this._disabled.set(this._state.extensions[i], isDisabled);
 			}
 			logService.warn('extension BISECT active', [...this._disabled]);
+			consoleObservableLogger.debug(`<<< Exiting constructor(logService=${logService},_storageService=${_storageService},_envService=${_envService})`);
 		}
 	}
 
 	get isActive() {
+		consoleObservableLogger.debug('>>> Entering isActive()');
+		consoleObservableLogger.debug('<<< Exiting isActive()');
 		return !!this._state;
 	}
 
 	get disabledCount() {
+		consoleObservableLogger.debug('>>> Entering disabledCount()');
+		consoleObservableLogger.debug('<<< Exiting disabledCount()');
 		return this._state ? this._state.high - this._state.mid : -1;
 	}
 
 	isDisabledByBisect(extension: IExtension): boolean {
 		if (!this._state) {
+			consoleObservableLogger.debug(`>>> Entering isDisabledByBisect(extension=${extension})`);
 			// bisect isn't active
+			consoleObservableLogger.debug(`<<< Exiting isDisabledByBisect(extension=${extension})`);
 			return false;
 		}
 		if (isResolverExtension(extension.manifest, this._envService.remoteAuthority)) {
@@ -113,25 +125,32 @@ class ExtensionBisectService implements IExtensionBisectService {
 			return false;
 		}
 		const disabled = this._disabled.get(extension.identifier.id);
+		consoleObservableLogger.debug(`isDisabledByBisect(extension=${extension}): disabled → ${disabled}`);
 		return disabled ?? false;
 	}
 
 	private _isEnabledInEnv(extension: IExtension): boolean {
+		consoleObservableLogger.debug(`>>> Entering _isEnabledInEnv(extension=${extension})`);
+		consoleObservableLogger.debug(`<<< Exiting _isEnabledInEnv(extension=${extension})`);
 		return Array.isArray(this._envService.enableExtensions) && this._envService.enableExtensions.some(id => areSameExtensions({ id }, extension.identifier));
 	}
 
 	async start(extensions: ILocalExtension[]): Promise<void> {
 		if (this._state) {
+			consoleObservableLogger.debug(`>>> Entering start(extensions=${extensions})`);
 			throw new Error('invalid state');
 		}
 		const extensionIds = extensions.map(ext => ext.identifier.id);
+		consoleObservableLogger.debug(`start(extensions=${extensions}): extensionIds → ${extensionIds}`);
 		const newState = new BisectState(extensionIds, 0, extensionIds.length, 0);
+		consoleObservableLogger.debug(`start(extensions=${extensions}): newState → ${newState}`);
 		this._storageService.store(ExtensionBisectService._storageKey, JSON.stringify(newState), StorageScope.APPLICATION, StorageTarget.MACHINE);
 		await this._storageService.flush();
 	}
 
 	async next(seeingBad: boolean): Promise<{ id: string; bad: boolean } | undefined> {
 		if (!this._state) {
+			consoleObservableLogger.debug(`>>> Entering next(seeingBad=${seeingBad})`);
 			throw new Error('invalid state');
 		}
 		// check if bad when all extensions are disabled
@@ -150,14 +169,18 @@ class ExtensionBisectService implements IExtensionBisectService {
 			seeingBad ? this._state.low : this._state.mid,
 			seeingBad ? this._state.mid : this._state.high,
 		);
+		const startTime: number = Date.now();
 		this._storageService.store(ExtensionBisectService._storageKey, JSON.stringify(nextState), StorageScope.APPLICATION, StorageTarget.MACHINE);
 		await this._storageService.flush();
+		consoleObservableLogger.debug(`next(seeingBad=${seeingBad}): nextState → ${nextState}`);
 		return undefined;
 	}
 
 	async reset(): Promise<void> {
+		consoleObservableLogger.debug('>>> Entering reset()');
 		this._storageService.remove(ExtensionBisectService._storageKey, StorageScope.APPLICATION);
 		await this._storageService.flush();
+		consoleObservableLogger.debug('<<< Exiting reset()');
 	}
 }
 
@@ -175,13 +198,16 @@ class ExtensionBisectUi {
 		@INotificationService private readonly _notificationService: INotificationService,
 		@ICommandService private readonly _commandService: ICommandService,
 	) {
+		consoleObservableLogger.debug(`>>> Entering constructor(contextKeyService=${contextKeyService},_extensionBisectService=${_extensionBisectService},_notificationService=${_notificationService},_commandService=${_commandService})`);
 		if (_extensionBisectService.isActive) {
 			ExtensionBisectUi.ctxIsBisectActive.bindTo(contextKeyService).set(true);
 			this._showBisectPrompt();
+			consoleObservableLogger.debug(`<<< Exiting constructor(contextKeyService=${contextKeyService},_extensionBisectService=${_extensionBisectService},_notificationService=${_notificationService},_commandService=${_commandService})`);
 		}
 	}
 
 	private _showBisectPrompt(): void {
+	consoleObservableLogger.debug('>>> Entering _showBisectPrompt()');
 
 		const goodPrompt: IPromptChoice = {
 			label: localize('I cannot reproduce', "I can't reproduce"),
@@ -206,6 +232,7 @@ class ExtensionBisectUi {
 			[goodPrompt, badPrompt, stop],
 			{ sticky: true, priority: NotificationPriority.URGENT }
 		);
+		consoleObservableLogger.debug('<<< Exiting _showBisectPrompt()');
 	}
 }
 
@@ -233,9 +260,12 @@ registerAction2(class extends Action2 {
 
 	async run(accessor: ServicesAccessor): Promise<void> {
 		const dialogService = accessor.get(IDialogService);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): dialogService → ${dialogService}`);
 		const hostService = accessor.get(IHostService);
 		const extensionManagement = accessor.get(IExtensionManagementService);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): extensionManagement → ${extensionManagement}`);
 		const extensionEnablementService = accessor.get(IWorkbenchExtensionEnablementService);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): extensionEnablementService → ${extensionEnablementService}`);
 		const extensionsBisect = accessor.get(IExtensionBisectService);
 
 		const extensions = (await extensionManagement.getInstalled(ExtensionType.User)).filter(ext => extensionEnablementService.isEnabled(ext));
@@ -246,10 +276,16 @@ registerAction2(class extends Action2 {
 			primaryButton: localize({ key: 'msg2', comment: ['&& denotes a mnemonic'] }, "&&Start Extension Bisect")
 		});
 
+		consoleObservableLogger.debug(`run(accessor=${accessor}): extensions → ${extensions}`);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): res → ${res}`);
 		if (res.confirmed) {
 			await extensionsBisect.start(extensions);
 			hostService.reload();
 		}
+		consoleObservableLogger.debug(`run(accessor=${accessor},seeingBad=${seeingBad}): dialogService → ${dialogService}`);
+		consoleObservableLogger.debug(`run(accessor=${accessor},seeingBad=${seeingBad}): extensionEnablementService → ${extensionEnablementService}`);
+		consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor},seeingBad=${seeingBad})`);
+		consoleObservableLogger.debug(`<<< Exiting run(accessor=${accessor},seeingBad=${seeingBad})`);
 	}
 });
 
@@ -268,15 +304,20 @@ registerAction2(class extends Action2 {
 		const dialogService = accessor.get(IDialogService);
 		const hostService = accessor.get(IHostService);
 		const bisectService = accessor.get(IExtensionBisectService);
+		consoleObservableLogger.debug(`run(accessor=${accessor},seeingBad=${seeingBad}): bisectService → ${bisectService}`);
 		const productService = accessor.get(IProductService);
+		consoleObservableLogger.debug(`run(accessor=${accessor},seeingBad=${seeingBad}): productService → ${productService}`);
 		const extensionEnablementService = accessor.get(IGlobalExtensionEnablementService);
 		const commandService = accessor.get(ICommandService);
+		consoleObservableLogger.debug(`run(accessor=${accessor},seeingBad=${seeingBad}): commandService → ${commandService}`);
 
 		if (!bisectService.isActive) {
+			consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor},seeingBad=${seeingBad})`);
 			return;
 		}
 		if (seeingBad === undefined) {
 			const goodBadStopCancel = await this._checkForBad(dialogService, bisectService);
+			consoleObservableLogger.debug(`run(accessor=${accessor},seeingBad=${seeingBad}): goodBadStopCancel → ${goodBadStopCancel}`);
 			if (goodBadStopCancel === null) {
 				return;
 			}
@@ -288,6 +329,7 @@ registerAction2(class extends Action2 {
 			return;
 		}
 		const done = await bisectService.next(seeingBad);
+		consoleObservableLogger.debug(`run(accessor=${accessor},seeingBad=${seeingBad}): done → ${done}`);
 		if (!done) {
 			hostService.reload();
 			return;
@@ -311,6 +353,7 @@ registerAction2(class extends Action2 {
 				checkbox: { label: localize('done.disbale', "Keep this extension disabled"), checked: true }
 			});
 			if (res.checkboxChecked) {
+				consoleObservableLogger.debug(`run(accessor=${accessor},seeingBad=${seeingBad}): res → ${res}`);
 				await extensionEnablementService.disableExtension({ id: done.id }, undefined);
 			}
 			if (res.confirmed) {
@@ -322,6 +365,7 @@ registerAction2(class extends Action2 {
 	}
 
 	private async _checkForBad(dialogService: IDialogService, bisectService: IExtensionBisectService): Promise<boolean | undefined | null> {
+		consoleObservableLogger.debug(`>>> Entering _checkForBad(dialogService=${dialogService},bisectService=${bisectService})`);
 		const { result } = await dialogService.prompt<boolean | undefined | null>({
 			type: Severity.Info,
 			message: localize('msg.next', "Extension Bisect"),
@@ -345,6 +389,7 @@ registerAction2(class extends Action2 {
 				run: () => null // cancel
 			}
 		});
+		consoleObservableLogger.debug(`<<< Exiting _checkForBad(dialogService=${dialogService},bisectService=${bisectService})`);
 		return result;
 	}
 });
@@ -362,7 +407,10 @@ registerAction2(class extends Action2 {
 
 	async run(accessor: ServicesAccessor): Promise<void> {
 		const extensionsBisect = accessor.get(IExtensionBisectService);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): extensionsBisect → ${extensionsBisect}`);
 		const hostService = accessor.get(IHostService);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): hostService → ${hostService}`);
+		consoleObservableLogger.debug(`run(accessor=${accessor},seeingBad=${seeingBad}): hostService → ${hostService}`);
 		await extensionsBisect.reset();
 		hostService.reload();
 	}

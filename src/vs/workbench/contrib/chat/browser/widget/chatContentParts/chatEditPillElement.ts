@@ -20,6 +20,7 @@ import { IHoverService } from '../../../../../../platform/hover/browser/hover.js
 import { ILabelService } from '../../../../../../platform/label/common/label.js';
 import { IOpenEditorOptions, registerOpenEditorListeners } from '../../../../../../platform/editor/browser/editor.js';
 import './media/chatCodeBlockPill.css';
+consoleObservableLogger = new ConsoleObservableLogger();
 
 const $ = dom.$;
 
@@ -99,6 +100,7 @@ export class ChatEditPillElement extends Disposable {
 		this._register(registerOpenEditorListeners(this.pillElement, opts => this._onDidClick.fire(opts)));
 		this._register(dom.addDisposableListener(this.pillElement, dom.EventType.CONTEXT_MENU, e => {
 			const event = new StandardMouseEvent(dom.getWindow(e), e);
+			consoleObservableLogger.debug(`constructor(labelService=${labelService},modelService=${modelService},languageService=${languageService},hoverService=${hoverService}): event → ${event}`);
 			dom.EventHelper.stop(e, true);
 			this._onDidContextMenu.fire(event);
 		}));
@@ -110,14 +112,19 @@ export class ChatEditPillElement extends Disposable {
 	 * longer apply to the previous file.
 	 */
 	setUri(uri: URI): void {
+		consoleObservableLogger.debug(`>>> Entering setUri(uri=${uri})`);
 		this._uri = uri;
 		const iconText = this.labelService.getUriBasenameLabel(uri);
 		this.fileIconLabelEl.textContent = iconText;
+		consoleObservableLogger.debug(`setUri(uri=${uri}): iconText → ${iconText}`);
+		consoleObservableLogger.debug(`setUri(uri=${uri}): this._uri → ${this._uri}`);
 		const fileKind = uri.path.endsWith('/') ? FileKind.FOLDER : FileKind.FILE;
+		consoleObservableLogger.debug(`setUri(uri=${uri}): fileKind → ${fileKind}`);
 		this.fileIconEl.classList.remove(...this._pillIconClasses);
 		this._pillIconClasses = getIconClasses(this.modelService, this.languageService, uri, fileKind);
 		this.fileIconEl.classList.add(...this._pillIconClasses);
 		this.setTooltip(this.labelService.getUriLabel(uri, { relative: true }));
+		consoleObservableLogger.debug(`<<< Exiting setUri(uri=${uri})`);
 	}
 
 	/**
@@ -128,6 +135,7 @@ export class ChatEditPillElement extends Disposable {
 		this.statusIconEl.classList.remove(...this._statusIconClasses);
 		this._statusIconClasses = icon ? ThemeIcon.asClassNameArray(icon) : [];
 		if (this._statusIconClasses.length > 0) {
+			consoleObservableLogger.debug(`>>> Entering setStatus(icon=${icon},label=${label})`);
 			this.statusIconEl.classList.add(...this._statusIconClasses);
 		}
 		this.statusLabelEl.textContent = label;
@@ -138,7 +146,9 @@ export class ChatEditPillElement extends Disposable {
 	 * Pass an empty string to clear.
 	 */
 	setLabelDetail(text: string): void {
+		consoleObservableLogger.debug(`>>> Entering setLabelDetail(text=${text})`);
 		this.labelDetailEl.textContent = text;
+		consoleObservableLogger.debug(`<<< Exiting setLabelDetail(text=${text})`);
 	}
 
 	/**
@@ -147,7 +157,9 @@ export class ChatEditPillElement extends Disposable {
 	 */
 	setProgressFill(percent: number | undefined): void {
 		if (typeof percent === 'number') {
+			consoleObservableLogger.debug(`>>> Entering setProgressFill(percent=${percent})`);
 			this.progressFillEl.style.width = `${percent}%`;
+			consoleObservableLogger.debug(`<<< Exiting setProgressFill(percent=${percent})`);
 			this.pillElement.classList.add('progress-filling');
 		} else {
 			this.progressFillEl.style.width = '0%';
@@ -162,13 +174,17 @@ export class ChatEditPillElement extends Disposable {
 	 */
 	setDiff(diff: { added: number; removed: number } | undefined): void {
 		if (!diff) {
+			consoleObservableLogger.debug(`>>> Entering setDiff(diff=${diff})`);
 			this._labelAddedEl?.remove();
 			this._labelRemovedEl?.remove();
 			this._labelAddedEl = undefined;
 			this._labelRemovedEl = undefined;
+			consoleObservableLogger.debug(`<<< Exiting setDiff(diff=${diff})`);
 			return;
 		}
 		if (!this._labelAddedEl) {
+			consoleObservableLogger.debug(`setDiff(diff=${diff}): this._labelAddedEl → ${this._labelAddedEl}`);
+			consoleObservableLogger.debug(`setDiff(diff=${diff}): this._labelRemovedEl → ${this._labelRemovedEl}`);
 			this._labelAddedEl = this.pillElement.appendChild($('span.label-added'));
 		}
 		if (!this._labelRemovedEl) {
@@ -182,7 +198,9 @@ export class ChatEditPillElement extends Disposable {
 	 * Sets the screen-reader announcement for the pill.
 	 */
 	setAriaLabel(label: string): void {
+		consoleObservableLogger.debug(`>>> Entering setAriaLabel(label=${label})`);
 		this.element.ariaLabel = label;
+		consoleObservableLogger.debug(`<<< Exiting setAriaLabel(label=${label})`);
 	}
 
 	/**
@@ -192,12 +210,14 @@ export class ChatEditPillElement extends Disposable {
 	setTooltip(tooltip: string): void {
 		this._tooltip = tooltip;
 		if (!this._hover.value) {
+			consoleObservableLogger.debug(`>>> Entering setTooltip(tooltip=${tooltip})`);
 			this._hover.value = this.hoverService.setupDelayedHover(this.pillElement, () => ({
 				content: this._tooltip!,
 				style: HoverStyle.Pointer,
 				position: { hoverPosition: HoverPosition.BELOW },
 				persistence: { hideOnKeyDown: true },
 			}));
+				consoleObservableLogger.debug(`<<< Exiting setTooltip(tooltip=${tooltip})`);
 		}
 	}
 }
@@ -212,6 +232,7 @@ export class ChatEditPillElement extends Disposable {
  * editor instead.
  */
 export async function isResourceContentEmpty(textModelService: ITextModelService, uri: URI): Promise<boolean> {
+	consoleObservableLogger.debug(`>>> Entering isResourceContentEmpty(textModelService=${textModelService},uri=${uri})`);
 	try {
 		const ref = await textModelService.createModelReference(uri);
 		try {
@@ -220,6 +241,8 @@ export async function isResourceContentEmpty(textModelService: ITextModelService
 			ref.dispose();
 		}
 	} catch {
+		consoleObservableLogger.error(`Exception in isResourceContentEmpty(textModelService=${textModelService},uri=${uri}): (no error binding)`);
+		consoleObservableLogger.debug(`<<< Exiting isResourceContentEmpty(textModelService=${textModelService},uri=${uri})`);
 		return false;
 	}
 }

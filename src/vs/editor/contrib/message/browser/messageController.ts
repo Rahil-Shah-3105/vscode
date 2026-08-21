@@ -22,6 +22,7 @@ import { IContextKey, IContextKeyService, RawContextKey } from '../../../../plat
 import { KeybindingWeight } from '../../../../platform/keybinding/common/keybindingsRegistry.js';
 import { IOpenerService } from '../../../../platform/opener/common/opener.js';
 import * as dom from '../../../../base/browser/dom.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 
 export class MessageController implements IEditorContribution {
 
@@ -30,6 +31,8 @@ export class MessageController implements IEditorContribution {
 	static readonly MESSAGE_VISIBLE = new RawContextKey<boolean>('messageVisible', false, nls.localize('messageVisible', 'Whether the editor is currently showing an inline message'));
 
 	static get(editor: ICodeEditor): MessageController | null {
+		consoleObservableLogger.debug(`>>> Entering get(editor=${editor})`);
+		consoleObservableLogger.debug(`<<< Exiting get(editor=${editor})`);
 		return editor.getContribution<MessageController>(MessageController.ID);
 	}
 
@@ -44,18 +47,24 @@ export class MessageController implements IEditorContribution {
 		@IContextKeyService contextKeyService: IContextKeyService,
 		@IOpenerService private readonly _openerService: IOpenerService
 	) {
+	consoleObservableLogger.debug(`>>> Entering constructor(editor=${editor},contextKeyService=${contextKeyService},_openerService=${_openerService})`);
 
 		this._editor = editor;
 		this._visible = MessageController.MESSAGE_VISIBLE.bindTo(contextKeyService);
+		consoleObservableLogger.debug(`constructor(editor=${editor},contextKeyService=${contextKeyService},_openerService=${_openerService}): this._editor → ${this._editor}`);
 	}
 
 	dispose(): void {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		this._messageListeners.dispose();
 		this._messageWidget.dispose();
 		this._visible.reset();
+		consoleObservableLogger.debug('<<< Exiting dispose()');
 	}
 
 	isVisible() {
+		consoleObservableLogger.debug('>>> Entering isVisible()');
+		consoleObservableLogger.debug('<<< Exiting isVisible()');
 		return this._visible.get();
 	}
 
@@ -68,12 +77,14 @@ export class MessageController implements IEditorContribution {
 		this._messageListeners.clear();
 
 		if (isMarkdownString(message)) {
+			consoleObservableLogger.debug(`>>> Entering showMessage(message=${message},position=${position})`);
 			const renderedMessage = this._messageListeners.add(renderMarkdown(message, {
 				actionHandler: (url, mdStr) => {
 					this.closeMessage();
 					openLinkFromMarkdown(this._openerService, url, mdStr.isTrusted);
 				},
 			}));
+			consoleObservableLogger.debug(`<<< Exiting showMessage(message=${message},position=${position})`);
 			this._messageWidget.value = new MessageWidget(this._editor, position, renderedMessage.element);
 		} else {
 			this._messageWidget.value = new MessageWidget(this._editor, position, message);
@@ -120,7 +131,9 @@ export class MessageController implements IEditorContribution {
 		this._visible.reset();
 		this._messageListeners.clear();
 		if (this._messageWidget.value) {
+			consoleObservableLogger.debug('>>> Entering closeMessage()');
 			this._messageListeners.add(MessageWidget.fadeOut(this._messageWidget.value));
+			consoleObservableLogger.debug('<<< Exiting closeMessage()');
 		}
 	}
 }
@@ -150,31 +163,39 @@ class MessageWidget implements IContentWidget {
 
 	static fadeOut(messageWidget: MessageWidget): IDisposable {
 		const dispose = () => {
+			consoleObservableLogger.debug(`>>> Entering fadeOut(messageWidget=${messageWidget})`);
 			messageWidget.dispose();
 			clearTimeout(handle);
+			consoleObservableLogger.debug(`<<< Exiting fadeOut(messageWidget=${messageWidget})`);
 			messageWidget.getDomNode().removeEventListener('animationend', dispose);
 		};
 		const handle = setTimeout(dispose, 110);
+		consoleObservableLogger.debug(`fadeOut(messageWidget=${messageWidget}): handle → ${handle}`);
 		messageWidget.getDomNode().addEventListener('animationend', dispose);
 		messageWidget.getDomNode().classList.add('fadeOut');
 		return { dispose };
 	}
 
 	constructor(editor: ICodeEditor, { lineNumber, column }: IPosition, text: HTMLElement | string) {
+	consoleObservableLogger.debug(`>>> Entering constructor(editor=${editor},lineNumber=${lineNumber},column=${column},text=${text})`);
 
 		this._editor = editor;
 		this._editor.revealLinesInCenterIfOutsideViewport(lineNumber, lineNumber, ScrollType.Smooth);
+		consoleObservableLogger.debug(`constructor(editor=${editor},lineNumber=${lineNumber},column=${column},text=${text}): this._editor → ${this._editor}`);
 		this._position = { lineNumber, column };
 
+		consoleObservableLogger.debug(`constructor(editor=${editor},lineNumber=${lineNumber},column=${column},text=${text}): this._position → ${this._position}`);
 		this._domNode = document.createElement('div');
 		this._domNode.classList.add('monaco-editor-overlaymessage');
 		this._domNode.style.marginLeft = '-6px';
 
 		const anchorTop = document.createElement('div');
+		consoleObservableLogger.debug(`constructor(editor=${editor},lineNumber=${lineNumber},column=${column},text=${text}): anchorTop → ${anchorTop}`);
 		anchorTop.classList.add('anchor', 'top');
 		this._domNode.appendChild(anchorTop);
 
 		const message = document.createElement('div');
+		consoleObservableLogger.debug(`constructor(editor=${editor},lineNumber=${lineNumber},column=${column},text=${text}): message → ${message}`);
 		if (typeof text === 'string') {
 			message.classList.add('message');
 			message.textContent = text;
@@ -185,6 +206,7 @@ class MessageWidget implements IContentWidget {
 		this._domNode.appendChild(message);
 
 		const anchorBottom = document.createElement('div');
+		consoleObservableLogger.debug(`constructor(editor=${editor},lineNumber=${lineNumber},column=${column},text=${text}): anchorBottom → ${anchorBottom}`);
 		anchorBottom.classList.add('anchor', 'below');
 		this._domNode.appendChild(anchorBottom);
 
@@ -197,14 +219,20 @@ class MessageWidget implements IContentWidget {
 	}
 
 	getId(): string {
+		consoleObservableLogger.debug('>>> Entering getId()');
+		consoleObservableLogger.debug('<<< Exiting getId()');
 		return 'messageoverlay';
 	}
 
 	getDomNode(): HTMLElement {
+		consoleObservableLogger.debug('>>> Entering getDomNode()');
+		consoleObservableLogger.debug('<<< Exiting getDomNode()');
 		return this._domNode;
 	}
 
 	getPosition(): IContentWidgetPosition {
+		consoleObservableLogger.debug('>>> Entering getPosition()');
+		consoleObservableLogger.debug('<<< Exiting getPosition()');
 		return {
 			position: this._position,
 			preference: [
@@ -216,7 +244,9 @@ class MessageWidget implements IContentWidget {
 	}
 
 	afterRender(position: ContentWidgetPositionPreference | null): void {
+		consoleObservableLogger.debug(`>>> Entering afterRender(position=${position})`);
 		this._domNode.classList.toggle('below', position === ContentWidgetPositionPreference.BELOW);
+		consoleObservableLogger.debug(`<<< Exiting afterRender(position=${position})`);
 	}
 
 }

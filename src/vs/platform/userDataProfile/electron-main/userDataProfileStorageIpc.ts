@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -38,6 +39,8 @@ export class ProfileStorageChangesListenerChannel extends Disposable implements 
 	private registerStorageChangeListeners(): IDisposable {
 		this.logService.debug('ProfileStorageChangesListenerChannel#registerStorageChangeListeners');
 		const disposables = new DisposableStore();
+		consoleObservableLogger.debug(`registerStorageChangeListeners(): disposables → ${disposables}`);
+		consoleObservableLogger.debug('>>> Entering registerStorageChangeListeners()');
 		disposables.add(Event.debounce(this.storageMainService.applicationStorage.onDidChangeStorage, (keys: string[] | undefined, e) => {
 			if (keys) {
 				keys.push(e.key);
@@ -52,9 +55,11 @@ export class ProfileStorageChangesListenerChannel extends Disposable implements 
 			}
 			let profileChanges = changes.get(e.profile.id);
 			if (!profileChanges) {
+				consoleObservableLogger.debug(`registerStorageChangeListeners(): profileChanges → ${profileChanges}`);
 				changes.set(e.profile.id, profileChanges = { profile: e.profile, keys: [], storage: e.storage });
 			}
 			profileChanges.keys.push(e.key);
+		consoleObservableLogger.debug('<<< Exiting registerStorageChangeListeners()');
 			return changes;
 		}, 100)(keys => this.onDidChangeProfileStorage(keys)));
 		return disposables;
@@ -65,31 +70,39 @@ export class ProfileStorageChangesListenerChannel extends Disposable implements 
 		const profileStorageValueChanges: IProfileStorageValueChanges[] = [];
 		keys = keys.filter(key => key !== TARGET_KEY);
 		if (keys.length) {
+			consoleObservableLogger.debug(`>>> Entering onDidChangeApplicationStorage(keys=${keys})`);
 			const keyTargets = loadKeyTargets(this.storageMainService.applicationStorage.storage);
 			profileStorageValueChanges.push({ profile: this.userDataProfilesService.defaultProfile, changes: keys.map(key => ({ key, scope: StorageScope.PROFILE, target: keyTargets[key] })) });
+			consoleObservableLogger.debug(`onDidChangeApplicationStorage(keys=${keys}): keyTargets → ${keyTargets}`);
 		}
 		this.triggerEvents(targetChangedProfiles, profileStorageValueChanges);
+		consoleObservableLogger.debug(`onDidChangeApplicationStorage(keys=${keys}): keys → ${keys}`);
 	}
 
 	private onDidChangeProfileStorage(changes: Map<string, { profile: IUserDataProfile; keys: string[]; storage: IStorageMain }>): void {
 		const targetChangedProfiles: IUserDataProfile[] = [];
 		const profileStorageValueChanges = new Map<string, IProfileStorageValueChanges>();
 		for (const [profileId, profileChanges] of changes.entries()) {
+			consoleObservableLogger.debug(`>>> Entering onDidChangeProfileStorage(changes=${changes})`);
 			if (profileChanges.keys.includes(TARGET_KEY)) {
 				targetChangedProfiles.push(profileChanges.profile);
 			}
 			const keys = profileChanges.keys.filter(key => key !== TARGET_KEY);
 			if (keys.length) {
 				const keyTargets = loadKeyTargets(profileChanges.storage.storage);
+				consoleObservableLogger.debug(`onDidChangeProfileStorage(changes=${changes}): keyTargets → ${keyTargets}`);
 				profileStorageValueChanges.set(profileId, { profile: profileChanges.profile, changes: keys.map(key => ({ key, scope: StorageScope.PROFILE, target: keyTargets[key] })) });
 			}
 		}
 		this.triggerEvents(targetChangedProfiles, [...profileStorageValueChanges.values()]);
+		consoleObservableLogger.debug(`onDidChangeProfileStorage(changes=${changes}): keys → ${keys}`);
 	}
 
 	private triggerEvents(targetChanges: IUserDataProfile[], valueChanges: IProfileStorageValueChanges[]): void {
 		if (targetChanges.length || valueChanges.length) {
+			consoleObservableLogger.debug(`>>> Entering triggerEvents(targetChanges=${targetChanges},valueChanges=${valueChanges})`);
 			this._onDidChange.fire({ valueChanges, targetChanges });
+			consoleObservableLogger.debug(`<<< Exiting triggerEvents(targetChanges=${targetChanges},valueChanges=${valueChanges})`);
 		}
 	}
 
@@ -101,6 +114,8 @@ export class ProfileStorageChangesListenerChannel extends Disposable implements 
 	}
 
 	async call(_: unknown, command: string): Promise<any> {
+		consoleObservableLogger.debug(`>>> Entering call(_=${_},command=${command})`);
+		consoleObservableLogger.debug(`<<< Exiting call(_=${_},command=${command})`);
 		throw new Error(`Call not found: ${command}`);
 	}
 

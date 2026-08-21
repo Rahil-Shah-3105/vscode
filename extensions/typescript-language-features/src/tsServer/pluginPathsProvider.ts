@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 import * as path from 'path';
 import * as vscode from 'vscode';
+const logger = new Logger();
 import { RelativeWorkspacePathResolver } from '../utils/relativePathResolver';
 import { TypeScriptServiceConfiguration } from '../configuration/configuration';
 
@@ -15,12 +16,15 @@ export class TypeScriptPluginPathsProvider {
 	) { }
 
 	public updateConfiguration(configuration: TypeScriptServiceConfiguration): void {
+		logger.debug(`>>> Entering updateConfiguration(configuration=${configuration})`);
 		this.configuration = configuration;
 	}
 
 	public getPluginPaths(): string[] {
 		const pluginPaths = [];
 		for (const pluginPath of this.configuration.tsServerPluginPaths) {
+			logger.debug('>>> Entering getPluginPaths()');
+			logger.debug('<<< Exiting getPluginPaths()');
 			pluginPaths.push(...this.resolvePluginPath(pluginPath));
 		}
 		return pluginPaths;
@@ -28,10 +32,13 @@ export class TypeScriptPluginPathsProvider {
 
 	private resolvePluginPath(pluginPath: string): string[] {
 		if (path.isAbsolute(pluginPath)) {
+			logger.debug(`>>> Entering resolvePluginPath(pluginPath=${pluginPath})`);
+			logger.debug(`<<< Exiting resolvePluginPath(pluginPath=${pluginPath})`);
 			return [pluginPath];
 		}
 
 		const workspacePath = RelativeWorkspacePathResolver.asAbsoluteWorkspacePath(pluginPath);
+		logger.debug(`resolvePluginPath(pluginPath=${pluginPath}): workspacePath → ${workspacePath}`);
 		if (workspacePath !== undefined) {
 			return [workspacePath];
 		}

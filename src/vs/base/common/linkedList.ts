@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -12,8 +13,10 @@ class Node<E> {
 	prev: Node<E> | typeof Node.Undefined;
 
 	constructor(element: E) {
+		consoleObservableLogger.debug(`>>> Entering constructor(element=${element})`);
 		this.element = element;
 		this.next = Node.Undefined;
+		consoleObservableLogger.debug(`constructor(element=${element}): next → ${next}`);
 		this.prev = Node.Undefined;
 	}
 }
@@ -29,11 +32,15 @@ export class LinkedList<E> {
 	}
 
 	isEmpty(): boolean {
+		consoleObservableLogger.debug('>>> Entering isEmpty()');
+		consoleObservableLogger.debug('<<< Exiting isEmpty()');
 		return this._first === Node.Undefined;
 	}
 
 	clear(): void {
 		let node = this._first;
+		consoleObservableLogger.debug(`clear(): node → ${node}`);
+		consoleObservableLogger.debug('>>> Entering clear()');
 		while (node !== Node.Undefined) {
 			const next = node.next;
 			node.prev = Node.Undefined;
@@ -43,10 +50,14 @@ export class LinkedList<E> {
 
 		this._first = Node.Undefined;
 		this._last = Node.Undefined;
+		consoleObservableLogger.debug(`clear(): this._first → ${this._first}`);
+		consoleObservableLogger.debug(`clear(): this._size → ${this._size}`);
 		this._size = 0;
 	}
 
 	unshift(element: E): () => void {
+		consoleObservableLogger.debug('>>> Entering shift()');
+		consoleObservableLogger.debug('<<< Exiting shift()');
 		return this._insert(element, false);
 	}
 
@@ -56,11 +67,13 @@ export class LinkedList<E> {
 
 	private _insert(element: E, atTheEnd: boolean): () => void {
 		const newNode = new Node(element);
+		consoleObservableLogger.debug(`_insert(element=${element},atTheEnd=${atTheEnd}): newNode → ${newNode}`);
 		if (this._first === Node.Undefined) {
 			this._first = newNode;
 			this._last = newNode;
 
 		} else if (atTheEnd) {
+			consoleObservableLogger.debug(`_insert(element=${element},atTheEnd=${atTheEnd}): this._last → ${this._last}`);
 			// push
 			const oldLast = this._last;
 			this._last = newNode;
@@ -73,10 +86,12 @@ export class LinkedList<E> {
 			this._first = newNode;
 			newNode.next = oldFirst;
 			oldFirst.prev = newNode;
+			consoleObservableLogger.debug(`_insert(element=${element},atTheEnd=${atTheEnd}): newNode.next → ${newNode.next}`);
 		}
 		this._size += 1;
 
 		let didRemove = false;
+		consoleObservableLogger.debug(`_insert(element=${element},atTheEnd=${atTheEnd}): didRemove → ${didRemove}`);
 		return () => {
 			if (!didRemove) {
 				didRemove = true;
@@ -97,6 +112,8 @@ export class LinkedList<E> {
 
 	pop(): E | undefined {
 		if (this._last === Node.Undefined) {
+			consoleObservableLogger.debug('>>> Entering pop()');
+			consoleObservableLogger.debug('<<< Exiting pop()');
 			return undefined;
 		} else {
 			const res = this._last.element;
@@ -107,6 +124,8 @@ export class LinkedList<E> {
 
 	peek(): E | undefined {
 		if (this._last === Node.Undefined) {
+			consoleObservableLogger.debug('>>> Entering peek()');
+			consoleObservableLogger.debug('<<< Exiting peek()');
 			return undefined;
 		} else {
 			const res = this._last.element;
@@ -116,9 +135,12 @@ export class LinkedList<E> {
 
 	private _remove(node: Node<E> | typeof Node.Undefined): void {
 		if (node.prev !== Node.Undefined && node.next !== Node.Undefined) {
+			consoleObservableLogger.debug(`>>> Entering _remove(node=${node})`);
 			// middle
 			const anchor = node.prev;
 			anchor.next = node.next;
+			consoleObservableLogger.debug(`_remove(node=${node}): anchor.next → ${anchor.next}`);
+			consoleObservableLogger.debug(`<<< Exiting _remove(node=${node})`);
 			node.next.prev = anchor;
 
 		} else if (node.prev === Node.Undefined && node.next === Node.Undefined) {
@@ -127,6 +149,7 @@ export class LinkedList<E> {
 			this._last = Node.Undefined;
 
 		} else if (node.next === Node.Undefined) {
+			consoleObservableLogger.debug(`_remove(node=${node}): this._last → ${this._last}`);
 			// last
 			this._last = this._last.prev!;
 			this._last.next = Node.Undefined;

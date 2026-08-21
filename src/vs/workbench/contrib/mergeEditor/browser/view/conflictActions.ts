@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -23,6 +24,7 @@ export class ConflictActionsFactory extends Disposable {
 
 	constructor(private readonly _editor: ICodeEditor) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(ICodeEditor=${ICodeEditor})`);
 
 		this._register(this._editor.onDidChangeConfiguration((e) => {
 			if (e.hasChanged(EditorOption.fontInfo) || e.hasChanged(EditorOption.codeLensFontSize) || e.hasChanged(EditorOption.codeLensFontFamily)) {
@@ -38,12 +40,15 @@ export class ConflictActionsFactory extends Disposable {
 		);
 
 		this._updateLensStyle();
+		consoleObservableLogger.debug(`<<< Exiting constructor(ICodeEditor=${ICodeEditor})`);
 	}
 
 	private _updateLensStyle(): void {
 		const { codeLensHeight, fontSize } = this._getLayoutInfo();
 		const fontFamily = this._editor.getOption(EditorOption.codeLensFontFamily);
+		consoleObservableLogger.debug(`_updateLensStyle(): fontFamily → ${fontFamily}`);
 		const editorFontInfo = this._editor.getOption(EditorOption.fontInfo);
+		consoleObservableLogger.debug(`_updateLensStyle(): editorFontInfo → ${editorFontInfo}`);
 
 		const fontFamilyVar = `--codelens-font-family${this._styleClassName}`;
 		const fontFeaturesVar = `--codelens-font-features${this._styleClassName}`;
@@ -53,6 +58,8 @@ export class ConflictActionsFactory extends Disposable {
 		.monaco-workbench .${this._styleClassName} span.codicon { line-height: ${codeLensHeight}px; font-size: ${fontSize}px; }
 		`;
 		if (fontFamily) {
+			consoleObservableLogger.debug('>>> Entering _updateLensStyle()');
+			consoleObservableLogger.debug('<<< Exiting _updateLensStyle()');
 			newStyle += `${this._styleClassName} { font-family: var(${fontFamilyVar}), ${EDITOR_FONT_DEFAULTS.fontFamily}}`;
 		}
 		this._styleElement.textContent = newStyle;
@@ -61,11 +68,15 @@ export class ConflictActionsFactory extends Disposable {
 	}
 
 	private _getLayoutInfo() {
+		consoleObservableLogger.debug('>>> Entering _getLayoutInfo()');
 		const lineHeightFactor = Math.max(1.3, this._editor.getOption(EditorOption.lineHeight) / this._editor.getOption(EditorOption.fontSize));
 		let fontSize = this._editor.getOption(EditorOption.codeLensFontSize);
+		consoleObservableLogger.debug(`_getLayoutInfo(): lineHeightFactor → ${lineHeightFactor}`);
+		consoleObservableLogger.debug(`_getLayoutInfo(): fontSize → ${fontSize}`);
 		if (!fontSize || fontSize < 5) {
 			fontSize = (this._editor.getOption(EditorOption.fontSize) * .9) | 0;
 		}
+		consoleObservableLogger.debug('<<< Exiting _getLayoutInfo()');
 		return {
 			fontSize,
 			codeLensHeight: (fontSize * lineHeightFactor) | 0,
@@ -73,7 +84,10 @@ export class ConflictActionsFactory extends Disposable {
 	}
 
 	public createWidget(viewZoneChangeAccessor: IViewZoneChangeAccessor, lineNumber: number, items: IObservable<IContentWidgetAction[]>, viewZoneIdsToCleanUp: string[]): IDisposable {
+		consoleObservableLogger.debug(`>>> Entering createWidget(viewZoneChangeAccessor=${viewZoneChangeAccessor},lineNumber=${lineNumber},items=${items},viewZoneIdsToCleanUp=${viewZoneIdsToCleanUp})`);
 		const layoutInfo = this._getLayoutInfo();
+		consoleObservableLogger.debug(`createWidget(viewZoneChangeAccessor=${viewZoneChangeAccessor},lineNumber=${lineNumber},items=${items},viewZoneIdsToCleanUp=${viewZoneIdsToCleanUp}): layoutInfo → ${layoutInfo}`);
+		consoleObservableLogger.debug(`<<< Exiting createWidget(viewZoneChangeAccessor=${viewZoneChangeAccessor},lineNumber=${lineNumber},items=${items},viewZoneIdsToCleanUp=${viewZoneIdsToCleanUp})`);
 		return new ActionsContentWidget(
 			this._editor,
 			viewZoneChangeAccessor,
@@ -94,6 +108,7 @@ export class ActionsSource {
 	}
 
 	private getItemsInput(inputNumber: 1 | 2): IObservable<IContentWidgetAction[]> {
+		consoleObservableLogger.debug(`>>> Entering getItemsInput(inputNumber=${inputNumber})`);
 		return derived(reader => {
 			/** @description items */
 			const viewModel = this.viewModel;
@@ -113,6 +128,8 @@ export class ActionsSource {
 			const showNonConflictingChanges = viewModel.showNonConflictingChanges.read(reader);
 
 			if (!modifiedBaseRange.isConflicting && handled && !showNonConflictingChanges) {
+				consoleObservableLogger.debug(`getItemsInput(inputNumber=${inputNumber}): handled → ${handled}`);
+				consoleObservableLogger.debug(`getItemsInput(inputNumber=${inputNumber}): showNonConflictingChanges → ${showNonConflictingChanges}`);
 				return [];
 			}
 
@@ -201,6 +218,7 @@ export class ActionsSource {
 					);
 				}
 
+			consoleObservableLogger.debug(`<<< Exiting getItemsInput(inputNumber=${inputNumber})`);
 			}
 			return result;
 		});
@@ -368,8 +386,10 @@ class ActionsContentWidget extends FixedZoneWidget {
 	}
 
 	private setState(items: IContentWidgetAction[]) {
+		consoleObservableLogger.debug(`>>> Entering setState(items=${items})`);
 		const children: HTMLElement[] = [];
 		let isFirst = true;
+		consoleObservableLogger.debug(`setState(items=${items}): isFirst → ${isFirst}`);
 		for (const item of items) {
 			if (isFirst) {
 				isFirst = false;
@@ -377,6 +397,7 @@ class ActionsContentWidget extends FixedZoneWidget {
 				children.push($('span', undefined, '\u00a0|\u00a0'));
 			}
 			const title = renderLabelWithIcons(item.text);
+			consoleObservableLogger.debug(`setState(items=${items}): title → ${title}`);
 
 			if (item.action) {
 				children.push($('a', { title: item.tooltip, role: 'button', onclick: () => item.action!() }, ...title));
@@ -386,5 +407,6 @@ class ActionsContentWidget extends FixedZoneWidget {
 		}
 
 		reset(this._domNode, ...children);
+		consoleObservableLogger.debug(`<<< Exiting setState(items=${items})`);
 	}
 }

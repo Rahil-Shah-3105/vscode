@@ -6,6 +6,7 @@
 import { OperatingSystem } from '../../../../../../../base/common/platform.js';
 import { isPowerShell } from '../../runInTerminalHelpers.js';
 import type { ICommandLinePresenter, ICommandLinePresenterOptions, ICommandLinePresenterResult } from './commandLinePresenter.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 
 /**
  * Command line presenter for Node.js inline commands (`node -e "..."`).
@@ -15,7 +16,9 @@ export class NodeCommandLinePresenter implements ICommandLinePresenter {
 	present(options: ICommandLinePresenterOptions): ICommandLinePresenterResult | undefined {
 		const commandLine = options.commandLine.forDisplay;
 		const extractedNode = extractNodeCommand(commandLine, options.shell, options.os);
+		consoleObservableLogger.debug(`present(options=${options}): extractedNode → ${extractedNode}`);
 		if (extractedNode) {
+			consoleObservableLogger.debug(`>>> Entering present(options=${options})`);
 			return {
 				commandLine: extractedNode,
 				language: 'javascript',
@@ -38,9 +41,12 @@ export class NodeCommandLinePresenter implements ICommandLinePresenter {
 export function extractNodeCommand(commandLine: string, shell: string, os: OperatingSystem): string | undefined {
 	// Match node/nodejs -e/--eval "..." pattern (double quotes)
 	const doubleQuoteMatch = commandLine.match(/^node(?:js)?\s+(?:-e|--eval)\s+"(?<code>.+)"$/s);
+	consoleObservableLogger.debug(`extractNodeCommand(commandLine=${commandLine},shell=${shell},os=${os}): doubleQuoteMatch → ${doubleQuoteMatch}`);
 	if (doubleQuoteMatch?.groups?.code) {
+		consoleObservableLogger.debug(`>>> Entering extractNodeCommand(commandLine=${commandLine},shell=${shell},os=${os})`);
 		let jsCode = doubleQuoteMatch.groups.code.trim();
 
+		consoleObservableLogger.debug(`extractNodeCommand(commandLine=${commandLine},shell=${shell},os=${os}): jsCode → ${jsCode}`);
 		// Unescape quotes based on shell type
 		if (isPowerShell(shell, os)) {
 			// PowerShell uses backtick-quote (`") to escape quotes inside double-quoted strings
@@ -50,6 +56,7 @@ export function extractNodeCommand(commandLine: string, shell: string, os: Opera
 			jsCode = jsCode.replace(/\\"/g, '"');
 		}
 
+		consoleObservableLogger.debug(`<<< Exiting extractNodeCommand(commandLine=${commandLine},shell=${shell},os=${os})`);
 		return jsCode;
 	}
 
@@ -57,6 +64,7 @@ export function extractNodeCommand(commandLine: string, shell: string, os: Opera
 	// Single quotes in bash/sh/zsh are literal - no escaping inside
 	// Single quotes in PowerShell are also literal
 	const singleQuoteMatch = commandLine.match(/^node(?:js)?\s+(?:-e|--eval)\s+'(?<code>.+)'$/s);
+	consoleObservableLogger.debug(`extractNodeCommand(commandLine=${commandLine},shell=${shell},os=${os}): singleQuoteMatch → ${singleQuoteMatch}`);
 	if (singleQuoteMatch?.groups?.code) {
 		return singleQuoteMatch.groups.code.trim();
 	}

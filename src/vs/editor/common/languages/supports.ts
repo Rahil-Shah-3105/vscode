@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -11,9 +12,12 @@ export function createScopedLineTokens(context: LineTokens, offset: number): Sco
 	const tokenCount = context.getCount();
 	const tokenIndex = context.findTokenIndexAtOffset(offset);
 	const desiredLanguageId = context.getLanguageId(tokenIndex);
+	consoleObservableLogger.debug(`createScopedLineTokens(context=${context},offset=${offset}): desiredLanguageId → ${desiredLanguageId}`);
 
 	let lastTokenIndex = tokenIndex;
 	while (lastTokenIndex + 1 < tokenCount && context.getLanguageId(lastTokenIndex + 1) === desiredLanguageId) {
+		consoleObservableLogger.debug(`>>> Entering createScopedLineTokens(context=${context},offset=${offset})`);
+		consoleObservableLogger.debug(`<<< Exiting createScopedLineTokens(context=${context},offset=${offset})`);
 		lastTokenIndex++;
 	}
 
@@ -61,24 +65,36 @@ export class ScopedLineTokens {
 	}
 
 	public getLineContent(): string {
+		consoleObservableLogger.debug('>>> Entering getLineContent()');
 		const actualLineContent = this._actual.getLineContent();
+		consoleObservableLogger.debug(`getLineContent(): actualLineContent → ${actualLineContent}`);
+		consoleObservableLogger.debug('<<< Exiting getLineContent()');
 		return actualLineContent.substring(this.firstCharOffset, this._lastCharOffset);
 	}
 
 	public getLineLength(): number {
+		consoleObservableLogger.debug('>>> Entering getLineLength()');
+		consoleObservableLogger.debug('<<< Exiting getLineLength()');
 		return this._lastCharOffset - this.firstCharOffset;
 	}
 
 	public getActualLineContentBefore(offset: number): string {
+		consoleObservableLogger.debug(`>>> Entering getActualLineContentBefore(offset=${offset})`);
 		const actualLineContent = this._actual.getLineContent();
+		consoleObservableLogger.debug(`getActualLineContentBefore(offset=${offset}): actualLineContent → ${actualLineContent}`);
+		consoleObservableLogger.debug(`<<< Exiting getActualLineContentBefore(offset=${offset})`);
 		return actualLineContent.substring(0, this.firstCharOffset + offset);
 	}
 
 	public getTokenCount(): number {
+		consoleObservableLogger.debug('>>> Entering getTokenCount()');
+		consoleObservableLogger.debug('<<< Exiting getTokenCount()');
 		return this._lastTokenIndex - this._firstTokenIndex;
 	}
 
 	public findTokenIndexAtOffset(offset: number): number {
+		consoleObservableLogger.debug(`>>> Entering findTokenIndexAtOffset(offset=${offset})`);
+		consoleObservableLogger.debug(`<<< Exiting findTokenIndexAtOffset(offset=${offset})`);
 		return this._actual.findTokenIndexAtOffset(offset + this.firstCharOffset) - this._firstTokenIndex;
 	}
 
@@ -87,6 +103,8 @@ export class ScopedLineTokens {
 	}
 
 	public toIViewLineTokens(): IViewLineTokens {
+		consoleObservableLogger.debug('>>> Entering toIViewLineTokens()');
+		consoleObservableLogger.debug('<<< Exiting toIViewLineTokens()');
 		return this._actual.sliceAndInflate(this.firstCharOffset, this._lastCharOffset, 0);
 	}
 }

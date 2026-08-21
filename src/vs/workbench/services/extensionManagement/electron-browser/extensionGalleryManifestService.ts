@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -65,13 +66,17 @@ export class WorkbenchExtensionGalleryManifestService extends ExtensionGalleryMa
 			telemetryService);
 
 		const channels = [sharedProcessService.getChannel('extensionGalleryManifest')];
+		consoleObservableLogger.debug(`constructor(productService=${productService},environmentService=${environmentService},fileService=${fileService},telemetryService=${telemetryService},storageService=${storageService},remoteAgentService=${remoteAgentService},sharedProcessService=${sharedProcessService},configurationService=${configurationService},requestService=${requestService},defaultAccountService=${defaultAccountService},logService=${logService},dialogService=${dialogService},hostService=${hostService}): channels → ${channels}`);
 		const remoteConnection = remoteAgentService.getConnection();
+		consoleObservableLogger.debug(`constructor(productService=${productService},environmentService=${environmentService},fileService=${fileService},telemetryService=${telemetryService},storageService=${storageService},remoteAgentService=${remoteAgentService},sharedProcessService=${sharedProcessService},configurationService=${configurationService},requestService=${requestService},defaultAccountService=${defaultAccountService},logService=${logService},dialogService=${dialogService},hostService=${hostService}): remoteConnection → ${remoteConnection}`);
 		if (remoteConnection) {
 			channels.push(remoteConnection.getChannel('extensionGalleryManifest'));
 		}
 		const updateChannels = (manifest: IExtensionGalleryManifest | null) => {
+			consoleObservableLogger.debug(`>>> Entering updateChannels(manifest=${manifest})`);
 			this.logService.trace(`[Marketplace] Updating channels with manifest ${manifest ? 'available' : 'unavailable'}`);
 			channels.forEach(channel => channel.call('setExtensionGalleryManifest', [manifest]));
+			consoleObservableLogger.debug(`<<< Exiting updateChannels(manifest=${manifest})`);
 		};
 		this.getExtensionGalleryManifest().then(manifest => {
 			if (this._store.isDisposed) {
@@ -86,6 +91,8 @@ export class WorkbenchExtensionGalleryManifestService extends ExtensionGalleryMa
 	private extensionGalleryManifestPromise: Promise<void> | undefined;
 	override async getExtensionGalleryManifest(): Promise<IExtensionGalleryManifest | null> {
 		if (!this.extensionGalleryManifestPromise) {
+			consoleObservableLogger.debug('>>> Entering getExtensionGalleryManifest()');
+			consoleObservableLogger.debug('<<< Exiting getExtensionGalleryManifest()');
 			this.extensionGalleryManifestPromise = this.doGetExtensionGalleryManifest();
 		}
 		await this.extensionGalleryManifestPromise;
@@ -94,17 +101,21 @@ export class WorkbenchExtensionGalleryManifestService extends ExtensionGalleryMa
 
 	private async doGetExtensionGalleryManifest(): Promise<void> {
 		const defaultServiceUrl = this.productService.extensionsGallery?.serviceUrl;
+		consoleObservableLogger.debug(`doGetExtensionGalleryManifest(): defaultServiceUrl → ${defaultServiceUrl}`);
+		consoleObservableLogger.debug('>>> Entering doGetExtensionGalleryManifest()');
 		if (!defaultServiceUrl) {
 			return;
 		}
 
 		const configuredServiceUrl = this.configurationService.getValue<string>(ExtensionGalleryServiceUrlConfigKey);
+		consoleObservableLogger.debug(`doGetExtensionGalleryManifest(): configuredServiceUrl → ${configuredServiceUrl}`);
 		if (configuredServiceUrl) {
 			this.logService.trace('[Marketplace] Private marketplace configured, checking access and fetching manifest', configuredServiceUrl);
 			await this.handleDefaultAccountAccess(configuredServiceUrl);
 			this._register(this.defaultAccountService.onDidChangeDefaultAccount(() => this.handleDefaultAccountAccess(configuredServiceUrl)));
 		} else {
 			const defaultExtensionGalleryManifest = await super.getExtensionGalleryManifest();
+			consoleObservableLogger.debug(`doGetExtensionGalleryManifest(): defaultExtensionGalleryManifest → ${defaultExtensionGalleryManifest}`);
 			this.update(defaultExtensionGalleryManifest);
 		}
 
@@ -114,13 +125,18 @@ export class WorkbenchExtensionGalleryManifestService extends ExtensionGalleryMa
 			}
 			this.requestRestart();
 		}));
+		consoleObservableLogger.debug('<<< Exiting doGetExtensionGalleryManifest()');
 	}
 
 	private async handleDefaultAccountAccess(configuredServiceUrl: string): Promise<void> {
 		const account = await this.defaultAccountService.getDefaultAccount();
+		consoleObservableLogger.debug(`handleDefaultAccountAccess(configuredServiceUrl=${configuredServiceUrl}): account → ${account}`);
 
 		if (!account) {
+			consoleObservableLogger.debug(`>>> Entering handleDefaultAccountAccess(configuredServiceUrl=${configuredServiceUrl})`);
 			this.logService.debug('[Marketplace] Enterprise marketplace configured but user not signed in');
+			consoleObservableLogger.error(`Exception in handleDefaultAccountAccess(configuredServiceUrl=${configuredServiceUrl}): ${(error as Error).message}`, error);
+			consoleObservableLogger.debug(`<<< Exiting handleDefaultAccountAccess(configuredServiceUrl=${configuredServiceUrl})`);
 			this.update(null, ExtensionGalleryManifestStatus.RequiresSignIn);
 		} else if (!this.checkAccess(account)) {
 			this.logService.debug('[Marketplace] User signed in but lacks access to enterprise marketplace');
@@ -128,6 +144,7 @@ export class WorkbenchExtensionGalleryManifestService extends ExtensionGalleryMa
 		} else if (this.currentStatus !== ExtensionGalleryManifestStatus.Available) {
 			try {
 				const manifest = await this.getExtensionGalleryManifestFromServiceUrl(configuredServiceUrl);
+				consoleObservableLogger.debug(`handleDefaultAccountAccess(configuredServiceUrl=${configuredServiceUrl}): manifest → ${manifest}`);
 				this.update(manifest);
 				this.telemetryService.publicLog2<
 					{},
@@ -145,23 +162,30 @@ export class WorkbenchExtensionGalleryManifestService extends ExtensionGalleryMa
 	private update(manifest: IExtensionGalleryManifest | null, status?: ExtensionGalleryManifestStatus): void {
 		this.logService.debug(`[Marketplace] Updating manifest ${manifest ? 'available' : 'unavailable'}`);
 		if (this.extensionGalleryManifest !== manifest) {
+			consoleObservableLogger.debug(`>>> Entering update(manifest=${manifest},status=${status})`);
 			this.extensionGalleryManifest = manifest;
 			this._onDidChangeExtensionGalleryManifest.fire(manifest);
+			consoleObservableLogger.debug(`<<< Exiting update(manifest=${manifest},status=${status})`);
+			consoleObservableLogger.debug(`update(manifest=${manifest},status=${status}): this.extensionGalleryManifest → ${this.extensionGalleryManifest}`);
 		}
 		this.updateStatus(status ?? (this.extensionGalleryManifest ? ExtensionGalleryManifestStatus.Available : ExtensionGalleryManifestStatus.Unavailable));
 	}
 
 	private updateStatus(status: ExtensionGalleryManifestStatus): void {
 		if (this.currentStatus !== status) {
+			consoleObservableLogger.debug(`>>> Entering updateStatus(status=${status})`);
 			this.currentStatus = status;
 			this._onDidChangeExtensionGalleryManifestStatus.fire(status);
+			consoleObservableLogger.debug(`updateStatus(status=${status}): this.currentStatus → ${this.currentStatus}`);
 		}
 	}
 
 	private checkAccess(account: IDefaultAccount): boolean {
 		this.logService.debug('[Marketplace] Checking Account SKU access for configured gallery', account.entitlementsData?.access_type_sku);
 		if (account.entitlementsData?.access_type_sku && this.productService.extensionsGallery?.accessSKUs?.includes(account.entitlementsData.access_type_sku)) {
+			consoleObservableLogger.debug(`>>> Entering checkAccess(account=${account})`);
 			this.logService.debug('[Marketplace] Account has access to configured gallery');
+			consoleObservableLogger.debug(`<<< Exiting checkAccess(account=${account})`);
 			return true;
 		}
 		this.logService.debug('[Marketplace] Checking enterprise account access for configured gallery', account.enterprise);
@@ -174,6 +198,8 @@ export class WorkbenchExtensionGalleryManifestService extends ExtensionGalleryMa
 			primaryButton: localize({ key: 'restart', comment: ['&& denotes a mnemonic'] }, "&&Restart")
 		});
 		if (confirmation.confirmed) {
+			consoleObservableLogger.debug('>>> Entering requestRestart()');
+			consoleObservableLogger.debug('<<< Exiting requestRestart()');
 			return this.hostService.restart();
 		}
 	}
@@ -197,9 +223,12 @@ export class WorkbenchExtensionGalleryManifestService extends ExtensionGalleryMa
 			const extensionGalleryManifest = await asJson<IExtensionGalleryManifest>(context);
 
 			if (!extensionGalleryManifest) {
+				consoleObservableLogger.debug(`>>> Entering getExtensionGalleryManifestFromServiceUrl(url=${url})`); const _start = Date.now();
+				consoleObservableLogger.debug(`<<< Exiting getExtensionGalleryManifestFromServiceUrl(url=${url})`);
 				throw new Error('Unable to retrieve extension gallery manifest.');
 			}
 
+			consoleObservableLogger.info(`getExtensionGalleryManifestFromServiceUrl(url=${url}): API call took ${Date.now() - _start} ms`);
 			return extensionGalleryManifest;
 		} catch (error) {
 			this.logService.error('[Marketplace] Error retrieving extension gallery manifest', error);

@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -58,6 +59,8 @@ class TunnelHostContribution extends Disposable implements IWorkbenchContributio
 		}));
 
 		const viewItemFactory: IActionViewItemFactory = (action, _options, instantiationService) => {
+			consoleObservableLogger.debug(`>>> Entering viewItemFactory(action=${action},_options=${_options},instantiationService=${instantiationService})`);
+			consoleObservableLogger.debug(`<<< Exiting viewItemFactory(action=${action},_options=${_options},instantiationService=${instantiationService})`);
 			return instantiationService.createInstance(ToggleRemoteConnectionsActionViewItem, action);
 		};
 		this._register(actionViewItemService.register(MenuId.ChatInputSecondary, TOGGLE_SHARING_ID, viewItemFactory, tunnelHostService.onDidChangeStatus));
@@ -92,6 +95,9 @@ registerAction2(class ToggleRemoteConnectionsAction extends Action2 {
 
 		try {
 			if (tunnelHostService.isSharing) {
+				consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor})`);
+				consoleObservableLogger.debug(`<<< Exiting run(accessor=${accessor})`);
+				consoleObservableLogger.error(`Exception in run(accessor=${accessor}): ${(err as Error).message}`, err);
 				await tunnelHostService.stopSharing();
 			} else {
 				await tunnelHostService.startSharing();
@@ -116,6 +122,7 @@ registerAction2(class ShowTunnelHostOutputAction extends Action2 {
 
 	async run(accessor: ServicesAccessor): Promise<void> {
 		const outputService = accessor.get(IOutputService);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): outputService → ${outputService}`);
 		await outputService.showChannel(TUNNEL_HOST_LOG_ID);
 	}
 });
@@ -131,9 +138,13 @@ registerAction2(class RenameTunnelAction extends Action2 {
 
 	async run(accessor: ServicesAccessor): Promise<void> {
 		const tunnelHostService = accessor.get(ITunnelHostService);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): tunnelHostService → ${tunnelHostService}`);
 		const configurationService = accessor.get(IConfigurationService);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): configurationService → ${configurationService}`);
 		const quickInputService = accessor.get(IQuickInputService);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): quickInputService → ${quickInputService}`);
 		const notificationService = accessor.get(INotificationService);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): notificationService → ${notificationService}`);
 		const currentName = tunnelHostService.sharingInfo?.tunnelName ?? configurationService.getValue<string>(CONFIGURATION_KEY_HOST_NAME);
 		const name = await quickInputService.input({
 			title: localize('renameTunnel.title', "Rename Tunnel"),
@@ -142,6 +153,7 @@ registerAction2(class RenameTunnelAction extends Action2 {
 			placeHolder: localize('renameTunnel.placeholder', "Leave blank to use this machine's host name."),
 			validateInput: async input => {
 				if (input.length === 0) {
+					consoleObservableLogger.debug(`run(accessor=${accessor}): currentName → ${currentName}`);
 					return undefined;
 				}
 				if (input.length > MAX_TUNNEL_NAME_LENGTH) {
@@ -150,6 +162,7 @@ registerAction2(class RenameTunnelAction extends Action2 {
 				if (!TUNNEL_NAME_REGEX.test(input) || input.startsWith('-')) {
 					return localize('renameTunnel.invalidName', "The name must only consist of letters, numbers, underscore and dash. It must not start with a dash.");
 				}
+		consoleObservableLogger.debug(`run(accessor=${accessor}): name → ${name}`);
 				return undefined;
 			},
 		});

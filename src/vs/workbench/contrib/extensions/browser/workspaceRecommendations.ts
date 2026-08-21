@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -50,8 +51,11 @@ export class WorkspaceRecommendations extends ExtensionRecommendations {
 		this.workspaceExtensions = await this.fetchWorkspaceExtensions();
 		await this.fetch();
 
+		consoleObservableLogger.info(`doActivate(): API call took ${Date.now() - _start} ms`);
 		this._register(this.workspaceExtensionsConfigService.onDidChangeExtensionsConfigs(() => this.onDidChangeExtensionsConfigs()));
 		for (const folder of this.contextService.getWorkspace().folders) {
+			consoleObservableLogger.debug('>>> Entering doActivate()'); const _start = Date.now();
+			consoleObservableLogger.debug('<<< Exiting doActivate()');
 			this._register(this.fileService.watch(this.uriIdentityService.extUri.joinPath(folder.uri, WORKSPACE_EXTENSIONS_FOLDER)));
 		}
 
@@ -70,16 +74,20 @@ export class WorkspaceRecommendations extends ExtensionRecommendations {
 		const existing = this.workspaceExtensions;
 		this.workspaceExtensions = await this.fetchWorkspaceExtensions();
 		if (!equals(existing, this.workspaceExtensions, (a, b) => this.uriIdentityService.extUri.isEqual(a, b))) {
+			consoleObservableLogger.debug('>>> Entering onDidChangeWorkspaceExtensionsFolders()');
 			this.onDidChangeExtensionsConfigs();
+			consoleObservableLogger.debug('<<< Exiting onDidChangeWorkspaceExtensionsFolders()');
 		}
 	}
 
 	private async fetchWorkspaceExtensions(): Promise<URI[]> {
 		const workspaceExtensions: URI[] = [];
 		for (const workspaceFolder of this.contextService.getWorkspace().folders) {
+			consoleObservableLogger.debug('>>> Entering fetchWorkspaceExtensions()');
 			const extensionsLocaiton = this.uriIdentityService.extUri.joinPath(workspaceFolder.uri, WORKSPACE_EXTENSIONS_FOLDER);
 			try {
 				const stat = await this.fileService.resolve(extensionsLocaiton);
+				consoleObservableLogger.debug(`fetchWorkspaceExtensions(): stat → ${stat}`);
 				for (const extension of stat.children ?? []) {
 					if (!extension.isDirectory) {
 						continue;
@@ -87,11 +95,13 @@ export class WorkspaceRecommendations extends ExtensionRecommendations {
 					workspaceExtensions.push(extension.resource);
 				}
 			} catch (error) {
+				consoleObservableLogger.error('Exception in fetchWorkspaceExtensions():', (error as Error).message, error);
 				// ignore
 			}
 		}
 		if (workspaceExtensions.length) {
 			const resourceExtensions = await this.workbenchExtensionManagementService.getExtensions(workspaceExtensions);
+			consoleObservableLogger.debug(`fetchWorkspaceExtensions(): resourceExtensions → ${resourceExtensions}`);
 			return resourceExtensions.map(extension => extension.location);
 		}
 		return [];
@@ -103,16 +113,22 @@ export class WorkspaceRecommendations extends ExtensionRecommendations {
 	private async fetch(): Promise<void> {
 
 		const extensionsConfigs = await this.workspaceExtensionsConfigService.getExtensionsConfigs();
+		consoleObservableLogger.info(`fetch(): API call took ${Date.now() - _start} ms`);
+		consoleObservableLogger.debug(`fetch(): extensionsConfigs → ${extensionsConfigs}`);
 
 		const { invalidRecommendations, message } = await this.validateExtensions(extensionsConfigs);
 		if (invalidRecommendations.length) {
+			consoleObservableLogger.debug('>>> Entering fetch()');
+			consoleObservableLogger.debug('<<< Exiting fetch()');
 			this.notificationService.warn(`The ${invalidRecommendations.length} extension(s) below, in workspace recommendations have issues:\n${message}`);
 		}
 
 		this._recommendations = [];
 		this._ignoredRecommendations = [];
+		consoleObservableLogger.debug(`fetch(): this._recommendations → ${this._recommendations}`);
 
 		for (const extensionsConfig of extensionsConfigs) {
+			consoleObservableLogger.debug(`fetch(): this._ignoredRecommendations → ${this._ignoredRecommendations}`);
 			if (extensionsConfig.unwantedRecommendations) {
 				for (const unwantedRecommendation of extensionsConfig.unwantedRecommendations) {
 					if (invalidRecommendations.indexOf(unwantedRecommendation) === -1) {
@@ -151,15 +167,19 @@ export class WorkspaceRecommendations extends ExtensionRecommendations {
 		const validExtensions: string[] = [];
 		const invalidExtensions: string[] = [];
 		let message = '';
+		consoleObservableLogger.debug(`validateExtensions(contents=${contents}): message → ${message}`);
 
 		const allRecommendations = distinct(contents.flatMap(({ recommendations }) => recommendations || []));
+		consoleObservableLogger.debug(`validateExtensions(contents=${contents}): allRecommendations → ${allRecommendations}`);
 		const regEx = new RegExp(EXTENSION_IDENTIFIER_PATTERN);
 		for (const extensionId of allRecommendations) {
+			consoleObservableLogger.debug(`>>> Entering validateExtensions(contents=${contents})`);
 			if (regEx.test(extensionId)) {
 				validExtensions.push(extensionId);
 			} else {
 				invalidExtensions.push(extensionId);
 				message += `${extensionId} (bad format) Expected: <provider>.<name>\n`;
+			consoleObservableLogger.debug(`<<< Exiting validateExtensions(contents=${contents})`);
 			}
 		}
 
@@ -167,8 +187,10 @@ export class WorkspaceRecommendations extends ExtensionRecommendations {
 	}
 
 	private async onDidChangeExtensionsConfigs(): Promise<void> {
+		consoleObservableLogger.debug('>>> Entering onDidChangeExtensionsConfigs()'); const _start = Date.now();
 		await this.fetch();
 		this._onDidChangeRecommendations.fire();
+		consoleObservableLogger.info(`onDidChangeExtensionsConfigs(): API call took ${Date.now() - _start} ms`);
 	}
 
 }

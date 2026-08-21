@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -25,9 +26,12 @@ export class StandaloneGotoLineQuickAccessProvider extends AbstractGotoLineQuick
 		@IStorageService protected override readonly storageService: IStorageService
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(editorService=${editorService},storageService=${storageService})`);
 	}
 
 	protected get activeTextEditorControl() {
+		consoleObservableLogger.debug('>>> Entering activeTextEditorControl()');
+		consoleObservableLogger.debug('<<< Exiting activeTextEditorControl()');
 		return this.editorService.getFocusedCodeEditor() ?? undefined;
 	}
 }
@@ -52,7 +56,9 @@ export class GotoLineAction extends EditorAction {
 	}
 
 	run(accessor: ServicesAccessor): void {
+		consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor})`);
 		accessor.get(IQuickInputService).quickAccess.show(StandaloneGotoLineQuickAccessProvider.GO_TO_LINE_PREFIX);
+		consoleObservableLogger.debug(`<<< Exiting run(accessor=${accessor})`);
 	}
 }
 

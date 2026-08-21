@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -82,6 +83,7 @@ const boundKeysByService = new WeakMap<IContextKeyService, ISessionContextKeys>(
 function getBoundKeys(contextKeyService: IContextKeyService): ISessionContextKeys {
 	let keys = boundKeysByService.get(contextKeyService);
 	if (!keys) {
+		consoleObservableLogger.debug(`>>> Entering getBoundKeys(contextKeyService=${contextKeyService})`);
 		keys = {
 			sessionId: SessionIdContext.bindTo(contextKeyService),
 			providerId: SessionProviderIdContext.bindTo(contextKeyService),
@@ -131,6 +133,7 @@ function getBoundKeys(contextKeyService: IContextKeyService): ISessionContextKey
  */
 export function setSessionContextKeys(session: ISession | undefined, contextKeyService: IContextKeyService, reader: IReader | undefined): void {
 	const keys = getBoundKeys(contextKeyService);
+	consoleObservableLogger.debug(`setSessionContextKeys(session=${session},contextKeyService=${contextKeyService},reader=${reader}): keys → ${keys}`);
 	keys.sessionId.set(session?.sessionId ?? '');
 	keys.providerId.set(session?.providerId ?? '');
 	keys.type.set(session?.sessionType ?? '');
@@ -138,30 +141,38 @@ export function setSessionContextKeys(session: ISession | undefined, contextKeyS
 	keys.isActive.set(session ? isActiveSessionStatus(session.status.read(reader)) : false);
 	keys.isRead.set(session?.isRead.read(reader) ?? true);
 	const capabilities = session?.capabilities.read(reader);
+	consoleObservableLogger.debug(`setSessionContextKeys(session=${session},contextKeyService=${contextKeyService},reader=${reader}): capabilities → ${capabilities}`);
 	keys.supportsMultipleChats.set(capabilities?.supportsMultipleChats ?? false);
 	keys.supportsFork.set(capabilities?.supportsFork ?? false);
 	keys.supportsSideChat.set(capabilities?.supportsSideChat ?? false);
 	keys.supportsRename.set(capabilities?.supportsRename ?? false);
 	keys.supportsDelete.set(capabilities?.supportsDelete ?? false);
 	const workspace = session?.workspace.read(reader);
+	consoleObservableLogger.debug(`setSessionContextKeys(session=${session},contextKeyService=${contextKeyService},reader=${reader}): workspace → ${workspace}`);
 	keys.workspaceIsVirtual.set(workspace?.isVirtualWorkspace ?? true);
 	keys.hasGitRepository.set(session?.hasGitRepository?.read(reader) ?? workspace?.folders.some(folder => folder.gitRepository !== undefined) ?? false);
 
 	// Mirror the changes pill: the default changeset, falling back to the session's changes — but while the worktree is pending those changes belong to the checkout, not the session.
 	const worktreePending = session?.worktreePending?.read(reader) ?? false;
+	consoleObservableLogger.debug(`setSessionContextKeys(session=${session},contextKeyService=${contextKeyService},reader=${reader}): worktreePending → ${worktreePending}`);
 	const defaultChangeset = session?.changesets.read(reader)?.find(c => c.isDefault.read(reader));
+	consoleObservableLogger.debug(`setSessionContextKeys(session=${session},contextKeyService=${contextKeyService},reader=${reader}): defaultChangeset → ${defaultChangeset}`);
 	let insertions = 0;
 	let deletions = 0;
 	for (const change of defaultChangeset?.changes.read(reader) ?? session?.changes.read(reader) ?? []) {
+		consoleObservableLogger.debug(`>>> Entering setSessionContextKeys(session=${session},contextKeyService=${contextKeyService},reader=${reader})`);
 		insertions += change.insertions;
+		consoleObservableLogger.debug(`<<< Exiting setSessionContextKeys(session=${session},contextKeyService=${contextKeyService},reader=${reader})`);
 		deletions += change.deletions;
 	}
 	keys.hasChanges.set(!worktreePending && (insertions > 0 || deletions > 0));
 
 	const pullRequest = session?.workspace.read(reader)?.folders[0]?.gitRepository?.gitHubInfo.read(reader)?.pullRequest;
+	consoleObservableLogger.debug(`setSessionContextKeys(session=${session},contextKeyService=${contextKeyService},reader=${reader}): pullRequest → ${pullRequest}`);
 	keys.hasPullRequest.set(!!pullRequest);
 
 	const issues = session?.workspace.read(reader)?.folders[0]?.gitRepository?.gitHubInfo.read(reader)?.issues;
+	consoleObservableLogger.debug(`setSessionContextKeys(session=${session},contextKeyService=${contextKeyService},reader=${reader}): issues → ${issues}`);
 	keys.hasIssues.set(!!issues?.length);
 
 	keys.hasWorkspace.set(!!session?.workspace.read(reader)?.label);
@@ -182,8 +193,10 @@ export function setSessionContextKeys(session: ISession | undefined, contextKeyS
  * See {@link setSessionContextKeys} for the `reader` and `undefined` semantics.
  */
 export function setActiveSessionContextKeys(session: IActiveSession | undefined, contextKeyService: IContextKeyService, reader: IReader | undefined): void {
+	consoleObservableLogger.debug(`>>> Entering setActiveSessionContextKeys(session=${session},contextKeyService=${contextKeyService},reader=${reader})`);
 	setSessionContextKeys(session, contextKeyService, reader);
 	const keys = getBoundKeys(contextKeyService);
+	consoleObservableLogger.debug(`setActiveSessionContextKeys(session=${session},contextKeyService=${contextKeyService},reader=${reader}): keys → ${keys}`);
 	keys.isCreated.set(session?.isCreated.read(reader) ?? false);
 	keys.sticky.set(session?.sticky.read(reader) ?? false);
 
@@ -194,6 +207,7 @@ export function setActiveSessionContextKeys(session: IActiveSession | undefined,
 	const committedChatCount = session?.chats.read(reader)
 		.reduce((count, chat) => chat.status.read(reader) === SessionStatus.Untitled || chat.origin?.kind === ChatOriginKind.Tool ? count : count + 1, 0) ?? 0;
 	keys.hasMultipleCommittedChats.set(committedChatCount > 1);
+	consoleObservableLogger.debug(`setActiveSessionContextKeys(session=${session},contextKeyService=${contextKeyService},reader=${reader}): committedChatCount → ${committedChatCount}`);
 
 	// The tab strip is shown when the session has more than one chat (counting
 	// closed chats) or its single remaining chat's title diverged from the
@@ -209,8 +223,11 @@ export function setActiveSessionContextKeys(session: IActiveSession | undefined,
 	// non-main chat — including read-only subagent chats, which surface as
 	// closeable tabs. The main chat lives and dies with its session.
 	const activeChat = session?.activeChat.read(reader);
+	consoleObservableLogger.debug(`setActiveSessionContextKeys(session=${session},contextKeyService=${contextKeyService},reader=${reader}): activeChat → ${activeChat}`);
 	const mainResource = session?.mainChat.read(reader).resource;
+	consoleObservableLogger.debug(`setActiveSessionContextKeys(session=${session},contextKeyService=${contextKeyService},reader=${reader}): mainResource → ${mainResource}`);
 	const isNonMainChat = !!activeChat && !!mainResource && !isEqual(activeChat.resource, mainResource);
+	consoleObservableLogger.debug(`setActiveSessionContextKeys(session=${session},contextKeyService=${contextKeyService},reader=${reader}): isNonMainChat → ${isNonMainChat}`);
 	keys.activeChatIsClosable.set(isNonMainChat);
 	// It can be permanently deleted only when its effective capabilities allow
 	// it: the main chat and worker (subagent) chats report `canDelete: false`,
@@ -218,6 +235,7 @@ export function setActiveSessionContextKeys(session: IActiveSession | undefined,
 	keys.activeChatIsDeletable.set(!!activeChat && getChatCapabilities(activeChat, session, reader).canDelete);
 
 	const allChats = session?.chats.read(reader) ?? [];
+	consoleObservableLogger.debug(`setActiveSessionContextKeys(session=${session},contextKeyService=${contextKeyService},reader=${reader}): allChats → ${allChats}`);
 	const subagentScopeResource = activeChat?.origin?.kind === ChatOriginKind.Tool && activeChat.origin.parentChat
 		? activeChat.origin.parentChat
 		: activeChat?.resource;
@@ -225,4 +243,5 @@ export function setActiveSessionContextKeys(session: IActiveSession | undefined,
 		chat.origin?.kind === ChatOriginKind.Tool &&
 		!!chat.origin.parentChat &&
 		isEqual(chat.origin.parentChat, subagentScopeResource)));
+		consoleObservableLogger.debug(`<<< Exiting setActiveSessionContextKeys(session=${session},contextKeyService=${contextKeyService},reader=${reader})`);
 }

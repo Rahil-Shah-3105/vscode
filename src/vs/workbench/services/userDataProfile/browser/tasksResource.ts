@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -25,12 +26,15 @@ export class TasksResourceInitializer implements IProfileResourceInitializer {
 		@IFileService private readonly fileService: IFileService,
 		@ILogService private readonly logService: ILogService,
 	) {
+	consoleObservableLogger.debug(`>>> Entering constructor(userDataProfileService=${userDataProfileService},fileService=${fileService},logService=${logService})`);
 	}
 
 	async initialize(content: string): Promise<void> {
 		const tasksContent: ITasksResourceContent = JSON.parse(content);
 		if (!tasksContent.tasks) {
+			consoleObservableLogger.debug(`>>> Entering initialize(content=${content})`);
 			this.logService.info(`Initializing Profile: No tasks to apply...`);
+			consoleObservableLogger.debug(`<<< Exiting initialize(content=${content})`);
 			return;
 		}
 		await this.fileService.writeFile(this.userDataProfileService.currentProfile.tasksResource, VSBuffer.fromString(tasksContent.tasks));
@@ -43,22 +47,31 @@ export class TasksResource implements IProfileResource {
 		@IFileService private readonly fileService: IFileService,
 		@ILogService private readonly logService: ILogService,
 	) {
+	consoleObservableLogger.debug(`>>> Entering constructor(fileService=${fileService},logService=${logService})`);
 	}
 
 	async getContent(profile: IUserDataProfile): Promise<string> {
+		consoleObservableLogger.debug(`>>> Entering getContent(profile=${profile})`);
 		const tasksContent = await this.getTasksResourceContent(profile);
+		consoleObservableLogger.debug(`getContent(profile=${profile}): tasksContent → ${tasksContent}`);
+		consoleObservableLogger.debug(`<<< Exiting getContent(profile=${profile})`);
+		consoleObservableLogger.debug('<<< Exiting getContent()');
 		return JSON.stringify(tasksContent);
 	}
 
 	async getTasksResourceContent(profile: IUserDataProfile): Promise<ITasksResourceContent> {
+		consoleObservableLogger.debug(`>>> Entering getTasksResourceContent(profile=${profile})`);
 		const tasksContent = await this.getTasksContent(profile);
+		consoleObservableLogger.debug(`getTasksResourceContent(profile=${profile}): tasksContent → ${tasksContent}`);
 		return { tasks: tasksContent };
 	}
 
 	async apply(content: string, profile: IUserDataProfile): Promise<void> {
 		const tasksContent: ITasksResourceContent = JSON.parse(content);
 		if (!tasksContent.tasks) {
+			consoleObservableLogger.debug(`>>> Entering apply(content=${content},profile=${profile})`);
 			this.logService.info(`Importing Profile (${profile.name}): No tasks to apply...`);
+			consoleObservableLogger.debug(`<<< Exiting apply(content=${content},profile=${profile})`);
 			return;
 		}
 		await this.fileService.writeFile(profile.tasksResource, VSBuffer.fromString(tasksContent.tasks));
@@ -67,13 +80,17 @@ export class TasksResource implements IProfileResource {
 	private async getTasksContent(profile: IUserDataProfile): Promise<string | null> {
 		try {
 			const content = await this.fileService.readFile(profile.tasksResource);
+			consoleObservableLogger.debug(`getTasksContent(profile=${profile}): content → ${content}`);
 			return content.value.toString();
 		} catch (error) {
+			consoleObservableLogger.debug(`>>> Entering getTasksContent(profile=${profile})`);
 			// File not found
 			if (error instanceof FileOperationError && error.fileOperationResult === FileOperationResult.FILE_NOT_FOUND) {
+				consoleObservableLogger.error(`Exception in getTasksContent(profile=${profile}): ${(error as Error).message}`, error);
 				return null;
 			} else {
 				throw error;
+			consoleObservableLogger.debug(`<<< Exiting getTasksContent(profile=${profile})`);
 			}
 		}
 	}
@@ -95,6 +112,8 @@ export class TasksResourceTreeItem implements IProfileResourceTreeItem {
 	) { }
 
 	async getChildren(): Promise<IProfileResourceChildTreeItem[]> {
+		consoleObservableLogger.debug('>>> Entering getChildren()');
+		consoleObservableLogger.debug('<<< Exiting getChildren()');
 		return [{
 			handle: this.profile.tasksResource.toString(),
 			resourceUri: this.profile.tasksResource,
@@ -112,7 +131,10 @@ export class TasksResourceTreeItem implements IProfileResourceTreeItem {
 	}
 
 	async hasContent(): Promise<boolean> {
+		consoleObservableLogger.debug('>>> Entering hasContent()');
 		const tasksContent = await this.instantiationService.createInstance(TasksResource).getTasksResourceContent(this.profile);
+		consoleObservableLogger.debug(`hasContent(): tasksContent → ${tasksContent}`);
+		consoleObservableLogger.debug('<<< Exiting hasContent()');
 		return tasksContent.tasks !== null;
 	}
 
@@ -121,6 +143,8 @@ export class TasksResourceTreeItem implements IProfileResourceTreeItem {
 	}
 
 	isFromDefaultProfile(): boolean {
+		consoleObservableLogger.debug('>>> Entering isFromDefaultProfile()');
+		consoleObservableLogger.debug('<<< Exiting isFromDefaultProfile()');
 		return !this.profile.isDefault && !!this.profile.useDefaultFlags?.tasks;
 	}
 

@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -71,6 +72,7 @@ export class BlockedSessions extends Disposable {
 			for (const session of this._allSessions.read(reader)) {
 				// `derivedOpts` under-types the store-backed reader as `IReader`; it is an `IDerivedReader` at runtime.
 				const blockedSession = this._getBlockedSession(reader as IReaderWithStore, session);
+				consoleObservableLogger.debug(`constructor(_sessionsManagementService=${_sessionsManagementService},_gitHubService=${_gitHubService}): blockedSession → ${blockedSession}`);
 				if (blockedSession !== undefined) {
 					blocked.push(blockedSession);
 				}
@@ -86,10 +88,13 @@ export class BlockedSessions extends Disposable {
 
 	private _getBlockedSession(reader: IReaderWithStore, session: ISession): IBlockedSession | undefined {
 		if (session.isArchived.read(reader)) {
+			consoleObservableLogger.debug(`>>> Entering _getBlockedSession(reader=${reader},session=${session})`);
+			consoleObservableLogger.debug(`<<< Exiting _getBlockedSession(reader=${reader},session=${session})`);
 			return undefined;
 		}
 
 		const status = session.status.read(reader);
+		consoleObservableLogger.debug(`_getBlockedSession(reader=${reader},session=${session}): status → ${status}`);
 		if (status === SessionStatus.NeedsInput) {
 			return {
 				session,
@@ -104,12 +109,15 @@ export class BlockedSessions extends Disposable {
 		}
 
 		const gitHubInfo = session.workspace.read(reader)?.folders[0]?.gitRepository?.gitHubInfo.read(reader);
+		consoleObservableLogger.debug(`_getBlockedSession(reader=${reader},session=${session}): gitHubInfo → ${gitHubInfo}`);
 		if (!gitHubInfo?.pullRequest) {
 			return undefined;
 		}
 
 		const prRef = reader.store.add(this._gitHubService.createPullRequestModelReference(gitHubInfo.owner, gitHubInfo.repo, gitHubInfo.pullRequest.number));
+		consoleObservableLogger.debug(`_getBlockedSession(reader=${reader},session=${session}): prRef → ${prRef}`);
 		const livePR = prRef.object.pullRequest.read(reader);
+		consoleObservableLogger.debug(`_getBlockedSession(reader=${reader},session=${session}): livePR → ${livePR}`);
 		if (!livePR) {
 			return undefined;
 		}
@@ -119,6 +127,7 @@ export class BlockedSessions extends Disposable {
 		}
 
 		const ciRef = reader.store.add(this._gitHubService.createPullRequestCIModelReference(gitHubInfo.owner, gitHubInfo.repo, livePR.number, livePR.headSha));
+		consoleObservableLogger.debug(`_getBlockedSession(reader=${reader},session=${session}): ciRef → ${ciRef}`);
 		if (ciRef.object.overallStatus.read(reader) === GitHubCIOverallStatus.Failure) {
 			return {
 				session,

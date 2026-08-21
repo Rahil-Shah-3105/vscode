@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import TypeScriptServiceClientHost from '../typeScriptServiceClientHost';
+const logger = new Logger();
 import { ActiveJsTsEditorTracker } from '../ui/activeJsTsEditorTracker';
 import { Lazy } from '../utils/lazy';
 import { openProjectConfigForFile, ProjectType } from '../tsconfig';
@@ -18,9 +19,11 @@ export class TypeScriptGoToProjectConfigCommand implements Command {
 	) { }
 
 	public execute() {
+		logger.debug('>>> Entering execute()');
 		const editor = this.activeJsTsEditorTracker.activeJsTsEditor;
 		if (editor) {
 			openProjectConfigForFile(ProjectType.TypeScript, this.lazyClientHost.value.serviceClient, editor.document.uri);
+			logger.debug('<<< Exiting execute()');
 		}
 	}
 }

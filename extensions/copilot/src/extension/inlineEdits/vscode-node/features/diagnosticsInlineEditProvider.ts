@@ -64,6 +64,7 @@ export class DiagnosticsNextEditProvider extends Disposable implements INextEdit
 		@ILogService logService: ILogService,
 	) {
 		super();
+		_logger.debug(`>>> Entering constructor(workspace=${workspace},git=${git},instantiationService=${instantiationService},logService=${logService})`);
 
 		this._logger = logService.createSubLogger(['NES', 'DiagnosticsNextEditProvider']);
 		this._diagnosticsCompletionHandler = this._register(instantiationService.createInstance(DiagnosticsCompletionProcessor, workspace, git));
@@ -71,6 +72,7 @@ export class DiagnosticsNextEditProvider extends Disposable implements INextEdit
 
 	async getNextEdit(docId: DocumentId, context: NESInlineCompletionContext, logContext: InlineEditRequestLogContext, cancellationToken: CancellationToken, tb: DiagnosticsTelemetryBuilder): Promise<DiagnosticsNextEditResult> {
 		this._lastTriggerTime = Date.now();
+		_logger.debug(`<<< Exiting getNextEdit(docId=${docId},context=${context},logContext=${logContext},cancellationToken=<redacted>,tb=${tb})`);
 		throw new BugIndicatingError('DiagnosticsNextEditProvider does not support getNextEdit, use runUntilNextEdit instead');
 	}
 
@@ -91,8 +93,10 @@ export class DiagnosticsNextEditProvider extends Disposable implements INextEdit
 			const asyncResult = await raceCancellation(new Promise<DiagnosticsNextEditResult>((resolve) => {
 				const disposables = new DisposableStore();
 				const complete = (result: DiagnosticsNextEditResult) => {
+					_logger.debug(`>>> Entering complete(result=${result})`);
 					resolve(result);
 					disposables.dispose();
+					_logger.debug(`<<< Exiting complete(result=${result})`);
 				};
 
 				disposables.add(this._diagnosticsCompletionHandler.onDidChange(() => {
@@ -120,9 +124,14 @@ export class DiagnosticsNextEditProvider extends Disposable implements INextEdit
 
 	private _getResultForCurrentState(docId: DocumentId, logContext: InlineEditRequestLogContext, tb: DiagnosticsTelemetryBuilder): DiagnosticsNextEditResult {
 		const completionResult = this._diagnosticsCompletionHandler.getCurrentState(docId);
+		_logger.debug(`_getResultForCurrentState(docId=${docId},logContext=${logContext},tb=${tb}): completionResult → ${completionResult}`);
 		const telemetry = new DiagnosticsTelemetryBuilder();
+		_logger.debug(`_getResultForCurrentState(docId=${docId},logContext=${logContext},tb=${tb}): telemetry → ${telemetry}`);
 		const diagnosticEditResult = this._createNextEditResult(completionResult, logContext, telemetry);
+		_logger.debug(`_getResultForCurrentState(docId=${docId},logContext=${logContext},tb=${tb}): diagnosticEditResult → ${diagnosticEditResult}`);
 		if (diagnosticEditResult.result) {
+			_logger.debug(`>>> Entering _getResultForCurrentState(docId=${docId},logContext=${logContext},tb=${tb})`);
+			_logger.debug(`<<< Exiting _getResultForCurrentState(docId=${docId},logContext=${logContext},tb=${tb})`);
 			telemetry.populate(tb);
 		}
 		return diagnosticEditResult;
@@ -133,8 +142,10 @@ export class DiagnosticsNextEditProvider extends Disposable implements INextEdit
 
 		// Diagnostics might not have updated yet since accepting a diagnostics based NES
 		if (item && this._hasRecentlyBeenAccepted(item)) {
+			_logger.debug(`>>> Entering _createNextEditResult(diagnosticEditResult=${diagnosticEditResult},logContext=${logContext},tb=${tb})`);
 			tb.addDroppedReason(`${item.type}:recently-accepted`);
 			this._logger.trace('recently accepted');
+			_logger.debug(`<<< Exiting _createNextEditResult(diagnosticEditResult=${diagnosticEditResult},logContext=${logContext},tb=${tb})`);
 			return new DiagnosticsNextEditResult(logContext.requestId, undefined, diagnosticEditResult.workInProgress);
 		}
 
@@ -163,6 +174,7 @@ export class DiagnosticsNextEditProvider extends Disposable implements INextEdit
 	handleAcceptance(docId: DocumentId, suggestion: DiagnosticsNextEditResult): void {
 		const completionResult = suggestion.result;
 		if (!completionResult) {
+			_logger.debug(`>>> Entering handleAcceptance(docId=${docId},suggestion=${suggestion})`);
 			throw new BugIndicatingError('Completion result is undefined when accepted');
 		}
 
@@ -174,6 +186,8 @@ export class DiagnosticsNextEditProvider extends Disposable implements INextEdit
 	private _lastAcceptedItem: { item: DiagnosticCompletionItem; time: number } | undefined = undefined;
 	private _hasRecentlyBeenAccepted(item: DiagnosticCompletionItem): boolean {
 		if (!this._lastAcceptedItem) {
+			_logger.debug(`>>> Entering _hasRecentlyBeenAccepted(item=${item})`);
+			_logger.debug(`<<< Exiting _hasRecentlyBeenAccepted(item=${item})`);
 			return false;
 		}
 
@@ -190,6 +204,9 @@ export class DiagnosticsNextEditProvider extends Disposable implements INextEdit
 
 		const completionResult = suggestion.result;
 		if (!completionResult) {
+			_logger.debug(`>>> Entering handleRejection(docId=${docId},suggestion=${suggestion})`);
+			_logger.debug(`handleRejection(docId=${docId},suggestion=${suggestion}): this._lastOutcome → ${this._lastOutcome}`);
+			_logger.debug(`<<< Exiting handleRejection(docId=${docId},suggestion=${suggestion})`);
 			throw new BugIndicatingError('Completion result is undefined when rejected');
 		}
 
@@ -200,7 +217,10 @@ export class DiagnosticsNextEditProvider extends Disposable implements INextEdit
 		this._lastOutcome = NesOutcome.Ignored;
 
 		const completionResult = suggestion.result;
+		_logger.debug(`handleIgnored(docId=${docId},suggestion=${suggestion},supersededBy=${supersededBy}): this._lastOutcome → ${this._lastOutcome}`);
 		if (!completionResult) {
+			_logger.debug(`>>> Entering handleIgnored(docId=${docId},suggestion=${suggestion},supersededBy=${supersededBy})`);
+		_logger.debug(`<<< Exiting handleIgnored(docId=${docId},suggestion=${suggestion},supersededBy=${supersededBy})`);
 			throw new BugIndicatingError('Completion result is undefined when accepted');
 		}
 

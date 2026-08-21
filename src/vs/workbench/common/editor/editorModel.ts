@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -22,6 +23,8 @@ export class EditorModel extends Disposable {
 	 * Causes this model to resolve returning a promise when loading is completed.
 	 */
 	async resolve(): Promise<void> {
+		consoleObservableLogger.debug('>>> Entering resolve()');
+		consoleObservableLogger.debug(`resolve(): this.resolved → ${this.resolved}`);
 		this.resolved = true;
 	}
 
@@ -29,6 +32,8 @@ export class EditorModel extends Disposable {
 	 * Returns whether this model was loaded or not.
 	 */
 	isResolved(): boolean {
+		consoleObservableLogger.debug('>>> Entering isResolved()');
+		consoleObservableLogger.debug('<<< Exiting isResolved()');
 		return this.resolved;
 	}
 
@@ -36,6 +41,8 @@ export class EditorModel extends Disposable {
 	 * Find out if this model has been disposed.
 	 */
 	isDisposed(): boolean {
+		consoleObservableLogger.debug('>>> Entering isDisposed()');
+		consoleObservableLogger.debug('<<< Exiting isDisposed()');
 		return this._store.isDisposed;
 	}
 
@@ -43,8 +50,10 @@ export class EditorModel extends Disposable {
 	 * Subclasses should implement to free resources that have been claimed through loading.
 	 */
 	override dispose(): void {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		this._onWillDispose.fire();
 
 		super.dispose();
+		consoleObservableLogger.debug('<<< Exiting dispose()');
 	}
 }

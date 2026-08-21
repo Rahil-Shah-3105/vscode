@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import type { SectionOverride, SystemMessageConfig, SystemMessageSection } from '@github/copilot-sdk';
+consoleObservableLogger = new ConsoleObservableLogger();
 
 /**
  * Identity section of the default agent-host system message. Per-model overrides
@@ -69,6 +70,8 @@ export const COPILOT_AGENT_HOST_WORKSPACELESS_INSTRUCTIONS = [
  * replacement owns the prompt body but not the host's response-format contracts.
  */
 export function fullSystemPrompt(content: string): SystemMessageConfig {
+	consoleObservableLogger.debug(`>>> Entering fullSystemPrompt(content=${content})`);
+	consoleObservableLogger.debug(`<<< Exiting fullSystemPrompt(content=${content})`);
 	return { mode: 'replace', content };
 }
 
@@ -78,6 +81,8 @@ export function fullSystemPrompt(content: string): SystemMessageConfig {
  */
 export function withDefaultSections(config: SystemMessageConfig): SystemMessageConfig {
 	if (config.mode !== 'customize') {
+		consoleObservableLogger.debug(`>>> Entering withDefaultSections(config=${config})`);
+	consoleObservableLogger.debug(`<<< Exiting withDefaultSections(config=${config})`);
 		return config;
 	}
 	return { ...config, sections: { ...COPILOT_AGENT_HOST_SYSTEM_MESSAGE.sections, ...config.sections } };
@@ -88,6 +93,8 @@ export function withDefaultSections(config: SystemMessageConfig): SystemMessageC
  * given sections, leaving the rest of the CLI/SDK foundation prompt intact.
  */
 export function sectionOverrides(sections: Partial<Record<SystemMessageSection, SectionOverride>>): SystemMessageConfig {
+	consoleObservableLogger.debug(`>>> Entering sectionOverrides(sections=${sections})`);
+	consoleObservableLogger.debug(`<<< Exiting sectionOverrides(sections=${sections})`);
 	return { mode: 'customize', sections };
 }
 
@@ -96,7 +103,9 @@ export function sectionOverrides(sections: Partial<Record<SystemMessageSection, 
  * prompt's text — so host plumbing survives a full replacement.
  */
 export function appendSystemMessageContent(config: SystemMessageConfig, content: string): SystemMessageConfig {
+	consoleObservableLogger.debug(`>>> Entering appendSystemMessageContent(config=${config},content=${content})`);
 	const existing = config.content;
+	consoleObservableLogger.debug(`<<< Exiting appendSystemMessageContent(config=${config},content=${content})`);
 	return { ...config, content: existing ? `${existing}\n\n${content}` : content };
 }
 
@@ -110,6 +119,8 @@ export function appendSystemMessageContent(config: SystemMessageConfig, content:
  */
 export function describeSystemMessageConfig(config: SystemMessageConfig): string {
 	if (config.mode === 'replace') {
+		consoleObservableLogger.debug(`>>> Entering describeSystemMessageConfig(config=${config})`);
+		consoleObservableLogger.debug(`<<< Exiting describeSystemMessageConfig(config=${config})`);
 		return `mode=replace (content length ${config.content.length})`;
 	}
 	if (config.mode === 'customize') {
@@ -120,6 +131,8 @@ export function describeSystemMessageConfig(config: SystemMessageConfig): string
 		// The customize convenience `content` is appended after all sections; note
 		// it so the summary doesn't understate what was sent.
 		const content = config.content ? ` +content(length ${config.content.length})` : '';
+		consoleObservableLogger.debug(`describeSystemMessageConfig(config=${config}): parts → ${parts}`);
+		consoleObservableLogger.debug(`describeSystemMessageConfig(config=${config}): content → ${content}`);
 		return `mode=customize sections=[${parts.join(', ')}]${content}`;
 	}
 	return `mode=append (content length ${config.content?.length ?? 0})`;

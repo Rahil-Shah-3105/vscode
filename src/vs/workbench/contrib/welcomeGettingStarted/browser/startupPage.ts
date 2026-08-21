@@ -6,6 +6,7 @@
 import { URI } from '../../../../base/common/uri.js';
 import { ICommandService } from '../../../../platform/commands/common/commands.js';
 import * as arrays from '../../../../base/common/arrays.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { IWorkbenchContribution } from '../../../common/contributions.js';
 import { IInstantiationService } from '../../../../platform/instantiation/common/instantiation.js';
 import { IEditorService } from '../../../services/editor/common/editorService.js';
@@ -52,6 +53,7 @@ export class StartupPageEditorResolverContribution extends Disposable implements
 		@IEditorResolverService editorResolverService: IEditorResolverService
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(instantiationService=${instantiationService},editorResolverService=${editorResolverService})`);
 
 		this._register(editorResolverService.registerEditor(
 			`${GettingStartedInput.RESOURCE.scheme}:/**`,
@@ -99,6 +101,7 @@ export class StartupPageRunnerContribution extends Disposable implements IWorkbe
 		@IChatEntitlementService private readonly chatEntitlementService: IChatEntitlementService,
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(configurationService=${configurationService},editorService=${editorService},fileService=${fileService},contextService=${contextService},lifecycleService=${lifecycleService},layoutService=${layoutService},productService=${productService},commandService=${commandService},environmentService=${environmentService},storageService=${storageService},notificationService=${notificationService},contextKeyService=${contextKeyService},onboardingService=${onboardingService},chatEntitlementService=${chatEntitlementService})`);
 
 		this.tryShowOnboarding();
 		this.run().then(undefined, onUnexpectedError);
@@ -106,11 +109,13 @@ export class StartupPageRunnerContribution extends Disposable implements IWorkbe
 			if (e.editor instanceof GettingStartedInput) {
 				e.editor.selectedCategory = undefined;
 				e.editor.selectedStep = undefined;
+				consoleObservableLogger.debug(`<<< Exiting constructor(configurationService=${configurationService},editorService=${editorService},fileService=${fileService},contextService=${contextService},lifecycleService=${lifecycleService},layoutService=${layoutService},productService=${productService},commandService=${commandService},environmentService=${environmentService},storageService=${storageService},notificationService=${notificationService},contextKeyService=${contextKeyService},onboardingService=${onboardingService},chatEntitlementService=${chatEntitlementService})`);
 			}
 		}));
 	}
 
 	private async run() {
+	consoleObservableLogger.debug('>>> Entering run()'); const _start = Date.now();
 
 		// Wait for resolving startup editor until we are restored to reduce startup pressure
 		await this.lifecycleService.when(LifecyclePhase.Restored);
@@ -132,15 +137,18 @@ export class StartupPageRunnerContribution extends Disposable implements IWorkbe
 		}
 
 		if (this.tryOpenWalkthroughForFolder()) {
+			consoleObservableLogger.info(`run(): API call took ${Date.now() - _start} ms`);
 			return;
 		}
 
 		const enabled = isStartupPageEnabled(this.configurationService, this.contextService, this.environmentService);
+		consoleObservableLogger.debug(`run(): enabled → ${enabled}`);
 		if (enabled && this.lifecycleService.startupKind !== StartupKind.ReloadedWindow) {
 
 			// Open the welcome even if we opened a set of default editors
 			if (!this.editorService.activeEditor || this.layoutService.openedDefaultEditors) {
 				const startupEditorSetting = this.configurationService.inspect<string>(configurationKey);
+				consoleObservableLogger.debug(`run(): startupEditorSetting → ${startupEditorSetting}`);
 
 				if (startupEditorSetting.value === 'readme') {
 					await this.openReadme();
@@ -151,16 +159,20 @@ export class StartupPageRunnerContribution extends Disposable implements IWorkbe
 				}
 			}
 		}
+		consoleObservableLogger.debug('<<< Exiting run()');
 	}
 
 	private tryOpenWalkthroughForFolder(): boolean {
 		const toRestore = this.storageService.get(restoreWalkthroughsConfigurationKey, StorageScope.PROFILE);
+		consoleObservableLogger.debug(`tryOpenWalkthroughForFolder(): toRestore → ${toRestore}`);
+		consoleObservableLogger.debug('>>> Entering tryOpenWalkthroughForFolder()'); const _start = Date.now();
 		if (!toRestore) {
 			return false;
 		}
 		else {
 			const restoreData: RestoreWalkthroughsConfigurationValue = JSON.parse(toRestore);
 			const currentWorkspace = this.contextService.getWorkspace();
+			consoleObservableLogger.debug(`tryOpenWalkthroughForFolder(): currentWorkspace → ${currentWorkspace}`);
 			if (restoreData.folder === UNKNOWN_EMPTY_WINDOW_WORKSPACE.id || restoreData.folder === currentWorkspace.folders[0].uri.toString()) {
 				const options: GettingStartedEditorOptions = { selectedCategory: restoreData.category, selectedStep: restoreData.step, pinned: false, preserveFocus: this.shouldPreserveFocus() };
 				this.editorService.openEditor({
@@ -171,10 +183,13 @@ export class StartupPageRunnerContribution extends Disposable implements IWorkbe
 				return true;
 			}
 		}
+		consoleObservableLogger.info(`tryOpenWalkthroughForFolder(): API call took ${Date.now() - _start} ms`);
+		consoleObservableLogger.debug('<<< Exiting tryOpenWalkthroughForFolder()');
 		return false;
 	}
 
 	private async openReadme() {
+		consoleObservableLogger.debug('>>> Entering openReadme()');
 		const readmes = arrays.coalesce(
 			await Promise.all(this.contextService.getWorkspace().folders.map(
 				async folder => {
@@ -188,6 +203,7 @@ export class StartupPageRunnerContribution extends Disposable implements IWorkbe
 
 		if (!this.editorService.activeEditor) {
 			if (readmes.length) {
+				consoleObservableLogger.error('Exception in openReadme():', (onUnexpectedError as Error).message, onUnexpectedError);
 				const isMarkDown = (readme: URI) => readme.path.toLowerCase().endsWith('.md');
 				await Promise.all([
 					this.commandService.executeCommand('markdown.showPreview', null, readmes.filter(isMarkDown), { locked: true }).catch(error => {
@@ -198,13 +214,16 @@ export class StartupPageRunnerContribution extends Disposable implements IWorkbe
 			} else {
 				// If no readme is found, default to showing the welcome page.
 				await this.openGettingStarted();
+				consoleObservableLogger.debug('<<< Exiting openReadme()');
 			}
 		}
 	}
 
 	private async openGettingStarted(showTelemetryNotice?: boolean) {
+		consoleObservableLogger.debug(`>>> Entering openGettingStarted(showTelemetryNotice=${showTelemetryNotice})`);
 		const startupEditorTypeID = gettingStartedInputTypeId;
 		const editor = this.editorService.activeEditor;
+		consoleObservableLogger.debug(`openGettingStarted(showTelemetryNotice=${showTelemetryNotice}): editor → ${editor}`);
 
 		// Ensure that the welcome editor won't get opened more than once
 		if (editor?.typeId === startupEditorTypeID || this.editorService.editors.some(e => e.typeId === startupEditorTypeID)) {
@@ -212,6 +231,7 @@ export class StartupPageRunnerContribution extends Disposable implements IWorkbe
 		}
 
 		if (startupEditorTypeID === gettingStartedInputTypeId) {
+			consoleObservableLogger.debug(`<<< Exiting openGettingStarted(showTelemetryNotice=${showTelemetryNotice})`);
 			this.editorService.openEditor({
 				resource: GettingStartedInput.RESOURCE,
 				options: {
@@ -227,6 +247,8 @@ export class StartupPageRunnerContribution extends Disposable implements IWorkbe
 	private shouldPreserveFocus(): boolean {
 		const activeElement = getActiveElement();
 		if (!activeElement || activeElement === mainWindow.document.body || this.layoutService.hasFocus(Parts.EDITOR_PART)) {
+			consoleObservableLogger.debug('>>> Entering shouldPreserveFocus()');
+			consoleObservableLogger.debug('<<< Exiting shouldPreserveFocus()');
 			return false; // steal focus if nothing meaningful is focused or editor area has focus
 		}
 
@@ -235,6 +257,8 @@ export class StartupPageRunnerContribution extends Disposable implements IWorkbe
 
 	private tryShowOnboarding(): void {
 		if (this.environmentService.skipWelcome) {
+			consoleObservableLogger.debug('>>> Entering tryShowOnboarding()');
+			consoleObservableLogger.debug('<<< Exiting tryShowOnboarding()');
 			return; // skip welcome flag is set
 		}
 
@@ -269,18 +293,22 @@ export class StartupPageRunnerContribution extends Disposable implements IWorkbe
 }
 
 function isStartupPageEnabled(configurationService: IConfigurationService, contextService: IWorkspaceContextService, environmentService: IWorkbenchEnvironmentService) {
+	consoleObservableLogger.debug(`>>> Entering isStartupPageEnabled(configurationService=${configurationService},contextService=${contextService},environmentService=${environmentService})`);
 	if (environmentService.skipWelcome) {
 		return false;
 	}
 
 	const startupEditor = configurationService.inspect<string>(configurationKey);
+	consoleObservableLogger.debug(`isStartupPageEnabled(configurationService=${configurationService},contextService=${contextService},environmentService=${environmentService}): startupEditor → ${startupEditor}`);
 	if (!startupEditor.userValue && !startupEditor.workspaceValue) {
 		const welcomeEnabled = configurationService.inspect(oldConfigurationKey);
+		consoleObservableLogger.debug(`isStartupPageEnabled(configurationService=${configurationService},contextService=${contextService},environmentService=${environmentService}): welcomeEnabled → ${welcomeEnabled}`);
 		if (welcomeEnabled.value !== undefined && welcomeEnabled.value !== null) {
 			return welcomeEnabled.value;
 		}
 	}
 
+	consoleObservableLogger.debug(`<<< Exiting isStartupPageEnabled(configurationService=${configurationService},contextService=${contextService},environmentService=${environmentService})`);
 	return startupEditor.value === 'welcomePage'
 		|| startupEditor.value === 'readme'
 		|| (contextService.getWorkbenchState() === WorkbenchState.EMPTY && startupEditor.value === 'welcomePageInEmptyWorkbench')

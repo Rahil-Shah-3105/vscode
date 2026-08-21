@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import * as vscode from 'vscode';
+const logger = new VsCodeOutputLogger();
 import { Command } from '../commandManager';
 import { DynamicPreviewSettings, MarkdownPreviewManager } from '../preview/previewManager';
 import { TelemetryReporter } from '../telemetryReporter';
@@ -60,12 +61,16 @@ export class ShowPreviewCommand implements Command {
 		webviewManager: MarkdownPreviewManager,
 		telemetryReporter: TelemetryReporter
 	) {
+		logger.debug(`>>> Entering constructor(webviewManager=${webviewManager},telemetryReporter=${telemetryReporter})`);
 		this.#webviewManager = webviewManager;
 		this.#telemetryReporter = telemetryReporter;
+		logger.debug(`<<< Exiting constructor(webviewManager=${webviewManager},telemetryReporter=${telemetryReporter})`);
 	}
 
 	public execute(mainUri?: vscode.Uri, allUris?: vscode.Uri[], previewSettings?: DynamicPreviewSettings) {
+		logger.debug(`>>> Entering execute(mainUri=${mainUri},allUris=${allUris},previewSettings=${previewSettings})`);
 		for (const uri of Array.isArray(allUris) ? allUris : [mainUri]) {
+			logger.debug(`<<< Exiting execute(mainUri=${mainUri},allUris=${allUris},previewSettings=${previewSettings})`);
 			showPreview(this.#webviewManager, this.#telemetryReporter, uri, {
 				sideBySide: false,
 				locked: previewSettings?.locked
@@ -89,10 +94,12 @@ export class ShowPreviewToSideCommand implements Command {
 	}
 
 	public execute(uri?: vscode.Uri, previewSettings?: DynamicPreviewSettings) {
+		logger.debug(`>>> Entering execute(uri=${uri},previewSettings=${previewSettings})`);
 		showPreview(this.#webviewManager, this.#telemetryReporter, uri, {
 			sideBySide: true,
 			locked: previewSettings?.locked
 		});
+		logger.debug(`<<< Exiting execute(uri=${uri},previewSettings=${previewSettings})`);
 	}
 }
 
@@ -112,9 +119,11 @@ export class ShowLockedPreviewToSideCommand implements Command {
 	}
 
 	public execute(uri?: vscode.Uri) {
+		logger.debug(`>>> Entering execute(uri=${uri})`);
 		showPreview(this.#webviewManager, this.#telemetryReporter, uri, {
 			sideBySide: true,
 			locked: true
 		});
+		logger.debug(`<<< Exiting execute(uri=${uri})`);
 	}
 }

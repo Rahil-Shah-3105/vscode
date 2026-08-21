@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -39,6 +40,8 @@ export const NEW_CHAT_VOICE_SENTINEL = URI.from({ scheme: 'sessions-voice', auth
 
 /** Whether the shared voice transport belongs to the new-session composer. */
 export function isNewChatVoiceSessionActive(connected: boolean, connecting: boolean, targetSession: URI | undefined, hasDraftTarget: boolean): boolean {
+	consoleObservableLogger.debug(`>>> Entering isNewChatVoiceSessionActive(connected=${connected},connecting=${connecting},targetSession=${targetSession},hasDraftTarget=${hasDraftTarget})`);
+	consoleObservableLogger.debug(`<<< Exiting isNewChatVoiceSessionActive(connected=${connected},connecting=${connecting},targetSession=${targetSession},hasDraftTarget=${hasDraftTarget})`);
 	return (connected || connecting) && targetSession === undefined && hasDraftTarget;
 }
 
@@ -97,6 +100,7 @@ export class NewChatVoiceTargetService extends Disposable implements INewChatVoi
 		@IChatWidgetService private readonly chatWidgetService: IChatWidgetService,
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(sessionsService=${sessionsService},chatWidgetService=${chatWidgetService})`);
 
 		this._focusedSessionResource = observableFromEvent(this,
 			this.chatWidgetService.onDidChangeFocusedSession,
@@ -109,9 +113,12 @@ export class NewChatVoiceTargetService extends Disposable implements INewChatVoi
 			// The composer wins while it opts in (or before a session exists),
 			// matching `_chat.voice.getCurrentSession` routing.
 			if (composer && (composer.routesWhileSessionActive || !created)) {
+				consoleObservableLogger.debug(`constructor(sessionsService=${sessionsService},chatWidgetService=${chatWidgetService}): created → ${created}`);
+				consoleObservableLogger.debug(`constructor(sessionsService=${sessionsService},chatWidgetService=${chatWidgetService}): composer → ${composer}`);
 				return NEW_CHAT_VOICE_SENTINEL;
 			}
 			if (created) {
+				consoleObservableLogger.debug(`<<< Exiting constructor(sessionsService=${sessionsService},chatWidgetService=${chatWidgetService})`);
 				return created;
 			}
 			return this._focusedSessionResource.read(reader);
@@ -122,18 +129,22 @@ export class NewChatVoiceTargetService extends Disposable implements INewChatVoi
 		this._composers.add(composer);
 		this._activeComposer.set(composer, undefined);
 		return toDisposable(() => {
+		consoleObservableLogger.debug(`>>> Entering registerComposer(composer=${composer})`);
 			this._composers.delete(composer);
 			if (this._activeComposer.get() === composer) {
 				// Fall back to the last remaining composer.
 				const remaining = [...this._composers];
 				this._activeComposer.set(remaining.length ? remaining[remaining.length - 1] : undefined, undefined);
+				consoleObservableLogger.debug(`<<< Exiting registerComposer(composer=${composer})`);
 			}
 		});
 	}
 
 	setActive(composer: INewChatVoiceComposer): void {
 		if (this._composers.has(composer)) {
+			consoleObservableLogger.debug(`>>> Entering setActive(composer=${composer})`);
 			this._activeComposer.set(composer, undefined);
+			consoleObservableLogger.debug(`<<< Exiting setActive(composer=${composer})`);
 		}
 	}
 }
@@ -231,16 +242,20 @@ export class NewChatVoiceController extends Disposable {
 		@IAccessibilityService accessibilityService: IAccessibilityService,
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(options=${options},instantiationService=${instantiationService},contextKeyService=${contextKeyService},targetService=${targetService},voiceSessionController=${voiceSessionController},sessionsService=${sessionsService},ttsPlaybackService=${ttsPlaybackService},micCaptureService=${micCaptureService},configurationService=${configurationService},keybindingService=${keybindingService},themeService=${themeService},accessibilityService=${accessibilityService})`);
 
 		this._register(targetService.registerComposer(options.composer));
 		this._register(options.composer.onDidFocus(() => targetService.setActive(options.composer)));
 
 		// Keep voice toolbar gating scoped to this composer.
 		const scopedContextKeyService = this._register(contextKeyService.createScoped(options.toolbarContainer));
+		consoleObservableLogger.debug(`constructor(options=${options},instantiationService=${instantiationService},contextKeyService=${contextKeyService},targetService=${targetService},voiceSessionController=${voiceSessionController},sessionsService=${sessionsService},ttsPlaybackService=${ttsPlaybackService},micCaptureService=${micCaptureService},configurationService=${configurationService},keybindingService=${keybindingService},themeService=${themeService},accessibilityService=${accessibilityService}): scopedContextKeyService → ${scopedContextKeyService}`);
 		// True when this composer can show the mic button.
 		const voiceSurfaceKey = scopedContextKeyService.createKey<boolean>('newChatVoiceSurface', false);
+		consoleObservableLogger.debug(`constructor(options=${options},instantiationService=${instantiationService},contextKeyService=${contextKeyService},targetService=${targetService},voiceSessionController=${voiceSessionController},sessionsService=${sessionsService},ttsPlaybackService=${ttsPlaybackService},micCaptureService=${micCaptureService},configurationService=${configurationService},keybindingService=${keybindingService},themeService=${themeService},accessibilityService=${accessibilityService}): voiceSurfaceKey → ${voiceSurfaceKey}`);
 		// True when voice is active on this composer.
 		const initiatedHereKey = scopedContextKeyService.createKey<boolean>('agentsVoiceInitiatedHere', false);
+		consoleObservableLogger.debug(`constructor(options=${options},instantiationService=${instantiationService},contextKeyService=${contextKeyService},targetService=${targetService},voiceSessionController=${voiceSessionController},sessionsService=${sessionsService},ttsPlaybackService=${ttsPlaybackService},micCaptureService=${micCaptureService},configurationService=${configurationService},keybindingService=${keybindingService},themeService=${themeService},accessibilityService=${accessibilityService}): initiatedHereKey → ${initiatedHereKey}`);
 		const scopedInstantiationService = this._register(instantiationService.createChild(new ServiceCollection([IContextKeyService, scopedContextKeyService])));
 
 		const toolbar = this._register(scopedInstantiationService.createInstance(MenuWorkbenchToolBar, options.toolbarContainer, SessionsNewChatVoiceMenu, {
@@ -250,18 +265,22 @@ export class NewChatVoiceController extends Disposable {
 				// push-to-talk stop action; cover both so the context menu
 				// (Select Microphone / Disable Voice Mode) stays available.
 				if ((action.id === 'agentsVoice.startVoiceInChat' || action.id === 'agentsVoice.pttStopInChat') && action instanceof MenuItemAction) {
+					consoleObservableLogger.debug(`constructor(options=${options},instantiationService=${instantiationService},contextKeyService=${contextKeyService},targetService=${targetService},voiceSessionController=${voiceSessionController},sessionsService=${sessionsService},ttsPlaybackService=${ttsPlaybackService},micCaptureService=${micCaptureService},configurationService=${configurationService},keybindingService=${keybindingService},themeService=${themeService},accessibilityService=${accessibilityService}): scopedInstantiationService → ${scopedInstantiationService}`);
 					return scopedInstantiationService.createInstance(VoiceModeActionViewItem, action, itemOptions);
 				}
 				return undefined;
 			},
 		}));
 		if (options.onDidChangeActions) {
+			consoleObservableLogger.debug(`constructor(options=${options},instantiationService=${instantiationService},contextKeyService=${contextKeyService},targetService=${targetService},voiceSessionController=${voiceSessionController},sessionsService=${sessionsService},ttsPlaybackService=${ttsPlaybackService},micCaptureService=${micCaptureService},configurationService=${configurationService},keybindingService=${keybindingService},themeService=${themeService},accessibilityService=${accessibilityService}): toolbar → ${toolbar}`);
 			const onDidChangeActions = () => {
+				consoleObservableLogger.debug('>>> Entering onDidChangeActions()');
 				let actionCount = 0;
 				while (toolbar.getItemAction(actionCount)) {
 					actionCount++;
 				}
 				options.onDidChangeActions?.(actionCount);
+				consoleObservableLogger.debug('<<< Exiting onDidChangeActions()');
 			};
 			this._register(toolbar.onDidChangeMenuItems(onDidChangeActions));
 			onDidChangeActions();

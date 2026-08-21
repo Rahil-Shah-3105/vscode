@@ -15,6 +15,7 @@ import { type IParsedHookCommand } from '../../../../../platform/agentPlugins/co
 import { HOOK_METADATA, HookType } from '../../common/promptSyntax/hookTypes.js';
 import { parseHooksFromFile, parseHooksIgnoringDisableAll } from '../../common/promptSyntax/hookCompatibility.js';
 import * as nls from '../../../../../nls.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { ILabelService } from '../../../../../platform/label/common/label.js';
 import { OperatingSystem } from '../../../../../base/common/platform.js';
 
@@ -24,12 +25,15 @@ import { OperatingSystem } from '../../../../../base/common/platform.js';
 function offsetToPosition(content: string, offset: number): { line: number; column: number } {
 	let line = 1;
 	let column = 1;
+	consoleObservableLogger.debug(`offsetToPosition(content=${content},offset=${offset}): column → ${column}`);
 	for (let i = 0; i < offset && i < content.length; i++) {
+		consoleObservableLogger.debug(`>>> Entering offsetToPosition(content=${content},offset=${offset})`);
 		if (content[i] === '\n') {
 			line++;
 			column = 1;
 		} else {
 			column++;
+		consoleObservableLogger.debug(`<<< Exiting offsetToPosition(content=${content},offset=${offset})`);
 		}
 	}
 	return { line, column };
@@ -41,7 +45,10 @@ function offsetToPosition(content: string, offset: number): { line: number; colu
  */
 function findNthCommandNode(tree: Node, hookType: string, targetIndex: number, fieldName: string): Node | undefined {
 	const hookTypeArray = findNodeAtLocation(tree, ['hooks', hookType]);
+	consoleObservableLogger.debug(`findNthCommandNode(tree=${tree},hookType=${hookType},targetIndex=${targetIndex},fieldName=${fieldName}): hookTypeArray → ${hookTypeArray}`);
 	if (!hookTypeArray || hookTypeArray.type !== 'array' || !hookTypeArray.children) {
+		consoleObservableLogger.debug(`>>> Entering findNthCommandNode(tree=${tree},hookType=${hookType},targetIndex=${targetIndex},fieldName=${fieldName})`);
+		consoleObservableLogger.debug(`<<< Exiting findNthCommandNode(tree=${tree},hookType=${hookType},targetIndex=${targetIndex},fieldName=${fieldName})`);
 		return undefined;
 	}
 
@@ -55,6 +62,7 @@ function findNthCommandNode(tree: Node, hookType: string, targetIndex: number, f
 
 		// Check if this item has nested hooks (matcher format)
 		const nestedHooksNode = findNodeAtLocation(tree, ['hooks', hookType, i, 'hooks']);
+		consoleObservableLogger.debug(`findNthCommandNode(tree=${tree},hookType=${hookType},targetIndex=${targetIndex},fieldName=${fieldName}): nestedHooksNode → ${nestedHooksNode}`);
 		if (nestedHooksNode && nestedHooksNode.type === 'array' && nestedHooksNode.children) {
 			// Iterate through nested hooks
 			for (let j = 0; j < nestedHooksNode.children.length; j++) {
@@ -91,11 +99,15 @@ function findNthCommandNode(tree: Node, hookType: string, targetIndex: number, f
  */
 export function findHookCommandSelection(content: string, hookType: string, index: number, fieldName: string): ITextEditorSelection | undefined {
 	const tree = parseTree(content);
+	consoleObservableLogger.debug(`findHookCommandSelection(content=${content},hookType=${hookType},index=${index},fieldName=${fieldName}): tree → ${tree}`);
 	if (!tree) {
+		consoleObservableLogger.debug(`>>> Entering findHookCommandSelection(content=${content},hookType=${hookType},index=${index},fieldName=${fieldName})`);
+		consoleObservableLogger.debug(`<<< Exiting findHookCommandSelection(content=${content},hookType=${hookType},index=${index},fieldName=${fieldName})`);
 		return undefined;
 	}
 
 	const node = findNthCommandNode(tree, hookType, index, fieldName);
+	consoleObservableLogger.debug(`findHookCommandSelection(content=${content},hookType=${hookType},index=${index},fieldName=${fieldName}): node → ${node}`);
 	if (!node || node.type !== 'string') {
 		return undefined;
 	}
@@ -128,10 +140,14 @@ export function findHookCommandSelection(content: string, hookType: string, inde
  */
 export function findHookCommandInYaml(content: string, commandText: string): ITextEditorSelection | undefined {
 	const commandFieldKeys = ['command', 'windows', 'linux', 'osx', 'bash', 'powershell'];
+	consoleObservableLogger.debug(`findHookCommandInYaml(content=${content},commandText=${commandText}): commandFieldKeys → ${commandFieldKeys}`);
 	const lines = content.split('\n');
+	consoleObservableLogger.debug(`findHookCommandInYaml(content=${content},commandText=${commandText}): lines → ${lines}`);
 	for (let i = 0; i < lines.length; i++) {
+		consoleObservableLogger.debug(`>>> Entering findHookCommandInYaml(content=${content},commandText=${commandText})`);
 		const line = lines[i];
 		const trimmed = line.trimStart();
+		consoleObservableLogger.debug(`findHookCommandInYaml(content=${content},commandText=${commandText}): trimmed → ${trimmed}`);
 
 		// Only match lines whose YAML key is a known command field
 		const matchedKey = commandFieldKeys.find(key =>
@@ -143,11 +159,14 @@ export function findHookCommandInYaml(content: string, commandText: string): ITe
 
 		// Search after the colon to avoid matching within the key name itself
 		const colonIdx = line.indexOf(':');
+		consoleObservableLogger.debug(`findHookCommandInYaml(content=${content},commandText=${commandText}): colonIdx → ${colonIdx}`);
 		const idx = line.indexOf(commandText, colonIdx + 1);
+		consoleObservableLogger.debug(`findHookCommandInYaml(content=${content},commandText=${commandText}): idx → ${idx}`);
 		if (idx !== -1) {
 			// Verify this is a full match (not a substring of a longer command)
 			const afterIdx = idx + commandText.length;
 			const charAfter = afterIdx < line.length ? line.charCodeAt(afterIdx) : -1;
+			consoleObservableLogger.debug(`findHookCommandInYaml(content=${content},commandText=${commandText}): charAfter → ${charAfter}`);
 			// Accept if what follows is end of line, a quote, or whitespace
 			if (charAfter === -1 || charAfter === 34 /* " */ || charAfter === 39 /* ' */ || charAfter === 32 /* space */ || charAfter === 9 /* tab */) {
 				return {
@@ -157,6 +176,7 @@ export function findHookCommandInYaml(content: string, commandText: string): ITe
 					endColumn: idx + 1 + commandText.length
 				};
 			}
+		consoleObservableLogger.debug(`<<< Exiting findHookCommandInYaml(content=${content},commandText=${commandText})`);
 		}
 	}
 

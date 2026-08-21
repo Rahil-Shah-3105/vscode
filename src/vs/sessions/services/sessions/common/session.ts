@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -82,6 +83,8 @@ export const enum SessionStatus {
 
 /** Whether a session still has active work, including work blocked on user input. */
 export function isActiveSessionStatus(status: SessionStatus): boolean {
+	consoleObservableLogger.debug(`>>> Entering isActiveSessionStatus(status=${status})`);
+	consoleObservableLogger.debug(`<<< Exiting isActiveSessionStatus(status=${status})`);
 	return status === SessionStatus.InProgress || status === SessionStatus.NeedsInput;
 }
 
@@ -94,6 +97,7 @@ export function getSessionStatusMessage(status: SessionStatus, description: IMar
 		case SessionStatus.Error:
 			return description ?? localize('failed', "Failed");
 		default:
+			consoleObservableLogger.debug(`<<< Exiting getSessionStatusMessage(status=${status},description=${description})`);
 			return undefined;
 	}
 }
@@ -126,6 +130,8 @@ export const enum ChatInteractivity {
  */
 export function effectiveChatInteractivity(isArchived: boolean, interactivity: ChatInteractivity): ChatInteractivity {
 	if (interactivity === ChatInteractivity.Hidden) {
+		consoleObservableLogger.debug(`>>> Entering effectiveChatInteractivity(isArchived=${isArchived},interactivity=${interactivity})`);
+	consoleObservableLogger.debug(`<<< Exiting effectiveChatInteractivity(isArchived=${isArchived},interactivity=${interactivity})`);
 		return ChatInteractivity.Hidden;
 	}
 	return isArchived ? ChatInteractivity.ReadOnly : interactivity;
@@ -225,6 +231,8 @@ export const enum SessionWorkspaceKind {
  */
 export function getSessionWorkspaceKind(workspace: ISessionWorkspace | undefined, worktreePending = false): SessionWorkspaceKind {
 	if (workspace?.isVirtualWorkspace) {
+		consoleObservableLogger.debug(`>>> Entering getSessionWorkspaceKind(workspace=${workspace},worktreePending=${worktreePending})`);
+		consoleObservableLogger.debug(`<<< Exiting getSessionWorkspaceKind(workspace=${workspace},worktreePending=${worktreePending})`);
 		return SessionWorkspaceKind.Virtual;
 	}
 	if (!worktreePending && workspace && workspace.folders.length > 0 && workspace.folders[0]?.gitRepository?.workTreeUri === undefined) {
@@ -616,6 +624,7 @@ export interface IChat {
 export function getChatCapabilities(chat: IChat, session: ISession | undefined, reader: IReader | undefined): IChatCapabilities {
 	const own = chat.capabilities?.read(reader) ?? DEFAULT_CHAT_CAPABILITIES;
 	if (session && isEqual(chat.resource, session.mainChat.read(reader).resource)) {
+		consoleObservableLogger.debug(`>>> Entering getChatCapabilities(chat=${chat},session=${session},reader=${reader})`);
 		return own.canDelete ? { ...own, canDelete: false } : own;
 	}
 	return own;
@@ -706,10 +715,12 @@ export interface ISession {
 /** Returns whether any chat or session-level fallback reports file changes. */
 export function sessionHasChanges(session: ISession, reader: IReader | undefined): boolean {
 	if (session.chats.read(reader).some(chat => chat.changes.read(reader).length > 0)) {
+		consoleObservableLogger.debug(`>>> Entering sessionHasChanges(session=${session},reader=${reader})`);
 		return true;
 	}
 	const changesSummary = session.changesSummary?.read(reader);
 	if (changesSummary !== undefined) {
+	consoleObservableLogger.debug(`sessionHasChanges(session=${session},reader=${reader}): changesSummary → ${changesSummary}`);
 		return changesSummary.files > 0;
 	}
 	return session.changes.read(reader).length > 0;
@@ -727,6 +738,8 @@ export function sessionHasChanges(session: ISession, reader: IReader | undefined
  * string inline.
  */
 export function toSessionId(providerId: string, resource: URI): string {
+	consoleObservableLogger.debug(`>>> Entering toSessionId(providerId=${providerId},resource=${resource})`);
+	consoleObservableLogger.debug(`<<< Exiting toSessionId(providerId=${providerId},resource=${resource})`);
 	return `${providerId}:${resource.toString()}`;
 }
 
@@ -795,6 +808,8 @@ export const SESSION_WORKSPACE_GROUP_REMOTE = localize('sessionWorkspaceGroup.re
  * read `isQuickChat` (reader-tracked vs `.get()`).
  */
 export function getUntitledSessionTitle(isQuickChat: boolean): string {
+	consoleObservableLogger.debug(`>>> Entering getUntitledSessionTitle(isQuickChat=${isQuickChat})`);
+	consoleObservableLogger.debug(`<<< Exiting getUntitledSessionTitle(isQuickChat=${isQuickChat})`);
 	return isQuickChat
 		? localize('agentSessions.newChat', "New Chat")
 		: localize('agentSessions.newSession', "New Session");
@@ -839,6 +854,8 @@ export interface ISessionWorkspaceBrowseAction {
  */
 export function sessionFileChangesEqual(a: readonly ISessionFileChange[], b: readonly ISessionFileChange[]): boolean {
 	if (a === b) {
+		consoleObservableLogger.debug(`>>> Entering sessionFileChangesEqual(a=${a},b=${b})`);
+		consoleObservableLogger.debug(`<<< Exiting sessionFileChangesEqual(a=${a},b=${b})`);
 		return true;
 	}
 
@@ -857,7 +874,9 @@ export function sessionFileChangesEqual(a: readonly ISessionFileChange[], b: rea
 		}
 
 		const xIsIChatSessionFileChange2 = isIChatSessionFileChange2(x);
+		consoleObservableLogger.debug(`sessionFileChangesEqual(a=${a},b=${b}): xIsIChatSessionFileChange2 → ${xIsIChatSessionFileChange2}`);
 		const yIsIChatSessionFileChange2 = isIChatSessionFileChange2(y);
+		consoleObservableLogger.debug(`sessionFileChangesEqual(a=${a},b=${b}): yIsIChatSessionFileChange2 → ${yIsIChatSessionFileChange2}`);
 		if (xIsIChatSessionFileChange2 !== yIsIChatSessionFileChange2) {
 			return false;
 		}
@@ -888,6 +907,8 @@ export function sessionFileChangesEqual(a: readonly ISessionFileChange[], b: rea
 
 /** Structural equality for arrays of {@link ISessionTurnFileChange}. */
 export function sessionTurnFileChangesEqual(a: readonly ISessionTurnFileChange[], b: readonly ISessionTurnFileChange[]): boolean {
+	consoleObservableLogger.debug(`>>> Entering sessionTurnFileChangesEqual(a=${a},b=${b})`);
+	consoleObservableLogger.debug(`<<< Exiting sessionTurnFileChangesEqual(a=${a},b=${b})`);
 	return sessionFileChangesEqual(a, b) && a.every((change, index) => change.isOutsideWorkspace === b[index].isOutsideWorkspace);
 }
 
@@ -898,6 +919,8 @@ export function sessionTurnFileChangesEqual(a: readonly ISessionTurnFileChange[]
  */
 export function gitHubInfoEqual(a: IGitHubInfo | undefined, b: IGitHubInfo | undefined): boolean {
 	if (a === b) {
+		consoleObservableLogger.debug(`>>> Entering gitHubInfoEqual(a=${a},b=${b})`);
+		consoleObservableLogger.debug(`<<< Exiting gitHubInfoEqual(a=${a},b=${b})`);
 		return true;
 	}
 
@@ -928,6 +951,8 @@ export function gitHubInfoEqual(a: IGitHubInfo | undefined, b: IGitHubInfo | und
  */
 export function sessionWorkspaceEqual(a: ISessionWorkspace | undefined, b: ISessionWorkspace | undefined): boolean {
 	if (a === b) {
+		consoleObservableLogger.debug(`>>> Entering sessionWorkspaceEqual(a=${a},b=${b})`);
+		consoleObservableLogger.debug(`<<< Exiting sessionWorkspaceEqual(a=${a},b=${b})`);
 		return true;
 	}
 	if (!a || !b
@@ -955,6 +980,8 @@ export function sessionWorkspaceEqual(a: ISessionWorkspace | undefined, b: ISess
  * Structural equality for {@link ISessionFolder}.
  */
 export function sessionFolderEqual(a: ISessionFolder, b: ISessionFolder): boolean {
+	consoleObservableLogger.debug(`>>> Entering sessionFolderEqual(a=${a},b=${b})`);
+	consoleObservableLogger.debug(`<<< Exiting sessionFolderEqual(a=${a},b=${b})`);
 	return isEqual(a.root, b.root)
 		&& isEqual(a.workingDirectory, b.workingDirectory)
 		&& a.name === b.name
@@ -967,6 +994,8 @@ export function sessionFolderEqual(a: ISessionFolder, b: ISessionFolder): boolea
  */
 export function sessionGitRepositoryEqual(a: ISessionGitRepository | undefined, b: ISessionGitRepository | undefined): boolean {
 	if (a === b) {
+		consoleObservableLogger.debug(`>>> Entering sessionGitRepositoryEqual(a=${a},b=${b})`);
+		consoleObservableLogger.debug(`<<< Exiting sessionGitRepositoryEqual(a=${a},b=${b})`);
 		return true;
 	}
 	if (!a || !b) {
